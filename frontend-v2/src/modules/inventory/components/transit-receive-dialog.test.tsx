@@ -108,7 +108,7 @@ describe('TransitReceiveDialog', () => {
       warehouses.filter((w) => w.sub_kind !== SUB_WAREHOUSE_KIND_CODE.DEFECT),
     )
     fireEvent.change(screen.getByLabelText('Nhận lỗi dòng 1'), { target: { value: '10' } })
-    expect(screen.getByText(/AGRI chưa có kho con Lỗi/)).toBeInTheDocument()
+    expect(screen.getByText(/AGRI chưa có ngăn Lỗi/)).toBeInTheDocument()
     expect(submit()).toBeDisabled()
   })
 
@@ -141,7 +141,7 @@ describe('TransitReceiveDialog', () => {
   it('never offers the Lỗi sub as the usable target, defect goes through Nhận lỗi', async () => {
     renderDialog()
     const user = userEvent.setup()
-    await user.click(screen.getByRole('combobox', { name: 'Kho con nhận hàng dùng được' }))
+    await user.click(screen.getByRole('combobox', { name: 'Ngăn nhận hàng dùng được' }))
     //  Mở được danh sách (có Bao bì) thì mới khẳng định thiếu Lỗi, tránh xanh giả khi hộp không mở.
     const labels = (await screen.findAllByRole('button', { name: /AGRI › / })).map((b) => b.textContent ?? '')
     expect(labels.some((t) => t.includes('AGRI › Bao bì'))).toBe(true)

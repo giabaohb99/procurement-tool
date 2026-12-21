@@ -197,7 +197,7 @@ def test_gan_thu_kho_409_chi_cung_cong_ty_va_chieu_kho_con(env):
     add_keeper(env.db, site, user.id, env.company.id, "", env.admin.id)       # công ty A: dòng gán khác, cho gán
     with pytest.raises(HTTPException) as err:
         add_keeper(env.db, site, user.id, env.company_b.id, "", env.admin.id)
-    assert err.value.status_code == 409 and "kho con" in err.value.detail
+    assert err.value.status_code == 409 and "ngăn" in err.value.detail
     other = make_user(env, "thukho_2")
     add_keeper(env.db, site, other.id, None, "", env.admin.id)
     with pytest.raises(HTTPException) as err:                                 # chiều ngược: kho vật lý đã phủ kho con
@@ -210,7 +210,7 @@ def test_gan_thu_kho_409_chi_cung_cong_ty_va_chieu_kho_con(env):
     assign_keeper(env, env.subs["NML"], third.id, env.company.id)            # dòng công ty A ở kho con
     with pytest.raises(HTTPException) as err:                                 # gán trống ở kho vật lý chồng lên dòng A
         add_keeper(env.db, site, third.id, None, "", env.admin.id)
-    assert err.value.status_code == 409 and "kho con" in err.value.detail
+    assert err.value.status_code == 409 and "ngăn" in err.value.detail
     add_keeper(env.db, site, third.id, env.company_b.id, "", env.admin.id)    # công ty B không chồng: cho gán
 
 

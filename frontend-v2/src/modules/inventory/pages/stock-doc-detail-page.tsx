@@ -83,7 +83,7 @@ import {
   useSupplierById,
   useSupplierSearch,
 } from '../hooks/use-stock-catalog'
-import { useStockDoc, useStockDocMutations } from '../hooks/use-stock-docs'
+import { useStockDoc, useStockDocMutations, useStockDocPostedStock } from '../hooks/use-stock-docs'
 import { useStockDocTask } from '../hooks/use-stock-doc-task'
 import { useReceiptRoute } from '../hooks/use-receipt-route'
 import type {
@@ -500,10 +500,14 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const twoSteps =
     isTransferDoc(docType) && isDraft && !sameSiteReason && goesInTwoSteps(header.warehouse_id, destinationId, warehouses)
 
+  //  Soát dev 21/12 (A1 duyệt): phiếu đã vào sổ (đã xác nhận, đã hủy) không xem trước được; máy chủ tính lại tồn trước / tồn
+  //  sau từ sổ kho theo thứ tự vào sổ. Phiếu nháp giữ kết quả Kiểm tồn như cũ.
+  const { data: postedStock } = useStockDocPostedStock(doc?.id ?? null, { enabled: !!doc && !isDraft })
   const stockByLine = useMemo(
-    () => mapPreviewByLine(dirty ? null : preview, doc?.warehouse_id ?? header.warehouse_id),
-    [dirty, preview, doc?.warehouse_id, header.warehouse_id],
+    () => mapPreviewByLine(!isDraft ? postedStock : dirty ? null : preview, doc?.warehouse_id ?? header.warehouse_id),
+    [isDraft, postedStock, dirty, preview, doc?.warehouse_id, header.warehouse_id],
   )
+  const postedStockNote = postedStock?.cancelled && postedStock.lines.length > 0 ? CANCELLED_STOCK_NOTE : undefined
   const productCodeByLine = useMemo(
     () => new Map(lines.filter((l) => l.id).map((l) => [l.id as number, l.product_code])),
     [lines],
@@ -650,7 +654,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         const groupSize = result.group_doc_ids?.length ?? 0
         toast.success(
           groupSize > 1
-            ? `Đã xác nhận, máy tách thành ${groupSize} phiếu theo kho con`
+            ? `Đã xác nhận, máy tách thành ${groupSize} phiếu theo ngăn`
             : `Đã xác nhận phiếu${result.doc?.doc_no ? `, số chính thức ${result.doc.doc_no}` : ''}`,
         )
       } catch (error) {
@@ -1200,7 +1204,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
               header={header}
               editable={fieldEditable('note')}
               onChange={patchHeader}
-              hint={defectTransfer ? 'Phiếu chuyển vào hoặc ra khỏi kho con Lỗi / Hủy phải ghi lý do.' : undefined}
+              hint={defectTransfer ? 'Phiếu chuyển vào hoặc ra khỏi ngăn Lỗi / Hủy phải ghi lý do.' : undefined}
             />
             <TextField label="Ghi chú in trên phiếu" field="print_note" maxLength={500} multiline header={header} editable={fieldEditable('print_note')} onChange={patchHeader} />
           </div>
@@ -1228,6 +1232,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
               </span>
             </div>
           )}
+          {postedStockNote && <p className="mb-3 text-xs text-muted-foreground">{postedStockNote}</p>}
           {canPickPo && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setPoPickOpen(true)}>
@@ -1339,6 +1344,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         route={openLineIndex !== null && lines[openLineIndex] ? routes.get(lines[openLineIndex].key) : undefined}
         routing={canRoute}
         closed={!isDraft}
+        stockNote={postedStockNote}
       />
       <StockConfirmDialog
         open={confirmOpen}
@@ -1647,6 +1653,9 @@ function summarizeExpense(lines: readonly { amount?: unknown; expense_amount?: u
  * dữ liệu thử) không có dòng nào, còn thẻ Lịch sử duyệt đọc người lập / người xác nhận từ chính phiếu: nói rõ thay vì *Chưa có
  * thao tác nào* trông như mất nhật ký.
  */
+/** Phiếu đã hủy: tồn trước / tồn sau là số tại lúc xác nhận (phiếu hủy là phiếu khác, không đổi số của phiếu gốc). */
+const CANCELLED_STOCK_NOTE = 'Phiếu đã hủy: Tồn trước, Tồn sau là số tại lúc xác nhận phiếu.'
+
 const NO_AUDIT_TEXT =
   'Chưa có dòng nhật ký nào. Phiếu nạp bằng script (tồn ban đầu, dữ liệu thử) không ghi nhật ký; người lập, người xác nhận xem ở thẻ Lịch sử duyệt.'
 

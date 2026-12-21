@@ -268,6 +268,44 @@ function mockDoc(doc: StockDoc) {
   apiGet.mockImplementation((url: string) => Promise.resolve(url === '/api/stock/docs/5' ? doc : { total: 0, items: [] }))
 }
 
+//  Soát dev 21/12 (A1 duyệt): phiếu đã vào sổ lấy tồn trước / tồn sau từ sổ kho, không xem trước.
+describe('StockDocDetailPage, stock before / after of a posted doc', () => {
+  function mockPosted(doc: StockDoc, cancelled: boolean) {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url === '/api/stock/docs/5/posted-stock') {
+        return Promise.resolve({
+          cancelled,
+          lines: [{ line_id: 85, product_id: 6356, warehouse_id: 32, brand_id: 6, condition: 1, qty_before: '1234', qty_change: '-10', qty_after: '1224' }],
+        })
+      }
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  }
+
+  it('reads the ledger numbers for a posted doc and never runs the draft preview', async () => {
+    mockPosted(draftDoc({ status: 2, doc_type: 2, doc_no: 'PX00005' }), false)
+    renderPage()
+    expect(await screen.findByText('1.234')).toBeInTheDocument()
+    expect(screen.getByText('1.224')).toBeInTheDocument()
+    expect(screen.queryByText(/số tại lúc xác nhận/)).not.toBeInTheDocument()
+    expect(apiPost).not.toHaveBeenCalledWith('/api/stock/docs/5/preview', undefined, expect.anything())
+  })
+
+  it('notes that a cancelled doc shows the numbers at confirm time', async () => {
+    mockPosted(draftDoc({ status: 3, doc_type: 2, doc_no: 'PX00005' }), true)
+    renderPage()
+    expect(await screen.findByText('Phiếu đã hủy: Tồn trước, Tồn sau là số tại lúc xác nhận phiếu.')).toBeInTheDocument()
+  })
+
+  it('does not ask the ledger for a draft', async () => {
+    renderPage()
+    await screen.findByRole('button', { name: /Lưu nháp/ })
+    expect(apiGet).not.toHaveBeenCalledWith('/api/stock/docs/5/posted-stock', expect.anything())
+    expect(apiGet.mock.calls.map((call) => call[0])).not.toContain('/api/stock/docs/5/posted-stock')
+  })
+})
+
 describe('StockDocDetailPage copy', () => {
   it('copies a cancelled doc into a new draft and opens it, labelled as redoing the cancelled one', async () => {
     mockDoc(draftDoc({ status: 3, doc_no: 'PN00005' }))
@@ -1394,7 +1432,7 @@ describe('StockDocDetailPage, receipt at a physical site (bao-CR-810)', () => {
     )
   })
 
-  it('keeps the bin name in Vào kho con on an old site that still has two usable bins', async () => {
+  it('keeps the bin name in Vào ngăn on an old site that still has two usable bins', async () => {
     const legacyCatalog = {
       total: 3,
       items: [

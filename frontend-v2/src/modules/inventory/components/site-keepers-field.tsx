@@ -34,7 +34,7 @@ export function SiteKeepersField({ site }: { site: Pick<WarehouseSite, 'id' | 'c
             {isLegacySubRow(keeper, site.id) && (
               <span className="text-xs text-amber-700 dark:text-amber-400">
                 {' '}
-                · đang gán ở kho con {keeper.warehouse_name || `#${keeper.warehouse_id}`}
+                · đang gán ở ngăn {keeper.warehouse_name || `#${keeper.warehouse_id}`}
               </span>
             )}
           </li>
@@ -56,7 +56,7 @@ export function SiteKeepersField({ site }: { site: Pick<WarehouseSite, 'id' | 'c
               <DialogHeader>
                 <DialogTitle>Thủ kho của {site.name}</DialogTitle>
                 <DialogDescription>
-                  Gán ở kho vật lý là gồm mọi kho con. Thủ kho được gán thấy đơn mua hàng có hàng về kho này ở màn Nhận hàng
+                  Gán ở kho vật lý là gồm mọi ngăn. Thủ kho được gán thấy đơn mua hàng có hàng về kho này ở màn Nhận hàng
                   theo ĐMH.
                 </DialogDescription>
               </DialogHeader>

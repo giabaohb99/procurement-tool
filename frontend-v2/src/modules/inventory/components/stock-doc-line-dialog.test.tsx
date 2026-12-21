@@ -150,11 +150,23 @@ describe('StockDocLineDialog, entering in another unit', () => {
 
 /** Soát dev 21/12/2026 (Agent 3, PX00009): popup dòng phiếu đã xác nhận. */
 describe('StockDocLineDialog on a posted doc (dev check 21/12)', () => {
-  it('2-2: stock before / after of a posted doc says it is not kept, without advising to save', () => {
+  it('2-2: a posted line with no ledger row says so, without advising to save', () => {
     renderDialog({ line, docType: STOCK_DOC_TYPE_CODE.ISSUE, editable: false, closed: true })
-    expect(screen.getAllByText('Không lưu trên phiếu')).toHaveLength(2)
+    expect(screen.getAllByText('Không có trên sổ kho')).toHaveLength(2)
     expect(screen.queryByText('Chưa tính')).not.toBeInTheDocument()
     expect(document.body.innerHTML).not.toContain('lưu phiếu rồi kiểm tồn')
+  })
+
+  it('2-2: a cancelled doc shows the stock at confirm time with the note', () => {
+    renderDialog({
+      line,
+      docType: STOCK_DOC_TYPE_CODE.ISSUE,
+      editable: false,
+      closed: true,
+      stock: { before: 10, after: 6, shortage: 0 },
+      stockNote: 'Phiếu đã hủy: Tồn trước, Tồn sau là số tại lúc xác nhận phiếu.',
+    })
+    expect(document.body.textContent).toContain('Tồn trước 10 · Tồn sau 6 · Phiếu đã hủy')
   })
 
   it('2-1: an empty requested quantity reads as a dash, not an empty box', () => {

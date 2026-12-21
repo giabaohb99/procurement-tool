@@ -144,7 +144,7 @@ def _check_warehouses(db: Session, ctx: DocContext) -> list[Issue]:
             continue
         if warehouse.is_group or int(warehouse.level if warehouse.level is not None else WarehouseLevel.SUB) != WarehouseLevel.SUB:
             #  bao-CR-810 phần A: chỉ kho con (cấp 2) có tồn; Kho tổng và kho vật lý chỉ cộng số.
-            out.append(_block(3, f"{label} \"{warehouse.name}\" là kho tổng hoặc kho vật lý, không lập phiếu thẳng vào; chọn kho con"))
+            out.append(_block(3, f"{label} \"{warehouse.name}\" là kho tổng hoặc kho vật lý, không lập phiếu thẳng vào; chọn ngăn"))
         elif not warehouse.uses_stock_ledger:
             out.append(_block(3, f"{label} \"{warehouse_label(db, warehouse)}\" chưa bật sổ kho sản xuất"))
         elif not warehouse.is_active:
@@ -177,7 +177,7 @@ def _check_held_owner(db: Session, ctx: DocContext) -> list[Issue]:
             out.append(_block(31, f"Dòng {line.line_no}: kho \"{warehouse_label(db, target)}\" là kho Giữ hộ, chọn chủ hàng (khách hoặc nơi gia "
                                   "công)", line.line_no))
         elif kind != SubWarehouseKind.HELD and not own:
-            out.append(_block(31, f"Dòng {line.line_no}: hàng của người khác chỉ vào kho con Giữ hộ", line.line_no))
+            out.append(_block(31, f"Dòng {line.line_no}: hàng của người khác chỉ vào ngăn Giữ hộ", line.line_no))
     return out
 
 
@@ -235,9 +235,9 @@ def _check_lines(ctx: DocContext) -> list[Issue]:
             same = (doc.to_warehouse_id == doc.warehouse_id and line.to_brand_id == line.brand_id
                     and int(line.to_condition or 0) == int(line.condition) and line.to_lot_id == line.lot_id)
             if line.to_condition is None:
-                out.append(_block(10, f"Dòng chuyển của mã {code} chưa ghi tình trạng bên nhận", n))
+                out.append(_block(10, f"Dòng chuyển của mã {code} chưa ghi ngăn nhận", n))
             elif same:
-                out.append(_block(10, f"Dòng chuyển của mã {code} không đổi kho, thương hiệu, tình trạng hay lô", n))
+                out.append(_block(10, f"Dòng chuyển của mã {code} không đổi kho, thương hiệu, tình trạng hàng hay lô", n))
         if doc_type == int(StockDocType.RECEIPT) and not ctx.is_reversal:
             zero_cost = bool(ctx.reason and ctx.reason.is_zero_cost)
             own = int(line.owner_type) == int(StockOwner.OWN)
@@ -275,7 +275,7 @@ def _check_count_lines(ctx: DocContext) -> list[Issue]:
             product = ctx.products.get(group[0].product_id)
             code = product.code if product else group[0].product_code
             numbers = ", ".join(str(line.line_no) for line in group)
-            out.append(_block(30, f"Các dòng {numbers}: mã {code} trùng một dòng tồn (cùng thương hiệu, tình trạng, lô, chủ "
+            out.append(_block(30, f"Các dòng {numbers}: mã {code} trùng một dòng tồn (cùng thương hiệu, tình trạng hàng, lô, chủ "
                                  "hàng) mà có dòng đếm; giữ một dòng", group[1].line_no))
     return out
 
@@ -529,11 +529,11 @@ def _check_transfer_kind(ctx: DocContext) -> list[Issue]:
         return [_block(32, "Chỉ phiếu chuyển mới có kiểu ghi nhận nội bộ, chuyển lỗi / hủy, gửi đi, nhận chuyển tới")] if kind else []
     local_kinds = (int(TransferKind.INTERNAL), int(TransferKind.TO_DEFECT))
     if kind in local_kinds and not same_site(ctx.warehouse, ctx.to_warehouse):
-        return [_block(32, "Ghi nhận nội bộ và phiếu chuyển lỗi / hủy chỉ dùng giữa hai kho con của cùng một kho vật lý")]
+        return [_block(32, "Ghi nhận nội bộ và phiếu chuyển lỗi / hủy chỉ dùng giữa hai ngăn của cùng một kho vật lý")]
     #  phase-02 mục 11.6: ghi nhận nội bộ chỉ cấm khi ĐƯA hàng vào Lỗi / Hủy; lấy ra khỏi Lỗi được; ra khỏi Hủy do luật 35 chặn.
     if (kind == int(TransferKind.INTERNAL) and ctx.to_warehouse is not None
             and int(ctx.to_warehouse.sub_kind or 0) in SUB_KIND_TO_DEFECT):
-        return [_block(32, "Đưa hàng vào kho con Lỗi, Hủy phải lập phiếu chuyển lỗi / hủy, không ghi nhận nội bộ")]
+        return [_block(32, "Đưa hàng vào ngăn Lỗi, Hủy phải lập phiếu chuyển lỗi / hủy, không ghi nhận nội bộ")]
     if kind != expected_transfer_kind(doc, ctx.warehouse, ctx.to_warehouse):
         return [_block(32, "Kiểu phiếu chuyển không khớp kho đi, kho nhận (chuyển lỗi / hủy, gửi đi qua Đang vận chuyển); lưu lại "
                            "phiếu để máy xếp lại kiểu phiếu")]
@@ -542,7 +542,7 @@ def _check_transfer_kind(ctx: DocContext) -> list[Issue]:
     return []
 
 
-SCRAP_EXIT_ONLY = "Hàng ở kho con Chờ hủy chỉ ra bằng phiếu xuất hủy kèm biên bản; không chuyển ngược lại được"
+SCRAP_EXIT_ONLY = "Hàng ở ngăn Chờ hủy chỉ ra bằng phiếu xuất hủy kèm biên bản; không chuyển ngược lại được"
 
 
 def _check_scrap_exit(ctx: DocContext) -> list[Issue]:
@@ -654,7 +654,7 @@ def _check_transit(db: Session, ctx: DocContext) -> list[Issue]:
                 out.append(_block(23, f"Dòng {line.line_no}: điều chỉnh phải ở đúng kho Đang vận chuyển và công ty của phiếu gửi "
                                       f"{label}", line.line_no))
             if not matches_receiving_side(sent, line):
-                out.append(_block(23, f"Dòng {line.line_no}: mã, thương hiệu, tình trạng, lô, chủ hàng phải đúng phía nhận của "
+                out.append(_block(23, f"Dòng {line.line_no}: mã, thương hiệu, tình trạng hàng, lô, chủ hàng phải đúng phía nhận của "
                                       f"dòng gửi {sent.line_no} phiếu {label}", line.line_no))
         for ref_line in ref_lines.values():
             send = db.get(StockDoc, ref_line.doc_id)
@@ -682,7 +682,7 @@ def _check_transit(db: Session, ctx: DocContext) -> list[Issue]:
         dest_site = parent_site(db, db.get(Warehouse, send.dest_warehouse_id)) if send.dest_warehouse_id else None
         if dest_site is not None and parent_site(db, ctx.to_warehouse) is not None \
                 and parent_site(db, ctx.to_warehouse).id != dest_site.id:
-            out.append(_block(23, f"Kho con nhận phải thuộc kho đến {dest_site.name} của phiếu gửi"))
+            out.append(_block(23, f"Ngăn nhận phải thuộc kho đến {dest_site.name} của phiếu gửi"))
     states = send_line_states(db, send, exclude_doc_id=doc.id, lock=ctx.lock)
     used: dict[int, Decimal] = {}
     for line in ctx.lines:
@@ -693,7 +693,7 @@ def _check_transit(db: Session, ctx: DocContext) -> list[Issue]:
             continue
         sent = state.line
         if not matches_receiving_side(sent, line):
-            out.append(_block(23, f"Dòng {line.line_no}: mã, thương hiệu, tình trạng, lô, chủ hàng phải đúng phía nhận của dòng "
+            out.append(_block(23, f"Dòng {line.line_no}: mã, thương hiệu, tình trạng hàng, lô, chủ hàng phải đúng phía nhận của dòng "
                                   "gửi", line.line_no))
         used[sent.id] = used.get(sent.id, Decimal("0")) + Decimal(str(line.qty or 0))
         if used[sent.id] > state.remaining:
@@ -727,7 +727,7 @@ def _check_transit_warnings(db: Session, ctx: DocContext) -> list[Issue]:
                              "sẽ nhận"))
     held = any(int(ln.owner_type or StockOwner.OWN) != int(StockOwner.OWN) for ln in ctx.lines)
     if held and sub_of_kind(db, site.id, int(SubWarehouseKind.HELD)) is None:
-        out.append(_warn(34, "Kho đến chưa có kho con Giữ hộ; thủ kho kho đến phải thêm trước khi nhận"))
+        out.append(_warn(34, "Kho đến chưa có ngăn Giữ hộ; thủ kho kho đến phải thêm trước khi nhận"))
     return out
 
 

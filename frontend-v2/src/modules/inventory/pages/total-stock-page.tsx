@@ -137,7 +137,7 @@ export function TotalStockPage() {
         out.push({
           kind: 'sub',
           key: `${key}:loading`,
-          text: query?.isError ? 'Không tải được số theo kho con.' : 'Đang tải số theo kho con...',
+          text: query?.isError ? 'Không tải được số theo ngăn.' : 'Đang tải số theo ngăn...',
         })
         continue
       }
@@ -445,7 +445,7 @@ function buildColumns({
     },
     {
       key: 'status',
-      header: 'Tình trạng',
+      header: 'Đủ / thiếu',
       width: 130,
       cell: item((r) => <StockStatusBadge status={stockStatus(r)} />),
     },

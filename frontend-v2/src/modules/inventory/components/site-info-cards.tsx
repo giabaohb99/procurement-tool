@@ -81,7 +81,7 @@ export function SiteInfoCards({ site, selectedSubId, onSelectSub, onEditSubs, ke
       </Card>
       <Card className="p-4 md:col-span-2 xl:col-span-1">
         <div className="mb-2 flex items-center gap-2">
-          <h2 className="text-sm font-bold">{site.is_system ? 'Kho con của kho này' : 'Ngăn riêng của kho'}</h2>
+          <h2 className="text-sm font-bold">{site.is_system ? 'Ngăn của kho này' : 'Ngăn riêng của kho'}</h2>
           <span className="flex-1" />
           {onEditSubs && (
             <Button type="button" variant="outline" size="sm" onClick={onEditSubs}>
@@ -91,13 +91,13 @@ export function SiteInfoCards({ site, selectedSubId, onSelectSub, onEditSubs, ke
         </div>
         {subs.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            {site.is_system ? 'Kho này chưa có kho con nào.' : 'Kho này chưa bật ngăn riêng nào, mọi hàng nằm chung ở kho.'}
+            {site.is_system ? 'Kho này chưa có ngăn nào.' : 'Kho này chưa bật ngăn riêng nào, mọi hàng nằm chung ở kho.'}
           </p>
         ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-muted-foreground">
-                <th className="py-1 font-medium">{site.is_system ? 'Kho con' : 'Ngăn'}</th>
+                <th className="py-1 font-medium">Ngăn</th>
                 <th className="py-1 font-medium">Loại</th>
                 <th className="py-1 text-right font-medium">Số mã</th>
               </tr>
@@ -132,7 +132,7 @@ export function SiteInfoCards({ site, selectedSubId, onSelectSub, onEditSubs, ke
         )}
         <p className="mt-2 text-xs text-muted-foreground">
           {site.is_system
-            ? 'Bấm tên kho con để xem riêng tồn của kho con đó. Mỗi kho con cũng là một cột ở bảng tồn bên dưới.'
+            ? 'Bấm tên ngăn để xem riêng tồn của ngăn đó. Mỗi ngăn cũng là một cột ở bảng tồn bên dưới.'
             : legacyUsable
               ? 'Kho này còn nhiều ngăn dùng được từ trước; cột Tồn ở bảng dưới là tổng của các ngăn đó. Bấm tên ngăn để xem riêng hàng ở đó.'
               : 'Hàng dùng được nằm chung ở kho. Hàng vào ra các ngăn riêng phải có phiếu; bấm tên ngăn để xem riêng hàng ở đó.'}

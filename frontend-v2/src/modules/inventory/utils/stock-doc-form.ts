@@ -404,12 +404,16 @@ export function formatStockQty(value: number | null): string {
  * Phiếu chuyển sinh HAI lần đổi tồn cho một dòng (kho giao giảm, kho nhận tăng); cột tồn trước / tồn sau của dòng nói về
  * KHO GIAO — chỗ có thể thiếu hàng. Nên lấy lần đổi ở `warehouseId` của phiếu, không có thì lấy lần đầu tiên.
  */
+/** Phần của một dòng xem trước / dòng sổ mà bảng dòng cần. */
+type StockLegView = Pick<StockPreviewLine, 'line_id' | 'warehouse_id' | 'qty_before' | 'qty_after'> & Partial<StockPreviewLine>
+
 export function mapPreviewByLine(
-  preview: Pick<StockPreviewResult, 'lines'> | null | undefined,
+  //  Kết quả xem trước (phiếu nháp) hoặc `posted-stock` (phiếu đã vào sổ, soát dev 21/12): cùng dạng dòng.
+  preview: { lines: readonly StockLegView[] } | null | undefined,
   warehouseId: number | null,
 ): Map<number, LineStockView> {
   const result = new Map<number, LineStockView>()
-  const legs = new Map<number, StockPreviewLine[]>()
+  const legs = new Map<number, StockLegView[]>()
   for (const leg of preview?.lines ?? []) {
     legs.set(leg.line_id, [...(legs.get(leg.line_id) ?? []), leg])
   }

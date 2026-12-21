@@ -13,6 +13,6 @@ export function formatKeeperPlace(
   keeper: Pick<WarehouseKeeper, 'warehouse_id' | 'warehouse_name'>,
   siteId: number,
 ): string {
-  if (!isLegacySubRow(keeper, siteId)) return 'Cả kho (mọi kho con)'
-  return `Kho con ${keeper.warehouse_name || `#${keeper.warehouse_id}`} (dòng gán cũ)`
+  if (!isLegacySubRow(keeper, siteId)) return 'Cả kho (mọi ngăn)'
+  return `Ngăn ${keeper.warehouse_name || `#${keeper.warehouse_id}`} (dòng gán cũ)`
 }

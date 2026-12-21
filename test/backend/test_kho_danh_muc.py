@@ -124,7 +124,7 @@ def test_nt03_co_ky_thuat_va_kho_cha_gui_len_bi_bo_qua(db, world, client_as):
     assert (data["is_group"], data["is_defect"], data["parent_id"]) == (False, False, None)
     #  Kho còn kho con thì không xóa được.
     res = client.delete(f"/api/warehouses/{tong.id}")
-    assert res.status_code == 400 and "kho con" in res.json()["error"]["message"], res.text
+    assert res.status_code == 400 and "ngăn" in res.json()["error"]["message"], res.text
 
 
 def test_nt04_lay_moi_kho_con_cua_kho_tong_hai_tang(db):
@@ -285,7 +285,7 @@ def test_bo_ma_kho_da_dang_ky_va_tinh_trang_hang_du_bon_so():
     assert sets["warehouse_type"].labels["4"] == "Đang vận chuyển"
     #  bao-CR-810 phần A (N6): hai bộ mã mới và loại Kho cảng.
     assert sets["warehouse_type"].labels["5"] == "Kho cảng"
-    assert sets["warehouse_level"].labels == {"0": "Kho tổng", "1": "Kho vật lý", "2": "Kho con"}
+    assert sets["warehouse_level"].labels == {"0": "Kho tổng", "1": "Kho vật lý", "2": "Ngăn"}
     assert set(sets["sub_warehouse_kind"].labels) == {"0", "1", "2", "3", "4", "5"}
     assert sets["sub_warehouse_kind"].labels["4"] == "Giữ hộ"
 

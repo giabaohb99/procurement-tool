@@ -298,9 +298,9 @@ function StockDocLineCard({ line, index, brands, emptyBrandLabel, stock, target,
 
 /** Chữ *Vào kho con* ở thẻ dòng trên điện thoại. */
 function routeText(route: ReceiptRouteLine | undefined): { text: string; error: boolean } {
-  if (!route) return { text: 'Vào kho con: đang xếp', error: false }
-  if (route.error || route.warehouse_id === null) return { text: route.error || 'Máy không xếp được kho con', error: true }
+  if (!route) return { text: 'Vào ngăn: đang xếp', error: false }
+  if (route.error || route.warehouse_id === null) return { text: route.error || 'Máy không xếp được ngăn', error: true }
   //  Loại mã kèm theo khi máy chủ trả (bản phác 16/12 khung 4): *Vào kho con: Kho Dego Cần Thơ · Nguyên liệu*.
   const role = typeof route.item_role === 'number' ? ` · ${itemRoleLabel(route.item_role, route.item_role_label)}` : ''
-  return { text: `Vào kho con: ${route.warehouse_name}${role}`, error: false }
+  return { text: `Vào ngăn: ${route.warehouse_name}${role}`, error: false }
 }

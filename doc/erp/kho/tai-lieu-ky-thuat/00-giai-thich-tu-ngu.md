@@ -81,6 +81,8 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 
 ## 4. Từ về tồn kho
 
+**Ba từ dễ lẫn, màn hình và bài hướng dẫn dùng đúng một cách gọi (chốt 21/12/2026, U5):** *Ngăn* là chỗ để hàng trong một kho vật lý (Dùng được, Lỗi, Chờ hủy, Giữ hộ; ví dụ 10 chai móp nằm ở ngăn Lỗi của kho Cần Thơ). *Tình trạng hàng* là hàng đang ở dạng nào (thường, chờ kiểm, lỗi, thu hồi), luôn viết đủ ba chữ, không viết tắt *Tình trạng*. *Đủ / thiếu* là cột so tồn với mức tối thiểu (*Thiếu 200*, *Đủ*, *Chưa đặt mức*). Chữ *kho con* chỉ còn trong tài liệu kỹ thuật và mã nguồn; trên màn đã đổi hết thành *ngăn*.
+
 | Từ | Nghĩa | Ví dụ |
 |---|---|---|
 | Tồn | Số hàng đang có trên sổ | |
@@ -97,10 +99,11 @@ Công ty đặt một nơi gia công (ví dụ Hà Long) làm 2.000 chai thuốc
 | Tồn âm | Sổ ghi xuất nhiều hơn số đang có. Hệ thống không cho | |
 | Kho tại nơi gia công | Hàng **của mình** đang gửi ở nhà máy gia công. Hệ thống coi là một kho | Kho Hà Long |
 | Kho trung chuyển | Kho không có thật, dùng để ghi hàng đang ở giữa đường | Hàng đang trên xe, hàng ở cảng |
-| Kho tổng, kho con | Kho tổng không chứa hàng trực tiếp; nó là một cái tên gom nhiều kho con để xem số cộng lại. Phiếu chỉ lập ở kho con | *Nhà máy DEGO Cần Thơ* là kho tổng của bốn kho con: vật tư bao bì, nguyên liệu, bán thành phẩm, thành phẩm |
+| Kho tổng, ngăn (tài liệu kỹ thuật: kho con) | Kho tổng không chứa hàng trực tiếp; nó là một cái tên gom nhiều kho để xem số cộng lại. Trong mỗi kho vật lý, hàng nằm ở các **ngăn**; phiếu ghi hàng vào ngăn | Kho Dego Cần Thơ có ngăn Dùng được, ngăn Lỗi, ngăn Chờ hủy; Kho tổng cộng số của mọi kho |
 | Kho công ty | Kho của chính công ty, có người của mình giữ | Kho vật tư bao bì ở Cần Thơ |
 | Kho thương mại | Kho thành phẩm để bán | Kho chính Dr.Xanh |
 | Mức tối thiểu (Min) | Tồn xuống dưới số này thì phải đặt thêm | Vỏ chai: 5.000 cái |
+| Đủ / thiếu | Cột so tồn với mức tối thiểu: thiếu = mức trừ (dùng được + đang tới) | Mức 1.000, có 700, đang tới 100: ghi *Thiếu 200* |
 | Lượng đặt tối thiểu (MOQ) | Mỗi lần đặt nhà cung cấp phải đặt ít nhất bao nhiêu | Nhà in chỉ nhận từ 10.000 nhãn |
 | Tồn ban đầu | Số tồn tại ngày bắt đầu dùng hệ thống, nhập vào một lần | |
 

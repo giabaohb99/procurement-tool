@@ -67,7 +67,7 @@ def test_duong_moi_xem_gan_go_thu_kho_kho_vat_ly(env, client_as):
     assert admin.post(url, json={"user_id": keeper.id}).status_code == 409
     assert admin.post(url, json={"user_id": 999999}).status_code == 400
     res = admin.post(url, json={"user_id": old.id})                  # còn dòng gán cũ ở kho con: không hiện hai dòng cho một người
-    assert res.status_code == 409 and "kho con" in res.json()["error"]["message"] and "NML" in res.json()["error"]["message"]
+    assert res.status_code == 409 and "ngăn" in res.json()["error"]["message"] and "NML" in res.json()["error"]["message"]
     rows = client_as(reader).get(url).json()["data"]
     assert {(r["warehouse_name"], r["user_id"]) for r in rows} == {("Nhà máy thử", keeper.id), (_subs(env)["NML"].name, old.id)}
     new_row = env.db.query(WarehouseKeeper).filter(WarehouseKeeper.user_id == keeper.id).one()

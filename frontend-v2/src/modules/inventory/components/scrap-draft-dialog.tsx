@@ -177,11 +177,11 @@ function ScrapDraftBody({ site, fromSub, companyName, picks, showValue, onClose,
       </DialogHeader>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <Label>Kho con đi</Label>
+          <Label>Ngăn đi</Label>
           <ReadOnlyValue>{subLabel(fromSub)}</ReadOnlyValue>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="scrap-to">Kho con đến</Label>
+          <Label htmlFor="scrap-to">Ngăn đến</Label>
           {scrapSubs.length > 1 ? (
             <Select value={toId} onValueChange={setToId}>
               <SelectTrigger id="scrap-to" className="w-full">

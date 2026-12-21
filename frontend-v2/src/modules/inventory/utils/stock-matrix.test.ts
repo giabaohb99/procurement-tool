@@ -195,7 +195,7 @@ describe('expandLines', () => {
 
   it('returns a single message when nothing is left anywhere', () => {
     expect(expandLines({ subs: [], transit: [] })).toEqual([
-      { text: 'Mã này không còn số ở kho con nào.' },
+      { text: 'Mã này không còn số ở ngăn nào.' },
     ])
   })
 })

@@ -348,7 +348,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(screen.queryByRole('button', { name: 'Gán thủ kho' })).toBeNull()
     await screen.findByText('TP1103')
     expect(screen.queryByRole('button', { name: 'Kiểm xong' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Chuyển giữa kho con' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Chuyển giữa ngăn' })).toBeNull()
   })
 
   it('has no Lập phiếu on a stopped site', async () => {
@@ -360,7 +360,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(await screen.findByText('Ngừng dùng')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Lập phiếu/ })).toBeNull()
     await screen.findByText('NAP0144')
-    expect(screen.queryByRole('button', { name: 'Chuyển giữa kho con' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Chuyển giữa ngăn' })).toBeNull()
   })
 
   //  N6 (rà phần B): mã chỉ có ĐMH đang về ghi Tồn tại kho 0, Giá trị tồn 0, trái luật ô 0 để trống.
@@ -386,9 +386,9 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
 
   it('opens the move-between-subs dialog from the first usable sub (D15)', async () => {
     const user = renderAt()
-    await user.click(await screen.findByRole('button', { name: 'Chuyển giữa kho con' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Chuyển giữa kho con' })
-    expect(within(dialog).getByRole('combobox', { name: 'Kho con đi' })).toHaveTextContent('Nguyên liệu')
+    await user.click(await screen.findByRole('button', { name: 'Chuyển giữa ngăn' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Chuyển giữa ngăn' })
+    expect(within(dialog).getByRole('combobox', { name: 'Ngăn đi' })).toHaveTextContent('Nguyên liệu')
     await waitFor(() =>
       expect(apiGet).toHaveBeenCalledWith('/api/stock/balances', expect.objectContaining({ params: expect.objectContaining({ warehouse_id: 11 }) })),
     )
@@ -398,7 +398,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     granted.delete('stock_doc.create')
     renderAt()
     await screen.findByText('NAP0144')
-    expect(screen.queryByRole('button', { name: 'Chuyển giữa kho con' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Chuyển giữa ngăn' })).toBeNull()
   })
 
   it('makes Lấy ra on the defect sub open the transfer form directly, never the internal move (N4-1)', async () => {
@@ -406,7 +406,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     await user.click(await screen.findByRole('button', { name: 'Lấy ra' }))
     const search = new URLSearchParams((await screen.findByTestId('doc-form')).textContent ?? '')
     expect(Object.fromEntries(search)).toEqual({ type: '3', warehouse_id: '15', company_id: '4' })
-    expect(screen.queryByRole('dialog', { name: 'Chuyển giữa kho con' })).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Chuyển giữa ngăn' })).toBeNull()
     expect(apiPost).not.toHaveBeenCalled()
   })
 
@@ -480,7 +480,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
   it('shows date · document · reason of the last entry in the QC sub warehouse, the document opens (D6)', async () => {
     renderAt('/inventory/warehouses/10?sub=14')
     await screen.findByText('L2611')
-    expect(screen.getByRole('columnheader', { name: /Vào kho con này lúc · phiếu · lý do/ })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /Vào ngăn này lúc · phiếu · lý do/ })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'PNK00224' })).toHaveAttribute('href', '/inventory/docs/224')
     expect(screen.getByText('Nhập mua chờ kiểm')).toBeInTheDocument()
   })

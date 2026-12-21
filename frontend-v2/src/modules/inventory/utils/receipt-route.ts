@@ -110,7 +110,7 @@ export function buildReceiptRouteRequest(lines: readonly StockDocLineDraft[]): {
  * *Vào kho con* báo đỏ tại dòng thay vì treo *Đang xếp* mãi. Câu rỗng thì dùng câu chung.
  */
 export function failReceiptRoutes(keys: readonly string[], message: string): Map<string, ReceiptRouteLine> {
-  const error = message.trim() || 'Máy chưa xếp được kho con, thử lại sau'
+  const error = message.trim() || 'Máy chưa xếp được ngăn, thử lại sau'
   const map = new Map<string, ReceiptRouteLine>()
   keys.forEach((key, index) => {
     map.set(key, {

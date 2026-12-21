@@ -77,7 +77,7 @@ def validate_warehouse(db: Session, obj: Warehouse | None, values: dict) -> None
     ensure_not_system(obj, db)
     #  G2-2 bản rà vòng 2: kho con thật (cấp 2 có cha) mang loại địa điểm của kho vật lý; đổi ở `/api/stock/sites`.
     if changes_type and int(obj.level if obj.level is not None else WarehouseLevel.SUB) == int(WarehouseLevel.SUB) and obj.parent_id:
-        raise HTTPException(400, "Kho con mang loại địa điểm của kho vật lý; đổi loại ở màn Danh sách kho mới")
+        raise HTTPException(400, "Ngăn mang loại địa điểm của kho vật lý; đổi loại ở màn Danh sách kho mới")
     if "is_active" in values and not is_active and obj.is_active:
         if has_stock_on_hand(db, obj.id):
             raise HTTPException(400, "Kho còn hàng trên sổ kho sản xuất nên chưa ngưng dùng được")

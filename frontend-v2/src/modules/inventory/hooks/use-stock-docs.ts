@@ -37,6 +37,18 @@ export function useStockDoc(id: number | null) {
 }
 
 /**
+ * Tồn trước / tồn sau của phiếu đã vào sổ (soát dev 21/12): chỉ hỏi khi phiếu không còn là nháp (`enabled`). Khóa nằm dưới gốc
+ * `stockDocsAll` nên xác nhận, hủy phiếu dọn luôn.
+ */
+export function useStockDocPostedStock(id: number | null, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockDocPostedStock(id ?? 0),
+    queryFn: () => stockApi.postedStock(id ?? 0),
+    enabled: enabled && !!id,
+  })
+}
+
+/**
  * Mọi thao tác ghi của phiếu kho. Xác nhận, hủy phiếu đổi luôn tồn nên dọn cả cụm tồn kho; lưu nháp chỉ dọn phiếu.
  * Không tự bật toast lỗi ở đây: lưu / xóa đã có toast chung của `httpClient`, xác nhận / hủy thì màn tự bày lỗi chặn.
  */

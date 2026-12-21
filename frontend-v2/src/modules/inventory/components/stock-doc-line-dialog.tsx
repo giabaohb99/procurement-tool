@@ -99,10 +99,12 @@ interface StockDocLineDialogProps {
   /** Màn có hỏi `receipt-route` không; `false` (thiếu quyền) thì ô *Vào kho con* hiện gạch ngang. */
   routing?: boolean
   /**
-   * Phiếu đã xác nhận hoặc đã hủy: tồn trước / tồn sau không còn tính lại được bằng Kiểm tồn, ô trống ghi câu khác (soát dev
-   * 21/12 lỗi 2-2), không khuyên lưu phiếu.
+   * Phiếu đã xác nhận hoặc đã hủy: số tồn lấy từ sổ kho (`posted-stock`); dòng không có trên sổ (không đổi tồn) thì ô ghi câu
+   * khác (soát dev 21/12 lỗi 2-2), không khuyên lưu phiếu.
    */
   closed?: boolean
+  /** Ghi thêm sau dòng tồn ở đầu hộp (phiếu đã hủy: số tại lúc xác nhận). */
+  stockNote?: string
 }
 
 /**
@@ -133,6 +135,7 @@ export function StockDocLineDialog({
   route,
   routing = true,
   closed = false,
+  stockNote,
 }: StockDocLineDialogProps) {
   const open = line !== null
   const [entryOpened, setEntryOpened] = useState(false)
@@ -229,6 +232,7 @@ export function StockDocLineDialog({
                 {` · Tồn trước ${formatStockQty(shownStock.before)} · Tồn sau ${formatStockQty(shownStock.after)}`}
               </span>
             )}
+            {shownStock && stockNote && ` · ${stockNote}`}
             {editable ? ' · Sửa tới đâu ghi vào phiếu tới đó; phiếu chỉ lưu khi bấm Lưu của trang.' : ' · Phiếu không còn sửa được, hộp chỉ để xem.'}
           </DialogDescription>
         </DialogHeader>
@@ -341,8 +345,8 @@ export function StockDocLineDialog({
 
 /**
  * Ô chỉ xem mà không có giá trị: ghi rõ thay vì để khung trống (khung trống nhìn như lỗi tải). Tồn trước / tồn sau chưa có
- * số (dòng mới, vừa sửa, chưa kiểm tồn) thì nói chưa tính; phiếu đã xác nhận / đã hủy thì nói không lưu trên phiếu; ô khác
- * ghi gạch ngang.
+ * số (dòng mới, vừa sửa, chưa kiểm tồn) thì nói chưa tính; phiếu đã xác nhận / đã hủy mà dòng không có trên sổ kho (không làm
+ * đổi tồn) thì nói thế; ô khác ghi gạch ngang.
  */
 function fillReadOnly(key: string, content: ReactNode, hasStock: boolean, closed: boolean): ReactNode {
   if (content !== null && content !== undefined && content !== '') return content
@@ -350,9 +354,9 @@ function fillReadOnly(key: string, content: ReactNode, hasStock: boolean, closed
     return (
       <span
         className="font-normal text-muted-foreground"
-        title="Phiếu đã xác nhận: tồn trước, tồn sau lúc xác nhận không lưu trên phiếu. Diễn biến tồn của mã xem ở trang chi tiết mã (thẻ kho)."
+        title="Dòng này không làm đổi tồn nên không có dòng nào trên sổ kho. Diễn biến tồn của mã xem ở trang chi tiết mã."
       >
-        Không lưu trên phiếu
+        Không có trên sổ kho
       </span>
     )
   }
