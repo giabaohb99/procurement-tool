@@ -133,6 +133,28 @@ Kiểm: seed chạy hai lần ở local (18 bài, lần hai xóa cây cũ dựng
 Commit: (điền khi đẩy)
 Deploy: chưa chạy seed trên dev; A1 dựng dev rồi chạy seed và nạp lại chỉ mục Trợ lý AI.
 
+## bao-CR-810-ghi-chu-phat-hanh-2340 | Kho: soạn ghi chú phát hành 2.34.0 cho đợt đưa Kho lên prod
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Soạn sẵn mục ghi chú phát hành bản **2.34.0** (trang Có gì mới) cho đợt đưa phần Kho lên prod, gom từ 473 commit giữa main và erp-v2 theo nhóm người dùng thấy được: Kho (9 dòng), Sản xuất phần Sản phẩm (4 dòng), Thu mua (3 dòng), Duyệt dấu, Nhân sự, Trợ lý AI; kèm ba dòng lưu ý (24 thay đổi cấu trúc dữ liệu, kho chưa bật sổ chạy như cũ, bài hướng dẫn mới). Thêm phân hệ **Sản xuất** vào danh sách phân hệ được phép ghi. Ngày của mục để tạm 21/12/2026, sửa lại theo ngày đẩy thật.
+Mã nguồn: `backend/app/data/release_notes.json`, `backend/app/modules/release_info/service.py`
+Kiểm: `test_phien_ban_va_ghi_chu_phat_hanh_cr722.py` 12/12, ruff sạch.
+
+## bao-CR-810-ke-hoach-len-prod-kho | Kho: kế hoạch đưa phần Kho lên prod, soát hướng dẫn 06 phần xác nhận xuất, nhận hàng, in phiếu
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Soạn bản kế hoạch đưa phần Kho lên prod (chưa chạy, chờ chủ dự án duyệt). Phần Kho không tách riêng được vì chuỗi migration đan xen với phần Sản phẩm, nên kế hoạch đưa nguyên erp-v2 (473 commit, 24 migration, đích `stock825`) và chia hai lần duyệt: **lần A** đẩy mã, mọi kho chưa bật sổ nên Thu mua chạy như cũ; **lần B** chạy từng script dữ liệu (xếp kho ba cấp, rút gọn kho con, mã Misa, Loại mã, đơn vị, tồn ban đầu), mỗi script chạy khô trước. Kế hoạch có bảng công tắc, sao lưu và quay lui, kịch bản thử sau khi lên, chín chỗ chưa chắc. Nhánh riêng của phần quản lý sản xuất không gộp.
+
+Hướng dẫn 06 soát lại mục xác nhận xuất, nhận hàng, in phiếu theo mã: tên cột hộp xác nhận, phiếu không có cột Thực xuất, ô kho con nhận hàng sau rút gọn kho con, bảng mẫu in theo loại nhập xuất mới.
+Mã nguồn: `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`, `doc/erp/kho/chuc-nang/06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/README.md`
+Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
 ## bao-CR-810-tai-lieu-kho-khop-dev-1912 | Kho: tài liệu phân hệ Kho khớp bản đang chạy trên dev 19/12
 - status: xong
 - date: 2026-12-21
@@ -24718,3 +24740,19 @@ Kiểm thêm (Ghi vào sổ kho): test_ghi_vao_so_kho_cr810 2/2, test_dong_bo_gi
 
 Mã nguồn: stock/report_controller.py (PATCH /api/stock/reasons/{id}), inventory (stock-reason-list-page, stock-reason-dialog, stock-reason-bins, use-stock-catalog, stock-api, routes), shared/constants (app-routes, query-keys)
 Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 4/4 (có bài canh khóa), test_ngan_theo_loai_nhap_xuat_cr810 27/27, test_dong_bo_giao_dien_v2 4/4; vitest inventory + router + constants 1083/1083; typecheck, lint 0 lỗi.
+
+## bao-CR-810-man-loai-nhap-xuat-ten-ngung-dung | Kho: màn Loại nhập xuất gộp cột hàng đi, câu ví dụ, sửa tên và mô tả, ngừng dùng
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** màn Loại nhập xuất mới chỉ sửa được ngăn; hai cột Ngăn đi, Ngăn đến khó hình dung hàng đi đâu; loại không còn dùng thì không có cách cất đi. Bốn điểm đã được duyệt ngày 21/12.
+
+- Bảng gộp hai cột ngăn thành một cột **Hàng đi thế nào**: nhãn màu ngăn (cùng màu ở Danh mục kho) + mũi tên, vd *Chờ kiểm → Dùng được*, *Chờ hủy → Ra khỏi kho*; ô trống ghi chữ xám **Người lập chọn**.
+- Hộp chi tiết có câu ví dụ tự đổi theo ngăn đang chọn, vd *lập phiếu 10 chai ở kho Agama thì trừ 10 ở ngăn Lỗi, cộng 10 vào ngăn Dùng được cùng kho*.
+- Nút **Ngừng dùng** / **Dùng lại** trong hộp, không xóa thật. Loại ngừng dùng không hiện ở ô chọn khi lập phiếu và bị chặn ở phiếu mới; phiếu đã lập giữ nguyên.
+- Sửa được tên và mô tả: tên không rỗng, tối đa 100 ký tự, không trùng loại khác; mô tả tối đa 255. Mỗi lần lưu ghi một dòng nhật ký liệt kê từng ô đổi.
+- Loại hệ thống (19 loại máy dựa vào) chỉ xem hết: không đổi ngăn, tên, mô tả, không ngừng dùng được. Chưa có nút thêm loại mới.
+
+Mã nguồn: stock/report_controller.py (ReasonPatchIn, update_stock_reason), inventory (stock-reason-flow mới, stock-reason-dialog, stock-reason-list-page, stock-reason-bins, use-stock-catalog, stock-api, types/stock-doc), doc/erp/kho/tai-lieu-ky-thuat/api.md
+Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 5/5; ruff sạch; vitest inventory 1003/1003; typecheck 0, lint 0 lỗi (37 cảnh báo như cũ).

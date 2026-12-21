@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Bản | 0.2 (sửa theo ô chọn kho vật lý, plan 261219) |
+| Bản | 0.3 (soát mục 1.2, 1.3, 3 theo mã; bản 0.2 sửa theo ô chọn kho vật lý, plan 261219) |
 | Ngày | 21/12/2026 |
 | Người viết | Agent 4 (A1 Điều phối giao) |
-| Trạng thái | Nháp, **chưa đưa lên Trung tâm trợ giúp**. Viết theo màn đang chạy ở local ngày 15/12; đã đối chiếu trên màn thật phần lập phiếu gửi, xác nhận xuất, hộp hủy, trang in (nháp, bản đi đường). Bản 0.2 sửa mục 1.1, 2 và câu hay hỏi theo mã đang chạy trên dev (`c65473e1a`, 19/12/2026) |
+| Trạng thái | Nháp, **chưa đưa lên Trung tâm trợ giúp**. Viết theo màn đang chạy ở local ngày 15/12; đã đối chiếu trên màn thật phần lập phiếu gửi, xác nhận xuất, hộp hủy, trang in (nháp, bản đi đường). Bản 0.2 sửa mục 1.1, 2 và câu hay hỏi theo mã đang chạy trên dev (`c65473e1a`, 19/12/2026); bản 0.3 đối chiếu mục 1.2, 1.3, 3 với mã (chưa bấm lại trên màn) |
 | Căn cứ | [phase-02 mục 3 đến 13](../plans/261212-mo-hinh-kho-va-man-chi-tiet/phase-02-chuyen-hai-buoc-va-mau-in.md); màn `stock-doc-detail-page`, hộp *Nhận hàng*, hộp *Lập phiếu chuyển hủy*, trang in; luật 32, 33, 35, 36, 40 ở `stock/rules.py`; [plan 261219 ô chọn kho](../plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md) |
 
 Bài dành cho **người lập phiếu kho**, **thủ kho** và **quản lý kho**. Bài về giao việc thủ kho nằm ở
@@ -63,16 +63,18 @@ loại xem ở màn **Loại nhập xuất** (nhóm Thiết lập).
 ### 1.2. Xác nhận xuất (thủ kho kho đi)
 
 1. Mở phiếu, bấm **Xác nhận xuất**.
-2. Hộp *Xác nhận xuất khỏi AGRI* hiện bảng *SL yêu cầu · Thực xuất · Tồn trước · Tồn sau*.
+2. Hộp *Xác nhận xuất khỏi AGRI* hiện bảng *Mã · Tên · Số thực trên phiếu · Thực xuất · Tồn trước · Tồn sau*. Hàng lấy từ ngăn
+   Dùng được thì hộp chỉ ghi tên kho vật lý; ngăn khác ghi kèm, ví dụ *AGRI › Lỗi*.
 3. Bốc được ít hơn số trên phiếu thì sửa ở cột **Thực xuất**. Ví dụ phiếu ghi 100, kho chỉ bốc được 96: gõ 96. Số phải lớn hơn
-   0, không lớn hơn số yêu cầu, không vượt tồn.
+   0 (bỏ hẳn dòng thì người lập sửa phiếu), không lớn hơn số trên phiếu, không vượt tồn kho đi.
 4. Bấm **Đồng ý xác nhận**. Phiếu có số chính thức, nhãn đổi thành **Đang vận chuyển · 0 ngày**; anh Minh (thủ kho BS) được **báo
    chuông** *Có hàng đang tới BS: PC...*.
 
 Chuông chỉ tới người đã được gán thủ kho của kho đến (bài 05 mục 2) và có quyền nhận hàng. Kho đến chưa gán thủ kho thì không ai
 nhận chuông; quản lý kho tự theo dõi ở danh sách phiếu kho, lọc *Kho đến*.
 
-Phiếu xuất thường và phiếu chuyển trong một kho vật lý cũng có cột Thực xuất ở hộp xác nhận (trừ hàng đi từ Kho cảng).
+Phiếu xuất thường và phiếu chuyển trong một kho vật lý cũng có cột Thực xuất ở hộp xác nhận. Không có cột này: hàng đi từ Kho
+cảng hoặc Đang vận chuyển, phiếu nhận, phiếu ghi nhận nội bộ, phiếu hủy, phiếu máy tự lập.
 
 ### 1.3. Nhận hàng (thủ kho kho đến)
 
@@ -80,19 +82,22 @@ Người bấm được: thủ kho của kho đến và quản lý kho. Thủ kh
 
 1. Mở phiếu gửi (từ chuông, hoặc danh sách phiếu kho lọc *Kho đến*), bấm **Nhận hàng**.
 2. Hộp *Nhận hàng tại BS*:
-   - **Ngày nhận**: mặc định hôm nay, không được sớm hơn ngày phiếu gửi.
-   - **Kho con nhận hàng dùng được**: ví dụ *BS › Hàng DEGO*.
+   - **Ngày nhận**: mặc định hôm nay. Chọn sớm hơn ngày phiếu gửi thì máy chặn: *Ngày phiếu không được sớm hơn ngày phiếu gửi*.
+   - **Kho con nhận hàng dùng được**: máy điền sẵn (kho con người lập đã chọn, hoặc kho con lần nhận trước của chuyến, hoặc ngăn
+     Dùng được). Kho đến chỉ có một ngăn Dùng được thì ô ghi tên kho, ví dụ *BS*; kho cũ còn nhiều kho con dùng được thì ghi
+     *BS › tên kho con*. Ô này không có ngăn Lỗi.
    - **Ghi chú lúc nhận**: ví dụ *Xe 65C-123.45, 2 thùng móp*.
 3. Mỗi dòng có các cột *Đã gửi · Đã nhận · Còn phải nhận*. Gõ:
    - **Nhận dùng được**: hàng tốt vào kho con vừa chọn.
-   - **Nhận lỗi**: hàng hỏng, máy tự đưa vào kho con *Lỗi* của BS.
-   - Nhận đủ hết thì bấm **Đủ như phiếu** cho nhanh.
+   - **Nhận lỗi**: hàng hỏng, máy tự đưa vào ngăn *Lỗi* của BS. BS chưa có ngăn Lỗi thì dòng báo đỏ *BS chưa có kho con Lỗi;
+     thêm ở màn Danh mục kho*.
+   - Ô số để trống lúc mở hộp. Nhận đủ hết thì bấm **Đủ như phiếu**: máy điền *Nhận dùng được* bằng số còn phải nhận ở mọi dòng.
 4. Còn thiếu (còn phải nhận lớn hơn dùng được cộng lỗi) thì phải chọn ở cột **Phần còn thiếu**:
    - **Vẫn còn đang đi**: hàng đến sau, phiếu gửi giữ trạng thái Đang vận chuyển, lần sau bấm Nhận hàng tiếp.
    - **Hao hụt**: hàng mất trên đường, máy lập phiếu xuất hao hụt ở Đang vận chuyển.
 5. Khung *Máy sẽ lập khi bấm Xác nhận nhận hàng* đọc lại trước khi bấm. Ví dụ gửi 96, nhận 90 tốt, 4 lỗi, 2 hao hụt:
-   - Phiếu nhận 90 vào *BS › Hàng DEGO*, giá theo phiếu gửi.
-   - Phiếu nhận 4 vào kho con Lỗi của BS.
+   - Phiếu nhận 90 vào *BS*, giá theo phiếu gửi.
+   - Phiếu nhận 4 vào ngăn Lỗi của BS.
    - Phiếu xuất hao hụt 2 ở Đang vận chuyển.
 6. Bấm **Xác nhận nhận hàng**. Chưa chắc thì bấm **Để sau**, chưa có gì được ghi.
 
@@ -159,19 +164,20 @@ Máy tự mở mẫu hợp với loại phiếu. Ô **Mẫu in** ở đầu tran
 | Phiếu | Mẫu mở sẵn | Đổi được sang |
 |---|---|---|
 | Phiếu nhập | Phiếu đề nghị nhập kho | Phiếu kho (mẫu chung) |
-| Phiếu xuất thường | Phiếu đề nghị xuất kho | Đưa vào chi phí, Xuất bán hàng nội bộ, Mẫu chung |
+| Phiếu xuất các loại khác (xuất sản xuất, cho tặng, mẫu thử, hủy, trả nhà cung cấp...) | Phiếu đề nghị xuất kho | Đưa vào chi phí, Xuất bán hàng nội bộ, Mẫu chung |
 | Xuất đưa vào chi phí, xuất hao hụt | Phiếu đề nghị đưa vào chi phí | Đề nghị xuất kho, Mẫu chung |
-| Xuất bán nội bộ | Phiếu đề nghị xuất bán hàng nội bộ | Đề nghị xuất kho, Mẫu chung |
-| Chuyển trong một kho vật lý | Phiếu đề nghị chuyển kho | Mẫu chung |
-| Chuyển sang kho Lỗi / kho Hủy | Phiếu chuyển hàng chờ hủy / hàng lỗi | Đề nghị chuyển kho |
+| Xuất bán nội bộ, xuất bán cho nơi gia công | Phiếu đề nghị xuất bán hàng nội bộ | Đề nghị xuất kho, Mẫu chung |
+| Chuyển trong một kho vật lý (Xử lý xong, Kiểm đạt...) | Phiếu đề nghị chuyển kho | Mẫu chung |
+| Chuyển vào ngăn Lỗi / Chờ hủy cùng kho (Phát hiện lỗi, Chuyển chờ hủy) | Phiếu chuyển hàng chờ hủy / hàng lỗi | Đề nghị chuyển kho |
 | Chuyển giữa hai kho vật lý (phiếu gửi, phiếu nhận) | Bộ phiếu xuất kho và phiếu nhập kho | Đề nghị chuyển kho |
-| Phiếu điều chỉnh, phiếu hủy | Phiếu kho (mẫu chung) | (không đổi) |
+| Phiếu điều chỉnh, phiếu hủy, ghi nhận nội bộ | Phiếu kho (mẫu chung) | (không đổi) |
 
 Ba cách in:
 
 - **Mẫu thường – có chữ ký**: in tên, ảnh chữ ký, giờ của người đã bấm hoặc đã duyệt.
 - **Mẫu thường – không chữ ký**: giữ ô ký trống để ký tay.
-- **Mẫu thuế**: như không chữ ký, bỏ thêm các dòng nội bộ (ghi chú dòng, số phiếu con, kho con nhận...).
+- **Mẫu thuế**: như không chữ ký, bỏ thêm các dòng nội bộ (ghi chú dòng, dòng phụ *chuyến PC...* dưới tiêu đề, cột nội bộ của
+  chuyến, ghi chú lúc nhận).
 
 ### 3.2. Ai ký ô nào
 
