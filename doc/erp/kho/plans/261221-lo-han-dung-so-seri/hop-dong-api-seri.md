@@ -100,7 +100,13 @@ erp-v2. **P** = phải chốt trước khi viết mã máy chủ; **N** = nên g
 | N6 | `history` | Mục lịch sử là phiếu của công ty ngoài phạm vi người xem (seri đi qua hai pháp nhân) thì chỉ trả số phiếu, ngày; bỏ tên đối tác, người lập |
 | N7 | Trạng thái 3 *Chưa nhập* | **Giữ.** Hủy phiếu nhập đã tạo seri mà xóa dòng seri thì dòng nối của phiếu hủy mất `serial_id`, lịch sử đứt; ghi *Đã ra khỏi kho* thì sai nghĩa. Luật 42 coi 3 như *chưa có trong sổ seri*; `parse` trả `location` null |
 
-### 8.3 Đã soát, khớp
+### 8.3 Điều phối chốt (21/12/2026)
+
+P1 đến P5, N1 đến N7 theo đề nghị ở trên. P1 thêm: seri của dòng thuộc nhiều lô thì máy tách dòng **theo lô của seri**, seri
+không lô vào dòng không lô. P5: trần **20.000 số mỗi phiếu** (và mỗi lần nhận). Máy chủ seri (cụm 6–7, 8, 9) làm theo các điểm
+này; người rà kiểm lại khi từng cụm đẩy.
+
+### 8.4 Đã soát, khớp
 
 - Khóa chỗ đứng của seri (`company_id`, `warehouse_id`, `brand_id`, `condition`, `owner_type`, `owner_id`, `lot_id`) đủ các cột
   khóa dòng tồn `uq` của `tab_stock_balance` (`brand_key`, `lot_key` là cột sinh từ hai cột kia). Lưu `brand_id` trống như dòng tồn.
