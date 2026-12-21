@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.5 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.6 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -13,6 +13,7 @@ Bản 0.5 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phả
 6. [Việc tiếp theo](#6-việc-tiếp-theo)
 7. [Giao diện nhận hàng nhiều lô](#7-giao-diện-nhận-hàng-nhiều-lô)
 8. [Cụm C: tồn theo hạn, KB05, giá dòng đếm lô lạ, nạp tồn đầu kỳ](#8-cụm-c-tồn-theo-hạn-kb05-giá-dòng-đếm-lô-lạ-nạp-tồn-đầu-kỳ)
+9. [Cụm D: giao diện lô trên phiếu kho và KB05](#9-cụm-d-giao-diện-lô-trên-phiếu-kho-và-kb05)
 
 ## 1. Phạm vi và cách rà
 
@@ -158,7 +159,7 @@ chụp dev ở `../du-lieu/261221-nhan-hang-nhieu-lo/`.
 | # | Kết luận | Ai làm | Khi nào |
 |---|---|---|---|
 | G1 | Làm gợi ý lô cũ | Agent 2 | **ĐẠT** 1b2b2f920, còn một điểm sau (G1a) |
-| G2 | Theo thiết kế: chữ nhắc dưới ô, không chặn *Xác nhận* (luật chung không chặn) | Agent 2 | **Xong** 05a064e4d; dòng có số mà trống số lô cũng chỉ nhắc |
+| G2 | Theo thiết kế: chữ nhắc dưới ô, không chặn *Xác nhận* (luật chung không chặn). **Chủ dự án xác nhận 21/12: tạm thời chỉ nhắc**, ghi ở 08 quyết định 9 | Agent 2 | **Xong** 05a064e4d; dòng có số mà trống số lô cũng chỉ nhắc |
 | G3 | Để vậy | | |
 | G4 | Đưa khối *Các lần nhận* ra ngoài vùng cuộn ngang | Agent 2 | **ĐẠT** 05a064e4d (khối chi tiết dính trái, rộng bằng phần nhìn thấy). Ảnh dev 1024: `../du-lieu/261221-nhan-hang-nhieu-lo/chi-tiet-lan-nhan-lo-1024-sau-g4.jpg`, lô và hai nút cùng trong tầm nhìn |
 
@@ -179,6 +180,17 @@ cấp của đơn, gõ trùng thì điền sẵn hai ngày, gõ ngày khác ngà
 |---|---|---|---|
 | G1a | Hộp hỏi `/lots` một lần, không gửi `q`, trần 50 lô xếp hạn gần trước. Mã có hơn 50 lô của cùng nhà cung cấp thì các lô hạn xa (thường là lô vừa nhận gần đây, đúng lô hay giao bù) bị cắt: không gợi ý, không nhắc *giữ ngày cũ*, quay lại đúng lỗi G1 | Danh sách trả đủ 50 lô thì hỏi thêm một lần theo số lô đang gõ (`q`, chờ người dùng ngừng gõ) và so trùng trên kết quả đó | Không: dữ liệu lô mới bắt đầu, chưa mã nào gần 50 lô |
 | G1b | Lô do người khác tạo mà chưa có dòng sổ (vd tạo ở phiếu nháp) không hiện trong `/lots` (luật *lô có dòng sổ hoặc do mình tạo*), nhưng `ensure_lots` vẫn tìm thấy và giữ ngày cũ của lô đó | Để vậy: ca hiếm, luật hiện lô là chủ ý (không lộ lô người khác đang nháp) | Không |
+
+**Rà G1a (26ae01959, Agent 2, chỉ giao diện):** danh sách gợi ý đủ 50 lô thì hỏi thêm `/lots?q=` theo số lô vừa gõ (chờ 300 ms),
+gộp bỏ trùng theo id, lô về muộn thì điền ngày cho dòng đang trùng mà còn trống ngày (một lần). **ĐẠT.** Chưa đủ 50 thì không hỏi
+thêm; `fillFromLots` không ghi đè ngày người dùng đã gõ và không chạy lặp (dòng đã mang `filledFrom` thì bỏ qua). Kiểm: typecheck 0,
+eslint các tệp sửa 0, vitest `receipt-lots` + `receipt-record-dialog` 41 đạt.
+
+| # | Điểm | Đề nghị | Trước demo |
+|---|---|---|---|
+| G1c | Chỉ hỏi thêm theo dòng vừa gõ. Gõ sang dòng 2 thì lô hỏi thêm của dòng 1 rơi khỏi danh sách: ngày đã điền giữ nguyên, nhưng câu nhắc *máy giữ ngày cũ* của dòng 1 không còn nếu người dùng gõ khác ngày | Gộp kết quả hỏi thêm theo mọi số lô đang có trên bảng, hoặc giữ lô đã khớp trong `filledFrom` để so | Không: chỉ khi mã có trên 50 lô |
+| G1d | `q` của máy chủ là *chứa chuỗi* (`LIKE`), vẫn trần 50, xếp theo hạn. Gõ `A1` với mã có trên 50 lô chứa `A1` (A10, A11, ... A199) thì lô `A1` vẫn có thể bị cắt | Máy chủ xếp lô trùng đúng số đang gõ lên đầu khi có `q` | Không |
+
 
 ## 8. Cụm C: tồn theo hạn, KB05, giá dòng đếm lô lạ, nạp tồn đầu kỳ
 
@@ -225,3 +237,44 @@ hàng không lô*; dòng đếm lô lạ điền sẵn giá bình quân (08 mụ
 - Nạp tồn đầu kỳ: chạy thử không tạo lô; lô tạo sau khi gỡ phiếu nháp cũ và đã commit, trước khi lập phiếu; số lô quá 50 ký tự báo
   lỗi dòng; cùng số lô khác hoa thường gộp về một lô; tồn đầu kỳ không có nơi làm ra. Tệp mẫu cũ không có ba cột lô vẫn nạp như cũ.
 - Kiểm: bài C1, `test_kho_lo_cum_c_cr810.py`, `test_kho_kiem_ke_nhe.py` 35 đạt; ruff sạch.
+
+## 9. Cụm D: giao diện lô trên phiếu kho và KB05
+
+Rà commit c0d11d925 của Agent 5: ô Lô sửa được trên dòng phiếu (hộp chọn lô, tạo lô, nút *Không lô*), hộp chi tiết lô mở từ KB05,
+cột hạn dùng ở màn tồn theo kho, `GET /api/stock/lots/{id}`, `exp_date` ở `stock_matrix`. Bài dựng lỗi ở
+`frontend-v2/src/modules/inventory/components/stock-lot-picker.review.test.tsx`.
+
+**Kết luận:** một chỗ lệch thiết kế có hậu quả dữ liệu (D1), chưa sửa, chờ Agent 5. Phần còn lại khớp.
+
+### D1. Tạo lô ở phiếu nhập tay không lấy nơi làm ra từ đối tác của phiếu (chưa sửa)
+
+- **Thiết kế 3.2:** *Nơi làm ra lô lấy từ ô đối tác của phiếu nếu có.*
+- **Mã:** `StockLotPicker` gọi `POST /api/stock/lots` chỉ với `product_id`, `lot_no`, hai ngày; ngữ cảnh dòng
+  (`StockDocLineFieldContext`) không mang `partner_id` của phiếu.
+- **Hậu quả:** khóa lô gồm mã + nơi làm ra + số lô. Lô N2612-01 nhận qua ĐMH của nhà cung cấp 7 và lô cùng số nhập tay từ chính nhà
+  cung cấp đó (phiếu ghi đối tác 7) thành **hai lô**, KB05 hiện hai dòng cùng số, xuất theo hạn tách đôi. Danh sách gợi ý của hộp
+  cũng không lọc theo đối tác nên có thể chọn nhầm lô của nhà cung cấp khác.
+- **Đề nghị:** thêm `lotSupplierId` (= `header.partner_id`) vào ngữ cảnh dòng ở hai chỗ gọi của `stock-doc-detail-page.tsx`,
+  `stock-doc-lines-table.tsx`, `stock-doc-line-dialog.tsx`; hộp gửi `supplier_id` khi tạo và hỏi `/lots?supplier_code=` hoặc lọc
+  theo `supplier_id` như G1.
+- **Bài:** `it.fails('gửi supplier_id = partner_id của phiếu khi bấm Tạo lô')`. Đã thử bỏ dấu: bài đỏ đúng chỗ thiếu
+  `supplier_id`. Sửa xong bỏ dấu `.fails`.
+
+### Điểm nhỏ, không sửa
+
+| # | Điểm | Vì sao không sửa |
+|---|---|---|
+| D2 | `GET /lots/{id}` chỉ cần `stock.read`, không lọc phạm vi: người có phạm vi một công ty gõ id vẫn đọc được lô bất kỳ (số lô, ngày, nơi làm ra, ghi chú Lab) | Lô không có công ty; không lộ số tồn, giá. Cùng mức với `GET /lots` đã rà ở mục 5. Nếu muốn chặt: chỉ trả lô có dòng tồn trong phạm vi người xem |
+| D3 | Hộp tạo lô ở dòng nhập so trùng trên danh sách gợi ý (trần 50). Lô đã có mà nằm ngoài 50 thì nút *Tạo lô* vẫn hiện; máy chủ trả lô cũ, ngày gõ bị bỏ, không nhắc | Cùng gốc G1a, G1d; chỉ khi mã có trên 50 lô |
+
+### Đã soát, khớp
+
+- `lot_source` gửi lên đúng: chọn lô hay *Không lô* là người chọn (1); đổi mã thì xóa lô, về *chưa chọn* để máy chọn lại; dòng giữ
+  `lot_source` của máy (2) khi lưu lại. Khớp `_apply_lot_source`.
+- Lô khóa ở dòng theo ĐMH, dòng trả nhà cung cấp (theo dòng gốc), dòng đếm đã có số sổ; dòng đếm lô lạ và dòng nhập chọn hoặc tạo lô.
+- Dòng lấy hàng ra (xuất, chuyển, dòng giảm gõ tay) bày tồn theo hạn ở kho của phiếu, gộp cùng lô; người thiếu `stock.read` chỉ thấy số
+  lô, hạn dùng.
+- Hộp chi tiết lô chỉ gửi ô đã đổi (`PATCH` dùng `exclude_unset`), xóa trắng ngày gửi `null`; KB05 chỉ mở hộp ở dòng có lô (dòng
+  *không lô* khi bật lọc không mở).
+- Kiểm: vitest phân hệ kho 81 tệp, 1.088 đạt và 1 bài *chờ sửa* (D1); typecheck 0; eslint tệp mới 0; máy chủ
+  `test_kho_lo_cum_c_cr810.py`, `test_kho_ba_cap_cr810.py`, `test_kho_lo_ra_ma_cum_c_cr810.py` 34 đạt.

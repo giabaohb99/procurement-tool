@@ -9,6 +9,8 @@ import {
   endLabelSpace,
   formatChartExact,
   formatChartValue,
+  NARROW_PLOT_WIDTH,
+  narrowValueTicks,
   stackedBarRows,
   stackShares,
   tileText,
@@ -40,6 +42,35 @@ describe('stock report chart helpers', () => {
     expect(endLabelSpace(['5 tr đ'])).toBe(52)
     expect(endLabelSpace(['5 tr đ', '285,1 tr đ'])).toBe(78)
     expect(endLabelSpace(['9'.repeat(40)])).toBe(120)
+  })
+
+  //  N18 (soát Báo cáo kho 21/12): thẻ hẹp ở trang tổng quan 1024 chỉ còn mốc 75 và 300 tr đ, thiếu 0 và 150.
+  it('gives a narrow bar chart three even round ticks from zero and leaves wide charts to recharts', () => {
+    expect(narrowValueTicks(285_500_000, 130)).toEqual([0, 150_000_000, 300_000_000])
+    expect(narrowValueTicks(4_800_000, 120)).toEqual([0, 2_500_000, 5_000_000])
+    expect(narrowValueTicks(675_000, 120)).toEqual([0, 400_000, 800_000])
+    expect(narrowValueTicks(100, 120)).toEqual([0, 50, 100])
+    expect(narrowValueTicks(7, 120)).toEqual([0, 4, 8])
+    expect(narrowValueTicks(1, 120)).toEqual([0, 0.5, 1])
+    //  Mốc cuối luôn phủ hết thanh dài nhất.
+    for (const max of [1, 9, 11, 99, 101, 999_999, 1_000_001, 123_456_789]) {
+      const ticks = narrowValueTicks(max, 200) ?? []
+      expect(ticks).toHaveLength(3)
+      expect(ticks[2]).toBeGreaterThanOrEqual(max)
+      expect(ticks[1] * 2).toBe(ticks[2])
+    }
+  })
+
+  it('keeps recharts ticks for wide or unmeasured charts and a single zero tick when nothing is in stock', () => {
+    expect(narrowValueTicks(285_500_000, NARROW_PLOT_WIDTH)).toBeUndefined()
+    expect(narrowValueTicks(285_500_000, 800)).toBeUndefined()
+    expect(narrowValueTicks(285_500_000, 0)).toBeUndefined()
+    expect(narrowValueTicks(285_500_000, -40)).toBeUndefined()
+    expect(narrowValueTicks(285_500_000, Number.NaN)).toBeUndefined()
+    expect(narrowValueTicks(0, 120)).toEqual([0])
+    expect(narrowValueTicks(-5, 120)).toEqual([0])
+    expect(narrowValueTicks(Number.NaN, 120)).toEqual([0])
+    expect(narrowValueTicks(Number.POSITIVE_INFINITY, 120)).toEqual([0])
   })
 
   //  N17 lượt đầu trên dev 21/12: dùng thẳng x, y của phần thanh nên nhãn nằm ở đầu thanh, phía trên.

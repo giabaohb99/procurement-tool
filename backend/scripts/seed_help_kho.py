@@ -4,7 +4,7 @@
 Dựng cây bài viết: 1 thẻ phân hệ (hiện ngoài trang chủ "Các Phân hệ") -> các bài chia theo VIỆC người dùng cần làm: các chữ cần
 biết / nhận hàng theo ĐMH / sửa số nhận và ghi phần lệch vào sổ kho / lập phiếu kho / xác nhận, thiếu tồn, duyệt / chuyển giữa hai
 kho / chuyển ngăn trong cùng kho / in phiếu / sửa sai và kiểm kê / xem tồn / chi tiết một mã và biểu đồ Hàng vào ra / Báo cáo kho /
-báo cáo cuối kỳ cho kế toán / thiết lập kho / Loại nhập xuất / lỗi thường gặp.
+báo cáo cuối kỳ cho kế toán / thiết lập kho / Loại nhập xuất / lỗi thường gặp / ô Lô và hộp Chi tiết lô.
 
 Màn nguồn: frontend-v2/src/modules/inventory ở trạng thái dev c65473e1a (19/12/2026) cộng các đợt sau đó trên erp-v2. Nhãn nút in
 đậm lấy từ mã giao diện.
@@ -80,6 +80,7 @@ CUOI_KY = "Kho — Báo cáo cuối kỳ gửi kế toán"
 THIET_LAP = "Kho — Thêm kho, ngăn riêng, giao thủ kho, mức tối thiểu"
 LOAI = "Kho — Màn Loại nhập xuất"
 LOI = "Kho — Lỗi thường gặp và câu hay hỏi"
+LO = "Kho — Ô Lô trên dòng phiếu, hộp Chi tiết lô và hạn dùng"
 
 BACK = f'<p>Quay lại {ref(ROOT_TITLE, "trang đầu phần Kho")}.</p>'
 
@@ -119,7 +120,7 @@ TREE = {
 
 <h2>Đọc theo việc bạn cần làm</h2>
 <p><strong>Mới dùng:</strong> {ref(CHU, "các chữ cần biết")} · {ref(LOI, "lỗi thường gặp và câu hay hỏi")}.</p>
-<p><strong>Thủ kho, việc hằng ngày:</strong> {ref(NHAN, "nhận hàng theo ĐMH")} · {ref(SUA_NHAN, "sửa số nhận, ghi phần lệch")} · {ref(LAP, "lập phiếu")} · {ref(DONG, "dòng hàng và đơn vị giao dịch")} · {ref(XAC_NHAN, "xác nhận, thiếu tồn, duyệt")} · {ref(HAI_KHO, "chuyển giữa hai kho")} · {ref(NGAN, "chuyển ngăn trong kho")} · {ref(IN, "in phiếu")}.</p>
+<p><strong>Thủ kho, việc hằng ngày:</strong> {ref(NHAN, "nhận hàng theo ĐMH")} · {ref(SUA_NHAN, "sửa số nhận, ghi phần lệch")} · {ref(LAP, "lập phiếu")} · {ref(DONG, "dòng hàng và đơn vị giao dịch")} · {ref(XAC_NHAN, "xác nhận, thiếu tồn, duyệt")} · {ref(HAI_KHO, "chuyển giữa hai kho")} · {ref(NGAN, "chuyển ngăn trong kho")} · {ref(IN, "in phiếu")} · {ref(LO, "ô Lô, hạn dùng")}.</p>
 <p><strong>Sửa sai:</strong> {ref(SUA_SAI, "xóa nháp, hủy phiếu, kiểm kê")}.</p>
 <p><strong>Xem số:</strong> {ref(XEM_TON, "xem tồn")} · {ref(MOT_MA, "chi tiết một mã, biểu đồ Hàng vào ra")} · {ref(BAO_CAO, "màn Báo cáo kho")} · {ref(CUOI_KY, "báo cáo cuối kỳ cho kế toán")}.</p>
 <p><strong>Quản lý kho, quản trị:</strong> {ref(THIET_LAP, "thêm kho, ngăn, thủ kho, mức tối thiểu")} · {ref(LOAI, "màn Loại nhập xuất")}.</p>""",
@@ -305,6 +306,7 @@ TREE["children"].extend([
         "content": f"""<h2>Bảng Dòng hàng</h2>
 <p>Bảng ngoài màn phiếu chỉ hiện các cột chính. Bấm <strong>Chi tiết dòng</strong> ở cuối dòng để mở hộp có <strong>đủ mọi cột</strong> của dòng: mã, tên, đơn vị, thương hiệu, tình trạng hàng, lô, số yêu cầu, số thực, đơn vị giao dịch, hệ số, giá, thành tiền, số thùng, quy cách thùng, tồn trước, tồn sau, ghi chú, tệp đính kèm của dòng.</p>
 <p>Phiếu còn nháp thì sửa trong hộp, sửa tới đâu ghi vào phiếu tới đó, bấm <strong>Xong</strong>; phiếu chỉ lưu khi bấm <strong>Lưu nháp</strong> của trang. Phiếu đã xác nhận thì hộp chỉ để xem, nút <strong>Đóng</strong>. Ô tồn chưa có số ghi <em>Chưa tính</em> (bấm <strong>Kiểm tồn</strong>).</p>
+<p>Ô <strong>Lô</strong> của dòng: máy chọn lô hạn gần trước, bấm để đổi; xem {ref(LO, "bài ô Lô")}.</p>
 
 <h2>Nhập theo đơn vị khác (đơn vị giao dịch)</h2>
 <p>Dùng khi chứng từ giao nhận ghi đơn vị khác đơn vị kho. Ví dụ nhận 2 thùng, mỗi thùng 24 chai, kho tính chai:</p>
@@ -608,7 +610,7 @@ TREE["children"].extend([
 <tbody>
 <tr><td>KB02</td><td>Sổ giao dịch</td><td>Nhập xuất</td><td>Một mã ở một kho đã vào, ra những lần nào, mỗi lần xong còn bao nhiêu</td></tr>
 <tr><td>KB03</td><td>Xuất nhập tồn theo kỳ</td><td>Nhập xuất</td><td>Đầu kỳ, nhập, xuất, cuối kỳ của từng mã. Ô <strong>Một dòng là</strong>: Kho + thương hiệu + mã, Gộp theo mã, Gộp theo kho vật lý, Gộp theo mã kho Misa. Hàng chỉ đi ngang kho Đang vận chuyển trong kỳ (đầu kỳ, cuối kỳ bằng 0) không hiện dòng; chuyến có hao hụt trên đường vẫn hiện, hao hụt ở cột <strong>Trong đó hao hụt</strong></td></tr>
-<tr><td>KB05</td><td>Tồn theo lô và hạn dùng</td><td>Tồn</td><td>Lô nào sắp hết hạn</td></tr>
+<tr><td>KB05</td><td>Tồn theo lô và hạn dùng</td><td>Tồn</td><td>Lô nào sắp hết hạn; bấm dòng mở hộp Chi tiết lô, xem {ref(LO, "bài ô Lô")}</td></tr>
 <tr><td>KB06</td><td>Cần đặt thêm</td><td>Kiểm soát</td><td>Mã nào dưới mức tối thiểu sau khi tính hàng đang tới và ĐMH đang về, nên đặt thêm bao nhiêu</td></tr>
 <tr><td>KB07</td><td>Tuổi tồn và chi phí lưu kho</td><td>Tồn</td><td>Hàng nằm kho bao lâu, hàng chậm luân chuyển</td></tr>
 <tr><td>KB08</td><td>Tồn tại nơi gia công</td><td>Tồn</td><td>Hàng của mình đang nằm ở nơi gia công nào</td></tr>
@@ -779,6 +781,52 @@ TREE["children"].extend([
 <p><strong>Phiếu xuất sao không có ô chọn Tình trạng hàng ở dòng?</strong> Tình trạng hàng theo ô <strong>Lấy từ</strong> ở đầu phiếu; một phiếu một ngăn. Trả cả hàng tốt và hàng lỗi thì lập hai phiếu.</p>
 <p><strong>Đặt mức tối thiểu ở đâu?</strong> Màn chưa có ô đặt; gửi danh sách cho quản trị, xem {ref(THIET_LAP, "bài thiết lập")}.</p>
 <p><strong>Chưa có gì?</strong> Chốt sổ tháng, giá tạm khi chưa có hóa đơn, bán nội bộ giữa hai công ty, trả hàng giữ hộ.</p>
+{BACK}""",
+    },
+    {
+        "title": LO,
+        "icon": "calendar-clock",
+        "summary": "Ô Lô trên dòng phiếu: máy chọn lô hạn gần trước, đổi lô, Không lô, tạo lô mới; hộp Chi tiết lô ở KB05; Số ngày hạn dùng của mã",
+        "content": f"""<h2>Lô và hạn dùng là gì?</h2>
+<p>Một <strong>lô</strong> là một đợt hàng cùng ngày sản xuất, cùng hạn dùng. Ví dụ nhận 400 nắp NAP-01: 300 cái lô <em>L01</em> hạn 30/06/2027, 100 cái lô <em>L02</em> hạn 31/12/2027. Hàng không theo lô thì ghi <em>Không lô</em>.</p>
+<p>Lô ghi lúc nhận hàng theo ĐMH, xem {ref(NHAN, "bài nhận hàng")}. Bài này nói ô <strong>Lô</strong> trên dòng phiếu kho, hộp <strong>Chi tiết lô</strong> và ô <strong>Số ngày hạn dùng</strong> của mã.</p>
+
+<h2>Phiếu xuất, chuyển: máy chọn lô, bạn đổi được</h2>
+<ol>
+<li>Lập phiếu như thường, xem {ref(LAP, "bài lập phiếu")}. Lưu nháp xong, máy tự chọn lô cho từng dòng: lô có hạn dùng gần nhất lấy trước. Dòng do máy chọn có nhãn nhỏ <em>máy chọn</em>; dưới bảng ghi <em>Máy lấy lô có hạn dùng gần nhất trước; bấm ô Lô để đổi.</em></li>
+<li>Muốn lấy lô khác thì bấm ô <strong>Lô</strong> của dòng. Hộp nhỏ bày các lô còn hàng ở kho của phiếu, mỗi lô ghi hạn dùng, còn bao nhiêu ngày và số còn. Ví dụ: <em>L01 · 30/06/2027 · Còn 300</em>, <em>L02 · 31/12/2027 · Còn 100</em>, <em>Không lô · Còn 50</em>.</li>
+<li>Bấm lô cần lấy. Ô <strong>Tìm số lô</strong> ở đầu hộp giúp tìm nhanh khi mã có nhiều lô.</li>
+</ol>
+<p>Thứ tự trong hộp giống thứ tự máy chọn: lô còn hạn gần nhất trước, rồi lô chưa ghi hạn dùng, rồi hàng không lô; lô <strong>đã hết hạn</strong> nằm cuối, chữ đỏ. Bạn chọn lô hay chọn <strong>Không lô</strong> thì máy không tự chọn lại dòng đó nữa.</p>
+<p><strong>Một dòng cần hai lô:</strong> máy tách thành hai dòng, mỗi dòng một lô. Ví dụ xuất 350 nắp NAP-01: dòng 300 cái lô L01 và dòng 50 cái lô L02. Dòng tách mà đang nhập theo đơn vị giao dịch thì máy đổi về đơn vị kho.</p>
+<p>Dòng máy chọn mà bạn đổi mã, số lượng, thương hiệu hay tình trạng hàng thì máy chọn lại khi lưu. Lúc xác nhận, lô máy chọn không còn đủ hàng (người khác vừa xuất) thì máy chia lại theo tồn mới nhất.</p>
+<p>Người không có quyền xem tồn chỉ thấy số lô và hạn dùng, không thấy số còn.</p>
+
+<h2>Phiếu nhập: chọn lô đã có hoặc tạo lô mới</h2>
+<ol>
+<li>Bấm ô <strong>Lô</strong> của dòng. Hộp bày các lô đã có của mã.</li>
+<li>Lô chưa có thì gõ số lô mới vào ô <em>Tìm hoặc gõ số lô mới</em>, ví dụ <em>L03</em>. Hộp hiện thêm hai ô <strong>Ngày sản xuất</strong> và <strong>Hạn dùng</strong>.</li>
+<li>Điền ngày rồi bấm <strong>Tạo lô L03</strong>. Để trống hạn dùng thì máy tính từ ngày sản xuất cộng <strong>Số ngày hạn dùng</strong> của mã (xem mục cuối bài).</li>
+</ol>
+
+<h2>Dòng không đổi lô được</h2>
+<p>Ô Lô chỉ xem ở dòng theo ĐMH (lô ghi lúc nhận hàng), dòng trả nhà cung cấp và dòng kiểm kê. Phiếu đã xác nhận thì ô Lô chỉ xem.</p>
+
+<h2>Xem lô sắp hết hạn: báo cáo KB05</h2>
+<ol>
+<li>Vào <strong>Báo cáo kho</strong>, gõ <em>hết hạn</em> vào ô tìm mẫu, chọn <strong>KB05 Tồn theo lô và hạn dùng</strong>. Xem {ref(BAO_CAO, "bài Báo cáo kho")}.</li>
+<li>Bấm một dòng để mở hộp <strong>Chi tiết lô</strong>: <strong>Số lô</strong>, <strong>Nơi làm ra</strong>, <strong>Ngày sản xuất</strong>, <strong>Hạn dùng</strong>, <strong>Số CAS</strong>, ô <strong>Dùng được</strong>, <strong>Ghi chú Lab</strong>, <strong>Ghi chú</strong>.</li>
+<li>Người có quyền sửa tồn kho sửa được các ô rồi bấm <strong>Lưu</strong>; người khác chỉ xem, bấm <strong>Đóng</strong>.</li>
+</ol>
+<ul>
+<li>Bỏ chọn <strong>Dùng được</strong> khi lô không dùng được nữa, ví dụ Lab trả về.</li>
+<li>Đổi số lô trùng một lô đã có thì hộp báo cách gộp: lập phiếu loại <strong>Đổi lô, gộp lô</strong>.</li>
+<li>Hạn dùng trước ngày sản xuất thì hộp nhắc <em>Hạn dùng đang trước ngày sản xuất, xem lại hai ngày.</em>, vẫn cho lưu.</li>
+</ul>
+<p>Ở màn một kho, bảng tồn của ngăn có cột <strong>Lô</strong> và <strong>Hạn dùng</strong> khi hàng có lô. Còn 30 ngày trở xuống thì hạn dùng chữ cam kèm <em>(còn N ngày)</em>; quá hạn thì chữ đỏ <em>(đã hết hạn)</em>.</p>
+
+<h2>Số ngày hạn dùng của mã</h2>
+<p>Ở màn <strong>Sản phẩm</strong> (phân hệ Sản xuất), ô <strong>Số ngày hạn dùng</strong> ghi hàng dùng được bao nhiêu ngày kể từ ngày sản xuất. Ví dụ ghi 730: lô sản xuất 01/01/2027 thì máy tự ghi hạn dùng 01/01/2029. Hàng không có hạn thì để trống. Người có quyền sửa sản phẩm mới sửa được ô này.</p>
 {BACK}""",
     },
 ])

@@ -69,6 +69,26 @@ export function endLabelPoint(box: {
   return { x: num(box.x) + Math.max(0, num(box.width)) + 5, y: num(box.y) + num(box.height) / 2 }
 }
 
+/** Dưới bề rộng vùng vẽ này (px) thì trục số của thanh ngang chỉ ba mốc đều. */
+export const NARROW_PLOT_WIDTH = 300
+
+const NICE_FACTORS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5, 8, 10]
+
+/**
+ * Mốc trục số của thanh ngang. Vùng vẽ hẹp (dưới `NARROW_PLOT_WIDTH`): ba mốc đều 0, giữa, cuối với bước tròn (285,5 tr đ ra
+ * 0 / 150 / 300 tr đ). recharts tự bỏ mốc chạm nhau nên thẻ hẹp ở trang tổng quan 1024 chỉ còn 75 và 300 tr đ, thiếu 0 và
+ * 150 (N18, soát Báo cáo kho 21/12/2026). Vùng rộng hoặc chưa đo được bề rộng: trả `undefined` để recharts tự chia như cũ.
+ */
+export function narrowValueTicks(maxValue: number, plotWidth: number): number[] | undefined {
+  if (!(plotWidth > 0) || plotWidth >= NARROW_PLOT_WIDTH) return undefined
+  if (!Number.isFinite(maxValue) || maxValue <= 0) return [0]
+  const raw = maxValue / 2
+  const magnitude = 10 ** Math.floor(Math.log10(raw))
+  const factor = NICE_FACTORS.find((f) => f * magnitude >= raw) ?? 10
+  const step = factor * magnitude
+  return [0, step, step * 2]
+}
+
 /** Khóa ô nhãn tổng gắn vào phần cuối cùng KHÁC 0 của một thanh chồng. */
 export function endLabelKey(seriesKey: string): string {
   return `__end_${seriesKey}`
