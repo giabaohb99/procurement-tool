@@ -1,0 +1,210 @@
+# ĐƯA PHẦN KHO (bao-CR-810) LÊN PROD
+
+| | |
+|---|---|
+| Bản | 0.1 |
+| Ngày | 21/12/2026 |
+| Người phụ trách | Agent 2 soạn, A1 Điều phối chạy; chủ dự án duyệt |
+| Trạng thái | Nháp |
+| Trạng thái kế hoạch | chưa làm. Chưa chạy lệnh nào trên VPS; chờ chủ dự án gật theo mục 9 |
+| CR liên quan | bao-CR-810 (Kho), kéo theo các CR ở mục 3.2 |
+| Nguồn | `git log origin/main..origin/erp-v2` ngày 21/12/2026 (main `e88686999`, erp-v2 `f7a521fbb`); [quy trình deploy mục B, D](../../../../tai-lieu-ky-thuat/van-hanh/quy-trinh-nhanh-va-deploy.md); [tài liệu 07 mục 3, 4](../../tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md); script mẫu đợt 2.33.1 (`D:/tmp/prod_2331.sh`, ngoài repo) |
+
+## Mục lục
+
+1. [Mục đích](#1-mục-đích)
+2. [Hiện trạng](#2-hiện-trạng)
+3. [Mã mang lên](#3-mã-mang-lên)
+4. [Migration](#4-migration)
+5. [Công tắc](#5-công-tắc)
+6. [Các bước](#6-các-bước)
+7. [Sao lưu và quay lui](#7-sao-lưu-và-quay-lui)
+8. [Kịch bản thử sau khi lên](#8-kịch-bản-thử-sau-khi-lên)
+9. [Tin xin duyệt](#9-tin-xin-duyệt)
+10. [Chỗ chưa chắc](#10-chỗ-chưa-chắc)
+
+## 1. Mục đích
+
+Đưa phân hệ Kho sản xuất đang chạy trên dev (`c65473e1a`, 19/12/2026) lên prod mà **không làm đổi gì với Thu mua đang chạy** cho
+tới khi từng kho được bật sổ. Tách hai lần duyệt:
+
+- **Lần A, mã:** đẩy mã + migration. Mọi kho prod vẫn *chưa bật sổ* (`uses_stock_ledger` = 0), nên nhận hàng trên ĐMH vẫn cộng
+  thẳng như cũ, không sinh phiếu kho. Quay lui được bằng dump.
+- **Lần B, dữ liệu:** xếp kho ba cấp (bật sổ), rút gọn kho con, mã Misa, Loại mã, đơn vị, tồn ban đầu. Mỗi script chạy khô trước,
+  in kết quả, chủ dự án gật rồi mới `--apply`.
+
+Ví dụ: sau lần A, thủ kho nhận 300 thùng trên ĐMH ở kho Dego Cần Thơ thì tồn Thu mua tăng 300 như hôm nay. Sau lần B, cùng việc đó
+sinh một phiếu nhập kho mã nguồn ĐMH và tồn tính theo sổ kho mới.
+
+## 2. Hiện trạng
+
+| | Prod | erp-v2 | Dev |
+|---|---|---|---|
+| Mã | main `e88686999` (2.33.1, 10/12/2026) | `f7a521fbb` | `c65473e1a` (nhánh `dev-thu-1612`) |
+| Alembic | `vpnreset805` (theo ghi chép 10/12, kiểm lại ngày đẩy) | một đầu `stock825` | `stock825` |
+| Kho | 20 kho phẳng, chưa có kho ba cấp, sổ kho mới trống | | đã xếp ba cấp, rút gọn kho con (16–17/12) |
+
+erp-v2 hơn main **473 commit** (không tính merge). Nhánh `giang/quan-ly-san-xuat` **không** nằm trong erp-v2 (kiểm
+`git merge-base --is-ancestor` ngày 21/12): không gộp, không đem lên.
+
+## 3. Mã mang lên
+
+### 3.1 Không tách riêng được phần Kho
+
+Chuỗi migration của Kho và Sản phẩm **đan xen**: `sanpham809` nối sau `stock810`, `stock812` nối sau `sanpham811`, có bốn migration
+gộp (`gopsp817`, `gopfv820`, `gopfv821`, `gopsp823`). Muốn đưa Kho thì phải đưa cả phần Sản phẩm P1 đến P5 và hợp đồng gia công.
+Cách làm: **đưa nguyên erp-v2 lên main** (như đợt 2.22.0), không chép riêng (cherry-pick) như đợt 2.33.1.
+
+### 3.2 Các nhóm thay đổi
+
+| Nhóm | Số commit | Ai cần biết | Ghi chú |
+|---|---|---|---|
+| Kho: bao-CR-810 và `docs(kho)` | 276 | Phòng Sản xuất, thủ kho | Sổ kho, phiếu kho, kho ba cấp, nhận hàng theo ĐMH, báo cáo kho |
+| Sản phẩm: duoc-CR-805..853 | 122 | Người phụ trách Sản phẩm | Màn Sản phẩm, tính chất, pháp lý, định mức, mã theo NCC, thời lượng xem công thức, Giá NVL đọc định mức chung (công tắc tắt) |
+| Hợp đồng, giấy phép nơi gia công: bao-CR-818 | 27 | Thu mua, Sản xuất | Có bài trợ giúp `seed_help_hop_dong_giay_phep_gia_cong_cr818.py` |
+| Vá phạm vi sửa hợp đồng: bao-CR-819 | 1 | Thu mua | Lỗi đang có trên prod; nên đi đợt này |
+| Chuỗi migration chạy từ DB trống: bao-CR-820 | 1 | Lập trình | Sửa migration cũ `fac1da01ec6e` (chỉ nhánh DB trống; prod đã qua bản này nên không chạy lại) |
+| Tài liệu, giữ chỗ số CR, hai commit gỡ và trả lại duoc-CR-811 | còn lại | | Không đổi mã chạy |
+
+### 3.3 Dựng lại container
+
+| Đổi | Dựng lại |
+|---|---|
+| `backend/` (447 tệp) | `api`, `celery-worker`, `celery-beat` |
+| `frontend-v2/` (797 tệp) | `erp` |
+| `frontend/` v1 (11 tệp, duoc-CR-825: dải báo nguồn định mức ở màn Giá NVL, hai màn YCMH / ĐMH) | `web` |
+| `help-center/` | không đổi |
+
+Trước khi đẩy main: thêm mục `release_notes.json` bản **2.34.0** (đang là 2.33.1) liệt kê ba nhóm đầu bảng 3.2.
+
+## 4. Migration
+
+24 migration mới, chạy tự động khi `api` khởi động (`start.prod.sh`: `alembic upgrade head` rồi `python -m app.seed_prod`).
+
+| Thứ tự | Migration | Phần | Việc |
+|---|---|---|---|
+| 1 | `stock810` | Kho | Bảng sổ kho, phiếu kho, loại nhập xuất; cột mới của danh mục kho |
+| 2–4 | `sanpham809`, `sanpham811`, `phaply812` | Sản phẩm | P1, P2 tính chất, P3 pháp lý |
+| 5–8 | `stock812`, `stock813`, `stock814`, `stock815` | Kho | Phiếu thay cho, kiểm kê nhẹ, thủ kho nhận hàng, kho ba cấp |
+| 9–10 | `dinhmuc814`, `mancc815` | Sản phẩm | Định mức, mã theo NCC |
+| 11 | `gopsp817` | gộp | |
+| 12–14 | `stock818`, `stock819`, `stock820` | Kho | Kho Đang vận chuyển, kho con hệ thống, kiểu phiếu chuyển |
+| 15–16 | `fvsess818`, `procgc818` | Sản phẩm, gia công | Thời lượng xem công thức; hợp đồng, giấy phép nơi gia công |
+| 17–18 | `gopfv820`, `gopfv821` | gộp | |
+| 19–21 | `cr823stxt`, `stock822`, `stock823` | Sản phẩm, Kho | Chữ tìm kiếm sản phẩm; chuyển hai bước; tình trạng nhận |
+| 22 | `gopsp823` | gộp | |
+| 23–24 | `stock824`, `stock825` | Kho | Nhóm phiếu nhập; ngăn đi, ngăn đến của loại nhập xuất |
+
+Lưu ý:
+
+- `stock825` điền ngăn cho loại nhập xuất **đang có**; trên prod lúc đó bảng loại còn trống nên không sửa dòng nào. Sau migration,
+  `seed_prod` chèn 38 loại kèm sẵn ngăn (`ensure_stock_reasons`), cùng thương hiệu DEGO cho mã chưa có thương hiệu.
+- Migration chỉ thêm bảng, thêm cột. `stock815` thêm sáu dòng máy tạo vào danh mục kho: `KHOTONG` (Kho tổng), `VANCHUYEN` +
+  `VANCHUYEN1` (Đang vận chuyển), `KHOCANG` + `KHOCANG1` + `KHOCANGQ` (Kho cảng). 20 kho có sẵn giữ cấp 2, chưa xếp. Nếu prod đã có
+  một kho người dùng tự đặt trùng một trong sáu mã đó thì migration **dừng** kèm câu báo (không ghi đè): kiểm trước, mục 10.
+- Đo thời gian chạy: chưa đo trên bản chép của DB prod (mục 10).
+
+## 5. Công tắc
+
+| Công tắc | Mặc định trong mã | Đợt này | Vì sao |
+|---|---|---|---|
+| `uses_stock_ledger` từng kho (danh mục kho) | 0 | **giữ 0 ở lần A**; lần B bật qua `kho_ba_cap_ghi.py` | Bật là nhận hàng ĐMH ở kho đó sinh phiếu kho, đồng bộ hai chiều |
+| Duyệt phiếu kho (`ApprovalSwitch` của `stock_doc`) | tắt | **giữ tắt** | Chưa có luồng duyệt phiếu kho trên prod; dev cũng đang tắt |
+| `STOCK_DISTINCT_CONFIRMER` (luật 21, người hủy khác người lập) | bật | giữ bật | |
+| `STOCK_BACKDATE_DAYS` (luật 19) | 7 | giữ 7 | Lúc nạp tồn ban đầu ghi lùi ngày chốt thì cần người có `stock.approve` xác nhận |
+| `STOCK_AGE_SLOW_DAYS` / `STOCK_AGE_DEAD_DAYS` / `STOCK_STORAGE_COST_PCT` | 90 / 180 / 0 | giữ | |
+| `PACKAGING_BOM_SOURCE_SHARED` (duoc-CR-825) | tắt | **giữ tắt** | Bật là Giá NVL đọc định mức chung; người phụ trách Sản phẩm quyết riêng |
+| `FORMULA_VIEW_TIMING_ENABLED` (duoc-CR-818) | bật | hỏi người phụ trách Sản phẩm | |
+| `LEGAL_EXPIRY_WARN_DAYS` / `PROCESSOR_EXPIRY_WARN_DAYS` | 180 / 90 | giữ | |
+
+Không cần thêm biến nào vào `.env` prod: các biến mới đều có mặc định trong `config.py`.
+
+## 6. Các bước
+
+### 6.1 Lần A: mã
+
+1. **Local:** gộp erp-v2 vào main bằng merge (không rebase), thêm bản ghi 2.34.0; chạy cổng: ruff, `alembic heads` một đầu, bài
+   kiểm Kho và Sản phẩm theo thư mục, typecheck + vitest frontend-v2, `kiem_tai_lieu.py`. Đẩy main bằng lệnh riêng.
+2. **Chỉ đọc trên prod, trước khi đẩy:** `alembic current` (phải là `vpnreset805`), `git status` cây prod rỗng; đếm số dòng
+   `tab_warehouse`, `tab_inventory`; chạy `kho_dem_pham_vi_own.py` (chỉ đọc) để biết bao nhiêu tài khoản có `stock` phạm vi
+   *của mình*.
+3. **Dump** trước khi đụng: `~/deploy_prod_1910.sh dump`, ghi tên tệp.
+4. Kéo mã theo mục B.2 của quy trình deploy; kiểm HEAD đúng mã main mới.
+5. Dựng lại `api`, `celery-worker`, `celery-beat`, `erp`, `web` (luôn có `-f docker-compose.production.yml`). Chờ `api` chạy xong
+   migration (lâu hơn đợt thường, xem log).
+6. Kiểm: `alembic current` = `stock825`; số loại nhập xuất = 38; kịch bản 8.1.
+7. **Bài trợ giúp:** các `seed_help_*` mới so với main: `hop_dong_giay_phep_gia_cong_cr818`, `san_pham_dinh_muc_ma_ncc_cr820`,
+   `san_pham_man_hinh_cr824`, `gia_nvl_dinh_muc_chung_cr825`, `duyet_dau`, `ke_toan_vpn` (hai bài cuối kiểm xem prod đã có
+   chưa, mục 10); rồi `reindex_help_rag.py --purge-orphans --dry-run`, sau đó chạy thật. Bài HDSD Kho (07, 08) chưa có seed: chưa
+   đưa.
+
+### 6.2 Lần B: dữ liệu (mỗi dòng chạy khô, chủ dự án gật, rồi `--apply`)
+
+| # | Script | Việc | Ai cần biết | Điều kiện |
+|---|---|---|---|---|
+| B1 | `kho_ba_cap_xep_loai.py` | CHỈ IN bảng xếp loại 20 kho | Chủ dự án duyệt bảng | Sau lần A |
+| B2 | `kho_ba_cap_ghi.py --apply` | Gán loại địa điểm, tạo kho vật lý + kho con, **bật sổ mọi kho con** | Thu mua (từ lúc này nhận hàng ĐMH sinh phiếu kho) | Bảng B1 đã duyệt. Kho chưa có loại địa điểm thì đặt loại trên màn rồi chạy lại |
+| B3 | `kho_gop_ngan_dung_duoc.py --apply` | Rút gọn: mỗi kho vật lý một ngăn Dùng được; đổi tên Hủy thành Chờ hủy | | Có bước đầu sửa loại ngăn theo tên (bẫy gặp trên dev 17/12) |
+| B4 | `kho_dien_ma_misa_kho_vat_ly.py --apply --set "Dego Cần Thơ=KHO DEGO CT"` | Một mã Misa cho một kho vật lý | Kế toán | Mã Misa của Dego Cần Thơ đã chốt 17/12 |
+| B5 | `kho_dien_loai_ma_theo_phan_loai.py --apply` | Điền Loại mã (`tab_product.item_role`) theo Phân loại cho mã đang trống; có nhật ký từng mã | **Người phụ trách Sản phẩm** (cột thuộc phần Sản phẩm) | Báo trước khi chạy |
+| B6 | Gán thủ kho trên màn chi tiết kho vật lý | Thủ kho chỉ nhận kho vật lý, nên làm sau B2 | Thủ kho | `kho_doi_thu_kho.py` chỉ cần nếu prod có dòng gán ở kho con (dự kiến không có) |
+| B7 | Tick quyền cho vai trò | Vai trò mẫu Kho (`stock_coordinator`, `stock_manager`, `stock_accountant`...) được `seed_prod` tạo nếu chưa có; vai trò đã có không đổi; gán người làm tay | Quản trị | Không bật `SEED_FORCE_SYNC` |
+| B8 | `fill_stock_item_master.py <tệp> --apply` | Điền đơn vị cho mã đang trống đơn vị (ghi chép 10/12: khoảng 94% mã trống), khai mã có tồn mà ERP chưa có | Người phụ trách Sản phẩm | **Chờ phòng Sản xuất gửi bản mới tệp sổ vật tư bao bì** |
+| B9 | `import_stock_opening.py <tệp> --apply` | Phiếu NHÁP *Nhập tồn ban đầu*, mỗi kho + công ty một phiếu; người có quyền xác nhận | Điều phối kho | Sau B8; chọn ngày chốt từng kho (tài liệu 07 mục 3: một kho thử trước, chạy song song hai tuần) |
+
+Không chạy: `kho_doi_ton_chua_thuong_hieu.py` (sổ kho prod trống), các script `kiem_*` và `nap_thu_*` (chỉ cho máy lập trình).
+
+## 7. Sao lưu và quay lui
+
+| Lúc | Sao lưu | Quay lui | Mất gì |
+|---|---|---|---|
+| Trước lần A | Dump toàn DB (mục 6.1 bước 3); ghi main cũ `e88686999` | **Lỗi nhẹ:** sửa và đẩy bản vá. **Lỗi nặng:** main về `e88686999`, dựng lại năm container, nạp lại dump | Nạp dump làm mất mọi dữ liệu ghi sau giờ đẩy (cả Thu mua), nên đẩy ngoài giờ làm và quyết nhanh trong 30 phút đầu |
+| Trước mỗi bước B2..B9 | Dump riêng, ghi tên | Script không có lệnh lùi: nạp lại dump của bước đó | Dữ liệu ghi sau giờ chạy bước |
+| Sau khi kho đã chạy sổ | | Thu quyền `stock_doc`, `stock` của các vai trò (tài liệu 07 mục 4): menu Kho biến mất, phòng quay lại sheet | Không mất sổ cũ của Thu mua |
+
+Không dùng migration lùi (`alembic downgrade`) qua bốn migration gộp: chưa thử, mục 10.
+
+## 8. Kịch bản thử sau khi lên
+
+### 8.1 Sau lần A (chỉ đọc, không tạo dữ liệu)
+
+| # | Làm | Phải thấy |
+|---|---|---|
+| 1 | Health và trang ERP | HTTP 200; log `api`, `celery-worker` 3 phút đầu không có traceback (vài `ClientDisconnect` phút đầu là bình thường) |
+| 2 | `alembic current`; đếm `tab_stock_reason` | `stock825`; 38 loại, ngăn đi / ngăn đến đã điền |
+| 3 | Mở màn Kho tổng, Danh mục kho, Loại nhập xuất, Báo cáo kho | Mở được; danh mục có 20 kho cũ cộng sáu dòng máy tạo; Báo cáo kho tổng quan ra số 0 (sổ trống) |
+| 4 | Mở một ĐMH đang giao hàng | Ba ô nhận hàng như cũ; không có báo lỗi đồng bộ sổ kho |
+| 5 | Màn Sản phẩm, màn Giá NVL (v1 và v2) | Mở được; số Giá NVL như trước khi đẩy (công tắc nguồn định mức tắt) |
+
+### 8.2 Sau lần B, ở một kho thử
+
+1. Màn Kho tổng: kho thử hiện là kho vật lý, có ngăn Dùng được ẩn, Lỗi, Chờ hủy.
+2. Thủ kho kho thử nhận một lần giao ĐMH thật: sinh phiếu nhập, tồn kho thử tăng đúng số; ĐMH ghi đúng số nhận.
+3. Lập phiếu xuất nháp: ô Kho chỉ kho vật lý; ô Lấy từ theo loại nhập xuất; xuất vượt tồn bị báo *Không đủ tồn* nêu công ty.
+4. Người hủy khác người lập (luật 21): người lập bấm hủy bị chặn.
+5. Báo cáo kho tổng quan ra số của kho thử; chi tiết mã có biểu đồ Hàng vào ra.
+
+Phiếu thử ở bước 3 để nháp rồi xóa; không xác nhận phiếu giả trên prod.
+
+## 9. Tin xin duyệt
+
+Theo luật *xác nhận một lần trước khi đẩy prod*, mỗi lần một tin, gật xong chạy trọn:
+
+- **Lần A:** đổi lớn (Kho, Sản phẩm, hợp đồng gia công lên prod cùng lúc); 24 migration chỉ thêm bảng / cột, có ghi vào danh mục
+  kho; không đổi dữ liệu Thu mua; mọi kho chưa bật sổ; quay lui bằng dump + main `e88686999`, mất dữ liệu ghi sau giờ đẩy.
+- **Lần B:** liệt kê từng script B1..B9 sẽ chạy, kết quả chạy khô (số kho, số mã, số dòng), ai đã được báo (Thu mua, người phụ
+  trách Sản phẩm, kế toán); quay lui bằng dump của bước.
+
+## 10. Chỗ chưa chắc
+
+| # | Điểm | Cách gỡ |
+|---|---|---|
+| 1 | Alembic prod có đúng `vpnreset805` không (2.31.0..2.33.0 do người khác đẩy) | Đọc `alembic current` trên prod (chỉ đọc) trước khi gộp main |
+| 2 | Bài `ke_toan_vpn`, `duyet_dau` có trên prod chưa: hai tệp seed có ở erp-v2 mà không có ở main, dù duoc-CR-805 đã lên prod | Hỏi người phụ trách Sản phẩm, hoặc tra bài trên Help Center prod |
+| 3 | Prod có kho nào mang mã `KHOTONG`, `VANCHUYEN`, `VANCHUYEN1`, `KHOCANG`, `KHOCANG1`, `KHOCANGQ` không (có thì `stock815` dừng); thời gian chạy 24 migration | Đọc mã kho trên prod (chỉ đọc); đo thời gian bằng cách chạy thử trên bản chép DB prod ở máy riêng (như `procurement_rehearsal` trên VPS 2), chủ dự án gật trước vì chép DB prod |
+| 4 | `alembic downgrade` qua bốn migration gộp chưa thử | Không dùng; quay lui bằng dump |
+| 5 | Quy trình deploy mục B.4 ghi *prod không có service `erp`*, nhưng script 2.33.1 dựng `erp` | Xem `docker compose -f docker-compose.production.yml config --services` trên prod (chỉ đọc) |
+| 6 | Tài liệu 07 mục 3 bước 5 ghi *prod không tự nạp vai trò mẫu*; mã `seed_prod` lại tạo vai trò chuẩn chưa có (gồm vai trò Kho) | Đọc danh sách vai trò prod sau lần A, sửa tài liệu 07 theo kết quả |
+| 7 | Tài liệu 07 bước 3 (agent chấm 122 tình huống nghiệm thu trên mã thật) chưa thấy biên bản | A1 xác nhận trước lần A |
+| 8 | Bản mới tệp sổ vật tư bao bì cho B8, B9 | Chờ phòng Sản xuất |
+| 9 | Nhãn ô Kho nhận ở màn nhận hàng còn ghi *Kho tổng › Kho X*, ô lọc màn nhận hàng còn danh sách kho phẳng (hở nhỏ ghi 17/12) | Sửa trước lần B hoặc chấp nhận |

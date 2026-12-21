@@ -5,8 +5,8 @@
 | Bản | 0.3 (sửa theo rà độc lập 19/12, mục 10; bản 0.2 đổi hướng theo chủ dự án: một phiếu một ngăn) |
 | Ngày | 19/12/2026 |
 | Người phụ trách | A1 Điều phối |
-| Trạng thái | Nháp |
-| Trạng thái kế hoạch | đang làm (chờ rà độc lập và chủ dự án duyệt bản phác) |
+| Trạng thái | Xong |
+| Trạng thái kế hoạch | xong (19/12/2026, bản chạy trên dev `c65473e1a`); ý còn giá trị đã rút sang tài liệu phân hệ, mục 12 |
 | CR liên quan | bao-CR-810 (Kho) |
 | Nguồn | Chủ dự án soát dev 19/12/2026 (mục 7); nối tiếp [rút gọn kho con](../261216-rut-gon-kho-con-theo-loai-ma/plan.md) |
 | Bản phác | [mockup-o-chon-kho.html](mockup-o-chon-kho.html) |
@@ -23,6 +23,8 @@
 8. [Khác với cách làm hiện tại](#8-khác-với-cách-làm-hiện-tại)
 9. [Điểm tự quyết](#9-điểm-tự-quyết)
 10. [Sửa theo rà độc lập](#10-sửa-theo-rà-độc-lập)
+11. [Tiến độ lập trình](#11-tiến-độ-lập-trình)
+12. [Đã rút sang tài liệu phân hệ](#12-đã-rút-sang-tài-liệu-phân-hệ)
 
 ## 1. Mục đích
 
@@ -177,4 +179,19 @@ kiểm `test/backend/test_ngan_theo_loai_nhap_xuat_cr810.py`. Hợp đồng cho 
   chép) giữ ngăn.
 - Loại có ngăn đến: kho đến GỬI LÊN trống hoặc cùng kho vật lý là chuyển trong một kho; kho đến cũ đang lưu không tính.
 - Giữ ngăn đang lưu khi cùng kho vật lý và cùng loại ngăn (kho có hai ngăn cùng loại thì không nhảy về ngăn đầu).
-- Chưa có màn quản trị sửa hai cột (chưa có đường ghi `tab_stock_reason`); sửa bằng migration hoặc script tới khi có màn.
+- Màn quản trị sửa hai cột: lúc viết mục này chưa có; đã làm cùng ngày 19/12 (`PATCH /api/stock/reasons/{id}`, màn
+  `/inventory/reasons`, khóa 19 loại máy gọi đích danh).
+
+**Giao diện xong 19/12/2026:** ô Kho / Kho đến chỉ kho vật lý chia nhóm có màu, ô Lấy từ / Đưa vào, ô Tình trạng và Tình trạng
+nhận chỉ xem ở phiếu xuất, chuyển, điều chỉnh.
+
+## 12. Đã rút sang tài liệu phân hệ
+
+| Ý | Nằm ở |
+|---|---|
+| Chức năng cho người dùng, bảng ngăn mặc định, ví dụ hai phiếu trả nhà cung cấp | [01 CN-KHO-20, 21, 22](../../chuc-nang/01-yeu-cau-chuc-nang.md) |
+| Cách lập phiếu chuyển, chuyển trong một kho, chuyển chờ hủy, câu hay hỏi | [06 HDSD](../../chuc-nang/06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md) mục 1.1, 2 |
+| Luật cho người viết mã (seed không cập nhật loại cũ, suy ngăn trước `route_via_transit`, không ghi đè ngăn đặt sẵn, khóa loại gọi đích danh) | [thiết kế phần mềm mục 11](../../tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md#11-loại-nhập-xuất-quyết-định-ngăn) |
+| Đường API | [api.md](../../tai-lieu-ky-thuat/api.md) |
+
+Còn để sau: trả hàng giữ hộ (cần ô chủ hàng ở dòng phiếu xuất); chữ phụ đếm hàng Lỗi / Giữ hộ ở từng kho trong ô Kho.
