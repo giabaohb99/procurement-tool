@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.7 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.8 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -245,9 +245,9 @@ Rà commit c0d11d925 của Agent 5: ô Lô sửa được trên dòng phiếu (h
 cột hạn dùng ở màn tồn theo kho, `GET /api/stock/lots/{id}`, `exp_date` ở `stock_matrix`. Bài dựng lỗi ở
 `frontend-v2/src/modules/inventory/components/stock-lot-picker.review.test.tsx`.
 
-**Kết luận:** một chỗ lệch thiết kế có hậu quả dữ liệu (D1), chưa sửa, chờ Agent 5. Phần còn lại khớp.
+**Kết luận:** một chỗ lệch thiết kế có hậu quả dữ liệu (D1), Agent 5 đã sửa ở d30071892, Agent 4 kiểm lại ĐẠT. Phần còn lại khớp.
 
-### D1. Tạo lô ở phiếu nhập tay không lấy nơi làm ra từ đối tác của phiếu (chưa sửa)
+### D1. Tạo lô ở phiếu nhập tay không lấy nơi làm ra từ đối tác của phiếu (đã sửa, ĐẠT)
 
 - **Thiết kế 3.2:** *Nơi làm ra lô lấy từ ô đối tác của phiếu nếu có.*
 - **Mã:** `StockLotPicker` gọi `POST /api/stock/lots` chỉ với `product_id`, `lot_no`, hai ngày; ngữ cảnh dòng
@@ -260,6 +260,14 @@ cột hạn dùng ở màn tồn theo kho, `GET /api/stock/lots/{id}`, `exp_date
   theo `supplier_id` như G1.
 - **Bài:** `it.fails('gửi supplier_id = partner_id của phiếu khi bấm Tạo lô')`. Đã thử bỏ dấu: bài đỏ đúng chỗ thiếu
   `supplier_id`. Sửa xong bỏ dấu `.fails`.
+
+### Kiểm lại D1 (21/12, sau d30071892)
+
+- Màn chi tiết phiếu truyền `lotSupplierId={header.partner_id}` (hai chỗ: bảng dòng và hộp dòng); ô lô ở dòng nhập nhận
+  `supplierId`, *Tạo lô* gửi `supplier_id`, gợi ý ở dòng nhập chỉ bày lô cùng nhà cung cấp; dòng lấy hàng ra không lọc.
+- Bài rà `stock-lot-picker.review.test.tsx` đã bỏ `.fails` và xanh; `stock-lot-picker.test.tsx` thêm bài lọc gợi ý. Hai tệp 7 đạt.
+- Còn lại cùng gốc D3: lọc theo nhà cung cấp làm ở máy khách, sau trần 50 lô; mã có trên 50 lô của nhiều nơi thì lô của nhà
+  cung cấp này có thể nằm ngoài gợi ý. Điểm nhỏ, không chặn.
 
 ### Điểm nhỏ, không sửa
 
@@ -286,7 +294,7 @@ Cuối ngày 21/12 mọi bài kiểm đã chạy xong, không còn bài chạy d
 
 | # | Việc | Chờ ai | Rà theo |
 |---|---|---|---|
-| 1 | D1 kiểm lại: hộp *Tạo lô* gửi `supplier_id` = nhà cung cấp của phiếu, gợi ý lô lọc theo nhà cung cấp | Agent 5 báo sửa | Bỏ `.fails` ở `stock-lot-picker.review.test.tsx`, bài phải xanh; cập nhật mục 9 |
+| 1 | D1 kiểm lại: hộp *Tạo lô* gửi `supplier_id` = nhà cung cấp của phiếu, gợi ý lô lọc theo nhà cung cấp | Xong 21/12 | ĐẠT, xem mục 9 *Kiểm lại D1* |
 | 2 | Máy chủ seri cụm 6–7 (hai bảng seri, `serial_service`: tách chữ dán, dải số, `serial_nos` trên dòng phiếu và `ReceiptIn`, lưu nháp) | Agent 5 đẩy | `hop-dong-api-seri.md` mục 8.3: P1, P4, P5, N2, N3, N4 |
 | 3 | Máy chủ seri cụm 8 (xác nhận, hủy, luật 41, 42, nhận chuyến đi đường) | Agent 5 đẩy | P2, P3, N1, N7 |
 | 4 | Máy chủ seri cụm 9 (`/api/stock/serials`: tìm, lịch sử, parse; nạp tồn đầu kỳ cột seri) | Agent 5 đẩy | N5, N6 |
