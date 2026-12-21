@@ -32,12 +32,12 @@ chạy trên dev (commit `c65473e1a`, 19/12/2026), chưa lên prod.
 | Mã | Chức năng | Ai dùng | Màn / nơi dùng | Trạng thái | CR |
 |---|---|---|---|---|---|
 | CN-KHO-01 | Danh mục kho: mã, tên, địa chỉ, đang dùng; nhập, xuất CSV — [thu mua 16 mục Kho](../../thu-mua/chuc-nang/16-danh-muc.md) | Thu mua, quản trị | `/inventory/warehouses` | chưa ghi · có mã | chưa ghi |
-| CN-KHO-02 | Tồn kho theo công ty, kho, mã hàng: số lượng, đơn giá bình quân, giá trị — [thu mua 15 mục A](../../thu-mua/chuc-nang/15-ton-kho-cong-no.md) | Người xem tồn | `/inventory/stock` | chưa ghi · có mã | chưa ghi |
-| CN-KHO-03 | Điều chỉnh tồn tay (tăng hoặc giảm, có lý do) — [thu mua 15 mục B](../../thu-mua/chuc-nang/15-ton-kho-cong-no.md) | Người điều chỉnh | Popup trên màn Tồn kho | chưa ghi · có mã | chưa ghi |
+| CN-KHO-02 | Tồn kho theo công ty, kho, mã hàng: số lượng, đơn giá bình quân, giá trị — [thu mua 15 mục A](../../thu-mua/chuc-nang/15-ton-kho-cong-no.md) | Người xem tồn | `/inventory/stock` (chỉ còn ở v1 `frontend/`; v2 chuyển sang màn 8 `/inventory/lookup`) | Gỡ ở v2 21/12/2026 | bao-CR-810 |
+| CN-KHO-03 | Điều chỉnh tồn tay (tăng hoặc giảm, có lý do) — [thu mua 15 mục B](../../thu-mua/chuc-nang/15-ton-kho-cong-no.md) | Người điều chỉnh | Popup trên màn Tồn kho (chỉ còn ở v1 `frontend/`) | Gỡ ở v2 21/12/2026 | bao-CR-810 |
 | CN-KHO-04 | Ghi tồn tự động khi nhận hàng trên ĐMH, xóa khi lần giao bị xóa — [thu mua 15 mục C](../../thu-mua/chuc-nang/15-ton-kho-cong-no.md) | Hệ thống | Lưu ĐMH | chưa ghi · có mã | chưa ghi |
 | CN-KHO-05 | Sổ phát sinh nhập, điều chỉnh (lọc kho, mã hàng, công ty) — [nghiên cứu kho lõi mục 3.1](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Người xem tồn | `GET /api/inventory/moves` | chưa ghi · có mã một phần | chưa ghi |
 | CN-KHO-06 | Tab *Đơn hàng về kho* trên chi tiết kho: dòng ĐMH sắp về, đã nhận về kho này — [thu mua 15 mục F](../../thu-mua/chuc-nang/15-ton-kho-cong-no.md) | Thủ kho, điều phối | Chi tiết kho | chưa ghi · có mã | chưa ghi |
-| CN-KHO-07 | Tổng quan kho: tổng giá trị tồn, biểu đồ giá trị theo kho, tám mã tồn thấp nhất kèm nút tạo YCMH — [nghiên cứu kho lõi mục 3.1](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Quản lý | `/inventory` | chưa ghi · có mã | chưa ghi |
+| CN-KHO-07 | Tổng quan kho: tổng giá trị tồn, biểu đồ giá trị theo kho, tám mã tồn thấp nhất kèm nút tạo YCMH — [nghiên cứu kho lõi mục 3.1](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Quản lý | `/inventory` (chỉ còn ở v1 `frontend/`; v2 vào gốc Kho là đáp xuống màn đầu tiên xem được) | Gỡ ở v2 21/12/2026 | bao-CR-810 |
 | CN-KHO-08 | Danh mục kho có công ty sở hữu, loại kho (nội bộ, đối tác), cây kho (KHO-1.4, 1.5) — [TDD](../tai-lieu-ky-thuat/tdd-redesign-kho.md) | Quản trị | `/inventory/warehouses` | Chưa (TDD v0.1 chờ duyệt) | CR-001 |
 | CN-KHO-09 | Vá nấc 1: ràng buộc duy nhất cho bảng tồn, điều chỉnh tay bắt lý do và chặn tồn âm, kiểm mã kho có trong danh mục, nhật ký sửa số nhận (KHO-1.1..1.3, 1.6) | Hệ thống | Chưa | Chưa | chưa có |
 | CN-KHO-10 | Sổ kho chỉ ghi thêm, ngày ghi sổ, bình quân di động tại thời điểm ghi, khóa sổ, cài đặt kho (KHO-2.2..2.4) — [mục 5.4, 5.5](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Kế toán kho | Màn cài đặt kho (dự kiến) | Chưa | chưa có |
@@ -66,6 +66,11 @@ phiếu nhập do thủ kho lập ở [Nhận hàng](../../nhan-hang/chuc-nang/0
 ## 3. Chi tiết từng chức năng
 
 ### CN-KHO-02 — Tồn kho
+
+> **Gỡ ở giao diện v2 ngày 21/12/2026 (bao-CR-810).** Chủ dự án chốt bỏ hai màn tồn theo Thu mua (CN-KHO-02 kèm popup
+> CN-KHO-03, và Tổng quan CN-KHO-07) ở v2: tồn sẽ nạp lại vào sổ kho mới từ lịch sử nhập kho. Đường `/inventory/stock`
+> của v2 chuyển sang màn 8 Tồn kho (`/inventory/lookup`, giữ ô tìm `q`); người chỉ có `inventory.read` không còn vào
+> được phân hệ Kho ở v2. API `/api/inventory` và màn v1 (`frontend/`) giữ nguyên tới khi tắt v1. Mô tả dưới đây là màn cũ.
 
 - **Mục đích:** biết từng kho của từng pháp nhân đang có bao nhiêu, giá trị bao nhiêu.
 - **Luồng chính:** mở `/inventory/stock`, lọc theo kho, mã, nhóm hàng, còn hàng, hết hàng, tồn âm.

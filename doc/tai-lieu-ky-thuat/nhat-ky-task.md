@@ -114,6 +114,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-go-man-ton-kho-cu | Kho: gỡ hai màn tồn theo Thu mua cũ ở giao diện v2
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Chủ dự án chốt bỏ hai màn tồn kho cũ của phân hệ Kho trên giao diện v2 (nhóm menu *Tồn theo Thu mua*): trang Tổng quan và màn Tồn kho theo Thu mua. Tồn sẽ nạp lại vào sổ kho mới từ lịch sử nhập kho nên không cần giữ hai màn này.
+
+**Người dùng thấy gì:** menu Kho không còn nhóm *Tồn theo Thu mua*. Link cũ tới màn Tồn kho theo Thu mua (chuông, dấu trang) mở sang màn Tồn kho mới, giữ từ khóa tìm. Bấm thẻ Kho thì đáp xuống màn đầu tiên người đó xem được: thủ kho chỉ nhận hàng vào Nhận hàng theo ĐMH, người chỉ giữ danh mục kho vào Danh mục kho, người xem tồn vào Kho tổng. Người chỉ có quyền tồn theo Thu mua cũ (không quyền Kho nào khác) không còn vào được phân hệ Kho ở giao diện v2; giao diện v1 vẫn còn màn cũ.
+
+**Dọn mã:** xóa hai trang và bài kiểm của chúng, hộp điều chỉnh tồn, hộp sổ phát sinh, ô chọn sản phẩm, bộ lọc, hook, hàm gọi API, kiểu dữ liệu, hàm biểu đồ giá trị theo kho và bốn khóa truy vấn chỉ màn cũ dùng. Không đổi máy chủ. Tài liệu chức năng Kho ghi ba chức năng cũ là đã gỡ ở v2.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/routes.tsx`, `components/stock-lookup-redirect.tsx` (thay `production-stock-redirect.tsx`), `src/app/router/module-landing-redirect.tsx`, `src/shared/constants/query-keys.ts`, `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`
+Kiểm: typecheck 0; lint 0 lỗi (37 cảnh báo có sẵn); vitest `src/modules/inventory` + `src/app` 109 tệp, 1329 bài đạt, cộng bài mới của trang gốc 4 bài; kiểm tài liệu 0 lỗi mới.
+Commit: (ghi ở tin báo A1)
+
 ## bao-CR-810-loc-nhan-hang-hen-giao | Kho: Nhận hàng theo ĐMH lọc theo ngày hẹn giao, Chưa nhận đủ, Lệch sổ kho
 - status: xong
 - date: 2026-12-21
@@ -24811,3 +24827,19 @@ Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 4/4 (có bài canh khóa), test_ngan_
 
 Mã nguồn: stock/report_controller.py (ReasonPatchIn, update_stock_reason), inventory (stock-reason-flow mới, stock-reason-dialog, stock-reason-list-page, stock-reason-bins, use-stock-catalog, stock-api, types/stock-doc), doc/erp/kho/tai-lieu-ky-thuat/api.md
 Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 5/5; ruff sạch; vitest inventory 1003/1003; typecheck 0, lint 0 lỗi (37 cảnh báo như cũ).
+
+## bao-CR-810-cham-122-tinh-huong-nghiem-thu | Kho: chấm 122 tình huống nghiệm thu theo bài kiểm tự động
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** cần biết 122 tình huống ở tệp 03-nghiem-thu.md của phần Kho đã có bài kiểm tự động phủ và chạy xanh chưa, trước khi quyết phần còn thiếu. Chỉ chấm và báo, không viết bài mới, không sửa mã.
+
+- Kết quả: đạt 92, đạt một phần 12, đỏ 3, chưa có bài 4, chưa có chức năng 8, lỗi thời 3 (thêm 5 lỗi thời một phần).
+- Đỏ: một bài treo ở bước hủy phiếu nhập theo ngày gốc (ca phải báo ghi lùi làm tồn âm), kéo theo NT-38, NT-80, NT-106.
+- Chưa có chức năng: lô và hạn dùng, chốt và mở lại sổ tháng, khai mức tối thiểu, dòng chú ở màn tồn Thu mua, cặp phiếu nội bộ.
+- Nhóm nhiều người cùng lúc chưa có ca nào khớp kịch bản trên MySQL.
+
+Mã nguồn: doc/erp/kho/kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md
+Kiểm: chạy 22 tệp kiểm backend (một bài đỏ, 8 bài MySQL bỏ qua) và vitest inventory 1003/1003; kiem_tai_lieu 0 lỗi mới.
+

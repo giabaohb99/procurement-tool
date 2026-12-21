@@ -4,7 +4,6 @@ import {
   canAccessRoute,
   canOpenModule,
   firstAccessibleNavPath,
-  isNavItemHidden,
   visibleNavItems,
   type CanFn,
 } from '@/app/router/module-visibility'
@@ -27,11 +26,10 @@ describe('inventory module menu (bao-CR-810)', () => {
     const can = allowRead('stock_doc')
     expect(canAccessRoute(inventoryModule, '/inventory/docs/new', can)).toBe(true)
     expect(canAccessRoute(inventoryModule, '/inventory/docs/12', can)).toBe(true)
-    expect(canAccessRoute(inventoryModule, '/inventory/production-stock', can)).toBe(false)
-    expect(canAccessRoute(inventoryModule, '/inventory/stock', can)).toBe(false)
+    expect(canAccessRoute(inventoryModule, '/inventory/lookup', can)).toBe(false)
   })
 
-  it('keeps the old purchasing stock screens behind the inventory key only', () => {
+  it('shows the stock holder only the stock screens and lands them on the total stock', () => {
     const can = allowRead('stock')
     expect(visibleNavItems(inventoryModule, can).map((item) => item.path)).toEqual([
       '/inventory/total',
@@ -40,7 +38,7 @@ describe('inventory module menu (bao-CR-810)', () => {
       '/inventory/reports',
       '/inventory/ledger',
     ])
-    expect(canAccessRoute(inventoryModule, '/inventory', can)).toBe(false)
+    expect(firstAccessibleNavPath(inventoryModule, can)).toBe('/inventory/total')
   })
 
   it('guards the ledger and every report page by stock, not by stock_doc', () => {
@@ -61,7 +59,7 @@ describe('inventory module menu (bao-CR-810)', () => {
     expect(canOpenModule(inventoryModule, allowRead('supplier'))).toBe(false)
   })
 
-  it('groups the menu in the four groups of the plan, purchasing stock last (bao-CR-810 part B)', () => {
+  it('groups the menu in the four groups of the plan (bao-CR-810 part B)', () => {
     expect(inventoryModule.nav.map((item) => [item.group, item.label, Boolean(item.hidden)])).toEqual([
       ['Việc hằng ngày', 'Nhận hàng theo ĐMH', false],
       ['Việc hằng ngày', 'Phiếu kho', false],
@@ -72,44 +70,49 @@ describe('inventory module menu (bao-CR-810)', () => {
       ['Kiểm soát', 'Sổ giao dịch', true],
       ['Thiết lập', 'Danh mục kho', false],
       ['Thiết lập', 'Loại nhập xuất', false],
-      ['Tồn theo Thu mua', 'Tổng quan', false],
-      ['Tồn theo Thu mua', 'Tồn kho', false],
     ])
   })
 
-  it('draws the purchasing stock group for someone with inventory but no stock', () => {
+  //  bao-CR-810, 21/12/2026: chủ dự án gỡ hẳn hai màn tồn theo Thu mua (Tổng quan `/inventory`, Tồn kho
+  //  `/inventory/stock`) — tồn nạp lại vào sổ kho mới từ lịch sử nhập kho.
+  it('has no menu entry left on the old inventory key nor on the module root', () => {
+    expect(inventoryModule.nav.some((item) => item.entity === 'inventory')).toBe(false)
+    expect(inventoryModule.nav.some((item) => item.group === 'Tồn theo Thu mua')).toBe(false)
+    expect(inventoryModule.nav.some((item) => item.path === '/inventory' || item.path === '/inventory/stock')).toBe(false)
+  })
+
+  it('keeps the module closed to someone who only holds the old inventory key', () => {
     const inventoryOnly = allowRead('inventory')
-    const drawn = visibleNavItems(inventoryModule, inventoryOnly).filter((item) => !isNavItemHidden(item, inventoryOnly))
-    expect(drawn.map((item) => [item.group, item.path])).toEqual([
-      ['Tồn theo Thu mua', '/inventory'],
-      ['Tồn theo Thu mua', '/inventory/stock'],
-    ])
-    expect(canOpenModule(inventoryModule, inventoryOnly)).toBe(true)
-    expect(firstAccessibleNavPath(inventoryModule, inventoryOnly)).toBe('/inventory/stock')
+    expect(canOpenModule(inventoryModule, inventoryOnly)).toBe(false)
+    expect(firstAccessibleNavPath(inventoryModule, inventoryOnly)).toBeNull()
   })
 
-  it('hides the purchasing stock group from someone who also reads stock, keeping its routes', () => {
-    const both = allowRead('inventory', 'stock', 'warehouse')
-    const drawn = visibleNavItems(inventoryModule, both).filter((item) => !isNavItemHidden(item, both))
-    expect(drawn.some((item) => item.group === 'Tồn theo Thu mua')).toBe(false)
-    expect(drawn.map((item) => item.path)).toEqual([
-      '/inventory/total',
-      '/inventory/lookup',
-      '/inventory/reports',
-      '/inventory/warehouses',
-      '/inventory/reasons',
-    ])
-    expect(canAccessRoute(inventoryModule, '/inventory/stock', both)).toBe(true)
-    expect(firstAccessibleNavPath(inventoryModule, both)).toBe('/inventory/total')
+  it('lands each kind of user on the first screen they can see when entering the module root', () => {
+    //  Gốc `/inventory` không có mục menu nên `canAccessRoute` cho qua; route gốc chuyển tới đường dưới đây.
+    const cases: [PermissionEntity[], string][] = [
+      [['goods_receipt'], '/inventory/receiving'],
+      [['warehouse'], '/inventory/warehouses'],
+      [['stock'], '/inventory/total'],
+      [['stock_doc'], '/inventory/docs'],
+      [['inventory', 'stock', 'warehouse'], '/inventory/total'],
+      [['inventory', 'warehouse'], '/inventory/warehouses'],
+    ]
+    for (const [keys, landing] of cases) {
+      const can = allowRead(...keys)
+      expect(canAccessRoute(inventoryModule, '/inventory', can), keys.join(',')).toBe(true)
+      expect(firstAccessibleNavPath(inventoryModule, can), keys.join(',')).toBe(landing)
+    }
   })
 
-  it('keeps the purchasing stock routes and their inventory guard after leaving the menu', () => {
-    const inventoryOnly = allowRead('inventory')
-    expect(canAccessRoute(inventoryModule, '/inventory', inventoryOnly)).toBe(true)
-    expect(canAccessRoute(inventoryModule, '/inventory/stock', inventoryOnly)).toBe(true)
-    expect(canAccessRoute(inventoryModule, '/inventory/stock', allowRead('stock', 'warehouse'))).toBe(false)
-    const paths = inventoryModule.routes.map((route) => route.path)
-    expect(paths).toEqual(expect.arrayContaining(['/inventory', '/inventory/stock']))
+  it('turns the module root into a landing redirect and the old stock path into a redirect to the lookup page', () => {
+    const root = inventoryModule.routes.find((route) => route.path === '/inventory')
+    expect(root?.lazy).toBeTruthy()
+    const old = inventoryModule.routes.find((route) => route.path === '/inventory/stock')
+    expect(old?.lazy).toBeUndefined()
+    expect(old?.element).toBeTruthy()
+    //  Đường cũ không còn mục menu nào gác: chuyển hướng xong thì màn 8 tự gác `stock.read`.
+    expect(canAccessRoute(inventoryModule, '/inventory/stock', allowRead('goods_receipt'))).toBe(true)
+    expect(canAccessRoute(inventoryModule, '/inventory/lookup', allowRead('goods_receipt'))).toBe(false)
   })
 
   it('keeps the ledger route behind stock after it left the menu (D1)', () => {

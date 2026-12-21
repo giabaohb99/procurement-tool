@@ -12,7 +12,7 @@ import type {
   TotalMatrixExpand,
   TotalMatrixResult,
 } from '../types/stock-matrix'
-import { ProductionStockRedirect } from '../components/production-stock-redirect'
+import { StockLookupRedirect } from '../components/stock-lookup-redirect'
 import { StockItemPage } from './stock-item-page'
 import { StockLookupPage } from './stock-lookup-page'
 import { TotalStockPage } from './total-stock-page'
@@ -895,12 +895,37 @@ describe('Old production stock path', () => {
     render(
       <MemoryRouter initialEntries={['/inventory/production-stock?q=COC&warehouse_id=5']}>
         <Routes>
-          <Route path="/inventory/production-stock" element={<ProductionStockRedirect />} />
+          <Route path="/inventory/production-stock" element={<StockLookupRedirect />} />
           <Route path="/inventory/lookup" element={<LocationProbe />} />
         </Routes>
       </MemoryRouter>,
     )
     expect(await screen.findByTestId('location')).toHaveTextContent(/^\/inventory\/lookup\?q=COC$/)
+  })
+
+  //  bao-CR-810, 21/12/2026: màn Tồn kho theo Thu mua cũ đã gỡ; link cũ (chuông, dấu trang) sang màn 8, giữ `q`.
+  it('redirects the old purchasing stock path to the lookup page, dropping its old filters', async () => {
+    render(
+      <MemoryRouter initialEntries={['/inventory/stock?q=%20CHA0012%20&company_id=2&qty_status=in_stock']}>
+        <Routes>
+          <Route path="/inventory/stock" element={<StockLookupRedirect />} />
+          <Route path="/inventory/lookup" element={<LocationProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByTestId('location')).toHaveTextContent(/^\/inventory\/lookup\?q=CHA0012$/)
+  })
+
+  it('lands on the bare lookup page when the old link had only blank keyword', async () => {
+    render(
+      <MemoryRouter initialEntries={['/inventory/stock?q=%20%20']}>
+        <Routes>
+          <Route path="/inventory/stock" element={<StockLookupRedirect />} />
+          <Route path="/inventory/lookup" element={<LocationProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByTestId('location')).toHaveTextContent(/^\/inventory\/lookup$/)
   })
 })
 
