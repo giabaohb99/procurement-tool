@@ -231,6 +231,38 @@ describe('StockReasonListPage', () => {
     expect(apiPatch).toHaveBeenCalledWith('/api/stock/reasons/3', { is_active: false })
   })
 
+  //  Agent 3 soát dev 21/12 (gợi ý e): đổi ngăn rồi bấm Đóng thì hộp đóng luôn, mất thay đổi không hỏi.
+  it('asks before closing with unsaved changes and keeps them when the user stays', async () => {
+    const user = userEvent.setup()
+    granted = new Set(['warehouse.read', 'warehouse.write'])
+    renderPage()
+    await user.click(await screen.findByText('DOI_LO'))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByLabelText('Ngăn đi'))
+    await user.click(screen.getByRole('option', { name: 'Lỗi' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    expect(within(dialog).getByText(/Còn thay đổi chưa lưu/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Ở lại sửa tiếp' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Ngăn đi')).toHaveTextContent('Lỗi')
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Bỏ thay đổi' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(apiPatch).not.toHaveBeenCalled()
+  })
+
+  it('closes at once when nothing changed and names the reason, not its code, in the title', async () => {
+    const user = userEvent.setup()
+    granted = new Set(['warehouse.read', 'warehouse.write'])
+    renderPage()
+    await user.click(await screen.findByText('DOI_LO'))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('heading', { name: /Đổi lô, gộp lô/ })).toBeInTheDocument()
+    expect(within(dialog).getByText('Thông tin kỹ thuật')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('an inactive reason offers Dùng lại', async () => {
     const user = userEvent.setup()
     granted = new Set(['warehouse.read', 'warehouse.write'])

@@ -295,3 +295,21 @@ describe('ReceivingItemCard Ghi vào sổ kho (A1 19/12, phương án A)', () =>
     expect(screen.queryByRole('button', { name: /Ghi vào sổ kho/ })).toBeNull()
   })
 })
+
+describe('ReceivingItemCard soát dev 21/12', () => {
+  it('shows the warehouse name the receipts use, not the bare code', () => {
+    renderCard(item([delivery({ effective_warehouse_code: 'ADU', effective_warehouse_name: 'Agama' })]))
+    expect(within(deliveryRow(1)).getByText('Agama')).toBeInTheDocument()
+    expect(within(deliveryRow(1)).queryByText('ADU')).toBeNull()
+  })
+
+  it('writes 0 receipts with a hint for a delivery received before the stock book, blank when nothing arrived', () => {
+    renderCard(item([delivery({ receipt_count: 0, received_qty: 100 })]))
+    expect(within(deliveryRow(1)).getByTitle('Đã nhận bên Thu mua, chưa có phiếu nhập kho cho lần giao này')).toHaveTextContent('0')
+  })
+
+  it('labels a not-ordered line so it does not read as not bought', () => {
+    renderCard(item([delivery()], { is_not_ordered: true }))
+    expect(screen.getByText('Đơn chưa tới bước Đã đặt hàng')).toBeInTheDocument()
+  })
+})

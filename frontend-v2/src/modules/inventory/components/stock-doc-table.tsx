@@ -502,8 +502,8 @@ export function StockDocTable({
             <SearchField
               value={keyword}
               onChange={setKeyword}
-              placeholder="Tìm số phiếu, số hóa đơn, chứng từ gốc…"
-              placeholderShort="Tìm số phiếu…"
+              placeholder="Tìm số phiếu, hóa đơn, chứng từ gốc, mã hàng…"
+              placeholderShort="Tìm phiếu, mã hàng…"
               className="md:max-w-xs md:min-w-56"
             />
             {/*  Thẻ *Đang vận chuyển (N)* (phase-02 mục 3.4): bấm là lọc phiếu gửi chưa nhận đủ, bấm lại về mặc định. */}

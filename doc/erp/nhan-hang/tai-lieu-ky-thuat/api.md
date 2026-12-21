@@ -79,14 +79,18 @@ ra dựng bằng DANH SÁCH TRẮNG ở `goods_receipt/receiving_serializer.py`:
 
 ## 4. Bộ lọc danh sách
 
-`warehouse_code`, `company_id`, `brand_id` (0 là *Dùng chung*), `receipt_state` (1, 2, 3), `q` (số ĐMH, mã MISA, nhà cung cấp, mã
-hàng); xếp tại máy chủ `sort_by` = `code`, `misa_code`, `supplier_name`, `company_name`, `order_date`, `progress`; mặc định ngày đặt
-mới nhất trước.
+`warehouse_code`, `company_id`, `brand_id` (0 là *Dùng chung*), `receipt_state` (1, 2, 3; hoặc `not_full` Chưa nhận đủ = 1 + 2,
+`stock_gap` Lệch sổ kho = có lần giao `stock_gap_qty` > 0, không xét quyền ghi của người xem), `promised_from` / `promised_to`
+(`YYYY-MM-DD`, sai dạng thì bỏ qua: đơn có lần giao CHƯA nhận đủ của dòng còn hiệu lực hẹn trong khoảng; Quá hẹn là chỉ
+`promised_to` = hôm qua), `q` (số ĐMH, mã MISA, nhà cung cấp, mã hàng); xếp tại máy chủ `sort_by` = `code`, `misa_code`,
+`supplier_name`, `company_name`, `order_date`, `progress`, `next_promised_date` (cùng luật cột *Hẹn giao gần nhất*: hẹn sớm nhất từ
+hôm nay, không có thì hẹn muộn nhất đã qua; không hẹn xuống cuối, khóa phụ id); mặc định ngày đặt mới nhất trước.
 
 ## 5. Thay đổi gần đây
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 21/12/2026 | bao-CR-810 (U1, U2 biên bản 261221) | `GET /api/goods-receipt/purchase-orders` thêm lọc `promised_from` / `promised_to`, `receipt_state` nhận thêm `not_full` và `stock_gap`, `sort_by` thêm `next_promised_date`. Không đổi khuôn trả |
 | 19/12/2026 | bao-CR-810 (A1: Ghi vào sổ kho, phương án A) | Thêm `POST /api/goods-receipt/deliveries/{delivery_id}/stock-fill` (`{qty}`, `goods_receipt.write`): lần giao Lệch có Đã nhận mà sổ kho chưa có thì máy lập dòng phần chênh ĐMH sang sổ kho nguyên nhân mới 7 *Thủ kho ghi bù vào sổ* (`ReceiptDeltaCause.KEEPER_FILL`) rồi chạy đồng bộ sẵn có, sinh phiếu *Từ ĐMH* (mã 3, không cộng ngược vào ĐMH). `qty` trong (0, phần lệch]. `GET /api/goods-receipt/purchase-orders/{id}` mỗi lần giao thêm `stock_gap_qty` (= Đã nhận − Sổ kho − Chờ ghi − Trước bật sổ − Đã bỏ qua; 0 khi kho chưa bật sổ, mã không quản tồn hoặc lần giao bị khóa). Không đổi logic `po_receipt_sync.py` |
 | 19/12/2026 | bao-CR-810 (A1: sửa số nhận PO00385) | Thêm `POST /api/goods-receipt/receipts/{doc_id}/correct` (`{qty, reason}`, `goods_receipt.write`): máy hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho, ngày, hệ số, dùng lại đúng đường hủy và ghi lần nhận (ĐMH trừ số cũ, cộng số mới; không đổi luật đồng bộ). Kiểm mọi điều kiện ghi trước khi hủy; hủy xong mà ghi hỏng thì 400 nói rõ lần cũ đã hủy. Ra như ghi lần nhận kèm `cancelled_doc_no`, `reversal_no`. Nhật ký lần giao thêm câu *Sửa số nhận phiếu X: a thành b ... (lý do)* |
 | 19/12/2026 | bao-CR-810 (A1 việc 5: nhật ký lần giao) | Thêm `GET /api/goods-receipt/deliveries/{delivery_id}/log` (`goods_receipt.read`, phạm vi như màn thủ kho: không thấy ĐMH / lần giao thì 404) ra `{items: [{id, at, by, message}]}` mới nhất trước, tối đa 200 dòng: ai ghi lần nhận, hủy lần nhận, sửa kết quả kiểm / số nhận / ngày nhận (cũ → mới), xóa lần nhận ngoài kế hoạch, bỏ qua phần chờ. Dòng nhật ký `purchase_order` / `receive` từ nay gắn `parent = (po_delivery, id lần giao)`; dòng cũ chưa gắn được nhận theo câu (*lần giao N mã X*, *Hủy lần nhận phiếu ...*). Câu sửa lần giao liệt kê thay đổi thay cho câu chung. Không đổi khuôn trả của đường cũ |

@@ -110,12 +110,18 @@ Thủ kho của kho nhận, khi xe hàng của nhà cung cấp tới. Danh sách
 ### Tìm đơn
 
 1. Vào **Kho ▸ Nhận hàng theo ĐMH**.
-2. Gõ vào ô tìm số ĐMH, mã MISA, nhà cung cấp hoặc mã hàng. Lọc thêm theo **Kho nhận**, **Công ty**, **Thương hiệu**, **Tình trạng nhận** (*Chờ nhận*, *Nhận một phần*, *Đã nhận đủ*).
+2. Gõ vào ô tìm số ĐMH, mã MISA, nhà cung cấp hoặc mã hàng. Lọc thêm theo **Kho nhận**, **Công ty**, **Thương hiệu**, **Tình trạng nhận** và ngày hẹn giao.
 3. Bấm dòng đơn để mở trang **Nhận hàng** của đơn đó.
+
+Ô **Tình trạng nhận** có: *Chưa nhận đủ* (gộp Chờ nhận và Nhận một phần, để xem mọi đơn còn treo), *Chờ nhận*, *Nhận một phần*, *Đã nhận đủ*, và *Lệch sổ kho* (đơn có lần giao đã nhận bên Thu mua mà sổ kho chưa có, tức lần giao có nút **Ghi vào sổ kho**).
+
+Ô ngày hẹn giao: *Hẹn hôm nay*, *Hẹn tuần này* (thứ Hai tới Chủ nhật), *Quá hẹn* (hẹn tới hôm qua mà chưa nhận đủ), *Chọn khoảng ngày…*. Máy chỉ tính lần giao chưa nhận đủ. Ví dụ sáng thứ Hai chọn *Hẹn tuần này* để biết tuần này đơn nào sẽ về mà chuẩn bị chỗ; chọn *Quá hẹn* để báo thu mua đôn đốc nhà cung cấp.
+
+Bấm tiêu đề cột **Hẹn giao gần nhất** để xếp theo ngày hẹn; đơn không có ngày hẹn luôn nằm cuối.
 
 ### Đọc trang một đơn
 
-Mỗi mã hàng là một thẻ: dòng số **Đặt**, **Đã nhận**, **Còn lại**, và bảng các lần giao (**Lần**, **Kho**, **SL giao**, **Ngày hẹn**, **Đã nhận**, **Đối chiếu**, **Kết quả kiểm**...). Bấm một dòng lần giao để mở phần chi tiết: các lần nhận đã ghi, nút **Nhật ký**.
+Mỗi mã hàng là một thẻ: dòng số **Đặt**, **Đã nhận**, **Còn lại**, và bảng các lần giao (**Lần**, **Kho**, **SL giao**, **Ngày hẹn**, **Đã nhận**, **Số lần nhận**, **Đối chiếu**, **Kết quả kiểm**...). Cột Kho ghi tên kho, cùng tên ở các lần nhận. **Số lần nhận** là số phiếu nhập kho của lần giao; ghi *0* khi lần giao đã nhận bên Thu mua mà chưa có phiếu kho (ví dụ nhận trước khi dùng sổ kho). Bấm một dòng lần giao để mở phần chi tiết: các lần nhận đã ghi, nút **Nhật ký**.
 
 ### Ghi một lần nhận
 
@@ -135,7 +141,7 @@ Một lần giao có cả hàng tốt và hàng lỗi: ghi hai lần nhận, m�
 ### Cảnh báo không chặn
 
 - *Tổng nhận … vượt SL đặt …; vẫn ghi được.* Nhận dư vẫn ghi; thu mua xử lý phần chênh.
-- *Dòng chưa tới Đã đặt hàng; vẫn ghi được.*
+- *Dòng của đơn chưa tới bước Đã đặt hàng; vẫn ghi được.* Thẻ mã hàng có nhãn *Đơn chưa tới bước Đã đặt hàng*: đơn đã duyệt nhưng Thu mua chưa chuyển dòng sang Đã đặt hàng. Hàng tới thì cứ ghi lần nhận.
 
 ### Lỗi hay gặp
 
@@ -520,7 +526,7 @@ Mã không vào ra trong khoảng đã chọn thì thẻ ghi *Mã này không v�
 Vào **Kho ▸ Báo cáo kho**. Màn mở ra là tổng quan kho, giống trang chủ:
 
 - Bốn ô số: **Mã đang tồn** (ở bao nhiêu kho vật lý), **Cần đặt thêm**, **Lỗi và chờ hủy** (người không xem được tiền thấy **Mã lỗi và chờ hủy**), **Phiếu 90 ngày**. Bấm một ô để mở báo cáo tương ứng.
-- Ba biểu đồ: **Tồn theo kho vật lý** (giá trị tồn, không gồm hàng chờ hủy và giữ hộ; bấm tên kho để mở kho đó), **Nhập xuất 90 ngày** (số phiếu nhập, xuất mỗi tuần, không tính phiếu chuyển kho; bấm cột một tuần để mở bảng kê của tuần đó), **Hàng lỗi và chờ hủy** theo kho. Dưới mỗi biểu đồ có **Mở báo cáo KB…**.
+- Ba biểu đồ: **Tồn theo kho vật lý** (giá trị tồn, không gồm hàng chờ hủy, giữ hộ và hàng đang vận chuyển; bấm tên kho để mở kho đó), **Nhập xuất 90 ngày** (số phiếu nhập, xuất mỗi tuần, không tính phiếu chuyển kho; bấm cột một tuần để mở KB03 Xuất nhập tồn của tuần đó), **Hàng lỗi và chờ hủy** theo kho. Dưới mỗi biểu đồ có **Mở báo cáo KB…**.
 
 Người không có quyền xem giá thấy số mã, số dòng thay cho tiền.
 
@@ -653,16 +659,16 @@ Màn không có nút thêm loại mới và không xóa loại. Loại không d�
 
 ### Tìm và lọc
 
-- Ô **Tìm mã, tên loại…**.
-- **Loại phiếu**: Tất cả, hoặc một loại phiếu.
-- **Trạng thái**: *Đang dùng* / *Ngừng dùng*.
-- **Đổi ngăn**: *Hệ thống (khóa ngăn)* / *Sửa được ngăn*.
+- Ô **Tìm mã, tên loại…**: gõ không dấu thì tìm bỏ dấu (*xuat huy* ra *Xuất hủy*); gõ có dấu thì so đúng dấu (*hủy* không ra *Chuyển kho*).
+- **Loại phiếu**: Tất cả, hoặc một loại phiếu. Ô ghi kèm tên ô khi đã chọn, ví dụ *Loại phiếu: Phiếu xuất*.
+- **Trạng thái**: *Trạng thái: Đang dùng* / *Trạng thái: Ngừng dùng*.
+- **Đổi ngăn**: *Đổi ngăn: Hệ thống, khóa* (loại máy dựa vào, chỉ xem) / *Đổi ngăn: Sửa được* (loại có ít nhất một ô ngăn sửa được). Loại phiếu nhập không nằm trong nhóm Sửa được vì không có ô ngăn nào để sửa (hàng vào ngăn theo tình trạng từng dòng).
 
 Cuối thanh lọc ghi số loại đang hiện, ví dụ *38 loại*. Trên điện thoại, ba ô lọc gom vào nút lọc cạnh ô tìm.
 
 ### Xem chi tiết một loại
 
-Bấm dòng để mở hộp **Loại nhập xuất** kèm mã. Hộp có đủ: mã, tên, loại phiếu, nhóm báo cáo, **Tính hao hụt**, **Nhập giá 0**, **Cần chứng từ gốc**, **Nạp sẵn**, **Thứ tự**, **Mô tả**, **Ngăn đi**, **Ngăn đến**.
+Bấm dòng để mở hộp chi tiết. Tiêu đề hộp là tên loại (ví dụ *Xuất mẫu thử*), dòng dưới ghi *Loại nhập xuất, mã XUAT_MAU*. Hộp bày ra ngoài: **Tên**, **Loại phiếu**, **Cần chứng từ gốc**, **Mô tả**, **Ngăn đi**, **Ngăn đến** và câu ví dụ. Các thông tin ít cần nằm trong mục thu gọn **Thông tin kỹ thuật** (bấm để mở): **Mã**, **Nhóm báo cáo**, **Tính vào hao hụt**, **Hàng vào tính giá 0**, **Máy nạp sẵn**, **Thứ tự trong ô chọn**.
 
 Dưới hai ô ngăn có một **câu ví dụ** đổi ngay khi chọn ngăn khác, để biết trước phiếu sẽ trừ, cộng ở đâu. Ví dụ loại xuất có Ngăn đi = Lỗi: hộp ghi *lập phiếu 10 chai ở kho … thì trừ 10 ở ngăn Lỗi, 10 chai ra khỏi kho*. Đổi Ngăn đi về trống thì câu đổi thành *trừ 10 ở ngăn người lập chọn (chưa chọn là Dùng được)*.
 
@@ -675,19 +681,21 @@ Chỉ loại **không** mang nhãn Hệ thống, và chỉ người có quyền 
 3. Chọn **Ngăn đi**, **Ngăn đến**. Chọn *Người lập chọn* để bỏ cố định ngăn đi. Luật: loại phiếu nhập không có ngăn đi; chỉ loại phiếu chuyển mới có ngăn đến; hai ngăn không được trùng nhau.
 4. Đọc lại câu ví dụ, rồi bấm **Lưu**. Nút Lưu chỉ sáng khi có thay đổi.
 
+Lỡ bấm **Đóng** (hoặc Esc, bấm ra ngoài) khi còn thay đổi chưa lưu: hộp hỏi lại, chọn **Ở lại sửa tiếp** để quay lại, hoặc **Bỏ thay đổi** để đóng mà không lưu.
+
 Ví dụ: muốn *Xuất khác* luôn lấy từ ngăn Lỗi thì đặt Ngăn đi = Lỗi; từ đó ô Lấy từ của phiếu loại này thành chỉ xem và ghi Lỗi.
 
 **Đổi ngăn chỉ áp cho lần lưu phiếu sau**; phiếu đã lưu giữ nguyên ngăn cũ. Đổi tên thì ô chọn khi lập phiếu hiện tên mới; phiếu cũ vẫn là loại đó.
 
 ### Ngừng dùng, Dùng lại
 
-- Bấm **Ngừng dùng** trong hộp chi tiết: loại không hiện ở ô chọn khi lập phiếu nữa, máy chặn phiếu mới dùng nó. Phiếu đã lập giữ nguyên.
-- Không xóa hẳn: lọc **Trạng thái: Ngừng dùng**, mở loại đó, bấm **Dùng lại** là dùng tiếp được.
+- Bấm **Ngừng dùng** trong hộp chi tiết: máy báo *Đã ngừng dùng loại …* kèm tên loại. Loại không hiện ở ô chọn khi lập phiếu nữa, máy chặn phiếu mới dùng nó. Phiếu đã lập giữ nguyên.
+- Không xóa hẳn: lọc **Trạng thái: Ngừng dùng**, mở loại đó, bấm **Dùng lại** (máy báo *Đã dùng lại loại …*) là dùng tiếp được.
 - Ví dụ: kho không còn cho tặng hàng thì ngừng dùng *Nhập cho tặng*; người lập phiếu bớt một dòng thừa trong ô chọn.
 
 ### Loại có nhãn Hệ thống
 
-Hộp ghi *Loại hệ thống* và chỉ xem: không đổi ngăn, tên, mô tả hay ngừng dùng. Đó là các loại máy gọi đích danh, như *Nhập mua* (nhận hàng theo đơn mua), *Kiểm đạt*, *Phát hiện lỗi*, *Xử lý xong*, *Chuyển kho*, *Chuyển chờ hủy*, *Xuất hủy*. Cần đổi thì báo quản trị hệ thống.
+Hộp ghi nhãn *Loại hệ thống* và chỉ xem: không đổi ngăn, tên, mô tả hay ngừng dùng. Đó là các loại máy gọi đích danh, như *Nhập mua* (nhận hàng theo đơn mua), *Kiểm đạt*, *Phát hiện lỗi*, *Xử lý xong*, *Chuyển kho*, *Chuyển chờ hủy*, *Xuất hủy*. Cần đổi thì báo quản trị hệ thống.
 
 Ngăn của từng loại dùng ra sao khi lập phiếu: xem bài lập phiếu (mục 4) và bài chuyển ngăn trong cùng kho (mục 8).
 

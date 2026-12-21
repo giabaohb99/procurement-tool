@@ -372,7 +372,8 @@ def get_stock_report(code: str, request: Request, pg: dict = Depends(pagination)
     """Một báo cáo kho theo bộ lọc: cột, các dòng (xếp, phân trang tại máy chủ), dòng tổng hoặc dòng kiểm, chú thích.
 
     Quyền `stock.read`, phạm vi theo pháp nhân. Cột tiền chỉ có khi giữ `stock_value.read`; dòng của công ty ngoài phạm vi
-    xem giá thì ô tiền trống. Thiếu ô lọc bắt buộc hoặc giá trị sai kiểu: 400.
+    xem giá thì ô tiền trống. Ô lọc `company_id` (KB02, KB03, KB05, KB14, KB15, KB16) chỉ thu hẹp trong phạm vi đó: công ty
+    ngoài phạm vi trả danh sách rỗng, không 403. Thiếu ô lọc bắt buộc hoặc giá trị sai kiểu: 400.
     """
     from .report_charts import strip_money
 
@@ -388,7 +389,7 @@ def export_stock_report(code: str, request: Request, db: Session = Depends(get_d
                         user=Depends(require(STOCK_ENTITY, "export"))):
     """Xuất Excel một báo cáo kho theo đúng bộ lọc và thứ tự đang xem.
 
-    Quyền `stock.export`; che tiền như đường xem. Quá trần số dòng của tệp xuất: 400, lọc hẹp lại.
+    Quyền `stock.export`; che tiền và lọc công ty như đường xem. Quá trần số dòng của tệp xuất: 400, lọc hẹp lại.
     """
     from app.core.audit import record
     from app.core.export_xlsx import Col, xlsx_response

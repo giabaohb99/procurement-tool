@@ -40,6 +40,23 @@ function qty(value: number | null | undefined, unit?: string): string {
   return unit ? `${formatQuantity(value)} ${unit}` : formatQuantity(value)
 }
 
+/**
+ * Ô *Số lần nhận*: số phiếu nhập kho đã xác nhận cho lần giao. Lần giao đã nhận bên Thu mua mà chưa có phiếu kho (nhận trước
+ * khi dùng sổ kho) ghi 0 kèm giải thích, không để trống (soát dev 21/12, PO02395 lần 2).
+ */
+function ReceiptCountCell({ count, receivedQty }: { count: number; receivedQty: number }) {
+  if (count) return <TableCell className="text-right tabular-nums">{count}</TableCell>
+  if (!receivedQty) return <TableCell />
+  return (
+    <TableCell
+      className="text-right tabular-nums text-muted-foreground"
+      title="Đã nhận bên Thu mua, chưa có phiếu nhập kho cho lần giao này"
+    >
+      0
+    </TableCell>
+  )
+}
+
 /** Ba số đối chiếu của lần giao (mục 8.8): ĐMH đã nhận, Sổ kho, Chờ ghi; kèm dòng nhỏ Trước bật sổ, Đã bỏ qua. */
 function ReconcileCell({ delivery }: { delivery: ReceivingDelivery }) {
   return (
@@ -117,8 +134,12 @@ export function ReceivingItemCard({
             <span className="font-semibold">{item.product_code}</span>
             <span className="break-words">{item.product_name}</span>
             {item.is_not_ordered && (
-              <Badge variant="secondary" className="border-0 bg-warning/10 text-warning">
-                Chưa đặt hàng
+              <Badge
+                variant="secondary"
+                className="border-0 bg-warning/10 text-warning"
+                title="Dòng của đơn chưa tới bước Đã đặt hàng bên Thu mua; vẫn ghi lần nhận được."
+              >
+                Đơn chưa tới bước Đã đặt hàng
               </Badge>
             )}
             {item.progress_label && !item.is_not_ordered && <Badge variant="outline">{item.progress_label}</Badge>}
@@ -224,12 +245,12 @@ export function ReceivingItemCard({
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>{delivery.effective_warehouse_code}</TableCell>
+                    <TableCell>{delivery.effective_warehouse_name || delivery.effective_warehouse_code}</TableCell>
                     <TableCell>{delivery.carrier_name ?? ''}</TableCell>
                     <TableCell className="text-right tabular-nums">{qty(delivery.ship_qty, delivery.po_unit)}</TableCell>
                     <TableCell>{formatDate(delivery.promised_date)}</TableCell>
                     <TableCell className="text-right tabular-nums">{qty(delivery.received_qty, delivery.po_unit)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{delivery.receipt_count || ''}</TableCell>
+                    <ReceiptCountCell count={delivery.receipt_count} receivedQty={delivery.received_qty} />
                     <TableCell>{formatDate(delivery.last_receipt_date || delivery.received_date)}</TableCell>
                     <TableCell>
                       <ReconcileCell delivery={delivery} />

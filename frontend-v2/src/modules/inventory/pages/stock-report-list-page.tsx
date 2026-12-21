@@ -34,8 +34,9 @@ export function StockReportListPage() {
   const { data, isLoading, isError, error } = useStockReportOverview()
   const charts = data?.charts ?? []
 
-  const openWeek = (point: StockReportChartPoint) =>
-    navigate(`${getStockReportPath('KB14')}?date_from=${point.start}&date_to=${point.end}`)
+  //  Cột tuần mở đúng báo cáo của hình (KB03 Xuất nhập tồn, soát dev 21/12), lọc sẵn tuần đó.
+  const openWeek = (report: string) => (point: StockReportChartPoint) =>
+    navigate(`${getStockReportPath(report)}?date_from=${point.start}&date_to=${point.end}`)
   const openSite = (_key: string, item?: StockReportChartItem) => {
     if (item?.site_id && can('warehouse', 'read')) navigate(appRoutes.inventory.warehouseDetail(item.site_id))
   }
@@ -76,12 +77,16 @@ export function StockReportListPage() {
               <div className="flex flex-1 flex-col gap-3">
                 <ReportChartView
                   chart={chart}
-                  onPoint={chart.kind === 'columns' ? openWeek : undefined}
+                  onPoint={chart.kind === 'columns' && chart.report ? openWeek(chart.report) : undefined}
                   onSelect={chart.kind === 'bar_h' ? openSite : undefined}
                 />
                 {chart.report && (
                   <Link
-                    to={getStockReportPath(chart.report)}
+                    to={
+                      chart.kind === 'columns' && data?.date_from && data.date_to
+                        ? `${getStockReportPath(chart.report)}?date_from=${data.date_from}&date_to=${data.date_to}`
+                        : getStockReportPath(chart.report)
+                    }
                     className="mt-auto inline-flex items-center gap-1 self-end text-xs font-medium text-primary hover:underline"
                   >
                     Mở báo cáo {chart.report}

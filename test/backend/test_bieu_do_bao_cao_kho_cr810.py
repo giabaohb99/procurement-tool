@@ -165,9 +165,22 @@ def test_tong_quan_o_so_va_ba_bieu_do(env, client_as):
     charts = {c["key"]: c for c in data["charts"]}
     stock = {i["label"]: _n(i["values"]["stock"]) for i in charts["stock_by_site"]["items"]}
     assert stock["Nhà máy thử"] == D("50500")                                      # không gồm 20.000 chờ hủy
+    assert charts["doc_flow"]["report"] == "KB03"                                    # soát dev 21/12: không dẫn KB14
     flow = charts["doc_flow"]["points"]
     assert (sum(p["in_docs"] for p in flow), sum(p["out_docs"] for p in flow)) == (2, 1)
     assert flow[-1]["end"] == str(days_ago(0))
     blind = client_as(_blind(env, "khong_gia_tq")).get("/api/stock/reports/overview").json()["data"]
     assert all(t["kind"] != "money" for t in blind["tiles"])
     assert {c["unit"] for c in blind["charts"]} == {"count"}
+
+
+def test_tong_quan_bieu_do_ton_bo_kho_dang_van_chuyen(env, client_as):
+    """Soát dev 21/12: hình *Tồn theo kho vật lý* không có thanh *Đang vận chuyển*; mã đang đi vẫn tính ở ô Mã đang tồn."""
+    _bal(env, env.nm_subs["NM1"], "5", "500")
+    _bal(env, env.transit_sub, "3", "300")
+    data = client_as(env.viewer).get("/api/stock/reports/overview").json()["data"]
+    charts = {c["key"]: c for c in data["charts"]}
+    labels = {i["label"] for i in charts["stock_by_site"]["items"]}
+    assert "Đang vận chuyển" not in labels and "Nhà máy thử" in labels
+    tiles = {t["key"]: t for t in data["tiles"]}
+    assert (tiles["items_in_stock"]["value"], tiles["items_in_stock"]["hint"]) == (1, "ở 1 kho vật lý")

@@ -148,7 +148,8 @@ export function StockItemFlowCard({ productCode, productId, siteId, companyId }:
                     tickLine={false}
                     axisLine={false}
                     tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-                    tickFormatter={(value: number) => qty(Math.abs(value))}
+                    //  Cột xuất nằm dưới số 0: trục ghi dấu trừ cho rõ (soát dev 21/12).
+                    tickFormatter={(value: number) => (value < 0 ? `-${qty(-value)}` : qty(value))}
                   />
                   <ReferenceLine y={0} stroke="var(--border)" />
                   <Tooltip content={<FlowTooltip unit={unit} />} cursor={{ fill: 'var(--row-hover)' }} wrapperStyle={{ outline: 'none' }} />

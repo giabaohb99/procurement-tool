@@ -110,11 +110,36 @@ describe('ReceivingListPage', () => {
       warehouse_code: 'GCBD',
       company_id: 4,
       brand_id: 0,
-      receipt_state: 1,
+      receipt_state: '1',
       sort_by: 'progress',
       sort_dir: 'desc',
       page: 1,
     })
+  })
+
+  //  U1 / U2 (biên bản 261221): hẹn giao gửi hai mốc ngày, hai lựa chọn tiến độ mới gửi đúng chuỗi, cột hẹn giao xếp tại máy chủ.
+  it('sends the promised-date range, the new progress choices and the next-promise sort', async () => {
+    renderAt('/inventory/receiving?hen=custom&hen_tu=2026-12-01&hen_den=2026-12-10&receipt_state=stock_gap&sort_by=next_promised_date')
+    await waitFor(() => expect(lastListParams()).toBeDefined())
+    expect(lastListParams()).toMatchObject({
+      promised_from: '2026-12-01',
+      promised_to: '2026-12-10',
+      receipt_state: 'stock_gap',
+      sort_by: 'next_promised_date',
+    })
+  })
+
+  it('overdue sends only an end date, and a hand-edited unknown preset sends nothing', async () => {
+    const { unmount } = renderAt('/inventory/receiving?hen=overdue&receipt_state=not_full')
+    await waitFor(() => expect(lastListParams()).toBeDefined())
+    expect(lastListParams()).toMatchObject({ receipt_state: 'not_full' })
+    expect(lastListParams()?.promised_to).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(lastListParams()).not.toHaveProperty('promised_from')
+    unmount()
+    apiGet.mockClear()
+    renderAt('/inventory/receiving?hen=thang-sau')
+    await waitFor(() => expect(lastListParams()).toBeDefined())
+    expect(Object.keys(lastListParams() ?? {}).sort()).toEqual(['page', 'page_size'])
   })
 
   it('sends no filter keys when nothing is chosen', async () => {
