@@ -60,6 +60,8 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
   const [name, setName] = useState(reason.name)
   const [description, setDescription] = useState(reason.description ?? '')
   const [showErrors, setShowErrors] = useState(false)
+  //  Bấm Đóng / Esc / bấm ra ngoài khi còn thay đổi chưa lưu: hỏi trước (Agent 3 soát dev 21/12, gợi ý e).
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
   const inFlight = useRef(false)
   //  Trạng thái lúc vừa bấm Ngừng dùng / Dùng lại xong: chặn cú bấm thứ hai lọt vào trước khi hộp nhận bản mới (bấm đúp).
   const toggledFrom = useRef<boolean | null>(null)
@@ -75,6 +77,14 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
   if (name.trim() !== reason.name) patch.name = name.trim()
   if (description.trim() !== (reason.description ?? '')) patch.description = description.trim()
   const changed = Object.keys(patch).length > 0
+
+  const requestOpenChange = (value: boolean) => {
+    if (!value && changed && !confirmDiscard) {
+      setConfirmDiscard(true)
+      return
+    }
+    onOpenChange(value)
+  }
 
   const send = async (payload: StockReasonPatch, message: string, close: boolean) => {
     if (inFlight.current) return
@@ -103,7 +113,7 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
     if (toggledFrom.current === reason.is_active) return
     void send(
       { is_active: !reason.is_active },
-      reason.is_active ? `Đã ngừng dùng ${reason.code}` : `Đã dùng lại ${reason.code}`,
+      reason.is_active ? `Đã ngừng dùng loại ${reason.name}` : `Đã dùng lại loại ${reason.name}`,
       false,
     )
   }
@@ -129,24 +139,38 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
     </Select>
   )
 
-  const fields: [string, string][] = [
-    ['Mã', reason.code],
-    ...(editable ? [] : ([['Tên', reason.name]] as [string, string][])),
+  //  Ô người dùng cần đọc đứng ngoài; cờ kỹ thuật (mã, nhóm báo cáo, nạp sẵn, thứ tự...) gom vào mục thu gọn bên dưới, vẫn đủ hết
+  //  (luật popup đủ trường) mà không rối mắt người dùng thường (Agent 3 soát dev 21/12, gợi ý a). Thứ tự ô giống nhau giữa loại hệ
+  //  thống và loại thường (gợi ý f).
+  const mainFields: [string, string][] = [
     ['Loại phiếu', reason.doc_type_label ?? ''],
-    ['Nhóm báo cáo', reason.report_group ? labelOf(STOCK_REPORT_GROUP, String(reason.report_group)) : ''],
-    ['Tính hao hụt', yesNo(reason.is_loss)],
-    ['Nhập giá 0', yesNo(reason.is_zero_cost)],
     ['Cần chứng từ gốc', yesNo(reason.needs_source)],
-    ['Nạp sẵn', yesNo(reason.is_system)],
-    ['Thứ tự', reason.sort_order === undefined ? '' : String(reason.sort_order)],
   ]
+  const technicalFields: [string, string][] = [
+    ['Mã', reason.code],
+    ['Nhóm báo cáo', reason.report_group ? labelOf(STOCK_REPORT_GROUP, String(reason.report_group)) : ''],
+    ['Tính vào hao hụt', yesNo(reason.is_loss)],
+    ['Hàng vào tính giá 0', yesNo(reason.is_zero_cost)],
+    ['Máy nạp sẵn', yesNo(reason.is_system)],
+    ['Thứ tự trong ô chọn', reason.sort_order === undefined ? '' : String(reason.sort_order)],
+  ]
+  const fieldGrid = (rows: [string, string][]) => (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {rows.map(([label, value]) => (
+        <div key={label} className="space-y-1">
+          <Label>{label}</Label>
+          <ReadOnlyValue>{value}</ReadOnlyValue>
+        </div>
+      ))}
+    </div>
+  )
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={requestOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
-            Loại nhập xuất {reason.code}
+            {reason.name}
             {locked && <Badge variant="secondary">Loại hệ thống</Badge>}
             {reason.is_active ? (
               <Badge className={TONE_CLASS.done}>Đang dùng</Badge>
@@ -154,28 +178,23 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
               <Badge className={TONE_CLASS.neutral}>Ngừng dùng</Badge>
             )}
           </DialogTitle>
-          <DialogDescription>{reason.name}</DialogDescription>
+          <DialogDescription>Loại nhập xuất, mã {reason.code}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
-          {editable && (
-            <div className="space-y-1">
-              <Label htmlFor="reason-name">Tên</Label>
+          <div className="space-y-1">
+            <Label htmlFor="reason-name">Tên</Label>
+            {editable ? (
               <Input
                 id="reason-name"
                 value={name}
                 maxLength={REASON_NAME_MAX}
                 onChange={(event) => setName(event.target.value)}
               />
-            </div>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {fields.map(([label, value]) => (
-              <div key={label} className="space-y-1">
-                <Label>{label}</Label>
-                <ReadOnlyValue>{value}</ReadOnlyValue>
-              </div>
-            ))}
+            ) : (
+              <ReadOnlyValue>{reason.name}</ReadOnlyValue>
+            )}
           </div>
+          {fieldGrid(mainFields)}
           <div className="space-y-1">
             <Label htmlFor="reason-description">Mô tả</Label>
             {editable ? (
@@ -230,6 +249,22 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
               Không xóa hẳn, bấm Dùng lại là dùng tiếp được.
             </p>
           )}
+          <details className="rounded-md border px-3 py-2">
+            <summary className="cursor-pointer text-sm text-muted-foreground">Thông tin kỹ thuật</summary>
+            <div className="pt-3">{fieldGrid(technicalFields)}</div>
+          </details>
+          {confirmDiscard && (
+            <div role="status" className="flex flex-wrap items-center gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+              <CircleAlert className="size-4 shrink-0 text-warning" />
+              <span className="mr-auto">Còn thay đổi chưa lưu. Đóng thì bỏ các thay đổi này.</span>
+              <Button type="button" size="sm" variant="outline" onClick={() => setConfirmDiscard(false)}>
+                Ở lại sửa tiếp
+              </Button>
+              <Button type="button" size="sm" variant="destructive" onClick={() => onOpenChange(false)}>
+                Bỏ thay đổi
+              </Button>
+            </div>
+          )}
           {showErrors && errors.length > 0 && (
             <ul
               role="alert"
@@ -256,7 +291,7 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
               {reason.is_active ? 'Ngừng dùng' : 'Dùng lại'}
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" onClick={() => requestOpenChange(false)}>
             Đóng
           </Button>
           {editable && (
