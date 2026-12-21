@@ -114,6 +114,16 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-lo-han-dung-so-seri-thiet-ke-03 | Kho: thiết kế lô, hạn dùng, seri bản 0.3 theo chủ dự án
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Sửa thiết kế lô, hạn dùng và số seri theo quyết định chủ dự án ngày 21/12: mã nào cũng có thể có lô và seri, không có thì thôi, chưa cần ràng buộc. Bỏ cờ theo mã, bỏ máy tự đặt số lô, bỏ máy tự tách dòng xuất theo hạn (giữ luật tệp 01 không tự chọn lô; ô Lô chỉ gợi ý lô hạn gần trước, có nút người dùng bấm để chia), seri trùng hoặc không ở kho đó chỉ cảnh báo, không bắt khớp số lượng. Giữ phần sửa kỹ thuật của bản rà: nhận hàng ĐMH nhiều lô (gom theo phiếu, sửa số từng lô, tạo lô bắt trùng), quyền, giới hạn dữ liệu vào, giá dòng đếm lô lạ, khóa seri. Gộp lô và seri thành một đợt.
+Mã nguồn: doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md, doc/erp/kho/plans/261221-lo-han-dung-so-seri/plan.md, doc/erp/kho/README.md
+Kiểm: kiem_tai_lieu 0 lỗi mới
+
 ## bao-CR-810-lo-han-dung-so-seri-thiet-ke-02 | Kho: thiết kế lô, hạn dùng bản 0.2 sau rà
 - status: xong
 - date: 2026-12-21
