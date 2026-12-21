@@ -484,7 +484,7 @@ def _describe(key: BalanceKey, names: dict) -> str:
     warehouse = warehouse if warehouse.casefold().startswith("kho") else f"kho {warehouse}"
     text = f"mã {names['products'].get(key.product_id, key.product_id)}, {warehouse}, thương hiệu {brand}"
     if key.condition != int(StockCondition.NORMAL):
-        text += f", tình trạng {names['conditions'].get(key.condition, key.condition)}"
+        text += f", tình trạng hàng {names['conditions'].get(key.condition, key.condition)}"
     #  Tồn tính riêng từng công ty (A1 chốt 19/12): câu báo nêu công ty để người dùng không hiểu nhầm *kho có hàng mà báo 0*.
     company = names.get("companies", {}).get(key.company_id)
     return f"{text}, công ty {company}" if company else text
@@ -541,8 +541,15 @@ def _shortage_text(key: BalanceKey, names: dict, have: Decimal, need: Decimal,
 
 
 def _fmt(value: Decimal) -> str:
+    """Số lượng trong câu báo theo kiểu Việt Nam (A1 giao 21/12): dấu chấm ngăn nghìn, dấu phẩy thập phân, bỏ số 0 thừa.
+    Vd 9999999 -> *9.999.999*; 1234.50 -> *1.234,5*; -0 -> *0*."""
     text = f"{value.normalize():f}"
-    return text if text not in ("-0", "") else "0"
+    if text in ("-0", "", "0"):
+        return "0"
+    sign = "-" if text.startswith("-") else ""
+    whole, _, frac = text.lstrip("-").partition(".")
+    whole = f"{int(whole):,}".replace(",", ".")
+    return f"{sign}{whole},{frac}" if frac else f"{sign}{whole}"
 
 
 def _simulate(doc: StockDoc, legs: list[Leg], state: dict[BalanceKey, list], ctx: DocContext, ref_lines: dict[int, StockDocLine],

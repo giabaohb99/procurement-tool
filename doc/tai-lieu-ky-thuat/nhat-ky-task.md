@@ -24885,3 +24885,16 @@ Kiểm: ba bài SQLite đạt; tệp MySQL 9/9 đạt (chạy với CR810_MYSQL=
 Mã nguồn: doc/erp/kho/tai-lieu-ky-thuat/03-nghiem-thu.md, doc/erp/kho/kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md
 Kiểm: kiem_tai_lieu không thêm lỗi mới.
 
+## bao-CR-810-so-luong-kieu-viet-nam | Kho: câu báo thiếu tồn in số lượng kiểu Việt Nam
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** câu báo thiếu tồn khi vào sổ phiếu kho in số lượng không có dấu ngăn nghìn (vd *cần 9999999*), khó đọc; chữ *tình trạng* trong câu cũng chưa rõ là tình trạng hàng.
+
+- Số lượng trong câu báo dùng dấu chấm ngăn nghìn, dấu phẩy thập phân, bỏ số 0 thừa (vd *9.999.999*, *1.234,5*).
+- Câu báo ghi *tình trạng hàng* thay cho *tình trạng*.
+
+Mã nguồn: backend/app/modules/stock/posting_service.py (_fmt, _describe), test/backend/test_kho_gia_va_ton_am.py
+Kiểm: sáu tệp kiểm phiếu kho 80/80 đạt.
+
