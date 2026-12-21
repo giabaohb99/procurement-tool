@@ -114,6 +114,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-ke-hoach-prod-kho-ma-kho-co-dau | Kế hoạch lên prod Kho bản 0.2: kết quả đọc prod và mã kho có dấu
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Cập nhật kế hoạch `261221-len-prod-kho-cr810` lên bản 0.2 theo kết quả đọc prod ngày 21/12 (chỉ đọc, chủ dự án cho phép): alembic prod
+đúng `vpnreset805`; prod không có kho mang sáu mã máy tạo nên `stock815` không vướng; prod có 20 kho, mã là tên có dấu, khoảng trắng.
+Thêm mục 10.1 soát mã các bước ghi với mã như vậy: mã kho vật lý mới bỏ dấu và ký tự lạ, không trùng, không vượt 25 ký tự; 12 kho
+chưa có trong bảng đoán loại địa điểm phải đặt loại trên màn trước bước B2; bảng B1 in mã khác mã thật; tham số `--site` phải đặt
+trong nháy. Kèm cách chạy thử trên bản chép DB prod.
+Mã nguồn: doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md (chỉ tài liệu, đọc mã `kho_ba_cap_ghi.py`, `kho_ba_cap_xep_loai.py`,
+`warehouse_admin.py`, `code_format.py`).
+Kiểm: kiem_tai_lieu 0 lỗi mới.
+
 ## bao-CR-810-hdsd-kho-tro-giup | Kho: hướng dẫn sử dụng phân hệ Kho lên Trung tâm trợ giúp
 - status: xong
 - date: 2026-12-21
