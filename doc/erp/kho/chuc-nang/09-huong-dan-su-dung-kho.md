@@ -236,7 +236,7 @@ Không nhập thẳng vào ngăn Chờ hủy được: hàng muốn hủy đi b�
 ### Các ô khác theo loại phiếu
 
 - **Phiếu nhập, phiếu xuất:** Nhà cung cấp, nơi gia công; Chứng từ gốc; Số hóa đơn; Mã đơn kế toán; Mã đơn Kinh doanh; thông tin giao nhận (Người giao, Người nhận, Địa chỉ giao, Tài xế, Số xe). Loại nhập xuất bắt buộc chứng từ gốc (ví dụ *Nhập mua*, *Xuất sản xuất theo đơn*) thì ô **Chứng từ gốc** có dấu *, gõ số chứng từ là đủ.
-- **Phiếu xuất:** thêm **Khoản mục chi phí** (loại hao hụt, đưa vào chi phí) và **Công ty mua** (chỉ loại xuất bán nội bộ).
+- **Phiếu xuất:** thêm **Khoản mục chi phí** và **Công ty mua** (chỉ loại xuất bán nội bộ). Ô Khoản mục chi phí chỉ hiện ở loại có bật *Hỏi khoản mục chi phí* (nạp sẵn: *Xuất đưa vào chi phí*, *Xuất hao hụt, đổ bỏ*, *Xuất hủy*, và phiếu điều chỉnh *Thiếu hụt khi đối chiếu*); ví dụ *Xuất sản xuất theo đơn* không có ô này. Phiếu cũ đã ghi chữ ở ô này thì ô vẫn hiện.
 - **Mọi phiếu:** Nhân sự yêu cầu, Ghi chú, Ghi chú in trên phiếu.
 
 Phiếu đã xác nhận vẫn sửa được ghi chú, số hóa đơn, mã đơn, khoản mục chi phí và thông tin giao nhận (nút **Lưu thay đổi**); số lượng thì không.
@@ -672,7 +672,7 @@ Cuối thanh lọc ghi số loại đang hiện, ví dụ *38 loại*. Trên đi
 
 ### Xem chi tiết một loại
 
-Bấm dòng để mở hộp chi tiết. Tiêu đề hộp là tên loại (ví dụ *Xuất mẫu thử*), dòng dưới ghi *Loại nhập xuất, mã XUAT_MAU*. Hộp bày ra ngoài: **Tên**, **Loại phiếu**, **Cần chứng từ gốc**, **Mô tả**, **Ngăn đi**, **Ngăn đến** và câu ví dụ. Các thông tin ít cần nằm trong mục thu gọn **Thông tin kỹ thuật** (bấm để mở): **Mã**, **Nhóm báo cáo**, **Tính vào hao hụt**, **Hàng vào tính giá 0**, **Máy nạp sẵn**, **Thứ tự trong ô chọn**.
+Bấm dòng để mở hộp chi tiết. Tiêu đề hộp là tên loại (ví dụ *Xuất mẫu thử*), dòng dưới ghi *Loại nhập xuất, mã XUAT_MAU*. Hộp bày ra ngoài: **Tên**, **Loại phiếu**, **Cần chứng từ gốc**, **Mô tả**, **Ngăn đi**, **Ngăn đến** và câu ví dụ. Các thông tin ít cần nằm trong mục thu gọn **Thông tin kỹ thuật** (bấm để mở): **Mã**, **Nhóm báo cáo**, **Tính vào hao hụt**, **Hàng vào tính giá 0**, **Máy nạp sẵn**, **Thứ tự trong ô chọn**, và công tắc **Hỏi khoản mục chi phí**: bật thì phiếu loại này có ô Khoản mục chi phí. Người có quyền sửa danh mục kho đổi được công tắc này, kể cả ở loại hệ thống; bấm **Lưu**.
 
 Dưới hai ô ngăn có một **câu ví dụ** đổi ngay khi chọn ngăn khác, để biết trước phiếu sẽ trừ, cộng ở đâu. Ví dụ loại xuất có Ngăn đi = Lỗi: hộp ghi *lập phiếu 10 chai ở kho … thì trừ 10 ở ngăn Lỗi, 10 chai ra khỏi kho*. Đổi Ngăn đi về trống thì câu đổi thành *trừ 10 ở ngăn người lập chọn (chưa chọn là Dùng được)*.
 

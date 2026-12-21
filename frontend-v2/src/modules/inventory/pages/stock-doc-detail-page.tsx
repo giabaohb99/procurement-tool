@@ -1194,7 +1194,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             {show('sales_order_code') && (
               <TextField label="Mã đơn Kinh doanh" field="sales_order_code" maxLength={50} header={header} editable={fieldEditable('sales_order_code')} onChange={patchHeader} />
             )}
-            {show('cost_note') && (
+            {/*  Demo dev 21/12 (A1 chốt): chỉ loại có cờ *Hỏi khoản mục chi phí* mới hỏi; phiếu đã có chữ ở ô này vẫn hiện, không giấu. */}
+            {show('cost_note') && (!!currentReason?.needs_cost_note || !!header.cost_note.trim()) && (
               <TextField label="Khoản mục chi phí" field="cost_note" maxLength={255} header={header} editable={fieldEditable('cost_note')} onChange={patchHeader} hint="Loại hao hụt, đưa vào chi phí: khoản mục và bên chịu." />
             )}
             {show('delivery') && (

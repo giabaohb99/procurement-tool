@@ -406,6 +406,8 @@ export interface StockReason {
   is_loss?: boolean
   is_zero_cost?: boolean
   needs_source?: boolean
+  /** Phiếu loại này hiện ô *Khoản mục chi phí* (migration stock826). Máy chủ cũ chưa trả thì coi như không. */
+  needs_cost_note?: boolean
   is_system?: boolean
   is_active: boolean
   sort_order?: number
@@ -427,6 +429,7 @@ export interface StockReasonPatch {
   name?: string
   description?: string
   is_active?: boolean
+  needs_cost_note?: boolean
 }
 
 export interface StockBalance {

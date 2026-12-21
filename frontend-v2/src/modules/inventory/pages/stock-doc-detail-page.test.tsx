@@ -294,6 +294,41 @@ describe('StockDocDetailPage, Chứng từ gốc required by the reason flag', (
   })
 })
 
+//  Demo dev 21/12 (A1 chốt B): ô Khoản mục chi phí chỉ hiện ở loại có cờ `needs_cost_note`, không ở Xuất sản xuất theo đơn.
+describe('StockDocDetailPage, Khoản mục chi phí by the reason flag', () => {
+  function mockIssue(needsCostNote: boolean, costNote = '') {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(draftDoc({ doc_type: 2, cost_note: costNote }))
+      if (url === '/api/stock/reasons') {
+        return Promise.resolve({
+          total: 1,
+          items: [{ id: 7, code: 'XUAT_X', name: 'Xuất thử', doc_type: 2, is_active: true, needs_cost_note: needsCostNote }],
+        })
+      }
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  }
+
+  it('asks for the cost item when the reason has the flag', async () => {
+    mockIssue(true)
+    renderPage()
+    expect(await screen.findByLabelText('Khoản mục chi phí')).toBeInTheDocument()
+  })
+
+  it('hides it for a reason without the flag (Xuất sản xuất theo đơn)', async () => {
+    mockIssue(false)
+    renderPage()
+    expect(await screen.findByLabelText('Chứng từ gốc')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Khoản mục chi phí')).not.toBeInTheDocument()
+  })
+
+  it('keeps showing an old doc that already has text there', async () => {
+    mockIssue(false, 'Chi phí sản xuất')
+    renderPage()
+    expect(await screen.findByLabelText('Khoản mục chi phí')).toHaveValue('Chi phí sản xuất')
+  })
+})
+
 //  Soát dev 21/12 (A1 duyệt): phiếu đã vào sổ lấy tồn trước / tồn sau từ sổ kho, không xem trước.
 describe('StockDocDetailPage, stock before / after of a posted doc', () => {
   function mockPosted(doc: StockDoc, cancelled: boolean) {

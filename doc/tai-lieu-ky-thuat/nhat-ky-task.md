@@ -114,6 +114,24 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-hoi-khoan-muc-chi-phi-theo-loai | Kho: ô Khoản mục chi phí chỉ hiện ở loại nhập xuất có cờ Hỏi khoản mục chi phí
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Mục 1c của lượt chạy thử demo (A1 chốt phương án B): ô **Khoản mục chi phí** hiện cả ở *Xuất sản xuất theo đơn*. Thêm cờ
+`needs_cost_note` cho loại nhập xuất (migration `stock826`, mặc định tắt; lần thêm cột bật cho XUAT_CP, XUAT_HAO, XUAT_HUY,
+DC_THIEU, chạy lại không ghi đè; seed chèn loại mới theo cùng danh sách). Màn phiếu kho (phiếu xuất và phiếu điều chỉnh) chỉ hiện ô
+khi loại có cờ, hoặc phiếu đã có chữ ở ô đó. Hộp Loại nhập xuất có công tắc **Hỏi khoản mục chi phí** trong phần **Thông tin kỹ
+thuật**, sửa được cả ở loại hệ thống (mã không gọi cờ này), có nhật ký. api.md Kho, HDSD 09 và seed_help_kho.py ghi theo.
+Mã nguồn: backend/migrations/versions/stock826_hoi_khoan_muc_chi_phi.py, backend/app/modules/stock (model.py, reason_seed.py,
+report_controller.py); frontend-v2/src/modules/inventory (pages/stock-doc-detail-page.tsx, components/stock-reason-dialog.tsx,
+config/stock-doc-fields.ts, types/stock-doc.ts).
+Kiểm: pytest test_ngan_loai_nhap_xuat_sua_cr810.py (ca mới: cờ nạp sẵn, sửa ở loại khóa, migration bật bốn mã một lần) và
+test_cot_model_khop_migration_kho_cr810.py; vitest stock-doc-detail-page (ba ca ô theo cờ), stock-reason-list-page (công tắc);
+alembic một đầu stock826; tsc, eslint.
+
 ## bao-CR-810-sua-loi-demo-phieu-kho-nhan-hang-2112 | Kho: sửa bốn lỗi từ lượt chạy thử demo (phiếu kho, ô chọn mã hàng, nhận hàng theo ĐMH)
 - status: xong
 - date: 2026-12-21
@@ -128,7 +146,7 @@ mới đồng ý được. (2) Ô chọn mã hàng ở phiếu kho: máy chủ l
 nguyên; lượt lỗi không có dữ liệu nên luôn được gọi lại khi đổi chữ tìm. (3) Nhận hàng theo ĐMH: đơn ghi kho không chọn được (chưa
 phải kho vật lý) thì ô **Kho nhận** để trống kèm câu *ĐMH ghi kho X, chưa phải kho vật lý; chọn kho nhận thật*, không tự chọn kho
 đầu danh sách; dòng chưa nhận lần nào lấy kho của lần nhận gần nhất của cả đơn; đổi lần giao không xóa kho đã chọn. HDSD Kho 09
-và seed_help_kho.py ghi theo. Mục 1c (ô Khoản mục chi phí theo cờ của loại) đang chờ A1 chốt cách đặt cờ.
+và seed_help_kho.py ghi theo.
 Mã nguồn: frontend-v2/src/modules/inventory (pages/stock-doc-detail-page.tsx, components/stock-confirm-dialog.tsx,
 components/stock-product-picker.tsx, components/receipt-record-dialog.tsx, utils/receipt-form.ts, pages/receiving-detail-page.tsx);
 doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md, backend/scripts/seed_help_kho.py.

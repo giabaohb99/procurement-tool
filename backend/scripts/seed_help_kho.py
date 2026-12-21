@@ -289,7 +289,7 @@ TREE["children"].extend([
 <h2>Các ô khác theo loại phiếu</h2>
 <ul>
 <li><strong>Phiếu nhập, phiếu xuất:</strong> Nhà cung cấp, nơi gia công; Chứng từ gốc; Số hóa đơn; Mã đơn kế toán; Mã đơn Kinh doanh; thông tin giao nhận (Người giao, Người nhận, Địa chỉ giao, Tài xế, Số xe). Loại nhập xuất bắt buộc chứng từ gốc (ví dụ <em>Nhập mua</em>, <em>Xuất sản xuất theo đơn</em>) thì ô <strong>Chứng từ gốc</strong> có dấu *, gõ số chứng từ là đủ.</li>
-<li><strong>Phiếu xuất:</strong> thêm <strong>Khoản mục chi phí</strong> (loại hao hụt, đưa vào chi phí) và <strong>Công ty mua</strong> (chỉ loại xuất bán nội bộ).</li>
+<li><strong>Phiếu xuất:</strong> thêm <strong>Khoản mục chi phí</strong> và <strong>Công ty mua</strong> (chỉ loại xuất bán nội bộ). Ô Khoản mục chi phí chỉ hiện ở loại có bật <em>Hỏi khoản mục chi phí</em> (nạp sẵn: <em>Xuất đưa vào chi phí</em>, <em>Xuất hao hụt, đổ bỏ</em>, <em>Xuất hủy</em>, và phiếu điều chỉnh <em>Thiếu hụt khi đối chiếu</em>); ví dụ <em>Xuất sản xuất theo đơn</em> không có ô này. Phiếu cũ đã ghi chữ ở ô này thì ô vẫn hiện.</li>
 <li><strong>Mọi phiếu:</strong> Nhân sự yêu cầu, Ghi chú, Ghi chú in trên phiếu.</li>
 </ul>
 <p>Phiếu đã xác nhận vẫn sửa được ghi chú, số hóa đơn, mã đơn, khoản mục chi phí và thông tin giao nhận (nút <strong>Lưu thay đổi</strong>); số lượng thì không.</p>
@@ -720,7 +720,7 @@ TREE["children"].extend([
 <p>Cuối thanh lọc ghi số loại đang hiện, ví dụ <em>38 loại</em>. Trên điện thoại, ba ô lọc gom vào nút lọc cạnh ô tìm.</p>
 
 <h2>Xem chi tiết một loại</h2>
-<p>Bấm dòng để mở hộp chi tiết. Tiêu đề hộp là tên loại (ví dụ <em>Xuất mẫu thử</em>), dòng dưới ghi <em>Loại nhập xuất, mã XUAT_MAU</em>. Hộp bày ra ngoài: <strong>Tên</strong>, <strong>Loại phiếu</strong>, <strong>Cần chứng từ gốc</strong>, <strong>Mô tả</strong>, <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong> và câu ví dụ. Các thông tin ít cần nằm trong mục thu gọn <strong>Thông tin kỹ thuật</strong> (bấm để mở): <strong>Mã</strong>, <strong>Nhóm báo cáo</strong>, <strong>Tính vào hao hụt</strong>, <strong>Hàng vào tính giá 0</strong>, <strong>Máy nạp sẵn</strong>, <strong>Thứ tự trong ô chọn</strong>.</p>
+<p>Bấm dòng để mở hộp chi tiết. Tiêu đề hộp là tên loại (ví dụ <em>Xuất mẫu thử</em>), dòng dưới ghi <em>Loại nhập xuất, mã XUAT_MAU</em>. Hộp bày ra ngoài: <strong>Tên</strong>, <strong>Loại phiếu</strong>, <strong>Cần chứng từ gốc</strong>, <strong>Mô tả</strong>, <strong>Ngăn đi</strong>, <strong>Ngăn đến</strong> và câu ví dụ. Các thông tin ít cần nằm trong mục thu gọn <strong>Thông tin kỹ thuật</strong> (bấm để mở): <strong>Mã</strong>, <strong>Nhóm báo cáo</strong>, <strong>Tính vào hao hụt</strong>, <strong>Hàng vào tính giá 0</strong>, <strong>Máy nạp sẵn</strong>, <strong>Thứ tự trong ô chọn</strong>, và công tắc <strong>Hỏi khoản mục chi phí</strong>: bật thì phiếu loại này có ô Khoản mục chi phí. Người có quyền sửa danh mục kho đổi được công tắc này, kể cả ở loại hệ thống; bấm <strong>Lưu</strong>.</p>
 <p>Dưới hai ô ngăn có một <strong>câu ví dụ</strong> đổi ngay khi chọn ngăn khác, để biết trước phiếu sẽ trừ, cộng ở đâu. Ví dụ loại xuất có Ngăn đi = Lỗi: hộp ghi <em>lập phiếu 10 chai ở kho … thì trừ 10 ở ngăn Lỗi, 10 chai ra khỏi kho</em>. Đổi Ngăn đi về trống thì câu đổi thành <em>trừ 10 ở ngăn người lập chọn (chưa chọn là Dùng được)</em>.</p>
 
 <h2>Sửa tên, mô tả, ngăn</h2>
