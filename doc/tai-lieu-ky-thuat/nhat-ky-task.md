@@ -114,6 +114,16 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-ghi-chu-phat-hanh-2340 | Kho: soạn ghi chú phát hành 2.34.0 cho đợt đưa Kho lên prod
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Soạn sẵn mục ghi chú phát hành bản **2.34.0** (trang Có gì mới) cho đợt đưa phần Kho lên prod, gom từ 473 commit giữa main và erp-v2 theo nhóm người dùng thấy được: Kho (9 dòng), Sản xuất phần Sản phẩm (4 dòng), Thu mua (3 dòng), Duyệt dấu, Nhân sự, Trợ lý AI; kèm ba dòng lưu ý (24 thay đổi cấu trúc dữ liệu, kho chưa bật sổ chạy như cũ, bài hướng dẫn mới). Thêm phân hệ **Sản xuất** vào danh sách phân hệ được phép ghi. Ngày của mục để tạm 21/12/2026, sửa lại theo ngày đẩy thật.
+Mã nguồn: `backend/app/data/release_notes.json`, `backend/app/modules/release_info/service.py`
+Kiểm: `test_phien_ban_va_ghi_chu_phat_hanh_cr722.py` 12/12, ruff sạch.
+
 ## bao-CR-810-ke-hoach-len-prod-kho | Kho: kế hoạch đưa phần Kho lên prod, soát hướng dẫn 06 phần xác nhận xuất, nhận hàng, in phiếu
 - status: xong
 - date: 2026-12-21
