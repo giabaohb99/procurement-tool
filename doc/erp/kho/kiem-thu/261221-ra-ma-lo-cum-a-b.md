@@ -120,7 +120,7 @@ Cột *Trước demo*: điều phối hỏi điểm nào nên sửa trước bu�
 1. R3, R4 đã xong. Hợp đồng R3: chia lại thì trả `posted = false` kèm cảnh báo mới (kiểu trả như xem trước); lần bấm hai
    không cần mã riêng vì phần chia lại đã lưu, máy không chia nữa.
 2. N2 đã xong ở giao diện (bd85b7584 chặn trùng số lô trong một hộp).
-3. Còn lại: chụp G4 ở 1024 khi dev lên 05a064e4d; G1 gợi ý lô cũ sau demo.
+3. G4 đạt trên dev (ảnh 1024 sau sửa). Còn lại: G1 gợi ý lô cũ (Agent 2 đang làm); cụm C seri (Agent 5) rà độc lập khi đẩy.
 
 ## 7. Giao diện nhận hàng nhiều lô
 
@@ -158,4 +158,4 @@ chụp dev ở `../du-lieu/261221-nhan-hang-nhieu-lo/`.
 | G1 | Làm gợi ý lô cũ | Agent 2 | Sau demo. Lúc demo gõ số lô mới |
 | G2 | Theo thiết kế: chữ nhắc dưới ô, không chặn *Xác nhận* (luật chung không chặn) | Agent 2 | **Xong** 05a064e4d; dòng có số mà trống số lô cũng chỉ nhắc |
 | G3 | Để vậy | | |
-| G4 | Đưa khối *Các lần nhận* ra ngoài vùng cuộn ngang | Agent 2 | **Mã xong** 05a064e4d (khối chi tiết dính trái, rộng bằng phần nhìn thấy); chờ ảnh 1024 trên dev |
+| G4 | Đưa khối *Các lần nhận* ra ngoài vùng cuộn ngang | Agent 2 | **ĐẠT** 05a064e4d (khối chi tiết dính trái, rộng bằng phần nhìn thấy). Ảnh dev 1024: `../du-lieu/261221-nhan-hang-nhieu-lo/chi-tiet-lan-nhan-lo-1024-sau-g4.jpg`, lô và hai nút cùng trong tầm nhìn |
