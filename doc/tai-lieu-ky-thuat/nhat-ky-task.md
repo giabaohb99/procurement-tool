@@ -114,6 +114,24 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-ten-thuong-hieu-khong-hien-ma | Kho: ô thương hiệu của phiếu kho luôn ra tên, không hiện mã kiểu #1
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Soát dev phiếu PX00009 thấy cột **Thương hiệu** của cả bốn dòng hiện *#1*. Gốc: màn chỉ đọc tên từ danh mục thương hiệu đã nạp
+(cần quyền `product.read`); mã không có trong danh mục đó (người xem thiếu quyền, danh mục chưa tải xong, hoặc thương hiệu đã
+xóa) thì rơi về `#id`, dù máy chủ đã trả sẵn `brand_name` theo từng dòng. Nay trang chi tiết gộp tên máy chủ trả theo dòng vào
+danh mục, nên ô chỉ xem lẫn ô chọn đều ra tên; mã thật sự không còn thì ghi *Thương hiệu đã xóa (mã N)*. Rà các màn Kho khác:
+ô thủ kho của kho ghi *Tài khoản đã xóa (mã N)*, *ngăn đã xóa (mã N)*; khối bộ lọc đầu tệp Excel báo cáo kho ghi *đã xóa (mã N)*
+thay cho `#N`. Còn để nguyên (chỉ hiện lúc đang tải hoặc không xảy ra với dữ liệu thật): ô lọc mã hàng, nhà cung cấp ở màn báo
+cáo lúc chưa tải tên; số phiếu ở băng nhóm phiếu và bước chuyển hai chặng (phiếu đã xác nhận luôn có số).
+Mã nguồn: frontend-v2/src/modules/inventory (utils/stock-brand.ts, components/stock-doc-line-fields.tsx,
+pages/stock-doc-detail-page.tsx, components/site-keepers-field.tsx, utils/site-keepers.ts); backend/app/modules/stock/report_controller.py.
+Kiểm: vitest stock-brand, site-keepers, stock-doc-detail-page (ca mới: tên máy chủ trả và thương hiệu đã xóa, không có `#số`),
+stock-doc-line-*; pytest test_soat_bao_cao_kho_cr810.py 7 ca (ca mới: bộ lọc trỏ thương hiệu đã xóa); tsc, eslint 0 lỗi.
+
 ## bao-CR-810-ton-truoc-sau-phieu-da-xac-nhan | Kho: tồn trước, tồn sau của phiếu kho đã xác nhận tính từ sổ kho
 - status: xong
 - date: 2026-12-21

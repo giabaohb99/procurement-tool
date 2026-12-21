@@ -14,6 +14,6 @@ describe('site keeper rows', () => {
   })
 
   it('falls back to the id when the server sends no name', () => {
-    expect(formatKeeperPlace({ warehouse_id: 12 }, 10)).toBe('Ngăn #12 (dòng gán cũ)')
+    expect(formatKeeperPlace({ warehouse_id: 12 }, 10)).toBe('Ngăn đã xóa (mã 12) (dòng gán cũ)')
   })
 })

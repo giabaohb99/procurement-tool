@@ -298,6 +298,27 @@ describe('StockDocDetailPage, stock before / after of a posted doc', () => {
     expect(await screen.findByText('Phiếu đã hủy: Tồn trước, Tồn sau là số tại lúc xác nhận phiếu.')).toBeInTheDocument()
   })
 
+  //  Soát dev 21/12 (PX00009): cột Thương hiệu hiện `#1` khi mã không có trong danh mục đã nạp.
+  it('shows the brand name the server sends, and a deleted brand by name, never as #id', async () => {
+    const first = firstLine()
+    mockPosted(
+      draftDoc({
+        status: 2,
+        doc_type: 2,
+        doc_no: 'PX00005',
+        lines: [
+          { ...first, brand_id: 6, brand_name: 'Thương hiệu A' },
+          { ...first, id: 86, line_no: 2, brand_id: 9, brand_name: '' },
+        ],
+      }),
+      false,
+    )
+    renderPage()
+    expect((await screen.findAllByText('Thương hiệu A')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Thương hiệu đã xóa (mã 9)').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/^#\d+$/)).not.toBeInTheDocument()
+  })
+
   it('does not ask the ledger for a draft', async () => {
     renderPage()
     await screen.findByRole('button', { name: /Lưu nháp/ })

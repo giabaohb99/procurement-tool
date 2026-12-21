@@ -28,6 +28,37 @@ export function findDefaultBrandId(brands: readonly { id: number; code: string }
   return ids.length ? Math.min(...ids) : null
 }
 
+/**
+ * Chữ khi mã thương hiệu không còn trong danh mục và máy chủ cũng không trả tên (thương hiệu đã bị xóa). Không bao giờ hiện mã
+ * trơn kiểu `#1` (soát dev 21/12, phiếu PX00009).
+ */
+export function deletedBrandLabel(id: number): string {
+  return `Thương hiệu đã xóa (mã ${id})`
+}
+
+/**
+ * Gộp tên thương hiệu máy chủ trả kèm từng dòng phiếu (`brand_name`, `to_brand_name`) vào danh mục đã nạp. Danh mục cần quyền
+ * `product.read`: người xem thiếu quyền đó, hoặc danh mục chưa tải xong, thì ô thương hiệu vẫn ra TÊN thay vì mã. Mã đã có trong
+ * danh mục giữ nguyên tên của danh mục.
+ */
+export function withLineBrands<T extends { id: number; code: string; name: string }>(
+  brands: readonly T[],
+  lines: readonly { brand_id: number | null; brand_name?: string; to_brand_id: number | null; to_brand_name?: string }[],
+): (T | { id: number; code: string; name: string })[] {
+  const known = new Set(brands.map((b) => b.id))
+  const extra: { id: number; code: string; name: string }[] = []
+  const add = (id: number | null, name: string | undefined) => {
+    if (!id || !name || known.has(id)) return
+    known.add(id)
+    extra.push({ id, code: '', name })
+  }
+  for (const line of lines) {
+    add(line.brand_id, line.brand_name)
+    add(line.to_brand_id, line.to_brand_name)
+  }
+  return extra.length ? [...brands, ...extra] : [...brands]
+}
+
 /** Tên thương hiệu máy chủ gửi; trống thì *Chưa có thương hiệu*. */
 export function formatBrandName(name: string | null | undefined): string {
   return name || NO_BRAND_LABEL

@@ -24,7 +24,13 @@ import {
   usesEntryUnit,
   type LineStockView,
 } from '../utils/stock-doc-form'
-import { findDefaultBrandId, KEEP_SOURCE_BRAND_LABEL, NO_BRAND_LABEL, RECEIPT_BRAND_HINT } from '../utils/stock-brand'
+import {
+  deletedBrandLabel,
+  findDefaultBrandId,
+  KEEP_SOURCE_BRAND_LABEL,
+  NO_BRAND_LABEL,
+  RECEIPT_BRAND_HINT,
+} from '../utils/stock-brand'
 import { CountedQtyInput } from './counted-qty-input'
 import { SignedNumberInput } from './signed-number-input'
 import { StockProductPicker } from './stock-product-picker'
@@ -229,14 +235,15 @@ function priceChanged(atReceipt: number | null, current: number | null | undefin
 /**
  * Chữ thương hiệu của dòng phiếu. `brand_id` null ghi `emptyLabel`: mặc định *Chưa có thương hiệu* (dòng đã ghi sổ vào thương
  * hiệu trống, kể cả phiếu nhập đã xác nhận); chỉ dòng phiếu nhập đang sửa mới ghi gợi ý *Theo mã (chưa có thì DEGO)*, vì máy
- * chủ còn một lần lưu để điền.
+ * chủ còn một lần lưu để điền. Mã không có trong `brands` (trang chi tiết đã gộp sẵn tên máy chủ trả theo dòng) là thương hiệu
+ * đã xóa: ghi *Thương hiệu đã xóa (mã N)*, không bao giờ ghi `#N`.
  */
 export function formatLineBrand(
   brands: readonly ProductBrandOption[],
   id: number | null,
   emptyLabel: string = NO_BRAND_LABEL,
 ): string {
-  if (id) return brands.find((b) => b.id === id)?.name ?? `#${id}`
+  if (id) return brands.find((b) => b.id === id)?.name ?? deletedBrandLabel(id)
   return emptyLabel
 }
 
