@@ -24872,3 +24872,16 @@ Kiểm: test_kho_phieu_nhap_xuat 29/29 (48 giây, trước 168 giây và một b
 Mã nguồn: test/backend/test_kho_nghiem_thu_bo_sung_cr810.py, test/backend/test_chuyen_hai_buoc_dong_thoi_cr810_mysql.py (bài NT-87)
 Kiểm: ba bài SQLite đạt; tệp MySQL 9/9 đạt (chạy với CR810_MYSQL=1).
 
+## bao-CR-810-nghiem-thu-ban-02 | Tài liệu: sửa tám tình huống nghiệm thu Kho lệch thiết kế mới
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** khi chấm 122 tình huống, ba tình huống lỗi thời hẳn và năm tình huống lỗi thời một phần vì thiết kế đã đổi sau khi viết bộ nghiệm thu.
+
+- Viết lại NT-78, NT-84, NT-90 theo hành vi hiện tại; sửa phần lệch ở NT-25, NT-27, NT-67, NT-107, NT-109.
+- Tài liệu nghiệm thu lên bản 0.2, có mục Thay đổi; biên bản chấm thêm phần sau khi sửa.
+
+Mã nguồn: doc/erp/kho/tai-lieu-ky-thuat/03-nghiem-thu.md, doc/erp/kho/kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md
+Kiểm: kiem_tai_lieu không thêm lỗi mới.
+

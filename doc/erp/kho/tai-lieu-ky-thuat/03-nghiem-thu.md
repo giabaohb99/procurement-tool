@@ -3,6 +3,7 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 11/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số CR khi bắt đầu làm |
+| 0.2 | 21/12/2026 | NSU209 (Agent 4) | Sửa 8 tình huống lệch thiết kế mới, xem mục 4 | bao-CR-810 |
 
 Tệp này trả lời **thế nào là xong** đợt 1 của phần Kho. Mỗi dòng là một tình huống: làm gì, phải thấy kết quả gì. Người lập trình
 viết bài kiểm tự động theo đúng các dòng này; agent rà chấm theo các dòng này trên mã thật; Điều phối thử tay các dòng đánh dấu
@@ -18,6 +19,7 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 1. [Điều kiện xong của đợt 1](#1-điều-kiện-xong-của-đợt-1)
 2. [Các tình huống](#2-các-tình-huống)
 3. [Chưa nghiệm thu ở đợt 1](#3-chưa-nghiệm-thu-ở-đợt-1)
+4. [Thay đổi](#4-thay-đổi)
 
 ## 1. Điều kiện xong của đợt 1
 
@@ -41,7 +43,7 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 | NT-04 | Kho tổng hai tầng; xem tồn lọc theo kho tổng tầng trên | Số bằng tổng mọi kho con ở cả hai tầng, gồm kho trung chuyển |
 | NT-05 | Ngưng dùng một kho còn hàng, hoặc còn phiếu nháp | Bị chặn |
 | NT-06 | Mở ô chọn kho của yêu cầu mua hàng, đơn mua hàng | Không có kho trung chuyển, không có kho tổng; vẫn có kho tại nơi gia công |
-| NT-90 | Đặt kho A làm cha của kho B, rồi đặt kho B làm cha của kho A | Lần hai bị chặn (vòng lặp) |
+| NT-90 | Sửa một kho vật lý hoặc kho con qua API, gửi kèm kho cha khác | Kho cha gửi lên bị bỏ qua, cây ba cấp giữ nguyên; màn không có ô chọn kho cha nên không tạo được vòng lặp |
 | NT-91 | Bật cờ kho tổng cho một kho đã có phiếu | Bị chặn |
 
 ### B. Loại nhập xuất
@@ -86,9 +88,9 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 
 | Mã | Làm gì | Kết quả phải thấy |
 |---|---|---|
-| NT-25 | Chuyển 200 cái từ kho Hà Long sang kho Basel | Hai dòng sổ −200 và +200 cùng số tiền |
+| NT-25 | Chuyển 200 cái từ kho Hà Long sang kho Basel (hai kho vật lý) | Đi hai bước: phiếu gửi −200 ở Hà Long, +200 ở Đang vận chuyển; phiếu nhận −200 ở Đang vận chuyển, +200 ở Basel; mỗi bước hai dòng sổ cùng số tiền. Phiếu chuyển một bước giữa hai kho vật lý thường bị chặn (luật 33) |
 | NT-26 | Chuyển thương hiệu IDA sang ABA trong cùng kho | Dòng tồn IDA giảm, ABA tăng; tổng giá trị của kho không đổi |
-| NT-27 | Có 3.000 chờ kiểm: phiếu *Kiểm đạt* 2.990, phiếu *Phát hiện lỗi* 10 | Chờ kiểm 0, dùng được 2.990, lỗi 10; dòng nhập gốc không bị sửa |
+| NT-27 | Có 3.000 chờ kiểm: phiếu *Kiểm đạt* 2.990 (Chờ kiểm sang Dùng được); sau đó phiếu *Phát hiện lỗi* 10 (Dùng được sang Lỗi) | Chờ kiểm 10, dùng được 2.980, lỗi 10; dòng nhập gốc không bị sửa. Loại *Phát hiện lỗi* lấy hàng ở ngăn Dùng được, không lấy ở Chờ kiểm |
 | NT-28 | Dòng chuyển không đổi kho, thương hiệu, tình trạng, lô | Bị chặn |
 | NT-29 | Chuyển 500 khi bên giao còn 300 | Bị chặn; bên nhận không tăng |
 | NT-97 | Gửi 500 từ kho A vào kho hàng đi đường, ghi kho đích B; rồi nhận 495 ở kho B, trỏ phiếu gửi | Được; chuyến đó còn 5 chưa nhận |
@@ -163,11 +165,11 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 
 | Mã | Làm gì | Kết quả phải thấy |
 |---|---|---|
-| NT-67 | Tồn kho hiện tại: mã có đủ bốn tình trạng; bấm vào số dùng được | Bốn cột đúng số; mở sổ giao dịch đã lọc sẵn đúng dòng tồn đó |
+| NT-67 | Màn tồn của một kho vật lý: mã có hàng ở các ngăn Dùng được, Chờ kiểm, Lỗi, Chờ hủy, Giữ hộ; bấm vào số Dùng được | Mỗi cột ngăn đúng số; mở sổ giao dịch đã lọc sẵn kho con và mã đó |
 | NT-68 | Sổ giao dịch: một mã, một kho, tháng có năm phiếu, trong đó một phiếu ghi lùi | Xếp theo ngày phiếu, lúc xác nhận, thứ tự ghi; *tồn sau giao dịch* dòng cuối bằng tồn hiện tại |
 | NT-69 | Xuất nhập tồn một tháng có nhập, xuất, chuyển, điều chỉnh | Đầu kỳ + nhập − xuất + chuyển đến − chuyển đi + điều chỉnh = cuối kỳ, cả số lượng và giá trị |
 | NT-70 | Xuất nhập tồn tháng có phiếu *Nhập tồn ban đầu* | Số đó nằm ở cột đầu kỳ, không ở cột nhập |
-| NT-107 | Xuất nhập tồn của mã có cả hàng dùng được, chờ kiểm, lỗi | Mặc định chỉ ra số hàng dùng được; chọn *lỗi* thì ra đúng số hàng lỗi; không cộng lẫn |
+| NT-107 | Xuất nhập tồn của mã có cả hàng dùng được, chờ kiểm, lỗi | Mặc định ra mọi tình trạng, mỗi tình trạng một dòng riêng; chọn *lỗi* thì chỉ ra số hàng lỗi; không cộng lẫn |
 | NT-71 | Danh sách phiếu: lọc trạng thái *đã hủy*; tìm theo số hóa đơn | Ra đúng phiếu; có số dòng và tổng tiền |
 | NT-72 | Tồn theo lô: lọc hết hạn trong 30 ngày tới | Chỉ ra lô có hạn trong khoảng; xếp hạn gần nhất trước |
 | NT-73 | Đề xuất đặt: mức tối thiểu 500, tồn 120, đang đặt 0, lượng đặt tối thiểu 1.000 | Đề xuất đặt 1.000 |
@@ -176,9 +178,9 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 | NT-75 | Tuổi tồn: dòng tồn giá trị 10 triệu, nhập cuối cách 6 tháng, tỷ lệ 1 % một tháng | Chi phí lưu kho ước tính 600.000; giá trị tồn vẫn 10 triệu |
 | NT-76 | Tồn tại nơi gia công: lọc một nơi gia công | Chỉ ra kho loại *tại nơi gia công* của nơi đó, tách theo thương hiệu |
 | NT-77 | So với đơn mua hàng: lần giao đã nhận, chưa lập phiếu nhập | Hiện ở loại lệch *chưa có phiếu nhập* |
-| NT-78 | So với đơn mua hàng: sửa số lượng đơn sau khi phiếu nhập đã xác nhận | Hiện ở loại lệch *số lượng khác*; sổ kho không tự đổi |
+| NT-78 | Sửa số nhận của một lần giao trên đơn mua hàng sau khi phiếu nhập đã xác nhận | Máy tự lập phiếu bù phần chênh (tăng: phiếu nhập máy sinh; giảm: hủy phiếu máy sinh mới nhất hoặc lập phiếu điều chỉnh giảm); *So với đơn mua hàng* không còn dòng lệch. Đồng bộ chưa chạy được thì dòng hiện ở loại lệch *Số lượng khác* tới khi chạy lại |
 | NT-79 | Sổ tổng: chuyển 500 từ kho con A sang kho hàng đi đường, rồi 495 sang kho con B | Tổng của kho tổng không đổi; *đang đi đường* 5; dòng kiểm chuyển kho bằng 0 |
-| NT-109 | Bảng kê gửi kế toán: lọc công ty A, tháng 12 | Chỉ phiếu đã xác nhận của công ty A; có số phiếu, số hóa đơn, giá trị, tài khoản gợi ý; xuất được Excel |
+| NT-109 | Bảng kê gửi kế toán: lọc công ty A, tháng 12 | Chỉ phiếu của công ty A đã xác nhận hoặc đã bị hủy, kèm phiếu hủy mang số âm; bỏ phiếu chuyển trong cùng một kho vật lý; có số phiếu, số hóa đơn, giá trị, tài khoản gợi ý; xuất được Excel |
 
 ### L. Giấy tờ in
 
@@ -201,7 +203,7 @@ các phần bổ sung ở bản 0.6 của thiết kế. Các số ở nhóm G l�
 
 | Mã | Làm gì | Kết quả phải thấy |
 |---|---|---|
-| NT-84 | Nhận hàng trên đơn mua hàng vào kho đã bật cờ sổ mới | Sổ cũ của Thu mua tăng như trước; sổ mới không tự tăng |
+| NT-84 | Nhận hàng trên đơn mua hàng vào kho đã bật cờ sổ mới | Sổ cũ của Thu mua tăng như trước; máy tự lập và xác nhận phiếu nhập ở sổ kho mới đúng số vừa nhận |
 | NT-85 | Mở màn tồn của Thu mua cho kho đã bật cờ; xem tổng giá trị tồn ở trang chủ | Có dòng chú *xem ở sổ kho sản xuất*; kho đó không còn tính vào tổng giá trị tồn của sổ cũ |
 
 ### P. Nhiều người thao tác cùng lúc (thử trên MySQL)
@@ -240,3 +242,12 @@ Tổng 122 tình huống.
 | Đối chiếu với nơi gia công, kiểm kê, hao hụt so với mức cho phép | Đợt 3 |
 | Lệnh phối, kho nguyên liệu và ruột theo lô, phong tỏa lô, truy xuất lô | Đợt 4 |
 | Chặn xuất lô hết hạn | Chủ dự án chốt 11/12/2026: chỉ cảnh báo. Các điểm khác ở mục 13.3 của tệp 01 đã chốt theo đề xuất, các tình huống giữ nguyên |
+
+## 4. Thay đổi
+
+| Bản | Ngày | Tình huống | Đổi gì, vì sao |
+|---|---|---|---|
+| 0.2 | 21/12/2026 | NT-78, NT-84, NT-90 | Viết lại theo hành vi hiện tại: sửa số nhận trên đơn mua hàng nay tự sinh phiếu bù (đồng bộ hai chiều ĐMH và sổ kho); nhận hàng vào kho bật sổ nay tự lập phiếu nhập; cây kho ba cấp cố định, API bỏ qua kho cha gửi lên |
+| 0.2 | 21/12/2026 | NT-25, NT-27, NT-67, NT-107, NT-109 | Sửa phần lệch: chuyển giữa hai kho vật lý đi hai bước qua Đang vận chuyển; *Phát hiện lỗi* lấy từ ngăn Dùng được; màn tồn chia theo ngăn kho con; xuất nhập tồn mặc định ra mọi tình trạng tách dòng; bảng kê có cả phiếu đã hủy và phiếu hủy số âm |
+
+Chấm theo bài kiểm tự động ở [biên bản 21/12/2026](../kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md).

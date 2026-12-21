@@ -3,6 +3,7 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 21/12/2026 | NSU209 (Agent 4) | Nháp, chờ A1 quyết phần thiếu | bao-CR-810 |
+| 0.2 | 21/12/2026 | NSU209 (Agent 4) | Cập nhật sau ba việc A1 giao, xem mục *Sau khi sửa* | bao-CR-810 |
 
 Chấm từng tình huống NT-01..NT-122 của [03. Nghiệm thu](../tai-lieu-ky-thuat/03-nghiem-thu.md) theo bài kiểm tự động đang có trên
 nhánh `erp-v2` (cây `72b001bc5`). Việc này chỉ chấm và báo: không viết bài kiểm mới, không sửa mã. A1 quyết phần thiếu.
@@ -20,6 +21,18 @@ nhánh `erp-v2` (cây `72b001bc5`). Việc này chỉ chấm và báo: không vi
 | **Cộng** | **122** | Thêm 5 tình huống *lỗi thời một phần* vẫn chấm theo phần còn đúng: NT-25, NT-27, NT-67, NT-107, NT-109 |
 
 Gộp theo ba nhóm A1 hỏi: **đạt 92**, **đỏ 3**, **chưa có bài 27** (12 một phần + 4 chưa có bài + 8 chưa có chức năng + 3 lỗi thời).
+
+## Sau khi sửa (bản 0.2)
+
+| Tình huống | Trước | Nay | Việc |
+|---|---|---|---|
+| NT-38, NT-80, NT-106 | Đỏ | Đạt | Bài không treo vì mã hủy phiếu sai: middleware nhật ký request trong bài kiểm mở `SessionLocal()` tới máy `db` thật, mỗi lượt chờ khoảng 4 giây. Fixture `_isolate_side_sessions` ở `test/backend/conftest.py` cắt đường đó; tệp `test_kho_phieu_nhap_xuat` 29/29 trong 48 giây (trước 168 giây). Bài riêng `test_huy_ghi_lui_ton_am_cr810` canh ca hủy ghi lùi trả 400 ngay |
+| NT-64, NT-72, NT-83 | Chưa có bài | Đạt | `test_kho_nghiem_thu_bo_sung_cr810` (ba bài) |
+| NT-87 | Chưa có bài | Đạt trên MySQL | `test_chuyen_hai_buoc_dong_thoi_cr810_mysql::test_nt87_...` (chạy khi đặt `CR810_MYSQL=1`, cả tệp 9/9) |
+| NT-78, NT-84, NT-90 | Lỗi thời | Viết lại ở tệp 03 bản 0.2 | Cần chấm lại theo câu mới |
+| NT-25, NT-27, NT-67, NT-107, NT-109 | Lỗi thời một phần | Sửa phần lệch ở tệp 03 bản 0.2 | |
+
+Tổng sau bản 0.2: **đạt 99** (92 + 3 hết đỏ + 4 có bài), đạt một phần 12, chưa có chức năng 8, chờ chấm lại theo câu mới 3.
 
 ## Mục lục
 
