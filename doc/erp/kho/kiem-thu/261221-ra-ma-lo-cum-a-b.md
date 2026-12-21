@@ -147,3 +147,12 @@ chụp dev ở `../du-lieu/261221-nhan-hang-nhieu-lo/`.
 - Danh sách lần nhận: một dòng mỗi phiếu, lô liệt kê bên dưới, phần không lô ghi *Không lô*; phiếu một dòng không lô không hiện
   danh sách lô (như cũ).
 - HDSD (seed_help_kho, tài liệu 09 mục nhận hàng) tả đúng hành vi hộp, kể cả ví dụ số còn chưa gán lô.
+
+**Điều phối chốt (21/12):**
+
+| # | Kết luận | Ai làm | Khi nào |
+|---|---|---|---|
+| G1 | Làm gợi ý lô cũ | Agent 2 | Sau demo. Lúc demo gõ số lô mới |
+| G2 | Theo thiết kế: chữ nhắc dưới ô, không chặn *Xác nhận* (luật chung không chặn) | Agent 2 | Cùng đợt R3 |
+| G3 | Để vậy | | |
+| G4 | Đưa khối *Các lần nhận* ra ngoài vùng cuộn ngang | Agent 2 | Cùng đợt R3 |
