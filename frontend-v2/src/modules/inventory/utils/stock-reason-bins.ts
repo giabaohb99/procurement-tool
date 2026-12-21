@@ -25,7 +25,7 @@ export function fromBinLabel(reason: ReasonShape): string {
 export function toBinLabel(reason: ReasonShape): string {
   if (reason.to_sub_kind) return labelOf(SUB_WAREHOUSE_KIND, String(reason.to_sub_kind))
   if (reason.doc_type === STOCK_DOC_TYPE_CODE.TRANSFER) return 'Kho đến người lập chọn'
-  if (reason.doc_type === STOCK_DOC_TYPE_CODE.RECEIPT) return 'Theo tình trạng dòng'
+  if (reason.doc_type === STOCK_DOC_TYPE_CODE.RECEIPT) return 'Theo tình trạng hàng của dòng'
   return 'Ra khỏi kho'
 }
 
@@ -52,7 +52,7 @@ function binName(kind: number): string {
 export function reasonExample(docType: number, from: number | null, to: number | null): string {
   const head = 'Ví dụ: lập phiếu 10 chai ở kho Agama thì'
   const source = from ? `ngăn ${binName(from)}` : 'ngăn người lập chọn (chưa chọn là Dùng được)'
-  if (docType === STOCK_DOC_TYPE_CODE.RECEIPT) return `${head} cộng 10 vào kho, vào ngăn theo tình trạng từng dòng hàng.`
+  if (docType === STOCK_DOC_TYPE_CODE.RECEIPT) return `${head} cộng 10 vào kho, vào ngăn theo tình trạng hàng của từng dòng.`
   if (docType === STOCK_DOC_TYPE_CODE.TRANSFER) {
     const target = to ? `ngăn ${binName(to)} cùng kho` : 'kho đến người lập chọn'
     return `${head} trừ 10 ở ${source}, cộng 10 vào ${target}.`

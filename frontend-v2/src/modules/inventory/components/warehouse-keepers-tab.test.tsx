@@ -105,8 +105,8 @@ beforeEach(() => {
 describe('WarehouseKeepersTab (keepers by physical site)', () => {
   it('reads the site route and names the sub-warehouse of an old row', async () => {
     renderTab()
-    expect(await screen.findByText('Kho con Chờ kiểm (dòng gán cũ)')).toBeInTheDocument()
-    expect(screen.getByText('Cả kho (mọi kho con)')).toBeInTheDocument()
+    expect(await screen.findByText('Ngăn Chờ kiểm (dòng gán cũ)')).toBeInTheDocument()
+    expect(screen.getByText('Cả kho (mọi ngăn)')).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith('/api/stock/sites/10/keepers')
     expect(apiGet.mock.calls.some(([url]) => String(url).startsWith('/api/warehouses/'))).toBe(
       false,

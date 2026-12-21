@@ -161,7 +161,7 @@ Cần `goods_receipt.write`, và: lần giao (hoặc dòng hàng, khi thêm lầ
 
 ### 4.4. Lọc trên màn
 
-Kho nhận (chỉ kho mình), công ty, thương hiệu (`Product.brand_id`; mã chưa có thương hiệu hiện *Chưa có thương hiệu (nhập kho là DEGO)*: mọi lối nhập lấy thương hiệu của mã, không có thì DEGO), tình trạng nhận (Chờ nhận · Nhận một
+Kho nhận (chỉ kho mình), công ty, thương hiệu (`Product.brand_id`; mã chưa có thương hiệu hiện *Chưa có thương hiệu (nhập kho là DEGO)*: mọi lối nhập lấy thương hiệu của mã, không có thì DEGO), tiến độ nhận (Chờ nhận · Nhận một
 phần · Đã nhận đủ), ô tìm theo số ĐMH, Mã đơn MISA, nhà cung cấp, mã hàng.
 
 ## 5. Màn hình

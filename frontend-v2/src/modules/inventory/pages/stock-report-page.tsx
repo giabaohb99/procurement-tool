@@ -34,7 +34,9 @@ function StockReportView({ code }: { code: string }) {
   const description = view.meta?.description
 
   return (
-    <PageContainer fill className="max-md:h-auto">
+    //  Khung cuộn được, bảng giữ chiều cao tối thiểu: khối tóm tắt, ô lọc dài từng bóp bảng còn 1-2 dòng ở 1440 x 1000 và
+    //  1024 x 768 (soát 21/12). Bảng vẫn có tiêu đề dính và thanh trang ở đáy khung bảng.
+    <PageContainer fill className="overflow-y-auto max-md:h-auto">
       <PageHeader
         title={view.title}
         description={description ? <span className="max-md:hidden">{description}</span> : undefined}
@@ -54,7 +56,7 @@ function StockReportView({ code }: { code: string }) {
         }
       />
       <StockReportSummary view={view} />
-      <StockReportTable view={view} fillHeight />
+      <StockReportTable view={view} fillHeight className="min-h-[30rem] shrink-0 grow md:min-h-[32rem]" />
     </PageContainer>
   )
 }

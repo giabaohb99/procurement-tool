@@ -1,20 +1,22 @@
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { cn } from '@/shared/utils/cn'
 import type { StockReportChart, StockReportChartItem, StockReportChartPoint } from '../types/stock-report'
 import {
+  bucketLabel,
+  bucketTitle,
   chartNumber,
+  formatChartExact,
   formatChartValue,
   seriesColor,
-  shortDate,
   stackShares,
-  waterfallBars,
 } from '../utils/stock-report-chart'
 
 /**
- * Bốn dạng hình dùng chung của báo cáo kho (plan 261219 mục 5.1, 6): thanh chia phần, thanh ngang theo kho, thác, cột theo
- * tuần. Báo cáo mới chỉ cần khai khối `chart` ở máy chủ. Mọi hình có chú thích ghi số (màu xanh lá, vàng dưới mức tương phản
- * 3:1 nên số không chỉ nằm trong hộp rê chuột), một trục mỗi khung, chữ dùng màu chữ.
+ * Ba dạng hình dùng chung của báo cáo kho (plan 261219 mục 5.1, 6; soát Báo cáo kho 21/12/2026): thanh chia phần, thanh ngang
+ * theo kho, cột đôi theo thời gian. Không thác nước, không cột lơ lửng; trục số đứng từ 0, ghi đơn vị (*tr đ*), rê chuột hiện số
+ * đủ. Báo cáo mới chỉ cần khai khối `chart` ở máy chủ. Mọi hình có chú giải ghi số (màu xanh lá, vàng dưới mức tương phản 3:1
+ * nên số không chỉ nằm trong hộp rê chuột), chữ dùng màu chữ.
  */
 interface ReportChartViewProps {
   chart: StockReportChart
@@ -29,23 +31,38 @@ interface ReportChartViewProps {
 export function ReportChartView({ chart, onSelect, onPoint, activeKey }: ReportChartViewProps) {
   if (chart.kind === 'stack_100') return <StackBar chart={chart} onSelect={onSelect} activeKey={activeKey} />
   if (chart.kind === 'bar_h') return <StackedBarH chart={chart} onSelect={onSelect} />
-  if (chart.kind === 'waterfall') return <Waterfall chart={chart} />
-  return <WeekColumns chart={chart} onPoint={onPoint} />
+  return <TimeColumns chart={chart} onPoint={onPoint} />
 }
 
-function Legend({ entries }: { entries: { key: string; label: string; color: string; text?: string }[] }) {
+interface LegendEntry {
+  key: string
+  label: string
+  color: string
+  text?: string
+  /** Dòng phụ dưới nhãn (mốc ngày của nhóm tuổi tồn). */
+  hint?: string
+}
+
+function Legend({ entries }: { entries: LegendEntry[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
       {entries.map((entry) => (
-        <li key={entry.key} className="flex items-center gap-1.5">
-          <span aria-hidden className="size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: entry.color }} />
-          <span className="text-muted-foreground">{entry.label}</span>
-          {entry.text && <span className="font-medium tabular-nums text-foreground">{entry.text}</span>}
+        <li key={entry.key} className="flex items-start gap-1.5">
+          <span aria-hidden className="mt-0.5 size-2.5 shrink-0 rounded-sm" style={{ backgroundColor: entry.color }} />
+          <span className="flex flex-col">
+            <span>
+              <span className="text-muted-foreground">{entry.label}</span>
+              {entry.text && <span className="ml-1.5 font-medium tabular-nums text-foreground">{entry.text}</span>}
+            </span>
+            {entry.hint && <span className="text-muted-foreground">{entry.hint}</span>}
+          </span>
         </li>
       ))}
     </ul>
   )
 }
+
+const AXIS_TICK = { fill: 'var(--muted-foreground)', fontSize: 12 }
 
 /** Nhóm có thứ tự (tuổi tồn): một tông xanh dương, nhạt tới đậm. */
 const SEQUENTIAL_OPACITY = [0.4, 0.7, 1]
@@ -84,40 +101,48 @@ function StackBar({ chart, onSelect, activeKey }: Omit<ReportChartViewProps, 'on
           label: part.label,
           color: color(index),
           text: `${formatChartValue(value, chart.unit)} · ${Math.round(share * 100)}%`,
+          hint: part.hint,
         }))}
       />
     </div>
   )
 }
 
-const ROW_HEIGHT = 36
+const ROW_HEIGHT = 34
+const TOTAL_KEY = '__total'
 
+/**
+ * Thanh ngang theo kho (KB15, KB16, trang tổng quan): máy chủ đã xếp lớn tới nhỏ và gom phần dư vào *Khác*. Mỗi phần một màu,
+ * cuối thanh ghi tổng, trục số đứng từ 0 có đơn vị; nhiều dãy thì có chú giải ghi tổng từng dãy.
+ */
 function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' | 'activeKey'>) {
   const series = chart.series ?? []
   const items = chart.items ?? []
-  const rows = items.map((item) => ({
-    label: item.label,
-    ...Object.fromEntries(series.map((s) => [s.key, chartNumber(item.values[s.key])])),
-  }))
+  const rows = items.map((item) => {
+    const values = Object.fromEntries(series.map((s) => [s.key, chartNumber(item.values[s.key])]))
+    return { label: item.label, ...values, [TOTAL_KEY]: series.reduce((sum, s) => sum + values[s.key], 0) }
+  })
   const totals = series.map((s) => rows.reduce((sum, row) => sum + chartNumber(row[s.key as keyof typeof row]), 0))
   if (!items.length) return <p className="py-4 text-sm text-muted-foreground">Chưa có số để vẽ.</p>
   return (
     <div className="space-y-2">
-      <ResponsiveContainer width="100%" height={rows.length * ROW_HEIGHT + 8}>
-        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 12, bottom: 4, left: 0 }} barCategoryGap={8}>
-          <XAxis type="number" hide />
-          <YAxis
-            type="category"
-            dataKey="label"
-            width="auto"
+      <ResponsiveContainer width="100%" height={rows.length * ROW_HEIGHT + 32}>
+        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 72, bottom: 4, left: 0 }} barCategoryGap={6}>
+          <CartesianGrid horizontal={false} stroke="var(--chart-grid)" />
+          <XAxis
+            type="number"
+            domain={[0, 'auto']}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+            tick={AXIS_TICK}
+            tickFormatter={(value: number) => formatChartValue(value, chart.unit)}
+            minTickGap={24}
           />
+          <YAxis type="category" dataKey="label" width={150} tickLine={false} axisLine={false} tick={AXIS_TICK} interval={0} />
           <Tooltip
             cursor={{ fill: 'var(--row-hover)' }}
             wrapperStyle={{ outline: 'none' }}
-            formatter={(value) => formatChartValue(chartNumber(value), chart.unit)}
+            formatter={(value, name) => [formatChartExact(chartNumber(value), chart.unit), name]}
           />
           {series.map((s, index) => (
             <Bar
@@ -128,10 +153,19 @@ function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' |
               fill={seriesColor(s.label, index)}
               stroke="var(--card)"
               strokeWidth={1}
-              maxBarSize={18}
+              maxBarSize={22}
               cursor={onSelect ? 'pointer' : undefined}
               onClick={(_data, rowIndex) => onSelect?.(s.key, items[rowIndex])}
-            />
+            >
+              {index === series.length - 1 && (
+                <LabelList
+                  dataKey={TOTAL_KEY}
+                  position="right"
+                  className="fill-foreground text-xs tabular-nums"
+                  formatter={(value: unknown) => formatChartValue(chartNumber(value), chart.unit)}
+                />
+              )}
+            </Bar>
           ))}
         </BarChart>
       </ResponsiveContainer>
@@ -149,76 +183,40 @@ function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' |
   )
 }
 
-function Waterfall({ chart }: { chart: StockReportChart }) {
-  const bars = waterfallBars(chart.parts ?? [])
-  const fill = (bar: (typeof bars)[number]) =>
-    bar.total ? 'var(--muted-foreground)' : bar.key === 'in' ? 'var(--chart-1)' : bar.key === 'out' ? 'var(--chart-2)' : 'var(--chart-neutral)'
+/**
+ * Cột đôi theo thời gian (KB03: giá trị nhập, xuất theo ngày / tuần / tháng; trang tổng quan: số phiếu theo tuần). Các dãy
+ * đứng cạnh nhau, không chồng; trục đứng từ 0. Bấm một cột gọi `onPoint` (trang tổng quan mở KB03 đúng tuần đó).
+ */
+function TimeColumns({ chart, onPoint }: { chart: StockReportChart; onPoint?: (point: StockReportChartPoint) => void }) {
+  const series = chart.series ?? []
+  const points = chart.points ?? []
+  const bucket = chart.bucket ?? 'week'
+  const rows = points.map((point) => ({ ...point, label: bucketLabel(point.start, bucket) }))
+  const totals = series.map((s) => points.reduce((sum, point) => sum + chartNumber(point[s.key]), 0))
+  const money = chart.unit === 'money'
   return (
     <div className="space-y-2">
-      <ResponsiveContainer width="100%" height={220}>
-        <BarChart data={bars} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+      <ResponsiveContainer width="100%" height={money ? 220 : 200}>
+        <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2}>
           <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ ...AXIS_TICK, fontSize: 11 }} minTickGap={8} />
           <YAxis
             width="auto"
+            domain={[0, 'auto']}
+            allowDecimals={false}
             tickLine={false}
             axisLine={false}
-            tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }}
+            tick={AXIS_TICK}
             tickFormatter={(value: number) => formatChartValue(value, chart.unit)}
           />
           <Tooltip
             cursor={{ fill: 'var(--row-hover)' }}
             wrapperStyle={{ outline: 'none' }}
-            content={({ active, payload }) => {
-              const bar = active ? (payload?.[0]?.payload as (typeof bars)[number] | undefined) : undefined
-              if (!bar) return null
-              return (
-                <div className="rounded-md border bg-popover px-3 py-2 text-sm shadow-md">
-                  <p className="font-semibold tabular-nums">{formatChartValue(bar.value, chart.unit)}</p>
-                  <p className="text-xs text-muted-foreground">{bar.label}</p>
-                </div>
-              )
-            }}
-          />
-          <Bar dataKey="base" stackId="w" fill="transparent" isAnimationActive={false} />
-          <Bar dataKey="size" stackId="w" radius={[4, 4, 0, 0]} maxBarSize={40}>
-            {bars.map((bar) => (
-              <Cell key={bar.key} fill={fill(bar)} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-      <Legend
-        entries={bars.map((bar) => ({
-          key: bar.key,
-          label: bar.label,
-          color: fill(bar),
-          text: `${!bar.total && bar.value > 0 ? '+' : ''}${formatChartValue(bar.value, chart.unit)}`,
-        }))}
-      />
-    </div>
-  )
-}
-
-function WeekColumns({ chart, onPoint }: { chart: StockReportChart; onPoint?: (point: StockReportChartPoint) => void }) {
-  const series = chart.series ?? []
-  const points = chart.points ?? []
-  const rows = points.map((point) => ({ ...point, label: shortDate(point.start) }))
-  const totals = series.map((s) => points.reduce((sum, point) => sum + chartNumber(point[s.key]), 0))
-  return (
-    <div className="space-y-2">
-      <ResponsiveContainer width="100%" height={200}>
-        <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={1}>
-          <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} />
-          <YAxis width="auto" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} />
-          <Tooltip
-            cursor={{ fill: 'var(--row-hover)' }}
-            wrapperStyle={{ outline: 'none' }}
             labelFormatter={(_label, payload) => {
               const point = payload?.[0]?.payload as StockReportChartPoint | undefined
-              return point ? `${shortDate(point.start)} đến ${shortDate(point.end)}` : ''
+              return point ? bucketTitle(point.start, point.end, bucket) : ''
             }}
+            formatter={(value, name) => [formatChartExact(chartNumber(value), chart.unit), name]}
           />
           {series.map((s, index) => (
             <Bar
@@ -226,8 +224,8 @@ function WeekColumns({ chart, onPoint }: { chart: StockReportChart; onPoint?: (p
               dataKey={s.key}
               name={s.label}
               fill={seriesColor(s.label, index)}
-              radius={[4, 4, 0, 0]}
-              maxBarSize={10}
+              radius={[3, 3, 0, 0]}
+              maxBarSize={money ? 28 : 10}
               cursor={onPoint ? 'pointer' : undefined}
               onClick={(_data, index_) => onPoint?.(points[index_])}
             />
@@ -239,7 +237,7 @@ function WeekColumns({ chart, onPoint }: { chart: StockReportChart; onPoint?: (p
           key: s.key,
           label: s.label,
           color: seriesColor(s.label, index),
-          text: totals[index].toLocaleString('vi-VN'),
+          text: formatChartValue(totals[index], chart.unit),
         }))}
       />
     </div>

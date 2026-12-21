@@ -396,7 +396,7 @@ export function StockLookupPage() {
           />
         )}
         <TableLegend>
-          Bấm mã để mở chi tiết mã (ở cách xem kho con thì mở đúng kho của dòng đó).{' '}
+          Bấm mã để mở chi tiết mã (ở cách xem Theo kho thì mở đúng ngăn của dòng đó).{' '}
           <i>Thiếu so với mức</i> = mức tối thiểu trừ (dùng được + đang tới); <i>đang tới</i> chỉ
           tính hàng thường ở Đang vận chuyển và Kho cảng › Hàng về cảng, nên hàng lỗi, hàng chờ kiểm
           và hàng chờ thông quan không bù cho thiếu. Ví dụ: mức 12.000, dùng được 10.400, đang tới
@@ -411,7 +411,7 @@ export function StockLookupPage() {
           {scrapMode && (
             <>
               {' '}
-              Đang chọn để chuyển hủy: mỗi dòng là một dòng tồn (công ty, lô, tình trạng). Tick dòng của cùng một kho, một ngăn và
+              Đang chọn để chuyển hủy: mỗi dòng là một dòng tồn (công ty, lô, tình trạng hàng). Tick dòng của cùng một kho, một ngăn và
               một công ty rồi bấm <b>Chuyển hủy</b>; hàng giữ hộ, hàng ở kho hệ thống, ngăn Chờ hủy và dòng tồn 0 không chọn được.
             </>
           )}
@@ -525,7 +525,7 @@ function buildItemColumns(canSeeValue: boolean, canSeeIncoming: boolean): DataTa
     { key: 'min_qty', header: 'Mức tối thiểu', width: 130, align: 'right', cell: (r) => <MinQtyCell row={r} /> },
     {
     key: 'status',
-    header: 'Tình trạng',
+    header: 'Đủ / thiếu',
     width: 170,
     cell: (r) => <StockStatusBadge status={stockStatus(r)} />,
   })

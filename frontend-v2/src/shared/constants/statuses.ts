@@ -575,7 +575,7 @@ export const RECEIPT_DELTA_STATE: readonly StatusOption[] = [
   {"value": "3", "label": "Bỏ qua", "sort_order": 3, "is_terminal": false, "is_exception": false},
 ]
 
-/** Tình trạng nhận của ĐMH ở màn thủ kho */
+/** Tiến độ nhận của ĐMH ở màn thủ kho */
 export const RECEIPT_STATE: readonly StatusOption[] = [
   {"value": "1", "label": "Chờ nhận", "sort_order": 1, "is_terminal": false, "is_exception": false},
   {"value": "2", "label": "Nhận một phần", "sort_order": 2, "is_terminal": false, "is_exception": false},
@@ -690,9 +690,9 @@ export const STOCK_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "7", "label": "Phiếu kho khác", "sort_order": 7, "is_terminal": false, "is_exception": false},
 ]
 
-/** Loại kho con */
+/** Loại ngăn */
 export const SUB_WAREHOUSE_KIND: readonly StatusOption[] = [
-  {"value": "0", "label": "Không phải kho con", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "0", "label": "Không phải ngăn", "sort_order": 0, "is_terminal": false, "is_exception": false},
   {"value": "1", "label": "Dùng được", "sort_order": 1, "is_terminal": false, "is_exception": false},
   {"value": "2", "label": "Chờ kiểm", "sort_order": 2, "is_terminal": false, "is_exception": false},
   {"value": "3", "label": "Lỗi", "sort_order": 3, "is_terminal": false, "is_exception": false},
@@ -921,7 +921,7 @@ export const VPN_USER_STATUS: readonly StatusOption[] = [
 export const WAREHOUSE_LEVEL: readonly StatusOption[] = [
   {"value": "0", "label": "Kho tổng", "sort_order": 0, "is_terminal": false, "is_exception": false},
   {"value": "1", "label": "Kho vật lý", "sort_order": 1, "is_terminal": false, "is_exception": false},
-  {"value": "2", "label": "Kho con", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Ngăn", "sort_order": 2, "is_terminal": false, "is_exception": false},
 ]
 
 /** Loại địa điểm của kho */
@@ -1280,7 +1280,7 @@ export const RECEIPT_DELTA_STATE_CODE = {
   SKIPPED: 3,
 } as const
 
-/** Tình trạng nhận của ĐMH ở màn thủ kho — khóa → mã gửi lên backend. */
+/** Tiến độ nhận của ĐMH ở màn thủ kho — khóa → mã gửi lên backend. */
 export const RECEIPT_STATE_CODE = {
   WAITING: 1,
   PARTIAL: 2,
@@ -1362,7 +1362,7 @@ export const STOCK_SOURCE_TYPE_CODE = {
   STOCK_DOC: 7,
 } as const
 
-/** Loại kho con — khóa → mã gửi lên backend. */
+/** Loại ngăn — khóa → mã gửi lên backend. */
 export const SUB_WAREHOUSE_KIND_CODE = {
   NONE: 0,
   USABLE: 1,

@@ -51,7 +51,9 @@ def test_xuat_excel_kb03_cung_loc_cong_ty(db, world, client_as):
     res = _client(world, client_as).get("/api/stock/reports/KB03/export",
                                         params={"date_from": str(days_ago(10)), "company_id": env.company_b.id})
     assert res.status_code == 200 and res.content[:2] == b"PK"
-    assert load_workbook(io.BytesIO(res.content)).active.max_row == 2          # tiêu đề + một dòng của công ty B
+    sheet = load_workbook(io.BytesIO(res.content)).active
+    head = int(sheet.freeze_panes[1:]) - 1                                     # dòng tiêu đề cột, dưới khối đầu tệp
+    assert sheet.max_row == head + 2 and sheet.cell(head + 2, 1).value == "Tổng"   # một dòng của công ty B + dòng Tổng
 
 
 def test_loc_cong_ty_ngoai_pham_vi_khong_lot(db, world, client_as):

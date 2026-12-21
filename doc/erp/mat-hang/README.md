@@ -35,10 +35,11 @@ nối bảy bảng chứng từ, không đổi, không tái dùng.
 | Chạy tốt cỡ nào, ai được xem gì | [chuc-nang/02-yeu-cau-phi-chuc-nang.md](chuc-nang/02-yeu-cau-phi-chuc-nang.md) |
 | Gọi API nào | [tai-lieu-ky-thuat/api.md](tai-lieu-ky-thuat/api.md) · nhóm `product`, `unit`, `item_group`, `brand` trên `/docs` |
 | Thiết kế, bảng dữ liệu, bẫy | [tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md](tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md) (bắt buộc đọc trước khi sửa bảng sản phẩm), [tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md](tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md) |
+| [kiem-thu/261221-danh-gia-san-pham-nguoi-dung.md](kiem-thu/261221-danh-gia-san-pham-nguoi-dung.md) | Đánh giá màn Sản phẩm từ góc người dùng không rành kỹ thuật: tạo mã VTBB và HH, top 5 việc sửa | Nháp |
 | So sánh, khảo sát, câu hỏi chờ chốt | [nghien-cuu/00-nghien-cuu-mat-hang-erpnext.md](nghien-cuu/00-nghien-cuu-mat-hang-erpnext.md) mục 4, 7 |
 | [nghien-cuu/01-thuc-te-nganh-ma-vtbb-thanh-pham-bien-the.md](nghien-cuu/01-thuc-te-nganh-ma-vtbb-thanh-pham-bien-the.md) | Thực tế ngành: mã VTBB, mã thành phẩm, GTIN, khi nào có biến thể | Nháp |
 | Kế hoạch đang làm / đã xong | [plans/261207-dot-1-nen-san-pham/plan.md](plans/261207-dot-1-nen-san-pham/plan.md) (đợt 1 nền sản phẩm, chờ duyệt); thiết kế phần Sản phẩm cho Sản xuất gia công (mọi mã dùng cùng bộ cột, định mức chung nhiều tầng, tính chất, mã theo nhà cung cấp, pháp lý) **đã dời về** [san-xuat/san-pham/](../san-xuat/san-pham/README.md) ngày 10/12/2026; kế hoạch chung ở [doc/plans/12 Mức độ module kho, mặt hàng](../../plans/12-muc-do-module-kho-mat-hang-va-ke-hoach.md) |
-| Kịch bản kiểm thử tay | Chưa có |
+| Kịch bản kiểm thử tay | [kiem-thu/261221-danh-gia-san-pham-nguoi-dung.md](kiem-thu/261221-danh-gia-san-pham-nguoi-dung.md) (đánh giá tạo mã VTBB / HH từ góc người dùng, 21/12/2026) |
 | Hướng dẫn người dùng | Chưa có bài HDSD riêng |
 
 ## Mục lục

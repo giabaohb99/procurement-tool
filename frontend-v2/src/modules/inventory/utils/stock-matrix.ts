@@ -212,7 +212,7 @@ export function expandLines(data: TotalMatrixExpand): ExpandLine[] {
     }
   }
   if (!docsPlaced) docs.forEach((t) => lines.push({ text: `Vận chuyển › ${transitDocText(t)}` }))
-  return lines.length > 0 ? lines : [{ text: 'Mã này không còn số ở kho con nào.' }]
+  return lines.length > 0 ? lines : [{ text: 'Mã này không còn số ở ngăn nào.' }]
 }
 
 /** Canh giữa mọi tiêu đề của bảng tồn kho (bao-CR-810, 16/12/2026): tiêu đề chữ thường và tiêu đề hai dòng cùng một kiểu. */

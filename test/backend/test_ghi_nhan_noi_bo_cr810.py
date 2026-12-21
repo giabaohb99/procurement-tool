@@ -207,7 +207,7 @@ def test_lay_hang_ra_khoi_loi_huy_phai_la_phieu_chuyen_loi_huy(env, client_as):
     res = _move(env, client, nm["NML"], nm["NM1"])
     assert res.status_code == 403 and "ra khỏi kho Lỗi" in res.json()["error"]["message"], res.text
     res = _move(env, client, nm["NMH"], nm["NM1"])
-    assert res.status_code == 400 and "kho con Chờ hủy chỉ ra" in res.text, res.text
+    assert res.status_code == 400 and "ngăn Chờ hủy chỉ ra" in res.text, res.text
     doc = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "2"}], warehouse_id=nm["NML"].id, to_warehouse_id=nm["NM1"].id)
     assert doc.transfer_kind == 0
     assert post(env, doc).posted and _qty(env, nm["NM1"].id) == 2

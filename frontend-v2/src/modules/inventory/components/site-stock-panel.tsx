@@ -491,7 +491,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       },
       {
         key: 'status',
-        header: 'Tình trạng',
+        header: 'Đủ / thiếu',
         sortKey: 'short_qty',
         headerTitle: 'Thiếu so với mức = mức tối thiểu trừ (dùng được + đang tới)',
         width: 190,
@@ -591,7 +591,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       hasEntryTrail
         ? {
             key: 'last_in_date',
-            header: 'Vào kho con này lúc · phiếu · lý do',
+            header: 'Vào ngăn này lúc · phiếu · lý do',
             width: 280,
             wrap: true,
             sortable: true,
@@ -613,7 +613,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       },
     )
     if (lineState) {
-      cols.push({ key: 'line_state', header: 'Tình trạng', width: 120, cell: () => <SubKindBadge kind={sub.sub_kind}>{lineState}</SubKindBadge> })
+      cols.push({ key: 'line_state', header: 'Xử lý', width: 120, cell: () => <SubKindBadge kind={sub.sub_kind}>{lineState}</SubKindBadge> })
     }
     cols.push({
       key: 'actions',
@@ -798,7 +798,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
               onClick={() => setMoveFrom((selectedSub?.uses_stock_ledger ? selectedSub.id : undefined) ?? getMoveFromSub(site.subs)?.id ?? null)}
             >
               <ArrowLeftRight className="size-4" />
-              Chuyển giữa kho con
+              Chuyển giữa ngăn
             </Button>
           )}
           <Button type="button" variant="outline" size="sm" onClick={() => setFull((value) => !value)}>

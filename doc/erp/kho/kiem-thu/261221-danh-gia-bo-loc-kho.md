@@ -14,6 +14,7 @@ sửa mã. Đóng ba vai: thủ kho, kế toán kho, quản lý / thu mua.
 2. [Câu hỏi hằng ngày theo vai](#2-câu-hỏi-hằng-ngày-theo-vai)
 3. [Lọc thừa, khó hiểu, lệch tên giữa các màn](#3-lọc-thừa-khó-hiểu-lệch-tên-giữa-các-màn)
 4. [Đề xuất xếp ưu tiên](#4-đề-xuất-xếp-ưu-tiên)
+5. [U5: cách gọi đã chốt và lý do](#5-u5-cách-gọi-đã-chốt-và-lý-do)
 
 ## 1. Bộ lọc đang có trên từng màn
 
@@ -120,3 +121,29 @@ bộ lọc.
 | S4 | Mọi màn | Một kiểu chữ cho ô chưa chọn, một kiểu chọn ngày | Đồng bộ giao diện, không chặn việc |
 | S5 | Kho tổng / Tồn kho | Quyết gộp hay tách hai màn; bỏ màn cũ `/inventory/stock` | Cần chủ dự án chọn trước |
 | S6 | Loại nhập xuất | Sửa ô *Đổi ngăn* thành lời thường và cho khớp với hộp chi tiết | Màn thiết lập, ít người dùng |
+
+## 5. U5: cách gọi đã chốt và lý do
+
+Agent 5 rà ngày 21/12/2026 và thấy chữ *Tình trạng* đang mang ba nghĩa khác nhau. Chỗ để hàng trong kho cũng có bốn tên. A1 chốt
+ngày 21/12, đối chiếu với [00-giai-thich-tu-ngu.md](../tai-lieu-ky-thuat/00-giai-thich-tu-ngu.md) mục 4.
+
+| Nghĩa | Trước đây gọi là | Chốt | Lý do chọn |
+|---|---|---|---|
+| Chỗ để hàng trong một kho vật lý (Dùng được, Lỗi, Chờ hủy, Giữ hộ) | *Ngăn* (Tra tồn, Danh mục kho, Loại nhập xuất, HDSD), *Kho con* (hộp chuyển, phiếu in, chi tiết mã), *Loại* (KB15), *Tình trạng nhận* (dòng phiếu chuyển) | **Ngăn**; dòng phiếu chuyển là **Ngăn nhận** | Thủ kho nói *để vào ngăn lỗi*, không nói *kho con lỗi*. *Kho con* làm người đọc tưởng là một kho riêng có thủ kho riêng. Màn mới nhất và HDSD đã dùng *ngăn*, nên đổi ít chỗ nhất. *Kho con* chỉ còn trong tài liệu kỹ thuật và mã |
+| Hàng đang ở dạng nào (thường, chờ kiểm, lỗi, thu hồi) | *Tình trạng* (dòng phiếu, hộp ghi lần nhận), *Tình trạng hàng* (KB03) | **Tình trạng hàng**, luôn đủ ba chữ | 00-giai-thich-tu-ngu đã định nghĩa đúng tên này. Viết tắt *Tình trạng* thì lẫn với hai nghĩa còn lại |
+| Tồn so với mức tối thiểu (Thiếu N, Đủ, Chưa đặt mức) | *Tình trạng* (Tồn kho, Kho tổng, chi tiết kho) | **Đủ / thiếu** (giá trị giữ nguyên) | Tên cột nói luôn câu trả lời người xem cần: kho đủ hay thiếu |
+| Tiến độ nhận của ĐMH ở màn Nhận hàng | Ô lọc *Tình trạng nhận*, cột *Tiến độ nhận* | **Tiến độ nhận** cho cả ô lọc và cột | Cột cùng màn đã gọi vậy; *Tình trạng nhận* trùng chữ với dòng phiếu chuyển |
+| Hàng ở ngăn Lỗi, Chờ hủy đang chờ xử lý | Cột *Tình trạng* ở chi tiết kho | **Xử lý** (giá trị *Chờ xử lý*, *Chờ tiêu hủy*) | Không phải ngăn, không phải tình trạng hàng; tên cột ngắn, đọc cùng giá trị là hiểu |
+
+Phân việc: Agent 5 đổi giao diện Kho, câu báo của máy chủ (trừ `posting_service`, `report_service`), phiếu in, HDSD và tài liệu
+05–09. Agent 2 đổi ba tệp màn phiếu kho, Agent 3 đổi chữ trong báo cáo kho (KB02, KB03, KB13, KB15, KB16), Agent 4 đổi câu
+báo trong `posting_service`. Bài kiểm so chuỗi đổi cùng commit.
+
+**Soát trên dev 21/12 (bản 65eadb4d9, vai thủ kho, khổ 1440 và 1024).** Agent 5 đi qua các màn: Nhận hàng (danh sách,
+chi tiết, hộp ghi lần nhận), Phiếu kho (21 phiếu nhập, xuất, chuyển), trang in phiếu, Kho tổng, năm cách xem Tồn kho, chi
+tiết mã, Danh mục kho và chi tiết kho (ngăn Lỗi, hộp chuyển giữa ngăn), Loại nhập xuất. Chữ cũ chỉ còn ở ba tệp màn phiếu
+kho của Agent 2; bản đó đã đẩy sau (459c8f7f7), dev kế sẽ có. Ở 1024 không nhãn mới nào bị cắt. Hai câu báo thử cố ý đều
+đọc được: thiếu ngăn (*Kho cảng chưa có ngăn Lỗi; thêm ở màn Danh mục kho*) và thiếu tồn (*Dòng 1: Không đủ tồn: mã …, kho
+Dego Cần Thơ (ngăn Dùng được), … tồn 240, cần 9999999*; số chưa có dấu chấm ngăn nghìn). Sửa thêm một câu đọc vấp ở hộp
+chuyển giữa ngăn (*ra ngăn Dego Cần Thơ › Lỗi* thành *ra Dego Cần Thơ › Lỗi*). Hộp nhận hàng đi đường chưa xem được vì dev
+không còn chuyến đang đi đường. Phiếu thử: PX00026 (nháp, ghi chú [THU], không xác nhận).

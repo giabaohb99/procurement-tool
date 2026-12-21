@@ -3,7 +3,7 @@ import { formatMoney } from '@/shared/utils/format-money'
 import type { StockReportChart, StockReportChartPart, StockReportTile } from '../types/stock-report'
 
 /**
- * Hàm thuần cho khối tóm tắt báo cáo kho (plan 261219 mục 5, 6): đổi số, định dạng gọn, màu theo dãy, dữ liệu thác.
+ * Hàm thuần cho khối tóm tắt báo cáo kho (plan 261219 mục 5, 6): đổi số, định dạng gọn, màu theo dãy, nhãn cột thời gian.
  * Màu theo dãy (không theo thứ hạng): dãy *Chờ hủy* luôn xám trung tính, dãy khác lấy `--chart-1..4` theo thứ tự máy chủ gửi.
  */
 export function chartNumber(value: unknown): number {
@@ -11,14 +11,19 @@ export function chartNumber(value: unknown): number {
   return Number.isFinite(num) ? num : 0
 }
 
-/** 286.000.000 -> "286 tr"; 1.675.469.039 -> "1,7 tỷ"; số đếm giữ nguyên. */
+/** 286.000.000 -> "286 tr đ"; 1.675.469.039 -> "1,7 tỷ đ"; dưới một triệu ghi đủ số kèm "đ"; số đếm giữ nguyên. */
 export function formatChartValue(value: number, unit: StockReportChart['unit']): string {
   if (unit !== 'money') return value.toLocaleString('vi-VN')
   if (Math.abs(value) >= 1_000_000_000) {
-    return `${(value / 1_000_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tỷ`
+    return `${(value / 1_000_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tỷ đ`
   }
-  if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tr`
-  return formatMoney(value)
+  if (Math.abs(value) >= 1_000_000) return `${(value / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tr đ`
+  return `${formatMoney(value)} đ`
+}
+
+/** Số đầy đủ cho hộp rê chuột: tiền ghi đủ đồng, số đếm giữ nguyên. */
+export function formatChartExact(value: number, unit: StockReportChart['unit']): string {
+  return unit === 'money' ? `${formatMoney(value)} đ` : value.toLocaleString('vi-VN')
 }
 
 const NEUTRAL_LABELS = new Set(['Chờ hủy'])
@@ -35,31 +40,20 @@ export function stackShares(parts: StockReportChartPart[]): { part: StockReportC
   return parts.map((part, index) => ({ part, value: values[index], share: total > 0 ? values[index] / total : 0 }))
 }
 
-export interface WaterfallBar {
-  key: string
-  label: string
-  /** Phần trong suốt đỡ bên dưới. */
-  base: number
-  /** Độ cao thanh (luôn dương). */
-  size: number
-  /** Số có dấu để ghi và hiện hộp rê chuột. */
-  value: number
-  total: boolean
+/** Nhãn trục của một cột theo thời gian: ngày, tuần (ngày đầu tuần) `02/12`; tháng `12/2026`. */
+export function bucketLabel(start: string, bucket: StockReportChart['bucket']): string {
+  if (bucket === 'month') {
+    const [year, month] = start.split('-')
+    return year && month ? `${month}/${year}` : start
+  }
+  return shortDate(start)
 }
 
-/** Thác: phần `total` đứng từ 0; phần khác nối tiếp từ mức đang chạy, âm thì đi xuống. */
-export function waterfallBars(parts: StockReportChartPart[]): WaterfallBar[] {
-  let running = 0
-  return parts.map((part) => {
-    const value = chartNumber(part.value)
-    if (part.total) {
-      running = value
-      return { key: part.key, label: part.label, base: 0, size: Math.abs(value), value, total: true }
-    }
-    const start = running
-    running += value
-    return { key: part.key, label: part.label, base: Math.min(start, running), size: Math.abs(value), value, total: false }
-  })
+/** Hộp rê chuột của một cột theo thời gian: một ngày, một tháng, hay khoảng tuần. */
+export function bucketTitle(start: string, end: string, bucket: StockReportChart['bucket']): string {
+  if (bucket === 'month') return `Tháng ${bucketLabel(start, bucket)}`
+  if (start === end) return `Ngày ${shortDate(start)}`
+  return `${shortDate(start)} đến ${shortDate(end)}`
 }
 
 /** `2026-12-02` -> `02/12`. */

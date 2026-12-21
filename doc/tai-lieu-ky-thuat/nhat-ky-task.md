@@ -114,6 +114,72 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-ton-truoc-sau-phieu-da-xac-nhan | Kho: tồn trước, tồn sau của phiếu kho đã xác nhận tính từ sổ kho
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phiếu kho đã xác nhận nay hiện **Tồn trước**, **Tồn sau** ở bảng dòng và hộp chi tiết dòng thay cho câu *Không lưu trên phiếu*.
+Máy chủ cộng dồn sổ kho theo từng dòng tồn, xếp theo thứ tự vào sổ, một truy vấn cho cả phiếu (đường mới
+`GET /api/stock/docs/{id}/posted-stock`); phiếu ghi lùi ngày vẫn ra đúng số lúc xác nhận; phiếu đã hủy giữ số lúc xác nhận, có
+câu ghi chú; kho người xem không được xem tồn thì để gạch ngang. Cùng commit đổi chữ theo việc thống nhất từ ngữ U5 ở ba tệp
+phiếu kho: **Tình trạng hàng**, **Vào ngăn**, **Ngăn nhận**, *theo ngăn*, *ngăn Lỗi / Hủy*.
+Mã nguồn: backend/app/modules/stock/posted_stock.py, stock/controller.py; frontend-v2/src/modules/inventory (stock-doc-detail-page,
+stock-doc-line-dialog, stock-doc-line-fields, stock-api, use-stock-docs, stock-doc-form); api.md Kho; HDSD 09 và seed_help_kho.py.
+Kiểm: bài mới test_ton_truoc_sau_phieu_da_xac_nhan_cr810.py 7 ca (có ca ghi lùi ngày, phiếu hủy, che theo quyền); chạy thử câu
+truy vấn trên MySQL local (chỉ đọc); vitest màn phiếu kho; typecheck, lint cả cây.
+
+## bao-CR-810-mot-cach-goi-ngan-u5 | Kho: một cách gọi cho ngăn, tình trạng hàng, đủ / thiếu trên mọi màn Kho
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần 1 của U5 (biên bản đánh giá bộ lọc Kho 21/12, A1 chốt). Chỗ để hàng trong kho vật lý gọi một tên là **Ngăn** (trước lẫn
+*kho con*, *Loại*, *Tình trạng nhận*); dòng phiếu chuyển là **Ngăn nhận**. Dạng hàng (thường, chờ kiểm, lỗi, thu hồi) luôn ghi
+đủ **Tình trạng hàng**. Cột so tồn với mức tối thiểu đổi thành **Đủ / thiếu**; cột chờ xử lý ở ngăn Lỗi, Chờ hủy đổi thành **Xử
+lý**. Đổi ở giao diện Kho (hộp chuyển giữa ngăn, chuyển hủy, nhận hàng đi đường, ghi lần nhận, phiếu in, chi tiết kho, chi tiết
+mã, Tồn kho, Kho tổng, thủ kho), câu báo máy chủ (luật phiếu, chuyển hủy, nhận hàng đi đường, danh mục kho, thủ kho, nhập tồn
+đầu) và nhãn bộ mã (cấp kho *Ngăn*, *Loại ngăn*). HDSD Kho, tài liệu 05–09 và 00-giai-thich-tu-ngu đổi theo; lý do chọn từ ghi
+ở biên bản mục 5. Agent 2 (màn phiếu kho), Agent 3 (báo cáo kho), Agent 4 (`posting_service`) đổi phần chữ của mình trong
+commit riêng theo cùng danh sách từ.
+Mã nguồn: frontend-v2/src/modules/inventory (components, pages, utils), frontend-v2/src/shared/constants/statuses.ts,
+backend/app/modules/stock, backend/app/modules/catalog (keeper_service, warehouse_rules), backend/app/core/stock_codes.py,
+backend/scripts/seed_help_kho.py, doc/erp/kho.
+Kiểm: typecheck 0 lỗi, lint các tệp sửa sạch, vitest inventory (tệp chập chờn chạy riêng đạt), pytest các bài Kho, kiem_tai_lieu 0 lỗi mới.
+
+## bao-CR-810-tien-do-nhan-u5 | Kho: đổi Tình trạng nhận thành Tiến độ nhận ở màn Nhận hàng theo ĐMH
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần 2 của U5 (biên bản đánh giá bộ lọc Kho 21/12): ô lọc ở màn Nhận hàng theo ĐMH đổi tên từ **Tình trạng nhận** thành
+**Tiến độ nhận**, cùng tên với cột đã có; chữ *Tất cả tiến độ nhận*, nhãn đọc màn hình *Lọc theo tiến độ nhận*. Bài HDSD
+Nhận hàng theo ĐMH, tài liệu 03 và 09 đổi theo. *Tình trạng nhận* ở dòng phiếu chuyển là nghĩa khác (ngăn hàng vào), để phần
+1 của U5 xử lý cùng cách gọi ngăn.
+Mã nguồn: frontend-v2/src/modules/inventory (receiving-list-page, receiving-options), backend/scripts/seed_help_kho.py,
+doc/erp/kho/chuc-nang/03, 09.
+Kiểm: typecheck 0 lỗi, lint sạch, vitest receiving-list-page 10 đạt (thêm bài so chuỗi), kiem_tai_lieu 0 lỗi mới.
+
+## bao-CR-810-sua-man-chi-tiet-phieu-kho-soat-dev-2112 | Kho: sửa các lỗi soát dev 21/12 ở màn chi tiết phiếu kho
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Sửa các lỗi soát dev ngày 21/12 ở màn chi tiết phiếu kho. Đổi Kho sang kho không có ngăn đang chọn thì ô **Lấy từ** vẫn hiện
+nhãn ngăn (không hiện số thô), câu báo thiếu ngăn không lặp chữ Kho và tô màu cảnh báo. Popup dòng của phiếu đã xác nhận: ô
+**Số yêu cầu** trống ghi gạch ngang; **Tồn trước** / **Tồn sau** ghi *Không lưu trên phiếu* thay vì khuyên lưu rồi kiểm tồn.
+Phiếu đã xác nhận bỏ dấu sao bắt buộc ở cột, có câu nói rõ những ô còn sửa được. Thêm: chọn kho gắn công ty thì công ty theo
+kho; phiếu xuất, chuyển đã xác nhận có cột **Đơn giá** chỉ xem (giá máy ghi lúc xác nhận, theo quyền xem tiền); nút **Lưu và
+kiểm tồn** khi phiếu mới hoặc đang sửa; câu *Không đủ tồn* nêu ngăn (Dùng được, Lỗi...). Thẻ **Lịch sử thao tác** trống ở phiếu
+nạp bằng script: nhật ký chỉ ghi khi bấm trên màn, nên đổi câu trống cho rõ.
+Mã nguồn: frontend-v2/src/modules/inventory (stock-doc-detail-page, stock-doc-line-dialog, stock-doc-line-fields),
+backend/app/modules/stock/posting_service.py.
+Kiểm: typecheck, lint cả cây 0 lỗi; vitest inventory 1009 đạt; pytest các bài Kho đụng câu báo 164 đạt; ruff sạch.
+
 ## bao-CR-810-go-man-ton-kho-cu | Kho: gỡ hai màn tồn theo Thu mua cũ ở giao diện v2
 - status: xong
 - date: 2026-12-21
@@ -140,7 +206,7 @@ Làm hai việc U1, U2 trong biên bản đánh giá bộ lọc Kho của Agent 
 
 **U1:** màn Nhận hàng theo ĐMH có ô lọc ngày hẹn giao: *Hẹn hôm nay*, *Hẹn tuần này* (thứ Hai tới Chủ nhật), *Quá hẹn* (hẹn tới hôm qua), *Chọn khoảng ngày…*. Một đơn khớp khi có lần giao CHƯA nhận đủ của dòng còn hiệu lực hẹn trong khoảng. Lựa chọn nằm trên đường dẫn (`hen`, `hen_tu`, `hen_den`), máy chủ nhận `promised_from` / `promised_to`. Cột *Hẹn giao gần nhất* bấm xếp được, xếp tại máy chủ đúng luật hiển thị của cột (hẹn sớm nhất từ hôm nay, không có thì hẹn muộn nhất đã qua), đơn không hẹn xuống cuối cả hai chiều, khóa phụ id.
 
-**U2:** ô tình trạng nhận thêm *Chưa nhận đủ* (Chờ nhận và Nhận một phần) và *Lệch sổ kho* (đơn có lần giao có nút Ghi vào sổ kho, cùng phép tính `stock_gap`, tính trên các đơn đã qua mọi ô lọc khác, không xét quyền ghi của người xem). Tên ô *Tình trạng nhận* giữ nguyên (đổi tên là U5, Agent 3 làm sau).
+**U2:** ô tình trạng nhận thêm *Chưa nhận đủ* (Chờ nhận và Nhận một phần) và *Lệch sổ kho* (đơn có lần giao có nút Ghi vào sổ kho, cùng phép tính `stock_gap`, tính trên các đơn đã qua mọi ô lọc khác, không xét quyền ghi của người xem). Sửa sau soát dev 21/12: bỏ thêm lần giao khóa vì đơn hoàn thành / chưa duyệt / khóa YCMH và dòng hoàn thành / hủy (trước lọc ra 115 đơn mà chỉ 55 đơn có nút); ô lọc Tình trạng nhận nới rộng cho đủ chữ ở khổ 1024. Tên ô *Tình trạng nhận* giữ nguyên (đổi tên là U5, Agent 3 làm sau).
 
 **Tài liệu:** `api.md` phân hệ nhận hàng mục 4 và bảng thay đổi, tài liệu Kho 03 dòng đường danh sách, bài HDSD Kho *Nhận hàng theo ĐMH* (seed + 09).
 

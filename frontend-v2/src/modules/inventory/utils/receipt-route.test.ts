@@ -133,7 +133,7 @@ describe('receipt-route request and result', () => {
     const map = failReceiptRoutes(['a', 'b'], 'Kho nhận không thuộc kho bạn được giao')
     expect([...map.keys()]).toEqual(['a', 'b'])
     expect(map.get('b')).toMatchObject({ warehouse_id: null, sub_kind: null, error: 'Kho nhận không thuộc kho bạn được giao' })
-    expect(failReceiptRoutes(['a'], '   ').get('a')?.error).toBe('Máy chưa xếp được kho con, thử lại sau')
+    expect(failReceiptRoutes(['a'], '   ').get('a')?.error).toBe('Máy chưa xếp được ngăn, thử lại sau')
     expect(failReceiptRoutes([], 'x').size).toBe(0)
     //  Lỗi cả lượt được dòng gom đếm là dòng chưa xếp được, không phải dòng đang chờ.
     const lines = [emptyLine({ key: 'a', product_id: 1 })]
@@ -153,7 +153,7 @@ describe('receipt-route request and result', () => {
       ['a', route(0)],
       ['b', route(1, { warehouse_id: 12, warehouse_name: 'Bao bì' })],
       ['c', route(2)],
-      ['d', route(3, { warehouse_id: null, error: 'Kho Dego Cần Thơ chưa có kho con Lỗi' })],
+      ['d', route(3, { warehouse_id: null, error: 'Kho Dego Cần Thơ chưa có ngăn Lỗi' })],
     ])
     const summary = summarizeReceiptRoutes(many, routes)
     expect(summary.groups).toEqual([

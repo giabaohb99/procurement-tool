@@ -10,7 +10,7 @@ from app.modules.product.model import ProductBrand
 from .model import StockBalance, StockDoc, StockDocLine, StockDocSeq, StockLedger, StockLevel, StockPeriod
 
 rg.register("warehouse", "Kho", [
-    rg.Reference(Warehouse, "parent_id", "kho con"),
+    rg.Reference(Warehouse, "parent_id", "ngăn"),
     rg.Reference(StockDoc, "warehouse_id", "phiếu kho"),
     rg.Reference(StockDoc, "to_warehouse_id", "phiếu chuyển tới kho này"),
     rg.Reference(StockDoc, "dest_warehouse_id", "chuyến hàng đang tới kho này"),

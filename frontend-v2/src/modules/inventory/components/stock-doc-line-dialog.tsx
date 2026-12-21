@@ -98,6 +98,13 @@ interface StockDocLineDialogProps {
   route?: ReceiptRouteLine
   /** Màn có hỏi `receipt-route` không; `false` (thiếu quyền) thì ô *Vào kho con* hiện gạch ngang. */
   routing?: boolean
+  /**
+   * Phiếu đã xác nhận hoặc đã hủy: số tồn lấy từ sổ kho (`posted-stock`); dòng không có trên sổ (không đổi tồn) thì ô ghi câu
+   * khác (soát dev 21/12 lỗi 2-2), không khuyên lưu phiếu.
+   */
+  closed?: boolean
+  /** Ghi thêm sau dòng tồn ở đầu hộp (phiếu đã hủy: số tại lúc xác nhận). */
+  stockNote?: string
 }
 
 /**
@@ -127,6 +134,8 @@ export function StockDocLineDialog({
   routeBySite = false,
   route,
   routing = true,
+  closed = false,
+  stockNote,
 }: StockDocLineDialogProps) {
   const open = line !== null
   const [entryOpened, setEntryOpened] = useState(false)
@@ -181,7 +190,7 @@ export function StockDocLineDialog({
       update: (patch) => onChange({ ...line, ...patch }),
       inDialog: true,
     })
-    const content = fieldEditable ? rendered : fillReadOnly(key, rendered, Boolean(shownStock))
+    const content = fieldEditable ? rendered : fillReadOnly(key, rendered, Boolean(shownStock), closed)
     return (
       <div key={key} className={cn('min-w-0 space-y-1.5', WIDE_KEYS.has(key) && 'md:col-span-2')}>
         <div className="flex items-center gap-1">
@@ -223,6 +232,7 @@ export function StockDocLineDialog({
                 {` · Tồn trước ${formatStockQty(shownStock.before)} · Tồn sau ${formatStockQty(shownStock.after)}`}
               </span>
             )}
+            {shownStock && stockNote && ` · ${stockNote}`}
             {editable ? ' · Sửa tới đâu ghi vào phiếu tới đó; phiếu chỉ lưu khi bấm Lưu của trang.' : ' · Phiếu không còn sửa được, hộp chỉ để xem.'}
           </DialogDescription>
         </DialogHeader>
@@ -335,10 +345,21 @@ export function StockDocLineDialog({
 
 /**
  * Ô chỉ xem mà không có giá trị: ghi rõ thay vì để khung trống (khung trống nhìn như lỗi tải). Tồn trước / tồn sau chưa có
- * số (dòng mới, vừa sửa, chưa kiểm tồn) thì nói chưa tính; ô khác ghi gạch ngang.
+ * số (dòng mới, vừa sửa, chưa kiểm tồn) thì nói chưa tính; phiếu đã xác nhận / đã hủy mà dòng không có trên sổ kho (không làm
+ * đổi tồn) thì nói thế; ô khác ghi gạch ngang.
  */
-function fillReadOnly(key: string, content: ReactNode, hasStock: boolean): ReactNode {
+function fillReadOnly(key: string, content: ReactNode, hasStock: boolean, closed: boolean): ReactNode {
   if (content !== null && content !== undefined && content !== '') return content
+  if ((key === 'qty_before' || key === 'qty_after') && !hasStock && closed) {
+    return (
+      <span
+        className="font-normal text-muted-foreground"
+        title="Dòng này không làm đổi tồn nên không có dòng nào trên sổ kho. Diễn biến tồn của mã xem ở trang chi tiết mã."
+      >
+        Không có trên sổ kho
+      </span>
+    )
+  }
   if ((key === 'qty_before' || key === 'qty_after') && !hasStock) {
     return (
       <span className="font-normal text-muted-foreground" title="Máy chưa tính tồn cho dòng này: dòng mới hoặc vừa sửa thì lưu phiếu rồi kiểm tồn">

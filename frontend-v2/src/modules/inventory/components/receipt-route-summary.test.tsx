@@ -44,7 +44,7 @@ describe('ReceiptRouteSummary (dòng gom Máy sẽ xếp)', () => {
     const routes = new Map([
       ['a', route(0)],
       ['b', route(1)],
-      ['c', route(2, { warehouse_id: null, error: 'Kho Dego Cần Thơ chưa có kho con Lỗi' })],
+      ['c', route(2, { warehouse_id: null, error: 'Kho Dego Cần Thơ chưa có ngăn Lỗi' })],
     ])
     render(<ReceiptRouteSummary lines={lines} routes={routes} />)
     const box = screen.getByRole('status', { name: 'Máy sẽ xếp' })

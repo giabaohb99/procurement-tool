@@ -25,7 +25,7 @@ describe('stock reason bins', () => {
     expect(reasonExample(3, 3, 1)).toBe('Ví dụ: lập phiếu 10 chai ở kho Agama thì trừ 10 ở ngăn Lỗi, cộng 10 vào ngăn Dùng được cùng kho.')
     expect(reasonExample(3, null, null)).toContain('ngăn người lập chọn (chưa chọn là Dùng được), cộng 10 vào kho đến người lập chọn.')
     expect(reasonExample(2, 5, null)).toContain('trừ 10 ở ngăn Chờ hủy, 10 chai ra khỏi kho.')
-    expect(reasonExample(1, null, null)).toContain('cộng 10 vào kho, vào ngăn theo tình trạng từng dòng hàng.')
+    expect(reasonExample(1, null, null)).toContain('cộng 10 vào kho, vào ngăn theo tình trạng hàng của từng dòng.')
     expect(reasonExample(4, 2, null)).toContain('tăng hoặc giảm 10 ở ngăn Chờ kiểm.')
   })
 

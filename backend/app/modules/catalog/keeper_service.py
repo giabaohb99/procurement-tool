@@ -48,7 +48,7 @@ def ensure_assignable(db: Session, warehouse: Warehouse) -> None:
         parent = db.get(Warehouse, warehouse.parent_id)
         if parent is not None and int(parent.level or 0) == int(WarehouseLevel.SITE):
             raise HTTPException(400, f"Gán thủ kho ở kho vật lý {parent.name} ({parent.code}): thủ kho của kho vật lý thấy "
-                                     "mọi kho con")
+                                     "mọi ngăn")
 
 
 def add_keeper(db: Session, warehouse: Warehouse, user_id: int, company_id: int | None, note: str, actor_id: int) -> None:
@@ -82,7 +82,7 @@ def add_keeper(db: Session, warehouse: Warehouse, user_id: int, company_id: int 
                .filter(Warehouse.parent_id == warehouse.id, WarehouseKeeper.user_id == user_id, same_company)
                .order_by(Warehouse.code).first())
         if old is not None:
-            raise HTTPException(409, f"Người này đã được gán ở kho con {old.name} ({old.code}): gỡ ở đó trước hoặc chạy script "
+            raise HTTPException(409, f"Người này đã được gán ở ngăn {old.name} ({old.code}): gỡ ở đó trước hoặc chạy script "
                                      "dời dòng gán lên kho vật lý")
     elif warehouse.parent_id:
         #  Chiều ngược (lượt 4): gán ở kho con mà kho vật lý cha đã có dòng gán cùng người, chồng công ty (đã phủ mọi kho con).
@@ -90,8 +90,8 @@ def add_keeper(db: Session, warehouse: Warehouse, user_id: int, company_id: int 
                   .filter(Warehouse.id == warehouse.parent_id, Warehouse.level == int(WarehouseLevel.SITE),
                           WarehouseKeeper.user_id == user_id, same_company).first())
         if parent is not None:
-            raise HTTPException(409, f"Người này đã là thủ kho của kho vật lý {parent.name} ({parent.code}), đã gồm mọi kho con: "
-                                     "không cần gán thêm ở kho con")
+            raise HTTPException(409, f"Người này đã là thủ kho của kho vật lý {parent.name} ({parent.code}), đã gồm mọi ngăn: "
+                                     "không cần gán thêm ở ngăn")
     db.add(WarehouseKeeper(warehouse_id=warehouse.id, user_id=user_id, company_id=company_id, note=note,
                            created_by=actor_id, updated_by=actor_id))
     try:
@@ -171,12 +171,12 @@ def apply_keeper_moves(db: Session, plan: list[dict], actor_id: int) -> None:
         who = f"{step['user_name']} (tài khoản #{step['user_id']})" if step.get("user_name") else f"tài khoản #{step['user_id']}"
         if step["action"] == "move":
             row.warehouse_id, row.updated_by = step["to_id"], actor_id
-            message = f"Dời thủ kho {who} từ kho con {step['from_code']} lên kho {step['to_code']}"
+            message = f"Dời thủ kho {who} từ ngăn {step['from_code']} lên kho {step['to_code']}"
         else:
             into = rows[step["into_id"]]
             into.note, into.updated_by = step["note"], actor_id
             db.delete(row)
-            message = (f"Gộp dòng gán thủ kho {who} ở kho con {step['from_code']} vào dòng #{step['into_id']} của kho "
+            message = (f"Gộp dòng gán thủ kho {who} ở ngăn {step['from_code']} vào dòng #{step['into_id']} của kho "
                        f"{step['to_code']}" + ("; ghi chú gộp bị cắt còn 255 ký tự" if step["truncated"] else ""))
         db.flush()
         record(db, actor_id, "warehouse", step["to_id"], "update", message, commit=False)

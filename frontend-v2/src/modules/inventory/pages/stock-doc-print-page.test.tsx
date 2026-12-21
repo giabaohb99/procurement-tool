@@ -322,8 +322,8 @@ describe('StockDocPrintPage, từng mẫu (mục 13.7)', () => {
     renderAt('/print/stock-doc/9')
     const sheet = await screen.findByRole('article', { name: 'PHIẾU CHUYỂN HÀNG CHỜ HỦY' })
     expect(within(sheet).getByText('Kho vật lý:').nextSibling?.textContent).toBe('DEGOCT')
-    expect(within(sheet).getByText('Sang kho con:').nextSibling?.textContent).toBe('DEGOCT › Hủy')
-    expect(headersOf(sheet)).toContain('Tình trạng trước → sau')
+    expect(within(sheet).getByText('Sang ngăn:').nextSibling?.textContent).toBe('DEGOCT › Hủy')
+    expect(headersOf(sheet)).toContain('Tình trạng hàng trước → sau')
     expect(within(sheet).getByText('Dùng được → Lỗi')).toBeInTheDocument()
   })
 

@@ -268,13 +268,13 @@ describe('ReceiptRecordDialog at a physical site', () => {
     apiPost.mockResolvedValue({ delivery_id: 11, doc_id: 3, doc_no: 'PN00110', posted: true, warnings: [], sync_errors: [] })
     renderDialog(atSite(), vi.fn(), [SITE])
     expect(screen.getByRole('combobox', { name: 'Kho nhận' })).toHaveTextContent('Dego Cần Thơ')
-    expect(screen.getByRole('combobox', { name: 'Tình trạng' })).toHaveTextContent('Dùng được')
+    expect(screen.getByRole('combobox', { name: 'Tình trạng hàng' })).toHaveTextContent('Dùng được')
     //  bao-CR-810 rút gọn kho con (bản phác 16/12 khung 4): ngăn Dùng được ghi tên kho.
     expect(screen.getByText('Kho Dego Cần Thơ')).toBeInTheDocument()
     //  Ô Tình trạng thay nút cũ: kho vật lý không có nút *Nhận vào kho lỗi*.
     expect(screen.queryByRole('button', { name: /Nhận vào kho lỗi/ })).toBeNull()
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng hàng' }))
     await userEvent.click(await screen.findByRole('option', { name: 'Lỗi' }))
     expect(screen.getByText('Lỗi', { selector: '[data-slot="badge"]' })).toBeInTheDocument()
 
@@ -286,18 +286,18 @@ describe('ReceiptRecordDialog at a physical site', () => {
   it('blocks sending when the site has no sub for the chosen condition, with the reason at the field', async () => {
     const noDefect = { ...SITE, subs: SITE.subs?.filter((w) => w.sub_kind !== 3) }
     renderDialog(atSite(), vi.fn(), [noDefect])
-    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng hàng' }))
     await userEvent.click(await screen.findByRole('option', { name: 'Lỗi' }))
-    expect(screen.getAllByText(/Dego Cần Thơ chưa có kho con Lỗi/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Dego Cần Thơ chưa có ngăn Lỗi/).length).toBeGreaterThan(0)
     await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('chưa có kho con Lỗi')
+    expect(await screen.findByRole('alert')).toHaveTextContent('chưa có ngăn Lỗi')
     expect(apiPost).not.toHaveBeenCalled()
   })
 
   //  bao-CR-810 rút gọn kho con: ô Tình trạng chỉ còn Dùng được và Lỗi.
   it('offers only Dùng được and Lỗi in the condition select', async () => {
     renderDialog(atSite(), vi.fn(), [SITE])
-    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng hàng' }))
     const options = (await screen.findAllByRole('option')).map((option) => option.textContent)
     expect(options).toEqual(['Dùng được', 'Lỗi'])
   })
@@ -320,7 +320,7 @@ describe('ReceiptRecordDialog at a physical site', () => {
   it('sends no condition for a legacy warehouse', async () => {
     apiPost.mockResolvedValue({ delivery_id: 11, doc_id: 3, doc_no: 'PN00111', posted: true, warnings: [], sync_errors: [] })
     renderDialog(item())
-    expect(screen.queryByRole('combobox', { name: 'Tình trạng' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Tình trạng hàng' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
     expect(apiPost.mock.calls[0][1]).not.toHaveProperty('condition')
@@ -364,7 +364,7 @@ describe('ReceiptRecordDialog asking the server which sub (receipt-route)', () =
       expect.anything(),
     ])
 
-    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tình trạng hàng' }))
     await userEvent.click(await screen.findByRole('option', { name: 'Lỗi' }))
     await waitFor(() => expect(routeCalls().at(-1)?.[1]).toMatchObject({ lines: [{ product_id: 7, condition: 2, owner_type: 1 }] }))
   })

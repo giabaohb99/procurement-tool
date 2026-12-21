@@ -625,16 +625,16 @@ def route_via_transit(db: Session, doc: StockDoc, sent: frozenset = frozenset(),
         return
     if choice_site.id == source_site.id:
         if is_choice_site:
-            raise HTTPException(400, f"Kho đến là chính kho vật lý {source_site.name}: chọn kho con nhận")
+            raise HTTPException(400, f"Kho đến là chính kho vật lý {source_site.name}: chọn ngăn nhận")
         doc.to_warehouse_id, doc.dest_warehouse_id = choice.id, None
         db.flush()
         return
     if not is_choice_site and int(choice.sub_kind or 0) in (int(SubWarehouseKind.SCRAP), int(SubWarehouseKind.HELD)):
-        raise HTTPException(400, "Kho đến không được là kho con Chờ hủy hoặc Giữ hộ của kho vật lý khác; chọn kho vật lý hoặc kho "
-                                 "con khác")
+        raise HTTPException(400, "Kho đến không được là ngăn Chờ hủy hoặc Giữ hộ của kho vật lý khác; chọn kho vật lý hoặc ngăn "
+                                 "khác")
     transit = first_transit_sub(db)
     if transit is None:
-        raise HTTPException(400, "Chưa có kho con của kho Đang vận chuyển để gửi hàng giữa hai kho vật lý; thêm ở màn Danh mục kho")
+        raise HTTPException(400, "Chưa có ngăn của kho Đang vận chuyển để gửi hàng giữa hai kho vật lý; thêm ở màn Danh mục kho")
     doc.to_warehouse_id, doc.dest_warehouse_id = transit.id, choice.id
     db.flush()
 

@@ -152,6 +152,26 @@ def _is_locked(db: Session, po) -> bool:
     return is_po_locked_by_pr_return(db, po)
 
 
+def po_lock_reasons(db: Session, po: PurchaseOrder) -> list[str]:
+    """Lý do khóa cả đơn không thuộc quyền người xem (đơn hoàn thành, chưa duyệt, khóa vì YCMH trả về). Dùng chung cho màn chi
+    tiết và ô lọc *Lệch sổ kho* để số lọc bằng số nút *Ghi vào sổ kho* (Agent 3 soát dev 21/12)."""
+    reasons = []
+    if po.status not in WRITABLE_STATUSES:
+        reasons.append("Đơn đã hoàn thành" if po.status == "completed" else "Đơn chưa duyệt")
+    if _is_locked(db, po):
+        reasons.append("Đơn đang khóa vì YCMH trả về sửa công ty nhận hóa đơn")
+    return reasons
+
+
+def item_lock_reasons(item: POItem) -> list[str]:
+    """Lý do khóa một dòng không thuộc quyền người xem."""
+    if item.progress_status == PROG_COMPLETED:
+        return ["Dòng đã hoàn thành"]
+    if item.progress_status == PROG_CANCELLED:
+        return ["Dòng đã hủy"]
+    return []
+
+
 @dataclass
 class PoView:
     """Những gì một người thấy và ghi được trên một đơn."""
@@ -185,11 +205,7 @@ class PoView:
 
     def item_reasons(self, item: POItem) -> list[str]:
         """Lý do không ghi được lần nhận cho dòng này (rỗng là ghi được)."""
-        reasons = list(self.po_reasons)
-        if item.progress_status == PROG_COMPLETED:
-            reasons.append("Dòng đã hoàn thành")
-        elif item.progress_status == PROG_CANCELLED:
-            reasons.append("Dòng đã hủy")
+        reasons = list(self.po_reasons) + item_lock_reasons(item)
         if not (self.scope_write or (self.can_write_any and self.item_is_mine(item))):
             reasons.append("Dòng không thuộc kho bạn được giao")
         return reasons
@@ -214,10 +230,7 @@ def build_view(db: Session, access: Access, po: PurchaseOrder) -> PoView:
     reasons = []
     if not can_write_any:
         reasons.append("Bạn chỉ có quyền xem")
-    if po.status not in WRITABLE_STATUSES:
-        reasons.append("Đơn đã hoàn thành" if po.status == "completed" else "Đơn chưa duyệt")
-    if _is_locked(db, po):
-        reasons.append("Đơn đang khóa vì YCMH trả về sửa công ty nhận hóa đơn")
+    reasons += po_lock_reasons(db, po)
     mine = access.keeper_ids(int(po.company_id or 0))
     return PoView(po=po, items=items, deliveries=deliveries, summary=summary,
                   scope_read=_in_scope(db, access, po.id, "read"),
@@ -352,17 +365,29 @@ def _next_promise_sql():
 
 
 def _stock_gap_po_ids(db: Session, po_ids: list[int]) -> set[int]:
-    """Đơn có ít nhất một lần giao lệch sổ kho (`stock_gap` > 0, cùng số nút *Ghi vào sổ kho*), trong các đơn `po_ids` (đã qua các
-    ô lọc khác). Chỉ xét lần giao đã nhận gì đó; không xét quyền ghi của người xem (lọc để xem, không để ghi)."""
-    deliveries = (db.query(PODelivery).filter(PODelivery.po_id.in_(po_ids), func.coalesce(PODelivery.received_qty, 0) > 0)
-                  .all())
+    """Đơn có ít nhất một lần giao lệch sổ kho, trong các đơn `po_ids` (đã qua các ô lọc khác). Cùng luật nút *Ghi vào sổ kho*
+    (`receiving_serializer._delivery`): `stock_gap` > 0 và lần giao không bị khóa vì đơn / dòng (đơn hoàn thành, chưa duyệt, khóa
+    vì YCMH trả về; dòng hoàn thành, đã hủy). Chỉ bỏ qua lý do thuộc quyền người xem (chỉ xem, kho không được giao): lọc để xem,
+    không để ghi. Agent 3 soát dev 21/12: thiếu luật khóa thì lọc ra 115 đơn mà chỉ 55 đơn có nút."""
+    pos = {po.id: po for po in db.query(PurchaseOrder).filter(PurchaseOrder.id.in_(po_ids),
+                                                              PurchaseOrder.status.in_(WRITABLE_STATUSES)).all()}
+    deliveries = (db.query(PODelivery).filter(PODelivery.po_id.in_(list(pos)), func.coalesce(PODelivery.received_qty, 0) > 0)
+                  .all()) if pos else []
     if not deliveries:
         return set()
-    items = {it.id: it for it in db.query(POItem).filter(POItem.id.in_({d.po_item_id for d in deliveries}),
-                                                        POItem.progress_status != PROG_CANCELLED).all()}
-    deliveries = [d for d in deliveries if d.po_item_id in items]
+    items = {it.id: it for it in db.query(POItem).filter(POItem.id.in_({d.po_item_id for d in deliveries})).all()}
+    deliveries = [d for d in deliveries if d.po_item_id in items and not item_lock_reasons(items[d.po_item_id])]
     summary = po_receipt_sync.summarize_deliveries(db, deliveries, items)
-    return {d.po_id for d in deliveries if stock_gap(db, d, items[d.po_item_id], summary.get(d.id, {}))[0] > 0}
+    locked: dict[int, bool] = {}
+    out = set()
+    for d in deliveries:
+        if d.po_id in out or stock_gap(db, d, items[d.po_item_id], summary.get(d.id, {}))[0] <= 0:
+            continue
+        if d.po_id not in locked:
+            locked[d.po_id] = bool(po_lock_reasons(db, pos[d.po_id]))
+        if not locked[d.po_id]:
+            out.add(d.po_id)
+    return out
 
 
 def list_pos(db: Session, access: Access, params, pg: dict) -> dict:

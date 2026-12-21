@@ -351,7 +351,7 @@ def test_nt37_huy_phieu_chuyen_hai_ben_ve_so_cu(env):
     assert huy.posted and ledger_rows(env, huy.doc) == [(D("-40"), D("-80000")), (D("40"), D("80000"))]
     assert balance(env)[:2] == (D("100"), D("200000")) and balance(env, warehouse=env.kho_2)[:2] == (D("0"), D("0"))
     _blocked(env, make_doc(env, 3, "CHUYEN_KHO", [{"qty": "1", "to_brand_id": env.ida.id, "to_condition": 1}],
-                           to_warehouse_id=env.kho.id), "không đổi kho, thương hiệu, tình trạng hay lô")
+                           to_warehouse_id=env.kho.id), "không đổi kho, thương hiệu, tình trạng hàng hay lô")
 
 
 def test_nt39_huy_phieu_cua_thang_da_chot_lay_ngay_huy_thi_duoc(env):

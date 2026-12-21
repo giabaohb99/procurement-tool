@@ -268,6 +268,44 @@ function mockDoc(doc: StockDoc) {
   apiGet.mockImplementation((url: string) => Promise.resolve(url === '/api/stock/docs/5' ? doc : { total: 0, items: [] }))
 }
 
+//  Soát dev 21/12 (A1 duyệt): phiếu đã vào sổ lấy tồn trước / tồn sau từ sổ kho, không xem trước.
+describe('StockDocDetailPage, stock before / after of a posted doc', () => {
+  function mockPosted(doc: StockDoc, cancelled: boolean) {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url === '/api/stock/docs/5/posted-stock') {
+        return Promise.resolve({
+          cancelled,
+          lines: [{ line_id: 85, product_id: 6356, warehouse_id: 32, brand_id: 6, condition: 1, qty_before: '1234', qty_change: '-10', qty_after: '1224' }],
+        })
+      }
+      return Promise.resolve({ total: 0, items: [] })
+    })
+  }
+
+  it('reads the ledger numbers for a posted doc and never runs the draft preview', async () => {
+    mockPosted(draftDoc({ status: 2, doc_type: 2, doc_no: 'PX00005' }), false)
+    renderPage()
+    expect(await screen.findByText('1.234')).toBeInTheDocument()
+    expect(screen.getByText('1.224')).toBeInTheDocument()
+    expect(screen.queryByText(/số tại lúc xác nhận/)).not.toBeInTheDocument()
+    expect(apiPost).not.toHaveBeenCalledWith('/api/stock/docs/5/preview', undefined, expect.anything())
+  })
+
+  it('notes that a cancelled doc shows the numbers at confirm time', async () => {
+    mockPosted(draftDoc({ status: 3, doc_type: 2, doc_no: 'PX00005' }), true)
+    renderPage()
+    expect(await screen.findByText('Phiếu đã hủy: Tồn trước, Tồn sau là số tại lúc xác nhận phiếu.')).toBeInTheDocument()
+  })
+
+  it('does not ask the ledger for a draft', async () => {
+    renderPage()
+    await screen.findByRole('button', { name: /Lưu nháp/ })
+    expect(apiGet).not.toHaveBeenCalledWith('/api/stock/docs/5/posted-stock', expect.anything())
+    expect(apiGet.mock.calls.map((call) => call[0])).not.toContain('/api/stock/docs/5/posted-stock')
+  })
+})
+
 describe('StockDocDetailPage copy', () => {
   it('copies a cancelled doc into a new draft and opens it, labelled as redoing the cancelled one', async () => {
     mockDoc(draftDoc({ status: 3, doc_no: 'PN00005' }))
@@ -1394,7 +1432,7 @@ describe('StockDocDetailPage, receipt at a physical site (bao-CR-810)', () => {
     )
   })
 
-  it('keeps the bin name in Vào kho con on an old site that still has two usable bins', async () => {
+  it('keeps the bin name in Vào ngăn on an old site that still has two usable bins', async () => {
     const legacyCatalog = {
       total: 3,
       items: [
@@ -1483,6 +1521,39 @@ describe('StockDocDetailPage, loại nhập xuất quyết định ngăn (plan 2
     mockDoc(draftDoc({ doc_type: 2, reason_id: 7, warehouse_id: 51, warehouse_name: 'Hàng DEGO' }), [RETURN_DEFECT])
     renderPage()
     expect(await screen.findByText(/Kho AGRI chưa có ngăn Lỗi/)).toBeInTheDocument()
+  })
+
+  //  Soát dev 21/12 lỗi 1-1 và gợi ý (c): đổi Kho sang kho không có ngăn đang chọn.
+  it('keeps the bin label, warns without a doubled Kho, and takes the company of the picked site', async () => {
+    const GENERIC = { id: 9, code: 'XUAT_TRA_NCC', name: 'Xuất trả NCC', doc_type: 2, is_active: true, from_sub_kind: null, to_sub_kind: null }
+    const port = [
+      { id: 60, code: 'KCANG', name: 'Kho cảng', is_active: true, level: 1, warehouse_type: 1, company_id: 9 },
+      { id: 61, code: 'KCANG-DG', name: 'Hàng DEGO', is_active: true, level: 2, parent_id: 60, parent_name: 'Kho cảng', sub_kind: 1, uses_stock_ledger: true },
+    ]
+    const doc = draftDoc({ doc_type: 2, reason_id: 9, warehouse_id: 41, warehouse_name: 'Lỗi' })
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url === '/api/warehouses') return Promise.resolve({ total: WAREHOUSES.length + 2, items: [...WAREHOUSES, ...port] })
+      if (url === '/api/warehouses/mine') return Promise.resolve({ my_warehouse_ids: null })
+      if (url === '/api/stock/reasons') return Promise.resolve({ total: 1, items: [GENERIC] })
+      return Promise.resolve({ total: 0, items: [] })
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Lấy từ' })).toHaveTextContent('Lỗi'))
+    //  Người dùng chọn hẳn Lấy từ = Lỗi rồi mới đổi Kho (cách Agent 3 bấm trên dev).
+    await user.click(screen.getByRole('combobox', { name: 'Lấy từ' }))
+    await user.click(await screen.findByRole('button', { name: /^Lỗi/ }))
+    await user.click(screen.getByRole('combobox', { name: 'Kho' }))
+    await user.click(await screen.findByRole('button', { name: /^Kho cảng/ }))
+    //  Ô Lấy từ vẫn đọc Lỗi, không hiện số thô 3; câu báo không lặp chữ Kho và là cảnh báo.
+    expect(screen.getByRole('combobox', { name: 'Lấy từ' })).toHaveTextContent(/^Lỗi$/)
+    const warning = await screen.findByText(/chưa có ngăn Lỗi/)
+    expect(warning.textContent).toMatch(/^Kho cảng chưa có ngăn Lỗi/)
+    expect(warning).toHaveAttribute('role', 'alert')
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect(apiPatch.mock.calls[0][1]).toMatchObject({ company_id: 9 })
   })
 
   it('hides Kho đến for a move inside one site and sends no destination', async () => {

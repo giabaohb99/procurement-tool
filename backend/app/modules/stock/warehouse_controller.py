@@ -68,7 +68,7 @@ def create_sub(site_id: int, body: SubCreate, db: Session = Depends(get_db), use
     """
     site = warehouse_admin.load_site(db, site_id)
     sub = warehouse_admin.create_sub(db, site, body.model_dump(), user.id)
-    record(db, user.id, ENTITY, sub.id, "create", f"Thêm kho con {sub.code} vào {site.code}")
+    record(db, user.id, ENTITY, sub.id, "create", f"Thêm ngăn {sub.code} vào {site.code}")
     db.commit()
     return success(stock_matrix.sub_out(_viewer(db, user), sub))
 
@@ -82,7 +82,7 @@ def update_sub(sub_id: int, body: SubUpdate, db: Session = Depends(get_db), user
     """
     sub = warehouse_admin.load_sub(db, sub_id)
     warehouse_admin.update_sub(db, sub, body.model_dump(exclude_unset=True), user.id)
-    record(db, user.id, ENTITY, sub.id, "update", f"Sửa kho con {sub.code}")
+    record(db, user.id, ENTITY, sub.id, "update", f"Sửa ngăn {sub.code}")
     db.commit()
     return success(stock_matrix.sub_out(_viewer(db, user), sub))
 
@@ -96,7 +96,7 @@ def delete_sub(sub_id: int, db: Session = Depends(get_db), user=Depends(require(
     sub = warehouse_admin.load_sub(db, sub_id)
     code = sub.code
     warehouse_admin.delete_sub(db, sub)
-    record(db, user.id, ENTITY, sub_id, "delete", f"Xóa kho con {code}")
+    record(db, user.id, ENTITY, sub_id, "delete", f"Xóa ngăn {code}")
     db.commit()
     return success({"id": sub_id})
 
