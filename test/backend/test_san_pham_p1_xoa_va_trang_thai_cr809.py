@@ -98,7 +98,7 @@ def test_patch_and_create_use_sync_end_to_end(fk_db, world, client_as):  # noqa:
     db = fk_db
     c = _client(world, client_as)
     u = add_unit(db, "Kg")
-    res = c.post("/api/products", json={"code": "NEW", "name": "Mã mới", "unit": "kg"})
+    res = c.post("/api/products", json={"code": "NEW", "name": "Mã mới", "unit": "kg", "item_role": 1})   # bao-CR-810: loại mã bắt buộc
     assert res.status_code == 201, res.text
     data = res.json()["data"]
     assert (data["stock_unit_id"], data["unit"]) == (u.id, "Kg")

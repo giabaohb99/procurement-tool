@@ -494,14 +494,14 @@ TREE["children"].extend([
         {
             "title": DS_SP,
             "icon": "table",
-            "summary": "Lọc theo loại mã, định mức; cột Ảnh, Có định mức và Pháp lý; thẻ trên điện thoại; Xuất Excel; trang Thêm sản phẩm",
+            "summary": "Lọc theo loại mã, định mức; cột Ảnh, Có định mức và Pháp lý; thẻ trên điện thoại; Xuất Excel; trang Thêm sản phẩm: chọn Loại mã, luật đặt mã, báo mã trùng",
             "content": f"""<h2>Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm</h2>
 <p>Màn <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong> hiện đủ <strong>sáu loại mã</strong>, kể cả thành phẩm và bán thành phẩm (trước đây bị giấu). Bấm một dòng để mở trang chi tiết của mã.</p>
 
 <h2>1. Tìm và lọc</h2>
 <ul>
 <li>Ô tìm <strong>Tìm theo mã, tên, mã HH…</strong>.</li>
-<li>Các bộ lọc nhanh: <strong>Loại mã</strong>, <strong>Trạng thái</strong>, <strong>Định mức</strong> (<em>Đã có định mức</em> hoặc <em>Chưa có định mức</em>: mã có ít nhất một bản định mức đang hiệu lực), <strong>Thương hiệu</strong>, <strong>Phân loại</strong>, kèm bộ lọc nâng cao.</li>
+<li>Các bộ lọc nhanh: <strong>Loại mã</strong>, <strong>Trạng thái</strong>, <strong>Định mức</strong> (<em>Đã có định mức</em> hoặc <em>Chưa có định mức</em>: mã có ít nhất một bản định mức đang hiệu lực), <strong>Thương hiệu</strong>, <strong>Phân loại hàng</strong>, kèm bộ lọc nâng cao. Mục menu cũ <em>Phân loại VTBB</em> nay tên là <strong>Phân loại hàng</strong>.</li>
 <li>Cột <strong>Ảnh</strong> đầu bảng hiện ảnh đại diện của mã (mã chưa có ảnh thì hiện biểu tượng ảnh mờ); bấm ảnh để mở trang chi tiết. Xem {ref(ANH_SP, "bài ảnh sản phẩm")}.</li>
 <li>Cột mới: <strong>Có định mức</strong> (dấu tích) và <strong>Pháp lý</strong> (nhãn tình trạng giấy tờ máy tính; để trống nếu bạn không có quyền xem tên pháp lý). Hai cột này không bật xếp. Nhãn pháp lý máy tính khác nhãn do người phụ trách đặt, xem {ref(PL_TAB, "bài tab Pháp lý")}.</li>
 </ul>
@@ -510,15 +510,33 @@ TREE["children"].extend([
 <p>Nút <strong>Xuất Excel</strong> (cần quyền xuất sản phẩm) tải tệp đúng <strong>bộ lọc và thứ tự đang xem</strong>, tối đa 5.000 dòng, đủ loại mã; cột <strong>Pháp lý</strong> trong tệp chỉ có khi bạn xem được tên pháp lý. Cùng kiểu nút này có ở màn <strong>Định mức</strong> ({ref(DS_DM, "bài màn Định mức")}) và màn <strong>Mã nhà cung cấp</strong> ({ref(CR820_MA_NCC, "bài màn Mã nhà cung cấp")}): đó là ba nút Xuất Excel của phần Sản phẩm (danh sách mã, danh sách bản định mức, danh sách cặp mã nhà cung cấp); màn <strong>Tên pháp lý</strong> có nút Xuất Excel riêng. Quá 5.000 dòng thì hệ thống báo nguyên câu, hãy lọc hẹp lại. Điện thoại: nút gọn thành biểu tượng.</p>
 
 <h2>3. Thêm sản phẩm</h2>
-<p>Bấm <strong>Thêm sản phẩm</strong> (trên điện thoại là nút <strong>Thêm</strong>, cần quyền tạo sản phẩm). Hệ thống mở <strong>trang riêng</strong> tên <strong>Thêm sản phẩm</strong> (không còn là hộp nổi), nên có chỗ cho ảnh và các ô chia theo nhóm. Trên cùng là khối <strong>Ảnh sản phẩm</strong>, bên dưới là các ô: <strong>Mã hàng</strong> (định danh duy nhất, không sửa được sau khi tạo), <strong>Tên hàng</strong>, <strong>Tên trên hóa đơn</strong>, <strong>Tên pháp lý</strong>, <strong>Phân loại</strong>, <strong>Đơn vị tính</strong>, <strong>Mã HH (thành phẩm)</strong>, <strong>Tên Sản phẩm (HH)</strong>, <strong>Thông số kỹ thuật</strong>, <strong>Trạng thái hoạt động</strong>.</p>
+<p>Bấm <strong>Thêm sản phẩm</strong> (trên điện thoại là nút <strong>Thêm</strong>, cần quyền tạo sản phẩm). Hệ thống mở <strong>trang riêng</strong> tên <strong>Thêm sản phẩm</strong> (không còn là hộp nổi), nên có chỗ cho ảnh và các ô chia theo nhóm. Trên cùng là khối <strong>Ảnh sản phẩm</strong>, bên dưới là các ô theo thứ tự: <strong>Loại mã</strong> (bắt buộc), <strong>Phân loại hàng</strong>, <strong>Mã hàng</strong> (định danh duy nhất, không sửa được sau khi tạo), <strong>Tên hàng</strong>, <strong>Tên trên hóa đơn</strong>, <strong>Tên pháp lý</strong>, <strong>Đơn vị tính</strong>, <strong>Dùng cho thành phẩm (mã)</strong>, <strong>Dùng cho thành phẩm (tên)</strong>, <strong>Thông số kỹ thuật</strong>, <strong>Trạng thái hoạt động</strong>.</p>
+
+<h3>Chọn Loại mã trước</h3>
+<p>Ô <strong>Loại mã</strong> đứng đầu biểu mẫu và <strong>bắt buộc</strong>: chọn một trong <em>Vật tư bao bì</em>, <em>Nguyên liệu</em>, <em>Bán thành phẩm</em>, <em>Thành phẩm</em>, <em>Phí dịch vụ</em>. Mã mới không được để <em>Chưa phân loại</em>. Chọn loại mã xong thì ô <strong>Phân loại hàng</strong> chỉ còn các nhóm hợp với loại đó (ví dụ chọn <em>Nguyên liệu</em> thì chỉ còn các nhóm NL); hai mục <em>Hàng sẵn kho ncc</em> và <em>Hàng ko sẵn kho ncc</em> không còn trong danh sách khi tạo mã. Chọn <em>Thành phẩm</em> thì hai ô <strong>Dùng cho thành phẩm</strong> tự ẩn, vì chính mã đó là thành phẩm. Mã cũ đang <em>Chưa phân loại</em> vẫn mở và lưu bình thường; muốn phân loại thì mở mã, đổi ô <strong>Loại mã</strong> ở phần <strong>Thông tin</strong> rồi bấm <strong>Lưu</strong>.</p>
+
+<h3>Luật đặt mã hàng</h3>
+<ul>
+<li>Mã tự viết HOA và tự bỏ mọi khoảng trắng (đầu, cuối, giữa) ngay khi gõ hay dán: gõ <em>nap 0191</em> thành <strong>NAP0191</strong>. Máy chủ chuẩn hóa thêm một lần nữa khi lưu.</li>
+<li>Tối đa 50 ký tự.</li>
+<li>Khi đã chọn Loại mã hoặc Phân loại hàng mà các mã cùng nhóm có chung một tiền tố (ví dụ NAP0001, NAP0002...), dưới ô hiện <em>Gợi ý mã kế tiếp</em>; bấm <strong>Dùng mã này</strong> để điền. Nhóm không có tiền tố chung thì không có gợi ý, tự đặt mã.</li>
+<li>Bấm <strong>Tạo sản phẩm</strong> thì hệ thống hỏi lại <em>Mã hàng không sửa được sau khi tạo. Tạo mã ...?</em>. Bấm <strong>Tạo mã</strong> để tạo, <strong>Xem lại</strong> để quay lại sửa.</li>
+</ul>
+
+<h3>Hai câu báo lỗi khi tạo mã</h3>
+<ul>
+<li><em>Mã ... đã có: tên hàng</em> (hiện ngay dưới ô Mã hàng khi rời ô hoặc khi bấm tạo): mã này đã có trong hệ thống. Bấm <strong>Mở mã này</strong> để mở mã cũ (thẻ mới) và dùng lại, hoặc đặt mã khác.</li>
+<li><em>Ô "Loại mã" bắt buộc nhập</em> hoặc <em>Ô "Mã hàng" tối đa 50 ký tự</em>: chưa chọn Loại mã, hoặc mã quá dài; sửa đúng ô đó rồi bấm lại.</li>
+</ul>
+<p>Nếu hiện <em>Máy chủ đang bận hoặc đang khởi động lại, chờ ít giây rồi bấm lại</em> thì máy chủ đang khởi động lại; chữ đã gõ vẫn còn trên màn, chờ ít giây rồi bấm lại.</p>
 <ol>
 <li>Điền các ô. Muốn kèm ảnh thì bấm <strong>Tải ảnh lên</strong> trong khối <strong>Ảnh sản phẩm</strong> và chọn ảnh (JPG, PNG hoặc WebP, mỗi ảnh tối đa 5 MB, mỗi lượt tối đa 20 ảnh). Ảnh chỉ <strong>xếp hàng chờ</strong>, dòng chữ ghi <em>Ảnh sẽ được tải lên khi tạo sản phẩm</em>; kéo để đổi thứ tự hoặc gỡ ảnh chọn nhầm ngay tại đây.</li>
 <li>Bấm <strong>Tạo sản phẩm</strong>. Hệ thống tạo mã, tải các ảnh đang chờ theo đúng thứ tự, rồi chuyển thẳng sang trang chi tiết của mã vừa tạo.</li>
 <li>Nếu báo <em>Đã tạo sản phẩm. Hãy kiểm tra và tải lại các ảnh còn thiếu trong phần Thông tin</em> thì mã đã tạo xong nhưng ảnh chưa lên đủ: tải lại ảnh ở trang chi tiết. Báo <em>chưa lưu được thứ tự</em> thì ảnh đã lên, chỉ cần kéo xếp lại.</li>
 </ol>
 <ul>
-<li>Các ô chọn như <strong>Phân loại</strong> và <strong>Đơn vị tính</strong> có <strong>ô tìm kiếm</strong>: gõ để lọc (gõ không dấu cũng khớp), có nút xóa lựa chọn, rỗng thì ghi <em>Không có kết quả</em>.</li>
-<li><strong>Mã HH (thành phẩm)</strong> và <strong>Tên Sản phẩm (HH)</strong> không bắt buộc, gõ tay, không liên kết tự động với mã nào; chúng đi theo dòng hàng khi chọn mã trong Đơn mua hàng.</li>
+<li>Các ô chọn như <strong>Phân loại hàng</strong> và <strong>Đơn vị tính</strong> có <strong>ô tìm kiếm</strong>: gõ để lọc (gõ không dấu cũng khớp), có nút xóa lựa chọn, rỗng thì ghi <em>Không có kết quả</em>.</li>
+<li><strong>Dùng cho thành phẩm (mã)</strong> và <strong>(tên)</strong> (tên cũ: Mã HH, Tên Sản phẩm HH) ghi vật tư hay nguyên liệu này dùng cho thành phẩm nào; không bắt buộc, gõ tay, không liên kết tự động với mã nào; chúng đi theo dòng hàng khi chọn mã trong Đơn mua hàng. Đầu trang chi tiết hiện nhãn <strong>Dùng cho: ...</strong>.</li>
 <li>Mã đã gắn tên pháp lý thì đổi ở tab <strong>Pháp lý</strong>, ô <strong>Tên pháp lý</strong> trên biểu mẫu chỉ là chữ.</li>
 <li><strong>Trạng thái hoạt động</strong> chỉ có hai trạng thái: Đang dùng và Ngừng / Ẩn. Ngừng thì mã bị ẩn khỏi ô chọn khi tạo đơn, dữ liệu cũ giữ nguyên.</li>
 <li>Thêm nhà cung cấp và thêm hợp đồng trong phân hệ Sản xuất cũng mở trang riêng theo cùng kiểu: điền xong bấm <strong>Tạo nhà cung cấp</strong> hoặc <strong>Tạo hợp đồng</strong>.</li>

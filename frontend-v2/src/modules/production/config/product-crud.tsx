@@ -15,7 +15,10 @@ import { ProductStockTab } from '../components/product-stock-tab'
 import { PurchaseHistoryTable } from '../components/purchase-history-table'
 import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
 import type { Product } from '../types/product'
-import { ALL_ITEM_ROLES } from '../utils/item-roles'
+import { ProductCodeField } from '../components/product-code-field'
+import { ProductItemGroupField } from '../components/product-item-group-field'
+import { ITEM_GROUP_LABEL } from '../utils/item-group-options'
+import { ALL_ITEM_ROLES, FINISHED_ITEM_ROLE, ITEM_ROLE_FORM_OPTIONS, ITEM_ROLE_HINT } from '../utils/item-roles'
 
 export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   entity: 'product',
@@ -67,7 +70,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     //  Danh mục KHÁC của khóa quyền `product`: người thiếu `item_group.read` sẽ ăn 403, nên ẩn ô thay vì dựng ô hỏng.
     {
       key: 'item_group_id',
-      label: 'Phân loại',
+      label: ITEM_GROUP_LABEL,
       type: 'select',
       sourceUrl: '/api/item-groups',
       permission: { entity: 'item_group', action: 'read' },
@@ -83,9 +86,12 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     'Mã sản phẩm này có thể đang nằm trong đơn mua hàng và phiếu khảo sát cũ. Xóa rồi thì các phiếu đó mất tên sản phẩm.',
   chips: (p) => [
     ...(p.code ? [{ icon: Hash, text: p.code, tone: 'code' as const }] : []),
-    ...(p.item_group ? [{ icon: Tag, text: `Phân loại: ${p.item_group}` }] : []),
+    //  bao-CR-810 (L5): nhãn Loại mã ở đầu trang để thấy ngay mã đã đúng loại chưa.
+    ...(p.item_role_label ? [{ text: `Loại mã: ${p.item_role_label}` }] : []),
+    ...(p.item_group ? [{ icon: Tag, text: `${ITEM_GROUP_LABEL}: ${p.item_group}` }] : []),
     ...(p.unit ? [{ text: `ĐVT: ${p.unit}` }] : []),
-    ...(p.hh_code ? [{ icon: Boxes, text: `Thành phẩm: ${p.hh_code}` }] : []),
+    //  bao-CR-810 (N1): *Thành phẩm: X* làm tưởng chính mã này là thành phẩm; hai ô HH chỉ ghi vật tư dùng cho thành phẩm nào.
+    ...(p.hh_code ? [{ icon: Boxes, text: `Dùng cho: ${p.hh_code}` }] : []),
     {
       icon: p.is_active ? CircleCheck : CircleX,
       text: p.is_active ? 'Đang dùng' : 'Ngừng / Ẩn',
@@ -135,7 +141,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     },
     {
       key: 'item_group',
-      header: 'Phân loại',
+      header: ITEM_GROUP_LABEL,
       width: 150,
       sortable: true,
       cell: (p) => p.item_group || '—',
@@ -187,7 +193,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     fields: [
       { name: 'code', label: 'Mã hàng', type: 'text' },
       { name: 'name', label: 'Tên hàng', type: 'text' },
-      { name: 'item_group', label: 'Phân loại', type: 'text' },
+      { name: 'item_group', label: ITEM_GROUP_LABEL, type: 'text' },
       { name: 'unit', label: 'ĐVT', type: 'text' },
       { name: 'hh_code', label: 'Mã HH (sản phẩm)', type: 'text' },
       { name: 'hh_name', label: 'Tên SP (HH)', type: 'text' },
@@ -216,15 +222,40 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       },
     ],
   },
+  //  bao-CR-810 (biên bản 21/12/2026): ô Loại mã bắt buộc đứng đầu; ô Mã hàng và Phân loại hàng là ô tự vẽ (chuẩn hóa mã, báo trùng,
+  //  gợi ý mã kế tiếp, lọc phân loại theo loại mã). Trang Thêm thay lựa chọn Loại mã bằng bản bỏ *Chưa phân loại*
+  //  (`pages/product-create-page.tsx`); trang chi tiết giữ đủ sáu loại để mã cũ chưa phân loại vẫn lưu được.
   formFields: [
+    {
+      name: 'item_role',
+      label: 'Loại mã',
+      type: 'select',
+      required: true,
+      options: ITEM_ROLE_FORM_OPTIONS,
+      placeholder: 'Chọn loại mã',
+      hint: ITEM_ROLE_HINT,
+    },
+    {
+      name: 'item_group',
+      label: ITEM_GROUP_LABEL,
+      type: 'custom',
+      fitColumn: true,
+      defaultValue: '',
+      render: ({ control, name, disabled }) => (
+        <ProductItemGroupField control={control} name={name} disabled={disabled} />
+      ),
+    },
     {
       name: 'code',
       label: 'Mã hàng',
-      type: 'text',
+      type: 'custom',
       required: true,
       readonlyOnEdit: true,
-      placeholder: 'VD: SP001, VT002…',
-      hint: 'Mã hàng là định danh duy nhất (SKU). Không thể sửa sau khi tạo để tránh vỡ liên kết chứng từ.',
+      fitColumn: true,
+      defaultValue: '',
+      render: ({ control, name, disabled }) => (
+        <ProductCodeField control={control} name={name} disabled={disabled} />
+      ),
     },
     {
       name: 'name',
@@ -232,7 +263,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       type: 'text',
       required: true,
       placeholder: 'VD: Nhãn chai 500ml…',
-      hint: 'Tên hiển thị nội bộ của vật tư / bao bì / nguyên liệu.',
+      hint: 'Tên hiển thị nội bộ của mã: vật tư, bao bì, nguyên liệu hay thành phẩm.',
     },
     {
       name: 'invoice_name',
@@ -251,14 +282,6 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       hint: 'Mã đã gắn tên pháp lý thì đổi ở tab Pháp lý.',
     },
     {
-      name: 'item_group',
-      label: 'Phân loại',
-      type: 'select',
-      source: { url: '/api/item-groups', valueKey: 'name', labelKey: 'name' },
-      placeholder: 'Chọn phân loại',
-      searchable: true,
-    },
-    {
       name: 'unit',
       label: 'Đơn vị tính',
       type: 'select',
@@ -266,19 +289,23 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       placeholder: 'Chọn ĐVT',
       searchable: true,
     },
+    //  bao-CR-810 (N1): hai ô ghi vật tư này DÙNG CHO thành phẩm nào, không phải chỗ tạo mã thành phẩm. Vô nghĩa với chính thành
+    //  phẩm nên ẩn khi Loại mã là Thành phẩm (giá trị cũ vẫn gửi lên nguyên, chỉ là ẩn hiển thị).
     {
       name: 'hh_code',
-      label: 'Mã HH (thành phẩm)',
+      label: 'Dùng cho thành phẩm (mã)',
       type: 'text',
       placeholder: 'VD: TP-01…',
-      hint: 'Không bắt buộc, gõ tay: mã thành phẩm / hàng hóa tương ứng (thuộc tầng thành phẩm). Không liên kết tự động với mã nào khác.',
+      showWhen: (v) => String(v.item_role ?? '') !== FINISHED_ITEM_ROLE,
+      hint: 'Không bắt buộc. Vật tư này dùng cho thành phẩm nào; gõ tay, không tự nối với mã thành phẩm.',
     },
     {
       name: 'hh_name',
-      label: 'Tên Sản phẩm (HH)',
+      label: 'Dùng cho thành phẩm (tên)',
       type: 'text',
-      placeholder: 'Tên thành phẩm / hàng hóa…',
-      hint: 'Không bắt buộc, gõ tay. Hai ô Mã HH và Tên Sản phẩm (HH) cùng đi theo dòng hàng khi chọn mã này trong Đơn mua hàng.',
+      placeholder: 'Tên thành phẩm…',
+      showWhen: (v) => String(v.item_role ?? '') !== FINISHED_ITEM_ROLE,
+      hint: 'Không bắt buộc. Hai ô Dùng cho thành phẩm đi theo dòng hàng khi chọn mã này trong Đơn mua hàng.',
     },
     {
       name: 'specs',
@@ -297,6 +324,11 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       hint: 'Ngừng dùng sẽ ẩn khỏi ô chọn sản phẩm khi tạo đơn; dữ liệu cũ vẫn giữ nguyên.',
     },
   ],
+  //  Ô chọn giữ chuỗi ('1'); máy chủ nhận số nên đổi lại trước khi gửi.
+  buildPayload: (payload) =>
+    payload.item_role === '' || payload.item_role === undefined || payload.item_role === null
+      ? payload
+      : { ...payload, item_role: Number(payload.item_role) },
   renderFormHeader: (product) => <ProductImages key={product.id} productId={product.id} />,
   tabs: [
     {

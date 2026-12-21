@@ -53,8 +53,10 @@ Mã backend: `product`; danh mục dựng bằng `make_crud_router`: `/api/units
 | PATCH | `/api/product-brands/{oid}` | Sửa một dòng thương hiệu hàng hóa; chỉ ghi các ô gửi lên, ghi nhật ký. | `product.write` | `get_scoped` |  |
 | DELETE | `/api/product-brands/{oid}` | Xóa một dòng thương hiệu hàng hóa; danh mục có xóa mềm thì chỉ đánh dấu, đang được nơi khác dùng thì chặn. | `product.delete` | `get_scoped` |  |
 | GET | `/api/products` | Danh sách mã sản phẩm, có lọc số chính xác, tìm chữ, sắp xếp và phân trang; `with_total=false` bỏ câu đếm. | `product.read` |  | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
-| POST | `/api/products` | create product | `product.create` |  | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
+| POST | `/api/products` | Tạo một mã sản phẩm mới: mã tự bỏ khoảng trắng và viết hoa, loại mã bắt buộc (1 đến 5). | `product.create` |  | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
 | DELETE | `/api/products` | bulk delete products | `product.delete` | `apply_scope` | tự dò: v2 `dossier`, v2 `inventory`, v2 `procurement`, v2 `production` |
+| GET | `/api/products/code-check` | Kiểm một mã hàng sắp tạo: trả mã sau chuẩn hóa và mã đã có nếu trùng (kèm id, tên). | `product.create` | không lọc (mã là duy nhất cả bảng) | v2 `production` (trang Thêm sản phẩm, rời ô Mã hàng và lúc bấm Tạo) |
+| GET | `/api/products/code-suggestion` | Gợi ý mã kế tiếp theo tiền tố trội của các mã cùng phân loại (hoặc cùng loại mã); không suy ra được thì `code` null. | `product.create` | không lọc | v2 `production` (trang Thêm sản phẩm) |
 | GET | `/api/products/export` | Xuất Excel danh mục Sản phẩm theo đúng bộ lọc và thứ tự của danh sách (kể cả `item_role`, `has_active_bom`). | `product.export` | `apply_scope` |  |
 | GET | `/api/products/export/csv` | export products csv | `product.export` | `apply_scope` |  |
 | POST | `/api/products/import/csv` | import products csv | `product.import` |  |  |
@@ -81,6 +83,7 @@ Tất cả trả 400 với câu tiếng Việt trong `error.message` (duoc-CR-80
 | Đường | Khi nào |
 |---|---|
 | `PATCH /api/products/{pid}`, CSV, Excel | Đổi `code` của mã đã lưu; đổi đơn vị tồn (`stock_unit_id` hoặc chữ `unit`, kể cả về trống) khi mã đã có tồn hoặc biến động kho; `stock_unit_id`, `item_group_id`, `brand_id` không có thật; `item_role` ngoài bộ mã. Nhập Excel: các lỗi này thành LỖI TỪNG DÒNG (`sync_rejected`), lô vẫn chạy. Nhập CSV sản phẩm cũng vậy: dòng vi phạm bị từ chối riêng, thông điệp nêu *Từ chối N dòng*, các dòng khác vẫn ghi |
+| `POST /api/products` (bao-CR-810) | Mã trùng (không phân biệt hoa thường, so SAU khi bỏ khoảng trắng và viết hoa): 400, `error.code = "product_code_exists"`, `error.details = {id, code, name}` của mã có sẵn, câu *Mã hàng NAP0189 đã có: Nắp xanh. Mở mã đó để dùng lại, hoặc đặt mã khác.* Thiếu `item_role` hoặc gửi 0: nhận, mã vào *Chưa phân loại* (giao diện cũ thumua không gửi ô này); ô bắt buộc chỉ ở giao diện v2. `item_role` lạ: 422. Mã rỗng sau khi bỏ khoảng trắng hoặc dài quá 50 ký tự: 422 gọi đúng tên ô *Mã hàng* |
 | `POST /api/products/{pid}/status` | Không gửi trạng thái nào; chuyển sang trạng thái xấu hơn (ngưng, cần in lại, bỏ, thiếu giấy tờ) mà thiếu `note` |
 | `POST`, `PATCH /api/units`, CSV, Excel | Tên trùng khóa so (bỏ dấu, chữ thường, khoảng trắng); gốc thứ hai trong nhóm vật lý; `is_base` ở nhóm đếm / đóng gói hoặc hệ số khác 1; đơn vị đã dùng mà đổi hệ số đang có, đổi nhóm, bỏ cờ gốc. CSV chung bỏ riêng dòng vi phạm và nêu trong thông điệp |
 | `PATCH`, CSV, Excel của `/api/item-groups` | Đổi tên phân loại NL, hoặc đặt tên khác thành NL |
@@ -90,6 +93,14 @@ Tất cả trả 400 với câu tiếng Việt trong `error.message` (duoc-CR-80
 
 Ghi chú phạm vi `POST /api/products/{pid}/status`: gác `product.write` kể cả `legal_status` (chốt 11/12/2026, P6 tách khóa riêng). PATCH cũ KHÔNG nhận `biz_status`, `design_status`, `legal_status`; riêng `is_active` vẫn đồng bộ `biz_status`.
 
+**Luật tạo mã mới (bao-CR-810, biên bản đánh giá 21/12/2026).** Chỉ áp cho `POST /api/products` (schema `ProductCreateRequest`):
+mã bỏ mọi khoảng trắng rồi viết hoa (gạch ngang của mã kế toán giữ nguyên); `item_role` bắt buộc, nhận 1 đến 5. Bộ nạp dữ liệu Misa
+vẫn dùng `ProductCreate` (mã giữ nguyên, loại mã tùy chọn); mã đã có trong DB không đổi. Mã mới có phân loại *NL* hoặc bắt đầu
+*NL* rồi dấu cách (*NL NK*, *NL Icare*, *NL Nhập khẩu*) thì máy đặt loại mã Nguyên liệu; mã cũ vẫn theo luật đúng chữ *NL*.
+Gợi ý mã (`code-suggestion`): tiền tố là phần chữ đứng đầu chiếm từ 60% số mã trong phạm vi (ít nhất ba mã dạng chữ liền rồi số
+liền), số kế tiếp giữ độ rộng của mã lớn nhất và nhảy qua mọi mã đã có; mã gợi ý không được giữ chỗ.
+Giao diện cũ `frontend/` (thumua) tạo mã qua cùng đường này mà KHÔNG gửi `item_role`: máy chủ vẫn nhận, mã vào *Chưa
+phân loại*. Ô Loại mã bắt buộc chỉ nằm ở giao diện v2.
 
 ## 4. Bộ lọc danh sách
 

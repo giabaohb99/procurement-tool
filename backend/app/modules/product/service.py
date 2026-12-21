@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.audit import record
 from app.core.crud import commit_or_conflict
 
+from .code_rules import find_product_by_code
 from .model import Product
 from .schema import ProductCreate, ProductUpdate
 
@@ -45,9 +46,19 @@ def get_product(db: Session, pid: int) -> Product:
     return obj
 
 
+class DuplicateProductCodeError(HTTPException):
+    """bao-CR-810 (N3): mã đã có. Vẫn là `HTTPException(400)` để bộ nạp dữ liệu, script bắt như cũ; đường HTTP tạo mã bắt riêng
+    để trả kèm mã, tên, id của mã có sẵn (giao diện hiện liên kết *Mở mã này*)."""
+
+    def __init__(self, existing: Product):
+        super().__init__(400, f"Mã hàng {existing.code} đã có: {existing.name}. Mở mã đó để dùng lại, hoặc đặt mã khác.")
+        self.existing = existing
+
+
 def create_product(db: Session, data: ProductCreate, user_id: int) -> Product:
-    if db.query(Product).filter(Product.code == data.code).first():
-        raise HTTPException(400, "Mã sản phẩm đã tồn tại")
+    existing = find_product_by_code(db, data.code)
+    if existing is not None:
+        raise DuplicateProductCodeError(existing)
     obj = Product(**data.model_dump(exclude_unset=True), created_by=user_id, updated_by=user_id)
     db.add(obj)
     db.commit()

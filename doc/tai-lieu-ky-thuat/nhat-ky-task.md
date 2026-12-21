@@ -114,6 +114,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-san-pham-tao-ma | Sản phẩm: tạo mã mới phải chọn loại mã, mã chuẩn hóa, báo trùng có đường mở mã cũ
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Sản phẩm
+
+Sửa năm điểm của màn **Sản phẩm và Vật tư** theo biên bản đánh giá từ góc người dùng, chủ dự án đồng ý làm trước buổi demo. Trang **Thêm sản phẩm** có ô **Loại mã** bắt buộc đứng đầu (không còn lựa chọn *Chưa phân loại*), trang chi tiết sửa được loại mã; mã cũ *Chưa phân loại* vẫn mở và lưu bình thường. Hai ô Mã HH, Tên Sản phẩm (HH) đổi tên thành **Dùng cho thành phẩm** (mã, tên), tự ẩn khi loại mã là Thành phẩm; nhãn đầu trang đổi thành *Dùng cho*. Mã mới tự viết hoa, bỏ mọi khoảng trắng ở cả màn hình lẫn máy chủ; dưới ô có gợi ý mã kế tiếp khi nhóm có tiền tố chung, không đoán thì không hiện; bấm tạo phải xác nhận vì mã không sửa được sau khi tạo. Mã trùng báo ngay dưới ô kèm tên mã cũ và nút mở mã đó; máy chủ trả lỗi trùng kèm mã và id. Lỗi kiểu *Request failed with status code 502* ở lớp gọi API dùng chung nay ra câu tiếng Việt dễ hiểu. Ô phân loại đổi tên thống nhất là **Phân loại hàng** (menu, tiêu đề, ô), lọc theo loại mã đã chọn và bỏ hai mục cờ hàng sẵn kho nhà cung cấp; luật tự gán Nguyên liệu nay khớp cả họ nhóm bắt đầu bằng NL nhưng chỉ cho mã mới. Bài hướng dẫn **Danh sách Sản phẩm và Vật tư** bổ sung chỗ chọn loại mã, luật đặt mã và hai câu báo lỗi (chưa nạp lên dev). Không tạo migration, không chạy sửa dữ liệu cũ.
+Còn lại: máy chủ vẫn nhận mã thiếu loại mã (vào Chưa phân loại) để giao diện cũ thumua tạo mã không gãy; vài màn ngoài phần Sản phẩm (thu mua, hồ sơ, nhập dữ liệu, quyền) còn chữ *Phân loại VTBB*; dữ liệu cũ chưa phân loại và nhóm NL chưa gán Nguyên liệu để chủ dự án quyết cách sửa.
+Mã nguồn: backend/app/modules/product (code_rules.py, schema.py, service.py, controller.py, sync_rules.py), backend/app/modules/catalog/item_group_rules.py, frontend-v2/src/modules/production (components/product-code-field.tsx, components/product-item-group-field.tsx, config/product-crud.tsx, pages/product-create-page.tsx, utils/), frontend-v2/src/shared/crud, frontend-v2/src/core/api/response-envelope.ts, backend/scripts/seed_help_san_pham_man_hinh_cr824.py
+Kiểm: test/backend/test_tao_ma_san_pham_cr810.py, vitest src/modules/production
+
 ## bao-CR-810-lo-han-dung-so-seri-thiet-ke-02 | Kho: thiết kế lô, hạn dùng bản 0.2 sau rà
 - status: xong
 - date: 2026-12-21

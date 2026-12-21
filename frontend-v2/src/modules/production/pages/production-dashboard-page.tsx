@@ -142,7 +142,7 @@ export function ProductionDashboardPage() {
         {canItemGroup && (
           <StatCard
             icon={Layers}
-            label="Phân loại VTBB"
+            label="Phân loại hàng"
             value={kpi?.item_group_total ?? 0}
             hint="Nhóm vật tư / bao bì / nguyên liệu"
             loading={isLoading}
@@ -226,7 +226,7 @@ export function ProductionDashboardPage() {
           {canItemGroup && (
             <ShortcutTile
               icon={Layers}
-              label="Phân loại VTBB"
+              label="Phân loại hàng"
               description="Nhóm vật tư, bao bì, nguyên liệu"
               path={appRoutes.production.itemGroups}
             />

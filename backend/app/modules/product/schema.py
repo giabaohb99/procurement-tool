@@ -1,11 +1,13 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.core.code_format import NewCode
 from app.core.required_name import required_name
 from app.core.product_codes import ItemRole, ProductBizStatus, ProductDesignStatus, ProductLegalStatus
 from app.modules.employee.field_limits import Str25, Str50, Str100, Str255, Str500
+
+from .code_rules import normalize_product_code
 
 
 class ProductBase(BaseModel):
@@ -33,6 +35,50 @@ class ProductCreate(ProductBase):
     track_lot: bool | None = None
     shelf_life_days: int | None = Field(None, ge=0, le=36500)
     design_note: Str500 | None = None
+
+
+class ProductCreateRequest(ProductCreate):
+    """Thân của `POST /api/products` (bao-CR-810, biên bản 21/12/2026): mã chuẩn hóa; loại mã bắt buộc ở giao diện v2, máy chủ nhận thiếu (Chưa phân loại).
+
+    Chỉ đường HTTP tạo mã dùng lớp này. Bộ nạp dữ liệu Misa vẫn dùng `ProductCreate` (mã giữ nguyên như phần mềm kế toán,
+    loại mã có thể bỏ trống). Mã đã có trong DB không bao giờ đi qua đây nên không bị đổi.
+    """
+
+    code: Str50 = Field(title="Mã hàng")
+    #  Loại mã bắt buộc ở giao diện v2; máy chủ vẫn nhận thiếu / 0 (Chưa phân loại) vì giao diện cũ thumua (frontend/,
+    #  đang chạy prod) tạo mã không gửi ô này — chặn ở đây là gãy việc tạo mã bên đó. Giá trị lạ vẫn 422.
+    item_role: ItemRole = Field(default=ItemRole.UNCLASSIFIED, title="Loại mã")
+
+    @field_validator("code", mode="before")
+    @classmethod
+    def _normalize_code(cls, value):
+        #  Bỏ mọi khoảng trắng (đầu, cuối, giữa) rồi viết hoa; trần 50 ký tự tính SAU khi bỏ.
+        return normalize_product_code(value) if isinstance(value, str) else value
+
+    @field_validator("code")
+    @classmethod
+    def _require_code(cls, value: str) -> str:
+        if not value:
+            raise ValueError("Mã hàng là bắt buộc")
+        return value
+
+
+class ProductCodeCheckOut(BaseModel):
+    """Kết quả kiểm mã khi tạo mới: mã sau chuẩn hóa và mã đã có (nếu trùng)."""
+
+    code: str
+    exists: bool
+    product_id: int | None = None
+    product_code: str = ""
+    product_name: str = ""
+
+
+class ProductCodeSuggestionOut(BaseModel):
+    """Mã kế tiếp gợi ý theo phân loại hoặc loại mã; `code` null khi không suy ra được tiền tố."""
+
+    code: str | None = None
+    prefix: str | None = None
+    basis: str | None = None
 
 
 class ProductUpdate(BaseModel):

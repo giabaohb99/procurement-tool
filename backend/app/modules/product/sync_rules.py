@@ -9,7 +9,7 @@ Việc làm (theo thứ tự):
 2. Đổi tên đơn vị / phân loại: lan chữ xuống cột chữ của mọi mã đang trỏ tới id đó.
 3. Với mỗi mã mới hoặc đã sửa: chặn đổi `code`; `biz_status` <-> `is_active`; `item_group_id` <-> `item_group`;
    `stock_unit_id` <-> `unit` (kèm chặn đổi đơn vị tồn khi đã có tồn / biến động kho); `brand_id` phải có thật;
-   `item_role` thuộc bộ mã và phân loại NL thì ép 2; dựng lại `search_text`.
+   `item_role` thuộc bộ mã và phân loại NL thì ép 2 (mã mới: cả họ `NL ...`, bao-CR-810); dựng lại `search_text`.
 
 Hiệu năng: bộ nghe chạy ở MỌI flush của cả hệ, nên thoát ngay khi phiên không có `Product`, `Unit`, `ItemGroup`;
 bảng tra tên -> id để trong `session.info` (dựng một lần cho cả lô nhập Excel, bỏ khi commit / rollback).
@@ -26,7 +26,7 @@ from sqlalchemy import event, inspect, select
 from sqlalchemy.orm import Session
 
 from app.core.product_codes import ItemRole, ProductBizStatus
-from app.modules.catalog.item_group_rules import check_item_group_rename, is_nl_group_name
+from app.modules.catalog.item_group_rules import check_item_group_rename, is_material_group_name, is_nl_group_name
 from app.modules.catalog.model import ItemGroup, Unit
 from app.modules.catalog.name_key import normalize_name_key
 
@@ -258,8 +258,11 @@ def _sync_one(session: Session, prod: Product, is_new: bool, lk_get) -> None:
     role = prod.item_role
     if role is not None and role not in _VALID_ROLES:
         raise HTTPException(400, f"Loại mã không hợp lệ: {role}")
-    if is_nl_group_name(prod.item_group) and role != ItemRole.MATERIAL:
-        prod.item_role = int(ItemRole.MATERIAL)                        # phân loại NL thì loại mã 2
+    #  Phân loại NL thì loại mã 2. bao-CR-810: mã TẠO MỚI còn khớp cả họ *NL NK*, *NL Icare*...; mã cũ giữ luật đúng chữ NL
+    #  (không lặng lẽ đổi loại của mã cũ khi có người sửa ô khác).
+    in_material_group = is_nl_group_name(prod.item_group) or (is_new and is_material_group_name(prod.item_group))
+    if in_material_group and role != ItemRole.MATERIAL:
+        prod.item_role = int(ItemRole.MATERIAL)
     if not is_new:
         _check_stock_flag_change_allowed(session, prod)
 

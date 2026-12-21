@@ -186,9 +186,12 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
       //  trong chính lần sửa này, nên lấy bộ ô của bản ghi cũ là quy đổi nhầm.
       const fields = resolveFormFields(config.formFields, values)
       const payload = toApiPayload(fields, values)
+      const finalPayload = config.buildPayload ? config.buildPayload(payload, item) : payload
+      //  bao-CR-810: hỏi lại trước khi tạo (nằm trong `once` nên bấm đúp lúc hộp đang mở không sinh lệnh thứ hai).
+      if (isCreate && config.confirmBeforeCreate && !(await config.confirmBeforeCreate(finalPayload))) return
       const saved = await saveMutation.mutateAsync({
         id: item ? (item[idKey] as string | number) : undefined,
-        values: config.buildPayload ? config.buildPayload(payload, item) : payload,
+        values: finalPayload,
       })
 
       //  Tạo xong thì đi tiếp sang chính bản ghi vừa tạo, KHÔNG ở lại form rỗng:
