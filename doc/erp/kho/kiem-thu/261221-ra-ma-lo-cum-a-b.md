@@ -156,7 +156,25 @@ chụp dev ở `../du-lieu/261221-nhan-hang-nhieu-lo/`.
 
 | # | Kết luận | Ai làm | Khi nào |
 |---|---|---|---|
-| G1 | Làm gợi ý lô cũ | Agent 2 | Sau demo. Lúc demo gõ số lô mới |
+| G1 | Làm gợi ý lô cũ | Agent 2 | **ĐẠT** 1b2b2f920, còn một điểm sau (G1a) |
 | G2 | Theo thiết kế: chữ nhắc dưới ô, không chặn *Xác nhận* (luật chung không chặn) | Agent 2 | **Xong** 05a064e4d; dòng có số mà trống số lô cũng chỉ nhắc |
 | G3 | Để vậy | | |
 | G4 | Đưa khối *Các lần nhận* ra ngoài vùng cuộn ngang | Agent 2 | **ĐẠT** 05a064e4d (khối chi tiết dính trái, rộng bằng phần nhìn thấy). Ảnh dev 1024: `../du-lieu/261221-nhan-hang-nhieu-lo/chi-tiet-lan-nhan-lo-1024-sau-g4.jpg`, lô và hai nút cùng trong tầm nhìn |
+
+**Rà G1 (1b2b2f920, Agent 2):** `GET /api/stock/lots` thêm `supplier_code`; hộp *Ghi lần nhận* gợi ý lô cũ của mã theo nhà cung
+cấp của đơn, gõ trùng thì điền sẵn hai ngày, gõ ngày khác ngày đã lưu thì nhắc *máy giữ ngày cũ*.
+
+- Khóa nhà cung cấp khớp `_lot_parts`: cùng `Supplier.code == po.supplier_code` (cột `code` là unique nên `.scalar()` không
+  vỡ), đơn không có mã nhà cung cấp thì cả hai cùng lấy lô không nhà cung cấp (`coalesce(supplier_id, 0) = 0`). Hộp chỉ có một
+  chỗ gọi (`receiving-detail-page.tsx`), có truyền `po.supplier_code`.
+- So trùng số lô như `_find_lot` (bỏ khoảng trắng hai đầu, không phân biệt hoa thường). Gõ dần từng chữ: khớp lô cũ thì điền
+  ngày, gõ tiếp sang số khác mà hai ngày chưa sửa thì xóa lại, không để lô mới mang nhầm ngày lô cũ.
+- Lô cũ chỉ có hạn dùng, người dùng đã chọn ngày sản xuất: máy chủ điền ngày sản xuất đang trống, giữ hạn cũ; hộp nhắc đúng
+  phần hạn dùng.
+- Kiểm: ba tệp bài lô máy chủ 32 đạt (có bài lọc theo nhà cung cấp mới); ruff sạch; typecheck 0; vitest `receipt-lots`,
+  `receipt-record-dialog` 38 đạt.
+
+| # | Điểm | Đề nghị | Trước demo |
+|---|---|---|---|
+| G1a | Hộp hỏi `/lots` một lần, không gửi `q`, trần 50 lô xếp hạn gần trước. Mã có hơn 50 lô của cùng nhà cung cấp thì các lô hạn xa (thường là lô vừa nhận gần đây, đúng lô hay giao bù) bị cắt: không gợi ý, không nhắc *giữ ngày cũ*, quay lại đúng lỗi G1 | Danh sách trả đủ 50 lô thì hỏi thêm một lần theo số lô đang gõ (`q`, chờ người dùng ngừng gõ) và so trùng trên kết quả đó | Không: dữ liệu lô mới bắt đầu, chưa mã nào gần 50 lô |
+| G1b | Lô do người khác tạo mà chưa có dòng sổ (vd tạo ở phiếu nháp) không hiện trong `/lots` (luật *lô có dòng sổ hoặc do mình tạo*), nhưng `ensure_lots` vẫn tìm thấy và giữ ngày cũ của lô đó | Để vậy: ca hiếm, luật hiện lô là chủ ý (không lộ lô người khác đang nháp) | Không |
