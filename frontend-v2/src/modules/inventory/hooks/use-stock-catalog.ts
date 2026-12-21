@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { queryKeys } from '@/shared/constants/query-keys'
 import { stockApi } from '../api/stock-api'
 import { stockCatalogApi } from '../api/stock-catalog-api'
+import type { StockReasonPatch } from '../types/stock-doc'
 
 /** Danh mục nền đổi rất thưa — giữ 5 phút. */
 const CATALOG_STALE_TIME = 5 * 60 * 1000
@@ -64,15 +65,15 @@ export function useStockReasons(docType?: number, { enabled = true }: Enabled = 
 }
 
 /**
- * Sửa ngăn đi / ngăn đến của một loại nhập xuất (`warehouse.write`). Lưu xong dọn mọi khóa `stock-reasons` để ô chọn ở phiếu kho
- * lấy ngăn mới cho lần lưu sau.
+ * Sửa một loại nhập xuất (`warehouse.write`): ngăn đi / ngăn đến, tên, mô tả, ngừng dùng / dùng lại; chỉ gửi ô đổi. Lưu xong dọn
+ * mọi khóa `stock-reasons` để ô chọn ở phiếu kho lấy bản mới (loại ngừng dùng tự ẩn).
  */
-export function useUpdateReasonBins() {
+export function useUpdateReason() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, from, to }: { id: number; from: number | null; to: number | null }) =>
-      stockApi.updateReasonBins(id, { from_sub_kind: from, to_sub_kind: to }),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockReasonsAll() }),
+    mutationFn: ({ id, ...payload }: StockReasonPatch & { id: number }) => stockApi.updateReason(id, payload),
+    //  Trả promise: mutateAsync chờ danh sách tải lại, nút Ngừng dùng / Dùng lại đổi chữ rồi mới bấm tiếp được.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockReasonsAll() }),
   })
 }
 

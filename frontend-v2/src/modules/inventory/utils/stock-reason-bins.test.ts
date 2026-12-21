@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { fromBinLabel, reasonBinErrors, toBinLabel } from './stock-reason-bins'
+import { fromBinLabel, reasonBinErrors, reasonExample, reasonTextErrors, toBinLabel } from './stock-reason-bins'
 
 /** Chữ ô trống và luật ngăn của loại nhập xuất (A1 19/12, cùng luật `PATCH /api/stock/reasons/{id}`). */
 describe('stock reason bins', () => {
@@ -19,5 +19,20 @@ describe('stock reason bins', () => {
     expect(reasonBinErrors(3, 3, 3)).toEqual(['Ngăn đi và ngăn đến không được trùng nhau'])
     expect(reasonBinErrors(3, null, null)).toEqual([])
     expect(reasonBinErrors(3, 2, 1)).toEqual([])
+  })
+
+  it('builds the example sentence from the picked bins for each doc type', () => {
+    expect(reasonExample(3, 3, 1)).toBe('Ví dụ: lập phiếu 10 chai ở kho Agama thì trừ 10 ở ngăn Lỗi, cộng 10 vào ngăn Dùng được cùng kho.')
+    expect(reasonExample(3, null, null)).toContain('ngăn người lập chọn (chưa chọn là Dùng được), cộng 10 vào kho đến người lập chọn.')
+    expect(reasonExample(2, 5, null)).toContain('trừ 10 ở ngăn Chờ hủy, 10 chai ra khỏi kho.')
+    expect(reasonExample(1, null, null)).toContain('cộng 10 vào kho, vào ngăn theo tình trạng từng dòng hàng.')
+    expect(reasonExample(4, 2, null)).toContain('tăng hoặc giảm 10 ở ngăn Chờ kiểm.')
+  })
+
+  it('blocks an empty or too long name and a too long description', () => {
+    expect(reasonTextErrors('  ', '')).toEqual(['Tên không được để trống'])
+    expect(reasonTextErrors('a'.repeat(101), '')).toEqual(['Tên tối đa 100 ký tự'])
+    expect(reasonTextErrors(' Tên ', 'a'.repeat(256))).toEqual(['Mô tả tối đa 255 ký tự'])
+    expect(reasonTextErrors('a'.repeat(100), ' '.repeat(300))).toEqual([])
   })
 })

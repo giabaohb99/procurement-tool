@@ -15,9 +15,9 @@ import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { StockReasonDialog } from '../components/stock-reason-dialog'
+import { StockReasonFlow } from '../components/stock-reason-flow'
 import { useStockReasons } from '../hooks/use-stock-catalog'
 import type { StockReason } from '../types/stock-doc'
-import { fromBinLabel, toBinLabel } from '../utils/stock-reason-bins'
 import {
   filterStockReasons,
   isFilteringStockReasons,
@@ -42,7 +42,7 @@ const COLUMNS: DataTableColumn<StockReason>[] = [
       <span className="inline-flex flex-wrap items-center gap-1.5">
         {r.name}
         {r.bins_locked && (
-          <Badge className={TONE_CLASS.progress} title="Loại máy dựa vào: ngăn chỉ xem">
+          <Badge className={TONE_CLASS.progress} title="Loại máy dựa vào: chỉ xem">
             Hệ thống
           </Badge>
         )}
@@ -51,16 +51,11 @@ const COLUMNS: DataTableColumn<StockReason>[] = [
   },
   { key: 'doc_type', header: 'Loại phiếu', width: 120, cell: (r) => r.doc_type_label },
   {
-    key: 'from_bin',
-    header: 'Ngăn đi',
-    width: 150,
-    cell: (r) => <span className={r.from_sub_kind ? undefined : 'text-muted-foreground'}>{fromBinLabel(r)}</span>,
-  },
-  {
-    key: 'to_bin',
-    header: 'Ngăn đến',
-    width: 180,
-    cell: (r) => <span className={r.to_sub_kind ? undefined : 'text-muted-foreground'}>{toBinLabel(r)}</span>,
+    key: 'flow',
+    header: 'Hàng đi thế nào',
+    width: 300,
+    wrap: true,
+    cell: (r) => <StockReasonFlow reason={r} />,
   },
   {
     key: 'status',
@@ -78,7 +73,8 @@ const COLUMNS: DataTableColumn<StockReason>[] = [
 
 /**
  * Danh mục Loại nhập xuất (bao-CR-810 plan 261219 mục 11, A1 duyệt 19/12): xem loại nào lấy hàng ở ngăn nào, đưa vào ngăn nào.
- * Không cột Thao tác (luật D16): bấm dòng mở hộp chi tiết; người có `warehouse.write` sửa hai ô ngăn ở đó.
+ * Không cột Thao tác (luật D16): bấm dòng mở hộp chi tiết; người có `warehouse.write` sửa ngăn, tên, mô tả và ngừng dùng ở đó
+ * (loại hệ thống chỉ xem). Không xóa thật, không thêm loại mới ở đây.
  */
 export function StockReasonListPage() {
   const { can } = usePermission()

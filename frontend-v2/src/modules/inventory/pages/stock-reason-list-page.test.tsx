@@ -92,7 +92,9 @@ describe('StockReasonListPage', () => {
     expect(within(dialog).getByText('Chờ kiểm')).toBeInTheDocument()
     expect(within(dialog).getByText('Đổi ngăn chỉ áp cho lần lưu phiếu sau; phiếu đã lưu giữ nguyên ngăn cũ.')).toBeInTheDocument()
     expect(within(dialog).queryByRole('combobox')).toBeNull()
+    expect(within(dialog).queryByRole('textbox')).toBeNull()
     expect(within(dialog).queryByRole('button', { name: 'Lưu' })).toBeNull()
+    expect(within(dialog).queryByRole('button', { name: 'Ngừng dùng' })).toBeNull()
   })
 
   it('warehouse.write edits the bins once; the same bin on both sides is blocked before sending', async () => {
@@ -111,7 +113,7 @@ describe('StockReasonListPage', () => {
     await user.click(screen.getByRole('option', { name: 'Lỗi' }))
     await user.dblClick(within(dialog).getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
-    expect(apiPatch).toHaveBeenCalledWith('/api/stock/reasons/2', { from_sub_kind: 3, to_sub_kind: 1 })
+    expect(apiPatch).toHaveBeenCalledWith('/api/stock/reasons/2', { from_sub_kind: 3 })    // chỉ gửi ô đổi
   })
 
   it('a system reason shows the badge and read-only bins even for an editor', async () => {
@@ -124,10 +126,12 @@ describe('StockReasonListPage', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Loại hệ thống')).toBeInTheDocument()
     expect(
-      within(dialog).getByText('Loại hệ thống, không đổi ngăn ở đây; cần đổi thì báo quản trị hệ thống.'),
+      within(dialog).getByText(/Loại hệ thống, chỉ xem: không đổi ngăn, tên hay ngừng dùng ở đây/),
     ).toBeInTheDocument()
     expect(within(dialog).queryByRole('combobox')).toBeNull()
+    expect(within(dialog).queryByRole('textbox')).toBeNull()
     expect(within(dialog).queryByRole('button', { name: 'Lưu' })).toBeNull()
+    expect(within(dialog).queryByRole('button', { name: 'Ngừng dùng' })).toBeNull()
   })
 
   //  Chủ dự án báo 19/12: không có ô tìm / lọc, và hai trạng thái nhìn như nhau.
@@ -159,5 +163,83 @@ describe('StockReasonListPage', () => {
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getAllByRole('combobox')).toHaveLength(1)
     expect(within(dialog).getByText('Ra khỏi kho')).toBeInTheDocument()
+  })
+
+  //  A1 giao 21/12: một cột Hàng đi thế nào, câu ví dụ theo ngăn, sửa tên / mô tả, Ngừng dùng / Dùng lại.
+  it('shows one flow column with bin badges instead of two bin columns', async () => {
+    renderPage()
+    const row = (await screen.findByText('DOI_LO')).closest('tr') as HTMLElement
+    expect(within(row).getByText('Chờ kiểm')).toBeInTheDocument()
+    expect(within(row).getByText('Dùng được')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /Hàng đi thế nào/ })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: /Ngăn đi/ })).toBeNull()
+  })
+
+  it('the example sentence follows the bins being picked', async () => {
+    const user = userEvent.setup()
+    granted = new Set(['warehouse.read', 'warehouse.write'])
+    renderPage()
+    await user.click(await screen.findByText('DOI_LO'))
+    const dialog = await screen.findByRole('dialog')
+    const example = within(dialog).getByTestId('reason-example')
+    expect(example).toHaveTextContent('trừ 10 ở ngăn Chờ kiểm, cộng 10 vào ngăn Dùng được cùng kho.')
+    await user.click(within(dialog).getByLabelText('Ngăn đi'))
+    await user.click(screen.getByRole('option', { name: 'Lỗi' }))
+    expect(example).toHaveTextContent('trừ 10 ở ngăn Lỗi, cộng 10 vào ngăn Dùng được cùng kho.')
+  })
+
+  it('edits name and description, trims them, and blocks an empty name before sending', async () => {
+    const user = userEvent.setup()
+    granted = new Set(['warehouse.read', 'warehouse.write'])
+    apiPatch.mockResolvedValue(ROWS[2])
+    renderPage()
+    await user.click(await screen.findByText('CHUYEN_TH'))
+    const dialog = await screen.findByRole('dialog')
+    const name = within(dialog).getByLabelText('Tên')
+    await user.clear(name)
+    await user.type(name, '   ')
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Tên không được để trống')
+    expect(apiPatch).not.toHaveBeenCalled()
+    await user.clear(name)
+    await user.type(name, ' Chuyển sang thương hiệu khác ')
+    await user.type(within(dialog).getByLabelText('Mô tả'), 'Đổi nhãn hàng cùng kho')
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }))
+    await waitFor(() =>
+      expect(apiPatch).toHaveBeenCalledWith('/api/stock/reasons/3', {
+        name: 'Chuyển sang thương hiệu khác',
+        description: 'Đổi nhãn hàng cùng kho',
+      }),
+    )
+  })
+
+  it('stops and resumes a reason without deleting it, once per double click', async () => {
+    const user = userEvent.setup()
+    granted = new Set(['warehouse.read', 'warehouse.write'])
+    apiPatch.mockImplementation(async () => {
+      apiGet.mockResolvedValue({ total: ROWS.length, items: ROWS.map((r) => (r.id === 3 ? { ...r, is_active: false } : r)) })
+      return { ...ROWS[2], is_active: false }
+    })
+    renderPage()
+    await user.click(await screen.findByText('CHUYEN_TH'))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/không hiện ở ô chọn khi lập phiếu và máy chặn phiếu mới dùng nó/)).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Xóa/ })).toBeNull()
+    await user.dblClick(within(dialog).getByRole('button', { name: 'Ngừng dùng' }))
+    expect(await within(dialog).findByRole('button', { name: 'Dùng lại' })).toBeInTheDocument()
+    expect(apiPatch).toHaveBeenCalledTimes(1)
+    expect(apiPatch).toHaveBeenCalledWith('/api/stock/reasons/3', { is_active: false })
+  })
+
+  it('an inactive reason offers Dùng lại', async () => {
+    const user = userEvent.setup()
+    granted = new Set(['warehouse.read', 'warehouse.write'])
+    apiGet.mockResolvedValue({ total: 1, items: [reason({ id: 9, code: 'NHAP_MAU', is_active: false, is_system: false })] })
+    apiPatch.mockResolvedValue(reason({ id: 9, code: 'NHAP_MAU' }))
+    renderPage()
+    await user.click(await screen.findByText('NHAP_MAU'))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Dùng lại' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledWith('/api/stock/reasons/9', { is_active: true }))
   })
 })
