@@ -121,8 +121,8 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 - tag: Kho
 
 Công cụ `office_read` resource `inventory` (Trợ lý web, bot, cổng MCP) còn gọi màn Tồn kho cũ `/inventory/stock` đã bỏ. Nay gọi đúng route màn Tồn kho mới `GET /api/stock/lookup`: quyền đọc chuyển từ `inventory` sang `stock` như màn web, phạm vi *của mình* theo kho được giao, tiền che khi thiếu `stock_value`. Bộ lọc mới: `mode` (item mỗi mã một dòng, sub mỗi mã mỗi kho con), `q` (nhận cả `product_code`, `product_name` cũ), `warehouse_code` (mã kho vật lý hoặc kho con), `company_id`, `item_group`, `item_role`, `brand_id`, `short`, `defect`, `pending_qc`; bỏ `qty_status`. Link danh sách `/inventory/lookup`, mỗi dòng có `url` tới `/inventory/items/<mã>`. Cẩm nang `95-kho.md` viết lại theo bộ lọc và cột mới; trên hệ đang chạy cần chạy `publish_handbook_update.py --only kho` để trợ lý thấy bản mới.
-Mã nguồn: `backend/app/modules/assistant/tools/erp_read_tool.py`, `backend/app/modules/ai_skill/seed_handbook/95-kho.md`, `doc/agent-hub/06-cong-mcp.md`, `test/backend/test_assistant_doc_phieu_van_phong_kh_ai2_3.py`
-Kiểm: ruff sạch; pytest bài công cụ + cẩm nang + sáu bài canh cửa MCP 133 đạt; kiem_tai_lieu 0 mới.
+Mã nguồn: `backend/app/modules/assistant/tools/erp_read_tool.py`, `backend/app/modules/ai_skill/seed_handbook/95-kho.md`, `doc/agent-hub/06-cong-mcp.md`, `test/backend/test_assistant_doc_phieu_van_phong_kh_ai2_3.py`; lượt 2: bảng quy route thumua `usage_profile/route_pattern.py` đổi `inventory` sang `inventory/lookup` (số thống kê cũ giữ khóa cũ), `test_thu_su_kien_thumua_cr649.py`
+Kiểm: lượt 2 ruff sạch, bốn bài usage_profile 131 đạt 1 bỏ qua; ruff sạch; pytest bài công cụ + cẩm nang + sáu bài canh cửa MCP 133 đạt; kiem_tai_lieu 0 mới.
 
 ---
 
