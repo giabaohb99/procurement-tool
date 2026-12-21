@@ -30,6 +30,7 @@ from app.modules.purchase_order.model import STATUS_AFTER_APPROVE, PODelivery, P
 from app.modules.stock import po_receipt_sync
 from app.modules.stock.model import PoReceiptDelta, StockDoc, StockDocLine, StockReason
 from app.modules.stock.receipt_brand import NO_BRAND_RECEIPT_LABEL
+from app.modules.stock.rules import not_ordered_text
 
 logger = logging.getLogger("app.goods_receipt.receiving")
 
@@ -506,7 +507,7 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
         raise
     warnings = []
     if item.progress_status == PROG_NOT_ORDERED:
-        warnings.append("Dòng chưa tới Đã đặt hàng")
+        warnings.append(not_ordered_text(item.product_code or ""))
     total = sum((_dec(d.received_qty) for d in view.deliveries.get(item.id, [])), ZERO) + qty
     if total > _dec(item.qty_order):
         warnings.append(f"Tổng nhận {_fmt(total)} vượt SL đặt {_fmt(_dec(item.qty_order))}")
@@ -581,7 +582,9 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
            f"Ghi lần nhận {_fmt(qty)} mã {item.product_code} lần giao {delivery_no}, kho {warehouse.code}, phiếu "
            f"{doc.doc_no or doc.code}", doc_code=po.code, parent=(LOG_PARENT, delivery_id))
     return {"delivery_id": delivery_id, "doc_id": doc_id, "doc_no": doc.doc_no or doc.code, "posted": True,
-            "warnings": warnings + _issue_texts(db, user, doc_id, result.warnings), "sync_errors": sync_errors}
+            #  Câu trùng (vd chưa tới Đã đặt hàng báo cả ở đây lẫn ở luật 12 của phiếu) chỉ giữ một lần.
+            "warnings": list(dict.fromkeys(warnings + _issue_texts(db, user, doc_id, result.warnings))),
+            "sync_errors": sync_errors}
 
 
 def _issue_texts(db: Session, user, doc_id: int, issues) -> list[str]:

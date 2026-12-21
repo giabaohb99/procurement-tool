@@ -76,10 +76,16 @@ export function buildWarehouseOptionLabeler(list: readonly LabeledWarehouse[]): 
 
 /**
  * Nhãn kho ở màn nhận hàng (N4): *Kho vật lý › Kho con*. Máy chủ trả `parent_name` cho mọi kho (Agent 4, aee00385d); kho không
- * có cha trả chuỗi rỗng nên chỉ ghi tên. Kho lỗi ghi thêm đuôi.
+ * có cha trả chuỗi rỗng nên chỉ ghi tên. Kho vật lý chỉ ghi tên của nó, không kèm *Kho tổng ›* (soát dev 21/12). Kho lỗi ghi
+ * thêm đuôi.
  */
-export function receivingWarehouseLabel(w: { name: string; parent_name?: string | null; is_defect?: boolean }): string {
-  const base = siteSubLabel(w.parent_name, w.name)
+export function receivingWarehouseLabel(w: {
+  name: string
+  parent_name?: string | null
+  is_defect?: boolean
+  is_site?: boolean
+}): string {
+  const base = w.is_site ? w.name : siteSubLabel(w.parent_name, w.name)
   return w.is_defect ? `${base} · Kho lỗi` : base
 }
 

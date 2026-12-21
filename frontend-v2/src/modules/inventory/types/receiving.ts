@@ -117,6 +117,8 @@ export interface ReceivingDelivery {
   warehouse_code?: string | null
   /** Kho hiệu lực = kho lần giao, trống thì kho của dòng. */
   effective_warehouse_code: string
+  /** Tên kho của mã trên (cùng luật với tên kho ở lần nhận); máy chủ cũ chưa trả thì ghi mã. */
+  effective_warehouse_name?: string
   carrier_name?: string | null
   ship_qty: number
   /** Đơn vị ĐMH của lần giao: đơn vị vận chuyển, trống thì đơn vị dòng. */

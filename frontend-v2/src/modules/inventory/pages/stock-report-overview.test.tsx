@@ -73,7 +73,7 @@ const OVERVIEW: StockReportOverview = {
       kind: 'columns',
       title: 'Nhập xuất 90 ngày',
       unit: 'count',
-      report: 'KB14',
+      report: 'KB03',
       series: [
         { key: 'in_docs', label: 'Nhập' },
         { key: 'out_docs', label: 'Xuất' },
@@ -159,6 +159,11 @@ describe('Báo cáo kho: tổng quan và ô chọn mẫu', () => {
     expect(screen.getByText('Tồn theo kho vật lý')).toBeInTheDocument()
     expect(screen.getByText('Nhập xuất 90 ngày')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Mở báo cáo KB16/ })).toHaveAttribute('href', '/inventory/reports/KB16')
+    //  Soát dev 21/12: hình nhập xuất dẫn KB03 (không phải KB14 kế toán), lọc sẵn đúng 90 ngày của hình.
+    expect(screen.getByRole('link', { name: /Mở báo cáo KB03/ })).toHaveAttribute(
+      'href',
+      '/inventory/reports/KB03?date_from=2026-09-21&date_to=2026-12-19',
+    )
   })
 
   it('ô chọn mẫu: nhóm Đã ghim đứng đầu, tìm không dấu, chọn là mở báo cáo', async () => {

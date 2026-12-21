@@ -114,6 +114,27 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-soat-dev-2112-bao-cao-nhan-hang | Kho: sửa các điểm soát dev 21/12 ở Báo cáo kho và Nhận hàng theo ĐMH
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Sửa các điểm Agent 3 soát trên dev ngày 21/12 ở màn Báo cáo kho và màn Nhận hàng theo ĐMH.
+
+**Báo cáo kho:** hình *Tồn theo kho vật lý* ở trang tổng quan không còn thanh *Đang vận chuyển* (không phải kho vật lý); mã đang đi đường vẫn tính ở ô Mã đang tồn, câu dưới hình ghi rõ không gồm hàng đang vận chuyển. Hình *Nhập xuất 90 ngày* dẫn KB03 Xuất nhập tồn thay cho KB14 Bảng kê kế toán: liên kết *Mở báo cáo KB03* lọc sẵn đúng 90 ngày của hình, bấm cột một tuần mở KB03 của tuần đó. Ô số *Phiếu 90 ngày* vẫn dẫn KB14 (danh sách phiếu). Hình *Hàng vào ra* ở chi tiết mã: trục dưới số 0 ghi dấu trừ.
+
+**Nhận hàng theo ĐMH:** nhãn *Chưa đặt hàng* trên thẻ mã hàng đổi thành *Đơn chưa tới bước Đã đặt hàng* (kèm giải thích khi rê chuột), để không hiểu là chưa mua. Câu cảnh báo sau khi ghi lần nhận gộp còn một câu *Mã …: dòng của đơn chưa tới bước Đã đặt hàng, vẫn ghi được* (trước báo hai lần, một từ màn nhận hàng, một từ luật 12 của phiếu). Ô Kho nhận ghi tên kho vật lý, không kèm *Kho tổng ›*.
+
+**PO02395 (soi trên DB dev):** mã ADU và tên Hàng DEGO là cùng một kho (kho con Dùng được của một kho vật lý); cột Kho ghi mã, mục lần nhận ghi tên. Nay máy chủ trả tên kho theo cùng luật (`warehouse_labels`) cho cả cột Kho của lần giao và tên kho ở lần nhận, nên hai chỗ ghi giống nhau. Cột *Số lần nhận* trống ở lần giao 2 là đúng số (lần giao nhận bên Thu mua, chưa có phiếu nhập kho) nhưng dễ hiểu nhầm: nay ghi *0* kèm giải thích, chỉ để trống khi chưa nhận gì.
+
+**Bài HDSD:** `seed_help_kho.py` và tài liệu 09 sửa theo chữ mới (cảnh báo chưa tới Đã đặt hàng, cột Số lần nhận, hình tồn bỏ hàng đang vận chuyển, cột tuần mở KB03).
+
+Mã nguồn: `backend/app/modules/stock/report_overview.py`, `backend/app/modules/stock/rules.py`, `backend/app/modules/goods_receipt/receiving_service.py`, `receiving_serializer.py`, `frontend-v2/src/modules/inventory/pages/stock-report-list-page.tsx`, `components/stock-item-flow-card.tsx`, `components/receiving-item-card.tsx`, `types/receiving.ts`, `utils/receipt-form.ts`, `utils/warehouse-label.ts`, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`
+Kiểm: typecheck 0, lint 0 lỗi (37 cảnh báo có sẵn); vitest `src/modules/inventory` 78 tệp đạt (hai tệp của màn khác chậm khi chạy chung, chạy riêng đạt); ruff các tệp backend sửa sạch; pytest năm tệp báo cáo kho và nhận hàng 69 bài đạt.
+Commit: (ghi ở tin báo A1)
+Deploy: chờ A1 dựng dev rồi chạy lại `seed_help_kho.py` và `reindex_help_rag.py`.
+
 ## bao-CR-810-ke-hoach-prod-kho-ma-kho-co-dau | Kế hoạch lên prod Kho bản 0.2: kết quả đọc prod và mã kho có dấu
 - status: xong
 - date: 2026-12-21

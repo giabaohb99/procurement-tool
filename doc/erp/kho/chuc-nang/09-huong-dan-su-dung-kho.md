@@ -115,7 +115,7 @@ Thủ kho của kho nhận, khi xe hàng của nhà cung cấp tới. Danh sách
 
 ### Đọc trang một đơn
 
-Mỗi mã hàng là một thẻ: dòng số **Đặt**, **Đã nhận**, **Còn lại**, và bảng các lần giao (**Lần**, **Kho**, **SL giao**, **Ngày hẹn**, **Đã nhận**, **Đối chiếu**, **Kết quả kiểm**...). Bấm một dòng lần giao để mở phần chi tiết: các lần nhận đã ghi, nút **Nhật ký**.
+Mỗi mã hàng là một thẻ: dòng số **Đặt**, **Đã nhận**, **Còn lại**, và bảng các lần giao (**Lần**, **Kho**, **SL giao**, **Ngày hẹn**, **Đã nhận**, **Số lần nhận**, **Đối chiếu**, **Kết quả kiểm**...). Cột Kho ghi tên kho, cùng tên ở các lần nhận. **Số lần nhận** là số phiếu nhập kho của lần giao; ghi *0* khi lần giao đã nhận bên Thu mua mà chưa có phiếu kho (ví dụ nhận trước khi dùng sổ kho). Bấm một dòng lần giao để mở phần chi tiết: các lần nhận đã ghi, nút **Nhật ký**.
 
 ### Ghi một lần nhận
 
@@ -135,7 +135,7 @@ Một lần giao có cả hàng tốt và hàng lỗi: ghi hai lần nhận, m�
 ### Cảnh báo không chặn
 
 - *Tổng nhận … vượt SL đặt …; vẫn ghi được.* Nhận dư vẫn ghi; thu mua xử lý phần chênh.
-- *Dòng chưa tới Đã đặt hàng; vẫn ghi được.*
+- *Dòng của đơn chưa tới bước Đã đặt hàng; vẫn ghi được.* Thẻ mã hàng có nhãn *Đơn chưa tới bước Đã đặt hàng*: đơn đã duyệt nhưng Thu mua chưa chuyển dòng sang Đã đặt hàng. Hàng tới thì cứ ghi lần nhận.
 
 ### Lỗi hay gặp
 
@@ -520,7 +520,7 @@ Mã không vào ra trong khoảng đã chọn thì thẻ ghi *Mã này không v�
 Vào **Kho ▸ Báo cáo kho**. Màn mở ra là tổng quan kho, giống trang chủ:
 
 - Bốn ô số: **Mã đang tồn** (ở bao nhiêu kho vật lý), **Cần đặt thêm**, **Lỗi và chờ hủy** (người không xem được tiền thấy **Mã lỗi và chờ hủy**), **Phiếu 90 ngày**. Bấm một ô để mở báo cáo tương ứng.
-- Ba biểu đồ: **Tồn theo kho vật lý** (giá trị tồn, không gồm hàng chờ hủy và giữ hộ; bấm tên kho để mở kho đó), **Nhập xuất 90 ngày** (số phiếu nhập, xuất mỗi tuần, không tính phiếu chuyển kho; bấm cột một tuần để mở bảng kê của tuần đó), **Hàng lỗi và chờ hủy** theo kho. Dưới mỗi biểu đồ có **Mở báo cáo KB…**.
+- Ba biểu đồ: **Tồn theo kho vật lý** (giá trị tồn, không gồm hàng chờ hủy, giữ hộ và hàng đang vận chuyển; bấm tên kho để mở kho đó), **Nhập xuất 90 ngày** (số phiếu nhập, xuất mỗi tuần, không tính phiếu chuyển kho; bấm cột một tuần để mở KB03 Xuất nhập tồn của tuần đó), **Hàng lỗi và chờ hủy** theo kho. Dưới mỗi biểu đồ có **Mở báo cáo KB…**.
 
 Người không có quyền xem giá thấy số mã, số dòng thay cho tiền.
 

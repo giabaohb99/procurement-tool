@@ -317,7 +317,7 @@ export function qcResultError(text: string): string | null {
 /** Cảnh báo không chặn (mục 5.2): tổng nhận vượt SL đặt, dòng chưa đặt hàng. */
 export function receiptWarnings(item: ReceivingItem, qty: number): string[] {
   const warnings: string[] = []
-  if (item.is_not_ordered) warnings.push('Dòng chưa tới Đã đặt hàng; vẫn ghi được.')
+  if (item.is_not_ordered) warnings.push('Dòng của đơn chưa tới bước Đã đặt hàng; vẫn ghi được.')
   const total = (item.qty_received || 0) + (qty > 0 ? qty : 0)
   if (item.qty_order > 0 && total > item.qty_order) {
     warnings.push(`Tổng nhận ${total.toLocaleString('vi-VN')} vượt SL đặt ${item.qty_order.toLocaleString('vi-VN')}; vẫn ghi được.`)

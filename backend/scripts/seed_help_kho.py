@@ -176,7 +176,7 @@ TREE["children"].extend([
 </ol>
 
 <h2>Đọc trang một đơn</h2>
-<p>Mỗi mã hàng là một thẻ: dòng số <strong>Đặt</strong>, <strong>Đã nhận</strong>, <strong>Còn lại</strong>, và bảng các lần giao (<strong>Lần</strong>, <strong>Kho</strong>, <strong>SL giao</strong>, <strong>Ngày hẹn</strong>, <strong>Đã nhận</strong>, <strong>Đối chiếu</strong>, <strong>Kết quả kiểm</strong>...). Bấm một dòng lần giao để mở phần chi tiết: các lần nhận đã ghi, nút <strong>Nhật ký</strong>.</p>
+<p>Mỗi mã hàng là một thẻ: dòng số <strong>Đặt</strong>, <strong>Đã nhận</strong>, <strong>Còn lại</strong>, và bảng các lần giao (<strong>Lần</strong>, <strong>Kho</strong>, <strong>SL giao</strong>, <strong>Ngày hẹn</strong>, <strong>Đã nhận</strong>, <strong>Số lần nhận</strong>, <strong>Đối chiếu</strong>, <strong>Kết quả kiểm</strong>...). Cột Kho ghi tên kho, cùng tên ở các lần nhận. <strong>Số lần nhận</strong> là số phiếu nhập kho của lần giao; ghi <em>0</em> khi lần giao đã nhận bên Thu mua mà chưa có phiếu kho (ví dụ nhận trước khi dùng sổ kho). Bấm một dòng lần giao để mở phần chi tiết: các lần nhận đã ghi, nút <strong>Nhật ký</strong>.</p>
 
 <h2>Ghi một lần nhận</h2>
 <ol>
@@ -195,7 +195,7 @@ TREE["children"].extend([
 <h2>Cảnh báo không chặn</h2>
 <ul>
 <li><em>Tổng nhận … vượt SL đặt …; vẫn ghi được.</em> Nhận dư vẫn ghi; thu mua xử lý phần chênh.</li>
-<li><em>Dòng chưa tới Đã đặt hàng; vẫn ghi được.</em></li>
+<li><em>Dòng của đơn chưa tới bước Đã đặt hàng; vẫn ghi được.</em> Thẻ mã hàng có nhãn <em>Đơn chưa tới bước Đã đặt hàng</em>: đơn đã duyệt nhưng Thu mua chưa chuyển dòng sang Đã đặt hàng. Hàng tới thì cứ ghi lần nhận.</li>
 </ul>
 
 <h2>Lỗi hay gặp</h2>
@@ -573,7 +573,7 @@ TREE["children"].extend([
 <p>Vào <strong>Kho ▸ Báo cáo kho</strong>. Màn mở ra là tổng quan kho, giống trang chủ:</p>
 <ul>
 <li>Bốn ô số: <strong>Mã đang tồn</strong> (ở bao nhiêu kho vật lý), <strong>Cần đặt thêm</strong>, <strong>Lỗi và chờ hủy</strong> (người không xem được tiền thấy <strong>Mã lỗi và chờ hủy</strong>), <strong>Phiếu 90 ngày</strong>. Bấm một ô để mở báo cáo tương ứng.</li>
-<li>Ba biểu đồ: <strong>Tồn theo kho vật lý</strong> (giá trị tồn, không gồm hàng chờ hủy và giữ hộ; bấm tên kho để mở kho đó), <strong>Nhập xuất 90 ngày</strong> (số phiếu nhập, xuất mỗi tuần, không tính phiếu chuyển kho; bấm cột một tuần để mở bảng kê của tuần đó), <strong>Hàng lỗi và chờ hủy</strong> theo kho. Dưới mỗi biểu đồ có <strong>Mở báo cáo KB…</strong>.</li>
+<li>Ba biểu đồ: <strong>Tồn theo kho vật lý</strong> (giá trị tồn, không gồm hàng chờ hủy, giữ hộ và hàng đang vận chuyển; bấm tên kho để mở kho đó), <strong>Nhập xuất 90 ngày</strong> (số phiếu nhập, xuất mỗi tuần, không tính phiếu chuyển kho; bấm cột một tuần để mở KB03 Xuất nhập tồn của tuần đó), <strong>Hàng lỗi và chờ hủy</strong> theo kho. Dưới mỗi biểu đồ có <strong>Mở báo cáo KB…</strong>.</li>
 </ul>
 <p>Người không có quyền xem giá thấy số mã, số dòng thay cho tiền.</p>
 

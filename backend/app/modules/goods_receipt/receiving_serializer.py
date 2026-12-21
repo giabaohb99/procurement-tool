@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 from app.core.status_codes import PO_PROGRESS_STATUS
 from app.core.stock_codes import DELIVERY_SOURCE_LABELS, PoSyncMode, ReceiptState, StockDocStatus
 from app.core.vn_time import vn_today
+from app.modules.catalog.model import Warehouse
+from app.modules.catalog.warehouse_rules import warehouse_labels
 from app.modules.company.model import Company
 from app.modules.product.model import Product, ProductBrand
 from app.modules.purchase_order.base_service import PROG_CANCELLED, PROG_NOT_ORDERED
@@ -74,31 +76,35 @@ def serialize_list(db: Session, access, pos: list) -> list[dict]:
     return out
 
 
-def _receipt(row: dict, mine: set[int], scope_write: bool, po_writable: bool) -> dict:
+def _receipt(row: dict, mine: set[int], scope_write: bool, po_writable: bool, labels: dict[int, str]) -> dict:
     mode = int(row["po_sync_mode"])
     cancellable = (po_writable and row["status"] == int(StockDocStatus.POSTED) and mode in (int(PoSyncMode.STOCK_SCREEN), int(PoSyncMode.RECEIVING))
                    and row["reason_code"] == "NHAP_MUA" and (scope_write or row["warehouse_id"] in mine))
     return {"doc_id": row["doc_id"], "doc_no": row["doc_no"], "doc_date": row["doc_date"], "status": row["status"],
-            "qty": row["qty"], "warehouse_code": row["warehouse_code"], "warehouse_name": row["warehouse_name"],
+            "qty": row["qty"], "warehouse_code": row["warehouse_code"],
+            "warehouse_name": labels.get(row["warehouse_id"]) or row["warehouse_name"],
             "is_defect": row["is_defect"], "source": mode, "source_label": _RECEIPT_SOURCE_LABELS.get(mode, ""),
             "kind": row["reason_code"], "created_by_name": row["created_by_name"], "can_cancel": cancellable}
 
 
-def _delivery(view: PoView, d, item, plan_of, gap_of) -> dict:
+def _delivery(view: PoView, d, item, plan_of, gap_of, labels: dict[int, str], code_ids: dict[str, int]) -> dict:
     info = view.summary.get(d.id, {})
     receipts = info.get("receipts", [])
     posted = [r for r in receipts if r["status"] == int(StockDocStatus.POSTED) and r["reason_code"] == "NHAP_MUA"]
     reasons = view.delivery_reasons(d, item) if view.can_write_any else ["Bạn chỉ có quyền xem"]
     source = int(d.created_source or 1)
     po_unit = (d.ship_unit or "").strip() or item.unit or ""
+    effective = (d.warehouse_code or "").strip() or (item.warehouse_code or "").strip()
     return {"id": d.id, "delivery_no": d.delivery_no, "created_source": source,
             "created_source_label": DELIVERY_SOURCE_LABELS.get(source, ""), "warehouse_code": d.warehouse_code,
-            "effective_warehouse_code": (d.warehouse_code or "").strip() or (item.warehouse_code or "").strip(),
+            "effective_warehouse_code": effective,
+            #  Tên kho cùng luật với lần nhận bên dưới (soát dev 21/12: cột ghi mã ADU, phiếu ghi Hàng DEGO, là một kho).
+            "effective_warehouse_name": labels.get(code_ids.get(effective.casefold(), 0), ""),
             "carrier_name": d.carrier_name, "ship_qty": _num(d.ship_qty), "po_unit": po_unit, "unit_plan": plan_of(item, po_unit),
             "promised_date": d.promised_date, "received_qty": _num(d.received_qty), "received_date": d.received_date,
             "qc_result": d.qc_result, "receipt_count": info.get("receipt_count", 0),
             "last_receipt_date": max((r["doc_date"] for r in posted), default=None),
-            "receipts": [_receipt(r, view.mine, view.scope_write, not view.po_reasons) for r in receipts],
+            "receipts": [_receipt(r, view.mine, view.scope_write, not view.po_reasons, labels) for r in receipts],
             "po_received_qty": info.get("po_received_qty", _num(d.received_qty)), "stock_qty": info.get("stock_qty", 0.0),
             "pending_qty": info.get("pending_qty", 0.0), "before_ledger_qty": info.get("before_ledger_qty", 0.0),
             "skipped_qty": info.get("skipped_qty", 0.0), "pending": info.get("pending", []),
@@ -126,6 +132,13 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
     def gap_of(d, item, info) -> Decimal:
         return stock_gap(db, d, item, info)[0] if info.get("is_mismatch") else Decimal(0)
 
+    eff_codes = {(d.warehouse_code or "").strip() or (it.warehouse_code or "").strip()
+                 for it in view.items for d in view.deliveries.get(it.id, [])} - {""}
+    code_ids = ({code.casefold(): wid for wid, code in db.query(Warehouse.id, Warehouse.code)
+                 .filter(Warehouse.code.in_(eff_codes)).all()} if eff_codes else {})
+    receipt_ids = {r["warehouse_id"] for info in view.summary.values() for r in info.get("receipts", [])}
+    labels = warehouse_labels(db, set(code_ids.values()) | receipt_ids)
+
     items = []
     for it in view.items:
         if not view.item_visible(it):
@@ -142,7 +155,7 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
             "qty_remaining": max(_num(it.qty_order) - received, 0.0), "progress_status": it.progress_status,
             "progress_label": PO_PROGRESS_STATUS.label_of(it.progress_status), "is_not_ordered": it.progress_status == PROG_NOT_ORDERED,
             "can_write": not reasons, "write_reasons": reasons, "unit_plan": plan_of(it, it.unit or ""),
-            "deliveries": [_delivery(view, d, it, plan_of, gap_of) for d in dels]})
+            "deliveries": [_delivery(view, d, it, plan_of, gap_of, labels, code_ids) for d in dels]})
     companies = _company_names(db, {po.company_id})
     pending = sum(1 for it in items for d in it["deliveries"] for _ in d["pending"])
     drafts = sum(1 for it in items for d in it["deliveries"] for r in d["receipts"]
