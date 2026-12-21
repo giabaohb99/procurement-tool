@@ -115,7 +115,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 ---
 
 ## bao-CR-810-hdsd-kho-tro-giup | Kho: hướng dẫn sử dụng phân hệ Kho lên Trung tâm trợ giúp
-- status: dang-lam
+- status: xong
 - date: 2026-12-21
 - pic: NSU209
 - tag: Kho
@@ -130,8 +130,8 @@ Hướng dẫn sử dụng phân hệ Kho được viết thành một thẻ tr�
 
 Mã nguồn: `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/07-hdsd-kho-cho-nguoi-moi.md`, `08-cach-thuc-hien-tong-hop.md`, `09-huong-dan-su-dung-kho.md`, `doc/erp/kho/README.md`, `doc/tai-lieu-chuc-nang/00-muc-luc.md`, `README.md`
 Kiểm: seed chạy hai lần ở local (18 bài, lần hai xóa cây cũ dựng lại), `kiem_tai_lieu.py` 0 lỗi mới.
-Commit: `89ac010f5` (đợt đầu), đợt hai viết lại bài Loại nhập xuất (mã ghi ở tin báo A1)
-Deploy: chưa chạy seed trên dev; A1 dựng dev rồi chạy seed và nạp lại chỉ mục Trợ lý AI.
+Commit: `89ac010f5` (đợt đầu), `3bc8ae3ae` (viết lại bài Loại nhập xuất)
+Deploy: dev `3bc8ae3ae`, seed 21/12 (A1 chạy `seed_help_kho.py` 18 bài + `reindex_help_rag.py` 273/273 bài).
 
 ## bao-CR-810-ghi-chu-phat-hanh-2340 | Kho: soạn ghi chú phát hành 2.34.0 cho đợt đưa Kho lên prod
 - status: xong
