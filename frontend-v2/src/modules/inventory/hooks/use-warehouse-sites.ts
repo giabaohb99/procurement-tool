@@ -73,7 +73,6 @@ export function useSaveWarehouseSite() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.warehouseTree() })
       //  Ô chọn kho của phiếu kho, tồn kho, nhận hàng đọc danh mục qua khóa riêng: đổi kho con phải thấy ngay ở đó.
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockWarehouses() })
-      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.warehouses() })
       if (variables.siteId) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.siteMatrixAll(variables.siteId) })
       }

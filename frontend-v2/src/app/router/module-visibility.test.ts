@@ -218,13 +218,14 @@ describe('firstAccessibleNavPath', () => {
   it('người chỉ giữ danh mục kho KHÔNG còn đáp xuống Tổng quan của phân hệ Kho', () => {
     //  Chạy trên phân hệ THẬT: hai luật (mục menu và trang bên trong) từng lệch
     //  nhau đúng ở đây — menu mời vào bằng `entities: [inventory, warehouse]`,
-    //  trang lại đòi `inventory.read`.
+    //  trang lại đòi `inventory.read`. Từ 21/12/2026 (bao-CR-810) trang Tổng quan
+    //  gỡ hẳn: gốc Kho không còn mục menu, route gốc tự chuyển tới màn này.
     const kho = moduleRegistry.find((m) => m.id === 'inventory')
     expect(kho).toBeDefined()
     if (!kho) return
 
     const chiCoDanhMuc = allow('warehouse')
-    expect(canAccessRoute(kho, kho.path, chiCoDanhMuc)).toBe(false)
+    expect(kho.nav.some((item) => item.path === kho.path)).toBe(false)
     expect(firstAccessibleNavPath(kho, chiCoDanhMuc)).toBe('/inventory/warehouses')
   })
 })
