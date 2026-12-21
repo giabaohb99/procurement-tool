@@ -540,8 +540,9 @@ Người không có quyền xem giá thấy số mã, số dòng thay cho tiền
 ### Trang một báo cáo
 
 - Khối **Tóm tắt** mở sẵn ở trên: vài ô số và một biểu đồ của báo cáo (ví dụ KB03 có Đầu kỳ, Nhập, Xuất, Cuối kỳ; KB16 có Tổng sổ sách, Lỗi, Chờ hủy). Bấm ô hay thanh biểu đồ để lọc bảng; bấm mũi tên để gập.
-- Thanh lọc: khoảng ngày, kho, công ty, Loại mã, thương hiệu... tùy báo cáo. Ô có chữ *(bắt buộc)* phải chọn mới ra số.
-- Bảng: bấm mã hàng để mở chi tiết mã, bấm tên kho để mở kho.
+- Thanh lọc: khoảng ngày, kho, công ty, Loại mã, thương hiệu... tùy báo cáo. Ô có chữ *(bắt buộc)* phải chọn mới ra số; chưa chọn thì bảng ghi *Chọn ... để xem báo cáo*.
+- Mục **Cách tính** (gập sẵn, trên thanh lọc) giải thích số của báo cáo, ví dụ KB03 tính phiếu tồn ban đầu vào đầu kỳ. Bấm chữ **Cách tính** để mở.
+- Bảng: bấm mã hàng để mở chi tiết mã, bấm tên kho để mở kho. Tên kho dài tự xuống dòng. Kho chỉ có một ngăn ghi gọn tên kho, ví dụ *Đang vận chuyển*.
 - **Xuất Excel** lấy đúng bộ lọc và thứ tự đang xem. Người không có quyền xuất không thấy nút.
 - Nút **Tổng quan** để quay lại màn tổng quan; ô chọn mẫu báo cáo có cả ở đây để đổi nhanh.
 
@@ -550,7 +551,7 @@ Người không có quyền xem giá thấy số mã, số dòng thay cho tiền
 | Mã | Tên | Nhóm | Trả lời câu hỏi |
 |---|---|---|---|
 | KB02 | Sổ giao dịch | Nhập xuất | Một mã ở một kho đã vào, ra những lần nào, mỗi lần xong còn bao nhiêu |
-| KB03 | Xuất nhập tồn theo kỳ | Nhập xuất | Đầu kỳ, nhập, xuất, cuối kỳ của từng mã. Ô **Một dòng là**: Kho + thương hiệu + mã, Gộp theo mã, Gộp theo kho vật lý, Gộp theo mã kho Misa |
+| KB03 | Xuất nhập tồn theo kỳ | Nhập xuất | Đầu kỳ, nhập, xuất, cuối kỳ của từng mã. Ô **Một dòng là**: Kho + thương hiệu + mã, Gộp theo mã, Gộp theo kho vật lý, Gộp theo mã kho Misa. Hàng chỉ đi ngang kho Đang vận chuyển trong kỳ (đầu kỳ, cuối kỳ bằng 0) không hiện dòng |
 | KB05 | Tồn theo lô và hạn dùng | Tồn | Lô nào sắp hết hạn |
 | KB06 | Cần đặt thêm | Kiểm soát | Mã nào dưới mức tối thiểu sau khi tính hàng đang tới và ĐMH đang về, nên đặt thêm bao nhiêu |
 | KB07 | Tuổi tồn và chi phí lưu kho | Tồn | Hàng nằm kho bao lâu, hàng chậm luân chuyển |
