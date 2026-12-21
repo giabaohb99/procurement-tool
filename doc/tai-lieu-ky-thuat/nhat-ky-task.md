@@ -113,6 +113,123 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-lo-g1a | Nhận hàng: gợi ý lô cũ cho mã nhiều lô
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Biên bản rà G1 ghi G1a: máy chủ chỉ trả tối đa 50 lô gợi ý nên mã nhiều lô có thể sót lô đang gõ, mất gợi ý và câu nhắc giữ ngày cũ. Nay hộp *Ghi lần nhận* thấy danh sách gợi ý đủ 50 lô thì hỏi thêm máy chủ theo số lô đang gõ (tham số `q` của `/api/stock/lots`, chờ ngừng gõ 300 ms), gộp vào gợi ý, bỏ lô trùng. Lô hỏi thêm về sau khi đã gõ xong thì dòng trùng lô cũ mà còn trống ngày được điền sẵn hai ngày như lúc gõ. Danh sách chưa đủ 50 thì không hỏi thêm.
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/receipt-lots.ts`, `components/receipt-lots-editor.tsx`, `components/receipt-record-dialog.tsx`, `hooks/use-receiving.ts`, `api/receiving-api.ts`, `frontend-v2/src/shared/constants/query-keys.ts`, `utils/receipt-lots.test.ts`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory 77 tệp, 1072 bài đạt; kiem_tai_lieu 0 mới.
+
+---
+
+## bao-CR-810-lo-cum-d-giao-dien | Kho: ô Lô chọn theo hạn ở dòng phiếu, chi tiết lô từ KB05, cột Hạn dùng
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Cụm D của thiết kế lô 08, phần giao diện còn lại (khối Lô của hộp nhận hàng đã làm trước). Ô **Lô** trên dòng phiếu kho nay sửa được: bấm mở hộp nhỏ. Dòng lấy hàng ra (phiếu xuất, chuyển, dòng giảm) thấy các lô đang còn ở kho của phiếu, xếp đúng thứ tự máy chọn (còn hạn gần trước, lô không hạn, hàng không lô, lô hết hạn cuối, chữ đỏ), mỗi mục có hạn dùng, số ngày còn lại và số còn; người không có quyền xem tồn chỉ thấy số lô và hạn. Dòng nhập thấy lô đã có của mã, gõ số lô mới thì ghi kèm ngày sản xuất, hạn dùng rồi bấm **Tạo lô**. Chọn lô hay chọn **Không lô** đều là người chọn, máy không chọn lại dòng đó. Dòng máy chọn lô có nhãn *máy chọn*, dưới bảng ghi câu *Máy lấy lô có hạn dùng gần nhất trước; bấm ô Lô để đổi*. Dòng theo ĐMH, dòng trả nhà cung cấp, dòng đếm đã có tồn sổ giữ lô của máy chủ, chỉ xem. Báo cáo KB05 bấm dòng mở hộp **chi tiết lô**: người có quyền sửa tồn sửa số lô, ngày sản xuất, hạn dùng, nơi làm ra, số CAS, ghi chú Lab, *Dùng được*; đổi số lô trùng lô đã có thì câu hướng gộp hiện ngay trong hộp. Bảng tồn của kho con có cột **Hạn dùng** cạnh cột Lô (sắp hết hạn chữ cam, đã hết hạn chữ đỏ). Máy chủ thêm đường đọc một lô và trả hạn dùng ở bảng tồn kho con.
+Còn lại: soát 1440 và 1024 trên dev; ô số ngày hạn dùng ở màn sản phẩm; bài HDSD cho ô Lô và chi tiết lô; cụm seri.
+Mã nguồn: `backend/app/modules/stock/lot_controller.py`, `stock_matrix.py`, `frontend-v2/src/modules/inventory` (components/stock-lot-picker.tsx, components/stock-lot-dialog.tsx, components/expiry-cell.tsx, utils/lot-expiry.ts, hooks/use-stock-lots.ts, api/stock-lot-api.ts, types/stock-lot.ts, components/stock-doc-line-fields.tsx, stock-doc-lines-table.tsx, stock-doc-line-dialog.tsx, stock-report-table.tsx, site-stock-panel.tsx, pages/stock-report-page.tsx, pages/stock-doc-detail-page.tsx, utils/stock-doc-form.ts), `frontend-v2/src/shared/constants/query-keys.ts`.
+Kiểm: vitest src/modules/inventory + production/components 1389 đạt, 1 bài định mức quá giờ khi máy bận (chạy riêng 36/36 đạt); 5 bài ô Lô, 4 bài hạn dùng, 2 bài KB05 chi tiết lô mới; tsc 0; eslint 0 lỗi (thêm 0 cảnh báo); pytest cụm C + kho ba cấp + hai bài canh phạm vi 111 đạt; ruff sạch; kiem_tai_lieu 0 lỗi mới.
+
+---
+
+## bao-CR-810-ai-ton-kho | Công cụ AI đọc tồn kho từ sổ kho mới
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Công cụ `office_read` resource `inventory` (Trợ lý web, bot, cổng MCP) còn gọi màn Tồn kho cũ `/inventory/stock` đã bỏ. Nay gọi đúng route màn Tồn kho mới `GET /api/stock/lookup`: quyền đọc chuyển từ `inventory` sang `stock` như màn web, phạm vi *của mình* theo kho được giao, tiền che khi thiếu `stock_value`. Bộ lọc mới: `mode` (item mỗi mã một dòng, sub mỗi mã mỗi kho con), `q` (nhận cả `product_code`, `product_name` cũ), `warehouse_code` (mã kho vật lý hoặc kho con), `company_id`, `item_group`, `item_role`, `brand_id`, `short`, `defect`, `pending_qc`; bỏ `qty_status`. Link danh sách `/inventory/lookup`, mỗi dòng có `url` tới `/inventory/items/<mã>`. Cẩm nang `95-kho.md` viết lại theo bộ lọc và cột mới; trên hệ đang chạy cần chạy `publish_handbook_update.py --only kho` để trợ lý thấy bản mới.
+Mã nguồn: `backend/app/modules/assistant/tools/erp_read_tool.py`, `backend/app/modules/ai_skill/seed_handbook/95-kho.md`, `doc/agent-hub/06-cong-mcp.md`, `test/backend/test_assistant_doc_phieu_van_phong_kh_ai2_3.py`; lượt 2: bảng quy route thumua `usage_profile/route_pattern.py` đổi `inventory` sang `inventory/lookup` (số thống kê cũ giữ khóa cũ), `test_thu_su_kien_thumua_cr649.py`
+Kiểm: lượt 2 ruff sạch, bốn bài usage_profile 131 đạt 1 bỏ qua; ruff sạch; pytest bài công cụ + cẩm nang + sáu bài canh cửa MCP 133 đạt; kiem_tai_lieu 0 mới.
+
+---
+
+## bao-CR-810-lo-cum-c | Kho: tồn theo hạn, KB05 hai lọc, giá dòng đếm lô lạ, nạp tồn đầu kỳ có lô
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Cụm C của thiết kế lô 08. Đường tồn kho `/balances` trả hạn dùng của lô và nhận `order=expiry` để hộp gợi ý lô xếp đúng thứ tự máy chọn lô (lô còn hạn gần trước, lô không ghi hạn, hàng không lô, lô hết hạn); thứ tự này nằm ở `lot_service.pick_order_sql`, cùng chỗ với luật chọn lô tạm. Báo cáo KB05 thêm hai lọc *Chưa có hạn dùng* và *Gồm hàng không lô* (tắt sẵn; bật thì hiện cả dòng tồn không lô, ghi *(không lô)*), mỗi dòng có mã lô để màn mở chi tiết lô. Dòng đếm của lô lạ (số sổ 0) được máy điền sẵn đơn giá bằng giá bình quân của mã ở các dòng tồn khác cùng công ty, cùng ngăn, nên dòng tồn lô mới không còn mang giá trị 0; người đã gõ giá thì giữ. Nạp tồn đầu kỳ nhận ba cột số lô, ngày sản xuất, hạn dùng; lô chỉ tạo khi ghi thật, chạy thử không ghi gì; số lô dài quá 50 ký tự là dòng lỗi.
+Còn lại: giao diện (cụm D) và cụm seri.
+Mã nguồn: `backend/app/modules/stock/lot_service.py`, `report_controller.py`, `report_service.py`, `count_service.py`, `opening_import.py`, `backend/scripts/import_stock_opening.py`, `test/backend/test_kho_lo_cum_c_cr810.py`.
+Kiểm: 5 bài cụm C xanh; bộ kho, nhận hàng, cr810 và hai bài canh 1019 đạt, 9 bỏ qua; ruff sạch; kiem_tai_lieu 0 lỗi mới.
+
+---
+
+## bao-CR-810-lo-g1-goi-y-lo-cu | Kho: ô số lô của hộp nhận hàng gợi ý lô đã có, điền sẵn hai ngày
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Điểm G1 của bản rà lô (doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 7; thiết kế 08 mục 3.1). Ô *Số lô* trong bảng lô của hộp *Ghi lần nhận* gợi ý các lô đã có của mã, chỉ lô cùng nhà cung cấp trên đơn vì lô của lần nhận được nhận diện bằng mã hàng, nhà cung cấp của đơn và số lô. Gõ hoặc chọn trùng lô cũ (không phân biệt hoa thường, như máy chủ) thì ngày sản xuất và hạn dùng tự điền theo lô đó; gõ tiếp sang số khác mà hai ngày chưa sửa thì xóa lại để lô mới không mang nhầm ngày. Gõ trùng lô cũ mà ngày khác ngày đã lưu thì dưới dòng ghi chữ cam *lô … đã có, ngày cũ là …; máy giữ ngày cũ*, không chặn (máy chủ chỉ điền ô ngày đang trống của lô cũ). Máy chủ: GET /api/stock/lots nhận thêm `supplier_code` tùy chọn để lọc theo nhà cung cấp. Bài HDSD nhận hàng thêm câu gợi ý lô cũ.
+Mã nguồn: backend/app/modules/stock/lot_controller.py, frontend-v2/src/modules/inventory (utils/receipt-lots.ts, components/receipt-lots-editor.tsx, components/receipt-record-dialog.tsx, pages/receiving-detail-page.tsx, api/receiving-api.ts, hooks/use-receiving.ts, types/receiving.ts), frontend-v2/src/shared/constants/query-keys.ts, backend/scripts/seed_help_kho.py, doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md
+Kiểm: test/backend/test_kho_lo_chon_theo_han_cr810.py (bài mới lọc theo nhà cung cấp, 21 bài xanh); ruff; vitest receipt-lots, receipt-record-dialog (bài mới G1) và src/modules/inventory xanh; tsc 0; eslint 0 lỗi; kiem_tai_lieu 0 lỗi mới
+
+---
+
+## bao-CR-810-lo-r3-g2-g4-giao-dien | Kho: hộp xác nhận hỏi lại khi máy chia lại lô; hạn trước NSX chỉ nhắc; chi tiết lần giao không bị cuộn ngang
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Ba điểm giao diện theo bản rà lô (doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md, R3 và mục 7 G2, G4). R3: bấm *Đồng ý xác nhận* mà máy vừa chia lại lô theo tồn mới và có cảnh báo mới (máy chủ trả chưa ghi sổ kèm `lots_reassigned`), hộp giữ mở với danh sách cảnh báo mới và câu nhắc *Tồn đã đổi, máy đã chọn lại lô*, màn nạp lại phiếu và cột tồn; bấm Đồng ý lần nữa mới ghi sổ. Cảnh báo thường không có câu nhắc. G2: hạn dùng trước ngày sản xuất ở bảng lô của hộp nhận hàng chỉ là chữ nhắc dưới dòng, không chặn *Xác nhận* (theo thiết kế 08 mục 3.1, luật chung không chặn); dòng có số lượng mà chưa có số lô cũng chỉ nhắc *Dòng N chưa có số lô; phần này máy ghi thành hàng không lô*. G4: phần chi tiết lần giao ở màn Nhận hàng ghim bên trái và rộng bằng phần bảng nhìn thấy, nên ở bề rộng 1024 danh sách lô và hai nút *Sửa số nhận*, *Hủy lần nhận* không bị đẩy ra ngoài, không phải cuộn ngang.
+Mã nguồn: frontend-v2/src/modules/inventory (pages/stock-doc-detail-page.tsx, components/stock-confirm-dialog.tsx, components/receiving-item-card.tsx, components/receipt-lots-editor.tsx, utils/receipt-lots.ts, types/stock-doc.ts)
+Kiểm: vitest stock-doc-detail-page (bài R3 mới), receiving-item-card (bài G4), receipt-lots (bài G2); vitest src/modules/inventory xanh; tsc 0; eslint 0 lỗi
+
+---
+
+## bao-CR-810-lo-ra-ma-r3 | Kho: máy vừa chia lại lô thì hỏi lại cảnh báo trước khi ghi sổ
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Vá điểm R3 (phần máy chủ) trong biên bản rà mã lô cụm A, B. Người xác nhận đọc cảnh báo của bản xem trước rồi bấm Đồng ý; nếu lúc đó tồn đã đổi và máy chia lại lô (ví dụ sang lô hết hạn), máy không coi là đã đọc cảnh báo nữa: còn cảnh báo thì trả lại danh sách cảnh báo mới, phiếu vẫn là nháp, kèm cờ máy vừa chia lại lô; bấm Đồng ý lần nữa mới ghi sổ. Không có cảnh báo nào thì vẫn ghi sổ như thường. Phần hộp xác nhận trên màn do Agent 2 làm.
+Mã nguồn: backend/app/modules/stock/controller.py, test/backend/test_kho_lo_ra_ma_cum_ab_cr810.py
+Kiểm: bài R3 bỏ xfail, xanh; bộ kho, nhận hàng, cr810 có --timeout=120; ruff
+
+## bao-CR-810-lo-ra-ma-r4 | Kho: sửa số nhận giữ đúng lô cũ
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Vá điểm R4 trong biên bản rà mã lô cụm A, B của Agent 4. Trước đây sửa số nhận tìm lại lô theo số lô và nhà cung cấp của ĐMH: lô đã được sửa nơi làm ra ở KB05 thì máy tạo một lô mới trùng số và chuyển hàng sang lô đó. Nay lần ghi mới trỏ thẳng id lô của dòng cũ; chỉ lô người dùng gõ mới (chưa có id) mới tìm hoặc tạo.
+Mã nguồn: backend/app/modules/goods_receipt (receiving_schema.py, receiving_service.py), test/backend/test_kho_lo_ra_ma_cum_ab_cr810.py
+Kiểm: bài R4 bỏ xfail, xanh; sáu tệp nhận hàng, lô 53 bài xanh; ruff
+
+## bao-CR-810-lo-cum-d-giao-dien-nhan-hang-nhieu-lo | Kho: hộp nhận hàng ĐMH ghi và sửa được nhiều lô
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần giao diện của nhận hàng theo ĐMH có lô (thiết kế 08 mục 5, máy chủ bao-CR-810-lo-cum-b-nhan-hang-nhieu-lo). Hộp *Ghi lần nhận* mặc định như cũ; nút *Thêm lô* mở bảng nhỏ Số lô / Ngày sản xuất / Hạn dùng / Số lượng, không bắt buộc (chủ dự án chốt lô, hạn, seri đều tùy chọn). Dòng lô đầu điền sẵn cả số nhận, dòng sau điền phần còn chưa gán; tổng nhỏ hơn số nhận thì hộp ghi *Còn N chưa gán lô*, vượt thì chặn kèm câu nói rõ. Mã có số ngày hạn dùng thì chọn ngày sản xuất là hạn dùng tự điền, người dùng tự chọn hạn thì máy thôi điền. Kho chưa dùng sổ kho thì không có nút *Thêm lô*. Mục *Các lần nhận* liệt kê từng lô dưới số phiếu (phần không lô ghi *Không lô*). Hộp *Sửa số nhận* của lần nhận nhiều lô sửa số từng lô, 0 là bỏ lô, chỉ gửi dòng đã đổi; không cho mọi lô về 0 (đó là Hủy lần nhận). Bài HDSD nhận hàng và sửa số nhận thêm bước lô.
+Mã nguồn: frontend-v2/src/modules/inventory (utils/receipt-lots.ts, components/receipt-lots-editor.tsx, receipt-record-dialog.tsx, receipt-correct-dialog.tsx, receiving-item-card.tsx, types/receiving.ts, api/receiving-api.ts, hooks/use-receiving.ts), backend/scripts/seed_help_kho.py, doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md
+Kiểm: vitest receipt-lots (6 bài), receipt-record-dialog, receipt-correct-dialog, receiving-item-card (bài mới cho lô); vitest src/modules/inventory 77 tệp 1057 bài xanh; tsc 0; eslint 0 lỗi; kiem_tai_lieu 0 lỗi mới
+Ảnh: chụp trên dev (1440 và 1024) ở doc/erp/kho/du-lieu/261221-nhan-hang-nhieu-lo/ (ghi-lan-nhan-lo, chi-tiet-lan-nhan-lo, sua-so-nhan-tung-lo); A1 thử dev PO00850 dòng NAP0070: ghi 500 với hai lô và 50 không lô, sửa một lô, sổ kho khớp, đạt.
+
+---
+
+## bao-CR-810-lo-cum-b-nhan-hang-nhieu-lo | Kho: một lần nhận ĐMH ghi được nhiều lô
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần máy chủ của nhận hàng theo ĐMH có lô (thiết kế 08 mục 5). Ghi lần nhận gửi thêm danh sách lô (số lô, ngày sản xuất, hạn dùng, số lượng theo đơn vị ĐMH, tối đa 50 lô): máy vẫn lập một phiếu nhập cho lần nhận, mỗi lô một dòng cùng trỏ lần giao, phần chưa gán lô là một dòng không lô; tổng các lô vượt số nhận thì chặn trước khi ghi. Lô chưa có thì máy tạo, nơi làm ra là nhà cung cấp của đơn, hạn dùng trống thì tính từ ngày sản xuất và số ngày hạn dùng của mã. Kho chưa bật sổ thì bỏ lô kèm cảnh báo. Danh sách lần nhận của lần giao gom theo phiếu (một phiếu nhiều lô là một lần nhận) và trả từng lô. Sửa số nhận phiếu một lô giữ lô sang lần ghi mới; phiếu nhiều lô phải sửa số từng lô. Chi tiết đơn trả số ngày hạn dùng của mã để hộp nhận hàng tự tính hạn. Checklist nhận hàng của phòng Sản xuất có kiểm số lô, ngày sản xuất, hạn dùng khi nhận ở nơi gia công nên khớp nhu cầu.
+Còn lại: hộp *Ghi lần nhận*, *Sửa số nhận* trên màn (cụm D); ô seri của lần nhận (cụm seri).
+Mã nguồn: backend/app/modules/goods_receipt (receiving_schema.py, receiving_service.py, receiving_controller.py, receiving_serializer.py), backend/app/modules/stock/po_receipt_sync.py, doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md, doc/erp/kho/plans/261221-lo-han-dung-so-seri/plan.md
+Kiểm: test/backend/test_nhan_hang_nhieu_lo_cr810.py (7 bài), bộ bài nhận hàng, đồng bộ ĐMH, kho; ruff; kiem_tai_lieu 0 lỗi mới
 
 ## bao-CR-810-lo-cum-a-may-chon-lo | Kho: máy tự chọn lô hạn gần nhất khi xuất, ba đường lô
 - status: xong
@@ -25196,3 +25313,39 @@ Kiểm: test_kho_kiem_ke_nhe.py, test_kho_ba_cap_cr810.py và bốn tệp chi ti
 Mã nguồn: backend/app/modules/stock/rules.py, backend/app/modules/stock/warehouse_tree.py, frontend-v2/src/modules/inventory/utils/scrap-selection.ts, test/backend/test_kho_ba_cap_cr810.py, test/backend/test_so_luat_kho_khong_trung.py, doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md, doc/erp/kho/tai-lieu-ky-thuat/api.md
 Kiểm: bài canh mới, test_kho_ba_cap_cr810.py, test_kho_kiem_ke_nhe.py đạt; bộ bài kho, nhận hàng, cr810 chạy với -n 3; ruff sạch.
 
+## bao-CR-810-hai-bai-canh-do | Sửa hai bài canh đỏ: khai bảng đích cho năm schema, bỏ hook duyệt rò giữa các bài
+- status: done
+- date: 21/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** Agent 5 báo hai bài canh đỏ khi chạy cả bộ; điều phối giao tìm gốc và sửa, không nới bài canh.
+- `test_canh_do_dai_o_chu_cr538`: năm schema chưa khai bảng đích. Ghi bảng: `stock.ReasonPatchIn` vào `StockReason` (3c4fe1410, tên 100, mô tả 255), `product.ProductCreateRequest` vào `Product` (d588eab17, mã 50). Không ghi bảng: `stock.ReceiptRouteIn`, `stock.ReceiptRouteLineIn` (9813a416f, chỉ hỏi xếp kho con), `stock.UnitTotal` (18d215ec3, lớp trả ra). Trần độ dài đều khớp cột DB, bài canh xanh không cần sửa schema.
+- `test_pham_vi_luat_bat_bien::test_bb1`: `test_dong_phien_he_thong_cr810.py` (69e25b251) đăng ký loại chứng từ giả `thu_dong_phien` vào sổ hook duyệt lúc nạp tệp, không gỡ. Chạy chung tiến trình thì bb1 thấy loại đó thiếu hàm kiểm quyền đọc. Chuyển việc đăng ký vào fixture tự dùng, thay `_HOOKS` và `_NO_RETURN` bằng bản chép cho mỗi bài. Dựng lại được lỗi bằng bản tệp cũ chạy cùng bb1 (đỏ), bản mới xanh.
+Mã nguồn: test/backend/test_canh_do_dai_o_chu_cr538.py, test/backend/test_dong_phien_he_thong_cr810.py
+Kiểm: bài canh độ dài 54 đạt; test_dong_phien + test_pham_vi_luat_bat_bien + test_bo_may_duyet_ca_hiem 75 đạt; ruff sạch.
+
+
+## bao-CR-810-ra-ma-lo-cum-ab | Rà độc lập mã lô cụm A, B: sửa gộp dòng giữ đơn vị cũ và chia lại thiếu dòng người chọn, ghi hai lỗi chờ
+- status: done
+- date: 21/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà độc lập mã lô của Agent 5 (cụm A 0cbc3d3c1 máy chọn lô khi xuất, cụm B 131a4e2af nhận ĐMH nhiều lô) so với tệp 08 bản 0.4. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md.
+- R1 (đã sửa): gộp dòng máy chọn khi đổi kho, công ty giữ đơn vị giao dịch của dòng đầu; lần lưu sau tính lại số theo đơn vị cũ, mất phần các dòng gộp vào. Dòng gộp nay đổi sang đơn vị tồn như lúc tách.
+- R2 (đã sửa): chia lại lúc xác nhận chỉ so phần dòng máy chọn với số còn của lô, bỏ sót dòng người chọn cùng lô, luật 7 chặn nhầm dù lô khác còn đủ. Nay cộng mọi dòng giảm tồn của phiếu theo lô.
+- R3 (chờ chia việc): đã đọc cảnh báo bản xem trước rồi máy mới chia lại sang lô hết hạn thì vẫn ghi sổ, cảnh báo luật 14 không hiện. Cần sửa máy chủ và hộp xác nhận cùng đợt.
+- R4 (chờ Agent 5, cụm C cùng tệp): sửa số nhận tìm lại lô theo số lô và nhà cung cấp của ĐMH; nơi làm ra của lô đã sửa thì tạo lô mới trùng số.
+- Năm điểm nhỏ ghi ở biên bản, không sửa.
+Mã nguồn: backend/app/modules/stock/lot_service.py, test/backend/test_kho_lo_ra_ma_cum_ab_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài R1, R2 đỏ trước khi sửa, xanh sau; R3, R4 đánh dấu xfail strict; test_kho_lo_chon_theo_han_cr810 đạt; bộ bài kho, nhận hàng, cr810 chạy với -n 3; ruff sạch.
+
+## bao-CR-810-ra-ma-lo-cum-c | Rà độc lập mã lô cụm C: thủ kho lập phiếu đếm thì giá lô lạ bị xóa, đã sửa
+- status: done
+- date: 21/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà độc lập từng cụm mã lô khi đẩy. Cụm C của Agent 5 (1aa3da41f): tồn theo hạn, KB05 hai lọc, giá dòng đếm lô lạ, nạp tồn đầu kỳ có lô. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 8.
+- C1 (đã sửa): người lập thiếu quyền xem giá thì đường tạo và đường chép phiếu xóa mọi ô tiền sau khi lưu, xóa luôn giá bình quân máy vừa điền cho dòng đếm lô lạ. Thủ kho lập, kế toán xác nhận ngay thì lô mới vào sổ giá trị 0. Bỏ ô tiền xong nay tính lại dòng đếm để máy điền lại.
+- Trả lời ba câu người viết mã hỏi; ghi hai điểm nhỏ không sửa (giá điền lúc lưu không đổi khi số sổ đổi trước xác nhận; thứ tự gợi ý theo ngày hôm nay, không theo ngày phiếu).
+Mã nguồn: backend/app/modules/stock/controller.py, test/backend/test_kho_lo_ra_ma_cum_c_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài C1 đỏ trước khi sửa, xanh sau; bài cụm C và kiểm kê nhẹ 35 đạt; bộ bài kho, nhận hàng, cr810 chạy với -n 3; ruff sạch.

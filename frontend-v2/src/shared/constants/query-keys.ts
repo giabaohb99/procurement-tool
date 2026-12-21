@@ -644,6 +644,11 @@ export const queryKeys = {
     poLinesAll: () => ['inventory', 'po-lines'] as const,
     poLines: (params?: Record<string, unknown>) => ['inventory', 'po-lines', params ?? {}] as const,
     stockBalancesAll: () => ['inventory', 'stock-balances'] as const,
+    /** Lô (bao-CR-810, thiết kế 08): một lô cho hộp chi tiết của KB05; gợi ý lô và tồn theo hạn cho hộp chọn lô ở dòng phiếu. */
+    stockLotsAll: () => ['inventory', 'stock-lots'] as const,
+    stockLot: (id: number) => ['inventory', 'stock-lots', 'one', id] as const,
+    stockLotOptions: (productId: number, warehouseId: number | null, withStock: boolean) =>
+      ['inventory', 'stock-lots', 'options', productId, warehouseId ?? 0, withStock] as const,
     stockBalances: (params?: Record<string, unknown>) => ['inventory', 'stock-balances', params ?? {}] as const,
     /** Kho đủ mười cột mới (loại kho, kho tổng, sổ kho sản xuất) cho ô chọn kho của phiếu và tồn kho. */
     stockWarehouses: () => ['inventory', 'stock-warehouses'] as const,
@@ -673,6 +678,9 @@ export const queryKeys = {
     receivingPo: (id: number) => ['inventory', 'receiving', 'detail', id] as const,
     receivingFilterOptions: () => ['inventory', 'receiving', 'filter-options'] as const,
     receivingDeliveryLog: (deliveryId: number) => ['inventory', 'receiving', 'delivery-log', deliveryId] as const,
+    //  Lô đã có của mã theo NCC của đơn (G1): nằm dưới `receivingAll` để ghi lần nhận xong lô mới hiện trong gợi ý.
+    receivingLots: (productId: number, supplierCode: string, q = '') =>
+      ['inventory', 'receiving', 'lots', productId, supplierCode, q] as const,
     //  Thủ kho của một kho vật lý (bao-CR-810 cụm b, `/api/stock/sites/{id}/keepers`), gồm dòng gán cũ còn ở kho con.
     siteKeepers: (siteId: number) => ['inventory', 'site-keepers', siteId] as const,
     //  Ba màn tồn của mô hình kho ba cấp (bao-CR-810 phần C): Kho tổng, Tồn kho, Chi tiết một mã.

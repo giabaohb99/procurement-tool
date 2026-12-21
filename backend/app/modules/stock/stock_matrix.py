@@ -718,16 +718,24 @@ def _sum_money(viewer: Viewer, rows: list[dict], key: str) -> Decimal | None:
     return sum((r[key] or ZERO for r in rows), ZERO)
 
 
-def _sub_stock(viewer: Viewer, site: Warehouse, tree: WarehouseTree, sub_id: int, params: dict, columns: list,
-               names: dict, used: set, groups: dict) -> dict:
+def _lot_rows(db: Session, lot_ids: set) -> list:
+    """(id, số lô, hạn dùng) của các lô; hạn dùng hiện cạnh cột Lô (thiết kế lô 08 mục 3.3)."""
     from app.modules.stock.model import StockLot
 
+    if not lot_ids:
+        return []
+    return db.query(StockLot.id, StockLot.lot_no, StockLot.exp_date).filter(StockLot.id.in_(lot_ids)).all()
+
+
+def _sub_stock(viewer: Viewer, site: Warehouse, tree: WarehouseTree, sub_id: int, params: dict, columns: list,
+               names: dict, used: set, groups: dict) -> dict:
     db = viewer.db
     balances = _balance_rows(viewer, [sub_id], company_id=param_int(params, "company_id"))
     products = _products(db, {b.product_id for b in balances})
     brands = _brands(db, {b.brand_id for b in balances})
     lot_ids = {b.lot_id for b in balances if b.lot_id}
-    lots = dict(db.query(StockLot.id, StockLot.lot_no).filter(StockLot.id.in_(lot_ids)).all()) if lot_ids else {}
+    lot_rows = _lot_rows(db, lot_ids)
+    lots, expiry = {i: no for i, no, _ in lot_rows}, {i: exp for i, _, exp in lot_rows}
     held = int(tree.by_id[sub_id].sub_kind or 0) == int(SubWarehouseKind.HELD)
     last_in = _last_in_by_balance(db, sub_id)
     owner_names = list_owner_names(db, {_owner_key(b) for b in balances})
@@ -741,7 +749,7 @@ def _sub_stock(viewer: Viewer, site: Warehouse, tree: WarehouseTree, sub_id: int
                      "group_name": product.item_group if product else "", "item_role": int(product.item_role or 0) if product else 0,
                      "condition": int(b.condition or 1),
                      "company_id": b.company_id, "lot_id": b.lot_id, "owner_id": int(b.owner_id or 0),
-                     "lot_code": lots.get(b.lot_id, ""), "owner_type": int(b.owner_type or 1),
+                     "lot_code": lots.get(b.lot_id, ""), "exp_date": expiry.get(b.lot_id), "owner_type": int(b.owner_type or 1),
                      "owner_name": owner_names.get(_owner_key(b), ""), "qty": _dec(b.qty),
                      "avg_cost": _avg(_dec(b.value), _dec(b.qty)) if money else None, "value": _dec(b.value) if money else None,
                      "last_in_date": b.last_in_date, "last_out_date": b.last_out_date, "_companies": {b.company_id},
@@ -962,8 +970,6 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
     `by_stock_line=1`: tách tiếp theo khóa dòng tồn (công ty, tình trạng, lô, chủ hàng), mỗi dòng mang đủ khóa để chọn nhiều dòng
     chuyển hủy (phase-02 mục 11.1, `ScrapDraftIn`); mặc định các ô khóa đó là null. `by_company`: chỉ tách thêm theo công ty
     (màn 7, A1 19/12: tồn tính riêng từng công ty nên bảng phải nêu công ty), các ô khóa khác vẫn null."""
-    from app.modules.stock.model import StockLot
-
     db = viewer.db
     tree = load_tree(db)
     split = _flag(params, "by_stock_line")
@@ -1004,7 +1010,8 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
     last_docs = _last_in_docs(viewer, {k[:3] for k in groups}, company_id=param_int(params, "company_id"),
                               by_company=by_company and not split)
     lot_ids = {k[5] for k in groups if k[5]}
-    lots = dict(db.query(StockLot.id, StockLot.lot_no).filter(StockLot.id.in_(lot_ids)).all()) if lot_ids else {}
+    lot_rows = _lot_rows(db, lot_ids)
+    lots, expiry = {i: no for i, no, _ in lot_rows}, {i: exp for i, _, exp in lot_rows}
     #  Tên chủ hàng như `SubStockRow.owner_name` (A1 15/12): kho không gắn công ty thì màn không còn phải tự ghép *Công ty <id>*.
     owners = list_owner_names(db, {(k[6], k[7], k[3]) for k in groups}) if split else {}
     out = []
@@ -1024,7 +1031,8 @@ def sub_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = Non
                     "value": g["value"] if money else None, "last_in_date": g["last_in_date"],
                     "last_in_doc_id": doc[0] if doc else None, "last_in_doc_code": doc[1] if doc else "",
                     "company_id": company_id, "condition": condition, "lot_id": lot_id,
-                    "lot_code": lots.get(lot_id, "") if lot_id else "", "owner_type": owner_type, "owner_id": owner_id,
+                    "lot_code": lots.get(lot_id, "") if lot_id else "",
+                    "exp_date": expiry.get(lot_id) if lot_id else None, "owner_type": owner_type, "owner_id": owner_id,
                     "owner_name": owners.get((owner_type, owner_id, company_id), "") if split else "",
                     "_companies": g["companies"], "_defect": g["defect"], "_pending": g["pending"]})
     return [r for r in out if _match_product(r, params)]

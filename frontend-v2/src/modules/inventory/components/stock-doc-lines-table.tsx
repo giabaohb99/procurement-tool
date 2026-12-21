@@ -11,8 +11,10 @@ import { cn } from '@/shared/utils/cn'
 import { formatQuantity } from '@/shared/utils/format-money'
 import type { ProductBrandOption, UnitOption } from '../api/stock-catalog-api'
 import type { ReceiptRouteLine, StockDocLineDraft } from '../types/stock-doc'
+import { LOT_SOURCE } from '../types/stock-lot'
 import { effectiveQty, formatStockQty, HIDDEN_STOCK_HINT, hidesStock, type LineStockView } from '../utils/stock-doc-form'
 import { itemRoleLabel } from '../utils/item-role'
+import { AUTO_LOT_NOTE } from './stock-lot-picker'
 import {
   buildStockDocLineColumns,
   getStockDocLineLayout,
@@ -47,6 +49,10 @@ interface StockDocLinesTableProps {
   routeBySite?: boolean
   /** Kho con máy xếp theo khóa dòng (`receipt-route`), dùng khi `routeBySite`. Vắng: màn không hỏi máy (thiếu quyền), ô hiện gạch ngang. */
   routes?: ReadonlyMap<string, ReceiptRouteLine>
+  /** Kho bên giao của phiếu, cho hộp chọn lô (thiết kế lô 08 mục 3.3). */
+  lotWarehouseId?: number | null
+  /** Người xem có `stock.read`: hộp chọn lô hiện số còn. */
+  canSeeStock?: boolean
 }
 
 /**
@@ -75,6 +81,8 @@ export function StockDocLinesTable({
   hideMoney = false,
   routeBySite = false,
   routes,
+  lotWarehouseId = null,
+  canSeeStock = false,
 }: StockDocLinesTableProps) {
   const asCards = useIsMobile()
   const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney, routeBySite)
@@ -155,6 +163,8 @@ export function StockDocLinesTable({
       rowLabel,
       route: routes?.get(line.key),
       routing: routes !== undefined,
+      lotWarehouseId,
+      canSeeStock,
       entryOpen: isLineEntryOpen(line, entryOpen.has(line.key)),
       onOpenEntry: () => setEntryOpen((current) => new Set(current).add(line.key)),
       onCloseEntry: () =>
@@ -202,7 +212,12 @@ export function StockDocLinesTable({
     )
   }
 
-  return (
+  //  Thiết kế lô 08 mục 3.3: dòng có lô máy chọn thì dưới bảng nói rõ máy lấy theo hạn và cách đổi.
+  const autoLotNote = lines.some((line) => line.lot_source === LOT_SOURCE.AUTO) ? (
+    <p className="px-1 pt-1 text-xs text-muted-foreground">{AUTO_LOT_NOTE}</p>
+  ) : null
+
+  const table = (
     <LinesTable
       columns={columns}
       rows={lines}
@@ -217,6 +232,13 @@ export function StockDocLinesTable({
         return key === 'qty_after' && stock && stock.shortage > 0 ? 'bg-red-50 dark:bg-red-950' : undefined
       }}
     />
+  )
+  if (autoLotNote === null) return table
+  return (
+    <div className="min-w-0">
+      {table}
+      {autoLotNote}
+    </div>
   )
 }
 
