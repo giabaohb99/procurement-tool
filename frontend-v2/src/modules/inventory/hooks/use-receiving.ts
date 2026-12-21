@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { queryKeys } from '@/shared/constants/query-keys'
 import type { ListParams } from '@/shared/types/api'
 import { receivingApi } from '../api/receiving-api'
-import type { DeliveryPatchInput, ReceiptInput } from '../types/receiving'
+import type { DeliveryPatchInput, ReceiptCorrectInput, ReceiptInput } from '../types/receiving'
 
 /** Danh sách *Nhận hàng theo ĐMH*; lọc, xếp, phân trang tại máy chủ. */
 export function useReceivingPos(params: ListParams) {
@@ -77,8 +77,7 @@ export function useReceivingMutations() {
   })
   //  Sửa số nhận: hủy lần cũ rồi ghi lần mới ở máy chủ. Hủy xong mà ghi hỏng thì lần cũ đã mất: lỗi cũng phải nạp lại.
   const correct = useMutation({
-    mutationFn: ({ docId, qty, reason }: { docId: number; qty: number; reason: string }) =>
-      receivingApi.correctReceipt(docId, qty, reason),
+    mutationFn: ({ docId, ...payload }: { docId: number } & ReceiptCorrectInput) => receivingApi.correctReceipt(docId, payload),
     onSettled: () => void refreshAll(),
   })
   //  Ghi vào sổ kho phần lệch: máy chủ sinh phiếu Từ ĐMH; đổi sổ kho và phần chờ nên nạp lại cả cụm.

@@ -256,6 +256,51 @@ describe('ReceiptRecordDialog', () => {
     expect(screen.getByRole('button', { name: 'Xác nhận' })).toBeEnabled()
   })
 
+  //  Thiết kế 08 mục 5: lô KHÔNG bắt buộc; mặc định hộp như cũ, bấm *Thêm lô* mới có bảng nhỏ.
+  it('records as before without lots, and splits by lot only after Thêm lô', async () => {
+    const user = userEvent.setup()
+    apiPost.mockResolvedValue({ delivery_id: 11, doc_id: 3, doc_no: 'PN00101', posted: true, warnings: [], sync_errors: [] })
+    renderDialog(item())
+    expect(screen.queryByLabelText('Số lô dòng 1')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Thêm lô' }))
+    //  Dòng đầu điền sẵn cả số nhận: ca thường là cả lần nhận một lô.
+    expect(screen.getByLabelText('Số lượng lô dòng 1')).toHaveValue('40')
+    await user.type(screen.getByLabelText('Số lô dòng 1'), 'L01')
+    const qty = screen.getByLabelText('Số lượng lô dòng 1')
+    await user.clear(qty)
+    await user.type(qty, '25')
+    expect(screen.getByText(/Còn 15 Thùng chưa gán lô/)).toBeInTheDocument()
+    //  Dòng sau điền sẵn phần còn chưa gán.
+    await user.click(screen.getByRole('button', { name: 'Thêm lô' }))
+    expect(screen.getByLabelText('Số lượng lô dòng 2')).toHaveValue('15')
+    expect(screen.getByText('Dòng 2 chưa có số lô; phần này máy ghi thành hàng không lô.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Bỏ dòng lô 2' }))
+    await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toMatchObject({
+      qty: 40,
+      lots: [{ lot_no: 'L01', mfg_date: null, exp_date: null, qty: 25 }],
+    })
+  })
+
+  it('blocks lots that add up to more than the received quantity', async () => {
+    const user = userEvent.setup()
+    renderDialog(item())
+    await user.click(screen.getByRole('button', { name: 'Thêm lô' }))
+    await user.type(screen.getByLabelText('Số lô dòng 1'), 'L01')
+    const qty = screen.getByLabelText('Số lượng lô dòng 1')
+    await user.clear(qty)
+    await user.type(qty, '50')
+    await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tổng các lô 50 Thùng vượt số nhận 40 Thùng')
+    expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  it('offers no lot table for a warehouse that does not use the stock ledger', () => {
+    renderDialog(item(), vi.fn(), WAREHOUSES.map((w) => ({ ...w, uses_stock_ledger: false })))
+    expect(screen.queryByRole('button', { name: 'Thêm lô' })).toBeNull()
+  })
+
   it('shows no price anywhere in the dialog', () => {
     renderDialog(item())
     expect(screen.queryByText(/giá|thành tiền|đ$/i)).toBeNull()

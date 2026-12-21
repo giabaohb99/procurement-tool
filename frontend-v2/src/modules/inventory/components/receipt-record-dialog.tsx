@@ -31,6 +31,8 @@ import type { ReceivingItem, ReceivingWarehouse } from '../types/receiving'
 import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import { receiptConditionOptions, USABLE_BIN_LABEL } from '../utils/receipt-route'
 import { receivingWarehouseLabel } from '../utils/warehouse-label'
+import { buildLotsPayload, lotErrors, type ReceiptLotRow } from '../utils/receipt-lots'
+import { ReceiptLotsEditor } from './receipt-lots-editor'
 import { SubKindBadge } from './sub-kind-badge'
 import {
   applyReceiptRoute,
@@ -137,6 +139,8 @@ export function ReceiptRecordDialog({
   const [values, setValues] = useState<ReceiptFormValues>(() =>
     initialValues(item, warehouses, initialDeliveryKey ?? pickDefaultDeliveryKey(item), today, poLastWarehouseCode),
   )
+  //  Lô (08 mục 5): tùy chọn, trống là ghi như cũ.
+  const [lots, setLots] = useState<ReceiptLotRow[]>([])
   const [showErrors, setShowErrors] = useState(false)
   const [failure, setFailure] = useState<FailureView | null>(null)
   //  `disabled={isPending}` không chặn bấm đúp (bẫy biểu mẫu thứ tư): khóa trong cùng nhịp bằng ref.
@@ -163,7 +167,13 @@ export function ReceiptRecordDialog({
   //  Kho cũ còn nhiều ngăn dùng được (Nguyên liệu, Bao bì): ô *Vào kho con* giữ tên ngăn để biết máy chọn ngăn nào.
   const usableSubCount = (warehouse?.subs ?? []).filter((sub) => sub.sub_kind === SUB_KIND.USABLE).length
   const unit = resolveUnitNeed(item, delivery, ledgerWarehouse)
-  const errors = validateReceipt(values, unit, warehouses, today, target.error)
+  //  Kho chưa bật sổ (hoặc mã không quản tồn) thì máy chủ bỏ lô: không mời nhập lô ở đó.
+  const lotsEnabled = !ledgerWarehouse || ledgerWarehouse.uses_stock_ledger
+  const activeLots = lotsEnabled ? lots : []
+  const errors = [
+    ...validateReceipt(values, unit, warehouses, today, target.error),
+    ...lotErrors(activeLots, values.qty, unit.poUnit),
+  ]
   const qcError = qcResultError(values.qcResult)
   const warnings = [...receiptWarnings(item, values.qty), ...(failure?.warnings ?? [])]
   const defectSibling = findDefectSibling(values.warehouseCode, warehouses)
@@ -203,7 +213,7 @@ export function ReceiptRecordDialog({
     try {
       const result = await record.mutateAsync({
         poId,
-        payload: buildReceiptPayload(item, values, unit, Boolean(warehouse?.is_site)),
+        payload: { ...buildReceiptPayload(item, values, unit, Boolean(warehouse?.is_site)), lots: buildLotsPayload(activeLots) },
       })
       const notes = [...(result.warnings ?? []), ...(result.sync_errors ?? [])]
       const head = result.doc_no ? `Đã ghi lần nhận, phiếu ${result.doc_no}` : 'Đã ghi lần nhận'
@@ -227,7 +237,7 @@ export function ReceiptRecordDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className={activeLots.length ? 'sm:max-w-3xl' : 'sm:max-w-xl'}>
         <DialogHeader>
           <DialogTitle>Ghi lần nhận</DialogTitle>
           <DialogDescription>
@@ -348,6 +358,16 @@ export function ReceiptRecordDialog({
               <DatePicker id="receipt-date" value={values.receiptDate} onChange={(receiptDate) => patch({ receiptDate })} />
             </div>
           </div>
+
+          {lotsEnabled && (
+            <ReceiptLotsEditor
+              rows={lots}
+              onChange={setLots}
+              qty={values.qty}
+              unit={unit.poUnit}
+              shelfLifeDays={item.shelf_life_days}
+            />
+          )}
 
           {unit.needsFactor && (
             <div className="space-y-1.5 rounded-md border border-warning/40 bg-warning/5 p-3">

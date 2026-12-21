@@ -25,7 +25,7 @@ from app.core.stock_codes import (PoSyncMode, ReceiptDeltaCause, ReceiptDeltaDir
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Unit, Warehouse
 
-from .model import PoReceiptDelta, StockDoc, StockDocLine, StockPeriod, StockReason
+from .model import PoReceiptDelta, StockDoc, StockDocLine, StockLot, StockPeriod, StockReason
 from .reason_seed import REASON_PURCHASE
 
 logger = logging.getLogger("app.stock.po_receipt_sync")
@@ -883,12 +883,16 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
     warehouse_ids = {doc.warehouse_id for _, doc in pairs}
     warehouses = {w.id: w for w in db.query(Warehouse).filter(Warehouse.id.in_(warehouse_ids)).all()} if warehouse_ids else {}
     people = _user_names(db, {doc.created_by for _, doc in pairs})
+    lot_ids = {ln.lot_id for ln, _ in pairs if ln.lot_id}
+    lots = {r.id: r for r in db.query(StockLot.id, StockLot.lot_no, StockLot.mfg_date, StockLot.exp_date)
+            .filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else {}
     deltas = db.query(PoReceiptDelta).filter(PoReceiptDelta.delivery_id.in_(ids)).order_by(PoReceiptDelta.id).all()
     out = {}
     for d in deliveries:
         item = items.get(d.po_item_id)
         po_unit = po_unit_of(d, item)
         stock_qty, count, receipts = ZERO, 0, []
+        by_doc: dict[int, dict] = {}         # lô (08 mục 5): một phiếu nhiều dòng là MỘT lần nhận, số cộng các dòng
         for line, doc in pairs:
             if line.source_line_id != d.id or doc.reverses_doc_id:
                 continue
@@ -899,16 +903,28 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
             active = int(doc.status) == int(StockDocStatus.POSTED)
             if active and qty is not None:
                 stock_qty += sign * qty
+            lot = lots.get(line.lot_id) if line.lot_id else None
+            part = {"line_id": line.id, "lot_id": line.lot_id, "lot_no": lot.lot_no if lot else "",
+                    "mfg_date": lot.mfg_date if lot else None, "exp_date": lot.exp_date if lot else None,
+                    "qty": float(sign * qty) if qty is not None else None}
+            row = by_doc.get(doc.id)
+            if row is not None:
+                row["qty"] = None if row["qty"] is None or qty is None else row["qty"] + float(sign * qty)
+                row["stock_qty"] += float(_dec(line.qty))
+                row["lots"].append(part)
+                continue
             if active and code == REASON_PURCHASE:
                 count += 1
             warehouse = warehouses.get(doc.warehouse_id)
-            receipts.append({
+            row = {
                 "doc_id": doc.id, "doc_no": doc.doc_no or doc.code, "doc_date": doc.doc_date, "doc_type": int(doc.doc_type),
                 "reason_code": code, "status": int(doc.status), "po_sync_mode": int(doc.po_sync_mode or 0),
                 "qty": float(sign * qty) if qty is not None else None, "stock_qty": float(_dec(line.qty)),
                 "warehouse_id": doc.warehouse_id, "warehouse_code": warehouse.code if warehouse else "",
                 "warehouse_name": warehouse.name if warehouse else "", "is_defect": bool(warehouse and warehouse.is_defect),
-                "created_by_name": people.get(doc.created_by, "") if doc.created_by else "Hệ thống"})
+                "created_by_name": people.get(doc.created_by, "") if doc.created_by else "Hệ thống", "lots": [part]}
+            by_doc[doc.id] = row
+            receipts.append(row)
         pending, before_ledger, skipped, rows = ZERO, ZERO, ZERO, []
         for r in deltas:
             if r.delivery_id != d.id:
