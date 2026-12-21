@@ -11,11 +11,11 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import HTTPException
-from sqlalchemy import func
+from sqlalchemy import case, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.stock_codes import LotSource, StockDocStatus, StockDocType
+from app.core.stock_codes import LotSource, StockDocStatus, StockDocType, StockOwner
 
 from .model import StockBalance, StockDoc, StockDocLine, StockLot
 
@@ -93,6 +93,23 @@ def ensure_lots(db: Session, product, supplier_id: int | None, items: list[dict]
     raise AssertionError("không tới được đây")
 
 
+# ── Giá dòng đếm lô lạ ──────────────────────────────────────────────────────────────────────────────
+
+COST_STEP = Decimal("0.0001")
+
+
+def new_lot_unit_cost(db: Session, company_id: int, warehouse_id: int, product_id: int) -> Decimal | None:
+    """Đơn giá điền sẵn cho dòng đếm lô lạ (08 mục 3.4): giá bình quân của mã ở các dòng tồn hàng công ty đang còn hàng, cùng
+    công ty, cùng ngăn. Không có dòng nào thì `None` (hàm xác nhận dùng luật cũ)."""
+    qty, value = (db.query(func.sum(StockBalance.qty), func.sum(StockBalance.value))
+                  .filter(StockBalance.company_id == company_id, StockBalance.warehouse_id == warehouse_id,
+                          StockBalance.product_id == product_id, StockBalance.owner_type == int(StockOwner.OWN),
+                          StockBalance.qty > 0).one())
+    if not qty:
+        return None
+    return (Decimal(str(value or 0)) / Decimal(str(qty))).quantize(COST_STEP, rounding=ROUND_HALF_UP)
+
+
 # ── Máy chọn lô khi xuất (luật tạm) ──────────────────────────────────────────────────────────────────
 
 def lot_pick_order(rows: list[StockBalance], lots: dict[int, StockLot], on_date: date) -> list[StockBalance]:
@@ -111,6 +128,14 @@ def lot_pick_order(rows: list[StockBalance], lots: dict[int, StockLot], on_date:
         return (3, lot.exp_date, lot.id)
 
     return sorted(rows, key=key)
+
+
+def pick_order_sql(on_date: date) -> list:
+    """Cùng thứ tự `lot_pick_order` viết bằng SQL, cho hộp gợi ý lô (`/balances?order=expiry`, 08 mục 3.3). Câu truy vấn phải
+    nối ngoài `StockLot` theo `StockBalance.lot_id`. Đổi thứ tự thì đổi cả hai hàm."""
+    rank = case((StockBalance.lot_id.is_(None), 2), (StockLot.exp_date.is_(None), 1), (StockLot.exp_date >= on_date, 0),
+                else_=3)
+    return [rank, StockLot.exp_date, StockBalance.lot_id, StockBalance.id]
 
 
 def _is_outbound(doc: StockDoc, line: StockDocLine) -> bool:

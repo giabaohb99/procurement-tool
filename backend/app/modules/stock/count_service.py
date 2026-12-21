@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.stock_codes import StockDocStatus, StockDocType
 from app.modules.product.model import Product
 
-from . import doc_service
+from . import doc_service, lot_service
 from .model import StockBalance, StockDoc, StockDocLine, StockLedger
 from .schema import MAX_DOC_LINES
 
@@ -76,9 +76,15 @@ def refresh_count_lines(db: Session, doc: StockDoc) -> None:
     if not lines:
         return
     book = get_book_qty(db, doc.company_id, doc.warehouse_id, doc.doc_date, {line.product_id for line in lines})
+    costs: dict[int, Decimal | None] = {}
     for line in lines:
         line.book_qty = book.get(_key_of(line), ZERO)
         line.qty = Decimal(str(line.counted_qty)) - line.book_qty if line.counted_qty is not None else ZERO
+        if line.lot_id is not None and line.book_qty == ZERO and line.unit_cost is None:
+            #  Lô lạ (08 mục 3.4, N13): điền sẵn giá bình quân của mã cùng ngăn để dòng tồn lô mới không mang giá trị 0.
+            if line.product_id not in costs:
+                costs[line.product_id] = lot_service.new_lot_unit_cost(db, doc.company_id, doc.warehouse_id, line.product_id)
+            line.unit_cost = costs[line.product_id]
     db.flush()
 
 

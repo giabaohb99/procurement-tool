@@ -114,6 +114,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-lo-cum-c | Kho: tồn theo hạn, KB05 hai lọc, giá dòng đếm lô lạ, nạp tồn đầu kỳ có lô
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Cụm C của thiết kế lô 08. Đường tồn kho `/balances` trả hạn dùng của lô và nhận `order=expiry` để hộp gợi ý lô xếp đúng thứ tự máy chọn lô (lô còn hạn gần trước, lô không ghi hạn, hàng không lô, lô hết hạn); thứ tự này nằm ở `lot_service.pick_order_sql`, cùng chỗ với luật chọn lô tạm. Báo cáo KB05 thêm hai lọc *Chưa có hạn dùng* và *Gồm hàng không lô* (tắt sẵn; bật thì hiện cả dòng tồn không lô, ghi *(không lô)*), mỗi dòng có mã lô để màn mở chi tiết lô. Dòng đếm của lô lạ (số sổ 0) được máy điền sẵn đơn giá bằng giá bình quân của mã ở các dòng tồn khác cùng công ty, cùng ngăn, nên dòng tồn lô mới không còn mang giá trị 0; người đã gõ giá thì giữ. Nạp tồn đầu kỳ nhận ba cột số lô, ngày sản xuất, hạn dùng; lô chỉ tạo khi ghi thật, chạy thử không ghi gì; số lô dài quá 50 ký tự là dòng lỗi.
+Còn lại: giao diện (cụm D) và cụm seri.
+Mã nguồn: `backend/app/modules/stock/lot_service.py`, `report_controller.py`, `report_service.py`, `count_service.py`, `opening_import.py`, `backend/scripts/import_stock_opening.py`, `test/backend/test_kho_lo_cum_c_cr810.py`.
+Kiểm: 5 bài cụm C xanh; bộ kho, nhận hàng, cr810 và hai bài canh 1019 đạt, 9 bỏ qua; ruff sạch; kiem_tai_lieu 0 lỗi mới.
+
 ## bao-CR-810-lo-r3-g2-g4-giao-dien | Kho: hộp xác nhận hỏi lại khi máy chia lại lô; hạn trước NSX chỉ nhắc; chi tiết lần giao không bị cuộn ngang
 - status: xong
 - date: 2026-12-21
