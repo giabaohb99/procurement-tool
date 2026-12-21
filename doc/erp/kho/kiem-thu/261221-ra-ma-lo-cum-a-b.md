@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.1 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5
+Bản 0.2 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5
 
 ## Mục lục
 
@@ -24,15 +24,15 @@ một bài dựng lỗi ở `test/backend/test_kho_lo_ra_ma_cum_ab_cr810.py`; b�
 
 ## 2. Kết luận
 
-Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, không đổi thiết kế). Hai lỗi để lại vì phải sửa ở tệp người khác
-đang làm: bài kiểm của hai lỗi này đánh dấu `xfail(strict=True)`, sửa xong bài tự báo xanh bất ngờ và phải bỏ dấu.
+Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, không đổi thiết kế). R4 Agent 5 sửa ở f3aa2c048, người rà đã
+đọc lại mã và chạy lại bài. R3 còn chờ: bài kiểm đánh dấu `xfail(strict=True)`, sửa xong bài tự báo xanh bất ngờ và phải bỏ dấu.
 
 | # | Lỗi | Mức | Trạng thái |
 |---|---|---|---|
 | R1 | Gộp dòng máy chọn giữ đơn vị giao dịch cũ, lần lưu sau mất hàng | Sai số, mất số lặng lẽ | **Đã sửa** |
 | R2 | Chia lại lúc xác nhận không tính dòng người chọn cùng lô | Chặn nhầm luật 7 | **Đã sửa** |
 | R3 | Xác nhận đã đọc cảnh báo mà máy chia lại sang lô hết hạn thì ghi sổ luôn | Bỏ qua cảnh báo luật 14 | Chờ A1 chia việc (máy chủ + hộp xác nhận) |
-| R4 | Sửa số nhận tìm lại lô theo số lô + nhà cung cấp của ĐMH | Hàng sang lô mới trùng số | Chờ Agent 5 (cụm C sửa cùng tệp) |
+| R4 | Sửa số nhận tìm lại lô theo số lô + nhà cung cấp của ĐMH | Hàng sang lô mới trùng số | **Đã sửa** (Agent 5, f3aa2c048) |
 
 ## 3. Lỗi tìm được
 
@@ -70,7 +70,7 @@ Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, 
     giữ hộp mở với danh sách cảnh báo mới. Tệp này Agent 2 đang sửa (N1..N4).
 - **Bài:** `test_r3_...` (`xfail strict`).
 
-### R4. Sửa số nhận tìm lại lô theo số lô (chưa sửa)
+### R4. Sửa số nhận tìm lại lô theo số lô (đã sửa)
 
 - **Chỗ:** `goods_receipt/receiving_service.correct_receipt` dựng `ReceiptLotIn(lot_no, mfg_date, exp_date, qty)` từ lô cũ rồi gọi
   `record_receipt`, nơi `_lot_parts` gọi `ensure_lots` với nhà cung cấp của ĐMH.
@@ -80,7 +80,9 @@ Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, 
 - **Hướng sửa:** lần ghi lại trỏ thẳng id lô của dòng cũ, không tìm lại theo tên. Ví dụ `ReceiptLotIn` thêm thuộc tính riêng
   (`PrivateAttr`, không nhận từ JSON) mang `lot_id`; `_lot_parts` dùng id đó và chỉ gọi `ensure_lots` cho phần không có id.
   `receiving_service.py` và `ReceiptLotIn` là chỗ cụm C (seri) đang sửa nên để Agent 5 làm.
-- **Bài:** `test_r4_...` (`xfail strict`).
+- **Đã sửa** (Agent 5, f3aa2c048): đúng hướng trên; `correct_receipt` đặt `_lot_id` của dòng cũ, `_lot_parts` chỉ gọi
+  `ensure_lots` cho lô chưa có id. Đã bỏ dấu `xfail`.
+- **Bài:** `test_r4_sua_so_nhan_giu_dung_lo_cu_khi_noi_lam_ra_cua_lo_da_sua`.
 
 ## 4. Điểm nhỏ, ghi lại không sửa
 
@@ -109,6 +111,6 @@ Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, 
 ## 6. Việc tiếp theo
 
 1. A1 chia R3: phần máy chủ (`controller.confirm_stock_doc`) và phần hộp xác nhận (`stock-doc-detail-page.tsx`) làm cùng một đợt.
-   Bỏ dấu `xfail` ở bài R3.
-2. Agent 5 sửa R4 trong lúc làm cụm C, bỏ dấu `xfail` ở bài R4.
-3. Giao diện ô lô của hộp *Ghi lần nhận* chặn gõ trùng số lô trong một hộp (N2).
+   Bỏ dấu `xfail` ở bài R3. Hợp đồng đã chốt với Agent 2: chia lại thì trả `posted = false` kèm cảnh báo mới
+   (kiểu trả như xem trước); lần bấm hai không cần mã riêng vì phần chia lại đã lưu, máy không chia nữa.
+2. Giao diện ô lô của hộp *Ghi lần nhận* chặn gõ trùng số lô trong một hộp (N2).
