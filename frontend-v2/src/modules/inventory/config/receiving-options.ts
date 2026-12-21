@@ -1,4 +1,4 @@
-/** Lựa chọn tĩnh của màn thủ kho nhận hàng theo ĐMH (bao-CR-810). Tình trạng nhận dùng bộ mã `RECEIPT_STATE` sinh tự động. */
+/** Lựa chọn tĩnh của màn thủ kho nhận hàng theo ĐMH (bao-CR-810). Tiến độ nhận dùng bộ mã `RECEIPT_STATE` sinh tự động. */
 
 /**
  * Gợi ý gõ nhanh cho ô *Kết quả kiểm* (mục 5.2). Cột `qc_result` của lần giao là chữ tự do tối đa 20 ký tự (giống màn ĐMH),

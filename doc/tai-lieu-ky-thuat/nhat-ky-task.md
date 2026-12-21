@@ -114,6 +114,20 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-tien-do-nhan-u5 | Kho: đổi Tình trạng nhận thành Tiến độ nhận ở màn Nhận hàng theo ĐMH
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần 2 của U5 (biên bản đánh giá bộ lọc Kho 21/12): ô lọc ở màn Nhận hàng theo ĐMH đổi tên từ **Tình trạng nhận** thành
+**Tiến độ nhận**, cùng tên với cột đã có; chữ *Tất cả tiến độ nhận*, nhãn đọc màn hình *Lọc theo tiến độ nhận*. Bài HDSD
+Nhận hàng theo ĐMH, tài liệu 03 và 09 đổi theo. *Tình trạng nhận* ở dòng phiếu chuyển là nghĩa khác (ngăn hàng vào), để phần
+1 của U5 xử lý cùng cách gọi ngăn.
+Mã nguồn: frontend-v2/src/modules/inventory (receiving-list-page, receiving-options), backend/scripts/seed_help_kho.py,
+doc/erp/kho/chuc-nang/03, 09.
+Kiểm: typecheck 0 lỗi, lint sạch, vitest receiving-list-page 10 đạt (thêm bài so chuỗi), kiem_tai_lieu 0 lỗi mới.
+
 ## bao-CR-810-sua-man-chi-tiet-phieu-kho-soat-dev-2112 | Kho: sửa các lỗi soát dev 21/12 ở màn chi tiết phiếu kho
 - status: xong
 - date: 2026-12-21

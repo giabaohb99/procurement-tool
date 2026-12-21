@@ -240,12 +240,13 @@ export function ReceivingListPage() {
   )
   const stateSelect = (
     <Select value={receiptState} onValueChange={setReceiptState}>
-      {/*  Ô rộng đủ chữ *Tất cả tình trạng nhận* ở khổ 1024 (Agent 3 soát dev 21/12: bị cắt ở w-40). */}
-      <SelectTrigger className="h-9 w-full text-xs md:w-52" aria-label="Lọc theo tình trạng nhận">
-        <SelectValue placeholder="Tình trạng nhận" />
+      {/*  Ô rộng đủ chữ *Tất cả tiến độ nhận* ở khổ 1024 (Agent 3 soát dev 21/12: bị cắt ở w-40). Tên ô cùng tên cột *Tiến độ
+           nhận* (U5): *Tình trạng nhận* ở dòng phiếu chuyển là nghĩa khác (ngăn hàng vào). */}
+      <SelectTrigger className="h-9 w-full text-xs md:w-52" aria-label="Lọc theo tiến độ nhận">
+        <SelectValue placeholder="Tiến độ nhận" />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>Tất cả tình trạng nhận</SelectItem>
+        <SelectItem value={ALL}>Tất cả tiến độ nhận</SelectItem>
         <SelectItem value={STATE_NOT_FULL}>Chưa nhận đủ</SelectItem>
         {RECEIPT_STATE.map((option) => (
           <SelectItem key={option.value} value={option.value}>
@@ -342,7 +343,7 @@ export function ReceivingListPage() {
                 <QuickFilterField label="Kho nhận">{warehouseSelect}</QuickFilterField>
                 <QuickFilterField label="Công ty">{companySelect}</QuickFilterField>
                 <QuickFilterField label="Thương hiệu">{brandSelect}</QuickFilterField>
-                <QuickFilterField label="Tình trạng nhận">{stateSelect}</QuickFilterField>
+                <QuickFilterField label="Tiến độ nhận">{stateSelect}</QuickFilterField>
                 <QuickFilterField label="Hẹn giao">
                   <div className="space-y-2">
                     {promiseSelect}

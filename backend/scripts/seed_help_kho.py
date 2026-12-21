@@ -171,10 +171,10 @@ TREE["children"].extend([
 <h2>Tìm đơn</h2>
 <ol>
 <li>Vào <strong>Kho ▸ Nhận hàng theo ĐMH</strong>.</li>
-<li>Gõ vào ô tìm số ĐMH, mã MISA, nhà cung cấp hoặc mã hàng. Lọc thêm theo <strong>Kho nhận</strong>, <strong>Công ty</strong>, <strong>Thương hiệu</strong>, <strong>Tình trạng nhận</strong> và ngày hẹn giao.</li>
+<li>Gõ vào ô tìm số ĐMH, mã MISA, nhà cung cấp hoặc mã hàng. Lọc thêm theo <strong>Kho nhận</strong>, <strong>Công ty</strong>, <strong>Thương hiệu</strong>, <strong>Tiến độ nhận</strong> và ngày hẹn giao.</li>
 <li>Bấm dòng đơn để mở trang <strong>Nhận hàng</strong> của đơn đó.</li>
 </ol>
-<p>Ô <strong>Tình trạng nhận</strong> có: <em>Chưa nhận đủ</em> (gộp Chờ nhận và Nhận một phần, để xem mọi đơn còn treo), <em>Chờ nhận</em>, <em>Nhận một phần</em>, <em>Đã nhận đủ</em>, và <em>Lệch sổ kho</em> (đơn có lần giao đã nhận bên Thu mua mà sổ kho chưa có, tức lần giao có nút <strong>Ghi vào sổ kho</strong>).</p>
+<p>Ô <strong>Tiến độ nhận</strong> có: <em>Chưa nhận đủ</em> (gộp Chờ nhận và Nhận một phần, để xem mọi đơn còn treo), <em>Chờ nhận</em>, <em>Nhận một phần</em>, <em>Đã nhận đủ</em>, và <em>Lệch sổ kho</em> (đơn có lần giao đã nhận bên Thu mua mà sổ kho chưa có, tức lần giao có nút <strong>Ghi vào sổ kho</strong>).</p>
 <p>Ô ngày hẹn giao: <em>Hẹn hôm nay</em>, <em>Hẹn tuần này</em> (thứ Hai tới Chủ nhật), <em>Quá hẹn</em> (hẹn tới hôm qua mà chưa nhận đủ), <em>Chọn khoảng ngày…</em>. Máy chỉ tính lần giao chưa nhận đủ. Ví dụ sáng thứ Hai chọn <em>Hẹn tuần này</em> để biết tuần này đơn nào sẽ về mà chuẩn bị chỗ; chọn <em>Quá hẹn</em> để báo thu mua đôn đốc nhà cung cấp.</p>
 <p>Bấm tiêu đề cột <strong>Hẹn giao gần nhất</strong> để xếp theo ngày hẹn; đơn không có ngày hẹn luôn nằm cuối.</p>
 
