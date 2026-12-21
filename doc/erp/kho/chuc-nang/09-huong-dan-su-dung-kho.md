@@ -543,7 +543,7 @@ Người không có quyền xem giá thấy số mã, số dòng thay cho tiền
 - Thanh lọc: khoảng ngày, kho, công ty, Loại mã, thương hiệu... tùy báo cáo. Ô có chữ *(bắt buộc)* phải chọn mới ra số; chưa chọn thì bảng ghi *Chọn ... để xem báo cáo*.
 - Mục **Cách tính** (gập sẵn, trên thanh lọc) giải thích số của báo cáo, ví dụ KB03 tính phiếu tồn ban đầu vào đầu kỳ. Bấm chữ **Cách tính** để mở.
 - Bảng: bấm mã hàng để mở chi tiết mã, bấm tên kho để mở kho. Tên kho dài tự xuống dòng. Kho chỉ có một ngăn ghi gọn tên kho, ví dụ *Đang vận chuyển*.
-- **Xuất Excel** lấy đúng bộ lọc và thứ tự đang xem. Người không có quyền xuất không thấy nút.
+- **Xuất Excel** lấy đúng bộ lọc và thứ tự đang xem. Đầu tệp ghi tên báo cáo, kỳ, bộ lọc đã chọn (ghi bằng tên), người xuất và giờ xuất; cuối bảng có dòng **Tổng** cộng các cột số lượng và tiền (đơn giá, số ngày không cộng). Riêng KB14 là bảng phẳng, không có hai phần đó, để nhập thẳng vào phần mềm kế toán. Người không có quyền xuất không thấy nút.
 - Nút **Tổng quan** để quay lại màn tổng quan; ô chọn mẫu báo cáo có cả ở đây để đổi nhanh.
 
 ### Các mẫu báo cáo

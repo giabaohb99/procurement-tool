@@ -293,14 +293,15 @@ def test_xep_trang_va_xuat_excel_dung_bo_loc(env_kb, client_as, world):
     res = client.get("/api/stock/reports/KB07/export", params={"sort_by": "qty", "sort_dir": "desc"})
     assert res.status_code == 200 and res.content[:2] == b"PK"
     sheet = load_workbook(io.BytesIO(res.content)).active
-    assert sheet.cell(1, 1).value == "Kho" and sheet.cell(2, 3).value == "NHD9001" and sheet.max_row == 3
+    head = int(sheet.freeze_panes[1:]) - 1          # khối đầu tệp ở trên, dòng Tổng ở dưới (soát Báo cáo kho 21/12/2026)
+    assert sheet.cell(head, 1).value == "Kho" and sheet.cell(head + 1, 3).value == "NHD9001" and sheet.max_row == head + 3
     no_export = _client(world, client_as, "a2", export=False)
     assert no_export.get("/api/stock/reports/KB07/export").status_code == 403
     #  Người không xem được giá: tệp xuất cũng không có cột tiền.
     no_value = world.actor("b1")
     no_value.grant("stock", "all", actions=("read", "export"))
     sheet = load_workbook(io.BytesIO(client_as(no_value).get("/api/stock/reports/KB07/export").content)).active
-    headers = [sheet.cell(1, i).value for i in range(1, sheet.max_column + 1)]
+    headers = [sheet.cell(int(sheet.freeze_panes[1:]) - 1, i).value for i in range(1, sheet.max_column + 1)]
     assert "Giá trị" not in headers and "Chi phí lưu kho ước tính" not in headers
 
 
