@@ -24843,3 +24843,17 @@ Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 5/5; ruff sạch; vitest inventory 10
 Mã nguồn: doc/erp/kho/kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md
 Kiểm: chạy 22 tệp kiểm backend (một bài đỏ, 8 bài MySQL bỏ qua) và vitest inventory 1003/1003; kiem_tai_lieu 0 lỗi mới.
 
+## bao-CR-810-bai-kiem-treo-phien-phu | Kiểm thử: bài kiểm qua API không còn chờ DB thật ở nhật ký request
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** khi chấm 122 tình huống nghiệm thu Kho, một bài treo quá 120 giây ở bước hủy phiếu nhập theo ngày gốc. Cần biết treo do mã thật hay do môi trường kiểm.
+
+- Gốc lỗi: mỗi lượt gọi API trong bài kiểm đi qua lớp ghi nhật ký request, lớp này mở phiên DB riêng tới máy `db` thật. Chạy bài bằng container rời thì mỗi lần chờ khoảng 4 giây rồi mới hỏng; bài 29 lượt gọi cộng dồn quá 120 giây. Mã hủy phiếu không sai, dev và prod không treo.
+- Sửa ở bộ kiểm: phiên DB phụ trong bài kiểm báo lỗi ngay, không đi DB thật (cũng thôi ghi nhật ký request vào DB local khi chạy trong mạng compose).
+- Thêm bài riêng cho ca hủy phiếu nhập theo ngày gốc làm tồn âm: trả 400 ngay, phiếu gốc giữ nguyên.
+
+Mã nguồn: test/backend/conftest.py (_isolate_side_sessions), test/backend/test_huy_ghi_lui_ton_am_cr810.py
+Kiểm: test_kho_phieu_nhap_xuat 29/29 (48 giây, trước 168 giây và một bài đỏ); bài mới 2/2; 126 tệp có đụng phiên DB: 23 đỏ và 15 lỗi giống hệt khi chạy với conftest cũ (đỏ sẵn), không bài nào đổi kết quả.
+
