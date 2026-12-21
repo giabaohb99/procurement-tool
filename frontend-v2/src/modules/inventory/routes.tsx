@@ -5,7 +5,6 @@ import {
   FileSpreadsheet,
   Layers,
   ListTree,
-  LayoutDashboard,
   PackageCheck,
   PackageSearch,
   Warehouse,
@@ -13,7 +12,7 @@ import {
 
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { ProductionStockRedirect } from './components/production-stock-redirect'
+import { StockLookupRedirect } from './components/stock-lookup-redirect'
 
 /**
  * Phân hệ KHO.
@@ -24,14 +23,19 @@ import { ProductionStockRedirect } from './components/production-stock-redirect'
  * - *Tồn kho*: kho tổng, tồn kho, mục ẩn chi tiết một mã (khóa `stock`).
  * - *Kiểm soát*: báo cáo kho (khóa `stock`); sổ giao dịch ẩn khỏi menu (D1), mở từ nút ở màn 2.
  * - *Thiết lập*: danh mục kho, loại nhập xuất (khóa `warehouse`).
- * Nhóm *Tồn theo Thu mua* (khóa `inventory`) chỉ hiện với người không có `stock` (`hiddenWhenReadable`).
  *
- * KHÔNG khai `entity` cấp phân hệ: phân hệ mở cho bốn khóa khác nhau, `canOpenModule` đếm mục menu còn hiện.
+ * Nhóm *Tồn theo Thu mua* cũ (khóa `inventory`: trang Tổng quan `/inventory` và Tồn kho `/inventory/stock`) đã GỠ HẲN
+ * ngày 21/12/2026 theo chốt của chủ dự án: tồn sẽ nạp lại vào sổ kho mới từ lịch sử nhập kho. `/inventory/stock` chuyển
+ * sang màn 8 Tồn kho; gốc `/inventory` không còn trang riêng, đáp xuống màn đầu tiên người này xem được
+ * (`ModuleLandingRedirect`). Người chỉ có `inventory` (không khóa nào khác ở đây) nay không vào được phân hệ Kho.
+ * API `/api/inventory` vẫn giữ cho giao diện v1 (`frontend/`).
+ *
+ * KHÔNG khai `entity` cấp phân hệ: phân hệ mở cho năm khóa khác nhau, `canOpenModule` đếm mục menu còn hiện.
  */
 export const inventoryModule: ErpModule = {
   id: 'inventory',
   title: 'Kho',
-  description: 'Phiếu kho, tồn kho sản xuất và tồn theo Thu mua.',
+  description: 'Nhận hàng, phiếu kho, tồn kho và báo cáo kho.',
   icon: Boxes,
   path: appRoutes.inventory.root,
   accent: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
@@ -70,8 +74,7 @@ export const inventoryModule: ErpModule = {
       path: appRoutes.inventory.stockLookup,
       icon: PackageSearch,
       entity: 'stock',
-      //  Màn tồn theo Thu mua cũ (`/inventory/stock`) đã rời menu: mở nó thì mục này sáng.
-      matchPaths: [appRoutes.inventory.stockItems, appRoutes.inventory.stock],
+      matchPaths: [appRoutes.inventory.stockItems],
       group: 'Tồn kho',
     },
     {
@@ -115,42 +118,21 @@ export const inventoryModule: ErpModule = {
       entity: 'warehouse',
       group: 'Thiết lập',
     },
-    {
-      //  Hai màn tồn theo Thu mua (bao-CR-810 phần B, A1 chốt 14/12/2026): chỉ hiện với người có `inventory` mà KHÔNG có
-      //  `stock` (Thu mua trên prod đang xem tồn qua nhóm này); người có `stock` không thấy, đúng bản phác. Gỡ hẳn khi làm
-      //  thiết kế 04 (gộp tồn Thu mua vào sổ kho). Route và chốt quyền `inventory` giữ nguyên.
-      //  ⚠️ ĐÚNG MỘT KHÓA `inventory` (bao-CR-380, 11/09/2026): trang Tổng quan đòi đúng `inventory.read`; người chỉ giữ
-      //  danh mục kho được `ModuleLayout` đẩy thẳng tới *Danh mục kho* — xem `firstAccessibleNavPath`.
-      label: 'Tổng quan',
-      path: appRoutes.inventory.root,
-      icon: LayoutDashboard,
-      end: true,
-      entity: 'inventory',
-      hiddenWhenReadable: ['stock'],
-      group: 'Tồn theo Thu mua',
-    },
-    {
-      label: 'Tồn kho',
-      path: appRoutes.inventory.stock,
-      icon: Warehouse,
-      entity: 'inventory',
-      hiddenWhenReadable: ['stock'],
-      group: 'Tồn theo Thu mua',
-    },
   ],
 
   routes: [
     {
+      //  Gốc phân hệ không có trang riêng (trang Tổng quan cũ gỡ 21/12/2026): đáp xuống màn đầu tiên xem được. Nạp
+      //  `lazy` để không import tĩnh vòng `module-registry` -> tệp này -> `module-registry`.
       path: appRoutes.inventory.root,
       lazy: async () => ({
-        Component: (await import('./pages/inventory-dashboard-page')).InventoryDashboardPage,
+        Component: (await import('@/app/router/module-landing-redirect')).ModuleLandingRedirect,
       }),
     },
     {
+      //  Màn Tồn kho theo Thu mua cũ (gỡ 21/12/2026): giữ đường để chuông, link, dấu trang cũ sang màn 8.
       path: appRoutes.inventory.stock,
-      lazy: async () => ({
-        Component: (await import('./pages/inventory-list-page')).InventoryListPage,
-      }),
+      element: <StockLookupRedirect />,
     },
     {
       //  Màn 1 Danh mục kho (bao-CR-810 phần B, tệp 05 mục 4.1): Kho tổng ghim đầu, kho hệ thống ghim cuối, mỗi kho vật lý
@@ -203,7 +185,7 @@ export const inventoryModule: ErpModule = {
     {
       //  Màn Tồn kho sản xuất cũ đã thay bằng màn 8 (bao-CR-810 phần C); giữ đường để link cũ, dấu trang không chết.
       path: appRoutes.inventory.productionStock,
-      element: <ProductionStockRedirect />,
+      element: <StockLookupRedirect />,
     },
     {
       //  Màn 3 Kho tổng (bao-CR-810 phần C).

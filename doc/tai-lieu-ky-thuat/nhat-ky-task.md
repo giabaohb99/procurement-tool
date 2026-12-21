@@ -114,6 +114,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-go-man-ton-kho-cu | Kho: gỡ hai màn tồn theo Thu mua cũ ở giao diện v2
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Chủ dự án chốt bỏ hai màn tồn kho cũ của phân hệ Kho trên giao diện v2 (nhóm menu *Tồn theo Thu mua*): trang Tổng quan và màn Tồn kho theo Thu mua. Tồn sẽ nạp lại vào sổ kho mới từ lịch sử nhập kho nên không cần giữ hai màn này.
+
+**Người dùng thấy gì:** menu Kho không còn nhóm *Tồn theo Thu mua*. Link cũ tới màn Tồn kho theo Thu mua (chuông, dấu trang) mở sang màn Tồn kho mới, giữ từ khóa tìm. Bấm thẻ Kho thì đáp xuống màn đầu tiên người đó xem được: thủ kho chỉ nhận hàng vào Nhận hàng theo ĐMH, người chỉ giữ danh mục kho vào Danh mục kho, người xem tồn vào Kho tổng. Người chỉ có quyền tồn theo Thu mua cũ (không quyền Kho nào khác) không còn vào được phân hệ Kho ở giao diện v2; giao diện v1 vẫn còn màn cũ.
+
+**Dọn mã:** xóa hai trang và bài kiểm của chúng, hộp điều chỉnh tồn, hộp sổ phát sinh, ô chọn sản phẩm, bộ lọc, hook, hàm gọi API, kiểu dữ liệu, hàm biểu đồ giá trị theo kho và bốn khóa truy vấn chỉ màn cũ dùng. Không đổi máy chủ. Tài liệu chức năng Kho ghi ba chức năng cũ là đã gỡ ở v2.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/routes.tsx`, `components/stock-lookup-redirect.tsx` (thay `production-stock-redirect.tsx`), `src/app/router/module-landing-redirect.tsx`, `src/shared/constants/query-keys.ts`, `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`
+Kiểm: typecheck 0; lint 0 lỗi (37 cảnh báo có sẵn); vitest `src/modules/inventory` + `src/app` 109 tệp, 1329 bài đạt, cộng bài mới của trang gốc 4 bài; kiểm tài liệu 0 lỗi mới.
+Commit: (ghi ở tin báo A1)
+
 ## bao-CR-810-loc-nhan-hang-hen-giao | Kho: Nhận hàng theo ĐMH lọc theo ngày hẹn giao, Chưa nhận đủ, Lệch sổ kho
 - status: xong
 - date: 2026-12-21

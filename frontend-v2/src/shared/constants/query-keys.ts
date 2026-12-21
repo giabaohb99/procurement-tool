@@ -622,21 +622,14 @@ export const queryKeys = {
   },
   inventory: {
     all: ['inventory'] as const,
-    /** Tồn hiện tại theo bộ ba công ty · kho · mã SP. */
-    stock: (params?: Record<string, unknown>) => ['inventory', 'stock', params ?? {}] as const,
-    /** Sổ phát sinh nhập/xuất — tách khóa khỏi `stock` vì là API khác. */
-    moves: (params?: Record<string, unknown>) => ['inventory', 'moves', params ?? {}] as const,
-    // Ba danh mục nền dưới đây không mang tham số lọc: nạp trọn danh sách một
-    // lần rồi lọc tại chỗ, trừ ô tìm sản phẩm (danh mục hàng nghìn mã).
-    warehouses: () => ['inventory', 'warehouses'] as const,
     //  Mô hình kho ba cấp (bao-CR-810): danh mục kho dạng cây và bảng tồn của một kho vật lý. Gốc `siteMatrixAll` để sửa
     //  kho con dọn mọi bảng tồn của kho đó.
     warehouseTree: () => ['inventory', 'warehouse-tree'] as const,
     siteMatrixAll: (siteId: number) => ['inventory', 'site-matrix', siteId] as const,
     siteMatrix: (siteId: number, params?: Record<string, unknown>) =>
       ['inventory', 'site-matrix', siteId, params ?? {}] as const,
+    /** Danh mục phân loại cho ô lọc ở các màn tồn: nạp trọn một lần rồi lọc tại chỗ. */
     itemGroups: () => ['inventory', 'item-groups'] as const,
-    products: (search: string) => ['inventory', 'products', search] as const,
     //  Kho sản xuất (bao-CR-810). Gốc `stockDocsAll` để xác nhận / hủy phiếu dọn cả danh sách lẫn từng phiếu.
     stockDocsAll: () => ['inventory', 'stock-docs'] as const,
     stockDocs: (params?: Record<string, unknown>) => ['inventory', 'stock-docs', 'list', params ?? {}] as const,
