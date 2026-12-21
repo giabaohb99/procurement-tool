@@ -2,7 +2,14 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 16/12/2026 | NSU209 (A1 Điều phối) | Nháp, chưa chạy thử | bao-CR-810 |
+| 0.4 | 21/12/2026 | NSU209 (A1 Điều phối) | Nháp, chưa chạy thử | bao-CR-810 |
+
+## Cập nhật: ô lọc Công ty (bản 0.4, 21/12/2026)
+
+Theo [biên bản đánh giá bộ lọc 261221](../kiem-thu/261221-danh-gia-bo-loc-kho.md) việc U3: **KB02, KB03, KB05, KB15** thêm ô lọc
+*Công ty* (`company_id`), như KB14, KB16 đã có. Lý do: kế toán khóa sổ theo từng công ty, mà một kho chứa hàng của nhiều công ty
+nên lọc theo kho không thay được. Ô lọc chỉ thu hẹp trong phạm vi `stock` của người xem: chọn công ty ngoài phạm vi thì báo cáo
+rỗng. Xuất Excel dùng cùng ô lọc. KB06 không có ô này vì mức tối thiểu đặt theo kho, không theo công ty.
 
 ## Cập nhật theo plan rút gọn kho con (bản 0.3, 16/12/2026)
 
@@ -241,6 +248,7 @@ trùng.
 | Kho + mã + khoảng ngày | KB02 | `tab_stock_ledger (warehouse_id, product_id, doc_date, id)` |
 | Khoảng ngày, mọi mã | KB02, KB03, KB10 | `tab_stock_ledger (doc_date, warehouse_id)` |
 | Mã + khoảng ngày | KB02 | `tab_stock_ledger (product_id, doc_date)` |
+| Công ty | KB02, KB03, KB05, KB14, KB15, KB16 | Chỉ mục khóa ngoài của `company_id`; thường đi kèm kho hoặc khoảng ngày nên chỉ mục kia lọc trước |
 | Số phiếu | KB04 | Duy nhất `tab_stock_doc (code)` |
 | Trạng thái, kho, ngày của phiếu | KB04 | `tab_stock_doc (status, doc_date)`, `(warehouse_id, doc_date)` |
 | Chứng từ gốc | KB04, KB12 | `tab_stock_doc (source_type, source_id)`; `tab_stock_doc_line (source_line_id)` |
