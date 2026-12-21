@@ -9,6 +9,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatQuantity } from '@/shared/utils/format-money'
 import {
   LOT_NO_MAX,
+  lotRowHint,
   MAX_RECEIPT_LOTS,
   newLotRow,
   unassignedQty,
@@ -66,6 +67,7 @@ export function ReceiptLotsEditor({ rows, onChange, qty, unit, shelfLifeDays }: 
       {rows.map((row, index) => {
         const n = index + 1
         const ids = { lot: `receipt-lot-no-${row.key}`, mfg: `receipt-lot-mfg-${row.key}`, exp: `receipt-lot-exp-${row.key}` }
+        const hint = lotRowHint(row)
         return (
           <div key={row.key} className={GRID}>
             <div>
@@ -123,6 +125,11 @@ export function ReceiptLotsEditor({ rows, onChange, qty, unit, shelfLifeDays }: 
             >
               <Trash2 className="size-4" />
             </Button>
+            {hint && (
+              <p className="col-span-full text-xs text-warning">
+                Dòng {n} {hint}.
+              </p>
+            )}
           </div>
         )
       })}

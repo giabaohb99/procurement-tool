@@ -238,6 +238,19 @@ describe('ReceivingItemCard receipts and delivery log (A1 việc 5, 19/12)', () 
     expect(list).toHaveTextContent('Không lô')
   })
 
+  //  G4 (rà lô 21/12): ở 1024 bảng lần giao cuộn ngang; phần chi tiết ghim bên trái, rộng bằng khung nhìn thấy, nên lô và hai
+  //  nút Sửa số nhận / Hủy lần nhận không bị đẩy ra ngoài tầm nhìn.
+  it('pins the delivery details to the visible part of the scrolling table', async () => {
+    const user = userEvent.setup()
+    renderCard(item([delivery({ receipts: [receipt({ can_cancel: true })] })]))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    const button = screen.getByRole('button', { name: 'Sửa số nhận PN00020' })
+    const pinned = button.closest('div.sticky')
+    expect(pinned).not.toBeNull()
+    expect(pinned).toHaveClass('left-0')
+    expect(pinned?.closest('td')).toHaveAttribute('colspan', '11')
+  })
+
   it('shows no lot list for a receipt without a lot number', async () => {
     const user = userEvent.setup()
     const lots = [{ line_id: 1, lot_id: null, lot_no: '', mfg_date: null, exp_date: null, qty: 5 }]

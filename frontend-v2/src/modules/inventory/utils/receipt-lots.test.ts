@@ -6,6 +6,7 @@ import {
   isMultiLotReceipt,
   lotErrors,
   lotPartLabel,
+  lotRowHint,
   newLotRow,
   suggestedExpDate,
   unassignedQty,
@@ -55,11 +56,25 @@ describe('receipt lots', () => {
     expect(lotErrors(rows, 40, 'Thùng')).toEqual([
       'Số lô l01 ghi hai lần; gộp số lượng vào một dòng',
       'Lô L02 chưa có số lượng',
-      'Dòng lô 4 chưa có số lô; không cần thì bỏ dòng đó',
-      'Lô L03: hạn dùng trước ngày sản xuất',
       'Tổng các lô 45 Thùng vượt số nhận 40 Thùng',
     ])
     expect(lotErrors([row(), row()], 40, 'Thùng')).toEqual([])
+  })
+
+  //  G2 (rà lô 21/12): hạn trước ngày sản xuất chỉ nhắc, không chặn ghi.
+  it('only hints, never blocks, when the expiry is before the production date', () => {
+    const swapped = row({ lotNo: 'L03', qty: 10, mfgDate: '2026-12-10', expDate: '2026-12-01' })
+    expect(lotErrors([swapped], 40, 'Thùng')).toEqual([])
+    expect(lotRowHint(swapped)).toBe('hạn dùng trước ngày sản xuất, xem lại hai ngày')
+    expect(lotRowHint(row({ mfgDate: '2026-12-01', expDate: '2026-12-10' }))).toBeNull()
+  })
+
+  //  A1 soát dev 21/12: dòng có số mà chưa có số lô không chặn; nói rõ phần đó thành hàng không lô.
+  it('tells a row with a quantity but no lot number that it becomes the part without a lot', () => {
+    const unnamed = row({ qty: 15 })
+    expect(lotErrors([row({ lotNo: 'L01', qty: 25 }), unnamed], 40, 'Thùng')).toEqual([])
+    expect(lotRowHint(unnamed)).toBe('chưa có số lô; phần này máy ghi thành hàng không lô')
+    expect(lotRowHint(row())).toBeNull()
   })
 
   it('sends only named lots with a quantity, and nothing when there is none', () => {

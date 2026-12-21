@@ -71,7 +71,17 @@ export function unassignedQty(qty: number, rows: readonly ReceiptLotRow[]): numb
   return Math.round((qty - lotsTotal(rows)) * 1000) / 1000
 }
 
-/** Lỗi của bảng lô, câu nói với người nhận hàng. `unit` là đơn vị ĐMH. */
+/**
+ * Chữ nhắc của một dòng lô, KHÔNG chặn ghi (thiết kế 08 mục 3.1; điều phối chốt G2 21/12: luật chung không chặn). Hạn dùng trước
+ * ngày sản xuất thường là gõ nhầm, nhưng máy chủ vẫn nhận.
+ */
+export function lotRowHint(row: Pick<ReceiptLotRow, 'lotNo' | 'qty' | 'mfgDate' | 'expDate'>): string | null {
+  //  A1 soát dev 21/12: dòng thứ hai điền sẵn phần chưa gán mà chưa có số lô thì câu *Còn N chưa gán lô* dễ hiểu nhầm.
+  if (!row.lotNo.trim() && row.qty > 0) return 'chưa có số lô; phần này máy ghi thành hàng không lô'
+  return row.mfgDate && row.expDate && row.expDate < row.mfgDate ? 'hạn dùng trước ngày sản xuất, xem lại hai ngày' : null
+}
+
+/** Lỗi CHẶN của bảng lô (trùng điều kiện máy chủ), câu nói với người nhận hàng. `unit` là đơn vị ĐMH. */
 export function lotErrors(rows: readonly ReceiptLotRow[], qty: number, unit: string): string[] {
   const errors: string[] = []
   const seen = new Set<string>()
@@ -79,12 +89,11 @@ export function lotErrors(rows: readonly ReceiptLotRow[], qty: number, unit: str
     if (isBlank(row)) return
     const name = row.lotNo.trim()
     const label = name ? `Lô ${name}` : `Dòng lô ${index + 1}`
-    if (!name) errors.push(`${label} chưa có số lô; không cần thì bỏ dòng đó`)
-    else if (name.length > LOT_NO_MAX) errors.push(`${label}: số lô dài quá ${LOT_NO_MAX} ký tự`)
+    //  Dòng có số mà trống số lô: không chặn, chữ nhắc dưới dòng (`lotRowHint`); máy chủ gộp phần đó vào hàng không lô.
+    if (name && name.length > LOT_NO_MAX) errors.push(`${label}: số lô dài quá ${LOT_NO_MAX} ký tự`)
     else if (seen.has(name.toLowerCase())) errors.push(`Số lô ${name} ghi hai lần; gộp số lượng vào một dòng`)
     if (name) seen.add(name.toLowerCase())
     if (name && !(row.qty > 0)) errors.push(`${label} chưa có số lượng`)
-    if (row.mfgDate && row.expDate && row.expDate < row.mfgDate) errors.push(`${label}: hạn dùng trước ngày sản xuất`)
   })
   const total = lotsTotal(rows)
   if (qty > 0 && total > qty + 1e-9) {

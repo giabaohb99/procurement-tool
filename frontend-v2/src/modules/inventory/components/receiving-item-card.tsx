@@ -1,5 +1,5 @@
 import { BookPlus, ChevronDown, ChevronRight, ClipboardCheck, History, Lock, PackagePlus, Pencil, Trash2, Undo2 } from 'lucide-react'
-import { Fragment, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -35,6 +35,23 @@ interface ReceivingItemCardProps {
   /** *Ghi vào sổ kho* phần ĐMH đã nhận mà sổ kho chưa có (`stock_gap_qty` > 0). */
   onFillStock: (delivery: ReceivingDelivery) => void
   onSkipPending: (pending: ReceivingPendingDelta) => void
+}
+
+/**
+ * Bề rộng NHÌN THẤY của khung cuộn ngang (G4, rà lô 21/12): phần chi tiết lần giao đặt `sticky left-0` với đúng bề rộng này nên
+ * ở 1024 không bị kéo theo bảng rộng, nút *Sửa số nhận* / *Hủy lần nhận* luôn trong tầm nhìn. 0 là chưa đo (để tự giãn như cũ).
+ */
+function useVisibleWidth(ref: RefObject<HTMLDivElement | null>): number {
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    setWidth(el.clientWidth)
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.target.clientWidth))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [ref])
+  return width
 }
 
 function qty(value: number | null | undefined, unit?: string): string {
@@ -104,6 +121,8 @@ export function ReceivingItemCard({
   onSkipPending,
 }: ReceivingItemCardProps) {
   const [openIds, setOpenIds] = useState<Set<number>>(() => new Set())
+  const tableBoxRef = useRef<HTMLDivElement>(null)
+  const visibleWidth = useVisibleWidth(tableBoxRef)
   const toggle = (id: number) =>
     setOpenIds((current) => {
       const next = new Set(current)
@@ -184,7 +203,7 @@ export function ReceivingItemCard({
       {item.deliveries.length === 0 ? (
         <p className="text-sm text-muted-foreground">Chưa có lần giao nào; bấm Ghi lần nhận để thêm lần nhận ngoài kế hoạch.</p>
       ) : (
-        <Table containerClassName="rounded-md border">
+        <Table containerClassName="rounded-md border" containerRef={tableBoxRef}>
           <TableHeader>
             <TableRow>
               <TableHead className="w-10">
@@ -288,31 +307,35 @@ export function ReceivingItemCard({
                   </TableRow>
                   {open && (
                     <TableRow className="bg-muted hover:bg-muted">
-                      <TableCell />
-                      <TableCell colSpan={10} className="space-y-3 py-3">
-                        <DeliveryActions
-                          delivery={delivery}
-                          canRecord={delivery.can_write && item.can_write}
-                          onRecord={() => onRecord(item, String(delivery.id))}
-                          onDelete={() => void deleteDelivery(delivery)}
-                          onFillStock={() => onFillStock(delivery)}
-                        />
-                        {delivery.receipts.length > 0 && (
-                          <ReceiptList
-                            receipts={delivery.receipts}
-                            unit={delivery.po_unit}
-                            canOpenDoc={canOpenDoc}
-                            onCancel={onCancelReceipt}
-                            onCorrect={onCorrectReceipt}
+                      <TableCell colSpan={11} className="p-0">
+                        <div
+                          className="sticky left-0 space-y-3 py-3 pr-2 pl-12 whitespace-normal"
+                          style={visibleWidth ? { width: visibleWidth } : undefined}
+                        >
+                          <DeliveryActions
+                            delivery={delivery}
+                            canRecord={delivery.can_write && item.can_write}
+                            onRecord={() => onRecord(item, String(delivery.id))}
+                            onDelete={() => void deleteDelivery(delivery)}
+                            onFillStock={() => onFillStock(delivery)}
                           />
-                        )}
-                        {delivery.pending.length > 0 && (
-                          <PendingList pending={delivery.pending} unit={delivery.po_unit} canSkip={canSkip} onSkip={onSkipPending} />
-                        )}
-                        {delivery.receipts.length === 0 && delivery.pending.length === 0 && (
-                          <p className="text-sm text-muted-foreground">Lần giao này chưa có lần nhận nào.</p>
-                        )}
-                        <DeliveryLog delivery={delivery} />
+                          {delivery.receipts.length > 0 && (
+                            <ReceiptList
+                              receipts={delivery.receipts}
+                              unit={delivery.po_unit}
+                              canOpenDoc={canOpenDoc}
+                              onCancel={onCancelReceipt}
+                              onCorrect={onCorrectReceipt}
+                            />
+                          )}
+                          {delivery.pending.length > 0 && (
+                            <PendingList pending={delivery.pending} unit={delivery.po_unit} canSkip={canSkip} onSkip={onSkipPending} />
+                          )}
+                          {delivery.receipts.length === 0 && delivery.pending.length === 0 && (
+                            <p className="text-sm text-muted-foreground">Lần giao này chưa có lần nhận nào.</p>
+                          )}
+                          <DeliveryLog delivery={delivery} />
+                        </div>
                       </TableCell>
                     </TableRow>
                   )}

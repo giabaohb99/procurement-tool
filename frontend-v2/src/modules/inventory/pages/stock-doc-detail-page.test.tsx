@@ -157,6 +157,63 @@ describe('StockDocDetailPage', () => {
   })
 })
 
+//  R3 (rà lô 21/12): bấm Đồng ý xong máy chọn lại lô và có cảnh báo mới thì máy chủ trả `posted: false`, chưa ghi sổ.
+describe('StockDocDetailPage, confirm answered with new warnings after the lots were re-picked (R3)', () => {
+  const line = { line_id: 85, line_no: 1, product_id: 6356, warehouse_id: 32, brand_id: 6, condition: 1, qty_before: 10, qty_change: -10, qty_after: 0 }
+  const expired = { rule: 14, level: 'warning', message: 'Lô L01 đã hết hạn.' }
+
+  it('keeps the dialog open with the new warnings and a reminder, then posts on the second agree', async () => {
+    let confirms = 0
+    apiPost.mockImplementation((url: string) => {
+      if (url.endsWith('/preview')) return Promise.resolve({ posted: false, errors: [], warnings: [], lines: [line] })
+      confirms += 1
+      return Promise.resolve(
+        confirms === 1
+          ? { posted: false, errors: [], warnings: [expired], lines: [line], lots_reassigned: true }
+          : { posted: true, errors: [], warnings: [], lines: [line], doc: draftDoc({ status: 2, doc_no: 'PX00009' }) },
+      )
+    })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Xác nhận/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Đồng ý xác nhận' }))
+
+    expect(await within(dialog).findByText('Lô L01 đã hết hạn.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('status')).toHaveTextContent('Tồn đã đổi, máy đã chọn lại lô')
+    expect(confirms).toBe(1)
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đồng ý xác nhận' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(confirms).toBe(2)
+    const bodies = apiPost.mock.calls.filter(([url]) => String(url).endsWith('/confirm')).map(([, body]) => body)
+    expect(bodies).toEqual([expect.objectContaining({ acknowledged: true }), expect.objectContaining({ acknowledged: true })])
+  })
+
+  it('shows no reminder for ordinary warnings that were not caused by re-picking lots', async () => {
+    apiPost.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.endsWith('/preview')
+          ? { posted: false, errors: [], warnings: [], lines: [line] }
+          : { posted: false, errors: [], warnings: [expired], lines: [line], lots_reassigned: false },
+      ),
+    )
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Xác nhận/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Đồng ý xác nhận' }))
+    expect(await within(dialog).findByText('Lô L01 đã hết hạn.')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('status')).toBeNull()
+  })
+
+  it('shows no reminder when the plain preview opens the dialog', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Xác nhận/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('Dòng NHG4680 chưa có giá.')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('status')).toBeNull()
+  })
+})
+
 describe('StockDocDetailPage, transfer into Lỗi / Hủy (D15)', () => {
   const defectDraft = (over: Partial<StockDoc> = {}) =>
     draftDoc({

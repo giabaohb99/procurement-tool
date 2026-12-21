@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-lo-r3-g2-g4-giao-dien | Kho: hộp xác nhận hỏi lại khi máy chia lại lô; hạn trước NSX chỉ nhắc; chi tiết lần giao không bị cuộn ngang
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Ba điểm giao diện theo bản rà lô (doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md, R3 và mục 7 G2, G4). R3: bấm *Đồng ý xác nhận* mà máy vừa chia lại lô theo tồn mới và có cảnh báo mới (máy chủ trả chưa ghi sổ kèm `lots_reassigned`), hộp giữ mở với danh sách cảnh báo mới và câu nhắc *Tồn đã đổi, máy đã chọn lại lô*, màn nạp lại phiếu và cột tồn; bấm Đồng ý lần nữa mới ghi sổ. Cảnh báo thường không có câu nhắc. G2: hạn dùng trước ngày sản xuất ở bảng lô của hộp nhận hàng chỉ là chữ nhắc dưới dòng, không chặn *Xác nhận* (theo thiết kế 08 mục 3.1, luật chung không chặn); dòng có số lượng mà chưa có số lô cũng chỉ nhắc *Dòng N chưa có số lô; phần này máy ghi thành hàng không lô*. G4: phần chi tiết lần giao ở màn Nhận hàng ghim bên trái và rộng bằng phần bảng nhìn thấy, nên ở bề rộng 1024 danh sách lô và hai nút *Sửa số nhận*, *Hủy lần nhận* không bị đẩy ra ngoài, không phải cuộn ngang.
+Mã nguồn: frontend-v2/src/modules/inventory (pages/stock-doc-detail-page.tsx, components/stock-confirm-dialog.tsx, components/receiving-item-card.tsx, components/receipt-lots-editor.tsx, utils/receipt-lots.ts, types/stock-doc.ts)
+Kiểm: vitest stock-doc-detail-page (bài R3 mới), receiving-item-card (bài G4), receipt-lots (bài G2); vitest src/modules/inventory xanh; tsc 0; eslint 0 lỗi
+
+---
+
 ## bao-CR-810-lo-ra-ma-r3 | Kho: máy vừa chia lại lô thì hỏi lại cảnh báo trước khi ghi sổ
 - status: xong
 - date: 2026-12-21
@@ -143,7 +155,7 @@ Kiểm: bài R4 bỏ xfail, xanh; sáu tệp nhận hàng, lô 53 bài xanh; ruf
 Phần giao diện của nhận hàng theo ĐMH có lô (thiết kế 08 mục 5, máy chủ bao-CR-810-lo-cum-b-nhan-hang-nhieu-lo). Hộp *Ghi lần nhận* mặc định như cũ; nút *Thêm lô* mở bảng nhỏ Số lô / Ngày sản xuất / Hạn dùng / Số lượng, không bắt buộc (chủ dự án chốt lô, hạn, seri đều tùy chọn). Dòng lô đầu điền sẵn cả số nhận, dòng sau điền phần còn chưa gán; tổng nhỏ hơn số nhận thì hộp ghi *Còn N chưa gán lô*, vượt thì chặn kèm câu nói rõ. Mã có số ngày hạn dùng thì chọn ngày sản xuất là hạn dùng tự điền, người dùng tự chọn hạn thì máy thôi điền. Kho chưa dùng sổ kho thì không có nút *Thêm lô*. Mục *Các lần nhận* liệt kê từng lô dưới số phiếu (phần không lô ghi *Không lô*). Hộp *Sửa số nhận* của lần nhận nhiều lô sửa số từng lô, 0 là bỏ lô, chỉ gửi dòng đã đổi; không cho mọi lô về 0 (đó là Hủy lần nhận). Bài HDSD nhận hàng và sửa số nhận thêm bước lô.
 Mã nguồn: frontend-v2/src/modules/inventory (utils/receipt-lots.ts, components/receipt-lots-editor.tsx, receipt-record-dialog.tsx, receipt-correct-dialog.tsx, receiving-item-card.tsx, types/receiving.ts, api/receiving-api.ts, hooks/use-receiving.ts), backend/scripts/seed_help_kho.py, doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md
 Kiểm: vitest receipt-lots (6 bài), receipt-record-dialog, receipt-correct-dialog, receiving-item-card (bài mới cho lô); vitest src/modules/inventory 77 tệp 1057 bài xanh; tsc 0; eslint 0 lỗi; kiem_tai_lieu 0 lỗi mới
-Ảnh: chụp trên dev (1440 và 1024), A1 chụp sau khi dựng dev.
+Ảnh: chụp trên dev (1440 và 1024) ở doc/erp/kho/du-lieu/261221-nhan-hang-nhieu-lo/ (ghi-lan-nhan-lo, chi-tiet-lan-nhan-lo, sua-so-nhan-tung-lo); A1 thử dev PO00850 dòng NAP0070: ghi 500 với hai lô và 50 không lô, sửa một lô, sổ kho khớp, đạt.
 
 ---
 

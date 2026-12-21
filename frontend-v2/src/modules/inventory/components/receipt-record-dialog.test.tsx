@@ -273,6 +273,7 @@ describe('ReceiptRecordDialog', () => {
     //  Dòng sau điền sẵn phần còn chưa gán.
     await user.click(screen.getByRole('button', { name: 'Thêm lô' }))
     expect(screen.getByLabelText('Số lượng lô dòng 2')).toHaveValue('15')
+    expect(screen.getByText('Dòng 2 chưa có số lô; phần này máy ghi thành hàng không lô.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Bỏ dòng lô 2' }))
     await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
