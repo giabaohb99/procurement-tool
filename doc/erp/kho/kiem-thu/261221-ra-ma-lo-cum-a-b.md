@@ -84,7 +84,7 @@ Bốn lỗi thật. Hai lỗi đã sửa ngay ở `lot_service.py` (nhỏ, rõ, 
   cùng số S1 cùng mã.
 - **Hướng sửa:** lần ghi lại trỏ thẳng id lô của dòng cũ, không tìm lại theo tên. Ví dụ `ReceiptLotIn` thêm thuộc tính riêng
   (`PrivateAttr`, không nhận từ JSON) mang `lot_id`; `_lot_parts` dùng id đó và chỉ gọi `ensure_lots` cho phần không có id.
-  `receiving_service.py` và `ReceiptLotIn` là chỗ cụm C (seri) đang sửa nên để Agent 5 làm.
+  `receiving_service.py` và `ReceiptLotIn` là tệp Agent 5 đang sửa nên để Agent 5 làm.
 - **Đã sửa** (Agent 5, f3aa2c048): đúng hướng trên; `correct_receipt` đặt `_lot_id` của dòng cũ, `_lot_parts` chỉ gọi
   `ensure_lots` cho lô chưa có id. Đã bỏ dấu `xfail`.
 - **Bài:** `test_r4_sua_so_nhan_giu_dung_lo_cu_khi_noi_lam_ra_cua_lo_da_sua`.
@@ -120,7 +120,8 @@ Cột *Trước demo*: điều phối hỏi điểm nào nên sửa trước bu�
 1. R3, R4 đã xong. Hợp đồng R3: chia lại thì trả `posted = false` kèm cảnh báo mới (kiểu trả như xem trước); lần bấm hai
    không cần mã riêng vì phần chia lại đã lưu, máy không chia nữa.
 2. N2 đã xong ở giao diện (bd85b7584 chặn trùng số lô trong một hộp).
-3. Còn lại: chụp G4 ở 1024 khi dev lên 05a064e4d; G1 gợi ý lô cũ sau demo.
+3. G4 đạt trên dev (ảnh 1024 sau sửa). Còn lại: G1 gợi ý lô cũ (Agent 2 đang làm); cụm C (Agent 5: `/balances` có hạn dùng, hai lọc KB05, kiểm kê lô lạ, nạp tồn đầu kỳ có lô) và cụm
+   seri (plan bước 6 đến 10, làm sau) rà độc lập khi đẩy.
 
 ## 7. Giao diện nhận hàng nhiều lô
 
@@ -158,4 +159,4 @@ chụp dev ở `../du-lieu/261221-nhan-hang-nhieu-lo/`.
 | G1 | Làm gợi ý lô cũ | Agent 2 | Sau demo. Lúc demo gõ số lô mới |
 | G2 | Theo thiết kế: chữ nhắc dưới ô, không chặn *Xác nhận* (luật chung không chặn) | Agent 2 | **Xong** 05a064e4d; dòng có số mà trống số lô cũng chỉ nhắc |
 | G3 | Để vậy | | |
-| G4 | Đưa khối *Các lần nhận* ra ngoài vùng cuộn ngang | Agent 2 | **Mã xong** 05a064e4d (khối chi tiết dính trái, rộng bằng phần nhìn thấy); chờ ảnh 1024 trên dev |
+| G4 | Đưa khối *Các lần nhận* ra ngoài vùng cuộn ngang | Agent 2 | **ĐẠT** 05a064e4d (khối chi tiết dính trái, rộng bằng phần nhìn thấy). Ảnh dev 1024: `../du-lieu/261221-nhan-hang-nhieu-lo/chi-tiet-lan-nhan-lo-1024-sau-g4.jpg`, lô và hai nút cùng trong tầm nhìn |
