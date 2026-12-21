@@ -8,6 +8,10 @@
 | Trạng thái | Nháp |
 | CR liên quan | — |
 
+## Cập nhật theo sheet quy trình sửa 18/12 (21/12/2026)
+
+Phòng thêm quy trình riêng cho nơi gia công Mê Kông: công ty nhận hóa đơn **xuất bán vật tư bao bì** cho Mê Kông (mỗi loại vật tư một phiếu, theo số thực nhận) và nhận lại thành phẩm bằng phiếu xuất bán của Mê Kông. Kho dùng loại phiếu có sẵn *Xuất bán cho nơi gia công* và *Nhập thành phẩm*, không đổi thiết kế. Checklist nhận hàng của phòng có số lô, ngày sản xuất, hạn dùng. Chi tiết: [nghiên cứu 28](../nghien-cuu/28-cap-nhat-quy-trinh-va-chon-huong-1812.md).
+
 ## Cập nhật theo trả lời sửa 11–12/12 (bản 0.6, 14/12/2026)
 
 Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.

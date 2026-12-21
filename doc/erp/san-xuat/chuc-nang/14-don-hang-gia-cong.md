@@ -8,6 +8,10 @@
 | Trạng thái | Nháp |
 | CR liên quan | — |
 
+## Cập nhật theo bộ Chọn hướng và sheet quy trình sửa 18/12 (21/12/2026)
+
+Phòng chọn làm từng chức năng con trên ERP; điều phối đơn hàng làm ngay sau kho vật tư bao bì. Một đơn qua **7 bộ phận duyệt** trước khi gửi nơi gia công; việc mất thời gian nhất là chờ phản hồi nơi gia công, Lab, Kinh doanh, nên màn đơn cần hiện ai đang giữ và đã chờ bao lâu. Mã đơn theo quy tắc ở sheet *2.1 QT KHAI BÁO MÃ YÊU CẦU ĐẶT HÀNG* (ví dụ ATP25112601). Khi bắt đầu dùng thì chuyển hết đơn đang làm dở. Chi tiết: [nghiên cứu 28](../nghien-cuu/28-cap-nhat-quy-trinh-va-chon-huong-1812.md).
+
 ## Cập nhật theo trả lời sửa 11–12/12 (bản 0.3, 14/12/2026)
 
 Phòng Sản xuất (Ms Mi) sửa lại 25 câu vòng 1 trên trang hỏi đáp ngày 11–12/12/2026. **Có cập nhật lại phần này theo trả lời sửa 11–12/12.** Nội dung cũ bên dưới giữ nguyên để tra; chỗ nào mục này nói khác thì **theo mục này**. Chi tiết từng câu (lần đầu, lần sửa, khác gì): [nghiên cứu 27](../nghien-cuu/27-vong-1-lan-dau-va-lan-sua-1112.md). Lần này chỉ cập nhật tài liệu; phần mã cần đổi ghi ở cột *Việc kế*, chờ chủ dự án quyết.
