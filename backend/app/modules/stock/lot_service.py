@@ -284,6 +284,13 @@ def reset_auto_lots(db: Session, doc: StockDoc) -> None:
 
 def _merge(db: Session, group: list[StockDocLine]) -> None:
     head = group[0]
+    if len(group) > 1 and any(ln.entry_unit_id is not None for ln in group):
+        #  Rà mã lô R1 (21/12): dòng gộp mang tổng số theo đơn vị tồn; giữ `entry_qty` của dòng đầu thì `qty` lệch `entry_qty ×
+        #  entry_factor`, lần lưu sau giao diện gửi lại `entry_qty` cũ là mất phần của các dòng đã gộp. Đổi hẳn sang đơn vị tồn như
+        #  lúc tách (08 mục 4.1, dòng *Đơn vị giao dịch*).
+        if SPLIT_NOTE not in (head.note or ""):
+            head.note = (f"{head.note}; {SPLIT_NOTE}" if head.note else SPLIT_NOTE)[:255]
+        head.entry_unit_id, head.entry_qty, head.entry_factor = None, None, Decimal("1")
     for other in group[1:]:
         head.qty = Decimal(head.qty) + Decimal(other.qty)
         if head.qty_requested is not None or other.qty_requested is not None:
@@ -294,6 +301,12 @@ def _merge(db: Session, group: list[StockDocLine]) -> None:
     #  Dòng máy chọn có lô nhận theo lô đi (chỉ phiếu chuyển): trả cả hai về trống.
     head.lot_id, head.to_lot_id, head.lot_source = None, None, int(LotSource.NONE)
     db.flush()
+
+
+def doc_lines_outbound(db: Session, doc: StockDoc) -> list[StockDocLine]:
+    """Mọi dòng giảm tồn (không phải dòng đếm) của phiếu."""
+    return [ln for ln in db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all()
+            if ln.book_qty is None and _is_outbound(doc, ln)]
 
 
 def refresh_auto_lots(db: Session, doc_id: int) -> bool:
@@ -312,13 +325,17 @@ def refresh_auto_lots(db: Session, doc_id: int) -> bool:
     groups: dict[tuple, list[StockDocLine]] = {}
     for ln in lines:
         groups.setdefault(_key(doc, ln) + (ln.reservation_id,), []).append(ln)
+    #  Rà mã lô R2 (21/12): số một lô phải đủ cho MỌI dòng giảm tồn của phiếu lấy lô đó (dòng người chọn, dòng máy chọn của nhóm
+    #  giữ chỗ khác), không chỉ dòng máy chọn của nhóm đang xét; thiếu mà không chia lại thì luật 7 chặn dù lô khác còn hàng.
+    taken: dict[tuple, Decimal] = {}
+    for ln in doc_lines_outbound(db, doc):
+        slot = _key(doc, ln) + (ln.lot_id,)
+        taken[slot] = taken.get(slot, ZERO) + abs(Decimal(ln.qty or 0))
     changed = False
     for key, group in groups.items():
         rows = {r.lot_id: Decimal(r.qty) for r in _balances(db, doc, key[:5])}
-        need: dict[int | None, Decimal] = {}
-        for ln in group:
-            need[ln.lot_id] = need.get(ln.lot_id, ZERO) + abs(Decimal(ln.qty))
-        if all(rows.get(lot_id, ZERO) >= qty for lot_id, qty in need.items()):
+        lots = {ln.lot_id for ln in group}
+        if all(rows.get(lot_id, ZERO) >= taken.get(key[:5] + (lot_id,), ZERO) for lot_id in lots):
             continue
         _merge(db, group)
         changed = True

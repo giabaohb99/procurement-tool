@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 0.4 | 21/12/2026 | NSU209 (Agent 5, A1 Điều phối giao) | Hiệu lực để lập trình. Theo hai quyết định của chủ dự án ngày 21/12 (mục 10) và [biên bản rà](../kiem-thu/261221-ra-thiet-ke-lo-han-dung-so-seri.md). Máy tự chọn lô khi xuất là luật **tạm**, chờ phòng Sản xuất trả lời câu 9.1 vòng 3 | bao-CR-810 |
 
-Tệp này là **thiết kế**; cụm lô phần máy chủ (cột `lot_source`, `lot_service.py`, ba đường `/lots`) đã lập trình 21/12/2026, các cụm còn lại theo [plan](../plans/261221-lo-han-dung-so-seri/plan.md). Lô, hạn dùng và số seri làm trong **một đợt**.
+Tệp này là **thiết kế**; cụm lô phần máy chủ (cột `lot_source`, `lot_service.py`, ba đường `/lots`, nhận hàng ĐMH nhiều lô ở mục 5) đã lập trình 21/12/2026, các cụm còn lại theo [plan](../plans/261221-lo-han-dung-so-seri/plan.md). Lô, hạn dùng và số seri làm trong **một đợt**.
 
 Tệp đi cùng:
 - [01 cơ sở dữ liệu sổ kho](01-co-so-du-lieu-so-kho.md): mục 4.3 bảng lô (dòng *Phiếu xuất* đã sửa theo bản 0.4); luật 6, 7, 10, 14.
@@ -430,6 +430,7 @@ ràng buộc.* Áp vào thiết kế:
 | Thứ tự: còn hạn, không hạn, không lô, hết hạn | 4.1 |
 | Một dòng hai lô tách hai dòng | 4.1 |
 | Bỏ nút *Chia theo hạn gần trước* (máy đã chia) | 3.3, 11.2 |
+| Lúc lập trình nhận hàng nhiều lô (21/12): phần tử `lots` mang số lô trống thì gộp vào dòng không lô; nơi làm ra lô là NCC của ĐMH; kho chưa bật sổ bỏ lô kèm cảnh báo; phần tử `receipts` có thêm `lots[].line_id` cho hộp sửa số từng lô; `serial_nos` để cụm seri | 5 |
 | Lúc lập trình cụm lô (21/12): chia lại lúc xác nhận đặt ở đường xác nhận, trong giao dịch đọc trước `commit`, không ở `post_stock_doc` (giữ luật giao dịch mới của hàm xác nhận); hàm tên `refresh_auto_lots` | 4.1 |
 | Sửa tệp 01 mục 4.3 dòng *Phiếu xuất sinh từ đơn* | Tệp 01 |
 | Quyết định 3 thay bằng quyết định 8 | 10 |

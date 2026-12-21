@@ -68,12 +68,19 @@ def _supplier_names(db: Session, lots: list[StockLot]) -> dict:
 def list_lots(request: Request, db: Session = Depends(get_db),
               user=Depends(require_any(("stock_doc", "read"), ("goods_receipt", "write")))):
     """Gợi ý số lô của một mã (`product_id`, bắt buộc), lọc `q` theo số lô. Không có số tồn. Xếp hạn dùng gần trước, lô không hạn
-    sau cùng. Tối đa 50 lô."""
+    sau cùng. Tối đa 50 lô.
+
+    `supplier_code` (tùy chọn, màn Nhận hàng theo ĐMH, G1 rà lô 21/12): chỉ lô của nhà cung cấp đó, đúng khóa lô của lần nhận
+    (mã + nhà cung cấp của đơn + số lô); mã không có trong danh mục nhà cung cấp hoặc để trống thì lô không ghi nhà cung cấp."""
     raw = (request.query_params.get("product_id") or "").strip()
     if not raw.isdigit():
         raise HTTPException(400, "Thiếu mã hàng (product_id)")
     used = exists().where(StockLedger.lot_id == StockLot.id)
     query = db.query(StockLot).filter(StockLot.product_id == int(raw), or_(used, StockLot.created_by == user.id))
+    if "supplier_code" in request.query_params:
+        code = request.query_params["supplier_code"].strip()
+        supplier_id = db.query(Supplier.id).filter(Supplier.code == code).scalar() if code else None
+        query = query.filter(func.coalesce(StockLot.supplier_id, 0) == int(supplier_id or 0))
     keyword = (request.query_params.get("q") or "").strip()
     if keyword:
         query = query.filter(StockLot.lot_no.like(f"%{keyword}%"))

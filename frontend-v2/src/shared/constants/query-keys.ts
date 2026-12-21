@@ -673,6 +673,9 @@ export const queryKeys = {
     receivingPo: (id: number) => ['inventory', 'receiving', 'detail', id] as const,
     receivingFilterOptions: () => ['inventory', 'receiving', 'filter-options'] as const,
     receivingDeliveryLog: (deliveryId: number) => ['inventory', 'receiving', 'delivery-log', deliveryId] as const,
+    //  Lô đã có của mã theo NCC của đơn (G1): nằm dưới `receivingAll` để ghi lần nhận xong lô mới hiện trong gợi ý.
+    receivingLots: (productId: number, supplierCode: string) =>
+      ['inventory', 'receiving', 'lots', productId, supplierCode] as const,
     //  Thủ kho của một kho vật lý (bao-CR-810 cụm b, `/api/stock/sites/{id}/keepers`), gồm dòng gán cũ còn ở kho con.
     siteKeepers: (siteId: number) => ['inventory', 'site-keepers', siteId] as const,
     //  Ba màn tồn của mô hình kho ba cấp (bao-CR-810 phần C): Kho tổng, Tồn kho, Chi tiết một mã.

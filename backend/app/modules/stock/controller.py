@@ -542,6 +542,8 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     Phiếu nhập nháp ở kho vật lý (plan 261216 mục 2.3): máy xếp từng dòng vào kho con, tách thành nhiều phiếu (phiếu gốc giữ nhóm
     của dòng đầu) và xác nhận cả nhóm trong một giao dịch; một phiếu bị chặn thì không phiếu nào vào sổ, phiếu gốc giữ nguyên.
     Trả thêm `group_doc_ids` (phiếu gốc đứng đầu) khi đã xác nhận.
+    Lô máy chọn (08 mục 4.1): lô không còn đủ thì máy chia lại trước khi xác nhận. Đã chia lại thì `acknowledged` không tính (R3):
+    còn cảnh báo thì 200 `posted = false`, `warnings` mới, `lots_reassigned = true`; bấm lại lần nữa mới ghi sổ.
     """
     doc = _load(db, doc_id, user, "approve")
     code, company_id = doc.code, doc.company_id
@@ -549,22 +551,28 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     actual = {ln.line_id: (ln.qty, ln.entry_qty) for ln in data.lines} if data.lines else None
     #  Đọc người dùng TRƯỚC commit (bản rà phần A, C1): sau commit đọc `user.id` là một câu SELECT, ở MySQL lập ảnh đọc trước khóa.
     actor_id, may_backdate = user.id, _may_backdate(db, user)
+    relotted = False
     if actual is None:
         #  08 mục 4.1 (luật tạm): dòng máy chọn lô mà lô không còn đủ thì chia lại theo tồn mới nhất, ghi cùng lần commit dưới
         #  đây (phiếu vẫn là nháp nếu xác nhận bị chặn). Có ô *Thực xuất* thì không chia lại: số gửi lên trỏ đúng id dòng đang có.
-        lot_service.refresh_auto_lots(db, doc_id)
+        relotted = lot_service.refresh_auto_lots(db, doc_id)
+    #  R3 (rà mã lô cụm A, B): máy vừa chia lại thì lô đã khác lúc người xác nhận đọc cảnh báo; không coi là đã đọc, để cảnh báo
+    #  mới (vd luật 14 lô hết hạn) trả về hỏi lại. Không có cảnh báo nào thì vẫn ghi sổ như thường.
+    acknowledged = data.acknowledged and not relotted
     db.commit()      # đóng giao dịch đọc: hàm xác nhận phải bắt đầu ở một giao dịch mới để thấy dữ liệu mới nhất
     if split:
-        result = receipt_split_service.split_and_post(db, doc_id, actor_id, acknowledged=data.acknowledged,
+        result = receipt_split_service.split_and_post(db, doc_id, actor_id, acknowledged=acknowledged,
                                                       may_backdate=may_backdate, actual_qty=actual)
     else:
-        result = posting_service.post_stock_doc(db, doc_id, actor_id, acknowledged=data.acknowledged,
+        result = posting_service.post_stock_doc(db, doc_id, actor_id, acknowledged=acknowledged,
                                                 may_backdate=may_backdate, actual_qty=actual)
     _hide_stock(db, user, company_id, result)
     if result.errors:
         return _blocked(result)
     if not result.posted:
-        return success(result.as_dict(show_value=_can_see_value(db, user, doc_id)), "Phiếu có cảnh báo, đọc rồi xác nhận lại")
+        body = {**result.as_dict(show_value=_can_see_value(db, user, doc_id)), "lots_reassigned": relotted}
+        return success(body, "Máy vừa chia lại lô theo tồn mới; đọc cảnh báo rồi xác nhận lại" if relotted
+                       else "Phiếu có cảnh báo, đọc rồi xác nhận lại")
     group_ids = list(result.doc_ids) if split else [doc_id]
     db.commit()
     #  bao-CR-810 (tài liệu Kho 03 mục 8.3, 8.7): phiếu theo ĐMH vừa cộng số nhận trong cùng giao dịch; sau commit chạy việc phụ
