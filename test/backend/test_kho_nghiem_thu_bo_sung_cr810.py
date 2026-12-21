@@ -115,3 +115,18 @@ def test_nt83_xac_nhan_va_huy_moi_viec_mot_dong_nhat_ky_ai_luc_nao(db, world, cl
         assert row.created_by == duyet_id and row.created_at is not None    # ai, lúc nào
     assert "số chính thức" in approve[0].message and "nhập nhầm" in cancel[0].message
     assert logs("create")[0].created_by != duyet_id                          # người lập ghi riêng dòng tạo
+
+
+def test_xuat_san_xuat_lap_tay_chi_go_chu_chung_tu_goc_van_xac_nhan_duoc(env):
+    """Chạy thử demo 21/12: màn phiếu kho chỉ có ô chữ *Chứng từ gốc* (không gửi loại chứng từ), nên phiếu lập tay loại cần
+    chứng từ gốc gõ số đơn rồi vẫn bị luật 11 chặn mãi. Gõ chữ là đủ; để trống vẫn chặn."""
+    receipt(env, 100, 2000)
+    trong = make_doc(env, 2, "XUAT_SX", [{"qty": "30"}])
+    result = post(env, trong)
+    assert not result.posted and any(i.rule == 11 for i in result.errors), result.errors
+
+    doc = make_doc(env, 2, "XUAT_SX", [{"qty": "30"}], source_code="DEMO-LSX-01")
+    assert doc.source_type == 0
+    assert post(env, doc).posted
+    assert balance(env)[0] == D("70")
+
