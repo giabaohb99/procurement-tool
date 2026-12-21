@@ -3,6 +3,7 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 21/12/2026 | NSU209 (Agent 4 viết và chạy thử, A1 giao) | Nháp, đã chạy thử trên deverp | bao-CR-810 |
+| 0.2 | 21/12/2026 | NSU209 (Agent 4, A1 giao) | Thêm bước 3b *Nhận hàng nhiều lô*, chưa chạy thử | bao-CR-810 |
 
 ## Mục lục
 
@@ -28,7 +29,8 @@ Người dẫn demo đọc cột *Câu nói gợi ý* để giữ mạch chuyệ
 |---|---|---|
 | Mở deverp, đăng nhập sẵn **hai tài khoản** ở hai cửa sổ: một tài khoản thủ kho (lập phiếu), một tài khoản kế toán hoặc quản lý kho (xác nhận phiếu điều chỉnh) | Người dẫn | Phiếu điều chỉnh, phiếu xuất hủy phải do **người khác người lập** xác nhận (luật 21). Một tài khoản thì bước 8 dừng ở nháp |
 | Bề rộng màn chiếu 1440 trở lên | Người dẫn | Ở 1024, thanh nút đầu phiếu điều chỉnh tràn, nút *Xác nhận* bị đẩy ra ngoài (xem mục 7, N6) |
-| Dùng ĐMH **DEMO-DMH-TM02** cho buổi demo (chưa nhận lần nào) | Người dẫn | DEMO-DMH-TM01 đã dùng để chạy thử. Còn dư NM01, NM02 nếu cần làm lại |
+| Dùng ĐMH **DEMO-DMH-TM02** cho buổi demo (chưa nhận lần nào) | Người dẫn | DEMO-DMH-TM01 đã dùng để chạy thử. Bước 3b dùng **DEMO-DMH-NM01**. Còn dư NM02 nếu cần làm lại |
+| Bước 3b gõ số lô **mới** (DEMO-L11, DEMO-L12), ngày sản xuất **trước** hạn dùng | Thủ kho | Gõ trùng lô đã có (vd DEMO-L01, DEMO-L02 của PN00039) mà khác ngày thì máy giữ ngày cũ, không báo. Biên bản `261221-ra-ma-lo-cum-a-b.md` mục 7, G1 |
 | Khi ghi lần nhận, **chọn tay** Kho nhận *Dego Cần Thơ* | Thủ kho | ĐMH demo ghi kho *Kho nhà máy Dego Organic* (không phải kho vật lý), ô tự chọn kho đầu danh sách (ADU). Xem mục 7, N1 |
 
 ## 3. Câu chuyện
@@ -44,7 +46,7 @@ Vai: **Thu mua** (Ms Ngân hoặc Ms Mi), **Thủ kho Cần Thơ**, **Thủ kho 
 
 ## 4. Kịch bản từng bước
 
-Thời lượng ghi bên cạnh tên bước; cộng lại khoảng 35 phút, chừa 5 phút hỏi đáp giữa chừng.
+Thời lượng ghi bên cạnh tên bước; cộng lại khoảng 39 phút, chừa 5 phút hỏi đáp giữa chừng.
 
 ### Bước 1. Thu mua: đơn mua đã duyệt chờ hàng về (3 phút)
 
@@ -67,6 +69,21 @@ Thời lượng ghi bên cạnh tên bước; cộng lại khoảng 35 phút, ch
 |---|---|---|---|---|
 | Thủ kho CT | Nhận hàng DEMO-DMH-TM02 | Khối mã thứ hai, **Ghi lần nhận**; Kho nhận **Dego Cần Thơ**; Tình trạng hàng **Lỗi**; Số lượng 200; nút **Lỗi**; Xác nhận | Ô *Vào ngăn* đổi thành nhãn đỏ **Lỗi**; thông báo *Đã ghi lần nhận, phiếu PN...* | *Hàng móp không trộn với hàng tốt: vào ngăn Lỗi của chính kho đó, vẫn tính vào tồn nhưng tách riêng.* |
 | Thủ kho CT | (cùng khối) | **Ghi lần nhận** lần nữa; Tình trạng **Dùng được**; số còn lại; nút **Đạt**; Xác nhận | Khối mã: *Đã nhận* bằng số đặt, *Còn lại 0*; hai dòng lần giao (Lỗi, Đạt) | *Một lần giao chia hai phần: phần tốt và phần lỗi.* |
+
+### Bước 3b. Thủ kho Cần Thơ: một xe giao hai lô, sửa số một lô (4 phút)
+
+Đơn **DEMO-DMH-NM01**, mã **NAP0029** (Nắp HD cổ 50 trắng, đặt 20.000 cái). Xe giao 12.000 cái: 7.000 lô DEMO-L11, 4.000 lô
+DEMO-L12, 1.000 cái thùng mất nhãn không rõ lô.
+
+| Ai bấm | Màn | Bấm gì | Người xem thấy gì | Câu nói gợi ý |
+|---|---|---|---|---|
+| Thủ kho CT | Nhận hàng theo ĐMH | Gõ *NM01*, mở **DEMO-DMH-NM01**; khối **NAP0029**, bấm **Ghi lần nhận** | Hộp *Ghi lần nhận* như bước 2, thêm nút **Thêm lô** kèm chữ *Không bắt buộc* | *Hàng không cần theo lô thì bỏ qua nút này, hộp y như cũ.* |
+| Thủ kho CT | Hộp Ghi lần nhận | Kho nhận **Dego Cần Thơ**; Số lượng **12.000**; bấm **Thêm lô** | Bảng lô hiện một dòng, ô Số lượng điền sẵn 12.000 | |
+| Thủ kho CT | Bảng lô | Dòng 1: Số lô **DEMO-L11**, Ngày sản xuất **01/12/2026**, Hạn dùng **01/12/2028**, Số lượng **7.000**. Bấm **Thêm lô**; dòng 2: **DEMO-L12**, **10/12/2026**, **10/12/2028**, Số lượng **4.000** | Dòng 2 điền sẵn 5.000 (phần chưa gán), sửa thành 4.000; dưới bảng *Còn 1.000 Cái chưa gán lô; máy ghi phần này thành hàng không lô* | *Mỗi lô một dòng, có ngày sản xuất, hạn dùng. Phần không rõ lô máy vẫn nhận, ghi là không lô.* Mã có khai số ngày hạn dùng thì chọn ngày sản xuất là máy tự điền hạn dùng |
+| Thủ kho CT | Hộp Ghi lần nhận | Nút **Đạt**; **Xác nhận** | Thông báo *Đã ghi lần nhận, phiếu PN...*; khối mã *Đã nhận 12.000, Còn lại 8.000*. Mở dòng lần giao: dưới số phiếu ghi *Lô DEMO-L11 · NSX 01/12/2026 · HSD 01/12/2028 7.000*, *Lô DEMO-L12 … 4.000*, *Không lô 1.000* | *Một xe là một lần nhận, một phiếu nhập; trong phiếu mỗi lô một dòng.* |
+| Thủ kho CT | (cùng lần nhận) | Đếm lại thấy lô DEMO-L12 chỉ có 3.500: bấm **Sửa số nhận** | Hộp *Sửa số nhận PN...*: ba ô số, mỗi lô một ô (*Lô DEMO-L11 đang ghi 7.000*, *Lô DEMO-L12 đang ghi 4.000*, *Không lô đang ghi 1.000*) | *Lần nhận nhiều lô thì sửa đúng lô sai, lô khác để nguyên.* |
+| Thủ kho CT | Hộp Sửa số nhận | Ô DEMO-L12 gõ **3.500**; Lý do *Đếm lại thiếu 500*; **Sửa số nhận** | Phiếu cũ hủy, phiếu nhập mới PN...; khối mã *Đã nhận 11.500, Còn lại 8.500*; lần nhận mới vẫn ghi đúng hai lô, DEMO-L12 3.500 | *Sửa số là máy hủy phiếu cũ, ghi phiếu mới, đơn mua tự cập nhật; lô vẫn giữ nguyên.* |
+| Thủ kho CT | Bấm số phiếu PN mới | Màn chi tiết phiếu | Ba dòng NAP0029: DEMO-L11 7.000, DEMO-L12 3.500, không lô 1.000 | *Sau này xuất hàng, máy lấy lô hạn gần trước.* |
 
 ### Bước 4. Ghi sổ: phiếu nhập tự có (2 phút)
 
@@ -161,7 +178,10 @@ Mọi dữ liệu giả trên deverp ghi chú **[DEMO]** hoặc số bắt đầ
 | Dữ liệu | Số | Dùng cho | Trạng thái sau chạy thử |
 |---|---|---|---|
 | ĐMH | DEMO-DMH-TM01 (SEVENCONTINENT, THC0004 5.000, THI0002 3.000) | Chạy thử bước 1 đến 3 | Đã nhận THC0004 4.000 (thiếu 1.000), THI0002 3.000 (200 lỗi) |
-| ĐMH | DEMO-DMH-TM02, DEMO-DMH-NM01, DEMO-DMH-NM02 | **Buổi demo** | Chờ nhận, chưa đụng |
+| ĐMH | DEMO-DMH-TM02 | **Buổi demo**, bước 1 đến 3 | Chờ nhận, chưa đụng |
+| ĐMH | DEMO-DMH-NM01 (THÀNH PHÁT, NAP0029 20.000, CAN0029 800) | **Buổi demo**, bước 3b (NAP0029) | Chờ nhận, chưa đụng |
+| ĐMH | DEMO-DMH-NM02 | Dự phòng | Chờ nhận, chưa đụng |
+| Phiếu nhập | PN00039 (PO00850, NAP0070, lô DEMO-L01, DEMO-L02) | Chụp ảnh nhận nhiều lô, không thuộc kịch bản | Không dùng lại hai số lô này |
 | Phiếu nhập | PN00027 (THC0004 4.000), PN00028 (THI0002 200 vào ngăn Lỗi), PN00029 (THI0002 2.800) | Bước 2 đến 4 | Đã xác nhận, Dego Cần Thơ |
 | Phiếu chuyển | PC00030 (THC0004 1.000, Dego Cần Thơ sang Kho Lab Dego) | Bước 5 | Đã nhận đủ |
 | Phiếu nhận | PC00031 (950 vào Kho Lab Dego), PC00032 (30 vào ngăn Lỗi), PX00033 (hao hụt 20) | Bước 6 | Đã xác nhận |

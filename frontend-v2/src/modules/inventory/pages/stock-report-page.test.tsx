@@ -7,13 +7,14 @@ import type { StockReportMeta, StockReportResult } from '../types/stock-report'
 import { StockLedgerPage, StockReportPage } from './stock-report-page'
 
 const apiGet = vi.fn()
+const apiPatch = vi.fn()
 const downloadFile = vi.fn()
 const permissions = { exportAllowed: true, warehouseRead: true }
 
 vi.mock('@/core/api', () => ({
   apiGet: (...args: unknown[]) => apiGet(...args),
   apiPost: vi.fn(),
-  apiPatch: vi.fn(),
+  apiPatch: (...args: unknown[]) => apiPatch(...args),
   apiDelete: vi.fn(),
   downloadFile: (...args: unknown[]) => downloadFile(...args),
   extractErrorMessage: (error: { response?: { data?: { error?: { message?: string } } } }) =>
@@ -94,6 +95,7 @@ function renderAt(path: string) {
 
 beforeEach(() => {
   apiGet.mockReset()
+  apiPatch.mockReset()
   downloadFile.mockReset()
   permissions.exportAllowed = true
   permissions.warehouseRead = true
@@ -250,5 +252,78 @@ describe('StockReportPage, bấm mã hàng và tên kho (việc Kho số 6+8)', 
     await screen.findByRole('link', { name: 'CHT 01/A' })
     expect(screen.queryByRole('link', { name: 'Kho số 1 › Lỗi' })).not.toBeInTheDocument()
     expect(screen.getByText('Kho số 1 › Lỗi')).toBeInTheDocument()
+  })
+})
+
+describe('KB05: bấm dòng mở chi tiết lô (thiết kế lô 08 mục 3.5)', () => {
+  const KB05_RESULT: StockReportResult = {
+    code: 'KB05',
+    title: 'Lô và hạn dùng',
+    columns: [
+      { key: 'lot_no', label: 'Lô', kind: 'text' },
+      { key: 'qty', label: 'Số lượng', kind: 'qty' },
+    ],
+    total: 2,
+    items: [
+      { lot_id: 7, lot_no: 'B0910', qty: '120' },
+      { lot_id: null, lot_no: '(không lô)', qty: '40' },
+    ],
+    summary: null,
+  }
+  const LOT = {
+    id: 7,
+    product_id: 3,
+    product_code: 'CHT9001',
+    product_name: 'Chai thử',
+    lot_no: 'B0910',
+    supplier_id: null,
+    supplier_name: '',
+    mfg_date: null,
+    exp_date: '2027-01-10',
+    cas_no: null,
+    lab_note: null,
+    is_usable: true,
+    note: null,
+  }
+
+  function routeKb05() {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/reports') return Promise.resolve({ items: [{ code: 'KB05', title: 'Lô và hạn dùng', filters: [] }] })
+      if (url === '/api/stock/reports/KB05') return Promise.resolve(KB05_RESULT)
+      if (url === '/api/stock/lots/7') return Promise.resolve(LOT)
+      return Promise.resolve({ items: [], total: 0 })
+    })
+  }
+
+  it('mở chi tiết lô, sửa số lô gửi đúng ô đổi; dòng không lô không mở gì', async () => {
+    routeKb05()
+    apiPatch.mockResolvedValue({ ...LOT, lot_no: 'B0911' })
+    renderAt('/inventory/reports/KB05')
+
+    fireEvent.click(await screen.findByText('(không lô)'))
+    expect(apiGet.mock.calls.some(([url]) => String(url).startsWith('/api/stock/lots/'))).toBe(false)
+
+    fireEvent.click(screen.getByText('B0910'))
+    const input = await screen.findByLabelText('Số lô')
+    expect(screen.getByText('Lô B0910')).toBeInTheDocument()
+    fireEvent.change(input, { target: { value: ' B0911 ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect(apiPatch.mock.calls[0][0]).toBe('/api/stock/lots/7')
+    expect(apiPatch.mock.calls[0][1]).toEqual({ lot_no: 'B0911' })
+  })
+
+  it('đổi số lô trùng lô đã có thì bày câu của máy chủ trong hộp, không đóng hộp', async () => {
+    routeKb05()
+    apiPatch.mockRejectedValue({
+      response: { status: 409, data: { error: { message: 'Lô B1015 đã có; gộp bằng phiếu Đổi lô, gộp lô' } } },
+    })
+    renderAt('/inventory/reports/KB05')
+
+    fireEvent.click(await screen.findByText('B0910'))
+    fireEvent.change(await screen.findByLabelText('Số lô'), { target: { value: 'B1015' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Lô B1015 đã có; gộp bằng phiếu Đổi lô, gộp lô')
+    expect(screen.getByLabelText('Số lô')).toBeInTheDocument()
   })
 })

@@ -66,6 +66,7 @@ import { InternalMoveDialog } from './internal-move-dialog'
 import { ItemRoleBadge } from './item-role-badge'
 import { QcDoneDialog } from './qc-done-dialog'
 import { RoleSummaryStrip } from './role-summary-strip'
+import { ExpiryCell } from './expiry-cell'
 import { ScrapDraftDialog } from './scrap-draft-dialog'
 import { StockKpiTiles, StockStatusBadge, type StockKpiTile } from './stock-kpi-tiles'
 import {
@@ -552,7 +553,11 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
     //  Cột Lô chỉ khi trang này có ít nhất một dòng có lô; cột Chủ hàng chỉ khi có dòng không phải hàng của mình, để bảng
     //  thường (toàn hàng của mình) gọn.
     if (rows.some((row) => row.lot_code)) {
-      cols.push({ key: 'lot_code', header: 'Lô', width: 100, sortable: true, cell: (row) => row.lot_code })
+      cols.push(
+        { key: 'lot_code', header: 'Lô', width: 100, sortable: true, cell: (row) => row.lot_code },
+        //  Hạn dùng cạnh Lô (thiết kế lô 08 mục 3.3): sắp hết hạn chữ cam kèm số ngày, đã hết hạn chữ đỏ.
+        { key: 'exp_date', header: 'Hạn dùng', width: 170, sortable: true, cell: (row) => <ExpiryCell exp={row.exp_date} /> },
+      )
     }
     if (rows.some((row) => row.owner_type !== STOCK_OWNER_CODE.OWN)) {
       cols.push({ key: 'owner_name', header: 'Chủ hàng', width: 180, wrap: true, cell: (row) => row.owner_name ?? '' })

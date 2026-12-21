@@ -52,8 +52,8 @@ ngày 14–15/12, chưa trả lời.
 | 7.1 Người phân quyền | Người tiếp nhận | |
 | 7.2 Người nạp số liệu | Một nhân sự của phòng nạp; trước khi nạp phải qua người tiếp nhận duyệt | Chức năng nhập tệp cần bước duyệt trước khi ghi |
 | H2.4 Danh mục kho | Nằm ở một file riêng trên Drive; người chốt tồn đầu chia theo nhóm hàng (vật tư bao bì; nguyên liệu và bán thành phẩm; thành phẩm; hàng sự cố) | Nguồn để nạp danh mục kho và tồn đầu |
-| H2.5 Kho chạy thử trước | *Chưa rõ câu hỏi* | Viết lại câu |
-| H2.6 File dùng trong lúc chờ ERP | *Chưa rõ câu hỏi* | Viết lại câu |
+| H2.5 Kho chạy thử trước | *Chưa rõ câu hỏi* | Đã viết lại: câu 10.1 vòng 3 |
+| H2.6 File dùng trong lúc chờ ERP | *Chưa rõ câu hỏi* | Đã viết lại: câu 10.2 vòng 3 |
 | H2.8 Người chốt giá vốn, tồn thuế MISA bên Kế toán | Chưa có, chờ Ban giám đốc phân bổ | Giá vốn chưa có đầu mối |
 
 ## B. Quy trình riêng nơi gia công Mê Kông (18/12/2026)
@@ -83,7 +83,7 @@ câu thì chép lại bản mới vào [`du-lieu/09-quy-trinh-ban-giao-sheets/`]
 
 ## D. Việc kế
 
-1. Viết lại hai câu H2.5, H2.6 cho rõ, gửi lại phòng.
+1. Đã viết lại hai câu H2.5, H2.6 thành câu 10.1, 10.2 trong [câu hỏi vòng 3](../chuc-nang/cau-hoi/05-cau-hoi-vong-3.md) bản 1.4, gửi cùng vòng 3.
 2. Gửi câu hỏi vòng 3 (gồm mục 9 lô, hạn dùng, số seri) cho người tiếp nhận, vì từ 01/01/2027 người này là đầu mối.
 3. Khi làm Điều phối đơn hàng: luồng duyệt 7 bộ phận, số đơn theo quy tắc sheet 2.1, hiện người đang giữ đơn và thời gian chờ.
 4. Chức năng nhập tệp số liệu (sau buổi demo Kho) cần bước người tiếp nhận duyệt trước khi ghi.

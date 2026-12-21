@@ -38,12 +38,12 @@ function receipt(over: Partial<ReceivingReceipt> = {}): ReceivingReceipt {
   }
 }
 
-function renderDialog() {
+function renderDialog(target: ReceivingReceipt = receipt()) {
   const onOpenChange = vi.fn()
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <ReceiptCorrectDialog open onOpenChange={onOpenChange} receipt={receipt()} unit="Kiện" />
+      <ReceiptCorrectDialog open onOpenChange={onOpenChange} receipt={target} unit="Kiện" />
     </QueryClientProvider>,
   )
   return onOpenChange
@@ -79,5 +79,58 @@ describe('ReceiptCorrectDialog', () => {
     expect(alert).toHaveTextContent('Số mới bằng số đang ghi')
     expect(alert).toHaveTextContent('Phải ghi lý do sửa')
     expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  //  Thiết kế 08 mục 5: phiếu nhiều lô là một lần nhận; sửa số từng lô, 0 là bỏ lô đó.
+  it('edits a multi-lot receipt lot by lot and sends only the changed lines', async () => {
+    const user = userEvent.setup()
+    apiPost.mockResolvedValue({ doc_id: 30, doc_no: 'PN00030', posted: true, warnings: [], sync_errors: [], delivery_id: 11 })
+    const lots = [
+      { line_id: 101, lot_id: 9, lot_no: 'L01', mfg_date: '2026-12-01', exp_date: null, qty: 40 },
+      { line_id: 102, lot_id: null, lot_no: '', mfg_date: null, exp_date: null, qty: 20 },
+    ]
+    renderDialog(receipt({ lots }))
+    expect(screen.queryByLabelText('Số nhận mới (Kiện)')).toBeNull()
+    const first = screen.getByLabelText(/Lô L01 · NSX 01\/12\/2026/)
+    await user.clear(first)
+    await user.type(first, '35')
+    const rest = screen.getByLabelText(/Không lô/)
+    await user.clear(rest)
+    await user.type(rest, '0')
+    expect(screen.getByText(/Tổng mới 35 Kiện/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Lý do sửa'), 'đếm lại')
+    await user.click(screen.getByRole('button', { name: 'Sửa số nhận' }))
+    expect(apiPost).toHaveBeenCalledWith('/api/goods-receipt/receipts/20/correct', {
+      lots: [
+        { line_id: 101, qty: 35 },
+        { line_id: 102, qty: 0 },
+      ],
+      reason: 'đếm lại',
+    })
+  })
+
+  it('refuses to zero every lot: that is Hủy lần nhận', async () => {
+    const user = userEvent.setup()
+    const lots = [
+      { line_id: 101, lot_id: 9, lot_no: 'L01', mfg_date: null, exp_date: null, qty: 40 },
+      { line_id: 102, lot_id: 8, lot_no: 'L02', mfg_date: null, exp_date: null, qty: 20 },
+    ]
+    renderDialog(receipt({ lots }))
+    for (const label of [/^Lô L01/, /^Lô L02/]) {
+      const input = screen.getByLabelText(label)
+      await user.clear(input)
+      await user.type(input, '0')
+    }
+    await user.type(screen.getByLabelText('Lý do sửa'), 'nhầm')
+    await user.click(screen.getByRole('button', { name: 'Sửa số nhận' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('muốn bỏ cả lần nhận thì bấm Hủy lần nhận')
+    expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  it('names the lot of a single-lot receipt and still sends one quantity', () => {
+    const lots = [{ line_id: 101, lot_id: 9, lot_no: 'L01', mfg_date: null, exp_date: null, qty: 60 }]
+    renderDialog(receipt({ lots }))
+    expect(screen.getByText(/Đang ghi 60 Kiện, Lô L01\./)).toBeInTheDocument()
+    expect(screen.getByLabelText('Số nhận mới (Kiện)')).toBeInTheDocument()
   })
 })

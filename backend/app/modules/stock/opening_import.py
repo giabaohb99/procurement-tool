@@ -26,7 +26,8 @@ from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import warehouse_label
 from app.modules.product.model import Product, ProductBrand
 
-from . import doc_service
+from . import doc_service, lot_service
+from .lot_service import LOT_NO_MAX
 from .model import StockDoc, StockReason
 from .reason_seed import REASON_OPENING
 from .receipt_brand import DEFAULT_BRAND_CODE, resolve_receipt_brand
@@ -45,6 +46,10 @@ class OpeningRow:
     qty: Decimal
     condition: int = int(StockCondition.NORMAL)
     aged_from: date | None = None
+    #  Ba cột lô của mẫu B (08 mục 3.7). Số lô trống thì nạp không lô, bỏ qua hai ô ngày.
+    lot_no: str = ""
+    mfg_date: date | None = None
+    exp_date: date | None = None
 
 
 @dataclass
@@ -191,6 +196,10 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
         if not company_id:
             plan.errors.append((row.source, f"không xác định được công ty (thương hiệu {brand_text} chưa có công ty mặc định)"))
             continue
+        lot_no = (row.lot_no or "").strip()
+        if len(lot_no) > LOT_NO_MAX:
+            plan.errors.append((row.source, f"số lô dài quá {LOT_NO_MAX} ký tự"))
+            continue
         price = prices.get(product.code)
         plan.price_sources["giá mua gần nhất" if price else "chưa có giá"] = \
             plan.price_sources.get("giá mua gần nhất" if price else "chưa có giá", 0) + 1
@@ -198,8 +207,27 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
         plan.docs.setdefault((warehouse.id, company_id), []).append({
             "product_id": product.id, "brand_key": brand_key, "brand_id": brand.id if brand else None,
             "condition": condition, "qty": row.qty, "unit_cost": price, "aged_from": row.aged_from,
-            "note": f"Nạp từ {row.source}"[:255]})
+            "note": f"Nạp từ {row.source}"[:255],
+            #  Lô chỉ tạo ở `apply_opening`: chạy thử không ghi gì (08 bảng mục 9).
+            "lot": {"lot_no": lot_no, "mfg_date": row.mfg_date, "exp_date": row.exp_date} if lot_no else None})
     return plan
+
+
+def _ensure_opening_lots(db: Session, lines: list[dict], actor_id: int) -> dict[int, int]:
+    """Tìm hoặc tạo lô cho các dòng có số lô, trả id(dòng) -> id lô. Tồn ban đầu không có nơi làm ra (`supplier_id` trống).
+    `ensure_lots` tự commit."""
+    by_product: dict[int, list[dict]] = {}
+    for ln in lines:
+        if ln.get("lot"):
+            by_product.setdefault(ln["product_id"], []).append(ln)
+    if not by_product:
+        return {}
+    products = {p.id: p for p in db.query(Product).filter(Product.id.in_(by_product)).all()}
+    out: dict[int, int] = {}
+    for product_id, group in by_product.items():
+        lots = lot_service.ensure_lots(db, products[product_id], None, [ln["lot"] for ln in group], actor_id)
+        out.update({id(ln): lot.id for ln, lot in zip(group, lots, strict=True)})
+    return out
 
 
 def _ensure_brands(db: Session, plan: OpeningPlan, brand_companies: dict[str, int], actor_id: int) -> dict[str, int]:
@@ -239,6 +267,7 @@ def apply_opening(db: Session, plan: OpeningPlan, *, as_of: date, actor_id: int 
             doc_service.delete_doc(db, draft)     # gỡ cả tệp, bình luận của phiếu nháp cũ
             result["thay phiếu nháp"] += 1
         db.commit()
+        lot_ids = _ensure_opening_lots(db, lines, actor_id)
         for start in range(0, len(lines), MAX_LINES_PER_DOC):
             chunk = lines[start:start + MAX_LINES_PER_DOC]
             doc = doc_service.create_doc(db, {
@@ -246,7 +275,8 @@ def apply_opening(db: Session, plan: OpeningPlan, *, as_of: date, actor_id: int 
                 "reason_id": reason.id, "doc_date": as_of, "note": "Tồn ban đầu nạp bằng script",
                 "lines": [{"product_id": ln["product_id"], "brand_id": ln["brand_id"] or brand_ids.get(ln["brand_key"]),
                            "condition": ln["condition"], "qty": ln["qty"], "unit_cost": ln["unit_cost"],
-                           "aged_from": ln["aged_from"], "note": ln["note"]} for ln in chunk]}, actor_id)
+                           "aged_from": ln["aged_from"], "note": ln["note"], "lot_id": lot_ids.get(id(ln))}
+                          for ln in chunk]}, actor_id)
             db.commit()
             result["tạo"] += 1
             result["số phiếu"].append(doc.code)

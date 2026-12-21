@@ -9,6 +9,7 @@
 | Trạng thái kế hoạch | đang làm (chủ dự án duyệt hướng 21/12/2026) |
 | CR liên quan | bao-CR-810 (Kho) |
 | Thiết kế | [08 Lô, hạn dùng và số seri](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) bản 0.4 |
+| Hợp đồng API cụm seri | [hop-dong-api-seri.md](hop-dong-api-seri.md) (Agent 5 máy chủ, Agent 2 giao diện, chốt 21/12/2026) |
 | Nguồn | Chủ dự án chốt lô, hạn dùng, seri là phần làm đầu tiên trong nhóm chức năng còn thiếu; ngày 21/12 chốt *mọi mã đều có thể có lô và seri, tùy chọn, chưa ràng buộc*. Biên bản [chấm 122 tình huống](../../kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md) NT-59, NT-60, NT-72; [biên bản rà thiết kế](../../kiem-thu/261221-ra-thiet-ke-lo-han-dung-so-seri.md) |
 
 ## 1. Mục đích
@@ -25,10 +26,10 @@ Lô và seri gộp một đợt (08 mục 10, quyết định 7). Cụm lô làm
 | 0 | Viết bài kiểm trước theo 08 mục 9 | Backend | Bài đỏ đúng chỗ thiếu. Cụm lô bước 1 đã viết trước; các bước sau viết bài trước ở từng cụm |
 | **Cụm lô** | | | |
 | 1 | Migration cột `tab_stock_doc_line.lot_source`, enum `LotSource`. `stock/lot_service.py`: `ensure_lots` (chuẩn hóa, giao dịch ngắn, bắt trùng khóa, 409), `lot_pick_order`, `fill_lots_by_expiry` (08 mục 4.1) gọi cuối `create_doc`, `update_doc` và lúc xác nhận; ba đường `/api/stock/lots`, quyền theo 08 mục 7.2 | Backend | **Xong 21/12/2026** (cụm A): migration `stock827`, `lot_controller.py`, chia lại ở đường xác nhận; 20 bài `test_kho_lo_chon_theo_han_cr810.py` xanh |
-| 2 | Nhận hàng ĐMH: `ReceiptIn.lots`, bước 1b, `_create_receipt_doc` nhiều dòng, `summarize_deliveries` gom theo phiếu, `correct_receipt` sửa từng lô, `receiving_serializer` trả `shelf_life_days` | Backend | NT-59, NT-60 và ba bài màn Nhận hàng xanh |
-| 3 | `/balances` thêm `exp_date`, `order=expiry`; KB05 hai lọc, nối ngoài, chi tiết lô | Backend | NT-72 và bài thứ tự gợi ý xanh |
-| 4 | Kiểm kê: dòng lô lạ có giá bình quân. Nạp tồn đầu kỳ: ba cột lô, tạo lô ở `apply_opening` | Backend | Bài kiểm kê xanh; chạy thử chế độ chỉ in ra đúng lô |
-| 5 | Giao diện: khối Lô ở *Ghi lần nhận*, *Sửa số nhận*; ô Lô sửa được ở dòng phiếu; hộp gợi ý lô, nhãn *máy chọn*; chi tiết lô từ KB05; ô sửa `shelf_life_days` ở màn sản phẩm | Giao diện | vitest; soát 1440 và 1024 trên dev |
+| 2 | Nhận hàng ĐMH: `ReceiptIn.lots`, bước 1b, `_create_receipt_doc` nhiều dòng, `summarize_deliveries` gom theo phiếu, `correct_receipt` sửa từng lô, `receiving_serializer` trả `shelf_life_days` | Backend | **Xong phần máy chủ 21/12/2026** (cụm B): `ReceiptIn.lots`, bước 1b `_lot_parts`, phiếu mỗi lô một dòng, tổng hợp gom theo phiếu kèm `lots`, sửa số từng lô, `shelf_life_days`; 7 bài `test_nhan_hang_nhieu_lo_cr810.py` xanh. Ô seri của lần nhận làm ở cụm seri; hộp trên màn ở bước 5 |
+| 3 | `/balances` thêm `exp_date`, `order=expiry`; KB05 hai lọc, nối ngoài, chi tiết lô | Backend | **Xong 21/12/2026** (cụm C): `lot_service.pick_order_sql` giữ thứ tự gợi ý; KB05 lọc *Chưa có hạn dùng*, *Gồm hàng không lô* (nối ngoài, dòng ghi *(không lô)*), mỗi dòng có `lot_id` để mở chi tiết lô (sửa bằng `PATCH /api/stock/lots` của cụm A) |
+| 4 | Kiểm kê: dòng lô lạ có giá bình quân. Nạp tồn đầu kỳ: ba cột lô, tạo lô ở `apply_opening` | Backend | **Xong 21/12/2026** (cụm C): `lot_service.new_lot_unit_cost` điền giá ở `refresh_count_lines`; `OpeningRow` ba cột lô, script đọc cột *Số lô*, *Ngày sản xuất*, *Hạn dùng* nếu có; 5 bài `test_kho_lo_cum_c_cr810.py` xanh |
+| 5 | Giao diện: khối Lô ở *Ghi lần nhận*, *Sửa số nhận*; ô Lô sửa được ở dòng phiếu; hộp gợi ý lô, nhãn *máy chọn*; chi tiết lô từ KB05; ô sửa `shelf_life_days` ở màn sản phẩm | Giao diện | **Xong mã 21/12/2026** (cụm D, Agent 2 làm khối Lô của hộp nhận hàng; Agent 5 làm phần còn lại): ô Lô sửa được ở dòng phiếu (`stock-lot-picker.tsx`, dòng lấy ra đọc `/balances?order=expiry`, dòng nhập tạo lô mới), nhãn *máy chọn* và câu dưới bảng; bấm dòng KB05 mở chi tiết lô (`stock-lot-dialog.tsx`, `GET /api/stock/lots/{id}` mới); cột Hạn dùng ở bảng tồn kho con. Chờ: soát 1440 và 1024 trên dev; ô `shelf_life_days` ở màn sản phẩm chưa làm |
 | **Cụm seri** | | | |
 | 6 | Migration hai bảng seri, enum `StockSerialStatus` ở `core/stock_codes.py`, `gen_status_ts`; khai `core/all_models.py` | Backend | `alembic heads` một đầu |
 | 7 | `stock/serial_service.py`: tách chữ dán, sinh dải số (giới hạn 08 mục 7.3); `serial_nos` trên dòng phiếu và `ReceiptIn`; ghi bảng nối lúc lưu nháp | Backend | Bài tách, dải số, giới hạn xanh |

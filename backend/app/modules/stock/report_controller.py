@@ -18,6 +18,7 @@ from app.core.product_codes import STOCK_CONDITION_LABELS
 from app.core.response import success
 from app.core.scoping import apply_scope, scope_condition
 from app.core.audit import record
+from app.core.vn_time import vn_today
 from app.core.stock_codes import STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS, SUB_WAREHOUSE_KIND_LABELS, StockDocType
 from app.modules.catalog.model import Unit, Warehouse
 from app.modules.catalog.warehouse_rules import get_descendant_ids, keeper_scope_message
@@ -185,7 +186,8 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
 
     Quyền `stock.read`, phạm vi theo pháp nhân của dòng tồn. Lọc: `warehouse_id` (chọn kho tổng thì gồm mọi kho con),
     `company_id`, `brand_id` (0 là hàng chưa có thương hiệu), `product_id`, `condition`, `owner_type`, `has_stock=1` (chỉ dòng còn hàng),
-    `q` (mã hoặc tên hàng). Cột tiền chỉ có ở dòng người xem giữ `stock_value.read` trong phạm vi công ty của dòng.
+    `q` (mã hoặc tên hàng), `order=expiry` (thứ tự máy chọn lô: còn hạn gần trước, lô không hạn, không lô, hết hạn; thiết kế lô
+    08 mục 3.3). Mỗi dòng có `exp_date` của lô. Cột tiền chỉ có ở dòng người xem giữ `stock_value.read` trong phạm vi công ty của dòng.
     `scope_message`: *Chưa được giao kho nào* khi mọi quyền đọc `stock` là *của mình* mà chưa gán kho (cùng luật bốn đường tồn).
     Mỗi dòng có `site_name`, `site_kind` (site / transit / port) và `bucket` (usable / pending_qc / defect / held / scrap) theo
     luật ngăn của màn Tồn kho.
@@ -218,6 +220,12 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
         sort_by = ""
     if sort_by:
         query = apply_sort_from_request(query, StockBalance, request)
+    elif (request.query_params.get("order") or "").strip() == "expiry":
+        #  Hộp gợi ý lô khi xuất (08 mục 3.3): cùng thứ tự máy chọn lô; luật nằm ở `lot_service`.
+        from .lot_service import pick_order_sql
+
+        query = (query.outerjoin(StockLot, StockLot.id == StockBalance.lot_id)
+                 .order_by(*pick_order_sql(vn_today())))
     else:
         query = query.order_by(StockBalance.warehouse_id, StockBalance.product_code, StockBalance.brand_key,
                                StockBalance.condition, StockBalance.id)
@@ -235,7 +243,9 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
     warehouses = _names(db, Warehouse, {r.warehouse_id for r in rows})
     companies = _names(db, Company, {r.company_id for r in rows})
     brands = _names(db, ProductBrand, {r.brand_id for r in rows})
-    lots = _names(db, StockLot, {r.lot_id for r in rows}, "lot_no")
+    lot_ids = {r.lot_id for r in rows if r.lot_id}
+    lots = {r.id: r for r in db.query(StockLot.id, StockLot.lot_no, StockLot.exp_date)
+            .filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else {}
     tree = load_tree(db) if rows else None
     items = []
     for r in rows:
@@ -254,7 +264,8 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
             "unit_name": units.get(unit_text.casefold(), unit_text),
             "brand_id": r.brand_id, "brand_name": brands.get(r.brand_id, "") if r.brand_id else NO_BRAND_LABEL,
             "condition": r.condition, "condition_label": _CONDITION_LABELS.get(int(r.condition), ""),
-            "lot_id": r.lot_id, "lot_no": lots.get(r.lot_id, ""),
+            "lot_id": r.lot_id, "lot_no": lots[r.lot_id].lot_no if r.lot_id in lots else "",
+            "exp_date": lots[r.lot_id].exp_date if r.lot_id in lots else None,     # hạn dùng của lô (08 mục 4)
             "owner_type": r.owner_type, "owner_type_label": _OWNER_LABELS.get(int(r.owner_type), ""), "owner_id": r.owner_id,
             "qty": r.qty, "last_in_date": r.last_in_date, "last_out_date": r.last_out_date,
             "can_see_value": r.id in value_ids,

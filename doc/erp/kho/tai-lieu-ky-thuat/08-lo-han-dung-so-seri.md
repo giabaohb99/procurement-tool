@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 0.4 | 21/12/2026 | NSU209 (Agent 5, A1 Điều phối giao) | Hiệu lực để lập trình. Theo hai quyết định của chủ dự án ngày 21/12 (mục 10) và [biên bản rà](../kiem-thu/261221-ra-thiet-ke-lo-han-dung-so-seri.md). Máy tự chọn lô khi xuất là luật **tạm**, chờ phòng Sản xuất trả lời câu 9.1 vòng 3 | bao-CR-810 |
 
-Tệp này là **thiết kế**; cụm lô phần máy chủ (cột `lot_source`, `lot_service.py`, ba đường `/lots`) đã lập trình 21/12/2026, các cụm còn lại theo [plan](../plans/261221-lo-han-dung-so-seri/plan.md). Lô, hạn dùng và số seri làm trong **một đợt**.
+Tệp này là **thiết kế**; cụm lô phần máy chủ (cột `lot_source`, `lot_service.py`, ba đường `/lots`, nhận hàng ĐMH nhiều lô ở mục 5) đã lập trình 21/12/2026, các cụm còn lại theo [plan](../plans/261221-lo-han-dung-so-seri/plan.md). Lô, hạn dùng và số seri làm trong **một đợt**.
 
 Tệp đi cùng:
 - [01 cơ sở dữ liệu sổ kho](01-co-so-du-lieu-so-kho.md): mục 4.3 bảng lô (dòng *Phiếu xuất* đã sửa theo bản 0.4); luật 6, 7, 10, 14.
@@ -82,7 +82,8 @@ Hộp *Ghi lần nhận* có thêm khối **Lô và seri**, đóng sẵn, bấm 
 | Số seri | dán, quét hoặc dải số (3.6) | Đếm *Đã có 5 seri*. Không bắt khớp số lượng |
 
 - Hạn dùng trước ngày sản xuất: ô hạn dùng viền đỏ nhạt, dòng nhỏ *Hạn dùng trước ngày sản xuất*. Chỉ là chữ nhắc, không phải
-  cảnh báo phải bấm, không chặn lưu.
+  cảnh báo phải bấm, không chặn lưu. **Chủ dự án chốt 21/12/2026 (quyết định 9): tạm thời chỉ nhắc, không chặn**; muốn chặn thì
+  đổi `lotErrors` / `lotRowHint` ở `frontend-v2/src/modules/inventory/utils/receipt-lots.ts` và sửa dòng này.
 - **Một lần nhận có hai lô:** xe giao 1.000 kg, 600 kg lô A2612-07 và 400 kg lô A2612-09.
   - Bấm *Thêm lô*; dưới hai khối ghi *Cộng 1.000 / 1.000 kg*.
   - Tổng các lô **không vượt** số lượng lần nhận (đây là kiểm ô nhập, không phải ràng buộc lô).
@@ -394,6 +395,7 @@ ràng buộc.* Áp vào thiết kế:
 | 6 | Vẫn giải các lỗi kỹ thuật không phụ thuộc ràng buộc | C2 ở mục 5; N5 (3.3), N7 (3.5), N8, N9 (7.2), N11 (7.3), N12 (mục 5), N13 (3.4), N14 (6.1, 7.1); khóa seri của C3 ở 6.3 |
 | 7 | Seri gọn sau khi bỏ phần chặn nên **gộp lô và seri vào một đợt** | Kế hoạch một đợt, hai cụm việc |
 | 8 | **Ngày 21/12/2026, chủ dự án chốt câu lô, chọn A:** xuất kho mà dòng không chọn lô thì **máy tự lấy lô có hạn dùng gần nhất** (còn hạn gần trước, rồi lô không hạn, lô hết hạn cuối), ghi rõ là máy chọn, người xuất đổi được. **Luật tạm**, chờ phòng Sản xuất xác nhận câu 9.1 vòng 3; trả lời khác thì đổi nhanh, nên luật chọn lô gom vào một hàm | 3.3, 4.1, 7.1; cột `lot_source`; tệp 01 mục 4.3 sửa |
+| 9 | **Ngày 21/12/2026, chủ dự án chốt:** hạn dùng trước ngày sản xuất (hộp *Ghi lần nhận*, hộp lô) **tạm thời chỉ nhắc bằng chữ dưới dòng, không chặn** lưu hay xác nhận. Máy chủ cũng không chặn. Xem lại khi có dữ liệu thật | 3.1; biên bản rà mã lô mục 7, G2 |
 
 ## 11. Để sau, điểm tự quyết
 
@@ -430,9 +432,11 @@ ràng buộc.* Áp vào thiết kế:
 | Thứ tự: còn hạn, không hạn, không lô, hết hạn | 4.1 |
 | Một dòng hai lô tách hai dòng | 4.1 |
 | Bỏ nút *Chia theo hạn gần trước* (máy đã chia) | 3.3, 11.2 |
+| Lúc lập trình nhận hàng nhiều lô (21/12): phần tử `lots` mang số lô trống thì gộp vào dòng không lô; nơi làm ra lô là NCC của ĐMH; kho chưa bật sổ bỏ lô kèm cảnh báo; phần tử `receipts` có thêm `lots[].line_id` cho hộp sửa số từng lô; `serial_nos` để cụm seri | 5 |
 | Lúc lập trình cụm lô (21/12): chia lại lúc xác nhận đặt ở đường xác nhận, trong giao dịch đọc trước `commit`, không ở `post_stock_doc` (giữ luật giao dịch mới của hàm xác nhận); hàm tên `refresh_auto_lots` | 4.1 |
 | Sửa tệp 01 mục 4.3 dòng *Phiếu xuất sinh từ đơn* | Tệp 01 |
 | Quyết định 3 thay bằng quyết định 8 | 10 |
+| Quyết định 9: hạn dùng trước ngày sản xuất tạm thời chỉ nhắc, không chặn (G2 của biên bản rà mã lô) | 3.1, 10 |
 
 ### Bản 0.3 (21/12/2026): theo quyết định của chủ dự án
 

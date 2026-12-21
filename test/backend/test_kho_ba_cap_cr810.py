@@ -445,6 +445,23 @@ def test_pham_vi_cong_ty_phieu_dang_chuyen_va_dmh(env, world, client_as):
     assert detail["purchase_orders"] in ([], None) and detail["transit"] == []
 
 
+def test_ton_kho_con_tra_han_dung_cua_lo(env, client_as):
+    """Thiết kế lô 08 mục 3.3 (cụm D): dòng tồn của kho con trả `exp_date` của lô để màn hiện cột Hạn dùng cạnh cột Lô."""
+    from datetime import date
+
+    from kho_factory import receipt
+
+    from app.modules.stock import lot_service
+
+    nm = _site(env, client_as)
+    sub = _subs(env, nm["id"])["NM1"]
+    lot = lot_service.ensure_lots(env.db, env.chai, None, [{"lot_no": "B0910", "exp_date": date(2027, 1, 10)}])[0]
+    receipt(env, "2", "10", warehouse_id=sub.id, line={"lot_id": lot.id})
+    receipt(env, "3", "10", warehouse_id=sub.id)
+    rows = client_as(env.admin).get(f"/api/stock/sites/{nm['id']}/matrix", params={"sub_id": sub.id}).json()["data"]["items"]
+    assert sorted((r["lot_code"], r["exp_date"]) for r in rows) == [("", None), ("B0910", "2027-01-10")]
+
+
 def test_tra_cuu_theo_kho_con_khong_cong_huy_vao_gia_tri(env, client_as):
     """N-f: `lookup?mode=sub` không cộng giá trị kho con Hủy vào `total_value`, khớp `mode=item`."""
     data = _site(env, client_as)

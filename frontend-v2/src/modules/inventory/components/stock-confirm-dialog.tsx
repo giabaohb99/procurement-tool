@@ -36,6 +36,8 @@ interface StockConfirmDialogProps {
   actualRows?: ActualQtyRow[]
   title?: string
   description?: string
+  /** Câu nhắc đầu hộp, ví dụ máy vừa chọn lại lô lúc xác nhận nên có cảnh báo mới (R3). */
+  notice?: string | null
 }
 
 /**
@@ -65,6 +67,7 @@ function ConfirmBody({
   actualRows,
   title,
   description,
+  notice,
   onClose,
 }: Omit<StockConfirmDialogProps, 'open' | 'onOpenChange'> & { onClose: () => void }) {
   const blocked = hasBlockingErrors(result)
@@ -102,6 +105,11 @@ function ConfirmBody({
         </p>
       ) : (
         <div className="max-h-[60vh] space-y-3 overflow-y-auto">
+          {notice && !blocked && (
+            <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+              {notice}
+            </p>
+          )}
           <IssueList issues={result.errors} tone="error" />
           <IssueList issues={result.warnings} tone="warning" />
           {/*  Bị chặn mà phiếu có cột Thực xuất vẫn giữ bảng (chỉ xem) để thấy số nào gây lỗi; sửa thì đóng hộp, xác nhận lại. */}
