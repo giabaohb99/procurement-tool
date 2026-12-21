@@ -114,6 +114,16 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-lo-ra-ma-r3 | Kho: máy vừa chia lại lô thì hỏi lại cảnh báo trước khi ghi sổ
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Vá điểm R3 (phần máy chủ) trong biên bản rà mã lô cụm A, B. Người xác nhận đọc cảnh báo của bản xem trước rồi bấm Đồng ý; nếu lúc đó tồn đã đổi và máy chia lại lô (ví dụ sang lô hết hạn), máy không coi là đã đọc cảnh báo nữa: còn cảnh báo thì trả lại danh sách cảnh báo mới, phiếu vẫn là nháp, kèm cờ máy vừa chia lại lô; bấm Đồng ý lần nữa mới ghi sổ. Không có cảnh báo nào thì vẫn ghi sổ như thường. Phần hộp xác nhận trên màn do Agent 2 làm.
+Mã nguồn: backend/app/modules/stock/controller.py, test/backend/test_kho_lo_ra_ma_cum_ab_cr810.py
+Kiểm: bài R3 bỏ xfail, xanh; bộ kho, nhận hàng, cr810 có --timeout=120; ruff
+
 ## bao-CR-810-lo-ra-ma-r4 | Kho: sửa số nhận giữ đúng lô cũ
 - status: xong
 - date: 2026-12-21

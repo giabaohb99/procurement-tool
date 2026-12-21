@@ -79,8 +79,6 @@ def test_r2_chia_lai_luc_xac_nhan_tinh_ca_dong_nguoi_chon_cung_lo(env):
     assert result.posted, [i.message for i in result.errors]
 
 
-@pytest.mark.xfail(strict=True, reason="R3 chờ sửa cả máy chủ (chia lại thì không coi là đã đọc cảnh báo) lẫn hộp xác nhận "
-                                       "(trả posted=false sau khi bấm Đồng ý phải giữ hộp mở); đã báo A1, Agent 2, Agent 5")
 def test_r3_xac_nhan_da_doc_canh_bao_ma_may_chia_lai_sang_lo_het_han_thi_phai_hoi_lai(db, world, client_as):  # noqa: F811
     """R3: người xác nhận đọc cảnh báo của bản xem trước (lô còn hạn) rồi bấm Đồng ý (`acknowledged: true`). Lúc đó tồn đã đổi,
     máy chia lại sang lô HẾT HẠN: cảnh báo luật 14 mới chưa ai đọc thì không được ghi sổ luôn, phải trả cảnh báo để hỏi lại."""
@@ -108,6 +106,10 @@ def test_r3_xac_nhan_da_doc_canh_bao_ma_may_chia_lai_sang_lo_het_han_thi_phai_ho
     data = res.json()["data"]
     assert data["posted"] is False, "đã ghi sổ lô hết hạn mà người xác nhận chưa thấy cảnh báo luật 14"
     assert any(w["rule"] == 14 for w in data["warnings"]), data["warnings"]
+    assert data["lots_reassigned"] is True
+    #  Bấm Đồng ý lần hai (đã thấy cảnh báo mới, lô không đổi nữa) thì ghi sổ.
+    res = duyet.post(f"/api/stock/docs/{xuat['id']}/confirm", json={"acknowledged": True})
+    assert res.status_code == 200 and res.json()["data"]["posted"] is True, res.text
 
 
 def test_r4_sua_so_nhan_giu_dung_lo_cu_khi_noi_lam_ra_cua_lo_da_sua(db, client_as):  # noqa: F811
