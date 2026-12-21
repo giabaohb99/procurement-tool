@@ -101,7 +101,7 @@ _LIST_ROUTES = {
     "/companies": "/hr/companies",
     "/departments": "/hr/departments",
     "/employees": "/hr/employees",
-    "/inventory": "/inventory/stock",
+    "/inventory": "/inventory/lookup",
     "/warehouses": "/inventory/warehouses",
     "/backups": "/system/backups",
     "/settings": "/system/settings",

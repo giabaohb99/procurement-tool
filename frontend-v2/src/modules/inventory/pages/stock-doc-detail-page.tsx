@@ -279,6 +279,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   //  Dòng đang mở trong hộp chi tiết (vị trí trong `lines`); `null` = hộp đóng.
   const [openLineIndex, setOpenLineIndex] = useState<number | null>(null)
   const [confirmResult, setConfirmResult] = useState<StockPreviewResult | null>(confirmHandoff)
+  //  R3 (rà lô 21/12): đã bấm Đồng ý mà máy chọn lại lô và có cảnh báo mới thì máy chủ trả `posted: false`; hộp giữ mở kèm câu nhắc.
+  const [relotNotice, setRelotNotice] = useState<string | null>(null)
   //  Lưu xong phiếu mới, trình sửa này thường dựng TRƯỚC khi máy chủ trả kết quả xác nhận: kết quả tới sau thì mở hộp lúc đó.
   const [seenHandoff, setSeenHandoff] = useState(confirmHandoff)
   if (confirmHandoff !== seenHandoff) {
@@ -617,6 +619,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       const target = dirty ? await persist() : doc
       if (!target) return
       setConfirmResult(null)
+      setRelotNotice(null)
       setConfirmOpen(true)
       const result = await runPreview(target.id)
       if (result) setConfirmResult(result)
@@ -654,12 +657,16 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       return
     }
     setConfirmResult(result)
+    setRelotNotice(null)
     setConfirmOpen(true)
   }
 
   const handleConfirmOpenChange = (open: boolean) => {
     setConfirmOpen(open)
-    if (!open) onConfirmHandoff(null)
+    if (!open) {
+      onConfirmHandoff(null)
+      setRelotNotice(null)
+    }
   }
 
   const handleAgree = (actualLines: ConfirmLineQty[]) =>
@@ -670,6 +677,18 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         //  chặn (400, bắt ở dưới) hoặc xác nhận xong. Ô Thực xuất đã sửa đi kèm lần bấm (G19). Bị chặn thì hộp không còn nút
         //  đồng ý (demo dev 21/12): người dùng đóng hộp, sửa phiếu rồi xác nhận lại.
         const result = await confirmMutation.mutateAsync({ id: doc.id, acknowledged: true, lines: actualLines })
+        if (!result.posted) {
+          //  R3: lúc xác nhận tồn đã đổi, máy chọn lại lô và có cảnh báo mới; chưa ghi sổ. Bấm Đồng ý lần nữa là ghi theo đúng
+          //  cách chia đang hiện. Dòng / lô của phiếu đã đổi ở máy chủ: nạp lại phiếu và cột tồn.
+          setConfirmResult(result)
+          const relotted = Boolean(result.lots_reassigned) && !hasBlockingErrors(result)
+          setRelotNotice(relotted ? 'Tồn đã đổi, máy đã chọn lại lô. Xem lại cảnh báo rồi bấm Đồng ý xác nhận.' : null)
+          if (relotted) {
+            onPreview({ docId: doc.id, result })
+            void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockDoc(doc.id) })
+          }
+          return
+        }
         setConfirmOpen(false)
         onConfirmHandoff(null)
         onPreview(null)
@@ -684,6 +703,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         //  Lỗi chặn của hàm xác nhận mang danh sách; lỗi 400 thường (người lập tự xác nhận, phiếu vừa được người khác xác
         //  nhận...) chỉ có một câu — cả hai đều nêu trong hộp thoại, đúng nguyên văn máy chủ.
         setConfirmResult(readBlockedResult(error) ?? asSingleError(error))
+        setRelotNotice(null)
       }
     })
 
@@ -1317,6 +1337,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             hideMoney={hideMoney}
             routeBySite={routeBySite}
             routes={shownRoutes}
+            lotWarehouseId={header.warehouse_id}
+            canSeeStock={can('stock', 'read')}
           />
         </Card>
 
@@ -1386,6 +1408,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         canManageFiles={canManageFiles}
         hideBook={hideBook}
         hideMoney={hideMoney}
+        lotWarehouseId={header.warehouse_id}
+        canSeeStock={can('stock', 'read')}
         routeBySite={routeBySite}
         route={openLineIndex !== null && lines[openLineIndex] ? routes.get(lines[openLineIndex].key) : undefined}
         routing={canRoute}
@@ -1396,6 +1420,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         open={confirmOpen}
         onOpenChange={handleConfirmOpenChange}
         result={confirmResult}
+        notice={relotNotice}
         productCodeByLine={productCodeByLine}
         warehouseNameById={warehouseNameById}
         pending={confirmMutation.isPending}

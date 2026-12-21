@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 1.3 |
+| Bản | 1.4 |
 | Ngày | 21/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp, chủ dự án đọc và gửi cấp trên duyệt trước, sau đó mới gửi các bộ phận |
@@ -10,7 +10,7 @@
 
 Sau vòng 2, nhóm chuyển đổi số (DX) đọc lại toàn bộ Drive giá vốn, Drive quản lý dữ liệu, sổ xuất nhập tồn vật tư bao bì bản
 07/12 và các quy trình; bản 1.1 (09/12) đọc thêm tệp điều phối thành phẩm đang chạy và tệp yêu cầu đặt hàng
-thành phẩm của các thương hiệu, thêm ba câu ở mục 3 và mục 7; bản 1.2 (12/12) thêm mục 8 cho Kế toán về sổ kho mới; bản 1.3 (21/12) thêm mục 9 về lô, hạn dùng và số seri. Vòng này chỉ gồm câu **chưa hỏi ở vòng 2** và **chưa có đáp án trong sổ vật tư bao bì**. Phần lớn là
+thành phẩm của các thương hiệu, thêm ba câu ở mục 3 và mục 7; bản 1.2 (12/12) thêm mục 8 cho Kế toán về sổ kho mới; bản 1.3 (21/12) thêm mục 9 về lô, hạn dùng và số seri; bản 1.4 (21/12) thêm mục 10 hỏi lại hai câu H2.5, H2.6 của bộ Chọn hướng. Vòng này chỉ gồm câu **chưa hỏi ở vòng 2** và **chưa có đáp án trong sổ vật tư bao bì**. Phần lớn là
 chỗ hai tài liệu ghi khác nhau, hoặc chỗ sheet có cột nhưng chưa ghi cách tính.
 
 **Cách đọc và trả lời** (như vòng 2)
@@ -33,7 +33,8 @@ chỗ hai tài liệu ghi khác nhau, hoặc chỗ sheet có cột nhưng chưa 
 | [7](#7-đơn-hàng-gia-công) | Đơn hàng gia công | 4 |
 | [8](#8-kế-toán-sổ-kho-mới) | Kế toán: sổ kho mới | 7 |
 | [9](#9-lô-hạn-dùng-và-số-seri) | Lô, hạn dùng và số seri | 5 |
-| | **Tổng** | **75** |
+| [10](#10-hỏi-lại-hai-câu-ở-bộ-chọn-hướng) | Hỏi lại hai câu ở bộ Chọn hướng | 2 |
+| | **Tổng** | **77** |
 
 ---
 
@@ -528,3 +529,31 @@ Mục đích: nếu phòng muốn chặn hẳn, phần mềm sẽ không cho lư
 Ví dụ để hiểu câu hỏi: nhập máy bơm seri SR001 trong khi kho đã có một máy SR001.
 
 Trả lời: ………………………………
+
+## 10. Hỏi lại hai câu ở bộ Chọn hướng
+
+**Mục tiêu:** hai câu H2.5 và H2.6 ở bộ *Chọn hướng* (gửi 18/12) phòng ghi *chưa rõ câu hỏi*. Team DX viết lại cho rõ, kèm
+ví dụ. Hai câu này dùng để chuẩn bị ngày bắt đầu dùng phần Kho trên ERP.
+
+Góp ý cho mục tiêu: ………………………………
+
+**10.1 (thay câu H2.5) Khi phần Kho trên ERP dùng được, phòng muốn dùng thử trước ở kho nào? Trong thời gian thử, ai ghi cả
+hai nơi để so số?**
+Mục đích: dùng thử ở một kho trước khoảng hai tuần. Trong hai tuần đó vẫn ghi sổ cũ như bình thường, đồng thời ghi thêm trên
+ERP; cuối mỗi tuần so tồn hai bên. Số khớp thì mở ERP cho các kho còn lại; số lệch thì sửa trước khi mở rộng.
+Ví dụ để hiểu câu hỏi: chọn kho vật tư bao bì tại một nơi gia công có ít mã hàng (team DX đề nghị chọn kho ít mã để dễ so);
+người ghi song song là nhân sự điều phối vật tư bao bì đang giữ sổ xuất nhập tồn của kho đó.
+
+Trả lời: kho dùng thử ………………… · người ghi song song (ghi vai trò) …………………
+
+**10.2 (thay câu H2.6) Từ nay tới khi ERP có phần Đơn hàng, Giá vốn và Sự cố, phòng vẫn ghi ba phần này vào tệp nào trên
+Drive?**
+Mục đích: sau này team DX nạp dữ liệu cũ từ đúng các tệp này lên ERP. Xin phòng giữ nguyên tên cột của các tệp đó trong thời
+gian chờ (thêm cột thì được, đổi tên hay xóa cột thì báo team DX), để không phải làm lại phần nạp dữ liệu.
+Ví dụ để hiểu câu hỏi: *Đơn hàng, điều phối: tệp điều phối thành phẩm trong Drive Quản lý dữ liệu, sheet Đơn hàng 2026*.
+Chỉ cần tên tệp hoặc đường dẫn, không cần gửi số liệu.
+
+Trả lời:
+- Đơn hàng, điều phối: ………………………………
+- Giá vốn: ………………………………
+- Sự cố: ………………………………

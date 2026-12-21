@@ -149,6 +149,8 @@ export interface SubStockRow extends ProductCols {
   /** Lô của dòng tồn; `null` là không theo lô. Máy chủ luôn gửi. */
   lot_id: number | null
   lot_code: string
+  /** Hạn dùng của lô (thiết kế lô 08 mục 3.3); trống là không lô hoặc lô chưa ghi hạn. Vắng ở máy chủ cũ. */
+  exp_date?: string | null
   /** Bộ `stock_owner`. */
   owner_type: number
   /** Chủ hàng cụ thể (khách, nơi gia công); 0 là hàng của mình. Cùng `owner_type` khác `owner_id` là hai dòng tồn. */

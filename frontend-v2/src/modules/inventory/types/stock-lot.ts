@@ -1,0 +1,38 @@
+/**
+ * Lô (bao-CR-810, thiết kế `doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md` mục 3.5, 4). Hợp đồng ở
+ * `backend/app/modules/stock/lot_controller.py` (`_out`).
+ */
+export interface StockLot {
+  id: number
+  product_id: number
+  product_code: string
+  /** Chỉ `GET /api/stock/lots/{id}` trả. */
+  product_name?: string
+  lot_no: string
+  /** Nơi làm ra lô (nhà cung cấp); trống là chưa ghi. */
+  supplier_id: number | null
+  supplier_name: string
+  mfg_date: string | null
+  exp_date: string | null
+  cas_no: string | null
+  lab_note: string | null
+  is_usable: boolean
+  note: string | null
+}
+
+/** Thân `PATCH /api/stock/lots/{id}`: chỉ gửi ô đổi. */
+export type StockLotPatch = Partial<
+  Pick<StockLot, 'lot_no' | 'supplier_id' | 'mfg_date' | 'exp_date' | 'cas_no' | 'lab_note' | 'is_usable' | 'note'>
+>
+
+/** Thân `POST /api/stock/lots`: tìm hoặc tạo lô của một mã. */
+export interface StockLotCreate {
+  product_id: number
+  supplier_id?: number | null
+  lot_no: string
+  mfg_date?: string | null
+  exp_date?: string | null
+}
+
+/** Ai chọn lô của dòng phiếu (`LotSource` ở `backend/app/core/stock_codes.py`). */
+export const LOT_SOURCE = { NONE: 0, USER: 1, AUTO: 2 } as const
