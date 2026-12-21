@@ -1,12 +1,43 @@
 """kh-AI2-3 — công cụ `office_read`: đặt xe, duyệt dấu, tồn kho, diễn đàn cho Trợ lý web / bot / cổng MCP. Gọi đúng hàm
 route của màn web nên người hỏi chỉ thấy đúng phần mình được xem: pháp nhân A không thấy phiếu pháp nhân B; ngoài phạm
-vi và không tồn tại trả cùng một câu; thiếu quyền bị từ chối; không trả số điện thoại / bằng lái."""
+vi và không tồn tại trả cùng một câu; thiếu quyền bị từ chối; không trả số điện thoại / bằng lái.
+
+bao-CR-810: tồn kho đọc sổ kho mới qua route màn Tồn kho (`/api/stock/lookup`, quyền `stock`, tiền theo `stock_value`)."""
+from decimal import Decimal
+
 from app.modules.assistant import tools as T
 from app.modules.forum.model import ForumAudience, ForumPost
 from app.modules.seal_request.model import SEAL_APPROVED, SealRequest, SealRequestCompany
 from app.modules.vehicle_booking.model import VehicleBooking
 
-from test_pham_vi_tai_chinh_kho_bao_cao import create_inventory
+
+
+def _seed_stock(world):
+    """Kho tổng, một kho vật lý KVL có kho con KVL1; mỗi pháp nhân một dòng tồn của mã riêng ở KVL1."""
+    from app.modules.catalog.model import Warehouse
+    from app.modules.product.model import Product, ProductBrand
+    from app.modules.stock.model import StockBalance
+
+    db = world.db
+    total = Warehouse(code="KHOTONG", name="Kho tổng", level=0, sub_kind=0, warehouse_type=0, is_group=True, is_active=True)
+    db.add(total)
+    db.flush()
+    site = Warehouse(code="KVL", name="Kho vật lý", level=1, parent_id=total.id, warehouse_type=1, is_active=True)
+    db.add(site)
+    db.flush()
+    sub = Warehouse(code="KVL1", name="Kho vật lý - Hàng dùng được", level=2, parent_id=site.id, sub_kind=1,
+                    warehouse_type=1, is_active=True, uses_stock_ledger=True)
+    brand = ProductBrand(code="TH", name="Thương hiệu")
+    db.add_all([sub, brand])
+    db.flush()
+    for tag, co in (("A", world.co["A"]), ("B", world.co["B"])):
+        product = Product(code=f"SP_{tag}", name=f"Hàng {tag}", unit="Cái")
+        db.add(product)
+        db.flush()
+        db.add(StockBalance(company_id=co, warehouse_id=sub.id, product_id=product.id, product_code=product.code,
+                            brand_id=brand.id, condition=1, owner_type=1, owner_id=0, qty=Decimal(5), value=Decimal(500),
+                            avg_cost=Decimal(100)))
+    return site
 
 
 def _seed(world):
@@ -22,8 +53,7 @@ def _seed(world):
         rows[f"fp{tag}"] = ForumPost(body=f"ZZTAUHAI tin của {tag}", audience=int(ForumAudience.COMPANY), company_id=co,
                                      created_by=world.actor(f"{tag.lower()}1").user.id)
         db.add_all([rows[f"bk{tag}"], rows[f"sl{tag}"], rows[f"fp{tag}"]])
-        create_inventory(db, company_id=co, warehouse_code=f"K_{tag}", product_code=f"SP_{tag}", product_name=f"Hàng {tag}",
-                         qty=5, avg_cost=100, value=500)
+    rows["site"] = _seed_stock(world)
     db.flush()
     for tag, co in (("A", co_a), ("B", co_b)):
         db.add(SealRequestCompany(seal_request_id=rows[f"sl{tag}"].id, company_id=co))
@@ -39,14 +69,22 @@ def test_moi_loai_phieu_dung_pham_vi_phap_nhan(world):
     rows = _seed(world)
     a1 = world.grant("a1", "vehicle_booking", scope="company")
     a1.grant("seal_request", scope="company")
-    a1.grant("inventory", scope="company")
+    a1.grant("stock", scope="company")
     db = world.db
     bk = _read(a1.user, db, "vehicle_booking")
     assert [r["code"] for r in bk["items"]] == ["DX-A"] and bk["items"][0]["url"] == f"/vehicle-booking/{rows['bkA'].id}"
     assert "contact_phone" not in bk["items"][0] and "ZZBANGLAI" not in str(bk)
     assert [r["code"] for r in _read(a1.user, db, "seal_request")["items"]] == ["DD-A"]
     inv = _read(a1.user, db, "inventory")
-    assert [r["warehouse_code"] for r in inv["items"]] == ["K_A"] and inv["money_fields"] == {"avg_cost": "", "value": ""}
+    assert [r["product_code"] for r in inv["items"]] == ["SP_A"] and inv["money_fields"] == {"avg_cost": "", "value": ""}
+    assert inv["items"][0]["total_qty"] == 5 and inv["items"][0]["value"] is None      # thiếu stock_value: tiền che
+    assert inv["items"][0]["url"] == "/inventory/items/SP_A" and inv["link"] == "/inventory/lookup"
+    a1.grant("stock_value", scope="company")
+    by_sub = _read(a1.user, db, "inventory", filters={"mode": "sub", "warehouse_code": "KVL1", "product_code": "sp_a"})
+    assert [(r["product_code"], r["sub_name"], r["qty"], r["value"]) for r in by_sub["items"]] == [
+        ("SP_A", "Kho vật lý - Hàng dùng được", 5, 500)]
+    assert by_sub["items"][0]["url"] == f"/inventory/items/SP_A?site_id={rows['site'].id}"
+    assert "error" in _read(a1.user, db, "inventory", filters={"warehouse_code": "KHONGCO"})
     forum = _read(a1.user, db, "forum_post", filters={"q": "ZZTAUHAI"})
     assert [r["id"] for r in forum["items"]] == [rows["fpA"].id] and "body" in forum["items"][0]
     #  Chi tiết: ngoài phạm vi và không tồn tại trả cùng một câu.
