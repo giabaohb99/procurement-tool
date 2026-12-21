@@ -14,8 +14,17 @@ from app.modules.employee.model import Employee
 
 ENTITY = "thu_dong_phien"
 CALLS: list[str] = []
-entity_hooks.register(ENTITY, on_approved=lambda db, i, inst: CALLS.append("approved"),
-                      on_withdrawn=lambda db, i, inst: CALLS.append("withdrawn"))
+
+
+@pytest.fixture(autouse=True)
+def _hooks(monkeypatch):
+    """Loại chứng từ giả chỉ sống trong bài của tệp này. Trước 21/12 tệp đăng ký lúc nạp (cấp tệp) vào sổ hook toàn cục, không
+    gỡ: chạy `-n 3` chung cả bộ thì loại giả không có hàm kiểm quyền đọc lọt sang `test_pham_vi_luat_bat_bien.py::test_bb1`
+    cùng tiến trình và làm bài đó đỏ. Thay sổ bằng bản chép cho mỗi bài, monkeypatch tự trả sổ cũ."""
+    monkeypatch.setattr(entity_hooks, "_HOOKS", dict(entity_hooks._HOOKS))
+    monkeypatch.setattr(entity_hooks, "_NO_RETURN", dict(entity_hooks._NO_RETURN))
+    entity_hooks.register(ENTITY, on_approved=lambda db, i, inst: CALLS.append("approved"),
+                          on_withdrawn=lambda db, i, inst: CALLS.append("withdrawn"))
 
 
 def _people(db, n=3):

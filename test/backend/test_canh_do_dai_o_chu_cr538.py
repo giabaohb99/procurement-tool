@@ -81,6 +81,10 @@ TARGETS: dict[str, list[str]] = {
     "stock.NewDeliveryIn": ["purchase_order.PODelivery"],
     #  bao-CR-810 cụm lô (08 mục 4): tạo, sửa lô ghi `tab_stock_lot`.
     "stock.LotCreateIn": ["StockLot"], "stock.LotPatchIn": ["StockLot"],
+    #  bao-CR-810 (3c4fe1410, 21/12): màn Loại nhập xuất sửa tên (100), mô tả (255), hai ngăn, cờ của `tab_stock_reason`.
+    "stock.ReasonPatchIn": ["StockReason"],
+    #  bao-CR-810 (d588eab17, 21/12): thân `POST /api/products` (mã chuẩn hóa, trần 50 tính sau khi bỏ khoảng trắng) ghi `tab_product`.
+    "product.ProductCreateRequest": ["Product"],
     #  bao-CR-810: số gốc của ba ô nhận hàng (so với số đang lưu của lần giao); gán thủ kho cho kho.
     "purchase_order.DeliveryBase": ["PODelivery"],
     "catalog.KeeperIn": ["WarehouseKeeper"],
@@ -251,6 +255,10 @@ NO_TARGET = {
     #  cắt ở 500 trong `posting_service._cancel_once`.
     "stock.StockDocConfirm",
     "stock.StockDocCancel",
+    #  bao-CR-810 (9813a416f, 16/12): hỏi máy xếp kho con cho phiếu nhập đang lập; chỉ đọc, mang id và số bộ mã, không ghi bảng.
+    "stock.ReceiptRouteIn", "stock.ReceiptRouteLineIn",
+    #  bao-CR-810 (18d215ec3, 17/12): lớp TRẢ RA tổng tồn theo đơn vị (tên không theo đuôi READ_SUFFIXES).
+    "stock.UnitTotal",
     #  duoc-CR-805: gạt công tắc quyền kết nối — chỉ mang id người, id máy chủ, cờ bật / tắt; không có cột chữ.
     "vpn.VpnAccessToggle",
     #  duoc-CR-805: thao tác quản trị VPN — KHÔNG ghi bảng ERP nào, chỉ gửi lệnh sang webvpn (bản gương đổi theo qua
