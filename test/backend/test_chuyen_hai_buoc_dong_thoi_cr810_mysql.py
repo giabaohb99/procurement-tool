@@ -376,3 +376,34 @@ def test_c1_hai_nguoi_nhan_cung_chuyen_qua_api_hai_chuyen_chung_dong_ton(mysql, 
     assert sorted(codes) == [200, 400], codes
     assert _qv(mysql, info, info["subs"]["TM1"]) == (4, 40)
     assert _qv(mysql, info, info["transit"]) == (4, 40)
+
+
+def test_nt87_hai_phieu_xuat_cung_dong_ton_vuot_ton_xac_nhan_cung_luc(mysql):
+    """NT-87 (A1 giao 21/12 sau khi chấm 122 tình huống): hai phiếu xuất khác nhau cùng một dòng tồn, tổng vượt tồn, xác nhận cùng lúc.
+    Một phiếu được, phiếu kia bị chặn *Không đủ tồn*; tồn không âm. NM1 còn 6 chai (10 nhập, 4 đã gửi đi)."""
+    from app.modules.stock import posting_service
+    from app.modules.stock.model import StockDoc
+
+    info = _world(mysql)
+    nm1 = info["subs"]["NM1"]
+    first, second = (info["doc"](2, "XUAT_KHAC", [{"qty": "4"}], warehouse_id=nm1) for _ in range(2))
+
+    def confirm(doc_id):
+        def work(db):
+            result = posting_service.post_stock_doc(db, doc_id, CHECKER, acknowledged=True)
+            if result.posted:
+                db.commit()
+            else:
+                db.rollback()
+            return result
+
+        return work
+
+    out = _both(mysql, confirm(first), confirm(second))
+    assert not any(isinstance(r, Exception) for r in out), out
+    assert sorted(r.posted for r in out) == [False, True]
+    blocked = next(r for r in out if not r.posted)
+    assert any(i.message.startswith("Không đủ tồn") for i in blocked.errors), [i.message for i in blocked.errors]
+    assert _qv(mysql, info, nm1) == (2, 20)
+    with mysql() as s:
+        assert sorted(s.get(StockDoc, i).status for i in (first, second)) == [1, 2]     # phiếu bị chặn vẫn nháp

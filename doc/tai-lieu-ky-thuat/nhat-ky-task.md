@@ -24937,3 +24937,58 @@ Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 5/5; ruff sạch; vitest inventory 10
 Mã nguồn: doc/erp/kho/kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md
 Kiểm: chạy 22 tệp kiểm backend (một bài đỏ, 8 bài MySQL bỏ qua) và vitest inventory 1003/1003; kiem_tai_lieu 0 lỗi mới.
 
+## bao-CR-810-bai-kiem-treo-phien-phu | Kiểm thử: bài kiểm qua API không còn chờ DB thật ở nhật ký request
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** khi chấm 122 tình huống nghiệm thu Kho, một bài treo quá 120 giây ở bước hủy phiếu nhập theo ngày gốc. Cần biết treo do mã thật hay do môi trường kiểm.
+
+- Gốc lỗi: mỗi lượt gọi API trong bài kiểm đi qua lớp ghi nhật ký request, lớp này mở phiên DB riêng tới máy `db` thật. Chạy bài bằng container rời thì mỗi lần chờ khoảng 4 giây rồi mới hỏng; bài 29 lượt gọi cộng dồn quá 120 giây. Mã hủy phiếu không sai, dev và prod không treo.
+- Sửa ở bộ kiểm: phiên DB phụ trong bài kiểm báo lỗi ngay, không đi DB thật (cũng thôi ghi nhật ký request vào DB local khi chạy trong mạng compose).
+- Thêm bài riêng cho ca hủy phiếu nhập theo ngày gốc làm tồn âm: trả 400 ngay, phiếu gốc giữ nguyên.
+
+Mã nguồn: test/backend/conftest.py (_isolate_side_sessions), test/backend/test_huy_ghi_lui_ton_am_cr810.py
+Kiểm: test_kho_phieu_nhap_xuat 29/29 (48 giây, trước 168 giây và một bài đỏ); bài mới 2/2; 126 tệp có đụng phiên DB: 23 đỏ và 15 lỗi giống hệt khi chạy với conftest cũ (đỏ sẵn), không bài nào đổi kết quả.
+
+## bao-CR-810-bai-kiem-nt64-72-83-87 | Kiểm thử: thêm bài cho bốn tình huống nghiệm thu Kho đã có chức năng
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** biên bản chấm 122 tình huống nghiệm thu Kho còn bốn tình huống chức năng đã có nhưng chưa có bài kiểm (NT-64, NT-72, NT-83, NT-87).
+
+- NT-64: kho nhận đã chốt sổ tháng cũ thì phiếu chuyển ghi ngày tháng đó bị chặn; cùng phiếu ghi ngày hôm nay thì vào sổ.
+- NT-72: báo cáo lô sắp hết hạn trong 30 ngày xếp lô gần hạn lên đầu, lô không hạn dùng không hiện; lọc hết hạn chỉ ra lô đã quá hạn (lọc sắp hết hạn có kèm cả lô đã quá hạn).
+- NT-83: xác nhận và hủy phiếu mỗi việc để đúng một dòng nhật ký, ghi người làm, giờ làm và lý do.
+- NT-87: hai phiếu xuất cùng một dòng tồn, tổng vượt tồn, xác nhận cùng lúc trên MySQL thật: một phiếu vào sổ, phiếu kia báo thiếu tồn, tồn không âm.
+
+Mã nguồn: test/backend/test_kho_nghiem_thu_bo_sung_cr810.py, test/backend/test_chuyen_hai_buoc_dong_thoi_cr810_mysql.py (bài NT-87)
+Kiểm: ba bài SQLite đạt; tệp MySQL 9/9 đạt (chạy với CR810_MYSQL=1).
+
+## bao-CR-810-nghiem-thu-ban-02 | Tài liệu: sửa tám tình huống nghiệm thu Kho lệch thiết kế mới
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** khi chấm 122 tình huống, ba tình huống lỗi thời hẳn và năm tình huống lỗi thời một phần vì thiết kế đã đổi sau khi viết bộ nghiệm thu.
+
+- Viết lại NT-78, NT-84, NT-90 theo hành vi hiện tại; sửa phần lệch ở NT-25, NT-27, NT-67, NT-107, NT-109.
+- Tài liệu nghiệm thu lên bản 0.2, có mục Thay đổi; biên bản chấm thêm phần sau khi sửa.
+
+Mã nguồn: doc/erp/kho/tai-lieu-ky-thuat/03-nghiem-thu.md, doc/erp/kho/kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md
+Kiểm: kiem_tai_lieu không thêm lỗi mới.
+
+## bao-CR-810-so-luong-kieu-viet-nam | Kho: câu báo thiếu tồn in số lượng kiểu Việt Nam
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** câu báo thiếu tồn khi vào sổ phiếu kho in số lượng không có dấu ngăn nghìn (vd *cần 9999999*), khó đọc; chữ *tình trạng* trong câu cũng chưa rõ là tình trạng hàng.
+
+- Số lượng trong câu báo dùng dấu chấm ngăn nghìn, dấu phẩy thập phân, bỏ số 0 thừa (vd *9.999.999*, *1.234,5*).
+- Câu báo ghi *tình trạng hàng* thay cho *tình trạng*.
+
+Mã nguồn: backend/app/modules/stock/posting_service.py (_fmt, _describe), test/backend/test_kho_gia_va_ton_am.py
+Kiểm: sáu tệp kiểm phiếu kho 80/80 đạt.
+
