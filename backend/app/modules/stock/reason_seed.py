@@ -68,6 +68,11 @@ REASON_SUB_KINDS: dict[str, tuple[int | None, int | None]] = {
     "CHUYEN_HUY": (None, int(K.SCRAP)),
 }
 
+#  Loại hao hụt / đưa vào chi phí: phiếu hiện ô *Khoản mục chi phí* (cờ `needs_cost_note`, demo dev 21/12, A1 chốt). Chỉ dùng
+#  khi CHÈN loại mới; DB đã có loại thì migration `stock826` bật cho đúng các mã này lúc thêm cột. Quản trị tắt / bật ở màn Loại
+#  nhập xuất, phần Thông tin kỹ thuật.
+COST_NOTE_REASONS: frozenset[str] = frozenset({"XUAT_CP", "XUAT_HAO", "XUAT_HUY", "DC_THIEU"})
+
 #  Mã các loại mà hàm xác nhận phiếu và các script gọi đích danh.
 REASON_OPENING = "NHAP_DAU"
 REASON_PURCHASE = "NHAP_MUA"
@@ -97,7 +102,8 @@ def ensure_stock_reasons(db: Session) -> int:
             continue
         db.add(StockReason(
             code=code, name=name, doc_type=int(doc_type), report_group=int(group), is_loss=is_loss,
-            is_zero_cost=is_zero_cost, needs_source=needs_source, is_system=True, sort_order=order * 10,
+            is_zero_cost=is_zero_cost, needs_source=needs_source, needs_cost_note=code in COST_NOTE_REASONS,
+            is_system=True, sort_order=order * 10,
             is_active=active, from_sub_kind=REASON_SUB_KINDS.get(code, (None, None))[0],
             to_sub_kind=REASON_SUB_KINDS.get(code, (None, None))[1]))
         added += 1

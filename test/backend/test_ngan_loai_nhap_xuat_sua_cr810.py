@@ -72,6 +72,57 @@ def test_loai_he_thong_khoa_doi_ngan(env, client_as):  # noqa: F811
         assert (reason.from_sub_kind, reason.to_sub_kind, reason.name, reason.is_active) == before
 
 
+def test_co_hoi_khoan_muc_chi_phi(env, client_as):  # noqa: F811
+    """Demo dev 21/12 (A1 chốt B): cờ `needs_cost_note` quyết ô Khoản mục chi phí. Nạp sẵn bật đúng bốn loại hao hụt / chi phí;
+    sửa được ở màn Loại nhập xuất, kể cả loại khóa ngăn (mã không gọi cờ này), có nhật ký; loại khóa vẫn chặn mọi ô khác."""
+    from app.modules.audit.model import AuditLog
+    from app.modules.stock.reason_seed import COST_NOTE_REASONS
+
+    client = _admin(env, client_as, "quan_ly_khoan_muc")
+    items = client.get("/api/stock/reasons").json()["data"]["items"]
+    assert {r["code"] for r in items if r["needs_cost_note"]} == set(COST_NOTE_REASONS) == {"XUAT_CP", "XUAT_HAO", "XUAT_HUY", "DC_THIEU"}
+
+    xuat_sx = _reason(env, "XUAT_SX")                       # loại khóa ngăn, không hỏi khoản mục
+    res = client.patch(f"/api/stock/reasons/{xuat_sx.id}", json={"needs_cost_note": True})
+    assert res.status_code == 200 and res.json()["data"]["needs_cost_note"] is True, res.text
+    assert _reason(env, "XUAT_SX").needs_cost_note is True
+    log = env.db.query(AuditLog).filter(AuditLog.entity == "stock_reason", AuditLog.entity_id == xuat_sx.id).one()
+    assert "bật hỏi khoản mục chi phí" in log.message
+    #  Loại khóa: gửi kèm ô khác vẫn bị chặn cả lần, cờ không đổi.
+    res = client.patch(f"/api/stock/reasons/{xuat_sx.id}", json={"needs_cost_note": False, "name": "Tên khác"})
+    assert res.status_code == 400 and _reason(env, "XUAT_SX").needs_cost_note is True
+    assert client.patch(f"/api/stock/reasons/{xuat_sx.id}", json={"needs_cost_note": None}).status_code == 422
+
+
+def test_migration_stock826_bat_dung_bon_ma_mot_lan():
+    """Migration chỉ bật cờ cho bốn mã ở lần thêm cột; chạy lại không ghi đè dòng quản trị đã sửa."""
+    import importlib.util
+
+    import sqlalchemy as sa
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    import app
+
+    path = Path(app.__file__).resolve().parent.parent / "migrations" / "versions" / "stock826_hoi_khoan_muc_chi_phi.py"
+    spec = importlib.util.spec_from_file_location("_mig_stock826", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    engine = sa.create_engine("sqlite://")
+    with engine.begin() as conn:
+        conn.execute(sa.text("CREATE TABLE tab_stock_reason (id INTEGER PRIMARY KEY, code VARCHAR(25))"))
+        for i, code in enumerate(("XUAT_CP", "XUAT_HAO", "XUAT_HUY", "DC_THIEU", "XUAT_SX", "NHAP_MUA"), 1):
+            conn.execute(sa.text("INSERT INTO tab_stock_reason (id, code) VALUES (:i, :c)"), {"i": i, "c": code})
+        module.op = Operations(MigrationContext.configure(conn))
+        module.upgrade()
+        on = {r[0] for r in conn.execute(sa.text("SELECT code FROM tab_stock_reason WHERE needs_cost_note = 1"))}
+        assert on == {"XUAT_CP", "XUAT_HAO", "XUAT_HUY", "DC_THIEU"}
+        conn.execute(sa.text("UPDATE tab_stock_reason SET needs_cost_note = 0 WHERE code = 'XUAT_CP'"))
+        module.upgrade()                                            # chạy lại: không bật lại XUAT_CP
+        on = {r[0] for r in conn.execute(sa.text("SELECT code FROM tab_stock_reason WHERE needs_cost_note = 1"))}
+        assert on == {"XUAT_HAO", "XUAT_HUY", "DC_THIEU"}
+
+
 def test_sua_ten_mo_ta_ngung_dung(env, client_as):  # noqa: F811
     from app.modules.audit.model import AuditLog
 
