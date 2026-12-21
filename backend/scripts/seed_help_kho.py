@@ -164,7 +164,7 @@ TREE["children"].extend([
     {
         "title": NHAN,
         "icon": "package-check",
-        "summary": "Mở đơn, Ghi lần nhận: lần giao, kho nhận, tình trạng hàng, số lượng, ngày nhận, kết quả kiểm; các lỗi hay gặp",
+        "summary": "Mở đơn, Ghi lần nhận: lần giao, kho nhận, tình trạng hàng, số lượng, ngày nhận, lô, kết quả kiểm; các lỗi hay gặp",
         "content": f"""<h2>Ai làm, khi nào</h2>
 <p>Thủ kho của kho nhận, khi xe hàng của nhà cung cấp tới. Danh sách chỉ hiện đơn mua hàng đã duyệt có hàng về kho bạn được giao.</p>
 
@@ -189,10 +189,11 @@ TREE["children"].extend([
 <li><strong>Tình trạng hàng</strong>: <em>Dùng được</em> (mặc định) hoặc <em>Lỗi</em> nếu hàng móp, rách. Ô <strong>Vào ngăn</strong> cho biết máy sẽ để hàng vào ngăn nào, chỉ để xem.</li>
 <li><strong>Số lượng</strong> theo đơn vị trên đơn mua hàng và <strong>Ngày nhận</strong> (không được là ngày tương lai).</li>
 <li>Đơn vị trên đơn khác đơn vị tồn thì điền <strong>Hệ số quy đổi</strong>. Ví dụ đơn ghi thùng, kho tính chai, 1 thùng = 24 chai: gõ 24, nhận 20 thùng thì sổ kho ghi 480 chai.</li>
+<li><strong>Lô</strong> (tùy chọn): hàng có số lô, hạn dùng thì bấm <strong>Thêm lô</strong>, điền <strong>Số lô</strong>, <strong>Ngày sản xuất</strong>, <strong>Hạn dùng</strong>, <strong>Số lượng</strong>. Một lần nhận có nhiều lô thì bấm <strong>Thêm lô</strong> lần nữa. Mã đã khai số ngày hạn dùng thì chọn ngày sản xuất là máy tự điền hạn dùng, sửa lại được. Tổng các lô nhỏ hơn số nhận thì hộp ghi <em>Còn … chưa gán lô</em>: phần đó máy ghi thành hàng không lô. Ví dụ nhận 40 thùng, lô L01 25 thùng, lô L02 10 thùng: còn 5 thùng không lô. Không cần lô thì bỏ qua bước này. Kho chưa dùng sổ kho thì không có nút <strong>Thêm lô</strong>.</li>
 <li><strong>Kết quả kiểm</strong> (tùy chọn): bấm <em>Đạt</em>, <em>Thiếu</em>, <em>Lỗi</em> hoặc ghi ngắn tối đa 20 ký tự.</li>
 <li>Bấm <strong>Xác nhận</strong>.</li>
 </ol>
-<p><strong>Kết quả:</strong> máy lập phiếu nhập đã xác nhận mang giá theo đơn (thủ kho không thấy giá), tồn tăng ngay, đơn mua hàng cập nhật số đã nhận. Thông báo <em>Đã ghi lần nhận, phiếu PN…</em>. Bấm số phiếu ở mục <strong>Các lần nhận</strong> để mở phiếu kho.</p>
+<p><strong>Kết quả:</strong> máy lập phiếu nhập đã xác nhận mang giá theo đơn (thủ kho không thấy giá), tồn tăng ngay, đơn mua hàng cập nhật số đã nhận. Thông báo <em>Đã ghi lần nhận, phiếu PN…</em>. Bấm số phiếu ở mục <strong>Các lần nhận</strong> để mở phiếu kho. Lần nhận có lô thì dưới số phiếu liệt kê từng lô kèm ngày sản xuất, hạn dùng và số lượng; phần không lô ghi <em>Không lô</em>.</p>
 <p>Một lần giao có cả hàng tốt và hàng lỗi: ghi hai lần nhận, một lần <em>Dùng được</em>, một lần <em>Lỗi</em>. Ví dụ giao 1.000 nhãn, 980 tốt, 20 rách: lần đầu 980 Dùng được, lần hai 20 Lỗi.</p>
 
 <h2>Cảnh báo không chặn</h2>
@@ -227,7 +228,8 @@ TREE["children"].extend([
 <li>Gõ <strong>Số nhận mới</strong> (980) và <strong>Lý do sửa</strong> (bắt buộc), bấm <strong>Sửa số nhận</strong>.</li>
 </ol>
 <p>Kết quả: phiếu cũ thành <em>Đã hủy</em>, có phiếu nhập mới với số 980. Lý do ghi vào nhật ký lần giao (nút <strong>Nhật ký</strong>).</p>
-<p>Phiếu có nhiều dòng hoặc không trỏ lần giao thì máy báo <em>sửa ở màn phiếu kho</em>: mở phiếu, hủy rồi lập lại, xem {ref(SUA_SAI, "bài sửa sai")}.</p>
+<p><strong>Lần nhận nhiều lô</strong>: hộp hiện từng lô (ví dụ <em>Lô L01 · NSX 01/12/2026</em>, <em>Không lô</em>) kèm số đang ghi. Gõ số mới vào đúng lô cần sửa, lô không đổi để nguyên; gõ 0 là bỏ lô đó. Không để mọi lô về 0: muốn bỏ cả lần nhận thì bấm <strong>Hủy lần nhận</strong>. Lần nhận một lô sửa một ô như trên, lô giữ nguyên.</p>
+<p>Phiếu có dòng không trỏ cùng một lần giao thì máy báo <em>sửa ở màn phiếu kho</em>: mở phiếu, hủy rồi lập lại, xem {ref(SUA_SAI, "bài sửa sai")}.</p>
 
 <h2>Hủy hẳn một lần nhận</h2>
 <p>Bấm <strong>Hủy lần nhận</strong>, ghi <strong>Lý do hủy</strong>, bấm <strong>Hủy lần nhận</strong>. Máy lập phiếu hủy ngược lại và trừ số nhận trên đơn mua hàng.</p>

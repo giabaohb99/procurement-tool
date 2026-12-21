@@ -17,6 +17,7 @@ import { formatQuantity } from '@/shared/utils/format-money'
 import { useReceivingDeliveryLog } from '../hooks/use-receiving'
 import type { ReceivingDelivery, ReceivingItem, ReceivingPendingDelta, ReceivingReceipt } from '../types/receiving'
 import { receivingProgressLabel } from '../utils/receipt-form'
+import { hasNamedLots, lotPartLabel } from '../utils/receipt-lots'
 import { RECEIPT_NO_BRAND_LABEL } from '../utils/stock-brand'
 
 interface ReceivingItemCardProps {
@@ -505,6 +506,17 @@ function ReceiptList({
                 <Undo2 className="size-4" />
                 Hủy lần nhận
               </Button>
+            )}
+            {hasNamedLots(receipt) && (
+              //  Lô của lần nhận (08 mục 5): một phiếu nhiều lô là một lần nhận, mỗi lô một dòng nhỏ bên dưới.
+              <ul className="basis-full space-y-0.5 text-xs text-muted-foreground" aria-label={`Lô của ${receipt.doc_no}`}>
+                {(receipt.lots ?? []).map((part) => (
+                  <li key={part.line_id} className="flex flex-wrap gap-x-3">
+                    <span className={part.lot_no ? 'font-medium text-foreground' : undefined}>{lotPartLabel(part)}</span>
+                    <span className="tabular-nums">{qty(part.qty, unit)}</span>
+                  </li>
+                ))}
+              </ul>
             )}
           </li>
         ))}
