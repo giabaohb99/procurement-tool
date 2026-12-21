@@ -3,6 +3,7 @@ import type { ListParams } from '@/shared/types/api'
 import { SILENT } from './request-options'
 import type {
   DeliveryPatchInput,
+  ReceiptCorrectInput,
   ReceiptInput,
   ReceiptResult,
   ReceivingDeliveryLogEntry,
@@ -31,11 +32,8 @@ export const receivingApi = {
     apiPost<{ doc_id: number; reversal_no: string }>(`${BASE}/receipts/${docId}/cancel`, { reason }),
   fillStock: (deliveryId: number, qty: number) =>
     apiPost<{ delivery_id: number; qty: number; sync_errors: string[] }>(`${BASE}/deliveries/${deliveryId}/stock-fill`, { qty }),
-  correctReceipt: (docId: number, qty: number, reason: string) =>
-    apiPost<ReceiptResult & { cancelled_doc_no: string; reversal_no: string }>(`${BASE}/receipts/${docId}/correct`, {
-      qty,
-      reason,
-    }),
+  correctReceipt: (docId: number, payload: ReceiptCorrectInput) =>
+    apiPost<ReceiptResult & { cancelled_doc_no: string; reversal_no: string }>(`${BASE}/receipts/${docId}/correct`, payload),
   updateDelivery: (deliveryId: number, payload: DeliveryPatchInput) =>
     apiPatch<{ delivery_id: number; warnings: string[] }>(`${BASE}/deliveries/${deliveryId}`, payload),
   deleteDelivery: (deliveryId: number) => apiDelete<null>(`${BASE}/deliveries/${deliveryId}`),

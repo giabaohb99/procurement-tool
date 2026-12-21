@@ -154,7 +154,8 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
             "product_name": it.product_name, "spec": it.spec, "brand_id": product.brand_id if product else None,
             "brand_name": (brands.get(product.brand_id, "") if product and product.brand_id else NO_BRAND_RECEIPT_LABEL),
             "unit": it.unit, "warehouse_code": it.warehouse_code,
-            "shelf_life_days": product.shelf_life_days if product else None,   # hộp lô tự tính hạn dùng (08 mục 5) "qty_order": _num(it.qty_order), "qty_received": received,
+            "qty_order": _num(it.qty_order), "qty_received": received,
+            "shelf_life_days": product.shelf_life_days if product else None,   # hộp lô tự tính hạn dùng (08 mục 5)
             "qty_remaining": max(_num(it.qty_order) - received, 0.0), "progress_status": it.progress_status,
             "progress_label": PO_PROGRESS_STATUS.label_of(it.progress_status), "is_not_ordered": it.progress_status == PROG_NOT_ORDERED,
             "can_write": not reasons, "write_reasons": reasons, "unit_plan": plan_of(it, it.unit or ""),

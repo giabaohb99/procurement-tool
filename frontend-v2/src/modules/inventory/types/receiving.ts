@@ -83,6 +83,22 @@ export interface ReceivingReceipt {
   kind: string
   created_by_name: string
   can_cancel: boolean
+  /**
+   * Các phần của lần nhận theo lô (thiết kế 08 mục 5): mỗi dòng phiếu một phần, `lot_no` rỗng là phần không lô. Phiếu một dòng
+   * vẫn có một phần. Máy chủ cũ chưa trả: vắng.
+   */
+  lots?: ReceivingReceiptLot[]
+}
+
+/** Một phần (một dòng phiếu) của lần nhận. Số theo đơn vị ĐMH, có dấu như `ReceivingReceipt.qty`. */
+export interface ReceivingReceiptLot {
+  /** Id dòng phiếu kho: hộp *Sửa số nhận* gửi lại để sửa đúng lô. */
+  line_id: number
+  lot_id: number | null
+  lot_no: string
+  mfg_date?: string | null
+  exp_date?: string | null
+  qty: number | null
 }
 
 /** Một dòng nhật ký của lần giao (`GET /api/goods-receipt/deliveries/{id}/log`): ai làm gì, lúc nào. Câu không có giá. */
@@ -165,6 +181,8 @@ export interface ReceivingItem {
   brand_name: string
   unit: string
   warehouse_code?: string | null
+  /** Số ngày hạn dùng của mã: hộp lô tự điền hạn = NSX + số ngày khi hạn trống. Trống là mã chưa khai. */
+  shelf_life_days?: number | null
   qty_order: number
   qty_received: number
   qty_remaining: number
@@ -228,6 +246,23 @@ export interface ReceiptInput {
   receipt_date: string
   qc_result?: string
   entry_factor?: number | null
+  /** Tùy chọn (08 mục 5): chia lần nhận theo lô, tổng không vượt `qty`; phần còn lại máy ghi thành dòng không lô. */
+  lots?: ReceiptLotInput[]
+}
+
+/** Một lô gửi kèm lần nhận. Số theo đơn vị ĐMH; ngày `yyyy-mm-dd` hoặc trống. */
+export interface ReceiptLotInput {
+  lot_no: string
+  mfg_date: string | null
+  exp_date: string | null
+  qty: number
+}
+
+/** Sửa số nhận: phiếu một dòng gửi `qty`; phiếu nhiều lô gửi `lots` (số mới từng dòng, 0 là bỏ dòng). */
+export interface ReceiptCorrectInput {
+  qty?: number
+  lots?: { line_id: number; qty: number }[]
+  reason: string
 }
 
 export interface ReceiptResult {
