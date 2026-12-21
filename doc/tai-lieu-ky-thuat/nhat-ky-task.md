@@ -24756,3 +24756,19 @@ Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 4/4 (có bài canh khóa), test_ngan_
 
 Mã nguồn: stock/report_controller.py (ReasonPatchIn, update_stock_reason), inventory (stock-reason-flow mới, stock-reason-dialog, stock-reason-list-page, stock-reason-bins, use-stock-catalog, stock-api, types/stock-doc), doc/erp/kho/tai-lieu-ky-thuat/api.md
 Kiểm: test_ngan_loai_nhap_xuat_sua_cr810 5/5; ruff sạch; vitest inventory 1003/1003; typecheck 0, lint 0 lỗi (37 cảnh báo như cũ).
+
+## bao-CR-810-cham-122-tinh-huong-nghiem-thu | Kho: chấm 122 tình huống nghiệm thu theo bài kiểm tự động
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** cần biết 122 tình huống ở tệp 03-nghiem-thu.md của phần Kho đã có bài kiểm tự động phủ và chạy xanh chưa, trước khi quyết phần còn thiếu. Chỉ chấm và báo, không viết bài mới, không sửa mã.
+
+- Kết quả: đạt 92, đạt một phần 12, đỏ 3, chưa có bài 4, chưa có chức năng 8, lỗi thời 3 (thêm 5 lỗi thời một phần).
+- Đỏ: một bài treo ở bước hủy phiếu nhập theo ngày gốc (ca phải báo ghi lùi làm tồn âm), kéo theo NT-38, NT-80, NT-106.
+- Chưa có chức năng: lô và hạn dùng, chốt và mở lại sổ tháng, khai mức tối thiểu, dòng chú ở màn tồn Thu mua, cặp phiếu nội bộ.
+- Nhóm nhiều người cùng lúc chưa có ca nào khớp kịch bản trên MySQL.
+
+Mã nguồn: doc/erp/kho/kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md
+Kiểm: chạy 22 tệp kiểm backend (một bài đỏ, 8 bài MySQL bỏ qua) và vitest inventory 1003/1003; kiem_tai_lieu 0 lỗi mới.
+
