@@ -126,6 +126,21 @@ Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest inventory 81 tệp, 1092 bài đạt
 
 ---
 
+## bao-CR-810-lo-cum-d-hdsd-anh | Kho: bài HDSD ô Lô và chi tiết lô, ô Số ngày hạn dùng ở màn Sản phẩm, ảnh dev cụm D
+- status: đang làm
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Ba việc nối tiếp cụm D giao diện lô. Màn **Sản phẩm** có ô **Số ngày hạn dùng** (để trống là hàng không có hạn, gửi rỗng thì xóa số cũ); khi ghi lần nhận, máy tính hạn dùng bằng ngày sản xuất cộng số ngày này. Trung tâm trợ giúp có bài mới **Kho — Ô Lô trên dòng phiếu, hộp Chi tiết lô và hạn dùng**, đặt cuối phần Kho để không đánh số lại các mục cũ: máy chọn lô hạn gần trước và nhãn *máy chọn*, cách đổi lô hay chọn **Không lô**, dòng cần hai lô được tách hai dòng, chia lại lúc xác nhận, tạo lô mới ở phiếu nhập, dòng chỉ xem, hộp **Chi tiết lô** mở từ KB05, cột **Hạn dùng** chữ cam và đỏ, ô Số ngày hạn dùng; trang đầu, bài Dòng hàng và dòng KB05 có liên kết sang. Tài liệu chức năng 09 lên bản 0.2 với mục 18 khớp bài. Sáu ảnh dev khổ 1440 và 1024 bằng dữ liệu DEMO, không lưu phiếu nào: ô Lô của dòng phiếu xuất (Còn N, Không lô), phiếu nhập gõ số lô mới (nút Tạo lô), hộp Chi tiết lô ở KB05. Cột Mã hàng ghim che một phần ô Lô khi bảng cuộn ngang ở khổ 1024 là cách bảng dòng dùng chung vẫn chạy, đã chốt không sửa.
+Còn lại: ảnh cột Hạn dùng ở bảng tồn kho con, chờ Agent 5 chỉ chỗ hiện và dữ liệu lô có hạn dùng trên dev.
+Mã nguồn: `frontend-v2/src/modules/production/config/product-crud.tsx` và bài kiểm cùng tên, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/kho/du-lieu/261221-lo-cum-d/`, `doc/erp/kho/README.md`
+Commit: 3119dfd19 (merge 16c7db03f), e41f9567c (merge 5f2d98e2c)
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest production và shared/crud đạt (3 bài quá giờ khi máy bận, chạy riêng đạt); seed HDSD chạy thử 19 bài, tiêu đề không trùng; kiem_tai_lieu 0 lỗi mới.
+Deploy: dev 5f2d98e2c, seed HDSD Kho 19 bài và nạp lại chỉ mục Trợ lý AI.
+
+---
+
 ## bao-CR-810-seri-gd-1 | Seri: hộp nhập seri ở Ghi lần nhận
 - status: xong
 - date: 2026-12-21
