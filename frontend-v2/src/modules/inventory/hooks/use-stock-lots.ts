@@ -44,6 +44,8 @@ export interface LotOption {
   exp_date: string | null
   /** Số còn ở kho của phiếu; `null` khi hộp không hỏi tồn (phiếu nhập, người thiếu `stock.read`). */
   qty: number | null
+  /** Nơi làm ra của lô; chỉ có khi hộp gợi ý lô đã có (không hỏi tồn), để dòng nhập lọc theo nhà cung cấp của phiếu. */
+  supplier_id?: number | null
 }
 
 /**
@@ -73,7 +75,7 @@ export function useLotOptions(
         )
       }
       const lots = await stockLotApi.listLots(productId ?? 0)
-      return lots.map((lot) => ({ lot_id: lot.id, lot_no: lot.lot_no, exp_date: lot.exp_date, qty: null }))
+      return lots.map((lot) => ({ lot_id: lot.id, lot_no: lot.lot_no, exp_date: lot.exp_date, qty: null, supplier_id: lot.supplier_id }))
     },
     enabled: enabled && !!productId,
     staleTime: 30 * 1000,

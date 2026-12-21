@@ -108,6 +108,8 @@ interface StockDocLineDialogProps {
   lotWarehouseId?: number | null
   /** Người xem có `stock.read`: hộp chọn lô hiện số còn. */
   canSeeStock?: boolean
+  /** Đối tác (nhà cung cấp) của phiếu: nơi làm ra của lô tạo ở dòng nhập. */
+  lotSupplierId?: number | null
 }
 
 /**
@@ -141,6 +143,7 @@ export function StockDocLineDialog({
   stockNote,
   lotWarehouseId = null,
   canSeeStock = false,
+  lotSupplierId = null,
 }: StockDocLineDialogProps) {
   const open = line !== null
   const [entryOpened, setEntryOpened] = useState(false)
@@ -191,6 +194,7 @@ export function StockDocLineDialog({
       routing,
       lotWarehouseId,
       canSeeStock,
+      lotSupplierId,
       entryOpen,
       onOpenEntry: () => setEntryOpened(true),
       onCloseEntry: () => setEntryOpened(false),

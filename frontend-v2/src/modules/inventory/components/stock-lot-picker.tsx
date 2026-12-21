@@ -37,6 +37,11 @@ interface StockLotPickerProps {
   outbound: boolean
   /** Người xem có `stock.read`: thiếu thì hộp chỉ hiện số lô, hạn dùng, không hiện số còn (thiết kế 08 mục 3.3). */
   canSeeStock: boolean
+  /**
+   * Đối tác (nhà cung cấp) của phiếu. Dòng nhập: lô tạo mới lấy làm nơi làm ra, và gợi ý chỉ bày lô của nhà cung cấp này, vì khóa
+   * lô gồm mã, nơi làm ra, số lô (08 mục 3.2). Trống: bày mọi lô của mã, lô tạo mới không ghi nơi làm ra.
+   */
+  supplierId?: number | null
   value: LotChoice
   onPick: (choice: LotChoice) => void
   ariaLabel: string
@@ -55,6 +60,7 @@ export function StockLotPicker({
   warehouseId,
   outbound,
   canSeeStock,
+  supplierId = null,
   value,
   onPick,
   ariaLabel,
@@ -72,8 +78,9 @@ export function StockLotPicker({
   const create = useCreateStockLot()
 
   const needle = keyword.trim().toLowerCase()
-  const options = (data ?? []).filter((option) => !needle || option.lot_no.toLowerCase().includes(needle))
-  const exact = (data ?? []).some((option) => option.lot_no.trim().toLowerCase() === needle)
+  const lots = (data ?? []).filter((option) => outbound || !supplierId || option.supplier_id === supplierId)
+  const options = lots.filter((option) => !needle || option.lot_no.toLowerCase().includes(needle))
+  const exact = lots.some((option) => option.lot_no.trim().toLowerCase() === needle)
   const canCreate = !outbound && needle.length > 0 && !exact
   const hasNoLotRow = options.some((option) => option.lot_id === null)
 
@@ -102,6 +109,7 @@ export function StockLotPicker({
     try {
       const lot = await create.mutateAsync({
         product_id: productId,
+        supplier_id: supplierId,
         lot_no: lotNo,
         mfg_date: mfgDate || null,
         exp_date: expDate || null,

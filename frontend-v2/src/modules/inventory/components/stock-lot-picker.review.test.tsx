@@ -9,7 +9,7 @@ import { getStockDocLineLayout, renderStockDocLineField, type StockDocLineFieldC
 
 /**
  * Rà độc lập cụm D lô (bao-CR-810, Agent 4 rà mã c0d11d925; biên bản `doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md` mục 9).
- * Bài đánh dấu `it.fails`: lỗi còn đó thì bài xanh; sửa xong bài đỏ báo bỏ dấu.
+ * D1 đã sửa (Agent 5): bỏ dấu `it.fails`, bài canh lô tạo ở dòng nhập mang nơi làm ra là đối tác của phiếu.
  */
 
 const apiGet = vi.fn()
@@ -31,9 +31,9 @@ beforeEach(() => {
 })
 
 describe('D1: tạo lô ở phiếu nhập tay lấy nơi làm ra từ đối tác của phiếu (08 mục 3.2)', () => {
-  //  Chưa sửa: hộp chọn lô không biết đối tác của phiếu, tạo lô không có `supplier_id`. Lô N2612-01 của nhà cung cấp 7 nhận
+  //  Trước khi sửa: hộp chọn lô không biết đối tác của phiếu, tạo lô không có `supplier_id`. Lô N2612-01 của nhà cung cấp 7 nhận
   //  qua ĐMH và lô cùng số nhập tay từ chính nhà cung cấp đó thành hai lô khác nhau (khóa lô gồm nơi làm ra).
-  it.fails('gửi supplier_id = partner_id của phiếu khi bấm Tạo lô', async () => {
+  it('gửi supplier_id = partner_id của phiếu khi bấm Tạo lô', async () => {
     const user = userEvent.setup()
     apiPost.mockResolvedValue({ id: 30, lot_no: 'N2612-01', exp_date: null })
     const line = emptyLine({ product_id: 3, product_code: 'CHT9001', qty: 10 })
@@ -49,7 +49,6 @@ describe('D1: tạo lô ở phiếu nhập tay lấy nơi làm ra từ đối t�
       update: vi.fn(),
       lotWarehouseId: 5,
       canSeeStock: true,
-      //  Tên gợi ý cho ô mới của ngữ cảnh; người sửa đặt tên khác thì sửa bài theo.
       lotSupplierId: 7,
     } as StockDocLineFieldContext
     render(<QueryClientProvider client={new QueryClient()}>{renderStockDocLineField('lot', line, ctx)}</QueryClientProvider>)

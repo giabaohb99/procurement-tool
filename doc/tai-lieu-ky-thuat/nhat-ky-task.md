@@ -113,6 +113,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+
 ## bao-CR-810-seri-gd-2 | Seri: màn tra Số seri và lịch sử
 - status: xong
 - date: 2026-12-21
@@ -125,6 +126,45 @@ Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-serial-list-page.tsx
 Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory + app/router + shared/constants + shared/notifications 91 tệp, 1245 bài đạt (1 bài it.fails có sẵn); kiem_tai_lieu 0 mới.
 
 ---
+
+## bao-CR-810-seri-may-chu | Seri: máy chủ bước 6–9 (bảng, lưu nháp, xác nhận và hủy, tra seri)
+- status: dang-lam
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần máy chủ của cụm seri theo plan `261221-lo-han-dung-so-seri` bước 6–9 và hợp đồng `hop-dong-api-seri.md`. Đến hết ngày 21/12 chưa viết mã: hợp đồng đã chốt, chưa bước nào làm. Làm từ 22/12 theo thứ tự đẩy cụm 6–7 (hai bảng, enum `StockSerialStatus` 1 Trong kho · 2 Đã ra khỏi kho · 3 Chưa nhập, `serial_nos` lưu nháp ở dòng phiếu và `ReceiptIn`, đường `parse`), cụm 8 (xác nhận, hủy, luật 41, 42), cụm 9 (`/serials`, lịch sử, nạp tồn đầu kỳ cột seri). Điểm điều phối đã chốt (hợp đồng mục 8.3), áp khi viết mã: P1 dòng xuất có seri thì máy không chọn lô theo hạn, lô lấy theo sổ seri, seri nhiều lô thì tách dòng theo lô của seri, seri không lô vào dòng không lô; P2 nhận chuyến nhiều phần thì phần dùng được của lượt nhận đầu mang mọi seri; P3 luật 41 vế *đang ở chỗ khác* chỉ cho phiếu nhập và dòng điều chỉnh tăng; P4 không gửi `serial_nos` thì giữ, gửi `[]` thì xóa; P5 trần 20.000 số mỗi phiếu và mỗi lần nhận, ngoài trần 5.000 mỗi dòng; N1–N7 nhận hết, giữ trạng thái 3 Chưa nhập.
+Mã nguồn: chưa có.
+
+---
+
+## bao-CR-810-lo-d1-noi-lam-ra | Phiếu nhập tay: lô tạo mới lấy nơi làm ra từ đối tác của phiếu
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Agent 4 rà cụm D ghi D1: hộp chọn lô ở dòng phiếu nhập tạo lô không kèm nơi làm ra, nên cùng số lô, cùng nhà cung cấp, một lần nhận qua ĐMH và một lần nhập tay thành hai lô. Nay ô Lô nhận đối tác của phiếu (`lotSupplierId` = `partner_id`): bấm *Tạo lô* gửi `supplier_id`, gợi ý ở dòng nhập chỉ bày lô của nhà cung cấp đó, nên cùng số lô của nhà cung cấp khác vẫn tạo được lô mới. Phiếu không có đối tác giữ như cũ. Bài `it.fails` của Agent 4 đã bỏ dấu.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-lot-picker.tsx`, `stock-doc-line-fields.tsx`, `stock-doc-lines-table.tsx`, `stock-doc-line-dialog.tsx`, `pages/stock-doc-detail-page.tsx`, `hooks/use-stock-lots.ts`, bài `stock-lot-picker.test.tsx`, `stock-lot-picker.review.test.tsx`.
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest inventory 81 tệp, 1092 bài đạt.
+
+---
+
+## bao-CR-810-lo-cum-d-hdsd-anh | Kho: bài HDSD ô Lô và chi tiết lô, ô Số ngày hạn dùng ở màn Sản phẩm, ảnh dev cụm D
+- status: đang làm
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Ba việc nối tiếp cụm D giao diện lô. Màn **Sản phẩm** có ô **Số ngày hạn dùng** (để trống là hàng không có hạn, gửi rỗng thì xóa số cũ); khi ghi lần nhận, máy tính hạn dùng bằng ngày sản xuất cộng số ngày này. Trung tâm trợ giúp có bài mới **Kho — Ô Lô trên dòng phiếu, hộp Chi tiết lô và hạn dùng**, đặt cuối phần Kho để không đánh số lại các mục cũ: máy chọn lô hạn gần trước và nhãn *máy chọn*, cách đổi lô hay chọn **Không lô**, dòng cần hai lô được tách hai dòng, chia lại lúc xác nhận, tạo lô mới ở phiếu nhập, dòng chỉ xem, hộp **Chi tiết lô** mở từ KB05, cột **Hạn dùng** chữ cam và đỏ, ô Số ngày hạn dùng; trang đầu, bài Dòng hàng và dòng KB05 có liên kết sang. Tài liệu chức năng 09 lên bản 0.2 với mục 18 khớp bài. Sáu ảnh dev khổ 1440 và 1024 bằng dữ liệu DEMO, không lưu phiếu nào: ô Lô của dòng phiếu xuất (Còn N, Không lô), phiếu nhập gõ số lô mới (nút Tạo lô), hộp Chi tiết lô ở KB05. Cột Mã hàng ghim che một phần ô Lô khi bảng cuộn ngang ở khổ 1024 là cách bảng dòng dùng chung vẫn chạy, đã chốt không sửa.
+Còn lại: ảnh cột Hạn dùng ở bảng tồn kho con, chờ Agent 5 chỉ chỗ hiện và dữ liệu lô có hạn dùng trên dev.
+Mã nguồn: `frontend-v2/src/modules/production/config/product-crud.tsx` và bài kiểm cùng tên, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/kho/du-lieu/261221-lo-cum-d/`, `doc/erp/kho/README.md`
+Commit: 3119dfd19 (merge 16c7db03f), e41f9567c (merge 5f2d98e2c)
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest production và shared/crud đạt (3 bài quá giờ khi máy bận, chạy riêng đạt); seed HDSD chạy thử 19 bài, tiêu đề không trùng; kiem_tai_lieu 0 lỗi mới.
+Deploy: dev 5f2d98e2c, seed HDSD Kho 19 bài và nạp lại chỉ mục Trợ lý AI.
+
+---
+
 ## bao-CR-810-seri-gd-1 | Seri: hộp nhập seri ở Ghi lần nhận
 - status: xong
 - date: 2026-12-21
@@ -136,6 +176,7 @@ Mã nguồn: `frontend-v2/src/modules/inventory/components/serial-input-dialog.t
 Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory 81 tệp, 1099 bài đạt; kiem_tai_lieu 0 mới.
 
 ---
+
 ## bao-CR-810-lo-g1a | Nhận hàng: gợi ý lô cũ cho mã nhiều lô
 - status: xong
 - date: 2026-12-21
