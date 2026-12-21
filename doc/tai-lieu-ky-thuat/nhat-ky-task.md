@@ -125,6 +125,19 @@ Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory 77 
 
 ---
 
+## bao-CR-810-lo-cum-d-giao-dien | Kho: ô Lô chọn theo hạn ở dòng phiếu, chi tiết lô từ KB05, cột Hạn dùng
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Cụm D của thiết kế lô 08, phần giao diện còn lại (khối Lô của hộp nhận hàng đã làm trước). Ô **Lô** trên dòng phiếu kho nay sửa được: bấm mở hộp nhỏ. Dòng lấy hàng ra (phiếu xuất, chuyển, dòng giảm) thấy các lô đang còn ở kho của phiếu, xếp đúng thứ tự máy chọn (còn hạn gần trước, lô không hạn, hàng không lô, lô hết hạn cuối, chữ đỏ), mỗi mục có hạn dùng, số ngày còn lại và số còn; người không có quyền xem tồn chỉ thấy số lô và hạn. Dòng nhập thấy lô đã có của mã, gõ số lô mới thì ghi kèm ngày sản xuất, hạn dùng rồi bấm **Tạo lô**. Chọn lô hay chọn **Không lô** đều là người chọn, máy không chọn lại dòng đó. Dòng máy chọn lô có nhãn *máy chọn*, dưới bảng ghi câu *Máy lấy lô có hạn dùng gần nhất trước; bấm ô Lô để đổi*. Dòng theo ĐMH, dòng trả nhà cung cấp, dòng đếm đã có tồn sổ giữ lô của máy chủ, chỉ xem. Báo cáo KB05 bấm dòng mở hộp **chi tiết lô**: người có quyền sửa tồn sửa số lô, ngày sản xuất, hạn dùng, nơi làm ra, số CAS, ghi chú Lab, *Dùng được*; đổi số lô trùng lô đã có thì câu hướng gộp hiện ngay trong hộp. Bảng tồn của kho con có cột **Hạn dùng** cạnh cột Lô (sắp hết hạn chữ cam, đã hết hạn chữ đỏ). Máy chủ thêm đường đọc một lô và trả hạn dùng ở bảng tồn kho con.
+Còn lại: soát 1440 và 1024 trên dev; ô số ngày hạn dùng ở màn sản phẩm; bài HDSD cho ô Lô và chi tiết lô; cụm seri.
+Mã nguồn: `backend/app/modules/stock/lot_controller.py`, `stock_matrix.py`, `frontend-v2/src/modules/inventory` (components/stock-lot-picker.tsx, components/stock-lot-dialog.tsx, components/expiry-cell.tsx, utils/lot-expiry.ts, hooks/use-stock-lots.ts, api/stock-lot-api.ts, types/stock-lot.ts, components/stock-doc-line-fields.tsx, stock-doc-lines-table.tsx, stock-doc-line-dialog.tsx, stock-report-table.tsx, site-stock-panel.tsx, pages/stock-report-page.tsx, pages/stock-doc-detail-page.tsx, utils/stock-doc-form.ts), `frontend-v2/src/shared/constants/query-keys.ts`.
+Kiểm: vitest src/modules/inventory + production/components 1389 đạt, 1 bài định mức quá giờ khi máy bận (chạy riêng 36/36 đạt); 5 bài ô Lô, 4 bài hạn dùng, 2 bài KB05 chi tiết lô mới; tsc 0; eslint 0 lỗi (thêm 0 cảnh báo); pytest cụm C + kho ba cấp + hai bài canh phạm vi 111 đạt; ruff sạch; kiem_tai_lieu 0 lỗi mới.
+
+---
+
 ## bao-CR-810-ai-ton-kho | Công cụ AI đọc tồn kho từ sổ kho mới
 - status: xong
 - date: 2026-12-21

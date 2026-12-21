@@ -96,6 +96,20 @@ def test_kb05_chua_co_han_dung_va_gom_hang_khong_lo(env, nam_dong, world, client
     assert [r["lot_no"] for r in _kb05(client, include_no_lot="1", expired="1")["items"]] == ["B0503"]
 
 
+def test_mot_lo_cho_hop_chi_tiet_lo_can_quyen_xem_ton(env, nam_dong, world, client_as):  # noqa: F811
+    """Cụm D: KB05 bấm dòng mở chi tiết lô, đọc `GET /api/stock/lots/{id}` (quyền `stock.read` như KB05)."""
+    client = _client(world, client_as, {"stock": ("read",)})
+    res = client.get(f"/api/stock/lots/{nam_dong['B0910'].id}")
+    assert res.status_code == 200, res.text
+    data = res.json()["data"]
+    assert (data["lot_no"], data["product_name"], data["exp_date"], data["is_usable"]) == (
+        "B0910", "Chai thử", str(today() + timedelta(days=20)), True)
+    assert client.get("/api/stock/lots/999999").status_code == 404
+    other = world.actor("a2")
+    other.grant("stock_doc", "all", actions=("read",))
+    assert client_as(other).get(f"/api/stock/lots/{nam_dong['B0910'].id}").status_code == 403
+
+
 # ── Giá dòng đếm lô lạ ───────────────────────────────────────────────────────────────────────────────
 
 def test_dong_dem_lo_la_dien_san_gia_binh_quan_cung_ngan(env):
