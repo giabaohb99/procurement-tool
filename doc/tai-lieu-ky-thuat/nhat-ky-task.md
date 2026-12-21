@@ -114,6 +114,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-tu-kiem-ton-phieu-dem-n19 | Kho: mở phiếu điều chỉnh nháp có dòng đếm thì tự kiểm tồn (N19 phần giao diện)
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần máy chủ của N19 (câu cảnh báo nêu tồn sổ lúc lưu và tồn hiện tại) đã có ở e13609553. Phần giao diện: mở phiếu điều chỉnh nháp có dòng đếm thì màn tự chạy Kiểm tồn một lần, nên cảnh báo *tồn sổ đã đổi* hiện ngay, không đợi người dùng bấm. Lần chạy tự động chỉ đọc, không chặn các nút khác; lỗi thì không báo vì nút Kiểm tồn vẫn còn đó.
+
+Mã nguồn: frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.tsx cùng bài kiểm.
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest stock-doc-detail-page đạt (100 bài).
+
+---
+
 ## bao-CR-810-chi-tiet-phieu-demo-n6-n18 | Kho: sửa màn chi tiết phiếu theo buổi demo 21/12 (N6, N7, N8, N9, N17, N18)
 - status: xong
 - date: 2026-12-21

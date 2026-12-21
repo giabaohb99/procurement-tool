@@ -664,6 +664,30 @@ describe('StockDocDetailPage, kiểm kê bản nhẹ', () => {
     expect(screen.getByLabelText('Số đếm dòng 1')).toHaveValue('95')
   })
 
+  //  Demo dev 21/12 (N19): cảnh báo *tồn sổ đã đổi* phải hiện ngay khi mở phiếu, không đợi bấm Kiểm tồn.
+  it('runs Kiểm tồn once on opening a draft with count lines and shows the book-changed warning', async () => {
+    const warning = 'Tồn sổ dòng 1 đã đổi: lúc lưu 100, nay 90'
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5' ? adjustDoc({ lines: [countLine] }) : { total: 0, items: [] }),
+    )
+    apiPost.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/api/stock/docs/5/preview'
+          ? { posted: false, errors: [], warnings: [{ rule: 'r31', level: 'warning', message: warning }], lines: [] }
+          : {},
+      ),
+    )
+    renderPage()
+    expect(await screen.findByText(warning)).toBeInTheDocument()
+    expect(apiPost.mock.calls.filter(([url]) => url === '/api/stock/docs/5/preview')).toHaveLength(1)
+  })
+
+  it('does not run Kiểm tồn by itself on a draft without count lines', async () => {
+    renderPage()
+    await screen.findByRole('button', { name: /Lấy tồn sổ của kho/ })
+    expect(apiPost).not.toHaveBeenCalledWith('/api/stock/docs/5/preview', undefined, expect.anything())
+  })
+
   it('offers the fill button only on adjustment drafts', async () => {
     apiGet.mockImplementation((url: string) =>
       Promise.resolve(url === '/api/stock/docs/5' ? draftDoc() : { total: 0, items: [] }),

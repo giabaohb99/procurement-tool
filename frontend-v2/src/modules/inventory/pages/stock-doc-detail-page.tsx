@@ -16,7 +16,7 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -567,6 +567,22 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       return null
     }
   }
+
+  //  Demo 21/12 (N19): mở phiếu điều chỉnh NHÁP có dòng đếm thì tự *Kiểm tồn* một lần, để cảnh báo *tồn sổ đã đổi* (luật 31)
+  //  hiện ngay, không đợi người dùng bấm. Chỉ đọc, không qua `runExclusive` nên không chặn nút khác; lỗi thì im (nút vẫn còn).
+  const autoPreviewRef = useRef(false)
+  const autoPreviewId =
+    doc && canSaveDraft && !preview && doc.doc_type === STOCK_DOC_TYPE_CODE.ADJUSTMENT && (doc.lines ?? []).some((l) => l.is_count_line)
+      ? doc.id
+      : null
+  useEffect(() => {
+    if (autoPreviewId === null || autoPreviewRef.current) return
+    autoPreviewRef.current = true
+    previewMutation.mutateAsync(autoPreviewId).then(
+      (result) => onPreview({ docId: autoPreviewId, result }),
+      () => {},
+    )
+  }, [autoPreviewId, previewMutation, onPreview])
 
   const runPreview = async (id: number) => {
     try {
