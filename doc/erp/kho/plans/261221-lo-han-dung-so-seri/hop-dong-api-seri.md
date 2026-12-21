@@ -1,0 +1,118 @@
+# Hợp đồng API cụm seri
+
+| Bản | Ngày | Người | Ghi chú | CR |
+|---|---|---|---|---|
+| 1.0 | 21/12/2026 | NSU209 (Agent 2 đề xuất, Agent 5 chỉnh và gật) | Chốt để làm song song: Agent 5 máy chủ (plan bước 6–9) và trang in (bước 11), Agent 2 giao diện (bước 10) | bao-CR-810 |
+
+Theo [thiết kế 08](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) mục 3.6, 6, 7 và [plan](plan.md). Seri chỉ **cảnh báo**,
+không chặn, không bắt khớp số lượng.
+
+## 1. Dòng phiếu kho
+
+- Vào (`StockDocCreate` / `Update`), mỗi dòng: `serial_nos: string[]`, tùy chọn.
+- Chuẩn hóa như số lô: cắt khoảng trắng hai đầu, giữ hoa thường như gõ, so trùng không phân biệt hoa thường.
+- Trùng trong cùng một dòng: máy chủ giữ lần đầu, bỏ lặp (khóa duy nhất dòng + seri). Trùng giữa các dòng: luật 41.
+- Quá 5.000 số một dòng hoặc một số dài quá 80 ký tự: 422, câu báo có số dòng.
+- Dòng kiểm kê (`is_count_line`): chưa ghi seri. Giao diện ẩn ô; máy chủ trả 400 nếu vẫn gửi.
+- Ra: dòng trong chi tiết phiếu (nháp và đã xác nhận) trả `serial_nos: string[]` theo thứ tự đã lưu. Danh sách phiếu không trả.
+- Luật 41, 42 đi qua danh sách `issues` sẵn có của xem trước / xác nhận, mức cảnh báo, `rule` = 41 hoặc 42.
+
+## 2. Nhận hàng theo ĐMH
+
+- Vào (`ReceiptIn`): `serial_nos: string[]` ở cấp lần nhận (phần không lô) và `lots[].serial_nos: string[]`.
+- Ra (`receiving_serializer`): mỗi lần nhận trả `serial_nos` của phần không lô; mỗi phần tử `lots[]` trả `serial_nos`.
+- *Sửa số nhận*: máy chủ tự chép seri sang lần ghi mới, hộp sửa không gửi seri.
+
+## 3. `POST /api/stock/serials/parse`
+
+Quyền `stock_doc.read` **hoặc** `goods_receipt.write`.
+
+- Vào: `{product_id?: number, text?: string (≤ 200 KB), range_from?: string, range_to?: string}`.
+- `text` tách theo xuống dòng, dấu phẩy, chấm phẩy, tab, khoảng trắng. Mẩu dạng `SN-24001..SN-24005` cũng sinh dải (dùng chung
+  hàm với cột seri của nạp tồn đầu kỳ). Dải sinh tối đa 5.000 số, giữ phần chữ và số chữ số.
+- Ra: `{serial_nos: string[], items: [{serial_no, duplicate: bool, location: string | null, status: number | null}], errors: string[]}`.
+  - `duplicate`: trùng trong danh sách vừa gửi.
+  - `location`: tên kho / ngăn khi seri đang *Trong kho*; chỉ điền khi có `product_id` và người gọi có `stock.read` phủ pháp nhân
+    của seri, còn lại null.
+  - `status`: trạng thái trong sổ seri, null = chưa có trong sổ seri.
+  - `errors` không chặn: `serial_nos` vẫn trả phần hợp lệ; mẩu dài quá 80 ký tự bị bỏ và ghi vào `errors`.
+- Giao diện gọi khi dán, khi bấm sinh dải, khi đóng hộp quét (gửi các số đã quét, mỗi số một dòng).
+
+## 4. `GET /api/stock/serials`
+
+Quyền `stock.read`, phạm vi theo `company_id` của seri.
+
+- Lọc: `q` (đúng số hoặc đầu chuỗi), `product_id`, `warehouse_id`, `brand_id`, `condition`, `lot_id`, `owner_type`, `owner_id`,
+  `status`, `page`, `page_size` (trần 200). Xếp `serial_no` tăng dần.
+- Ra: `{items, total}`, mỗi dòng: `id, serial_no, product_id, product_code, product_name, lot_id, lot_no, status, status_label,
+  company_id, warehouse_id, warehouse_name, site_name, last_doc_id, last_doc_code, last_doc_date, last_partner_name`.
+- Hộp chọn seri khi xuất, chuyển gửi `status=1` cùng đủ khóa dòng tồn. Thiếu `stock.read` thì hộp chỉ cho gõ tay.
+
+## 5. `GET /api/stock/serials/{id}/history`
+
+Cùng quyền mục 4. Ngoài phạm vi và không tồn tại trả cùng một 404.
+
+- Ra: `{serial: <dòng như mục 4>, items: [{doc_id, doc_code, doc_type, doc_date, line_id, from_warehouse_name, to_warehouse_name,
+  partner_name, created_by_name, is_reversal: bool, cancelled: bool}]}`, mới nhất trước, chỉ phiếu đã xác nhận.
+  - `is_reversal`: mục này là phiếu hủy (phiếu đảo chép dòng nối nên có mục riêng).
+  - `cancelled`: phiếu gốc này đã bị hủy.
+
+## 6. Enum và màn
+
+- `StockSerialStatus`: 1 Trong kho · 2 Đã ra khỏi kho · 3 Chưa nhập; sinh sang TS bằng `gen_status_ts`.
+- Màn tra *Số seri*: route `/inventory/serials`, quyền `stock.read` (Agent 2 khai route, menu).
+
+## 7. Thứ tự đẩy của máy chủ
+
+| Cụm | Nội dung |
+|---|---|
+| 6–7 | Bảng, enum, lưu nháp `serial_nos` (phiếu và `ReceiptIn`), đường `parse` |
+| 8 | Xác nhận, hủy, luật 41, 42 |
+| 9 | `/serials`, `history`, nạp tồn đầu kỳ |
+
+Giao diện làm trước theo hợp đồng này với dữ liệu giả trong bài kiểm; mỗi cụm máy chủ đẩy xong thì nối thật.
+
+## 8. Nhận xét rà trước khi lập trình (Agent 4, 21/12/2026)
+
+Rà theo luật *thiết kế lớn phải rà trước khi lập trình*, đối chiếu thiết kế 08 (mục 3.6, 6, 7) và mã sổ kho đang chạy trên
+erp-v2. **P** = phải chốt trước khi viết mã máy chủ; **N** = nên ghi rõ, làm trong lúc lập trình được. Không câu nào cần chủ dự
+án: đều là cách làm, chọn theo đề nghị nếu không ai phản đối.
+
+### 8.1 Phải chốt
+
+| # | Chỗ | Vấn đề | Đề nghị |
+|---|---|---|---|
+| P1 | Máy chọn lô tách dòng (`lot_service.fill_lots_by_expiry`, `_split`; gộp lại ở `_merge` xóa dòng) | Dòng xuất chưa chọn lô mà có `serial_nos` bị máy tách thành nhiều dòng theo lô. Hợp đồng không nói seri theo dòng nào. Để hết ở dòng đầu thì sổ seri ghi sai lô, luật 42 báo sai; `_merge` xóa dòng thì mất dòng nối | Dòng **có seri thì máy không tự chọn lô**: lấy lô theo sổ seri nếu mọi seri cùng một lô, còn lại để không lô cho người chọn (vẫn qua luật 7). Ghi vào 08 mục 4.1 |
+| P2 | Nhận chuyến hai bước (`transit_receive_service.receive_once`) | Một dòng gửi nhận thành nhiều phần: dùng được, lỗi (ngăn khác), hao hụt, *vẫn còn đang đi* (nhận nhiều lượt). 08 mục 6.2 chỉ nói *chép dòng nối của dòng gửi sang dòng nhận*: chép hết sang dòng dùng được thì seri hàng lỗi, hàng mất cũng ghi vào ngăn dùng được; chép cho mọi phần thì một seri ở hai chỗ | Mặc định: lượt nhận **đầu tiên có phần dùng được** nhận mọi seri còn ở ngăn Đang vận chuyển của dòng gửi; phần lỗi, hao hụt không mang seri. Hộp nhận hàng có thể cho tích seri từng phần ở đợt sau. Ghi vào hợp đồng mục 2 hoặc mục mới |
+| P3 | Luật 41 vế *dòng nhập có seri đang Trong kho ở chỗ khác* | Bên nhận của phiếu chuyển một bước và dòng nhận của phiếu nhận chuyến là dòng tăng tồn; seri lúc đó đang ở kho đi hoặc ở Đang vận chuyển, đúng như mong đợi. Áp nguyên văn thì **mọi** phiếu chuyển có seri đều cảnh báo sai | Vế đó chỉ áp cho phiếu nhập và dòng điều chỉnh tăng. Chân nhận của phiếu chuyển, dòng nhận chuyến không xét luật 41 (bên gửi đã qua luật 42) |
+| P4 | Lưu nháp | 08 mục 6.2 ghi *xóa dòng nối cũ, ghi lại*, nhưng `doc_service.update_doc` có luật *dòng đang có chỉ ghi ô được gửi lên* (màn không hiện ô nào thì lưu lại không mất ô đó) | Không gửi `serial_nos` thì giữ nguyên; gửi `[]` thì xóa hết. Ghi rõ ở mục 1 |
+| P5 | Trần | 5.000 số mỗi dòng × `MAX_DOC_LINES` 2.000 dòng = 10 triệu dòng nối một phiếu; `ReceiptIn` 50 lô × 5.000. Xác nhận khóa `with_for_update` từng seri thì một phiếu như vậy treo máy | Thêm trần **mỗi phiếu** (đề nghị 20.000 số) và mỗi lần nhận (cùng 20.000), 422 câu báo rõ. Ghi ở 08 mục 7.3 |
+
+### 8.2 Nên ghi rõ
+
+| # | Chỗ | Đề nghị |
+|---|---|---|
+| N1 | Luật 42 so *đúng ngăn, tình trạng* | Phiếu máy tự lập không mang seri (chuyển hủy `scrap_service`, ghi nhận nội bộ, chuyển ngăn tự động sau này) làm hàng đổi ngăn mà sổ seri không đổi: mọi lần xuất sau đều cảnh báo 42. Đề nghị luật 42 so **kho vật lý** (kho cha) và lô, không so ngăn, tình trạng; câu báo vẫn nêu ngăn theo sổ |
+| N2 | Sửa số nhận | Ghi rõ: chép seri **theo từng dòng lô**; lô ghi 0 thì seri của lô đó không chép, về *Chưa nhập* qua bước hủy |
+| N3 | Sao chép phiếu (`doc_service.copy_doc`) | Không chép `serial_nos` sang phiếu mới (chép thì gần như chắc trùng, luật 41 báo cả phiếu) |
+| N4 | Kho chưa dùng sổ kho | Như lô: bỏ seri kèm cảnh báo, không ghi dòng nối |
+| N5 | So trùng | Tìm seri bằng câu SQL theo cột (`serial_no = :x`), không so bằng tập Python `lower()`: cột ở MySQL so không phân biệt hoa thường **và dấu** (`_ci`), so Python khác so DB thì *chèn seri chưa có* đụng khóa duy nhất rồi `_Retry` lặp |
+| N6 | `history` | Mục lịch sử là phiếu của công ty ngoài phạm vi người xem (seri đi qua hai pháp nhân) thì chỉ trả số phiếu, ngày; bỏ tên đối tác, người lập |
+| N7 | Trạng thái 3 *Chưa nhập* | **Giữ.** Hủy phiếu nhập đã tạo seri mà xóa dòng seri thì dòng nối của phiếu hủy mất `serial_id`, lịch sử đứt; ghi *Đã ra khỏi kho* thì sai nghĩa. Luật 42 coi 3 như *chưa có trong sổ seri*; `parse` trả `location` null |
+
+### 8.3 Điều phối chốt (21/12/2026)
+
+P1 đến P5, N1 đến N7 theo đề nghị ở trên. P1 thêm: seri của dòng thuộc nhiều lô thì máy tách dòng **theo lô của seri**, seri
+không lô vào dòng không lô. P5: trần **20.000 số mỗi phiếu** (và mỗi lần nhận). Máy chủ seri (cụm 6–7, 8, 9) làm theo các điểm
+này; người rà kiểm lại khi từng cụm đẩy.
+
+### 8.4 Đã soát, khớp
+
+- Khóa chỗ đứng của seri (`company_id`, `warehouse_id`, `brand_id`, `condition`, `owner_type`, `owner_id`, `lot_id`) đủ các cột
+  khóa dòng tồn `uq` của `tab_stock_balance` (`brand_key`, `lot_key` là cột sinh từ hai cột kia). Lưu `brand_id` trống như dòng tồn.
+- Phiếu nhập tách theo ngăn (`receipt_split_service`) dời **cả dòng** sang phiếu con, không chia dòng: bảng nối theo
+  `doc_line_id`, không có `doc_id` (08 mục 6.1) là đúng.
+- Hủy phiếu: dựa `last_doc_line_id` + `prev_snapshot`, seri đã đi tiếp thì không trả, có cảnh báo. Đúng *trùng chỉ cảnh báo*
+  của chủ dự án; không luật nào chặn.
+- Quyền và phạm vi mục 3 đến 5 khớp 08 mục 7.2; `parse` không lộ chỗ đứng khi thiếu `stock.read`.
+

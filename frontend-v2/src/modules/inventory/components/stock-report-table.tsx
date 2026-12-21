@@ -34,6 +34,12 @@ interface StockReportTableProps {
    */
   storageKey?: string
   className?: string
+  /**
+   * Bấm dòng mở chi tiết (luật D16). Chỉ báo cáo có màn chi tiết của dòng mới truyền (KB05 mở chi tiết lô); trả `false` cho dòng
+   * không mở được (dòng tồn không lô) để dòng đó không đổi con trỏ.
+   */
+  onOpenRow?: (item: StockReportRow) => void
+  canOpenRow?: (item: StockReportRow) => boolean
 }
 
 /**
@@ -41,7 +47,15 @@ interface StockReportTableProps {
  * dòng tổng. Máy chủ lái: ô lọc dựng theo `filters` của báo cáo, cột dựng theo `columns` của kết quả. Cột tiền máy chủ tự
  * bỏ với người thiếu `stock_value.read`, giao diện không che thêm. Trạng thái do `useStockReportView` giữ.
  */
-export function StockReportTable({ view, fillHeight = false, toolbarExtra, storageKey, className }: StockReportTableProps) {
+export function StockReportTable({
+  view,
+  fillHeight = false,
+  toolbarExtra,
+  storageKey,
+  className,
+  onOpenRow,
+  canOpenRow,
+}: StockReportTableProps) {
   const { result, filters, values, changeFilters, page } = view
   const { can } = usePermission()
   const canOpenWarehouse = can('warehouse', 'read')
@@ -90,7 +104,13 @@ export function StockReportTable({ view, fillHeight = false, toolbarExtra, stora
         rows={view.hideRows ? [] : rows}
         getRowId={(row) => row.key}
         //  Dòng của phiếu hủy (KB02, KB14 trả `is_reversal`): in nghiêng, chữ nhạt cả dòng (mục 7 tệp 05).
-        rowClassName={(row) => (row.item.is_reversal === true ? 'italic text-muted-foreground' : undefined)}
+        rowClassName={(row) =>
+          cn(
+            row.item.is_reversal === true && 'italic text-muted-foreground',
+            onOpenRow && (canOpenRow?.(row.item) ?? true) && 'cursor-pointer',
+          ) || undefined
+        }
+        onRowClick={onOpenRow ? (row) => (canOpenRow?.(row.item) ?? true) && onOpenRow(row.item) : undefined}
         isLoading={view.isLoading}
         isError={Boolean(view.errorMessage)}
         errorMessage={view.errorMessage}

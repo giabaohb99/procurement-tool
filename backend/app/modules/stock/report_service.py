@@ -577,11 +577,21 @@ def movement_flow_by_date(ctx: ReportContext) -> dict[date, tuple[Decimal, Decim
 
 # ── KB05 Tồn theo lô và hạn dùng ─────────────────────────────────────────────────────────────────────
 
+NO_LOT_LABEL = "(không lô)"
+
+
 def build_lots(ctx: ReportContext) -> ReportResult:
     db = ctx.db
-    query = (_scoped(db.query(StockBalance, StockLot).join(StockLot, StockLot.id == StockBalance.lot_id), ctx, StockBalance)
-             .filter(*_key_filters(ctx, StockBalance), StockBalance.qty > 0))
+    #  Thiết kế lô 08 mục 3.5: *Gồm hàng không lô* (tắt sẵn) nối ngoài để thấy cả dòng tồn không lô; *Chưa có hạn dùng* lọc lô
+    #  chưa ghi hạn. Mỗi dòng có `lot_id` để màn mở chi tiết lô.
+    with_no_lot = bool(ctx.params.get("include_no_lot"))
+    base = db.query(StockBalance, StockLot)
+    base = (base.outerjoin(StockLot, StockLot.id == StockBalance.lot_id) if with_no_lot
+            else base.join(StockLot, StockLot.id == StockBalance.lot_id))
+    query = _scoped(base, ctx, StockBalance).filter(*_key_filters(ctx, StockBalance), StockBalance.qty > 0)
     today = vn_today()
+    if ctx.params.get("no_expiry"):
+        query = query.filter(StockBalance.lot_id.isnot(None), StockLot.exp_date.is_(None))
     if ctx.params.get("expiring_days") is not None:
         query = query.filter(StockLot.exp_date.isnot(None), StockLot.exp_date <= today + timedelta(days=ctx.params["expiring_days"]))
     if ctx.params.get("expired"):
@@ -593,17 +603,20 @@ def build_lots(ctx: ReportContext) -> ReportResult:
     warehouses = _warehouse_labels(db, {b.warehouse_id for b, _ in pairs})
     sites = _site_map(db, {b.warehouse_id for b, _ in pairs})
     brands = _names(db, ProductBrand, {b.brand_id for b, _ in pairs})
-    suppliers = _names(db, Supplier, {lot.supplier_id for _, lot in pairs})
+    suppliers = _names(db, Supplier, {lot.supplier_id for _, lot in pairs if lot is not None})
     out = []
     for b, lot in pairs:
         product = products.get(b.product_id)
+        exp = lot.exp_date if lot is not None else None
         out.append({"company_id": b.company_id, "product_code": b.product_code, "product_name": product.name if product else "",
-                    "lot_no": lot.lot_no, "maker": suppliers.get(lot.supplier_id, ""), "mfg_date": lot.mfg_date,
-                    "exp_date": lot.exp_date, "days_left": (lot.exp_date - today).days if lot.exp_date else None,
+                    "lot_id": b.lot_id, "lot_no": lot.lot_no if lot is not None else NO_LOT_LABEL,
+                    "maker": suppliers.get(lot.supplier_id, "") if lot is not None else "",
+                    "mfg_date": lot.mfg_date if lot is not None else None,
+                    "exp_date": exp, "days_left": (exp - today).days if exp else None,
                     "warehouse_name": warehouses.get(b.warehouse_id, ""), **_place_ids(sites, b.warehouse_id),
                     "brand_name": _brand_label(brands, b.brand_id),
                     "condition_label": _CONDITION_LABELS.get(int(b.condition), ""), "qty": b.qty, "value": b.value,
-                    "is_usable": lot.is_usable})
+                    "is_usable": lot.is_usable if lot is not None else True})
     _mask(out, ctx.value_companies(StockBalance), ("value",))
     columns = [Column("product_code", "Mã"), Column("product_name", "Tên hàng"), Column("lot_no", "Số lô"),
                Column("maker", "Nơi làm"), Column("mfg_date", "Ngày sản xuất", "date"), Column("exp_date", "Hạn dùng", "date"),
@@ -1324,7 +1337,8 @@ REPORTS: tuple[ReportDef, ...] = (
               group="movement", keywords=("xnt", "nhập xuất tồn", "đầu kỳ", "cuối kỳ", "misa")),
     ReportDef("KB05", "Tồn theo lô và hạn dùng", "Lô còn hàng, hạn dùng, lô sắp hết hạn.",
               (F_COMPANY, F_WH, F_PRODUCT, F_BRAND, F_GROUP, Filter("expiring_days", "Hết hạn trong số ngày tới", "number"),
-               Filter("expired", "Chỉ lô đã hết hạn", "bool"), Filter("unusable", "Chỉ lô không dùng được", "bool")), build_lots,
+               Filter("expired", "Chỉ lô đã hết hạn", "bool"), Filter("unusable", "Chỉ lô không dùng được", "bool"),
+               Filter("no_expiry", "Chưa có hạn dùng", "bool"), Filter("include_no_lot", "Gồm hàng không lô", "bool")), build_lots,
               group="stock", keywords=("hết hạn", "date", "lô", "hạn sử dụng")),
     ReportDef("KB06", "Cần đặt thêm", "Mã nào thiếu so với mức tối thiểu sau khi tính hàng đang tới và ĐMH đang về; nên đặt thêm "
               "bao nhiêu.",

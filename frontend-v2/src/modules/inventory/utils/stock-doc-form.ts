@@ -2,6 +2,7 @@ import { STOCK_CONDITION_CODE, STOCK_DOC_STATUS_CODE, STOCK_DOC_TYPE_CODE, STOCK
 import { formatNumberVn, parseNumberVn } from '@/shared/ui/number-input'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
+import { LOT_SOURCE } from '../types/stock-lot'
 import type {
   DecimalValue,
   StockDoc,
@@ -68,6 +69,8 @@ export function emptyLine(prefill: Partial<StockDocLineDraft> = {}): StockDocLin
     amount: null,
     lot_id: null,
     lot_no: '',
+    lot_source: LOT_SOURCE.NONE,
+    exp_date: null,
     owner_type: STOCK_OWNER_CODE.OWN,
     owner_id: 0,
     qty_requested: null,
@@ -195,6 +198,8 @@ export function lineFromDoc(line: StockDocLine): StockDocLineDraft {
     expense_amount: toNumber(line.expense_amount),
     lot_id: line.lot_id ?? null,
     lot_no: line.lot_no ?? '',
+    lot_source: line.lot_source ?? (line.lot_id ? LOT_SOURCE.USER : LOT_SOURCE.NONE),
+    exp_date: line.exp_date ?? null,
     owner_type: line.owner_type || STOCK_OWNER_CODE.OWN,
     owner_id: line.owner_id ?? 0,
     qty_requested: toNumber(line.qty_requested),
@@ -350,6 +355,8 @@ export function buildDocPayload(
           brand_id: line.brand_id,
           condition: line.condition,
           lot_id: line.lot_id,
+          //  Ai chọn lô (thiết kế 08 mục 4.1): người chọn *Không lô* phải gửi 1, không thì máy chủ hiểu là chưa chọn và chọn lại.
+          lot_source: line.lot_source,
           owner_type: line.owner_type,
           owner_id: line.owner_id,
           to_brand_id: transfer ? (line.to_brand_id ?? line.brand_id) : null,

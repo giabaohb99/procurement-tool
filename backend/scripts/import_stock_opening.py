@@ -94,6 +94,8 @@ def read_stock(wb) -> list[OpeningRow]:
     c_last_in = header.index("Ngày nhập cuối") if "Ngày nhập cuối" in header else None
     c_min = next((i for i, v in enumerate(header) if v.startswith("Min")), None)
     c_moq = next((i for i, v in enumerate(header) if v.startswith("MOQ")), None)
+    #  Ba cột lô của mẫu B (thiết kế lô 08 mục 3.7), có thì đọc; tệp của phòng chưa có thì nạp không lô như cũ.
+    c_lot, c_mfg, c_exp = (header.index(name) if name in header else None for name in ("Số lô", "Ngày sản xuất", "Hạn dùng"))
     out = []
     for offset, row in enumerate(rows[head + 2:], start=head + 3):
         cells = _cells(row)
@@ -103,10 +105,14 @@ def read_stock(wb) -> list[OpeningRow]:
         warehouse, brand = _text(cells[c_wh]), _text(cells[c_brand])
         brand = "" if brand.startswith("#") else brand          # ô lỗi công thức (#N/A) coi như trống
         aged = _date(cells[c_last_in]) if c_last_in is not None and c_last_in < len(cells) else None
+        lot = {"lot_no": _text(cells[c_lot]) if c_lot is not None and c_lot < len(cells) else "",
+               "mfg_date": _date(cells[c_mfg]) if c_mfg is not None and c_mfg < len(cells) else None,
+               "exp_date": _date(cells[c_exp]) if c_exp is not None and c_exp < len(cells) else None}
         for col, condition in ((c_ok, StockCondition.NORMAL), (c_bad, StockCondition.DEFECT)):
             qty = _number(cells[col]) if col < len(cells) else Decimal("0")
             if qty != 0:
-                out.append(OpeningRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, qty, int(condition), aged))
+                out.append(OpeningRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, qty, int(condition), aged,
+                                      **lot))
         if c_min is not None and c_min < len(cells) and _number(cells[c_min]) > 0:
             LEVEL_ROWS.append(LevelRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, _number(cells[c_min]),
                                        _number(cells[c_moq]) if c_moq is not None and c_moq < len(cells) else Decimal("0")))

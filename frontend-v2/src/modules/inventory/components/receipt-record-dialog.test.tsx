@@ -10,10 +10,11 @@ import type { ReceivingDelivery, ReceivingItem, ReceivingWarehouse } from '../ty
 import { ReceiptRecordDialog } from './receipt-record-dialog'
 
 const apiPost = vi.fn()
+const apiGet = vi.fn()
 
 //  Đọc câu lỗi bằng hàm thật: ca lỗi thường của hộp ghi dùng đúng câu của toast chung.
 vi.mock('@/core/api', async () => ({
-  apiGet: vi.fn(),
+  apiGet: (...args: unknown[]) => apiGet(...args),
   apiPost: (...args: unknown[]) => apiPost(...args),
   apiPatch: vi.fn(),
   apiDelete: vi.fn(),
@@ -93,6 +94,7 @@ function renderDialog(
         item={target}
         warehouses={warehouses}
         companyId={companyId}
+        supplierCode="NCC01"
         today="2026-12-12"
         poLastWarehouseCode={poLastWarehouseCode}
       />
@@ -103,6 +105,8 @@ function renderDialog(
 
 beforeEach(() => {
   apiPost.mockReset()
+  apiGet.mockReset()
+  apiGet.mockResolvedValue([])
 })
 
 describe('ReceiptRecordDialog', () => {
@@ -254,6 +258,160 @@ describe('ReceiptRecordDialog', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Kho GCBD không thuộc kho bạn được giao')
     expect(screen.queryByText(/Phiếu nháp/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Xác nhận' })).toBeEnabled()
+  })
+
+  //  Thiết kế 08 mục 5: lô KHÔNG bắt buộc; mặc định hộp như cũ, bấm *Thêm lô* mới có bảng nhỏ.
+  it('records as before without lots, and splits by lot only after Thêm lô', async () => {
+    const user = userEvent.setup()
+    apiPost.mockResolvedValue({ delivery_id: 11, doc_id: 3, doc_no: 'PN00101', posted: true, warnings: [], sync_errors: [] })
+    renderDialog(item())
+    expect(screen.queryByLabelText('Số lô dòng 1')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Thêm lô' }))
+    //  Dòng đầu điền sẵn cả số nhận: ca thường là cả lần nhận một lô.
+    expect(screen.getByLabelText('Số lượng lô dòng 1')).toHaveValue('40')
+    await user.type(screen.getByLabelText('Số lô dòng 1'), 'L01')
+    const qty = screen.getByLabelText('Số lượng lô dòng 1')
+    await user.clear(qty)
+    await user.type(qty, '25')
+    expect(screen.getByText(/Còn 15 Thùng chưa gán lô/)).toBeInTheDocument()
+    //  Dòng sau điền sẵn phần còn chưa gán.
+    await user.click(screen.getByRole('button', { name: 'Thêm lô' }))
+    expect(screen.getByLabelText('Số lượng lô dòng 2')).toHaveValue('15')
+    expect(screen.getByText('Dòng 2: chưa có số lô; phần này máy ghi thành hàng không lô.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Bỏ dòng lô 2' }))
+    await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toMatchObject({
+      qty: 40,
+      lots: [{ lot_no: 'L01', mfg_date: null, exp_date: null, qty: 25 }],
+    })
+  })
+
+  //  G1 (rà lô 21/12, thiết kế 08 mục 3.1): gợi ý lô cũ của mã theo NCC của đơn; trùng lô cũ thì điền sẵn hai ngày.
+  it('suggests the lots of the PO supplier, fills their dates, and warns when typed dates differ', async () => {
+    const user = userEvent.setup()
+    apiGet.mockResolvedValue([{ id: 9, lot_no: 'L01', supplier_id: 4, mfg_date: '2026-12-01', exp_date: '2027-05-30' }])
+    renderDialog(item({ product_id: 7 }))
+    expect(apiGet).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Thêm lô' }))
+    await waitFor(() =>
+      expect(apiGet).toHaveBeenCalledWith('/api/stock/lots', expect.objectContaining({ params: { product_id: 7, supplier_code: 'NCC01' } })),
+    )
+    const lotNo = screen.getByLabelText('Số lô dòng 1')
+    await waitFor(() => expect(lotNo).toHaveAttribute('list'))
+    await user.type(lotNo, 'l01')
+    expect(screen.getByLabelText('Ngày sản xuất dòng 1')).toHaveTextContent('01/12/2026')
+    expect(screen.getByLabelText('Hạn dùng dòng 1')).toHaveTextContent('30/05/2027')
+    //  Gõ tiếp thành lô khác: hai ngày vừa điền bị xóa, lô mới không mang ngày của lô cũ.
+    await user.type(lotNo, '9')
+    expect(screen.getByLabelText('Ngày sản xuất dòng 1')).toHaveTextContent('Ngày sản xuất')
+    expect(screen.queryByText(/đã có, ngày cũ là/)).toBeNull()
+  })
+
+  it('blocks lots that add up to more than the received quantity', async () => {
+    const user = userEvent.setup()
+    renderDialog(item())
+    await user.click(screen.getByRole('button', { name: 'Thêm lô' }))
+    await user.type(screen.getByLabelText('Số lô dòng 1'), 'L01')
+    const qty = screen.getByLabelText('Số lượng lô dòng 1')
+    await user.clear(qty)
+    await user.type(qty, '50')
+    await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tổng các lô 50 Thùng vượt số nhận 40 Thùng')
+    expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  it('offers no lot table for a warehouse that does not use the stock ledger', () => {
+    renderDialog(item(), vi.fn(), WAREHOUSES.map((w) => ({ ...w, uses_stock_ledger: false })))
+    expect(screen.queryByRole('button', { name: 'Thêm lô' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Số seri' })).toBeNull()
+  })
+
+  //  Cụm seri (hợp đồng seri mục 2, thiết kế 08 mục 3.6): tùy chọn; phần không lô gửi `serial_nos`, lô gửi `lots[].serial_nos`.
+  //  Trùng và seri đang ở kho khác chỉ nhắc, không chặn; gửi máy chủ thì bỏ lặp.
+  it('sends the serials of the part without a lot and of each lot, marking duplicates without blocking', async () => {
+    const user = userEvent.setup()
+    const RECEIPT = { delivery_id: 11, doc_id: 3, doc_no: 'PN00101', posted: true, warnings: [], sync_errors: [] }
+    apiPost.mockImplementation((url: string, body: { range_from?: string }) => {
+      if (url !== '/api/stock/serials/parse') return Promise.resolve(RECEIPT)
+      if (body.range_from) {
+        return Promise.resolve({
+          serial_nos: ['SN-3', 'SN-4'],
+          items: [
+            { serial_no: 'SN-3', duplicate: false, location: null, status: null },
+            { serial_no: 'SN-4', duplicate: false, location: null, status: null },
+          ],
+          errors: [],
+        })
+      }
+      return Promise.resolve({
+        serial_nos: ['SN-1', 'SN-2', 'sn-1'],
+        items: [
+          { serial_no: 'SN-1', duplicate: false, location: 'Kho cảng', status: 1 },
+          { serial_no: 'SN-2', duplicate: false, location: null, status: null },
+          { serial_no: 'sn-1', duplicate: true, location: 'Kho cảng', status: 1 },
+        ],
+        errors: [],
+      })
+    })
+    renderDialog(item({ product_id: 7 }))
+    await user.click(screen.getByRole('button', { name: 'Số seri' }))
+    await user.type(screen.getByLabelText('Dán danh sách'), 'SN-1{enter}SN-2{enter}sn-1')
+    await user.click(screen.getByRole('button', { name: 'Thêm từ danh sách dán' }))
+    expect(await screen.findByText('Đã có 3 seri, 1 số trùng')).toBeInTheDocument()
+    expect(screen.getAllByText('trùng · đang ở Kho cảng')).toHaveLength(2)
+    expect(apiPost).toHaveBeenCalledWith(
+      '/api/stock/serials/parse',
+      { product_id: 7, text: 'SN-1\nSN-2\nsn-1' },
+      expect.anything(),
+    )
+    await user.click(screen.getByRole('button', { name: 'Lưu seri' }))
+    expect(screen.getByText('Đã có 3 seri, 1 số trùng')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Thêm lô' }))
+    await user.type(screen.getByLabelText('Số lô dòng 1'), 'L01')
+    const qty = screen.getByLabelText('Số lượng lô dòng 1')
+    await user.clear(qty)
+    await user.type(qty, '25')
+    await user.click(screen.getByRole('button', { name: 'Số seri dòng 1' }))
+    expect(screen.getByRole('heading', { name: 'Số seri của lô L01' })).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Số đầu của dải'), 'SN-3')
+    await user.type(screen.getByLabelText('Số cuối của dải'), 'SN-4')
+    await user.click(screen.getByRole('button', { name: 'Sinh dải' }))
+    expect(await screen.findByText('Đã có 2 seri')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Lưu seri' }))
+    expect(screen.getByRole('button', { name: 'Số seri dòng 1' })).toHaveTextContent('2')
+
+    await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/goods-receipt/purchase-orders/45/receipts', expect.anything(), expect.anything()))
+    const sent = apiPost.mock.calls.find(([url]) => url === '/api/goods-receipt/purchase-orders/45/receipts')?.[1]
+    expect(sent).toMatchObject({
+      serial_nos: ['SN-1', 'SN-2'],
+      lots: [{ lot_no: 'L01', qty: 25, serial_nos: ['SN-3', 'SN-4'] }],
+    })
+  })
+
+  it('still takes scanned and pasted serials when the serial book cannot be asked', async () => {
+    const user = userEvent.setup()
+    apiPost.mockImplementation((url: string) =>
+      url === '/api/stock/serials/parse'
+        ? Promise.reject(new Error('mạng'))
+        : Promise.resolve({ delivery_id: 11, doc_id: 3, doc_no: 'PN00101', posted: true, warnings: [], sync_errors: [] }),
+    )
+    renderDialog(item())
+    await user.click(screen.getByRole('button', { name: 'Số seri' }))
+    await user.type(screen.getByLabelText('Quét mã vạch'), 'SN-9{enter}')
+    expect(screen.getByText('Đã có 1 seri')).toBeInTheDocument()
+    expect(screen.getByLabelText('Quét mã vạch')).toHaveValue('')
+    await user.type(screen.getByLabelText('Dán danh sách'), 'A1, A2;')
+    await user.click(screen.getByRole('button', { name: 'Thêm từ danh sách dán' }))
+    expect(await screen.findByText('Đã có 3 seri')).toBeInTheDocument()
+    expect(screen.getByText('Chưa kiểm được sổ seri, đã thêm theo chữ dán')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Bỏ seri A1' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu seri' }))
+    await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(2))
+    expect(apiPost.mock.calls[1][1]).toMatchObject({ serial_nos: ['SN-9', 'A2'] })
   })
 
   it('shows no price anywhere in the dialog', () => {

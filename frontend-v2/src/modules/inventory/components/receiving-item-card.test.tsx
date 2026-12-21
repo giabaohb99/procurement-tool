@@ -225,6 +225,65 @@ describe('ReceivingItemCard receipts and delivery log (A1 việc 5, 19/12)', () 
     expect(screen.getByRole('link', { name: 'Mở phiếu kho PN00020' })).toHaveAttribute('href', '/inventory/docs/20')
   })
 
+  it('lists the lots of a receipt under it, the part without a lot as Không lô (08 mục 5)', async () => {
+    const user = userEvent.setup()
+    const lots = [
+      { line_id: 1, lot_id: 9, lot_no: 'L01', mfg_date: '2026-12-01', exp_date: '2027-05-30', qty: 3 },
+      { line_id: 2, lot_id: null, lot_no: '', mfg_date: null, exp_date: null, qty: 2 },
+    ]
+    renderCard(item([delivery({ receipts: [receipt({ lots })] })]))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    const list = screen.getByRole('list', { name: 'Lô của PN00020' })
+    expect(list).toHaveTextContent('Lô L01 · NSX 01/12/2026 · HSD 30/05/2027')
+    expect(list).toHaveTextContent('Không lô')
+  })
+
+  //  G4 (rà lô 21/12): ở 1024 bảng lần giao cuộn ngang; phần chi tiết ghim bên trái, rộng bằng khung nhìn thấy, nên lô và hai
+  //  nút Sửa số nhận / Hủy lần nhận không bị đẩy ra ngoài tầm nhìn.
+  it('pins the delivery details to the visible part of the scrolling table', async () => {
+    const user = userEvent.setup()
+    renderCard(item([delivery({ receipts: [receipt({ can_cancel: true })] })]))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    const button = screen.getByRole('button', { name: 'Sửa số nhận PN00020' })
+    const pinned = button.closest('div.sticky')
+    expect(pinned).not.toBeNull()
+    expect(pinned).toHaveClass('left-0')
+    expect(pinned?.closest('td')).toHaveAttribute('colspan', '11')
+  })
+
+  it('shows no lot list for a receipt without a lot number', async () => {
+    const user = userEvent.setup()
+    const lots = [{ line_id: 1, lot_id: null, lot_no: '', mfg_date: null, exp_date: null, qty: 5 }]
+    renderCard(item([delivery({ receipts: [receipt({ lots })] })]))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    expect(screen.queryByRole('list', { name: 'Lô của PN00020' })).toBeNull()
+  })
+
+  //  Cụm seri (hợp đồng seri mục 2): seri của lô đọc theo lô, seri phần không lô đọc cấp lần nhận; nhiều seri thì thu gọn.
+  it('shows the serials of each lot and of the part without a lot, folding a long list', async () => {
+    const user = userEvent.setup()
+    const lots = [
+      { line_id: 1, lot_id: 9, lot_no: 'L01', qty: 3, serial_nos: ['SN-1', 'SN-2'] },
+      { line_id: 2, lot_id: null, lot_no: '', qty: 2, serial_nos: [] },
+    ]
+    const many = Array.from({ length: 7 }, (_, i) => `SN-9${i}`)
+    renderCard(item([delivery({ receipts: [receipt({ lots, serial_nos: many })] })]))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    const list = screen.getByRole('list', { name: 'Lô của PN00020' })
+    expect(list).toHaveTextContent('Seri (2): SN-1, SN-2')
+    expect(list).toHaveTextContent('Seri (7): SN-90, SN-91, SN-92, SN-93, SN-94 …')
+    await user.click(screen.getByRole('button', { name: 'Xem hết 7 seri' }))
+    expect(list).toHaveTextContent('SN-96')
+  })
+
+  it('shows the serials of a receipt without a lot number on their own line', async () => {
+    const user = userEvent.setup()
+    const lots = [{ line_id: 1, lot_id: null, lot_no: '', mfg_date: null, exp_date: null, qty: 5 }]
+    renderCard(item([delivery({ receipts: [receipt({ lots, serial_nos: ['SN-7'] })] })]))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    expect(screen.getByLabelText('Seri của PN00020')).toHaveTextContent('Seri (1): SN-7')
+  })
+
   it('without stock_doc.read the receipt number stays plain text', async () => {
     const user = userEvent.setup()
     renderCard(item([delivery({ receipts: [receipt()] })]))
