@@ -33,7 +33,6 @@ export function seriesColor(label: string, index: number): string {
   return CHART_COLORS[index % CHART_COLORS.length]
 }
 
-/** Phần trăm từng phần của thanh chia phần; tổng 0 thì mọi phần 0. */
 /**
  * Bề rộng cột tên (trục dọc) của thanh ngang theo tên dài nhất, trong khoảng 56 đến 150px (chữ cỡ 12px khoảng 7px một ký tự).
  * Trước giữ cứng 150px: thẻ hẹp ở trang tổng quan (1024) không còn chỗ vẽ thanh (N16, soát Báo cáo kho 21/12/2026).
@@ -41,6 +40,16 @@ export function seriesColor(label: string, index: number): string {
 export function categoryAxisWidth(labels: string[]): number {
   const longest = labels.reduce((max, label) => Math.max(max, label.length), 0)
   return Math.min(150, Math.max(56, longest * 7 + 8))
+}
+
+/**
+ * Lề phải của thanh ngang, đủ chỗ cho nhãn tổng dài nhất (chữ số cỡ 12px khoảng 6,6px một ký tự, cộng khoảng cách 5px tới
+ * cuối thanh), trong khoảng 48 đến 120px. Lề cứng 60px làm nhãn của thanh dài nhất tràn hoặc xuống dòng ở thẻ hẹp (N17, soát
+ * Báo cáo kho 21/12/2026).
+ */
+export function endLabelSpace(texts: string[]): number {
+  const longest = texts.reduce((max, text) => Math.max(max, text.length), 0)
+  return Math.min(120, Math.max(48, Math.ceil(longest * 6.6) + 12))
 }
 
 /** Khóa ô nhãn tổng gắn vào phần cuối cùng KHÁC 0 của một thanh chồng. */
@@ -66,6 +75,7 @@ export function stackedBarRows(
   })
 }
 
+/** Phần trăm từng phần của thanh chia phần; tổng 0 thì mọi phần 0. */
 export function stackShares(parts: StockReportChartPart[]): { part: StockReportChartPart; value: number; share: number }[] {
   const values = parts.map((part) => Math.max(0, chartNumber(part.value)))
   const total = values.reduce((sum, value) => sum + value, 0)

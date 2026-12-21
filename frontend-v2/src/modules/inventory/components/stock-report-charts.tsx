@@ -6,6 +6,7 @@ import {
   bucketLabel,
   bucketTitle,
   categoryAxisWidth,
+  endLabelSpace,
   chartNumber,
   endLabelKey,
   formatChartExact,
@@ -124,10 +125,19 @@ function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' |
   const rows = stackedBarRows(items, series)
   const totals = series.map((s) => rows.reduce((sum, row) => sum + chartNumber(row[s.key]), 0))
   if (!items.length) return <p className="py-4 text-sm text-muted-foreground">Chưa có số để vẽ.</p>
+  const endText = (value: unknown) => formatChartValue(chartNumber(value), chart.unit)
+  const rightSpace = endLabelSpace(
+    rows.flatMap((row) => series.map((s) => row[endLabelKey(s.key)])).filter((v) => v != null).map(endText),
+  )
   return (
     <div className="space-y-2">
       <ResponsiveContainer width="100%" height={rows.length * ROW_HEIGHT + 32}>
-        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 60, bottom: 4, left: 0 }} barCategoryGap={6}>
+        <BarChart
+          data={rows}
+          layout="vertical"
+          margin={{ top: 4, right: rightSpace, bottom: 4, left: 0 }}
+          barCategoryGap={6}
+        >
           <CartesianGrid horizontal={false} stroke="var(--chart-grid)" />
           <XAxis
             type="number"
@@ -166,12 +176,17 @@ function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' |
               cursor={onSelect ? 'pointer' : undefined}
               onClick={(_data, rowIndex) => onSelect?.(s.key, items[rowIndex])}
             >
+              {/* Vẽ thẻ text trơn: nhãn mặc định của recharts tự xuống dòng theo chỗ còn lại tới mép vùng vẽ, nên nhãn
+                  của thanh dài nhất bị bẻ đôi ở thẻ hẹp (N17). */}
               <LabelList
                 dataKey={endLabelKey(s.key)}
                 position="right"
-                className="fill-foreground text-xs tabular-nums"
-                formatter={(value: unknown) =>
-                  value === null || value === undefined ? '' : formatChartValue(chartNumber(value), chart.unit)
+                content={({ x, y, value }) =>
+                  value === null || value === undefined ? null : (
+                    <text x={x} y={y} dy="0.35em" className="fill-foreground text-xs whitespace-nowrap tabular-nums">
+                      {endText(value)}
+                    </text>
+                  )
                 }
               />
             </Bar>
