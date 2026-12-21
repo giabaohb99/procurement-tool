@@ -503,6 +503,24 @@ def preview_stock_doc(doc_id: int, db: Session = Depends(get_db), user=Depends(r
     return success(result.as_dict(show_value=_can_see_value(db, user, doc_id)))
 
 
+@router.get("/docs/{doc_id}/posted-stock")
+def posted_stock(doc_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
+    """Tồn trước, tồn sau từng dòng của phiếu ĐÃ vào sổ (đã xác nhận, đã hủy, phiếu hủy), tính lại từ sổ kho theo thứ tự vào sổ.
+
+    Quyền `stock_doc.read` trong phạm vi. Ra `{lines, cancelled}`; `lines` cùng dạng `lines` của đường xem trước (`line_id`,
+    `warehouse_id`, `qty_before`, `qty_change`, `qty_after`...), phiếu chuyển có hai mục một dòng. Phiếu đã hủy: số tại lúc xác
+    nhận, `cancelled = true`. Phiếu nháp: `lines` rỗng. Che như xem trước: dòng ở kho ngoài phạm vi `stock.read` của người xem
+    có ba số là null. Soát dev 21/12, A1 duyệt; cách tính ở `posted_stock.py`.
+    """
+    from .posted_stock import posted_stock_lines
+
+    doc = _load(db, doc_id, user, "read")
+    status = int(doc.status)
+    lines = posted_stock_lines(db, doc) if status != int(StockDocStatus.DRAFT) else []
+    result = _hide_stock(db, user, doc.company_id, posting_service.PostResult(posted=True, lines=lines))
+    return success({"lines": result.lines, "cancelled": status == int(StockDocStatus.CANCELLED)})
+
+
 @router.post("/docs/{doc_id}/confirm")
 def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: BackgroundTasks, db: Session = Depends(get_db),
                       user=Depends(require(ENTITY, "approve"))):

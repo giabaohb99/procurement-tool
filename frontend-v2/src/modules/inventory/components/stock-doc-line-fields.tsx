@@ -138,13 +138,13 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
     ...(layout.routeBySite ? [{ key: 'item_role', header: 'Loại mã', width: 130 }] : []),
     { key: 'unit', header: 'Đơn vị', width: 80 },
     { key: 'brand', header: 'Thương hiệu', width: 160 },
-    { key: 'condition', header: 'Tình trạng', width: 130 },
-    ...(layout.routeBySite ? [{ key: 'target_sub', header: 'Vào kho con', width: 170 }] : []),
+    { key: 'condition', header: 'Tình trạng hàng', width: 130 },
+    ...(layout.routeBySite ? [{ key: 'target_sub', header: 'Vào ngăn', width: 170 }] : []),
     //  Chưa có đường API danh mục lô: ô chỉ hiện lô đang có trên dòng và giữ nguyên khi lưu (chọn / tạo lô làm ở M10).
     { key: 'lot', header: 'Lô', width: 110, compactHidden: true },
   ]
   if (layout.transfer) {
-    cols.push({ key: 'to_brand', header: 'Thương hiệu nhận', width: 160 }, { key: 'to_condition', header: 'Tình trạng nhận', width: 130 })
+    cols.push({ key: 'to_brand', header: 'Thương hiệu nhận', width: 160 }, { key: 'to_condition', header: 'Ngăn nhận', width: 130 })
   }
   if (layout.countMode) {
     if (!layout.hideBook) cols.push({ key: 'book_qty', header: 'Tồn sổ', width: 110, align: 'right' })
@@ -296,9 +296,9 @@ function renderConditionSelect(
 }
 
 /** Câu rê chuột của ô Tình trạng chỉ xem ở phiếu xuất / chuyển / điều chỉnh. */
-const SOURCE_CONDITION_HINT = 'Theo ô Lấy từ ở đầu phiếu; máy ghi lại tình trạng khi lưu phiếu'
+const SOURCE_CONDITION_HINT = 'Theo ô Lấy từ ở đầu phiếu; máy ghi lại tình trạng hàng khi lưu phiếu'
 /** Câu rê chuột của ô Tình trạng nhận (phiếu chuyển). */
-const TARGET_CONDITION_HINT = 'Theo ngăn đến của phiếu; máy ghi lại tình trạng khi lưu phiếu'
+const TARGET_CONDITION_HINT = 'Theo ngăn đến của phiếu; máy ghi lại ngăn nhận và tình trạng hàng khi lưu phiếu'
 
 /**
  * Ô Tình trạng chỉ xem của phiếu không phải phiếu nhập: dòng đã lưu ghi tình trạng máy chủ đặt theo ngăn của phiếu; dòng mới
@@ -331,7 +331,7 @@ function renderTargetSub(
   if (route.error || route.warehouse_id === null) {
     return (
       <span role="alert" className={cn(textClass, 'text-destructive')}>
-        {route.error || 'Máy không xếp được kho con'}
+        {route.error || 'Máy không xếp được ngăn'}
       </span>
     )
   }
@@ -394,7 +394,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
         ? renderConditionSelect(
             line.condition,
             (v) => update({ condition: v }),
-            `Tình trạng ${rowLabel}`,
+            `Tình trạng hàng ${rowLabel}`,
             false,
             layout.routeBySite ? receiptConditionOptions(line.condition) : STOCK_CONDITION,
             noteText,

@@ -355,6 +355,16 @@ export interface StockPreviewLine {
   amount?: DecimalValue
 }
 
+/**
+ * `GET /api/stock/docs/{id}/posted-stock`: tồn trước / tồn sau của phiếu ĐÃ vào sổ, máy chủ tính lại từ sổ kho theo thứ tự vào
+ * sổ. `lines` cùng dạng xem trước (không có `line_no`, `amount`); ba số là null ở kho người xem không được xem tồn.
+ */
+export interface StockPostedStock {
+  lines: Omit<StockPreviewLine, 'line_no' | 'amount'>[]
+  /** Phiếu đã hủy: số là số tại lúc xác nhận. */
+  cancelled: boolean
+}
+
 export interface StockPreviewResult {
   posted: boolean
   errors: StockRuleIssue[]

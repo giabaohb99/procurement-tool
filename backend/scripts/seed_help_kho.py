@@ -338,6 +338,7 @@ TREE["children"].extend([
 <li>Bấm <strong>Đồng ý xác nhận</strong>. Phiếu có số chính thức, tồn đổi ngay.</li>
 </ol>
 <p>Phiếu chuyển lỗi / hủy trong cùng kho có nút <strong>Lưu và xác nhận</strong>: một lần bấm thay cho Lưu nháp rồi Xác nhận.</p>
+<p>Phiếu đã xác nhận vẫn có cột <strong>Tồn trước</strong>, <strong>Tồn sau</strong> ở bảng dòng và trong hộp chi tiết dòng: máy tính lại từ sổ kho theo đúng thứ tự vào sổ, nên phiếu ghi lùi ngày cũng ra đúng số lúc bấm xác nhận. Ví dụ kho có 10, xác nhận phiếu xuất 4: dòng ghi Tồn trước 10, Tồn sau 6. Phiếu đã hủy giữ số tại lúc xác nhận, có câu ghi chú trên bảng dòng. Kho mình không được xem tồn thì hai ô để gạch ngang.</p>
 
 <h2>Khi máy báo không đủ tồn</h2>
 <p>Hộp đổi thành <strong>Chưa xác nhận được phiếu</strong>, phiếu vẫn là nháp. Câu báo có dạng:</p>

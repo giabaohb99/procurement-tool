@@ -10,6 +10,7 @@ import type {
   ScrapDraftPayload,
   StockBalance,
   StockDoc,
+  StockPostedStock,
   StockPreviewResult,
   StockReason,
   StockReasonPatch,
@@ -43,6 +44,8 @@ export const stockApi = {
   copyDoc: (id: number) => apiPost<StockDoc>(`${BASE}/docs/${id}/copy`),
   /** Kiểm kê bản nhẹ: thêm vào phiếu điều chỉnh nháp một dòng đếm cho mỗi dòng tồn đang có hàng ở kho của phiếu. */
   fillCountLines: (id: number) => apiPost<StockDoc>(`${BASE}/docs/${id}/count-lines`),
+  /** Tồn trước / tồn sau của phiếu đã xác nhận / đã hủy, tính lại từ sổ kho (soát dev 21/12). */
+  postedStock: (id: number) => apiGet<StockPostedStock>(`${BASE}/docs/${id}/posted-stock`),
   previewDoc: (id: number) =>
     apiPost<StockPreviewResult>(`${BASE}/docs/${id}/preview`, undefined, SILENT),
   /**

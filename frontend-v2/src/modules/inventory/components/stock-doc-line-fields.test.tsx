@@ -302,7 +302,7 @@ describe('receipt placed at a physical site (bao-CR-810, plan 261216)', () => {
   }
   const picked = emptyLine({ product_id: 7, product_code: 'NL0012' })
 
-  it('adds the read-only Vào kho con column right after Tình trạng, only for receipts', () => {
+  it('adds the read-only Vào ngăn column right after Tình trạng hàng, only for receipts', () => {
     const keys = buildStockDocLineColumns(getStockDocLineLayout(STOCK_DOC_TYPE_CODE.RECEIPT, [], true, false, false, false, true)).map(
       (c) => c.key,
     )
@@ -343,7 +343,7 @@ describe('receipt placed at a physical site (bao-CR-810, plan 261216)', () => {
   it('offers only Dùng được and Lỗi in the condition select and sends the code picked', async () => {
     const user = userEvent.setup()
     const { update } = renderRouted('condition', picked)
-    await user.click(screen.getByRole('combobox', { name: 'Tình trạng dòng 1' }))
+    await user.click(screen.getByRole('combobox', { name: 'Tình trạng hàng dòng 1' }))
     const options = await screen.findAllByRole('option')
     expect(options.map((o) => o.textContent)).toEqual(['Dùng được', 'Lỗi'])
     await user.click(screen.getByRole('option', { name: 'Lỗi' }))
@@ -353,7 +353,7 @@ describe('receipt placed at a physical site (bao-CR-810, plan 261216)', () => {
   it('keeps an old Chờ kiểm value on the line so the cell does not go blank', async () => {
     const user = userEvent.setup()
     renderRouted('condition', { ...picked, condition: 4 })
-    await user.click(screen.getByRole('combobox', { name: 'Tình trạng dòng 1' }))
+    await user.click(screen.getByRole('combobox', { name: 'Tình trạng hàng dòng 1' }))
     expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['Dùng được', 'Lỗi', 'Chờ kiểm'])
   })
 
@@ -372,7 +372,7 @@ describe('receipt placed at a physical site (bao-CR-810, plan 261216)', () => {
   it('keeps all four conditions for a receipt at a legacy warehouse', async () => {
     const user = userEvent.setup()
     renderCell('condition', picked)
-    await user.click(screen.getByRole('combobox', { name: 'Tình trạng dòng 1' }))
+    await user.click(screen.getByRole('combobox', { name: 'Tình trạng hàng dòng 1' }))
     expect((await screen.findAllByRole('option')).length).toBe(4)
   })
 })
@@ -399,7 +399,7 @@ describe('condition cell follows the doc source bin outside receipts', () => {
 
   it('a receipt keeps the condition select', () => {
     renderCell('condition', emptyLine({ product_id: 7 }))
-    expect(screen.getByRole('combobox', { name: 'Tình trạng dòng 1' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Tình trạng hàng dòng 1' })).toBeInTheDocument()
   })
 })
 

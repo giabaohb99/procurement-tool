@@ -114,6 +114,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-ton-truoc-sau-phieu-da-xac-nhan | Kho: tồn trước, tồn sau của phiếu kho đã xác nhận tính từ sổ kho
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phiếu kho đã xác nhận nay hiện **Tồn trước**, **Tồn sau** ở bảng dòng và hộp chi tiết dòng thay cho câu *Không lưu trên phiếu*.
+Máy chủ cộng dồn sổ kho theo từng dòng tồn, xếp theo thứ tự vào sổ, một truy vấn cho cả phiếu (đường mới
+`GET /api/stock/docs/{id}/posted-stock`); phiếu ghi lùi ngày vẫn ra đúng số lúc xác nhận; phiếu đã hủy giữ số lúc xác nhận, có
+câu ghi chú; kho người xem không được xem tồn thì để gạch ngang. Cùng commit đổi chữ theo việc thống nhất từ ngữ U5 ở ba tệp
+phiếu kho: **Tình trạng hàng**, **Vào ngăn**, **Ngăn nhận**, *theo ngăn*, *ngăn Lỗi / Hủy*.
+Mã nguồn: backend/app/modules/stock/posted_stock.py, stock/controller.py; frontend-v2/src/modules/inventory (stock-doc-detail-page,
+stock-doc-line-dialog, stock-doc-line-fields, stock-api, use-stock-docs, stock-doc-form); api.md Kho; HDSD 09 và seed_help_kho.py.
+Kiểm: bài mới test_ton_truoc_sau_phieu_da_xac_nhan_cr810.py 7 ca (có ca ghi lùi ngày, phiếu hủy, che theo quyền); chạy thử câu
+truy vấn trên MySQL local (chỉ đọc); vitest màn phiếu kho; typecheck, lint cả cây.
+
 ## bao-CR-810-sua-man-chi-tiet-phieu-kho-soat-dev-2112 | Kho: sửa các lỗi soát dev 21/12 ở màn chi tiết phiếu kho
 - status: xong
 - date: 2026-12-21
