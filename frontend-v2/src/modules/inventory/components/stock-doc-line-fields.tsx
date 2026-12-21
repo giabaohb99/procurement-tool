@@ -156,8 +156,9 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
     if (!layout.hideBook) cols.push({ key: 'book_qty', header: 'Tồn sổ', width: 110, align: 'right' })
     cols.push({ key: 'counted_qty', header: 'Số đếm', width: 120, align: 'right' })
   }
+  //  N7 (demo 21/12): phiếu kiểm kê không có số đề nghị, bỏ cột *Số yêu cầu* khi phiếu có dòng đếm.
+  if (!layout.countMode) cols.push({ key: 'qty_requested', header: 'Số yêu cầu', width: 110, align: 'right', compactHidden: true })
   cols.push(
-    { key: 'qty_requested', header: 'Số yêu cầu', width: 110, align: 'right', compactHidden: true },
     { key: 'qty', header: `${layout.signed ? 'Số chênh' : 'Số thực'}${req}`, width: 130, align: 'right' },
     { key: 'entry_unit', header: 'Đơn vị giao dịch', width: 170, compactHidden: true },
     { key: 'entry_qty', header: 'Số theo đơn vị giao dịch', width: 130, align: 'right', compactHidden: true },
@@ -480,11 +481,14 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
         <span className="tabular-nums">{formatQuantity(line.counted_qty)}</span>
       )
     case 'qty_requested':
+      //  N8 (demo 21/12): ô không bắt buộc. Để trống là số yêu cầu bằng số thực (máy chủ điền khi xác nhận, bản in cũng lấy
+      //  số thực), nên ô trống hiện chữ mờ thay vì số 0 khiến người dùng tưởng phải gõ.
       return editable ? (
-        <NumberInput
-          value={line.qty_requested ?? 0}
+        <CountedQtyInput
+          value={line.qty_requested}
           onChange={(v) => update({ qty_requested: v || null })}
-          aria-label={`Số yêu cầu ${rowLabel}`}
+          ariaLabel={`Số yêu cầu ${rowLabel}`}
+          placeholder="Bằng số thực"
           className="h-8 text-right"
         />
       ) : line.qty_requested !== null ? (

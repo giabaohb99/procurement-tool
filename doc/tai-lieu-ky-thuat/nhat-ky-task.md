@@ -114,6 +114,25 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-chi-tiet-phieu-demo-n6-n18 | Kho: sửa màn chi tiết phiếu theo buổi demo 21/12 (N6, N7, N8, N9, N17, N18)
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Sáu chỗ ở màn chi tiết phiếu kho, phát hiện khi chạy kịch bản demo 21/12 (mục 7.2):
+- N6: ở bề rộng 1024, thanh nút đầu phiếu điều chỉnh tràn ngang, đẩy nút Xác nhận ra ngoài. Cụm nút đầu trang chi tiết nay tự xuống dòng khi dài hơn cả hàng (sửa ở khung đầu trang dùng chung, cụm vừa một hàng thì không đổi).
+- N7: phiếu kiểm kê (có dòng đếm) bỏ cột Số yêu cầu.
+- N8: ô Số yêu cầu không bắt buộc; ô trống hiện chữ mờ *Bằng số thực* thay vì số 0, vì máy chủ tự lấy số thực khi xác nhận.
+- N9: phiếu gửi đã nhận xong mà có hao hụt ghi *Đã nhận xong (hao hụt 20)* thay vì *Đã nhận đủ* (màn chi tiết; màn danh sách chưa có số hao hụt nên giữ nhãn cũ).
+- N17: sao chép phiếu xuất 300, sửa thành 30 rồi bấm Xác nhận: ô Thực xuất trong hộp giữ 300 của phiếu cũ. Hộp nay chỉ giữ số người dùng đã gõ, ô chưa gõ theo số trên phiếu mới nhất.
+- N18: người lập không thấy nút Hủy phiếu mà không biết vì sao. Máy chủ trả thêm `cancel_block` và `confirm_block` (câu giải thích khi người xem đủ quyền nhưng là người lập, luật người xác nhận / người hủy phải khác người lập); màn hiện nút mờ kèm câu ở đầu phiếu. HDSD bài xác nhận thêm một câu.
+
+Mã nguồn: backend/app/modules/stock (controller.py, rules.py), frontend-v2/src/modules/inventory (stock-doc-detail-page, stock-confirm-dialog, stock-doc-line-fields, transit-state-badge, types), frontend-v2/src/shared/ui/detail-page-header.tsx, doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md, backend/scripts/seed_help_kho.py.
+Kiểm: ruff đạt; pytest test_nut_huy_bon_mat_cr810, test_hop_dong_phase02_buoc0_cr810, test_chuyen_huy_cr810, test_kho_ra_soat_tinh_tien, test_ra_lai_phan_a_cr810, test_chuyen_hai_buoc_cr810 đạt; tsc 0 lỗi; eslint 0 lỗi; vitest src/modules/inventory và detail-page-header đạt.
+
+---
+
 ## bao-CR-810-vao-ngan-dung-duoc-nhan-du-n3-n4 | Kho: ngăn Dùng được ghi đúng tên, dòng nhận đủ ghi Đã nhận đủ (N3, N4 demo 21/12)
 - status: xong
 - date: 2026-12-21

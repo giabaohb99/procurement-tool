@@ -126,7 +126,9 @@ export function DetailPageHeader({
         {badges}
       </div>
 
-      <div className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2">
+      {/*  `max-w-full`: cụm nút dài hơn cả hàng (phiếu điều chỉnh có bảy nút, màn 1024) thì tự xuống dòng bên trong thay vì
+          tràn ngang, đẩy nút Xác nhận ra ngoài khung (demo kho 21/12, N6). Cụm vừa một hàng thì không đổi gì. */}
+      <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
         {actions ? (
           <OrderedHeaderActions actions={actions} isMobile={isMobile} />
         ) : (

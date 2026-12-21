@@ -68,10 +68,10 @@ function ConfirmBody({
   onClose,
 }: Omit<StockConfirmDialogProps, 'open' | 'onOpenChange'> & { onClose: () => void }) {
   const blocked = hasBlockingErrors(result)
-  const [actual, setActual] = useState<Map<number, number | null>>(
-    () => new Map((actualRows ?? []).map((row) => [row.lineId, row.requested])),
-  )
-  //  Dòng chưa có trong bản đồ (phiếu vừa nạp lại có thêm dòng) thì coi như số trên phiếu.
+  //  Chỉ giữ số NGƯỜI DÙNG ĐÃ GÕ. Không chép sẵn số trên phiếu lúc mở hộp: hộp có thể dựng khi phiếu chưa nạp lại sau lần lưu
+  //  (phiếu sao chép sửa 300 thành 30 rồi bấm Xác nhận), chép sẵn thì ô giữ số cũ 300 và báo lỗi (demo 21/12, N17).
+  const [actual, setActual] = useState<Map<number, number | null>>(() => new Map())
+  //  Dòng chưa gõ thì lấy số trên phiếu đang có, theo phiếu mới nhất.
   const valueOf = (row: ActualQtyRow) => (actual.has(row.lineId) ? (actual.get(row.lineId) ?? null) : row.requested)
   const actualInvalid = (actualRows ?? []).some((row) => actualQtyError(row, valueOf(row)) !== null)
 

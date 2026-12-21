@@ -381,6 +381,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     typeof doc?.can_cancel === 'boolean'
       ? canCancelDoc && doc.can_cancel
       : canCancelDoc && (!intoScrap || can('stock_scrap', 'cancel'))
+  //  Demo 21/12 (N18): luật người lập không tự xác nhận / tự hủy thì hiện nút mờ kèm câu máy chủ trả, không giấu nút.
+  const cancelBlock = canCancelDoc && !canCancel ? (doc?.cancel_block ?? null) : null
   //  Ô Thực xuất (mục 3.2): chỉ phiếu do thủ kho kho đi xác nhận.
   //  Lần bấm bị chặn trả kết quả không kèm tồn: lấy tồn từ lần xem trước để cột Tồn trước không trống.
   const actualRows =
@@ -434,6 +436,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     can('stock_doc', 'approve') &&
     defectTransfer &&
     (sameSiteReason || sameSite(header.warehouse_id, destinationId, warehouses))
+  const confirmBlock = canConfirm && !quickConfirm ? (doc?.confirm_block ?? null) : null
   //  Chỉ kho bật sổ kho sản xuất, không phải kho tổng, đang dùng mới nhận phiếu (máy chủ cũng chặn lúc xác nhận).
   const ledgerWarehouses = warehouses.filter((w) => w.uses_stock_ledger && !w.is_group && w.is_active)
   //  N4: ghi *Kho vật lý › Kho con*; nhiều kho vật lý cùng có kho con *Hủy*, *Lỗi*, *Hàng DEGO* nên tên kho con đứng một mình
@@ -913,13 +916,18 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       key: 'confirm',
       primary: true,
       node: (
-        <Button type="button" onClick={() => void handleOpenConfirm()} disabled={busy || (dirty && !canSaveDraft)}>
+        <Button
+          type="button"
+          onClick={() => void handleOpenConfirm()}
+          disabled={busy || (dirty && !canSaveDraft) || !!confirmBlock}
+          title={confirmBlock ?? undefined}
+        >
           <CheckCheck className="size-4" />
           {sendDoc ? 'Xác nhận xuất' : 'Xác nhận'}
         </Button>
       ),
     },
-    canCancel && {
+    (canCancel || !!cancelBlock) && {
       key: 'cancel',
       node: (
         <Button
@@ -930,7 +938,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             setCancelErrors([])
             setCancelOpen(true)
           }}
-          disabled={busy}
+          disabled={busy || !canCancel}
+          title={cancelBlock ?? undefined}
         >
           <Ban className="size-4" />
           Hủy phiếu
@@ -950,7 +959,13 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         badges={
           <>
             <StockDocStatusBadge status={status} label={doc?.status_label} />
-            {sendDoc && isPosted && <TransitStateBadge state={doc?.transit?.state} days={doc?.transit?.days} />}
+            {sendDoc && isPosted && (
+              <TransitStateBadge
+                state={doc?.transit?.state}
+                days={doc?.transit?.days}
+                lost={(doc?.transit?.lines ?? []).reduce((sum, line) => sum + (Number(line.lost_qty) || 0), 0)}
+              />
+            )}
             {transferKindBadge(doc, defectTransfer) && (
               <span className="rounded-md border px-2 py-0.5 text-xs text-muted-foreground">{transferKindBadge(doc, defectTransfer)}</span>
             )}
@@ -980,6 +995,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         actions={headerActions}
       />
 
+      {(confirmBlock || cancelBlock) && <Notice tone="info">{confirmBlock ?? cancelBlock}.</Notice>}
       {isAuto && (
         <Notice tone="info">Phiếu do hệ thống sinh từ chứng từ khác; muốn đổi thì đổi ở chứng từ gốc.</Notice>
       )}

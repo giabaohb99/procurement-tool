@@ -847,6 +847,34 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     expect(await screen.findByRole('dialog', { name: 'Nhận hàng tại AGRI' })).toBeInTheDocument()
   })
 
+  //  Demo dev 21/12 (N9): chuyến xong mà hao hụt 20 vẫn ghi *Đã nhận đủ*.
+  it('says Đã nhận xong with the loss when a finished trip lost goods', async () => {
+    mockDoc(
+      sendDoc({
+        transit: {
+          state: 2, days: 2, dest_site_id: 70, dest_site_name: 'AGRI', followups: [], can_receive: false,
+          lines: [{ line_id: 85, sent_qty: '100', received_qty: '80', defect_qty: '0', lost_qty: '20', remaining_qty: '0' }],
+        },
+      }),
+    )
+    renderPage()
+    expect(await screen.findByText('Đã nhận xong (hao hụt 20)')).toBeInTheDocument()
+    expect(screen.queryByText('Đã nhận đủ')).not.toBeInTheDocument()
+  })
+
+  it('keeps Đã nhận đủ when a finished trip lost nothing', async () => {
+    mockDoc(
+      sendDoc({
+        transit: {
+          state: 2, days: 2, dest_site_id: 70, dest_site_name: 'AGRI', followups: [], can_receive: false,
+          lines: [{ line_id: 85, sent_qty: '10', received_qty: '10', defect_qty: '0', lost_qty: '0', remaining_qty: '0' }],
+        },
+      }),
+    )
+    renderPage()
+    expect(await screen.findByText('Đã nhận đủ')).toBeInTheDocument()
+  })
+
   it('opens the stock doc print page in a new tab', async () => {
     mockDoc(sendDoc())
     renderPage()
@@ -1068,6 +1096,27 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     } finally {
       deniedPermissions.delete('stock_scrap.cancel')
     }
+  })
+
+  //  Demo dev 21/12 (N18): người lập không thấy nút Hủy phiếu, không biết vì sao.
+  it('shows a disabled Hủy phiếu with the reason when the maker cannot cancel their own doc', async () => {
+    const reason = 'Người lập không tự hủy phiếu này; nhờ người khác có quyền hủy'
+    mockDoc(draftDoc({ doc_type: 3, status: 2, can_cancel: false, cancel_block: reason }))
+    renderPage()
+    const button = await screen.findByRole('button', { name: /Hủy phiếu/ })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', reason)
+    expect(screen.getByText(`${reason}.`)).toBeInTheDocument()
+  })
+
+  it('shows a disabled Xác nhận with the reason when the maker cannot confirm their own adjustment', async () => {
+    const reason = 'Người lập không tự xác nhận phiếu điều chỉnh; nhờ người khác có quyền xác nhận'
+    mockDoc(draftDoc({ doc_type: 4, confirm_block: reason }))
+    renderPage()
+    const button = await screen.findByRole('button', { name: 'Xác nhận' })
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('title', reason)
+    expect(screen.getByText(`${reason}.`)).toBeInTheDocument()
   })
 
   it('hides cancel when the server says this viewer cannot cancel in the doc company', async () => {

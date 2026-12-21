@@ -307,7 +307,7 @@ Bạn không được xem tồn của công ty kia thì câu chỉ ghi *Công ty
 
 ### Người xác nhận phải khác người lập
 
-Khi quản trị bật ô **Kho sản xuất: người xác nhận phải khác người lập** (bật sẵn), phiếu điều chỉnh, phiếu xuất hủy và phiếu chuyển vào ngăn Chờ hủy phải do người khác người lập xác nhận; hủy phiếu đã xác nhận cũng vậy (*Người hủy phiếu phải khác người lập phiếu*). Ví dụ quản lý kho lập phiếu xuất hủy thì thủ kho bấm xác nhận.
+Khi quản trị bật ô **Kho sản xuất: người xác nhận phải khác người lập** (bật sẵn), phiếu điều chỉnh, phiếu xuất hủy và phiếu chuyển vào ngăn Chờ hủy phải do người khác người lập xác nhận; hủy phiếu đã xác nhận cũng vậy (*Người hủy phiếu phải khác người lập phiếu*). Ví dụ quản lý kho lập phiếu xuất hủy thì thủ kho bấm xác nhận. Người lập mở phiếu của mình thì nút **Xác nhận** (hay **Hủy phiếu**) hiện mờ, kèm câu *Người lập không tự xác nhận phiếu điều chỉnh; nhờ người khác có quyền xác nhận* ở đầu phiếu.
 
 ### Duyệt phiếu kho (nếu công ty bật)
 

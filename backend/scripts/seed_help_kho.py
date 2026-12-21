@@ -351,7 +351,7 @@ TREE["children"].extend([
 <p>Bạn không được xem tồn của công ty kia thì câu chỉ ghi <em>Công ty B đang có hàng ở kho này (tồn tính riêng từng công ty)</em>, không ghi số. Không công ty nào khác có hàng thì câu dừng ở <em>tồn 0, cần 322</em>: kho thật sự thiếu.</p>
 
 <h2>Người xác nhận phải khác người lập</h2>
-<p>Khi quản trị bật ô <strong>Kho sản xuất: người xác nhận phải khác người lập</strong> (bật sẵn), phiếu điều chỉnh, phiếu xuất hủy và phiếu chuyển vào ngăn Chờ hủy phải do người khác người lập xác nhận; hủy phiếu đã xác nhận cũng vậy (<em>Người hủy phiếu phải khác người lập phiếu</em>). Ví dụ quản lý kho lập phiếu xuất hủy thì thủ kho bấm xác nhận.</p>
+<p>Khi quản trị bật ô <strong>Kho sản xuất: người xác nhận phải khác người lập</strong> (bật sẵn), phiếu điều chỉnh, phiếu xuất hủy và phiếu chuyển vào ngăn Chờ hủy phải do người khác người lập xác nhận; hủy phiếu đã xác nhận cũng vậy (<em>Người hủy phiếu phải khác người lập phiếu</em>). Ví dụ quản lý kho lập phiếu xuất hủy thì thủ kho bấm xác nhận. Người lập mở phiếu của mình thì nút <strong>Xác nhận</strong> (hay <strong>Hủy phiếu</strong>) hiện mờ, kèm câu <em>Người lập không tự xác nhận phiếu điều chỉnh; nhờ người khác có quyền xác nhận</em> ở đầu phiếu.</p>
 
 <h2>Duyệt phiếu kho (nếu công ty bật)</h2>
 <p>Phiếu kho <strong>xác nhận trước, duyệt sau</strong>: duyệt không chặn hàng đi, không đổi tồn. Kết quả duyệt ghi vào thẻ <strong>Lịch sử duyệt</strong> của phiếu và lên ô ký của bản in. Phiếu không vào luồng duyệt thì thẻ ghi <em>Phiếu này chưa vào luồng duyệt. Ô kế toán, trưởng bộ phận trên bản in để trống để ký tay.</em></p>

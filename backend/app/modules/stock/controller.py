@@ -18,7 +18,7 @@ from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
 from . import (approval_bridge, count_service, doc_service, notify_service, po_receipt_sync, posting_service,
-               receipt_split_service, scope_guard, transit_service)
+               receipt_split_service, rules, scope_guard, transit_service)
 from app.core.stock_codes import StockDocStatus, StockDocType, StockPrintTemplate, TransferKind
 
 from .model import StockDoc, StockDocLine, StockReason
@@ -159,26 +159,34 @@ def _serialize(db: Session, doc: StockDoc, user, show_value: bool | None = None)
     hide = not scope_guard.stock_scope_allows(db, user, int(doc.company_id or 0), doc.warehouse_id)
     row = doc_service.serialize_doc(db, doc, show_value, hide_stock=hide)
     row["transit"] = transit_service.transit_block(db, doc, user)
-    row["can_cancel"] = _can_cancel(db, doc, user, row["cancel_needs_scrap"])
+    row["can_cancel"], row["cancel_block"] = _cancel_state(db, doc, user, row["cancel_needs_scrap"])
+    #  Demo kho 21/12 (N18): luật người lập không tự xác nhận / tự hủy thì màn hiện nút mờ kèm câu này, không giấu nút.
+    row["confirm_block"] = (rules.maker_checker_confirm_error(db, doc, user.id)
+                            if user_has_permission(db, user, ENTITY, "approve") else None)
     row["review"] = approval_bridge.review_block(db, doc, user)      # phase-02 mục 12: phiên duyệt mới nhất
     row["group"] = receipt_split_service.group_block(db, doc)       # plan 261216 mục 2.3: nhóm phiếu nhập tách theo kho con
     return row
 
 
-def _can_cancel(db: Session, doc: StockDoc, user, needs_scrap: bool) -> bool:
+CANCEL_BY_MAKER = "Người lập không tự hủy phiếu này; nhờ người khác có quyền hủy"
+
+
+def _cancel_state(db: Session, doc: StockDoc, user, needs_scrap: bool) -> tuple[bool, str | None]:
     """Nút *Hủy phiếu* (phase-02, bản rà hợp đồng N1): phiếu đã xác nhận, không phải phiếu hủy, không do hệ thống sinh, người xem
     có `stock_doc.cancel` phủ phiếu; phiếu chuyển vào kho con Hủy cần thêm `stock_scrap.cancel` theo công ty của phiếu (mục 11.5).
-    Luật 4 mắt dùng chung hàm của đường hủy (`posting_service.four_eyes_cancel_error`). Chỉ để hiện nút: đường hủy vẫn kiểm lại."""
+    Luật 4 mắt dùng chung hàm của đường hủy (`posting_service.four_eyes_cancel_error`). Chỉ để hiện nút: đường hủy vẫn kiểm lại.
+
+    Trả (`can_cancel`, `cancel_block`): chỉ vướng luật 4 mắt (đủ quyền mà là người lập) thì kèm câu để màn hiện nút mờ (N18)."""
     if int(doc.status) != int(StockDocStatus.POSTED) or doc.reverses_doc_id or doc.is_auto:
-        return False
-    if posting_service.four_eyes_cancel_error(db, doc, user.id):
-        return False
+        return False, None
     if not user_has_permission(db, user, ENTITY, "cancel") or not scope_guard.is_doc_in_scope(db, doc.id, user, "cancel"):
-        return False
-    if not needs_scrap:
-        return True
-    return (user_has_permission(db, user, "stock_scrap", "cancel")
-            and get_scoped(db, StockDoc, "stock_scrap", doc.id, user, get_perm_profile(db, user), "cancel") is not None)
+        return False, None
+    if needs_scrap and not (user_has_permission(db, user, "stock_scrap", "cancel") and get_scoped(
+            db, StockDoc, "stock_scrap", doc.id, user, get_perm_profile(db, user), "cancel") is not None):
+        return False, None
+    if posting_service.four_eyes_cancel_error(db, doc, user.id):
+        return False, CANCEL_BY_MAKER
+    return True, None
 
 
 def _ensure_count_lines_visible(db: Session, doc: StockDoc, user) -> None:

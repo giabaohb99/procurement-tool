@@ -147,6 +147,26 @@ describe('StockConfirmDialog', () => {
       expect(screen.getByRole('button', { name: 'Đồng ý xác nhận' })).toBeInTheDocument()
     })
 
+    //  Demo dev 21/12 (N17): sao chép phiếu xuất 300, sửa thành 30 rồi bấm Xác nhận; hộp dựng khi phiếu chưa nạp lại nên ô
+    //  Thực xuất giữ 300 và báo lỗi. Ô chưa gõ phải theo số trên phiếu mới nhất.
+    it('follows the latest Số thực of the doc when the keeper has not typed yet', () => {
+      const props = {
+        open: true,
+        onOpenChange: () => {},
+        result: warnOnly,
+        productCodeByLine: new Map<number, string>(),
+        warehouseNameById: new Map<number, string>(),
+        pending: false,
+        onAgree: vi.fn(),
+      }
+      const { rerender } = render(<StockConfirmDialog {...props} actualRows={[{ ...baseRow, requested: 300, before: 500 }]} />)
+      rerender(<StockConfirmDialog {...props} actualRows={[{ ...baseRow, requested: 30, before: 500 }]} />)
+      expect(screen.getByLabelText('Thực xuất dòng 1')).toHaveValue('30')
+      expect(screen.queryByText(/Không lớn hơn số trên phiếu/)).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Đồng ý xác nhận' }))
+      expect(props.onAgree).toHaveBeenCalledWith([])
+    })
+
     //  F4: cột từng tên *SL yêu cầu* mà lấy số ở ô *Số thực*; bảng dòng có cột *Số yêu cầu* là ô khác.
     it('labels the column after the Số thực field it reads, not SL yêu cầu', () => {
       renderActual({ ...baseRow, before: 10 })
