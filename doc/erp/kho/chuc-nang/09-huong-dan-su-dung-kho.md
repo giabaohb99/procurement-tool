@@ -562,7 +562,7 @@ Người không có quyền xem giá thấy số mã, số dòng thay cho tiền
 | KB12 | So phiếu nhập kho với đơn mua hàng | Kiểm soát | Hàng Thu mua đã nhận có nhập đủ vào kho chưa |
 | KB13 | Sổ tổng theo kho tổng | Kiểm soát | Vào ra của cả công ty, hàng đang đi đường |
 | KB14 | Bảng kê gửi kế toán | Gửi kế toán | Phiếu đã xác nhận theo công ty và khoảng ngày, kèm tài khoản gợi ý |
-| KB15 | Hàng lỗi và chờ tiêu hủy | Kiểm soát | Đang có bao nhiêu hàng lỗi, chờ hủy, ở đâu, nằm bao lâu |
+| KB15 | Hàng lỗi và chờ tiêu hủy | Kiểm soát | Đang có bao nhiêu hàng lỗi, chờ hủy, ở đâu, nằm bao lâu. Cột **Ngăn** ghi Lỗi hoặc Chờ hủy; ô lọc **Ngăn** chọn một trong hai |
 | KB16 | Giá trị tồn theo kho | Tiền | Mỗi kho đang giữ bao nhiêu tiền hàng |
 
 ## 14. Kho — Báo cáo cuối kỳ gửi kế toán

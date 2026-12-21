@@ -1185,7 +1185,9 @@ def build_defect_scrap(ctx: ReportContext) -> ReportResult:
         row["sub_name"] = ", ".join(row.pop("subs"))
         row["days_in"] = (today - row["last_in_date"]).days if row["last_in_date"] else None
         out.append(row)
-    columns = [Column("site_name", "Kho vật lý"), Column("sub_name", "Ngăn"), Column("kind_label", "Loại ngăn"),
+    #  Soát dev 21/12 (A1 duyệt): bỏ cột *Loại ngăn*, trùng chữ với cột *Ngăn* (cùng ghi Lỗi / Chờ hủy). Dòng vẫn mang
+    #  `kind_label` cho ô số và biểu đồ.
+    columns = [Column("site_name", "Kho vật lý"), Column("sub_name", "Ngăn"),
                Column("product_code", "Mã"), Column("product_name", "Tên hàng"), Column("unit_name", "ĐVT"),
                Column("brand_name", "Thương hiệu"), Column("qty", "Số lượng", "qty"),
                Column("value", "Giá trị", "money", money=True), Column("last_in_date", "Vào ngăn ngày", "date"),

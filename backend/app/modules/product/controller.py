@@ -6,15 +6,17 @@ from app.core.auth import get_perm_profile, require
 from app.core.crud import commit_or_conflict
 from app.core.base_controller import apply_filters, apply_sort_from_request, pagination
 from app.core.database import get_db
-from app.core.response import success
+from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped
 
 from . import export_service, service
+from .code_rules import find_product_by_code, normalize_product_code, suggest_product_code
 from .list_include import INCLUDE_MAX_LENGTH, apply_has_active_bom_filter, attach_includes, parse_include
 from .list_filters import apply_product_list_filters
 from .item_role_filter import apply_default_item_role_filter, build_search_condition, validate_item_role_params
 from .model import Product
-from .schema import ProductCreate, ProductOut, ProductUpdate
+from .schema import (ProductCodeCheckOut, ProductCodeSuggestionOut, ProductCreateRequest, ProductOut,
+                     ProductUpdate)
 
 router = APIRouter(prefix="/api/products", tags=["product"])
 
@@ -102,6 +104,41 @@ def export_products_xlsx(
     return export_service.export_products(db, user, query, filters)
 
 
+#  bao-CR-810: hai đường hỗ trợ trang Thêm sản phẩm, khai TRÊN `/{pid}` vì cùng lý do với `/export`.
+@router.get("/code-check")
+def check_product_code(
+    code: str = Query(..., max_length=200, description="Mã người dùng gõ; máy bỏ khoảng trắng và viết hoa trước khi so"),
+    db: Session = Depends(get_db),
+    user=Depends(require("product", "create")),
+):
+    """Kiểm một mã hàng sắp tạo: trả mã sau chuẩn hóa và mã đã có nếu trùng (kèm id, tên).
+
+    Quyền `product.create` (chỉ trang Thêm sản phẩm gọi, khi rời ô Mã hàng). So không phân biệt hoa thường, không lọc loại
+    mã, không lọc phạm vi: mã là duy nhất cả bảng. Chỉ đọc, không giữ chỗ.
+    """
+    normalized = normalize_product_code(code)
+    existing = find_product_by_code(db, normalized)
+    out = ProductCodeCheckOut(code=normalized, exists=existing is not None)
+    if existing is not None:
+        out.product_id, out.product_code, out.product_name = existing.id, existing.code, existing.name
+    return success(out.model_dump())
+
+
+@router.get("/code-suggestion")
+def suggest_product_code_route(
+    item_group: str = Query("", max_length=100, description="Tên phân loại hàng đang chọn"),
+    item_role: int | None = Query(None, ge=0, le=5, description="Loại mã đang chọn (1 đến 5); dùng khi chưa chọn phân loại"),
+    db: Session = Depends(get_db),
+    user=Depends(require("product", "create")),
+):
+    """Gợi ý mã kế tiếp theo tiền tố trội của các mã cùng phân loại (hoặc cùng loại mã); không suy ra được thì `code` null.
+
+    Quyền `product.create`. Tiền tố là phần chữ đứng đầu chiếm từ 60% số mã trong phạm vi (ít nhất ba mã đúng khuôn chữ rồi
+    số); mã gợi ý nhảy qua mọi mã đã có. Không giữ chỗ: hai người cùng tạo thì người lưu sau bị báo trùng.
+    """
+    return success(ProductCodeSuggestionOut(**suggest_product_code(db, item_group, item_role)).model_dump())
+
+
 @router.get("/{pid}")
 def get_product(pid: int, db: Session = Depends(get_db), user=Depends(require("product", "read"))):
     return success(ProductOut.model_validate(service.get_product(db, pid)).model_dump())
@@ -109,9 +146,20 @@ def get_product(pid: int, db: Session = Depends(get_db), user=Depends(require("p
 
 @router.post("")
 def create_product(
-    data: ProductCreate, db: Session = Depends(get_db), user=Depends(require("product", "create"))
+    data: ProductCreateRequest, db: Session = Depends(get_db), user=Depends(require("product", "create"))
 ):
-    obj = service.create_product(db, data, user.id)
+    """Tạo một mã sản phẩm mới: mã tự bỏ khoảng trắng và viết hoa, loại mã bắt buộc (1 đến 5).
+
+    Quyền `product.create`. Mã trùng (không phân biệt hoa thường) trả 400 mã lỗi `product_code_exists`, `details` có `id`,
+    `code`, `name` của mã có sẵn. Thiếu loại mã hoặc gửi 0 (chưa phân loại) là 422. Phân loại bắt đầu bằng chữ NL thì máy
+    đặt loại mã Nguyên liệu (bao-CR-810). Mã không sửa được sau khi tạo.
+    """
+    try:
+        obj = service.create_product(db, data, user.id)
+    except service.DuplicateProductCodeError as exc:
+        found = exc.existing
+        return error(exc.detail, code="product_code_exists", status_code=400,
+                     details={"id": found.id, "code": found.code, "name": found.name})
     return success(ProductOut.model_validate(obj).model_dump(), "Đã tạo sản phẩm", 201)
 
 

@@ -65,5 +65,29 @@ export function extractErrorMessage(error: unknown): string {
   }
 
   //  N6: câu 403 kỹ thuật (*Không có quyền: approve stock_doc*) đổi sang câu người dùng đọc được.
-  return humanizePermissionMessage(errObj?.message || err.response?.data?.message || err.message || fallback)
+  const message = errObj?.message || err.response?.data?.message || describeAxiosStatusMessage(err.message) || err.message
+  return humanizePermissionMessage(message || fallback)
+}
+
+const AXIOS_STATUS_MESSAGE = /^Request failed with status code (\d{3})$/
+
+/**
+ * bao-CR-810 (biên bản 21/12/2026, L1): phản hồi KHÔNG có phong bì (502 của nginx / Cloudflare khi máy chủ khởi động lại,
+ * thân là trang HTML) thì axios chỉ có câu tiếng Anh *Request failed with status code 502*. Đổi sang câu tiếng Việt theo mã.
+ * Câu khác (vd *Network Error*) giữ nguyên để các màn đang dò đúng chữ đó không lệch. Trả `''` khi không phải câu đó.
+ */
+export function describeAxiosStatusMessage(message: string | undefined): string {
+  const match = AXIOS_STATUS_MESSAGE.exec(message ?? '')
+  if (!match) return ''
+  const status = Number(match[1])
+  if (status === 502 || status === 503 || status === 504) {
+    return 'Máy chủ đang bận hoặc đang khởi động lại, chờ ít giây rồi bấm lại. Dữ liệu bạn gõ vẫn còn.'
+  }
+  if (status === 401) return 'Phiên đăng nhập đã hết hạn, hãy đăng nhập lại.'
+  if (status === 403) return 'Bạn chưa được cấp quyền làm việc này.'
+  if (status === 404) return 'Không tìm thấy dữ liệu, có thể đã bị xóa. Tải lại trang rồi thử lại.'
+  if (status === 413) return 'Dữ liệu gửi lên quá lớn.'
+  if (status === 429) return 'Bạn thao tác quá nhanh, chờ ít giây rồi thử lại.'
+  if (status >= 500) return `Máy chủ gặp lỗi (mã ${status}). Thử lại sau ít phút; vẫn lỗi thì báo quản trị.`
+  return `Yêu cầu không thực hiện được (mã ${status}). Tải lại trang rồi thử lại.`
 }

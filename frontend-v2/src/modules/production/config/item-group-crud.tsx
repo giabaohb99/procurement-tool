@@ -8,7 +8,7 @@ import type { ItemGroup } from '../types/item-group'
 
 export const ITEM_GROUP_CRUD_CONFIG: CrudConfig<ItemGroup> = {
   entity: 'item_group',
-  title: 'Phân loại VTBB/NL',
+  title: 'Phân loại hàng',
   unitLabel: 'phân loại',
   apiPath: '/api/item-groups',
   storageKey: 'production.item-groups',

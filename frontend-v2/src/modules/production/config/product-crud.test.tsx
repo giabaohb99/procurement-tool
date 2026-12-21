@@ -136,3 +136,57 @@ it('đặt ảnh ở đầu thẻ Thông tin và bỏ thẻ ảnh riêng', () =>
     props: { productId: 17 },
   })
 })
+
+/** bao-CR-810 (biên bản 21/12/2026): ô Loại mã, hai ô Dùng cho thành phẩm, nhãn đầu trang, tên danh mục thống nhất. */
+describe('PRODUCT_CRUD_CONFIG tạo mã và loại mã', () => {
+  const fields = PRODUCT_CRUD_CONFIG.formFields instanceof Array ? PRODUCT_CRUD_CONFIG.formFields : []
+  const field = (name: string) => fields.find((f) => f.name === name)
+
+  it('puts a required code type field first, with all six generated types on the detail page', () => {
+    expect(fields[0]?.name).toBe('item_role')
+    expect(field('item_role')).toMatchObject({ type: 'select', required: true })
+    expect(field('item_role')?.options?.map((o) => o.value)).toEqual(ITEM_ROLE.map((r) => r.value))
+    expect(field('item_role')?.options?.[0]?.label).toBe('Chưa phân loại')
+  })
+
+  it('renames the two HH fields to Used for finished goods and hides them for finished goods only', () => {
+    expect(field('hh_code')?.label).toBe('Dùng cho thành phẩm (mã)')
+    expect(field('hh_name')?.label).toBe('Dùng cho thành phẩm (tên)')
+    for (const name of ['hh_code', 'hh_name']) {
+      expect(field(name)?.showWhen?.({ item_role: '4' })).toBe(false)
+      expect(field(name)?.showWhen?.({ item_role: 4 })).toBe(false)
+      expect(field(name)?.showWhen?.({ item_role: '1' })).toBe(true)
+      expect(field(name)?.showWhen?.({ item_role: '' })).toBe(true)
+      expect(field(name)?.showWhen?.({})).toBe(true)
+    }
+  })
+
+  it('locks the code on edit and draws code and item group as custom fields in one column', () => {
+    expect(field('code')).toMatchObject({ type: 'custom', readonlyOnEdit: true, fitColumn: true, defaultValue: '' })
+    expect(field('item_group')).toMatchObject({ type: 'custom', fitColumn: true, label: 'Phân loại hàng' })
+  })
+
+  it('sends the code type as a number and leaves an empty one alone', () => {
+    const build = PRODUCT_CRUD_CONFIG.buildPayload
+    expect(build?.({ item_role: '2', code: 'A' })).toEqual({ item_role: 2, code: 'A' })
+    expect(build?.({ item_role: 0 })).toEqual({ item_role: 0 })
+    expect(build?.({ item_role: '' })).toEqual({ item_role: '' })
+  })
+
+  it('header chips say Used for and show the code type, never Finished goods: X', () => {
+    const chips = PRODUCT_CRUD_CONFIG.chips?.({
+      id: 1, code: 'NHAN01', name: 'Nhãn', is_active: true, hh_code: 'TP01', item_role_label: 'Vật tư bao bì', item_group: 'Nhãn Decal',
+    } as Product) ?? []
+    const texts = chips.map((c) => c.text)
+    expect(texts).toContain('Dùng cho: TP01')
+    expect(texts).toContain('Loại mã: Vật tư bao bì')
+    expect(texts).toContain('Phân loại hàng: Nhãn Decal')
+    expect(texts.some((t) => t.startsWith('Thành phẩm:'))).toBe(false)
+  })
+
+  it('uses the same catalog name on the quick filter and the column', () => {
+    expect(PRODUCT_CRUD_CONFIG.quickFilters?.find((q) => q.key === 'item_group_id')?.label).toBe('Phân loại hàng')
+    expect(PRODUCT_CRUD_CONFIG.columns.find((c) => c.key === 'item_group')?.header).toBe('Phân loại hàng')
+  })
+})
+

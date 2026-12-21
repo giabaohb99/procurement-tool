@@ -87,7 +87,7 @@ export const productionModule: ErpModule = {
       group: 'Danh mục',
     },
     {
-      label: 'Phân loại VTBB',
+      label: 'Phân loại hàng',
       path: appRoutes.production.itemGroups,
       icon: Layers,
       entity: 'item_group',

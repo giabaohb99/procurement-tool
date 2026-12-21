@@ -60,8 +60,9 @@ export function CrudField({ field, register, control, errors, isReadonly }: Crud
   //  Thứ dựng ở đây là bảng con hoặc trình khai động, tự có tiêu đề và luật báo
   //  lỗi riêng; thêm một cái nhãn bên trên là nói hai lần cùng một điều.
   if (field.type === 'custom') {
+    //  bao-CR-810: ô tự vẽ khai `fitColumn` thì đứng vừa một cột như ô thường; không khai thì chiếm trọn hàng như cũ.
     return (
-      <div className="col-span-full">
+      <div className={cn(!field.fitColumn && 'col-span-full')}>
         {field.render?.({ control, name: field.name, disabled: Boolean(isReadonly) })}
       </div>
     )

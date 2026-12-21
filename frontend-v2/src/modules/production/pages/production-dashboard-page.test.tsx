@@ -92,7 +92,7 @@ describe('ProductionDashboardPage — gác theo quyền', () => {
     expect(screen.queryByText('Sản phẩm & Vật tư')).not.toBeInTheDocument()
     expect(screen.queryByText('Sản phẩm theo phân loại')).not.toBeInTheDocument()
     expect(screen.queryByText('Hợp đồng sắp hết hạn')).not.toBeInTheDocument()
-    expect(screen.queryByText('Phân loại VTBB')).not.toBeInTheDocument()
+    expect(screen.queryByText('Phân loại hàng')).not.toBeInTheDocument()
   })
 
   it('lists a shortcut for each catalog the user may read, and no others', () => {

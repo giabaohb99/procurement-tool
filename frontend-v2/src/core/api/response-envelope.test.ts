@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { extractErrorMessage } from './response-envelope'
+import { describeAxiosStatusMessage, extractErrorMessage } from './response-envelope'
 
 const FALLBACK = 'Có lỗi xảy ra, vui lòng thử lại'
 
@@ -76,5 +76,29 @@ describe('extractErrorMessage', () => {
     expect(extractErrorMessage(error)).toBe(
       'Dữ liệu không hợp lệ (purpose: String should have at most 355 characters)',
     )
+  })
+
+  //  bao-CR-810 (biên bản 21/12/2026): dev khởi động lại giữa chừng, nginx trả 502 thân HTML, màn hiện nguyên câu tiếng Anh.
+  it('a 502 without an envelope becomes a Vietnamese retry message, never the axios sentence', () => {
+    const error = { message: 'Request failed with status code 502', response: { status: 502, data: '<html>Bad Gateway</html>' } }
+    const message = extractErrorMessage(error)
+    expect(message).toContain('chờ ít giây rồi bấm lại')
+    expect(message).not.toContain('Request failed')
+  })
+
+  it('maps other bare status codes and keeps the envelope message when there is one', () => {
+    expect(extractErrorMessage({ message: 'Request failed with status code 500' })).toContain('mã 500')
+    expect(extractErrorMessage({ message: 'Request failed with status code 418' })).toContain('mã 418')
+    const withEnvelope = {
+      message: 'Request failed with status code 503',
+      response: { data: { success: false, error: { message: 'Hệ thống đang bận, thử lại sau' } } },
+    }
+    expect(extractErrorMessage(withEnvelope)).toBe('Hệ thống đang bận, thử lại sau')
+  })
+
+  it('leaves unrelated axios sentences alone', () => {
+    expect(describeAxiosStatusMessage('Network Error')).toBe('')
+    expect(describeAxiosStatusMessage('Request failed with status code 50')).toBe('')
+    expect(describeAxiosStatusMessage(undefined)).toBe('')
   })
 })

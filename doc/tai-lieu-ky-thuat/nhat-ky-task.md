@@ -145,6 +145,17 @@ Sửa thiết kế lô, hạn dùng và số seri theo quyết định chủ d�
 Mã nguồn: doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md, doc/erp/kho/plans/261221-lo-han-dung-so-seri/plan.md, doc/erp/kho/README.md
 Kiểm: kiem_tai_lieu 0 lỗi mới
 
+## bao-CR-810-san-pham-tao-ma | Sản phẩm: tạo mã mới phải chọn loại mã, mã chuẩn hóa, báo trùng có đường mở mã cũ
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Sản phẩm
+
+Sửa năm điểm của màn **Sản phẩm và Vật tư** theo biên bản đánh giá từ góc người dùng, chủ dự án đồng ý làm trước buổi demo. Trang **Thêm sản phẩm** có ô **Loại mã** bắt buộc đứng đầu (không còn lựa chọn *Chưa phân loại*), trang chi tiết sửa được loại mã; mã cũ *Chưa phân loại* vẫn mở và lưu bình thường. Hai ô Mã HH, Tên Sản phẩm (HH) đổi tên thành **Dùng cho thành phẩm** (mã, tên), tự ẩn khi loại mã là Thành phẩm; nhãn đầu trang đổi thành *Dùng cho*. Mã mới tự viết hoa, bỏ mọi khoảng trắng ở cả màn hình lẫn máy chủ; dưới ô có gợi ý mã kế tiếp khi nhóm có tiền tố chung, không đoán thì không hiện; bấm tạo phải xác nhận vì mã không sửa được sau khi tạo. Mã trùng báo ngay dưới ô kèm tên mã cũ và nút mở mã đó; máy chủ trả lỗi trùng kèm mã và id. Lỗi kiểu *Request failed with status code 502* ở lớp gọi API dùng chung nay ra câu tiếng Việt dễ hiểu. Ô phân loại đổi tên thống nhất là **Phân loại hàng** (menu, tiêu đề, ô), lọc theo loại mã đã chọn và bỏ hai mục cờ hàng sẵn kho nhà cung cấp; luật tự gán Nguyên liệu nay khớp cả họ nhóm bắt đầu bằng NL nhưng chỉ cho mã mới. Bài hướng dẫn **Danh sách Sản phẩm và Vật tư** bổ sung chỗ chọn loại mã, luật đặt mã và hai câu báo lỗi (chưa nạp lên dev). Không tạo migration, không chạy sửa dữ liệu cũ.
+Còn lại: máy chủ vẫn nhận mã thiếu loại mã (vào Chưa phân loại) để giao diện cũ thumua tạo mã không gãy; vài màn ngoài phần Sản phẩm (thu mua, hồ sơ, nhập dữ liệu, quyền) còn chữ *Phân loại VTBB*; dữ liệu cũ chưa phân loại và nhóm NL chưa gán Nguyên liệu để chủ dự án quyết cách sửa.
+Mã nguồn: backend/app/modules/product (code_rules.py, schema.py, service.py, controller.py, sync_rules.py), backend/app/modules/catalog/item_group_rules.py, frontend-v2/src/modules/production (components/product-code-field.tsx, components/product-item-group-field.tsx, config/product-crud.tsx, pages/product-create-page.tsx, utils/), frontend-v2/src/shared/crud, frontend-v2/src/core/api/response-envelope.ts, backend/scripts/seed_help_san_pham_man_hinh_cr824.py
+Kiểm: test/backend/test_tao_ma_san_pham_cr810.py, vitest src/modules/production
+
 ## bao-CR-810-lo-han-dung-so-seri-thiet-ke-02 | Kho: thiết kế lô, hạn dùng bản 0.2 sau rà
 - status: xong
 - date: 2026-12-21
@@ -25044,4 +25055,19 @@ Kiểm: sáu tệp kiểm phiếu kho 80/80 đạt.
 
 Mã nguồn: backend/app/modules/stock/rules.py, test/backend/test_kho_nghiem_thu_bo_sung_cr810.py
 Kiểm: bài mới đỏ trước khi sửa, xanh sau; bốn tệp kiểm phiếu kho 63/63.
+
+## bao-CR-810-kich-ban-demo-kho | Kiểm thử: kịch bản demo Kho cho người dùng, đã chạy thử trên dev
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** chủ dự án chốt demo chức năng Kho trên dev trước khi nạp dữ liệu thật. Cần một kịch bản 30 đến 40 phút theo câu chuyện liền mạch của thu mua, thủ kho, kế toán, và chạy thử từng bước trên dev.
+
+- Kịch bản 11 bước: nhận hàng theo ĐMH (nhận thiếu, nhận lỗi vào ngăn Lỗi), ghi sổ, chuyển kho hai bước và nhận hàng đi đường (có lỗi, hao hụt), xuất cho sản xuất, kiểm kê, Kho tổng / Tồn kho / chi tiết mã, Báo cáo kho, hủy phiếu lập nhầm. Mỗi bước ghi ai bấm, màn, bấm gì, người xem thấy gì, câu nói gợi ý.
+- Mười câu hỏi cho người dùng tại buổi demo, có câu gom Kho tổng và Tồn kho.
+- Chạy thử trên dev bằng ĐMH DEMO-DMH-TM01; dữ liệu giả ghi [DEMO], ghi lại số phiếu để buổi demo dùng tiếp; để dành ba ĐMH demo chưa đụng.
+- Kết quả: hai điểm chặn demo (luật 11 chứng từ gốc đã sửa riêng; xác nhận điều chỉnh và hủy phiếu cần tài khoản thứ hai), mười chín điểm nên sửa chia theo khu.
+
+Mã nguồn: doc/erp/kho/kiem-thu/261221-kich-ban-demo-kho.md
+Kiểm: kiem_tai_lieu không thêm lỗi mới.
 

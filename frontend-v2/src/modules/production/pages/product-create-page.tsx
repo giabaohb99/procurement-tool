@@ -5,11 +5,33 @@ import { toast } from 'sonner'
 
 import { apiPatch } from '@/core/api'
 import { purchaseRequestSupportApi as attachments } from '@/modules/procurement/api/purchase-request-support-api'
-import { CrudDetailPage, getCrudQueryKey } from '@/shared/crud'
+import { CrudDetailPage, getCrudQueryKey, resolveFormFields, type CrudFormField } from '@/shared/crud'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { ProductImageGallery } from '../components/product-images'
 import { PRODUCT_CRUD_CONFIG } from '../config/product-crud'
+import { ITEM_ROLE_CREATE_OPTIONS } from '../utils/item-roles'
+import { buildCreateCodeQuestion } from '../utils/product-code'
 
 type DraftImage = { id: number; filename: string; file: File; url: string }
+
+/**
+ * bao-CR-810: bộ ô của trang Thêm — như trang chi tiết, riêng ô Loại mã bỏ *Chưa phân loại* (mã mới phải chọn loại thật; máy chủ
+ * cũng chặn 0). Tĩnh nên dựng một lần ở cấp tệp.
+ */
+const CREATE_FORM_FIELDS: CrudFormField[] = resolveFormFields(PRODUCT_CRUD_CONFIG.formFields, {}).map((field) =>
+  field.name === 'item_role' ? { ...field, options: ITEM_ROLE_CREATE_OPTIONS } : field,
+)
+
+/** Hỏi lại một lần trước khi tạo vì mã hàng khóa vĩnh viễn sau khi tạo (biên bản 21/12/2026, N2c). */
+function confirmCreateProduct(payload: Record<string, unknown>): Promise<boolean> {
+  return confirm({
+    title: 'Tạo mã hàng mới',
+    message: buildCreateCodeQuestion(String(payload.code ?? '')),
+    confirmLabel: 'Tạo mã',
+    cancelLabel: 'Xem lại',
+    tone: 'default',
+  })
+}
 
 export function ProductCreatePage() {
   const client = useQueryClient()
@@ -75,6 +97,8 @@ export function ProductCreatePage() {
     <CrudDetailPage
       config={{
         ...PRODUCT_CRUD_CONFIG,
+        formFields: CREATE_FORM_FIELDS,
+        confirmBeforeCreate: confirmCreateProduct,
         renderCreateHeader: (pending) => (
           <ProductImageGallery
             draft

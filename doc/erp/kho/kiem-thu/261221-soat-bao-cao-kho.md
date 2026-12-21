@@ -42,7 +42,7 @@ Luật biểu đồ áp cho cả 11 mẫu (A1 chốt 21/12):
 | KB12 So phiếu nhập với ĐMH | Không | Thêm *Công ty*, *Nhà cung cấp* (HDSD cuối kỳ đã ghi lọc nhà cung cấp mà màn chưa có) | Không (bốn ô số theo loại lệch đủ) |
 | KB13 Sổ tổng | C6. Ô *Kho tổng (bắt buộc)* liệt kê kho vật lý, trùng tên với *Kho tổng* của màn Kho tổng (cả công ty) | Đổi nhãn theo danh sách từ chốt của Agent 5 (ngăn, kho con) | Không |
 | KB14 Bảng kê gửi kế toán | C5 | Thêm *Loại nhập xuất* (kế toán lọc theo nghiệp vụ) | Không |
-| KB15 Hàng lỗi và chờ hủy | C5. Biểu đồ một kho chỉ nhắc lại ô số. Soát dev 21/12: cột *Ngăn* và *Loại ngăn* cùng ghi *Lỗi* (thừa một cột, chưa sửa, chờ A1 quyết) | Thêm *Thương hiệu* | Cột ngang theo kho, chồng Lỗi / Chờ hủy, chỉ vẽ khi từ 2 kho, tối đa 10 thanh + *Khác* |
+| KB15 Hàng lỗi và chờ hủy | C5. Biểu đồ một kho chỉ nhắc lại ô số. Soát dev 21/12: cột *Ngăn* và *Loại ngăn* cùng ghi *Lỗi* (thừa một cột; A1 duyệt bỏ cột *Loại ngăn*, đã sửa cả Excel) | Thêm *Thương hiệu* | Cột ngang theo kho, chồng Lỗi / Chờ hủy, chỉ vẽ khi từ 2 kho, tối đa 10 thanh + *Khác* |
 | KB16 Giá trị tồn theo kho | C4, C5. Thanh ngang tí hon, nhìn như một màu, không thấy chia phần | Thêm *Tính đến ngày* (đọc sổ tới cuối ngày đó) và *Kho* (kho vật lý) | Cột ngang theo kho vật lý xếp lớn tới nhỏ, chồng bốn phần Dùng được / Chờ kiểm / Lỗi / Chờ hủy mỗi phần một màu, nhãn tổng *tr đ*, tối đa 10 thanh + *Khác* |
 
 ## 4. Xuất Excel

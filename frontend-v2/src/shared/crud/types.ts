@@ -55,7 +55,7 @@ export interface CrudFormField {
   readonlyOnEdit?: boolean
   /** Chiếm trọn 1 dòng (2 cột) trên form. Dành cho textarea / địa chỉ / ghi chú dài. */
   fullWidth?: boolean
-  /** Giữ ô nhập vừa đúng một cột, kể cả ô số và địa chỉ. */
+  /** Giữ ô nhập vừa đúng một cột, kể cả ô số và địa chỉ; ô `custom` khai nó thì không chiếm trọn hàng (bao-CR-810). */
   fitColumn?: boolean
   /** Chú thích gợi ý mờ phía dưới ô nhập. */
   hint?: string
@@ -338,6 +338,11 @@ export interface CrudConfig<T> {
   /** Nội dung đầu thẻ thông tin của bản ghi đã lưu. */
   renderFormHeader?: (row: T) => ReactNode
   renderCreateHeader?: (pending: boolean) => ReactNode
+  /**
+   * Hỏi lại NGAY TRƯỚC khi gửi lệnh tạo ở trang Thêm mới (bao-CR-810): nhận payload cuối (đã qua `buildPayload`), trả `false` là
+   * dừng, biểu mẫu giữ nguyên. Dùng khi thứ vừa gõ không sửa được sau khi tạo (vd mã hàng). Bỏ trống = tạo ngay như cũ.
+   */
+  confirmBeforeCreate?: (payload: CrudRecord) => Promise<boolean>
   afterCreate?: (id: string | number | undefined) => Promise<void>
   /** Khối bổ sung hiển thị dưới form ở trang chi tiết. */
   renderExtra?: (row: T) => ReactNode
