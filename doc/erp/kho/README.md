@@ -37,7 +37,7 @@ Tài liệu cũ không ghi trạng thái lên prod. Độ phủ lấy từ [nghi
 | So sánh, khảo sát, câu hỏi chờ chốt | [nghien-cuu/00-nghien-cuu-kho-erpnext.md](nghien-cuu/00-nghien-cuu-kho-erpnext.md) mục 4, 7; [nghien-cuu/10-nghiep-vu-kho.md](nghien-cuu/10-nghiep-vu-kho.md) |
 | Kế hoạch đang làm / đã xong | [Kho cho Sản xuất gia công, đợt 1: kho vật tư bao bì](plans/261210-kho-san-xuat-dot-1-vat-tu-bao-bi/plan.md) (chờ duyệt); kế hoạch chung ở [doc/plans/12 Mức độ module kho, mặt hàng](../../plans/12-muc-do-module-kho-mat-hang-va-ke-hoach.md) và [doc/plans/01](../../plans/01-luong-chuan-mua-hang-kho-san-xuat.md) |
 | Kịch bản kiểm thử tay | Chưa có |
-| Hướng dẫn người dùng | Chưa có bài HDSD riêng cho kho |
+| Hướng dẫn người dùng | [chuc-nang/09-huong-dan-su-dung-kho.md](chuc-nang/09-huong-dan-su-dung-kho.md) (bài Trung tâm trợ giúp, `seed_help_kho.py`) · [07 cho người mới](chuc-nang/07-hdsd-kho-cho-nguoi-moi.md) · [08 cách thực hiện tổng hợp](chuc-nang/08-cach-thuc-hien-tong-hop.md) |
 
 ## Bộ tài liệu để lập trình phần Kho cho Sản xuất gia công
 

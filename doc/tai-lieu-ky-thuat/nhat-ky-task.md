@@ -114,6 +114,25 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-hdsd-kho-tro-giup | Kho: hướng dẫn sử dụng phân hệ Kho lên Trung tâm trợ giúp
+- status: dang-lam
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Hướng dẫn sử dụng phân hệ Kho được viết thành một thẻ trên Trung tâm trợ giúp, theo đúng bản đang chạy trên dev (commit `c65473e1a`, 19/12). Nhãn nút, tên ô lấy từ mã giao diện `frontend-v2/src/modules/inventory` và câu báo lỗi lấy từ mã máy chủ, không đoán.
+
+**Bài Trung tâm trợ giúp:** thẻ *Hướng dẫn sử dụng Kho: nhận hàng, phiếu kho, tồn và báo cáo* với 17 bài theo việc: các chữ cần biết, nhận hàng theo ĐMH, sửa số nhận và ghi phần lệch vào sổ kho, lập phiếu với ô Lấy từ / Đưa vào, dòng hàng và đơn vị giao dịch, xác nhận và câu Không đủ tồn theo công ty và duyệt một lần bấm, chuyển giữa hai kho, chuyển ngăn trong cùng kho, in phiếu, sửa sai và kiểm kê, xem tồn, chi tiết một mã và biểu đồ Hàng vào ra, Báo cáo kho tổng quan và ô chọn mẫu, báo cáo cuối kỳ cho kế toán, thiết lập kho, Loại nhập xuất, lỗi thường gặp. Ví dụ dùng tên kho, công ty, mã giả.
+
+**Tài liệu:** thêm tài liệu song song 09 (sinh từ seed nên khớp từng chữ); hướng dẫn 07 và 08 nâng bản 0.2 theo màn mới; thêm dòng ở mục lục tài liệu chức năng, README và README phân hệ Kho.
+
+**Phát hiện:** màn chưa có ô đặt mức tối thiểu (chỉ hiển thị, quản trị nạp từ tệp); bài ghi đúng hiện trạng. Bài Loại nhập xuất viết theo màn hiện tại, sẽ viết lại khi màn Loại nhập xuất bản mới của Agent 4 lên.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/07-hdsd-kho-cho-nguoi-moi.md`, `08-cach-thuc-hien-tong-hop.md`, `09-huong-dan-su-dung-kho.md`, `doc/erp/kho/README.md`, `doc/tai-lieu-chuc-nang/00-muc-luc.md`, `README.md`
+Kiểm: seed chạy hai lần ở local (18 bài, lần hai xóa cây cũ dựng lại), `kiem_tai_lieu.py` 0 lỗi mới.
+Commit: (điền khi đẩy)
+Deploy: chưa chạy seed trên dev; A1 dựng dev rồi chạy seed và nạp lại chỉ mục Trợ lý AI.
+
 ## bao-CR-810-tai-lieu-kho-khop-dev-1912 | Kho: tài liệu phân hệ Kho khớp bản đang chạy trên dev 19/12
 - status: xong
 - date: 2026-12-21
