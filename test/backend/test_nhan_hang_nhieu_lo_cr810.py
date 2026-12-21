@@ -75,6 +75,8 @@ def test_han_dung_tinh_tu_ngay_san_xuat_va_lo_trong_la_phan_khong_lo(env, client
     assert shape == [("B1", D(20)), (None, D(30))]
     detail = client.get(f"/api/goods-receipt/purchase-orders/{po.id}").json()["data"]
     assert detail["items"][0]["shelf_life_days"] == 730
+    #  Ô thêm vào không được làm mất ô cũ (Agent 2 bắt 21/12: chú thích nuốt mất `qty_order`, `qty_received`).
+    assert detail["items"][0]["qty_order"] == 100.0 and detail["items"][0]["qty_received"] == 50.0
 
 
 def test_tong_so_cac_lo_vuot_so_nhan_bi_chan_truoc_khi_ghi(env, client_as):  # noqa: F811
