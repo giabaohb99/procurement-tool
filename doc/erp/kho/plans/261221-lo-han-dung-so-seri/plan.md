@@ -22,9 +22,9 @@ Lô và seri gộp một đợt (08 mục 10, quyết định 7). Cụm lô làm
 
 | Bước | Việc | Chủ | Xong khi |
 |---|---|---|---|
-| 0 | Viết bài kiểm trước theo 08 mục 9 | Backend | Bài đỏ đúng chỗ thiếu |
+| 0 | Viết bài kiểm trước theo 08 mục 9 | Backend | Bài đỏ đúng chỗ thiếu. Cụm lô bước 1 đã viết trước; các bước sau viết bài trước ở từng cụm |
 | **Cụm lô** | | | |
-| 1 | Migration cột `tab_stock_doc_line.lot_source`, enum `LotSource`. `stock/lot_service.py`: `ensure_lots` (chuẩn hóa, giao dịch ngắn, bắt trùng khóa, 409), `lot_pick_order`, `fill_lots_by_expiry` (08 mục 4.1) gọi cuối `create_doc`, `update_doc` và lúc xác nhận; ba đường `/api/stock/lots`, quyền theo 08 mục 7.2 | Backend | Bài tìm hoặc tạo, hai người cùng tạo, quyền `PATCH`, ví dụ 120 + 130 xanh |
+| 1 | Migration cột `tab_stock_doc_line.lot_source`, enum `LotSource`. `stock/lot_service.py`: `ensure_lots` (chuẩn hóa, giao dịch ngắn, bắt trùng khóa, 409), `lot_pick_order`, `fill_lots_by_expiry` (08 mục 4.1) gọi cuối `create_doc`, `update_doc` và lúc xác nhận; ba đường `/api/stock/lots`, quyền theo 08 mục 7.2 | Backend | **Xong 21/12/2026** (cụm A): migration `stock827`, `lot_controller.py`, chia lại ở đường xác nhận; 20 bài `test_kho_lo_chon_theo_han_cr810.py` xanh |
 | 2 | Nhận hàng ĐMH: `ReceiptIn.lots`, bước 1b, `_create_receipt_doc` nhiều dòng, `summarize_deliveries` gom theo phiếu, `correct_receipt` sửa từng lô, `receiving_serializer` trả `shelf_life_days` | Backend | NT-59, NT-60 và ba bài màn Nhận hàng xanh |
 | 3 | `/balances` thêm `exp_date`, `order=expiry`; KB05 hai lọc, nối ngoài, chi tiết lô | Backend | NT-72 và bài thứ tự gợi ý xanh |
 | 4 | Kiểm kê: dòng lô lạ có giá bình quân. Nạp tồn đầu kỳ: ba cột lô, tạo lô ở `apply_opening` | Backend | Bài kiểm kê xanh; chạy thử chế độ chỉ in ra đúng lô |

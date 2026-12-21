@@ -114,6 +114,27 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-lo-cum-a-may-chon-lo | Kho: máy tự chọn lô hạn gần nhất khi xuất, ba đường lô
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Lập trình cụm lô đầu tiên theo thiết kế 08 bản 0.4 (luật tạm, chờ phòng Sản xuất trả lời câu 9.1 vòng 3). Dòng phiếu kho có thêm cột **nguồn lô** (chưa chọn, người chọn, máy chọn). Phiếu xuất, phiếu chuyển và dòng giảm tồn gõ tay của phiếu điều chỉnh mà dòng chưa chọn lô thì lúc lưu máy lấy lô còn hạn gần nhất trước, rồi lô không hạn, rồi tồn không lô, lô hết hạn sau cùng; cần nhiều lô thì tách thành nhiều dòng, mỗi dòng một lô (bỏ đơn vị giao dịch khi tách, chia số yêu cầu và tiền bán đúng tổng). Người đã chọn lô, chọn *không lô*, dòng trả nhà cung cấp (lấy lô dòng gốc), dòng đếm, phiếu tự sinh và phiếu nhận chuyến thì máy không đụng. Lưu lại không tách lại; đổi kho hay công ty của phiếu thì máy chọn lại. Lúc bấm xác nhận, nhóm dòng máy chọn có lô không còn đủ hàng thì máy chia lại theo tồn mới nhất trước khi ghi sổ, nên chỉ bị chặn khi tổng tồn không đủ. Thêm ba đường `/api/stock/lots`: gợi ý số lô không kèm tồn (chỉ lô đã có sổ hoặc do chính người gọi tạo), tìm hoặc tạo lô (giao dịch ngắn, bắt trùng khóa, 409), sửa lô (quyền tồn kho ghi phủ mọi pháp nhân đang giữ hàng của lô, trùng số lô thì 409 kèm hướng gộp, ghi nhật ký). Mọi luật chọn lô nằm trong `lot_service.py` để đổi nhanh khi phòng Sản xuất trả lời khác.
+Còn lại: cụm B nhận hàng ĐMH nhiều lô, cụm C tồn theo hạn và KB05, kiểm kê, nạp tồn đầu kỳ, cụm D giao diện; cụm seri.
+Mã nguồn: backend/app/modules/stock (lot_service.py, lot_controller.py, doc_service.py, controller.py, model.py, schema.py), backend/app/core/stock_codes.py, backend/app/main.py, backend/migrations/versions/stock827_nguon_lo_dong_phieu.py, frontend-v2/src/shared/constants/statuses.ts, doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md, doc/erp/kho/plans/261221-lo-han-dung-so-seri/plan.md
+Kiểm: test/backend/test_kho_lo_chon_theo_han_cr810.py (20 bài) và bộ bài kho, bài canh chung; ruff; kiem_tai_lieu 0 lỗi mới
+
+## bao-CR-810-lo-han-dung-so-seri-thiet-ke-04 | Kho: thiết kế lô bản 0.4, máy tự chọn lô hạn gần nhất (tạm)
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Chủ dự án chốt câu lô ngày 21/12, chọn A: xuất kho mà dòng không chọn lô thì máy tự lấy lô có hạn dùng gần nhất, ghi rõ là máy chọn, người xuất đổi được. Luật tạm, chờ phòng Sản xuất xác nhận câu 9.1 vòng 3. Thiết kế 08 lên bản 0.4: bỏ quyết định *không tự tách dòng*, thêm cột nguồn lô, bảng luật chọn lô ở mục 4.1, một dòng cần hai lô thì tách hai dòng (lý do: sổ, tồn, giá vốn, luật 7, phiếu hủy, mẫu in đều đi theo một lô một dòng). Tệp 01 mục 4.3 sửa hai dòng kèm ghi chú đổi.
+Mã nguồn: doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md, doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md, doc/erp/kho/plans/261221-lo-han-dung-so-seri/plan.md, doc/erp/kho/README.md
+Kiểm: kiem_tai_lieu 0 lỗi mới
+
 ## bao-CR-810-hop-nhan-chuyen-va-hao-hut-danh-sach | Kho: hộp nhận chuyến ghi Dùng được, danh sách ghi số hao hụt của chuyến (tiếp N3, N9)
 - status: xong
 - date: 2026-12-21

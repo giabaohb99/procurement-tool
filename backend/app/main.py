@@ -57,6 +57,7 @@ from app.modules.legal_name import references as _legal_references  # noqa: F401
 from app.modules.bom import references as _bom_references  # noqa: F401  duoc-CR-814: sổ chặn xóa của định mức
 from app.modules.product_supplier_code import references as _psc_references  # noqa: F401  duoc-CR-815: sổ chặn xóa đơn vị bên họ của cặp mã
 from app.modules.stock.controller import router as stock_router
+from app.modules.stock.lot_controller import router as stock_lot_router
 from app.modules.stock.po_lines_controller import router as stock_po_lines_router
 from app.modules.catalog.keeper_controller import router as warehouse_keeper_router
 from app.modules.goods_receipt.receiving_controller import router as goods_receiving_router
@@ -512,6 +513,7 @@ app.include_router(product_price_quote_router)  # duoc-CR-784: báo giá
 app.include_router(inventory_router)
 app.include_router(stock_po_lines_router)   # bao-CR-810: ô chọn Theo ĐMH của phiếu kho
 app.include_router(stock_router)   # bao-CR-810: phiếu kho của Kho sản xuất
+app.include_router(stock_lot_router)   # bao-CR-810: gợi ý, tạo, sửa lô (thiết kế 08 mục 4)
 app.include_router(goods_receiving_router)   # bao-CR-810: thủ kho nhận hàng theo ĐMH
 app.include_router(stock_report_router)   # bao-CR-810: loại nhập xuất, tồn kho
 app.include_router(stock_warehouse_router)   # bao-CR-810 phần A: cây kho ba cấp, bảng tồn kho vật lý, Kho tổng

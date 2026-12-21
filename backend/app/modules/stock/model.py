@@ -154,6 +154,8 @@ class StockDocLine(Base, AuditMixin):
     brand_id: Mapped[int | None] = _fk("tab_product_brand.id", nullable=True)     # thương hiệu sở hữu tồn; NULL = chưa có thương hiệu
     condition: Mapped[int] = mapped_column(SmallInteger, default=1)               # `StockCondition`
     lot_id: Mapped[int | None] = _fk("tab_stock_lot.id", nullable=True)
+    #  Ai chọn lô (`LotSource`, 08-lo-han-dung-so-seri mục 4.1): 0 chưa chọn, 1 người chọn, 2 máy chọn theo hạn (luật tạm).
+    lot_source: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     owner_type: Mapped[int] = mapped_column(SmallInteger, default=1)              # `StockOwner`
     owner_id: Mapped[int] = mapped_column(BigInteger, default=0)                  # trỏ nhiều loại bảng: không khóa ngoài
     #  Ba cột `to_*` chỉ dùng cho phiếu chuyển, luôn ghi giá trị đích thật.

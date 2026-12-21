@@ -407,6 +407,13 @@ export const LEGAL_SUPPLY_MODE: readonly StatusOption[] = [
   {"value": "2", "label": "Mua thành phẩm", "sort_order": 2, "is_terminal": false, "is_exception": false},
 ]
 
+/** Nguồn lô của dòng phiếu */
+export const LOT_SOURCE: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa chọn", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Người chọn", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Máy chọn", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
 /** Xu hướng chi phí bao bì */
 export const PACKAGING_COST_TREND: readonly StatusOption[] = [
   {"value": "1", "label": "Tăng", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -1163,6 +1170,13 @@ export const LEGAL_SUPPLY_MODE_CODE = {
   BOUGHT_FINISHED: 2,
 } as const
 
+/** Nguồn lô của dòng phiếu — khóa → mã gửi lên backend. */
+export const LOT_SOURCE_CODE = {
+  NONE: 0,
+  USER: 1,
+  AUTO: 2,
+} as const
+
 /** Xu hướng chi phí bao bì — khóa → mã gửi lên backend. */
 export const PACKAGING_COST_TREND_CODE = {
   UP: 1,
@@ -1623,6 +1637,7 @@ export const STATUS_SETS = {
   legal_party_role: LEGAL_PARTY_ROLE,
   legal_relation: LEGAL_RELATION,
   legal_supply_mode: LEGAL_SUPPLY_MODE,
+  lot_source: LOT_SOURCE,
   packaging_cost_trend: PACKAGING_COST_TREND,
   packaging_cost_warning: PACKAGING_COST_WARNING,
   packaging_role: PACKAGING_ROLE,

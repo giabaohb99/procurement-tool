@@ -191,6 +191,13 @@ class ReceiptDeltaState(IntEnum):
     SKIPPED = 3      # bỏ qua
 
 
+class LotSource(IntEnum):
+    """Ai chọn lô của dòng phiếu (08-lo-han-dung-so-seri mục 4.1). Máy chọn là luật TẠM, chờ câu 9.1 vòng 3."""
+    NONE = 0         # chưa chọn
+    USER = 1         # người chọn
+    AUTO = 2         # máy chọn theo hạn dùng gần nhất
+
+
 WAREHOUSE_TYPE_LABELS = {
     WarehouseType.UNSET: "Chưa phân loại",
     WarehouseType.COMPANY: "Nhà máy",
@@ -313,6 +320,11 @@ RECEIPT_DELTA_STATE_LABELS = {
     ReceiptDeltaState.DONE: "Xong",
     ReceiptDeltaState.SKIPPED: "Bỏ qua",
 }
+LOT_SOURCE_LABELS = {
+    LotSource.NONE: "Chưa chọn",
+    LotSource.USER: "Người chọn",
+    LotSource.AUTO: "Máy chọn",
+}
 
 
 def _set(name: str, title: str, labels: dict) -> CodeSet:
@@ -340,6 +352,7 @@ PO_SYNC_MODE_SET = _set("po_sync_mode", "Phiếu kho theo ĐMH", PO_SYNC_MODE_LA
 RECEIPT_DELTA_DIRECTION_SET = _set("receipt_delta_direction", "Chiều phần chênh số nhận", RECEIPT_DELTA_DIRECTION_LABELS)
 RECEIPT_DELTA_CAUSE_SET = _set("receipt_delta_cause", "Lý do phần chênh số nhận", RECEIPT_DELTA_CAUSE_LABELS)
 RECEIPT_DELTA_STATE_SET = _set("receipt_delta_state", "Trạng thái phần chênh số nhận", RECEIPT_DELTA_STATE_LABELS)
+LOT_SOURCE_SET = _set("lot_source", "Nguồn lô của dòng phiếu", LOT_SOURCE_LABELS)
 
 #  Kho loại này không cho chọn ở yêu cầu mua hàng, đơn mua hàng. Plan mục 4.4: ô chọn chỉ hiện kho vật lý; hàng nhập khẩu
 #  nhận ở Kho cảng là việc của bước NHẬN (thủ kho đổi kho con lúc nhận), ĐMH vẫn mang kho đích (plan 4.6).

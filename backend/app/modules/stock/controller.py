@@ -17,7 +17,7 @@ from app.core.database import get_db
 from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
-from . import (approval_bridge, count_service, doc_service, notify_service, po_receipt_sync, posting_service,
+from . import (approval_bridge, count_service, doc_service, lot_service, notify_service, po_receipt_sync, posting_service,
                receipt_split_service, rules, scope_guard, transit_service)
 from app.core.stock_codes import StockDocStatus, StockDocType, StockPrintTemplate, TransferKind
 
@@ -549,6 +549,10 @@ def confirm_stock_doc(doc_id: int, data: StockDocConfirm, background_tasks: Back
     actual = {ln.line_id: (ln.qty, ln.entry_qty) for ln in data.lines} if data.lines else None
     #  Đọc người dùng TRƯỚC commit (bản rà phần A, C1): sau commit đọc `user.id` là một câu SELECT, ở MySQL lập ảnh đọc trước khóa.
     actor_id, may_backdate = user.id, _may_backdate(db, user)
+    if actual is None:
+        #  08 mục 4.1 (luật tạm): dòng máy chọn lô mà lô không còn đủ thì chia lại theo tồn mới nhất, ghi cùng lần commit dưới
+        #  đây (phiếu vẫn là nháp nếu xác nhận bị chặn). Có ô *Thực xuất* thì không chia lại: số gửi lên trỏ đúng id dòng đang có.
+        lot_service.refresh_auto_lots(db, doc_id)
     db.commit()      # đóng giao dịch đọc: hàm xác nhận phải bắt đầu ở một giao dịch mới để thấy dữ liệu mới nhất
     if split:
         result = receipt_split_service.split_and_post(db, doc_id, actor_id, acknowledged=data.acknowledged,

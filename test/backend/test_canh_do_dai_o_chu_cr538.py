@@ -79,6 +79,8 @@ TARGETS: dict[str, list[str]] = {
     **{f"stock.{n}": ["catalog.Warehouse"] for n in ("_SiteContact", "SiteCreate", "SiteUpdate", "SiteSubIn", "SubCreate",
                                                       "SubUpdate")},
     "stock.NewDeliveryIn": ["purchase_order.PODelivery"],
+    #  bao-CR-810 cụm lô (08 mục 4): tạo, sửa lô ghi `tab_stock_lot`.
+    "stock.LotCreateIn": ["StockLot"], "stock.LotPatchIn": ["StockLot"],
     #  bao-CR-810: số gốc của ba ô nhận hàng (so với số đang lưu của lần giao); gán thủ kho cho kho.
     "purchase_order.DeliveryBase": ["PODelivery"],
     "catalog.KeeperIn": ["WarehouseKeeper"],

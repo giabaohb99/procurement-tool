@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.product_codes import STOCK_CONDITION_LABELS
 from app.core.stock_codes import (STOCK_DOC_STATUS_LABELS, STOCK_DOC_TYPE_LABELS, STOCK_OWNER_LABELS, SUB_KIND_TO_DEFECT,
-                                  TRANSFER_KIND_LABELS, PoSyncMode, StockDocStatus, StockDocType, StockSourceType,
+                                  TRANSFER_KIND_LABELS, LotSource, PoSyncMode, StockDocStatus, StockDocType, StockSourceType,
                                   SubWarehouseKind, TransferKind, WarehouseLevel)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Unit, Warehouse
@@ -21,6 +21,7 @@ from app.modules.company.model import Company
 from app.modules.product.model import Product, ProductBrand
 from app.modules.supplier.model import Supplier
 
+from . import lot_service
 from .model import StockDoc, StockDocLine, StockLot, StockReason
 
 DRAFT_CODE_PREFIXES = {int(StockDocType.RECEIPT): "PN", int(StockDocType.ISSUE): "PX", int(StockDocType.TRANSFER): "PC",
@@ -206,6 +207,7 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
                 #  Gửi lại đúng ô bên nhận cũ (biểu mẫu giữ nguyên ô không hiển thị) vẫn là *đang theo bên gửi* (bản rà vòng 4 N4-2).
                 if getattr(line, dst) is None or (before[dst] == before[src] and values.get(dst, before[dst]) == before[dst]):
                     setattr(line, dst, getattr(line, src))
+        _apply_lot_source(line, values, before["lot_id"], is_new)
         defaults = {"condition": 1, "owner_type": 1, "owner_id": 0, "source_line_id": 0, "qty": Decimal("0"),
                     "entry_factor": Decimal("1"), "note": ""}
         for key, default in defaults.items():
@@ -232,6 +234,21 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         from app.modules.attachment.service import delete_attachments_for
 
         delete_attachments_for(db, [("stock_doc_line", line.id) for line in dropped], commit=False)
+
+
+def _apply_lot_source(line: StockDocLine, values: dict, old_lot_id: int | None, is_new: bool) -> None:
+    """Ai chọn lô (08 mục 4, 4.1). Gửi `lot_source` thì theo đó (chọn *Không lô* là người chọn). Không gửi: dòng mới có lô là
+    người chọn; dòng đang có đổi lô thì là người chọn, xóa lô thì về *chưa chọn* để máy chọn lại; không đổi lô thì giữ."""
+    sent = values.get("lot_source")
+    if sent is not None:
+        source = int(sent)
+    elif is_new or ("lot_id" in values and values["lot_id"] != old_lot_id):
+        source = int(LotSource.USER) if line.lot_id is not None else int(LotSource.NONE)
+    else:
+        source = int(line.lot_source or 0)
+    if source == int(LotSource.AUTO) and line.lot_id is None:
+        source = int(LotSource.NONE)        # *máy chọn* mà không có lô là dữ liệu hỏng: cho máy chọn lại
+    line.lot_source = source
 
 
 def _apply_count_mode(doc: StockDoc, line: StockDocLine, values: dict, is_new: bool, where: str) -> None:
@@ -344,6 +361,8 @@ def create_doc(db: Session, data: dict, actor_id: int, *, from_receive: bool = F
     route_via_transit(db, doc, frozenset(values), from_receive=from_receive)
     apply_sub_conditions(db, doc)
     apply_transfer_kind(db, doc)
+    if not from_receive:
+        lot_service.fill_lots_by_expiry(db, doc)
     _refresh_counts(db, doc)
     return doc
 
@@ -377,7 +396,7 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
             raise HTTPException(400, "Công ty, kho và ngày của phiếu không được để trống")
     _check_header(db, values)
     old_key = (int(doc.source_type or 0), int(doc.reason_id or 0))
-    previous_warehouse_id = doc.warehouse_id
+    previous_warehouse_id, previous_company_id = doc.warehouse_id, doc.company_id
     reason_changed = "reason_id" in values and int(values["reason_id"] or 0) != int(doc.reason_id or 0)
     for key, value in values.items():
         setattr(doc, key, value)
@@ -395,6 +414,9 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
     route_via_transit(db, doc, frozenset(values))
     apply_sub_conditions(db, doc)   # đổi kho cũng đổi tình trạng theo loại kho con mới
     apply_transfer_kind(db, doc)
+    if doc.warehouse_id != previous_warehouse_id or doc.company_id != previous_company_id:
+        lot_service.reset_auto_lots(db, doc)      # lô máy chọn ở kho cũ không còn đúng: chọn lại ở kho mới
+    lot_service.fill_lots_by_expiry(db, doc)
     _refresh_counts(db, doc)     # đổi ngày, kho, công ty cũng làm tồn sổ của dòng đếm đổi theo
     return doc
 
@@ -860,7 +882,10 @@ def serialize_doc(db: Session, doc: StockDoc, show_value: bool, hide_stock: bool
     products = {p.id: p for p in db.query(Product).filter(Product.id.in_({ln.product_id for ln in lines})).all()} if lines else {}
     units = _names(db, Unit, {u for ln in lines for u in (ln.unit_id, ln.entry_unit_id)})
     brands = _names(db, ProductBrand, {b for ln in lines for b in (ln.brand_id, ln.to_brand_id)})
-    lots = _names(db, StockLot, {lot for ln in lines for lot in (ln.lot_id, ln.to_lot_id)}, "lot_no")
+    lot_ids = {lot for ln in lines for lot in (ln.lot_id, ln.to_lot_id) if lot}
+    lot_rows = {r.id: r for r in db.query(StockLot.id, StockLot.lot_no, StockLot.exp_date)
+                .filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else {}
+    lots = {k: r.lot_no for k, r in lot_rows.items()}
     out_lines = []
     for ln in lines:
         item = {c.name: getattr(ln, c.name) for c in StockDocLine.__table__.columns}
@@ -873,6 +898,7 @@ def serialize_doc(db: Session, doc: StockDoc, show_value: bool, hide_stock: bool
             "to_brand_name": brands.get(ln.to_brand_id, ""),
             "lot_no": lots.get(ln.lot_id, ""),
             "to_lot_no": lots.get(ln.to_lot_id, ""),
+            "exp_date": lot_rows[ln.lot_id].exp_date if ln.lot_id in lot_rows else None,   # hạn dùng của lô (08 mục 4)
             "condition_label": _CONDITION_LABELS.get(int(ln.condition or 0), ""),
             "to_condition_label": _CONDITION_LABELS.get(int(ln.to_condition or 0), ""),
             "owner_type_label": _OWNER_LABELS.get(int(ln.owner_type or 0), ""),

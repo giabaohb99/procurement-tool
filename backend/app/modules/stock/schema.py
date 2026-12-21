@@ -30,6 +30,7 @@ class StockDocLineIn(BaseModel):
     brand_id: RefId | None = None
     condition: int = Field(1, ge=1, le=4)
     lot_id: RefId | None = None
+    lot_source: int | None = Field(None, ge=0, le=2)   # `LotSource`; bỏ trống thì máy suy từ việc đổi lô (08 mục 4.1)
     owner_type: int = Field(1, ge=1, le=3)
     owner_id: ZeroId = 0
     to_brand_id: RefId | None = None

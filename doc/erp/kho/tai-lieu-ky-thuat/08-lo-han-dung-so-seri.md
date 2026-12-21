@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 0.4 | 21/12/2026 | NSU209 (Agent 5, A1 Điều phối giao) | Hiệu lực để lập trình. Theo hai quyết định của chủ dự án ngày 21/12 (mục 10) và [biên bản rà](../kiem-thu/261221-ra-thiet-ke-lo-han-dung-so-seri.md). Máy tự chọn lô khi xuất là luật **tạm**, chờ phòng Sản xuất trả lời câu 9.1 vòng 3 | bao-CR-810 |
 
-Tệp này là **thiết kế, chưa lập trình**. Lô, hạn dùng và số seri làm trong **một đợt**.
+Tệp này là **thiết kế**; cụm lô phần máy chủ (cột `lot_source`, `lot_service.py`, ba đường `/lots`) đã lập trình 21/12/2026, các cụm còn lại theo [plan](../plans/261221-lo-han-dung-so-seri/plan.md). Lô, hạn dùng và số seri làm trong **một đợt**.
 
 Tệp đi cùng:
 - [01 cơ sở dữ liệu sổ kho](01-co-so-du-lieu-so-kho.md): mục 4.3 bảng lô (dòng *Phiếu xuất* đã sửa theo bản 0.4); luật 6, 7, 10, 14.
@@ -198,7 +198,7 @@ khác tự xếp lô.
 | | |
 |---|---|
 | **Gọi ở đâu** | **Cuối** `create_doc` và `update_doc` (`stock/doc_service.py`): sau `apply_reason_bins`, `route_via_transit`, `apply_sub_conditions`, `apply_transfer_kind`, trước `_refresh_counts`. Lúc này kho của phiếu đã là **ngăn đi** và tình trạng hàng đã đúng; gọi sớm hơn thì kho còn là kho vật lý, hỏi tồn theo lô ra 0 (biên bản rà C1) |
-| **Gọi lại lúc xác nhận** | `post_stock_doc` gọi `fill_lots_by_expiry(..., refresh=True)` trước khi giành phiếu: dòng `lot_source = 2` của cùng một mã, thương hiệu, tình trạng, chủ hàng được gộp lại rồi chia lại theo tồn mới nhất. Phiếu bị chặn thì lùi cả lần chia lại cùng giao dịch |
+| **Gọi lại lúc xác nhận** | Đường xác nhận (`stock/controller.py`, `confirm_stock_doc`) gọi `lot_service.refresh_auto_lots` trong giao dịch đọc, trước lần `commit` mở giao dịch xác nhận (hàm xác nhận phải bắt đầu giao dịch mới để thấy dữ liệu mới nhất, luật đầu `posting_service.py`). Nhóm dòng `lot_source = 2` cùng mã, thương hiệu, tình trạng, chủ hàng mà có lô không còn đủ hàng thì gộp lại rồi chia lại theo tồn mới nhất; nhóm còn đủ thì giữ nguyên dòng. Lần chia lại được ghi kể cả khi xác nhận sau đó bị chặn (phiếu vẫn là nháp, dòng đã theo tồn mới). Gửi ô *Thực xuất* (`lines`) thì không chia lại vì số gửi lên trỏ đúng id dòng đang có |
 | **Loại phiếu** | Phiếu nháp loại xuất, chuyển; dòng giảm tồn gõ tay của phiếu điều chỉnh (`qty < 0`, không phải dòng đếm) |
 | **Dòng được xét** | `lot_id` trống **và** `lot_source = 0` |
 | **Không xét** | Phiếu `is_auto`. Phiếu lập từ đường nhận chuyến (`from_receive`). Dòng đếm (`counted_qty` có số). Dòng `lot_source = 1`. Dòng có `ref_line_id` (trả nhà cung cấp): lấy lô của dòng gốc, `lot_source = 1` |
@@ -430,6 +430,7 @@ ràng buộc.* Áp vào thiết kế:
 | Thứ tự: còn hạn, không hạn, không lô, hết hạn | 4.1 |
 | Một dòng hai lô tách hai dòng | 4.1 |
 | Bỏ nút *Chia theo hạn gần trước* (máy đã chia) | 3.3, 11.2 |
+| Lúc lập trình cụm lô (21/12): chia lại lúc xác nhận đặt ở đường xác nhận, trong giao dịch đọc trước `commit`, không ở `post_stock_doc` (giữ luật giao dịch mới của hàm xác nhận); hàm tên `refresh_auto_lots` | 4.1 |
 | Sửa tệp 01 mục 4.3 dòng *Phiếu xuất sinh từ đơn* | Tệp 01 |
 | Quyết định 3 thay bằng quyết định 8 | 10 |
 
