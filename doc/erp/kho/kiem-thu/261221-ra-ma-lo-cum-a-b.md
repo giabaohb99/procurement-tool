@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.6 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.7 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -14,6 +14,7 @@ Bản 0.6 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phả
 7. [Giao diện nhận hàng nhiều lô](#7-giao-diện-nhận-hàng-nhiều-lô)
 8. [Cụm C: tồn theo hạn, KB05, giá dòng đếm lô lạ, nạp tồn đầu kỳ](#8-cụm-c-tồn-theo-hạn-kb05-giá-dòng-đếm-lô-lạ-nạp-tồn-đầu-kỳ)
 9. [Cụm D: giao diện lô trên phiếu kho và KB05](#9-cụm-d-giao-diện-lô-trên-phiếu-kho-và-kb05)
+10. [Việc chờ rà ngày 22/12](#10-việc-chờ-rà-ngày-2212)
 
 ## 1. Phạm vi và cách rà
 
@@ -278,3 +279,17 @@ cột hạn dùng ở màn tồn theo kho, `GET /api/stock/lots/{id}`, `exp_date
   *không lô* khi bật lọc không mở).
 - Kiểm: vitest phân hệ kho 81 tệp, 1.088 đạt và 1 bài *chờ sửa* (D1); typecheck 0; eslint tệp mới 0; máy chủ
   `test_kho_lo_cum_c_cr810.py`, `test_kho_ba_cap_cr810.py`, `test_kho_lo_ra_ma_cum_c_cr810.py` 34 đạt.
+
+## 10. Việc chờ rà ngày 22/12
+
+Cuối ngày 21/12 mọi bài kiểm đã chạy xong, không còn bài chạy dở. Các việc dưới đây chờ người viết mã đẩy rồi mới rà:
+
+| # | Việc | Chờ ai | Rà theo |
+|---|---|---|---|
+| 1 | D1 kiểm lại: hộp *Tạo lô* gửi `supplier_id` = nhà cung cấp của phiếu, gợi ý lô lọc theo nhà cung cấp | Agent 5 báo sửa | Bỏ `.fails` ở `stock-lot-picker.review.test.tsx`, bài phải xanh; cập nhật mục 9 |
+| 2 | Máy chủ seri cụm 6–7 (hai bảng seri, `serial_service`: tách chữ dán, dải số, `serial_nos` trên dòng phiếu và `ReceiptIn`, lưu nháp) | Agent 5 đẩy | `hop-dong-api-seri.md` mục 8.3: P1, P4, P5, N2, N3, N4 |
+| 3 | Máy chủ seri cụm 8 (xác nhận, hủy, luật 41, 42, nhận chuyến đi đường) | Agent 5 đẩy | P2, P3, N1, N7 |
+| 4 | Máy chủ seri cụm 9 (`/api/stock/serials`: tìm, lịch sử, parse; nạp tồn đầu kỳ cột seri) | Agent 5 đẩy | N5, N6 |
+| 5 | Giao diện ô seri trên dòng phiếu kho | Agent 2 đẩy | P4 (không gửi là giữ, `[]` là xóa), P5 (trần 20.000), P2 (chỉ phần dùng được mang seri) |
+
+Mỗi việc rà xong ghi thêm một mục vào biên bản này (bản 0.8 trở đi) và báo A1.
