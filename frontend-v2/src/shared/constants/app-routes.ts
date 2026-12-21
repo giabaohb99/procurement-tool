@@ -63,6 +63,8 @@ export const appRoutes = {
     totalStock: '/inventory/total',
     stockLookup: '/inventory/lookup',
     stockItems: '/inventory/items',
+    /** Tra số seri (bao-CR-810 cụm seri, thiết kế 08 mục 3.6): seri đang ở kho nào, đã xuất cho ai. */
+    stockSerials: '/inventory/serials',
     /** Chi tiết một mã; `siteId` bỏ trống = đang xem Kho tổng. */
     stockItem: (productCode: string, siteId?: number | null) =>
       `/inventory/items/${encodeURIComponent(productCode)}${siteId ? `?site_id=${siteId}` : ''}`,

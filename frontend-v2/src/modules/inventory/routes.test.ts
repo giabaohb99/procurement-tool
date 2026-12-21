@@ -35,6 +35,7 @@ describe('inventory module menu (bao-CR-810)', () => {
       '/inventory/total',
       '/inventory/lookup',
       '/inventory/items',
+      '/inventory/serials',
       '/inventory/reports',
       '/inventory/ledger',
     ])
@@ -48,6 +49,13 @@ describe('inventory module menu (bao-CR-810)', () => {
       expect(canAccessRoute(inventoryModule, path, docOnly)).toBe(false)
       expect(canAccessRoute(inventoryModule, path, stockOnly)).toBe(true)
     }
+  })
+
+  //  Cụm seri (bao-CR-810): màn Số seri theo `stock.read`, người chỉ có `stock_doc` không vào.
+  it('guards the serial page by stock', () => {
+    expect(canAccessRoute(inventoryModule, '/inventory/serials', allowRead('stock'))).toBe(true)
+    expect(canAccessRoute(inventoryModule, '/inventory/serials', allowRead('stock_doc', 'goods_receipt'))).toBe(false)
+    expect(inventoryModule.routes.map((route) => route.path)).toContain('/inventory/serials')
   })
 
   it('registers a route for the ledger, the report list and a single report', () => {
@@ -66,6 +74,7 @@ describe('inventory module menu (bao-CR-810)', () => {
       ['Tồn kho', 'Kho tổng', false],
       ['Tồn kho', 'Tồn kho', false],
       ['Tồn kho', 'Chi tiết một mã', true],
+      ['Tồn kho', 'Số seri', false],
       ['Kiểm soát', 'Báo cáo kho', false],
       ['Kiểm soát', 'Sổ giao dịch', true],
       ['Thiết lập', 'Danh mục kho', false],

@@ -7,6 +7,7 @@ import {
   ListTree,
   PackageCheck,
   PackageSearch,
+  ScanBarcode,
   Warehouse,
 } from 'lucide-react'
 
@@ -82,6 +83,15 @@ export const inventoryModule: ErpModule = {
       path: appRoutes.inventory.stockItems,
       entity: 'stock',
       hidden: true,
+      group: 'Tồn kho',
+    },
+    {
+      //  Cụm seri (bao-CR-810, thiết kế 08 mục 3.6): tra seri đang ở kho nào, đã xuất cho ai; quyền `stock.read` (hợp đồng seri
+      //  mục 4), không thêm khóa.
+      label: 'Số seri',
+      path: appRoutes.inventory.stockSerials,
+      icon: ScanBarcode,
+      entity: 'stock',
       group: 'Tồn kho',
     },
     {
@@ -206,6 +216,13 @@ export const inventoryModule: ErpModule = {
       path: `${appRoutes.inventory.stockItems}/:productCode`,
       lazy: async () => ({
         Component: (await import('./pages/stock-item-page')).StockItemPage,
+      }),
+    },
+    {
+      //  Màn Số seri (bao-CR-810 cụm seri).
+      path: appRoutes.inventory.stockSerials,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-serial-list-page')).StockSerialListPage,
       }),
     },
     {

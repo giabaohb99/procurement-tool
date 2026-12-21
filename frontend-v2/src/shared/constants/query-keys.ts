@@ -681,6 +681,10 @@ export const queryKeys = {
     //  Lô đã có của mã theo NCC của đơn (G1): nằm dưới `receivingAll` để ghi lần nhận xong lô mới hiện trong gợi ý.
     receivingLots: (productId: number, supplierCode: string, q = '') =>
       ['inventory', 'receiving', 'lots', productId, supplierCode, q] as const,
+    //  Số seri (bao-CR-810 cụm seri, `hop-dong-api-seri.md`): tra seri và lịch sử một seri.
+    stockSerialsAll: () => ['inventory', 'serials'] as const,
+    stockSerials: (params: Record<string, unknown>) => ['inventory', 'serials', 'list', params] as const,
+    stockSerialHistory: (id: number) => ['inventory', 'serials', 'history', id] as const,
     //  Thủ kho của một kho vật lý (bao-CR-810 cụm b, `/api/stock/sites/{id}/keepers`), gồm dòng gán cũ còn ở kho con.
     siteKeepers: (siteId: number) => ['inventory', 'site-keepers', siteId] as const,
     //  Ba màn tồn của mô hình kho ba cấp (bao-CR-810 phần C): Kho tổng, Tồn kho, Chi tiết một mã.

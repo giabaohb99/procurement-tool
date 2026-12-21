@@ -113,6 +113,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-seri-gd-2 | Seri: màn tra Số seri và lịch sử
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Màn mới *Số seri* (menu Kho, nhóm Tồn kho, đường `/inventory/serials`, quyền `stock.read`, không thêm khóa) theo hợp đồng seri mục 4, 5. Gõ đúng số hay đầu số (`GET /api/stock/serials?q=`), lọc trạng thái Trong kho / Đã ra khỏi kho / Chưa nhập; mỗi dòng có seri, mã hàng, lô, nơi đang ở (kho vật lý và ngăn khi còn trong kho), lần đi gần nhất (số phiếu, ngày, đối tác). Bấm dòng mở hộp lịch sử (`GET /api/stock/serials/{id}/history`): ngày, phiếu (mở được khi có `stock_doc.read`), loại phiếu, hàng đi từ đâu tới đâu, đối tác, người lập; phiếu hủy và phiếu đã bị hủy có ghi chú. Màn nói rõ sổ seri ghi theo phiếu gần nhất có ghi seri. Chờ máy chủ cụm 9 của Agent 5 mới có dữ liệu.
+Còn lại của giao diện seri (làm tiếp 22/12): ô seri trên dòng phiếu kho theo P1, P3, P4 của bản rà hợp đồng (ẩn ở dòng kiểm kê và kho chưa bật sổ, hiện seri ở chi tiết phiếu); hộp chọn seri khi xuất, chuyển. Hộp nhận chuyến không có ô seri (P2). Chưa lên dev, đợi máy chủ cụm 6–7.
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-serial-list-page.tsx`, `components/serial-history-dialog.tsx`, `hooks/use-stock-serials.ts`, `config/serial-status.ts`, `utils/serial-display.ts`, `routes.tsx`, `frontend-v2/src/shared/constants/app-routes.ts`, `query-keys.ts` và các bài `*.test.*` cùng tên
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory + app/router + shared/constants + shared/notifications 91 tệp, 1245 bài đạt (1 bài it.fails có sẵn); kiem_tai_lieu 0 mới.
+
+---
 ## bao-CR-810-seri-gd-1 | Seri: hộp nhập seri ở Ghi lần nhận
 - status: xong
 - date: 2026-12-21
