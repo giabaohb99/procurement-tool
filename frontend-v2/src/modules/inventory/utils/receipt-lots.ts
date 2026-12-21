@@ -64,6 +64,42 @@ export function findExistingLot(lotNo: string, lots: readonly ExistingLot[]): Ex
   return (key && lots.find((lot) => lot.lot_no.trim().toLowerCase() === key)) || null
 }
 
+/** Máy chủ trả tối đa chừng này lô gợi ý (`LIST_LIMIT` ở `lot_controller.py`). */
+export const LOT_SUGGEST_LIMIT = 50
+
+/**
+ * G1a (biên bản rà G1): danh sách gợi ý đã chạm trần thì có thể sót lô của mã nhiều lô; khi đó hỏi thêm máy chủ theo số lô đang
+ * gõ. Chưa chạm trần thì danh sách đã đủ, không hỏi thêm (trả chuỗi rỗng).
+ */
+export function lotSearchKeyword(baseLots: readonly ExistingLot[], typed: string): string {
+  return baseLots.length >= LOT_SUGGEST_LIMIT ? typed.trim() : ''
+}
+
+/** Gộp lô hỏi thêm vào danh sách gợi ý, bỏ lô trùng (theo id), giữ thứ tự danh sách gốc trước. */
+export function mergeLots(base: readonly ExistingLot[], more: readonly ExistingLot[]): ExistingLot[] {
+  if (!more.length) return [...base]
+  const seen = new Set(base.map((lot) => lot.id))
+  return [...base, ...more.filter((lot) => !seen.has(lot.id))]
+}
+
+/**
+ * Lô hỏi thêm về SAU khi đã gõ xong số lô (G1a, chờ debounce): điền sẵn hai ngày cho dòng đang trùng lô cũ mà còn trống ngày,
+ * như lúc gõ (`withLotNo`). Không dòng nào đổi thì trả `null` để khỏi gọi `onChange` vô ích.
+ */
+export function fillFromLots(rows: readonly ReceiptLotRow[], lots: readonly ExistingLot[]): ReceiptLotRow[] | null {
+  let changed = false
+  const next = rows.map((row) => {
+    if (row.filledFrom || !findExistingLot(row.lotNo, lots)) return row
+    const filled = withLotNo(row, row.lotNo, lots)
+    if (filled.filledFrom) {
+      changed = true
+      return filled
+    }
+    return row
+  })
+  return changed ? next : null
+}
+
 /**
  * Gõ số lô (G1, thiết kế 08 mục 3.1): trùng lô cũ mà dòng chưa có ngày thì điền sẵn hai ngày của lô đó. Gõ tiếp sang số khác
  * mà hai ngày vẫn là ngày vừa điền thì xóa lại, để lô mới không mang nhầm ngày của lô cũ.

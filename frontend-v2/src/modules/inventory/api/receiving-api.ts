@@ -42,10 +42,13 @@ export const receivingApi = {
     apiGet<{ items: ReceivingDeliveryLogEntry[] }>(`${BASE}/deliveries/${deliveryId}/log`),
   /**
    * Lô đã có của mã, chỉ của NCC trên đơn (`supplier_code`, đúng khóa lô của lần nhận). Gợi ý thôi nên gọi `_silent`: thiếu
-   * quyền hay lỗi mạng thì ô số lô vẫn gõ tay được, không bật toast.
+   * quyền hay lỗi mạng thì ô số lô vẫn gõ tay được, không bật toast. `q` lọc theo số lô đang gõ (G1a: máy chủ trả tối đa 50 lô).
    */
-  listLots: (productId: number, supplierCode: string) =>
-    apiGet<ExistingLot[]>('/api/stock/lots', { params: { product_id: productId, supplier_code: supplierCode }, ...SILENT }),
+  listLots: (productId: number, supplierCode: string, q = '') =>
+    apiGet<ExistingLot[]>('/api/stock/lots', {
+      params: { product_id: productId, supplier_code: supplierCode, ...(q ? { q } : {}) },
+      ...SILENT,
+    }),
   retrySync: (poId: number) => apiPost<RetrySyncResult>(`${BASE}/purchase-orders/${poId}/stock-sync`),
   skipDelta: (rowId: number, reason: string) =>
     apiPost<{ id: number; state: number }>(`${BASE}/receipt-deltas/${rowId}/skip`, { reason }),

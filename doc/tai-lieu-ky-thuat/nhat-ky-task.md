@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-lo-g1a | Nhận hàng: gợi ý lô cũ cho mã nhiều lô
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Biên bản rà G1 ghi G1a: máy chủ chỉ trả tối đa 50 lô gợi ý nên mã nhiều lô có thể sót lô đang gõ, mất gợi ý và câu nhắc giữ ngày cũ. Nay hộp *Ghi lần nhận* thấy danh sách gợi ý đủ 50 lô thì hỏi thêm máy chủ theo số lô đang gõ (tham số `q` của `/api/stock/lots`, chờ ngừng gõ 300 ms), gộp vào gợi ý, bỏ lô trùng. Lô hỏi thêm về sau khi đã gõ xong thì dòng trùng lô cũ mà còn trống ngày được điền sẵn hai ngày như lúc gõ. Danh sách chưa đủ 50 thì không hỏi thêm.
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/receipt-lots.ts`, `components/receipt-lots-editor.tsx`, `components/receipt-record-dialog.tsx`, `hooks/use-receiving.ts`, `api/receiving-api.ts`, `frontend-v2/src/shared/constants/query-keys.ts`, `utils/receipt-lots.test.ts`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory 77 tệp, 1072 bài đạt; kiem_tai_lieu 0 mới.
+
+---
 
 ## bao-CR-810-lo-cum-d-giao-dien | Kho: ô Lô chọn theo hạn ở dòng phiếu, chi tiết lô từ KB05, cột Hạn dùng
 - status: xong

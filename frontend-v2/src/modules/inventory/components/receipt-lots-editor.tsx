@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react'
-import { useId } from 'react'
+import { useEffect, useId } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import { DatePicker } from '@/shared/ui/date-picker'
@@ -16,6 +16,7 @@ import {
   newLotRow,
   unassignedQty,
   existingLotHint,
+  fillFromLots,
   withExpDate,
   withLotNo,
   withMfgDate,
@@ -33,6 +34,8 @@ interface ReceiptLotsEditorProps {
   shelfLifeDays?: number | null
   /** Lô đã có của mã (theo NCC của đơn): gợi ý khi gõ số lô, chọn thì điền sẵn hai ngày (G1). */
   existingLots?: ExistingLot[]
+  /** Số lô vừa gõ ở một dòng: hộp dùng để hỏi thêm máy chủ khi danh sách gợi ý đã chạm trần (G1a). */
+  onLotTyping?: (lotNo: string) => void
 }
 
 const GRID = 'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto]'
@@ -42,8 +45,23 @@ const GRID = 'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)
  * dòng là Số lô / Ngày sản xuất / Hạn dùng / Số lượng; tổng nhỏ hơn số nhận thì báo *Còn N chưa gán lô* (máy ghi phần đó thành
  * dòng không lô). Lỗi của bảng bày ở danh sách lỗi chung của hộp (`lotErrors`).
  */
-export function ReceiptLotsEditor({ rows, onChange, qty, unit, shelfLifeDays, existingLots = [] }: ReceiptLotsEditorProps) {
+export function ReceiptLotsEditor({
+  rows,
+  onChange,
+  qty,
+  unit,
+  shelfLifeDays,
+  existingLots = [],
+  onLotTyping,
+}: ReceiptLotsEditorProps) {
   const listId = useId()
+  //  Lô hỏi thêm về sau khi đã gõ xong (G1a): dòng trùng lô cũ mà còn trống ngày thì điền sẵn như lúc gõ. Chỉ chạy khi danh sách
+  //  lô đổi, không theo `rows` (dòng vừa điền đã có `filledFrom` nên lần sau không đổi gì).
+  useEffect(() => {
+    const filled = fillFromLots(rows, existingLots)
+    if (filled) onChange(filled)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existingLots])
   const rest = unassignedQty(qty, rows)
   const add = () => onChange([...rows, newLotRow(rows.length === 0 ? Math.max(qty, 0) : Math.max(rest, 0))])
   const update = (key: number, next: (row: ReceiptLotRow) => ReceiptLotRow) =>
@@ -90,7 +108,10 @@ export function ReceiptLotsEditor({ rows, onChange, qty, unit, shelfLifeDays, ex
                 autoComplete="off"
                 list={existingLots.length ? listId : undefined}
                 value={row.lotNo}
-                onChange={(event) => update(row.key, (r) => withLotNo(r, event.target.value, existingLots))}
+                onChange={(event) => {
+                  update(row.key, (r) => withLotNo(r, event.target.value, existingLots))
+                  onLotTyping?.(event.target.value)
+                }}
               />
             </div>
             <div>

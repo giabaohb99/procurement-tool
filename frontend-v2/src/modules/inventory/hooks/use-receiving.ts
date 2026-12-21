@@ -27,13 +27,17 @@ export function useReceivingFilterOptions({ enabled = true }: { enabled?: boolea
   })
 }
 
-/** Lô đã có của mã theo NCC của đơn, cho gợi ý ô *Số lô* (G1). Chỉ hỏi khi hộp đã mở bảng lô. */
-export function useReceivingLots(productId: number | null | undefined, supplierCode: string, enabled: boolean) {
+/**
+ * Lô đã có của mã theo NCC của đơn, cho gợi ý ô *Số lô* (G1). Chỉ hỏi khi hộp đã mở bảng lô. `q` = hỏi thêm theo số lô đang gõ
+ * (G1a), giữ kết quả lần trước trong lúc chờ để gợi ý không nháy.
+ */
+export function useReceivingLots(productId: number | null | undefined, supplierCode: string, enabled: boolean, q = '') {
   return useQuery({
-    queryKey: queryKeys.inventory.receivingLots(productId ?? 0, supplierCode),
-    queryFn: () => receivingApi.listLots(productId ?? 0, supplierCode),
+    queryKey: queryKeys.inventory.receivingLots(productId ?? 0, supplierCode, q),
+    queryFn: () => receivingApi.listLots(productId ?? 0, supplierCode, q),
     enabled: enabled && Boolean(productId),
     staleTime: 60_000,
+    placeholderData: q ? keepPreviousData : undefined,
   })
 }
 
