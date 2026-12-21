@@ -88,4 +88,6 @@ Lỗi thêm từ kịch bản demo (A1 giao 21/12):
   thẻ một hàng chỉ từ 1280 (768 tới 1279 là hai thẻ), cột tên co theo tên dài nhất (56 đến 150px).
 - N17 (nhỏ): thẻ *Tồn theo kho vật lý* của trang tổng quan, nhãn cuối thanh dài nhất xuống dòng (285,1 tr / đ): recharts đặt bề
   rộng nhãn bằng chỗ còn lại tới mép vùng vẽ, thanh dài nhất gần chạm mép nên nhãn bị bẻ. Sửa: nhãn vẽ bằng chữ trơn không xuống
-  dòng, lề phải co theo nhãn dài nhất (48 đến 120px); số không đổi. Chờ chụp lại thẻ này ở 1440 và 1024 sau khi dev dựng.
+  dòng, lề phải co theo nhãn dài nhất (48 đến 120px); số không đổi. Lượt sửa đầu (dev ee8ee655d) đặt nhãn ở ĐẦU thanh, phía
+  trên, vì nội dung tự vẽ nhận x, y của chính phần thanh; lượt hai đặt chữ sau đuôi thanh (cách 5px, giữa chiều cao). Chờ chụp
+  lại thẻ này ở 1440 và 1024 sau khi dev dựng.

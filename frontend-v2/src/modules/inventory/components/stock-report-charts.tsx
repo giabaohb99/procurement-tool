@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, 
 
 import { cn } from '@/shared/utils/cn'
 import type { StockReportChart, StockReportChartItem, StockReportChartPoint } from '../types/stock-report'
+import { BarEndLabel } from './bar-end-label'
 import {
   bucketLabel,
   bucketTitle,
@@ -176,18 +177,18 @@ function StackedBarH({ chart, onSelect }: Omit<ReportChartViewProps, 'onPoint' |
               cursor={onSelect ? 'pointer' : undefined}
               onClick={(_data, rowIndex) => onSelect?.(s.key, items[rowIndex])}
             >
-              {/* Vẽ thẻ text trơn: nhãn mặc định của recharts tự xuống dòng theo chỗ còn lại tới mép vùng vẽ, nên nhãn
-                  của thanh dài nhất bị bẻ đôi ở thẻ hẹp (N17). */}
               <LabelList
                 dataKey={endLabelKey(s.key)}
-                position="right"
-                content={({ x, y, value }) =>
-                  value === null || value === undefined ? null : (
-                    <text x={x} y={y} dy="0.35em" className="fill-foreground text-xs whitespace-nowrap tabular-nums">
-                      {endText(value)}
-                    </text>
-                  )
-                }
+                content={(props) => (
+                  <BarEndLabel
+                    x={props.x}
+                    y={props.y}
+                    width={props.width}
+                    height={props.height}
+                    value={props.value}
+                    format={endText}
+                  />
+                )}
               />
             </Bar>
           ))}
