@@ -482,6 +482,11 @@ def _describe(key: BalanceKey, names: dict) -> str:
     warehouse = str(names["warehouses"].get(key.warehouse_id, key.warehouse_id))
     #  Tên kho thường đã có chữ *Kho* ở đầu ("Kho VTBB của nhà máy..."): không thêm lần nữa.
     warehouse = warehouse if warehouse.casefold().startswith("kho") else f"kho {warehouse}"
+    #  Soát dev 21/12 (g): câu nêu ngăn (Dùng được, Lỗi...) để người lập biết thiếu ở ngăn nào; tên đã kết thúc bằng tên ngăn
+    #  (*Kho Lab Dego › Lỗi*) thì không ghi lại.
+    bin_label = names.get("bins", {}).get(key.warehouse_id, "")
+    if bin_label and not warehouse.casefold().endswith(bin_label.casefold()):
+        warehouse = f"{warehouse} (ngăn {bin_label})"
     text = f"mã {names['products'].get(key.product_id, key.product_id)}, {warehouse}, thương hiệu {brand}"
     if key.condition != int(StockCondition.NORMAL):
         text += f", tình trạng {names['conditions'].get(key.condition, key.condition)}"
@@ -701,9 +706,15 @@ def _check_dates(db: Session, doc: StockDoc, ledger: list[dict], before: dict[Ba
 
 def _names(db: Session, keys: list[BalanceKey], ctx: DocContext) -> dict:
     from app.core.product_codes import STOCK_CONDITION_LABELS
+    from app.core.stock_codes import SUB_WAREHOUSE_KIND_LABELS, SubWarehouseKind, WarehouseLevel
     from app.modules.company.model import Company
 
     warehouse_ids = {k.warehouse_id for k in keys}
+    #  Loại ngăn của các kho con phiếu đụng tới, cho câu báo (*ngăn Dùng được*); kho cũ chưa xếp ba cấp không có ngăn.
+    bins = ({wid: SUB_WAREHOUSE_KIND_LABELS.get(SubWarehouseKind(int(kind)), "")
+             for wid, kind in db.query(Warehouse.id, Warehouse.sub_kind)
+             .filter(Warehouse.id.in_(warehouse_ids), Warehouse.level == int(WarehouseLevel.SUB), Warehouse.sub_kind > 0).all()}
+            if warehouse_ids else {})
     brand_ids = {k.brand_id for k in keys if k.brand_id}
     company_ids = {k.company_id for k in keys if k.company_id}
     return {
@@ -712,6 +723,7 @@ def _names(db: Session, keys: list[BalanceKey], ctx: DocContext) -> dict:
         "warehouses": warehouse_labels(db, warehouse_ids),     # L7: kho con kèm tên kho vật lý
         "brands": dict(db.query(ProductBrand.id, ProductBrand.name).filter(ProductBrand.id.in_(brand_ids)).all()) if brand_ids else {},
         "conditions": {int(k): v for k, v in STOCK_CONDITION_LABELS.items()},
+        "bins": bins,
     }
 
 

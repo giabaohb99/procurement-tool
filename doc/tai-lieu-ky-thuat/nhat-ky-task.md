@@ -114,6 +114,23 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-sua-man-chi-tiet-phieu-kho-soat-dev-2112 | Kho: sửa các lỗi soát dev 21/12 ở màn chi tiết phiếu kho
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Sửa các lỗi soát dev ngày 21/12 ở màn chi tiết phiếu kho. Đổi Kho sang kho không có ngăn đang chọn thì ô **Lấy từ** vẫn hiện
+nhãn ngăn (không hiện số thô), câu báo thiếu ngăn không lặp chữ Kho và tô màu cảnh báo. Popup dòng của phiếu đã xác nhận: ô
+**Số yêu cầu** trống ghi gạch ngang; **Tồn trước** / **Tồn sau** ghi *Không lưu trên phiếu* thay vì khuyên lưu rồi kiểm tồn.
+Phiếu đã xác nhận bỏ dấu sao bắt buộc ở cột, có câu nói rõ những ô còn sửa được. Thêm: chọn kho gắn công ty thì công ty theo
+kho; phiếu xuất, chuyển đã xác nhận có cột **Đơn giá** chỉ xem (giá máy ghi lúc xác nhận, theo quyền xem tiền); nút **Lưu và
+kiểm tồn** khi phiếu mới hoặc đang sửa; câu *Không đủ tồn* nêu ngăn (Dùng được, Lỗi...). Thẻ **Lịch sử thao tác** trống ở phiếu
+nạp bằng script: nhật ký chỉ ghi khi bấm trên màn, nên đổi câu trống cho rõ.
+Mã nguồn: frontend-v2/src/modules/inventory (stock-doc-detail-page, stock-doc-line-dialog, stock-doc-line-fields),
+backend/app/modules/stock/posting_service.py.
+Kiểm: typecheck, lint cả cây 0 lỗi; vitest inventory 1009 đạt; pytest các bài Kho đụng câu báo 164 đạt; ruff sạch.
+
 ## bao-CR-810-ke-hoach-prod-kho-ma-kho-co-dau | Kế hoạch lên prod Kho bản 0.2: kết quả đọc prod và mã kho có dấu
 - status: xong
 - date: 2026-12-21

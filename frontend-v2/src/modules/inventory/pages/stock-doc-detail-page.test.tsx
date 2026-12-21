@@ -1485,6 +1485,39 @@ describe('StockDocDetailPage, loại nhập xuất quyết định ngăn (plan 2
     expect(await screen.findByText(/Kho AGRI chưa có ngăn Lỗi/)).toBeInTheDocument()
   })
 
+  //  Soát dev 21/12 lỗi 1-1 và gợi ý (c): đổi Kho sang kho không có ngăn đang chọn.
+  it('keeps the bin label, warns without a doubled Kho, and takes the company of the picked site', async () => {
+    const GENERIC = { id: 9, code: 'XUAT_TRA_NCC', name: 'Xuất trả NCC', doc_type: 2, is_active: true, from_sub_kind: null, to_sub_kind: null }
+    const port = [
+      { id: 60, code: 'KCANG', name: 'Kho cảng', is_active: true, level: 1, warehouse_type: 1, company_id: 9 },
+      { id: 61, code: 'KCANG-DG', name: 'Hàng DEGO', is_active: true, level: 2, parent_id: 60, parent_name: 'Kho cảng', sub_kind: 1, uses_stock_ledger: true },
+    ]
+    const doc = draftDoc({ doc_type: 2, reason_id: 9, warehouse_id: 41, warehouse_name: 'Lỗi' })
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/docs/5') return Promise.resolve(doc)
+      if (url === '/api/warehouses') return Promise.resolve({ total: WAREHOUSES.length + 2, items: [...WAREHOUSES, ...port] })
+      if (url === '/api/warehouses/mine') return Promise.resolve({ my_warehouse_ids: null })
+      if (url === '/api/stock/reasons') return Promise.resolve({ total: 1, items: [GENERIC] })
+      return Promise.resolve({ total: 0, items: [] })
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Lấy từ' })).toHaveTextContent('Lỗi'))
+    //  Người dùng chọn hẳn Lấy từ = Lỗi rồi mới đổi Kho (cách Agent 3 bấm trên dev).
+    await user.click(screen.getByRole('combobox', { name: 'Lấy từ' }))
+    await user.click(await screen.findByRole('button', { name: /^Lỗi/ }))
+    await user.click(screen.getByRole('combobox', { name: 'Kho' }))
+    await user.click(await screen.findByRole('button', { name: /^Kho cảng/ }))
+    //  Ô Lấy từ vẫn đọc Lỗi, không hiện số thô 3; câu báo không lặp chữ Kho và là cảnh báo.
+    expect(screen.getByRole('combobox', { name: 'Lấy từ' })).toHaveTextContent(/^Lỗi$/)
+    const warning = await screen.findByText(/chưa có ngăn Lỗi/)
+    expect(warning.textContent).toMatch(/^Kho cảng chưa có ngăn Lỗi/)
+    expect(warning).toHaveAttribute('role', 'alert')
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect(apiPatch.mock.calls[0][1]).toMatchObject({ company_id: 9 })
+  })
+
   it('hides Kho đến for a move inside one site and sends no destination', async () => {
     mockDoc(draftDoc({ doc_type: 3, reason_id: 8, warehouse_id: 42, warehouse_name: 'Hàng DEGO', to_warehouse_id: 41, note: 'Rách nhãn' }), [FOUND_DEFECT])
     renderPage()

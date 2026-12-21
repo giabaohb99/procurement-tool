@@ -98,6 +98,11 @@ interface StockDocLineDialogProps {
   route?: ReceiptRouteLine
   /** Màn có hỏi `receipt-route` không; `false` (thiếu quyền) thì ô *Vào kho con* hiện gạch ngang. */
   routing?: boolean
+  /**
+   * Phiếu đã xác nhận hoặc đã hủy: tồn trước / tồn sau không còn tính lại được bằng Kiểm tồn, ô trống ghi câu khác (soát dev
+   * 21/12 lỗi 2-2), không khuyên lưu phiếu.
+   */
+  closed?: boolean
 }
 
 /**
@@ -127,6 +132,7 @@ export function StockDocLineDialog({
   routeBySite = false,
   route,
   routing = true,
+  closed = false,
 }: StockDocLineDialogProps) {
   const open = line !== null
   const [entryOpened, setEntryOpened] = useState(false)
@@ -181,7 +187,7 @@ export function StockDocLineDialog({
       update: (patch) => onChange({ ...line, ...patch }),
       inDialog: true,
     })
-    const content = fieldEditable ? rendered : fillReadOnly(key, rendered, Boolean(shownStock))
+    const content = fieldEditable ? rendered : fillReadOnly(key, rendered, Boolean(shownStock), closed)
     return (
       <div key={key} className={cn('min-w-0 space-y-1.5', WIDE_KEYS.has(key) && 'md:col-span-2')}>
         <div className="flex items-center gap-1">
@@ -335,10 +341,21 @@ export function StockDocLineDialog({
 
 /**
  * Ô chỉ xem mà không có giá trị: ghi rõ thay vì để khung trống (khung trống nhìn như lỗi tải). Tồn trước / tồn sau chưa có
- * số (dòng mới, vừa sửa, chưa kiểm tồn) thì nói chưa tính; ô khác ghi gạch ngang.
+ * số (dòng mới, vừa sửa, chưa kiểm tồn) thì nói chưa tính; phiếu đã xác nhận / đã hủy thì nói không lưu trên phiếu; ô khác
+ * ghi gạch ngang.
  */
-function fillReadOnly(key: string, content: ReactNode, hasStock: boolean): ReactNode {
+function fillReadOnly(key: string, content: ReactNode, hasStock: boolean, closed: boolean): ReactNode {
   if (content !== null && content !== undefined && content !== '') return content
+  if ((key === 'qty_before' || key === 'qty_after') && !hasStock && closed) {
+    return (
+      <span
+        className="font-normal text-muted-foreground"
+        title="Phiếu đã xác nhận: tồn trước, tồn sau lúc xác nhận không lưu trên phiếu. Diễn biến tồn của mã xem ở trang chi tiết mã (thẻ kho)."
+      >
+        Không lưu trên phiếu
+      </span>
+    )
+  }
   if ((key === 'qty_before' || key === 'qty_after') && !hasStock) {
     return (
       <span className="font-normal text-muted-foreground" title="Máy chưa tính tồn cho dòng này: dòng mới hoặc vừa sửa thì lưu phiếu rồi kiểm tồn">

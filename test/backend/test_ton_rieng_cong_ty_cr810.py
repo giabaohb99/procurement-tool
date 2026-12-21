@@ -95,3 +95,20 @@ def test_nguoi_bam_chi_xem_ton_cong_ty_minh_khong_thay_so_cong_ty_kia(env):
     perm_cache_clear(keeper.id)
     shortage = _shortage(env, keeper.id)
     assert shortage.message.endswith("; Công ty ABA đang có hàng ở kho này (tồn tính riêng từng công ty)"), shortage.message
+
+
+def _names(warehouse: str, bins: dict) -> dict:
+    return {"products": {7: "CHAI"}, "warehouses": {5: warehouse}, "brands": {3: "IDA"}, "conditions": {},
+            "companies": {}, "bins": bins}
+
+
+def test_cau_khong_du_ton_neu_ngan_dung_duoc():
+    """Soát dev 21/12 (g): ngăn Dùng được ghi tên kho vật lý, câu báo thêm *(ngăn Dùng được)* để biết thiếu ở ngăn nào."""
+    from app.modules.stock.posting_service import BalanceKey, _describe
+
+    key = BalanceKey(1, 5, 7, 3, 1, None, 1, 0)
+    assert _describe(key, _names("Kho Dego Cần Thơ", {5: "Dùng được"})) == \
+        "mã CHAI, Kho Dego Cần Thơ (ngăn Dùng được), thương hiệu IDA"
+    #  Tên đã kết thúc bằng tên ngăn (*Kho Lab Dego › Lỗi*): không ghi lại. Kho cũ chưa xếp ba cấp: không có ngăn.
+    assert _describe(key, _names("Kho Lab Dego › Lỗi", {5: "Lỗi"})) == "mã CHAI, Kho Lab Dego › Lỗi, thương hiệu IDA"
+    assert _describe(key, _names("Kho VTBB", {})) == "mã CHAI, Kho VTBB, thương hiệu IDA"

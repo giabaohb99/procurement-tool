@@ -147,3 +147,42 @@ describe('StockDocLineDialog, entering in another unit', () => {
     }
   })
 })
+
+/** Soát dev 21/12/2026 (Agent 3, PX00009): popup dòng phiếu đã xác nhận. */
+describe('StockDocLineDialog on a posted doc (dev check 21/12)', () => {
+  it('2-2: stock before / after of a posted doc says it is not kept, without advising to save', () => {
+    renderDialog({ line, docType: STOCK_DOC_TYPE_CODE.ISSUE, editable: false, closed: true })
+    expect(screen.getAllByText('Không lưu trên phiếu')).toHaveLength(2)
+    expect(screen.queryByText('Chưa tính')).not.toBeInTheDocument()
+    expect(document.body.innerHTML).not.toContain('lưu phiếu rồi kiểm tồn')
+  })
+
+  it('2-1: an empty requested quantity reads as a dash, not an empty box', () => {
+    renderDialog({ line: { ...line, qty_requested: null }, docType: STOCK_DOC_TYPE_CODE.ISSUE, editable: false, closed: true })
+    const label = Array.from(document.body.querySelectorAll('label')).find((node) => node.textContent?.trim() === 'Số yêu cầu')
+    expect(label?.parentElement?.parentElement?.textContent).toContain('—')
+  })
+})
+
+describe('line columns of a posted doc (dev check 21/12)', () => {
+  const posted = { ...line, unit_cost: 12.5, amount: 50 }
+
+  it('4-1: no required star once the lines cannot be edited', () => {
+    const headers = buildStockDocLineColumns(getStockDocLineLayout(STOCK_DOC_TYPE_CODE.ISSUE, [posted], false, false)).map((c) => c.header)
+    expect(headers.filter((h) => h.endsWith(' *'))).toEqual([])
+    const draft = buildStockDocLineColumns(getStockDocLineLayout(STOCK_DOC_TYPE_CODE.ISSUE, [line], true, false)).map((c) => c.header)
+    expect(draft).toEqual(expect.arrayContaining(['Mã hàng *', 'Số thực *']))
+  })
+
+  it('e: a posted issue shows the read-only unit price next to the amount', () => {
+    const keys = buildStockDocLineColumns(getStockDocLineLayout(STOCK_DOC_TYPE_CODE.ISSUE, [posted], false, false)).map((c) => c.key)
+    expect(keys.indexOf('unit_cost')).toBe(keys.indexOf('amount') - 1)
+  })
+
+  it('e: no unit price column for a viewer who may not see money, nor on a draft issue', () => {
+    const hidden = getStockDocLineLayout(STOCK_DOC_TYPE_CODE.ISSUE, [posted], false, false, false, true)
+    expect(buildStockDocLineColumns(hidden).map((c) => c.key)).not.toContain('unit_cost')
+    const draft = getStockDocLineLayout(STOCK_DOC_TYPE_CODE.ISSUE, [posted], true, false)
+    expect(buildStockDocLineColumns(draft).map((c) => c.key)).not.toContain('unit_cost')
+  })
+})

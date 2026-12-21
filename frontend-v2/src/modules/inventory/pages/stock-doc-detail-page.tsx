@@ -117,7 +117,7 @@ import {
 import { allowsPoPick } from '../utils/po-line-pick'
 import { isReceiptSite, pickReceiptWarehouses, relabelReceiptRoutes } from '../utils/receipt-route'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
-import { buildWarehouseOptionLabeler, siteSubLabel } from '../utils/warehouse-label'
+import { buildWarehouseOptionLabeler, siteSubLabel, usableSubLabel } from '../utils/warehouse-label'
 import {
   binKindLabel,
   buildSiteOptions,
@@ -863,9 +863,20 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     canSaveDraft && {
       key: 'check',
       node: (
-        <Button type="button" variant="outline" onClick={() => void handleCheckStock()} disabled={busy}>
+        //  Soát dev 21/12 (g): phiếu mới hoặc đang sửa thì nút lưu phiếu trước rồi mới tính: ghi rõ trên nút.
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void handleCheckStock()}
+          disabled={busy}
+          title={
+            dirty || !doc
+              ? 'Lưu phiếu rồi tính tồn trước, tồn sau của từng dòng'
+              : 'Tính tồn trước, tồn sau của từng dòng theo tồn hiện tại'
+          }
+        >
           <Gauge className="size-4" />
-          Kiểm tồn
+          {dirty || !doc ? 'Lưu và kiểm tồn' : 'Kiểm tồn'}
         </Button>
       ),
     },
@@ -979,6 +990,14 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       <div className="min-w-0 space-y-4">
         {doc?.group && <StockDocGroupBanner group={doc.group} currentId={doc.id} />}
         <Card className="gap-4 p-4">
+          {/*  Soát dev 21/12 lỗi 4-1: phiếu đã xác nhận vẫn còn vài ô chữ sửa được (`POSTED_EDITABLE_FIELDS`, máy chủ cho): nói rõ để
+               người xem không tưởng phiếu còn là nháp. */}
+          {canEditPostedText && (
+            <p className="text-xs text-muted-foreground">
+              Phiếu đã xác nhận: số lượng, giá không đổi được nữa. Vẫn sửa được ghi chú, số hóa đơn, mã đơn, người giao, người nhận, địa
+              chỉ giao, tài xế, số xe; sửa xong bấm Lưu thay đổi.
+            </p>
+          )}
           <div className="grid gap-x-4 gap-y-3 md:grid-cols-2 xl:grid-cols-3">
             <FieldBox label="Loại nhập xuất">
               {fieldEditable('reason_id') ? (
@@ -1029,8 +1048,9 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
                   onChange={(v) => {
                     const id = v ? Number(v) : null
                     const picked = warehouses.find((w) => w.id === id)
-                    //  Kho gắn công ty thì điền sẵn công ty khi ô công ty còn trống.
-                    patchHeader({ warehouse_id: id, company_id: header.company_id ?? picked?.company_id ?? null })
+                    //  Soát dev 21/12 (c): kho gắn công ty thì công ty theo kho vừa chọn (người dùng vẫn đổi lại được); kho không
+                    //  gắn công ty thì giữ công ty đang chọn.
+                    patchHeader({ warehouse_id: id, company_id: picked?.company_id ?? header.company_id ?? null })
                   }}
                   options={withCurrent(sourceOptions, sourceSiteId, sourceSiteName || doc?.warehouse_name)}
                   placeholder="Chọn kho"
@@ -1044,9 +1064,11 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             {!isReceipt && (
               <FieldBox
                 label="Lấy từ"
+                hintTone={missingSourceBin ? 'warning' : undefined}
                 hint={
                   missingSourceBin
-                    ? `Kho ${sourceSiteName} chưa có ngăn ${binKindLabel(sourceKind)}; thêm ở Danh mục kho.`
+                    ? //  Soát dev 21/12 lỗi 1-1: tên đã mở đầu bằng *Kho* (*Kho cảng*) thì không thêm chữ Kho lần nữa.
+                      `${usableSubLabel(sourceSiteName) || 'Kho này'} chưa có ngăn ${binKindLabel(sourceKind)}; thêm ở Danh mục kho.`
                     : isDraft && sourceKindFixed
                       ? 'Theo loại nhập xuất. Mọi dòng của phiếu lấy từ ngăn này.'
                       : undefined
@@ -1056,7 +1078,12 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
                   <SearchSelect
                     value={sourceKind !== null ? String(sourceKind) : ''}
                     onChange={(v) => patchHeader({ source_sub_kind: v ? Number(v) : null })}
-                    options={sourceBinChoices.map((kind) => ({ value: String(kind), label: binKindLabel(kind) }))}
+                    //  Lỗi 1-1: đổi sang kho không có ngăn đang chọn thì vẫn hiện nhãn (*Lỗi*), không hiện số thô.
+                    options={withCurrent(
+                      sourceBinChoices.map((kind) => ({ value: String(kind), label: binKindLabel(kind) })),
+                      sourceKind,
+                      binKindLabel(sourceKind),
+                    )}
                     placeholder="Chọn ngăn"
                     ariaLabel="Lấy từ"
                   />
@@ -1185,7 +1212,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
           <PreviewIssues preview={preview} />
         )}
         {dirty && canSaveDraft && lines.some((l) => l.id) && (
-          <p className="text-xs text-muted-foreground">Đã sửa phiếu: bấm Kiểm tồn để tính lại tồn trước, tồn sau.</p>
+          <p className="text-xs text-muted-foreground">Đã sửa phiếu: bấm Lưu và kiểm tồn để tính lại tồn trước, tồn sau.</p>
         )}
 
         <Card className="min-w-0 p-4">
@@ -1261,7 +1288,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
               entityId={doc.id}
               showMessage
               dense
-              emptyText={isAuto ? autoDocOriginText(doc) : undefined}
+              emptyText={isAuto ? autoDocOriginText(doc) : NO_AUDIT_TEXT}
             />
           </>
         )}
@@ -1311,6 +1338,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         routeBySite={routeBySite}
         route={openLineIndex !== null && lines[openLineIndex] ? routes.get(lines[openLineIndex].key) : undefined}
         routing={canRoute}
+        closed={!isDraft}
       />
       <StockConfirmDialog
         open={confirmOpen}
@@ -1398,7 +1426,20 @@ function transferKindBadge(doc: StockDoc | null, defectTransfer: boolean): strin
   return defectTransfer ? labelOf(TRANSFER_KIND, String(TRANSFER_KIND_CODE.TO_DEFECT)) : ''
 }
 
-function FieldBox({ label, required, hint, children }: { label: string; required?: boolean; hint?: string; children: ReactNode }) {
+function FieldBox({
+  label,
+  required,
+  hint,
+  hintTone,
+  children,
+}: {
+  label: string
+  required?: boolean
+  hint?: string
+  /** `warning`: câu nhắc là cảnh báo (thiếu ngăn...), tô màu cảnh báo thay vì chữ xám. */
+  hintTone?: 'warning'
+  children: ReactNode
+}) {
   return (
     <div className="min-w-0 space-y-1.5">
       <Label>
@@ -1406,7 +1447,14 @@ function FieldBox({ label, required, hint, children }: { label: string; required
         {required && <span className="text-destructive">*</span>}
       </Label>
       {children}
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p
+          role={hintTone === 'warning' ? 'alert' : undefined}
+          className={cn('text-xs', hintTone === 'warning' ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground')}
+        >
+          {hint}
+        </p>
+      )}
     </div>
   )
 }
@@ -1594,6 +1642,14 @@ function summarizeExpense(lines: readonly { amount?: unknown; expense_amount?: u
 }
 
 /** Câu thay cho *Chưa có thao tác nào* ở phiếu máy lập: nhật ký trống vì không ai thao tác tay trên phiếu. */
+/**
+ * Soát dev 21/12 (f): nhật ký thao tác chỉ ghi khi bấm trên màn (lập, sửa, xác nhận...). Phiếu nạp bằng script (tồn ban đầu,
+ * dữ liệu thử) không có dòng nào, còn thẻ Lịch sử duyệt đọc người lập / người xác nhận từ chính phiếu: nói rõ thay vì *Chưa có
+ * thao tác nào* trông như mất nhật ký.
+ */
+const NO_AUDIT_TEXT =
+  'Chưa có dòng nhật ký nào. Phiếu nạp bằng script (tồn ban đầu, dữ liệu thử) không ghi nhật ký; người lập, người xác nhận xem ở thẻ Lịch sử duyệt.'
+
 function autoDocOriginText(doc: Pick<StockDoc, 'doc_type' | 'source_code'>): string {
   const source = doc.source_code ? ` ${doc.source_code}` : ''
   return doc.doc_type === STOCK_DOC_TYPE_CODE.ADJUSTMENT
