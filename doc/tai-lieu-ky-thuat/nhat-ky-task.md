@@ -25012,3 +25012,15 @@ Kiểm: kiem_tai_lieu không thêm lỗi mới.
 Mã nguồn: backend/app/modules/stock/posting_service.py (_fmt, _describe), test/backend/test_kho_gia_va_ton_am.py
 Kiểm: sáu tệp kiểm phiếu kho 80/80 đạt.
 
+## bao-CR-810-luat-11-chung-tu-go-chu | Kho: phiếu lập tay gõ chữ chứng từ gốc là xác nhận được
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** chạy thử kịch bản demo Kho trên dev, phiếu xuất loại *Xuất sản xuất theo đơn* đã gõ ô *Chứng từ gốc* vẫn bị chặn *bắt buộc có chứng từ gốc*. Máy chủ đòi cả loại chứng từ, mà màn phiếu kho chỉ có ô chữ, không gửi loại, nên các loại cần chứng từ gốc không bao giờ xác nhận được từ phiếu lập tay.
+
+- Luật 11 nhận số chứng từ gõ bằng chữ là đủ; để trống vẫn chặn. Phiếu trỏ id chứng từ (vd từ ĐMH) giữ như cũ.
+
+Mã nguồn: backend/app/modules/stock/rules.py, test/backend/test_kho_nghiem_thu_bo_sung_cr810.py
+Kiểm: bài mới đỏ trước khi sửa, xanh sau; bốn tệp kiểm phiếu kho 63/63.
+
