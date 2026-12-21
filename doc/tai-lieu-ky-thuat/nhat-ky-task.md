@@ -125,6 +125,20 @@ Còn lại: giao diện (cụm D) và cụm seri.
 Mã nguồn: `backend/app/modules/stock/lot_service.py`, `report_controller.py`, `report_service.py`, `count_service.py`, `opening_import.py`, `backend/scripts/import_stock_opening.py`, `test/backend/test_kho_lo_cum_c_cr810.py`.
 Kiểm: 5 bài cụm C xanh; bộ kho, nhận hàng, cr810 và hai bài canh 1019 đạt, 9 bỏ qua; ruff sạch; kiem_tai_lieu 0 lỗi mới.
 
+---
+
+## bao-CR-810-lo-g1-goi-y-lo-cu | Kho: ô số lô của hộp nhận hàng gợi ý lô đã có, điền sẵn hai ngày
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Điểm G1 của bản rà lô (doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 7; thiết kế 08 mục 3.1). Ô *Số lô* trong bảng lô của hộp *Ghi lần nhận* gợi ý các lô đã có của mã, chỉ lô cùng nhà cung cấp trên đơn vì lô của lần nhận được nhận diện bằng mã hàng, nhà cung cấp của đơn và số lô. Gõ hoặc chọn trùng lô cũ (không phân biệt hoa thường, như máy chủ) thì ngày sản xuất và hạn dùng tự điền theo lô đó; gõ tiếp sang số khác mà hai ngày chưa sửa thì xóa lại để lô mới không mang nhầm ngày. Gõ trùng lô cũ mà ngày khác ngày đã lưu thì dưới dòng ghi chữ cam *lô … đã có, ngày cũ là …; máy giữ ngày cũ*, không chặn (máy chủ chỉ điền ô ngày đang trống của lô cũ). Máy chủ: GET /api/stock/lots nhận thêm `supplier_code` tùy chọn để lọc theo nhà cung cấp. Bài HDSD nhận hàng thêm câu gợi ý lô cũ.
+Mã nguồn: backend/app/modules/stock/lot_controller.py, frontend-v2/src/modules/inventory (utils/receipt-lots.ts, components/receipt-lots-editor.tsx, components/receipt-record-dialog.tsx, pages/receiving-detail-page.tsx, api/receiving-api.ts, hooks/use-receiving.ts, types/receiving.ts), frontend-v2/src/shared/constants/query-keys.ts, backend/scripts/seed_help_kho.py, doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md
+Kiểm: test/backend/test_kho_lo_chon_theo_han_cr810.py (bài mới lọc theo nhà cung cấp, 21 bài xanh); ruff; vitest receipt-lots, receipt-record-dialog (bài mới G1) và src/modules/inventory xanh; tsc 0; eslint 0 lỗi; kiem_tai_lieu 0 lỗi mới
+
+---
+
 ## bao-CR-810-lo-r3-g2-g4-giao-dien | Kho: hộp xác nhận hỏi lại khi máy chia lại lô; hạn trước NSX chỉ nhắc; chi tiết lần giao không bị cuộn ngang
 - status: xong
 - date: 2026-12-21

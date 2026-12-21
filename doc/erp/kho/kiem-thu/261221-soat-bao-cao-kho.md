@@ -67,14 +67,17 @@ Luật biểu đồ áp cho cả 11 mẫu (A1 chốt 21/12):
 
 ## 6. Ảnh trên dev sau cụm 2 và 3
 
-Chụp 21/12/2026 trên deverp bản 42d5212e6, kỳ mặc định 01/12 đến 21/12/2026, khung 1440 và 1024; chỉ cắt phần nội dung (bỏ thanh đầu
-trang có tên tài khoản). KB15 không có hình: dev chỉ một kho có hàng lỗi, đúng luật chỉ vẽ khi từ hai kho.
+Chụp 21/12/2026, kỳ mặc định 01/12 đến 21/12/2026, khung 1440 và 1024; chỉ cắt phần nội dung (bỏ thanh đầu trang có tên tài
+khoản). Lượt đầu trên deverp bản 42d5212e6 tìm ra N15, N16 và lỗi thiếu nhãn KB16; KB03, KB16 và trang tổng quan chụp lại trên bản
+5c3fbe229 (đã có bản sửa 51cb26afa). KB07 giữ ảnh lượt đầu. KB15 không có hình: dev chỉ một kho có hàng lỗi, đúng luật chỉ vẽ khi từ
+hai kho.
 
-| Mẫu | 1440 | 1024 | Nhận xét |
+| Mẫu | 1440 | 1024 | Nhận xét (bản 5c3fbe229) |
 |---|---|---|---|
-| KB03 | [kb03-1440](../du-lieu/261221-soat-bao-cao-kho/kb03-1440.png) | [kb03-1024](../du-lieu/261221-soat-bao-cao-kho/kb03-1024.png) | Cột Nhập, Xuất theo tuần đọc được. Ô Xuất 12,5 tr đ lệch chú giải 12,9 tr đ: do N15, đã sửa |
+| KB03 | [kb03-1440](../du-lieu/261221-soat-bao-cao-kho/kb03-1440.png) | [kb03-1024](../du-lieu/261221-soat-bao-cao-kho/kb03-1024.png) | Ô Xuất 12.923.848 đ khớp chú giải 12,9 tr đ (API: ô 12.923.847,61 = tổng cột biểu đồ); ô Nhập 175.941.500 đ khớp 175,9 tr đ. Lượt đầu ô Xuất 12,5 tr đ lệch, do N15 |
 | KB07 | [kb07-1440](../du-lieu/261221-soat-bao-cao-kho/kb07-1440.png) | [kb07-1024](../du-lieu/261221-soat-bao-cao-kho/kb07-1024.png) | Thanh chia ba nhóm tuổi kèm mốc ngày; dev toàn hàng mới nên 100% Đang luân chuyển |
-| KB16 | [kb16-1440](../du-lieu/261221-soat-bao-cao-kho/kb16-1440.png) | [kb16-1024](../du-lieu/261221-soat-bao-cao-kho/kb16-1024.png) | Thanh đủ dài. Thiếu nhãn tổng cuối thanh: nhãn gắn vào dãy Chờ hủy, mà dãy này bằng 0 ở mọi kho; đã sửa (nhãn gắn vào phần cuối khác 0) |
+| KB16 | [kb16-1440](../du-lieu/261221-soat-bao-cao-kho/kb16-1440.png) | [kb16-1024](../du-lieu/261221-soat-bao-cao-kho/kb16-1024.png) | Thanh đủ dài, cuối mỗi thanh có nhãn tổng (Dego Cần Thơ 285,1 tr đ gồm phần Lỗi). Lượt đầu thiếu nhãn vì nhãn gắn vào dãy Chờ hủy bằng 0 ở mọi kho |
+| Tổng quan | [tong-quan-1440](../du-lieu/261221-soat-bao-cao-kho/tong-quan-1440.png) | [tong-quan-1024](../du-lieu/261221-soat-bao-cao-kho/tong-quan-1024.png) | 1440: ba thẻ một hàng; 1024: hai thẻ một hàng, cả hai biểu đồ ngang đủ thanh và nhãn (N16 đã hết). Còn nhỏ: ở thẻ hẹp nhãn 285,1 tr đ của thanh dài nhất xuống dòng chữ *đ* (N17) |
 
 Lỗi thêm từ kịch bản demo (A1 giao 21/12):
 
@@ -83,3 +86,6 @@ Lỗi thêm từ kịch bản demo (A1 giao 21/12):
   hao hụt*. Có bài kiểm gửi 1.000, nhận 980, hao hụt 20.
 - N16: trang tổng quan ở 1024 mất thanh của hai biểu đồ ngang: ba thẻ một hàng còn khoảng 245px, cột tên giữ cứng 150px. Sửa: ba
   thẻ một hàng chỉ từ 1280 (768 tới 1279 là hai thẻ), cột tên co theo tên dài nhất (56 đến 150px).
+- N17 (nhỏ): thẻ *Tồn theo kho vật lý* của trang tổng quan, nhãn cuối thanh dài nhất xuống dòng (285,1 tr / đ): recharts đặt bề
+  rộng nhãn bằng chỗ còn lại tới mép vùng vẽ, thanh dài nhất gần chạm mép nên nhãn bị bẻ. Sửa: nhãn vẽ bằng chữ trơn không xuống
+  dòng, lề phải co theo nhãn dài nhất (48 đến 120px); số không đổi. Chờ chụp lại thẻ này ở 1440 và 1024 sau khi dev dựng.

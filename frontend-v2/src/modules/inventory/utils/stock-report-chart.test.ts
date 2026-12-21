@@ -5,6 +5,7 @@ import {
   bucketTitle,
   categoryAxisWidth,
   endLabelKey,
+  endLabelSpace,
   formatChartExact,
   formatChartValue,
   stackedBarRows,
@@ -30,6 +31,14 @@ describe('stock report chart helpers', () => {
     expect(categoryAxisWidth(['ADU'])).toBe(56)
     expect(categoryAxisWidth(['Đang vận chuyển', 'ADU'])).toBe(113)
     expect(categoryAxisWidth(['x'.repeat(200)])).toBe(150)
+  })
+
+  //  N17 (soát Báo cáo kho 21/12): lề phải cứng 60px, nhãn 285,1 tr đ của thanh dài nhất xuống dòng ở thẻ hẹp.
+  it('reserves right space for the longest bar total within 48 to 120px', () => {
+    expect(endLabelSpace([])).toBe(48)
+    expect(endLabelSpace(['5 tr đ'])).toBe(52)
+    expect(endLabelSpace(['5 tr đ', '285,1 tr đ'])).toBe(78)
+    expect(endLabelSpace(['9'.repeat(40)])).toBe(120)
   })
 
   //  Soát Báo cáo kho 21/12: nhãn tổng gắn vào dãy cuối (Chờ hủy) mất hết khi dãy đó bằng 0 ở mọi kho.

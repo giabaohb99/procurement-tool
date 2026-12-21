@@ -280,6 +280,29 @@ def _client(world, client_as, key, grants):  # noqa: F811
     return client_as(actor)
 
 
+def test_goi_y_lo_loc_theo_nha_cung_cap_cua_don(db, world, client_as):  # noqa: F811
+    """G1 rà lô 21/12: màn Nhận hàng hỏi lô theo `supplier_code` của ĐMH, đúng khóa lô của lần nhận (mã + NCC + số lô)."""
+    from app.modules.supplier.model import Supplier
+
+    _, chai, _ = _api_world(db, world)
+    ncc_a, ncc_b = Supplier(code="NCCA", name="Nhà cung cấp A"), Supplier(code="NCCB", name="Nhà cung cấp B")
+    db.add_all([ncc_a, ncc_b])
+    db.commit()
+    lap = _client(world, client_as, "a1", {"stock_doc": ("read", "create")})
+    for lot_no, supplier_id in (("L1", ncc_a.id), ("L2", ncc_b.id), ("L3", None)):
+        body = {"product_id": chai.id, "lot_no": lot_no, **({"supplier_id": supplier_id} if supplier_id else {})}
+        assert lap.post("/api/stock/lots", json=body).status_code == 200
+
+    def names(query):
+        return sorted(x["lot_no"] for x in lap.get(f"/api/stock/lots?product_id={chai.id}{query}").json()["data"])
+
+    assert names("") == ["L1", "L2", "L3"]
+    assert names("&supplier_code=NCCA") == ["L1"]
+    #  Đơn không có NCC, hoặc mã NCC không có trong danh mục: lô không ghi NCC (như `_lot_parts` lúc ghi lần nhận).
+    assert names("&supplier_code=") == ["L3"]
+    assert names("&supplier_code=KHONGCO") == ["L3"]
+
+
 def test_duong_api_lo_va_xac_nhan_chia_lai_theo_ton_moi(db, world, client_as):  # noqa: F811
     """POST, GET /lots; phiếu xuất lưu qua API máy chọn lô, trả `lot_source`, `exp_date`; xác nhận chia lại khi tồn đổi."""
     kho, chai, body = _api_world(db, world)

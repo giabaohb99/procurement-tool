@@ -1,6 +1,6 @@
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
-import type { ReceiptLotInput, ReceivingReceipt, ReceivingReceiptLot } from '../types/receiving'
+import type { ExistingLot, ReceiptLotInput, ReceivingReceipt, ReceivingReceiptLot } from '../types/receiving'
 
 /**
  * Lô của một lần nhận ĐMH (bao-CR-810, thiết kế 08 mục 5; máy chủ 131a4e2af). Lô, hạn dùng đều TÙY CHỌN (chủ dự án chốt): hộp
@@ -22,6 +22,8 @@ export interface ReceiptLotRow {
   /** Hạn dùng do máy tự điền từ NSX + số ngày hạn dùng của mã; người dùng tự chọn hạn thì thôi tự điền. */
   expAuto: boolean
   qty: number
+  /** Lô cũ đã điền sẵn hai ngày cho dòng này (G1); gõ sang số lô khác mà hai ngày chưa sửa thì xóa lại. */
+  filledFrom?: ExistingLot | null
 }
 
 let nextKey = 1
@@ -54,6 +56,44 @@ export function withMfgDate(row: ReceiptLotRow, mfgDate: string, shelfLifeDays: 
 /** Người dùng tự chọn (hay xóa) hạn dùng: từ đó máy không tự điền nữa, trừ khi xóa trắng. */
 export function withExpDate(row: ReceiptLotRow, expDate: string): ReceiptLotRow {
   return { ...row, expDate, expAuto: !expDate }
+}
+
+/** Lô đã có trùng số lô đang gõ, so như máy chủ (`_find_lot`: bỏ khoảng trắng hai đầu, không phân biệt hoa thường). */
+export function findExistingLot(lotNo: string, lots: readonly ExistingLot[]): ExistingLot | null {
+  const key = lotNo.trim().toLowerCase()
+  return (key && lots.find((lot) => lot.lot_no.trim().toLowerCase() === key)) || null
+}
+
+/**
+ * Gõ số lô (G1, thiết kế 08 mục 3.1): trùng lô cũ mà dòng chưa có ngày thì điền sẵn hai ngày của lô đó. Gõ tiếp sang số khác
+ * mà hai ngày vẫn là ngày vừa điền thì xóa lại, để lô mới không mang nhầm ngày của lô cũ.
+ */
+export function withLotNo(row: ReceiptLotRow, lotNo: string, lots: readonly ExistingLot[]): ReceiptLotRow {
+  let next: ReceiptLotRow = { ...row, lotNo }
+  const from = row.filledFrom
+  if (from && from.lot_no.trim().toLowerCase() !== lotNo.trim().toLowerCase()) {
+    const untouched = row.mfgDate === (from.mfg_date ?? '') && row.expDate === (from.exp_date ?? '')
+    next = untouched ? { ...next, mfgDate: '', expDate: '', expAuto: true, filledFrom: null } : { ...next, filledFrom: null }
+  }
+  const lot = findExistingLot(lotNo, lots)
+  if (lot && !next.mfgDate && (!next.expDate || next.expAuto) && (lot.mfg_date || lot.exp_date)) {
+    next = { ...next, mfgDate: lot.mfg_date ?? '', expDate: lot.exp_date ?? '', expAuto: !lot.exp_date, filledFrom: lot }
+  }
+  return next
+}
+
+/**
+ * Trùng lô cũ mà ngày gõ khác ngày đã lưu: máy chủ giữ ngày cũ (`ensure_lots` chỉ điền ô ngày đang trống). Chữ nhắc, không chặn.
+ */
+export function existingLotHint(row: ReceiptLotRow, lots: readonly ExistingLot[]): string | null {
+  const lot = findExistingLot(row.lotNo, lots)
+  if (!lot) return null
+  const differs = (typed: string, saved?: string | null) => Boolean(typed && saved && typed !== saved)
+  if (!differs(row.mfgDate, lot.mfg_date) && !differs(row.expDate, lot.exp_date)) return null
+  const old = [lot.mfg_date ? `NSX ${formatDate(lot.mfg_date)}` : '', lot.exp_date ? `HSD ${formatDate(lot.exp_date)}` : '']
+    .filter(Boolean)
+    .join(' · ')
+  return `lô ${lot.lot_no} đã có, ngày cũ là ${old}; máy giữ ngày cũ`
 }
 
 /** Dòng còn trắng hoàn toàn (chưa gõ gì): không gửi, không báo lỗi. */
