@@ -9,6 +9,16 @@ from app.modules.purchase_order.schema import DeliveryBase
 from app.modules.stock.schema import DocDate, Factor, RefId
 
 ReceiptQty = Field(gt=0, max_digits=18, decimal_places=3)
+#  Một lần nhận nhiều nhất chừng này lô (thiết kế 08 mục 7.3).
+MAX_RECEIPT_LOTS = 50
+
+
+class ReceiptLotIn(BaseModel):
+    """Một lô của lần nhận (08 mục 5). Số theo đơn vị ĐMH. Số lô trống là phần không lô; ngày chỉ lưu khi có số lô."""
+    lot_no: Str50 = ""
+    mfg_date: DocDate | None = None
+    exp_date: DocDate | None = None
+    qty: Decimal = ReceiptQty
 
 
 class ReceiptIn(BaseModel):
@@ -23,6 +33,8 @@ class ReceiptIn(BaseModel):
     receipt_date: DocDate | None = None       # trống là hôm nay; không ở tương lai
     qc_result: Str20 | None = None
     entry_factor: Factor | None = None        # bắt buộc khi đơn vị ĐMH khác đơn vị tồn: 1 thùng = ? cái
+    #  Tùy chọn: chia lần nhận theo lô; tổng không vượt `qty`, phần còn lại là một dòng không lô (08 mục 5).
+    lots: list[ReceiptLotIn] | None = Field(None, max_length=MAX_RECEIPT_LOTS)
 
 
 class ReasonIn(BaseModel):
@@ -34,10 +46,18 @@ class FillIn(BaseModel):
     qty: Decimal = ReceiptQty
 
 
+class CorrectLotIn(BaseModel):
+    """Số mới của một dòng (một lô) của phiếu nhận nhiều lô, theo đơn vị ĐMH; 0 là bỏ dòng đó."""
+    line_id: RefId
+    qty: Decimal = Field(ge=0, max_digits=18, decimal_places=3)
+
+
 class CorrectIn(BaseModel):
-    """Sửa số nhận của một lần nhận: số mới theo đơn vị ĐMH và lý do (bắt buộc, vào nhật ký lần giao)."""
-    qty: Decimal = ReceiptQty
+    """Sửa số nhận của một lần nhận: số mới theo đơn vị ĐMH và lý do (bắt buộc, vào nhật ký lần giao). Phiếu nhiều lô gửi `lots`
+    (số từng dòng; dòng không gửi giữ nguyên), không gửi `qty`."""
+    qty: Decimal | None = Field(None, gt=0, max_digits=18, decimal_places=3)
     reason: Str255 = Field(min_length=1)
+    lots: list[CorrectLotIn] | None = Field(None, max_length=MAX_RECEIPT_LOTS)
 
 
 class DeliveryPatch(BaseModel):

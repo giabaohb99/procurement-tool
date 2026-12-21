@@ -89,6 +89,8 @@ TARGETS: dict[str, list[str]] = {
     "goods_receipt.ReceiptIn": ["purchase_order.PODelivery"],
     "goods_receipt.DeliveryPatch": ["purchase_order.PODelivery"],
     "goods_receipt.ReasonIn": ["stock.PoReceiptDelta"],
+    #  bao-CR-810 lô cụm B (08 mục 5): lô của lần nhận ghi `tab_stock_lot`; dòng sửa số từng lô chỉ mang id và số.
+    "goods_receipt.ReceiptLotIn": ["stock.StockLot"],
     #  duoc-CR-805 (08/12): app nhân viên VPN ghi danh máy (`tab_vpn_device`) và báo mở app (`tab_vpn_app_session`).
     "vpn_app.DeviceRegisterBody": ["VpnDevice"],
     "vpn_app.AppSessionStartBody": ["VpnAppSession"],

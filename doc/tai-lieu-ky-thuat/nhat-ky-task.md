@@ -114,6 +114,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-lo-cum-b-nhan-hang-nhieu-lo | Kho: một lần nhận ĐMH ghi được nhiều lô
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Phần máy chủ của nhận hàng theo ĐMH có lô (thiết kế 08 mục 5). Ghi lần nhận gửi thêm danh sách lô (số lô, ngày sản xuất, hạn dùng, số lượng theo đơn vị ĐMH, tối đa 50 lô): máy vẫn lập một phiếu nhập cho lần nhận, mỗi lô một dòng cùng trỏ lần giao, phần chưa gán lô là một dòng không lô; tổng các lô vượt số nhận thì chặn trước khi ghi. Lô chưa có thì máy tạo, nơi làm ra là nhà cung cấp của đơn, hạn dùng trống thì tính từ ngày sản xuất và số ngày hạn dùng của mã. Kho chưa bật sổ thì bỏ lô kèm cảnh báo. Danh sách lần nhận của lần giao gom theo phiếu (một phiếu nhiều lô là một lần nhận) và trả từng lô. Sửa số nhận phiếu một lô giữ lô sang lần ghi mới; phiếu nhiều lô phải sửa số từng lô. Chi tiết đơn trả số ngày hạn dùng của mã để hộp nhận hàng tự tính hạn. Checklist nhận hàng của phòng Sản xuất có kiểm số lô, ngày sản xuất, hạn dùng khi nhận ở nơi gia công nên khớp nhu cầu.
+Còn lại: hộp *Ghi lần nhận*, *Sửa số nhận* trên màn (cụm D); ô seri của lần nhận (cụm seri).
+Mã nguồn: backend/app/modules/goods_receipt (receiving_schema.py, receiving_service.py, receiving_controller.py, receiving_serializer.py), backend/app/modules/stock/po_receipt_sync.py, doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md, doc/erp/kho/plans/261221-lo-han-dung-so-seri/plan.md
+Kiểm: test/backend/test_nhan_hang_nhieu_lo_cr810.py (7 bài), bộ bài nhận hàng, đồng bộ ĐMH, kho; ruff; kiem_tai_lieu 0 lỗi mới
+
 ## bao-CR-810-lo-cum-a-may-chon-lo | Kho: máy tự chọn lô hạn gần nhất khi xuất, ba đường lô
 - status: xong
 - date: 2026-12-21
