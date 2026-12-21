@@ -25349,3 +25349,16 @@ Kiểm: bài R1, R2 đỏ trước khi sửa, xanh sau; R3, R4 đánh dấu xfai
 - Trả lời ba câu người viết mã hỏi; ghi hai điểm nhỏ không sửa (giá điền lúc lưu không đổi khi số sổ đổi trước xác nhận; thứ tự gợi ý theo ngày hôm nay, không theo ngày phiếu).
 Mã nguồn: backend/app/modules/stock/controller.py, test/backend/test_kho_lo_ra_ma_cum_c_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài C1 đỏ trước khi sửa, xanh sau; bài cụm C và kiểm kê nhẹ 35 đạt; bộ bài kho, nhận hàng, cr810 chạy với -n 3; ruff sạch.
+
+## bao-CR-810-ra-ma-lo-cum-d | Rà độc lập mã lô cụm D (giao diện lô) và G1a: tạo lô ở phiếu nhập tay thiếu nơi làm ra
+- status: done
+- date: 21/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà độc lập từng cụm mã lô khi đẩy. G1a của Agent 2 (26ae01959) và cụm D của Agent 5 (c0d11d925). Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 7, 9.
+- G1a đạt; ghi hai điểm nhỏ chỉ xảy ra với mã trên 50 lô (G1c, G1d).
+- D1 (chưa sửa, chờ người viết mã): hộp chọn lô tạo lô mới ở phiếu nhập tay không lấy nơi làm ra từ đối tác của phiếu như thiết kế 08 mục 3.2, nên cùng số lô cùng nhà cung cấp thành hai lô. Dựng bài it.fails.
+- Hai điểm nhỏ ghi ở biên bản (D2 đọc một lô theo id không lọc phạm vi, D3 so trùng trên trần 50 lô).
+Mã nguồn: frontend-v2/src/modules/inventory/components/stock-lot-picker.review.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: vitest phân hệ kho 81 tệp 1088 đạt + 1 bài chờ sửa; typecheck 0; eslint 0; bài máy chủ cụm C, D 34 đạt.
+
