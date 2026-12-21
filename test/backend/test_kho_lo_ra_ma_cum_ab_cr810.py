@@ -110,8 +110,6 @@ def test_r3_xac_nhan_da_doc_canh_bao_ma_may_chia_lai_sang_lo_het_han_thi_phai_ho
     assert any(w["rule"] == 14 for w in data["warnings"]), data["warnings"]
 
 
-@pytest.mark.xfail(strict=True, reason="R4 chờ Agent 5 sửa ở receiving_service (cụm C đang sửa cùng tệp): sửa số nhận trỏ thẳng "
-                                       "id lô cũ thay vì tìm lại theo số lô + nhà cung cấp của ĐMH")
 def test_r4_sua_so_nhan_giu_dung_lo_cu_khi_noi_lam_ra_cua_lo_da_sua(db, client_as):  # noqa: F811
     """R4: sửa số nhận dựng lại lô bằng SỐ LÔ + nhà cung cấp của ĐMH (`ensure_lots`). Lô đã được sửa nơi làm ra ở KB05 (PATCH
     /lots) thì không còn khớp: máy tạo một lô MỚI trùng số lô, hàng sửa số chuyển sang lô mới, lô cũ còn lại số âm hay 0."""

@@ -114,6 +114,16 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-lo-ra-ma-r4 | Kho: sửa số nhận giữ đúng lô cũ
+- status: xong
+- date: 2026-12-21
+- pic: NSU209
+- tag: Kho
+
+Vá điểm R4 trong biên bản rà mã lô cụm A, B của Agent 4. Trước đây sửa số nhận tìm lại lô theo số lô và nhà cung cấp của ĐMH: lô đã được sửa nơi làm ra ở KB05 thì máy tạo một lô mới trùng số và chuyển hàng sang lô đó. Nay lần ghi mới trỏ thẳng id lô của dòng cũ; chỉ lô người dùng gõ mới (chưa có id) mới tìm hoặc tạo.
+Mã nguồn: backend/app/modules/goods_receipt (receiving_schema.py, receiving_service.py), test/backend/test_kho_lo_ra_ma_cum_ab_cr810.py
+Kiểm: bài R4 bỏ xfail, xanh; sáu tệp nhận hàng, lô 53 bài xanh; ruff
+
 ## bao-CR-810-lo-cum-d-giao-dien-nhan-hang-nhieu-lo | Kho: hộp nhận hàng ĐMH ghi và sửa được nhiều lô
 - status: xong
 - date: 2026-12-21

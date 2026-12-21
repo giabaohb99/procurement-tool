@@ -1,7 +1,7 @@
 """Dữ liệu vào của màn thủ kho nhận hàng theo ĐMH (bao-CR-810). Trần độ dài khớp `String(n)` của bảng đích."""
 from decimal import Decimal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 
 from app.core.product_codes import StockCondition
 from app.modules.employee.field_limits import Str20, Str50, Str255
@@ -19,6 +19,8 @@ class ReceiptLotIn(BaseModel):
     mfg_date: DocDate | None = None
     exp_date: DocDate | None = None
     qty: Decimal = ReceiptQty
+    #  Chỉ máy đặt (sửa số nhận): id lô của dòng cũ, dùng thẳng, không tìm lại theo số lô + NCC (rà mã cụm A, B, R4).
+    _lot_id: int | None = PrivateAttr(default=None)
 
 
 class ReceiptIn(BaseModel):

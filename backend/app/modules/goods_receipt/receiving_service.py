@@ -710,15 +710,22 @@ def _lot_parts(db: Session, po, item, lots: list, qty: Decimal, actor_id: int) -
     from app.modules.stock import lot_service
     from app.modules.supplier.model import Supplier
 
-    named = [lot for lot in lots if lot_service.normalize_lot_no(lot.lot_no)]
-    parts: list[tuple[int | None, Decimal]] = []
-    product = db.query(Product).filter(Product.code == item.product_code).first() if named else None
+    named = [lot for lot in lots if lot_service.normalize_lot_no(lot.lot_no) or getattr(lot, "_lot_id", None)]
+    #  Lô máy đã biết id (sửa số nhận chép từ dòng cũ) dùng thẳng: nơi làm ra của lô có thể đã sửa ở KB05 (R4).
+    ids = {i: lot._lot_id for i, lot in enumerate(named) if getattr(lot, "_lot_id", None)}
+    fresh = [lot for i, lot in enumerate(named) if i not in ids]
+    product = db.query(Product).filter(Product.code == item.product_code).first() if fresh else None
+    found = iter([])
     if product is not None:
         supplier_id = (db.query(Supplier.id).filter(Supplier.code == po.supplier_code).scalar()
                        if po.supplier_code else None)
-        found = lot_service.ensure_lots(db, product, supplier_id, [{"lot_no": lot.lot_no, "mfg_date": lot.mfg_date,
-                                                                   "exp_date": lot.exp_date} for lot in named], actor_id)
-        parts = [(row.id, _dec(lot.qty)) for row, lot in zip(found, named)]
+        found = iter(lot_service.ensure_lots(db, product, supplier_id, [
+            {"lot_no": lot.lot_no, "mfg_date": lot.mfg_date, "exp_date": lot.exp_date} for lot in fresh], actor_id))
+    parts: list[tuple[int | None, Decimal]] = []
+    for i, lot in enumerate(named):
+        lot_id = ids.get(i) or next((row.id for row in found), None)
+        if lot_id is not None:
+            parts.append((lot_id, _dec(lot.qty)))
     rest = qty - sum((part for _, part in parts), ZERO)
     if rest > 0 or not parts:
         parts.append((None, rest))
@@ -876,9 +883,12 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
     if qty <= 0:
         raise HTTPException(400, "Số mới phải lớn hơn 0; muốn bỏ cả lần nhận thì bấm Hủy lần nhận")
     lot_rows = {r.id: r for r in db.query(StockLot).filter(StockLot.id.in_({ln.lot_id for ln in lines if ln.lot_id})).all()}
-    new_lots = [ReceiptLotIn(lot_no=lot_rows[ln.lot_id].lot_no, mfg_date=lot_rows[ln.lot_id].mfg_date,
-                             exp_date=lot_rows[ln.lot_id].exp_date, qty=news[ln.id])
-                for ln in lines if ln.lot_id in lot_rows and news[ln.id] > 0]
+    new_lots = []
+    for ln in lines:
+        if ln.lot_id in lot_rows and news[ln.id] > 0:
+            part = ReceiptLotIn(lot_no=lot_rows[ln.lot_id].lot_no, qty=news[ln.id])
+            part._lot_id = ln.lot_id          # giữ đúng lô cũ, không tìm lại theo số lô + NCC (R4)
+            new_lots.append(part)
     factor = _dec(line.entry_factor) if line.entry_unit_id and line.entry_factor else None
     when = doc.doc_date
     po_id, code, delivery_id, delivery_no = int(doc.source_id), doc.doc_no or doc.code, delivery.id, delivery.delivery_no
