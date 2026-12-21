@@ -138,3 +138,12 @@ ngày 21/12, đối chiếu với [00-giai-thich-tu-ngu.md](../tai-lieu-ky-thuat
 Phân việc: Agent 5 đổi giao diện Kho, câu báo của máy chủ (trừ `posting_service`, `report_service`), phiếu in, HDSD và tài liệu
 05–09. Agent 2 đổi ba tệp màn phiếu kho, Agent 3 đổi chữ trong báo cáo kho (KB02, KB03, KB13, KB15, KB16), Agent 4 đổi câu
 báo trong `posting_service`. Bài kiểm so chuỗi đổi cùng commit.
+
+**Soát trên dev 21/12 (bản 65eadb4d9, vai thủ kho, khổ 1440 và 1024).** Agent 5 đi qua các màn: Nhận hàng (danh sách,
+chi tiết, hộp ghi lần nhận), Phiếu kho (21 phiếu nhập, xuất, chuyển), trang in phiếu, Kho tổng, năm cách xem Tồn kho, chi
+tiết mã, Danh mục kho và chi tiết kho (ngăn Lỗi, hộp chuyển giữa ngăn), Loại nhập xuất. Chữ cũ chỉ còn ở ba tệp màn phiếu
+kho của Agent 2; bản đó đã đẩy sau (459c8f7f7), dev kế sẽ có. Ở 1024 không nhãn mới nào bị cắt. Hai câu báo thử cố ý đều
+đọc được: thiếu ngăn (*Kho cảng chưa có ngăn Lỗi; thêm ở màn Danh mục kho*) và thiếu tồn (*Dòng 1: Không đủ tồn: mã …, kho
+Dego Cần Thơ (ngăn Dùng được), … tồn 240, cần 9999999*; số chưa có dấu chấm ngăn nghìn). Sửa thêm một câu đọc vấp ở hộp
+chuyển giữa ngăn (*ra ngăn Dego Cần Thơ › Lỗi* thành *ra Dego Cần Thơ › Lỗi*). Hộp nhận hàng đi đường chưa xem được vì dev
+không còn chuyến đang đi đường. Phiếu thử: PX00026 (nháp, ghi chú [THU], không xác nhận).

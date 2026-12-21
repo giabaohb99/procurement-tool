@@ -412,6 +412,6 @@ describe('InternalMoveDialog (D15)', () => {
   it('names the defect sub with its physical site in the notice (L7)', async () => {
     const user = renderDialog()
     await chooseSelect(user, 'Ngăn đến', 'Lỗi')
-    expect(screen.getByText(/ngăn Dego Cần Thơ › Lỗi cần phiếu chuyển/)).toBeInTheDocument()
+    expect(screen.getByText(/Hàng vào hoặc ra Dego Cần Thơ › Lỗi cần phiếu chuyển/)).toBeInTheDocument()
   })
 })
