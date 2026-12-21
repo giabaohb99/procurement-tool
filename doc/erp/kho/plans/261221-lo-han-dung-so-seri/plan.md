@@ -9,6 +9,7 @@
 | Trạng thái kế hoạch | đang làm (chủ dự án duyệt hướng 21/12/2026) |
 | CR liên quan | bao-CR-810 (Kho) |
 | Thiết kế | [08 Lô, hạn dùng và số seri](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) bản 0.4 |
+| Hợp đồng API cụm seri | [hop-dong-api-seri.md](hop-dong-api-seri.md) (Agent 5 máy chủ, Agent 2 giao diện, chốt 21/12/2026) |
 | Nguồn | Chủ dự án chốt lô, hạn dùng, seri là phần làm đầu tiên trong nhóm chức năng còn thiếu; ngày 21/12 chốt *mọi mã đều có thể có lô và seri, tùy chọn, chưa ràng buộc*. Biên bản [chấm 122 tình huống](../../kiem-thu/261221-cham-122-tinh-huong-nghiem-thu.md) NT-59, NT-60, NT-72; [biên bản rà thiết kế](../../kiem-thu/261221-ra-thiet-ke-lo-han-dung-so-seri.md) |
 
 ## 1. Mục đích
