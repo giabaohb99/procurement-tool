@@ -821,9 +821,11 @@ bị thiếu số có thể đề xuất dư. Đề nghị sửa trong `split_re
 
 Đã thử cách này trên 11 ca, gồm đủ 7 ca Agent 3 viết và Y9, Y10: đúng hết.
 
+**Cập nhật 22/12:** Y9, Y10 đã sửa ở `split_remaining` theo cách trên, chờ rà lại.
+
 Kiểm lần này: 97 tệp bài máy chủ của Kho 1099 đạt; tệp bài Còn về 24 đạt, 2 xfail (Y9, Y10); giao diện phân hệ Kho 1246 đạt; typecheck 0, eslint 0 lỗi. Chưa bấm trên dev.
 
 Ghi nhận, không sửa: cột *Phiếu nhập kho* của bảng đơn hiện cả số phiếu ở kho ngoài phạm vi người xem. Chỉ có số phiếu, bấm vào thì bị chặn; cùng cách với lịch sử số seri.
 
-**Bài:** `test_con_ve_dmh_ra_cr810.py` (mới; Y5 từng đánh `xfail(strict=True)`, đã bỏ dấu khi sửa). Y9, Y10 đang đánh `xfail(strict=True)`, sửa xong bỏ dấu.
+**Bài:** `test_con_ve_dmh_ra_cr810.py` (mới; Y5 từng đánh `xfail(strict=True)`, đã bỏ dấu khi sửa). Y9, Y10 đã sửa, bỏ dấu `xfail`.
 Kiểm: 30 tệp bài máy chủ của Kho 387 đạt, 1 xfail; giao diện Kho và khung dùng chung 1561 đạt; typecheck 0, eslint 0 lỗi. Chưa bấm trên dev.

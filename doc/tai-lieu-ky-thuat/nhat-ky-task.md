@@ -113,6 +113,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-con-ve-nhan-nhieu-lan | Kho: số còn về chia đúng kho khi đơn mua nhận làm nhiều lần
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa hai trường hợp số **Còn về** bị chia nhầm kho khi một dòng đơn mua giao về nhiều kho. Trường hợp một: kho A nhận thiếu, lập lần giao bù sang kho B, kho B mới nhận một phần thì phần còn lại nhảy về kho A; nay vẫn thuộc kho B. Trường hợp hai: kho A có lần nhận ngoài kế hoạch thì số đó bị trừ vào phần của kho B; nay trừ vào phần đã hẹn giao cho chính kho A. Tổng các kho trước và sau khi sửa đều bằng Kho tổng.
+Ghi thêm một việc phải xong trước khi nạp dữ liệu thật: dò mã hàng và mã kho có ký tự ẩn hoặc khác dấu với danh mục.
+Mã nguồn: `backend/app/modules/stock/incoming_split.py`, `test/backend/test_con_ve_dmh_ra_cr810.py`, `doc/erp/kho/`
+Kiểm: ruff 0 lỗi; 263 bài máy chủ về còn về, Cần đặt thêm, Kho tổng và Tồn kho đạt; kiem_tai_lieu 0 lỗi mới.
+
+---
+
 ## bao-CR-810-con-ve-theo-kho-lan-giao | Kho: số đơn mua đang về tính đúng kho của từng lần giao
 - status: xong
 - date: 2026-12-22

@@ -196,5 +196,6 @@ Mẫu A do A1 **điền sẵn** từ hai nguồn trên rồi gửi phòng soát,
 | 4 | Công ty mặc định của từng thương hiệu (trước mắt DEGO về DEGO Holding) | Kế toán | Không chặn: để nháp, kế toán sửa trước khi xác nhận |
 | 5 | Soát mẫu A đã điền sẵn (loại kho, kho C1-2) | Điều phối | Không chặn |
 | 6 | **ĐMH đặt khác đơn vị tồn** (điều phối chốt 22/12/2026, chưa làm). Ví dụ: mã tính tồn bằng Cái, đơn đặt 10 Thùng thì *ĐMH đang về* đang ghi 10 như 10 cái, *Cần đặt thêm* đề xuất dư. Cách làm: có hệ số của lần nhận trước thì đổi ra đơn vị tồn; chưa có thì ghi số kèm đơn vị của ĐMH và không trừ vào *Cần đặt thêm*. Chỗ sửa: `_incoming` ở `stock/stock_matrix.py` và `_purchase_orders` ở `stock/item_detail.py` | Lập trình | Phải xong trước khi nạp dữ liệu thật; không chặn demo |
+| 7 | **Dò mã lạ** (điều phối chốt 22/12/2026): mã hàng, mã kho trên ĐMH có tab, ký tự ẩn (như U+200B) hoặc khác dấu với danh mục. Gặp mã đó thì ô *ĐMH đang về* và cột *Còn về* ra hai số khác nhau, vì cơ sở dữ liệu và mã Python so chữ khác nhau. Trên dev 235 dòng ĐMH không dòng nào dính | Lập trình | Phải dò và sửa mã trước khi nạp dữ liệu thật; không chặn demo |
 
 Không điểm nào chặn việc lập trình.

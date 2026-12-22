@@ -114,6 +114,7 @@ def test_thieu_mot_quyen_thi_khong_co_bang_don(env, client_as, missing):  # noqa
     (70, [("B", 40, 30), ("", 60, 0)], {"a": 60, "b": 10}),      # kho B nhận thiếu 10
     (40, [("", 100, 60), ("B", 40, 0)], {"b": 40}),              # nhận thiếu rồi lập lần mới sang kho B: cả 40 là của B
     (30, [("", 60, 70), ("B", 40, 0)], {"b": 30}),               # kho A nhận dư 10: không vượt số còn lại của dòng
+    (70, [("", 60, 0), ("B", 40, 0), ("C", 0, 30)], {"a": 30, "b": 40}),  # nhận ngoài kế hoạch ở kho khác hẳn: lần giao sau tính trước
     (5, [("B", 0, 10)], {"a": 5}),                               # lần nhận ngoài kế hoạch, không có số giao
 ])
 def test_chia_so_con_ve_theo_kho(remaining, deliveries, expected):
@@ -159,11 +160,9 @@ def test_phan_ve_kho_khac_ghi_rieng_va_ma_lech_hoa_thuong(env, client_as):  # no
 
 @pytest.mark.parametrize(("remaining", "deliveries", "expected"), [
     #  Đặt 100, giao A nhận thiếu còn 40, lập lần mới 40 sang B, B mới nhận 20: 20 còn lại vẫn là của B, không nhảy về A.
-    pytest.param(20, [("", 100, 60), ("B", 40, 20)], {"b": 20}, id="nhan_thieu_hai_lan",
-                 marks=pytest.mark.xfail(strict=True, reason="Y9: lần giao bù nhận được một phần thì số còn về nhảy lại kho cũ")),
+    pytest.param(20, [("", 100, 60), ("B", 40, 20)], {"b": 20}, id="nhan_thieu_hai_lan"),
     #  Kế hoạch A 60, B 40; kho A ghi 30 bằng *Lần nhận ngoài kế hoạch* (số giao 0): A còn 30, B vẫn còn 40.
-    pytest.param(70, [("", 60, 0), ("B", 40, 0), ("", 0, 30)], {"a": 30, "b": 40}, id="nhan_ngoai_ke_hoach_kho_A",
-                 marks=pytest.mark.xfail(strict=True, reason="Y10: số nhận ngoài kế hoạch của kho A bị trừ vào phần của kho B")),
+    pytest.param(70, [("", 60, 0), ("B", 40, 0), ("", 0, 30)], {"a": 30, "b": 40}, id="nhan_ngoai_ke_hoach_kho_A"),
     (70, [("", 60, 0), ("B", 40, 0), ("B", 0, 30)], {"a": 60, "b": 10}),
     (20, [("", 60, 50), ("B", 40, 30)], {"a": 10, "b": 10}),
 ])

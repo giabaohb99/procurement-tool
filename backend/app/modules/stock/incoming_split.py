@@ -25,15 +25,32 @@ def normalized(column):
 def split_remaining(remaining: Decimal, line_code: str, deliveries) -> dict[str, Decimal]:
     """Chia `remaining` theo kho. `deliveries`: (mã kho, số giao, số đã nhận) theo thứ tự lần giao.
 
-    Tổng luôn đúng bằng `remaining`. Lần giao chưa nhận gì được tính trước: lần nhận thiếu rồi lập lần giao mới cho phần còn lại thì phần
-    đó thuộc kho của lần mới. Phần không lần giao nào giữ thì về kho của dòng."""
+    Tổng luôn đúng bằng `remaining`. Các lần giao hẹn nhiều hơn phần còn lại thì:
+    - kho nhận vượt số giao (kể cả lần nhận ngoài kế hoạch, số giao 0): phần vượt trừ vào phần còn thiếu của lần giao khác cùng kho (Y10);
+    - lần chưa nhận gì tính trước, rồi lần giao sau trước lần giao trước: lần nhận thiếu rồi lập lần mới sang kho khác thì phần còn lại
+      thuộc kho của lần mới, kể cả khi kho đó đã nhận một ít (Y9).
+    Phần không lần giao nào giữ thì về kho của dòng."""
     line = normalize_code(line_code)
     out: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    over: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    waiting = []
+    for code, ship, received in deliveries:
+        key = normalize_code(code) or line
+        if received > ship:
+            over[key] += received - ship
+        elif ship > received:
+            waiting.append([key, ship - received, received > 0])
+    waiting.reverse()
+    waiting.sort(key=lambda w: w[2])  # chưa nhận gì trước; trong mỗi nhóm lần giao sau trước
+    for entry in waiting[::-1]:  # phần nhận vượt bù cho lần giao xếp cuối trước
+        cut = min(entry[1], over[entry[0]])
+        over[entry[0]] -= cut
+        entry[1] -= cut
     left = remaining
-    for code, ship, received in sorted(deliveries, key=lambda d: d[2] > 0):
-        take = min(left, max(ZERO, ship - received))
+    for key, qty, _ in waiting:
+        take = min(left, qty)
         if take > 0:
-            out[normalize_code(code) or line] += take
+            out[key] += take
             left -= take
     if left > 0:
         out[line] += left
