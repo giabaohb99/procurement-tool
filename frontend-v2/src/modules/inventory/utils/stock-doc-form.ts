@@ -398,6 +398,15 @@ export function withoutSerials(lines: readonly StockDocLineDraft[]): StockDocLin
   return lines.map((line) => (line.serial_nos.length ? { ...line, serial_nos: [], serials_changed: true } : line))
 }
 
+/**
+ * T4 bản rà seri: phiếu đổi sang chuyển hai bước thì cột *Số seri* ẩn và lần lưu bỏ seri (`withoutSerials`). Nhắc trước khi lưu,
+ * không chặn; không dòng nào có seri thì `null`.
+ */
+export function droppedSerialsNote(lines: readonly StockDocLineDraft[]): string | null {
+  const total = lines.reduce((sum, line) => sum + line.serial_nos.length, 0)
+  return total ? `Chuyển hai bước chưa ghi seri: bấm Lưu sẽ bỏ ${total} seri đã ghi ở các dòng.` : null
+}
+
 /** Tồn trước / tồn sau của MỘT dòng phiếu theo kết quả xem trước. */
 export interface LineStockView {
   /** `null`: máy chủ giấu số (người xem thiếu quyền xem tồn hoặc kho ngoài phạm vi), màn ghi dấu gạch, không ghi 0. */

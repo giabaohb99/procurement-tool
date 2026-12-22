@@ -104,16 +104,17 @@ import {
   SALE_REASON_CODES,
   buildDocPayload,
   displayDocNo,
+  droppedSerialsNote,
   emptyHeader,
   emptyLine,
   hasBlockingErrors,
   headerFromDoc,
   lineFromDoc,
-  withoutSerials,
   mapPreviewByLine,
   parseDocType,
   reversalLabel,
   todayIso,
+  withoutSerials,
 } from '../utils/stock-doc-form'
 import { allowsPoPick } from '../utils/po-line-pick'
 import { isReceiptSite, pickReceiptWarehouses, relabelReceiptRoutes } from '../utils/receipt-route'
@@ -512,6 +513,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     isTransferDoc(docType) && isDraft && !sameSiteReason && goesInTwoSteps(header.warehouse_id, destinationId, warehouses)
   //  T1 bản rà seri: chuyển hai bước (nháp sẽ đi hai bước, phiếu gửi, phiếu nhận) chưa ghi seri ở bản cơ bản.
   const serialsOff = twoSteps || sendDoc || isReceiveDoc(doc)
+  const serialsNote = serialsOff && canSaveDraft ? droppedSerialsNote(lines) : null
 
   //  Soát dev 21/12 (A1 duyệt): phiếu đã vào sổ (đã xác nhận, đã hủy) không xem trước được; máy chủ tính lại tồn trước / tồn
   //  sau từ sổ kho theo thứ tự vào sổ. Phiếu nháp giữ kết quả Kiểm tồn như cũ.
@@ -1310,6 +1312,11 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             </div>
           )}
           {postedStockNote && <p className="mb-3 text-xs text-muted-foreground">{postedStockNote}</p>}
+          {serialsNote && (
+            <p className="mb-3 text-xs text-amber-700 dark:text-amber-400" role="status">
+              {serialsNote}
+            </p>
+          )}
           {canPickPo && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <Button type="button" variant="outline" size="sm" onClick={() => setPoPickOpen(true)}>

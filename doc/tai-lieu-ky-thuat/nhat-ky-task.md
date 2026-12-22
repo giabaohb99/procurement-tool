@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-nhac-roi-seri | Phiếu chuyển kho: nhắc trước khi lưu làm mất số seri đã ghi
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Ghi số seri trước rồi mới chọn kho đến ở nơi khác thì phiếu thành chuyển hai bước, cột **Số seri** ẩn đi và lần lưu bỏ hết seri mà không nói gì. Nay phía trên bảng dòng hàng có một dòng nhắc nêu đúng số seri sẽ bị bỏ khi bấm **Lưu**. Chỉ nhắc, không chặn; chọn lại kho đến cùng nơi trước khi lưu thì seri còn nguyên.
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/stock-doc-form.ts`, `frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest khu phiếu kho 11 tệp, 299 bài đạt.
+
+---
+
 ## bao-CR-810-bang-dong-thieu-cot | Phiếu kho: bảng dòng hàng thiếu cột Số seri và Đơn giá
 - status: xong
 - date: 2026-12-22
