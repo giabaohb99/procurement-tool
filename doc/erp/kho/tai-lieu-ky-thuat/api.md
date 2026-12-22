@@ -242,7 +242,7 @@ Chưa có.
   Che tồn ở kho ngoài phạm vi `stock.read`: `preview`, `confirm`, `cancel`, `internal-move` trả `qty_before` / `qty_after` /
   `qty_change` null và câu *Không đủ tồn* / *Ghi lùi làm tồn âm* không kèm số (cả `error.message` lẫn `details`); phiếu có dòng
   đếm ở kho đó: tạo, sửa phiếu nháp, sao chép trả 403; đọc phiếu thì dòng đếm có `book_qty`, `qty` null, `is_count_line` vẫn đúng.
-  `GET /api/stock/docs?warehouse_id=` khớp kho đi, kho nhận hoặc kho đến thật. `POST /api/stock/sites/{id}/keepers`: 409 khi còn
+  `GET /api/stock/docs?warehouse_id=` khớp kho đi, kho nhận hoặc kho đến thật; kho vật lý thì gồm mọi ngăn bên dưới. `POST /api/stock/sites/{id}/keepers`: 409 khi còn
   dòng gán cũ CÙNG công ty ở kho con; gán ở kho con mà kho vật lý cha đã có dòng gán cùng người, cùng công ty cũng 409.
 
 ## 5. Thay đổi gần đây

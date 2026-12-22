@@ -137,6 +137,18 @@ Kiểm: in thử 54 tờ ra A4 dọc bằng Chrome với dữ liệu giả, đ�
 
 ---
 
+## bao-CR-810-loc-kho-vat-ly | Lọc theo kho vật lý gồm mọi ngăn bên dưới
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Màn hình sắp chỉ cho chọn kho vật lý, trong khi phiếu lưu ở ngăn, nên lọc theo kho vật lý sẽ mất gần hết phiếu. Nay danh sách Phiếu kho và thẻ Phiếu kho ở chi tiết kho lọc theo kho vật lý thì ra phiếu của mọi ngăn bên dưới, kể cả phiếu chuyển có kho đến là ngăn của kho đó. Đường dẫn cũ gửi một ngăn vẫn chỉ ra phiếu của ngăn đó. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/controller.py; test/backend/test_loc_kho_vat_ly_cr810.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
+
+---
+
 ## bao-CR-810-seri-sua-sau-ra | Seri: sửa tám điểm sau khi rà máy chủ cụm 8, 9
 - status: xong
 - date: 2026-12-22
