@@ -200,14 +200,14 @@ Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory + a
 ---
 
 ## bao-CR-810-seri-may-chu | Seri: máy chủ bước 6–9 (bảng, lưu nháp, xác nhận và hủy, tra seri)
-- status: dang-lam
+- status: xong
 - date: 2026-12-21
 - pic: NSU209
 - tag: Kho
 
-Phần máy chủ của cụm seri theo plan `261221-lo-han-dung-so-seri` bước 6–9 và hợp đồng `hop-dong-api-seri.md` (P1–P5, N1–N7 chốt ở mục 8.3). Ngày 22/12 xong cụm 6–7 (hợp đồng bản 1.1 mục 8.5): hai bảng `tab_stock_serial` và `tab_stock_serial_line` (migration `stock828`), trạng thái seri 1 Trong kho · 2 Đã ra khỏi kho · 3 Chưa nhập; phiếu kho nháp lưu và trả `serial_nos` từng dòng (không gửi thì giữ, gửi rỗng thì xóa; trần 80 ký tự, 5.000 số một dòng, 20.000 số một phiếu; dòng kiểm kê không ghi seri; sao chép phiếu không chép seri); dòng xuất có seri thì máy không tự chọn lô theo hạn; lần nhận ĐMH ghi seri theo từng lô và phần không lô, sửa số nhận chép seri theo từng dòng, kho chưa bật sổ thì bỏ seri kèm cảnh báo; đường `POST /api/stock/serials/parse` tách chữ dán, sinh dải số, báo trùng, tra trạng thái và chỗ đứng theo quyền xem tồn. Cùng ngày xong cụm 8 (hợp đồng bản 1.2 mục 8.6): xác nhận phiếu thì seri vào kho, ra khỏi kho hoặc đổi chỗ theo dòng phiếu; hủy phiếu thì seri về chỗ cũ, số đã đi tiếp bằng phiếu sau giữ chỗ mới kèm cảnh báo; luật 41 (trùng trong phiếu, đang trong kho) và 42 (không đúng chỗ theo sổ seri) chỉ cảnh báo; dòng lấy hàng ra có seri thì máy lấy lô theo sổ seri, nhiều lô thì tách dòng; phiếu gửi hai bước bỏ seri kèm ghi chú `save_warnings`; sửa số nhận không chép số đã đi tiếp. Còn cụm 9 (`GET /api/stock/serials`, lịch sử, cột seri ở nạp tồn đầu kỳ).
-Mã nguồn: backend/app/modules/stock/serial_service.py, serial_posting.py, posting_service.py, serial_controller.py, doc_service.py, lot_service.py, model.py, po_receipt_sync.py; backend/app/modules/goods_receipt/receiving_*.py; migration stock828_so_seri.py; test/backend/test_kho_seri_cum_67_cr810.py, test_kho_seri_cum_8_cr810.py, test_kho_seri_dong_thoi_cr810_mysql.py.
-Commit: cụm 6–7 đẩy erp-v2 ngày 22/12/2026 (cedb48fdb); sửa rà K1 cùng ngày: đường tách seri đủ 5.000 số thì dừng sinh dải, không sinh hết rồi mới cắt; cụm 8 đẩy cùng ngày.
+Phần máy chủ của cụm seri theo plan `261221-lo-han-dung-so-seri` bước 6–9 và hợp đồng `hop-dong-api-seri.md` (P1–P5, N1–N7 chốt ở mục 8.3). Ngày 22/12 xong cụm 6–7 (hợp đồng bản 1.1 mục 8.5): hai bảng `tab_stock_serial` và `tab_stock_serial_line` (migration `stock828`), trạng thái seri 1 Trong kho · 2 Đã ra khỏi kho · 3 Chưa nhập; phiếu kho nháp lưu và trả `serial_nos` từng dòng (không gửi thì giữ, gửi rỗng thì xóa; trần 80 ký tự, 5.000 số một dòng, 20.000 số một phiếu; dòng kiểm kê không ghi seri; sao chép phiếu không chép seri); dòng xuất có seri thì máy không tự chọn lô theo hạn; lần nhận ĐMH ghi seri theo từng lô và phần không lô, sửa số nhận chép seri theo từng dòng, kho chưa bật sổ thì bỏ seri kèm cảnh báo; đường `POST /api/stock/serials/parse` tách chữ dán, sinh dải số, báo trùng, tra trạng thái và chỗ đứng theo quyền xem tồn. Cùng ngày xong cụm 8 (hợp đồng bản 1.2 mục 8.6): xác nhận phiếu thì seri vào kho, ra khỏi kho hoặc đổi chỗ theo dòng phiếu; hủy phiếu thì seri về chỗ cũ, số đã đi tiếp bằng phiếu sau giữ chỗ mới kèm cảnh báo; luật 41 (trùng trong phiếu, đang trong kho) và 42 (không đúng chỗ theo sổ seri) chỉ cảnh báo; dòng lấy hàng ra có seri thì máy lấy lô theo sổ seri, nhiều lô thì tách dòng; phiếu gửi hai bước bỏ seri kèm ghi chú `save_warnings`; sửa số nhận không chép số đã đi tiếp. Cùng ngày xong cụm 9 (hợp đồng bản 1.3 mục 8.7): tra số seri theo số, mã, kho, lô, trạng thái; lịch sử một số qua các phiếu đã xác nhận, phiếu ngoài phạm vi xem chỉ còn số phiếu và ngày; nạp tồn đầu kỳ đọc cột *Số seri*. Phần máy chủ của seri cơ bản đã đủ; giao diện do Agent 2 làm.
+Mã nguồn: backend/app/modules/stock/serial_service.py, serial_posting.py, serial_lookup.py, posting_service.py, serial_controller.py, opening_import.py, doc_service.py, lot_service.py, model.py, po_receipt_sync.py; backend/app/modules/goods_receipt/receiving_*.py; migration stock828_so_seri.py; test/backend/test_kho_seri_cum_67_cr810.py, test_kho_seri_cum_8_cr810.py, test_kho_seri_cum_9_cr810.py, test_kho_seri_dong_thoi_cr810_mysql.py.
+Commit: cụm 6–7 đẩy erp-v2 ngày 22/12/2026 (cedb48fdb); sửa rà K1 cùng ngày: đường tách seri đủ 5.000 số thì dừng sinh dải, không sinh hết rồi mới cắt; cụm 8 (4bbf2931d) và cụm 9 đẩy cùng ngày.
 
 ---
 
@@ -25566,3 +25566,15 @@ Kiểm: bài seri cụm 6–7 và ba tệp lô 55 đạt; bài K1 đỏ khi bỏ
 - T5: bảng dòng dựng cột từ bản layout chép tay thiếu ba cờ serials, postedCost, editable; mất cột Số seri, cột Đơn giá và còn dấu sao ở phiếu chỉ xem. Đính chính kết luận đạt ở mục 12, 14.
 Mã nguồn: test/backend/test_kho_ra_tien_trong_ky_phieu_huy_cr810.py, frontend-v2/src/modules/inventory/components/stock-doc-lines-table.review.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài máy chủ 1 đạt, 2 xfail đúng như mong đợi; bài bảng dòng vẽ thật bốn ca đỏ trước khi đánh dấu.
+
+## bao-CR-810-ra-may-chu-seri-8 | Rà độc lập máy chủ seri cụm 8 và kiểm lại bảng dòng phiếu
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà 4bbf2931d (ghi sổ seri lúc xác nhận và hủy, lô theo seri) và kiểm lại 3e8cde546, 70eb830fd (bảng dòng phiếu, dòng nhắc bỏ seri). Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 16.
+- Bảng dòng phiếu và dòng nhắc: đạt, kiểm ở mức vẽ bảng thật.
+- Ghi sổ seri: đạt ở chuỗi nhập, xuất, chuyển, hủy theo mọi thứ tự; tách nhiều lô giữ đúng tổng số và giá vốn; cùng số ở hai mã không dính nhau.
+- Cần sửa: V1 gõ một seri ở lô ít hàng làm phiếu đủ tồn bị chặn; V2 sửa số nhận rồi hủy phiếu xuất thì seri về Chưa nhập; V3 ký tự ẩn khi dán seri gây lỗi trùng khóa; V4 thực xuất ít hơn số seri mà không nhắc; V5 cảnh báo lúc hủy không tới người dùng. Hai điểm nhỏ V6, V7.
+Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_8_cr810.py, test/backend/test_kho_seri_ra_ma_cum_8_cr810_mysql.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: 53 bài seri và sửa số nhận có sẵn đạt; bài rà 16 đạt, 5 xfail; MySQL thật 3 đạt, 2 đỏ thật (V3, đã đánh xfail); giao diện: 351 bài thành phần, 104 bài màn phiếu, typecheck 0, eslint 0.

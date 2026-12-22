@@ -87,7 +87,7 @@ kho tổng (mã) · là kho tổng (có, không) · công ty (mã) · nơi gia c
 điện thoại · địa chỉ.
 
 **Mẫu B, tồn ban đầu** (một dòng một dòng tồn): mã kho · mã công ty (trống được) · mã thương hiệu (trống là dùng chung) · mã hàng ·
-tình trạng (dùng được, lỗi, chờ kiểm) · số lô · ngày sản xuất · hạn dùng · **số lượng** (theo đơn vị của mã) · đơn giá chưa VAT
+tình trạng (dùng được, lỗi, chờ kiểm) · số lô · ngày sản xuất · hạn dùng · số seri (nhiều số cách nhau bằng dấu phẩy, hoặc dải `SN-01..SN-20`; trống được) · **số lượng** (theo đơn vị của mã) · đơn giá chưa VAT
 (trống được) · ngày hàng về kho (để tính tuổi tồn; trống thì lấy ngày chốt) · ghi chú. Đầu tệp ghi **ngày chốt** và **công ty mặc
 định của tệp**.
 

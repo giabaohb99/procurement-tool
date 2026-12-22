@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.14 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.15 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -20,6 +20,7 @@ Bản 0.14 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không ph�
 13. [Máy chủ seri cụm 6–7](#13-máy-chủ-seri-cụm-67)
 14. [Kiểm lại T1, S1, S2, S4](#14-kiểm-lại-t1-s1-s2-s4-2212-sau-07e2c8e5a)
 15. [Bảng dòng phiếu thiếu cột và khối Tiền trong kỳ](#15-bảng-dòng-phiếu-thiếu-cột-và-khối-tiền-trong-kỳ)
+16. [Kiểm lại T5, T4 và máy chủ seri cụm 8](#16-kiểm-lại-t5-t4-và-máy-chủ-seri-cụm-8)
 
 ## 1. Phạm vi và cách rà
 
@@ -526,3 +527,55 @@ xuất đỏ thật, đánh `xfail(strict=True)`. Sửa xong bỏ dấu.
 
 **Hai khác biệt còn lại sau khi sửa, không phải lỗi:** biểu đồ mặc định 90 ngày còn khối tiền từ đầu tháng; KB03 để phiếu kiểm kê ở
 cột *Điều chỉnh* và tồn ban đầu ở *Đầu kỳ*, còn khối tiền tính vào nhập, xuất.
+
+## 16. Kiểm lại T5, T4 và máy chủ seri cụm 8
+
+Rà 22/12 trên erp-v2 67bd3dce7. Chỉ rà, chưa sửa mã.
+
+### T5 (3e8cde546), T4 (70eb830fd): ĐẠT
+
+- T5: bảng truyền nguyên bố cục, bỏ bản chép tay. Kiểm bằng bài vẽ bảng thật: đủ *Số seri*, *Đơn giá*, không còn dấu sao ở phiếu chỉ
+  xem. Bỏ `useMemo` không gây vòng lặp vẽ: `LinesTable`, `useTableLayout` không có hiệu ứng nào chạy theo `columns`. Điều phối soát dev
+  cũng thấy cột ở ba phiếu thật.
+- T4: đổi sang hai bước mà dòng còn seri thì có dòng nhắc trước khi lưu, không chặn.
+- Lưu ý: người đã tự xếp thứ tự cột từ trước sẽ thấy *Số seri* ở cuối bảng, sau *Hành động*; bấm đặt lại bố cục là về đúng chỗ.
+
+### Cụm 8 (4bbf2931d): phần ghi sổ ĐẠT, cần sửa V1 đến V5
+
+**Đã chạy, đúng:**
+
+| Chuỗi | Kết quả |
+|---|---|
+| Nhập 3 seri, xuất 2, hủy xuất, hủy nhập | Seri về đúng chỗ từng bước, cuối cùng *Chưa nhập*; tồn khớp sổ kho |
+| Nhập, chuyển một bước, xuất; hủy theo cả sáu thứ tự | Đều về *Chưa nhập* |
+| Xuất, nhập lại ở kho khác, hủy phiếu xuất | Giữ chỗ mới, có cảnh báo |
+| Cùng số seri ở hai mã hàng | Không dính nhau, không cảnh báo sai |
+| Xuất 6 từ ba lô giá 1.000, 2.000, 500 | Tách 1, 4, 1; tổng số 6, tổng vốn 9.500, tiền bán giữ đủ; hủy thì tồn và giá trị từng lô về như cũ |
+| Tách lô ở phiếu chuyển; lưu lại phiếu đã tách | Lô nhận theo lô đi; không tách thêm |
+| Một số ở hai dòng của phiếu xuất | Chỉ cảnh báo 41, hủy trả về đúng |
+| Nhận ĐMH có seri đang trong kho | Không chặn, có câu nhắc |
+| 20.000 seri một phiếu (SQLite) | Xác nhận 4 đến 6 giây, hủy 7 giây |
+| Hai phiếu cùng seri xác nhận cùng lúc (MySQL thật) | Hai bài của Agent 5 đạt |
+
+**Cần sửa:**
+
+| # | Ca | Hiện nay | Đề nghị |
+|---|---|---|---|
+| V1 | Lô A còn 3, lô B còn 20; xuất 10, gõ một seri của lô A | Cả 10 dồn vào lô A, luật 7 **chặn**: *tồn 3, cần 10*. Không gõ seri thì phiếu qua. Trái *seri chỉ cảnh báo* và 08 mục 7.1 (luật 7 chỉ chặn khi tổng tồn không đủ) | Mỗi lô chỉ lấy đúng số seri của nó; phần không có seri tách thành dòng riêng, máy chia theo hạn như thường. Sửa câu tương ứng ở hợp đồng 8.6 |
+| V2 | Nhận ĐMH S1, S2; xuất S1; *Sửa số nhận*; hủy phiếu xuất | S1 về *Chưa nhập* dù hàng đang trong kho, vì phiếu nhận cũ đã hủy còn lần ghi mới không biết S1. Không chép S1 là đúng lúc sửa, nhưng chuỗi hủy bị đứt | Nối seri đã đi tiếp vào dòng mới (không đổi chỗ đứng) và trỏ ảnh chụp của phiếu sau sang lần ghi mới |
+| V3 | Dán hai dạng của một số, một dạng có ký tự ẩn (khoảng trắng rộng 0, hay gặp khi chép từ web) | MySQL coi là một, `serial_key` coi là hai. Cùng dòng: lỗi trùng khóa lúc lưu. Hai dòng: xác nhận trả 409 *Đang có người ghi cùng lúc* mãi, bấm lại không qua | Cắt ký tự ẩn (nhóm Unicode `Cf`) ngay ở `normalize_serial`, dùng cho cả `parse` và `serial_key` |
+| V4 | Dòng 4 seri, hộp xác nhận sửa *Thực xuất* còn 3 | Tồn trừ 3, sổ seri ghi **cả 4** đã ra khỏi kho, **không nhắc gì** | Cảnh báo 42: *Dòng 1 thực xuất 3 nhưng ghi 4 seri*, đọc rồi xác nhận được. Chỉ xét khi *Thực xuất* nhỏ hơn số trên phiếu; 08 mục 7.1 đang ghi *không cảnh báo số seri khác số lượng*, cần thêm ngoại lệ này |
+| V5 | Hủy phiếu mà seri đã đi tiếp | Máy chủ có cảnh báo nhưng người dùng không thấy: `cancel_receipt` không trả `warnings`; hủy cả nhóm phiếu bỏ cảnh báo của phiếu con; màn phiếu kho chỉ hiện *Đã hủy phiếu* | Trả và hiện cảnh báo (máy chủ: Agent 5; giao diện: Agent 2) |
+
+**Nhỏ, không gấp:**
+
+- V6: dòng lấy lô theo seri, người dùng xóa hết seri rồi lưu: dòng vẫn giữ lô của seri, dưới bảng lại ghi máy lấy theo hạn. Nên chọn lại.
+- V7: giao diện chưa đọc `save_warnings`, nên câu *số seri thuộc nhiều lô và nhiều hơn số lượng, chọn lô cho dòng này* chưa ai thấy.
+
+**Sáu điểm Agent 5 tự chọn:** 1, 3, 4, 5 đồng ý. Điểm 2 sửa theo V1 (phần không có seri); số seri nhiều hơn số lượng thì để người chọn,
+đồng ý. Điểm 6 đúng nhưng thiếu, xem V2.
+
+**Bài:** `test_kho_seri_ra_ma_cum_8_cr810.py` (V1, V2, V4, V5, V6 đánh `xfail(strict=True)`), `test_kho_seri_ra_ma_cum_8_cr810_mysql.py` (V3,
+cần `CR810_MYSQL=1`). Sửa xong bỏ dấu.
+
+**Lên dev:** thử được nhập, xuất, chuyển một bước, hủy. Chưa cho người dùng thử rộng trước khi xong V1 và V4.
