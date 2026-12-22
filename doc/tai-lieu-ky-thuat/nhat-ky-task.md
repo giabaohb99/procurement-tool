@@ -743,6 +743,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-856-thanh-cong-cu-dien-thoai-hai-hang | Giao diện: thanh công cụ danh sách trên điện thoại gọn còn hai hàng
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Thanh công cụ của màn danh sách khi xem trên điện thoại trước có ba hàng rời rạc, nút cao thấp lệch nhau. Nay còn hai hàng: hàng trên là ô tìm và nút **Thêm**; hàng dưới ghi số bản ghi bên trái, cụm nút cùng cỡ bên phải gồm nút lọc hình phễu (có chấm khi đang lọc), **Sắp xếp**, nút phụ như Xuất Excel và **Tải lại**. Các bộ lọc đang bật hiện thành dải nhãn bên dưới. Áp cho màn Sản phẩm và màn Nhà cung cấp của phân hệ Sản xuất.
+Mã nguồn: `frontend-v2/src/shared/crud/crud-mobile-toolbar.tsx`, `frontend-v2/src/shared/crud/crud-list-page.tsx`
+Kiểm: bài kiểm lớp CRUD dùng chung và phân hệ Sản xuất qua 947/947, typecheck và eslint sạch, soát ảnh khổ điện thoại trên local.
+
 ## duoc-CR-855-the-nha-cung-cap-dien-thoai | Sản xuất: màn Nhà cung cấp hiện thẻ trên điện thoại
 - status: xong
 - date: 2026-12-22
