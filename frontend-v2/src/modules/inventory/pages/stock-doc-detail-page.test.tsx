@@ -1579,6 +1579,20 @@ describe('StockDocDetailPage, Kho đến sends dest_warehouse_id (phần A, 15/1
     expect(apiPatch.mock.calls[0][1]).toMatchObject({ dest_warehouse_id: 50, to_warehouse_id: 50 })
   })
 
+  //  T4 bản rà seri: gõ seri trước rồi mới chọn kho đến làm phiếu thành hai bước. Cột ẩn, lần lưu bỏ seri: phải nhắc trước.
+  it('warns that saving drops the serials once the picked site turns the move into two steps', async () => {
+    const base = transfer()
+    mockDoc({ ...base, lines: (base.lines ?? []).map((l, i) => (i === 0 ? { ...l, serial_nos: ['SN-1', 'SN-2'] } : l)) })
+    renderPage()
+    const { user, dialog } = await destinationNames()
+    expect(screen.queryByText(/bấm Lưu sẽ bỏ/)).toBeNull()
+    await user.click(within(dialog).getAllByRole('button').find((b) => b.textContent?.startsWith('AGRI')) as HTMLElement)
+    expect(await screen.findByText('Chuyển hai bước chưa ghi seri: bấm Lưu sẽ bỏ 2 seri đã ghi ở các dòng.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect(apiPatch.mock.calls[0][1].lines[0].serial_nos).toEqual([])
+  })
+
   //  Phiếu gửi đã lưu: to_warehouse_id là kho con Đang vận chuyển, Kho đến đọc từ dest_warehouse_id.
   it('shows the destination of a saved send doc, not the transit sub it sits in', async () => {
     mockDoc(transfer({ to_warehouse_id: 91, to_warehouse_name: 'Xe', dest_warehouse_id: 50, dest_warehouse_name: 'AGRI', transfer_kind: 3 }))

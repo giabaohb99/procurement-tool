@@ -7,6 +7,7 @@ import {
   buildDocPayload,
   countDiff,
   displayDocNo,
+  droppedSerialsNote,
   formatCountedQty,
   emptyHeader,
   effectiveQty,
@@ -198,6 +199,11 @@ describe('serial numbers on doc lines', () => {
     const out = sent(lines)
     expect(out[0].serial_nos).toEqual([])
     expect(out[1]).not.toHaveProperty('serial_nos')
+  })
+
+  it('counts the serials a two-step transfer will drop, and stays quiet when there is none (T4)', () => {
+    expect(droppedSerialsNote([line({ serial_nos: ['SN-1', 'SN-2'] }), line({ serial_nos: ['SN-3'] })])).toContain('bỏ 3 seri')
+    expect(droppedSerialsNote([line({}), line({})])).toBeNull()
   })
 
   it('never sends serials on a count line (the server answers 400)', () => {

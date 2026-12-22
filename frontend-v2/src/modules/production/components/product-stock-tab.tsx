@@ -66,7 +66,7 @@ export function ProductStockTab({ productId, productCode }: { productId: number;
     //  Không dòng nào có lô thì không dựng cột (cả cột toàn "—" chỉ tốn chỗ), như bảng dòng ruột ở tab Định mức.
     if (hasLot) {
       cols.push({ key: 'lot_no', header: 'Lô', width: 140, cell: (r) => <span className="text-muted-foreground">{r.lot_no || '—'}</span> })
-      cols.push({ key: 'exp_date', header: 'Hạn dùng', width: 190, cell: (r) => <ExpiryText exp={r.exp_date} /> })
+      cols.push({ key: 'exp_date', header: 'Hạn dùng', width: 240, cell: (r) => <ExpiryText exp={r.exp_date} /> })
     }
     cols.push({ key: 'qty', header: 'Số lượng', width: 150, align: 'right', cell: (r) => <span className="tabular-nums">{formatQuantity(r.qty)} {r.unit_name}</span> })
     if (showValue) cols.push({ key: 'value', header: 'Giá trị (VNĐ)', width: 160, align: 'right', cell: (r) => <ValueText row={r} /> })
@@ -88,7 +88,7 @@ export function ProductStockTab({ productId, productCode }: { productId: number;
   return (
     <ProductTabSection>
       <DataTable
-        //  Tiêu đề + nút Mở màn Tồn kho nằm TRONG thanh công cụ của bảng (`toolbar` / `toolbarEnd`) để cùng một hàng với Tải lại và Cột.
+        //  Tiêu đề + nút Xem chi tiết ở Kho nằm TRONG thanh công cụ của bảng (`toolbar` / `toolbarEnd`) để cùng một hàng với Tải lại và Cột.
         toolbar={
           list.length > 0 && (
             <p className="min-w-0 flex-[1_1_16rem] text-sm font-semibold [overflow-wrap:anywhere]">
