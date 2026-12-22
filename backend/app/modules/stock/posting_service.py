@@ -26,7 +26,7 @@ from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import warehouse_labels
 from app.modules.product.model import Product, ProductBrand
 
-from . import count_service, doc_service, po_receipt_sync, rules
+from . import count_service, doc_service, po_receipt_sync, rules, serial_posting
 from .model import StockBalance, StockDoc, StockDocLine, StockLedger, StockLot, StockReason
 from .reason_seed import REASON_OPENING
 from .rules import BLOCK, DocContext, Issue
@@ -812,9 +812,10 @@ def preview_stock_doc(db: Session, doc: StockDoc, actor_id: int, *, may_backdate
         _, _, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id, enforce_maker_checker=True,
                                                   lock=False, is_reversal=False, may_backdate=may_backdate,
                                                   value_ratio=plan.value_ratio)
+        serials = serial_posting.prepare(db, doc, lines, actor_id, lock=False)
     for line, _, _ in priced:
         db.expire(line, ["unit_cost", "amount"])
-    warnings = drift + warnings
+    warnings = drift + warnings + serials.warnings
     return PostResult(posted=False, doc=doc, errors=errors, warnings=warnings, lines=views)
 
 
@@ -921,12 +922,19 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
         #  bao-CR-810 (tài liệu Kho 03 mục 6.3; D18, D19): phiếu theo ĐMH (mã 1, 2, 3) không mang giá lúc nháp, giá ĐMH điền ở đây;
         #  dòng nhập khác còn trống giá lấy giá mua gần nhất của mã, không có thì 0.
         po_receipt_sync.fill_receipt_prices(db, doc, lines)
+    #  Sổ seri khóa SAU dòng tồn (thiết kế 08 mục 6.3); seri chỉ sinh cảnh báo. Hai phiếu cùng chèn một số mới thì làm lại.
+    serials = serial_posting.SerialPlan()
+    if not is_reversal and doc.company_id:
+        try:
+            serials = serial_posting.prepare(db, doc, lines, actor_id, lock=True)
+        except IntegrityError:
+            raise _Retry() from None
     #  Bước 3 đến 5.
     ctx, ledger, errors, warnings, views = _evaluate(db, doc, lines, legs, state, actor_id,
                                                      enforce_maker_checker=enforce_maker_checker, lock=True,
                                                      is_reversal=is_reversal, may_backdate=may_backdate,
                                                      value_ratio=plan.value_ratio)
-    warnings = drift + warnings
+    warnings = drift + warnings + serials.warnings
     if errors or (warnings and not acknowledged):
         db.rollback()
         return PostResult(posted=False, errors=errors, warnings=warnings, lines=views)
@@ -941,6 +949,10 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
         if "ck_tab_stock_balance" in str(exc):
             return PostResult(posted=False, errors=[Issue(7, BLOCK, "Phiếu làm tồn hoặc giá trị tồn âm, xem trước lại")])
         raise
+    if is_reversal:
+        warnings = warnings + serial_posting.revert(db, doc, lines, actor_id)
+    else:
+        serial_posting.apply(db, doc, serials, actor_id)
     #  bao-CR-810 (tài liệu Kho 03 mục 8.3): phiếu mã 1, 2 (kể cả phiếu hủy của chúng) cộng, trừ số nhận của ĐMH TRONG CÙNG giao
     #  dịch. Dòng tồn đã khóa ở trên, đơn khóa sau. Lỗi khóa của MySQL thì làm lại cả lần xác nhận.
     try:
@@ -1132,6 +1144,7 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
         db.add(StockDocLine(doc_id=reversal.id, **{name: getattr(line, name) for name in _COPY_LINE_FIELDS},
                             ref_line_id=line.id, created_by=actor_id, updated_by=actor_id))
     db.flush()
+    serial_posting.copy_links_for_reversal(db, reversal.id, actor_id)
     origin_id, origin_label, origin_type = origin.id, origin.doc_no or origin.code, int(origin.doc_type)
     result = _post_once(db, reversal.id, actor_id, True, False)
     if not result.posted:

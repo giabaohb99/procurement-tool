@@ -927,7 +927,10 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
         raise HTTPException(400, "Số mới phải lớn hơn 0; muốn bỏ cả lần nhận thì bấm Hủy lần nhận")
     lot_rows = {r.id: r for r in db.query(StockLot).filter(StockLot.id.in_({ln.lot_id for ln in lines if ln.lot_id})).all()}
     #  Seri chép sang lần ghi mới theo từng dòng (hợp đồng seri mục 2, N2): dòng ghi 0 thì seri của dòng đó không chép.
-    serials = serial_service.serials_by_line(db, [ln.id for ln in lines])
+    #  Seri đã xuất hay chuyển đi sau lần nhận thì cũng không chép: sổ seri giữ chỗ mới.
+    moved = serial_service.moved_on_serials(db, doc_id)
+    serials = {line_id: [s for s in values if serial_service.serial_key(s) not in moved]
+               for line_id, values in serial_service.serials_by_line(db, [ln.id for ln in lines]).items()}
     new_lots, loose = [], []
     for ln in lines:
         if news[ln.id] <= 0:

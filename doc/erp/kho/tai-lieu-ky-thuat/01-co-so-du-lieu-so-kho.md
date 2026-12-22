@@ -839,7 +839,8 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 38 | Phiếu nhập mã đang **ngưng dùng** hoặc **tạm ngưng** ở màn Sản phẩm (bản rà tích hợp N2, 16/12/2026). Xuất, chuyển phần tồn còn lại không cảnh báo | Cảnh báo |
 | 39 | Phiếu nhập, hoặc phiếu điều chỉnh có dòng tăng (không phải dòng đếm), lập vào kho con **Hủy**: hàng vào Hủy chỉ đi bằng phiếu chuyển dạng hủy (*Chuyển chờ hủy*, luật 32). Miễn: phiếu hủy, phiếu máy sinh, loại *Nhập tồn ban đầu*, dòng kiểm kê (plan 261216 mục 2.4, 16/12/2026) | Chặn |
 | 40 | Phiếu xuất, chuyển, điều chỉnh lấy hàng ở ngăn khác ngăn đi của loại nhập xuất (phiếu nháp cũ lập trước khi máy suy ngăn, hoặc gọi thẳng API với một ngăn). Miễn phiếu hủy, phiếu máy sinh, kho cũ chưa xếp loại ngăn (plan 261219 ô chọn kho theo kho vật lý mục 6, 19/12/2026) | Cảnh báo |
-| 41, 42 | Giữ chỗ cho luật lô, hạn dùng, số seri (`08-lo-han-dung-so-seri.md`) | |
+| 41 | Một số seri ở hai dòng của phiếu; hoặc dòng vào (nhập, điều chỉnh tăng) có số đang *Trong kho* theo sổ seri. Không áp cho phiếu chuyển (`08-lo-han-dung-so-seri.md` mục 7.1) | Cảnh báo |
+| 42 | Dòng ra, dòng chuyển có số seri không đúng chỗ theo sổ seri: chưa có, đã ra khỏi kho, ở kho vật lý khác, khác lô, thuộc pháp nhân khác | Cảnh báo |
 | 43 | Hàng vào kho con **Giữ hộ** phải chọn chủ hàng (khách hoặc nơi gia công); hàng của người khác chỉ vào kho con Giữ hộ (*Đang vận chuyển* giữ chủ hàng của dòng). Miễn phiếu hủy. Trước 21/12/2026 mang số 31, trùng luật kiểm kê nên đổi số; luật mới lấy số kế tiếp sau số lớn nhất của bảng này, bài `test_so_luat_kho_khong_trung.py` canh | Chặn |
 
 ## 8. Báo cáo, truy vấn và chỉ mục

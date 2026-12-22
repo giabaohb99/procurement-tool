@@ -97,7 +97,7 @@ def backdate_limit_days() -> int:
 
 
 #  Sổ số luật: MỘT số một luật (bảng đủ ở `doc/erp/kho/tai-lieu-ky-thuat/01-co-so-du-lieu-so-kho.md` mục 7). Luật mới lấy số kế
-#  tiếp sau số lớn nhất ở đây (41, 42 giữ chỗ cho lô / hạn dùng / seri) và khai vào sổ này; `test_so_luat_kho_khong_trung.py` canh
+#  tiếp sau số lớn nhất ở đây và khai vào sổ này; `test_so_luat_kho_khong_trung.py` canh
 #  mọi số dùng trong phân hệ kho phải có ở sổ, sổ không có số trùng. 21/12/2026: luật Giữ hộ từng trùng số 31 với luật kiểm kê.
 RULE_TITLES: dict[int, str] = {
     2: "Phiếu đủ công ty, kho, loại nhập xuất, dòng",
@@ -132,6 +132,8 @@ RULE_TITLES: dict[int, str] = {
     38: "Mã ngưng dùng, tạm ngưng",
     39: "Vào kho con Hủy",
     40: "Ngăn lệch ngăn đi của loại",
+    41: "Số seri trùng trong phiếu hoặc đang trong kho",
+    42: "Số seri không đúng chỗ theo sổ seri",
     43: "Chủ hàng và kho con Giữ hộ",
 }
 

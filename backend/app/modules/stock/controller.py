@@ -335,6 +335,7 @@ def create_stock_doc(data: StockDocCreate, background_tasks: BackgroundTasks, db
     record(db, user.id, ENTITY, doc.id, "create", doc_code=doc.code)
     payload = _serialize(db, doc, user)
     notify_service.notify_pending_confirmation(db, payload["id"], user, background_tasks)
+    payload["save_warnings"] = list(getattr(doc, "save_warnings", None) or [])     # vd máy bỏ seri ở phiếu gửi hai bước (T1)
     return success(payload, "Đã tạo phiếu nháp", 201)
 
 
@@ -448,7 +449,9 @@ def update_stock_doc(doc_id: int, data: StockDocUpdate, db: Session = Depends(ge
     db.commit()
     db.refresh(doc)
     record(db, user.id, ENTITY, doc.id, "update", doc_code=doc.code)
-    return success(_serialize(db, doc, user), "Đã lưu phiếu")
+    payload = _serialize(db, doc, user)
+    payload["save_warnings"] = list(getattr(doc, "save_warnings", None) or [])
+    return success(payload, "Đã lưu phiếu")
 
 
 @router.post("/docs/{doc_id}/count-lines", dependencies=[Depends(require("stock", "read"))])

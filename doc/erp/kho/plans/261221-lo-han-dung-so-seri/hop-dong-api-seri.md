@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 1.0 | 21/12/2026 | NSU209 (Agent 2 đề xuất, Agent 5 chỉnh và gật) | Chốt để làm song song: Agent 5 máy chủ (plan bước 6–9) và trang in (bước 11), Agent 2 giao diện (bước 10) | bao-CR-810 |
 | 1.1 | 22/12/2026 | NSU209 (Agent 5) | Máy chủ cụm 6–7 đã làm: mục 8.5 ghi phần đã có, cách hiểu các điểm chốt và phần để cụm 8, 9 | bao-CR-810 |
+| 1.2 | 22/12/2026 | NSU209 (Agent 5) | Máy chủ cụm 8 đã làm: mục 8.6. Tạo, sửa phiếu trả thêm `save_warnings` | bao-CR-810 |
 
 Theo [thiết kế 08](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) mục 3.6, 6, 7 và [plan](plan.md). Seri chỉ **cảnh báo**,
 không chặn, không bắt khớp số lượng.
@@ -142,6 +143,51 @@ này; người rà kiểm lại khi từng cụm đẩy.
   sổ. `status` lấy từ sổ seri, *Chưa nhập* trả `null` như chưa có (N7). `location` chỉ điền khi seri *Trong kho* và người gọi có
   `stock.read` phủ dòng đó; tên là kho vật lý, ngăn khác *Dùng được* ghi thêm tên ngăn.
 
-Chưa làm (cụm 8, 9): ghi sổ seri lúc xác nhận, hủy, `prev_snapshot`, luật 41, 42, lấy lô theo seri và tách dòng (P1), nhận chuyến
-nhiều phần (P2), `GET /api/stock/serials`, lịch sử (N6), cột seri ở nạp tồn đầu kỳ. Đến lúc đó `status` / `location` của `parse`
-luôn `null` vì sổ seri còn trống.
+Phần xác nhận, hủy làm ở cụm 8 (mục 8.6). Chưa làm (cụm 9): `GET /api/stock/serials`, lịch sử (N6), cột seri ở nạp tồn đầu kỳ.
+
+### 8.6 Máy chủ cụm 8 đã làm (22/12/2026)
+
+**Xác nhận.** Sau khi khóa dòng tồn, máy khóa các seri của phiếu, số chưa có thì thêm vào sổ, rồi đổi chỗ đứng:
+
+| Dòng phiếu | Sổ seri sau khi xác nhận |
+|---|---|
+| Nhập, điều chỉnh tăng | *Trong kho* ở đúng dòng tồn nhận hàng, theo lô của dòng |
+| Xuất, điều chỉnh giảm | *Đã ra khỏi kho*; giữ pháp nhân, lô; bỏ kho, thương hiệu, tình trạng, chủ hàng |
+| Chuyển một bước (cùng kho vật lý) | *Trong kho* ở dòng tồn bên nhận |
+| Chỉ đổi giá trị, dòng đếm kiểm kê | Không đổi |
+
+**Cảnh báo 41, 42.** Chỉ cảnh báo, có ở cả xem trước và xác nhận. Nhiều số cùng một lý do trên một dòng gom thành một câu, nêu ba số đầu:
+*X0, X1, X2 và 3 số khác chưa có trong sổ seri*.
+
+| Luật | Khi nào | Câu báo |
+|---|---|---|
+| 41 | Một số ở hai dòng của phiếu | *SN-1 có ở dòng 1 và dòng 3* |
+| 41 | Dòng vào có số đang *Trong kho* (P3: không áp cho phiếu chuyển) | *SN-1 theo sổ seri đang ở Kho cảng* |
+| 42 | Dòng ra, dòng chuyển có số ở kho vật lý khác (N1) | *SN-1 theo sổ seri đang ở Kho cảng* |
+| 42 | Số chưa có trong sổ, hoặc *Chưa nhập* (N7) | *SN-1 chưa có trong sổ seri* |
+| 42 | Số đã ra khỏi kho | *SN-1 theo sổ seri đã ra khỏi kho* |
+| 42 | Đúng kho, khác lô | *SN-1 theo sổ seri thuộc lô L2, dòng ghi lô L1* |
+| 41, 42 | Số đang thuộc pháp nhân khác: không nêu tên kho | *SN-1 theo sổ seri đang thuộc pháp nhân khác* |
+
+Người bấm không có quyền xem tồn ở kho được nêu thì câu đổi thành *đang ở một kho khác* (dòng vào: *đang ở trong kho*).
+
+**Lô theo seri (P1).** Chạy lúc lưu và chạy lại lúc xác nhận, cho dòng lấy hàng ra có seri mà người chưa chọn lô:
+
+- Mọi số cùng một lô: dòng lấy lô đó, `lot_source` = máy.
+- Nhiều lô: tách dòng, mỗi lô lấy số lượng bằng số seri của lô, phần còn lại dồn vào lô có nhiều seri nhất. Ví dụ xuất 6 với một
+  số lô A, hai số lô B, một số không lô: ra dòng A 1, dòng B 4, dòng không lô 1.
+- Số chưa có trong sổ đi theo lô có nhiều seri nhất. Không số nào biết lô: để không lô cho người chọn.
+- Nhiều lô mà số seri nhiều hơn số lượng: không tách, để không lô, ghi chú ở `save_warnings`.
+- T3: dòng máy đã chọn lô theo hạn rồi người gõ seri thì máy lấy lại lô theo seri. Người đã chọn lô thì giữ, luật 42 báo nếu lệch.
+- Lúc xác nhận mà lô vừa đổi: `lots_reassigned = true`, đọc cảnh báo lại như chia lô theo hạn.
+
+**`save_warnings: string[]`** có ở kết quả tạo và sửa phiếu (`POST`, `PATCH /api/stock/docs`), rỗng là `[]`, không lưu lại. Giao diện hiện
+như câu nhắc, không chặn.
+
+**Phiếu gửi hai bước (T1).** Có seri thì máy bỏ và ghi chú *Chuyển giữa hai kho vật lý đi hai bước chưa ghi số seri: đã bỏ số seri của dòng 1*.
+Phiếu nháp cũ còn seri thì bỏ lúc xác nhận, kèm cảnh báo 42. P2 (chép seri khi nhận chuyến) vì vậy không làm.
+Giới hạn đã biết: chuyển hai bước xong, sổ seri vẫn ghi kho cũ, nên lần xuất ở kho mới có cảnh báo 42.
+
+**Hủy phiếu.** Seri về đúng chỗ trước phiếu; số do chính phiếu nhập đó thêm vào về *Chưa nhập*. Số đã đi tiếp bằng phiếu sau thì giữ
+chỗ mới, kết quả hủy có cảnh báo *SN-1 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới*. Phiếu hủy chép seri của phiếu gốc. *Sửa số nhận*
+không chép các số đã đi tiếp sang lần ghi mới.

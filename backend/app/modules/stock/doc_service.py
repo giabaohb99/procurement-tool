@@ -227,7 +227,7 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
             if cleaned and line.book_qty is not None:
                 raise HTTPException(400, f"{where}: dòng kiểm kê chưa ghi số seri")
             if cleaned and int(line.lot_source or 0) == int(LotSource.AUTO):
-                #  P1: dòng có seri thì máy không chọn lô theo hạn; lô máy đã chọn trước đó bỏ đi.
+                #  P1: dòng có seri thì máy không chọn lô theo hạn; bỏ lô máy đã chọn, `fill_lots_by_serial` lấy lại theo sổ seri.
                 line.lot_id, line.lot_source = None, int(LotSource.NONE)
                 if int(doc.doc_type) == int(StockDocType.TRANSFER):
                     line.to_lot_id = None
@@ -381,6 +381,7 @@ def create_doc(db: Session, data: dict, actor_id: int, *, from_receive: bool = F
     route_via_transit(db, doc, frozenset(values), from_receive=from_receive)
     apply_sub_conditions(db, doc)
     apply_transfer_kind(db, doc)
+    serial_service.drop_transit_serials(db, doc)
     if not from_receive:
         lot_service.fill_lots_by_expiry(db, doc)
     _refresh_counts(db, doc)
@@ -434,6 +435,7 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
     route_via_transit(db, doc, frozenset(values))
     apply_sub_conditions(db, doc)   # đổi kho cũng đổi tình trạng theo loại kho con mới
     apply_transfer_kind(db, doc)
+    serial_service.drop_transit_serials(db, doc)
     if doc.warehouse_id != previous_warehouse_id or doc.company_id != previous_company_id:
         lot_service.reset_auto_lots(db, doc)      # lô máy chọn ở kho cũ không còn đúng: chọn lại ở kho mới
     lot_service.fill_lots_by_expiry(db, doc)

@@ -291,8 +291,8 @@ Unique (`doc_line_id`, `serial_no`).
 | Xác nhận (`_post_once`) | Sau khi khóa dòng tồn: chèn seri chưa có (trùng khóa thì `_Retry`), đọc seri của phiếu **có khóa**, rồi tính cảnh báo luật 41, 42 (mục 7). Sau khi ghi sổ: ghi `prev_snapshot`, đổi chỗ đứng |
 | Dòng tăng tồn (nhập, điều chỉnh tăng, bên nhận của chuyển) | *Trong kho* ở khóa dòng tồn đích, `lot_id` của dòng |
 | Dòng xuất, điều chỉnh giảm | *Đã ra khỏi kho*, giữ `company_id`, ghi `last_partner_id` |
-| Dòng chuyển | Đổi chỗ đứng sang khóa đích (ngăn Đang vận chuyển khi đi đường) |
-| Nhận chuyến | `transit_receive_service` chép dòng nối của dòng gửi sang dòng nhận |
+| Dòng chuyển (một bước) | Đổi chỗ đứng sang khóa đích |
+| Chuyển hai bước | **Chưa ghi seri** (chủ dự án chốt 22/12/2026, chỉ làm phần cơ bản): phiếu gửi có seri thì máy bỏ kèm cảnh báo, nhận chuyến không đụng sổ seri |
 | Hủy phiếu | Seri có `last_doc_line_id` là dòng của phiếu bị hủy thì trả về `prev_snapshot`; seri do chính phiếu nhập tạo thì về *Chưa nhập*. Seri đã đi tiếp bằng phiếu sau thì **không trả**, phiếu hủy ghi cảnh báo *SN-24003 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới*. Phiếu hủy chép dòng nối của phiếu gốc để lịch sử thấy lần hủy |
 | Phiếu máy tự lập không có seri (ghi nhận nội bộ, chuyển hủy, phiếu tự sinh từ ĐMH) | Không đụng sổ seri. Đây là giới hạn đã biết, đúng quyết định *chưa ràng buộc* |
 
@@ -314,8 +314,8 @@ Không có luật mới cho lô. Luật seri chỉ **cảnh báo**. Số luật 
 
 | Số | Luật | Mức | Câu báo |
 |---|---|---|---|
-| 41 | Seri trùng trong cùng phiếu, hoặc dòng nhập có seri đang *Trong kho* ở chỗ khác | Cảnh báo | *SN-24003 có ở dòng 1 và dòng 3* · *SN-24003 theo sổ seri đang ở Kho cảng* |
-| 42 | Dòng xuất, chuyển có seri không đang ở đúng ngăn, tình trạng hàng của dòng (hoặc chưa từng nhập) | Cảnh báo | *SN-24003 theo sổ seri đang ở Kho cảng* · *SN-24009 chưa có trong sổ seri* |
+| 41 | Seri trùng trong cùng phiếu, hoặc dòng nhập, điều chỉnh tăng có seri đang *Trong kho* | Cảnh báo | *SN-24003 có ở dòng 1 và dòng 3* · *SN-24003 theo sổ seri đang ở Kho cảng* |
+| 42 | Dòng xuất, chuyển có seri không ở đúng kho vật lý, đúng lô của dòng (không so ngăn, tình trạng hàng), đã ra khỏi kho hoặc chưa từng nhập | Cảnh báo | *SN-24003 theo sổ seri đang ở Kho cảng* · *SN-24009 chưa có trong sổ seri* |
 | 14 | Xuất lô quá hạn hoặc lô không dùng được | Cảnh báo (đang có) | Giữ nguyên |
 | 6 | Lô không thuộc mã | Chặn (đang có) | Giữ nguyên |
 | 7 | Không đủ tồn | Chặn (đang có) | Chỉ xảy ra khi tổng tồn của ngăn không đủ, vì máy đã chia theo số còn từng lô (4.1) |

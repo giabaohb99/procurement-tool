@@ -3,8 +3,8 @@
 Thiết kế `doc/erp/kho/tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md` mục 3.6, 6, 7; hợp đồng API
 `doc/erp/kho/plans/261221-lo-han-dung-so-seri/hop-dong-api-seri.md` (mục 1, 3 và các điểm chốt P1..P5, N1..N7 ở mục 8.3).
 
-Seri chỉ CẢNH BÁO, không chặn, không bắt khớp số lượng. Tệp này chưa ghi `tab_stock_serial` (sổ seri): việc đó thuộc hàm xác
-nhận, hủy phiếu. Lưu nháp chỉ ghi bảng nối `tab_stock_serial_line` theo `serial_nos` của dòng:
+Seri chỉ CẢNH BÁO, không chặn, không bắt khớp số lượng. Tệp này không ghi `tab_stock_serial` (sổ seri): việc đó thuộc hàm xác
+nhận, hủy phiếu (`serial_posting`). Lưu nháp chỉ ghi bảng nối `tab_stock_serial_line` theo `serial_nos` của dòng:
 - không gửi `serial_nos` thì giữ nguyên, gửi `[]` thì xóa hết (P4);
 - chuẩn hóa như số lô: cắt khoảng trắng hai đầu, giữ hoa thường như gõ; trùng trong một dòng giữ lần đầu, bỏ lặp;
 - trần 80 ký tự một số, 5.000 số một dòng, 20.000 số một phiếu (P5): vượt là 422, câu báo có số dòng.
@@ -16,7 +16,7 @@ from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.core.stock_codes import StockSerialStatus, SubWarehouseKind
+from app.core.stock_codes import StockSerialStatus, SubWarehouseKind, TransferKind
 
 from .model import StockDocLine, StockSerial, StockSerialLine
 
@@ -206,6 +206,56 @@ def location_names(db: Session, warehouse_ids) -> dict[int, str]:
     return out
 
 
+# ── Lô theo sổ seri, ghi chú lúc lưu ─────────────────────────────────────────────────────────────────
+
+def site_ids(db: Session, warehouse_ids) -> dict[int, int]:
+    """Kho -> kho vật lý chứa nó; kho cũ chưa xếp ba cấp là chính nó."""
+    from app.modules.catalog.model import Warehouse
+
+    from .warehouse_tree import parent_site
+
+    out = {}
+    for wid in {i for i in warehouse_ids if i}:
+        site = parent_site(db, db.get(Warehouse, wid))
+        out[wid] = site.id if site is not None else wid
+    return out
+
+
+def lots_in_ledger(db: Session, doc, product_id: int, serials: list[str]) -> dict[str, int | None]:
+    """Lô theo sổ seri (khóa `serial_key`) của các số đang *Trong kho* ở đúng pháp nhân và kho vật lý của phiếu. Số ở nơi khác, đã ra
+    khỏi kho, chưa có trong sổ thì vắng mặt: lô của nó không nói gì về hàng ở kho này (luật 42 cảnh báo lúc xác nhận)."""
+    rows = []
+    for start in range(0, len(serials), 500):
+        rows.extend(db.query(StockSerial).filter(StockSerial.product_id == product_id,
+                                                 StockSerial.serial_no.in_(serials[start:start + 500]),
+                                                 StockSerial.status == int(StockSerialStatus.IN_STOCK),
+                                                 StockSerial.company_id == doc.company_id).all())
+    sites = site_ids(db, {r.warehouse_id for r in rows} | {doc.warehouse_id})
+    return {serial_key(r.serial_no): r.lot_id for r in rows if sites.get(r.warehouse_id) == sites.get(doc.warehouse_id)}
+
+
+def add_save_warning(doc, text: str) -> None:
+    """Ghi chú không chặn của lần lưu nháp; đường tạo, sửa phiếu trả ở `save_warnings`. Chỉ ở bộ nhớ, không lưu DB."""
+    notes = list(getattr(doc, "save_warnings", None) or [])
+    if text not in notes:
+        notes.append(text)
+    doc.save_warnings = notes
+
+
+def drop_transit_serials(db: Session, doc) -> None:
+    """T1 (A1 chốt 22/12): phiếu gửi của chuyển hai bước không ghi seri. Phiếu có thể thành hai bước lúc lưu (luật 33) nên giao diện
+    không chặn hết được: máy bỏ seri và ghi chú, không chặn."""
+    if int(doc.transfer_kind or 0) != int(TransferKind.SEND):
+        return
+    lines = dict(db.query(StockDocLine.id, StockDocLine.line_no).filter(StockDocLine.doc_id == doc.id).all())
+    dropped = line_ids_with_serials(db, lines)
+    if not dropped:
+        return
+    delete_for_lines(db, dropped)
+    numbers = ", ".join(str(n) for n in sorted(lines[i] for i in dropped))
+    add_save_warning(doc, f"Chuyển giữa hai kho vật lý đi hai bước chưa ghi số seri: đã bỏ số seri của dòng {numbers}")
+
+
 # ── Seri của dòng phiếu nháp ─────────────────────────────────────────────────────────────────────────
 
 def serials_by_line(db: Session, line_ids) -> dict[int, list[str]]:
@@ -219,6 +269,15 @@ def serials_by_line(db: Session, line_ids) -> dict[int, list[str]]:
         for line_id, serial in rows:
             out.setdefault(line_id, []).append(serial)
     return out
+
+
+def moved_on_serials(db: Session, doc_id: int) -> set[str]:
+    """Khóa (`serial_key`) của các seri trong phiếu đã xác nhận mà nay đã đi tiếp bằng phiếu khác. *Sửa số nhận* không chép các số này
+    sang lần ghi mới: chép thì hàng đã xuất lại hiện *Trong kho*."""
+    return {serial_key(serial) for (serial,) in db.query(StockSerialLine.serial_no)
+            .join(StockDocLine, StockDocLine.id == StockSerialLine.doc_line_id)
+            .join(StockSerial, StockSerial.id == StockSerialLine.serial_id)
+            .filter(StockDocLine.doc_id == doc_id, StockSerial.last_doc_id != doc_id)}
 
 
 def line_ids_with_serials(db: Session, line_ids) -> set[int]:
