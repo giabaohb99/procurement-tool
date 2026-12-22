@@ -113,6 +113,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## HDSD-SERI-ANH-2212 | bao-CR-810 kho: bài hướng dẫn Số seri có bốn ảnh, sửa chữ theo màn thật
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Bài *Kho — Số seri* có bốn ảnh chụp trên dev bằng dữ liệu DEMO: hộp nhập seri lúc nhận, hộp chọn seri trong kho, hộp xác nhận khi máy dừng lại vì cảnh báo, màn Số seri. Ảnh không có tên nhà cung cấp, tên người hay giá.
+
+So bài với màn thật và sửa ba chỗ: khung cảnh báo màu vàng (bài cũ ghi cam); hai ô lọc ghi đúng *Mọi mã hàng*, *Mọi kho*; thêm nút *Chọn cả*. Tài liệu chức năng 09 mục 19 sửa cùng nội dung.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py`, `backend/scripts/help_kho/hinh/seri-*.webp`; tài liệu `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, ảnh gốc `doc/erp/kho/du-lieu/261222-so-seri/`.
+Kiểm: chạy thử ở local rồi lùi giao dịch, liên kết, ảnh và tiêu đề đạt; `kiem_tai_lieu` không lỗi mới.
+Còn lại: chạy seed và nạp lại chỉ mục Trợ lý AI trên dev.
+
+---
+
 ## TEN-NGAN-TRAN-2212 | bao-CR-810 kho: phiếu và hộp xác nhận hiện tên kho, không hiện tên ngăn trần
 - status: xong
 - date: 2026-12-22

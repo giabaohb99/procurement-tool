@@ -870,6 +870,7 @@ TREE["children"].extend([
 <li><strong>Dải số</strong>: gõ số đầu <em>SN-24001</em>, số cuối <em>SN-24005</em>, bấm <strong>Sinh dải</strong>, máy ra đủ 5 số. Hai số phải giống phần chữ và kết thúc bằng chữ số.</li>
 </ul>
 <p>Hộp đếm <em>Đã có 5 seri</em>. Bấm dấu X để bỏ một số, <strong>Xóa hết</strong> để làm lại. Xong bấm <strong>Lưu seri</strong>; seri mới nằm trong phiếu đang mở, bạn vẫn phải lưu hoặc xác nhận phiếu.</p>
+{figure("seri-luc-nhan.webp", "Hộp số seri lúc nhận hàng: gõ dải số, máy ra đủ 4 số")}
 <p>Số ghi <em>trùng</em> là có hai lần trong danh sách; lưu phiếu thì máy chỉ giữ một. Số ghi <em>đang ở Kho B</em> là máy đang thấy số đó nằm trong kho rồi: xem lại có đọc nhầm số không.</p>
 <p>Mỗi số dài tối đa 80 ký tự, mỗi dòng tối đa 5.000 số, mỗi phiếu tối đa 20.000 số.</p>
 
@@ -886,9 +887,10 @@ TREE["children"].extend([
 <p>Dùng cho phiếu xuất và phiếu chuyển ngăn trong cùng kho. Phiếu không có cột <strong>Số seri</strong> là phiếu không ghi seri.</p>
 <ol>
 <li>Ở dòng hàng bấm nút <strong>Seri</strong>.</li>
-<li>Phần <strong>Chọn seri đang trong kho</strong> bày các số đang có ở kho của phiếu. Đánh dấu số cần lấy, hoặc gõ đầu số để tìm. Vẫn dán, quét, gõ dải được. Người không có quyền xem tồn thì không thấy phần này.</li>
+<li>Phần <strong>Chọn seri đang trong kho</strong> bày các số đang có ở kho của phiếu, kèm lô nếu có. Đánh dấu số cần lấy, gõ đầu số để tìm, hoặc bấm <strong>Chọn cả</strong> để lấy hết các số đang bày. Vẫn dán, quét, gõ dải được. Người không có quyền xem tồn thì không thấy phần này.</li>
 <li>Bấm <strong>Lưu seri</strong>, nút đổi thành ví dụ <em>3 seri</em>. Bấm <strong>Lưu nháp</strong> để lưu phiếu.</li>
 </ol>
+{figure("seri-chon-trong-kho.webp", "Hộp số seri của dòng phiếu xuất: đánh dấu số đang có trong kho, bên phải là số đã chọn")}
 
 <h2>Máy chọn lô khi dòng có seri</h2>
 <p>Bạn đã tự chọn lô thì máy giữ nguyên. Chưa chọn thì máy làm theo câu ghi dưới nút: <em>Seri đã có lô thì lấy lô của seri; phần còn lại máy chia lô theo hạn dùng.</em></p>
@@ -896,7 +898,7 @@ TREE["children"].extend([
 <p>Hộp <strong>Xác nhận phiếu kho</strong> ghi lô và số seri dưới từng dòng, ví dụ <em>Lô L02 · HSD 31/12/2027 · 1 seri</em>, để bạn đối chiếu trước khi đồng ý. Cách máy chia lô, xem {ref(LO, "bài ô Lô")}.</p>
 
 <h2>Cảnh báo về seri: khi nào bấm tiếp được</h2>
-<p>Cảnh báo ở <strong>khung cam</strong> không chặn: đọc, nhìn lại hàng, đúng thì cứ đồng ý. <strong>Khung đỏ</strong> mới là lỗi phải sửa.</p>
+<p>Cảnh báo ở <strong>khung vàng</strong> không chặn: đọc, nhìn lại hàng, đúng thì cứ đồng ý. <strong>Khung đỏ</strong> mới là lỗi phải sửa.</p>
 <table>
 <thead><tr><th>Câu báo</th><th>Nghĩa là</th><th>Làm gì</th></tr></thead>
 <tbody>
@@ -910,6 +912,7 @@ TREE["children"].extend([
 </tbody>
 </table>
 <p>Bạn vừa sửa <strong>Thực xuất</strong> mà có cảnh báo thì lần bấm đầu máy dừng lại, ghi <em>Phiếu chưa ghi sổ</em>. Đọc xong bấm <strong>Đồng ý xác nhận</strong> lần nữa mới ghi.</p>
+{figure("seri-canh-bao-xac-nhan.webp", "Hộp xác nhận: giảm Thực xuất còn 1 mà dòng ghi 2 seri, máy dừng lại để bạn đọc cảnh báo")}
 <p>Hai câu phải sửa mới đi tiếp được:</p>
 <ul>
 <li><em>Các lô đã nhận đủ số, không còn phần không lô: ghi seri vào từng lô</em>: lúc nhận hàng, chuyển số seri sang đúng dòng lô.</li>
@@ -919,10 +922,11 @@ TREE["children"].extend([
 <h2>Tra seri đang ở đâu: màn Số seri</h2>
 <ol>
 <li>Vào <strong>Kho ▸ Số seri</strong>. Cần quyền xem tồn kho.</li>
-<li>Gõ số seri hoặc mấy ký tự đầu, ví dụ <em>SN-240</em>. Ô này chỉ tìm số seri; tìm theo mã hàng thì chọn ở ô <strong>Mã hàng</strong>. Lọc thêm được theo <strong>Kho</strong> và <strong>Trạng thái</strong>.</li>
+<li>Gõ số seri hoặc mấy ký tự đầu, ví dụ <em>SN-240</em>. Ô này chỉ tìm số seri; tìm theo mã hàng thì chọn ở ô <strong>Mọi mã hàng</strong>. Lọc thêm được ở ô <strong>Mọi kho</strong> và ô <strong>Trạng thái</strong>.</li>
 <li>Đọc cột <strong>Đang ở</strong> (<em>Trong kho</em> kèm tên kho, hoặc <em>Đã ra khỏi kho</em>) và cột <strong>Lần đi gần nhất</strong> (số phiếu, ngày, đối tác).</li>
 <li>Bấm một dòng để xem mọi phiếu đã ghi số đó, mới nhất trước. Bấm số phiếu để mở phiếu.</li>
 </ol>
+{figure("seri-man-so-seri.webp", "Màn Số seri: số nào còn trong kho, số nào đã ra khỏi kho và đi bằng phiếu nào")}
 <p>Máy chỉ biết theo <strong>phiếu có ghi seri</strong>. Hàng xuất đi mà phiếu không ghi seri thì màn vẫn báo <em>Trong kho</em>. Muốn tra được thì ghi seri ở cả phiếu nhập lẫn phiếu xuất.</p>
 <p>Người chỉ được xem tồn của kho mình giữ thì không thấy số đã ra khỏi kho.</p>
 
