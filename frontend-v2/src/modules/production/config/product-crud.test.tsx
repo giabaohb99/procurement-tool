@@ -185,6 +185,19 @@ describe('PRODUCT_CRUD_CONFIG tạo mã và loại mã', () => {
     expect(texts.some((t) => t.startsWith('Thành phẩm:'))).toBe(false)
   })
 
+  //  duoc-CR-854: chip hạn dùng chỉ khi có số ngày dương; 0 và null đều nghĩa là không tự tính hạn nên không hiện.
+  it('header shows shelf life in days only when it is set and above zero', () => {
+    const textsOf = (shelf: number | null) =>
+      (PRODUCT_CRUD_CONFIG.chips?.({ id: 1, code: 'NL01', name: 'Nguyên liệu', is_active: true, shelf_life_days: shelf } as Product) ?? []).map((c) => c.text)
+    expect(textsOf(1095)).toContain('Hạn dùng: 1.095 ngày')
+    expect(textsOf(0).some((t) => t.startsWith('Hạn dùng'))).toBe(false)
+    expect(textsOf(null).some((t) => t.startsWith('Hạn dùng'))).toBe(false)
+  })
+
+  it('header has a stock chip slot so the product page links to Kho', () => {
+    expect(PRODUCT_CRUD_CONFIG.chipsSuffix).toBeTypeOf('function')
+  })
+
   //  Cụm D lô: máy chủ nhận shelf_life_days 0..36500 hoặc null (xóa). Ô trống phải gửi null, không gửi 0 hay chuỗi rỗng (422).
   it('sends shelf life days as a number, and null when the box is empty, so it can be cleared', () => {
     expect(field('shelf_life_days')).toMatchObject({

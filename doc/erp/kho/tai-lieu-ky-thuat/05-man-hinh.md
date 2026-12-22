@@ -243,7 +243,8 @@ ngăn đặt ở **kho con** (trống thì lấy của kho vật lý). Thẻ *Th
 | Ô | Tham số | Mặc định |
 |---|---|---|
 | Tìm mã, tên hàng | `q` | trống |
-| Nhóm hàng | `product_group` (số loại mã 1..4: Bao bì, Nguyên liệu, Bán thành phẩm, Thành phẩm) | Tất cả |
+| Loại mã | `item_role` (số `ItemRole`: 0 Chưa phân loại, 1 Vật tư bao bì, 2 Nguyên liệu, 3 Bán thành phẩm, 4 Thành phẩm, 5 Phí, dịch vụ; gửi được cả 0) | Tất cả |
+| Phân loại hàng | `item_group` (chữ, lấy từ danh mục Phân loại hàng; so không phân biệt hoa thường; ô ẩn khi danh mục rỗng hoặc thiếu quyền `item_group.read`) | Tất cả |
 | Thương hiệu | `brand_id`; mục *Dùng chung* gửi `0` | Tất cả |
 | *Chỉ mã thiếu* · *Chỉ mã có lỗi* · *Chỉ mã chờ kiểm* · *Chỉ mã đang có hàng về* | `short`, `defect`, `pending_qc`, `incoming` | tắt |
 
@@ -328,11 +329,12 @@ lý + Kho cảng + hàng đang vận chuyển. Hàng lỗi và hàng chờ kiể
 | Ô | Tham số | Mặc định |
 |---|---|---|
 | Tìm mã, tên hàng | `q` | trống |
-| Nhóm hàng · Thương hiệu | `product_group`, `brand_id` (*Dùng chung* = `0`) | Tất cả |
+| Loại mã · Phân loại hàng · Thương hiệu | `item_role`, `item_group`, `brand_id` (*Dùng chung* = `0`); hai ô đầu như màn 2 | Tất cả |
 | Có hàng ở kho | `site_id` (danh sách từ `sites[]`, gồm Kho cảng, Đang vận chuyển) | Tất cả |
-| Loại kho con | `sub_kind` 1..5; *Giữ hộ* (`4`) giữ mã có hàng giữ hộ và hiện thêm cột *Giữ hộ* (`held_qty`) | Tất cả |
 | Công ty | `company_id` (`0` hợp lệ) | Tất cả. *Khác bản phác*: bản phác không có ô này; thêm theo plan 3.2 (N8) |
 | *Chỉ mã thiếu* · *Chỉ mã có lỗi* | `short`, `defect` | tắt |
+
+Ô *Loại kho con* (`sub_kind`) cũ đã bỏ (rút gọn kho con, bản phác 16/12 khung 2): Kho tổng không lọc theo ngăn; đường dẫn cũ còn `sub_kind` thì màn bỏ tham số đó. Tham số `product_group` cũ máy chủ không nhận nữa.
 
 **Cột** (`GET /api/stock/total-matrix`, dòng `TotalMatrixRow`; cột kho lấy từ `sites[]`):
 
@@ -439,7 +441,7 @@ một mã thì tìm ở Tồn kho rồi bấm mã.
 
 **Đầu màn.** Đường mảnh cùng nguồn với mục menu đang sáng (*Tồn kho*, A1 chốt sau lần soát 14/12/2026): *Tồn kho / CHA0012* hoặc *Tồn
 kho / Dego Cần Thơ / CHA0012* (tên kho mở màn 2). Tiêu đề *CHA0012 · Chai PET 500ml trong*
-kèm nhãn thương hiệu, nhóm hàng, ĐVT. Ô **Đang xem tại** (`sites[]`: *Kho tổng (mọi kho)* và từng kho vật lý; đổi ô thì đổi `site_id` trên
+kèm nhãn thương hiệu, loại mã, phân loại hàng, ĐVT. Ô **Đang xem tại** (`sites[]`: *Kho tổng (mọi kho)* và từng kho vật lý; đổi ô thì đổi `site_id` trên
 đường dẫn). Nút *Xuất Excel* (D2). Nút *Lập phiếu ▾* (`stock_doc.create`) chỉ khi đang xem tại một kho vật lý.
 
 **Năm ô số** (`kpi` kiểu `ItemKpi`):
@@ -504,14 +506,15 @@ tạm để chung ở đây, sau sẽ tách màn riêng.*
 (`defect_value`, $, cam) · Giá trị chờ tiêu hủy (không tính) (`scrap_value`, $) · Mã dưới mức tối thiểu (`short_items`, đỏ; ở cách xem kho con
 máy chủ đếm theo từng cặp kho vật lý và mã, nhãn ghi *Mã dưới mức tối thiểu (đếm theo từng kho)*).
 
-**Xem theo** (nút chọn, tham số `mode`): *Mỗi mã một dòng* (`item`, mặc định) · *Mỗi mã, mỗi kho con một dòng* (`sub`). Hai cách xem dùng chung
-bộ lọc. Cách xem mỗi mã có thêm cột *Giữ hộ (không tính)* (`held_qty`) khi đang lọc loại kho con Giữ hộ, như màn 3.
+**Cách xem** (năm nút chọn, ghi `mode` và `sub_kind` trên đường dẫn): *Theo mã* (`item`, mặc định; mỗi mã một dòng, gộp theo Kho tổng, không
+tính Giữ hộ) · *Theo kho* (`sub`; mỗi mã mỗi kho một dòng) · ba cách xem riêng một ngăn *Lỗi*, *Chờ hủy*, *Giữ hộ* (`mode=sub` kèm `sub_kind`
+3, 5, 4). Các cách xem dùng chung bộ lọc. Ô lọc *Loại kho con* cũ đã bỏ, không còn lựa chọn Chờ kiểm.
 
-**Bộ lọc:** Tìm mã, tên hàng (`q`) · Kho (`site_id`, danh sách từ `sites[]`) · Loại kho con (`sub_kind`) · Nhóm hàng · Thương hiệu · Công ty
-(`company_id`; *khác bản phác*, thêm theo N8) · *Chỉ mã thiếu* · *Chỉ mã có lỗi* (cả hai cách xem; máy chủ áp ở cách xem kho con từ
+**Bộ lọc** (thanh lọc chung với màn 3): Tìm mã, tên hàng (`q`) · Loại mã (`item_role`) · Phân loại hàng (`item_group`) · Thương hiệu · Kho (`site_id`, danh sách từ `sites[]`) · Công ty
+(`company_id`; *khác bản phác*, thêm theo N8) · *Chỉ mã thiếu* · *Chỉ mã có lỗi* (mọi cách xem; máy chủ áp ở cách xem kho con từ
 `1d4128d1c`, trước đó hai ô bị ẩn theo rà phần C N5).
 
-**Cột, cách xem mỗi mã** (`LookupItemRow`): Mã (liên kết màn 7 Kho tổng) · Tên hàng · Nhóm hàng · Thương hiệu · ĐVT · Dùng được (`usable_qty`)
+**Cột, cách xem mỗi mã** (`LookupItemRow`): Mã (liên kết màn 7 Kho tổng) · Tên hàng · Loại mã (`item_role`) · Phân loại hàng (`group_name`) · Thương hiệu · ĐVT · Dùng được (`usable_qty`)
 · Lỗi (`defect_qty`, đỏ) · Chờ kiểm (`pending_qc_qty`) · Đang vận chuyển (`transit_qty`) · Kho cảng (`port_qty`) · **Kho tổng** (`total_qty`) · Hủy
 *không tính* (`scrap_qty`) · ĐMH đang về *chưa tính* (`incoming_qty`) · Giá bình quân (`avg_cost`, $) · Giá trị (`value`, $) · Mức tối thiểu ·
 Tình trạng.
@@ -703,7 +706,7 @@ xếp vào nhóm nào chờ A1 (D1).
 
 **Một báo cáo, ví dụ *Xuất nhập tồn theo kỳ*.** Dòng đầu: tên báo cáo; bên phải ô tích **Hiện tiền** (chỉ hiện với `stock_value.read`; bỏ tích
 thì chỉ còn cột số lượng), *In*, *Xuất Excel* (`stock.export`), *Phóng to*. Dòng lọc: Kỳ (mặc định tháng này, từ đầu tháng tới hôm nay) · Kho ·
-Kho con · Nhóm hàng · Thương hiệu · Gộp theo (Mã hàng, ...). Ô lọc dựng theo `filters` máy chủ trả, cột theo `columns` (như M6 bản 0.2). Bảng
+Kho con · Loại mã · Phân loại hàng · Thương hiệu · Gộp theo (Mã hàng, ...). Ô lọc dựng theo `filters` máy chủ trả, cột theo `columns` (như M6 bản 0.2). Bảng
 tiêu đề hai tầng: Mã · Tên hàng · ĐVT · *Đầu kỳ* (Số lượng, Giá trị) · *Nhập* · *Xuất* · *Cuối kỳ*; dòng *Cộng N mã* chỉ cộng cột tiền (số lượng
 khác đơn vị không cộng). Bấm số mở danh sách phiếu làm nên số đó.
 

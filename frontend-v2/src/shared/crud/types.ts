@@ -331,6 +331,11 @@ export interface CrudConfig<T> {
   alsoInvalidate?: CrudInvalidateTarget[]
   /** Thẻ danh tính hiển thị trên đầu trang chi tiết. */
   chips?: (row: T) => IdentityChip[]
+  /**
+   * Nội dung đặt NGAY SAU các chip ở đầu trang chi tiết, cho chip phải tự nạp dữ liệu (vd tồn kho của sản phẩm, duoc-CR-854).
+   * `chips` là chữ tĩnh tính từ bản ghi; cần gọi API hay tô màu riêng thì dùng chỗ này.
+   */
+  chipsSuffix?: (row: T) => ReactNode
   /** Cảnh báo khi xóa bản ghi (vd 'Dữ liệu tồn kho liên quan có thể bị ảnh hưởng'). */
   deleteWarning?: string
   /** Tab mở rộng ở trang chi tiết (vd Lịch sử mua hàng, Đơn hàng về kho). */

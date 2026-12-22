@@ -68,7 +68,7 @@ import { StockDocReviewCard } from '../components/stock-doc-review-card'
 import { StockDocStatusBadge } from '../components/stock-doc-status-badge'
 import { TransitReceiveDialog } from '../components/transit-receive-dialog'
 import { TransitStateBadge } from '../components/transit-state-badge'
-import { TransitSteps, isSendDoc } from '../components/transit-steps'
+import { TransitSteps, isReceiveDoc, isSendDoc } from '../components/transit-steps'
 import { isTransferDoc, showsHeaderField, type StockDocHeaderField } from '../config/stock-doc-fields'
 import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import {
@@ -109,6 +109,7 @@ import {
   hasBlockingErrors,
   headerFromDoc,
   lineFromDoc,
+  withoutSerials,
   mapPreviewByLine,
   parseDocType,
   reversalLabel,
@@ -509,6 +510,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const canPickPo = canSaveDraft && can('stock_doc', 'create') && allowsPoPick(reasonCode)
   const twoSteps =
     isTransferDoc(docType) && isDraft && !sameSiteReason && goesInTwoSteps(header.warehouse_id, destinationId, warehouses)
+  //  T1 bản rà seri: chuyển hai bước (nháp sẽ đi hai bước, phiếu gửi, phiếu nhận) chưa ghi seri ở bản cơ bản.
+  const serialsOff = twoSteps || sendDoc || isReceiveDoc(doc)
 
   //  Soát dev 21/12 (A1 duyệt): phiếu đã vào sổ (đã xác nhận, đã hủy) không xem trước được; máy chủ tính lại tồn trước / tồn
   //  sau từ sổ kho theo thứ tự vào sổ. Phiếu nháp giữ kết quả Kiểm tồn như cũ.
@@ -550,7 +553,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       return null
     }
     //  P5 hợp đồng seri: trần 20.000 seri một phiếu, báo trước khi máy chủ trả 422.
-    const serialError = canSaveDraft && isDraft ? serialTotalError(lines.map((line) => line.serial_nos), 'doc') : null
+    const serialError = canSaveDraft && isDraft && !serialsOff ? serialTotalError(lines.map((line) => line.serial_nos), 'doc') : null
     if (serialError) {
       toast.error(serialError)
       return null
@@ -562,7 +565,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       const payloadHeader = sameSiteReason ? { ...withBin, to_warehouse_id: null, dest_warehouse_id: null } : withBin
       const saved = await save.mutateAsync({
         id: doc?.id ?? null,
-        payload: buildDocPayload(payloadHeader, lines, !isDraft, !hideMoney),
+        //  T1: phiếu đổi sang chuyển hai bước thì xóa seri đã lưu ở dòng, không để seri nằm mãi ở Đang vận chuyển.
+        payload: buildDocPayload(payloadHeader, serialsOff ? withoutSerials(lines) : lines, !isDraft, !hideMoney),
       })
       queryClient.setQueryData(queryKeys.inventory.stockDoc(saved.id), saved)
       //  Nạp lại từ phiếu máy chủ trả: dòng mới nhận id (lần lưu sau là sửa, không thêm trùng), số quy đổi đúng như đã ghi.
@@ -1343,6 +1347,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             hideBook={hideBook}
             hideMoney={hideMoney}
             routeBySite={routeBySite}
+            serialsOff={serialsOff}
             routes={shownRoutes}
             lotWarehouseId={header.warehouse_id}
             canSeeStock={can('stock', 'read')}
@@ -1420,6 +1425,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         canSeeStock={can('stock', 'read')}
             lotSupplierId={header.partner_id}
         routeBySite={routeBySite}
+        serialsOff={serialsOff}
         route={openLineIndex !== null && lines[openLineIndex] ? routes.get(lines[openLineIndex].key) : undefined}
         routing={canRoute}
         closed={!isDraft}

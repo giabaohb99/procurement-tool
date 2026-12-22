@@ -468,6 +468,11 @@ describe('serial cell on a doc line', () => {
     expect(columnKeys(STOCK_DOC_TYPE_CODE.ISSUE, [{ ...issueLine, serial_nos: ['SN-1'] }], false)).toContain('serials')
   })
 
+  it('has no serial column on a two-step transfer (T1: the receiving step does not carry serials)', () => {
+    const layout = getStockDocLineLayout(STOCK_DOC_TYPE_CODE.TRANSFER, [issueLine], true, false, false, false, false, true)
+    expect(buildStockDocLineColumns(layout).map((c) => c.key)).not.toContain('serials')
+  })
+
   it('saves what was scanned and marks the line so the list is sent (P4)', async () => {
     const update = renderSerials()
     await userEvent.click(screen.getByRole('button', { name: 'Số seri dòng 1' }))

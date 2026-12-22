@@ -1,5 +1,5 @@
 import { ProductThumbnail } from '../components/product-thumbnail'
-import { Boxes, CircleCheck, CircleX, Hash, Tag } from 'lucide-react'
+import { Boxes, CalendarClock, CircleCheck, CircleX, Hash, Tag } from 'lucide-react'
 
 import { Link } from 'react-router-dom'
 import { ProductImages } from '../components/product-images'
@@ -16,6 +16,7 @@ import { PurchaseHistoryTable } from '../components/purchase-history-table'
 import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
 import type { Product } from '../types/product'
 import { ProductCodeField } from '../components/product-code-field'
+import { ProductStockChips } from '../components/product-stock-chips'
 import { ProductItemGroupField } from '../components/product-item-group-field'
 import { ITEM_GROUP_LABEL } from '../utils/item-group-options'
 import { ALL_ITEM_ROLES, FINISHED_ITEM_ROLE, ITEM_ROLE_FORM_OPTIONS, ITEM_ROLE_HINT } from '../utils/item-roles'
@@ -90,6 +91,8 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     ...(p.item_role_label ? [{ text: `Loại mã: ${p.item_role_label}` }] : []),
     ...(p.item_group ? [{ icon: Tag, text: `${ITEM_GROUP_LABEL}: ${p.item_group}` }] : []),
     ...(p.unit ? [{ text: `ĐVT: ${p.unit}` }] : []),
+    //  duoc-CR-854: số ngày hạn dùng (anh Bảo thêm ô ở cụm lô) để thấy ngay hàng có hạn hay không, khỏi mở phần Thông tin.
+    ...(p.shelf_life_days ? [{ icon: CalendarClock, text: `Hạn dùng: ${p.shelf_life_days.toLocaleString("vi-VN")} ngày` }] : []),
     //  bao-CR-810 (N1): *Thành phẩm: X* làm tưởng chính mã này là thành phẩm; hai ô HH chỉ ghi vật tư dùng cho thành phẩm nào.
     ...(p.hh_code ? [{ icon: Boxes, text: `Dùng cho: ${p.hh_code}` }] : []),
     {
@@ -98,6 +101,8 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       tone: p.is_active ? ('ok' as const) : ('muted' as const),
     },
   ],
+  //  duoc-CR-854: chip tồn dùng được và lô sắp / đã hết hạn, đọc từ Kho (tự nạp nên không nằm trong `chips` tĩnh).
+  chipsSuffix: (p) => <ProductStockChips productId={p.id} />,
   columns: [
     {
       key: 'thumbnail_url',
@@ -353,7 +358,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       label: 'Tồn kho',
       //  Thiếu quyền xem tồn kho thì KHÔNG hiện tab (anh Được 12/12/2026), không để người ta mở ra rồi ăn câu "chưa được cấp quyền".
       permission: { entity: 'stock', action: 'read' },
-      render: (product) => <ProductStockTab productId={product.id} />,
+      render: (product) => <ProductStockTab productId={product.id} productCode={product.code} />,
     },
     ...PRODUCT_P4_P6_TABS,
   ],

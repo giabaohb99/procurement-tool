@@ -50,7 +50,7 @@ hàng nào cũng có thể có lô và seri; không có thì thôi; chưa cần 
 |---|---|---|
 | Bảng lô | `tab_stock_lot` (`stock/model.py:57-76`): mã, số lô, nơi làm ra (`supplier_id`), ngày sản xuất, hạn dùng, số CAS, ghi chú Lab, cờ *dùng được*. Khóa không trùng: mã, số lô, nơi làm ra | Không có đường API hay màn nào **tạo** lô |
 | Sổ, dòng tồn | `lot_id` trên dòng phiếu, sổ cái, dòng tồn; `to_lot_id` cho dòng chuyển. Khóa dòng tồn có `lot_key`, nên **giá bình quân đã tách theo lô**. Đi đường, kiểm kê, phiếu hủy đã chép lô | Ô Lô trên dòng phiếu chỉ đọc |
-| Mã hàng | `Product.shelf_life_days` (số ngày hạn dùng); `/api/products` đã trả | Màn sản phẩm v2 chỉ hiện, chưa sửa được |
+| Mã hàng | `Product.shelf_life_days` (số ngày hạn dùng); `/api/products` đã trả | Đã có ô **Số ngày hạn dùng** sửa được ở màn sản phẩm v2 (3119dfd19, quyền `product.write`). Ô trống hoặc 0 đều nghĩa là không tự tính hạn (`lot_service.expiry_from` chỉ cộng khi số lớn hơn 0) |
 | Luật | Luật 6 chặn lô không thuộc mã. Luật 10 cho đổi lô khi chuyển theo loại *Đổi lô, gộp lô* (`DOI_LO`). Luật 14 cảnh báo xuất lô quá hạn | |
 | Nhận hàng ĐMH | `ReceiptIn`, `record_receipt`; một lần nhận là một phiếu một dòng | Chưa có ô lô. Ba chỗ của màn giả định một phiếu một dòng (mục 5) |
 | Nạp tồn đầu kỳ | Mẫu B ở tệp 07 có cột số lô, ngày sản xuất, hạn dùng | `OpeningRow` không có cột lô (`opening_import.py:39-47`) |
@@ -363,9 +363,9 @@ Theo luật `backend-input-limits`:
 | Kiểm kê | `count_service.py`, màn đếm | Cột Lô; dòng lô lạ có giá bình quân |
 | Nạp tồn đầu kỳ | `stock/opening_import.py` | `OpeningRow` thêm ba cột lô và cột seri. Tạo lô, seri ở `apply_opening`, **không** ở `plan_opening` (chạy thử, chưa ghi) |
 | Báo cáo | `report_service.build_lots` | Hai lọc; nối ngoài khi bật *Gồm hàng không lô*; bấm dòng mở chi tiết lô |
-| Giao diện | `stock-doc-line-fields.tsx`, hộp *Ghi lần nhận*, *Sửa số nhận*, màn sản phẩm (ô sửa `shelf_life_days`), KB05, màn mới *Số seri* | Ô Lô, hộp gợi ý lô, nhãn *máy chọn*, hộp seri, chi tiết lô, màn tra seri |
+| Giao diện | `stock-doc-line-fields.tsx`, hộp *Ghi lần nhận*, *Sửa số nhận*, KB05 (ô sửa `shelf_life_days` ở màn sản phẩm đã có từ 3119dfd19; trống hoặc 0 là không tự tính hạn), màn mới *Số seri* | Ô Lô, hộp gợi ý lô, nhãn *máy chọn*, hộp seri, chi tiết lô, màn tra seri |
 | In | Phiếu nhập, xuất (tệp 04) | Cột lô, hạn dùng khi có; trang phụ liệt kê seri khi có |
-| HDSD | `seed_help_kho.py`, tệp 09 | Bài *Lô, hạn dùng khi nhập và xuất*, bài *Số seri* |
+| HDSD | `seed_help_kho.py`, tệp 09 | Bài *Kho — Ô Lô trên dòng phiếu, hộp Chi tiết lô và hạn dùng* (tệp 09 mục 18, đã có từ e41f9567c); bài *Số seri* |
 
 ## 9. Bài kiểm viết trước
 

@@ -54,9 +54,11 @@ Quyền `stock.read`, phạm vi theo `company_id` của seri.
 Cùng quyền mục 4. Ngoài phạm vi và không tồn tại trả cùng một 404.
 
 - Ra: `{serial: <dòng như mục 4>, items: [{doc_id, doc_code, doc_type, doc_date, line_id, from_warehouse_name, to_warehouse_name,
-  partner_name, created_by_name, is_reversal: bool, cancelled: bool}]}`, mới nhất trước, chỉ phiếu đã xác nhận.
+  partner_name, created_by_name, is_reversal: bool, cancelled: bool, in_scope: bool}]}`, mới nhất trước, chỉ phiếu đã xác nhận.
   - `is_reversal`: mục này là phiếu hủy (phiếu đảo chép dòng nối nên có mục riêng).
   - `cancelled`: phiếu gốc này đã bị hủy.
+  - `in_scope`: phiếu nằm trong phạm vi `stock_doc.read` của người xem (S4 biên bản rà, A1 đồng ý 22/12/2026). Giao diện bỏ link
+    tới phiếu khi `false`; vắng thì giữ link.
 
 ## 6. Enum và màn
 

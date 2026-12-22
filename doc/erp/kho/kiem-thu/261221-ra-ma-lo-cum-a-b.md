@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.11 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.12 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -298,7 +298,7 @@ Cuối ngày 21/12 mọi bài kiểm đã chạy xong, không còn bài chạy d
 | # | Việc | Chờ ai | Rà theo |
 |---|---|---|---|
 | 1 | D1 kiểm lại: hộp *Tạo lô* gửi `supplier_id` = nhà cung cấp của phiếu, gợi ý lô lọc theo nhà cung cấp | Xong 21/12 | ĐẠT, xem mục 9 *Kiểm lại D1* |
-| 2 | Máy chủ seri cụm 6–7 (hai bảng seri, `serial_service`: tách chữ dán, dải số, `serial_nos` trên dòng phiếu và `ReceiptIn`, lưu nháp) | Rà 22/12 | Mục 13: một lỗi cần sửa (K1) |
+| 2 | Máy chủ seri cụm 6–7 (hai bảng seri, `serial_service`: tách chữ dán, dải số, `serial_nos` trên dòng phiếu và `ReceiptIn`, lưu nháp) | Xong 22/12 | Mục 13: K1 đã sửa (405aab07d), ĐẠT |
 | 3 | Máy chủ seri cụm 8 (xác nhận, hủy, luật 41, 42, nhận chuyến đi đường) | Agent 5 đẩy | P2, P3, N1, N7 |
 | 4 | Máy chủ seri cụm 9 (`/api/stock/serials`: tìm, lịch sử, parse; nạp tồn đầu kỳ cột seri) | Agent 5 đẩy | N5, N6 |
 | 5 | Giao diện ô seri trên dòng phiếu kho | Rà 22/12 | Mục 12: một điểm cần sửa (T1) |
@@ -395,9 +395,9 @@ chưa đẩy: chỉ rà mã và bài kiểm.
 Rà 22/12: cedb48fdb (merge 95903fe1c) của Agent 5, hợp đồng seri bản 1.1 mục 8.5. Đối chiếu P1, P4, P5, N2, N3, N4, N5, N7 và
 câu S2 (mục 11).
 
-**Kết luận:** lưu seri ở phiếu nháp và lần nhận khớp hợp đồng. **Một lỗi cần sửa (K1)** ở đường `parse`.
+**Kết luận:** lưu seri ở phiếu nháp và lần nhận khớp hợp đồng. Một lỗi ở đường `parse` (K1), Agent 5 đã sửa ở 405aab07d, kiểm lại ĐẠT.
 
-### K1. `parse` sinh hết mọi dải số rồi mới cắt về 5.000 (cần sửa)
+### K1. `parse` sinh hết mọi dải số rồi mới cắt về 5.000 (đã sửa, ĐẠT)
 
 - `split_text` mở mọi mẩu `A..B` (mỗi mẩu tới 5.000 số) vào một danh sách; `parse` cắt về 5.000 số **sau** đó. Chữ dán được tới
   200 KB: toàn mẩu `A0001..A5000 ` (13 byte) là khoảng 15.700 dải, gần **79 triệu** chuỗi trong bộ nhớ trước khi cắt. Đo trong
@@ -407,6 +407,11 @@ câu S2 (mục 11).
   của nạp tồn đầu kỳ (cụm 9) dùng chung hàm này nên cũng cần trần.
 - Bài `test/backend/test_kho_seri_ra_ma_cum_67_cr810.py::test_k1_parse_dung_sinh_dai_khi_da_du_tran_mot_dong` (100 dải, đếm số
   lần sinh dải phải không quá 2): đỏ trước khi sửa (`100 <= 2`), đang đánh `xfail(strict=True)`. Sửa xong bỏ dấu `xfail`.
+
+**Kiểm lại K1 (22/12, sau 405aab07d):** `split_text` nhận trần, đủ 5.000 số thì dừng (vượt tối đa một dải, `parse` cắt về
+5.000); tách bằng `finditer`, không dựng cả danh sách mẩu; nhánh `range_from` / `range_to` không sinh khi chữ dán đã đủ; câu cắt bớt
+báo một lần. Bài K1 đã bỏ `xfail` và xanh; Agent 5 thêm bài nhánh dải đầu, cuối. Đo trong container: 200 KB toàn mẩu
+`A0001..A5000` trả 5.000 số trong 0,01 giây (trước là gần 79 triệu chuỗi). Bài seri cụm 6–7 và bài rà: 31 đạt.
 
 ### Đã soát, khớp
 

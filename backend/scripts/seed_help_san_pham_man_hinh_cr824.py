@@ -124,7 +124,7 @@ TREE = {
 <p><strong>Lập định mức:</strong> {ref(LAP_BAN, "lập bản mới và sửa nháp")} · {ref(GO_SO, "gõ số")} · {ref(BAN_SUA, "lập bản sửa, xóa nháp")}.</p>
 <p><strong>Tra cứu định mức:</strong> {ref(DS_DM, "màn Định mức")} · {ref(DUNG_O_DAU, "tab Dùng trong sản phẩm")} · {ref(SO_BAN, "so hai bản")} · {ref(IN_PHIEU, "in phiếu")} · {ref(TINH_VT, "tính vật tư cần dùng")} · {ref(AI_XEM, "ai đã xem bản")}.</p>
 <p><strong>Pháp lý:</strong> {ref(PL_TEN, "tên pháp lý, hồ sơ, giấy tờ")} · {ref(PL_HET_HAN, "giấy sắp hết hạn")} · {ref(PL_TAB, "tab Pháp lý và tab Tệp trên mã")} · {ref(NOI_PHEP, "nơi được phép")}.</p>
-<p><strong>Danh sách mã:</strong> {ref(DS_SP, "lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm")} · {ref(ANH_SP, "ảnh sản phẩm")} · {ref(LOI, "lỗi thường gặp")}.</p>""",
+<p><strong>Danh sách mã:</strong> {ref(DS_SP, "lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm, tồn kho và lô")} · {ref(ANH_SP, "ảnh sản phẩm")} · {ref(LOI, "lỗi thường gặp")}.</p>""",
     "children": [
         {
             "title": LAP_BAN,
@@ -494,7 +494,7 @@ TREE["children"].extend([
         {
             "title": DS_SP,
             "icon": "table",
-            "summary": "Lọc theo loại mã, định mức; cột Ảnh, Có định mức và Pháp lý; thẻ trên điện thoại; Xuất Excel; trang Thêm sản phẩm: chọn Loại mã, luật đặt mã, báo mã trùng",
+            "summary": "Lọc theo loại mã, định mức; cột Ảnh, Có định mức và Pháp lý; thẻ trên điện thoại; Xuất Excel; trang Thêm sản phẩm: chọn Loại mã, luật đặt mã, báo mã trùng; tồn kho, lô và hạn dùng trên trang mã",
             "content": f"""<h2>Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm</h2>
 <p>Màn <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong> hiện đủ <strong>sáu loại mã</strong>, kể cả thành phẩm và bán thành phẩm (trước đây bị giấu). Bấm một dòng để mở trang chi tiết của mã.</p>
 
@@ -510,7 +510,7 @@ TREE["children"].extend([
 <p>Nút <strong>Xuất Excel</strong> (cần quyền xuất sản phẩm) tải tệp đúng <strong>bộ lọc và thứ tự đang xem</strong>, tối đa 5.000 dòng, đủ loại mã; cột <strong>Pháp lý</strong> trong tệp chỉ có khi bạn xem được tên pháp lý. Cùng kiểu nút này có ở màn <strong>Định mức</strong> ({ref(DS_DM, "bài màn Định mức")}) và màn <strong>Mã nhà cung cấp</strong> ({ref(CR820_MA_NCC, "bài màn Mã nhà cung cấp")}): đó là ba nút Xuất Excel của phần Sản phẩm (danh sách mã, danh sách bản định mức, danh sách cặp mã nhà cung cấp); màn <strong>Tên pháp lý</strong> có nút Xuất Excel riêng. Quá 5.000 dòng thì hệ thống báo nguyên câu, hãy lọc hẹp lại. Điện thoại: nút gọn thành biểu tượng.</p>
 
 <h2>3. Thêm sản phẩm</h2>
-<p>Bấm <strong>Thêm sản phẩm</strong> (trên điện thoại là nút <strong>Thêm</strong>, cần quyền tạo sản phẩm). Hệ thống mở <strong>trang riêng</strong> tên <strong>Thêm sản phẩm</strong> (không còn là hộp nổi), nên có chỗ cho ảnh và các ô chia theo nhóm. Trên cùng là khối <strong>Ảnh sản phẩm</strong>, bên dưới là các ô theo thứ tự: <strong>Loại mã</strong> (bắt buộc), <strong>Phân loại hàng</strong>, <strong>Mã hàng</strong> (định danh duy nhất, không sửa được sau khi tạo), <strong>Tên hàng</strong>, <strong>Tên trên hóa đơn</strong>, <strong>Tên pháp lý</strong>, <strong>Đơn vị tính</strong>, <strong>Dùng cho thành phẩm (mã)</strong>, <strong>Dùng cho thành phẩm (tên)</strong>, <strong>Thông số kỹ thuật</strong>, <strong>Trạng thái hoạt động</strong>.</p>
+<p>Bấm <strong>Thêm sản phẩm</strong> (trên điện thoại là nút <strong>Thêm</strong>, cần quyền tạo sản phẩm). Hệ thống mở <strong>trang riêng</strong> tên <strong>Thêm sản phẩm</strong> (không còn là hộp nổi), nên có chỗ cho ảnh và các ô chia theo nhóm. Trên cùng là khối <strong>Ảnh sản phẩm</strong>, bên dưới là các ô theo thứ tự: <strong>Loại mã</strong> (bắt buộc), <strong>Phân loại hàng</strong>, <strong>Mã hàng</strong> (định danh duy nhất, không sửa được sau khi tạo), <strong>Tên hàng</strong>, <strong>Tên trên hóa đơn</strong>, <strong>Tên pháp lý</strong>, <strong>Đơn vị tính</strong>, <strong>Dùng cho thành phẩm (mã)</strong>, <strong>Dùng cho thành phẩm (tên)</strong>, <strong>Số ngày hạn dùng</strong> (để trống nếu hàng không có hạn; khi ghi lần nhận, máy tự tính hạn dùng của lô = ngày sản xuất + số ngày này), <strong>Thông số kỹ thuật</strong>, <strong>Trạng thái hoạt động</strong>.</p>
 
 <h3>Chọn Loại mã trước</h3>
 <p>Ô <strong>Loại mã</strong> đứng đầu biểu mẫu và <strong>bắt buộc</strong>: chọn một trong <em>Vật tư bao bì</em>, <em>Nguyên liệu</em>, <em>Bán thành phẩm</em>, <em>Thành phẩm</em>, <em>Phí dịch vụ</em>. Mã mới không được để <em>Chưa phân loại</em>. Chọn loại mã xong thì ô <strong>Phân loại hàng</strong> chỉ còn các nhóm hợp với loại đó (ví dụ chọn <em>Nguyên liệu</em> thì chỉ còn các nhóm NL); hai mục <em>Hàng sẵn kho ncc</em> và <em>Hàng ko sẵn kho ncc</em> không còn trong danh sách khi tạo mã. Chọn <em>Thành phẩm</em> thì hai ô <strong>Dùng cho thành phẩm</strong> tự ẩn, vì chính mã đó là thành phẩm. Mã cũ đang <em>Chưa phân loại</em> vẫn mở và lưu bình thường; muốn phân loại thì mở mã, đổi ô <strong>Loại mã</strong> ở phần <strong>Thông tin</strong> rồi bấm <strong>Lưu</strong>.</p>
@@ -543,7 +543,15 @@ TREE["children"].extend([
 </ul>
 <p>Thêm, sắp xếp, gỡ ảnh sau khi đã tạo mã: {ref(ANH_SP, "bài ảnh sản phẩm")}.</p>
 
-<h2>4. Trên điện thoại</h2>
+<h2>4. Tồn kho, lô và hạn dùng ngay trên trang mã</h2>
+<p>Trang chi tiết một mã đọc số tồn từ phần <strong>Kho</strong> (cần quyền xem tồn kho; thiếu quyền thì không thấy các chỗ dưới đây):</p>
+<ul>
+<li><strong>Nhãn ở đầu trang</strong>: <strong>Tồn dùng được: N</strong> (chỉ tính hàng dùng được, không tính hàng chờ kiểm, lỗi, giữ hộ, đang vận chuyển, ở kho cảng; rê chuột để xem tổng tồn), hoặc <strong>Hết hàng</strong> khi không kho nào còn mã này. Mã có lô sắp hết hạn trong 30 ngày thì có thêm nhãn cam <strong>Có lô sắp hết hạn</strong>, lô đã quá hạn thì nhãn đỏ <strong>Có lô đã hết hạn</strong>. Bấm nhãn để mở tab <strong>Tồn kho</strong>. Mã có khai số ngày hạn dùng thì có nhãn <strong>Hạn dùng: N ngày</strong>.</li>
+<li><strong>Tab Tồn kho</strong>: mỗi dòng là một kho, thương hiệu, tình trạng, lô. Dòng có lô hiện cột <strong>Lô</strong> và <strong>Hạn dùng</strong>: lô còn xa hạn chỉ ghi ngày, lô còn 30 ngày trở xuống ghi thêm <em>(còn N ngày)</em> chữ cam, lô quá hạn ghi <em>(đã hết hạn)</em> chữ đỏ; hạn đúng hôm nay vẫn tính là còn hạn.</li>
+<li>Nút <strong>Xem chi tiết ở Kho</strong> mở trang <strong>Chi tiết một mã</strong> của phần Kho cho đúng mã đang xem: số theo từng kho con, nhập xuất và tiền trong kỳ, đơn mua hàng liên quan, biểu đồ hàng vào ra.</li>
+</ul>
+
+<h2>5. Trên điện thoại</h2>
 <p>Danh sách hiện <strong>thẻ</strong> thay bảng nhiều cột: ảnh đại diện bên trái, mã in đậm kèm trạng thái, tên, các nhãn loại mã, phân loại, thương hiệu, hai nhãn nhỏ định mức và pháp lý; mục nào trống thì bỏ. Chạm thẻ để mở trang chi tiết. Thanh công cụ có ô tìm, nút <strong>Thêm</strong>, nút <strong>Bộ lọc</strong> (kèm số bộ lọc đang bật), nút sắp xếp và đổi chiều; các bộ lọc đang bật hiện thành dải nhãn, bỏ từng nhãn hoặc bấm <strong>Xóa lọc</strong>. Các tab bảng ở trang chi tiết (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng hiện dạng thẻ.</p>""",
         },
         {
