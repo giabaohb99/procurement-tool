@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-nhan-hai-chuyen-409 | Nhận hai chuyến cùng lúc không còn báo 409
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hai người nhận hai chuyến khác nhau cùng lúc thì một người bị báo *Đang có người nhận hoặc ghi cùng lúc, bấm lại* (409). Nguyên nhân: câu đếm phần còn phải nhận đọc bằng khóa chia sẻ, khóa này giữ luôn khoảng trống chỉ mục `ix_tab_stock_doc_source` cạnh nó, nên hai lượt chặn câu chèn phiếu nhận của nhau rồi kẹt; ba lượt thử lại nối nhau liền nên kẹt lại. Cách sửa: ở đường *Nhận hàng*, khóa đầu phiếu gửi là câu đầu tiên của giao dịch nên ảnh đọc luôn lập sau khóa, câu đếm chỉ cần đọc thường. Giao dịch đã đọc gì đó trước khóa (xác nhận phiếu lập tay, hủy phiếu) vẫn đọc có khóa và thử lại như cũ. Kiểm trên MySQL tạm: sáu vòng hai chuyến liền số, có cả hao hụt, không kẹt lần nào; bài cũ hai người nhận cùng một chuyến vẫn chỉ một người được. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/transit_service.py (`_count_lock`, `lock_send_doc`); test/backend/test_chuyen_hai_buoc_dong_thoi_cr810_mysql.py, test_chuyen_hai_buoc_cr810.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
+
+---
+
 ## bao-CR-810-nhac-roi-seri | Phiếu chuyển kho: nhắc trước khi lưu làm mất số seri đã ghi
 - status: xong
 - date: 2026-12-22

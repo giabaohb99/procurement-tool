@@ -238,6 +238,30 @@ def test_k1_hai_chuyen_khac_nhau_nhan_cung_luc_deu_duoc(mysql):
     assert _qv(mysql, info, info["transit"]) == (4, 40)              # chuyến đầu của `_world` chưa nhận
 
 
+def test_k1_hai_chuyen_lien_so_nhan_cung_luc_khong_ke_khoa_lan_nao(mysql, monkeypatch):
+    """Sửa gốc K1: câu đếm phần còn phải nhận không khóa khoảng trống chỉ mục nữa, nên MySQL không phải lùi lượt nào (bài trên
+    chỉ kiểm kết cục, lượt thử lại vẫn che được kẹt khóa). Có cả chuyến nhận thiếu kèm phiếu hao hụt."""
+    from app.modules.stock import posting_service
+
+    conflicts = []
+    original = posting_service.check_lock_error
+
+    def counted(db, exc):
+        conflicts.append(str(exc)[:200])
+        return original(db, exc)
+
+    monkeypatch.setattr(posting_service, "check_lock_error", counted)
+    info = _world(mysql)
+    info["post"](info["doc"](1, "NHAP_KHAC", [{"qty": "40", "unit_cost": "10"}], warehouse_id=info["subs"]["NM1"]))
+    for _ in range(6):
+        trip_a, trip_b = _trip(mysql, info, 2), _trip(mysql, info, 2)
+        out = _both(mysql, _receive_trip(*trip_a, info, 2), _receive_trip(*trip_b, info, 1, 2))
+        assert out == [True, True], out
+    assert conflicts == []
+    assert _qv(mysql, info, info["subs"]["TM1"]) == (18, 180)
+    assert _qv(mysql, info, info["transit"]) == (4, 40)
+
+
 def test_k2_huy_phieu_nhan_va_nhan_phan_con_lai_cung_luc_khong_loi_khoa(mysql):
     """Bản rà lại phần A, K2: hủy phiếu nhận (khóa phiếu nhận rồi phiếu gửi) cùng lúc nhận tiếp cùng chuyến (khóa phiếu gửi rồi
     đọc có khóa phiếu nhận). Kết cục là kết cục tuần tự, không lượt nào ra lỗi kẹt khóa."""
@@ -330,6 +354,7 @@ def test_c1_hai_nguoi_nhan_cung_chuyen_qua_api_hai_chuyen_chung_dong_ton(mysql, 
     from app.core.auth import get_current_user
     from app.core.database import get_db
     from app.main import app
+    from app.modules.stock import transit_service
     from app.modules.user.model import User
     from nhan_hang_factory import grant, make_user
 
@@ -342,6 +367,10 @@ def test_c1_hai_nguoi_nhan_cung_chuyen_qua_api_hai_chuyen_chung_dong_ton(mysql, 
         grant(holder, boss, "stock", "all", ("read",))
         boss_id = boss.id
     monkeypatch.setattr("app.core.database.SessionLocal", mysql)
+    gap_locks = []
+    count_lock = transit_service._count_lock
+    monkeypatch.setattr(transit_service, "_count_lock",
+                        lambda db, send_id, lock: gap_locks.append(count_lock(db, send_id, lock)) or gap_locks[-1])
 
     def db_dep():
         db = mysql()
@@ -374,6 +403,7 @@ def test_c1_hai_nguoi_nhan_cung_chuyen_qua_api_hai_chuyen_chung_dong_ton(mysql, 
         app.dependency_overrides.pop(get_db, None)
         app.dependency_overrides.pop(get_current_user, None)
     assert sorted(codes) == [200, 400], codes
+    assert gap_locks and not any(gap_locks)       # khóa phiếu gửi là câu đầu giao dịch: không câu đếm nào phải đọc có khóa
     assert _qv(mysql, info, info["subs"]["TM1"]) == (4, 40)
     assert _qv(mysql, info, info["transit"]) == (4, 40)
 

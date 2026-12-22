@@ -644,3 +644,24 @@ def test_api_kho_cang_thu_kho_kho_den_xac_nhan(env, client_as):  # noqa: F811
     res = dst.post(f"/api/stock/docs/{data['id']}/confirm", json={"acknowledged": True})
     assert res.status_code == 200, res.text
     assert _qv(env, env.db.get(type(env.port_sub), data["to_warehouse_id"])) == (5, 50)
+
+
+def test_cau_dem_chi_khoa_khi_giao_dich_da_doc_truoc_khoa_phieu_gui(env):
+    """Bản sửa K1: khóa đầu phiếu gửi là câu đầu tiên của giao dịch thì câu đếm đọc thường; đã đọc gì trước đó, sang giao dịch
+    khác, hay hỏi chuyến khác thì vẫn đọc có khóa (bản rà phần A, C1)."""
+    from app.modules.stock.model import StockDoc
+    from app.modules.stock.transit_service import _count_lock, lock_send_doc
+
+    db = env.db
+    db.rollback()
+    lock_send_doc(db, 1)
+    assert _count_lock(db, 1, True) is False
+    assert _count_lock(db, 2, True) is True
+    db.commit()
+    assert _count_lock(db, 1, True) is True
+    db.rollback()
+    db.query(StockDoc.id).first()
+    lock_send_doc(db, 1)
+    assert _count_lock(db, 1, True) is True
+    assert _count_lock(db, 1, False) is False
+    db.rollback()
