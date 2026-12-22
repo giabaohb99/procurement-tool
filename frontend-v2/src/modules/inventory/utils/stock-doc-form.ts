@@ -390,6 +390,14 @@ export function buildDocPayload(
   }
 }
 
+/**
+ * Bỏ seri của mọi dòng đang có seri, đánh dấu đã sửa để lần lưu gửi `[]` (máy chủ xóa seri đã lưu). Dùng khi phiếu không ghi
+ * seri được (chuyển hai bước, T1 bản rà seri). Dòng không có seri giữ nguyên.
+ */
+export function withoutSerials(lines: readonly StockDocLineDraft[]): StockDocLineDraft[] {
+  return lines.map((line) => (line.serial_nos.length ? { ...line, serial_nos: [], serials_changed: true } : line))
+}
+
 /** Tồn trước / tồn sau của MỘT dòng phiếu theo kết quả xem trước. */
 export interface LineStockView {
   /** `null`: máy chủ giấu số (người xem thiếu quyền xem tồn hoặc kho ngoài phạm vi), màn ghi dấu gạch, không ghi 0. */

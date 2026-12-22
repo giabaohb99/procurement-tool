@@ -123,6 +123,8 @@ export function getStockDocLineLayout(
   hideBook = false,
   hideMoney = false,
   routeBySite = false,
+  /** Phiếu không ghi seri (chuyển hai bước, T1): bỏ cột *Số seri*. */
+  serialsOff = false,
 ): StockDocLineLayout {
   const withCost =
     !hideMoney && typesUnitCost(docType) && (editable || lines.some((line) => line.unit_cost !== null))
@@ -141,7 +143,7 @@ export function getStockDocLineLayout(
     routeBySite: routeBySite && docType === STOCK_DOC_TYPE_CODE.RECEIPT,
     editable,
     postedCost: !hideMoney && !withCost && !editable && lines.some((line) => line.unit_cost !== null),
-    serials: !countMode && (editable || lines.some((line) => line.serial_nos.length > 0)),
+    serials: !serialsOff && !countMode && (editable || lines.some((line) => line.serial_nos.length > 0)),
   }
 }
 

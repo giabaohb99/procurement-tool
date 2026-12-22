@@ -12,6 +12,12 @@ import { SerialSummary } from './serial-summary'
  */
 export const SERIAL_LOT_NOTE = 'Dòng có seri: máy không chọn lô theo hạn, lấy lô theo seri.'
 
+/**
+ * T1 bản rà ô seri (A1 chốt 22/12/2026): chuyển hai bước (phiếu gửi, phiếu nhận) chưa ghi seri ở bản cơ bản (plan seri 0.5 mục
+ * 4): nhận chuyến không mang seri nên seri gõ ở phiếu gửi nằm mãi ở Đang vận chuyển.
+ */
+export const TWO_STEP_SERIAL_NOTE = 'Chuyển hai bước chưa ghi seri'
+
 /** Ô seri ở dòng phiếu nhập về kho chưa dùng sổ kho: máy chủ bỏ seri (N4), nên không cho gõ. */
 export const SERIAL_OFF_LEDGER_NOTE = 'Kho chưa dùng sổ kho, không ghi seri'
 

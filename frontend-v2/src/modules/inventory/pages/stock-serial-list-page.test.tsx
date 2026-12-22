@@ -77,6 +77,21 @@ const HISTORY = {
       is_reversal: false,
       cancelled: true,
     },
+    //  S4: phiếu của công ty ngoài phạm vi người xem: máy chủ chỉ trả số phiếu, ngày, cờ `in_scope` false.
+    {
+      doc_id: 40,
+      doc_code: 'PX00040',
+      doc_type: 2,
+      doc_date: '2026-11-20',
+      line_id: 2,
+      from_warehouse_name: null,
+      to_warehouse_name: null,
+      partner_name: null,
+      created_by_name: null,
+      is_reversal: false,
+      cancelled: false,
+      in_scope: false,
+    },
   ],
 }
 
@@ -128,6 +143,9 @@ describe('StockSerialListPage', () => {
     const table = await screen.findByRole('table', { name: 'Lịch sử seri SN-24003' })
     expect(apiGet).toHaveBeenCalledWith('/api/stock/serials/5/history')
     expect(within(table).getByRole('link', { name: 'PX00031' })).toHaveAttribute('href', '/inventory/docs/31')
+    //  S4: phiếu ngoài phạm vi ghi số trơn, không link dẫn tới trang không có quyền.
+    expect(within(table).queryByRole('link', { name: 'PX00040' })).toBeNull()
+    expect(within(table).getByText('PX00040')).toBeInTheDocument()
     expect(within(table).getByText('Từ Kho Nhà máy')).toBeInTheDocument()
     expect(within(table).getByText('Phiếu nhập · Đã hủy')).toBeInTheDocument()
   })

@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.11 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.13 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -18,6 +18,7 @@ Bản 0.11 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không ph�
 11. [Giao diện seri phần 1, 2](#11-giao-diện-seri-phần-1-2)
 12. [Giao diện seri phần 3: ô Số seri trên dòng phiếu kho](#12-giao-diện-seri-phần-3-ô-số-seri-trên-dòng-phiếu-kho)
 13. [Máy chủ seri cụm 6–7](#13-máy-chủ-seri-cụm-67)
+14. [Kiểm lại T1, S1, S2, S4](#14-kiểm-lại-t1-s1-s2-s4-2212-sau-07e2c8e5a)
 
 ## 1. Phạm vi và cách rà
 
@@ -298,10 +299,10 @@ Cuối ngày 21/12 mọi bài kiểm đã chạy xong, không còn bài chạy d
 | # | Việc | Chờ ai | Rà theo |
 |---|---|---|---|
 | 1 | D1 kiểm lại: hộp *Tạo lô* gửi `supplier_id` = nhà cung cấp của phiếu, gợi ý lô lọc theo nhà cung cấp | Xong 21/12 | ĐẠT, xem mục 9 *Kiểm lại D1* |
-| 2 | Máy chủ seri cụm 6–7 (hai bảng seri, `serial_service`: tách chữ dán, dải số, `serial_nos` trên dòng phiếu và `ReceiptIn`, lưu nháp) | Rà 22/12 | Mục 13: một lỗi cần sửa (K1) |
+| 2 | Máy chủ seri cụm 6–7 (hai bảng seri, `serial_service`: tách chữ dán, dải số, `serial_nos` trên dòng phiếu và `ReceiptIn`, lưu nháp) | Xong 22/12 | Mục 13: K1 đã sửa (405aab07d), ĐẠT |
 | 3 | Máy chủ seri cụm 8 (xác nhận, hủy, luật 41, 42, nhận chuyến đi đường) | Agent 5 đẩy | P2, P3, N1, N7 |
 | 4 | Máy chủ seri cụm 9 (`/api/stock/serials`: tìm, lịch sử, parse; nạp tồn đầu kỳ cột seri) | Agent 5 đẩy | N5, N6 |
-| 5 | Giao diện ô seri trên dòng phiếu kho | Rà 22/12 | Mục 12: một điểm cần sửa (T1) |
+| 5 | Giao diện ô seri trên dòng phiếu kho | Xong 22/12 | Mục 12: T1 đã sửa (07e2c8e5a), ĐẠT |
 | 6 | Giao diện seri phần 1 (hộp nhập seri, *Ghi lần nhận*) và phần 2 (màn *Số seri*, lịch sử) | Xong 22/12 | Mục 11 |
 
 Mỗi việc rà xong ghi thêm một mục vào biên bản này (bản 0.8 trở đi) và báo A1.
@@ -351,9 +352,9 @@ Rà 22/12: 0098cecbe (merge ad6b15291) của Agent 2. Đối chiếu hợp đồ
 chốt 22/12: chỉ seri cơ bản; không in seri, không seri ở chuyển hai bước, không seri ở kiểm kê). Chưa lên dev, máy chủ cụm 6–7
 chưa đẩy: chỉ rà mã và bài kiểm.
 
-**Kết luận:** P1, P3, P4, P5, N4 khớp. **Một điểm cần sửa (T1)** để khớp phạm vi bản 0.5.
+**Kết luận:** P1, P3, P4, P5, N4 khớp. Một điểm lệch phạm vi bản 0.5 (T1), Agent 2 đã sửa ở 07e2c8e5a, kiểm lại ĐẠT.
 
-### T1. Ô seri vẫn hiện trên phiếu chuyển hai bước (cần sửa)
+### T1. Ô seri vẫn hiện trên phiếu chuyển hai bước (đã sửa, ĐẠT)
 
 - Cột *Số seri* hiện ở mọi phiếu đang sửa trừ phiếu kiểm kê (`getStockDocLineLayout`: `serials: !countMode && ...`). Phiếu chuyển
   giữa hai kho vật lý thường là chuyển hai bước: lưu xong máy đổi sang phiếu gửi qua Đang vận chuyển (luật 33), màn đã biết điều
@@ -395,9 +396,9 @@ chưa đẩy: chỉ rà mã và bài kiểm.
 Rà 22/12: cedb48fdb (merge 95903fe1c) của Agent 5, hợp đồng seri bản 1.1 mục 8.5. Đối chiếu P1, P4, P5, N2, N3, N4, N5, N7 và
 câu S2 (mục 11).
 
-**Kết luận:** lưu seri ở phiếu nháp và lần nhận khớp hợp đồng. **Một lỗi cần sửa (K1)** ở đường `parse`.
+**Kết luận:** lưu seri ở phiếu nháp và lần nhận khớp hợp đồng. Một lỗi ở đường `parse` (K1), Agent 5 đã sửa ở 405aab07d, kiểm lại ĐẠT.
 
-### K1. `parse` sinh hết mọi dải số rồi mới cắt về 5.000 (cần sửa)
+### K1. `parse` sinh hết mọi dải số rồi mới cắt về 5.000 (đã sửa, ĐẠT)
 
 - `split_text` mở mọi mẩu `A..B` (mỗi mẩu tới 5.000 số) vào một danh sách; `parse` cắt về 5.000 số **sau** đó. Chữ dán được tới
   200 KB: toàn mẩu `A0001..A5000 ` (13 byte) là khoảng 15.700 dải, gần **79 triệu** chuỗi trong bộ nhớ trước khi cắt. Đo trong
@@ -407,6 +408,11 @@ câu S2 (mục 11).
   của nạp tồn đầu kỳ (cụm 9) dùng chung hàm này nên cũng cần trần.
 - Bài `test/backend/test_kho_seri_ra_ma_cum_67_cr810.py::test_k1_parse_dung_sinh_dai_khi_da_du_tran_mot_dong` (100 dải, đếm số
   lần sinh dải phải không quá 2): đỏ trước khi sửa (`100 <= 2`), đang đánh `xfail(strict=True)`. Sửa xong bỏ dấu `xfail`.
+
+**Kiểm lại K1 (22/12, sau 405aab07d):** `split_text` nhận trần, đủ 5.000 số thì dừng (vượt tối đa một dải, `parse` cắt về
+5.000); tách bằng `finditer`, không dựng cả danh sách mẩu; nhánh `range_from` / `range_to` không sinh khi chữ dán đã đủ; câu cắt bớt
+báo một lần. Bài K1 đã bỏ `xfail` và xanh; Agent 5 thêm bài nhánh dải đầu, cuối. Đo trong container: 200 KB toàn mẩu
+`A0001..A5000` trả 5.000 số trong 0,01 giây (trước là gần 79 triệu chuỗi). Bài seri cụm 6–7 và bài rà: 31 đạt.
 
 ### Đã soát, khớp
 
@@ -438,3 +444,17 @@ câu S2 (mục 11).
 - Từ cụm 6–7 đến cụm 8: dòng xuất có seri bị bỏ lô máy chọn, mà lấy lô theo sổ seri chưa có (cụm 8). Mã có tồn theo lô thì lúc
   xác nhận dòng đó có thể bị luật thiếu tồn chặn. Nên chờ cụm 8 rồi mới cho người dùng thử seri ở phiếu xuất trên dev.
 - T1 (mục 12) và lấy lại lô theo seri (T3) làm ở cụm 8; rà cụm 8 kiểm lại.
+
+## 14. Kiểm lại T1, S1, S2, S4 (22/12, sau 07e2c8e5a)
+
+| # | Sửa | Kết quả |
+|---|---|---|
+| T1 | Màn chi tiết phiếu tính `serialsOff` = nháp sẽ đi hai bước, phiếu gửi hoặc phiếu nhận chuyến; bảng dòng, hộp dòng bỏ cột *Số seri*, hộp dòng ghi *Chuyển hai bước chưa ghi seri*. Lưu nháp hai bước gửi `[]` cho dòng đang có seri (xóa seri đã lưu); bỏ đếm trần 20.000 khi `serialsOff` | ĐẠT. Vế máy chủ (bỏ seri ở phiếu gửi kèm cảnh báo) chờ cụm 8 |
+| S1 | `unlotSerialError` đếm trần 5.000 trên danh sách phần không lô đã gộp (nút chung và dòng lô chưa có số lô) | ĐẠT |
+| S2 | Cùng hàm: lô có số đã phủ đủ số nhận mà còn seri không lô thì chặn nút ghi với câu *ghi seri vào từng lô*, khớp điều kiện 400 của máy chủ (`_serial_parts`) | ĐẠT |
+| S4 | Lịch sử seri bỏ link phiếu khi mục có `in_scope === false`; máy chủ cũ không trả thì giữ link | ĐẠT phía giao diện; trường `in_scope` chờ máy chủ cụm 9 (mục lịch sử) |
+
+Điểm nhỏ mới (T4, không chặn): người dùng gõ seri trước rồi mới chọn kho đến làm phiếu thành chuyển hai bước thì cột seri ẩn đi và
+lần lưu xóa seri, chỉ hộp chi tiết dòng ghi lý do. Nên có một câu nhắc ở bảng hoặc lúc lưu (*đã bỏ N seri vì chuyển hai bước*).
+
+Kiểm: vitest phân hệ kho 1.128 đạt; typecheck 0; eslint các tệp đã sửa 0.

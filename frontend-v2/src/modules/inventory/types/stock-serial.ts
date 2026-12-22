@@ -78,6 +78,11 @@ export interface StockSerialHistoryEntry {
   is_reversal: boolean
   /** Phiếu gốc này đã bị hủy. */
   cancelled: boolean
+  /**
+   * Phiếu nằm trong phạm vi `stock_doc.read` của người xem (S4 biên bản rà, chờ máy chủ cụm 9). `false` thì màn không để link
+   * (mở ra trang không có quyền); vắng (máy chủ cũ) coi như có.
+   */
+  in_scope?: boolean
 }
 
 export interface StockSerialHistory {

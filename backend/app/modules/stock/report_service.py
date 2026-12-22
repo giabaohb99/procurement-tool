@@ -512,7 +512,7 @@ def build_movement(ctx: ReportContext) -> ReportResult:
     labels = {"opening": "Đầu kỳ", "in_purchase": "Nhập mua", "in_other": "Nhập khác", "out_production": "Xuất cho sản xuất",
               "out_other": "Xuất khác", "loss": "Trong đó hao hụt", "transfer_in": "Chuyển đến", "transfer_out": "Chuyển đi",
               "adjust": "Điều chỉnh", "closing": "Cuối kỳ"}
-    columns = [Column("product_code", "Mã"), Column("product_name", "Tên hàng"), Column("item_group", "Phân loại")]
+    columns = [Column("product_code", "Mã"), Column("product_name", "Tên hàng"), Column("item_group", "Phân loại hàng")]
     if mode in ("detail", "product"):
         columns.insert(2, Column("item_role_label", "Loại mã"))
     if mode == "detail":
@@ -1314,7 +1314,7 @@ F_TO_OPT = Filter("date_to", "Đến ngày", "date_to")
 F_WH = Filter("warehouse_id", "Kho (chọn kho tổng là gộp mọi ngăn)", "warehouse")
 F_BRAND = Filter("brand_id", "Thương hiệu", "brand")
 F_PRODUCT = Filter("product_id", "Mã hàng", "product")
-F_GROUP = Filter("item_group", "Phân loại", "item_group")
+F_GROUP = Filter("item_group", "Phân loại hàng", "item_group")
 F_ROLE = Filter("item_role", "Loại mã", "select", options=tuple((int(k), v) for k, v in ITEM_ROLE_LABELS.items()))
 F_SUPPLIER = Filter("supplier_id", "Nhà cung cấp, nơi gia công", "supplier")
 F_COMPANY = Filter("company_id", "Công ty", "company")

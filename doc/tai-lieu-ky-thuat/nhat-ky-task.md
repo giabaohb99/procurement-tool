@@ -114,6 +114,30 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-loai-ma-ho-nl | Mã cũ họ nguyên liệu lên loại Nguyên liệu; nhãn báo cáo kho *Phân loại hàng*
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Luật đồng bộ chỉ gán loại mã Nguyên liệu cho mã TẠO MỚI có phân loại *NL NK*, *NL Icare*, *NL Nhập khẩu*; mã cũ cùng phân loại vẫn Chưa phân loại nên lọc Loại mã = Nguyên liệu ở màn Tồn kho mất mã cũ. Script `kho_dien_loai_ma_theo_phan_loai.py` thêm chế độ `--material-only`: chỉ điền họ nguyên liệu (cùng luật `is_material_group_name`), chỉ đổi mã đang Chưa phân loại, không đè mã đã có loại khác, không đụng phân loại bao bì; in số mã từng phân loại họ NL trước và sau. Chủ dự án duyệt chạy trên dev 22/12: DB `procurement_dev1612` có 1 mã *NL NK* (Chưa phân loại 1 thành Nguyên liệu 1), *NL Icare* và *NL Nhập khẩu* chưa có mã; phân loại *NL* 381 mã vốn đã là Nguyên liệu. Chưa chạy prod. Báo cáo kho (KB*): cột và ô lọc *Phân loại* đổi thành *Phân loại hàng* cho khớp màn Sản phẩm.
+Mã nguồn: backend/scripts/kho_dien_loai_ma_theo_phan_loai.py, backend/app/modules/stock/report_service.py, test/backend/test_rut_gon_kho_con_cr810.py.
+Commit: đẩy erp-v2 ngày 22/12/2026. Deploy: script đã chạy trên dev; prod chưa.
+
+---
+
+## bao-CR-810-seri-gd-4 | Seri: sửa theo biên bản rà (S1, S2, S4, T1)
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa bốn điểm của biên bản rà giao diện seri. S1: phần không lô của lần nhận gộp seri của nút *Seri phần không lô* với seri của dòng lô chưa có số lô, nay đếm trần 5.000 trên danh sách đã gộp và báo trước khi ghi. S2: các lô có số lô đã nhận đủ số mà vẫn có seri phần không lô thì báo *ghi seri vào từng lô* (máy chủ cụm 6–7 trả 400 cho trường hợp này). S4: hộp lịch sử seri không để link tới phiếu ngoài phạm vi người xem, theo cờ `in_scope` của máy chủ (hợp đồng seri mục 5; máy chủ làm ở cụm 9, vắng cờ thì giữ link). T1 (điều phối chốt): phiếu chuyển hai bước (nháp sẽ đi hai bước, phiếu gửi, phiếu nhận) không có cột Số seri, hộp chi tiết dòng ghi *Chuyển hai bước chưa ghi seri*; phiếu nháp đổi sang hai bước thì lần lưu xóa seri đã lưu ở dòng.
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/receipt-lots.ts`, `components/receipt-record-dialog.tsx`, `components/serial-history-dialog.tsx`, `types/stock-serial.ts`, `components/stock-doc-serial-cell.tsx`, `stock-doc-line-fields.tsx`, `stock-doc-line-dialog.tsx`, `stock-doc-lines-table.tsx`, `pages/stock-doc-detail-page.tsx`, `utils/stock-doc-form.ts`, `doc/erp/kho/plans/261221-lo-han-dung-so-seri/hop-dong-api-seri.md` và các bài `*.test.*` cùng tên
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory 84 tệp, 1128 bài đạt; kiem_tai_lieu 0 mới.
+
+---
+
 ## bao-CR-810-seri-gd-3 | Seri: ô Số seri trên dòng phiếu kho
 - status: xong
 - date: 2026-12-22
