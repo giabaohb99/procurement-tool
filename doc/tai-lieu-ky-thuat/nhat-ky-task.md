@@ -25449,3 +25449,15 @@ Kiểm: vitest phân hệ kho 81 tệp 1088 đạt + 1 bài chờ sửa; typeche
 - Chưa bấm thử thật vì máy chủ seri cụm 6–7, 9 chưa đẩy.
 Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: vitest 7 tệp seri và nhận hàng 98 đạt; hai tệp bài ô chọn lô 7 đạt; typecheck 0.
+
+## bao-CR-810-ra-giao-dien-seri-p3 | Rà độc lập giao diện seri phần 3: ô Số seri trên dòng phiếu kho
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà 0098cecbe của Agent 2 đối chiếu hợp đồng seri P1, P3, P4, P5, N4 và plan seri bản 0.5 (chỉ seri cơ bản). Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 12.
+- P1, P3, P4, P5, N4 khớp.
+- T1 cần sửa: cột seri vẫn hiện ở phiếu chuyển hai bước, trái phạm vi bản 0.5; seri gõ ở phiếu gửi sẽ nằm mãi ở Đang vận chuyển. Đề nghị giao diện ẩn cột khi chuyển hai bước, máy chủ cụm 8 bỏ seri ở phiếu gửi kèm cảnh báo.
+- Hai điểm nhỏ T2, T3 ghi ở biên bản.
+Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: vitest phân hệ kho 84 tệp 1122 đạt; typecheck 0; eslint 0.

@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.9 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.10 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -16,6 +16,7 @@ Bản 0.9 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phả
 9. [Cụm D: giao diện lô trên phiếu kho và KB05](#9-cụm-d-giao-diện-lô-trên-phiếu-kho-và-kb05)
 10. [Việc chờ rà ngày 22/12](#10-việc-chờ-rà-ngày-2212)
 11. [Giao diện seri phần 1, 2](#11-giao-diện-seri-phần-1-2)
+12. [Giao diện seri phần 3: ô Số seri trên dòng phiếu kho](#12-giao-diện-seri-phần-3-ô-số-seri-trên-dòng-phiếu-kho)
 
 ## 1. Phạm vi và cách rà
 
@@ -299,7 +300,7 @@ Cuối ngày 21/12 mọi bài kiểm đã chạy xong, không còn bài chạy d
 | 2 | Máy chủ seri cụm 6–7 (hai bảng seri, `serial_service`: tách chữ dán, dải số, `serial_nos` trên dòng phiếu và `ReceiptIn`, lưu nháp) | Agent 5 đẩy | `hop-dong-api-seri.md` mục 8.3: P1, P4, P5, N2, N3, N4 |
 | 3 | Máy chủ seri cụm 8 (xác nhận, hủy, luật 41, 42, nhận chuyến đi đường) | Agent 5 đẩy | P2, P3, N1, N7 |
 | 4 | Máy chủ seri cụm 9 (`/api/stock/serials`: tìm, lịch sử, parse; nạp tồn đầu kỳ cột seri) | Agent 5 đẩy | N5, N6 |
-| 5 | Giao diện ô seri trên dòng phiếu kho | Agent 2 đẩy | P4 (không gửi là giữ, `[]` là xóa), P5 (trần 20.000), P2 (chỉ phần dùng được mang seri) |
+| 5 | Giao diện ô seri trên dòng phiếu kho | Rà 22/12 | Mục 12: một điểm cần sửa (T1) |
 | 6 | Giao diện seri phần 1 (hộp nhập seri, *Ghi lần nhận*) và phần 2 (màn *Số seri*, lịch sử) | Xong 22/12 | Mục 11 |
 
 Mỗi việc rà xong ghi thêm một mục vào biên bản này (bản 0.8 trở đi) và báo A1.
@@ -342,3 +343,48 @@ lên thì bấm thử thật trên trình duyệt (dán, quét, dải số, ghi 
 
 - Ô seri trên dòng phiếu kho (P1, P3, P4) và hộp chọn seri khi xuất, chuyển: Agent 2 đang làm.
 - Máy chủ cụm 6–7, 8, 9: Agent 5. Rà cụm 6–7 hỏi thêm S2.
+
+## 12. Giao diện seri phần 3: ô Số seri trên dòng phiếu kho
+
+Rà 22/12: 0098cecbe (merge ad6b15291) của Agent 2. Đối chiếu hợp đồng seri P1, P3, P4, P5, N4 và plan seri bản 0.5 (chủ dự án
+chốt 22/12: chỉ seri cơ bản; không in seri, không seri ở chuyển hai bước, không seri ở kiểm kê). Chưa lên dev, máy chủ cụm 6–7
+chưa đẩy: chỉ rà mã và bài kiểm.
+
+**Kết luận:** P1, P3, P4, P5, N4 khớp. **Một điểm cần sửa (T1)** để khớp phạm vi bản 0.5.
+
+### T1. Ô seri vẫn hiện trên phiếu chuyển hai bước (cần sửa)
+
+- Cột *Số seri* hiện ở mọi phiếu đang sửa trừ phiếu kiểm kê (`getStockDocLineLayout`: `serials: !countMode && ...`). Phiếu chuyển
+  giữa hai kho vật lý thường là chuyển hai bước: lưu xong máy đổi sang phiếu gửi qua Đang vận chuyển (luật 33), màn đã biết điều
+  này (`twoSteps`, `isSendDoc` ở `stock-doc-detail-page.tsx`).
+- Bản 0.5 chốt không làm seri ở chuyển hai bước, hộp nhận chuyến không có ô seri. Người dùng gõ seri ở phiếu gửi thì seri theo
+  hàng vào Đang vận chuyển, lúc nhận không ai mang seri sang kho đến: sổ seri ghi seri nằm mãi ở Đang vận chuyển, màn *Số seri*
+  báo sai chỗ.
+- Đề nghị: giao diện ẩn cột seri (hoặc ghi *Chuyển hai bước chưa ghi seri* như ô N4) khi `twoSteps` hoặc phiếu gửi; máy chủ cụm
+  8 bỏ seri ở phiếu gửi kèm cảnh báo như N4, phòng khi phiếu đổi sang hai bước lúc lưu. Agent 2 sửa giao diện, Agent 5 ghi ở cụm
+  8.
+
+### Đã soát, khớp
+
+- P4: cờ `serials_changed` chỉ bật khi bấm *Lưu seri*; dòng nạp từ máy chủ, dòng mới đều `false`; payload chỉ gửi `serial_nos`
+  khi cờ bật (xóa hết gửi `[]`), bỏ lặp như máy chủ, không gửi ở dòng đếm. Máy chủ chưa trả `serial_nos` thì dòng là `[]`, không
+  gửi gì, không xóa nhầm.
+- P1: dòng lấy ra chưa có lô mà có seri ghi *máy không chọn lô theo hạn, lấy lô theo seri*; câu *máy chọn lô* dưới bảng không
+  tính dòng có seri. Dòng nhập không ghi câu này.
+- P3: dòng lấy ra (xuất, chuyển một bước, dòng giảm) hộp seri không ghi *đang ở …*; dòng nhập và dòng điều chỉnh tăng vẫn ghi.
+- P5: lưu nháp mà tổng seri cả phiếu quá 20.000 thì chặn kèm câu *Phiếu có N seri, quá 20.000*; trần 5.000 một dòng giữ ở hộp.
+- N4: dòng nhập máy xếp vào kho con chưa dùng sổ kho ghi *Kho chưa dùng sổ kho, không ghi seri*, không cho gõ.
+- Kiểm kê: không có cột seri (bản 0.5). Phiếu chỉ xem chỉ hiện cột khi có dòng mang seri; hộp chi tiết dòng bày danh sách.
+- Kiểm: vitest phân hệ kho 84 tệp 1.122 đạt; typecheck 0; eslint bảy tệp đã sửa 0.
+
+### Điểm nhỏ, không chặn
+
+| # | Điểm | Ghi chú |
+|---|---|---|
+| T2 | Đổi mã hàng ở dòng thì lô bị xóa, seri giữ nguyên | Chấp nhận: seri là số trên tem của món hàng, chọn nhầm mã rồi sửa thì seri vẫn đúng; luật 41, 42 sẽ nhắc nếu sai |
+| T3 | Dòng lấy ra máy đã chọn lô (`lot_source` = 2) rồi người dùng mới gõ seri: giao diện không ghi câu P1 vì dòng đã có lô | Máy chủ cụm 8 theo P1 lấy lại lô theo seri; rà cụm 8 kiểm lại vế này |
+
+### Còn chờ
+
+- Hộp chọn seri khi xuất, chuyển (`GET /serials`, `status=1`): Agent 2.
+- Máy chủ cụm 6–7, 8, 9: Agent 5. Rà cụm 6–7 hỏi thêm S2 (mục 11); rà cụm 8 kiểm T1 vế máy chủ và T3.
