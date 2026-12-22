@@ -128,7 +128,7 @@ Mỗi mã hàng là một thẻ: dòng số **Đặt**, **Đã nhận**, **Còn 
 
 1. Ở thẻ mã hàng bấm **Ghi lần nhận** (hoặc **Ghi lần nhận cho lần giao này** trong phần chi tiết lần giao).
 2. **Lần giao**: chọn lần đang tới, ví dụ *Lần 1 (Kế hoạch) · còn thiếu 500 cái*. Hàng tới ngoài kế hoạch thì chọn *Lần nhận ngoài kế hoạch (thêm mới)*.
-3. **Kho nhận**: chọn kho vật lý nhận hàng. Máy điền sẵn kho của lần nhận trước của dòng đó (hoặc của dòng khác cùng đơn), không thì kho ghi trên đơn. Đơn ghi kho chưa phải kho vật lý (ví dụ *Kho nhà máy Dego Organic*) thì ô để trống, kèm câu *ĐMH ghi kho …, chưa phải kho vật lý; chọn kho nhận thật*: chọn đúng kho hàng về.
+3. **Kho nhận**: chọn kho vật lý nhận hàng. Máy điền sẵn kho của lần nhận trước của dòng đó (hoặc của dòng khác cùng đơn), không thì kho ghi trên đơn. Đơn ghi kho chưa phải kho vật lý (ví dụ tên kho chưa có trong danh mục *Kho*) thì ô để trống, kèm câu *ĐMH ghi kho …, chưa phải kho vật lý; chọn kho nhận thật*: chọn đúng kho hàng về.
 4. **Tình trạng hàng**: *Dùng được* (mặc định) hoặc *Lỗi* nếu hàng móp, rách. Ô **Vào ngăn** cho biết máy sẽ để hàng vào ngăn nào, chỉ để xem.
 5. **Số lượng** theo đơn vị trên đơn mua hàng và **Ngày nhận** (không được là ngày tương lai).
 6. Đơn vị trên đơn khác đơn vị tồn thì điền **Hệ số quy đổi**. Ví dụ đơn ghi thùng, kho tính chai, 1 thùng = 24 chai: gõ 24, nhận 20 thùng thì sổ kho ghi 480 chai.

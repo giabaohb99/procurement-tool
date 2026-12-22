@@ -31,7 +31,7 @@ Người dẫn demo đọc cột *Câu nói gợi ý* để giữ mạch chuyệ
 | Bề rộng màn chiếu 1440 trở lên | Người dẫn | Ở 1024, thanh nút đầu phiếu điều chỉnh tràn, nút *Xác nhận* bị đẩy ra ngoài (xem mục 7, N6) |
 | Dùng ĐMH **DEMO-DMH-TM02** cho buổi demo (chưa nhận lần nào) | Người dẫn | DEMO-DMH-TM01 đã dùng để chạy thử. Bước 3b dùng **DEMO-DMH-NM01**. Còn dư NM02 nếu cần làm lại |
 | Bước 3b gõ số lô **mới** (DEMO-L11, DEMO-L12), ngày sản xuất **trước** hạn dùng | Thủ kho | Gõ trùng lô đã có (vd DEMO-L01, DEMO-L02 của PN00039) mà khác ngày thì máy giữ ngày cũ, không báo. Biên bản `261221-ra-ma-lo-cum-a-b.md` mục 7, G1 |
-| Khi ghi lần nhận, **chọn tay** Kho nhận *Dego Cần Thơ* | Thủ kho | ĐMH demo ghi kho *Kho nhà máy Dego Organic* (không phải kho vật lý), ô tự chọn kho đầu danh sách (ADU). Xem mục 7, N1 |
+| Khi ghi lần nhận, **chọn tay** Kho nhận *Dego Cần Thơ* | Thủ kho | ĐMH demo ghi *Kho nhà máy Dego Organic*. Từ 22/12 đây là một kho vật lý riêng trên dev (mã DEGOORGANIC) nên máy điền sẵn kho này; câu chuyện demo nhận về Dego Cần Thơ nên phải đổi tay. Trước đó chưa có kho này, xem mục 7, N1 |
 
 ## 3. Câu chuyện
 

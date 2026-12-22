@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.modules.catalog.model import ItemGroup, Unit
 from app.modules.catalog.name_key import normalize_name_key
+from app.modules.catalog.unit_rules import validate_unit_row
 from app.modules.product.model import Product, ProductBrand
 from san_pham_p1_factory_cr809 import add_brand, add_group, add_product, add_unit, fk_db, load_sanpham809, no_sync  # noqa: F401
 
@@ -296,6 +297,16 @@ def test_csv_rejects_duplicate_rows_but_keeps_valid_ones(db, world, client_as): 
     msg = res.json()["message"]
     assert "Bỏ qua 2 dòng vi phạm luật" in msg and "trùng tên" in msg
     assert sorted(u.name for u in db.query(Unit).all()) == ["Hộp", "Kg", "Mét"]    # dòng 'mét' trùng dòng 'Mét' CÙNG tệp
+
+
+def test_import_row_matched_by_name_only_never_respells_the_unit(db):
+    """MySQL so tên không phân biệt hoa thường nên CSV đưa "Kg" vào `existing` cho dòng "N1,kg"; SQLite không tái hiện được."""
+    kg = add_unit(db, "Kg", "DV1")
+    for row in ({"code": "N1", "name": "kg"}, {"code": "", "name": "KG"}, {"name": "kg"}):
+        assert "trùng tên" in (validate_unit_row(db, kg, row) or ""), row
+    assert validate_unit_row(db, kg, {"code": "N1", "name": "Kg"}) is None      # đúng cách viết: cập nhật như cũ
+    assert validate_unit_row(db, kg, {"code": "dv1", "name": "kg"}) is None     # khớp theo mã: được sửa cách viết
+    assert validate_unit_row(db, kg, {"code": "DV1"}) is None                   # tệp không có cột tên
 
 
 def test_csv_cannot_break_used_unit_rules_or_rename_nl(db, world, client_as):  # noqa: F811

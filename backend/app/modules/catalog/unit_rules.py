@@ -116,6 +116,11 @@ def before_update_unit(db: Session, obj: Unit, values: dict) -> None:
 def validate_unit_row(db: Session, existing: Unit | None, data: dict) -> str | None:
     """CSV chung (`validate_import_row`) và Excel danh mục (`validate_row`): `data` là dict cột -> giá trị chữ."""
     name = (data.get("name") or "").strip()
+    #  CSV chung tìm theo mã, không thấy thì tìm theo tên. MySQL so tên không phân biệt hoa thường, dấu nên dòng "N1,kg" khớp
+    #  đơn vị "Kg" và đổi tên nó. Khớp nhờ tên mà cách viết khác thì xét như dòng mới, để báo trùng tên.
+    code_key = normalize_name_key(data.get("code"))
+    if existing is not None and name != existing.name and code_key != normalize_name_key(existing.code):
+        existing = None
     values = {"name": name} if name else {}
     return check_unit_change(db, existing, merge_unit_values(existing, values))
 

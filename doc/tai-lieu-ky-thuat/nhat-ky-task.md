@@ -126,6 +126,19 @@ Kiểm: ruff 0 lỗi; 263 bài máy chủ về còn về, Cần đặt thêm, Kh
 
 ---
 
+## KHO-DV-CSV-NHA-MAY-2212 | bao-CR-810: nhập CSV đơn vị không ghi đè tên, thêm Kho nhà máy Dego Organic trên dev
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Nhập CSV đơn vị tính: dòng mã N1, tên *kg* trước đây khớp đơn vị *Kg* đang có (cơ sở dữ liệu so tên không phân biệt hoa thường) và đổi tên nó thành *kg*. Nay dòng đó bị bỏ, báo **trùng tên**, giống lúc thêm tay trên màn. Dòng ghi đúng mã của đơn vị thì vẫn sửa được cách viết tên.
+Chủ dự án chốt 22/12: **Kho nhà máy Dego Organic** là một kho riêng của nhà máy, thuộc DEGO HOLDING. Đã tạo trên dev: mã DEGOORGANIC, loại Nhà máy, ngăn Lỗi và Chờ hủy. Bốn đơn mua demo (bảy dòng) đổi từ tên kho gõ tay sang kho này. Địa chỉ, mã kho Misa, thủ kho còn trống. Prod chưa có kho này, phải tạo khi phát hành.
+Mã nguồn: `backend/app/modules/catalog/unit_rules.py`, `test/backend/test_san_pham_p1_don_vi_cr809.py`, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/`
+Kiểm: 24 bài đơn vị đạt trên SQLite; bài nhập CSV đạt cả trên MySQL; ruff 0 lỗi ở `app`; kiem_tai_lieu 0 lỗi mới.
+
+---
+
 ## KHO-SOAT-DEV-2212 | bao-CR-810 kho: soát lần cuối các màn Kho trên dev
 - status: xong
 - date: 2026-12-22

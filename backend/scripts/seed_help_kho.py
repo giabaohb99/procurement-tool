@@ -206,7 +206,7 @@ TREE["children"].extend([
 <ol>
 <li>Ở thẻ mã hàng bấm <strong>Ghi lần nhận</strong> (hoặc <strong>Ghi lần nhận cho lần giao này</strong> trong phần chi tiết lần giao).</li>
 <li><strong>Lần giao</strong>: chọn lần đang tới, ví dụ <em>Lần 1 (Kế hoạch) · còn thiếu 500 cái</em>. Hàng tới ngoài kế hoạch thì chọn <em>Lần nhận ngoài kế hoạch (thêm mới)</em>.</li>
-<li><strong>Kho nhận</strong>: chọn kho vật lý nhận hàng. Máy điền sẵn kho của lần nhận trước của dòng đó (hoặc của dòng khác cùng đơn), không thì kho ghi trên đơn. Đơn ghi kho chưa phải kho vật lý (ví dụ <em>Kho nhà máy Dego Organic</em>) thì ô để trống, kèm câu <em>ĐMH ghi kho …, chưa phải kho vật lý; chọn kho nhận thật</em>: chọn đúng kho hàng về.</li>
+<li><strong>Kho nhận</strong>: chọn kho vật lý nhận hàng. Máy điền sẵn kho của lần nhận trước của dòng đó (hoặc của dòng khác cùng đơn), không thì kho ghi trên đơn. Đơn ghi kho chưa phải kho vật lý (ví dụ tên kho chưa có trong danh mục <em>Kho</em>) thì ô để trống, kèm câu <em>ĐMH ghi kho …, chưa phải kho vật lý; chọn kho nhận thật</em>: chọn đúng kho hàng về.</li>
 <li><strong>Tình trạng hàng</strong>: <em>Dùng được</em> (mặc định) hoặc <em>Lỗi</em> nếu hàng móp, rách. Ô <strong>Vào ngăn</strong> cho biết máy sẽ để hàng vào ngăn nào, chỉ để xem.</li>
 <li><strong>Số lượng</strong> theo đơn vị trên đơn mua hàng và <strong>Ngày nhận</strong> (không được là ngày tương lai).</li>
 <li>Đơn vị trên đơn khác đơn vị tồn thì điền <strong>Hệ số quy đổi</strong>. Ví dụ đơn ghi thùng, kho tính chai, 1 thùng = 24 chai: gõ 24, nhận 20 thùng thì sổ kho ghi 480 chai.</li>
