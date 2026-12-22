@@ -465,9 +465,10 @@ kèm nhãn thương hiệu, loại mã, phân loại hàng, ĐVT. Ô **Đang xem
   đường* **mang số**; các phiếu (`transit[]`) là dòng chi tiết dưới nó, không cộng (như màn 3). Dòng cuối *Kho tổng (không gồm Hủy)*.
 
 **Thẻ *Tiền trong kỳ <từ> - <đến>*** (`period`, chỉ khi có `stock_value.read`; `null` thì ẩn thẻ): Giá trị đầu kỳ (`opening_value`) · Nhập vào
-(`in_value`, xanh) · Xuất ra (`out_value`, đỏ) · Giá trị cuối kỳ (`closing_value`, đậm) · Hàng Hủy (`scrap_value`, xám, *không tính vào giá
+(`in_value`) · Xuất ra (`out_value`) · Điều chỉnh giá trị (`adjust_value`) · Giá trị cuối kỳ (`closing_value`, đậm) · Hàng Hủy (`scrap_value`, xám, *không tính vào giá
 trị*). Câu xám: tại kho vật lý *Xuất ra gồm xuất cho sản xuất, chuyển đi kho khác và đưa sang Hủy.*; tại Kho tổng *Chuyển giữa các kho và sang
-Đang vận chuyển không làm đổi giá trị kho tổng; chỉ mua vào, xuất ra và đưa sang Hủy mới làm đổi.*
+Đang vận chuyển không làm đổi giá trị kho tổng; chỉ mua vào, xuất ra và đưa sang Hủy mới làm đổi.* Ba dòng nhập, xuất, điều chỉnh ghi dấu theo số thật: làm tăng tồn thì xanh có +, làm giảm thì đỏ
+có -. Phiếu hủy trừ vào dòng của phiếu gốc, nên hủy phiếu nhập của kỳ trước thì *Nhập vào* ghi số âm.
 
 **Bảng *Phiếu kho của mã này tại <kho>*** (`moves[]` kiểu `ItemMove`, `moves_total`). Ô lọc: Từ ngày · Đến ngày (`date_from`, `date_to`; mặc
 định đầu tháng tới hôm nay). Cột: Ngày · Số phiếu (liên kết) · Lý do (`reason`) · Kho con (`sub_label`, ví dụ *Bao bì → Lỗi*) · Nhập (`in_qty`,

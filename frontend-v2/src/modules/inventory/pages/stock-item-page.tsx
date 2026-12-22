@@ -674,16 +674,9 @@ function PeriodCard({ period, atSite }: { period: StockItemPeriod; atSite: boole
   const to = period.date_to ? formatDate(period.date_to).slice(0, 5) : ''
   const rows: [string, ReactNode][] = [
     ['Giá trị đầu kỳ', moneyText(period.opening_value) || '0'],
-    [
-      'Nhập vào',
-      <span className="text-emerald-700 dark:text-emerald-400">
-        {toNum(period.in_value) ? `+${moneyText(period.in_value)}` : '0'}
-      </span>,
-    ],
-    [
-      'Xuất ra',
-      <span className="text-red-700 dark:text-red-400">{toNum(period.out_value) ? `-${moneyText(period.out_value)}` : '0'}</span>,
-    ],
+    //  Hủy phiếu của kỳ trước thì `in_value` / `out_value` âm: dấu lấy theo số thật, không ghép cứng.
+    ['Nhập vào', signedMoney(period.in_value)],
+    ['Xuất ra', signedMoney(-(toNum(period.out_value) ?? 0))],
     ['Điều chỉnh giá trị', signedMoney(period.adjust_value)],
     ['Giá trị cuối kỳ', <b>{moneyText(period.closing_value) || '0'}</b>],
     [
@@ -720,10 +713,10 @@ function PeriodCard({ period, atSite }: { period: StockItemPeriod; atSite: boole
 }
 
 /**
- * Tiền có dấu của dòng chỉ đổi giá trị (sửa giá ĐMH, phiếu điều chỉnh giá trị): dương xanh có `+`, âm đỏ có `-`, không
- * có thì `0`. Máy chủ đã cộng nó vào giá trị cuối kỳ (đầu kỳ + nhập - xuất + điều chỉnh).
+ * Tiền có dấu theo phần làm đổi giá trị tồn: dương xanh có `+`, âm đỏ có `-`, không có thì `0`. Cộng ba dòng nhập, xuất, điều
+ * chỉnh vào đầu kỳ ra cuối kỳ.
  */
-function signedMoney(value: StockItemPeriod['adjust_value']): ReactNode {
+function signedMoney(value: Num): ReactNode {
   const num = toNum(value)
   if (!num) return '0'
   return num > 0 ? (

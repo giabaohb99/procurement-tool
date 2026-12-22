@@ -251,7 +251,7 @@ export interface StockItemPeriod {
   opening_value?: Num
   in_value?: Num
   out_value?: Num
-  /** Tổng có dấu của dòng chỉ đổi giá trị (`qty` 0); `in_value` / `out_value` chỉ còn dòng có số lượng. */
+  /** Tổng có dấu của dòng chỉ đổi giá trị (`qty` 0); `in_value` / `out_value` chỉ còn dòng có số lượng, âm khi hủy phiếu của kỳ trước. */
   adjust_value?: Num
   /** Tổng phần chênh vào chi phí trong kỳ; không nằm trong giá trị tồn. */
   expense_value?: Num

@@ -113,6 +113,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-m1-tien-trong-ky | Kho: Tiền trong kỳ của chi tiết mã trừ phiếu hủy đúng cột của phiếu gốc
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa lỗi M1 trong biên bản rà mã lô cụm A, B (mục 15). Khối **Tiền trong kỳ** ở trang chi tiết mã xếp nhập, xuất theo dấu tiền nên hủy phiếu nhập bị cộng sang *Xuất ra*: mã NAP0070 trên dev ghi nhập 902.500, xuất 475.000, đúng là nhập 427.500, xuất 0. Nay phiếu hủy trừ ngược đúng cột của phiếu gốc, cùng luật với báo cáo KB03 và biểu đồ *Hàng vào ra*. Dòng chỉ đổi giá trị và phiếu chuyển tính như cũ; giá trị đầu kỳ, cuối kỳ không đổi. Hủy phiếu của kỳ trước thì cột của phiếu gốc âm, nên màn ghi dấu theo số thật thay cho dấu ghép cứng. Tài liệu API, tài liệu màn hình và bài HDSD ghi thêm luật này.
+Mã nguồn: `backend/app/modules/stock/item_detail.py`, `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `types/stock-matrix.ts`, `test/backend/test_kho_ra_tien_trong_ky_phieu_huy_cr810.py`, `pages/stock-matrix-pages.test.tsx`, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/tai-lieu-ky-thuat/api.md`, `05-man-hinh.md`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`
+Kiểm: năm ca mới đỏ với mã cũ, xanh với mã mới; pytest các tệp liên quan 140 bài đạt; ruff sạch; tsc không có lỗi mới (hai lỗi thiếu gói `cmdk` của ảnh Docker máy local); eslint 0 lỗi; vitest inventory 1132 bài đạt, 4 bài quá giờ khi máy bận, chạy riêng ba tệp đó đạt hết; kiem_tai_lieu 0 lỗi mới.
+Deploy: chưa lên dev; dựng xong cần chạy lại seed HDSD Kho và nạp lại chỉ mục Trợ lý AI.
+
+---
 
 ## bao-CR-810-luu-seri-mat-chu-dan | Hộp số seri: bấm Lưu seri không còn làm mất chữ vừa dán
 - status: xong
