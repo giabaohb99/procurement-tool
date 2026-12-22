@@ -27,7 +27,7 @@ const noop = () => undefined
 export function BomListTable() {
   const navigate = useNavigate()
   const f = useBomListFilters()
-  const { data, isLoading, isError, isFetching, refetch } = useBomList(f.params)
+  const { data, isLoading, isError, refetch } = useBomList(f.params)
   const compare = useBomComparePicks()
   const { picks, toggle, isPicked } = compare
   // Cột tick dựng lại khi lựa chọn đổi để ô tick vẽ lại trạng thái (`isPicked` đổi theo `picks`).
@@ -88,7 +88,7 @@ export function BomListTable() {
           search={<SearchField value={f.search.value} onChange={onSearchChange} placeholder="Tìm mã định mức, mã sản phẩm…" placeholderShort="Tìm mã…" className="h-9" />}
           extraButton={<BomExportButton params={f.params} compact />}
           filterButton={
-            <QuickFilterSheet activeCount={f.activeCount - (f.search.debouncedValue.trim().length >= 2 ? 1 : 0)} onClearAll={f.clearAll} triggerClassName="h-8 gap-1 px-2.5 text-[13px] [&_svg]:size-3.5">
+            <QuickFilterSheet activeCount={f.activeCount - (f.search.debouncedValue.trim().length >= 2 ? 1 : 0)} onClearAll={f.clearAll} iconOnly triggerClassName="size-8 [&_svg]:size-3.5">
               <BomBasicFilters stacked values={f.values} setFilter={f.setFilter} />
               {advanced}
             </QuickFilterSheet>
@@ -103,7 +103,7 @@ export function BomListTable() {
           onClearAll={f.clearAll}
           total={data?.total}
           unitLabel="bản định mức"
-          loading={isLoading || isFetching}
+          loading={isLoading}
         />
       }
       mobileCard={(r) => <BomListCard bom={r} />}
