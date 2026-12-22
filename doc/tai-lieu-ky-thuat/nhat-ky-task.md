@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-kho-phan-loai-hang | Kho: đổi nhãn Phân loại thành Phân loại hàng, ô lọc dùng chung luật màn Sản phẩm
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Chủ dự án duyệt 22/12: các màn Kho gọi danh mục nhóm hàng là **Phân loại hàng** cho khớp màn Sản phẩm. Đổi ở ô lọc và cột của màn Kho tổng, Tồn kho, bảng tồn của kho vật lý, màn tra tồn; câu ghi chú của màn tra tồn; dòng gom ghi *Chưa có phân loại hàng*. Nhãn *Loại mã* giữ nguyên. Ô lọc Phân loại hàng ở Kho dùng chung `filterItemGroupOptions` của màn Sản phẩm: bỏ hai mục *Hàng sẵn kho ncc*, *Hàng ko sẵn kho ncc* (cờ giao hàng, không phải nhóm hàng); Loại mã Nguyên liệu chỉ còn họ NL, Vật tư bao bì bỏ họ NL; tên đang lọc luôn giữ.
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/item-role.ts`, `components/stock-matrix-filter-bar.tsx`, `components/site-stock-panel.tsx`, `components/role-summary-strip.tsx`, `pages/stock-lookup-page.tsx`, `pages/total-stock-page.tsx` và các bài `*.test.*` cùng tên
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory + production/utils 114 tệp, 1373 bài đạt.
+
+---
+
 ## bao-CR-810-seri-gd-4 | Seri: sửa theo biên bản rà (S1, S2, S4, T1)
 - status: xong
 - date: 2026-12-22

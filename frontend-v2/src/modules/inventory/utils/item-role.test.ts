@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildItemGroupNames, formatUnitTotals, itemRoleLabel, STOCK_ITEM_ROLE_OPTIONS } from './item-role'
+import { ITEM_ROLE_CODE } from '@/shared/constants/statuses'
+import { buildItemGroupNames, filterStockGroupNames, formatUnitTotals, itemRoleLabel, STOCK_ITEM_ROLE_OPTIONS } from './item-role'
 
 describe('STOCK_ITEM_ROLE_OPTIONS (bao-CR-810 rút gọn kho con)', () => {
   it('lists the four stocked roles first, then the unclassified one, without fees and services', () => {
@@ -32,6 +33,24 @@ describe('buildItemGroupNames', () => {
   it('returns an empty list when there is nothing', () => {
     expect(buildItemGroupNames()).toEqual([])
     expect(buildItemGroupNames([], [null])).toEqual([])
+  })
+})
+
+/** Ô lọc Phân loại hàng ở Kho dùng chung luật của màn Sản phẩm (chủ dự án duyệt 22/12/2026). */
+describe('filterStockGroupNames', () => {
+  const names = ['Chai', 'Hàng sẵn kho ncc', 'Hàng ko sẵn kho ncc', 'NL Bột', 'Nhãn']
+
+  it('drops the two supplier stock flags, which are not product groups', () => {
+    expect(filterStockGroupNames(names, 'all', 'all')).toEqual(['Chai', 'NL Bột', 'Nhãn'])
+  })
+
+  it('keeps only the NL family for materials and drops it for packaging', () => {
+    expect(filterStockGroupNames(names, String(ITEM_ROLE_CODE.MATERIAL), 'all')).toEqual(['NL Bột'])
+    expect(filterStockGroupNames(names, String(ITEM_ROLE_CODE.PACKAGING), 'all')).toEqual(['Chai', 'Nhãn'])
+  })
+
+  it('keeps the name being filtered so the select never goes blank', () => {
+    expect(filterStockGroupNames(names, String(ITEM_ROLE_CODE.MATERIAL), 'Chai')).toEqual(['Chai', 'NL Bột'])
   })
 })
 

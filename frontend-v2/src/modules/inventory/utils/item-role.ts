@@ -1,5 +1,6 @@
 import { ITEM_ROLE, ITEM_ROLE_CODE, labelOf, type StatusOption } from '@/shared/constants/statuses'
 import { formatQuantity } from '@/shared/utils/format-money'
+import { filterItemGroupOptions } from '@/modules/production/utils/item-group-options'
 import type { Num } from '../types/stock-matrix'
 
 /**
@@ -42,6 +43,16 @@ export function buildItemGroupNames(...sources: readonly (readonly (string | nul
     }
   }
   return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'vi'))
+}
+
+/**
+ * Ô lọc Phân loại hàng ở Kho dùng chung luật của màn Sản phẩm (`filterItemGroupOptions`, chủ dự án duyệt 22/12/2026): bỏ *Hàng
+ * sẵn kho ncc* / *Hàng ko sẵn kho ncc* (cờ giao hàng, không phải nhóm hàng), Loại mã Nguyên liệu chỉ họ NL, Vật tư bao bì bỏ họ
+ * NL. Tên đang lọc (`current`) luôn giữ để ô không hiện trống.
+ */
+export function filterStockGroupNames(names: readonly string[], itemRole: string, current: string): string[] {
+  const kept = new Set(filterItemGroupOptions(names.map((name) => ({ value: name, label: name })), itemRole).map((o) => o.value))
+  return names.filter((name) => name === current || kept.has(name))
 }
 
 export interface UnitTotal {
