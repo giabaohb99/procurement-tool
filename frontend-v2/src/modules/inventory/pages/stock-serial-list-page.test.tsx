@@ -126,7 +126,7 @@ describe('StockSerialListPage', () => {
     expect(await screen.findByText('SN-24003')).toBeInTheDocument()
     expect(screen.getByText('PX00031 ngày 18/12/2026, cho Đại lý X')).toBeInTheDocument()
     expect(screen.getByText('PN00002 ngày 01/12/2026, từ Nhà cung cấp Y')).toBeInTheDocument()
-    expect(screen.getByText('Kho Nhà máy · Hàng dùng được')).toBeInTheDocument()
+    expect(screen.getByText('Kho Nhà máy › Hàng dùng được')).toBeInTheDocument()
     await user.type(screen.getByRole('textbox', { name: 'Tìm số seri' }), 'SN-240')
     await waitFor(() =>
       expect(apiGet).toHaveBeenCalledWith(

@@ -1498,6 +1498,24 @@ describe('StockDocDetailPage, Lưu và xác nhận for defect moves inside one s
     expect(await screen.findByText('Agama › Hàng DEGO')).toBeInTheDocument()
   })
 
+  //  Y8 rà 22/12: ngăn Dùng được thì ghi tên kho, không ghi *Agama › Hàng DEGO*.
+  it('names a usable destination bin by its site when the warehouse list lacks it', async () => {
+    const doc = {
+      ...defectMove(42),
+      status: 2,
+      dest_warehouse_id: 42,
+      dest_warehouse_name: 'Hàng DEGO',
+      to_warehouse_site_name: 'Agama',
+      to_warehouse_kind: 1,
+    }
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url === '/api/stock/docs/5' ? doc : { total: 0, items: [] }),
+    )
+    renderPage()
+    expect((await screen.findAllByText('Agama')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('Agama › Hàng DEGO')).not.toBeInTheDocument()
+  })
+
   it('keeps the normal two-step confirm across sites or without approve', async () => {
     mockWith(defectMove(51))
     const { unmount } = renderPage()

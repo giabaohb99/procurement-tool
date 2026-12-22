@@ -1,13 +1,12 @@
-import { SUB_WAREHOUSE_KIND_CODE } from '@/shared/constants/statuses'
 import { formatDate } from '@/shared/utils/format-date'
 import { SERIAL_STATUS } from '../config/serial-status'
 import type { StockSerialHistoryEntry, StockSerialRow } from '../types/stock-serial'
+import { siteSubLabel } from './warehouse-label'
 
-/** Chỗ đứng theo sổ seri: đang trong kho thì *Kho vật lý · ngăn*, ngăn Dùng được chỉ ghi tên kho; còn lại để trống (nhãn trạng thái nói đủ). */
+/** Chỗ đứng theo sổ seri: đang trong kho thì *Kho vật lý › ngăn*, ngăn Dùng được chỉ ghi tên kho; còn lại để trống (nhãn trạng thái nói đủ). */
 export function serialPlace(row: Pick<StockSerialRow, 'status' | 'site_name' | 'warehouse_name' | 'warehouse_kind'>): string {
   if (row.status !== SERIAL_STATUS.IN_STOCK) return ''
-  if (row.site_name && row.warehouse_kind === SUB_WAREHOUSE_KIND_CODE.USABLE) return row.site_name
-  return [row.site_name, row.warehouse_name].filter((part, i, all) => part && all.indexOf(part) === i).join(' · ')
+  return row.warehouse_name ? siteSubLabel(row.site_name, row.warehouse_name, row.warehouse_kind) : (row.site_name ?? '')
 }
 
 /**

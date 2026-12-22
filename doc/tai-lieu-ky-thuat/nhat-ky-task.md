@@ -121,7 +121,9 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 Cột *Lần đi gần nhất* của màn Số seri ghi *cho* với mọi seri, nên hàng vừa nhận từ nhà cung cấp cũng thành *cho* nhà cung cấp. Nay seri đang trong kho ghi *từ*, seri đã ra khỏi kho ghi *cho*. Hộp lịch sử seri có cột Đối tác riêng, không mắc lỗi này.
 
-Mã nguồn: `frontend-v2/src/modules/inventory/utils/serial-display.ts`.
+Cùng lượt sửa Y8 của biên bản rà mục 22: ô Kho đến của phiếu chuyển một bước và dòng *Đã chọn* ở màn Tồn kho không còn ghi tên ngăn Dùng được; kho cũ có nhiều ngăn Dùng được vẫn ghi tên ngăn cho khỏi lẫn. Màn Số seri ghi *Kho › Ngăn* như các màn khác.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/serial-display.ts`, `pages/stock-doc-detail-page.tsx`, `pages/stock-lookup-page.tsx`.
 Kiểm: bài kiểm cả hai chiều, ở hàm và ở màn; tsc, eslint và vitest phần Kho đạt.
 
 ---

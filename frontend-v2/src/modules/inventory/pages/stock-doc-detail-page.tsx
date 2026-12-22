@@ -418,7 +418,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       ? warehouseOptionLabel(destinationWarehouse)
       : doc?.dest_warehouse_id && doc.dest_warehouse_id !== doc.to_warehouse_id
         ? docDestinationLabel(doc)
-        : siteSubLabel(doc?.to_warehouse_site_name, doc?.dest_warehouse_name || doc?.to_warehouse_name) || undefined
+        : siteSubLabel(doc?.to_warehouse_site_name, doc?.dest_warehouse_name || doc?.to_warehouse_name, doc?.to_warehouse_kind) ||
+          undefined
   const isDefectSub = (id: number | null | undefined) => {
     const kind = id ? warehouses.find((w) => w.id === id)?.sub_kind : undefined
     return kind === SUB_KIND.DEFECT || kind === SUB_KIND.SCRAP

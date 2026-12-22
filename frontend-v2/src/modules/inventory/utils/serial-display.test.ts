@@ -6,15 +6,16 @@ import { serialEntryNote, serialLastMove, serialPlace, serialRoute } from './ser
 describe('serial display', () => {
   it('names the place only while the serial is in stock, without repeating the same name', () => {
     expect(serialPlace({ status: 1, site_name: 'Kho Nhà máy', warehouse_name: 'Hàng dùng được' })).toBe(
-      'Kho Nhà máy · Hàng dùng được',
+      'Kho Nhà máy › Hàng dùng được',
     )
     expect(serialPlace({ status: 1, site_name: 'Kho cũ', warehouse_name: 'Kho cũ' })).toBe('Kho cũ')
+    expect(serialPlace({ status: 1, site_name: 'Kho cũ', warehouse_name: null })).toBe('Kho cũ')
     expect(serialPlace({ status: 2, site_name: 'Kho Nhà máy', warehouse_name: 'Hàng dùng được' })).toBe('')
   })
 
   it('names a usable bin by its site only', () => {
     expect(serialPlace({ status: 1, site_name: 'Agama', warehouse_name: 'Hàng DEGO', warehouse_kind: 1 })).toBe('Agama')
-    expect(serialPlace({ status: 1, site_name: 'Agama', warehouse_name: 'Lỗi', warehouse_kind: 3 })).toBe('Agama · Lỗi')
+    expect(serialPlace({ status: 1, site_name: 'Agama', warehouse_name: 'Lỗi', warehouse_kind: 3 })).toBe('Agama › Lỗi')
   })
 
   it('tells the last move with its date, to the partner when it left and from the partner when it is in stock', () => {

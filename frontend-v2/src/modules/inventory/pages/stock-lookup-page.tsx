@@ -67,7 +67,7 @@ import {
 import { formatBrandName } from '../utils/stock-brand'
 import { buildScopeNotice } from '../utils/stock-scope'
 import { getSubStockRowId } from '../utils/sub-stock-row'
-import { siteSubLabel } from '../utils/warehouse-label'
+import { siteSubLabelIn } from '../utils/warehouse-label'
 
 /**
  * Năm cách xem (bản phác 16/12 khung 2): *Theo mã* (mỗi mã một dòng, gộp theo Kho tổng, không có hàng Giữ hộ), *Theo kho* (mỗi
@@ -336,7 +336,7 @@ export function StockLookupPage() {
             <b>Đã chọn {picks.length} dòng</b>
             {pickPlace && (
               <span className="text-muted-foreground">
-                · {siteSubLabel(pickPlace.site.name, pickPlace.sub.name)} · {pickCompany}
+                · {siteSubLabelIn(pickPlace.site, pickPlace.sub)} · {pickCompany}
               </span>
             )}
             <span className="flex-1" />
