@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.4 (chủ dự án chốt câu lô, chọn A: máy tự chọn lô khi xuất, luật tạm) |
-| Ngày | 21/12/2026 |
+| Bản | 0.5 (chủ dự án chốt seri chỉ làm phần cơ bản, phần nâng cao để sau) |
+| Ngày | 22/12/2026 |
 | Người phụ trách | Agent 5 (A1 Điều phối giao) |
 | Trạng thái | Hiệu lực |
 | Trạng thái kế hoạch | đang làm (chủ dự án duyệt hướng 21/12/2026) |
@@ -37,7 +37,7 @@ Lô và seri gộp một đợt (08 mục 10, quyết định 7). Cụm lô làm
 | 9 | Đường `/api/stock/serials` (tìm, lịch sử, parse); nạp tồn đầu kỳ cột seri | Backend | Seri đã ra khỏi kho tra được theo pháp nhân |
 | 10 | Giao diện: hộp seri (dán, quét, dải số), hộp chọn seri khi xuất, màn *Số seri* và lịch sử | Giao diện | Quét thử bằng bàn phím (Enter sau mỗi số). **Làm dở 21/12/2026** (Agent 2). Xong: hộp nhập seri dùng chung `serial-input-dialog.tsx` (dán, quét, dải số; `parse` lỗi thì tách tại chỗ; trần 5.000 một dòng), ô seri ở *Ghi lần nhận* (phần không lô và từng lô; trần 20.000 một lần nhận, P5), thẻ nhận hàng hiện seri (93e1940cd); màn *Số seri* `/inventory/serials` và hộp lịch sử. Dữ liệu giả chỉ trong bài kiểm (`receipt-record-dialog.test.tsx`, `receiving-item-card.test.tsx`, `stock-serial-list-page.test.tsx`), mã chạy không có dữ liệu giả. Còn: (a) ô seri trên dòng phiếu kho, áp P1 (dòng xuất có seri không ghi chú *máy chọn lô theo hạn*), P3 (phiếu chuyển không cảnh báo seri ở chỗ khác), P4 (không đụng ô thì không gửi `serial_nos`, xóa hết gửi `[]`), ẩn ở dòng kiểm kê và kho chưa bật sổ, hiện seri ở chi tiết phiếu; (b) hộp chọn seri khi xuất, chuyển (`GET /serials` đủ khóa dòng tồn, `status=1`). P2: hộp nhận chuyến không có ô seri (đã chốt, không làm). Chưa lên dev: đợi máy chủ cụm 6–7 |
 | **Chung** | | | |
-| 11 | Trang in: cột lô, hạn dùng; trang phụ liệt kê seri | Giao diện | So mẫu in tệp 04 |
+| 11 | Trang in: cột lô, hạn dùng. *Trang phụ liệt kê seri để sau* (seri nâng cao, mục 4) | Giao diện | So mẫu in tệp 04 |
 | 12 | HDSD: bài *Lô, hạn dùng khi nhập và xuất*, bài *Số seri*; sinh lại tệp 09; ghi sổ | Tài liệu | `kiem_tai_lieu` không lỗi mới |
 
 ## 3. Thứ tự và phụ thuộc
@@ -52,6 +52,14 @@ Lô và seri gộp một đợt (08 mục 10, quyết định 7). Cụm lô làm
 
 08 mục 11.1. Không còn câu chưa chốt (Q1 đến Q3 đóng theo quyết định 21/12).
 
+**Seri nâng cao, để sau** (chủ dự án chốt 22/12/2026: seri làm phần cơ bản là đủ, chưa làm nâng cao):
+
+- In seri trên trang in phiếu (trang phụ liệt kê seri).
+- Seri khi chuyển kho hai bước (hộp nhận chuyến không có ô seri, như P2).
+- Seri trong kiểm kê (ô seri vẫn ẩn ở dòng kiểm kê).
+
+Phần cơ bản vẫn làm đủ: ô seri ở *Ghi lần nhận* và dòng phiếu kho nhập, xuất, chuyển một bước; hộp chọn seri khi xuất; màn *Số seri* và lịch sử; máy chủ bước 6 đến 9.
+
 ## 5. Tiến độ
 
 | Ngày | Việc |
@@ -61,3 +69,4 @@ Lô và seri gộp một đợt (08 mục 10, quyết định 7). Cụm lô làm
 | 21/12/2026 | Chủ dự án chốt *mọi mã đều có thể có lô và seri, tùy chọn, chưa ràng buộc*. Bản 0.3: bỏ cờ, bỏ máy đặt lô và máy chọn lô, seri chỉ cảnh báo, gộp một đợt |
 | 21/12/2026 | Chủ dự án chọn A: máy tự chọn lô hạn gần nhất khi xuất (tạm). Bản 0.4; bắt đầu lập trình cụm lô |
 | 21/12/2026 | Cụm lô xong mã và đã đẩy: A, B, C máy chủ; D giao diện (c0d11d925) và sửa rà D1 (d30071892). Cụm seri: hợp đồng API chốt ở [hop-dong-api-seri.md](hop-dong-api-seri.md) (P1–P5, N1–N7 mục 8.3); giao diện phần 1 (Agent 2, 93e1940cd) đã đẩy; **máy chủ bước 6–9 chưa bắt đầu**, chưa áp điểm nào của P1–P5, làm từ 22/12 theo thứ tự cụm 6–7, 8, 9 |
+| 22/12/2026 | Chủ dự án chốt seri chỉ làm phần cơ bản; ba phần nâng cao (in seri, seri khi chuyển hai bước, seri trong kiểm kê) để sau, ghi ở mục 4. Bản 0.5 |
