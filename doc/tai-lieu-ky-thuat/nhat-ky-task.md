@@ -147,7 +147,7 @@ Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory + a
 
 Phần máy chủ của cụm seri theo plan `261221-lo-han-dung-so-seri` bước 6–9 và hợp đồng `hop-dong-api-seri.md` (P1–P5, N1–N7 chốt ở mục 8.3). Ngày 22/12 xong cụm 6–7 (hợp đồng bản 1.1 mục 8.5): hai bảng `tab_stock_serial` và `tab_stock_serial_line` (migration `stock828`), trạng thái seri 1 Trong kho · 2 Đã ra khỏi kho · 3 Chưa nhập; phiếu kho nháp lưu và trả `serial_nos` từng dòng (không gửi thì giữ, gửi rỗng thì xóa; trần 80 ký tự, 5.000 số một dòng, 20.000 số một phiếu; dòng kiểm kê không ghi seri; sao chép phiếu không chép seri); dòng xuất có seri thì máy không tự chọn lô theo hạn; lần nhận ĐMH ghi seri theo từng lô và phần không lô, sửa số nhận chép seri theo từng dòng, kho chưa bật sổ thì bỏ seri kèm cảnh báo; đường `POST /api/stock/serials/parse` tách chữ dán, sinh dải số, báo trùng, tra trạng thái và chỗ đứng theo quyền xem tồn. Còn cụm 8 (ghi sổ seri lúc xác nhận và hủy, luật 41, 42, lấy lô theo seri và tách dòng, nhận chuyến nhiều phần) và cụm 9 (`GET /api/stock/serials`, lịch sử, cột seri ở nạp tồn đầu kỳ).
 Mã nguồn: backend/app/modules/stock/serial_service.py, serial_controller.py, doc_service.py, lot_service.py, model.py, po_receipt_sync.py; backend/app/modules/goods_receipt/receiving_*.py; migration stock828_so_seri.py; test/backend/test_kho_seri_cum_67_cr810.py.
-Commit: cụm 6–7 đẩy erp-v2 ngày 22/12/2026.
+Commit: cụm 6–7 đẩy erp-v2 ngày 22/12/2026 (cedb48fdb); sửa rà K1 cùng ngày: đường tách seri đủ 5.000 số thì dừng sinh dải, không sinh hết rồi mới cắt.
 
 ---
 

@@ -136,7 +136,7 @@ này; người rà kiểm lại khi từng cụm đẩy.
   bỏ seri, cảnh báo (N4). Trần 20.000 số một lần nhận. *Sửa số nhận* chép seri theo từng dòng (N2), dòng ghi 0 thì seri của dòng đó
   không chép. Chi tiết ĐMH trả `serial_nos` ở mỗi lần nhận (phần không lô) và ở mỗi phần tử `lots[]`.
 - `POST /api/stock/serials/parse` (mục 3): trả `{serial_nos, items: [{serial_no, duplicate, location, status}], errors}`. Chữ quá
-  200 KB (đếm theo byte): 422. Quá 5.000 số: lấy 5.000 số đầu, kèm câu trong `errors`. Không gửi `product_id` thì chỉ tách, không tra
+  200 KB (đếm theo byte): 422. Quá 5.000 số: lấy 5.000 số đầu, kèm câu trong `errors`; đủ số thì máy dừng, không sinh tiếp dải sau (sửa rà K1, 22/12). Không gửi `product_id` thì chỉ tách, không tra
   sổ. `status` lấy từ sổ seri, *Chưa nhập* trả `null` như chưa có (N7). `location` chỉ điền khi seri *Trong kho* và người gọi có
   `stock.read` phủ dòng đó; tên là kho vật lý, ngăn khác *Dùng được* ghi thêm tên ngăn.
 

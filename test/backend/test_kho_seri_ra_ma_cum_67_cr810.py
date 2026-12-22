@@ -4,12 +4,9 @@ K1: `POST /api/stock/serials/parse` nhận chữ dán tới 200 KB; mỗi mẩu 
 `parse` mới cắt về 5.000 số: 200 KB toàn mẩu `A0001..A5000 ` (13 byte) là khoảng 15.700 dải, gần 79 triệu chuỗi trong bộ nhớ, đủ
 làm tràn bộ nhớ tiến trình API. Ai có `stock_doc.read` cũng gọi được. Bài dưới đếm số lần sinh dải: đủ 5.000 số rồi thì phải dừng.
 """
-import pytest
-
 from app.modules.stock import serial_service
 
 
-@pytest.mark.xfail(strict=True, reason="K1 chưa sửa: parse sinh hết mọi dải rồi mới cắt về 5.000 số")
 def test_k1_parse_dung_sinh_dai_khi_da_du_tran_mot_dong(monkeypatch):
     calls = []
     real = serial_service.expand_range

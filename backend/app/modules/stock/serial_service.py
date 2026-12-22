@@ -25,8 +25,8 @@ MAX_SERIALS_PER_LINE = 5000
 MAX_SERIALS_PER_DOC = 20000          # cũng là trần một lần nhận ĐMH (P5)
 MAX_RANGE = 5000
 MAX_PARSE_TEXT = 200 * 1024
-#  Dấu tách khi dán: xuống dòng, phẩy, chấm phẩy, tab, khoảng trắng (08 mục 3.6).
-_SPLIT = re.compile(r"[\s,;]+")
+#  Một mẩu là chuỗi không chứa dấu tách; dấu tách khi dán: xuống dòng, phẩy, chấm phẩy, tab, khoảng trắng (08 mục 3.6).
+_TOKEN = re.compile(r"[^\s,;]+")
 _RANGE_MARK = ".."
 _TAIL_DIGITS = re.compile(r"^(.*?)(\d+)$")
 
@@ -91,13 +91,22 @@ def expand_range(start: str, end: str) -> tuple[list[str], str | None]:
     return [f"{prefix}{n:0{width}d}" for n in range(first, last + 1)], None
 
 
-def split_text(text: str) -> tuple[list[str], list[str]]:
-    """Tách chữ dán thành các số (mẩu `A..B` là một dải). Trả (các số theo thứ tự, câu lỗi). Mẩu dài quá 80 ký tự bị bỏ."""
+def _cut_note(limit: int) -> str:
+    return f"Danh sách quá {_fmt_count(limit)} số, chỉ lấy {_fmt_count(limit)} số đầu"
+
+
+def split_text(text: str, limit: int | None = None) -> tuple[list[str], list[str]]:
+    """Tách chữ dán thành các số (mẩu `A..B` là một dải). Trả (các số theo thứ tự, câu lỗi). Mẩu dài quá 80 ký tự bị bỏ.
+
+    `limit`: đủ số thì DỪNG, không sinh tiếp dải sau (rà K1: 200 KB toàn dải 5.000 số là gần 79 triệu chuỗi); kết quả có thể
+    vượt `limit` tối đa một dải, nơi gọi tự cắt."""
     serials: list[str] = []
     errors: list[str] = []
-    for token in _SPLIT.split(text or ""):
-        if not token:
-            continue
+    for match in _TOKEN.finditer(text or ""):
+        if limit is not None and len(serials) >= limit:
+            errors.append(_cut_note(limit))
+            break
+        token = match.group(0)
         if _RANGE_MARK in token:
             start, _, end = token.partition(_RANGE_MARK)
             part, error = expand_range(start, end.lstrip("."))
@@ -115,15 +124,21 @@ def split_text(text: str) -> tuple[list[str], list[str]]:
 def parse(db: Session, user, *, product_id: int | None, text: str | None, range_from: str | None,
           range_to: str | None) -> dict:
     """Thân của `POST /api/stock/serials/parse` (hợp đồng mục 3). Lỗi không chặn: phần hợp lệ vẫn trả về."""
-    serials, errors = split_text(text or "")
-    if range_from or range_to:
+    limit = MAX_SERIALS_PER_LINE
+    serials, errors = split_text(text or "", limit)
+    cut = bool(errors) and errors[-1] == _cut_note(limit)
+    if (range_from or range_to) and len(serials) < limit:
         part, error = expand_range(range_from or "", range_to or "")
         if error:
             errors.append(error)
         serials.extend(part)
-    if len(serials) > MAX_SERIALS_PER_LINE:
-        errors.append(f"Danh sách có {_fmt_count(len(serials))} số, chỉ lấy {_fmt_count(MAX_SERIALS_PER_LINE)} số đầu")
-        serials = serials[:MAX_SERIALS_PER_LINE]
+    elif range_from or range_to:
+        cut = True          # đã đủ số từ chữ dán: không sinh dải số đầu, số cuối
+    if len(serials) > limit:
+        cut = True
+        serials = serials[:limit]
+    if cut and _cut_note(limit) not in errors:
+        errors.append(_cut_note(limit))
     counts: dict[str, int] = {}
     for serial in serials:
         key = serial_key(serial)

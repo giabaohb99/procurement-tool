@@ -49,6 +49,23 @@ def test_tach_chu_dan_bo_so_dai_qua_80_ky_tu_va_dai_sai_van_tra_phan_hop_le():
     assert len(errors) == 2 and "dài quá 80" in errors[0] and "nhỏ hơn" in errors[1]
 
 
+def test_tach_chu_dan_du_tran_thi_dung_va_khong_sinh_dai_dau_cuoi(monkeypatch):
+    """Rà K1: đủ 5.000 số thì dừng, không sinh tiếp; dải số đầu / số cuối cũng không sinh. Câu cắt bớt chỉ báo một lần."""
+    from app.modules.stock import serial_service
+
+    calls = []
+    real = serial_service.expand_range
+    monkeypatch.setattr(serial_service, "expand_range", lambda a, b: calls.append((a, b)) or real(a, b))
+    text = " ".join(f"S{i}" for i in range(6000))
+    result = serial_service.parse(None, None, product_id=None, text=text, range_from="R1", range_to="R9")
+    assert result["serial_nos"] == [f"S{i}" for i in range(5000)]
+    assert calls == [] and result["errors"] == ["Danh sách quá 5.000 số, chỉ lấy 5.000 số đầu"]
+    #  Chưa đủ: dải đầu / cuối vẫn sinh, vượt thì cắt.
+    result = serial_service.parse(None, None, product_id=None, text="X1 X2", range_from="R0001", range_to="R4999")
+    assert len(result["serial_nos"]) == 5000 and result["serial_nos"][-1] == "R4998"
+    assert result["errors"] == ["Danh sách quá 5.000 số, chỉ lấy 5.000 số đầu"]
+
+
 def test_lam_sach_seri_mot_dong_cat_trang_bo_rong_bo_lap_theo_khoa_khong_dau():
     from fastapi import HTTPException
 
