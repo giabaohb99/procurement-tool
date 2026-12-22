@@ -576,6 +576,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       setLines((saved.lines ?? []).map(lineFromDoc))
       setDirty(false)
       toast.success(doc ? 'Đã lưu phiếu' : 'Đã tạo phiếu nháp')
+      //  Máy tự đổi hay bỏ gì ở dòng có seri thì nói ra; để lâu hơn câu thường cho kịp đọc.
+      for (const warning of saved.save_warnings ?? []) toast.warning(warning, { duration: 12_000 })
       if (!doc) navigate(appRoutes.inventory.stockDocDetail(saved.id), { replace: true })
       return saved
     } catch {

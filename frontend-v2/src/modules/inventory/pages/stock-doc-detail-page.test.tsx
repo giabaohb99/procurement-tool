@@ -8,8 +8,8 @@ import { useAuthStore } from '@/core/auth/auth-store'
 import type { AuthUser } from '@/core/auth/auth-types'
 import type { StockDoc, StockDocLine } from '../types/stock-doc'
 
-const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
-vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
+const { toastError, toastWarning } = vi.hoisted(() => ({ toastError: vi.fn(), toastWarning: vi.fn() }))
+vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn(), info: vi.fn(), warning: toastWarning } }))
 import { StockDocDetailPage } from './stock-doc-detail-page'
 
 const apiGet = vi.fn()
@@ -121,6 +121,7 @@ beforeEach(() => {
   apiGet.mockReset()
   apiPost.mockReset()
   toastError.mockReset()
+  toastWarning.mockReset()
   apiPatch.mockReset()
   apiGet.mockImplementation((url: string) =>
     Promise.resolve(url === '/api/stock/docs/5' ? draftDoc() : { total: 0, items: [] }),
@@ -1591,6 +1592,18 @@ describe('StockDocDetailPage, Kho đến sends dest_warehouse_id (phần A, 15/1
     fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
     expect(apiPatch.mock.calls[0][1].lines[0].serial_nos).toEqual([])
+  })
+
+  //  Hợp đồng seri mục 8.6: máy chủ nói đã bỏ hay không tách được gì ở dòng có seri. Nhắc, không chặn; phiếu vẫn lưu.
+  it('repeats the save warnings of the server after saving', async () => {
+    mockDoc(transfer())
+    apiPatch.mockImplementation(() => Promise.resolve({ ...transfer(), save_warnings: ['đã bỏ số seri của dòng 1', 'dòng 2 để không lô'] }))
+    renderPage()
+    const { user, dialog } = await destinationNames()
+    await user.click(within(dialog).getAllByRole('button').find((b) => b.textContent?.startsWith('AGRI')) as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(toastWarning.mock.calls.map(([text]) => text)).toEqual(['đã bỏ số seri của dòng 1', 'dòng 2 để không lô']))
+    expect(toastError).not.toHaveBeenCalled()
   })
 
   //  Phiếu gửi đã lưu: to_warehouse_id là kho con Đang vận chuyển, Kho đến đọc từ dest_warehouse_id.

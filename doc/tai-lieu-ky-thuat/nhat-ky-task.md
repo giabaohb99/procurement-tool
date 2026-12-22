@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-cau-nhac-khi-luu | Phiếu kho: hiện câu nhắc của máy chủ sau khi lưu
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Khi lưu phiếu, máy chủ có thể bỏ số seri (chuyển hai bước) hoặc để dòng không lô vì số seri nhiều hơn số lượng. Nay màn phiếu kho hiện các câu nhắc đó sau khi lưu, giữ 12 giây cho kịp đọc. Chỉ nhắc, phiếu vẫn được lưu; dòng máy đã điền lô hoặc tách theo seri hiện ngay vì màn đọc lại dòng từ kết quả lưu.
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.tsx`, `frontend-v2/src/modules/inventory/types/stock-doc.ts`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 37 tệp, 503 bài đạt.
+
+---
+
 ## bao-CR-810-chon-seri-khi-xuat | Phiếu xuất, chuyển kho: chọn số seri đang có trong kho
 - status: xong
 - date: 2026-12-22

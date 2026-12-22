@@ -166,6 +166,8 @@ export interface StockDoc {
   /** Lần gần nhất máy cập nhật giá phiếu nhập theo ĐMH; `null` khi chưa cập nhật hoặc người xem không được xem giá. */
   price_updated_at?: string | null
   lines?: StockDocLine[]
+  /** Câu nhắc của lần lưu vừa xong (hợp đồng seri mục 8.6), chỉ có ở kết quả tạo / sửa phiếu; rỗng hoặc vắng là không có gì. */
+  save_warnings?: string[]
   /** phase-02 mục 6: khối chuyến của phiếu gửi (mã 3) và phiếu nhận (mã 4); phiếu khác `null`. */
   transit?: TransitBlock | null
   /** phase-02 mục 12: phiên duyệt mới nhất của phiếu (phiếu nhận: của phiếu gửi); `null` khi máy chủ chưa trả. */
