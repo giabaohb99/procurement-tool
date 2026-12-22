@@ -52,12 +52,17 @@ export interface StockSerialRow {
 export interface StockSerialListParams {
   q?: string
   product_id?: number
+  company_id?: number
+  /** Kho vật lý hay Kho tổng: gồm mọi kho bên dưới. */
   warehouse_id?: number
+  /** 0 = hàng chưa có thương hiệu. */
   brand_id?: number | null
   condition?: number
+  /** 0 = hàng không lô. */
   lot_id?: number | null
   owner_type?: number
   owner_id?: number
+  /** Vắng: mọi trạng thái trừ *Chưa nhập*. */
   status?: number
   page?: number
   page_size?: number
@@ -79,7 +84,7 @@ export interface StockSerialHistoryEntry {
   /** Phiếu gốc này đã bị hủy. */
   cancelled: boolean
   /**
-   * Phiếu nằm trong phạm vi `stock_doc.read` của người xem (S4 biên bản rà, chờ máy chủ cụm 9). `false` thì màn không để link
+   * Phiếu nằm trong phạm vi `stock_doc.read` của người xem (S4 biên bản rà). `false` thì màn không để link
    * (mở ra trang không có quyền); vắng (máy chủ cũ) coi như có.
    */
   in_scope?: boolean

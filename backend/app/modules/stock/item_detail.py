@@ -132,14 +132,16 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
                  and (scope_ids is None or w.id in scope_ids)]
     #  Chạy thử giá kho 15/12 (G1): dòng chỉ đổi giá trị (`qty` 0: phiếu điều chỉnh giá trị, phiếu ngầm theo giá ĐMH và phiếu hủy
     #  của chúng) cộng riêng vào `adjust_value` (có dấu), không làm phồng cả cột nhập lẫn cột xuất.
+    #  M1 rà 22/12 (thiết kế 01, quy ước 4): phiếu hủy trừ ngược đúng cột của phiếu gốc, như KB03 và biểu đồ `item_flow`. Phiếu gốc ở
+    #  kỳ trước mà hủy trong kỳ này thì cột đó âm.
     in_value = out_value = adjust_value = ZERO
     for r in rows:
         if r.doc_id in internal:
             continue
-        amount = Decimal(str(r.amount or 0))
-        if not Decimal(str(r.qty or 0)):
+        qty, amount = Decimal(str(r.qty or 0)), Decimal(str(r.amount or 0))
+        if not qty:
             adjust_value += amount
-        elif amount >= 0:
+        elif (qty > 0) != bool(r.is_reversal):   # dòng nhập, hoặc dòng hủy của phiếu nhập
             in_value += amount
         else:
             out_value -= amount

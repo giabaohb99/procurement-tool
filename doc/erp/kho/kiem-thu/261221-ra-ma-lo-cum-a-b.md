@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.15 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.16 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -21,6 +21,7 @@ Bản 0.15 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không ph�
 14. [Kiểm lại T1, S1, S2, S4](#14-kiểm-lại-t1-s1-s2-s4-2212-sau-07e2c8e5a)
 15. [Bảng dòng phiếu thiếu cột và khối Tiền trong kỳ](#15-bảng-dòng-phiếu-thiếu-cột-và-khối-tiền-trong-kỳ)
 16. [Kiểm lại T5, T4 và máy chủ seri cụm 8](#16-kiểm-lại-t5-t4-và-máy-chủ-seri-cụm-8)
+17. [Máy chủ seri cụm 9: tra seri, lịch sử, nạp tồn đầu kỳ](#17-máy-chủ-seri-cụm-9-tra-seri-lịch-sử-nạp-tồn-đầu-kỳ)
 
 ## 1. Phạm vi và cách rà
 
@@ -579,3 +580,36 @@ Rà 22/12 trên erp-v2 67bd3dce7. Chỉ rà, chưa sửa mã.
 cần `CR810_MYSQL=1`). Sửa xong bỏ dấu.
 
 **Lên dev:** thử được nhập, xuất, chuyển một bước, hủy. Chưa cho người dùng thử rộng trước khi xong V1 và V4.
+
+## 17. Máy chủ seri cụm 9: tra seri, lịch sử, nạp tồn đầu kỳ
+
+Rà 22/12, commit a81c2b4b0. **Tra seri và lịch sử: ĐẠT. Nạp tồn đầu kỳ: cần sửa W1, W2 trước khi nạp tệp thật có cột Số seri.**
+
+**Phạm vi quyền (chạy qua đường API):**
+
+| Người xem | Thấy | Không thấy |
+|---|---|---|
+| Thủ kho chỉ được giao Hà Long, một công ty | Seri đang ở Hà Long của công ty đó | Seri kho Basel, seri công ty khác cùng kho, seri đã ra khỏi kho. Lọc đúng tên, kho, công ty ngoài phạm vi: danh sách rỗng, `total` là 0; mở lịch sử: 404 |
+| Thủ kho Hà Long, seri từng nằm ở Basel | Mục của Basel còn **số phiếu, loại, ngày** (đúng N6) | Tên kho, đối tác, người lập của phiếu Basel |
+| Người có quyền theo công ty A | Seri của A, kể cả đã ra khỏi kho | Seri của công ty B |
+
+Thủ kho không tra được seri mình vừa xuất vì số đó không còn kho. Đã ghi ở hợp đồng 8.7, khớp thiết kế 08 mục 7.2 (phạm vi theo pháp nhân
+của seri); nêu ở đây để người dùng thử không tưởng là lỗi.
+
+**Lọc, phân trang:** ghép mọi trang bằng đúng `total`, không trùng, không sót, ở sáu cách lọc, kể cả hai mã hàng cùng số seri. Tìm theo đầu
+chuỗi trên MySQL thật: không phân biệt hoa thường; `%`, `_`, gạch chéo ngược là ký tự thường.
+
+**Lịch sử:** chuyển kho, điều chỉnh giảm và phiếu hủy của chúng ghi đúng kho đi, kho đến.
+
+**Cần sửa ở nạp tồn đầu kỳ** (`import_stock_opening.py`, `opening_import._split_serials`). Hộp nhập seri trên màn cho người dùng xem lại
+trước khi lưu; nạp tệp thì không, nên phải báo lỗi dòng:
+
+| # | Ca | Hiện nay | Đề nghị |
+|---|---|---|---|
+| W1 | Ô ghi *SN 001, SN 002* (seri có khoảng trắng) | Ra ba số *SN*, *001*, *002*, không báo | Ô có dấu phẩy, chấm phẩy hay xuống dòng thì chỉ tách theo các dấu đó; còn khoảng trắng bên trong một số thì báo lỗi dòng |
+| W2 | Seri toàn chữ số, dài (trên 15 chữ số), ô Excel để dạng số | Vào sổ thành *1.23456789012345e+19*, không báo. Excel đã làm mất các chữ số cuối nên không khôi phục được | Ô dạng số thực hoặc quá 15 chữ số: báo lỗi *đổi cột Số seri sang định dạng chữ rồi nhập lại* |
+
+Gợi ý, không bắt buộc: chạy thử in thêm tổng số seri đọc được, để người nạp so với tệp.
+
+**Bài:** `test_kho_seri_ra_ma_cum_9_cr810.py` tám ca (W1, W2 đánh `xfail(strict=True)`); bài tìm theo đầu chuỗi nằm ở
+`test_kho_seri_ra_ma_cum_8_cr810_mysql.py`.

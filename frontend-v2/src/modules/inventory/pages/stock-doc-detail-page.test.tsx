@@ -8,8 +8,8 @@ import { useAuthStore } from '@/core/auth/auth-store'
 import type { AuthUser } from '@/core/auth/auth-types'
 import type { StockDoc, StockDocLine } from '../types/stock-doc'
 
-const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
-vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
+const { toastError, toastWarning } = vi.hoisted(() => ({ toastError: vi.fn(), toastWarning: vi.fn() }))
+vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn(), info: vi.fn(), warning: toastWarning } }))
 import { StockDocDetailPage } from './stock-doc-detail-page'
 
 const apiGet = vi.fn()
@@ -121,6 +121,7 @@ beforeEach(() => {
   apiGet.mockReset()
   apiPost.mockReset()
   toastError.mockReset()
+  toastWarning.mockReset()
   apiPatch.mockReset()
   apiGet.mockImplementation((url: string) =>
     Promise.resolve(url === '/api/stock/docs/5' ? draftDoc() : { total: 0, items: [] }),
@@ -1179,6 +1180,22 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     }
   })
 
+  //  V5 bản rà seri: hủy xong mà seri đã đi tiếp thì phải nói, không chỉ báo Đã hủy phiếu.
+  it('repeats the warnings of the server after cancelling', async () => {
+    mockDoc(draftDoc({ doc_type: 3, status: 2, can_cancel: true }))
+    const message = 'SN-1 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới'
+    apiPost.mockImplementation(() =>
+      Promise.resolve({ posted: true, errors: [], warnings: [{ rule: 41, level: 'warning', message }], lines: [], doc: draftDoc({ status: 2 }) }),
+    )
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Hủy phiếu/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Lý do hủy'), { target: { value: 'Ghi nhầm' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy phiếu' }))
+    await waitFor(() => expect(toastWarning.mock.calls.map(([text]) => text)).toEqual([message]))
+    expect(toastError).not.toHaveBeenCalled()
+  })
+
   //  Demo dev 21/12 (N18): người lập không thấy nút Hủy phiếu, không biết vì sao.
   it('shows a disabled Hủy phiếu with the reason when the maker cannot cancel their own doc', async () => {
     const reason = 'Người lập không tự hủy phiếu này; nhờ người khác có quyền hủy'
@@ -1591,6 +1608,29 @@ describe('StockDocDetailPage, Kho đến sends dest_warehouse_id (phần A, 15/1
     fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
     expect(apiPatch.mock.calls[0][1].lines[0].serial_nos).toEqual([])
+  })
+
+  //  Cả trang, không chỉ ô: hộp số seri hỏi đúng pháp nhân và kho của phiếu (hợp đồng seri mục 8.7).
+  it('lists the serials in stock of the company and warehouse of the doc', async () => {
+    const doc = transfer()
+    mockDoc(doc)
+    renderPage()
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Số seri dòng 1' }))[0])
+    expect(await screen.findByLabelText('Chọn seri đang trong kho')).toBeInTheDocument()
+    const call = apiGet.mock.calls.find(([url]) => url === '/api/stock/serials') as unknown as [string, { params: object }]
+    expect(call[1].params).toMatchObject({ company_id: doc.company_id, warehouse_id: doc.warehouse_id, product_id: doc.lines?.[0].product_id, status: 1 })
+  })
+
+  //  Hợp đồng seri mục 8.6: máy chủ nói đã bỏ hay không tách được gì ở dòng có seri. Nhắc, không chặn; phiếu vẫn lưu.
+  it('repeats the save warnings of the server after saving', async () => {
+    mockDoc(transfer())
+    apiPatch.mockImplementation(() => Promise.resolve({ ...transfer(), save_warnings: ['đã bỏ số seri của dòng 1', 'dòng 2 để không lô'] }))
+    renderPage()
+    const { user, dialog } = await destinationNames()
+    await user.click(within(dialog).getAllByRole('button').find((b) => b.textContent?.startsWith('AGRI')) as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: /Lưu nháp/ }))
+    await waitFor(() => expect(toastWarning.mock.calls.map(([text]) => text)).toEqual(['đã bỏ số seri của dòng 1', 'dòng 2 để không lô']))
+    expect(toastError).not.toHaveBeenCalled()
   })
 
   //  Phiếu gửi đã lưu: to_warehouse_id là kho con Đang vận chuyển, Kho đến đọc từ dest_warehouse_id.

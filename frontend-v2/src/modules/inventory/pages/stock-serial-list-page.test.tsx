@@ -95,11 +95,11 @@ const HISTORY = {
   ],
 }
 
-function renderPage() {
+function renderPage(url = '/') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[url]}>
         <StockSerialListPage />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -157,5 +157,42 @@ describe('StockSerialListPage', () => {
     const table = await screen.findByRole('table', { name: 'Lịch sử seri SN-24003' })
     expect(within(table).queryByRole('link')).toBeNull()
     expect(within(table).getByText('PX00031')).toBeInTheDocument()
+  })
+
+  const serialParams = () =>
+    apiGet.mock.calls.filter(([url]) => url === '/api/stock/serials').map(([, options]) => (options as { params: object }).params)
+
+  //  A1 thử dev 22/12/2026: gõ mã hàng vào ô tìm seri ra trống, tưởng mã chưa có seri.
+  it('narrows by product and warehouse, kept in the address', async () => {
+    granted = new Set(['stock.read', 'product.read', 'warehouse.read'])
+    renderPage('/?product_id=7&warehouse_id=40')
+    await screen.findByText('SN-24003')
+    expect(serialParams()[0]).toMatchObject({ product_id: 7, warehouse_id: 40, page: 1 })
+    expect(screen.getByLabelText('Mã hàng')).toBeInTheDocument()
+    expect(screen.getByLabelText('Kho')).toBeInTheDocument()
+  })
+
+  it('drops the warehouse filter of a shared link with one click when the viewer cannot read warehouses', async () => {
+    renderPage('/?warehouse_id=40')
+    await screen.findByText('SN-24003')
+    await userEvent.click(screen.getByRole('button', { name: 'Bỏ lọc kho' }))
+    await waitFor(() => expect(serialParams().at(-1)).toMatchObject({ warehouse_id: undefined }))
+  })
+
+  it('never sends a broken id from the address', async () => {
+    renderPage('/?product_id=abc&warehouse_id=0')
+    await screen.findByText('SN-24003')
+    expect(serialParams()[0]).toMatchObject({ product_id: undefined, warehouse_id: undefined })
+  })
+
+  it('does not call the default status Tất cả, since Chưa nhập is left out', async () => {
+    renderPage()
+    expect(await screen.findByRole('combobox', { name: 'Lọc theo trạng thái seri' })).toHaveTextContent('Trong kho và đã ra')
+  })
+
+  it('points to the Mã hàng box when a search finds nothing', async () => {
+    apiGet.mockResolvedValue({ total: 0, items: [] })
+    renderPage('/?q=NAP0070')
+    expect((await screen.findAllByText(/thì chọn ở ô Mã hàng/)).length).toBeGreaterThan(0)
   })
 })

@@ -231,6 +231,8 @@ export interface StockDocLineFieldContext {
   inDialog?: boolean
   /** Kho bên giao của phiếu: hộp chọn lô đọc tồn theo hạn ở kho này. Vắng hoặc trống: hộp chỉ gợi ý lô đã có của mã. */
   lotWarehouseId?: number | null
+  /** Công ty của phiếu: hộp chọn seri chỉ bày seri của pháp nhân này (kho dùng chung nhiều pháp nhân). */
+  stockCompanyId?: number | null
   /** Người xem có `stock.read`: hộp chọn lô hiện số còn của từng lô. */
   canSeeStock?: boolean
   /** Đối tác (nhà cung cấp) của phiếu: lô tạo ở dòng nhập lấy làm nơi làm ra, gợi ý lô chỉ lấy lô của nhà cung cấp này (08 mục 3.2). */
@@ -538,14 +540,30 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       if (ctx.route && ctx.route.warehouse_id !== null && !ctx.route.uses_stock_ledger) {
         return <span className={cn(noteText, 'text-muted-foreground')}>{SERIAL_OFF_LEDGER_NOTE}</span>
       }
+      const outbound = isOutboundLine(layout, line)
       return (
         <StockDocSerialCell
           serials={serials}
           productId={line.product_id}
           productCode={line.product_code}
           rowLabel={rowLabel}
-          outbound={isOutboundLine(layout, line)}
+          outbound={outbound}
           noLot={!line.lot_id}
+          stock={
+            outbound && ctx.canSeeStock && ctx.lotWarehouseId
+              ? {
+                  company_id: ctx.stockCompanyId ?? undefined,
+                  product_id: line.product_id,
+                  warehouse_id: ctx.lotWarehouseId,
+                  //  0 = hàng chưa có thương hiệu / không lô. Chỉ lọc theo lô người đã chọn: lô máy chọn thì đổi theo seri (T3),
+                  //  nên bày seri của mọi lô.
+                  brand_id: line.brand_id ?? 0,
+                  lot_id: line.lot_source === LOT_SOURCE.USER ? (line.lot_id ?? 0) : undefined,
+                  owner_type: line.owner_type,
+                  owner_id: line.owner_id,
+                }
+              : null
+          }
           inDialog={ctx.inDialog}
           onSave={(next) => update({ serial_nos: next, serials_changed: true })}
         />

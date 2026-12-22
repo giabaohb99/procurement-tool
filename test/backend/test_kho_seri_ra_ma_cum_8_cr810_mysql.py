@@ -1,4 +1,4 @@
-"""bao-CR-810 — Rà seri cụm 8 trên MySQL thật: hai số MySQL coi là một mà `serial_key` coi là khác (ký tự ẩn khi dán, quét).
+"""bao-CR-810 — Rà seri cụm 8, 9 trên MySQL thật: tìm theo đầu chuỗi; hai số MySQL coi là một mà `serial_key` coi là khác (ký tự ẩn khi dán, quét).
 
 Mặc định BỎ QUA; cách chạy như `test_kho_seri_dong_thoi_cr810_mysql.py`.
 """
@@ -51,3 +51,22 @@ def test_ky_tu_an_hai_dang_cua_mot_so_o_hai_dong(mysql):  # noqa: F811
         db.commit()
         assert _post(doc_id)(db)
         assert db.query(StockSerial).count() == 1
+
+
+def test_tim_dau_chuoi_khong_phan_biet_hoa_thuong_ky_tu_dac_biet(mysql, monkeypatch):  # noqa: F811
+    """Cụm 9: `LIKE ... ESCAPE` chạy đúng trên MySQL; `%`, `_`, gạch chéo ngược là ký tự thường."""
+    from app.modules.stock import serial_lookup
+    from app.modules.stock.model import StockSerial
+
+    receipt, kho, _ = _world(mysql)
+    with mysql() as db:
+        assert _post(receipt(["SN_1", "SNX1", "SN%2", "SN\\3"], kho))(db)
+    monkeypatch.setattr(serial_lookup, "_scoped", lambda db, user: db.query(StockSerial))
+    monkeypatch.setattr(serial_lookup, "_visible_doc_ids", lambda db, user, ids: set())
+    with mysql() as db:
+        def found(q):
+            data = serial_lookup.list_serials(db, None, page=1, page_size=20, q=q)
+            assert data["total"] == len(data["items"])
+            return {r["serial_no"] for r in data["items"]}
+        assert found("sn") == {"SN_1", "SNX1", "SN%2", "SN\\3"}
+        assert (found("sn_"), found("sn%"), found("sn\\"), found("%")) == ({"SN_1"}, {"SN%2"}, {"SN\\3"}, set())

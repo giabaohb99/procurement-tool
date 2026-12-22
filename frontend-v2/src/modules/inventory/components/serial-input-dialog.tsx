@@ -1,5 +1,5 @@
 import { Loader2, ScanLine, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { extractErrorMessage } from '@/core/api'
 import { Button } from '@/shared/ui/button'
@@ -22,17 +22,20 @@ import {
   duplicateKeys,
   MAX_SERIALS_PER_LINE,
   scannedSerial,
+  serialKey,
   SERIAL_NO_MAX,
   serialCountLabel,
   serialNotes,
   withSerialInfo,
   type SerialInfoMap,
 } from '../utils/serial-input'
+import { SerialStockPicker, type SerialStockKey } from './serial-stock-picker'
 
 /** Chữ dán dài nhất gửi máy chủ (08 mục 7.3: 200 KB). */
 const PASTE_MAX = 200_000
 /** Ngừng quét chừng này ms thì hỏi sổ seri cho các số vừa quét (một lần cho cả loạt). */
 const SCAN_LOOKUP_DELAY = 600
+const RANGE_HALF_NOTE = 'Gõ cả số đầu và số cuối của dải'
 
 interface SerialInputDialogProps {
   open: boolean
@@ -45,12 +48,17 @@ interface SerialInputDialogProps {
   onSave: (serials: string[]) => void
   /** Ghi *đang ở …* cạnh seri đang nằm trong kho. Dòng lấy hàng ra truyền `false` (P3). Mặc định có. */
   showLocation?: boolean
+  /** Dòng lấy hàng ra, người xem có `stock.read`: thêm phần chọn seri đang trong kho theo khóa dòng tồn này. */
+  stock?: SerialStockKey | null
 }
 
 /**
  * Hộp nhập số seri (bao-CR-810, thiết kế 08 mục 3.6): ba cách dùng lẫn được: dán danh sách, quét mã vạch (Enter sau mỗi số), dải
  * số. Đầu hộp đếm *Đã có N seri*; seri trùng ghi *trùng*, seri đang ở kho khác ghi *đang ở …*: chỉ nhắc, vẫn lưu được. Tách chữ
  * và sinh dải do máy chủ làm (`POST /api/stock/serials/parse`); máy chủ không trả lời được thì chữ dán vẫn tách tại chỗ.
+ *
+ * *Lưu seri* gộp luôn chữ còn trong ô dán, ô quét, hai ô dải số (người dùng hay dán xong bấm lưu ngay). Có điều phải nói (mẩu bị
+ * bỏ, dải thiếu một đầu, máy chủ báo lỗi) thì hộp ở lại cho người dùng đọc; bấm lưu lần nữa là lưu.
  *
  * Cha chỉ dựng hộp khi mở (`open` đổi thì dựng lại), để mỗi lần mở bắt đầu từ `value`.
  */
@@ -62,6 +70,7 @@ export function SerialInputDialog({
   value,
   onSave,
   showLocation = true,
+  stock = null,
 }: SerialInputDialogProps) {
   const [serials, setSerials] = useState<string[]>(() => [...value])
   const [info, setInfo] = useState<SerialInfoMap>({})
@@ -74,61 +83,90 @@ export function SerialInputDialog({
   const [messages, setMessages] = useState<string[]>([])
   const product = productId || undefined
 
-  const add = (added: string[], notes: string[] = []) => {
-    const { serials: next, dropped } = appendSerials(serials, added)
+  //  Danh sách mới nhất: tách chữ phải chờ máy chủ, trong lúc đó người dùng vẫn quét, bỏ số được.
+  const listRef = useRef<string[]>(serials)
+  const change = (next: string[]) => {
+    listRef.current = next
     setSerials(next)
-    setMessages(dropped > 0 ? [...notes, `Một dòng tối đa ${MAX_SERIALS_PER_LINE} seri: bỏ ${dropped} số cuối`] : notes)
   }
 
-  const runParse = async (body: SerialParseInput, fallback?: () => string[]) => {
-    setBusy(true)
+  /** Thêm vào danh sách, trả câu cần nói. */
+  const append = (added: string[]): string[] => {
+    const { serials: next, dropped } = appendSerials(listRef.current, added)
+    change(next)
+    return dropped > 0 ? [`Một dòng tối đa ${MAX_SERIALS_PER_LINE} seri: bỏ ${dropped} số cuối`] : []
+  }
+
+  const parse = async (body: SerialParseInput): Promise<string[]> => {
+    const result = await stockSerialApi.parse({ product_id: product, ...body })
+    setInfo((prev) => withSerialInfo(prev, result.items))
+    return [...result.errors, ...append(result.serial_nos)]
+  }
+
+  //  Mỗi hàm `take…` gộp chữ còn trong một ô vào danh sách, trả câu cần nói; ô trống thì không làm gì.
+  const takePaste = async (): Promise<string[]> => {
+    if (!paste.trim()) return []
+    let notes: string[]
     try {
-      const result = await stockSerialApi.parse({ product_id: product, ...body })
-      setInfo((prev) => withSerialInfo(prev, result.items))
-      add(result.serial_nos, result.errors)
-      return true
-    } catch (error) {
-      if (fallback) {
-        add(fallback(), ['Chưa kiểm được sổ seri, đã thêm theo chữ dán'])
-        return true
-      }
-      setMessages([extractErrorMessage(error)])
-      return false
-    } finally {
-      setBusy(false)
+      notes = await parse({ text: paste.slice(0, PASTE_MAX) })
+    } catch {
+      const parts = paste.split(/[\s,;]+/).filter(Boolean)
+      const valid = parts.filter((part) => part.length <= SERIAL_NO_MAX)
+      const long = parts.length - valid.length
+      notes = ['Chưa kiểm được sổ seri, đã thêm theo chữ dán', ...append(valid)]
+      if (long > 0) notes.push(`Bỏ ${long} số dài quá ${SERIAL_NO_MAX} ký tự`)
     }
+    setPaste('')
+    return notes
   }
 
-  const addPaste = async () => {
-    const text = paste.slice(0, PASTE_MAX)
-    if (!text.trim()) return
-    const ok = await runParse({ text }, () =>
-      text
-        .split(/[\s,;]+/)
-        .map((s) => s.trim())
-        .filter((s) => s && s.length <= SERIAL_NO_MAX),
-    )
-    if (ok) setPaste('')
-  }
-
-  const addRange = async () => {
-    if (!rangeFrom.trim() || !rangeTo.trim()) {
-      setMessages(['Gõ cả số đầu và số cuối của dải'])
-      return
-    }
-    if (await runParse({ range_from: rangeFrom.trim(), range_to: rangeTo.trim() })) {
+  const takeRange = async (): Promise<string[]> => {
+    const from = rangeFrom.trim()
+    const to = rangeTo.trim()
+    if (!from && !to) return []
+    if (!from || !to) return [RANGE_HALF_NOTE]
+    try {
+      const notes = await parse({ range_from: from, range_to: to })
       setRangeFrom('')
       setRangeTo('')
+      return notes
+    } catch (error) {
+      return [extractErrorMessage(error)]
     }
   }
 
-  const addScan = () => {
+  const takeScan = (): string[] => {
     const { serial, error } = scannedSerial(scan)
     setScan('')
-    if (error) setMessages([error])
-    if (!serial) return
-    add([serial])
+    if (!serial) return error ? [error] : []
     setPending((prev) => [...prev, serial])
+    return append([serial])
+  }
+
+  const runTake = async (take: () => Promise<string[]>) => {
+    setBusy(true)
+    const notes = await take()
+    setBusy(false)
+    setMessages(notes)
+    return notes
+  }
+
+  //  Bấm *Hủy* trong lúc chờ máy chủ tách chữ thì thôi, không lưu nữa.
+  const aliveRef = useRef(true)
+  useEffect(() => {
+    aliveRef.current = true
+    return () => {
+      aliveRef.current = false
+    }
+  }, [])
+
+  const save = async () => {
+    if (paste.trim() || scan.trim() || rangeFrom.trim() || rangeTo.trim()) {
+      const notes = await runTake(async () => [...takeScan(), ...(await takePaste()), ...(await takeRange())])
+      if (notes.length > 0 || !aliveRef.current) return
+    }
+    onSave(listRef.current)
+    onOpenChange(false)
   }
 
   //  Các số vừa quét: ngừng quét một lúc thì hỏi sổ seri một lần cho cả loạt, chỉ để biết *đang ở …*; lỗi thì thôi.
@@ -146,7 +184,7 @@ export function SerialInputDialog({
   }, [pending, product])
 
   const dup = duplicateKeys(serials)
-  const remove = (index: number) => setSerials((prev) => prev.filter((_, i) => i !== index))
+  const remove = (index: number) => change(serials.filter((_, i) => i !== index))
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -158,6 +196,15 @@ export function SerialInputDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {stock && (
+          <SerialStockPicker
+            stock={stock}
+            selected={serials}
+            onAdd={(added) => setMessages(append(added))}
+            onRemove={(serial) => change(serials.filter((item) => serialKey(item) !== serialKey(serial)))}
+          />
+        )}
+
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="serial-paste">Dán danh sách</Label>
@@ -167,9 +214,10 @@ export function SerialInputDialog({
               placeholder={'Mỗi dòng một số, ví dụ\nSN-24001\nSN-24002'}
               value={paste}
               maxLength={PASTE_MAX}
+              disabled={busy}
               onChange={(event) => setPaste(event.target.value)}
             />
-            <Button type="button" variant="outline" size="sm" disabled={busy || !paste.trim()} onClick={addPaste}>
+            <Button type="button" variant="outline" size="sm" disabled={busy || !paste.trim()} onClick={() => void runTake(takePaste)}>
               Thêm từ danh sách dán
             </Button>
           </div>
@@ -189,7 +237,7 @@ export function SerialInputDialog({
                   onKeyDown={(event) => {
                     if (event.key !== 'Enter') return
                     event.preventDefault()
-                    addScan()
+                    setMessages(takeScan())
                   }}
                 />
               </div>
@@ -201,6 +249,7 @@ export function SerialInputDialog({
                   aria-label="Số đầu của dải"
                   placeholder="SN-24001"
                   maxLength={SERIAL_NO_MAX}
+                  disabled={busy}
                   value={rangeFrom}
                   onChange={(event) => setRangeFrom(event.target.value)}
                 />
@@ -209,11 +258,12 @@ export function SerialInputDialog({
                   aria-label="Số cuối của dải"
                   placeholder="SN-24005"
                   maxLength={SERIAL_NO_MAX}
+                  disabled={busy}
                   value={rangeTo}
                   onChange={(event) => setRangeTo(event.target.value)}
                 />
               </div>
-              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={addRange}>
+              <Button type="button" variant="outline" size="sm" disabled={busy || !(rangeFrom.trim() || rangeTo.trim())} onClick={() => void runTake(takeRange)}>
                 Sinh dải
               </Button>
             </div>
@@ -235,7 +285,7 @@ export function SerialInputDialog({
               {serialCountLabel(serials)}
             </span>
             {serials.length > 0 && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => setSerials([])}>
+              <Button type="button" variant="ghost" size="sm" onClick={() => change([])}>
                 Xóa hết
               </Button>
             )}
@@ -276,10 +326,7 @@ export function SerialInputDialog({
           <Button
             type="button"
             disabled={busy}
-            onClick={() => {
-              onSave(serials)
-              onOpenChange(false)
-            }}
+            onClick={() => void save()}
           >
             Lưu seri
           </Button>

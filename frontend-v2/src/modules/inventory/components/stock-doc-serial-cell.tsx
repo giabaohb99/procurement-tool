@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/utils/cn'
 import { SerialInputDialog } from './serial-input-dialog'
+import type { SerialStockKey } from './serial-stock-picker'
 import { SerialSummary } from './serial-summary'
 
 /**
@@ -31,6 +32,8 @@ interface StockDocSerialCellProps {
   outbound: boolean
   /** Dòng chưa chọn lô: cùng với `outbound` thì nhắc máy sẽ lấy lô theo seri. */
   noLot: boolean
+  /** Khóa dòng tồn để chọn seri đang trong kho; trống (dòng nhập, thiếu `stock.read`, chưa chọn kho) thì hộp chỉ cho gõ. */
+  stock?: SerialStockKey | null
   /** Trong hộp chi tiết dòng: bày cả danh sách seri dưới nút. */
   inDialog?: boolean
   onSave: (serials: string[]) => void
@@ -47,6 +50,7 @@ export function StockDocSerialCell({
   rowLabel,
   outbound,
   noLot,
+  stock = null,
   inDialog = false,
   onSave,
 }: StockDocSerialCellProps) {
@@ -75,6 +79,7 @@ export function StockDocSerialCell({
           productId={productId}
           value={serials}
           showLocation={!outbound}
+          stock={stock}
           onSave={onSave}
         />
       )}
