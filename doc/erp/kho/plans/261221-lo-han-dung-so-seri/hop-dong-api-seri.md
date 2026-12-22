@@ -5,6 +5,7 @@
 | 1.0 | 21/12/2026 | NSU209 (Agent 2 đề xuất, Agent 5 chỉnh và gật) | Chốt để làm song song: Agent 5 máy chủ (plan bước 6–9) và trang in (bước 11), Agent 2 giao diện (bước 10) | bao-CR-810 |
 | 1.1 | 22/12/2026 | NSU209 (Agent 5) | Máy chủ cụm 6–7 đã làm: mục 8.5 ghi phần đã có, cách hiểu các điểm chốt và phần để cụm 8, 9 | bao-CR-810 |
 | 1.2 | 22/12/2026 | NSU209 (Agent 5) | Máy chủ cụm 8 đã làm: mục 8.6. Tạo, sửa phiếu trả thêm `save_warnings` | bao-CR-810 |
+| 1.3 | 22/12/2026 | NSU209 (Agent 5) | Máy chủ cụm 9 đã làm: mục 8.7. Phần máy chủ của seri cơ bản đã đủ | bao-CR-810 |
 
 Theo [thiết kế 08](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) mục 3.6, 6, 7 và [plan](plan.md). Seri chỉ **cảnh báo**,
 không chặn, không bắt khớp số lượng.
@@ -143,7 +144,7 @@ này; người rà kiểm lại khi từng cụm đẩy.
   sổ. `status` lấy từ sổ seri, *Chưa nhập* trả `null` như chưa có (N7). `location` chỉ điền khi seri *Trong kho* và người gọi có
   `stock.read` phủ dòng đó; tên là kho vật lý, ngăn khác *Dùng được* ghi thêm tên ngăn.
 
-Phần xác nhận, hủy làm ở cụm 8 (mục 8.6). Chưa làm (cụm 9): `GET /api/stock/serials`, lịch sử (N6), cột seri ở nạp tồn đầu kỳ.
+Phần xác nhận, hủy làm ở cụm 8 (mục 8.6); tra seri, lịch sử, nạp tồn đầu kỳ làm ở cụm 9 (mục 8.7).
 
 ### 8.6 Máy chủ cụm 8 đã làm (22/12/2026)
 
@@ -191,3 +192,26 @@ Giới hạn đã biết: chuyển hai bước xong, sổ seri vẫn ghi kho cũ
 **Hủy phiếu.** Seri về đúng chỗ trước phiếu; số do chính phiếu nhập đó thêm vào về *Chưa nhập*. Số đã đi tiếp bằng phiếu sau thì giữ
 chỗ mới, kết quả hủy có cảnh báo *SN-1 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới*. Phiếu hủy chép seri của phiếu gốc. *Sửa số nhận*
 không chép các số đã đi tiếp sang lần ghi mới.
+
+### 8.7 Máy chủ cụm 9 đã làm (22/12/2026)
+
+**`GET /api/stock/serials`** (mục 4). Thêm so với mục 4:
+
+- Lọc thêm `company_id`. `warehouse_id` là kho vật lý hay Kho tổng thì gồm mọi kho bên dưới, giống `/balances`.
+- `brand_id=0` là hàng chưa có thương hiệu, `lot_id=0` là hàng không lô. Không gửi thì không lọc.
+- Không gửi `status` thì không gồm số *Chưa nhập*; muốn xem thì gửi `status=3`.
+- `q` so đúng số hoặc đầu chuỗi; `%` và `_` là ký tự thường.
+- Hộp chọn seri khi xuất gửi `status=1` kèm khóa dòng tồn. `product_id` không bắt buộc.
+- Kết quả có thêm `page`, `page_size`. `page_size` quá 200 là 422.
+- Người chỉ có quyền tồn kho theo kho được giao thì không thấy số đã ra khỏi kho (số đó không còn kho). Người có quyền theo pháp nhân vẫn thấy.
+
+**`GET /api/stock/serials/{id}/history`** (mục 5):
+
+- Có phiếu đã xác nhận, phiếu đã hủy và phiếu hủy; không có phiếu nháp.
+- `in_scope = false`: chỉ còn số phiếu, loại phiếu, ngày, `is_reversal`, `cancelled`; tên kho, đối tác, người lập là `null` (N6). `last_partner_name`
+  của seri cũng `null` khi phiếu gần nhất ngoài phạm vi.
+- Phiếu hủy ghi kho đi, kho đến ngược phiếu gốc: hủy phiếu xuất thì kho nằm ở `to_warehouse_name`.
+
+**Nạp tồn đầu kỳ.** Tệp có cột *Số seri* thì đọc, tách như chữ dán (nhận cả dải `SN-01..SN-20`). Ô sai (dải hỏng, số quá 80 ký tự, quá 5.000 số)
+thì cả dòng vào danh sách không nạp được kèm lý do, để sửa tệp rồi nạp lại. Dòng có cả tồn tốt và tồn lỗi: seri tính cho phần tồn tốt.
+Phiếu tự chia khi quá 20.000 số. Seri vào sổ khi phiếu tồn đầu kỳ được xác nhận.

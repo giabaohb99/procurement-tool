@@ -1,0 +1,140 @@
+"""Tra số seri (bao-CR-810): danh sách sổ seri và lịch sử một số, cho `GET /api/stock/serials` và `/serials/{id}/history`.
+
+Hợp đồng `doc/erp/kho/plans/261221-lo-han-dung-so-seri/hop-dong-api-seri.md` mục 4, 5, 8.7. Chỉ đọc.
+
+Phạm vi: dòng sổ seri theo `stock.read` (pháp nhân của seri; người chỉ giữ *của mình* thì theo kho được giao), giống bảng tồn. Phiếu
+nằm ngoài `stock_doc.read` của người xem thì chỉ còn số phiếu, ngày, loại: bỏ tên kho, đối tác, người lập (N6).
+"""
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+from app.core.auth import get_perm_profile, user_has_permission
+from app.core.scoping import apply_scope
+from app.core.stock_codes import STOCK_SERIAL_STATUS_LABELS, StockDocStatus, StockDocType, StockSerialStatus
+from app.modules.catalog.model import Warehouse
+from app.modules.catalog.warehouse_rules import get_descendant_ids
+from app.modules.product.model import Product
+from app.modules.supplier.model import Supplier
+
+from .model import StockDoc, StockDocLine, StockLot, StockSerial, StockSerialLine
+from .warehouse_tree import load_tree
+
+ENTITY = "stock"
+MAX_PAGE_SIZE = 200
+_STATUS_LABELS = {int(k): v for k, v in STOCK_SERIAL_STATUS_LABELS.items()}
+
+
+def _scoped(db: Session, user):
+    return apply_scope(db.query(StockSerial), StockSerial, ENTITY, user, get_perm_profile(db, user))
+
+
+def _visible_doc_ids(db: Session, user, doc_ids: set[int]) -> set[int]:
+    """Phiếu nằm trong phạm vi `stock_doc.read` của người xem."""
+    if not doc_ids or not user_has_permission(db, user, "stock_doc", "read"):
+        return set()
+    query = db.query(StockDoc.id).filter(StockDoc.id.in_(doc_ids))
+    return {i for (i,) in apply_scope(query, StockDoc, "stock_doc", user, get_perm_profile(db, user)).all()}
+
+
+def _map(db: Session, key, value, ids) -> dict:
+    ids = {i for i in ids if i}
+    return dict(db.query(key, value).filter(key.in_(ids)).all()) if ids else {}
+
+
+def _escape_like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def list_serials(db: Session, user, *, page: int, page_size: int, q: str = "", warehouse_id: int | None = None,
+                 brand_id: int | None = None, lot_id: int | None = None, **equal) -> dict:
+    """`q`: đúng số hoặc đầu chuỗi (dùng được chỉ mục). `brand_id`, `lot_id` bằng 0 là dòng chưa có thương hiệu, không lô.
+    `warehouse_id` là kho vật lý hay Kho tổng thì gồm mọi kho bên dưới. Seri *Chưa nhập* chỉ hiện khi lọc đúng trạng thái đó."""
+    query = _scoped(db, user)
+    q = (q or "").strip()
+    if q:
+        query = query.filter(StockSerial.serial_no.like(_escape_like(q) + "%", escape="\\"))
+    if warehouse_id is not None:
+        query = query.filter(StockSerial.warehouse_id.in_(get_descendant_ids(db, warehouse_id)))
+    for column, value in ((StockSerial.brand_id, brand_id), (StockSerial.lot_id, lot_id)):
+        if value is not None:
+            query = query.filter(column.is_(None) if value == 0 else column == value)
+    for name, value in equal.items():
+        if value is not None:
+            query = query.filter(getattr(StockSerial, name) == value)
+    if equal.get("status") is None:
+        query = query.filter(StockSerial.status != int(StockSerialStatus.NOT_IN))
+    total = query.count()
+    rows = (query.order_by(StockSerial.serial_no, StockSerial.id).offset((page - 1) * page_size).limit(page_size).all())
+    return {"items": _serialize(db, user, rows), "total": total, "page": page, "page_size": page_size}
+
+
+def _serialize(db: Session, user, rows: list[StockSerial]) -> list[dict]:
+    if not rows:
+        return []
+    products = _map(db, Product.id, Product.name, (r.product_id for r in rows))
+    lots = _map(db, StockLot.id, StockLot.lot_no, (r.lot_id for r in rows))
+    warehouses = _map(db, Warehouse.id, Warehouse.name, (r.warehouse_id for r in rows))
+    partners = _map(db, Supplier.id, Supplier.name, (r.last_partner_id for r in rows))
+    doc_ids = {r.last_doc_id for r in rows if r.last_doc_id}
+    docs = {d.id: d for d in db.query(StockDoc).filter(StockDoc.id.in_(doc_ids)).all()} if doc_ids else {}
+    visible = _visible_doc_ids(db, user, doc_ids)
+    tree = load_tree(db)
+    out = []
+    for r in rows:
+        doc = docs.get(r.last_doc_id)
+        site = tree.site_of(r.warehouse_id) if r.warehouse_id else None
+        out.append({
+            "id": r.id, "serial_no": r.serial_no, "product_id": r.product_id, "product_code": r.product_code,
+            "product_name": products.get(r.product_id, ""), "lot_id": r.lot_id, "lot_no": lots.get(r.lot_id),
+            "status": int(r.status), "status_label": _STATUS_LABELS.get(int(r.status), ""), "company_id": r.company_id,
+            "warehouse_id": r.warehouse_id, "warehouse_name": warehouses.get(r.warehouse_id),
+            "site_name": site.name if site is not None else None, "last_doc_id": r.last_doc_id,
+            "last_doc_code": (doc.doc_no or doc.code) if doc is not None else None,
+            "last_doc_date": doc.doc_date if doc is not None else None,
+            "last_partner_name": partners.get(r.last_partner_id) if r.last_doc_id in visible else None,
+        })
+    return out
+
+
+def serial_history(db: Session, user, serial_id: int) -> dict:
+    """Các phiếu đã xác nhận (kể cả đã hủy và phiếu hủy) có số seri này, mới nhất trước. Ngoài phạm vi và không có là một 404."""
+    from app.core.audit import resolve_actor
+    from app.modules.catalog.warehouse_rules import warehouse_labels
+
+    row = _scoped(db, user).filter(StockSerial.id == serial_id).first()
+    if row is None:
+        raise HTTPException(404, "Không tìm thấy số seri")
+    found = (db.query(StockDoc, StockDocLine).join(StockDocLine, StockDocLine.doc_id == StockDoc.id)
+             .join(StockSerialLine, StockSerialLine.doc_line_id == StockDocLine.id)
+             .filter(StockSerialLine.serial_id == serial_id, StockDoc.status != int(StockDocStatus.DRAFT))
+             .order_by(StockDoc.posted_at.desc(), StockDoc.id.desc(), StockDocLine.line_no.desc()).all())
+    visible = _visible_doc_ids(db, user, {d.id for d, _ in found})
+    shown = [d for d, _ in found if d.id in visible]
+    names = warehouse_labels(db, {w for d in shown for w in (d.warehouse_id, d.to_warehouse_id) if w})
+    partners = _map(db, Supplier.id, Supplier.name, (d.partner_id for d in shown))
+    people = {uid: resolve_actor(db, uid) for uid in {d.created_by for d in shown}}
+    items = []
+    for doc, line in found:
+        in_scope = doc.id in visible
+        source, target = _places(doc, line) if in_scope else (None, None)
+        items.append({
+            "doc_id": doc.id, "doc_code": doc.doc_no or doc.code, "doc_type": int(doc.doc_type), "doc_date": doc.doc_date,
+            "line_id": line.id, "from_warehouse_name": names.get(source), "to_warehouse_name": names.get(target),
+            "partner_name": partners.get(doc.partner_id) if in_scope else None,
+            "created_by_name": people.get(doc.created_by) if in_scope else None,
+            "is_reversal": bool(doc.reverses_doc_id), "cancelled": int(doc.status) == int(StockDocStatus.CANCELLED),
+            "in_scope": in_scope,
+        })
+    return {"serial": _serialize(db, user, [row])[0], "items": items}
+
+
+def _places(doc: StockDoc, line: StockDocLine) -> tuple[int | None, int | None]:
+    """(kho đi, kho đến) của dòng; phiếu hủy thì đi ngược phiếu gốc."""
+    doc_type = int(doc.doc_type)
+    if doc_type == int(StockDocType.TRANSFER):
+        pair = (doc.warehouse_id, doc.to_warehouse_id)
+    elif doc_type == int(StockDocType.RECEIPT) or (doc_type == int(StockDocType.ADJUSTMENT) and (line.qty or 0) > 0):
+        pair = (None, doc.warehouse_id)
+    else:
+        pair = (doc.warehouse_id, None)
+    return (pair[1], pair[0]) if doc.reverses_doc_id else pair
