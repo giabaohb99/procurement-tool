@@ -148,12 +148,14 @@ export function buildSheetColumns(sheet: StockPrintSheet, options: SheetOptions)
     .map((key) => ({ key, label: columnLabel(key, options.template), kind: COLUMN_KIND[key] ?? 'text' }))
 }
 
-/** Từ chừng này cột trở lên thì bảng 11px tràn lề phải của A4 dọc (đo trên bản in thử hai tờ mẫu 6, đủ giá, đủ cột). */
-const DENSE_COLUMN_COUNT = 13
+/**
+ * Bảng từ 12 cột trở lên thì chữ 11px tràn lề phải của A4 dọc (đo trên bản in thử 22/12/2026): dùng cỡ chữ, lề ô nhỏ hơn. Bảng ít
+ * cột hơn giữ 11px.
+ */
+const DENSE_COLUMN_COUNT = 12
 
-/** Tờ có ghi lô mà nhiều cột quá: dùng cỡ chữ, lề ô nhỏ hơn. Tờ không dòng nào có lô giữ nguyên cỡ như trước. */
-export function isDenseTable(sheet: StockPrintSheet, columns: readonly PrintColumnView[]): boolean {
-  return columns.length >= DENSE_COLUMN_COUNT && sheet.lines.some((line) => line.lot_no)
+export function isDenseTable(columns: readonly PrintColumnView[]): boolean {
+  return columns.length >= DENSE_COLUMN_COUNT
 }
 
 /** Giá trị thô một ô của dòng; cột tình trạng ghép *trước → sau*. */

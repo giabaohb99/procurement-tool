@@ -233,10 +233,9 @@ describe('lot columns', () => {
     expect(lotExpiryNote(withLot, 7)).toBe('')
   })
 
-  it('shrinks only a wide table that has a lot; sheets without lots keep their size', () => {
-    const wide = Array.from({ length: 13 }, (_, i) => ({ key: `c${i}`, label: '', kind: 'text' as const }))
-    expect(isDenseTable(makeSheet({ lines: [noLot, withLot] }), wide)).toBe(true)
-    expect(isDenseTable(makeSheet({ lines: [noLot] }), wide)).toBe(false)
-    expect(isDenseTable(makeSheet({ lines: [withLot] }), wide.slice(1))).toBe(false)
+  it('shrinks only a table too wide for A4, with or without lots', () => {
+    const cols = Array.from({ length: 12 }, (_, i) => ({ key: `c${i}`, label: '', kind: 'text' as const }))
+    expect(isDenseTable(cols)).toBe(true)
+    expect(isDenseTable(cols.slice(1))).toBe(false)
   })
 })

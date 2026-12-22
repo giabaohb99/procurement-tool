@@ -113,6 +113,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-in-vua-kho-giay | In phiếu kho: không tràn lề, không cắt đôi dòng và ô ký
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Bản in phiếu kho nhiều cột còn lấn lề phải, tờ nhập của bộ hai tờ có in giá chạy tới mép giấy. Nay bảng từ 12 cột trở lên in chữ nhỏ hơn, có lô hay không cũng vậy; bảng ít cột hơn giữ cỡ chữ cũ. Khi sang trang, dòng hàng không còn bị cắt đôi, tên người ký luôn đi cùng ô ký.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/print/apply-stock-print-mode.ts`, `stock-print-sheet.tsx`, `frontend-v2/src/modules/inventory/pages/stock-doc-print-page.tsx`
+Kiểm: in thử 54 tờ ra A4 dọc bằng Chrome với dữ liệu giả, đủ tám mẫu, gồm 24 trường hợp của biên bản rà mục 19: không tờ nào tràn lề, cắt dòng, tách ô ký hay có trang trắng. tsc 0 lỗi; eslint 0 lỗi; vitest 48 tệp, 624 bài đạt.
+
+---
+
 ## bao-CR-810-in-lo-han-dung | In phiếu kho: thêm số lô và hạn dùng
 - status: xong
 - date: 2026-12-22

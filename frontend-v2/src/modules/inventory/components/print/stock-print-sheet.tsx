@@ -148,7 +148,7 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
         ))}
       </div>
 
-      <table className={cn('stock-print-table mt-3', isDenseTable(sheet, columns) && 'stock-print-table--dense')}>
+      <table className={cn('stock-print-table mt-3', isDenseTable(columns) && 'stock-print-table--dense')}>
         <thead>
           <tr>
             {columns.map((column) => (
@@ -198,22 +198,24 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
         {doc.print_note && <p className="italic">{doc.print_note}</p>}
       </div>
 
-      <p className="mt-3 text-right text-[12px] italic">{buildSignDateLine(data, sheet)}</p>
-      {isExpense && <p className="mt-1 text-center text-[12px] font-bold">XÉT DUYỆT</p>}
-      <div
-        className="mt-1 grid gap-2 text-[12px]"
-        style={{ gridTemplateColumns: `repeat(${Math.max(cells.length, 1)}, minmax(0, 1fr))` }}
-      >
-        {cells.map((cell) => (
-          <div key={cell.key} data-cell={cell.key}>
-            <PrintSignatureBox
-              title={cell.role}
-              hint="(Ký, họ tên)"
-              signature={cell.signature}
-              name={cell.name}
-            />
-          </div>
-        ))}
+      <div className="stock-print-sign">
+        <p className="mt-3 text-right text-[12px] italic">{buildSignDateLine(data, sheet)}</p>
+        {isExpense && <p className="mt-1 text-center text-[12px] font-bold">XÉT DUYỆT</p>}
+        <div
+          className="mt-1 grid gap-2 text-[12px]"
+          style={{ gridTemplateColumns: `repeat(${Math.max(cells.length, 1)}, minmax(0, 1fr))` }}
+        >
+          {cells.map((cell) => (
+            <div key={cell.key} data-cell={cell.key}>
+              <PrintSignatureBox
+                title={cell.role}
+                hint="(Ký, họ tên)"
+                signature={cell.signature}
+                name={cell.name}
+              />
+            </div>
+          ))}
+        </div>
       </div>
 
       {sheet.footer_line && <p className="mt-3 text-[11.5px] italic">{sheet.footer_line}</p>}
