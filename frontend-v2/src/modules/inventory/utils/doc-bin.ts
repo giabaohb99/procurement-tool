@@ -130,6 +130,25 @@ export function siteHasBin(siteId: number | null, kind: number, warehouses: read
   )
 }
 
+/**
+ * Kho để tìm lô, seri cho dòng lấy hàng ra. Phiếu chưa lưu mới có kho vật lý, hỏi theo đó thì máy chủ trả cả hàng ở ngăn Lỗi, Chờ
+ * hủy (X2 rà seri 22/12/2026): kho có đúng một ngăn loại đang lấy thì hỏi theo ngăn đó. Kho cũ nhiều ngăn cùng loại thì hỏi cả
+ * kho, vì máy có thể lấy từ ngăn nào trong số đó.
+ */
+export function sourceStockWarehouseId(
+  warehouseId: number | null,
+  siteId: number | null,
+  kind: number | null,
+  warehouses: readonly BinWarehouse[],
+): number | null {
+  if (!warehouseId || !siteId || kind === null) return warehouseId
+  const bins = warehouses.filter(
+    (w) => w.level === WAREHOUSE_LEVEL_CODE.SUB && w.parent_id === siteId && w.is_active && w.sub_kind === kind,
+  )
+  if (bins.length === 0 || bins.some((w) => w.id === warehouseId)) return warehouseId
+  return bins.length === 1 ? bins[0].id : siteId
+}
+
 type ReasonBins = Pick<StockReason, 'from_sub_kind' | 'to_sub_kind'> | null | undefined
 
 /**

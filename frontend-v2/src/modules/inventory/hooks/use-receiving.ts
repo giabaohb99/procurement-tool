@@ -78,6 +78,7 @@ export function useReceivingMutations() {
       refreshReceiving(),
       queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockDocsAll() }),
       queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockBalancesAll() }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockSerialsAll() }),
     ])
 
   const record = useMutation({

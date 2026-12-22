@@ -113,6 +113,31 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-o-lo-hien-du-ten | Phiếu kho: ô Lô hiện đủ số lô
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Thử trên dev thấy nhãn **máy chọn** chiếm chỗ cạnh số lô, số lô chỉ còn vài chữ, hai lô khác nhau nhìn giống hệt nhau. Nay nhãn xuống dòng dưới, cạnh hạn dùng; cột Lô rộng thêm, đủ cho số lô 15 ký tự. Số lô dài hơn thì cắt, rê chuột thấy đủ.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-lot-picker.tsx`, `stock-doc-line-fields.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest 42 tệp, 550 bài đạt. Đo bằng Chrome thật ở cửa sổ 1440x900 và 1024x768: bảng thường, **Vừa nội dung**, **Bảng rút gọn** (cột Lô ẩn theo nhóm cột phụ như trước).
+
+---
+
+## bao-CR-810-lam-moi-so-seri | Kho: ghi sổ xong thì danh sách số seri mới ngay
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sau khi xác nhận, hủy phiếu, nhận hàng, ghi hay hủy lần nhận, hộp chọn seri và màn **Số seri** còn bày số vừa xuất tới 30 giây. Nay mọi chỗ làm mới tồn kho đều làm mới luôn số seri, gồm cả sửa lô và chuyển giữa ngăn.
+Phiếu chưa lưu mới có kho vật lý, nên hộp chọn seri và hộp chọn lô bày cả hàng ở ngăn Lỗi, Chờ hủy. Nay hỏi đúng ngăn đang chọn ở ô **Lấy từ**. Kho cũ có nhiều ngăn cùng loại thì vẫn hỏi cả kho.
+Mã nguồn: `frontend-v2/src/modules/inventory/hooks/use-stock-docs.ts`, `use-receiving.ts`, `use-stock-lots.ts`, `use-warehouse-sites.ts`, `frontend-v2/src/modules/inventory/utils/doc-bin.ts`, `pages/stock-doc-detail-page.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest 42 tệp, 550 bài đạt.
+
+---
+
 ## bao-CR-810-hop-seri-dung-yen | Hộp số seri: đứng yên khi bấm chọn liên tiếp
 - status: xong
 - date: 2026-12-22

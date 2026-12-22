@@ -43,8 +43,8 @@ describe('useStockDocMutations', () => {
   })
 
   //  X1 rà 22/12: ghi sổ, hủy, nhận hàng đổi trạng thái seri. Chưa dọn `stockSerialsAll` nên trong 30 giây hộp chọn seri và màn Số seri
-  //  vẫn bày số vừa xuất. Sửa xong đổi `it.fails` thành `it`.
-  it.fails.each(['confirm', 'cancel', 'receive'] as const)('refreshes serials after %s', async (action) => {
+  //  vẫn bày số vừa xuất.
+  it.each(['confirm', 'cancel', 'receive'] as const)('refreshes serials after %s', async (action) => {
     apiPost.mockResolvedValue({ posted: true, errors: [], warnings: [], lines: [] })
     const { result, invalidatedKeys } = setup()
     await act(async () => {

@@ -131,6 +131,7 @@ import {
   siteHasBin,
   siteValueOf,
   sourceBinKinds,
+  sourceStockWarehouseId,
 } from '../utils/doc-bin'
 import { buildCompanyOptions } from '../utils/company-options'
 import { withLineBrands } from '../utils/stock-brand'
@@ -456,6 +457,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const sourceOptions: SearchSelectOption[] = buildSiteOptions(filterKeeperWarehouses(sourceCandidates, myWarehouseIds))
   const sourceSiteId = siteValueOf(header.warehouse_id, warehouses)
   const sourceSiteName = sourceSiteId ? (warehouseNameById.get(sourceSiteId) ?? doc?.warehouse_site_name ?? '') : ''
+  const stockWarehouseId = sourceStockWarehouseId(header.warehouse_id, sourceSiteId, sourceKind, warehouses)
   const sourceBinChoices = sourceBinKinds(sourceSiteId, warehouses, docType)
   const sourceKindFixed = currentReason?.from_sub_kind !== null && currentReason?.from_sub_kind !== undefined
   const missingSourceBin =
@@ -1361,7 +1363,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             routeBySite={routeBySite}
             serialsOff={serialsOff}
             routes={shownRoutes}
-            lotWarehouseId={header.warehouse_id}
+            lotWarehouseId={stockWarehouseId}
             stockCompanyId={header.company_id}
             canSeeStock={can('stock', 'read')}
             lotSupplierId={header.partner_id}
@@ -1434,7 +1436,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         canManageFiles={canManageFiles}
         hideBook={hideBook}
         hideMoney={hideMoney}
-        lotWarehouseId={header.warehouse_id}
+        lotWarehouseId={stockWarehouseId}
         stockCompanyId={header.company_id}
         canSeeStock={can('stock', 'read')}
             lotSupplierId={header.partner_id}

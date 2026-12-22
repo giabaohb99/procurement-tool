@@ -23,6 +23,7 @@ export function useUpdateStockLot() {
       void client.invalidateQueries({ queryKey: queryKeys.inventory.stockLotsAll() })
       void client.invalidateQueries({ queryKey: queryKeys.inventory.stockReports() })
       void client.invalidateQueries({ queryKey: queryKeys.inventory.stockBalancesAll() })
+      void client.invalidateQueries({ queryKey: queryKeys.inventory.stockSerialsAll() })
       void client.invalidateQueries({ queryKey: ['inventory', 'site-matrix'] })
       void client.invalidateQueries({ queryKey: ['inventory', 'stock-docs'] })
     },

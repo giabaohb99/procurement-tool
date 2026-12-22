@@ -58,7 +58,8 @@ interface SerialInputDialogProps {
  * và sinh dải do máy chủ làm (`POST /api/stock/serials/parse`); máy chủ không trả lời được thì chữ dán vẫn tách tại chỗ.
  *
  * *Lưu seri* gộp luôn chữ còn trong ô dán, ô quét, hai ô dải số (người dùng hay dán xong bấm lưu ngay). Có điều phải nói (mẩu bị
- * bỏ, dải thiếu một đầu, máy chủ báo lỗi) thì hộp ở lại cho người dùng đọc; bấm lưu lần nữa là lưu.
+ * bỏ, dải thiếu một đầu, máy chủ báo lỗi) thì hộp ở lại cho người dùng đọc. Mẩu bị bỏ thì bấm lưu lần nữa là lưu; dải gõ dở hay bị
+ * máy chủ từ chối thì còn giữ hộp tới khi sửa hoặc xóa ô dải.
  *
  * Cha chỉ dựng hộp khi mở (`open` đổi thì dựng lại), để mỗi lần mở bắt đầu từ `value`.
  */

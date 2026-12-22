@@ -23,7 +23,7 @@ export interface LotChoice {
   exp_date: string | null
 }
 
-/** Nhãn ngắn cạnh số lô khi máy chọn (thiết kế 08 mục 3.3). */
+/** Nhãn ngắn dưới số lô khi máy chọn (thiết kế 08 mục 3.3). */
 export const AUTO_LOT_LABEL = 'máy chọn'
 /** Câu dưới bảng dòng khi có dòng máy chọn lô. */
 export const AUTO_LOT_NOTE = 'Máy lấy lô có hạn dùng gần nhất trước; bấm ô Lô để đổi.'
@@ -236,17 +236,28 @@ export function StockLotPicker({
   )
 }
 
-/** Chữ của ô Lô: số lô kèm nhãn *máy chọn*; không lô ghi mờ. Dùng cả khi chỉ xem. */
-export function LotValue({ value }: { value: Pick<LotChoice, 'lot_id' | 'lot_no' | 'lot_source'> }) {
+/** Chữ của ô Lô: số lô, dài quá thì cắt và rê chuột thấy đủ; không lô ghi mờ. Dùng cả khi chỉ xem. */
+export function LotValue({ value }: { value: Pick<LotChoice, 'lot_id' | 'lot_no'> }) {
   if (!value.lot_id) return <span className="truncate text-muted-foreground">{NO_LOT_LABEL}</span>
   return (
-    <span className="flex min-w-0 items-center gap-1">
-      <span className="truncate">{value.lot_no}</span>
-      {value.lot_source === LOT_SOURCE.AUTO && (
+    <span className="block min-w-0 truncate" title={value.lot_no}>
+      {value.lot_no}
+    </span>
+  )
+}
+
+/** Dòng nhỏ dưới số lô: nhãn *máy chọn* và hạn dùng. Nhãn không đứng cạnh số lô, để số lô có đủ chỗ (A1 soát dev 22/12/2026). */
+export function LotNote({ value, className }: { value: Pick<LotChoice, 'lot_id' | 'lot_source' | 'exp_date'>; className?: string }) {
+  const auto = value.lot_source === LOT_SOURCE.AUTO
+  if (!value.lot_id || (!auto && !value.exp_date)) return null
+  return (
+    <span className={cn('flex flex-wrap items-center gap-x-1.5', className)}>
+      {auto && (
         <Badge variant="secondary" className="shrink-0 px-1 py-0 text-[10px] font-normal">
           {AUTO_LOT_LABEL}
         </Badge>
       )}
+      {value.exp_date && <ExpiryCell exp={value.exp_date} />}
     </span>
   )
 }
