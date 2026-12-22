@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-loc-man-so-seri | Màn Số seri: lọc theo mã hàng và kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Thử trên dev thấy gõ mã hàng vào ô tìm ra trống, dễ tưởng mã chưa có seri, vì ô đó chỉ tìm số seri. Màn nay có thêm ô lọc **Mã hàng** và **Kho** (chọn kho vật lý thì gồm mọi kho con), giữ trên đường dẫn để gửi cho người khác. Tìm không ra thì câu báo chỉ sang ô **Mã hàng**. Mục **Tất cả** của ô trạng thái đổi thành **Trong kho và đã ra**, vì máy chủ không trả số **Chưa nhập** khi không chọn trạng thái.
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-serial-list-page.tsx`, `stock-serial-list-page.test.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 39 tệp, 521 bài đạt.
+
+---
+
 ## bao-CR-810-luu-seri-mat-chu-dan | Hộp số seri: bấm Lưu seri không còn làm mất chữ vừa dán
 - status: xong
 - date: 2026-12-22
