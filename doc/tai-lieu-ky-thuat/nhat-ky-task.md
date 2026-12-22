@@ -113,6 +113,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-bao-cao-chon-phan-loai | Báo cáo kho: ô Phân loại hàng thành ô chọn
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Ô lọc **Phân loại hàng** ở các báo cáo kho trước đây phải gõ chữ, sai một chữ là bảng trống. Nay là ô chọn, cùng danh sách với màn Kho tổng và Tồn kho, tự thu hẹp theo **Loại mã** nếu báo cáo có ô đó. Đường dẫn đã lưu vẫn mở được. Người không có quyền xem danh mục phân loại thì vẫn gõ chữ như cũ. Áp cho bảy báo cáo: KB02, KB03, KB05, KB06, KB07, KB15, KB16.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-report-filter-bar.tsx`, `frontend-v2/src/modules/inventory/utils/item-role.ts`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest 48 tệp, 624 bài đạt.
+
+---
+
 ## bao-CR-810-in-vua-kho-giay | In phiếu kho: không tràn lề, không cắt đôi dòng và ô ký
 - status: xong
 - date: 2026-12-22
