@@ -780,6 +780,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-855-the-nha-cung-cap-dien-thoai | Sản xuất: màn Nhà cung cấp hiện thẻ trên điện thoại
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Màn **Nhà cung cấp** của phân hệ Sản xuất trên điện thoại trước vẫn là bảng nhiều cột phải cuộn ngang. Nay mỗi nhà cung cấp là một thẻ gọn: tên viết tắt kèm nhãn khi là nơi gia công, đơn vị vận chuyển, nhà máy nội bộ hay đã ngừng giao dịch; tên pháp lý; một dòng VAT, hình thức thanh toán, mã số thuế; một dòng người liên hệ và điện thoại; địa chỉ. Dòng nào trống thì không hiện. Bản thẻ đầu bị chê rườm nên đã làm gọn lại. Thanh công cụ gọn và nút sắp xếp giống màn Sản phẩm; màn trên máy tính giữ nguyên.
+Mã nguồn: `frontend-v2/src/modules/production/components/supplier-list-card.tsx`, `frontend-v2/src/modules/production/config/supplier-crud.tsx`
+Kiểm: bài kiểm phân hệ Sản xuất của giao diện qua 829/829, typecheck và eslint sạch, soát ảnh khổ điện thoại trên local.
+
 ## duoc-CR-854-trang-ma-noi-kho | Sản xuất: trang mã sản phẩm nối với phần Kho (tồn, lô, hạn dùng)
 - status: xong
 - date: 2026-12-22
@@ -25593,3 +25603,26 @@ Kiểm: bài seri cụm 6–7 và ba tệp lô 55 đạt; bài K1 đỏ khi bỏ
 - T5: bảng dòng dựng cột từ bản layout chép tay thiếu ba cờ serials, postedCost, editable; mất cột Số seri, cột Đơn giá và còn dấu sao ở phiếu chỉ xem. Đính chính kết luận đạt ở mục 12, 14.
 Mã nguồn: test/backend/test_kho_ra_tien_trong_ky_phieu_huy_cr810.py, frontend-v2/src/modules/inventory/components/stock-doc-lines-table.review.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài máy chủ 1 đạt, 2 xfail đúng như mong đợi; bài bảng dòng vẽ thật bốn ca đỏ trước khi đánh dấu.
+
+## bao-CR-810-ra-may-chu-seri-8 | Rà độc lập máy chủ seri cụm 8 và kiểm lại bảng dòng phiếu
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà 4bbf2931d (ghi sổ seri lúc xác nhận và hủy, lô theo seri) và kiểm lại 3e8cde546, 70eb830fd (bảng dòng phiếu, dòng nhắc bỏ seri). Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 16.
+- Bảng dòng phiếu và dòng nhắc: đạt, kiểm ở mức vẽ bảng thật.
+- Ghi sổ seri: đạt ở chuỗi nhập, xuất, chuyển, hủy theo mọi thứ tự; tách nhiều lô giữ đúng tổng số và giá vốn; cùng số ở hai mã không dính nhau.
+- Cần sửa: V1 gõ một seri ở lô ít hàng làm phiếu đủ tồn bị chặn; V2 sửa số nhận rồi hủy phiếu xuất thì seri về Chưa nhập; V3 ký tự ẩn khi dán seri gây lỗi trùng khóa; V4 thực xuất ít hơn số seri mà không nhắc; V5 cảnh báo lúc hủy không tới người dùng. Hai điểm nhỏ V6, V7.
+Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_8_cr810.py, test/backend/test_kho_seri_ra_ma_cum_8_cr810_mysql.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: 53 bài seri và sửa số nhận có sẵn đạt; bài rà 16 đạt, 5 xfail; MySQL thật 3 đạt, 2 đỏ thật (V3, đã đánh xfail); giao diện: 351 bài thành phần, 104 bài màn phiếu, typecheck 0, eslint 0.
+
+## bao-CR-810-ra-may-chu-seri-9 | Rà độc lập máy chủ seri cụm 9: phạm vi tra seri, lịch sử, nạp tồn đầu kỳ
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà a81c2b4b0, chú ý người chỉ được giao một kho có thấy seri, lịch sử, số phiếu của kho hay công ty khác không; lọc và phân trang khớp total. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 17.
+- Tra seri và lịch sử đạt: thủ kho một kho không thấy seri kho khác, công ty khác, total cũng không lộ; phiếu ngoài phạm vi chỉ còn số phiếu, loại, ngày.
+- Nạp tồn đầu kỳ cần sửa: W1 seri có khoảng trắng bên trong bị xé thành nhiều số; W2 seri toàn chữ số dài bị Excel đổi sang số mũ mà vào sổ không báo.
+Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_9_cr810.py, test/backend/test_kho_seri_ra_ma_cum_8_cr810_mysql.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài rà 6 đạt, 2 xfail; bài cụm 9, bất biến phạm vi và nạp tồn 70 đạt; MySQL thật 2 đạt, 2 xfail; ruff sạch.
