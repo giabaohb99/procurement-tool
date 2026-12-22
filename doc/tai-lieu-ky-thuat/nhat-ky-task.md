@@ -113,6 +113,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-con-ve-theo-kho-lan-giao | Kho: số đơn mua đang về tính đúng kho của từng lần giao
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Một dòng đơn mua có thể giao về nhiều kho. Trước đây số **ĐMH đang về** của từng kho chỉ nhìn kho ghi ở dòng, nên dòng 100 có lần giao 40 về kho B vẫn tính cả 100 cho kho A, kho B thấy 0 và báo cáo **Cần đặt thêm** của kho B có thể đề xuất đặt dư. Nay tính theo kho của lần giao, để trống thì lấy kho của dòng; phần chưa lập lần giao tính về kho của dòng. Số ở Kho tổng không đổi.
+Ô **ĐMH đang về**, bảng **Đơn mua hàng có mã này** và báo cáo **Cần đặt thêm** dùng chung một cách tính. Xem tại một kho, cột **Còn về** chỉ ghi phần của kho đó, phần còn lại ghi nhỏ bên dưới, ví dụ *40 về kho khác*. Mã kho và mã hàng gõ khác hoa thường hoặc thừa dấu cách vẫn ra cùng một số.
+Danh sách Phiếu kho: nhãn **Đã nhận xong (hao hụt 20)** không còn bị cắt chữ. Báo cáo kho: ô lọc kho và ô chọn cách gộp rộng theo chữ.
+Còn lại, làm trước khi nạp dữ liệu thật: đơn mua đặt khác đơn vị tồn (đặt 10 Thùng, tồn tính bằng Cái) đang cộng thẳng con số; đã ghi vào danh sách việc phải xong ở tài liệu triển khai kho, mục 7.3.
+Mã nguồn: `backend/app/modules/stock/incoming_split.py`, `stock_matrix.py`, `item_detail.py`, `warehouse_schema.py`; `frontend-v2/src/modules/inventory/components/stock-doc-table.tsx`, `stock-report-filter-bar.tsx`, `pages/stock-item-page.tsx`; `test/backend/test_con_ve_dmh_ra_cr810.py`; `backend/scripts/seed_help_kho.py`, `doc/erp/kho/`
+Kiểm: ruff 0 lỗi; 173 bài máy chủ liên quan đạt; 758 bài màn và thành phần của Kho đạt; eslint 0 lỗi; tsc chỉ còn 2 lỗi thiếu gói cmdk của ảnh máy local; kiem_tai_lieu 0 lỗi mới.
+
+---
+
 ## SERI-TU-CHO-2212 | bao-CR-810 kho: màn Số seri ghi đúng hàng từ ai, cho ai
 - status: xong
 - date: 2026-12-22

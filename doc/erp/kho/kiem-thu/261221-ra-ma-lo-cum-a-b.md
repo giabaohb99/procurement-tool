@@ -799,7 +799,10 @@ Rà 22/12, nền 1f094ef76. **Không có lỗi chặn. Y5 nên sửa vì ra số
 **Kiểm lại cùng ngày:** Y8 đã sửa đủ ba chỗ ở 512508865, ĐẠT. Kèm a953cd7b8 (màn Số seri ghi *từ* khi hàng còn trong kho, *cho* khi đã ra), ĐẠT:
 phiếu chuyển không mang nhà cung cấp nên không ghi nhầm *từ*. Giao diện phân hệ Kho 1246 đạt, typecheck 0. Còn Y5, Y6, Y7.
 
+**Cập nhật 22/12:** Y5, Y6 đã sửa ở `stock/incoming_split.py`, gỡ dấu `xfail`, chờ chạy lại bài và rà. Y7 ghi vào mục 7.3 của
+`tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md`, làm trước khi nạp dữ liệu thật.
+
 Ghi nhận, không sửa: cột *Phiếu nhập kho* của bảng đơn hiện cả số phiếu ở kho ngoài phạm vi người xem. Chỉ có số phiếu, bấm vào thì bị chặn; cùng cách với lịch sử số seri.
 
-**Bài:** `test_con_ve_dmh_ra_cr810.py` (mới; Y5 đánh `xfail(strict=True)`, sửa xong bỏ dấu).
+**Bài:** `test_con_ve_dmh_ra_cr810.py` (mới; Y5 từng đánh `xfail(strict=True)`, đã bỏ dấu khi sửa).
 Kiểm: 30 tệp bài máy chủ của Kho 387 đạt, 1 xfail; giao diện Kho và khung dùng chung 1561 đạt; typecheck 0, eslint 0 lỗi. Chưa bấm trên dev.

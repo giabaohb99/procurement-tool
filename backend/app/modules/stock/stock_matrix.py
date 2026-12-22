@@ -26,6 +26,7 @@ from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import keeper_scope_message
 from app.modules.product.model import Product, ProductBrand
 
+from .incoming_split import delivers_to, load_deliveries, normalize_code, normalized, split_remaining
 from .model import StockBalance, StockLevel
 from .owner_names import list_owner_names
 from .transit_service import OpenTransit, open_transits
@@ -190,30 +191,34 @@ def open_po_line():
 
 def _incoming(viewer: Viewer, codes_by_column: dict[str, int] | None, product_codes: set[str] | None = None, *,
               company_id: int | None = None) -> dict:
-    """Phần còn phải nhận của dòng ĐMH còn hiệu lực: {(column_id hoặc None, product_code): qty}. `codes_by_column` đổi mã kho của
-    dòng ĐMH (kho vật lý hoặc kho con) ra cột; None là cộng mọi kho. Chỉ ĐMH trong phạm vi `purchase_order.read` của người xem và
-    đúng `company_id` gửi lên (bản rà cụm a, C4); người không có quyền xem ĐMH: rỗng, và các dòng trả `incoming_qty` null (N2-5)."""
+    """Phần còn phải nhận của dòng ĐMH còn hiệu lực: {(column_id hoặc None, mã hàng đã `normalize_code`): qty}. `codes_by_column` đổi
+    mã kho (kho vật lý hoặc kho con) ra cột, một dòng giao nhiều kho thì chia theo `split_remaining`; None là cộng mọi kho. Chỉ ĐMH
+    trong phạm vi `purchase_order.read` của người xem và đúng `company_id` gửi lên (bản rà cụm a, C4); người không có quyền xem ĐMH: rỗng, và các dòng trả `incoming_qty` null (N2-5)."""
     from app.core.scoping import apply_scope
     from app.modules.purchase_order.model import POItem, PurchaseOrder
 
     if not viewer.can_incoming:
         return {}
-    query = (viewer.db.query(POItem.warehouse_code, POItem.product_code, func.sum(POItem.qty_remaining))
-             .join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
-             .filter(open_po_line()))
+    query = (viewer.db.query(POItem).join(PurchaseOrder, PurchaseOrder.id == POItem.po_id).filter(open_po_line()))
     query = apply_scope(query, PurchaseOrder, "purchase_order", viewer.user, viewer.profile, "read")
     if company_id is not None:
         query = query.filter(PurchaseOrder.company_id == company_id)
     if product_codes is not None:
         if not product_codes:
             return {}
-        query = query.filter(POItem.product_code.in_(product_codes))
+        query = query.filter(normalized(POItem.product_code).in_({normalize_code(c) for c in product_codes}))
     out: dict = defaultdict(lambda: ZERO)
-    for wcode, pcode, qty in query.group_by(POItem.warehouse_code, POItem.product_code).all():
-        if codes_by_column is None:
-            out[(None, pcode)] += _dec(qty)
-        elif (wcode or "") in codes_by_column:
-            out[(codes_by_column[wcode or ""], pcode)] += _dec(qty)
+    if codes_by_column is None:
+        for pcode, qty in (query.with_entities(POItem.product_code, func.sum(POItem.qty_remaining)).group_by(POItem.product_code)):
+            out[(None, normalize_code(pcode))] += _dec(qty)
+        return out
+    columns = {normalize_code(code): col for code, col in codes_by_column.items()}
+    query = query.filter(delivers_to(set(columns)))
+    deliveries = load_deliveries(viewer.db, query.with_entities(POItem.id))
+    for item_id, wcode, pcode, qty in query.with_entities(POItem.id, POItem.warehouse_code, POItem.product_code, POItem.qty_remaining):
+        for code, part in split_remaining(_dec(qty), wcode, deliveries.get(item_id, ())).items():
+            if code in columns:
+                out[(columns[code], normalize_code(pcode))] += part
     return out
 
 
@@ -275,11 +280,11 @@ def _attach_levels_and_incoming(db: Session, accs: dict, level_wid: int, incomin
                                 product_ids: set[int] | None = None) -> None:
     """Gắn mức và ĐMH đang về theo mã. ĐMH (không tách thương hiệu) gắn vào dòng dùng chung, không có thì dòng đầu của mã."""
     _attach_levels(accs, _levels(db, level_wid, product_ids))
-    code_to_id = {p.code: p.id for p in _products(db, {p for p, _ in accs}).values()}
+    code_to_id = {normalize_code(p.code): p.id for p in _products(db, {p for p, _ in accs}).values()}
     missing_codes = set(incoming) - set(code_to_id)
     if missing_codes:
-        for p in db.query(Product).filter(Product.code.in_(missing_codes)).all():
-            code_to_id[p.code] = p.id
+        for code, product_id in db.query(Product.code, Product.id).filter(normalized(Product.code).in_(missing_codes)):
+            code_to_id[normalize_code(code)] = product_id
     for code, qty in incoming.items():
         if code in code_to_id and (product_ids is None or code_to_id[code] in product_ids):
             _host(accs, code_to_id[code]).incoming += qty

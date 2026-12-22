@@ -260,13 +260,14 @@ export function StockDocTable({
       {
         key: 'status',
         header: 'Trạng thái',
-        width: 150,
+        //  Vừa nhãn dài hay gặp *Đã nhận xong (hao hụt 20)*; số hao hụt lớn hơn hay cột bị kéo hẹp thì nhãn xuống dòng.
+        width: 195,
         sortable: true,
         cell: (doc) => (
           <div className="flex min-w-0 flex-col items-start gap-0.5">
             <StockDocStatusBadge status={doc.status} label={doc.status_label} />
             {doc.status === STOCK_DOC_STATUS_CODE.POSTED && (
-              <TransitStateBadge state={doc.transit_state} days={doc.transit_days} lost={Number(doc.transit_lost_qty) || 0} />
+              <TransitStateBadge state={doc.transit_state} days={doc.transit_days} lost={Number(doc.transit_lost_qty) || 0} className="max-w-full rounded-xl text-left whitespace-normal" />
             )}
             {doc.status === STOCK_DOC_STATUS_CODE.CANCELLED && doc.reversed_by_doc_id ? (
               <Link

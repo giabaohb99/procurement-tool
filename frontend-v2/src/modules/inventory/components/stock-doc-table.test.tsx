@@ -195,7 +195,14 @@ describe('Stock doc list (screen 5), transfer kinds (D15)', () => {
       ),
     )
     renderTable()
-    expect(await screen.findByText('Đã nhận xong (hao hụt 20)')).toBeInTheDocument()
+    const badge = await screen.findByText('Đã nhận xong (hao hụt 20)')
+    //  Soát dev 22/12: nhãn 164px bị cắt trong cột 150px. Cột phải đủ chỗ, và nhãn dài hơn thì xuống dòng chứ không cắt chữ.
+    expect(badge).toHaveClass('whitespace-normal', 'max-w-full')
+    expect(badge).not.toHaveClass('whitespace-nowrap')
+    const cell = badge.closest('td')!
+    const header = screen.getByRole('columnheader', { name: /Trạng thái/ }) as HTMLTableCellElement
+    expect(header.cellIndex).toBe(cell.cellIndex)
+    expect(parseInt(header.style.width || cell.style.width, 10)).toBeGreaterThanOrEqual(164 + 24)
     expect(screen.getAllByText('Đã nhận đủ')).toHaveLength(1)
   })
 
