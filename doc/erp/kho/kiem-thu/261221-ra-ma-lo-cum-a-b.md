@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.17 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.18 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -617,7 +617,7 @@ Gợi ý, không bắt buộc: chạy thử in thêm tổng số seri đọc đ�
 
 ## 18. Kiểm lại M1 và giao diện chọn seri
 
-Rà 22/12, nền 0dc6acfdd. **M1: ĐẠT, đóng. Giao diện seri: ĐẠT, cần sửa X1.** Tìm thêm M2, có từ trước, không do bản sửa M1.
+Rà 22/12, nền 0dc6acfdd. **M1: ĐẠT, đóng. Giao diện seri: ĐẠT; X1, X2, X3 đã sửa, ĐẠT (xem cuối mục).** Tìm thêm M2, có từ trước, không do bản sửa M1.
 
 ### M1 (0dc6acfdd): ĐẠT
 
@@ -652,16 +652,29 @@ xem giá là gặp. Đề nghị: coi là nội bộ khi các dòng chuyển c�
 - Hộp chọn seri lọc đúng công ty, mã, thương hiệu, chủ hàng; chỉ lọc theo lô người dùng chọn: đạt.
 - V7: `save_warnings` hiện thành thông báo sau khi lưu: đạt.
 
-**X1 (cần sửa, Agent 2).** Xác nhận, hủy, nhận hàng xong, giao diện không nạp lại dữ liệu seri (`stockSerialsAll()` có khai mà chưa chỗ nào
+**X1 (đã sửa, ĐẠT).** Xác nhận, hủy, nhận hàng xong, giao diện không nạp lại dữ liệu seri (`stockSerialsAll()` có khai mà chưa chỗ nào
 gọi). Dữ liệu giữ 30 giây, nên trong lúc đó hộp chọn và màn Số seri vẫn bày số vừa xuất là *Trong kho*. Sửa ở hai chỗ: `refreshStock` của
 `use-stock-docs.ts` và `refreshAll` của `use-receiving.ts`.
 
-**X2 (nhỏ, đọc mã).** Phiếu chưa lưu thì `header.warehouse_id` là kho vật lý, nên hộp bày cả seri ở ngăn Lỗi, Chờ kiểm; dòng có ghi tên ngăn. Lưu
+**X2 (nhỏ, đã sửa, ĐẠT).** Phiếu chưa lưu thì `header.warehouse_id` là kho vật lý, nên hộp bày cả seri ở ngăn Lỗi, Chờ kiểm; dòng có ghi tên ngăn. Lưu
 rồi thì chỉ còn ngăn xuất. Nên lọc theo ngăn đang chọn ngay từ đầu.
 
-**X3 (nhỏ, chú thích).** Chú thích của hộp nói bấm Lưu lần nữa là lưu được; thật ra dải số gõ dở hoặc bị máy chủ từ chối vẫn giữ hộp tới khi xóa
+**X3 (nhỏ, chú thích, đã sửa).** Chú thích của hộp nói bấm Lưu lần nữa là lưu được; thật ra dải số gõ dở hoặc bị máy chủ từ chối vẫn giữ hộp tới khi xóa
 ô đó. Hành vi đúng, sửa câu chú thích.
 
 **Bài:** `test_kho_ra_tien_trong_ky_vong_2_cr810.py` ba ca (M2 đánh `xfail(strict=True)`); `use-stock-docs.test.tsx` thêm ba ca X1 (`it.fails`, đã thử
 thêm dòng sửa thì cả ba đổi màu đúng). `use-receiving.ts` chưa có bài. Hộp chọn seri trên trình duyệt dev: điều phối thử, mục này chỉ rà mã
 và bài kiểm.
+
+### Kiểm lại X1, X2, X3, V5 và hộp seri đứng yên (22/12, nền 2386e93db): ĐẠT
+
+| Điểm | Kết quả |
+|---|---|
+| X1 (2386e93db) | Mọi chỗ của phân hệ Kho làm mới tồn đều làm mới seri: xác nhận, hủy, nhận chuyến, ghi / sửa / hủy lần nhận, sửa lô, chuyển trong kho |
+| X2 (2386e93db) | Phiếu còn đứng ở kho vật lý, hoặc đang ở ngăn khác loại nhập xuất cần, thì hộp hỏi đúng ngăn sẽ lấy hàng. Bài gốc chỉ thử hàm; người rà thêm hai ca ở mức cả trang |
+| X3 | Câu chú thích khớp cách chạy |
+| S-LO (2386e93db) | Số lô một dòng, nhãn *máy chọn* và hạn dùng ở dòng dưới; bề rộng cột đã lưu hẹp hơn 156 cũng được nâng lên |
+| Hộp seri đứng yên (cd4d40223) | Khung danh sách cao cố định, câu báo nằm dưới cùng, hộp neo mép trên. Chỉ kiểm bằng mã và bài kiểm; vị trí thật trên màn cần bấm thử |
+| V5, phần hủy phiếu kho (55382f1b6) | Cảnh báo máy chủ trả khi hủy được hiện, quá bốn câu thì gộp. Phần hủy lần nhận hàng còn chờ máy chủ |
+
+Còn lại ở X2, chấp nhận: kho cũ có nhiều ngăn cùng loại thì vẫn hỏi cả kho vật lý, nên có thể thấy seri ngăn Lỗi; dòng có ghi tên ngăn.

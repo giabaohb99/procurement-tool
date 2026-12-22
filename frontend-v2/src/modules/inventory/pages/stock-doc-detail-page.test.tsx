@@ -1785,6 +1785,24 @@ describe('StockDocDetailPage, loại nhập xuất quyết định ngăn (plan 2
     expect(apiPatch.mock.calls[0][1]).toMatchObject({ source_sub_kind: 3 })
   })
 
+  //  X2 bản rà seri, kiểm ở mức cả trang: phiếu còn đứng ở kho vật lý, hay đang ở ngăn khác loại nhập xuất cần, thì hộp chọn seri hỏi
+  //  đúng ngăn sẽ lấy hàng, không bày seri của ngăn khác.
+  it.each([
+    ['the usable bin of a doc still at the site', 40, null, 42],
+    ['the defect bin the reason needs', 42, 7, 41],
+  ])('asks the serials of %s', async (_name, warehouseId, reasonId, asked) => {
+    mockDoc(draftDoc({ doc_type: 2, reason_id: reasonId, warehouse_id: warehouseId }), [RETURN_DEFECT])
+    renderPage()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho' })).toHaveTextContent(/^Agama$/))
+    if (reasonId) await screen.findByText(/Theo loại nhập xuất/)
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Số seri dòng 1' }))[0])
+    expect(await screen.findByLabelText('Chọn seri đang trong kho')).toBeInTheDocument()
+    const askedIds = apiGet.mock.calls
+      .filter(([url]) => url === '/api/stock/serials')
+      .map((call) => (call as unknown as [string, { params: { warehouse_id: number } }])[1].params.warehouse_id)
+    expect(new Set(askedIds)).toEqual(new Set([asked]))
+  })
+
   it('warns when the site has no bin of the kind the reason needs', async () => {
     mockDoc(draftDoc({ doc_type: 2, reason_id: 7, warehouse_id: 51, warehouse_name: 'Hàng DEGO' }), [RETURN_DEFECT])
     renderPage()

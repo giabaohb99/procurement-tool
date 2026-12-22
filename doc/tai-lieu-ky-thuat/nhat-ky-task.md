@@ -25734,3 +25734,14 @@ Kiểm: bài rà 6 đạt, 2 xfail; bài cụm 9, bất biến phạm vi và n�
 - Hộp chọn seri: đạt; cần sửa X1, xác nhận hay hủy phiếu xong danh sách seri còn cũ tới 30 giây. Hai điểm nhỏ X2, X3.
 Mã nguồn: test/backend/test_kho_ra_tien_trong_ky_vong_2_cr810.py, frontend-v2/src/modules/inventory/hooks/use-stock-docs.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài máy chủ có sẵn 21 đạt; bài rà 2 đạt, 1 xfail; giao diện: 368 bài thành phần, 769 bài màn, tiện ích và hook, thêm 3 ca đỏ đúng như mong đợi; typecheck 0, eslint 0.
+
+## bao-CR-810-ra-lai-hop-seri | Kiểm lại hộp chọn seri sau khi sửa X1, X2, X3
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** kiểm lại 2386e93db (làm mới seri sau ghi sổ, hỏi seri theo ngăn, ô Lô), cd4d40223 (hộp seri đứng yên) và 55382f1b6 (cảnh báo khi hủy phiếu kho). Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 18.
+- Cả ba bản đạt. Thêm hai ca kiểm ở mức cả trang: hộp chọn seri hỏi đúng ngăn sẽ lấy hàng khi phiếu chưa lưu và khi loại nhập xuất cần ngăn khác.
+- Còn chờ: bấm thử trên trình duyệt; cảnh báo khi hủy lần nhận hàng.
+Mã nguồn: frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: giao diện 371 bài thành phần, 791 bài màn, tiện ích và hook đạt; hai ca mới đạt; typecheck 0, eslint 0 lỗi.
