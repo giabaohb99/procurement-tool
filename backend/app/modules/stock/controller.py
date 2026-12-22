@@ -219,7 +219,8 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     """Danh sách phiếu kho của sổ kho sản xuất, có lọc và phân trang.
 
     Quyền `stock_doc.read`, trong phạm vi pháp nhân và người lập. Lọc: loại phiếu, trạng thái, công ty, loại nhập xuất, nhà
-    cung cấp, người lập (`created_by`), `warehouse_id` (kho xuất, kho nhận hoặc kho đến thật của phiếu gửi qua Đang vận chuyển), `date_from` / `date_to` theo ngày của phiếu, `q` tìm theo số phiếu,
+    cung cấp, người lập (`created_by`), `warehouse_id` (kho xuất, kho nhận hoặc kho đến thật của phiếu gửi qua Đang vận chuyển;
+    kho vật lý thì gồm mọi ngăn bên dưới, một ngăn thì chỉ ngăn đó), `date_from` / `date_to` theo ngày của phiếu, `q` tìm theo số phiếu,
     số chứng từ gốc, số hóa đơn, mã hoặc tên hàng ở dòng phiếu, `transfer_kind`. Không gửi `transfer_kind` thì ẩn phiếu *ghi nhận nội bộ* (D15), trừ loại *Xử lý xong* (lấy ra khỏi Lỗi, phase-02 mục 11.6); sổ vẫn có dòng.
     phase-02 (thẻ *Đang vận chuyển*): `dest_site_id` (phiếu có kho đến thuộc kho vật lý này), `transit_state` (`TransitState`,
     chỉ phiếu gửi; phần A mới lọc); `status=2` không kèm `transit_state` thì bỏ phiếu gửi còn hàng trên đường. Mỗi dòng có `transit_state`, `transit_days` (null ngoài phiếu gửi); `counts.in_transit` là số
@@ -237,8 +238,11 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     params = request.query_params
     warehouse_id = (params.get("warehouse_id") or "").strip()
     if warehouse_id.isdigit():
-        wid = int(warehouse_id)
-        query = query.filter(or_(StockDoc.warehouse_id == wid, StockDoc.to_warehouse_id == wid, StockDoc.dest_warehouse_id == wid))
+        from app.modules.catalog.warehouse_rules import get_descendant_ids
+
+        ids = get_descendant_ids(db, int(warehouse_id))
+        query = query.filter(or_(StockDoc.warehouse_id.in_(ids), StockDoc.to_warehouse_id.in_(ids),
+                                 StockDoc.dest_warehouse_id.in_(ids)))
     transit_state = (params.get("transit_state") or "").strip()
     if transit_state in ("1", "2"):
         moving = transit_service.in_transit_send_ids(db)
