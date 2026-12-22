@@ -113,6 +113,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## TEN-NGAN-TRAN-2212 | bao-CR-810 kho: phiếu và hộp xác nhận hiện tên kho, không hiện tên ngăn trần
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Phiếu nháp chuyển kho và hộp xác nhận từng ghi tên ngăn trần (ví dụ *Hàng DEGO*) thay cho tên kho, nên người đọc không biết hàng về kho nào. Nay ngăn Dùng được hiện tên kho; ngăn khác hiện *Kho › Ngăn*. Sửa ở: phiếu kho (kho đến, câu chờ nhận, bốn bước hàng đi đường), hộp xác nhận (cột Kho), thẻ xem lại phiếu, dải nhóm phiếu và cột Đang ở của màn Số seri.
+
+Người dùng không xem được kho đến trong danh mục thì lấy tên kho và loại ngăn do máy chủ trả (ebaac3c64). Giao diện đọc các trường `dest_warehouse_site_name`, `dest_warehouse_kind`, `to_warehouse_kind`, `warehouse_kind`; máy chủ cũ chưa trả thì giữ cách hiện cũ.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/warehouse-label.ts`, `utils/serial-display.ts`, `components/transit-steps.tsx`, `components/stock-doc-review-card.tsx`, `components/stock-doc-group-banner.tsx`, `pages/stock-doc-detail-page.tsx`.
+Kiểm: bài kiểm có ngăn tên *Hàng DEGO*; tsc, eslint và vitest phần Kho đạt.
+
+---
+
 ## bao-CR-810-soat-kho-1024 | Kho: cột Còn về khớp thẻ ĐMH đang về, khoảng hở giữa các khối, tiêu đề cột bị cắt
 - status: xong
 - date: 2026-12-22
