@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.18 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.19 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -23,6 +23,7 @@ Bản 0.18 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không ph�
 16. [Kiểm lại T5, T4 và máy chủ seri cụm 8](#16-kiểm-lại-t5-t4-và-máy-chủ-seri-cụm-8)
 17. [Máy chủ seri cụm 9: tra seri, lịch sử, nạp tồn đầu kỳ](#17-máy-chủ-seri-cụm-9-tra-seri-lịch-sử-nạp-tồn-đầu-kỳ)
 18. [Kiểm lại M1 và giao diện chọn seri](#18-kiểm-lại-m1-và-giao-diện-chọn-seri)
+19. [Bản in phiếu kho có số lô, hạn dùng](#19-bản-in-phiếu-kho-có-số-lô-hạn-dùng)
 
 ## 1. Phạm vi và cách rà
 
@@ -678,3 +679,31 @@ và bài kiểm.
 | V5, phần hủy phiếu kho (55382f1b6) | Cảnh báo máy chủ trả khi hủy được hiện, quá bốn câu thì gộp. Phần hủy lần nhận hàng còn chờ máy chủ |
 
 Còn lại ở X2, chấp nhận: kho cũ có nhiều ngăn cùng loại thì vẫn hỏi cả kho vật lý, nên có thể thấy seri ngăn Lỗi; dòng có ghi tên ngăn.
+
+## 19. Bản in phiếu kho có số lô, hạn dùng
+
+Rà 22/12, commit cea41b1d5. **Đúng cột, không lộ giá. Cần sửa P1 (hạn dùng chưa in ra được) và P2 (tràn lề phải); P3 nên sửa cùng lúc.**
+
+| Yêu cầu | Kết quả |
+|---|---|
+| Mẫu 6, 7 giữ cột *Số lô* khi trống | Đạt |
+| Mẫu khác, phiếu không lô: in như trước | Đạt, cột và cỡ chữ không đổi |
+| *Hạn dùng* chỉ hiện khi có dòng có hạn | Giao diện đúng; máy chủ chưa gửi, xem P1 |
+| Không in seri | Đạt, máy chủ không gửi seri |
+| Không lộ giá | Đạt ở mẫu 1, 4, 8: gửi bật *In giá* mà thiếu quyền thì trong câu trả lời không có số tiền nào |
+| Không tràn A4 | Chưa đạt ở vài tờ, xem P2 |
+
+**Cách đo khổ giấy:** dựng tờ in bằng đúng thành phần của trang in, in ra PDF A4 dọc bằng Chrome, đo mép phải. 24 trường hợp: mẫu 1, 5, 6, 7, 8; có và không
+lô; có và không đổi thương hiệu; mẫu 6 có và không giá. Mỗi tờ 24 dòng, tên hàng 120 ký tự, số lô 50 ký tự (trần của cột), thành tiền một dòng
+1.212.625.000.
+
+| # | Lỗi | Đề nghị |
+|---|---|---|
+| P1 (Agent 5) | `print_service` chỉ đọc số lô và ngày sản xuất của lô, dòng in không có `exp_date`: chưa phiếu nào in ra hạn dùng | Thêm `exp_date` vào `PrintLineOut` và chỗ đọc lô |
+| P2 (Agent 2) | Tờ 12 cột có lô vẫn dùng chữ lớn (ngưỡng thu nhỏ là 13): lấn lề phải 2 đến 7 mm ở mẫu 1, 7 có đổi thương hiệu, và tờ xuất mẫu 6 có giá. Tờ nhập mẫu 6 **không lô** lấn nặng hơn, lỗi có từ trước: có giá thì bảng chạy tới mép giấy kể cả khi không đổi thương hiệu, cột *Ghi chú* dễ mất khi in; không giá mà đổi thương hiệu thì lấn 6 mm | Hạ ngưỡng còn 12 và bỏ điều kiện *có lô*. Đã thử: cả 24 trường hợp nằm trong lề. Mẫu khác không có lô không tới 12 cột nên không đổi |
+| P3 (Agent 2, có từ trước) | Dòng cao bị cắt đôi ở chân trang: số lô nửa trang này nửa trang sau. Ô ký bị tách: chữ *Người lập* ở trang trước, tên người ở trang sau; có ca sinh một trang trắng | Thêm `break-inside: avoid` cho dòng của bảng và khối ô ký. Đã thử: không còn cắt đôi, không còn trang trắng |
+
+Tiêu đề bảng lặp lại ở mỗi trang: đạt.
+
+**Bài:** `test_kho_ra_ban_in_lo_cr810.py` năm ca (P1 đánh `xfail(strict=True)`). P2, P3 không viết được bài tự động vì bộ kiểm giao diện không dựng khổ giấy; sửa xong
+phải in thử lại. Chưa in ra máy in thật.

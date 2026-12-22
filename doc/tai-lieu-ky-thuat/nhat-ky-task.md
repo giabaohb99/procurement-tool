@@ -25768,3 +25768,15 @@ Kiểm: bài máy chủ có sẵn 21 đạt; bài rà 2 đạt, 1 xfail; giao di
 - Còn chờ: bấm thử trên trình duyệt; cảnh báo khi hủy lần nhận hàng.
 Mã nguồn: frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: giao diện 371 bài thành phần, 791 bài màn, tiện ích và hook đạt; hai ca mới đạt; typecheck 0, eslint 0 lỗi.
+
+## bao-CR-810-ra-ban-in-lo | Rà bản in phiếu kho có số lô, hạn dùng
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà cea41b1d5: cột Số lô, Hạn dùng, không lộ giá, không tràn khổ A4. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 19.
+- Đạt: mẫu 6, 7 giữ cột Số lô khi trống; mẫu khác không có lô in như trước; người không được xem giá không nhận số tiền nào; không in seri.
+- Cần sửa: P1 máy chủ chưa gửi hạn dùng nên chưa in ra được; P2 tờ 12 cột lấn lề phải, tờ nhập của bộ hai tờ chạy tới mép giấy; P3 dòng và ô ký bị cắt đôi khi sang trang.
+- Đã thử cách sửa P2, P3 trên bản in thử: hết lấn lề, hết cắt đôi.
+Mã nguồn: test/backend/test_kho_ra_ban_in_lo_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: in thử 24 trường hợp ra PDF A4 bằng Chrome; bài máy chủ 20 đạt, 1 xfail; bài giao diện bản in 54 đạt.
