@@ -54,6 +54,8 @@ def serialize_list(db: Session, access, pos: list) -> list[dict]:
     deliveries = db.query(PODelivery).filter(PODelivery.po_id.in_(ids)).all()
     companies = _company_names(db, {p.company_id for p in pos})
     by_code = {w.code: w for w in access.warehouses.values()}
+    used = {(row.warehouse_code or "").strip() for row in [*items, *deliveries]}
+    labels = warehouse_labels(db, {by_code[c].id for c in used if c in by_code})
     out = []
     for po in pos:
         lines = [it for it in items if it.po_id == po.id and it.progress_status != PROG_CANCELLED]
@@ -62,7 +64,10 @@ def serialize_list(db: Session, access, pos: list) -> list[dict]:
         codes = {(d.warehouse_code or "").strip() for d in dels} | {(it.warehouse_code or "").strip() for it in lines}
         mine = access.codes_of(access.keeper_ids(int(po.company_id or 0)))
         codes = {c for c in codes if c}
-        shown = sorted(c for c in codes if c in mine) or sorted(codes)
+        #  Mỗi tên một lần: mã kho vật lý và mã ngăn Dùng được của nó cùng ghi tên kho vật lý.
+        shown = {}
+        for c in sorted(c for c in codes if c in mine) or sorted(codes):
+            shown.setdefault(labels.get(by_code[c].id, "") if c in by_code else c, c)
         full = sum(1 for it in lines if _num(it.qty_order) > 0 and _num(it.qty_received) >= _num(it.qty_order))
         received = sum(_num(it.qty_received) for it in lines)
         state = (ReceiptState.FULL if lines and full == len(lines)
@@ -70,7 +75,7 @@ def serialize_list(db: Session, access, pos: list) -> list[dict]:
         out.append({"id": po.id, "code": po.code, "misa_code": po.misa_code, "supplier_code": po.supplier_code,
                     "supplier_name": po.supplier_name, "company_id": po.company_id,
                     "company_name": companies.get(po.company_id, ""), "order_date": po.order_date, "status": po.status,
-                    "warehouses": [{"code": c, "name": by_code[c].name if c in by_code else ""} for c in shown],
+                    "warehouses": [{"code": c, "name": name if c in by_code else ""} for name, c in shown.items()],
                     "next_promised_date": _next_promise(dels), "full_lines": full, "active_lines": len(lines),
                     "receipt_state": int(state)})
     return out

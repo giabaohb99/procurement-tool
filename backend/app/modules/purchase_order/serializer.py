@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.stock_codes import DELIVERY_SOURCE_LABELS
 from app.core.status_codes import (PO_DELIVERY_STATUS, PO_DOCUMENT_STATUS,
                                    PO_ITEM_LINE_STATUS, PO_PROGRESS_STATUS)
+from app.modules.catalog.warehouse_rules import warehouse_label, warehouse_labels
 from app.modules.payable.model import Payable
 
 from . import service
@@ -465,10 +466,11 @@ def _out_print(db: Session, po: PurchaseOrder) -> dict:
         if wcode:
             break
     wh = service.warehouse_by_code(db, wcode) if wcode else None
-    data["warehouse"] = {"code": wh.code, "name": wh.name, "address": wh.address} if wh else {}
+    data["warehouse"] = {"code": wh.code, "name": warehouse_label(db, wh), "address": wh.address} if wh else {}
     # Map mã kho -> tên kho (cho cột "Tên kho nhập" của Đơn mua hàng)
     codes = {it.get("warehouse_code") for it in data["items"] if it.get("warehouse_code")}
     codes |= {d.get("warehouse_code") for it in data["items"] for d in it["deliveries"] if d.get("warehouse_code")}
     whs = service.warehouses_by_codes(db, list(codes)) if codes else []
-    data["wh_names"] = {w.code: w.name for w in whs}
+    labels = warehouse_labels(db, [w.id for w in whs])
+    data["wh_names"] = {w.code: labels.get(w.id, w.name) for w in whs}
     return data

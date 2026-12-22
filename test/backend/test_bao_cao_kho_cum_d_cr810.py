@@ -246,11 +246,13 @@ def test_kb03_gop_theo_ma_misa_hai_ma_trong_khong_gop(env, client_as):
     data = _report(client_as(env.viewer), "KB03", group_by="misa", date_from=str(days_ago(10)))
     assert "brand_name" not in {c["key"] for c in data["columns"]}
     rows = {r["warehouse_name"]: r for r in data["items"]}
-    assert set(rows) == {"KHO_NM", f"{env.tm_subs['TM1'].name} (chưa có mã Misa)", f"{env.tm_subs['TM2'].name} (chưa có mã Misa)",
-                         "Hàng đang đi đường (chưa có mã Misa)"}
+    #  Tên kho như mọi báo cáo (22/12): ngăn Dùng được ghi tên kho vật lý, ngăn khác kèm tên ngăn, kho một ngăn ghi tên kho.
+    #  TM1, TM2 của dữ liệu mẫu cùng là ngăn Dùng được (nay mỗi kho chỉ được một) nên hai dòng cùng tên.
+    trading = "Kho thương mại (chưa có mã Misa)"
+    assert sorted(r["warehouse_name"] for r in data["items"]) == ["KHO_NM", trading, trading, "Đang vận chuyển (chưa có mã Misa)"]
     assert _parts(rows["KHO_NM"], "transfer_in", "transfer_out", "closing") == (D("0"), D("20"), D("70"))
     #  TM1, TM2 cùng trống mã: không coi là trùng, phiếu chuyển giữa hai kho vẫn hiện.
-    assert _parts(rows[f"{env.tm_subs['TM1'].name} (chưa có mã Misa)"], "transfer_out", "closing") == (D("5"), D("15"))
+    assert (D("5"), D("15")) in [_parts(r, "transfer_out", "closing") for r in data["items"] if r["warehouse_name"] == trading]
 
 
 def test_kb14_bo_phieu_chuyen_trong_cung_kho_vat_ly(env, client_as):

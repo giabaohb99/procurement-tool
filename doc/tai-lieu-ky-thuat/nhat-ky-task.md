@@ -113,6 +113,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## HDSD-SERI-2212 | bao-CR-810 kho: bài hướng dẫn Số seri trên Trung tâm trợ giúp
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Thêm bài *Kho — Số seri: ghi lúc nhận, chọn lúc xuất, tra đang ở đâu* vào cây bài Kho, đứng sau bài ô Lô. Bài nói rõ seri không bắt buộc, và gồm: hộp nhập seri (dán, quét, dải số), ghi seri lúc nhận hàng, chọn seri khi xuất hoặc chuyển ngăn, máy lấy lô theo seri kèm ví dụ số, bảng cảnh báo nào bấm tiếp được, tra ở màn Số seri, hủy phiếu thì seri về đâu. Số và mã trong ví dụ là giả.
+
+Bài nhận hàng, lập phiếu, dòng hàng, sửa sai và ô Lô có liên kết sang bài này; bài mới liên kết ngược lại (trừ bài dòng hàng). Tài liệu chức năng 09 lên bản 0.3 với mục 19, cùng nội dung với bài.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py`; tài liệu `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
+Kiểm: chạy thử ở local 20 bài, đã lùi giao dịch nên không ghi gì; liên kết và tiêu đề đạt; `kiem_tai_lieu` không lỗi mới.
+Còn lại: chụp ảnh sau khi dựng dev; chạy seed trên dev.
+
+---
+
 ## KHO-CHU-2212 | bao-CR-810 kho: bỏ chữ lặp trong cảnh báo, nút đóng của hộp hủy ghi Đóng
 - status: xong
 - date: 2026-12-22
@@ -272,14 +288,14 @@ Commit: đẩy erp-v2 ngày 22/12/2026.
 
 ---
 
-## bao-CR-810-kb08-ten-kho | Báo cáo Tồn tại nơi gia công: cột Kho ghi đúng tên kho
+## bao-CR-810-kb08-ten-kho | Ghi tên kho vật lý ở mọi chỗ người dùng đọc, không ghi tên ngăn trần
 - status: xong
 - date: 2026-12-22
 - pic: NSU209
 - tag: Kho
 
-Báo cáo Tồn tại nơi gia công (KB08) ghi *Hàng DEGO* ở cột Kho cho mọi nơi gia công nên người xem không biết là kho nào. Nay báo cáo ghi tên kho vật lý, ngăn khác thì kèm tên ngăn, giống các báo cáo khác. Kiểu gom theo mã và tệp Excel xuất ra cũng vậy. Chưa thử trên dev.
-Mã nguồn: backend/app/modules/stock/report_service.py; test/backend/test_soat_bao_cao_kho_cr810.py.
+Báo cáo Tồn tại nơi gia công (KB08) ghi *Hàng DEGO* ở cột Kho cho mọi nơi gia công nên người xem không biết là kho nào. Nay báo cáo ghi tên kho vật lý, ngăn khác thì kèm tên ngăn, giống các báo cáo khác. Kiểu gom theo mã và tệp Excel xuất ra cũng vậy. Cùng lỗi đó được sửa ở cột Kho nhận của danh sách Nhận hàng (tên trùng chỉ ghi một lần), thông báo phiếu kho, câu nhắc khác kho với đơn mua hàng, lần nhận trên đơn mua hàng, bản in đơn mua hàng, báo cáo nhập xuất tồn gộp theo mã Misa và báo cáo nạp tồn đầu kỳ. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/report_service.py, notify_service.py, rules.py, po_receipt_sync.py, opening_import.py; backend/app/modules/goods_receipt/receiving_serializer.py; backend/app/modules/purchase_order/serializer.py; test/backend/test_ten_kho_vat_ly_cr810.py.
 Commit: đẩy erp-v2 ngày 22/12/2026.
 
 ---

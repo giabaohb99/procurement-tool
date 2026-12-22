@@ -220,32 +220,29 @@ def _warehouse_labels(db: Session, ids) -> dict[int, str]:
     """Tên kho để hiện: kho con của kho vật lý ghi kèm tên kho vật lý (*Dego Cần Thơ › Lỗi*), vì các kho vật lý dùng chung
     tên kho con theo mẫu. Ngăn Dùng được của kho vật lý thường ghi tên kho vật lý (*Dego Cần Thơ*), cùng luật
     `warehouse_rules.warehouse_labels` (plan 261216 rút gọn kho con mục 3.4, 3.6)."""
-    from app.core.stock_codes import SYSTEM_SITE_TYPES
-
     from .warehouse_tree import load_tree
 
     ids = {i for i in ids if i}
     if not ids:
         return {}
     tree = load_tree(db)
-    out = {}
-    for wid in ids:
-        warehouse = tree.by_id.get(wid)
-        if warehouse is None:
-            continue
-        site = tree.site_of(wid)
-        if site is None or site.id == wid:
-            out[wid] = warehouse.name
-        elif (int(warehouse.sub_kind or 0) == int(SubWarehouseKind.USABLE)
-              and int(site.warehouse_type or 0) not in SYSTEM_SITE_TYPES):
-            out[wid] = site.name
-        elif len(tree.sub_ids(site.id)) <= 1:
-            #  Kho chỉ có một ngăn (Đang vận chuyển chỉ có Hàng đang đi đường): ghi tên kho, không ghép tên ngăn cho gọn
-            #  (soát báo cáo kho 21/12: ô dài tràn cột).
-            out[wid] = site.name
-        else:
-            out[wid] = f"{site.name} › {warehouse.name}"
-    return out
+    return {wid: _label_in_tree(tree, wid) for wid in ids if wid in tree.by_id}
+
+
+def _label_in_tree(tree, wid: int) -> str:
+    """Tên một kho theo luật của `_warehouse_labels`, dùng khi đã có cây kho."""
+    from app.core.stock_codes import SYSTEM_SITE_TYPES
+
+    warehouse, site = tree.by_id[wid], tree.site_of(wid)
+    if site is None or site.id == wid:
+        return warehouse.name
+    if int(warehouse.sub_kind or 0) == int(SubWarehouseKind.USABLE) and int(site.warehouse_type or 0) not in SYSTEM_SITE_TYPES:
+        return site.name
+    if len(tree.sub_ids(site.id)) <= 1:
+        #  Kho chỉ có một ngăn (Đang vận chuyển chỉ có Hàng đang đi đường): ghi tên kho, không ghép tên ngăn cho gọn
+        #  (soát báo cáo kho 21/12: ô dài tràn cột).
+        return site.name
+    return f"{site.name} › {warehouse.name}"
 
 
 def _site_map(db: Session, ids) -> dict[int, int]:
@@ -361,7 +358,7 @@ def _movement_group_of(tree, mode: str):
         if warehouse_id in cache:
             return cache[warehouse_id]
         warehouse = tree.by_id.get(warehouse_id) if warehouse_id else None
-        name = warehouse.name if warehouse is not None else ""
+        name = _label_in_tree(tree, warehouse_id) if warehouse is not None else ""
         if mode == "site":
             located = column_of(tree, warehouse_id) if warehouse is not None else None
             out = (("site", located[0].id), located[0].name) if located else (("warehouse", warehouse_id), name)
