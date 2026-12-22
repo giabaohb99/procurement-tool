@@ -879,6 +879,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-857-nhan-ton-ma-dich-vu | Sản xuất: mã phí, dịch vụ không còn hiện nhãn Hết hàng
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trang chi tiết của mã phí, dịch vụ và mã đã tắt theo dõi tồn trước đây hiện nhãn **Hết hàng**, dù các mã này không bao giờ vào sổ kho. Nay nhãn đó không hiện nữa; nếu mã còn tồn cũ thì số tồn vẫn hiện để xử lý. Màn **Định mức** trên điện thoại cũng dùng nút lọc hình phễu giống màn Sản phẩm, và số bản ghi không còn chớp mất khi tải lại.
+Mã nguồn: `frontend-v2/src/modules/production/components/product-stock-chips.tsx`, `frontend-v2/src/modules/production/utils/product-stock.ts`, `frontend-v2/src/modules/production/components/bom-list-table.tsx`
+Kiểm: bài kiểm phân hệ Sản xuất, typecheck và eslint.
+
 ## duoc-CR-856-thanh-cong-cu-dien-thoai-hai-hang | Giao diện: thanh công cụ danh sách trên điện thoại gọn còn hai hàng
 - status: xong
 - date: 2026-12-22

@@ -35,10 +35,10 @@ const row = (patch: Record<string, unknown> = {}) => ({
   ...patch,
 })
 
-const renderChips = () =>
+const renderChips = (tracksStock?: boolean) =>
   render(
     <MemoryRouter>
-      <ProductStockChips productId={7} />
+      <ProductStockChips productId={7} tracksStock={tracksStock} />
     </MemoryRouter>,
   )
 
@@ -113,6 +113,17 @@ describe('ProductStockChips', () => {
     state.isError = true
     const { container } = renderChips()
     expect(container).toBeEmptyDOMElement()
+  })
+
+  //  duoc-CR-857: phí, dịch vụ không bao giờ vào sổ kho nên "Hết hàng" là nói sai; tồn cũ còn sót thì vẫn phải thấy.
+  it('never says "Hết hàng" for a code the ledger does not track, but still shows leftover stock', () => {
+    state.data = { items: [], total: 0 }
+    const { container, unmount } = renderChips(false)
+    expect(container).toBeEmptyDOMElement()
+    unmount()
+    state.data = { items: [row()], total: 1 }
+    renderChips(false)
+    expect(screen.getByRole('link', { name: /Tồn dùng được: 10 chai/ })).toBeInTheDocument()
   })
 
   it('shows "Tồn dùng được: 0" (not "Hết hàng") when stock exists but none of it is usable yet', () => {
