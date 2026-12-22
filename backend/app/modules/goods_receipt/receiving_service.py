@@ -254,7 +254,7 @@ def warehouse_row(access: Access, w: Warehouse, subs: list[Warehouse] | None = N
     parent = access.warehouses.get(w.parent_id) if w.parent_id else None
     row = {"id": w.id, "code": w.code, "name": w.name, "is_defect": bool(w.is_defect), "parent_id": w.parent_id,
            "parent_name": parent.name if parent else "", "uses_stock_ledger": bool(w.uses_stock_ledger),
-           "company_id": w.company_id, "is_site": subs is not None, "sub_kind": int(w.sub_kind or 0), "subs": []}
+           "company_id": w.company_id, "warehouse_type": int(w.warehouse_type or 0), "is_site": subs is not None, "sub_kind": int(w.sub_kind or 0), "subs": []}
     if subs is not None:
         row["subs"] = [warehouse_row(access, sub) for sub in subs]
         row["uses_stock_ledger"] = any(sub.uses_stock_ledger for sub in subs)

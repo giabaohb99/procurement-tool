@@ -1,6 +1,6 @@
 """bao-CR-810 — Rà độc lập bản sửa V1–V6, W1, W2 (biên bản doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 20).
 
-Bài `xfail(strict)` là lỗi chưa sửa: sửa xong gỡ dấu.
+Y2, Y3 đã sửa cùng ngày nên đã gỡ dấu `xfail`.
 """
 from decimal import Decimal as D
 
@@ -10,9 +10,6 @@ from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng n
 from kho_factory import CHECKER, assert_balance_matches_ledger, cancel, make_doc, post
 from test_kho_seri_cum_8_cr810 import IN_STOCK, NOT_IN, OUT, _book, _in, _lines, _lot, _out, _serial_warnings, _update, env  # noqa: F401
 from test_kho_seri_ra_ma_cum_8_cr810 import _brand, _more
-
-
-Y3 = "Y3: ô số dạng 24001.0 (tệp xuất từ Google Sheets) thành seri 24001.0"
 
 
 def _payload(env, doc, change=None):  # noqa: F811
@@ -239,9 +236,8 @@ def test_khoang_trang_dinh_lien_so_nhu_khoang_trang_thuong():
 
 # ── W2: tệp tồn ban đầu ──────────────────────────────────────────────────────────────────────────────
 
-@pytest.mark.parametrize("cell,ok", [(24001, True),
-                                     pytest.param(24001.0, True, marks=pytest.mark.xfail(strict=True, reason=Y3)),
-                                      (999_999_999_999_999, True), (10 ** 15, False),
+@pytest.mark.parametrize("cell,ok", [(24001, True), (24001.0, True),
+                                     (999_999_999_999_999, True), (10 ** 15, False),
                                      (1.23456789012346e17, False), ("123456789012345678", True), ("0024001", True), (None, True)])
 def test_o_seri_kieu_so_qua_dai_thi_bao_loi(cell, ok):
     import importlib
@@ -252,3 +248,11 @@ def test_o_seri_kieu_so_qua_dai_thi_bao_loi(cell, ok):
     assert (not error) is ok, out
     if ok and cell is not None:
         assert "." not in str(text) and "e" not in str(text).lower()
+
+
+@pytest.mark.parametrize("cell,text", [(24001.0, "24001"), (24001, "24001"), ("24001.0", "24001.0"), ("0024001", "0024001"),
+                                       (24001.5, "24001.5"), (0.0, "0")])
+def test_o_seri_so_nguyen_bo_phan_thap_phan_chu_giu_nguyen(cell, text):
+    import importlib
+
+    assert importlib.import_module("scripts.import_stock_opening")._serial_cell(cell) == (text, "")

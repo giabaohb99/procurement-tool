@@ -272,13 +272,25 @@ Commit: đẩy erp-v2 ngày 22/12/2026.
 
 ---
 
+## bao-CR-810-kb08-ten-kho | Báo cáo Tồn tại nơi gia công: cột Kho ghi đúng tên kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Báo cáo Tồn tại nơi gia công (KB08) ghi *Hàng DEGO* ở cột Kho cho mọi nơi gia công nên người xem không biết là kho nào. Nay báo cáo ghi tên kho vật lý, ngăn khác thì kèm tên ngăn, giống các báo cáo khác. Kiểu gom theo mã và tệp Excel xuất ra cũng vậy. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/report_service.py; test/backend/test_soat_bao_cao_kho_cr810.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
+
+---
+
 ## bao-CR-810-seri-sua-sau-ra | Seri: sửa tám điểm sau khi rà máy chủ cụm 8, 9
 - status: xong
 - date: 2026-12-22
 - pic: NSU209
 - tag: Kho
 
-Sửa theo biên bản `261221-ra-ma-lo-cum-a-b.md` mục 16, 17. (V1) Ghi một seri không còn làm phiếu đủ tồn bị chặn: mỗi lô chỉ lấy đúng số seri của nó, phần còn lại chia theo hạn. (V2) Sửa số nhận rồi hủy phiếu xuất thì seri về *Trong kho*, trước đây về *Chưa nhập*. (V3) Bỏ ký tự ẩn khi chép từ web, trước đây xác nhận báo 409 mãi. (V4) *Thực xuất* giảm xuống dưới số seri thì nhắc. (V5) Hủy lần nhận và hủy cả nhóm phiếu trả cảnh báo seri đã đi tiếp. (V6) Xóa hết seri thì máy chọn lại lô theo hạn. (W1) Chữ dán có dấu phẩy thì giữ khoảng trắng trong số seri. (W2) Ô seri dạng số quá 15 chữ số thì cả dòng không nạp, kèm cách sửa tệp. Kèm hạn dùng của lô ở dữ liệu trang in. Thêm cùng ngày: dòng mà không số seri nào có trong sổ thì máy chia lô theo hạn và chỉ nhắc, trước đây để trống lô nên có thể bị chặn dù kho còn hàng. Số seri mà lô của nó đã xuất hết cũng vậy: máy lấy lô khác còn hàng và nhắc khác lô. Chưa thử trên dev.
+Sửa theo biên bản `261221-ra-ma-lo-cum-a-b.md` mục 16, 17. (V1) Ghi một seri không còn làm phiếu đủ tồn bị chặn: mỗi lô chỉ lấy đúng số seri của nó, phần còn lại chia theo hạn. (V2) Sửa số nhận rồi hủy phiếu xuất thì seri về *Trong kho*, trước đây về *Chưa nhập*. (V3) Bỏ ký tự ẩn khi chép từ web, trước đây xác nhận báo 409 mãi. (V4) *Thực xuất* giảm xuống dưới số seri thì nhắc. (V5) Hủy lần nhận và hủy cả nhóm phiếu trả cảnh báo seri đã đi tiếp. (V6) Xóa hết seri thì máy chọn lại lô theo hạn. (W1) Chữ dán có dấu phẩy thì giữ khoảng trắng trong số seri. (W2) Ô seri dạng số quá 15 chữ số thì cả dòng không nạp, kèm cách sửa tệp. Kèm hạn dùng của lô ở dữ liệu trang in. Thêm cùng ngày: dòng mà không số seri nào có trong sổ thì máy chia lô theo hạn và chỉ nhắc, trước đây để trống lô nên có thể bị chặn dù kho còn hàng. Số seri mà lô của nó đã xuất hết cũng vậy: máy lấy lô khác còn hàng và nhắc khác lô. Tệp tồn đầu kỳ có ô số seri dạng 24001.0 thì đọc thành 24001. Chưa thử trên dev.
 Mã nguồn: backend/app/modules/stock/lot_service.py, serial_service.py, serial_posting.py, posting_service.py, doc_service.py, opening_import.py, print_service.py; backend/app/modules/goods_receipt/receiving_service.py; backend/scripts/import_stock_opening.py.
 Commit: đẩy erp-v2 ngày 22/12/2026.
 
