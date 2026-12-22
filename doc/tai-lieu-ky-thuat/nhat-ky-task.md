@@ -749,9 +749,9 @@ Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 - pic: NSU231
 - tag: Được
 
-Màn **Nhà cung cấp** của phân hệ Sản xuất trên điện thoại trước vẫn là bảng nhiều cột phải cuộn ngang. Nay mỗi nhà cung cấp là một thẻ: tên viết tắt, trạng thái giao dịch, tên pháp lý, nhãn vai trò và nơi gia công, các thông tin mã số thuế, VAT, người liên hệ, điện thoại, hình thức thanh toán, địa chỉ; thông tin nào trống thì không hiện. Thanh công cụ gọn và nút sắp xếp giống màn Sản phẩm. Màn trên máy tính giữ nguyên.
-Mã nguồn: `frontend-v2/src/modules/production/components/supplier-list-card.tsx`, `frontend-v2/src/modules/production/components/list-card-parts.tsx`, `frontend-v2/src/modules/production/config/supplier-crud.tsx`
-Kiểm: bài kiểm phân hệ Sản xuất của giao diện qua hết, typecheck và eslint sạch, soát ảnh khổ điện thoại trên local.
+Màn **Nhà cung cấp** của phân hệ Sản xuất trên điện thoại trước vẫn là bảng nhiều cột phải cuộn ngang. Nay mỗi nhà cung cấp là một thẻ gọn: tên viết tắt kèm nhãn khi là nơi gia công, đơn vị vận chuyển, nhà máy nội bộ hay đã ngừng giao dịch; tên pháp lý; một dòng VAT, hình thức thanh toán, mã số thuế; một dòng người liên hệ và điện thoại; địa chỉ. Dòng nào trống thì không hiện. Bản thẻ đầu bị chê rườm nên đã làm gọn lại. Thanh công cụ gọn và nút sắp xếp giống màn Sản phẩm; màn trên máy tính giữ nguyên.
+Mã nguồn: `frontend-v2/src/modules/production/components/supplier-list-card.tsx`, `frontend-v2/src/modules/production/config/supplier-crud.tsx`
+Kiểm: bài kiểm phân hệ Sản xuất của giao diện qua 829/829, typecheck và eslint sạch, soát ảnh khổ điện thoại trên local.
 
 ## duoc-CR-854-trang-ma-noi-kho | Sản xuất: trang mã sản phẩm nối với phần Kho (tồn, lô, hạn dùng)
 - status: xong
