@@ -45,9 +45,9 @@ export function CrudMobileAddButton({ label, onClick }: { label: string; onClick
 /**
  * Thanh công cụ GỌN của màn CRUD ở khổ điện thoại — xem `CrudConfig.mobileToolbar` (duoc-CR-833).
  *
- * Bốn tầng cách đều 8px: (1) ô tìm + nút Thêm cao 40px, (2) Bộ lọc · Sắp xếp rộng theo nội dung cao 36px, Làm mới vuông 36px bên phải, (3) chip các bộ lọc
- * đang bật, (4) dòng "N bản ghi". Nút nào đang có hiệu lực (có lọc, đang xếp)
- * tự tô màu chính.
+ * Hai tầng (duoc-CR-856, thay bản ba tầng của duoc-CR-833): (1) ô tìm + nút Thêm cùng cao; (2) "N bản ghi" bên trái, cụm Bộ lọc ·
+ * Sắp xếp · nút phụ · Tải lại cùng cao 32px bên phải; rồi dải chip các bộ lọc đang bật (chỉ khi có). Nút nào đang có hiệu lực
+ * (có lọc, đang xếp) tự tô màu chính.
  */
 export function CrudMobileToolbar<T>({
   search,
@@ -80,7 +80,7 @@ export function CrudMobileToolbar<T>({
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       {(search || addButton) && (
         <div className="flex items-center gap-2">
           {search}
@@ -88,31 +88,40 @@ export function CrudMobileToolbar<T>({
         </div>
       )}
 
-      <div className="flex items-center gap-2">
-        {filterButton}
-        <DataTableMobileSort
-          labelled
-          columns={columns}
-          sortBy={sortBy}
-          sortDir={sortDir}
-          onSortChange={(by, dir) => {
-            trackUiAction(UI_ACTION_CODE.SORT_CHANGE)
-            onSortChange(by, dir)
-          }}
-        />
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-        {extraButton}
-        <Button
-          variant="outline"
-          size="icon"
-          className="size-8 shrink-0"
-          disabled={refreshing}
-          aria-label="Tải lại dữ liệu"
-          title="Tải lại dữ liệu"
-          onClick={handleRefresh}
-        >
-          <RotateCw className={cn('size-3.5', refreshing && 'animate-spin')} aria-hidden />
-        </Button>
+      {/*  Hàng 2 (anh Được 22/12/2026 chê bản ba hàng rời rạc): số bản ghi bên trái, cụm Bộ lọc · Sắp xếp · phụ · Tải lại cùng
+           cao 32px bên phải. Thiếu chỗ thì cụm nút xuống dòng bám phải, số bản ghi giữ bên trái. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+        <p className="mr-auto min-w-0 text-xs text-muted-foreground" aria-live="polite">
+          {!loading && total !== undefined && (
+            <>
+              <span className="font-medium text-foreground tabular-nums">{total.toLocaleString('vi-VN')}</span> {unitLabel}
+            </>
+          )}
+        </p>
+        <div className="flex min-w-0 items-center gap-1.5">
+          {filterButton}
+          <DataTableMobileSort
+            labelled
+            columns={columns}
+            sortBy={sortBy}
+            sortDir={sortDir}
+            onSortChange={(by, dir) => {
+              trackUiAction(UI_ACTION_CODE.SORT_CHANGE)
+              onSortChange(by, dir)
+            }}
+          />
+          {extraButton}
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-8 shrink-0"
+            disabled={refreshing}
+            aria-label="Tải lại dữ liệu"
+            title="Tải lại dữ liệu"
+            onClick={handleRefresh}
+          >
+            <RotateCw className={cn('size-3.5', refreshing && 'animate-spin')} aria-hidden />
+          </Button>
         </div>
       </div>
 
@@ -122,12 +131,6 @@ export function CrudMobileToolbar<T>({
         onClearQuick={onClearQuick}
         onClearAll={onClearAll}
       />
-
-      {!loading && total !== undefined && (
-        <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">{total.toLocaleString('vi-VN')}</span> {unitLabel}
-        </p>
-      )}
     </div>
   )
 }

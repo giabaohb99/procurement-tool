@@ -126,6 +126,31 @@ Deploy: chưa lên dev; dựng xong cần chạy lại seed HDSD Kho và nạp l
 
 ---
 
+## bao-CR-810-canh-bao-khi-huy | Phiếu kho: hiện cảnh báo của máy chủ sau khi hủy phiếu
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hủy phiếu có số seri đã đi tiếp bằng phiếu sau thì máy chủ trả cảnh báo, nhưng màn chỉ báo **Đã hủy phiếu**. Nay cảnh báo hiện ngay sau khi hủy, giữ 12 giây; nhiều hơn bốn câu thì hiện ba câu đầu và ghi còn bao nhiêu. Câu nhắc sau khi lưu phiếu dùng chung cách hiện này.
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/server-notes.ts`, `frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 39 tệp, 521 bài đạt.
+Còn lại: hủy lần nhận hàng ở màn **Nhận hàng**, chờ máy chủ trả cảnh báo.
+
+---
+
+## bao-CR-810-loc-man-so-seri | Màn Số seri: lọc theo mã hàng và kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Thử trên dev thấy gõ mã hàng vào ô tìm ra trống, dễ tưởng mã chưa có seri, vì ô đó chỉ tìm số seri. Màn nay có thêm ô lọc **Mã hàng** và **Kho** (chọn kho vật lý thì gồm mọi kho con), giữ trên đường dẫn để gửi cho người khác. Tìm không ra thì câu báo chỉ sang ô **Mã hàng**. Mục **Tất cả** của ô trạng thái đổi thành **Trong kho và đã ra**, vì máy chủ không trả số **Chưa nhập** khi không chọn trạng thái.
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-serial-list-page.tsx`, `stock-serial-list-page.test.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 39 tệp, 521 bài đạt.
+
+---
+
 ## bao-CR-810-luu-seri-mat-chu-dan | Hộp số seri: bấm Lưu seri không còn làm mất chữ vừa dán
 - status: xong
 - date: 2026-12-22
@@ -791,6 +816,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 **Hướng dẫn 06** sửa phần lập phiếu chuyển, chuyển trong một kho, chuyển chờ hủy, câu hay hỏi theo ô chọn kho mới. Kế hoạch ô chọn kho theo kho vật lý chuyển trạng thái xong; luật cho người viết mã rút sang thiết kế phần mềm mục 11.
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
+## duoc-CR-856-thanh-cong-cu-dien-thoai-hai-hang | Giao diện: thanh công cụ danh sách trên điện thoại gọn còn hai hàng
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Thanh công cụ của màn danh sách khi xem trên điện thoại trước có ba hàng rời rạc, nút cao thấp lệch nhau. Nay còn hai hàng: hàng trên là ô tìm và nút **Thêm**; hàng dưới ghi số bản ghi bên trái, cụm nút cùng cỡ bên phải gồm nút lọc hình phễu (có chấm khi đang lọc), **Sắp xếp**, nút phụ như Xuất Excel và **Tải lại**. Các bộ lọc đang bật hiện thành dải nhãn bên dưới. Áp cho màn Sản phẩm và màn Nhà cung cấp của phân hệ Sản xuất.
+Mã nguồn: `frontend-v2/src/shared/crud/crud-mobile-toolbar.tsx`, `frontend-v2/src/shared/crud/crud-list-page.tsx`
+Kiểm: bài kiểm lớp CRUD dùng chung và phân hệ Sản xuất qua 947/947, typecheck và eslint sạch, soát ảnh khổ điện thoại trên local.
 
 ## duoc-CR-855-the-nha-cung-cap-dien-thoai | Sản xuất: màn Nhà cung cấp hiện thẻ trên điện thoại
 - status: xong
