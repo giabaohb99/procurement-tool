@@ -620,6 +620,13 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
         raise HTTPException(400, f"Tổng số các lô {_fmt(lot_total)} vượt số nhận {_fmt(qty)}")
     if lots and not uses_ledger:
         warnings.append("Kho chưa bật sổ hoặc mã không quản tồn: số lô không được lưu")
+    try:
+        serial_parts = _serial_parts(data, lots, qty)
+    except HTTPException:
+        db.rollback()
+        raise
+    if any(serial_parts.values()) and not uses_ledger:
+        warnings.append("Kho chưa bật sổ hoặc mã không quản tồn: số seri không được lưu")     # N4 hợp đồng seri
     if delivery is None:
         normal = normal_sub or po_receipt_sync.normal_warehouse_of(db, warehouse)
         delivery = PODelivery(po_id=po.id, po_item_id=item.id, delivery_no=_next_delivery_no(db, item.id),
@@ -650,7 +657,7 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
 
     delivery_id, delivery_no = delivery.id, delivery.delivery_no
     db.commit()                                     # bước 1 xong: lần giao mới, kết quả kiểm
-    parts = _lot_parts(db, po, item, lots, qty, user.id)     # bước 1b: tìm hoặc tạo lô, giao dịch ngắn riêng (08 mục 4, 5)
+    parts = _lot_parts(db, po, item, lots, qty, user.id, serial_parts)     # bước 1b: tìm hoặc tạo lô, giao dịch ngắn riêng (08 mục 4, 5)
     try:
         doc = _create_receipt_doc(db, po, item, delivery, warehouse, qty, when, po_unit, factor if plan["needs_factor"] else None,
                                   user.id, parts=parts)
@@ -704,13 +711,45 @@ def _post(db: Session, doc_id: int, actor_id: int):
     return posting_service.post_stock_doc(db, doc_id, actor_id, acknowledged=True, enforce_maker_checker=False, may_backdate=True)
 
 
-def _lot_parts(db: Session, po, item, lots: list, qty: Decimal, actor_id: int) -> list[tuple[int | None, Decimal]]:
+def _is_named(lot) -> bool:
+    from app.modules.stock import lot_service
+
+    return bool(lot_service.normalize_lot_no(lot.lot_no) or getattr(lot, "_lot_id", None))
+
+
+def _serial_parts(data, lots: list, qty: Decimal) -> dict[int | None, list[str]]:
+    """Seri của lần nhận theo phần (hợp đồng seri mục 2): khóa là thứ tự của lô có số trong `lots`, `None` là phần không lô
+    (seri cấp lần nhận cộng seri của các lô để trống số lô). Chuẩn hóa, kiểm trần 80 ký tự, 5.000 số một phần, 20.000 số một lần
+    nhận (P5). Phần không lô không còn số mà vẫn có seri: 400, để seri không mất lặng lẽ."""
+    from app.modules.stock import serial_service
+
+    named = [lot for lot in lots if _is_named(lot)]
+    out: dict[int | None, list[str]] = {}
+    for index, lot in enumerate(named):
+        out[index] = serial_service.clean_line_serials(lot.serial_nos, f"Lô {lot.lot_no}".strip())
+    loose = list(getattr(data, "serial_nos", None) or [])
+    for lot in lots:
+        if not _is_named(lot):
+            loose.extend(lot.serial_nos or [])
+    out[None] = serial_service.clean_line_serials(loose, "Phần không lô")
+    total = sum(len(v) for v in out.values())
+    if total > serial_service.MAX_SERIALS_PER_DOC:
+        raise HTTPException(422, f"Lần nhận có {total} số seri, quá {serial_service.MAX_SERIALS_PER_DOC} số một lần nhận")
+    if out[None] and named and qty - sum((_dec(lot.qty) for lot in named), ZERO) <= 0:
+        raise HTTPException(400, "Lần nhận không còn phần không lô: ghi seri vào từng lô")
+    return out
+
+
+def _lot_parts(db: Session, po, item, lots: list, qty: Decimal, actor_id: int,
+               serial_parts: dict[int | None, list[str]] | None = None) -> list[tuple[int | None, Decimal, list[str]]]:
     """Chia lần nhận theo lô (08 mục 5): mỗi lô có số là một phần, số lô trống và phần chưa gán lô gộp thành một phần không lô
-    đứng cuối. Lô tạo bằng `ensure_lots` (TỰ COMMIT, giao dịch ngắn riêng). Nơi làm ra lô là nhà cung cấp của ĐMH."""
+    đứng cuối. Lô tạo bằng `ensure_lots` (TỰ COMMIT, giao dịch ngắn riêng). Nơi làm ra lô là nhà cung cấp của ĐMH. Mỗi phần mang
+    seri của nó (`serial_parts`, khóa như `_serial_parts`)."""
     from app.modules.stock import lot_service
     from app.modules.supplier.model import Supplier
 
-    named = [lot for lot in lots if lot_service.normalize_lot_no(lot.lot_no) or getattr(lot, "_lot_id", None)]
+    serial_parts = serial_parts or {}
+    named = [lot for lot in lots if _is_named(lot)]
     #  Lô máy đã biết id (sửa số nhận chép từ dòng cũ) dùng thẳng: nơi làm ra của lô có thể đã sửa ở KB05 (R4).
     ids = {i: lot._lot_id for i, lot in enumerate(named) if getattr(lot, "_lot_id", None)}
     fresh = [lot for i, lot in enumerate(named) if i not in ids]
@@ -721,20 +760,23 @@ def _lot_parts(db: Session, po, item, lots: list, qty: Decimal, actor_id: int) -
                        if po.supplier_code else None)
         found = iter(lot_service.ensure_lots(db, product, supplier_id, [
             {"lot_no": lot.lot_no, "mfg_date": lot.mfg_date, "exp_date": lot.exp_date} for lot in fresh], actor_id))
-    parts: list[tuple[int | None, Decimal]] = []
+    parts: list[tuple[int | None, Decimal, list[str]]] = []
+    loose = list(serial_parts.get(None, []))
     for i, lot in enumerate(named):
         lot_id = ids.get(i) or next((row.id for row in found), None)
         if lot_id is not None:
-            parts.append((lot_id, _dec(lot.qty)))
-    rest = qty - sum((part for _, part in parts), ZERO)
+            parts.append((lot_id, _dec(lot.qty), serial_parts.get(i, [])))
+        else:
+            loose.extend(serial_parts.get(i, []))      # lô không tạo được: hàng và seri vào phần không lô
+    rest = qty - sum((part for _, part, _ in parts), ZERO)
     if rest > 0 or not parts:
-        parts.append((None, rest))
+        parts.append((None, rest, loose))
     return parts
 
 
 def _create_receipt_doc(db: Session, po, item, delivery, warehouse: Warehouse, qty: Decimal, when: date, po_unit: str,
                         factor: Decimal | None, actor_id: int, *,
-                        parts: list[tuple[int | None, Decimal]] | None = None) -> StockDoc:
+                        parts: list[tuple[int | None, Decimal, list[str]]] | None = None) -> StockDoc:
     """Phiếu nháp *Nhập mua* mã 2: mỗi lô một dòng (`parts`: lô, số theo đơn vị ĐMH; trống là một dòng không lô), mọi dòng trỏ
     cùng lần giao, kho nhận đã chọn, tình trạng thường, KHÔNG giá (mục 7.1 bước 2; thiết kế lô 08 mục 5)."""
     from app.modules.stock import doc_service
@@ -761,8 +803,8 @@ def _create_receipt_doc(db: Session, po, item, delivery, warehouse: Warehouse, q
     base.update({"product_id": product.id, "brand_id": po_receipt_sync._brand_for(db, product, warehouse.id), "condition": 1,
                  "source_line_id": delivery.id})
     lines = []
-    for lot_id, part in parts or [(None, qty)]:
-        line = {**base, ("entry_qty" if factor is not None else "qty"): part, "lot_id": lot_id}
+    for lot_id, part, serials in parts or [(None, qty, [])]:
+        line = {**base, ("entry_qty" if factor is not None else "qty"): part, "lot_id": lot_id, "serial_nos": serials}
         if lot_id is not None:
             line["lot_source"] = int(LotSource.USER)
         lines.append(line)
@@ -839,6 +881,7 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
     Lô (thiết kế 08 mục 5): phiếu một dòng sửa bằng `qty`, lô của dòng chép sang lần ghi mới. Phiếu nhiều dòng (nhiều lô, mọi dòng
     cùng lần giao) phải gửi `lots` = [{line_id, qty}]: số mới từng dòng, 0 là bỏ dòng, dòng không gửi giữ nguyên.
     """
+    from app.modules.stock import serial_service
     from app.modules.stock.model import StockLot
 
     from .receiving_schema import ReceiptIn, ReceiptLotIn
@@ -883,12 +926,18 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
     if qty <= 0:
         raise HTTPException(400, "Số mới phải lớn hơn 0; muốn bỏ cả lần nhận thì bấm Hủy lần nhận")
     lot_rows = {r.id: r for r in db.query(StockLot).filter(StockLot.id.in_({ln.lot_id for ln in lines if ln.lot_id})).all()}
-    new_lots = []
+    #  Seri chép sang lần ghi mới theo từng dòng (hợp đồng seri mục 2, N2): dòng ghi 0 thì seri của dòng đó không chép.
+    serials = serial_service.serials_by_line(db, [ln.id for ln in lines])
+    new_lots, loose = [], []
     for ln in lines:
-        if ln.lot_id in lot_rows and news[ln.id] > 0:
-            part = ReceiptLotIn(lot_no=lot_rows[ln.lot_id].lot_no, qty=news[ln.id])
+        if news[ln.id] <= 0:
+            continue
+        if ln.lot_id in lot_rows:
+            part = ReceiptLotIn(lot_no=lot_rows[ln.lot_id].lot_no, qty=news[ln.id], serial_nos=serials.get(ln.id) or None)
             part._lot_id = ln.lot_id          # giữ đúng lô cũ, không tìm lại theo số lô + NCC (R4)
             new_lots.append(part)
+        else:
+            loose.extend(serials.get(ln.id, []))
     factor = _dec(line.entry_factor) if line.entry_unit_id and line.entry_factor else None
     when = doc.doc_date
     po_id, code, delivery_id, delivery_no = int(doc.source_id), doc.doc_no or doc.code, delivery.id, delivery.delivery_no
@@ -907,7 +956,7 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
     db.rollback()
     cancelled = cancel_receipt(db, user, doc_id, f"Sửa số nhận {_fmt(old)} thành {_fmt(qty)}: {reason}"[:255])
     data = ReceiptIn(delivery_id=delivery_id, po_item_id=item.id, warehouse_code=warehouse.code, qty=qty, receipt_date=when,
-                     entry_factor=factor, lots=new_lots or None)
+                     entry_factor=factor, lots=new_lots or None, serial_nos=loose or None)
     try:
         result = record_receipt(db, user, po_id, data)
     except HTTPException as exc:

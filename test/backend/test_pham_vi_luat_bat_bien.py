@@ -263,6 +263,9 @@ BB4_CONTROLLER_MIEN_TRU = {
     "stock/po_lines_controller.py": "bao-CR-810: ô chọn *Theo ĐMH* lọc theo công ty của phiếu bằng "
                                     "`scope_guard.is_company_in_scope` (dựng từ `scope_condition` của `stock_doc`, hành "
                                     "động create); ngoài phạm vi thì danh sách rỗng, tạo *Lần nhận mới* 404.",
+    "stock/serial_controller.py": "bao-CR-810 seri: `POST /serials/parse` chỉ tách chữ gửi lên, không trả bản ghi nào; trạng thái "
+                                  "seri trả theo mã hàng, còn chỗ đứng (kho) chỉ điền khi người gọi có `stock.read` và dòng sổ "
+                                  "seri qua `scope_condition(StockSerial, \"stock\", ...)` ở `serial_service._ledger_rows`.",
     # -- gác bằng hàm tự viết trong thân hàm, grep không thấy --
     "import_tool/controller.py": "gác bằng `_guard` → user_has_permission(..., 'import')",
     "assistant/change_controller.py": "ai-CR-182: sổ thay đổi do bot ghi — danh sách lọc theo `user_id` của CHÍNH người "

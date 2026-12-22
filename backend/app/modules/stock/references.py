@@ -7,7 +7,7 @@ from app.core import reference_guard as rg
 from app.modules.catalog.model import Warehouse
 from app.modules.product.model import ProductBrand
 
-from .model import StockBalance, StockDoc, StockDocLine, StockDocSeq, StockLedger, StockLevel, StockPeriod
+from .model import StockBalance, StockDoc, StockDocLine, StockDocSeq, StockLedger, StockLevel, StockPeriod, StockSerial
 
 rg.register("warehouse", "Kho", [
     rg.Reference(Warehouse, "parent_id", "ngăn"),
@@ -17,6 +17,7 @@ rg.register("warehouse", "Kho", [
     rg.Reference(StockBalance, "warehouse_id", "dòng tồn của sổ kho sản xuất"),
     rg.Reference(StockLevel, "warehouse_id", "mức tồn tối thiểu"),
     rg.Reference(StockPeriod, "warehouse_id", "tháng đã chốt sổ"),
+    rg.Reference(StockSerial, "warehouse_id", "số seri đang ở kho này"),
 ])
 
 rg.register("company", "Công ty", [
@@ -27,6 +28,7 @@ rg.register("company", "Công ty", [
     rg.Reference(StockLedger, "company_id", "dòng sổ kho"),
     rg.Reference(StockBalance, "company_id", "dòng tồn của sổ kho sản xuất"),
     rg.Reference(StockDocSeq, "company_id", "bộ đếm số phiếu kho"),
+    rg.Reference(StockSerial, "company_id", "số seri"),
 ])
 
 rg.register("unit", "Đơn vị tính", [

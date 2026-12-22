@@ -86,7 +86,9 @@ def _receipt(row: dict, mine: set[int], scope_write: bool, po_writable: bool, la
             "is_defect": row["is_defect"], "source": mode, "source_label": _RECEIPT_SOURCE_LABELS.get(mode, ""),
             "kind": row["reason_code"], "created_by_name": row["created_by_name"], "can_cancel": cancellable,
             #  Lô của lần nhận (08 mục 5): mỗi dòng phiếu một phần, `line_id` cho hộp *Sửa số nhận* sửa từng lô.
-            "lots": row.get("lots", [])}
+            "lots": row.get("lots", []),
+            #  Seri của phần không lô (hợp đồng seri mục 2); seri của từng lô ở `lots[].serial_nos`.
+            "serial_nos": [s for part in row.get("lots", []) if not part.get("lot_id") for s in part.get("serial_nos", [])]}
 
 
 def _delivery(view: PoView, d, item, plan_of, gap_of, labels: dict[int, str], code_ids: dict[str, int]) -> dict:

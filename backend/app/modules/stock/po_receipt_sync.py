@@ -887,6 +887,9 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
     lots = {r.id: r for r in db.query(StockLot.id, StockLot.lot_no, StockLot.mfg_date, StockLot.exp_date)
             .filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else {}
     deltas = db.query(PoReceiptDelta).filter(PoReceiptDelta.delivery_id.in_(ids)).order_by(PoReceiptDelta.id).all()
+    from .serial_service import serials_by_line
+
+    serials = serials_by_line(db, [ln.id for ln, _ in pairs])
     out = {}
     for d in deliveries:
         item = items.get(d.po_item_id)
@@ -906,7 +909,7 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
             lot = lots.get(line.lot_id) if line.lot_id else None
             part = {"line_id": line.id, "lot_id": line.lot_id, "lot_no": lot.lot_no if lot else "",
                     "mfg_date": lot.mfg_date if lot else None, "exp_date": lot.exp_date if lot else None,
-                    "qty": float(sign * qty) if qty is not None else None}
+                    "qty": float(sign * qty) if qty is not None else None, "serial_nos": serials.get(line.id, [])}
             row = by_doc.get(doc.id)
             if row is not None:
                 row["qty"] = None if row["qty"] is None or qty is None else row["qty"] + float(sign * qty)

@@ -21,7 +21,7 @@ from app.modules.company.model import Company
 from app.modules.product.model import Product, ProductBrand
 from app.modules.supplier.model import Supplier
 
-from . import lot_service
+from . import lot_service, serial_service
 from .model import StockDoc, StockDocLine, StockLot, StockReason
 
 DRAFT_CODE_PREFIXES = {int(StockDocType.RECEIPT): "PN", int(StockDocType.ISSUE): "PX", int(StockDocType.TRANSFER): "PC",
@@ -145,6 +145,7 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
     dego_id: int | None = None      # id DEGO tra một lần cho cả phiếu (0 = danh mục chưa có), bản rà giá vòng 4 N17
 
     kept: set[int] = set()
+    serials: list[tuple[StockDocLine, list[str]]] = []     # seri gửi lên của từng dòng, ghi sau khi dòng mới có id
     for line_no, values in enumerate(lines, start=1):
         where = f"Dòng {line_no}"
         product = products.get(values["product_id"])
@@ -220,12 +221,24 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         if not keeps_amount:
             line.amount = None
         _apply_count_mode(doc, line, values, is_new, where)
+        if values.get("serial_nos") is not None:
+            #  Hợp đồng seri mục 1, P4: không gửi thì giữ, gửi `[]` thì xóa hết.
+            cleaned = serial_service.clean_line_serials(values["serial_nos"], where)
+            if cleaned and line.book_qty is not None:
+                raise HTTPException(400, f"{where}: dòng kiểm kê chưa ghi số seri")
+            if cleaned and int(line.lot_source or 0) == int(LotSource.AUTO):
+                #  P1: dòng có seri thì máy không chọn lô theo hạn; lô máy đã chọn trước đó bỏ đi.
+                line.lot_id, line.lot_source = None, int(LotSource.NONE)
+                if int(doc.doc_type) == int(StockDocType.TRANSFER):
+                    line.to_lot_id = None
+            serials.append((line, cleaned))
         if (int(doc.doc_type) == int(StockDocType.RECEIPT) and int(doc.po_sync_mode or 0) and line.source_line_id):
             #  bao-CR-810 (tài liệu Kho 03 mục 6.3): dòng nhập trỏ lần giao của ĐMH không mang giá lúc nháp; giá ĐMH điền lúc xác
             #  nhận. Người sửa phiếu không gõ được giá cho dòng này.
             line.unit_cost, line.amount = None, None
         line.updated_by = actor_id
     dropped = [line for line_id, line in current.items() if line_id not in kept]
+    serial_service.delete_for_lines(db, [line.id for line in dropped])
     for line in dropped:
         db.delete(line)
     if dropped:
@@ -234,6 +247,12 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         from app.modules.attachment.service import delete_attachments_for
 
         delete_attachments_for(db, [("stock_doc_line", line.id) for line in dropped], commit=False)
+    if serials:
+        db.flush()
+        for line, cleaned in serials:
+            serial_service.save_line_serials(db, line, cleaned, actor_id)
+        db.flush()
+        serial_service.check_doc_total(db, doc.id)
 
 
 def _apply_lot_source(line: StockDocLine, values: dict, old_lot_id: int | None, is_new: bool) -> None:
@@ -274,7 +293,8 @@ def _apply_count_mode(doc: StockDoc, line: StockDocLine, values: dict, is_new: b
 # ── Tạo, sửa, xóa phiếu nháp ─────────────────────────────────────────────────────────────────────────
 
 #  Ô của dòng KHÔNG chép sang phiếu mới: id dòng; phần đưa vào chi phí do hàm xác nhận tính; giá đơn vị giao dịch không lưu.
-_COPY_SKIP_LINE_KEYS = frozenset({"id", "expense_amount", "entry_unit_cost"})
+#  Seri không chép (N3 hợp đồng seri): chép thì gần như chắc trùng, luật 41 báo cả phiếu.
+_COPY_SKIP_LINE_KEYS = frozenset({"id", "expense_amount", "entry_unit_cost", "serial_nos"})
 
 
 def _group_copy_source(db: Session, source: StockDoc, header: dict, lines: list[StockDocLine]) -> list[StockDocLine]:
@@ -691,6 +711,7 @@ def delete_doc(db: Session, doc: StockDoc, *, allow_auto: bool = False) -> None:
     else:
         ensure_draft(doc, "xóa")
     lines = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all()
+    serial_service.delete_for_lines(db, [ln.id for ln in lines])
     # Gỡ tệp đính kèm của phiếu và của từng dòng, đi chung giao dịch (nơi gọi commit):
     # để lại thì liên kết tệp mồ côi trỏ vào id không còn tồn tại.
     delete_attachments_for(db, [("stock_doc", doc.id)] + [("stock_doc_line", ln.id) for ln in lines], commit=False)
@@ -886,6 +907,7 @@ def serialize_doc(db: Session, doc: StockDoc, show_value: bool, hide_stock: bool
     lot_rows = {r.id: r for r in db.query(StockLot.id, StockLot.lot_no, StockLot.exp_date)
                 .filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else {}
     lots = {k: r.lot_no for k, r in lot_rows.items()}
+    serials = serial_service.serials_by_line(db, [ln.id for ln in lines])
     out_lines = []
     for ln in lines:
         item = {c.name: getattr(ln, c.name) for c in StockDocLine.__table__.columns}
@@ -903,6 +925,7 @@ def serialize_doc(db: Session, doc: StockDoc, show_value: bool, hide_stock: bool
             "to_condition_label": _CONDITION_LABELS.get(int(ln.to_condition or 0), ""),
             "owner_type_label": _OWNER_LABELS.get(int(ln.owner_type or 0), ""),
             "is_count_line": ln.book_qty is not None,
+            "serial_nos": serials.get(ln.id, []),      # seri của dòng theo thứ tự đã lưu (hợp đồng seri mục 1)
         })
         if hide_stock and ln.book_qty is not None:
             item["book_qty"] = item["qty"] = None
