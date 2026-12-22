@@ -1,5 +1,5 @@
 import { Pencil, Plus, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import { LinesTable } from '@/shared/data-table/lines-table'
 import type { LinesTableColumn } from '@/shared/data-table/types'
@@ -23,6 +23,7 @@ import {
   isLineEntryOpen,
   LINE_FIELD_HINTS,
   renderStockDocLineField,
+  type StockDocLineLayout,
 } from './stock-doc-line-fields'
 
 interface StockDocLinesTableProps {
@@ -57,6 +58,19 @@ interface StockDocLinesTableProps {
   canSeeStock?: boolean
   /** Đối tác (nhà cung cấp) của phiếu: nơi làm ra của lô tạo ở dòng nhập. */
   lotSupplierId?: number | null
+}
+
+/**
+ * Cột của bảng: số thứ tự, các ô của dòng theo bố cục, Hành động. Nhận NGUYÊN bố cục: trước đây bảng chép tay từng cờ (để nhớ
+ * bằng `useMemo`) nên làm rơi `serials`, `postedCost`, `editable`; cột Số seri và Đơn giá không bao giờ hiện (A1 soát dev
+ * 22/12/2026).
+ */
+function buildTableColumns(layout: StockDocLineLayout, editable: boolean): LinesTableColumn[] {
+  return [
+    { key: 'no', header: '#', width: 52, minWidth: 44, hideable: false, defaultPinned: true, align: 'center' },
+    ...buildStockDocLineColumns(layout).map(withHeaderHint),
+    { key: 'actions', header: 'Hành động', width: editable ? 96 : 64, align: 'center', hideable: false },
+  ]
 }
 
 /**
@@ -96,28 +110,9 @@ export function StockDocLinesTable({
   //  Dòng đang mở phần *nhập theo đơn vị khác* (chưa gõ gì). Dòng đã có đơn vị giao dịch thì luôn mở.
   const [entryOpen, setEntryOpen] = useState<ReadonlySet<string>>(() => new Set())
 
-  const { receipt, transfer, withCost, showMoney, showExpense, signed, countMode } = layout
-  const blind = layout.hideBook
+  const { receipt } = layout
   const routed = Boolean(layout.routeBySite)
-  const columns = useMemo<LinesTableColumn[]>(() => {
-    const cols: LinesTableColumn[] = [
-      { key: 'no', header: '#', width: 52, minWidth: 44, hideable: false, defaultPinned: true, align: 'center' },
-      ...buildStockDocLineColumns({
-        receipt,
-        transfer,
-        withCost,
-        showMoney,
-        showExpense,
-        signed,
-        saleLine,
-        countMode,
-        hideBook: blind,
-        routeBySite: routed,
-      }).map(withHeaderHint),
-    ]
-    cols.push({ key: 'actions', header: 'Hành động', width: editable ? 96 : 64, align: 'center', hideable: false })
-    return cols
-  }, [receipt, transfer, withCost, showMoney, showExpense, signed, editable, saleLine, countMode, blind, routed])
+  const columns = buildTableColumns(layout, editable)
 
   const update = (index: number, patch: Partial<StockDocLineDraft>) =>
     onChange(lines.map((line, i) => (i === index ? { ...line, ...patch } : line)))

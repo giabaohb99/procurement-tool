@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { cleanup, render, screen } from '@testing-library/react'
+import type { ComponentProps, ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
@@ -120,5 +120,71 @@ describe('StockDocLinesTable headers, hover explanations', () => {
     } finally {
       mobile.value = true
     }
+  })
+})
+
+/**
+ * Cột THẬT của bảng (A1 soát dev 22/12/2026: phiếu nhập mới không có cột Số seri). Bài cũ chỉ kiểm hàm dựng cột nên không thấy
+ * bảng làm rơi cờ bố cục giữa đường; các bài dưới vẽ cả bảng rồi đọc tiêu đề.
+ */
+describe('StockDocLinesTable real column headers', () => {
+  type TableProps = ComponentProps<typeof StockDocLinesTable>
+
+  function headersOf(props: Partial<TableProps> = {}): string[] {
+    mobile.value = false
+    try {
+      wrap(
+        <StockDocLinesTable
+          docType={STOCK_DOC_TYPE_CODE.RECEIPT}
+          lines={[line]}
+          onChange={vi.fn()}
+          onAddLine={vi.fn()}
+          onOpenLine={vi.fn()}
+          editable
+          saleLine={false}
+          brands={[]}
+          units={[]}
+          stockByLine={new Map<number, LineStockView>()}
+          {...props}
+        />,
+      )
+      return screen.getAllByRole('columnheader').map((node) => (node.textContent ?? '').trim())
+    } finally {
+      mobile.value = true
+    }
+  }
+  const has = (headers: string[], name: string) => headers.some((text) => text.startsWith(name))
+
+  it.each([
+    ['receipt', STOCK_DOC_TYPE_CODE.RECEIPT],
+    ['issue', STOCK_DOC_TYPE_CODE.ISSUE],
+    ['one-step transfer', STOCK_DOC_TYPE_CODE.TRANSFER],
+  ])('shows Số seri on a draft %s', (_name, docType) => {
+    expect(has(headersOf({ docType }), 'Số seri')).toBe(true)
+  })
+
+  it('has no Số seri on a two-step transfer', () => {
+    expect(has(headersOf({ docType: STOCK_DOC_TYPE_CODE.TRANSFER, serialsOff: true }), 'Số seri')).toBe(false)
+  })
+
+  it('shows Đơn giá on a posted issue that has a cost, and not when the viewer may not see money', () => {
+    const posted = { ...line, unit_cost: 1000, amount: 4000 }
+    const props = { docType: STOCK_DOC_TYPE_CODE.ISSUE, lines: [posted], editable: false }
+    expect(has(headersOf(props), 'Đơn giá')).toBe(true)
+    cleanup()
+    expect(has(headersOf({ ...props, hideMoney: true }), 'Đơn giá')).toBe(false)
+  })
+
+  it('marks required columns only while the doc can still be edited', () => {
+    expect(headersOf().some((text) => text.includes('*'))).toBe(true)
+    cleanup()
+    expect(headersOf({ editable: false }).some((text) => text.includes('*'))).toBe(false)
+  })
+
+  it('drops the selling price columns for a viewer who may not see money', () => {
+    const props = { docType: STOCK_DOC_TYPE_CODE.ISSUE, saleLine: true }
+    expect(has(headersOf(props), 'Đơn giá bán')).toBe(true)
+    cleanup()
+    expect(has(headersOf({ ...props, hideMoney: true }), 'Đơn giá bán')).toBe(false)
   })
 })

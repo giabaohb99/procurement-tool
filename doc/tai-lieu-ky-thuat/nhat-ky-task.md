@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-bang-dong-thieu-cot | Phiếu kho: bảng dòng hàng thiếu cột Số seri và Đơn giá
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Soát dev thấy phiếu nhập mới không có cột **Số seri**, menu Cột cũng không có. Bảng dòng hàng chép tay từng cờ bố cục trước khi dựng cột nên làm rơi cờ, dù hàm dựng cột vẫn đúng và hộp chi tiết dòng vẫn đủ ô. Sửa: bảng truyền nguyên bố cục, không chép từng cờ. Bốn lỗi hết cùng lúc: phiếu nháp có cột Số seri; phiếu xuất, chuyển đã vào sổ có cột **Đơn giá**; phiếu chỉ xem không còn dấu sao bắt buộc ở tiêu đề; người không được xem giá không còn thấy tiêu đề cột giá bán. Bài kiểm nay vẽ cả bảng rồi đọc tiêu đề cột.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-doc-lines-table.tsx`, `stock-doc-lines-table.test.tsx`, `stock-doc-lines-table.review.test.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest khu phiếu kho (components, pages, utils `stock-doc*`) 11 tệp, 299 bài đạt; sáu bài mới đỏ trên mã cũ.
+
+---
+
 ## bao-CR-810-kho-phan-loai-hang | Kho: đổi nhãn Phân loại thành Phân loại hàng, ô lọc dùng chung luật màn Sản phẩm
 - status: xong
 - date: 2026-12-22
