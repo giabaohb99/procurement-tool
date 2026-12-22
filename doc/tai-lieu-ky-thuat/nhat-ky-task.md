@@ -113,6 +113,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## HDSD-SERI-2212 | bao-CR-810 kho: bài hướng dẫn Số seri trên Trung tâm trợ giúp
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Thêm bài *Kho — Số seri: ghi lúc nhận, chọn lúc xuất, tra đang ở đâu* vào cây bài Kho, đứng sau bài ô Lô. Bài nói rõ seri không bắt buộc, và gồm: hộp nhập seri (dán, quét, dải số), ghi seri lúc nhận hàng, chọn seri khi xuất hoặc chuyển ngăn, máy lấy lô theo seri kèm ví dụ số, bảng cảnh báo nào bấm tiếp được, tra ở màn Số seri, hủy phiếu thì seri về đâu. Số và mã trong ví dụ là giả.
+
+Bài nhận hàng, lập phiếu, dòng hàng, sửa sai và ô Lô có liên kết sang bài này; bài mới liên kết ngược lại (trừ bài dòng hàng). Tài liệu chức năng 09 lên bản 0.3 với mục 19, cùng nội dung với bài.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py`; tài liệu `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
+Kiểm: chạy thử ở local 20 bài, đã lùi giao dịch nên không ghi gì; liên kết và tiêu đề đạt; `kiem_tai_lieu` không lỗi mới.
+Còn lại: chụp ảnh sau khi dựng dev; chạy seed trên dev.
+
+---
+
 ## KHO-CHU-2212 | bao-CR-810 kho: bỏ chữ lặp trong cảnh báo, nút đóng của hộp hủy ghi Đóng
 - status: xong
 - date: 2026-12-22
