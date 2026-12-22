@@ -1284,6 +1284,25 @@ describe('StockDocDetailPage, Xác nhận xuất with the actual quantity (phase
     expect(screen.getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
   })
 
+  //  Rà 22/12 (Y1, biên bản 261221 mục 20): luật 42 *thực xuất 3 nhưng ghi 4 seri* chỉ máy chủ biết sau khi có số mới, mà lần bấm
+  //  đầu đã gửi `acknowledged: true` nên ghi sổ luôn, không ai đọc được câu nhắc. Hiện câu lúc gõ hay dừng ở lần bấm đầu đều đạt.
+  it.fails('lets the keeper read the serial warning of a short pick before the document is posted (Y1)', async () => {
+    const line = { ...firstLine(), qty: 4, serial_nos: ['S1', 'S2', 'S3', 'S4'] }
+    mockDoc(draftDoc({ doc_type: 2, code: 'PX00043', lines: [line] }))
+    apiPost.mockImplementation((url: string, body: { acknowledged?: boolean; lines?: unknown[] }) => {
+      const base = { posted: false, errors: [], warnings: [] as unknown[], lines: [] }
+      if (url.endsWith('/preview')) return Promise.resolve(base)
+      const warnings = body.lines?.length ? [{ rule: 42, level: 'warn', message: 'Dòng 1 thực xuất 3 nhưng ghi 4 seri', line_no: 1 }] : []
+      return Promise.resolve(warnings.length && !body.acknowledged ? { ...base, warnings } : { ...base, posted: true, warnings, doc: draftDoc({ doc_type: 2 }) })
+    })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+    fireEvent.change(await screen.findByLabelText('Thực xuất dòng 1'), { target: { value: '3' } })
+    if (!screen.queryByText(/ghi 4 seri/)) fireEvent.click(screen.getByRole('button', { name: 'Đồng ý xác nhận' }))
+    expect(await screen.findByText(/ghi 4 seri/)).toBeInTheDocument()
+    expect(apiPost.mock.calls.filter(([url, body]) => url.endsWith('/confirm') && body.acknowledged)).toHaveLength(0)
+  })
+
   it('sends no lines when the keeper keeps the document quantity', async () => {
     mockDoc(draftSend())
     apiPost.mockImplementation((url: string) =>

@@ -113,6 +113,33 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## PHIEU-3 | bao-CR-810 kho: form phiếu kho nói đúng cách chia lô khi có seri, tách khung lỗi và cảnh báo, tiêu đề cột đủ chỗ
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Dưới nút seri của dòng lấy hàng ra và trong hộp nhập seri nay ghi: seri đã có lô thì lấy lô của seri, phần còn lại máy chia lô theo hạn dùng, đúng luật mới. Khung kiểm phiếu tách hai khung: lỗi chặn màu đỏ, cảnh báo màu cam; trước đây cảnh báo nằm chung khung đỏ nên đọc như cũng chặn. Tiêu đề Tình trạng hàng, Giá một đơn vị giao dịch và Hành động của bảng dòng hàng không còn bị cắt.
+
+Mã nguồn: `components/stock-doc-serial-cell.tsx`, `components/serial-input-dialog.tsx`, `components/stock-issue-list.tsx`, `components/stock-doc-line-fields.tsx`, `components/stock-doc-lines-table.tsx`, `pages/stock-doc-detail-page.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: tsc 0 lỗi, bài kiểm phân hệ Kho đạt; đo tiêu đề cột của bốn loại phiếu ở 1440 và 1024, không tiêu đề nào bị cắt. Chưa xem trên dev.
+
+---
+
+## LOC-KHO-2 | bao-CR-810 kho: Phiếu kho và chi tiết mã hàng dùng ô lọc Kho chung
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Ô Kho và Kho đến ở danh sách Phiếu kho, ô Đang xem tại ở màn chi tiết mã hàng nay dùng cùng ô lọc với các màn kho khác: mỗi kho vật lý một dòng, chia nhóm, gõ tìm được. Danh sách Phiếu kho trước đây lọc đúng một ngăn, nay chọn kho vật lý là ra phiếu của mọi ngăn bên dưới (máy chủ gộp, 6b2220545).
+
+Mã nguồn: `components/stock-doc-table.tsx`, `pages/stock-item-page.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: tsc 0 lỗi, bài kiểm phân hệ Kho đạt. Chưa xem trên dev.
+Còn lại: ô Kho nhận ở màn Nhận hàng chờ máy chủ gộp ngăn.
+
+---
+
 ## S-XN | bao-CR-810 kho: hộp Xác nhận phiếu kho ghi lô, hạn dùng và số seri của từng dòng (S-XN)
 - status: xong
 - date: 2026-12-22
@@ -196,8 +223,8 @@ Kiểm: in thử 54 tờ ra A4 dọc bằng Chrome với dữ liệu giả, đ�
 - pic: NSU209
 - tag: Kho
 
-Màn hình sắp chỉ cho chọn kho vật lý, trong khi phiếu lưu ở ngăn, nên lọc theo kho vật lý sẽ mất gần hết phiếu. Nay danh sách Phiếu kho và thẻ Phiếu kho ở chi tiết kho lọc theo kho vật lý thì ra phiếu của mọi ngăn bên dưới, kể cả phiếu chuyển có kho đến là ngăn của kho đó. Đường dẫn cũ gửi một ngăn vẫn chỉ ra phiếu của ngăn đó. Chưa thử trên dev.
-Mã nguồn: backend/app/modules/stock/controller.py; test/backend/test_loc_kho_vat_ly_cr810.py.
+Màn hình sắp chỉ cho chọn kho vật lý, trong khi phiếu lưu ở ngăn, nên lọc theo kho vật lý sẽ mất gần hết phiếu. Nay danh sách Phiếu kho và thẻ Phiếu kho ở chi tiết kho lọc theo kho vật lý thì ra phiếu của mọi ngăn bên dưới, kể cả phiếu chuyển có kho đến là ngăn của kho đó. Đường dẫn cũ gửi một ngăn vẫn chỉ ra phiếu của ngăn đó. Ô Kho nhận ở màn Nhận hàng cũng gộp: mỗi kho vật lý một dòng, chọn kho đó thì ra đơn của mọi ngăn. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/controller.py; backend/app/modules/goods_receipt/receiving_service.py; test/backend/test_loc_kho_vat_ly_cr810.py.
 Commit: đẩy erp-v2 ngày 22/12/2026.
 
 ---
@@ -25893,3 +25920,16 @@ Kiểm: giao diện 371 bài thành phần, 791 bài màn, tiện ích và hook 
 - Đã thử cách sửa P2, P3 trên bản in thử: hết lấn lề, hết cắt đôi.
 Mã nguồn: test/backend/test_kho_ra_ban_in_lo_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: in thử 24 trường hợp ra PDF A4 bằng Chrome; bài máy chủ 20 đạt, 1 xfail; bài giao diện bản in 54 đạt.
+
+## bao-CR-810-ra-lai-seri-v | Kiểm lại máy chủ seri V1 đến V6, W1, W2, bản in và Tiền trong kỳ
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** kiểm lại 9a35598fa, 90cf63cd6 (seri), 406f11636 (bản in), 63f56c9a8 (Tiền trong kỳ), c03dc6dee (khóa khi nhận chuyến). Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 20.
+- Đạt: V1 đến V6 ở máy chủ, W1, W2, bản in P1 đến P3, M2.
+- Cần sửa Y1: hộp xác nhận gõ Thực xuất ít hơn số seri thì ghi sổ luôn, người dùng không đọc được câu nhắc.
+- Cần sửa Y2: lô ghi ở sổ seri đã hết hàng thì phiếu bị chặn dù lô khác còn đủ.
+- Nhỏ, Y3: tệp tồn đầu kỳ có ô seri dạng 24001.0 thì seri dính phần .0.
+Mã nguồn: test/backend/test_kho_seri_ra_ma_v_cr810.py, frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài máy chủ có sẵn 169 đạt, MySQL 16 đạt; bài rà mới và bài M2 31 đạt, 2 xfail; giao diện 163 đạt, 1 ca đỏ đúng như mong đợi; in thử 24 tờ ra PDF; typecheck 0, eslint 0.

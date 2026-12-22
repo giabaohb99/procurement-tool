@@ -155,7 +155,8 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
     ...(layout.routeBySite ? [{ key: 'item_role', header: 'Loại mã', width: 130 }] : []),
     { key: 'unit', header: 'Đơn vị', width: 80 },
     { key: 'brand', header: 'Thương hiệu', width: 160 },
-    { key: 'condition', header: 'Tình trạng hàng', width: 130 },
+    //  Bề rộng nhỏ nhất đủ cho tiêu đề, cả với người đã kéo hẹp từ trước (A1 soát dev 22/12/2026: tiêu đề bị cắt).
+    { key: 'condition', header: 'Tình trạng hàng', width: 148, minWidth: 144 },
     ...(layout.routeBySite ? [{ key: 'target_sub', header: 'Vào ngăn', width: 170 }] : []),
     //  Thiết kế lô 08 mục 3.2, 3.3: ô Lô sửa được ở mọi dòng (trừ dòng lô do máy chủ giữ), hộp chọn lô xếp theo hạn dùng.
     //  Đủ chỗ cho số lô 15 ký tự; người đã kéo hẹp từ trước cũng còn thấy khoảng 12 ký tự.
@@ -179,7 +180,7 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
   )
   if (layout.withCost) {
     cols.push(
-      { key: 'entry_unit_cost', header: 'Giá một đơn vị giao dịch', width: 140, align: 'right', compactHidden: true },
+      { key: 'entry_unit_cost', header: 'Giá một đơn vị giao dịch', width: 200, minWidth: 196, align: 'right', compactHidden: true },
       { key: 'unit_cost', header: 'Đơn giá', width: 140, align: 'right' },
       { key: 'vat_rate', header: 'VAT %', width: 80, align: 'right', compactHidden: true },
     )

@@ -24,7 +24,7 @@ from app.core.stock_codes import (DeliverySource, LotSource, PoSyncMode, Receipt
                                   StockDocType, StockSourceType)
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Unit, Warehouse
-from app.modules.catalog.warehouse_rules import get_keeper_scopes
+from app.modules.catalog.warehouse_rules import get_descendant_ids, get_keeper_scopes
 from app.modules.product.model import Product
 from app.modules.purchase_order.base_service import PROG_CANCELLED, PROG_COMPLETED, PROG_NOT_ORDERED
 from app.modules.purchase_order.model import STATUS_AFTER_APPROVE, PODelivery, POItem, PurchaseOrder
@@ -391,8 +391,8 @@ def _stock_gap_po_ids(db: Session, po_ids: list[int]) -> set[int]:
 
 
 def list_pos(db: Session, access: Access, params, pg: dict) -> dict:
-    """Danh sách 5.1. Lọc `warehouse_code`, `company_id`, `brand_id` (0 là mã chưa có thương hiệu), `receipt_state` (mã
-    `ReceiptState`, hoặc `not_full` Chưa nhận đủ, `stock_gap` Lệch sổ kho), `promised_from` / `promised_to` (có lần giao chưa
+    """Danh sách 5.1. Lọc `warehouse_code` (mã kho vật lý thì gồm mọi ngăn bên dưới, mã một ngăn thì chỉ ngăn đó), `company_id`,
+    `brand_id` (0 là mã chưa có thương hiệu), `receipt_state` (mã `ReceiptState`, hoặc `not_full` Chưa nhận đủ, `stock_gap` Lệch sổ kho), `promised_from` / `promised_to` (có lần giao chưa
     nhận đủ hẹn trong khoảng; Quá hẹn là `promised_to` = hôm qua), `q`; xếp tại máy chủ (gồm `next_promised_date`)."""
     from app.modules.company.model import Company
 
@@ -403,9 +403,11 @@ def list_pos(db: Session, access: Access, params, pg: dict) -> dict:
         query = query.filter(PurchaseOrder.company_id == int(company))
     code = (params.get("warehouse_code") or "").strip()
     if code:
+        picked = next((w for w in access.warehouses.values() if w.code == code), None)
+        codes = {code} | (access.codes_of(get_descendant_ids(db, picked.id)) if picked else set())
         query = query.filter(or_(
-            exists().where(POItem.po_id == PurchaseOrder.id, POItem.warehouse_code == code),
-            exists().where(PODelivery.po_id == PurchaseOrder.id, POItem.id == PODelivery.po_item_id, _effective_code() == code)))
+            exists().where(POItem.po_id == PurchaseOrder.id, POItem.warehouse_code.in_(codes)),
+            exists().where(PODelivery.po_id == PurchaseOrder.id, POItem.id == PODelivery.po_item_id, _effective_code().in_(codes))))
     brand = (params.get("brand_id") or "").strip()
     if brand.isdigit():
         brand_cond = Product.brand_id.is_(None) if int(brand) == 0 else Product.brand_id == int(brand)
@@ -459,9 +461,29 @@ def list_pos(db: Session, access: Access, params, pg: dict) -> dict:
     return {"total": total, "items": serialize_list(db, access, pos)}
 
 
+def _filter_warehouses(access: Access, codes: set[str]) -> list[tuple[Warehouse, list[Warehouse] | None]]:
+    """Ô lọc *Kho nhận*: mỗi kho vật lý một dòng kèm các ngăn có trong `codes`; kho cũ chưa có kho vật lý cha thì dòng riêng
+    (`None` ở chỗ ngăn). Cùng dạng với `allowed_warehouses`."""
+    from app.modules.stock.warehouse_tree import is_physical_site
+
+    by_code = {w.code: w for w in access.warehouses.values()}
+    sites: dict[int, tuple[Warehouse, list[Warehouse]]] = {}
+    legacy: list[tuple[Warehouse, None]] = []
+    for w in (by_code[c] for c in sorted(codes) if c in by_code):
+        site = w if is_physical_site(w) else _site_of(access, w)
+        if site is None:
+            legacy.append((w, None))
+            continue
+        subs = sites.setdefault(site.id, (site, []))[1]
+        if w.id != site.id:
+            subs.append(w)
+    return sorted([*sites.values(), *legacy], key=lambda r: (r[0].code or ""))
+
+
 def get_filter_options(db: Session, access: Access) -> dict:
     """Giá trị cho ô lọc của danh sách, lấy từ chính các đơn người này thấy (không đòi `warehouse.read`, `company.read`,
-    `product.read`): kho của tôi (kho được gán, gồm kho con và kho lỗi cùng kho tổng), kho có trên đơn, công ty, thương hiệu."""
+    `product.read`): kho của tôi (kho được gán, gồm kho con và kho lỗi cùng kho tổng), kho có trên đơn (ngăn gộp về kho vật lý,
+    `_filter_warehouses`), công ty, thương hiệu."""
     from app.modules.company.model import Company
     from app.modules.product.model import ProductBrand
 
@@ -480,12 +502,7 @@ def get_filter_options(db: Session, access: Access) -> dict:
         codes |= {c for (c,) in db.query(_effective_code()).select_from(PODelivery)
                   .join(POItem, POItem.id == PODelivery.po_item_id).filter(active).distinct()
                   if (c or "").strip()}
-    codes |= {w.code for w in mine if not w.is_group}     # kho vật lý, kho nhóm không nằm trên dòng ĐMH: lọc theo đó không ra đơn
-    by_code = {w.code: w for w in access.warehouses.values()}
-
-    def _row(w: Warehouse) -> dict:
-        return warehouse_row(access, w)
-
+    codes |= {w.code for w in mine if not w.is_group}     # kho được gán luôn có ở ô lọc; ngăn gộp về kho vật lý ở dưới
     company_ids = [c for (c,) in db.query(PurchaseOrder.company_id).filter(PurchaseOrder.id.in_(db.query(po_ids.c.id)))
                    .distinct() if c]
     companies = (db.query(Company.id, Company.name).filter(Company.id.in_(company_ids)).order_by(Company.name).all()
@@ -497,8 +514,8 @@ def get_filter_options(db: Session, access: Access) -> dict:
     brands = [{"id": i, "name": n} for i, n in named]
     if None in brand_ids:
         brands.append({"id": 0, "name": NO_BRAND_RECEIPT_LABEL})     # mã chưa gán thương hiệu: nhập kho lấy DEGO (bản rà vòng 3 C4)
-    return {"my_warehouses": [_row(w) for w in sorted(mine, key=lambda w: w.code or "") if not w.is_group],
-            "warehouses": [_row(by_code[c]) for c in sorted(codes) if c in by_code],
+    return {"my_warehouses": [warehouse_row(access, w) for w in sorted(mine, key=lambda w: w.code or "") if not w.is_group],
+            "warehouses": [warehouse_row(access, w, subs) for w, subs in _filter_warehouses(access, codes)],
             "companies": [{"id": i, "name": n} for i, n in companies], "brands": brands}
 
 

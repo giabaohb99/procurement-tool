@@ -23,7 +23,8 @@ def test_kho_cua_toi_va_gia_tri_o_loc_chi_tu_don_thay_duoc(env, client_as):
     data = client_as(keeper_env(env)).get("/api/goods-receipt/filter-options").json()["data"]
     assert [w["code"] for w in data["my_warehouses"]] == ["HL", "HL-L"]
     assert data["my_warehouses"][1]["is_defect"] is True
-    assert [w["code"] for w in data["warehouses"]] == ["HL", "HL-L"]
+    #  LOC-KHO 22/12: ô lọc mỗi kho vật lý một dòng, ngăn nằm trong `subs`.
+    assert [(w["code"], w["is_site"], [s["code"] for s in w["subs"]]) for w in data["warehouses"]] == [("HLVL", True, ["HL", "HL-L"])]
     assert data["companies"] == [{"id": env.company.id, "name": "Công ty IDA"}]
     assert data["brands"] == [{"id": env.ida.id, "name": "IDA"}]
 

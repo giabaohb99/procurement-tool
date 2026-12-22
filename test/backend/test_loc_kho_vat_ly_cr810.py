@@ -1,10 +1,11 @@
 """bao-CR-810 LOC-KHO (22/12/2026): ô lọc kho chọn kho vật lý thì gồm mọi ngăn bên dưới, gửi một ngăn thì chỉ ngăn đó.
 
 - `GET /api/stock/docs?warehouse_id=`: kho đi, kho nhận hoặc kho đến thật.
+- Màn Nhận hàng: ô *Kho nhận* mỗi kho vật lý một dòng, `warehouse_code` là mã kho vật lý thì gồm mã mọi ngăn.
 """
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
 from kho_factory import make_doc
-from nhan_hang_factory import grant, make_user
+from nhan_hang_factory import assign_keeper, grant, make_po, make_user
 from test_chuyen_hai_buoc_cr810 import _posted_send, _stock, env  # noqa: F401
 
 
@@ -56,3 +57,46 @@ def test_loc_kho_vat_ly_khong_mo_rong_pham_vi_nguoi_xem(env, client_as):  # noqa
     grant(env, outsider, "stock_doc", "own", ("read",))
     data = client_as(outsider).get("/api/stock/docs", params={"warehouse_id": env.nm["id"]}).json()["data"]
     assert data["total"] == 0
+
+
+# ── Ô Kho nhận ở màn Nhận hàng ───────────────────────────────────────────────────────────────────────
+
+def _receiving(client):
+    def codes(warehouse_code):
+        res = client.get("/api/goods-receipt/purchase-orders", params={"warehouse_code": warehouse_code, "limit": 100})
+        assert res.status_code == 200, res.text
+        return {row["id"] for row in res.json()["data"]["items"]}
+
+    options = client.get("/api/goods-receipt/filter-options").json()["data"]["warehouses"]
+    return options, codes
+
+
+def test_o_kho_nhan_moi_kho_vat_ly_mot_dong(env, client_as):  # noqa: F811
+    nm1, *_ = make_po(env, warehouse="NM1")
+    nm2, *_ = make_po(env, warehouse="NM2")
+    site, *_ = make_po(env, warehouse="NM")                                             # ĐMH mới ghi thẳng mã kho vật lý
+    split, *_ = make_po(env, warehouse="HL", deliveries=((60, 0, "TM1"), (40, 0, None)))    # một lần giao đổi sang ngăn khác
+    buyer = make_user(env, "thu_mua")
+    grant(env, buyer, "goods_receipt", "all", ("read",))
+    options, codes = _receiving(client_as(buyer))
+
+    assert [(w["code"], w["is_site"], [s["code"] for s in w["subs"]]) for w in options] == [
+        ("HL", False, []), ("NM", True, ["NM1", "NM2"]), ("TM", True, ["TM1"])]
+    assert codes("NM") == {nm1.id, nm2.id, site.id}
+    assert codes("NM1") == {nm1.id}                                                     # đường dẫn cũ gửi mã ngăn
+    assert codes("TM") == {split.id} and codes("TM1") == {split.id}
+    assert codes("HL") == {split.id}
+    assert codes("KHONG-CO") == set()
+
+
+def test_o_kho_nhan_cua_thu_kho_chi_kho_minh(env, client_as):  # noqa: F811
+    mine, *_ = make_po(env, warehouse="NM1")
+    make_po(env, warehouse="TM1")
+    keeper = make_user(env, "thukho")
+    grant(env, keeper, "goods_receipt", "own", ("read", "write"))
+    assign_keeper(env, env.db.get(type(env.kho), env.nm["id"]), keeper.id)
+    options, codes = _receiving(client_as(keeper))
+
+    assert [(w["code"], w["is_site"]) for w in options] == [("NM", True)]
+    assert codes("NM") == {mine.id}
+    assert codes("TM") == set()
