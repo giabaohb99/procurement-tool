@@ -114,6 +114,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-chon-seri-khi-xuat | Phiếu xuất, chuyển kho: chọn số seri đang có trong kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hộp số seri của dòng lấy hàng ra (xuất, chuyển trong cùng kho, điều chỉnh giảm) có thêm phần **Chọn seri đang trong kho**: bày các seri còn trong kho của đúng mã, thương hiệu, lô trên dòng, kèm lô và kho con. Đánh dấu là thêm vào danh sách, bỏ dấu là bỏ ra; có ô tìm theo đầu số và nút chọn cả các số đang hiện. Mỗi lần hiện tối đa 200 số, nhiều hơn thì ghi rõ tổng để người dùng tìm tiếp. Dán, quét, gõ dải số vẫn dùng như cũ. Người không có quyền xem tồn và phiếu nhập không có phần này.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/serial-stock-picker.tsx`, `serial-input-dialog.tsx`, `stock-doc-serial-cell.tsx`, `stock-doc-line-fields.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 37 tệp, 503 bài đạt.
+Còn lại: đường tra seri của máy chủ (cụm 9) chưa có, tới lúc đó hộp ghi **Chưa tra được sổ seri** và vẫn gõ được; chưa soát trên trình duyệt.
+
+---
+
 ## bao-CR-810-nhac-roi-seri | Phiếu chuyển kho: nhắc trước khi lưu làm mất số seri đã ghi
 - status: xong
 - date: 2026-12-22

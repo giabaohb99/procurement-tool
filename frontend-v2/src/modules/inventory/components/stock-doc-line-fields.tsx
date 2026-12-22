@@ -538,14 +538,28 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       if (ctx.route && ctx.route.warehouse_id !== null && !ctx.route.uses_stock_ledger) {
         return <span className={cn(noteText, 'text-muted-foreground')}>{SERIAL_OFF_LEDGER_NOTE}</span>
       }
+      const outbound = isOutboundLine(layout, line)
       return (
         <StockDocSerialCell
           serials={serials}
           productId={line.product_id}
           productCode={line.product_code}
           rowLabel={rowLabel}
-          outbound={isOutboundLine(layout, line)}
+          outbound={outbound}
           noLot={!line.lot_id}
+          stock={
+            outbound && ctx.canSeeStock && ctx.lotWarehouseId
+              ? {
+                  product_id: line.product_id,
+                  warehouse_id: ctx.lotWarehouseId,
+                  //  0 = hàng chưa có thương hiệu / không lô (máy chủ cụm 9). Chưa ai chọn lô thì bày seri của mọi lô.
+                  brand_id: line.brand_id ?? 0,
+                  lot_id: line.lot_id ?? (line.lot_source === LOT_SOURCE.USER ? 0 : undefined),
+                  owner_type: line.owner_type,
+                  owner_id: line.owner_id,
+                }
+              : null
+          }
           inDialog={ctx.inDialog}
           onSave={(next) => update({ serial_nos: next, serials_changed: true })}
         />

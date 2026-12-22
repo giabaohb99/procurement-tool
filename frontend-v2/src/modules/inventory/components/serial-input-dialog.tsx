@@ -22,12 +22,14 @@ import {
   duplicateKeys,
   MAX_SERIALS_PER_LINE,
   scannedSerial,
+  serialKey,
   SERIAL_NO_MAX,
   serialCountLabel,
   serialNotes,
   withSerialInfo,
   type SerialInfoMap,
 } from '../utils/serial-input'
+import { SerialStockPicker, type SerialStockKey } from './serial-stock-picker'
 
 /** Chữ dán dài nhất gửi máy chủ (08 mục 7.3: 200 KB). */
 const PASTE_MAX = 200_000
@@ -45,6 +47,8 @@ interface SerialInputDialogProps {
   onSave: (serials: string[]) => void
   /** Ghi *đang ở …* cạnh seri đang nằm trong kho. Dòng lấy hàng ra truyền `false` (P3). Mặc định có. */
   showLocation?: boolean
+  /** Dòng lấy hàng ra, người xem có `stock.read`: thêm phần chọn seri đang trong kho theo khóa dòng tồn này. */
+  stock?: SerialStockKey | null
 }
 
 /**
@@ -62,6 +66,7 @@ export function SerialInputDialog({
   value,
   onSave,
   showLocation = true,
+  stock = null,
 }: SerialInputDialogProps) {
   const [serials, setSerials] = useState<string[]>(() => [...value])
   const [info, setInfo] = useState<SerialInfoMap>({})
@@ -157,6 +162,15 @@ export function SerialInputDialog({
             Dán danh sách, quét mã vạch hoặc gõ dải số; dùng lẫn được. Không bắt buộc, không cần khớp số lượng.
           </DialogDescription>
         </DialogHeader>
+
+        {stock && (
+          <SerialStockPicker
+            stock={stock}
+            selected={serials}
+            onAdd={(added) => add(added)}
+            onRemove={(serial) => setSerials((prev) => prev.filter((item) => serialKey(item) !== serialKey(serial)))}
+          />
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">

@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
+import { apiGet } from '@/core/api'
 import type { ProductBrandOption } from '../api/stock-catalog-api'
 import { emptyLine, type LineStockView } from '../utils/stock-doc-form'
 import type { ReceiptRouteLine } from '../types/stock-doc'
+import { LOT_SOURCE } from '../types/stock-lot'
 import {
   buildStockDocLineColumns,
   getStockDocLineLayout,
@@ -512,5 +514,95 @@ describe('serial cell on a doc line', () => {
     renderSerials({ ...issueLine, serial_nos: ['SN-1', 'SN-2'] }, { editable: false })
     expect(screen.getByText('2 seri')).toBeInTheDocument()
     expect(screen.queryByRole('button')).toBeNull()
+  })
+})
+
+/** Hộp chọn seri đang trong kho (thiết kế 08 mục 3.6, hợp đồng seri mục 4). */
+describe('picking serials in stock for an outgoing line', () => {
+  const line = emptyLine({ id: 3, product_id: 7, product_code: 'VT01', qty: 2, brand_id: 4, lot_id: 9, serial_nos: ['sn-1'] })
+  const row = (id: number, serial: string) => ({
+    id, serial_no: serial, status: 1, lot_no: 'L01', site_name: 'Kho A', warehouse_name: 'Dùng được',
+  })
+  const serialCalls = () => vi.mocked(apiGet).mock.calls.filter(([url]) => url === '/api/stock/serials')
+
+  beforeEach(() => {
+    vi.mocked(apiGet).mockClear()
+    vi.mocked(apiGet).mockResolvedValue({ items: [row(1, 'SN-1'), row(2, 'SN-2'), row(3, 'SN-3')], total: 350 })
+  })
+
+  async function openBox({ docType = STOCK_DOC_TYPE_CODE.ISSUE as number, canSeeStock = true, used = line } = {}) {
+    const update = vi.fn()
+    const ctx: StockDocLineFieldContext = {
+      layout: getStockDocLineLayout(docType, [used], true, false),
+      editable: true,
+      brands: [],
+      units: [],
+      rowLabel: 'dòng 1',
+      entryOpen: false,
+      onOpenEntry: vi.fn(),
+      onCloseEntry: vi.fn(),
+      update,
+      lotWarehouseId: 5,
+      canSeeStock,
+    }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}>{renderStockDocLineField('serials', used, ctx)}</QueryClientProvider>)
+    await userEvent.click(screen.getByRole('button', { name: 'Số seri dòng 1' }))
+    return update
+  }
+
+  it('asks only for serials in stock under the key of the line', async () => {
+    await openBox()
+    await screen.findByLabelText('Chọn seri SN-2')
+    expect(serialCalls()[0][1]).toMatchObject({
+      params: { product_id: 7, warehouse_id: 5, brand_id: 4, lot_id: 9, owner_type: line.owner_type, owner_id: 0, status: 1, page: 1, page_size: 200 },
+    })
+    expect(screen.getByText(/Đang hiện 3 trong 350 seri/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['any lot while nobody picked one', LOT_SOURCE.NONE, undefined],
+    ['goods without lot once the user picked Không lô', LOT_SOURCE.USER, 0],
+  ])('asks for unbranded goods and %s', async (_name, lot_source, lotId) => {
+    await openBox({ used: { ...line, brand_id: null, lot_id: null, lot_source } })
+    await screen.findByLabelText('Chọn seri SN-2')
+    const params = (serialCalls()[0][1] as { params: Record<string, unknown> }).params
+    expect(params.brand_id).toBe(0)
+    expect(params.lot_id).toBe(lotId)
+  })
+
+  it('ticks add, unticks remove, ignoring letter case', async () => {
+    const update = await openBox()
+    expect(await screen.findByLabelText('Chọn seri SN-1')).toBeChecked()
+    await userEvent.click(screen.getByLabelText('Chọn seri SN-1'))
+    await userEvent.click(screen.getByLabelText('Chọn seri SN-3'))
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu seri' }))
+    expect(update).toHaveBeenCalledWith({ serial_nos: ['SN-3'], serials_changed: true })
+  })
+
+  it('takes all the shown ones without repeating what the line already has', async () => {
+    const update = await openBox()
+    await userEvent.click(await screen.findByRole('button', { name: 'Chọn cả 2 seri đang hiện' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu seri' }))
+    expect(update).toHaveBeenCalledWith({ serial_nos: ['sn-1', 'SN-2', 'SN-3'], serials_changed: true })
+  })
+
+  it.each([
+    ['a receipt line', { docType: STOCK_DOC_TYPE_CODE.RECEIPT as number }],
+    ['a viewer without stock.read', { canSeeStock: false }],
+  ])('offers typing only for %s', async (_name, options) => {
+    await openBox(options)
+    expect(screen.getByLabelText('Quét mã vạch')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Chọn seri đang trong kho')).toBeNull()
+    expect(serialCalls()).toHaveLength(0)
+  })
+
+  it('still takes a scanned number when the serial book cannot be read', async () => {
+    vi.mocked(apiGet).mockRejectedValue(new Error('404'))
+    const update = await openBox()
+    expect(await screen.findByText(/Chưa tra được sổ seri/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Quét mã vạch'), 'SN-9{Enter}')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu seri' }))
+    expect(update).toHaveBeenCalledWith({ serial_nos: ['sn-1', 'SN-9'], serials_changed: true })
   })
 })
