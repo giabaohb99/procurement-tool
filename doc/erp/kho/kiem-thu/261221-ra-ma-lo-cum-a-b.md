@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.10 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.11 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -17,6 +17,7 @@ Bản 0.10 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không ph�
 10. [Việc chờ rà ngày 22/12](#10-việc-chờ-rà-ngày-2212)
 11. [Giao diện seri phần 1, 2](#11-giao-diện-seri-phần-1-2)
 12. [Giao diện seri phần 3: ô Số seri trên dòng phiếu kho](#12-giao-diện-seri-phần-3-ô-số-seri-trên-dòng-phiếu-kho)
+13. [Máy chủ seri cụm 6–7](#13-máy-chủ-seri-cụm-67)
 
 ## 1. Phạm vi và cách rà
 
@@ -297,7 +298,7 @@ Cuối ngày 21/12 mọi bài kiểm đã chạy xong, không còn bài chạy d
 | # | Việc | Chờ ai | Rà theo |
 |---|---|---|---|
 | 1 | D1 kiểm lại: hộp *Tạo lô* gửi `supplier_id` = nhà cung cấp của phiếu, gợi ý lô lọc theo nhà cung cấp | Xong 21/12 | ĐẠT, xem mục 9 *Kiểm lại D1* |
-| 2 | Máy chủ seri cụm 6–7 (hai bảng seri, `serial_service`: tách chữ dán, dải số, `serial_nos` trên dòng phiếu và `ReceiptIn`, lưu nháp) | Agent 5 đẩy | `hop-dong-api-seri.md` mục 8.3: P1, P4, P5, N2, N3, N4 |
+| 2 | Máy chủ seri cụm 6–7 (hai bảng seri, `serial_service`: tách chữ dán, dải số, `serial_nos` trên dòng phiếu và `ReceiptIn`, lưu nháp) | Rà 22/12 | Mục 13: một lỗi cần sửa (K1) |
 | 3 | Máy chủ seri cụm 8 (xác nhận, hủy, luật 41, 42, nhận chuyến đi đường) | Agent 5 đẩy | P2, P3, N1, N7 |
 | 4 | Máy chủ seri cụm 9 (`/api/stock/serials`: tìm, lịch sử, parse; nạp tồn đầu kỳ cột seri) | Agent 5 đẩy | N5, N6 |
 | 5 | Giao diện ô seri trên dòng phiếu kho | Rà 22/12 | Mục 12: một điểm cần sửa (T1) |
@@ -388,3 +389,52 @@ chưa đẩy: chỉ rà mã và bài kiểm.
 
 - Hộp chọn seri khi xuất, chuyển (`GET /serials`, `status=1`): Agent 2.
 - Máy chủ cụm 6–7, 8, 9: Agent 5. Rà cụm 6–7 hỏi thêm S2 (mục 11); rà cụm 8 kiểm T1 vế máy chủ và T3.
+
+## 13. Máy chủ seri cụm 6–7
+
+Rà 22/12: cedb48fdb (merge 95903fe1c) của Agent 5, hợp đồng seri bản 1.1 mục 8.5. Đối chiếu P1, P4, P5, N2, N3, N4, N5, N7 và
+câu S2 (mục 11).
+
+**Kết luận:** lưu seri ở phiếu nháp và lần nhận khớp hợp đồng. **Một lỗi cần sửa (K1)** ở đường `parse`.
+
+### K1. `parse` sinh hết mọi dải số rồi mới cắt về 5.000 (cần sửa)
+
+- `split_text` mở mọi mẩu `A..B` (mỗi mẩu tới 5.000 số) vào một danh sách; `parse` cắt về 5.000 số **sau** đó. Chữ dán được tới
+  200 KB: toàn mẩu `A0001..A5000 ` (13 byte) là khoảng 15.700 dải, gần **79 triệu** chuỗi trong bộ nhớ trước khi cắt. Đo trong
+  container: 200 dải (1 triệu số) mất 0,3 giây; cả 200 KB là vài GB bộ nhớ, làm tràn bộ nhớ tiến trình API (trần dev 2 GB).
+- Ai có `stock_doc.read` hoặc `goods_receipt.write` cũng gọi được; không cần cố ý, dán nhầm một cột dải số dài là đủ.
+- Đề nghị: `split_text` (và nhánh `range_from` / `range_to`) dừng sinh khi đã đủ 5.000 số, ghi một câu vào `errors`. Cột seri
+  của nạp tồn đầu kỳ (cụm 9) dùng chung hàm này nên cũng cần trần.
+- Bài `test/backend/test_kho_seri_ra_ma_cum_67_cr810.py::test_k1_parse_dung_sinh_dai_khi_da_du_tran_mot_dong` (100 dải, đếm số
+  lần sinh dải phải không quá 2): đỏ trước khi sửa (`100 <= 2`), đang đánh `xfail(strict=True)`. Sửa xong bỏ dấu `xfail`.
+
+### Đã soát, khớp
+
+- P4: `_sync_lines` chỉ ghi seri khi `serial_nos` có trong gói (không gửi thì giữ, `[]` thì xóa); dòng mới ghi sau `flush` để có
+  id; bỏ dòng, xóa phiếu thì gỡ dòng nối (MySQL còn `ON DELETE CASCADE`).
+- P5: 80 ký tự một số, 5.000 số một dòng (đếm sau khi bỏ lặp), 20.000 số một phiếu (đếm cả dòng không gửi lại), 20.000 số một lần
+  nhận; vượt là 422 có tên dòng, không lưu gì. Lớp schema chặn gói quá lớn (200 ký tự, 20.000 phần tử).
+- Dòng kiểm kê có seri: 400 (bản 0.5 không làm seri ở kiểm kê). N3: *Sao chép* không chép seri.
+- P1 phần chặn: dòng có seri không vào `fill_lots_by_expiry`; dòng máy đã chọn lô nhận seri thì bỏ lô (cả `to_lot_id` của phiếu
+  chuyển) và về *chưa chọn*, nên `refresh_auto_lots`, `reset_auto_lots` (chỉ xét dòng máy chọn) không gộp, không xóa dòng có seri.
+- N5: so trùng trong một dòng theo khóa bỏ dấu và không phân biệt hoa thường (gần `_ci` của MySQL); `parse` tra sổ bằng câu SQL
+  theo cột rồi khớp lại bằng cùng khóa.
+- N7: `parse` coi *Chưa nhập* như chưa có trong sổ (`status` null). `location` chỉ điền khi seri *Trong kho* và người gọi có
+  `stock.read` phủ dòng đó (`scope_condition` theo `company_id` của seri).
+- Lần nhận ĐMH: seri của lô có số vào đúng dòng lô (khớp theo thứ tự lô có số ở `_serial_parts` và `_lot_parts`); lô không tạo
+  được thì hàng và seri cùng vào phần không lô; seri cấp lần nhận và seri của lô trống số gộp vào phần không lô. Lỗi seri trả trước
+  khi tạo lần giao (cuộn giao dịch), không để lần giao dở.
+- S2 (mục 11): lô đã phủ đủ số nhận mà vẫn có seri không lô thì 400 *ghi seri vào từng lô*, không ghi gì. Chấp nhận: chặn để seri
+  không mất lặng lẽ. Giao diện nên báo trước (Agent 2, cùng S2).
+- N2: *Sửa số nhận* chép seri theo từng dòng; dòng ghi 0 không chép; dòng không lô chép vào `serial_nos` cấp lần nhận. N4: kho
+  chưa bật sổ thì cảnh báo, không lưu seri.
+- Migration `stock828`: hai bảng, khóa duy nhất mã + seri và dòng + seri, `doc_line_id` xóa theo dòng; đăng ký khóa tham chiếu
+  kho, công ty cho sổ seri.
+- Kiểm: `test_kho_seri_cum_67_cr810.py` cùng ba tệp lô (`test_kho_lo_ra_ma_cum_ab_cr810.py`, `..._cum_c_...`,
+  `test_kho_lo_chon_theo_han_cr810.py`) 55 đạt; bài K1 xfail đúng như mong đợi; ruff sạch.
+
+### Lưu ý khi lên dev
+
+- Từ cụm 6–7 đến cụm 8: dòng xuất có seri bị bỏ lô máy chọn, mà lấy lô theo sổ seri chưa có (cụm 8). Mã có tồn theo lô thì lúc
+  xác nhận dòng đó có thể bị luật thiếu tồn chặn. Nên chờ cụm 8 rồi mới cho người dùng thử seri ở phiếu xuất trên dev.
+- T1 (mục 12) và lấy lại lô theo seri (T3) làm ở cụm 8; rà cụm 8 kiểm lại.

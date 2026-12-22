@@ -25462,3 +25462,15 @@ Kiểm: vitest 7 tệp seri và nhận hàng 98 đạt; hai tệp bài ô chọn
 - Hai điểm nhỏ T2, T3 ghi ở biên bản.
 Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: vitest phân hệ kho 84 tệp 1122 đạt; typecheck 0; eslint 0.
+
+## bao-CR-810-ra-may-chu-seri-67 | Rà độc lập máy chủ seri cụm 6–7: parse sinh hết dải số trước khi cắt
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà cedb48fdb của Agent 5 (hai bảng seri, lưu seri ở phiếu nháp và lần nhận ĐMH, đường parse) đối chiếu hợp đồng seri bản 1.1. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 13.
+- Lưu seri ở phiếu nháp và lần nhận khớp P1 (phần chặn), P4, P5, N2, N3, N4, N5, N7; câu S2 máy chủ trả 400, chấp nhận.
+- K1 cần sửa: chữ dán 200 KB toàn mẩu dải số làm parse sinh gần 79 triệu chuỗi rồi mới cắt về 5.000, đủ tràn bộ nhớ API. Dựng bài xfail đếm số lần sinh dải.
+- Lưu ý lên dev: chờ cụm 8 mới cho thử seri ở phiếu xuất, vì dòng xuất có seri bị bỏ lô máy chọn mà chưa lấy lô theo seri.
+Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_67_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài seri cụm 6–7 và ba tệp lô 55 đạt; bài K1 đỏ khi bỏ xfail (100 lần sinh dải), xfail khi có dấu; ruff sạch.
