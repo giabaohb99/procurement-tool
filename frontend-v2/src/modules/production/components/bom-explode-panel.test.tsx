@@ -17,14 +17,17 @@ beforeEach(() => {
 })
 
 describe('BomExplodePanel', () => {
-  it('nhãn dễ hiểu, mặc định thành phần trực tiếp, chưa tính thì có gợi ý', () => {
+  it('nhãn dễ hiểu, mặc định thành phần trực tiếp, câu giải thích theo lựa chọn', async () => {
     render(<BomExplodePanel bom={bom} onScopeChange={() => {}} />)
     expect(screen.getByText('Tính vật tư cần dùng')).toBeInTheDocument()
     expect(screen.getByText('Cần làm')).toBeInTheDocument()
     expect(screen.getByText('Chai')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Thành phần trực tiếp/ })).toBeChecked()
     expect(screen.getByRole('radio', { name: /Tính tới nguyên liệu gốc/ })).not.toBeChecked()
-    expect(screen.getByText(/Chưa tính\. Nhập số lượng/)).toBeInTheDocument()
+    expect(screen.getByText('Chỉ các dòng của bản này.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: /Tính tới nguyên liệu gốc/ }))
+    expect(screen.getByText('Mở cả bán thành phẩm bên trong.')).toBeInTheDocument()
+    expect(screen.queryByText('Chỉ các dòng của bản này.')).not.toBeInTheDocument()
   })
 
   it('bấm Tính gọi API một tầng với số lượng 1 và báo phạm vi', async () => {
