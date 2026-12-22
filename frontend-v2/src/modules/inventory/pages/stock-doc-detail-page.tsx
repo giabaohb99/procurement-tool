@@ -97,6 +97,7 @@ import type {
 } from '../types/stock-doc'
 import type { Warehouse } from '../types/warehouse'
 import { buildActualQtyRows, usesActualQty } from '../utils/actual-qty'
+import { buildConfirmLineNotes } from '../utils/confirm-line-note'
 import { filterKeeperWarehouses, goesInTwoSteps, pickDestinationWarehouses, siteIdOf } from '../utils/destination-warehouse'
 import {
   INTERNAL_SALE_REASON_CODES,
@@ -530,6 +531,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     () => new Map(lines.filter((l) => l.id).map((l) => [l.id as number, l.product_code])),
     [lines],
   )
+
+  const confirmLineNotes = useMemo(() => buildConfirmLineNotes(doc?.lines ?? []), [doc?.lines])
 
   // ── Thao tác ──────────────────────────────────────────────────────────────────────────────────────────
   /** Chạy `task` khi không có thao tác ghi nào đang dở. */
@@ -1453,6 +1456,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         result={confirmResult}
         notice={relotNotice}
         productCodeByLine={productCodeByLine}
+        noteByLine={confirmLineNotes}
         warehouseNameById={warehouseNameById}
         pending={confirmMutation.isPending}
         onAgree={(actualLines) => void handleAgree(actualLines)}

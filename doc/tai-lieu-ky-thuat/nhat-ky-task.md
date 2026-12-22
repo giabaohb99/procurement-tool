@@ -113,6 +113,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## S-XN | bao-CR-810 kho: hộp Xác nhận phiếu kho ghi lô, hạn dùng và số seri của từng dòng (S-XN)
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Khi máy tách một mã ra nhiều lô, hộp Xác nhận phiếu kho có nhiều dòng giống hệt nhau, thủ kho không biết sửa Thực xuất ở dòng nào. Nay dưới tên hàng có một dòng nhỏ ghi số lô hoặc Không lô, hạn dùng nếu có, và số seri nếu dòng có seri. Áp cho phiếu xuất, chuyển và nhập. Phiếu không dòng nào có lô, có seri thì hộp giữ như cũ.
+
+Mã nguồn: `utils/confirm-line-note.ts`, `components/stock-confirm-dialog.tsx`, `pages/stock-doc-detail-page.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: bài kiểm phân hệ Kho đạt; dựng thử hộp với số lô dài ở 1440 và 1024, không tràn. Chưa xem trên dev.
+
+---
+
 ## V5-W1 | bao-CR-810 seri: hủy lần nhận hiện câu nhắc của máy chủ, tách chữ dán đúng luật mới (V5, W1)
 - status: xong
 - date: 2026-12-22

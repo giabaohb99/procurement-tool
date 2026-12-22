@@ -24,6 +24,8 @@ interface StockConfirmDialogProps {
   result: StockPreviewResult | null
   /** Mã hàng theo id dòng, để bảng tóm tắt ghi mã thay vì số dòng trơn. */
   productCodeByLine: Map<number, string>
+  /** Lô, hạn dùng, số seri theo id dòng (`buildConfirmLineNotes`), in nhỏ dưới mã hàng; rỗng thì không in. */
+  noteByLine?: Map<number, string>
   /** Tên kho theo id, phiếu chuyển có hai kho. */
   warehouseNameById: Map<number, string>
   pending: boolean
@@ -61,6 +63,7 @@ export function StockConfirmDialog({ open, onOpenChange, ...props }: StockConfir
 function ConfirmBody({
   result,
   productCodeByLine,
+  noteByLine,
   warehouseNameById,
   pending,
   onAgree,
@@ -116,13 +119,19 @@ function ConfirmBody({
           {actualRows && actualRows.length > 0 ? (
             <ActualQtyTable
               rows={actualRows}
+              noteByLine={noteByLine}
               valueOf={valueOf}
               readOnly={blocked}
               onChange={(lineId, value) => setActual((current) => new Map(current).set(lineId, value))}
             />
           ) : (
             !blocked && result.lines.length > 0 && (
-              <LegTable result={result} productCodeByLine={productCodeByLine} warehouseNameById={warehouseNameById} />
+              <LegTable
+                result={result}
+                productCodeByLine={productCodeByLine}
+                noteByLine={noteByLine}
+                warehouseNameById={warehouseNameById}
+              />
             )
           )}
         </div>
@@ -143,13 +152,19 @@ function ConfirmBody({
   )
 }
 
+function LineNote({ text }: { text?: string }) {
+  return text ? <p className="text-xs font-normal break-words text-muted-foreground">{text}</p> : null
+}
+
 function ActualQtyTable({
   rows,
+  noteByLine,
   valueOf,
   readOnly,
   onChange,
 }: {
   rows: ActualQtyRow[]
+  noteByLine?: Map<number, string>
   valueOf: (row: ActualQtyRow) => number | null
   /** Phiếu đang bị chặn: ô Thực xuất chỉ in số, không cho gõ (không có nút đồng ý để gửi số đó đi). */
   readOnly: boolean
@@ -179,6 +194,7 @@ function ActualQtyTable({
                 <td className="py-1.5 pr-2 font-medium">{row.productCode}</td>
                 <td className="py-1.5 pr-2">
                   {row.productName}
+                  <LineNote text={noteByLine?.get(row.lineId)} />
                   {error && (
                     <p role="alert" className="text-xs text-destructive">
                       {error}
@@ -248,10 +264,12 @@ function StockQtyCell({ value, row, className }: { value: number | null; row: Ac
 function LegTable({
   result,
   productCodeByLine,
+  noteByLine,
   warehouseNameById,
 }: {
   result: StockPreviewResult
   productCodeByLine: Map<number, string>
+  noteByLine?: Map<number, string>
   warehouseNameById: Map<number, string>
 }) {
   return (
@@ -276,7 +294,10 @@ function LegTable({
           return (
             <tr key={`${leg.line_id}-${index}`} className="border-b last:border-0">
               <td className="py-1.5 pr-2 tabular-nums">{leg.line_no}</td>
-              <td className="py-1.5 pr-2 font-medium">{productCodeByLine.get(leg.line_id) ?? ''}</td>
+              <td className="py-1.5 pr-2 font-medium">
+                {productCodeByLine.get(leg.line_id) ?? ''}
+                <LineNote text={noteByLine?.get(leg.line_id)} />
+              </td>
               <td className="py-1.5 pr-2 text-muted-foreground">{warehouseNameById.get(leg.warehouse_id) ?? ''}</td>
               <td className="py-1.5 pr-2 text-right tabular-nums" title={before === null ? HIDDEN_STOCK_HINT : undefined}>
                 {formatStockQty(before)}
