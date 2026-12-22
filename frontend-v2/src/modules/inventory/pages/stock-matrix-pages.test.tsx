@@ -515,6 +515,20 @@ describe('Stock item page (screen 7)', () => {
     expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: {} })
   })
 
+  it('switches the viewed site with the shared typed filter, also back to the total scope (LOC-KHO)', async () => {
+    const user = userEvent.setup()
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const scope = await screen.findByRole('combobox', { name: 'Đang xem tại' })
+    await waitFor(() => expect(scope).toHaveTextContent('Dego Cần Thơ'))
+    await user.click(scope)
+    await user.type(screen.getByPlaceholderText('Tìm tên kho, mã kho…'), 'agri')
+    await user.click(screen.getByRole('button', { name: /^Agrifuture/ }))
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('site_id=2'))
+    await user.click(screen.getByRole('combobox', { name: 'Đang xem tại' }))
+    await user.click(screen.getByRole('button', { name: 'Kho tổng (mọi kho)' }))
+    await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('site_id'))
+  })
+
   //  Agent 4 (b2e5539ad): dòng chỉ đổi giá trị tách khỏi Nhập vào / Xuất ra sang `adjust_value` (có dấu); thiếu dòng
   //  *Điều chỉnh giá trị* thì đầu kỳ + nhập - xuất không ra cuối kỳ và người đọc tưởng số sai.
   it.each([

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -89,7 +89,7 @@ describe('Stock doc list (screen 5), D16', () => {
     expect(screen.queryByRole('button', { name: /Xóa phiếu nháp/ })).not.toBeInTheDocument()
   })
 
-  it('shows the physical site with the sub in the Kho column and in the warehouse filter (A1, 14/12)', async () => {
+  it('shows the physical site with the sub in the Kho column, while the filter lists physical sites only (LOC-KHO)', async () => {
     const user = userEvent.setup()
     apiGet.mockImplementation((url: string) => {
       if (url === '/api/stock/docs')
@@ -112,7 +112,7 @@ describe('Stock doc list (screen 5), D16', () => {
         return Promise.resolve({
           items: [
             { id: 7, code: 'AGAMA', name: 'Agama', level: 1, parent_name: 'Kho tổng', uses_stock_ledger: true, is_active: true },
-            { id: 8, code: 'AGAMAD', name: 'Hàng DEGO', level: 2, parent_name: 'Agama', uses_stock_ledger: true, is_active: true },
+            { id: 8, code: 'AGAMAD', name: 'Hàng DEGO', level: 2, parent_id: 7, parent_name: 'Agama', uses_stock_ledger: true, is_active: true },
           ],
           total: 2,
         })
@@ -122,8 +122,10 @@ describe('Stock doc list (screen 5), D16', () => {
     expect(await screen.findByText('Dego Cần Thơ › Bao bì')).toBeInTheDocument()
     expect(screen.getByText('sang Thành phẩm', { exact: false })).toBeInTheDocument()
     await user.click(screen.getByRole('combobox', { name: 'Kho' }))
-    expect(await screen.findByRole('option', { name: 'Agama › Hàng DEGO' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Agama' })).toBeInTheDocument()
+    const agama = await screen.findByRole('button', { name: /^Agama/ })
+    expect(screen.queryByText('Agama › Hàng DEGO')).not.toBeInTheDocument()
+    await user.click(agama)
+    await waitFor(() => expect(lastDocParams()).toMatchObject({ warehouse_id: 7 }))
   })
 
   it('shows Tổng tiền only to someone with stock_value.read (D18)', async () => {
@@ -264,8 +266,10 @@ describe('Stock doc list (screen 5), in-transit card and destination filter (pha
     const user = userEvent.setup()
     renderTable('/inventory/docs?status=transit')
     await user.click(await screen.findByRole('combobox', { name: 'Kho đến' }))
-    expect(screen.queryByRole('option', { name: 'Đang vận chuyển' })).not.toBeInTheDocument()
-    await user.click(await screen.findByRole('option', { name: 'AGRI' }))
+    const agri = await screen.findByRole('button', { name: /^AGRI/ })
+    //  *Đang vận chuyển* cũng là tên nút thẻ trên thanh công cụ, nên chỉ tìm trong danh sách đang mở.
+    expect(within(screen.getByRole('dialog')).queryByText('Đang vận chuyển')).not.toBeInTheDocument()
+    await user.click(agri)
     await waitFor(() => expect(lastDocParams()).toMatchObject({ transit_state: 1, dest_site_id: 20 }))
   })
 

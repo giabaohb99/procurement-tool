@@ -46,10 +46,12 @@ import { useStockDocReviewStrips, useStockDocs } from '../hooks/use-stock-docs'
 import type { StockDoc } from '../types/stock-doc'
 import { buildStockDocListParams, OPEN_STATUSES, STATUS_ALL, STATUS_IN_TRANSIT } from '../utils/stock-doc-list-params'
 import { isSystemWarehouse } from '../utils/destination-warehouse'
+import { pickFilterSites } from '../utils/site-filter'
+import { SiteFilterSelect } from './site-filter-select'
 import { TransitStateBadge } from './transit-state-badge'
 import { displayDocNo, reversalLabel, toNumber } from '../utils/stock-doc-form'
 import { buildScopeNotice } from '../utils/stock-scope'
-import { buildWarehouseOptionLabeler, docWarehouseText } from '../utils/warehouse-label'
+import { docWarehouseText } from '../utils/warehouse-label'
 
 /** Mốc "tất cả" của ô chọn id: KHÔNG dùng `0` (id 0 là giá trị thật — bẫy bảng có bộ lọc, duoc-CR-322). */
 const ALL = 'all'
@@ -117,7 +119,7 @@ export function StockDocTable({
   const { data: reasons } = useStockReasons(docType === ALL ? undefined : Number(docType))
   const showWarehouseFilter = !fixedWarehouseId && can('warehouse', 'read')
   const { data: warehouses } = useStockWarehouses({ enabled: showWarehouseFilter })
-  const labelWarehouse = buildWarehouseOptionLabeler(warehouses?.items ?? [])
+  const filterSites = useMemo(() => pickFilterSites(warehouses?.items ?? []), [warehouses])
   const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
   const showDestSiteFilter = showWarehouseFilter && (transferOnly || status === STATUS_IN_TRANSIT)
   const destSiteId = showDestSiteFilter ? urlDestSiteId : ALL
@@ -385,38 +387,27 @@ export function StockDocTable({
       </Select>
 
       {showDestSiteFilter && (
-        <Select value={destSiteId} onValueChange={setDestSiteId}>
-          <SelectTrigger className={selectClass} aria-label="Kho đến">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Mọi kho đến</SelectItem>
-            {destSites.map((w) => (
-              <SelectItem key={w.id} value={String(w.id)}>
-                {w.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SiteFilterSelect
+          sites={destSites}
+          all={warehouses?.items}
+          value={destSiteId}
+          onChange={setDestSiteId}
+          allOption={{ value: ALL, label: 'Mọi kho đến' }}
+          ariaLabel="Kho đến"
+          className={selectClass}
+        />
       )}
 
       {showWarehouseFilter && (
-        <Select value={warehouseId} onValueChange={setWarehouseId}>
-          <SelectTrigger className={selectClass} aria-label="Kho">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>Mọi kho</SelectItem>
-            {(warehouses?.items ?? [])
-              //  Kho tổng không có phiếu (máy chủ lọc đúng kho, không cộng kho con) nên không đưa vào ô lọc.
-              .filter((w) => w.uses_stock_ledger && !w.is_group)
-              .map((w) => (
-                <SelectItem key={w.id} value={String(w.id)}>
-                  {labelWarehouse(w)}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
+        <SiteFilterSelect
+          sites={filterSites}
+          all={warehouses?.items}
+          value={warehouseId}
+          onChange={setWarehouseId}
+          allOption={{ value: ALL, label: 'Mọi kho' }}
+          ariaLabel="Kho"
+          className={selectClass}
+        />
       )}
 
       {can('company', 'read') && (

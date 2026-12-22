@@ -113,6 +113,20 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## LOC-KHO-2 | bao-CR-810 kho: Phiếu kho và chi tiết mã hàng dùng ô lọc Kho chung
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Ô Kho và Kho đến ở danh sách Phiếu kho, ô Đang xem tại ở màn chi tiết mã hàng nay dùng cùng ô lọc với các màn kho khác: mỗi kho vật lý một dòng, chia nhóm, gõ tìm được. Danh sách Phiếu kho trước đây lọc đúng một ngăn, nay chọn kho vật lý là ra phiếu của mọi ngăn bên dưới (máy chủ gộp, 6b2220545).
+
+Mã nguồn: `components/stock-doc-table.tsx`, `pages/stock-item-page.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: tsc 0 lỗi, bài kiểm phân hệ Kho đạt. Chưa xem trên dev.
+Còn lại: ô Kho nhận ở màn Nhận hàng chờ máy chủ gộp ngăn.
+
+---
+
 ## S-XN | bao-CR-810 kho: hộp Xác nhận phiếu kho ghi lô, hạn dùng và số seri của từng dòng (S-XN)
 - status: xong
 - date: 2026-12-22
