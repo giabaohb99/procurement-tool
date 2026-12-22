@@ -96,6 +96,7 @@ def read_stock(wb) -> list[OpeningRow]:
     c_moq = next((i for i, v in enumerate(header) if v.startswith("MOQ")), None)
     #  Ba cột lô của mẫu B (thiết kế lô 08 mục 3.7), có thì đọc; tệp của phòng chưa có thì nạp không lô như cũ.
     c_lot, c_mfg, c_exp = (header.index(name) if name in header else None for name in ("Số lô", "Ngày sản xuất", "Hạn dùng"))
+    c_serial = header.index("Số seri") if "Số seri" in header else None
     out = []
     for offset, row in enumerate(rows[head + 2:], start=head + 3):
         cells = _cells(row)
@@ -108,11 +109,13 @@ def read_stock(wb) -> list[OpeningRow]:
         lot = {"lot_no": _text(cells[c_lot]) if c_lot is not None and c_lot < len(cells) else "",
                "mfg_date": _date(cells[c_mfg]) if c_mfg is not None and c_mfg < len(cells) else None,
                "exp_date": _date(cells[c_exp]) if c_exp is not None and c_exp < len(cells) else None}
+        serial_text = _text(cells[c_serial]) if c_serial is not None and c_serial < len(cells) else ""
         for col, condition in ((c_ok, StockCondition.NORMAL), (c_bad, StockCondition.DEFECT)):
             qty = _number(cells[col]) if col < len(cells) else Decimal("0")
             if qty != 0:
                 out.append(OpeningRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, qty, int(condition), aged,
-                                      **lot))
+                                      serial_text=serial_text, **lot))
+                serial_text = ""      # dòng có cả tồn tốt và tồn lỗi: seri tính cho phần ghi trước, không ghi hai lần
         if c_min is not None and c_min < len(cells) and _number(cells[c_min]) > 0:
             LEVEL_ROWS.append(LevelRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, _number(cells[c_min]),
                                        _number(cells[c_moq]) if c_moq is not None and c_moq < len(cells) else Decimal("0")))
