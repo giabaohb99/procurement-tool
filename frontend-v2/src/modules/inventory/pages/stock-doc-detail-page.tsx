@@ -121,7 +121,7 @@ import { isReceiptSite, pickReceiptWarehouses, relabelReceiptRoutes } from '../u
 import { showServerNotes } from '../utils/server-notes'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
 import { serialTotalError } from '../utils/serial-input'
-import { buildWarehouseOptionLabeler, siteSubLabel, usableSubLabel } from '../utils/warehouse-label'
+import { buildWarehouseOptionLabeler, docDestinationLabel, siteSubLabel, usableSubLabel } from '../utils/warehouse-label'
 import {
   binKindLabel,
   buildSiteOptions,
@@ -378,6 +378,11 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const { data: reasonsData } = useStockReasons(docType)
   const warehouses = useMemo(() => warehousesData?.items ?? [], [warehousesData])
   const warehouseNameById = useMemo(() => new Map(warehouses.map((w) => [w.id, w.name])), [warehouses])
+  //  Cột Kho của hộp xác nhận: ngăn kèm kho vật lý, không ghi tên ngăn trần (*Hàng DEGO*).
+  const warehouseLabelById = useMemo(() => {
+    const label = buildWarehouseOptionLabeler(warehouses)
+    return new Map(warehouses.map((w) => [w.id, label(w)]))
+  }, [warehouses])
   //  bao-CR-810 plan 261219: loại nhập xuất quyết định ngăn đi / ngăn đến; một phiếu một ngăn.
   const currentReason = (reasonsData?.items ?? []).find((r) => r.id === header.reason_id)
   //  Phiếu đã đưa hàng vào kho con Hủy (xét theo KHO NHẬN, không theo mã kiểu, phase-02 mục 11.5): hủy cần thêm quyền riêng
@@ -412,7 +417,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     destinationWarehouse && (destinationWarehouse.level !== WAREHOUSE_LEVEL_CODE.SUB || destinationWarehouse.parent_name)
       ? warehouseOptionLabel(destinationWarehouse)
       : doc?.dest_warehouse_id && doc.dest_warehouse_id !== doc.to_warehouse_id
-        ? doc.dest_warehouse_name
+        ? docDestinationLabel(doc)
         : siteSubLabel(doc?.to_warehouse_site_name, doc?.dest_warehouse_name || doc?.to_warehouse_name) || undefined
   const isDefectSub = (id: number | null | undefined) => {
     const kind = id ? warehouses.find((w) => w.id === id)?.sub_kind : undefined
@@ -1466,14 +1471,14 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         notice={relotNotice}
         productCodeByLine={productCodeByLine}
         noteByLine={confirmLineNotes}
-        warehouseNameById={warehouseNameById}
+        warehouseNameById={warehouseLabelById}
         pending={confirmMutation.isPending}
         onAgree={(actualLines) => void handleAgree(actualLines)}
         actualRows={actualRows}
         title={sendDoc && doc ? `Xác nhận xuất khỏi ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name, doc.warehouse_kind)}` : undefined}
         description={
           sendDoc && doc
-            ? `Hàng sang Đang vận chuyển, chờ ${doc.dest_warehouse_name || 'kho đến'} nhận. Thủ kho kho đến được báo chuông.`
+            ? `Hàng sang Đang vận chuyển, chờ ${destinationName || 'kho đến'} nhận. Thủ kho kho đến được báo chuông.`
             : undefined
         }
       />

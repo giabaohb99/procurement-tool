@@ -8,7 +8,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate, formatDateTime } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
 import type { StockDoc } from '../types/stock-doc'
-import { siteSubLabel } from '../utils/warehouse-label'
+import { binLabel, docDestinationLabel, siteSubLabel } from '../utils/warehouse-label'
 import { toNumber } from '../utils/stock-doc-form'
 
 /** Phiếu gửi thật (phase-02 mục 4): mã 3 và không phải phiếu hủy. Phiếu hủy chép mã 3 nhưng không bao giờ là phiếu gửi. */
@@ -42,7 +42,7 @@ export function TransitSteps({ doc }: { doc: StockDoc }) {
 
   const posted = doc.status !== STOCK_DOC_STATUS_CODE.DRAFT
   const cancelled = doc.status === STOCK_DOC_STATUS_CODE.CANCELLED
-  const destName = transit?.dest_site_name || doc.dest_warehouse_name || 'kho đến'
+  const destName = transit?.dest_site_name || docDestinationLabel(doc) || 'kho đến'
   const followups = (transit?.followups ?? []).filter((item) => item.status === STOCK_DOC_STATUS_CODE.POSTED)
   const received = transit?.state === TRANSIT_STATE_CODE.RECEIVED
   //  Một lần bấm *Nhận hàng* lập một hoặc hai phiếu (dùng được, lỗi) cùng lúc xác nhận: đếm lần nhận theo lúc xác nhận, không
@@ -60,7 +60,7 @@ export function TransitSteps({ doc }: { doc: StockDoc }) {
     {
       key: 'issued',
       done: posted,
-      title: `2. Đã xuất khỏi ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name)}`,
+      title: `2. Đã xuất khỏi ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name, doc.warehouse_kind)}`,
       detail: posted ? [doc.posted_by_name, doc.posted_at ? formatDateTime(doc.posted_at) : ''].filter(Boolean).join(' · ') : '',
     },
     {
@@ -105,7 +105,7 @@ export function TransitSteps({ doc }: { doc: StockDoc }) {
               key={item.id}
               to={appRoutes.inventory.stockDocDetail(item.id)}
               className={cn('text-primary hover:underline', item.status === STOCK_DOC_STATUS_CODE.CANCELLED && 'line-through opacity-70')}
-              title={[item.to_warehouse_name, formatDate(item.doc_date), item.posted_by_name].filter(Boolean).join(' · ')}
+              title={[binLabel(item.to_warehouse_name, item.to_warehouse_kind), formatDate(item.doc_date), item.posted_by_name].filter(Boolean).join(' · ')}
             >
               {item.doc_no}
             </Link>

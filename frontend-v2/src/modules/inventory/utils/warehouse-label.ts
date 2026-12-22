@@ -1,6 +1,7 @@
 import { SUB_WAREHOUSE_KIND_CODE, WAREHOUSE_LEVEL_CODE } from '@/shared/constants/statuses'
 import type { StockDoc } from '../types/stock-doc'
 import type { Warehouse } from '../types/warehouse'
+import { USABLE_BIN_LABEL } from './receipt-route'
 
 /**
  * Tên kho con kèm kho vật lý: `Agama › Lỗi`. Sau khi xếp ba cấp, nhiều nơi cùng có kho con *Lỗi* nên tên kho con đứng một mình
@@ -106,6 +107,21 @@ export function docWarehouseText(
   //  Ngăn Dùng được cùng kho vật lý: ghi tên kho (không lặp *›*), giống câu của máy chủ.
   if (sameSite && doc.to_warehouse_kind !== SUB_WAREHOUSE_KIND_CODE.USABLE) return { from, to: doc.to_warehouse_name }
   return { from, to: siteSubLabel(doc.to_warehouse_site_name, doc.to_warehouse_name, doc.to_warehouse_kind) }
+}
+
+/** Kho đến của phiếu chuyển theo dữ liệu máy chủ: cùng luật `siteSubLabel`. Trống khi phiếu chưa có kho đến. */
+export function docDestinationLabel(
+  doc: Pick<StockDoc, 'dest_warehouse_name' | 'dest_warehouse_site_name' | 'dest_warehouse_kind'>,
+): string {
+  return siteSubLabel(doc.dest_warehouse_site_name, doc.dest_warehouse_name, doc.dest_warehouse_kind)
+}
+
+/**
+ * Tên một ngăn khi câu đã nói tên kho vật lý ở trước: ngăn Dùng được ghi *Dùng được* (N3 demo dev 21/12), vì tên lưu của nó là
+ * tên riêng từng kho (*Hàng DEGO*, *Bao bì*). Không biết loại thì giữ tên lưu.
+ */
+export function binLabel(name: string | null | undefined, subKind?: number | null): string {
+  return subKind === SUB_WAREHOUSE_KIND_CODE.USABLE ? USABLE_BIN_LABEL : (name ?? '')
 }
 
 /** Thứ tự kho con trong một kho vật lý: Dùng được, Chờ kiểm, Lỗi, Giữ hộ, Hủy (A1, 15/12); loại lạ xuống cuối. */

@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
-import { STOCK_DOC_STATUS_CODE } from '@/shared/constants/statuses'
+import { STOCK_DOC_STATUS_CODE, SUB_WAREHOUSE_KIND_CODE } from '@/shared/constants/statuses'
 import type { StockDocGroup } from '../types/stock-doc'
+import { binLabel } from '../utils/warehouse-label'
 import { SubKindBadge } from './sub-kind-badge'
 
 interface StockDocGroupBannerProps {
@@ -19,6 +20,8 @@ interface StockDocGroupBannerProps {
 export function StockDocGroupBanner({ group, currentId }: StockDocGroupBannerProps) {
   if (group.docs.length < 2) return null
   const root = group.docs.find((item) => item.is_root)
+  //  Kho cũ còn nhiều ngăn Dùng được (*Nguyên liệu*, *Bao bì*): giữ tên ngăn, kẻo hai phiếu cùng ghi *Dùng được*.
+  const severalUsable = group.docs.filter((item) => item.sub_kind === SUB_WAREHOUSE_KIND_CODE.USABLE).length > 1
   const cancelled = group.docs.every((item) => item.status === STOCK_DOC_STATUS_CODE.CANCELLED)
   return (
     <div
@@ -34,7 +37,7 @@ export function StockDocGroupBanner({ group, currentId }: StockDocGroupBannerPro
             <>
               {label}
               <SubKindBadge kind={item.sub_kind} className="ml-1.5">
-                {item.warehouse_name || 'Ngăn'}
+                {binLabel(item.warehouse_name, severalUsable ? undefined : item.sub_kind) || 'Ngăn'}
               </SubKindBadge>
             </>
           )

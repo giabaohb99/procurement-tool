@@ -12,6 +12,11 @@ describe('serial display', () => {
     expect(serialPlace({ status: 2, site_name: 'Kho Nhà máy', warehouse_name: 'Hàng dùng được' })).toBe('')
   })
 
+  it('names a usable bin by its site only', () => {
+    expect(serialPlace({ status: 1, site_name: 'Agama', warehouse_name: 'Hàng DEGO', warehouse_kind: 1 })).toBe('Agama')
+    expect(serialPlace({ status: 1, site_name: 'Agama', warehouse_name: 'Lỗi', warehouse_kind: 3 })).toBe('Agama · Lỗi')
+  })
+
   it('tells the last move with its date and partner when known', () => {
     expect(serialLastMove({ last_doc_code: 'PX00031', last_doc_date: '2026-12-18', last_partner_name: 'Đại lý X' })).toBe(
       'PX00031 ngày 18/12/2026, cho Đại lý X',

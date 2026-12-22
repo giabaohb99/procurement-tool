@@ -115,6 +115,9 @@ export interface StockDoc {
   to_warehouse_site_name?: string
   dest_warehouse_id?: number | null
   dest_warehouse_name?: string
+  /** Kho vật lý chứa kho đến và loại ngăn của kho đến, để không ghi tên ngăn trần (*Hàng DEGO*). Máy chủ cũ chưa trả: vắng. */
+  dest_warehouse_site_name?: string
+  dest_warehouse_kind?: number | null
   partner_id: number | null
   partner_name?: string
   counter_company_id?: number | null
@@ -262,6 +265,8 @@ export interface TransitFollowup {
   /** Id kho nhận của phiếu (máy chủ trả từ lượt rà K5); vắng ở máy chủ cũ thì hộp nhận hàng dò theo tên. */
   to_warehouse_id?: number | null
   to_warehouse_name?: string
+  /** Loại ngăn nhận: ngăn Dùng được ghi *Dùng được*. Máy chủ cũ chưa trả: vắng. */
+  to_warehouse_kind?: number | null
   doc_date: string
   posted_by_name?: string
   /** N6: giờ bấm xác nhận (phiếu máy lập lúc nhận hàng). */

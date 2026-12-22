@@ -32,6 +32,17 @@ describe('StockDocGroupBanner (bản phác 16/12 mục 2)', () => {
     expect(screen.getByText(/Hủy một phiếu thì cả 3 phiếu cùng hủy/)).toBeInTheDocument()
   })
 
+  it('calls the only usable bin Dùng được, and keeps the names when there are several', () => {
+    const [root, , defect] = GROUP.docs
+    const { unmount } = renderBanner({ ...GROUP, docs: [{ ...root, warehouse_name: 'Hàng DEGO' }, defect] }, 101)
+    expect(screen.getByText('Dùng được')).toBeInTheDocument()
+    expect(screen.queryByText('Hàng DEGO')).not.toBeInTheDocument()
+    unmount()
+    renderBanner(GROUP, 101)
+    expect(screen.getByText('Nguyên liệu')).toBeInTheDocument()
+    expect(screen.getByText('Bao bì')).toBeInTheDocument()
+  })
+
   it('from a split doc, points to the root doc that carries the review and the print', () => {
     renderBanner(GROUP, 102)
     expect(screen.getByRole('link', { name: /PN00101/ })).toBeInTheDocument()

@@ -1697,6 +1697,51 @@ describe('StockDocDetailPage, Kho đến sends dest_warehouse_id (phần A, 15/1
     renderPage()
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Kho đến' })).toHaveTextContent(/^AGRI › Hủy$/))
   })
+
+  //  A1 soát dev 22/12: hộp Xác nhận xuất ghi *chờ Hàng DEGO nhận*. Phiếu còn nháp thì chưa có khối `transit`.
+  describe('names the physical site in the Xác nhận xuất dialog, never the bare bin', () => {
+    const send = (over: Partial<StockDoc>) =>
+      transfer({ warehouse_site_name: 'Agama', warehouse_kind: 1, to_warehouse_id: 91, to_warehouse_name: 'Xe', transfer_kind: 3, ...over })
+    async function openConfirm(doc: StockDoc) {
+      mockDoc(doc)
+      apiPost.mockResolvedValue({
+        posted: false,
+        errors: [],
+        warnings: [],
+        lines: [{ line_id: 85, line_no: 1, product_id: 6356, warehouse_id: 42, brand_id: 6, condition: 1, qty_before: 20, qty_change: -10, qty_after: 10 }],
+      })
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận xuất' }))
+      return screen.findByRole('dialog')
+    }
+
+    it.each([
+      ['usable bin in the catalog', { dest_warehouse_id: 51, dest_warehouse_name: 'Hàng DEGO' }, 'chờ AGRI nhận'],
+      ['other bin in the catalog', { dest_warehouse_id: 52, dest_warehouse_name: 'Hủy' }, 'chờ AGRI › Hủy nhận'],
+      ['usable bin outside the catalog', { dest_warehouse_id: 77, dest_warehouse_name: 'Hàng DEGO', dest_warehouse_site_name: 'Mekong', dest_warehouse_kind: 1 }, 'chờ Mekong nhận'],
+      ['defect bin outside the catalog', { dest_warehouse_id: 78, dest_warehouse_name: 'Lỗi', dest_warehouse_site_name: 'Mekong', dest_warehouse_kind: 3 }, 'chờ Mekong › Lỗi nhận'],
+    ])('%s', async (_, over, text) => {
+      const dialog = await openConfirm(send(over))
+      expect(dialog).toHaveTextContent(text)
+      expect(dialog).not.toHaveTextContent('Hàng DEGO')
+    })
+
+    //  Phiếu nhập, điều chỉnh: bảng trong hộp có cột Kho.
+    it('uses the site name in the Kho column of a receipt', async () => {
+      mockDoc(draftDoc({ warehouse_id: 42, warehouse_name: 'Hàng DEGO' }))
+      apiPost.mockResolvedValue({
+        posted: false,
+        errors: [],
+        warnings: [],
+        lines: [{ line_id: 85, line_no: 1, product_id: 6356, warehouse_id: 42, brand_id: 6, condition: 1, qty_before: 20, qty_change: 10, qty_after: 30 }],
+      })
+      renderPage()
+      await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/warehouses', expect.anything()))
+      fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+      const dialog = await screen.findByRole('dialog')
+      expect(await within(dialog).findByRole('cell', { name: 'Agama' })).toBeInTheDocument()
+    })
+  })
 })
 
 describe('StockDocDetailPage, receipt at a physical site (bao-CR-810)', () => {

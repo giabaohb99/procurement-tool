@@ -42,6 +42,8 @@ export interface StockSerialRow {
   company_id: number | null
   warehouse_id: number | null
   warehouse_name: string | null
+  /** Loại ngăn: ngăn Dùng được chỉ ghi tên kho vật lý. Máy chủ cũ chưa trả: vắng. */
+  warehouse_kind?: number | null
   site_name: string | null
   last_doc_id: number | null
   last_doc_code: string | null
