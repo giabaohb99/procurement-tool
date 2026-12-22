@@ -11,6 +11,8 @@ import {
   buildSignDateLine,
   buildSourceLine,
   buildSubtitle,
+  isDenseTable,
+  lotExpiryNote,
   readLineValue,
 } from './apply-stock-print-mode'
 import { makeLine, makePrint, makeSheet, makeTransitPair, PAIR_CELLS } from './stock-print-fixture'
@@ -188,5 +190,53 @@ describe('group receipt print (bao-CR-810, plan 261216 mục 2.3)', () => {
     expect(columns.map((column) => column.key)).not.toContain('target_sub_name')
     expect(buildNumberLine(makePrint({ sheets: [sheet] }), sheet, TAX)).not.toContain('gồm')
     expect(buildNumberLine(makePrint({ sheets: [sheet] }), sheet, SIGNED)).toContain('gồm: PN00101, PN00102')
+  })
+})
+
+/** Plan lô bước 11: cột *Số lô*, *Hạn dùng* trên bản in; mẫu 6, 7 giữ cột *Số lô* kể cả khi trống để ghi tay. */
+describe('lot columns', () => {
+  const REQUEST = ['no', 'product_name', 'product_code', 'unit_name', 'qty', 'unit_cost', 'amount', 'note']
+  const DEFECT = ['no', 'product_code', 'product_name', 'unit_name', 'qty', 'lot_no', 'unit_cost', 'amount', 'note']
+  const withLot = makeLine({ no: 1, lot_no: 'L2610-01', exp_date: '2028-10-05' })
+  const lotOnly = makeLine({ no: 1, lot_no: 'L2610-01', exp_date: null })
+  const noLot = makeLine({ no: 2, lot_no: '', exp_date: null })
+  const keys = (template: number, columns: string[], lines: ReturnType<typeof makeLine>[], over = {}) =>
+    buildSheetColumns(makeSheet({ columns, lines }), { template, mode: UNSIGNED, showValue: true, hasBrandChange: false, ...over }).map((c) => c.key)
+
+  it.each([1, 2, 3, 4, 5, 8])('template %i gets both columns before the money ones, only when a line has a lot', (template) => {
+    expect(keys(template, REQUEST, [noLot, withLot])).toEqual(['no', 'product_name', 'product_code', 'unit_name', 'qty', 'lot_no', 'exp_date', 'unit_cost', 'amount', 'note'])
+    expect(keys(template, REQUEST, [noLot])).toEqual(REQUEST)
+  })
+
+  it('puts them last when the sheet has no money or note column, and before the note when prices are off', () => {
+    expect(keys(1, ['no', 'qty'], [withLot])).toEqual(['no', 'qty', 'lot_no', 'exp_date'])
+    expect(keys(1, REQUEST, [withLot], { showValue: false }).slice(-3)).toEqual(['lot_no', 'exp_date', 'note'])
+  })
+
+  it('leaves the expiry column out when no line has a date, or the server does not send it', () => {
+    expect(keys(1, REQUEST, [lotOnly])).not.toContain('exp_date')
+    expect(keys(1, REQUEST, [makeLine({ no: 1, lot_no: 'L1', exp_date: undefined })])).toContain('lot_no')
+    expect(keys(1, REQUEST, [makeLine({ no: 1, lot_no: 'L1', exp_date: undefined })])).not.toContain('exp_date')
+  })
+
+  it('template 7 keeps an empty lot column for handwriting, and adds the expiry column only with a date', () => {
+    expect(keys(7, DEFECT, [noLot])).toEqual(DEFECT)
+    expect(keys(7, DEFECT, [withLot])).toEqual(['no', 'product_code', 'product_name', 'unit_name', 'qty', 'lot_no', 'exp_date', 'unit_cost', 'amount', 'note'])
+  })
+
+  it('template 6 keeps its columns and writes the expiry date under the lot number', () => {
+    const [issue] = makeTransitPair().sheets
+    expect(keys(6, issue.columns, [noLot], { hasBrandChange: true })).toEqual(issue.columns)
+    expect(keys(6, issue.columns, [withLot], { hasBrandChange: true })).toEqual(issue.columns)
+    expect(lotExpiryNote(withLot, 6)).toBe('HSD 05/10/2028')
+    expect(lotExpiryNote(noLot, 6)).toBe('')
+    expect(lotExpiryNote(withLot, 7)).toBe('')
+  })
+
+  it('shrinks only a wide table that has a lot; sheets without lots keep their size', () => {
+    const wide = Array.from({ length: 13 }, (_, i) => ({ key: `c${i}`, label: '', kind: 'text' as const }))
+    expect(isDenseTable(makeSheet({ lines: [noLot, withLot] }), wide)).toBe(true)
+    expect(isDenseTable(makeSheet({ lines: [noLot] }), wide)).toBe(false)
+    expect(isDenseTable(makeSheet({ lines: [withLot] }), wide.slice(1))).toBe(false)
   })
 })

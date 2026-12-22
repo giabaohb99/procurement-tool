@@ -1,6 +1,7 @@
 import type { StockBalance } from '@/modules/inventory/types/stock-doc'
 import { describeExpiry, type ExpiryTone } from '@/modules/inventory/utils/lot-expiry'
-import { STOCK_CONDITION_CODE } from '@/shared/constants/statuses'
+import { ITEM_ROLE_CODE, STOCK_CONDITION_CODE } from '@/shared/constants/statuses'
+import type { Product } from '../types/product'
 
 /** Số dòng tồn tối đa đọc cho một mã; một mã nằm ở nhiều kho x thương hiệu x tình trạng x lô vẫn hiếm khi tới ngần này. */
 export const PRODUCT_STOCK_PAGE_SIZE = 100
@@ -11,6 +12,11 @@ export const PRODUCT_STOCK_PAGE_SIZE = 100
  */
 export function buildProductStockParams(productId: number) {
   return { product_id: productId, has_stock: 1, page_size: PRODUCT_STOCK_PAGE_SIZE }
+}
+
+/** Mã có vào sổ kho không: cùng luật 4 của máy chủ (`stock/rules.py`), phí dịch vụ và mã tắt *Hàng tồn kho* thì không. */
+export function isStockTracked(product: Pick<Product, 'item_role' | 'is_stock_item'>): boolean {
+  return product.item_role !== ITEM_ROLE_CODE.FEE_SERVICE && product.is_stock_item !== false
 }
 
 type StockRowLike = Pick<StockBalance, 'qty' | 'condition' | 'owner_type' | 'exp_date'> & {

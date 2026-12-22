@@ -102,6 +102,16 @@ Sáu ô mà bản thiết kế trước lượt rà chưa có chỗ lấy, **đ�
 Hai ô còn thiếu nhẹ, chấp nhận ở đợt 1: *ngăn lô* trong kho (chưa quản vị trí trong kho); *ngày yêu cầu theo từng dòng* của phiếu
 bán nội bộ (dùng ngày của phiếu).
 
+**Số lô, hạn dùng trên bản in** (22/12/2026, plan lô bước 11). Không in số seri.
+
+| Mẫu | Cột *Số lô* | Hạn dùng |
+|---|---|---|
+| 6 Bộ hai tờ chuyển kho | Luôn có, trống thì để ghi tay | Dòng nhỏ *HSD ...* dưới số lô, vì A4 dọc không đủ chỗ cho một cột nữa |
+| 7 Chuyển hàng chờ hủy / hàng lỗi | Luôn có, trống thì để ghi tay | Cột riêng, chỉ hiện khi có dòng có hạn dùng |
+| Các mẫu còn lại | Chỉ hiện khi phiếu có dòng có lô, đứng trước các cột tiền | Cột riêng, chỉ hiện khi có dòng có hạn dùng |
+
+Dòng không có lô thì để trống ô. Bảng có ghi lô mà từ 13 cột trở lên thì in chữ nhỏ hơn để vừa khổ A4 dọc.
+
 ## 4. Mẫu của các đợt sau: ô chắc chắn còn thiếu
 
 | Mẫu | Thiếu gì | Làm ở |
@@ -124,3 +134,4 @@ bán nội bộ (dùng ngày của phiếu).
 | 4 | Ở kho tại nơi gia công, ai ký ô *Thủ kho* | Điều phối |
 | 5 | Hàng gửi gia công đi đường có cần *phiếu xuất kho kiêm vận chuyển nội bộ* theo mẫu của cơ quan thuế không | Kế toán |
 | 6 | Bản mới nhất của tệp sổ vật tư bao bì, để soát lại các ô ở mục 3 | Chủ dự án |
+| 7 | Phiếu không có lô có cần chừa cột *Số lô* để ghi tay không. Hiện mẫu 6, 7 chừa sẵn, các mẫu khác thì không | Phòng, hỏi lúc demo |

@@ -51,6 +51,7 @@ người chỉ được xem kho của pháp nhân A thấy tồn của pháp nh�
 
 Bốn nhãn tồn và hạn lô (bốn dòng đầu bảng) **không hiện** khi:
 - không có quyền `stock.read` (và **không gọi API**);
+- mã là phí, dịch vụ hoặc đã tắt ô *Hàng tồn kho* mà không có dòng tồn nào: sổ kho không nhận mã này nên không ghi *Hết hàng* (duoc-CR-857);
 - máy chủ báo *Chưa được giao kho nào* (`scope_message`): tab Tồn kho đã có câu giải thích, nhãn không nói *Hết hàng*;
 - đang tải, tải lỗi (kể cả lỗi ở lần tải lại), hoặc máy chủ trả thiếu `items`.
 

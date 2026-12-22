@@ -15,6 +15,7 @@ import { ProductStockTab } from '../components/product-stock-tab'
 import { PurchaseHistoryTable } from '../components/purchase-history-table'
 import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
 import type { Product } from '../types/product'
+import { isStockTracked } from '../utils/product-stock'
 import { ProductCodeField } from '../components/product-code-field'
 import { ProductStockChips } from '../components/product-stock-chips'
 import { ProductItemGroupField } from '../components/product-item-group-field'
@@ -102,7 +103,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     },
   ],
   //  duoc-CR-854: chip tồn dùng được và lô sắp / đã hết hạn, đọc từ Kho (tự nạp nên không nằm trong `chips` tĩnh).
-  chipsSuffix: (p) => <ProductStockChips productId={p.id} />,
+  chipsSuffix: (p) => <ProductStockChips productId={p.id} tracksStock={isStockTracked(p)} />,
   columns: [
     {
       key: 'thumbnail_url',

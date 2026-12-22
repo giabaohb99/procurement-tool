@@ -113,6 +113,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-in-lo-han-dung | In phiếu kho: thêm số lô và hạn dùng
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Bản in phiếu kho nay có cột **Số lô** và **Hạn dùng** khi phiếu có hàng theo lô; dòng không có lô để trống ô. Bộ hai tờ chuyển kho và phiếu chuyển hàng lỗi, chờ hủy luôn giữ cột **Số lô** để ghi tay. Bộ hai tờ đã kín bề ngang nên hạn dùng ghi dưới số lô. Không in số seri.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/print/apply-stock-print-mode.ts`, `stock-print-sheet.tsx`, `frontend-v2/src/modules/inventory/pages/stock-doc-print-page.tsx`
+Kiểm: in thử ra A4 dọc bằng Chrome với dữ liệu giả, mẫu 1, 5, 6, 7, số lô tới 37 ký tự, phiếu 24 và 60 dòng: tờ có lô không tràn lề. tsc 0 lỗi; eslint 0 lỗi; vitest 42 tệp, 561 bài đạt.
+Còn lại: hạn dùng chỉ hiện khi máy chủ trả thêm hạn dùng ở dòng in. Tờ nhập của bộ hai tờ khi không có lô mà bật in giá, có đổi thương hiệu và số tiền lớn thì tràn lề phải; lỗi có từ trước, chưa sửa.
+
+---
+
 ## bao-CR-810-o-lo-hien-du-ten | Phiếu kho: ô Lô hiện đủ số lô
 - status: xong
 - date: 2026-12-22
@@ -865,6 +878,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 **Hướng dẫn 06** sửa phần lập phiếu chuyển, chuyển trong một kho, chuyển chờ hủy, câu hay hỏi theo ô chọn kho mới. Kế hoạch ô chọn kho theo kho vật lý chuyển trạng thái xong; luật cho người viết mã rút sang thiết kế phần mềm mục 11.
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
+## duoc-CR-857-nhan-ton-ma-dich-vu | Sản xuất: mã phí, dịch vụ không còn hiện nhãn Hết hàng
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trang chi tiết của mã phí, dịch vụ và mã đã tắt theo dõi tồn trước đây hiện nhãn **Hết hàng**, dù các mã này không bao giờ vào sổ kho. Nay nhãn đó không hiện nữa; nếu mã còn tồn cũ thì số tồn vẫn hiện để xử lý. Màn **Định mức** trên điện thoại cũng dùng nút lọc hình phễu giống màn Sản phẩm, và số bản ghi không còn chớp mất khi tải lại.
+Mã nguồn: `frontend-v2/src/modules/production/components/product-stock-chips.tsx`, `frontend-v2/src/modules/production/utils/product-stock.ts`, `frontend-v2/src/modules/production/components/bom-list-table.tsx`
+Kiểm: bài kiểm phân hệ Sản xuất, typecheck và eslint.
 
 ## duoc-CR-856-thanh-cong-cu-dien-thoai-hai-hang | Giao diện: thanh công cụ danh sách trên điện thoại gọn còn hai hàng
 - status: xong

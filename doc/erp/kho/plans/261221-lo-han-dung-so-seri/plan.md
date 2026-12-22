@@ -73,3 +73,4 @@ Phần cơ bản vẫn làm đủ: ô seri ở *Ghi lần nhận* và dòng phi�
 | 22/12/2026 | Máy chủ seri cụm 6–7 xong và đã đẩy (hai bảng, lưu nháp, `parse`), hợp đồng bản 1.1 mục 8.5. Còn cụm 8 (xác nhận, hủy, luật 41, 42, lô theo seri, P2) và cụm 9 (`/serials`, lịch sử, nạp tồn đầu kỳ) |
 | 22/12/2026 | Máy chủ seri cụm 8 xong: ghi sổ seri lúc xác nhận và hủy, luật 41, 42, lô theo seri, phiếu gửi hai bước bỏ seri; hợp đồng bản 1.2 mục 8.6. Còn cụm 9 |
 | 22/12/2026 | Máy chủ seri cụm 9 xong: tra seri, lịch sử, cột seri ở nạp tồn đầu kỳ; hợp đồng bản 1.3 mục 8.7. Phần máy chủ của seri cơ bản đã đủ; còn giao diện (bước 10), HDSD (bước 12) |
+| 22/12/2026 | Bước 11 xong phần giao diện: bản in có số lô, hạn dùng; cách bày từng mẫu ở tệp 04 mục 3. Hạn dùng hiện khi máy chủ trả thêm `exp_date` ở dòng in |
