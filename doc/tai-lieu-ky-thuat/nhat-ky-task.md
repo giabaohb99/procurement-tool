@@ -25882,3 +25882,16 @@ Kiểm: giao diện 371 bài thành phần, 791 bài màn, tiện ích và hook 
 - Đã thử cách sửa P2, P3 trên bản in thử: hết lấn lề, hết cắt đôi.
 Mã nguồn: test/backend/test_kho_ra_ban_in_lo_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: in thử 24 trường hợp ra PDF A4 bằng Chrome; bài máy chủ 20 đạt, 1 xfail; bài giao diện bản in 54 đạt.
+
+## bao-CR-810-ra-lai-seri-v | Kiểm lại máy chủ seri V1 đến V6, W1, W2, bản in và Tiền trong kỳ
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** kiểm lại 9a35598fa, 90cf63cd6 (seri), 406f11636 (bản in), 63f56c9a8 (Tiền trong kỳ), c03dc6dee (khóa khi nhận chuyến). Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 20.
+- Đạt: V1 đến V6 ở máy chủ, W1, W2, bản in P1 đến P3, M2.
+- Cần sửa Y1: hộp xác nhận gõ Thực xuất ít hơn số seri thì ghi sổ luôn, người dùng không đọc được câu nhắc.
+- Cần sửa Y2: lô ghi ở sổ seri đã hết hàng thì phiếu bị chặn dù lô khác còn đủ.
+- Nhỏ, Y3: tệp tồn đầu kỳ có ô seri dạng 24001.0 thì seri dính phần .0.
+Mã nguồn: test/backend/test_kho_seri_ra_ma_v_cr810.py, frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài máy chủ có sẵn 169 đạt, MySQL 16 đạt; bài rà mới và bài M2 31 đạt, 2 xfail; giao diện 163 đạt, 1 ca đỏ đúng như mong đợi; in thử 24 tờ ra PDF; typecheck 0, eslint 0.
