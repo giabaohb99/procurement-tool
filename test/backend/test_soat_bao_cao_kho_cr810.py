@@ -283,3 +283,53 @@ def test_cum3_xuat_excel_kb16_ghi_tinh_den_ngay(env, client_as):
     sheet = _sheet(client_as(env.viewer).get("/api/stock/reports/KB16/export", params={"date_to": str(days_ago(1))}))
     texts = [str(sheet.cell(r, 1).value) for r in range(1, _head_row(sheet))]
     assert f"Tính đến ngày: {days_ago(1):%d/%m/%Y}" in texts and not any(t.startswith("Kỳ:") for t in texts)
+
+
+# ── KB08: tên kho như các báo cáo khác (A1 thấy trên dev 22/12) ──────────────────────────────────────
+
+def _processor_site(db, code, name, supplier_id):
+    """Kho vật lý ở nơi gia công có ngăn Dùng được và ngăn Lỗi, tên ngăn theo mẫu chung nên giống nhau ở mọi nơi."""
+    from app.modules.catalog.model import Warehouse
+
+    site = Warehouse(code=code, name=name, level=1, sub_kind=0, warehouse_type=2, is_group=True, is_active=True, supplier_id=supplier_id)
+    db.add(site)
+    db.flush()
+    subs = [Warehouse(code=f"{code}{i}", name=sub_name, level=2, sub_kind=kind, warehouse_type=2, parent_id=site.id,
+                      supplier_id=supplier_id, uses_stock_ledger=True, is_active=True, is_defect=kind == 3)
+            for i, (sub_name, kind) in enumerate((("Hàng DEGO", 1), ("Lỗi", 3)), 1)]
+    db.add_all(subs)
+    db.commit()
+    return subs
+
+
+def test_kb08_cot_kho_ghi_ten_kho_vat_ly_man_va_excel(db, client_as):  # noqa: F811
+    from decimal import Decimal
+
+    from app.modules.stock.model import StockBalance
+    from nhan_hang_factory import build_stock_env, grant, make_user
+
+    env = build_stock_env(db)
+    viewer = make_user(env, "xem_bao_cao")
+    grant(env, viewer, "stock", "all", ("read", "export"))
+    usable, defect = _processor_site(db, "AGM", "Gia công Agama", env.supplier.id)
+    loose, _ = _processor_site(db, "TLN", "Gia công Thu Loan", None)               # chưa gắn nhà cung cấp
+    for warehouse, qty, condition in ((usable, 10, 1), (defect, 2, 2), (loose, 7, 1)):
+        db.add(StockBalance(company_id=env.company.id, warehouse_id=warehouse.id, product_id=env.chai.id, product_code=env.chai.code,
+                            brand_id=env.ida.id, condition=condition, owner_type=1, owner_id=0, qty=Decimal(qty), value=Decimal(0),
+                            avg_cost=Decimal(0)))
+    db.commit()
+    client = client_as(viewer)
+    expected = {"Gia công Agama", "Gia công Agama › Lỗi", "Gia công Thu Loan"}
+
+    rows = client.get("/api/stock/reports/KB08", params={"page_size": 100}).json()["data"]["items"]
+    assert {r["warehouse_name"] for r in rows} == expected
+    sheet = _sheet(client.get("/api/stock/reports/KB08/export"))
+    cells = {str(cell) for row in sheet.iter_rows(values_only=True) for cell in row if cell is not None}
+    assert expected <= cells and "Hàng DEGO" not in cells
+
+    #  Gom theo mã: nơi chưa gắn nhà cung cấp ghi tên kho vật lý.
+    params = {"group_by": "product"}
+    (row,) = client.get("/api/stock/reports/KB08", params=params).json()["data"]["items"]
+    assert set(row["breakdown"]) == {env.supplier.name, "Gia công Thu Loan"}
+    sheet = _sheet(client.get("/api/stock/reports/KB08/export", params=params))
+    assert not any("Hàng DEGO" in str(cell) for row in sheet.iter_rows(values_only=True) for cell in row)

@@ -823,8 +823,10 @@ def build_processor_stock(ctx: ReportContext) -> ReportResult:
         query = query.filter(StockBalance.owner_type == ctx.params["owner_type"])
     by_product = ctx.params.get("group_by") == "product"
     suppliers = _names(db, Supplier, {w.supplier_id for w in warehouses.values()})
+    balances = query.all()
+    labels = _warehouse_labels(db, {b.warehouse_id for b in balances})
     table: dict[tuple, dict] = {}
-    for b in query.all():
+    for b in balances:
         wh = warehouses[b.warehouse_id]
         key = (b.product_id, b.brand_id) if by_product else (wh.id, b.product_id, b.brand_id)
         row = table.setdefault(key, {"normal": ZERO, "pending": ZERO, "defect": ZERO, "value": ZERO, "where": defaultdict(lambda: ZERO),
@@ -838,7 +840,7 @@ def build_processor_stock(ctx: ReportContext) -> ReportResult:
         else:
             row["defect"] += qty
         row["value"] += Decimal(str(b.value))
-        row["where"][suppliers.get(wh.supplier_id) or wh.name] += qty
+        row["where"][suppliers.get(wh.supplier_id) or labels.get(wh.id, wh.name)] += qty
         row["companies"].add(b.company_id)
     products = _products(db, {r["product_id"] for r in table.values()})
     brands = _names(db, ProductBrand, {r["brand_id"] for r in table.values()})
@@ -849,7 +851,7 @@ def build_processor_stock(ctx: ReportContext) -> ReportResult:
         wh = row["warehouse"]
         out.append({"company_id": next(iter(row["companies"])) if len(row["companies"]) == 1 else None,
                     "processor": "" if by_product else suppliers.get(wh.supplier_id, ""),
-                    "warehouse_name": "" if by_product else wh.name, **_place_ids(sites, None if by_product else wh.id),
+                    "warehouse_name": "" if by_product else labels.get(wh.id, wh.name), **_place_ids(sites, None if by_product else wh.id),
                     "brand_name": _brand_label(brands, row["brand_id"]),
                     "product_code": product.code if product else "", "product_name": product.name if product else "",
                     "normal": row["normal"], "pending": row["pending"], "defect": row["defect"], "value": row["value"],

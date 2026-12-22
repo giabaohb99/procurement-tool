@@ -256,6 +256,18 @@ Commit: đẩy erp-v2 ngày 22/12/2026.
 
 ---
 
+## bao-CR-810-kb08-ten-kho | Báo cáo Tồn tại nơi gia công: cột Kho ghi đúng tên kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Báo cáo Tồn tại nơi gia công (KB08) ghi *Hàng DEGO* ở cột Kho cho mọi nơi gia công nên người xem không biết là kho nào. Nay báo cáo ghi tên kho vật lý, ngăn khác thì kèm tên ngăn, giống các báo cáo khác. Kiểu gom theo mã và tệp Excel xuất ra cũng vậy. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/report_service.py; test/backend/test_soat_bao_cao_kho_cr810.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
+
+---
+
 ## bao-CR-810-seri-sua-sau-ra | Seri: sửa tám điểm sau khi rà máy chủ cụm 8, 9
 - status: xong
 - date: 2026-12-22
