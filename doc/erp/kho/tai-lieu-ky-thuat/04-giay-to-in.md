@@ -110,7 +110,7 @@ bán nội bộ (dùng ngày của phiếu).
 | 7 Chuyển hàng chờ hủy / hàng lỗi | Luôn có, trống thì để ghi tay | Cột riêng, chỉ hiện khi có dòng có hạn dùng |
 | Các mẫu còn lại | Chỉ hiện khi phiếu có dòng có lô, đứng trước các cột tiền | Cột riêng, chỉ hiện khi có dòng có hạn dùng |
 
-Dòng không có lô thì để trống ô. Bảng có ghi lô mà từ 13 cột trở lên thì in chữ nhỏ hơn để vừa khổ A4 dọc.
+Dòng không có lô thì để trống ô. Bảng từ 12 cột trở lên thì in chữ nhỏ hơn để vừa khổ A4 dọc. Dòng bảng và khối ô ký không bị cắt đôi khi sang trang.
 
 ## 4. Mẫu của các đợt sau: ô chắc chắn còn thiếu
 

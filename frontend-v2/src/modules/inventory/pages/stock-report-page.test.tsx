@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,7 +10,7 @@ import { StockLedgerPage, StockReportPage } from './stock-report-page'
 const apiGet = vi.fn()
 const apiPatch = vi.fn()
 const downloadFile = vi.fn()
-const permissions = { exportAllowed: true, warehouseRead: true }
+const permissions = { exportAllowed: true, warehouseRead: true, itemGroupRead: true }
 
 vi.mock('@/core/api', () => ({
   apiGet: (...args: unknown[]) => apiGet(...args),
@@ -26,6 +27,7 @@ vi.mock('@/core/authorization/use-permission', () => ({
     can: (entity: string, action: string) => {
       if (entity === 'stock' && action === 'export') return permissions.exportAllowed
       if (entity === 'warehouse') return permissions.warehouseRead
+      if (entity === 'item_group') return permissions.itemGroupRead
       return true
     },
     canAccess: () => true,
@@ -99,6 +101,7 @@ beforeEach(() => {
   downloadFile.mockReset()
   permissions.exportAllowed = true
   permissions.warehouseRead = true
+  permissions.itemGroupRead = true
 })
 
 describe('StockReportPage', () => {
@@ -325,5 +328,62 @@ describe('KB05: bấm dòng mở chi tiết lô (thiết kế lô 08 mục 3.5)'
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Lô B1015 đã có; gộp bằng phiếu Đổi lô, gộp lô')
     expect(screen.getByLabelText('Số lô')).toBeInTheDocument()
+  })
+})
+
+/** Ô Phân loại hàng trước là ô gõ chữ: gõ sai một chữ là bảng trống. Nay chọn trong danh mục, vẫn gửi `item_group` là TÊN. */
+describe('ô lọc Phân loại hàng', () => {
+  const META: StockReportMeta = {
+    code: 'KB07',
+    title: 'Tuổi tồn',
+    filters: [
+      { key: 'item_role', label: 'Loại mã', type: 'select', options: [{ value: 1, label: 'Nguyên liệu' }, { value: 2, label: 'Vật tư bao bì' }] },
+      { key: 'item_group', label: 'Phân loại hàng', type: 'item_group' },
+    ],
+  }
+  const GROUPS = ['Nhãn', 'Thùng', 'NL Hữu cơ', 'Hàng sẵn kho ncc'].map((name, i) => ({ id: i + 1, code: `G${i}`, name }))
+  function openReport(path: string, groups: () => Promise<unknown> = () => Promise.resolve({ items: GROUPS, total: GROUPS.length })) {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/reports') return Promise.resolve({ items: [META] })
+      if (url === '/api/item-groups') return groups()
+      if (url.startsWith('/api/stock/reports/')) return Promise.resolve({ ...LEDGER_RESULT, code: 'KB07' })
+      return Promise.resolve({ items: [], total: 0 })
+    })
+    renderAt(path)
+  }
+  const lastParams = () => apiGet.mock.calls.filter(([url]) => url === '/api/stock/reports/KB07').at(-1)?.[1].params
+  const box = async () => (await screen.findAllByRole('combobox', { name: 'Phân loại hàng' }))[0]
+
+  it('chọn trong danh mục và gửi đúng tên, bỏ mục cờ giao hàng', async () => {
+    const user = userEvent.setup()
+    openReport('/inventory/reports/KB07')
+    await waitFor(() => expect(apiGet.mock.calls.some(([url]) => url === '/api/item-groups')).toBe(true))
+    expect(await box()).toHaveTextContent('Phân loại hàng: Tất cả')
+    await user.click(await box())
+    const names = (await screen.findAllByRole('option')).map((option) => option.textContent)
+    expect(names).toEqual(['Phân loại hàng: Tất cả', 'Nhãn', 'NL Hữu cơ', 'Thùng'])
+    await user.click(screen.getByRole('option', { name: 'Thùng' }))
+    await waitFor(() => expect(lastParams()).toMatchObject({ item_group: 'Thùng' }))
+  })
+
+  it('mở đường dẫn cũ: tên khác hoa thường chọn đúng mục, tên lạ vẫn giữ và vẫn gửi', async () => {
+    openReport(`/inventory/reports/KB07?item_group=${encodeURIComponent('nhãn')}`)
+    await waitFor(async () => expect(await box()).toHaveTextContent(/^Nhãn$/))
+    expect(lastParams()).toMatchObject({ item_group: 'nhãn' })
+    cleanup()
+    openReport(`/inventory/reports/KB07?item_group=${encodeURIComponent('Tên cũ')}`)
+    expect(await box()).toHaveTextContent(/^Tên cũ$/)
+    expect(lastParams()).toMatchObject({ item_group: 'Tên cũ' })
+  })
+
+  it('thiếu quyền đọc danh mục hay lỗi mạng thì còn ô gõ chữ để vẫn lọc được', async () => {
+    permissions.itemGroupRead = false
+    openReport('/inventory/reports/KB07?item_group=Thùng')
+    expect((await screen.findAllByRole('textbox', { name: 'Phân loại hàng' }))[0]).toHaveValue('Thùng')
+    expect(apiGet.mock.calls.some(([url]) => url === '/api/item-groups')).toBe(false)
+    cleanup()
+    permissions.itemGroupRead = true
+    openReport('/inventory/reports/KB07', () => Promise.reject(new Error('mạng')))
+    expect((await screen.findAllByRole('textbox', { name: 'Phân loại hàng' })).length).toBeGreaterThan(0)
   })
 })

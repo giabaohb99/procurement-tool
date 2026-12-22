@@ -15,6 +15,9 @@ Chạy trong container api (chỉ LOCAL; dev do điều phối chạy sau khi d�
 
 Idempotent: có thẻ gốc cũ thì xóa nguyên cây con (con trước, cha sau, FK tự tham chiếu không cascade) rồi dựng lại.
 
+Ảnh: để ở `scripts/help_kho/hinh/`, trong bài ghi `figure("<tên tệp>", "<chú thích>")`. Lúc chạy thật ảnh được tải lên kho với key cố
+định `{env}/help_center/kho/<tên tệp>` (chạy lại là ghi đè, không sinh bản sao); `--dry-run` chỉ kiểm ảnh có đủ, không tải.
+
 Lưu ý: Nội dung ở đây phải KHỚP với `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
 Hai nơi lệch nhau thì người dùng đọc một đằng, tài liệu nói một nẻo.
 
@@ -23,6 +26,7 @@ nhầm. Mọi tiêu đề mở đầu bằng "Kho — " và hàm `check_unique_t
 
 Lưu ý: Phạm vi CHƯA CÓ (không hứa trong bài): chốt sổ tháng, giá tạm khi chưa có hóa đơn, bán nội bộ hai công ty, trả hàng giữ hộ.
 """
+import os
 import re
 import sys
 import unicodedata
@@ -33,6 +37,7 @@ from sqlalchemy import text  # noqa: E402
 
 import app.core.all_models  # noqa: F401,E402 — nạp đủ mapper trước khi query
 from app.core.database import SessionLocal  # noqa: E402
+from app.core.storage import env_prefix, upload_fileobj  # noqa: E402
 from app.modules.help_center.model import (  # noqa: E402
     HelpArticle,
     HelpHomeItem,
@@ -40,6 +45,10 @@ from app.modules.help_center.model import (  # noqa: E402
 )
 
 ROOT_TITLE = "Hướng dẫn sử dụng Kho: nhận hàng, phiếu kho, tồn và báo cáo"
+
+
+IMAGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "help_kho", "hinh")
+IMAGE_PLACEHOLDER = "__HINH__"
 
 
 def slugify(value: str) -> str:
@@ -53,6 +62,14 @@ def slugify(value: str) -> str:
     value = value.lower()
     value = re.sub(r"[^a-z0-9]+", "-", value)
     return re.sub(r"^-+|-+$", "", value)
+
+
+def figure(name: str, caption: str) -> str:
+    """Ảnh trong bài; đường thật điền lúc ghi (xem `upload_images`)."""
+    return (
+        f'<p style="text-align:center"><img src="{IMAGE_PLACEHOLDER}/{name}" alt="{caption}" style="max-width:100%" /></p>\n'
+        f'<p style="text-align:center"><em>{caption}</em></p>'
+    )
 
 
 def ref(target_title: str, label: str) -> str:
@@ -798,6 +815,7 @@ TREE["children"].extend([
 <li>Bấm lô cần lấy. Ô <strong>Tìm số lô</strong> ở đầu hộp giúp tìm nhanh khi mã có nhiều lô.</li>
 </ol>
 <p>Thứ tự trong hộp giống thứ tự máy chọn: lô còn hạn gần nhất trước, rồi lô chưa ghi hạn dùng, rồi hàng không lô; lô <strong>đã hết hạn</strong> nằm cuối, chữ đỏ. Bạn chọn lô hay chọn <strong>Không lô</strong> thì máy không tự chọn lại dòng đó nữa.</p>
+{figure("lo-hop-chon-lo.webp", "Hộp chọn lô: sắp hết hạn trước, chưa ghi hạn, không lô, đã hết hạn cuối")}
 <p><strong>Một dòng cần hai lô:</strong> máy tách thành hai dòng, mỗi dòng một lô. Ví dụ xuất 350 nắp NAP-01: dòng 300 cái lô L01 và dòng 50 cái lô L02. Dòng tách mà đang nhập theo đơn vị giao dịch thì máy đổi về đơn vị kho.</p>
 <p>Dòng máy chọn mà bạn đổi mã, số lượng, thương hiệu hay tình trạng hàng thì máy chọn lại khi lưu. Lúc xác nhận, lô máy chọn không còn đủ hàng (người khác vừa xuất) thì máy chia lại theo tồn mới nhất.</p>
 <p>Người không có quyền xem tồn chỉ thấy số lô và hạn dùng, không thấy số còn.</p>
@@ -854,11 +872,42 @@ def delete_subtree(db, root_id):
     return len(nodes)
 
 
-def insert_node(db, node, parent_id, order):
+def collect_images(node) -> set[str]:
+    """Tên mọi ảnh mà cây bài dùng."""
+    names = set(re.findall(rf"{IMAGE_PLACEHOLDER}/([\w.-]+)", node.get("content", "")))
+    for child in node.get("children", []):
+        names |= collect_images(child)
+    return names
+
+
+def check_images():
+    """Ảnh bài nhắc tới phải có tệp; thiếu thì dừng trước khi ghi."""
+    missing = sorted(n for n in collect_images(TREE) if not os.path.isfile(os.path.join(IMAGE_DIR, n)))
+    if missing:
+        raise SystemExit("Thiếu ảnh trong scripts/help_kho/hinh: " + ", ".join(missing))
+
+
+def upload_images() -> dict[str, str]:
+    """Tải ảnh của bài lên kho, trả {tên tệp: đường}."""
+    urls = {}
+    for name in sorted(collect_images(TREE)):
+        with open(os.path.join(IMAGE_DIR, name), "rb") as f:
+            urls[name] = upload_fileobj(f, f"{env_prefix()}/help_center/kho/{name}", "image/webp")
+    print(f"Đã tải {len(urls)} ảnh lên kho.")
+    return urls
+
+
+def fill_images(html: str, urls: dict[str, str]) -> str:
+    for name, url in urls.items():
+        html = html.replace(f"{IMAGE_PLACEHOLDER}/{name}", url)
+    return html
+
+
+def insert_node(db, node, parent_id, order, urls):
     art = HelpArticle(
         parent_id=parent_id,
         title=node["title"],
-        content=node.get("content", ""),
+        content=fill_images(node.get("content", ""), urls),
         summary=node.get("summary"),
         icon=node.get("icon"),
         sort_order=order,
@@ -867,7 +916,7 @@ def insert_node(db, node, parent_id, order):
     db.flush()
     count = 1
     for i, child in enumerate(node.get("children", [])):
-        child_count, _ = insert_node(db, child, art.id, i)
+        child_count, _ = insert_node(db, child, art.id, i, urls)
         count += child_count
     return count, art.id
 
@@ -934,6 +983,7 @@ def check_unique_titles(db):
 def main():
     dry_run = "--dry-run" in sys.argv[1:]
     check_links()
+    check_images()
     db = SessionLocal()
     try:
         check_unique_titles(db)
@@ -957,7 +1007,7 @@ def main():
         )
         next_order = (max_order[0] + 1) if max_order and max_order[0] is not None else 0
 
-        total, root_id = insert_node(db, TREE, None, next_order)
+        total, root_id = insert_node(db, TREE, None, next_order, upload_images())
         attach_home_card(db, root_id)
         db.commit()
         print(f"Đã dựng cây Kho: {total} bài (gốc id={root_id}, sort_order={next_order}).")

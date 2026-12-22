@@ -763,6 +763,8 @@ Lô ghi lúc nhận hàng theo ĐMH, xem bài nhận hàng (mục 2). Bài này 
 
 Thứ tự trong hộp giống thứ tự máy chọn: lô còn hạn gần nhất trước, rồi lô chưa ghi hạn dùng, rồi hàng không lô; lô **đã hết hạn** nằm cuối, chữ đỏ. Bạn chọn lô hay chọn **Không lô** thì máy không tự chọn lại dòng đó nữa.
 
+![Hộp chọn lô: sắp hết hạn trước, chưa ghi hạn, không lô, đã hết hạn cuối](../du-lieu/261221-lo-cum-d/xuat-o-lo-han-dung-1440.png)
+
 **Một dòng cần hai lô:** máy tách thành hai dòng, mỗi dòng một lô. Ví dụ xuất 350 nắp NAP-01: dòng 300 cái lô L01 và dòng 50 cái lô L02. Dòng tách mà đang nhập theo đơn vị giao dịch thì máy đổi về đơn vị kho.
 
 Dòng máy chọn mà bạn đổi mã, số lượng, thương hiệu hay tình trạng hàng thì máy chọn lại khi lưu. Lúc xác nhận, lô máy chọn không còn đủ hàng (người khác vừa xuất) thì máy chia lại theo tồn mới nhất.

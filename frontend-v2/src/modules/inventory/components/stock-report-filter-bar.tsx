@@ -23,7 +23,9 @@ import {
   useSupplierById,
   useSupplierSearch,
 } from '../hooks/use-stock-catalog'
+import { useItemGroupOptions } from '../hooks/use-inventory-catalog'
 import type { StockReportFilterSpec } from '../types/stock-report'
+import { buildReportGroupChoices } from '../utils/item-role'
 import { NO_BRAND_LABEL } from '../utils/stock-brand'
 import { BOOL_OFF, BOOL_ON } from '../utils/stock-report-params'
 import { buildWarehouseOptionLabeler } from '../utils/warehouse-label'
@@ -70,6 +72,7 @@ export function StockReportFilterBar({ filters, values, onChange }: StockReportF
             key={spec.key}
             spec={spec}
             value={values[spec.key] ?? ''}
+            itemRole={values.item_role ?? ''}
             onChange={(value) => onChange({ [spec.key]: value })}
           />
         )
@@ -84,7 +87,8 @@ interface FilterControlProps {
   onChange: (value: string) => void
 }
 
-function FilterControl({ spec, value, onChange }: FilterControlProps) {
+/** `itemRole`: ô *Loại mã* cùng báo cáo, thu hẹp danh sách của ô *Phân loại hàng*; báo cáo không có ô đó thì rỗng. */
+function FilterControl({ spec, value, onChange, itemRole }: FilterControlProps & { itemRole: string }) {
   switch (spec.type) {
     case 'date_from':
     case 'date_to':
@@ -153,10 +157,12 @@ function FilterControl({ spec, value, onChange }: FilterControlProps) {
           {spec.label}
         </label>
       )
+    case 'item_group':
+      return <ItemGroupFilter spec={spec} value={value} onChange={onChange} itemRole={itemRole} />
     case 'number':
       return <TextFilter spec={spec} value={value} onChange={onChange} numeric />
     default:
-      //  `text`, `item_group` (phân loại hàng gõ chữ) và loại máy chủ thêm sau mà giao diện chưa biết: ô gõ chữ.
+      //  `text` và loại máy chủ thêm sau mà giao diện chưa biết: ô gõ chữ.
       return <TextFilter spec={spec} value={value} onChange={onChange} />
   }
 }
@@ -238,6 +244,31 @@ function BrandFilter({ spec, value, onChange }: FilterControlProps) {
     ...(data?.items ?? []).map((b) => ({ value: String(b.id), label: b.name })),
   ]
   return <OptionSelect spec={spec} value={value} onChange={onChange} options={options} allLabel="Mọi thương hiệu" />
+}
+
+/**
+ * Phân loại hàng: chọn trong danh mục, cùng danh sách và luật ẩn với Kho tổng, Tồn kho. Giá trị vẫn là TÊN như lúc còn gõ chữ, nên
+ * đường dẫn cũ vẫn mở được. Không đọc được danh mục (thiếu `item_group.read`, lỗi mạng) thì lùi về ô gõ chữ để vẫn lọc được.
+ */
+function ItemGroupFilter({ spec, value, onChange, itemRole }: FilterControlProps & { itemRole: string }) {
+  const { can } = usePermission()
+  const canRead = can('item_group', 'read')
+  const { data, isError } = useItemGroupOptions({ enabled: canRead })
+  if (!canRead || isError) return <TextFilter spec={spec} value={value} onChange={onChange} />
+  const { names, current } = buildReportGroupChoices(
+    (data?.items ?? []).map((group) => group.name),
+    itemRole,
+    value,
+  )
+  return (
+    <OptionSelect
+      spec={spec}
+      value={current}
+      onChange={onChange}
+      options={names.map((name) => ({ value: name, label: name }))}
+      allLabel={`${spec.label}: Tất cả`}
+    />
+  )
 }
 
 function ReasonFilter({ spec, value, onChange }: FilterControlProps) {

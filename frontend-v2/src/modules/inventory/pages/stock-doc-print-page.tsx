@@ -211,7 +211,7 @@ const PRINT_STYLES = `
     font-size: 11px;
     vertical-align: top;
   }
-  /* Tờ có cột lô mà từ 13 cột: thu nhỏ để không tràn lề phải của A4 dọc. Số lô dài, viết liền thì ngắt dòng trong ô. */
+  /* Bảng rộng quá (hàm isDenseTable): thu nhỏ để không tràn lề phải của A4 dọc. Số lô dài, viết liền thì ngắt dòng trong ô. */
   .stock-print-table--dense th,
   .stock-print-table--dense td { padding: 3px; font-size: 9.5px; }
   .stock-print-table td.stock-print-lot { min-width: 64px; overflow-wrap: anywhere; }
@@ -230,6 +230,9 @@ const PRINT_STYLES = `
       -webkit-box-decoration-break: clone;
       box-decoration-break: clone;
     }
+    /* Dòng bảng và khối ô ký không bị cắt đôi khi sang trang. */
+    .stock-print-table tr,
+    .stock-print-sign { break-inside: avoid; page-break-inside: avoid; }
     .stock-print-sheet--break { break-after: page; page-break-after: always; }
   }
 `

@@ -55,6 +55,18 @@ export function filterStockGroupNames(names: readonly string[], itemRole: string
   return names.filter((name) => name === current || kept.has(name))
 }
 
+/**
+ * Ô lọc Phân loại hàng ở Báo cáo kho: danh sách tên và tên đang chọn. Ô trước đây gõ chữ nên đường dẫn đã lưu có thể mang tên khác
+ * hoa thường hay thừa dấu cách: khớp với danh mục thì chọn đúng mục đó; không khớp mục nào thì giữ nguyên tên ấy làm một mục.
+ */
+export function buildReportGroupChoices(catalog: readonly string[], itemRole: string, value: string): { names: string[]; current: string } {
+  const key = value.trim().toLocaleLowerCase('vi')
+  const listed = buildItemGroupNames(catalog)
+  const current = key ? (listed.find((name) => name.toLocaleLowerCase('vi') === key) ?? value) : ''
+  const names = filterStockGroupNames(listed, itemRole, current)
+  return { names: current && !names.includes(current) ? [current, ...names] : names, current }
+}
+
 export interface UnitTotal {
   unit_name: string
   qty: Num
