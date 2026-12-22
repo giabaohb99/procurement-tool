@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.8 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.9 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -15,6 +15,7 @@ Bản 0.8 · 21/12/2026 · Người rà: Agent 4 (rà độc lập, không phả
 8. [Cụm C: tồn theo hạn, KB05, giá dòng đếm lô lạ, nạp tồn đầu kỳ](#8-cụm-c-tồn-theo-hạn-kb05-giá-dòng-đếm-lô-lạ-nạp-tồn-đầu-kỳ)
 9. [Cụm D: giao diện lô trên phiếu kho và KB05](#9-cụm-d-giao-diện-lô-trên-phiếu-kho-và-kb05)
 10. [Việc chờ rà ngày 22/12](#10-việc-chờ-rà-ngày-2212)
+11. [Giao diện seri phần 1, 2](#11-giao-diện-seri-phần-1-2)
 
 ## 1. Phạm vi và cách rà
 
@@ -299,5 +300,45 @@ Cuối ngày 21/12 mọi bài kiểm đã chạy xong, không còn bài chạy d
 | 3 | Máy chủ seri cụm 8 (xác nhận, hủy, luật 41, 42, nhận chuyến đi đường) | Agent 5 đẩy | P2, P3, N1, N7 |
 | 4 | Máy chủ seri cụm 9 (`/api/stock/serials`: tìm, lịch sử, parse; nạp tồn đầu kỳ cột seri) | Agent 5 đẩy | N5, N6 |
 | 5 | Giao diện ô seri trên dòng phiếu kho | Agent 2 đẩy | P4 (không gửi là giữ, `[]` là xóa), P5 (trần 20.000), P2 (chỉ phần dùng được mang seri) |
+| 6 | Giao diện seri phần 1 (hộp nhập seri, *Ghi lần nhận*) và phần 2 (màn *Số seri*, lịch sử) | Xong 22/12 | Mục 11 |
 
 Mỗi việc rà xong ghi thêm một mục vào biên bản này (bản 0.8 trở đi) và báo A1.
+
+## 11. Giao diện seri phần 1, 2
+
+Rà 22/12: 93e1940cd (hộp nhập seri dùng chung, *Ghi lần nhận* gửi seri, thẻ nhận hàng hiện seri) và 990247365 (màn *Số seri*
+`/inventory/serials`, hộp lịch sử). Đối chiếu `hop-dong-api-seri.md` mục 2 đến 6 và 8, thiết kế 08 mục 3.6.
+
+**Kết luận:** khớp hợp đồng, không lỗi chặn. Máy chủ cụm 6–7, 9 chưa đẩy nên mới kiểm bằng bài kiểm có dữ liệu giả; khi máy chủ
+lên thì bấm thử thật trên trình duyệt (dán, quét, dải số, ghi lần nhận nhiều lô có seri, tra seri, mở lịch sử).
+
+### Đã soát, khớp
+
+- Hộp nhập seri: ba cách dùng lẫn được (dán, quét Enter từng số, dải số); đầu hộp đếm *Đã có N seri*, kèm số trùng; seri trùng tô
+  vàng chữ *trùng*, seri đang ở kho khác ghi *đang ở …*; chỉ nhắc, vẫn lưu (08 mục 3.6). Tách chữ, sinh dải do `parse` làm; lỗi
+  mạng thì chữ dán vẫn tách tại chỗ. Quét liên tục thì hỏi sổ seri một lần cho cả loạt (ngừng 600 ms).
+- Trần: một dòng 5.000 số (thêm quá thì bỏ số cuối, có câu báo); cả lần nhận 20.000 số, vượt thì chặn nút ghi với câu báo (P5).
+  Mẩu dài quá 80 ký tự bị bỏ, báo.
+- *Ghi lần nhận*: `lots[].serial_nos` cho dòng có số lô; seri của dòng lô chưa có số lô cộng vào `serial_nos` cấp lần nhận (máy
+  ghi dòng đó thành hàng không lô), bỏ lặp như máy chủ. Kho chưa dùng sổ kho thì nút seri ẩn, không gửi (N4).
+- *Sửa số nhận* không gửi seri (hợp đồng mục 2: máy chủ tự chép, N2). Dòng kiểm kê chưa có ô seri.
+- Màn *Số seri*: quyền `stock.read`, menu nhóm *Tồn kho*; cột Seri, Mã, Lô, Đang ở, Lần đi gần nhất như 08 mục 3.6; tìm đúng số
+  hoặc đầu số, lọc trạng thái; câu *theo phiếu gần nhất có ghi seri*; bấm dòng mở lịch sử (không cột Thao tác).
+- Lịch sử: ngày, phiếu (có `stock_doc.read` thì bấm mở phiếu), loại phiếu, *Phiếu hủy* / *Đã hủy*, kho đi → kho đến, đối tác,
+  người lập; đối tác, người lập trống thì để trống (khớp N6).
+- Kiểm: vitest 7 tệp (hộp ghi lần nhận, thẻ nhận hàng, `receipt-lots`, `serial-input`, màn Số seri, `serial-display`, routes)
+  98 đạt; typecheck 0.
+
+### Điểm nhỏ, không chặn
+
+| # | Điểm | Đề nghị |
+|---|---|---|
+| S1 | Phần không lô gộp seri từ hai nguồn (hộp chung và dòng lô chưa có số lô); mỗi nguồn trần 5.000 nhưng gộp lại có thể quá 5.000, máy chủ trả 422 cho dòng không lô | Đếm trần 5.000 trên danh sách đã gộp, báo trước như trần 20.000 |
+| S2 | Lô có số lô đã phủ đủ số nhận (không còn phần không lô) mà người dùng vẫn gõ seri ở nút *Seri phần không lô*: hợp đồng chưa nói máy chủ để seri đó ở đâu | Hỏi Agent 5 khi rà cụm 6–7; giao diện ẩn nút hoặc nhắc khi không còn phần không lô |
+| S3 | Lỗi mạng lúc dán: tách tại chỗ không sinh dải từ mẩu `SN-1..SN-5` (thêm nguyên chuỗi làm một số) | Chấp nhận; câu báo *Chưa kiểm được sổ seri* đã có |
+| S4 | Lịch sử: phiếu của công ty ngoài phạm vi vẫn có link, bấm vào ra trang 404 | Máy chủ thêm cờ trong phạm vi ở mục lịch sử, hoặc giao diện bỏ link khi đối tác bị ẩn |
+
+### Còn chờ
+
+- Ô seri trên dòng phiếu kho (P1, P3, P4) và hộp chọn seri khi xuất, chuyển: Agent 2 đang làm.
+- Máy chủ cụm 6–7, 8, 9: Agent 5. Rà cụm 6–7 hỏi thêm S2.
