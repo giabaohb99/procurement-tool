@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-luu-seri-mat-chu-dan | Hộp số seri: bấm Lưu seri không còn làm mất chữ vừa dán
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Thử trên dev thấy dán danh sách rồi bấm thẳng **Lưu seri** thì hộp đóng và số vừa dán mất, không báo gì. Nay **Lưu seri** tự gộp chữ còn trong ô dán, ô quét và hai ô dải số. Có điều cần nói (số quá dài bị bỏ, dải thiếu một đầu, máy chủ báo lỗi) thì hộp ở lại và hiện câu báo; bấm lưu lần nữa là lưu, trừ khi dải số còn sai thì phải sửa hoặc xóa. Áp cho cả phiếu kho và **Ghi lần nhận** vì dùng chung hộp. Sửa kèm: số quét trong lúc máy đang tách chữ dán không còn bị mất; khi không hỏi được máy chủ, số dài quá 80 ký tự bị bỏ có câu báo.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/serial-input-dialog.tsx`, `serial-input-dialog.test.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 38 tệp, 513 bài đạt.
+
+---
+
 ## bao-CR-810-cau-nhac-khi-luu | Phiếu kho: hiện câu nhắc của máy chủ sau khi lưu
 - status: xong
 - date: 2026-12-22
