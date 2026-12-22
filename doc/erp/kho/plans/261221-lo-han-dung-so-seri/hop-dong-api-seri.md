@@ -6,6 +6,7 @@
 | 1.1 | 22/12/2026 | NSU209 (Agent 5) | Máy chủ cụm 6–7 đã làm: mục 8.5 ghi phần đã có, cách hiểu các điểm chốt và phần để cụm 8, 9 | bao-CR-810 |
 | 1.2 | 22/12/2026 | NSU209 (Agent 5) | Máy chủ cụm 8 đã làm: mục 8.6. Tạo, sửa phiếu trả thêm `save_warnings` | bao-CR-810 |
 | 1.3 | 22/12/2026 | NSU209 (Agent 5) | Máy chủ cụm 9 đã làm: mục 8.7. Phần máy chủ của seri cơ bản đã đủ | bao-CR-810 |
+| 1.4 | 22/12/2026 | NSU209 (Agent 5) | Sửa theo biên bản rà mục 16, 17: chia lô theo seri (mục 8.6), cách tách chữ dán (mục 3), cảnh báo khi hủy lần nhận và thực xuất ít hơn số seri (mục 8.8) | bao-CR-810 |
 
 Theo [thiết kế 08](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) mục 3.6, 6, 7 và [plan](plan.md). Seri chỉ **cảnh báo**,
 không chặn, không bắt khớp số lượng.
@@ -13,7 +14,7 @@ không chặn, không bắt khớp số lượng.
 ## 1. Dòng phiếu kho
 
 - Vào (`StockDocCreate` / `Update`), mỗi dòng: `serial_nos: string[]`, tùy chọn.
-- Chuẩn hóa như số lô: cắt khoảng trắng hai đầu, giữ hoa thường như gõ, so trùng không phân biệt hoa thường.
+- Chuẩn hóa như số lô: cắt khoảng trắng hai đầu, bỏ ký tự ẩn (khoảng trắng rộng 0, BOM), giữ hoa thường như gõ, so trùng không phân biệt hoa thường.
 - Trùng trong cùng một dòng: máy chủ giữ lần đầu, bỏ lặp (khóa duy nhất dòng + seri). Trùng giữa các dòng: luật 41.
 - Quá 5.000 số một dòng hoặc một số dài quá 80 ký tự: 422, câu báo có số dòng.
 - Dòng kiểm kê (`is_count_line`): chưa ghi seri. Giao diện ẩn ô; máy chủ trả 400 nếu vẫn gửi.
@@ -31,7 +32,8 @@ không chặn, không bắt khớp số lượng.
 Quyền `stock_doc.read` **hoặc** `goods_receipt.write`.
 
 - Vào: `{product_id?: number, text?: string (≤ 200 KB), range_from?: string, range_to?: string}`.
-- `text` tách theo xuống dòng, dấu phẩy, chấm phẩy, tab, khoảng trắng. Mẩu dạng `SN-24001..SN-24005` cũng sinh dải (dùng chung
+- `text` có dấu phẩy, chấm phẩy, tab hay xuống dòng thì chỉ tách theo các dấu đó, khoảng trắng trong một số giữ nguyên (*SN 001, SN 002*
+  là hai số). Không có dấu nào mới tách theo khoảng trắng. Mẩu dạng `SN-24001..SN-24005` cũng sinh dải (dùng chung
   hàm với cột seri của nạp tồn đầu kỳ). Dải sinh tối đa 5.000 số, giữ phần chữ và số chữ số.
 - Ra: `{serial_nos: string[], items: [{serial_no, duplicate: bool, location: string | null, status: number | null}], errors: string[]}`.
   - `duplicate`: trùng trong danh sách vừa gửi.
@@ -174,10 +176,14 @@ Người bấm không có quyền xem tồn ở kho được nêu thì câu đ�
 
 **Lô theo seri (P1).** Chạy lúc lưu và chạy lại lúc xác nhận, cho dòng lấy hàng ra có seri mà người chưa chọn lô:
 
-- Mọi số cùng một lô: dòng lấy lô đó, `lot_source` = máy.
-- Nhiều lô: tách dòng, mỗi lô lấy số lượng bằng số seri của lô, phần còn lại dồn vào lô có nhiều seri nhất. Ví dụ xuất 6 với một
-  số lô A, hai số lô B, một số không lô: ra dòng A 1, dòng B 4, dòng không lô 1.
-- Số chưa có trong sổ đi theo lô có nhiều seri nhất. Không số nào biết lô: để không lô cho người chọn.
+- `lot_source` của mọi dòng máy chia = máy.
+- Mỗi lô chỉ lấy đúng **số seri** thuộc lô đó; seri không lô thì lấy phần không lô. Phần còn lại của dòng máy chia theo hạn như dòng
+  không seri. Hai phần rơi vào cùng một lô thì gộp một dòng. Ví dụ lô A còn 3, lô B còn 20, xuất 10 ghi một seri lô A: ra dòng A 3 (có
+  seri), dòng B 7.
+- Lô của seri ở ngăn đi không đủ hàng thì chỉ lấy phần còn, phần thiếu chia theo hạn.
+- Số chưa có trong sổ đi theo lô có nhiều seri nhất, không chiếm số lượng. Không số nào biết lô: để không lô cho người chọn.
+- Dòng máy đã chọn lô, seri không đổi, lô vẫn đúng sổ seri và còn đủ hàng: lưu lại không chia lại.
+- Thêm, bớt hay xóa hết seri: máy chọn lại lô. Hết seri thì chọn theo hạn. Người đã chọn lô thì giữ.
 - Nhiều lô mà số seri nhiều hơn số lượng: không tách, để không lô, ghi chú ở `save_warnings`.
 - T3: dòng máy đã chọn lô theo hạn rồi người gõ seri thì máy lấy lại lô theo seri. Người đã chọn lô thì giữ, luật 42 báo nếu lệch.
 - Lúc xác nhận mà lô vừa đổi: `lots_reassigned = true`, đọc cảnh báo lại như chia lô theo hạn.
@@ -191,7 +197,7 @@ Giới hạn đã biết: chuyển hai bước xong, sổ seri vẫn ghi kho cũ
 
 **Hủy phiếu.** Seri về đúng chỗ trước phiếu; số do chính phiếu nhập đó thêm vào về *Chưa nhập*. Số đã đi tiếp bằng phiếu sau thì giữ
 chỗ mới, kết quả hủy có cảnh báo *SN-1 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới*. Phiếu hủy chép seri của phiếu gốc. *Sửa số nhận*
-không chép các số đã đi tiếp sang lần ghi mới.
+nối các số đã đi tiếp vào lần ghi mới mà không đổi chỗ đứng, nên sau đó hủy phiếu xuất thì số về *Trong kho*.
 
 ### 8.7 Máy chủ cụm 9 đã làm (22/12/2026)
 
@@ -212,6 +218,16 @@ không chép các số đã đi tiếp sang lần ghi mới.
   của seri cũng `null` khi phiếu gần nhất ngoài phạm vi.
 - Phiếu hủy ghi kho đi, kho đến ngược phiếu gốc: hủy phiếu xuất thì kho nằm ở `to_warehouse_name`.
 
-**Nạp tồn đầu kỳ.** Tệp có cột *Số seri* thì đọc, tách như chữ dán (nhận cả dải `SN-01..SN-20`). Ô sai (dải hỏng, số quá 80 ký tự, quá 5.000 số)
-thì cả dòng vào danh sách không nạp được kèm lý do, để sửa tệp rồi nạp lại. Dòng có cả tồn tốt và tồn lỗi: seri tính cho phần tồn tốt.
+**Nạp tồn đầu kỳ.** Tệp có cột *Số seri* thì đọc, tách như chữ dán (nhận cả dải `SN-01..SN-20`). Ô sai (dải hỏng, số quá 80 ký tự, quá 5.000 số,
+ô dạng số quá 15 chữ số vì Excel đã làm mất chữ số) thì cả dòng vào danh sách không nạp được kèm lý do, để sửa tệp rồi nạp lại. Dòng có cả tồn tốt và tồn lỗi: seri tính cho phần tồn tốt.
 Phiếu tự chia khi quá 20.000 số. Seri vào sổ khi phiếu tồn đầu kỳ được xác nhận.
+
+### 8.8 Sửa theo biên bản rà (22/12/2026)
+
+- **Hủy lần nhận** `POST /api/goods-receipt/receipts/{doc_id}/cancel` trả thêm `warnings: string[]`, rỗng là `[]`. Ví dụ *S1 đã đi tiếp bằng
+  PX00035, sổ seri giữ chỗ mới*. Câu báo ở `message` cũng nối các dòng này. *Sửa số nhận* không trả cảnh báo này vì số đó được nối sang phiếu mới.
+- **Hủy phiếu kho** `POST /api/stock/docs/{id}/cancel`: `warnings` như cũ (danh sách `{rule, message, line_no}`), nay gồm cả cảnh báo của các
+  phiếu con khi hủy cả nhóm phiếu nhập.
+- **Thực xuất ít hơn số seri**: hộp xác nhận sửa *Thực xuất* nhỏ hơn số trên phiếu và nhỏ hơn số seri của dòng thì có cảnh báo 42 *Dòng 1 thực
+  xuất 3 nhưng ghi 4 seri*. Đọc rồi vẫn xác nhận được, máy không tự bỏ seri. Các trường hợp số seri khác số lượng khác vẫn không nhắc.
+- **Trang in** `GET /api/stock/docs/{id}/print`: mỗi dòng có thêm `exp_date` (ngày ISO hoặc `null`), cạnh `mfg_date`.

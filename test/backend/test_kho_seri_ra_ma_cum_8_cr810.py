@@ -114,7 +114,7 @@ def test_tach_nhieu_lo_giu_tong_so_tien_von_va_hoan_du_khi_huy(env):  # noqa: F8
     assert post(env, doc).posted
     rows = ledger_rows(env, doc)
     assert sum(q for q, _ in rows) == -6
-    assert sum(m for _, m in rows) == -(1 * 1000 + 4 * 2000 + 1 * 500)
+    assert sum(m for _, m in rows) == -(3 * 1000 + 2 * 2000 + 1 * 500)      # hai số không ghi seri lấy theo hạn: lô A
     assert cancel(env, doc).posted
     assert {r.lot_id: (D(r.qty), D(r.value)) for r in env.db.query(StockBalance).all()} == before
     assert_balance_matches_ledger(env)
@@ -155,7 +155,6 @@ def test_luu_lai_phieu_da_tach_khong_tach_them(env):  # noqa: F811
 
 # ── Seri không được biến phiếu đủ tồn thành bị chặn ──────────────────────────────────────────────────
 
-@pytest.mark.xfail(strict=True, reason="V1: phần không có seri dồn hết vào lô của seri")
 def test_mot_seri_o_lo_it_hang_khong_lam_phieu_du_ton_bi_chan(env):  # noqa: F811
     """Tồn đủ (lô A 3, lô B 20), xuất 10 có ghi một seri lô A. Không gõ seri thì máy chia theo hạn và qua; gõ seri thì cả 10 dồn vào lô A."""
     a, b = _lot(env, "LA"), _lot(env, "LB")
@@ -168,7 +167,6 @@ def test_mot_seri_o_lo_it_hang_khong_lam_phieu_du_ton_bi_chan(env):  # noqa: F81
     assert result.posted, [i.message for i in result.errors]
 
 
-@pytest.mark.xfail(strict=True, reason="V6: xóa seri rồi dòng vẫn giữ lô theo seri")
 def test_xoa_seri_khoi_dong_thi_may_chon_lai_lo_theo_han(env):  # noqa: F811
     from app.modules.stock.model import StockDocLine
 
@@ -221,7 +219,6 @@ def test_sua_so_nhan_sau_khi_xuat_seri_da_xuat_van_o_ngoai(db, client_as):  # no
     assert int(_book(world, "S1").status) == OUT and int(_book(world, "S2").status) == IN_STOCK
 
 
-@pytest.mark.xfail(strict=True, reason="V2: sửa số nhận làm đứt chuỗi hủy của seri đã xuất")
 def test_nhap_xuat_sua_so_nhan_huy_xuat_seri_phai_ve_trong_kho(db, client_as):  # noqa: F811
     """Sửa số nhận chỉ là đếm lại: hàng S1 vẫn đã nhận. Hủy phiếu xuất thì S1 về kho, sổ seri phải ghi *Trong kho*."""
     world, client, doc_id = _received_env(db, client_as)
@@ -279,7 +276,6 @@ def test_20000_seri_mot_phieu_xac_nhan_va_huy(env):  # noqa: F811
 
 # ── Thực xuất ít hơn số seri; cảnh báo khi hủy lần nhận ──────────────────────────────────────────────
 
-@pytest.mark.xfail(strict=True, reason="V4: thực xuất ít hơn số seri mà không nhắc")
 def test_thuc_xuat_it_hon_so_seri_phai_nhac(env):  # noqa: F811
     """A1 giao 22/12: dòng 4 seri, hộp xác nhận sửa *Thực xuất* còn 3. Không chặn, nhưng phải nhắc trước khi ghi."""
     from app.modules.stock import posting_service
@@ -294,7 +290,6 @@ def test_thuc_xuat_it_hon_so_seri_phai_nhac(env):  # noqa: F811
     assert not result.posted and any("seri" in i.message for i in result.warnings)
 
 
-@pytest.mark.xfail(strict=True, reason="V5: hủy lần nhận bỏ rơi cảnh báo seri")
 def test_huy_lan_nhan_co_seri_da_di_tiep_phai_bao(db, client_as):  # noqa: F811
     world, client, doc_id = _received_env(db, client_as)
     _more(world)
@@ -303,3 +298,108 @@ def test_huy_lan_nhan_co_seri_da_di_tiep_phai_bao(db, client_as):  # noqa: F811
     res = client.post(f"/api/goods-receipt/receipts/{doc_id}/cancel", json={"reason": "nhầm"})
     assert res.status_code == 200, res.text
     assert any("S1" in w for w in res.json()["data"].get("warnings", []))
+
+
+def test_phan_du_khong_co_seri_chia_theo_han_va_luu_lai_khong_chia_khac(env):  # noqa: F811
+    """V1: dòng ghi seri lô B trước lô A; phần dư theo hạn lấy lô A trước. Lưu lại nguyên phiếu, xác nhận: không chia lại."""
+    from app.modules.stock import lot_service
+    from app.modules.stock.model import StockDocLine
+
+    a, b = _lot(env, "LA"), _lot(env, "LB")
+    _in(env, 5, ["A1"], lot=a)
+    _in(env, 5, ["B1"], lot=b)
+    doc = _out(env, 9, ["B1", "A1"])
+    first = _lines(env, doc)
+    assert first == [(b.id, D(4), ["B1"]), (a.id, D(5), ["A1"])]
+    rows = env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no).all()
+    _update(env, doc, [{"id": ln.id, "product_id": ln.product_id, "brand_id": ln.brand_id, "qty": str(ln.qty), "lot_id": ln.lot_id,
+                        "lot_source": int(ln.lot_source), "serial_nos": s} for ln, (_, _, s) in zip(rows, first)])
+    assert _lines(env, doc) == first
+    assert lot_service.refresh_auto_lots(env.db, doc.id) is False
+    result = post(env, doc, ack=False)
+    assert result.posted, [i.message for i in result.warnings]
+
+
+def test_lo_cua_seri_het_hang_truoc_luc_xac_nhan_thi_chia_lai(env):  # noqa: F811
+    """Phiếu khác lấy mất hàng lô A giữa lúc lưu và lúc xác nhận: máy chia lại, seri vẫn nằm ở dòng lô A."""
+    from app.modules.stock import lot_service
+
+    a, b = _lot(env, "LA"), _lot(env, "LB")
+    _in(env, 5, ["A1"], lot=a)
+    _in(env, 5, [], lot=b)
+    doc = _out(env, 4, ["A1"])
+    assert _lines(env, doc) == [(a.id, D(4), ["A1"])]
+    assert post(env, _out(env, 3, [], lot_id=a.id)).posted
+    assert lot_service.refresh_auto_lots(env.db, doc.id) is True
+    env.db.commit()
+    assert _lines(env, doc) == [(a.id, D(2), ["A1"]), (b.id, D(2), [])]
+    assert post(env, doc).posted
+
+
+def test_them_seri_giu_don_vi_giao_dich_khi_khong_phai_tach(env):  # noqa: F811
+    """Một lô đủ hàng: phần có seri và phần dư cùng lô nên vẫn một dòng, không đổi sang đơn vị tồn."""
+    from app.modules.stock.model import StockDocLine
+
+    lot = _lot(env, "LA")
+    _in(env, 50, ["A1"], lot=lot)
+    unit_id = env.db.query(StockDocLine.unit_id).first()[0]
+    doc = _out(env, 20, ["A1"], entry_unit_id=unit_id, entry_qty="2", entry_factor="10")
+    line = env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).one()
+    assert (line.lot_id, D(line.qty), D(line.entry_qty), line.entry_unit_id) == (lot.id, D(20), D(2), unit_id)
+
+
+def test_xoa_seri_nguoi_chon_lo_thi_giu_lo(env):  # noqa: F811
+    from app.modules.stock.model import StockDocLine
+
+    a, b = _lot(env, "LA"), _lot(env, "LB")
+    _in(env, 5, [], lot=a)
+    _in(env, 5, ["B1"], lot=b)
+    doc = _out(env, 1, ["B1"], lot_id=b.id)
+    line = env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).one()
+    _update(env, doc, [{"id": line.id, "product_id": env.chai.id, "qty": "1", "lot_id": b.id, "serial_nos": []}])
+    assert _lines(env, doc) == [(b.id, D(1), [])]
+
+
+def test_sua_so_nhan_hai_lan_roi_huy_nguoc_het(db, client_as):  # noqa: F811
+    """V2: sửa hai lần liền, hủy phiếu xuất, hủy lần nhận: S1 về *Trong kho* rồi *Chưa nhập*; phiếu mới có đủ hai seri."""
+    from app.modules.stock import serial_service
+    from app.modules.stock.model import StockDocLine
+
+    world, client, doc_id = _received_env(db, client_as)
+    _more(world)
+    issue = make_doc(world, 2, "XUAT_KHAC", [{"qty": "1", "brand_id": _brand(world), "serial_nos": ["S1"]}])
+    assert post(world, issue).posted
+    for qty in ("4", "3"):
+        res = client.post(f"/api/goods-receipt/receipts/{doc_id}/correct", json={"qty": qty, "reason": "đếm lại"})
+        assert res.status_code == 200, res.text
+        doc_id = res.json()["data"]["doc_id"]
+    line_id = db.query(StockDocLine.id).filter(StockDocLine.doc_id == doc_id).scalar()
+    assert sorted(serial_service.serials_by_line(db, [line_id])[line_id]) == ["S1", "S2"]
+    assert int(_book(world, "S1").status) == OUT
+    assert cancel(world, issue).posted
+    row = _book(world, "S1")
+    assert (int(row.status), row.last_doc_id, row.warehouse_id) == (IN_STOCK, doc_id, _book(world, "S2").warehouse_id)
+    res = client.post(f"/api/goods-receipt/receipts/{doc_id}/cancel", json={"reason": "nhầm"})
+    assert res.status_code == 200 and res.json()["data"]["warnings"] == []
+    assert [int(_book(world, s).status) for s in ("S1", "S2")] == [NOT_IN, NOT_IN]
+
+
+@pytest.mark.parametrize("serials,actual,warned", [(["S1", "S2", "S3", "S4"], 3, True), (["S1", "S2"], 3, False),
+                                                   (["S1", "S2", "S3"], 3, False), (["S1", "S2", "S3", "S4"], 4, False)])
+def test_thuc_xuat_chi_nhac_khi_nho_hon_so_seri(env, serials, actual, warned):  # noqa: F811
+    from app.modules.stock import posting_service
+    from app.modules.stock.model import StockDocLine
+
+    _in(env, 4, ["S1", "S2", "S3", "S4"])
+    doc = _out(env, 4, serials)
+    line_id = env.db.query(StockDocLine.id).filter(StockDocLine.doc_id == doc.id).scalar()
+    env.db.commit()
+
+    def go(ack):
+        return posting_service.post_stock_doc(env.db, doc.id, 102, acknowledged=ack, actual_qty={line_id: (D(actual), None)})
+
+    result = go(False)
+    assert _serial_warnings(result) == ([(42, f"Dòng 1 thực xuất {actual} nhưng ghi {len(serials)} seri")] if warned else [])
+    assert result.posted is not warned
+    if warned:
+        assert go(True).posted           # đọc rồi thì xác nhận được

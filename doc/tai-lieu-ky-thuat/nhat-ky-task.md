@@ -137,6 +137,18 @@ Kiểm: in thử 54 tờ ra A4 dọc bằng Chrome với dữ liệu giả, đ�
 
 ---
 
+## bao-CR-810-seri-sua-sau-ra | Seri: sửa tám điểm sau khi rà máy chủ cụm 8, 9
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa theo biên bản `261221-ra-ma-lo-cum-a-b.md` mục 16, 17. (V1) Ghi một seri không còn làm phiếu đủ tồn bị chặn: mỗi lô chỉ lấy đúng số seri của nó, phần còn lại chia theo hạn. (V2) Sửa số nhận rồi hủy phiếu xuất thì seri về *Trong kho*, trước đây về *Chưa nhập*. (V3) Bỏ ký tự ẩn khi chép từ web, trước đây xác nhận báo 409 mãi. (V4) *Thực xuất* giảm xuống dưới số seri thì nhắc. (V5) Hủy lần nhận và hủy cả nhóm phiếu trả cảnh báo seri đã đi tiếp. (V6) Xóa hết seri thì máy chọn lại lô theo hạn. (W1) Chữ dán có dấu phẩy thì giữ khoảng trắng trong số seri. (W2) Ô seri dạng số quá 15 chữ số thì cả dòng không nạp, kèm cách sửa tệp. Kèm hạn dùng của lô ở dữ liệu trang in. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/lot_service.py, serial_service.py, serial_posting.py, posting_service.py, doc_service.py, opening_import.py, print_service.py; backend/app/modules/goods_receipt/receiving_service.py; backend/scripts/import_stock_opening.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
+
+---
+
 ## bao-CR-810-in-lo-han-dung | In phiếu kho: thêm số lô và hạn dùng
 - status: xong
 - date: 2026-12-22
@@ -25792,3 +25804,15 @@ Kiểm: bài máy chủ có sẵn 21 đạt; bài rà 2 đạt, 1 xfail; giao di
 - Còn chờ: bấm thử trên trình duyệt; cảnh báo khi hủy lần nhận hàng.
 Mã nguồn: frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: giao diện 371 bài thành phần, 791 bài màn, tiện ích và hook đạt; hai ca mới đạt; typecheck 0, eslint 0 lỗi.
+
+## bao-CR-810-ra-ban-in-lo | Rà bản in phiếu kho có số lô, hạn dùng
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà cea41b1d5: cột Số lô, Hạn dùng, không lộ giá, không tràn khổ A4. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 19.
+- Đạt: mẫu 6, 7 giữ cột Số lô khi trống; mẫu khác không có lô in như trước; người không được xem giá không nhận số tiền nào; không in seri.
+- Cần sửa: P1 máy chủ chưa gửi hạn dùng nên chưa in ra được; P2 tờ 12 cột lấn lề phải, tờ nhập của bộ hai tờ chạy tới mép giấy; P3 dòng và ô ký bị cắt đôi khi sang trang.
+- Đã thử cách sửa P2, P3 trên bản in thử: hết lấn lề, hết cắt đôi.
+Mã nguồn: test/backend/test_kho_ra_ban_in_lo_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: in thử 24 trường hợp ra PDF A4 bằng Chrome; bài máy chủ 20 đạt, 1 xfail; bài giao diện bản in 54 đạt.

@@ -51,6 +51,7 @@ class OpeningRow:
     mfg_date: date | None = None
     exp_date: date | None = None
     serial_text: str = ""        # cột *Số seri*: tách như chữ dán ở hộp nhập seri, nhận cả dải `A..B`
+    serial_error: str = ""       # ô *Số seri* đọc không ra số đúng: cả dòng vào danh sách không nạp được
 
 
 @dataclass
@@ -200,6 +201,9 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
         lot_no = (row.lot_no or "").strip()
         if len(lot_no) > LOT_NO_MAX:
             plan.errors.append((row.source, f"số lô dài quá {LOT_NO_MAX} ký tự"))
+            continue
+        if row.serial_error:
+            plan.errors.append((row.source, row.serial_error))
             continue
         try:
             serials = _split_serials(row.serial_text)

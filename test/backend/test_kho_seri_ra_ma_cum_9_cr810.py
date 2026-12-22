@@ -118,14 +118,12 @@ def test_nhieu_seri_mot_o_cac_dau_tach(env):
     assert rows == [] and len(errors) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="W1: ô nạp tồn tách theo khoảng trắng dù đã có dấu phẩy")
 def test_seri_co_khoang_trang_ben_trong_khong_bi_xe_nho(env):
     """Ô ghi *SN 001, SN 002* (đã có dấu phẩy): tách theo khoảng trắng ra SN, 001, 002, ba số không có thật, không báo gì."""
     rows, errors = _serials(env, "SN 001, SN 002")
     assert rows == [["SN 001", "SN 002"]] or errors
 
 
-@pytest.mark.xfail(strict=True, reason="W2: seri dạng số dài đọc ra số mũ mà không báo")
 def test_seri_dang_so_dai_bi_excel_doi_sang_so_mu_phai_bao_loi(env):
     import importlib.util
     import io
@@ -149,5 +147,15 @@ def test_seri_dang_so_dai_bi_excel_doi_sang_so_mu_phai_bao_loi(env):
     buffer.seek(0)
     (row,) = module.read_stock(openpyxl.load_workbook(buffer, data_only=True))
     assert row.qty == D(1)
-    plan = _plan(env, [_row(env, 1, serial_text=row.serial_text)])
+    plan = _plan(env, [_row(env, 1, serial_text=row.serial_text, serial_error=row.serial_error)])
     assert plan.errors, row.serial_text
+
+
+@pytest.mark.parametrize("value,text,broken", [(123456789012345, "123456789012345", False), (1234567890123456, "", True),
+                                               ("12345678901234567890", "12345678901234567890", False), (None, "", False)])
+def test_o_seri_dang_so_qua_15_chu_so_thi_ca_dong_khong_nap(value, text, broken):
+    from scripts.import_stock_opening import _serial_cell
+
+    got, error = _serial_cell(value)
+    assert got == text and bool(error) is broken
+    assert not broken or "sang dạng chữ rồi nạp lại" in error

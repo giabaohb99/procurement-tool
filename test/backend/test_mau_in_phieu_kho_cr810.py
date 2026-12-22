@@ -169,6 +169,19 @@ def test_phieu_nhap_thu_cong_nhap_nhap_so_thuc_de_trong(penv, client_as):  # noq
     assert _cells(sheet)["keeper"]["name"] == ""
 
 
+def test_dong_co_lo_tra_so_lo_ngay_san_xuat_han_dung(penv, client_as):  # noqa: F811
+    from datetime import date
+
+    from app.modules.stock import lot_service
+
+    env = penv
+    (lot,) = lot_service.ensure_lots(env.db, env.chai, None, [{"lot_no": "L1", "mfg_date": date(2026, 1, 5), "exp_date": date(2027, 1, 5)}])
+    doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "5", "unit_cost": "10", "lot_id": lot.id}, {"qty": "1", "unit_cost": "10"}],
+                   warehouse_id=env.nms["NM1"].id)
+    lines = _print(client_as(_boss(env)), doc.id)["sheets"][0]["lines"]
+    assert [(ln["lot_no"], ln["mfg_date"], ln["exp_date"]) for ln in lines] == [("L1", "2026-01-05", "2027-01-05"), ("", None, None)]
+
+
 # ── Bộ hai tờ, ô thủ kho, bản đi đường / bản lưu ──────────────────────────────────────────────────────────────────
 
 def test_bo_hai_to_ban_di_duong_roi_ban_luu_o_thu_kho_la_nguoi_bam(penv, client_as):  # noqa: F811

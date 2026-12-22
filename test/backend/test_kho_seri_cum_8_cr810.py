@@ -214,7 +214,8 @@ def test_p1_mot_lo_theo_seri_khong_theo_han(env):
     a, b = _lot(env, "LA"), _lot(env, "LB")
     _in(env, 5, ["A1"], lot=a)
     _in(env, 5, ["B1", "B2"], lot=b)
-    assert _lines(env, _out(env, 3, ["B1", "B2"])) == [(b.id, D(3), ["B1", "B2"])]
+    assert _lines(env, _out(env, 3, ["B1", "B2"])) == [(b.id, D(2), ["B1", "B2"]), (a.id, D(1), [])]
+    #  Mỗi lô lấy đúng số seri của nó, phần còn lại theo hạn (V1); hai phần cùng lô thì một dòng.
     #  Số chưa có trong sổ đi theo lô đã biết; không số nào biết lô thì để không lô.
     assert _lines(env, _out(env, 3, ["LA-MOI", "A1"])) == [(a.id, D(3), ["LA-MOI", "A1"])]
     assert _lines(env, _out(env, 1, ["LA-MOI"])) == [(None, D(1), ["LA-MOI"])]
@@ -226,7 +227,7 @@ def test_p1_nhieu_lo_tach_dong_theo_seri(env):
     _in(env, 5, ["B1", "B2"], lot=b)
     _in(env, 5, ["K1"])
     doc = _out(env, 6, ["A1", "B1", "K1", "B2"])
-    assert sorted(_lines(env, doc), key=str) == sorted([(a.id, D(1), ["A1"]), (b.id, D(4), ["B1", "B2"]), (None, D(1), ["K1"])], key=str)
+    assert sorted(_lines(env, doc), key=str) == sorted([(a.id, D(3), ["A1"]), (b.id, D(2), ["B1", "B2"]), (None, D(1), ["K1"])], key=str)
     result = post(env, doc, ack=False)
     assert result.posted and _serial_warnings(result) == []
     assert_balance_matches_ledger(env)
@@ -286,7 +287,7 @@ def test_t3_dong_may_chon_lo_roi_go_seri_thi_lay_lai_lo_theo_seri(env):
     first = env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).one()
     assert (first.lot_id, int(first.lot_source)) == (a.id, 2)
     _update(env, doc, [{"id": first.id, "product_id": env.chai.id, "qty": "2", "serial_nos": ["B1"]}])
-    assert _lines(env, doc) == [(b.id, D(2), ["B1"])]
+    assert _lines(env, doc) == [(b.id, D(1), ["B1"]), (a.id, D(1), [])]
 
 
 def test_t1_phieu_gui_hai_buoc_bo_seri_kem_canh_bao(db, client_as):  # noqa: F811
