@@ -49,7 +49,7 @@ export function DataTableMobileCards<T>({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-lg border',
+        'overflow-hidden rounded-lg border bg-card',
         //  Cuộn nằm ở ĐÂY chứ không ở cả trang: thanh công cụ (ô tìm, bộ lọc)
         //  và phân trang phải đứng yên, nếu không thì lọc lại một phát là phải
         //  cuộn ngược lên đầu mới thấy ô tìm.

@@ -218,8 +218,16 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
   *Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện* (search_docs).
 - Trang mã nối với Kho (từ 22/12/2026): đầu trang có nhãn *Hạn dùng: N ngày* (ai xem được mã đều thấy) và, với người có quyền xem
   tồn kho, nhãn *Tồn dùng được: N* (hoặc *Hết hàng*), *Có lô sắp hết hạn* / *Có lô đã hết hạn*. Số tồn chỉ gồm kho người đó được giao
-  xem; chưa được giao kho nào thì không có nhãn tồn. Tab *Tồn kho* có thêm cột *Lô*, *Hạn dùng* khi mã có hàng theo lô, và nút
+  xem; chưa được giao kho nào thì không có nhãn tồn. Mã phí, dịch vụ và mã tắt *Hàng tồn kho* không ghi *Hết hàng*. Tab *Tồn kho* có thêm cột *Lô*, *Hạn dùng* khi mã có hàng theo lô, và nút
   ***Xem chi tiết ở Kho*** mở trang một mã của phần Kho. Hỏi số tồn thì vẫn dùng công cụ đọc tồn kho, không đọc từ trí nhớ.
+- Trang một nhà cung cấp: ***Sản xuất › Danh mục › Nhà cung cấp***, bấm vào nhà cung cấp. Các tab: *Thông tin*, *Hợp đồng*, *Giấy phép*
+  (chỉ nơi gia công), *Công nợ & Đánh giá*, *Lịch sử mua hàng*, *Khảo sát của NCC*, *Tệp đính kèm*. Mỗi tab theo quyền riêng. Hỏi số thì gọi
+  công cụ, đừng bảo người dùng tự mở:
+  - hợp đồng: `supplier_contracts`; công nợ: `payable_lookup`; giao trễ, chấm điểm: `supplier_scorecard`;
+  - từng được khảo sát ở phiếu nào, đã báo giá mã nào, bao nhiêu: `erp_read` với `resource=supplier_survey`, bộ lọc `supplier_code`
+    (`kind=product` là báo giá từng mã, `kind=supplier` là các lần liên hệ). Giá ở đây là **giá chào** lúc khảo sát, không phải giá đã mua;
+    giá đã mua thì tra lịch sử mua hàng. Dòng *Chờ duyệt* hay *Không duyệt* phải nói rõ, đừng coi là giá đã chốt.
+  - Bước xem trên màn: HDSD bài *Trang chi tiết nhà cung cấp: hợp đồng, công nợ, đánh giá và khảo sát* (search_docs).
 
 ## Tên nút trên màn Thu mua (từ 09/11/2026, giao diện mới và cũ ghi giống nhau)
 

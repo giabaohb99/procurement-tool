@@ -192,3 +192,65 @@ def test_ycbg_danh_sach_va_dmh_chi_tiet_chay_duoc(db, seed, cap_quyen):
     d = _read(db, user, "purchase_order", id=po.id)["item"]
     assert d["code"] == "PO-ER2" and d["status_label"] == "Đã nhận một phần" and d["lines"] == []
     assert d["url"] == f"/procurement/purchase-orders/{po.id}"
+
+
+# ── duoc-CR-858: khảo sát của một nhà cung cấp ────────────────────────────────
+
+def _supplier_surveys(db, seed, created_by: int, code: str, tax: str = "0312345678"):
+    from app.modules.survey.model import Survey, SurveyProductLine, SurveySupplierLine
+
+    survey = Survey(code=code, survey_type="product", status="approved", created_by=created_by, is_deleted=False)
+    db.add(survey)
+    db.flush()
+    db.add_all([
+        SurveySupplierLine(survey_id=survey.id, supplier_code="TEN_CU", supplier_name="Bao bì An Phú", tax_code=tax,
+                           contact_person="Người liên hệ", contact_phone="0900000000", line_approve="Đã duyệt"),
+        SurveyProductLine(survey_id=survey.id, supplier_code="ANPHU", internal_code="CPT001", product_name="Chai 500ml",
+                          quote_unit="Cái", price_by_volume=1250.5, moq=1000),
+    ])
+    db.commit()
+    return survey
+
+
+def test_khao_sat_ncc_gop_hai_nhom_loc_va_phan_trang(db, seed, cap_quyen):
+    from app.modules.supplier.model import Supplier
+
+    survey = _supplier_surveys(db, seed, seed.u_req_id, "KS00001")
+    db.add(Supplier(code="ANPHU", name="Bao bì An Phú", tax_code="0312345678"))
+    db.commit()
+    cap_quyen(seed.u_req_id, "survey", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "supplier", scope="all", read=True)
+    user = _user(db, seed)
+
+    #  Chỉ truyền mã: dòng khảo sát mang mã cũ vẫn ra nhờ mã số thuế của danh mục, như màn web.
+    out = _read(db, user, "supplier_survey", filters={"supplier_code": "ANPHU"})
+    assert [i["kind"] for i in out["items"]] == ["supplier", "product"]
+    assert out["items"][1]["price_by_volume"] == 1250.5 and out["items"][1]["line_approve"] == "Chờ duyệt"
+    assert out["items"][0]["url"] == f"/procurement/surveys/{survey.id}"
+
+    only = _read(db, user, "supplier_survey", filters={"supplier_code": "ANPHU", "kind": "product"})
+    assert only["total"] == 1 and only["items"][0]["internal_code"] == "CPT001"
+    assert _read(db, user, "supplier_survey", filters={"supplier_code": "ANPHU", "line_approve": "Đã duyệt"})["total"] == 1
+    page = _read(db, user, "supplier_survey", filters={"supplier_code": "ANPHU"}, page_size=1)
+    assert (page["total"], page["returned"], page["has_more"], page["next_page"]) == (2, 1, True, 2)
+
+
+def test_khao_sat_ncc_thieu_bo_loc_va_sai_nhom(db, seed, cap_quyen):
+    cap_quyen(seed.u_req_id, "survey", scope="all", read=True)
+    user = _user(db, seed)
+    assert "supplier_code" in _read(db, user, "supplier_survey")["error"]
+    assert "kind" in _read(db, user, "supplier_survey", filters={"supplier_code": "ANPHU", "kind": "la"})["error"]
+
+
+def test_khao_sat_ncc_quyen_pham_vi_va_che_lien_he(db, seed, cap_quyen):
+    user = _user(db, seed)
+    _supplier_surveys(db, seed, seed.u_req_id, "KS00001")
+    _supplier_surveys(db, seed, 987654, "KS00002")
+    query = {"supplier_code": "ANPHU", "tax_code": "0312345678"}
+    assert _read(db, user, "supplier_survey", filters=query)["denied"]
+
+    #  Phạm vi *của mình*: phiếu người khác lập không ra; thiếu quyền xem NCC thì che tên và người liên hệ.
+    cap_quyen(seed.u_req_id, "survey", scope="own", read=True)
+    out = _read(db, _user(db, seed), "supplier_survey", filters=query)
+    assert {i["survey_code"] for i in out["items"]} == {"KS00001"} and out["total"] == 2
+    assert all(not {"supplier_name", "contact_phone", "tax_code"} & set(i) for i in out["items"]) and out["hidden"]

@@ -2,16 +2,16 @@
 
 | | |
 |---|---|
-| Bản | 0.2 |
-| Ngày | 19/12/2026 (bản 0.1: 16/12/2026) |
+| Bản | 0.3 |
+| Ngày | 22/12/2026 (bản 0.1: 16/12/2026; 0.2: 19/12/2026) |
 | Người phụ trách | anh Được (NSU231) |
 | Trạng thái | Nháp (viết theo mã giao diện ở trạng thái commit nhánh `feature-product` ngày 16/12/2026; chưa soát bằng mắt trên dev vì nhánh chưa gộp lên dev; CR-839 về nút chính và thanh phân đoạn trang bản đang chạy nên tài liệu không tả kích thước) |
-| CR liên quan | duoc-CR-841 (bài hướng dẫn và tài liệu); duoc-CR-852 (trang Thêm sản phẩm, bài Ảnh sản phẩm); duoc-CR-853 (đổi nhãn tab Thuộc định mức thành Dùng trong sản phẩm); duoc-CR-854 (trang mã nối với Kho: chip tồn, lô, hạn dùng); màn do duoc-CR-824 (P9, đợt 1a đến 3b) và các đợt giao diện duoc-CR-826 đến 840 |
+| CR liên quan | duoc-CR-841 (bài hướng dẫn và tài liệu); duoc-CR-852 (trang Thêm sản phẩm, bài Ảnh sản phẩm); duoc-CR-853 (đổi nhãn tab Thuộc định mức thành Dùng trong sản phẩm); duoc-CR-854 (trang mã nối với Kho: chip tồn, lô, hạn dùng); duoc-CR-858 (trang chi tiết nhà cung cấp); màn do duoc-CR-824 (P9, đợt 1a đến 3b) và các đợt giao diện duoc-CR-826 đến 840 |
 
 | Mục | Nội dung |
 |---|---|
 | Giao diện | `frontend-v2/src/modules/production`: `pages/bom-detail-page.tsx`, `bom-list-page.tsx`, `bom-compare-page.tsx`, `bom-print-page.tsx`, `legal-name-list-page.tsx`, `legal-name-detail-page.tsx`, `allowed-processor-page.tsx`, `supplier-code-list-page.tsx`; `components/bom-*.tsx`, `legal-*.tsx`, `product-legal-tab.tsx`, `product-files-tab.tsx`, `export-excel-button.tsx`, `product-images.tsx`, `product-thumbnail.tsx`; `pages/product-create-page.tsx`; `config/product-detail-tabs.tsx`, `product-crud.tsx` |
-| Bài Help Center | Thẻ **Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu** (`backend/scripts/seed_help_san_pham_man_hinh_cr824.py`, 16 bài con). Cây của duoc-CR-820 (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`) được sửa cho khớp màn mới, xem [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) |
+| Bài Help Center | Thẻ **Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu** (`backend/scripts/seed_help_san_pham_man_hinh_cr824.py`, 17 bài con). Cây của duoc-CR-820 (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`) được sửa cho khớp màn mới, xem [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) |
 | Hợp đồng kỹ thuật | [`../tai-lieu-ky-thuat/api.md`](../tai-lieu-ky-thuat/api.md) mục *Định mức*, *Tên pháp lý*, *Cặp mã nhà cung cấp*, *Sản phẩm* |
 | Nguồn thiết kế | [`../plans/261215-san-pham-p9-man-hinh-duoc-cr-824/plan.md`](../plans/261215-san-pham-p9-man-hinh-duoc-cr-824/plan.md) và `phase-01` đến `phase-06` |
 
@@ -81,6 +81,14 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 - **Ảnh sản phẩm** (bài *Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện*, duoc-CR-844, 845): khối trên cùng phần Thông tin của trang mã; tệp đính kèm entity `product`; JPG, PNG, WebP, 5 MB mỗi ảnh, 20 ảnh mỗi lượt; kéo để sắp xếp (`PATCH /api/attachments/reorder`), **Đặt làm đại diện**, gỡ có hỏi lại, bấm ảnh mở ảnh gốc ở thẻ mới; tự lưu; quản lý cần `product.write` hoặc `product.create`. Ảnh đứng đầu là ảnh đại diện (`thumbnail_url` / `thumbnail_link_id` của `GET /api/products`). Khác tab **Tệp đính kèm** (`product_artwork`, `product_certificate`).
 - **Nối với Kho** (duoc-CR-854): nhãn tồn và hạn ở đầu trang mã, cột **Hạn dùng** ở tab Tồn kho, nút **Xem chi tiết ở Kho**. Đủ luật tính, hợp đồng dữ liệu với Kho và việc chưa làm ở [`20`](20-trang-ma-noi-kho.md).
 - Điện thoại: danh sách là **thẻ** (CR-833), các tab bảng của trang mã (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng là thẻ (CR-834); thẻ Định mức, so hai bản, Nơi được phép, Dùng trong sản phẩm làm gọn ở CR-838.
+
+### 6.1. Trang chi tiết nhà cung cấp (bài *Trang chi tiết nhà cung cấp: hợp đồng, công nợ, đánh giá và khảo sát*, duoc-CR-858)
+
+- Tab: **Thông tin**, **Hợp đồng** (`contract.read`), **Giấy phép** (chỉ nơi gia công), **Công nợ & Đánh giá** (`payable.read` cho công nợ, `report.read` cho đánh giá), **Lịch sử mua hàng**, **Khảo sát của NCC** (`survey.read`), **Tệp đính kèm**.
+- **Công nợ & Đánh giá**: một khung hai phần thay tám ô số (`supplier-payables-summary.tsx`). Công nợ tính trên cả sổ nợ; đánh giá tính trên toàn bộ lịch sử giao hàng; giao trễ trên 30% có cảnh báo. Tải lỗi ghi *Không tải được số công nợ*, không hiện số 0. Chưa có khoản nào thì ẩn bảng.
+- **Khảo sát của NCC**: hai nhóm **Nhà cung cấp (N)** và **Sản phẩm (N)** dùng chung bộ lọc; cả hai rỗng thì chỉ hiện một câu.
+- Điện thoại: ba tab Hợp đồng, Công nợ, Khảo sát là thẻ (`supplier-contract-card.tsx`, `payable-card.tsx`, `supplier-survey-cards.tsx`), không khung lồng khung.
+- Trợ lý AI và cổng MCP: `erp_read` có thêm `resource=supplier_survey` (lọc `supplier_code` hoặc `tax_code`, `kind`, `line_approve`), cùng quyền và phạm vi với tab.
 
 ## 7. Quyết định đã chốt (ghi để bài không nói ngược)
 

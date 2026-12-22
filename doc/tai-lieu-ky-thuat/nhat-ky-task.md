@@ -879,6 +879,17 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-858-trang-nha-cung-cap | Sản xuất: làm lại trang chi tiết nhà cung cấp, thêm hướng dẫn và cho Trợ lý AI đọc khảo sát
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trên điện thoại, các tab Hợp đồng, Công nợ và Khảo sát của trang nhà cung cấp hiện thẻ gọn thay cho bảng phải cuộn ngang. Tab Công nợ và Đánh giá gộp tám ô số thành một khung hai phần, số còn phải trả là số chính.
+Trợ lý AI và cổng MCP trả lời được câu hỏi nhà cung cấp này từng được khảo sát ở phiếu nào, đã báo giá mã hàng nào, trong đúng quyền của người hỏi.
+Trung tâm trợ giúp có bài mới về trang chi tiết nhà cung cấp. Cẩm nang của Trợ lý và tài liệu chức năng được sửa cho khớp, kèm lưu ý mã phí, dịch vụ không ghi Hết hàng.
+Mã nguồn: `supplier-contract-card.tsx`, `supplier-payables-summary.tsx`, `supplier-survey-cards.tsx`, `erp_read_tool.py`, `seed_help_san_pham_man_hinh_cr824.py`, `10-quy-trinh-thu-mua.md`.
+
 ## duoc-CR-857-nhan-ton-ma-dich-vu | Sản xuất: mã phí, dịch vụ không còn hiện nhãn Hết hàng
 - status: xong
 - date: 2026-12-22

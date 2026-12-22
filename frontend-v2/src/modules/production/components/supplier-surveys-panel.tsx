@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react'
+import { RotateCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -9,7 +9,8 @@ import { SURVEY_APPROVE_OPTIONS } from '@/modules/procurement/types/survey-detai
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { Card } from '@/shared/ui/card'
-import { Input } from '@/shared/ui/input'
+import { Button } from '@/shared/ui/button'
+import { SearchField } from '@/shared/ui/search-field'
 import {
   Select,
   SelectContent,
@@ -18,11 +19,13 @@ import {
   SelectValue,
 } from '@/shared/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
 import { useSupplierSurveys } from '../hooks/use-supplier-surveys'
 import type { Supplier } from '../types/supplier'
 import type { SupplierSurveyLine, SupplierSurveyProductLine } from '../types/supplier-survey'
+import { SupplierSurveyCard, SupplierSurveyProductCard } from './supplier-survey-cards'
 import { SURVEY_APPROVE_ALL, filterSurveyLines } from '../utils/supplier-survey-filter'
 
 type SubTab = 'ncc' | 'sp'
@@ -44,7 +47,7 @@ export function SupplierSurveysPanel({ supplier }: { supplier: Supplier }) {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
 
-  const { data, isLoading, isError, refetch } = useSupplierSurveys(
+  const { data, isLoading, isError, isFetching, refetch } = useSupplierSurveys(
     { taxCode: supplier.tax_code, supplierCode: supplier.code },
     { enabled: canRead },
   )
@@ -177,53 +180,64 @@ export function SupplierSurveysPanel({ supplier }: { supplier: Supplier }) {
     if (surveyId > 0) navigate(appRoutes.procurement.surveyDetail(surveyId))
   }
 
+  const searchField = (
+    <SearchField
+      value={keyword}
+      onChange={(next) => {
+        setKeyword(next)
+        resetPage()
+      }}
+      placeholder="Tìm mã phiếu, tên, mã hàng…"
+      placeholderShort="Tìm…"
+      className="h-9"
+    />
+  )
+
+  const approveSelect = (triggerClassName: string, allLabel: string) => (
+    <Select
+      value={approve}
+      onValueChange={(next) => {
+        setApprove(next)
+        resetPage()
+      }}
+    >
+      <SelectTrigger className={triggerClassName} aria-label="Trạng thái duyệt">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={SURVEY_APPROVE_ALL}>{allLabel}</SelectItem>
+        {SURVEY_APPROVE_OPTIONS.map((option) => (
+          <SelectItem key={option} value={option}>
+            {option}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+
   const toolbar = (
     <div className="flex flex-wrap items-center gap-3">
-      <Select
-        value={approve}
-        onValueChange={(next) => {
-          setApprove(next)
-          resetPage()
-        }}
-      >
-        <SelectTrigger className="h-9 w-48">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value={SURVEY_APPROVE_ALL}>Tất cả trạng thái</SelectItem>
-          {SURVEY_APPROVE_OPTIONS.map((option) => (
-            <SelectItem key={option} value={option}>
-              {option}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {approveSelect('h-9 w-48', 'Tất cả trạng thái')}
+      <div className="flex w-72">{searchField}</div>
+    </div>
+  )
 
-      <div className="relative w-72">
-        <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-        <Input
-          value={keyword}
-          onChange={(e) => {
-            setKeyword(e.target.value)
-            resetPage()
-          }}
-          placeholder="Tìm mã phiếu, tên, mã hàng…"
-          className="h-9 pl-9 pr-8 text-sm"
-        />
-        {keyword && (
-          <button
-            type="button"
-            onClick={() => {
-              setKeyword('')
-              resetPage()
-            }}
-            className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
-            aria-label="Xóa từ khóa"
-          >
-            <X className="size-4" />
-          </button>
-        )}
-      </div>
+  //  Khổ điện thoại: ô tìm, trạng thái và Tải lại nằm MỘT hàng (duoc-CR-858).
+  const mobileToolbar = (
+    <div className="flex items-center gap-2">
+      {searchField}
+      {approveSelect('h-9 w-32 shrink-0 text-[13px]', 'Tất cả')}
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="size-9 shrink-0"
+        aria-label="Tải lại dữ liệu"
+        disabled={isFetching}
+        onClick={() => void refetch()}
+      >
+        <RotateCw className={cn('size-4', isFetching && 'animate-spin')} aria-hidden />
+      </Button>
     </div>
   )
 
@@ -254,10 +268,21 @@ export function SupplierSurveysPanel({ supplier }: { supplier: Supplier }) {
 
   const emptyMessage = filtersActive
     ? 'Không có dòng khảo sát nào khớp bộ lọc.'
-    : 'Nhà cung cấp này chưa xuất hiện trong phiếu khảo sát nào.'
+    : subTab === 'ncc'
+      ? 'Chưa có dòng khảo sát nhà cung cấp nào.'
+      : 'Chưa có dòng khảo sát sản phẩm nào.'
+
+  //  Không có dòng nào ở CẢ hai nhóm: một câu là đủ, không bày bộ lọc và bảng trống. Đếm trên dữ liệu gốc, không theo bộ lọc.
+  if (data && !isError && data.supplier_lines.length + data.product_lines.length === 0) {
+    return (
+      <Card className="px-4 py-10 text-center text-sm text-muted-foreground">
+        Nhà cung cấp này chưa xuất hiện trong phiếu khảo sát nào.
+      </Card>
+    )
+  }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-md:space-y-3">
       <Tabs
         value={subTab}
         onValueChange={(next) => {
@@ -265,9 +290,9 @@ export function SupplierSurveysPanel({ supplier }: { supplier: Supplier }) {
           resetPage()
         }}
       >
-        <TabsList>
-          <TabsTrigger value="ncc">Khảo sát NCC ({supplierLines.length})</TabsTrigger>
-          <TabsTrigger value="sp">Khảo sát Sản phẩm ({productLines.length})</TabsTrigger>
+        <TabsList className="max-md:w-full max-md:border">
+          <TabsTrigger value="ncc">Nhà cung cấp ({supplierLines.length})</TabsTrigger>
+          <TabsTrigger value="sp">Sản phẩm ({productLines.length})</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -276,10 +301,13 @@ export function SupplierSurveysPanel({ supplier }: { supplier: Supplier }) {
         và bộ lọc, để Radix tự tháo lắp nội dung thì đổi tab là bố cục cột đã nhớ
         bị dựng lại từ đầu.
       */}
-      <Card className="p-4">
+      {/*  Khổ điện thoại bỏ khung ngoài: danh sách thẻ đã có viền riêng, giữ cả hai là khung lồng khung. */}
+      <Card className="p-4 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none">
         {subTab === 'ncc' ? (
           <DataTable
             toolbar={toolbar}
+            mobileToolbar={mobileToolbar}
+            mobileCard={(l) => <SupplierSurveyCard line={l} />}
             columns={supplierColumns}
             rows={isLoading ? undefined : paginate(supplierLines)}
             getRowId={(l) => l.line_id}
@@ -296,6 +324,8 @@ export function SupplierSurveysPanel({ supplier }: { supplier: Supplier }) {
         ) : (
           <DataTable
             toolbar={toolbar}
+            mobileToolbar={mobileToolbar}
+            mobileCard={(l) => <SupplierSurveyProductCard line={l} />}
             columns={productColumns}
             rows={isLoading ? undefined : paginate(productLines)}
             getRowId={(l) => l.line_id}
