@@ -43,6 +43,8 @@ interface SerialInputDialogProps {
   productId?: number | null
   value: readonly string[]
   onSave: (serials: string[]) => void
+  /** Ghi *đang ở …* cạnh seri đang nằm trong kho. Dòng lấy hàng ra truyền `false` (P3). Mặc định có. */
+  showLocation?: boolean
 }
 
 /**
@@ -52,7 +54,15 @@ interface SerialInputDialogProps {
  *
  * Cha chỉ dựng hộp khi mở (`open` đổi thì dựng lại), để mỗi lần mở bắt đầu từ `value`.
  */
-export function SerialInputDialog({ open, onOpenChange, title, productId, value, onSave }: SerialInputDialogProps) {
+export function SerialInputDialog({
+  open,
+  onOpenChange,
+  title,
+  productId,
+  value,
+  onSave,
+  showLocation = true,
+}: SerialInputDialogProps) {
   const [serials, setSerials] = useState<string[]>(() => [...value])
   const [info, setInfo] = useState<SerialInfoMap>({})
   const [paste, setPaste] = useState('')
@@ -233,7 +243,7 @@ export function SerialInputDialog({ open, onOpenChange, title, productId, value,
           {serials.length > 0 && (
             <ul className="max-h-60 overflow-y-auto rounded-md border text-sm" aria-label="Danh sách số seri">
               {serials.map((serial, index) => {
-                const notes = serialNotes(serial, dup, info)
+                const notes = serialNotes(serial, dup, info, showLocation)
                 return (
                   <li
                     key={`${index}-${serial}`}

@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-seri-gd-3 | Seri: ô Số seri trên dòng phiếu kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Dòng phiếu kho nhập, xuất, chuyển, điều chỉnh có cột **Số seri** ngay sau cột Lô (hợp đồng seri mục 1). Bấm nút của dòng mở hộp nhập seri dùng chung (dán, quét, dải số); hộp chi tiết dòng bày cả danh sách seri. Theo bản rà hợp đồng: P1, dòng lấy hàng ra có seri mà chưa chọn lô ghi *máy không chọn lô theo hạn, lấy lô theo seri*, câu máy chọn lô dưới bảng không tính dòng có seri; P3, dòng lấy ra và chân chuyển kho không ghi *đang ở …* (seri nằm trong kho là đúng); P4, chỉ gửi `serial_nos` khi người dùng đã sửa seri của dòng, xóa hết thì gửi danh sách rỗng; P5, phiếu quá 20.000 seri báo trước khi lưu. Phiếu kiểm kê không có cột seri; dòng nhập máy xếp vào kho con chưa dùng sổ kho ghi *không ghi seri* (N4). Phiếu đã xác nhận chỉ hiện số seri khi có. Chưa lên dev, đợi máy chủ cụm 6–7.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-doc-serial-cell.tsx`, `stock-doc-line-fields.tsx`, `stock-doc-line-dialog.tsx`, `stock-doc-lines-table.tsx`, `serial-input-dialog.tsx`, `pages/stock-doc-detail-page.tsx`, `types/stock-doc.ts`, `utils/stock-doc-form.ts`, `utils/serial-input.ts` và các bài `*.test.*` cùng tên
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory 84 tệp, 1122 bài đạt.
+
+---
+
 ## bao-CR-810-seri-gd-2 | Seri: màn tra Số seri và lịch sử
 - status: xong
 - date: 2026-12-21
@@ -133,8 +145,9 @@ Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory + a
 - pic: NSU209
 - tag: Kho
 
-Phần máy chủ của cụm seri theo plan `261221-lo-han-dung-so-seri` bước 6–9 và hợp đồng `hop-dong-api-seri.md`. Đến hết ngày 21/12 chưa viết mã: hợp đồng đã chốt, chưa bước nào làm. Làm từ 22/12 theo thứ tự đẩy cụm 6–7 (hai bảng, enum `StockSerialStatus` 1 Trong kho · 2 Đã ra khỏi kho · 3 Chưa nhập, `serial_nos` lưu nháp ở dòng phiếu và `ReceiptIn`, đường `parse`), cụm 8 (xác nhận, hủy, luật 41, 42), cụm 9 (`/serials`, lịch sử, nạp tồn đầu kỳ cột seri). Điểm điều phối đã chốt (hợp đồng mục 8.3), áp khi viết mã: P1 dòng xuất có seri thì máy không chọn lô theo hạn, lô lấy theo sổ seri, seri nhiều lô thì tách dòng theo lô của seri, seri không lô vào dòng không lô; P2 nhận chuyến nhiều phần thì phần dùng được của lượt nhận đầu mang mọi seri; P3 luật 41 vế *đang ở chỗ khác* chỉ cho phiếu nhập và dòng điều chỉnh tăng; P4 không gửi `serial_nos` thì giữ, gửi `[]` thì xóa; P5 trần 20.000 số mỗi phiếu và mỗi lần nhận, ngoài trần 5.000 mỗi dòng; N1–N7 nhận hết, giữ trạng thái 3 Chưa nhập.
-Mã nguồn: chưa có.
+Phần máy chủ của cụm seri theo plan `261221-lo-han-dung-so-seri` bước 6–9 và hợp đồng `hop-dong-api-seri.md` (P1–P5, N1–N7 chốt ở mục 8.3). Ngày 22/12 xong cụm 6–7 (hợp đồng bản 1.1 mục 8.5): hai bảng `tab_stock_serial` và `tab_stock_serial_line` (migration `stock828`), trạng thái seri 1 Trong kho · 2 Đã ra khỏi kho · 3 Chưa nhập; phiếu kho nháp lưu và trả `serial_nos` từng dòng (không gửi thì giữ, gửi rỗng thì xóa; trần 80 ký tự, 5.000 số một dòng, 20.000 số một phiếu; dòng kiểm kê không ghi seri; sao chép phiếu không chép seri); dòng xuất có seri thì máy không tự chọn lô theo hạn; lần nhận ĐMH ghi seri theo từng lô và phần không lô, sửa số nhận chép seri theo từng dòng, kho chưa bật sổ thì bỏ seri kèm cảnh báo; đường `POST /api/stock/serials/parse` tách chữ dán, sinh dải số, báo trùng, tra trạng thái và chỗ đứng theo quyền xem tồn. Còn cụm 8 (ghi sổ seri lúc xác nhận và hủy, luật 41, 42, lấy lô theo seri và tách dòng, nhận chuyến nhiều phần) và cụm 9 (`GET /api/stock/serials`, lịch sử, cột seri ở nạp tồn đầu kỳ).
+Mã nguồn: backend/app/modules/stock/serial_service.py, serial_controller.py, doc_service.py, lot_service.py, model.py, po_receipt_sync.py; backend/app/modules/goods_receipt/receiving_*.py; migration stock828_so_seri.py; test/backend/test_kho_seri_cum_67_cr810.py.
+Commit: cụm 6–7 đẩy erp-v2 ngày 22/12/2026 (cedb48fdb); sửa rà K1 cùng ngày: đường tách seri đủ 5.000 số thì dừng sinh dải, không sinh hết rồi mới cắt.
 
 ---
 
@@ -25448,3 +25461,27 @@ Kiểm: vitest phân hệ kho 81 tệp 1088 đạt + 1 bài chờ sửa; typeche
 - Chưa bấm thử thật vì máy chủ seri cụm 6–7, 9 chưa đẩy.
 Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: vitest 7 tệp seri và nhận hàng 98 đạt; hai tệp bài ô chọn lô 7 đạt; typecheck 0.
+
+## bao-CR-810-ra-giao-dien-seri-p3 | Rà độc lập giao diện seri phần 3: ô Số seri trên dòng phiếu kho
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà 0098cecbe của Agent 2 đối chiếu hợp đồng seri P1, P3, P4, P5, N4 và plan seri bản 0.5 (chỉ seri cơ bản). Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 12.
+- P1, P3, P4, P5, N4 khớp.
+- T1 cần sửa: cột seri vẫn hiện ở phiếu chuyển hai bước, trái phạm vi bản 0.5; seri gõ ở phiếu gửi sẽ nằm mãi ở Đang vận chuyển. Đề nghị giao diện ẩn cột khi chuyển hai bước, máy chủ cụm 8 bỏ seri ở phiếu gửi kèm cảnh báo.
+- Hai điểm nhỏ T2, T3 ghi ở biên bản.
+Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: vitest phân hệ kho 84 tệp 1122 đạt; typecheck 0; eslint 0.
+
+## bao-CR-810-ra-may-chu-seri-67 | Rà độc lập máy chủ seri cụm 6–7: parse sinh hết dải số trước khi cắt
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà cedb48fdb của Agent 5 (hai bảng seri, lưu seri ở phiếu nháp và lần nhận ĐMH, đường parse) đối chiếu hợp đồng seri bản 1.1. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 13.
+- Lưu seri ở phiếu nháp và lần nhận khớp P1 (phần chặn), P4, P5, N2, N3, N4, N5, N7; câu S2 máy chủ trả 400, chấp nhận.
+- K1 cần sửa: chữ dán 200 KB toàn mẩu dải số làm parse sinh gần 79 triệu chuỗi rồi mới cắt về 5.000, đủ tràn bộ nhớ API. Dựng bài xfail đếm số lần sinh dải.
+- Lưu ý lên dev: chờ cụm 8 mới cho thử seri ở phiếu xuất, vì dòng xuất có seri bị bỏ lô máy chọn mà chưa lấy lô theo seri.
+Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_67_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài seri cụm 6–7 và ba tệp lô 55 đạt; bài K1 đỏ khi bỏ xfail (100 lần sinh dải), xfail khi có dấu; ruff sạch.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { STOCK_CONDITION_CODE, STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
-import type { StockDocLineDraft } from '../types/stock-doc'
+import type { StockDocLine, StockDocLineDraft } from '../types/stock-doc'
 import {
   POSTED_EDITABLE_FIELDS,
   buildDocPayload,
@@ -148,6 +148,54 @@ describe('buildDocPayload', () => {
     const payload = buildDocPayload({ ...header, to_warehouse_id: 3 }, [], false)
     expect(payload.to_warehouse_id).toBeNull()
     expect(payload.lines).toEqual([])
+  })
+})
+
+/** Seri của dòng phiếu (hợp đồng seri mục 1, P4): không đụng thì không gửi, xóa hết gửi `[]`. */
+describe('serial numbers on doc lines', () => {
+  const header = { ...emptyHeader(ISSUE, '2026-12-22'), company_id: 1, warehouse_id: 2 }
+  const sent = (lines: StockDocLineDraft[], h = header) =>
+    buildDocPayload(h, lines, false).lines as Record<string, unknown>[]
+  const savedLine = (patch: Partial<StockDocLine>): StockDocLine => ({
+    id: 1,
+    line_no: 1,
+    product_id: 7,
+    product_code: 'VT01',
+    brand_id: 1,
+    condition: 1,
+    lot_id: null,
+    to_brand_id: null,
+    to_condition: null,
+    qty: '1',
+    note: '',
+    ...patch,
+  })
+
+  it('reads the saved serials and does not send them back untouched, so the server keeps them', () => {
+    const draft = lineFromDoc(savedLine({ id: 5, serial_nos: ['SN-1', 'SN-2'] }))
+    expect(draft.serial_nos).toEqual(['SN-1', 'SN-2'])
+    expect(draft.serials_changed).toBe(false)
+    expect(sent([draft])[0]).not.toHaveProperty('serial_nos')
+  })
+
+  it('reads an old server line without serials as an empty list', () => {
+    const draft = lineFromDoc(savedLine({ id: 6 }))
+    expect(draft.serial_nos).toEqual([])
+  })
+
+  it('sends the edited list once, blanks and repeats dropped as the server does', () => {
+    const lines = sent([line({ qty: 2, serial_nos: ['SN-1', ' sn-1 ', '', 'SN-2'], serials_changed: true })])
+    expect(lines[0].serial_nos).toEqual(['SN-1', 'SN-2'])
+  })
+
+  it('sends an empty list when the user cleared every serial', () => {
+    expect(sent([line({ id: 9, qty: 1, serial_nos: [], serials_changed: true })])[0].serial_nos).toEqual([])
+  })
+
+  it('never sends serials on a count line (the server answers 400)', () => {
+    const adjust = { ...header, doc_type: ADJUSTMENT }
+    const lines = sent([line({ is_count_line: true, serial_nos: ['SN-1'], serials_changed: true })], adjust)
+    expect(lines[0]).not.toHaveProperty('serial_nos')
   })
 })
 

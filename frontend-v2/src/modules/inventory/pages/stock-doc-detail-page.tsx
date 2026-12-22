@@ -117,6 +117,7 @@ import {
 import { allowsPoPick } from '../utils/po-line-pick'
 import { isReceiptSite, pickReceiptWarehouses, relabelReceiptRoutes } from '../utils/receipt-route'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
+import { serialTotalError } from '../utils/serial-input'
 import { buildWarehouseOptionLabeler, siteSubLabel, usableSubLabel } from '../utils/warehouse-label'
 import {
   binKindLabel,
@@ -546,6 +547,12 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     }
     if (canSaveDraft && noteMissing) {
       toast.error(DEFECT_NOTE_MESSAGE)
+      return null
+    }
+    //  P5 hợp đồng seri: trần 20.000 seri một phiếu, báo trước khi máy chủ trả 422.
+    const serialError = canSaveDraft && isDraft ? serialTotalError(lines.map((line) => line.serial_nos), 'doc') : null
+    if (serialError) {
+      toast.error(serialError)
       return null
     }
     try {

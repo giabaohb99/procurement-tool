@@ -1,0 +1,87 @@
+import { Barcode } from 'lucide-react'
+import { useState } from 'react'
+
+import { Button } from '@/shared/ui/button'
+import { cn } from '@/shared/utils/cn'
+import { SerialInputDialog } from './serial-input-dialog'
+import { SerialSummary } from './serial-summary'
+
+/**
+ * P1 hợp đồng seri: dòng lấy hàng ra có seri thì máy không tự chọn lô theo hạn; lô lấy theo sổ seri khi mọi seri cùng một lô,
+ * seri thuộc nhiều lô thì máy tách dòng theo lô của seri.
+ */
+export const SERIAL_LOT_NOTE = 'Dòng có seri: máy không chọn lô theo hạn, lấy lô theo seri.'
+
+/** Ô seri ở dòng phiếu nhập về kho chưa dùng sổ kho: máy chủ bỏ seri (N4), nên không cho gõ. */
+export const SERIAL_OFF_LEDGER_NOTE = 'Kho chưa dùng sổ kho, không ghi seri'
+
+interface StockDocSerialCellProps {
+  serials: readonly string[]
+  productId: number | null
+  productCode: string
+  /** Nhãn dòng cho trình đọc màn hình và tiêu đề hộp, vd `dòng 3`. */
+  rowLabel: string
+  /** Dòng lấy hàng ra (xuất, chuyển, dòng giảm): hộp không ghi *đang ở …* (P3), dòng chưa có lô thì nhắc P1. */
+  outbound: boolean
+  /** Dòng chưa chọn lô: cùng với `outbound` thì nhắc máy sẽ lấy lô theo seri. */
+  noLot: boolean
+  /** Trong hộp chi tiết dòng: bày cả danh sách seri dưới nút. */
+  inDialog?: boolean
+  onSave: (serials: string[]) => void
+}
+
+/**
+ * Ô *Số seri* của một dòng phiếu kho đang sửa (bao-CR-810, thiết kế 08 mục 3.6): nút mở hộp nhập seri (dán, quét, dải số), nút
+ * ghi số seri đã có. Seri chỉ nhắc, không chặn, không bắt khớp số lượng.
+ */
+export function StockDocSerialCell({
+  serials,
+  productId,
+  productCode,
+  rowLabel,
+  outbound,
+  noLot,
+  inDialog = false,
+  onSave,
+}: StockDocSerialCellProps) {
+  const [open, setOpen] = useState(false)
+  const count = serials.length
+  return (
+    <div className={cn('min-w-0 space-y-1', inDialog ? 'text-sm' : 'text-xs')}>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="h-8"
+        aria-label={`Số seri ${rowLabel}`}
+        onClick={() => setOpen(true)}
+      >
+        <Barcode className="size-4" />
+        {count ? `${count} seri` : 'Seri'}
+      </Button>
+      {inDialog && <SerialSummary serials={serials} />}
+      {outbound && noLot && count > 0 && <p className="text-muted-foreground">{SERIAL_LOT_NOTE}</p>}
+      {open && (
+        <SerialInputDialog
+          open
+          onOpenChange={setOpen}
+          title={`Số seri của ${productCode || 'dòng'} (${rowLabel})`}
+          productId={productId}
+          value={serials}
+          showLocation={!outbound}
+          onSave={onSave}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Seri của dòng khi chỉ xem: bảng ghi số seri, hộp chi tiết dòng bày danh sách. */
+export function StockDocSerialValue({ serials, inDialog = false }: { serials: readonly string[]; inDialog?: boolean }) {
+  if (inDialog) return <SerialSummary serials={serials} />
+  return (
+    <span className="tabular-nums" title={serials.slice(0, 20).join(', ') + (serials.length > 20 ? ' …' : '')}>
+      {serials.length} seri
+    </span>
+  )
+}

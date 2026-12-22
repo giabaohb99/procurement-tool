@@ -685,6 +685,13 @@ export const STOCK_REPORT_GROUP: readonly StatusOption[] = [
   {"value": "5", "label": "Điều chỉnh", "sort_order": 5, "is_terminal": false, "is_exception": false},
 ]
 
+/** Trạng thái số seri */
+export const STOCK_SERIAL_STATUS: readonly StatusOption[] = [
+  {"value": "1", "label": "Trong kho", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đã ra khỏi kho", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Chưa nhập", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
 /** Chứng từ gốc của phiếu kho */
 export const STOCK_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "0", "label": "Không có", "sort_order": 0, "is_terminal": false, "is_exception": false},
@@ -1364,6 +1371,13 @@ export const STOCK_REPORT_GROUP_CODE = {
   ADJUSTMENT: 5,
 } as const
 
+/** Trạng thái số seri — khóa → mã gửi lên backend. */
+export const STOCK_SERIAL_STATUS_CODE = {
+  IN_STOCK: 1,
+  OUT: 2,
+  NOT_IN: 3,
+} as const
+
 /** Chứng từ gốc của phiếu kho — khóa → mã gửi lên backend. */
 export const STOCK_SOURCE_TYPE_CODE = {
   NONE: 0,
@@ -1668,6 +1682,7 @@ export const STATUS_SETS = {
   stock_print_copy_kind: STOCK_PRINT_COPY_KIND,
   stock_print_template: STOCK_PRINT_TEMPLATE,
   stock_report_group: STOCK_REPORT_GROUP,
+  stock_serial_status: STOCK_SERIAL_STATUS,
   stock_source_type: STOCK_SOURCE_TYPE,
   sub_warehouse_kind: SUB_WAREHOUSE_KIND,
   supplier_code_status: SUPPLIER_CODE_STATUS,

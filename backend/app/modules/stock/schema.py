@@ -22,6 +22,10 @@ DocDate = Annotated[date, Field(ge=date(2000, 1, 1), le=date(2100, 12, 31))]
 #  id trỏ bảng khác: số dương trong BIGINT (gửi 2**63 trước đây ra lỗi 500 vì tràn số).
 RefId = Annotated[int, Field(ge=1, le=2**63 - 1)]
 ZeroId = Annotated[int, Field(ge=0, le=2**63 - 1)]
+#  Danh sách số seri gửi lên (bao-CR-810, hợp đồng seri): chặn gói quá lớn ở đây; trần thật (80 ký tự, 5.000 số một dòng,
+#  20.000 số một phiếu) kiểm ở `serial_service` để câu báo có số dòng.
+SerialText = Annotated[str, StringConstraints(max_length=200)]
+SerialList = Annotated[list[SerialText], Field(max_length=20000)]
 
 
 class StockDocLineIn(BaseModel):
@@ -57,6 +61,9 @@ class StockDocLineIn(BaseModel):
     #  dòng là dòng đếm khi chưa có số đếm (dòng lấy từ tồn sổ); bỏ trống thì dòng đang có giữ nguyên loại của nó.
     counted_qty: Annotated[Decimal, Field(max_digits=18, decimal_places=3, ge=0)] | None = None
     is_count_line: bool | None = None
+    #  Số seri của dòng (hợp đồng seri mục 1): không gửi thì giữ, gửi `[]` thì xóa. Trần 80 ký tự, 5.000 số một dòng kiểm ở
+    #  `serial_service` để câu báo có số dòng; ở đây chỉ chặn gói quá lớn.
+    serial_nos: SerialList | None = None
     note: Str255 = ""
 
 

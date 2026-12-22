@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, PrivateAttr
 from app.core.product_codes import StockCondition
 from app.modules.employee.field_limits import Str20, Str50, Str255
 from app.modules.purchase_order.schema import DeliveryBase
-from app.modules.stock.schema import DocDate, Factor, RefId
+from app.modules.stock.schema import DocDate, Factor, RefId, SerialList
 
 ReceiptQty = Field(gt=0, max_digits=18, decimal_places=3)
 #  Một lần nhận nhiều nhất chừng này lô (thiết kế 08 mục 7.3).
@@ -19,6 +19,7 @@ class ReceiptLotIn(BaseModel):
     mfg_date: DocDate | None = None
     exp_date: DocDate | None = None
     qty: Decimal = ReceiptQty
+    serial_nos: SerialList | None = None      # seri của lô này (hợp đồng seri mục 2)
     #  Chỉ máy đặt (sửa số nhận): id lô của dòng cũ, dùng thẳng, không tìm lại theo số lô + NCC (rà mã cụm A, B, R4).
     _lot_id: int | None = PrivateAttr(default=None)
 
@@ -37,6 +38,8 @@ class ReceiptIn(BaseModel):
     entry_factor: Factor | None = None        # bắt buộc khi đơn vị ĐMH khác đơn vị tồn: 1 thùng = ? cái
     #  Tùy chọn: chia lần nhận theo lô; tổng không vượt `qty`, phần còn lại là một dòng không lô (08 mục 5).
     lots: list[ReceiptLotIn] | None = Field(None, max_length=MAX_RECEIPT_LOTS)
+    #  Seri của phần không lô (hợp đồng seri mục 2); seri của từng lô ở `lots[].serial_nos`. Tùy chọn, không bắt khớp số lượng.
+    serial_nos: SerialList | None = None
 
 
 class ReasonIn(BaseModel):

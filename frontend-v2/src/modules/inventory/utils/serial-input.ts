@@ -12,12 +12,19 @@ export const MAX_SERIALS_PER_LINE = 5000
 /** Một phiếu, một lần nhận nhiều nhất chừng này seri (hợp đồng seri mục 8, P5): máy chủ trả 422, hộp báo trước. */
 export const MAX_SERIALS_PER_DOC = 20000
 
-/** Lỗi chặn khi tổng seri (đã bỏ lặp trong từng dòng) vượt trần một phiếu; không vượt thì `null`. */
-export function serialTotalError(lines: readonly (readonly string[] | undefined)[]): string | null {
+/**
+ * Lỗi chặn khi tổng seri (đã bỏ lặp trong từng dòng) vượt trần một lần nhận (`receipt`) hay một phiếu kho (`doc`); không vượt
+ * thì `null`.
+ */
+export function serialTotalError(
+  lines: readonly (readonly string[] | undefined)[],
+  scope: 'receipt' | 'doc' = 'receipt',
+): string | null {
   const total = lines.reduce((sum, serials) => sum + uniqueSerials(serials ?? []).length, 0)
-  return total > MAX_SERIALS_PER_DOC
-    ? `Lần nhận có ${total} seri, quá ${MAX_SERIALS_PER_DOC}; tách bớt sang lần nhận khác`
-    : null
+  if (total <= MAX_SERIALS_PER_DOC) return null
+  const unit = scope === 'doc' ? 'phiếu' : 'lần nhận'
+  const head = scope === 'doc' ? 'Phiếu' : 'Lần nhận'
+  return `${head} có ${total} seri, quá ${MAX_SERIALS_PER_DOC}; tách bớt sang ${unit} khác`
 }
 
 /** Khóa so trùng như máy chủ: cắt khoảng trắng hai đầu, không phân biệt hoa thường. */
@@ -82,12 +89,15 @@ export function serialCountLabel(serials: readonly string[]): string {
   return `Đã có ${serials.length} seri` + (dup > 0 ? `, ${dup} số trùng` : '')
 }
 
-/** Nhắc cạnh một số: *trùng* và / hoặc *đang ở …* (nhập seri đang nằm trong kho khác, luật 41). */
-export function serialNotes(serial: string, dup: Set<string>, info: SerialInfoMap): string[] {
+/**
+ * Nhắc cạnh một số: *trùng* và / hoặc *đang ở …* (nhập seri đang nằm trong kho khác, luật 41). `withLocation` false ở dòng lấy
+ * hàng ra, chân chuyển kho (P3 hợp đồng seri): seri đang nằm trong kho là đúng, không nhắc.
+ */
+export function serialNotes(serial: string, dup: Set<string>, info: SerialInfoMap, withLocation = true): string[] {
   const key = serialKey(serial)
   const notes: string[] = []
   if (dup.has(key)) notes.push('trùng')
-  const location = info[key]?.location
+  const location = withLocation ? info[key]?.location : null
   if (location) notes.push(`đang ở ${location}`)
   return notes
 }

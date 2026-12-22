@@ -3,6 +3,7 @@
 | Bản | Ngày | Người | Ghi chú | CR |
 |---|---|---|---|---|
 | 1.0 | 21/12/2026 | NSU209 (Agent 2 đề xuất, Agent 5 chỉnh và gật) | Chốt để làm song song: Agent 5 máy chủ (plan bước 6–9) và trang in (bước 11), Agent 2 giao diện (bước 10) | bao-CR-810 |
+| 1.1 | 22/12/2026 | NSU209 (Agent 5) | Máy chủ cụm 6–7 đã làm: mục 8.5 ghi phần đã có, cách hiểu các điểm chốt và phần để cụm 8, 9 | bao-CR-810 |
 
 Theo [thiết kế 08](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) mục 3.6, 6, 7 và [plan](plan.md). Seri chỉ **cảnh báo**,
 không chặn, không bắt khớp số lượng.
@@ -116,3 +117,29 @@ này; người rà kiểm lại khi từng cụm đẩy.
   của chủ dự án; không luật nào chặn.
 - Quyền và phạm vi mục 3 đến 5 khớp 08 mục 7.2; `parse` không lộ chỗ đứng khi thiếu `stock.read`.
 
+### 8.5 Máy chủ cụm 6–7 đã làm (22/12/2026)
+
+Đã có trên erp-v2 (giao diện gọi được ngay):
+
+- Hai bảng `tab_stock_serial` (sổ seri, khóa duy nhất mã + seri) và `tab_stock_serial_line` (seri của dòng phiếu, khóa duy nhất
+  dòng + seri), migration `stock828`. Enum `StockSerialStatus` 1 *Trong kho*, 2 *Đã ra khỏi kho*, 3 *Chưa nhập*, có trong
+  `statuses.ts` (`STOCK_SERIAL_STATUS`).
+- Dòng phiếu kho (mục 1): lưu nháp ghi `serial_nos`; chi tiết phiếu trả `serial_nos` mỗi dòng (rỗng là `[]`). P4: không gửi thì
+  giữ, gửi `[]` thì xóa. P5: 80 ký tự một số, 5.000 số một dòng, 20.000 số một phiếu, vượt là 422 (câu báo có *Dòng n*), không lưu
+  gì. Dòng kiểm kê có seri: 400. Bỏ dòng hay xóa phiếu thì seri của dòng mất theo. N3: *Sao chép* không chép seri. N5: trùng trong
+  một dòng so theo khóa không phân biệt hoa thường và dấu (như MySQL `_ci`), giữ lần đầu.
+- P1 ở cụm này chỉ là phần chặn: dòng xuất có seri thì máy **không** chọn lô theo hạn; dòng máy đã chọn lô (`lot_source` = máy)
+  mà nhận seri thì bỏ lô đó. Lấy lô theo sổ seri và tách dòng theo lô của seri làm lúc xác nhận, ở cụm 8 (sổ seri chỉ có dữ liệu
+  sau khi xác nhận).
+- Nhận hàng ĐMH (mục 2): seri của lô có số vào dòng lô đó; seri cấp lần nhận và seri của lô để trống số lô gộp vào dòng không lô.
+  Có seri không lô mà lần nhận không còn phần không lô (các lô đã chiếm hết số nhận): 400 *ghi seri vào từng lô*. Kho chưa bật sổ:
+  bỏ seri, cảnh báo (N4). Trần 20.000 số một lần nhận. *Sửa số nhận* chép seri theo từng dòng (N2), dòng ghi 0 thì seri của dòng đó
+  không chép. Chi tiết ĐMH trả `serial_nos` ở mỗi lần nhận (phần không lô) và ở mỗi phần tử `lots[]`.
+- `POST /api/stock/serials/parse` (mục 3): trả `{serial_nos, items: [{serial_no, duplicate, location, status}], errors}`. Chữ quá
+  200 KB (đếm theo byte): 422. Quá 5.000 số: lấy 5.000 số đầu, kèm câu trong `errors`; đủ số thì máy dừng, không sinh tiếp dải sau (sửa rà K1, 22/12). Không gửi `product_id` thì chỉ tách, không tra
+  sổ. `status` lấy từ sổ seri, *Chưa nhập* trả `null` như chưa có (N7). `location` chỉ điền khi seri *Trong kho* và người gọi có
+  `stock.read` phủ dòng đó; tên là kho vật lý, ngăn khác *Dùng được* ghi thêm tên ngăn.
+
+Chưa làm (cụm 8, 9): ghi sổ seri lúc xác nhận, hủy, `prev_snapshot`, luật 41, 42, lấy lô theo seri và tách dòng (P1), nhận chuyến
+nhiều phần (P2), `GET /api/stock/serials`, lịch sử (N6), cột seri ở nạp tồn đầu kỳ. Đến lúc đó `status` / `location` của `parse`
+luôn `null` vì sổ seri còn trống.

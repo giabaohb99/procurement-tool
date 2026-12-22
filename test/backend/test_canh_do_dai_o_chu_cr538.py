@@ -259,6 +259,8 @@ NO_TARGET = {
     "stock.ReceiptRouteIn", "stock.ReceiptRouteLineIn",
     #  bao-CR-810 (18d215ec3, 17/12): lớp TRẢ RA tổng tồn theo đơn vị (tên không theo đuôi READ_SUFFIXES).
     "stock.UnitTotal",
+    #  bao-CR-810 seri: hộp nhập seri chỉ hỏi tách chữ / sinh dải, không ghi bảng nào (trần chữ dán 200 KB ở schema).
+    "stock.SerialParseIn",
     #  duoc-CR-805: gạt công tắc quyền kết nối — chỉ mang id người, id máy chủ, cờ bật / tắt; không có cột chữ.
     "vpn.VpnAccessToggle",
     #  duoc-CR-805: thao tác quản trị VPN — KHÔNG ghi bảng ERP nào, chỉ gửi lệnh sang webvpn (bản gương đổi theo qua

@@ -3,6 +3,7 @@ import { formatNumberVn, parseNumberVn } from '@/shared/ui/number-input'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
 import { LOT_SOURCE } from '../types/stock-lot'
+import { uniqueSerials } from './serial-input'
 import type {
   DecimalValue,
   StockDoc,
@@ -87,6 +88,8 @@ export function emptyLine(prefill: Partial<StockDocLineDraft> = {}): StockDocLin
     is_count_line: false,
     book_qty: null,
     counted_qty: null,
+    serial_nos: [],
+    serials_changed: false,
     preserved: {},
     ...prefill,
   }
@@ -217,6 +220,8 @@ export function lineFromDoc(line: StockDocLine): StockDocLineDraft {
     is_count_line: Boolean(line.is_count_line),
     book_qty: toNumber(line.book_qty),
     counted_qty: toNumber(line.counted_qty),
+    serial_nos: line.serial_nos ?? [],
+    serials_changed: false,
     preserved,
   }
 }
@@ -378,6 +383,8 @@ export function buildDocPayload(
           ...(negativeOk
             ? { is_count_line: line.is_count_line, counted_qty: line.is_count_line ? line.counted_qty : null }
             : {}),
+          //  P4 hợp đồng seri: chỉ gửi khi người đã sửa seri (`[]` là xóa hết); dòng đếm không ghi seri (máy chủ trả 400).
+          ...(line.serials_changed && !line.is_count_line ? { serial_nos: uniqueSerials(line.serial_nos) } : {}),
         }
       }),
   }
