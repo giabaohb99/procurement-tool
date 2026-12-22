@@ -9,6 +9,7 @@
 | 1.4 | 22/12/2026 | NSU209 (Agent 5) | Sửa theo biên bản rà mục 16, 17: chia lô theo seri (mục 8.6), cách tách chữ dán (mục 3), cảnh báo khi hủy lần nhận và thực xuất ít hơn số seri (mục 8.8) | bao-CR-810 |
 | 1.5 | 22/12/2026 | NSU209 (Agent 5, A1 chốt) | P1: không số seri nào có trong sổ thì máy chia lô theo hạn, không để trống lô nữa (mục 8.3, 8.6) | bao-CR-810 |
 | 1.6 | 22/12/2026 | NSU209 (Agent 4 rà, A1 chốt) | P1, V1: lô của seri đã hết hàng ở ngăn thì phần đó chia theo hạn, luật 42 nhắc khác lô, không chặn (mục 8.3) | bao-CR-810 |
+| 1.7 | 22/12/2026 | NSU209 (Agent 4 rà, A1 chốt) | Y4: lô đã lưu ở phiếu nháp còn đủ hàng thì lúc xác nhận giữ nguyên (mục 8.3) | bao-CR-810 |
 
 Theo [thiết kế 08](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) mục 3.6, 6, 7 và [plan](plan.md). Seri chỉ **cảnh báo**,
 không chặn, không bắt khớp số lượng.
@@ -123,6 +124,10 @@ người kho không xuất được hàng. Lô người dùng tự chọn vẫn 
 dòng khác của phiếu giữ hết) thì máy coi seri đó như chưa rõ lô: phần của nó chia theo hạn, luật 42 nhắc *dòng ghi lô khác*, không chặn. Lô
 còn một phần thì lấy hết phần còn, thiếu bao nhiêu chia theo hạn bấy nhiêu. Tổng ngăn thiếu hàng thật thì luật 7 vẫn chặn. Lô người dùng tự
 chọn vẫn giữ, máy không đổi.
+
+**Y4 cùng ngày (Agent 4 rà, A1 chốt).** Phiếu nháp đã lưu lô mà lô đó còn đủ hàng thì lúc xác nhận giữ nguyên, kể cả khi có lô mới hạn gần hơn
+vừa nhập về, vì phiếu có thể đã in. Máy chỉ chia lại dòng khi lô đã lưu không còn đủ, hoặc khi lô thật của seri có hàng trở lại. Chia lại thì
+theo hạn như lúc lưu, giống dòng không ghi seri.
 
 ### 8.4 Đã soát, khớp
 

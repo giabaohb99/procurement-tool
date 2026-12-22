@@ -127,7 +127,6 @@ def test_ton_kho_loc_kho_ngoai_pham_vi_rong(env, client_as):  # noqa: F811
         assert bool(data["items"]) is some, wid
 
 
-@pytest.mark.xfail(strict=True, reason="Z1 (có từ trước): gõ thẳng mã kho khác vào đường dẫn thì biết đơn mình thấy còn dòng giao về kho đó")
 def test_nhan_hang_loc_ma_kho_khac_khong_lo_don_co_dong_o_kho_do(env, client_as):  # noqa: F811
     """ĐMH thủ kho NM thấy được, có dòng khác giao về TM. Ô lọc không bày TM; gõ thẳng mã TM thì không được lộ rằng đơn có hàng về TM."""
     from app.modules.purchase_order.model import PODelivery, POItem
@@ -151,3 +150,21 @@ def test_nhan_hang_loc_ma_kho_khac_khong_lo_don_co_dong_o_kho_do(env, client_as)
 
     assert found("NM") == found("NM1") == [po.id]
     assert found("TM") == found("TM1") == []
+
+
+def test_nhan_hang_loc_kho_minh_o_cong_ty_khac_cong_ty_don(env, client_as):  # noqa: F811
+    """Thủ kho NM cho mọi công ty, thủ kho TM chỉ cho công ty B: đơn công ty A có dòng về TM thì lọc TM không được ra đơn đó."""
+    from app.modules.catalog.model import Warehouse
+
+    po, *_ = make_po(env, warehouse="NM1", deliveries=((60, 0, "TM1"), (40, 0, None)))
+    own, *_ = make_po(env, warehouse="TM1", company_id=env.company_b.id)
+    keeper = make_user(env, "tk_hai_kho")
+    grant(env, keeper, "goods_receipt", "own", ("read",))
+    assign_keeper(env, env.nms["NM1"], keeper.id)
+    assign_keeper(env, env.db.get(Warehouse, env.tm["id"]), keeper.id, env.company_b.id)
+    client = client_as(keeper)
+
+    def found(code):
+        return [r["id"] for r in client.get("/api/goods-receipt/purchase-orders", params={"warehouse_code": code}).json()["data"]["items"]]
+
+    assert (found("NM"), found("TM"), found("TM1")) == ([po.id], [own.id], [own.id])

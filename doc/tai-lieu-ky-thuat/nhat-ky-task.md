@@ -296,8 +296,8 @@ Kiểm: in thử 54 tờ ra A4 dọc bằng Chrome với dữ liệu giả, đ�
 - pic: NSU209
 - tag: Kho
 
-Màn hình sắp chỉ cho chọn kho vật lý, trong khi phiếu lưu ở ngăn, nên lọc theo kho vật lý sẽ mất gần hết phiếu. Nay danh sách Phiếu kho và thẻ Phiếu kho ở chi tiết kho lọc theo kho vật lý thì ra phiếu của mọi ngăn bên dưới, kể cả phiếu chuyển có kho đến là ngăn của kho đó. Đường dẫn cũ gửi một ngăn vẫn chỉ ra phiếu của ngăn đó. Ô Kho nhận ở màn Nhận hàng cũng gộp: mỗi kho vật lý một dòng, chọn kho đó thì ra đơn của mọi ngăn. Chưa thử trên dev.
-Mã nguồn: backend/app/modules/stock/controller.py; backend/app/modules/goods_receipt/receiving_service.py; test/backend/test_loc_kho_vat_ly_cr810.py.
+Màn hình sắp chỉ cho chọn kho vật lý, trong khi phiếu lưu ở ngăn, nên lọc theo kho vật lý sẽ mất gần hết phiếu. Nay danh sách Phiếu kho và thẻ Phiếu kho ở chi tiết kho lọc theo kho vật lý thì ra phiếu của mọi ngăn bên dưới, kể cả phiếu chuyển có kho đến là ngăn của kho đó. Đường dẫn cũ gửi một ngăn vẫn chỉ ra phiếu của ngăn đó. Ô Kho nhận ở màn Nhận hàng cũng gộp: mỗi kho vật lý một dòng, chọn kho đó thì ra đơn của mọi ngăn. Thủ kho gõ mã kho không phải kho mình giữ vào đường dẫn màn Nhận hàng thì danh sách trống. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/controller.py; backend/app/modules/goods_receipt/receiving_service.py; test/backend/test_loc_kho_vat_ly_cr810.py, test_loc_kho_ra_pham_vi_cr810.py.
 Commit: đẩy erp-v2 ngày 22/12/2026.
 
 ---
@@ -320,7 +320,7 @@ Commit: đẩy erp-v2 ngày 22/12/2026.
 - pic: NSU209
 - tag: Kho
 
-Sửa theo biên bản `261221-ra-ma-lo-cum-a-b.md` mục 16, 17. (V1) Ghi một seri không còn làm phiếu đủ tồn bị chặn: mỗi lô chỉ lấy đúng số seri của nó, phần còn lại chia theo hạn. (V2) Sửa số nhận rồi hủy phiếu xuất thì seri về *Trong kho*, trước đây về *Chưa nhập*. (V3) Bỏ ký tự ẩn khi chép từ web, trước đây xác nhận báo 409 mãi. (V4) *Thực xuất* giảm xuống dưới số seri thì nhắc. (V5) Hủy lần nhận và hủy cả nhóm phiếu trả cảnh báo seri đã đi tiếp. (V6) Xóa hết seri thì máy chọn lại lô theo hạn. (W1) Chữ dán có dấu phẩy thì giữ khoảng trắng trong số seri. (W2) Ô seri dạng số quá 15 chữ số thì cả dòng không nạp, kèm cách sửa tệp. Kèm hạn dùng của lô ở dữ liệu trang in. Thêm cùng ngày: dòng mà không số seri nào có trong sổ thì máy chia lô theo hạn và chỉ nhắc, trước đây để trống lô nên có thể bị chặn dù kho còn hàng. Số seri mà lô của nó đã xuất hết cũng vậy: máy lấy lô khác còn hàng và nhắc khác lô. Tệp tồn đầu kỳ có ô số seri dạng 24001.0 thì đọc thành 24001. Chưa thử trên dev.
+Sửa theo biên bản `261221-ra-ma-lo-cum-a-b.md` mục 16, 17. (V1) Ghi một seri không còn làm phiếu đủ tồn bị chặn: mỗi lô chỉ lấy đúng số seri của nó, phần còn lại chia theo hạn. (V2) Sửa số nhận rồi hủy phiếu xuất thì seri về *Trong kho*, trước đây về *Chưa nhập*. (V3) Bỏ ký tự ẩn khi chép từ web, trước đây xác nhận báo 409 mãi. (V4) *Thực xuất* giảm xuống dưới số seri thì nhắc. (V5) Hủy lần nhận và hủy cả nhóm phiếu trả cảnh báo seri đã đi tiếp. (V6) Xóa hết seri thì máy chọn lại lô theo hạn. (W1) Chữ dán có dấu phẩy thì giữ khoảng trắng trong số seri. (W2) Ô seri dạng số quá 15 chữ số thì cả dòng không nạp, kèm cách sửa tệp. Kèm hạn dùng của lô ở dữ liệu trang in. Thêm cùng ngày: dòng mà không số seri nào có trong sổ thì máy chia lô theo hạn và chỉ nhắc, trước đây để trống lô nên có thể bị chặn dù kho còn hàng. Số seri mà lô của nó đã xuất hết cũng vậy: máy lấy lô khác còn hàng và nhắc khác lô. Phiếu nháp đã lưu lô thì lúc xác nhận giữ đúng lô đó nếu còn đủ hàng, để khớp với phiếu đã in. Tệp tồn đầu kỳ có ô số seri dạng 24001.0 thì đọc thành 24001. Chưa thử trên dev.
 Mã nguồn: backend/app/modules/stock/lot_service.py, serial_service.py, serial_posting.py, posting_service.py, doc_service.py, opening_import.py, print_service.py; backend/app/modules/goods_receipt/receiving_service.py; backend/scripts/import_stock_opening.py.
 Commit: đẩy erp-v2 ngày 22/12/2026.
 

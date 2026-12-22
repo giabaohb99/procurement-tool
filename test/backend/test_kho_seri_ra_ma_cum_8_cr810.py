@@ -524,3 +524,31 @@ def test_lo_cua_seri_het_hang_ca_ngan_thieu_thi_luat_7_van_chan(env):  # noqa: F
     result = post(env, doc)
     assert not result.posted and {i.rule for i in result.errors} == {7}
     assert lot_service.refresh_auto_lots(env.db, doc.id) is False
+
+
+def test_lo_cua_seri_co_hang_lai_thi_luc_xac_nhan_lay_dung_lo(env):  # noqa: F811
+    """Dòng đã lưu lấy lô B vì lô A của A1 hết; lô A có hàng lại trước khi xác nhận thì A1 về đúng lô A, tính một lần rồi thôi."""
+    from app.modules.stock import lot_service
+
+    a, (b,) = _emptied(env, [("LB", 20, [])])
+    doc = _out(env, 5, ["A1"])
+    assert _lines(env, doc) == [(b.id, D(5), ["A1"])]
+    _in(env, 2, [], lot=a)
+    assert lot_service.refresh_auto_lots(env.db, doc.id) is True
+    env.db.commit()
+    assert sum(q for _, q, _ in _lines(env, doc)) == 5
+    assert next(lot for lot, _, serials in _lines(env, doc) if serials) == a.id
+    assert lot_service.refresh_auto_lots(env.db, doc.id) is False
+
+
+def test_lo_da_luu_khong_con_du_thi_chia_lai_dong_do(env):  # noqa: F811
+    from app.modules.stock import lot_service
+
+    _, (b, c) = _emptied(env, [("LB", 5, []), ("LC", 20, [])])
+    doc = _out(env, 5, ["A1"])
+    assert _lines(env, doc) == [(b.id, D(5), ["A1"])]
+    assert post(env, _out(env, 3, [], lot_id=b.id)).posted
+    assert lot_service.refresh_auto_lots(env.db, doc.id) is True
+    env.db.commit()
+    assert _lines(env, doc) == [(b.id, D(2), ["A1"]), (c.id, D(3), [])]
+    assert post(env, doc).posted
