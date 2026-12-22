@@ -4,7 +4,8 @@
 Dựng cây bài viết: 1 thẻ phân hệ (hiện ngoài trang chủ "Các Phân hệ") -> các bài chia theo VIỆC người dùng cần làm: các chữ cần
 biết / nhận hàng theo ĐMH / sửa số nhận và ghi phần lệch vào sổ kho / lập phiếu kho / xác nhận, thiếu tồn, duyệt / chuyển giữa hai
 kho / chuyển ngăn trong cùng kho / in phiếu / sửa sai và kiểm kê / xem tồn / chi tiết một mã và biểu đồ Hàng vào ra / Báo cáo kho /
-báo cáo cuối kỳ cho kế toán / thiết lập kho / Loại nhập xuất / lỗi thường gặp / ô Lô và hộp Chi tiết lô.
+báo cáo cuối kỳ cho kế toán / thiết lập kho / Loại nhập xuất / lỗi thường gặp / ô Lô và hộp Chi tiết lô /
+số seri.
 
 Màn nguồn: frontend-v2/src/modules/inventory ở trạng thái dev c65473e1a (19/12/2026) cộng các đợt sau đó trên erp-v2. Nhãn nút in
 đậm lấy từ mã giao diện.
@@ -98,6 +99,7 @@ THIET_LAP = "Kho — Thêm kho, ngăn riêng, giao thủ kho, mức tối thiể
 LOAI = "Kho — Màn Loại nhập xuất"
 LOI = "Kho — Lỗi thường gặp và câu hay hỏi"
 LO = "Kho — Ô Lô trên dòng phiếu, hộp Chi tiết lô và hạn dùng"
+SERI = "Kho — Số seri: ghi lúc nhận, chọn lúc xuất, tra đang ở đâu"
 
 BACK = f'<p>Quay lại {ref(ROOT_TITLE, "trang đầu phần Kho")}.</p>'
 
@@ -128,6 +130,7 @@ TREE = {
 <tr><td>Việc hằng ngày</td><td><strong>Phiếu kho</strong></td><td>Lập phiếu nhập, xuất, chuyển, điều chỉnh; mở phiếu để xác nhận, hủy, in</td></tr>
 <tr><td>Tồn kho</td><td><strong>Kho tổng</strong></td><td>Tồn cả công ty theo từng mã, mỗi kho vật lý một cột</td></tr>
 <tr><td>Tồn kho</td><td><strong>Tồn kho</strong></td><td>Tra một mã đang ở đâu, bao nhiêu; chọn dòng để chuyển hủy. Bấm mã để mở <strong>Chi tiết một mã</strong></td></tr>
+<tr><td>Tồn kho</td><td><strong>Số seri</strong></td><td>Tra một số seri đang ở kho nào, đi bằng phiếu nào</td></tr>
 <tr><td>Kiểm soát</td><td><strong>Báo cáo kho</strong></td><td>Tổng quan kho và các mẫu báo cáo KB02 đến KB16, xuất Excel</td></tr>
 <tr><td>Thiết lập</td><td><strong>Danh mục kho</strong></td><td>Kho vật lý, ngăn riêng, thủ kho, mã kho kế toán, mức tối thiểu</td></tr>
 <tr><td>Thiết lập</td><td><strong>Loại nhập xuất</strong></td><td>Danh mục lý do nhập xuất và ngăn đi, ngăn đến của từng loại</td></tr>
@@ -137,7 +140,7 @@ TREE = {
 
 <h2>Đọc theo việc bạn cần làm</h2>
 <p><strong>Mới dùng:</strong> {ref(CHU, "các chữ cần biết")} · {ref(LOI, "lỗi thường gặp và câu hay hỏi")}.</p>
-<p><strong>Thủ kho, việc hằng ngày:</strong> {ref(NHAN, "nhận hàng theo ĐMH")} · {ref(SUA_NHAN, "sửa số nhận, ghi phần lệch")} · {ref(LAP, "lập phiếu")} · {ref(DONG, "dòng hàng và đơn vị giao dịch")} · {ref(XAC_NHAN, "xác nhận, thiếu tồn, duyệt")} · {ref(HAI_KHO, "chuyển giữa hai kho")} · {ref(NGAN, "chuyển ngăn trong kho")} · {ref(IN, "in phiếu")} · {ref(LO, "ô Lô, hạn dùng")}.</p>
+<p><strong>Thủ kho, việc hằng ngày:</strong> {ref(NHAN, "nhận hàng theo ĐMH")} · {ref(SUA_NHAN, "sửa số nhận, ghi phần lệch")} · {ref(LAP, "lập phiếu")} · {ref(DONG, "dòng hàng và đơn vị giao dịch")} · {ref(XAC_NHAN, "xác nhận, thiếu tồn, duyệt")} · {ref(HAI_KHO, "chuyển giữa hai kho")} · {ref(NGAN, "chuyển ngăn trong kho")} · {ref(IN, "in phiếu")} · {ref(LO, "ô Lô, hạn dùng")} · {ref(SERI, "số seri")}.</p>
 <p><strong>Sửa sai:</strong> {ref(SUA_SAI, "xóa nháp, hủy phiếu, kiểm kê")}.</p>
 <p><strong>Xem số:</strong> {ref(XEM_TON, "xem tồn")} · {ref(MOT_MA, "chi tiết một mã, biểu đồ Hàng vào ra")} · {ref(BAO_CAO, "màn Báo cáo kho")} · {ref(CUOI_KY, "báo cáo cuối kỳ cho kế toán")}.</p>
 <p><strong>Quản lý kho, quản trị:</strong> {ref(THIET_LAP, "thêm kho, ngăn, thủ kho, mức tối thiểu")} · {ref(LOAI, "màn Loại nhập xuất")}.</p>""",
@@ -208,6 +211,7 @@ TREE["children"].extend([
 <li><strong>Số lượng</strong> theo đơn vị trên đơn mua hàng và <strong>Ngày nhận</strong> (không được là ngày tương lai).</li>
 <li>Đơn vị trên đơn khác đơn vị tồn thì điền <strong>Hệ số quy đổi</strong>. Ví dụ đơn ghi thùng, kho tính chai, 1 thùng = 24 chai: gõ 24, nhận 20 thùng thì sổ kho ghi 480 chai.</li>
 <li><strong>Lô</strong> (tùy chọn): hàng có số lô, hạn dùng thì bấm <strong>Thêm lô</strong>, điền <strong>Số lô</strong>, <strong>Ngày sản xuất</strong>, <strong>Hạn dùng</strong>, <strong>Số lượng</strong>. Gõ số lô thì máy gợi ý các lô đã có của mã (cùng nhà cung cấp trên đơn); chọn lô cũ thì hai ngày tự điền. Gõ trùng lô cũ mà ngày khác thì dưới dòng ghi <em>lô … đã có, ngày cũ là …; máy giữ ngày cũ</em>. Một lần nhận có nhiều lô thì bấm <strong>Thêm lô</strong> lần nữa. Mã đã khai số ngày hạn dùng thì chọn ngày sản xuất là máy tự điền hạn dùng, sửa lại được. Tổng các lô nhỏ hơn số nhận thì hộp ghi <em>Còn … chưa gán lô</em>: phần đó máy ghi thành hàng không lô. Ví dụ nhận 40 thùng, lô L01 25 thùng, lô L02 10 thùng: còn 5 thùng không lô. Không cần lô thì bỏ qua bước này. Kho chưa dùng sổ kho thì không có nút <strong>Thêm lô</strong>.</li>
+<li><strong>Số seri</strong> (tùy chọn): hàng có số riêng từng cái thì bấm <strong>Số seri</strong>, hoặc nút <strong>Seri</strong> ở dòng lô, rồi dán, quét hay gõ dải số; xem {ref(SERI, "bài Số seri")}.</li>
 <li><strong>Kết quả kiểm</strong> (tùy chọn): bấm <em>Đạt</em>, <em>Thiếu</em>, <em>Lỗi</em> hoặc ghi ngắn tối đa 20 ký tự.</li>
 <li>Bấm <strong>Xác nhận</strong>.</li>
 </ol>
@@ -278,7 +282,7 @@ TREE["children"].extend([
 <li>Chọn <strong>Loại nhập xuất</strong> trước (ví dụ <em>Xuất sản xuất theo đơn</em>), rồi <strong>Ngày phiếu</strong>, <strong>Công ty</strong>.</li>
 <li><strong>Kho</strong> (phiếu chuyển là <strong>Kho giao</strong>): chọn kho vật lý. Danh sách chia nhóm <em>Nhà máy</em>, <em>Nơi gia công</em>, <em>Thương mại</em>, <em>Kho cảng</em>. Thủ kho chỉ thấy kho mình.</li>
 <li>Xem ô <strong>Lấy từ</strong> (mọi phiếu trừ phiếu nhập), và ô <strong>Kho đến</strong> hoặc <strong>Đưa vào</strong> (phiếu chuyển). Cách đọc ở mục dưới.</li>
-<li>Bấm <strong>Thêm dòng</strong>, chọn mã hàng, gõ <strong>Số thực</strong>. Phiếu <em>Nhập mua</em> và <em>Xuất trả nhà cung cấp</em> có nút <strong>Theo ĐMH</strong>: chọn dòng đơn mua hàng, bấm <strong>Thêm vào phiếu</strong>, không phải gõ giá.</li>
+<li>Bấm <strong>Thêm dòng</strong>, chọn mã hàng, gõ <strong>Số thực</strong>. Hàng có lô, có số seri thì xem {ref(LO, "bài ô Lô")} và {ref(SERI, "bài Số seri")}; không có thì bỏ qua. Phiếu <em>Nhập mua</em> và <em>Xuất trả nhà cung cấp</em> có nút <strong>Theo ĐMH</strong>: chọn dòng đơn mua hàng, bấm <strong>Thêm vào phiếu</strong>, không phải gõ giá.</li>
 <li>Bấm <strong>Lưu nháp</strong>. Phiếu có số tạm, có số chính thức khi xác nhận.</li>
 <li>Bấm <strong>Kiểm tồn</strong> để xem tồn trước, tồn sau của từng dòng. Sửa phiếu xong màn nhắc <em>bấm Kiểm tồn để tính lại</em>.</li>
 <li>Xác nhận, xem {ref(XAC_NHAN, "bài xác nhận")}.</li>
@@ -323,7 +327,7 @@ TREE["children"].extend([
         "content": f"""<h2>Bảng Dòng hàng</h2>
 <p>Bảng ngoài màn phiếu chỉ hiện các cột chính. Bấm <strong>Chi tiết dòng</strong> ở cuối dòng để mở hộp có <strong>đủ mọi cột</strong> của dòng: mã, tên, đơn vị, thương hiệu, tình trạng hàng, lô, số yêu cầu, số thực, đơn vị giao dịch, hệ số, giá, thành tiền, số thùng, quy cách thùng, tồn trước, tồn sau, ghi chú, tệp đính kèm của dòng.</p>
 <p>Phiếu còn nháp thì sửa trong hộp, sửa tới đâu ghi vào phiếu tới đó, bấm <strong>Xong</strong>; phiếu chỉ lưu khi bấm <strong>Lưu nháp</strong> của trang. Phiếu đã xác nhận thì hộp chỉ để xem, nút <strong>Đóng</strong>. Ô tồn chưa có số ghi <em>Chưa tính</em> (bấm <strong>Kiểm tồn</strong>).</p>
-<p>Ô <strong>Lô</strong> của dòng: máy chọn lô hạn gần trước, bấm để đổi; xem {ref(LO, "bài ô Lô")}.</p>
+<p>Ô <strong>Lô</strong> của dòng: máy chọn lô hạn gần trước, bấm để đổi; xem {ref(LO, "bài ô Lô")}. Ô <strong>Số seri</strong> không bắt buộc, xem {ref(SERI, "bài Số seri")}.</p>
 
 <h2>Nhập theo đơn vị khác (đơn vị giao dịch)</h2>
 <p>Dùng khi chứng từ giao nhận ghi đơn vị khác đơn vị kho. Ví dụ nhận 2 thùng, mỗi thùng 24 chai, kho tính chai:</p>
@@ -491,6 +495,7 @@ TREE["children"].extend([
 <li>Bấm <strong>Hủy phiếu</strong>. Máy lập một phiếu hủy ngược lại và xác nhận ngay; tồn về như trước khi có phiếu; phiếu gốc ghi <em>Đã hủy</em>.</li>
 <li>Mở phiếu đã hủy, bấm <strong>Lập lại từ phiếu này</strong>: máy tạo phiếu nháp chép từ phiếu cũ, sửa chỗ sai rồi xác nhận.</li>
 </ol>
+<p>Phiếu có số seri thì hủy xong seri về đâu, xem {ref(SERI, "bài Số seri")}. Phiếu lập lại không chép số seri, phải ghi lại.</p>
 <table>
 <thead><tr><th>Ca đặc biệt</th><th>Làm thế nào</th></tr></thead>
 <tbody>
@@ -535,7 +540,7 @@ TREE["children"].extend([
 <h2>Màn Kho tổng</h2>
 <p>Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàng lỗi và hàng chờ kiểm vẫn tính; ngăn Chờ hủy và Giữ hộ không tính. <strong>ĐMH đang về</strong> chỉ ghi để theo dõi, chưa cộng.</p>
 <ul>
-<li>Ô số đầu màn: <strong>Mã còn hàng trong kho tổng</strong>, <strong>Giá trị tồn (không gồm Chờ hủy)</strong>, <strong>Mã dưới mức tối thiểu</strong>, <strong>Phiếu đang vận chuyển</strong> (kèm số phiếu quá 7 ngày).</li>
+<li>Ô số đầu màn: <strong>Mã còn hàng trong kho tổng</strong>, <strong>Giá trị tồn (không gồm Chờ hủy)</strong>, <strong>Mã dưới mức tối thiểu của kho tổng</strong> (so với mức đặt cho Kho tổng, nên khác số ở màn từng kho), <strong>Phiếu đang vận chuyển</strong> (kèm số phiếu quá 7 ngày).</li>
 <li>Bảng <strong>Tồn theo kho</strong>: bấm mũi tên ở cột Mã để thấy số theo từng ngăn, ví dụ <em>Kho Nhà máy A › Dùng được 8.400 · Lỗi 150</em>, và phiếu đang chuyển.</li>
 <li>Lọc: ô tìm, công ty, <strong>Loại mã</strong>, <strong>Phân loại hàng</strong>, <strong>Thương hiệu</strong>, <strong>Có hàng ở kho</strong>, tick <strong>Chỉ mã thiếu</strong>, <strong>Chỉ mã có lỗi</strong>.</li>
 <li>Bảng <strong>Đang vận chuyển</strong> ở cuối: phiếu chuyển chưa nhận, số ngày đã đi; tick <strong>Chỉ quá 7 ngày</strong>.</li>
@@ -549,7 +554,7 @@ TREE["children"].extend([
 <p>Vào <strong>Danh mục kho</strong>, bấm dòng kho.</p>
 <ul>
 <li>Ba thẻ: <strong>Thông tin chung</strong> (mã, công ty, mã kho kế toán, thủ kho), <strong>Địa chỉ và liên hệ</strong>, <strong>Ngăn riêng của kho</strong>.</li>
-<li>Ô số: mỗi ngăn một ô (bấm để xem riêng ngăn đó), <strong>Mã dưới mức tối thiểu</strong>, <strong>Phiếu chuyển đang tới kho này</strong>, <strong>Giá trị tồn tại kho (không gồm Chờ hủy)</strong>.</li>
+<li>Ô số: mỗi ngăn một ô (bấm để xem riêng ngăn đó), <strong>Mã dưới mức tối thiểu của kho này</strong>, <strong>Phiếu chuyển đang tới kho này</strong>, <strong>Giá trị tồn tại kho (không gồm Chờ hủy)</strong>.</li>
 <li>Dải <strong>Đang có (dùng được), bấm để lọc</strong>: gom theo Loại mã, ví dụ <em>Vật tư bao bì 26.700 (Nhãn 19.400, Nắp 3.000…)</em>.</li>
 <li>Bảng <strong>Tồn tại kho này</strong>: cột Tồn dùng được, Lỗi, Giá trị tồn, Chờ hủy, Giữ hộ, Đang tới, ĐMH đang về, Mức tối thiểu, Đủ / thiếu (<em>Thiếu 200</em>, <em>Đủ</em>, <em>Chưa đặt mức</em>). Bấm vào một số để mở sổ giao dịch của ô đó.</li>
 <li>Xem riêng ngăn Lỗi có nút <strong>Lấy ra</strong>; ngăn Chờ hủy có nút <strong>Lập phiếu xuất hủy</strong>; mỗi dòng có nút <strong>Sổ giao dịch</strong>.</li>
@@ -586,7 +591,7 @@ TREE["children"].extend([
 <li><strong>Số lượng ở … và các ngăn riêng</strong>: số theo ngăn và theo công ty, cột <strong>Vào gần nhất</strong>. Xem Kho tổng thì mỗi kho một dòng, bấm tên kho để xem riêng kho đó.</li>
 <li><strong>Tiền trong kỳ</strong> (người xem được giá): giá trị đầu kỳ, nhập vào, xuất ra, điều chỉnh giá trị, giá trị cuối kỳ. Phiếu đã hủy được trừ khỏi đúng dòng của nó: nhập 475.000 đ rồi hủy trong cùng kỳ thì <em>Nhập vào</em> không còn 475.000 đ đó. Hủy phiếu nhập của kỳ trước thì <em>Nhập vào</em> có thể ghi số âm. Hủy phiếu nhập lấy hàng ra theo giá bình quân lúc hủy, nên khi các lần nhập khác giá thì <em>Nhập vào</em> còn lại phần chênh: nhập 50 cái giá 16 đ, lúc hủy giá bình quân là 12 đ thì <em>Nhập vào</em> còn 200 đ. Người chỉ được xem một kho thì hàng chuyển sang kho khác tính vào <em>Xuất ra</em>.</li>
 <li><strong>Phiếu kho của mã này</strong>: ngày, số phiếu, lý do, nhập, xuất, tồn sau; nút <strong>Xem cũ hơn</strong> / <strong>Xem mới hơn</strong>.</li>
-<li><strong>Đơn mua hàng có mã này</strong> (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho.</li>
+<li><strong>Đơn mua hàng có mã này</strong> (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho. Đơn đã đóng có nhãn <em>Hoàn thành</em>, <em>Tạm ngưng</em> hoặc <em>Hủy đơn</em> và <strong>Còn về</strong> là 0. Hàng nhận trước khi kho dùng sổ kho thì ghi <em>đã nhận, chưa có phiếu kho</em>.</li>
 </ul>
 {BACK}""",
     },
@@ -806,7 +811,7 @@ TREE["children"].extend([
         "summary": "Ô Lô trên dòng phiếu: máy chọn lô hạn gần trước, đổi lô, Không lô, tạo lô mới; hộp Chi tiết lô ở KB05; Số ngày hạn dùng của mã",
         "content": f"""<h2>Lô và hạn dùng là gì?</h2>
 <p>Một <strong>lô</strong> là một đợt hàng cùng ngày sản xuất, cùng hạn dùng. Ví dụ nhận 400 nắp NAP-01: 300 cái lô <em>L01</em> hạn 30/06/2027, 100 cái lô <em>L02</em> hạn 31/12/2027. Hàng không theo lô thì ghi <em>Không lô</em>.</p>
-<p>Lô ghi lúc nhận hàng theo ĐMH, xem {ref(NHAN, "bài nhận hàng")}. Bài này nói ô <strong>Lô</strong> trên dòng phiếu kho, hộp <strong>Chi tiết lô</strong> và ô <strong>Số ngày hạn dùng</strong> của mã.</p>
+<p>Lô ghi lúc nhận hàng theo ĐMH, xem {ref(NHAN, "bài nhận hàng")}. Bài này nói ô <strong>Lô</strong> trên dòng phiếu kho, hộp <strong>Chi tiết lô</strong> và ô <strong>Số ngày hạn dùng</strong> của mã. Hàng theo dõi từng cái thì xem {ref(SERI, "bài Số seri")}.</p>
 
 <h2>Phiếu xuất, chuyển: máy chọn lô, bạn đổi được</h2>
 <ol>
@@ -818,6 +823,7 @@ TREE["children"].extend([
 {figure("lo-hop-chon-lo.webp", "Hộp chọn lô: sắp hết hạn trước, chưa ghi hạn, không lô, đã hết hạn cuối")}
 <p><strong>Một dòng cần hai lô:</strong> máy tách thành hai dòng, mỗi dòng một lô. Ví dụ xuất 350 nắp NAP-01: dòng 300 cái lô L01 và dòng 50 cái lô L02. Dòng tách mà đang nhập theo đơn vị giao dịch thì máy đổi về đơn vị kho.</p>
 <p>Dòng máy chọn mà bạn đổi mã, số lượng, thương hiệu hay tình trạng hàng thì máy chọn lại khi lưu. Lúc xác nhận, lô máy chọn không còn đủ hàng (người khác vừa xuất) thì máy chia lại theo tồn mới nhất.</p>
+<p>Dòng có ghi số seri mà bạn chưa chọn lô thì máy lấy lô của seri trước, xem {ref(SERI, "bài Số seri")}.</p>
 <p>Người không có quyền xem tồn chỉ thấy số lô và hạn dùng, không thấy số còn.</p>
 
 <h2>Phiếu nhập: chọn lô đã có hoặc tạo lô mới</h2>
@@ -842,9 +848,96 @@ TREE["children"].extend([
 <li>Hạn dùng trước ngày sản xuất thì hộp nhắc <em>Hạn dùng đang trước ngày sản xuất, xem lại hai ngày.</em>, vẫn cho lưu.</li>
 </ul>
 <p>Ở màn một kho, bảng tồn của ngăn có cột <strong>Lô</strong> và <strong>Hạn dùng</strong> khi hàng có lô. Còn 30 ngày trở xuống thì hạn dùng chữ cam kèm <em>(còn N ngày)</em>; quá hạn thì chữ đỏ <em>(đã hết hạn)</em>.</p>
+{figure("lo-cot-han-dung.webp", "Cột Hạn dùng ở bảng tồn của ngăn: còn 19 ngày chữ cam, đã hết hạn chữ đỏ")}
 
 <h2>Số ngày hạn dùng của mã</h2>
 <p>Ở màn <strong>Sản phẩm</strong> (phân hệ Sản xuất), ô <strong>Số ngày hạn dùng</strong> ghi hàng dùng được bao nhiêu ngày kể từ ngày sản xuất. Ví dụ ghi 730: lô sản xuất 01/01/2027 thì máy tự ghi hạn dùng 01/01/2029. Hàng không có hạn thì để trống. Người có quyền sửa sản phẩm mới sửa được ô này.</p>
+{BACK}""",
+    },
+    {
+        "title": SERI,
+        "icon": "scan-barcode",
+        "summary": "Hộp nhập seri (dán, quét, dải số); ghi seri lúc nhận hàng; chọn seri khi xuất; máy lấy lô theo seri; cảnh báo nào bấm tiếp được; tra seri ở màn Số seri; hủy phiếu thì seri về đâu",
+        "content": f"""<h2>Số seri dùng để làm gì?</h2>
+<p><strong>Số seri</strong> là số riêng của từng cái hàng. Ví dụ nhận 5 máy bơm MAY-01, mỗi máy một số từ <em>SN-24001</em> tới <em>SN-24005</em>. Ghi seri thì sau này tra được từng máy đang ở kho nào, đã xuất bằng phiếu nào.</p>
+<p><strong>Seri không bắt buộc.</strong> Không ghi thì nhận, xuất vẫn như thường. Ghi một phần cũng được: nhận 5 máy mà chỉ ghi 3 số vẫn lưu. Máy đếm tồn theo <strong>số lượng</strong> của phiếu, không theo số seri.</p>
+
+<h2>Hộp nhập số seri</h2>
+<p>Có ba cách, dùng lẫn được trong cùng một hộp:</p>
+<ul>
+<li><strong>Dán danh sách</strong>: chép cột số từ Excel hoặc tin nhắn, dán vào ô, bấm <strong>Thêm từ danh sách dán</strong>. Các số cách nhau bằng xuống dòng, dấu phẩy hoặc chấm phẩy.</li>
+<li><strong>Quét mã vạch</strong>: đặt con trỏ vào ô, quét lần lượt từng cái. Máy quét phải gửi phím Enter sau mỗi số; quét xong mà số chưa vào danh sách thì nhấn Enter.</li>
+<li><strong>Dải số</strong>: gõ số đầu <em>SN-24001</em>, số cuối <em>SN-24005</em>, bấm <strong>Sinh dải</strong>, máy ra đủ 5 số. Hai số phải giống phần chữ và kết thúc bằng chữ số.</li>
+</ul>
+<p>Hộp đếm <em>Đã có 5 seri</em>. Bấm dấu X để bỏ một số, <strong>Xóa hết</strong> để làm lại. Xong bấm <strong>Lưu seri</strong>; seri mới nằm trong phiếu đang mở, bạn vẫn phải lưu hoặc xác nhận phiếu.</p>
+<p>Số ghi <em>trùng</em> là có hai lần trong danh sách; lưu phiếu thì máy chỉ giữ một. Số ghi <em>đang ở Kho B</em> là máy đang thấy số đó nằm trong kho rồi: xem lại có đọc nhầm số không.</p>
+<p>Mỗi số dài tối đa 80 ký tự, mỗi dòng tối đa 5.000 số, mỗi phiếu tối đa 20.000 số.</p>
+
+<h2>Ghi seri lúc nhận hàng theo ĐMH</h2>
+<ol>
+<li>Mở hộp <strong>Ghi lần nhận</strong> như thường, xem {ref(NHAN, "bài nhận hàng")}.</li>
+<li>Hàng không chia lô: bấm <strong>Số seri</strong>.</li>
+<li>Hàng có lô: ở dòng của từng lô bấm <strong>Seri</strong>. Phần chưa gán lô thì bấm <strong>Seri phần không lô</strong>.</li>
+<li>Bấm <strong>Xác nhận</strong>. Seri hiện ở mục <strong>Các lần nhận</strong>, ví dụ <em>Seri (5): SN-24001, SN-24002…</em></li>
+</ol>
+<p>Phiếu nhập lập tay thì bấm nút <strong>Seri</strong> ở cột <strong>Số seri</strong> của dòng, xem {ref(LAP, "bài lập phiếu")}.</p>
+
+<h2>Chọn seri khi xuất hoặc chuyển ngăn</h2>
+<p>Dùng cho phiếu xuất và phiếu chuyển ngăn trong cùng kho. Phiếu không có cột <strong>Số seri</strong> là phiếu không ghi seri.</p>
+<ol>
+<li>Ở dòng hàng bấm nút <strong>Seri</strong>.</li>
+<li>Phần <strong>Chọn seri đang trong kho</strong> bày các số đang có ở kho của phiếu. Đánh dấu số cần lấy, hoặc gõ đầu số để tìm. Vẫn dán, quét, gõ dải được. Người không có quyền xem tồn thì không thấy phần này.</li>
+<li>Bấm <strong>Lưu seri</strong>, nút đổi thành ví dụ <em>3 seri</em>. Bấm <strong>Lưu nháp</strong> để lưu phiếu.</li>
+</ol>
+
+<h2>Máy chọn lô khi dòng có seri</h2>
+<p>Bạn đã tự chọn lô thì máy giữ nguyên. Chưa chọn thì máy làm theo câu ghi dưới nút: <em>Seri đã có lô thì lấy lô của seri; phần còn lại máy chia lô theo hạn dùng.</em></p>
+<p>Ví dụ kho có MAY-01 lô L01 còn 3 cái (hạn gần hơn) và lô L02 còn 20 cái. Bạn xuất 10 cái, ghi một số seri thuộc lô L02. Máy lấy 1 cái lô L02 cho số seri đó; 9 cái còn lại chia theo hạn: 3 cái lô L01, 6 cái lô L02. Phiếu thành hai dòng: L01 3 cái, L02 7 cái.</p>
+<p>Hộp <strong>Xác nhận phiếu kho</strong> ghi lô và số seri dưới từng dòng, ví dụ <em>Lô L02 · HSD 31/12/2027 · 1 seri</em>, để bạn đối chiếu trước khi đồng ý. Cách máy chia lô, xem {ref(LO, "bài ô Lô")}.</p>
+
+<h2>Cảnh báo về seri: khi nào bấm tiếp được</h2>
+<p>Cảnh báo ở <strong>khung cam</strong> không chặn: đọc, nhìn lại hàng, đúng thì cứ đồng ý. <strong>Khung đỏ</strong> mới là lỗi phải sửa.</p>
+<table>
+<thead><tr><th>Câu báo</th><th>Nghĩa là</th><th>Làm gì</th></tr></thead>
+<tbody>
+<tr><td><em>SN-24001 chưa có trong sổ seri</em></td><td>Lúc nhập không ai ghi số này, hoặc bạn đọc nhầm số</td><td>Số trên hàng đúng thì bấm tiếp</td></tr>
+<tr><td><em>SN-24001 theo sổ seri đang ở Kho B</em></td><td>Máy ghi số này nằm ở kho khác. Hay gặp khi hàng đã đổi kho bằng phiếu không ghi seri</td><td>Hàng đang ở trước mặt bạn, số đúng thì bấm tiếp; máy ghi lại theo phiếu này</td></tr>
+<tr><td><em>SN-24001 theo sổ seri đã ra khỏi kho</em></td><td>Số này từng xuất đi rồi</td><td>Hàng quay về mà lúc nhập không ghi seri thì bấm tiếp; không thì xem lại số</td></tr>
+<tr><td><em>SN-24001 theo sổ seri thuộc lô L02, dòng ghi lô L01</em></td><td>Lô của dòng khác lô lúc nhập của seri</td><td>Xem lô in trên hàng. Lô của dòng sai thì đóng hộp, đổi ô <strong>Lô</strong>; đúng thì bấm tiếp</td></tr>
+<tr><td><em>SN-24001 có ở dòng 1 và dòng 3</em></td><td>Một số ghi ở hai dòng của phiếu</td><td>Đóng hộp, bỏ số ở dòng ghi nhầm</td></tr>
+<tr><td><em>SN-24001 theo sổ seri đang thuộc pháp nhân khác</em></td><td>Máy ghi hàng của công ty khác</td><td>Xem lại ô <strong>Công ty</strong> của phiếu trước khi bấm tiếp</td></tr>
+<tr><td><em>Dòng 1 thực xuất 1 nhưng ghi 2 seri</em></td><td>Bạn giảm <strong>Thực xuất</strong> nhưng phiếu còn ghi cả 2 số. Bấm tiếp thì máy ghi cả 2 số đã ra khỏi kho</td><td>Nên đóng hộp, bỏ số không xuất, lưu phiếu rồi xác nhận lại</td></tr>
+</tbody>
+</table>
+<p>Bạn vừa sửa <strong>Thực xuất</strong> mà có cảnh báo thì lần bấm đầu máy dừng lại, ghi <em>Phiếu chưa ghi sổ</em>. Đọc xong bấm <strong>Đồng ý xác nhận</strong> lần nữa mới ghi.</p>
+<p>Hai câu phải sửa mới đi tiếp được:</p>
+<ul>
+<li><em>Các lô đã nhận đủ số, không còn phần không lô: ghi seri vào từng lô</em>: lúc nhận hàng, chuyển số seri sang đúng dòng lô.</li>
+<li><em>Dòng 1: số seri thuộc nhiều lô và nhiều hơn số lượng, chọn lô cho dòng này</em>: phiếu vẫn lưu nháp được; chọn lô ở ô <strong>Lô</strong>, hoặc bỏ bớt seri cho vừa số lượng.</li>
+</ul>
+
+<h2>Tra seri đang ở đâu: màn Số seri</h2>
+<ol>
+<li>Vào <strong>Kho ▸ Số seri</strong>. Cần quyền xem tồn kho.</li>
+<li>Gõ số seri hoặc mấy ký tự đầu, ví dụ <em>SN-240</em>. Ô này chỉ tìm số seri; tìm theo mã hàng thì chọn ở ô <strong>Mã hàng</strong>. Lọc thêm được theo <strong>Kho</strong> và <strong>Trạng thái</strong>.</li>
+<li>Đọc cột <strong>Đang ở</strong> (<em>Trong kho</em> kèm tên kho, hoặc <em>Đã ra khỏi kho</em>) và cột <strong>Lần đi gần nhất</strong> (số phiếu, ngày, đối tác).</li>
+<li>Bấm một dòng để xem mọi phiếu đã ghi số đó, mới nhất trước. Bấm số phiếu để mở phiếu.</li>
+</ol>
+<p>Máy chỉ biết theo <strong>phiếu có ghi seri</strong>. Hàng xuất đi mà phiếu không ghi seri thì màn vẫn báo <em>Trong kho</em>. Muốn tra được thì ghi seri ở cả phiếu nhập lẫn phiếu xuất.</p>
+<p>Người chỉ được xem tồn của kho mình giữ thì không thấy số đã ra khỏi kho.</p>
+
+<h2>Hủy phiếu thì seri về đâu?</h2>
+<table>
+<thead><tr><th>Việc</th><th>Seri</th></tr></thead>
+<tbody>
+<tr><td>Hủy phiếu xuất</td><td>Về <em>Trong kho</em>, đúng kho cũ</td></tr>
+<tr><td>Hủy phiếu chuyển ngăn</td><td>Về ngăn cũ</td></tr>
+<tr><td>Hủy phiếu nhập, hủy lần nhận</td><td>Số mới ghi lần đầu ở phiếu đó thành <em>Chưa nhập</em>. Màn Số seri không bày sẵn các số này; chọn <strong>Trạng thái: Chưa nhập</strong> để xem</td></tr>
+<tr><td>Hủy phiếu mà seri đã đi tiếp bằng phiếu sau</td><td>Giữ chỗ mới, máy nhắc <em>SN-24001 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới</em></td></tr>
+<tr><td>Bấm <strong>Sửa số nhận</strong></td><td>Máy chép seri sang phiếu mới; lô sửa về 0 thì seri của lô đó không chép</td></tr>
+</tbody>
+</table>
+<p>Phiếu đã xác nhận không sửa seri được. Ghi sai số thì hủy phiếu rồi lập lại, xem {ref(SUA_SAI, "bài sửa sai")}; phiếu lập lại không chép seri cũ, bạn ghi lại số đúng.</p>
 {BACK}""",
     },
 ])

@@ -12,6 +12,7 @@ import { QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
 import { cn } from '@/shared/utils/cn'
 import type { StockReportView } from '../hooks/use-stock-report-view'
 import type { StockReportColumn, StockReportRow } from '../types/stock-report'
+import { estimateHeaderWidth } from '../utils/header-width'
 import { formatReportValue, getReportColumnAlign, getReportColumnWidth } from '../utils/stock-report-params'
 import { StockReportFilterBar } from './stock-report-filter-bar'
 
@@ -189,7 +190,7 @@ function buildReportColumns(
   return source.map((column, index) => ({
     key: column.key,
     header: column.label,
-    width: getReportColumnWidth(column.kind),
+    width: Math.max(getReportColumnWidth(column.kind), estimateHeaderWidth(column.label, Boolean(column.sortable))),
     align: getReportColumnAlign(column.kind),
     sortable: Boolean(column.sortable),
     wrap: column.kind === 'text' || column.kind === 'breakdown',

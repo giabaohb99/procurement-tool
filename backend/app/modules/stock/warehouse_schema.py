@@ -537,12 +537,14 @@ class DocRef(BaseModel):
 
 class ItemPurchaseOrder(BaseModel):
     po_id: int
+    po_item_id: int                             # một ĐMH có thể có nhiều dòng cùng mã
     po_code: str
     supplier_name: str = ""
     order_date: date | None = None
     ordered_qty: Qty
     received_qty: Qty
-    remaining_qty: Qty
+    remaining_qty: Qty                          # 0 khi đơn hoặc dòng đã đóng; cộng cột = `kpi.incoming_qty`
+    closed_label: str = ""                      # *Hoàn thành* / *Tạm ngưng* / *Hủy đơn*; rỗng là còn mở
     unit_price: Decimal
     amount: Decimal
     receipts: list[DocRef]                      # phiếu nhập kho theo ĐMH

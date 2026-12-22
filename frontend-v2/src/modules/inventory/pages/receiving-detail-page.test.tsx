@@ -190,6 +190,9 @@ describe('ReceivingDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Hủy lần nhận' }))
     const dialog = await screen.findByRole('dialog')
     const confirm = within(dialog).getByRole('button', { name: 'Hủy lần nhận' })
+    //  Nút đóng hộp không được mang chữ Hủy, kẻo đứng cạnh nút Hủy lần nhận là bấm nhầm.
+    expect(within(dialog).getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Hủy' })).not.toBeInTheDocument()
     expect(confirm).toBeDisabled()
     await userEvent.type(within(dialog).getByLabelText('Lý do hủy'), '   ')
     expect(confirm).toBeDisabled()

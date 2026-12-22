@@ -383,7 +383,7 @@ def prepare_warehouses(db: Session, catalog: list[tuple[str, str, str]], used: s
             continue
         warehouse.uses_stock_ledger = True
         warehouse.updated_by = actor_id
-        report["bật sổ kho sản xuất"].append(warehouse.name)
+        report["bật sổ kho sản xuất"].append(warehouse_label(db, warehouse))
     db.flush()
     return report
 

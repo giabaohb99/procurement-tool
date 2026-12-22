@@ -426,7 +426,7 @@ def _check_po_linked(db: Session, ctx: DocContext, first_line: dict[int, StockDo
                 out.append(_warn(12, f"Mã {code}: tổng nhận của dòng sẽ là {total.normalize():f}, vượt số lượng đặt "
                                      f"{Decimal(str(item.qty_order or 0)).normalize():f}", n))
             if po_warehouse is not None and ctx.warehouse is not None and not _same_group(db, ctx.warehouse, po_warehouse):
-                out.append(_warn(26, f"Mã {code}: kho của phiếu khác kho ghi trên lần giao ({po_warehouse.name})", n))
+                out.append(_warn(26, f"Mã {code}: kho của phiếu khác kho ghi trên lần giao ({warehouse_label(db, po_warehouse)})", n))
         elif qty is not None and qty > Decimal(str(delivery.received_qty or 0)):
             out.append(_warn(24, f"Mã {code}: trả nhà cung cấp {qty.normalize():f} nhiều hơn số đã nhận của lần giao "
                                  f"({Decimal(str(delivery.received_qty or 0)).normalize():f})", n))
@@ -471,7 +471,7 @@ def _check_deliveries_legacy(db: Session, ctx: DocContext, mine: dict, first_lin
             if (delivery.warehouse_code or "").strip() and ctx.warehouse is not None:
                 po_warehouse = db.query(Warehouse).filter(Warehouse.code == delivery.warehouse_code).first()
                 if po_warehouse is not None and ctx.warehouse.id not in get_descendant_ids(db, po_warehouse.id):
-                    out.append(_warn(26, f"Mã {code}: kho của phiếu khác kho ghi trên lần giao ({po_warehouse.name})",
+                    out.append(_warn(26, f"Mã {code}: kho của phiếu khác kho ghi trên lần giao ({warehouse_label(db, po_warehouse)})",
                                      line.line_no))
         elif back + qty > got:
             out.append(_block(24, f"Mã {code}: trả nhà cung cấp {(back + qty).normalize():f} nhiều hơn đã nhập kho của lần "

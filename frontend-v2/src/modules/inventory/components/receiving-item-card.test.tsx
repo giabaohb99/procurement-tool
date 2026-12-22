@@ -163,7 +163,7 @@ describe('ReceivingItemCard delivery table (D16, no action column)', () => {
     await user.click(screen.getByRole('button', { name: 'Xóa lần nhận ngoài kế hoạch 1' }))
     const first = await screen.findByRole('alertdialog')
     expect(within(first).getByText('Xóa lần nhận ngoài kế hoạch 1?')).toBeInTheDocument()
-    await user.click(within(first).getByRole('button', { name: 'Hủy' }))
+    await user.click(within(first).getByRole('button', { name: 'Đóng' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     expect(handlers.onDeleteDelivery).not.toHaveBeenCalled()
 

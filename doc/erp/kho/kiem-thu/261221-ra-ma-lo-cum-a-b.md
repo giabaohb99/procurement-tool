@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.20 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.21 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -25,6 +25,7 @@ Bản 0.20 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không ph�
 18. [Kiểm lại M1 và giao diện chọn seri](#18-kiểm-lại-m1-và-giao-diện-chọn-seri)
 19. [Bản in phiếu kho có số lô, hạn dùng](#19-bản-in-phiếu-kho-có-số-lô-hạn-dùng)
 20. [Kiểm lại V1 đến V6, W1, W2, P1 đến P3, M2](#20-kiểm-lại-v1-đến-v6-w1-w2-p1-đến-p3-m2)
+21. [Lọc theo kho vật lý, hộp xác nhận, kiểm lại Y1 đến Y3](#21-lọc-theo-kho-vật-lý-hộp-xác-nhận-kiểm-lại-y1-đến-y3)
 
 ## 1. Phạm vi và cách rà
 
@@ -731,7 +732,7 @@ khi cho dùng thử rộng, Y2 nên sửa cùng đợt, Y3 nhỏ.** Phần còn 
 | M2 | ĐẠT, đóng |
 | Khóa khi hai người nhận hai chuyến (c03dc6dee) | ĐẠT trên MySQL, không lần nào kẹt khóa |
 
-**Cần sửa:**
+**Cần sửa** (đã sửa cùng ngày, kiểm lại ở mục 21):
 
 | # | Ca | Hiện nay | Đề nghị |
 |---|---|---|---|
@@ -741,3 +742,33 @@ khi cho dùng thử rộng, Y2 nên sửa cùng đợt, Y3 nhỏ.** Phần còn 
 
 **Bài:** `test_kho_seri_ra_ma_v_cr810.py` (Y2, Y3 đánh `xfail(strict=True)`); `stock-doc-detail-page.test.tsx` thêm ca Y1 (`it.fails`, đã thử sửa tạm một
 dòng thì ca này đạt). Sửa xong bỏ dấu.
+
+## 21. Lọc theo kho vật lý, hộp xác nhận, kiểm lại Y1 đến Y3
+
+Rà 22/12, nền af0ea7475. **Không có lỗi chặn dùng thử. Còn hai việc nhỏ cho Agent 5: Y4, Z1.** Phần còn lại ĐẠT.
+
+| Phần | Commit | Kết quả |
+|---|---|---|
+| Lọc theo kho vật lý, máy chủ | 046679ff9, 6b2220545, 4d6cc1795 | ĐẠT. Người được giao một ngăn, một kho hay không được giao kho nào: lọc theo từng kho chỉ thu hẹp danh sách họ vốn thấy, không thêm phiếu nào. Mười báo cáo (KB02, 03, 05, 06, 07, 12 đến 16) và tồn kho không lộ kho ngoài phạm vi |
+| Ô lọc Kho dùng chung | 535f6dadb, eb7ea426e | ĐẠT. Đường dẫn cũ mang mã một ngăn vẫn mở được |
+| Hộp xác nhận hiện lô, hạn, số seri | eadabf1c7 | ĐẠT (đọc mã và bài kiểm) |
+| Y1 | f39b1318b | ĐẠT. Có sửa *Thực xuất* thì lần bấm đầu chưa ghi sổ, hiện câu nhắc; bấm lại cùng số mới ghi. Đổi số lần nữa thì hỏi lại |
+| Y2 | ad10ada75 | ĐẠT, trừ ca Y4. Lưu lại, xác nhận lại không chia lại dòng; hủy phiếu và chuyển kho đưa seri về đúng chỗ |
+| Y3 | af0ea7475 | ĐẠT. Ô dạng chữ giữ nguyên |
+| Câu nhắc khi hủy lần nhận, tách chữ dán | 562a2433d | ĐẠT (đọc mã và bài kiểm); chưa bấm thử trên dev |
+| Khung lỗi và khung cảnh báo tách riêng, bề rộng cột | a16dcd0e9 | ĐẠT |
+| Ô Phân loại hàng ở Báo cáo kho | 87e0b7094 | ĐẠT. Thiếu quyền đọc danh mục thì lùi về ô gõ chữ |
+
+Theo luật có sẵn, giao một ngăn là giao cả kho vật lý chứa ngăn đó, nên người này thấy phiếu của mọi ngăn trong kho ấy. Không phải lỗi của đợt lọc.
+
+**Cần sửa, đều nhỏ:**
+
+| # | Ca | Hiện nay | Đề nghị |
+|---|---|---|---|
+| Y4 (Agent 5) | A1 ghi ở lô A đã hết. Phiếu nháp quét A1 đã lưu lấy lô B. Trước khi xác nhận, lô C hạn gần hơn nhập về | Máy đổi dòng sang lô C dù lô B còn đủ, nên lệch phiếu đã in và hàng đã bốc. Dòng không ghi seri, hoặc ghi seri lạ, thì giữ lô B. Máy có trả cảnh báo và hỏi lại, không ghi sổ âm thầm | Ở điều kiện giữ dòng của `fill_lots_by_serial`, chỉ xét lô còn hàng: `{x for x in groups if everything.free(key, x) > 0} <= {ln.lot_id}`. Đã thử trên bản chép riêng: 131 bài đạt |
+| Z1 (Agent 5, có từ trước đợt này) | Thủ kho chỉ được giao kho NM gõ thẳng `warehouse_code` của kho TM vào đường dẫn màn Nhận hàng | Đơn họ vốn thấy vẫn hiện ra, nên biết đơn đó còn dòng giao về TM. Ô lọc không liệt kê kho TM | Người không có quyền xem rộng: chỉ nhận mã kho thuộc phạm vi của họ |
+
+**Bài:** `test_loc_kho_ra_pham_vi_cr810.py` (mới, Z1 đánh `xfail(strict=True)`); `test_kho_seri_ra_ma_v_cr810.py` thêm ca Y4 (`xfail(strict=True)`), ca hủy phiếu
+và chuyển kho. Sửa xong bỏ dấu.
+Kiểm: bài seri, lô và lọc kho 210 đạt, 2 xfail; bài seri trên MySQL thật 6 đạt (nền ad10ada75); 40 phiếu sinh ngẫu nhiên giữ đúng tổng số, không bị chặn
+oan, chia lại ra đúng kết quả cũ; giao diện phân hệ Kho 1225 đạt; typecheck 0.

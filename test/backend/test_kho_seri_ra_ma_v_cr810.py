@@ -1,18 +1,26 @@
 """bao-CR-810 — Rà độc lập bản sửa V1–V6, W1, W2 (biên bản doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 20).
 
-Bài `xfail(strict)` là lỗi chưa sửa: sửa xong gỡ dấu.
+Y2, Y3 đã sửa cùng ngày nên đã gỡ dấu `xfail`. Y4 (mục 21) chưa sửa: sửa xong gỡ dấu.
 """
 from decimal import Decimal as D
 
 import pytest
-
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
 from kho_factory import CHECKER, assert_balance_matches_ledger, cancel, make_doc, post
-from test_kho_seri_cum_8_cr810 import IN_STOCK, NOT_IN, OUT, _book, _in, _lines, _lot, _out, _serial_warnings, _update, env  # noqa: F401
+from test_kho_seri_cum_8_cr810 import (  # noqa: F401
+    IN_STOCK,
+    NOT_IN,
+    OUT,
+    _book,
+    _in,
+    _lines,
+    _lot,
+    _out,
+    _serial_warnings,
+    _update,
+    env,
+)
 from test_kho_seri_ra_ma_cum_8_cr810 import _brand, _more
-
-
-Y3 = "Y3: ô số dạng 24001.0 (tệp xuất từ Google Sheets) thành seri 24001.0"
 
 
 def _payload(env, doc, change=None):  # noqa: F811
@@ -32,7 +40,6 @@ def _total(env, doc):  # noqa: F811
 
 # ── V1: seri không được làm phiếu đủ hàng bị chặn ────────────────────────────────────────────────────
 
-@pytest.mark.xfail(strict=True, reason="Y2: lô ghi ở sổ seri đã hết hàng thì cả phần đó vẫn ép vào lô ấy, luật 7 chặn dù lô khác còn")
 def test_lo_cua_seri_da_het_hang_o_so_kho_ma_kho_con_lo_khac(env):  # noqa: F811
     """Xuất trước không ghi seri nên sổ seri còn ghi A1 ở lô A dù lô A đã hết. Lô B còn 20, xuất 5 có quét A1 phải qua."""
     a, b = _lot(env, "LA"), _lot(env, "LB")
@@ -42,6 +49,53 @@ def test_lo_cua_seri_da_het_hang_o_so_kho_ma_kho_con_lo_khac(env):  # noqa: F811
     assert post(env, _out(env, 5, [])).posted            # không ghi seri thì qua
     result = post(env, _out(env, 5, ["A1"]))
     assert result.posted, [i.message for i in result.errors]
+
+
+def _emptied_lot_a(env, a, b):  # noqa: F811
+    """Lô A nhập 3 có A1 rồi xuất hết không ghi seri, lô B còn 20: sổ seri còn ghi A1 ở lô A."""
+    _in(env, 3, ["A1"], lot=a)
+    _in(env, 20, [], lot=b)
+    assert post(env, _out(env, 3, [], lot_id=a.id)).posted
+
+
+@pytest.mark.parametrize("serials", [
+    pytest.param(["A1"], marks=pytest.mark.xfail(strict=True, reason="Y4: lô của A1 đã hết nên dòng bị chọn lô lại mỗi lần xác nhận")),
+    ["LA-X"], []])
+def test_lo_da_luu_con_du_thi_xac_nhan_khong_doi_sang_lo_moi_ve(env, serials):  # noqa: F811
+    """Phiếu nháp đã lưu lấy lô B. Lô C hạn gần hơn nhập về sau đó: B vẫn đủ hàng thì giữ B, như dòng không ghi seri."""
+    from datetime import date, timedelta
+
+    from app.modules.stock import lot_service
+
+    def lot(no, days):
+        return lot_service.ensure_lots(env.db, env.chai, None, [{"lot_no": no, "exp_date": date.today() + timedelta(days=days)}])[0]
+
+    b = lot("LB", 300)
+    _emptied_lot_a(env, lot("LA", 50), b)
+    doc = _out(env, 5, serials)
+    first = _lines(env, doc)
+    assert first == [(b.id, D(5), serials)]
+    _in(env, 9, [], lot=lot("LC", 100))
+    changed = lot_service.refresh_auto_lots(env.db, doc.id)
+    env.db.commit()
+    assert (changed, _lines(env, doc)) == (False, first)
+
+
+def test_lo_cua_seri_da_het_huy_phieu_va_chuyen_kho(env):  # noqa: F811
+    from app.modules.stock.model import StockDocLine
+
+    a, b = _lot(env, "LA"), _lot(env, "LB")
+    _emptied_lot_a(env, a, b)
+    out = _out(env, 5, ["A1"])
+    assert post(env, out).posted and cancel(env, out).posted
+    assert int(_book(env, "A1").status) == IN_STOCK
+    move = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "6", "to_brand_id": env.ida.id, "serial_nos": ["A1"]}],
+                    to_warehouse_id=env.kho_2.id)
+    lines = env.db.query(StockDocLine).filter(StockDocLine.doc_id == move.id).all()
+    assert [(ln.lot_id, ln.to_lot_id, D(ln.qty)) for ln in lines] == [(b.id, b.id, D(6))]
+    assert post(env, move).posted
+    assert (_book(env, "A1").warehouse_id, _book(env, "A1").lot_id) == (env.kho_2.id, b.id)
+    assert_balance_matches_ledger(env)
 
 
 def test_hai_dong_cung_lo_cung_ghi_seri_khong_lay_trung_hang(env):  # noqa: F811
@@ -240,9 +294,8 @@ def test_khoang_trang_dinh_lien_so_nhu_khoang_trang_thuong():
 
 # ── W2: tệp tồn ban đầu ──────────────────────────────────────────────────────────────────────────────
 
-@pytest.mark.parametrize("cell,ok", [(24001, True),
-                                     pytest.param(24001.0, True, marks=pytest.mark.xfail(strict=True, reason=Y3)),
-                                      (999_999_999_999_999, True), (10 ** 15, False),
+@pytest.mark.parametrize("cell,ok", [(24001, True), (24001.0, True),
+                                     (999_999_999_999_999, True), (10 ** 15, False),
                                      (1.23456789012346e17, False), ("123456789012345678", True), ("0024001", True), (None, True)])
 def test_o_seri_kieu_so_qua_dai_thi_bao_loi(cell, ok):
     import importlib
@@ -253,3 +306,11 @@ def test_o_seri_kieu_so_qua_dai_thi_bao_loi(cell, ok):
     assert (not error) is ok, out
     if ok and cell is not None:
         assert "." not in str(text) and "e" not in str(text).lower()
+
+
+@pytest.mark.parametrize("cell,text", [(24001.0, "24001"), (24001, "24001"), ("24001.0", "24001.0"), ("0024001", "0024001"),
+                                       (24001.5, "24001.5"), (0.0, "0")])
+def test_o_seri_so_nguyen_bo_phan_thap_phan_chu_giu_nguyen(cell, text):
+    import importlib
+
+    assert importlib.import_module("scripts.import_stock_opening")._serial_cell(cell) == (text, "")

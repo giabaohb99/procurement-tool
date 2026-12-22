@@ -216,10 +216,10 @@ function buildKpiTiles(
   }))
   return [
     ...bucketTiles,
-    { id: 'short', value: count(kpi?.short_items), label: 'Mã dưới mức tối thiểu', tone: 'bad' },
+    { id: 'short', value: count(kpi?.short_items), label: 'Mã dưới mức tối thiểu của kho này', tone: 'bad' },
     { id: 'arriving', value: count(kpi?.arriving_docs), label: 'Phiếu chuyển đang tới kho này' },
     ...(showValue
-      ? [{ id: 'value', value: formatCompactMoney(kpi?.value) || '0', label: 'Giá trị tồn tại kho (không gồm Chờ hủy)' }]
+      ? [{ id: 'value', value: formatCompactMoney(kpi?.value) || '0 đ', label: 'Giá trị tồn tại kho (không gồm Chờ hủy)' }]
       : []),
   ]
 }
@@ -388,8 +388,8 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       //  Không xếp: máy chủ xếp theo số loại, không theo chữ đang hiện (luật 8 mục 1).
       cell: (row) => <ItemRoleBadge role={row.item_role} />,
     },
-    { key: 'group_name', header: 'Phân loại hàng', width: 120, wrap: true, sortable: true, cell: (row) => row.group_name },
-    { key: 'brand_name', header: 'Thương hiệu', width: 110, sortable: true, cell: (row) => formatBrandName(row.brand_name) },
+    { key: 'group_name', header: 'Phân loại hàng', width: 140, wrap: true, sortable: true, cell: (row) => row.group_name },
+    { key: 'brand_name', header: 'Thương hiệu', width: 160, sortable: true, cell: (row) => formatBrandName(row.brand_name) },
     { key: 'unit_name', header: 'ĐVT', width: 70, sortable: true, cell: (row) => row.unit_name },
   ]
 
@@ -452,7 +452,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
     ]
     if (showValue) {
       cols.push(
-        { key: 'avg_cost', header: 'Giá bình quân', width: 120, align: 'right', sortable: true, cell: (row) => <MoneyCell value={row.avg_cost} /> },
+        { key: 'avg_cost', header: 'Giá bình quân', width: 135, align: 'right', sortable: true, cell: (row) => <MoneyCell value={row.avg_cost} /> },
         {
           key: 'value',
           header: 'Giá trị tồn',
@@ -480,7 +480,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         header: 'ĐMH đang về',
         headerContent: <TwoLineHeader label="ĐMH đang về" note={canSeeIncoming ? 'chưa tính' : NO_INCOMING_HINT} />,
         headerTitle: 'Phần còn phải nhận của ĐMH về kho này; chưa cộng vào tồn',
-        width: 110,
+        width: 125,
         align: 'right',
         //  Cột bị che theo quyền không cho xếp (thứ tự dòng đủ để dò ra số).
         sortable: canSeeIncoming,
@@ -489,7 +489,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       {
         key: 'min_qty',
         header: 'Mức tối thiểu',
-        width: 120,
+        width: 130,
         align: 'right',
         sortable: true,
         cell: (row) => (row.min_qty === null || row.min_qty === undefined ? DASH : <MinQtyCell row={row} />),
@@ -581,7 +581,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         {
           key: 'avg_cost',
           header: 'Giá bình quân',
-          width: 120,
+          width: 135,
           align: 'right',
           sortable: !isHeld,
           cell: (row) => (isHeld ? DASH : <MoneyCell value={row.avg_cost} />),
@@ -610,14 +610,14 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         : {
             key: 'last_in_date',
             header: 'Lần nhập gần nhất',
-            width: 130,
+            width: 165,
             sortable: true,
             cell: (row) => formatDate(row.last_in_date),
           },
       {
         key: 'last_out_date',
         header: 'Lần xuất gần nhất',
-        width: 130,
+        width: 165,
         sortable: true,
         cell: (row) => formatDate(row.last_out_date),
       },

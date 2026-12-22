@@ -20,11 +20,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
+import { SiteFilterSelect } from '../components/site-filter-select'
 import { useReceivingFilterOptions, useReceivingPos } from '../hooks/use-receiving'
 import type { ReceivingPoRow } from '../types/receiving'
 import { isPromisePreset, PROMISE_PRESETS, promiseRange } from '../utils/receiving-promise'
+import { sitesFromReceiving } from '../utils/site-filter'
 import { buildScopeNotice } from '../utils/stock-scope'
-import { receivingWarehouseLabel } from '../utils/warehouse-label'
 
 /** Mốc "tất cả" của ô chọn. KHÔNG dùng `0`: `brand_id = 0` là nhóm mã chưa có thương hiệu thật (bẫy bảng có bộ lọc). */
 const ALL = 'all'
@@ -153,7 +154,7 @@ export function ReceivingListPage() {
       {
         key: 'next_promised_date',
         header: 'Hẹn giao gần nhất',
-        width: 140,
+        width: 165,
         sortable: true,
         cell: (po) => formatDate(po.next_promised_date),
       },
@@ -189,22 +190,22 @@ export function ReceivingListPage() {
         ? 'Không có đơn nào khớp bộ lọc đang chọn; bỏ bớt điều kiện lọc để xem thêm.'
         : 'Chưa có đơn mua hàng nào chờ nhận ở kho bạn được giao.')
 
+  const warehouseSites = sitesFromReceiving(options?.warehouses ?? [])
+  const idOfCode = (code: string) => {
+    if (code === ALL) return ALL
+    const found = warehouseSites.all.find((w) => w.code === code)
+    return found ? String(found.id) : code
+  }
   const warehouseSelect = (
-    <SearchSelect
-      value={warehouseCode}
-      onChange={setWarehouseCode}
-      options={[
-        { value: ALL, label: 'Tất cả kho nhận' },
-        ...(options?.warehouses ?? []).map((w) => ({
-          value: w.code,
-          label: receivingWarehouseLabel(w),
-        })),
-      ]}
-      placeholder="Kho nhận"
-      searchPlaceholder="Tìm kho…"
-      emptyMessage="Không tìm thấy kho nào."
+    <SiteFilterSelect
+      sites={warehouseSites.sites}
+      all={warehouseSites.all}
+      //  Đường dẫn và máy chủ dùng MÃ kho, ô lọc dùng chung chọn theo id: đổi qua lại ở đây.
+      value={idOfCode(warehouseCode)}
+      onChange={(id) => setWarehouseCode(warehouseSites.all.find((w) => String(w.id) === id)?.code ?? ALL)}
+      allOption={{ value: ALL, label: 'Tất cả kho nhận' }}
       ariaLabel="Lọc theo kho nhận"
-      className="h-9 w-full text-xs md:w-40"
+      placeholder="Kho nhận"
     />
   )
   const companySelect = (

@@ -32,6 +32,7 @@ import {
   TOTAL_CELL_CLASS,
   TwoLineHeader,
 } from '../components/stock-matrix-cells'
+import { estimateHeaderWidth } from '../utils/header-width'
 import { centerHeaders } from '../utils/stock-matrix'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
 import { StockBreadcrumb } from '../components/stock-breadcrumb'
@@ -178,7 +179,7 @@ export function TotalStockPage() {
     {
       id: 'short',
       value: String(kpi?.short_items ?? 0),
-      label: 'Mã dưới mức tối thiểu',
+      label: 'Mã dưới mức tối thiểu của kho tổng',
       tone: 'bad' as const,
     },
     {
@@ -325,7 +326,7 @@ function buildColumns({
     ({
       key,
       header,
-      width: 110,
+      width: Math.max(110, estimateHeaderWidth(header, false)),
       align: 'right',
       cell: item((r) => <QtyCell value={pick(r) as never} />),
       ...extra,
@@ -379,7 +380,7 @@ function buildColumns({
     //  bao-CR-810 rút gọn kho con: Loại mã, Phân loại là thuộc tính của mã (cột *Nhóm hàng* cũ đổi tên Phân loại).
     { key: 'item_role', header: 'Loại mã', width: 130, cell: item((r) => <ItemRoleBadge role={r.item_role} />) },
     { key: 'group_name', header: 'Phân loại hàng', width: 120, cell: item((r) => r.group_name ?? '') },
-    { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: item((r) => formatBrandName(r.brand_name)) },
+    { key: 'brand_name', header: 'Thương hiệu', width: 155, cell: item((r) => formatBrandName(r.brand_name)) },
     { key: 'unit_name', header: 'ĐVT', width: 70, cell: item((r) => r.unit_name ?? '') },
     ...physicalSites.map((site) =>
       num(`site_${site.id}`, site.name, (r) => r.by_site?.[String(site.id)]),

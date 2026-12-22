@@ -231,12 +231,17 @@ export interface DocRef {
 /** Màn 7: một ĐMH có mã này. */
 export interface StockItemPurchaseOrder {
   po_id: number
+  /** Khóa dòng: một ĐMH có thể có nhiều dòng cùng mã. Vắng ở máy chủ cũ. */
+  po_item_id?: number
   po_code: string
   supplier_name?: string | null
   order_date?: string | null
   ordered_qty?: Num
   received_qty?: Num
+  /** `0` khi đơn hoặc dòng đã đóng; cộng cột ra đúng thẻ *ĐMH đang về*. */
   remaining_qty?: Num
+  /** *Hoàn thành* / *Tạm ngưng* / *Hủy đơn*; rỗng là còn mở. */
+  closed_label?: string
   unit_price?: Num
   amount?: Num
   receipts?: DocRef[]

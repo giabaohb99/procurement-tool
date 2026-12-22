@@ -232,7 +232,7 @@ ngăn đặt ở **kho con** (trống thì lấy của kho vật lý). Thẻ *Th
 | Ô | Trường | Màu | Ví dụ |
 |---|---|---|---|
 | Mã còn hàng tại kho | `items_in_stock` | thường | 212 |
-| Mã dưới mức tối thiểu | `short_items` | đỏ | 7 |
+| Mã dưới mức tối thiểu của kho này (so với mức đặt cho kho này) | `short_items` | đỏ | 7 |
 | Mã có hàng lỗi / đang chờ kiểm | `defect_items` / `pending_qc_items` | cam | 3 / 1 |
 | Phiếu chuyển đang tới kho này | `arriving_docs` | thường | 2 |
 | Lần giao ĐMH đang về | chưa có trường (D5) | thường | 3 |
@@ -321,7 +321,7 @@ lý + Kho cảng + hàng đang vận chuyển. Hàng lỗi và hàng chờ kiể
 | Mã còn hàng trong kho tổng | `items_in_stock` | thường |
 | Giá trị tồn (không gồm Hủy) | `total_value` ($) | thường |
 | Trong đó hàng lỗi (N mã) | `defect_value` ($), `defect_items` | cam |
-| Mã dưới mức tối thiểu | `short_items` | đỏ |
+| Mã dưới mức tối thiểu của kho tổng (so với mức đặt cho Kho tổng, không phải mức của từng kho) | `short_items` | đỏ |
 | Phiếu đang vận chuyển, N phiếu quá 7 ngày | `transit_docs`, `transit_late_docs` | thường |
 
 **Bộ lọc** (bảng *Tồn theo kho*):
@@ -487,9 +487,12 @@ gồm kho con Hủy; chuyển giữa hai kho con không làm đổi tồn của 
 
 **Khối *Đơn mua hàng có mã này*** (`purchase_orders`; chỉ hiện khi người xem có `purchase_order.read` **và** `payment_request.read` **và**
 `stock_value.read`; máy chủ trả `null` thì ẩn). Tiêu đề *... giao về <kho>* hoặc *... ở mọi kho*. Cột: ĐMH (liên kết) · Nhà cung cấp · Ngày đặt ·
-Đặt · Đã nhận · Còn về · Đơn giá · Thành tiền · Phiếu nhập kho (liên kết; chưa có ghi *chưa nhận*) · Đề nghị thanh toán (liên kết YCTT) ·
+Đặt · Đã nhận · Còn về · Đơn giá · Thành tiền · Phiếu nhập kho (liên kết; chưa có thì ghi *chưa nhận*, hoặc *đã nhận, chưa có phiếu kho*
+khi ĐMH đã có số nhận từ trước lúc kho dùng sổ kho) · Đề nghị thanh toán (liên kết YCTT) ·
 Thanh toán (nhãn *Chưa đến hạn* / *Đã trả 50%* / *Đã trả đủ*). Danh sách ĐMH phải đi qua phạm vi của ĐMH và YCTT (rà cụm a C4). Câu *giá bình
 quân dự kiến khi nhận đủ* của bản phác chưa có trường (D12): chưa có thì bỏ câu đó, giữ câu *Phiếu xuất luôn lấy giá bình quân lúc xuất.*
+Bảng có 20 dòng gần nhất và mọi dòng còn về. Đơn đã đóng ghi nhãn dưới mã đơn (*Hoàn thành*, *Tạm ngưng*, *Hủy đơn*) và *Còn về* là 0, nên cộng cột
+*Còn về* ra đúng ô *ĐMH đang về*. Xem tại một kho thì chỉ đơn giao về kho đó.
 
 **Trống và lỗi.** Mã không có (404): câu máy chủ *Không thấy mã hàng*; đang xem tại một kho thì thêm nút *Xem mã này tại Kho tổng*. Lỗi khác
 (ví dụ 400 *Đến ngày phải sau từ ngày*): hiện câu máy chủ, **giữ ô chọn kỳ**, có nút *Bỏ chọn kỳ*. Kỳ không có phiếu: *Không có phiếu nào trong
@@ -501,11 +504,10 @@ kỳ này.*
 
 **Mục đích.** Màn tra cứu: tìm nhanh tồn và giá trị theo mã, theo kho, theo kho con. **Mở từ:** menu *Tồn kho › Tồn kho*.
 
-**Đầu màn.** Tiêu đề *Tồn kho*; *Xuất Excel* (D2); *Phóng to*. Câu xám: *Tra cứu tồn và giá trị theo mã, theo kho, theo kho con. Đang vận chuyển
-tạm để chung ở đây, sau sẽ tách màn riêng.*
+**Đầu màn.** Tiêu đề *Tồn kho*; *Xuất Excel* (D2); *Phóng to*. Câu xám: *Tra cứu tồn và giá trị theo mã, theo kho, theo kho con.*
 
 **Năm ô số** (`kpi` kiểu `LookupKpi`): Mã đang có hàng (`items_in_stock`) · Giá trị tồn (không gồm Hủy) (`total_value`, $) · Giá trị hàng lỗi
-(`defect_value`, $, cam) · Giá trị chờ tiêu hủy (không tính) (`scrap_value`, $) · Mã dưới mức tối thiểu (`short_items`, đỏ; ở cách xem kho con
+(`defect_value`, $, cam) · Giá trị chờ tiêu hủy (không tính) (`scrap_value`, $) · Mã dưới mức tối thiểu của kho tổng (`short_items`, đỏ; ở cách xem kho con
 máy chủ đếm theo từng cặp kho vật lý và mã, nhãn ghi *Mã dưới mức tối thiểu (đếm theo từng kho)*).
 
 **Cách xem** (năm nút chọn, ghi `mode` và `sub_kind` trên đường dẫn): *Theo mã* (`item`, mặc định; mỗi mã một dòng, gộp theo Kho tổng, không

@@ -52,9 +52,12 @@ def _number(value) -> Decimal:
 
 
 def _serial_cell(value) -> tuple[str, str]:
-    """Ô *Số seri*: (chữ, lý do không đọc được). Excel chỉ giữ 15 chữ số ở ô dạng số: seri dài hơn đã mất số, không cứu được."""
+    """Ô *Số seri*: (chữ, lý do không đọc được). Excel chỉ giữ 15 chữ số ở ô dạng số: seri dài hơn đã mất số, không cứu được.
+    Ô số nguyên mà tệp ghi 24001.0 (xuất từ Google Sheets) thì bỏ phần .0; ô dạng chữ giữ nguyên, kể cả số 0 ở đầu."""
     if isinstance(value, (int, float)) and not isinstance(value, bool) and abs(value) >= MAX_EXACT_NUMBER:
         return "", "số seri để dạng số nên Excel đã làm mất chữ số: đổi cột Số seri sang dạng chữ rồi nạp lại"
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value)), ""
     return _text(value), ""
 
 

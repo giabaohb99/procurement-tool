@@ -1,5 +1,6 @@
 import { WAREHOUSE_LEVEL_CODE } from '@/shared/constants/statuses'
 import type { SearchSelectOption } from '@/shared/ui/search-select'
+import type { ReceivingWarehouse } from '../types/receiving'
 import type { SiteColumn } from '../types/stock-matrix'
 import type { Warehouse } from '../types/warehouse'
 import { binKindLabel, buildSiteOptions } from './doc-bin'
@@ -68,6 +69,25 @@ export function sitesFromColumns(columns: readonly SiteColumn[], catalogue: read
     (column) =>
       byId.get(column.id) ?? { id: column.id, code: column.code ?? '', name: column.name, level: WAREHOUSE_LEVEL_CODE.SITE },
   )
+}
+
+/**
+ * Kho của ô lọc màn Nhận hàng: máy chủ trả sẵn mỗi kho vật lý một dòng kèm `subs`, lấy từ chính các đơn người xem thấy, không mượn
+ * danh mục kho (thủ kho thường không đọc được danh mục đó). `all` gồm cả ngăn, để đường dẫn cũ giữ mã ngăn vẫn đọc được tên.
+ */
+export function sitesFromReceiving(rows: readonly ReceivingWarehouse[]): { sites: SiteFilterWarehouse[]; all: SiteFilterWarehouse[] } {
+  const toSite = (row: ReceivingWarehouse, level: number): SiteFilterWarehouse => ({
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    level,
+    parent_id: row.parent_id,
+    sub_kind: row.sub_kind,
+    warehouse_type: row.warehouse_type,
+  })
+  const sites = rows.map((row) => toSite(row, row.is_site ? WAREHOUSE_LEVEL_CODE.SITE : WAREHOUSE_LEVEL_CODE.SUB))
+  const subs = rows.flatMap((row) => (row.subs ?? []).map((sub) => ({ ...toSite(sub, WAREHOUSE_LEVEL_CODE.SUB), parent_id: row.id })))
+  return { sites, all: [...sites, ...subs] }
 }
 
 /** Kho tổng, cho ô bắt buộc chọn được cả Kho tổng (KB13). */

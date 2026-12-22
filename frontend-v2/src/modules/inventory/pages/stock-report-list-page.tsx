@@ -42,7 +42,7 @@ export function StockReportListPage() {
   }
 
   return (
-    <PageContainer>
+    <PageContainer className="space-y-4">
       <PageHeader
         title="Báo cáo kho"
         description={<span className="max-md:hidden">Tổng quan kho; chọn mẫu báo cáo để xem chi tiết, lọc và xuất Excel.</span>}

@@ -109,9 +109,11 @@ export function WarehouseSiteDetailPage() {
       />
 
       {can('stock', 'read') ? (
-        <SiteStockPanel site={site} readOnly={readOnly} />
+        <div className="mt-4">
+          <SiteStockPanel site={site} readOnly={readOnly} />
+        </div>
       ) : (
-        <Card className="p-4 text-sm text-muted-foreground">Bạn chưa được xem tồn kho.</Card>
+        <Card className="mt-4 p-4 text-sm text-muted-foreground">Bạn chưa được xem tồn kho.</Card>
       )}
 
       {canEdit && <SiteFormDialog open={editing} site={site} onOpenChange={setEditing} />}

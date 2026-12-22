@@ -2,23 +2,23 @@
 
 | | |
 |---|---|
-| Bản | 0.2 |
-| Ngày | 21/12/2026 |
+| Bản | 0.3 |
+| Ngày | 22/12/2026 |
 | Người viết | Agent 5 (A1 Điều phối giao) |
-| Trạng thái | Nháp. Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
+| Trạng thái | Nháp. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn ở erp-v2 00faa9bf9), chưa có ảnh. Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
 | CR liên quan | bao-CR-810 |
 
 | Mục | Nội dung |
 |---|---|
-| Giao diện | `frontend-v2/src/modules/inventory`: `pages/receiving-*.tsx`, `stock-doc-*.tsx`, `total-stock-page.tsx`, `stock-lookup-page.tsx`, `stock-item-page.tsx`, `warehouse-site-*.tsx`, `stock-report-*.tsx`, `stock-reason-list-page.tsx`; `components/receipt-*.tsx`, `stock-fill-dialog.tsx`, `stock-doc-line-*.tsx`, `stock-confirm-dialog.tsx`, `stock-cancel-dialog.tsx`, `stock-doc-review-card.tsx`, `transit-*.tsx`, `scrap-draft-dialog.tsx`, `internal-move-dialog.tsx`, `site-*.tsx`, `stock-item-flow-card.tsx`, `stock-report-picker.tsx`, `stock-report-summary.tsx`, `stock-reason-dialog.tsx` (trạng thái dev c65473e1a, 19/12/2026) |
-| Bài Help Center | Thẻ **Hướng dẫn sử dụng Kho: nhận hàng, phiếu kho, tồn và báo cáo** (`backend/scripts/seed_help_kho.py`, 18 bài con). Mỗi mục dưới đây là một bài, đúng thứ tự trên Trung tâm trợ giúp |
+| Giao diện | `frontend-v2/src/modules/inventory`: `pages/receiving-*.tsx`, `stock-doc-*.tsx`, `total-stock-page.tsx`, `stock-lookup-page.tsx`, `stock-item-page.tsx`, `warehouse-site-*.tsx`, `stock-report-*.tsx`, `stock-reason-list-page.tsx`, `stock-serial-list-page.tsx`; `components/receipt-*.tsx`, `stock-fill-dialog.tsx`, `stock-doc-line-*.tsx`, `stock-confirm-dialog.tsx`, `stock-cancel-dialog.tsx`, `stock-doc-review-card.tsx`, `transit-*.tsx`, `scrap-draft-dialog.tsx`, `internal-move-dialog.tsx`, `site-*.tsx`, `stock-item-flow-card.tsx`, `stock-report-picker.tsx`, `stock-report-summary.tsx`, `stock-reason-dialog.tsx`, `serial-*.tsx`, `stock-doc-serial-cell.tsx` (trạng thái dev c65473e1a, 19/12/2026) |
+| Bài Help Center | Thẻ **Hướng dẫn sử dụng Kho: nhận hàng, phiếu kho, tồn và báo cáo** (`backend/scripts/seed_help_kho.py`, 19 bài con). Mỗi mục dưới đây là một bài, đúng thứ tự trên Trung tâm trợ giúp |
 | Hợp đồng kỹ thuật | [`../tai-lieu-ky-thuat/api.md`](../tai-lieu-ky-thuat/api.md) |
-| Nguồn | [07 Hướng dẫn cho người mới](07-hdsd-kho-cho-nguoi-moi.md) · [08 Cách thực hiện tổng hợp](08-cach-thuc-hien-tong-hop.md) · [05](05-hdsd-vai-thu-kho.md) · [06](06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md) · [03](03-thu-kho-nhan-hang-theo-dmh.md) · plan [261219 ô chọn kho](../plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md) |
+| Nguồn | [07 Hướng dẫn cho người mới](07-hdsd-kho-cho-nguoi-moi.md) · [08 Cách thực hiện tổng hợp](08-cach-thuc-hien-tong-hop.md) · [05](05-hdsd-vai-thu-kho.md) · [06](06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md) · [03](03-thu-kho-nhan-hang-theo-dmh.md) · plan [261219 ô chọn kho](../plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md) · [hợp đồng API cụm seri](../plans/261221-lo-han-dung-so-seri/hop-dong-api-seri.md) |
 
 > Nội dung ở đây và ở seed phải khớp nhau. Sửa nhãn nút hay luồng ở màn thì sửa cả bài trong seed lẫn tệp này trong cùng đợt.
 > Phần thân tệp sinh từ seed (chuyển HTML sang markdown); liên kết chéo giữa các bài ghi thành *(mục N)*.
 
-**Ví dụ trong bài là giả:** kho *Kho Nhà máy A*, *Kho B*; công ty *Công ty A*, *Công ty B*; mã *NAP-01*, *NHAN-05*. Không dùng tên
+**Ví dụ trong bài là giả:** kho *Kho Nhà máy A*, *Kho B*; công ty *Công ty A*, *Công ty B*; mã *NAP-01*, *NHAN-05*, *MAY-01*; seri *SN-24001*. Không dùng tên
 người thật, khách hay giá thật.
 
 **Phạm vi chưa có (không hứa trong bài):** chốt sổ tháng, giá tạm khi chưa có hóa đơn, bán nội bộ giữa hai công ty, trả hàng giữ hộ,
@@ -48,6 +48,7 @@ Phân hệ **Kho** trả lời ba câu hỏi:
 | Việc hằng ngày | **Phiếu kho** | Lập phiếu nhập, xuất, chuyển, điều chỉnh; mở phiếu để xác nhận, hủy, in |
 | Tồn kho | **Kho tổng** | Tồn cả công ty theo từng mã, mỗi kho vật lý một cột |
 | Tồn kho | **Tồn kho** | Tra một mã đang ở đâu, bao nhiêu; chọn dòng để chuyển hủy. Bấm mã để mở **Chi tiết một mã** |
+| Tồn kho | **Số seri** | Tra một số seri đang ở kho nào, đi bằng phiếu nào |
 | Kiểm soát | **Báo cáo kho** | Tổng quan kho và các mẫu báo cáo KB02 đến KB16, xuất Excel |
 | Thiết lập | **Danh mục kho** | Kho vật lý, ngăn riêng, thủ kho, mã kho kế toán, mức tối thiểu |
 | Thiết lập | **Loại nhập xuất** | Danh mục lý do nhập xuất và ngăn đi, ngăn đến của từng loại |
@@ -58,7 +59,7 @@ Bấm một dòng ở danh sách là mở màn chi tiết; sửa trong màn chi 
 
 **Mới dùng:** các chữ cần biết (mục 1) · lỗi thường gặp và câu hay hỏi (mục 17).
 
-**Thủ kho, việc hằng ngày:** nhận hàng theo ĐMH (mục 2) · sửa số nhận, ghi phần lệch (mục 3) · lập phiếu (mục 4) · dòng hàng và đơn vị giao dịch (mục 5) · xác nhận, thiếu tồn, duyệt (mục 6) · chuyển giữa hai kho (mục 7) · chuyển ngăn trong kho (mục 8) · in phiếu (mục 9) · ô Lô, hạn dùng (mục 18).
+**Thủ kho, việc hằng ngày:** nhận hàng theo ĐMH (mục 2) · sửa số nhận, ghi phần lệch (mục 3) · lập phiếu (mục 4) · dòng hàng và đơn vị giao dịch (mục 5) · xác nhận, thiếu tồn, duyệt (mục 6) · chuyển giữa hai kho (mục 7) · chuyển ngăn trong kho (mục 8) · in phiếu (mục 9) · ô Lô, hạn dùng (mục 18) · số seri (mục 19).
 
 **Sửa sai:** xóa nháp, hủy phiếu, kiểm kê (mục 10).
 
@@ -132,8 +133,9 @@ Mỗi mã hàng là một thẻ: dòng số **Đặt**, **Đã nhận**, **Còn 
 5. **Số lượng** theo đơn vị trên đơn mua hàng và **Ngày nhận** (không được là ngày tương lai).
 6. Đơn vị trên đơn khác đơn vị tồn thì điền **Hệ số quy đổi**. Ví dụ đơn ghi thùng, kho tính chai, 1 thùng = 24 chai: gõ 24, nhận 20 thùng thì sổ kho ghi 480 chai.
 7. **Lô** (tùy chọn): hàng có số lô, hạn dùng thì bấm **Thêm lô**, điền **Số lô**, **Ngày sản xuất**, **Hạn dùng**, **Số lượng**. Gõ số lô thì máy gợi ý các lô đã có của mã (cùng nhà cung cấp trên đơn); chọn lô cũ thì hai ngày tự điền. Gõ trùng lô cũ mà ngày khác thì dưới dòng ghi *lô … đã có, ngày cũ là …; máy giữ ngày cũ*. Một lần nhận có nhiều lô thì bấm **Thêm lô** lần nữa. Mã đã khai số ngày hạn dùng thì chọn ngày sản xuất là máy tự điền hạn dùng, sửa lại được. Tổng các lô nhỏ hơn số nhận thì hộp ghi *Còn … chưa gán lô*: phần đó máy ghi thành hàng không lô. Ví dụ nhận 40 thùng, lô L01 25 thùng, lô L02 10 thùng: còn 5 thùng không lô. Không cần lô thì bỏ qua bước này. Kho chưa dùng sổ kho thì không có nút **Thêm lô**.
-8. **Kết quả kiểm** (tùy chọn): bấm *Đạt*, *Thiếu*, *Lỗi* hoặc ghi ngắn tối đa 20 ký tự.
-9. Bấm **Xác nhận**.
+8. **Số seri** (tùy chọn): hàng có số riêng từng cái thì bấm **Số seri**, hoặc nút **Seri** ở dòng lô, rồi dán, quét hay gõ dải số; xem bài Số seri (mục 19).
+9. **Kết quả kiểm** (tùy chọn): bấm *Đạt*, *Thiếu*, *Lỗi* hoặc ghi ngắn tối đa 20 ký tự.
+10. Bấm **Xác nhận**.
 
 **Kết quả:** máy lập phiếu nhập đã xác nhận mang giá theo đơn (thủ kho không thấy giá), tồn tăng ngay, đơn mua hàng cập nhật số đã nhận. Thông báo *Đã ghi lần nhận, phiếu PN…*. Bấm số phiếu ở mục **Các lần nhận** để mở phiếu kho. Lần nhận có lô thì dưới số phiếu liệt kê từng lô kèm ngày sản xuất, hạn dùng và số lượng; phần không lô ghi *Không lô*.
 
@@ -205,7 +207,7 @@ Bấm bút chì ở cột **Kết quả kiểm** (chú thích *Sửa kết quả
 2. Chọn **Loại nhập xuất** trước (ví dụ *Xuất sản xuất theo đơn*), rồi **Ngày phiếu**, **Công ty**.
 3. **Kho** (phiếu chuyển là **Kho giao**): chọn kho vật lý. Danh sách chia nhóm *Nhà máy*, *Nơi gia công*, *Thương mại*, *Kho cảng*. Thủ kho chỉ thấy kho mình.
 4. Xem ô **Lấy từ** (mọi phiếu trừ phiếu nhập), và ô **Kho đến** hoặc **Đưa vào** (phiếu chuyển). Cách đọc ở mục dưới.
-5. Bấm **Thêm dòng**, chọn mã hàng, gõ **Số thực**. Phiếu *Nhập mua* và *Xuất trả nhà cung cấp* có nút **Theo ĐMH**: chọn dòng đơn mua hàng, bấm **Thêm vào phiếu**, không phải gõ giá.
+5. Bấm **Thêm dòng**, chọn mã hàng, gõ **Số thực**. Hàng có lô, có số seri thì xem bài ô Lô (mục 18) và bài Số seri (mục 19); không có thì bỏ qua. Phiếu *Nhập mua* và *Xuất trả nhà cung cấp* có nút **Theo ĐMH**: chọn dòng đơn mua hàng, bấm **Thêm vào phiếu**, không phải gõ giá.
 6. Bấm **Lưu nháp**. Phiếu có số tạm, có số chính thức khi xác nhận.
 7. Bấm **Kiểm tồn** để xem tồn trước, tồn sau của từng dòng. Sửa phiếu xong màn nhắc *bấm Kiểm tồn để tính lại*.
 8. Xác nhận, xem bài xác nhận (mục 6).
@@ -256,7 +258,7 @@ Bảng ngoài màn phiếu chỉ hiện các cột chính. Bấm **Chi tiết d�
 
 Phiếu còn nháp thì sửa trong hộp, sửa tới đâu ghi vào phiếu tới đó, bấm **Xong**; phiếu chỉ lưu khi bấm **Lưu nháp** của trang. Phiếu đã xác nhận thì hộp chỉ để xem, nút **Đóng**. Ô tồn chưa có số ghi *Chưa tính* (bấm **Kiểm tồn**).
 
-Ô **Lô** của dòng: máy chọn lô hạn gần trước, bấm để đổi; xem bài ô Lô (mục 18).
+Ô **Lô** của dòng: máy chọn lô hạn gần trước, bấm để đổi; xem bài ô Lô (mục 18). Ô **Số seri** không bắt buộc, xem bài Số seri (mục 19).
 
 ### Nhập theo đơn vị khác (đơn vị giao dịch)
 
@@ -429,6 +431,8 @@ Người làm: quản lý kho (thủ kho không có quyền hủy). Khi bật lu
 3. Bấm **Hủy phiếu**. Máy lập một phiếu hủy ngược lại và xác nhận ngay; tồn về như trước khi có phiếu; phiếu gốc ghi *Đã hủy*.
 4. Mở phiếu đã hủy, bấm **Lập lại từ phiếu này**: máy tạo phiếu nháp chép từ phiếu cũ, sửa chỗ sai rồi xác nhận.
 
+Phiếu có số seri thì hủy xong seri về đâu, xem bài Số seri (mục 19). Phiếu lập lại không chép số seri, phải ghi lại.
+
 | Ca đặc biệt | Làm thế nào |
 |---|---|
 | Phiếu thuộc **nhóm phiếu nhập** (đầu phiếu ghi *Lần nhập này gồm 2 phiếu (máy tách theo ngăn)*) | Hủy một phiếu là cả nhóm cùng hủy. Duyệt và in đi theo cả lần nhập, ở phiếu gốc |
@@ -469,7 +473,7 @@ Ví dụ nhãn bị ghi *Nguyên liệu*. Sửa Loại mã ở màn Sản phẩm
 
 Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàng lỗi và hàng chờ kiểm vẫn tính; ngăn Chờ hủy và Giữ hộ không tính. **ĐMH đang về** chỉ ghi để theo dõi, chưa cộng.
 
-- Ô số đầu màn: **Mã còn hàng trong kho tổng**, **Giá trị tồn (không gồm Chờ hủy)**, **Mã dưới mức tối thiểu**, **Phiếu đang vận chuyển** (kèm số phiếu quá 7 ngày).
+- Ô số đầu màn: **Mã còn hàng trong kho tổng**, **Giá trị tồn (không gồm Chờ hủy)**, **Mã dưới mức tối thiểu của kho tổng** (so với mức đặt cho Kho tổng, nên khác số ở màn từng kho), **Phiếu đang vận chuyển** (kèm số phiếu quá 7 ngày).
 - Bảng **Tồn theo kho**: bấm mũi tên ở cột Mã để thấy số theo từng ngăn, ví dụ *Kho Nhà máy A › Dùng được 8.400 · Lỗi 150*, và phiếu đang chuyển.
 - Lọc: ô tìm, công ty, **Loại mã**, **Phân loại hàng**, **Thương hiệu**, **Có hàng ở kho**, tick **Chỉ mã thiếu**, **Chỉ mã có lỗi**.
 - Bảng **Đang vận chuyển** ở cuối: phiếu chuyển chưa nhận, số ngày đã đi; tick **Chỉ quá 7 ngày**.
@@ -485,7 +489,7 @@ Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàn
 Vào **Danh mục kho**, bấm dòng kho.
 
 - Ba thẻ: **Thông tin chung** (mã, công ty, mã kho kế toán, thủ kho), **Địa chỉ và liên hệ**, **Ngăn riêng của kho**.
-- Ô số: mỗi ngăn một ô (bấm để xem riêng ngăn đó), **Mã dưới mức tối thiểu**, **Phiếu chuyển đang tới kho này**, **Giá trị tồn tại kho (không gồm Chờ hủy)**.
+- Ô số: mỗi ngăn một ô (bấm để xem riêng ngăn đó), **Mã dưới mức tối thiểu của kho này**, **Phiếu chuyển đang tới kho này**, **Giá trị tồn tại kho (không gồm Chờ hủy)**.
 - Dải **Đang có (dùng được), bấm để lọc**: gom theo Loại mã, ví dụ *Vật tư bao bì 26.700 (Nhãn 19.400, Nắp 3.000…)*.
 - Bảng **Tồn tại kho này**: cột Tồn dùng được, Lỗi, Giá trị tồn, Chờ hủy, Giữ hộ, Đang tới, ĐMH đang về, Mức tối thiểu, Đủ / thiếu (*Thiếu 200*, *Đủ*, *Chưa đặt mức*). Bấm vào một số để mở sổ giao dịch của ô đó.
 - Xem riêng ngăn Lỗi có nút **Lấy ra**; ngăn Chờ hủy có nút **Lập phiếu xuất hủy**; mỗi dòng có nút **Sổ giao dịch**.
@@ -522,7 +526,7 @@ Mã không vào ra trong khoảng đã chọn thì thẻ ghi *Mã này không v�
 - **Số lượng ở … và các ngăn riêng**: số theo ngăn và theo công ty, cột **Vào gần nhất**. Xem Kho tổng thì mỗi kho một dòng, bấm tên kho để xem riêng kho đó.
 - **Tiền trong kỳ** (người xem được giá): giá trị đầu kỳ, nhập vào, xuất ra, điều chỉnh giá trị, giá trị cuối kỳ. Phiếu đã hủy được trừ khỏi đúng dòng của nó: nhập 475.000 đ rồi hủy trong cùng kỳ thì *Nhập vào* không còn 475.000 đ đó. Hủy phiếu nhập của kỳ trước thì *Nhập vào* có thể ghi số âm. Hủy phiếu nhập lấy hàng ra theo giá bình quân lúc hủy, nên khi các lần nhập khác giá thì *Nhập vào* còn lại phần chênh: nhập 50 cái giá 16 đ, lúc hủy giá bình quân là 12 đ thì *Nhập vào* còn 200 đ. Người chỉ được xem một kho thì hàng chuyển sang kho khác tính vào *Xuất ra*.
 - **Phiếu kho của mã này**: ngày, số phiếu, lý do, nhập, xuất, tồn sau; nút **Xem cũ hơn** / **Xem mới hơn**.
-- **Đơn mua hàng có mã này** (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho.
+- **Đơn mua hàng có mã này** (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho. Đơn đã đóng có nhãn *Hoàn thành*, *Tạm ngưng* hoặc *Hủy đơn* và **Còn về** là 0. Hàng nhận trước khi kho dùng sổ kho thì ghi *đã nhận, chưa có phiếu kho*.
 
 ## 13. Kho — Màn Báo cáo kho và ô chọn mẫu báo cáo
 
@@ -753,7 +757,7 @@ Ngăn của từng loại dùng ra sao khi lập phiếu: xem bài lập phiếu
 
 Một **lô** là một đợt hàng cùng ngày sản xuất, cùng hạn dùng. Ví dụ nhận 400 nắp NAP-01: 300 cái lô *L01* hạn 30/06/2027, 100 cái lô *L02* hạn 31/12/2027. Hàng không theo lô thì ghi *Không lô*.
 
-Lô ghi lúc nhận hàng theo ĐMH, xem bài nhận hàng (mục 2). Bài này nói ô **Lô** trên dòng phiếu kho, hộp **Chi tiết lô** và ô **Số ngày hạn dùng** của mã.
+Lô ghi lúc nhận hàng theo ĐMH, xem bài nhận hàng (mục 2). Bài này nói ô **Lô** trên dòng phiếu kho, hộp **Chi tiết lô** và ô **Số ngày hạn dùng** của mã. Hàng theo dõi từng cái thì xem bài Số seri (mục 19).
 
 ### Phiếu xuất, chuyển: máy chọn lô, bạn đổi được
 
@@ -768,6 +772,8 @@ Thứ tự trong hộp giống thứ tự máy chọn: lô còn hạn gần nh�
 **Một dòng cần hai lô:** máy tách thành hai dòng, mỗi dòng một lô. Ví dụ xuất 350 nắp NAP-01: dòng 300 cái lô L01 và dòng 50 cái lô L02. Dòng tách mà đang nhập theo đơn vị giao dịch thì máy đổi về đơn vị kho.
 
 Dòng máy chọn mà bạn đổi mã, số lượng, thương hiệu hay tình trạng hàng thì máy chọn lại khi lưu. Lúc xác nhận, lô máy chọn không còn đủ hàng (người khác vừa xuất) thì máy chia lại theo tồn mới nhất.
+
+Dòng có ghi số seri mà bạn chưa chọn lô thì máy lấy lô của seri trước, xem bài Số seri (mục 19).
 
 Người không có quyền xem tồn chỉ thấy số lô và hạn dùng, không thấy số còn.
 
@@ -793,6 +799,101 @@ Người không có quyền xem tồn chỉ thấy số lô và hạn dùng, kh�
 
 Ở màn một kho, bảng tồn của ngăn có cột **Lô** và **Hạn dùng** khi hàng có lô. Còn 30 ngày trở xuống thì hạn dùng chữ cam kèm *(còn N ngày)*; quá hạn thì chữ đỏ *(đã hết hạn)*.
 
+![Cột Hạn dùng ở bảng tồn của ngăn: còn 19 ngày chữ cam, đã hết hạn chữ đỏ](../du-lieu/261221-lo-cum-d/cot-han-dung-1440.png)
+
 ### Số ngày hạn dùng của mã
 
 Ở màn **Sản phẩm** (phân hệ Sản xuất), ô **Số ngày hạn dùng** ghi hàng dùng được bao nhiêu ngày kể từ ngày sản xuất. Ví dụ ghi 730: lô sản xuất 01/01/2027 thì máy tự ghi hạn dùng 01/01/2029. Hàng không có hạn thì để trống. Người có quyền sửa sản phẩm mới sửa được ô này.
+
+## 19. Kho — Số seri: ghi lúc nhận, chọn lúc xuất, tra đang ở đâu
+
+*Tóm tắt:* Hộp nhập seri (dán, quét, dải số); ghi seri lúc nhận hàng; chọn seri khi xuất; máy lấy lô theo seri; cảnh báo nào bấm tiếp được; tra seri ở màn Số seri; hủy phiếu thì seri về đâu
+
+### Số seri dùng để làm gì?
+
+**Số seri** là số riêng của từng cái hàng. Ví dụ nhận 5 máy bơm MAY-01, mỗi máy một số từ *SN-24001* tới *SN-24005*. Ghi seri thì sau này tra được từng máy đang ở kho nào, đã xuất bằng phiếu nào.
+
+**Seri không bắt buộc.** Không ghi thì nhận, xuất vẫn như thường. Ghi một phần cũng được: nhận 5 máy mà chỉ ghi 3 số vẫn lưu. Máy đếm tồn theo **số lượng** của phiếu, không theo số seri.
+
+### Hộp nhập số seri
+
+Có ba cách, dùng lẫn được trong cùng một hộp:
+
+- **Dán danh sách**: chép cột số từ Excel hoặc tin nhắn, dán vào ô, bấm **Thêm từ danh sách dán**. Các số cách nhau bằng xuống dòng, dấu phẩy hoặc chấm phẩy.
+- **Quét mã vạch**: đặt con trỏ vào ô, quét lần lượt từng cái. Máy quét phải gửi phím Enter sau mỗi số; quét xong mà số chưa vào danh sách thì nhấn Enter.
+- **Dải số**: gõ số đầu *SN-24001*, số cuối *SN-24005*, bấm **Sinh dải**, máy ra đủ 5 số. Hai số phải giống phần chữ và kết thúc bằng chữ số.
+
+Hộp đếm *Đã có 5 seri*. Bấm dấu X để bỏ một số, **Xóa hết** để làm lại. Xong bấm **Lưu seri**; seri mới nằm trong phiếu đang mở, bạn vẫn phải lưu hoặc xác nhận phiếu.
+
+Số ghi *trùng* là có hai lần trong danh sách; lưu phiếu thì máy chỉ giữ một. Số ghi *đang ở Kho B* là máy đang thấy số đó nằm trong kho rồi: xem lại có đọc nhầm số không.
+
+Mỗi số dài tối đa 80 ký tự, mỗi dòng tối đa 5.000 số, mỗi phiếu tối đa 20.000 số.
+
+### Ghi seri lúc nhận hàng theo ĐMH
+
+1. Mở hộp **Ghi lần nhận** như thường, xem bài nhận hàng (mục 2).
+2. Hàng không chia lô: bấm **Số seri**.
+3. Hàng có lô: ở dòng của từng lô bấm **Seri**. Phần chưa gán lô thì bấm **Seri phần không lô**.
+4. Bấm **Xác nhận**. Seri hiện ở mục **Các lần nhận**, ví dụ *Seri (5): SN-24001, SN-24002…*
+
+Phiếu nhập lập tay thì bấm nút **Seri** ở cột **Số seri** của dòng, xem bài lập phiếu (mục 4).
+
+### Chọn seri khi xuất hoặc chuyển ngăn
+
+Dùng cho phiếu xuất và phiếu chuyển ngăn trong cùng kho. Phiếu không có cột **Số seri** là phiếu không ghi seri.
+
+1. Ở dòng hàng bấm nút **Seri**.
+2. Phần **Chọn seri đang trong kho** bày các số đang có ở kho của phiếu. Đánh dấu số cần lấy, hoặc gõ đầu số để tìm. Vẫn dán, quét, gõ dải được. Người không có quyền xem tồn thì không thấy phần này.
+3. Bấm **Lưu seri**, nút đổi thành ví dụ *3 seri*. Bấm **Lưu nháp** để lưu phiếu.
+
+### Máy chọn lô khi dòng có seri
+
+Bạn đã tự chọn lô thì máy giữ nguyên. Chưa chọn thì máy làm theo câu ghi dưới nút: *Seri đã có lô thì lấy lô của seri; phần còn lại máy chia lô theo hạn dùng.*
+
+Ví dụ kho có MAY-01 lô L01 còn 3 cái (hạn gần hơn) và lô L02 còn 20 cái. Bạn xuất 10 cái, ghi một số seri thuộc lô L02. Máy lấy 1 cái lô L02 cho số seri đó; 9 cái còn lại chia theo hạn: 3 cái lô L01, 6 cái lô L02. Phiếu thành hai dòng: L01 3 cái, L02 7 cái.
+
+Hộp **Xác nhận phiếu kho** ghi lô và số seri dưới từng dòng, ví dụ *Lô L02 · HSD 31/12/2027 · 1 seri*, để bạn đối chiếu trước khi đồng ý. Cách máy chia lô, xem bài ô Lô (mục 18).
+
+### Cảnh báo về seri: khi nào bấm tiếp được
+
+Cảnh báo ở **khung cam** không chặn: đọc, nhìn lại hàng, đúng thì cứ đồng ý. **Khung đỏ** mới là lỗi phải sửa.
+
+| Câu báo | Nghĩa là | Làm gì |
+|---|---|---|
+| *SN-24001 chưa có trong sổ seri* | Lúc nhập không ai ghi số này, hoặc bạn đọc nhầm số | Số trên hàng đúng thì bấm tiếp |
+| *SN-24001 theo sổ seri đang ở Kho B* | Máy ghi số này nằm ở kho khác. Hay gặp khi hàng đã đổi kho bằng phiếu không ghi seri | Hàng đang ở trước mặt bạn, số đúng thì bấm tiếp; máy ghi lại theo phiếu này |
+| *SN-24001 theo sổ seri đã ra khỏi kho* | Số này từng xuất đi rồi | Hàng quay về mà lúc nhập không ghi seri thì bấm tiếp; không thì xem lại số |
+| *SN-24001 theo sổ seri thuộc lô L02, dòng ghi lô L01* | Lô của dòng khác lô lúc nhập của seri | Xem lô in trên hàng. Lô của dòng sai thì đóng hộp, đổi ô **Lô**; đúng thì bấm tiếp |
+| *SN-24001 có ở dòng 1 và dòng 3* | Một số ghi ở hai dòng của phiếu | Đóng hộp, bỏ số ở dòng ghi nhầm |
+| *SN-24001 theo sổ seri đang thuộc pháp nhân khác* | Máy ghi hàng của công ty khác | Xem lại ô **Công ty** của phiếu trước khi bấm tiếp |
+| *Dòng 1 thực xuất 1 nhưng ghi 2 seri* | Bạn giảm **Thực xuất** nhưng phiếu còn ghi cả 2 số. Bấm tiếp thì máy ghi cả 2 số đã ra khỏi kho | Nên đóng hộp, bỏ số không xuất, lưu phiếu rồi xác nhận lại |
+
+Bạn vừa sửa **Thực xuất** mà có cảnh báo thì lần bấm đầu máy dừng lại, ghi *Phiếu chưa ghi sổ*. Đọc xong bấm **Đồng ý xác nhận** lần nữa mới ghi.
+
+Hai câu phải sửa mới đi tiếp được:
+
+- *Các lô đã nhận đủ số, không còn phần không lô: ghi seri vào từng lô*: lúc nhận hàng, chuyển số seri sang đúng dòng lô.
+- *Dòng 1: số seri thuộc nhiều lô và nhiều hơn số lượng, chọn lô cho dòng này*: phiếu vẫn lưu nháp được; chọn lô ở ô **Lô**, hoặc bỏ bớt seri cho vừa số lượng.
+
+### Tra seri đang ở đâu: màn Số seri
+
+1. Vào **Kho ▸ Số seri**. Cần quyền xem tồn kho.
+2. Gõ số seri hoặc mấy ký tự đầu, ví dụ *SN-240*. Ô này chỉ tìm số seri; tìm theo mã hàng thì chọn ở ô **Mã hàng**. Lọc thêm được theo **Kho** và **Trạng thái**.
+3. Đọc cột **Đang ở** (*Trong kho* kèm tên kho, hoặc *Đã ra khỏi kho*) và cột **Lần đi gần nhất** (số phiếu, ngày, đối tác).
+4. Bấm một dòng để xem mọi phiếu đã ghi số đó, mới nhất trước. Bấm số phiếu để mở phiếu.
+
+Máy chỉ biết theo **phiếu có ghi seri**. Hàng xuất đi mà phiếu không ghi seri thì màn vẫn báo *Trong kho*. Muốn tra được thì ghi seri ở cả phiếu nhập lẫn phiếu xuất.
+
+Người chỉ được xem tồn của kho mình giữ thì không thấy số đã ra khỏi kho.
+
+### Hủy phiếu thì seri về đâu?
+
+| Việc | Seri |
+|---|---|
+| Hủy phiếu xuất | Về *Trong kho*, đúng kho cũ |
+| Hủy phiếu chuyển ngăn | Về ngăn cũ |
+| Hủy phiếu nhập, hủy lần nhận | Số mới ghi lần đầu ở phiếu đó thành *Chưa nhập*. Màn Số seri không bày sẵn các số này; chọn **Trạng thái: Chưa nhập** để xem |
+| Hủy phiếu mà seri đã đi tiếp bằng phiếu sau | Giữ chỗ mới, máy nhắc *SN-24001 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới* |
+| Bấm **Sửa số nhận** | Máy chép seri sang phiếu mới; lô sửa về 0 thì seri của lô đó không chép |
+
+Phiếu đã xác nhận không sửa seri được. Ghi sai số thì hủy phiếu rồi lập lại, xem bài sửa sai (mục 10); phiếu lập lại không chép seri cũ, bạn ghi lại số đúng.

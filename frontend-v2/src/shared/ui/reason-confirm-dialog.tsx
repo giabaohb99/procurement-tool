@@ -23,6 +23,8 @@ interface ReasonConfirmDialogProps {
   label?: string
   placeholder?: string
   confirmText: string
+  /** Nhãn nút đóng hộp; mặc định "Hủy". Việc xác nhận cũng là hủy thì truyền "Đóng" cho khỏi nhầm hai nút. */
+  cancelText?: string
   /** Việc không hoàn tác được thì nút xác nhận tô đỏ. */
   destructive?: boolean
   /**
@@ -60,6 +62,7 @@ export function ReasonConfirmDialog({
   label = 'Lý do',
   placeholder,
   confirmText,
+  cancelText,
   destructive = false,
   optional = false,
   maxLength,
@@ -78,6 +81,7 @@ export function ReasonConfirmDialog({
           label={label}
           placeholder={placeholder}
           confirmText={confirmText}
+          cancelText={cancelText}
           destructive={destructive}
           optional={optional}
           maxLength={maxLength}
@@ -92,7 +96,7 @@ export function ReasonConfirmDialog({
 
 type ReasonFieldProps = Pick<
   ReasonConfirmDialogProps,
-  'placeholder' | 'confirmText' | 'destructive' | 'optional' | 'maxLength' | 'pending' | 'onConfirm'
+  'placeholder' | 'confirmText' | 'cancelText' | 'destructive' | 'optional' | 'maxLength' | 'pending' | 'onConfirm'
 > & { label: string; onCancel: () => void }
 
 /**
@@ -105,6 +109,7 @@ function ReasonField({
   label,
   placeholder,
   confirmText,
+  cancelText = 'Hủy',
   destructive = false,
   optional = false,
   maxLength = 1000,
@@ -140,7 +145,7 @@ function ReasonField({
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
-          Hủy
+          {cancelText}
         </Button>
         <Button
           type="button"

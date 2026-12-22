@@ -301,6 +301,12 @@ function ItemLoadError({
   )
 }
 
+/** Tiền ở ô số đầu màn ghi kèm *đ* như các màn khác của Kho. */
+function moneyTile(value: number | string | null | undefined, empty: string): string {
+  const text = moneyText(value)
+  return text ? `${text} đ` : empty
+}
+
 /** Năm ô số đầu màn, theo phạm vi đang xem (bản phác 9 hai khối `DEGOCT` / `KHOTONG`). */
 function buildTiles(
   data: StockItemDetail | undefined,
@@ -329,10 +335,10 @@ function buildTiles(
     },
     ...(canSeeValue
       ? [
-          { id: 'avg_cost', value: moneyText(kpi?.avg_cost) || '-', label: 'Giá bình quân' },
+          { id: 'avg_cost', value: moneyTile(kpi?.avg_cost, '-'), label: 'Giá bình quân' },
           {
             id: 'value',
-            value: moneyText(kpi?.value) || '0',
+            value: moneyTile(kpi?.value, '0 đ'),
             label: atSite ? 'Giá trị tồn tại kho' : 'Giá trị tồn kho tổng',
           },
         ]
@@ -1030,15 +1036,23 @@ function PurchaseOrdersCard({
       {
         key: 'po_code',
         header: 'ĐMH',
-        width: 110,
+        width: 130,
         hideable: false,
         cell: (o) => (
-          <Link
-            to={appRoutes.procurement.purchaseOrderDetail(o.po_id)}
-            className="font-semibold text-primary hover:underline"
-          >
-            {o.po_code}
-          </Link>
+          <span className="flex flex-col items-start gap-0.5">
+            <Link
+              to={appRoutes.procurement.purchaseOrderDetail(o.po_id)}
+              className="font-semibold text-primary hover:underline"
+            >
+              {o.po_code}
+            </Link>
+            {/*  Đơn đã đóng vẫn nằm trong bảng để xem lịch sử; nhãn cho biết vì sao *Còn về* là 0. */}
+            {o.closed_label && (
+              <Badge variant="outline" className="font-normal text-muted-foreground">
+                {o.closed_label}
+              </Badge>
+            )}
+          </span>
         ),
       },
       {
@@ -1094,17 +1108,21 @@ function PurchaseOrdersCard({
         key: 'receipts',
         header: 'Phiếu nhập kho',
         width: 140,
+        wrap: true,
         cell: (o) =>
           o.receipts?.length ? (
             <DocLinks docs={o.receipts} to={appRoutes.inventory.stockDocDetail} />
           ) : (
-            <span className="text-muted-foreground">chưa nhận</span>
+            //  Hàng nhận trước khi kho dùng sổ kho thì ĐMH có số nhận mà không có phiếu kho.
+            <span className="text-muted-foreground">
+              {(toNum(o.received_qty) ?? 0) > 0 ? 'đã nhận, chưa có phiếu kho' : 'chưa nhận'}
+            </span>
           ),
       },
       {
         key: 'payment_requests',
         header: 'Đề nghị thanh toán',
-        width: 140,
+        width: 150,
         cell: (o) => (
           <DocLinks docs={o.payment_requests} to={appRoutes.finance.paymentRequestDetail} />
         ),
@@ -1129,7 +1147,7 @@ function PurchaseOrdersCard({
         idColumn={false}
         columns={columns}
         rows={orders}
-        getRowId={(o) => o.po_id}
+        getRowId={(o) => o.po_item_id ?? o.po_id}
         emptyMessage="Chưa có đơn mua hàng nào có mã này."
         storageKey="inventory.stock-item.po"
         toolbar={

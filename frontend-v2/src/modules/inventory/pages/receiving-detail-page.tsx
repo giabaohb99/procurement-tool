@@ -95,7 +95,7 @@ export function ReceivingDetailPage() {
   }
   if (isLoading) {
     return (
-      <PageContainer>
+      <PageContainer className="space-y-4">
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-40 w-full" />
       </PageContainer>
@@ -144,7 +144,7 @@ export function ReceivingDetailPage() {
   ]
 
   return (
-    <PageContainer>
+    <PageContainer className="space-y-4">
       <DetailPageHeader
         backTo={appRoutes.inventory.receiving}
         backLabel="Về danh sách nhận hàng"
@@ -231,6 +231,7 @@ export function ReceivingDetailPage() {
           description="Máy lập phiếu hủy ngược lại và trừ số nhận trên đơn mua hàng. Ghi sai thì hủy rồi ghi lại."
           label="Lý do hủy"
           confirmText="Hủy lần nhận"
+          cancelText="Đóng"
           destructive
           maxLength={RECEIVING_REASON_MAX}
           pending={cancel.isPending}
@@ -266,6 +267,7 @@ export function ReceivingDetailPage() {
           description="Phần chờ này sẽ không ghi sang bên kia nữa. Chỉ bỏ qua khi đã xử lý tay xong."
           label="Lý do bỏ qua"
           confirmText="Bỏ qua"
+          cancelText="Đóng"
           destructive
           maxLength={RECEIVING_REASON_MAX}
           pending={skipDelta.isPending}

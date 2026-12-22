@@ -507,6 +507,25 @@ describe('Stock item page (screen 7)', () => {
     expect(within(po).getByText('chưa nhận')).toBeInTheDocument()
   })
 
+  //  S-VE (soát dev 22/12): đơn đã đóng phải nói vì sao *Còn về* là 0; hàng nhận trước khi có sổ kho không được ghi *chưa nhận*.
+  it('labels closed purchase orders and goods received without a stock document', async () => {
+    const order = { ...ITEM.purchase_orders![0], po_code: 'DMH00531', po_id: 531, po_item_id: 9002 }
+    routeApi({
+      '/api/stock/items/': {
+        ...ITEM,
+        purchase_orders: [
+          { ...ITEM.purchase_orders![0], po_item_id: 9001 },
+          { ...order, received_qty: 9000, remaining_qty: 0, closed_label: 'Hoàn thành' },
+        ],
+      },
+    })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const po = await screen.findByTestId('po-card')
+    expect(within(po).getAllByText('Hoàn thành')).toHaveLength(1)
+    expect(within(po).getByText('đã nhận, chưa có phiếu kho')).toBeInTheDocument()
+    expect(within(po).getAllByText('chưa nhận')).toHaveLength(1)
+  })
+
   it('treats a missing site_id as the total scope and links each site name to that site', async () => {
     routeApi({ '/api/stock/items/': { ...ITEM, site: null } })
     renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)

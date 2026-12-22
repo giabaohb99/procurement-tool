@@ -309,6 +309,8 @@ def fill_lots_by_serial(db: Session, doc: StockDoc, lines: list[StockDocLine]) -
       Hai phần rơi vào cùng một lô thì gộp một dòng.
     - Seri khác (chưa có trong sổ, ở nơi khác) đi theo lô có nhiều seri nhất, không chiếm số lượng. Không seri nào biết lô thì cả
       dòng chia theo hạn, seri nằm ở phần đầu (A1 chốt 22/12: seri là tùy chọn, seri lạ không được làm luật 7 chặn khi kho còn hàng).
+    - Lô ghi ở sổ seri đã hết hàng ở ngăn này (đã xuất bằng phiếu không ghi seri, hoặc dòng khác giữ hết) thì seri đó coi như chưa rõ lô:
+      phần của nó chia theo hạn, luật 42 nhắc khác lô (Y2, A1 chốt 22/12). Cả ngăn thiếu hàng thì luật 7 vẫn chặn.
     - Seri thuộc nhiều lô mà nhiều hơn số lượng thì máy không đoán được cách chia: để không lô, ghi chú lúc lưu.
     - Dòng máy đã chọn lô mà lô vẫn đúng sổ seri và còn đủ hàng thì giữ. Người đã chọn lô (kể cả *Không lô*) thì không đụng.
     """
@@ -327,10 +329,14 @@ def fill_lots_by_serial(db: Session, doc: StockDoc, lines: list[StockDocLine]) -
     if not todo:
         return False
     stock = _LotStock(db, doc, lines, todo)
-    unclear = {ln.id for ln in todo if len(groups_of[ln.id]) > 1
-               and sum(map(len, groups_of[ln.id].values())) > abs(Decimal(ln.qty))}
-    fixed_of = {ln.id: {} if ln.id in unclear else _fixed_parts(stock, _key(doc, ln), groups_of[ln.id], abs(Decimal(ln.qty)))
-                for ln in todo}
+    in_ledger, unclear, fixed_of = dict(groups_of), set(), {}
+    for ln in todo:
+        key, need = _key(doc, ln), abs(Decimal(ln.qty))
+        #  Bỏ lô hết hàng TRƯỚC khi xét nhiều lô: dòng đã chia lúc lưu mà tính cả lô đó thì lúc xác nhận thành không rõ lô.
+        groups_of[ln.id] = groups = {lot_id: part for lot_id, part in groups_of[ln.id].items() if stock.free(key, lot_id) > 0}
+        if len(groups) > 1 and sum(map(len, groups.values())) > need:
+            unclear.add(ln.id)
+        fixed_of[ln.id] = {} if ln.id in unclear else _fixed_parts(stock, key, groups, need)
     changed = False
     added: dict[int, list[StockDocLine]] = {}
     for line in todo:
@@ -346,10 +352,15 @@ def fill_lots_by_serial(db: Session, doc: StockDoc, lines: list[StockDocLine]) -
             parts = dict(fixed)
             for lot_id, qty in taken:
                 parts[lot_id] = parts.get(lot_id, ZERO) + qty
-            #  Dòng chính nhận cả seri chưa rõ lô và phần thiếu hàng (luật 7 báo): lô có nhiều seri nhất, không có thì lô lấy đầu tiên.
-            ordered = stock.ordered(key)
-            main = (max(fixed, key=lambda lot_id: len(groups[lot_id])) if fixed
-                    else next(iter(parts), ordered[0].lot_id if ordered else None))
+            #  Dòng chính nhận cả seri chưa rõ lô và phần thiếu hàng (luật 7 báo): lô có nhiều seri nhất, không có thì lô lấy đầu tiên;
+            #  ngăn không còn gì thì lô theo sổ seri.
+            if fixed:
+                main = max(fixed, key=lambda lot_id: len(groups[lot_id]))
+            elif parts:
+                main = next(iter(parts))
+            else:
+                known, ordered = in_ledger[line.id], stock.ordered(key)
+                main = ordered[0].lot_id if ordered else max(known, key=lambda lot_id: len(known[lot_id]), default=None)
             parts[main] = parts.get(main, ZERO) + short
             stock.hold(key, main, short)
         before = (line.lot_id, abs(Decimal(line.qty)))
@@ -382,11 +393,9 @@ def _serial_lots(db: Session, doc: StockDoc, line: StockDocLine, mine: list[str]
 
 
 def _fixed_parts(stock: _LotStock, key: tuple, groups: dict[int | None, list[str]], need: Decimal) -> dict[int | None, Decimal]:
-    """Phần mỗi lô lấy theo seri, giữ luôn ở `stock`; rỗng là không seri nào rõ lô. Không lấy quá số còn của lô ở ngăn này (seri đang ở
-    ngăn khác cùng kho vật lý): phần đó chia theo hạn. Không lô nào còn hàng thì vẫn lấy theo seri để luật 7 báo đúng lô."""
+    """Phần mỗi lô lấy theo seri, giữ luôn ở `stock`; rỗng là không seri nào rõ lô. `groups` chỉ gồm lô còn hàng ở ngăn này; không lấy
+    quá số còn của lô, phần thiếu chia theo hạn."""
     fixed = {lot_id: min(Decimal(len(part)), need, stock.free(key, lot_id)) for lot_id, part in groups.items()}
-    fixed = {lot_id: qty for lot_id, qty in fixed.items() if qty > 0} or \
-        {lot_id: min(Decimal(len(part)), need) for lot_id, part in groups.items()}
     for lot_id, qty in fixed.items():
         stock.hold(key, lot_id, qty)
     return fixed
