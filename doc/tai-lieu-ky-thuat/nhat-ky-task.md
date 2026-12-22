@@ -25638,3 +25638,15 @@ Kiểm: 53 bài seri và sửa số nhận có sẵn đạt; bài rà 16 đạt,
 - Nạp tồn đầu kỳ cần sửa: W1 seri có khoảng trắng bên trong bị xé thành nhiều số; W2 seri toàn chữ số dài bị Excel đổi sang số mũ mà vào sổ không báo.
 Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_9_cr810.py, test/backend/test_kho_seri_ra_ma_cum_8_cr810_mysql.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài rà 6 đạt, 2 xfail; bài cụm 9, bất biến phạm vi và nạp tồn 70 đạt; MySQL thật 2 đạt, 2 xfail; ruff sạch.
+
+## bao-CR-810-ra-m1-chon-seri | Rà độc lập bản sửa Tiền trong kỳ và hộp chọn seri
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà 0dc6acfdd (Tiền trong kỳ trừ phiếu hủy đúng cột) và bốn bản giao diện seri 82a2f5281, b2f171e68, f6c4f67bd, 3accc2941. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 18.
+- Tiền trong kỳ: đạt ở hủy phiếu kỳ trước, phiếu chuyển, dòng số lượng 0; đầu kỳ, nhập, xuất, điều chỉnh cộng lại khớp sổ kho.
+- Tìm thêm M2, có từ trước: người chỉ thấy một kho mà xem không chọn kho thì hàng chuyển đi không vào cột xuất, giá trị cuối kỳ cao hơn thật. Chỉ gặp khi người đó được xem giá trị tồn.
+- Hộp chọn seri: đạt; cần sửa X1, xác nhận hay hủy phiếu xong danh sách seri còn cũ tới 30 giây. Hai điểm nhỏ X2, X3.
+Mã nguồn: test/backend/test_kho_ra_tien_trong_ky_vong_2_cr810.py, frontend-v2/src/modules/inventory/hooks/use-stock-docs.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài máy chủ có sẵn 21 đạt; bài rà 2 đạt, 1 xfail; giao diện: 368 bài thành phần, 769 bài màn, tiện ích và hook, thêm 3 ca đỏ đúng như mong đợi; typecheck 0, eslint 0.

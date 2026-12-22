@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.16 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.17 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -22,6 +22,7 @@ Bản 0.16 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không ph�
 15. [Bảng dòng phiếu thiếu cột và khối Tiền trong kỳ](#15-bảng-dòng-phiếu-thiếu-cột-và-khối-tiền-trong-kỳ)
 16. [Kiểm lại T5, T4 và máy chủ seri cụm 8](#16-kiểm-lại-t5-t4-và-máy-chủ-seri-cụm-8)
 17. [Máy chủ seri cụm 9: tra seri, lịch sử, nạp tồn đầu kỳ](#17-máy-chủ-seri-cụm-9-tra-seri-lịch-sử-nạp-tồn-đầu-kỳ)
+18. [Kiểm lại M1 và giao diện chọn seri](#18-kiểm-lại-m1-và-giao-diện-chọn-seri)
 
 ## 1. Phạm vi và cách rà
 
@@ -487,7 +488,7 @@ Rà 22/12 trên erp-v2 7ba348cad, theo hai điểm thấy trên dev (22bde06ca).
 - Bài ở mức bảng vẽ ra: `stock-doc-lines-table.review.test.tsx`, năm ca; bốn ca đỏ thật (đánh `it.fails`), ca *chuyển hai bước không
   có cột* đang xanh nhưng chỉ có nghĩa sau khi sửa. Sửa xong bỏ `.fails`.
 
-### M1. Tiền trong kỳ cộng cả hai chiều của phiếu đã hủy (lỗi, cần sửa)
+### M1. Tiền trong kỳ cộng cả hai chiều của phiếu đã hủy (đã sửa, ĐẠT, xem mục 18)
 
 **Kết luận: lỗi, không phải cố ý.** Tài liệu 01, quy ước 4 về phiếu hủy: *Báo cáo xuất nhập tồn trừ ngược đúng cột của phiếu gốc*.
 Biểu đồ (plan 261219 mục 3.2) và KB03 theo luật này; khối *Tiền trong kỳ* (`item_detail._period_and_moves`) xếp nhập, xuất theo dấu
@@ -571,7 +572,7 @@ Rà 22/12 trên erp-v2 67bd3dce7. Chỉ rà, chưa sửa mã.
 **Nhỏ, không gấp:**
 
 - V6: dòng lấy lô theo seri, người dùng xóa hết seri rồi lưu: dòng vẫn giữ lô của seri, dưới bảng lại ghi máy lấy theo hạn. Nên chọn lại.
-- V7: giao diện chưa đọc `save_warnings`, nên câu *số seri thuộc nhiều lô và nhiều hơn số lượng, chọn lô cho dòng này* chưa ai thấy.
+- V7 (đã sửa ở 3accc2941, ĐẠT): giao diện chưa đọc `save_warnings`, nên câu *số seri thuộc nhiều lô và nhiều hơn số lượng, chọn lô cho dòng này* chưa ai thấy.
 
 **Sáu điểm Agent 5 tự chọn:** 1, 3, 4, 5 đồng ý. Điểm 2 sửa theo V1 (phần không có seri); số seri nhiều hơn số lượng thì để người chọn,
 đồng ý. Điểm 6 đúng nhưng thiếu, xem V2.
@@ -613,3 +614,54 @@ Gợi ý, không bắt buộc: chạy thử in thêm tổng số seri đọc đ�
 
 **Bài:** `test_kho_seri_ra_ma_cum_9_cr810.py` tám ca (W1, W2 đánh `xfail(strict=True)`); bài tìm theo đầu chuỗi nằm ở
 `test_kho_seri_ra_ma_cum_8_cr810_mysql.py`.
+
+## 18. Kiểm lại M1 và giao diện chọn seri
+
+Rà 22/12, nền 0dc6acfdd. **M1: ĐẠT, đóng. Giao diện seri: ĐẠT, cần sửa X1.** Tìm thêm M2, có từ trước, không do bản sửa M1.
+
+### M1 (0dc6acfdd): ĐẠT
+
+| Ca | Kết quả |
+|---|---|
+| Hủy phiếu nhập, phiếu xuất của kỳ trước | Cột của phiếu gốc âm, cột kia 0; màn ghi *-475.000*, *+190.000*, không còn *+-* |
+| Chuyển hai bước, xem ở kho đi | Tính vào xuất; hủy thì xuất về 0, nhập giữ nguyên |
+| Chuyển giữa hai ngăn cùng kho, và hủy | Không vào nhập, không vào xuất |
+| Dòng số lượng 0 (điều chỉnh giá trị), và hủy | Chỉ vào *Điều chỉnh giá trị* |
+| Nhập, xuất, điều chỉnh xen kỳ rồi hủy lần lượt bốn phiếu | Mỗi bước, đầu kỳ + nhập - xuất + điều chỉnh = cuối kỳ = tổng tiền sổ kho |
+
+Lưu ý, không phải lỗi: hủy phiếu nhập lấy hàng ra theo **bình quân lúc hủy** (thiết kế 01 mục 6.2). Ví dụ nhập 50 cái giá 16 khi tồn đang
+giá 10, rồi hủy lúc bình quân là 12: *Nhập vào* còn 800 - 600 = 200, không về 0. Câu trong bài hướng dẫn (*không còn 475.000 đ đó*) đúng khi
+các lần nhập cùng giá; nên thêm một câu cho trường hợp khác giá.
+
+### M2. Người chỉ thấy một kho, không chọn kho: hàng chuyển đi không vào cột xuất (cần sửa, không gấp)
+
+`_internal_doc_ids` coi mọi phiếu chuyển là nội bộ khi không chọn kho, kể cả khi người xem chỉ thấy một đầu. Thủ kho Kho thương mại nhập 200
+giá 10, chuyển đi 80:
+
+| Cách xem | Xuất | Cuối kỳ |
+|---|---|---|
+| Chọn Kho thương mại | 800 | 1.200 (đúng) |
+| Không chọn kho | 0 | **2.000** (sai, sổ kho người này thấy chỉ còn 1.200) |
+
+Chỉ gặp ở người có phạm vi *của mình* **và** được xem giá trị tồn. Vai trò thủ kho mặc định không xem giá trị nên chưa ai gặp; cấp thêm quyền
+xem giá là gặp. Đề nghị: coi là nội bộ khi các dòng chuyển của phiếu **mà người xem thấy** cộng lại bằng 0, như `item_flow` đang làm.
+
+### Giao diện seri (82a2f5281, b2f171e68, f6c4f67bd, 3accc2941)
+
+- *Lưu seri* gộp chữ còn trong ô dán, ô quét, dải số: đạt.
+- Hộp chọn seri lọc đúng công ty, mã, thương hiệu, chủ hàng; chỉ lọc theo lô người dùng chọn: đạt.
+- V7: `save_warnings` hiện thành thông báo sau khi lưu: đạt.
+
+**X1 (cần sửa, Agent 2).** Xác nhận, hủy, nhận hàng xong, giao diện không nạp lại dữ liệu seri (`stockSerialsAll()` có khai mà chưa chỗ nào
+gọi). Dữ liệu giữ 30 giây, nên trong lúc đó hộp chọn và màn Số seri vẫn bày số vừa xuất là *Trong kho*. Sửa ở hai chỗ: `refreshStock` của
+`use-stock-docs.ts` và `refreshAll` của `use-receiving.ts`.
+
+**X2 (nhỏ, đọc mã).** Phiếu chưa lưu thì `header.warehouse_id` là kho vật lý, nên hộp bày cả seri ở ngăn Lỗi, Chờ kiểm; dòng có ghi tên ngăn. Lưu
+rồi thì chỉ còn ngăn xuất. Nên lọc theo ngăn đang chọn ngay từ đầu.
+
+**X3 (nhỏ, chú thích).** Chú thích của hộp nói bấm Lưu lần nữa là lưu được; thật ra dải số gõ dở hoặc bị máy chủ từ chối vẫn giữ hộp tới khi xóa
+ô đó. Hành vi đúng, sửa câu chú thích.
+
+**Bài:** `test_kho_ra_tien_trong_ky_vong_2_cr810.py` ba ca (M2 đánh `xfail(strict=True)`); `use-stock-docs.test.tsx` thêm ba ca X1 (`it.fails`, đã thử
+thêm dòng sửa thì cả ba đổi màu đúng). `use-receiving.ts` chưa có bài. Hộp chọn seri trên trình duyệt dev: điều phối thử, mục này chỉ rà mã
+và bài kiểm.
