@@ -1594,6 +1594,17 @@ describe('StockDocDetailPage, Kho đến sends dest_warehouse_id (phần A, 15/1
     expect(apiPatch.mock.calls[0][1].lines[0].serial_nos).toEqual([])
   })
 
+  //  Cả trang, không chỉ ô: hộp số seri hỏi đúng pháp nhân và kho của phiếu (hợp đồng seri mục 8.7).
+  it('lists the serials in stock of the company and warehouse of the doc', async () => {
+    const doc = transfer()
+    mockDoc(doc)
+    renderPage()
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Số seri dòng 1' }))[0])
+    expect(await screen.findByLabelText('Chọn seri đang trong kho')).toBeInTheDocument()
+    const call = apiGet.mock.calls.find(([url]) => url === '/api/stock/serials') as unknown as [string, { params: object }]
+    expect(call[1].params).toMatchObject({ company_id: doc.company_id, warehouse_id: doc.warehouse_id, product_id: doc.lines?.[0].product_id, status: 1 })
+  })
+
   //  Hợp đồng seri mục 8.6: máy chủ nói đã bỏ hay không tách được gì ở dòng có seri. Nhắc, không chặn; phiếu vẫn lưu.
   it('repeats the save warnings of the server after saving', async () => {
     mockDoc(transfer())

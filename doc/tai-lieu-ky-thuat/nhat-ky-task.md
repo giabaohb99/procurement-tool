@@ -122,7 +122,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 Khi lưu phiếu, máy chủ có thể bỏ số seri (chuyển hai bước) hoặc để dòng không lô vì số seri nhiều hơn số lượng. Nay màn phiếu kho hiện các câu nhắc đó sau khi lưu, giữ 12 giây cho kịp đọc. Chỉ nhắc, phiếu vẫn được lưu; dòng máy đã điền lô hoặc tách theo seri hiện ngay vì màn đọc lại dòng từ kết quả lưu.
 Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.tsx`, `frontend-v2/src/modules/inventory/types/stock-doc.ts`
-Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 37 tệp, 503 bài đạt.
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 37 tệp, 505 bài đạt.
 
 ---
 
@@ -132,10 +132,10 @@ Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang
 - pic: NSU209
 - tag: Kho
 
-Hộp số seri của dòng lấy hàng ra (xuất, chuyển trong cùng kho, điều chỉnh giảm) có thêm phần **Chọn seri đang trong kho**: bày các seri còn trong kho của đúng mã, thương hiệu, lô trên dòng, kèm lô và kho con. Đánh dấu là thêm vào danh sách, bỏ dấu là bỏ ra; có ô tìm theo đầu số và nút chọn cả các số đang hiện. Mỗi lần hiện tối đa 200 số, nhiều hơn thì ghi rõ tổng để người dùng tìm tiếp. Dán, quét, gõ dải số vẫn dùng như cũ. Người không có quyền xem tồn và phiếu nhập không có phần này.
+Hộp số seri của dòng lấy hàng ra (xuất, chuyển trong cùng kho, điều chỉnh giảm) có thêm phần **Chọn seri đang trong kho**: bày các seri còn trong kho của đúng công ty, kho trên phiếu và đúng mã, thương hiệu trên dòng, kèm lô và kho con. Người lập đã chọn lô thì chỉ bày seri của lô đó; lô máy chọn thì bày mọi lô, vì lô đổi theo seri. Đánh dấu là thêm vào danh sách, bỏ dấu là bỏ ra; có ô tìm theo đầu số và nút chọn cả các số đang hiện. Mỗi lần hiện tối đa 200 số, nhiều hơn thì ghi rõ tổng để người dùng tìm tiếp. Dán, quét, gõ dải số vẫn dùng như cũ. Người không có quyền xem tồn và phiếu nhập không có phần này.
 Mã nguồn: `frontend-v2/src/modules/inventory/components/serial-stock-picker.tsx`, `serial-input-dialog.tsx`, `stock-doc-serial-cell.tsx`, `stock-doc-line-fields.tsx`
-Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 37 tệp, 503 bài đạt.
-Còn lại: đường tra seri của máy chủ (cụm 9) chưa có, tới lúc đó hộp ghi **Chưa tra được sổ seri** và vẫn gõ được; chưa soát trên trình duyệt.
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 37 tệp, 505 bài đạt.
+Còn lại: soát trên trình duyệt sau khi dựng dev với đường tra seri của máy chủ.
 
 ---
 

@@ -18,7 +18,7 @@ const PICK_PAGE_SIZE = 200
 /** Khóa dòng tồn mà dòng phiếu lấy hàng ra. Không gửi tình trạng: máy chủ đặt theo ngăn của phiếu, dòng nháp chưa chắc đúng. */
 export type SerialStockKey = Pick<
   StockSerialListParams,
-  'product_id' | 'warehouse_id' | 'brand_id' | 'lot_id' | 'owner_type' | 'owner_id'
+  'company_id' | 'product_id' | 'warehouse_id' | 'brand_id' | 'lot_id' | 'owner_type' | 'owner_id'
 >
 
 interface SerialStockPickerProps {

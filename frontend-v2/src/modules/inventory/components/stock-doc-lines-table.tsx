@@ -54,6 +54,8 @@ interface StockDocLinesTableProps {
   routes?: ReadonlyMap<string, ReceiptRouteLine>
   /** Kho bên giao của phiếu, cho hộp chọn lô (thiết kế lô 08 mục 3.3). */
   lotWarehouseId?: number | null
+  /** Công ty của phiếu, cho hộp chọn seri. */
+  stockCompanyId?: number | null
   /** Người xem có `stock.read`: hộp chọn lô hiện số còn. */
   canSeeStock?: boolean
   /** Đối tác (nhà cung cấp) của phiếu: nơi làm ra của lô tạo ở dòng nhập. */
@@ -101,6 +103,7 @@ export function StockDocLinesTable({
   serialsOff = false,
   routes,
   lotWarehouseId = null,
+  stockCompanyId = null,
   canSeeStock = false,
   lotSupplierId = null,
 }: StockDocLinesTableProps) {
@@ -165,6 +168,7 @@ export function StockDocLinesTable({
       route: routes?.get(line.key),
       routing: routes !== undefined,
       lotWarehouseId,
+      stockCompanyId,
       canSeeStock,
       lotSupplierId,
       entryOpen: isLineEntryOpen(line, entryOpen.has(line.key)),

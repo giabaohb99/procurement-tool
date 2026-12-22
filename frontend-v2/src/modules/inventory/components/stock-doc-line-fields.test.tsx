@@ -519,7 +519,7 @@ describe('serial cell on a doc line', () => {
 
 /** Hộp chọn seri đang trong kho (thiết kế 08 mục 3.6, hợp đồng seri mục 4). */
 describe('picking serials in stock for an outgoing line', () => {
-  const line = emptyLine({ id: 3, product_id: 7, product_code: 'VT01', qty: 2, brand_id: 4, lot_id: 9, serial_nos: ['sn-1'] })
+  const line = emptyLine({ id: 3, product_id: 7, product_code: 'VT01', qty: 2, brand_id: 4, lot_id: 9, lot_source: LOT_SOURCE.USER, serial_nos: ['sn-1'] })
   const row = (id: number, serial: string) => ({
     id, serial_no: serial, status: 1, lot_no: 'L01', site_name: 'Kho A', warehouse_name: 'Dùng được',
   })
@@ -543,6 +543,7 @@ describe('picking serials in stock for an outgoing line', () => {
       onCloseEntry: vi.fn(),
       update,
       lotWarehouseId: 5,
+      stockCompanyId: 2,
       canSeeStock,
     }
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -555,16 +556,17 @@ describe('picking serials in stock for an outgoing line', () => {
     await openBox()
     await screen.findByLabelText('Chọn seri SN-2')
     expect(serialCalls()[0][1]).toMatchObject({
-      params: { product_id: 7, warehouse_id: 5, brand_id: 4, lot_id: 9, owner_type: line.owner_type, owner_id: 0, status: 1, page: 1, page_size: 200 },
+      params: { company_id: 2, product_id: 7, warehouse_id: 5, brand_id: 4, lot_id: 9, owner_type: line.owner_type, owner_id: 0, status: 1, page: 1, page_size: 200 },
     })
     expect(screen.getByText(/Đang hiện 3 trong 350 seri/)).toBeInTheDocument()
   })
 
   it.each([
-    ['any lot while nobody picked one', LOT_SOURCE.NONE, undefined],
-    ['goods without lot once the user picked Không lô', LOT_SOURCE.USER, 0],
-  ])('asks for unbranded goods and %s', async (_name, lot_source, lotId) => {
-    await openBox({ used: { ...line, brand_id: null, lot_id: null, lot_source } })
+    ['any lot while nobody picked one', LOT_SOURCE.NONE, null, undefined],
+    ['any lot when the machine picked the lot (T3: the lot follows the serials)', LOT_SOURCE.AUTO, 9, undefined],
+    ['goods without lot once the user picked Không lô', LOT_SOURCE.USER, null, 0],
+  ])('asks for unbranded goods and %s', async (_name, lot_source, lot_id, lotId) => {
+    await openBox({ used: { ...line, brand_id: null, lot_id, lot_source } })
     await screen.findByLabelText('Chọn seri SN-2')
     const params = (serialCalls()[0][1] as { params: Record<string, unknown> }).params
     expect(params.brand_id).toBe(0)

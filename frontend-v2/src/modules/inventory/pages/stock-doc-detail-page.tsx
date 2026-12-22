@@ -1359,6 +1359,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             serialsOff={serialsOff}
             routes={shownRoutes}
             lotWarehouseId={header.warehouse_id}
+            stockCompanyId={header.company_id}
             canSeeStock={can('stock', 'read')}
             lotSupplierId={header.partner_id}
           />
@@ -1431,6 +1432,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         hideBook={hideBook}
         hideMoney={hideMoney}
         lotWarehouseId={header.warehouse_id}
+        stockCompanyId={header.company_id}
         canSeeStock={can('stock', 'read')}
             lotSupplierId={header.partner_id}
         routeBySite={routeBySite}
