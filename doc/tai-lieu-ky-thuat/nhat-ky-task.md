@@ -25438,3 +25438,14 @@ Kiểm: bài C1 đỏ trước khi sửa, xanh sau; bài cụm C và kiểm kê 
 Mã nguồn: frontend-v2/src/modules/inventory/components/stock-lot-picker.review.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: vitest phân hệ kho 81 tệp 1088 đạt + 1 bài chờ sửa; typecheck 0; eslint 0; bài máy chủ cụm C, D 34 đạt.
 
+## bao-CR-810-ra-giao-dien-seri | Rà độc lập giao diện seri phần 1, 2 và kiểm lại D1
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà giao diện seri Agent 2 đã đẩy (93e1940cd hộp nhập seri và Ghi lần nhận; 990247365 màn Số seri và lịch sử) đối chiếu hợp đồng seri mục 8; kiểm lại D1 sau khi Agent 5 sửa (d30071892). Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 9 đến 11.
+- D1 đạt: hộp chọn lô gửi nơi làm ra là đối tác của phiếu, gợi ý ở dòng nhập lọc theo nhà cung cấp đó.
+- Giao diện seri phần 1, 2 khớp hợp đồng, không lỗi chặn; bốn điểm nhỏ S1 đến S4 (trần 5.000 khi gộp seri phần không lô, seri phần không lô khi lô đã phủ đủ, dán lúc lỗi mạng không sinh dải, link phiếu ngoài phạm vi trong lịch sử).
+- Chưa bấm thử thật vì máy chủ seri cụm 6–7, 9 chưa đẩy.
+Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: vitest 7 tệp seri và nhận hàng 98 đạt; hai tệp bài ô chọn lô 7 đạt; typecheck 0.
