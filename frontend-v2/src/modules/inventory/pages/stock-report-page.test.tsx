@@ -115,6 +115,8 @@ describe('StockReportPage', () => {
       //  Hai ngày bằng mặc định: không gửi, máy chủ tự tính (tab mở qua nửa đêm không gửi ngày cũ).
       params: { warehouse_id: 3, product_id: 41, page: 1, page_size: 50 },
     })
+    //  Sổ giao dịch cũng là một báo cáo: có lối về Tổng quan như mọi mẫu (soát dev 22/12).
+    expect(screen.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute('href', '/inventory/reports')
     expect(screen.getByText('-12,5')).toBeInTheDocument()
     expect(screen.getByText('Số âm là xuất ra.')).toBeInTheDocument()
     expect(screen.getByText('Cộng trong kỳ')).toBeInTheDocument()

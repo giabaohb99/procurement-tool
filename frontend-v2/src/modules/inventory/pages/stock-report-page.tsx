@@ -54,14 +54,12 @@ function StockReportView({ code }: { code: string }) {
         description={description ? <span className="max-md:hidden">{description}</span> : undefined}
         actions={
           <>
-            {!view.isLedger && (
-              <Button asChild type="button" variant="outline">
-                <Link to={appRoutes.inventory.stockReports}>
-                  <ArrowLeft className="size-4" />
-                  <span className="max-md:sr-only">Tổng quan</span>
-                </Link>
-              </Button>
-            )}
+            <Button asChild type="button" variant="outline">
+              <Link to={appRoutes.inventory.stockReports}>
+                <ArrowLeft className="size-4" />
+                <span className="max-md:sr-only">Tổng quan</span>
+              </Link>
+            </Button>
             <StockReportPicker currentCode={code} />
             <StockReportExportButton view={view} />
           </>

@@ -113,7 +113,6 @@ export function useStockReportView(code: string, { paramPrefix = '', fixedWareho
     code,
     meta,
     title,
-    isLedger,
     filters,
     values,
     filtering,
