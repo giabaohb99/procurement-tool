@@ -2,7 +2,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   Ban,
   CheckCheck,
-  CircleAlert,
   ClipboardList,
   Copy,
   FileSearch,
@@ -14,7 +13,6 @@ import {
   ThumbsDown,
   ThumbsUp,
   Trash2,
-  TriangleAlert,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -59,6 +57,7 @@ import { formatMoney } from '@/shared/utils/format-money'
 import { readBlockedResult } from '../api/stock-api'
 import { StockCancelDialog } from '../components/stock-cancel-dialog'
 import { StockConfirmDialog } from '../components/stock-confirm-dialog'
+import { StockIssueList } from '../components/stock-issue-list'
 import { StockDocLineDialog } from '../components/stock-doc-line-dialog'
 import { StockDocLinesTable } from '../components/stock-doc-lines-table'
 import { PoLinePickerDialog } from '../components/po-line-picker-dialog'
@@ -1695,30 +1694,10 @@ function EmployeeField({
 }
 
 function PreviewIssues({ preview }: { preview: StockPreviewResult }) {
-  const blocked = hasBlockingErrors(preview)
   return (
-    <div
-      role="status"
-      className={cn(
-        'space-y-1.5 rounded-lg border px-4 py-3 text-sm',
-        blocked
-          ? 'border-destructive/40 bg-red-50 text-destructive dark:bg-red-950'
-          : 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-      )}
-    >
-      {[...preview.errors, ...preview.warnings].map((issue, index) => (
-        <div key={`${issue.rule}-${index}`} className="flex gap-2">
-          {index < preview.errors.length ? (
-            <CircleAlert className="mt-0.5 size-4 shrink-0" />
-          ) : (
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-          )}
-          <span>
-            {issue.line_no ? <span className="font-semibold">Dòng {issue.line_no}: </span> : null}
-            {issue.message}
-          </span>
-        </div>
-      ))}
+    <div role="status" className="space-y-2">
+      <StockIssueList issues={preview.errors} tone="error" />
+      <StockIssueList issues={preview.warnings} tone="warning" />
     </div>
   )
 }

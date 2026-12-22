@@ -113,6 +113,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## PHIEU-3 | bao-CR-810 kho: form phiếu kho nói đúng cách chia lô khi có seri, tách khung lỗi và cảnh báo, tiêu đề cột đủ chỗ
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Dưới nút seri của dòng lấy hàng ra và trong hộp nhập seri nay ghi: seri đã có lô thì lấy lô của seri, phần còn lại máy chia lô theo hạn dùng, đúng luật mới. Khung kiểm phiếu tách hai khung: lỗi chặn màu đỏ, cảnh báo màu cam; trước đây cảnh báo nằm chung khung đỏ nên đọc như cũng chặn. Tiêu đề Tình trạng hàng, Giá một đơn vị giao dịch và Hành động của bảng dòng hàng không còn bị cắt.
+
+Mã nguồn: `components/stock-doc-serial-cell.tsx`, `components/serial-input-dialog.tsx`, `components/stock-issue-list.tsx`, `components/stock-doc-line-fields.tsx`, `components/stock-doc-lines-table.tsx`, `pages/stock-doc-detail-page.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: tsc 0 lỗi, bài kiểm phân hệ Kho đạt; đo tiêu đề cột của bốn loại phiếu ở 1440 và 1024, không tiêu đề nào bị cắt. Chưa xem trên dev.
+
+---
+
 ## LOC-KHO-2 | bao-CR-810 kho: Phiếu kho và chi tiết mã hàng dùng ô lọc Kho chung
 - status: xong
 - date: 2026-12-22

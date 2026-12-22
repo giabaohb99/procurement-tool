@@ -8,10 +8,10 @@ import type { SerialStockKey } from './serial-stock-picker'
 import { SerialSummary } from './serial-summary'
 
 /**
- * P1 hợp đồng seri: dòng lấy hàng ra có seri thì máy không tự chọn lô theo hạn; lô lấy theo sổ seri khi mọi seri cùng một lô,
- * seri thuộc nhiều lô thì máy tách dòng theo lô của seri.
+ * P1 hợp đồng seri (bản sửa 22/12/2026): dòng lấy hàng ra chưa chọn lô mà có seri thì phần có seri lấy lô của seri; phần còn lại,
+ * kể cả seri chưa có trong sổ, máy chia lô theo hạn như dòng không ghi seri. Câu này hiện dưới nút và trong hộp nhập seri.
  */
-export const SERIAL_LOT_NOTE = 'Dòng có seri: máy không chọn lô theo hạn, lấy lô theo seri.'
+export const SERIAL_LOT_NOTE = 'Seri đã có lô thì lấy lô của seri; phần còn lại máy chia lô theo hạn dùng.'
 
 /**
  * T1 bản rà ô seri (A1 chốt 22/12/2026): chuyển hai bước (phiếu gửi, phiếu nhận) chưa ghi seri ở bản cơ bản (plan seri 0.5 mục
@@ -80,6 +80,7 @@ export function StockDocSerialCell({
           value={serials}
           showLocation={!outbound}
           stock={stock}
+          note={outbound && noLot ? SERIAL_LOT_NOTE : undefined}
           onSave={onSave}
         />
       )}

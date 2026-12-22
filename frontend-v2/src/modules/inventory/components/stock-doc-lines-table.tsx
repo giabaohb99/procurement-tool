@@ -67,11 +67,11 @@ interface StockDocLinesTableProps {
  * bằng `useMemo`) nên làm rơi `serials`, `postedCost`, `editable`; cột Số seri và Đơn giá không bao giờ hiện (A1 soát dev
  * 22/12/2026).
  */
-function buildTableColumns(layout: StockDocLineLayout, editable: boolean): LinesTableColumn[] {
+function buildTableColumns(layout: StockDocLineLayout): LinesTableColumn[] {
   return [
     { key: 'no', header: '#', width: 52, minWidth: 44, hideable: false, defaultPinned: true, align: 'center' },
     ...buildStockDocLineColumns(layout).map(withHeaderHint),
-    { key: 'actions', header: 'Hành động', width: editable ? 96 : 64, align: 'center', hideable: false },
+    { key: 'actions', header: 'Hành động', width: 96, minWidth: 92, align: 'center', hideable: false },
   ]
 }
 
@@ -115,7 +115,7 @@ export function StockDocLinesTable({
 
   const { receipt } = layout
   const routed = Boolean(layout.routeBySite)
-  const columns = buildTableColumns(layout, editable)
+  const columns = buildTableColumns(layout)
 
   const update = (index: number, patch: Partial<StockDocLineDraft>) =>
     onChange(lines.map((line, i) => (i === index ? { ...line, ...patch } : line)))
