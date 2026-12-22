@@ -17,6 +17,7 @@ from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
 from .model import StockDoc, StockDocLine, StockLot, StockSerial, StockSerialLine
+from .serial_service import normalize_serial
 from .warehouse_tree import load_tree
 
 ENTITY = "stock"
@@ -50,7 +51,7 @@ def list_serials(db: Session, user, *, page: int, page_size: int, q: str = "", w
     """`q`: đúng số hoặc đầu chuỗi (dùng được chỉ mục). `brand_id`, `lot_id` bằng 0 là dòng chưa có thương hiệu, không lô.
     `warehouse_id` là kho vật lý hay Kho tổng thì gồm mọi kho bên dưới. Seri *Chưa nhập* chỉ hiện khi lọc đúng trạng thái đó."""
     query = _scoped(db, user)
-    q = (q or "").strip()
+    q = normalize_serial(q)
     if q:
         query = query.filter(StockSerial.serial_no.like(_escape_like(q) + "%", escape="\\"))
     if warehouse_id is not None:

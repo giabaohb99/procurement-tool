@@ -24,7 +24,6 @@ def test_ky_tu_an_o_so_da_co_trong_so(mysql):  # noqa: F811
         assert db.query(StockSerial).count() == 1
 
 
-@pytest.mark.xfail(strict=True, reason="V3: ký tự ẩn không bị cắt khi chuẩn hóa seri")
 def test_ky_tu_an_hai_dang_cua_mot_so_trong_mot_phieu(mysql):  # noqa: F811
     from app.modules.stock.model import StockSerial
 
@@ -35,7 +34,6 @@ def test_ky_tu_an_hai_dang_cua_mot_so_trong_mot_phieu(mysql):  # noqa: F811
         assert db.query(StockSerial).count() == 1
 
 
-@pytest.mark.xfail(strict=True, reason="V3: ký tự ẩn không bị cắt khi chuẩn hóa seri")
 def test_ky_tu_an_hai_dang_cua_mot_so_o_hai_dong(mysql):  # noqa: F811
     from app.modules.stock.model import StockDocLine, StockSerial, StockSerialLine
 

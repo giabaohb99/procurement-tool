@@ -113,6 +113,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-seri-sua-sau-ra | Seri: sửa tám điểm sau khi rà máy chủ cụm 8, 9
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa theo biên bản `261221-ra-ma-lo-cum-a-b.md` mục 16, 17. (V1) Ghi một seri không còn làm phiếu đủ tồn bị chặn: mỗi lô chỉ lấy đúng số seri của nó, phần còn lại chia theo hạn. (V2) Sửa số nhận rồi hủy phiếu xuất thì seri về *Trong kho*, trước đây về *Chưa nhập*. (V3) Bỏ ký tự ẩn khi chép từ web, trước đây xác nhận báo 409 mãi. (V4) *Thực xuất* giảm xuống dưới số seri thì nhắc. (V5) Hủy lần nhận và hủy cả nhóm phiếu trả cảnh báo seri đã đi tiếp. (V6) Xóa hết seri thì máy chọn lại lô theo hạn. (W1) Chữ dán có dấu phẩy thì giữ khoảng trắng trong số seri. (W2) Ô seri dạng số quá 15 chữ số thì cả dòng không nạp, kèm cách sửa tệp. Kèm hạn dùng của lô ở dữ liệu trang in. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/lot_service.py, serial_service.py, serial_posting.py, posting_service.py, doc_service.py, opening_import.py, print_service.py; backend/app/modules/goods_receipt/receiving_service.py; backend/scripts/import_stock_opening.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
+
+---
+
 ## bao-CR-810-m1-tien-trong-ky | Kho: Tiền trong kỳ của chi tiết mã trừ phiếu hủy đúng cột của phiếu gốc
 - status: xong
 - date: 2026-12-22

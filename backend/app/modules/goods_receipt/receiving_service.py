@@ -562,11 +562,12 @@ def _check_receipt_input(db: Session, access: Access, view: PoView, item: POItem
         raise HTTPException(400, "Ngày nhận không được ở tương lai")
 
 
-def record_receipt(db: Session, user, po_id: int, data) -> dict:
+def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int | None = None) -> dict:
     """Ghi một lần nhận. Trả {delivery_id, doc_id, doc_no, posted, warnings, sync_errors}; lỗi chặn của hàm xác nhận: 400 kèm
-    danh sách, phiếu nháp nằm lại (*Thử ghi lại sổ kho* xác nhận tiếp)."""
+    danh sách, phiếu nháp nằm lại (*Thử ghi lại sổ kho* xác nhận tiếp). `corrects_doc_id`: phiếu cũ đã hủy của *Sửa số nhận*."""
     from app.modules.purchase_order.delivery_service import recompute_effects
     from app.modules.purchase_order.edit_service import after_receipt_saved
+    from app.modules.stock import serial_posting
 
     access = load_access(db, user)
     view = _lock_view(db, access, po_id)
@@ -672,6 +673,8 @@ def record_receipt(db: Session, user, po_id: int, data) -> dict:
         sync_errors = po_receipt_sync.sync_po(db, po.id, user.id)
         return {"delivery_id": delivery_id, "doc_id": doc_id, "doc_no": doc_code, "posted": False, "warnings": warnings,
                 "errors": _issue_texts(db, user, doc_id, result.errors), "sync_errors": sync_errors}
+    if corrects_doc_id:
+        serial_posting.carry_moved_serials(db, corrects_doc_id, doc_id, user.id)
     db.commit()                                     # bước 3: phiếu đã xác nhận, ĐMH đã cộng số
     _start_review(db, doc_id, user.id)
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
@@ -831,7 +834,8 @@ def _receipt_doc(db: Session, doc_id: int) -> StockDoc:
 
 
 def cancel_receipt(db: Session, user, doc_id: int, reason: str) -> dict:
-    """Hủy lần nhận: phiếu nhập mã 1 hoặc 2 của kho mình (hoặc đơn trong phạm vi ghi); ĐMH trừ lại cùng giao dịch."""
+    """Hủy lần nhận: phiếu nhập mã 1 hoặc 2 của kho mình (hoặc đơn trong phạm vi ghi); ĐMH trừ lại cùng giao dịch. Trả
+    {doc_id, reversal_no, warnings}: `warnings` nêu seri đã đi tiếp bằng phiếu sau (V5)."""
     from app.modules.stock import posting_service
 
     reason = (reason or "").strip()
@@ -862,6 +866,7 @@ def cancel_receipt(db: Session, user, doc_id: int, reason: str) -> dict:
         db.rollback()
         raise HTTPException(400, _issue_texts(db, user, doc_id, result.errors[:1])[0] if result.errors else "Không hủy được lần nhận")
     reversal_no = result.doc.doc_no
+    warnings = _issue_texts(db, user, doc_id, result.warnings)
     db.commit()
     #  bao-CR-810 phase-02 mục 12.4 (bản rà duyệt C1): hủy lần nhận thì phiên đang chạy của phiếu đóng bằng hàm hệ thống.
     from app.modules.stock import approval_bridge
@@ -870,7 +875,7 @@ def cancel_receipt(db: Session, user, doc_id: int, reason: str) -> dict:
     po_receipt_sync.after_doc_saved(db, {po_id}, user.id)
     record(db, user.id, "purchase_order", po_id, "receive", f"Hủy lần nhận phiếu {code} bằng phiếu hủy {reversal_no}: {reason}",
            parent=(LOG_PARENT, int(delivery_id)))
-    return {"doc_id": doc_id, "reversal_no": reversal_no}
+    return {"doc_id": doc_id, "reversal_no": reversal_no, "warnings": list(dict.fromkeys(warnings))}
 
 
 def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None) -> dict:
@@ -927,7 +932,8 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
         raise HTTPException(400, "Số mới phải lớn hơn 0; muốn bỏ cả lần nhận thì bấm Hủy lần nhận")
     lot_rows = {r.id: r for r in db.query(StockLot).filter(StockLot.id.in_({ln.lot_id for ln in lines if ln.lot_id})).all()}
     #  Seri chép sang lần ghi mới theo từng dòng (hợp đồng seri mục 2, N2): dòng ghi 0 thì seri của dòng đó không chép.
-    #  Seri đã xuất hay chuyển đi sau lần nhận thì cũng không chép: sổ seri giữ chỗ mới.
+    #  Seri đã xuất hay chuyển đi sau lần nhận thì cũng không chép, chép là chúng lại *Trong kho*; phiếu mới xác nhận xong thì
+    #  `carry_moved_serials` nối vào mà không đổi chỗ đứng.
     moved = serial_service.moved_on_serials(db, doc_id)
     serials = {line_id: [s for s in values if serial_service.serial_key(s) not in moved]
                for line_id, values in serial_service.serials_by_line(db, [ln.id for ln in lines]).items()}
@@ -961,7 +967,7 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
     data = ReceiptIn(delivery_id=delivery_id, po_item_id=item.id, warehouse_code=warehouse.code, qty=qty, receipt_date=when,
                      entry_factor=factor, lots=new_lots or None, serial_nos=loose or None)
     try:
-        result = record_receipt(db, user, po_id, data)
+        result = record_receipt(db, user, po_id, data, corrects_doc_id=doc_id)
     except HTTPException as exc:
         raise HTTPException(400, f"Đã hủy lần nhận {code} nhưng chưa ghi được số mới: {exc.detail}. Ghi lại lần nhận cho "
                                  f"lần giao {delivery_no}") from None

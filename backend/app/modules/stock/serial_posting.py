@@ -9,6 +9,7 @@ Ba điều phải giữ khi sửa:
 - Trước khi đổi chỗ phải chụp `prev_snapshot`: hủy phiếu dựa vào đó để trả về.
 """
 from dataclasses import dataclass, field
+from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
@@ -65,9 +66,11 @@ def _read_serials(db: Session, product_id: int, serials: dict[str, str], *, lock
     return out
 
 
-def prepare(db: Session, doc: StockDoc, lines: list[StockDocLine], actor_id: int, *, lock: bool) -> SerialPlan:
+def prepare(db: Session, doc: StockDoc, lines: list[StockDocLine], actor_id: int, *, lock: bool,
+            on_doc: dict[int, Decimal] | None = None) -> SerialPlan:
     """Đọc seri của phiếu và tính cảnh báo. `lock=True` (xác nhận): khóa các dòng sổ seri, chèn số chưa có ở trạng thái *Chưa nhập*;
-    hai phiếu cùng chèn một số thì ném `IntegrityError` để nơi gọi làm lại. `lock=False` (xem trước): không ghi, không khóa."""
+    hai phiếu cùng chèn một số thì ném `IntegrityError` để nơi gọi làm lại. `lock=False` (xem trước): không ghi, không khóa.
+    `on_doc`: số trên phiếu của từng dòng trước khi ghi ô *Thực xuất* (V4)."""
     links = _load_links(db, lines)
     if not links:
         return SerialPlan()
@@ -95,7 +98,7 @@ def prepare(db: Session, doc: StockDoc, lines: list[StockDocLine], actor_id: int
             db.flush()
             rows.update({(product_id, serial_key(row.serial_no)): row for row in missing})
     plan = SerialPlan(links=links, rows=rows)
-    plan.warnings = _duplicate_warnings(links) + _place_warnings(db, doc, plan)
+    plan.warnings = _duplicate_warnings(links) + _place_warnings(db, doc, plan) + _short_warnings(links, on_doc or {})
     return plan
 
 
@@ -120,6 +123,23 @@ def _duplicate_warnings(links) -> list[Issue]:
     for numbers, serials in groups.items():
         text = [f"dòng {no}" for no in numbers]
         out.append(_warn(41, f"{_names(serials)} có ở {', '.join(text[:-1])} và {text[-1]}", numbers[-1]))
+    return out
+
+
+def _short_warnings(links, on_doc: dict[int, Decimal]) -> list[Issue]:
+    """V4: người xác nhận giảm *Thực xuất* xuống dưới số seri của dòng thì nhắc, vì sổ seri vẫn ghi đủ các số đó đã ra khỏi kho. Các
+    trường hợp số seri khác số lượng khác không nhắc (thiết kế 08 mục 7.1)."""
+    counts: dict[int, int] = {}
+    lines = {}
+    for line, _ in links:
+        counts[line.id] = counts.get(line.id, 0) + 1
+        lines[line.id] = line
+    out = []
+    for line_id, count in counts.items():
+        line = lines[line_id]
+        actual = Decimal(line.qty or 0)
+        if line_id in on_doc and actual < on_doc[line_id] and actual < count:
+            out.append(_warn(42, f"Dòng {line.line_no} thực xuất {actual.normalize():f} nhưng ghi {count} seri", line.line_no))
     return out
 
 
@@ -276,4 +296,48 @@ def _unwind(db: Session, rows: list[StockSerial], actor_id: int) -> None:
             row.updated_by = actor_id
             restored.append(row)
         pending = restored
+    db.flush()
+
+
+# ── Sửa số nhận ──────────────────────────────────────────────────────────────────────────────────────
+
+def carry_moved_serials(db: Session, old_doc_id: int, new_doc_id: int, actor_id: int) -> None:
+    """*Sửa số nhận* (hủy phiếu cũ, ghi phiếu mới; V2): seri đã đi tiếp bằng phiếu sau thì nối vào dòng cùng lô của phiếu mới mà không
+    đổi chỗ đứng, và ảnh chụp của phiếu sau trỏ sang phiếu mới. Nhờ vậy hủy phiếu sau thì seri về *Trong kho*, không về *Chưa nhập*.
+    Dòng cũ ghi về 0 (không còn dòng cùng lô) thì không nối. Gọi trong giao dịch xác nhận phiếu mới."""
+    from .posting_service import _line_key
+
+    new_doc = db.query(StockDoc).filter(StockDoc.id == new_doc_id).one()
+    old_lines = {ln.id: ln for ln in db.query(StockDocLine).filter(StockDocLine.doc_id == old_doc_id).all()}
+    new_lines: dict[int | None, StockDocLine] = {}
+    for line in db.query(StockDocLine).filter(StockDocLine.doc_id == new_doc_id).order_by(StockDocLine.line_no, StockDocLine.id):
+        new_lines.setdefault(line.lot_id, line)
+    links: dict[int, tuple[StockDocLine, StockSerialLine]] = {}
+    for line, link in _load_links(db, sorted(old_lines.values(), key=lambda x: (x.line_no or 0, x.id))):
+        if link.serial_id is not None:
+            links.setdefault(link.serial_id, (line, link))      # một số ghi ở hai dòng: ảnh chụp của dòng đầu mới là trước phiếu
+    taken = {i for (i,) in db.query(StockSerialLine.serial_id).join(StockDocLine, StockDocLine.id == StockSerialLine.doc_line_id)
+             .filter(StockDocLine.doc_id == new_doc_id, StockSerialLine.serial_id.isnot(None))}
+    ids = sorted(i for i, (line, _) in links.items() if i not in taken and line.lot_id in new_lines)
+    for start in range(0, len(ids), _CHUNK):
+        chunk = ids[start:start + _CHUNK]
+        #  Khóa sổ seri rồi mới đọc ảnh chụp: phiếu sau đang bị hủy cùng lúc thì chờ nhau ở đây.
+        db.query(StockSerial.id).filter(StockSerial.id.in_(chunk)).order_by(StockSerial.product_id, StockSerial.serial_no) \
+            .with_for_update().all()
+        later = (db.query(StockSerialLine).filter(StockSerialLine.serial_id.in_(chunk), StockSerialLine.prev_snapshot.isnot(None))
+                 .with_for_update(read=True).populate_existing().all())
+        for after in later:
+            if after.doc_line_id in old_lines or after.prev_snapshot.get("last_doc_line_id") not in old_lines:
+                continue
+            old_line, old_link = links[after.serial_id]
+            line = new_lines[old_line.lot_id]
+            key = _line_key(new_doc, line)
+            after.prev_snapshot = {**after.prev_snapshot, "status": _IN_STOCK, "company_id": key.company_id, "lot_id": key.lot_id,
+                                   **{name: getattr(key, name) for name in _PLACE}, "last_doc_id": new_doc.id,
+                                   "last_doc_line_id": line.id, "last_partner_id": new_doc.partner_id}
+            if after.serial_id in taken:
+                continue
+            taken.add(after.serial_id)
+            db.add(StockSerialLine(doc_line_id=line.id, serial_no=old_link.serial_no, serial_id=after.serial_id,
+                                   prev_snapshot=old_link.prev_snapshot, created_by=actor_id, updated_by=actor_id))
     db.flush()
