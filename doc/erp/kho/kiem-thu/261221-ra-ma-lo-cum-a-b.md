@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.19 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.20 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -24,6 +24,7 @@ Bản 0.19 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không ph�
 17. [Máy chủ seri cụm 9: tra seri, lịch sử, nạp tồn đầu kỳ](#17-máy-chủ-seri-cụm-9-tra-seri-lịch-sử-nạp-tồn-đầu-kỳ)
 18. [Kiểm lại M1 và giao diện chọn seri](#18-kiểm-lại-m1-và-giao-diện-chọn-seri)
 19. [Bản in phiếu kho có số lô, hạn dùng](#19-bản-in-phiếu-kho-có-số-lô-hạn-dùng)
+20. [Kiểm lại V1 đến V6, W1, W2, P1 đến P3, M2](#20-kiểm-lại-v1-đến-v6-w1-w2-p1-đến-p3-m2)
 
 ## 1. Phạm vi và cách rà
 
@@ -545,6 +546,8 @@ Rà 22/12 trên erp-v2 67bd3dce7. Chỉ rà, chưa sửa mã.
 
 ### Cụm 8 (4bbf2931d): phần ghi sổ ĐẠT, cần sửa V1 đến V5
 
+Đã sửa, kết quả kiểm lại ở mục 20.
+
 **Đã chạy, đúng:**
 
 | Chuỗi | Kết quả |
@@ -585,7 +588,7 @@ cần `CR810_MYSQL=1`). Sửa xong bỏ dấu.
 
 ## 17. Máy chủ seri cụm 9: tra seri, lịch sử, nạp tồn đầu kỳ
 
-Rà 22/12, commit a81c2b4b0. **Tra seri và lịch sử: ĐẠT. Nạp tồn đầu kỳ: cần sửa W1, W2 trước khi nạp tệp thật có cột Số seri.**
+Rà 22/12, commit a81c2b4b0. **Tra seri và lịch sử: ĐẠT. Nạp tồn đầu kỳ: cần sửa W1, W2 trước khi nạp tệp thật có cột Số seri** (đã sửa, xem mục 20).
 
 **Phạm vi quyền (chạy qua đường API):**
 
@@ -634,7 +637,7 @@ Lưu ý, không phải lỗi: hủy phiếu nhập lấy hàng ra theo **bình q
 giá 10, rồi hủy lúc bình quân là 12: *Nhập vào* còn 800 - 600 = 200, không về 0. Câu trong bài hướng dẫn (*không còn 475.000 đ đó*) đúng khi
 các lần nhập cùng giá; nên thêm một câu cho trường hợp khác giá.
 
-### M2. Người chỉ thấy một kho, không chọn kho: hàng chuyển đi không vào cột xuất (cần sửa, không gấp)
+### M2. Người chỉ thấy một kho, không chọn kho: hàng chuyển đi không vào cột xuất (đã sửa, ĐẠT, xem mục 20)
 
 `_internal_doc_ids` coi mọi phiếu chuyển là nội bộ khi không chọn kho, kể cả khi người xem chỉ thấy một đầu. Thủ kho Kho thương mại nhập 200
 giá 10, chuyển đi 80:
@@ -682,7 +685,7 @@ Còn lại ở X2, chấp nhận: kho cũ có nhiều ngăn cùng loại thì v�
 
 ## 19. Bản in phiếu kho có số lô, hạn dùng
 
-Rà 22/12, commit cea41b1d5. **Đúng cột, không lộ giá. Cần sửa P1 (hạn dùng chưa in ra được) và P2 (tràn lề phải); P3 nên sửa cùng lúc.**
+Rà 22/12, commit cea41b1d5. **Đúng cột, không lộ giá. Cần sửa P1 (hạn dùng chưa in ra được) và P2 (tràn lề phải); P3 nên sửa cùng lúc.** Đã sửa cả ba, xem mục 20.
 
 | Yêu cầu | Kết quả |
 |---|---|
@@ -707,3 +710,34 @@ Tiêu đề bảng lặp lại ở mỗi trang: đạt.
 
 **Bài:** `test_kho_ra_ban_in_lo_cr810.py` năm ca (P1 đánh `xfail(strict=True)`). P2, P3 không viết được bài tự động vì bộ kiểm giao diện không dựng khổ giấy; sửa xong
 phải in thử lại. Chưa in ra máy in thật.
+
+## 20. Kiểm lại V1 đến V6, W1, W2, P1 đến P3, M2
+
+Rà 22/12, nền 63bb079f6: 9a35598fa, 90cf63cd6 (máy chủ seri), 406f11636 (bản in), 63f56c9a8 (Tiền trong kỳ). **Còn ba việc: Y1 cần sửa trước
+khi cho dùng thử rộng, Y2 nên sửa cùng đợt, Y3 nhỏ.** Phần còn lại ĐẠT.
+
+| Điểm | Kết quả |
+|---|---|
+| V1, và quy tắc mới *seri lạ toàn bộ thì chia theo hạn* | ĐẠT, trừ ca Y2. Lưu đi lưu lại, đổi thứ tự, bớt, thêm seri: tổng số không đổi; hai dòng cùng lô không lấy trùng hàng; phiếu chuyển có lô nhận theo lô đi; thiếu hàng thật vẫn bị luật 7 chặn |
+| V2 | ĐẠT: lần nhận hai lô; chuyển rồi xuất rồi hủy ngược; có phiếu xuất đã hủy từ trước. Seri về đúng kho, đúng lô, trỏ phiếu nhận mới |
+| V3 | ĐẠT trên MySQL thật |
+| V4 | Máy chủ ĐẠT, cả đơn vị giao dịch và phiếu chuyển: chưa đọc cảnh báo thì chưa ghi sổ. **Giao diện chưa đạt, xem Y1** |
+| V5 | ĐẠT. Phần giao diện của hủy lần nhận hàng mới đọc mã, chưa có bài kiểm |
+| V6 | ĐẠT; người đã chọn lô thì giữ |
+| W1, W2 | ĐẠT, trừ ca Y3 |
+| P1 | ĐẠT, điều phối đã thấy hạn dùng trên bản in ở dev |
+| P2 | ĐẠT 23 trên 24 tờ. Tờ nhập mẫu 6 đủ lô, đổi thương hiệu, có giá (16 cột) còn lấn lề 2 đến 3 mm khi tổng số từ hàng triệu; cách mép giấy hơn 8 mm nên không mất chữ. Chấp nhận |
+| P3 | ĐẠT: 79 trang có bảng, không dòng nào, khối ký nào bị cắt đôi |
+| M2 | ĐẠT, đóng |
+| Khóa khi hai người nhận hai chuyến (c03dc6dee) | ĐẠT trên MySQL, không lần nào kẹt khóa |
+
+**Cần sửa:**
+
+| # | Ca | Hiện nay | Đề nghị |
+|---|---|---|---|
+| Y1 (Agent 2) | Dòng 4 seri, hộp xác nhận gõ *Thực xuất* 3 rồi bấm *Đồng ý xác nhận* | **Ghi sổ luôn ở lần bấm đầu**, câu *Dòng 1 thực xuất 3 nhưng ghi 4 seri* không bao giờ hiện: hộp gửi `acknowledged: true` ngay, trong khi cảnh báo này chỉ có sau khi máy chủ biết số mới | Hiện câu nhắc ngay dưới dòng lúc gõ (cạnh *Bốc thiếu 1*), so với số seri của dòng. Hoặc: có sửa *Thực xuất* thì lần đầu gửi `acknowledged: false`, có cảnh báo thì hiện rồi mới cho bấm lần nữa |
+| Y2 (Agent 5) | Lô A đã xuất hết bằng phiếu không ghi seri, sổ seri vẫn ghi A1 ở lô A. Lô B còn 15; xuất 5 có quét A1 | Máy ép 1 cái vào lô A, luật 7 **chặn**: *tồn 0, cần 1*. Không quét seri thì phiếu qua. Seri là tùy chọn nên ca này sẽ gặp thường | Lô của seri không còn hàng ở ngăn mà ngăn còn đủ hàng ở lô khác thì chia theo hạn, luật 42 nhắc khác lô |
+| Y3 (Agent 5, nhỏ) | Tệp tồn đầu kỳ có ô seri dạng số `24001.0` (như tệp xuất từ Google Sheets) | Seri thành *24001.0* | Số nguyên thì bỏ phần *.0* |
+
+**Bài:** `test_kho_seri_ra_ma_v_cr810.py` (Y2, Y3 đánh `xfail(strict=True)`); `stock-doc-detail-page.test.tsx` thêm ca Y1 (`it.fails`, đã thử sửa tạm một
+dòng thì ca này đạt). Sửa xong bỏ dấu.
