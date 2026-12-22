@@ -207,5 +207,5 @@ export function formatCompactMoney(value: number | null | undefined): string {
     n.toLocaleString('vi-VN', { maximumFractionDigits: digits, minimumFractionDigits: 0 })
   if (abs >= BILLION) return `${fmt(num / BILLION, 2)} tỷ`
   if (abs >= MILLION) return `${fmt(num / MILLION, 1)} triệu`
-  return fmt(num, 0)
+  return `${fmt(num, 0)} đ`
 }

@@ -32,6 +32,7 @@ import {
   TOTAL_CELL_CLASS,
   TwoLineHeader,
 } from '../components/stock-matrix-cells'
+import { estimateHeaderWidth } from '../utils/header-width'
 import { centerHeaders } from '../utils/stock-matrix'
 import { ItemRoleBadge } from '../components/item-role-badge'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
@@ -225,7 +226,7 @@ export function StockLookupPage() {
     {
       id: 'short',
       value: String(kpi?.short_items ?? 0),
-      label: mode === 'item' ? 'Mã dưới mức tối thiểu' : 'Mã dưới mức tối thiểu (đếm theo từng kho)',
+      label: mode === 'item' ? 'Mã dưới mức tối thiểu của kho tổng' : 'Mã dưới mức tối thiểu (đếm theo từng kho)',
       tone: 'bad' as const,
     },
   ]
@@ -260,7 +261,7 @@ export function StockLookupPage() {
     <PageContainer>
       <PageHeader
         title="Tồn kho"
-        description="Tra cứu tồn và giá trị theo mã, theo kho, theo ngăn Lỗi, Chờ hủy, Giữ hộ. Đang vận chuyển tạm để chung ở đây, sau sẽ tách màn riêng."
+        description="Tra cứu tồn và giá trị theo mã, theo kho, theo ngăn Lỗi, Chờ hủy, Giữ hộ."
         actions={
           <Button type="button" variant="outline" size="sm" onClick={() => setFull((v) => !v)}>
             {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -440,7 +441,7 @@ function buildItemColumns(canSeeValue: boolean, canSeeIncoming: boolean): DataTa
   ): DataTableColumn<LookupItemRow> => ({
     key,
     header,
-    width: 110,
+    width: Math.max(110, estimateHeaderWidth(header, false)),
     align: 'right',
     cell: (r) => <QtyCell value={r[key] as never} className={className} />,
   })
@@ -464,7 +465,7 @@ function buildItemColumns(canSeeValue: boolean, canSeeIncoming: boolean): DataTa
     //  bao-CR-810 rút gọn kho con: cột *Nhóm hàng* cũ đổi tên Phân loại, thêm Loại mã.
     { key: 'item_role', header: 'Loại mã', width: 130, cell: (r) => <ItemRoleBadge role={r.item_role} /> },
     { key: 'group_name', header: 'Phân loại hàng', width: 120, cell: (r) => r.group_name ?? '' },
-    { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: (r) => formatBrandName(r.brand_name) },
+    { key: 'brand_name', header: 'Thương hiệu', width: 155, cell: (r) => formatBrandName(r.brand_name) },
     { key: 'unit_name', header: 'ĐVT', width: 70, cell: (r) => r.unit_name ?? '' },
     qty('usable_qty', 'Dùng được'),
     qty('defect_qty', 'Lỗi', BAD_CELL_CLASS),

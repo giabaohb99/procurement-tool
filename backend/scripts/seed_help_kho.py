@@ -540,7 +540,7 @@ TREE["children"].extend([
 <h2>Màn Kho tổng</h2>
 <p>Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàng lỗi và hàng chờ kiểm vẫn tính; ngăn Chờ hủy và Giữ hộ không tính. <strong>ĐMH đang về</strong> chỉ ghi để theo dõi, chưa cộng.</p>
 <ul>
-<li>Ô số đầu màn: <strong>Mã còn hàng trong kho tổng</strong>, <strong>Giá trị tồn (không gồm Chờ hủy)</strong>, <strong>Mã dưới mức tối thiểu</strong>, <strong>Phiếu đang vận chuyển</strong> (kèm số phiếu quá 7 ngày).</li>
+<li>Ô số đầu màn: <strong>Mã còn hàng trong kho tổng</strong>, <strong>Giá trị tồn (không gồm Chờ hủy)</strong>, <strong>Mã dưới mức tối thiểu của kho tổng</strong> (so với mức đặt cho Kho tổng, nên khác số ở màn từng kho), <strong>Phiếu đang vận chuyển</strong> (kèm số phiếu quá 7 ngày).</li>
 <li>Bảng <strong>Tồn theo kho</strong>: bấm mũi tên ở cột Mã để thấy số theo từng ngăn, ví dụ <em>Kho Nhà máy A › Dùng được 8.400 · Lỗi 150</em>, và phiếu đang chuyển.</li>
 <li>Lọc: ô tìm, công ty, <strong>Loại mã</strong>, <strong>Phân loại hàng</strong>, <strong>Thương hiệu</strong>, <strong>Có hàng ở kho</strong>, tick <strong>Chỉ mã thiếu</strong>, <strong>Chỉ mã có lỗi</strong>.</li>
 <li>Bảng <strong>Đang vận chuyển</strong> ở cuối: phiếu chuyển chưa nhận, số ngày đã đi; tick <strong>Chỉ quá 7 ngày</strong>.</li>
@@ -554,7 +554,7 @@ TREE["children"].extend([
 <p>Vào <strong>Danh mục kho</strong>, bấm dòng kho.</p>
 <ul>
 <li>Ba thẻ: <strong>Thông tin chung</strong> (mã, công ty, mã kho kế toán, thủ kho), <strong>Địa chỉ và liên hệ</strong>, <strong>Ngăn riêng của kho</strong>.</li>
-<li>Ô số: mỗi ngăn một ô (bấm để xem riêng ngăn đó), <strong>Mã dưới mức tối thiểu</strong>, <strong>Phiếu chuyển đang tới kho này</strong>, <strong>Giá trị tồn tại kho (không gồm Chờ hủy)</strong>.</li>
+<li>Ô số: mỗi ngăn một ô (bấm để xem riêng ngăn đó), <strong>Mã dưới mức tối thiểu của kho này</strong>, <strong>Phiếu chuyển đang tới kho này</strong>, <strong>Giá trị tồn tại kho (không gồm Chờ hủy)</strong>.</li>
 <li>Dải <strong>Đang có (dùng được), bấm để lọc</strong>: gom theo Loại mã, ví dụ <em>Vật tư bao bì 26.700 (Nhãn 19.400, Nắp 3.000…)</em>.</li>
 <li>Bảng <strong>Tồn tại kho này</strong>: cột Tồn dùng được, Lỗi, Giá trị tồn, Chờ hủy, Giữ hộ, Đang tới, ĐMH đang về, Mức tối thiểu, Đủ / thiếu (<em>Thiếu 200</em>, <em>Đủ</em>, <em>Chưa đặt mức</em>). Bấm vào một số để mở sổ giao dịch của ô đó.</li>
 <li>Xem riêng ngăn Lỗi có nút <strong>Lấy ra</strong>; ngăn Chờ hủy có nút <strong>Lập phiếu xuất hủy</strong>; mỗi dòng có nút <strong>Sổ giao dịch</strong>.</li>
@@ -591,7 +591,7 @@ TREE["children"].extend([
 <li><strong>Số lượng ở … và các ngăn riêng</strong>: số theo ngăn và theo công ty, cột <strong>Vào gần nhất</strong>. Xem Kho tổng thì mỗi kho một dòng, bấm tên kho để xem riêng kho đó.</li>
 <li><strong>Tiền trong kỳ</strong> (người xem được giá): giá trị đầu kỳ, nhập vào, xuất ra, điều chỉnh giá trị, giá trị cuối kỳ. Phiếu đã hủy được trừ khỏi đúng dòng của nó: nhập 475.000 đ rồi hủy trong cùng kỳ thì <em>Nhập vào</em> không còn 475.000 đ đó. Hủy phiếu nhập của kỳ trước thì <em>Nhập vào</em> có thể ghi số âm. Hủy phiếu nhập lấy hàng ra theo giá bình quân lúc hủy, nên khi các lần nhập khác giá thì <em>Nhập vào</em> còn lại phần chênh: nhập 50 cái giá 16 đ, lúc hủy giá bình quân là 12 đ thì <em>Nhập vào</em> còn 200 đ. Người chỉ được xem một kho thì hàng chuyển sang kho khác tính vào <em>Xuất ra</em>.</li>
 <li><strong>Phiếu kho của mã này</strong>: ngày, số phiếu, lý do, nhập, xuất, tồn sau; nút <strong>Xem cũ hơn</strong> / <strong>Xem mới hơn</strong>.</li>
-<li><strong>Đơn mua hàng có mã này</strong> (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho.</li>
+<li><strong>Đơn mua hàng có mã này</strong> (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho. Đơn đã đóng có nhãn <em>Hoàn thành</em>, <em>Tạm ngưng</em> hoặc <em>Hủy đơn</em> và <strong>Còn về</strong> là 0. Hàng nhận trước khi kho dùng sổ kho thì ghi <em>đã nhận, chưa có phiếu kho</em>.</li>
 </ul>
 {BACK}""",
     },
@@ -848,6 +848,7 @@ TREE["children"].extend([
 <li>Hạn dùng trước ngày sản xuất thì hộp nhắc <em>Hạn dùng đang trước ngày sản xuất, xem lại hai ngày.</em>, vẫn cho lưu.</li>
 </ul>
 <p>Ở màn một kho, bảng tồn của ngăn có cột <strong>Lô</strong> và <strong>Hạn dùng</strong> khi hàng có lô. Còn 30 ngày trở xuống thì hạn dùng chữ cam kèm <em>(còn N ngày)</em>; quá hạn thì chữ đỏ <em>(đã hết hạn)</em>.</p>
+{figure("lo-cot-han-dung.webp", "Cột Hạn dùng ở bảng tồn của ngăn: còn 19 ngày chữ cam, đã hết hạn chữ đỏ")}
 
 <h2>Số ngày hạn dùng của mã</h2>
 <p>Ở màn <strong>Sản phẩm</strong> (phân hệ Sản xuất), ô <strong>Số ngày hạn dùng</strong> ghi hàng dùng được bao nhiêu ngày kể từ ngày sản xuất. Ví dụ ghi 730: lô sản xuất 01/01/2027 thì máy tự ghi hạn dùng 01/01/2029. Hàng không có hạn thì để trống. Người có quyền sửa sản phẩm mới sửa được ô này.</p>

@@ -711,3 +711,59 @@ def test_n12_dmh_ngoai_te_quy_doi_vnd_va_chi_phieu_nhap_cua_ma(env, client_as):
     own_code, other_code = (env.db.get(StockDoc, d.id) for d in (own, other))
     assert (own_code.doc_no or own_code.code) in codes and (other_code.doc_no or other_code.code) not in codes, row["receipts"]
 
+
+
+def test_con_ve_cua_tung_dmh_cong_lai_bang_the_dmh_dang_ve(env, client_as):
+    """S-VE (soát dev 22/12, BTPM0126: thẻ 5.300, cộng cột *Còn về* 6.300): đơn đã hoàn thành, dòng tạm ngưng, dòng hủy vẫn liệt
+    kê kèm nhãn nhưng *Còn về* là 0; xem tại một kho thì chỉ đơn giao về kho đó; dòng còn về luôn có đủ dù đã quá 20 đơn mới hơn."""
+    from nhan_hang_factory import make_po
+
+    from app.modules.catalog.model import Warehouse
+
+    hl = _site(env, client_as, code="KVE", name="Kho nhận hàng")
+    other = _site(env, client_as, code="KVX", name="Kho khác")
+    sub = next(iter(_subs(env, hl["id"]).values()))
+    site_code, other_code = (env.db.get(Warehouse, s["id"]).code for s in (hl, other))
+
+    def order(remaining, *, warehouse=site_code, progress="ordered", status="approved", received=0):
+        po, item, _ = make_po(env, qty=1000, warehouse=warehouse, status=status, deliveries=())
+        item.qty_received, item.qty_remaining, item.progress_status = received, remaining, progress
+        env.db.commit()
+        return po.code
+
+    oldest_open = order(5000)                                        # cũ nhất, vẫn phải có mặt
+    in_sub = order(300, warehouse=sub.code)                          # giao thẳng về kho con của kho
+    done = order(1000, status="completed", received=0)
+    paused = order(70, progress="paused")
+    dropped = order(80, progress="cancelled")
+    elsewhere = order(40, warehouse=other_code)
+    for _ in range(21):
+        order(0, progress="received", received=1000)
+    over = order(-5, received=1005)                                  # nhận dư: không trừ vào phần còn về
+    draft = order(9, status="draft")
+    for name in ("stock_value", "purchase_order", "payment_request"):
+        grant(env, env.admin, name, "all", ("read",))
+
+    def detail(**params):
+        return client_as(env.admin).get(f"/api/stock/items/{env.chai.code}", params=params).json()["data"]
+
+    for params, expected in (({}, D(5340)), ({"site_id": hl["id"]}, D(5300)), ({"site_id": other["id"]}, D(40))):
+        data = detail(**params)
+        assert D(str(data["kpi"]["incoming_qty"])) == expected, params
+        assert sum(D(str(r["remaining_qty"])) for r in data["purchase_orders"]) == expected, params
+
+    rows = {r["po_code"]: r for r in detail(site_id=hl["id"])["purchase_orders"]}
+    assert {oldest_open, in_sub, over} <= set(rows) and not {elsewhere, draft} & set(rows)
+    assert rows[over]["closed_label"] == "" and D(str(rows[over]["remaining_qty"])) == 0
+    assert rows[oldest_open]["closed_label"] == ""
+    assert len({r["po_item_id"] for r in rows.values()}) == len(rows)
+
+    #  Nhãn của đơn đã đóng: thu gọn dữ liệu bằng mã khác để ba dòng đó nằm trong 20 dòng gần nhất.
+    from app.modules.purchase_order.model import POItem, PurchaseOrder
+    ids = [po.id for po in env.db.query(PurchaseOrder).filter(PurchaseOrder.code.in_((done, paused, dropped)))]
+    env.db.query(POItem).filter(POItem.po_id.in_(ids)).update({"product_code": env.nhan.code}, synchronize_session=False)
+    env.db.commit()
+    data = client_as(env.admin).get(f"/api/stock/items/{env.nhan.code}").json()["data"]
+    assert {r["po_code"]: (r["closed_label"], D(str(r["remaining_qty"]))) for r in data["purchase_orders"]} == {
+        done: ("Hoàn thành", D(0)), paused: ("Tạm ngưng", D(0)), dropped: ("Hủy đơn", D(0))}
+    assert not data["kpi"]["incoming_qty"]

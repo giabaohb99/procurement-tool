@@ -36,7 +36,7 @@ export function moneyText(value: Num): string {
 
 /**
  * Tiền rút gọn cho ô số đầu màn: từ 10 triệu trở lên ghi theo tỷ, hai chữ số lẻ (*4,12 tỷ*, *0,18 tỷ* như bản phác); nhỏ
- * hơn thì ghi đủ. `null` trả `-` (thiếu quyền xem tiền thì ô số không lộ gì).
+ * hơn thì ghi đủ kèm *đ*. `null` trả `-` (thiếu quyền xem tiền thì ô số không lộ gì).
  */
 export function formatCompactMoney(value: Num): string {
   const num = toNum(value)
@@ -44,7 +44,7 @@ export function formatCompactMoney(value: Num): string {
   if (Math.abs(num) >= 10_000_000) {
     return `${(num / 1_000_000_000).toLocaleString(appConfig.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} tỷ`
   }
-  return formatMoney(num)
+  return `${formatMoney(num)} đ`
 }
 
 export type StockStatusTone = 'short' | 'ok' | 'pending' | 'none'

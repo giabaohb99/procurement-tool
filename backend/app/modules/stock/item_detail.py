@@ -9,7 +9,7 @@ from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException
-from sqlalchemy import func
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
 from app.core.auth import user_has_permission
@@ -19,7 +19,7 @@ from app.core.vn_time import vn_today
 from app.modules.product.model import Product
 
 from .model import StockDoc, StockDocLine, StockLedger, StockReason
-from .stock_matrix import (ZERO, Viewer, _total_rows, param_int, build_site_matrix, sub_rows, transit_lines)
+from .stock_matrix import (LINE_OPEN_EXCLUDE, ZERO, Viewer, _total_rows, open_po_line, param_int, build_site_matrix, sub_rows, transit_lines)
 from .warehouse_admin import load_site
 from .warehouse_tree import load_tree
 
@@ -210,9 +210,23 @@ def _source_url(doc: StockDoc | None) -> str:
     return ""
 
 
-def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, company_id: int | None) -> list[dict] | None:
+PO_ROWS = 20    # số dòng ĐMH gần nhất; dòng còn về thì luôn có đủ, kể cả khi quá số này
+
+
+def _closed_label(po, item) -> str:
+    """Vì sao dòng ĐMH không còn về: theo tiến độ dòng trước, rồi tới đơn đã hoàn thành; rỗng là dòng còn mở."""
+    from app.core.status_codes import PO_PROGRESS_STATUS
+
+    if item.progress_status in LINE_OPEN_EXCLUDE:
+        return PO_PROGRESS_STATUS.label_of(item.progress_status)
+    return PO_PROGRESS_STATUS.label_of("completed") if po.status == "completed" else ""
+
+
+def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, company_id: int | None,
+                     warehouse_codes: list[str] | None = None) -> list[dict] | None:
     """ĐMH của mã trong phạm vi `purchase_order.read` của người xem và đúng `company_id` gửi lên; YCTT chỉ những phiếu trong
-    phạm vi `payment_request.read` (bản rà cụm a, C4)."""
+    phạm vi `payment_request.read` (bản rà cụm a, C4). `warehouse_codes`: chỉ dòng giao về các kho này (xem tại một kho vật lý).
+    Đơn đã đóng vẫn liệt kê để xem lịch sử nhưng *Còn về* là 0, nên cộng cột ra đúng thẻ *ĐMH đang về* (S-VE 22/12)."""
     db, user = viewer.db, viewer.user
     if not (money_visible and user_has_permission(db, user, "purchase_order", "read")
             and user_has_permission(db, user, "payment_request", "read")):
@@ -221,16 +235,21 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
     from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
     from app.modules.purchase_order.model import POItem, PurchaseOrder
 
-    query = (db.query(POItem, PurchaseOrder).join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
+    is_open = case((open_po_line(), 1), else_=0)
+    query = (db.query(POItem, PurchaseOrder, is_open).join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
              .filter(POItem.product_code == product.code, PurchaseOrder.status.notin_(("draft", "cancelled", "rejected"))))
     query = apply_scope(query, PurchaseOrder, "purchase_order", user, viewer.profile, "read")
     if company_id is not None:
         query = query.filter(PurchaseOrder.company_id == company_id)
-    items = query.order_by(PurchaseOrder.order_date.desc(), PurchaseOrder.id.desc()).limit(20).all()
+    if warehouse_codes is not None:
+        query = query.filter(POItem.warehouse_code.in_(warehouse_codes))
+    newest = (PurchaseOrder.order_date.desc(), PurchaseOrder.id.desc(), POItem.id.desc())
+    recent = {item.id for item, _, _ in query.order_by(*newest).limit(PO_ROWS)}
+    items = query.filter(or_(open_po_line(), POItem.id.in_(recent or {0}))).order_by(*newest).all()
     if not items:
         return []
-    po_ids = {po.id for _, po in items}
-    po_codes = {po.code for _, po in items}
+    po_ids = {po.id for _, po, _ in items}
+    po_codes = {po.code for _, po, _ in items}
     receipts = defaultdict(list)
     #  Chỉ phiếu có dòng của mã này: một ĐMH nhiều mã thì phiếu nhập của mã khác không thuộc bảng của mã (N12, demo 21/12).
     has_item = db.query(StockDocLine.id).filter(StockDocLine.doc_id == StockDoc.id,
@@ -251,15 +270,16 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
     po_totals = {pid: Decimal(str(t or 0)) for pid, t in db.query(POItem.po_id, func.sum(POItem.base_amount))
                  .filter(POItem.po_id.in_(po_ids)).group_by(POItem.po_id)}
     out = []
-    for item, po in items:
+    for item, po, line_open in items:
         total = po_totals.get(po.id, ZERO)
         #  Màn kho ghi tiền bằng đồng: dòng ngoại tệ quy theo tỷ giá của dòng (rỗng thì của đơn), như `opening_import`.
         rate = Decimal(str(item.exchange_rate or po.exchange_rate or 1)) or Decimal("1")
         share = (paid[po.code] / total * 100).quantize(Decimal("1")) if total > 0 else None
-        out.append({"po_id": po.id, "po_code": po.code, "supplier_name": po.supplier_name or "",
+        out.append({"po_id": po.id, "po_item_id": item.id, "po_code": po.code, "supplier_name": po.supplier_name or "",
                     "order_date": date.fromisoformat(po.order_date) if po.order_date else None,
                     "ordered_qty": Decimal(str(item.qty_order or 0)), "received_qty": Decimal(str(item.qty_received or 0)),
-                    "remaining_qty": Decimal(str(item.qty_remaining or 0)), "unit_price": (Decimal(str(item.price or 0)) * rate).quantize(Decimal("0.0001")),
+                    "remaining_qty": Decimal(str(item.qty_remaining or 0)) if line_open else ZERO,
+                    "closed_label": _closed_label(po, item), "unit_price": (Decimal(str(item.price or 0)) * rate).quantize(Decimal("0.0001")),
                     "amount": Decimal(str(item.base_amount or 0)) or (Decimal(str(item.amount or 0)) * rate).quantize(Decimal("0.01")), "receipts": receipts.get(po.id, []),
                     "payment_requests": requests.get(po.code, []),
                     "payment_label": "" if share is None else ("Chưa trả" if share == 0 else f"Đã trả {min(share, 100)}%")})
@@ -304,6 +324,7 @@ def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
             "sites": [{"id": s.id, "name": s.name} for s in tree.all_sites()],
             "kpi": kpi, "subs": sub_out, "transit": transit, "period": period, "moves": moves, "moves_total": moves_total,
             "moves_opening_qty": moves_opening["qty"], "moves_opening_value": moves_opening["value"],
-            "purchase_orders": _purchase_orders(viewer, product, period is not None, param_int(params, "company_id")),
+            "purchase_orders": _purchase_orders(viewer, product, period is not None, param_int(params, "company_id"),
+                                                [w.code for w in [site, *tree.subs_of.get(site.id, [])]] if site is not None else None),
             "can_see_value": viewer.can_value, "can_see_incoming": viewer.can_incoming,
             "scope_message": viewer.scope_message}

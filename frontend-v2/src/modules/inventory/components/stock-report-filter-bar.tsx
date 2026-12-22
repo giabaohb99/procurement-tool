@@ -332,7 +332,7 @@ function SupplierFilter({ spec, value, onChange }: FilterControlProps) {
       clearable
       onSearchChange={setKeyword}
       ariaLabel={spec.label}
-      className="w-full md:w-52"
+      className="w-full md:w-64"
       size="sm"
     />
   )
@@ -388,7 +388,7 @@ function TextFilter({ spec, value, onChange, numeric = false }: FilterControlPro
       placeholder={spec.label}
       aria-label={spec.label}
       title={spec.label}
-      className={cn('h-9 w-full text-xs', numeric ? 'md:w-32' : 'md:w-44')}
+      className={cn('h-9 w-full text-xs', numeric ? 'md:w-48' : 'md:w-44')}
       onChange={(event) => setText(numeric ? event.target.value.replace(/[^\d-]/g, '') : event.target.value)}
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.preventDefault()

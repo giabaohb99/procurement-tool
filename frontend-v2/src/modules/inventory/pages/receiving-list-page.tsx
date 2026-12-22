@@ -154,7 +154,7 @@ export function ReceivingListPage() {
       {
         key: 'next_promised_date',
         header: 'Hẹn giao gần nhất',
-        width: 140,
+        width: 165,
         sortable: true,
         cell: (po) => formatDate(po.next_promised_date),
       },

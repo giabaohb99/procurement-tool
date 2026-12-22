@@ -95,7 +95,7 @@ export function ReceivingDetailPage() {
   }
   if (isLoading) {
     return (
-      <PageContainer>
+      <PageContainer className="space-y-4">
         <Skeleton className="h-10 w-64" />
         <Skeleton className="h-40 w-full" />
       </PageContainer>
@@ -144,7 +144,7 @@ export function ReceivingDetailPage() {
   ]
 
   return (
-    <PageContainer>
+    <PageContainer className="space-y-4">
       <DetailPageHeader
         backTo={appRoutes.inventory.receiving}
         backLabel="Về danh sách nhận hàng"

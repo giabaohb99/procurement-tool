@@ -249,6 +249,7 @@ Chưa có.
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 22/12/2026 | bao-CR-810 S-VE (soát dev 22/12) | `GET /api/stock/items/{product_code}`, `purchase_orders[]`: `remaining_qty` là 0 khi đơn hoặc dòng đã đóng, cùng điều kiện với `kpi.incoming_qty`, nên cộng cột ra đúng ô *ĐMH đang về*. Có `site_id` thì chỉ dòng giao về kho đó (trước đây liệt kê đơn của mọi kho). Ngoài 20 dòng gần nhất, dòng còn về luôn có đủ. Thêm `po_item_id` và `closed_label` (*Hoàn thành*, *Tạm ngưng*, *Hủy đơn*; rỗng là còn mở) |
 | 22/12/2026 | bao-CR-810 M2 (biên bản `261221-ra-ma-lo-cum-a-b` mục 18) | `GET /api/stock/items/{product_code}`: `period` và `moves[].internal` coi phiếu chuyển là nội bộ khi mọi dòng chuyển người xem thấy cộng lại bằng 0, cùng luật với `/flow`. Trước đây không gửi `site_id` thì mọi phiếu chuyển đều là nội bộ, nên người chỉ thấy một đầu nhận `closing_value` sai |
 | 22/12/2026 | bao-CR-810 M1 (biên bản `261221-ra-ma-lo-cum-a-b` mục 15) | `GET /api/stock/items/{product_code}`, khối `period`: phiếu hủy trừ ngược vào `in_value` hoặc `out_value` theo phiếu gốc (trước đây hủy phiếu nhập cộng sang `out_value`), cùng luật với KB03 và `/flow`. Hủy phiếu của kỳ trước thì số có thể âm. `opening_value`, `closing_value`, `moves[]` không đổi |
 | 21/12/2026 | bao-CR-810 soát Báo cáo kho N15 (kịch bản demo) | `GET /api/stock/reports/KB03` (cả `/export`): dòng kho Đang vận chuyển, Kho cảng chỉ bị ẩn khi ngoài chuyển đến / chuyển đi mọi phần bằng 0; chuyến có hao hụt trên đường (phiếu XUAT_HAO) vẫn hiện, ô Xuất khớp biểu đồ. Không đổi tham số |
