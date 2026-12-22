@@ -126,6 +126,18 @@ Kiểm: ruff 0 lỗi; 263 bài máy chủ về còn về, Cần đặt thêm, Kh
 
 ---
 
+## KHO-SOAT-DEV-2212 | bao-CR-810 kho: soát lần cuối các màn Kho trên dev
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Soát trên dev ngày 22/12: ở 1024 x 768 xem đủ Nhận hàng, Phiếu kho, Kho tổng, Tồn kho, Số seri, Danh mục kho, chi tiết kho, Loại nhập xuất, tổng quan và 11 mẫu Báo cáo; ở 1440 x 900 xem các màn chính. Tổng giá trị tồn khớp nhau ở KB03, KB07, KB13, KB16. Sửa thêm: báo cáo **Sổ giao dịch** (KB02) thiếu nút **Tổng quan** (5751cee01).
+Bản cuối trên dev là 67cb80ac8. Chưa thử trên dev: hủy phiếu kho có seri đã đi tiếp (cần tài khoản khác người lập), in ra giấy thật.
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-report-page.tsx`
+
+---
+
 ## bao-CR-810-con-ve-theo-kho-lan-giao | Kho: số đơn mua đang về tính đúng kho của từng lần giao
 - status: xong
 - date: 2026-12-22
