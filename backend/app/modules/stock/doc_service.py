@@ -810,7 +810,7 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             return parent
         return None
 
-    sites = _site_names(db, {w for d in docs for w in (d.warehouse_id, d.to_warehouse_id)})
+    sites = _site_names(db, warehouse_ids)
     companies = _names(db, Company, {c for d in docs for c in (d.company_id, d.counter_company_id)})
     partners = _names(db, Supplier, {d.partner_id for d in docs})
     reasons = _names(db, StockReason, {d.reason_id for d in docs})
@@ -849,11 +849,14 @@ def serialize_docs(db: Session, docs: list[StockDoc], show_value) -> list[dict]:
             "warehouse_site_name": sites.get(d.warehouse_id, ""),
             "to_warehouse_site_name": sites.get(d.to_warehouse_id, ""),
             "dest_warehouse_name": warehouses.get(d.dest_warehouse_id, ""),
+            #  Phiếu gửi còn nháp chưa có khối `transit`: màn lấy tên kho đến ở đây (Agent 2 nhờ, 22/12).
+            "dest_warehouse_site_name": sites.get(d.dest_warehouse_id, ""),
             #  phase-02 (bản rà hợp đồng N1): loại kho con nhận (`SubWarehouseKind`); phiếu chuyển vào kho con Hủy đã xác nhận
             #  thì hủy phải có thêm `stock_scrap.cancel` (mục 11.5), xét theo kho nhận, không theo kiểu phiếu.
             #  Plan 261216 (bản phác duyệt): giao diện hiện *Kho X* thay cho *Kho X › Dùng được* khi loại là Dùng được.
             "warehouse_kind": sub_kind_of(d.warehouse_id),
             "to_warehouse_kind": sub_kind_of(d.to_warehouse_id),
+            "dest_warehouse_kind": sub_kind_of(d.dest_warehouse_id),
             #  Plan 261219 ô chọn kho theo kho vật lý: ô Kho của phiếu hiện kho vật lý chứa ngăn đã lưu.
             "warehouse_site_id": site_id_of(d.warehouse_id),
             "to_warehouse_site_id": site_id_of(d.to_warehouse_id),

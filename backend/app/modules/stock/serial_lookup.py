@@ -84,11 +84,13 @@ def _serialize(db: Session, user, rows: list[StockSerial]) -> list[dict]:
     for r in rows:
         doc = docs.get(r.last_doc_id)
         site = tree.site_of(r.warehouse_id) if r.warehouse_id else None
+        sub = tree.by_id.get(r.warehouse_id) if r.warehouse_id else None
         out.append({
             "id": r.id, "serial_no": r.serial_no, "product_id": r.product_id, "product_code": r.product_code,
             "product_name": products.get(r.product_id, ""), "lot_id": r.lot_id, "lot_no": lots.get(r.lot_id),
             "status": int(r.status), "status_label": _STATUS_LABELS.get(int(r.status), ""), "company_id": r.company_id,
             "warehouse_id": r.warehouse_id, "warehouse_name": warehouses.get(r.warehouse_id),
+            "warehouse_kind": int(sub.sub_kind or 0) if sub is not None else None,
             "site_name": site.name if site is not None else None, "last_doc_id": r.last_doc_id,
             "last_doc_code": (doc.doc_no or doc.code) if doc is not None else None,
             "last_doc_date": doc.doc_date if doc is not None else None,

@@ -5,7 +5,7 @@
 | Bản | 0.3 |
 | Ngày | 22/12/2026 |
 | Người viết | Agent 5 (A1 Điều phối giao) |
-| Trạng thái | Nháp. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn ở erp-v2 00faa9bf9), chưa có ảnh. Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
+| Trạng thái | Nháp. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
 | CR liên quan | bao-CR-810 |
 
 | Mục | Nội dung |
@@ -825,6 +825,8 @@ Có ba cách, dùng lẫn được trong cùng một hộp:
 
 Hộp đếm *Đã có 5 seri*. Bấm dấu X để bỏ một số, **Xóa hết** để làm lại. Xong bấm **Lưu seri**; seri mới nằm trong phiếu đang mở, bạn vẫn phải lưu hoặc xác nhận phiếu.
 
+![Hộp số seri lúc nhận hàng: gõ dải số, máy ra đủ 4 số](../du-lieu/261222-so-seri/seri-luc-nhan.png)
+
 Số ghi *trùng* là có hai lần trong danh sách; lưu phiếu thì máy chỉ giữ một. Số ghi *đang ở Kho B* là máy đang thấy số đó nằm trong kho rồi: xem lại có đọc nhầm số không.
 
 Mỗi số dài tối đa 80 ký tự, mỗi dòng tối đa 5.000 số, mỗi phiếu tối đa 20.000 số.
@@ -843,8 +845,10 @@ Phiếu nhập lập tay thì bấm nút **Seri** ở cột **Số seri** của 
 Dùng cho phiếu xuất và phiếu chuyển ngăn trong cùng kho. Phiếu không có cột **Số seri** là phiếu không ghi seri.
 
 1. Ở dòng hàng bấm nút **Seri**.
-2. Phần **Chọn seri đang trong kho** bày các số đang có ở kho của phiếu. Đánh dấu số cần lấy, hoặc gõ đầu số để tìm. Vẫn dán, quét, gõ dải được. Người không có quyền xem tồn thì không thấy phần này.
+2. Phần **Chọn seri đang trong kho** bày các số đang có ở kho của phiếu, kèm lô nếu có. Đánh dấu số cần lấy, gõ đầu số để tìm, hoặc bấm **Chọn cả** để lấy hết các số đang bày. Vẫn dán, quét, gõ dải được. Người không có quyền xem tồn thì không thấy phần này.
 3. Bấm **Lưu seri**, nút đổi thành ví dụ *3 seri*. Bấm **Lưu nháp** để lưu phiếu.
+
+![Hộp số seri của dòng phiếu xuất: đánh dấu số đang có trong kho, bên phải là số đã chọn](../du-lieu/261222-so-seri/seri-chon-trong-kho.png)
 
 ### Máy chọn lô khi dòng có seri
 
@@ -856,7 +860,7 @@ Hộp **Xác nhận phiếu kho** ghi lô và số seri dưới từng dòng, v�
 
 ### Cảnh báo về seri: khi nào bấm tiếp được
 
-Cảnh báo ở **khung cam** không chặn: đọc, nhìn lại hàng, đúng thì cứ đồng ý. **Khung đỏ** mới là lỗi phải sửa.
+Cảnh báo ở **khung vàng** không chặn: đọc, nhìn lại hàng, đúng thì cứ đồng ý. **Khung đỏ** mới là lỗi phải sửa.
 
 | Câu báo | Nghĩa là | Làm gì |
 |---|---|---|
@@ -870,6 +874,8 @@ Cảnh báo ở **khung cam** không chặn: đọc, nhìn lại hàng, đúng t
 
 Bạn vừa sửa **Thực xuất** mà có cảnh báo thì lần bấm đầu máy dừng lại, ghi *Phiếu chưa ghi sổ*. Đọc xong bấm **Đồng ý xác nhận** lần nữa mới ghi.
 
+![Hộp xác nhận: giảm Thực xuất còn 1 mà dòng ghi 2 seri, máy dừng lại để bạn đọc cảnh báo](../du-lieu/261222-so-seri/seri-canh-bao-xac-nhan.png)
+
 Hai câu phải sửa mới đi tiếp được:
 
 - *Các lô đã nhận đủ số, không còn phần không lô: ghi seri vào từng lô*: lúc nhận hàng, chuyển số seri sang đúng dòng lô.
@@ -878,9 +884,11 @@ Hai câu phải sửa mới đi tiếp được:
 ### Tra seri đang ở đâu: màn Số seri
 
 1. Vào **Kho ▸ Số seri**. Cần quyền xem tồn kho.
-2. Gõ số seri hoặc mấy ký tự đầu, ví dụ *SN-240*. Ô này chỉ tìm số seri; tìm theo mã hàng thì chọn ở ô **Mã hàng**. Lọc thêm được theo **Kho** và **Trạng thái**.
+2. Gõ số seri hoặc mấy ký tự đầu, ví dụ *SN-240*. Ô này chỉ tìm số seri; tìm theo mã hàng thì chọn ở ô **Mọi mã hàng**. Lọc thêm được ở ô **Mọi kho** và ô **Trạng thái**.
 3. Đọc cột **Đang ở** (*Trong kho* kèm tên kho, hoặc *Đã ra khỏi kho*) và cột **Lần đi gần nhất** (số phiếu, ngày, đối tác).
 4. Bấm một dòng để xem mọi phiếu đã ghi số đó, mới nhất trước. Bấm số phiếu để mở phiếu.
+
+![Màn Số seri: số nào còn trong kho, số nào đã ra khỏi kho và đi bằng phiếu nào](../du-lieu/261222-so-seri/seri-man-so-seri.png)
 
 Máy chỉ biết theo **phiếu có ghi seri**. Hàng xuất đi mà phiếu không ghi seri thì màn vẫn báo *Trong kho*. Muốn tra được thì ghi seri ở cả phiếu nhập lẫn phiếu xuất.
 

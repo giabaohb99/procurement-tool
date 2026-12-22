@@ -132,6 +132,21 @@ describe('Stock lookup page (screen 8), multi-select scrap', () => {
     expect(screen.queryByRole('button', { name: 'Chọn để chuyển hủy' })).not.toBeInTheDocument()
   })
 
+  //  Y8 rà 22/12: kho chỉ có một ngăn Dùng được thì ghi tên kho, không ghi *Kho › Hàng DEGO*.
+  it('names the picked place by its site when the usable bin is the only one', async () => {
+    const site = { ...DEGO_CT, subs: DEGO_CT.subs.filter((sub) => sub.sub_kind !== 1 || sub.id === LINE.sub_id) }
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/lookup') return Promise.resolve(LINES)
+      if (url === '/api/stock/warehouse-tree') return Promise.resolve({ ...TREE, sites: [site] })
+      return Promise.resolve({ items: [], total: 0 })
+    })
+    const user = renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Chọn để chuyển hủy' }))
+    await user.click((await screen.findAllByRole('checkbox', { name: 'Chọn dòng CHT0151 Bao bì' }))[0])
+    expect(screen.getByRole('status')).toHaveTextContent('Dego Cần Thơ')
+    expect(screen.getByRole('status')).not.toHaveTextContent('Bao bì')
+  })
+
   it('blocks held and system-warehouse lines, and lines of another sub or company once one is picked', async () => {
     const user = renderPage()
     await user.click(await screen.findByRole('button', { name: 'Chọn để chuyển hủy' }))

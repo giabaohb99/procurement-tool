@@ -113,6 +113,52 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## SERI-TU-CHO-2212 | bao-CR-810 kho: màn Số seri ghi đúng hàng từ ai, cho ai
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Cột *Lần đi gần nhất* của màn Số seri ghi *cho* với mọi seri, nên hàng vừa nhận từ nhà cung cấp cũng thành *cho* nhà cung cấp. Nay seri đang trong kho ghi *từ*, seri đã ra khỏi kho ghi *cho*. Hộp lịch sử seri có cột Đối tác riêng, không mắc lỗi này.
+
+Cùng lượt sửa Y8 của biên bản rà mục 22: ô Kho đến của phiếu chuyển một bước và dòng *Đã chọn* ở màn Tồn kho không còn ghi tên ngăn Dùng được; kho cũ có nhiều ngăn Dùng được vẫn ghi tên ngăn cho khỏi lẫn. Màn Số seri ghi *Kho › Ngăn* như các màn khác.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/serial-display.ts`, `pages/stock-doc-detail-page.tsx`, `pages/stock-lookup-page.tsx`.
+Kiểm: bài kiểm cả hai chiều, ở hàm và ở màn; tsc, eslint và vitest phần Kho đạt.
+
+---
+
+## HDSD-SERI-ANH-2212 | bao-CR-810 kho: bài hướng dẫn Số seri có bốn ảnh, sửa chữ theo màn thật
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Bài *Kho — Số seri* có bốn ảnh chụp trên dev bằng dữ liệu DEMO: hộp nhập seri lúc nhận, hộp chọn seri trong kho, hộp xác nhận khi máy dừng lại vì cảnh báo, màn Số seri. Ảnh không có tên nhà cung cấp, tên người hay giá.
+
+So bài với màn thật và sửa ba chỗ: khung cảnh báo màu vàng (bài cũ ghi cam); hai ô lọc ghi đúng *Mọi mã hàng*, *Mọi kho*; thêm nút *Chọn cả*. Tài liệu chức năng 09 mục 19 sửa cùng nội dung.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py`, `backend/scripts/help_kho/hinh/seri-*.webp`; tài liệu `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, ảnh gốc `doc/erp/kho/du-lieu/261222-so-seri/`.
+Kiểm: chạy thử ở local rồi lùi giao dịch, liên kết, ảnh và tiêu đề đạt; `kiem_tai_lieu` không lỗi mới.
+Còn lại: chạy seed và nạp lại chỉ mục Trợ lý AI trên dev.
+
+---
+
+## TEN-NGAN-TRAN-2212 | bao-CR-810 kho: phiếu và hộp xác nhận hiện tên kho, không hiện tên ngăn trần
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Phiếu nháp chuyển kho và hộp xác nhận từng ghi tên ngăn trần (ví dụ *Hàng DEGO*) thay cho tên kho, nên người đọc không biết hàng về kho nào. Nay ngăn Dùng được hiện tên kho; ngăn khác hiện *Kho › Ngăn*. Sửa ở: phiếu kho (kho đến, câu chờ nhận, bốn bước hàng đi đường), hộp xác nhận (cột Kho), thẻ xem lại phiếu, dải nhóm phiếu và cột Đang ở của màn Số seri.
+
+Người dùng không xem được kho đến trong danh mục thì lấy tên kho và loại ngăn do máy chủ trả (ebaac3c64). Giao diện đọc các trường `dest_warehouse_site_name`, `dest_warehouse_kind`, `to_warehouse_kind`, `warehouse_kind`; máy chủ cũ chưa trả thì giữ cách hiện cũ.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/warehouse-label.ts`, `utils/serial-display.ts`, `components/transit-steps.tsx`, `components/stock-doc-review-card.tsx`, `components/stock-doc-group-banner.tsx`, `pages/stock-doc-detail-page.tsx`.
+Kiểm: bài kiểm có ngăn tên *Hàng DEGO*; tsc, eslint và vitest phần Kho đạt.
+
+---
+
 ## bao-CR-810-soat-kho-1024 | Kho: cột Còn về khớp thẻ ĐMH đang về, khoảng hở giữa các khối, tiêu đề cột bị cắt
 - status: xong
 - date: 2026-12-22
@@ -290,14 +336,26 @@ Kiểm: in thử 54 tờ ra A4 dọc bằng Chrome với dữ liệu giả, đ�
 
 ---
 
+## bao-CR-810-bai-kiem-lich-nghi-phep | Bài kiểm nghỉ phép nhiều khoảng ngày: cấp quyền theo luật xem lịch mới
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho, Được
+
+Báo để Được biết: bài kiểm lưới Ai làm / ai nghỉ của duoc-CR-683 bị đỏ từ khi duoc-CR-761 đổi luật, người không có quyền Nhân sự chỉ thấy lịch của chính mình. Bài nay cấp thêm quyền ghi lịch làm việc cho người xem, giống các bài kiểm lịch khác. Không đổi mã nghỉ phép hay lịch làm việc.
+Mã nguồn: test/backend/test_nghi_nhieu_khoang_ngay_cr683.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
+
+---
+
 ## bao-CR-810-loc-kho-vat-ly | Lọc theo kho vật lý gồm mọi ngăn bên dưới
 - status: xong
 - date: 2026-12-22
 - pic: NSU209
 - tag: Kho
 
-Màn hình sắp chỉ cho chọn kho vật lý, trong khi phiếu lưu ở ngăn, nên lọc theo kho vật lý sẽ mất gần hết phiếu. Nay danh sách Phiếu kho và thẻ Phiếu kho ở chi tiết kho lọc theo kho vật lý thì ra phiếu của mọi ngăn bên dưới, kể cả phiếu chuyển có kho đến là ngăn của kho đó. Đường dẫn cũ gửi một ngăn vẫn chỉ ra phiếu của ngăn đó. Ô Kho nhận ở màn Nhận hàng cũng gộp: mỗi kho vật lý một dòng, chọn kho đó thì ra đơn của mọi ngăn. Chưa thử trên dev.
-Mã nguồn: backend/app/modules/stock/controller.py; backend/app/modules/goods_receipt/receiving_service.py; test/backend/test_loc_kho_vat_ly_cr810.py.
+Màn hình sắp chỉ cho chọn kho vật lý, trong khi phiếu lưu ở ngăn, nên lọc theo kho vật lý sẽ mất gần hết phiếu. Nay danh sách Phiếu kho và thẻ Phiếu kho ở chi tiết kho lọc theo kho vật lý thì ra phiếu của mọi ngăn bên dưới, kể cả phiếu chuyển có kho đến là ngăn của kho đó. Đường dẫn cũ gửi một ngăn vẫn chỉ ra phiếu của ngăn đó. Ô Kho nhận ở màn Nhận hàng cũng gộp: mỗi kho vật lý một dòng, chọn kho đó thì ra đơn của mọi ngăn. Thủ kho gõ mã kho không phải kho mình giữ vào đường dẫn màn Nhận hàng thì danh sách trống. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/controller.py; backend/app/modules/goods_receipt/receiving_service.py; test/backend/test_loc_kho_vat_ly_cr810.py, test_loc_kho_ra_pham_vi_cr810.py.
 Commit: đẩy erp-v2 ngày 22/12/2026.
 
 ---
@@ -320,7 +378,7 @@ Commit: đẩy erp-v2 ngày 22/12/2026.
 - pic: NSU209
 - tag: Kho
 
-Sửa theo biên bản `261221-ra-ma-lo-cum-a-b.md` mục 16, 17. (V1) Ghi một seri không còn làm phiếu đủ tồn bị chặn: mỗi lô chỉ lấy đúng số seri của nó, phần còn lại chia theo hạn. (V2) Sửa số nhận rồi hủy phiếu xuất thì seri về *Trong kho*, trước đây về *Chưa nhập*. (V3) Bỏ ký tự ẩn khi chép từ web, trước đây xác nhận báo 409 mãi. (V4) *Thực xuất* giảm xuống dưới số seri thì nhắc. (V5) Hủy lần nhận và hủy cả nhóm phiếu trả cảnh báo seri đã đi tiếp. (V6) Xóa hết seri thì máy chọn lại lô theo hạn. (W1) Chữ dán có dấu phẩy thì giữ khoảng trắng trong số seri. (W2) Ô seri dạng số quá 15 chữ số thì cả dòng không nạp, kèm cách sửa tệp. Kèm hạn dùng của lô ở dữ liệu trang in. Thêm cùng ngày: dòng mà không số seri nào có trong sổ thì máy chia lô theo hạn và chỉ nhắc, trước đây để trống lô nên có thể bị chặn dù kho còn hàng. Số seri mà lô của nó đã xuất hết cũng vậy: máy lấy lô khác còn hàng và nhắc khác lô. Tệp tồn đầu kỳ có ô số seri dạng 24001.0 thì đọc thành 24001. Chưa thử trên dev.
+Sửa theo biên bản `261221-ra-ma-lo-cum-a-b.md` mục 16, 17. (V1) Ghi một seri không còn làm phiếu đủ tồn bị chặn: mỗi lô chỉ lấy đúng số seri của nó, phần còn lại chia theo hạn. (V2) Sửa số nhận rồi hủy phiếu xuất thì seri về *Trong kho*, trước đây về *Chưa nhập*. (V3) Bỏ ký tự ẩn khi chép từ web, trước đây xác nhận báo 409 mãi. (V4) *Thực xuất* giảm xuống dưới số seri thì nhắc. (V5) Hủy lần nhận và hủy cả nhóm phiếu trả cảnh báo seri đã đi tiếp. (V6) Xóa hết seri thì máy chọn lại lô theo hạn. (W1) Chữ dán có dấu phẩy thì giữ khoảng trắng trong số seri. (W2) Ô seri dạng số quá 15 chữ số thì cả dòng không nạp, kèm cách sửa tệp. Kèm hạn dùng của lô ở dữ liệu trang in. Thêm cùng ngày: dòng mà không số seri nào có trong sổ thì máy chia lô theo hạn và chỉ nhắc, trước đây để trống lô nên có thể bị chặn dù kho còn hàng. Số seri mà lô của nó đã xuất hết cũng vậy: máy lấy lô khác còn hàng và nhắc khác lô. Phiếu nháp đã lưu lô thì lúc xác nhận giữ đúng lô đó nếu còn đủ hàng, để khớp với phiếu đã in. Tệp tồn đầu kỳ có ô số seri dạng 24001.0 thì đọc thành 24001. Chưa thử trên dev.
 Mã nguồn: backend/app/modules/stock/lot_service.py, serial_service.py, serial_posting.py, posting_service.py, doc_service.py, opening_import.py, print_service.py; backend/app/modules/goods_receipt/receiving_service.py; backend/scripts/import_stock_opening.py.
 Commit: đẩy erp-v2 ngày 22/12/2026.
 
@@ -26050,3 +26108,16 @@ Kiểm: bài máy chủ có sẵn 169 đạt, MySQL 16 đạt; bài rà mới v�
 - Nhỏ, Z1, có từ trước: gõ thẳng mã kho khác vào đường dẫn Nhận hàng thì biết đơn mình thấy còn dòng giao về kho đó.
 Mã nguồn: test/backend/test_loc_kho_ra_pham_vi_cr810.py, test/backend/test_kho_seri_ra_ma_v_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài seri, lô, lọc kho 210 đạt, 2 xfail; MySQL 6 đạt; giao diện phân hệ Kho 1225 đạt; typecheck 0.
+
+## bao-CR-810-ra-ten-kho-con-ve | Rà tên kho vật lý, cột Còn về, kiểm lại Y4 và Z1
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** rà 4e02664a8, 9ed3fd067 (phần máy chủ), 189809986, a67673b2d, a9d2b15a9, ebaac3c64. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 22.
+- Đạt: tên kho vật lý; cộng cột Còn về bằng thẻ ĐMH đang về ở mọi phạm vi; Y4, Z1; hai commit giao diện.
+- Cần sửa Y5: dòng ĐMH chia giao hai kho thì kho thứ hai không thấy phần của mình, kho thứ nhất thấy dư.
+- Nhỏ: Y6 mã viết khác hoa thường hoặc thừa dấu cách thì thẻ ra 0; Y8 hai chỗ giao diện còn hiện tên ngăn trần.
+- Chờ điều phối quyết Y7: ĐMH đặt theo thùng mà tồn tính theo cái thì số đang về chưa đổi đơn vị.
+Mã nguồn: test/backend/test_con_ve_dmh_ra_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: máy chủ 387 đạt, 1 xfail; giao diện 1561 đạt; typecheck 0; eslint 0 lỗi.

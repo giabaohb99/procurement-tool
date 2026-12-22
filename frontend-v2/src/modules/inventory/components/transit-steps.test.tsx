@@ -65,3 +65,26 @@ describe('TransitSteps receive count', () => {
     expect(screen.getByText(/đã nhận 2 lần/)).toBeInTheDocument()
   })
 })
+
+describe('TransitSteps warehouse names', () => {
+  it('names the physical sites on a draft, which has no transit block yet', () => {
+    renderSteps({
+      ...sendDoc([]),
+      status: STOCK_DOC_STATUS_CODE.DRAFT,
+      transit: null,
+      warehouse_name: 'Hàng DEGO',
+      warehouse_kind: 1,
+      dest_warehouse_name: 'Hàng DEGO',
+      dest_warehouse_site_name: 'AGRI',
+      dest_warehouse_kind: 1,
+    } as StockDoc)
+    expect(screen.getByText('2. Đã xuất khỏi Dego Cần Thơ')).toBeInTheDocument()
+    expect(screen.getByText('4. AGRI đã nhận')).toBeInTheDocument()
+    expect(screen.queryByText(/Hàng DEGO/)).not.toBeInTheDocument()
+  })
+
+  it('calls the usable bin of a receive Dùng được', () => {
+    renderSteps(sendDoc([{ ...receive(20168, 'Hàng DEGO', '2026-12-15T07:21:21'), to_warehouse_kind: 1 }]))
+    expect(screen.getByRole('link', { name: 'PC20168' }).getAttribute('title')).toMatch(/^Dùng được · /)
+  })
+})

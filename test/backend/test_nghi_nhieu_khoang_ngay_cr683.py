@@ -208,6 +208,7 @@ def test_p3_roster_ngay_khe_trong_va_khoang_hai_bat_dau_buoi_chieu(db, cap_quyen
     db.commit()
     cap_quyen(user.id, "employee", scope="all", read=True)
     cap_quyen(user.id, "leave_request", scope="all", read=True)
+    cap_quyen(user.id, "work_schedule", scope="all", read=True, write=True)   # Nhân sự: thấy mọi người trong phạm vi employee (duoc-CR-761)
     req = _raw_two_period_leave(db, emp, D(2026, 10, 27), D(2026, 11, 3), D(2026, 11, 6))
     second = (db.query(LeaveRequestPeriod).filter_by(request_id=req.id, sort_order=1).one())
     second.from_session = SESSION_AFTERNOON                       # 03/11 chỉ chiều

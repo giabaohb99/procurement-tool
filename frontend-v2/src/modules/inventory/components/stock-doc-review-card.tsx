@@ -11,7 +11,7 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { formatDateTime } from '@/shared/utils/format-date'
 import type { StockDoc } from '../types/stock-doc'
-import { siteSubLabel } from '../utils/warehouse-label'
+import { binLabel, siteSubLabel } from '../utils/warehouse-label'
 import { displayDocNo } from '../utils/stock-doc-form'
 import { canWithdrawStockReview } from '../utils/stock-review-withdraw'
 import { StockDocWithdrawDialog } from './stock-doc-withdraw-dialog'
@@ -40,7 +40,7 @@ export function buildWarehouseSteps(doc: StockDoc): WarehouseStep[] {
     steps.push({
       key: 'posted',
       who: doc.posted_by_name ?? '',
-      what: send ? `Xác nhận xuất khỏi ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name)}` : 'Xác nhận phiếu',
+      what: send ? `Xác nhận xuất khỏi ${siteSubLabel(doc.warehouse_site_name, doc.warehouse_name, doc.warehouse_kind)}` : 'Xác nhận phiếu',
       when: doc.posted_at,
     })
   }
@@ -50,7 +50,7 @@ export function buildWarehouseSteps(doc: StockDoc): WarehouseStep[] {
       steps.push({
         key: `followup-${item.id}`,
         who: item.posted_by_name ?? '',
-        what: `Nhận hàng tại ${doc.transit?.dest_site_name || 'kho đến'}: ${item.doc_no}${item.to_warehouse_name ? ` vào ${item.to_warehouse_name}` : ''}`,
+        what: `Nhận hàng tại ${doc.transit?.dest_site_name || 'kho đến'}: ${item.doc_no}${item.to_warehouse_name ? ` vào ${binLabel(item.to_warehouse_name, item.to_warehouse_kind)}` : ''}`,
         when: item.posted_at || item.doc_date,
       })
     }
