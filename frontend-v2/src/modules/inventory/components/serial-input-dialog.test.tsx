@@ -1,11 +1,12 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SerialInputDialog } from './serial-input-dialog'
 
-const { apiPost } = vi.hoisted(() => ({ apiPost: vi.fn() }))
+const { apiGet, apiPost } = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn() }))
 vi.mock('@/core/api', () => ({
-  apiGet: vi.fn(),
+  apiGet,
   apiPost,
   extractErrorMessage: (error: Error) => error.message,
 }))
@@ -114,5 +115,40 @@ describe('SerialInputDialog saves what is still in the boxes', () => {
     unmount()
     await act(async () => reply(answer({ text: 'SN-1' })))
     expect(onSave).not.toHaveBeenCalled()
+  })
+})
+
+/** A1 thử dev 22/12/2026: mỗi số chọn thêm làm hộp giãn ra và nhảy lên, bấm liền hai số thì cú thứ hai trúng số khác. */
+describe('SerialInputDialog keeps its size while serials come and go', () => {
+  const frame = () => screen.getByText(/^(Chưa có|Đã có)/).parentElement!.nextElementSibling!
+
+  it('keeps the same list frame when empty and when filled', async () => {
+    openBox()
+    const empty = frame()
+    expect(empty.className).toMatch(/(^| )h-40( |$)/)
+    type('Dán danh sách', 'SN-1 SN-2')
+    fireEvent.click(screen.getByRole('button', { name: /Thêm từ danh sách dán/ }))
+    const list = await screen.findByRole('list', { name: 'Danh sách số seri' })
+    expect(frame()).toBe(empty)
+    expect(empty).toContainElement(list)
+  })
+
+  it('keeps the picker frame when the search finds nothing, and puts messages under the lists', async () => {
+    apiGet.mockImplementation((_url: string, options: { params?: { q?: string } }) =>
+      Promise.resolve(options.params?.q ? { items: [], total: 0 } : { items: [{ id: 1, serial_no: 'NB-1', status: 1 }], total: 1 }),
+    )
+    apiPost.mockImplementation((_url: string, body: object) => Promise.resolve(answer(body, ['Bỏ một số dài quá 80 ký tự'])))
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SerialInputDialog open onOpenChange={vi.fn()} title="Số seri" value={[]} onSave={vi.fn()} stock={{ product_id: 7, warehouse_id: 40 }} />
+      </QueryClientProvider>,
+    )
+    const picker = (await screen.findByRole('list', { name: 'Seri đang trong kho' })).parentElement!
+    type('Chọn seri đang trong kho', 'zzz')
+    expect(picker).toContainElement(await screen.findByText('Không có seri nào khớp.'))
+    type('Dán danh sách', 'SN-1')
+    fireEvent.click(screen.getByRole('button', { name: /Thêm từ danh sách dán/ }))
+    const message = await screen.findByText('Bỏ một số dài quá 80 ký tự')
+    expect(frame().compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

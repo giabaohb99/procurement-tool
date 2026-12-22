@@ -113,6 +113,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-hop-seri-dung-yen | Hộp số seri: đứng yên khi bấm chọn liên tiếp
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Thử trên dev thấy mỗi số chọn thêm làm hộp dài ra và nhảy lên gần một dòng, bấm liền hai số thì cú thứ hai trúng số khác. Nay khung chọn seri trong kho và khung **Đã có** đều cao cố định, cuộn bên trong; phiếu xuất và chuyển kho đặt hai khung cạnh nhau. Câu báo xuống dưới cùng, hộp neo mép trên nên chỉ dài xuống dưới.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/serial-input-dialog.tsx`, `serial-stock-picker.tsx`, `serial-input-dialog.test.tsx`
+Kiểm: đo vị trí dòng bằng Chrome thật ở cửa sổ 1440x900 và 1024x768 khi chọn, bỏ, chọn cả, tìm ra ít dòng, tìm không ra và có câu báo, dòng không đổi chỗ; hộp không có khung chọn trong kho (dùng cho Ghi lần nhận) cũng vậy. tsc 0 lỗi; eslint 0 lỗi; vitest 39 tệp, 523 bài đạt.
+
+---
+
 ## bao-CR-810-m1-tien-trong-ky | Kho: Tiền trong kỳ của chi tiết mã trừ phiếu hủy đúng cột của phiếu gốc
 - status: xong
 - date: 2026-12-22
