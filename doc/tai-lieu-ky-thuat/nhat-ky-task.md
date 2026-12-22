@@ -25568,3 +25568,14 @@ Kiểm: bài máy chủ 1 đạt, 2 xfail đúng như mong đợi; bài bảng d
 - Cần sửa: V1 gõ một seri ở lô ít hàng làm phiếu đủ tồn bị chặn; V2 sửa số nhận rồi hủy phiếu xuất thì seri về Chưa nhập; V3 ký tự ẩn khi dán seri gây lỗi trùng khóa; V4 thực xuất ít hơn số seri mà không nhắc; V5 cảnh báo lúc hủy không tới người dùng. Hai điểm nhỏ V6, V7.
 Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_8_cr810.py, test/backend/test_kho_seri_ra_ma_cum_8_cr810_mysql.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: 53 bài seri và sửa số nhận có sẵn đạt; bài rà 16 đạt, 5 xfail; MySQL thật 3 đạt, 2 đỏ thật (V3, đã đánh xfail); giao diện: 351 bài thành phần, 104 bài màn phiếu, typecheck 0, eslint 0.
+
+## bao-CR-810-ra-may-chu-seri-9 | Rà độc lập máy chủ seri cụm 9: phạm vi tra seri, lịch sử, nạp tồn đầu kỳ
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà a81c2b4b0, chú ý người chỉ được giao một kho có thấy seri, lịch sử, số phiếu của kho hay công ty khác không; lọc và phân trang khớp total. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 17.
+- Tra seri và lịch sử đạt: thủ kho một kho không thấy seri kho khác, công ty khác, total cũng không lộ; phiếu ngoài phạm vi chỉ còn số phiếu, loại, ngày.
+- Nạp tồn đầu kỳ cần sửa: W1 seri có khoảng trắng bên trong bị xé thành nhiều số; W2 seri toàn chữ số dài bị Excel đổi sang số mũ mà vào sổ không báo.
+Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_9_cr810.py, test/backend/test_kho_seri_ra_ma_cum_8_cr810_mysql.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài rà 6 đạt, 2 xfail; bài cụm 9, bất biến phạm vi và nạp tồn 70 đạt; MySQL thật 2 đạt, 2 xfail; ruff sạch.
