@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ProductStockTab } from './product-stock-tab'
 
@@ -41,7 +41,7 @@ function renderTab() {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <ProductStockTab productId={7} />
+        <ProductStockTab productId={7} productCode="CPT 0075/A" />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -173,5 +173,54 @@ describe('ProductStockTab', () => {
     }
     renderTab()
     expect(screen.getByText(/gồm cả hàng chưa dùng được; dùng được 10 cái/)).toBeInTheDocument()
+  })
+
+  //  duoc-CR-854: nối với Kho của anh Bảo.
+  describe('links to Kho and shows lot expiry', () => {
+    afterEach(() => vi.useRealTimers())
+
+    it('"Xem chi tiết ở Kho" opens the Kho page of THIS code, escaped, instead of the generic stock screen', () => {
+      renderTab()
+      const links = screen.getAllByRole('link', { name: 'Xem chi tiết ở Kho' })
+      expect(links.length).toBeGreaterThan(0)
+      for (const link of links) expect(link).toHaveAttribute('href', '/inventory/items/CPT%200075%2FA')
+      expect(screen.queryByRole('link', { name: 'Mở màn Tồn kho' })).not.toBeInTheDocument()
+    })
+
+    it('adds a Hạn dùng column only when some row has a lot, red when expired, days left when soon, plain date when far', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 22, 9, 0, 0))
+      state.query = {
+        data: {
+          items: [
+            row({ id: 1, lot_no: 'L-HET', exp_date: '2026-12-21' }),
+            row({ id: 2, lot_no: 'L-GAN', exp_date: '2027-01-01' }),
+            row({ id: 3, lot_no: 'L-XA', exp_date: '2028-06-30' }),
+            row({ id: 4, lot_no: 'L-KHONG', exp_date: null }),
+          ],
+          total: 4,
+        },
+        isLoading: false,
+        isError: false,
+      }
+      renderTab()
+      expect(screen.getByText('Hạn dùng')).toBeInTheDocument()
+      expect(screen.getByText('21/12/2026 (đã hết hạn)')).toHaveClass('text-destructive')
+      expect(screen.getByText('01/01/2027 (còn 10 ngày)')).toBeInTheDocument()
+      expect(screen.getByText('30/06/2028')).toBeInTheDocument()
+    })
+
+    it('a lot that expires today is still usable wording, not "đã hết hạn" (same rule as the Kho lot picker)', () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date(2026, 11, 22, 23, 30, 0))
+      state.query = { data: { items: [row({ lot_no: 'L-HOM-NAY', exp_date: '2026-12-22' })], total: 1 }, isLoading: false, isError: false }
+      renderTab()
+      expect(screen.getByText('22/12/2026 (hết hạn hôm nay)')).not.toHaveClass('text-destructive')
+    })
+
+    it('no Hạn dùng column when no row has a lot', () => {
+      renderTab()
+      expect(screen.queryByText('Hạn dùng')).not.toBeInTheDocument()
+    })
   })
 })

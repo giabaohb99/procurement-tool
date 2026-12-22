@@ -348,6 +348,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         backLabel={`Danh sách ${config.unitLabel}`}
         title={item ? (cardTitle as string) : `Thêm ${config.unitLabel}`}
         chips={chips}
+        chipsSuffix={item ? config.chipsSuffix?.(item) : undefined}
         actions={actionButtons}
         tabs={[
           { key: TAB_INFO, label: 'Thông tin', content: flatInfo },
@@ -419,7 +420,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         {/*  Chưa có bản ghi thì không dựng thẻ danh tính: nó sinh ra để trưng mã
              / trạng thái của MỘT bản ghi, để rỗng chỉ còn một cái khung. */}
         {item ? (
-          <RecordIdentityCard title={cardTitle as string} chips={chips} />
+          <RecordIdentityCard title={cardTitle as string} chips={chips} chipsSuffix={config.chipsSuffix?.(item)} />
         ) : (
           <PageHeader
             title={`Thêm ${config.unitLabel}`}

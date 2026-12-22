@@ -1,4 +1,5 @@
 import { Tag, Warehouse } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { STOCK_CONDITION_CODE } from '@/shared/constants/statuses'
 import { formatBrandName } from '@/modules/inventory/utils/stock-brand'
@@ -46,9 +47,10 @@ function valueText(row: StockRow): string | null {
 
 /**
  * Một dòng tồn ở màn hẹp (duoc-CR-834, `DataTable.mobileCard` của tab Tồn kho). Đầu thẻ: kho con (biểu tượng kho) + nhãn tình trạng;
- * thân: thương hiệu (biểu tượng thẻ), lưới số lượng / lô / giá trị. Ô giá trị chỉ có khi `showValue` (người xem có `stock_value.read`).
+ * thân: thương hiệu (biểu tượng thẻ), lưới số lượng / lô / hạn dùng / giá trị. Ô giá trị chỉ có khi `showValue` (người xem có
+ * `stock_value.read`); ô hạn dùng chỉ có ở dòng có lô (`expiry` do tab truyền vào để dùng chung luật chữ và màu, duoc-CR-854).
  */
-export function StockBalanceCard({ row, showValue }: { row: StockRow; showValue: boolean }) {
+export function StockBalanceCard({ row, showValue, expiry }: { row: StockRow; showValue: boolean; expiry?: ReactNode }) {
   const value = showValue ? valueText(row) : null
   return (
     <div className="space-y-2.5 text-sm">
@@ -68,6 +70,7 @@ export function StockBalanceCard({ row, showValue }: { row: StockRow; showValue:
       <CardFields className="rounded-md bg-muted/40 p-2.5">
         <CardField label="Số lượng" numeric>{formatQuantity(row.qty)} {row.unit_name}</CardField>
         <CardField label="Lô">{row.lot_no}</CardField>
+        {row.lot_no && expiry ? <CardField label="Hạn dùng">{expiry}</CardField> : null}
         <CardField label="Giá trị (VNĐ)" numeric className={value === 'Chưa có giá' ? '[&_dd]:font-normal [&_dd]:text-muted-foreground' : undefined}>{value}</CardField>
       </CardFields>
     </div>
