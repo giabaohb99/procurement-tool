@@ -3,29 +3,25 @@ import { Link } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { STOCK_CONDITION_CODE } from '@/shared/constants/statuses'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { useStockBalances } from '@/modules/inventory/hooks/use-stock-balances'
 import { formatBrandName } from '@/modules/inventory/utils/stock-brand'
+import { describeExpiry, expiryClass, expiryText } from '@/modules/inventory/utils/lot-expiry'
 import { buildScopeNotice } from '@/modules/inventory/utils/stock-scope'
 import { Button } from '@/shared/ui/button'
+import { cn } from '@/shared/utils/cn'
 import { formatMoney, formatQuantity } from '@/shared/utils/format-money'
 import { ProductTabHeader } from './product-tab-header'
 import { PRODUCT_TAB_PRIMARY_BUTTON_CLASS } from './product-tab-header-style'
 import { ProductTabMessage, ProductTabSection } from './product-tab-section'
+import { buildProductStockParams, isUsableStock, sumStockQty } from '../utils/product-stock'
 import { ConditionBadge, StockBalanceCard, WarehouseText, type StockRow } from './stock-balance-card'
 
-/** Số dòng tồn tối đa hiện ở tab; một mã nằm ở nhiều kho x thương hiệu x tình trạng x lô vẫn hiếm khi tới ngần này. */
-const PAGE_SIZE = 100
-
-/**
- * Hàng **dùng được** theo đúng luật ngăn của màn Tồn kho (máy chủ trả `bucket`, bản rà tích hợp N3 ngày 16/12/2026): không tính hàng
- * giữ hộ, chờ kiểm, lỗi, hủy, hàng đang trên đường (kho Đang vận chuyển) và hàng còn ở Kho cảng (màn Tồn kho xếp vào *đang tới*). Máy chủ cũ chưa trả `bucket` thì lùi về tình trạng
- * thường của hàng mình.
- */
-function isUsable(row: StockRow): boolean {
-  if (row.bucket) return row.bucket === 'usable' && (row.site_kind ?? '') !== 'transit' && row.site_kind !== 'port'
-  return row.condition === STOCK_CONDITION_CODE.NORMAL && (row.owner_type ?? 1) === 1
+/** Ô hạn dùng của lô: ngày, kèm *(còn N ngày)* khi sắp hết hạn, đỏ khi đã hết hạn; cùng luật chữ và màu với màn Kho. */
+export function ExpiryText({ exp }: { exp: string | null | undefined }) {
+  const view = describeExpiry(exp)
+  if (!view.date) return <span className="text-muted-foreground">—</span>
+  return <span className={cn('tabular-nums', expiryClass(view.tone))}>{expiryText(view)}</span>
 }
 
 /**
@@ -45,15 +41,17 @@ function ValueText({ row }: { row: StockRow }) {
  * kho). Máy chủ lọc theo quyền `stock.read` và phạm vi công ty của dòng tồn; cột giá trị chỉ có khi người xem có
  * `stock_value.read` trong phạm vi đó. Tab chỉ hiện với người có `stock.read` (khai ở `product-crud.tsx`); nhánh thiếu quyền bên dưới
  * là lưới an toàn khi component được dùng chỗ khác. Bảng dùng `DataTable` chung trong khung tab (duoc-CR-827).
+ *
+ * duoc-CR-854 (nối với Kho của anh Bảo): nút **Xem chi tiết ở Kho** mở đúng trang một mã của Kho (`/inventory/items/<mã>`: số theo
+ * kho con, nhập xuất, tiền trong kỳ) thay cho màn Tồn kho chung; dòng có lô hiện thêm cột **Hạn dùng** của lô.
  */
-export function ProductStockTab({ productId }: { productId: number }) {
+export function ProductStockTab({ productId, productCode }: { productId: number; productCode: string }) {
   const { can } = usePermission()
   const canRead = can('stock', 'read')
   const canSeeValue = can('stock_value', 'read')
-  const { data, isLoading, isError, isFetching, refetch } = useStockBalances(
-    { product_id: productId, has_stock: 1, page_size: PAGE_SIZE },
-    { enabled: canRead && productId > 0 },
-  )
+  const { data, isLoading, isError, isFetching, refetch } = useStockBalances(buildProductStockParams(productId), {
+    enabled: canRead && productId > 0,
+  })
   const rows = data?.items
   const list = rows ?? []
   const showValue = canSeeValue && list.some((r) => r.can_see_value)
@@ -66,7 +64,10 @@ export function ProductStockTab({ productId }: { productId: number }) {
       { key: 'condition', header: 'Tình trạng', width: 130, cell: (r) => <ConditionBadge row={r} /> },
     ]
     //  Không dòng nào có lô thì không dựng cột (cả cột toàn "—" chỉ tốn chỗ), như bảng dòng ruột ở tab Định mức.
-    if (hasLot) cols.push({ key: 'lot_no', header: 'Lô', width: 140, cell: (r) => <span className="text-muted-foreground">{r.lot_no || '—'}</span> })
+    if (hasLot) {
+      cols.push({ key: 'lot_no', header: 'Lô', width: 140, cell: (r) => <span className="text-muted-foreground">{r.lot_no || '—'}</span> })
+      cols.push({ key: 'exp_date', header: 'Hạn dùng', width: 190, cell: (r) => <ExpiryText exp={r.exp_date} /> })
+    }
     cols.push({ key: 'qty', header: 'Số lượng', width: 150, align: 'right', cell: (r) => <span className="tabular-nums">{formatQuantity(r.qty)} {r.unit_name}</span> })
     if (showValue) cols.push({ key: 'value', header: 'Giá trị (VNĐ)', width: 160, align: 'right', cell: (r) => <ValueText row={r} /> })
     return cols
@@ -81,8 +82,8 @@ export function ProductStockTab({ productId }: { productId: number }) {
   }
 
   const unit = list[0]?.unit_name ?? ''
-  const sum = (rowsToSum: StockRow[]) => rowsToSum.reduce((acc, r) => acc + Number(r.qty ?? 0), 0)
-  const usable = list.filter(isUsable)
+  const sum = sumStockQty
+  const usable = list.filter(isUsableStock)
   const hasOther = usable.length < list.length
   return (
     <ProductTabSection>
@@ -105,7 +106,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
         }
         toolbarEnd={
           <Button asChild size="sm" variant="outline">
-            <Link to={appRoutes.inventory.totalStock}>Mở màn Tồn kho</Link>
+            <Link to={appRoutes.inventory.stockItem(productCode)}>Xem chi tiết ở Kho</Link>
           </Button>
         }
         //  Khổ điện thoại (thẻ): MỘT hàng gọn thay cho toolbar + toolbarEnd mặc định (duoc-CR-836).
@@ -134,7 +135,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
             refreshing={isFetching}
             actions={
               <Button asChild size="sm" variant="outline" className={PRODUCT_TAB_PRIMARY_BUTTON_CLASS}>
-                <Link to={appRoutes.inventory.totalStock}>Mở màn Tồn kho</Link>
+                <Link to={appRoutes.inventory.stockItem(productCode)}>Xem chi tiết ở Kho</Link>
               </Button>
             }
           />
@@ -149,7 +150,7 @@ export function ProductStockTab({ productId }: { productId: number }) {
         emptyMessage={buildScopeNotice(data?.scope_message) ?? 'Mã này hiện không còn tồn ở kho nào.'}
         storageKey="production.product-stock"
         onRefresh={() => void refetch()}
-        mobileCard={(r) => <StockBalanceCard row={r} showValue={showValue} />}
+        mobileCard={(r) => <StockBalanceCard row={r} showValue={showValue} expiry={<ExpiryText exp={r.exp_date} />} />}
       />
     </ProductTabSection>
   )

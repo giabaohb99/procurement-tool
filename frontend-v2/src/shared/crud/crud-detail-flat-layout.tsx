@@ -26,6 +26,8 @@ interface CrudDetailFlatLayoutProps {
   backLabel: string
   title: string
   chips: IdentityChip[]
+  /** Nội dung đặt ngay sau các chip (chip tự nạp dữ liệu, `CrudConfig.chipsSuffix`). */
+  chipsSuffix?: ReactNode
   /**
    * Nút Lưu / Xóa — đặt bên phải hàng tiêu đề, CHỈ dựng khi tab đầu ("Thông tin") đang mở: nút Lưu là
    * `type=submit form="crud-detail-form"` mà biểu mẫu chỉ có trong tab đó (Radix hủy mount tab ẩn), nên ở
@@ -52,6 +54,7 @@ export function CrudDetailFlatLayout({
   backLabel,
   title,
   chips,
+  chipsSuffix,
   actions,
   tabs,
   activeTab,
@@ -87,6 +90,7 @@ export function CrudDetailFlatLayout({
                 {chip.text}
               </Badge>
             ))}
+            {chipsSuffix}
             {current?.key === tabs[0]?.key && (
               <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>
             )}

@@ -683,6 +683,17 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-854-trang-ma-noi-kho | Sản xuất: trang mã sản phẩm nối với phần Kho (tồn, lô, hạn dùng)
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trang chi tiết một mã sản phẩm nay nối với phần Kho vừa làm thêm lô và hạn dùng. Đầu trang có nhãn **Tồn dùng được** (hoặc **Hết hàng**), nhãn cảnh báo khi có lô sắp hết hạn hay đã hết hạn, và nhãn số ngày hạn dùng của mã; bấm nhãn là mở tab **Tồn kho**. Tab **Tồn kho** thêm cột **Hạn dùng** cho từng lô, tô cam khi còn 30 ngày trở xuống và đỏ khi đã quá hạn, theo đúng luật của màn Kho. Nút **Xem chi tiết ở Kho** mở thẳng trang một mã của phần Kho thay vì màn Tồn kho chung. Không đổi máy chủ; nhãn và tab dùng chung một lần gọi dữ liệu.
+Bài hướng dẫn **Danh sách Sản phẩm và Vật tư** thêm mục tồn kho, lô và hạn dùng trên trang mã, bổ sung ô **Số ngày hạn dùng** ở trang Thêm sản phẩm; tài liệu chức năng và cẩm nang Trợ lý sửa theo.
+Mã nguồn: `frontend-v2/src/modules/production/components/product-stock-chips.tsx`, `frontend-v2/src/modules/production/components/product-stock-tab.tsx`, `frontend-v2/src/modules/production/utils/product-stock.ts`, `frontend-v2/src/shared/crud/crud-detail-page.tsx`
+Kiểm: bài kiểm phân hệ Sản xuất và lớp CRUD dùng chung qua 939/939, typecheck và eslint sạch, soát ảnh trên local khổ máy tính và điện thoại.
+
 ## duoc-CR-853-doi-nhan-tab-dung-trong-san-pham | Sản xuất: đổi nhãn tab "Thuộc định mức" thành "Dùng trong sản phẩm"
 - status: xong
 - date: 2026-12-19
