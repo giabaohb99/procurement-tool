@@ -113,6 +113,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## Y1 | bao-CR-810 kho: sửa Thực xuất thì phải đọc cảnh báo mới ghi sổ (Y1)
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Trước đây ở hộp Xác nhận phiếu kho, thủ kho sửa Thực xuất rồi bấm Đồng ý xác nhận là phiếu ghi sổ luôn, cảnh báo của số mới (ví dụ thực xuất 3 nhưng ghi 4 seri) không ai đọc được. Nay có sửa Thực xuất thì lần bấm đầu hỏi máy chủ trước: có cảnh báo thì hộp dừng lại cho đọc, bấm lần nữa mới ghi sổ; sửa số thêm lần nữa thì hỏi lại. Không có cảnh báo, hoặc không sửa số, thì ghi sổ ngay như cũ.
+
+Mã nguồn: `pages/stock-doc-detail-page.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: ca Y1 của người rà đổi từ trượt sang đạt, thêm ca sửa số lần hai. Chưa xem trên dev.
+
+---
+
 ## PHIEU-3 | bao-CR-810 kho: form phiếu kho nói đúng cách chia lô khi có seri, tách khung lỗi và cảnh báo, tiêu đề cột đủ chỗ
 - status: xong
 - date: 2026-12-22

@@ -286,6 +286,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const [confirmResult, setConfirmResult] = useState<StockPreviewResult | null>(confirmHandoff)
   //  R3 (rà lô 21/12): đã bấm Đồng ý mà máy chọn lại lô và có cảnh báo mới thì máy chủ trả `posted: false`; hộp giữ mở kèm câu nhắc.
   const [relotNotice, setRelotNotice] = useState<string | null>(null)
+  /** Các số *Thực xuất* (dạng JSON) mà máy chủ đã trả cảnh báo và hộp đang bày; `null` là chưa lần nào. */
+  const readActualRef = useRef<string | null>(null)
   //  Lưu xong phiếu mới, trình sửa này thường dựng TRƯỚC khi máy chủ trả kết quả xác nhận: kết quả tới sau thì mở hộp lúc đó.
   const [seenHandoff, setSeenHandoff] = useState(confirmHandoff)
   if (confirmHandoff !== seenHandoff) {
@@ -678,6 +680,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     }
     setConfirmResult(result)
     setRelotNotice(null)
+    readActualRef.current = null
     setConfirmOpen(true)
   }
 
@@ -686,6 +689,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     if (!open) {
       onConfirmHandoff(null)
       setRelotNotice(null)
+      readActualRef.current = null
     }
   }
 
@@ -693,16 +697,21 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     runExclusive(async () => {
       if (!doc) return
       try {
-        //  Người dùng đã đọc cảnh báo trong hộp (từ lần xem trước) nên gửi `acknowledged: true`: máy chủ chỉ còn trả lỗi
-        //  chặn (400, bắt ở dưới) hoặc xác nhận xong. Ô Thực xuất đã sửa đi kèm lần bấm (G19). Bị chặn thì hộp không còn nút
-        //  đồng ý (demo dev 21/12): người dùng đóng hộp, sửa phiếu rồi xác nhận lại.
-        const result = await confirmMutation.mutateAsync({ id: doc.id, acknowledged: true, lines: actualLines })
+        //  Không sửa Thực xuất: cảnh báo trong hộp là của đúng các số này, người dùng đã đọc, gửi `acknowledged: true`. Có sửa
+        //  (G19) thì có cảnh báo chỉ máy chủ biết sau khi nhận số mới (vd *thực xuất 3 nhưng ghi 4 seri*): lần đầu gửi `false`,
+        //  máy chủ trả cảnh báo thì hiện, bấm lại với ĐÚNG các số đó mới gửi `true`; sửa thêm lần nữa thì hỏi lại (Y1 rà 22/12).
+        //  Bị chặn thì hộp không còn nút đồng ý (demo dev 21/12): người dùng đóng hộp, sửa phiếu rồi xác nhận lại.
+        const actualKey = actualLines.length ? JSON.stringify(actualLines) : null
+        const acknowledged = actualKey === null || readActualRef.current === actualKey
+        const result = await confirmMutation.mutateAsync({ id: doc.id, acknowledged, lines: actualLines })
         if (!result.posted) {
+          readActualRef.current = actualKey
           //  R3: lúc xác nhận tồn đã đổi, máy chọn lại lô và có cảnh báo mới; chưa ghi sổ. Bấm Đồng ý lần nữa là ghi theo đúng
           //  cách chia đang hiện. Dòng / lô của phiếu đã đổi ở máy chủ: nạp lại phiếu và cột tồn.
           setConfirmResult(result)
           const relotted = Boolean(result.lots_reassigned) && !hasBlockingErrors(result)
-          setRelotNotice(relotted ? 'Tồn đã đổi, máy đã chọn lại lô. Xem lại cảnh báo rồi bấm Đồng ý xác nhận.' : null)
+          const unread = acknowledged ? null : 'Phiếu chưa ghi sổ. Đọc cảnh báo với số Thực xuất vừa sửa rồi bấm Đồng ý xác nhận lần nữa.'
+          setRelotNotice(relotted ? 'Tồn đã đổi, máy đã chọn lại lô. Xem lại cảnh báo rồi bấm Đồng ý xác nhận.' : unread)
           if (relotted) {
             onPreview({ docId: doc.id, result })
             void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockDoc(doc.id) })

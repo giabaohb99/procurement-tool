@@ -1277,16 +1277,16 @@ describe('StockDocDetailPage, Xác nhận xuất with the actual quantity (phase
     expect(await screen.findByText('Người xác nhận phải khác người lập')).toBeInTheDocument()
     const confirmCalls = apiPost.mock.calls.filter(([url]) => url === '/api/stock/docs/5/confirm')
     expect(confirmCalls).toHaveLength(1)
-    expect(confirmCalls[0][1]).toEqual({ acknowledged: true, lines: [{ line_id: 85, qty: 8 }] })
+    expect(confirmCalls[0][1]).toEqual({ acknowledged: false, lines: [{ line_id: 85, qty: 8 }] })
     //  Demo dev 21/12: bị chặn thì chỉ còn nút Đóng; số đã gõ vẫn hiện (chỉ xem) để biết lần bấm đã gửi gì.
     expect(screen.queryByRole('button', { name: 'Đồng ý xác nhận' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Thực xuất dòng 1')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
   })
 
-  //  Rà 22/12 (Y1, biên bản 261221 mục 20): luật 42 *thực xuất 3 nhưng ghi 4 seri* chỉ máy chủ biết sau khi có số mới, mà lần bấm
-  //  đầu đã gửi `acknowledged: true` nên ghi sổ luôn, không ai đọc được câu nhắc. Hiện câu lúc gõ hay dừng ở lần bấm đầu đều đạt.
-  it.fails('lets the keeper read the serial warning of a short pick before the document is posted (Y1)', async () => {
+  //  Rà 22/12 (Y1, biên bản 261221 mục 20): luật 42 *thực xuất 3 nhưng ghi 4 seri* chỉ máy chủ biết sau khi có số mới, nên
+  //  lần bấm đầu gửi `acknowledged: false`; có cảnh báo thì hộp dừng lại cho đọc.
+  it('lets the keeper read the serial warning of a short pick before the document is posted (Y1)', async () => {
     const line = { ...firstLine(), qty: 4, serial_nos: ['S1', 'S2', 'S3', 'S4'] }
     mockDoc(draftDoc({ doc_type: 2, code: 'PX00043', lines: [line] }))
     apiPost.mockImplementation((url: string, body: { acknowledged?: boolean; lines?: unknown[] }) => {
@@ -1301,6 +1301,22 @@ describe('StockDocDetailPage, Xác nhận xuất with the actual quantity (phase
     if (!screen.queryByText(/ghi 4 seri/)) fireEvent.click(screen.getByRole('button', { name: 'Đồng ý xác nhận' }))
     expect(await screen.findByText(/ghi 4 seri/)).toBeInTheDocument()
     expect(apiPost.mock.calls.filter(([url, body]) => url.endsWith('/confirm') && body.acknowledged)).toHaveLength(0)
+    expect(within(screen.getByRole('dialog')).getByRole('status')).toHaveTextContent('Phiếu chưa ghi sổ')
+
+    //  Đọc rồi sửa thêm lần nữa: cảnh báo đang bày không phải của số mới, phải hỏi lại.
+    const agree = () => fireEvent.click(screen.getByRole('button', { name: 'Đồng ý xác nhận' }))
+    const confirms = () => apiPost.mock.calls.filter(([url]) => url.endsWith('/confirm')).map(([, body]) => body)
+    fireEvent.change(screen.getByLabelText('Thực xuất dòng 1'), { target: { value: '2' } })
+    agree()
+    await waitFor(() => expect(confirms()).toHaveLength(2))
+    expect(confirms()[1].acknowledged).toBe(false)
+
+    //  Bấm lại với đúng số đã đọc thì ghi sổ, vẫn gửi kèm số.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Đồng ý xác nhận' })).toBeEnabled())
+    agree()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(confirms()).toHaveLength(3)
+    expect(confirms()[2]).toMatchObject({ acknowledged: true, lines: confirms()[1].lines })
   })
 
   it('sends no lines when the keeper keeps the document quantity', async () => {
