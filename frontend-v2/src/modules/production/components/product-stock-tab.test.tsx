@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -206,8 +206,13 @@ describe('ProductStockTab', () => {
       renderTab()
       expect(screen.getByText('Hạn dùng')).toBeInTheDocument()
       expect(screen.getByText('21/12/2026 (đã hết hạn)')).toHaveClass('text-destructive')
-      expect(screen.getByText('01/01/2027 (còn 10 ngày)')).toBeInTheDocument()
-      expect(screen.getByText('30/06/2028')).toBeInTheDocument()
+      expect(screen.getByText('01/01/2027 (còn 10 ngày)')).toHaveClass('text-amber-700')
+      expect(screen.getByText('30/06/2028')).not.toHaveClass('text-amber-700')
+      expect(screen.getByText('30/06/2028')).not.toHaveClass('text-destructive')
+      //  Lô không ghi hạn: dấu gạch mờ, không phải ô trống.
+      const noExpiryRow = screen.getByText('L-KHONG').closest('tr')
+      expect(noExpiryRow).not.toBeNull()
+      expect(within(noExpiryRow as HTMLElement).getAllByText('—').some((el) => el.classList.contains('text-muted-foreground'))).toBe(true)
     })
 
     it('a lot that expires today is still usable wording, not "đã hết hạn" (same rule as the Kho lot picker)', () => {
@@ -215,7 +220,9 @@ describe('ProductStockTab', () => {
       vi.setSystemTime(new Date(2026, 11, 22, 23, 30, 0))
       state.query = { data: { items: [row({ lot_no: 'L-HOM-NAY', exp_date: '2026-12-22' })], total: 1 }, isLoading: false, isError: false }
       renderTab()
-      expect(screen.getByText('22/12/2026 (hết hạn hôm nay)')).not.toHaveClass('text-destructive')
+      const cell = screen.getByText('22/12/2026 (hết hạn hôm nay)')
+      expect(cell).not.toHaveClass('text-destructive')
+      expect(cell).toHaveClass('text-amber-700')
     })
 
     it('no Hạn dùng column when no row has a lot', () => {

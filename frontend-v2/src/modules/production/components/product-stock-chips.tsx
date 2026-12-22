@@ -16,20 +16,23 @@ const STOCK_TAB_LINK = '?tab=stock'
  * hạn** / **Có lô đã hết hạn**. Dùng CHUNG bộ tham số với tab Tồn kho (`buildProductStockParams`) nên mở trang chỉ gọi một lần.
  *
  * Thiếu `stock.read` thì không gọi API, không vẽ gì (cùng luật với tab Tồn kho). Đang tải hoặc lỗi cũng không vẽ: chip chỉ là lối
- * tắt, lỗi đã có tab Tồn kho báo.
+ * tắt, lỗi đã có tab Tồn kho báo. Lỗi ở lần TẢI LẠI cũng ẩn: hook giữ dữ liệu cũ (`keepPreviousData`), hiện số cũ là nói sai.
+ *
+ * Số tồn là số TRONG PHẠM VI người xem được giao (máy chủ lọc `apply_scope`). Máy chủ báo `scope_message` (chưa được giao kho nào)
+ * thì không vẽ: nói *Hết hàng* lúc đó là sai, tab Tồn kho đã có câu giải thích (rà độc lập 22/12/2026, mục 1).
  */
 export function ProductStockChips({ productId }: { productId: number }) {
   const { can } = usePermission()
   const canRead = can('stock', 'read')
-  const { data } = useStockBalances(buildProductStockParams(productId), { enabled: canRead && productId > 0 })
+  const { data, isError } = useStockBalances(buildProductStockParams(productId), { enabled: canRead && productId > 0 })
   //  Máy chủ lạ / bản cũ không trả `items` thì coi như chưa có số, không làm vỡ cả trang mã vì một chip phụ.
-  if (!canRead || !Array.isArray(data?.items)) return null
+  if (!canRead || isError || !Array.isArray(data?.items) || data.scope_message) return null
 
   const rows = data.items
   const usable = rows.filter(isUsableStock)
   const unit = rows[0]?.unit_name ?? ''
   //  Quá trần một trang thì số chỉ là phần đầu: ghi dấu cộng để không ai đọc nhầm là con số đủ.
-  const truncated = (data.total ?? rows.length) > rows.length
+  const plus = (data.total ?? rows.length) > rows.length ? '+' : ''
   const expiry = worstUsableExpiry(rows)
 
   return (
@@ -39,14 +42,14 @@ export function ProductStockChips({ productId }: { productId: number }) {
           to={STOCK_TAB_LINK}
           title={
             rows.length === 0
-              ? 'Mã này hiện không còn tồn ở kho nào'
-              : `Tổng tồn ${formatQuantity(sumStockQty(rows))} ${unit}, dùng được ${formatQuantity(sumStockQty(usable))} ${unit}. Bấm để xem tab Tồn kho.`
+              ? 'Không còn tồn ở kho nào bạn được xem'
+              : `Tổng tồn ${formatQuantity(sumStockQty(rows))}${plus} ${unit}, dùng được ${formatQuantity(sumStockQty(usable))}${plus} ${unit} (trong các kho bạn được xem). Bấm để xem tab Tồn kho.`
           }
         >
           <Warehouse />
           {rows.length === 0
             ? 'Hết hàng'
-            : `Tồn dùng được: ${formatQuantity(sumStockQty(usable))}${truncated ? '+' : ''} ${unit}`.trim()}
+            : `Tồn dùng được: ${formatQuantity(sumStockQty(usable))}${plus} ${unit}`.trim()}
         </Link>
       </Badge>
       {(expiry === 'expired' || expiry === 'soon') && (
