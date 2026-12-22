@@ -113,6 +113,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## V5-W1 | bao-CR-810 seri: hủy lần nhận hiện câu nhắc của máy chủ, tách chữ dán đúng luật mới (V5, W1)
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hủy một lần nhận hàng mà seri của lần đó đã đi tiếp bằng phiếu khác thì màn Nhận hàng nay hiện câu nhắc của máy chủ, như màn Phiếu kho. Hộp dán seri khi không gọi được máy chủ tách chữ theo cùng luật với máy chủ: có phẩy, chấm phẩy, tab hay xuống dòng thì chỉ tách theo các dấu đó, nên số seri có khoảng trắng không bị cắt đôi; không có dấu nào mới tách theo khoảng trắng.
+
+Mã nguồn: `pages/receiving-detail-page.tsx`, `api/receiving-api.ts`, `utils/serial-input.ts`, `components/serial-input-dialog.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: bài kiểm phân hệ Kho đạt. Chưa xem trên dev.
+
+---
+
 ## LOC-KHO-1 | bao-CR-810 kho: ô lọc Kho chỉ còn kho vật lý, gõ tìm được, dùng chung một thành phần
 - status: xong
 - date: 2026-12-22
