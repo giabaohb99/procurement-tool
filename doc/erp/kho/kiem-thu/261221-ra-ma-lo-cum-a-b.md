@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.24 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.25 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -821,7 +821,15 @@ bị thiếu số có thể đề xuất dư. Đề nghị sửa trong `split_re
 
 Đã thử cách này trên 11 ca, gồm đủ 7 ca Agent 3 viết và Y9, Y10: đúng hết.
 
-**Cập nhật 22/12:** Y9, Y10 đã sửa ở `split_remaining` theo cách trên, chờ rà lại.
+**Kiểm lại 67cb80ac8 (22/12):** Y9, Y10 ĐẠT, đúng cách đã đề nghị, hai dấu `xfail` đã gỡ. Điểm tự quyết của Agent 3 (kho có nhiều lần giao còn thiếu thì phần
+nhận vượt bù cho lần xếp cuối trước) hợp lý: phần thiếu của lần cũ được xóa trước, lần giao mới giữ nguyên. Đã chạy:
+
+- 200.000 ca ngẫu nhiên: tổng các kho luôn bằng số còn lại của dòng.
+- 76.294 ca tính được đáp số từng kho (phần còn lại đúng bằng phần thiếu của các kho): từng kho đều đúng. Cũng các ca đó khi phần còn lại chỉ bằng một nửa: không kho nào vượt phần thiếu của mình.
+- 22 tệp bài máy chủ có dùng số còn về 493 đạt, không còn xfail.
+
+**Khung dùng chung sau duoc-CR-861 đến 871 (5bf6325b6):** không thấy ảnh hưởng tới Kho. Màn Kho không dựng bằng khung danh mục `shared/crud`, chỉ lấy hàm kiểm mã
+`isPlainCode` (không đổi). Thẻ tệp đính kèm của Phiếu kho có thêm dáng gọn, mặc định tắt. Giao diện Kho và khung dùng chung 2874 đạt, typecheck 0, eslint 0 lỗi.
 
 Kiểm lần này: 97 tệp bài máy chủ của Kho 1099 đạt; tệp bài Còn về 24 đạt, 2 xfail (Y9, Y10); giao diện phân hệ Kho 1246 đạt; typecheck 0, eslint 0 lỗi. Chưa bấm trên dev.
 
