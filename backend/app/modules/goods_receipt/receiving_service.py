@@ -390,6 +390,24 @@ def _stock_gap_po_ids(db: Session, po_ids: list[int]) -> set[int]:
     return out
 
 
+def _at_warehouses(access: Access, codes: set[str]):
+    """Đơn có dòng hoặc lần giao ở các kho này. Người không có quyền xem rộng chỉ lọc được kho mình theo công ty của đơn (Z1): mã kho
+    khác thì không ra đơn nào, để không lộ đơn mình thấy còn dòng giao về kho đó."""
+    def touches(allowed: set[str]):
+        return or_(exists().where(POItem.po_id == PurchaseOrder.id, POItem.warehouse_code.in_(allowed)),
+                   exists().where(PODelivery.po_id == PurchaseOrder.id, POItem.id == PODelivery.po_item_id,
+                                  _effective_code().in_(allowed)))
+
+    if has_broad_read(access):
+        return touches(codes)
+    parts = []
+    for ids, company_id in access.keeper:
+        allowed = codes & access.codes_of(ids)
+        if allowed:
+            parts.append(touches(allowed) if company_id is None else and_(PurchaseOrder.company_id == company_id, touches(allowed)))
+    return or_(*parts) if parts else false()
+
+
 def list_pos(db: Session, access: Access, params, pg: dict) -> dict:
     """Danh sách 5.1. Lọc `warehouse_code` (mã kho vật lý thì gồm mọi ngăn bên dưới, mã một ngăn thì chỉ ngăn đó), `company_id`,
     `brand_id` (0 là mã chưa có thương hiệu), `receipt_state` (mã `ReceiptState`, hoặc `not_full` Chưa nhận đủ, `stock_gap` Lệch sổ kho), `promised_from` / `promised_to` (có lần giao chưa
@@ -405,9 +423,7 @@ def list_pos(db: Session, access: Access, params, pg: dict) -> dict:
     if code:
         picked = next((w for w in access.warehouses.values() if w.code == code), None)
         codes = {code} | (access.codes_of(get_descendant_ids(db, picked.id)) if picked else set())
-        query = query.filter(or_(
-            exists().where(POItem.po_id == PurchaseOrder.id, POItem.warehouse_code.in_(codes)),
-            exists().where(PODelivery.po_id == PurchaseOrder.id, POItem.id == PODelivery.po_item_id, _effective_code().in_(codes))))
+        query = query.filter(_at_warehouses(access, codes))
     brand = (params.get("brand_id") or "").strip()
     if brand.isdigit():
         brand_cond = Product.brand_id.is_(None) if int(brand) == 0 else Product.brand_id == int(brand)

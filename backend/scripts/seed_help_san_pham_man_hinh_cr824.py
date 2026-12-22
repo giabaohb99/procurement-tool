@@ -359,8 +359,8 @@ TREE["children"].extend([
 <h2>Các bước</h2>
 <ol>
 <li>Mở bản cần tính. Trên trang bản có thanh phân đoạn, bấm <strong>Tính vật tư</strong> để nhảy xuống khối này (khối chỉ có khi bản có dòng thành phần).</li>
-<li>Nhập <strong>Cần làm</strong>: số thành phẩm (đơn vị ghi cạnh nhãn). Phải lớn hơn 0 và tối đa 1.000.000.000, nếu không ô báo đỏ <em>Số lượng phải lớn hơn 0 và tối đa 1.000.000.000</em>.</li>
-<li>Chọn <strong>Phạm vi tính</strong>: <strong>Thành phần trực tiếp</strong> (chỉ các dòng của bản này) hoặc <strong>Tính tới nguyên liệu gốc</strong> (mở cả bán thành phẩm bên trong).</li>
+<li>Chọn <strong>Phạm vi tính</strong> ở thanh trên cùng: <strong>Thành phần trực tiếp</strong> (chỉ các dòng của bản này) hoặc <strong>Tính tới nguyên liệu gốc</strong> (mở cả bán thành phẩm bên trong). Câu nhỏ dưới tiêu đề giải thích lựa chọn đang bật.</li>
+<li>Nhập <strong>Cần làm</strong>: số thành phẩm (đơn vị ghi trong ô). Phải lớn hơn 0 và tối đa 1.000.000.000, nếu không ô báo đỏ <em>Số lượng phải lớn hơn 0 và tối đa 1.000.000.000</em>.</li>
 <li>Bấm <strong>Tính</strong>. Kết quả hiện ở mục <strong>Cần chuẩn bị cho N</strong>.</li>
 </ol>
 

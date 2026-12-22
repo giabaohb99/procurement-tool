@@ -6,7 +6,7 @@ khác nhau; ngăn Lỗi ghi *Kho › Lỗi*.
 import pytest
 
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
-from kho_factory import make_doc, receipt
+from kho_factory import make_doc, post, receipt
 from nhan_hang_factory import build_stock_env, grant, make_po, make_user
 from test_soat_bao_cao_kho_cr810 import _processor_site
 
@@ -81,3 +81,33 @@ def test_ban_in_don_mua_hang_ghi_ten_kho_vat_ly(world, client_as):  # noqa: F811
     assert res.status_code == 200, res.text
     data = res.json()["data"]
     assert data["warehouse"]["name"] == AGAMA and data["wh_names"] == {"AGM1": AGAMA, "TLN1": THU_LOAN}
+
+
+# ── Trường thêm cho giao diện: tên kho đến và loại ngăn (Agent 2 nhờ 22/12) ───────────────────────────
+
+def test_phieu_gui_nhap_tra_ten_va_loai_kho_den(world, client_as):  # noqa: F811
+    env = world
+    send = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "1", "to_brand_id": env.ida.id}], warehouse_id=env.agama.id,
+                    to_warehouse_id=env.agama_defect.id)
+    send.dest_warehouse_id = env.loan.id
+    plain = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "unit_cost": "1"}])
+    env.db.commit()
+    client = client_as(env.boss)
+    rows = {r["id"]: r for r in client.get("/api/stock/docs", params={"limit": 100}).json()["data"]["items"]}
+    detail = client.get(f"/api/stock/docs/{send.id}").json()["data"]
+    for row in (rows[send.id], detail):
+        assert (row["dest_warehouse_site_name"], row["dest_warehouse_kind"], row["dest_warehouse_name"]) == (THU_LOAN, 1, "Hàng DEGO")
+        assert (row["warehouse_site_name"], row["to_warehouse_site_name"]) == (AGAMA, AGAMA)
+    assert (rows[plain.id]["dest_warehouse_site_name"], rows[plain.id]["dest_warehouse_kind"]) == ("", None)
+
+
+def test_danh_sach_seri_tra_loai_ngan(world, client_as):  # noqa: F811
+    env = world
+    receipt(env, 1, 1000, warehouse_id=env.agama.id, line={"serial_nos": ["SN-DD"]})
+    receipt(env, 1, 1000, warehouse_id=env.agama_defect.id, line={"serial_nos": ["SN-LOI"], "condition": 2})
+    receipt(env, 1, 1000, line={"serial_nos": ["SN-RA"]})
+    issue = make_doc(env, 2, "XUAT_KHAC", [{"qty": "1", "serial_nos": ["SN-RA"]}])
+    assert post(env, issue).posted
+    rows = client_as(env.boss).get("/api/stock/serials").json()["data"]["items"]
+    assert {r["serial_no"]: (r["site_name"], r["warehouse_kind"]) for r in rows} == {
+        "SN-DD": (AGAMA, 1), "SN-LOI": (AGAMA, 3), "SN-RA": (None, None)}

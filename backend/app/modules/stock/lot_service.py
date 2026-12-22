@@ -312,7 +312,8 @@ def fill_lots_by_serial(db: Session, doc: StockDoc, lines: list[StockDocLine]) -
     - Lô ghi ở sổ seri đã hết hàng ở ngăn này (đã xuất bằng phiếu không ghi seri, hoặc dòng khác giữ hết) thì seri đó coi như chưa rõ lô:
       phần của nó chia theo hạn, luật 42 nhắc khác lô (Y2, A1 chốt 22/12). Cả ngăn thiếu hàng thì luật 7 vẫn chặn.
     - Seri thuộc nhiều lô mà nhiều hơn số lượng thì máy không đoán được cách chia: để không lô, ghi chú lúc lưu.
-    - Dòng máy đã chọn lô mà lô vẫn đúng sổ seri và còn đủ hàng thì giữ. Người đã chọn lô (kể cả *Không lô*) thì không đụng.
+    - Dòng máy đã chọn lô mà lô đó còn đủ hàng thì giữ, trừ khi seri thuộc lô khác đang còn hàng. Lô của seri đã hết thì không xét, kẻo
+      lô mới nhập hạn gần hơn làm phiếu đã in đổi lô (Y4). Người đã chọn lô (kể cả *Không lô*) thì không đụng.
     """
     is_transfer = int(doc.doc_type) == int(StockDocType.TRANSFER)
     auto, none = int(LotSource.AUTO), int(LotSource.NONE)
@@ -324,8 +325,12 @@ def fill_lots_by_serial(db: Session, doc: StockDoc, lines: list[StockDocLine]) -
         return False
     groups_of = {ln.id: _serial_lots(db, doc, ln, serials[ln.id]) for ln in targets}
     everything = _LotStock(db, doc, lines, [])
-    todo = [ln for ln in targets if not (int(ln.lot_source or 0) == auto and set(groups_of[ln.id]) <= {ln.lot_id}
-                                         and everything.free(_key(doc, ln), ln.lot_id) >= 0)]
+    todo = []
+    for ln in targets:
+        key = _key(doc, ln)
+        in_stock = {lot_id for lot_id in groups_of[ln.id] if everything.free(key, lot_id) > 0}
+        if int(ln.lot_source or 0) != auto or not in_stock <= {ln.lot_id} or everything.free(key, ln.lot_id) < 0:
+            todo.append(ln)
     if not todo:
         return False
     stock = _LotStock(db, doc, lines, todo)

@@ -1,6 +1,6 @@
 """bao-CR-810 — Rà độc lập bản sửa V1–V6, W1, W2 (biên bản doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 20).
 
-Y2, Y3 đã sửa cùng ngày nên đã gỡ dấu `xfail`. Y4 (mục 21) chưa sửa: sửa xong gỡ dấu.
+Y2, Y3, Y4 (mục 21) đã sửa cùng ngày nên đã gỡ dấu `xfail`.
 """
 from decimal import Decimal as D
 
@@ -58,9 +58,7 @@ def _emptied_lot_a(env, a, b):  # noqa: F811
     assert post(env, _out(env, 3, [], lot_id=a.id)).posted
 
 
-@pytest.mark.parametrize("serials", [
-    pytest.param(["A1"], marks=pytest.mark.xfail(strict=True, reason="Y4: lô của A1 đã hết nên dòng bị chọn lô lại mỗi lần xác nhận")),
-    ["LA-X"], []])
+@pytest.mark.parametrize("serials", [["A1"], ["LA-X"], []])
 def test_lo_da_luu_con_du_thi_xac_nhan_khong_doi_sang_lo_moi_ve(env, serials):  # noqa: F811
     """Phiếu nháp đã lưu lấy lô B. Lô C hạn gần hơn nhập về sau đó: B vẫn đủ hàng thì giữ B, như dòng không ghi seri."""
     from datetime import date, timedelta
