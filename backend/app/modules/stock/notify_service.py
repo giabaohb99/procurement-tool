@@ -52,10 +52,9 @@ def get_doc_link(doc_id: int) -> str:
 
 def _describe_doc(db: Session, doc: StockDoc) -> str:
     """Mô tả phiếu, vd "Phiếu nhập PN00012 tại Kho Hà Long"; phiếu chuyển ghi thêm kho nhận. Không có giá."""
-    from app.modules.catalog.model import Warehouse
+    from app.modules.catalog.warehouse_rules import warehouse_labels
 
-    names = dict(db.query(Warehouse.id, Warehouse.name)
-                 .filter(Warehouse.id.in_([i for i in (doc.warehouse_id, doc.to_warehouse_id) if i])).all())
+    names = warehouse_labels(db, [doc.warehouse_id, doc.to_warehouse_id])
     text = f"{_DOC_LABELS.get(int(doc.doc_type), 'Phiếu kho')} {doc.doc_no or doc.code}"
     if doc.to_warehouse_id:
         return f"{text} từ {names.get(doc.warehouse_id, '')} sang {names.get(doc.to_warehouse_id, '')}"

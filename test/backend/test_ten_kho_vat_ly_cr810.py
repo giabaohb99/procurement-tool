@@ -1,0 +1,83 @@
+"""bao-CR-810 (A1 giao 22/12/2026): chỗ người dùng đọc thì ghi tên kho vật lý, không ghi tên ngăn trần.
+
+Hai nơi gia công có ngăn Dùng được cùng tên *Hàng DEGO*: danh sách Nhận hàng, KB08, thông báo, bản in ĐMH, lần nhận phải ra hai tên
+khác nhau; ngăn Lỗi ghi *Kho › Lỗi*.
+"""
+import pytest
+
+from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
+from kho_factory import make_doc, receipt
+from nhan_hang_factory import build_stock_env, grant, make_po, make_user
+from test_soat_bao_cao_kho_cr810 import _processor_site
+
+AGAMA, THU_LOAN = "Gia công Agama", "Gia công Thu Loan"
+
+
+@pytest.fixture
+def world(db):
+    env = build_stock_env(db)
+    env.agama, env.agama_defect = _processor_site(db, "AGM", AGAMA, env.supplier.id)
+    env.loan, _ = _processor_site(db, "TLN", THU_LOAN, None)
+    env.boss = make_user(env, "quan_ly_kho")
+    for entity in ("goods_receipt", "stock", "stock_doc", "purchase_order"):
+        grant(env, env.boss, entity, "all", ("read",))
+    return env
+
+
+def test_danh_sach_nhan_hang_hai_noi_cung_ten_ngan(world, client_as):  # noqa: F811
+    env = world
+    first, *_ = make_po(env, warehouse="AGM1")
+    second, *_ = make_po(env, warehouse="TLN1")
+    both, *_ = make_po(env, warehouse="AGM1", deliveries=((60, 0, "TLN1"), (40, 0, None)))
+    same, *_ = make_po(env, warehouse="AGM", deliveries=((60, 0, "AGM1"), (30, 0, "AGM2"), (10, 0, None)))    # mã kho vật lý lẫn mã ngăn
+    odd, *_ = make_po(env, warehouse="MA-CU")                                          # mã kho không còn trong danh mục
+    rows = client_as(env.boss).get("/api/goods-receipt/purchase-orders", params={"limit": 100}).json()["data"]["items"]
+    names = {r["id"]: [w["name"] for w in r["warehouses"]] for r in rows}
+    assert names == {first.id: [AGAMA], second.id: [THU_LOAN], both.id: [AGAMA, THU_LOAN], same.id: [AGAMA, f"{AGAMA} › Lỗi"],
+                     odd.id: [""]}
+    assert next(r["warehouses"] for r in rows if r["id"] == odd.id) == [{"code": "MA-CU", "name": ""}]
+
+
+def test_kb08_hai_noi_cung_ten_ngan(world, client_as):  # noqa: F811
+    env = world
+    receipt(env, 5, 1000, warehouse_id=env.agama.id)
+    receipt(env, 7, 1000, warehouse_id=env.loan.id)
+    rows = client_as(env.boss).get("/api/stock/reports/KB08").json()["data"]["items"]
+    assert sorted(r["warehouse_name"] for r in rows) == [AGAMA, THU_LOAN]
+
+
+def test_thong_bao_phieu_kho_ghi_ten_kho_vat_ly(world):
+    from app.modules.stock import notify_service
+
+    env = world
+    doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "unit_cost": "1"}], warehouse_id=env.agama.id)
+    assert notify_service._describe_doc(env.db, doc).endswith(f"tại {AGAMA}")
+    move = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "1", "to_brand_id": env.ida.id}], warehouse_id=env.agama.id,
+                    to_warehouse_id=env.agama_defect.id)
+    assert notify_service._describe_doc(env.db, move).endswith(f"từ {AGAMA} sang {AGAMA} › Lỗi")
+
+
+def test_canh_bao_khac_kho_va_lan_nhan_tren_don_mua_hang(world):
+    from app.modules.stock import po_receipt_sync, posting_service
+    from kho_factory import CHECKER
+
+    env = world
+    po, item, (delivery,) = make_po(env, warehouse="AGM1")
+    doc = make_doc(env, 1, "NHAP_MUA", [{"qty": "5", "unit_cost": "1000", "source_line_id": delivery.id}], warehouse_id=env.loan.id,
+                   source_type=1, source_id=po.id, partner_id=env.supplier.id)
+    result = posting_service.post_stock_doc(env.db, doc.id, CHECKER, acknowledged=False)
+    texts = [i.message for i in result.warnings if i.rule == 26]
+    assert texts and all(AGAMA in t and "Hàng DEGO" not in t for t in texts), [i.message for i in result.errors + result.warnings]
+    env.db.rollback()
+    receipts = po_receipt_sync.summarize_deliveries(env.db, [delivery], {item.id: item})[delivery.id]["receipts"]
+    assert [r["warehouse_name"] for r in receipts] == [THU_LOAN]
+
+
+def test_ban_in_don_mua_hang_ghi_ten_kho_vat_ly(world, client_as):  # noqa: F811
+    env = world
+    po, *_ = make_po(env, warehouse="AGM1", deliveries=((60, 0, "TLN1"), (40, 0, None)))
+    grant(env, env.boss, "purchase_order", "all", ("read", "print"))
+    res = client_as(env.boss).get(f"/api/purchase-orders/{po.id}/print")
+    assert res.status_code == 200, res.text
+    data = res.json()["data"]
+    assert data["warehouse"]["name"] == AGAMA and data["wh_names"] == {"AGM1": AGAMA, "TLN1": THU_LOAN}
