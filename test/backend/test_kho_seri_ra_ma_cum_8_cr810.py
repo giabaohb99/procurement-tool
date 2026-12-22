@@ -449,3 +449,78 @@ def test_seri_la_ngan_khong_co_lo_nao_thi_dong_khong_lo_nhu_cu(env):  # noqa: F8
     doc = _out(env, 2, ["X1"])
     assert _lines(env, doc) == [(None, D(2), ["X1"])]
     assert post(env, doc).posted
+
+
+# ── Y2: lô của seri đã hết hàng ở ngăn (A1 chốt 22/12): chia theo hạn, luật 42 nhắc, không chặn ──────
+
+def _emptied(env, lots, *, serial="A1"):  # noqa: F811
+    """Lô LA nhập 3 có seri rồi xuất hết bằng phiếu không ghi seri: sổ seri còn ghi `serial` ở LA. `lots`: các lô khác còn hàng."""
+    a = _lot(env, "LA")
+    _in(env, 3, [serial], lot=a)
+    others = []
+    for name, qty, serials in lots:
+        others.append(_lot(env, name))
+        _in(env, qty, serials, lot=others[-1])
+    assert post(env, _out(env, 3, [], lot_id=a.id)).posted
+    return a, others
+
+
+def test_lo_cua_seri_het_hang_luu_lai_va_xac_nhan_khong_chia_lai(env):  # noqa: F811
+    from app.modules.stock import lot_service
+
+    a, (b, c) = _emptied(env, [("LB", 4, []), ("LC", 15, [])])
+    doc = _out(env, 6, ["A1"])
+    first = _lines(env, doc)
+    assert first == [(b.id, D(4), ["A1"]), (c.id, D(2), [])]
+    for _ in range(2):
+        assert lot_service.refresh_auto_lots(env.db, doc.id) is False
+    result = post(env, doc, ack=False)
+    assert not result.posted and result.errors == []
+    assert _serial_warnings(result) == [(42, "A1 theo sổ seri thuộc lô LA, dòng ghi lô LB")]
+    assert post(env, doc).posted and _lines(env, doc) == first
+    assert _state(env, "A1") == [(OUT, None)]
+    assert_balance_matches_ledger(env)
+
+
+def test_lo_cua_seri_het_hang_lan_seri_lo_con_hang_khong_thanh_khong_ro_lo(env):  # noqa: F811
+    """A1 ở lô đã hết, C1 ở lô còn: dòng C1 nhận cả hai seri với số lượng 1; lần tính sau không được coi là seri nhiều lô."""
+    from app.modules.stock import lot_service
+
+    a, (b, c) = _emptied(env, [("LB", 10, []), ("LC", 10, ["C1"])])
+    doc = _out(env, 5, ["A1", "C1"])
+    first = _lines(env, doc)
+    assert first == [(c.id, D(1), ["A1", "C1"]), (b.id, D(4), [])]
+    assert lot_service.refresh_auto_lots(env.db, doc.id) is False
+    assert _lines(env, doc) == first
+    assert post(env, doc).posted
+
+
+def test_lo_cua_seri_bi_dong_khac_giu_het_thi_chia_theo_han(env):  # noqa: F811
+    from app.modules.stock import lot_service
+
+    a, b = _lot(env, "LA"), _lot(env, "LB")
+    _in(env, 3, ["A1"], lot=a)
+    _in(env, 20, [], lot=b)
+    doc = make_doc(env, 2, "XUAT_KHAC", [{"qty": "3", "lot_id": a.id}, {"qty": "5", "serial_nos": ["A1"]}])
+    assert _lines(env, doc) == [(a.id, D(3), []), (b.id, D(5), ["A1"])]
+    assert lot_service.refresh_auto_lots(env.db, doc.id) is False
+    assert post(env, doc).posted
+
+
+def test_lo_cua_seri_het_hang_nguoi_chon_lo_do_thi_giu_va_luat_7_chan(env):  # noqa: F811
+    a, _ = _emptied(env, [("LB", 20, [])])
+    doc = _out(env, 2, ["A1"], lot_id=a.id)
+    assert _lines(env, doc) == [(a.id, D(2), ["A1"])]
+    result = post(env, doc)
+    assert not result.posted and {i.rule for i in result.errors} == {7}
+
+
+def test_lo_cua_seri_het_hang_ca_ngan_thieu_thi_luat_7_van_chan(env):  # noqa: F811
+    from app.modules.stock import lot_service
+
+    a, (b,) = _emptied(env, [("LB", 2, [])])
+    doc = _out(env, 5, ["A1"])
+    assert _lines(env, doc) == [(b.id, D(5), ["A1"])]
+    result = post(env, doc)
+    assert not result.posted and {i.rule for i in result.errors} == {7}
+    assert lot_service.refresh_auto_lots(env.db, doc.id) is False

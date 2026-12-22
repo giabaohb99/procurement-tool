@@ -32,7 +32,6 @@ def _total(env, doc):  # noqa: F811
 
 # ── V1: seri không được làm phiếu đủ hàng bị chặn ────────────────────────────────────────────────────
 
-@pytest.mark.xfail(strict=True, reason="Y2: lô ghi ở sổ seri đã hết hàng thì cả phần đó vẫn ép vào lô ấy, luật 7 chặn dù lô khác còn")
 def test_lo_cua_seri_da_het_hang_o_so_kho_ma_kho_con_lo_khac(env):  # noqa: F811
     """Xuất trước không ghi seri nên sổ seri còn ghi A1 ở lô A dù lô A đã hết. Lô B còn 20, xuất 5 có quét A1 phải qua."""
     a, b = _lot(env, "LA"), _lot(env, "LB")
