@@ -4,8 +4,6 @@ Khối *Tiền trong kỳ*: đầu kỳ + nhập - xuất + điều chỉnh ph�
 """
 from decimal import Decimal as D
 
-import pytest
-
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
 from kho_factory import cancel, days_ago, issue, make_doc, post, receipt
 from nhan_hang_factory import assign_keeper, grant, make_user
@@ -70,17 +68,45 @@ def test_chuyen_giua_hai_ngan_cung_kho_va_huy_khong_vao_nhap_xuat(env, client_as
     assert _period(env, client, site_id=env.tm.id) == _period(env, client) == expected
 
 
-@pytest.mark.xfail(strict=True, reason="M2 chưa sửa: không chọn kho thì mọi phiếu chuyển bị coi là nội bộ, kể cả khi chỉ thấy một đầu")
+def _one_site_keeper(env):  # noqa: F811
+    user = make_user(env, "thu_kho_tm")
+    grant(env, user, "stock", "own", ("read",))
+    grant(env, user, "stock_value", "all", ("read",))
+    assign_keeper(env, env.tm, user.id, None)
+    return user
+
+
 def test_thu_kho_mot_kho_xem_kho_tong_van_khop_ton_minh_thay(env, client_as):  # noqa: F811
     """Thủ kho chỉ được giao Kho thương mại, không chọn kho: hàng chuyển đi đã rời phần người này thấy, phải nằm ở cột xuất."""
     receipt(env, 200, cost=10, warehouse_id=env.tm_subs["TM1"].id)
     _posted(env, 3, "CHUYEN_KHO", {"qty": "80"}, warehouse_id=env.tm_subs["TM1"].id, to_warehouse_id=env.transit_sub.id,
             dest_warehouse_id=env.nm_subs["NM1"].id)
-    user = make_user(env, "thu_kho_tm")
-    grant(env, user, "stock", "own", ("read",))
-    grant(env, user, "stock_value", "all", ("read",))
-    assign_keeper(env, env.tm, user.id, None)
-    client = client_as(user)
+    client = client_as(_one_site_keeper(env))
     at_site = _period(env, client, site_id=env.tm.id)
     assert at_site == (D(0), D(2000), D(800), D(0), D(1200))
     assert _period(env, client) == at_site
+
+
+def test_thu_kho_mot_kho_dong_chuyen_khong_ghi_noi_bo_va_huy_chuyen_tru_cot_xuat(env, client_as):  # noqa: F811
+    """Cùng phiếu chuyển: thủ kho thấy một đầu thì là xuất, hủy thì cột xuất về 0; người thấy cả hai đầu vẫn là nội bộ. Biểu đồ
+    *Hàng vào ra* cho cùng số lượng. Chuyển giữa hai ngăn của kho mình vẫn là nội bộ với cả hai."""
+    tm1, tm2 = env.tm_subs["TM1"].id, env.tm_subs["TM2"].id
+    receipt(env, 200, cost=10, warehouse_id=tm1)
+    inside = _posted(env, 3, "CHUYEN_KHO", {"qty": "30"}, warehouse_id=tm1, to_warehouse_id=tm2)
+    away = _posted(env, 3, "CHUYEN_KHO", {"qty": "80"}, warehouse_id=tm1, to_warehouse_id=env.transit_sub.id,
+                   dest_warehouse_id=env.nm_subs["NM1"].id)
+    keeper = _one_site_keeper(env)
+
+    def read(user):
+        client = client_as(user)
+        moves = client.get(f"/api/stock/items/{env.chai.code}").json()["data"]["moves"]
+        flow = client.get(f"/api/stock/items/{env.chai.code}/flow").json()["data"]
+        flags = {doc.id: {m["internal"] for m in moves if m["doc_id"] == doc.id} for doc in (inside, away)}
+        return _period(env, client), flags, (D(str(flow["total_in"])), D(str(flow["total_out"])))
+
+    assert read(keeper) == ((D(0), D(2000), D(800), D(0), D(1200)), {inside.id: {True}, away.id: {False}}, (D(200), D(80)))
+    assert read(env.viewer) == ((D(0), D(2000), D(0), D(0), D(2000)), {inside.id: {True}, away.id: {True}}, (D(200), D(0)))
+    assert cancel(env, away).posted
+    for user in (keeper, env.viewer):
+        period, _, flow = read(user)
+        assert period == (D(0), D(2000), D(0), D(0), D(2000)) and flow == (D(200), D(0))

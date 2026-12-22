@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ConfirmDialogHost } from '@/shared/ui/confirm-dialog'
@@ -197,6 +198,19 @@ describe('ReceivingDetailPage', () => {
     await waitFor(() =>
       expect(apiPost).toHaveBeenCalledWith('/api/goods-receipt/receipts/301/cancel', { reason: 'Ghi nhầm kho' }),
     )
+  })
+
+  it('shows what the server warns about after a receipt is cancelled (V5)', async () => {
+    const note = 'SN-1 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới'
+    apiPost.mockResolvedValue({ doc_id: 301, reversal_no: 'PN00102', warnings: [note] })
+    renderPage()
+    await openDeliveryRow()
+    await userEvent.click(screen.getByRole('button', { name: 'Hủy lần nhận' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.type(within(dialog).getByLabelText('Lý do hủy'), 'Ghi nhầm kho')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Hủy lần nhận' }))
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith(note, expect.anything()))
+    expect(toast.success).toHaveBeenCalledWith('Đã hủy lần nhận')
   })
 
   it('hides the Skip button on pending rows from someone without stock_doc.approve', async () => {

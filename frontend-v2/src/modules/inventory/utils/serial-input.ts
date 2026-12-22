@@ -42,6 +42,17 @@ export function withSerialInfo(info: SerialInfoMap, items: readonly SerialParseI
   return next
 }
 
+/**
+ * Tách chữ dán khi không gọi được máy chủ, cùng luật với máy chủ (W1 rà seri 22/12/2026): có phẩy, chấm phẩy, tab hay xuống dòng
+ * thì chỉ tách theo các dấu đó, vì có số seri chứa khoảng trắng (*SN 001*); không có dấu nào mới tách theo khoảng trắng.
+ */
+export function splitPastedSerials(text: string): string[] {
+  //  Cắt hai đầu trước: đoạn chép từ Excel hay có xuống dòng ở cuối, không phải dấu tách.
+  const body = text.trim()
+  const parts = /[,;\t\r\n]/.test(body) ? body.split(/[,;\t\r\n]+/) : body.split(/\s+/)
+  return parts.map((part) => part.trim()).filter(Boolean)
+}
+
 /** Một lần quét (súng gõ số rồi Enter): cắt khoảng trắng; rỗng thì bỏ, dài quá thì báo. */
 export function scannedSerial(raw: string): { serial: string | null; error: string | null } {
   const serial = raw.trim()

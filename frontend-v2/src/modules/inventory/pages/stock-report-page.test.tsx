@@ -135,6 +135,46 @@ describe('StockReportPage', () => {
     expect(screen.getByRole('button', { name: /Xuất Excel/ })).toBeDisabled()
   })
 
+  const SITES = [
+    { id: 1, code: 'KHOTONG', name: 'Kho tổng', level: 0, is_group: true, is_active: true },
+    { id: 10, code: 'DEGOCT', name: 'Dego Cần Thơ', level: 1, parent_id: 1, is_group: true, is_active: true, warehouse_type: 1 },
+    { id: 13, code: 'DEGOCTH', name: 'Chờ hủy', level: 2, parent_id: 10, sub_kind: 5, uses_stock_ledger: true, is_active: true },
+  ]
+  const routeWithSites = (ledger: unknown) => {
+    routeApi(() => Promise.resolve(ledger))
+    const base = apiGet.getMockImplementation()!
+    apiGet.mockImplementation((url: string, config?: unknown) =>
+      url === '/api/warehouses' ? Promise.resolve({ items: SITES, total: SITES.length }) : base(url, config),
+    )
+  }
+
+  it('filters by physical site only, one row per site, and still reads an old link that holds a bin (LOC-KHO)', async () => {
+    const user = userEvent.setup()
+    routeWithSites(LEDGER_RESULT)
+    renderAt('/inventory/ledger?warehouse_id=13')
+
+    const filter = await screen.findByRole('combobox', { name: 'Kho' })
+    await waitFor(() => expect(filter).toHaveTextContent('Dego Cần Thơ › Chờ hủy'))
+    await user.click(filter)
+    expect(screen.getByText('Nhà máy')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Kho tổng/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Dego Cần Thơ\s*DEGOCT/ }))
+    await waitFor(() => {
+      const calls = apiGet.mock.calls.filter(([url]) => url === '/api/stock/reports/KB02')
+      expect(calls.at(-1)?.[1]).toMatchObject({ params: { warehouse_id: 10 } })
+    })
+  })
+
+  it('offers Kho tổng only where the report requires a warehouse (KB13)', async () => {
+    const user = userEvent.setup()
+    routeWithSites(LEDGER_RESULT)
+    renderAt('/inventory/reports/KB13')
+
+    await user.click(await screen.findByRole('combobox', { name: 'Kho tổng' }))
+    expect(await screen.findByRole('button', { name: /^Kho tổng/ })).toBeInTheDocument()
+    expect(screen.queryByText('Mọi kho')).not.toBeInTheDocument()
+  })
+
   it('folds the calculation notes under a closed Cách tính section', async () => {
     routeApi(() => Promise.resolve(LEDGER_RESULT))
     renderAt('/inventory/ledger')

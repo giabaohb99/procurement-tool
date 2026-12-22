@@ -26,6 +26,7 @@ import {
   SERIAL_NO_MAX,
   serialCountLabel,
   serialNotes,
+  splitPastedSerials,
   withSerialInfo,
   type SerialInfoMap,
 } from '../utils/serial-input'
@@ -111,7 +112,7 @@ export function SerialInputDialog({
     try {
       notes = await parse({ text: paste.slice(0, PASTE_MAX) })
     } catch {
-      const parts = paste.split(/[\s,;]+/).filter(Boolean)
+      const parts = splitPastedSerials(paste)
       const valid = parts.filter((part) => part.length <= SERIAL_NO_MAX)
       const long = parts.length - valid.length
       notes = ['Chưa kiểm được sổ seri, đã thêm theo chữ dán', ...append(valid)]
