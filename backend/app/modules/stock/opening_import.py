@@ -26,7 +26,7 @@ from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import warehouse_label
 from app.modules.product.model import Product, ProductBrand
 
-from . import doc_service, lot_service
+from . import doc_service, lot_service, serial_service
 from .lot_service import LOT_NO_MAX
 from .model import StockDoc, StockReason
 from .reason_seed import REASON_OPENING
@@ -50,6 +50,7 @@ class OpeningRow:
     lot_no: str = ""
     mfg_date: date | None = None
     exp_date: date | None = None
+    serial_text: str = ""        # cột *Số seri*: tách như chữ dán ở hộp nhập seri, nhận cả dải `A..B`
 
 
 @dataclass
@@ -200,6 +201,11 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
         if len(lot_no) > LOT_NO_MAX:
             plan.errors.append((row.source, f"số lô dài quá {LOT_NO_MAX} ký tự"))
             continue
+        try:
+            serials = _split_serials(row.serial_text)
+        except ValueError as exc:
+            plan.errors.append((row.source, str(exc)))
+            continue
         price = prices.get(product.code)
         plan.price_sources["giá mua gần nhất" if price else "chưa có giá"] = \
             plan.price_sources.get("giá mua gần nhất" if price else "chưa có giá", 0) + 1
@@ -209,8 +215,36 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
             "condition": condition, "qty": row.qty, "unit_cost": price, "aged_from": row.aged_from,
             "note": f"Nạp từ {row.source}"[:255],
             #  Lô chỉ tạo ở `apply_opening`: chạy thử không ghi gì (08 bảng mục 9).
-            "lot": {"lot_no": lot_no, "mfg_date": row.mfg_date, "exp_date": row.exp_date} if lot_no else None})
+            "lot": {"lot_no": lot_no, "mfg_date": row.mfg_date, "exp_date": row.exp_date} if lot_no else None,
+            "serial_nos": serials})
     return plan
+
+
+def _split_serials(text: str) -> list[str]:
+    """Số seri của một dòng tệp. Ô sai (dải hỏng, số quá dài, quá 5.000 số) thì ném `ValueError` để dòng vào danh sách lỗi: người
+    làm tệp sửa ô rồi nạp lại, máy không lặng lẽ bỏ bớt số."""
+    if not (text or "").strip():
+        return []
+    serials, errors = serial_service.split_text(text, serial_service.MAX_SERIALS_PER_LINE + 1)
+    if len(serials) > serial_service.MAX_SERIALS_PER_LINE:
+        raise ValueError("cột số seri quá 5.000 số một dòng")
+    if errors:
+        raise ValueError(f"cột số seri: {errors[0]}")
+    return serial_service.clean_line_serials(serials, "Dòng")
+
+
+def _chunks(lines: list[dict]) -> list[list[dict]]:
+    """Chia dòng thành các phiếu: tối đa `MAX_LINES_PER_DOC` dòng và 20.000 số seri một phiếu (P5)."""
+    out: list[list[dict]] = []
+    count = 0
+    for ln in lines:
+        size = len(ln["serial_nos"])
+        if not out or len(out[-1]) >= MAX_LINES_PER_DOC or count + size > serial_service.MAX_SERIALS_PER_DOC:
+            out.append([])
+            count = 0
+        out[-1].append(ln)
+        count += size
+    return out
 
 
 def _ensure_opening_lots(db: Session, lines: list[dict], actor_id: int) -> dict[int, int]:
@@ -268,14 +302,14 @@ def apply_opening(db: Session, plan: OpeningPlan, *, as_of: date, actor_id: int 
             result["thay phiếu nháp"] += 1
         db.commit()
         lot_ids = _ensure_opening_lots(db, lines, actor_id)
-        for start in range(0, len(lines), MAX_LINES_PER_DOC):
-            chunk = lines[start:start + MAX_LINES_PER_DOC]
+        for chunk in _chunks(lines):
             doc = doc_service.create_doc(db, {
                 "doc_type": int(StockDocType.RECEIPT), "company_id": company_id, "warehouse_id": warehouse_id,
                 "reason_id": reason.id, "doc_date": as_of, "note": "Tồn ban đầu nạp bằng script",
                 "lines": [{"product_id": ln["product_id"], "brand_id": ln["brand_id"] or brand_ids.get(ln["brand_key"]),
                            "condition": ln["condition"], "qty": ln["qty"], "unit_cost": ln["unit_cost"],
-                           "aged_from": ln["aged_from"], "note": ln["note"], "lot_id": lot_ids.get(id(ln))}
+                           "aged_from": ln["aged_from"], "note": ln["note"], "lot_id": lot_ids.get(id(ln)),
+                           "serial_nos": ln["serial_nos"]}
                           for ln in chunk]}, actor_id)
             db.commit()
             result["tạo"] += 1
