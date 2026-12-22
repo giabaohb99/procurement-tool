@@ -8,7 +8,7 @@ from decimal import Decimal
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
 
@@ -361,11 +361,12 @@ def test_ton_va_gia_tri_ton_khong_duoc_am(db):
     db.flush()
 
     _balance(db, company.id, kho.id, product.id, qty=Decimal("-1"))
-    with pytest.raises(IntegrityError):
+    blocked = (IntegrityError, OperationalError)      # SQLite báo IntegrityError, MySQL báo OperationalError 3819
+    with pytest.raises(blocked, match="ck_tab_stock_balance_qty_nonneg"):
         db.commit()
     db.rollback()
     _balance(db, company.id, kho.id, product.id, qty=Decimal("1"), value=Decimal("-0.01"))
-    with pytest.raises(IntegrityError):
+    with pytest.raises(blocked, match="ck_tab_stock_balance_value_nonneg"):
         db.commit()
     db.rollback()
 

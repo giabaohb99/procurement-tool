@@ -60,7 +60,7 @@ def test_loc_phieu_dung_bang_phan_giao_voi_danh_sach_dang_thay(env, client_as, w
 
     _seed(env)
     user = {"ngan_nm1": lambda: _keeper(env, env.nms["NM1"]), "kho_nm": lambda: _keeper(env, env.nm["id"]),
-            "ngan_tm1": lambda: _keeper(env, env.tms["TM1"]), "khac_cong_ty": lambda: _keeper(env, env.nm["id"], 98765),
+            "ngan_tm1": lambda: _keeper(env, env.tms["TM1"]), "khac_cong_ty": lambda: _keeper(env, env.nm["id"], env.company_b.id),
             "khong_kho": lambda: make_user(env, "khong_kho"), "tat_ca": lambda: make_user(env, "tat_ca")}[who]()
     if who in ("khong_kho", "tat_ca"):
         grant(env, user, "stock_doc", "own" if who == "khong_kho" else "all", ("read",))
