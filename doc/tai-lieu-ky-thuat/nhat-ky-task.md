@@ -336,6 +336,18 @@ Kiểm: in thử 54 tờ ra A4 dọc bằng Chrome với dữ liệu giả, đ�
 
 ---
 
+## bao-CR-810-bai-kiem-lich-nghi-phep | Bài kiểm nghỉ phép nhiều khoảng ngày: cấp quyền theo luật xem lịch mới
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho, Được
+
+Báo để Được biết: bài kiểm lưới Ai làm / ai nghỉ của duoc-CR-683 bị đỏ từ khi duoc-CR-761 đổi luật, người không có quyền Nhân sự chỉ thấy lịch của chính mình. Bài nay cấp thêm quyền ghi lịch làm việc cho người xem, giống các bài kiểm lịch khác. Không đổi mã nghỉ phép hay lịch làm việc.
+Mã nguồn: test/backend/test_nghi_nhieu_khoang_ngay_cr683.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
+
+---
+
 ## bao-CR-810-loc-kho-vat-ly | Lọc theo kho vật lý gồm mọi ngăn bên dưới
 - status: xong
 - date: 2026-12-22
