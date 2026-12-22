@@ -1180,6 +1180,22 @@ describe('StockDocDetailPage, phase-02 two-step transfer and review', () => {
     }
   })
 
+  //  V5 bản rà seri: hủy xong mà seri đã đi tiếp thì phải nói, không chỉ báo Đã hủy phiếu.
+  it('repeats the warnings of the server after cancelling', async () => {
+    mockDoc(draftDoc({ doc_type: 3, status: 2, can_cancel: true }))
+    const message = 'SN-1 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới'
+    apiPost.mockImplementation(() =>
+      Promise.resolve({ posted: true, errors: [], warnings: [{ rule: 41, level: 'warning', message }], lines: [], doc: draftDoc({ status: 2 }) }),
+    )
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Hủy phiếu/ }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText('Lý do hủy'), { target: { value: 'Ghi nhầm' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy phiếu' }))
+    await waitFor(() => expect(toastWarning.mock.calls.map(([text]) => text)).toEqual([message]))
+    expect(toastError).not.toHaveBeenCalled()
+  })
+
   //  Demo dev 21/12 (N18): người lập không thấy nút Hủy phiếu, không biết vì sao.
   it('shows a disabled Hủy phiếu with the reason when the maker cannot cancel their own doc', async () => {
     const reason = 'Người lập không tự hủy phiếu này; nhờ người khác có quyền hủy'

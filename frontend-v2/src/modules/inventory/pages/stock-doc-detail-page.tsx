@@ -118,6 +118,7 @@ import {
 } from '../utils/stock-doc-form'
 import { allowsPoPick } from '../utils/po-line-pick'
 import { isReceiptSite, pickReceiptWarehouses, relabelReceiptRoutes } from '../utils/receipt-route'
+import { showServerNotes } from '../utils/server-notes'
 import { readDocPrefill } from '../utils/stock-doc-prefill'
 import { serialTotalError } from '../utils/serial-input'
 import { buildWarehouseOptionLabeler, siteSubLabel, usableSubLabel } from '../utils/warehouse-label'
@@ -576,8 +577,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       setLines((saved.lines ?? []).map(lineFromDoc))
       setDirty(false)
       toast.success(doc ? 'Đã lưu phiếu' : 'Đã tạo phiếu nháp')
-      //  Máy tự đổi hay bỏ gì ở dòng có seri thì nói ra; để lâu hơn câu thường cho kịp đọc.
-      for (const warning of saved.save_warnings ?? []) toast.warning(warning, { duration: 12_000 })
+      //  Máy tự đổi hay bỏ gì ở dòng có seri thì nói ra.
+      showServerNotes(saved.save_warnings ?? [])
       if (!doc) navigate(appRoutes.inventory.stockDocDetail(saved.id), { replace: true })
       return saved
     } catch {
@@ -762,6 +763,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         setCancelErrors([])
         onPreview(null)
         toast.success(`Đã hủy phiếu${result.doc?.doc_no ? ` bằng phiếu hủy ${result.doc.doc_no}` : ''}`)
+        //  V5 bản rà seri: vd *SN-1 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới*.
+        showServerNotes((result.warnings ?? []).map((issue) => issue.message))
       } catch (error) {
         //  Ví dụ lỗi thường: người hủy phải khác người lập — nêu ngay trong hộp, hộp vẫn mở để người dùng đọc.
         setCancelErrors((readBlockedResult(error) ?? asSingleError(error)).errors)

@@ -114,6 +114,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-canh-bao-khi-huy | Phiếu kho: hiện cảnh báo của máy chủ sau khi hủy phiếu
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hủy phiếu có số seri đã đi tiếp bằng phiếu sau thì máy chủ trả cảnh báo, nhưng màn chỉ báo **Đã hủy phiếu**. Nay cảnh báo hiện ngay sau khi hủy, giữ 12 giây; nhiều hơn bốn câu thì hiện ba câu đầu và ghi còn bao nhiêu. Câu nhắc sau khi lưu phiếu dùng chung cách hiện này.
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/server-notes.ts`, `frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 39 tệp, 521 bài đạt.
+Còn lại: hủy lần nhận hàng ở màn **Nhận hàng**, chờ máy chủ trả cảnh báo.
+
+---
+
 ## bao-CR-810-loc-man-so-seri | Màn Số seri: lọc theo mã hàng và kho
 - status: xong
 - date: 2026-12-22
