@@ -743,6 +743,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-855-the-nha-cung-cap-dien-thoai | Sản xuất: màn Nhà cung cấp hiện thẻ trên điện thoại
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Màn **Nhà cung cấp** của phân hệ Sản xuất trên điện thoại trước vẫn là bảng nhiều cột phải cuộn ngang. Nay mỗi nhà cung cấp là một thẻ gọn: tên viết tắt kèm nhãn khi là nơi gia công, đơn vị vận chuyển, nhà máy nội bộ hay đã ngừng giao dịch; tên pháp lý; một dòng VAT, hình thức thanh toán, mã số thuế; một dòng người liên hệ và điện thoại; địa chỉ. Dòng nào trống thì không hiện. Bản thẻ đầu bị chê rườm nên đã làm gọn lại. Thanh công cụ gọn và nút sắp xếp giống màn Sản phẩm; màn trên máy tính giữ nguyên.
+Mã nguồn: `frontend-v2/src/modules/production/components/supplier-list-card.tsx`, `frontend-v2/src/modules/production/config/supplier-crud.tsx`
+Kiểm: bài kiểm phân hệ Sản xuất của giao diện qua 829/829, typecheck và eslint sạch, soát ảnh khổ điện thoại trên local.
+
 ## duoc-CR-854-trang-ma-noi-kho | Sản xuất: trang mã sản phẩm nối với phần Kho (tồn, lô, hạn dùng)
 - status: xong
 - date: 2026-12-22
