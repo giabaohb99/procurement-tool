@@ -35,6 +35,7 @@ import { LOT_SOURCE } from '../types/stock-lot'
 import { CountedQtyInput } from './counted-qty-input'
 import { ExpiryCell } from './expiry-cell'
 import { SignedNumberInput } from './signed-number-input'
+import { SERIAL_OFF_LEDGER_NOTE, StockDocSerialCell, StockDocSerialValue } from './stock-doc-serial-cell'
 import { LotValue, StockLotPicker } from './stock-lot-picker'
 import { StockProductPicker } from './stock-product-picker'
 import { SubKindBadge } from './sub-kind-badge'
@@ -97,6 +98,11 @@ export interface StockDocLineLayout {
    * *Thành tiền* (soát dev 21/12 gợi ý e). Máy chủ trả `null` khi người xem không được xem giá.
    */
   postedCost?: boolean
+  /**
+   * Có cột *Số seri* (thiết kế 08 mục 3.6): phiếu đang sửa không có dòng đếm, hoặc phiếu chỉ xem có dòng mang seri. Phiếu kiểm
+   * kê không ghi seri (hợp đồng seri mục 1).
+   */
+  serials?: boolean
 }
 
 /**
@@ -135,6 +141,7 @@ export function getStockDocLineLayout(
     routeBySite: routeBySite && docType === STOCK_DOC_TYPE_CODE.RECEIPT,
     editable,
     postedCost: !hideMoney && !withCost && !editable && lines.some((line) => line.unit_cost !== null),
+    serials: !countMode && (editable || lines.some((line) => line.serial_nos.length > 0)),
   }
 }
 
@@ -151,6 +158,7 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
     ...(layout.routeBySite ? [{ key: 'target_sub', header: 'Vào ngăn', width: 170 }] : []),
     //  Thiết kế lô 08 mục 3.2, 3.3: ô Lô sửa được ở mọi dòng (trừ dòng lô do máy chủ giữ), hộp chọn lô xếp theo hạn dùng.
     { key: 'lot', header: 'Lô', width: 150, compactHidden: true },
+    ...(layout.serials ? [{ key: 'serials', header: 'Số seri', width: 120, compactHidden: true }] : []),
   ]
   if (layout.transfer) {
     cols.push({ key: 'to_brand', header: 'Thương hiệu nhận', width: 160 }, { key: 'to_condition', header: 'Ngăn nhận', width: 130 })
@@ -516,6 +524,29 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
           />
           {line.lot_id && line.exp_date && <ExpiryCell exp={line.exp_date} className={cn('block', subText)} />}
         </div>
+      )
+    }
+    case 'serials': {
+      const serials = line.serial_nos
+      if (!editable || line.is_count_line) {
+        return serials.length ? <StockDocSerialValue serials={serials} inDialog={ctx.inDialog} /> : ''
+      }
+      if (!line.product_id) return ''
+      //  N4 hợp đồng seri: dòng nhập máy xếp vào kho con chưa dùng sổ kho thì máy chủ bỏ seri; không cho gõ để khỏi mất chữ.
+      if (ctx.route && ctx.route.warehouse_id !== null && !ctx.route.uses_stock_ledger) {
+        return <span className={cn(noteText, 'text-muted-foreground')}>{SERIAL_OFF_LEDGER_NOTE}</span>
+      }
+      return (
+        <StockDocSerialCell
+          serials={serials}
+          productId={line.product_id}
+          productCode={line.product_code}
+          rowLabel={rowLabel}
+          outbound={isOutboundLine(layout, line)}
+          noLot={!line.lot_id}
+          inDialog={ctx.inDialog}
+          onSave={(next) => update({ serial_nos: next, serials_changed: true })}
+        />
       )
     }
     case 'book_qty':

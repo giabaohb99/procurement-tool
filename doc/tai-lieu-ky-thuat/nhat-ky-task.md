@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-seri-gd-3 | Seri: ô Số seri trên dòng phiếu kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Dòng phiếu kho nhập, xuất, chuyển, điều chỉnh có cột **Số seri** ngay sau cột Lô (hợp đồng seri mục 1). Bấm nút của dòng mở hộp nhập seri dùng chung (dán, quét, dải số); hộp chi tiết dòng bày cả danh sách seri. Theo bản rà hợp đồng: P1, dòng lấy hàng ra có seri mà chưa chọn lô ghi *máy không chọn lô theo hạn, lấy lô theo seri*, câu máy chọn lô dưới bảng không tính dòng có seri; P3, dòng lấy ra và chân chuyển kho không ghi *đang ở …* (seri nằm trong kho là đúng); P4, chỉ gửi `serial_nos` khi người dùng đã sửa seri của dòng, xóa hết thì gửi danh sách rỗng; P5, phiếu quá 20.000 seri báo trước khi lưu. Phiếu kiểm kê không có cột seri; dòng nhập máy xếp vào kho con chưa dùng sổ kho ghi *không ghi seri* (N4). Phiếu đã xác nhận chỉ hiện số seri khi có. Chưa lên dev, đợi máy chủ cụm 6–7.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-doc-serial-cell.tsx`, `stock-doc-line-fields.tsx`, `stock-doc-line-dialog.tsx`, `stock-doc-lines-table.tsx`, `serial-input-dialog.tsx`, `pages/stock-doc-detail-page.tsx`, `types/stock-doc.ts`, `utils/stock-doc-form.ts`, `utils/serial-input.ts` và các bài `*.test.*` cùng tên
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory 84 tệp, 1122 bài đạt.
+
+---
+
 ## bao-CR-810-seri-gd-2 | Seri: màn tra Số seri và lịch sử
 - status: xong
 - date: 2026-12-21
@@ -25427,3 +25439,26 @@ Kiểm: bài C1 đỏ trước khi sửa, xanh sau; bài cụm C và kiểm kê 
 Mã nguồn: frontend-v2/src/modules/inventory/components/stock-lot-picker.review.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: vitest phân hệ kho 81 tệp 1088 đạt + 1 bài chờ sửa; typecheck 0; eslint 0; bài máy chủ cụm C, D 34 đạt.
 
+## bao-CR-810-ra-giao-dien-seri | Rà độc lập giao diện seri phần 1, 2 và kiểm lại D1
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà giao diện seri Agent 2 đã đẩy (93e1940cd hộp nhập seri và Ghi lần nhận; 990247365 màn Số seri và lịch sử) đối chiếu hợp đồng seri mục 8; kiểm lại D1 sau khi Agent 5 sửa (d30071892). Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 9 đến 11.
+- D1 đạt: hộp chọn lô gửi nơi làm ra là đối tác của phiếu, gợi ý ở dòng nhập lọc theo nhà cung cấp đó.
+- Giao diện seri phần 1, 2 khớp hợp đồng, không lỗi chặn; bốn điểm nhỏ S1 đến S4 (trần 5.000 khi gộp seri phần không lô, seri phần không lô khi lô đã phủ đủ, dán lúc lỗi mạng không sinh dải, link phiếu ngoài phạm vi trong lịch sử).
+- Chưa bấm thử thật vì máy chủ seri cụm 6–7, 9 chưa đẩy.
+Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: vitest 7 tệp seri và nhận hàng 98 đạt; hai tệp bài ô chọn lô 7 đạt; typecheck 0.
+
+## bao-CR-810-ra-giao-dien-seri-p3 | Rà độc lập giao diện seri phần 3: ô Số seri trên dòng phiếu kho
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà 0098cecbe của Agent 2 đối chiếu hợp đồng seri P1, P3, P4, P5, N4 và plan seri bản 0.5 (chỉ seri cơ bản). Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 12.
+- P1, P3, P4, P5, N4 khớp.
+- T1 cần sửa: cột seri vẫn hiện ở phiếu chuyển hai bước, trái phạm vi bản 0.5; seri gõ ở phiếu gửi sẽ nằm mãi ở Đang vận chuyển. Đề nghị giao diện ẩn cột khi chuyển hai bước, máy chủ cụm 8 bỏ seri ở phiếu gửi kèm cảnh báo.
+- Hai điểm nhỏ T2, T3 ghi ở biên bản.
+Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: vitest phân hệ kho 84 tệp 1122 đạt; typecheck 0; eslint 0.

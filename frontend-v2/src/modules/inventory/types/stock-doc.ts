@@ -75,6 +75,11 @@ export interface StockDocLine {
   /** Số đếm của dòng đếm; `null` = chưa đếm (chặn xác nhận). */
   counted_qty?: DecimalValue
   is_count_line?: boolean
+  /**
+   * Số seri của dòng (hợp đồng seri mục 1), theo thứ tự đã lưu. Chỉ chi tiết phiếu trả; danh sách phiếu và máy chủ cũ không
+   * trả (vắng).
+   */
+  serial_nos?: string[]
   note: string
 }
 
@@ -531,6 +536,13 @@ export interface StockDocLineDraft {
   book_qty: number | null
   /** Số đếm; `null` = chưa đếm (khác 0 = đếm được không cái nào). */
   counted_qty: number | null
+  /** Số seri của dòng (thiết kế 08 mục 3.6). Dòng đếm không ghi seri. */
+  serial_nos: string[]
+  /**
+   * Người đã sửa seri của dòng (P4 hợp đồng seri): chỉ khi `true` mới gửi `serial_nos`; không gửi thì máy chủ giữ nguyên seri
+   * đã lưu, gửi `[]` là xóa hết.
+   */
+  serials_changed: boolean
   /**
    * Ô dòng máy chủ trả mà màn không sửa (ngày hàng về của tồn ban đầu, lô nhận, dòng gốc...). Gửi lại đúng giá trị khi lưu,
    * không gửi giá trị trống đè lên.
