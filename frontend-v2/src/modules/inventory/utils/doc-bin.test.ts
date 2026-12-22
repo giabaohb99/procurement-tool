@@ -9,6 +9,7 @@ import {
   siteHasBin,
   siteValueOf,
   sourceBinKinds,
+  sourceStockWarehouseId,
 } from './doc-bin'
 
 //  Kho ba cấp dựng tay: 10 Dego Cần Thơ (Nhà máy) có ngăn Dùng được 11, Lỗi 12, Chờ hủy 13, Giữ hộ 14; 20 Agrifuture (Nơi gia
@@ -133,5 +134,27 @@ describe('reason bins', () => {
     expect(isDefectOrScrapKind(5)).toBe(true)
     expect(isDefectOrScrapKind(1)).toBe(false)
     expect(isDefectOrScrapKind(null)).toBe(false)
+  })
+})
+
+describe('sourceStockWarehouseId', () => {
+  const list = [site(10, 'Dego Cần Thơ', 1), bin(11, 10, 1), bin(12, 10, 2), bin(13, 10, 5), site(30, 'Kho cũ', 1), bin(31, 30, 1), bin(32, 30, 1)]
+
+  it('asks the one bin of the kind being taken, not the whole site', () => {
+    expect(sourceStockWarehouseId(10, 10, 1, list)).toBe(11)
+    expect(sourceStockWarehouseId(10, 10, 2, list)).toBe(12)
+  })
+  it('follows the picked kind when the saved doc sits in another bin', () => {
+    expect(sourceStockWarehouseId(11, 10, 2, list)).toBe(12)
+    expect(sourceStockWarehouseId(11, 10, 1, list)).toBe(11)
+  })
+  it('asks the whole site when it has several bins of the kind, but keeps the bin the doc is in', () => {
+    expect(sourceStockWarehouseId(30, 30, 1, list)).toBe(30)
+    expect(sourceStockWarehouseId(31, 30, 1, list)).toBe(31)
+  })
+  it('keeps the warehouse of the doc for receipts, sites without that bin and empty docs', () => {
+    expect(sourceStockWarehouseId(10, 10, null, list)).toBe(10)
+    expect(sourceStockWarehouseId(10, 10, 3, list)).toBe(10)
+    expect(sourceStockWarehouseId(null, null, 1, list)).toBeNull()
   })
 })

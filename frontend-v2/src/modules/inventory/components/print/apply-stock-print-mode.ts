@@ -55,6 +55,7 @@ const COLUMN_KIND: Record<string, PrintColumnKind> = {
   sale_price: 'price',
   sale_amount: 'money',
   mfg_date: 'date',
+  exp_date: 'date',
   request_date: 'date',
   condition_label: 'condition',
 }
@@ -77,6 +78,7 @@ const COLUMN_LABEL: Record<string, string> = {
   pack_qty: 'SL thùng',
   lot_no: 'Số lô',
   mfg_date: 'NSX',
+  exp_date: 'Hạn dùng',
   unit_cost: 'Đơn giá',
   amount: 'Thành tiền',
   sale_price: 'Đơn giá bán',
@@ -108,15 +110,50 @@ export interface SheetOptions {
   hasBrandChange: boolean
 }
 
-/** Cột của một tờ sau khi áp chế độ, công tắc giá, cột thương hiệu (chỉ khi phiếu có dòng đổi, mục 13.4). */
+/** Các cột đứng sau *Số lô* ở mẫu chưa có sẵn cột này: như thứ tự máy chủ đặt ở mẫu 6, 7. */
+const AFTER_LOT_COLUMNS: ReadonlySet<string> = new Set([...MONEY_COLUMNS, 'note'])
+
+const hasExpiry = (sheet: StockPrintSheet) => sheet.lines.some((line) => line.exp_date)
+
+/**
+ * Cột *Số lô*, *Hạn dùng* (plan lô bước 11). Mẫu 6, 7 luôn có cột *Số lô*, kể cả khi trống, để ghi tay (phase-02 mục 13.6, 13.7).
+ * Mẫu khác chỉ thêm cột khi tờ có dòng có lô. *Hạn dùng* chỉ hiện khi có dòng có hạn. Dòng không lô để trống ô.
+ */
+function placeLotColumns(sheet: StockPrintSheet, template: number): string[] {
+  const columns = [...sheet.columns]
+  if (!columns.includes('lot_no')) {
+    if (!sheet.lines.some((line) => line.lot_no)) return columns
+    const tail = columns.findIndex((key) => AFTER_LOT_COLUMNS.has(key))
+    columns.splice(tail < 0 ? columns.length : tail, 0, 'lot_no')
+  }
+  if (hasExpiry(sheet) && template !== TPL.TRANSIT_PAIR && !columns.includes('exp_date')) {
+    columns.splice(columns.indexOf('lot_no') + 1, 0, 'exp_date')
+  }
+  return columns
+}
+
+/** Mẫu 6 đã kín bề ngang A4 dọc nên hạn dùng là dòng nhỏ dưới số lô, *HSD 05/10/2028*; mẫu khác có cột riêng. */
+export function lotExpiryNote(line: StockPrintLine, template: number): string {
+  return template === TPL.TRANSIT_PAIR && line.exp_date ? `HSD ${formatDate(line.exp_date)}` : ''
+}
+
+/** Cột của một tờ sau khi áp chế độ, công tắc giá, cột lô, cột thương hiệu (chỉ khi phiếu có dòng đổi, mục 13.4). */
 export function buildSheetColumns(sheet: StockPrintSheet, options: SheetOptions): PrintColumnView[] {
-  return sheet.columns
+  return placeLotColumns(sheet, options.template)
     .filter((key) => options.showValue || !MONEY_COLUMNS.has(key))
     .filter((key) => !options.mode.taxMode || !TAX_HIDDEN_COLUMNS.has(key))
     .filter((key) => key !== 'brand_label' || options.hasBrandChange)
     //  Mẫu 7: một cột *Tình trạng trước → sau* ghép hai trường.
     .filter((key) => key !== 'to_condition_label')
     .map((key) => ({ key, label: columnLabel(key, options.template), kind: COLUMN_KIND[key] ?? 'text' }))
+}
+
+/** Từ chừng này cột trở lên thì bảng 11px tràn lề phải của A4 dọc (đo trên bản in thử hai tờ mẫu 6, đủ giá, đủ cột). */
+const DENSE_COLUMN_COUNT = 13
+
+/** Tờ có ghi lô mà nhiều cột quá: dùng cỡ chữ, lề ô nhỏ hơn. Tờ không dòng nào có lô giữ nguyên cỡ như trước. */
+export function isDenseTable(sheet: StockPrintSheet, columns: readonly PrintColumnView[]): boolean {
+  return columns.length >= DENSE_COLUMN_COUNT && sheet.lines.some((line) => line.lot_no)
 }
 
 /** Giá trị thô một ô của dòng; cột tình trạng ghép *trước → sau*. */

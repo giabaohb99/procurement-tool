@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.17 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.19 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -23,6 +23,7 @@ Bản 0.17 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không ph�
 16. [Kiểm lại T5, T4 và máy chủ seri cụm 8](#16-kiểm-lại-t5-t4-và-máy-chủ-seri-cụm-8)
 17. [Máy chủ seri cụm 9: tra seri, lịch sử, nạp tồn đầu kỳ](#17-máy-chủ-seri-cụm-9-tra-seri-lịch-sử-nạp-tồn-đầu-kỳ)
 18. [Kiểm lại M1 và giao diện chọn seri](#18-kiểm-lại-m1-và-giao-diện-chọn-seri)
+19. [Bản in phiếu kho có số lô, hạn dùng](#19-bản-in-phiếu-kho-có-số-lô-hạn-dùng)
 
 ## 1. Phạm vi và cách rà
 
@@ -617,7 +618,7 @@ Gợi ý, không bắt buộc: chạy thử in thêm tổng số seri đọc đ�
 
 ## 18. Kiểm lại M1 và giao diện chọn seri
 
-Rà 22/12, nền 0dc6acfdd. **M1: ĐẠT, đóng. Giao diện seri: ĐẠT, cần sửa X1.** Tìm thêm M2, có từ trước, không do bản sửa M1.
+Rà 22/12, nền 0dc6acfdd. **M1: ĐẠT, đóng. Giao diện seri: ĐẠT; X1, X2, X3 đã sửa, ĐẠT (xem cuối mục).** Tìm thêm M2, có từ trước, không do bản sửa M1.
 
 ### M1 (0dc6acfdd): ĐẠT
 
@@ -652,16 +653,57 @@ xem giá là gặp. Đề nghị: coi là nội bộ khi các dòng chuyển c�
 - Hộp chọn seri lọc đúng công ty, mã, thương hiệu, chủ hàng; chỉ lọc theo lô người dùng chọn: đạt.
 - V7: `save_warnings` hiện thành thông báo sau khi lưu: đạt.
 
-**X1 (cần sửa, Agent 2).** Xác nhận, hủy, nhận hàng xong, giao diện không nạp lại dữ liệu seri (`stockSerialsAll()` có khai mà chưa chỗ nào
+**X1 (đã sửa, ĐẠT).** Xác nhận, hủy, nhận hàng xong, giao diện không nạp lại dữ liệu seri (`stockSerialsAll()` có khai mà chưa chỗ nào
 gọi). Dữ liệu giữ 30 giây, nên trong lúc đó hộp chọn và màn Số seri vẫn bày số vừa xuất là *Trong kho*. Sửa ở hai chỗ: `refreshStock` của
 `use-stock-docs.ts` và `refreshAll` của `use-receiving.ts`.
 
-**X2 (nhỏ, đọc mã).** Phiếu chưa lưu thì `header.warehouse_id` là kho vật lý, nên hộp bày cả seri ở ngăn Lỗi, Chờ kiểm; dòng có ghi tên ngăn. Lưu
+**X2 (nhỏ, đã sửa, ĐẠT).** Phiếu chưa lưu thì `header.warehouse_id` là kho vật lý, nên hộp bày cả seri ở ngăn Lỗi, Chờ kiểm; dòng có ghi tên ngăn. Lưu
 rồi thì chỉ còn ngăn xuất. Nên lọc theo ngăn đang chọn ngay từ đầu.
 
-**X3 (nhỏ, chú thích).** Chú thích của hộp nói bấm Lưu lần nữa là lưu được; thật ra dải số gõ dở hoặc bị máy chủ từ chối vẫn giữ hộp tới khi xóa
+**X3 (nhỏ, chú thích, đã sửa).** Chú thích của hộp nói bấm Lưu lần nữa là lưu được; thật ra dải số gõ dở hoặc bị máy chủ từ chối vẫn giữ hộp tới khi xóa
 ô đó. Hành vi đúng, sửa câu chú thích.
 
 **Bài:** `test_kho_ra_tien_trong_ky_vong_2_cr810.py` ba ca (M2 đánh `xfail(strict=True)`); `use-stock-docs.test.tsx` thêm ba ca X1 (`it.fails`, đã thử
 thêm dòng sửa thì cả ba đổi màu đúng). `use-receiving.ts` chưa có bài. Hộp chọn seri trên trình duyệt dev: điều phối thử, mục này chỉ rà mã
 và bài kiểm.
+
+### Kiểm lại X1, X2, X3, V5 và hộp seri đứng yên (22/12, nền 2386e93db): ĐẠT
+
+| Điểm | Kết quả |
+|---|---|
+| X1 (2386e93db) | Mọi chỗ của phân hệ Kho làm mới tồn đều làm mới seri: xác nhận, hủy, nhận chuyến, ghi / sửa / hủy lần nhận, sửa lô, chuyển trong kho |
+| X2 (2386e93db) | Phiếu còn đứng ở kho vật lý, hoặc đang ở ngăn khác loại nhập xuất cần, thì hộp hỏi đúng ngăn sẽ lấy hàng. Bài gốc chỉ thử hàm; người rà thêm hai ca ở mức cả trang |
+| X3 | Câu chú thích khớp cách chạy |
+| S-LO (2386e93db) | Số lô một dòng, nhãn *máy chọn* và hạn dùng ở dòng dưới; bề rộng cột đã lưu hẹp hơn 156 cũng được nâng lên |
+| Hộp seri đứng yên (cd4d40223) | Khung danh sách cao cố định, câu báo nằm dưới cùng, hộp neo mép trên. Chỉ kiểm bằng mã và bài kiểm; vị trí thật trên màn cần bấm thử |
+| V5, phần hủy phiếu kho (55382f1b6) | Cảnh báo máy chủ trả khi hủy được hiện, quá bốn câu thì gộp. Phần hủy lần nhận hàng còn chờ máy chủ |
+
+Còn lại ở X2, chấp nhận: kho cũ có nhiều ngăn cùng loại thì vẫn hỏi cả kho vật lý, nên có thể thấy seri ngăn Lỗi; dòng có ghi tên ngăn.
+
+## 19. Bản in phiếu kho có số lô, hạn dùng
+
+Rà 22/12, commit cea41b1d5. **Đúng cột, không lộ giá. Cần sửa P1 (hạn dùng chưa in ra được) và P2 (tràn lề phải); P3 nên sửa cùng lúc.**
+
+| Yêu cầu | Kết quả |
+|---|---|
+| Mẫu 6, 7 giữ cột *Số lô* khi trống | Đạt |
+| Mẫu khác, phiếu không lô: in như trước | Đạt, cột và cỡ chữ không đổi |
+| *Hạn dùng* chỉ hiện khi có dòng có hạn | Giao diện đúng; máy chủ chưa gửi, xem P1 |
+| Không in seri | Đạt, máy chủ không gửi seri |
+| Không lộ giá | Đạt ở mẫu 1, 4, 8: gửi bật *In giá* mà thiếu quyền thì trong câu trả lời không có số tiền nào |
+| Không tràn A4 | Chưa đạt ở vài tờ, xem P2 |
+
+**Cách đo khổ giấy:** dựng tờ in bằng đúng thành phần của trang in, in ra PDF A4 dọc bằng Chrome, đo mép phải. 24 trường hợp: mẫu 1, 5, 6, 7, 8; có và không
+lô; có và không đổi thương hiệu; mẫu 6 có và không giá. Mỗi tờ 24 dòng, tên hàng 120 ký tự, số lô 50 ký tự (trần của cột), thành tiền một dòng
+1.212.625.000.
+
+| # | Lỗi | Đề nghị |
+|---|---|---|
+| P1 (Agent 5) | `print_service` chỉ đọc số lô và ngày sản xuất của lô, dòng in không có `exp_date`: chưa phiếu nào in ra hạn dùng | Thêm `exp_date` vào `PrintLineOut` và chỗ đọc lô |
+| P2 (Agent 2) | Tờ 12 cột có lô vẫn dùng chữ lớn (ngưỡng thu nhỏ là 13): lấn lề phải 2 đến 7 mm ở mẫu 1, 7 có đổi thương hiệu, và tờ xuất mẫu 6 có giá. Tờ nhập mẫu 6 **không lô** lấn nặng hơn, lỗi có từ trước: có giá thì bảng chạy tới mép giấy kể cả khi không đổi thương hiệu, cột *Ghi chú* dễ mất khi in; không giá mà đổi thương hiệu thì lấn 6 mm | Hạ ngưỡng còn 12 và bỏ điều kiện *có lô*. Đã thử: cả 24 trường hợp nằm trong lề. Mẫu khác không có lô không tới 12 cột nên không đổi |
+| P3 (Agent 2, có từ trước) | Dòng cao bị cắt đôi ở chân trang: số lô nửa trang này nửa trang sau. Ô ký bị tách: chữ *Người lập* ở trang trước, tên người ở trang sau; có ca sinh một trang trắng | Thêm `break-inside: avoid` cho dòng của bảng và khối ô ký. Đã thử: không còn cắt đôi, không còn trang trắng |
+
+Tiêu đề bảng lặp lại ở mỗi trang: đạt.
+
+**Bài:** `test_kho_ra_ban_in_lo_cr810.py` năm ca (P1 đánh `xfail(strict=True)`). P2, P3 không viết được bài tự động vì bộ kiểm giao diện không dựng khổ giấy; sửa xong
+phải in thử lại. Chưa in ra máy in thật.

@@ -58,7 +58,8 @@ interface SerialInputDialogProps {
  * và sinh dải do máy chủ làm (`POST /api/stock/serials/parse`); máy chủ không trả lời được thì chữ dán vẫn tách tại chỗ.
  *
  * *Lưu seri* gộp luôn chữ còn trong ô dán, ô quét, hai ô dải số (người dùng hay dán xong bấm lưu ngay). Có điều phải nói (mẩu bị
- * bỏ, dải thiếu một đầu, máy chủ báo lỗi) thì hộp ở lại cho người dùng đọc; bấm lưu lần nữa là lưu.
+ * bỏ, dải thiếu một đầu, máy chủ báo lỗi) thì hộp ở lại cho người dùng đọc. Mẩu bị bỏ thì bấm lưu lần nữa là lưu; dải gõ dở hay bị
+ * máy chủ từ chối thì còn giữ hộp tới khi sửa hoặc xóa ô dải.
  *
  * Cha chỉ dựng hộp khi mở (`open` đổi thì dựng lại), để mỗi lần mở bắt đầu từ `value`.
  */
@@ -186,9 +187,59 @@ export function SerialInputDialog({
   const dup = duplicateKeys(serials)
   const remove = (index: number) => change(serials.filter((_, i) => i !== index))
 
+  //  Khung cao cố định, cuộn bên trong: thêm, bớt seri không được làm dòng đang bấm đổi chỗ (A1 thử dev 22/12/2026: bấm liền hai
+  //  số thì cú thứ hai trúng số khác).
+  const selectedList = (
+    <div className="min-w-0 space-y-1.5">
+      <div className="flex h-8 items-center justify-between gap-2">
+        <span className="text-sm font-medium" aria-live="polite">
+          {busy && <Loader2 className="mr-1 inline size-4 animate-spin" />}
+          {serialCountLabel(serials)}
+        </span>
+        {serials.length > 0 && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => change([])}>
+            Xóa hết
+          </Button>
+        )}
+      </div>
+      <div className={cn('overflow-y-auto rounded-md border', stock ? 'h-40 sm:h-60' : 'h-40')}>
+        {serials.length > 0 && (
+          <ul className="text-sm" aria-label="Danh sách số seri">
+            {serials.map((serial, index) => {
+              const notes = serialNotes(serial, dup, info, showLocation)
+              return (
+                <li
+                  key={`${index}-${serial}`}
+                  className={cn('flex items-center gap-2 border-b px-2 py-1', notes.length && 'bg-warning/10')}
+                >
+                  <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">{index + 1}</span>
+                  <span className="min-w-0 flex-1 truncate font-mono" title={serial}>
+                    {serial}
+                  </span>
+                  {notes.length > 0 && <span className="shrink-0 text-xs text-warning">{notes.join(' · ')}</span>}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-6 text-muted-foreground"
+                    aria-label={`Bỏ seri ${serial}`}
+                    onClick={() => remove(index)}
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+  )
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      {/*  Neo mép trên (`self-start`) thay vì canh giữa: hộp cao thêm vì câu báo thì chỉ dài xuống dưới. */}
+      <DialogContent className={cn('self-start sm:mt-[4vh]', stock ? 'sm:max-w-3xl' : 'sm:max-w-2xl')}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
@@ -197,12 +248,15 @@ export function SerialInputDialog({
         </DialogHeader>
 
         {stock && (
-          <SerialStockPicker
-            stock={stock}
-            selected={serials}
-            onAdd={(added) => setMessages(append(added))}
-            onRemove={(serial) => change(serials.filter((item) => serialKey(item) !== serialKey(serial)))}
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SerialStockPicker
+              stock={stock}
+              selected={serials}
+              onAdd={(added) => setMessages(append(added))}
+              onRemove={(serial) => change(serials.filter((item) => serialKey(item) !== serialKey(serial)))}
+            />
+            {selectedList}
+          </div>
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -270,6 +324,9 @@ export function SerialInputDialog({
           </div>
         </div>
 
+        {!stock && selectedList}
+
+        {/*  Đứng dưới cùng: câu báo hiện ra hay mất đi không đẩy ô nào phía trên. */}
         {messages.length > 0 && (
           <ul className="space-y-0.5 text-xs text-warning" role="status">
             {messages.map((message) => (
@@ -277,47 +334,6 @@ export function SerialInputDialog({
             ))}
           </ul>
         )}
-
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium" aria-live="polite">
-              {busy && <Loader2 className="mr-1 inline size-4 animate-spin" />}
-              {serialCountLabel(serials)}
-            </span>
-            {serials.length > 0 && (
-              <Button type="button" variant="ghost" size="sm" onClick={() => change([])}>
-                Xóa hết
-              </Button>
-            )}
-          </div>
-          {serials.length > 0 && (
-            <ul className="max-h-60 overflow-y-auto rounded-md border text-sm" aria-label="Danh sách số seri">
-              {serials.map((serial, index) => {
-                const notes = serialNotes(serial, dup, info, showLocation)
-                return (
-                  <li
-                    key={`${index}-${serial}`}
-                    className={cn('flex items-center gap-2 border-b px-2 py-1 last:border-b-0', notes.length && 'bg-warning/10')}
-                  >
-                    <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">{index + 1}</span>
-                    <span className="min-w-0 flex-1 truncate font-mono">{serial}</span>
-                    {notes.length > 0 && <span className="shrink-0 text-xs text-warning">{notes.join(' · ')}</span>}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-6 text-muted-foreground"
-                      aria-label={`Bỏ seri ${serial}`}
-                      onClick={() => remove(index)}
-                    >
-                      <X className="size-3.5" />
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </div>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

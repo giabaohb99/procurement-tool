@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildProductStockParams, isUsableStock, sumStockQty, worstUsableExpiry } from './product-stock'
+import { buildProductStockParams, isUsableStock, sumStockQty, worstUsableExpiry, isStockTracked } from './product-stock'
 
 const TODAY = '2026-12-22'
 const usable = (patch: Record<string, unknown> = {}) => ({
@@ -64,5 +64,14 @@ describe('worstUsableExpiry', () => {
   it('ignores expired lots that are already out of the usable bucket or have zero quantity', () => {
     expect(worstUsableExpiry([usable({ exp_date: '2026-01-01', bucket: 'defect' })], TODAY)).toBe('none')
     expect(worstUsableExpiry([usable({ exp_date: '2026-01-01', qty: '0' })], TODAY)).toBe('none')
+  })
+})
+
+describe('isStockTracked', () => {
+  it('excludes fee / service codes and codes with stock tracking switched off, like the server ledger rule', () => {
+    expect(isStockTracked({ item_role: 5, is_stock_item: true })).toBe(false)
+    expect(isStockTracked({ item_role: 1, is_stock_item: false })).toBe(false)
+    expect(isStockTracked({ item_role: 1, is_stock_item: true })).toBe(true)
+    expect(isStockTracked({})).toBe(true)
   })
 })

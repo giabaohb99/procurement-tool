@@ -106,6 +106,7 @@ export function useInternalMove(siteId: number) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.siteMatrixAll(siteId) })
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.warehouseTree() })
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockBalancesAll() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockSerialsAll() })
       void queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockDocsAll() })
     },
   })

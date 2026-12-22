@@ -94,6 +94,15 @@ describe('ô Lô của dòng phiếu (thiết kế lô 08 mục 3.2, 3.3)', () =
     expect(apiGet.mock.calls.some(([url]) => url === '/api/stock/balances')).toBe(false)
   })
 
+  //  S-LO (A1 soát dev 22/12): nhãn *máy chọn* đứng cạnh số lô làm số lô chỉ còn *DE...*, hai lô nhìn giống nhau.
+  it('puts the auto label under the lot number, next to the expiry date, and gives the full number on hover', () => {
+    renderLot(emptyLine({ ...product, qty: 5, lot_id: 11, lot_no: 'DEMO-L01', exp_date: '2099-01-10', lot_source: LOT_SOURCE.AUTO }))
+    const button = screen.getByRole('button', { name: 'Lô dòng 1' })
+    expect(button).toHaveTextContent(/^DEMO-L01$/)
+    expect(screen.getByTitle('DEMO-L01')).toBeInTheDocument()
+    expect(screen.getByText('máy chọn').parentElement).toHaveTextContent('10/01/2099')
+  })
+
   it('chọn Không lô cũng là người chọn: gửi lên lot_source 1 để máy không chọn lại', async () => {
     const user = userEvent.setup()
     const line = emptyLine({ ...product, qty: 5, lot_id: 11, lot_no: 'B0910', lot_source: LOT_SOURCE.AUTO })

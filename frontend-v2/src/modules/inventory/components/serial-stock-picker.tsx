@@ -48,18 +48,26 @@ export function SerialStockPicker({ stock, selected, onAdd, onRemove }: SerialSt
   const picked = new Set(selected.map(serialKey))
   const left = rows.filter((row) => !picked.has(serialKey(row.serial_no)))
 
+  //  Mọi phần cao cố định (dòng tiêu đề, khung danh sách, dòng cuối): bấm chọn, gõ tìm ra ít dòng cũng không làm hộp nhảy.
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center justify-between gap-2">
+    <div className="min-w-0 space-y-1.5">
+      <div className="flex h-8 items-center justify-between gap-2">
         <Label htmlFor="serial-stock-search">Chọn seri đang trong kho</Label>
         {left.length > 0 && (
-          <Button type="button" variant="ghost" size="sm" onClick={() => onAdd(left.map((row) => row.serial_no))}>
-            Chọn cả {left.length} seri đang hiện
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`Chọn cả ${left.length} seri đang hiện`}
+            onClick={() => onAdd(left.map((row) => row.serial_no))}
+          >
+            Chọn cả {left.length}
           </Button>
         )}
       </div>
       <Input
         id="serial-stock-search"
+        className="h-9"
         placeholder="Gõ đầu số seri để tìm"
         autoComplete="off"
         maxLength={SERIAL_NO_MAX}
@@ -69,44 +77,47 @@ export function SerialStockPicker({ stock, selected, onAdd, onRemove }: SerialSt
           if (event.key === 'Enter') event.preventDefault()
         }}
       />
-      {isLoading && <Loader2 className="mx-auto size-4 animate-spin text-muted-foreground" />}
-      {isError && (
-        <p className="text-xs text-muted-foreground" role="status">
-          Chưa tra được sổ seri. Vẫn dán, quét hoặc gõ dải số được.
-        </p>
-      )}
-      {!isLoading && !isError && rows.length === 0 && (
-        <p className="text-xs text-muted-foreground">
-          {q ? 'Không có seri nào khớp.' : `Kho này chưa có seri nào khớp mã, thương hiệu${stock.lot_id === undefined ? '' : ', lô'} của dòng.`}
-        </p>
-      )}
-      {!isError && rows.length > 0 && (
-        <ul className="max-h-48 overflow-y-auto rounded-md border text-sm" aria-label="Seri đang trong kho">
-          {rows.map((row) => {
-            const checked = picked.has(serialKey(row.serial_no))
-            return (
-              <li key={row.id} className="border-b last:border-b-0">
-                <label className="flex cursor-pointer items-center gap-2 px-2 py-1 hover:bg-accent">
-                  <Checkbox
-                    checked={checked}
-                    aria-label={`Chọn seri ${row.serial_no}`}
-                    onCheckedChange={() => (checked ? onRemove(row.serial_no) : onAdd([row.serial_no]))}
-                  />
-                  <span className="min-w-0 flex-1 truncate font-mono">{row.serial_no}</span>
-                  <span className="min-w-0 truncate text-xs text-muted-foreground">
-                    {[row.lot_no ? `Lô ${row.lot_no}` : '', serialPlace(row)].filter(Boolean).join(' · ')}
-                  </span>
-                </label>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {!isError && total > rows.length && rows.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          Đang hiện {rows.length} trong {total} seri, gõ đầu số để tìm số còn lại.
-        </p>
-      )}
+      <div className="h-44 overflow-y-auto rounded-md border">
+        {isLoading && <Loader2 className="mx-auto mt-3 size-4 animate-spin text-muted-foreground" />}
+        {isError && (
+          <p className="p-2 text-xs text-muted-foreground" role="status">
+            Chưa tra được sổ seri. Vẫn dán, quét hoặc gõ dải số được.
+          </p>
+        )}
+        {!isLoading && !isError && rows.length === 0 && (
+          <p className="p-2 text-xs text-muted-foreground">
+            {q ? 'Không có seri nào khớp.' : `Kho này chưa có seri nào khớp mã, thương hiệu${stock.lot_id === undefined ? '' : ', lô'} của dòng.`}
+          </p>
+        )}
+        {!isError && rows.length > 0 && (
+          <ul className="text-sm" aria-label="Seri đang trong kho">
+            {rows.map((row) => {
+              const checked = picked.has(serialKey(row.serial_no))
+              const where = [row.lot_no ? `Lô ${row.lot_no}` : '', serialPlace(row)].filter(Boolean).join(' · ')
+              return (
+                <li key={row.id} className="border-b">
+                  <label className="flex cursor-pointer items-center gap-2 px-2 py-1 hover:bg-accent">
+                    <Checkbox
+                      checked={checked}
+                      aria-label={`Chọn seri ${row.serial_no}`}
+                      onCheckedChange={() => (checked ? onRemove(row.serial_no) : onAdd([row.serial_no]))}
+                    />
+                    <span className="min-w-0 flex-1 truncate font-mono" title={row.serial_no}>
+                      {row.serial_no}
+                    </span>
+                    <span className="max-w-[55%] min-w-0 truncate text-xs text-muted-foreground" title={where}>
+                      {where}
+                    </span>
+                  </label>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+      <p className="h-4 truncate text-xs text-muted-foreground">
+        {!isError && rows.length > 0 && total > rows.length && `Đang hiện ${rows.length} trong ${total} seri, gõ đầu số để tìm thêm.`}
+      </p>
     </div>
   )
 }

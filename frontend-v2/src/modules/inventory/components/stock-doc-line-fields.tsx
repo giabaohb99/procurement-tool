@@ -33,10 +33,9 @@ import {
 } from '../utils/stock-brand'
 import { LOT_SOURCE } from '../types/stock-lot'
 import { CountedQtyInput } from './counted-qty-input'
-import { ExpiryCell } from './expiry-cell'
 import { SignedNumberInput } from './signed-number-input'
 import { SERIAL_OFF_LEDGER_NOTE, StockDocSerialCell, StockDocSerialValue } from './stock-doc-serial-cell'
-import { LotValue, StockLotPicker } from './stock-lot-picker'
+import { LotNote, LotValue, StockLotPicker } from './stock-lot-picker'
 import { StockProductPicker } from './stock-product-picker'
 import { SubKindBadge } from './sub-kind-badge'
 
@@ -159,7 +158,8 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
     { key: 'condition', header: 'Tình trạng hàng', width: 130 },
     ...(layout.routeBySite ? [{ key: 'target_sub', header: 'Vào ngăn', width: 170 }] : []),
     //  Thiết kế lô 08 mục 3.2, 3.3: ô Lô sửa được ở mọi dòng (trừ dòng lô do máy chủ giữ), hộp chọn lô xếp theo hạn dùng.
-    { key: 'lot', header: 'Lô', width: 150, compactHidden: true },
+    //  Đủ chỗ cho số lô 15 ký tự; người đã kéo hẹp từ trước cũng còn thấy khoảng 12 ký tự.
+    { key: 'lot', header: 'Lô', width: 176, minWidth: 156, compactHidden: true },
     ...(layout.serials ? [{ key: 'serials', header: 'Số seri', width: 120, compactHidden: true }] : []),
   ]
   if (layout.transfer) {
@@ -509,7 +509,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
         return (
           <div className="min-w-0">
             <LotValue value={choice} />
-            {line.exp_date && <ExpiryCell exp={line.exp_date} className={cn('block', subText)} />}
+            <LotNote value={choice} className={subText} />
           </div>
         )
       }
@@ -526,7 +526,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
             ariaLabel={`Lô ${rowLabel}`}
             className={noteText}
           />
-          {line.lot_id && line.exp_date && <ExpiryCell exp={line.exp_date} className={cn('block', subText)} />}
+          <LotNote value={choice} className={subText} />
         </div>
       )
     }

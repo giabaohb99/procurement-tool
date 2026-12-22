@@ -62,6 +62,7 @@ export function useStockDocMutations() {
     Promise.all([
       refreshDocs(),
       queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockBalancesAll() }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.inventory.stockSerialsAll() }),
       refreshApproval(),
     ])
 
