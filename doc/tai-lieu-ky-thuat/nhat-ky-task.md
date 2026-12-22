@@ -25521,3 +25521,14 @@ Kiểm: vitest phân hệ kho 84 tệp 1122 đạt; typecheck 0; eslint 0.
 - Lưu ý lên dev: chờ cụm 8 mới cho thử seri ở phiếu xuất, vì dòng xuất có seri bị bỏ lô máy chọn mà chưa lấy lô theo seri.
 Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_67_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài seri cụm 6–7 và ba tệp lô 55 đạt; bài K1 đỏ khi bỏ xfail (100 lần sinh dải), xfail khi có dấu; ruff sạch.
+
+## bao-CR-810-ra-tien-trong-ky-va-cot-seri | Rà khối Tiền trong kỳ khi có phiếu hủy và cột bị mất ở bảng dòng phiếu
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** trên dev, chi tiết mã NAP0070 ghi biểu đồ nhập 450 nhưng Tiền trong kỳ ghi nhập 902.500, xuất 475.000; bảng dòng phiếu kho không có cột Số seri dù đã qua rà mã. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 15.
+- M1 là lỗi: khối tiền xếp nhập, xuất theo dấu tiền, không xét phiếu hủy, trái quy ước 4 của tài liệu 01. KB03 và biểu đồ đúng; giá trị cuối kỳ và sổ kho không sai.
+- T5: bảng dòng dựng cột từ bản layout chép tay thiếu ba cờ serials, postedCost, editable; mất cột Số seri, cột Đơn giá và còn dấu sao ở phiếu chỉ xem. Đính chính kết luận đạt ở mục 12, 14.
+Mã nguồn: test/backend/test_kho_ra_tien_trong_ky_phieu_huy_cr810.py, frontend-v2/src/modules/inventory/components/stock-doc-lines-table.review.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài máy chủ 1 đạt, 2 xfail đúng như mong đợi; bài bảng dòng vẽ thật bốn ca đỏ trước khi đánh dấu.
