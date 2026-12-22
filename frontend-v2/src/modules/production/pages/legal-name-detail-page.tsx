@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -6,15 +6,18 @@ import { toast } from 'sonner'
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
+import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { ScrollableTabsList } from '@/shared/ui/scrollable-tabs-list'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { TAB_TRIGGER_UNDERLINE } from '@/shared/ui/tab-underline'
 import { Tabs, TabsContent, TabsTrigger } from '@/shared/ui/tabs'
+import { cn } from '@/shared/utils/cn'
 import { LegalNameHeaderBadges } from '../components/legal-name-detail-summary'
 import { PRODUCT_TAB_PRIMARY_BUTTON_CLASS } from '../components/product-tab-header-style'
 import { LegalNameFormDialog } from '../components/legal-name-form-dialog'
@@ -46,6 +49,9 @@ function LegalNameDetailContent() {
   const [searchParams] = useSearchParams()
   const { can } = usePermission()
   const canRead = can('legal_name', 'read')
+  const canWrite = can('legal_name', 'write')
+  const canDelete = can('legal_name', 'delete')
+  const isMobile = useIsMobile()
   const { updateName, removeName } = useLegalMutations()
   const { data: name, isLoading, isError } = useLegalName(validId ? nameId : null, canRead)
   const [tabParam, setTab] = useUrlParamState('tab', TAB_RECORDS)
@@ -100,18 +106,34 @@ function LegalNameDetailContent() {
   const body = !validId ? 'Đường dẫn tên pháp lý không hợp lệ.' : !canRead ? 'Bạn chưa được cấp quyền xem tên pháp lý.' : isError ? 'Không tải được tên pháp lý. Tên có thể đã bị xóa.' : null
   return (
     <PageContainer>
+      {/*  Điện thoại (duoc-CR-861): ba nút gom vào ba chấm đứng cùng hàng với tên (`flex-nowrap`), nút Xóa đỏ không còn là thứ nổi nhất trang. */}
+      <div className="max-md:[&>div]:mb-3 max-md:[&>div]:flex-nowrap max-md:[&>div]:gap-1 max-md:[&_h1]:text-[17px] max-md:[&_h1]:leading-snug">
       <PageHeader
-        leading={<Link to={appRoutes.production.legalNames} aria-label="Về danh sách tên pháp lý" className="rounded-md p-1 text-muted-foreground hover:bg-muted"><ArrowLeft className="size-5" /></Link>}
+        actionsClassName="max-md:w-auto max-md:shrink-0"
+        leading={<Link to={appRoutes.production.legalNames} aria-label="Về danh sách tên pháp lý" className="rounded-md p-1 text-muted-foreground hover:bg-muted max-md:-mx-1.5 max-md:-mt-0.5 max-md:p-1.5"><ArrowLeft className="size-5" /></Link>}
         title={name ? name.name : 'Tên pháp lý'}
         description={name ? <LegalNameHeaderBadges name={name} /> : undefined}
-        actions={name && (
+        actions={name && (isMobile ? (canWrite || canDelete) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon-sm" className="-mr-2 -mt-0.5" aria-label="Thao tác tên pháp lý"><MoreHorizontal className="size-4" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {canWrite && <DropdownMenuItem onSelect={() => setDialog('edit')}>Sửa</DropdownMenuItem>}
+              {canWrite && <DropdownMenuItem onSelect={() => void toggleActive()}>{name.is_active ? 'Ngưng' : 'Dùng lại'}</DropdownMenuItem>}
+              {canWrite && canDelete && <DropdownMenuSeparator />}
+              {canDelete && <DropdownMenuItem variant="destructive" onSelect={() => void remove()}>Xóa</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
           <>
-            {can('legal_name', 'write') && <Button type="button" variant="outline" size="sm" onClick={() => setDialog('edit')}><Pencil className="size-4" />Sửa</Button>}
-            {can('legal_name', 'write') && <Button type="button" variant="outline" size="sm" onClick={() => void toggleActive()}>{name.is_active ? 'Ngưng' : 'Dùng lại'}</Button>}
-            {can('legal_name', 'delete') && <Button type="button" variant="destructive" size="sm" onClick={() => void remove()}><Trash2 className="size-4" />Xóa</Button>}
+            {canWrite && <Button type="button" variant="outline" size="sm" onClick={() => setDialog('edit')}><Pencil className="size-4" />Sửa</Button>}
+            {canWrite && <Button type="button" variant="outline" size="sm" onClick={() => void toggleActive()}>{name.is_active ? 'Ngưng' : 'Dùng lại'}</Button>}
+            {canDelete && <Button type="button" variant="destructive" size="sm" onClick={() => void remove()}><Trash2 className="size-4" />Xóa</Button>}
           </>
-        )}
+        ))}
       />
+      </div>
       {body ? <ProductTabMessage>{body}</ProductTabMessage> : isLoading || !name ? (
         <div className="space-y-4" aria-busy="true">
           <Skeleton className="h-11 w-full" />
@@ -123,14 +145,15 @@ function LegalNameDetailContent() {
           {/*  Cùng kiểu dải tab với trang chi tiết mã (`CrudDetailPage`): dải tự cuộn ngang, khổ hẹp thành tab gạch chân. */}
           <Tabs value={tab} onValueChange={setTab} className="space-y-4 max-md:space-y-2">
             {/*  Nút *Thêm hồ sơ* đứng cùng hàng với dải tab (chỉ ở tab Hồ sơ, khi đã có hồ sơ; chưa có thì nút nằm trong khối rỗng). */}
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-            <ScrollableTabsList value={tab} className="min-w-0 max-md:mb-0">
+            {/*  Điện thoại: đường kẻ chân do HÀNG này vẽ (dải tab bỏ kẻ, bỏ lề âm) nên chạy suốt dưới cả tab lẫn nút, không đứt giữa chừng. */}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 max-md:flex-nowrap max-md:border-b">
+            <ScrollableTabsList value={tab} className="min-w-0 max-md:mx-0 max-md:mb-0 max-md:[&>div]:border-b-0 max-md:[&>div]:px-0">
               <TabsTrigger value={TAB_RECORDS} className={TAB_TRIGGER_UNDERLINE}>Hồ sơ <span className={TAB_COUNT}>{name.records.length}</span></TabsTrigger>
               <TabsTrigger value="products" className={TAB_TRIGGER_UNDERLINE}>Mã đang gắn <span className={TAB_COUNT}>{name.product_count}</span></TabsTrigger>
               <TabsTrigger value="history" className={TAB_TRIGGER_UNDERLINE}>Lịch sử</TabsTrigger>
             </ScrollableTabsList>
             {tab === TAB_RECORDS && name.records.length > 0 && can('legal_name', 'create') && (
-              <Button type="button" size="sm" className={PRODUCT_TAB_PRIMARY_BUTTON_CLASS} onClick={() => setDialog('record')}><Plus className="size-4" />Thêm hồ sơ</Button>
+              <Button type="button" size="sm" variant={isMobile ? 'ghost' : 'default'} className={cn(PRODUCT_TAB_PRIMARY_BUTTON_CLASS, isMobile && '-mr-2 shrink-0 px-2 text-primary')} onClick={() => setDialog('record')}><Plus className="size-4" />Thêm hồ sơ</Button>
             )}
             </div>
             <TabsContent value={TAB_RECORDS}>

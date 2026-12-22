@@ -5,7 +5,8 @@ Dựng cây bài viết: 1 thẻ phân hệ (hiện ngoài trang chủ "Các Ph�
 gõ số kiểu Việt / lập bản sửa và xóa nháp / màn Định mức (tìm, lọc, xuất Excel) / tab Dùng trong sản phẩm / so hai bản / in phiếu /
 tính vật tư cần dùng / ai đã xem bản này / tên pháp lý (hồ sơ, giấy tờ, gia hạn) / giấy sắp hết hạn / tab Pháp lý và tab Tệp
 thiết kế, chứng nhận / nơi được phép / danh sách Sản phẩm và Vật tư (lọc, thẻ điện thoại, Xuất Excel, trang Thêm sản phẩm) /
-ảnh sản phẩm (tải lên, sắp xếp, ảnh đại diện; duoc-CR-852) / trang chi tiết nhà cung cấp (duoc-CR-858) / lỗi thường gặp.
+ảnh sản phẩm (tải lên, sắp xếp, ảnh đại diện; duoc-CR-852) / trang chi tiết nhà cung cấp (duoc-CR-858) /
+đơn vị tính và phân loại hàng (duoc-CR-867 đến 869) / lỗi thường gặp.
 
 Bổ sung cho cây của duoc-CR-820 (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`: tab Định mức, mã nhà cung cấp, lịch sử); hai cây
 nối nhau bằng liên kết chéo, tiêu đề KHÔNG trùng. Bài về màn Mã nhà cung cấp và khối Quy đổi đơn vị nằm ở cây của CR-820 (đã sửa).
@@ -93,6 +94,7 @@ NOI_PHEP = "Nơi được phép: nơi gia công nào làm tên pháp lý nào"
 DS_SP = "Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm"
 ANH_SP = "Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện"
 TRANG_NCC = "Trang chi tiết nhà cung cấp: hợp đồng, công nợ, đánh giá và khảo sát"
+DON_VI_PL = "Đơn vị tính và Phân loại hàng: xem, sửa và ngày quy định"
 LOI = "Lỗi thường gặp khi lập định mức và khai pháp lý"
 
 TREE = {
@@ -125,7 +127,7 @@ TREE = {
 <p><strong>Lập định mức:</strong> {ref(LAP_BAN, "lập bản mới và sửa nháp")} · {ref(GO_SO, "gõ số")} · {ref(BAN_SUA, "lập bản sửa, xóa nháp")}.</p>
 <p><strong>Tra cứu định mức:</strong> {ref(DS_DM, "màn Định mức")} · {ref(DUNG_O_DAU, "tab Dùng trong sản phẩm")} · {ref(SO_BAN, "so hai bản")} · {ref(IN_PHIEU, "in phiếu")} · {ref(TINH_VT, "tính vật tư cần dùng")} · {ref(AI_XEM, "ai đã xem bản")}.</p>
 <p><strong>Pháp lý:</strong> {ref(PL_TEN, "tên pháp lý, hồ sơ, giấy tờ")} · {ref(PL_HET_HAN, "giấy sắp hết hạn")} · {ref(PL_TAB, "tab Pháp lý và tab Tệp trên mã")} · {ref(NOI_PHEP, "nơi được phép")}.</p>
-<p><strong>Danh sách mã:</strong> {ref(DS_SP, "lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm, tồn kho và lô")} · {ref(ANH_SP, "ảnh sản phẩm")} · {ref(LOI, "lỗi thường gặp")}.</p>
+<p><strong>Danh sách mã:</strong> {ref(DS_SP, "lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm, tồn kho và lô")} · {ref(ANH_SP, "ảnh sản phẩm")} · {ref(DON_VI_PL, "đơn vị tính, phân loại hàng")} · {ref(LOI, "lỗi thường gặp")}.</p>
 <p><strong>Nhà cung cấp:</strong> {ref(TRANG_NCC, "trang chi tiết nhà cung cấp")}.</p>""",
     "children": [
         {
@@ -404,22 +406,22 @@ TREE["children"].extend([
 <p>Mỗi mã sản phẩm gắn với một <strong>tên pháp lý</strong> (tên theo hồ sơ công bố). Mỗi tên có một hay nhiều <strong>hồ sơ</strong>; mỗi hồ sơ có <strong>các bên</strong>, <strong>phạm vi áp dụng</strong> và <strong>giấy tờ</strong> (có hạn). Màn này thay cho sheet pháp lý sản phẩm.</p>
 
 <h2>1. Danh sách tên</h2>
-<p>Vào <strong>Sản xuất ▸ Danh mục ▸ Tên pháp lý</strong> (cần quyền xem tên pháp lý). Tab <strong>Tên pháp lý</strong> có các cột <strong>Mã</strong>, <strong>Tên pháp lý</strong>, <strong>Loại</strong>, <strong>Hoạt chất</strong>, <strong>Hồ sơ</strong>, <strong>Mã đang gắn</strong>, <strong>Đang dùng</strong>. Tìm bằng ô <strong>Tìm mã, tên, hoạt chất…</strong>; lọc <strong>Loại tên</strong> và <strong>Đang dùng</strong>; bấm tiêu đề cột để xếp. Nút <strong>Xuất Excel</strong> tải đúng bộ lọc đang xem. Bấm một dòng để mở trang của tên.</p>
+<p>Vào <strong>Sản xuất ▸ Danh mục ▸ Tên pháp lý</strong> (cần quyền xem tên pháp lý). Tab <strong>Tên pháp lý</strong> có các cột <strong>Tên pháp lý</strong> (mã ở dòng nhỏ bên dưới), <strong>Loại</strong>, <strong>Hoạt chất</strong>, <strong>Hồ sơ</strong>, <strong>Mã đang gắn</strong>, <strong>Trạng thái</strong>. Tìm bằng ô <strong>Tìm mã, tên, hoạt chất…</strong>; lọc <strong>Loại tên</strong> và <strong>Đang dùng</strong>; bấm tiêu đề cột để xếp. Nút <strong>Xuất Excel</strong> tải đúng bộ lọc đang xem. Bấm một dòng để mở trang của tên. Trên điện thoại, danh sách hiện dạng <strong>thẻ</strong>; các ô lọc nằm sau nút hình phễu, <strong>Xuất Excel</strong> là nút mũi tên tải xuống cạnh nút tải lại.</p>
 <p>Thêm tên: bấm <strong>Thêm tên</strong> (cần quyền tạo). Hộp <strong>Thêm tên pháp lý</strong>: <strong>Tên pháp lý</strong> (bắt buộc), <strong>Mã</strong> (trống thì tự sinh), <strong>Loại</strong>, <strong>Hoạt chất</strong>, <strong>Ghi chú</strong>, rồi <strong>Tạo tên</strong>. Hồ sơ và giấy tờ thêm ở trang của tên sau khi tạo.</p>
 
 <h2>2. Trang một tên</h2>
-<p>Đầu trang: nút <strong>Sửa</strong>, <strong>Ngưng</strong> / <strong>Dùng lại</strong>, <strong>Xóa</strong> (mỗi nút theo quyền sửa hoặc xóa). Đổi tên sẽ đổi luôn chữ tên pháp lý của mọi mã đang gắn. Ngưng thì tên không còn xuất hiện trong ô chọn tên mới nhưng mã đang gắn vẫn giữ. Xóa kéo theo mọi hồ sơ và giấy tờ (kèm bản quét), không hoàn tác được; tên còn mã đang gắn thì hệ thống không cho xóa.</p>
+<p>Đầu trang: nút <strong>Sửa</strong>, <strong>Ngưng</strong> / <strong>Dùng lại</strong>, <strong>Xóa</strong> (mỗi nút theo quyền sửa hoặc xóa). Trên điện thoại ba nút này nằm trong menu ba chấm cạnh tên. Đổi tên sẽ đổi luôn chữ tên pháp lý của mọi mã đang gắn. Ngưng thì tên không còn xuất hiện trong ô chọn tên mới nhưng mã đang gắn vẫn giữ. Xóa kéo theo mọi hồ sơ và giấy tờ (kèm bản quét), không hoàn tác được; tên còn mã đang gắn thì hệ thống không cho xóa.</p>
 <p>Ba tab: <strong>Hồ sơ</strong>, <strong>Mã đang gắn</strong> (bảng mã, nút <strong>Gắn thêm mã</strong>: gõ từ 2 ký tự để tìm, chọn nhiều mã rồi bấm <strong>Gắn N mã</strong>; mã đang mang tên khác sẽ chuyển sang tên này), <strong>Lịch sử</strong>.</p>
 
 <h2>3. Hồ sơ, bên, phạm vi</h2>
 <ol>
 <li>Tab <strong>Hồ sơ</strong>, bấm <strong>Thêm hồ sơ</strong> (cần quyền tạo). Hộp có: <strong>Tình trạng kinh doanh</strong>, <strong>Hình thức sở hữu</strong>, <strong>Cách có hàng</strong>, <strong>Công ty nhận hóa đơn</strong>, <strong>Thư mục hồ sơ gốc</strong> (phải bắt đầu bằng http:// hoặc https://).</li>
-<li>Thẻ hồ sơ có <strong>Sửa hồ sơ</strong> và ba khối: <strong>Các bên</strong> (nút <strong>Sửa các bên</strong>: chủ sở hữu, bên cho thuê, bên nhận thuê tên, nơi gia công...; bỏ một dòng là xóa bên đó), <strong>Phạm vi áp dụng</strong> (nút <strong>Sửa phạm vi</strong>: chỉ áp dụng cho những thương hiệu, công ty, nơi gia công, mã liệt kê; để trống hiện <em>Không giới hạn</em>, nghĩa là áp dụng mọi mã mang tên này), và <strong>Giấy tờ</strong>.</li>
+<li>Thẻ hồ sơ có <strong>Sửa hồ sơ</strong> (trên điện thoại, nút sửa của từng khối chỉ ghi <strong>Sửa</strong>, nút ở khối Thông tin là sửa hồ sơ) và ba khối: <strong>Các bên</strong> (nút <strong>Sửa các bên</strong>: chủ sở hữu, bên cho thuê, bên nhận thuê tên, nơi gia công...; bỏ một dòng là xóa bên đó), <strong>Phạm vi áp dụng</strong> (nút <strong>Sửa phạm vi</strong>: chỉ áp dụng cho những thương hiệu, công ty, nơi gia công, mã liệt kê; để trống hiện <em>Không giới hạn</em>, nghĩa là áp dụng mọi mã mang tên này), và <strong>Giấy tờ</strong>.</li>
 </ol>
 
 <h2>4. Giấy tờ và bản quét</h2>
-<p>Trong khối <strong>Giấy tờ</strong> bấm <strong>Thêm giấy</strong>. Các ô: <strong>Loại giấy</strong>, <strong>Số giấy</strong>, <strong>Ngày cấp</strong>, <strong>Hiệu lực từ</strong>, <strong>Hiệu lực đến</strong>, <strong>Vô hạn (không có ngày hết hạn)</strong>, <strong>Đang gia hạn (hết hạn nhưng đã nộp hồ sơ gia hạn)</strong> kèm <strong>Ghi chú gia hạn</strong>, <strong>Nơi gia công liên quan</strong>, <strong>Ghi chú</strong>. Giấy vừa thêm tự mở ngăn <strong>Bản quét</strong> để tải ảnh hay PDF lên; bản quét tải qua đường riêng tư, không lộ địa chỉ kho.</p>
-<p>Menu ba chấm ở cuối dòng giấy: <strong>Bản quét</strong>, <strong>Sửa</strong>, <strong>Gia hạn</strong>, ngưng hoặc dùng lại, xóa. Ô <strong>Hiện giấy đã ngưng</strong> bật để thấy cả giấy đã ngưng. Giấy ngưng thì không còn tính vào tình trạng hạn và không được nhắc hạn (bản quét vẫn giữ).</p>
+<p>Trong khối <strong>Giấy tờ</strong> bấm <strong>Thêm giấy</strong>. Các ô: <strong>Loại giấy</strong>, <strong>Số giấy</strong>, <strong>Ngày cấp</strong>, <strong>Hiệu lực từ</strong>, <strong>Hiệu lực đến</strong>, <strong>Vô hạn</strong> (giấy không có ngày hết hạn), <strong>Đang gia hạn</strong> (hết hạn nhưng đã nộp hồ sơ gia hạn) kèm <strong>Ghi chú gia hạn</strong>, <strong>Nơi gia công liên quan</strong>, <strong>Ghi chú</strong>. Giấy vừa thêm tự mở ngăn <strong>Bản quét</strong> để tải ảnh hay PDF lên; bản quét tải qua đường riêng tư, không lộ địa chỉ kho.</p>
+<p>Menu ba chấm ở cuối dòng giấy: <strong>Bản quét</strong>, <strong>Sửa</strong>, <strong>Gia hạn</strong>, ngưng hoặc dùng lại, xóa. Khi hồ sơ có giấy đã ngưng sẽ có ô <strong>Hiện giấy đã ngưng</strong>, bật để thấy cả những giấy đó. Giấy ngưng thì không còn tính vào tình trạng hạn và không được nhắc hạn (bản quét vẫn giữ).</p>
 
 <h2>5. Gia hạn giấy (hai bước)</h2>
 <ol>
@@ -487,7 +489,7 @@ TREE["children"].extend([
 <h2>Cách dùng</h2>
 <ol>
 <li>Chọn cách xem: nút <strong>Nơi gia công</strong> (nhóm theo nơi) hoặc nút <strong>Tên pháp lý</strong> (nhóm theo tên; nút này chỉ có với người xem được tên pháp lý).</li>
-<li>Lọc: ô <strong>Nơi gia công</strong> (gõ mã hoặc tên), ô <strong>Tên pháp lý</strong>, <strong>Quan hệ</strong>, <strong>Loại tên</strong>, <strong>Hiện trạng hồ sơ</strong>. Nút <strong>Xóa lọc</strong> bỏ hết. Điện thoại xếp các ô lọc hai cột.</li>
+<li>Lọc: ô <strong>Nơi gia công</strong> (gõ mã hoặc tên), ô <strong>Tên pháp lý</strong>, <strong>Quan hệ</strong>, <strong>Loại tên</strong>, <strong>Hiện trạng hồ sơ</strong>. Nút <strong>Xóa lọc</strong> bỏ hết. Trên điện thoại hai ô <strong>Nơi gia công</strong> và <strong>Tên pháp lý</strong> luôn hiện, ba ô còn lại nằm sau nút hình phễu, danh sách gom theo nhóm và chạm một dòng là mở hồ sơ.</li>
 <li>Đọc bảng: <strong>Nơi gia công</strong>, <strong>Tên pháp lý</strong>, <strong>Hồ sơ số</strong> (bấm để mở hồ sơ), <strong>Quan hệ</strong>, <strong>Tình trạng hạn</strong>, <strong>Ghi chú</strong>.</li>
 </ol>
 <p>Khi lọc theo một tên, nếu có hồ sơ <strong>không giới hạn nơi làm</strong> thì màn hiện khối <em>Hồ sơ không giới hạn nơi làm</em>: các hồ sơ đó chưa ghi nơi gia công nào nên nơi nào cũng làm được; bấm <strong>Hồ sơ số N</strong> để mở.</p>
@@ -587,6 +589,31 @@ TREE["children"].extend([
 <li>Khối hiện <em>Không tải được ảnh. Thử lại</em>: bấm nút đó để nạp lại.</li>
 <li>Không thấy nút <strong>Tải ảnh lên</strong>, nút kéo hay thùng rác: bạn chỉ có quyền xem sản phẩm, nhờ quản trị cấp quyền sửa.</li>
 </ul>""",
+        },
+        {
+            "title": DON_VI_PL,
+            "icon": "layers",
+            "summary": "Nhóm và quy đổi của đơn vị tính; số ngày quy định, ngày áp dụng và sản phẩm của từng phân loại hàng",
+            "content": f"""<h2>Đơn vị tính và Phân loại hàng</h2>
+<p>Hai danh mục này nằm ở <strong>Sản xuất ▸ Danh mục</strong>, dùng cho ô chọn trên trang mã hàng và chứng từ. Trên điện thoại danh sách hiện dạng <strong>thẻ</strong>, ô lọc chính luôn hiện, bộ lọc khác nằm sau nút hình phễu.</p>
+
+<h2>1. Đơn vị tính</h2>
+<ul>
+<li>Danh sách có <strong>Mã ĐVT</strong>, <strong>Tên ĐVT</strong>, <strong>Nhóm</strong>, <strong>Quy đổi</strong>, <strong>Trạng thái</strong>. Tìm theo tên; lọc theo <strong>Nhóm</strong> và <strong>Trạng thái</strong>.</li>
+<li>Bấm một dòng để mở trang chi tiết: sửa <strong>Tên ĐVT</strong> và <strong>Trạng thái hoạt động</strong>. <strong>Mã ĐVT</strong> không sửa được sau khi tạo.</li>
+<li>Nhóm có quy đổi (ví dụ khối lượng) thì có khối <strong>Quy đổi cùng nhóm</strong>, bấm một dòng để sang đơn vị đó.</li>
+<li><strong>Nhóm</strong> và <strong>Quy đổi</strong> chỉ để xem, chưa sửa được trên màn.</li>
+</ul>
+
+<h2>2. Phân loại hàng</h2>
+<ul>
+<li><strong>Số ngày quy định khi có sẵn hàng</strong> và <strong>khi không sẵn</strong>: từ lúc đặt tới lúc nhận, dùng để tính hạn giao và báo đơn gấp.</li>
+<li><strong>Ngày áp dụng</strong> chọn trên lịch; <strong>Ghi chú</strong> gõ được nhiều dòng. <strong>Mã</strong> và <strong>Tên phân loại</strong> không sửa được sau khi tạo, vì sản phẩm đang gắn theo tên này.</li>
+<li>Người xem được sản phẩm thấy khối <strong>Sản phẩm thuộc phân loại</strong>; bấm <strong>Xem tất cả</strong> để mở danh sách mã đã lọc sẵn theo phân loại, xem {ref(DS_SP, "bài danh sách Sản phẩm")}.</li>
+</ul>
+
+<h2>3. Ngừng dùng</h2>
+<p>Tắt <strong>Trạng thái hoạt động</strong> rồi bấm <strong>Lưu</strong>: mục đó ẩn khỏi ô chọn, dữ liệu cũ giữ nguyên. Nên tắt thay vì xóa.</p>""",
         },
         {
             "title": TRANG_NCC,

@@ -20,6 +20,8 @@ interface CrudMobileToolbarProps<T> {
   filterButton?: ReactNode
   /** Nút phụ của màn (vd Xuất Excel) đứng ngay trước nút Tải lại, cao 32px. */
   extraButton?: ReactNode
+  /** Ô chọn của bộ lọc chính (`QuickFilterConfig.mobilePinned`) đứng đầu hàng 2, thế chỗ dòng số bản ghi (chân danh sách đã ghi tổng). */
+  pinnedFilters?: { key: string; node: ReactNode }[]
   columns: DataTableColumn<T>[]
   sortBy?: string
   sortDir?: 'asc' | 'desc'
@@ -54,6 +56,7 @@ export function CrudMobileToolbar<T>({
   addButton,
   filterButton,
   extraButton,
+  pinnedFilters = [],
   columns,
   sortBy,
   sortDir,
@@ -91,14 +94,19 @@ export function CrudMobileToolbar<T>({
       {/*  Hàng 2 (anh Được 22/12/2026 chê bản ba hàng rời rạc): số bản ghi bên trái, cụm Bộ lọc · Sắp xếp · phụ · Tải lại cùng
            cao 32px bên phải. Thiếu chỗ thì cụm nút xuống dòng bám phải, số bản ghi giữ bên trái. */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-        <p className="mr-auto min-w-0 text-xs text-muted-foreground" aria-live="polite">
+        {pinnedFilters.map((qf) => (
+          <div key={qf.key} className="min-w-28 flex-1">
+            {qf.node}
+          </div>
+        ))}
+        <p className={cn('mr-auto min-w-0 text-xs text-muted-foreground', pinnedFilters.length > 0 && 'sr-only')} aria-live="polite">
           {!loading && total !== undefined && (
             <>
               <span className="font-medium text-foreground tabular-nums">{total.toLocaleString('vi-VN')}</span> {unitLabel}
             </>
           )}
         </p>
-        <div className="flex min-w-0 items-center gap-1.5">
+        <div className="ml-auto flex min-w-0 items-center gap-1.5">
           {filterButton}
           <DataTableMobileSort
             labelled

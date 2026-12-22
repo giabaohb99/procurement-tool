@@ -97,6 +97,7 @@ export type LegalExpiringItem = {
   id: number
   legal_record_id: number
   record_no: string
+  legal_name_id: number
   legal_name: string
   legal_name_code: string
   doc_type: number

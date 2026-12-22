@@ -4,6 +4,8 @@ import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
+import { CrudMobileAddButton } from '@/shared/crud/crud-mobile-toolbar'
+import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
 import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { Button } from '@/shared/ui/button'
@@ -28,6 +30,7 @@ const VIEW_EXPIRING = 'expiring'
  */
 export function LegalNameListPage() {
   const { can } = usePermission()
+  const isMobile = useIsMobile()
   const once = useSingleFlight()
   const [view, setView] = useUrlParamState('view', VIEW_NAMES)
   const [creating, setCreating] = useState(false)
@@ -45,33 +48,49 @@ export function LegalNameListPage() {
 
   return (
     <PageContainer>
-      <PageHeader
-        title="Tên pháp lý"
-        description="Tên pháp lý của sản phẩm, hồ sơ, giấy tờ và hạn giấy. Mỗi mã sản phẩm gắn một tên pháp lý."
-        actions={
-          <>
-            {can('legal_name', 'export') && activeView === VIEW_NAMES && (
-              <Button type="button" variant="outline" size="sm" onClick={() => void exportExcel()}>
-                <Download className="size-4" />
-                Xuất Excel
-              </Button>
-            )}
-            {can('legal_name', 'create') && (
-              <Button type="button" size="sm" onClick={() => setCreating(true)}>
-                <Plus className="size-4" />
-                Thêm tên
-              </Button>
-            )}
-          </>
-        }
-      />
+      {/*  Điện thoại (duoc-CR-865): thanh trên cùng đã ghi tên màn, nên bỏ câu giới thiệu và hàng nút; hai nút xuống thanh công cụ của bảng. */}
+      {isMobile ? (
+        <h1 className="sr-only">Tên pháp lý</h1>
+      ) : (
+        <PageHeader
+          title="Tên pháp lý"
+          description="Tên pháp lý của sản phẩm, hồ sơ, giấy tờ và hạn giấy. Mỗi mã sản phẩm gắn một tên pháp lý."
+          actions={
+            <>
+              {can('legal_name', 'export') && activeView === VIEW_NAMES && (
+                <Button type="button" variant="outline" size="sm" onClick={() => void exportExcel()}>
+                  <Download className="size-4" />
+                  Xuất Excel
+                </Button>
+              )}
+              {can('legal_name', 'create') && (
+                <Button type="button" size="sm" onClick={() => setCreating(true)}>
+                  <Plus className="size-4" />
+                  Thêm tên
+                </Button>
+              )}
+            </>
+          }
+        />
+      )}
       <Tabs value={activeView} onValueChange={setView}>
         <ScrollableTabsList value={activeView} className="mb-2 max-md:mb-0">
           <TabsTrigger value={VIEW_NAMES} className={TAB_TRIGGER_UNDERLINE}>Tên pháp lý</TabsTrigger>
           <TabsTrigger value={VIEW_EXPIRING} className={TAB_TRIGGER_UNDERLINE}>Giấy sắp hết hạn</TabsTrigger>
         </ScrollableTabsList>
-        <Card className="p-4">
-          <TabsContent value={VIEW_NAMES}><LegalNameListTable /></TabsContent>
+        <Card className="p-4 max-md:mt-3 max-md:p-3">
+          <TabsContent value={VIEW_NAMES}>
+            <LegalNameListTable
+              mobileAddButton={can('legal_name', 'create') && <CrudMobileAddButton label="Thêm" onClick={() => setCreating(true)} />}
+              mobileExtraButton={
+                can('legal_name', 'export') && (
+                  <Button type="button" variant="outline" size="icon" className="size-8 shrink-0" aria-label="Xuất Excel" title="Xuất Excel" onClick={() => void exportExcel()}>
+                    <Download className="size-3.5" />
+                  </Button>
+                )
+              }
+            />
+          </TabsContent>
           <TabsContent value={VIEW_EXPIRING}><LegalExpiringTable /></TabsContent>
         </Card>
       </Tabs>

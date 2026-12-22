@@ -239,6 +239,7 @@ function CrudListContent<T extends CrudRecord>({
       node: (
         <QuickFilterSelect
           label={qf.label}
+          allLabel={qf.allLabel}
           value={searchParams.get(qf.key) || 'all'}
           options={qf.options}
           sourceUrl={qf.sourceUrl}
@@ -260,14 +261,26 @@ function CrudListContent<T extends CrudRecord>({
   const isFiltering =
     Boolean(debouncedValue) || activeQuickFilters > 0 || (filter?.activeCount ?? 0) > 0
 
+  //  Gỡ mọi bộ lọc trong MỘT lần ghi URL: mỗi ô tự ghi thì các lần cùng xuất phát từ bản cũ, lần sau đè lần trước nên sót bộ lọc
+  //  (duoc-CR-867). `reset` gọi TRƯỚC (nó dọn bản nháp và cũng ghi URL), lần ghi dưới đây là lần cuối nên thắng.
   const clearAllFilters = () => {
-    for (const qf of config.quickFilters ?? []) handleQuickFilterChange(qf.key, '')
     filter?.reset()
+    const quickKeys = new Set((config.quickFilters ?? []).map((qf) => qf.key))
+    const nextParams = new URLSearchParams(searchParams)
+    for (const key of [...nextParams.keys()]) {
+      if (quickKeys.has(key) || key.includes('__') || key === 'conjunction') nextParams.delete(key)
+    }
+    setSearchParams(nextParams)
   }
+  //  Ô lọc chính bày thẳng ở thanh công cụ điện thoại thì không lặp lại trong tờ Bộ lọc, trong số đếm và trong dải chip.
+  const isPinned = (qf: { key: string }) =>
+    mobileToolbarOn && Boolean(config.quickFilters?.find((q) => q.key === qf.key)?.mobilePinned)
+  const pinnedFilters = visibleQuickFilters.filter(isPinned)
+  const activePinned = pinnedFilters.filter((qf) => (searchParams.get(qf.key) || 'all') !== 'all').length
   const hasFilterSheet = quickFilterSelects.length > 0 || Boolean(config.filterConfig)
   const filterSheetBody = (
     <>
-      {quickFilterSelects.map((qf) => (
+      {quickFilterSelects.filter((qf) => !isPinned(qf)).map((qf) => (
         <QuickFilterField key={qf.key} label={qf.label}>
           {qf.node}
         </QuickFilterField>
@@ -384,7 +397,7 @@ function CrudListContent<T extends CrudRecord>({
                 filterButton={
                   hasFilterSheet ? (
                     <QuickFilterSheet
-                      activeCount={activeQuickFilters + (filter?.activeCount ?? 0)}
+                      activeCount={activeQuickFilters - activePinned + (filter?.activeCount ?? 0)}
                       onClearAll={clearAllFilters}
                       onApply={filter?.apply}
                       //  duoc-CR-856: nút phễu 32px (chấm báo đang lọc) để cụm nút vừa một hàng với số bản ghi ở máy 390px.
@@ -400,7 +413,8 @@ function CrudListContent<T extends CrudRecord>({
                 sortBy={sortBy}
                 sortDir={sortDir}
                 onSortChange={handleSortChange}
-                quickFilters={visibleQuickFilters}
+                pinnedFilters={quickFilterSelects.filter(isPinned)}
+                quickFilters={visibleQuickFilters.filter((qf) => !isPinned(qf))}
                 getQuickValue={(key) => searchParams.get(key) ?? ''}
                 onClearQuick={(key) => handleQuickFilterChange(key, '')}
                 onClearAll={clearAllFilters}
@@ -455,8 +469,10 @@ function CrudListContent<T extends CrudRecord>({
               )}
 
               {/*  Cùng những ô chọn ấy dựng lần thứ hai cho hàng ngang khổ rộng.
-                   State nằm trên URL nên hai bản luôn nói cùng một giá trị. */}
-              <div className="hidden items-center gap-3 md:flex">
+                   State nằm trên URL nên hai bản luôn nói cùng một giá trị.
+                   `contents` (duoc-CR-870): từng ô tự xuống hàng cạnh ô tìm; gom thành một khối thì cả dãy rớt xuống dưới,
+                   ô tìm đứng một mình một hàng ở laptop. */}
+              <div className="hidden md:contents">
                 {quickFilterSelects.map((qf) => (
                   <span key={qf.key}>{qf.node}</span>
                 ))}
@@ -490,12 +506,14 @@ function CrudListContent<T extends CrudRecord>({
 /** Một ô lọc nhanh dạng chọn: lựa chọn tĩnh (`options`) hoặc nạp từ máy chủ (`sourceUrl`, khóa `id` / `name`). */
 function QuickFilterSelect({
   label,
+  allLabel,
   value,
   options,
   sourceUrl,
   onChange,
 }: {
   label: string
+  allLabel?: string
   value: string
   options?: CrudOption[]
   sourceUrl?: string
@@ -509,7 +527,7 @@ function QuickFilterSelect({
         <SelectValue placeholder={label} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="all">Tất cả {label.toLowerCase()}</SelectItem>
+        <SelectItem value="all">{allLabel ?? `Tất cả ${label.toLowerCase()}`}</SelectItem>
         {items.map((opt) => (
           <SelectItem key={String(opt.value)} value={String(opt.value)}>
             {opt.label}

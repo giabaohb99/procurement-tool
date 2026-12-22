@@ -18,6 +18,8 @@ interface CrudFormFieldsProps {
   sectionHints?: Record<string, string>
   /** Ô này có bị khóa không — mỗi màn một luật (tạo mới / thiếu quyền / `readonlyOnEdit`). */
   isReadonly: (field: CrudFormField) => boolean
+  /** Ô không dựng ở màn này (`hiddenOnEdit`); bỏ trống = dựng hết. */
+  isHidden?: (field: CrudFormField) => boolean
 }
 
 /**
@@ -61,6 +63,7 @@ export function CrudFormFields({
   sectionHints,
   divided,
   isReadonly,
+  isHidden,
 }: CrudFormFieldsProps) {
   //  Theo dõi TOÀN BỘ form: `showWhen` là hàm của người khai config, không khai
   //  trước nó đọc ô nào. Form danh mục cỡ chục ô nên chi phí vẽ lại không đáng kể.
@@ -70,7 +73,7 @@ export function CrudFormFields({
   const sectionContext = useFormSectionContext()
   const flat = sectionContext.variant === 'flat'
   const resolved = resolveFormFields(fields, values)
-  const visible = resolved.filter((field) => !field.showWhen || field.showWhen(values))
+  const visible = resolved.filter((field) => !isHidden?.(field) && (!field.showWhen || field.showWhen(values)))
 
   //  Gom theo DẢI LIÊN TIẾP, không gom theo tên nhóm. Gom theo tên thì ô không
   //  khai nhóm nằm ở CUỐI form bị kéo ngược lên đầu — nhập chung với cụm không
@@ -99,10 +102,12 @@ export function CrudFormFields({
     //  Bố cục phẳng lên 3 cột chỉ khi nhóm có từ 3 ô nửa dòng trở lên: nhóm chỉ 2 ô (Mã + Tên) mà chia 3 cột thì
     //  chừa một cột trống bên phải, mép phải so le với ô Ghi chú tràn dòng ngay dưới (báo 03/11/2026, Thêm chính sách).
     const halfWidthCount = inputs.filter((field) => !field.fullWidth && field.type !== 'textarea').length
+    const hasMobilePair = inputs.some((field) => field.mobileHalf)
     const inputGrid = inputs.length > 0 && (
       <div
         className={cn(
           'grid grid-cols-1 gap-4 @md:grid-cols-2',
+          hasMobilePair && '@[20rem]:grid-cols-2 @max-md:gap-x-2.5',
           flat && 'gap-x-6 gap-y-3',
           flat && halfWidthCount >= 3 && '@4xl:grid-cols-3',
         )}
@@ -115,6 +120,7 @@ export function CrudFormFields({
             control={control}
             errors={errors}
             isReadonly={isReadonly(field)}
+            cellClassName={hasMobilePair && !field.mobileHalf ? '@[20rem]:col-span-2 @md:col-span-1' : undefined}
           />
         ))}
       </div>

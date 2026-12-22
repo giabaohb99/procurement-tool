@@ -7,7 +7,7 @@ import type * as ReactQuery from '@tanstack/react-query'
 import type * as Router from 'react-router-dom'
 
 import type { DueItem } from '../types/processor'
-import { dueRowTarget, kindOptions, withoutProcessorContractDocs } from '../utils/processor-documents'
+import { describeDueDocument, dueRowTarget, kindOptions, legalRowTarget, withoutProcessorContractDocs, withStateCounts } from '../utils/processor-documents'
 import { ProcessorDocumentsPage } from './processor-documents-page'
 
 const state = vi.hoisted(() => ({
@@ -216,6 +216,24 @@ describe('kindOptions (N6)', () => {
 describe('dueRowTarget / withoutProcessorContractDocs', () => {
   it('sends contract rows to the contract detail', () => {
     expect(dueRowTarget({ ...licenseRow, kind: 'contract', id: 41 })).toBe('/production/contracts/41')
+  })
+
+  it('opens the exact legal paper inside its record', () => {
+    const row = { id: 9, legal_record_id: 4, legal_name_id: 2 } as Parameters<typeof legalRowTarget>[0]
+    expect(legalRowTarget(row)).toBe('/production/legal-names/2?doc=9#record-4')
+  })
+
+  it('does not repeat the paper type when the paper name already says it', () => {
+    expect(describeDueDocument({ ...licenseRow, doc_label: 'Giấy phép môi trường số 9' })).toBe('')
+    expect(describeDueDocument(licenseRow)).toBe('Giấy phép môi trường')
+    expect(describeDueDocument({ ...licenseRow, type_label: 'Hợp đồng gia công', doc_label: 'HD-1', company_name: 'Công ty A' })).toBe('Hợp đồng gia công · ký với Công ty A')
+  })
+
+  it('writes the count next to each state, the attention entry being the sum', () => {
+    const options = ['all', 'expired', 'renewing', 'valid'].map((value) => ({ value, label: value }))
+    const counts = { soon: 3, missing_date: 1, renewing: 0, expired: 2 }
+    expect(withStateCounts(options, counts).map((o) => o.label)).toEqual(['all (6)', 'expired (2)', 'renewing (0)', 'valid'])
+    expect(withStateCounts(options)).toEqual(options)
   })
 
   it('drops only doc_type 7', () => {

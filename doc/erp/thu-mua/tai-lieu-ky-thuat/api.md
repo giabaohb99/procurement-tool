@@ -27,7 +27,7 @@ Mã backend: `purchase_request`, `survey_request`, `survey`, `survey_progress`, 
 | GET | `/api/category-assignees/{cid}` | Xem một dòng phân công phụ trách theo phân loại hàng. | `category_assignee.read` |  | tự dò: v2 `procurement` |
 | PATCH | `/api/category-assignees/{cid}` | Sửa một dòng phân công phụ trách. | `category_assignee.write` |  | tự dò: v2 `procurement` |
 | DELETE | `/api/category-assignees/{cid}` | Xóa một dòng phân công phụ trách. | `category_assignee.delete` |  | tự dò: v2 `procurement` |
-| GET | `/api/contracts` | Danh sách hợp đồng trong phạm vi được xem; lọc theo khoảng ngày hết hạn và đã ký hay chưa. | `contract.read` | `apply_scope` | tự dò: v2 `production` |
+| GET | `/api/contracts` | Danh sách hợp đồng trong phạm vi được xem; lọc theo khoảng ngày hết hạn và đã ký hay chưa. `q` dò cùng lúc số hợp đồng, tên hợp đồng, tên và mã đối tác. | `contract.read` | `apply_scope` | tự dò: v2 `production` |
 | POST | `/api/contracts` | Tạo hợp đồng; tự điền thông tin bên ký từ danh mục. | `contract.create` | `apply_scope` | tự dò: v2 `production` |
 | DELETE | `/api/contracts` | Xóa nhiều hợp đồng theo danh sách id trong phạm vi được xóa. | `contract.delete` | `apply_scope` | tự dò: v2 `production` |
 | GET | `/api/contracts/meta/types` | Bộ loại hợp đồng cố định cho FE dựng ô chọn (CR-118). | `contract.read` |  | tự dò: v2 `production` |

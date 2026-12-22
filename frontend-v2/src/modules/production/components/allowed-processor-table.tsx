@@ -6,8 +6,8 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import type { AllowedProcessorRow, AllowedProcessorSortKey } from '../types/allowed-processor'
 import { markGroupStarts, type AllowedRow } from '../utils/allowed-processor-rows'
+import { AllowedProcessorCard } from './allowed-processor-card'
 import { ExpiryStateBadge } from './legal-state-badge'
-import { BomCardChip } from './bom-card-chip'
 
 const dash = <span className="text-muted-foreground">—</span>
 
@@ -34,11 +34,13 @@ interface Props {
   onResetFilters: () => void
   /** Hàng lọc của màn, bảng vẽ chung một dải với nhóm nút Xóa lọc / Tải lại / Cột. */
   toolbar?: React.ReactNode
+  /** Thanh công cụ riêng của khổ điện thoại, thay hẳn `toolbar`. */
+  mobileToolbar?: React.ReactNode
   pagination: React.ComponentProps<typeof DataTable<AllowedRow>>['pagination']
 }
 
 /** Bảng ma trận B12 (chỉ đọc) và thẻ ở khổ điện thoại. Nơi gia công và tên pháp lý xếp tại máy chủ; bấm tiêu đề ba cột này để đổi cách gom. */
-export function AllowedProcessorTable({ rows, by, sortDir, onSortChange, isLoading, isError, onRefresh, filtersActive, onResetFilters, toolbar, pagination }: Props) {
+export function AllowedProcessorTable({ rows, by, sortDir, onSortChange, isLoading, isError, onRefresh, filtersActive, onResetFilters, toolbar, mobileToolbar, pagination }: Props) {
   const { can } = usePermission()
   const canOpen = can('legal_name', 'read')
   const data = useMemo(() => (rows ? markGroupStarts(rows, by) : undefined), [rows, by])
@@ -82,20 +84,8 @@ export function AllowedProcessorTable({ rows, by, sortDir, onSortChange, isLoadi
       filtersActive={filtersActive}
       onResetFilters={onResetFilters}
       emptyMessage={filtersActive ? 'Không có nơi gia công nào khớp bộ lọc.' : 'Chưa có nơi gia công nào được gắn với hồ sơ pháp lý.'}
-      mobileCard={(r) => (
-        <div className="space-y-1.5">
-          <div className="flex items-start justify-between gap-2">
-            <p className="min-w-0 break-words text-[15px] font-semibold leading-snug">{r.processor_name}</p>
-            <span className="shrink-0"><ExpiryStateBadge state={r.expiry_state} label={r.expiry_label} /></span>
-          </div>
-          <p className="break-words text-sm"><LegalNameLink row={r} canOpen={canOpen} /></p>
-          <div className="flex flex-wrap gap-1.5">
-            <BomCardChip label="Hồ sơ số"><RecordLink row={r} canOpen={canOpen} /></BomCardChip>
-            {r.relation_label && <BomCardChip>{r.relation_label}</BomCardChip>}
-          </div>
-          {r.note && <p className="break-words text-xs text-foreground/70">{r.note}</p>}
-        </div>
-      )}
+      mobileToolbar={mobileToolbar}
+      mobileCard={(r) => <AllowedProcessorCard row={r} by={by} canOpen={canOpen} />}
       pagination={pagination}
     />
   )

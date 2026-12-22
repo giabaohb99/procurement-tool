@@ -53,6 +53,10 @@ export interface CrudFormField {
   required?: boolean
   /** Chỉ đọc khi sửa (vd `code` không cho đổi sau khi tạo). */
   readonlyOnEdit?: boolean
+  /** Không dựng ô ở trang chi tiết của bản ghi đã có: ô khóa mà đầu trang đã bày giá trị rồi (duoc-CR-869). Giá trị vẫn nằm trong biểu mẫu. */
+  hiddenOnEdit?: boolean
+  /** Khổ điện thoại vẫn đứng nửa hàng, cạnh ô liền sau cũng khai nó: dành cho ô ngắn như ngày (duoc-CR-870). Chỗ chứa dưới 320px thì xếp dọc. */
+  mobileHalf?: boolean
   /** Chiếm trọn 1 dòng (2 cột) trên form. Dành cho textarea / địa chỉ / ghi chú dài. */
   fullWidth?: boolean
   /** Giữ ô nhập vừa đúng một cột, kể cả ô số và địa chỉ; ô `custom` khai nó thì không chiếm trọn hàng (bao-CR-810). */
@@ -174,8 +178,15 @@ export interface QuickFilterConfig {
   key: string
   label: string
   type: 'select' | 'date-range' | 'chip'
+  /** Chữ của lựa chọn không lọc; mặc định *Tất cả* + nhãn. Khai khi câu ghép dài quá ô (duoc-CR-870). */
+  allLabel?: string
   options?: CrudOption[]
   sourceUrl?: string
+  /**
+   * Ô lọc CHÍNH của màn: ở khổ điện thoại (màn khai `mobileToolbar`) là ô chọn luôn hiện ở hàng dưới ô tìm, thay
+   * vì giấu trong tờ *Bộ lọc* (duoc-CR-867). Khổ rộng không đổi.
+   */
+  mobilePinned?: boolean
   /**
    * Quyền cần có mới hiện ô lọc (bao-CR-818): ô nạp lựa chọn từ `sourceUrl` của danh mục KHÁC thì người thiếu quyền
    * đọc danh mục đó sẽ nhận 403 và thấy ô rỗng. Ẩn hẳn ô thay vì dựng ô hỏng; bỏ trống = luôn hiện.
@@ -268,7 +279,7 @@ export interface CrudConfig<T> {
    */
   mobileToolbar?: boolean
   /**
-   * Ghim chân hộp Thêm / Sửa (Hủy · Tạo mới) dính đáy màn ở khổ điện thoại, hai nút cùng một hàng (duoc-CR-833). Hộp form
+   * Ghim chân hộp Thêm / Sửa (Hủy · Tạo mới) dính đáy màn ở khổ điện thoại, hai nút cùng một hàng (duoc-CR-833), rộng bằng nhau và dồn bên phải (duoc-CR-867). Hộp form
    * dài hơn màn thì không có nó phải cuộn hết form mới thấy nút. Tự nguyện, mặc định tắt.
    */
   mobileStickyFooter?: boolean
@@ -350,7 +361,7 @@ export interface CrudConfig<T> {
   confirmBeforeCreate?: (payload: CrudRecord) => Promise<boolean>
   afterCreate?: (id: string | number | undefined) => Promise<void>
   /** Khối bổ sung hiển thị dưới form ở trang chi tiết. */
-  renderExtra?: (row: T) => ReactNode
+  renderExtra?: (row: T, ctx: { formDirty: boolean }) => ReactNode
   /** Hàm lấy tên bản ghi để hiển thị trong câu hỏi xác nhận Xóa. */
   getItemName?: (row: T) => string
   /**
@@ -404,6 +415,16 @@ export interface CrudConfig<T> {
    * Mặc định false = vẫn hiện như mọi danh mục khác.
    */
   hideActivity?: boolean
+  /** Bỏ thẻ danh tính ở trang chi tiết (bố cục `card`) khi `renderFormHeader` đã bày tên và trạng thái (duoc-CR-868). */
+  hideIdentityCard?: boolean
+  /** Từ `lg`, đặt `renderExtra` và nhật ký thành cột phải cạnh biểu mẫu (bố cục `card`) thay vì xếp chồng bên dưới (duoc-CR-868). */
+  extraBeside?: boolean
+  /**
+   * Dưới `lg`, `renderExtra` không còn đứng cạnh nên bị đẩy xuống cuối biểu mẫu dài. Khai nhãn này thì đầu trang có hai nút
+   * chuyển *Thông tin* / nhãn này, mỗi lúc hiện một phần (cả hai vẫn được dựng nên không mất chữ đang gõ). Dùng cùng
+   * `extraBeside`, ở màn không khai `tabs` (duoc-CR-870).
+   */
+  extraTabLabel?: string
   /**
    * Bản ghi này người đang xem có SỬA được không, ngoài quyền `write` của entity (bao-CR-818). Dùng khi máy chủ tính quyền
    * theo PHẠM VI GHI của từng bản ghi (vd trường `can_edit` của chi tiết hợp đồng): có `contract.write` mà hợp đồng nằm

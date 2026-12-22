@@ -37,15 +37,19 @@ hợp đồng thường vẫn 30 ngày.
 
 ## 2. Tạo, đánh dấu và gia hạn hợp đồng gia công
 
-- Ô **Hợp đồng gia công** trên biểu mẫu: bên ký là nơi gia công thì tự tích sẵn (chỉ với người có `supplier_license.write`); bỏ
-  tích được.
-- Chi tiết hợp đồng có ba nút (đường `PATCH /api/contracts/{cid}/processing-flags`, chỉ đổi bốn trường gia công):
+- Ô **Hợp đồng gia công** trên biểu mẫu: bên ký là nơi gia công thì công tắc tự bật sẵn (chỉ với người có `supplier_license.write`); tắt
+  được.
+- Chi tiết hợp đồng (duoc-CR-870): biểu mẫu chia ba nhóm *Thông tin hợp đồng*, *Các bên ký kết*, *Thời hạn và ký kết*; cột phải là thời
+  hạn, đối tác, tệp đính kèm, lịch sử. Điện thoại có hai nút chuyển *Thông tin* và *Thời hạn, đối tác, tệp*.
+- Người sửa được hợp đồng dùng công tắc **Hợp đồng gia công**, **Đang gia hạn** trên biểu mẫu, thẻ *Thời hạn* chỉ còn nút **Gia hạn hợp
+  đồng**. Người không sửa được hợp đồng có đủ ba nút ở thẻ đó (đường `PATCH /api/contracts/{cid}/processing-flags`, chỉ đổi bốn trường gia công):
   **Đánh dấu hợp đồng gia công** / **Bỏ đánh dấu hợp đồng gia công**; **Đánh dấu đang gia hạn** / **Bỏ đánh dấu đang gia hạn**
   (chỉ khi có ngày hết hạn); **Gia hạn hợp đồng** (ngày mới bắt buộc, ghi chú; lưu thì tự bỏ cờ đang gia hạn). Biểu mẫu đang sửa dở
-  thì ba nút tắt.
+  thì các nút tắt.
 - Tab **Hợp đồng** của nơi gia công: dòng nhắc *Có N hợp đồng của nơi này chưa đánh dấu hợp đồng gia công* và nút **Đánh dấu cả N**
   (đếm bên ký là nhà cung cấp, mã khớp nguyên văn).
 - Ô **Đang gia hạn** chỉ hiện ở hợp đồng gia công có ngày hết hạn.
+- Danh sách: ô tìm dò số, tên hợp đồng, tên và mã đối tác; điện thoại là thẻ, ô *Tình trạng hạn* luôn hiện.
 - Lọc nhanh: **Tình trạng hạn** (Còn hạn, Sắp hết hạn, Hết hạn, Đang gia hạn, Không có ngày hết hạn), **Công ty ký** (cần quyền
   đọc công ty), **Hợp đồng gia công**. *Hết hạn* ra cả hợp đồng gia công đang gia hạn.
 - Quyết 18: gia hạn hợp đồng gia công thì sửa ngày hết hạn ở màn Hợp đồng (nút *Gia hạn hợp đồng*). Giấy *Hợp đồng với nơi gia
@@ -64,13 +68,15 @@ hợp đồng thường vẫn 30 ngày.
 
 ## 4. Màn Hạn giấy tờ nơi gia công
 
-- Đường `GET /api/processor-documents/due`. Mặc định *Cần chú ý* (đã hết hạn, sắp hết hạn, thiếu ngày, đang gia hạn); bốn ô đếm
-  bấm để lọc.
+- Đường `GET /api/processor-documents/due`. Mặc định *Cần chú ý* (đã hết hạn, sắp hết hạn, thiếu ngày, đang gia hạn). Máy tính có
+  bốn số đếm đầu màn bấm để lọc; điện thoại ghi số giấy ngay trong ô **Tình trạng**, mỗi giấy là một thẻ, các ô lọc khác nằm trong tờ
+  *Bộ lọc* (duoc-CR-871).
+- Loại giấy và công ty ký ghi ở dòng nhỏ dưới số giấy, không còn là cột riêng.
 - Bộ lọc: **Loại** (chỉ có lựa chọn của phần người xem đọc được), **Nơi gia công** (cần `supplier.read`), **Công ty ký** (cần
-  `company.read`), ô tìm, **Mốc nhắc** (theo cấu hình, hoặc 30, 60, 90, 180 ngày). Bộ lọc và trang giữ trên đường dẫn.
+  `company.read`), ô tìm, **Mốc nhắc** (mặc định theo cấu hình, hoặc 30, 60, 90, 180 ngày). Bộ lọc và trang giữ trên đường dẫn.
 - Bấm dòng: hợp đồng mở chi tiết hợp đồng, giấy phép mở thẳng khung chi tiết giấy.
-- Bảng **Giấy pháp lý sản phẩm** cho người có `legal_name.read`, cùng mốc nhắc, bỏ giấy loại 7 (quyết 18). Chưa phân trang, chưa
-  bấm dòng được (để P9).
+- Bảng **Giấy pháp lý sản phẩm** cho người có `legal_name.read`, cùng mốc nhắc, bỏ giấy loại 7 (quyết 18). Bày sẵn 10
+  dòng (điện thoại 5), còn lại sau nút **Xem tất cả**; bấm dòng mở đúng giấy trong hồ sơ. Chưa phân trang.
 - Chuông nhắc cho người đọc được giấy tờ đó; bấm mở đúng hợp đồng hoặc giấy; hợp đồng gia công đã hủy không nhắc.
 
 ## 5. Nhập hợp đồng gia công và giấy phép từ Excel
@@ -97,8 +103,8 @@ hợp đồng thường vẫn 30 ngày.
 |---|---|---|
 | Không thấy tab Giấy phép | Chưa bật Nơi gia công hoặc thiếu `supplier_license.read` | Bật ô; gán vai Kho sản xuất |
 | Tạo được mà không sửa được hợp đồng mình lập | Thiếu vai *Sản xuất — Sửa hợp đồng mình lập* | Gán thêm vai |
-| Không thấy ba nút ở chi tiết hợp đồng | Thiếu `supplier_license.write` | Gán vai Kho sản xuất |
-| Ba nút bị mờ | Biểu mẫu đang sửa dở | Lưu hoặc bỏ sửa |
+| Không thấy nút gia hạn ở chi tiết hợp đồng gia công | Thiếu `supplier_license.write` | Gán vai Kho sản xuất |
+| Các nút ở thẻ Thời hạn bị mờ | Biểu mẫu đang sửa dở | Lưu hoặc bỏ sửa |
 | *Ngoài phạm vi được phép* | Công ty ký ngoài phạm vi | Chọn đúng công ty |
 | Không thấy ô Công ty ký, Nơi gia công ở bộ lọc | Thiếu quyền đọc công ty / nhà cung cấp | Nhờ quản trị nếu cần |
 | Muốn tắt cờ Nơi gia công | Phòng Sản xuất chỉ bật được | Nhờ Thu mua |

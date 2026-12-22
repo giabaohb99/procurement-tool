@@ -28,7 +28,7 @@ import { CrudTabDraftProvider } from './crud-tab-draft-provider'
 import { CrudFormFields } from './crud-form-fields'
 import { buildFormDefaults, toApiPayload } from './field-values'
 import { resolveFormFields } from './resolve-form-fields'
-import { TAB_INFO, resolveTabKey } from './resolve-tab-key'
+import { TAB_EXTRA, TAB_INFO, resolveTabKey } from './resolve-tab-key'
 import type { CrudConfig, CrudRecord } from './types'
 import { useCrudDelete, useCrudDetail, useCrudSave } from './use-crud'
 
@@ -254,11 +254,22 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
     </>
   )
 
+  //  Hai nút chuyển phần ở màn hẹp (`extraTabLabel`); từ `lg` cả hai phần cùng hiện nên thanh này ẩn.
+  const extraTabs = Boolean(item && config.extraTabLabel && config.renderExtra)
+  const showsExtra = extraTabs && tabParam === TAB_EXTRA
+
   const infoPanel = (
-    <div className="space-y-6">
+    <div
+      className={cn(
+        'space-y-6',
+        item && config.extraBeside && 'lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 lg:space-y-0',
+      )}
+    >
       <form
         id="crud-detail-form"
-        onSubmit={handleSubmit(onSubmit)}
+        className={cn(showsExtra && 'max-lg:hidden')}
+        //  Ô sai nằm ở phần đang ẩn thì mở phần đó ra, kẻo bấm Lưu mà không thấy gì.
+        onSubmit={handleSubmit(onSubmit, () => showsExtra && setTab(TAB_INFO))}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
             e.preventDefault()
@@ -272,6 +283,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
           {item && config.renderFormHeader?.(item)}
           <CrudFormFields
             fields={config.formFields}
+            isHidden={(field) => !isCreate && Boolean(field.hiddenOnEdit)}
             register={register}
             control={control}
             errors={errors}
@@ -285,7 +297,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         </Card>
       </form>
 
-      {item && config.renderExtra && <div>{config.renderExtra(item)}</div>}
+      {item && config.renderExtra && <div className={cn(extraTabs && !showsExtra && 'max-lg:hidden')}>{config.renderExtra(item, { formDirty: isDirty })}</div>}
 
       {Boolean(item?.[idKey]) && item && !config.hideActivity && (
         <div>
@@ -325,7 +337,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
           />
         </form>
         {item && config.renderExtra && (
-          <div className="px-4 py-4 sm:px-6">{config.renderExtra(item)}</div>
+          <div className="px-4 py-4 sm:px-6">{config.renderExtra(item, { formDirty: isDirty })}</div>
         )}
         {Boolean(item?.[idKey]) && item && !config.hideActivity && (
           <FormSection title="Hoạt động">
@@ -376,7 +388,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
 
            Lề âm để dải chạy hết bề ngang khung thay vì thụt vào theo phần đệm
            của `PageContainer` — dính mà còn hai mép hở thì nhìn ra ngay là vá. */}
-      <div className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b bg-canvas px-4 py-3 lg:-mx-6 lg:-mt-6 lg:px-6">
+      <div className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b bg-canvas px-4 py-3 max-md:mb-3 max-md:py-2 lg:-mx-6 lg:-mt-6 lg:px-6">
         {/*  `-ml-2` kéo chữ về sát mép: nút `ghost` có phần đệm ngang riêng nên
              không có nó thì dòng "Danh sách …" thụt vào so với mọi thẻ bên dưới.
 
@@ -400,7 +412,10 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
           </Link>
         </Button>
 
-        <div className="flex shrink-0 items-center gap-2">{actionButtons}</div>
+        {/*  Điện thoại: nút cao 32px cho thanh ghim bớt ngốn chỗ (duoc-CR-870). */}
+        <div className="flex shrink-0 items-center gap-2 max-md:[&_button]:h-8 max-md:[&_button]:gap-1.5 max-md:[&_button]:px-2.5 max-md:[&_button]:text-[13px]">
+          {actionButtons}
+        </div>
       </div>
 
       {/*  `group` + `data-scrolled` là đường dẫn tín hiệu "đã cuộn" xuống dải
@@ -420,7 +435,9 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         {/*  Chưa có bản ghi thì không dựng thẻ danh tính: nó sinh ra để trưng mã
              / trạng thái của MỘT bản ghi, để rỗng chỉ còn một cái khung. */}
         {item ? (
-          <RecordIdentityCard title={cardTitle as string} chips={chips} chipsSuffix={config.chipsSuffix?.(item)} />
+          !config.hideIdentityCard && (
+            <RecordIdentityCard title={cardTitle as string} chips={chips} chipsSuffix={config.chipsSuffix?.(item)} />
+          )
         ) : (
           <PageHeader
             title={`Thêm ${config.unitLabel}`}
@@ -474,7 +491,21 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
             ))}
           </Tabs>
         ) : (
-          <div className="space-y-6">{infoPanel}</div>
+          <div className="space-y-6 max-lg:space-y-3">
+            {extraTabs && (
+              <Tabs value={showsExtra ? TAB_EXTRA : TAB_INFO} onValueChange={setTab} className="max-md:-mt-3 lg:hidden">
+                <ScrollableTabsList value={showsExtra ? TAB_EXTRA : TAB_INFO}>
+                  <TabsTrigger value={TAB_INFO} className={TAB_TRIGGER_UNDERLINE}>
+                    Thông tin
+                  </TabsTrigger>
+                  <TabsTrigger value={TAB_EXTRA} className={TAB_TRIGGER_UNDERLINE}>
+                    {config.extraTabLabel}
+                  </TabsTrigger>
+                </ScrollableTabsList>
+              </Tabs>
+            )}
+            {infoPanel}
+          </div>
         )}
       </div>
     </PageContainer>

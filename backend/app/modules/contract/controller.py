@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.audit import record
@@ -151,10 +152,17 @@ def _processing_fields(c: Contract, window: tuple) -> dict:
 @router.get("")
 def list_(request: Request, pg: dict = Depends(pagination), db: Session = Depends(get_db),
           user=Depends(require("contract", "read"))):
-    """Danh sách hợp đồng trong phạm vi được xem; lọc theo khoảng ngày hết hạn và đã ký hay chưa."""
+    """Danh sách hợp đồng trong phạm vi được xem; lọc theo khoảng ngày hết hạn và đã ký hay chưa.
+
+    `q` dò cùng lúc số hợp đồng, tên hợp đồng, tên và mã đối tác (duoc-CR-870).
+    """
     q = apply_filters(db.query(Contract), Contract, request, FILTERABLE, operator_filterable=FILTER_OPS)
     q = apply_scope(q, Contract, "contract", user, get_perm_profile(db, user))
     q = apply_range_filters(q, Contract, request, ["end_date"])   # khoảng ngày hết hạn
+    keyword = (request.query_params.get("q") or "").strip()
+    if keyword:
+        q = q.filter(or_(*(col.contains(keyword, autoescape=True)
+                           for col in (Contract.code, Contract.title, Contract.party_name, Contract.party_code))))
     signed = request.query_params.get("signed")
     if signed in ("true", "false"):
         q = q.filter(Contract.signed == (signed == "true"))

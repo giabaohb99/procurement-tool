@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/shared/ui/input'
 import { useBomComponentSearch } from '../hooks/use-bom-component-search'
 import { useLegalMutations } from '../hooks/use-legal-mutations'
+import { LEGAL_DIALOG_CONTENT, LEGAL_DIALOG_FOOTER, LEGAL_DIALOG_HEADER } from './legal-dialog-style'
 
 /**
  * Hộp *Gắn thêm mã* vào một tên pháp lý (phase 03 mục 3.7): tìm mã tại máy chủ (từ 2 ký tự, đủ sáu loại mã), tích nhiều mã (tối đa 500) rồi
@@ -48,8 +49,8 @@ export function LegalProductLinkDialog({ legalNameId, legalName, onClose }: { le
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
+      <DialogContent className={LEGAL_DIALOG_CONTENT}>
+        <DialogHeader className={LEGAL_DIALOG_HEADER}>
           <DialogTitle>Gắn thêm mã</DialogTitle>
           <DialogDescription>Gắn các mã vào tên "{legalName}". Mã đang mang tên khác sẽ chuyển sang tên này.</DialogDescription>
         </DialogHeader>
@@ -71,7 +72,7 @@ export function LegalProductLinkDialog({ legalNameId, legalName, onClose }: { le
             )
           })}
         </ul>
-        <div className="flex flex-wrap gap-1.5" aria-label="Mã đã chọn">
+        <div className="flex flex-wrap gap-1.5 empty:hidden" aria-label="Mã đã chọn">
           {[...picked].map(([id, label]) => (
             <span key={id} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs">
               {label}
@@ -80,7 +81,7 @@ export function LegalProductLinkDialog({ legalNameId, legalName, onClose }: { le
           ))}
         </div>
         {full && <p className="text-xs text-amber-700">Đã đủ {MAX_LINK_PRODUCTS} mã, gắn xong rồi chọn tiếp.</p>}
-        <DialogFooter className="sticky bottom-0 bg-background pt-2 pr-16 sm:pr-20">
+        <DialogFooter className={LEGAL_DIALOG_FOOTER}>
           <Button type="button" variant="outline" onClick={onClose}>Hủy</Button>
           <Button type="button" disabled={picked.size === 0 || linkProducts.isPending} onClick={() => void submit()}>Gắn {picked.size} mã</Button>
         </DialogFooter>

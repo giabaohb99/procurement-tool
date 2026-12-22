@@ -1151,6 +1151,108 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-871-han-giay-to | Sản xuất: làm lại màn hạn giấy tờ nơi gia công
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Màn hạn giấy tờ nơi gia công được làm lại cho cả điện thoại và laptop. Ở laptop, bốn số đếm đầu màn gọn thành một dải và vẫn bấm để lọc; ở điện thoại số giấy ghi ngay trong ô chọn tình trạng. Ở điện thoại mỗi giấy là một thẻ, ô tìm và ô tình trạng luôn hiện, các ô lọc phụ nằm trong tờ bộ lọc. Ở laptop, loại giấy và công ty ký nằm dưới số giấy nên số ngày còn lại và tình trạng thấy ngay, không phải kéo ngang. Bảng giấy pháp lý sản phẩm bên dưới chỉ bày vài dòng đầu, có nút xem tất cả, và bấm vào một dòng thì mở đúng giấy đó trong hồ sơ.
+
+Mã nguồn: processor-documents-page.tsx, processor-due-counts.tsx, processor-due-card.tsx, processor-legal-due-card.tsx, utils/processor-documents.ts, legal-list-cards.tsx.
+
+## duoc-CR-870-hop-dong | Sản xuất: làm lại màn hợp đồng
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trên điện thoại, mỗi hợp đồng là một thẻ có số, tên, đối tác, ngày hết hạn và số ngày còn lại, thay cho bảng bị cắt mất các cột này. Ô tìm nay dò được cả số hợp đồng, tên hợp đồng, tên và mã đối tác. Trang chi tiết chia ô nhập thành ba nhóm, bên cạnh là thời hạn hợp đồng kèm các nút gia công, thông tin đối tác, tệp đính kèm và lịch sử thao tác; nút lưu và xóa không còn bị đẩy khỏi màn hình điện thoại. Hai tab đối tác liên quan và tệp đính kèm được bỏ vì nội dung đã nằm ngay ở trang chính. Người sửa được hợp đồng dùng công tắc trong biểu mẫu để đánh dấu gia công và đang gia hạn, không còn hai nút trùng việc. Trên điện thoại, trang chi tiết chia hai phần chuyển qua lại ở đầu trang nên xem thời hạn, đối tác và tệp không phải cuộn hết biểu mẫu; thanh nút lưu và xóa cũng thấp lại.
+Mã nguồn: `contract-crud.tsx`, `contract-detail-hero.tsx`, `contract-detail-related.tsx`, `contract-status-badge.tsx`, `contract-term.ts`, `supplier-contract-card.tsx`, `crud-list-page.tsx`, `contract/controller.py`.
+
+## duoc-CR-869-phan-loai-hang | Sản xuất: làm lại màn phân loại hàng
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trên điện thoại, mỗi phân loại hàng là một thẻ có tên, mã và hai mốc ngày quy định khi có sẵn và khi không sẵn hàng, thay cho bảng bị cắt mất hai mốc này. Trang chi tiết gộp tên, mã, mốc ngày và ô nhập vào một khung, bên cạnh là vài sản phẩm thuộc phân loại kèm lối sang danh sách đầy đủ. Ô ngày áp dụng trước đây luôn hiện trống dù đã có dữ liệu, nay hiện đúng ngày.
+Mã nguồn: `item-group-crud.tsx`, `item-group-list-card.tsx`, `item-group-lead-time.tsx`, `item-group-detail-hero.tsx`, `item-group-detail-related.tsx`.
+
+## duoc-CR-868-chi-tiet-don-vi-tinh | Sản xuất: làm lại trang chi tiết đơn vị tính
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trang chi tiết đơn vị tính gộp tên, nhóm, câu quy đổi, trạng thái và các ô nhập vào một khung, chú thích viết ngắn lại. Trên máy tính, trang chia hai cột: ô nhập bên trái, thông tin và lịch sử bên phải. Với nhóm có quy đổi như khối lượng, bên dưới có thêm khối ghi rõ mỗi đơn vị cùng nhóm bằng bao nhiêu đơn vị gốc, bấm vào là sang đơn vị đó. Lịch sử thao tác chỉ hiện khi đã có thao tác.
+Mã nguồn: `unit-crud.tsx`, `unit-detail-hero.tsx`, `unit-detail-related.tsx`, `active-switch-field.tsx`, `unit-category-look.ts`, `crud-detail-page.tsx`.
+
+## duoc-CR-867-don-vi-tinh-dien-thoai | Sản xuất: làm lại màn đơn vị tính trên điện thoại
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trên điện thoại, mỗi đơn vị tính là một thẻ có biểu tượng nhóm, tên và câu quy đổi, ví dụ một Tấn bằng một triệu Gram; đơn vị đếm và đóng gói ghi rõ chỉ nhận số nguyên. Ô chọn nhóm luôn hiện dưới ô tìm. Trên máy tính, bảng có thêm cột nhóm và cột quy đổi. Nút xóa lọc của các danh mục trên điện thoại nay gỡ hết bộ lọc trong một lần bấm.
+Mã nguồn: `unit-crud.tsx`, `unit-list-card.tsx`, `unit-display.ts`, `crud-list-page.tsx`, `crud-mobile-toolbar.tsx`, `unit_rules.py`.
+
+## duoc-CR-866-noi-duoc-phep-dien-thoai | Sản xuất: làm lại màn nơi được phép trên điện thoại
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trên điện thoại, màn nơi được phép gom danh sách theo nhóm nên tên công ty chỉ hiện một lần, chạm một dòng là mở đúng hồ sơ. Hai ô lọc chính luôn hiện, ba ô phụ chuyển vào nút hình phễu, hai cách xem thành một công tắc ở đầu danh sách.
+Mã nguồn: `allowed-processor-page.tsx`, `allowed-processor-table.tsx`, `allowed-processor-card.tsx`.
+
+## duoc-CR-865-danh-sach-ten-phap-ly-dien-thoai | Sản xuất: làm lại danh sách tên pháp lý trên điện thoại
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trên điện thoại, danh sách tên pháp lý và danh sách giấy sắp hết hạn dùng cùng thanh công cụ gọn với màn sản phẩm: ô tìm và nút thêm một hàng, các ô lọc nằm sau nút hình phễu. Câu giới thiệu được bỏ để danh sách hiện sớm hơn. Thẻ ghi tên, loại, số hồ sơ, số mã và báo rõ khi tên chưa có hồ sơ hoặc chưa gắn mã.
+Mã nguồn: `legal-name-list-page.tsx`, `legal-name-list-table.tsx`, `legal-expiring-table.tsx`, `legal-list-cards.tsx`.
+
+## duoc-CR-864-hop-cac-ben-va-pham-vi | Sản xuất: làm lại hộp sửa các bên và hộp sửa phạm vi của hồ sơ pháp lý
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trên điện thoại, hộp sửa các bên và hộp sửa phạm vi xếp nhãn bên trái, ô nhập bên phải nên mỗi bên ngắn lại nhiều. Vai trò và nút bỏ nằm cùng hàng với số thứ tự của bên. Nút thêm chuyển xuống cuối danh sách, chân hộp chỉ còn nút hủy và nút lưu rộng bằng nhau, dồn về bên phải. Các ô ghi chú, kể cả ghi chú gia hạn của giấy, đổi thành ô nhiều dòng.
+Mã nguồn: `legal-parties-dialog.tsx`, `legal-scopes-dialog.tsx`, `legal-document-fields.tsx`, `legal-dialog-style.ts`.
+
+## duoc-CR-863-hop-ho-so-phap-ly | Sản xuất: đưa các hộp nhập của trang tên pháp lý về cùng một kiểu
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Hộp sửa hồ sơ, hộp sửa tên pháp lý và hộp gắn thêm mã dùng chung kiểu với hộp thêm giấy: tiêu đề canh trái, các ô cao bằng nhau, hai nút rộng bằng nhau dồn về bên phải. Câu giải thích trong hộp hồ sơ được rút ngắn.
+Mã nguồn: `legal-dialog-style.ts`, `legal-record-form-dialog.tsx`, `legal-name-form-dialog.tsx`, `legal-product-link-dialog.tsx`, `legal-document-fields.tsx`.
+
+## duoc-CR-862-hop-them-giay-phap-ly | Sản xuất: làm lại hộp thêm giấy của hồ sơ pháp lý
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Hộp thêm giấy ngắn lại nhờ các ô ngắn đứng cặp hai cột, mọi ô cao bằng nhau và hai nút ở chân hộp rộng bằng nhau, dồn về bên phải. Hai công tắc vô hạn và đang gia hạn có tên ngắn kèm câu giải thích nhỏ. Hộp sửa giấy và hộp gia hạn dùng chung các ô nên đổi theo.
+Mã nguồn: `legal-document-fields.tsx`, `legal-dialog-style.ts`, `legal-document-form-dialog.tsx`, `legal-document-renew-dialog.tsx`, `seed_help_san_pham_man_hinh_cr824.py`.
+
+## duoc-CR-861-trang-ten-phap-ly-dien-thoai | Sản xuất: làm lại trang chi tiết tên pháp lý ở điện thoại
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Đầu trang tên pháp lý ở điện thoại rút gọn còn tên, nhãn loại, nhãn tình trạng và ghi chú. Các nút sửa, ngưng, xóa gom vào menu ba chấm để nút xóa không còn nổi nhất trang.
+Ba khối trong hồ sơ dùng chung một kiểu nút sửa, giấy tờ và phạm vi áp dụng thành danh sách phẳng thay cho khung lồng khung. Công tắc hiện giấy đã ngưng chỉ có khi hồ sơ có giấy ngưng.
+Bài hướng dẫn trên Trung tâm trợ giúp được sửa theo màn mới.
+Mã nguồn: `legal-name-detail-page.tsx`, `legal-name-detail-summary.tsx`, `legal-record-card.tsx`, `legal-record-sections.tsx`, `legal-record-documents-section.tsx`, `legal-document-table.tsx`, `seed_help_san_pham_man_hinh_cr824.py`.
+
 ## duoc-CR-860-dau-trang-dinh-muc-dien-thoai | Sản xuất: sắp lại đầu trang bản định mức ở điện thoại
 - status: xong
 - date: 2026-12-22

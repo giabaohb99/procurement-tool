@@ -118,6 +118,11 @@ interface DocumentAttachmentsCardProps {
    * khi người xem được quản lý tệp (`canManage`) của chứng từ đã lưu; không có quyền thì thẻ hiện như thường.
    */
   autoOpenUpload?: boolean
+  /**
+   * Dáng gọn cho CỘT PHẢI hẹp của trang chi tiết (duoc-CR-870): tiêu đề nhỏ, nút *Tải lên* mở hộp chọn loại, rồi danh sách tệp
+   * phẳng ghi loại ngay dưới tên. Không vùng kéo thả, không chip mục; bấm tên tệp là xem trước.
+   */
+  compact?: boolean
 }
 
 /** Giá trị của chip "Tất cả": xem hết, không lọc theo mục nào. */
@@ -162,6 +167,7 @@ export function DocumentAttachmentsCard({
   hideUploadButton = false,
   v1Wording = false,
   autoOpenUpload = false,
+  compact = false,
 }: DocumentAttachmentsCardProps) {
   const wording = v1Wording ? CARD_WORDING.v1 : CARD_WORDING.v2
   const [openType, setOpenType] = useState(ALL)
@@ -224,6 +230,85 @@ export function DocumentAttachmentsCard({
 
   //  duoc-CR-780: gập / mở được khi nằm trong phạm vi gập thẻ của màn Thu mua; màn ngoài Thu mua không đổi.
   const collapse = useCardCollapse('Chứng từ và tài liệu đính kèm')
+  const overlays = (
+    <>
+      <DocumentUploadDialog
+        open={uploadDialog.open}
+        onOpenChange={(open) => setUploadDialog((current) => ({ ...current, open }))}
+        entity={entity}
+        entityId={entityId}
+        maxSizeMb={maxSizeMb}
+        initialDocType={uploadDialog.docType}
+        v1Wording={v1Wording}
+      />
+
+      {imageFiles.length > 0 && (
+        <ImageLightbox
+          images={imageFiles.map((f) => ({ url: f.url, name: f.filename }))}
+          {...lightbox.bind}
+        />
+      )}
+
+      <AttachmentPreviewDialog
+        file={previewFile}
+        open={previewFile !== null}
+        onOpenChange={(open) => !open && setPreviewFile(null)}
+      />
+    </>
+  )
+
+  if (compact) {
+    return (
+      <Card className="gap-0 overflow-hidden p-0">
+        <div className="flex min-h-12 items-center justify-between gap-3 px-3 py-2 sm:px-5">
+          <h2 className="text-sm font-semibold">
+            {title}
+            {(files?.length ?? 0) > 0 && (
+              <span className="ml-1.5 font-normal text-muted-foreground tabular-nums">{files?.length}</span>
+            )}
+          </h2>
+          {canManage && !isNew && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="-mr-2.5 text-primary hover:text-primary"
+              onClick={() => setUploadDialog({ open: true, docType: defaultDocType })}
+            >
+              <Upload />
+              Tải lên
+            </Button>
+          )}
+        </div>
+        {isLoading ? (
+          <Skeleton className="mx-3 mb-3 h-10 sm:mx-5" />
+        ) : isError ? (
+          <p className="border-t px-3 py-3 text-sm text-destructive sm:px-5">Không tải được danh sách tệp.</p>
+        ) : groups.length === 0 ? (
+          <p className="border-t px-3 py-3 text-sm text-muted-foreground sm:px-5">Chưa có tệp nào.</p>
+        ) : (
+          <div className="divide-y border-t sm:px-2">
+            {groups.flatMap((group) =>
+              group.files.map((file) => (
+                <AttachmentRow
+                  key={file.id}
+                  file={file}
+                  typeLabel={group.label}
+                  canDelete={canManage}
+                  pending={remove.isPending}
+                  v1Wording={v1Wording}
+                  onDelete={() => void remove.mutateAsync(file.id)}
+                  onView={() => (imageFiles.includes(file) ? lightbox.openAt(imageFiles.indexOf(file)) : setPreviewFile(file))}
+                />
+              )),
+            )}
+          </div>
+        )}
+        {overlays}
+      </Card>
+    )
+  }
+
   return (
     <Card className="gap-4 py-4">
       {/*
@@ -495,7 +580,7 @@ export function DocumentAttachmentsCard({
                 ))}
 
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Info className="size-3.5" />
+                  <Info className="size-3.5 shrink-0" />
                   Mỗi tệp tối đa {maxSizeMb} MB. Hỗ trợ PDF, ảnh, Word, Excel, XML, TXT, CSV,
                   Email và CorelDRAW.
                   {canManage && ` Tệp mới sẽ nằm trong mục "${uploadLabel}".`}
@@ -506,28 +591,7 @@ export function DocumentAttachmentsCard({
         )}
       </CardContent>
 
-      <DocumentUploadDialog
-        open={uploadDialog.open}
-        onOpenChange={(open) => setUploadDialog((current) => ({ ...current, open }))}
-        entity={entity}
-        entityId={entityId}
-        maxSizeMb={maxSizeMb}
-        initialDocType={uploadDialog.docType}
-        v1Wording={v1Wording}
-      />
-
-      {imageFiles.length > 0 && (
-        <ImageLightbox
-          images={imageFiles.map((f) => ({ url: f.url, name: f.filename }))}
-          {...lightbox.bind}
-        />
-      )}
-
-      <AttachmentPreviewDialog
-        file={previewFile}
-        open={previewFile !== null}
-        onOpenChange={(open) => !open && setPreviewFile(null)}
-      />
+      {overlays}
     </Card>
   )
 }
@@ -577,6 +641,7 @@ function AttachmentRow({
   onDelete,
   onView,
   onPreview,
+  typeLabel,
   v1Wording,
 }: {
   file: AttachmentFile
@@ -589,6 +654,8 @@ function AttachmentRow({
   onView?: () => void
   /** Mở popup XEM TRƯỚC tài liệu ngay tại trang (nút con mắt). */
   onPreview?: () => void
+  /** Dáng gọn: ghi loại tệp cạnh dung lượng và bỏ nút mở tab mới (bấm tên đã xem được). */
+  typeLabel?: string
 }) {
   // `attachmentIcon` chỉ TRA CỨU và trả về một trong các icon lucide khai báo sẵn ở
   // cấp module, không tạo component mới mỗi lần render -> không có chuyện remount.
@@ -642,7 +709,9 @@ function AttachmentRow({
             {file.filename}
           </a>
         )}
-        <p className="text-xs text-muted-foreground">{formatFileSize(file.size)}</p>
+        <p className="truncate text-xs text-muted-foreground">
+          {[typeLabel, formatFileSize(file.size)].filter(Boolean).join(' · ')}
+        </p>
       </div>
       {onPreview && (
         <Button
@@ -655,7 +724,7 @@ function AttachmentRow({
           <Eye />
         </Button>
       )}
-      {file.url && (
+      {file.url && !typeLabel && (
         <Button
           asChild
           variant="ghost"

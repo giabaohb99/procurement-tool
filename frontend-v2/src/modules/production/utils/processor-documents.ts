@@ -1,6 +1,6 @@
 import { appRoutes } from '@/shared/constants/app-routes'
 import { LEGAL_DOC_TYPE_CODE, SUPPLIER_LICENSE_TYPE } from '@/shared/constants/statuses'
-import type { DueItem, LegalExpiringItem } from '../types/processor'
+import type { DueItem, DueResult, LegalExpiringItem } from '../types/processor'
 import type { Supplier } from '../types/supplier'
 
 /** Tham số URL giữ giấy đang mở, để màn hạn và chuông mở thẳng khung chi tiết (`?tab=licenses&license=<id>`). */
@@ -13,6 +13,27 @@ export const LEGAL_DOC_TYPE_PROCESSOR_CONTRACT = LEGAL_DOC_TYPE_CODE.PROCESSOR_C
 export function dueRowTarget(row: DueItem): string {
   if (row.kind === 'contract') return appRoutes.production.contractDetail(row.id)
   return `${appRoutes.production.supplierDetail(row.supplier_id ?? 0)}?tab=licenses&license=${row.id}`
+}
+
+/** Đường mở một giấy pháp lý sản phẩm: hồ sơ của tên, cuộn tới đúng hồ sơ và tô giấy đó (cùng đích với tab *Giấy sắp hết hạn*). */
+export function legalRowTarget(row: LegalExpiringItem): string {
+  return `${appRoutes.production.legalNameDetail(row.legal_name_id)}?doc=${row.id}#record-${row.legal_record_id}`
+}
+
+/**
+ * Dòng phụ dưới số giấy: loại giấy (chỉ khi tên giấy chưa nói ra loại, máy chủ ghép sẵn loại vào tên giấy phép) và công ty ký.
+ * Trước đây là hai cột riêng, một cột lặp chữ và một cột phần lớn để trống (duoc-CR-871).
+ */
+export function describeDueDocument(row: DueItem): string {
+  const type = row.doc_label.toLowerCase().includes(row.type_label.toLowerCase()) ? '' : row.type_label
+  return [type, row.company_name && `ký với ${row.company_name}`].filter(Boolean).join(' · ')
+}
+
+/** Ghi số giấy sau từng lựa chọn của ô *Tình trạng*: *Đã hết hạn (2)*; mục *all* (Cần chú ý) là tổng bốn số. Mục máy chủ không đếm thì để nguyên. */
+export function withStateCounts(options: { value: string; label: string }[], counts?: DueResult['counts']) {
+  if (!counts) return options
+  const byState: Record<string, number> = { ...counts, all: counts.expired + counts.soon + counts.renewing + counts.missing_date }
+  return options.map((o) => (o.value in byState ? { ...o, label: `${o.label} (${byState[o.value]})` } : o))
 }
 
 /** Bỏ giấy loại 7 khỏi nhóm pháp lý sản phẩm (quyết 18). */

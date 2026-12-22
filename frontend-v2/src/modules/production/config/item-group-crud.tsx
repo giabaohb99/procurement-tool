@@ -1,10 +1,14 @@
-import { Calendar, CircleCheck, CircleX, Clock, Hash } from 'lucide-react'
-
 import { appRoutes } from '@/shared/constants/app-routes'
 import { PLAIN_CODE_RULE, type CrudConfig } from '@/shared/crud'
-import { Badge } from '@/shared/ui/badge'
 import { formatDateTime } from '@/shared/utils/format-date'
+import { ActiveStateBadge } from '../components/active-state-badge'
+import { ActiveSwitchField } from '../components/active-switch-field'
+import { ApplyDateField } from '../components/apply-date-field'
+import { ItemGroupDetailHero } from '../components/item-group-detail-hero'
+import { ItemGroupDetailRelated } from '../components/item-group-detail-related'
+import { ItemGroupListCard } from '../components/item-group-list-card'
 import type { ItemGroup } from '../types/item-group'
+import { formatApplyDate } from '../utils/apply-date'
 
 export const ITEM_GROUP_CRUD_CONFIG: CrudConfig<ItemGroup> = {
   entity: 'item_group',
@@ -21,6 +25,7 @@ export const ITEM_GROUP_CRUD_CONFIG: CrudConfig<ItemGroup> = {
       key: 'is_active',
       label: 'Trạng thái',
       type: 'select',
+      mobilePinned: true,
       options: [
         { value: 'true', label: 'Đang dùng' },
         { value: 'false', label: 'Ngừng / Ẩn' },
@@ -29,35 +34,30 @@ export const ITEM_GROUP_CRUD_CONFIG: CrudConfig<ItemGroup> = {
   ],
   getItemName: (ig) => ig.name + (ig.code ? ` (${ig.code})` : ''),
   deleteWarning: 'Dữ liệu sản phẩm và đơn hàng thuộc phân loại này có thể bị ảnh hưởng.',
-  chips: (ig) => [
-    ...(ig.code ? [{ icon: Hash, text: ig.code, tone: 'code' as const }] : []),
-    ...(ig.std_days || ig.std_days_unavail
-      ? [
-          {
-            icon: Clock,
-            text: `Ngày QĐ: ${ig.std_days || '—'} (sẵn hàng) · ${ig.std_days_unavail || '—'} (không sẵn)`,
-          },
-        ]
-      : []),
-    ...(ig.apply_date ? [{ icon: Calendar, text: `Áp dụng từ ${ig.apply_date}` }] : []),
-    {
-      icon: ig.is_active ? CircleCheck : CircleX,
-      text: ig.is_active ? 'Đang dùng' : 'Ngừng / Ẩn',
-      tone: ig.is_active ? ('ok' as const) : ('muted' as const),
-    },
-  ],
+  //  Khổ điện thoại (duoc-CR-869): thẻ có hai mốc ngày quy định và thanh công cụ gọn; bảng cũ bị cắt mất đúng hai cột đó.
+  mobileCard: (ig) => <ItemGroupListCard group={ig} />,
+  mobileSort: true,
+  mobileToolbar: true,
+  mobileStickyFooter: true,
+  //  Trang chi tiết (duoc-CR-869): cùng bố cục với Đơn vị tính, cột phải (điện thoại: bên dưới) là sản phẩm thuộc phân loại và lịch sử.
+  detailMaxWidth: 'max-w-none',
+  extraBeside: true,
+  hideIdentityCard: true,
+  hideActivity: true,
+  renderFormHeader: (ig) => <ItemGroupDetailHero group={ig} />,
+  renderExtra: (ig) => <ItemGroupDetailRelated group={ig} />,
   columns: [
     {
       key: 'code',
       header: 'Mã',
-      width: 120,
+      width: 90,
       sortable: true,
       cell: (ig) => <span className="font-semibold text-primary">{ig.code || '—'}</span>,
     },
     {
       key: 'name',
       header: 'Phân loại',
-      width: 240,
+      width: 220,
       sortable: true,
       hideable: false,
       cell: (ig) => <span className="font-medium">{ig.name}</span>,
@@ -65,7 +65,7 @@ export const ITEM_GROUP_CRUD_CONFIG: CrudConfig<ItemGroup> = {
     {
       key: 'std_days',
       header: 'Ngày QĐ (sẵn hàng)',
-      width: 170,
+      width: 160,
       cell: (ig) => (ig.std_days ? `${ig.std_days} ngày` : '—'),
     },
     {
@@ -77,18 +77,14 @@ export const ITEM_GROUP_CRUD_CONFIG: CrudConfig<ItemGroup> = {
     {
       key: 'apply_date',
       header: 'Ngày áp dụng',
-      width: 140,
-      cell: (ig) => ig.apply_date || '—',
+      width: 120,
+      cell: (ig) => formatApplyDate(ig.apply_date) || '—',
     },
     {
       key: 'is_active',
       header: 'Trạng thái',
-      width: 130,
-      cell: (ig) => (
-        <Badge variant={ig.is_active ? 'default' : 'secondary'}>
-          {ig.is_active ? 'Đang dùng' : 'Ngừng'}
-        </Badge>
-      ),
+      width: 115,
+      cell: (ig) => <ActiveStateBadge active={ig.is_active} />,
     },
     {
       // bao-CR-300 (ticket 21) — cột "Ngày cập nhật", bấm lần đầu ra mới nhất trước.
@@ -122,9 +118,10 @@ export const ITEM_GROUP_CRUD_CONFIG: CrudConfig<ItemGroup> = {
       type: 'text',
       //  bao-CR-810: backend không cho đổi mã sau khi tạo (`ItemGroupUpdate` không có `code`) — khóa ô lúc sửa cho khớp.
       readonlyOnEdit: true,
+      hiddenOnEdit: true,
       placeholder: 'VD: NTL, BB, NHAN…',
       pattern: PLAIN_CODE_RULE,
-      hint: 'Chỉ chữ không dấu và số viết liền, không dấu gạch, không khoảng trắng. Để trống thì hệ thống tự sinh mã. Không sửa được sau khi tạo.',
+      hint: 'Chữ không dấu và số, viết liền. Để trống thì hệ thống tự sinh. Không sửa được sau khi tạo.',
     },
     {
       name: 'name',
@@ -132,28 +129,31 @@ export const ITEM_GROUP_CRUD_CONFIG: CrudConfig<ItemGroup> = {
       type: 'text',
       required: true,
       readonlyOnEdit: true,
+      hiddenOnEdit: true,
       placeholder: 'VD: Nhãn, Chai, Thùng, Can, Túi…',
-      hint: 'Tên phân loại vật tư / bao bì / nguyên liệu. Không sửa được sau khi tạo — sản phẩm cũ đang gắn theo tên này.',
+      hint: 'Không sửa được sau khi tạo, vì sản phẩm đang gắn theo tên này.',
     },
     {
       name: 'std_days',
-      label: 'Số ngày QĐ khi NCC CÓ sẵn hàng',
+      label: 'Số ngày quy định khi có sẵn hàng',
       type: 'text',
       placeholder: 'VD: 15',
-      hint: 'Số ngày chuẩn từ lúc đặt tới lúc nhận, dùng để tính hạn giao và cảnh báo đơn gấp.',
+      hint: 'Từ lúc đặt tới lúc nhận; dùng tính hạn giao và báo đơn gấp.',
     },
     {
       name: 'std_days_unavail',
-      label: 'Số ngày QĐ khi KHÔNG sẵn hàng',
+      label: 'Số ngày quy định khi không sẵn',
       type: 'text',
       placeholder: 'VD: 30',
-      hint: 'Áp dụng khi NCC phải sản xuất hoặc nhập khẩu thêm mới có hàng.',
+      hint: 'Khi nhà cung cấp phải sản xuất hoặc nhập khẩu thêm.',
     },
     {
       name: 'apply_date',
       label: 'Ngày áp dụng',
-      type: 'date',
-      hint: 'Mốc bắt đầu áp dụng số ngày quy định ở trên.',
+      type: 'custom',
+      fitColumn: true,
+      defaultValue: '',
+      render: (ctx) => <ApplyDateField {...ctx} />,
     },
     {
       name: 'note',
@@ -165,9 +165,9 @@ export const ITEM_GROUP_CRUD_CONFIG: CrudConfig<ItemGroup> = {
     {
       name: 'is_active',
       label: 'Trạng thái hoạt động',
-      type: 'switch',
+      type: 'custom',
       defaultValue: true,
-      hint: 'Ngừng dùng sẽ ẩn khỏi ô chọn phân loại; dữ liệu cũ vẫn giữ nguyên.',
+      render: (ctx) => <ActiveSwitchField {...ctx} hint="Tắt thì ẩn khỏi ô chọn phân loại, dữ liệu cũ giữ nguyên." />,
     },
   ],
 }

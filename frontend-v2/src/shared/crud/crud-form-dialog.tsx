@@ -129,7 +129,7 @@ export function CrudFormDialog<T extends CrudRecord>({
               //  duoc-CR-833: khổ điện thoại hộp dài hơn màn, hai nút nằm cuối form phải cuộn mới thấy — ghim chân hộp
               //  dính đáy màn, hai nút cùng một hàng. Tự nguyện: danh mục khác giữ nguyên.
               config.mobileStickyFooter &&
-                'max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:-mb-6 max-sm:flex-row max-sm:rounded-b-lg max-sm:border-t max-sm:bg-background max-sm:px-6 max-sm:py-3 max-sm:[&>button]:flex-1',
+                'max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:-mb-6 max-sm:flex-row max-sm:justify-end max-sm:rounded-b-lg max-sm:border-t max-sm:bg-background max-sm:px-6 max-sm:py-3 max-sm:[&>button]:min-w-28',
             )}
           >
             {/* Danh mục sửa bằng popup (`openFormOnRowClick`) không có trang chi tiết,

@@ -103,17 +103,17 @@ TREE = {
             "content": f"""<h2>1. Tạo hợp đồng gia công</h2>
 <ol>
 <li>Mở <strong>Hợp đồng</strong>, bấm thêm mới, chọn bên ký là nhà cung cấp và gõ mã nơi gia công.</li>
-<li>Bên ký là nơi gia công thì ô <strong>Hợp đồng gia công</strong> tự tích sẵn. Hợp đồng không phải gia công (ví dụ mua bao bì) thì bỏ tích.</li>
+<li>Bên ký là nơi gia công thì ô <strong>Hợp đồng gia công</strong> tự bật sẵn. Hợp đồng không phải gia công (ví dụ mua bao bì) thì tắt đi.</li>
 <li>Điền ngày hết hạn để hệ thống đếm ngược. Hợp đồng không có ngày hết hạn sẽ hiện <em>Thiếu ngày hết hạn</em> trên màn hạn.</li>
 <li>Bấm lưu.</li>
 </ol>
 <h2>2. Đánh dấu hợp đồng đã có</h2>
 <ul>
-<li>Ở chi tiết một hợp đồng: bấm <strong>Đánh dấu hợp đồng gia công</strong> (hoặc <strong>Bỏ đánh dấu hợp đồng gia công</strong>).</li>
+<li>Ở chi tiết một hợp đồng: người sửa được hợp đồng thì bật công tắc <strong>Hợp đồng gia công</strong> rồi bấm <strong>Lưu</strong>. Người không sửa được (hợp đồng do Thu mua lập) thì bấm nút <strong>Đánh dấu hợp đồng gia công</strong> hoặc <strong>Bỏ đánh dấu hợp đồng gia công</strong> ở thẻ <strong>Thời hạn</strong>.</li>
 <li>Nhiều hợp đồng cùng nơi: mở nhà cung cấp, tab <strong>Hợp đồng</strong>. Dòng vàng <em>Có N hợp đồng của nơi này chưa đánh dấu hợp đồng gia công</em> kèm nút <strong>Đánh dấu cả N</strong>; bấm, xem danh sách số hợp đồng trong hộp hỏi lại, rồi xác nhận.</li>
 </ul>
 <h2>3. Hết hạn mà đang làm thủ tục</h2>
-<p>Hợp đồng gia công có ngày hết hạn thì có nút <strong>Đánh dấu đang gia hạn</strong>. Ghi chú (ví dụ <em>đã gửi bản ký lại ngày 05/12</em>) rồi lưu: nhãn đỏ <em>Hết hạn</em> đổi thành nhãn vàng <em>Hết hạn, đang gia hạn</em>. Xong thủ tục thì bấm <strong>Bỏ đánh dấu đang gia hạn</strong> hoặc gia hạn luôn.</p>
+<p>Hợp đồng gia công có ngày hết hạn thì có công tắc <strong>Đang gia hạn</strong> trên biểu mẫu; người không sửa được hợp đồng dùng nút <strong>Đánh dấu đang gia hạn</strong> ở thẻ <strong>Thời hạn</strong>. Ghi chú (ví dụ <em>đã gửi bản ký lại ngày 05/12</em>) rồi lưu: nhãn đỏ <em>Hết hạn</em> đổi thành nhãn vàng <em>Hết hạn, đang gia hạn</em>. Xong thủ tục thì tắt công tắc (hoặc bấm <strong>Bỏ đánh dấu đang gia hạn</strong>), hoặc gia hạn luôn.</p>
 <p>Ô <strong>Đang gia hạn</strong> chỉ có ở hợp đồng gia công; hợp đồng thường không có ô này.</p>
 <h2>4. Gia hạn hợp đồng</h2>
 <ol>
@@ -122,7 +122,7 @@ TREE = {
 <li>Bấm <strong>Lưu ngày mới</strong>. Hệ thống chỉ đổi ngày hết hạn và ghi chú, không đụng nội dung khác, và tự bỏ cờ đang gia hạn.</li>
 </ol>
 {DECISION_18}
-<p>Đang sửa dở biểu mẫu thì ba nút trên tạm tắt: bấm lưu hoặc bỏ phần đang sửa trước, kẻo phần đang gõ bị mất khi trang nạp lại.</p>
+<p>Đang sửa dở biểu mẫu thì các nút ở thẻ <strong>Thời hạn</strong> tạm tắt: bấm lưu hoặc bỏ phần đang sửa trước, kẻo phần đang gõ bị mất khi trang nạp lại.</p>
 <h2>5. Lọc trên màn Hợp đồng</h2>
 <p>Ba ô lọc nhanh: <strong>Tình trạng hạn</strong> (Còn hạn, Sắp hết hạn, Hết hạn, Đang gia hạn, Không có ngày hết hạn), <strong>Công ty ký</strong>, <strong>Hợp đồng gia công</strong>. Hợp đồng gia công tính <em>Sắp hết hạn</em> theo ngưỡng gia công (90 ngày); hợp đồng thường vẫn 30 ngày như cũ. Lọc <em>Hết hạn</em> ra cả hợp đồng gia công đang gia hạn.</p>""",
         },
@@ -159,15 +159,15 @@ TREE = {
             "icon": "calendar-clock",
             "summary": "Màn hạn gộp hợp đồng gia công và giấy phép: ô đếm, bộ lọc Loại, Nơi gia công, Công ty ký, Mốc nhắc, chuông nhắc",
             "content": f"""<h2>Màn Hạn giấy tờ nơi gia công</h2>
-<p>Mở <strong>Sản xuất</strong> &gt; <strong>Hạn giấy tờ nơi gia công</strong>. Mặc định bảng hiện các dòng <strong>Cần chú ý</strong>: đã hết hạn, sắp hết hạn, thiếu ngày hết hạn, đang gia hạn. Mỗi dòng là một hợp đồng gia công hoặc một giấy phép, có cột <strong>Còn lại</strong> đếm ngược và cột <strong>Tình trạng</strong>.</p>
+<p>Mở <strong>Sản xuất</strong> &gt; <strong>Hạn giấy tờ nơi gia công</strong>. Mặc định bảng hiện các dòng <strong>Cần chú ý</strong>: đã hết hạn, sắp hết hạn, thiếu ngày hết hạn, đang gia hạn. Mỗi dòng là một hợp đồng gia công hoặc một giấy phép, có cột <strong>Còn lại</strong> đếm ngược và cột <strong>Tình trạng</strong>; loại giấy và công ty ký ghi nhỏ dưới số giấy. Ở điện thoại mỗi giấy là một thẻ, các ô lọc ngoài <strong>Tình trạng</strong> nằm sau nút <strong>Bộ lọc</strong>.</p>
 <ul>
-<li>Bấm một ô đếm (<strong>Đã hết hạn</strong>, <strong>Sắp hết hạn</strong>, <strong>Thiếu ngày hết hạn</strong>, <strong>Đang gia hạn</strong>) để lọc nhanh; bấm lại để bỏ lọc.</li>
+<li>Ở máy tính, bấm một số đếm đầu màn (<strong>Đã hết hạn</strong>, <strong>Sắp hết hạn</strong>, <strong>Thiếu ngày hết hạn</strong>, <strong>Đang gia hạn</strong>) để lọc nhanh; bấm lại để bỏ lọc. Ở điện thoại, số giấy ghi ngay trong ô chọn <strong>Tình trạng</strong>.</li>
 <li>Ô <strong>Loại</strong>: hợp đồng gia công, mọi giấy phép, hoặc từng loại giấy. Chỉ có lựa chọn của phần bạn được xem.</li>
 <li>Ô <strong>Nơi gia công</strong>, <strong>Công ty ký</strong>, ô tìm theo mã hợp đồng, số giấy, tên nơi gia công.</li>
-<li>Ô <strong>Mốc nhắc</strong>: mặc định theo cấu hình (90 ngày); chọn 30, 60, 90 hay 180 ngày để xem xa hơn hoặc gần hơn.</li>
+<li>Ô <strong>Mốc nhắc</strong>: mặc định theo cấu hình (90 ngày, số đang dùng ghi ở số đếm <strong>Sắp hết hạn</strong>); chọn 30, 60, 90 hay 180 ngày để xem xa hơn hoặc gần hơn.</li>
 <li>Bấm một dòng: hợp đồng mở chi tiết hợp đồng, giấy phép mở thẳng khung chi tiết giấy. Quay lại thì bộ lọc và trang vẫn giữ nguyên.</li>
 </ul>
-<p>Người đọc được hồ sơ pháp lý sản phẩm thấy thêm bảng <strong>Giấy pháp lý sản phẩm</strong> bên dưới, cùng mốc nhắc. Bảng này bỏ giấy <em>Hợp đồng với nơi gia công</em> vì hạn hợp đồng đã ở bảng trên.</p>
+<p>Người đọc được hồ sơ pháp lý sản phẩm thấy thêm bảng <strong>Giấy pháp lý sản phẩm</strong> bên dưới, cùng mốc nhắc; bấm một dòng để mở đúng giấy đó trong hồ sơ, bấm <strong>Xem tất cả</strong> để bày hết. Bảng này bỏ giấy <em>Hợp đồng với nơi gia công</em> vì hạn hợp đồng đã ở bảng trên.</p>
 {DECISION_18}
 <h2>Chuông nhắc</h2>
 <p>Hợp đồng gia công và giấy phép sắp hết hạn, đã hết hạn hiện trên chuông cho người đọc được giấy tờ đó. Bấm vào chuông mở đúng hợp đồng hoặc giấy. Hợp đồng gia công đã hủy không nhắc.</p>""",
@@ -213,7 +213,7 @@ TREE = {
 <tr><th>Hiện tượng</th><th>Nghĩa là</th><th>Làm gì</th></tr>
 <tr><td>Không thấy tab Giấy phép</td><td>Nhà cung cấp chưa bật Nơi gia công, hoặc bạn thiếu quyền xem giấy phép</td><td>Bật ô Nơi gia công (hoặc nhờ Thu mua); nhờ quản trị gán vai Kho sản xuất</td></tr>
 <tr><td>Tạo được hợp đồng mà không sửa được, kể cả hợp đồng mình lập</td><td>Thiếu vai Sản xuất — Sửa hợp đồng mình lập</td><td>Nhờ quản trị gán thêm vai đó</td></tr>
-<tr><td>Không thấy ba nút đánh dấu, gia hạn ở chi tiết hợp đồng</td><td>Thiếu quyền sửa giấy phép nơi gia công</td><td>Nhờ quản trị gán vai Kho sản xuất</td></tr>
+<tr><td>Không thấy nút gia hạn ở chi tiết hợp đồng gia công</td><td>Thiếu quyền sửa giấy phép nơi gia công</td><td>Nhờ quản trị gán vai Kho sản xuất</td></tr>
 <tr><td>Ba nút bị mờ</td><td>Biểu mẫu đang có phần sửa chưa lưu</td><td>Lưu hoặc bỏ phần đang sửa</td></tr>
 <tr><td>Báo <em>Ngoài phạm vi được phép</em> khi lưu</td><td>Công ty ký nằm ngoài công ty bạn được làm</td><td>Chọn đúng công ty, hoặc nhờ người phụ trách công ty đó</td></tr>
 <tr><td>Không thấy ô Công ty ký, Nơi gia công ở bộ lọc</td><td>Thiếu quyền đọc danh mục công ty hoặc nhà cung cấp</td><td>Nhờ quản trị nếu cần lọc</td></tr>

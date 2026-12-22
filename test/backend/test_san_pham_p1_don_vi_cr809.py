@@ -315,3 +315,23 @@ def test_delete_unit_with_products_returns_400_not_500(fk_db, world, client_as):
     res = c.delete(f"/api/units/{kg['id']}")
     assert res.status_code == 400 and "đang được dùng" in res.json()["error"]["message"]
     assert Decimal("1") == 1
+
+
+# ── Danh sách đơn vị: lọc nhóm và tên đơn vị gốc (duoc-CR-867) ─────────────────
+def test_unit_list_filters_by_category_and_names_the_base_unit(db, world, client_as):  # noqa: F811
+    add_unit(db, "Gram", category=2, factor_to_base=1, is_base=True)
+    add_unit(db, "Kg", category=2, factor_to_base=1000)
+    add_unit(db, "Chai", category=6)
+    world.grant("a1", "unit", "all", actions=("read",))
+    c = client_as(world.actor("a1"))
+
+    def rows(query):
+        res = c.get(f"/api/units?page_size=50&{query}")
+        assert res.status_code == 200, res.text
+        return {r["name"]: r["base_unit_name"] for r in res.json()["data"]["items"]}
+
+    assert rows("") == {"Gram": "Gram", "Kg": "Gram", "Chai": ""}
+    assert rows("category=2") == {"Gram": "Gram", "Kg": "Gram"}
+    assert rows("category=6") == {"Chai": ""}
+    assert rows("category=0") == {}                      # 0 là "chưa phân nhóm", không phải "tất cả"
+    assert len(rows("category=abc")) == 3                # gõ tay sai: bỏ qua, không lỗi

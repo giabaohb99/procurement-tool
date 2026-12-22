@@ -2,6 +2,7 @@ import { MoreHorizontal } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
+import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { Button } from '@/shared/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { cn } from '@/shared/utils/cn'
@@ -30,7 +31,7 @@ export interface LegalDocumentActions {
 function Validity({ doc, today }: { doc: LegalDocument; today: string }) {
   const days = doc.is_perpetual || !doc.is_active ? null : daysUntil(doc.valid_to, today)
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 max-md:flex max-md:flex-wrap max-md:gap-x-1.5">
       <div className="tabular-nums">{validityRange(doc)}</div>
       {days !== null && <div className={cn('text-xs text-muted-foreground', stateDaysClass(days, doc.state))}>{validityDaysText(days)}</div>}
     </div>
@@ -74,12 +75,13 @@ function RowMenu({ doc, actions }: { doc: LegalDocument; actions: LegalDocumentA
 
 /**
  * Bảng giấy tờ của MỘT hồ sơ (phase 03 mục 3.6): loại, số, hiệu lực, tình trạng hạn (nhãn do máy chủ tính), nơi gia công; giấy ngưng
- * mờ đi. Bảng nạp đủ mọi giấy của hồ sơ (không phân trang) nên đủ 200 giấy vẫn một bảng. Khổ hẹp thành thẻ.
+ * mờ đi. Bảng nạp đủ mọi giấy của hồ sơ (không phân trang) nên đủ 200 giấy vẫn một bảng. Khổ hẹp thành danh sách.
  * Mọi cột khai `hideable: false` và bảng không có `toolbar`: bảng con vài dòng không cần hàng *Tải lại / Cột* riêng
  * (hàng đó trước đây đứng lẻ giữa đầu mục *Giấy tờ* và bảng).
  */
 export function LegalDocumentTable({ documents, actions, highlightId }: { documents: LegalDocument[]; actions: LegalDocumentActions; highlightId?: number | null }) {
   const today = todayInVietnam()
+  const isMobile = useIsMobile()
   const columns = useMemo<DataTableColumn<LegalDocument>[]>(
     () => [
       { key: 'doc_type', header: 'Loại giấy', width: 190, wrap: true, hideable: false, cell: (d) => <span className="font-medium">{d.doc_type_label}</span> },
@@ -92,6 +94,27 @@ export function LegalDocumentTable({ documents, actions, highlightId }: { docume
     ],
     [actions, today],
   )
+  //  Điện thoại (duoc-CR-861): danh sách phẳng ngăn bằng vạch. Không dùng `mobileCard` của bảng vì nó tự vẽ khung, thành khung lồng khung trong thẻ hồ sơ.
+  if (isMobile) {
+    if (documents.length === 0) return <p className="py-2 text-xs text-muted-foreground">Hồ sơ chưa có giấy tờ nào.</p>
+    return (
+      <ul className="divide-y">
+        {documents.map((d) => (
+          <li key={d.id} className={cn('-mx-3 flex items-start justify-between gap-2 px-3 py-2.5 last:pb-1', !d.is_active && 'opacity-60', d.id === highlightId && 'bg-amber-200/70 dark:bg-amber-500/25')}>
+            <div className="min-w-0 space-y-1">
+              <div className="text-[13px] font-medium [overflow-wrap:anywhere]">{d.doc_type_label}{d.doc_no ? ` · ${d.doc_no}` : ''}</div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                {d.is_active ? <ExpiryStateBadge state={d.state} label={d.state_label} /> : <span>Ngưng</span>}
+                <Validity doc={d} today={today} />
+              </div>
+              {(supplierOf(d) || noteOf(d)) && <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{[supplierOf(d), noteOf(d)].filter(Boolean).join(' · ')}</div>}
+            </div>
+            <div className="-mr-1.5 -mt-1.5 shrink-0"><RowMenu doc={d} actions={actions} /></div>
+          </li>
+        ))}
+      </ul>
+    )
+  }
   return (
     <DataTable
       columns={columns}
@@ -100,17 +123,6 @@ export function LegalDocumentTable({ documents, actions, highlightId }: { docume
       idColumn={false}
       emptyMessage="Hồ sơ chưa có giấy tờ nào."
       rowClassName={(d) => (d.id === highlightId ? 'bg-amber-200/70 dark:bg-amber-500/25' : d.is_active ? undefined : 'opacity-60')}
-      mobileCard={(d) => (
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 space-y-1">
-            <div className="font-medium [overflow-wrap:anywhere]">{d.doc_type_label}{d.doc_no ? ` · ${d.doc_no}` : ''}</div>
-            <div className="text-xs text-muted-foreground"><Validity doc={d} today={today} /></div>
-            {d.is_active ? <ExpiryStateBadge state={d.state} label={d.state_label} /> : <span className="text-xs text-muted-foreground">Ngưng</span>}
-            {(supplierOf(d) || noteOf(d)) && <div className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{[supplierOf(d), noteOf(d)].filter(Boolean).join(' · ')}</div>}
-          </div>
-          <RowMenu doc={d} actions={actions} />
-        </div>
-      )}
     />
   )
 }

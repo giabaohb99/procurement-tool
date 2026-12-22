@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
+import { Textarea } from '@/shared/ui/textarea'
 import { useLegalMutations } from '../hooks/use-legal-mutations'
 import { cn } from '@/shared/utils/cn'
 import type { LegalRecord } from '../types/legal'
@@ -26,6 +27,7 @@ import {
   type PartyRow,
 } from '../utils/legal-party-row'
 import { BomOptionSelect } from './bom-option-select'
+import { LEGAL_DIALOG_LIST_FOOTER, LEGAL_DIALOG_ROW, LEGAL_DIALOG_ROW_TOP } from './legal-dialog-style'
 import { LegalRefPicker } from './legal-ref-picker'
 
 const blockEnter = (e: React.KeyboardEvent) => e.key === 'Enter' && e.preventDefault()
@@ -68,20 +70,12 @@ export function LegalPartiesDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="gap-0 rounded-xl p-0 sm:max-w-3xl">
-        <DialogHeader className="gap-1 border-b px-4 py-5 pr-12 text-left sm:px-6 sm:pr-12">
-          <DialogTitle className="flex items-center gap-2">
-            Sửa các bên
-            <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-              Hồ sơ số {record.record_no}
-            </span>
-          </DialogTitle>
-          <DialogDescription>
-            Nhập tên hoặc chọn công ty, nơi gia công có sẵn. Nếu để trống tên, hệ thống dùng tên đã
-            chọn.
-          </DialogDescription>
+        <DialogHeader className="gap-1.5 border-b px-4 py-4 pr-12 text-left sm:px-6 sm:pr-12">
+          <DialogTitle>Sửa các bên · hồ sơ số {record.record_no}</DialogTitle>
+          <DialogDescription>Gõ tên bên, hoặc chọn công ty, nơi gia công có sẵn để lấy tên theo.</DialogDescription>
         </DialogHeader>
         {rows.length === 0 && (
-          <div className="flex flex-col items-center gap-2 px-4 py-9 text-sm text-muted-foreground">
+          <div className="flex flex-col items-center gap-2 px-4 pt-8 pb-4 text-sm text-muted-foreground">
             <Users className="size-6" aria-hidden />
             Hồ sơ chưa có bên nào.
           </div>
@@ -90,54 +84,55 @@ export function LegalPartiesDialog({
           {rows.map((row, i) => (
             <li
               key={row.uid}
-              className="space-y-3 py-4 sm:py-5"
+              className="space-y-2 py-3 sm:space-y-3 sm:py-4"
               ref={(node) => {
                 if (!node || addedRow.current !== row.uid) return
                 addedRow.current = null
-                node.scrollIntoView?.({ block: 'start' })
+                node.scrollIntoView?.({ block: 'nearest' })
                 node
                   .querySelector<HTMLInputElement>('input[aria-label^="Tên bên"]')
                   ?.focus({ preventScroll: true })
               }}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-primary">Bên {i + 1}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 gap-1.5 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  aria-label={`Bỏ bên ${i + 1}`}
-                  onClick={() => setRows((list) => list.filter((r) => r.uid !== row.uid))}
-                >
-                  <Trash2 className="size-3.5" />
-                  Bỏ bên
-                </Button>
-              </div>
-              <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-                <Cell label="Vai trò">
+              {/*  Hàng đầu của một bên: số thứ tự, vai trò, nút bỏ. Số thứ tự đứng đúng cột nhãn nên ô vai trò thẳng mép trái với các ô dưới. */}
+              <div className="flex items-center gap-2 sm:gap-4">
+                <span className="w-20 shrink-0 text-sm font-semibold text-primary sm:w-auto">Bên {i + 1}</span>
+                <div className="min-w-0 flex-1 sm:max-w-64">
                   <BomOptionSelect
                     ariaLabel={`Vai của bên ${i + 1}`}
                     value={row.party_role}
                     options={LEGAL_PARTY_ROLE}
                     onChange={(v) => patchRow(row.uid, { party_role: v })}
+                    className="!h-9"
                   />
-                </Cell>
-                <Cell label="Tên bên">
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="-mr-2 ml-auto shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={`Bỏ bên ${i + 1}`}
+                  title="Bỏ bên"
+                  onClick={() => setRows((list) => list.filter((r) => r.uid !== row.uid))}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </div>
+              <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2 sm:gap-y-3">
+                <Cell label="Tên bên" className="sm:col-span-2">
                   <Input
                     aria-label={`Tên bên ${i + 1}`}
                     maxLength={255}
-                    placeholder="Nhập tên bên tham gia"
+                    placeholder="Gõ tên bên"
                     value={row.party_name}
                     onChange={(e) => patchRow(row.uid, { party_name: e.target.value })}
                     onKeyDown={blockEnter}
-                    className="h-8"
                   />
                 </Cell>
-                <Cell label="Công ty trong hệ thống">
+                <Cell label="Công ty">
                   <LegalRefPicker
                     kind="company"
-                    placeholder="Tìm công ty"
+                    placeholder="Chọn công ty có sẵn"
                     ariaLabel={`Công ty của bên ${i + 1}`}
                     value={row.company_id}
                     currentLabel={row.label}
@@ -152,7 +147,7 @@ export function LegalPartiesDialog({
                 <Cell label="Nơi gia công">
                   <LegalRefPicker
                     kind="supplier"
-                    placeholder="Tìm nơi gia công"
+                    placeholder="Chọn nơi gia công có sẵn"
                     ariaLabel={`Nơi gia công của bên ${i + 1}`}
                     value={row.supplier_id}
                     currentLabel={row.label}
@@ -164,26 +159,26 @@ export function LegalPartiesDialog({
                     }
                   />
                 </Cell>
-                <Cell label="Ghi chú" className="sm:col-span-2">
-                  <Input
+                <Cell label="Ghi chú" className={cn('sm:col-span-2', LEGAL_DIALOG_ROW_TOP)}>
+                  <Textarea
+                    rows={2}
                     aria-label={`Ghi chú bên ${i + 1}`}
                     maxLength={255}
-                    placeholder="Thêm ghi chú nếu có"
+                    placeholder="Không bắt buộc"
                     value={row.note}
                     onChange={(e) => patchRow(row.uid, { note: e.target.value })}
-                    onKeyDown={blockEnter}
-                    className="h-8"
                   />
                 </Cell>
               </div>
             </li>
           ))}
         </ul>
-        <DialogFooter className="sticky bottom-0 z-10 flex-row flex-wrap items-center justify-between rounded-b-xl border-t bg-background px-4 py-3 sm:justify-between sm:px-6">
+        <div className="px-2 pb-3 sm:px-4">
           <Button
             type="button"
-            variant="outline"
-            className="max-sm:w-full"
+            variant="ghost"
+            size="sm"
+            className="text-primary hover:text-primary"
             disabled={setParties.isPending || rows.length >= MAX_PARTY_ROWS}
             onClick={() => {
               const row = emptyPartyRow()
@@ -194,19 +189,19 @@ export function LegalPartiesDialog({
             <Plus />
             Thêm bên
           </Button>
+        </div>
+        <DialogFooter className={LEGAL_DIALOG_LIST_FOOTER}>
           {removedCount > 0 && (
-            <span role="status" className="text-xs text-destructive">
+            <span role="status" className="mr-auto text-xs text-destructive">
               Sẽ gỡ {removedCount} bên khi lưu
             </span>
           )}
-          <div className="flex gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Hủy
-            </Button>
-            <Button type="button" disabled={setParties.isPending} onClick={() => void submit()}>
-              Lưu các bên
-            </Button>
-          </div>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Hủy
+          </Button>
+          <Button type="button" disabled={setParties.isPending} onClick={() => void submit()}>
+            Lưu các bên
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -214,18 +209,10 @@ export function LegalPartiesDialog({
 }
 
 /** Một ô có nhãn nhỏ phía trên. Nhãn là chữ thường (không phải `<label>`): tên trợ năng của ô đã có `aria-label` kèm số thứ tự bên. */
-function Cell({
-  label,
-  className,
-  children,
-}: {
-  label: string
-  className?: string
-  children: React.ReactNode
-}) {
+function Cell({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
-    <div className={cn('min-w-0 space-y-1.5', className)}>
-      <span className="block text-sm font-medium">{label}</span>
+    <div className={cn(LEGAL_DIALOG_ROW, 'sm:space-y-1.5', className)}>
+      <span className="block text-[13px] text-muted-foreground sm:font-medium sm:text-foreground">{label}</span>
       {children}
     </div>
   )

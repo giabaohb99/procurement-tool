@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
-import { Input } from '@/shared/ui/input'
+import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { useLegalMutations } from '../hooks/use-legal-mutations'
@@ -33,9 +33,9 @@ import {
   type ScopeRow,
 } from '../utils/legal-scope-row'
 import { BomOptionSelect } from './bom-option-select'
+import { LEGAL_DIALOG_LIST_FOOTER, LEGAL_DIALOG_ROW, LEGAL_DIALOG_ROW_TOP } from './legal-dialog-style'
 import { LegalRefPicker } from './legal-ref-picker'
 
-const blockEnter = (e: React.KeyboardEvent) => e.key === 'Enter' && e.preventDefault()
 
 /**
  * Hộp *Sửa phạm vi* (phase 03 mục 3.5): mỗi dòng ĐÚNG MỘT loại (thương hiệu, công ty, nơi gia công, mã); quan hệ chỉ cho nơi gia công.
@@ -80,25 +80,20 @@ export function LegalScopesDialog({
       }
     })
 
-  //  Bảng gọn: mỗi phạm vi MỘT hàng, tiêu đề cột hiện một lần ở trên (khổ rộng). Khổ hẹp mỗi hàng thành một thẻ,
-  //  nhãn nhỏ hiện lại trong từng ô. Cùng lưới cột cho tiêu đề và hàng để các ô thẳng hàng.
+  //  Bảng gọn: mỗi phạm vi MỘT hàng, tiêu đề cột hiện một lần ở trên (khổ rộng). Khổ hẹp mỗi phạm vi ngăn nhau bằng vạch,
+  //  nhãn hiện lại bên trái từng ô. Cùng lưới cột cho tiêu đề và hàng để các ô thẳng hàng.
   const gridCols = 'sm:grid-cols-[9.5rem_minmax(0,1fr)_minmax(0,1fr)_2rem]'
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="gap-0 rounded-xl p-0 sm:max-w-3xl">
-        <DialogHeader className="gap-1 border-b px-4 py-4 pr-12 text-left sm:px-6 sm:pr-12">
-          <DialogTitle className="flex flex-wrap items-center gap-2">
-            Sửa phạm vi áp dụng
-            <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-              Hồ sơ số {record.record_no}
-            </span>
-          </DialogTitle>
+        <DialogHeader className="gap-1.5 border-b px-4 py-4 pr-12 text-left sm:px-6 sm:pr-12">
+          <DialogTitle>Sửa phạm vi · hồ sơ số {record.record_no}</DialogTitle>
           <DialogDescription>
             Mỗi dòng một đối tượng. Bỏ hết các dòng để áp dụng cho mọi mã mang tên này.
           </DialogDescription>
         </DialogHeader>
-        <div className="px-4 py-4 sm:px-6">
+        <div className="px-4 py-3 sm:px-6 sm:py-4">
           {rows.length === 0 ? (
             <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
               Không giới hạn: hồ sơ áp dụng cho mọi mã mang tên này.
@@ -116,7 +111,7 @@ export function LegalScopesDialog({
               <span>Ghi chú</span>
             </div>
           )}
-          <ul className="space-y-2.5 sm:space-y-2">
+          <ul className="max-sm:divide-y sm:space-y-2">
             {rows.map((row, i) => {
               const multi = scopeKindOf(row) === 'multi'
               const kind = row.kind
@@ -124,7 +119,7 @@ export function LegalScopesDialog({
               return (
                 <li
                   key={row.uid}
-                  className="relative rounded-lg border p-3 sm:border-0 sm:p-0"
+                  className="group/scope relative max-sm:py-3 max-sm:first:pt-0"
                   ref={(node) => {
                     if (!node || addedRow.current !== row.uid) return
                     addedRow.current = null
@@ -135,7 +130,7 @@ export function LegalScopesDialog({
                   }}
                 >
                   <div className={cn('grid gap-x-3 gap-y-2 sm:items-start', gridCols)}>
-                    <ScopeCell label="Loại" className="max-sm:pr-10">
+                    <ScopeCell label="Loại" className="max-sm:pr-9">
                       <Select
                         value={kind}
                         disabled={locked}
@@ -159,10 +154,10 @@ export function LegalScopesDialog({
                         </SelectContent>
                       </Select>
                     </ScopeCell>
-                    <ScopeCell label="Đối tượng áp dụng" className="space-y-2">
+                    <ScopeCell label="Đối tượng">
                       {kind === '' ? (
                         //  Chưa chọn loại thì chưa biết tra danh mục nào: chỉ là chữ nhắc, không phải ô nhập bị khóa.
-                        <p className="flex h-8 items-center rounded-md border border-dashed px-3 text-sm text-muted-foreground">
+                        <p className="flex h-9 items-center rounded-md border border-dashed px-3 text-sm text-muted-foreground">
                           Chọn loại trước
                         </p>
                       ) : (
@@ -195,26 +190,27 @@ export function LegalScopesDialog({
                         </div>
                       )}
                     </ScopeCell>
-                    <ScopeCell label="Ghi chú">
-                      <Input
+                    <ScopeCell label="Ghi chú" className={LEGAL_DIALOG_ROW_TOP}>
+                      {/*  Khổ rộng ô cao bằng các ô cùng hàng rồi tự cao thêm khi chữ dài. */}
+                      <Textarea
+                        rows={2}
+                        className="sm:min-h-9 sm:py-1.5"
                         disabled={locked}
                         aria-label={`Ghi chú dòng ${i + 1}`}
                         maxLength={255}
                         placeholder="Ghi chú"
                         value={row.note}
                         onChange={(e) => patchRow(row.uid, (r) => ({ ...r, note: e.target.value }))}
-                        onKeyDown={blockEnter}
-                        className="h-8"
                       />
                     </ScopeCell>
-                    {/*  Khổ hẹp nút bỏ nằm góc phải trên của thẻ; khổ rộng là cột cuối của hàng. */}
-                    <div className="flex justify-end max-sm:absolute max-sm:top-2 max-sm:right-2">
+                    {/*  Khổ hẹp nút bỏ nằm cuối hàng *Loại*; khổ rộng là cột cuối của hàng. */}
+                    <div className="flex justify-end max-sm:absolute max-sm:-right-2 max-sm:top-3.5 max-sm:group-first/scope:top-0.5">
                       {!locked && (
                         <Button
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="size-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          className="size-8 sm:size-9 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           disabled={setScopes.isPending}
                           aria-label={`Bỏ dòng ${i + 1}`}
                           title="Bỏ dòng"
@@ -239,12 +235,11 @@ export function LegalScopesDialog({
               )
             })}
           </ul>
-        </div>
-        <DialogFooter className="sticky bottom-0 z-10 flex-row flex-wrap items-center justify-between rounded-b-xl border-t bg-background px-4 py-3 sm:justify-between sm:px-6">
           <Button
             type="button"
-            variant="outline"
-            className="max-sm:w-full"
+            variant="ghost"
+            size="sm"
+            className="-ml-2 mt-2 text-primary hover:text-primary"
             disabled={setScopes.isPending || rows.length >= MAX_SCOPE_ROWS}
             onClick={() => {
               const row = emptyScopeRow()
@@ -255,14 +250,14 @@ export function LegalScopesDialog({
             <Plus />
             Thêm dòng phạm vi
           </Button>
-          <div className="flex gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Hủy
-            </Button>
-            <Button type="button" disabled={setScopes.isPending} onClick={() => void submit()}>
-              Lưu phạm vi
-            </Button>
-          </div>
+        </div>
+        <DialogFooter className={LEGAL_DIALOG_LIST_FOOTER}>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Hủy
+          </Button>
+          <Button type="button" disabled={setScopes.isPending} onClick={() => void submit()}>
+            Lưu phạm vi
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -280,9 +275,9 @@ function ScopeCell({
   children: React.ReactNode
 }) {
   return (
-    <div className={cn('min-w-0 space-y-1', className)}>
-      <span className="block text-xs font-medium text-muted-foreground sm:hidden">{label}</span>
-      {children}
+    <div className={cn(LEGAL_DIALOG_ROW, className)}>
+      <span className="block text-[13px] text-muted-foreground sm:hidden">{label}</span>
+      <div className="min-w-0 space-y-2">{children}</div>
     </div>
   )
 }

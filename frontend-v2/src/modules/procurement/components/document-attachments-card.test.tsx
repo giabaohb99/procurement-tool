@@ -205,3 +205,23 @@ describe('DocumentAttachmentsCard — mở sẵn hộp tải (autoOpenUpload)', 
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
+
+/** duoc-CR-870 — dáng gọn cho cột phải hẹp của trang chi tiết. */
+describe('DocumentAttachmentsCard — dáng gọn', () => {
+  it('lists the file with its type and opens the upload dialog from one button', async () => {
+    files = [file()]
+    renderBaseCard({ entity: 'contract', compact: true, title: 'Tệp đính kèm' })
+    expect(screen.getByRole('button', { name: 'hoa-don.pdf' })).toBeInTheDocument()
+    expect(screen.getByText(/^Khác · /)).toBeInTheDocument()
+    expect(screen.queryByText(/Kéo thả/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Tải lên' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('a viewer sees the empty line but neither upload nor delete', () => {
+    files = []
+    renderBaseCard({ entity: 'contract', compact: true, canManage: false })
+    expect(screen.getByText('Chưa có tệp nào.')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})

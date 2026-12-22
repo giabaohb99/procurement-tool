@@ -2,7 +2,8 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { DocumentAttachmentsCard } from '@/modules/procurement/components/document-attachments-card'
 
 /**
- * Tab "Tệp đính kèm" của hợp đồng.
+ * Thẻ *Tệp đính kèm* ở cột phải trang chi tiết hợp đồng (duoc-CR-870, trước là một tab riêng). Tệp mới mặc định vào mục
+ * *Hợp đồng / Phụ lục*; cột hẹp nên dùng dáng gọn, tải lên qua hộp chọn loại.
  *
  * Dùng thẳng thẻ chứng từ dùng chung của phân hệ Mua hàng — backend đính kèm vốn
  * không phân biệt loại chứng từ cha (`POST /api/attachments` nhận `entity` +
@@ -15,13 +16,16 @@ import { DocumentAttachmentsCard } from '@/modules/procurement/components/docume
  * đồng thời tải tệp qua `/api/attachments/{id}/download` (có kiểm quyền) thay vì
  * mở thẳng đường dẫn kho lưu trữ.
  */
-export function ContractFilesTab({ contractId }: { contractId: number }) {
+export function ContractFilesCard({ contractId }: { contractId: number }) {
   const { can } = usePermission()
 
   return (
     <DocumentAttachmentsCard
       entity="contract"
       entityId={contractId}
+      title="Tệp đính kèm"
+      defaultDocType="contract"
+      compact
       canManage={can('contract', 'write') || can('contract', 'create')}
     />
   )

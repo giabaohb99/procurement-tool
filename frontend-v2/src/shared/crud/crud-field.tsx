@@ -26,6 +26,8 @@ interface CrudFieldProps {
   errors: FieldErrors<FormValues>
   /** Chỉ xem: hiện chữ thường thay vì ô nhập (xem `ReadOnlyValue`). */
   isReadonly?: boolean
+  /** Class đặt ô vào lưới khi ô KHÔNG chiếm trọn hàng. */
+  cellClassName?: string
 }
 
 /**
@@ -34,7 +36,7 @@ interface CrudFieldProps {
  * Trước đây hai màn mỗi màn giữ một bản sao y hệt nhau; thêm kiểu ô mới phải sửa
  * hai chỗ và quên một chỗ là thêm mới với sửa hiện khác nhau.
  */
-export function CrudField({ field, register, control, errors, isReadonly }: CrudFieldProps) {
+export function CrudField({ field, register, control, errors, isReadonly, cellClassName }: CrudFieldProps) {
   //  Trong vùng phẳng kiểu ERPNext (`detailLayout: 'flat'`, duoc-CR-716) chú thích thu vào biểu tượng (i) cạnh nhãn.
   const iconHints = useFormSectionContext().hints === 'icon'
   const isFullWidth = !field.fitColumn && (field.fullWidth || field.type === 'textarea')
@@ -62,7 +64,7 @@ export function CrudField({ field, register, control, errors, isReadonly }: Crud
   if (field.type === 'custom') {
     //  bao-CR-810: ô tự vẽ khai `fitColumn` thì đứng vừa một cột như ô thường; không khai thì chiếm trọn hàng như cũ.
     return (
-      <div className={cn(!field.fitColumn && 'col-span-full')}>
+      <div className={field.fitColumn ? cellClassName : 'col-span-full'}>
         {field.render?.({ control, name: field.name, disabled: Boolean(isReadonly) })}
       </div>
     )
@@ -73,7 +75,7 @@ export function CrudField({ field, register, control, errors, isReadonly }: Crud
     //  bề rộng CHỖ CHỨA (`@md:`), còn `sm:` đếm theo bề rộng MÀN HÌNH — hai
     //  ngưỡng khác hệ quy chiếu, nên mở hộp thoại hẹp trên màn 24" là ô ghi chú
     //  đòi 2 cột trong một lưới chỉ có 1.
-    <div className={cn('space-y-1.5', isFullWidth && 'col-span-full')}>
+    <div className={cn('space-y-1.5', isFullWidth ? 'col-span-full' : cellClassName)}>
       {/*  Hàng nhãn cao TỐI THIỂU `min-h-5` (= nút (i) 20px): ô có (i) và ô không có nằm cạnh nhau trong lưới thì hàng nhãn
           cao lệch 6px, ô nhập bên dưới so le nhau (báo 03/11/2026, trang Loại nghỉ). */}
       <div className="flex min-h-5 items-center gap-1">

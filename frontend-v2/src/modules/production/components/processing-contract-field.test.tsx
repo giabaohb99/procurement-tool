@@ -33,9 +33,9 @@ describe('ProcessingContractField', () => {
 
   it('pre-ticks for a processor party code but keeps the value untouched (null, server decides)', async () => {
     render(<Harness onReady={ready} initial={{ party_type: 'supplier', party_code: '', is_processing: null }} />)
-    expect(screen.getByRole('checkbox')).not.toBeChecked()
+    expect(screen.getByRole('switch')).not.toBeChecked()
     act(() => form.setValue('party_code', 'NGC'))
-    await waitFor(() => expect(screen.getByRole('checkbox')).toBeChecked(), { timeout: 2000 })
+    await waitFor(() => expect(screen.getByRole('switch')).toBeChecked(), { timeout: 2000 })
     expect(form.getValues('is_processing')).toBeNull()
   })
 
@@ -43,16 +43,16 @@ describe('ProcessingContractField', () => {
     state.list = vi.fn().mockResolvedValue({ items: [{ code: 'NGC2', is_processor: true }], total: 1 })
     render(<Harness onReady={ready} initial={{ party_type: 'supplier', party_code: 'NGC', is_processing: null }} />)
     await waitFor(() => expect(state.list).toHaveBeenCalled(), { timeout: 2000 })
-    expect(screen.getByRole('checkbox')).not.toBeChecked()
+    expect(screen.getByRole('switch')).not.toBeChecked()
   })
 
   it('once the user unticks, the choice is sent as false and not overwritten by the lookup', async () => {
     render(<Harness onReady={ready} initial={{ party_type: 'supplier', party_code: 'NGC', is_processing: null }} />)
-    await waitFor(() => expect(screen.getByRole('checkbox')).toBeChecked(), { timeout: 2000 })
-    fireEvent.click(screen.getByRole('checkbox'))
+    await waitFor(() => expect(screen.getByRole('switch')).toBeChecked(), { timeout: 2000 })
+    fireEvent.click(screen.getByRole('switch'))
     expect(form.getValues('is_processing')).toBe(false)
     act(() => form.setValue('party_code', 'NGC'))
-    expect(screen.getByRole('checkbox')).not.toBeChecked()
+    expect(screen.getByRole('switch')).not.toBeChecked()
   })
 
   it('without supplier_license.write it never guesses (the server would not set the flag either)', async () => {
@@ -60,6 +60,6 @@ describe('ProcessingContractField', () => {
     render(<Harness onReady={ready} initial={{ party_type: 'supplier', party_code: 'NGC', is_processing: null }} />)
     await new Promise((r) => setTimeout(r, 600))
     expect(state.list).not.toHaveBeenCalled()
-    expect(screen.getByRole('checkbox')).not.toBeChecked()
+    expect(screen.getByRole('switch')).not.toBeChecked()
   })
 })

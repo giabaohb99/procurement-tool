@@ -64,7 +64,7 @@ Mã backend: `product`; danh mục dựng bằng `make_crud_router`: `/api/units
 | PATCH | `/api/products/{pid}` | update product | `product.write` |  |  |
 | DELETE | `/api/products/{pid}` | delete product | `product.delete` | `get_scoped` |  |
 | POST | `/api/products/{pid}/status` | Đổi trạng thái sử dụng, thiết kế hoặc pháp lý của một mã sản phẩm. | `product.write` | `get_scoped` |  |
-| GET | `/api/units` | Danh sách đơn vị tính, có lọc và phân trang. | `unit.read` | `apply_scope` | tự dò: v2 `procurement`, v2 `production` |
+| GET | `/api/units` | Danh sách đơn vị tính, có lọc (tên, mã, trạng thái, nhóm `category`) và phân trang; mỗi dòng kèm `base_unit_name`. | `unit.read` | `apply_scope` | tự dò: v2 `procurement`, v2 `production` |
 | POST | `/api/units` | Thêm một dòng đơn vị tính; chặn trùng mã, ghi nhật ký. | `unit.create` |  | tự dò: v2 `procurement`, v2 `production` |
 | GET | `/api/units/export/csv` | Xuất đơn vị tính ra tệp CSV theo bộ lọc đang chọn. | `unit.export` | `apply_scope` |  |
 | POST | `/api/units/import/csv` | Nhập đơn vị tính hàng loạt từ tệp CSV (thêm, sửa, xóa theo cột hành động). | `unit.import` | `scope_condition` |  |

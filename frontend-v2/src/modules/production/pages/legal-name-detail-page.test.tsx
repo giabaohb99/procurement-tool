@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { makeDoc, makeName, makeRecord } from '../utils/legal-test-fixtures'
 import { LegalNameDetailPage } from './legal-name-detail-page'
@@ -155,6 +155,48 @@ describe('LegalNameDetailPage', () => {
     state.name = makeName({ records: [makeRecord({ invoice_in_company_id: 4 })] })
     renderPage()
     expect(screen.getByText('Công ty #4 (không đủ quyền xem tên)')).toBeInTheDocument()
+  })
+
+  describe('on a phone', () => {
+    const original = window.matchMedia
+    beforeEach(() => {
+      window.matchMedia = ((query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+    })
+    afterEach(() => { window.matchMedia = original })
+
+    it('name actions live in one menu, and each still follows its own permission', () => {
+      state.perms = new Set(['legal_name.read', 'legal_name.write'])
+      const { unmount } = renderPage()
+      expect(screen.queryByRole('button', { name: /^(Xóa|Ngưng)$/ })).not.toBeInTheDocument()
+      fireEvent.keyDown(screen.getByRole('button', { name: 'Thao tác tên pháp lý' }), { key: 'Enter' })
+      expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Sửa', 'Ngưng'])
+      unmount()
+      state.perms = new Set(['legal_name.read'])
+      renderPage()
+      expect(screen.queryByRole('button', { name: 'Thao tác tên pháp lý' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Sửa/ })).not.toBeInTheDocument()
+    })
+
+    it('exactly one Sửa hồ sơ button remains and it opens the record form', () => {
+      state.perms = new Set(['legal_name.read', 'legal_name.write'])
+      renderPage()
+      fireEvent.click(screen.getByRole('button', { name: 'Sửa hồ sơ' }))
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
+
+    it('papers keep number, state and menu; an empty record says so', () => {
+      state.name = makeName({ records: [makeRecord({ documents: [makeDoc({ id: 1, doc_no: 'SO-1' })] }), makeRecord({ id: 99, record_no: 2, documents: [] })] })
+      renderPage()
+      expect(screen.getByText(/SO-1/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Thao tác giấy SO-1' })).toBeInTheDocument()
+      expect(screen.getByText('Hồ sơ chưa có giấy tờ nào.')).toBeInTheDocument()
+    })
+  })
+
+  it('the stopped-paper switch is not drawn when no paper is stopped', () => {
+    state.name = makeName({ records: [makeRecord({ documents: [makeDoc({ id: 1 })] })] })
+    renderPage()
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
   })
 
   it('invalid id in the URL shows a sentence and asks for nothing', () => {

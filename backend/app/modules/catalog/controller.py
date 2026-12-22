@@ -8,7 +8,7 @@ from .warehouse_rules import (before_create_warehouse, before_delete_warehouse, 
 from .schema import (BrandCreate, BrandOut, BrandUpdate, ItemGroupCreate,
                      ItemGroupOut, ItemGroupUpdate, UnitCreate, UnitOut,
                      UnitUpdate, WarehouseCreate, WarehouseOut, WarehouseUpdate)
-from .unit_rules import before_create_unit, before_update_unit, validate_unit_row
+from .unit_rules import before_create_unit, before_update_unit, validate_unit_row, enrich_unit_rows
 
 warehouse_router = make_crud_router(
     "/api/warehouses", "warehouse", Warehouse,
@@ -23,10 +23,11 @@ warehouse_router = make_crud_router(
 
 unit_router = make_crud_router(
     "/api/units", "unit", Unit,
-    UnitCreate, UnitUpdate, UnitOut, ["code", "name", "is_active"], 
+    UnitCreate, UnitUpdate, UnitOut, ["code", "name", "is_active", "category"],
     code_prefix="DVT", csv_headers={"id": "ID", "code": "Mã", "name": "Tên ĐVT"},
     # duoc-CR-809: luật đơn vị (tên không trùng, một gốc mỗi nhóm, khóa hệ số / nhóm / cờ gốc khi đã dùng) ở cả ba đường ghi.
     before_create=before_create_unit, before_update=before_update_unit, validate_import_row=validate_unit_row,
+    enrich_out=enrich_unit_rows,   #  duoc-CR-867: tên đơn vị gốc để hiện câu quy đổi
     plain_code=True, read_cache_group="unit")   # duoc-CR-823: đệm đọc, tăng phiên bản khi ghi (core/catalog_read_cache.py)
 
 item_group_router = make_crud_router(

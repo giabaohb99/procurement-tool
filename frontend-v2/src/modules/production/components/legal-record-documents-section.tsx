@@ -70,20 +70,21 @@ export function LegalRecordDocumentsSection({ record, highlightId }: { record: L
   const hiddenCount = record.documents.length - record.documents.filter((d) => d.is_active).length
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-3 max-md:space-y-1">
       {/*  MỘT hàng đầu mục: tên + số giấy đang hiện bên trái, công tắc và nút thêm bên phải. Bảng bên dưới không vẽ thêm hàng công cụ nào. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h4 className="flex items-center gap-2 text-sm font-semibold">
           Giấy tờ
           <span className="rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground">{shown.length}</span>
         </h4>
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-          <div className="flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2 max-md:contents">
+          {/*  Không có giấy ngưng thì không vẽ công tắc (bật lên cũng không thêm dòng nào). Điện thoại: công tắc xuống hàng dưới, tên mục và nút thêm giữ một hàng. */}
+          {hiddenCount > 0 && <div className="flex items-center gap-2 max-md:order-last max-md:w-full">
             <Switch id={`show-inactive-${record.id}`} checked={showInactive} onCheckedChange={setShowInactive} />
-            <Label htmlFor={`show-inactive-${record.id}`} className="text-xs font-normal text-muted-foreground">Hiện giấy đã ngưng{hiddenCount > 0 ? ` (${hiddenCount})` : ''}</Label>
-          </div>
+            <Label htmlFor={`show-inactive-${record.id}`} className="text-xs font-normal text-muted-foreground">Hiện giấy đã ngưng ({hiddenCount})</Label>
+          </div>}
           {canCreate && (
-            <Button type="button" size="sm" onClick={() => setDialog({ kind: 'add' })}>
+            <Button type="button" size="sm" className="max-md:gap-1 max-md:px-2.5 max-md:text-[13px]" onClick={() => setDialog({ kind: 'add' })}>
               <Plus className="size-4" />
               Thêm giấy
             </Button>

@@ -9,6 +9,7 @@ import { useLegalMutations } from '../hooks/use-legal-mutations'
 import type { LegalDocument, LegalRecord } from '../types/legal'
 import { emptyDocumentForm, formFromDocument, toCreateBody, validateDocumentForm, type DocumentForm } from '../utils/legal-document-form'
 import { buildDocumentPatch } from '../utils/legal-document-patch'
+import { LEGAL_DIALOG_CONTENT, LEGAL_DIALOG_FOOTER, LEGAL_DIALOG_HEADER } from './legal-dialog-style'
 import { LegalDocumentFields } from './legal-document-fields'
 
 interface LegalDocumentFormDialogProps {
@@ -53,13 +54,13 @@ export function LegalDocumentFormDialog({ record, document, onCreated, onClose }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
+      <DialogContent className={LEGAL_DIALOG_CONTENT}>
+        <DialogHeader className={LEGAL_DIALOG_HEADER}>
           <DialogTitle>{document ? 'Sửa giấy' : 'Thêm giấy'} · hồ sơ số {record.record_no}</DialogTitle>
-          <DialogDescription>Bản quét của giấy tải ở nút Bản quét sau khi lưu.</DialogDescription>
+          <DialogDescription>{document ? 'Bản quét nằm ở mục Bản quét trong menu của giấy.' : 'Lưu xong sẽ mở ngay chỗ tải bản quét.'}</DialogDescription>
         </DialogHeader>
         <LegalDocumentFields form={form} onChange={patchForm} supplierLabel={document?.supplier_name || (form.supplier_id ? `#${form.supplier_id}` : '')} />
-        <DialogFooter className="sticky bottom-0 bg-background pt-2 pr-16 sm:pr-20">
+        <DialogFooter className={LEGAL_DIALOG_FOOTER}>
           <Button type="button" variant="outline" onClick={onClose}>Hủy</Button>
           <Button type="button" disabled={createDocument.isPending || updateDocument.isPending} onClick={() => void submit()}>
             {document ? 'Lưu' : 'Thêm giấy'}

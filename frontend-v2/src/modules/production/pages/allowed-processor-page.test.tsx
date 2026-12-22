@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AllowedProcessorPage } from './allowed-processor-page'
 
@@ -102,5 +102,47 @@ describe('AllowedProcessorPage (B12)', () => {
     await screen.findByText('Tên 1')
     const table = screen.getByRole('table')
     expect(within(table).getAllByText('Nơi A')).toHaveLength(2)
+  })
+})
+
+describe('AllowedProcessorPage on a phone', () => {
+  const original = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+  })
+  afterEach(() => { window.matchMedia = original })
+
+  it('prints the group name once and makes each row a link to its own record', async () => {
+    renderPage()
+    expect(await screen.findByRole('link', { name: /Tên 1/ })).toHaveAttribute('href', '/production/legal-names/11#record-1')
+    expect(screen.getByRole('link', { name: /Tên 2/ })).toHaveAttribute('href', '/production/legal-names/12#record-2')
+    expect(screen.getAllByText('Nơi A')).toHaveLength(1)
+  })
+
+  it('without legal_name.read the rows are plain text and there is no view switch', async () => {
+    state.perms = new Set(['bom.read'])
+    renderPage()
+    expect(await screen.findByText('Tên 1')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Xem theo' })).toBeNull()
+  })
+
+  it('the legal-name view puts the processor in the row, and the switch asks the server to sort', async () => {
+    renderPage()
+    await screen.findByText('Tên 1')
+    await userEvent.click(screen.getByRole('button', { name: 'Tên pháp lý' }))
+    expect(lastParams()).toMatchObject({ sort_by: 'legal_name', sort_dir: 'asc' })
+    expect(await screen.findAllByRole('link', { name: /Nơi A/ })).toHaveLength(2)
+  })
+
+  it('removing one filter chip keeps the others and returns to page 1', async () => {
+    renderPage('/production/allowed-processors?processor=5&relation=1&page=3')
+    await screen.findByText('Tên 1')
+    await userEvent.click(screen.getByRole('button', { name: /Bỏ lọc Quan hệ/ }))
+    expect(lastParams()).toMatchObject({ processor_id: 5, page: 1 })
+    expect(lastParams().relation_type).toBeUndefined()
+    // Hai ô lọc chính luôn hiện ngoài tờ Bộ lọc, giữ giá trị đang chọn.
+    expect(screen.getByRole('combobox', { name: 'Nơi gia công' })).toHaveTextContent('Nơi A')
+    expect(screen.getByRole('combobox', { name: 'Tên pháp lý' })).toBeInTheDocument()
   })
 })

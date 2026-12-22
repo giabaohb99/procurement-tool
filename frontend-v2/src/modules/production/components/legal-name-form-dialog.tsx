@@ -14,9 +14,11 @@ import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { RequiredMark } from '@/shared/ui/required-mark'
 import { Textarea } from '@/shared/ui/textarea'
+import { cn } from '@/shared/utils/cn'
 import { useLegalMutations } from '../hooks/use-legal-mutations'
 import type { LegalNameListItem, LegalNamePatch } from '../types/legal'
 import { BomOptionSelect } from './bom-option-select'
+import { LEGAL_DIALOG_CONTENT, LEGAL_DIALOG_FIELD, LEGAL_DIALOG_FOOTER, LEGAL_DIALOG_HEADER } from './legal-dialog-style'
 
 const blockEnter = (e: React.KeyboardEvent) => e.key === 'Enter' && e.preventDefault()
 
@@ -68,15 +70,15 @@ export function LegalNameFormDialog({ name, onClose }: LegalNameFormDialogProps)
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
+      <DialogContent className={LEGAL_DIALOG_CONTENT}>
+        <DialogHeader className={LEGAL_DIALOG_HEADER}>
           <DialogTitle>{name ? 'Sửa tên pháp lý' : 'Thêm tên pháp lý'}</DialogTitle>
           <DialogDescription>{name ? 'Sửa tên, loại, hoạt chất và ghi chú. Mã không đổi được.' : 'Hồ sơ và giấy tờ thêm ở trang của tên sau khi tạo.'}</DialogDescription>
         </DialogHeader>
         {/* 17/12/2026 (anh Được: "form sửa này xấu quá"): ô Loại đứng một mình nửa hàng nên hộp lệch; nay Mã và Loại luôn thành một hàng hai cột
             (sửa thì Mã là ô chỉ xem), nhãn có dấu bắt buộc chuẩn, ô có chữ gợi ý, lời cảnh báo đổi tên thành khối nổi ngay dưới ô tên. */}
-        <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
-          <div className="space-y-1.5 sm:col-span-2">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className={cn(LEGAL_DIALOG_FIELD, 'sm:col-span-2')}>
             <Label htmlFor="legal-name-title">Tên pháp lý<RequiredMark hint="Bắt buộc" /></Label>
             <Input id="legal-name-title" maxLength={255} placeholder="Tên ghi trên giấy đăng ký, ví dụ ROCKING 500WG" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={blockEnter} />
             {renamed && (
@@ -86,7 +88,7 @@ export function LegalNameFormDialog({ name, onClose }: LegalNameFormDialogProps)
               </p>
             )}
           </div>
-          <div className="space-y-1.5">
+          <div className={LEGAL_DIALOG_FIELD}>
             <Label htmlFor="legal-name-code">Mã</Label>
             {name ? (
               <ReadOnlyValue className="font-mono text-xs">{name.code}</ReadOnlyValue>
@@ -94,20 +96,20 @@ export function LegalNameFormDialog({ name, onClose }: LegalNameFormDialogProps)
               <Input id="legal-name-code" maxLength={50} placeholder="Để trống thì hệ thống tự sinh" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={blockEnter} />
             )}
           </div>
-          <div className="space-y-1.5">
+          <div className={LEGAL_DIALOG_FIELD}>
             <Label>Loại</Label>
-            <BomOptionSelect ariaLabel="Loại tên pháp lý" value={category} options={LEGAL_CATEGORY} className="h-9 w-full" onChange={setCategory} />
+            <BomOptionSelect ariaLabel="Loại tên pháp lý" value={category} options={LEGAL_CATEGORY} onChange={setCategory} />
           </div>
-          <div className="space-y-1.5 sm:col-span-2">
+          <div className={cn(LEGAL_DIALOG_FIELD, 'sm:col-span-2')}>
             <Label htmlFor="legal-name-ingredient">Hoạt chất</Label>
             <Input id="legal-name-ingredient" maxLength={500} placeholder="Ví dụ: Abamectin 3.6% w/w" value={ingredient} onChange={(e) => setIngredient(e.target.value)} onKeyDown={blockEnter} />
           </div>
-          <div className="space-y-1.5 sm:col-span-2">
+          <div className={cn(LEGAL_DIALOG_FIELD, 'sm:col-span-2')}>
             <Label htmlFor="legal-name-note">Ghi chú</Label>
             <Textarea id="legal-name-note" maxLength={500} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
         </div>
-        <DialogFooter>
+        <DialogFooter className={LEGAL_DIALOG_FOOTER}>
           <Button type="button" variant="outline" onClick={onClose}>
             Hủy
           </Button>

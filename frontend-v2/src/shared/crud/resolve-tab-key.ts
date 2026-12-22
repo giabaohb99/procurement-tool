@@ -5,6 +5,9 @@
  */
 export const TAB_INFO = 'info'
 
+/** Khóa của phần `renderExtra` khi màn khai `extraTabLabel` (chỉ có tác dụng dưới `lg`). */
+export const TAB_EXTRA = 'extra'
+
 /**
  * Chốt tab đang mở từ param `?tab=` trên URL.
  *

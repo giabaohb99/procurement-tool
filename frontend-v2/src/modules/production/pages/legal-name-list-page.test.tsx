@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { LegalNameListPage } from './legal-name-list-page'
 
@@ -124,5 +124,55 @@ describe('LegalNameListPage', () => {
     renderPage('/production/legal-names?category=abc&active=maybe')
     await screen.findByText('Tên 1')
     expect(state.list.mock.calls[0][0]).toMatchObject({ category: undefined, is_active: undefined })
+  })
+})
+
+describe('LegalNameListPage on a phone', () => {
+  const original = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia
+  })
+  afterEach(() => { window.matchMedia = original })
+
+  it('moves Thêm and Xuất Excel into the toolbar, only for users who hold the permission', async () => {
+    const { unmount } = renderPage()
+    await screen.findByText('Tên 1')
+    expect(screen.queryByRole('button', { name: 'Thêm' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xuất Excel' })).not.toBeInTheDocument()
+    unmount()
+    state.perms = new Set(['legal_name.read', 'legal_name.create', 'legal_name.export'])
+    renderPage('/production/legal-names?category=2')
+    await screen.findByText('Tên 1')
+    expect(screen.getAllByRole('button', { name: 'Thêm' })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất Excel' }))
+    await waitFor(() => expect(state.exportXlsx).toHaveBeenCalledWith(expect.objectContaining({ category: 2 })))
+  })
+
+  it('shows each active filter as a chip and removing one keeps the other, back on page 1', async () => {
+    renderPage('/production/legal-names?category=2&active=false&page=3')
+    await screen.findByText('Tên 1')
+    state.list.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: /Bỏ lọc Loại/ }))
+    await waitFor(() => expect(state.list).toHaveBeenCalled())
+    expect(state.list.mock.calls.at(-1)?.[0]).toMatchObject({ category: undefined, is_active: false, page: 1 })
+    expect(screen.getByRole('button', { name: /Bỏ lọc Trạng thái: Ngưng dùng/ })).toBeInTheDocument()
+  })
+
+  it('says in words when a name has no record and no product', async () => {
+    state.list.mockResolvedValue({ total: 1, items: [{ ...row(1), record_count: 0, product_count: 0 }] })
+    renderPage()
+    expect(await screen.findByText('Chưa có hồ sơ')).toBeInTheDocument()
+    expect(screen.getByText('Chưa gắn mã')).toBeInTheDocument()
+  })
+
+  it('the expiring tab keeps the state buttons in view, with the other filters in the sheet and as chips', async () => {
+    renderPage('/production/legal-names?view=expiring&states=soon,expired&within=30')
+    await screen.findByText('Tên A')
+    fireEvent.click(screen.getByRole('button', { name: 'Hết hạn' }))
+    await waitFor(() => expect(state.expiring.mock.calls.at(-1)?.[0]).toMatchObject({ state: ['soon'], within_days: 30 }))
+    fireEvent.click(screen.getByRole('button', { name: /Bỏ lọc Trong/ }))
+    await waitFor(() => expect(state.expiring.mock.calls.at(-1)?.[0]).toMatchObject({ state: ['soon'], within_days: undefined }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bộ lọc' }))
+    expect(await screen.findByRole('combobox', { name: 'Loại giấy' })).toBeInTheDocument()
   })
 })

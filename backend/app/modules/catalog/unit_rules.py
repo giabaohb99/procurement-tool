@@ -118,3 +118,10 @@ def validate_unit_row(db: Session, existing: Unit | None, data: dict) -> str | N
     name = (data.get("name") or "").strip()
     values = {"name": name} if name else {}
     return check_unit_change(db, existing, merge_unit_values(existing, values))
+
+
+def enrich_unit_rows(db: Session, rows: list[dict]) -> None:
+    """Gắn `base_unit_name` (tên đơn vị gốc cùng nhóm; trống khi nhóm không có gốc) vào các dòng trả ra, một truy vấn."""
+    base_names = dict(db.query(Unit.category, Unit.name).filter(Unit.is_base.is_(True)).all())
+    for row in rows:
+        row["base_unit_name"] = base_names.get(row.get("category"), "")

@@ -1,10 +1,17 @@
-import { CircleCheck, CircleX, Hash } from 'lucide-react'
-
 import { appRoutes } from '@/shared/constants/app-routes'
+import { UNIT_CATEGORY } from '@/shared/constants/statuses'
 import { PLAIN_CODE_RULE, type CrudConfig } from '@/shared/crud'
-import { Badge } from '@/shared/ui/badge'
 import { formatDateTime } from '@/shared/utils/format-date'
+import { ActiveStateBadge } from '../components/active-state-badge'
+import { ActiveSwitchField } from '../components/active-switch-field'
+import { UnitDetailHero } from '../components/unit-detail-hero'
+import { UnitDetailRelated } from '../components/unit-detail-related'
+import { UnitListCard } from '../components/unit-list-card'
 import type { Unit } from '../types/unit'
+import { getUnitConversionText } from '../utils/unit-display'
+
+const UNIT_CATEGORY_OPTIONS = [...UNIT_CATEGORY.slice(1), UNIT_CATEGORY[0]].map((o) => ({ value: o.value, label: o.label }))
+const blank = <span className="text-muted-foreground/60">—</span>
 
 export const UNIT_CRUD_CONFIG: CrudConfig<Unit> = {
   entity: 'unit',
@@ -15,8 +22,10 @@ export const UNIT_CRUD_CONFIG: CrudConfig<Unit> = {
   listRoute: appRoutes.production.units,
   detailRoute: (id) => appRoutes.production.unitDetail(id),
   searchParam: 'name',
-  searchPlaceholder: 'Tìm theo tên hoặc mã ĐVT…',
+  searchPlaceholder: 'Tìm theo tên đơn vị…',
   quickFilters: [
+    //  *Chưa phân nhóm* (0) để cuối danh sách; ở điện thoại ô chọn nhóm luôn hiện ngoài tờ Bộ lọc.
+    { key: 'category', label: 'Nhóm', type: 'select', mobilePinned: true, options: UNIT_CATEGORY_OPTIONS },
     {
       key: 'is_active',
       label: 'Trạng thái',
@@ -29,14 +38,18 @@ export const UNIT_CRUD_CONFIG: CrudConfig<Unit> = {
   ],
   getItemName: (u) => `${u.name} (${u.code})`,
   deleteWarning: 'Dữ liệu sản phẩm và chứng từ sử dụng đơn vị tính này có thể bị ảnh hưởng.',
-  chips: (u) => [
-    ...(u.code && u.code !== u.name ? [{ icon: Hash, text: u.code, tone: 'code' as const }] : []),
-    {
-      icon: u.is_active ? CircleCheck : CircleX,
-      text: u.is_active ? 'Đang dùng' : 'Ngừng / Ẩn',
-      tone: u.is_active ? ('ok' as const) : ('muted' as const),
-    },
-  ],
+  //  Trang chi tiết (duoc-CR-868): tên, nhóm, quy đổi và ô nhập trong một khung; cột phải (điện thoại: bên dưới) là thông tin, quy đổi, lịch sử.
+  detailMaxWidth: 'max-w-none',
+  extraBeside: true,
+  hideIdentityCard: true,
+  hideActivity: true,
+  renderFormHeader: (u) => <UnitDetailHero unit={u} />,
+  renderExtra: (u) => <UnitDetailRelated unit={u} />,
+  //  Khổ điện thoại (duoc-CR-867): thẻ có nhóm, quy đổi và thanh công cụ gọn như màn Sản phẩm; bảng 5 cột bị cắt mất trạng thái.
+  mobileCard: (u) => <UnitListCard unit={u} />,
+  mobileSort: true,
+  mobileToolbar: true,
+  mobileStickyFooter: true,
   columns: [
     {
       key: 'code',
@@ -49,21 +62,30 @@ export const UNIT_CRUD_CONFIG: CrudConfig<Unit> = {
     {
       key: 'name',
       header: 'Tên ĐVT',
-      width: 280,
+      width: 200,
       sortable: true,
       hideable: false,
       cell: (u) => <span className="font-medium">{u.name}</span>,
+    },
+    //  Hai cột không cho xếp: nhãn nhóm xếp theo chữ khác thứ tự mã, câu quy đổi là chữ ghép (luật xếp cột mục 8).
+    {
+      key: 'category',
+      header: 'Nhóm',
+      width: 140,
+      cell: (u) => UNIT_CATEGORY.find((o) => o.value === String(u.category ?? 0))?.label ?? blank,
+    },
+    {
+      key: 'conversion',
+      header: 'Quy đổi',
+      width: 220,
+      cell: (u) => getUnitConversionText(u) || (u.must_be_whole ? 'Chỉ số nguyên' : blank),
     },
     {
       key: 'is_active',
       header: 'Trạng thái',
       width: 140,
       sortable: true,
-      cell: (u) => (
-        <Badge variant={u.is_active ? 'default' : 'secondary'}>
-          {u.is_active ? 'Đang dùng' : 'Ngừng'}
-        </Badge>
-      ),
+      cell: (u) => <ActiveStateBadge active={u.is_active} />,
     },
     {
       // bao-CR-300 (ticket 21) — cột "Ngày cập nhật", bấm lần đầu ra mới nhất trước.
@@ -99,7 +121,7 @@ export const UNIT_CRUD_CONFIG: CrudConfig<Unit> = {
       readonlyOnEdit: true,
       placeholder: 'VD: CAI, THUNG, KG, MET',
       pattern: PLAIN_CODE_RULE,
-      hint: 'Chỉ chữ không dấu và số viết liền, không dấu gạch, không khoảng trắng. Mã dùng khi nhập/xuất tệp và khi chọn ĐVT ở dòng hàng. Không sửa được sau khi tạo.',
+      hint: 'Chữ không dấu và số, viết liền. Không sửa được sau khi tạo.',
     },
     {
       name: 'name',
@@ -107,14 +129,14 @@ export const UNIT_CRUD_CONFIG: CrudConfig<Unit> = {
       type: 'text',
       required: true,
       placeholder: 'VD: Cái, Thùng, Kg, Mét',
-      hint: 'Tên hiển thị trong ô chọn ĐVT trên đơn mua hàng và phiếu nhập kho.',
+      hint: 'Hiện ở ô chọn đơn vị trên chứng từ.',
     },
     {
       name: 'is_active',
       label: 'Trạng thái hoạt động',
-      type: 'switch',
+      type: 'custom',
       defaultValue: true,
-      hint: 'Ngừng dùng sẽ ẩn khỏi ô chọn ĐVT; dữ liệu cũ vẫn giữ nguyên.',
+      render: (ctx) => <ActiveSwitchField {...ctx} hint="Tắt thì ẩn khỏi ô chọn đơn vị, dữ liệu cũ giữ nguyên." />,
     },
   ],
 }

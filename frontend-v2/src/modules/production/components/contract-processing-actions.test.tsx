@@ -78,6 +78,15 @@ describe('ContractProcessingActions', () => {
     expect(state.mutate).toHaveBeenCalledWith({ is_renewing: false })
   })
 
+  it('drops the two mark buttons for someone who can edit the form, which has the same switches', () => {
+    state.perms = new Set(['supplier_license.write', 'contract.write'])
+    const { rerender } = render(<ContractProcessingActions contract={contract({ can_edit: true })} />)
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Gia hạn hợp đồng'])
+    //  Có quyền ghi nhưng hợp đồng nằm ngoài phạm vi ghi: biểu mẫu chỉ xem nên vẫn cần đủ ba nút.
+    rerender(<ContractProcessingActions contract={contract({ can_edit: false })} />)
+    expect(screen.getAllByRole('button')).toHaveLength(3)
+  })
+
   it('no renewing button when the contract has no end date', () => {
     render(<ContractProcessingActions contract={contract({ end_date: '' })} />)
     expect(screen.queryByRole('button', { name: 'Đánh dấu đang gia hạn' })).toBeNull()

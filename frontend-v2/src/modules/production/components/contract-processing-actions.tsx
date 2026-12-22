@@ -21,7 +21,7 @@ import type { Contract } from '../types/contract'
 const NOTE_MAX = 255
 
 /**
- * Vùng nút của chi tiết hợp đồng cho phòng Sản xuất (bao-CR-818, phase-02 mục 2).
+ * Vùng nút của chi tiết hợp đồng cho phòng Sản xuất (bao-CR-818, phase-02 mục 2), nằm trong thẻ *Thời hạn* (duoc-CR-870).
  *
  * Ba nút đi đường hẹp `PATCH /api/contracts/{cid}/processing-flags` (quyền `supplier_license.write`), dùng được cả với
  * hợp đồng Thu mua tạo mà phòng không sửa được bằng biểu mẫu. Đường đó chỉ nhận bốn trường, nên các nút không bao giờ
@@ -38,23 +38,20 @@ export function ContractProcessingActions({ contract, formDirty = false }: { con
   if (!can('supplier_license', 'write')) return null
 
   const isProcessing = Boolean(contract.is_processing)
+  //  Sửa được biểu mẫu thì hai cờ đã có công tắc ở đó; nút đánh dấu chỉ dành cho người không sửa được hợp đồng (duoc-CR-870).
+  const hasFormSwitches = can('contract', 'write') && contract.can_edit !== false
   const busy = flags.isPending || formDirty
   const hint = formDirty ? 'Lưu hoặc bỏ phần đang sửa trên biểu mẫu trước' : undefined
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        disabled={busy}
-        title={hint}
-        onClick={() => flags.mutate({ is_processing: !isProcessing })}
-      >
-        <Factory />
-        {isProcessing ? 'Bỏ đánh dấu hợp đồng gia công' : 'Đánh dấu hợp đồng gia công'}
-      </Button>
+      {isProcessing && (
+        <Button type="button" variant="outline" size="sm" disabled={busy} title={hint} onClick={() => setDialog('renew')}>
+          <CalendarClock />
+          Gia hạn hợp đồng
+        </Button>
+      )}
 
-      {isProcessing && contract.end_date && (
+      {!hasFormSwitches && isProcessing && contract.end_date && (
         <Button
           type="button"
           variant="outline"
@@ -68,10 +65,17 @@ export function ContractProcessingActions({ contract, formDirty = false }: { con
         </Button>
       )}
 
-      {isProcessing && (
-        <Button type="button" variant="outline" size="sm" disabled={busy} title={hint} onClick={() => setDialog('renew')}>
-          <CalendarClock />
-          Gia hạn hợp đồng
+      {!hasFormSwitches && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          title={hint}
+          onClick={() => flags.mutate({ is_processing: !isProcessing })}
+        >
+          <Factory />
+          {isProcessing ? 'Bỏ đánh dấu hợp đồng gia công' : 'Đánh dấu hợp đồng gia công'}
         </Button>
       )}
 

@@ -28,7 +28,7 @@ const LABELS: Record<ProcessorImportKind, string> = {
  * `supplier_license.create`. Cộng quyền XEM của đối tượng (`contract.read` / `supplier_license.read`): tải lên xong là mở trang lô,
  * trang đó gác bước xem (rà cụm 3, N5). Máy chủ gác lại y hệt và gác từng dòng (phase-01 mục 9.1).
  */
-export function ProcessorImportButton({ kind }: { kind: ProcessorImportKind }) {
+export function ProcessorImportButton({ kind, compact }: { kind: ProcessorImportKind; compact?: boolean }) {
   const { can } = usePermission()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -41,10 +41,17 @@ export function ProcessorImportButton({ kind }: { kind: ProcessorImportKind }) {
 
   return (
     <>
-      <Button type="button" variant="outline" className="max-md:flex-1" onClick={() => setOpen(true)}>
-        <FileUp />
-        {LABELS[kind]}
-      </Button>
+      {/*  `compact` (duoc-CR-870): nút vuông 32px cho hàng công cụ khổ điện thoại. */}
+      {compact ? (
+        <Button type="button" variant="outline" size="icon-sm" className="shrink-0" title={LABELS[kind]} aria-label={LABELS[kind]} onClick={() => setOpen(true)}>
+          <FileUp className="size-3.5" aria-hidden />
+        </Button>
+      ) : (
+        <Button type="button" variant="outline" className="max-md:flex-1" onClick={() => setOpen(true)}>
+          <FileUp />
+          {LABELS[kind]}
+        </Button>
+      )}
       <ImportUploadDialog
         open={open}
         onOpenChange={setOpen}
