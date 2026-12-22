@@ -113,6 +113,38 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## HDSD-SERI-2212 | bao-CR-810 kho: bài hướng dẫn Số seri trên Trung tâm trợ giúp
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Thêm bài *Kho — Số seri: ghi lúc nhận, chọn lúc xuất, tra đang ở đâu* vào cây bài Kho, đứng sau bài ô Lô. Bài nói rõ seri không bắt buộc, và gồm: hộp nhập seri (dán, quét, dải số), ghi seri lúc nhận hàng, chọn seri khi xuất hoặc chuyển ngăn, máy lấy lô theo seri kèm ví dụ số, bảng cảnh báo nào bấm tiếp được, tra ở màn Số seri, hủy phiếu thì seri về đâu. Số và mã trong ví dụ là giả.
+
+Bài nhận hàng, lập phiếu, dòng hàng, sửa sai và ô Lô có liên kết sang bài này; bài mới liên kết ngược lại (trừ bài dòng hàng). Tài liệu chức năng 09 lên bản 0.3 với mục 19, cùng nội dung với bài.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py`; tài liệu `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
+Kiểm: chạy thử ở local 20 bài, đã lùi giao dịch nên không ghi gì; liên kết và tiêu đề đạt; `kiem_tai_lieu` không lỗi mới.
+Còn lại: chụp ảnh sau khi dựng dev; chạy seed trên dev.
+
+---
+
+## KHO-CHU-2212 | bao-CR-810 kho: bỏ chữ lặp trong cảnh báo, nút đóng của hộp hủy ghi Đóng
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hai điểm nhỏ thấy khi thử trên dev.
+
+1. Cảnh báo dòng phiếu đọc thành "Dòng 1: Dòng 1 thực xuất 1 nhưng ghi 2 seri". Nay giao diện chỉ thêm số dòng khi câu của máy chủ chưa mở đầu bằng đúng số dòng đó; không sửa câu nào của máy chủ. Hộp nhận hàng đang vận chuyển dùng chung danh sách này nên cũng hết lặp.
+2. Hộp Hủy lần nhận có nút "Hủy" đứng cạnh "Hủy lần nhận", dễ bấm nhầm. Nút đóng nay ghi "Đóng", giống hộp Hủy phiếu. Đổi cùng chữ ở hộp Bỏ qua phần chờ, Xóa phiếu nháp và Xóa lần nhận ngoài kế hoạch. Chữ mặc định của hộp dùng chung giữ nguyên nên phân hệ khác không đổi.
+
+Mã nguồn: `components/stock-issue-list.tsx`, `components/transit-receive-dialog.tsx`, `components/receiving-item-card.tsx`, `pages/receiving-detail-page.tsx`, `pages/stock-doc-detail-page.tsx` trong `frontend-v2/src/modules/inventory`; `frontend-v2/src/shared/ui/reason-confirm-dialog.tsx`.
+Kiểm: tsc 0 lỗi, eslint 0 lỗi, bài kiểm phân hệ Kho đạt. Chưa xem trên dev.
+
+---
+
 ## LOC-KHO-3 | bao-CR-810 kho: ô Kho nhận ở màn Nhận hàng dùng ô lọc Kho chung
 - status: xong
 - date: 2026-12-22

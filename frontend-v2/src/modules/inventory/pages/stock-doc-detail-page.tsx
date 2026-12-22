@@ -791,6 +791,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         title: 'Xóa phiếu nháp',
         message: `Xóa hẳn phiếu nháp ${displayDocNo(doc)}? Phiếu nháp chưa đổi tồn nên xóa không ảnh hưởng số tồn.`,
         confirmLabel: 'Xóa phiếu',
+        cancelLabel: 'Đóng',
       })
       if (!ok) return
       try {
