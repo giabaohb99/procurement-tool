@@ -113,6 +113,20 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## LOC-KHO-3 | bao-CR-810 kho: ô Kho nhận ở màn Nhận hàng dùng ô lọc Kho chung
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Ô Kho nhận ở màn Nhận hàng nay mỗi kho vật lý một dòng, chọn kho là ra đơn của mọi ngăn bên dưới (máy chủ gộp, 4d6cc1795). Danh sách vẫn lấy từ chính các đơn người xem thấy, không cần quyền đọc danh mục kho. Đường dẫn cũ giữ mã ngăn vẫn lọc đúng và ghi rõ tên ngăn. Như vậy mọi ô lọc Kho của phân hệ Kho đã dùng chung một thành phần.
+
+Mã nguồn: `pages/receiving-list-page.tsx`, `utils/site-filter.ts` trong `frontend-v2/src/modules/inventory`.
+Kiểm: tsc 0 lỗi, bài kiểm phân hệ Kho đạt. Chưa xem trên dev.
+Còn lại: ô này chưa chia nhóm theo loại kho vì máy chủ chưa trả loại kho.
+
+---
+
 ## Y1 | bao-CR-810 kho: sửa Thực xuất thì phải đọc cảnh báo mới ghi sổ (Y1)
 - status: xong
 - date: 2026-12-22
