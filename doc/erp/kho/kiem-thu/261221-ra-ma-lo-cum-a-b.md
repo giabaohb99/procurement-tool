@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.21 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.22 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -26,6 +26,7 @@ Bản 0.21 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không ph�
 19. [Bản in phiếu kho có số lô, hạn dùng](#19-bản-in-phiếu-kho-có-số-lô-hạn-dùng)
 20. [Kiểm lại V1 đến V6, W1, W2, P1 đến P3, M2](#20-kiểm-lại-v1-đến-v6-w1-w2-p1-đến-p3-m2)
 21. [Lọc theo kho vật lý, hộp xác nhận, kiểm lại Y1 đến Y3](#21-lọc-theo-kho-vật-lý-hộp-xác-nhận-kiểm-lại-y1-đến-y3)
+22. [Tên kho vật lý, cột Còn về, kiểm lại Y4 và Z1](#22-tên-kho-vật-lý-cột-còn-về-kiểm-lại-y4-và-z1)
 
 ## 1. Phạm vi và cách rà
 
@@ -761,7 +762,7 @@ Rà 22/12, nền af0ea7475. **Không có lỗi chặn dùng thử. Còn hai vi�
 
 Theo luật có sẵn, giao một ngăn là giao cả kho vật lý chứa ngăn đó, nên người này thấy phiếu của mọi ngăn trong kho ấy. Không phải lỗi của đợt lọc.
 
-**Cần sửa, đều nhỏ:**
+**Cần sửa, đều nhỏ** (đã sửa cùng ngày, kiểm lại ở mục 22):
 
 | # | Ca | Hiện nay | Đề nghị |
 |---|---|---|---|
@@ -772,3 +773,30 @@ Theo luật có sẵn, giao một ngăn là giao cả kho vật lý chứa ngăn
 và chuyển kho. Sửa xong bỏ dấu.
 Kiểm: bài seri, lô và lọc kho 210 đạt, 2 xfail; bài seri trên MySQL thật 6 đạt (nền ad10ada75); 40 phiếu sinh ngẫu nhiên giữ đúng tổng số, không bị chặn
 oan, chia lại ra đúng kết quả cũ; giao diện phân hệ Kho 1225 đạt; typecheck 0.
+
+## 22. Tên kho vật lý, cột Còn về, kiểm lại Y4 và Z1
+
+Rà 22/12, nền 1f094ef76. **Không có lỗi chặn. Y5 nên sửa vì ra số sai ở từng kho; Y6, Y8 nhỏ; Y7 cần điều phối quyết.**
+
+| Phần | Commit | Kết quả |
+|---|---|---|
+| Tên kho vật lý ở Nhận hàng, thông báo, luật 26, ĐMH, KB03 | 4e02664a8 | ĐẠT |
+| Cột *Còn về* khớp thẻ *ĐMH đang về* | 9ed3fd067 (máy chủ) | ĐẠT ở Kho tổng, một kho, một công ty; đơn nhận dư, tạm ngưng, đã đóng không làm lệch. Trừ Y6 |
+| Phạm vi của bảng đơn | 9ed3fd067 | ĐẠT. Thủ kho chỉ thấy đơn trong phạm vi quyền ĐMH của mình; thiếu một trong ba quyền (giá trị kho, ĐMH, yêu cầu thanh toán) thì không có bảng. Vai Thủ kho mẫu không có quyền ĐMH nên không thấy bảng này |
+| Y4, Z1 | 189809986 | ĐẠT |
+| Cảnh báo không lặp số dòng, nút *Đóng* | a67673b2d | ĐẠT |
+| Tên kho trên phiếu kho, hộp xác nhận, số seri | a9d2b15a9, ebaac3c64 | ĐẠT, trừ Y8. Trường mới chỉ là tên kho của phiếu, số seri mà người xem đã được thấy; không thêm phiếu nào |
+
+**Cần sửa:**
+
+| # | Ca | Hiện nay | Đề nghị |
+|---|---|---|---|
+| Y5 (Agent 3) | Dòng ĐMH 100 về kho A, trong đó một lần giao 40 ghi kho B | Kho A hiện còn về 100, kho B hiện 0. Số trên thẻ sai từ trước; từ 9ed3fd067 đơn này cũng mất khỏi bảng đơn của kho B. Báo cáo *Cần đặt thêm* của kho B dùng cùng số nên có thể đề xuất đặt dư | Tính theo kho của lần giao, trống thì kho của dòng, như màn Nhận hàng (`_effective_code`). Phần chưa lập lần giao tính về kho của dòng. Kho tổng giữ nguyên 100 |
+| Y6 (Agent 3, nhỏ) | Mã kho hay mã hàng trên ĐMH gõ khác hoa thường hoặc thừa dấu cách (*kva*, *KVA* kèm dấu cách) | MySQL coi là một nên bảng có dòng, còn thẻ so bằng Python nên ra 0. Đã chạy trên MySQL thật: thẻ 0, cột 10 | Ở `_incoming` và chỗ gắn theo mã hàng, bỏ dấu cách và hoa thường trước khi so. Chưa biết dữ liệu thật có ca này không |
+| Y7 (điều phối quyết, có từ trước) | Mã tính tồn bằng Cái, ĐMH đặt 10 Thùng, mức tối thiểu 1.000 | *ĐMH đang về* ghi 10 như thể 10 cái, *Cần đặt thêm* ghi 990 | Có hệ số lần nhận trước thì đổi ra đơn vị tồn; chưa có hệ số thì ghi kèm đơn vị ĐMH và không trừ vào *Cần đặt thêm* |
+| Y8 (Agent 2, nhỏ) | Hai chỗ gọi `siteSubLabel` thiếu loại ngăn: `stock-doc-detail-page.tsx:421` (phiếu chuyển một bước, kho đến không có trong danh mục người xem đọc được) và `stock-lookup-page.tsx:339` (dòng *Đã chọn*) | Ngăn Dùng được còn hiện *Kho › Hàng DEGO*. Màn Số seri dùng dấu chấm giữa (*Agama · Lỗi*), chỗ khác dùng *›* | Truyền thêm `to_warehouse_kind`, `sub_kind`; đổi dấu ở `serialPlace` cho cùng kiểu |
+
+Ghi nhận, không sửa: cột *Phiếu nhập kho* của bảng đơn hiện cả số phiếu ở kho ngoài phạm vi người xem. Chỉ có số phiếu, bấm vào thì bị chặn; cùng cách với lịch sử số seri.
+
+**Bài:** `test_con_ve_dmh_ra_cr810.py` (mới; Y5 đánh `xfail(strict=True)`, sửa xong bỏ dấu).
+Kiểm: 30 tệp bài máy chủ của Kho 387 đạt, 1 xfail; giao diện Kho và khung dùng chung 1561 đạt; typecheck 0, eslint 0 lỗi. Chưa bấm trên dev.
