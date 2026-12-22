@@ -1093,6 +1093,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-859-khoi-tinh-vat-tu-gon | Sản xuất: làm gọn khối Tính vật tư cần dùng ở trang định mức
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Khối tính vật tư gọn còn ba phần: thanh chọn phạm vi tính, một câu giải thích ngắn, và một hàng gồm số cần làm với nút Tính. Hai thẻ chọn to và khung báo chưa tính được bỏ. Cách tính không đổi.
+Bài hướng dẫn trên Trung tâm trợ giúp đổi thứ tự bước cho khớp màn mới.
+Mã nguồn: `bom-explode-panel.tsx`, `seed_help_san_pham_man_hinh_cr824.py`.
+
 ## duoc-CR-858-trang-nha-cung-cap | Sản xuất: làm lại trang chi tiết nhà cung cấp, thêm hướng dẫn và cho Trợ lý AI đọc khảo sát
 - status: xong
 - date: 2026-12-22

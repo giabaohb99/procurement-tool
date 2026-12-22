@@ -18,6 +18,12 @@ import { BomWarningList } from './bom-warning-list'
 
 const MAX_QTY = 1_000_000_000
 
+/** Hai phạm vi tính của thanh phân đoạn; câu `hint` chỉ hiện cho lựa chọn đang bật (duoc-CR-859). */
+const SCOPE_OPTIONS = [
+  { value: 'one', label: 'Thành phần trực tiếp', hint: 'Chỉ các dòng của bản này.' },
+  { value: 'all', label: 'Tính tới nguyên liệu gốc', hint: 'Mở cả bán thành phẩm bên trong.' },
+] as const
+
 type Row = BomExplodeLine & { _id: string }
 
 function warningItems(result: BomExplodeResult) {
@@ -79,50 +85,37 @@ export function BomExplodePanel({ bom, onScopeChange, className }: { bom: BomDet
           <Calculator className="size-4 text-foreground/60" aria-hidden />
           Tính vật tư cần dùng
         </h3>
-        <p className="text-xs text-foreground/70">Nhập số lượng thành phẩm cần làm, hệ thống tính ra lượng từng thành phần cần chuẩn bị.</p>
+        <p className="text-xs text-muted-foreground">{SCOPE_OPTIONS[allLevels ? 1 : 0].hint}</p>
       </div>
-      <form onSubmit={(e) => void submit(e)} className="space-y-2.5">
-        <div className="flex items-end gap-2">
-          <div className="min-w-0 flex-1 space-y-1 sm:max-w-56">
-            <Label htmlFor={`bom-explode-qty-${bom.id}`} className="text-xs font-medium text-foreground/80">Cần làm</Label>
-            <div className="relative">
-              <NumberInput id={`bom-explode-qty-${bom.id}`} className={cn('h-8 w-full', unit && 'pr-14')} value={qty} maxDecimals={6} max={MAX_QTY} onChange={setQty} />
-              {unit && <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs text-foreground/70">{unit}</span>}
-            </div>
-          </div>
-          <Button type="submit" size="sm" className="shrink-0 max-md:h-11 max-md:px-4 max-md:text-[13px]" disabled={!valid || explode.isPending}>
-            {explode.isPending ? 'Đang tính…' : 'Tính'}
-          </Button>
-        </div>
+      <form onSubmit={(e) => void submit(e)} className="space-y-2 sm:max-w-md">
         <RadioGroup
           value={allLevels ? 'all' : 'one'}
           onValueChange={(v) => setAllLevels(v === 'all')}
-          className="grid gap-2 sm:grid-cols-2 sm:max-w-xl"
+          className="grid h-8 grid-cols-2 gap-0 rounded-md bg-muted p-0.5"
           aria-label="Phạm vi tính"
         >
-          <Label className="flex items-start gap-2 rounded-md border px-3 py-2 font-normal">
-            <RadioGroupItem value="one" className="mt-0.5" />
-            <span className="min-w-0">
-              <span className="block text-sm font-medium">Thành phần trực tiếp</span>
-              <span className="block text-xs text-foreground/70">Chỉ các dòng của bản này.</span>
-            </span>
-          </Label>
-          <Label className="flex items-start gap-2 rounded-md border px-3 py-2 font-normal">
-            <RadioGroupItem value="all" className="mt-0.5" />
-            <span className="min-w-0">
-              <span className="block text-sm font-medium">Tính tới nguyên liệu gốc</span>
-              <span className="block text-xs text-foreground/70">Mở cả bán thành phẩm bên trong.</span>
-            </span>
-          </Label>
+          {SCOPE_OPTIONS.map((option) => (
+            <Label
+              key={option.value}
+              className="relative flex h-full cursor-pointer items-center justify-center rounded-[5px] px-1 text-center text-[13px] font-medium text-muted-foreground transition-colors has-[[data-state=checked]]:bg-background has-[[data-state=checked]]:text-foreground has-[[data-state=checked]]:shadow-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+            >
+              <RadioGroupItem value={option.value} className="sr-only" />
+              {option.label}
+            </Label>
+          ))}
         </RadioGroup>
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Label htmlFor={`bom-explode-qty-${bom.id}`} className="absolute inset-y-0 left-2.5 z-10 flex items-center text-[13px] font-normal text-muted-foreground">Cần làm</Label>
+            <NumberInput id={`bom-explode-qty-${bom.id}`} className={cn('h-8 w-full pl-[4.5rem] font-medium', unit && 'pr-14')} value={qty} maxDecimals={6} max={MAX_QTY} onChange={setQty} />
+            {unit && <span className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-xs text-muted-foreground">{unit}</span>}
+          </div>
+          <Button type="submit" size="sm" className="h-8 min-w-16 shrink-0 px-3 text-[13px]" disabled={!valid || explode.isPending}>
+            {explode.isPending ? 'Đang tính…' : 'Tính'}
+          </Button>
+        </div>
         {!valid && <p className="text-xs text-destructive">Số lượng phải lớn hơn 0 và tối đa 1.000.000.000.</p>}
       </form>
-
-      {!explode.data && !explode.isPending && (
-        <p className="rounded-md border border-dashed px-3 py-3 text-center text-xs text-foreground/70">
-          Chưa tính. Nhập số lượng rồi bấm Tính để xem lượng từng thành phần cần chuẩn bị.
-        </p>
-      )}
 
       {explode.data && (
         <div className="space-y-3">
