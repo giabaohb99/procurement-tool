@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-loai-ma-ho-nl | Mã cũ họ nguyên liệu lên loại Nguyên liệu; nhãn báo cáo kho *Phân loại hàng*
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Luật đồng bộ chỉ gán loại mã Nguyên liệu cho mã TẠO MỚI có phân loại *NL NK*, *NL Icare*, *NL Nhập khẩu*; mã cũ cùng phân loại vẫn Chưa phân loại nên lọc Loại mã = Nguyên liệu ở màn Tồn kho mất mã cũ. Script `kho_dien_loai_ma_theo_phan_loai.py` thêm chế độ `--material-only`: chỉ điền họ nguyên liệu (cùng luật `is_material_group_name`), chỉ đổi mã đang Chưa phân loại, không đè mã đã có loại khác, không đụng phân loại bao bì; in số mã từng phân loại họ NL trước và sau. Chủ dự án duyệt chạy trên dev 22/12: DB `procurement_dev1612` có 1 mã *NL NK* (Chưa phân loại 1 thành Nguyên liệu 1), *NL Icare* và *NL Nhập khẩu* chưa có mã; phân loại *NL* 381 mã vốn đã là Nguyên liệu. Chưa chạy prod. Báo cáo kho (KB*): cột và ô lọc *Phân loại* đổi thành *Phân loại hàng* cho khớp màn Sản phẩm.
+Mã nguồn: backend/scripts/kho_dien_loai_ma_theo_phan_loai.py, backend/app/modules/stock/report_service.py, test/backend/test_rut_gon_kho_con_cr810.py.
+Commit: đẩy erp-v2 ngày 22/12/2026. Deploy: script đã chạy trên dev; prod chưa.
+
+---
+
 ## bao-CR-810-seri-gd-3 | Seri: ô Số seri trên dòng phiếu kho
 - status: xong
 - date: 2026-12-22
