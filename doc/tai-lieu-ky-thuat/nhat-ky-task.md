@@ -25988,3 +25988,15 @@ Kiểm: in thử 24 trường hợp ra PDF A4 bằng Chrome; bài máy chủ 20 
 - Nhỏ, Y3: tệp tồn đầu kỳ có ô seri dạng 24001.0 thì seri dính phần .0.
 Mã nguồn: test/backend/test_kho_seri_ra_ma_v_cr810.py, frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài máy chủ có sẵn 169 đạt, MySQL 16 đạt; bài rà mới và bài M2 31 đạt, 2 xfail; giao diện 163 đạt, 1 ca đỏ đúng như mong đợi; in thử 24 tờ ra PDF; typecheck 0, eslint 0.
+
+## bao-CR-810-ra-loc-kho-y1-y3 | Rà lọc theo kho vật lý, hộp xác nhận, kiểm lại Y1 đến Y3
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** rà đợt lọc theo kho vật lý (046679ff9, 6b2220545, 4d6cc1795, 535f6dadb, eb7ea426e), hộp xác nhận eadabf1c7, bản sửa Y1 (f39b1318b), Y2 (ad10ada75), Y3 (af0ea7475) và ba commit giao diện 562a2433d, a16dcd0e9, 87e0b7094. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 21.
+- Đạt: người được giao một ngăn hay một kho lọc theo kho vật lý không thấy phiếu, tồn ngoài phạm vi; Y1, Y2, Y3; ba commit giao diện.
+- Nhỏ, Y4: phiếu nháp quét số seri có lô đã hết thì lúc xác nhận bị đổi sang lô mới nhập dù lô đã lưu còn đủ hàng.
+- Nhỏ, Z1, có từ trước: gõ thẳng mã kho khác vào đường dẫn Nhận hàng thì biết đơn mình thấy còn dòng giao về kho đó.
+Mã nguồn: test/backend/test_loc_kho_ra_pham_vi_cr810.py, test/backend/test_kho_seri_ra_ma_v_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài seri, lô, lọc kho 210 đạt, 2 xfail; MySQL 6 đạt; giao diện phân hệ Kho 1225 đạt; typecheck 0.
