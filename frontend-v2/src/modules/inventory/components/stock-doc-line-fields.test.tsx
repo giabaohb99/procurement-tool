@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -483,15 +483,18 @@ describe('serial cell on a doc line', () => {
     expect(update).toHaveBeenCalledWith({ serial_nos: ['SN-9'], serials_changed: true })
   })
 
-  it('says the machine takes the lot from the serials on an outgoing line without lot (P1)', () => {
+  it('says how the machine picks lots for a line with serials, under the button and in the dialog (P1)', async () => {
     renderSerials({ ...issueLine, serial_nos: ['SN-1', 'SN-2'] })
     expect(screen.getByRole('button', { name: 'Số seri dòng 1' })).toHaveTextContent('2 seri')
-    expect(screen.getByText('Dòng có seri: máy không chọn lô theo hạn, lấy lô theo seri.')).toBeInTheDocument()
+    const note = 'Seri đã có lô thì lấy lô của seri; phần còn lại máy chia lô theo hạn dùng.'
+    expect(screen.getByText(note)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Số seri dòng 1' }))
+    expect(within(screen.getByRole('dialog')).getByText(note)).toBeInTheDocument()
   })
 
   it('does not repeat that note on a receipt line', () => {
     renderSerials({ ...issueLine, serial_nos: ['SN-1'] }, { docType: STOCK_DOC_TYPE_CODE.RECEIPT })
-    expect(screen.queryByText(/máy không chọn lô theo hạn/)).toBeNull()
+    expect(screen.queryByText(/phần còn lại máy chia lô/)).toBeNull()
   })
 
   it('offers no serial input when the receipt line goes to a sub without the stock ledger (N4)', () => {

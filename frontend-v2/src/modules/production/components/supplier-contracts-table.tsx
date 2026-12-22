@@ -17,6 +17,7 @@ import { useMarkSupplierContracts } from '../hooks/use-processor-docs'
 import type { Contract } from '../types/contract'
 import type { Supplier } from '../types/supplier'
 import { ContractExpiryCell, DaysLeftCell, ProcessingChip } from './expiry-cells'
+import { SupplierContractCard } from './supplier-contract-card'
 
 /** Dòng nhắc liệt kê tối đa chừng này số hợp đồng trong hộp hỏi lại; còn lại ghi *và N hợp đồng khác*. */
 const MARK_PREVIEW_LIMIT = 50
@@ -134,7 +135,8 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
   }
 
   return (
-    <Card className="space-y-3 p-4">
+    //  Khổ điện thoại bỏ khung ngoài: danh sách thẻ đã có viền riêng, giữ cả hai là khung lồng khung.
+    <Card className="space-y-3 p-4 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none">
       {supplier.is_processor && <UnmarkedProcessingReminder supplier={supplier} />}
       <DataTable
         columns={columns}
@@ -145,6 +147,8 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
         onRefresh={() => refetch()}
         onRowClick={(c) => navigate(appRoutes.production.contractDetail(c.id))}
         storageKey="production.supplier.contracts"
+        //  duoc-CR-858: khổ điện thoại hiện thẻ thay bảng 10 cột.
+        mobileCard={(c) => <SupplierContractCard contract={c} companyName={companyNames.get(c.company_id)} />}
         emptyMessage="Chưa có hợp đồng nào với nhà cung cấp này."
         pagination={{
           page,

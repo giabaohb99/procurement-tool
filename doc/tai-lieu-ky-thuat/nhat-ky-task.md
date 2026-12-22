@@ -113,6 +113,60 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## LOC-KHO-3 | bao-CR-810 kho: ô Kho nhận ở màn Nhận hàng dùng ô lọc Kho chung
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Ô Kho nhận ở màn Nhận hàng nay mỗi kho vật lý một dòng, chọn kho là ra đơn của mọi ngăn bên dưới (máy chủ gộp, 4d6cc1795). Danh sách vẫn lấy từ chính các đơn người xem thấy, không cần quyền đọc danh mục kho. Đường dẫn cũ giữ mã ngăn vẫn lọc đúng và ghi rõ tên ngăn. Như vậy mọi ô lọc Kho của phân hệ Kho đã dùng chung một thành phần.
+
+Mã nguồn: `pages/receiving-list-page.tsx`, `utils/site-filter.ts` trong `frontend-v2/src/modules/inventory`.
+Kiểm: tsc 0 lỗi, bài kiểm phân hệ Kho đạt. Chưa xem trên dev.
+Còn lại: ô này chưa chia nhóm theo loại kho vì máy chủ chưa trả loại kho.
+
+---
+
+## Y1 | bao-CR-810 kho: sửa Thực xuất thì phải đọc cảnh báo mới ghi sổ (Y1)
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Trước đây ở hộp Xác nhận phiếu kho, thủ kho sửa Thực xuất rồi bấm Đồng ý xác nhận là phiếu ghi sổ luôn, cảnh báo của số mới (ví dụ thực xuất 3 nhưng ghi 4 seri) không ai đọc được. Nay có sửa Thực xuất thì lần bấm đầu hỏi máy chủ trước: có cảnh báo thì hộp dừng lại cho đọc, bấm lần nữa mới ghi sổ; sửa số thêm lần nữa thì hỏi lại. Không có cảnh báo, hoặc không sửa số, thì ghi sổ ngay như cũ.
+
+Mã nguồn: `pages/stock-doc-detail-page.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: ca Y1 của người rà đổi từ trượt sang đạt, thêm ca sửa số lần hai. Chưa xem trên dev.
+
+---
+
+## PHIEU-3 | bao-CR-810 kho: form phiếu kho nói đúng cách chia lô khi có seri, tách khung lỗi và cảnh báo, tiêu đề cột đủ chỗ
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Dưới nút seri của dòng lấy hàng ra và trong hộp nhập seri nay ghi: seri đã có lô thì lấy lô của seri, phần còn lại máy chia lô theo hạn dùng, đúng luật mới. Khung kiểm phiếu tách hai khung: lỗi chặn màu đỏ, cảnh báo màu cam; trước đây cảnh báo nằm chung khung đỏ nên đọc như cũng chặn. Tiêu đề Tình trạng hàng, Giá một đơn vị giao dịch và Hành động của bảng dòng hàng không còn bị cắt.
+
+Mã nguồn: `components/stock-doc-serial-cell.tsx`, `components/serial-input-dialog.tsx`, `components/stock-issue-list.tsx`, `components/stock-doc-line-fields.tsx`, `components/stock-doc-lines-table.tsx`, `pages/stock-doc-detail-page.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: tsc 0 lỗi, bài kiểm phân hệ Kho đạt; đo tiêu đề cột của bốn loại phiếu ở 1440 và 1024, không tiêu đề nào bị cắt. Chưa xem trên dev.
+
+---
+
+## LOC-KHO-2 | bao-CR-810 kho: Phiếu kho và chi tiết mã hàng dùng ô lọc Kho chung
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Ô Kho và Kho đến ở danh sách Phiếu kho, ô Đang xem tại ở màn chi tiết mã hàng nay dùng cùng ô lọc với các màn kho khác: mỗi kho vật lý một dòng, chia nhóm, gõ tìm được. Danh sách Phiếu kho trước đây lọc đúng một ngăn, nay chọn kho vật lý là ra phiếu của mọi ngăn bên dưới (máy chủ gộp, 6b2220545).
+
+Mã nguồn: `components/stock-doc-table.tsx`, `pages/stock-item-page.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: tsc 0 lỗi, bài kiểm phân hệ Kho đạt. Chưa xem trên dev.
+Còn lại: ô Kho nhận ở màn Nhận hàng chờ máy chủ gộp ngăn.
+
+---
+
 ## S-XN | bao-CR-810 kho: hộp Xác nhận phiếu kho ghi lô, hạn dùng và số seri của từng dòng (S-XN)
 - status: xong
 - date: 2026-12-22
@@ -980,6 +1034,17 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 **Hướng dẫn 06** sửa phần lập phiếu chuyển, chuyển trong một kho, chuyển chờ hủy, câu hay hỏi theo ô chọn kho mới. Kế hoạch ô chọn kho theo kho vật lý chuyển trạng thái xong; luật cho người viết mã rút sang thiết kế phần mềm mục 11.
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
+## duoc-CR-858-trang-nha-cung-cap | Sản xuất: làm lại trang chi tiết nhà cung cấp, thêm hướng dẫn và cho Trợ lý AI đọc khảo sát
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Trên điện thoại, các tab Hợp đồng, Công nợ và Khảo sát của trang nhà cung cấp hiện thẻ gọn thay cho bảng phải cuộn ngang. Tab Công nợ và Đánh giá gộp tám ô số thành một khung hai phần, số còn phải trả là số chính.
+Trợ lý AI và cổng MCP trả lời được câu hỏi nhà cung cấp này từng được khảo sát ở phiếu nào, đã báo giá mã hàng nào, trong đúng quyền của người hỏi.
+Trung tâm trợ giúp có bài mới về trang chi tiết nhà cung cấp. Cẩm nang của Trợ lý và tài liệu chức năng được sửa cho khớp, kèm lưu ý mã phí, dịch vụ không ghi Hết hàng.
+Mã nguồn: `supplier-contract-card.tsx`, `supplier-payables-summary.tsx`, `supplier-survey-cards.tsx`, `erp_read_tool.py`, `seed_help_san_pham_man_hinh_cr824.py`, `10-quy-trinh-thu-mua.md`.
 
 ## duoc-CR-857-nhan-ton-ma-dich-vu | Sản xuất: mã phí, dịch vụ không còn hiện nhãn Hết hàng
 - status: xong

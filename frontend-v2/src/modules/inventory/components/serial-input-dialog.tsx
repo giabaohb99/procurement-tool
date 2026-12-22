@@ -46,6 +46,8 @@ interface SerialInputDialogProps {
   /** Mã hàng: có thì máy chủ cho biết seri đang ở kho nào. */
   productId?: number | null
   value: readonly string[]
+  /** Câu nhắc thêm dưới lời dẫn, vd cách máy lấy lô theo seri ở dòng lấy hàng ra. */
+  note?: string
   onSave: (serials: string[]) => void
   /** Ghi *đang ở …* cạnh seri đang nằm trong kho. Dòng lấy hàng ra truyền `false` (P3). Mặc định có. */
   showLocation?: boolean
@@ -73,6 +75,7 @@ export function SerialInputDialog({
   onSave,
   showLocation = true,
   stock = null,
+  note,
 }: SerialInputDialogProps) {
   const [serials, setSerials] = useState<string[]>(() => [...value])
   const [info, setInfo] = useState<SerialInfoMap>({})
@@ -245,6 +248,7 @@ export function SerialInputDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             Dán danh sách, quét mã vạch hoặc gõ dải số; dùng lẫn được. Không bắt buộc, không cần khớp số lượng.
+            {note && <span className="block">{note}</span>}
           </DialogDescription>
         </DialogHeader>
 

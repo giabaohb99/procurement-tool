@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -47,7 +48,11 @@ const PAGE: ReceivingPoPage = {
 const FILTER_OPTIONS = {
   my_warehouses: [],
   warehouses: [
-    { id: 2, code: 'GCBD', name: 'Hàng DEGO', is_defect: false, parent_id: 9, parent_name: 'GC Bình Dương', uses_stock_ledger: true, company_id: 4 },
+    {
+      id: 9, code: 'KHOGCBD', name: 'GC Bình Dương', is_defect: false, uses_stock_ledger: true, is_site: true,
+      subs: [{ id: 2, code: 'GCBD', name: 'Hàng DEGO', is_defect: false, parent_id: 9, parent_name: 'GC Bình Dương', uses_stock_ledger: true, company_id: 4 }],
+    },
+    { id: 12, code: 'KHOCU', name: 'Kho cũ', is_defect: false, uses_stock_ledger: false, is_site: false, subs: [] },
   ],
   companies: [{ id: 4, name: 'Dego Organic' }],
   brands: [
@@ -180,10 +185,20 @@ describe('ReceivingListPage', () => {
     expect(await screen.findByText(/khớp bộ lọc đang chọn/)).toBeInTheDocument()
   })
 
+  it('lists one row per physical site and sends the site code (LOC-KHO)', async () => {
+    renderAt()
+    const filter = (await screen.findAllByRole('combobox', { name: 'Lọc theo kho nhận' }))[0]
+    await userEvent.click(filter)
+    expect(await screen.findByRole('button', { name: /^Kho cũ/ })).toBeInTheDocument()
+    expect(screen.queryByText(/Hàng DEGO/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /^GC Bình Dương/ }))
+    await waitFor(() => expect(lastListParams()).toMatchObject({ warehouse_code: 'KHOGCBD' }))
+  })
+
   it('fills the filters from filter-options only, never from the catalogs, even for someone who may read them', async () => {
     granted = new Set(['goods_receipt.read', 'warehouse.read', 'company.read', 'product.read'])
     renderAt('/inventory/receiving?warehouse_code=GCBD&company_id=4&brand_id=0')
-    //  N4: nhãn ghi *Kho vật lý › Kho con* theo parent_name của máy chủ.
+    //  Đường dẫn cũ giữ mã ngăn: ô ghi *Kho vật lý › Ngăn*, tra trong `subs`.
     expect(await screen.findByText('GC Bình Dương › Hàng DEGO')).toBeInTheDocument()
     //  Nhóm mã chưa có thương hiệu đến từ máy chủ (id 0), chữ của máy chủ; màn không tự thêm lần nữa.
     expect(screen.getAllByText('Chưa có thương hiệu (nhập kho là DEGO)')).toHaveLength(1)

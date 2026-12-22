@@ -10,6 +10,8 @@ chuyển xuống, bộ trường được trả (gọt bớt trường kỹ thu�
   YCMH vì route đó ghi ngầm "phương án 0" (`option_service.ensure_option_zero`). Hợp đồng / NCC / sản phẩm gọi route
   chi tiết (không tác dụng phụ). Ngoài phạm vi và không tồn tại trả CÙNG một câu — không lộ phiếu có tồn tại.
 - Nhận hàng (`goods_receipt`) không có màn riêng: đọc bảng qua `apply_scope(GoodsReceipt, "goods_receipt")`.
+- Khảo sát theo nhà cung cấp (`supplier_survey`, duoc-CR-858): gọi route `/api/survey-report/by-supplier` của tab *Khảo sát của
+  NCC*; route không phân trang nên cắt trang tại đây.
 - Không có đường xuất Excel / ghi nhật ký nào trong danh sách trắng.
 """
 from __future__ import annotations
@@ -142,6 +144,46 @@ def _gr_list(ctx: ToolContext, params: dict, page: int, size: int) -> dict:
     return {"total": total, "items": [_gr_row(r) for r in rows]}
 
 
+#  duoc-CR-858: tab *Khảo sát của NCC* có hai nhóm dòng; gộp một danh sách, phân biệt bằng `kind`.
+SURVEY_LINE_KINDS = {"supplier": "Dòng khảo sát nhà cung cấp", "product": "Dòng báo giá mã hàng"}
+
+
+def _supplier_tax_code(ctx: ToolContext, supplier_code: str) -> str:
+    """Mã số thuế của nhà cung cấp trong phạm vi người hỏi (rỗng nếu không thấy): màn web tra theo CẢ mã lẫn mã số thuế."""
+    from app.modules.supplier.model import Supplier
+
+    if not ctx.can("supplier"):
+        return ""
+    row = (apply_scope(ctx.db.query(Supplier), Supplier, "supplier", ctx.user, ctx.profile)
+           .filter(Supplier.code == supplier_code).first())
+    return (row.tax_code or "").strip() if row is not None else ""
+
+
+def _supplier_survey_list(ctx: ToolContext, params: dict, page: int, size: int) -> dict:
+    from .route_call import call_route
+
+    code, tax = params.get("supplier_code", ""), params.get("tax_code", "")
+    if not code and not tax:
+        raise HTTPException(400, "Cần bộ lọc supplier_code (hoặc tax_code) — chưa biết mã thì tra bằng supplier_search trước.")
+    kind = params.get("kind", "")
+    if kind and kind not in SURVEY_LINE_KINDS:
+        raise HTTPException(400, f"kind chỉ nhận {' hoặc '.join(SURVEY_LINE_KINDS)}.")
+    data = call_route(_route("survey.controller", "by_supplier_")(), ctx.db, ctx.user,
+                      {"supplier_code": code, "tax_code": tax or _supplier_tax_code(ctx, code)})
+    rows = [{**r, "kind": k, "kind_label": SURVEY_LINE_KINDS[k]}
+            for k, key in (("supplier", "supplier_lines"), ("product", "product_lines")) if kind in ("", k)
+            for r in data.get(key) or []]
+    if params.get("line_approve"):
+        rows = [r for r in rows if r["line_approve"] == params["line_approve"]]
+    return {"total": len(rows), "items": rows[(page - 1) * size:page * size]}
+
+
+def _supplier_survey_deco(item: dict) -> dict:
+    if item.get("survey_id"):
+        item["url"] = f"/procurement/surveys/{item['survey_id']}"
+    return item
+
+
 RESOURCES: dict[str, Resource] = {r.key: r for r in (
     Resource("purchase_request", "Yêu cầu mua hàng (YCMH)", "purchase_request", "/procurement/purchase-requests",
              fields=("id", "code", "status", "request_date", "need_date", "requester", "department", "purpose",
@@ -189,6 +231,13 @@ RESOURCES: dict[str, Resource] = {r.key: r for r in (
              list_route=_route("contract.controller", "list_"),
              detail=_route_detail("contract.controller", "get_", "cid"), detail_url="/production/contracts/{id}",
              decorate=_contract_deco),
+    Resource("supplier_survey", "Khảo sát của một nhà cung cấp", "survey", "/procurement/surveys",
+             fields=("kind", "kind_label", "survey_id", "survey_code", "supplier_code", "supplier_name", "tax_code",
+                     "contact_date", "contact_person", "contact_phone", "internal_code", "product_name", "quote_unit",
+                     "price_by_volume", "moq", "line_approve", "note"),
+             filters=("supplier_code", "tax_code", "kind", "line_approve"), list_fn=_supplier_survey_list,
+             money=("price_by_volume",), decorate=_supplier_survey_deco,
+             hide_without_supplier=("supplier_code", "supplier_name", "tax_code", "contact_person", "contact_phone")),
 )}
 
 
@@ -306,6 +355,8 @@ def _description() -> str:
     return ("Đọc DANH SÁCH hoặc CHI TIẾT (truyền id) chứng từ / danh mục ERP đúng như màn web, đúng phạm vi quyền người hỏi "
             "— dùng để đào sâu từng phiếu (vd mở chi tiết một ĐMH, phiếu đang chờ duyệt của một phòng). Số tổng hợp thì "
             "dùng report_summary / dataset_query. Resource: " + " | ".join(parts)
+            + ". supplier_survey bắt buộc supplier_code hoặc tax_code; kind=supplier (lần liên hệ khảo sát) hoặc product (báo "
+              "giá từng mã hàng); line_approve: Chờ duyệt, Đã duyệt, Không duyệt, Thiếu thông tin"
             + f". Mặc định một trang {DEFAULT_PAGE_SIZE} dòng; chỉ xin thêm (tối đa {MAX_PAGES} trang × {MAX_PAGE_SIZE} dòng) "
               "khi thật cần đọc hết — lọc hẹp trước, mỗi khóa có ngân sách dòng mỗi phút. Còn nữa thì has_more + "
               "next_page. Ngày YYYY-MM-DD; mỗi dòng có url mở màn chi tiết.")

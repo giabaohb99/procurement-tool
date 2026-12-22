@@ -5,7 +5,7 @@ Dựng cây bài viết: 1 thẻ phân hệ (hiện ngoài trang chủ "Các Ph�
 gõ số kiểu Việt / lập bản sửa và xóa nháp / màn Định mức (tìm, lọc, xuất Excel) / tab Dùng trong sản phẩm / so hai bản / in phiếu /
 tính vật tư cần dùng / ai đã xem bản này / tên pháp lý (hồ sơ, giấy tờ, gia hạn) / giấy sắp hết hạn / tab Pháp lý và tab Tệp
 thiết kế, chứng nhận / nơi được phép / danh sách Sản phẩm và Vật tư (lọc, thẻ điện thoại, Xuất Excel, trang Thêm sản phẩm) /
-ảnh sản phẩm (tải lên, sắp xếp, ảnh đại diện; duoc-CR-852) / lỗi thường gặp.
+ảnh sản phẩm (tải lên, sắp xếp, ảnh đại diện; duoc-CR-852) / trang chi tiết nhà cung cấp (duoc-CR-858) / lỗi thường gặp.
 
 Bổ sung cho cây của duoc-CR-820 (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`: tab Định mức, mã nhà cung cấp, lịch sử); hai cây
 nối nhau bằng liên kết chéo, tiêu đề KHÔNG trùng. Bài về màn Mã nhà cung cấp và khối Quy đổi đơn vị nằm ở cây của CR-820 (đã sửa).
@@ -92,6 +92,7 @@ PL_TAB = "Tab Pháp lý và tab Tệp đính kèm trên trang mã"
 NOI_PHEP = "Nơi được phép: nơi gia công nào làm tên pháp lý nào"
 DS_SP = "Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm"
 ANH_SP = "Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện"
+TRANG_NCC = "Trang chi tiết nhà cung cấp: hợp đồng, công nợ, đánh giá và khảo sát"
 LOI = "Lỗi thường gặp khi lập định mức và khai pháp lý"
 
 TREE = {
@@ -124,7 +125,8 @@ TREE = {
 <p><strong>Lập định mức:</strong> {ref(LAP_BAN, "lập bản mới và sửa nháp")} · {ref(GO_SO, "gõ số")} · {ref(BAN_SUA, "lập bản sửa, xóa nháp")}.</p>
 <p><strong>Tra cứu định mức:</strong> {ref(DS_DM, "màn Định mức")} · {ref(DUNG_O_DAU, "tab Dùng trong sản phẩm")} · {ref(SO_BAN, "so hai bản")} · {ref(IN_PHIEU, "in phiếu")} · {ref(TINH_VT, "tính vật tư cần dùng")} · {ref(AI_XEM, "ai đã xem bản")}.</p>
 <p><strong>Pháp lý:</strong> {ref(PL_TEN, "tên pháp lý, hồ sơ, giấy tờ")} · {ref(PL_HET_HAN, "giấy sắp hết hạn")} · {ref(PL_TAB, "tab Pháp lý và tab Tệp trên mã")} · {ref(NOI_PHEP, "nơi được phép")}.</p>
-<p><strong>Danh sách mã:</strong> {ref(DS_SP, "lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm, tồn kho và lô")} · {ref(ANH_SP, "ảnh sản phẩm")} · {ref(LOI, "lỗi thường gặp")}.</p>""",
+<p><strong>Danh sách mã:</strong> {ref(DS_SP, "lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm, tồn kho và lô")} · {ref(ANH_SP, "ảnh sản phẩm")} · {ref(LOI, "lỗi thường gặp")}.</p>
+<p><strong>Nhà cung cấp:</strong> {ref(TRANG_NCC, "trang chi tiết nhà cung cấp")}.</p>""",
     "children": [
         {
             "title": LAP_BAN,
@@ -547,7 +549,7 @@ TREE["children"].extend([
 <p>Mã có khai <strong>Số ngày hạn dùng</strong> thì đầu trang chi tiết có nhãn <strong>Hạn dùng: N ngày</strong>; ai xem được mã đều thấy nhãn này.</p>
 <p>Các chỗ dưới đây đọc số từ phần <strong>Kho</strong> và cần quyền xem tồn kho. Số tồn chỉ gồm các kho <strong>bạn được giao xem</strong>, nên hai người khác phạm vi có thể thấy hai số khác nhau.</p>
 <ul>
-<li><strong>Nhãn tồn ở đầu trang</strong>: <strong>Tồn dùng được: N</strong> chỉ tính hàng dùng được, không tính hàng chờ kiểm, lỗi, giữ hộ, đang vận chuyển, ở kho cảng; rê chuột để xem tổng tồn. Có tồn mà chưa phần nào dùng được (ví dụ tất cả đang chờ kiểm) thì nhãn ghi <strong>Tồn dùng được: 0</strong>. Không kho nào bạn được xem còn mã này thì nhãn ghi <strong>Hết hàng</strong>. Bạn chưa được giao kho nào thì không có nhãn; mở tab <strong>Tồn kho</strong> sẽ thấy câu <em>Chưa được giao kho nào</em>. Số có dấu <strong>+</strong> (ví dụ <em>10+ chai</em>) nghĩa là mã nằm ở quá nhiều dòng tồn, nhãn mới cộng phần đầu; xem đủ ở nút <strong>Xem chi tiết ở Kho</strong>.</li>
+<li><strong>Nhãn tồn ở đầu trang</strong>: <strong>Tồn dùng được: N</strong> chỉ tính hàng dùng được, không tính hàng chờ kiểm, lỗi, giữ hộ, đang vận chuyển, ở kho cảng; rê chuột để xem tổng tồn. Có tồn mà chưa phần nào dùng được (ví dụ tất cả đang chờ kiểm) thì nhãn ghi <strong>Tồn dùng được: 0</strong>. Không kho nào bạn được xem còn mã này thì nhãn ghi <strong>Hết hàng</strong>. Mã phí, dịch vụ và mã đã tắt <strong>Hàng tồn kho</strong> không theo dõi tồn nên không ghi Hết hàng. Bạn chưa được giao kho nào thì không có nhãn; mở tab <strong>Tồn kho</strong> sẽ thấy câu <em>Chưa được giao kho nào</em>. Số có dấu <strong>+</strong> (ví dụ <em>10+ chai</em>) nghĩa là mã nằm ở quá nhiều dòng tồn, nhãn mới cộng phần đầu; xem đủ ở nút <strong>Xem chi tiết ở Kho</strong>.</li>
 <li><strong>Nhãn hạn lô</strong>: có lô dùng được còn 30 ngày trở xuống thì có nhãn cam <strong>Có lô sắp hết hạn</strong>; có lô dùng được đã quá hạn thì nhãn đỏ <strong>Có lô đã hết hạn</strong>. Lô đã chuyển sang ngăn lỗi, hủy thì không nhắc nữa. Bấm nhãn tồn hay nhãn hạn lô để mở tab <strong>Tồn kho</strong>.</li>
 <li><strong>Tab Tồn kho</strong>: mỗi dòng là một kho, thương hiệu, tình trạng, lô. Khi có dòng có lô, bảng có thêm hai cột <strong>Lô</strong> và <strong>Hạn dùng</strong> (dòng không lô ghi <em>—</em>). Ô Hạn dùng: lô còn xa hạn chỉ ghi ngày; lô còn 30 ngày trở xuống ghi thêm <em>(còn N ngày)</em> chữ cam; lô hết hạn đúng hôm nay ghi <em>(hết hạn hôm nay)</em> chữ cam, vẫn tính là còn hạn và vẫn xuất được trong ngày; lô quá hạn ghi <em>(đã hết hạn)</em> chữ đỏ.</li>
 <li>Nút <strong>Xem chi tiết ở Kho</strong> mở trang <strong>Chi tiết một mã</strong> của phần Kho cho đúng mã đang xem: số theo từng kho con, nhập xuất và tiền trong kỳ, đơn mua hàng liên quan, biểu đồ hàng vào ra.</li>
@@ -585,6 +587,51 @@ TREE["children"].extend([
 <li>Khối hiện <em>Không tải được ảnh. Thử lại</em>: bấm nút đó để nạp lại.</li>
 <li>Không thấy nút <strong>Tải ảnh lên</strong>, nút kéo hay thùng rác: bạn chỉ có quyền xem sản phẩm, nhờ quản trị cấp quyền sửa.</li>
 </ul>""",
+        },
+        {
+            "title": TRANG_NCC,
+            "icon": "building-2",
+            "summary": "Các tab của trang nhà cung cấp: hợp đồng, công nợ và đánh giá giao hàng, lịch sử mua hàng, khảo sát, tệp; quyền cần có và cách xem trên điện thoại",
+            "content": f"""<h2>Trang chi tiết nhà cung cấp</h2>
+<p>Mở <strong>Sản xuất ▸ Danh mục ▸ Nhà cung cấp</strong> rồi bấm vào một nhà cung cấp. Trang gom mọi thứ liên quan tới nhà cung cấp đó thành các tab.</p>
+
+<h2>1. Tab nào để làm gì, cần quyền nào</h2>
+<table>
+<thead><tr><th>Tab</th><th>Xem được gì</th><th>Quyền cần có</th></tr></thead>
+<tbody>
+<tr><td><strong>Hợp đồng</strong></td><td>Hợp đồng đã ký với nhà cung cấp: số, ngày ký, ngày hết hạn, còn lại bao nhiêu ngày. Bấm một dòng để mở hợp đồng.</td><td>Xem hợp đồng</td></tr>
+<tr><td><strong>Giấy phép</strong></td><td>Giấy chứng nhận, giấy phép của nơi gia công. Chỉ có ở nhà cung cấp bật <strong>Nơi gia công</strong>.</td><td>Xem giấy phép</td></tr>
+<tr><td><strong>Công nợ &amp; Đánh giá</strong></td><td>Còn phải trả, quá hạn, đã trả; tỷ lệ giao trễ; từng khoản nợ.</td><td>Xem công nợ (phần công nợ), xem báo cáo (phần đánh giá)</td></tr>
+<tr><td><strong>Lịch sử mua hàng</strong></td><td>Từng mua mặt hàng nào của nhà cung cấp này, giá bao nhiêu.</td><td>Xem nhà cung cấp</td></tr>
+<tr><td><strong>Khảo sát của NCC</strong></td><td>Nhà cung cấp từng có trong phiếu khảo sát nào, đã báo giá mã hàng nào.</td><td>Xem phiếu khảo sát</td></tr>
+<tr><td><strong>Tệp đính kèm</strong></td><td>Tệp lưu theo nhà cung cấp.</td><td>Xem nhà cung cấp</td></tr>
+</tbody>
+</table>
+
+<h2>2. Đọc tab Công nợ &amp; Đánh giá</h2>
+<ul>
+<li><strong>Còn phải trả</strong> là số chính. Có khoản quá hạn thì dòng <strong>Quá hạn</strong> hiện chữ đỏ ngay dưới. Thanh bên dưới cho biết đã trả bao nhiêu trên tổng nợ. Các số này tính trên <strong>cả sổ nợ</strong> bạn được xem của nhà cung cấp, không theo trang đang mở.</li>
+<li><strong>Đánh giá giao hàng (toàn bộ lịch sử)</strong>: số lần giao dịch, số lần giao trễ kèm tỷ lệ, số hợp đồng. Giao trễ trên 30% thì có cảnh báo <em>Tỷ lệ giao trễ cao (trên 30%)</em>.</li>
+<li>Chưa có khoản nợ nào thì ghi <em>Chưa phát sinh công nợ</em> và không hiện bảng. Ghi <em>Không tải được số công nợ</em> là lỗi tải, không phải hết nợ: tải lại trang.</li>
+<li>Bảng bên dưới liệt kê từng khoản nợ theo đơn mua hàng; bấm một khoản để mở đơn (cần quyền xem đơn mua hàng).</li>
+</ul>
+
+<h2>3. Đọc tab Khảo sát của NCC</h2>
+<ol>
+<li>Chọn nhóm <strong>Nhà cung cấp</strong> (các lần liên hệ khảo sát) hoặc <strong>Sản phẩm</strong> (báo giá từng mã hàng). Số trong ngoặc là số dòng đang khớp bộ lọc.</li>
+<li>Gõ vào ô tìm (mã phiếu, tên, mã hàng) hoặc chọn trạng thái duyệt. Đổi nhóm thì bộ lọc vẫn giữ.</li>
+<li>Bấm một dòng để mở phiếu khảo sát.</li>
+</ol>
+<p>Giá ở nhóm Sản phẩm là <strong>giá chào lúc khảo sát</strong>, chưa chắc là giá đã mua. Giá đã mua xem ở tab <strong>Lịch sử mua hàng</strong>. Chưa có phiếu nào thì tab chỉ ghi <em>Nhà cung cấp này chưa xuất hiện trong phiếu khảo sát nào.</em></p>
+
+<h2>4. Trên điện thoại</h2>
+<p>Ba tab Hợp đồng, Công nợ &amp; Đánh giá và Khảo sát của NCC hiện <strong>thẻ</strong> thay bảng nhiều cột; chạm thẻ để mở. Thẻ hợp đồng chỉ gắn nhãn khi <strong>Chưa ký</strong>, không có nhãn này là đã ký. Ở tab Khảo sát, ô tìm, trạng thái và nút tải lại nằm cùng một hàng.</p>
+
+<h2>5. Hỏi Trợ lý AI</h2>
+<p>Trợ lý tra được các số này trong đúng phạm vi quyền của bạn. Ví dụ: <em>nhà cung cấp X còn nợ bao nhiêu</em>, <em>hợp đồng nào của X sắp hết hạn</em>, <em>X từng báo giá những mã nào</em>.</p>
+
+<h2>6. Không thấy dữ liệu</h2>
+<p>Tab ghi <em>Tài khoản của bạn chưa được cấp quyền đọc...</em> là thiếu quyền ở bảng trên: nhờ quản trị gán. Có quyền mà vẫn thiếu phiếu thì phiếu đó nằm ngoài phạm vi dữ liệu của bạn.</p>""",
         },
         {
             "title": LOI,

@@ -1,3 +1,4 @@
+import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
 import { PayableAgingBadge, PayableStatusBadge } from './payable-badges'
@@ -30,20 +31,24 @@ import { PAYABLE_SOURCE_LABELS, type Payable } from '../types/payable'
  * `<button>` (bảng này có `onRowClick` mở ĐMH), lồng nút vào trong nút là HTML
  * sai và trên máy cảm ứng hai vùng chạm đè nhau. Ô tick chọn và nút cấn trừ vì
  * vậy chỉ có ở khổ rộng — xem ghi chú ở `payable-list-page`.
+ *
+ * `hideSupplier`: dùng ở trang của chính nhà cung cấp đó, tên lặp ở mọi thẻ là thừa nên mã ĐMH lên làm dòng đầu.
  */
-export function PayableCard({ row }: { row: Payable }) {
+export function PayableCard({ row, hideSupplier = false }: { row: Payable; hideSupplier?: boolean }) {
   const source = PAYABLE_SOURCE_LABELS[row.source_type] ?? row.source_type
 
   return (
     <div className="space-y-1.5">
-      <span className="block font-medium text-foreground">
-        {row.supplier_name || row.supplier_code || '—'}
-      </span>
+      {!hideSupplier && (
+        <span className="block font-medium text-foreground">
+          {row.supplier_name || row.supplier_code || '—'}
+        </span>
+      )}
 
       {/*  Dấu `·` nằm CÙNG span với vế đứng sau — tách ra thành phần tử riêng
            thì lúc co chữ nó ở lại cuối dòng trên, thành một dấu chấm mồ côi. */}
       <span className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground">
-        <span className="font-medium text-sky-600 dark:text-sky-400">{row.po_code || '—'}</span>
+        <span className={cn('font-medium text-sky-600 dark:text-sky-400', hideSupplier && 'text-sm')}>{row.po_code || '—'}</span>
         <span>
           <span aria-hidden="true">· </span>
           {source}

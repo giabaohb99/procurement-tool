@@ -58,6 +58,8 @@ export interface ReceivingWarehouse {
    * chưa trả: vắng.
    */
   is_site?: boolean
+  /** Loại kho (`WAREHOUSE_TYPE_CODE`) để ô lọc chia nhóm; máy chủ chưa trả thì ô không chia nhóm. */
+  warehouse_type?: number
   /** Loại kho con (`SUB_WAREHOUSE_KIND_CODE`); 0 khi không phải kho con. */
   sub_kind?: number
   /** Kho vật lý: các kho con nhận được hàng mua (cùng dạng, không lồng); kho khác rỗng. */

@@ -1,4 +1,4 @@
-import { CircleAlert, Loader2, TriangleAlert } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { Button } from '@/shared/ui/button'
@@ -12,10 +12,11 @@ import {
 } from '@/shared/ui/dialog'
 import { cn } from '@/shared/utils/cn'
 import { formatQuantity } from '@/shared/utils/format-money'
-import type { ConfirmLineQty, StockPreviewResult, StockRuleIssue } from '../types/stock-doc'
+import type { ConfirmLineQty, StockPreviewResult } from '../types/stock-doc'
 import { actualQtyAfter, actualQtyError, changedActualLines, type ActualQtyRow } from '../utils/actual-qty'
 import { formatStockQty, hasBlockingErrors, HIDDEN_STOCK_HINT, toNumber } from '../utils/stock-doc-form'
 import { CountedQtyInput } from './counted-qty-input'
+import { StockIssueList } from './stock-issue-list'
 
 interface StockConfirmDialogProps {
   open: boolean
@@ -113,8 +114,8 @@ function ConfirmBody({
               {notice}
             </p>
           )}
-          <IssueList issues={result.errors} tone="error" />
-          <IssueList issues={result.warnings} tone="warning" />
+          <StockIssueList issues={result.errors} tone="error" />
+          <StockIssueList issues={result.warnings} tone="warning" />
           {/*  Bị chặn mà phiếu có cột Thực xuất vẫn giữ bảng (chỉ xem) để thấy số nào gây lỗi; sửa thì đóng hộp, xác nhận lại. */}
           {actualRows && actualRows.length > 0 ? (
             <ActualQtyTable
@@ -320,30 +321,5 @@ function LegTable({
         })}
       </tbody>
     </table>
-  )
-}
-
-function IssueList({ issues, tone }: { issues: StockRuleIssue[]; tone: 'error' | 'warning' }) {
-  if (!issues.length) return null
-  const Icon = tone === 'error' ? CircleAlert : TriangleAlert
-  return (
-    <ul
-      className={cn(
-        'space-y-1.5 rounded-md border p-3 text-sm',
-        tone === 'error'
-          ? 'border-destructive/40 bg-red-50 text-destructive dark:bg-red-950'
-          : 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
-      )}
-    >
-      {issues.map((issue, index) => (
-        <li key={`${issue.rule}-${index}`} className="flex gap-2">
-          <Icon className="mt-0.5 size-4 shrink-0" />
-          <span>
-            {issue.line_no ? <span className="font-semibold">Dòng {issue.line_no}: </span> : null}
-            {issue.message}
-          </span>
-        </li>
-      ))}
-    </ul>
   )
 }

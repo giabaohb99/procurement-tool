@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/shared/ui/skeleton'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
+import { SiteFilterSelect } from '../components/site-filter-select'
 import { StockBreadcrumb } from '../components/stock-breadcrumb'
 import { StockDocCreateMenu } from '../components/stock-doc-create-menu'
 import { StockItemFlowCard } from '../components/stock-item-flow-card'
@@ -32,7 +33,7 @@ import {
 } from '../components/stock-matrix-cells'
 import { SubKindBadge } from '../components/sub-kind-badge'
 import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
-import { useStockCompanies } from '../hooks/use-stock-catalog'
+import { useStockCompanies, useStockWarehouses } from '../hooks/use-stock-catalog'
 import { useStockItem } from '../hooks/use-stock-matrix'
 import type {
   DocRef,
@@ -44,6 +45,7 @@ import type {
   SubQtyRow,
   TransitLine,
 } from '../types/stock-matrix'
+import { sitesFromColumns } from '../utils/site-filter'
 import { ALL, moneyText, qtyText, toNum } from '../utils/stock-matrix'
 import { StockScopeNotice } from '../components/stock-scope-notice'
 
@@ -94,6 +96,11 @@ export function StockItemPage() {
     productCode,
     movesPage > 1 ? { ...params, page: movesPage } : params,
   )
+  const { data: warehouses } = useStockWarehouses({ enabled: can('warehouse', 'read') })
+  //  Kho đang xem không nằm trong danh sách (mã chưa từng có ở kho đó) vẫn phải hiện tên trên ô.
+  const listed = data?.sites ?? []
+  const shown = data?.site && !listed.some((s) => s.id === data.site?.id) ? [data.site, ...listed] : listed
+  const scopeSites = sitesFromColumns(shown, warehouses?.items ?? [])
   const canSeeValue = can('stock_value', 'read') && data?.can_see_value !== false
   const atSite = Boolean(data?.site ?? siteId)
   const scopeName = data?.site?.name ?? (siteId ? '' : 'Kho tổng')
@@ -131,24 +138,18 @@ export function StockItemPage() {
               </Badge>
             ))}
           <span className="flex-1" />
-          <Select value={siteId ? String(siteId) : TOTAL_SCOPE} onValueChange={setScope}>
-            <SelectTrigger className={selectClass} aria-label="Đang xem tại">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(data?.sites ?? []).map((s) => (
-                <SelectItem key={s.id} value={String(s.id)}>
-                  Đang xem tại: {s.name}
-                </SelectItem>
-              ))}
-              {siteId && !(data?.sites ?? []).some((s) => s.id === siteId) && (
-                <SelectItem value={String(siteId)}>
-                  Đang xem tại: {data?.site?.name ?? `kho ${siteId}`}
-                </SelectItem>
-              )}
-              <SelectItem value={TOTAL_SCOPE}>Đang xem tại: Kho tổng (mọi kho)</SelectItem>
-            </SelectContent>
-          </Select>
+          <span className="flex w-full items-center gap-2 text-xs text-muted-foreground md:w-auto">
+            <span className="shrink-0">Đang xem tại</span>
+            <SiteFilterSelect
+              sites={scopeSites}
+              all={warehouses?.items}
+              value={siteId ? String(siteId) : TOTAL_SCOPE}
+              onChange={setScope}
+              allOption={{ value: TOTAL_SCOPE, label: 'Kho tổng (mọi kho)' }}
+              ariaLabel="Đang xem tại"
+              className={selectClass}
+            />
+          </span>
           {(companies?.items?.length ?? 0) > 0 && (
             <Select value={companyId} onValueChange={setCompanyId}>
               <SelectTrigger className={selectClass} aria-label="Công ty">
