@@ -188,7 +188,7 @@ function OptionSelect({ spec, value, onChange, options, allLabel }: OptionSelect
   return (
     //  Ô bắt buộc còn trống: giá trị rỗng để hiện chữ gợi ý *(bắt buộc)*, không để ô trắng trơn.
     <Select value={value || (offerAll ? ALL : '')} onValueChange={(next) => onChange(next === ALL ? '' : next)}>
-      <SelectTrigger className={SELECT_CLASS} aria-label={spec.label} title={spec.label}>
+      <SelectTrigger className={cn(SELECT_CLASS, 'md:w-auto md:max-w-72 md:min-w-44')} aria-label={spec.label} title={spec.label}>
         <SelectValue placeholder={spec.required ? `${spec.label} (bắt buộc)` : spec.label} />
       </SelectTrigger>
       <SelectContent>
@@ -227,6 +227,7 @@ function WarehouseFilter({ spec, value, onChange, groupsOnly = false }: FilterCo
       leading={spec.required ? pickTotalWarehouses(all).map((w) => ({ value: String(w.id), label: w.name, hint: w.code })) : []}
       ariaLabel={spec.label}
       placeholder={spec.required ? `${spec.label} (bắt buộc)` : spec.label}
+      className={spec.required ? 'md:w-64' : undefined}
     />
   )
 }

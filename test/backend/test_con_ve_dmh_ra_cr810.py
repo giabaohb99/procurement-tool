@@ -1,7 +1,7 @@
 """bao-CR-810 — Rà độc lập 9ed3fd067 (biên bản doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 22): ở màn Chi tiết một mã, cộng cột
 *Còn về* ra đúng thẻ *ĐMH đang về* ở mọi phạm vi; bảng đơn không đưa ra đơn ngoài phạm vi.
 
-Bài `xfail(strict)` là lỗi chưa sửa: sửa xong gỡ dấu.
+Y5, Y6 đã sửa 22/12: số còn về chia theo kho của lần giao, so mã không kể hoa thường và dấu cách.
 """
 import random
 from decimal import Decimal as D
@@ -44,13 +44,14 @@ def _detail(client, code, **params):
 
 @pytest.mark.parametrize("seed", range(3))
 def test_cong_cot_con_ve_bang_the_o_moi_pham_vi(env, client_as, seed):  # noqa: F811
-    """45 đơn ngẫu nhiên: đủ trạng thái đơn, tiến độ dòng, nhận dư, hai công ty, kho vật lý, ngăn, kho trống, mã kho lạ."""
+    """45 đơn ngẫu nhiên: đủ trạng thái đơn, tiến độ dòng, nhận dư, chia nhiều lần giao, hai công ty, kho vật lý, ngăn, kho trống, mã kho lạ."""
     pick = random.Random(seed).choice
     a, b = _two_sites(env, client_as)
     codes = [a["code"], b["code"], *_subs(env, a["id"]), *_subs(env, b["id"]), "", "MA-CU"]
     mine = _viewer(env, "don_cua_minh", po_scope="own")
     for _ in range(45):
-        _order(env, pick([0, -5, 10, 33.5, 100]), warehouse=pick(codes), created_by=pick([999, mine.id]),
+        plans = [(), (), ((10, 0, pick(codes)),), ((60, 0, None), (40, 0, pick(codes))), ((30, 30, pick(codes)), (50, 20, pick(codes)))]
+        _order(env, pick([0, -5, 10, 33.5, 100]), warehouse=pick(codes), deliveries=pick(plans), created_by=pick([999, mine.id]),
                status=pick(["approved", "approved", "submitted", "completed", "cancelled", "rejected", "draft"]),
                company_id=pick([env.company.id, env.company_b.id]),
                progress=pick(["ordered", "received", "paused", "cancelled", "completed", "not_ordered"]))
@@ -65,7 +66,6 @@ def test_cong_cot_con_ve_bang_the_o_moi_pham_vi(env, client_as, seed):  # noqa: 
     assert nonzero >= 3      # bài không rỗng: có phạm vi ra số thật
 
 
-@pytest.mark.xfail(strict=True, reason="Y5: số còn về tính theo kho của dòng, bỏ qua kho riêng của từng lần giao")
 def test_dong_chia_giao_hai_kho_thi_moi_kho_thay_phan_cua_minh(env, client_as):  # noqa: F811
     """Dòng 100 về kho A, trong đó một lần giao 40 ghi kho B (cùng luật với màn Nhận hàng: kho của lần giao trước, rồi kho của dòng)."""
     a, b = _two_sites(env, client_as)
@@ -105,3 +105,53 @@ def test_thieu_mot_quyen_thi_khong_co_bang_don(env, client_as, missing):  # noqa
     card, _, orders = _detail(client_as(_viewer(env, "thieu", skip=missing)), env.chai.code, site_id=a["id"])
     assert orders is None
     assert (card is None) is (missing == "purchase_order")
+
+
+@pytest.mark.parametrize(("remaining", "deliveries", "expected"), [
+    (100, [], {"a": 100}),
+    (100, [("", 60, 0), ("B", 40, 0)], {"a": 60, "b": 40}),
+    (100, [("B", 40, 0)], {"a": 60, "b": 40}),                  # 60 chưa lập lần giao: về kho của dòng
+    (70, [("B", 40, 30), ("", 60, 0)], {"a": 60, "b": 10}),      # kho B nhận thiếu 10
+    (40, [("", 100, 60), ("B", 40, 0)], {"b": 40}),              # nhận thiếu rồi lập lần mới sang kho B: cả 40 là của B
+    (30, [("", 60, 70), ("B", 40, 0)], {"b": 30}),               # kho A nhận dư 10: không vượt số còn lại của dòng
+    (5, [("B", 0, 10)], {"a": 5}),                               # lần nhận ngoài kế hoạch, không có số giao
+])
+def test_chia_so_con_ve_theo_kho(remaining, deliveries, expected):
+    from app.modules.stock.incoming_split import split_remaining
+
+    parts = split_remaining(D(remaining), "A", [(code, D(ship), D(received)) for code, ship, received in deliveries])
+    assert parts == expected and sum(parts.values()) == remaining
+
+
+def test_dong_giao_het_sang_kho_khac_va_can_dat_them_theo_kho(env, client_as):  # noqa: F811
+    """Ca thật trên dev: dòng ghi kho A, lần giao duy nhất ghi kho B. Kho A không còn đơn này; *Cần đặt thêm* chỉ trừ ở kho B."""
+    from app.modules.stock.model import StockLevel
+
+    a, b = _two_sites(env, client_as)
+    po, _ = _order(env, 100, warehouse=a["code"], deliveries=((100, 0, b["code"]),))
+    for site in (a, b):
+        env.db.add(StockLevel(warehouse_id=site["id"], product_id=env.chai.id, brand_id=None, min_qty=300))
+    env.db.commit()
+    viewer = _viewer(env, "tat_ca")
+    client = client_as(viewer)
+    assert _detail(client, env.chai.code, site_id=a["id"])[1:] == (0, [])
+    card, column, orders = _detail(client, env.chai.code, site_id=b["id"])
+    assert (D(str(card)), column, orders[0]["po_code"]) == (100, 100, po.code)
+    rows = client.get("/api/stock/reports/KB06").json()["data"]["items"]
+    assert {r["site_id"]: (D(str(r["incoming_qty"])), D(str(r["reorder_qty"]))) for r in rows} == {a["id"]: (0, 300), b["id"]: (100, 200)}
+
+
+def test_phan_ve_kho_khac_ghi_rieng_va_ma_lech_hoa_thuong(env, client_as):  # noqa: F811
+    """Y5: dòng chia hai kho ghi thêm phần về kho khác. Y6: mã gõ *kva* kèm dấu cách, mã hàng khác hoa thường vẫn ra cùng số."""
+    a, b = _two_sites(env, client_as)
+    po, _ = _order(env, 100, warehouse=f" {a['code'].lower()} ", deliveries=((40, 0, f"{b['code'].lower()} "),))
+    from app.modules.purchase_order.model import POItem
+    env.db.query(POItem).filter(POItem.po_id == po.id).update({"product_code": f" {env.chai.code.lower()}"})
+    env.db.commit()
+    client = client_as(_viewer(env, "tat_ca"))
+    got = {}
+    for name, site_id in (("tong", None), ("A", a["id"]), ("B", b["id"])):
+        card, column, orders = _detail(client, env.chai.code, site_id=site_id)
+        assert D(str(card)) == column, name
+        got[name] = (column, D(str(orders[0]["remaining_elsewhere_qty"])))
+    assert got == {"tong": (100, 0), "A": (60, 40), "B": (40, 60)}

@@ -18,6 +18,7 @@ from app.core.stock_codes import StockDocStatus, StockDocType, StockSourceType, 
 from app.core.vn_time import vn_today
 from app.modules.product.model import Product
 
+from .incoming_split import delivers_to, load_deliveries, normalize_code, normalized, split_remaining
 from .model import StockDoc, StockDocLine, StockLedger, StockReason
 from .stock_matrix import (LINE_OPEN_EXCLUDE, ZERO, Viewer, _total_rows, open_po_line, param_int, build_site_matrix, sub_rows, transit_lines)
 from .warehouse_admin import load_site
@@ -225,7 +226,8 @@ def _closed_label(po, item) -> str:
 def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, company_id: int | None,
                      warehouse_codes: list[str] | None = None) -> list[dict] | None:
     """ĐMH của mã trong phạm vi `purchase_order.read` của người xem và đúng `company_id` gửi lên; YCTT chỉ những phiếu trong
-    phạm vi `payment_request.read` (bản rà cụm a, C4). `warehouse_codes`: chỉ dòng giao về các kho này (xem tại một kho vật lý).
+    phạm vi `payment_request.read` (bản rà cụm a, C4). `warehouse_codes`: xem tại một kho vật lý, chỉ dòng có phần giao về các kho này;
+    *Còn về* là phần của kho đó, phần về kho khác ở `remaining_elsewhere_qty` (Y5).
     Đơn đã đóng vẫn liệt kê để xem lịch sử nhưng *Còn về* là 0, nên cộng cột ra đúng thẻ *ĐMH đang về* (S-VE 22/12)."""
     db, user = viewer.db, viewer.user
     if not (money_visible and user_has_permission(db, user, "purchase_order", "read")
@@ -237,15 +239,33 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
 
     is_open = case((open_po_line(), 1), else_=0)
     query = (db.query(POItem, PurchaseOrder, is_open).join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
-             .filter(POItem.product_code == product.code, PurchaseOrder.status.notin_(("draft", "cancelled", "rejected"))))
+             .filter(normalized(POItem.product_code) == normalize_code(product.code),
+                     PurchaseOrder.status.notin_(("draft", "cancelled", "rejected"))))
     query = apply_scope(query, PurchaseOrder, "purchase_order", user, viewer.profile, "read")
     if company_id is not None:
         query = query.filter(PurchaseOrder.company_id == company_id)
-    if warehouse_codes is not None:
-        query = query.filter(POItem.warehouse_code.in_(warehouse_codes))
+    here = None if warehouse_codes is None else {normalize_code(c) for c in warehouse_codes}
+    if here is not None:
+        query = query.filter(delivers_to(here))
     newest = (PurchaseOrder.order_date.desc(), PurchaseOrder.id.desc(), POItem.id.desc())
     recent = {item.id for item, _, _ in query.order_by(*newest).limit(PO_ROWS)}
     items = query.filter(or_(open_po_line(), POItem.id.in_(recent or {0}))).order_by(*newest).all()
+    remaining_here = {item.id: Decimal(str(item.qty_remaining or 0)) if line_open else ZERO for item, _, line_open in items}
+    elsewhere: dict[int, Decimal] = {}
+    if here is not None and items:
+        deliveries = load_deliveries(db, [item.id for item, _, _ in items])
+        shown = []
+        for item, po, line_open in items:
+            planned = deliveries.get(item.id, [])
+            total = remaining_here[item.id]
+            parts = split_remaining(total, item.warehouse_code, planned)
+            remaining_here[item.id] = sum((q for code, q in parts.items() if code in here), ZERO)
+            elsewhere[item.id] = total - remaining_here[item.id]
+            codes = {normalize_code(code) or normalize_code(item.warehouse_code) for code, _, _ in planned}
+            #  Dòng ghi kho này nhưng mọi lần giao đều về kho khác thì không thuộc kho này.
+            if remaining_here[item.id] or (codes or {normalize_code(item.warehouse_code)}) & here:
+                shown.append((item, po, line_open))
+        items = shown
     if not items:
         return []
     po_ids = {po.id for _, po, _ in items}
@@ -270,7 +290,7 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
     po_totals = {pid: Decimal(str(t or 0)) for pid, t in db.query(POItem.po_id, func.sum(POItem.base_amount))
                  .filter(POItem.po_id.in_(po_ids)).group_by(POItem.po_id)}
     out = []
-    for item, po, line_open in items:
+    for item, po, _ in items:
         total = po_totals.get(po.id, ZERO)
         #  Màn kho ghi tiền bằng đồng: dòng ngoại tệ quy theo tỷ giá của dòng (rỗng thì của đơn), như `opening_import`.
         rate = Decimal(str(item.exchange_rate or po.exchange_rate or 1)) or Decimal("1")
@@ -278,7 +298,7 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
         out.append({"po_id": po.id, "po_item_id": item.id, "po_code": po.code, "supplier_name": po.supplier_name or "",
                     "order_date": date.fromisoformat(po.order_date) if po.order_date else None,
                     "ordered_qty": Decimal(str(item.qty_order or 0)), "received_qty": Decimal(str(item.qty_received or 0)),
-                    "remaining_qty": Decimal(str(item.qty_remaining or 0)) if line_open else ZERO,
+                    "remaining_qty": remaining_here[item.id], "remaining_elsewhere_qty": elsewhere.get(item.id, ZERO),
                     "closed_label": _closed_label(po, item), "unit_price": (Decimal(str(item.price or 0)) * rate).quantize(Decimal("0.0001")),
                     "amount": Decimal(str(item.base_amount or 0)) or (Decimal(str(item.amount or 0)) * rate).quantize(Decimal("0.01")), "receipts": receipts.get(po.id, []),
                     "payment_requests": requests.get(po.code, []),

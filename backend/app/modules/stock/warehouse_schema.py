@@ -544,6 +544,7 @@ class ItemPurchaseOrder(BaseModel):
     ordered_qty: Qty
     received_qty: Qty
     remaining_qty: Qty                          # 0 khi đơn hoặc dòng đã đóng; cộng cột = `kpi.incoming_qty`
+    remaining_elsewhere_qty: Qty = Decimal("0")  # xem tại một kho: phần còn về của chính dòng này nhưng giao kho khác
     closed_label: str = ""                      # *Hoàn thành* / *Tạm ngưng* / *Hủy đơn*; rỗng là còn mở
     unit_price: Decimal
     amount: Decimal

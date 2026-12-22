@@ -113,6 +113,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-con-ve-theo-kho-lan-giao | Kho: số đơn mua đang về tính đúng kho của từng lần giao
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Một dòng đơn mua có thể giao về nhiều kho. Trước đây số **ĐMH đang về** của từng kho chỉ nhìn kho ghi ở dòng, nên dòng 100 có lần giao 40 về kho B vẫn tính cả 100 cho kho A, kho B thấy 0 và báo cáo **Cần đặt thêm** của kho B có thể đề xuất đặt dư. Nay tính theo kho của lần giao, để trống thì lấy kho của dòng; phần chưa lập lần giao tính về kho của dòng. Số ở Kho tổng không đổi.
+Ô **ĐMH đang về**, bảng **Đơn mua hàng có mã này** và báo cáo **Cần đặt thêm** dùng chung một cách tính. Xem tại một kho, cột **Còn về** chỉ ghi phần của kho đó, phần còn lại ghi nhỏ bên dưới, ví dụ *40 về kho khác*. Mã kho và mã hàng gõ khác hoa thường hoặc thừa dấu cách vẫn ra cùng một số.
+Danh sách Phiếu kho: nhãn **Đã nhận xong (hao hụt 20)** không còn bị cắt chữ. Báo cáo kho: ô lọc kho và ô chọn cách gộp rộng theo chữ.
+Còn lại, làm trước khi nạp dữ liệu thật: đơn mua đặt khác đơn vị tồn (đặt 10 Thùng, tồn tính bằng Cái) đang cộng thẳng con số; đã ghi vào danh sách việc phải xong ở tài liệu triển khai kho, mục 7.3.
+Mã nguồn: `backend/app/modules/stock/incoming_split.py`, `stock_matrix.py`, `item_detail.py`, `warehouse_schema.py`; `frontend-v2/src/modules/inventory/components/stock-doc-table.tsx`, `stock-report-filter-bar.tsx`, `pages/stock-item-page.tsx`; `test/backend/test_con_ve_dmh_ra_cr810.py`; `backend/scripts/seed_help_kho.py`, `doc/erp/kho/`
+Kiểm: ruff 0 lỗi; 173 bài máy chủ liên quan đạt; 758 bài màn và thành phần của Kho đạt; eslint 0 lỗi; tsc chỉ còn 2 lỗi thiếu gói cmdk của ảnh máy local; kiem_tai_lieu 0 lỗi mới.
+
+---
+
 ## SERI-TU-CHO-2212 | bao-CR-810 kho: màn Số seri ghi đúng hàng từ ai, cho ai
 - status: xong
 - date: 2026-12-22
@@ -333,6 +348,18 @@ Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest 48 tệp, 624 bài đạt.
 Bản in phiếu kho nhiều cột còn lấn lề phải, tờ nhập của bộ hai tờ có in giá chạy tới mép giấy. Nay bảng từ 12 cột trở lên in chữ nhỏ hơn, có lô hay không cũng vậy; bảng ít cột hơn giữ cỡ chữ cũ. Khi sang trang, dòng hàng không còn bị cắt đôi, tên người ký luôn đi cùng ô ký.
 Mã nguồn: `frontend-v2/src/modules/inventory/components/print/apply-stock-print-mode.ts`, `stock-print-sheet.tsx`, `frontend-v2/src/modules/inventory/pages/stock-doc-print-page.tsx`
 Kiểm: in thử 54 tờ ra A4 dọc bằng Chrome với dữ liệu giả, đủ tám mẫu, gồm 24 trường hợp của biên bản rà mục 19: không tờ nào tràn lề, cắt dòng, tách ô ký hay có trang trắng. tsc 0 lỗi; eslint 0 lỗi; vitest 48 tệp, 624 bài đạt.
+
+---
+
+## bao-CR-810-bai-kiem-lich-nghi-phep | Bài kiểm nghỉ phép nhiều khoảng ngày: cấp quyền theo luật xem lịch mới
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho, Được
+
+Báo để Được biết: bài kiểm lưới Ai làm / ai nghỉ của duoc-CR-683 bị đỏ từ khi duoc-CR-761 đổi luật, người không có quyền Nhân sự chỉ thấy lịch của chính mình. Bài nay cấp thêm quyền ghi lịch làm việc cho người xem, giống các bài kiểm lịch khác. Không đổi mã nghỉ phép hay lịch làm việc.
+Mã nguồn: test/backend/test_nghi_nhieu_khoang_ngay_cr683.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
 
 ---
 
@@ -1138,6 +1165,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 **Hướng dẫn 06** sửa phần lập phiếu chuyển, chuyển trong một kho, chuyển chờ hủy, câu hay hỏi theo ô chọn kho mới. Kế hoạch ô chọn kho theo kho vật lý chuyển trạng thái xong; luật cho người viết mã rút sang thiết kế phần mềm mục 11.
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
+## duoc-CR-860-dau-trang-dinh-muc-dien-thoai | Sản xuất: sắp lại đầu trang bản định mức ở điện thoại
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Đầu trang bản định mức ở điện thoại được sắp lại cho thẳng lề và gọn hơn. Dải chuyển mục đổi từ nút tô đặc sang chữ gạch chân để không lẫn với nút việc chính, nút phụ lên cạnh số bản và nút việc chính nằm một hàng riêng. Thông tin của bản xếp mỗi mục một dòng, nhãn bên trái và giá trị bên phải.
+Người cập nhật và nút giải thích nằm chung một hàng. Dòng báo hệ thống ghi lượt xem công thức không còn vỡ thành ba hàng.
+Mã nguồn: `bom-detail-page.tsx`, `bom-section-nav.tsx`, `bom-action-bar.tsx`, `bom-fact-grid.tsx`, `bom-fact-item.tsx`, `bom-fact-help.tsx`, `formula-view-notice.tsx`.
 
 ## duoc-CR-859-khoi-tinh-vat-tu-gon | Sản xuất: làm gọn khối Tính vật tư cần dùng ở trang định mức
 - status: xong

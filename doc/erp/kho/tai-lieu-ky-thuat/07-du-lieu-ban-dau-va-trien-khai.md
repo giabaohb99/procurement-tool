@@ -195,5 +195,6 @@ Mẫu A do A1 **điền sẵn** từ hai nguồn trên rồi gửi phòng soát,
 | 3 | Trên dev: nạp bằng bản sao đang có. Mở kho thật: bản của đúng ngày chốt. **Đã chạy ở máy lập trình 11/12/2026** bằng `scripts/import_stock_opening.py`: 71 dòng tồn có số, nạp 67 (4 dòng âm loại ra), 18 phiếu nháp kho × công ty, 7 dòng có giá mua gần nhất, 60 dòng giá 0; tạo 4 kho con của nhà máy DEGO, bật sổ kho sản xuất cho 10 kho, khai 5 thương hiệu | A1; Điều phối | Chỉ chặn việc mở kho thật |
 | 4 | Công ty mặc định của từng thương hiệu (trước mắt DEGO về DEGO Holding) | Kế toán | Không chặn: để nháp, kế toán sửa trước khi xác nhận |
 | 5 | Soát mẫu A đã điền sẵn (loại kho, kho C1-2) | Điều phối | Không chặn |
+| 6 | **ĐMH đặt khác đơn vị tồn** (điều phối chốt 22/12/2026, chưa làm). Ví dụ: mã tính tồn bằng Cái, đơn đặt 10 Thùng thì *ĐMH đang về* đang ghi 10 như 10 cái, *Cần đặt thêm* đề xuất dư. Cách làm: có hệ số của lần nhận trước thì đổi ra đơn vị tồn; chưa có thì ghi số kèm đơn vị của ĐMH và không trừ vào *Cần đặt thêm*. Chỗ sửa: `_incoming` ở `stock/stock_matrix.py` và `_purchase_orders` ở `stock/item_detail.py` | Lập trình | Phải xong trước khi nạp dữ liệu thật; không chặn demo |
 
 Không điểm nào chặn việc lập trình.

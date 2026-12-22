@@ -240,6 +240,8 @@ export interface StockItemPurchaseOrder {
   received_qty?: Num
   /** `0` khi đơn hoặc dòng đã đóng; cộng cột ra đúng thẻ *ĐMH đang về*. */
   remaining_qty?: Num
+  /** Xem tại một kho: phần còn về của chính dòng này nhưng giao kho khác. */
+  remaining_elsewhere_qty?: Num
   /** *Hoàn thành* / *Tạm ngưng* / *Hủy đơn*; rỗng là còn mở. */
   closed_label?: string
   unit_price?: Num

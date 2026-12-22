@@ -103,7 +103,7 @@ xế khi giao tới).
 | **Dùng được** | kho con Dùng được | cộng kho con Dùng được | cộng kho con Dùng được của kho vật lý (không gồm kho hệ thống) |
 | **Đang tới** | | phiếu gửi đã xác nhận có kho đích là kho này, chưa nhận đủ; hàng ở Kho cảng › Hàng về cảng có kho đích là kho này | toàn bộ hàng thường ở Đang vận chuyển + Kho cảng › Hàng về cảng |
 | **Thiếu so với mức** | | mức − (dùng được + đang tới) | mức − (dùng được + đang tới) |
-| **ĐMH đang về** | | phần còn phải nhận của dòng ĐMH có kho nhận thuộc kho này | cộng mọi kho |
+| **ĐMH đang về** | | phần còn phải nhận của dòng ĐMH giao về kho này: theo kho của lần giao, trống thì kho của dòng; phần chưa lập lần giao về kho của dòng (22/12) | cộng mọi kho |
 | **Cần đặt thêm** | | thiếu so với mức − ĐMH đang về (nhỏ hơn 0 thì 0) | như trên |
 | **Giá bình quân** | giá trị ÷ số của dòng tồn | tổng giá trị ÷ tổng tồn (không gồm Hủy, Giữ hộ) | như trên |
 
