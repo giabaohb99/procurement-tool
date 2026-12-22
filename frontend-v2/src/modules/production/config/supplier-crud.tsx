@@ -12,6 +12,7 @@ import { SupplierContractsTable } from '../components/supplier-contracts-table'
 import { SupplierFilesTab } from '../components/supplier-files-tab'
 import { ProcessorFlagButton } from '../components/processor-flag-button'
 import { SupplierLicensesTab } from '../components/supplier-licenses-tab'
+import { SupplierListCard } from '../components/supplier-list-card'
 import { showLicensesTab } from '../utils/processor-documents'
 import { SupplierPayablesPanel } from '../components/supplier-payables-panel'
 import { SupplierSurveysPanel } from '../components/supplier-surveys-panel'
@@ -86,6 +87,10 @@ export const SUPPLIER_CRUD_CONFIG: CrudConfig<Supplier> = {
     },
   ],
   renderDetailActions: (s) => <ProcessorFlagButton supplier={s} />,
+  //  duoc-CR-855: khổ điện thoại hiện THẺ thay bảng 11 cột, thanh công cụ gọn và ô Xếp theo, cùng kiểu màn Sản phẩm (duoc-CR-833).
+  mobileCard: (s) => <SupplierListCard supplier={s} />,
+  mobileSort: true,
+  mobileToolbar: true,
   getItemName: (s) => `${s.name} (${s.code})`,
   deleteWarning:
     'Đơn mua hàng, hợp đồng, công nợ và phiếu khảo sát cũ đang gắn với mã nhà cung cấp này. Xóa rồi thì các phiếu đó mất tên nhà cung cấp. Muốn ngừng làm ăn với họ thì tắt "Đang giao dịch" thay vì xóa.',
