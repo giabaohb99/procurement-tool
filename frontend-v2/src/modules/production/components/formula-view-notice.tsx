@@ -10,12 +10,14 @@ export function FormulaViewNotice() {
   return (
     <div className="space-y-1.5 text-[11px] text-muted-foreground">
       {/*  Hướng B (anh Được chốt 16/12/2026): không dựng banner nổi giữa trang, chỉ một dòng nhỏ mờ có biểu tượng; bấm Chi tiết mới mở giải thích đầy đủ. */}
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-        <Eye className="size-3.5 shrink-0" aria-hidden />
-        <span>Lượt xem công thức của bạn được ghi lại (giờ mở, thời gian xem).</span>
-        <button type="button" className="font-medium text-primary hover:underline max-md:-my-2 max-md:px-1 max-md:py-2" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          {open ? 'Thu gọn' : 'Chi tiết'}
-        </button>
+      <div className="flex items-start gap-1.5 leading-4">
+        <Eye className="mt-px size-3.5 shrink-0" aria-hidden />
+        <p className="min-w-0">
+          Lượt xem công thức của bạn được ghi lại (giờ mở, thời gian xem).{' '}
+          <button type="button" className="font-medium text-primary hover:underline max-md:-my-2 max-md:px-1 max-md:py-2" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+            {open ? 'Thu gọn' : 'Chi tiết'}
+          </button>
+        </p>
       </div>
       {open && (
         <ul className="list-disc space-y-1 rounded-md border bg-background/70 py-2 pl-7 pr-3 text-foreground/80">

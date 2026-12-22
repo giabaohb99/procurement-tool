@@ -64,7 +64,7 @@ function Body({ bom, mode, onEdit, externalTiming }: { bom: BomDetail; mode: 'ta
       <section className={cn('space-y-4 max-md:space-y-3', inTab ? 'border-t pt-4 max-md:pt-3' : 'rounded-lg border bg-card p-3 sm:p-4')}>
         {/* Phần Thông tin (đầu phiếu, nút, cảnh báo) là một khối riêng, tách khỏi Dòng thành phần để thanh phân đoạn tô đúng phần đang xem. */}
         <div id={inTab ? undefined : 'bom-sec-info'} className="space-y-4 max-md:space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 max-md:gap-y-2">
+          <div className={cn('flex flex-wrap items-start justify-between gap-x-4 gap-y-3 max-md:gap-y-2', !inTab && 'max-md:items-center')}>
             {/*  Trang bản ở điện thoại (duoc-CR-838): tiêu đề trang đã in mã bản nên thẻ bỏ mã, chỉ còn số bản + huy hiệu. Điện thoại: mã bản cỡ vừa CÙNG DÒNG với số bản + huy hiệu (`contents` cho ba thứ thành con trực tiếp của hàng). */}
             <div className="min-w-0 space-y-1 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1 max-md:space-y-0">
               <h3 className={cn('break-all text-base font-semibold leading-tight max-md:text-[15px]', !inTab && 'max-md:hidden')}>{bom.code}</h3>

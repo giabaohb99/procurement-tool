@@ -44,7 +44,7 @@ export function BomFactGrid({ bom }: { bom: BomDetail }) {
   ]
   return (
     <div className="space-y-2">
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 max-md:gap-x-3 max-md:gap-y-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 max-md:gap-y-1.5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         <BomFactItem
           label="Làm tại"
           hint={placeHint}
@@ -68,7 +68,7 @@ export function BomFactGrid({ bom }: { bom: BomDetail }) {
           </BomFactItem>
         )}
         {packing && (
-          <BomFactItem label="Quy cách đóng gói" hint={packHint} wide wideOnMobile={packing.length > 22}>
+          <BomFactItem label="Quy cách đóng gói" hint={packHint} wide>
             {packing}
           </BomFactItem>
         )}
@@ -84,15 +84,17 @@ export function BomFactGrid({ bom }: { bom: BomDetail }) {
             </Link>
           </BomFactItem>
         )}
-        <BomFactHelp hints={hints} />
       </dl>
-      {bom.updated_by_name && (
-        <p className="text-xs text-muted-foreground max-md:text-[11px]">
-          <span>
-            Cập nhật bởi <span className="font-medium text-foreground/80">{bom.updated_by_name}</span> · {formatDateTime(bom.updated_at)}
-          </span>
-        </p>
-      )}
+      {/* Điện thoại: người cập nhật bên trái, nút giải thích bên phải, chung MỘT hàng (duoc-CR-860). */}
+      <div className="flex items-center justify-between gap-3">
+        {bom.updated_by_name && (
+          <p className="min-w-0 text-xs text-muted-foreground max-md:text-[11px]">
+            Cập nhật bởi{' '}
+            <span className="font-medium text-foreground/80">{bom.updated_by_name}</span> · {formatDateTime(bom.updated_at)}
+          </p>
+        )}
+        <BomFactHelp hints={hints} />
+      </div>
     </div>
   )
 }

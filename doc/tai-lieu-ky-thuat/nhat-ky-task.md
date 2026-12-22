@@ -1093,6 +1093,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-860-dau-trang-dinh-muc-dien-thoai | Sản xuất: sắp lại đầu trang bản định mức ở điện thoại
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Đầu trang bản định mức ở điện thoại được sắp lại cho thẳng lề và gọn hơn. Dải chuyển mục đổi từ nút tô đặc sang chữ gạch chân để không lẫn với nút việc chính, nút phụ lên cạnh số bản và nút việc chính nằm một hàng riêng. Thông tin của bản xếp mỗi mục một dòng, nhãn bên trái và giá trị bên phải.
+Người cập nhật và nút giải thích nằm chung một hàng. Dòng báo hệ thống ghi lượt xem công thức không còn vỡ thành ba hàng.
+Mã nguồn: `bom-detail-page.tsx`, `bom-section-nav.tsx`, `bom-action-bar.tsx`, `bom-fact-grid.tsx`, `bom-fact-item.tsx`, `bom-fact-help.tsx`, `formula-view-notice.tsx`.
+
 ## duoc-CR-859-khoi-tinh-vat-tu-gon | Sản xuất: làm gọn khối Tính vật tư cần dùng ở trang định mức
 - status: xong
 - date: 2026-12-22

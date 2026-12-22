@@ -72,7 +72,7 @@ function BomDetailPageContent() {
     <PageContainer className="max-md:pb-24">
       <PageHeader
         leading={
-          <Link to={backTo} aria-label="Về trang mã sản phẩm" className="rounded-md p-1 text-muted-foreground hover:bg-muted max-md:p-2">
+          <Link to={backTo} aria-label="Về trang mã sản phẩm" className="rounded-md p-1 text-muted-foreground hover:bg-muted max-md:-ml-1.5 max-md:-mr-1.5 max-md:-mt-0.5 max-md:p-1.5">
             <ArrowLeft className="size-5" />
           </Link>
         }

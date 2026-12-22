@@ -9,7 +9,7 @@ export interface BomSection {
 }
 
 /** Chiều cao thanh phân đoạn (px): khối của phần dùng `scroll-mt` đúng bằng số này để tiêu đề không bị thanh che. */
-export const BOM_SECTION_NAV_HEIGHT = 48
+export const BOM_SECTION_NAV_HEIGHT = 40
 
 /** Thanh trên cùng của khung (h-14 = 56px) nằm NGOÀI khung cuộn, trên đầu nó; thanh phân đoạn dính sát đỉnh khung cuộn, tức ngay dưới thanh đó. */
 export const APP_TOPBAR_HEIGHT = 56
@@ -31,6 +31,7 @@ function getScrollParent(el: HTMLElement | null): HTMLElement | Window {
 /**
  * Thanh phân đoạn DÍNH của trang bản định mức ở điện thoại (duoc-CR-839): bấm một mục thì cuộn mượt tới phần đó, mục của phần đang xem
  * tự được tô (IntersectionObserver). Chỉ hiện dưới `md`; từ `md` trở lên không vẽ gì (màn rộng giữ nguyên). Cuộn ngang được khi hẹp.
+ * Mục là chữ gạch chân, KHÔNG phải nút viên thuốc tô đặc (duoc-CR-860): tô đặc thì tranh chỗ với nút việc chính ngay bên dưới.
  * Tôn trọng `prefers-reduced-motion`: bật thì nhảy thẳng, không cuộn mượt. Dưới 3 phần thì không đáng để có thanh, nên không vẽ.
  */
 export function BomSectionNav({ sections }: { sections: BomSection[] }) {
@@ -107,10 +108,10 @@ export function BomSectionNav({ sections }: { sections: BomSection[] }) {
     <nav
       ref={navRef}
       aria-label="Các phần của bản định mức"
-      className="sticky top-0 z-[9] -mx-4 mb-3 border-b bg-canvas/95 backdrop-blur md:hidden"
+      className="sticky top-0 z-[9] -mx-4 -mt-3 mb-3 border-b bg-canvas/95 backdrop-blur md:hidden"
       style={{ height: BOM_SECTION_NAV_HEIGHT }}
     >
-      <div ref={listRef} className="flex h-full items-center gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={listRef} className="flex h-full items-stretch gap-5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {sections.map((s) => {
           const on = s.id === active
           return (
@@ -120,8 +121,8 @@ export function BomSectionNav({ sections }: { sections: BomSection[] }) {
               aria-current={on ? 'true' : undefined}
               onClick={() => jump(s.id)}
               className={cn(
-                'h-10 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors',
-                on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground/80 hover:bg-muted',
+                'shrink-0 whitespace-nowrap border-b-2 text-[13px] font-medium transition-colors',
+                on ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground',
               )}
             >
               {s.label}
