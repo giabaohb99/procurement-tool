@@ -42,6 +42,20 @@ describe('useStockDocMutations', () => {
     expect(invalidatedKeys()).toContain(JSON.stringify(queryKeys.inventory.stockDocsAll()))
   })
 
+  //  X1 rà 22/12: ghi sổ, hủy, nhận hàng đổi trạng thái seri. Chưa dọn `stockSerialsAll` nên trong 30 giây hộp chọn seri và màn Số seri
+  //  vẫn bày số vừa xuất. Sửa xong đổi `it.fails` thành `it`.
+  it.fails.each(['confirm', 'cancel', 'receive'] as const)('refreshes serials after %s', async (action) => {
+    apiPost.mockResolvedValue({ posted: true, errors: [], warnings: [], lines: [] })
+    const { result, invalidatedKeys } = setup()
+    await act(async () => {
+      if (action === 'confirm') await result.current.confirm.mutateAsync({ id: 5, acknowledged: false })
+      else if (action === 'cancel') await result.current.cancel.mutateAsync({ id: 5, reason: 'nhầm', useOriginalDate: false })
+      else await result.current.receive.mutateAsync({ id: 5, payload: { lines: [] } as never })
+    })
+    expect(invalidatedKeys()).toContain(JSON.stringify(queryKeys.inventory.stockDocsAll()))
+    expect(invalidatedKeys()).toContain(JSON.stringify(queryKeys.inventory.stockSerialsAll()))
+  })
+
   it('leaves the approval cluster alone when a confirm is blocked (nothing opened)', async () => {
     apiPost.mockResolvedValue({ posted: false, errors: [], warnings: [{ rule: 3, level: 'warning', message: 'x' }], lines: [] })
     const { result, invalidatedKeys } = setup()

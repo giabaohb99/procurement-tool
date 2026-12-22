@@ -60,10 +60,24 @@ def _locked(query, lock: bool):
     """`lock=True` (đã khóa đầu phiếu gửi, đang ghi): đọc có khóa chia sẻ để thấy dữ liệu MỚI NHẤT đã commit. Ở MySQL REPEATABLE
     READ câu đọc thường sau khóa vẫn đọc ảnh lập từ câu đọc đầu giao dịch, nên số đếm có thể cũ (bản rà phần A, C1).
 
-    Giới hạn đã biết (bản rà lại phần A): khóa chia sẻ ở REPEATABLE READ khóa cả khoảng trống chỉ mục nên hai lượt ghi khác chuyến
-    có thể kẹt nhau (1213); ba đường ghi bắt lỗi đó và chạy lại cả lượt (`posting_service.is_lock_conflict`), K1 đến K3.
+    Khóa chia sẻ khóa cả khoảng trống chỉ mục bên cạnh: hai lượt ghi khác chuyến chặn câu chèn của nhau rồi kẹt (1213). Vì vậy
+    chỉ dùng khi giao dịch đã đọc gì đó TRƯỚC khóa đầu phiếu gửi; xem `_count_lock`. Ba đường ghi vẫn bắt lỗi kẹt khóa và chạy
+    lại cả lượt (`posting_service.is_lock_conflict`), K1 đến K3.
     `populate_existing()` ghi đè thay đổi chưa đẩy của đối tượng đọc lại (phiên `autoflush=False`): chỉ gọi SAU `flush` (K6)."""
     return query.with_for_update(read=True).populate_existing() if lock else query
+
+
+_FRESH_KEY = "transit_send_locked_first"
+
+
+def _count_lock(db: Session, send_id: int, lock: bool) -> bool:
+    """Câu đếm của chuyến `send_id` có cần đọc có khóa không. Khóa đầu phiếu gửi là câu ĐẦU TIÊN của giao dịch đang mở (đường
+    *Nhận hàng*) thì không: MySQL lập ảnh đọc ở câu đọc thường đầu tiên, tức sau khi đã giữ khóa, và mọi đường đổi số của chuyến
+    (nhận, hao hụt, điều chỉnh giá trị, hủy) đều giữ khóa đó tới lúc commit, nên đọc thường đã thấy đủ."""
+    if not lock:
+        return False
+    transaction, locked_id = db.info.get(_FRESH_KEY, (None, None))
+    return transaction is None or transaction is not db.get_transaction() or locked_id != send_id
 
 
 def open_transits(db: Session, tree: WarehouseTree, *, product_id: int | None = None, company_id: int | None = None,
@@ -160,8 +174,13 @@ def is_send_doc(doc: StockDoc | None) -> bool:
 
 
 def lock_send_doc(db: Session, send_id: int) -> StockDoc | None:
-    """`SELECT ... FOR UPDATE` đầu phiếu gửi: chỗ khóa chung của đường nhận, đường hủy và luật 23 (mục 6, bản rà C3)."""
-    return db.query(StockDoc).filter(StockDoc.id == send_id).with_for_update().populate_existing().first()
+    """`SELECT ... FOR UPDATE` đầu phiếu gửi: chỗ khóa chung của đường nhận, đường hủy và luật 23 (mục 6, bản rà C3).
+    Là câu đầu tiên của giao dịch thì ghi nhớ lại, để câu đếm sau đó khỏi khóa khoảng trống chỉ mục (`_count_lock`)."""
+    first_statement = not db.in_transaction()
+    send = db.query(StockDoc).filter(StockDoc.id == send_id).with_for_update().populate_existing().first()
+    if first_statement:
+        db.info[_FRESH_KEY] = (db.get_transaction(), send_id)
+    return send
 
 
 def followup_docs(db: Session, send: StockDoc, *, exclude_doc_id: int | None = None, lock: bool = False) -> list[StockDoc]:
@@ -202,7 +221,8 @@ def send_line_states(db: Session, send: StockDoc, *, exclude_doc_id: int | None 
     """id dòng gửi -> `SendLineState`. Dòng nhận, hao hụt có `ref_line_id` trỏ đúng dòng; phiếu nhận cũ lập tay không trỏ dòng
     thì chia cho các dòng gửi CÙNG KHÓA (mã, thương hiệu nhận, tình trạng nhận, lô nhận, chủ hàng) theo thứ tự dòng gửi (mục 4).
     `exclude_doc_id`: bỏ một phiếu (phiếu đang xác nhận, đã giành nên đã mang trạng thái đã xác nhận). `lock=True`: mọi câu
-    đếm đọc có khóa (gọi SAU `lock_send_doc`, xem `_locked`)."""
+    đếm thấy số mới nhất (gọi SAU `lock_send_doc`, xem `_locked`, `_count_lock`)."""
+    lock = _count_lock(db, send.id, lock)
     lines = _locked(db.query(StockDocLine).filter(StockDocLine.doc_id == send.id)
                     .order_by(StockDocLine.line_no, StockDocLine.id), lock).all()
     states = {ln.id: SendLineState(ln, _dec(ln.qty)) for ln in lines}

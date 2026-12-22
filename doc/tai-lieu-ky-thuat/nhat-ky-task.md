@@ -200,6 +200,18 @@ Còn lại: soát trên trình duyệt sau khi dựng dev với đường tra se
 
 ---
 
+## bao-CR-810-nhan-hai-chuyen-409 | Nhận hai chuyến cùng lúc không còn báo 409
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hai người nhận hai chuyến khác nhau cùng lúc thì một người bị báo *Đang có người nhận hoặc ghi cùng lúc, bấm lại* (409). Nguyên nhân: câu đếm phần còn phải nhận đọc bằng khóa chia sẻ, khóa này giữ luôn khoảng trống chỉ mục `ix_tab_stock_doc_source` cạnh nó, nên hai lượt chặn câu chèn phiếu nhận của nhau rồi kẹt; ba lượt thử lại nối nhau liền nên kẹt lại. Cách sửa: ở đường *Nhận hàng*, khóa đầu phiếu gửi là câu đầu tiên của giao dịch nên ảnh đọc luôn lập sau khóa, câu đếm chỉ cần đọc thường. Giao dịch đã đọc gì đó trước khóa (xác nhận phiếu lập tay, hủy phiếu) vẫn đọc có khóa và thử lại như cũ. Kiểm trên MySQL tạm: sáu vòng hai chuyến liền số, có cả hao hụt, không kẹt lần nào; bài cũ hai người nhận cùng một chuyến vẫn chỉ một người được. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/transit_service.py (`_count_lock`, `lock_send_doc`); test/backend/test_chuyen_hai_buoc_dong_thoi_cr810_mysql.py, test_chuyen_hai_buoc_cr810.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
+
+---
+
 ## bao-CR-810-nhac-roi-seri | Phiếu chuyển kho: nhắc trước khi lưu làm mất số seri đã ghi
 - status: xong
 - date: 2026-12-22
@@ -828,6 +840,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 **Hướng dẫn 06** sửa phần lập phiếu chuyển, chuyển trong một kho, chuyển chờ hủy, câu hay hỏi theo ô chọn kho mới. Kế hoạch ô chọn kho theo kho vật lý chuyển trạng thái xong; luật cho người viết mã rút sang thiết kế phần mềm mục 11.
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
+## duoc-CR-856-thanh-cong-cu-dien-thoai-hai-hang | Giao diện: thanh công cụ danh sách trên điện thoại gọn còn hai hàng
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Thanh công cụ của màn danh sách khi xem trên điện thoại trước có ba hàng rời rạc, nút cao thấp lệch nhau. Nay còn hai hàng: hàng trên là ô tìm và nút **Thêm**; hàng dưới ghi số bản ghi bên trái, cụm nút cùng cỡ bên phải gồm nút lọc hình phễu (có chấm khi đang lọc), **Sắp xếp**, nút phụ như Xuất Excel và **Tải lại**. Các bộ lọc đang bật hiện thành dải nhãn bên dưới. Áp cho màn Sản phẩm và màn Nhà cung cấp của phân hệ Sản xuất.
+Mã nguồn: `frontend-v2/src/shared/crud/crud-mobile-toolbar.tsx`, `frontend-v2/src/shared/crud/crud-list-page.tsx`
+Kiểm: bài kiểm lớp CRUD dùng chung và phân hệ Sản xuất qua 947/947, typecheck và eslint sạch, soát ảnh khổ điện thoại trên local.
 
 ## duoc-CR-855-the-nha-cung-cap-dien-thoai | Sản xuất: màn Nhà cung cấp hiện thẻ trên điện thoại
 - status: xong
@@ -25675,3 +25697,15 @@ Kiểm: 53 bài seri và sửa số nhận có sẵn đạt; bài rà 16 đạt,
 - Nạp tồn đầu kỳ cần sửa: W1 seri có khoảng trắng bên trong bị xé thành nhiều số; W2 seri toàn chữ số dài bị Excel đổi sang số mũ mà vào sổ không báo.
 Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_9_cr810.py, test/backend/test_kho_seri_ra_ma_cum_8_cr810_mysql.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài rà 6 đạt, 2 xfail; bài cụm 9, bất biến phạm vi và nạp tồn 70 đạt; MySQL thật 2 đạt, 2 xfail; ruff sạch.
+
+## bao-CR-810-ra-m1-chon-seri | Rà độc lập bản sửa Tiền trong kỳ và hộp chọn seri
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà 0dc6acfdd (Tiền trong kỳ trừ phiếu hủy đúng cột) và bốn bản giao diện seri 82a2f5281, b2f171e68, f6c4f67bd, 3accc2941. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 18.
+- Tiền trong kỳ: đạt ở hủy phiếu kỳ trước, phiếu chuyển, dòng số lượng 0; đầu kỳ, nhập, xuất, điều chỉnh cộng lại khớp sổ kho.
+- Tìm thêm M2, có từ trước: người chỉ thấy một kho mà xem không chọn kho thì hàng chuyển đi không vào cột xuất, giá trị cuối kỳ cao hơn thật. Chỉ gặp khi người đó được xem giá trị tồn.
+- Hộp chọn seri: đạt; cần sửa X1, xác nhận hay hủy phiếu xong danh sách seri còn cũ tới 30 giây. Hai điểm nhỏ X2, X3.
+Mã nguồn: test/backend/test_kho_ra_tien_trong_ky_vong_2_cr810.py, frontend-v2/src/modules/inventory/hooks/use-stock-docs.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài máy chủ có sẵn 21 đạt; bài rà 2 đạt, 1 xfail; giao diện: 368 bài thành phần, 769 bài màn, tiện ích và hook, thêm 3 ca đỏ đúng như mong đợi; typecheck 0, eslint 0.
