@@ -401,7 +401,7 @@ export function StockLookupPage() {
           tính hàng thường ở Đang vận chuyển và Kho cảng › Hàng về cảng, nên hàng lỗi, hàng chờ kiểm
           và hàng chờ thông quan không bù cho thiếu. Ví dụ: mức 12.000, dùng được 10.400, đang tới
           1.000 thì còn thiếu 600. Hàng giữ hộ không tính, xem ở cách xem <i>Chỉ Giữ hộ</i>. Loại mã và
-          Phân loại là của mã hàng, không phải ngăn kho. <i>ĐMH đang về</i> chưa cộng vào tồn. Cột giá và giá
+          Phân loại hàng là của mã hàng, không phải ngăn kho. <i>ĐMH đang về</i> chưa cộng vào tồn. Cột giá và giá
           trị chỉ hiện với người có quyền xem tiền; dòng gộp nhiều công ty chỉ hiện tiền khi được
           xem tiền mọi công ty trong dòng. Xem theo kho vật lý thì sang{' '}
           <Link to={appRoutes.inventory.totalStock} className="text-primary hover:underline">
@@ -463,7 +463,7 @@ function buildItemColumns(canSeeValue: boolean, canSeeIncoming: boolean): DataTa
     },
     //  bao-CR-810 rút gọn kho con: cột *Nhóm hàng* cũ đổi tên Phân loại, thêm Loại mã.
     { key: 'item_role', header: 'Loại mã', width: 130, cell: (r) => <ItemRoleBadge role={r.item_role} /> },
-    { key: 'group_name', header: 'Phân loại', width: 120, cell: (r) => r.group_name ?? '' },
+    { key: 'group_name', header: 'Phân loại hàng', width: 120, cell: (r) => r.group_name ?? '' },
     { key: 'brand_name', header: 'Thương hiệu', width: 110, cell: (r) => formatBrandName(r.brand_name) },
     { key: 'unit_name', header: 'ĐVT', width: 70, cell: (r) => r.unit_name ?? '' },
     qty('usable_qty', 'Dùng được'),

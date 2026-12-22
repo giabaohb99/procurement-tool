@@ -43,14 +43,14 @@ describe('RoleSummaryStrip (bao-CR-810 rút gọn kho con, khung 1)', () => {
     renderStrip()
     expect(screen.getByRole('button', { name: /Vật tư bao bì\s*1\.200 cái · 30 cuộn/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nhãn 30 cuộn' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Chưa có phân loại 5 cái' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Chưa có phân loại hàng 5 cái' })).toBeDisabled()
     expect(screen.queryByText('Nguyên liệu')).not.toBeInTheDocument()
   })
 
   it('does not repeat a lone blank group in brackets', () => {
     renderStrip()
     expect(screen.getByRole('button', { name: /Chưa phân loại\s*2 kg/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Chưa có phân loại 2 kg' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Chưa có phân loại hàng 2 kg' })).not.toBeInTheDocument()
   })
 
   it('filters by role with the group cleared, and by role plus group in one pick', async () => {

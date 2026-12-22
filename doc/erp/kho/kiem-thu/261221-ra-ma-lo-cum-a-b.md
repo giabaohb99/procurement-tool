@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.13 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.14 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -19,6 +19,7 @@ Bản 0.13 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không ph�
 12. [Giao diện seri phần 3: ô Số seri trên dòng phiếu kho](#12-giao-diện-seri-phần-3-ô-số-seri-trên-dòng-phiếu-kho)
 13. [Máy chủ seri cụm 6–7](#13-máy-chủ-seri-cụm-67)
 14. [Kiểm lại T1, S1, S2, S4](#14-kiểm-lại-t1-s1-s2-s4-2212-sau-07e2c8e5a)
+15. [Bảng dòng phiếu thiếu cột và khối Tiền trong kỳ](#15-bảng-dòng-phiếu-thiếu-cột-và-khối-tiền-trong-kỳ)
 
 ## 1. Phạm vi và cách rà
 
@@ -302,7 +303,7 @@ Cuối ngày 21/12 mọi bài kiểm đã chạy xong, không còn bài chạy d
 | 2 | Máy chủ seri cụm 6–7 (hai bảng seri, `serial_service`: tách chữ dán, dải số, `serial_nos` trên dòng phiếu và `ReceiptIn`, lưu nháp) | Xong 22/12 | Mục 13: K1 đã sửa (405aab07d), ĐẠT |
 | 3 | Máy chủ seri cụm 8 (xác nhận, hủy, luật 41, 42, nhận chuyến đi đường) | Agent 5 đẩy | P2, P3, N1, N7 |
 | 4 | Máy chủ seri cụm 9 (`/api/stock/serials`: tìm, lịch sử, parse; nạp tồn đầu kỳ cột seri) | Agent 5 đẩy | N5, N6 |
-| 5 | Giao diện ô seri trên dòng phiếu kho | Xong 22/12 | Mục 12: T1 đã sửa (07e2c8e5a), ĐẠT |
+| 5 | Giao diện ô seri trên dòng phiếu kho | Mở lại 22/12 | T5 (mục 15): bảng dòng không có cột *Số seri*; chờ Agent 2 sửa |
 | 6 | Giao diện seri phần 1 (hộp nhập seri, *Ghi lần nhận*) và phần 2 (màn *Số seri*, lịch sử) | Xong 22/12 | Mục 11 |
 
 Mỗi việc rà xong ghi thêm một mục vào biên bản này (bản 0.8 trở đi) và báo A1.
@@ -351,6 +352,8 @@ lên thì bấm thử thật trên trình duyệt (dán, quét, dải số, ghi 
 Rà 22/12: 0098cecbe (merge ad6b15291) của Agent 2. Đối chiếu hợp đồng seri P1, P3, P4, P5, N4 và plan seri bản 0.5 (chủ dự án
 chốt 22/12: chỉ seri cơ bản; không in seri, không seri ở chuyển hai bước, không seri ở kiểm kê). Chưa lên dev, máy chủ cụm 6–7
 chưa đẩy: chỉ rà mã và bài kiểm.
+
+**Đính chính (bản 0.14):** kết luận dưới đây chỉ đúng ở mức hàm và ô; bảng dòng vẽ ra không có cột *Số seri*, lượt rà này đã bỏ sót (T5, mục 15).
 
 **Kết luận:** P1, P3, P4, P5, N4 khớp. Một điểm lệch phạm vi bản 0.5 (T1), Agent 2 đã sửa ở 07e2c8e5a, kiểm lại ĐẠT.
 
@@ -458,3 +461,68 @@ báo một lần. Bài K1 đã bỏ `xfail` và xanh; Agent 5 thêm bài nhánh 
 lần lưu xóa seri, chỉ hộp chi tiết dòng ghi lý do. Nên có một câu nhắc ở bảng hoặc lúc lưu (*đã bỏ N seri vì chuyển hai bước*).
 
 Kiểm: vitest phân hệ kho 1.128 đạt; typecheck 0; eslint các tệp đã sửa 0.
+
+## 15. Bảng dòng phiếu thiếu cột và khối Tiền trong kỳ
+
+Rà 22/12 trên erp-v2 7ba348cad, theo hai điểm thấy trên dev (22bde06ca). Chỉ rà, chưa sửa mã.
+
+### T5. Bảng dòng phiếu không có cột Số seri (cần sửa, Agent 2)
+
+- `stock-doc-lines-table.tsx` tính `layout` đủ cờ bằng `getStockDocLineLayout`, rồi trong `useMemo` dựng cột từ một bản **chép tay
+  từng cờ**. Bản chép thiếu **ba** cờ, đều là ô tùy chọn (`?`) nên typecheck không báo:
+
+| Cờ thiếu | Người dùng thấy |
+|---|---|
+| `serials` | Không có cột *Số seri* ở bảng, cả phiếu nháp lẫn phiếu chỉ xem |
+| `postedCost` | Phiếu xuất, chuyển đã xác nhận không có cột *Đơn giá* (gợi ý e, soát dev 21/12) |
+| `editable` | Phiếu chỉ xem vẫn có dấu sao bắt buộc ở *Mã hàng*, *Số thực* (lỗi 4-1, soát dev 21/12) |
+
+- Hộp chi tiết dòng dùng thẳng `layout` nên không bị.
+- **Vì sao lọt:** bài kiểm có sẵn gọi `buildStockDocLineColumns(getStockDocLineLayout(...))`, không vẽ `StockDocLinesTable`. Lượt rà
+  mục 12, 14 kết luận ĐẠT dựa vào các bài đó và đọc mã ô, không vẽ bảng: **sót của lượt rà**.
+- Đề nghị: truyền thẳng `layout` vào `buildStockDocLineColumns`, bỏ bản chép tay, để cờ thêm sau không sót nữa. `layout` là đối tượng
+  mới mỗi lần vẽ nên không đặt nguyên nó làm phụ thuộc của `useMemo`: bỏ `useMemo`, hoặc nhớ `layout` theo đầu vào của nó.
+- Bài ở mức bảng vẽ ra: `stock-doc-lines-table.review.test.tsx`, năm ca; bốn ca đỏ thật (đánh `it.fails`), ca *chuyển hai bước không
+  có cột* đang xanh nhưng chỉ có nghĩa sau khi sửa. Sửa xong bỏ `.fails`.
+
+### M1. Tiền trong kỳ cộng cả hai chiều của phiếu đã hủy (lỗi, cần sửa)
+
+**Kết luận: lỗi, không phải cố ý.** Tài liệu 01, quy ước 4 về phiếu hủy: *Báo cáo xuất nhập tồn trừ ngược đúng cột của phiếu gốc*.
+Biểu đồ (plan 261219 mục 3.2) và KB03 theo luật này; khối *Tiền trong kỳ* (`item_detail._period_and_moves`) xếp nhập, xuất theo dấu
+tiền của dòng sổ, không xét `is_reversal`.
+
+Dựng lại ca NAP0070 (nhập 500 và 450, giá 950, hủy phiếu 500):
+
+| Chỗ | Nhập | Xuất |
+|---|---|---|
+| Khối *Tiền trong kỳ* | 902.500 | 475.000 |
+| KB03 (gộp theo mã) | 427.500 | 0 |
+| Biểu đồ *Hàng vào ra* | 450 cái | 0 cái |
+
+Hủy phiếu xuất cũng sai như vậy: nhập 100 giá 1.000, xuất 40 rồi hủy thì khối ghi nhập 140.000, xuất 40.000; đúng là 100.000 và 0.
+Giá trị đầu kỳ, cuối kỳ, tồn và sổ kho **không sai**, vì hai phần thừa bằng nhau. Cùng gốc với G3 (chạy thử giá kho 15/12): lần đó
+mới tách dòng điều chỉnh giá, chưa xét phiếu hủy.
+
+**Các chỗ khác** (đọc mã; riêng KB03 và biểu đồ có chạy đối chứng):
+
+| Chỗ | Cách tính | Kết quả |
+|---|---|---|
+| KB03, bảng, ô Tóm tắt và hình cột | Theo nhóm loại nhập xuất, cộng có dấu | Đúng luật |
+| Biểu đồ *Hàng vào ra* | Theo dấu và `is_reversal` | Đúng luật |
+| Tổng quan, *Nhập xuất 90 ngày* | Đếm phiếu, bỏ cả phiếu gốc và phiếu hủy | Đúng |
+| KB02 Sổ giao dịch, KB14, bảng *Phiếu kho của mã này* | Mỗi dòng sổ một dòng, phiếu hủy có dòng riêng | Đúng, giữ nguyên |
+
+Không báo cáo KB nào cùng lỗi; chỉ khối này.
+
+**Đề nghị sửa** (hai chỗ, đi cùng nhau):
+
+1. `item_detail.py`, vòng cộng `in_value` / `out_value`: chọn cột theo dấu **số lượng**, đảo lại khi `is_reversal`; hủy phiếu nhập trừ
+   vào nhập, hủy phiếu xuất trừ vào xuất. Không đổi công thức cuối kỳ, không đổi bảng từng phiếu.
+2. `stock-item-page.tsx`, `PeriodCard`: đang ghép cứng dấu `+` / `-` trước số. Phiếu gốc ở tháng trước, phiếu hủy ở tháng này thì nhập
+   trong kỳ âm, màn sẽ ghi *+-475.000*. Cần ghi dấu theo số thật.
+
+Bài: `test/backend/test_kho_ra_tien_trong_ky_phieu_huy_cr810.py`, ba ca: đối chứng biểu đồ và KB03 xanh; hai ca hủy phiếu nhập, hủy phiếu
+xuất đỏ thật, đánh `xfail(strict=True)`. Sửa xong bỏ dấu.
+
+**Hai khác biệt còn lại sau khi sửa, không phải lỗi:** biểu đồ mặc định 90 ngày còn khối tiền từ đầu tháng; KB03 để phiếu kiểm kê ở
+cột *Điều chỉnh* và tồn ban đầu ở *Đầu kỳ*, còn khối tiền tính vào nhập, xuất.

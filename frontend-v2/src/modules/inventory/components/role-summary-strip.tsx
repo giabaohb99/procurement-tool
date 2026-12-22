@@ -4,7 +4,7 @@ import { formatUnitTotals } from '../utils/item-role'
 import { ItemRoleBadge } from './item-role-badge'
 
 /** Chữ của Phân loại trống trong dòng gom: mã thuộc Loại mã đó nhưng chưa gắn Phân loại. */
-export const NO_ITEM_GROUP_LABEL = 'Chưa có phân loại'
+export const NO_ITEM_GROUP_LABEL = 'Chưa có phân loại hàng'
 
 interface RoleSummaryStripProps {
   summary: readonly RoleSummary[]

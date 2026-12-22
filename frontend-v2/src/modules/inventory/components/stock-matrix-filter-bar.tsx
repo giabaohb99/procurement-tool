@@ -6,7 +6,7 @@ import { useItemGroupOptions } from '../hooks/use-inventory-catalog'
 import type { StockMatrixFilterState } from '../hooks/use-stock-matrix-filters'
 import { useProductBrands, useStockCompanies } from '../hooks/use-stock-catalog'
 import type { SiteColumn } from '../types/stock-matrix'
-import { buildItemGroupNames, STOCK_ITEM_ROLE_OPTIONS } from '../utils/item-role'
+import { buildItemGroupNames, filterStockGroupNames, STOCK_ITEM_ROLE_OPTIONS } from '../utils/item-role'
 import { NO_BRAND_LABEL } from '../utils/stock-brand'
 import { ALL } from '../utils/stock-matrix'
 /** Ô thương hiệu chọn *Chưa có thương hiệu*: máy chủ hiểu `brand_id=0` là hàng không gắn thương hiệu. */
@@ -37,9 +37,13 @@ export function StockMatrixFilterBar({
   const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
   const { data: groupCatalog } = useItemGroupOptions({ enabled: can('item_group', 'read') })
   const { filters } = state
-  const groupNames = buildItemGroupNames(
-    (groupCatalog?.items ?? []).map((group) => group.name),
-    filters.itemGroup === ALL ? [] : [filters.itemGroup],
+  const groupNames = filterStockGroupNames(
+    buildItemGroupNames(
+      (groupCatalog?.items ?? []).map((group) => group.name),
+      filters.itemGroup === ALL ? [] : [filters.itemGroup],
+    ),
+    filters.itemRole,
+    filters.itemGroup,
   )
   const selectClass = 'h-9 w-full text-xs md:w-auto md:min-w-40'
 
@@ -82,11 +86,11 @@ export function StockMatrixFilterBar({
       </Select>
       {groupNames.length > 0 && (
         <Select value={filters.itemGroup} onValueChange={state.setItemGroup}>
-          <SelectTrigger className={selectClass} aria-label="Phân loại">
+          <SelectTrigger className={selectClass} aria-label="Phân loại hàng">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>Phân loại: Tất cả</SelectItem>
+            <SelectItem value={ALL}>Phân loại hàng: Tất cả</SelectItem>
             {groupNames.map((name) => (
               <SelectItem key={name} value={name}>
                 {name}

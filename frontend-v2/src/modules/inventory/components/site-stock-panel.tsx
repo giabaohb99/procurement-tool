@@ -30,7 +30,7 @@ import { useProductBrands } from '../hooks/use-stock-catalog'
 import { useStockReports } from '../hooks/use-stock-reports'
 import { useSiteMatrix } from '../hooks/use-warehouse-sites'
 import type { RoleSummary, SiteKpi, SiteMatrixRow, SubStockRow, SubWarehouse, WarehouseSite } from '../types/warehouse-site'
-import { buildItemGroupNames, STOCK_ITEM_ROLE_OPTIONS } from '../utils/item-role'
+import { buildItemGroupNames, filterStockGroupNames, STOCK_ITEM_ROLE_OPTIONS } from '../utils/item-role'
 import {
   buildSubLedgerUrl,
   countBucketItems,
@@ -351,12 +351,16 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
     ? siteSubLabel(site.name, selectedSub.name, selectedBucketSiblings.length > 1 ? undefined : selectedSub.sub_kind)
     : ''
   const roleSummary: RoleSummary[] = allQuery.data?.role_summary ?? []
-  const groupNames = buildItemGroupNames(
-    (groupCatalog?.items ?? []).map((group) => group.name),
-    roleSummary
-      .filter((role) => itemRole === ALL || String(role.item_role) === itemRole)
-      .flatMap((role) => role.groups.map((group) => group.item_group)),
-    itemGroup === ALL ? [] : [itemGroup],
+  const groupNames = filterStockGroupNames(
+    buildItemGroupNames(
+      (groupCatalog?.items ?? []).map((group) => group.name),
+      roleSummary
+        .filter((role) => itemRole === ALL || String(role.item_role) === itemRole)
+        .flatMap((role) => role.groups.map((group) => group.item_group)),
+      itemGroup === ALL ? [] : [itemGroup],
+    ),
+    itemRole,
+    itemGroup,
   )
 
   const filtering =
@@ -384,7 +388,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       //  Không xếp: máy chủ xếp theo số loại, không theo chữ đang hiện (luật 8 mục 1).
       cell: (row) => <ItemRoleBadge role={row.item_role} />,
     },
-    { key: 'group_name', header: 'Phân loại', width: 120, wrap: true, sortable: true, cell: (row) => row.group_name },
+    { key: 'group_name', header: 'Phân loại hàng', width: 120, wrap: true, sortable: true, cell: (row) => row.group_name },
     { key: 'brand_name', header: 'Thương hiệu', width: 110, sortable: true, cell: (row) => formatBrandName(row.brand_name) },
     { key: 'unit_name', header: 'ĐVT', width: 70, sortable: true, cell: (row) => row.unit_name },
   ]
@@ -681,11 +685,11 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
   const groupSelect =
     groupNames.length > 0 ? (
       <Select value={itemGroup} onValueChange={setItemGroup}>
-        <SelectTrigger className="h-9 w-full text-xs md:w-48" aria-label="Phân loại">
+        <SelectTrigger className="h-9 w-full text-xs md:w-48" aria-label="Phân loại hàng">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL}>{roleName ? `Tất cả phân loại của ${roleName}` : 'Phân loại: Tất cả'}</SelectItem>
+          <SelectItem value={ALL}>{roleName ? `Tất cả phân loại hàng của ${roleName}` : 'Phân loại hàng: Tất cả'}</SelectItem>
           {groupNames.map((name) => (
             <SelectItem key={name} value={name}>
               {name}
@@ -741,7 +745,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
       <div className="md:hidden">
         <QuickFilterSheet iconOnly activeCount={activeCount} onClearAll={() => clearUrlParams(FILTER_KEYS)}>
           <QuickFilterField label="Loại mã">{roleSelect}</QuickFilterField>
-          {groupSelect && <QuickFilterField label="Phân loại">{groupSelect}</QuickFilterField>}
+          {groupSelect && <QuickFilterField label="Phân loại hàng">{groupSelect}</QuickFilterField>}
           {brandSelect && <QuickFilterField label="Thương hiệu">{brandSelect}</QuickFilterField>}
           <div className="flex flex-col gap-2">{checks}</div>
         </QuickFilterSheet>
