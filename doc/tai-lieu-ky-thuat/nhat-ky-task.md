@@ -113,6 +113,20 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## LOC-KHO-1 | bao-CR-810 kho: ô lọc Kho chỉ còn kho vật lý, gõ tìm được, dùng chung một thành phần
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Ô lọc Kho ở Báo cáo kho, Số seri, Kho tổng và Tồn kho trước đây đổ cả ngăn lẫn kho vật lý (hơn một trăm dòng, bốn dòng trùng tên) và không gõ tìm được. Nay mỗi kho vật lý một dòng, chia nhóm theo loại kho như ô Kho trên phiếu, tìm được theo tên, mã và tên cũ. Chọn kho vật lý là gồm mọi ngăn bên dưới, máy chủ gộp. Kho ngừng dùng đứng nhóm cuối để tra chuyện cũ. Đường dẫn cũ đang giữ một ngăn vẫn mở được và ghi rõ tên ngăn. Kho tổng chỉ còn ở báo cáo bắt buộc chọn kho (KB13).
+
+Mã nguồn: `utils/site-filter.ts`, `components/site-filter-select.tsx`, `components/stock-report-filter-bar.tsx`, `components/stock-matrix-filter-bar.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: tsc 0 lỗi, eslint 0 lỗi, bài kiểm phân hệ Kho đạt. Chưa xem trên dev.
+Còn lại: màn Phiếu kho và Nhận hàng chờ máy chủ gộp ngăn theo kho vật lý.
+
+---
+
 ## bao-CR-810-bao-cao-chon-phan-loai | Báo cáo kho: ô Phân loại hàng thành ô chọn
 - status: xong
 - date: 2026-12-22

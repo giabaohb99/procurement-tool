@@ -26,9 +26,10 @@ import {
 import { useItemGroupOptions } from '../hooks/use-inventory-catalog'
 import type { StockReportFilterSpec } from '../types/stock-report'
 import { buildReportGroupChoices } from '../utils/item-role'
+import { pickFilterSites, pickTotalWarehouses } from '../utils/site-filter'
 import { NO_BRAND_LABEL } from '../utils/stock-brand'
 import { BOOL_OFF, BOOL_ON } from '../utils/stock-report-params'
-import { buildWarehouseOptionLabeler } from '../utils/warehouse-label'
+import { SiteFilterSelect } from './site-filter-select'
 
 /**
  * Mốc *tất cả* của ô chọn (Radix không nhận mục có giá trị rỗng). Đổi ra chuỗi rỗng trước khi ghi đường dẫn; KHÔNG dùng `0`
@@ -172,13 +173,18 @@ interface OptionSelectProps extends FilterControlProps {
   allLabel: string
 }
 
+/** Ô có mục *Tất cả*: không bắt buộc và máy chủ không đặt sẵn giá trị. */
+function canClear(spec: StockReportFilterSpec): boolean {
+  return !spec.required && (spec.default === undefined || spec.default === null)
+}
+
 /**
  * Ô chọn một trong danh sách cố định. Ô bắt buộc hoặc có mặc định không có mục *tất cả*: máy chủ coi ô trống là dùng mặc
  * định, nên mục đó không bao giờ ra được *tất cả* thật.
  */
 function OptionSelect({ spec, value, onChange, options, allLabel }: OptionSelectProps) {
   const known = !value || options.some((option) => option.value === value)
-  const offerAll = !spec.required && (spec.default === undefined || spec.default === null)
+  const offerAll = canClear(spec)
   return (
     //  Ô bắt buộc còn trống: giá trị rỗng để hiện chữ gợi ý *(bắt buộc)*, không để ô trắng trơn.
     <Select value={value || (offerAll ? ALL : '')} onValueChange={(next) => onChange(next === ALL ? '' : next)}>
@@ -200,28 +206,27 @@ function OptionSelect({ spec, value, onChange, options, allLabel }: OptionSelect
 }
 
 /**
- * Kho: kiểu `warehouse` gồm cả kho tổng (máy chủ cộng kho con) và kho bật sổ kho sản xuất; kiểu `warehouse_group` (ô *Kho vật
- * lý* của KB13, KB16) chỉ kho gom ngăn: các kho vật lý và Kho tổng, không liệt kê ngăn. Cần `warehouse.read`.
+ * Kho: mỗi kho vật lý một dòng, chọn là gồm mọi ngăn (máy chủ cộng). Kiểu `warehouse_group` chỉ nhận kho gom ngăn; ô bắt buộc của
+ * kiểu này (KB13) chọn được cả Kho tổng. Cần `warehouse.read`.
  */
 function WarehouseFilter({ spec, value, onChange, groupsOnly = false }: FilterControlProps & { groupsOnly?: boolean }) {
   const { can } = usePermission()
   const canRead = can('warehouse', 'read')
   const { data } = useStockWarehouses({ enabled: canRead })
   if (!canRead) return <LockedIdFilter label="Kho" value={value} onChange={onChange} />
-  const labelWarehouse = buildWarehouseOptionLabeler(data?.items ?? [])
-  const options = (data?.items ?? [])
-    .filter((w) => (groupsOnly ? w.is_group : w.is_group || w.uses_stock_ledger))
-    .map((w) => ({
-      value: String(w.id),
-      label: w.is_group && !groupsOnly ? `${w.name} (kho tổng)` : labelWarehouse(w),
-    }))
+  const all = data?.items ?? []
+  const sites = pickFilterSites(all).filter((w) => !groupsOnly || w.is_group)
+  const offerAll = canClear(spec)
   return (
-    <OptionSelect
-      spec={spec}
-      value={value}
-      onChange={onChange}
-      options={options}
-      allLabel={groupsOnly ? 'Mọi kho vật lý' : 'Mọi kho'}
+    <SiteFilterSelect
+      sites={sites}
+      all={all}
+      value={value || (offerAll ? ALL : '')}
+      onChange={(next) => onChange(next === ALL ? '' : next)}
+      allOption={offerAll ? { value: ALL, label: 'Mọi kho' } : undefined}
+      leading={spec.required ? pickTotalWarehouses(all).map((w) => ({ value: String(w.id), label: w.name, hint: w.code })) : []}
+      ariaLabel={spec.label}
+      placeholder={spec.required ? `${spec.label} (bắt buộc)` : spec.label}
     />
   )
 }
