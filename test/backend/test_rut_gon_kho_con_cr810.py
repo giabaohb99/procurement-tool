@@ -692,3 +692,31 @@ def test_danh_sach_va_chi_tiet_phieu_tra_loai_kho_con_di_va_den(env, client_as):
     assert (rows[at_site.id]["warehouse_kind"], rows[at_site.id]["to_warehouse_kind"]) == (None, None)
     detail = client.get(f"/api/stock/docs/{doc.id}").json()["data"]
     assert (detail["warehouse_kind"], detail["to_warehouse_kind"]) == (1, 3)
+
+
+def test_script_dien_loai_ma_ho_nguyen_lieu_chi_doi_ma_dang_trong(env, capsys):
+    """22/12 (A1, chủ dự án duyệt): mã CŨ thuộc *NL NK*, *NL Icare*, *NL Nhập khẩu* đang Chưa phân loại thì lên Nguyên liệu; mã đã
+    có loại khác giữ nguyên; `--material-only` không đụng phân loại bao bì; `NLT` liền chữ không thuộc họ NL."""
+    from sqlalchemy import update
+
+    from scripts import kho_dien_loai_ma_theo_phan_loai as script
+    from app.modules.product.model import Product
+
+    rows = {code: Product(code=code, name=code, unit="Cái", item_group=group, item_role=role) for code, group, role in (
+        ("NK01", "NL NK", 0), ("IC01", "nl icare", 0), ("NHAPK01", "NL Nhập khẩu", 0), ("NK02", "NL NK", 3),
+        ("NLT01", "NLT", 0), ("CHAI01", "Chai", 0))}
+    env.db.add_all(rows.values())
+    env.db.commit()
+    #  Mã cũ: bộ đồng bộ chỉ ép Nguyên liệu cho mã tạo mới, nên đặt lại 0 bằng câu UPDATE như dữ liệu có sẵn.
+    env.db.execute(update(Product).where(Product.code.in_(["NK01", "IC01", "NHAPK01"])).values(item_role=0))
+    env.db.execute(update(Product).where(Product.code == "NK02").values(item_role=3))      # mã cũ đã có loại khác
+    env.db.commit()
+    assert script.run(env.db, False, material_only=True) == 0
+    out = capsys.readouterr().out
+    assert "Tổng: 3 mã sẽ điền" in out and "NL NK" in out and "Chai" not in out
+    assert script.run(env.db, True, material_only=True) == 0
+    out = capsys.readouterr().out
+    assert "Họ nguyên liệu SAU" in out
+    env.db.expire_all()
+    roles = {p.code: int(p.item_role) for p in env.db.query(Product).filter(Product.code.in_(list(rows)))}
+    assert roles == {"NK01": 2, "IC01": 2, "NHAPK01": 2, "NK02": 3, "NLT01": 0, "CHAI01": 0}

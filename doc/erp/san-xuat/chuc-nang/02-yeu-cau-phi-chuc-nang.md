@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Bản | 0.2 |
-| Ngày | 26/11/2026 |
+| Ngày | 22/12/2026 (thêm PCN-SX-18; bản 0.2: 26/11/2026) |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | bao-CR-712 |
@@ -31,5 +31,6 @@ luật chung của hệ.
 | PCN-SX-15 | Toàn vẹn tồn kho | Không cho xuất âm kho; mọi thay đổi tồn đi qua sổ giao dịch, không sửa thẳng số tồn; tồn tính lại được từ sổ ([`12`](12-kho.md) SX-KHO-19, SX-KHO-31) | Bài kiểm dựng lại tồn từ sổ giao dịch | Chưa đo |
 | PCN-SX-16 | Không ảnh hưởng Thu mua đang chạy | Mở rộng `tab_product`, `tab_inventory`, định mức bao bì (`tab_packaging_bom`, `tab_packaging_bom_part`) phải giữ nguyên hành vi các màn Thu mua và Giá nguyên vật liệu sản xuất trên prod | Chạy lại bài kiểm Thu mua, kho và cụm giá trước mỗi đợt | Chưa đo |
 | PCN-SX-17 | Đo thời lượng xem công thức | Mỗi lần người dùng mở công thức của một bản định mức (có dòng nguyên liệu hoặc phụ gia) ghi MỘT phiên (`tab_formula_view_session`: người, bản, lúc mở, nhịp cuối, thời gian hiện trên màn, thời gian thao tác, phiên đăng nhập); giữ 500 ngày rồi xóa hẳn (không gói R2); chỉ người có `bom.read` và `bom.approve` kèm phạm vi duyệt xem được; công tắc riêng `formula_view_timing_enabled` (mặc định bật). Số đo là **cận trên do trình duyệt khai, máy chủ chỉ kẹp theo đồng hồ của mình**, là số tham khảo, không phải bằng chứng: không dùng một mình làm căn cứ xử lý ai; số duy nhất máy chủ tự thấy là khoảng phiên. Không đo được: nhìn qua vai, chụp màn hình, giả thao tác, chặn yêu cầu, token hết hạn lúc rời trang | Bài kiểm `test_thoi_luong_xem_*_cr818.py` (SQLite) và `backend/scripts/kiem_cr818_mysql.py` (MySQL: hai luồng cùng nhịp, giờ, chỉ mục, migration lên / lùi / lên) | Backend xong, chờ giao diện |
+| PCN-SX-18 | Tích hợp Sản phẩm - Kho trên trang mã | Nhãn tồn ở đầu trang và tab Tồn kho dùng CHUNG một lần gọi `GET /api/stock/balances` (cùng bộ tham số, một mục cache); thiếu `stock.read` thì không gọi; đọc tối đa 100 dòng, bị cắt thì nhãn ghi dấu `+`; máy chủ trả thiếu `items` hay lỗi thì nhãn ẩn, không làm vỡ trang; nhãn không bao giờ hiện tiền. Chi tiết [`20`](20-trang-ma-noi-kho.md) (duoc-CR-854) | `components/product-stock-chips.test.tsx` (cùng bộ tham số, không gọi khi thiếu quyền, thiếu `items`), `utils/product-stock.test.ts` | Đạt (22/12/2026, local) |
 
 **Ảnh sản phẩm (duoc-CR-844).** Nhận JPG, PNG và WebP tối đa 5 MB mỗi ảnh, 20 ảnh mỗi lượt. Chỉ cho quản lý ảnh khi có quyền tạo hoặc sửa sản phẩm trong phạm vi được phép. Khi đường dẫn kho lỗi, danh sách dùng mã liên kết lấy cùng lượt với sản phẩm để đọc ảnh qua API có kiểm quyền.

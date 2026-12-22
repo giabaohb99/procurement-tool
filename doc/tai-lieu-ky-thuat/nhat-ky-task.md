@@ -126,6 +126,18 @@ Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory + p
 
 ---
 
+## bao-CR-810-loai-ma-ho-nl | Mã cũ họ nguyên liệu lên loại Nguyên liệu; nhãn báo cáo kho *Phân loại hàng*
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Luật đồng bộ chỉ gán loại mã Nguyên liệu cho mã TẠO MỚI có phân loại *NL NK*, *NL Icare*, *NL Nhập khẩu*; mã cũ cùng phân loại vẫn Chưa phân loại nên lọc Loại mã = Nguyên liệu ở màn Tồn kho mất mã cũ. Script `kho_dien_loai_ma_theo_phan_loai.py` thêm chế độ `--material-only`: chỉ điền họ nguyên liệu (cùng luật `is_material_group_name`), chỉ đổi mã đang Chưa phân loại, không đè mã đã có loại khác, không đụng phân loại bao bì; in số mã từng phân loại họ NL trước và sau. Chủ dự án duyệt chạy trên dev 22/12: DB `procurement_dev1612` có 1 mã *NL NK* (Chưa phân loại 1 thành Nguyên liệu 1), *NL Icare* và *NL Nhập khẩu* chưa có mã; phân loại *NL* 381 mã vốn đã là Nguyên liệu. Chưa chạy prod. Báo cáo kho (KB*): cột và ô lọc *Phân loại* đổi thành *Phân loại hàng* cho khớp màn Sản phẩm.
+Mã nguồn: backend/scripts/kho_dien_loai_ma_theo_phan_loai.py, backend/app/modules/stock/report_service.py, test/backend/test_rut_gon_kho_con_cr810.py.
+Commit: đẩy erp-v2 ngày 22/12/2026. Deploy: script đã chạy trên dev; prod chưa.
+
+---
+
 ## bao-CR-810-seri-gd-4 | Seri: sửa theo biên bản rà (S1, S2, S4, T1)
 - status: xong
 - date: 2026-12-22
@@ -714,7 +726,7 @@ Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 - tag: Được
 
 Trang chi tiết một mã sản phẩm nay nối với phần Kho vừa làm thêm lô và hạn dùng. Đầu trang có nhãn **Tồn dùng được** (hoặc **Hết hàng**), nhãn cảnh báo khi có lô sắp hết hạn hay đã hết hạn, và nhãn số ngày hạn dùng của mã; bấm nhãn là mở tab **Tồn kho**. Tab **Tồn kho** thêm cột **Hạn dùng** cho từng lô, tô cam khi còn 30 ngày trở xuống và đỏ khi đã quá hạn, theo đúng luật của màn Kho. Nút **Xem chi tiết ở Kho** mở thẳng trang một mã của phần Kho thay vì màn Tồn kho chung. Không đổi máy chủ; nhãn và tab dùng chung một lần gọi dữ liệu.
-Bài hướng dẫn **Danh sách Sản phẩm và Vật tư** thêm mục tồn kho, lô và hạn dùng trên trang mã, bổ sung ô **Số ngày hạn dùng** ở trang Thêm sản phẩm; tài liệu chức năng và cẩm nang Trợ lý sửa theo.
+Bài hướng dẫn **Danh sách Sản phẩm và Vật tư** thêm mục tồn kho, lô và hạn dùng trên trang mã, bổ sung ô **Số ngày hạn dùng** ở trang Thêm sản phẩm; cẩm nang Trợ lý sửa theo. Viết tài liệu riêng cho phần này: người dùng thấy gì, tám luật tính, các khóa dữ liệu của phần Kho mà trang mã dựa vào (để bên Kho biết khi đổi), bài kiểm, việc chưa làm và lệnh chạy khi lên dev; thêm yêu cầu phi chức năng PCN-SX-18 và ghi trang mã vào cột người gọi của đường tồn kho bên tài liệu Kho.
 Mã nguồn: `frontend-v2/src/modules/production/components/product-stock-chips.tsx`, `frontend-v2/src/modules/production/components/product-stock-tab.tsx`, `frontend-v2/src/modules/production/utils/product-stock.ts`, `frontend-v2/src/shared/crud/crud-detail-page.tsx`
 Kiểm: bài kiểm phân hệ Sản xuất và lớp CRUD dùng chung qua 939/939, typecheck và eslint sạch, soát ảnh trên local khổ máy tính và điện thoại.
 
