@@ -82,6 +82,7 @@ def test_o_kho_nhan_moi_kho_vat_ly_mot_dong(env, client_as):  # noqa: F811
 
     assert [(w["code"], w["is_site"], [s["code"] for s in w["subs"]]) for w in options] == [
         ("HL", False, []), ("NM", True, ["NM1", "NM2"]), ("TM", True, ["TM1"])]
+    assert {w["code"]: w["warehouse_type"] for w in options if w["is_site"]} == {"NM": 1, "TM": 3}      # ô chọn chia nhóm theo loại kho
     assert codes("NM") == {nm1.id, nm2.id, site.id}
     assert codes("NM1") == {nm1.id}                                                     # đường dẫn cũ gửi mã ngăn
     assert codes("TM") == {split.id} and codes("TM1") == {split.id}
