@@ -26136,3 +26136,15 @@ Kiểm: bài seri, lô, lọc kho 210 đạt, 2 xfail; MySQL 6 đạt; giao di�
 - Chờ điều phối quyết Y7: ĐMH đặt theo thùng mà tồn tính theo cái thì số đang về chưa đổi đơn vị.
 Mã nguồn: test/backend/test_con_ve_dmh_ra_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: máy chủ 387 đạt, 1 xfail; giao diện 1561 đạt; typecheck 0; eslint 0 lỗi.
+
+## bao-CR-810-ra-con-ve-lan-giao | Rà cách chia số đơn mua đang về theo kho của lần giao
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** rà 6d2e4107a (Y5, Y6, cột Trạng thái của Phiếu kho, ô lọc báo cáo kho). Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 22.
+- Đạt: đơn chia giao hai kho thì mỗi kho thấy phần của mình; mã gõ lệch hoa thường hoặc thừa dấu cách vẫn ra cùng số; cộng các kho luôn bằng Kho tổng.
+- Cần sửa Y9: kho A nhận thiếu, giao bù sang kho B, kho B nhận được một phần thì số còn lại nhảy về kho A.
+- Cần sửa Y10: kho A ghi nhận ngoài kế hoạch thì số đó bị trừ vào phần của kho B.
+Mã nguồn: test/backend/test_con_ve_dmh_ra_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: máy chủ 1123 đạt, 2 xfail; giao diện 1246 đạt; typecheck 0; eslint 0 lỗi.

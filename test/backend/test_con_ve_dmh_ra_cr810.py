@@ -155,3 +155,39 @@ def test_phan_ve_kho_khac_ghi_rieng_va_ma_lech_hoa_thuong(env, client_as):  # no
         assert D(str(card)) == column, name
         got[name] = (column, D(str(orders[0]["remaining_elsewhere_qty"])))
     assert got == {"tong": (100, 0), "A": (60, 40), "B": (40, 60)}
+
+
+@pytest.mark.parametrize(("remaining", "deliveries", "expected"), [
+    #  Đặt 100, giao A nhận thiếu còn 40, lập lần mới 40 sang B, B mới nhận 20: 20 còn lại vẫn là của B, không nhảy về A.
+    pytest.param(20, [("", 100, 60), ("B", 40, 20)], {"b": 20}, id="nhan_thieu_hai_lan",
+                 marks=pytest.mark.xfail(strict=True, reason="Y9: lần giao bù nhận được một phần thì số còn về nhảy lại kho cũ")),
+    #  Kế hoạch A 60, B 40; kho A ghi 30 bằng *Lần nhận ngoài kế hoạch* (số giao 0): A còn 30, B vẫn còn 40.
+    pytest.param(70, [("", 60, 0), ("B", 40, 0), ("", 0, 30)], {"a": 30, "b": 40}, id="nhan_ngoai_ke_hoach_kho_A",
+                 marks=pytest.mark.xfail(strict=True, reason="Y10: số nhận ngoài kế hoạch của kho A bị trừ vào phần của kho B")),
+    (70, [("", 60, 0), ("B", 40, 0), ("B", 0, 30)], {"a": 60, "b": 10}),
+    (20, [("", 60, 50), ("B", 40, 30)], {"a": 10, "b": 10}),
+])
+def test_chia_so_con_ve_khi_nhan_nhieu_lan(remaining, deliveries, expected):
+    from app.modules.stock.incoming_split import split_remaining
+
+    assert split_remaining(D(remaining), "A", [(code, D(ship), D(received)) for code, ship, received in deliveries]) == expected
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_tong_cac_kho_bang_kho_tong(env, client_as, seed):  # noqa: F811
+    """Mọi kho của dòng và của lần giao đều là A hoặc B thì A + B = Kho tổng: nhận dư, nhận thiếu nhiều lần, dòng và đơn đã đóng."""
+    pick = random.Random(100 + seed).choice
+    a, b = _two_sites(env, client_as)
+    codes = [a["code"], b["code"], a["code"].lower(), f"{b['code']} ", *_subs(env, a["id"]), *_subs(env, b["id"])]
+    for _ in range(25):
+        rows = [(pick([0, 20, 33.5, 60]), pick([0, 0, 10, 33.5, 80]), pick([None, *codes])) for _ in range(pick([0, 1, 2, 4]))]
+        _order(env, pick([-5, 0, 7.5, 40, 100]), warehouse=pick(codes), deliveries=rows,
+               status=pick(["approved", "partial", "received", "completed", "cancelled"]),
+               progress=pick(["ordered", "ordered", "paused", "cancelled", "completed"]))
+    client = client_as(_viewer(env, "tat_ca"))
+    got = []
+    for site_id in (None, a["id"], b["id"]):
+        card, column, _ = _detail(client, env.chai.code, site_id=site_id)
+        assert D(str(card)) == column, site_id
+        got.append(column)
+    assert got[0] == got[1] + got[2] > 0

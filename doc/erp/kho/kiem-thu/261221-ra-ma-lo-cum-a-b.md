@@ -1,6 +1,6 @@
 # Biên bản rà mã lô cụm A, B (bao-CR-810)
 
-Bản 0.23 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
+Bản 0.24 · 22/12/2026 · Người rà: Agent 4 (rà độc lập, không phải người viết mã) · Người viết mã: Agent 5 (máy chủ), Agent 2
 (giao diện, mục 7)
 
 ## Mục lục
@@ -802,7 +802,28 @@ phiếu chuyển không mang nhà cung cấp nên không ghi nhầm *từ*. Giao
 **Cập nhật 22/12:** Y5, Y6 đã sửa ở `stock/incoming_split.py`, gỡ dấu `xfail`, chờ chạy lại bài và rà. Y7 ghi vào mục 7.3 của
 `tai-lieu-ky-thuat/07-du-lieu-ban-dau-va-trien-khai.md`, làm trước khi nạp dữ liệu thật.
 
+**Rà 6d2e4107a (22/12):** Y5, Y6 ĐẠT đúng ca đã nêu; cột *Trạng thái* của Phiếu kho và ô lọc KB03, KB13 ĐẠT ở mức mã và bài. Luật chia mới còn sai
+hai ca Y9, Y10. Không chặn demo.
+
+- Cộng các kho luôn bằng Kho tổng: 200.000 ca ngẫu nhiên của hàm chia, và 5 bộ đơn ngẫu nhiên qua API (nhận dư, nhận thiếu nhiều lần, dòng và đơn đã đóng).
+- Y6 trên MySQL 8 thật: mã lệch hoa thường, thừa dấu cách ra đúng 160 ở kho A, 40 ở kho B, tổng 200. Với 20.000 dòng ĐMH và 40.000 lần giao, mỗi lần tính dưới 0,1 giây.
+
+| # | Ca | Hiện nay | Đúng ra |
+|---|---|---|---|
+| Y9 (Agent 3) | Đặt 100. Kho A được giao 100, nhận 60. Lập lần giao 40 sang kho B, kho B mới nhận 20 | Trước khi B nhận: B còn về 40 (đúng). B nhận 20 xong thì 20 còn lại nhảy về A, B ra 0 | 20 vẫn của B |
+| Y10 (Agent 3) | Kế hoạch A 60, B 40. Kho A ghi 30 bằng *Lần nhận ngoài kế hoạch* (số giao 0) | A còn 60, B còn 10 | A còn 30, B còn 40 |
+
+Cả hai chỉ xảy ra khi tổng các lần giao còn thiếu lớn hơn số còn lại của dòng. Kho tổng vẫn đúng, chỉ lệch giữa các kho, nên *Cần đặt thêm* của kho
+bị thiếu số có thể đề xuất dư. Đề nghị sửa trong `split_remaining`:
+
+1. Lần nhận vượt số giao (kể cả lần ngoài kế hoạch) thì phần vượt trừ trước vào phần còn thiếu của lần giao khác **cùng kho**.
+2. Vẫn xét lần giao chưa nhận gì trước; cùng nhóm thì xét **lần giao sau trước**, vì lần sau là lần bù cho lần trước.
+
+Đã thử cách này trên 11 ca, gồm đủ 7 ca Agent 3 viết và Y9, Y10: đúng hết.
+
+Kiểm lần này: 97 tệp bài máy chủ của Kho 1099 đạt; tệp bài Còn về 24 đạt, 2 xfail (Y9, Y10); giao diện phân hệ Kho 1246 đạt; typecheck 0, eslint 0 lỗi. Chưa bấm trên dev.
+
 Ghi nhận, không sửa: cột *Phiếu nhập kho* của bảng đơn hiện cả số phiếu ở kho ngoài phạm vi người xem. Chỉ có số phiếu, bấm vào thì bị chặn; cùng cách với lịch sử số seri.
 
-**Bài:** `test_con_ve_dmh_ra_cr810.py` (mới; Y5 từng đánh `xfail(strict=True)`, đã bỏ dấu khi sửa).
+**Bài:** `test_con_ve_dmh_ra_cr810.py` (mới; Y5 từng đánh `xfail(strict=True)`, đã bỏ dấu khi sửa). Y9, Y10 đang đánh `xfail(strict=True)`, sửa xong bỏ dấu.
 Kiểm: 30 tệp bài máy chủ của Kho 387 đạt, 1 xfail; giao diện Kho và khung dùng chung 1561 đạt; typecheck 0, eslint 0 lỗi. Chưa bấm trên dev.
