@@ -382,8 +382,8 @@ def transit_block(db: Session, doc: StockDoc, user=None) -> dict | None:
                                             StockDoc.source_id == send.id, StockDoc.doc_type.in_(FOLLOWUP_TYPES))
             .order_by(StockDoc.posted_at, StockDoc.id).all())
     rows = [d for d in rows if is_transit_sub(db, db.get(Warehouse, d.warehouse_id))]
-    names = dict(db.query(Warehouse.id, Warehouse.name).filter(
-        Warehouse.id.in_({d.to_warehouse_id for d in rows if d.to_warehouse_id} or {-1})).all())
+    targets = {w.id: w for w in db.query(Warehouse).filter(
+        Warehouse.id.in_({d.to_warehouse_id for d in rows if d.to_warehouse_id} or {-1})).all()}
     people = _user_names(db, {d.posted_by for d in rows if d.posted_by})
     can_receive = False
     if user is not None and state == int(TransitState.IN_TRANSIT):
@@ -403,7 +403,9 @@ def transit_block(db: Session, doc: StockDoc, user=None) -> dict | None:
         "lines": [{"line_id": st.line.id, "sent_qty": st.sent, "received_qty": st.received, "defect_qty": st.defect,
                    "lost_qty": st.lost, "remaining_qty": st.remaining} for st in states.values()],
         "followups": [{"id": d.id, "doc_no": d.doc_no or d.code, "doc_type": int(d.doc_type),
-                       "transfer_kind": int(d.transfer_kind or 0), "to_warehouse_name": names.get(d.to_warehouse_id, ""),
+                       "transfer_kind": int(d.transfer_kind or 0),
+                       "to_warehouse_name": targets[d.to_warehouse_id].name if d.to_warehouse_id in targets else "",
+                       "to_warehouse_kind": int(targets[d.to_warehouse_id].sub_kind or 0) if d.to_warehouse_id in targets else None,
                        "to_warehouse_id": d.to_warehouse_id, "doc_date": d.doc_date, "posted_by_name": people.get(d.posted_by, "") if d.posted_by else "",
                        "posted_at": d.posted_at, "status": int(d.status)} for d in rows],
         "can_receive": can_receive,

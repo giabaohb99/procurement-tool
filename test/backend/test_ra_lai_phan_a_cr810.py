@@ -234,7 +234,8 @@ def test_followups_co_to_warehouse_id(env):  # noqa: F811
     send = _posted_send(env, 4)
     assert _receive(env, send, [(3, 1, KEEP)]).posted
     rows = _block(env, send)["followups"]
-    assert {r["to_warehouse_id"] for r in rows} == {env.tms["TM1"].id, env.tms["TML"].id}
+    assert {(r["to_warehouse_id"], r["to_warehouse_name"], r["to_warehouse_kind"]) for r in rows} == {
+        (w.id, w.name, int(w.sub_kind)) for w in (env.tms["TM1"], env.tms["TML"])}
 
 
 # ---------------------------------------------------------------- lượt 3: L3-H1 (1205 trả 409 ngay), L3-H2 (kẹt khóa ở câu chèn phiếu)

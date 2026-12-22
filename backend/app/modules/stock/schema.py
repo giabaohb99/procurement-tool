@@ -338,7 +338,8 @@ class TransitFollowupOut(BaseModel):
     doc_type: int
     transfer_kind: int
     to_warehouse_id: int | None = None      # kho con nhận (giao diện dò kho con lần trước theo id, không theo tên)
-    to_warehouse_name: str = ""
+    to_warehouse_name: str = ""             # tên ngăn trần
+    to_warehouse_kind: int | None = None    # loại ngăn (`SubWarehouseKind`): Dùng được thì giao diện không ghi tên ngăn
     doc_date: date
     posted_by_name: str = ""
     posted_at: datetime | None = None       # giờ bấm xác nhận (thẻ lịch sử, bản rà hợp đồng N6)

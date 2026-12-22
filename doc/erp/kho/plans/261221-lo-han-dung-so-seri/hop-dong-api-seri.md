@@ -10,6 +10,7 @@
 | 1.5 | 22/12/2026 | NSU209 (Agent 5, A1 chốt) | P1: không số seri nào có trong sổ thì máy chia lô theo hạn, không để trống lô nữa (mục 8.3, 8.6) | bao-CR-810 |
 | 1.6 | 22/12/2026 | NSU209 (Agent 4 rà, A1 chốt) | P1, V1: lô của seri đã hết hàng ở ngăn thì phần đó chia theo hạn, luật 42 nhắc khác lô, không chặn (mục 8.3) | bao-CR-810 |
 | 1.7 | 22/12/2026 | NSU209 (Agent 4 rà, A1 chốt) | Y4: lô đã lưu ở phiếu nháp còn đủ hàng thì lúc xác nhận giữ nguyên (mục 8.3) | bao-CR-810 |
+| 1.8 | 22/12/2026 | NSU209 (Agent 2 nhờ) | `GET /api/stock/serials` thêm `warehouse_kind` (mục 4) | bao-CR-810 |
 
 Theo [thiết kế 08](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) mục 3.6, 6, 7 và [plan](plan.md). Seri chỉ **cảnh báo**,
 không chặn, không bắt khớp số lượng.
@@ -53,7 +54,8 @@ Quyền `stock.read`, phạm vi theo `company_id` của seri.
 - Lọc: `q` (đúng số hoặc đầu chuỗi), `product_id`, `warehouse_id`, `brand_id`, `condition`, `lot_id`, `owner_type`, `owner_id`,
   `status`, `page`, `page_size` (trần 200). Xếp `serial_no` tăng dần.
 - Ra: `{items, total}`, mỗi dòng: `id, serial_no, product_id, product_code, product_name, lot_id, lot_no, status, status_label,
-  company_id, warehouse_id, warehouse_name, site_name, last_doc_id, last_doc_code, last_doc_date, last_partner_name`.
+  company_id, warehouse_id, warehouse_name, warehouse_kind, site_name, last_doc_id, last_doc_code, last_doc_date, last_partner_name`.
+  `warehouse_kind` là loại ngăn (`SubWarehouseKind`), `null` khi seri không ở kho nào.
 - Hộp chọn seri khi xuất, chuyển gửi `status=1` cùng đủ khóa dòng tồn. Thiếu `stock.read` thì hộp chỉ cho gõ tay.
 
 ## 5. `GET /api/stock/serials/{id}/history`
