@@ -113,6 +113,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-in-lo-han-dung | In phiếu kho: thêm số lô và hạn dùng
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Bản in phiếu kho nay có cột **Số lô** và **Hạn dùng** khi phiếu có hàng theo lô; dòng không có lô để trống ô. Bộ hai tờ chuyển kho và phiếu chuyển hàng lỗi, chờ hủy luôn giữ cột **Số lô** để ghi tay. Bộ hai tờ đã kín bề ngang nên hạn dùng ghi dưới số lô. Không in số seri.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/print/apply-stock-print-mode.ts`, `stock-print-sheet.tsx`, `frontend-v2/src/modules/inventory/pages/stock-doc-print-page.tsx`
+Kiểm: in thử ra A4 dọc bằng Chrome với dữ liệu giả, mẫu 1, 5, 6, 7, số lô tới 37 ký tự, phiếu 24 và 60 dòng: tờ có lô không tràn lề. tsc 0 lỗi; eslint 0 lỗi; vitest 42 tệp, 561 bài đạt.
+Còn lại: hạn dùng chỉ hiện khi máy chủ trả thêm hạn dùng ở dòng in. Tờ nhập của bộ hai tờ khi không có lô mà bật in giá, có đổi thương hiệu và số tiền lớn thì tràn lề phải; lỗi có từ trước, chưa sửa.
+
+---
+
 ## bao-CR-810-o-lo-hien-du-ten | Phiếu kho: ô Lô hiện đủ số lô
 - status: xong
 - date: 2026-12-22

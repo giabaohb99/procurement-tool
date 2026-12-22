@@ -84,6 +84,8 @@ export interface StockPrintLine {
   pack_qty: Num
   lot_no: string
   mfg_date: string | null
+  /** Hạn dùng của lô; máy chủ cũ chưa gửi thì vắng, tờ in không có cột *Hạn dùng*. */
+  exp_date?: string | null
   /** Ô tiền null khi không in giá. */
   unit_cost: Num
   amount: Num

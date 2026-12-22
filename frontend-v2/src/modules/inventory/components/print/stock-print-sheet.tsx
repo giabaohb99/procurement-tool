@@ -16,6 +16,8 @@ import {
   buildSourceLine,
   buildSubtitle,
   hasAmountInWords,
+  isDenseTable,
+  lotExpiryNote,
   readLineValue,
   type PrintColumnView,
 } from './apply-stock-print-mode'
@@ -146,7 +148,7 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
         ))}
       </div>
 
-      <table className="stock-print-table mt-3">
+      <table className={cn('stock-print-table mt-3', isDenseTable(sheet, columns) && 'stock-print-table--dense')}>
         <thead>
           <tr>
             {columns.map((column) => (
@@ -158,8 +160,14 @@ export function StockPrintSheetView({ data, sheet, mode, showValue, breakAfter }
           {sheet.lines.map((line) => (
             <tr key={line.no}>
               {columns.map((column) => (
-                <td key={column.key} className={TEXT_KINDS.has(column.kind) ? '' : 'text-right'}>
+                <td
+                  key={column.key}
+                  className={cn(!TEXT_KINDS.has(column.kind) && 'text-right', column.key === 'lot_no' && 'stock-print-lot')}
+                >
                   {formatCell(column, readLineValue(line, column.key))}
+                  {column.key === 'lot_no' && lotExpiryNote(line, data.template) && (
+                    <div className="stock-print-lot-expiry">{lotExpiryNote(line, data.template)}</div>
+                  )}
                 </td>
               ))}
             </tr>

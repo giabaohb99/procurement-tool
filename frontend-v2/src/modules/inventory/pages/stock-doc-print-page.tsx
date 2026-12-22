@@ -211,6 +211,11 @@ const PRINT_STYLES = `
     font-size: 11px;
     vertical-align: top;
   }
+  /* Tờ có cột lô mà từ 13 cột: thu nhỏ để không tràn lề phải của A4 dọc. Số lô dài, viết liền thì ngắt dòng trong ô. */
+  .stock-print-table--dense th,
+  .stock-print-table--dense td { padding: 3px; font-size: 9.5px; }
+  .stock-print-table td.stock-print-lot { min-width: 64px; overflow-wrap: anywhere; }
+  .stock-print-lot-expiry { font-size: 9px; white-space: nowrap; }
   .stock-print-table th { background: #eef2f6; font-weight: 700; text-align: center; }
 
   @media print {
