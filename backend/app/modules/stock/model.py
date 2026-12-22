@@ -12,7 +12,7 @@ Ba điều phải nhớ khi sửa tệp này:
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import (BigInteger, Boolean, CheckConstraint, Computed, Date, DateTime, ForeignKey, Index, Integer,
+from sqlalchemy import (JSON, BigInteger, Boolean, CheckConstraint, Computed, Date, DateTime, ForeignKey, Index, Integer,
                         Numeric, SmallInteger, String, UniqueConstraint)
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -189,6 +189,52 @@ class StockDocLine(Base, AuditMixin):
     book_qty: Mapped[Decimal | None] = mapped_column(QTY, nullable=True)
     counted_qty: Mapped[Decimal | None] = mapped_column(QTY, nullable=True)
     note: Mapped[str] = mapped_column(String(255), default="")
+
+
+class StockSerial(Base, AuditMixin):
+    """Sổ seri (08-lo-han-dung-so-seri mục 6.1): một dòng cho mỗi số seri đã từng vào phiếu xác nhận. Chỉ hàm xác nhận, hủy
+    phiếu ghi bảng này. Sổ ghi theo phiếu, không ràng buộc: hàng đi bằng phiếu không ghi seri thì sổ không biết."""
+
+    __tablename__ = "tab_stock_serial"
+    __table_args__ = (
+        UniqueConstraint("product_id", "serial_no", name="uq_tab_stock_serial_product_serial"),
+        Index("ix_tab_stock_serial_pick", "warehouse_id", "product_id", "status"),
+        Index("ix_tab_stock_serial_serial_no", "serial_no"),
+    )
+
+    product_id: Mapped[int] = _fk("tab_product.id")
+    product_code: Mapped[str] = mapped_column(String(50), default="")
+    serial_no: Mapped[str] = mapped_column(String(80))
+    lot_id: Mapped[int | None] = _fk("tab_stock_lot.id", nullable=True)          # lô của dòng phiếu gần nhất
+    status: Mapped[int] = mapped_column(SmallInteger, default=1)                  # `StockSerialStatus`
+    #  Pháp nhân gần nhất: GIỮ cả khi đã ra khỏi kho, để người có phạm vi công ty vẫn tra được.
+    company_id: Mapped[int | None] = _fk("tab_company.id", nullable=True)
+    #  Chỗ đứng, trùng khóa dòng tồn; trống khi đã ra khỏi kho.
+    warehouse_id: Mapped[int | None] = _fk("tab_warehouse.id", nullable=True)
+    brand_id: Mapped[int | None] = _fk("tab_product_brand.id", nullable=True)
+    condition: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    owner_type: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    owner_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    last_doc_id: Mapped[int | None] = _fk("tab_stock_doc.id", nullable=True)
+    last_doc_line_id: Mapped[int | None] = _fk("tab_stock_doc_line.id", nullable=True)
+    last_partner_id: Mapped[int | None] = _fk("tab_supplier.id", nullable=True)
+
+
+class StockSerialLine(Base, AuditMixin):
+    """Nối số seri với dòng phiếu (08 mục 6.1). Không có `doc_id`: phiếu nhập tách theo ngăn dời cả dòng sang phiếu con, đọc phiếu
+    qua dòng. `serial_no` có từ lúc lưu nháp; `serial_id` và `prev_snapshot` điền lúc xác nhận. Thứ tự gõ là thứ tự `id`."""
+
+    __tablename__ = "tab_stock_serial_line"
+    __table_args__ = (
+        UniqueConstraint("doc_line_id", "serial_no", name="uq_tab_stock_serial_line_line_serial"),
+        Index("ix_tab_stock_serial_line_serial", "serial_id"),
+    )
+
+    doc_line_id: Mapped[int] = _fk("tab_stock_doc_line.id", ondelete="CASCADE")
+    serial_no: Mapped[str] = mapped_column(String(80))
+    serial_id: Mapped[int | None] = _fk("tab_stock_serial.id", nullable=True)
+    #  Toàn bộ cột chỗ đứng, `status`, `lot_id`, ba cột `last_*` của seri ngay trước khi phiếu ghi sổ (để hủy phiếu trả về).
+    prev_snapshot: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
 class StockLedger(Base, AuditMixin):

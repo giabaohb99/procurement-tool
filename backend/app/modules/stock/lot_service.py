@@ -225,7 +225,11 @@ def fill_lots_by_expiry(db: Session, doc: StockDoc) -> None:
     lines = (db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id)
              .order_by(StockDocLine.line_no, StockDocLine.id).all())
     _take_ref_lots(db, lines)
-    candidates = [ln for ln in lines if _is_candidate(doc, ln)]
+    #  P1 hợp đồng seri: dòng có seri thì máy không chọn lô theo hạn (lô theo sổ seri, làm ở bước xác nhận).
+    from .serial_service import line_ids_with_serials
+
+    with_serials = line_ids_with_serials(db, [ln.id for ln in lines])
+    candidates = [ln for ln in lines if ln.id not in with_serials and _is_candidate(doc, ln)]
     if not candidates:
         return
     on_date = doc.doc_date
