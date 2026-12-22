@@ -6,7 +6,7 @@ Nhóm màn hình quản lý danh mục dùng chung trong toàn hệ thống. M�
 
 ## Nhà cung cấp
 
-Lưu trữ thông tin pháp lý, liên lạc và tài chính của các đối tác cung ứng hàng hóa (`goods`) và đơn vị vận chuyển (`transport`). Mỗi nhà cung cấp được định danh bằng mã viết tắt duy nhất, được tham chiếu từ phiếu khảo sát, hợp đồng, đơn mua hàng và công nợ. Trang chi tiết có nhiều tab: Thông tin / Đánh giá / Hợp đồng / Công nợ / Khảo sát của NCC / **Lịch sử mua hàng** (từng bán những gì, giá bao nhiêu — xem `04-don-mua-hang.md` mục I).
+Lưu trữ thông tin pháp lý, liên lạc và tài chính của các đối tác cung ứng hàng hóa (`goods`) và đơn vị vận chuyển (`transport`). Mỗi nhà cung cấp được định danh bằng mã viết tắt duy nhất, được tham chiếu từ phiếu khảo sát, hợp đồng, đơn mua hàng và công nợ. Trang chi tiết có nhiều tab: Thông tin / Đánh giá / Hợp đồng / Công nợ / Khảo sát của NCC / **Lịch sử mua hàng** (từng bán những gì, giá bao nhiêu — xem `04-don-mua-hang.md` mục I). Trên giao diện mới, Công nợ và Đánh giá gộp một tab, thêm tab Giấy phép (nơi gia công) và Tệp đính kèm — xem mục 6.1 của `../../san-xuat/chuc-nang/19-huong-dan-san-pham-man-hinh-p9.md`.
 
 Đường dẫn: `/suppliers` (danh sách), `/suppliers/:id` (trang riêng `SupplierDetail`).
 
