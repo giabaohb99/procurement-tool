@@ -26263,3 +26263,14 @@ Kiểm: máy chủ 387 đạt, 1 xfail; giao diện 1561 đạt; typecheck 0; es
 - Cần sửa Y10: kho A ghi nhận ngoài kế hoạch thì số đó bị trừ vào phần của kho B.
 Mã nguồn: test/backend/test_con_ve_dmh_ra_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: máy chủ 1123 đạt, 2 xfail; giao diện 1246 đạt; typecheck 0; eslint 0 lỗi.
+
+## bao-CR-810-ra-y9-y10 | Rà lại cách chia số đơn mua đang về khi nhận nhiều lần
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** rà 67cb80ac8 (Y9, Y10) và chạy lại giao diện Kho sau duoc-CR-861 đến 871. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 22.
+- Đạt: giao bù sang kho khác và nhận ngoài kế hoạch đều ghi đúng số còn về của từng kho.
+- Đạt: thay đổi ở khung giao diện dùng chung không thấy ảnh hưởng màn Kho.
+Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: máy chủ 493 đạt; giao diện 2874 đạt; typecheck 0; eslint 0 lỗi.
