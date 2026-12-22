@@ -113,6 +113,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-m2-chuyen-mot-dau | Kho: Tiền trong kỳ đúng cho người chỉ được xem một kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa lỗi M2 trong biên bản rà mã lô cụm A, B (mục 18). Người chỉ được xem một kho mà có quyền xem giá trị, mở chi tiết mã và không chọn kho, thì hàng chuyển sang kho khác không vào *Xuất ra*, nên giá trị cuối kỳ sai: nhập 200 giá 10, chuyển đi 80 thì ghi 2.000, đúng là 1.200. Nay phiếu chuyển chỉ là nội bộ khi mọi dòng người xem thấy cộng lại bằng 0, cùng một luật với biểu đồ *Hàng vào ra*. Người xem được cả hai đầu không thấy gì đổi. Bài hướng dẫn thêm câu về hủy phiếu nhập khi các lần nhập khác giá.
+Mã nguồn: `backend/app/modules/stock/item_detail.py`, `item_flow.py`, `test/backend/test_kho_ra_tien_trong_ky_vong_2_cr810.py`, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/tai-lieu-ky-thuat/api.md`, `05-man-hinh.md`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`
+Kiểm: pytest chín tệp liên quan 144 bài đạt, gồm bài M2 trước đây đánh dấu chờ sửa; ruff sạch; kiem_tai_lieu 0 lỗi mới.
+Deploy: chưa lên dev; dựng xong cần chạy lại seed HDSD Kho và nạp lại chỉ mục Trợ lý AI.
+
+---
+
 ## bao-CR-810-bao-cao-chon-phan-loai | Báo cáo kho: ô Phân loại hàng thành ô chọn
 - status: xong
 - date: 2026-12-22

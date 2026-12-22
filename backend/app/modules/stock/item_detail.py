@@ -81,16 +81,14 @@ def _ledger_query(viewer: Viewer, product: Product, warehouse_ids: list[int] | N
     return query
 
 
-def _internal_doc_ids(db: Session, doc_ids: set[int], scope_ids: set[int] | None) -> set[int]:
-    """Phiếu chuyển có cả kho đi và kho nhận trong phạm vi đang xem (không đổi tồn tổng)."""
-    if not doc_ids:
-        return set()
-    out = set()
-    for doc_id, wid, to_wid in (db.query(StockDoc.id, StockDoc.warehouse_id, StockDoc.to_warehouse_id)
-                                .filter(StockDoc.id.in_(doc_ids), StockDoc.doc_type == int(StockDocType.TRANSFER))):
-        if scope_ids is None or (wid in scope_ids and to_wid in scope_ids):
-            out.add(doc_id)
-    return out
+def internal_doc_ids(rows) -> set[int]:
+    """Phiếu chuyển nội bộ: mọi dòng chuyển NGƯỜI XEM THẤY của phiếu cộng lại bằng 0, nên không đổi tồn đang xem. Người chỉ thấy
+    một đầu (thủ kho một kho xem Kho tổng) thì phiếu là nhập hoặc xuất (M2 rà 22/12). Dùng chung với biểu đồ `item_flow`."""
+    net: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    for r in rows:
+        if r.is_transfer_leg:
+            net[r.doc_id] += Decimal(str(r.qty or 0))
+    return {doc_id for doc_id, qty in net.items() if qty == 0}
 
 
 def _period_expense(db: Session, product: Product, base, date_from, date_to) -> Decimal:
@@ -125,7 +123,7 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
     rows = (base.filter(StockLedger.doc_date >= date_from, StockLedger.doc_date <= date_to)
             .order_by(StockLedger.doc_date, StockLedger.posted_at, StockLedger.id).all())
     scope_ids = set(warehouse_ids) if warehouse_ids is not None else None
-    internal = _internal_doc_ids(db, {r.doc_id for r in rows if r.is_transfer_leg}, scope_ids)
+    internal = internal_doc_ids(rows)
     companies = {r.company_id for r in rows} | {c for (c,) in base.with_entities(StockLedger.company_id).distinct()}
     money = viewer.sees_money(companies)
     scrap_ids = [w.id for w in tree.by_id.values() if int(w.sub_kind or 0) == int(SubWarehouseKind.SCRAP)
