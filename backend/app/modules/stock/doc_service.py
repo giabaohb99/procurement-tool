@@ -145,6 +145,7 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
     dego_id: int | None = None      # id DEGO tra một lần cho cả phiếu (0 = danh mục chưa có), bản rà giá vòng 4 N17
 
     kept: set[int] = set()
+    old_serials = serial_service.serials_by_line(db, current)
     serials: list[tuple[StockDocLine, list[str]]] = []     # seri gửi lên của từng dòng, ghi sau khi dòng mới có id
     for line_no, values in enumerate(lines, start=1):
         where = f"Dòng {line_no}"
@@ -226,8 +227,10 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
             cleaned = serial_service.clean_line_serials(values["serial_nos"], where)
             if cleaned and line.book_qty is not None:
                 raise HTTPException(400, f"{where}: dòng kiểm kê chưa ghi số seri")
-            if cleaned and int(line.lot_source or 0) == int(LotSource.AUTO):
-                #  P1: dòng có seri thì máy không chọn lô theo hạn; bỏ lô máy đã chọn, `fill_lots_by_serial` lấy lại theo sổ seri.
+            if (int(line.lot_source or 0) == int(LotSource.AUTO)
+                    and [serial_service.serial_key(x) for x in cleaned] != [serial_service.serial_key(x) for x in old_serials.get(line_id, [])]):
+                #  Bộ seri của dòng đổi (thêm, bớt, xóa hết) thì bỏ lô máy đã chọn: còn seri thì `fill_lots_by_serial` lấy lại theo sổ
+                #  seri, hết seri thì chọn theo hạn (P1, V6). Seri không đổi thì giữ, kẻo mỗi lần lưu lại chia dòng khác đi.
                 line.lot_id, line.lot_source = None, int(LotSource.NONE)
                 if int(doc.doc_type) == int(StockDocType.TRANSFER):
                     line.to_lot_id = None

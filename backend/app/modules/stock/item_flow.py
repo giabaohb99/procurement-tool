@@ -9,7 +9,6 @@ Mỗi cột là một tuần (khoảng tới 92 ngày) hoặc một tháng: lư�
 - Phiếu hủy trừ vào đúng chiều của phiếu gốc: hủy phiếu nhập làm giảm cột nhập, không thành xuất.
 """
 from bisect import bisect_right
-from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -20,7 +19,7 @@ from app.core.stock_codes import StockOwner
 from app.core.vn_time import vn_today
 from app.modules.product.model import Product
 
-from .item_detail import _ledger_query, _parse_date
+from .item_detail import _ledger_query, _parse_date, internal_doc_ids
 from .model import StockLedger
 from .stock_matrix import ZERO, Viewer, param_int
 from .warehouse_admin import load_site
@@ -78,11 +77,7 @@ def build_item_flow(viewer: Viewer, product_code: str, params: dict) -> dict:
     rows = (base.filter(StockLedger.doc_date >= start, StockLedger.doc_date <= end)
             .with_entities(StockLedger.doc_id, StockLedger.doc_date, StockLedger.qty, StockLedger.is_transfer_leg,
                            StockLedger.is_reversal).all())
-    transfer_net: dict[int, Decimal] = defaultdict(lambda: ZERO)
-    for r in rows:
-        if r.is_transfer_leg:
-            transfer_net[r.doc_id] += Decimal(str(r.qty))
-    internal = {doc_id for doc_id, net in transfer_net.items() if net == 0}
+    internal = internal_doc_ids(rows)
     cols = spans(start, end, bucket)
     starts = [a for a, _ in cols]
     acc = [{"in": ZERO, "out": ZERO, "net": ZERO, "docs": set()} for _ in cols]

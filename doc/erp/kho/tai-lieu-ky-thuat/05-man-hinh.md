@@ -473,7 +473,8 @@ có -. Phiếu hủy trừ vào dòng của phiếu gốc, nên hủy phiếu nh
 **Bảng *Phiếu kho của mã này tại <kho>*** (`moves[]` kiểu `ItemMove`, `moves_total`). Ô lọc: Từ ngày · Đến ngày (`date_from`, `date_to`; mặc
 định đầu tháng tới hôm nay). Cột: Ngày · Số phiếu (liên kết) · Lý do (`reason`) · Kho con (`sub_label`, ví dụ *Bao bì → Lỗi*) · Nhập (`in_qty`,
 xanh, có dấu +) · Xuất (`out_qty`, đỏ, dấu −) · **Tồn sau** (`balance_qty`) · Đơn giá · Tiền nhập · Tiền xuất · Giá trị tồn sau (bốn cột tiền
-cần `stock_value.read`) · Chứng từ gốc (`source_label`, liên kết `source_url`). Dòng `internal` ghi chữ xám *nội bộ* ở hai cột tiền.
+cần `stock_value.read`) · Chứng từ gốc (`source_label`, liên kết `source_url`). Dòng `internal` ghi chữ xám *nội bộ* ở hai cột tiền:
+phiếu chuyển mà mọi dòng người xem thấy cộng lại bằng 0. Người chỉ thấy một đầu thì phiếu là nhập hoặc xuất, kể cả khi không chọn kho.
 
 **Thứ tự và phân trang của sổ (quyết định sau rà, A1 chốt 14/12/2026):** trang 1 là **50 dòng mới nhất**; trong một trang các dòng **xếp ngày
 tăng dần** (cũ ở trên, mới ở dưới) để cột *Tồn sau* đọc từ trên xuống cộng trừ ra được; dòng đầu bảng là số dư ngay trước dòng cũ nhất của

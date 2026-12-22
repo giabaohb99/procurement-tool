@@ -16,9 +16,11 @@ from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng n
 def test_tach_chu_dan_theo_moi_dau_tach_va_sinh_dai_giu_so_chu_so():
     from app.modules.stock.serial_service import split_text
 
-    serials, errors = split_text("SN-1\nSN-2, SN-3;SN-4\tSN-5  SN-6\r\n\nA0098..A0101")
-    assert serials == ["SN-1", "SN-2", "SN-3", "SN-4", "SN-5", "SN-6", "A0098", "A0099", "A0100", "A0101"]
+    serials, errors = split_text("SN-1\nSN-2, SN-3;SN-4\tSN 5, \t SN 6 \r\n\nA0098 .. A0101")
+    assert serials == ["SN-1", "SN-2", "SN-3", "SN-4", "SN 5", "SN 6", "A0098", "A0099", "A0100", "A0101"]
     assert errors == []
+    #  Không có dấu tách nào: tách theo khoảng trắng (xuống dòng ở cuối không tính).
+    assert split_text(" SN-5  SN-6 A8..A9\n") == (["SN-5", "SN-6", "A8", "A9"], [])
 
 
 @pytest.mark.parametrize("start,end,hint", [
@@ -195,8 +197,8 @@ def test_sao_chep_phieu_khong_chep_seri(db, world, client_as):  # noqa: F811
     assert _detail_serials(client, res.json()["data"]["id"]) == [[]]
 
 
-def test_dong_xuat_co_seri_may_khong_tu_chon_lo_theo_han(db, world, client_as):  # noqa: F811
-    """P1: dòng có seri thì lô lấy theo sổ seri (cụm 8), máy không chọn lô theo hạn; lô máy đã chọn trước đó bỏ đi."""
+def test_dong_xuat_seri_chua_co_trong_so_thi_chia_lo_theo_han(db, world, client_as):  # noqa: F811
+    """P1 (sửa 22/12): seri chưa có trong sổ thì máy vẫn chọn lô theo hạn như dòng không seri, lúc tạo và lúc sửa phiếu."""
     from app.modules.stock import doc_service, lot_service, posting_service
     from app.modules.stock.schema import StockDocCreate
 
@@ -212,15 +214,15 @@ def test_dong_xuat_co_seri_may_khong_tu_chon_lo_theo_han(db, world, client_as): 
     assert res.status_code == 201, res.text
     doc_id = res.json()["data"]["id"]
     lines = client.get(f"/api/stock/docs/{doc_id}").json()["data"]["lines"]
-    assert [(ln["lot_id"], ln["serial_nos"]) for ln in lines] == [(None, ["S1", "S2"]), (lot.id, [])]
+    assert [(ln["lot_id"], ln["serial_nos"]) for ln in lines] == [(lot.id, ["S1", "S2"]), (lot.id, [])]
 
-    #  Dòng máy đã chọn lô (lot_source AUTO) nhận seri thì bỏ lô máy chọn.
+    #  Dòng máy đã chọn lô (lot_source AUTO) nhận thêm seri lạ thì vẫn có lô.
     payload = [{"id": ln["id"], "product_id": ln["product_id"], "qty": str(ln["qty"])} for ln in lines]
     payload[1]["serial_nos"] = ["S3"]
     res = client.patch(f"/api/stock/docs/{doc_id}", json={"lines": payload})
     assert res.status_code == 200, res.text
     lines = client.get(f"/api/stock/docs/{doc_id}").json()["data"]["lines"]
-    assert [(ln["lot_id"], ln["serial_nos"]) for ln in lines] == [(None, ["S1", "S2"]), (None, ["S3"])]
+    assert [(ln["lot_id"], ln["serial_nos"]) for ln in lines] == [(lot.id, ["S1", "S2"]), (lot.id, ["S3"])]
 
 
 # ── Seri ở lần nhận ĐMH ──────────────────────────────────────────────────────────────────────────────
@@ -361,7 +363,7 @@ def test_tach_seri_can_quyen_xem_phieu_kho_hoac_ghi_lan_nhan(db, world, client_a
 
 def test_tach_seri_bao_trung_va_dai_so_va_loi(db, world, client_as):  # noqa: F811
     _, chai, _, client = _world(db, world, client_as)
-    res = client.post("/api/stock/serials/parse", json={"product_id": chai.id, "text": "B1, B2\nB1 C3..C1",
+    res = client.post("/api/stock/serials/parse", json={"product_id": chai.id, "text": "B1, B2\nB1, C3..C1",
                                                         "range_from": "D08", "range_to": "D10"})
     assert res.status_code == 200, res.text
     data = res.json()["data"]
@@ -415,3 +417,13 @@ def test_ten_cho_dung_theo_kho_vat_ly_va_ngan(db):
     db.commit()
     assert location_names(db, [usable.id, defect.id, alone.id, None]) == {
         usable.id: "Kho Hà Nội", defect.id: "Kho Hà Nội, Hàng lỗi", alone.id: "Kho lẻ"}
+
+
+def test_ky_tu_an_bi_cat_o_moi_duong_vao():
+    """V3: khoảng trắng rộng 0, dấu BOM không thấy bằng mắt; để lại thì MySQL coi hai dạng là một số và đụng khóa duy nhất."""
+    from app.modules.stock.serial_service import clean_line_serials, normalize_serial, serial_key, split_text
+
+    assert normalize_serial("\ufeff SN\u200b-1 \u200b") == "SN-1"
+    assert serial_key("SN-1\u200b") == serial_key("sn-1")
+    assert clean_line_serials(["SN-1", "SN-1\u200b", "\u200b"], "Dòng 1") == ["SN-1"]
+    assert split_text("SN-1\u200b, \u200b,SN-2..\u200bSN-3") == (["SN-1", "SN-2", "SN-3"], [])

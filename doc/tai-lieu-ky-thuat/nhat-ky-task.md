@@ -113,6 +113,107 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## S-XN | bao-CR-810 kho: hộp Xác nhận phiếu kho ghi lô, hạn dùng và số seri của từng dòng (S-XN)
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Khi máy tách một mã ra nhiều lô, hộp Xác nhận phiếu kho có nhiều dòng giống hệt nhau, thủ kho không biết sửa Thực xuất ở dòng nào. Nay dưới tên hàng có một dòng nhỏ ghi số lô hoặc Không lô, hạn dùng nếu có, và số seri nếu dòng có seri. Áp cho phiếu xuất, chuyển và nhập. Phiếu không dòng nào có lô, có seri thì hộp giữ như cũ.
+
+Mã nguồn: `utils/confirm-line-note.ts`, `components/stock-confirm-dialog.tsx`, `pages/stock-doc-detail-page.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: bài kiểm phân hệ Kho đạt; dựng thử hộp với số lô dài ở 1440 và 1024, không tràn. Chưa xem trên dev.
+
+---
+
+## V5-W1 | bao-CR-810 seri: hủy lần nhận hiện câu nhắc của máy chủ, tách chữ dán đúng luật mới (V5, W1)
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hủy một lần nhận hàng mà seri của lần đó đã đi tiếp bằng phiếu khác thì màn Nhận hàng nay hiện câu nhắc của máy chủ, như màn Phiếu kho. Hộp dán seri khi không gọi được máy chủ tách chữ theo cùng luật với máy chủ: có phẩy, chấm phẩy, tab hay xuống dòng thì chỉ tách theo các dấu đó, nên số seri có khoảng trắng không bị cắt đôi; không có dấu nào mới tách theo khoảng trắng.
+
+Mã nguồn: `pages/receiving-detail-page.tsx`, `api/receiving-api.ts`, `utils/serial-input.ts`, `components/serial-input-dialog.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: bài kiểm phân hệ Kho đạt. Chưa xem trên dev.
+
+---
+
+## LOC-KHO-1 | bao-CR-810 kho: ô lọc Kho chỉ còn kho vật lý, gõ tìm được, dùng chung một thành phần
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Ô lọc Kho ở Báo cáo kho, Số seri, Kho tổng và Tồn kho trước đây đổ cả ngăn lẫn kho vật lý (hơn một trăm dòng, bốn dòng trùng tên) và không gõ tìm được. Nay mỗi kho vật lý một dòng, chia nhóm theo loại kho như ô Kho trên phiếu, tìm được theo tên, mã và tên cũ. Chọn kho vật lý là gồm mọi ngăn bên dưới, máy chủ gộp. Kho ngừng dùng đứng nhóm cuối để tra chuyện cũ. Đường dẫn cũ đang giữ một ngăn vẫn mở được và ghi rõ tên ngăn. Kho tổng chỉ còn ở báo cáo bắt buộc chọn kho (KB13).
+
+Mã nguồn: `utils/site-filter.ts`, `components/site-filter-select.tsx`, `components/stock-report-filter-bar.tsx`, `components/stock-matrix-filter-bar.tsx` trong `frontend-v2/src/modules/inventory`.
+Kiểm: tsc 0 lỗi, eslint 0 lỗi, bài kiểm phân hệ Kho đạt. Chưa xem trên dev.
+Còn lại: màn Phiếu kho và Nhận hàng chờ máy chủ gộp ngăn theo kho vật lý.
+
+---
+
+## bao-CR-810-m2-chuyen-mot-dau | Kho: Tiền trong kỳ đúng cho người chỉ được xem một kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa lỗi M2 trong biên bản rà mã lô cụm A, B (mục 18). Người chỉ được xem một kho mà có quyền xem giá trị, mở chi tiết mã và không chọn kho, thì hàng chuyển sang kho khác không vào *Xuất ra*, nên giá trị cuối kỳ sai: nhập 200 giá 10, chuyển đi 80 thì ghi 2.000, đúng là 1.200. Nay phiếu chuyển chỉ là nội bộ khi mọi dòng người xem thấy cộng lại bằng 0, cùng một luật với biểu đồ *Hàng vào ra*. Người xem được cả hai đầu không thấy gì đổi. Bài hướng dẫn thêm câu về hủy phiếu nhập khi các lần nhập khác giá.
+Mã nguồn: `backend/app/modules/stock/item_detail.py`, `item_flow.py`, `test/backend/test_kho_ra_tien_trong_ky_vong_2_cr810.py`, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/tai-lieu-ky-thuat/api.md`, `05-man-hinh.md`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`
+Kiểm: pytest chín tệp liên quan 144 bài đạt, gồm bài M2 trước đây đánh dấu chờ sửa; ruff sạch; kiem_tai_lieu 0 lỗi mới.
+Deploy: chưa lên dev; dựng xong cần chạy lại seed HDSD Kho và nạp lại chỉ mục Trợ lý AI.
+
+---
+
+## bao-CR-810-bao-cao-chon-phan-loai | Báo cáo kho: ô Phân loại hàng thành ô chọn
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Ô lọc **Phân loại hàng** ở các báo cáo kho trước đây phải gõ chữ, sai một chữ là bảng trống. Nay là ô chọn, cùng danh sách với màn Kho tổng và Tồn kho, tự thu hẹp theo **Loại mã** nếu báo cáo có ô đó. Đường dẫn đã lưu vẫn mở được. Người không có quyền xem danh mục phân loại thì vẫn gõ chữ như cũ. Áp cho bảy báo cáo: KB02, KB03, KB05, KB06, KB07, KB15, KB16.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-report-filter-bar.tsx`, `frontend-v2/src/modules/inventory/utils/item-role.ts`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest 48 tệp, 624 bài đạt.
+
+---
+
+## bao-CR-810-in-vua-kho-giay | In phiếu kho: không tràn lề, không cắt đôi dòng và ô ký
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Bản in phiếu kho nhiều cột còn lấn lề phải, tờ nhập của bộ hai tờ có in giá chạy tới mép giấy. Nay bảng từ 12 cột trở lên in chữ nhỏ hơn, có lô hay không cũng vậy; bảng ít cột hơn giữ cỡ chữ cũ. Khi sang trang, dòng hàng không còn bị cắt đôi, tên người ký luôn đi cùng ô ký.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/print/apply-stock-print-mode.ts`, `stock-print-sheet.tsx`, `frontend-v2/src/modules/inventory/pages/stock-doc-print-page.tsx`
+Kiểm: in thử 54 tờ ra A4 dọc bằng Chrome với dữ liệu giả, đủ tám mẫu, gồm 24 trường hợp của biên bản rà mục 19: không tờ nào tràn lề, cắt dòng, tách ô ký hay có trang trắng. tsc 0 lỗi; eslint 0 lỗi; vitest 48 tệp, 624 bài đạt.
+
+---
+
+## bao-CR-810-loc-kho-vat-ly | Lọc theo kho vật lý gồm mọi ngăn bên dưới
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Màn hình sắp chỉ cho chọn kho vật lý, trong khi phiếu lưu ở ngăn, nên lọc theo kho vật lý sẽ mất gần hết phiếu. Nay danh sách Phiếu kho và thẻ Phiếu kho ở chi tiết kho lọc theo kho vật lý thì ra phiếu của mọi ngăn bên dưới, kể cả phiếu chuyển có kho đến là ngăn của kho đó. Đường dẫn cũ gửi một ngăn vẫn chỉ ra phiếu của ngăn đó. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/controller.py; test/backend/test_loc_kho_vat_ly_cr810.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
+
+---
+
+## bao-CR-810-seri-sua-sau-ra | Seri: sửa tám điểm sau khi rà máy chủ cụm 8, 9
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa theo biên bản `261221-ra-ma-lo-cum-a-b.md` mục 16, 17. (V1) Ghi một seri không còn làm phiếu đủ tồn bị chặn: mỗi lô chỉ lấy đúng số seri của nó, phần còn lại chia theo hạn. (V2) Sửa số nhận rồi hủy phiếu xuất thì seri về *Trong kho*, trước đây về *Chưa nhập*. (V3) Bỏ ký tự ẩn khi chép từ web, trước đây xác nhận báo 409 mãi. (V4) *Thực xuất* giảm xuống dưới số seri thì nhắc. (V5) Hủy lần nhận và hủy cả nhóm phiếu trả cảnh báo seri đã đi tiếp. (V6) Xóa hết seri thì máy chọn lại lô theo hạn. (W1) Chữ dán có dấu phẩy thì giữ khoảng trắng trong số seri. (W2) Ô seri dạng số quá 15 chữ số thì cả dòng không nạp, kèm cách sửa tệp. Kèm hạn dùng của lô ở dữ liệu trang in. Thêm cùng ngày: dòng mà không số seri nào có trong sổ thì máy chia lô theo hạn và chỉ nhắc, trước đây để trống lô nên có thể bị chặn dù kho còn hàng. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/lot_service.py, serial_service.py, serial_posting.py, posting_service.py, doc_service.py, opening_import.py, print_service.py; backend/app/modules/goods_receipt/receiving_service.py; backend/scripts/import_stock_opening.py.
+Commit: đẩy erp-v2 ngày 22/12/2026.
+
+---
+
 ## bao-CR-810-in-lo-han-dung | In phiếu kho: thêm số lô và hạn dùng
 - status: xong
 - date: 2026-12-22
@@ -366,7 +467,8 @@ Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest inventory 81 tệp, 1092 bài đạt
 - tag: Kho
 
 Ba việc nối tiếp cụm D giao diện lô. Màn **Sản phẩm** có ô **Số ngày hạn dùng** (để trống là hàng không có hạn, gửi rỗng thì xóa số cũ); khi ghi lần nhận, máy tính hạn dùng bằng ngày sản xuất cộng số ngày này. Trung tâm trợ giúp có bài mới **Kho — Ô Lô trên dòng phiếu, hộp Chi tiết lô và hạn dùng**, đặt cuối phần Kho để không đánh số lại các mục cũ: máy chọn lô hạn gần trước và nhãn *máy chọn*, cách đổi lô hay chọn **Không lô**, dòng cần hai lô được tách hai dòng, chia lại lúc xác nhận, tạo lô mới ở phiếu nhập, dòng chỉ xem, hộp **Chi tiết lô** mở từ KB05, cột **Hạn dùng** chữ cam và đỏ, ô Số ngày hạn dùng; trang đầu, bài Dòng hàng và dòng KB05 có liên kết sang. Tài liệu chức năng 09 lên bản 0.2 với mục 18 khớp bài. Sáu ảnh dev khổ 1440 và 1024 bằng dữ liệu DEMO, không lưu phiếu nào: ô Lô của dòng phiếu xuất (Còn N, Không lô), phiếu nhập gõ số lô mới (nút Tạo lô), hộp Chi tiết lô ở KB05. Cột Mã hàng ghim che một phần ô Lô khi bảng cuộn ngang ở khổ 1024 là cách bảng dòng dùng chung vẫn chạy, đã chốt không sửa.
-Còn lại: ảnh cột Hạn dùng ở bảng tồn kho con, chờ Agent 5 chỉ chỗ hiện và dữ liệu lô có hạn dùng trên dev.
+Ngày 22/12 hai lô DEMO-L01 và DEMO-L02 của NAP0070 trên dev được ghi hạn dùng 10/01/2027 và 15/12/2026, giữ lại để kiểm cảnh báo hạn; DEMO-L03 để trống để so. Bài ô Lô có ảnh hộp chọn lô: lô sắp hết hạn đứng đầu, lô đã hết hạn đứng cuối. Script nạp bài Kho nay tải được ảnh trong bài lên kho tệp. Cột **Hạn dùng** ở bảng tồn của ngăn bị cắt mất số ngày, nay rộng đủ cho câu dài nhất *(hết hạn hôm nay)*; các chỗ khác hiện hạn dùng đã soát, không bị cắt.
+Còn lại: ảnh cột Hạn dùng ở bảng tồn kho con, chụp lại sau khi dev có bản nới cột.
 Mã nguồn: `frontend-v2/src/modules/production/config/product-crud.tsx` và bài kiểm cùng tên, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/kho/du-lieu/261221-lo-cum-d/`, `doc/erp/kho/README.md`
 Commit: 3119dfd19 (merge 16c7db03f), e41f9567c (merge 5f2d98e2c)
 Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest production và shared/crud đạt (3 bài quá giờ khi máy bận, chạy riêng đạt); seed HDSD chạy thử 19 bài, tiêu đề không trùng; kiem_tai_lieu 0 lỗi mới.
@@ -25779,3 +25881,15 @@ Kiểm: bài máy chủ có sẵn 21 đạt; bài rà 2 đạt, 1 xfail; giao di
 - Còn chờ: bấm thử trên trình duyệt; cảnh báo khi hủy lần nhận hàng.
 Mã nguồn: frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: giao diện 371 bài thành phần, 791 bài màn, tiện ích và hook đạt; hai ca mới đạt; typecheck 0, eslint 0 lỗi.
+
+## bao-CR-810-ra-ban-in-lo | Rà bản in phiếu kho có số lô, hạn dùng
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà cea41b1d5: cột Số lô, Hạn dùng, không lộ giá, không tràn khổ A4. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 19.
+- Đạt: mẫu 6, 7 giữ cột Số lô khi trống; mẫu khác không có lô in như trước; người không được xem giá không nhận số tiền nào; không in seri.
+- Cần sửa: P1 máy chủ chưa gửi hạn dùng nên chưa in ra được; P2 tờ 12 cột lấn lề phải, tờ nhập của bộ hai tờ chạy tới mép giấy; P3 dòng và ô ký bị cắt đôi khi sang trang.
+- Đã thử cách sửa P2, P3 trên bản in thử: hết lấn lề, hết cắt đôi.
+Mã nguồn: test/backend/test_kho_ra_ban_in_lo_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: in thử 24 trường hợp ra PDF A4 bằng Chrome; bài máy chủ 20 đạt, 1 xfail; bài giao diện bản in 54 đạt.

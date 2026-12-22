@@ -173,7 +173,8 @@ class _Catalog:
         self.units = names(Unit, {ln.unit_id for ln in lines})
         self.brands = names(ProductBrand, {b for ln in lines for b in (ln.brand_id, ln.to_brand_id)})
         lot_ids = {ln.lot_id for ln in lines if ln.lot_id}
-        self.lots = ({i: (no, mfg) for i, no, mfg in db.query(StockLot.id, StockLot.lot_no, StockLot.mfg_date)
+        self.lots = ({i: (no, mfg, exp) for i, no, mfg, exp in
+                      db.query(StockLot.id, StockLot.lot_no, StockLot.mfg_date, StockLot.exp_date)
                       .filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else {})
 
     def brand_label(self, ln: StockDocLine) -> str:
@@ -226,7 +227,7 @@ def _sign_generic(row: dict, ln: StockDocLine, doc: StockDoc) -> None:
 
 
 def _line(cat: _Catalog, ln: StockDocLine, no: int, doc: StockDoc, *, draft: bool) -> dict:
-    lot_no, mfg = cat.lots.get(ln.lot_id, ("", None))
+    lot_no, mfg, exp = cat.lots.get(ln.lot_id, ("", None, None))
     qty = _dec(ln.qty)
     return {
         "no": no, "product_code": ln.product_code or "", "product_name": cat.products.get(ln.product_id, ""),
@@ -235,7 +236,7 @@ def _line(cat: _Catalog, ln: StockDocLine, no: int, doc: StockDoc, *, draft: boo
         "to_condition_label": STOCK_CONDITION_LABELS.get(int(ln.to_condition or 0), "") if ln.to_condition else "",
         "qty_requested": ln.qty_requested if ln.qty_requested is not None else qty,
         "qty": None if draft else qty,                     # phiếu nháp: cột thực để trống viết tay
-        "pack_qty": ln.pack_qty, "lot_no": lot_no or "", "mfg_date": mfg,
+        "pack_qty": ln.pack_qty, "lot_no": lot_no or "", "mfg_date": mfg, "exp_date": exp,
         "unit_cost": ln.unit_cost, "amount": ln.amount, "sale_price": ln.sale_price,
         "sale_amount": _sale_amount(ln),
         "request_date": doc.doc_date,                  # mẫu 5: phiếu đề nghị là tờ yêu cầu, dòng không có ngày riêng

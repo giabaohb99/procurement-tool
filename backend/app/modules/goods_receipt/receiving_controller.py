@@ -94,7 +94,8 @@ def cancel_receipt(doc_id: int, data: ReasonIn, db: Session = Depends(get_db), u
     Thủ kho tự hủy được lần nhận mình ghi (phiếu mã 2 miễn luật người hủy khác người lập). 404: không phải lần nhận theo ĐMH. 400:
     phiếu chưa xác nhận hoặc đã hủy, kho không được giao, tồn sẽ âm, tháng đã chốt.
     """
-    return success(service.cancel_receipt(db, user, doc_id, data.reason), "Đã hủy lần nhận")
+    result = service.cancel_receipt(db, user, doc_id, data.reason)
+    return success(result, "Đã hủy lần nhận" + (". " + ". ".join(result["warnings"]) if result["warnings"] else ""))
 
 
 @router.post("/receipts/{doc_id}/correct")

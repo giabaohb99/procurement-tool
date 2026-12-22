@@ -18,12 +18,14 @@ import type { Warehouse } from '../types/warehouse'
 
 type SiteWarehouse = Pick<Warehouse, 'id' | 'name' | 'code' | 'level' | 'parent_id' | 'warehouse_type'> & { alias?: string | null }
 
-/** Thứ tự và màu nhóm của ô Kho (bản phác khung 2): Nhà máy, Nơi gia công, Thương mại, Kho cảng, rồi Chưa phân loại. */
+/** Thứ tự và màu nhóm của ô Kho (bản phác khung 2): Nhà máy, Nơi gia công, Thương mại, Kho cảng, rồi Chưa phân loại.
+ * Đang vận chuyển chỉ có ở ô lọc (`site-filter.ts`), phiếu không chọn được. */
 const SITE_GROUPS: readonly { type: number; tone: SearchSelectGroupTone }[] = [
   { type: WAREHOUSE_TYPE_CODE.COMPANY, tone: 'sky' },
   { type: WAREHOUSE_TYPE_CODE.PROCESSOR, tone: 'emerald' },
   { type: WAREHOUSE_TYPE_CODE.TRADING, tone: 'amber' },
   { type: WAREHOUSE_TYPE_CODE.PORT, tone: 'violet' },
+  { type: WAREHOUSE_TYPE_CODE.TRANSIT, tone: 'slate' },
   { type: WAREHOUSE_TYPE_CODE.UNSET, tone: 'slate' },
 ]
 

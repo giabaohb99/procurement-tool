@@ -892,6 +892,7 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
              .with_for_update().populate_existing().all())
     original = _original_rows(db, doc, lock=True)
     is_reversal = original is not None
+    on_doc = {line.id: _dec(line.qty) for line in lines} if actual_qty else {}
     if actual_qty:
         #  Ô *Thực xuất* (luật 37, G19): ghi TRONG hàm xác nhận, sau khi khóa dòng; bị chặn thì lùi cùng giao dịch.
         actual_errors = _actual_qty_issues(db, doc, lines, actual_qty)
@@ -926,7 +927,7 @@ def _post_once(db: Session, doc_id: int, actor_id: int, acknowledged: bool, enfo
     serials = serial_posting.SerialPlan()
     if not is_reversal and doc.company_id:
         try:
-            serials = serial_posting.prepare(db, doc, lines, actor_id, lock=True)
+            serials = serial_posting.prepare(db, doc, lines, actor_id, lock=True, on_doc=on_doc)
         except IntegrityError:
             raise _Retry() from None
     #  Bước 3 đến 5.
@@ -1111,17 +1112,20 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
     if why:
         db.rollback()
         raise HTTPException(400, why)
+    group_warnings: list[Issue] = []
     if cascade_group and int(origin.doc_type) == int(StockDocType.RECEIPT):
         #  Plan 261216 mục 7 điểm 7: phiếu nhập tách theo kho con hủy CẢ NHÓM trong cùng giao dịch (mọi lối hủy đi qua đây). Một
         #  phiếu không hủy được thì cả giao dịch lùi, cả nhóm giữ nguyên.
         from .receipt_split_service import posted_group_member_ids
 
         label = origin.doc_no or origin.code
+        #  Cảnh báo của phiếu con (seri đã đi tiếp) trả chung với phiếu được bấm (rà cụm 8, V5).
         for member_id in posted_group_member_ids(db, origin):
             result = _cancel_once(db, member_id, actor_id, f"Hủy cả nhóm theo phiếu {label}: {reason_text}"[:255], on_date,
                                   allow_auto, cascade_group=False)
             if not result.posted:
                 return result
+            group_warnings += result.warnings
     if int(origin.doc_type) == int(StockDocType.RECEIPT):
         #  bao-CR-810 D19: hủy phiếu nhập thì hủy luôn các phiếu điều chỉnh giá trị máy lập theo giá ĐMH trỏ vào nó, cùng giao
         #  dịch, mới nhất trước. Một phiếu không hủy được thì cả giao dịch lùi, phiếu nhập giữ nguyên.
@@ -1154,6 +1158,7 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
         return result
     origin.updated_by = actor_id
     db.flush()
+    result.warnings = result.warnings + group_warnings
     return result
 
 

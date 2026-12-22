@@ -464,6 +464,7 @@ class PrintLineOut(BaseModel):
     pack_qty: Decimal | None = None
     lot_no: str = ""
     mfg_date: date | None = None
+    exp_date: date | None = None        # hạn dùng của lô; dòng không lô thì trống
     unit_cost: Decimal | None = None
     amount: Decimal | None = None
     sale_price: Decimal | None = None       # mẫu 5; null khi không in giá, như ô tiền

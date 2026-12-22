@@ -216,6 +216,53 @@ def _split(db: Session, line: StockDocLine, parts: list[tuple[int | None, Decima
     return out
 
 
+class _LotStock:
+    """Số còn từng lô ở ngăn đi của phiếu, trừ dần theo phần các dòng đã giữ. Dùng chung cho cách chia theo hạn và theo seri."""
+
+    def __init__(self, db: Session, doc: StockDoc, lines: list[StockDocLine], skip: list[StockDocLine]):
+        self.db, self.doc = db, doc
+        self._used: dict[tuple, Decimal] = {}
+        self._rows: dict[tuple, list[StockBalance]] = {}
+        skipped = {ln.id for ln in skip}
+        #  Hàng dòng khác của phiếu đã giữ (người chọn, hoặc máy chọn ở lần lưu trước) trừ trước.
+        for ln in lines:
+            if ln.id not in skipped and _is_outbound(doc, ln) and ln.book_qty is None:
+                self.hold(_key(doc, ln), ln.lot_id, abs(Decimal(ln.qty or 0)))
+
+    def hold(self, key: tuple, lot_id: int | None, qty: Decimal) -> None:
+        slot = key + (lot_id,)
+        self._used[slot] = self._used.get(slot, ZERO) + qty
+
+    def ordered(self, key: tuple) -> list[StockBalance]:
+        """Dòng tồn còn hàng theo thứ tự máy lấy (`lot_pick_order`)."""
+        if key not in self._rows:
+            rows = _balances(self.db, self.doc, key)
+            lot_ids = {r.lot_id for r in rows if r.lot_id}
+            lots = {lot.id: lot for lot in self.db.query(StockLot).filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else {}
+            self._rows[key] = lot_pick_order(rows, lots, self.doc.doc_date)
+        return self._rows[key]
+
+    def free(self, key: tuple, lot_id: int | None) -> Decimal:
+        """Số còn của lô sau khi trừ phần đã giữ; giữ quá thì ra số âm."""
+        have = sum((Decimal(r.qty) for r in self.ordered(key) if r.lot_id == lot_id), ZERO)
+        return have - self._used.get(key + (lot_id,), ZERO)
+
+    def take(self, key: tuple, need: Decimal) -> tuple[list[tuple[int | None, Decimal]], Decimal]:
+        """Lấy `need` lần lượt theo thứ tự hạn và giữ luôn phần đã lấy. Trả (các phần, số còn thiếu)."""
+        parts: list[tuple[int | None, Decimal]] = []
+        for row in self.ordered(key):
+            if need <= 0:
+                break
+            free = self.free(key, row.lot_id)
+            if free <= 0:
+                continue
+            part = min(free, need)
+            parts.append((row.lot_id, part))
+            self.hold(key, row.lot_id, part)
+            need -= part
+        return parts, need
+
+
 def fill_lots_by_expiry(db: Session, doc: StockDoc) -> None:
     """Dòng giảm tồn chưa ai chọn lô thì máy lấy lô hạn gần nhất, cần nhiều lô thì tách dòng (08 mục 4.1). Không commit.
 
@@ -223,120 +270,126 @@ def fill_lots_by_expiry(db: Session, doc: StockDoc) -> None:
     """
     if int(doc.status) != int(StockDocStatus.DRAFT) or doc.is_auto or not doc.company_id:
         return
-    lines = (db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id)
-             .order_by(StockDocLine.line_no, StockDocLine.id).all())
+    lines = _doc_lines(db, doc.id)
     _take_ref_lots(db, lines)
-    #  P1 hợp đồng seri: dòng có seri lấy lô theo sổ seri, máy không chọn theo hạn. Làm trước để số đã giữ trừ khỏi lô.
+    #  P1 hợp đồng seri: dòng có seri lấy lô theo sổ seri. Làm trước để số đã giữ trừ khỏi lô.
     if fill_lots_by_serial(db, doc, lines):
-        lines = (db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id)
-                 .order_by(StockDocLine.line_no, StockDocLine.id).all())
+        lines = _doc_lines(db, doc.id)
     with_serials = serial_service.line_ids_with_serials(db, [ln.id for ln in lines])
     candidates = [ln for ln in lines if ln.id not in with_serials and _is_candidate(doc, ln)]
     if not candidates:
         return
-    on_date = doc.doc_date
-    #  Hàng dòng khác của phiếu đã giữ (người chọn, hoặc máy chọn ở lần lưu trước) trừ trước.
-    used: dict[tuple, Decimal] = {}
-    for ln in lines:
-        if ln in candidates or not _is_outbound(doc, ln) or ln.book_qty is not None:
-            continue
-        slot = _key(doc, ln) + (ln.lot_id,)
-        used[slot] = used.get(slot, ZERO) + abs(Decimal(ln.qty or 0))
+    stock = _LotStock(db, doc, lines, candidates)
     added: dict[int, list[StockDocLine]] = {}
-    cache: dict[tuple, tuple[list[StockBalance], dict[int, StockLot]]] = {}
     for line in candidates:
         key = _key(doc, line)
-        if key not in cache:
-            rows = _balances(db, doc, key)
-            lot_ids = {r.lot_id for r in rows if r.lot_id}
-            lots = {lot.id: lot for lot in db.query(StockLot).filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else {}
-            cache[key] = (lot_pick_order(rows, lots, on_date), lots)
-        ordered, _ = cache[key]
+        ordered = stock.ordered(key)
         if not any(r.lot_id for r in ordered):
             continue                       # ngăn không có lô nào của mã: dòng giữ không lô như trước
-        sign = -1 if Decimal(line.qty) < 0 else 1
-        need = abs(Decimal(line.qty))
-        parts: list[tuple[int | None, Decimal]] = []
-        for row in ordered:
-            if need <= 0:
-                break
-            slot = key + (row.lot_id,)
-            free = Decimal(row.qty) - used.get(slot, ZERO)
-            if free <= 0:
-                continue
-            take = min(free, need)
-            parts.append((row.lot_id, take))
-            used[slot] = used.get(slot, ZERO) + take
-            need -= take
-        if need > 0:
-            if parts:
-                lot_id, take = parts[-1]
-                parts[-1] = (lot_id, take + need)
-            else:
-                parts.append((ordered[0].lot_id, need))     # mọi lô đã bị dòng khác giữ hết: luật 7 báo thiếu
-            slot = key + (parts[-1][0],)
-            used[slot] = used.get(slot, ZERO) + need
-        added[line.id] = _split(db, line, parts, sign, int(doc.doc_type) == int(StockDocType.TRANSFER))
+        parts, short = stock.take(key, abs(Decimal(line.qty)))
+        if short > 0:
+            #  Thiếu hàng: dồn vào lô cuối (mọi lô đã bị dòng khác giữ hết thì lô đầu), luật 7 báo thiếu.
+            lot_id, take = parts.pop() if parts else (ordered[0].lot_id, ZERO)
+            parts.append((lot_id, take + short))
+            stock.hold(key, lot_id, short)
+        added[line.id] = _split(db, line, parts, -1 if Decimal(line.qty) < 0 else 1, int(doc.doc_type) == int(StockDocType.TRANSFER))
     _renumber(db, lines, added)
 
 
-def fill_lots_by_serial(db: Session, doc: StockDoc, lines: list[StockDocLine]) -> bool:
-    """P1 (hợp đồng seri mục 8.3): dòng giảm tồn có seri lấy lô theo sổ seri; seri thuộc nhiều lô thì tách dòng theo lô. Trả True khi
-    có đổi. Không commit.
+def _doc_lines(db: Session, doc_id: int) -> list[StockDocLine]:
+    return (db.query(StockDocLine).filter(StockDocLine.doc_id == doc_id)
+            .order_by(StockDocLine.line_no, StockDocLine.id).all())
 
-    - Chỉ tính seri đang trong kho ở đúng pháp nhân, kho vật lý của phiếu. Seri khác (chưa có trong sổ, ở nơi khác) đi theo lô có
-      nhiều seri nhất; không seri nào biết lô thì dòng để không lô cho người chọn.
-    - Mỗi lô lấy số lượng bằng số seri của lô; phần không có seri dồn vào lô nhiều seri nhất. Số seri nhiều hơn số lượng thì máy không
-      đoán được cách chia: để không lô, ghi chú lúc lưu.
-    - Người đã chọn lô (kể cả *Không lô*) thì không đụng.
+
+def fill_lots_by_serial(db: Session, doc: StockDoc, lines: list[StockDocLine]) -> bool:
+    """P1 (hợp đồng seri mục 8.3, 8.8): dòng giảm tồn có seri lấy lô theo sổ seri. Trả True khi có đổi. Không commit.
+
+    - Chỉ tính seri đang trong kho ở đúng pháp nhân, kho vật lý của phiếu. Mỗi lô lấy đúng SỐ SERI thuộc lô đó (seri không lô thì lấy
+      phần không lô); phần còn lại của dòng máy chia theo hạn như dòng không seri, nên ghi thêm seri không làm phiếu đủ tồn bị chặn (V1).
+      Hai phần rơi vào cùng một lô thì gộp một dòng.
+    - Seri khác (chưa có trong sổ, ở nơi khác) đi theo lô có nhiều seri nhất, không chiếm số lượng. Không seri nào biết lô thì cả
+      dòng chia theo hạn, seri nằm ở phần đầu (A1 chốt 22/12: seri là tùy chọn, seri lạ không được làm luật 7 chặn khi kho còn hàng).
+    - Seri thuộc nhiều lô mà nhiều hơn số lượng thì máy không đoán được cách chia: để không lô, ghi chú lúc lưu.
+    - Dòng máy đã chọn lô mà lô vẫn đúng sổ seri và còn đủ hàng thì giữ. Người đã chọn lô (kể cả *Không lô*) thì không đụng.
     """
     is_transfer = int(doc.doc_type) == int(StockDocType.TRANSFER)
     auto, none = int(LotSource.AUTO), int(LotSource.NONE)
     targets = [ln for ln in lines if _is_outbound(doc, ln) and ln.book_qty is None and ln.ref_line_id is None and Decimal(ln.qty or 0)
                and (int(ln.lot_source or 0) == auto or _is_candidate(doc, ln))]
     serials = serial_service.serials_by_line(db, [ln.id for ln in targets])
+    targets = [ln for ln in targets if serials.get(ln.id)]
+    if not targets:
+        return False
+    groups_of = {ln.id: _serial_lots(db, doc, ln, serials[ln.id]) for ln in targets}
+    everything = _LotStock(db, doc, lines, [])
+    todo = [ln for ln in targets if not (int(ln.lot_source or 0) == auto and set(groups_of[ln.id]) <= {ln.lot_id}
+                                         and everything.free(_key(doc, ln), ln.lot_id) >= 0)]
+    if not todo:
+        return False
+    stock = _LotStock(db, doc, lines, todo)
+    unclear = {ln.id for ln in todo if len(groups_of[ln.id]) > 1
+               and sum(map(len, groups_of[ln.id].values())) > abs(Decimal(ln.qty))}
+    fixed_of = {ln.id: {} if ln.id in unclear else _fixed_parts(stock, _key(doc, ln), groups_of[ln.id], abs(Decimal(ln.qty)))
+                for ln in todo}
     changed = False
     added: dict[int, list[StockDocLine]] = {}
-    for line in targets:
-        mine = serials.get(line.id)
-        if not mine:
-            continue
-        known = serial_service.lots_in_ledger(db, doc, line.product_id, mine)
-        groups: dict[int | None, list[str]] = {}
-        for serial in mine:
-            key = serial_service.serial_key(serial)
-            if key in known:
-                groups.setdefault(known[key], []).append(serial)
-        need = abs(Decimal(line.qty))
-        if len(groups) > 1 and len(mine) > need:
+    for line in todo:
+        mine, groups, fixed = serials[line.id], groups_of[line.id], fixed_of[line.id]
+        key, need = _key(doc, line), abs(Decimal(line.qty))
+        if line.id in unclear:
             serial_service.add_save_warning(doc, f"Dòng {line.line_no}: số seri thuộc nhiều lô và nhiều hơn số lượng, "
                                                  "chọn lô cho dòng này")
-            groups = {}
-        if len(groups) > 1:
-            main = max(groups, key=lambda lot_id: len(groups[lot_id]))
-            taken = {s for lot_id, part in groups.items() if lot_id != main for s in part}
-            groups[main] = [s for s in mine if s not in taken]
-            parts = [(lot_id, Decimal(len(part))) for lot_id, part in groups.items()]
-            rest = need - sum((take for _, take in parts), ZERO)
-            parts = [(lot_id, take + rest if lot_id == main else take) for lot_id, take in parts]
-            new = _split(db, line, parts, -1 if Decimal(line.qty) < 0 else 1, is_transfer)
+            main, parts = None, {None: need}
+            stock.hold(key, None, need)
+        else:
+            taken, short = stock.take(key, need - sum(fixed.values(), ZERO))
+            parts = dict(fixed)
+            for lot_id, qty in taken:
+                parts[lot_id] = parts.get(lot_id, ZERO) + qty
+            #  Dòng chính nhận cả seri chưa rõ lô và phần thiếu hàng (luật 7 báo): lô có nhiều seri nhất, không có thì lô lấy đầu tiên.
+            ordered = stock.ordered(key)
+            main = (max(fixed, key=lambda lot_id: len(groups[lot_id])) if fixed
+                    else next(iter(parts), ordered[0].lot_id if ordered else None))
+            parts[main] = parts.get(main, ZERO) + short
+            stock.hold(key, main, short)
+        before = (line.lot_id, abs(Decimal(line.qty)))
+        new = _split(db, line, list(parts.items()), -1 if Decimal(line.qty) < 0 else 1, is_transfer)
+        if new:
             db.flush()
-            for target, lot_id in zip([line, *new], groups):
-                serial_service.save_line_serials(db, target, groups[lot_id], line.updated_by or 0)
+            elsewhere = {serial for lot_id in fixed if lot_id != main for serial in groups[lot_id]}
+            for target, lot_id in zip([line, *new], parts):
+                own = [s for s in mine if s not in elsewhere] if lot_id == main else groups.get(lot_id, []) if lot_id in fixed else []
+                serial_service.save_line_serials(db, target, own, line.updated_by or 0)
             added[line.id] = new
-            changed = True
-            continue
-        lot_id = next(iter(groups), None)
-        source = auto if lot_id is not None else none
-        if line.lot_id != lot_id or int(line.lot_source or 0) != source:
-            changed = changed or line.lot_id != lot_id
-            line.lot_id, line.lot_source = lot_id, source
-            if is_transfer:
-                line.to_lot_id = lot_id
+        elif line.lot_id is None:
+            line.lot_source = none
+        changed = changed or bool(new) or before != (line.lot_id, need)
     if added:
         _renumber(db, lines, added)
     db.flush()
     return changed
+
+
+def _serial_lots(db: Session, doc: StockDoc, line: StockDocLine, mine: list[str]) -> dict[int | None, list[str]]:
+    """Lô theo sổ seri -> các seri của dòng thuộc lô đó; seri không rõ lô thì vắng mặt."""
+    known = serial_service.lots_in_ledger(db, doc, line.product_id, mine)
+    groups: dict[int | None, list[str]] = {}
+    for serial in mine:
+        key = serial_service.serial_key(serial)
+        if key in known:
+            groups.setdefault(known[key], []).append(serial)
+    return groups
+
+
+def _fixed_parts(stock: _LotStock, key: tuple, groups: dict[int | None, list[str]], need: Decimal) -> dict[int | None, Decimal]:
+    """Phần mỗi lô lấy theo seri, giữ luôn ở `stock`; rỗng là không seri nào rõ lô. Không lấy quá số còn của lô ở ngăn này (seri đang ở
+    ngăn khác cùng kho vật lý): phần đó chia theo hạn. Không lô nào còn hàng thì vẫn lấy theo seri để luật 7 báo đúng lô."""
+    fixed = {lot_id: min(Decimal(len(part)), need, stock.free(key, lot_id)) for lot_id, part in groups.items()}
+    fixed = {lot_id: qty for lot_id, qty in fixed.items() if qty > 0} or \
+        {lot_id: min(Decimal(len(part)), need) for lot_id, part in groups.items()}
+    for lot_id, qty in fixed.items():
+        stock.hold(key, lot_id, qty)
+    return fixed
 
 
 def _take_ref_lots(db: Session, lines: list[StockDocLine]) -> None:
@@ -416,8 +469,7 @@ def refresh_auto_lots(db: Session, doc_id: int) -> bool:
     changed = False
     if not doc.is_auto and doc.company_id:
         #  Dòng có seri: lấy lại lô theo sổ seri mới nhất (phiếu nháp lưu trước khi seri được nhập, hoặc seri vừa đổi lô).
-        changed = fill_lots_by_serial(db, doc, db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id)
-                                      .order_by(StockDocLine.line_no, StockDocLine.id).all())
+        changed = fill_lots_by_serial(db, doc, _doc_lines(db, doc.id))
     lines = (db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id, StockDocLine.lot_source == int(LotSource.AUTO))
              .order_by(StockDocLine.line_no, StockDocLine.id).all())
     with_serials = serial_service.line_ids_with_serials(db, [ln.id for ln in lines])

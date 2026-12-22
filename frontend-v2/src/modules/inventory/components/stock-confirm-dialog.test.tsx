@@ -16,13 +16,14 @@ const leg = {
   qty_after: '6',
 }
 
-function renderDialog(result: StockPreviewResult | null, onAgree = vi.fn()) {
+function renderDialog(result: StockPreviewResult | null, onAgree = vi.fn(), notes?: Map<number, string>) {
   render(
     <StockConfirmDialog
       open
       onOpenChange={() => {}}
       result={result}
       productCodeByLine={new Map([[1, 'VT01']])}
+      noteByLine={notes}
       warehouseNameById={new Map([[2, 'Kho A']])}
       pending={false}
       onAgree={onAgree}
@@ -56,6 +57,12 @@ describe('StockConfirmDialog', () => {
     expect(screen.getByText('Kho A')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Đồng ý xác nhận' }))
     expect(onAgree).toHaveBeenCalledTimes(1)
+  })
+
+  it('prints the lot under the item code on receipts too, and nothing when there is no note (S-XN)', () => {
+    renderDialog({ posted: false, errors: [], warnings: [], lines: [leg, { ...leg, line_id: 9, line_no: 2 }] }, vi.fn(), new Map([[1, 'Không lô']]))
+    expect(screen.getByText('VT01').closest('td')).toHaveTextContent('VT01Không lô')
+    expect(screen.getAllByText('Không lô')).toHaveLength(1)
   })
 
   it('writes a dash in Thay đổi when only qty_change is hidden, never 0', () => {
@@ -93,6 +100,7 @@ describe('StockConfirmDialog', () => {
     function renderActual(
       row: typeof baseRow & { before: number | null; beforeHidden?: boolean },
       result: StockPreviewResult = blocked,
+      notes?: Map<number, string>,
     ) {
       render(
         <StockConfirmDialog
@@ -104,6 +112,7 @@ describe('StockConfirmDialog', () => {
           pending={false}
           onAgree={vi.fn()}
           actualRows={[row]}
+          noteByLine={notes}
         />,
       )
       return screen.getByText('VT01').closest('tr')!.querySelectorAll('td')
@@ -139,6 +148,11 @@ describe('StockConfirmDialog', () => {
       expect(screen.queryByRole('button', { name: 'Đồng ý xác nhận' })).not.toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
       expect(screen.queryByLabelText('Thực xuất dòng 1')).not.toBeInTheDocument()
+    })
+
+    it('prints lot, expiry and serial count under the item name (S-XN)', () => {
+      const cells = renderActual({ ...baseRow, before: 10 }, warnOnly, new Map([[1, 'Lô L01 · HSD 01/06/2027 · 3 seri']]))
+      expect(cells[1]).toHaveTextContent('Vật tưLô L01 · HSD 01/06/2027 · 3 seri')
     })
 
     it('still lets the keeper type Thực xuất and agree when there are only warnings', () => {

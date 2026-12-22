@@ -158,7 +158,7 @@ lô*, kèm nút mở phiếu chuyển điền sẵn.
 
 | Cách | Người dùng làm | Ví dụ |
 |---|---|---|
-| Dán danh sách | Dán cột seri từ Excel; mỗi dòng một số (dấu phẩy, khoảng trắng cũng được) | 5 dòng `SN-24001` đến `SN-24005` |
+| Dán danh sách | Dán cột seri từ Excel; mỗi dòng một số (dấu phẩy, chấm phẩy, tab cũng được; không có dấu nào thì tách theo khoảng trắng) | 5 dòng `SN-24001` đến `SN-24005` |
 | Quét mã vạch | Con trỏ ở ô quét; mỗi lần quét (súng gõ số rồi Enter) thêm một dòng | Quét 5 tem |
 | Dải số | Gõ số đầu, số cuối; máy sinh dãy, giữ phần chữ và số chữ số | `SN-24001` đến `SN-24005` sinh 5 số |
 
@@ -320,7 +320,9 @@ Không có luật mới cho lô. Luật seri chỉ **cảnh báo**. Số luật 
 | 6 | Lô không thuộc mã | Chặn (đang có) | Giữ nguyên |
 | 7 | Không đủ tồn | Chặn (đang có) | Chỉ xảy ra khi tổng tồn của ngăn không đủ, vì máy đã chia theo số còn từng lô (4.1) |
 
-Không cảnh báo khi thiếu lô, thiếu seri, hay số seri khác số lượng.
+Không cảnh báo khi thiếu lô, thiếu seri, hay số seri khác số lượng. **Một ngoại lệ** (A1 chốt 22/12/2026): hộp xác nhận sửa *Thực xuất* nhỏ
+hơn số trên phiếu, và dòng có nhiều seri hơn *Thực xuất*, thì luật 42 nhắc *Dòng 1 thực xuất 3 nhưng ghi 4 seri*. Lý do: sổ seri sẽ ghi cả 4 số
+đã ra khỏi kho trong khi tồn chỉ trừ 3. Chỉ nhắc, đọc rồi vẫn xác nhận được.
 
 ### 7.2 Quyền
 

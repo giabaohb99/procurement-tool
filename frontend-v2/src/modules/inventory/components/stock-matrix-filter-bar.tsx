@@ -4,11 +4,14 @@ import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { useItemGroupOptions } from '../hooks/use-inventory-catalog'
 import type { StockMatrixFilterState } from '../hooks/use-stock-matrix-filters'
-import { useProductBrands, useStockCompanies } from '../hooks/use-stock-catalog'
+import { useProductBrands, useStockCompanies, useStockWarehouses } from '../hooks/use-stock-catalog'
 import type { SiteColumn } from '../types/stock-matrix'
 import { buildItemGroupNames, filterStockGroupNames, STOCK_ITEM_ROLE_OPTIONS } from '../utils/item-role'
+import { sitesFromColumns } from '../utils/site-filter'
 import { NO_BRAND_LABEL } from '../utils/stock-brand'
 import { ALL } from '../utils/stock-matrix'
+import { SiteFilterSelect } from './site-filter-select'
+
 /** Ô thương hiệu chọn *Chưa có thương hiệu*: máy chủ hiểu `brand_id=0` là hàng không gắn thương hiệu. */
 const NO_BRAND = '0'
 
@@ -36,6 +39,7 @@ export function StockMatrixFilterBar({
   const { data: brands } = useProductBrands({ enabled: can('product', 'read') })
   const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
   const { data: groupCatalog } = useItemGroupOptions({ enabled: can('item_group', 'read') })
+  const { data: warehouses } = useStockWarehouses({ enabled: can('warehouse', 'read') })
   const { filters } = state
   const groupNames = filterStockGroupNames(
     buildItemGroupNames(
@@ -114,19 +118,14 @@ export function StockMatrixFilterBar({
         </SelectContent>
       </Select>
       {sites && sites.length > 0 && (
-        <Select value={filters.siteId} onValueChange={state.setSiteId}>
-          <SelectTrigger className={selectClass} aria-label={siteLabel}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>{siteLabel}: Tất cả</SelectItem>
-            {sites.map((s) => (
-              <SelectItem key={s.id} value={String(s.id)}>
-                {s.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SiteFilterSelect
+          sites={sitesFromColumns(sites, warehouses?.items ?? [])}
+          all={warehouses?.items}
+          value={filters.siteId}
+          onChange={state.setSiteId}
+          allOption={{ value: ALL, label: `${siteLabel}: Tất cả` }}
+          ariaLabel={siteLabel}
+        />
       )}
       <label className="flex h-9 items-center gap-2 rounded-md border px-2 text-xs">
         <Checkbox

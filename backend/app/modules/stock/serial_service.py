@@ -25,8 +25,11 @@ MAX_SERIALS_PER_LINE = 5000
 MAX_SERIALS_PER_DOC = 20000          # cũng là trần một lần nhận ĐMH (P5)
 MAX_RANGE = 5000
 MAX_PARSE_TEXT = 200 * 1024
-#  Một mẩu là chuỗi không chứa dấu tách; dấu tách khi dán: xuống dòng, phẩy, chấm phẩy, tab, khoảng trắng (08 mục 3.6).
-_TOKEN = re.compile(r"[^\s,;]+")
+#  Một mẩu là chuỗi không chứa dấu tách (08 mục 3.6). Chữ có phẩy, chấm phẩy, tab hay xuống dòng thì chỉ tách theo các dấu đó, giữ
+#  khoảng trắng nằm trong số (*SN 001, SN 002* là hai số); không có dấu nào mới tách theo khoảng trắng.
+_MARK = re.compile(r"[,;\t\r\n]")
+_TOKEN_BY_MARK = re.compile(r"[^,;\t\r\n]+")
+_TOKEN_BY_SPACE = re.compile(r"\S+")
 _RANGE_MARK = ".."
 _TAIL_DIGITS = re.compile(r"^(.*?)(\d+)$")
 
@@ -37,15 +40,21 @@ def _fmt_count(n: int) -> str:
 
 # ── Chuẩn hóa và so trùng ────────────────────────────────────────────────────────────────────────────
 
+def drop_hidden(value: str) -> str:
+    """Bỏ ký tự ẩn (nhóm Unicode `Cf`: khoảng trắng rộng 0, dấu BOM...). Mắt không thấy, `strip()` không cắt, còn MySQL bỏ qua khi so:
+    để lại thì hai dạng của một số đụng khóa duy nhất (rà cụm 8, V3)."""
+    return value if value.isascii() else "".join(ch for ch in value if unicodedata.category(ch) != "Cf")
+
+
 def normalize_serial(value) -> str:
-    """Cắt khoảng trắng hai đầu, giữ hoa thường như gõ."""
-    return (value or "").strip()
+    """Bỏ ký tự ẩn, cắt khoảng trắng hai đầu, giữ hoa thường như gõ."""
+    return drop_hidden(value or "").strip()
 
 
 def serial_key(value: str) -> str:
     """Khóa so trùng, gần đúng cách MySQL so cột chữ (`_ci`: không phân biệt hoa thường, không phân biệt dấu). So bằng khóa này
     thì hai số MySQL coi là một không lọt vào cùng một dòng (đụng khóa duy nhất dòng + seri), N5 ở hợp đồng mục 8.2."""
-    text = unicodedata.normalize("NFKD", value.replace("đ", "d").replace("Đ", "D"))
+    text = unicodedata.normalize("NFKD", normalize_serial(value).replace("đ", "d").replace("Đ", "D"))
     return "".join(ch for ch in text if not unicodedata.combining(ch)).casefold()
 
 
@@ -102,11 +111,14 @@ def split_text(text: str, limit: int | None = None) -> tuple[list[str], list[str
     vượt `limit` tối đa một dải, nơi gọi tự cắt."""
     serials: list[str] = []
     errors: list[str] = []
-    for match in _TOKEN.finditer(text or ""):
+    text = normalize_serial(text)
+    for match in (_TOKEN_BY_MARK if _MARK.search(text) else _TOKEN_BY_SPACE).finditer(text):
         if limit is not None and len(serials) >= limit:
             errors.append(_cut_note(limit))
             break
-        token = match.group(0)
+        token = match.group(0).strip()
+        if not token:
+            continue
         if _RANGE_MARK in token:
             start, _, end = token.partition(_RANGE_MARK)
             part, error = expand_range(start, end.lstrip("."))

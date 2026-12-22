@@ -9,6 +9,7 @@ import {
   serialCountLabel,
   serialNotes,
   serialTotalError,
+  splitPastedSerials,
   uniqueSerials,
   withSerialInfo,
 } from './serial-input'
@@ -42,6 +43,15 @@ describe('serial input', () => {
     expect(scannedSerial('  SN-9 ')).toEqual({ serial: 'SN-9', error: null })
     expect(scannedSerial('   ')).toEqual({ serial: null, error: null })
     expect(scannedSerial('x'.repeat(81)).error).toBe('Số seri dài quá 80 ký tự')
+  })
+
+  it('splits pasted text like the server: by marks when there are any, by spaces only when there are none (W1)', () => {
+    expect(splitPastedSerials('SN 001, SN 002;SN 003')).toEqual(['SN 001', 'SN 002', 'SN 003'])
+    expect(splitPastedSerials('SN 001\r\nSN 002\r\n')).toEqual(['SN 001', 'SN 002'])
+    expect(splitPastedSerials('A1\tA2')).toEqual(['A1', 'A2'])
+    //  Xuống dòng ở cuối đoạn dán không phải dấu tách.
+    expect(splitPastedSerials('  A1 A2  A3\n')).toEqual(['A1', 'A2', 'A3'])
+    expect(splitPastedSerials(' ,\n; ')).toEqual([])
   })
 
   it('blocks a receipt with more serials than one document may hold, counting each line without repeats', () => {

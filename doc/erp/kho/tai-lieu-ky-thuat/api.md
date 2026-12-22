@@ -242,13 +242,14 @@ Chưa có.
   Che tồn ở kho ngoài phạm vi `stock.read`: `preview`, `confirm`, `cancel`, `internal-move` trả `qty_before` / `qty_after` /
   `qty_change` null và câu *Không đủ tồn* / *Ghi lùi làm tồn âm* không kèm số (cả `error.message` lẫn `details`); phiếu có dòng
   đếm ở kho đó: tạo, sửa phiếu nháp, sao chép trả 403; đọc phiếu thì dòng đếm có `book_qty`, `qty` null, `is_count_line` vẫn đúng.
-  `GET /api/stock/docs?warehouse_id=` khớp kho đi, kho nhận hoặc kho đến thật. `POST /api/stock/sites/{id}/keepers`: 409 khi còn
+  `GET /api/stock/docs?warehouse_id=` khớp kho đi, kho nhận hoặc kho đến thật; kho vật lý thì gồm mọi ngăn bên dưới. `POST /api/stock/sites/{id}/keepers`: 409 khi còn
   dòng gán cũ CÙNG công ty ở kho con; gán ở kho con mà kho vật lý cha đã có dòng gán cùng người, cùng công ty cũng 409.
 
 ## 5. Thay đổi gần đây
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 22/12/2026 | bao-CR-810 M2 (biên bản `261221-ra-ma-lo-cum-a-b` mục 18) | `GET /api/stock/items/{product_code}`: `period` và `moves[].internal` coi phiếu chuyển là nội bộ khi mọi dòng chuyển người xem thấy cộng lại bằng 0, cùng luật với `/flow`. Trước đây không gửi `site_id` thì mọi phiếu chuyển đều là nội bộ, nên người chỉ thấy một đầu nhận `closing_value` sai |
 | 22/12/2026 | bao-CR-810 M1 (biên bản `261221-ra-ma-lo-cum-a-b` mục 15) | `GET /api/stock/items/{product_code}`, khối `period`: phiếu hủy trừ ngược vào `in_value` hoặc `out_value` theo phiếu gốc (trước đây hủy phiếu nhập cộng sang `out_value`), cùng luật với KB03 và `/flow`. Hủy phiếu của kỳ trước thì số có thể âm. `opening_value`, `closing_value`, `moves[]` không đổi |
 | 21/12/2026 | bao-CR-810 soát Báo cáo kho N15 (kịch bản demo) | `GET /api/stock/reports/KB03` (cả `/export`): dòng kho Đang vận chuyển, Kho cảng chỉ bị ẩn khi ngoài chuyển đến / chuyển đi mọi phần bằng 0; chuyến có hao hụt trên đường (phiếu XUAT_HAO) vẫn hiện, ô Xuất khớp biểu đồ. Không đổi tham số |
 | 21/12/2026 | bao-CR-810 (demo dev 21/12, A1 chốt: cờ *Hỏi khoản mục chi phí*) | Migration `stock826` thêm cột `needs_cost_note` (bool, mặc định false) vào `tab_stock_reason`; lần thêm cột bật cho XUAT_CP, XUAT_HAO, XUAT_HUY, DC_THIEU (`reason_seed.COST_NOTE_REASONS`), chạy lại không ghi đè. `GET /api/stock/reasons` mỗi loại thêm `needs_cost_note`. `PATCH /api/stock/reasons/{reason_id}` nhận thêm `needs_cost_note` (null: 422), sửa được cả ở loại `bins_locked` (mã không gọi cờ này); loại `bins_locked` gửi kèm ô khác vẫn 400 cả lần. Nhật ký ghi *bật / tắt hỏi khoản mục chi phí*. Màn phiếu kho chỉ hiện ô Khoản mục chi phí khi loại có cờ hoặc phiếu đã có chữ ở ô đó |

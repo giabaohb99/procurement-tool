@@ -23,6 +23,7 @@ import { RECEIVING_REASON_MAX } from '../config/receiving-options'
 import { useReceivingFilterOptions, useReceivingMutations, useReceivingPo } from '../hooks/use-receiving'
 import { useStockWarehouses } from '../hooks/use-stock-catalog'
 import type { ReceivingDelivery, ReceivingItem, ReceivingPendingDelta, ReceivingReceipt } from '../types/receiving'
+import { showServerNotes } from '../utils/server-notes'
 import { canEditReceivedQty, findWarehouse, lastPoReceiptWarehouseCode } from '../utils/receipt-form'
 import { arrangeReceivingWarehouses } from '../utils/receiving-warehouses'
 
@@ -235,9 +236,11 @@ export function ReceivingDetailPage() {
           pending={cancel.isPending}
           onConfirm={(reason) =>
             void runOnce(async () => {
-              await cancel.mutateAsync({ docId: dialog.receipt.doc_id, reason })
+              const result = await cancel.mutateAsync({ docId: dialog.receipt.doc_id, reason })
               toast.success('Đã hủy lần nhận')
               close()
+              //  V5 bản rà seri: seri của lần nhận đã đi tiếp bằng phiếu khác, sổ seri giữ chỗ mới.
+              showServerNotes(result.warnings ?? [])
             })
           }
         />

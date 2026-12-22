@@ -31,6 +31,7 @@ from app.modules.stock.opening_import import (LevelRow, OpeningRow, apply_levels
 CATALOG_SHEET = "DATA MỚI"
 STOCK_SHEET = "TỒN KHO"
 HEADER_SCAN_ROWS = 12
+MAX_EXACT_NUMBER = 10 ** 15          # Excel giữ đúng tới 15 chữ số
 
 
 def _cells(row) -> list:
@@ -48,6 +49,13 @@ def _number(value) -> Decimal:
         return Decimal(str(value)).quantize(Decimal("0.001"))
     except InvalidOperation:
         return Decimal("0")
+
+
+def _serial_cell(value) -> tuple[str, str]:
+    """Ô *Số seri*: (chữ, lý do không đọc được). Excel chỉ giữ 15 chữ số ở ô dạng số: seri dài hơn đã mất số, không cứu được."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and abs(value) >= MAX_EXACT_NUMBER:
+        return "", "số seri để dạng số nên Excel đã làm mất chữ số: đổi cột Số seri sang dạng chữ rồi nạp lại"
+    return _text(value), ""
 
 
 def _date(value) -> date | None:
@@ -109,12 +117,12 @@ def read_stock(wb) -> list[OpeningRow]:
         lot = {"lot_no": _text(cells[c_lot]) if c_lot is not None and c_lot < len(cells) else "",
                "mfg_date": _date(cells[c_mfg]) if c_mfg is not None and c_mfg < len(cells) else None,
                "exp_date": _date(cells[c_exp]) if c_exp is not None and c_exp < len(cells) else None}
-        serial_text = _text(cells[c_serial]) if c_serial is not None and c_serial < len(cells) else ""
+        serial_text, serial_error = _serial_cell(cells[c_serial]) if c_serial is not None and c_serial < len(cells) else ("", "")
         for col, condition in ((c_ok, StockCondition.NORMAL), (c_bad, StockCondition.DEFECT)):
             qty = _number(cells[col]) if col < len(cells) else Decimal("0")
             if qty != 0:
                 out.append(OpeningRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, qty, int(condition), aged,
-                                      serial_text=serial_text, **lot))
+                                      serial_text=serial_text, serial_error=serial_error, **lot))
                 serial_text = ""      # dòng có cả tồn tốt và tồn lỗi: seri tính cho phần ghi trước, không ghi hai lần
         if c_min is not None and c_min < len(cells) and _number(cells[c_min]) > 0:
             LEVEL_ROWS.append(LevelRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, _number(cells[c_min]),
