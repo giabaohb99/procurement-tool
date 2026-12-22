@@ -113,6 +113,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## KHO-CHU-2212 | bao-CR-810 kho: bỏ chữ lặp trong cảnh báo, nút đóng của hộp hủy ghi Đóng
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hai điểm nhỏ thấy khi thử trên dev.
+
+1. Cảnh báo dòng phiếu đọc thành "Dòng 1: Dòng 1 thực xuất 1 nhưng ghi 2 seri". Nay giao diện chỉ thêm số dòng khi câu của máy chủ chưa mở đầu bằng đúng số dòng đó; không sửa câu nào của máy chủ. Hộp nhận hàng đang vận chuyển dùng chung danh sách này nên cũng hết lặp.
+2. Hộp Hủy lần nhận có nút "Hủy" đứng cạnh "Hủy lần nhận", dễ bấm nhầm. Nút đóng nay ghi "Đóng", giống hộp Hủy phiếu. Đổi cùng chữ ở hộp Bỏ qua phần chờ, Xóa phiếu nháp và Xóa lần nhận ngoài kế hoạch. Chữ mặc định của hộp dùng chung giữ nguyên nên phân hệ khác không đổi.
+
+Mã nguồn: `components/stock-issue-list.tsx`, `components/transit-receive-dialog.tsx`, `components/receiving-item-card.tsx`, `pages/receiving-detail-page.tsx`, `pages/stock-doc-detail-page.tsx` trong `frontend-v2/src/modules/inventory`; `frontend-v2/src/shared/ui/reason-confirm-dialog.tsx`.
+Kiểm: tsc 0 lỗi, eslint 0 lỗi, bài kiểm phân hệ Kho đạt. Chưa xem trên dev.
+
+---
+
 ## LOC-KHO-3 | bao-CR-810 kho: ô Kho nhận ở màn Nhận hàng dùng ô lọc Kho chung
 - status: xong
 - date: 2026-12-22

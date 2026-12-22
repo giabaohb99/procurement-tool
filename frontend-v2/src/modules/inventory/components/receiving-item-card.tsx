@@ -141,6 +141,7 @@ export function ReceivingItemCard({
         title: `Xóa lần nhận ngoài kế hoạch ${delivery.delivery_no}?`,
         message: 'Lần giao này chưa nhận gì và không có phiếu kho nào trỏ tới.',
         confirmLabel: 'Xóa',
+        cancelLabel: 'Đóng',
       })
       if (ok) onDeleteDelivery(delivery)
     } finally {

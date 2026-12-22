@@ -1,4 +1,4 @@
-import { CircleAlert, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { SUB_WAREHOUSE_KIND_CODE, TRANSIT_SHORTAGE_ACTION, TRANSIT_SHORTAGE_ACTION_CODE } from '@/shared/constants/statuses'
@@ -30,6 +30,7 @@ import {
 import { USABLE_BIN_LABEL } from '../utils/receipt-route'
 import { siteSubLabel } from '../utils/warehouse-label'
 import { CountedQtyInput } from './counted-qty-input'
+import { StockIssueList } from './stock-issue-list'
 
 interface TransitReceiveDialogProps {
   open: boolean
@@ -137,19 +138,7 @@ function ReceiveBody({
       </DialogHeader>
 
       <div className="max-h-[65vh] space-y-3 overflow-y-auto">
-        {errors.length > 0 && (
-          <ul className="space-y-1.5 rounded-md border border-destructive/40 bg-red-50 p-3 text-sm text-destructive dark:bg-red-950">
-            {errors.map((issue, index) => (
-              <li key={`${issue.rule}-${index}`} className="flex gap-2">
-                <CircleAlert className="mt-0.5 size-4 shrink-0" />
-                <span>
-                  {issue.line_no ? <span className="font-semibold">Dòng {issue.line_no}: </span> : null}
-                  {issue.message}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <StockIssueList issues={errors} tone="error" />
 
         <div className="grid gap-3 md:grid-cols-3">
           <div className="space-y-1.5">
