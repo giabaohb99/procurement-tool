@@ -567,7 +567,7 @@ TREE["children"].extend([
 <h2>Các bảng bên dưới</h2>
 <ul>
 <li><strong>Số lượng ở … và các ngăn riêng</strong>: số theo ngăn và theo công ty, cột <strong>Vào gần nhất</strong>. Xem Kho tổng thì mỗi kho một dòng, bấm tên kho để xem riêng kho đó.</li>
-<li><strong>Tiền trong kỳ</strong> (người xem được giá): giá trị đầu kỳ, nhập vào, xuất ra, điều chỉnh giá trị, giá trị cuối kỳ.</li>
+<li><strong>Tiền trong kỳ</strong> (người xem được giá): giá trị đầu kỳ, nhập vào, xuất ra, điều chỉnh giá trị, giá trị cuối kỳ. Phiếu đã hủy được trừ khỏi đúng dòng của nó: nhập 475.000 đ rồi hủy trong cùng kỳ thì <em>Nhập vào</em> không còn 475.000 đ đó. Hủy phiếu nhập của kỳ trước thì <em>Nhập vào</em> có thể ghi số âm.</li>
 <li><strong>Phiếu kho của mã này</strong>: ngày, số phiếu, lý do, nhập, xuất, tồn sau; nút <strong>Xem cũ hơn</strong> / <strong>Xem mới hơn</strong>.</li>
 <li><strong>Đơn mua hàng có mã này</strong> (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho.</li>
 </ul>

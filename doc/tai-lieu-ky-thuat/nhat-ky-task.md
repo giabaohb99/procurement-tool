@@ -113,6 +113,80 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-m1-tien-trong-ky | Kho: Tiền trong kỳ của chi tiết mã trừ phiếu hủy đúng cột của phiếu gốc
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa lỗi M1 trong biên bản rà mã lô cụm A, B (mục 15). Khối **Tiền trong kỳ** ở trang chi tiết mã xếp nhập, xuất theo dấu tiền nên hủy phiếu nhập bị cộng sang *Xuất ra*: mã NAP0070 trên dev ghi nhập 902.500, xuất 475.000, đúng là nhập 427.500, xuất 0. Nay phiếu hủy trừ ngược đúng cột của phiếu gốc, cùng luật với báo cáo KB03 và biểu đồ *Hàng vào ra*. Dòng chỉ đổi giá trị và phiếu chuyển tính như cũ; giá trị đầu kỳ, cuối kỳ không đổi. Hủy phiếu của kỳ trước thì cột của phiếu gốc âm, nên màn ghi dấu theo số thật thay cho dấu ghép cứng. Tài liệu API, tài liệu màn hình và bài HDSD ghi thêm luật này.
+Mã nguồn: `backend/app/modules/stock/item_detail.py`, `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `types/stock-matrix.ts`, `test/backend/test_kho_ra_tien_trong_ky_phieu_huy_cr810.py`, `pages/stock-matrix-pages.test.tsx`, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/tai-lieu-ky-thuat/api.md`, `05-man-hinh.md`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`
+Kiểm: năm ca mới đỏ với mã cũ, xanh với mã mới; pytest các tệp liên quan 140 bài đạt; ruff sạch; tsc không có lỗi mới (hai lỗi thiếu gói `cmdk` của ảnh Docker máy local); eslint 0 lỗi; vitest inventory 1132 bài đạt, 4 bài quá giờ khi máy bận, chạy riêng ba tệp đó đạt hết; kiem_tai_lieu 0 lỗi mới.
+Deploy: chưa lên dev; dựng xong cần chạy lại seed HDSD Kho và nạp lại chỉ mục Trợ lý AI.
+
+---
+
+## bao-CR-810-canh-bao-khi-huy | Phiếu kho: hiện cảnh báo của máy chủ sau khi hủy phiếu
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hủy phiếu có số seri đã đi tiếp bằng phiếu sau thì máy chủ trả cảnh báo, nhưng màn chỉ báo **Đã hủy phiếu**. Nay cảnh báo hiện ngay sau khi hủy, giữ 12 giây; nhiều hơn bốn câu thì hiện ba câu đầu và ghi còn bao nhiêu. Câu nhắc sau khi lưu phiếu dùng chung cách hiện này.
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/server-notes.ts`, `frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 39 tệp, 521 bài đạt.
+Còn lại: hủy lần nhận hàng ở màn **Nhận hàng**, chờ máy chủ trả cảnh báo.
+
+---
+
+## bao-CR-810-loc-man-so-seri | Màn Số seri: lọc theo mã hàng và kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Thử trên dev thấy gõ mã hàng vào ô tìm ra trống, dễ tưởng mã chưa có seri, vì ô đó chỉ tìm số seri. Màn nay có thêm ô lọc **Mã hàng** và **Kho** (chọn kho vật lý thì gồm mọi kho con), giữ trên đường dẫn để gửi cho người khác. Tìm không ra thì câu báo chỉ sang ô **Mã hàng**. Mục **Tất cả** của ô trạng thái đổi thành **Trong kho và đã ra**, vì máy chủ không trả số **Chưa nhập** khi không chọn trạng thái.
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-serial-list-page.tsx`, `stock-serial-list-page.test.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 39 tệp, 521 bài đạt.
+
+---
+
+## bao-CR-810-luu-seri-mat-chu-dan | Hộp số seri: bấm Lưu seri không còn làm mất chữ vừa dán
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Thử trên dev thấy dán danh sách rồi bấm thẳng **Lưu seri** thì hộp đóng và số vừa dán mất, không báo gì. Nay **Lưu seri** tự gộp chữ còn trong ô dán, ô quét và hai ô dải số. Có điều cần nói (số quá dài bị bỏ, dải thiếu một đầu, máy chủ báo lỗi) thì hộp ở lại và hiện câu báo; bấm lưu lần nữa là lưu, trừ khi dải số còn sai thì phải sửa hoặc xóa. Áp cho cả phiếu kho và **Ghi lần nhận** vì dùng chung hộp. Sửa kèm: số quét trong lúc máy đang tách chữ dán không còn bị mất; khi không hỏi được máy chủ, số dài quá 80 ký tự bị bỏ có câu báo.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/serial-input-dialog.tsx`, `serial-input-dialog.test.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 38 tệp, 513 bài đạt.
+
+---
+
+## bao-CR-810-cau-nhac-khi-luu | Phiếu kho: hiện câu nhắc của máy chủ sau khi lưu
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Khi lưu phiếu, máy chủ có thể bỏ số seri (chuyển hai bước) hoặc để dòng không lô vì số seri nhiều hơn số lượng. Nay màn phiếu kho hiện các câu nhắc đó sau khi lưu, giữ 12 giây cho kịp đọc. Chỉ nhắc, phiếu vẫn được lưu; dòng máy đã điền lô hoặc tách theo seri hiện ngay vì màn đọc lại dòng từ kết quả lưu.
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-doc-detail-page.tsx`, `frontend-v2/src/modules/inventory/types/stock-doc.ts`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 37 tệp, 505 bài đạt.
+
+---
+
+## bao-CR-810-chon-seri-khi-xuat | Phiếu xuất, chuyển kho: chọn số seri đang có trong kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hộp số seri của dòng lấy hàng ra (xuất, chuyển trong cùng kho, điều chỉnh giảm) có thêm phần **Chọn seri đang trong kho**: bày các seri còn trong kho của đúng công ty, kho trên phiếu và đúng mã, thương hiệu trên dòng, kèm lô và kho con. Người lập đã chọn lô thì chỉ bày seri của lô đó; lô máy chọn thì bày mọi lô, vì lô đổi theo seri. Đánh dấu là thêm vào danh sách, bỏ dấu là bỏ ra; có ô tìm theo đầu số và nút chọn cả các số đang hiện. Mỗi lần hiện tối đa 200 số, nhiều hơn thì ghi rõ tổng để người dùng tìm tiếp. Dán, quét, gõ dải số vẫn dùng như cũ. Người không có quyền xem tồn và phiếu nhập không có phần này.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/serial-stock-picker.tsx`, `serial-input-dialog.tsx`, `stock-doc-serial-cell.tsx`, `stock-doc-line-fields.tsx`
+Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest components, trang phiếu kho, trang số seri 37 tệp, 505 bài đạt.
+Còn lại: soát trên trình duyệt sau khi dựng dev với đường tra seri của máy chủ.
+
+---
 
 ## bao-CR-810-nhan-hai-chuyen-409 | Nhận hai chuyến cùng lúc không còn báo 409
 - status: xong
@@ -754,6 +828,26 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 **Hướng dẫn 06** sửa phần lập phiếu chuyển, chuyển trong một kho, chuyển chờ hủy, câu hay hỏi theo ô chọn kho mới. Kế hoạch ô chọn kho theo kho vật lý chuyển trạng thái xong; luật cho người viết mã rút sang thiết kế phần mềm mục 11.
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
+## duoc-CR-856-thanh-cong-cu-dien-thoai-hai-hang | Giao diện: thanh công cụ danh sách trên điện thoại gọn còn hai hàng
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Thanh công cụ của màn danh sách khi xem trên điện thoại trước có ba hàng rời rạc, nút cao thấp lệch nhau. Nay còn hai hàng: hàng trên là ô tìm và nút **Thêm**; hàng dưới ghi số bản ghi bên trái, cụm nút cùng cỡ bên phải gồm nút lọc hình phễu (có chấm khi đang lọc), **Sắp xếp**, nút phụ như Xuất Excel và **Tải lại**. Các bộ lọc đang bật hiện thành dải nhãn bên dưới. Áp cho màn Sản phẩm và màn Nhà cung cấp của phân hệ Sản xuất.
+Mã nguồn: `frontend-v2/src/shared/crud/crud-mobile-toolbar.tsx`, `frontend-v2/src/shared/crud/crud-list-page.tsx`
+Kiểm: bài kiểm lớp CRUD dùng chung và phân hệ Sản xuất qua 947/947, typecheck và eslint sạch, soát ảnh khổ điện thoại trên local.
+
+## duoc-CR-855-the-nha-cung-cap-dien-thoai | Sản xuất: màn Nhà cung cấp hiện thẻ trên điện thoại
+- status: xong
+- date: 2026-12-22
+- pic: NSU231
+- tag: Được
+
+Màn **Nhà cung cấp** của phân hệ Sản xuất trên điện thoại trước vẫn là bảng nhiều cột phải cuộn ngang. Nay mỗi nhà cung cấp là một thẻ gọn: tên viết tắt kèm nhãn khi là nơi gia công, đơn vị vận chuyển, nhà máy nội bộ hay đã ngừng giao dịch; tên pháp lý; một dòng VAT, hình thức thanh toán, mã số thuế; một dòng người liên hệ và điện thoại; địa chỉ. Dòng nào trống thì không hiện. Bản thẻ đầu bị chê rườm nên đã làm gọn lại. Thanh công cụ gọn và nút sắp xếp giống màn Sản phẩm; màn trên máy tính giữ nguyên.
+Mã nguồn: `frontend-v2/src/modules/production/components/supplier-list-card.tsx`, `frontend-v2/src/modules/production/config/supplier-crud.tsx`
+Kiểm: bài kiểm phân hệ Sản xuất của giao diện qua 829/829, typecheck và eslint sạch, soát ảnh khổ điện thoại trên local.
 
 ## duoc-CR-854-trang-ma-noi-kho | Sản xuất: trang mã sản phẩm nối với phần Kho (tồn, lô, hạn dùng)
 - status: xong
@@ -25568,3 +25662,38 @@ Kiểm: bài seri cụm 6–7 và ba tệp lô 55 đạt; bài K1 đỏ khi bỏ
 - T5: bảng dòng dựng cột từ bản layout chép tay thiếu ba cờ serials, postedCost, editable; mất cột Số seri, cột Đơn giá và còn dấu sao ở phiếu chỉ xem. Đính chính kết luận đạt ở mục 12, 14.
 Mã nguồn: test/backend/test_kho_ra_tien_trong_ky_phieu_huy_cr810.py, frontend-v2/src/modules/inventory/components/stock-doc-lines-table.review.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài máy chủ 1 đạt, 2 xfail đúng như mong đợi; bài bảng dòng vẽ thật bốn ca đỏ trước khi đánh dấu.
+
+## bao-CR-810-ra-may-chu-seri-8 | Rà độc lập máy chủ seri cụm 8 và kiểm lại bảng dòng phiếu
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà 4bbf2931d (ghi sổ seri lúc xác nhận và hủy, lô theo seri) và kiểm lại 3e8cde546, 70eb830fd (bảng dòng phiếu, dòng nhắc bỏ seri). Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 16.
+- Bảng dòng phiếu và dòng nhắc: đạt, kiểm ở mức vẽ bảng thật.
+- Ghi sổ seri: đạt ở chuỗi nhập, xuất, chuyển, hủy theo mọi thứ tự; tách nhiều lô giữ đúng tổng số và giá vốn; cùng số ở hai mã không dính nhau.
+- Cần sửa: V1 gõ một seri ở lô ít hàng làm phiếu đủ tồn bị chặn; V2 sửa số nhận rồi hủy phiếu xuất thì seri về Chưa nhập; V3 ký tự ẩn khi dán seri gây lỗi trùng khóa; V4 thực xuất ít hơn số seri mà không nhắc; V5 cảnh báo lúc hủy không tới người dùng. Hai điểm nhỏ V6, V7.
+Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_8_cr810.py, test/backend/test_kho_seri_ra_ma_cum_8_cr810_mysql.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: 53 bài seri và sửa số nhận có sẵn đạt; bài rà 16 đạt, 5 xfail; MySQL thật 3 đạt, 2 đỏ thật (V3, đã đánh xfail); giao diện: 351 bài thành phần, 104 bài màn phiếu, typecheck 0, eslint 0.
+
+## bao-CR-810-ra-may-chu-seri-9 | Rà độc lập máy chủ seri cụm 9: phạm vi tra seri, lịch sử, nạp tồn đầu kỳ
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà a81c2b4b0, chú ý người chỉ được giao một kho có thấy seri, lịch sử, số phiếu của kho hay công ty khác không; lọc và phân trang khớp total. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 17.
+- Tra seri và lịch sử đạt: thủ kho một kho không thấy seri kho khác, công ty khác, total cũng không lộ; phiếu ngoài phạm vi chỉ còn số phiếu, loại, ngày.
+- Nạp tồn đầu kỳ cần sửa: W1 seri có khoảng trắng bên trong bị xé thành nhiều số; W2 seri toàn chữ số dài bị Excel đổi sang số mũ mà vào sổ không báo.
+Mã nguồn: test/backend/test_kho_seri_ra_ma_cum_9_cr810.py, test/backend/test_kho_seri_ra_ma_cum_8_cr810_mysql.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài rà 6 đạt, 2 xfail; bài cụm 9, bất biến phạm vi và nạp tồn 70 đạt; MySQL thật 2 đạt, 2 xfail; ruff sạch.
+
+## bao-CR-810-ra-m1-chon-seri | Rà độc lập bản sửa Tiền trong kỳ và hộp chọn seri
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** điều phối giao rà 0dc6acfdd (Tiền trong kỳ trừ phiếu hủy đúng cột) và bốn bản giao diện seri 82a2f5281, b2f171e68, f6c4f67bd, 3accc2941. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 18.
+- Tiền trong kỳ: đạt ở hủy phiếu kỳ trước, phiếu chuyển, dòng số lượng 0; đầu kỳ, nhập, xuất, điều chỉnh cộng lại khớp sổ kho.
+- Tìm thêm M2, có từ trước: người chỉ thấy một kho mà xem không chọn kho thì hàng chuyển đi không vào cột xuất, giá trị cuối kỳ cao hơn thật. Chỉ gặp khi người đó được xem giá trị tồn.
+- Hộp chọn seri: đạt; cần sửa X1, xác nhận hay hủy phiếu xong danh sách seri còn cũ tới 30 giây. Hai điểm nhỏ X2, X3.
+Mã nguồn: test/backend/test_kho_ra_tien_trong_ky_vong_2_cr810.py, frontend-v2/src/modules/inventory/hooks/use-stock-docs.test.tsx, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: bài máy chủ có sẵn 21 đạt; bài rà 2 đạt, 1 xfail; giao diện: 368 bài thành phần, 769 bài màn, tiện ích và hook, thêm 3 ca đỏ đúng như mong đợi; typecheck 0, eslint 0.

@@ -387,7 +387,9 @@ function CrudListContent<T extends CrudRecord>({
                       activeCount={activeQuickFilters + (filter?.activeCount ?? 0)}
                       onClearAll={clearAllFilters}
                       onApply={filter?.apply}
-                      triggerClassName="h-8 gap-1 px-2.5 text-[13px] [&_svg]:size-3.5"
+                      //  duoc-CR-856: nút phễu 32px (chấm báo đang lọc) để cụm nút vừa một hàng với số bản ghi ở máy 390px.
+                      iconOnly
+                      triggerClassName="size-8 [&_svg]:size-3.5"
                     >
                       {filterSheetBody}
                     </QuickFilterSheet>

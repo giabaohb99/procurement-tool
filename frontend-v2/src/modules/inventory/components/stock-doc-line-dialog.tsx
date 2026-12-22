@@ -109,6 +109,8 @@ interface StockDocLineDialogProps {
   stockNote?: string
   /** Kho bên giao của phiếu, cho hộp chọn lô (thiết kế lô 08 mục 3.3). */
   lotWarehouseId?: number | null
+  /** Công ty của phiếu, cho hộp chọn seri. */
+  stockCompanyId?: number | null
   /** Người xem có `stock.read`: hộp chọn lô hiện số còn. */
   canSeeStock?: boolean
   /** Đối tác (nhà cung cấp) của phiếu: nơi làm ra của lô tạo ở dòng nhập. */
@@ -146,6 +148,7 @@ export function StockDocLineDialog({
   closed = false,
   stockNote,
   lotWarehouseId = null,
+  stockCompanyId = null,
   canSeeStock = false,
   lotSupplierId = null,
 }: StockDocLineDialogProps) {
@@ -197,6 +200,7 @@ export function StockDocLineDialog({
       route,
       routing,
       lotWarehouseId,
+      stockCompanyId,
       canSeeStock,
       lotSupplierId,
       entryOpen,

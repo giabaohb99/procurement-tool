@@ -531,6 +531,20 @@ describe('Stock item page (screen 7)', () => {
     expect(value('Vào chi phí')).toHaveTextContent('42.000 (không tính vào giá trị tồn)')
   })
 
+  //  M1 rà 22/12: phiếu hủy trừ vào cột của phiếu gốc nên hủy phiếu của kỳ trước làm cột âm; bản cũ ghép cứng dấu ra *+-475.000*.
+  it.each([
+    [902500, 475000, '+902.500', '-475.000'],
+    [-475000, 0, '-475.000', '0'],
+    [0, -190000, '0', '+190.000'],
+    [null, null, '0', '0'],
+  ])('signs stock in %s and stock out %s by the real number', async (inValue, outValue, inText, outText) => {
+    routeApi({ '/api/stock/items/': { ...ITEM, period: { ...ITEM.period, in_value: inValue, out_value: outValue } } })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const card = await screen.findByTestId('period-card')
+    expect(within(card).getByText('Nhập vào').nextElementSibling?.textContent).toBe(inText)
+    expect(within(card).getByText('Xuất ra').nextElementSibling?.textContent).toBe(outText)
+  })
+
   it('shows zero adjustment and expense when an older server omits both keys', async () => {
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
     const card = await screen.findByTestId('period-card')
