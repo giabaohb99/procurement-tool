@@ -38,7 +38,7 @@ import {
  * `buildStockDocLineColumns` thì thêm khóa vào đây, bài kiểm của hộp canh việc này.
  */
 const FIELD_GROUPS: { title: string; keys: string[] }[] = [
-  { title: 'Hàng', keys: ['item_role', 'unit', 'brand', 'condition', 'target_sub', 'lot', 'to_brand', 'to_condition'] },
+  { title: 'Hàng', keys: ['item_role', 'unit', 'brand', 'condition', 'target_sub', 'lot', 'serials', 'to_brand', 'to_condition'] },
   { title: 'Số lượng', keys: ['book_qty', 'counted_qty', 'qty_requested', 'qty', 'entry_unit', 'entry_qty', 'entry_factor', 'qty_before', 'qty_after'] },
   { title: 'Giá và tiền', keys: ['entry_unit_cost', 'unit_cost', 'vat_rate', 'amount', 'expense_amount', 'sale_price', 'sale_amount'] },
   { title: 'Đóng gói', keys: ['pack_qty', 'pack_size'] },

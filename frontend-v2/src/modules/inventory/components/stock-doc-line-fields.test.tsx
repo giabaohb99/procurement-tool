@@ -427,3 +427,85 @@ describe('to_condition cell on a transfer follows the target bin', () => {
     expect(screen.getByText('Lỗi')).toBeInTheDocument()
   })
 })
+
+/** Ô Số seri của dòng phiếu (thiết kế 08 mục 3.6, hợp đồng seri P1, P3, P4, N4). */
+describe('serial cell on a doc line', () => {
+  const issueLine = emptyLine({ id: 3, product_id: 7, product_code: 'VT01', qty: 2 })
+
+  function renderSerials(
+    line = issueLine,
+    { docType = STOCK_DOC_TYPE_CODE.ISSUE as number, editable = true, route }: { docType?: number; editable?: boolean; route?: ReceiptRouteLine } = {},
+  ) {
+    const update = vi.fn()
+    const ctx: StockDocLineFieldContext = {
+      layout: getStockDocLineLayout(docType, [line], editable, false),
+      editable,
+      brands: [],
+      units: [],
+      rowLabel: 'dòng 1',
+      entryOpen: false,
+      onOpenEntry: vi.fn(),
+      onCloseEntry: vi.fn(),
+      update,
+      route,
+    }
+    render(<QueryClientProvider client={new QueryClient()}>{renderStockDocLineField('serials', line, ctx)}</QueryClientProvider>)
+    return update
+  }
+
+  const columnKeys = (docType: number, lines = [issueLine], editable = true) =>
+    buildStockDocLineColumns(getStockDocLineLayout(docType, lines, editable, false)).map((c) => c.key)
+
+  it('adds the Số seri column right after Lô on an editable doc', () => {
+    const keys = columnKeys(STOCK_DOC_TYPE_CODE.ISSUE)
+    expect(keys[keys.indexOf('lot') + 1]).toBe('serials')
+  })
+
+  it('has no serial column on a stock count, nor on a read-only doc without any serial', () => {
+    const count = emptyLine({ id: 4, product_id: 7, is_count_line: true, book_qty: 5 })
+    expect(columnKeys(STOCK_DOC_TYPE_CODE.ADJUSTMENT, [count])).not.toContain('serials')
+    expect(columnKeys(STOCK_DOC_TYPE_CODE.ISSUE, [issueLine], false)).not.toContain('serials')
+    expect(columnKeys(STOCK_DOC_TYPE_CODE.ISSUE, [{ ...issueLine, serial_nos: ['SN-1'] }], false)).toContain('serials')
+  })
+
+  it('saves what was scanned and marks the line so the list is sent (P4)', async () => {
+    const update = renderSerials()
+    await userEvent.click(screen.getByRole('button', { name: 'Số seri dòng 1' }))
+    await userEvent.type(screen.getByLabelText('Quét mã vạch'), 'SN-9{Enter}')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu seri' }))
+    expect(update).toHaveBeenCalledWith({ serial_nos: ['SN-9'], serials_changed: true })
+  })
+
+  it('says the machine takes the lot from the serials on an outgoing line without lot (P1)', () => {
+    renderSerials({ ...issueLine, serial_nos: ['SN-1', 'SN-2'] })
+    expect(screen.getByRole('button', { name: 'Số seri dòng 1' })).toHaveTextContent('2 seri')
+    expect(screen.getByText('Dòng có seri: máy không chọn lô theo hạn, lấy lô theo seri.')).toBeInTheDocument()
+  })
+
+  it('does not repeat that note on a receipt line', () => {
+    renderSerials({ ...issueLine, serial_nos: ['SN-1'] }, { docType: STOCK_DOC_TYPE_CODE.RECEIPT })
+    expect(screen.queryByText(/máy không chọn lô theo hạn/)).toBeNull()
+  })
+
+  it('offers no serial input when the receipt line goes to a sub without the stock ledger (N4)', () => {
+    const route = {
+      index: 0,
+      product_id: 7,
+      warehouse_id: 30,
+      warehouse_code: 'K1',
+      warehouse_name: 'Kho cũ',
+      sub_kind: null,
+      uses_stock_ledger: false,
+      error: '',
+    } as ReceiptRouteLine
+    renderSerials(issueLine, { docType: STOCK_DOC_TYPE_CODE.RECEIPT, route })
+    expect(screen.getByText('Kho chưa dùng sổ kho, không ghi seri')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Số seri dòng 1' })).toBeNull()
+  })
+
+  it('shows only the count on a read-only doc, no button', () => {
+    renderSerials({ ...issueLine, serial_nos: ['SN-1', 'SN-2'] }, { editable: false })
+    expect(screen.getByText('2 seri')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+})

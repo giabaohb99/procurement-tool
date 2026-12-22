@@ -217,7 +217,8 @@ export function StockDocLinesTable({
   }
 
   //  Thiết kế lô 08 mục 3.3: dòng có lô máy chọn thì dưới bảng nói rõ máy lấy theo hạn và cách đổi.
-  const autoLotNote = lines.some((line) => line.lot_source === LOT_SOURCE.AUTO) ? (
+  //  P1 hợp đồng seri: dòng có seri máy không chọn lô theo hạn, nên không tính vào câu này.
+  const autoLotNote = lines.some((line) => line.lot_source === LOT_SOURCE.AUTO && !line.serial_nos.length) ? (
     <p className="px-1 pt-1 text-xs text-muted-foreground">{AUTO_LOT_NOTE}</p>
   ) : null
 

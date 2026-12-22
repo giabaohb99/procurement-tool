@@ -34,6 +34,8 @@ describe('serial input', () => {
     const dup = duplicateKeys(['SN-1', 'SN-1', 'SN-2'])
     expect(serialNotes('sn-1', dup, info)).toEqual(['trùng', 'đang ở Kho cảng'])
     expect(serialNotes('SN-2', dup, info)).toEqual([])
+    //  P3: dòng lấy hàng ra, chân chuyển kho: seri đang nằm trong kho là đúng, chỉ còn nhắc trùng.
+    expect(serialNotes('sn-1', dup, info, false)).toEqual(['trùng'])
   })
 
   it('takes one scan per Enter, skipping blanks and refusing a serial that is too long', () => {
@@ -47,6 +49,9 @@ describe('serial input', () => {
     expect(serialTotalError([line, line, line, line])).toBeNull()
     expect(serialTotalError([line, line, line, line, ['X1', 'x1']])).toBe(
       `Lần nhận có ${MAX_SERIALS_PER_DOC + 1} seri, quá ${MAX_SERIALS_PER_DOC}; tách bớt sang lần nhận khác`,
+    )
+    expect(serialTotalError([line, line, line, line, ['X1']], 'doc')).toBe(
+      `Phiếu có ${MAX_SERIALS_PER_DOC + 1} seri, quá ${MAX_SERIALS_PER_DOC}; tách bớt sang phiếu khác`,
     )
   })
 

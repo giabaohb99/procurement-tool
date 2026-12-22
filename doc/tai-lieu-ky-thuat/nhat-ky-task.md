@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-seri-gd-3 | Seri: ô Số seri trên dòng phiếu kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Dòng phiếu kho nhập, xuất, chuyển, điều chỉnh có cột **Số seri** ngay sau cột Lô (hợp đồng seri mục 1). Bấm nút của dòng mở hộp nhập seri dùng chung (dán, quét, dải số); hộp chi tiết dòng bày cả danh sách seri. Theo bản rà hợp đồng: P1, dòng lấy hàng ra có seri mà chưa chọn lô ghi *máy không chọn lô theo hạn, lấy lô theo seri*, câu máy chọn lô dưới bảng không tính dòng có seri; P3, dòng lấy ra và chân chuyển kho không ghi *đang ở …* (seri nằm trong kho là đúng); P4, chỉ gửi `serial_nos` khi người dùng đã sửa seri của dòng, xóa hết thì gửi danh sách rỗng; P5, phiếu quá 20.000 seri báo trước khi lưu. Phiếu kiểm kê không có cột seri; dòng nhập máy xếp vào kho con chưa dùng sổ kho ghi *không ghi seri* (N4). Phiếu đã xác nhận chỉ hiện số seri khi có. Chưa lên dev, đợi máy chủ cụm 6–7.
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-doc-serial-cell.tsx`, `stock-doc-line-fields.tsx`, `stock-doc-line-dialog.tsx`, `stock-doc-lines-table.tsx`, `serial-input-dialog.tsx`, `pages/stock-doc-detail-page.tsx`, `types/stock-doc.ts`, `utils/stock-doc-form.ts`, `utils/serial-input.ts` và các bài `*.test.*` cùng tên
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory 84 tệp, 1122 bài đạt.
+
+---
+
 ## bao-CR-810-seri-gd-2 | Seri: màn tra Số seri và lịch sử
 - status: xong
 - date: 2026-12-21
