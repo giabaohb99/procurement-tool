@@ -113,6 +113,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## SERI-TU-CHO-2212 | bao-CR-810 kho: màn Số seri ghi đúng hàng từ ai, cho ai
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Cột *Lần đi gần nhất* của màn Số seri ghi *cho* với mọi seri, nên hàng vừa nhận từ nhà cung cấp cũng thành *cho* nhà cung cấp. Nay seri đang trong kho ghi *từ*, seri đã ra khỏi kho ghi *cho*. Hộp lịch sử seri có cột Đối tác riêng, không mắc lỗi này.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/serial-display.ts`.
+Kiểm: bài kiểm cả hai chiều, ở hàm và ở màn; tsc, eslint và vitest phần Kho đạt.
+
+---
+
 ## HDSD-SERI-ANH-2212 | bao-CR-810 kho: bài hướng dẫn Số seri có bốn ảnh, sửa chữ theo màn thật
 - status: xong
 - date: 2026-12-22

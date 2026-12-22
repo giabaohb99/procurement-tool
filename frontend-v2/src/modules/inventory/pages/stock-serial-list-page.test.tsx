@@ -113,7 +113,7 @@ beforeEach(() => {
     Promise.resolve(
       url.endsWith('/history')
         ? HISTORY
-        : { total: 2, items: [serial(), serial({ id: 6, serial_no: 'SN-24004', status: 1, status_label: 'Trong kho', site_name: 'Kho Nhà máy', warehouse_name: 'Hàng dùng được', lot_no: 'L01', last_doc_code: 'PN00002', last_doc_date: '2026-12-01', last_partner_name: null })] },
+        : { total: 2, items: [serial(), serial({ id: 6, serial_no: 'SN-24004', status: 1, status_label: 'Trong kho', site_name: 'Kho Nhà máy', warehouse_name: 'Hàng dùng được', lot_no: 'L01', last_doc_code: 'PN00002', last_doc_date: '2026-12-01', last_partner_name: 'Nhà cung cấp Y' })] },
     ),
   )
 })
@@ -125,6 +125,7 @@ describe('StockSerialListPage', () => {
     renderPage()
     expect(await screen.findByText('SN-24003')).toBeInTheDocument()
     expect(screen.getByText('PX00031 ngày 18/12/2026, cho Đại lý X')).toBeInTheDocument()
+    expect(screen.getByText('PN00002 ngày 01/12/2026, từ Nhà cung cấp Y')).toBeInTheDocument()
     expect(screen.getByText('Kho Nhà máy · Hàng dùng được')).toBeInTheDocument()
     await user.type(screen.getByRole('textbox', { name: 'Tìm số seri' }), 'SN-240')
     await waitFor(() =>

@@ -10,13 +10,17 @@ export function serialPlace(row: Pick<StockSerialRow, 'status' | 'site_name' | '
   return [row.site_name, row.warehouse_name].filter((part, i, all) => part && all.indexOf(part) === i).join(' · ')
 }
 
-/** Lần đi gần nhất: *PX00031 ngày 18/12/2026, cho Đại lý X*. */
+/**
+ * Lần đi gần nhất. Đã ra khỏi kho: *PX00031 ngày 18/12/2026, cho Đại lý X*; đang trong kho thì phiếu gần nhất là phiếu đưa hàng
+ * vào: *PN00042 ngày 22/12/2026, từ Nhà cung cấp Y*.
+ */
 export function serialLastMove(
-  row: Pick<StockSerialRow, 'last_doc_code' | 'last_doc_date' | 'last_partner_name'>,
+  row: Pick<StockSerialRow, 'status' | 'last_doc_code' | 'last_doc_date' | 'last_partner_name'>,
 ): string {
   if (!row.last_doc_code) return ''
   const date = row.last_doc_date ? ` ngày ${formatDate(row.last_doc_date)}` : ''
-  const partner = row.last_partner_name ? `, cho ${row.last_partner_name}` : ''
+  const word = row.status === SERIAL_STATUS.LEFT ? 'cho' : 'từ'
+  const partner = row.last_partner_name ? `, ${word} ${row.last_partner_name}` : ''
   return `${row.last_doc_code}${date}${partner}`
 }
 

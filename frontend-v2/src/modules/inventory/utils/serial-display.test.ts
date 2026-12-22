@@ -17,12 +17,15 @@ describe('serial display', () => {
     expect(serialPlace({ status: 1, site_name: 'Agama', warehouse_name: 'Lỗi', warehouse_kind: 3 })).toBe('Agama · Lỗi')
   })
 
-  it('tells the last move with its date and partner when known', () => {
-    expect(serialLastMove({ last_doc_code: 'PX00031', last_doc_date: '2026-12-18', last_partner_name: 'Đại lý X' })).toBe(
-      'PX00031 ngày 18/12/2026, cho Đại lý X',
-    )
-    expect(serialLastMove({ last_doc_code: 'PN00002', last_doc_date: null, last_partner_name: null })).toBe('PN00002')
-    expect(serialLastMove({ last_doc_code: null, last_doc_date: null, last_partner_name: null })).toBe('')
+  it('tells the last move with its date, to the partner when it left and from the partner when it is in stock', () => {
+    expect(
+      serialLastMove({ status: 2, last_doc_code: 'PX00031', last_doc_date: '2026-12-18', last_partner_name: 'Đại lý X' }),
+    ).toBe('PX00031 ngày 18/12/2026, cho Đại lý X')
+    expect(
+      serialLastMove({ status: 1, last_doc_code: 'PN00042', last_doc_date: '2026-12-22', last_partner_name: 'Nhà cung cấp Y' }),
+    ).toBe('PN00042 ngày 22/12/2026, từ Nhà cung cấp Y')
+    expect(serialLastMove({ status: 1, last_doc_code: 'PN00002', last_doc_date: null, last_partner_name: null })).toBe('PN00002')
+    expect(serialLastMove({ status: 3, last_doc_code: null, last_doc_date: null, last_partner_name: null })).toBe('')
   })
 
   it('describes the route and the cancel state of a history entry', () => {
