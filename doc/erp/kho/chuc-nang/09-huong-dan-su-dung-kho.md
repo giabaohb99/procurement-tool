@@ -84,7 +84,7 @@ Bấm một dòng ở danh sách là mở màn chi tiết; sửa trong màn chi 
 | **Giữ hộ** | Hàng của người khác gửi ở kho mình; không tính vào tồn của mình, không có giá |  |
 | **Đang vận chuyển** | Hàng đã rời kho đi, chưa tới kho đến | 100 thùng đang trên xe |
 | **Loại mã** | Mã hàng thuộc nhóm lớn nào: Vật tư bao bì, Nguyên liệu, Bán thành phẩm, Thành phẩm, Phí, dịch vụ. Gắn với **mã hàng**, không gắn với kho | Nhãn NHAN-05 là Vật tư bao bì |
-| **Phân loại** | Nhóm nhỏ trong Loại mã | Nhãn, Nắp, Chai, Thùng |
+| **Phân loại hàng** | Nhóm nhỏ trong Loại mã, đặt ở màn Sản phẩm | Nhãn, Nắp, Chai, Thùng |
 | **Phiếu kho** | Chứng từ ghi hàng vào ra. Bốn kiểu: **Phiếu nhập**, **Phiếu xuất**, **Phiếu chuyển**, **Phiếu điều chỉnh** |  |
 | **Loại nhập xuất** | Lý do của phiếu. Loại quyết định lấy hàng ở ngăn nào và đưa vào ngăn nào | Xuất sản xuất theo đơn, Phát hiện lỗi |
 | **Nháp / Đã xác nhận / Đã hủy** | Ba trạng thái của phiếu. Nháp chưa đổi tồn; bấm xác nhận thì tồn mới đổi; phiếu đã hủy được gỡ bằng một phiếu hủy ngược số |  |
@@ -93,7 +93,7 @@ Bấm một dòng ở danh sách là mở màn chi tiết; sửa trong màn chi 
 
 ### Vì sao không còn ngăn Bao bì, Nguyên liệu, Thành phẩm?
 
-Trước đây mỗi kho chia ngăn theo nhóm hàng. Đó chỉ là cách gom số chứ không phải chỗ để hàng riêng. Nay nhóm hàng là **Loại mã** của mã hàng: muốn xem riêng bao bì thì lọc theo Loại mã.
+Trước đây mỗi kho chia ngăn theo loại hàng (bao bì, nguyên liệu, thành phẩm). Đó chỉ là cách gom số chứ không phải chỗ để hàng riêng. Nay đó là **Loại mã** của mã hàng: muốn xem riêng bao bì thì lọc theo Loại mã, muốn hẹp hơn (chỉ nắp, chỉ nhãn) thì lọc **Phân loại hàng**.
 
 ### Người lập phiếu chỉ trả lời hai câu
 
@@ -471,7 +471,7 @@ Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàn
 
 - Ô số đầu màn: **Mã còn hàng trong kho tổng**, **Giá trị tồn (không gồm Chờ hủy)**, **Mã dưới mức tối thiểu**, **Phiếu đang vận chuyển** (kèm số phiếu quá 7 ngày).
 - Bảng **Tồn theo kho**: bấm mũi tên ở cột Mã để thấy số theo từng ngăn, ví dụ *Kho Nhà máy A › Dùng được 8.400 · Lỗi 150*, và phiếu đang chuyển.
-- Lọc: ô tìm, công ty, **Loại mã**, **Phân loại**, **Thương hiệu**, **Có hàng ở kho**, tick **Chỉ mã thiếu**, **Chỉ mã có lỗi**.
+- Lọc: ô tìm, công ty, **Loại mã**, **Phân loại hàng**, **Thương hiệu**, **Có hàng ở kho**, tick **Chỉ mã thiếu**, **Chỉ mã có lỗi**.
 - Bảng **Đang vận chuyển** ở cuối: phiếu chuyển chưa nhận, số ngày đã đi; tick **Chỉ quá 7 ngày**.
 
 ### Màn Tồn kho

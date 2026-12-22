@@ -146,7 +146,7 @@ TREE["children"].extend([
 <tr><td><strong>Giữ hộ</strong></td><td>Hàng của người khác gửi ở kho mình; không tính vào tồn của mình, không có giá</td><td></td></tr>
 <tr><td><strong>Đang vận chuyển</strong></td><td>Hàng đã rời kho đi, chưa tới kho đến</td><td>100 thùng đang trên xe</td></tr>
 <tr><td><strong>Loại mã</strong></td><td>Mã hàng thuộc nhóm lớn nào: Vật tư bao bì, Nguyên liệu, Bán thành phẩm, Thành phẩm, Phí, dịch vụ. Gắn với <strong>mã hàng</strong>, không gắn với kho</td><td>Nhãn NHAN-05 là Vật tư bao bì</td></tr>
-<tr><td><strong>Phân loại</strong></td><td>Nhóm nhỏ trong Loại mã</td><td>Nhãn, Nắp, Chai, Thùng</td></tr>
+<tr><td><strong>Phân loại hàng</strong></td><td>Nhóm nhỏ trong Loại mã, đặt ở màn Sản phẩm</td><td>Nhãn, Nắp, Chai, Thùng</td></tr>
 <tr><td><strong>Phiếu kho</strong></td><td>Chứng từ ghi hàng vào ra. Bốn kiểu: <strong>Phiếu nhập</strong>, <strong>Phiếu xuất</strong>, <strong>Phiếu chuyển</strong>, <strong>Phiếu điều chỉnh</strong></td><td></td></tr>
 <tr><td><strong>Loại nhập xuất</strong></td><td>Lý do của phiếu. Loại quyết định lấy hàng ở ngăn nào và đưa vào ngăn nào</td><td>Xuất sản xuất theo đơn, Phát hiện lỗi</td></tr>
 <tr><td><strong>Nháp / Đã xác nhận / Đã hủy</strong></td><td>Ba trạng thái của phiếu. Nháp chưa đổi tồn; bấm xác nhận thì tồn mới đổi; phiếu đã hủy được gỡ bằng một phiếu hủy ngược số</td><td></td></tr>
@@ -156,7 +156,7 @@ TREE["children"].extend([
 </table>
 
 <h2>Vì sao không còn ngăn Bao bì, Nguyên liệu, Thành phẩm?</h2>
-<p>Trước đây mỗi kho chia ngăn theo nhóm hàng. Đó chỉ là cách gom số chứ không phải chỗ để hàng riêng. Nay nhóm hàng là <strong>Loại mã</strong> của mã hàng: muốn xem riêng bao bì thì lọc theo Loại mã.</p>
+<p>Trước đây mỗi kho chia ngăn theo loại hàng (bao bì, nguyên liệu, thành phẩm). Đó chỉ là cách gom số chứ không phải chỗ để hàng riêng. Nay đó là <strong>Loại mã</strong> của mã hàng: muốn xem riêng bao bì thì lọc theo Loại mã, muốn hẹp hơn (chỉ nắp, chỉ nhãn) thì lọc <strong>Phân loại hàng</strong>.</p>
 
 <h2>Người lập phiếu chỉ trả lời hai câu</h2>
 <p><strong>Hàng ở kho nào</strong> (chọn kho vật lý) và <strong>làm việc gì</strong> (chọn loại nhập xuất). Máy tự biết lấy hàng ở ngăn nào và đưa vào ngăn nào. Một phiếu chỉ đi từ một ngăn: muốn trả nhà cung cấp cả hàng tốt lẫn hàng lỗi thì lập hai phiếu. Xem {ref(LAP, "bài lập phiếu")}.</p>
@@ -520,7 +520,7 @@ TREE["children"].extend([
 <ul>
 <li>Ô số đầu màn: <strong>Mã còn hàng trong kho tổng</strong>, <strong>Giá trị tồn (không gồm Chờ hủy)</strong>, <strong>Mã dưới mức tối thiểu</strong>, <strong>Phiếu đang vận chuyển</strong> (kèm số phiếu quá 7 ngày).</li>
 <li>Bảng <strong>Tồn theo kho</strong>: bấm mũi tên ở cột Mã để thấy số theo từng ngăn, ví dụ <em>Kho Nhà máy A › Dùng được 8.400 · Lỗi 150</em>, và phiếu đang chuyển.</li>
-<li>Lọc: ô tìm, công ty, <strong>Loại mã</strong>, <strong>Phân loại</strong>, <strong>Thương hiệu</strong>, <strong>Có hàng ở kho</strong>, tick <strong>Chỉ mã thiếu</strong>, <strong>Chỉ mã có lỗi</strong>.</li>
+<li>Lọc: ô tìm, công ty, <strong>Loại mã</strong>, <strong>Phân loại hàng</strong>, <strong>Thương hiệu</strong>, <strong>Có hàng ở kho</strong>, tick <strong>Chỉ mã thiếu</strong>, <strong>Chỉ mã có lỗi</strong>.</li>
 <li>Bảng <strong>Đang vận chuyển</strong> ở cuối: phiếu chuyển chưa nhận, số ngày đã đi; tick <strong>Chỉ quá 7 ngày</strong>.</li>
 </ul>
 
