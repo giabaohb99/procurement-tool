@@ -520,7 +520,7 @@ Mã không vào ra trong khoảng đã chọn thì thẻ ghi *Mã này không v�
 ### Các bảng bên dưới
 
 - **Số lượng ở … và các ngăn riêng**: số theo ngăn và theo công ty, cột **Vào gần nhất**. Xem Kho tổng thì mỗi kho một dòng, bấm tên kho để xem riêng kho đó.
-- **Tiền trong kỳ** (người xem được giá): giá trị đầu kỳ, nhập vào, xuất ra, điều chỉnh giá trị, giá trị cuối kỳ.
+- **Tiền trong kỳ** (người xem được giá): giá trị đầu kỳ, nhập vào, xuất ra, điều chỉnh giá trị, giá trị cuối kỳ. Phiếu đã hủy được trừ khỏi đúng dòng của nó: nhập 475.000 đ rồi hủy trong cùng kỳ thì *Nhập vào* không còn 475.000 đ đó. Hủy phiếu nhập của kỳ trước thì *Nhập vào* có thể ghi số âm.
 - **Phiếu kho của mã này**: ngày, số phiếu, lý do, nhập, xuất, tồn sau; nút **Xem cũ hơn** / **Xem mới hơn**.
 - **Đơn mua hàng có mã này** (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho.
 
