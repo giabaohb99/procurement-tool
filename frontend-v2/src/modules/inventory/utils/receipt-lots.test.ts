@@ -15,6 +15,7 @@ import {
   mergeLots,
   newLotRow,
   receiptSerialsPayload,
+  unlotSerialError,
   suggestedExpDate,
   unassignedQty,
   withExpDate,
@@ -165,6 +166,26 @@ describe('receipt lots', () => {
     ])
     expect(receiptSerialsPayload(['SN-8', 'SN-9'], rows)).toEqual(['SN-8', 'SN-9'])
     expect(receiptSerialsPayload([], [row({ lotNo: 'L01', serialNos: ['SN-1'] })])).toBeUndefined()
+  })
+
+  //  S1 biên bản rà seri: hai nguồn của phần không lô, mỗi nguồn dưới trần 5.000, gộp lại thì quá.
+  it('counts the 5,000 limit on the merged list of the part without a lot', () => {
+    const half = (prefix: string) => Array.from({ length: 2600 }, (_, i) => `${prefix}${i}`)
+    expect(unlotSerialError(10, half('A'), [row({ qty: 1, serialNos: half('B') })])).toBe(
+      'Phần không lô có 5200 seri, quá 5000; đặt số lô cho một phần hoặc tách sang lần nhận khác',
+    )
+    //  Trùng giữa hai nguồn đếm một lần; seri của lô có số lô không tính vào phần không lô.
+    expect(unlotSerialError(10, half('A'), [row({ qty: 1, serialNos: half('A') }), row({ lotNo: 'L01', qty: 2, serialNos: half('C') })])).toBeNull()
+  })
+
+  //  S2 (máy chủ cụm 6–7 trả 400): lô có số đã nhận đủ thì seri phải ghi vào từng lô.
+  it('refuses serials for the part without a lot once named lots take the whole quantity', () => {
+    const named = [row({ lotNo: 'L01', qty: 6 }), row({ lotNo: 'L02', qty: 4 })]
+    expect(unlotSerialError(10, ['SN-1'], named)).toBe('Các lô đã nhận đủ số, không còn phần không lô: ghi seri vào từng lô')
+    expect(unlotSerialError(10, [], named)).toBeNull()
+    expect(unlotSerialError(12, ['SN-1'], named)).toBeNull()
+    //  Chưa có lô nào: cả lần nhận là phần không lô.
+    expect(unlotSerialError(10, ['SN-1'], [])).toBeNull()
   })
 
   it('sends only named lots with a quantity, and nothing when there is none', () => {

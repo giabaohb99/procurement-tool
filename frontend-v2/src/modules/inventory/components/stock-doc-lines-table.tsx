@@ -47,6 +47,8 @@ interface StockDocLinesTableProps {
   hideMoney?: boolean
   /** Phiếu nhập nháp ở kho vật lý (plan 261216): ô tình trạng ba mục, cột chỉ xem *Vào kho con*. */
   routeBySite?: boolean
+  /** Chuyển hai bước (T1 bản rà seri): không có cột *Số seri*; hộp chi tiết dòng ghi câu `TWO_STEP_SERIAL_NOTE`. */
+  serialsOff?: boolean
   /** Kho con máy xếp theo khóa dòng (`receipt-route`), dùng khi `routeBySite`. Vắng: màn không hỏi máy (thiếu quyền), ô hiện gạch ngang. */
   routes?: ReadonlyMap<string, ReceiptRouteLine>
   /** Kho bên giao của phiếu, cho hộp chọn lô (thiết kế lô 08 mục 3.3). */
@@ -82,13 +84,14 @@ export function StockDocLinesTable({
   hideBook = false,
   hideMoney = false,
   routeBySite = false,
+  serialsOff = false,
   routes,
   lotWarehouseId = null,
   canSeeStock = false,
   lotSupplierId = null,
 }: StockDocLinesTableProps) {
   const asCards = useIsMobile()
-  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney, routeBySite)
+  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney, routeBySite, serialsOff)
   const stockOf = (line: StockDocLineDraft) => (line.id && !layout.hideBook ? stockByLine.get(line.id) : undefined)
   //  Dòng đang mở phần *nhập theo đơn vị khác* (chưa gõ gì). Dòng đã có đơn vị giao dịch thì luôn mở.
   const [entryOpen, setEntryOpen] = useState<ReadonlySet<string>>(() => new Set())

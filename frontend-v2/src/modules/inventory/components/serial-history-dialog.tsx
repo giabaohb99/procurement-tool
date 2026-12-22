@@ -78,7 +78,7 @@ export function SerialHistoryDialog({ open, onOpenChange, serial }: SerialHistor
                     <TableRow key={`${entry.doc_id}-${entry.line_id}`}>
                       <TableCell className="whitespace-nowrap">{formatDate(entry.doc_date)}</TableCell>
                       <TableCell className="whitespace-nowrap">
-                        {canOpenDoc ? (
+                        {canOpenDoc && entry.in_scope !== false ? (
                           <Link className="text-primary hover:underline" to={appRoutes.inventory.stockDocDetail(entry.doc_id)}>
                             {entry.doc_code}
                           </Link>

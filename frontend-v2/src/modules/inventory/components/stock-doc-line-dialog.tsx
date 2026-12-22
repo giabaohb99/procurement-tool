@@ -30,6 +30,7 @@ import {
   LINE_FIELD_HINTS,
   renderStockDocLineField,
 } from './stock-doc-line-fields'
+import { TWO_STEP_SERIAL_NOTE } from './stock-doc-serial-cell'
 
 /**
  * Nhóm ô trong hộp, theo thứ tự đọc; nhóm sau ngăn bằng một đường kẻ như hộp dòng ĐMH. Hộp phải có ĐỦ mọi cột bảng dòng có
@@ -93,6 +94,8 @@ interface StockDocLineDialogProps {
   hideMoney?: boolean
   /** Phiếu nhập nháp ở kho vật lý (plan 261216): ô tình trạng ba mục, ô chỉ xem *Vào kho con*. */
   routeBySite?: boolean
+  /** Chuyển hai bước (T1 bản rà seri): không có cột *Số seri*; hộp chi tiết dòng ghi câu `TWO_STEP_SERIAL_NOTE`. */
+  serialsOff?: boolean
   /** Kho con máy xếp cho dòng đang mở. */
   route?: ReceiptRouteLine
   /** Màn có hỏi `receipt-route` không; `false` (thiếu quyền) thì ô *Vào kho con* hiện gạch ngang. */
@@ -137,6 +140,7 @@ export function StockDocLineDialog({
   hideBook = false,
   hideMoney = false,
   routeBySite = false,
+  serialsOff = false,
   route,
   routing = true,
   closed = false,
@@ -153,7 +157,7 @@ export function StockDocLineDialog({
 
   if (!line) return <Dialog open={false} onOpenChange={onOpenChange} />
 
-  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney, routeBySite)
+  const layout = getStockDocLineLayout(docType, lines, editable, saleLine, hideBook, hideMoney, routeBySite, serialsOff)
   //  Dòng đếm: số lượng hiện ở đầu hộp là số đếm (số chênh để lộ tồn sổ khi đếm mù).
   const headlineQty = line.is_count_line ? line.counted_qty : effectiveQty(line)
   const shownStock = layout.hideBook ? undefined : stock
@@ -245,6 +249,7 @@ export function StockDocLineDialog({
             )}
             {shownStock && stockNote && ` · ${stockNote}`}
             {editable ? ' · Sửa tới đâu ghi vào phiếu tới đó; phiếu chỉ lưu khi bấm Lưu của trang.' : ' · Phiếu không còn sửa được, hộp chỉ để xem.'}
+            {serialsOff && ` · ${TWO_STEP_SERIAL_NOTE}.`}
           </DialogDescription>
         </DialogHeader>
 

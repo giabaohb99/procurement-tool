@@ -21,6 +21,7 @@ import {
   reversalLabel,
   toNumber,
   todayIso,
+  withoutSerials,
 } from './stock-doc-form'
 
 const { RECEIPT, ISSUE, TRANSFER, ADJUSTMENT } = STOCK_DOC_TYPE_CODE
@@ -190,6 +191,13 @@ describe('serial numbers on doc lines', () => {
 
   it('sends an empty list when the user cleared every serial', () => {
     expect(sent([line({ id: 9, qty: 1, serial_nos: [], serials_changed: true })])[0].serial_nos).toEqual([])
+  })
+
+  it('clears saved serials when the doc turns into a two-step transfer (T1)', () => {
+    const lines = withoutSerials([line({ id: 9, qty: 1, serial_nos: ['SN-1'] }), line({ id: 10, qty: 1 })])
+    const out = sent(lines)
+    expect(out[0].serial_nos).toEqual([])
+    expect(out[1]).not.toHaveProperty('serial_nos')
   })
 
   it('never sends serials on a count line (the server answers 400)', () => {

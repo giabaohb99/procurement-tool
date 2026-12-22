@@ -1,7 +1,7 @@
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
 import type { ExistingLot, ReceiptLotInput, ReceivingReceipt, ReceivingReceiptLot } from '../types/receiving'
-import { uniqueSerials } from './serial-input'
+import { MAX_SERIALS_PER_LINE, uniqueSerials } from './serial-input'
 
 /**
  * Lô của một lần nhận ĐMH (bao-CR-810, thiết kế 08 mục 5; máy chủ 131a4e2af). Lô, hạn dùng đều TÙY CHỌN (chủ dự án chốt): hộp
@@ -209,6 +209,24 @@ export function receiptSerialsPayload(receiptSerials: readonly string[], rows: r
   const unnamed = rows.filter((row) => !row.lotNo.trim()).flatMap((row) => row.serialNos ?? [])
   const serials = uniqueSerials([...receiptSerials, ...unnamed])
   return serials.length ? serials : undefined
+}
+
+/**
+ * Lỗi chặn của seri phần không lô; không có thì `null`.
+ * - S2 biên bản rà seri: các lô có số lô đã phủ hết số nhận (không còn phần không lô) mà vẫn có seri phần không lô: máy chủ trả
+ *   400, báo trước.
+ * - S1: phần không lô gộp seri của nút *Seri phần không lô* với seri của các dòng lô chưa có số lô; mỗi nguồn dưới trần 5.000
+ *   nhưng gộp lại có thể quá (máy chủ trả 422). Đếm trên danh sách đã gộp.
+ */
+export function unlotSerialError(qty: number, receiptSerials: readonly string[], rows: readonly ReceiptLotRow[]): string | null {
+  const total = receiptSerialsPayload(receiptSerials, rows)?.length ?? 0
+  if (!total) return null
+  if (lotsTotal(rows) > 0 && unassignedQty(qty, rows) <= 0) {
+    return 'Các lô đã nhận đủ số, không còn phần không lô: ghi seri vào từng lô'
+  }
+  return total > MAX_SERIALS_PER_LINE
+    ? `Phần không lô có ${total} seri, quá ${MAX_SERIALS_PER_LINE}; đặt số lô cho một phần hoặc tách sang lần nhận khác`
+    : null
 }
 
 /**

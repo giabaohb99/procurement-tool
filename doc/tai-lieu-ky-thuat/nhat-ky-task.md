@@ -114,6 +114,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 
+## bao-CR-810-seri-gd-4 | Seri: sửa theo biên bản rà (S1, S2, S4, T1)
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa bốn điểm của biên bản rà giao diện seri. S1: phần không lô của lần nhận gộp seri của nút *Seri phần không lô* với seri của dòng lô chưa có số lô, nay đếm trần 5.000 trên danh sách đã gộp và báo trước khi ghi. S2: các lô có số lô đã nhận đủ số mà vẫn có seri phần không lô thì báo *ghi seri vào từng lô* (máy chủ cụm 6–7 trả 400 cho trường hợp này). S4: hộp lịch sử seri không để link tới phiếu ngoài phạm vi người xem, theo cờ `in_scope` của máy chủ (hợp đồng seri mục 5; máy chủ làm ở cụm 9, vắng cờ thì giữ link). T1 (điều phối chốt): phiếu chuyển hai bước (nháp sẽ đi hai bước, phiếu gửi, phiếu nhận) không có cột Số seri, hộp chi tiết dòng ghi *Chuyển hai bước chưa ghi seri*; phiếu nháp đổi sang hai bước thì lần lưu xóa seri đã lưu ở dòng.
+Mã nguồn: `frontend-v2/src/modules/inventory/utils/receipt-lots.ts`, `components/receipt-record-dialog.tsx`, `components/serial-history-dialog.tsx`, `types/stock-serial.ts`, `components/stock-doc-serial-cell.tsx`, `stock-doc-line-fields.tsx`, `stock-doc-line-dialog.tsx`, `stock-doc-lines-table.tsx`, `pages/stock-doc-detail-page.tsx`, `utils/stock-doc-form.ts`, `doc/erp/kho/plans/261221-lo-han-dung-so-seri/hop-dong-api-seri.md` và các bài `*.test.*` cùng tên
+Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest inventory 84 tệp, 1128 bài đạt; kiem_tai_lieu 0 mới.
+
+---
+
 ## bao-CR-810-seri-gd-3 | Seri: ô Số seri trên dòng phiếu kho
 - status: xong
 - date: 2026-12-22

@@ -38,6 +38,7 @@ import {
   lotSearchKeyword,
   mergeLots,
   receiptSerialsPayload,
+  unlotSerialError,
   type ReceiptLotRow,
 } from '../utils/receipt-lots'
 import { ReceiptLotsEditor } from './receipt-lots-editor'
@@ -197,10 +198,12 @@ export function ReceiptRecordDialog({
     [baseLots, moreLots, searchKeyword],
   )
   const serialError = lotsEnabled ? serialTotalError([serialNos, ...activeLots.map((row) => row.serialNos)]) : null
+  const unlotError = lotsEnabled ? unlotSerialError(values.qty, serialNos, activeLots) : null
   const errors = [
     ...validateReceipt(values, unit, warehouses, today, target.error),
     ...lotErrors(activeLots, values.qty, unit.poUnit),
     ...(serialError ? [serialError] : []),
+    ...(unlotError ? [unlotError] : []),
   ]
   const qcError = qcResultError(values.qcResult)
   const warnings = [...receiptWarnings(item, values.qty), ...(failure?.warnings ?? [])]

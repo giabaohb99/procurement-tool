@@ -148,6 +148,20 @@ describe('StockDocLineDialog, entering in another unit', () => {
   })
 })
 
+/** Ô Số seri trong hộp dòng (thiết kế 08 mục 3.6; T1 bản rà seri). */
+describe('StockDocLineDialog serial field', () => {
+  it('has the Số seri field on a one-step transfer', () => {
+    renderDialog({ line, docType: STOCK_DOC_TYPE_CODE.TRANSFER })
+    expect(dialogLabels()).toContain('Số seri')
+  })
+
+  it('drops the field on a two-step transfer and says why in the header', () => {
+    renderDialog({ line, docType: STOCK_DOC_TYPE_CODE.TRANSFER, serialsOff: true })
+    expect(dialogLabels()).not.toContain('Số seri')
+    expect(screen.getByText(/Chuyển hai bước chưa ghi seri/)).toBeInTheDocument()
+  })
+})
+
 /** Soát dev 21/12/2026 (Agent 3, PX00009): popup dòng phiếu đã xác nhận. */
 describe('StockDocLineDialog on a posted doc (dev check 21/12)', () => {
   it('2-2: a posted line with no ledger row says so, without advising to save', () => {
