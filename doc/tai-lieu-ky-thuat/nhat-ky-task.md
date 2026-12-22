@@ -26055,3 +26055,16 @@ Kiểm: bài máy chủ có sẵn 169 đạt, MySQL 16 đạt; bài rà mới v�
 - Nhỏ, Z1, có từ trước: gõ thẳng mã kho khác vào đường dẫn Nhận hàng thì biết đơn mình thấy còn dòng giao về kho đó.
 Mã nguồn: test/backend/test_loc_kho_ra_pham_vi_cr810.py, test/backend/test_kho_seri_ra_ma_v_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: bài seri, lô, lọc kho 210 đạt, 2 xfail; MySQL 6 đạt; giao diện phân hệ Kho 1225 đạt; typecheck 0.
+
+## bao-CR-810-ra-ten-kho-con-ve | Rà tên kho vật lý, cột Còn về, kiểm lại Y4 và Z1
+- status: done
+- date: 22/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** rà 4e02664a8, 9ed3fd067 (phần máy chủ), 189809986, a67673b2d, a9d2b15a9, ebaac3c64. Chỉ rà, chưa sửa. Biên bản ở doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md mục 22.
+- Đạt: tên kho vật lý; cộng cột Còn về bằng thẻ ĐMH đang về ở mọi phạm vi; Y4, Z1; hai commit giao diện.
+- Cần sửa Y5: dòng ĐMH chia giao hai kho thì kho thứ hai không thấy phần của mình, kho thứ nhất thấy dư.
+- Nhỏ: Y6 mã viết khác hoa thường hoặc thừa dấu cách thì thẻ ra 0; Y8 hai chỗ giao diện còn hiện tên ngăn trần.
+- Chờ điều phối quyết Y7: ĐMH đặt theo thùng mà tồn tính theo cái thì số đang về chưa đổi đơn vị.
+Mã nguồn: test/backend/test_con_ve_dmh_ra_cr810.py, doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
+Kiểm: máy chủ 387 đạt, 1 xfail; giao diện 1561 đạt; typecheck 0; eslint 0 lỗi.
