@@ -870,6 +870,8 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
 
     `deliveries`: các `PODelivery`; `items`: id dòng -> `POItem`. Mọi số theo đơn vị ĐMH của lần giao. Năm truy vấn cho cả đơn.
     """
+    from app.modules.catalog.warehouse_rules import warehouse_labels
+
     from .doc_service import _user_names
 
     ids = [d.id for d in deliveries]
@@ -882,6 +884,7 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
     units = _units_by_id(db, {u for ln, _ in pairs for u in (ln.unit_id, ln.entry_unit_id)})
     warehouse_ids = {doc.warehouse_id for _, doc in pairs}
     warehouses = {w.id: w for w in db.query(Warehouse).filter(Warehouse.id.in_(warehouse_ids)).all()} if warehouse_ids else {}
+    warehouse_names = warehouse_labels(db, warehouse_ids)
     people = _user_names(db, {doc.created_by for _, doc in pairs})
     lot_ids = {ln.lot_id for ln, _ in pairs if ln.lot_id}
     lots = {r.id: r for r in db.query(StockLot.id, StockLot.lot_no, StockLot.mfg_date, StockLot.exp_date)
@@ -924,7 +927,7 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
                 "reason_code": code, "status": int(doc.status), "po_sync_mode": int(doc.po_sync_mode or 0),
                 "qty": float(sign * qty) if qty is not None else None, "stock_qty": float(_dec(line.qty)),
                 "warehouse_id": doc.warehouse_id, "warehouse_code": warehouse.code if warehouse else "",
-                "warehouse_name": warehouse.name if warehouse else "", "is_defect": bool(warehouse and warehouse.is_defect),
+                "warehouse_name": warehouse_names.get(doc.warehouse_id, ""), "is_defect": bool(warehouse and warehouse.is_defect),
                 "created_by_name": people.get(doc.created_by, "") if doc.created_by else "Hệ thống", "lots": [part]}
             by_doc[doc.id] = row
             receipts.append(row)

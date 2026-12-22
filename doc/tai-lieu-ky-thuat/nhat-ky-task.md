@@ -256,14 +256,14 @@ Commit: đẩy erp-v2 ngày 22/12/2026.
 
 ---
 
-## bao-CR-810-kb08-ten-kho | Báo cáo Tồn tại nơi gia công: cột Kho ghi đúng tên kho
+## bao-CR-810-kb08-ten-kho | Ghi tên kho vật lý ở mọi chỗ người dùng đọc, không ghi tên ngăn trần
 - status: xong
 - date: 2026-12-22
 - pic: NSU209
 - tag: Kho
 
-Báo cáo Tồn tại nơi gia công (KB08) ghi *Hàng DEGO* ở cột Kho cho mọi nơi gia công nên người xem không biết là kho nào. Nay báo cáo ghi tên kho vật lý, ngăn khác thì kèm tên ngăn, giống các báo cáo khác. Kiểu gom theo mã và tệp Excel xuất ra cũng vậy. Chưa thử trên dev.
-Mã nguồn: backend/app/modules/stock/report_service.py; test/backend/test_soat_bao_cao_kho_cr810.py.
+Báo cáo Tồn tại nơi gia công (KB08) ghi *Hàng DEGO* ở cột Kho cho mọi nơi gia công nên người xem không biết là kho nào. Nay báo cáo ghi tên kho vật lý, ngăn khác thì kèm tên ngăn, giống các báo cáo khác. Kiểu gom theo mã và tệp Excel xuất ra cũng vậy. Cùng lỗi đó được sửa ở cột Kho nhận của danh sách Nhận hàng (tên trùng chỉ ghi một lần), thông báo phiếu kho, câu nhắc khác kho với đơn mua hàng, lần nhận trên đơn mua hàng, bản in đơn mua hàng, báo cáo nhập xuất tồn gộp theo mã Misa và báo cáo nạp tồn đầu kỳ. Chưa thử trên dev.
+Mã nguồn: backend/app/modules/stock/report_service.py, notify_service.py, rules.py, po_receipt_sync.py, opening_import.py; backend/app/modules/goods_receipt/receiving_serializer.py; backend/app/modules/purchase_order/serializer.py; test/backend/test_ten_kho_vat_ly_cr810.py.
 Commit: đẩy erp-v2 ngày 22/12/2026.
 
 ---
