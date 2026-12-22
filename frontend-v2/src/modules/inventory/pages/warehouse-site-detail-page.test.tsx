@@ -420,7 +420,7 @@ describe('WarehouseSiteDetailPage (screen 2)', () => {
     expect(tile('kind-1')).toContain('Dùng được')
     expect(tile('kind-3')).toContain('2 mã')
     expect(tile('kind-5')).toContain('0 mã')
-    expect(screen.getByText('Mã dưới mức tối thiểu')).toBeInTheDocument()
+    expect(screen.getByText('Mã dưới mức tối thiểu của kho này')).toBeInTheDocument()
     expect(screen.getByText('Phiếu chuyển đang tới kho này')).toBeInTheDocument()
     expect(screen.getByText('Giá trị tồn tại kho (không gồm Chờ hủy)')).toBeInTheDocument()
     expect(screen.queryByText(/Lần giao ĐMH/)).toBeNull()

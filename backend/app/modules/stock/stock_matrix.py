@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from fastapi import HTTPException
-from sqlalchemy import func
+from sqlalchemy import and_, func
 from sqlalchemy.orm import Session
 
 from app.core.auth import user_has_permission
@@ -179,6 +179,15 @@ def _product_cols(acc: Acc, products: dict[int, Product], brands: dict[int, str]
             "group_name": product.item_group if product else "", "item_role": int(product.item_role or 0) if product else 0}
 
 
+def open_po_line():
+    """Điều kiện *dòng ĐMH còn về*: còn phải nhận, đơn và dòng chưa đóng. Dùng chung cho mọi số *ĐMH đang về* và cột *Còn về* ở chi
+    tiết mã, để cộng cột luôn ra đúng số trên thẻ."""
+    from app.modules.purchase_order.model import POItem, PurchaseOrder
+
+    return and_(POItem.qty_remaining > 0, PurchaseOrder.status.notin_(PO_OPEN_EXCLUDE),
+                POItem.progress_status.notin_(LINE_OPEN_EXCLUDE))
+
+
 def _incoming(viewer: Viewer, codes_by_column: dict[str, int] | None, product_codes: set[str] | None = None, *,
               company_id: int | None = None) -> dict:
     """Phần còn phải nhận của dòng ĐMH còn hiệu lực: {(column_id hoặc None, product_code): qty}. `codes_by_column` đổi mã kho của
@@ -191,8 +200,7 @@ def _incoming(viewer: Viewer, codes_by_column: dict[str, int] | None, product_co
         return {}
     query = (viewer.db.query(POItem.warehouse_code, POItem.product_code, func.sum(POItem.qty_remaining))
              .join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
-             .filter(POItem.qty_remaining > 0, PurchaseOrder.status.notin_(PO_OPEN_EXCLUDE),
-                     POItem.progress_status.notin_(LINE_OPEN_EXCLUDE)))
+             .filter(open_po_line()))
     query = apply_scope(query, PurchaseOrder, "purchase_order", viewer.user, viewer.profile, "read")
     if company_id is not None:
         query = query.filter(PurchaseOrder.company_id == company_id)

@@ -113,6 +113,20 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-soat-kho-1024 | Kho: cột Còn về khớp thẻ ĐMH đang về, khoảng hở giữa các khối, tiêu đề cột bị cắt
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa các điểm soát dev ngày 22/12. Ở chi tiết mã, bảng **Đơn mua hàng có mã này** cộng cột **Còn về** ra 6.300 trong khi ô **ĐMH đang về** ghi 5.300, vì đơn đã hoàn thành vẫn còn số phải nhận. Nay đơn đã đóng ghi nhãn Hoàn thành, Tạm ngưng hoặc Hủy đơn và Còn về là 0. Xem tại một kho thì bảng chỉ còn đơn giao về kho đó, trước đây liệt kê đơn của mọi kho. Hàng nhận trước khi kho dùng sổ kho ghi **đã nhận, chưa có phiếu kho** thay cho *chưa nhận*.
+Các khối ở Nhận hàng theo ĐMH, chi tiết kho, tổng quan Báo cáo kho và các mẫu báo cáo có phần Tóm tắt không còn dính nhau. Cột của mọi mẫu báo cáo rộng theo độ dài tiêu đề nên không cắt chữ; nới thêm cột ở Tồn kho, Kho tổng, bảng tồn của một kho, Nhận hàng theo ĐMH và ô lọc **Hết hạn trong số ngày tới**. Ô tiền ở đầu màn ghi kèm **đ**.
+Ô **Mã dưới mức tối thiểu** ở một kho và ở Kho tổng ra hai số khác nhau là đúng: mỗi nơi so với mức đặt cho chính nơi đó. Cách tính giữ nguyên, nhãn nay ghi rõ *của kho này* hoặc *của kho tổng*.
+Mã nguồn: `backend/app/modules/stock/item_detail.py`, `stock_matrix.py`, `warehouse_schema.py`; `frontend-v2/src/modules/inventory/utils/header-width.ts` và các màn trong `pages/`, `components/`; `test/backend/test_kho_ba_cap_cr810.py`; `backend/scripts/seed_help_kho.py`, `doc/erp/kho/`
+Kiểm: ruff 0 lỗi; 161 bài máy chủ liên quan đạt; eslint 0 lỗi; tsc chỉ còn 2 lỗi thiếu gói cmdk của ảnh máy local; vitest inventory đạt (91 tệp, 1229 bài; 825 bài màn và tiện ích chạy lại trên nền mới nhất); kiem_tai_lieu 0 lỗi mới.
+
+---
+
 ## HDSD-SERI-2212 | bao-CR-810 kho: bài hướng dẫn Số seri trên Trung tâm trợ giúp
 - status: xong
 - date: 2026-12-22
@@ -559,14 +573,14 @@ Kiểm: tsc 0 lỗi; eslint 0 lỗi; vitest inventory 81 tệp, 1092 bài đạt
 ---
 
 ## bao-CR-810-lo-cum-d-hdsd-anh | Kho: bài HDSD ô Lô và chi tiết lô, ô Số ngày hạn dùng ở màn Sản phẩm, ảnh dev cụm D
-- status: đang làm
+- status: xong
 - date: 2026-12-21
 - pic: NSU209
 - tag: Kho
 
 Ba việc nối tiếp cụm D giao diện lô. Màn **Sản phẩm** có ô **Số ngày hạn dùng** (để trống là hàng không có hạn, gửi rỗng thì xóa số cũ); khi ghi lần nhận, máy tính hạn dùng bằng ngày sản xuất cộng số ngày này. Trung tâm trợ giúp có bài mới **Kho — Ô Lô trên dòng phiếu, hộp Chi tiết lô và hạn dùng**, đặt cuối phần Kho để không đánh số lại các mục cũ: máy chọn lô hạn gần trước và nhãn *máy chọn*, cách đổi lô hay chọn **Không lô**, dòng cần hai lô được tách hai dòng, chia lại lúc xác nhận, tạo lô mới ở phiếu nhập, dòng chỉ xem, hộp **Chi tiết lô** mở từ KB05, cột **Hạn dùng** chữ cam và đỏ, ô Số ngày hạn dùng; trang đầu, bài Dòng hàng và dòng KB05 có liên kết sang. Tài liệu chức năng 09 lên bản 0.2 với mục 18 khớp bài. Sáu ảnh dev khổ 1440 và 1024 bằng dữ liệu DEMO, không lưu phiếu nào: ô Lô của dòng phiếu xuất (Còn N, Không lô), phiếu nhập gõ số lô mới (nút Tạo lô), hộp Chi tiết lô ở KB05. Cột Mã hàng ghim che một phần ô Lô khi bảng cuộn ngang ở khổ 1024 là cách bảng dòng dùng chung vẫn chạy, đã chốt không sửa.
 Ngày 22/12 hai lô DEMO-L01 và DEMO-L02 của NAP0070 trên dev được ghi hạn dùng 10/01/2027 và 15/12/2026, giữ lại để kiểm cảnh báo hạn; DEMO-L03 để trống để so. Bài ô Lô có ảnh hộp chọn lô: lô sắp hết hạn đứng đầu, lô đã hết hạn đứng cuối. Script nạp bài Kho nay tải được ảnh trong bài lên kho tệp. Cột **Hạn dùng** ở bảng tồn của ngăn bị cắt mất số ngày, nay rộng đủ cho câu dài nhất *(hết hạn hôm nay)*; các chỗ khác hiện hạn dùng đã soát, không bị cắt.
-Còn lại: ảnh cột Hạn dùng ở bảng tồn kho con, chụp lại sau khi dev có bản nới cột.
+Bài ô Lô nay có thêm ảnh cột Hạn dùng ở bảng tồn của ngăn.
 Mã nguồn: `frontend-v2/src/modules/production/config/product-crud.tsx` và bài kiểm cùng tên, `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/kho/du-lieu/261221-lo-cum-d/`, `doc/erp/kho/README.md`
 Commit: 3119dfd19 (merge 16c7db03f), e41f9567c (merge 5f2d98e2c)
 Kiểm: tsc 0 lỗi; eslint 0 lỗi (37 cảnh báo nền); vitest production và shared/crud đạt (3 bài quá giờ khi máy bận, chạy riêng đạt); seed HDSD chạy thử 19 bài, tiêu đề không trùng; kiem_tai_lieu 0 lỗi mới.

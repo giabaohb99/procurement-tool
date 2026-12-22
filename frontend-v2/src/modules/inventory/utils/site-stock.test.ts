@@ -119,6 +119,7 @@ describe('compact money', () => {
   it('writes billions and millions short, hides missing values', () => {
     expect(formatCompactMoney(1_860_000_000)).toBe('1,86 tỷ')
     expect(formatCompactMoney(25_200_000)).toBe('25,2 triệu')
+    expect(formatCompactMoney(433_200)).toBe('433.200 đ')
     expect(formatCompactMoney(null)).toBe('')
     expect(formatCompactMoney(undefined)).toBe('')
     expect(formatCompactMoney(Number.NaN)).toBe('')

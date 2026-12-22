@@ -473,7 +473,7 @@ Ví dụ nhãn bị ghi *Nguyên liệu*. Sửa Loại mã ở màn Sản phẩm
 
 Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàng lỗi và hàng chờ kiểm vẫn tính; ngăn Chờ hủy và Giữ hộ không tính. **ĐMH đang về** chỉ ghi để theo dõi, chưa cộng.
 
-- Ô số đầu màn: **Mã còn hàng trong kho tổng**, **Giá trị tồn (không gồm Chờ hủy)**, **Mã dưới mức tối thiểu**, **Phiếu đang vận chuyển** (kèm số phiếu quá 7 ngày).
+- Ô số đầu màn: **Mã còn hàng trong kho tổng**, **Giá trị tồn (không gồm Chờ hủy)**, **Mã dưới mức tối thiểu của kho tổng** (so với mức đặt cho Kho tổng, nên khác số ở màn từng kho), **Phiếu đang vận chuyển** (kèm số phiếu quá 7 ngày).
 - Bảng **Tồn theo kho**: bấm mũi tên ở cột Mã để thấy số theo từng ngăn, ví dụ *Kho Nhà máy A › Dùng được 8.400 · Lỗi 150*, và phiếu đang chuyển.
 - Lọc: ô tìm, công ty, **Loại mã**, **Phân loại hàng**, **Thương hiệu**, **Có hàng ở kho**, tick **Chỉ mã thiếu**, **Chỉ mã có lỗi**.
 - Bảng **Đang vận chuyển** ở cuối: phiếu chuyển chưa nhận, số ngày đã đi; tick **Chỉ quá 7 ngày**.
@@ -489,7 +489,7 @@ Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàn
 Vào **Danh mục kho**, bấm dòng kho.
 
 - Ba thẻ: **Thông tin chung** (mã, công ty, mã kho kế toán, thủ kho), **Địa chỉ và liên hệ**, **Ngăn riêng của kho**.
-- Ô số: mỗi ngăn một ô (bấm để xem riêng ngăn đó), **Mã dưới mức tối thiểu**, **Phiếu chuyển đang tới kho này**, **Giá trị tồn tại kho (không gồm Chờ hủy)**.
+- Ô số: mỗi ngăn một ô (bấm để xem riêng ngăn đó), **Mã dưới mức tối thiểu của kho này**, **Phiếu chuyển đang tới kho này**, **Giá trị tồn tại kho (không gồm Chờ hủy)**.
 - Dải **Đang có (dùng được), bấm để lọc**: gom theo Loại mã, ví dụ *Vật tư bao bì 26.700 (Nhãn 19.400, Nắp 3.000…)*.
 - Bảng **Tồn tại kho này**: cột Tồn dùng được, Lỗi, Giá trị tồn, Chờ hủy, Giữ hộ, Đang tới, ĐMH đang về, Mức tối thiểu, Đủ / thiếu (*Thiếu 200*, *Đủ*, *Chưa đặt mức*). Bấm vào một số để mở sổ giao dịch của ô đó.
 - Xem riêng ngăn Lỗi có nút **Lấy ra**; ngăn Chờ hủy có nút **Lập phiếu xuất hủy**; mỗi dòng có nút **Sổ giao dịch**.
@@ -526,7 +526,7 @@ Mã không vào ra trong khoảng đã chọn thì thẻ ghi *Mã này không v�
 - **Số lượng ở … và các ngăn riêng**: số theo ngăn và theo công ty, cột **Vào gần nhất**. Xem Kho tổng thì mỗi kho một dòng, bấm tên kho để xem riêng kho đó.
 - **Tiền trong kỳ** (người xem được giá): giá trị đầu kỳ, nhập vào, xuất ra, điều chỉnh giá trị, giá trị cuối kỳ. Phiếu đã hủy được trừ khỏi đúng dòng của nó: nhập 475.000 đ rồi hủy trong cùng kỳ thì *Nhập vào* không còn 475.000 đ đó. Hủy phiếu nhập của kỳ trước thì *Nhập vào* có thể ghi số âm. Hủy phiếu nhập lấy hàng ra theo giá bình quân lúc hủy, nên khi các lần nhập khác giá thì *Nhập vào* còn lại phần chênh: nhập 50 cái giá 16 đ, lúc hủy giá bình quân là 12 đ thì *Nhập vào* còn 200 đ. Người chỉ được xem một kho thì hàng chuyển sang kho khác tính vào *Xuất ra*.
 - **Phiếu kho của mã này**: ngày, số phiếu, lý do, nhập, xuất, tồn sau; nút **Xem cũ hơn** / **Xem mới hơn**.
-- **Đơn mua hàng có mã này** (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho.
+- **Đơn mua hàng có mã này** (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho. Đơn đã đóng có nhãn *Hoàn thành*, *Tạm ngưng* hoặc *Hủy đơn* và **Còn về** là 0. Hàng nhận trước khi kho dùng sổ kho thì ghi *đã nhận, chưa có phiếu kho*.
 
 ## 13. Kho — Màn Báo cáo kho và ô chọn mẫu báo cáo
 
@@ -798,6 +798,8 @@ Người không có quyền xem tồn chỉ thấy số lô và hạn dùng, kh�
 - Hạn dùng trước ngày sản xuất thì hộp nhắc *Hạn dùng đang trước ngày sản xuất, xem lại hai ngày.*, vẫn cho lưu.
 
 Ở màn một kho, bảng tồn của ngăn có cột **Lô** và **Hạn dùng** khi hàng có lô. Còn 30 ngày trở xuống thì hạn dùng chữ cam kèm *(còn N ngày)*; quá hạn thì chữ đỏ *(đã hết hạn)*.
+
+![Cột Hạn dùng ở bảng tồn của ngăn: còn 19 ngày chữ cam, đã hết hạn chữ đỏ](../du-lieu/261221-lo-cum-d/cot-han-dung-1440.png)
 
 ### Số ngày hạn dùng của mã
 
