@@ -403,3 +403,49 @@ def test_thuc_xuat_chi_nhac_khi_nho_hon_so_seri(env, serials, actual, warned):  
     assert result.posted is not warned
     if warned:
         assert go(True).posted           # đọc rồi thì xác nhận được
+
+
+# ── Seri lạ (chưa có trong sổ): A1 chốt 22/12, chia theo hạn, chỉ nhắc luật 42 ───────────────────────
+
+def test_seri_la_toan_bo_chia_theo_han_khong_bi_luat_7_chan(env):  # noqa: F811
+    from app.modules.stock import lot_service
+
+    a, b = _lot(env, "LA"), _lot(env, "LB")
+    _in(env, 3, [], lot=a)
+    _in(env, 20, [], lot=b)
+    doc = _out(env, 10, ["X1", "X2"])
+    first = _lines(env, doc)
+    assert first == [(a.id, D(3), ["X1", "X2"]), (b.id, D(7), [])]
+    assert lot_service.refresh_auto_lots(env.db, doc.id) is False
+    result = post(env, doc, ack=False)
+    assert not result.posted and result.errors == [] and _serial_warnings(result) == [(42, "X1, X2 chưa có trong sổ seri")]
+    assert post(env, doc).posted and _lines(env, doc) == first
+    assert _state(env, "X1", "X2") == [(OUT, None)] * 2
+    assert_balance_matches_ledger(env)
+
+
+def test_seri_la_mot_phan_di_theo_lo_da_biet_phan_du_theo_han(env):  # noqa: F811
+    a, b = _lot(env, "LA"), _lot(env, "LB")
+    _in(env, 3, [], lot=a)
+    _in(env, 20, ["B1"], lot=b)
+    doc = _out(env, 10, ["X1", "B1"])
+    assert _lines(env, doc) == [(b.id, D(7), ["X1", "B1"]), (a.id, D(3), [])]
+    result = post(env, doc, ack=False)
+    assert result.errors == [] and _serial_warnings(result) == [(42, "X1 chưa có trong sổ seri")]
+    assert post(env, doc).posted
+
+
+def test_seri_la_nguoi_chon_lo_hay_khong_lo_thi_giu(env):  # noqa: F811
+    a, b = _lot(env, "LA"), _lot(env, "LB")
+    _in(env, 5, [], lot=a)
+    _in(env, 5, [], lot=b)
+    _in(env, 5, [])
+    assert _lines(env, _out(env, 2, ["X1"], lot_id=b.id)) == [(b.id, D(2), ["X1"])]
+    assert _lines(env, _out(env, 2, ["X1"], lot_id=None, lot_source=1)) == [(None, D(2), ["X1"])]
+
+
+def test_seri_la_ngan_khong_co_lo_nao_thi_dong_khong_lo_nhu_cu(env):  # noqa: F811
+    _in(env, 5, [])
+    doc = _out(env, 2, ["X1"])
+    assert _lines(env, doc) == [(None, D(2), ["X1"])]
+    assert post(env, doc).posted

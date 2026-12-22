@@ -197,8 +197,8 @@ def test_sao_chep_phieu_khong_chep_seri(db, world, client_as):  # noqa: F811
     assert _detail_serials(client, res.json()["data"]["id"]) == [[]]
 
 
-def test_dong_xuat_co_seri_may_khong_tu_chon_lo_theo_han(db, world, client_as):  # noqa: F811
-    """P1: dòng có seri thì lô lấy theo sổ seri (cụm 8), máy không chọn lô theo hạn; lô máy đã chọn trước đó bỏ đi."""
+def test_dong_xuat_seri_chua_co_trong_so_thi_chia_lo_theo_han(db, world, client_as):  # noqa: F811
+    """P1 (sửa 22/12): seri chưa có trong sổ thì máy vẫn chọn lô theo hạn như dòng không seri, lúc tạo và lúc sửa phiếu."""
     from app.modules.stock import doc_service, lot_service, posting_service
     from app.modules.stock.schema import StockDocCreate
 
@@ -214,15 +214,15 @@ def test_dong_xuat_co_seri_may_khong_tu_chon_lo_theo_han(db, world, client_as): 
     assert res.status_code == 201, res.text
     doc_id = res.json()["data"]["id"]
     lines = client.get(f"/api/stock/docs/{doc_id}").json()["data"]["lines"]
-    assert [(ln["lot_id"], ln["serial_nos"]) for ln in lines] == [(None, ["S1", "S2"]), (lot.id, [])]
+    assert [(ln["lot_id"], ln["serial_nos"]) for ln in lines] == [(lot.id, ["S1", "S2"]), (lot.id, [])]
 
-    #  Dòng máy đã chọn lô (lot_source AUTO) nhận seri thì bỏ lô máy chọn.
+    #  Dòng máy đã chọn lô (lot_source AUTO) nhận thêm seri lạ thì vẫn có lô.
     payload = [{"id": ln["id"], "product_id": ln["product_id"], "qty": str(ln["qty"])} for ln in lines]
     payload[1]["serial_nos"] = ["S3"]
     res = client.patch(f"/api/stock/docs/{doc_id}", json={"lines": payload})
     assert res.status_code == 200, res.text
     lines = client.get(f"/api/stock/docs/{doc_id}").json()["data"]["lines"]
-    assert [(ln["lot_id"], ln["serial_nos"]) for ln in lines] == [(None, ["S1", "S2"]), (None, ["S3"])]
+    assert [(ln["lot_id"], ln["serial_nos"]) for ln in lines] == [(lot.id, ["S1", "S2"]), (lot.id, ["S3"])]
 
 
 # ── Seri ở lần nhận ĐMH ──────────────────────────────────────────────────────────────────────────────

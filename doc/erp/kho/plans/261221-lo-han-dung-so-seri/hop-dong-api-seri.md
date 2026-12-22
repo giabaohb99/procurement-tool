@@ -7,6 +7,7 @@
 | 1.2 | 22/12/2026 | NSU209 (Agent 5) | Máy chủ cụm 8 đã làm: mục 8.6. Tạo, sửa phiếu trả thêm `save_warnings` | bao-CR-810 |
 | 1.3 | 22/12/2026 | NSU209 (Agent 5) | Máy chủ cụm 9 đã làm: mục 8.7. Phần máy chủ của seri cơ bản đã đủ | bao-CR-810 |
 | 1.4 | 22/12/2026 | NSU209 (Agent 5) | Sửa theo biên bản rà mục 16, 17: chia lô theo seri (mục 8.6), cách tách chữ dán (mục 3), cảnh báo khi hủy lần nhận và thực xuất ít hơn số seri (mục 8.8) | bao-CR-810 |
+| 1.5 | 22/12/2026 | NSU209 (Agent 5, A1 chốt) | P1: không số seri nào có trong sổ thì máy chia lô theo hạn, không để trống lô nữa (mục 8.3, 8.6) | bao-CR-810 |
 
 Theo [thiết kế 08](../../tai-lieu-ky-thuat/08-lo-han-dung-so-seri.md) mục 3.6, 6, 7 và [plan](plan.md). Seri chỉ **cảnh báo**,
 không chặn, không bắt khớp số lượng.
@@ -113,6 +114,10 @@ P1 đến P5, N1 đến N7 theo đề nghị ở trên. P1 thêm: seri của dò
 không lô vào dòng không lô. P5: trần **20.000 số mỗi phiếu** (và mỗi lần nhận). Máy chủ seri (cụm 6–7, 8, 9) làm theo các điểm
 này; người rà kiểm lại khi từng cụm đẩy.
 
+**Sửa P1 ngày 22/12/2026 (A1 chốt).** Dòng mà không số seri nào có trong sổ thì máy chia lô theo hạn như dòng không ghi seri, vẫn nhắc luật 42.
+Trước đó để không lô cho người chọn, nên luật 7 chặn dù kho còn hàng theo lô. Lý do: chủ dự án chốt seri là tùy chọn, seri lạ không được làm
+người kho không xuất được hàng. Lô người dùng tự chọn vẫn giữ.
+
 ### 8.4 Đã soát, khớp
 
 - Khóa chỗ đứng của seri (`company_id`, `warehouse_id`, `brand_id`, `condition`, `owner_type`, `owner_id`, `lot_id`) đủ các cột
@@ -181,7 +186,8 @@ Người bấm không có quyền xem tồn ở kho được nêu thì câu đ�
   không seri. Hai phần rơi vào cùng một lô thì gộp một dòng. Ví dụ lô A còn 3, lô B còn 20, xuất 10 ghi một seri lô A: ra dòng A 3 (có
   seri), dòng B 7.
 - Lô của seri ở ngăn đi không đủ hàng thì chỉ lấy phần còn, phần thiếu chia theo hạn.
-- Số chưa có trong sổ đi theo lô có nhiều seri nhất, không chiếm số lượng. Không số nào biết lô: để không lô cho người chọn.
+- Số chưa có trong sổ đi theo lô có nhiều seri nhất, không chiếm số lượng. Không số nào biết lô: cả dòng chia theo hạn, seri nằm ở
+  dòng đầu, luật 42 vẫn nhắc.
 - Dòng máy đã chọn lô, seri không đổi, lô vẫn đúng sổ seri và còn đủ hàng: lưu lại không chia lại.
 - Thêm, bớt hay xóa hết seri: máy chọn lại lô. Hết seri thì chọn theo hạn. Người đã chọn lô thì giữ.
 - Nhiều lô mà số seri nhiều hơn số lượng: không tách, để không lô, ghi chú ở `save_warnings`.
