@@ -516,6 +516,7 @@ describe('Stock item page (screen 7)', () => {
         purchase_orders: [
           { ...ITEM.purchase_orders![0], po_item_id: 9001 },
           { ...order, received_qty: 9000, remaining_qty: 0, closed_label: 'Hoàn thành' },
+          { ...order, po_code: 'DMH00532', po_item_id: 9003, received_qty: 0, remaining_qty: 60, remaining_elsewhere_qty: 40 },
         ],
       },
     })
@@ -523,7 +524,9 @@ describe('Stock item page (screen 7)', () => {
     const po = await screen.findByTestId('po-card')
     expect(within(po).getAllByText('Hoàn thành')).toHaveLength(1)
     expect(within(po).getByText('đã nhận, chưa có phiếu kho')).toBeInTheDocument()
-    expect(within(po).getAllByText('chưa nhận')).toHaveLength(1)
+    expect(within(po).getAllByText('chưa nhận')).toHaveLength(2)
+    expect(within(po).getAllByText(/về kho khác/)).toHaveLength(1)
+    expect(within(po).getByText('40 về kho khác')).toBeInTheDocument()
   })
 
   it('treats a missing site_id as the total scope and links each site name to that site', async () => {

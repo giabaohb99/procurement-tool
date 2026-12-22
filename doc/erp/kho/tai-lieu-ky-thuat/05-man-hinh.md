@@ -492,7 +492,8 @@ khi ĐMH đã có số nhận từ trước lúc kho dùng sổ kho) · Đề ng
 Thanh toán (nhãn *Chưa đến hạn* / *Đã trả 50%* / *Đã trả đủ*). Danh sách ĐMH phải đi qua phạm vi của ĐMH và YCTT (rà cụm a C4). Câu *giá bình
 quân dự kiến khi nhận đủ* của bản phác chưa có trường (D12): chưa có thì bỏ câu đó, giữ câu *Phiếu xuất luôn lấy giá bình quân lúc xuất.*
 Bảng có 20 dòng gần nhất và mọi dòng còn về. Đơn đã đóng ghi nhãn dưới mã đơn (*Hoàn thành*, *Tạm ngưng*, *Hủy đơn*) và *Còn về* là 0, nên cộng cột
-*Còn về* ra đúng ô *ĐMH đang về*. Xem tại một kho thì chỉ đơn giao về kho đó.
+*Còn về* ra đúng ô *ĐMH đang về*. Xem tại một kho thì chỉ đơn có phần giao về kho đó (kho của lần giao, trống thì kho của dòng);
+*Còn về* là phần của kho đó, phần còn lại ghi nhỏ bên dưới, ví dụ *40 về kho khác*.
 
 **Trống và lỗi.** Mã không có (404): câu máy chủ *Không thấy mã hàng*; đang xem tại một kho thì thêm nút *Xem mã này tại Kho tổng*. Lỗi khác
 (ví dụ 400 *Đến ngày phải sau từ ngày*): hiện câu máy chủ, **giữ ô chọn kỳ**, có nút *Bỏ chọn kỳ*. Kỳ không có phiếu: *Không có phiếu nào trong

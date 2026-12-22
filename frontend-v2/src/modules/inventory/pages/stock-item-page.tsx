@@ -1086,9 +1086,17 @@ function PurchaseOrdersCard({
       {
         key: 'remaining_qty',
         header: 'Còn về',
-        width: 90,
+        width: 120,
         align: 'right',
-        cell: (o) => <span className="tabular-nums">{qtyText(o.remaining_qty) || '0'}</span>,
+        cell: (o) => (
+          <span className="flex flex-col items-end tabular-nums">
+            {qtyText(o.remaining_qty) || '0'}
+            {/*  Một dòng giao nhiều kho: nói phần còn lại đi đâu, để *Đặt* trừ *Đã nhận* không ra số lạ. */}
+            {(toNum(o.remaining_elsewhere_qty) ?? 0) > 0 && (
+              <span className="text-xs text-muted-foreground">{qtyText(o.remaining_elsewhere_qty)} về kho khác</span>
+            )}
+          </span>
+        ),
       },
       {
         key: 'unit_price',
