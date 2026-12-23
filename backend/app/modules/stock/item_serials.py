@@ -15,6 +15,8 @@ from app.core.scoping import apply_scope
 from app.core.stock_codes import StockSerialStatus
 
 from .model import StockDocLine, StockSerial, StockSerialLine
+from .stock_matrix import column_of
+from .warehouse_tree import COUNTED_BUCKETS, balance_bucket
 from .serial_lookup import _escape_like
 from .serial_service import MAX_SERIAL_LEN, compact_ranges, normalize_serial, serial_key
 
@@ -34,10 +36,13 @@ def _scoped(viewer, *columns):
     return apply_scope(viewer.db.query(*columns), StockSerial, "stock", viewer.user, viewer.profile)
 
 
-def in_stock_by_cell(viewer, product_id: int, warehouse_ids: list[int] | None, company_id: int | None,
-                     brand_id: int | None) -> dict[tuple, list[str]]:
-    """{(kho con, thương hiệu, công ty): các số seri đang Trong kho} theo đúng lọc kho, công ty, thương hiệu của trang."""
-    query = _scoped(viewer, StockSerial.warehouse_id, StockSerial.brand_id, StockSerial.company_id, StockSerial.serial_no).filter(
+def in_stock_by_cell(viewer, tree, product_id: int, warehouse_ids: list[int] | None, company_id: int | None,
+                     brand_id: int | None) -> tuple[dict[tuple, list[str]], int]:
+    """({(kho con, thương hiệu, công ty): các số seri đang Trong kho}, số seri tính vào ô tồn) theo đúng lọc kho, công ty, thương
+    hiệu của trang. Số thứ hai chỉ đếm seri ở các ngăn ô tồn cộng (Dùng được, Chờ kiểm, Lỗi; không Chờ hủy, không giữ hộ), cùng
+    luật `balance_bucket` của ô tồn, để tử số không vượt mẫu số (rà máy chủ quét seri, điểm nhỏ 1)."""
+    query = _scoped(viewer, StockSerial.warehouse_id, StockSerial.brand_id, StockSerial.company_id, StockSerial.serial_no,
+                    StockSerial.condition, StockSerial.owner_type).filter(
         StockSerial.product_id == product_id, StockSerial.status == int(StockSerialStatus.IN_STOCK))
     if warehouse_ids is not None:
         query = query.filter(StockSerial.warehouse_id.in_(warehouse_ids or [0]))
@@ -47,9 +52,14 @@ def in_stock_by_cell(viewer, product_id: int, warehouse_ids: list[int] | None, c
     if brand is not None:
         query = query.filter(brand)
     out: dict[tuple, list[str]] = defaultdict(list)
-    for warehouse_id, brand_key, company, serial_no in query:
+    counted = 0
+    for warehouse_id, brand_key, company, serial_no, condition, owner_type in query:
         out[(warehouse_id, brand_key, company)].append(serial_no)
-    return out
+        located = column_of(tree, warehouse_id)       # cùng cách ô tồn xếp dòng tồn vào cột (kể cả kho cũ chưa xếp)
+        if located is not None and balance_bucket(
+                tree.by_id[warehouse_id], located[1], int(condition or 1), int(owner_type or 1)) in COUNTED_BUCKETS:
+            counted += 1
+    return out, counted
 
 
 def out_count(viewer, product_id: int, company_id: int | None, brand_id: int | None) -> int:

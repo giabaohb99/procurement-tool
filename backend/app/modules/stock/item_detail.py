@@ -360,22 +360,23 @@ def _with_company_names(db: Session, rows: list[dict]) -> list[dict]:
     return sorted(rows, key=lambda r: (first[(r["site_id"], r["sub_id"])], r["company_name"], r["brand_name"]))
 
 
-def _add_serial_counts(viewer: Viewer, product: Product, site, warehouse_ids, params: dict, kpi: dict, subs: list[dict],
+def _add_serial_counts(viewer: Viewer, product: Product, site, tree, warehouse_ids, params: dict, kpi: dict, subs: list[dict],
                        serials: bool) -> None:
     """S2, S3 (plan 261223 bản 0.4, R5, R6): `kpi.serial_in_stock_qty` (seri đang Trong kho, cùng lọc kho, công ty, thương hiệu
     với ô số), `kpi.serial_left_qty` (đã ra, chỉ khi xem Kho tổng: seri đã ra không còn kho); mỗi dòng kho con có `serial_qty` và
-    `serial_ranges` (dải gọn). Mã chưa từng có seri thì các khóa này là None."""
+    `serial_ranges` (dải gọn). Tử số chỉ đếm seri ở các ngăn ô tồn cộng; cột kho con đếm mọi seri của ngăn đó. Mã chưa từng có
+    seri thì các khóa này là None."""
     for row in subs:
         row["serial_qty"] = row["serial_ranges"] = None
     kpi["serial_in_stock_qty"] = kpi["serial_left_qty"] = None
     if not serials:
         return
     company_id, brand_id = param_int(params, "company_id"), param_int(params, "brand_id")
-    cells = item_serials.in_stock_by_cell(viewer, product.id, warehouse_ids, company_id, brand_id)
+    cells, counted = item_serials.in_stock_by_cell(viewer, tree, product.id, warehouse_ids, company_id, brand_id)
     for row in subs:
         found = cells.get((row["sub_id"], row["brand_id"], row["company_id"]), [])
         row["serial_qty"], row["serial_ranges"] = len(found), compact_ranges(found)
-    kpi["serial_in_stock_qty"] = sum(len(v) for v in cells.values())
+    kpi["serial_in_stock_qty"] = counted
     if site is None:
         kpi["serial_left_qty"] = item_serials.out_count(viewer, product.id, company_id, brand_id)
 
@@ -399,7 +400,7 @@ def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
     serials = item_serials.has_serials(db, product.id)
     period, moves, moves_total, moves_opening = _period_and_moves(viewer, product, tree, warehouse_ids, params, serials)
     kpi = _kpi(viewer, product, site, params, tree)
-    _add_serial_counts(viewer, product, site, warehouse_ids, params, kpi, sub_out, serials)
+    _add_serial_counts(viewer, product, site, tree, warehouse_ids, params, kpi, sub_out, serials)
     return {"product": {"id": product.id, "code": product.code, "name": product.name, "brand_name": "",   # tồn tách theo thương hiệu ở `subs`
                         "group_name": product.item_group or "", "item_role": int(product.item_role or 0), "unit_name": product.unit or ""},
             "site": {"id": site.id, "name": site.name} if site is not None else None,

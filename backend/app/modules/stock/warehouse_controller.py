@@ -27,7 +27,8 @@ def _viewer(db: Session, user) -> stock_matrix.Viewer:
 
 
 def _params(request: Request) -> dict:
-    return dict(request.query_params)
+    """Tham số đường dẫn; bỏ khóa bắt đầu bằng `_` (khóa nội bộ như `_serial_hits`, rà máy chủ quét seri M1)."""
+    return {k: v for k, v in request.query_params.items() if not k.startswith("_")}
 
 
 @router.get("/warehouse-tree")
