@@ -162,12 +162,24 @@ export function packFactorValue(factor: number | null): string {
   return factor === null ? NO_PACK_FACTOR : String(factor)
 }
 
-/** Câu dưới ô *Số vào kho* khi đã sửa tay: `Đã sửa tay: lệch -2 so với 10 × 24 = 240`. */
-export function overrideNote(resolved: ResolvedPack, packQty: number): string {
+/**
+ * Câu dưới ô *Số vào kho* khi đã sửa tay (rà lượt 2 điểm nhỏ 2): cùng lời với phiếu và lần nhận, thêm số máy tính,
+ * `Thiếu 2 Cái so với 10 Thùng × 24 = 240`. Không sửa tay, không quy cách thì chuỗi rỗng.
+ */
+export function overrideNote(
+  resolved: ResolvedPack,
+  packQty: number,
+  packUnit?: string | null,
+  stockUnit?: string | null,
+): string {
   if (!resolved.overridden || resolved.computed === null || resolved.factor === null) return ''
   const diff = roundQty(resolved.stockQty - resolved.computed)
-  const sign = diff > 0 ? '+' : ''
-  return `Đã sửa tay: lệch ${sign}${formatQuantity(diff)} so với ${formatQuantity(packQty)} × ${formatQuantity(resolved.factor)} = ${formatQuantity(resolved.computed)}`
+  if (Math.abs(diff) <= EPSILON) return ''
+  const word = diff < 0 ? 'Thiếu' : 'Thừa'
+  return `${word} ${formatQuantity(Math.abs(diff))} ${stockUnit ?? ''} so với ${formatQuantity(packQty)} ${packUnit ?? ''} × ${formatQuantity(resolved.factor)} = ${formatQuantity(resolved.computed)}`.replace(
+    /\s+/g,
+    ' ',
+  )
 }
 
 /**

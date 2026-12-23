@@ -154,7 +154,7 @@ describe('StockDocLineDialog, entering in another unit', () => {
   it('shows the gap on a hand-fixed carton line and recomputes on Tính lại', () => {
     const fixed = { ...line, unit_name: 'Chai', qty: 238, qty_overridden: true, entry_unit_id: 3, entry_unit_name: 'Thùng', entry_qty: 10, entry_factor: 24 }
     const props = renderDialog({ line: fixed })
-    expect(screen.getByText('Đã sửa tay: lệch -2 so với 10 × 24 = 240')).toBeInTheDocument()
+    expect(screen.getByText('Thiếu 2 Chai so với 10 Thùng × 24 = 240')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Tính lại dòng 1' }))
     expect(props.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ qty_overridden: false }))
   })
