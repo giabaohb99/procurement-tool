@@ -110,6 +110,54 @@ describe('ReceiptCorrectDialog for a receipt entered by pack', () => {
     expect(apiPost.mock.calls[0][1]).toEqual({ qty: 238, reason: 'bỏ quy cách', entry_unit_id: null })
   })
 
+  //  Soát A1 23/12: đơn Chai đếm 10 Thùng chia hai lô; không gửi đơn vị đếm thì máy ghi lại kiểu nhập thẳng, mất quy cách.
+  it('keeps the pack size of a multi-lot receipt on a stock-unit order, lots in the stock unit', async () => {
+    const user = userEvent.setup()
+    apiPost.mockResolvedValue(OK)
+    const lots = [
+      { line_id: 101, lot_id: 9, lot_no: 'L01', mfg_date: '2026-12-01', exp_date: null, qty: 100 },
+      { line_id: 102, lot_id: 10, lot_no: 'L02', mfg_date: '2026-12-01', exp_date: null, qty: 138 },
+    ]
+    renderDialog({ ...packed, lots }, 'Chai', bottles)
+    expect(screen.getByText(/Số mới từng lô \(Chai\)/)).toBeInTheDocument()
+    expect(screen.getByText(/Giữ quy cách 10 Thùng × 24/)).toBeInTheDocument()
+    const second = screen.getByLabelText(/Lô L02/)
+    await user.clear(second)
+    await user.type(second, '139')
+    await user.type(screen.getByLabelText('Lý do sửa'), 'đếm lại')
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/pack-factors', expect.anything()))
+    await user.click(screen.getByRole('button', { name: 'Sửa số nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toEqual({
+      lots: [{ line_id: 102, qty: 139 }],
+      reason: 'đếm lại',
+      entry_unit_id: 3,
+      entry_qty: 10,
+      entry_factor: 24,
+      stock_qty: 239,
+    })
+  })
+
+  it('leaves a multi-lot carton order as before: lots in cartons, the server keeps the pack size', async () => {
+    const user = userEvent.setup()
+    apiPost.mockResolvedValue(OK)
+    const cartonPlan = { po_unit: 'Thùng', stock_unit: 'Chai', needs_factor: true, suggested_factor: 24 }
+    const cartons = { ...bottles, unit: 'Thùng', unit_plan: cartonPlan } as ReceivingItem
+    const lots = [
+      { line_id: 101, lot_id: 9, lot_no: 'L01', mfg_date: null, exp_date: null, qty: 4.202 },
+      { line_id: 102, lot_id: 10, lot_no: 'L02', mfg_date: null, exp_date: null, qty: 5.798 },
+    ]
+    renderDialog({ ...packed, qty: 10, lots }, 'Thùng', cartons)
+    expect(screen.getByText(/Số mới từng lô \(Thùng\)/)).toBeInTheDocument()
+    const second = screen.getByLabelText(/Lô L02/)
+    await user.clear(second)
+    await user.type(second, '4,798')
+    await user.type(screen.getByLabelText('Lý do sửa'), 'đếm lại')
+    await user.click(screen.getByRole('button', { name: 'Sửa số nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toEqual({ lots: [{ line_id: 102, qty: 4.798 }], reason: 'đếm lại' })
+  })
+
   it('blocks resending the same pack numbers', async () => {
     const user = userEvent.setup()
     renderDialog(packed, 'Chai', bottles)
