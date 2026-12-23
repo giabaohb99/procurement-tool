@@ -259,6 +259,14 @@ export interface ReceiptInput {
   receipt_date: string
   qc_result?: string
   entry_factor?: number | null
+  /**
+   * Nhập theo quy cách (quy đổi đơn vị đợt 2, hợp đồng mục 2): đơn vị đếm (Thùng), số kiện, quy cách (`entry_factor`, null là không
+   * quy cách), số vào kho theo đơn vị tồn và cờ đã sửa tay. Vắng `entry_unit_id` là nhập thẳng như đợt 1.
+   */
+  entry_unit_id?: number
+  entry_qty?: number
+  stock_qty?: number
+  qty_overridden?: boolean
   /** Tùy chọn (08 mục 5): chia lần nhận theo lô, tổng không vượt `qty`; phần còn lại máy ghi thành dòng không lô. */
   lots?: ReceiptLotInput[]
   /** Số seri của phần không lô (hợp đồng seri mục 2), tùy chọn. */

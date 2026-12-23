@@ -429,6 +429,164 @@ describe('ReceiptRecordDialog', () => {
   })
 })
 
+// ── Quy đổi đơn vị đợt 2: nhập theo quy cách (plan 261223 mục 5.2, hợp đồng mục 2, 6) ─────────────────────────────────
+
+describe('ReceiptRecordDialog entering by pack', () => {
+  const PACK_URL = '/api/stock/pack-factors'
+  const CARTON = { id: 3, name: 'Thùng', category: 6, auto_factor: null }
+  const BALE = { id: 4, name: 'Kiện', category: 6, auto_factor: null }
+  const bottlePlan = { po_unit: 'Chai', stock_unit: 'Chai', needs_factor: false, suggested_factor: null }
+  const bottles = (over: Partial<ReceivingItem> = {}) =>
+    item({
+      product_id: 7,
+      unit: 'Chai',
+      qty_order: 480,
+      qty_received: 0,
+      qty_remaining: 480,
+      unit_plan: bottlePlan,
+      deliveries: [delivery({ po_unit: 'Chai', unit_plan: bottlePlan, received_qty: 0, remaining_qty: 480 })],
+      ...over,
+    })
+  const OK = { delivery_id: 11, doc_id: 3, doc_no: 'PN00103', posted: true, warnings: [], sync_errors: [] }
+
+  beforeEach(() => {
+    apiGet.mockImplementation((url: string, config?: { params?: { unit_id?: number } }) => {
+      if (url !== PACK_URL) return Promise.resolve([])
+      const unitId = config?.params?.unit_id
+      return Promise.resolve({
+        stock_unit: 'Chai',
+        units: [CARTON, BALE],
+        items: unitId === 3 ? [{ factor: 24, source: 'product', used_count: 3 }] : [],
+        selected_factor: unitId === 3 ? 24 : null,
+      })
+    })
+  })
+
+  it('opens straight by the stock unit; Nhập theo quy cách counts 10 cartons of 24, and a hand fix is sent with its flag', async () => {
+    apiPost.mockResolvedValue(OK)
+    renderDialog(bottles())
+    expect(screen.getByLabelText(/^Số lượng \(Chai\)/)).toHaveValue('480')
+    expect(apiGet).not.toHaveBeenCalledWith(PACK_URL, expect.anything())
+
+    await userEvent.click(screen.getByRole('button', { name: /Nhập theo quy cách/ }))
+    expect(await screen.findByRole('combobox', { name: 'Đơn vị đóng gói' })).toHaveTextContent('Thùng')
+    const packQty = screen.getByLabelText('Số kiện hàng')
+    await userEvent.clear(packQty)
+    await userEvent.type(packQty, '10')
+    await userEvent.tab()
+    const stockQty = screen.getByLabelText(/^Số vào kho \(Chai\)/)
+    await waitFor(() => expect(stockQty).toHaveValue('240'))
+
+    await userEvent.clear(stockQty)
+    await userEvent.type(stockQty, '238')
+    await userEvent.tab()
+    expect(screen.getByText('Đã sửa tay: lệch -2 so với 10 × 24 = 240')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Tính lại/ })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toMatchObject({
+      qty: 238,
+      entry_unit_id: 3,
+      entry_qty: 10,
+      entry_factor: 24,
+      stock_qty: 238,
+      qty_overridden: true,
+    })
+  })
+
+  it('goes back to the straight box with the computed number kept', async () => {
+    renderDialog(bottles())
+    await userEvent.click(screen.getByRole('button', { name: /Nhập theo quy cách/ }))
+    const packQty = await screen.findByLabelText('Số kiện hàng')
+    await userEvent.type(packQty, '10')
+    await userEvent.tab()
+    await waitFor(() => expect(screen.getByLabelText(/^Số vào kho/)).toHaveValue('240'))
+    await userEvent.click(screen.getByRole('button', { name: 'Nhập thẳng số Chai' }))
+    expect(screen.getByLabelText(/^Số lượng \(Chai\)/)).toHaveValue('240')
+    expect(screen.queryByLabelText('Số kiện hàng')).toBeNull()
+  })
+
+  it('takes a bale count without a pack size: the total typed goes in and the server gets a null factor', async () => {
+    apiPost.mockResolvedValue(OK)
+    renderDialog(bottles())
+    await userEvent.click(screen.getByRole('button', { name: /Nhập theo quy cách/ }))
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Đơn vị đóng gói' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Kiện' }))
+    await userEvent.type(screen.getByLabelText('Số kiện hàng'), '3')
+    const factor = screen.getByRole('combobox', { name: 'Quy cách' })
+    await userEvent.click(factor)
+    await userEvent.click(await screen.findByText('Không có quy cách'))
+    const stockQty = screen.getByLabelText(/^Số vào kho/)
+    await userEvent.clear(stockQty)
+    await userEvent.type(stockQty, '2150')
+    await userEvent.tab()
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toMatchObject({
+      qty: 2150,
+      entry_unit_id: 4,
+      entry_qty: 3,
+      entry_factor: null,
+      stock_qty: 2150,
+      qty_overridden: true,
+    })
+  })
+
+  it('opens the pack part for a carton order, locked to the carton, with last time pack size picked', async () => {
+    const plan = { po_unit: 'Thùng', stock_unit: 'Chai', needs_factor: true, suggested_factor: 24 }
+    apiPost.mockResolvedValue(OK)
+    renderDialog(
+      bottles({
+        unit: 'Thùng',
+        qty_order: 20,
+        qty_remaining: 10,
+        unit_plan: plan,
+        deliveries: [delivery({ po_unit: 'Thùng', unit_plan: plan, received_qty: 0, remaining_qty: 10 })],
+      }),
+    )
+    expect(screen.queryByLabelText(/Hệ số quy đổi/)).toBeNull()
+    expect(screen.queryByLabelText(/^Số lượng/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Nhập thẳng/ })).toBeNull()
+    expect(screen.getByLabelText('Số kiện hàng')).toHaveValue('10')
+    await waitFor(() => expect(screen.getByLabelText(/^Số vào kho/)).toHaveValue('240'))
+    expect(screen.getByRole('combobox', { name: 'Đơn vị đóng gói' })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toMatchObject({
+      qty: 10,
+      entry_unit_id: 3,
+      entry_qty: 10,
+      entry_factor: 24,
+      stock_qty: 240,
+      qty_overridden: false,
+    })
+  })
+
+  it('splits lots by the stock quantity when entering by pack', async () => {
+    renderDialog(bottles())
+    await userEvent.click(screen.getByRole('button', { name: /Nhập theo quy cách/ }))
+    await userEvent.type(await screen.findByLabelText('Số kiện hàng'), '10')
+    await userEvent.tab()
+    await waitFor(() => expect(screen.getByLabelText(/^Số vào kho/)).toHaveValue('240'))
+    await userEvent.click(screen.getByRole('button', { name: /Thêm lô/ }))
+    expect(await screen.findByText(/240 Chai/)).toBeInTheDocument()
+  })
+
+  it('offers no pack entry for a warehouse without the ledger, nor for Kg to Gram', () => {
+    const offLedger = WAREHOUSES.map((w) => ({ ...w, uses_stock_ledger: false }))
+    renderDialog(bottles(), vi.fn(), offLedger)
+    expect(screen.queryByRole('button', { name: /Nhập theo quy cách/ })).toBeNull()
+  })
+
+  it('offers no pack entry when Kg converts to Gram by itself', () => {
+    const plan = { po_unit: 'Kg', stock_unit: 'Gram', needs_factor: false, auto_factor: 1000, suggested_factor: null }
+    renderDialog(bottles({ unit: 'Kg', unit_plan: plan, deliveries: [delivery({ po_unit: 'Kg', unit_plan: plan, remaining_qty: 5 })] }))
+    expect(screen.queryByRole('button', { name: /Nhập theo quy cách/ })).toBeNull()
+  })
+})
+
 // ── Plan 261216: Kho nhận là kho vật lý, ô Tình trạng thay nút Nhận vào kho lỗi ─────────────────────────────────────────
 
 function sub(over: Partial<ReceivingWarehouse>): ReceivingWarehouse {
