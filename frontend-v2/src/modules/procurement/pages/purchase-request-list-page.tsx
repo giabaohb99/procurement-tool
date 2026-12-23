@@ -55,6 +55,7 @@ import {
 } from '@/shared/ui/select'
 import { formatDate, formatDateTime } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
+import { ApproverFilterSelect, MyApprovalSelect } from '../components/approval-list-filters'
 import { ListQuickChips, type QuickChip } from '../components/list-quick-chips'
 import { createCloneColumn } from '../components/procurement-list-clone-column'
 import { ProcurementListCloneModeButton } from '../components/procurement-list-clone-controls'
@@ -62,6 +63,7 @@ import { ProcurementListExportButton } from '../components/procurement-list-expo
 import { PurchaseRequestCard } from '../components/purchase-request-card'
 import { StatusBadge } from '../components/document-status-badge'
 import { PURCHASE_REQUEST_FILTER_FIELDS } from '../config/procurement-filter-fields'
+import { APPROVAL_FILTER_KEYS, useApprovalListFilters } from '../hooks/use-approval-list-filters'
 import { usePurchaseRequestItemGroups } from '../hooks/use-purchase-request-support'
 import { usePurchaseRequests } from '../hooks/use-purchase-documents'
 import {
@@ -92,6 +94,8 @@ const FILTER_CONFIG = {
     'need_date_to',
     'request_date_from',
     'request_date_to',
+    //  bao-CR-821: ô *Duyệt của tôi* + ô *Trưởng phòng phê duyệt*.
+    ...APPROVAL_FILTER_KEYS,
     'sort_by',
     'sort_dir',
   ],
@@ -109,6 +113,7 @@ const QUICK_FILTER_KEYS = [
   'need_date_to',
   'request_date_from',
   'request_date_to',
+  ...APPROVAL_FILTER_KEYS,   // bao-CR-821
 ]
 
 /** Khóa nhớ bộ lọc của màn — trùng `storageKey` của bảng cho dễ dò. */
@@ -136,7 +141,9 @@ function PurchaseRequestListContent() {
   const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam()
   const [companyId, setCompanyId] = useUrlParamState('company_id', ALL)
   const [departmentId, setDepartmentId] = useUrlParamState('department_id', ALL)
-  const [status, setStatus] = useUrlParamState('status', ALL)
+  const [status] = useUrlParamState('status', ALL)
+  //  bao-CR-821: ô *Duyệt của tôi* + ô *Trưởng phòng phê duyệt*; chọn Trạng thái thì xóa *Duyệt của tôi*.
+  const approval = useApprovalListFilters('purchase_request')
   const [isUrgent, setIsUrgent] = useUrlParamState('is_urgent', ALL)
   //  Hai ô lọc chạy trên BẢNG DÒNG chứ không trên đầu phiếu, nên chúng không nằm
   //  trong `FILTERABLE` của backend và không đưa xuống "Bộ lọc điều kiện" được —
@@ -190,6 +197,8 @@ function PurchaseRequestListContent() {
     needDateTo,
     reqDateFrom,
     reqDateTo,
+    approval.myApproval,
+    approval.approverId,
     sortBy,
     sortDir,
   ])
@@ -199,6 +208,7 @@ function PurchaseRequestListContent() {
   if (companyId !== ALL) params.company_id = Number(companyId)
   if (departmentId !== ALL) params.department_id = Number(departmentId)
   if (status !== ALL) params.status = status
+  approval.applyTo(params)
   if (isUrgent !== ALL) params.is_urgent = isUrgent === 'true'
   if (itemGroup !== ALL) params.item_group = itemGroup
   if (assignee !== ALL) params.assignee = assignee
@@ -248,7 +258,7 @@ function PurchaseRequestListContent() {
     assignee !== ALL,
     Boolean(needDateFrom || needDateTo),
     Boolean(reqDateFrom || reqDateTo),
-  ].filter(Boolean).length
+  ].filter(Boolean).length + approval.activeCount
 
   //  MỘT lượt ghi URL — xem `useClearUrlParams` (lỗi cũ: chỉ xóa được ô cuối).
   const clearAllFilters = () => clearUrlParams(QUICK_FILTER_KEYS)
@@ -363,6 +373,13 @@ function PurchaseRequestListContent() {
       { key: 'requester', sortable: true, header: 'Người yêu cầu', width: 200, cell: (pr) => pr.requester || '' },
       { key: 'department', sortable: true, header: 'Bộ phận', width: 180, cell: (pr) => pr.department || '' },
       {
+        //  bao-CR-821: tên do máy chủ gắn cả trang một lượt (như ĐMH).
+        key: 'approver_name',
+        header: 'Trưởng phòng phê duyệt',
+        width: 200,
+        cell: (pr) => pr.approver_name || '',
+      },
+      {
         key: 'need_date',
         header: 'Cần hàng',
         width: 120,
@@ -472,8 +489,20 @@ function PurchaseRequestListContent() {
     />
   )
 
+  //  bao-CR-821: hai ô lọc theo người duyệt; *Duyệt của tôi* chỉ hiện với người có quyền duyệt.
+  const myApprovalSelect = approval.canApprove ? (
+    <MyApprovalSelect value={approval.myApproval} onChange={approval.setMyApproval} />
+  ) : null
+  const approverSelect = (
+    <ApproverFilterSelect
+      value={approval.approverId}
+      onChange={approval.setApprover}
+      employees={employees?.items ?? []}
+    />
+  )
+
   const statusSelect = (
-    <Select value={status} onValueChange={setStatus}>
+    <Select value={status} onValueChange={approval.setStatus}>
       <SelectTrigger className="w-full md:w-36 text-xs h-9">
         <SelectValue placeholder="Trạng thái" />
       </SelectTrigger>
@@ -678,6 +707,8 @@ function PurchaseRequestListContent() {
                 {companySelect}
                 {departmentSelect}
                 {statusSelect}
+                {myApprovalSelect}
+                {approverSelect}
                 {itemGroupSelect}
                 {assigneeSelect}
                 {needDateInput}
@@ -712,6 +743,10 @@ function PurchaseRequestListContent() {
                 <QuickFilterField label="Công ty">{companySelect}</QuickFilterField>
                 <QuickFilterField label="Bộ phận yêu cầu">{departmentSelect}</QuickFilterField>
                 <QuickFilterField label="Trạng thái">{statusSelect}</QuickFilterField>
+                {myApprovalSelect && (
+                  <QuickFilterField label="Duyệt của tôi">{myApprovalSelect}</QuickFilterField>
+                )}
+                <QuickFilterField label="Trưởng phòng phê duyệt">{approverSelect}</QuickFilterField>
                 <QuickFilterField label="Phân loại">{itemGroupSelect}</QuickFilterField>
                 <QuickFilterField label="NSTM phụ trách">{assigneeSelect}</QuickFilterField>
                 <QuickFilterField label="Ngày cần hàng">{needDateInput}</QuickFilterField>

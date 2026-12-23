@@ -10,6 +10,7 @@ from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import (apply_scope, approves_only_in_dept_proc, holds_handling_dept,
                               scope_condition)
+from app.modules.dashboard.my_approval_filter import apply_my_approval_filter
 
 from . import service
 #  bao-CR-711: dựng kết quả ở `serializer.py`, truy vấn + gửi chuông ở `service.py`.
@@ -149,8 +150,11 @@ def dept_head_(department: str = "", department_id: int = 0, db: Session = Depen
 def _list_query(request: Request, db: Session, user):
     """Bộ lọc + phạm vi của màn danh sách — dùng chung cho danh sách và xuất Excel (CR-068)."""
     q = service.build_list_query(db, request)
-    cond = _scope_with_named_head(user, get_perm_profile(db, user))
-    return q if cond is None else q.filter(cond)
+    profile = get_perm_profile(db, user)
+    cond = _scope_with_named_head(user, profile)
+    q = q if cond is None else q.filter(cond)
+    # bao-CR-821: ô lọc *Duyệt của tôi* (`my_approval`), chồng lên phạm vi xem.
+    return apply_my_approval_filter(q, SurveyRequest, "survey_request", request, user, profile)
 
 
 @router.get("")
@@ -163,7 +167,11 @@ def list_(request: Request, pg: dict = Depends(pagination), db: Session = Depend
     q = apply_sort_from_request(q, SurveyRequest, request, default=SurveyRequest.id.desc(),
                                 allow=list_sort_allow())
     items = q.offset(pg["offset"]).limit(pg["limit"]).all()
-    return success({"total": total, "items": [_dict(x) for x in items]})
+    #  bao-CR-821: cột Trưởng phòng phê duyệt — tên gắn cả trang một lượt (không N+1).
+    from app.core.print_signers import approver_names_of
+    approver_names = approver_names_of(db, items)
+    return success({"total": total,
+                    "items": [{**_dict(x), "approver_name": approver_names.get(x.id, "")} for x in items]})
 
 
 @router.get("/export/xlsx")

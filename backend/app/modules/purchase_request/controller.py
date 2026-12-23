@@ -10,6 +10,7 @@ from app.core.scoping import apply_scope, approves_only_in_dept_proc, holds_hand
 from app.core.base_controller import apply_sort_from_request, pagination
 from app.core.database import get_db
 from app.core.response import success
+from app.modules.dashboard.my_approval_filter import apply_my_approval_filter
 from app.modules.notification.service import trigger_notification
 
 from . import option_service, service
@@ -74,7 +75,10 @@ def _notify_assigned(db: Session, pr, user, background_tasks: BackgroundTasks) -
 def _list_query(request: Request, db: Session, user):
     """Câu truy vấn danh sách (lọc + phạm vi + sắp xếp) — dùng chung cho màn danh sách và xuất Excel."""
     query = service.build_list_query(db, request)
-    query = apply_scope(query, PurchaseRequest, "purchase_request", user, get_perm_profile(db, user))
+    profile = get_perm_profile(db, user)
+    query = apply_scope(query, PurchaseRequest, "purchase_request", user, profile)
+    # bao-CR-821: ô lọc *Duyệt của tôi* (`my_approval`), chồng lên phạm vi xem.
+    query = apply_my_approval_filter(query, PurchaseRequest, "purchase_request", request, user, profile)
     # duoc-CR-738: cột tính toán (`total`) sắp được nhờ biểu thức SQL riêng
     return apply_sort_from_request(query, PurchaseRequest, request, allow=list_sort_allow())
 
