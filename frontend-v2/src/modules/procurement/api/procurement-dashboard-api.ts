@@ -100,6 +100,11 @@ export interface DashboardOverview {
    */
   kpi_inv_by_warehouse?: InventoryByWarehouse[]
   can: Record<string, boolean>
+  /**
+   * bao-CR-821 — khóa thẻ chờ duyệt (`pr_pending` · `sr_pending` · `po_pending`) mà máy chủ đã thay bằng số CHỜ
+   * CHÍNH MÌNH duyệt (người xem có quyền duyệt chứng từ đó; bằng số viên số trên menu). Máy chủ cũ chưa có khóa.
+   */
+  my_pending_kpis?: string[]
 }
 
 /**

@@ -323,6 +323,19 @@ def overview(db: Session = Depends(get_db), user=Depends(get_current_user)):
         pending_srs = srq.filter(SurveyRequest.status == "submitted").order_by(SurveyRequest.id.desc()).limit(5).all()
         pending_srs_list = [{"id": sr.id, "code": sr.code, "requester": sr.requester or "", "purpose": sr.purpose or ""} for sr in pending_srs]
 
+    # ===== Chờ CHÍNH MÌNH duyệt (bao-CR-821) =====
+    # Người có quyền duyệt chứng từ thấy ở thẻ chờ duyệt ĐÚNG số bóng đỏ menu (`count_pending_by_menu`, không
+    # viết câu đếm thứ hai); giao diện đọc `my_pending_kpis` để đổi nhãn thẻ và mở danh sách lọc
+    # `my_approval=pending`. Người không có quyền duyệt giữ số theo phạm vi XEM như cũ.
+    from app.modules.dashboard.menu_badge_service import count_pending_by_menu
+    my_pending_kpis: list[str] = []
+    mine = count_pending_by_menu(db, user)
+    for entity, key in (("purchase_request", "pr_pending"), ("survey_request", "sr_pending"),
+                        ("purchase_order", "po_pending")):
+        if key in kpi and entity in mine:
+            kpi[key] = mine[entity]
+            my_pending_kpis.append(key)
+
     # ===== Công nợ =====
     if can("payable"):
         pays = apply_scope(db.query(Payable), Payable, "payable", user, prof).filter(Payable.status != ST_PAID).all()
@@ -397,6 +410,7 @@ def overview(db: Session = Depends(get_db), user=Depends(get_current_user)):
         "pending_srs_list": pending_srs_list,
         "pending_surveys_list": pending_surveys_list,
         "late_deliveries_list": late_deliveries_list,
+        "my_pending_kpis": my_pending_kpis,
     })
 
 

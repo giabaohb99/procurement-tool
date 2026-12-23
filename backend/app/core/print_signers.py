@@ -55,6 +55,19 @@ def stamp_approver(db: Session, doc, user_id: int) -> None:
     doc.approver_employee_id = employee_id_of_user(db, user_id)
 
 
+def approver_names_of(db: Session, docs) -> dict[int, str]:
+    """bao-CR-821 — tên Trưởng phòng phê duyệt cho CẢ trang danh sách (YCMH · YCBG), một lượt tra.
+
+    Trả `{id chứng từ: họ tên}`; chứng từ chưa có người duyệt hoặc id lạ thì tên rỗng (không lỗi).
+    """
+    from app.modules.employee.model import Employee
+
+    docs = list(docs or [])
+    ids = {int(d.approver_employee_id or 0) for d in docs} - {0}
+    names = dict(db.query(Employee.id, Employee.full_name).filter(Employee.id.in_(ids)).all()) if ids else {}
+    return {d.id: names.get(int(d.approver_employee_id or 0)) or "" for d in docs}
+
+
 def approver_fields(db: Session, doc) -> dict:
     """Bộ khóa chung cho serializer ba chứng từ: id + tên người duyệt, tên trưởng phòng hồ sơ."""
     approver = person_block(db, int(getattr(doc, "approver_employee_id", 0) or 0))

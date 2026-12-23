@@ -92,6 +92,13 @@ hỏi thuộc bộ phận Thu mua. Cần các bước thao tác chi tiết thì 
   chọn mà không còn duyệt được thì tự bỏ chọn, ô về Trưởng bộ phận. ***Gửi duyệt*** chặn khi người đã chọn không duyệt
   được phiếu: *Trưởng phòng phê duyệt đã chọn không duyệt được phiếu ở phòng xử lý hiện tại — chọn lại người duyệt rồi
   gửi lại*. Ô hiện trơ một con số (vd *27*) là phiếu cũ lưu nhầm người của phòng khác: mở Sửa là ô tự dọn, chọn lại.
+- **Lọc phiếu theo người duyệt** (YCBG · YCMH · ĐMH, từ 23/12/2026, bao-CR-821): ô ***Duyệt của tôi*** (chỉ người có
+  quyền Duyệt thấy) chọn *Chờ tôi duyệt* = đúng các phiếu chấm đỏ trên menu đang đếm (Chờ duyệt, ô Trưởng phòng phê duyệt
+  là mình) hoặc *Tôi đã duyệt* = phiếu mình đã duyệt, kể cả đã sang bước sau (không gồm nháp, chờ duyệt, bị trả lại, đã
+  từ chối). Ô ***Trưởng phòng phê duyệt*** lọc phiếu của một người duyệt bất kỳ. Hai ô dùng một trong hai; chọn *Duyệt
+  của tôi* thì ô Trạng thái tự xóa. Xuất Excel theo đúng bộ lọc. YCMH, YCBG có thêm cột *Trưởng phòng phê duyệt*. Trang
+  chủ: người có quyền Duyệt thấy ở thẻ chờ duyệt số phiếu chờ CHÍNH MÌNH duyệt (bằng chấm đỏ menu), bấm thẻ mở danh sách
+  đã lọc *Chờ tôi duyệt*.
 - **Trả về phòng xử lý trước đó** (YCMH, từ 30/11/2026, duoc-CR-803): phiếu đã duyệt / đã điều phối được chuyển phòng xử
   lý nhiều lần thì nút ***Trả về***, đường phòng ban, trả phiếu về **phòng xử lý ngay trước** phòng đang giữ (phòng thứ 3
   về phòng thứ 2, bấm tiếp về phòng thứ 1), không về thẳng phòng thu mua; hộp chọn ghi rõ *Trả về {tên phòng}*. Phiếu

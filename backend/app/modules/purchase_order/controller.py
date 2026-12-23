@@ -8,6 +8,7 @@ from app.core.database import get_db
 from app.core.response import success
 from app.core.status_codes import PO_PROGRESS_STATUS
 from app.core.scoping import apply_scope
+from app.modules.dashboard.my_approval_filter import apply_my_approval_filter
 from app.modules.notification.service import trigger_notification
 
 from . import reprice_service, service
@@ -67,7 +68,10 @@ def _require_awaiting_approval(db: Session, pid: int, action_label: str) -> None
 def _list_query(request: Request, db: Session, user):
     """Bộ lọc + phạm vi của màn danh sách — dùng chung cho danh sách và xuất Excel (CR-068)."""
     q = service.build_list_query(db, request)
-    q = apply_scope(q, PurchaseOrder, "purchase_order", user, get_perm_profile(db, user))
+    profile = get_perm_profile(db, user)
+    q = apply_scope(q, PurchaseOrder, "purchase_order", user, profile)
+    # bao-CR-821: ô lọc *Duyệt của tôi* (`my_approval`), chồng lên phạm vi xem.
+    q = apply_my_approval_filter(q, PurchaseOrder, "purchase_order", request, user, profile)
     # duoc-CR-738: cột tính toán / join (amount, supplier, handler_dept_name, approver_name)
     return apply_sort_from_request(q, PurchaseOrder, request, allow=list_sort_allow(db))
 

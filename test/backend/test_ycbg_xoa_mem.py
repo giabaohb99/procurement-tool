@@ -163,7 +163,10 @@ def test_trang_chu_bo_qua_phieu_da_xoa(world, actor, phieu):
     db, user = world.db, actor.user
     sr_service.delete_sr(db, phieu["xoa"], user.id)                # xóa lúc còn nháp
     for sid in phieu.values():
-        db.get(SurveyRequest, sid).status = "submitted"             # cả hai "chờ duyệt", một đã xóa
+        row = db.get(SurveyRequest, sid)
+        row.status = "submitted"                                    # cả hai "chờ duyệt", một đã xóa
+        #  bao-CR-821: thẻ chờ duyệt của người CÓ quyền duyệt đếm phiếu chờ chính mình duyệt.
+        row.approver_employee_id = user.employee_id
     db.commit()
 
     data = _body(overview(db, user))["data"]

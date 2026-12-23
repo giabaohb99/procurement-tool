@@ -54,12 +54,14 @@ import {
 import { STICKY_TOOLBAR_TOP } from '@/shared/ui/sticky-toolbar'
 import { formatDateTime } from '@/shared/utils/format-date'
 import { StatusBadge } from '../components/document-status-badge'
+import { ApproverFilterSelect, MyApprovalSelect } from '../components/approval-list-filters'
 import { ListQuickChips, type QuickChip } from '../components/list-quick-chips'
 import { createCloneColumn } from '../components/procurement-list-clone-column'
 import { ProcurementListCloneModeButton } from '../components/procurement-list-clone-controls'
 import { ProcurementListExportButton } from '../components/procurement-list-export-button'
 import { SurveyRequestCard } from '../components/survey-request-card'
 import { SURVEY_REQUEST_FILTER_FIELDS } from '../config/procurement-filter-fields'
+import { APPROVAL_FILTER_KEYS, useApprovalListFilters } from '../hooks/use-approval-list-filters'
 import { useSurveyRequests } from '../hooks/use-purchase-documents'
 import { usePurchaseRequestItemGroups } from '../hooks/use-purchase-request-support'
 import {
@@ -89,6 +91,8 @@ const FILTER_CONFIG = {
     'request_date_from',
     'request_date_to',
     'pending',
+    //  bao-CR-821: ô *Duyệt của tôi* + ô *Trưởng phòng phê duyệt*.
+    ...APPROVAL_FILTER_KEYS,
     'sort_by',
     'sort_dir',
   ],
@@ -104,6 +108,7 @@ const QUICK_FILTER_KEYS = [
   'request_date_from',
   'request_date_to',
   'pending',
+  ...APPROVAL_FILTER_KEYS,   // bao-CR-821
 ]
 
 /** Khóa nhớ bộ lọc của màn — trùng `storageKey` của bảng cho dễ dò. */
@@ -137,7 +142,9 @@ function SurveyRequestListContent() {
   const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam()
   const [companyId, setCompanyId] = useUrlParamState('company_id', ALL)
   const [departmentId, setDepartmentId] = useUrlParamState('department_id', ALL)
-  const [status, setStatus] = useUrlParamState('status', ALL)
+  const [status] = useUrlParamState('status', ALL)
+  //  bao-CR-821: ô *Duyệt của tôi* + ô *Trưởng phòng phê duyệt*; chọn Trạng thái thì xóa *Duyệt của tôi*.
+  const approval = useApprovalListFilters('survey_request')
   //  Hai ô lọc chạy trên BẢNG DÒNG chứ không trên đầu phiếu, nên chúng không nằm
   //  trong `FILTERABLE` của backend và không đưa xuống "Bộ lọc điều kiện" được —
   //  phải đứng ngoài đây (`survey_request/controller.py`).
@@ -191,6 +198,8 @@ function SurveyRequestListContent() {
     reqDateFrom,
     reqDateTo,
     pending,
+    approval.myApproval,
+    approval.approverId,
     sortBy,
     sortDir,
   ])
@@ -200,6 +209,7 @@ function SurveyRequestListContent() {
   if (companyId !== ALL) params.company_id = Number(companyId)
   if (departmentId !== ALL) params.department_id = Number(departmentId)
   if (status !== ALL) params.status = status
+  approval.applyTo(params)
   if (itemGroup !== ALL) params.item_group = itemGroup
   if (assignee !== ALL) params.assignee = assignee
   if (reqDateFrom) params.request_date_from = reqDateFrom
@@ -253,7 +263,7 @@ function SurveyRequestListContent() {
       Boolean(reqDateFrom || reqDateTo),
       //  Chip đang mờ vì bộ lọc nâng cao nối OR thì không lọc gì — không đếm.
       Boolean(pending) && !pendingBlocked,
-    ].filter(Boolean).length + filter.activeCount
+    ].filter(Boolean).length + filter.activeCount + approval.activeCount
 
   //  `filter.reset()` TRƯỚC, lượt ghi URL của màn SAU và xóa luôn điều kiện nâng cao:
   //  hai lượt cùng dựng từ URL lúc dựng nên lượt sau thắng — để reset sau là nó chép
@@ -339,6 +349,13 @@ function SurveyRequestListContent() {
       { key: 'purpose', sortable: true, header: 'Mục đích', width: 280, cell: (sr) => sr.purpose || '' },
       { key: 'requester', sortable: true, header: 'Người yêu cầu', width: 200, cell: (sr) => sr.requester || '' },
       { key: 'department', sortable: true, header: 'Bộ phận', width: 180, cell: (sr) => sr.department || '' },
+      {
+        //  bao-CR-821: tên do máy chủ gắn cả trang một lượt (như ĐMH).
+        key: 'approver_name',
+        header: 'Trưởng phòng phê duyệt',
+        width: 200,
+        cell: (sr) => sr.approver_name || '',
+      },
       {
         //  duoc-CR-744: ô in `created_at` nên phải SẮP theo `created_at` (cùng lỗi bao-CR-316 đã vá ở
         //  YCMH). Khóa cũ `request_date` là ngày lập phiếu người dùng sửa được, lệch ngày tạo thật.
@@ -435,8 +452,20 @@ function SurveyRequestListContent() {
     />
   )
 
+  //  bao-CR-821: hai ô lọc theo người duyệt; *Duyệt của tôi* chỉ hiện với người có quyền duyệt.
+  const myApprovalSelect = approval.canApprove ? (
+    <MyApprovalSelect value={approval.myApproval} onChange={approval.setMyApproval} />
+  ) : null
+  const approverSelect = (
+    <ApproverFilterSelect
+      value={approval.approverId}
+      onChange={approval.setApprover}
+      employees={employees?.items ?? []}
+    />
+  )
+
   const statusSelect = (
-    <Select value={status} onValueChange={setStatus}>
+    <Select value={status} onValueChange={approval.setStatus}>
       <SelectTrigger className="h-9 w-full text-xs md:w-40" aria-label="Lọc theo trạng thái">
         <SelectValue placeholder="Trạng thái" />
       </SelectTrigger>
@@ -628,6 +657,8 @@ function SurveyRequestListContent() {
                 {companySelect}
                 {departmentSelect}
                 {statusSelect}
+                {myApprovalSelect}
+                {approverSelect}
                 {itemGroupSelect}
                 {assigneeSelect}
                 {dateRangeInput}
@@ -652,6 +683,10 @@ function SurveyRequestListContent() {
                 <QuickFilterField label="Công ty">{companySelect}</QuickFilterField>
                 <QuickFilterField label="Bộ phận yêu cầu">{departmentSelect}</QuickFilterField>
                 <QuickFilterField label="Trạng thái">{statusSelect}</QuickFilterField>
+                {myApprovalSelect && (
+                  <QuickFilterField label="Duyệt của tôi">{myApprovalSelect}</QuickFilterField>
+                )}
+                <QuickFilterField label="Trưởng phòng phê duyệt">{approverSelect}</QuickFilterField>
                 <QuickFilterField label="Phân loại">{itemGroupSelect}</QuickFilterField>
                 <QuickFilterField label="NSTM phụ trách">{assigneeSelect}</QuickFilterField>
                 <QuickFilterField label="Ngày tạo">{dateRangeInput}</QuickFilterField>
