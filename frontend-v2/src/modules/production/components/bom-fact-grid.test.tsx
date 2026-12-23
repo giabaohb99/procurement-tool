@@ -15,14 +15,17 @@ const bom = (patch: Partial<BomDetail> = {}): BomDetail =>
 const renderGrid = (b: BomDetail) => render(<MemoryRouter><BomFactGrid bom={b} /></MemoryRouter>)
 
 describe('BomFactGrid', () => {
-  it('hides empty facts (zero carton / box, no density, no validity) but keeps processor and purpose', () => {
+  it('hides empty facts (no density, no validity) but keeps processor and purpose', () => {
     renderGrid(bom())
     expect(screen.getByText('Làm tại')).toBeInTheDocument()
     expect(screen.getByText('Làm trong nhà')).toBeInTheDocument()
     expect(screen.getByText('Dùng cho')).toBeInTheDocument()
-    for (const label of ['Quy cách đóng gói', 'Tỷ trọng', 'Hiệu lực', 'Công thức cho', 'Thay cho']) {
+    for (const label of ['Tỷ trọng', 'Hiệu lực', 'Công thức cho', 'Thay cho']) {
       expect(screen.queryByText(label)).toBeNull()
     }
+    //  Quy cách chưa khai vẫn phải hiện: từng bị giấu, người xem tưởng không có ô này (duoc-CR-875).
+    expect(screen.getByText('Quy cách đóng gói')).toBeInTheDocument()
+    expect(screen.getByText('Chưa khai')).toBeInTheDocument()
   })
 
   it('shows filled facts with full decimals, the company beside a tax purpose, and the replaced bom link', () => {
