@@ -5,7 +5,7 @@
 | Bản | 0.5 |
 | Ngày | 23/12/2026 |
 | Người viết | Agent 5 (A1 Điều phối giao) |
-| Trạng thái | Nháp. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; ảnh hộp Ghi lần nhận còn câu cũ, chụp lại khi dev có bản mới. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
+| Trạng thái | Nháp. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; hai ảnh mục 2 chụp lại trên dev 285c8a807. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
 | CR liên quan | bao-CR-810 |
 
 | Mục | Nội dung |
@@ -146,9 +146,9 @@ Ví dụ đơn đặt 480 Chai, xe chở tới 10 thùng, mỗi thùng 24 chai:
 4. **Số vào kho** tự điền 10 × 24 = 240 Chai. Thùng cuối thiếu 2 chai thì sửa thành 238: dưới ô ghi *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, nút **Tính lại** trả về số máy tính. Đổi số thùng hay quy cách thì máy tính lại, số sửa tay không giữ.
 5. Bấm **Xác nhận**: kho cộng 238 Chai, đơn còn 242 Chai.
 
-![Ô Quy cách: gõ 50 rồi chọn Dùng 1 Bao = 50 Cái. Mã chưa có quy cách nào thì chỉ có dòng này và Không có quy cách](../du-lieu/261223-quy-doi-don-vi/quy-cach-o-chon.png)
+![Ô Quy cách: mã chưa có quy cách Hộp nào, gõ 50 rồi chọn Dùng 1 Hộp = 50 Cái; chưa chọn thì dưới ô nhắc chọn quy cách](../du-lieu/261223-quy-doi-don-vi/quy-cach-o-chon.png)
 
-![Hộp Ghi lần nhận theo quy cách: 40 Bao × 50 = 2.000 Cái, đếm thực tế 1.990 nên sửa tay, dưới ô ghi số thiếu so với 40 Bao × 50](../du-lieu/261223-quy-doi-don-vi/quy-cach-nhan-hang.png)
+![Hộp Ghi lần nhận theo quy cách: 40 Bao × 50 = 2.000 Cái, đếm thực tế 1.990 nên sửa tay, dưới ô ghi Thiếu 10 Cái so với 40 Bao × 50 = 2.000](../du-lieu/261223-quy-doi-don-vi/quy-cach-nhan-hang.png)
 
 - **Không bắt buộc quy cách.** Kiện mỗi kiện một số khác nhau: chọn *Kiện*, ở ô **Quy cách** chọn *Không có quy cách*, gõ tổng (ví dụ 2.150) vào **Số vào kho**.
 - Muốn quay lại gõ số chai thì bấm **Nhập thẳng số Chai** (theo tên đơn vị của mã); số vừa tính được giữ.
