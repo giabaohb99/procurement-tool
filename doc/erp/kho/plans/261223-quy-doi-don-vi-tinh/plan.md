@@ -9,7 +9,7 @@
 | Trạng thái kế hoạch | đang làm |
 | CR liên quan | bao-CR-810 (Kho) |
 | Nguồn | Chủ dự án nêu 23/12/2026: đặt theo cái mà nhập theo thùng, cần quy đổi như ERPNext, xem lại phần quy đổi đã có trên Sản phẩm |
-| Đi cùng | [Thiết kế đơn vị tính và hệ số quy đổi](../../../mat-hang/tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md) (07/12), [nhận hàng theo ĐMH](../../chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md) mục 8.5 |
+| Đi cùng | [Thiết kế đơn vị tính và hệ số quy đổi](../../../mat-hang/tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md) (07/12), [nhận hàng theo ĐMH](../../chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md) mục 8.5; [hợp đồng API đợt 2](hop-dong-api.md) |
 
 ## 1. Mục đích
 
