@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.2 (23/12: theo ý chủ dự án, thủ kho chọn quy cách lúc nhận hàng; bỏ bảng quy đổi theo mã; đang giao rà độc lập) |
+| Bản | 0.3 (23/12: sửa theo [bản rà độc lập](ra-doc-lap.md); 0.2: thủ kho chọn quy cách lúc nhận hàng, bỏ bảng quy đổi theo mã) |
 | Ngày | 23/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp |
@@ -127,7 +127,9 @@ Không có bảng riêng. Lọc theo đơn vị vừa chọn, xếp theo thứ t
 ### 5.4. Lưu gì
 
 Dòng phiếu kho đã đủ cột: đơn vị giao dịch (Thùng), số theo đơn vị giao dịch (10), hệ số (24), số theo đơn vị tồn (238). Hiện máy chủ
-luôn tính lại số tồn bằng 10 × 24, nên phải sửa để **giữ số thủ kho đã chỉnh**: gửi kèm số tồn thì lấy số đó, không gửi thì tự nhân.
+luôn tính lại số tồn bằng 10 × 24, nên phải sửa để **giữ số thủ kho đã chỉnh**. Giao diện đang chạy luôn gửi kèm một số tồn cũ, nên không
+được lấy số đó làm số sửa tay: phải có cờ riêng *đã sửa tay* trong yêu cầu gửi lên. Không có cờ thì tự nhân; riêng dòng đã lưu mà đơn vị, số
+thùng, hệ số không đổi thì giữ nguyên số đang lưu.
 Mọi chỗ đang ngầm coi hai số luôn khớp phải rà lại (lưu nháp, *Thực xuất*, hủy phiếu, tách và gộp lô, sửa số nhận, sửa giá).
 
 ### 5.5. Ghi số nhận về đơn
@@ -137,7 +139,7 @@ Mọi chỗ đang ngầm coi hai số luôn khớp phải rà lại (lưu nháp,
 | Đơn vị tồn (đặt 480 Chai) | Số vào kho: 238 Chai |
 | Đúng đơn vị vừa nhận (đặt 20 Thùng, nhận 10 Thùng) | Số vừa đếm: 10 Thùng, kho vẫn 238 Chai |
 | Đơn vị đo lường khác (đặt 5 Kg, tồn Gram) | Đổi theo hệ số chung |
-| Đơn vị đóng gói khác (đặt 20 Thùng, nhận theo Chai) | Chia theo quy cách vừa chọn cho đơn vị của đơn; phần còn lại không quá 0,001 coi là đủ |
+| Đặt 20 Thùng mà muốn đếm theo Chai | Không cho: đếm theo Thùng, số vào kho sửa được. Chia lẻ 80 Chai thành 3,333 Thùng sẽ cộng dồn sai, đơn kẹt không đủ |
 
 Tiền và công nợ tính theo số nhận trên đơn như đang làm, không đổi.
 
@@ -179,7 +181,7 @@ hai đơn vị.
 | 1 | Sửa lỗi mục 3; tự đổi Kg và Gram; mục 5.6 | Không |
 | 2 | Ô *Quy cách* và số vào kho sửa được, ở hộp Ghi lần nhận và phiếu kho lập tay (mục 5.2 đến 5.5) | Không thêm bảng, cột |
 
-Trước khi lập trình: một người khác rà bản này so với mã nguồn. Đợt 1 phải tìm các lần nhận trên dev đã ghi theo đơn vị vận chuyển
+Đợt 1 phải tìm các lần nhận trên dev đã ghi theo đơn vị vận chuyển
 để sửa dữ liệu thử.
 
 ## 8. Đã chốt
@@ -190,3 +192,24 @@ Trước khi lập trình: một người khác rà bản này so với mã ngu�
 
 Bản 0.1 đề nghị bảng quy đổi theo mã (`tab_product_unit`) và cột hệ số trên dòng ĐMH: **bỏ**. Khi nào thành phẩm vào danh mục Sản phẩm
 thì xét nối quy cách của *Định mức bao bì* theo đúng mã.
+
+## 9. Xử lý bản rà độc lập
+
+| Phát hiện | Xử lý | Đợt |
+|---|---|---|
+| N1 Thu mua gõ đã nhận 300 trên lần giao ghi Kiện thì kho cộng 300 × hệ số Kiện | Đơn vị của số nhận luôn là đơn vị dòng đơn | 1 |
+| N4 Thu mua giảm số nhận thì máy trừ theo hệ số gần nhất của mã | Dùng tỷ lệ thật của chính lần giao đó; về 0 thì trừ hết đúng số đã vào | 1 |
+| N7 Kg với Gram | Tự điền hệ số chung, giữ thành tiền | 1 |
+| N8 Máy điền Kiện làm đơn vị tồn của mã | Hết theo N1; dò và sửa dữ liệu dev | 1 |
+| N9 Báo cáo so phiếu nhập với đơn mua so hai đơn vị khác nhau | Đổi về cùng đơn vị rồi mới so | 1 |
+| N10 Hộp bản cũ gửi hệ số thừa | Báo tải lại trang, không im lặng bỏ | 1 |
+| N11, N12, N13 Đang về, hẹn giao, số điền sẵn | Theo đề nghị của bản rà; lần giao cùng đơn vị vẫn điền số của lần giao như cũ | 1 |
+| N2, N5, N6, N15, N16 Giữ số sửa tay khi lưu lại, sửa số nhận, thực xuất, chia lô, sao chép | Theo đề nghị của bản rà | 2 |
+| N3 Đặt Thùng đếm Chai | Bỏ, xem 5.5 | |
+| N7 Đơn giá khi sửa tay | Đơn giá = thành tiền chia số vào kho | 2 |
+| N14 Kho chưa bật sổ kho | Ẩn ô *Quy cách* | 2 |
+| Hai ô *Số thùng*, *Quy cách thùng* có sẵn trên phiếu | Máy tự điền từ số vừa chọn, ẩn khỏi biểu mẫu | 2 |
+| Số gợi ý ngày đầu | Để cố định 20, 30, 40, 50, 100 cho Thùng của mã tồn theo Chai, Cái; không phụ thuộc *Định mức bao bì* | 2 |
+
+**Chờ chủ dự án chốt:** đơn đặt 20 Thùng, nhận 10 Thùng mà thiếu 2 chai thì đơn ghi đủ 10 Thùng (trả đủ tiền, phiếu kho ghi lệch 2) hay ghi
+thiếu. Đề nghị ghi đủ 10 Thùng.
