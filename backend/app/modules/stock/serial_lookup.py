@@ -6,6 +6,7 @@ Phạm vi: dòng sổ seri theo `stock.read` (pháp nhân của seri; người c
 nằm ngoài `stock_doc.read` của người xem thì chỉ còn số phiếu, ngày, loại: bỏ tên kho, đối tác, người lập (N6).
 """
 from fastapi import HTTPException
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile, user_has_permission
@@ -49,16 +50,19 @@ def _escape_like(text: str) -> str:
 def list_serials(db: Session, user, *, page: int, page_size: int, q: str = "", warehouse_id: int | None = None,
                  brand_id: int | None = None, lot_id: int | None = None, **equal) -> dict:
     """`q`: đúng số hoặc đầu chuỗi (dùng được chỉ mục). `brand_id`, `lot_id` bằng 0 là dòng chưa có thương hiệu, không lô.
-    `warehouse_id` là kho vật lý hay Kho tổng thì gồm mọi kho bên dưới. Seri *Chưa nhập* chỉ hiện khi lọc đúng trạng thái đó."""
+    `warehouse_id` là kho vật lý hay Kho tổng thì gồm mọi kho bên dưới. Seri *Chưa nhập* chỉ hiện khi lọc đúng trạng thái đó.
+    Thương hiệu: seri Trong kho so thương hiệu ở sổ seri; seri đã ra hoặc *Chưa nhập* bị xóa trống chỗ đứng nên so thương hiệu
+    của dòng phiếu gần nhất (lỗi G1, rà giao diện quét seri), seri không có dòng phiếu thì không khớp thương hiệu nào."""
     query = _scoped(db, user)
     q = normalize_serial(q)
     if q:
         query = query.filter(StockSerial.serial_no.like(_escape_like(q) + "%", escape="\\"))
     if warehouse_id is not None:
         query = query.filter(StockSerial.warehouse_id.in_(get_descendant_ids(db, warehouse_id)))
-    for column, value in ((StockSerial.brand_id, brand_id), (StockSerial.lot_id, lot_id)):
-        if value is not None:
-            query = query.filter(column.is_(None) if value == 0 else column == value)
+    if lot_id is not None:
+        query = query.filter(StockSerial.lot_id.is_(None) if lot_id == 0 else StockSerial.lot_id == lot_id)
+    if brand_id is not None:
+        query = query.outerjoin(StockDocLine, StockDocLine.id == StockSerial.last_doc_line_id).filter(_brand_match(brand_id))
     for name, value in equal.items():
         if value is not None:
             query = query.filter(getattr(StockSerial, name) == value)
@@ -67,6 +71,17 @@ def list_serials(db: Session, user, *, page: int, page_size: int, q: str = "", w
     total = query.count()
     rows = (query.order_by(StockSerial.serial_no, StockSerial.id).offset((page - 1) * page_size).limit(page_size).all())
     return {"items": _serialize(db, user, rows), "total": total, "page": page, "page_size": page_size}
+
+
+def _brand_match(brand_id: int):
+    """Điều kiện thương hiệu của `list_serials` (0 là chưa có thương hiệu); cần nối ngoài `StockDocLine` theo `last_doc_line_id`."""
+    here = StockSerial.status == int(StockSerialStatus.IN_STOCK)
+
+    def same(column):
+        return column.is_(None) if brand_id == 0 else column == brand_id
+
+    return or_(and_(here, same(StockSerial.brand_id)),
+               and_(~here, StockDocLine.id.isnot(None), same(StockDocLine.brand_id)))
 
 
 def matched_items(db: Session, user, text: str, profile=None) -> set[tuple[int, int | None]]:

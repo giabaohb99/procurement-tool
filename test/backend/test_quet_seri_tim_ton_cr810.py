@@ -347,3 +347,31 @@ def test_tu_so_seri_chi_dem_ngan_o_ton_cong(env, client_as, serial_item):  # noq
         assert data["kpi"]["serial_in_stock_qty"] == 3, params            # không gồm 2 seri ở ngăn Chờ hủy
         assert _num(data["kpi"]["qty"]) >= data["kpi"]["serial_in_stock_qty"]
         assert {r["sub_id"]: r["serial_qty"] for r in data["subs"] if r["brand_id"] == env.ida.id}[scrap.id] == 2
+
+
+# ── G1 (rà giao diện quét seri): lọc thương hiệu ở sổ seri không bỏ sót seri đã ra ───────────────────────────
+
+def _serial_nos(client, **params):
+    return [r["serial_no"] for r in _get(client, "/api/stock/serials", **params)["items"]]
+
+
+def test_loc_thuong_hieu_tim_seri_da_ra_ra_mot_dong(env, client_as, serial_item):  # noqa: F811
+    client = _client(env, client_as)
+    assert _serial_nos(client, q="IT001", brand_id=env.ida.id) == ["IT001"]
+    assert _serial_nos(client, q="IT001", brand_id=env.aba.id) == []
+
+
+def test_loc_thuong_hieu_khong_loc_trang_thai_ra_ca_trong_kho_va_da_ra(env, client_as, serial_item):  # noqa: F811
+    client = _client(env, client_as)
+    assert _serial_nos(client, brand_id=env.ida.id) == ["IT001", "IT002", "IT003", "IT004", "IT005"]
+    assert _serial_nos(client, brand_id=env.ida.id, status=2) == ["IT001", "IT002"]
+    assert _serial_nos(client, brand_id=env.ida.id, status=1) == ["IT003", "IT004", "IT005"]
+
+
+def test_brand_id_0_khong_lan_seri_da_ra_cua_thuong_hieu_khac(env, client_as, serial_item):  # noqa: F811
+    _receive(env, "2", "1", None, ["NB-1", "NB-2"])
+    _issue(env, "1", None, ["NB-2"])
+    client = _client(env, client_as)
+    assert _serial_nos(client, brand_id=0) == ["NB-1", "NB-2"]
+    assert _serial_nos(client, brand_id=0, status=2) == ["NB-2"]
+    assert _serial_nos(client, brand_id=env.ida.id, status=2) == ["IT001", "IT002"]
