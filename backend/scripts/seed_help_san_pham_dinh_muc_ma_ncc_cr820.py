@@ -147,10 +147,10 @@ TREE = {
 <thead><tr><th>Cột</th><th>Cách đọc</th></tr></thead>
 <tbody>
 <tr><td><strong>Vai</strong></td><td>Thành phần này là gì trong bản: Bao bì chứa, Nắp, Nhãn, Nhãn dán thùng, Thùng, Hộp, Vật tư khác, Ruột (bán thành phẩm), Nguyên liệu, Phụ gia, Phí phối, Phí đóng gói, Chi phí khác. Dòng có cảnh báo riêng có dấu tam giác vàng đứng trước.</td></tr>
-<tr><td><strong>Mã thành phần</strong>, <strong>Tên</strong></td><td>Mã và tên của thành phần. Mã có mũi tên (thường là ruột) bấm vào để mở bản ruột của mã đó. Dòng chưa có mã hiện chữ nghiêng kèm <em>(chưa có mã)</em>.</td></tr>
-<tr><td><strong>Lượng</strong></td><td>Số lượng kèm đơn vị.</td></tr>
-<tr><td><strong>Cách tính</strong></td><td>Lượng tính <em>theo đơn vị đầu ra</em>, <em>theo một thùng</em> hay <em>theo một hộp</em>.</td></tr>
+<tr><td><strong>Thành phần</strong></td><td>Mã, tên và bản định mức được ghim (nếu có). Mã nào cũng bấm mở được: dòng ghim bản mở đúng bản đó, dòng ruột mở tab <strong>Định mức</strong> của mã, còn lại mở trang của mã. Dòng chưa có mã hiện chữ nghiêng kèm <em>(chưa có mã)</em>.</td></tr>
+<tr><td><strong>Lượng cần</strong></td><td>Số lượng, đơn vị và tính cho cái gì, ví dụ <em>1 Cái / Chai</em> hay <em>1 Cái / thùng</em>.</td></tr>
 <tr><td><strong>Hao hụt %</strong></td><td>Tỷ lệ hao hụt cộng thêm.</td></tr>
+<tr><td><strong>Đơn giá</strong>, <strong>Tiền / Chai</strong></td><td>Chỉ hiện với người có quyền xem giá thành. Bấm dấu hỏi ở tiêu đề cột để xem giá lấy từ đâu và tính thế nào.</td></tr>
 <tr><td><strong>Bên lo</strong></td><td>Ai chuẩn bị thành phần này: <em>Bên mình</em>, <em>Khách</em>, <em>Nơi gia công</em>, hay <em>Chưa ghi</em>.</td></tr>
 <tr><td><strong>Ghi chú</strong></td><td>Ghi chú của dòng.</td></tr>
 </tbody>

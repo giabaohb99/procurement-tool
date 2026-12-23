@@ -27,9 +27,11 @@ describe('BomLineCard', () => {
   })
 
   it('bỏ hao hụt, ghim và ghi chú khi trống; có bản ghim thì mở được bản ruột của mã', () => {
-    renderCard(line({ loss_pct: null as never }))
+    const plain = renderCard(line({ loss_pct: null as never }))
     expect(screen.queryByText('Hao hụt')).toBeNull()
     expect(screen.queryByText(/Ghim bản/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'NL-01' })).toHaveAttribute('href', '/production/products/44')
+    plain.unmount()
     renderCard(line({ component_bom_id: 5, component_bom_code: 'B-05', note: 'Lưu ý nhỏ' }))
     expect(screen.getByRole('link', { name: /NL-01/ })).toHaveAttribute('href', expect.stringContaining('bom=5'))
     expect(screen.getByText('Ghim bản B-05')).toBeInTheDocument()
