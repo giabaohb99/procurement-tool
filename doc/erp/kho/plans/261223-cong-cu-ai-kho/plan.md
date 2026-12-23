@@ -2,10 +2,15 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 23/12/2026 | Agent 3 (A1 giao, chủ dự án chốt yêu cầu 23/12) | Chờ Agent 4 rà với mã nguồn, chờ A1 trả lời mục 10 | bao-CR-810 |
+| 0.1 | 23/12/2026 | Agent 3 (A1 giao, chủ dự án chốt yêu cầu 23/12) | Thay bằng 0.2 | bao-CR-810 |
+| 0.2 | 23/12/2026 | Agent 3 (ghi quyết định A1 mục 10) | Chờ Agent 4 rà với mã nguồn | bao-CR-810 |
 
-Thiết kế viết theo skill `them-cong-cu-mcp` và `ba-che-do-agent`. Chưa có dòng mã nào. Agent 4 rà bản này với mã nguồn, A1 trả
-lời mục 10, xong mới lập trình.
+Thiết kế viết theo skill `them-cong-cu-mcp` và `ba-che-do-agent`. Chưa có dòng mã nào. Agent 4 rà bản này với mã nguồn xong mới
+lập trình.
+
+Bản 0.2 ghi bốn quyết định của A1 (mục 10). Thêm **công cụ 5 `propose_stock_confirm`**: người thứ hai xác nhận phiếu Nháp qua
+Trợ lý (mục 8.1). Thẻ *Lập phiếu nháp* trên Trợ lý web do Agent 2 làm (mục 5.8). Nhóm G7 `stock` / `stock_write` tắt mặc định
+nhưng **bật trên dev** để chủ dự án thử, prod bật lúc phát hành (mục 9.1).
 
 ## 1. Mục đích
 
@@ -18,10 +23,12 @@ Kho**, cùng quyền, cùng phạm vi, cùng che tiền như màn. Bốn việc:
 | 2 | "HH00005 thế nào" | Chi tiết một mã: thông tin sản phẩm, tồn từng kho / ngăn, seri trong kho / đã ra, lô và hạn dùng, phiếu vào ra trong kỳ |
 | 3 | "lập phiếu xuất 10 thùng HH00005 từ kho Nhà máy cho phòng Marketing" | Soạn phiếu kho, người dùng gật thì tạo phiếu ở trạng thái **Nháp**, trả link để người có quyền xác nhận trên web |
 | 4 | "duyệt phiếu PX00123" | Tóm tắt phiếu kho đang chờ người hỏi duyệt; người hỏi bấm nút xác nhận thì ghi duyệt / từ chối chặng đó |
+| 5 (bản 0.2) | "xác nhận giúp phiếu điều chỉnh DC00045" | Xem trước tồn, đọc đủ cảnh báo; người có quyền xác nhận (người thứ hai) tự bấm nút thì phiếu vào sổ |
 
 Ngoài phạm vi đợt này:
 
-- Trợ lý **không xác nhận phiếu vào sổ** và **không hủy phiếu** (xem mục 8, đề xuất cho A1 quyết).
+- Trợ lý **không hủy phiếu** đợt này (A1 chốt Q2). Xác nhận phiếu vào sổ thì làm được qua công cụ 5, người dùng tự bấm nút
+  (mục 8.1).
 - Không lập phiếu nhập theo ĐMH (đã có màn Nhận hàng và `draft_po_receipt`), không lập ghi nhận nội bộ (đường đó xác nhận ngay).
 - Không sửa danh mục kho, lô, loại nhập xuất.
 
@@ -247,8 +254,21 @@ Mỗi dòng:
 - Gọi thẳng `create_stock_doc` thì `require(ENTITY, "create")` không chạy: phải tự kiểm (nguyên tắc 2.1).
 - `call_route` chỉ dựng tham số GET, không dựng thân `BaseModel`, nên ghi phải gọi thẳng hàm route.
 - Nhập phiếu ở kho vật lý: máy tách theo kho con **lúc xác nhận**, không lúc lưu nháp. Nháp chỉ lưu kho vật lý, đúng như form.
-- **Trên Trợ lý web chưa có nút cho nháp này.** Các nháp cũ mở form điền sẵn; form phiếu kho nhiều ô (lô, seri, quy cách)
-  nên điền sẵn qua URL không ổn. Câu hỏi Q1 ở mục 10.
+- Các nháp cũ trên Trợ lý web mở form điền sẵn; form phiếu kho nhiều ô (lô, seri, quy cách) nên điền sẵn qua URL không ổn.
+  A1 chốt Q1 = A: thẻ riêng, mục 5.8.
+
+### 5.8. Trợ lý web: thẻ *Lập phiếu nháp* (A1 chốt Q1 = A)
+
+- Trên web, `draft_stock_doc` trả thêm `proposal` có `kind = "stock_draft_proposal"`, `summary` (dạng `label / value` như thẻ
+  duyệt), `warnings`, `confirm_token`.
+  - `confirm_token` ký bằng `update_tool._fernet()`, payload `{"u": user_id, "a": "stock_draft", "d": draft, "s": dấu}`, hết
+    hạn 15 phút như đề xuất duyệt.
+  - `dấu` là mã băm của `draft` đã đổi id: AI sửa nháp sau khi thẻ hiện thì mã cũ không dùng được.
+- Bấm nút thì gọi `POST /api/assistant/confirm-update` có sẵn. `update_tool.confirm_update` thêm nhánh `a == "stock_draft"` gọi
+  `stock_draft_tool.confirm_stock_draft` (cùng hàm của `confirm_draft` qua MCP). Không thêm đường API mới.
+- Giao diện (Agent 2): thẻ mới trong `reply-offers.tsx` cạnh `ApprovalProposalCard`, nút **Lập phiếu nháp** và **Bỏ qua**. Xong
+  thì hiện số phiếu, link mở phiếu, và câu `confirm_block` nếu có.
+- Kênh MCP vẫn đi `confirm_draft(kind="stock_doc", draft=...)` như mục 5.1, không cần mã ký: bước xác nhận kiểm lại từ đầu.
 
 ## 6. Công cụ 4: duyệt phiếu kho qua `propose_approval`
 
@@ -329,26 +349,66 @@ Thẻ `ApprovalProposalCard` (`frontend-v2/src/modules/assistant/components/appr
 | Quyền | Có việc chờ đúng chặng (bộ máy duyệt) | `stock_doc.approve` + phạm vi xác nhận | `stock_doc.cancel` + phạm vi; vào kho Chờ hủy thêm `stock_scrap.cancel` |
 | Người thứ hai | I08: người nộp phiên (người xác nhận) không duyệt | Luật 21: phiếu điều chỉnh, xuất hủy, chuyển vào kho Chờ hủy thì người lập không tự xác nhận | Luật 4 mắt: người lập không tự hủy (trừ phiếu máy sinh, phiếu Nhận hàng) |
 | Màn hỏi lại | Không | Có: lỗi chặn, cảnh báo phải đọc, ô *Thực xuất*, máy chia lại lô thì hỏi lại lần nữa, nhóm tách theo kho con | Có: lý do, chọn ngày gốc |
-| Qua Trợ lý đợt này | **Có** (công cụ 4) | Đề xuất **không** | Đề xuất **không** |
+| Qua Trợ lý đợt này | **Có** (công cụ 4) | **Có** (công cụ 5, mục 8.1) | **Không**, chỉ trên web |
 
-**Đề xuất (A1 quyết, câu Q2):** đợt này người thứ hai **không** xác nhận / hủy qua Trợ lý. Lý do:
+A1 chốt Q2 = B (chủ dự án muốn làm được qua MCP / Trợ lý): người thứ hai **xác nhận** phiếu qua Trợ lý, người dùng tự bấm nút.
+**Hủy** phiếu vẫn trên web đợt này: phiếu hủy sinh phiếu ngược, không lùi được bằng nút.
 
-- Xác nhận đổi tồn, và có ba vòng hỏi lại mà màn đang làm tốt:
-  - cảnh báo phải bấm đã đọc;
-  - máy chia lại lô thì `acknowledged` bị bỏ và hỏi lại;
-  - ô *Thực xuất*.
-- Đưa qua chat thì phải chép lại cả ba vòng vào đề xuất. Sót một vòng là ghi sổ sai mà không ai thấy.
-- Hủy phiếu sinh phiếu hủy ngược, không lùi được bằng nút.
-- Trợ lý vẫn giúp được người thứ hai: tóm tắt phiếu nháp (công cụ 2 / `erp_read`), nói rõ ai xác nhận được (`confirm_block`) và
-  đưa link.
+Xác nhận đổi tồn, và màn có ba vòng hỏi lại. Công cụ 5 phải giữ đủ cả ba, sót một vòng là ghi sổ sai mà không ai thấy:
+- cảnh báo phải bấm đã đọc;
+- máy chia lại lô thì `acknowledged` bị bỏ và hỏi lại;
+- ô *Thực xuất*.
 
-**Nếu A1 muốn cho (phương án B, đợt sau):**
-- công cụ `propose_stock_confirm` chạy `preview_stock_doc` và trả lỗi chặn + cảnh báo trong đề xuất;
-- dấu trạng thái gồm `updated_at` của phiếu cộng mã băm của kết quả xem trước;
-- xác nhận gọi `confirm_stock_doc` với `acknowledged=True` và **không** gửi `lines` (không sửa *Thực xuất* qua chat);
-- máy chia lại lô (`lots_reassigned`) thì trả 409 và đề xuất lại.
+### 8.1. Công cụ 5: `propose_stock_confirm` (ghi, khuôn đề xuất có mã ký)
 
-Hủy vẫn chỉ trên web.
+**Tham số:** `id` hoặc `code` (số phiếu Nháp), `note` (tùy chọn, ≤ 500, chỉ để ghi nhật ký).
+
+**Bước đề xuất** (không ghi gì):
+1. Cần `stock_doc.approve`, phiếu trong phạm vi xác nhận (`scope_guard.doc_scope_error(..., "approve")`), phiếu đang **Nháp**,
+   không do máy sinh. Không thấy, ngoài phạm vi, không còn Nháp: cùng một câu *Không thấy phiếu kho Nháp ... mà bạn xác nhận
+   được*.
+2. Vướng luật 21 (`rules.maker_checker_confirm_error`, người hỏi là người lập phiếu điều chỉnh / xuất hủy / chuyển vào kho Chờ
+   hủy): trả `denied` kèm đúng câu của nút mờ trên màn. Người hỏi đọc được phiếu nên câu này không lộ gì.
+3. Chạy xem trước bằng đúng hàm của màn: `stock.controller.preview_stock_doc(doc_id, db=db, user=user)`. Hàm đã tự xử lý nhập ở
+   kho vật lý (tách theo kho con) và che tồn ngoài phạm vi `stock.read`. Gọi thẳng nên tự kiểm quyền trước (nguyên tắc 2.1).
+4. Có **lỗi chặn**: trả `status = "blocked"`, liệt kê lỗi, **không** có mã ký. Người dùng sửa phiếu trên web.
+5. Không lỗi: trả `proposal` (`kind = "stock_confirm_proposal"`) gồm:
+   - tóm tắt phiếu như mục 6.3;
+   - từng dòng tồn trước → tồn sau (che như xem trước);
+   - **toàn bộ cảnh báo**, nguyên văn câu của máy;
+   - `confirm_token`, payload `{"u", "a": "stock_confirm", "id", "note", "s": dấu}`, ký bằng `update_tool._fernet()`, hết hạn
+     15 phút.
+   - `dấu` = `status | updated_at` của phiếu + mã băm của kết quả xem trước (dòng, lô, số, cảnh báo).
+   - Câu `reminder`: phiếu CHƯA vào sổ; đọc từng cảnh báo cho người dùng; chỉ xác nhận khi họ đồng ý rõ trong lượt này.
+
+**Bước xác nhận** (`confirm_stock_confirm`, chung cho web và MCP):
+1. Kiểm lại từ đầu bước 1 và 2. Chạy lại xem trước, so `dấu`: phiếu sửa giữa hai bước, tồn đổi làm cảnh báo khác, hay lô máy
+   chọn không còn đủ đều cho 409 *Phiếu hoặc tồn đã đổi từ lúc đề xuất, xem lại rồi đề xuất lại*.
+2. Gọi `stock.controller.confirm_stock_doc(doc_id, StockDocConfirm(acknowledged=True), BackgroundTasks(), db=db, user=user)`:
+   - **không** gửi `lines`, tức không sửa *Thực xuất* qua chat. Người cần sửa Thực xuất làm trên web;
+   - `acknowledged=True` là hợp lệ vì người dùng đã đọc đúng các cảnh báo ấy (dấu khớp).
+3. Kết quả của controller:
+   - `lots_reassigned = true` hoặc `posted = false` (máy vừa chia lại lô, cảnh báo mới): trả 409 kèm cảnh báo mới, phiếu vẫn
+     Nháp, AI đề xuất lại;
+   - lỗi chặn (`stock_doc_blocked`): trả câu lỗi đầu tiên, phiếu vẫn Nháp;
+   - đã vào sổ: trả số chính thức `doc_no`, link, nhóm phiếu tách theo kho con (`group_doc_ids`) nếu có.
+4. Controller đã ghi nhật ký `approve`, chạy việc phụ của ĐMH, mở phiên duyệt (`start_review`), báo chuông. Công cụ ghi thêm một
+   dòng nhật ký *Xác nhận phiếu ... qua AI* kèm `note`, giống `confirm_approval`. Tác vụ nền chạy như `confirm_approval`.
+
+**Kênh:**
+- MCP: `PROPOSAL_KINDS["stock_confirm"] = "propose_stock_confirm"`. `confirm_draft(kind="stock_confirm", draft=proposal)` đi
+  `_confirm_proposal` → `update_tool.confirm_update` nhánh `a == "stock_confirm"`.
+- Web: `POST /api/assistant/confirm-update` có sẵn, cùng nhánh. Agent 2 làm thẻ `stock_confirm_proposal` (nút **Xác nhận vào
+  sổ** / **Bỏ qua**, hiện cảnh báo nổi rõ). Có thể dựng trên `ApprovalProposalCard`.
+
+**Câu hỏi mẫu:**
+- "xác nhận giúp phiếu điều chỉnh DC00045";
+- "phiếu xuất hủy XH00012 chờ tôi xác nhận, tóm tắt rồi xác nhận".
+
+**Bẫy:**
+- Không thêm đường "xác nhận hàng loạt". Mỗi phiếu một mã ký, dùng một lần.
+- Phiếu gửi (chuyến hai kho vật lý): xác nhận bằng công cụ này xong vẫn cần kho đến bấm nhận trên web. Kết quả nói rõ.
+- Phiếu nhập theo ĐMH do người lập tay: controller đã chạy `po_receipt_sync.after_doc_saved`, không cần làm thêm.
 
 ## 9. Chỗ phải khai
 
@@ -367,23 +427,37 @@ Hủy vẫn chỉ trên web.
 | `erp_read_tool.py` resource `product` | | thêm trường (mục 4.1) | | |
 | `stock/item_detail.py` | | thêm khóa lô vào `sub_out` (mục 4 bẫy 1) | | |
 
+Công cụ 5 `propose_stock_confirm` khai như sau:
+- spec ở `stock_draft_tool.py`, đăng ký trong `_active_specs()`;
+- `mcp.py`: không vào `READ_TOOLS`; `PROPOSAL_KINDS` thêm `stock_confirm`; mô tả `confirm_draft` thêm `stock_confirm`;
+- `update_tool.confirm_update`: nhánh `stock_confirm` (và `stock_draft` của mục 5.8);
+- nhóm G7 `stock_write`; nhóm `tool_router` `stock`; `TOOL_SUB` là `WRITE_OTHER`; một dòng lời nhắc ở `assistant/service.py`.
+
+### 9.1. Bật nhóm G7 (A1 chốt Q4 = A)
+
+- Mặc định trong mã: `stock` và `stock_write` **tắt** (luật Q4 cũ: nhóm mới tắt mặc định).
+- **Dev:** A1 bật hai nhóm trên màn cấu hình cổng MCP (G7) sau khi dựng, để chủ dự án thử. Công cụ 4 nằm trong nhóm `approve`,
+  bật cùng lúc nếu dev đang tắt.
+- **Prod:** bật lúc phát hành. Ghi vào plan lên prod của đợt Kho (`261221-len-prod-kho-cr810`) một bước *bật nhóm stock,
+  stock_write (và approve nếu chủ dự án muốn) trên màn G7 prod*.
+
 Regex nhóm `stock` của `tool_router` (chữ đã bỏ dấu), Agent 4 xem có đè nhóm khác không:
 
 ```
 \bseri\b|so seri|serial|ton kho|kho hang|\bkho\b|phieu (kho|nhap|xuat|chuyen|dieu chinh|kiem ke)|kiem ke|xuat huy|chuyen kho
-|\blo\b|han dung|het han|\bhh\d{3,}
+|\blo\b|han dung|het han|\bhh\d{3,}|xac nhan phieu
 ```
 
 Nhóm `office` cũ đã có `ton kho|kho hang|het hang|con hang` cho `office_read`. Hai nhóm cùng nạp thì không sao.
 
-## 10. Câu hỏi cho A1
+## 10. Câu hỏi cho A1 (đã trả lời 23/12)
 
-| # | Câu | A | B | Em nghiêng |
+| # | Câu | A | B | A1 chốt |
 |---|---|---|---|---|
-| Q1 | Trên Trợ lý **web**, nháp phiếu kho tạo thế nào? | Thẻ mới *Lập phiếu nháp* (Agent 2 làm), bấm là gọi đường xác nhận bằng mã ký như thẻ duyệt (`/api/assistant/confirm-update`, payload `a="stock_draft"`), không thêm đường API mới | Web chỉ hiện tóm tắt và câu *mở cổng MCP hoặc lập trên màn*; chỉ MCP tạo được | **A**: chủ dự án muốn có trên Trợ lý web, và phiếu chỉ là Nháp nên một lần bấm là an toàn |
-| Q2 | Người thứ hai xác nhận / hủy phiếu qua Trợ lý? | Không, đợt này chỉ tóm tắt + link (mục 8) | Có xác nhận theo phương án B mục 8, hủy vẫn trên web | **A** |
-| Q3 | Luật không tự duyệt cho phiếu kho qua Trợ lý | Đúng như web: bộ máy gạt người nộp phiên (người xác nhận) | Siết thêm riêng đường AI: gạt cả người lập và người xác nhận | **A**: web và Trợ lý cùng một luật; muốn siết thì siết ở bộ máy cho cả hai |
-| Q4 | Hai công cụ đọc ở nhóm G7 nào? | Nhóm mới `stock`, tắt mặc định | Gộp vào nhóm `office` (đang chứa `office_read` tồn kho) | **A**: quản trị bật riêng Kho được, nhãn nhóm `office` đổi thành không còn chữ tồn kho thì càng rõ |
+| Q1 | Trên Trợ lý **web**, nháp phiếu kho tạo thế nào? | Thẻ mới *Lập phiếu nháp* (Agent 2 làm), bấm là gọi đường xác nhận bằng mã ký như thẻ duyệt (`/api/assistant/confirm-update`, payload `a="stock_draft"`), không thêm đường API mới | Web chỉ hiện tóm tắt; chỉ MCP tạo được | **A** (mục 5.8) |
+| Q2 | Người thứ hai xác nhận / hủy phiếu qua Trợ lý? | Không, đợt này chỉ tóm tắt + link | Có xác nhận theo phương án B, hủy vẫn trên web | **B** (chủ dự án muốn làm qua MCP / Trợ lý; công cụ 5, mục 8.1) |
+| Q3 | Luật không tự duyệt cho phiếu kho qua Trợ lý | Đúng như web: bộ máy gạt người nộp phiên (người xác nhận) | Siết thêm riêng đường AI: gạt cả người lập | **A** |
+| Q4 | Hai công cụ đọc ở nhóm G7 nào? | Nhóm mới `stock`, tắt mặc định | Gộp vào nhóm `office` | **A**, nhưng bật trên dev để chủ dự án thử, prod bật lúc phát hành (mục 9.1) |
 
 ## 11. Bài kiểm
 
@@ -395,9 +469,11 @@ Nhóm `office` cũ đã có `ton kho|kho hang|het hang|con hang` cho `office_rea
 | Chi tiết mã | Có / không quyền tiền (null + note); lọc kho, thương hiệu `none`, seri; `moves` chia trang; lô + hạn dùng ở `by_warehouse`; mã không có gợi ý mã gần đúng; người chưa được giao kho → note |
 | Nháp | Thiếu `stock_doc.create` → `denied`; kho ngoài phạm vi → cùng câu không thấy; nguồn ĐMH bị từ chối; quy đổi Thùng; lô mới chỉ ở nhập khác; seri không *Trong kho* → cảnh báo; xác nhận tạo Nháp, tồn không đổi, có chuông chờ xác nhận, có nhật ký; xác nhận với draft bị sửa sang kho ngoài phạm vi → 403, không ghi; nhóm G7 tắt chặn cả `confirm_draft`; khóa chỉ đọc không thấy công cụ |
 | Duyệt | Phiếu có phiên, người có việc → đề xuất + duyệt, phiếu không đổi trạng thái; từ chối có chuông người lập; người xác nhận (người nộp) → cùng câu không thấy; phiếu nhận của chuyến → duyệt phiên phiếu gửi; phiếu bị hủy giữa hai bước → 404 / 409; người thiếu quyền tiền không thấy tổng tiền |
+| Xác nhận (công cụ 5) | Thiếu `stock_doc.approve` → `denied`; ngoài phạm vi / không còn Nháp / không có → cùng một câu; người lập phiếu điều chỉnh (luật 21) → câu nút mờ; có lỗi chặn → `blocked`, không mã ký; có cảnh báo → đề xuất liệt kê đủ, xác nhận ghi sổ, tồn đổi, có nhật ký *qua AI*; sửa phiếu giữa hai bước → 409, phiếu vẫn Nháp; máy chia lại lô → 409 kèm cảnh báo mới; mã ký dùng hai lần → lần hai không ghi đôi; nhập ở kho vật lý → tách theo kho con như màn; nhóm `stock_write` tắt → chặn cả `confirm_draft` |
+| Thẻ web (mục 5.8) | Mã ký của nháp đã bị AI sửa → từ chối; mã ký người khác → từ chối; hết 15 phút → từ chối |
 
 **Bài canh cửa phải sửa bảng khai** (không nới luật):
-- `test_assistant_pham_vi_doc.py`: phân loại 3 công cụ mới, tổng số công cụ thêm 3, kèm dòng chú thích;
+- `test_assistant_pham_vi_doc.py`: phân loại 4 công cụ mới, tổng số công cụ thêm 4, kèm dòng chú thích;
 - `test_pham_vi_bo_may_duyet_xuyen_suot.py`: `E2_CUA_GAC_CUA_TUNG_TOOL`, mỗi công cụ một câu nói lọc bằng gì;
 - `test_agent_hub_y_dinh_tu_nho.py` (`TOOL_SUB`);
 - `test_agent_hub_cau_hinh_mcp_cr216.py` (mỗi công cụ đúng một nhóm);
@@ -409,12 +485,16 @@ Nhóm `office` cũ đã có `ton kho|kho hang|het hang|con hang` cho `office_rea
 
 ## 12. Cẩm nang `ai_skill/seed_handbook/95-kho.md`
 
-- **Bỏ** câu *Trợ lý không điều chỉnh tồn ... chỉ làm trên web*. Thay bằng: *Trợ lý lập được phiếu kho Nháp (`draft_stock_doc`);
-  xác nhận vào sổ và hủy phiếu chỉ làm trên web. Không bao giờ nói đã nhập / đã xuất khi phiếu mới là Nháp.*
+- **Bỏ** câu *Trợ lý không điều chỉnh tồn ... chỉ làm trên web*. Thay bằng:
+  - *Trợ lý lập được phiếu kho Nháp (`draft_stock_doc`). Không bao giờ nói đã nhập / đã xuất khi phiếu mới là Nháp.*
+  - *Người có quyền xác nhận xác nhận được phiếu Nháp qua `propose_stock_confirm`: đọc đủ từng cảnh báo, chỉ xác nhận khi người
+    dùng đồng ý rõ; sửa Thực xuất thì làm trên web.*
+  - *Hủy phiếu chỉ làm trên web.*
 - Bảng *Công cụ nào cho câu nào* thêm:
   - seri → `stock_serial_lookup`;
   - một mã chi tiết, lô, hạn dùng, phiếu vào ra → `stock_item_detail`;
   - lập phiếu → `draft_stock_doc` rồi `confirm_draft` kind `stock_doc`;
+  - xác nhận phiếu Nháp → `propose_stock_confirm` rồi `confirm_draft` kind `stock_confirm`;
   - duyệt phiếu kho → `my_approval_tasks` rồi `propose_approval` entity `stock_doc`.
 - Mục mới *Duyệt khác xác nhận*: ba câu từ mục 8. Duyệt không đổi tồn; phiếu bị từ chối vẫn nằm trong sổ cho tới khi người lập
   hủy hoặc điều chỉnh.
@@ -425,5 +505,6 @@ Nhóm `office` cũ đã có `ton kho|kho hang|het hang|con hang` cho `office_rea
 
 1. Hai công cụ đọc, sửa resource `product`, thêm khóa lô ở `item_detail`. Không đụng ghi, đẩy trước được.
 2. Công cụ 4 (duyệt): sửa nhỏ trong `approval_action_tool`.
-3. Công cụ 3 (nháp) cả hai kênh MCP và bot. Thẻ web theo câu trả lời Q1, Agent 2 làm phần giao diện.
-4. Cẩm nang 95-kho, `doc/agent-hub/06-cong-mcp.md`, `change-log-ai.md`, sổ task.
+3. Công cụ 3 (nháp) kênh MCP và bot, cộng nhánh `stock_draft` của `/confirm-update`. Agent 2 làm thẻ *Lập phiếu nháp*.
+4. Công cụ 5 (xác nhận) kênh MCP và nhánh `stock_confirm`. Agent 2 làm thẻ *Xác nhận vào sổ*.
+5. Cẩm nang 95-kho, `doc/agent-hub/06-cong-mcp.md`, `change-log-ai.md`, sổ task. Báo A1 bật nhóm G7 trên dev (mục 9.1).
