@@ -5,7 +5,7 @@ import { BOM_SUPPLIER_CODE } from '@/shared/constants/statuses'
 import { cn } from '@/shared/utils/cn'
 import type { BomLine } from '../types/bom'
 import { getBomRoleStyle } from '../utils/bom-display'
-import { componentBomHref } from '../utils/bom-links'
+import { componentHref } from '../utils/bom-links'
 
 /** Các mảnh nhỏ của một dòng thành phần, dùng chung bảng dòng ruột (màn rộng) và thẻ dòng ruột (màn hẹp, duoc-CR-834). */
 
@@ -31,11 +31,11 @@ export function ComponentCode({ line }: { line: BomLine }) {
       </span>
     )
   }
-  const href = componentBomHref(line)
+  const href = componentHref(line)
   if (!href) return <span className="font-medium">{line.component_code}</span>
   return (
-    <Link to={href} className="font-medium text-primary hover:underline" title="Mở bản ruột của mã này" onClick={(e) => e.stopPropagation()}>
-      {line.component_code} ↗
+    <Link to={href} className="font-medium text-primary hover:underline" title={line.component_bom_id ? 'Mở bản định mức đang ghim' : 'Mở trang của mã này'} onClick={(e) => e.stopPropagation()}>
+      {line.component_code}
     </Link>
   )
 }

@@ -1269,6 +1269,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-878-ma-thanh-phan-deu-bam-duoc | Sản xuất: mọi mã trong dòng định mức đều bấm mở được
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Trong bảng dòng thành phần, mã nào cũng bấm mở được, thay vì chỉ mã có ghim bản định mức. Dòng ghim bản mở đúng bản đó, dòng ruột mở tab Định mức của mã, các dòng khác mở trang của mã. Dòng chưa gắn mã thì vẫn là chữ thường.
+
+Mã nguồn: bom-links.ts, bom-line-parts.tsx.
+
 ## duoc-CR-877-gia-theo-dong-dinh-muc | Sản xuất: tiền của từng thành phần nằm ngay trên dòng định mức
 - status: xong
 - date: 2026-12-23
