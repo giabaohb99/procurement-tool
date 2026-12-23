@@ -72,6 +72,9 @@ GROUPS: tuple[ToolGroup, ...] = (
         "draft_work_task", "draft_work_plan", "team_capacity", "task_type_stats", "plan_context"})),
     #  kh-AI2-3: đọc phiếu văn phòng — tắt mặc định như các nhóm nghiệp vụ khác, quản trị bật ở G7.
     ToolGroup("office", "Đặt xe, duyệt dấu, tồn kho, diễn đàn (chỉ đọc)", False, frozenset({"office_read"})),
+    #  bao-CR-810 (plan 261223-cong-cu-ai-kho mục 9.1): Kho chỉ đọc — tắt mặc định; dev bật để chủ dự án thử, prod bật lúc phát hành.
+    ToolGroup("stock", "Kho: tra số seri, chi tiết một mã (lô, hạn dùng, phiếu vào ra) (chỉ đọc)", False, frozenset({
+        "stock_serial_lookup", "stock_item_detail"})),
     #  kh-AI2-6: LẬP phiếu đặt xe / duyệt dấu — nhóm RIÊNG, tắt mặc định: nhóm đọc "office" đang bật trên prod, gộp vào đó
     #  là mở quyền tạo phiếu cho mọi khóa được ghi mà quản trị không chủ động bật.
     ToolGroup("office_write", "Lập phiếu đặt xe, duyệt dấu (khóa được ghi, có xác nhận)", False, frozenset({

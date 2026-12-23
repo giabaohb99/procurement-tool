@@ -571,3 +571,12 @@ thì theo mục này.
   đúng tên.
 - Che tiền: `create_stock_doc` tự `_clear_money` khi người lập không xem được tiền; `confirm_stock_doc` và `preview_stock_doc` trả
   tiền theo `_can_see_value`; xem trước che tồn ngoài phạm vi `stock.read` (`_hide_stock`).
+
+## 15. Tiến độ lập trình
+
+| Phần | Nội dung | Trạng thái | Khác thiết kế |
+|---|---|---|---|
+| 1 | `stock_serial_lookup`, `stock_item_detail` (`assistant/tools/stock_tool.py`), resource `product` của `erp_read`, nhóm G7 `stock`, nhóm lọc `stock`, `TOOL_SUB` `LOOKUP_OTHER`, cẩm nang 95-kho phần đọc | Xong 23/12, bài `test_cong_cu_ai_kho_doc_cr810.py` (SQLite + MySQL) | Chỉ `stock_serial_lookup` vào `ROW_BUDGET_TOOLS` (cổng đếm dòng theo khóa `items`, kết quả chi tiết mã không có khóa đó). Resource `product` trả `brand_id`, `stock_unit_id` dạng số, không đổi ra tên (hàm `decorate` không có phiên DB); tên thương hiệu, đơn vị tồn có ở `stock_item_detail`. Không thêm dòng lời nhắc ở `assistant/service.py` (hai công cụ Sản phẩm cũng không có; cẩm nang 95-kho dạy cách dùng) |
+| 2 | Công cụ 4 duyệt phiếu kho | Chưa | |
+| 3 | Công cụ 3 lập phiếu Nháp | Chưa | |
+| 4 | Công cụ 5 xác nhận phiếu | Chưa | |

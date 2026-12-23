@@ -109,13 +109,16 @@ Lưu ý:
 | Công tắc | Mặc định trong mã | Đợt này | Vì sao |
 |---|---|---|---|
 | `uses_stock_ledger` từng kho (danh mục kho) | 0 | **giữ 0 ở lần A**; lần B bật qua `kho_ba_cap_ghi.py` | Bật là nhận hàng ĐMH ở kho đó sinh phiếu kho, đồng bộ hai chiều |
-| Duyệt phiếu kho (`ApprovalSwitch` của `stock_doc`) | tắt | **giữ tắt** | Chưa có luồng duyệt phiếu kho trên prod; dev cũng đang tắt |
+| Duyệt phiếu kho (`ApprovalSwitch` của `stock_doc`) | tắt | **giữ tắt**; bật khi chủ dự án khai luồng duyệt phiếu kho trên prod | Chưa có luồng duyệt phiếu kho trên prod; dev cũng đang tắt. Bật thì duyệt phiếu kho qua Trợ lý / MCP (nhóm G7 `approve`) mới có việc |
 | `STOCK_DISTINCT_CONFIRMER` (luật 21, người hủy khác người lập) | bật | giữ bật | |
 | `STOCK_BACKDATE_DAYS` (luật 19) | 7 | giữ 7 | Lúc nạp tồn ban đầu ghi lùi ngày chốt thì cần người có `stock.approve` xác nhận |
 | `STOCK_AGE_SLOW_DAYS` / `STOCK_AGE_DEAD_DAYS` / `STOCK_STORAGE_COST_PCT` | 90 / 180 / 0 | giữ | |
 | `PACKAGING_BOM_SOURCE_SHARED` (duoc-CR-825) | tắt | **giữ tắt** | Bật là Giá NVL đọc định mức chung; người phụ trách Sản phẩm quyết riêng |
 | `FORMULA_VIEW_TIMING_ENABLED` (duoc-CR-818) | bật | hỏi người phụ trách Sản phẩm | |
 | `LEGAL_EXPIRY_WARN_DAYS` / `PROCESSOR_EXPIRY_WARN_DAYS` | 180 / 90 | giữ | |
+| Nhóm công cụ AI `stock` (tra seri, chi tiết một mã) ở màn cấu hình cổng MCP (G7) | tắt | **bật lúc phát hành**, sau kịch bản 8.1 | [Công cụ AI Kho](../261223-cong-cu-ai-kho/plan.md) mục 9.1; dev đã bật cho chủ dự án thử |
+| Nhóm công cụ AI `stock_write` (lập phiếu kho Nháp, xác nhận phiếu qua Trợ lý) ở G7 | tắt | **bật lúc phát hành** nếu chủ dự án gật | Có ghi sổ kho; chỉ bật khi đã có kho bật sổ (sau lần B) |
+| Nhóm công cụ AI `approve` (duyệt phiếu qua AI) ở G7 | tùy prod | giữ như prod đang đặt | Nhóm này đang bật thì tự có duyệt phiếu kho, nhưng chỉ có việc để duyệt khi công tắc duyệt phiếu kho ở dòng trên bật |
 
 Không cần thêm biến nào vào `.env` prod: các biến mới đều có mặc định trong `config.py`.
 

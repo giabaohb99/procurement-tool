@@ -127,7 +127,17 @@ Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-item-serial-par
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho đạt; seed chạy thử ở local 20 bài, đủ ảnh; kiem_tai_lieu 0 MỚI.
 
 ---
+## bao-CR-810-cong-cu-ai-kho-doc | Kho: công cụ AI tra seri và chi tiết một mã
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
 
+Phần 1 của công cụ AI Kho (plan 261223-cong-cu-ai-kho bản 0.3). Trợ lý web, bot và cổng MCP có thêm hai công cụ chỉ đọc. **stock_serial_lookup** tra một số seri: mã, thương hiệu, trạng thái, kho, lô, phiếu gần nhất và lịch sử từng lần vào ra; seri chưa nhập vẫn tra được, phiếu ngoài phạm vi chỉ còn số, ngày, loại. **stock_item_detail** cho chi tiết một mã: thông tin sản phẩm, tồn từng kho, tồn theo lô và hạn dùng, seri, phiếu vào ra chia trang. Số đi qua đúng route màn Kho, tiền che như màn. Tra sản phẩm qua **erp_read** có thêm loại mã, các trạng thái, tên pháp lý. Nhóm công cụ Kho ở cổng MCP tắt mặc định; plan lên prod Kho có thêm bước bật nhóm lúc phát hành.
+Mã nguồn: `assistant/tools/stock_tool.py`, `erp_read_tool.py`, `agent_hub/{mcp,mcp_settings,intent_ledger}.py`, `assistant/tool_router.py`, `ai_skill/seed_handbook/95-kho.md`, `test_cong_cu_ai_kho_doc_cr810.py`, hai bài canh cửa; `doc/agent-hub/06-cong-mcp.md` mục 3.7e
+Kiểm: ruff 0 lỗi; 23 bài mới đạt trên SQLite và MySQL tạm; bảy tệp bài canh cửa và bài quét seri đạt (175 bài); nạp được ba chế độ nhúng, erp, service.
+
+---
 ## QUET-SERI-GD-2312 | bao-CR-810 kho: tìm theo số seri ở Tồn kho, các chỗ seri ở chi tiết mã (giao diện)
 - status: xong
 - date: 2026-12-23

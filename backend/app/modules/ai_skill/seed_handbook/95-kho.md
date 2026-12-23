@@ -22,6 +22,17 @@ Cẩm nang này chỉ dạy **khi nào gọi công cụ nào** cho câu hỏi v�
 | "kho Nhà máy còn bao nhiêu mã SP001" | như trên, thêm `mode` = `sub` và `warehouse_code` = mã kho |
 | "mã nào đang thiếu so với mức tối thiểu" | `office_read`, `resource` = `inventory`, lọc `short` = `true` |
 | "mã nào có hàng lỗi", "mã nào chờ kiểm" | lọc `defect` = `true` hoặc `pending_qc` = `true` |
+| "seri DEMO-IT004 đang ở đâu", "máy số IT010 xuất cho ai" | `stock_serial_lookup`, `serial` = số seri |
+| "HH00005 thế nào", "lô nào gần hết hạn", "tháng này HH00005 nhập xuất phiếu nào" | `stock_item_detail`, `code` = mã hàng (thêm `warehouse_code`, `date_from` / `date_to` nếu người hỏi nêu) |
+
+- Hỏi **một** mã cho kỹ (lô, hạn dùng, seri, phiếu vào ra) thì `stock_item_detail`; hỏi tồn **nhiều** mã, lọc thiếu / lỗi thì
+  `office_read` `inventory`.
+- `stock_serial_lookup` trả `match`: `exact` là số trùng đúng (có `history` từng lần vào ra, mới nhất trước), `prefix` là các số
+  bắt đầu bằng chuỗi đã gõ (hỏi lại số nào), `none` là không thấy trong phạm vi kho người hỏi được xem. Seri *đã ra* thì nói đã
+  xuất và nêu phiếu gần nhất, đừng nói "không ở kho nào". Dòng `history` có `in_scope` = `false` là phiếu ngoài phạm vi: chỉ nói số,
+  ngày, loại phiếu.
+- `stock_item_detail`: `lots` xếp hạn gần trước; `moves` mới nhất trước, `has_more` thì gọi lại với `moves_page` = `next_page`.
+  Mã không có thì công cụ trả `suggestions` để hỏi lại.
 
 - `mode` = `item` (mặc định): mỗi mã một dòng, cộng mọi kho. Cột số lượng: `usable_qty` dùng được,
   `held_qty` giữ hộ, `defect_qty` lỗi, `pending_qc_qty` chờ kiểm, `transit_qty` đang đi đường,
@@ -41,9 +52,12 @@ Cẩm nang này chỉ dạy **khi nào gọi công cụ nào** cho câu hỏi v�
 | Tồn kho (tra cứu) | `/inventory/lookup` |
 | Kho tổng | `/inventory/total` |
 | Chi tiết một mã | `/inventory/items/<mã>` |
+| Số seri | `/inventory/serials` |
+| Phiếu kho | `/inventory/docs` |
 | Danh mục kho | `/inventory/warehouses` |
 
 ## Trên cổng MCP
 
-`office_read` thuộc nhóm đọc phiếu văn phòng do quản trị bật ở cấu hình cổng MCP, **tắt mặc
-định**. Công cụ không có trong danh sách thì nói là quản trị chưa bật.
+`office_read` thuộc nhóm đọc phiếu văn phòng, `stock_serial_lookup` và `stock_item_detail` thuộc nhóm
+Kho; cả hai nhóm do quản trị bật ở cấu hình cổng MCP, **tắt mặc định**. Công cụ không có trong danh
+sách thì nói là quản trị chưa bật.

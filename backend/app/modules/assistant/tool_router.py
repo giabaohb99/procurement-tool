@@ -85,6 +85,12 @@ GROUPS: tuple[tuple[str, frozenset[str], str], ...] = (
     ("office", frozenset({"office_read", "draft_vehicle_booking", "draft_seal_request"}),
      r"dat xe|xe di|chuyen xe|tai xe|xe (cong ty|dua don)|duyet dau|dong dau|con dau|ton kho|kho hang|het hang"
      r"|con hang|dien dan|bai viet|bai dang"),
+    #  bao-CR-810 (plan 261223-cong-cu-ai-kho mục 14.2 điểm 8): Kho — seri, một mã, lô, hạn dùng, phiếu kho. Không dùng `\bkho\b`
+    #  / `\blo\b` đơn lẻ: sau khi bỏ dấu chúng khớp cả *khó, khô, lo lắng, lò, lọ*.
+    ("stock", frozenset({"stock_serial_lookup", "stock_item_detail"}),
+     r"\bseri\b|so seri|serial|ton kho|kho hang|trong kho|vao kho|ra kho|\bo kho|kho (nha may|tong|lab|con|nhan|di|den)"
+     r"|phieu (kho|nhap|xuat|chuyen|dieu chinh|kiem ke)|kiem ke|xuat huy|chuyen kho|lo hang|so lo|\blo [a-z0-9-]*\d"
+     r"|han dung|het han|\bhh\d{3,}|xac nhan phieu"),
     #  bao-CR-740: phiếu xuất kho / phiếu giao hàng của NCC → ghi lần nhận vào ĐMH.
     ("po_receipt", frozenset({"po_open_lines", "draft_po_receipt"}),
      r"xuat kho|phieu (xuat|giao|nhap)|nhan hang|da nhan|lan giao|giao hang|ghi nhan|nhap lan|hang ve|con thieu"

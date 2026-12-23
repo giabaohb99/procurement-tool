@@ -69,6 +69,8 @@ READ_TOOLS = frozenset({
     "packaging_price_impact", "packaging_price_lookup", "packaging_product_cost",
     #  duoc-CR-821: phần Sản phẩm — chỉ đọc; công thức (hai tool đầu) gác bom.read + chat riêng / nhóm product_bom bật tay.
     "product_bom_card", "product_bom_explode", "supplier_item_resolve", "product_legal_status",
+    #  bao-CR-810: Kho — tra seri, chi tiết một mã; gác stock.read trong tool, số đi qua đúng route của màn Kho.
+    "stock_serial_lookup", "stock_item_detail",
 })
 #  duoc-CR-821: hai tool công thức có ngân sách RIÊNG (`formula_per_min`, `formula_per_day` ở mcp_settings): một lượt chỉ vài
 #  dòng mà lộ cả bản, nên ngân sách dòng không đo đúng giá trị.
@@ -99,7 +101,7 @@ _PROPOSAL_SHAPE = {"update": "update_proposal", "delete": "update_proposal", "ap
 #  duoc-CR-784: ba tool giá bao bì trả tới 50 sản phẩm / mã mỗi lượt (đếm theo khóa `items`) — giá vốn, nhạy cảm.
 ROW_BUDGET_TOOLS = frozenset({"erp_read", "office_read", "employee_leave_summary", "employee_work_shifts",
                               "packaging_price_impact", "packaging_price_lookup", "packaging_product_cost",
-                              "supplier_item_resolve"})
+                              "supplier_item_resolve", "stock_serial_lookup"})
 #  Tool trả kèm `structuredContent` (kết quả gọn, có khuôn cố định) — ai-CR-208.
 STRUCTURED_TOOLS = frozenset({"report_summary", "dataset_query", "erp_read", "office_read",
                               "packaging_price_impact", "packaging_price_lookup", "packaging_product_cost"})
