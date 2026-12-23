@@ -104,6 +104,9 @@ Ví dụ đặt 480 Chai, xe chở tới 10 thùng, mỗi thùng 24 chai:
 - Đơn vị mặc định là đơn vị của dòng ĐMH. Nhận đúng đơn vị đó và trùng đơn vị tồn thì ô *Quy cách* không hiện, làm như cũ.
 - Ô *Quy cách* gõ tìm được. Chưa có quy cách cần dùng thì gõ số, ví dụ 36, chọn *Dùng 1 Thùng = 36 Chai*. Lần sau số này tự có trong
   danh sách, không cần quyền sửa sản phẩm.
+- **Quy cách không bắt buộc.** Vật tư bao bì không có quy cách thì giữ đơn vị của đơn (Cái) và gõ thẳng tổng, không thấy ô *Quy cách*.
+  Hàng tới theo kiện, mỗi kiện một số khác nhau: gõ 3, chọn Kiện, để trống *Quy cách*, gõ tổng 2.150 vào *Số vào kho*. Phiếu ghi
+  *3 Kiện, không quy cách*; máy không tự chia ra hệ số và không đưa vào danh sách gợi ý.
 - Đổi số thùng hay quy cách sau khi đã sửa tay thì máy tính lại số vào kho; số sửa tay không giữ lại.
 - Kg với Gram, Lít với ML: máy tự đổi theo hệ số chung, không hỏi quy cách.
 - Lần giao ghi *3 Kiện* chỉ hiện để đối chiếu với xe, không điền vào ô số lượng. Ô số lượng điền sẵn phần còn lại của dòng.
@@ -166,7 +169,8 @@ hai đơn vị.
 | 8 | Đặt 20 Thùng, nhận 10 Thùng quy cách 24, sửa còn 238 Chai | Đơn đã nhận 10 Thùng, kho cộng 238 Chai |
 | 9 | Đặt 10 Thùng, mã chưa từng nhận | Đang về ghi *và 10 Thùng chưa quy đổi*; đặt hàng không bị chặn |
 | 10 | Hủy phiếu nhận của ca 3 | Kho trừ đúng 238, đơn trở lại còn 480 Chai |
-| 11 | Dòng 2.000 Cái kho A, lần giao 12 Kiện về kho B, chưa nhận | Còn về 2.000 Cái ở kho B, 0 ở kho A |
+| 11 | Vật tư không quy cách, đặt 2.000 Cái, nhận 3 Kiện, để trống quy cách, gõ 2.150 | Kho cộng 2.150 Cái, đơn nhận dư 150 (cảnh báo như hiện nay); danh sách quy cách của Kiện không có thêm số nào |
+| 12 | Dòng 2.000 Cái kho A, lần giao 12 Kiện về kho B, chưa nhận | Còn về 2.000 Cái ở kho B, 0 ở kho A |
 
 ## 7. Chia đợt
 
