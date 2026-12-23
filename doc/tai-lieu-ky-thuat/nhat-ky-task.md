@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-quy-doi-don-vi-sua-ra-dot-1 | Kho: sửa năm điểm rà quy đổi đơn vị đợt 1
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Sửa theo biên bản rà `ra-dot-1.md`. Phiếu tự sinh từ đơn mua, hệ số gợi ý của hộp **Ghi lần nhận** và **ĐMH đang về** dùng chung một luật lấy quy cách: chỉ phiếu đã xác nhận, không tính phiếu nháp, phiếu đã hủy, và chỉ dòng có đơn vị tồn đúng đơn vị tồn hiện nay của mã (trước đây phiếu nháp gõ nhầm 36 làm kho cộng 72 thay vì 48). Dòng đơn trống đơn vị được coi là theo đơn vị tồn: không hỏi hệ số, ghi được, vẫn cộng vào **ĐMH đang về**. Lần giao gửi theo Chuyến đã nhận một phần, phần còn lại đã có lần giao khác cùng đơn vị, thì không còn mang nhãn **Giao thiếu** và không lọt vào lọc trễ hẹn. Đơn vị vận chuyển gõ khác dấu với đơn vị dòng (cai, CÁI) được lưu đúng tên đơn vị dòng để SQLite, MySQL và Python cho cùng một kết quả.
+Mã nguồn: `stock/pack_spec.py`, `stock/incoming_split.py`, `stock/po_receipt_sync.py`, `goods_receipt/receiving_service.py`, `purchase_order/base_service.py`, `purchase_order/delivery_service.py`, `test/backend/test_quy_doi_don_vi_ra_dot1_cr810.py`
+Kiểm: ruff 0 lỗi; 12 bài mới, 8 bài đỏ trên bản trước khi sửa (bốn bài V1 đã đạt nhờ phần đợt 2), đạt hết sau khi sửa trên cả SQLite và MySQL tạm; bộ bài Kho, Nhận hàng, đơn mua chạy lại đạt.
+
+---
 ## bao-CR-810-quy-doi-don-vi-dot-2-may-chu | Kho: nhập theo quy cách, số vào kho sửa tay được (máy chủ)
 - status: xong
 - date: 2026-12-23

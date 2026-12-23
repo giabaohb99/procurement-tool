@@ -343,7 +343,8 @@ _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 def _still_open_sql():
     """Lần giao còn chờ hàng, viết bằng SQL cùng luật với `purchase_order.base_service.open_delivery_qtys`: cùng đơn vị dòng thì đã
-    nhận < SL gửi; gửi theo Kiện, Chuyến thì dòng còn thiếu và lần giao này chưa nhận gì hoặc là lần cuối thuộc loại này."""
+    nhận < SL gửi; gửi theo Kiện, Chuyến thì dòng còn thiếu sau khi trừ phần còn chờ của các lần giao cùng đơn vị (biên bản rà đợt 1
+    N-a) và lần giao này chưa nhận gì hoặc là lần cuối thuộc loại này."""
     def same_unit(delivery):
         shipped = func.lower(func.trim(func.coalesce(delivery.ship_unit, "")))
         return or_(shipped == "", shipped == func.lower(func.trim(func.coalesce(POItem.unit, ""))))
@@ -355,8 +356,13 @@ def _still_open_sql():
     got = func.coalesce(PODelivery.received_qty, 0)
     total = aliased(PODelivery)
     line_got = select(func.sum(func.coalesce(total.received_qty, 0))).where(total.po_item_id == POItem.id).scalar_subquery()
+    same = aliased(PODelivery)
+    shortfall = func.coalesce(same.ship_qty, 0) - func.coalesce(same.received_qty, 0)
+    same_open = (select(func.sum(case((shortfall > 0, shortfall), else_=0)))
+                 .where(same.po_item_id == POItem.id, same_unit(same)).scalar_subquery())
     return or_(and_(same_unit(PODelivery), got < func.coalesce(PODelivery.ship_qty, 0)),
-               and_(not_(same_unit(PODelivery)), func.coalesce(line_got, 0) < func.coalesce(POItem.qty_order, 0),
+               and_(not_(same_unit(PODelivery)),
+                    func.coalesce(line_got, 0) + func.coalesce(same_open, 0) < func.coalesce(POItem.qty_order, 0),
                     or_(got <= 0, not_(has_later))))
 
 
@@ -579,7 +585,7 @@ def unit_plan(db: Session, item: POItem, po_unit: str) -> dict:
 
     product = db.query(Product).filter(Product.code == item.product_code).first()
     stock_unit = resolve_stock_unit(db, product) if product else None
-    same = stock_unit is None or (stock_unit.name or "").strip().lower() == (po_unit or "").strip().lower()
+    same = stock_unit is None or po_receipt_sync.in_stock_unit(po_unit, stock_unit.name)
     row = None if same else _po_unit_row(db, po_unit)
     auto = None if same else po_receipt_sync.common_factor(row, stock_unit)
     suggested = po_receipt_sync.previous_factor(db, product.id, row.id) if (product and row and auto is None) else None
@@ -635,7 +641,7 @@ def resolve_pack(db: Session, item: POItem, po_unit: str, entry_unit_id: int, en
         raise HTTPException(400, QTY_TOO_LARGE)
     if po_receipt_sync._same(unit.name, po_unit):
         po_qty = entry_qty
-    elif po_receipt_sync._same(stock_unit.name, po_unit):
+    elif po_receipt_sync.in_stock_unit(po_unit, stock_unit.name):
         po_qty = stock
     else:
         common = po_receipt_sync.common_factor(_po_unit_row(db, po_unit), stock_unit)

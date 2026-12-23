@@ -111,14 +111,35 @@ def posted_factor_query(db: Session):
                     StockDoc.is_auto.is_(False), StockDocLine.entry_factor > 0))
 
 
-def previous_factor(db: Session, product_id: int, entry_unit_id: int) -> Decimal | None:
-    """Quy cách lần gần nhất của mã với đơn vị đếm này, chỉ phiếu đã xác nhận."""
+def latest_factors(db: Session, wanted: dict[tuple[int, int], int]) -> dict[tuple[int, int], Decimal]:
+    """Quy cách lần gần nhất của từng cặp (mã, đơn vị đếm), `wanted` trỏ tới id đơn vị tồn HIỆN NAY của mã. Một luật cho phiếu tự sinh,
+    hệ số gợi ý của hộp Ghi lần nhận và ĐMH đang về (biên bản rà đợt 1 V1, N-c): chỉ phiếu đã xác nhận (`posted_factor_query`), chỉ dòng
+    có đơn vị tồn đúng đơn vị tồn hiện nay; mã đổi đơn vị tồn thì quy cách cũ bỏ."""
     from .model import StockDocLine
 
-    value = (posted_factor_query(db).with_entities(StockDocLine.entry_factor)
-             .filter(StockDocLine.product_id == product_id, StockDocLine.entry_unit_id == entry_unit_id)
-             .order_by(StockDocLine.id.desc()).limit(1).scalar())
-    return _dec(value) if value is not None else None
+    wanted = {k: v for k, v in wanted.items() if all(k) and v}
+    if not wanted:
+        return {}
+    newest = (posted_factor_query(db).with_entities(func.max(StockDocLine.id))
+              .filter(StockDocLine.product_id.in_({p for p, _ in wanted}), StockDocLine.entry_unit_id.in_({u for _, u in wanted}),
+                      StockDocLine.unit_id.in_(set(wanted.values())))
+              .group_by(StockDocLine.product_id, StockDocLine.entry_unit_id, StockDocLine.unit_id))
+    out = {}
+    for pid, uid, stock_id, factor in (db.query(StockDocLine.product_id, StockDocLine.entry_unit_id, StockDocLine.unit_id,
+                                                 StockDocLine.entry_factor).filter(StockDocLine.id.in_(newest.scalar_subquery()))):
+        if wanted.get((pid, uid)) == stock_id:
+            out[(pid, uid)] = _dec(factor)
+    return out
+
+
+def previous_factor(db: Session, product, entry_unit_id: int) -> Decimal | None:
+    """Quy cách lần gần nhất của mã với đơn vị đếm này (`latest_factors`). Mã chưa có đơn vị tồn: None."""
+    from .doc_service import resolve_stock_unit
+
+    stock_unit = resolve_stock_unit(db, product)
+    if stock_unit is None:
+        return None
+    return latest_factors(db, {(product.id, entry_unit_id): stock_unit.id}).get((product.id, entry_unit_id))
 
 
 def _num(value: Decimal) -> float | int:

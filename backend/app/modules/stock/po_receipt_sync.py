@@ -87,6 +87,11 @@ def po_unit_of(item) -> str:
     return (getattr(item, "unit", "") or "").strip()
 
 
+def in_stock_unit(po_unit: str | None, stock_unit_name: str | None) -> bool:
+    """Số theo đơn vị ĐMH đã là số theo đơn vị tồn: trùng tên, hoặc dòng đơn trống đơn vị (biên bản rà đợt 1 V2)."""
+    return not (po_unit or "").strip() or _same(stock_unit_name, po_unit)
+
+
 def common_factor(unit: Unit | None, stock_unit: Unit | None) -> Decimal | None:
     """1 `unit` bằng bao nhiêu đơn vị tồn theo hệ số chung ở Danh mục Đơn vị (Kg với Gram, Lít với ML); đơn vị đếm, đóng gói, khác
     nhóm hay chênh quá lớn thì None: phải có quy cách."""
@@ -113,7 +118,7 @@ def line_qty_in_po_unit(line: StockDocLine, origin: StockDocLine | None, po_unit
     if entry_unit is not None and _same(entry_unit.name, po_unit) and source.entry_qty is not None:
         return abs(_dec(source.entry_qty))
     stock_unit = units.get(line.unit_id)
-    if stock_unit is not None and _same(stock_unit.name, po_unit):
+    if not (po_unit or "").strip() or (stock_unit is not None and _same(stock_unit.name, po_unit)):
         return abs(_dec(line.qty))
     factor = common_factor(next((u for u in units.values() if _same(u.name, po_unit)), None), stock_unit)
     return (abs(_dec(line.qty)) / factor).quantize(QTY_STEP, rounding=ROUND_HALF_UP) if factor else None
@@ -405,11 +410,14 @@ def after_doc_saved(db: Session, po_ids, actor_id: int) -> None:
 # ── ĐMH → kho (mục 8.4, 8.5, 8.6) ────────────────────────────────────────────────────────────────────
 
 def previous_factor(db: Session, product_id: int, entry_unit_id: int) -> Decimal | None:
-    """Hệ số lần trước của mã với đơn vị giao dịch này: dòng phiếu ĐÃ XÁC NHẬN gần nhất (quy đổi đợt 2, bản rà mục 3: phiếu nháp,
-    đã hủy không tính)."""
+    """Hệ số lần trước của mã với đơn vị giao dịch này: dòng phiếu ĐÃ XÁC NHẬN gần nhất, đơn vị tồn đúng đơn vị tồn hiện nay (biên bản
+    rà đợt 1 V1, N-c; cùng luật `incoming_split.stock_factors`)."""
+    from app.modules.product.model import Product
+
     from .pack_spec import previous_factor as posted_previous_factor
 
-    return posted_previous_factor(db, product_id, entry_unit_id)
+    product = db.get(Product, product_id)
+    return posted_previous_factor(db, product, entry_unit_id) if product is not None else None
 
 
 def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code: str) -> Unit | None:
@@ -441,7 +449,7 @@ def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id
     if stock_unit is None:
         raise SyncError(f"Mã {product.code} chưa có đơn vị tính và đơn vị ĐMH ({po_unit or 'trống'}) không có trong danh mục "
                         "đơn vị")
-    if _same(stock_unit.name, po_unit):
+    if in_stock_unit(po_unit, stock_unit.name):
         return {"qty": qty_po}
     from sqlalchemy import func
 

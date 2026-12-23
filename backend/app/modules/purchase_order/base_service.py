@@ -1,4 +1,5 @@
 """Hằng và hàm nền của ĐMH — mọi tệp nghiệp vụ con dùng chung, KHÔNG import tệp anh em (bao-CR-715)."""
+import unicodedata
 from datetime import datetime
 
 from fastapi import HTTPException
@@ -85,29 +86,41 @@ def deliveries_of(db: Session, item_id: int):
             .order_by(PODelivery.id.asc()).all())
 
 
+def _fold_unit(name) -> str:
+    """Tên đơn vị bỏ dấu, bỏ hoa thường: *cai*, *CÁI*, *Cái* là một, như cách MySQL `utf8mb4_unicode_ci` so (biên bản rà đợt 1 N-b)."""
+    text = unicodedata.normalize("NFD", (name or "").strip().casefold().replace("đ", "d"))
+    return "".join(ch for ch in text if not unicodedata.combining(ch))
+
+
+def normalize_ship_unit(ship_unit, line_unit) -> str:
+    """Đơn vị vận chuyển lúc lưu lần giao: gõ khác dấu, khác hoa thường với đơn vị dòng thì lưu đúng tên đơn vị dòng, để luật so bằng
+    Python (`is_shipped_in_line_unit`) và bằng SQL (`_still_open_sql`, lọc trễ hẹn) cho cùng một kết quả trên mọi CSDL."""
+    shipped = (ship_unit or "").strip()
+    line = (line_unit or "").strip()
+    return line if shipped and line and _fold_unit(shipped) == _fold_unit(line) else shipped
+
+
 def is_shipped_in_line_unit(ship_unit, line_unit) -> bool:
     """SL gửi của lần giao có cùng đơn vị với dòng ĐMH không (bao-CR-810, plan 261223 mục 5.1). Đơn vị vận chuyển trống là theo đơn vị
     dòng. Kiện, Chuyến chỉ để tính cước và đối chiếu: SL gửi khi đó KHÔNG so được với SL nhận, vì SL nhận luôn theo đơn vị dòng."""
     shipped = (ship_unit or "").strip()
-    return not shipped or shipped.casefold() == (line_unit or "").strip().casefold()
+    return not shipped or _fold_unit(shipped) == _fold_unit(line_unit)
 
 
 def open_delivery_qtys(deliveries, line_unit, line_remaining: float) -> dict[int, float]:
     """Số còn chờ của từng lần giao của MỘT dòng, theo đơn vị dòng: {id lần giao: số}. 0 là lần giao đã xong.
 
-    Lần giao cùng đơn vị: SL gửi trừ SL nhận. Lần giao gửi theo đơn vị khác: phần còn lại của cả dòng, khi lần đó chưa nhận gì hoặc là
-    lần giao cuối cùng thuộc loại này; các lần trước đã nhận thì coi là xong."""
-    foreign = [d for d in deliveries if not is_shipped_in_line_unit(d.ship_unit, line_unit)]
+    Lần giao cùng đơn vị: SL gửi trừ SL nhận. Lần giao gửi theo đơn vị khác: phần còn lại của cả dòng SAU KHI trừ phần còn chờ của các
+    lần giao cùng đơn vị (biên bản rà đợt 1 N-a, plan mục 5.6), khi lần đó chưa nhận gì hoặc là lần giao cuối cùng thuộc loại này; các
+    lần trước đã nhận thì coi là xong."""
+    out = {d.id: max(float(d.ship_qty or 0) - float(d.received_qty or 0), 0.0)
+           for d in deliveries if is_shipped_in_line_unit(d.ship_unit, line_unit)}
+    foreign = [d for d in deliveries if d.id not in out]
     last = max(foreign, key=lambda d: (int(d.delivery_no or 0), d.id)) if foreign else None
-    left = max(float(line_remaining or 0), 0.0)
-    out = {}
-    for d in deliveries:
-        got = float(d.received_qty or 0)
-        if is_shipped_in_line_unit(d.ship_unit, line_unit):
-            out[d.id] = max(float(d.ship_qty or 0) - got, 0.0)
-        else:
-            out[d.id] = left if got <= 0 or d is last else 0.0
-    return out
+    left = max(float(line_remaining or 0) - sum(out.values()), 0.0)
+    for d in foreign:
+        out[d.id] = left if float(d.received_qty or 0) <= 0 or d is last else 0.0
+    return {d.id: out[d.id] for d in deliveries}
 
 
 def _supplier_map(db: Session) -> dict:
