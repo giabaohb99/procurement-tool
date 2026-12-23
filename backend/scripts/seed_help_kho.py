@@ -547,7 +547,7 @@ TREE["children"].extend([
     {
         "title": XEM_TON,
         "icon": "package-search",
-        "summary": "Kho tổng mỗi kho một cột, Tồn kho năm cách xem và Chọn để chuyển hủy, màn một kho: ô số, dải Đang có, bảng Tồn tại kho này",
+        "summary": "Kho tổng mỗi kho một cột, Tồn kho năm cách xem và Chọn để chuyển hủy, tìm theo số seri, màn một kho: ô số, dải Đang có, bảng Tồn tại kho này",
         "content": f"""<h2>Muốn biết gì thì vào đâu</h2>
 <table>
 <thead><tr><th>Muốn biết</th><th>Vào đâu</th><th>Làm gì</th></tr></thead>
@@ -574,6 +574,17 @@ TREE["children"].extend([
 <p>Ô <strong>Xem theo</strong> có năm cách: <strong>Theo mã</strong> (mỗi mã một dòng, cột Dùng được, Lỗi, Đang vận chuyển, Kho cảng, Kho tổng, Giá bình quân, Giá trị...), <strong>Theo kho</strong> (mỗi mã mỗi kho mỗi ngăn một dòng), <strong>Chỉ Lỗi</strong>, <strong>Chỉ Chờ hủy</strong>, <strong>Chỉ Giữ hộ</strong>.</p>
 <p><strong>Chuyển hủy nhiều dòng:</strong> ở các cách xem theo kho, bấm <strong>Chọn để chuyển hủy</strong>. Tick các dòng của cùng một kho, một ngăn và một công ty; thanh trên ghi <em>Đã chọn 3 dòng · Kho Nhà máy A › Lỗi · Công ty A</em>. Bấm <strong>Chuyển hủy</strong>, hộp <strong>Lập phiếu chuyển hủy</strong>: kiểm <strong>Số chuyển hủy</strong> (mặc định hết tồn của dòng), ghi <strong>Lý do</strong>, bấm <strong>Lập phiếu</strong>. Máy lập phiếu nháp và mở luôn; bấm <strong>Lưu và xác nhận</strong>. Không chọn được: hàng giữ hộ, hàng ở kho hệ thống, hàng đã ở Chờ hủy, dòng tồn 0 (rê chuột vào ô mờ để xem lý do). Kho chưa bật ngăn Chờ hủy thì nút mờ.</p>
 
+<h2>Tìm theo số seri</h2>
+<p>Ô tìm của <strong>Tồn kho</strong> và <strong>Kho tổng</strong> (<em>Tìm mã, tên hàng, số seri...</em>) nhận cả số seri. Đặt con trỏ vào ô rồi quét tem bằng máy quét, hoặc gõ đúng số seri. Không phân biệt chữ hoa, chữ thường.</p>
+<ul>
+<li>Bảng chỉ còn mã và thương hiệu của seri đó. Còn đúng một dòng thì máy mở luôn {ref(MOT_MA, "Chi tiết một mã")}, đã lọc thương hiệu của seri, đầu trang ghi số seri vừa quét. Ví dụ quét <em>DEMO-IT004</em> thì mở chi tiết mã HH00005, thương hiệu ICARE.</li>
+<li>Cùng một số có ở hai mã hay hai thương hiệu thì bảng còn hai dòng, máy không tự mở: bấm dòng cần xem.</li>
+<li>Gõ mã hay tên hàng thì vẫn lọc như cũ, ra một dòng cũng không tự mở.</li>
+<li>Seri đã ra khỏi kho mà mã đó không còn tồn thì bảng trống, phía trên ghi <em>Seri DEMO-IT001 đã ra khỏi kho.</em> kèm link <strong>Xem seri ở màn Số seri</strong> để xem lịch sử.</li>
+<li>Bấm Quay lại từ trang chi tiết mã thì về bảng, máy không tự mở lần nữa.</li>
+</ul>
+<p>Thủ kho chỉ được xem kho mình giữ thì chỉ tìm được seri đang nằm trong kho đó. Seri đã ra khỏi kho không còn thuộc kho nào nên thủ kho không tìm thấy; người xem được mọi kho mới tra được, xem {ref(SERI, "bài Số seri")}.</p>
+
 <h2>Màn một kho</h2>
 <p>Vào <strong>Danh mục kho</strong>, bấm dòng kho.</p>
 <ul>
@@ -590,11 +601,11 @@ TREE["children"].extend([
     {
         "title": MOT_MA,
         "icon": "chart-column",
-        "summary": "Đang xem tại một kho hoặc Kho tổng, ô số, thẻ Hàng vào ra 90 ngày / Quý này / 6 tháng / Năm nay / Tự chọn, bảng phiếu và ĐMH",
+        "summary": "Đang xem tại một kho hoặc Kho tổng, ô Thương hiệu, ô số, thẻ Hàng vào ra, bảng phiếu và ĐMH; mã có số seri: ô seri, cột Có seri, khối Số seri của mã này, lọc phiếu theo seri",
         "content": f"""<h2>Mở chi tiết một mã</h2>
 <p>Bấm mã hàng ở Kho tổng, Tồn kho, màn một kho hoặc trong báo cáo kho. Đầu trang ghi mã, tên, thương hiệu, phân loại, đơn vị.</p>
 <ul>
-<li>Ô <strong>Đang xem tại</strong>: một kho, hoặc <em>Kho tổng (mọi kho)</em>. Ô công ty mặc định <em>Mọi công ty</em>.</li>
+<li>Ô <strong>Đang xem tại</strong>: một kho, hoặc <em>Kho tổng (mọi kho)</em>. Ô công ty mặc định <em>Mọi công ty</em>. Ô <strong>Thương hiệu</strong> mặc định <em>Mọi thương hiệu</em>, chọn <em>Chưa có thương hiệu</em> để xem hàng chưa gắn thương hiệu; ô này lọc mọi khối trừ bảng ĐMH.</li>
 <li>Ô số: tồn (dùng được, lỗi, đang vận chuyển), <strong>Giá bình quân</strong>, giá trị tồn, mức tối thiểu (<em>Thiếu so với mức tối thiểu …</em>, <em>Đủ</em> hoặc <em>Chưa đặt mức tối thiểu</em>), <strong>ĐMH đang về</strong>.</li>
 <li>Đang xem một kho và có quyền thì có nút <strong>Lập phiếu</strong>.</li>
 </ul>
@@ -616,6 +627,17 @@ TREE["children"].extend([
 <li><strong>Tiền trong kỳ</strong> (người xem được giá): giá trị đầu kỳ, nhập vào, xuất ra, điều chỉnh giá trị, giá trị cuối kỳ. Phiếu đã hủy được trừ khỏi đúng dòng của nó: nhập 475.000 đ rồi hủy trong cùng kỳ thì <em>Nhập vào</em> không còn 475.000 đ đó. Hủy phiếu nhập của kỳ trước thì <em>Nhập vào</em> có thể ghi số âm. Hủy phiếu nhập lấy hàng ra theo giá bình quân lúc hủy, nên khi các lần nhập khác giá thì <em>Nhập vào</em> còn lại phần chênh: nhập 50 cái giá 16 đ, lúc hủy giá bình quân là 12 đ thì <em>Nhập vào</em> còn 200 đ. Người chỉ được xem một kho thì hàng chuyển sang kho khác tính vào <em>Xuất ra</em>.</li>
 <li><strong>Phiếu kho của mã này</strong>: ngày, số phiếu, lý do, nhập, xuất, tồn sau; nút <strong>Xem cũ hơn</strong> / <strong>Xem mới hơn</strong>.</li>
 <li><strong>Đơn mua hàng có mã này</strong> (người có quyền xem ĐMH): đặt, đã nhận, còn về, phiếu nhập kho. Đơn đã đóng có nhãn <em>Hoàn thành</em>, <em>Tạm ngưng</em> hoặc <em>Hủy đơn</em> và <strong>Còn về</strong> là 0. Xem tại một kho thì <strong>Còn về</strong> chỉ tính phần giao về kho đó; đơn giao nhiều kho có dòng nhỏ như <em>40 về kho khác</em>. Hàng nhận trước khi kho dùng sổ kho thì ghi <em>đã nhận, chưa có phiếu kho</em>.</li>
+</ul>
+
+<h2>Mã có số seri</h2>
+<p>Mã đã từng ghi seri thì trang có thêm các chỗ dưới đây, theo đúng ô Đang xem tại, Công ty, Thương hiệu đang chọn. Mã chưa ghi seri bao giờ thì trang như cũ.</p>
+<ul>
+<li><strong>Ô seri đầu trang</strong>: mở trang nhờ quét seri ở {ref(XEM_TON, "Tồn kho")} thì đầu trang có ô <em>Seri DEMO-IT004</em>. Bấm x để bỏ, thương hiệu vẫn giữ.</li>
+<li>Ô số <strong>Có seri trong kho</strong>: <em>7 / 247</em> là 7 seri đang trong kho trên 247 tồn. Xem Kho tổng thì có dòng nhỏ <em>3 đã ra</em>. Xem một kho thì không có dòng này: seri đã ra không còn thuộc kho nào. Số seri ít hơn tồn là do có lần nhập không ghi seri.</li>
+<li>Bảng <strong>Số lượng ở …</strong> có cột <strong>Có seri</strong>: số seri đang ở ngăn đó và dải gọn, ví dụ <em>7</em> và <em>IT004 → IT010</em>. Ngăn không có seri nào ghi <em>0 (chưa ghi)</em>.</li>
+<li>Khối <strong>Số seri của mã này</strong>: cột Seri, Lô, Đang ở, Lần đi gần nhất (bấm số phiếu để mở phiếu). Lọc bằng ô tìm seri (đúng số hoặc mấy ký tự đầu) và ô trạng thái. Đang xem một kho thì chỉ còn seri <em>Trong kho</em>. Seri ở ô đầu trang đứng đầu bảng, có viền. Bấm một dòng để xem mọi phiếu đã ghi số đó, ngay trên trang.</li>
+<li>Bảng <strong>Phiếu kho của mã này</strong> có cột <strong>Số seri</strong>: seri của mã trên dòng phiếu, số liền nhau gộp thành dải, ví dụ <em>IT001 → IT010 và 5 seri khác</em>. Bấm dải để mở hộp xem đủ seri của dòng phiếu đó.</li>
+<li>Ô <strong>Lọc theo số seri</strong> trên bảng Phiếu kho: gõ một số thì bảng chỉ còn các phiếu có seri đó, không giới hạn kỳ, không có dòng Tồn đầu kỳ. Đó là lịch sử vào ra của một cái. Ô này đi cùng ô seri đầu trang: gõ số khác là đổi seri đang xem.</li>
 </ul>
 {BACK}""",
     },
@@ -951,6 +973,11 @@ TREE["children"].extend([
 <li>Bấm một dòng để xem mọi phiếu đã ghi số đó, mới nhất trước. Bấm số phiếu để mở phiếu.</li>
 </ol>
 {figure("seri-man-so-seri.webp", "Màn Số seri: số nào còn trong kho, số nào đã ra khỏi kho và đi bằng phiếu nào")}
+<p>Hai lối tra khác:</p>
+<ul>
+<li>Quét hay gõ số seri vào ô tìm màn <strong>Tồn kho</strong> hoặc <strong>Kho tổng</strong>: còn một dòng thì máy mở luôn chi tiết mã của seri, xem {ref(XEM_TON, "bài Xem tồn")}.</li>
+<li>Ở {ref(MOT_MA, "Chi tiết một mã")}, khối <strong>Số seri của mã này</strong> liệt kê seri của riêng mã đó; bảng Phiếu kho có ô <strong>Lọc theo số seri</strong> để xem một cái đã đi qua những phiếu nào.</li>
+</ul>
 <p>Máy chỉ biết theo <strong>phiếu có ghi seri</strong>. Hàng xuất đi mà phiếu không ghi seri thì màn vẫn báo <em>Trong kho</em>. Muốn tra được thì ghi seri ở cả phiếu nhập lẫn phiếu xuất.</p>
 <p>Người chỉ được xem tồn của kho mình giữ thì không thấy số đã ra khỏi kho.</p>
 

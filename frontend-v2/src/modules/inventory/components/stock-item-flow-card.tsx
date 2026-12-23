@@ -32,6 +32,8 @@ interface StockItemFlowCardProps {
   productId?: number
   siteId?: number
   companyId?: number
+  /** 0 = hàng chưa có thương hiệu; vắng là mọi thương hiệu. */
+  brandId?: number
 }
 
 interface FlowRow {
@@ -51,7 +53,7 @@ const qty = (value: number) => formatQuantity(value) || '0'
  * một khung (tồn lớn gấp nhiều lần lượng vào ra một tuần), không dùng hai trục dọc. Bấm một cột mở Sổ giao dịch (KB02) lọc
  * sẵn mã, kho, khoảng ngày của cột. Khoảng mặc định 90 ngày gần nhất (Q1), nằm trên đường dẫn.
  */
-export function StockItemFlowCard({ productCode, productId, siteId, companyId }: StockItemFlowCardProps) {
+export function StockItemFlowCard({ productCode, productId, siteId, companyId, brandId }: StockItemFlowCardProps) {
   const navigate = useNavigate()
   const [rawPreset] = useUrlParamState('vr', DEFAULT_FLOW_PRESET)
   const [customFrom] = useUrlParamState('vr_tu', '')
@@ -62,6 +64,7 @@ export function StockItemFlowCard({ productCode, productId, siteId, companyId }:
   const { data, isLoading, error } = useStockItemFlow(productCode, {
     ...(siteId ? { site_id: siteId } : {}),
     ...(companyId ? { company_id: companyId } : {}),
+    ...(brandId !== undefined ? { brand_id: brandId } : {}),
     date_from: range.from,
     date_to: range.to,
   })

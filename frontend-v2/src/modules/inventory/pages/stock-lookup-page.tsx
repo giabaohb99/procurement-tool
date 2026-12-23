@@ -35,10 +35,12 @@ import {
 import { estimateHeaderWidth } from '../utils/header-width'
 import { centerHeaders } from '../utils/stock-matrix'
 import { ItemRoleBadge } from '../components/item-role-badge'
+import { LeftSerialNotice } from '../components/left-serial-notice'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
 import { SubKindBadge } from '../components/sub-kind-badge'
 import { SUB_KIND, SUB_KIND_STYLE, subKindStyle, type SubKind } from '../config/sub-warehouse-kind-style'
 import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
+import { useOpenSerialMatch } from '../hooks/use-open-serial-match'
 import { useStockLookup } from '../hooks/use-stock-matrix'
 import { useWarehouseTree } from '../hooks/use-warehouse-sites'
 import type { LookupItemRow, LookupMode, LookupSubRow } from '../types/stock-matrix'
@@ -147,7 +149,9 @@ export function StockLookupPage() {
     ...(sortKey ? { sort_by: sortKey, sort_dir: sortDir } : {}),
     ...(scrapMode ? { by_stock_line: 1 } : {}),
   }
-  const { data, isLoading, isError } = useStockLookup(mode, params)
+  const { data, isLoading, isError, isPlaceholderData } = useStockLookup(mode, params)
+  //  Chuỗi tìm là một số seri, còn đúng một dòng: mở chi tiết mã. Đang chọn dòng lập phiếu hủy thì không nhảy trang.
+  useOpenSerialMatch(filters.q, data, isPlaceholderData || scrapMode)
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
 
   const canSeeIncoming = data?.can_see_incoming !== false
@@ -358,6 +362,10 @@ export function StockLookupPage() {
             </span>
           </div>
         )}
+        <LeftSerialNotice
+          q={filters.q}
+          empty={!isLoading && !isError && !isPlaceholderData && (data?.items?.length ?? 0) === 0}
+        />
         {mode === 'item' ? (
           <DataTable
             fillHeight={full}
