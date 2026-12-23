@@ -25,6 +25,7 @@ from app.core.stock_codes import (PoSyncMode, ReceiptDeltaCause, ReceiptDeltaDir
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Unit, Warehouse
 
+from . import pack_spec
 from .model import PoReceiptDelta, StockDoc, StockDocLine, StockLot, StockPeriod, StockReason
 from .reason_seed import REASON_PURCHASE
 
@@ -86,6 +87,11 @@ def po_unit_of(item) -> str:
     return (getattr(item, "unit", "") or "").strip()
 
 
+def in_stock_unit(po_unit: str | None, stock_unit_name: str | None) -> bool:
+    """Số theo đơn vị ĐMH đã là số theo đơn vị tồn: trùng tên, hoặc dòng đơn trống đơn vị (biên bản rà đợt 1 V2)."""
+    return not (po_unit or "").strip() or _same(stock_unit_name, po_unit)
+
+
 def common_factor(unit: Unit | None, stock_unit: Unit | None) -> Decimal | None:
     """1 `unit` bằng bao nhiêu đơn vị tồn theo hệ số chung ở Danh mục Đơn vị (Kg với Gram, Lít với ML); đơn vị đếm, đóng gói, khác
     nhóm hay chênh quá lớn thì None: phải có quy cách."""
@@ -112,7 +118,7 @@ def line_qty_in_po_unit(line: StockDocLine, origin: StockDocLine | None, po_unit
     if entry_unit is not None and _same(entry_unit.name, po_unit) and source.entry_qty is not None:
         return abs(_dec(source.entry_qty))
     stock_unit = units.get(line.unit_id)
-    if stock_unit is not None and _same(stock_unit.name, po_unit):
+    if not (po_unit or "").strip() or (stock_unit is not None and _same(stock_unit.name, po_unit)):
         return abs(_dec(line.qty))
     factor = common_factor(next((u for u in units.values() if _same(u.name, po_unit)), None), stock_unit)
     return (abs(_dec(line.qty)) / factor).quantize(QTY_STEP, rounding=ROUND_HALF_UP) if factor else None
@@ -169,9 +175,12 @@ def po_line_costs(db: Session, lines: list[StockDocLine]) -> dict[int, tuple[Dec
         entry_unit = units.get(line.entry_unit_id) if line.entry_unit_id else None
         stock_unit = units.get(line.unit_id)
         if entry_unit is not None and line.entry_qty is not None and _same(entry_unit.name, po_unit):
+            #  Bản rà N7: đơn giá = thành tiền ÷ số vào kho. Số vào kho sửa tay (10 Thùng, 238 Chai) thì chia cho 24 là lệch tiền.
+            amount = (_dec(line.entry_qty) * price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            stock = abs(_dec(line.qty))
             factor = _dec(line.entry_factor) or Decimal("1")
-            out[line.id] = ((price / factor).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
-                            (_dec(line.entry_qty) * price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+            out[line.id] = (((abs(amount) / stock) if stock else (price / factor)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
+                            amount)
         elif stock_unit is not None and _same(stock_unit.name, po_unit):
             out[line.id] = (price.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP), None)
         else:
@@ -401,11 +410,14 @@ def after_doc_saved(db: Session, po_ids, actor_id: int) -> None:
 # ── ĐMH → kho (mục 8.4, 8.5, 8.6) ────────────────────────────────────────────────────────────────────
 
 def previous_factor(db: Session, product_id: int, entry_unit_id: int) -> Decimal | None:
-    """Hệ số lần trước của mã với đơn vị giao dịch này (dòng phiếu gần nhất có cùng `entry_unit_id`)."""
-    value = (db.query(StockDocLine.entry_factor)
-             .filter(StockDocLine.product_id == product_id, StockDocLine.entry_unit_id == entry_unit_id,
-                     StockDocLine.entry_factor > 0).order_by(StockDocLine.id.desc()).limit(1).scalar())
-    return _dec(value) if value is not None else None
+    """Hệ số lần trước của mã với đơn vị giao dịch này: dòng phiếu ĐÃ XÁC NHẬN gần nhất, đơn vị tồn đúng đơn vị tồn hiện nay (biên bản
+    rà đợt 1 V1, N-c; cùng luật `incoming_split.stock_factors`)."""
+    from app.modules.product.model import Product
+
+    from .pack_spec import previous_factor as posted_previous_factor
+
+    product = db.get(Product, product_id)
+    return posted_previous_factor(db, product, entry_unit_id) if product is not None else None
 
 
 def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code: str) -> Unit | None:
@@ -437,7 +449,7 @@ def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id
     if stock_unit is None:
         raise SyncError(f"Mã {product.code} chưa có đơn vị tính và đơn vị ĐMH ({po_unit or 'trống'}) không có trong danh mục "
                         "đơn vị")
-    if _same(stock_unit.name, po_unit):
+    if in_stock_unit(po_unit, stock_unit.name):
         return {"qty": qty_po}
     from sqlalchemy import func
 
@@ -949,6 +961,18 @@ def skip_delta(db: Session, row: PoReceiptDelta, actor_id: int, note: str) -> No
 
 # ── Ba số đối chiếu (mục 8.8) ────────────────────────────────────────────────────────────────────────
 
+def _add_pack(row: dict, line: StockDocLine, expected: Decimal | None, diff: Decimal | None) -> None:
+    """Cộng số kiện, số kiện × quy cách, phần lệch của một dòng vào lần nhận; lần nhận nhiều lô cộng các dòng."""
+    if row.get("entry_qty") is None or not pack_spec.has_pack(line):
+        return
+    row["entry_qty"] += float(abs(_dec(line.entry_qty)))
+    if row["pack_expected_qty"] is not None and expected is not None:
+        row["pack_expected_qty"] += float(expected)
+        row["pack_diff_qty"] += float(diff)
+    else:
+        row["pack_expected_qty"] = row["pack_diff_qty"] = None
+
+
 def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int, dict]:
     """Mỗi lần giao: số lần nhận, các lần nhận (phiếu kho trỏ tới, không giá), ba số đối chiếu, phần chờ, nhãn *Lệch*.
 
@@ -982,6 +1006,7 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
         item = items.get(d.po_item_id)
         po_unit = po_unit_of(item)
         stock_qty, count, receipts = ZERO, 0, []
+        stock_unit_qty, pack_diff, stock_unit_name = ZERO, ZERO, ""
         by_doc: dict[int, dict] = {}         # lô (08 mục 5): một phiếu nhiều dòng là MỘT lần nhận, số cộng các dòng
         for line, doc in pairs:
             if line.source_line_id != d.id or doc.reverses_doc_id:
@@ -993,6 +1018,13 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
             active = int(doc.status) == int(StockDocStatus.POSTED)
             if active and qty is not None:
                 stock_qty += sign * qty
+            unit_row = units.get(line.unit_id)
+            stock_unit_name = stock_unit_name or (unit_row.name if unit_row else "")
+            expected = pack_spec.expected_qty(line)
+            line_diff = (abs(_dec(line.qty)) - expected) if expected is not None else None
+            if active and code == REASON_PURCHASE:
+                stock_unit_qty += abs(_dec(line.qty))
+                pack_diff += line_diff or ZERO
             lot = lots.get(line.lot_id) if line.lot_id else None
             part = {"line_id": line.id, "lot_id": line.lot_id, "lot_no": lot.lot_no if lot else "",
                     "mfg_date": lot.mfg_date if lot else None, "exp_date": lot.exp_date if lot else None,
@@ -1002,6 +1034,7 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
                 row["qty"] = None if row["qty"] is None or qty is None else row["qty"] + float(sign * qty)
                 row["stock_qty"] += float(_dec(line.qty))
                 row["lots"].append(part)
+                _add_pack(row, line, expected, line_diff)
                 continue
             if active and code == REASON_PURCHASE:
                 count += 1
@@ -1012,7 +1045,16 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
                 "qty": float(sign * qty) if qty is not None else None, "stock_qty": float(_dec(line.qty)),
                 "warehouse_id": doc.warehouse_id, "warehouse_code": warehouse.code if warehouse else "",
                 "warehouse_name": warehouse_names.get(doc.warehouse_id, ""), "is_defect": bool(warehouse and warehouse.is_defect),
-                "created_by_name": people.get(doc.created_by, "") if doc.created_by else "Hệ thống", "lots": [part]}
+                "created_by_name": people.get(doc.created_by, "") if doc.created_by else "Hệ thống", "lots": [part],
+                #  Quy cách của lần nhận (hợp đồng API quy đổi đợt 2 mục 7.2); lần nhận nhiều lô cộng các dòng.
+                "stock_unit": unit_row.name if unit_row else "",
+                "entry_unit_name": units[line.entry_unit_id].name if pack_spec.has_pack(line) and line.entry_unit_id in units else "",
+                "entry_qty": None, "entry_factor": None, "pack_expected_qty": None, "pack_diff_qty": None, "pack_diff_text": ""}
+            if pack_spec.has_pack(line):
+                row.update({"entry_qty": 0.0, "entry_factor": float(_dec(line.entry_factor)) if _dec(line.entry_factor) > 0 else None,
+                            "pack_expected_qty": 0.0 if expected is not None else None,
+                            "pack_diff_qty": 0.0 if expected is not None else None})
+                _add_pack(row, line, expected, line_diff)
             by_doc[doc.id] = row
             receipts.append(row)
         pending, before_ledger, skipped, rows = ZERO, ZERO, ZERO, []
@@ -1032,8 +1074,17 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
                     before_ledger += signed
                 else:
                     skipped += signed
+        for row in receipts:
+            if row["pack_diff_qty"] is not None:
+                row["pack_diff_text"] = pack_spec.diff_text(_dec(row["pack_diff_qty"]), row["stock_unit"], _dec(row["entry_qty"]),
+                                                            row["entry_unit_name"], _dec(row["entry_factor"]))
         received = _dec(d.received_qty)
-        out[d.id] = {"receipt_count": count, "receipts": receipts, "po_received_qty": float(received),
+        diff_word = "thiếu" if pack_diff < 0 else "thừa"
+        out[d.id] = {"stock_unit": stock_unit_name, "stock_unit_qty": float(stock_unit_qty), "pack_diff_qty": float(pack_diff),
+                     #  Màn đơn mua: *Đã nhận 10 Thùng* kèm dòng nhỏ này để Thu mua thấy phần thiếu (plan quy đổi mục 10).
+                     "pack_diff_text": (f"Kho thực nhập {pack_spec.fmt_qty(stock_unit_qty)} {stock_unit_name}, {diff_word} "
+                                        f"{pack_spec.fmt_qty(abs(pack_diff))}" if abs(pack_diff) > pack_spec.TOLERANCE else ""),
+                     "receipt_count": count, "receipts": receipts, "po_received_qty": float(received),
                      "stock_qty": float(stock_qty), "pending_qty": float(pending), "before_ledger_qty": float(before_ledger),
                      "skipped_qty": float(skipped), "pending": rows,
                      "is_mismatch": abs(received - (stock_qty + pending + before_ledger + skipped)) > Decimal("0.0005")}

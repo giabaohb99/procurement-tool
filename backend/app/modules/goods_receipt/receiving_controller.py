@@ -78,6 +78,8 @@ def record_receipt(po_id: int, data: ReceiptIn, db: Session = Depends(get_db), u
     `details` có `doc_id` phiếu nháp nằm lại (*Thử ghi lại sổ kho*). Vượt SL đặt, dòng chưa đặt hàng: chỉ cảnh báo (`warnings`).
     `lots` (tùy chọn, tối đa 50, thiết kế 08 mục 5): chia lần nhận theo lô, số theo đơn vị ĐMH; một phiếu, mỗi lô một dòng, phần
     còn lại là dòng không lô; tổng vượt `qty` thì 400. Lô chưa có thì máy tạo (nơi làm ra là NCC của đơn).
+    Nhập theo quy cách (`entry_unit_id`, `entry_qty`, `entry_factor`, `stock_qty`, `qty_overridden`; hợp đồng API quy đổi đợt 2
+    mục 2): máy tính số vào kho và số cộng vào đơn, so với `qty`; lô theo đơn vị tồn. Kho chưa bật sổ: 400.
     """
     result = service.record_receipt(db, user, po_id, data)
     if result.get("errors"):
@@ -100,14 +102,17 @@ def cancel_receipt(doc_id: int, data: ReasonIn, db: Session = Depends(get_db), u
 
 @router.post("/receipts/{doc_id}/correct")
 def correct_receipt(doc_id: int, data: CorrectIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
-    """Sửa số nhận của một lần nhận: máy hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho, ngày, hệ số; bắt buộc lý do.
+    """Sửa số nhận của một lần nhận: máy hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho, ngày, quy cách; bắt buộc lý do.
 
     Người dùng không phải tự hủy rồi ghi lại. ĐMH trừ số cũ, cộng số mới theo đúng đường hủy và ghi lần nhận. Mọi điều kiện ghi
     được kiểm TRƯỚC khi hủy. 404: không phải lần nhận theo ĐMH. 400: phiếu chưa xác nhận hoặc đã hủy, phiếu nhiều lô mà không gửi `lots` (số từng dòng), số mới bằng
     số cũ hoặc không dương, kho không được giao, cùng các lỗi của hủy và ghi lần nhận. Hủy xong mà ghi mới hỏng: 400 nói rõ lần cũ
     đã hủy để ghi lại; hàm xác nhận chặn thì 400 `receipt_blocked` như ghi lần nhận. Vượt SL đặt: chỉ cảnh báo.
     """
-    result = service.correct_receipt(db, user, doc_id, data.qty, data.reason, data.lots)
+    #  Quy cách (hợp đồng API quy đổi đợt 2 mục 3): `set` phân biệt không gửi `entry_unit_id` với gửi hẳn null.
+    pack = {**data.model_dump(include={"entry_unit_id", "entry_qty", "entry_factor", "stock_qty", "qty_overridden"}),
+            "set": "entry_unit_id" in data.model_fields_set}
+    result = service.correct_receipt(db, user, doc_id, data.qty, data.reason, data.lots, pack)
     if result.get("errors"):
         return error(f"Đã hủy phiếu {result['cancelled_doc_no']}; phiếu mới {result['doc_no']} chưa xác nhận được: "
                      f"{result['errors'][0]}", "receipt_blocked", 400, result)

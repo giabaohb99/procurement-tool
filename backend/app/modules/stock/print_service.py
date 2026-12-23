@@ -20,6 +20,7 @@ from app.modules.catalog.warehouse_rules import warehouse_labels
 from app.modules.company.model import Company
 from app.modules.product.model import Product, ProductBrand
 
+from . import pack_spec
 from . import print_signature_cells as sig
 from .model import StockDoc, StockDocLine, StockLot, StockReason
 
@@ -170,7 +171,7 @@ class _Catalog:
             return dict(db.query(model.id, getattr(model, column)).filter(model.id.in_(ids)).all()) if ids else {}
 
         self.products = names(Product, {ln.product_id for ln in lines})
-        self.units = names(Unit, {ln.unit_id for ln in lines})
+        self.units = names(Unit, {u for ln in lines for u in (ln.unit_id, ln.entry_unit_id)})
         self.brands = names(ProductBrand, {b for ln in lines for b in (ln.brand_id, ln.to_brand_id)})
         lot_ids = {ln.lot_id for ln in lines if ln.lot_id}
         self.lots = ({i: (no, mfg, exp) for i, no, mfg, exp in
@@ -240,8 +241,15 @@ def _line(cat: _Catalog, ln: StockDocLine, no: int, doc: StockDoc, *, draft: boo
         "unit_cost": ln.unit_cost, "amount": ln.amount, "sale_price": ln.sale_price,
         "sale_amount": _sale_amount(ln),
         "request_date": doc.doc_date,                  # mẫu 5: phiếu đề nghị là tờ yêu cầu, dòng không có ngày riêng
-        "note": ln.note or "",
+        "entry_qty": ln.entry_qty if pack_spec.has_pack(ln) else None,
+        "entry_unit_name": cat.units.get(ln.entry_unit_id, "") if pack_spec.has_pack(ln) else "",
+        #  Câu thiếu, thừa so với quy cách in sau ghi chú của thủ kho, không ghi đè (plan quy đổi mục 10).
+        "note": "; ".join(t for t in (ln.note or "", _pack_note(cat, ln)) if t),
     }
+
+
+def _pack_note(cat: "_Catalog", ln: StockDocLine) -> str:
+    return pack_spec.line_pack_info(ln, cat.units)["pack_diff_text"]
 
 
 def _doc_lines(db: Session, doc: StockDoc) -> list[StockDocLine]:

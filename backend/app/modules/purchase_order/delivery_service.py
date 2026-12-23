@@ -15,7 +15,7 @@ from app.modules.payable import service as pay_service
 from .model import PODelivery, POItem, PurchaseOrder
 from .base_service import (DELIV_DEFECT, DELIV_PENDING, DELIV_RECEIVED, DELIV_SHORT, LINE_FULL, LINE_NOT_DELIVERED,
                            LINE_PARTIAL, PROG_CANCELLED, _days, _pdate, _supplier_map, deliveries_of, items_of,
-                           open_delivery_qtys, rate_of)
+                           normalize_ship_unit, open_delivery_qtys, rate_of)
 
 
 RECEIPT_WARNINGS_KEY = "po_receipt_warnings"
@@ -133,6 +133,7 @@ def _save_deliveries(db: Session, po: PurchaseOrder, item: POItem, delivs, user_
             data["invoice_date"] = inv_date
         did = data.pop("id", None)
         data.pop("base", None)
+        data["ship_unit"] = normalize_ship_unit(data.get("ship_unit"), item.unit)
         #  Chỉ khóa người gửi lên mới là số gốc (null gửi rõ vẫn tính); khóa vắng không bảo vệ ô đó.
         base = raw.base.model_dump(exclude_unset=True) if getattr(raw, "base", None) is not None else None
         data.pop("created_source", None)

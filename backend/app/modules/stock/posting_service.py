@@ -26,7 +26,7 @@ from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import warehouse_labels
 from app.modules.product.model import Product, ProductBrand
 
-from . import count_service, doc_service, po_receipt_sync, rules, serial_posting
+from . import count_service, doc_service, pack_spec, po_receipt_sync, rules, serial_posting
 from .model import StockBalance, StockDoc, StockDocLine, StockLedger, StockLot, StockReason
 from .reason_seed import REASON_OPENING
 from .rules import BLOCK, DocContext, Issue
@@ -227,8 +227,14 @@ def _actual_qty_issues(db: Session, doc: StockDoc, lines: list[StockDocLine],
         if line is None:
             errors.append(Issue(37, BLOCK, "Dòng thực xuất không thuộc phiếu này"))
             continue
-        by_entry = line.entry_unit_id is not None and line.entry_qty is not None
+        #  Bản rà quy đổi N6: dòng có số vào kho sửa tay (10 Thùng, 238 Chai) hoặc không quy cách thì Thực xuất hỏi theo đơn vị
+        #  tồn; nhân lại từ số thùng là lệch số trên phiếu.
+        by_entry = line.entry_unit_id is not None and line.entry_qty is not None and not pack_spec.is_overridden(line)
         if by_entry != (entry_qty is not None):
+            if pack_spec.has_pack(line) and not by_entry:
+                errors.append(Issue(37, BLOCK, f"Dòng {line.line_no}: số vào kho đã sửa tay, gửi Thực xuất theo đơn vị tồn",
+                                    line.line_no))
+                continue
             unit = "đơn vị giao dịch (entry_qty)" if by_entry else "đơn vị tồn (qty)"
             errors.append(Issue(37, BLOCK, f"Dòng {line.line_no}: số thực xuất phải gửi theo {unit}", line.line_no))
             continue

@@ -113,6 +113,28 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-quy-doi-don-vi-sua-ra-dot-1 | Kho: sửa năm điểm rà quy đổi đơn vị đợt 1
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Sửa theo biên bản rà `ra-dot-1.md`. Phiếu tự sinh từ đơn mua, hệ số gợi ý của hộp **Ghi lần nhận** và **ĐMH đang về** dùng chung một luật lấy quy cách: chỉ phiếu đã xác nhận, không tính phiếu nháp, phiếu đã hủy, và chỉ dòng có đơn vị tồn đúng đơn vị tồn hiện nay của mã (trước đây phiếu nháp gõ nhầm 36 làm kho cộng 72 thay vì 48). Dòng đơn trống đơn vị được coi là theo đơn vị tồn: không hỏi hệ số, ghi được, vẫn cộng vào **ĐMH đang về**. Lần giao gửi theo Chuyến đã nhận một phần, phần còn lại đã có lần giao khác cùng đơn vị, thì không còn mang nhãn **Giao thiếu** và không lọt vào lọc trễ hẹn. Đơn vị vận chuyển gõ khác dấu với đơn vị dòng (cai, CÁI) được lưu đúng tên đơn vị dòng để SQLite, MySQL và Python cho cùng một kết quả.
+Mã nguồn: `stock/pack_spec.py`, `stock/incoming_split.py`, `stock/po_receipt_sync.py`, `goods_receipt/receiving_service.py`, `purchase_order/base_service.py`, `purchase_order/delivery_service.py`, `test/backend/test_quy_doi_don_vi_ra_dot1_cr810.py`
+Kiểm: ruff 0 lỗi; 12 bài mới, 8 bài đỏ trên bản trước khi sửa (bốn bài V1 đã đạt nhờ phần đợt 2), đạt hết sau khi sửa trên cả SQLite và MySQL tạm; bộ bài Kho, Nhận hàng, đơn mua chạy lại đạt.
+
+---
+## bao-CR-810-quy-doi-don-vi-dot-2-may-chu | Kho: nhập theo quy cách, số vào kho sửa tay được (máy chủ)
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Phần máy chủ của quy đổi đơn vị đợt 2. Thủ kho nhập theo quy cách (10 Thùng × 24), máy nhân ra 240, thủ kho sửa tay được 238; đơn đặt theo Thùng ghi 10 Thùng, kho cộng 238 Cái. Số sửa tay được giữ khi lưu lại phiếu, sao chép phiếu, sửa số nhận và xác nhận xuất; đơn giá tính bằng thành tiền chia số vào kho; chia lô thì dòng cuối lấy phần dư số thùng. Câu **Thiếu 2 Cái so với 10 Thùng × 24** tính lại từ số đang lưu, hiện ở dòng phiếu, lần nhận, lần giao và bản in, không ghi đè ghi chú. Thêm danh sách quy cách gợi ý, chỉ lấy phiếu đã xác nhận. Kho chưa bật sổ chỉ nhập thẳng. Không thêm bảng, cột.
+Mã nguồn: `backend/app/modules/stock/pack_spec.py`, `stock/`, `goods_receipt/`, `test/backend/test_quy_doi_don_vi_dot2_cr810.py`, `doc/erp/kho/`
+Kiểm: ruff 0 lỗi; 30 bài mới đạt cả SQLite và MySQL tạm; bộ bài Kho, Nhận hàng, đơn mua chạy lại đạt; kiem_tai_lieu 0 lỗi mới.
+
+---
 ## QUY-DOI-DOT2-GD-2312 | bao-CR-810 kho: nhận hàng theo quy cách thùng, sửa tay số vào kho
 - status: xong
 - date: 2026-12-22

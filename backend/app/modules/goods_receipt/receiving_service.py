@@ -343,7 +343,8 @@ _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 def _still_open_sql():
     """Lần giao còn chờ hàng, viết bằng SQL cùng luật với `purchase_order.base_service.open_delivery_qtys`: cùng đơn vị dòng thì đã
-    nhận < SL gửi; gửi theo Kiện, Chuyến thì dòng còn thiếu và lần giao này chưa nhận gì hoặc là lần cuối thuộc loại này."""
+    nhận < SL gửi; gửi theo Kiện, Chuyến thì dòng còn thiếu sau khi trừ phần còn chờ của các lần giao cùng đơn vị (biên bản rà đợt 1
+    N-a) và lần giao này chưa nhận gì hoặc là lần cuối thuộc loại này."""
     def same_unit(delivery):
         shipped = func.lower(func.trim(func.coalesce(delivery.ship_unit, "")))
         return or_(shipped == "", shipped == func.lower(func.trim(func.coalesce(POItem.unit, ""))))
@@ -355,8 +356,13 @@ def _still_open_sql():
     got = func.coalesce(PODelivery.received_qty, 0)
     total = aliased(PODelivery)
     line_got = select(func.sum(func.coalesce(total.received_qty, 0))).where(total.po_item_id == POItem.id).scalar_subquery()
+    same = aliased(PODelivery)
+    shortfall = func.coalesce(same.ship_qty, 0) - func.coalesce(same.received_qty, 0)
+    same_open = (select(func.sum(case((shortfall > 0, shortfall), else_=0)))
+                 .where(same.po_item_id == POItem.id, same_unit(same)).scalar_subquery())
     return or_(and_(same_unit(PODelivery), got < func.coalesce(PODelivery.ship_qty, 0)),
-               and_(not_(same_unit(PODelivery)), func.coalesce(line_got, 0) < func.coalesce(POItem.qty_order, 0),
+               and_(not_(same_unit(PODelivery)),
+                    func.coalesce(line_got, 0) + func.coalesce(same_open, 0) < func.coalesce(POItem.qty_order, 0),
                     or_(got <= 0, not_(has_later))))
 
 
@@ -579,13 +585,70 @@ def unit_plan(db: Session, item: POItem, po_unit: str) -> dict:
 
     product = db.query(Product).filter(Product.code == item.product_code).first()
     stock_unit = resolve_stock_unit(db, product) if product else None
-    same = stock_unit is None or (stock_unit.name or "").strip().lower() == (po_unit or "").strip().lower()
+    same = stock_unit is None or po_receipt_sync.in_stock_unit(po_unit, stock_unit.name)
     row = None if same else _po_unit_row(db, po_unit)
     auto = None if same else po_receipt_sync.common_factor(row, stock_unit)
     suggested = po_receipt_sync.previous_factor(db, product.id, row.id) if (product and row and auto is None) else None
     return {"po_unit": po_unit, "stock_unit": stock_unit.name if stock_unit else "", "needs_factor": not same and auto is None,
             "auto_factor": float(auto) if auto is not None else None,
             "suggested_factor": float(suggested) if suggested is not None else None}
+
+
+@dataclass
+class Pack:
+    """Một lần nhận theo quy cách đã tính xong (hợp đồng API quy đổi đợt 2 mục 2.1). `factor` 0 là không quy cách."""
+    unit: Unit
+    entry_qty: Decimal
+    factor: Decimal
+    stock_qty: Decimal
+    po_qty: Decimal
+    stock_unit: str
+
+
+def resolve_pack(db: Session, item: POItem, po_unit: str, entry_unit_id: int, entry_qty, entry_factor, stock_qty,
+                 overridden: bool) -> Pack:
+    """Số vào kho và số cộng vào đơn của một lần nhận theo quy cách. Số cộng vào đơn theo đơn vị ĐMH: đơn đặt theo đơn vị đếm thì là
+    số kiện (20 Thùng nhận 10 Thùng); theo đơn vị tồn thì là số vào kho (238 Chai); đổi được bằng hệ số chung thì quy ra (20 Bao ×
+    25.000 Gram là 500 Kg). Đơn đặt Thùng mà đếm theo đơn vị khác: 400 (bản rà N3)."""
+    from app.modules.stock import pack_spec
+    from app.modules.stock.doc_service import resolve_stock_unit
+
+    product = db.query(Product).filter(Product.code == item.product_code).first()
+    stock_unit = resolve_stock_unit(db, product) if product else None
+    if stock_unit is None:
+        raise HTTPException(400, f"Mã {item.product_code} chưa có đơn vị tồn: nhập thẳng theo đơn vị ĐMH")
+    unit = db.query(Unit).filter(Unit.id == entry_unit_id).first()
+    if unit is None or not unit.is_active:
+        raise HTTPException(400, "Đơn vị đếm không tồn tại hoặc đã ngưng dùng")
+    if unit.id == stock_unit.id:
+        raise HTTPException(400, "Đơn vị đếm trùng đơn vị tồn: nhập thẳng")
+    entry_qty = _dec(entry_qty)
+    auto = po_receipt_sync.common_factor(unit, stock_unit)
+    if auto is not None:
+        if entry_factor is not None and _dec(entry_factor) != auto:
+            raise HTTPException(400, f"1 {unit.name} = {_fmt(auto)} {stock_unit.name} theo hệ số chung; quy cách gửi lên khác")
+        factor = auto
+    elif entry_factor is None:
+        if not overridden:
+            raise HTTPException(400, "Không quy cách: gõ tổng số vào kho")
+        factor = ZERO
+    else:
+        factor = _dec(entry_factor)
+    stock = _dec(stock_qty) if overridden else (entry_qty * factor).quantize(pack_spec.QTY_STEP)
+    if stock <= 0:
+        raise HTTPException(400, "Số vào kho phải lớn hơn 0")
+    if stock > MAX_QTY:
+        raise HTTPException(400, QTY_TOO_LARGE)
+    if po_receipt_sync._same(unit.name, po_unit):
+        po_qty = entry_qty
+    elif po_receipt_sync.in_stock_unit(po_unit, stock_unit.name):
+        po_qty = stock
+    else:
+        common = po_receipt_sync.common_factor(_po_unit_row(db, po_unit), stock_unit)
+        if common is None:
+            raise HTTPException(400, f"Đơn đặt theo {po_unit or 'đơn vị khác'}: đếm theo {po_unit or 'đơn vị đó'}, số vào kho sửa được")
+        po_qty = (stock / common).quantize(pack_spec.QTY_STEP)
+    return Pack(unit, entry_qty, factor, stock, po_qty, stock_unit.name or "")
 
 
 def _next_delivery_no(db: Session, item_id: int) -> int:
@@ -661,7 +724,22 @@ def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int 
     uses_ledger = warehouse.uses_stock_ledger and not non_stock
     plan = unit_plan(db, item, po_unit)
     factor = _dec(data.entry_factor) if data.entry_factor is not None else None
-    if not plan["needs_factor"]:
+    pack = None
+    if getattr(data, "entry_unit_id", None) is not None:
+        if not uses_ledger:
+            db.rollback()       # N14: không có phiếu kho thì không lưu được số kiện và quy cách
+            raise HTTPException(400, "Kho chưa bật sổ kho: nhập thẳng số theo đơn vị ĐMH")
+        try:
+            pack = resolve_pack(db, item, po_unit, data.entry_unit_id, data.entry_qty, data.entry_factor, data.stock_qty,
+                                data.qty_overridden)
+        except HTTPException:
+            db.rollback()
+            raise
+        if abs(pack.po_qty - qty) > Decimal("0.0005"):
+            db.rollback()
+            raise HTTPException(400, "Số theo đơn vị ĐMH không khớp số kiện và số vào kho: tải lại trang rồi ghi lại")
+        factor = None
+    elif not plan["needs_factor"]:
         #  Tab cũ còn mở (trước khi đổi luật đơn vị) gửi 10 Thùng kèm hệ số 24: nhận vào là ghi nhầm 10 Cái, nên bắt tải lại trang.
         known = _dec(plan["auto_factor"]) if plan["auto_factor"] is not None else None
         if factor is not None and factor != (known or 1):
@@ -673,19 +751,21 @@ def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int 
         db.rollback()
         raise HTTPException(400, f"Đơn vị ĐMH ({po_unit or 'trống'}) khác đơn vị tồn ({plan['stock_unit']}); nhập hệ số "
                                  f"1 {po_unit or 'đơn vị'} = ? {plan['stock_unit']}")
-    stock_qty = qty * factor if factor else qty
+    stock_qty = pack.stock_qty if pack else (qty * factor if factor else qty)
+    #  Nhập theo quy cách: lô và seri chia theo số vào kho (bản rà N15).
+    part_total = stock_qty if pack else qty
     if max(total, _dec(delivery.received_qty if delivery is not None else 0) + qty, stock_qty) > MAX_QTY:
         db.rollback()
         raise HTTPException(400, QTY_TOO_LARGE)
     lots = list(getattr(data, "lots", None) or [])
     lot_total = sum((_dec(lot.qty) for lot in lots), ZERO)
-    if lot_total > qty:
+    if lot_total > part_total:
         db.rollback()
-        raise HTTPException(400, f"Tổng số các lô {_fmt(lot_total)} vượt số nhận {_fmt(qty)}")
+        raise HTTPException(400, f"Tổng số các lô {_fmt(lot_total)} vượt số {'vào kho' if pack else 'nhận'} {_fmt(part_total)}")
     if lots and not uses_ledger:
         warnings.append("Kho chưa bật sổ hoặc mã không quản tồn: số lô không được lưu")
     try:
-        serial_parts = _serial_parts(data, lots, qty)
+        serial_parts = _serial_parts(data, lots, part_total)
     except HTTPException:
         db.rollback()
         raise
@@ -717,14 +797,14 @@ def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int 
                + ("(mã không quản tồn)" if non_stock else "(kho chưa bật sổ)"), doc_code=po.code,
                parent=(LOG_PARENT, delivery.id))
         return {"delivery_id": delivery.id, "doc_id": None, "doc_no": "", "posted": False, "warnings": warnings,
-                "sync_errors": []}
+                "sync_errors": [], "stock_qty": None, "stock_unit": plan["stock_unit"]}
 
     delivery_id, delivery_no = delivery.id, delivery.delivery_no
     db.commit()                                     # bước 1 xong: lần giao mới, kết quả kiểm
-    parts = _lot_parts(db, po, item, lots, qty, user.id, serial_parts)     # bước 1b: tìm hoặc tạo lô, giao dịch ngắn riêng (08 mục 4, 5)
+    parts = _lot_parts(db, po, item, lots, part_total, user.id, serial_parts)     # bước 1b: tìm hoặc tạo lô, giao dịch ngắn riêng (08 mục 4, 5)
     try:
         doc = _create_receipt_doc(db, po, item, delivery, warehouse, qty, when, po_unit, factor,
-                                  user.id, parts=parts)
+                                  user.id, parts=parts, pack=pack)
     except po_receipt_sync.SyncError as exc:
         db.rollback()
         raise HTTPException(400, str(exc)) from None
@@ -735,7 +815,8 @@ def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int 
         db.rollback()
         sync_errors = po_receipt_sync.sync_po(db, po.id, user.id)
         return {"delivery_id": delivery_id, "doc_id": doc_id, "doc_no": doc_code, "posted": False, "warnings": warnings,
-                "errors": _issue_texts(db, user, doc_id, result.errors), "sync_errors": sync_errors}
+                "errors": _issue_texts(db, user, doc_id, result.errors), "sync_errors": sync_errors,
+                "stock_qty": float(stock_qty), "stock_unit": plan["stock_unit"]}
     if corrects_doc_id:
         serial_posting.carry_moved_serials(db, corrects_doc_id, doc_id, user.id)
     db.commit()                                     # bước 3: phiếu đã xác nhận, ĐMH đã cộng số
@@ -744,10 +825,12 @@ def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int 
     after_receipt_saved(db, po, user.id)
     sync_errors = po_receipt_sync.sync_po(db, po_id, user.id)
     doc = db.query(StockDoc).filter(StockDoc.id == doc_id).first()
+    counted = (f" ({_fmt(pack.entry_qty)} {pack.unit.name}, vào kho {_fmt(pack.stock_qty)} {pack.stock_unit})" if pack else "")
     record(db, user.id, "purchase_order", po_id, "receive",
-           f"Ghi lần nhận {_fmt(qty)} mã {item.product_code} lần giao {delivery_no}, kho {warehouse.code}, phiếu "
+           f"Ghi lần nhận {_fmt(qty)}{counted} mã {item.product_code} lần giao {delivery_no}, kho {warehouse.code}, phiếu "
            f"{doc.doc_no or doc.code}", doc_code=po.code, parent=(LOG_PARENT, delivery_id))
     return {"delivery_id": delivery_id, "doc_id": doc_id, "doc_no": doc.doc_no or doc.code, "posted": True,
+            "stock_qty": float(stock_qty), "stock_unit": plan["stock_unit"],
             #  Câu trùng (vd chưa tới Đã đặt hàng báo cả ở đây lẫn ở luật 12 của phiếu) chỉ giữ một lần.
             "warnings": list(dict.fromkeys(warnings + _issue_texts(db, user, doc_id, result.warnings))),
             "sync_errors": sync_errors}
@@ -842,7 +925,7 @@ def _lot_parts(db: Session, po, item, lots: list, qty: Decimal, actor_id: int,
 
 def _create_receipt_doc(db: Session, po, item, delivery, warehouse: Warehouse, qty: Decimal, when: date, po_unit: str,
                         factor: Decimal | None, actor_id: int, *,
-                        parts: list[tuple[int | None, Decimal, list[str]]] | None = None) -> StockDoc:
+                        parts: list[tuple[int | None, Decimal, list[str]]] | None = None, pack: Pack | None = None) -> StockDoc:
     """Phiếu nháp *Nhập mua* mã 2: mỗi lô một dòng (`parts`: lô, số theo đơn vị ĐMH; trống là một dòng không lô), mọi dòng trỏ
     cùng lần giao, kho nhận đã chọn, tình trạng thường, KHÔNG giá (mục 7.1 bước 2; thiết kế lô 08 mục 5)."""
     from app.modules.stock import doc_service
@@ -855,7 +938,11 @@ def _create_receipt_doc(db: Session, po, item, delivery, warehouse: Warehouse, q
     company_id = int(po.company_id or 0) or int(warehouse.company_id or 0)
     if not company_id:
         raise po_receipt_sync.SyncError("Đơn chưa có công ty")
-    if factor is not None:
+    if pack is not None:
+        #  Theo quy cách: `parts` theo số vào kho, số kiện chia theo tỷ lệ, dòng cuối lấy phần dư (N15). Gửi kèm cờ sửa tay để
+        #  phiếu giữ đúng số vào kho từng dòng thay vì nhân lại.
+        base = {"entry_unit_id": pack.unit.id, "entry_factor": pack.factor or None, "qty_overridden": True}
+    elif factor is not None:
         unit_row = _po_unit_row(db, po_unit)
         if unit_row is None:
             raise po_receipt_sync.SyncError(f"Đơn vị ĐMH ({po_unit or 'trống'}) không có trong danh mục đơn vị")
@@ -869,8 +956,15 @@ def _create_receipt_doc(db: Session, po, item, delivery, warehouse: Warehouse, q
     base.update({"product_id": product.id, "brand_id": po_receipt_sync._brand_for(db, product, warehouse.id), "condition": 1,
                  "source_line_id": delivery.id})
     lines = []
-    for lot_id, part, serials in parts or [(None, qty, [])]:
-        line = {**base, ("entry_qty" if factor is not None else "qty"): part, "lot_id": lot_id, "serial_nos": serials}
+    parts = parts or [(None, pack.stock_qty if pack else qty, [])]
+    from app.modules.stock.pack_spec import split_entry_qty
+
+    entries = split_entry_qty(pack.entry_qty, [part for _, part, _ in parts]) if pack else []
+    for index, (lot_id, part, serials) in enumerate(parts):
+        if pack is not None:
+            line = {**base, "qty": part, "entry_qty": entries[index], "lot_id": lot_id, "serial_nos": serials}
+        else:
+            line = {**base, ("entry_qty" if factor is not None else "qty"): part, "lot_id": lot_id, "serial_nos": serials}
         if lot_id is not None:
             line["lot_source"] = int(LotSource.USER)
         lines.append(line)
@@ -941,13 +1035,17 @@ def cancel_receipt(db: Session, user, doc_id: int, reason: str) -> dict:
     return {"doc_id": doc_id, "reversal_no": reversal_no, "warnings": list(dict.fromkeys(warnings))}
 
 
-def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None) -> dict:
+def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None, pack: dict | None = None) -> dict:
     """Sửa số nhận (A1 giao 19/12): hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho, ngày, hệ số. Dùng lại đúng hai
     đường hủy và ghi lần nhận nên ĐMH trừ rồi cộng theo luật đồng bộ sẵn có, không thêm luật mới. Hai bước là hai giao dịch: mọi
     điều kiện ghi được kiểm trước khi hủy; hủy xong mà ghi hỏng thì báo rõ lần cũ đã hủy để người dùng ghi lại.
 
     Lô (thiết kế 08 mục 5): phiếu một dòng sửa bằng `qty`, lô của dòng chép sang lần ghi mới. Phiếu nhiều dòng (nhiều lô, mọi dòng
     cùng lần giao) phải gửi `lots` = [{line_id, qty}]: số mới từng dòng, 0 là bỏ dòng, dòng không gửi giữ nguyên.
+
+    Quy cách (hợp đồng API quy đổi đợt 2 mục 3, bản rà N5): `pack` là bộ trường quy cách gửi lên, khóa `set` cho biết có gửi
+    `entry_unit_id` không. Gửi đơn vị đếm: ghi lại đúng bộ số đó, `lots[].qty` theo đơn vị tồn. Gửi null: bỏ quy cách. Không gửi mà
+    phiếu cũ theo quy cách: giữ đơn vị đếm và quy cách cũ; đơn theo đơn vị đếm thì số vào kho theo tỷ lệ thật của phiếu cũ.
     """
     from app.modules.stock import serial_service
     from app.modules.stock.model import StockLot
@@ -975,21 +1073,65 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
     olds = {ln.id: po_receipt_sync.line_qty_in_po_unit(ln, None, po_unit, units) for ln in lines}
     if any(v is None for v in olds.values()):
         raise HTTPException(400, "Không đổi được số của phiếu sang đơn vị ĐMH: sửa ở màn phiếu kho")
+    pack = pack or {}
+    #  Hộp bản cũ (không gửi entry_unit_id) chỉ giữ quy cách khi phiếu cũ đếm theo đúng đơn vị ĐMH (10 Thùng của đơn Thùng). Phiếu
+    #  cũ ghi theo đơn vị khác (3 Kiện × 100 của đơn 300 Cái, lỗi trước đợt 1) thì ghi lại kiểu nhập thẳng như đợt 1.
+    old_pack = all(ln.entry_unit_id and ln.entry_qty is not None and units.get(ln.entry_unit_id) is not None
+                   and po_receipt_sync._same(units[ln.entry_unit_id].name, po_unit) for ln in lines)
+    if pack.get("set"):
+        mode = "pack" if pack.get("entry_unit_id") else "direct"
+    else:
+        mode = "keep" if old_pack else "direct"
     if lots is None and len(lines) > 1:
         raise HTTPException(400, "Lần nhận có nhiều lô: sửa số từng lô")
-    if lots is None:
-        if qty is None:
-            raise HTTPException(400, "Thiếu số mới")
-        news = {line.id: _dec(qty)}
+    rows = {}
+    for row in lots or []:
+        line_id = row["line_id"] if isinstance(row, dict) else row.line_id
+        if line_id not in olds:
+            raise HTTPException(400, "Dòng không thuộc lần nhận này")
+        rows[line_id] = _dec(row["qty"] if isinstance(row, dict) else row.qty)
+    old = sum(olds.values(), ZERO)
+    stock_news: dict[int, Decimal] | None = None      # số vào kho từng dòng khi ghi lại theo quy cách
+    if mode == "pack":
+        stock_news = {ln.id: abs(_dec(ln.qty)) for ln in lines}
+        if lots is not None:
+            stock_news.update(rows)                 # nhiều lô theo quy cách: số từng lô theo đơn vị tồn
+            stock_total = sum(stock_news.values(), ZERO)
+            if pack.get("stock_qty") is not None and abs(_dec(pack["stock_qty"]) - stock_total) > Decimal("0.0005"):
+                raise HTTPException(400, "Số vào kho không khớp tổng các lô")
+            overridden, stock_qty = True, stock_total
+        else:
+            overridden, stock_qty = bool(pack.get("qty_overridden")), pack.get("stock_qty")
+        new_pack = resolve_pack(db, item, po_unit, pack["entry_unit_id"], pack.get("entry_qty"), pack.get("entry_factor"),
+                                stock_qty, overridden)
+        if lots is None:
+            stock_news = {line.id: new_pack.stock_qty}
+        if qty is not None and abs(_dec(qty) - new_pack.po_qty) > Decimal("0.0005"):
+            raise HTTPException(400, "Số theo đơn vị ĐMH không khớp số kiện và số vào kho: tải lại trang rồi ghi lại")
+        news, qty = None, new_pack.po_qty
+        unchanged = (abs(qty - old) < Decimal("0.0005") and new_pack.unit.id == line.entry_unit_id
+                     and _dec(line.entry_factor) == new_pack.factor
+                     and new_pack.entry_qty == sum((_dec(ln.entry_qty) for ln in lines if ln.entry_qty is not None), ZERO)
+                     and all(abs(stock_news[ln.id] - abs(_dec(ln.qty))) < Decimal("0.0005") for ln in lines))
     else:
-        news = dict(olds)
-        for row in lots:
-            line_id = row["line_id"] if isinstance(row, dict) else row.line_id
-            if line_id not in news:
-                raise HTTPException(400, "Dòng không thuộc lần nhận này")
-            news[line_id] = _dec(row["qty"] if isinstance(row, dict) else row.qty)
-    old, qty = sum(olds.values(), ZERO), sum(news.values(), ZERO)
-    if all(abs(news[k] - olds[k]) < Decimal("0.0005") for k in olds):
+        if lots is None:
+            if qty is None:
+                raise HTTPException(400, "Thiếu số mới")
+            news = {line.id: _dec(qty)}
+        else:
+            news = {**olds, **rows}
+        qty = sum(news.values(), ZERO)
+        unchanged = all(abs(news[k] - olds[k]) < Decimal("0.0005") for k in olds)
+        if mode == "keep":
+            #  Số mới theo đơn vị đếm; số vào kho theo tỷ lệ thật của từng dòng cũ (238 / 10 × 9 = 214,2).
+            stock_news = {}
+            for ln in lines:
+                ratio = abs(_dec(ln.qty)) / abs(_dec(ln.entry_qty)) if _dec(ln.entry_qty) else _dec(ln.entry_factor)
+                stock_news[ln.id] = (news[ln.id] * ratio).quantize(Decimal("0.001"))
+            factor_old = _dec(line.entry_factor)
+            new_pack = resolve_pack(db, item, po_unit, line.entry_unit_id, qty, factor_old if factor_old > 0 else None,
+                                    sum(stock_news.values(), ZERO), True)
+    if unchanged:
         raise HTTPException(400, "Số mới bằng số đang ghi")
     if qty <= 0:
         raise HTTPException(400, "Số mới phải lớn hơn 0; muốn bỏ cả lần nhận thì bấm Hủy lần nhận")
@@ -1001,18 +1143,19 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
     serials = {line_id: [s for s in values if serial_service.serial_key(s) not in moved]
                for line_id, values in serial_service.serials_by_line(db, [ln.id for ln in lines]).items()}
     new_lots, loose = [], []
+    parts_of = stock_news if stock_news is not None else news
     for ln in lines:
-        if news[ln.id] <= 0:
+        if parts_of[ln.id] <= 0:
             continue
         if ln.lot_id in lot_rows:
-            part = ReceiptLotIn(lot_no=lot_rows[ln.lot_id].lot_no, qty=news[ln.id], serial_nos=serials.get(ln.id) or None)
+            part = ReceiptLotIn(lot_no=lot_rows[ln.lot_id].lot_no, qty=parts_of[ln.id], serial_nos=serials.get(ln.id) or None)
             part._lot_id = ln.lot_id          # giữ đúng lô cũ, không tìm lại theo số lô + NCC (R4)
             new_lots.append(part)
         else:
             loose.extend(serials.get(ln.id, []))
     #  Hệ số của phiếu cũ chỉ gửi lại khi giờ vẫn phải hỏi: gửi thừa thì lần ghi mới bị từ chối SAU khi phiếu cũ đã hủy.
     factor = (_dec(line.entry_factor) if line.entry_unit_id and line.entry_factor
-              and unit_plan(db, item, po_unit)["needs_factor"] else None)
+              and unit_plan(db, item, po_unit)["needs_factor"] else None) if stock_news is None else None
     when = doc.doc_date
     po_id, code, delivery_id, delivery_no = int(doc.source_id), doc.doc_no or doc.code, delivery.id, delivery.delivery_no
     #  Kiểm trước khi hủy: lần giao còn ghi được, kho còn nhận được, số hợp lệ. Không khóa: hai đường bên dưới tự khóa lại.
@@ -1029,8 +1172,13 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
         raise
     db.rollback()
     cancelled = cancel_receipt(db, user, doc_id, f"Sửa số nhận {_fmt(old)} thành {_fmt(qty)}: {reason}"[:255])
+    extra = {}
+    if stock_news is not None:
+        extra = {"entry_unit_id": new_pack.unit.id, "entry_qty": new_pack.entry_qty, "entry_factor": new_pack.factor or None,
+                 "stock_qty": new_pack.stock_qty, "qty_overridden": True}
     data = ReceiptIn(delivery_id=delivery_id, po_item_id=item.id, warehouse_code=warehouse.code, qty=qty, receipt_date=when,
-                     entry_factor=factor, lots=new_lots or None, serial_nos=loose or None)
+                     entry_factor=factor if stock_news is None else extra.pop("entry_factor"), lots=new_lots or None,
+                     serial_nos=loose or None, **extra)
     try:
         result = record_receipt(db, user, po_id, data, corrects_doc_id=doc_id)
     except HTTPException as exc:

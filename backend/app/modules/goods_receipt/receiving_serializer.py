@@ -100,6 +100,10 @@ def _receipt(row: dict, mine: set[int], scope_write: bool, po_writable: bool, la
             "kind": row["reason_code"], "created_by_name": row["created_by_name"], "can_cancel": cancellable,
             #  Lô của lần nhận (08 mục 5): mỗi dòng phiếu một phần, `line_id` cho hộp *Sửa số nhận* sửa từng lô.
             "lots": row.get("lots", []),
+            #  Quy cách của lần nhận (hợp đồng API quy đổi đợt 2 mục 7.2): `stock_qty` là số vào kho theo đơn vị tồn.
+            "stock_qty": row.get("stock_qty"), "stock_unit": row.get("stock_unit", ""),
+            **{key: row.get(key) for key in ("entry_unit_name", "entry_qty", "entry_factor", "pack_expected_qty", "pack_diff_qty")},
+            "pack_diff_text": row.get("pack_diff_text", ""),
             #  Seri của phần không lô (hợp đồng seri mục 2); seri của từng lô ở `lots[].serial_nos`.
             "serial_nos": [s for part in row.get("lots", []) if not part.get("lot_id") for s in part.get("serial_nos", [])]}
 
@@ -125,6 +129,8 @@ def _delivery(view: PoView, d, item, plan_of, gap_of, labels: dict[int, str], co
             "last_receipt_date": max((r["doc_date"] for r in posted), default=None),
             "receipts": [_receipt(r, view.mine, view.scope_write, not view.po_reasons, labels) for r in receipts],
             "po_received_qty": info.get("po_received_qty", _num(d.received_qty)), "stock_qty": info.get("stock_qty", 0.0),
+            "stock_unit": info.get("stock_unit", ""), "stock_unit_qty": info.get("stock_unit_qty", 0.0),
+            "pack_diff_qty": info.get("pack_diff_qty", 0.0), "pack_diff_text": info.get("pack_diff_text", ""),
             "pending_qty": info.get("pending_qty", 0.0), "before_ledger_qty": info.get("before_ledger_qty", 0.0),
             "skipped_qty": info.get("skipped_qty", 0.0), "pending": info.get("pending", []),
             "is_mismatch": bool(info.get("is_mismatch")), "can_write": not reasons, "write_reasons": reasons,

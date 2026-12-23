@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.1 |
+| Bản | 0.2 |
 | Ngày | 23/12/2026 |
 | Người phụ trách | NSU209 (Agent 3 máy chủ, Agent 2 giao diện) |
 | Trạng thái | Hiệu lực |
@@ -92,7 +92,8 @@ Thêm vào kết quả: `stock_qty` (số vào kho), `stock_unit` (tên đơn v�
 | Có `entry_unit_id` | Ghi lại theo quy cách bằng đúng bộ số gửi lên |
 | `entry_unit_id: null` (gửi hẳn null) | Bỏ quy cách, ghi lại theo kiểu nhập thẳng bằng `qty` |
 | Không gửi `entry_unit_id`, phiếu cũ nhập thẳng | Như đợt 1 |
-| Không gửi `entry_unit_id`, phiếu cũ theo quy cách (hộp bản cũ) | Giữ đơn vị đếm và quy cách cũ. Đơn theo đơn vị đếm: `entry_qty = qty`, số vào kho theo **tỷ lệ thật** của phiếu cũ (238 / 10 × 9). Đơn theo đơn vị tồn: giữ `entry_qty`, số vào kho = `qty` (sửa tay) |
+| Không gửi `entry_unit_id`, phiếu cũ đếm theo đúng đơn vị ĐMH (hộp bản cũ) | Giữ đơn vị đếm và quy cách cũ: `entry_qty = qty`, số vào kho theo **tỷ lệ thật** của phiếu cũ (238 / 10 × 9 = 214,2) |
+| Không gửi `entry_unit_id`, phiếu cũ đếm theo đơn vị khác đơn vị ĐMH | Như đợt 1: ghi lại kiểu nhập thẳng (phiếu cũ 3 Kiện × 100 của đơn 300 Cái là lỗi trước đợt 1, không mang theo) |
 
 Phiếu nhiều lô theo quy cách: `lots[].qty` theo đơn vị tồn, dòng không gửi giữ nguyên; `entry_qty` của từng dòng chia như mục 2.3.
 
@@ -202,3 +203,10 @@ Khóa `stock_qty` cũ của lần giao giữ nghĩa cũ (số kho theo đơn v�
 
 - Đơn đặt Thùng mà đếm theo Chai: bỏ (N3).
 - Hỏi đơn vị tồn ngay ở hộp nhận cho mã chưa có đơn vị (N8, phần sau).
+
+## 9. Lịch sử bản
+
+| Bản | Ngày | Đổi |
+|---|---|---|
+| 0.1 | 23/12/2026 | Bản đầu |
+| 0.2 | 23/12/2026 | Mục 3: hộp bản cũ chỉ giữ quy cách khi phiếu cũ đếm theo đúng đơn vị ĐMH; phiếu cũ đếm theo đơn vị khác ghi lại kiểu nhập thẳng như đợt 1 |
