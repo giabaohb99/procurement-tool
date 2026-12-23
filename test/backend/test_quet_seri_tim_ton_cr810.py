@@ -229,3 +229,88 @@ def test_bieu_do_hang_vao_ra_loc_theo_thuong_hieu(env, client_as, three_brands):
     assert (_num(every["total_in"]), _num(every["total_out"]), _num(every["closing_qty"])) == (15, 3, 12)
     assert (_num(ida["total_in"]), _num(ida["total_out"]), _num(ida["closing_qty"])) == (10, 3, 7)
     assert (_num(none["total_in"]), _num(none["total_out"])) == (1, 0)
+
+
+# ── Mục 4: các chỗ seri ở trang chi tiết mã (bản 0.4, R5-R7) ─────────────────────────────────────────────────
+
+def test_gop_dai_chi_so_lien_nhau_toi_da_ba_dai():
+    from app.modules.stock.serial_service import compact_ranges
+
+    assert compact_ranges([]) == {"ranges": [], "more": 0}
+    assert compact_ranges(["IT010", "IT004", "IT005", "IT006", "IT007", "IT008", "IT009"]) == {"ranges": ["IT004 → IT010"], "more": 0}
+    assert compact_ranges(["SN-9", "SN-10", "sn-11"]) == {"ranges": ["SN-9 → sn-11"], "more": 0}
+    assert compact_ranges(["A1", "A2", "A4", "B5", "B6", "C1", "C2", "XYZ"]) == {"ranges": ["A1 → A2", "A4", "B5 → B6"], "more": 3}
+    assert compact_ranges(["IT01", "IT2"]) == {"ranges": ["IT01", "IT2"], "more": 0}       # khác số chữ số: không liền
+
+
+def _make_site(env):
+    from app.modules.catalog.model import Warehouse
+
+    total_row = env.db.query(Warehouse).filter(Warehouse.code == "KHOTONG").one()
+    site = Warehouse(code="KVL", name="Kho vật lý thử", address="", level=1, sub_kind=0, warehouse_type=2,
+                     parent_id=total_row.id, is_group=True, is_active=True)
+    env.db.add(site)
+    env.db.flush()
+    env.kho.parent_id, env.kho.level = site.id, 2
+    env.db.commit()
+    return site
+
+
+@pytest.fixture
+def serial_item(env):
+    """IDA nhập 5 seri IT001-IT005, ABA nhập 3 không seri, xuất IDA IT001, IT002."""
+    receipt = _receive(env, "5", "1", env.ida.id, [f"IT00{i}" for i in range(1, 6)])
+    aba = _receive(env, "3", "1", env.aba.id)
+    issue = _issue(env, "2", env.ida.id, ["IT001", "IT002"])
+    return {"receipt": receipt.id, "aba": aba.id, "issue": issue.id}
+
+
+def test_ma_khong_seri_cac_khoa_seri_la_none(env, client_as, three_brands):  # noqa: F811
+    data = _detail(_client(env, client_as), env.chai.code)
+    assert data["has_serials"] is False
+    assert (data["kpi"]["serial_in_stock_qty"], data["kpi"]["serial_left_qty"]) == (None, None)
+    assert all(r["serial_qty"] is None and r["serial_ranges"] is None for r in data["subs"])
+    assert all(m["serial_ranges"] is None for m in data["moves"])
+
+
+def test_o_so_va_cot_co_seri_theo_dong_kho_con(env, client_as, serial_item):  # noqa: F811
+    client = _client(env, client_as)
+    data = _detail(client, env.chai.code)
+    assert data["has_serials"] is True
+    assert (data["kpi"]["serial_in_stock_qty"], data["kpi"]["serial_left_qty"]) == (3, 2)
+    cells = {r["brand_id"]: (r["serial_qty"], r["serial_ranges"]) for r in data["subs"] if r["sub_id"] == env.kho.id}
+    assert cells[env.ida.id] == (3, {"ranges": ["IT003 → IT005"], "more": 0})
+    assert cells[env.aba.id][0] == 0
+    aba = _detail(client, env.chai.code, brand_id=env.aba.id)
+    assert (aba["kpi"]["serial_in_stock_qty"], aba["kpi"]["serial_left_qty"]) == (0, 0)       # seri đã ra lọc theo thương hiệu dòng phiếu
+    assert _detail(client, env.chai.code, brand_id=env.ida.id)["kpi"]["serial_left_qty"] == 2
+    site = _make_site(env)
+    at_site = _detail(client, env.chai.code, site_id=site.id)
+    assert (at_site["kpi"]["serial_in_stock_qty"], at_site["kpi"]["serial_left_qty"]) == (3, None)   # R5: *đã ra* chỉ ở Kho tổng
+
+
+def test_cot_so_seri_moi_dong_phieu(env, client_as, serial_item):  # noqa: F811
+    data = _detail(_client(env, client_as), env.chai.code)
+    by_doc = {m["doc_id"]: m for m in data["moves"]}
+    assert by_doc[serial_item["receipt"]]["serial_ranges"] == {"ranges": ["IT001 → IT005"], "more": 0}
+    assert by_doc[serial_item["issue"]]["serial_ranges"] == {"ranges": ["IT001 → IT002"], "more": 0}
+    assert by_doc[serial_item["aba"]]["serial_ranges"] is None
+    assert all(m["doc_line_id"] for m in data["moves"])
+
+
+def test_loc_serial_bo_gioi_han_ky_ton_sau_van_dung(env, client_as, serial_item):  # noqa: F811
+    from kho_factory import cancel
+
+    client = _client(env, client_as)
+    data = _detail(client, env.chai.code, serial="it001", date_from="2099-01-01", date_to="2099-01-31")
+    assert [(m["doc_id"], _num(m["balance_qty"])) for m in data["moves"]] == [(serial_item["receipt"], 5),
+                                                                              (serial_item["issue"], 6)]
+    assert data["moves_total"] == 2 and data["moves_opening_qty"] is None
+    assert [m["doc_id"] for m in _detail(client, env.chai.code, serial="IT003")["moves"]] == [serial_item["receipt"]]
+    assert _detail(client, env.chai.code, serial="KHONG-CO")["moves"] == []
+    from app.modules.stock.model import StockDoc
+
+    issue = env.db.get(StockDoc, serial_item["issue"])
+    assert cancel(env, issue).posted                                 # phiếu hủy chép seri của phiếu gốc nên cũng hiện
+    moves = _detail(client, env.chai.code, serial="IT001")["moves"]
+    assert len(moves) == 3 and moves[-1]["is_reversal"] and _num(moves[-1]["balance_qty"]) == 8

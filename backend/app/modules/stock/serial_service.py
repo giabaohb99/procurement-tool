@@ -100,6 +100,38 @@ def expand_range(start: str, end: str) -> tuple[list[str], str | None]:
     return [f"{prefix}{n:0{width}d}" for n in range(first, last + 1)], None
 
 
+RANGES_SHOWN = 3     # dải gọn: số dải trả về tối đa, còn lại đếm (plan 261223 bản 0.4, R6)
+
+
+def compact_ranges(serials, limit: int = RANGES_SHOWN) -> dict:
+    """Gộp các số liền nhau thành dải gọn cho cột *Có seri* (S3) và cột *Số seri* của bảng phiếu (S5).
+
+    Liền nhau như `expand_range`: cùng phần chữ (so `serial_key`), đuôi số tăng đúng 1 và viết theo số chữ số của số đầu dải (*IT009*
+    rồi *IT010*; *SN-9* rồi *SN-10*). Số không có đuôi số đứng một mình. Xếp theo phần chữ rồi theo giá trị đuôi số; trả tối đa
+    `limit` dải đầu đã viết sẵn (*IT004 → IT010*, một số thì chỉ số đó): `{"ranges": [...], "more": số seri không nằm trong các
+    dải đã trả}` (tên khóa Agent 2 chốt 23/12/2026)."""
+    parsed = []
+    for serial in serials:
+        match = _TAIL_DIGITS.match(serial)
+        if match is None:
+            parsed.append((serial_key(serial), -1, serial, "", 0))
+        else:
+            parsed.append((serial_key(match.group(1)), int(match.group(2)), serial, match.group(1), len(match.group(2))))
+    parsed.sort(key=lambda p: (p[0], p[1], serial_key(p[2])))
+    runs: list[dict] = []
+    for key, number, serial, prefix, _width in parsed:
+        run = runs[-1] if runs else None
+        if (run is not None and number >= 0 and run["key"] == key and run["number"] + 1 == number
+                and serial_key(f"{run['prefix']}{number:0{run['width']}d}") == serial_key(serial)):
+            run.update(last=serial, number=number, count=run["count"] + 1)
+        else:
+            runs.append({"key": key, "number": number, "prefix": prefix, "width": _width, "first": serial, "last": serial,
+                         "count": 1})
+    shown = runs[:limit]
+    return {"ranges": [r["first"] if r["count"] == 1 else f"{r['first']} → {r['last']}" for r in shown],
+            "more": len(parsed) - sum(r["count"] for r in shown)}
+
+
 def _cut_note(limit: int) -> str:
     return f"Danh sách quá {_fmt_count(limit)} số, chỉ lấy {_fmt_count(limit)} số đầu"
 
