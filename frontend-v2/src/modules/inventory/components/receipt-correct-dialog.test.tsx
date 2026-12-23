@@ -3,13 +3,14 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ReceivingReceipt } from '../types/receiving'
+import type { ReceivingItem, ReceivingReceipt } from '../types/receiving'
 import { ReceiptCorrectDialog } from './receipt-correct-dialog'
 
 const apiPost = vi.fn()
+const apiGet = vi.fn()
 
 vi.mock('@/core/api', () => ({
-  apiGet: vi.fn(),
+  apiGet: (...args: unknown[]) => apiGet(...args),
   apiPost: (...args: unknown[]) => apiPost(...args),
   apiPatch: vi.fn(),
   apiDelete: vi.fn(),
@@ -38,12 +39,12 @@ function receipt(over: Partial<ReceivingReceipt> = {}): ReceivingReceipt {
   }
 }
 
-function renderDialog(target: ReceivingReceipt = receipt()) {
+function renderDialog(target: ReceivingReceipt = receipt(), unit = 'Kiện', item?: ReceivingItem) {
   const onOpenChange = vi.fn()
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <ReceiptCorrectDialog open onOpenChange={onOpenChange} receipt={target} unit="Kiện" />
+      <ReceiptCorrectDialog open onOpenChange={onOpenChange} receipt={target} unit={unit} item={item} />
     </QueryClientProvider>,
   )
   return onOpenChange
@@ -51,6 +52,73 @@ function renderDialog(target: ReceivingReceipt = receipt()) {
 
 beforeEach(() => {
   apiPost.mockReset()
+  apiGet.mockReset()
+  apiGet.mockImplementation((url: string, config?: { params?: { unit_id?: number } }) =>
+    Promise.resolve(
+      url === '/api/stock/pack-factors'
+        ? {
+            stock_unit: 'Chai',
+            units: [{ id: 3, name: 'Thùng', category: 6, auto_factor: null }],
+            items: config?.params?.unit_id === 3 ? [{ factor: 24, source: 'product' }] : [],
+            selected_factor: config?.params?.unit_id === 3 ? 24 : null,
+          }
+        : [],
+    ),
+  )
+})
+
+//  N5 (quy đổi đơn vị đợt 2): lần nhận theo quy cách sửa được số kiện, quy cách và số vào kho.
+describe('ReceiptCorrectDialog for a receipt entered by pack', () => {
+  const plan = { po_unit: 'Chai', stock_unit: 'Chai', needs_factor: false, suggested_factor: null }
+  const bottles = { id: 7, product_id: 7, unit: 'Chai', unit_plan: plan, deliveries: [] } as unknown as ReceivingItem
+  const packed = receipt({ qty: 238, entry_unit_name: 'Thùng', entry_qty: 10, entry_factor: 24, stock_unit: 'Chai', stock_qty: 238, pack_diff_qty: -2 })
+  const OK = { doc_id: 30, doc_no: 'PN00030', posted: true, warnings: [], sync_errors: [], delivery_id: 11 }
+
+  it('opens with the old cartons, pack size and hand-fixed stock, and sends the whole set', async () => {
+    const user = userEvent.setup()
+    apiPost.mockResolvedValue(OK)
+    renderDialog(packed, 'Chai', bottles)
+    expect(screen.getByLabelText('Số kiện hàng')).toHaveValue('10')
+    await waitFor(() => expect(screen.getByLabelText(/^Số vào kho/)).toHaveValue('238'))
+    const stock = screen.getByLabelText(/^Số vào kho/)
+    await user.clear(stock)
+    await user.type(stock, '239')
+    await user.type(screen.getByLabelText('Lý do sửa'), 'đếm lại')
+    await user.click(screen.getByRole('button', { name: 'Sửa số nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toMatchObject({
+      qty: 239,
+      entry_unit_id: 3,
+      entry_qty: 10,
+      entry_factor: 24,
+      stock_qty: 239,
+      qty_overridden: true,
+      reason: 'đếm lại',
+    })
+  })
+
+  it('drops the pack size when going back to the straight box, sending entry_unit_id null', async () => {
+    const user = userEvent.setup()
+    apiPost.mockResolvedValue(OK)
+    renderDialog(packed, 'Chai', bottles)
+    await waitFor(() => expect(screen.getByLabelText(/^Số vào kho/)).toHaveValue('238'))
+    await user.click(screen.getByRole('button', { name: 'Nhập thẳng số Chai' }))
+    expect(screen.getByLabelText('Số nhận mới (Chai)')).toHaveValue('238')
+    await user.type(screen.getByLabelText('Lý do sửa'), 'bỏ quy cách')
+    await user.click(screen.getByRole('button', { name: 'Sửa số nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toEqual({ qty: 238, reason: 'bỏ quy cách', entry_unit_id: null })
+  })
+
+  it('blocks resending the same pack numbers', async () => {
+    const user = userEvent.setup()
+    renderDialog(packed, 'Chai', bottles)
+    await waitFor(() => expect(screen.getByLabelText(/^Số vào kho/)).toHaveValue('238'))
+    await user.type(screen.getByLabelText('Lý do sửa'), 'x')
+    await user.click(screen.getByRole('button', { name: 'Sửa số nhận' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Số mới bằng số đang ghi')
+    expect(apiPost).not.toHaveBeenCalled()
+  })
 })
 
 describe('ReceiptCorrectDialog', () => {

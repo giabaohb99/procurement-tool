@@ -36,6 +36,8 @@ export function PurchaseOrderDeliveryStockCell({ sync }: PurchaseOrderDeliverySt
           </Badge>
         )}
       </div>
+      {/*  Plan Kho 261223 mục 10: Thu mua thấy kho thực nhập lệch quy cách; câu máy chủ ghép, hiện thẳng. */}
+      {sync.pack_diff_text && <div className="text-amber-700 dark:text-amber-400">{sync.pack_diff_text}</div>}
       {sync.pending.map((row) => (
         <div key={row.id} className="text-warning">
           {labelOf(RECEIPT_DELTA_CAUSE, String(row.cause)) || 'Chờ ghi'}{' '}

@@ -117,6 +117,25 @@ describe('buildActualQtyRows', () => {
     expect(masked.beforeHidden).toBe(true)
   })
 
+  //  N6 (quy đổi đợt 2): 10 Thùng × 24 sửa tay còn 238 Chai, hay 3 Kiện không quy cách: số kiện không suy ra số tồn.
+  it('asks a hand-fixed or no-pack-size line in the stock unit and sends qty, never entry_qty', () => {
+    const rows = buildActualQtyRows(
+      {
+        warehouse_id: 10,
+        lines: [
+          line({ id: 1, qty: '238', unit_name: 'Chai', entry_unit_id: 5, entry_unit_name: 'Thùng', entry_qty: '10', entry_factor: '24', qty_overridden: true }),
+          line({ id: 2, qty: '2150', unit_name: 'Cái', entry_unit_id: 6, entry_unit_name: 'Kiện', entry_qty: '3', entry_factor: null, qty_overridden: true }),
+        ],
+      },
+      null,
+    )
+    expect(rows.map((r) => [r.requested, r.factor, r.byEntryUnit, r.unitName])).toEqual([
+      [238, 1, false, 'Chai'],
+      [2150, 1, false, 'Cái'],
+    ])
+    expect(changedActualLines(rows, new Map([[1, 200]]))).toEqual([{ line_id: 1, qty: 200 }])
+  })
+
   it('never divides by a zero factor coming from bad data', () => {
     const [built] = buildActualQtyRows({ warehouse_id: 10, lines: [line({ entry_unit_id: 5, entry_qty: '3', entry_factor: '0' })] }, null)
     expect(built.factor).toBe(1)

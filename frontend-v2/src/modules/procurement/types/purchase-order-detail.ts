@@ -91,6 +91,13 @@ export interface PurchaseOrderDeliveryStockSync {
   skipped_qty: number
   pending: PurchaseOrderStockPending[]
   is_mismatch: boolean
+  /**
+   * Quy đổi đơn vị đợt 2 (hợp đồng Kho mục 7.2): số kho thực nhập theo đơn vị tồn và câu *Kho thực nhập 238 Chai, thiếu 2* khi có
+   * lần nhận theo quy cách lệch. Máy chủ cũ chưa trả: vắng.
+   */
+  stock_unit?: string | null
+  stock_unit_qty?: number | null
+  pack_diff_text?: string | null
 }
 
 /** Một dòng hàng của ĐMH. */

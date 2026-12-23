@@ -45,6 +45,8 @@ import { ReceiptLotsEditor } from './receipt-lots-editor'
 import { SerialInputDialog } from './serial-input-dialog'
 import { serialCountLabel, serialTotalError } from '../utils/serial-input'
 import { SubKindBadge } from './sub-kind-badge'
+import { PackEntryFields, usePackEntry } from './pack-entry-fields'
+import { buildPackPayload, emptyPackEntry, packErrors, poQtyOfPack, type PackEntry } from '../utils/pack-entry'
 import {
   applyReceiptRoute,
   buildReceiptPayload,
@@ -161,6 +163,8 @@ export function ReceiptRecordDialog({
   const [serialNos, setSerialNos] = useState<string[]>([])
   const [serialOpen, setSerialOpen] = useState(false)
   const lotKeyword = useDebouncedValue(typedLot, 300)
+  //  Nhập theo quy cách (quy đổi đơn vị đợt 2, plan mục 5.2): `null` là nhập thẳng số theo đơn vị của đơn.
+  const [pack, setPack] = useState<PackEntry | null>(null)
   const [showErrors, setShowErrors] = useState(false)
   const [failure, setFailure] = useState<FailureView | null>(null)
   //  `disabled={isPending}` không chặn bấm đúp (bẫy biểu mẫu thứ tư): khóa trong cùng nhịp bằng ref.
@@ -190,6 +194,21 @@ export function ReceiptRecordDialog({
   //  Kho chưa bật sổ (hoặc mã không quản tồn) thì máy chủ bỏ lô: không mời nhập lô ở đó.
   const lotsEnabled = !ledgerWarehouse || ledgerWarehouse.uses_stock_ledger
   const activeLots = lotsEnabled ? lots : []
+  //  Nút *Nhập theo quy cách*: chỉ ở kho đã bật sổ (N14), mã có đơn vị tồn, không phải cặp đổi bằng hệ số chung (Kg, Gram).
+  const packAllowed =
+    Boolean(ledgerWarehouse?.uses_stock_ledger) && Boolean(item.product_id) && Boolean(unit.stockUnit) && unit.autoFactor === null
+  //  Đơn đặt theo Thùng (đơn vị khác đơn vị tồn): mở sẵn và phải đếm theo đúng đơn vị của đơn (plan mục 5.5).
+  const packLocked = packAllowed && unit.needsFactor
+  const packOn = packAllowed && (packLocked || pack !== null)
+  const packDraft = pack ?? { ...emptyPackEntry({ id: null, name: unit.poUnit }), packQty: values.qty }
+  const packData = usePackEntry(item.product_id, packDraft, packOn)
+  //  Số ghi về đơn theo đơn vị của đơn (hợp đồng mục 2): đơn theo Thùng thì số kiện, đơn theo đơn vị tồn thì số vào kho.
+  const poQty = packOn
+    ? poQtyOfPack(packData.entry, packData.resolved.stockQty, unit.poUnit, unit.stockUnit, unit.autoFactor)
+    : values.qty
+  //  Lô và seri chia theo số vào kho khi nhập theo quy cách, vì số này sửa tay được.
+  const lotQty = packOn ? packData.resolved.stockQty : values.qty
+  const lotUnit = packOn ? unit.stockUnit : unit.poUnit
   const baseLots = useReceivingLots(item.product_id, supplierCode, activeLots.length > 0).data
   const searchKeyword = lotSearchKeyword(baseLots ?? [], lotKeyword)
   const moreLots = useReceivingLots(item.product_id, supplierCode, Boolean(searchKeyword), searchKeyword).data
@@ -198,15 +217,16 @@ export function ReceiptRecordDialog({
     [baseLots, moreLots, searchKeyword],
   )
   const serialError = lotsEnabled ? serialTotalError([serialNos, ...activeLots.map((row) => row.serialNos)]) : null
-  const unlotError = lotsEnabled ? unlotSerialError(values.qty, serialNos, activeLots) : null
+  const unlotError = lotsEnabled ? unlotSerialError(lotQty, serialNos, activeLots) : null
   const errors = [
-    ...validateReceipt(values, unit, warehouses, today, target.error),
-    ...lotErrors(activeLots, values.qty, unit.poUnit),
+    ...validateReceipt(values, unit, warehouses, today, target.error, packOn),
+    ...(packOn ? packErrors(packData.entry, packData.resolved) : []),
+    ...lotErrors(activeLots, lotQty, lotUnit),
     ...(serialError ? [serialError] : []),
     ...(unlotError ? [unlotError] : []),
   ]
   const qcError = qcResultError(values.qcResult)
-  const warnings = [...receiptWarnings(item, values.qty), ...(failure?.warnings ?? [])]
+  const warnings = [...receiptWarnings(item, poQty), ...(failure?.warnings ?? [])]
   const defectSibling = findDefectSibling(values.warehouseCode, warehouses)
   const selectableDeliveries = item.deliveries.filter((d) => d.can_write)
   //  ĐMH ghi kho không chọn được (chưa phải kho vật lý): ô để trống, nhắc chọn kho nhận thật.
@@ -227,6 +247,7 @@ export function ReceiptRecordDialog({
       condition,
     )
     const nextUnit = resolveUnitNeed(item, nextDelivery, nextTarget.ledgerWarehouse)
+    setPack(null)
     patch({
       deliveryKey,
       warehouseCode,
@@ -245,7 +266,13 @@ export function ReceiptRecordDialog({
       const result = await record.mutateAsync({
         poId,
         payload: {
-          ...buildReceiptPayload(item, values, unit, Boolean(warehouse?.is_site)),
+          ...buildReceiptPayload(
+            item,
+            { ...values, qty: poQty },
+            packOn ? { ...unit, needsFactor: false } : unit,
+            Boolean(warehouse?.is_site),
+          ),
+          ...(packOn ? (buildPackPayload(packData.entry, packData.resolved) ?? {}) : {}),
           lots: buildLotsPayload(activeLots),
           serial_nos: lotsEnabled ? receiptSerialsPayload(serialNos, activeLots) : undefined,
         },
@@ -272,12 +299,18 @@ export function ReceiptRecordDialog({
   //  Lần giao gửi theo Kiện, Chuyến: nhắc lại SL gửi để đối chiếu, số nhận vẫn theo đơn vị dòng.
   const shippedText =
     delivery?.ship_unit && delivery.ship_qty > 0 && delivery.ship_unit.toLowerCase() !== unit.poUnit.toLowerCase()
-      ? `Lần giao ghi ${formatQuantity(delivery.ship_qty)} ${delivery.ship_unit}. Nhập số nhận theo ${unit.poUnit}.`
+      ? `Lần giao ghi ${formatQuantity(delivery.ship_qty)} ${delivery.ship_unit}.${packOn ? '' : ` Nhập số nhận theo ${unit.poUnit}.`}`
       : ''
+  const openPack = () => setPack(emptyPackEntry(null, values.qty))
+  //  Nút *Nhập thẳng số Chai*: quay về ô số lượng, giữ số vào kho vừa tính (đơn vị của đơn là đơn vị tồn).
+  const closePack = () => {
+    patch({ qty: packData.resolved.stockQty })
+    setPack(null)
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={activeLots.length ? 'sm:max-w-3xl' : 'sm:max-w-xl'}>
+      <DialogContent className={activeLots.length ? 'sm:max-w-3xl' : packOn ? 'sm:max-w-2xl' : 'sm:max-w-xl'}>
         <DialogHeader>
           <DialogTitle>Ghi lần nhận</DialogTitle>
           <DialogDescription>
@@ -382,20 +415,55 @@ export function ReceiptRecordDialog({
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          {packOn && (
             <div className="space-y-1.5">
-              <Label htmlFor="receipt-qty">
-                Số lượng ({unit.poUnit || 'đơn vị ĐMH'})
-                <RequiredMark hint="Bắt buộc" />
-              </Label>
-              <NumberInput id="receipt-qty" value={values.qty} onChange={(qty) => patch({ qty })} />
-              {shippedText && <p className="text-xs text-muted-foreground">{shippedText}</p>}
-              {unit.autoFactor !== null && values.qty > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="font-medium">Nhập theo quy cách</Label>
+                {!packLocked && (
+                  <Button type="button" variant="outline" size="sm" onClick={closePack}>
+                    Nhập thẳng số {unit.stockUnit}
+                  </Button>
+                )}
+              </div>
+              <PackEntryFields
+                data={packData}
+                onChange={setPack}
+                stockUnit={unit.stockUnit}
+                lockedUnit={packLocked && packData.unit !== null}
+                idPrefix="receipt"
+                showErrors={showErrors}
+              />
+              {packLocked && (
                 <p className="text-xs text-muted-foreground">
-                  Sổ kho ghi {formatQuantity(values.qty * unit.autoFactor)} {unit.stockUnit}.
+                  Đơn đặt theo {unit.poUnit}: đếm theo {unit.poUnit}, đơn ghi đã nhận {formatQuantity(poQty)} {unit.poUnit}; số vào kho
+                  sửa được nếu đếm thực tế lệch.
                 </p>
               )}
+              {shippedText && <p className="text-xs text-muted-foreground">{shippedText}</p>}
             </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            {!packOn && (
+              <div className="space-y-1.5">
+                <Label htmlFor="receipt-qty">
+                  Số lượng ({unit.poUnit || 'đơn vị ĐMH'})
+                  <RequiredMark hint="Bắt buộc" />
+                </Label>
+                <NumberInput id="receipt-qty" value={values.qty} onChange={(qty) => patch({ qty })} />
+                {shippedText && <p className="text-xs text-muted-foreground">{shippedText}</p>}
+                {unit.autoFactor !== null && values.qty > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Sổ kho ghi {formatQuantity(values.qty * unit.autoFactor)} {unit.stockUnit}.
+                  </p>
+                )}
+                {packAllowed && (
+                  <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={openPack}>
+                    Nhập theo quy cách (Thùng, Hộp, Kiện...)
+                  </Button>
+                )}
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="receipt-date">
                 Ngày nhận
@@ -409,8 +477,8 @@ export function ReceiptRecordDialog({
             <ReceiptLotsEditor
               rows={lots}
               onChange={setLots}
-              qty={values.qty}
-              unit={unit.poUnit}
+              qty={lotQty}
+              unit={lotUnit}
               shelfLifeDays={item.shelf_life_days}
               existingLots={existingLots}
               onLotTyping={setTypedLot}
@@ -441,7 +509,7 @@ export function ReceiptRecordDialog({
             />
           )}
 
-          {unit.needsFactor && (
+          {unit.needsFactor && !packOn && (
             <div className="space-y-1.5 rounded-md border border-warning/40 bg-warning/5 p-3">
               <Label htmlFor="receipt-factor">
                 Hệ số quy đổi: 1 {unit.poUnit || 'đơn vị ĐMH'} = ? {unit.stockUnit}

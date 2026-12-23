@@ -42,7 +42,7 @@ type DialogRequest =
   | { kind: 'record'; item: ReceivingItem; deliveryKey?: string }
   | { kind: 'qc'; delivery: ReceivingDelivery }
   | { kind: 'cancel'; receipt: ReceivingReceipt }
-  | { kind: 'correct'; receipt: ReceivingReceipt; unit: string }
+  | { kind: 'correct'; receipt: ReceivingReceipt; unit: string; item: ReceivingItem }
   | { kind: 'fill'; delivery: ReceivingDelivery }
   | { kind: 'skip'; pending: ReceivingPendingDelta }
 type OpenDialog = (DialogRequest & { seq: number }) | null
@@ -190,7 +190,7 @@ export function ReceivingDetailPage() {
             }
             onCancelReceipt={(receipt) => open({ kind: 'cancel', receipt })}
             onFillStock={(delivery) => open({ kind: 'fill', delivery })}
-            onCorrectReceipt={(receipt) => open({ kind: 'correct', receipt, unit: findReceiptUnit(item, receipt) })}
+            onCorrectReceipt={(receipt) => open({ kind: 'correct', receipt, unit: findReceiptUnit(item, receipt), item })}
             onSkipPending={(pending) => open({ kind: 'skip', pending })}
           />
         ))
@@ -253,6 +253,7 @@ export function ReceivingDetailPage() {
           onOpenChange={(value) => !value && close()}
           receipt={dialog.receipt}
           unit={dialog.unit}
+          item={dialog.item}
         />
       )}
       {dialog?.kind === 'fill' && (
