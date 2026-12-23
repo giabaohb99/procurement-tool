@@ -4,6 +4,7 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { Button } from '@/shared/ui/button'
 import { BOM_STATUS_CODE } from '@/shared/constants/statuses'
 import { cn } from '@/shared/utils/cn'
+import { useBomCost } from '../hooks/use-bom-cost'
 import { useBom } from '../hooks/use-boms'
 import type { BomExportScope } from '../hooks/use-bom-lifecycle-handlers'
 import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
@@ -54,6 +55,8 @@ function Body({ bom, mode, onEdit, externalTiming }: { bom: BomDetail; mode: 'ta
   const hasLines = bom.lines.length > 0
   const canSeeViews = can('bom', 'approve')
   const canSeeCost = hasLines && can('bom_cost', 'read')
+  // Giá thành (duoc-CR-876): không có `bom_cost.read` thì không gọi API; tiền từng dòng vào thẳng bảng, phần cộng nằm ngay dưới.
+  const cost = useBomCost(bom.id, { enabled: canSeeCost })
   const sections: BomSection[] = [
     { id: 'bom-sec-info', label: 'Thông tin' },
     ...(hasLines ? [{ id: 'bom-sec-lines', label: 'Dòng thành phần' }] : []),
@@ -88,16 +91,14 @@ function Body({ bom, mode, onEdit, externalTiming }: { bom: BomDetail; mode: 'ta
           {timing && <FormulaViewNotice />}
         </div>
         <div id={inTab ? undefined : 'bom-sec-lines'}>
-          <BomLinesTable lines={bom.lines} output={output} warnedLineNos={warnedLineNos} />
+          <BomLinesTable lines={bom.lines} output={output} warnedLineNos={warnedLineNos} cost={canSeeCost ? cost.data : undefined} />
         </div>
+        {canSeeCost && (
+          <div id={inTab ? undefined : 'bom-sec-cost'}>
+            <BomCostPanel cost={cost.data} error={cost.error} onRetry={() => void cost.refetch()} canEditFees={can('bom_cost', 'write') && bom.status !== BOM_STATUS_CODE.RETIRED} />
+          </div>
+        )}
       </section>
-
-      {/* Giá thành (duoc-CR-876): chỉ người có `bom_cost.read`; không có quyền thì không gọi API. */}
-      {canSeeCost && (
-        <div id={inTab ? undefined : 'bom-sec-cost'}>
-          <BomCostPanel key={bom.id} bomId={bom.id} lines={bom.lines} canEditFees={can('bom_cost', 'write') && bom.status !== BOM_STATUS_CODE.RETIRED} className={inTab ? 'border-t pt-4' : 'rounded-lg border bg-card p-3 sm:p-4'} />
-        </div>
-      )}
 
       {/* Công cụ phụ của bản gom một thẻ, ngăn bằng vạch: bung thử, ai đã xem, lịch sử. */}
       <div className={cn('divide-y overflow-hidden', inTab ? 'border-t' : 'rounded-lg border bg-card')}>

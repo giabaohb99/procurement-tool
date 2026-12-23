@@ -381,7 +381,7 @@ TREE["children"].extend([
             "icon": "coins",
             "summary": "Làm ra một đơn vị thành phẩm tốn bao nhiêu, giá lấy từ đâu, nhập phí gia công ở chỗ nào",
             "content": f"""<h2>Giá thành của một bản định mức</h2>
-<p>Mục <strong>Giá thành</strong> ở trang một bản cho biết làm ra <strong>một đơn vị thành phẩm</strong> tốn bao nhiêu tiền, <strong>chưa VAT</strong>. Bản có quy cách thùng thì hiện thêm tiền một thùng.</p>
+<p>Ở trang một bản, bảng <strong>Dòng thành phần</strong> có cột <strong>Đơn giá</strong> và cột tiền cho một đơn vị thành phẩm. Phần cộng nằm ngay dưới bảng, cho biết làm ra <strong>một đơn vị thành phẩm</strong> tốn bao nhiêu tiền, <strong>chưa VAT</strong>. Bản có quy cách thùng thì hiện thêm tiền một thùng.</p>
 
 <h2>Con số gồm những gì</h2>
 <ul>
@@ -392,20 +392,20 @@ TREE["children"].extend([
 <p>Thứ do khách lo thì không cộng. Thứ do nơi gia công lo cũng không cộng, vì tiền đó nằm trong phí gia công.</p>
 
 <h2>Đơn giá lấy từ đâu</h2>
-<p>Hệ thống lấy báo giá mới nhất, không có thì lấy lần mua gần nhất. Mã chưa mua bao giờ mà có định mức riêng thì tính từ định mức đó. Dưới mỗi dòng ghi rõ nguồn giá và ngày.</p>
+<p>Hệ thống lấy báo giá mới nhất, không có thì lấy lần mua gần nhất. Mã chưa mua bao giờ mà có định mức riêng thì tính từ định mức đó. Dưới mỗi đơn giá ghi rõ ngày, số đơn mua hàng và nhà cung cấp; bấm số đơn để mở đơn. Tài khoản không có quyền xem đơn mua hàng hoặc nhà cung cấp thì không thấy phần đó. Dòng <em>Không tính tiền</em> là thứ khách hoặc nơi gia công lo.</p>
 
 <h2>Thấy chữ Tạm tính</h2>
 <p>Nghĩa là con số chưa đủ. Dòng <em>Chưa gồm</em> cho biết còn thiếu gì: khoản chưa có giá, ruột, hoặc phí gia công. Khoản thiếu giá không được tính là 0 đồng, nên giá thành thật sẽ cao hơn số đang hiện.</p>
 
 <h2>Nhập phí gia công</h2>
 <ol>
-<li>Ở mục <strong>Giá thành</strong>, bấm <strong>Nhập phí</strong> (đã có phí thì là <strong>Sửa phí</strong>).</li>
+<li>Dưới bảng <strong>Dòng thành phần</strong>, cạnh <strong>Phí gia công</strong>, bấm <strong>Nhập phí</strong> (đã có phí thì là <strong>Sửa phí</strong>).</li>
 <li>Gõ tiền cho một đơn vị thành phẩm, chưa VAT. Loại phí nào không có thì để trống.</li>
 <li>Bấm <strong>Lưu</strong>. Tổng tính lại ngay.</li>
 </ol>
 <p>Bản đang hiệu lực vẫn sửa được phí, bản hết hiệu lực thì không. Lập bản sửa thì phí được chép theo.</p>
 
-<h2>Không thấy mục Giá thành</h2>
+<h2>Không thấy đơn giá và giá thành</h2>
 <p>Tài khoản chưa có quyền xem giá thành. Nhờ quản trị cấp ở màn Phân quyền, nhóm <strong>Định mức sản phẩm</strong>, rồi đăng nhập lại. Xem thêm {ref(CR820_QUYEN, "bài quyền")}.</p>""",
         },
         {

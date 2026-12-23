@@ -1204,6 +1204,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-877-gia-theo-dong-dinh-muc | Sản xuất: tiền của từng thành phần nằm ngay trên dòng định mức
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Đơn giá và tiền của từng thành phần nay nằm ngay trong bảng dòng thành phần, không còn liệt kê lại ở một khung riêng. Hai cột tiền có dấu hỏi giải thích giá lấy từ đâu và tính thế nào. Dưới mỗi giá có số đơn mua hàng và nhà cung cấp, bấm số đơn là mở đơn; ai không được xem đơn hay nhà cung cấp thì không thấy. Tổng tiền bao bì và tiền ruột ghi rõ cộng từ mấy dòng, còn thiếu giá mấy dòng. Ngay dưới bảng là chỗ nhập phí gia công và phần cộng ra giá thành một đơn vị, một thùng. Mã, tên và bản được ghim gộp chung một cột để bảng vừa màn hình.
+
+Mã nguồn: cost_source.py, bom-lines-table.tsx, bom-line-price.tsx, bom-cost-panel.tsx, bom-line-card.tsx.
+
 ## duoc-CR-876-gia-thanh-dinh-muc | Sản xuất: hiện giá thành trên trang bản định mức
 - status: xong
 - date: 2026-12-23

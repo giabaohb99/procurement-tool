@@ -20,6 +20,14 @@ export interface BomCostLine {
   price_unit: string
   price_source: BomPriceSource
   price_date: string | null
+  /** `PRICE_SOURCE_TYPE` của lần mua; 0 là không phải giá mua. */
+  price_origin: number
+  /** Đơn mua hàng của giá; 0 khi không có đơn hoặc người xem không mở được đơn đó. */
+  price_doc_id: number
+  price_doc_code: string
+  /** Mã (tên gọi ngắn) và tên đầy đủ nhà cung cấp; trống khi thiếu `supplier.read`. */
+  price_supplier: string
+  price_supplier_name: string
   child_bom_id: number | null
 }
 

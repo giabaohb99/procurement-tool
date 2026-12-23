@@ -1,115 +1,70 @@
-import { Coins } from 'lucide-react'
-import { Link } from 'react-router-dom'
-
 import { extractErrorMessage } from '@/core/api'
 import { Button } from '@/shared/ui/button'
-import { cn } from '@/shared/utils/cn'
+import { HelpHint } from '@/shared/ui/help-hint'
 import { formatMoney } from '@/shared/utils/format-money'
-import { useBomCost } from '../hooks/use-bom-cost'
-import type { BomLine } from '../types/bom'
-import type { BomCost, BomCostLine } from '../types/bom-cost'
-import { describePrice, listCostGaps } from '../utils/bom-cost-text'
+import type { BomCost } from '../types/bom-cost'
+import { describeSubtotal, listCostGaps } from '../utils/bom-cost-text'
 import { BomFeeEditor } from './bom-fee-editor'
 
 interface BomCostPanelProps {
-  bomId: number
-  /** Dòng của bản, để lấy tên thành phần (gói giá thành chỉ có mã). */
-  lines: BomLine[]
+  cost: BomCost | undefined
+  error: unknown
+  onRetry: () => void
   canEditFees: boolean
-  className?: string
 }
 
-function CostLineRow({ line, name }: { line: BomCostLine; name: string }) {
-  const code = line.component_code || line.component_text
+function Subtotal({ label, value, detail, hint }: { label: string; value: string; detail?: string; hint?: string }) {
   return (
-    <li className="flex items-start justify-between gap-4 py-2">
-      <div className="min-w-0 space-y-0.5">
-        <p className="text-sm [overflow-wrap:anywhere]">
-          <span className="font-medium">{code}</span>
-          {name && name !== code && <span className="text-foreground/80"> {name}</span>}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {line.line_role_label}
-          {line.status === 'ok' && ` · ${describePrice(line)}`}
-          {line.note && ` · ${line.note}`}
-          {line.child_bom_id !== null && (
-            <>
-              {' · '}
-              <Link to={`/production/boms/${line.child_bom_id}`} className="text-primary hover:underline">Mở định mức</Link>
-            </>
-          )}
-        </p>
-        {line.status === 'missing' && <p className="text-xs text-warning">{line.reason}</p>}
-      </div>
-      <span className={cn('shrink-0 text-right text-sm tabular-nums', line.status === 'missing' && 'text-warning', line.status === 'excluded' && 'max-w-32 text-xs text-muted-foreground')}>
-        {line.status === 'ok' ? `${formatMoney(line.amount)} đ` : line.status === 'missing' ? 'Chưa có giá' : line.reason.split(',')[0]}
-      </span>
-    </li>
-  )
-}
-
-function Subtotal({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3 text-sm">
-      <dt className="font-medium">{label}</dt>
-      <dd className="font-medium tabular-nums">{value}</dd>
-    </div>
-  )
-}
-
-function CostBody({ cost, lines, canEditFees }: { cost: BomCost; lines: BomLine[]; canEditFees: boolean }) {
-  const gaps = listCostGaps(cost)
-  const names = new Map(lines.map((l) => [l.id, l.component_name ?? '']))
-  return (
-    <div className="grid gap-x-8 gap-y-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="space-y-3 lg:order-2 lg:border-l lg:pl-6">
-        <div>
-          <p className="text-xs text-muted-foreground">{gaps.length > 0 ? 'Tạm tính' : 'Giá thành'} cho 1 {cost.unit_name}, chưa VAT</p>
-          <p className="text-2xl font-semibold tabular-nums">{formatMoney(cost.unit_cost)} đ</p>
-          {cost.carton_qty > 1 && (
-            <p className="text-xs text-muted-foreground">
-              1 thùng {cost.carton_qty} {cost.unit_name}: {formatMoney(Number(cost.unit_cost) * cost.carton_qty)} đ
-            </p>
-          )}
-          {gaps.length > 0 && <p className="mt-1 text-xs text-warning">Chưa gồm: {gaps.join(', ')}.</p>}
-        </div>
-        <dl className="space-y-1.5 border-t pt-3">
-          <Subtotal label="Bao bì, vật tư" value={`${formatMoney(cost.materials)} đ`} />
-          <Subtotal label="Ruột, nguyên liệu" value={cost.has_core ? `${formatMoney(cost.core)} đ` : 'Chưa khai'} />
-        </dl>
-        <div className="border-t pt-2">
-          <BomFeeEditor cost={cost} canEdit={canEditFees} />
-        </div>
-      </div>
-      <ul className="divide-y max-lg:border-t lg:order-1">
-        {cost.lines.map((line) => (
-          <CostLineRow key={line.line_id} line={line} name={names.get(line.line_id) ?? ''} />
-        ))}
-      </ul>
+    <div className="flex items-start justify-between gap-3 text-sm">
+      <dt className="text-foreground/80">
+        <span className="inline-flex items-center gap-1">
+          {label}
+          {hint && <HelpHint label={`Giải thích ${label}`}>{hint}</HelpHint>}
+        </span>
+        {detail && <span className="block text-xs text-muted-foreground">{detail}</span>}
+      </dt>
+      <dd className="shrink-0 tabular-nums">{value}</dd>
     </div>
   )
 }
 
 /**
- * Giá thành cho 1 đơn vị đầu ra của bản (duoc-CR-876): bao bì, vật tư + ruột, nguyên liệu + phí gia công. Dòng thiếu giá nói rõ vì sao và
- * KHÔNG tính là 0; tổng còn thiếu thì ghi *Tạm tính*. Nơi gọi tự gác `bom_cost.read` trước khi gắn khối.
+ * Phần cộng tiền nằm ngay dưới bảng dòng thành phần (duoc-CR-876, làm lại ở duoc-CR-877): trái là phí gia công nhập tại chỗ, phải là tổng.
+ * Tiền từng dòng nằm ở cột của bảng, không liệt kê lại ở đây. Khoản thiếu giá KHÔNG tính là 0; tổng còn thiếu thì ghi *Tạm tính*.
  */
-export function BomCostPanel({ bomId, lines, canEditFees, className }: BomCostPanelProps) {
-  const { data, isLoading, error, refetch } = useBomCost(bomId)
+export function BomCostPanel({ cost, error, onRetry, canEditFees }: BomCostPanelProps) {
+  if (error) {
+    return (
+      <p className="py-2 text-sm text-destructive">
+        {extractErrorMessage(error)}{' '}
+        <Button type="button" variant="link" size="sm" onClick={onRetry}>Thử lại</Button>
+      </p>
+    )
+  }
+  if (!cost) return <p className="py-2 text-sm text-muted-foreground">Đang tính giá thành…</p>
+  const gaps = listCostGaps(cost)
   return (
-    <section className={cn('space-y-3', className)}>
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <Coins className="size-4 text-foreground/60" aria-hidden />
-        Giá thành
-      </h3>
-      {isLoading && <p className="py-4 text-center text-sm text-muted-foreground">Đang tính giá thành…</p>}
-      {error && (
-        <p className="py-4 text-center text-sm text-destructive">
-          {extractErrorMessage(error)}{' '}
-          <Button type="button" variant="link" size="sm" onClick={() => void refetch()}>Thử lại</Button>
+    <div className="flex flex-col gap-x-12 gap-y-4 md:flex-row md:justify-end">
+      <div className="md:w-72">
+        <BomFeeEditor cost={cost} canEdit={canEditFees} />
+      </div>
+      <div className="space-y-2 max-md:border-t max-md:pt-3 md:w-80">
+        <dl className="space-y-1.5">
+          <Subtotal label="Bao bì, vật tư" value={`${formatMoney(cost.materials)} đ`} detail={describeSubtotal(cost, 'materials')} hint={`Cộng cột Tiền / ${cost.unit_name} của các dòng chai, nắp, nhãn, thùng, hộp và vật tư khác ở bảng trên. Dòng thiếu giá chưa được cộng.`} />
+          <Subtotal label="Ruột, nguyên liệu" value={cost.has_core ? `${formatMoney(cost.core)} đ` : 'Chưa khai'} detail={describeSubtotal(cost, 'core')} hint={`Cộng cột Tiền / ${cost.unit_name} của các dòng ruột, nguyên liệu và phụ gia ở bảng trên. Dòng thiếu giá chưa được cộng.`} />
+          <Subtotal label="Phí gia công" value={cost.has_fee ? `${formatMoney(cost.fees_total)} đ` : 'Chưa nhập'} />
+        </dl>
+        <div className="flex items-baseline justify-between gap-3 border-t pt-2">
+          <span className="text-sm font-semibold">{gaps.length > 0 ? 'Tạm tính' : 'Giá thành'} 1 {cost.unit_name}</span>
+          <span className="text-xl font-semibold tabular-nums">{formatMoney(cost.unit_cost)} đ</span>
+        </div>
+        {cost.carton_qty > 1 && (
+          <Subtotal label={`1 thùng ${cost.carton_qty} ${cost.unit_name}`} value={`${formatMoney(Number(cost.unit_cost) * cost.carton_qty)} đ`} />
+        )}
+        <p className="text-xs text-muted-foreground">
+          Chưa VAT.{gaps.length > 0 && <span className="text-warning"> Chưa gồm: {gaps.join(', ')}.</span>}
         </p>
-      )}
-      {data && <CostBody cost={data} lines={lines} canEditFees={canEditFees} />}
-    </section>
+      </div>
+    </div>
   )
 }

@@ -8,7 +8,7 @@ from app.core.product_codes import UnitCategory
 from app.modules.product_price.price_state_service import PriceState
 
 from .cost_types import (CHILD_BOM, CORE_ROLES, EXCLUDED, FEE_ROLES, MISSING, OK, ONE, PURCHASE, QUOTE, BomCost, CostFee, CostLine,
-                         UnitPrice)
+                         UnitPrice, record_source)
 from .explode import _line_amount, _Node, _tier_lines
 from .explode_types import MAX_DEPTH, MAX_NODES_PER_TIER
 from .pick import BomRow, load_bom_rows, select_bom
@@ -130,6 +130,8 @@ class CostCalculator:
                 continue
             out.status, out.amount, out.note = OK, cost, note
             out.price, out.price_unit, out.price_source, out.price_date = price.value, price.unit_name, price.source, price.day
+            if price.point is not None:
+                record_source(out, price.point)
             if price.source == CHILD_BOM:
                 out.child_bom_id = child.id
             return out
@@ -145,9 +147,9 @@ class CostCalculator:
             unit_name = (state.p1.unit if state.p1 and state.p1.unit else state.unit) or ""
             unit = self.unit_by_name.get(unit_name.strip().casefold())
             if state.quote is not None:
-                yield UnitPrice(state.new, unit, unit_name, QUOTE, state.quote.valid_from)
+                yield UnitPrice(state.new, unit, unit_name, QUOTE, state.quote.valid_from, state.quote)
             else:
-                yield UnitPrice(state.new, unit, unit_name, PURCHASE, state.p1.date)
+                yield UnitPrice(state.new, unit, unit_name, PURCHASE, state.p1.date, state.p1)
         if child is not None:
             cost = self.cost_of(child.id)
             if cost is None:

@@ -4,11 +4,12 @@ import { queryKeys } from '@/shared/constants/query-keys'
 import { bomApi } from '../api/bom-api'
 import type { BomFeeItem } from '../types/bom-cost'
 
-/** Giá thành một bản (duoc-CR-876). Chỉ gắn khối này khi có `bom_cost.read`, nên người thiếu quyền không ăn 403. */
-export function useBomCost(bomId: number) {
+/** Giá thành một bản (duoc-CR-876). Nơi gọi truyền `enabled` theo `bom_cost.read`, nên người thiếu quyền không ăn 403. */
+export function useBomCost(bomId: number, { enabled }: { enabled: boolean }) {
   return useQuery({
     queryKey: queryKeys.production.bomCost(bomId),
     queryFn: () => bomApi.cost(bomId),
+    enabled,
     refetchOnWindowFocus: false,
   })
 }

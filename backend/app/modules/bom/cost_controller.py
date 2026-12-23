@@ -10,6 +10,7 @@ from app.modules.product_price.model import ProductPriceLedger
 
 from .common import NOT_FOUND
 from .cost_service import compute_bom_cost
+from .cost_source import attach_price_sources
 from .cost_types import serialize_cost
 from .fee_service import save_fees
 from .formula_view_log import log_lines_views
@@ -29,11 +30,13 @@ def _ensure_bom_readable(db: Session, user, bom_id: int) -> None:
 
 
 def _build_cost(db: Session, user, bom_id: int) -> dict:
-    scope = scope_condition(ProductPriceLedger, ENTITY, user, get_perm_profile(db, user), "read")
+    profile = get_perm_profile(db, user)
+    scope = scope_condition(ProductPriceLedger, ENTITY, user, profile, "read")
     try:
         cost, row, unit_name = compute_bom_cost(db, bom_id, scope_cond=scope)
     except BomExplodeError as exc:
         raise HTTPException(400, str(exc)) from None
+    attach_price_sources(db, user, profile, cost)
     return serialize_cost(cost, row, unit_name)
 
 

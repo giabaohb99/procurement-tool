@@ -60,7 +60,6 @@ export function BomFeeEditor({ cost, canEdit }: { cost: BomCost; canEdit: boolea
             </Button>
           )}
         </div>
-        {cost.has_fee && !draft && <span className="text-sm font-medium tabular-nums">{formatMoney(cost.fees_total)} đ</span>}
       </div>
       {cost.fees.map((fee) => (
         <div key={fee.fee_role} className="flex min-h-6 items-center justify-between gap-3 text-[13px]">

@@ -10,6 +10,8 @@ from app.modules.bom import lifecycle_service as ls
 from app.modules.bom.cost_service import compute_bom_cost
 from app.modules.bom.model import BomFee
 from app.modules.product_price.model import ProductPriceLedger, ProductPriceQuote
+from app.modules.purchase_order.model import PurchaseOrder
+from app.modules.supplier.model import Supplier
 from san_pham_p4_api_cr814 import (CONTAINER, INTERMEDIATE, RAW, USER, add_units, bom_client, build_sample, client_as, data,  # noqa: F401
                                    detail_msg, fk_db, line, make_bom, make_products, no_sync)
 from san_pham_p4_factory_cr814 import CAP, CARTON, CLIENT, FEE, LABEL, PROCESSOR
@@ -180,6 +182,31 @@ def test_cost_needs_both_permissions(base, world, client_as):  # noqa: F811
     assert viewer.get(f"{url}/cost").status_code == 200 and viewer.get("/api/boms/999999/cost").status_code == 404
     assert viewer.put(f"{url}/fees", json={"items": [{"fee_role": 11, "amount": 1}]}).status_code == 403
     assert "bom_cost" not in str(viewer.get(url).json()) and "fees" not in data(viewer.get(url))
+
+
+def test_price_source_shows_order_and_supplier_only_with_permission(base, world, client_as):  # noqa: F811
+    """Số đơn chỉ hiện với người mở được đơn đó, nhà cung cấp chỉ hiện khi có `supplier.read` (duoc-CR-877)."""
+    db = base.db
+    db.add_all([PurchaseOrder(id=502, code="PO00502", company_id=1, supplier_code="TD"), Supplier(code="TD", name="Tân Đức")])
+    db.add(ProductPriceLedger(product_code=base.p.cht.code, price=Decimal(1690), unit="Cái", price_date=date(2026, 10, 1), source_type=2,
+                              line_stage=1, company_id=1, source_id=next(SOURCE_IDS), doc_id=502, supplier_code="TD"))
+    db.commit()
+    bom = make_bom(db, base.p.hh, [line(base.p.cht, "1", base.u.cai, CONTAINER)], base_unit=base.u.chai)
+
+    def login(key, *extra):
+        return bom_client(world, client_as, key=key, extra=(("bom_cost", ("read",)), *extra))
+
+    def source(client):
+        ln = data(client.get(f"/api/boms/{bom.id}/cost"))["lines"][0]
+        assert ln["price"] == "1690" and ln["price_origin"] == 2
+        return ln["price_doc_id"], ln["price_doc_code"], ln["price_supplier"], ln["price_supplier_name"]
+
+    assert source(login("a1")) == (0, "", "", "")
+    assert source(login("a2", ("purchase_order", ("read",)))) == (502, "PO00502", "", "")
+    assert source(login("a3", ("supplier", ("read",)))) == (0, "", "TD", "Tân Đức")
+    db.get(PurchaseOrder, 502).is_deleted = True
+    db.commit()
+    assert source(client_as(world.actor("a2")))[:2] == (0, "")
 
 
 def test_scope_condition_limits_ledger_rows(base):

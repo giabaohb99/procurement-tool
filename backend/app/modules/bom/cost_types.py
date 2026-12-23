@@ -5,6 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.core import bom_codes as bc
+from app.modules.product_price.price_state_service import PricePoint, QuotePoint
 
 from .pick import BomRow
 from .quantity_math import UnitInfo, precise_context
@@ -33,6 +34,11 @@ class CostLine:
     price_unit: str = ""
     price_source: str = ""
     price_date: date | None = None
+    price_origin: int = 0                 # PriceSourceType của lần mua (0: không phải giá mua)
+    price_doc_id: int = 0                 # đơn mua hàng của giá; `cost_source.py` xóa về 0 khi người xem không được mở đơn đó
+    price_doc_code: str = ""
+    price_supplier: str = ""              # mã nhà cung cấp (tên gọi ngắn); trống khi thiếu `supplier.read`
+    price_supplier_name: str = ""
     child_bom_id: int | None = None
 
 
@@ -66,6 +72,14 @@ class UnitPrice:
     unit_name: str
     source: str
     day: date | None = None
+    point: PricePoint | QuotePoint | None = None    # lần mua / báo giá cho ra giá này
+
+
+def record_source(line: CostLine, point: PricePoint | QuotePoint) -> None:
+    """Chép lần mua (hoặc báo giá) vào dòng để người xem biết giá thuộc đơn nào, của ai. Báo giá không có đơn."""
+    line.price_supplier = point.supplier_code or ""
+    if isinstance(point, PricePoint):
+        line.price_origin, line.price_doc_id, line.price_supplier_name = point.source_type, point.doc_id or 0, point.supplier_name or ""
 
 
 def _money(value: Decimal | None) -> str | None:
