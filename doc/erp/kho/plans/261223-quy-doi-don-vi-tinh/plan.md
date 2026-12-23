@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.1 (thiết kế thử, chờ chủ dự án duyệt; chưa có người rà độc lập) |
+| Bản | 0.2 (23/12: theo ý chủ dự án, thủ kho chọn quy cách lúc nhận hàng; bỏ bảng quy đổi theo mã; đang giao rà độc lập) |
 | Ngày | 23/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp |
@@ -14,7 +14,7 @@
 ## 1. Mục đích
 
 - Đặt mua theo đơn vị này, nhận theo đơn vị khác, tồn kho luôn ra đúng một đơn vị.
-- Khai hệ số **một lần** cho mỗi mã, lần sau máy tự điền, người nhập sửa được.
+- **Không phải nhập liệu trước** cho từng mã: thủ kho chọn quy cách lúc nhận hàng, máy tự nhân, số ra sửa được.
 - Số *ĐMH đang về* và *Cần đặt thêm* tính theo đơn vị tồn, không cộng thùng với cái.
 - Thiếu hệ số thì không chặn đặt mua, chỉ nói rõ là chưa quy đổi.
 
@@ -24,13 +24,18 @@
 |---|---|---|
 | Danh mục Đơn vị | Hệ số chung của đơn vị đo lường: 1 Kg = 1.000 Gram, Tấn; Lít, ML; m, cm, mm | **Không**. Chỉ tính chất sản phẩm và định mức dùng |
 | Sản phẩm, thẻ Mã nhà cung cấp | Đơn vị bên họ và hệ số ra đơn vị tồn, theo từng nhà cung cấp | **Không** |
-| Định mức | Quy cách thùng, quy cách hộp của thành phẩm | Không, và không cần: đó là số để sản xuất |
+| **Thu mua, Giá nguyên liệu, Định mức bao bì** | Quy cách thùng (chai / thùng) của 999 thành phẩm: 40 (850 mã), 20 (106), 30 (30), 50 (7), 100 (6) | Không |
+| Sản xuất, Định mức | Quy cách thùng, quy cách hộp của thành phẩm; chưa có bản nào trên dev và prod | Không |
 | Hộp Ghi lần nhận | Thủ kho gõ hệ số khi hai đơn vị khác nhau, máy nhớ lần trước | Có, nhưng Kg và Gram cũng bắt gõ tay |
 | Dòng phiếu kho, *Nhập theo đơn vị khác* | Chọn đơn vị, gõ số và hệ số | Có, hệ số gõ tay |
 | **Sản phẩm: mã này 1 thùng bằng bao nhiêu cái** | **Chưa có** | |
 
-Bảng quy đổi theo mã đã vẽ ngày 07/12 (`tab_product_unit`), ngày 10/12 bỏ vì quy cách thùng của thành phẩm chuyển sang định
-mức. Vật tư, nguyên liệu mua về không có định mức nên vẫn thiếu chỗ khai. Bản này đưa bảng đó trở lại, dùng cho mua và kho.
+Quy cách ở *Định mức bao bì* chưa dùng thẳng để nhận hàng mua được, vì hai lý do:
+
+- Nó khai cho **thành phẩm** (HH0418, HH0419...). 1.000 mã đó chưa có mã nào nằm trong danh mục Sản phẩm (đọc dev và prod 23/12/2026).
+- Thứ Thu mua đặt về là chai, nắp, nhãn, thùng rỗng, nguyên liệu; các mã này chưa khai quy cách ở đâu cả.
+
+Vì vậy lấy các con số quy cách đó làm **danh sách gợi ý**, không khai theo từng mã.
 
 Số liệu đọc trên prod ngày 23/12/2026:
 
@@ -68,9 +73,9 @@ dính; khi demo **không dùng đơn thật có lần giao ghi Kiện hoặc Chu
 
 | ERPNext | Bản này |
 |---|---|
-| Mỗi mặt hàng có bảng đơn vị kèm hệ số ra đơn vị tồn | Lấy: bảng quy đổi trên Sản phẩm |
+| Mỗi mặt hàng có bảng đơn vị kèm hệ số ra đơn vị tồn | Không lấy: phải nhập liệu cho hàng nghìn mã. Thay bằng chọn quy cách lúc nhận |
 | Bảng hệ số chung cho đơn vị đo lường | Đã có ở Danh mục Đơn vị, chỉ cần dùng |
-| Dòng chứng từ giữ số, hệ số, số theo đơn vị tồn; đổi hệ số trên mặt hàng không đổi chứng từ cũ | Lấy: dòng ĐMH giữ thêm hệ số; dòng phiếu kho đã giữ đủ |
+| Dòng chứng từ giữ số, hệ số, số theo đơn vị tồn; đổi hệ số trên mặt hàng không đổi chứng từ cũ | Lấy: dòng phiếu kho đã giữ đủ, không cần thêm cột |
 | Sổ kho và số đang đặt đều theo đơn vị tồn | Lấy |
 | Đơn vị mặc định khi mua, khi bán | Để sau |
 | Nhận hàng chọn đơn vị khác đơn vị trên đơn | Lấy |
@@ -85,107 +90,99 @@ dính; khi demo **không dùng đơn thật có lần giao ghi Kiện hoặc Chu
 | SL gửi của lần giao | Đơn vị vận chuyển, chỉ để tính cước và để xem |
 | Tồn, sổ kho, ĐMH đang về, Cần đặt thêm, mức tối thiểu | Đơn vị tồn của mã |
 
-### 5.2. Bảng quy đổi theo mã: `tab_product_unit`
+### 5.2. Ô chọn quy cách ở hộp Ghi lần nhận
 
-| Cột | Kiểu | Ghi chú |
+Ví dụ đặt 480 Chai, xe chở tới 10 thùng, mỗi thùng 24 chai:
+
+| Bước | Thủ kho làm | Màn hình |
 |---|---|---|
-| product_id | BIGINT, khóa ngoài `tab_product` | |
-| unit_id | BIGINT, khóa ngoài `tab_unit` | Khác đơn vị tồn của mã |
-| factor | DECIMAL(18,6) | 1 đơn vị này bằng bao nhiêu đơn vị tồn, lớn hơn 0 |
-| cột người tạo, người sửa | | Như mọi bảng |
+| 1 | Gõ 10, chọn đơn vị **Thùng** | Ô *Quy cách* hiện ra, chỉ còn các quy cách của Thùng |
+| 2 | Chọn **1 Thùng = 24 Chai** | Ô *Số vào kho* tự điền 240 Chai |
+| 3 | Thùng cuối thiếu 2 chai: sửa 240 thành 238 | Ghi rõ *lệch 2 so với 10 × 24* |
+| 4 | Xác nhận | Kho cộng 238 Chai, đơn còn 242 Chai |
 
-Khóa duy nhất `(product_id, unit_id)`. Đơn vị cùng nhóm đo lường với đơn vị tồn (Kg và Gram) không cho khai ở đây vì đã có hệ số
-chung. Mã chưa có tồn mà đổi đơn vị tồn thì máy báo và xóa các dòng quy đổi cũ, vì hệ số cũ không còn nghĩa; mã đã có tồn thì vẫn
-bị chặn đổi như hiện nay.
+- Đơn vị mặc định là đơn vị của dòng ĐMH. Nhận đúng đơn vị đó và trùng đơn vị tồn thì ô *Quy cách* không hiện, làm như cũ.
+- Ô *Quy cách* gõ tìm được. Chưa có quy cách cần dùng thì gõ số, ví dụ 36, chọn *Dùng 1 Thùng = 36 Chai*. Lần sau số này tự có trong
+  danh sách, không cần quyền sửa sản phẩm.
+- Đổi số thùng hay quy cách sau khi đã sửa tay thì máy tính lại số vào kho; số sửa tay không giữ lại.
+- Kg với Gram, Lít với ML: máy tự đổi theo hệ số chung, không hỏi quy cách.
+- Lần giao ghi *3 Kiện* chỉ hiện để đối chiếu với xe, không điền vào ô số lượng. Ô số lượng điền sẵn phần còn lại của dòng.
+- Lô và seri chia theo **số vào kho** (đơn vị tồn) khi có chọn quy cách, vì số này sửa tay được.
 
-### 5.3. Một hàm tìm hệ số, mọi nơi gọi chung
+Phiếu kho lập tay, mục *Nhập theo đơn vị khác*, dùng cùng ô *Quy cách* này thay cho ô hệ số gõ tay.
 
-`find_factor(mã, đơn vị, nhà cung cấp)`, dừng ở dòng đầu tiên có:
+### 5.3. Danh sách quy cách lấy từ đâu
 
-| Thứ tự | Nguồn | Ví dụ |
+Không có bảng riêng. Lọc theo đơn vị vừa chọn, xếp theo thứ tự:
+
+| Thứ tự | Nguồn | Ghi chú |
 |---|---|---|
-| 1 | Trùng đơn vị tồn | Cái, hệ số 1 |
-| 2 | Cặp mã nhà cung cấp **đã duyệt**, cùng đơn vị, ưu tiên dòng mặc định | Nhà cung cấp B: 1 Thùng = 30 Cái |
-| 3 | Bảng quy đổi của mã | 1 Thùng = 24 Cái |
-| 4 | Hệ số chung của đơn vị đo lường | 1 Kg = 1.000 Gram |
-| 5 | Hệ số lần nhận trước | Chỉ gợi ý, người nhận xem lại |
-| | Không có | Trả *chưa quy đổi*, không tự coi là 1 |
+| 1 | Quy cách đã dùng cho **chính mã này**, lần gần nhất trước | Chọn sẵn quy cách lần trước |
+| 2 | Quy cách đã dùng cho mã khác có cùng đơn vị tồn, dùng nhiều trước | Chỉ tính phiếu đã xác nhận, để số gõ nhầm rồi bỏ không vào danh sách |
+| 3 | Với đơn vị Thùng: các số đang có ở *Định mức bao bì* (40, 20, 30, 50, 100) | Để ngày đầu danh sách không trống |
 
-### 5.4. Dòng ĐMH thêm một cột `stock_factor`
+### 5.4. Lưu gì
 
-DECIMAL(18,6), trống được, chỉ thêm cột nên không đụng dữ liệu cũ.
+Dòng phiếu kho đã đủ cột: đơn vị giao dịch (Thùng), số theo đơn vị giao dịch (10), hệ số (24), số theo đơn vị tồn (238). Hiện máy chủ
+luôn tính lại số tồn bằng 10 × 24, nên phải sửa để **giữ số thủ kho đã chỉnh**: gửi kèm số tồn thì lấy số đó, không gửi thì tự nhân.
+Mọi chỗ đang ngầm coi hai số luôn khớp phải rà lại (lưu nháp, *Thực xuất*, hủy phiếu, tách và gộp lô, sửa số nhận, sửa giá).
 
-- Chọn mã và đơn vị thì máy điền theo 5.3. Dưới ô số lượng hiện *= 240 Cái*.
-- Không tìm ra thì hiện ô *1 Thùng = ? Cái*, **không bắt buộc**.
-- Người mua sửa được hệ số của riêng đơn đó. Sửa bảng của mã về sau không đổi đơn cũ.
-- Đơn cũ để trống: lúc đọc thì tìm theo 5.3.
-- Đơn giá, thành tiền, công nợ giữ nguyên theo đơn vị đặt.
+### 5.5. Ghi số nhận về đơn
 
-### 5.5. Nhận hàng: chọn được đơn vị
-
-Ô *Số lượng* có thêm ô chọn đơn vị. Mặc định là đơn vị của dòng ĐMH; chọn được đơn vị tồn, đơn vị đã khai cho mã, hoặc đơn vị khác.
-
-Ví dụ đặt 480 Cái, xe chở tới 10 thùng, mỗi thùng 24 cái:
-
-| Ô | Giá trị |
+| Dòng ĐMH tính theo | Đơn ghi đã nhận |
 |---|---|
-| Số lượng | 10, chọn Thùng |
-| Hệ số (máy điền, sửa được) | 1 Thùng = 24 Cái |
-| Dòng chữ dưới ô | Vào kho 240 Cái. Đơn còn 240 Cái |
+| Đơn vị tồn (đặt 480 Chai) | Số vào kho: 238 Chai |
+| Đúng đơn vị vừa nhận (đặt 20 Thùng, nhận 10 Thùng) | Số vừa đếm: 10 Thùng, kho vẫn 238 Chai |
+| Đơn vị đo lường khác (đặt 5 Kg, tồn Gram) | Đổi theo hệ số chung |
+| Đơn vị đóng gói khác (đặt 20 Thùng, nhận theo Chai) | Chia theo quy cách vừa chọn cho đơn vị của đơn; phần còn lại không quá 0,001 coi là đủ |
 
-Lần đầu mã chưa có hệ số thì người nhận gõ một lần, máy **lưu luôn vào bảng quy đổi của mã** và ghi nhật ký. Mã đã có hệ số mà lần
-này gõ khác (thùng này 20 cái) thì chỉ áp cho lần nhận này, không sửa bảng của mã. Lô và seri chia theo đơn vị đang chọn như hiện nay.
+Tiền và công nợ tính theo số nhận trên đơn như đang làm, không đổi.
 
-Lần giao ghi *3 Kiện* thì chỉ hiện để đối chiếu với xe, không điền sẵn vào ô số lượng. Ô số lượng điền sẵn phần còn lại của dòng.
+### 5.6. ĐMH đang về và Cần đặt thêm
 
-### 5.6. Ghi số nhận về đơn
-
-Số nhận đổi về đơn vị của dòng: `số theo đơn vị tồn ÷ hệ số của dòng ĐMH`, ba số lẻ. Đặt 20 Thùng (24 cái) mà nhận 100 Cái thì
-đơn ghi 4,167 Thùng. Phần còn lại không quá 0,001 thì coi là nhận đủ, tránh treo đơn vì số lẻ. Sổ kho luôn ghi đúng 100 Cái.
-Chưa có hệ số của dòng thì dùng 5.3; vẫn không có thì hộp nhận hàng hỏi.
-
-### 5.7. ĐMH đang về và Cần đặt thêm
-
-- Mỗi dòng nhân hệ số rồi mới cộng: còn 10 Thùng thành 240 Cái.
-- Dòng chưa có hệ số thì **không cộng, không trừ vào Cần đặt thêm**, ghi riêng bên dưới: *và 10 Thùng chưa quy đổi*. Bấm vào mở đơn
-  để điền hệ số.
-- Bảng *Đơn mua hàng có mã này* hiện cả hai: *10 Thùng (240 Cái)*.
+- Dòng đặt theo đơn vị tồn: cộng thẳng (892 trên 1.118 dòng trên prod đặt theo Cái).
+- Đặt theo Kg, Gram: nhân hệ số chung.
+- Đặt theo Thùng, Cuộn, Hộp: nhân quy cách lần nhận trước của **chính mã đó**. Chưa từng nhận thì không cộng, không trừ vào *Cần đặt
+  thêm*, ghi riêng *và 10 Thùng chưa quy đổi*. Vẫn đặt hàng được bình thường.
 - Chia phần còn về theo kho: SL gửi chỉ dùng khi đơn vị vận chuyển trùng đơn vị dòng. Khác đơn vị thì lần giao đó nhận hết phần còn
   lại sau khi trừ các lần giao tính được; nhiều lần giao như vậy thì thuộc kho của lần giao đầu tiên chưa nhận gì.
 
 ### 5.8. Ngoài phạm vi
 
-Đơn vị mặc định khi mua, khi bán; mã vạch theo thùng; so giá mua giữa các đơn vị; tự chép quy cách thùng từ định mức; xem tồn cùng lúc
+Bảng quy đổi khai trước theo mã; cột hệ số trên dòng ĐMH; đơn vị mặc định khi mua, khi bán; mã vạch theo thùng; so giá mua giữa các đơn vị; xem tồn cùng lúc
 hai đơn vị.
 
 ## 6. Ví dụ để nghiệm thu
 
 | # | Ca | Phải ra |
 |---|---|---|
-| 1 | Đặt 5 Kg, mã tồn theo Gram, chưa khai gì | Đang về 5.000 Gram; nhận 5 Kg vào kho 5.000 Gram, không hỏi hệ số |
-| 2 | Đặt 480 Cái, nhận 10 Thùng, mã khai 1 Thùng = 24 | Kho cộng 240 Cái, đơn còn 240 Cái |
-| 3 | Đặt 10 Thùng, mã tồn theo Cái, chưa khai | Đang về ghi *và 10 Thùng chưa quy đổi*; Cần đặt thêm không trừ |
-| 4 | Ca 3, thủ kho nhận 4 Thùng và gõ 24 | Kho cộng 96 Cái; mã có dòng 1 Thùng = 24; đang về thành 144 Cái |
-| 5 | Đặt 300 Cái, lần giao ghi 3 Kiện | Hộp hỏi theo Cái, điền sẵn 300; nhận 300 thì đơn đủ |
-| 6 | Đặt 20 Thùng (24), nhận 100 Cái rồi 380 Cái | Đơn ghi 4,167 rồi đủ 20 Thùng; kho 480 Cái |
-| 7 | Bảng của mã sửa từ 24 thành 20 | Đơn và phiếu cũ giữ 24, đơn mới lấy 20 |
-| 8 | Hủy phiếu nhận của ca 2 | Kho trừ 240 Cái, đơn trở lại còn 480 Cái |
-| 9 | Dòng 2.000 Cái kho A, lần giao 12 Kiện về kho B, chưa nhận | Còn về 2.000 Cái ở kho B, 0 ở kho A |
+| 1 | Đặt 5 Kg, mã tồn theo Gram | Đang về 5.000 Gram; nhận 5 Kg vào kho 5.000 Gram, không hỏi quy cách |
+| 2 | Đặt 480 Chai, nhận 10 Thùng, chọn 24 | Kho cộng 240 Chai, đơn còn 240 Chai |
+| 3 | Ca 2 nhưng sửa 240 thành 238 | Kho cộng 238, đơn còn 242; mở lại phiếu vẫn thấy 10 Thùng, quy cách 24, số 238 |
+| 4 | Nhận lần hai cùng mã, chọn Thùng | Quy cách 24 chọn sẵn |
+| 5 | Chọn Thùng, gõ quy cách mới 36 | Dùng được ngay; xác nhận xong, mã khác chọn Thùng cũng thấy 36 |
+| 6 | Chọn Cuộn | Không thấy quy cách của Thùng |
+| 7 | Đặt 300 Cái, lần giao ghi 3 Kiện | Hộp hỏi theo Cái, điền sẵn 300; nhận 300 thì đơn đủ |
+| 8 | Đặt 20 Thùng, nhận 10 Thùng quy cách 24, sửa còn 238 Chai | Đơn đã nhận 10 Thùng, kho cộng 238 Chai |
+| 9 | Đặt 10 Thùng, mã chưa từng nhận | Đang về ghi *và 10 Thùng chưa quy đổi*; đặt hàng không bị chặn |
+| 10 | Hủy phiếu nhận của ca 3 | Kho trừ đúng 238, đơn trở lại còn 480 Chai |
+| 11 | Dòng 2.000 Cái kho A, lần giao 12 Kiện về kho B, chưa nhận | Còn về 2.000 Cái ở kho B, 0 ở kho A |
 
 ## 7. Chia đợt
 
-| Đợt | Làm gì | Đụng dữ liệu | Khu |
-|---|---|---|---|
-| 1 | Sửa mục 3; hàm 5.3 với nguồn 1, 2, 4, 5; mục 5.6, 5.7 | Không thêm bảng, cột | Kho, nhận hàng |
-| 2 | Bảng `tab_product_unit`, khối *Đơn vị quy đổi* trên màn Sản phẩm; cột `stock_factor` và chữ *= 240 Cái* trên dòng ĐMH; ô chọn đơn vị ở hộp nhận hàng; dòng phiếu kho tự điền hệ số | Một bảng, một cột (chỉ thêm) | Sản phẩm, đơn mua, Kho |
-
-Đợt 1 hết lỗi Kiện, Chuyến và ca Kg, Gram. Đợt 2 cho ca Thùng, Cuộn, Hộp. Trước khi lập trình mỗi đợt: một người khác rà bản này so
-với mã nguồn. Đợt 1 phải tìm các lần nhận trên dev đã ghi theo đơn vị vận chuyển để sửa dữ liệu thử.
-
-## 8. Cần chủ dự án chốt
-
-| # | Câu hỏi | Đề nghị |
+| Đợt | Làm gì | Đụng dữ liệu |
 |---|---|---|
-| 1 | Đưa lại bảng quy đổi theo mã trên Sản phẩm (ngày 10/12 đã bỏ), dùng cho mua và kho; quy cách thùng của thành phẩm vẫn ở định mức | Đồng ý |
-| 2 | Thủ kho gõ hệ số lần đầu thì máy lưu luôn cho mã; sửa số đã khai thì phải có quyền sửa sản phẩm | Đồng ý |
-| 3 | Dòng đơn mua thiếu hệ số vẫn đặt được, chỉ hiện *chưa quy đổi* | Đồng ý |
+| 1 | Sửa lỗi mục 3; tự đổi Kg và Gram; mục 5.6 | Không |
+| 2 | Ô *Quy cách* và số vào kho sửa được, ở hộp Ghi lần nhận và phiếu kho lập tay (mục 5.2 đến 5.5) | Không thêm bảng, cột |
+
+Trước khi lập trình: một người khác rà bản này so với mã nguồn. Đợt 1 phải tìm các lần nhận trên dev đã ghi theo đơn vị vận chuyển
+để sửa dữ liệu thử.
+
+## 8. Đã chốt
+
+| Ngày | Điều chốt | Nguồn |
+|---|---|---|
+| 23/12/2026 | Không khai hệ số trước cho từng mã. Thủ kho gõ số thùng, chọn quy cách trong danh sách lọc theo đơn vị, máy tự nhân; số ra sửa được | Chủ dự án |
+
+Bản 0.1 đề nghị bảng quy đổi theo mã (`tab_product_unit`) và cột hệ số trên dòng ĐMH: **bỏ**. Khi nào thành phẩm vào danh mục Sản phẩm
+thì xét nối quy cách của *Định mức bao bì* theo đúng mã.
