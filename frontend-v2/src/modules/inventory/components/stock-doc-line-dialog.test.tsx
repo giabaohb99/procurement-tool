@@ -140,9 +140,45 @@ describe('StockDocLineDialog, entering in another unit', () => {
     expect(screen.getByRole('button', { name: 'Nhập theo đơn vị khác' })).toBeInTheDocument()
   })
 
+  //  Quy đổi đơn vị đợt 2: số vào kho của dòng nhập theo Thùng sửa tay được, hiện câu lệch và nút Tính lại.
+  it('lets the stock quantity of a carton line be fixed by hand, with the gap and a way to recompute', () => {
+    const boxed = { ...line, unit_name: 'Chai', qty: 240, entry_unit_id: 3, entry_unit_name: 'Thùng', entry_qty: 10, entry_factor: 24 }
+    const props = renderDialog({ line: boxed })
+    const qty = screen.getByRole('textbox', { name: 'Số thực dòng 1' })
+    expect(qty).toHaveValue('240')
+    fireEvent.change(qty, { target: { value: '238' } })
+    fireEvent.blur(qty)
+    expect(props.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ qty: 238, qty_overridden: true }))
+  })
+
+  it('shows the gap on a hand-fixed carton line and recomputes on Tính lại', () => {
+    const fixed = { ...line, unit_name: 'Chai', qty: 238, qty_overridden: true, entry_unit_id: 3, entry_unit_name: 'Thùng', entry_qty: 10, entry_factor: 24 }
+    const props = renderDialog({ line: fixed })
+    expect(screen.getByText('Đã sửa tay: lệch -2 so với 10 × 24 = 240')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Tính lại dòng 1' }))
+    expect(props.onChange).toHaveBeenLastCalledWith(expect.objectContaining({ qty_overridden: false }))
+  })
+
+  it('shows the server shortage text on a posted carton line', () => {
+    const posted = {
+      ...line,
+      unit_name: 'Chai',
+      qty: 238,
+      qty_overridden: true,
+      entry_unit_id: 3,
+      entry_unit_name: 'Thùng',
+      entry_qty: 10,
+      entry_factor: 24,
+      pack_diff_text: 'Thiếu 2 Chai so với 10 Thùng × 24',
+    }
+    renderDialog({ line: posted, editable: false })
+    expect(screen.getByText('Thiếu 2 Chai so với 10 Thùng × 24')).toBeInTheDocument()
+    expect(screen.getByText('1 Thùng = 24 Chai')).toBeInTheDocument()
+  })
+
   it('hard fields carry a hover explanation with a number example', () => {
     renderDialog({ line })
-    for (const field of ['Đơn vị giao dịch', 'Số theo đơn vị giao dịch', 'Hệ số', 'Số thùng', 'Quy cách thùng']) {
+    for (const field of ['Đơn vị giao dịch', 'Số theo đơn vị giao dịch', 'Quy cách', 'Số thùng', 'Quy cách thùng']) {
       expect(screen.getByRole('button', { name: `${field} nghĩa là gì` })).toBeInTheDocument()
     }
   })

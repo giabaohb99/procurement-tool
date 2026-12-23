@@ -49,12 +49,15 @@ export function usesActualQty(
 }
 
 /**
- * Dựng các dòng của bảng từ phiếu và kết quả xem trước. Tồn trước lấy ở lần đổi tồn GIẢM của dòng tại kho đi (phiếu chuyển
+ * Dựng các dòng của bảng từ phiếu và kết quả xem trước. Dòng đã sửa tay hay không quy cách hỏi theo đơn vị tồn (N6), máy chủ trả
+ * 400 nếu gửi `entry_qty` cho dòng đó. Tồn trước lấy ở lần đổi tồn GIẢM của dòng tại kho đi (phiếu chuyển
  * có hai lần đổi cho một dòng; lần tăng là phía kho nhận). Dòng kiểm kê (có `counted_qty`) không phải dòng xuất, bỏ.
  */
 export function buildActualQtyRows(doc: Pick<StockDoc, 'lines' | 'warehouse_id'>, preview: StockPreviewResult | null): ActualQtyRow[] {
   return (doc.lines ?? []).map((line) => {
-    const entryQty = line.entry_unit_id ? toNumber(line.entry_qty) : null
+    //  N6 (quy đổi đợt 2): dòng đã sửa tay số vào kho hoặc không có quy cách thì số kiện không suy ra số tồn; hỏi theo đơn vị tồn.
+    const byPack = Boolean(line.entry_unit_id) && !line.qty_overridden && (toNumber(line.entry_factor) ?? 0) > 0
+    const entryQty = byPack ? toNumber(line.entry_qty) : null
     const factor = entryQty !== null ? (toNumber(line.entry_factor) ?? 1) || 1 : 1
     const requested = entryQty ?? toNumber(line.qty) ?? 0
     const legs = (preview?.lines ?? []).filter((leg) => leg.line_id === line.id)

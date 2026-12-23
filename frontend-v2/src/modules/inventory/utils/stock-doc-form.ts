@@ -79,6 +79,7 @@ export function emptyLine(prefill: Partial<StockDocLineDraft> = {}): StockDocLin
     entry_unit_name: '',
     entry_qty: null,
     entry_factor: 1,
+    qty_overridden: false,
     entry_unit_cost: null,
     pack_qty: null,
     pack_size: null,
@@ -209,7 +210,10 @@ export function lineFromDoc(line: StockDocLine): StockDocLineDraft {
     entry_unit_id: line.entry_unit_id ?? null,
     entry_unit_name: line.entry_unit_name ?? '',
     entry_qty: toNumber(line.entry_qty),
-    entry_factor: factor,
+    //  Dòng có đơn vị giao dịch mà máy chủ trả quy cách trống: *Không có quy cách* (quy đổi đơn vị đợt 2).
+    entry_factor: line.entry_unit_id && toNumber(line.entry_factor) === null ? null : factor,
+    qty_overridden: Boolean(line.qty_overridden),
+    ...(line.pack_diff_text ? { pack_diff_text: line.pack_diff_text } : {}),
     //  Máy chủ không lưu giá theo đơn vị giao dịch; dựng lại từ đơn giá theo đơn vị tồn để ô hiện đúng số đã gõ.
     entry_unit_cost: line.entry_unit_id ? rebuildEntryUnitCost(line, unitCost, factor) : null,
     pack_qty: toNumber(line.pack_qty),
@@ -260,9 +264,29 @@ export function usesEntryUnit(line: Pick<StockDocLineDraft, 'entry_unit_id' | 'e
   return line.entry_unit_id !== null && line.entry_qty !== null
 }
 
-/** Số thực theo đơn vị tồn mà màn HIỆN: nhập theo đơn vị khác thì là `entry_qty × entry_factor` (máy chủ tính y vậy). */
-export function effectiveQty(line: Pick<StockDocLineDraft, 'qty' | 'entry_unit_id' | 'entry_qty' | 'entry_factor'>): number {
+/**
+ * Số vào kho gõ tay của dòng nhập theo đơn vị khác: đã sửa tay hoặc không có quy cách thì `qty` là số người gõ, máy chủ giữ (hợp
+ * đồng quy đổi đợt 2 mục 4).
+ */
+export function typesStockQty(line: Pick<StockDocLineDraft, 'entry_unit_id' | 'entry_qty' | 'entry_factor' | 'qty_overridden'>): boolean {
+  return usesEntryUnit(line) && (line.qty_overridden || line.entry_factor === null)
+}
+
+/** Số đơn vị giao dịch × quy cách; chưa có quy cách thì `null`. */
+export function packComputedQty(line: Pick<StockDocLineDraft, 'entry_qty' | 'entry_factor'>): number | null {
+  if (line.entry_qty === null || !line.entry_factor || line.entry_factor <= 0) return null
+  return Math.round(line.entry_qty * line.entry_factor * 1000000) / 1000000
+}
+
+/**
+ * Số thực theo đơn vị tồn mà màn HIỆN: nhập theo đơn vị khác thì là `entry_qty × entry_factor` (máy chủ tính y vậy), trừ khi số
+ * vào kho đã gõ tay.
+ */
+export function effectiveQty(
+  line: Pick<StockDocLineDraft, 'qty' | 'entry_unit_id' | 'entry_qty' | 'entry_factor'> & { qty_overridden?: boolean },
+): number {
   if (!usesEntryUnit(line)) return line.qty
+  if (line.qty_overridden || line.entry_factor === null) return line.qty
   return Math.round((line.entry_qty ?? 0) * (line.entry_factor || 1) * 1000) / 1000
 }
 
@@ -368,10 +392,12 @@ export function buildDocPayload(
           to_condition: transfer ? (line.to_condition ?? line.condition) : null,
           qty: negativeOk ? line.qty : Math.abs(line.qty),
           qty_requested: line.qty_requested,
-          //  Đơn vị giao dịch: máy chủ tự tính `qty = entry_qty × entry_factor` và đơn giá từ `entry_unit_cost`.
+          //  Đơn vị giao dịch: máy chủ tự tính `qty = entry_qty × entry_factor` và đơn giá từ `entry_unit_cost`. Số vào kho gõ tay
+          //  (đã sửa tay, không quy cách) gửi kèm cờ để máy chủ giữ; quy cách chưa chọn gửi trống để máy chủ báo đúng dòng.
           entry_unit_id: entry ? line.entry_unit_id : null,
           entry_qty: entry ? (negativeOk ? line.entry_qty : Math.abs(line.entry_qty ?? 0)) : null,
-          entry_factor: entry ? line.entry_factor || 1 : 1,
+          entry_factor: entry ? (line.entry_factor && line.entry_factor > 0 ? line.entry_factor : null) : 1,
+          ...(entry ? { qty_overridden: typesStockQty(line) } : {}),
           ...(entry && priced && line.entry_unit_cost !== null ? { entry_unit_cost: line.entry_unit_cost } : {}),
           //  Dòng theo ĐMH: giá do máy điền lúc xác nhận, không gửi giá nào.
           ...(withPrices ? { unit_cost: priced ? line.unit_cost : null, vat_rate: withCost ? line.vat_rate : null } : {}),

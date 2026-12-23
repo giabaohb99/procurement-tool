@@ -70,6 +70,14 @@ export interface StockDocLine {
   aged_from?: string | null
   pack_qty?: DecimalValue
   pack_size?: number | null
+  /**
+   * Quy đổi đơn vị đợt 2 (hợp đồng mục 7): số theo đơn vị tồn đã gõ tay khác số kiện × quy cách, hoặc không có quy cách. Câu thiếu,
+   * thừa do máy chủ ghép (`Thiếu 2 Chai so với 10 Thùng × 24`), giao diện hiện thẳng. Vắng ở máy chủ cũ.
+   */
+  qty_overridden?: boolean
+  pack_expected_qty?: DecimalValue
+  pack_diff_qty?: DecimalValue
+  pack_diff_text?: string | null
   /** Kiểm kê bản nhẹ (phiếu điều chỉnh): tồn sổ tại ngày của phiếu; khác `null` là dòng đếm. Máy chủ tính, chốt lúc xác nhận. */
   book_qty?: DecimalValue
   /** Số đếm của dòng đếm; `null` = chưa đếm (chặn xác nhận). */
@@ -529,7 +537,15 @@ export interface StockDocLineDraft {
   entry_unit_id: number | null
   entry_unit_name: string
   entry_qty: number | null
-  entry_factor: number
+  /**
+   * Quy cách: 1 đơn vị giao dịch bằng bao nhiêu đơn vị tồn. `null` = *Không có quy cách* (gõ thẳng số vào kho); 0 = chưa chọn, ô
+   * Quy cách tự chọn quy cách lần trước của mã khi có (quy đổi đơn vị đợt 2).
+   */
+  entry_factor: number | null
+  /** Số vào kho (`qty`) đã gõ tay khác số theo đơn vị giao dịch × quy cách (hợp đồng mục 4): gửi kèm để máy chủ giữ số này. */
+  qty_overridden: boolean
+  /** Câu thiếu, thừa máy chủ ghép cho dòng đã lưu (chỉ đọc, không gửi lên). */
+  pack_diff_text?: string
   /** Giá một đơn vị giao dịch (chỉ phiếu nhập); máy chủ không lưu, chỉ dùng để tính đơn giá theo đơn vị tồn. */
   entry_unit_cost: number | null
   pack_qty: number | null

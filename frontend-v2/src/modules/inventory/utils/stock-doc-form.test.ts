@@ -426,3 +426,49 @@ describe('count lines (kiểm kê bản nhẹ)', () => {
     expect(issued[0]).not.toHaveProperty('is_count_line')
   })
 })
+
+//  Quy đổi đơn vị đợt 2 (hợp đồng mục 4): dòng phiếu lập tay nhập theo Thùng sửa tay số vào kho, hay không có quy cách.
+describe('lines entered by pack size', () => {
+  const header = { ...emptyHeader(RECEIPT, '2026-12-23'), company_id: 1, warehouse_id: 2 }
+  const carton = (patch: Partial<StockDocLineDraft>) =>
+    line({ unit_name: 'Chai', entry_unit_id: 3, entry_unit_name: 'Thùng', entry_qty: 10, entry_factor: 24, qty: 240, ...patch })
+  const sent = (draft: StockDocLineDraft) => (buildDocPayload(header, [draft], false).lines as Record<string, unknown>[])[0]
+
+  it('shows 10 × 24 until hand-fixed, then the typed number', () => {
+    expect(effectiveQty(carton({ qty: 0 }))).toBe(240)
+    expect(effectiveQty(carton({ qty: 238, qty_overridden: true }))).toBe(238)
+    expect(effectiveQty(carton({ entry_unit_name: 'Kiện', entry_qty: 3, entry_factor: null, qty: 2150 }))).toBe(2150)
+  })
+
+  it('sends the hand-fixed number with its flag, and no flag when the machine computes', () => {
+    expect(sent(carton({ qty: 238, qty_overridden: true }))).toMatchObject({ qty: 238, entry_qty: 10, entry_factor: 24, qty_overridden: true })
+    expect(sent(carton({}))).toMatchObject({ entry_factor: 24, qty_overridden: false })
+  })
+
+  it('sends a null pack size with the typed total for a bale without one, and null when none was picked yet', () => {
+    expect(sent(carton({ entry_qty: 3, entry_factor: null, qty: 2150 }))).toMatchObject({ qty: 2150, entry_factor: null, qty_overridden: true })
+    expect(sent(carton({ entry_factor: 0 }))).toMatchObject({ entry_factor: null, qty_overridden: false })
+  })
+
+  it('sends no flag for a line typed straight in the stock unit', () => {
+    expect(sent(line({ qty: 5 }))).not.toHaveProperty('qty_overridden')
+  })
+
+  it('reads the flag, a missing pack size and the shortage text back from the server', () => {
+    const base = { id: 9, line_no: 1, product_id: 7, product_code: 'VT01', brand_id: null, condition: 1, lot_id: null, to_brand_id: null, to_condition: null, note: '' }
+    const fixed = lineFromDoc({
+      ...base,
+      qty: '238',
+      entry_unit_id: 3,
+      entry_qty: '10',
+      entry_factor: '24',
+      qty_overridden: true,
+      pack_diff_text: 'Thiếu 2 Chai so với 10 Thùng × 24',
+    } as StockDocLine)
+    expect(fixed).toMatchObject({ entry_factor: 24, qty_overridden: true, pack_diff_text: 'Thiếu 2 Chai so với 10 Thùng × 24' })
+    const bale = lineFromDoc({ ...base, qty: '2150', entry_unit_id: 4, entry_qty: '3', entry_factor: null, qty_overridden: true } as StockDocLine)
+    expect(bale.entry_factor).toBeNull()
+    expect(effectiveQty(bale)).toBe(2150)
+    expect(lineFromDoc({ ...base, qty: '5' } as StockDocLine).entry_factor).toBe(1)
+  })
+})
