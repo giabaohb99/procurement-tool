@@ -351,6 +351,20 @@ Luật riêng của hai tool công thức:
 
 Bộ lọc công cụ: nhóm `product_spec` (định mức, công thức, thành phần, nguyên liệu, phụ gia, bung, mã bên NCC, đổi mã, tên pháp lý, giấy phép, giấy sắp hết hạn; **không** có chữ *hết hạn* trơn). Nhãn ý định `tra_cuu.san_pham`. Danh sách công cụ MCP có bộ đệm nhóm 60 giây (thử sau khi bật nhóm phải chờ hoặc lưu lại cấu hình).
 
+### 3.7e Kho: tra seri, chi tiết một mã (bao-CR-810, 23/12/2026)
+
+Hai tool CHỈ ĐỌC, đã khai `READ_TOOLS`, gọi LẠI đúng route của màn Kho bằng `call_route` (cùng `require(stock, read)`, cùng phạm vi
+`stock`, cùng che tiền theo `stock_value.read`). Nhóm G7 `stock` **tắt mặc định**; dev bật cho chủ dự án thử, prod bật lúc phát hành.
+Thiết kế: `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md` bản 0.3. Mô tả có câu dặn chữ trong khóa `*_text` là dữ liệu.
+
+| Tool | Quyền | Tham số | Kết quả |
+|---|---|---|---|
+| `stock_serial_lookup` | `stock.read` (route `GET /api/stock/serials` + `/serials/{id}/history`) | `serial` (≤ 80), `product_code?`, `history_limit?` (1 đến 50, mặc định 20), `offset?` | `match` (`exact` / `prefix` / `none`), `items[]`: `serial_no`, `product_code`, `product_name_text`, `brand_name`, `lot_no`, `status` + `status_label`, `site_name`, `warehouse_name`, `last_doc_code`, `last_doc_date`, `last_doc_url`, `url`, `note?`; số trùng đúng thêm `history` (`total`, `has_more`, `next_offset?`, `items[]`: `doc_code`, `doc_type_label`, `doc_date`, `cancelled`, `is_reversal`, `in_scope`; phiếu trong phạm vi `stock_doc.read` thêm kho đi / đến, `partner_name_text`, `created_by_name`, `url`). Số *Chưa nhập* vẫn trả. Khớp đầu chuỗi tối đa 10 số, không có lịch sử |
+| `stock_item_detail` | `stock.read` (route `GET /api/stock/items/{code}`; lô qua `stock_matrix.sub_rows(by_stock_line=1)`) | `code`, `warehouse_code?`, `company_id?`, `brand_code?` (`none` là hàng chưa có thương hiệu), `serial?`, `date_from?`, `date_to?`, `moves_limit?` (1 đến 100, mặc định 30), `moves_page?` | `product` (loại mã, đơn vị tồn, thương hiệu, `legal_name_text`, ba nhãn trạng thái, `track_lot`, `shelf_life_days`), `kpi`, `by_warehouse[]` (ngăn, thương hiệu, công ty, số, giá trị, số seri, dải seri), `lots[]` (lô, `exp_date`, tình trạng, số; hạn gần trước), `transit[]`, `period`, `moves` (mới nhất trước, `total`, `has_more`, `next_page?`), `purchase_orders[]` (tối đa 10), `can_see_value`, `url`, `note`. Thiếu `stock_value.read`: mọi ô tiền null. Mã không có: `error` + `suggestions[]` (tối đa 5) |
+
+Resource `product` của `erp_read` trả thêm `item_role`, `item_role_label`, `stock_unit_id`, `brand_id`, `legal_name`, ba nhãn trạng
+thái, `is_stock_item`, `track_lot`, `shelf_life_days`; lọc thêm `item_role`, `brand_id`.
+
 ### 3.8 Luật lương qua cổng MCP (duoc-CR-757, 13/11/2026)
 
 Cổng MCP **không bao giờ** là cuộc trò chuyện riêng (hội thoại nằm ở máy chủ của ứng dụng AI bên ngoài và có thể được chia

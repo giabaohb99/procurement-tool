@@ -136,6 +136,10 @@ TOOL_DANH_MUC = {
     "product_bom_explode": "bung lượng vật tư theo định mức — bom.read, chỉ chat riêng / MCP nhóm bật, qua route bung lượng",
     "supplier_item_resolve": "đổi mã nhà cung cấp sang mã của mình — bom.read hoặc supplier.read (như màn cặp mã)",
     "product_legal_status": "tên pháp lý, hồ sơ, giấy tờ của mã — legal_name.read",
+    #  bao-CR-810 — Kho: số đi qua route của màn (require(stock, read) + phạm vi stock, tiền che theo stock_value). Ca thật ở
+    #  test_cong_cu_ai_kho_doc_cr810.py.
+    "stock_serial_lookup": "một số seri + lịch sử vào ra — stock.read qua route Số seri",
+    "stock_item_detail": "chi tiết một mã trong kho (tồn, lô, seri, phiếu vào ra) — stock.read qua route chi tiết mã",
 }
 
 #  CỐ Ý không lọc phạm vi — mỗi dòng phải nói được lý do, nếu không thì nó là lỗ hổng
@@ -216,7 +220,8 @@ def test_moi_tool_deu_phai_duoc_phan_loai(db, monkeypatch):
     #  96 = + `my_projects` (duoc-CR-763 — dự án / nhóm dự án người hỏi tham gia, cùng luật màn Dự án).
     #  99 = + `packaging_price_impact` / `packaging_price_lookup` / `packaging_product_cost` (duoc-CR-784 — giá bao bì).
     #  103 = + `product_bom_card` / `product_bom_explode` / `supplier_item_resolve` / `product_legal_status` (duoc-CR-821 — phần Sản phẩm).
-    assert len(thuc_te) == 103, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
+    #  105 = + `stock_serial_lookup` / `stock_item_detail` (bao-CR-810 — công cụ AI Kho, chỉ đọc).
+    assert len(thuc_te) == 105, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
     da_khai = set(TOOL_GHI) | set(TOOL_CHUNG_TU) | set(TOOL_DANH_MUC) | set(TOOL_KHONG_PHAM_VI)
 
     thieu = sorted(thuc_te - da_khai)
