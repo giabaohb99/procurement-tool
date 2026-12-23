@@ -11,7 +11,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.audit import record
-from app.core.auth import get_perm_profile, require, user_has_permission
+from app.core.auth import get_perm_profile, require, require_any, user_has_permission
 from app.core.base_controller import apply_filters, apply_sort_from_request, pagination
 from app.core.database import get_db
 from app.core.response import error, success
@@ -211,6 +211,26 @@ def _ensure_in_scope(db: Session, doc: StockDoc, user, action: str) -> None:
     if why is not None:
         db.rollback()
         raise HTTPException(403, why or OUT_OF_SCOPE)
+
+
+@router.get("/pack-factors")
+def get_pack_factors(product_id: int = Query(..., ge=1, le=2**63 - 1), unit_id: int | None = Query(None, ge=1, le=2**63 - 1),
+                     db: Session = Depends(get_db),
+                     user=Depends(require_any(("goods_receipt", "read"), ("stock_doc", "read")))):
+    """Danh sách đơn vị và quy cách gợi ý của một mã cho ô *Quy cách* (hợp đồng API quy đổi đợt 2 mục 6).
+
+    Quyền: `goods_receipt.read` hoặc `stock_doc.read`; không đòi `unit.read` vì danh sách đơn vị trả kèm. Chỉ trả con số quy cách,
+    không trả mã hay phiếu đã dùng. `unit_id` vắng: chỉ trả `units`. Quy cách xếp: của chính mã (gần nhất trước), của mã khác cùng
+    đơn vị tồn (dùng nhiều trước), số cố định cho Thùng; chỉ tính phiếu đã xác nhận. 404: mã không tồn tại.
+    """
+    from app.modules.product.model import Product
+
+    from . import pack_spec
+
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if product is None:
+        raise HTTPException(404, "Không tìm thấy mã hàng")
+    return success(pack_spec.pack_factors(db, product, unit_id))
 
 
 @router.get("/docs")

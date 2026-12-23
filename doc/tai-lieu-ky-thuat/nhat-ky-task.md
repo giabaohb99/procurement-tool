@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-quy-doi-don-vi-dot-2-may-chu | Kho: nhập theo quy cách, số vào kho sửa tay được (máy chủ)
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Phần máy chủ của quy đổi đơn vị đợt 2. Thủ kho nhập theo quy cách (10 Thùng × 24), máy nhân ra 240, thủ kho sửa tay được 238; đơn đặt theo Thùng ghi 10 Thùng, kho cộng 238 Cái. Số sửa tay được giữ khi lưu lại phiếu, sao chép phiếu, sửa số nhận và xác nhận xuất; đơn giá tính bằng thành tiền chia số vào kho; chia lô thì dòng cuối lấy phần dư số thùng. Câu **Thiếu 2 Cái so với 10 Thùng × 24** tính lại từ số đang lưu, hiện ở dòng phiếu, lần nhận, lần giao và bản in, không ghi đè ghi chú. Thêm danh sách quy cách gợi ý, chỉ lấy phiếu đã xác nhận. Kho chưa bật sổ chỉ nhập thẳng. Không thêm bảng, cột.
+Mã nguồn: `backend/app/modules/stock/pack_spec.py`, `stock/`, `goods_receipt/`, `test/backend/test_quy_doi_don_vi_dot2_cr810.py`, `doc/erp/kho/`
+Kiểm: ruff 0 lỗi; 30 bài mới đạt cả SQLite và MySQL tạm; bộ bài Kho, Nhận hàng, đơn mua chạy lại đạt; kiem_tai_lieu 0 lỗi mới.
+
+---
 ## bao-CR-810-con-ve-nhan-nhieu-lan | Kho: số còn về chia đúng kho khi đơn mua nhận làm nhiều lần
 - status: xong
 - date: 2026-12-22
