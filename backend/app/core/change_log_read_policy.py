@@ -27,6 +27,7 @@ REASON_NOT_STORED = "not_stored"
 
 _BOM_READ: Gate = (("bom", "read"),)
 _SUPPLIER_CODE_READ: Gate = (("bom", "read"), ("supplier", "read"))
+_BOM_COST_READ: Gate = (("bom_cost", "read"),)   # duoc-CR-876: phí gia công
 _LEGAL_READ: Gate = (("legal_name", "read"),)
 _STOCK_VALUE_READ: Gate = (("stock_value", "read"),)   # bao-CR-810 D18: tiền phiếu kho
 
@@ -42,6 +43,7 @@ READ_GATED_COLUMNS: dict[str, tuple[Gate, frozenset[str]]] = {
 #  Bảng mà thiếu cổng thì BỎ cả dòng thay đổi (mã bên nhà cung cấp, tên nhà cung cấp nằm trong giá trị).
 READ_GATED_TABLES: dict[str, Gate] = {
     "tab_product_supplier_code": _SUPPLIER_CODE_READ,
+    "tab_bom_fee": _BOM_COST_READ,
 }
 
 #  Hành động -> (cổng, câu chung thay cho câu gốc). `changed_fields` của dòng hành động vẫn giữ (chỉ là tên trường).

@@ -404,6 +404,8 @@ SCOPE_FIELDS = {
     #  bao-CR-818: giấy phép của nơi gia công — hồ sơ của nhà cung cấp, mà nhà cung cấp là PUBLIC; không có pháp nhân để lọc dòng.
     #  Giấu bằng QUYỀN `supplier_license.read`.
     "supplier_license": PUBLIC,
+    #  duoc-CR-876: giá thành trên định mức. Phạm vi pháp nhân đo trên SỔ GIÁ (giá mua của công ty nào), như các khóa `packaging_*`.
+    "bom_cost":         {"company": "company_id"},
 }
 
 #  duoc-CR-757 (N1): entity mà ô "Phòng ban được xem" phải AND thêm công ty HIỆN TẠI của người xem, vì id phòng có thể dùng

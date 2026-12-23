@@ -17,7 +17,7 @@ if not (BACKEND / "app").exists():
 # ── Khai đủ sổ (them-entity-moi) ────────────────────────────────────────────────
 def test_bom_entity_is_declared_in_every_register():
     from app.seed import STD_ROLES, _SYS_ENTITIES
-    assert "bom" in ENTITIES and ENTITY_LABELS["bom"] and len(ENTITIES) == 99 == len(SCOPE_FIELDS)  # 99 từ bao-CR-810 phase-02 (`stock_scrap`)
+    assert "bom" in ENTITIES and ENTITY_LABELS["bom"] and len(ENTITIES) == 100 == len(SCOPE_FIELDS)  # 100 từ duoc-CR-876 (`bom_cost`)
     assert SCOPE_FIELDS["bom"] is PUBLIC
     assert model_of("bom") is None                                    # PUBLIC: KHÔNG khai entity_models.py
     assert "bom" in _SYS_ENTITIES and "bom" not in STD_ROLES["pur_manager"]["perms"]
@@ -81,10 +81,10 @@ def test_every_bom_route_has_vietnamese_docstring_tag_and_stays_in_its_module(fk
     from app.core.route_iter import api_routes
     from app.main import app
     routes = [r for r in api_routes(app) if r.path.startswith("/api/boms") or r.path.endswith("/card")]
-    assert len(routes) == 16, [r.path for r in routes]      # 13 của P4 + in, xuất một bản (duoc-CR-816) + xuất danh sách (duoc-CR-824 BE-5)
+    assert len(routes) == 18, [r.path for r in routes]      # 13 của P4 + in, xuất một bản (816) + xuất danh sách (824) + giá thành, phí (876)
     for r in routes:
         doc = (r.endpoint.__doc__ or "").strip()
-        assert "bom" in r.tags and len(doc.splitlines()[0]) > 15 and re.search(r"Quyền `(bom|product)\.\w+`", doc), r.path
+        assert "bom" in r.tags and len(doc.splitlines()[0]) > 15 and re.search(r"Quyền `(bom|product|bom_cost)\.\w+`", doc), r.path
     paths = [r.path for r in routes if r.methods and "GET" in r.methods and r.path.startswith("/api/boms")]
     assert paths.index("/api/boms/where-used") < paths.index("/api/boms/{bom_id}")                          # khai trước /{id}
     assert paths.index("/api/boms/export") < paths.index("/api/boms/{bom_id}")

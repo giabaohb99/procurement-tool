@@ -352,6 +352,8 @@ def _out_list(db: Session, items: list, user) -> list[dict]:
     một lượt (`service.list_line_summaries`), không N+1."""
     subtotals, need_dates, cancelled_ids = service.list_line_summaries(db, [p.id for p in items])
     can_see_supplier = user_has_permission(db, user, "supplier", "read")   # Task 5
+    from app.core.print_signers import approver_names_of
+    approver_names = approver_names_of(db, items)   # bao-CR-821: cột Trưởng phòng phê duyệt
     out_items = []
     for p in items:
         d = {c: getattr(p, c) for c in HEADER_COLS}
@@ -360,6 +362,8 @@ def _out_list(db: Session, items: list, user) -> list[dict]:
         d["need_date"] = need_dates.get(p.id) or p.need_date or ""
         d["total"] = round(subtotals.get(p.id, 0.0), 2)   # gồm VAT (tính từ amount dòng)
         d["has_cancelled_line"] = p.id in cancelled_ids
+        d["approver_employee_id"] = int(p.approver_employee_id or 0)
+        d["approver_name"] = approver_names.get(p.id, "")
         if not can_see_supplier:
             _blank_supplier(d)   # ẩn NCC đề xuất
         out_items.append(d)

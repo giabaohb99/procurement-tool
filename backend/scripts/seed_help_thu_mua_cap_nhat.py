@@ -65,6 +65,30 @@ ARTICLES = [
 <li>Phiếu cũ chưa gắn phòng ban vẫn hiện theo tên đã ghi trên phiếu.</li>
 <li>Hai phòng đặt <strong>trùng tên</strong> sẽ gộp thành một dòng. Nên đặt tên phòng khác nhau để báo cáo tách đúng.</li>
 </ul>"""),
+    #  bao-CR-821 (23/12/2026): lọc phiếu theo người duyệt + thẻ chờ tôi duyệt ở Trang chủ.
+    (GENERAL_ROOT, "Lọc phiếu chờ tôi duyệt và tôi đã duyệt",
+     "Tìm nhanh phiếu đang chờ mình duyệt, phiếu mình đã duyệt, hoặc phiếu của một trưởng phòng khác.",
+     """<h2>Lọc phiếu chờ tôi duyệt và tôi đã duyệt</h2>
+<p>Ở danh sách <strong>Yêu cầu báo giá</strong>, <strong>Yêu cầu mua hàng</strong> và <strong>Đơn mua hàng</strong> có hai ô lọc theo người duyệt.</p>
+<h3>1. Ô Duyệt của tôi</h3>
+<ul>
+<li>Chỉ hiện với người có quyền <strong>Duyệt</strong> loại phiếu đó.</li>
+<li><strong>Chờ tôi duyệt</strong>: phiếu đang Chờ duyệt mà ô <strong>Trưởng phòng phê duyệt</strong> là bạn. Đây đúng là các phiếu mà chấm đỏ trên menu đang đếm.</li>
+<li><strong>Tôi đã duyệt</strong>: phiếu bạn đã bấm Duyệt, kể cả phiếu đã sang các bước sau (đang xử lý, đang mua, đã nhận hàng, hoàn thành). Không gồm phiếu nháp, chờ duyệt, bị trả lại hay đã từ chối.</li>
+<li>Tài khoản chưa gắn với hồ sơ nhân sự thì hai lựa chọn này không ra phiếu nào.</li>
+</ul>
+<h3>2. Ô Trưởng phòng phê duyệt</h3>
+<ul>
+<li>Chọn một người để xem các phiếu có người đó ở ô <strong>Trưởng phòng phê duyệt</strong>, trong phạm vi bạn được xem.</li>
+<li>Danh sách <strong>Yêu cầu báo giá</strong> và <strong>Yêu cầu mua hàng</strong> có thêm cột <strong>Trưởng phòng phê duyệt</strong> để đối chiếu.</li>
+</ul>
+<h3>3. Những điều cần biết</h3>
+<ul>
+<li>Hai ô trên dùng một trong hai: chọn ô này thì ô kia tự xóa.</li>
+<li>Chọn <strong>Duyệt của tôi</strong> thì ô <strong>Trạng thái</strong> tự xóa, và chọn lại Trạng thái thì ô Duyệt của tôi tự xóa.</li>
+<li>Các ô lọc khác (Công ty, Bộ phận, ngày...) vẫn ghép thêm như bình thường. Nút <strong>Xuất Excel</strong> xuất đúng các phiếu đang lọc.</li>
+<li>Ở <strong>Trang chủ</strong>, người có quyền Duyệt thấy thẻ <strong>chờ tôi duyệt</strong> của ba loại phiếu, con số bằng chấm đỏ trên menu. Bấm thẻ là mở danh sách đã lọc sẵn Chờ tôi duyệt.</li>
+</ul>"""),
 ]
 
 

@@ -224,9 +224,10 @@ def test_du_55_entity():
     dùng chung, giấu bằng quyền). NẰM trong `_SYS_ENTITIES`; vai trò mẫu `stock_coordinator` / `stock_manager` có sẵn.
     98 → 99 ngày 15/12/2026 (bao-CR-810 phase-02 mục 11.5): `stock_scrap` (company trên phiếu kho), chỉ `cancel` = hủy phiếu đã
     đưa hàng vào kho con Hủy. Khác ba khóa Kho cũ, NẰM trong `_SYS_ENTITIES` (bản rà lượt 2 N-d); vai trò mẫu `stock_manager`.
+    99 → 100 ngày 23/12/2026 (duoc-CR-876): `bom_cost` (company trên sổ giá) = giá thành trên bản định mức, `write` nhập phí gia công.
     """
-    assert len(ENTITIES) == 99
-    assert len(SCOPE_FIELDS) == 99
+    assert len(ENTITIES) == 100
+    assert len(SCOPE_FIELDS) == 100
 
 
 # ── 2. Không dựng nổi điều kiện thì chặn ────────────────────────────────────────

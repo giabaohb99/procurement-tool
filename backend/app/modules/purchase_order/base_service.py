@@ -42,7 +42,8 @@ def _days(a: str, b: str) -> int:
 # Lọc khoảng kiểu cũ (order_date_from/_to của thanh lọc cơ bản) vẫn do apply_range_filters lo.
 FILTERABLE = ["code", "status", "supplier_code", "pr_code", "misa_code", "nspt", "is_urgent",
               "department", "document_status", "order_date", "order_type",
-              "nspt_id", "department_id", "company_id"]
+              "nspt_id", "department_id", "company_id",
+              "approver_employee_id"]   # bao-CR-821: ô lọc Trưởng phòng phê duyệt (id nhân sự)
 ENTITY = "purchase_order"
 
 # ── Mã trạng thái của cụm ĐMH (B-06) ─────────────────────────────────────────────────────

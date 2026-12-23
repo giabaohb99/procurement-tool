@@ -10,6 +10,7 @@ import type {
   BomLinePayload,
   BomListResult,
 } from '../types/bom'
+import type { BomCost, BomFeeItem } from '../types/bom-cost'
 import type { BomPrintData, BomPrintLevels } from '../types/bom-print'
 import type { BomWhereUsedParams, BomWhereUsedResult } from '../types/bom-where-used'
 
@@ -67,6 +68,12 @@ export const bomApi = {
   /** Đường bung có ghi nhật ký xem công thức nên là POST: chỉ gọi khi người dùng bấm, không tải lúc mở màn. */
   explode: (id: number, body: BomExplodeRequest) =>
     apiPost<BomExplodeResult>(`${BASE_URL}/${id}/explode`, body, SILENT),
+
+  /** Giá thành cho 1 đơn vị đầu ra (duoc-CR-876); cần thêm `bom_cost.read`. */
+  cost: (id: number) => apiGet<BomCost>(`${BASE_URL}/${id}/cost`, SILENT),
+
+  /** Lưu phí gia công, trả giá thành tính lại. Loại phí không gửi thì giữ nguyên. */
+  saveFees: (id: number, items: BomFeeItem[]) => apiPut<BomCost>(`${BASE_URL}/${id}/fees`, { items }, SILENT),
 
   /** Dữ liệu phiếu in (B04). Ghi nhật ký `print` và dấu *xem công thức* nên chỉ gọi từ trang in. `qty` chỉ gửi khi `levels = 'all'`. */
   print: (id: number, opts: { levels: BomPrintLevels; qty?: string }) =>

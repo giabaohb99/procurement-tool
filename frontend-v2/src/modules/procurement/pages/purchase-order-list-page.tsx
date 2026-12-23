@@ -57,6 +57,7 @@ import {
 import { PO_DOCUMENT_STATUS } from '@/shared/constants/statuses'
 import { formatDateTime } from '@/shared/utils/format-date'
 import { formatMoney, formatUnitPrice } from '@/shared/utils/format-money'
+import { ApproverFilterSelect, MyApprovalSelect } from '../components/approval-list-filters'
 import { ListQuickChips, type QuickChip } from '../components/list-quick-chips'
 import { createCloneColumn } from '../components/procurement-list-clone-column'
 import { ProcurementListCloneModeButton } from '../components/procurement-list-clone-controls'
@@ -64,6 +65,7 @@ import { ProcurementListExportButton } from '../components/procurement-list-expo
 import { PurchaseOrderCard } from '../components/purchase-order-card'
 import { DocumentStatusBadge, StatusBadge } from '../components/document-status-badge'
 import { PURCHASE_ORDER_FILTER_FIELDS } from '../config/procurement-filter-fields'
+import { APPROVAL_FILTER_KEYS, useApprovalListFilters } from '../hooks/use-approval-list-filters'
 import { usePurchaseOrders } from '../hooks/use-purchase-documents'
 import { usePurchaseRequestItemGroups } from '../hooks/use-purchase-request-support'
 import {
@@ -161,6 +163,8 @@ const FILTER_CONFIG = {
     'order_date_from',
     'order_date_to',
     'missing_docs',
+    //  bao-CR-821: ô *Duyệt của tôi* + ô *Trưởng phòng phê duyệt*.
+    ...APPROVAL_FILTER_KEYS,
     'sort_by',
     'sort_dir',
   ],
@@ -180,6 +184,7 @@ const QUICK_FILTER_KEYS = [
   'order_date_from',
   'order_date_to',
   'missing_docs',
+  ...APPROVAL_FILTER_KEYS,   // bao-CR-821
 ]
 
 /** Khóa nhớ bộ lọc của màn — trùng `storageKey` của bảng cho dễ dò. */
@@ -212,7 +217,9 @@ function PurchaseOrderListContent() {
   const [supplierCode, setSupplierCode] = useUrlParamState('supplier_code', ALL)
   const [nsptId, setNsptId] = useUrlParamState('nspt_id', ALL)
   const [docStatus, setDocStatus] = useUrlParamState('document_status', ALL)
-  const [status, setStatus] = useUrlParamState('status', ALL)
+  const [status] = useUrlParamState('status', ALL)
+  //  bao-CR-821: ô *Duyệt của tôi* + ô *Trưởng phòng phê duyệt*; chọn Trạng thái thì xóa *Duyệt của tôi*.
+  const approval = useApprovalListFilters('purchase_order')
   const [isUrgent, setIsUrgent] = useUrlParamState('is_urgent', ALL)
   const [orderType, setOrderType] = useUrlParamState('order_type', ALL)
   //  Hai ô lọc chạy trên BẢNG DÒNG / bảng giao hàng chứ không trên đầu đơn, nên
@@ -273,6 +280,8 @@ function PurchaseOrderListContent() {
     orderDateFrom,
     orderDateTo,
     missingDocs,
+    approval.myApproval,
+    approval.approverId,
     sortBy,
     sortDir,
   ])
@@ -290,6 +299,7 @@ function PurchaseOrderListContent() {
   if (nsptId !== ALL) filterParams.nspt_id = Number(nsptId)
   if (docStatus !== ALL) filterParams.document_status = docStatus
   if (status !== ALL) filterParams.status = status
+  approval.applyTo(filterParams)
   if (isUrgent === 'true') filterParams.is_urgent = true
   if (orderType !== ALL) filterParams.order_type = Number(orderType)
   if (itemGroup !== ALL) filterParams.item_group = itemGroup
@@ -348,7 +358,7 @@ function PurchaseOrderListContent() {
     Boolean(orderDateFrom || orderDateTo),
     //  Chip đang mờ vì bộ lọc nâng cao nối OR thì không lọc gì — không đếm.
     Boolean(missingDocs) && !missingDocsBlocked,
-  ].filter(Boolean).length
+  ].filter(Boolean).length + approval.activeCount
 
   //  MỘT lượt ghi URL — xem `useClearUrlParams` (lỗi cũ: chỉ xóa được ô cuối).
   const clearAllFilters = () => clearUrlParams(QUICK_FILTER_KEYS)
@@ -660,8 +670,20 @@ function PurchaseOrderListContent() {
     </Select>
   )
 
+  //  bao-CR-821: hai ô lọc theo người duyệt; *Duyệt của tôi* chỉ hiện với người có quyền duyệt.
+  const myApprovalSelect = approval.canApprove ? (
+    <MyApprovalSelect value={approval.myApproval} onChange={approval.setMyApproval} />
+  ) : null
+  const approverSelect = (
+    <ApproverFilterSelect
+      value={approval.approverId}
+      onChange={approval.setApprover}
+      employees={employees?.items ?? []}
+    />
+  )
+
   const statusSelect = (
-    <Select value={status} onValueChange={setStatus}>
+    <Select value={status} onValueChange={approval.setStatus}>
       <SelectTrigger className="w-full md:w-40 text-xs h-9">
         <SelectValue placeholder="Trạng thái" />
       </SelectTrigger>
@@ -871,6 +893,8 @@ function PurchaseOrderListContent() {
                 {nsptSelect}
                 {docStatusSelect}
                 {statusSelect}
+                {myApprovalSelect}
+                {approverSelect}
                 {orderTypeSelect}
                 {itemGroupSelect}
                 {invoiceNoInput}
@@ -906,6 +930,10 @@ function PurchaseOrderListContent() {
                 <QuickFilterField label="NSPT">{nsptSelect}</QuickFilterField>
                 <QuickFilterField label="Hồ sơ chứng từ">{docStatusSelect}</QuickFilterField>
                 <QuickFilterField label="Trạng thái">{statusSelect}</QuickFilterField>
+                {myApprovalSelect && (
+                  <QuickFilterField label="Duyệt của tôi">{myApprovalSelect}</QuickFilterField>
+                )}
+                <QuickFilterField label="Trưởng phòng phê duyệt">{approverSelect}</QuickFilterField>
                 <QuickFilterField label="Loại đơn">{orderTypeSelect}</QuickFilterField>
                 <QuickFilterField label="Phân loại">{itemGroupSelect}</QuickFilterField>
                 <QuickFilterField label="Số hóa đơn">{invoiceNoInput}</QuickFilterField>

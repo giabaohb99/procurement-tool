@@ -96,3 +96,18 @@ class BomLine(Base, AuditMixin):
     note: Mapped[str] = mapped_column(String(255), default="", server_default="")
 
     bom: Mapped[Bom] = relationship(back_populates="lines", foreign_keys=[bom_id])
+
+
+class BomFee(Base, AuditMixin):
+    """Phí gia công của một bản (duoc-CR-876): tiền cho 1 `base_unit` đầu ra, chưa VAT.
+
+    Tách khỏi `tab_bom_line` có chủ ý: người có `bom.read` thấy dòng, lịch sử, tệp xuất nhưng KHÔNG được thấy tiền (khóa `bom_cost`);
+    phí đổi theo thời giá nên bản đang hiệu lực vẫn sửa được mà không phải lập bản thay.
+    """
+
+    __tablename__ = "tab_bom_fee"
+    __table_args__ = (UniqueConstraint("bom_id", "fee_role", name="uq_tab_bom_fee_role"),)
+
+    bom_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("tab_bom.id", ondelete="CASCADE"))
+    fee_role: Mapped[int] = mapped_column(SmallInteger)                                          # `BomLineRole` 11, 12, 13
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2))
