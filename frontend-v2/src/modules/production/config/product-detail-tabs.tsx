@@ -22,7 +22,7 @@ export const PRODUCT_P4_P6_TABS: CrudTab<Product>[] = [
     permission: { entity: 'bom', action: 'read' },
     //  Rê lên tab thì nạp trước danh sách bản (không nạp chi tiết bản: nó ghi dấu xem công thức).
     prefetch: (product, queryClient) => prefetchProductBoms(queryClient, product.id),
-    render: (product) => <ProductBomTab productId={product.id} productLabel={`${product.code} · ${product.name}`} />,
+    render: (product) => <ProductBomTab productId={product.id} productLabel={`${product.code} · ${product.name}`} unitName={product.unit} />,
   },
   {
     //  Tab Dùng trong sản phẩm (duoc-CR-824, đợt 2, B06): thiếu `bom.read` thì KHÔNG có tab; không nạp trước khi rê chuột (mỗi lượt gọi ghi dấu xem công thức).

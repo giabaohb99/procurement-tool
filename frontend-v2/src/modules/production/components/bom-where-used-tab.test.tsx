@@ -78,10 +78,28 @@ describe('BomWhereUsedTab (B06)', () => {
     expect(lastParams().component_id).toBe(9)
   })
 
-  it('shows the empty sentence naming the code', async () => {
+  it('explains the tab instead of an empty table, and points to the bom tab', async () => {
     state.whereUsed.mockResolvedValue({ total: 0, items: [] })
     renderTab()
-    expect(await screen.findByText(/Chưa có bản định mức đang hiệu lực nào dùng mã VT-NAP-01/)).toBeInTheDocument()
+    expect(await screen.findByText(/Chưa có sản phẩm nào đang dùng mã/)).toHaveTextContent('VT-NAP-01')
+    expect(screen.queryByRole('table')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Mở tab Định mức' }))
+    expect(screen.getByTestId('where').textContent).toContain('tab=bom')
+  })
+
+  it('can still look into drafts and old versions from the empty state', async () => {
+    state.whereUsed.mockResolvedValue({ total: 0, items: [] })
+    renderTab()
+    await userEvent.click(await screen.findByRole('button', { name: 'Tìm cả bản nháp, bản cũ' }))
+    await waitFor(() => expect(lastParams().status).toEqual([1, 2, 3, 4]))
+    expect(await screen.findByText(/Không có bản định mức nào khớp bộ lọc/)).toBeInTheDocument()
+  })
+
+  it('keeps the trail and the table when a parent level is empty', async () => {
+    state.whereUsed.mockResolvedValue({ total: 0, items: [] })
+    renderTab('/production/products/9?tab=where-used&wu=51')
+    expect(await screen.findByText(/Chưa có bản định mức đang hiệu lực nào dùng mã #51/)).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Đường tra' })).toBeInTheDocument()
   })
 
   it('shows "Làm trong nhà" when the bom has no processor', async () => {

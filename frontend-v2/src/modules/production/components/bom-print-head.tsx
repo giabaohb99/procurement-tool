@@ -22,7 +22,8 @@ export function BomPrintHead({ bom, legalName, mode, qty }: {
   //  Quy cách 0 nghĩa là chưa khai: không in `0 / hộp`.
   const carton = Number(bom.carton_qty) > 0 ? formatDecimal(bom.carton_qty) : null
   const box = Number(bom.box_qty) > 0 ? formatDecimal(bom.box_qty) : null
-  const packing = [carton ? `${carton} / thùng` : '', box ? `${box} / hộp` : ''].filter(Boolean).join(' · ')
+  const unit = bom.base_unit_name ? ` ${bom.base_unit_name}` : ''
+  const packing = [carton ? `${carton}${unit} / thùng` : '', box ? `${box}${unit} / hộp` : ''].filter(Boolean).join(' · ')
   const qtyText = formatDecimal(qty)
   return (
     <dl className="mb-3 grid grid-cols-2 gap-x-6 gap-y-0.5 text-[10pt] [@media_screen_and_(max-width:767px)]:grid-cols-1">

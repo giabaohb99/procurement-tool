@@ -17,7 +17,7 @@ import { ProductTabMessage, ProductTabSection } from './product-tab-section'
  * này, không thì bản hiệu lực mặc định, không thì bản số lớn nhất. Tab chỉ hiện với người có `bom.read` (khai ở
  * `product-detail-tabs.tsx`); hook vẫn truyền `enabled` để lưới an toàn không ăn 403.
  */
-export function ProductBomTab({ productId, productLabel }: { productId: number; productLabel?: string }) {
+export function ProductBomTab({ productId, productLabel, unitName }: { productId: number; productLabel?: string; unitName?: string }) {
   const { can } = usePermission()
   const canRead = can('bom', 'read')
   const canCreate = can('bom', 'create')
@@ -25,6 +25,9 @@ export function ProductBomTab({ productId, productLabel }: { productId: number; 
   const [bomParam, setBomParam] = useUrlParamState('bom', '')
   const { data, isLoading, isError, isFetching, refetch } = useProductBoms(productId, { enabled: canRead })
   const boms = data?.items
+  //  Danh sách xếp bản mới trước nên bản đầu tiên có khai quy cách là số tham chiếu gần nhất.
+  //  Bản mới lấy đơn vị tồn của MÃ, nên bản cũ khác đơn vị (vd Bao) không được làm tham chiếu cho Chai.
+  const cartonSource = boms?.find((b) => Number(b.carton_qty) > 0 && (!unitName || b.base_unit_name === unitName))
   const selectedId = boms ? pickInitialBomId(boms, bomParam || null) : null
 
   if (!canRead) {
@@ -70,6 +73,8 @@ export function ProductBomTab({ productId, productLabel }: { productId: number; 
               <BomCreateDialog
                 productId={productId}
                 productLabel={productLabel ?? `Mã #${productId}`}
+                unitName={unitName}
+                cartonReference={cartonSource && { code: cartonSource.code, qty: Number(cartonSource.carton_qty) }}
                 open={createOpen}
                 onOpenChange={setCreateOpen}
               />

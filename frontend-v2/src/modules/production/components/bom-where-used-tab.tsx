@@ -9,6 +9,7 @@ import type { BomWhereUsedItem, BomWhereUsedParams } from '../types/bom-where-us
 import { INITIAL_WHERE_USED_FILTERS, WHERE_USED_ALL, type WhereUsedFilterState } from '../utils/where-used-filter-state'
 import { canPush as canPushTrail, cutTrail, parseTrail, pushTrail, serializeTrail } from '../utils/where-used-trail'
 import { BomWhereUsedCard } from './bom-where-used-card'
+import { BomWhereUsedEmpty } from './bom-where-used-empty'
 import { BomWhereUsedFilters } from './bom-where-used-filters'
 import { BomWhereUsedTrail } from './bom-where-used-trail'
 import { ProductTabHeader } from './product-tab-header'
@@ -74,13 +75,27 @@ export function BomWhereUsedTab({ productId, productCode }: BomWhereUsedTabProps
   const changeFilters = (next: WhereUsedFilterState) => { setFilters(next); setPage(1) }
   const resetFilters = () => changeFilters(INITIAL_WHERE_USED_FILTERS)
   const summary = (
-    <span className="text-sm">
-      Mã <strong className="font-mono">{labelOf(target)}</strong> đang nằm trong{' '}
+    <div className="text-sm">
+      <p className="text-muted-foreground">Những sản phẩm có dùng mã này làm thành phần.</p>
+      <p>Mã <strong className="font-mono">{labelOf(target)}</strong> đang nằm trong{' '}
       <strong className="tabular-nums">{total === undefined ? '…' : total.toLocaleString('vi-VN')}</strong>{' '}
-      {filters.onlyActive ? 'bản định mức đang hiệu lực' : 'bản định mức'}
-    </span>
+      {filters.onlyActive ? 'bản định mức đang hiệu lực' : 'bản định mức'}</p>
+    </div>
   )
   const trailView = <BomWhereUsedTrail trail={trail} labelOf={labelOf} onCut={(i) => setTrail(cutTrail(trail, i))} />
+
+  //  Chưa lọc, chưa tra tiếp mà không có dòng nào: bảng rỗng kèm bộ lọc chỉ làm rối, thay bằng lời giải thích.
+  if (total === 0 && !filtering && !isError && trail.length === 1) {
+    return (
+      <ProductTabSection>
+        <BomWhereUsedEmpty
+          productCode={productCode}
+          onOpenBomTab={() => setUrl({ tab: 'bom' })}
+          onIncludeInactive={() => changeFilters({ ...filters, onlyActive: false })}
+        />
+      </ProductTabSection>
+    )
+  }
 
   return (
     <ProductTabSection>

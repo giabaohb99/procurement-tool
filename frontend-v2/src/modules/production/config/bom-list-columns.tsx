@@ -36,7 +36,7 @@ export function buildBomListColumns(pick?: { isPicked: (id: number) => boolean; 
     { key: 'is_default', header: 'Bản mặc định', width: 140, cell: (r) => (r.is_default ? <Badge variant="secondary">Mặc định</Badge> : '') },
     { key: 'processor_name', header: 'Làm tại', width: 180, wrap: true, cell: (r) => whereUsedPlace(r) },
     { key: 'purpose_label', header: 'Mục đích', width: 100, cell: (r) => r.purpose_label },
-    { key: 'carton_qty', header: 'Quy cách thùng', width: 135, align: 'right', cell: (r) => (r.carton_qty ? r.carton_qty : dash) },
+    { key: 'carton_qty', header: 'Quy cách thùng', width: 135, align: 'right', cell: (r) => (Number(r.carton_qty) > 0 ? `${Number(r.carton_qty)}${r.base_unit_name ? ` ${r.base_unit_name}` : ''} / thùng` : dash) },
     { key: 'line_count', header: 'Số dòng', width: 90, align: 'right', cell: (r) => r.line_count },
     {
       key: 'unnamed_line_count', header: 'Dòng chưa có mã', width: 135, align: 'right',

@@ -13,11 +13,11 @@ vi.mock('../hooks/use-bom-ref-options', () => ({
   useBomRefOptions: () => ({ unitOptions: [], processorOptions: [], companyOptions: [], canUnits: true, canProcessors: true, canCompanies: true }),
 }))
 
-const renderDialog = () =>
+const renderDialog = (props: Partial<Parameters<typeof BomCreateDialog>[0]> = {}) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <BomCreateDialog productId={7} productLabel="X · Sản phẩm X" open onOpenChange={vi.fn()} />
+        <BomCreateDialog productId={7} productLabel="X · Sản phẩm X" open onOpenChange={vi.fn()} {...props} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -43,6 +43,22 @@ describe('BomCreateDialog', () => {
     const input = screen.getByLabelText('Quy cách thùng') as HTMLInputElement
     fireEvent.change(input, { target: { value: '-1e5abc' } })
     expect(input.value).toBe('15')
+  })
+
+  it('says what the carton number counts, in the unit of the product', () => {
+    renderDialog({ unitName: 'Chai' })
+    expect(screen.getByText('1 thùng xếp mấy Chai? Chưa biết thì để trống.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Quy cách thùng'), { target: { value: '40' } })
+    expect(screen.getByText('1 thùng xếp 40 Chai.')).toBeInTheDocument()
+  })
+
+  it('offers the carton number of the latest version but never fills it by itself', async () => {
+    state.create.mockResolvedValue({ id: 1 })
+    renderDialog({ unitName: 'Chai', cartonReference: { code: 'X_01', qty: 40 } })
+    expect(screen.getByLabelText('Quy cách thùng')).toHaveValue('')
+    fireEvent.click(screen.getByRole('button', { name: 'Dùng 40 như bản X_01' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lập bản' }))
+    await waitFor(() => expect(state.create).toHaveBeenCalledWith(expect.objectContaining({ carton_qty: 40 })))
   })
 
   it('double-clicking Lập bản creates exactly one bom', async () => {

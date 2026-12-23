@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { cn } from '@/shared/utils/cn'
@@ -17,6 +16,7 @@ import { DECIMAL_PLACES } from '../utils/decimal-text'
 import { isBomScopeLocked } from '../utils/bom-actions'
 import { BomOptionSelect } from './bom-option-select'
 import { DecimalTextInput } from './decimal-text-input'
+import { PackQtyInput } from './pack-qty-input'
 
 interface BomHeaderFormProps {
   bom: BomDetail
@@ -44,23 +44,6 @@ function withCurrent(options: SearchSelectOption[], id: number | null, name: str
   return [{ value: String(id), label: name || `#${id}` }, ...options]
 }
 
-/** Số nguyên không âm gõ bằng chữ số (quy cách thùng, hộp): lọc ký tự lạ ngay lúc gõ, trần 1.000.000 như máy chủ. Cho xóa trống tạm (trống = 0). */
-function PackInput({ value, onChange, disabled, label }: { value: number; onChange: (v: number) => void; disabled: boolean; label: string }) {
-  const [text, setText] = useState(String(value))
-  if (Number(text || 0) !== value) setText(String(value))
-  return (
-    <Input
-      aria-label={label} inputMode="numeric" maxLength={7} value={text} disabled={disabled}
-      onChange={(e) => {
-        const digits = e.target.value.replace(/\D/g, '')
-        setText(digits)
-        onChange(Math.min(Number(digits || 0), 1_000_000))
-      }}
-      onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
-    />
-  )
-}
-
 /** Giá trị đang có nhưng người xem không đủ quyền đọc danh mục: hiện chỉ xem kèm câu giải thích, không dựng ô rỗng ăn 403 (phase 02 mục 3). */
 function NoPermission({ text }: { text: string }) {
   return (
@@ -76,6 +59,8 @@ export function BomHeaderForm({ bom, header, onChange, onInvalid, options, disab
   //  Chỉ bản thay mới khóa (ReadOnlyValue); đang lưu thì ô chỉ `disabled`, không đổi kiểu và không hiện tên cũ.
   const scopeLocked = isBomScopeLocked(bom)
   const tax = header.purpose === BOM_PURPOSE_CODE.TAX
+  //  Đơn vị đang CHỌN ở ô Đơn vị gốc, để đuôi *Chai / thùng* đổi theo ngay.
+  const unitName = withCurrent(options.unitOptions, header.base_unit_id, bom.base_unit_name).find((o) => o.value === String(header.base_unit_id))?.label
   return (
     <section className="space-y-3 rounded-lg border bg-card p-3 sm:p-4">
       <div className="grid grid-cols-2 gap-x-2.5 gap-y-2.5 sm:gap-3 lg:grid-cols-4">
@@ -95,7 +80,7 @@ export function BomHeaderForm({ bom, header, onChange, onInvalid, options, disab
         </Field>
         <Field label="Mục đích" wide={tax}>
           {scopeLocked ? <ReadOnlyValue>{bom.purpose_label}</ReadOnlyValue> : (
-            <BomOptionSelect ariaLabel="Mục đích" value={header.purpose} options={BOM_PURPOSE} className="h-9" disabled={disabled}
+            <BomOptionSelect ariaLabel="Mục đích" value={header.purpose} options={BOM_PURPOSE} className="h-9 data-[size=default]:h-9" disabled={disabled}
               onChange={(v) => onChange({ purpose: v, company_id: v === BOM_PURPOSE_CODE.TAX ? header.company_id : null })} />
           )}
         </Field>
@@ -107,8 +92,8 @@ export function BomHeaderForm({ bom, header, onChange, onInvalid, options, disab
             ) : <NoPermission text={bom.company_name} />}
           </Field>
         )}
-        <Field label="Quy cách thùng"><PackInput label="Quy cách thùng" value={header.carton_qty} disabled={disabled} onChange={(v) => onChange({ carton_qty: v })} /></Field>
-        <Field label="Quy cách hộp"><PackInput label="Quy cách hộp" value={header.box_qty} disabled={disabled} onChange={(v) => onChange({ box_qty: v })} /></Field>
+        <Field label="Quy cách thùng"><PackQtyInput label="Quy cách thùng" pack="thùng" unitName={unitName} value={header.carton_qty} disabled={disabled} onChange={(v) => onChange({ carton_qty: v })} /></Field>
+        <Field label="Quy cách hộp"><PackQtyInput label="Quy cách hộp" pack="hộp" unitName={unitName} value={header.box_qty} disabled={disabled} onChange={(v) => onChange({ box_qty: v })} /></Field>
         <Field label="Lượng gốc">
           <DecimalTextInput aria-label="Lượng gốc" onInvalidChange={(b) => onInvalid('header:base_qty', b)} value={header.base_qty} maxDecimals={DECIMAL_PLACES.baseQty} disabled={disabled} onChange={(v) => onChange({ base_qty: v })} />
         </Field>
