@@ -185,7 +185,7 @@ TREE["children"].extend([
     {
         "title": NHAN,
         "icon": "package-check",
-        "summary": "Mở đơn, Ghi lần nhận: lần giao, kho nhận, tình trạng hàng, số lượng, ngày nhận, lô, kết quả kiểm; các lỗi hay gặp",
+        "summary": "Mở đơn, Ghi lần nhận: lần giao, kho nhận, tình trạng hàng, số lượng, nhập theo quy cách (số thùng, quy cách), ngày nhận, lô, kết quả kiểm; các lỗi hay gặp",
         "content": f"""<h2>Ai làm, khi nào</h2>
 <p>Thủ kho của kho nhận, khi xe hàng của nhà cung cấp tới. Danh sách chỉ hiện đơn mua hàng đã duyệt có hàng về kho bạn được giao.</p>
 
@@ -208,13 +208,30 @@ TREE["children"].extend([
 <li><strong>Lần giao</strong>: chọn lần đang tới, ví dụ <em>Lần 1 (Kế hoạch) · còn thiếu 500 cái</em>. Hàng tới ngoài kế hoạch thì chọn <em>Lần nhận ngoài kế hoạch (thêm mới)</em>.</li>
 <li><strong>Kho nhận</strong>: chọn kho vật lý nhận hàng. Máy điền sẵn kho của lần nhận trước của dòng đó (hoặc của dòng khác cùng đơn), không thì kho ghi trên đơn. Đơn ghi kho chưa phải kho vật lý (ví dụ tên kho chưa có trong danh mục <em>Kho</em>) thì ô để trống, kèm câu <em>ĐMH ghi kho …, chưa phải kho vật lý; chọn kho nhận thật</em>: chọn đúng kho hàng về.</li>
 <li><strong>Tình trạng hàng</strong>: <em>Dùng được</em> (mặc định) hoặc <em>Lỗi</em> nếu hàng móp, rách. Ô <strong>Vào ngăn</strong> cho biết máy sẽ để hàng vào ngăn nào, chỉ để xem.</li>
-<li><strong>Số lượng</strong> theo đơn vị trên đơn mua hàng và <strong>Ngày nhận</strong> (không được là ngày tương lai).</li>
-<li>Đơn vị trên đơn khác đơn vị tồn thì điền <strong>Hệ số quy đổi</strong>. Ví dụ đơn ghi thùng, kho tính chai, 1 thùng = 24 chai: gõ 24, nhận 20 thùng thì sổ kho ghi 480 chai.</li>
+<li><strong>Số lượng</strong> theo đơn vị trên đơn mua hàng và <strong>Ngày nhận</strong> (không được là ngày tương lai). Mở hộp ra là nhập thẳng: đơn đặt theo Chai thì gõ số chai. Hàng tới theo thùng, kiện thì dùng <strong>Nhập theo quy cách</strong>, xem mục dưới.</li>
 <li><strong>Lô</strong> (tùy chọn): hàng có số lô, hạn dùng thì bấm <strong>Thêm lô</strong>, điền <strong>Số lô</strong>, <strong>Ngày sản xuất</strong>, <strong>Hạn dùng</strong>, <strong>Số lượng</strong>. Gõ số lô thì máy gợi ý các lô đã có của mã (cùng nhà cung cấp trên đơn); chọn lô cũ thì hai ngày tự điền. Gõ trùng lô cũ mà ngày khác thì dưới dòng ghi <em>lô … đã có, ngày cũ là …; máy giữ ngày cũ</em>. Một lần nhận có nhiều lô thì bấm <strong>Thêm lô</strong> lần nữa. Mã đã khai số ngày hạn dùng thì chọn ngày sản xuất là máy tự điền hạn dùng, sửa lại được. Tổng các lô nhỏ hơn số nhận thì hộp ghi <em>Còn … chưa gán lô</em>: phần đó máy ghi thành hàng không lô. Ví dụ nhận 40 thùng, lô L01 25 thùng, lô L02 10 thùng: còn 5 thùng không lô. Không cần lô thì bỏ qua bước này. Kho chưa dùng sổ kho thì không có nút <strong>Thêm lô</strong>.</li>
 <li><strong>Số seri</strong> (tùy chọn): hàng có số riêng từng cái thì bấm <strong>Số seri</strong>, hoặc nút <strong>Seri</strong> ở dòng lô, rồi dán, quét hay gõ dải số; xem {ref(SERI, "bài Số seri")}.</li>
 <li><strong>Kết quả kiểm</strong> (tùy chọn): bấm <em>Đạt</em>, <em>Thiếu</em>, <em>Lỗi</em> hoặc ghi ngắn tối đa 20 ký tự.</li>
 <li>Bấm <strong>Xác nhận</strong>.</li>
 </ol>
+<h2>Nhập theo quy cách (đếm theo thùng)</h2>
+<p>Ví dụ đơn đặt 480 Chai, xe chở tới 10 thùng, mỗi thùng 24 chai:</p>
+<ol>
+<li>Dưới ô <strong>Số lượng</strong> bấm <strong>Nhập theo quy cách (Thùng, Hộp, Kiện...)</strong>. Hộp hiện ba ô <strong>Số kiện hàng</strong>, <strong>Đơn vị đóng gói</strong>, <strong>Quy cách</strong> và ô <strong>Số vào kho</strong>.</li>
+<li>Gõ <strong>Số kiện hàng</strong> 10, chọn <strong>Đơn vị đóng gói</strong> <em>Thùng</em>.</li>
+<li>Ô <strong>Quy cách</strong> chỉ có các quy cách của Thùng; quy cách lần trước của mã này chọn sẵn (ghi <em>lần trước của mã này</em>). Chưa có thì gõ số, ví dụ 36, rồi chọn dòng <em>Dùng 1 Thùng = 36 Chai</em>; lần sau số này tự có trong danh sách.</li>
+<li><strong>Số vào kho</strong> tự điền 10 × 24 = 240 Chai. Thùng cuối thiếu 2 chai thì sửa thành 238: dưới ô ghi <em>Đã sửa tay: lệch -2 so với 10 × 24 = 240</em>, nút <strong>Tính lại</strong> trả về số máy tính. Đổi số thùng hay quy cách thì máy tính lại, số sửa tay không giữ.</li>
+<li>Bấm <strong>Xác nhận</strong>: kho cộng 238 Chai, đơn còn 242 Chai.</li>
+</ol>
+<ul>
+<li><strong>Không bắt buộc quy cách.</strong> Kiện mỗi kiện một số khác nhau: chọn <em>Kiện</em>, ở ô <strong>Quy cách</strong> chọn <em>Không có quy cách</em>, gõ tổng (ví dụ 2.150) vào <strong>Số vào kho</strong>.</li>
+<li>Muốn quay lại gõ số chai thì bấm <strong>Nhập thẳng số Chai</strong> (theo tên đơn vị của mã); số vừa tính được giữ.</li>
+<li><strong>Đơn đặt theo Thùng</strong> (đơn vị trên đơn khác đơn vị tồn): hộp mở sẵn phần quy cách, đơn vị đóng gói khóa theo đơn. Đơn ghi đã nhận theo số thùng, kho ghi số vào kho. Ví dụ đặt 20 Thùng, nhận 10 Thùng, sửa còn 238 Chai: đơn đã nhận 10 Thùng, kho cộng 238 Chai.</li>
+<li>Kg với Gram, Lít với ML: máy tự đổi theo hệ số chung, không có nút quy cách. Kho chưa dùng sổ kho cũng không có nút này.</li>
+<li>Có quy cách thì <strong>lô</strong> và <strong>seri</strong> chia theo <strong>Số vào kho</strong> (đơn vị tồn), vì số này sửa tay được.</li>
+</ul>
+<p>Sau khi ghi, mục <strong>Các lần nhận</strong> ghi <em>10 Thùng × 24, vào kho 238 Chai</em> kèm câu <em>Thiếu 2 Chai so với 10 Thùng × 24</em>; cột <strong>Đối chiếu</strong> của lần giao ghi <em>Kho thực nhập 238 Chai, thiếu 2</em>, Thu mua thấy cùng câu ở đơn mua hàng. Bản in phiếu nhập ghi câu thiếu, thừa ở ghi chú dòng.</p>
+
 <p><strong>Kết quả:</strong> máy lập phiếu nhập đã xác nhận mang giá theo đơn (thủ kho không thấy giá), tồn tăng ngay, đơn mua hàng cập nhật số đã nhận. Thông báo <em>Đã ghi lần nhận, phiếu PN…</em>. Bấm số phiếu ở mục <strong>Các lần nhận</strong> để mở phiếu kho. Lần nhận có lô thì dưới số phiếu liệt kê từng lô kèm ngày sản xuất, hạn dùng và số lượng; phần không lô ghi <em>Không lô</em>.</p>
 <p>Một lần giao có cả hàng tốt và hàng lỗi: ghi hai lần nhận, một lần <em>Dùng được</em>, một lần <em>Lỗi</em>. Ví dụ giao 1.000 nhãn, 980 tốt, 20 rách: lần đầu 980 Dùng được, lần hai 20 Lỗi.</p>
 
@@ -232,7 +249,9 @@ TREE["children"].extend([
 <tr><td>Không thấy đơn trong danh sách</td><td>Đơn về kho khác, đơn chưa duyệt, hoặc đã nhận đủ</td><td>Hỏi thu mua kho nhận trên đơn; bỏ bớt bộ lọc</td></tr>
 <tr><td>Nút <strong>Ghi lần nhận</strong> mờ, dưới nút ghi lý do</td><td>Ví dụ <em>Đơn đã hoàn thành</em>, <em>Dòng không thuộc kho bạn được giao</em>, <em>Bạn chỉ có quyền xem</em></td><td>Đọc lý do; cần thì báo quản lý kho</td></tr>
 <tr><td><em>… chưa có ngăn Lỗi …; thêm ở màn Danh mục kho hoặc chọn tình trạng hàng khác</em></td><td>Kho chưa có ngăn Lỗi</td><td>Nhờ quản lý kho thêm ngăn, xem {ref(THIET_LAP, "bài thiết lập")}</td></tr>
-<tr><td><em>Phiếu nháp … nằm lại; sửa chỗ vướng rồi bấm Thử ghi lại sổ kho ở đầu màn</em></td><td>Phiếu nhập chưa xác nhận được (ví dụ thiếu hệ số)</td><td>Sửa chỗ vướng rồi bấm <strong>Thử ghi lại sổ kho</strong>; đừng ghi lại lần nhận</td></tr>
+<tr><td><em>Phiếu nháp … nằm lại; sửa chỗ vướng rồi bấm Thử ghi lại sổ kho ở đầu màn</em></td><td>Phiếu nhập chưa xác nhận được (ví dụ thiếu quy cách)</td><td>Sửa chỗ vướng rồi bấm <strong>Thử ghi lại sổ kho</strong>; đừng ghi lại lần nhận</td></tr>
+<tr><td><em>Đơn đặt theo Thùng: đếm theo Thùng, số vào kho sửa được</em></td><td>Đơn đặt theo đơn vị đóng gói mà đếm theo đơn vị khác</td><td>Đếm theo đúng đơn vị trên đơn; lệch thì sửa ô <strong>Số vào kho</strong></td></tr>
+<tr><td><em>Không quy cách: gõ tổng số vào kho</em></td><td>Chọn <em>Không có quy cách</em> mà chưa gõ tổng</td><td>Gõ tổng vào <strong>Số vào kho</strong></td></tr>
 <tr><td>Ghi sai số đã lưu</td><td></td><td>Bấm <strong>Sửa số nhận</strong>, xem {ref(SUA_NHAN, "bài sửa số nhận")}</td></tr>
 </tbody>
 </table>
@@ -250,6 +269,7 @@ TREE["children"].extend([
 <li>Gõ <strong>Số nhận mới</strong> (980) và <strong>Lý do sửa</strong> (bắt buộc), bấm <strong>Sửa số nhận</strong>.</li>
 </ol>
 <p>Kết quả: phiếu cũ thành <em>Đã hủy</em>, có phiếu nhập mới với số 980. Lý do ghi vào nhật ký lần giao (nút <strong>Nhật ký</strong>).</p>
+<p><strong>Lần nhận theo quy cách</strong>: hộp mở lại <strong>Số kiện hàng</strong>, <strong>Đơn vị đóng gói</strong>, <strong>Quy cách</strong> và <strong>Số vào kho</strong> của lần cũ; sửa ô nào cần rồi ghi lý do. Ví dụ lần cũ 10 Thùng × 24, vào kho 238 Chai, đếm lại được 239: sửa <strong>Số vào kho</strong> thành 239. Bấm <strong>Nhập thẳng số Chai</strong> thì lần mới ghi kiểu nhập thẳng, máy bỏ quy cách của lần cũ.</p>
 <p><strong>Lần nhận nhiều lô</strong>: hộp hiện từng lô (ví dụ <em>Lô L01 · NSX 01/12/2026</em>, <em>Không lô</em>) kèm số đang ghi. Gõ số mới vào đúng lô cần sửa, lô không đổi để nguyên; gõ 0 là bỏ lô đó. Không để mọi lô về 0: muốn bỏ cả lần nhận thì bấm <strong>Hủy lần nhận</strong>. Lần nhận một lô sửa một ô như trên, lô giữ nguyên.</p>
 <p>Phiếu có dòng không trỏ cùng một lần giao thì máy báo <em>sửa ở màn phiếu kho</em>: mở phiếu, hủy rồi lập lại, xem {ref(SUA_SAI, "bài sửa sai")}.</p>
 
@@ -323,9 +343,9 @@ TREE["children"].extend([
     {
         "title": DONG,
         "icon": "list",
-        "summary": "Các cột dòng hàng, hộp chi tiết dòng, nhập theo đơn vị khác, (?) đơn vị giao dịch, hệ số, số thùng; Tình trạng hàng chỉ xem",
+        "summary": "Các cột dòng hàng, hộp chi tiết dòng, nhập theo đơn vị khác, (?) đơn vị giao dịch, quy cách, số thùng; Tình trạng hàng chỉ xem",
         "content": f"""<h2>Bảng Dòng hàng</h2>
-<p>Bảng ngoài màn phiếu chỉ hiện các cột chính. Bấm <strong>Chi tiết dòng</strong> ở cuối dòng để mở hộp có <strong>đủ mọi cột</strong> của dòng: mã, tên, đơn vị, thương hiệu, tình trạng hàng, lô, số yêu cầu, số thực, đơn vị giao dịch, hệ số, giá, thành tiền, số thùng, quy cách thùng, tồn trước, tồn sau, ghi chú, tệp đính kèm của dòng.</p>
+<p>Bảng ngoài màn phiếu chỉ hiện các cột chính. Bấm <strong>Chi tiết dòng</strong> ở cuối dòng để mở hộp có <strong>đủ mọi cột</strong> của dòng: mã, tên, đơn vị, thương hiệu, tình trạng hàng, lô, số yêu cầu, số thực, đơn vị giao dịch, quy cách, giá, thành tiền, số thùng, quy cách thùng, tồn trước, tồn sau, ghi chú, tệp đính kèm của dòng.</p>
 <p>Phiếu còn nháp thì sửa trong hộp, sửa tới đâu ghi vào phiếu tới đó, bấm <strong>Xong</strong>; phiếu chỉ lưu khi bấm <strong>Lưu nháp</strong> của trang. Phiếu đã xác nhận thì hộp chỉ để xem, nút <strong>Đóng</strong>. Ô tồn chưa có số ghi <em>Chưa tính</em> (bấm <strong>Kiểm tồn</strong>).</p>
 <p>Ô <strong>Lô</strong> của dòng: máy chọn lô hạn gần trước, bấm để đổi; xem {ref(LO, "bài ô Lô")}. Ô <strong>Số seri</strong> không bắt buộc, xem {ref(SERI, "bài Số seri")}.</p>
 
@@ -333,11 +353,12 @@ TREE["children"].extend([
 <p>Dùng khi chứng từ giao nhận ghi đơn vị khác đơn vị kho. Ví dụ nhận 2 thùng, mỗi thùng 24 chai, kho tính chai:</p>
 <ol>
 <li>Bấm <strong>Nhập theo đơn vị khác</strong>, chọn <strong>Thùng</strong>.</li>
-<li><strong>Số theo đơn vị giao dịch</strong>: 2. <strong>Hệ số</strong>: 24 (1 thùng = 24 chai).</li>
-<li>Máy ghi số kho 48 chai.</li>
+<li><strong>Số theo đơn vị giao dịch</strong>: 2. Ô <strong>Quy cách</strong> chọn sẵn quy cách lần trước của mã (ví dụ <em>1 Thùng = 24 Chai</em>); gõ số để tìm, chưa có thì chọn dòng <em>Dùng 1 Thùng = 24 Chai</em>.</li>
+<li>Ô <strong>Số thực</strong> tự ra 48 chai. Đếm thực tế lệch thì sửa ô này: dưới ô ghi <em>Đã sửa tay: lệch … so với 2 × 24 = 48</em>, nút <strong>Tính lại</strong> trả về số máy tính.</li>
 </ol>
+<p>Kiện mỗi kiện một số khác nhau thì chọn <em>Không có quy cách</em> rồi gõ tổng vào <strong>Số thực</strong>. Kg với Gram máy tự đổi, ô Quy cách chỉ ghi hệ số chung. Phiếu đã lưu có số thực lệch quy cách thì dòng ghi câu, ví dụ <em>Thiếu 2 Chai so với 10 Thùng × 24</em>; dòng đó khi xác nhận phiếu xuất thì ô <strong>Thực xuất</strong> hỏi theo đơn vị kho.</p>
 <p>Không cần thì bỏ qua, gõ thẳng số theo đơn vị kho. Muốn bỏ thì bấm <strong>Quay lại nhập theo đơn vị kho</strong>. Dấu <strong>(?)</strong> cạnh mỗi ô và tiêu đề cột giải thích kèm ví dụ số.</p>
-<p><strong>Số thùng</strong> và <strong>Quy cách thùng</strong> chỉ để in lên phiếu cho người bốc xếp đếm, không đổi số tồn. Ví dụ 48 chai xếp 2 thùng: Số thùng 2, Quy cách thùng 24.</p>
+<p><strong>Số thùng</strong> và <strong>Quy cách thùng</strong> chỉ để in lên phiếu cho người bốc xếp đếm, không đổi số tồn. Hai ô này máy điền khi đơn vị giao dịch là Thùng (ví dụ 2 thùng × 24: Số thùng 2, Quy cách thùng 24), không gõ tay.</p>
 
 <h2>Cột Tình trạng hàng và Ngăn nhận</h2>
 <ul>

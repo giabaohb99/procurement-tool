@@ -113,6 +113,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## QUY-DOI-DOT2-GD-2312 | bao-CR-810 kho: nhận hàng theo quy cách thùng, sửa tay số vào kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Đợt 2 quy đổi đơn vị, phần giao diện (plan 261223 bản 0.4, hợp đồng API của Agent 3). Hộp *Ghi lần nhận* mở ra vẫn nhập thẳng theo đơn vị tồn. Nút *Nhập theo quy cách* mở ba ô: số kiện hàng, đơn vị đóng gói, quy cách. Ô quy cách gõ tìm được, quy cách lần trước của mã chọn sẵn, gõ số mới thì có dòng *Dùng 1 Thùng = 36 Chai*, có dòng *Không có quy cách*. Số vào kho tự tính bằng số kiện × quy cách và sửa tay được; sửa tay thì hiện câu *Đã sửa tay: lệch -2 so với 10 × 24 = 240* kèm nút *Tính lại*. Đơn đặt theo Thùng thì phần quy cách mở sẵn, khóa theo đơn vị của đơn. Kg với Gram không hỏi quy cách. Kho chưa dùng sổ kho không có nút. Lô và seri chia theo số vào kho.
+
+Phiếu kho lập tay dùng cùng ô Quy cách thay ô hệ số gõ tay. Số thực sửa tay được. Hai ô Số thùng, Quy cách thùng chỉ xem vì máy điền. Dòng đã lưu, lần nhận, lần giao và ô đối chiếu ở màn đơn mua hiện câu thiếu, thừa máy chủ trả. Hộp *Sửa số nhận* mở lại số kiện, quy cách và số vào kho của lần cũ (N5). Ô *Thực xuất* hỏi theo đơn vị tồn cho dòng đã sửa tay hoặc không quy cách (N6). Bài HDSD Kho phần nhận hàng, sửa số nhận và dòng phiếu đã sửa theo màn mới.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/components/pack-entry-fields.tsx`, `line-pack-factor-cell.tsx`, `receipt-record-dialog.tsx`, `receipt-correct-dialog.tsx`, `stock-doc-line-fields.tsx`, `utils/pack-entry.ts`, `utils/actual-qty.ts`, `utils/stock-doc-form.ts`; `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
+Kiểm: tsc, eslint và vitest phần Kho đạt; seed chạy thử ở local (20 bài). Chờ máy chủ đợt 2 của Agent 3 lên mới bấm thử được.
+
+---
+
 ## bao-CR-810-con-ve-nhan-nhieu-lan | Kho: số còn về chia đúng kho khi đơn mua nhận làm nhiều lần
 - status: xong
 - date: 2026-12-22
