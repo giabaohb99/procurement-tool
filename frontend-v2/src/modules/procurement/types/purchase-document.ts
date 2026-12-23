@@ -32,6 +32,9 @@ export interface PurchaseRequest {
   total: number
   /** Có ít nhất một dòng "Hủy đơn" — bản cũ tô đỏ cả dòng. */
   has_cancelled_line: boolean
+  /** bao-CR-821 — trưởng phòng phê duyệt (id nhân sự) + tên máy chủ gắn sẵn cho cả trang. */
+  approver_employee_id?: number
+  approver_name?: string
 }
 
 /** Yêu cầu báo giá — `/api/survey-requests`. */
@@ -47,6 +50,9 @@ export interface SurveyRequest {
   note: string
   created_at: string
   updated_at?: string
+  /** bao-CR-821 — trưởng phòng phê duyệt (id nhân sự) + tên máy chủ gắn sẵn cho cả trang. */
+  approver_employee_id?: number
+  approver_name?: string
 }
 
 /** Đơn mua hàng — `/api/purchase-orders`. */

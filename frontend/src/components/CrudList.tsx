@@ -27,16 +27,26 @@ export default function CrudList() {
   const narrow = useNarrowScreen()
   const [searchParams] = useSearchParams()
 
+  // bao-CR-821: ô lọc có `perm` (vd *Duyệt của tôi* cần quyền duyệt) chỉ hiện với người có quyền đó.
+  // Ô bị ẩn thì tham số của nó trên URL cũng bị bỏ qua (không đọc vào `filterKeys`). Ghi nhớ theo chuỗi
+  // quyền để FilterBar không nạp lại nguồn ô lọc ở mỗi lần vẽ.
+  const permSignature = (cfg?.filters || [])
+    .filter((f) => f.perm).map((f) => (can(cfg!.entity, f.perm!) ? '1' : '0')).join('')
+  const visibleFilters = useMemo(
+    () => (cfg?.filters || []).filter((f) => !f.perm || can(cfg!.entity, f.perm)),
+    [cfg?.slug, permSignature],
+  )
+
   // Các key query mà thanh lọc cơ bản quản lý. Ô "daterange" sinh 2 param <key>_from / <key>_to
   // nên phải liệt kê cả hai, nếu không F5 sẽ mất khoảng ngày đang lọc.
   const filterKeys = useMemo(() => {
     const ks: string[] = []
-    cfg?.filters?.forEach((f: any) => {
+    visibleFilters.forEach((f: any) => {
       if (f.type === 'daterange') ks.push(`${f.key}_from`, `${f.key}_to`)
       else ks.push(f.key)
     })
     return ks
-  }, [cfg?.slug])
+  }, [visibleFilters])
 
   // Filter khởi tạo từ URL query (chỉ nhận key khớp cfg.filters) — vd /purchase-orders?pr_code=PYC-001
   const urlFilters = useMemo(() => {
@@ -465,7 +475,7 @@ export default function CrudList() {
       <div className={cfg.cards ? 'pkg-compact-filters' : undefined}>
       {(() => {
         const bar = (
-          <FilterBar key={`${cfg.slug}:${filterResetToken}`} fields={cfg.filters} initial={urlFilters} onApply={applyFilters}
+          <FilterBar key={`${cfg.slug}:${filterResetToken}`} fields={visibleFilters} initial={urlFilters} onApply={applyFilters}
             extra={cfg.condFilters ? <ConditionalFilterButton /> : undefined} />
         )
         if (!cfg.condFilters) return bar

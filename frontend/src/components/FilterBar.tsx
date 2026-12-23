@@ -11,6 +11,10 @@ export type FilterField = {
   options?: { value: string; label: string }[]
   // Nguồn option động từ API (vd suppliers, companies, item-groups...)
   source?: { url: string; value?: string; label?: string }
+  // bao-CR-821: chỉ hiện với người có quyền này trên entity của màn (vd 'approve'); CrudList lọc trước khi vẽ.
+  perm?: string
+  // bao-CR-821: chọn một giá trị ở ô này thì tự xóa các ô liệt kê ở đây (ô loại trừ nhau).
+  clears?: string[]
 }
 
 export default function FilterBar({
@@ -51,7 +55,15 @@ export default function FilterBar({
     return () => clearTimeout(t)
   }, [vals])
 
-  function set(k: string, v: string) { setVals((s) => ({ ...s, [k]: v })) }
+  function set(k: string, v: string) {
+    // bao-CR-821: ô có `clears` (vd *Duyệt của tôi*) chọn giá trị thì xóa luôn các ô loại trừ với nó.
+    const cleared = v ? fields.find((f) => f.key === k)?.clears || [] : []
+    setVals((s) => {
+      const next = { ...s, [k]: v }
+      cleared.forEach((c) => { next[c] = '' })
+      return next
+    })
+  }
   // daterange: 1 bộ chọn khoảng → set cùng lúc 2 param <key>_from / <key>_to
   function setRange(k: string, v: { from: string; to: string }) {
     setVals((s) => ({ ...s, [k + '_from']: v.from, [k + '_to']: v.to }))

@@ -13,8 +13,9 @@ lượt e (chỉ đếm Chờ duyệt).
 Phiếu khảo sát không có ô Trưởng phòng phê duyệt nên giữ cách đếm của lượt e: quyền `approve` + phạm vi
 duyệt.
 
-Thẻ thống kê "Đơn mua hàng chờ duyệt" ở Trang chủ vẫn đếm theo phạm vi XEM: đó là số liệu, không phải việc
-cần làm, nên hai số không nhất thiết khớp.
+bao-CR-821: ba thẻ chờ duyệt (YCBG · YCMH · ĐMH) ở Trang chủ, với người có quyền duyệt, lấy ĐÚNG số của hàm
+này; ô lọc *Chờ tôi duyệt* ở danh sách dùng chung điều kiện `filter_pending_for_me`. Người không có quyền duyệt
+thì thẻ vẫn đếm theo phạm vi XEM như cũ.
 """
 from sqlalchemy.orm import Session
 
@@ -39,6 +40,19 @@ MENU_MODELS = {
 APPROVER_FIELD_ENTITIES = {"survey_request", "purchase_request", "purchase_order"}
 
 
+def filter_pending_for_me(query, model, entity: str, user, profile, my_employee_id: int):
+    """Điều kiện *chờ chính mình duyệt* của một chứng từ: phạm vi DUYỆT + Chờ duyệt (+ ô Trưởng phòng phê
+    duyệt là mình với ba chứng từ có ô đó). Dùng chung cho bóng menu và ô lọc *Chờ tôi duyệt* (bao-CR-821).
+
+    Người gọi tự kiểm quyền `approve` và tài khoản có gắn nhân sự trước khi gọi.
+    """
+    query = apply_scope(query, model, entity, user, profile, "approve")
+    query = query.filter(model.status == PENDING_STATUS)
+    if entity in APPROVER_FIELD_ENTITIES:
+        query = query.filter(model.approver_employee_id == my_employee_id)
+    return query
+
+
 def count_pending_by_menu(db: Session, user) -> dict[str, int]:
     """Đếm phiếu Chờ duyệt đang chờ người xem duyệt theo từng mục menu.
 
@@ -53,9 +67,6 @@ def count_pending_by_menu(db: Session, user) -> dict[str, int]:
         if entity in APPROVER_FIELD_ENTITIES and not my_employee_id:
             counts[entity] = 0
             continue
-        query = apply_scope(db.query(model), model, entity, user, profile, "approve")
-        query = query.filter(model.status == PENDING_STATUS)
-        if entity in APPROVER_FIELD_ENTITIES:
-            query = query.filter(model.approver_employee_id == my_employee_id)
-        counts[entity] = query.count()
+        counts[entity] = filter_pending_for_me(db.query(model), model, entity, user, profile,
+                                               my_employee_id).count()
     return counts

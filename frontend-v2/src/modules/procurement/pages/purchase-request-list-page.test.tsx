@@ -346,3 +346,28 @@ describe('PurchaseRequestListPage — nút đầu trang theo bản v1', () => {
     expect(screen.getByRole('button', { name: 'Xuất Excel' })).toBeInTheDocument()
   })
 })
+
+describe('PurchaseRequestListPage — ô lọc theo người duyệt (bao-CR-821)', () => {
+  it('a link from the home page (?my_approval=pending) filters the list and the Excel export', async () => {
+    const user = userEvent.setup()
+    build('/procurement/purchase-requests?my_approval=pending')
+
+    expect(lastCall()).toMatchObject({ my_approval: 'pending' })
+    await user.click(screen.getByRole('button', { name: 'Xuất Excel' }))
+    expect(downloadFile.mock.calls[0][2]).toMatchObject({ my_approval: 'pending' })
+  })
+
+  it('sends the approver as an employee id', () => {
+    build('/procurement/purchase-requests?approver_employee_id=9')
+
+    expect(lastCall()).toMatchObject({ approver_employee_id: 9 })
+  })
+
+  it('shows the Trưởng phòng phê duyệt column with the name the server attached', () => {
+    listData = { total: 1, items: [{ id: 1, code: 'PYC-0001', status: 'submitted', total: 0, approver_name: 'Trần Bảo' }] }
+    build()
+
+    expect(screen.getByRole('columnheader', { name: /Trưởng phòng phê duyệt/ })).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByRole('cell', { name: 'Trần Bảo' })).toBeInTheDocument()
+  })
+})

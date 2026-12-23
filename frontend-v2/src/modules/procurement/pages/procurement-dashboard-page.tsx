@@ -17,6 +17,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatMoney } from '@/shared/utils/format-money'
 import { ProcurementAlertList } from '../components/procurement-alert-list'
 import { RecentPurchaseRequests } from '../components/recent-purchase-requests'
+import { MY_PENDING_SEARCH } from '../hooks/use-approval-list-filters'
 import { useProcurementDashboard } from '../hooks/use-procurement-dashboard'
 
 /**
@@ -85,6 +86,11 @@ export function ProcurementDashboardPage() {
     (canPO ? 3 : 0) + (canPR ? 1 : 0) + (canSR ? 1 : 0) + (showQuickCreate ? 1 : 0)
 
   const kpi = data?.kpi
+  //  bao-CR-821: thẻ chờ duyệt mà máy chủ đã đổi sang số CHỜ CHÍNH MÌNH duyệt thì đổi nhãn và mở danh sách lọc
+  //  *Chờ tôi duyệt*; người không có quyền duyệt giữ thẻ cũ (số theo phạm vi xem, không link).
+  const mine = (key: string) => data?.my_pending_kpis?.includes(key) ?? false
+  const myPendingLink = (key: string, listRoute: string) =>
+    mine(key) ? `${listRoute}${MY_PENDING_SEARCH}` : undefined
   const spentThisYear = (data?.cost_12m ?? []).reduce((sum, item) => sum + item.value, 0)
 
   return (
@@ -125,8 +131,9 @@ export function ProcurementDashboardPage() {
           {canPR && (
             <StatCard
               icon={FileText}
-              label="YCMH chờ duyệt"
+              label={mine('pr_pending') ? 'YCMH chờ tôi duyệt' : 'YCMH chờ duyệt'}
               value={kpi?.pr_pending ?? 0}
+              to={myPendingLink('pr_pending', appRoutes.procurement.purchaseRequests)}
               // "Cần phê duyệt" chỉ đúng với người CÓ quyền duyệt; người yêu cầu /
               // vai chỉ-đọc thấy câu đó là tưởng mình phải làm gì — đổi câu theo vai.
               hint={
@@ -143,8 +150,9 @@ export function ProcurementDashboardPage() {
           {canSR && (
             <StatCard
               icon={ClipboardList}
-              label="YC báo giá chờ duyệt"
+              label={mine('sr_pending') ? 'YC báo giá chờ tôi duyệt' : 'YC báo giá chờ duyệt'}
               value={kpi?.sr_pending ?? 0}
+              to={myPendingLink('sr_pending', appRoutes.procurement.surveyRequests)}
               hint={
                 kpi?.sr_pending
                   ? canApproveSR
@@ -191,8 +199,9 @@ export function ProcurementDashboardPage() {
             //  Đơn mua hàng trên menu, và cùng thẻ bên giao diện cũ.
             <StatCard
               icon={ShoppingCart}
-              label="ĐMH chờ duyệt"
+              label={mine('po_pending') ? 'ĐMH chờ tôi duyệt' : 'ĐMH chờ duyệt'}
               value={kpi?.po_pending ?? 0}
+              to={myPendingLink('po_pending', appRoutes.procurement.purchaseOrders)}
               hint={
                 kpi?.po_pending
                   ? canApprovePO

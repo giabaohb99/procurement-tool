@@ -11,7 +11,8 @@ from .model import PurchaseRequest, PurchaseRequestItem
 # lọc khoảng kiểu cũ (<field>_from/_to) vẫn do apply_range_filters lo.
 FILTERABLE = ["code", "status", "requester", "department", "is_urgent", "request_date",
               "received_date", "need_date",
-              "department_id", "head_of_dept_id", "requester_id", "company_id", "purpose"]
+              "department_id", "head_of_dept_id", "requester_id", "company_id", "purpose",
+              "approver_employee_id"]   # bao-CR-821: ô lọc Trưởng phòng phê duyệt (id nhân sự)
 ENTITY = "purchase_request"
 
 

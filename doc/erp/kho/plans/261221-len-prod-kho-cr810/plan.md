@@ -123,7 +123,7 @@ Không cần thêm biến nào vào `.env` prod: các biến mới đều có m�
 
 ### 6.1 Lần A: mã
 
-1. **Local:** gộp erp-v2 vào main bằng merge (không rebase), thêm bản ghi 2.34.0; chạy cổng: ruff, `alembic heads` một đầu, bài
+1. **Local:** gộp erp-v2 vào main bằng merge (không rebase), thêm bản ghi 2.35.0 (2.34.0 đã dùng cho bao-CR-821 ngày 23/12/2026); chạy cổng: ruff, `alembic heads` một đầu, bài
    kiểm Kho và Sản phẩm theo thư mục, typecheck + vitest frontend-v2, `kiem_tai_lieu.py`. Đẩy main bằng lệnh riêng.
 2. **Chỉ đọc trên prod, trước khi đẩy:** `alembic current` (phải là `vpnreset805`), `git status` cây prod rỗng; đếm số dòng
    `tab_warehouse`, `tab_inventory`; chạy `kho_dem_pham_vi_own.py` (chỉ đọc) để biết bao nhiêu tài khoản có `stock` phạm vi
