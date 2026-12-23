@@ -113,6 +113,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## QUET-SERI-ANH-2312 | bao-CR-810 kho: ảnh HDSD quét seri, sửa ngắt dòng cột Có seri và quét lại cùng seri
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Chụp bốn ảnh cho bài HDSD quét seri trên dev b99b1dfe0, khổ 1440, dùng seri DEMO-IT004 của mã HH00005. Bốn ảnh gồm: ô tìm Tồn kho có seri, đầu trang chi tiết mã (ô seri, ô Có seri trong kho 7 / 247 kèm 3 đã ra), khối Số seri của mã này có dòng ghim, bảng Phiếu kho lọc theo seri. Ảnh gắn vào bài Xem tồn và bài Chi tiết một mã, tài liệu 09 gắn cùng ảnh. Câu ví dụ bỏ chữ *thương hiệu ICARE*: trên dev thương hiệu của mã là DEGO, ICARE là phân loại hàng.
+
+Lúc chụp thấy hai lỗi giao diện, đã sửa. (1) Cột Có seri ở bảng số lượng theo ngăn hẹp, dải *DEMO-IT004 → DEMO-IT010* bị ngắt ngay sau dấu gạch nối. Nay mỗi số seri là một khối không ngắt, chỉ xuống dòng quanh mũi tên; *0 (chưa ghi)* giữ một dòng. (2) Xóa ô tìm rồi quét lại đúng seri đang có trên đường dẫn (bấm Quay lại rồi quét lại) thì máy không mở chi tiết mã. Nay ô trống là quên chuỗi cũ. Ảnh cột Có seri chờ bản sửa lên dev; ca seri đã ra (DEMO-IT001) chờ máy chủ sửa G1.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-item-serial-parts.tsx`, `hooks/use-open-serial-match.ts`, `pages/stock-item-page.tsx`, `pages/stock-serial-scan.test.tsx`; `backend/scripts/seed_help_kho.py`, `backend/scripts/help_kho/hinh/seri-*.webp`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/kho/du-lieu/261223-quet-seri/`.
+Kiểm: tsc 0, eslint 0 lỗi, vitest Kho đạt; seed chạy thử ở local 20 bài, đủ ảnh; kiem_tai_lieu 0 MỚI.
+
+---
+
 ## QUET-SERI-GD-2312 | bao-CR-810 kho: tìm theo số seri ở Tồn kho, các chỗ seri ở chi tiết mã (giao diện)
 - status: xong
 - date: 2026-12-23

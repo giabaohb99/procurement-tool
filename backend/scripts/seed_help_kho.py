@@ -577,12 +577,13 @@ TREE["children"].extend([
 <h2>Tìm theo số seri</h2>
 <p>Ô tìm của <strong>Tồn kho</strong> và <strong>Kho tổng</strong> (<em>Tìm mã, tên hàng, số seri...</em>) nhận cả số seri. Đặt con trỏ vào ô rồi quét tem bằng máy quét, hoặc gõ đúng số seri. Không phân biệt chữ hoa, chữ thường.</p>
 <ul>
-<li>Bảng chỉ còn mã và thương hiệu của seri đó. Còn đúng một dòng thì máy mở luôn {ref(MOT_MA, "Chi tiết một mã")}, đã lọc thương hiệu của seri, đầu trang ghi số seri vừa quét. Ví dụ quét <em>DEMO-IT004</em> thì mở chi tiết mã HH00005, thương hiệu ICARE.</li>
+<li>Bảng chỉ còn mã và thương hiệu của seri đó. Còn đúng một dòng thì máy mở luôn {ref(MOT_MA, "Chi tiết một mã")}, đã lọc thương hiệu của seri, đầu trang ghi số seri vừa quét. Ví dụ quét <em>DEMO-IT004</em> thì mở chi tiết mã HH00005, lọc sẵn thương hiệu của seri.</li>
 <li>Cùng một số có ở hai mã hay hai thương hiệu thì bảng còn hai dòng, máy không tự mở: bấm dòng cần xem.</li>
 <li>Gõ mã hay tên hàng thì vẫn lọc như cũ, ra một dòng cũng không tự mở.</li>
 <li>Seri đã ra khỏi kho mà mã đó không còn tồn thì bảng trống, phía trên ghi <em>Seri DEMO-IT001 đã ra khỏi kho.</em> kèm link <strong>Xem seri ở màn Số seri</strong> để xem lịch sử.</li>
-<li>Bấm Quay lại từ trang chi tiết mã thì về bảng, máy không tự mở lần nữa.</li>
+<li>Bấm Quay lại từ trang chi tiết mã thì về bảng, máy không tự mở lần nữa. Muốn quét lại thì xóa ô rồi quét.</li>
 </ul>
+{figure("seri-quet-o-tim.webp", "Ô tìm màn Tồn kho có số seri DEMO-IT004: bảng chỉ còn mã HH00005 của seri đó")}
 <p>Thủ kho chỉ được xem kho mình giữ thì chỉ tìm được seri đang nằm trong kho đó. Seri đã ra khỏi kho không còn thuộc kho nào nên thủ kho không tìm thấy; người xem được mọi kho mới tra được, xem {ref(SERI, "bài Số seri")}.</p>
 
 <h2>Màn một kho</h2>
@@ -639,6 +640,9 @@ TREE["children"].extend([
 <li>Bảng <strong>Phiếu kho của mã này</strong> có cột <strong>Số seri</strong>: seri của mã trên dòng phiếu, số liền nhau gộp thành dải, ví dụ <em>IT001 → IT010 và 5 seri khác</em>. Bấm dải để mở hộp xem đủ seri của dòng phiếu đó.</li>
 <li>Ô <strong>Lọc theo số seri</strong> trên bảng Phiếu kho: gõ một số thì bảng chỉ còn các phiếu có seri đó, không giới hạn kỳ, không có dòng Tồn đầu kỳ. Đó là lịch sử vào ra của một cái. Ô này đi cùng ô seri đầu trang: gõ số khác là đổi seri đang xem.</li>
 </ul>
+{figure("seri-chi-tiet-ma-dau-trang.webp", "Chi tiết mã HH00005 mở từ ô quét: ô Thương hiệu đã lọc, ô Seri DEMO-IT004 có nút x, ô Có seri trong kho 7 / 247 kèm 3 đã ra")}
+{figure("seri-khoi-so-seri-cua-ma.webp", "Khối Số seri của mã này: seri đang xem DEMO-IT004 đứng đầu, có viền; bấm một dòng để xem lịch sử")}
+{figure("seri-loc-phieu-kho.webp", "Bảng Phiếu kho lọc theo seri DEMO-IT004: chỉ còn phiếu nhập PN00069, cột Số seri ghi dải DEMO-IT001 → DEMO-IT010")}
 {BACK}""",
     },
     {
