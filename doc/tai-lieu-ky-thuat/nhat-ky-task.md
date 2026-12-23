@@ -1204,6 +1204,18 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-876-gia-thanh-dinh-muc | Sản xuất: hiện giá thành trên trang bản định mức
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Trang bản định mức nay có mục Giá thành, cho biết làm ra một đơn vị thành phẩm tốn bao nhiêu tiền chưa VAT và một thùng tốn bao nhiêu. Con số gồm bao bì vật tư, ruột nguyên liệu và phí gia công. Mỗi dòng ghi rõ đơn giá lấy từ báo giá, từ lần mua gần nhất hay tính từ định mức của mã đó.
+
+Khoản nào chưa có giá thì trang nói lý do và ghi tổng là tạm tính, không coi là không đồng. Phí phối, phí đóng gói và chi phí khác nhập ngay tại mục này, kể cả khi bản đang hiệu lực. Xem giá thành và nhập phí là quyền riêng, ban đầu chỉ quản trị có, vai trò khác phải được cấp ở màn Phân quyền.
+
+Mã nguồn: cost_calculator.py, cost_service.py, fee_service.py, cost_controller.py, migration bomfee876, bom-cost-panel.tsx, bom-fee-editor.tsx.
+
 ## duoc-CR-875-quy-cach-luon-hien | Sản xuất: trang xem định mức luôn hiện quy cách đóng gói
 - status: xong
 - date: 2026-12-23

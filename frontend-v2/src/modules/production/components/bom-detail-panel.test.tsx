@@ -22,6 +22,7 @@ vi.mock('../hooks/use-formula-view-timing', () => ({
 }))
 vi.mock('./bom-action-bar', () => ({ BomActionBar: () => null }))
 vi.mock('./bom-lines-table', () => ({ BomLinesTable: () => <div>bảng dòng</div> }))
+vi.mock('./bom-cost-panel', () => ({ BomCostPanel: ({ canEditFees }: { canEditFees: boolean }) => <div>khối giá thành {String(canEditFees)}</div> }))
 vi.mock('./bom-explode-panel', () => ({ BomExplodePanel: () => null }))
 vi.mock('./product-history-timeline', () => ({ ProductHistoryTimeline: () => <div>khối lịch sử</div> }))
 vi.mock('./bom-view-stats-panel', () => ({ BomViewStatsPanel: ({ bomId }: { bomId: number }) => <div>khối ai xem {bomId}</div> }))
@@ -54,6 +55,20 @@ describe('BomDetailPanel: thanh phân đoạn (duoc-CR-839)', () => {
     render(<BomDetailPanel bomId={7} mode="page" />)
     expect(labels()).toEqual(['Thông tin', 'Dòng thành phần', 'Tính vật tư', 'Ai đã xem', 'Lịch sử'])
     for (const id of ['bom-sec-info', 'bom-sec-lines', 'bom-sec-explode', 'bom-sec-views', 'bom-sec-history']) expect(document.getElementById(id)).not.toBeNull()
+  })
+
+  it('giá thành chỉ gắn khi có bom_cost.read; bản hết hiệu lực không sửa được phí', () => {
+    const { unmount } = render(<BomDetailPanel bomId={7} mode="page" />)
+    expect(screen.queryByText(/khối giá thành/)).toBeNull()
+    unmount()
+    state.perms = new Set(['bom.read', 'bom_cost.read', 'bom_cost.write'])
+    const view = render(<BomDetailPanel bomId={7} mode="page" />)
+    expect(labels()).toEqual(['Thông tin', 'Dòng thành phần', 'Giá thành', 'Tính vật tư', 'Lịch sử'])
+    expect(screen.getByText('khối giá thành true')).toBeInTheDocument()
+    view.unmount()
+    state.bom = { ...bom([9]), status: 4 }
+    render(<BomDetailPanel bomId={7} mode="page" />)
+    expect(screen.getByText('khối giá thành false')).toBeInTheDocument()
   })
 
   it('bản 0 dòng: bỏ Dòng thành phần và Tính vật tư, còn hai phần nên không vẽ thanh', () => {

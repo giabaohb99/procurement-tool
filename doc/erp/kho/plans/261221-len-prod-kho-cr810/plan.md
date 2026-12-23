@@ -141,7 +141,7 @@ Không cần thêm biến nào vào `.env` prod: các biến mới đều có m�
 ### 6.2 Lần B: dữ liệu (mỗi dòng chạy khô, chủ dự án gật, rồi `--apply`)
 
 **Chủ dự án chốt 23/12/2026:** số tồn cũ trên prod bỏ, không chuyển sang Kho mới. Tồn đầu và lần nhận sau ngày chốt đưa vào bằng
-[màn đồng bộ dữ liệu kho](../261223-dong-bo-du-lieu-kho/plan.md) (chờ duyệt thiết kế); màn này làm xong thì thay bước B9.
+[màn đồng bộ dữ liệu kho](../261223-dong-bo-du-lieu-kho/plan.md); màn này đã gác 23/12/2026 (chưa làm), nên vẫn giữ bước B9.
 [Quy đổi đơn vị](../261223-quy-doi-don-vi-tinh/plan.md) đợt 1 phải xong trước Lần B.
 
 | # | Script | Việc | Ai cần biết | Điều kiện |

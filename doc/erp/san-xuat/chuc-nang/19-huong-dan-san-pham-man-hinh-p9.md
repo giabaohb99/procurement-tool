@@ -23,6 +23,7 @@
 |---|---|---|
 | **Định mức** (danh sách mọi bản) | Sản xuất ▸ Danh mục ▸ Định mức, `/production/boms` | `bom.read` |
 | Trang một bản | bấm một dòng, `/production/boms/:id` (`?edit=1` mở chế độ sửa) | `bom.read`; sửa `bom.write` |
+| Mục **Giá thành** ở trang một bản | trong trang bản | xem `bom_cost.read`, nhập phí `bom_cost.write`, đều cần thêm `bom.read` |
 | So hai bản | `/production/boms/compare` | `bom.read` |
 | Phiếu in | `/print/production/boms/:id`, mở ở tab mới | `bom.print` |
 | **Tên pháp lý** | Sản xuất ▸ Danh mục ▸ Tên pháp lý, `/production/legal-names` | `legal_name.read` |
@@ -60,6 +61,7 @@ Tên cũ **Duyệt mã nhà cung cấp** đã đổi thành **Mã nhà cung cấ
 | *So hai bản định mức trước khi duyệt* | Tick hai bản ở danh sách (khổ rộng) hoặc **So với bản trước** ở trang bản; tóm tắt số dòng thêm, bỏ, đổi, giữ nguyên; cột **Thay đổi** (**Thêm**, **Bỏ**, **Đổi**, **Giống**); **Đổi chiều**, **Ẩn dòng giống**; so lượng theo số đã chuẩn hóa (`1` bằng `1,000000`); so phía giao diện từ hai lượt chi tiết nên ghi dấu xem công thức cả hai bản |
 | *In phiếu định mức* | Nút **In** (`bom.print`), hộp **In bản …**: **Tiêu đề phiếu**, **Phạm vi phiếu** (**Một tầng** / **Mọi tầng** kèm **Số lượng cần làm**), **In cột hao hụt**, **Mở bản in**; tab mới, A4 dọc (mọi tầng ngang), không có giá, ẩn dòng tên pháp lý nếu người in không xem được; phiếu mở một phiên đo thời lượng nhưng trên giấy không có dòng báo |
 | *Tính vật tư cần dùng cho một bản định mức* | Khối **Tính vật tư cần dùng**: **Cần làm** (lớn hơn 0, tối đa 1.000.000.000), **Phạm vi tính** (**Thành phần trực tiếp** / **Tính tới nguyên liệu gốc**), nút **Tính**; kết quả **Cần chuẩn bị cho N**; **Xuất Excel** theo kết quả vừa tính nằm ở **Thao tác khác** |
+| *Giá thành của một bản định mức* | Mục **Giá thành** (duoc-CR-876): số tiền cho 1 đơn vị thành phẩm và 1 thùng, chưa VAT; **Bao bì, vật tư**, **Ruột, nguyên liệu**, **Phí gia công**; mỗi dòng ghi nguồn giá và ngày; thiếu giá thì **Tạm tính** kèm *Chưa gồm: …*; khách lo và nơi gia công lo không cộng; **Nhập phí** / **Sửa phí** được cả khi bản đang hiệu lực, bản hết hiệu lực thì không |
 | *Ai đã xem bản định mức này và dòng ghi nhận lượt xem công thức* | Dòng *Lượt xem công thức của bạn được ghi lại (giờ mở, thời gian xem)* với **Chi tiết** / **Thu gọn**; khối gập **Ai đã xem bản này** (chỉ `bom.approve`): **Kỳ thống kê** 30 / 90 / 365 ngày, bốn ô tóm tắt, danh sách theo người, **Chi tiết đo** (**Máy chủ ghi nhận**, **Đang mở màn**, **Thao tác thật**, **Phiên dài nhất**). Quy tắc ghi, giữ 500 ngày, công tắc: [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) mục 7 |
 
 Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, **Tính vật tư**, **Ai đã xem**, **Lịch sử**) do duoc-CR-839 đang làm; bài chỉ gọi tên các khối, không hứa vị trí nút.
@@ -104,6 +106,7 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 | 2 | Quyền xem công thức là `bom.read`; nhật ký xem công thức và thời lượng chỉ cho người có `bom.approve` | CR-818, CR-824 |
 | 3 | Hai nhãn pháp lý giữ nguyên, mỗi nhãn ghi rõ nguồn (máy tính / người phụ trách đặt) | CR-829 |
 | 4 | `hh_code`, `hh_name` giữ nguyên; trạng thái hoạt động của mã giữ công tắc hai trạng thái | CR-832 |
+| 5 | Giá thành là quyền riêng `bom_cost`, chỉ `admin` có sẵn; khoản thiếu giá không tính là 0 | CR-876 |
 
 ## 8. Chưa có (không hứa trong bài)
 

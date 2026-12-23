@@ -155,6 +155,7 @@ from app.modules.processor_check.license_controller import router as supplier_li
 from app.modules.processor_check.check_controller import router as processor_check_router  # bao-CR-818
 from app.modules.bom.lifecycle_controller import router as bom_lifecycle_router  # duoc-CR-814
 from app.modules.bom.explode_controller import router as bom_explode_router  # duoc-CR-814
+from app.modules.bom.cost_controller import router as bom_cost_router  # duoc-CR-876
 from app.modules.bom.card_controller import router as bom_card_router  # duoc-CR-814
 from app.modules.product_history.controller import router as product_history_router  # duoc-CR-816
 from app.modules.allowed_processor.controller import router as allowed_processor_router  # duoc-CR-816
@@ -442,6 +443,7 @@ app.include_router(legal_check_router)   # duoc-CR-812: POST /api/legal-checks
 app.include_router(bom_router)   # duoc-CR-814: /api/boms (danh sách, tra ngược, chi tiết, lập, sửa, xóa nháp, lưu dòng)
 app.include_router(bom_lifecycle_router)   # duoc-CR-814: /api/boms/{id}/revise|activate|set-default|retire
 app.include_router(bom_explode_router)   # duoc-CR-814: POST /api/boms/{id}/explode
+app.include_router(bom_cost_router)   # duoc-CR-876: GET /api/boms/{id}/cost, PUT /api/boms/{id}/fees
 app.include_router(bom_card_router)   # duoc-CR-814: GET /api/products/{pid}/card
 app.include_router(bom_print_export_router)   # duoc-CR-816: GET /api/boms/{id}/print|export
 app.include_router(product_history_router)   # duoc-CR-816: GET /api/product-history

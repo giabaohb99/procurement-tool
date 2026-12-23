@@ -3,7 +3,7 @@
 
 Dựng cây bài viết: 1 thẻ phân hệ (hiện ngoài trang chủ "Các Phân hệ") -> các bài chia theo TÁC VỤ: lập và sửa bản định mức /
 gõ số kiểu Việt / lập bản sửa và xóa nháp / màn Định mức (tìm, lọc, xuất Excel) / tab Dùng trong sản phẩm / so hai bản / in phiếu /
-tính vật tư cần dùng / ai đã xem bản này / tên pháp lý (hồ sơ, giấy tờ, gia hạn) / giấy sắp hết hạn / tab Pháp lý và tab Tệp
+tính vật tư cần dùng / giá thành (duoc-CR-876) / ai đã xem bản này / tên pháp lý (hồ sơ, giấy tờ, gia hạn) / giấy sắp hết hạn / tab Pháp lý và tab Tệp
 thiết kế, chứng nhận / nơi được phép / danh sách Sản phẩm và Vật tư (lọc, thẻ điện thoại, Xuất Excel, trang Thêm sản phẩm) /
 ảnh sản phẩm (tải lên, sắp xếp, ảnh đại diện; duoc-CR-852) / trang chi tiết nhà cung cấp (duoc-CR-858) /
 đơn vị tính và phân loại hàng (duoc-CR-867 đến 869) / lỗi thường gặp.
@@ -86,6 +86,7 @@ DUNG_O_DAU = "Tab Dùng trong sản phẩm: mã này nằm trong những định
 SO_BAN = "So hai bản định mức trước khi duyệt"
 IN_PHIEU = "In phiếu định mức"
 TINH_VT = "Tính vật tư cần dùng cho một bản định mức"
+GIA_THANH = "Giá thành của một bản định mức"
 AI_XEM = "Ai đã xem bản định mức này và dòng ghi nhận lượt xem công thức"
 PL_TEN = "Tên pháp lý: hồ sơ, giấy tờ và gia hạn"
 PL_HET_HAN = "Giấy pháp lý sắp hết hạn"
@@ -125,7 +126,7 @@ TREE = {
 
 <h2>Đọc theo việc bạn cần làm</h2>
 <p><strong>Lập định mức:</strong> {ref(LAP_BAN, "lập bản mới và sửa nháp")} · {ref(GO_SO, "gõ số")} · {ref(BAN_SUA, "lập bản sửa, xóa nháp")}.</p>
-<p><strong>Tra cứu định mức:</strong> {ref(DS_DM, "màn Định mức")} · {ref(DUNG_O_DAU, "tab Dùng trong sản phẩm")} · {ref(SO_BAN, "so hai bản")} · {ref(IN_PHIEU, "in phiếu")} · {ref(TINH_VT, "tính vật tư cần dùng")} · {ref(AI_XEM, "ai đã xem bản")}.</p>
+<p><strong>Tra cứu định mức:</strong> {ref(DS_DM, "màn Định mức")} · {ref(DUNG_O_DAU, "tab Dùng trong sản phẩm")} · {ref(SO_BAN, "so hai bản")} · {ref(IN_PHIEU, "in phiếu")} · {ref(TINH_VT, "tính vật tư cần dùng")} · {ref(GIA_THANH, "giá thành")} · {ref(AI_XEM, "ai đã xem bản")}.</p>
 <p><strong>Pháp lý:</strong> {ref(PL_TEN, "tên pháp lý, hồ sơ, giấy tờ")} · {ref(PL_HET_HAN, "giấy sắp hết hạn")} · {ref(PL_TAB, "tab Pháp lý và tab Tệp trên mã")} · {ref(NOI_PHEP, "nơi được phép")}.</p>
 <p><strong>Danh sách mã:</strong> {ref(DS_SP, "lọc, thẻ điện thoại, Xuất Excel, Thêm sản phẩm, tồn kho và lô")} · {ref(ANH_SP, "ảnh sản phẩm")} · {ref(DON_VI_PL, "đơn vị tính, phân loại hàng")} · {ref(LOI, "lỗi thường gặp")}.</p>
 <p><strong>Nhà cung cấp:</strong> {ref(TRANG_NCC, "trang chi tiết nhà cung cấp")}.</p>""",
@@ -374,6 +375,38 @@ TREE["children"].extend([
 <li>Bấm <strong>Tính</strong> được tính là xem công thức ({ref(AI_XEM, "bài ghi lượt xem")}).</li>
 <li>Tính xong, nút <strong>Thao tác khác ▸ Xuất Excel</strong> (người có quyền xuất) tải tệp theo đúng kết quả vừa tính: tính <em>tới nguyên liệu gốc</em> thì tệp nhiều tầng, chưa tính thì tệp một tầng.</li>
 </ul>""",
+        },
+        {
+            "title": GIA_THANH,
+            "icon": "coins",
+            "summary": "Làm ra một đơn vị thành phẩm tốn bao nhiêu, giá lấy từ đâu, nhập phí gia công ở chỗ nào",
+            "content": f"""<h2>Giá thành của một bản định mức</h2>
+<p>Mục <strong>Giá thành</strong> ở trang một bản cho biết làm ra <strong>một đơn vị thành phẩm</strong> tốn bao nhiêu tiền, <strong>chưa VAT</strong>. Bản có quy cách thùng thì hiện thêm tiền một thùng.</p>
+
+<h2>Con số gồm những gì</h2>
+<ul>
+<li><strong>Bao bì, vật tư</strong>: chai, nắp, nhãn, thùng. Thùng 12 chai thì mỗi chai chịu một phần mười hai cái thùng.</li>
+<li><strong>Ruột, nguyên liệu</strong>: phần thuốc bên trong.</li>
+<li><strong>Phí gia công</strong>: phí phối, phí đóng gói, chi phí khác.</li>
+</ul>
+<p>Thứ do khách lo thì không cộng. Thứ do nơi gia công lo cũng không cộng, vì tiền đó nằm trong phí gia công.</p>
+
+<h2>Đơn giá lấy từ đâu</h2>
+<p>Hệ thống lấy báo giá mới nhất, không có thì lấy lần mua gần nhất. Mã chưa mua bao giờ mà có định mức riêng thì tính từ định mức đó. Dưới mỗi dòng ghi rõ nguồn giá và ngày.</p>
+
+<h2>Thấy chữ Tạm tính</h2>
+<p>Nghĩa là con số chưa đủ. Dòng <em>Chưa gồm</em> cho biết còn thiếu gì: khoản chưa có giá, ruột, hoặc phí gia công. Khoản thiếu giá không được tính là 0 đồng, nên giá thành thật sẽ cao hơn số đang hiện.</p>
+
+<h2>Nhập phí gia công</h2>
+<ol>
+<li>Ở mục <strong>Giá thành</strong>, bấm <strong>Nhập phí</strong> (đã có phí thì là <strong>Sửa phí</strong>).</li>
+<li>Gõ tiền cho một đơn vị thành phẩm, chưa VAT. Loại phí nào không có thì để trống.</li>
+<li>Bấm <strong>Lưu</strong>. Tổng tính lại ngay.</li>
+</ol>
+<p>Bản đang hiệu lực vẫn sửa được phí, bản hết hiệu lực thì không. Lập bản sửa thì phí được chép theo.</p>
+
+<h2>Không thấy mục Giá thành</h2>
+<p>Tài khoản chưa có quyền xem giá thành. Nhờ quản trị cấp ở màn Phân quyền, nhóm <strong>Định mức sản phẩm</strong>, rồi đăng nhập lại. Xem thêm {ref(CR820_QUYEN, "bài quyền")}.</p>""",
         },
         {
             "title": AI_XEM,

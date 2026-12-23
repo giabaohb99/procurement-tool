@@ -197,6 +197,8 @@ export const queryKeys = {
     allBoms: ['production', 'boms'] as const,
     boms: (params?: Record<string, unknown>) => ['production', 'boms', 'list', params ?? {}] as const,
     bom: (id: number) => ['production', 'boms', 'detail', id] as const,
+    /** Giá thành một bản (duoc-CR-876); dưới gốc `allBoms` nên đổi dòng hay vòng đời thì tự tính lại. */
+    bomCost: (id: number) => ['production', 'boms', 'cost', id] as const,
     /** Dữ liệu phiếu in một bản (duoc-CR-824, B04); dưới gốc `allBoms`. */
     bomPrint: (id: number, levels: string, qty: string) => ['production', 'boms', 'print', id, levels, qty] as const,
     /** Tra ngược định mức (duoc-CR-824, B06); dưới gốc `allBoms` nên đổi vòng đời bản thì tự tải lại. */

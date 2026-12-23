@@ -206,6 +206,8 @@ export const ENTITIES = [
   'legal_name',
   'bom',
   'supplier_license',
+  // duoc-CR-876: giá thành trên định mức (đơn giá, phí gia công).
+  'bom_cost',
 ] as const
 
 export type PermissionEntity = (typeof ENTITIES)[number]

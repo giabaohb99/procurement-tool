@@ -298,7 +298,9 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  #  bao-CR-810 phase-02 mục 11.5 (chủ dự án chốt 15/12/2026): hủy phiếu đã đưa hàng vào kho con Hủy là đưa hàng
                  #  chờ tiêu hủy trở lại dùng — chỉ quản lý kho. Lọt vào _PUR_MANAGER_PERMS là Quản lý thu mua tự hủy được
                  #  phiếu chuyển hủy toàn hệ (bản rà lượt 2 N-d). Vai `stock_manager` có sẵn, người khác tick tay.
-                 "stock_scrap"}
+                 "stock_scrap",
+                 #  duoc-CR-876: giá thành trên định mức là giá vốn; chỉ `admin` có sẵn, người khác tick tay ở màn Phân quyền.
+                 "bom_cost"}
 _PUR_MANAGER_PERMS = {e: (_ALL_ACTIONS, "all") for e in ENTITIES if e not in _SYS_ENTITIES}
 
 STD_ROLES = {

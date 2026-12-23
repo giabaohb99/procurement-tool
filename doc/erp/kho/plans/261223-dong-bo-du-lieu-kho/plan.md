@@ -5,8 +5,8 @@
 | Bản | 0.1 (bản phác, chờ chủ dự án duyệt; chưa có người rà độc lập) |
 | Ngày | 23/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
-| Trạng thái | Nháp |
-| Trạng thái kế hoạch | chờ duyệt |
+| Trạng thái | Gác (chủ dự án quyết 23/12/2026: chưa làm màn này) |
+| Trạng thái kế hoạch | gác |
 | CR liên quan | bao-CR-810 (Kho) |
 | Nguồn | Chủ dự án chốt 23/12/2026: số tồn cũ trên prod bỏ, không chuyển sang Kho mới; dữ liệu kho có một chức năng đồng bộ riêng |
 
