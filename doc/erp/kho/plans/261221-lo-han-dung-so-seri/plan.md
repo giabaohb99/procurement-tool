@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.5 (chủ dự án chốt seri chỉ làm phần cơ bản, phần nâng cao để sau) |
+| Bản | 0.6 (23/12: thêm mục 4.1 mã thùng; 0.5: chủ dự án chốt seri chỉ làm phần cơ bản, phần nâng cao để sau) |
 | Ngày | 22/12/2026 |
 | Người phụ trách | Agent 5 (A1 Điều phối giao) |
 | Trạng thái | Hiệu lực |
@@ -59,6 +59,27 @@ Lô và seri gộp một đợt (08 mục 10, quyết định 7). Cụm lô làm
 - Seri trong kiểm kê (ô seri vẫn ẩn ở dòng kiểm kê).
 
 Phần cơ bản vẫn làm đủ: ô seri ở *Ghi lần nhận* và dòng phiếu kho nhập, xuất, chuyển một bước; hộp chọn seri khi xuất; màn *Số seri* và lịch sử; máy chủ bước 6 đến 9.
+
+### 4.1. Quét thùng mà cần seri chai: mã thùng
+
+Hướng xử lý, **chờ phòng Sản xuất trả lời câu 9.6 đến 9.8** của bộ câu hỏi vòng 3 rồi mới làm.
+
+Seri chai trong thùng chỉ biết được nếu lúc đóng thùng đã có người ghi lại. Ba ca:
+
+| Thực tế | Cách làm | Hệ thống |
+|---|---|---|
+| Có danh sách thùng nào chứa chai nào (nhà máy quét lúc đóng thùng, hoặc nhà cung cấp gửi tệp) | Nạp danh sách, sau đó chỉ quét mã thùng | Cần làm **mã thùng** |
+| Số trên chai trong thùng liền nhau, nhãn thùng ghi từ số đến số | Gõ dải số lúc nhập | Đã có |
+| Không ai ghi lại | Nhập theo số chai và lô; chai nào xuất lẻ mới quét seri chai đó | Đã có: seri chưa có trong sổ vẫn xuất được, chỉ cảnh báo |
+
+**Mã thùng (nếu làm):** mỗi thùng có mã, mã hàng, lô, số chai lúc đầu, số chai còn lại, danh sách seri chai (có thì ghi). Bốn thao tác:
+
+1. Nhập: quét mã thùng, máy lấy số chai và seri từ danh sách đã nạp.
+2. Xuất nguyên thùng: quét mã thùng, xuất hết số chai còn lại và mọi seri bên trong.
+3. Xuất lẻ: chọn *Lấy từ thùng T001*, gõ 3 hoặc quét 3 chai; thùng còn 21, chuyển sang *thùng lẻ*.
+4. Đóng thùng ở nhà máy: quét 24 chai rồi quét mã thùng để nối với nhau.
+
+Tồn kho vẫn đếm bằng chai; mã thùng chỉ cho biết chai nằm ở đâu, không phải một mã hàng khác.
 
 ## 5. Tiến độ
 
