@@ -90,6 +90,8 @@ function ReconcileCell({ delivery }: { delivery: ReceivingDelivery }) {
           </Badge>
         )}
       </div>
+      {/*  Quy đổi đơn vị đợt 2 (plan mục 10): câu máy chủ ghép, hiện thẳng. */}
+      {delivery.pack_diff_text && <div className="text-amber-700 dark:text-amber-400">{delivery.pack_diff_text}</div>}
       {(delivery.before_ledger_qty !== 0 || delivery.skipped_qty !== 0) && (
         <div className="text-muted-foreground">
           {delivery.before_ledger_qty !== 0 && <span>Trước bật sổ {formatQuantity(delivery.before_ledger_qty)} </span>}
@@ -495,6 +497,18 @@ function ReceiptList({
             )}
             <span>{formatDate(receipt.doc_date)}</span>
             <span className="tabular-nums">{qty(receipt.qty, unit)}</span>
+            {receipt.entry_unit_name && receipt.entry_qty ? (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {formatQuantity(receipt.entry_qty)} {receipt.entry_unit_name}
+                {receipt.entry_factor ? ` × ${formatQuantity(receipt.entry_factor)}` : ', không quy cách'}
+                {receipt.stock_qty !== null && receipt.stock_qty !== undefined
+                  ? `, vào kho ${formatQuantity(receipt.stock_qty)} ${receipt.stock_unit ?? ''}`
+                  : ''}
+              </span>
+            ) : null}
+            {receipt.pack_diff_text && (
+              <span className="text-xs text-amber-700 dark:text-amber-400">{receipt.pack_diff_text}</span>
+            )}
             <span className="flex items-center gap-1">
               {receipt.warehouse_name || receipt.warehouse_code}
               {receipt.is_defect && <Badge variant="destructive">Lỗi</Badge>}
