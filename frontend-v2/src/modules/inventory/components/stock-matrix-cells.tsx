@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { cn } from '@/shared/utils/cn'
 import { NOT_COUNTED_CELL_CLASS } from '../config/sub-warehouse-kind-style'
-import type { Num } from '../types/stock-matrix'
-import { moneyText, qtyText } from '../utils/stock-matrix'
+import type { Num, UnitQty } from '../types/stock-matrix'
+import { moneyText, qtyText, UNCONVERTED_HINT, unconvertedText } from '../utils/stock-matrix'
 
 /**
  * Ô dùng chung của ba màn tồn (bao-CR-810 phần C), theo lớp của bản phác 8: `n` số canh phải, `tot` cột Kho tổng nền xanh
@@ -27,14 +27,23 @@ export function QtyCell({ value, className }: { value: Num; className?: string }
 export const NO_INCOMING_HINT = 'cần quyền xem ĐMH'
 
 /** Ô *ĐMH đang về*: thiếu quyền ĐMH thì ghi — (span thật, `DataTable` nuốt chuỗi `'—'` trơn), không ghi 0. */
-export function IncomingCell({ value, hidden }: { value: Num; hidden: boolean }) {
+export function IncomingCell({ value, unconverted, hidden }: { value: Num; unconverted?: UnitQty[]; hidden: boolean }) {
   if (hidden)
     return (
       <span className="text-muted-foreground" title={NO_INCOMING_HINT}>
         —
       </span>
     )
-  return <QtyCell value={value} />
+  const other = unconvertedText(unconverted)
+  if (!other) return <QtyCell value={value} />
+  return (
+    <span className="flex flex-col items-end">
+      <QtyCell value={value} />
+      <span className="text-xs text-muted-foreground" title={UNCONVERTED_HINT}>
+        {qtyText(value) ? `và ${other}` : other} chưa quy đổi
+      </span>
+    </span>
+  )
 }
 
 /** Ô *Mức tối thiểu*: dòng dùng mức chung của mã thì ghi thêm *(mức chung)*, kẻo đọc thành mức riêng của thương hiệu đó. */

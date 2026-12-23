@@ -484,7 +484,7 @@ export function SiteStockPanel({ site, readOnly = false }: SiteStockPanelProps) 
         align: 'right',
         //  Cột bị che theo quyền không cho xếp (thứ tự dòng đủ để dò ra số).
         sortable: canSeeIncoming,
-        cell: (row) => <IncomingCell value={row.incoming_qty} hidden={!canSeeIncoming} />,
+        cell: (row) => <IncomingCell value={row.incoming_qty} unconverted={row.incoming_unconverted} hidden={!canSeeIncoming} />,
       },
       {
         key: 'min_qty',

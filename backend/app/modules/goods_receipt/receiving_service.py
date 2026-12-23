@@ -13,8 +13,8 @@ from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException
-from sqlalchemy import and_, case, exists, false, func, or_, select, true
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, case, exists, false, func, not_, or_, select, true
+from sqlalchemy.orm import Session, aliased
 
 from app.core.audit import record
 from app.core.auth import get_perm_profile
@@ -341,12 +341,31 @@ RECEIPT_FILTER_STOCK_GAP = "stock_gap"    # Lệch sổ kho: có lần giao ĐMH
 _ISO_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
+def _still_open_sql():
+    """Lần giao còn chờ hàng, viết bằng SQL cùng luật với `purchase_order.base_service.open_delivery_qtys`: cùng đơn vị dòng thì đã
+    nhận < SL gửi; gửi theo Kiện, Chuyến thì dòng còn thiếu và lần giao này chưa nhận gì hoặc là lần cuối thuộc loại này."""
+    def same_unit(delivery):
+        shipped = func.lower(func.trim(func.coalesce(delivery.ship_unit, "")))
+        return or_(shipped == "", shipped == func.lower(func.trim(func.coalesce(POItem.unit, ""))))
+
+    later = aliased(PODelivery)
+    has_later = exists().where(later.po_item_id == POItem.id, not_(same_unit(later)),
+                               or_(later.delivery_no > PODelivery.delivery_no,
+                                   and_(later.delivery_no == PODelivery.delivery_no, later.id > PODelivery.id)))
+    got = func.coalesce(PODelivery.received_qty, 0)
+    total = aliased(PODelivery)
+    line_got = select(func.sum(func.coalesce(total.received_qty, 0))).where(total.po_item_id == POItem.id).scalar_subquery()
+    return or_(and_(same_unit(PODelivery), got < func.coalesce(PODelivery.ship_qty, 0)),
+               and_(not_(same_unit(PODelivery)), func.coalesce(line_got, 0) < func.coalesce(POItem.qty_order, 0),
+                    or_(got <= 0, not_(has_later))))
+
+
 def _open_delivery_where(*conds):
-    """Có lần giao CHƯA NHẬN ĐỦ (đã nhận < SL giao) của dòng còn hiệu lực, có ngày hẹn, thỏa thêm `conds`. Cùng luật cột
+    """Có lần giao CHƯA NHẬN ĐỦ (`_still_open_sql`) của dòng còn hiệu lực, có ngày hẹn, thỏa thêm `conds`. Cùng luật cột
     *Hẹn giao gần nhất* (`receiving_serializer._next_promise`)."""
     return (exists().where(PODelivery.po_id == PurchaseOrder.id, POItem.id == PODelivery.po_item_id,
                            POItem.progress_status != PROG_CANCELLED, func.coalesce(PODelivery.promised_date, "") != "",
-                           func.coalesce(PODelivery.received_qty, 0) < func.coalesce(PODelivery.ship_qty, 0), *conds))
+                           _still_open_sql(), *conds))
 
 
 def _next_promise_sql():
@@ -358,7 +377,7 @@ def _next_promise_sql():
         return (select(agg(PODelivery.promised_date)).join(POItem, POItem.id == PODelivery.po_item_id)
                 .where(PODelivery.po_id == PurchaseOrder.id, POItem.progress_status != PROG_CANCELLED,
                        func.coalesce(PODelivery.promised_date, "") != "",
-                       func.coalesce(PODelivery.received_qty, 0) < func.coalesce(PODelivery.ship_qty, 0), cond)
+                       _still_open_sql(), cond)
                 .correlate(PurchaseOrder).scalar_subquery())
 
     return func.coalesce(pick(func.min, PODelivery.promised_date >= today), pick(func.max, PODelivery.promised_date < today))
@@ -554,15 +573,18 @@ def _po_unit_row(db: Session, name: str) -> Unit | None:
 
 
 def unit_plan(db: Session, item: POItem, po_unit: str) -> dict:
-    """Đơn vị ĐMH so với đơn vị tồn của mã (mục 8.5): cần hệ số không, hệ số gợi ý."""
+    """Đơn vị ĐMH so với đơn vị tồn của mã (mục 8.5): cần hỏi hệ số không, hệ số gợi ý. `auto_factor`: hai đơn vị cùng nhóm đo lường
+    (Kg với Gram, Lít với ML) thì máy tự đổi, không hỏi."""
     from app.modules.stock.doc_service import resolve_stock_unit
 
     product = db.query(Product).filter(Product.code == item.product_code).first()
     stock_unit = resolve_stock_unit(db, product) if product else None
     same = stock_unit is None or (stock_unit.name or "").strip().lower() == (po_unit or "").strip().lower()
     row = None if same else _po_unit_row(db, po_unit)
-    suggested = po_receipt_sync.previous_factor(db, product.id, row.id) if (product and row) else None
-    return {"po_unit": po_unit, "stock_unit": stock_unit.name if stock_unit else "", "needs_factor": not same,
+    auto = None if same else po_receipt_sync.common_factor(row, stock_unit)
+    suggested = po_receipt_sync.previous_factor(db, product.id, row.id) if (product and row and auto is None) else None
+    return {"po_unit": po_unit, "stock_unit": stock_unit.name if stock_unit else "", "needs_factor": not same and auto is None,
+            "auto_factor": float(auto) if auto is not None else None,
             "suggested_factor": float(suggested) if suggested is not None else None}
 
 
@@ -630,20 +652,28 @@ def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int 
     total = sum((_dec(d.received_qty) for d in view.deliveries.get(item.id, [])), ZERO) + qty
     if total > _dec(item.qty_order):
         warnings.append(f"Tổng nhận {_fmt(total)} vượt SL đặt {_fmt(_dec(item.qty_order))}")
-    po_unit = po_receipt_sync.po_unit_of(delivery, item) if delivery is not None else (item.unit or "")
+    po_unit = po_receipt_sync.po_unit_of(item)
     from app.modules.stock.receipt_delta import find_non_stock_codes
 
     #  Mã phí, dịch vụ hoặc đã tắt *Hàng tồn kho*: không lập phiếu nhập (luật 4 sẽ chặn), ghi thẳng vào lần giao như kho chưa
     #  bật sổ (bản rà tích hợp Sản phẩm và Kho ngày 16/12/2026).
     non_stock = bool(find_non_stock_codes(db, {item.product_code or ""}))
     uses_ledger = warehouse.uses_stock_ledger and not non_stock
-    plan = unit_plan(db, item, po_unit) if uses_ledger else {"needs_factor": False}
+    plan = unit_plan(db, item, po_unit)
     factor = _dec(data.entry_factor) if data.entry_factor is not None else None
-    if plan["needs_factor"] and (factor is None or factor <= 0):
+    if not plan["needs_factor"]:
+        #  Tab cũ còn mở (trước khi đổi luật đơn vị) gửi 10 Thùng kèm hệ số 24: nhận vào là ghi nhầm 10 Cái, nên bắt tải lại trang.
+        known = _dec(plan["auto_factor"]) if plan["auto_factor"] is not None else None
+        if factor is not None and factor != (known or 1):
+            db.rollback()
+            raise HTTPException(400, f"Số nhận tính theo {po_unit or 'đơn vị của dòng'}, không cần hệ số quy đổi: màn hình đang mở "
+                                     "là bản cũ, hãy tải lại trang rồi ghi lại")
+        factor = known
+    elif uses_ledger and (factor is None or factor <= 0):
         db.rollback()
         raise HTTPException(400, f"Đơn vị ĐMH ({po_unit or 'trống'}) khác đơn vị tồn ({plan['stock_unit']}); nhập hệ số "
                                  f"1 {po_unit or 'đơn vị'} = ? {plan['stock_unit']}")
-    stock_qty = qty * factor if (plan["needs_factor"] and factor) else qty
+    stock_qty = qty * factor if factor else qty
     if max(total, _dec(delivery.received_qty if delivery is not None else 0) + qty, stock_qty) > MAX_QTY:
         db.rollback()
         raise HTTPException(400, QTY_TOO_LARGE)
@@ -693,7 +723,7 @@ def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int 
     db.commit()                                     # bước 1 xong: lần giao mới, kết quả kiểm
     parts = _lot_parts(db, po, item, lots, qty, user.id, serial_parts)     # bước 1b: tìm hoặc tạo lô, giao dịch ngắn riêng (08 mục 4, 5)
     try:
-        doc = _create_receipt_doc(db, po, item, delivery, warehouse, qty, when, po_unit, factor if plan["needs_factor"] else None,
+        doc = _create_receipt_doc(db, po, item, delivery, warehouse, qty, when, po_unit, factor,
                                   user.id, parts=parts)
     except po_receipt_sync.SyncError as exc:
         db.rollback()
@@ -940,7 +970,7 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
     warehouse = db.query(Warehouse).filter(Warehouse.id == doc.warehouse_id).first()
     if delivery is None or item is None or warehouse is None:
         raise HTTPException(400, "Lần giao của phiếu này không còn: sửa ở màn phiếu kho")
-    po_unit = po_receipt_sync.po_unit_of(delivery, item)
+    po_unit = po_receipt_sync.po_unit_of(item)
     units = po_receipt_sync._units_by_id(db, {u for ln in lines for u in (ln.unit_id, ln.entry_unit_id)})
     olds = {ln.id: po_receipt_sync.line_qty_in_po_unit(ln, None, po_unit, units) for ln in lines}
     if any(v is None for v in olds.values()):
@@ -980,7 +1010,9 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None)
             new_lots.append(part)
         else:
             loose.extend(serials.get(ln.id, []))
-    factor = _dec(line.entry_factor) if line.entry_unit_id and line.entry_factor else None
+    #  Hệ số của phiếu cũ chỉ gửi lại khi giờ vẫn phải hỏi: gửi thừa thì lần ghi mới bị từ chối SAU khi phiếu cũ đã hủy.
+    factor = (_dec(line.entry_factor) if line.entry_unit_id and line.entry_factor
+              and unit_plan(db, item, po_unit)["needs_factor"] else None)
     when = doc.doc_date
     po_id, code, delivery_id, delivery_no = int(doc.source_id), doc.doc_no or doc.code, delivery.id, delivery.delivery_no
     #  Kiểm trước khi hủy: lần giao còn ghi được, kho còn nhận được, số hợp lệ. Không khóa: hai đường bên dưới tự khóa lại.
@@ -1107,7 +1139,7 @@ def fill_stock_gap(db: Session, user, delivery_id: int, qty) -> dict:
     except HTTPException:
         db.rollback()
         raise
-    po_id, po_code, no, unit = int(d.po_id), view.po.code, d.delivery_no, po_receipt_sync.po_unit_of(d, item)
+    po_id, po_code, no, unit = int(d.po_id), view.po.code, d.delivery_no, po_receipt_sync.po_unit_of(item)
     received_date = _parse_date(d.received_date) if (d.received_date or "").strip() else vn_today()
     db.add(PoReceiptDelta(
         direction=int(ReceiptDeltaDirection.PO_TO_STOCK), po_id=po_id, po_item_id=item.id, delivery_id=d.id,

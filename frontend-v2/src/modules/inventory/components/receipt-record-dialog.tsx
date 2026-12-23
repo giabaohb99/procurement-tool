@@ -269,6 +269,11 @@ export function ReceiptRecordDialog({
     const promised = d.promised_date ? `, hẹn ${formatDate(d.promised_date)}` : ''
     return `Lần ${d.delivery_no} (${d.created_source_label}) · còn thiếu ${formatQuantity(remainingOf(d))} ${d.po_unit}${promised}`
   }
+  //  Lần giao gửi theo Kiện, Chuyến: nhắc lại SL gửi để đối chiếu, số nhận vẫn theo đơn vị dòng.
+  const shippedText =
+    delivery?.ship_unit && delivery.ship_qty > 0 && delivery.ship_unit.toLowerCase() !== unit.poUnit.toLowerCase()
+      ? `Lần giao ghi ${formatQuantity(delivery.ship_qty)} ${delivery.ship_unit}. Nhập số nhận theo ${unit.poUnit}.`
+      : ''
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -384,6 +389,12 @@ export function ReceiptRecordDialog({
                 <RequiredMark hint="Bắt buộc" />
               </Label>
               <NumberInput id="receipt-qty" value={values.qty} onChange={(qty) => patch({ qty })} />
+              {shippedText && <p className="text-xs text-muted-foreground">{shippedText}</p>}
+              {unit.autoFactor !== null && values.qty > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Sổ kho ghi {formatQuantity(values.qty * unit.autoFactor)} {unit.stockUnit}.
+                </p>
+              )}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="receipt-date">

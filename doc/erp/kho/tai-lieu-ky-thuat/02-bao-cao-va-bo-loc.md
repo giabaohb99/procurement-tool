@@ -138,7 +138,7 @@ không phải dò cả bảng (giống mục lục cuối sách).
 | Bộ lọc | Kho · nhà cung cấp phụ trách · phân loại · chỉ dòng cần đặt (mặc định bật) |
 | Một dòng là | Một kho + một mã (thêm thương hiệu nếu mức tối thiểu khai theo thương hiệu) |
 | Cột | Kho · mã · tên · tồn dùng được · đang đặt chưa về · mức tối thiểu · lượng đặt tối thiểu · **đề xuất đặt** · nhà cung cấp phụ trách |
-| Tính | *Đề xuất đặt* = làm tròn lên của (mức tối thiểu − tồn − đang đặt) chia lượng đặt tối thiểu, rồi nhân lại lượng đặt tối thiểu; không âm. *Đang đặt* = số chưa nhận của các dòng đơn mua hàng còn hiệu lực theo mã và kho |
+| Tính | *Đề xuất đặt* = làm tròn lên của (mức tối thiểu − tồn − đang đặt) chia lượng đặt tối thiểu, rồi nhân lại lượng đặt tối thiểu; không âm. *Đang đặt* = số chưa nhận của các dòng đơn mua hàng còn hiệu lực theo mã và kho, đổi sang đơn vị tồn; đơn vị chưa có quy cách thì nêu ở cột *ĐMH chưa quy đổi*, không trừ |
 | Bảng đọc | `tab_stock_level`, `tab_stock_balance`, dòng đơn mua hàng |
 
 ### KB07. Tuổi tồn và chi phí lưu kho ước tính
@@ -190,8 +190,8 @@ không phải dò cả bảng (giống mục lục cuối sách).
 |---|---|
 | Trả lời câu hỏi | Hàng Thu mua đã nhận có được nhập đủ vào kho sản xuất chưa; số lượng, giá có khớp không |
 | Bộ lọc | Loại lệch (chọn nhiều): lần giao **chưa có phiếu nhập** · số lượng khác · giá khác · lần giao **đã bị xóa** mà phiếu nhập vẫn còn. Thêm: kho, khoảng ngày, nhà cung cấp |
-| Cột | Số đơn mua hàng · mã · ngày giao · số nhận theo đơn · số đã nhập kho · lệch · giá theo đơn · giá trên phiếu · số phiếu nhập |
-| Tính | Nối dòng phiếu nhập với lần giao của đơn mua hàng qua cột trỏ lần giao; chỉ xét kho đã bật sổ mới |
+| Cột | Số đơn mua hàng · mã · đơn vị tính của đơn · ngày giao · số nhận theo đơn · số đã nhập kho · lệch · giá theo đơn · giá trên phiếu · số phiếu nhập |
+| Tính | Nối dòng phiếu nhập với lần giao của đơn mua hàng qua cột trỏ lần giao; số nhập kho và giá trên phiếu đổi về đơn vị của đơn rồi mới so (4.000 Gram là 4 Kg); chỉ xét kho đã bật sổ mới |
 | Bảng đọc | `tab_stock_doc_line`, `tab_stock_doc`, bảng lần giao và dòng của đơn mua hàng |
 
 ### KB13. Sổ tổng theo kho tổng và hàng đang đi đường

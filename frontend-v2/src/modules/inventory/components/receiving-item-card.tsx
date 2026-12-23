@@ -275,7 +275,7 @@ export function ReceivingItemCard({
                       {/*  N4: lần nhận ngoài kế hoạch (kho thêm) không có số giao: để trống, không ghi *0 Cái*. */}
                       {delivery.created_source === DELIVERY_SOURCE_CODE.WAREHOUSE && !delivery.ship_qty
                         ? ''
-                        : qty(delivery.ship_qty, delivery.po_unit)}
+                        : qty(delivery.ship_qty, delivery.ship_unit || delivery.po_unit)}
                     </TableCell>
                     <TableCell>{formatDate(delivery.promised_date)}</TableCell>
                     <TableCell className="text-right tabular-nums">{qty(delivery.received_qty, delivery.po_unit)}</TableCell>

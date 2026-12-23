@@ -14,7 +14,7 @@ from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import warehouse_labels
 from app.modules.company.model import Company
 from app.modules.product.model import Product, ProductBrand
-from app.modules.purchase_order.base_service import PROG_CANCELLED, PROG_NOT_ORDERED
+from app.modules.purchase_order.base_service import PROG_CANCELLED, PROG_NOT_ORDERED, open_delivery_qtys
 from app.modules.stock.receipt_brand import NO_BRAND_RECEIPT_LABEL
 
 from .receiving_service import PoView, allowed_warehouses, stock_gap, unit_plan, warehouse_row
@@ -32,11 +32,16 @@ def _company_names(db: Session, ids: set) -> dict:
     return dict(db.query(Company.id, Company.name).filter(Company.id.in_(ids)).all()) if ids else {}
 
 
-def _next_promise(deliveries) -> str:
+def _open_qtys(item, deliveries) -> dict[int, float]:
+    """Số còn chờ của từng lần giao, theo đơn vị dòng. `deliveries`: MỌI lần giao của dòng, kể cả lần người xem không thấy."""
+    return open_delivery_qtys(deliveries, item.unit, _num(item.qty_order) - sum(_num(d.received_qty) for d in deliveries))
+
+
+def _next_promise(deliveries, open_qtys: dict[int, float]) -> str:
     """Hẹn giao gần nhất của các lần giao chưa nhận đủ: ngày hẹn sớm nhất từ hôm nay; không có thì ngày hẹn muộn nhất đã qua."""
     today = vn_today().isoformat()
     dates = [d.promised_date for d in deliveries if (d.promised_date or "").strip()
-             and _num(d.received_qty) < _num(d.ship_qty)]
+             and open_qtys.get(d.id, 0) > 0]
     upcoming = sorted(x for x in dates if x >= today)
     if upcoming:
         return upcoming[0]
@@ -61,6 +66,9 @@ def serialize_list(db: Session, access, pos: list) -> list[dict]:
         lines = [it for it in items if it.po_id == po.id and it.progress_status != PROG_CANCELLED]
         line_ids = {it.id for it in lines}
         dels = [d for d in deliveries if d.po_item_id in line_ids]
+        open_qtys: dict[int, float] = {}
+        for it in lines:
+            open_qtys.update(_open_qtys(it, [d for d in dels if d.po_item_id == it.id]))
         codes = {(d.warehouse_code or "").strip() for d in dels} | {(it.warehouse_code or "").strip() for it in lines}
         mine = access.codes_of(access.keeper_ids(int(po.company_id or 0)))
         codes = {c for c in codes if c}
@@ -76,7 +84,7 @@ def serialize_list(db: Session, access, pos: list) -> list[dict]:
                     "supplier_name": po.supplier_name, "company_id": po.company_id,
                     "company_name": companies.get(po.company_id, ""), "order_date": po.order_date, "status": po.status,
                     "warehouses": [{"code": c, "name": name if c in by_code else ""} for name, c in shown.items()],
-                    "next_promised_date": _next_promise(dels), "full_lines": full, "active_lines": len(lines),
+                    "next_promised_date": _next_promise(dels, open_qtys), "full_lines": full, "active_lines": len(lines),
                     "receipt_state": int(state)})
     return out
 
@@ -102,14 +110,16 @@ def _delivery(view: PoView, d, item, plan_of, gap_of, labels: dict[int, str], co
     posted = [r for r in receipts if r["status"] == int(StockDocStatus.POSTED) and r["reason_code"] == "NHAP_MUA"]
     reasons = view.delivery_reasons(d, item) if view.can_write_any else ["Bạn chỉ có quyền xem"]
     source = int(d.created_source or 1)
-    po_unit = (d.ship_unit or "").strip() or item.unit or ""
+    po_unit = item.unit or ""          # số nhận LUÔN theo đơn vị dòng; `ship_unit` chỉ để đối chiếu với SL gửi
     effective = (d.warehouse_code or "").strip() or (item.warehouse_code or "").strip()
     return {"id": d.id, "delivery_no": d.delivery_no, "created_source": source,
             "created_source_label": DELIVERY_SOURCE_LABELS.get(source, ""), "warehouse_code": d.warehouse_code,
             "effective_warehouse_code": effective,
             #  Tên kho cùng luật với lần nhận bên dưới (soát dev 21/12: cột ghi mã ADU, phiếu ghi Hàng DEGO, là một kho).
             "effective_warehouse_name": labels.get(code_ids.get(effective.casefold(), 0), ""),
-            "carrier_name": d.carrier_name, "ship_qty": _num(d.ship_qty), "po_unit": po_unit, "unit_plan": plan_of(item, po_unit),
+            "carrier_name": d.carrier_name, "ship_qty": _num(d.ship_qty), "ship_unit": (d.ship_unit or "").strip() or po_unit,
+            "remaining_qty": _open_qtys(item, view.deliveries.get(item.id, [])).get(d.id, 0.0),
+            "po_unit": po_unit, "unit_plan": plan_of(item, po_unit),
             "promised_date": d.promised_date, "received_qty": _num(d.received_qty), "received_date": d.received_date,
             "qc_result": d.qc_result, "receipt_count": info.get("receipt_count", 0),
             "last_receipt_date": max((r["doc_date"] for r in posted), default=None),

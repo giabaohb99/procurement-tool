@@ -41,7 +41,8 @@ def test_o_loc_cua_nguoi_pham_vi_rong_co_thuong_hieu_dung_chung(env, client_as):
     assert data["brands"] == [{"id": 0, "name": "Chưa có thương hiệu (nhập kho là DEGO)"}]      # bản rà vòng 3 C4: nhập kho lấy DEGO
 
 
-def test_unit_plan_theo_tung_lan_giao(env, client_as):
+def test_unit_plan_theo_don_vi_dong_khong_theo_don_vi_van_chuyen(env, client_as):
+    """Lần giao ghi theo Cuộn vẫn nhận theo Cái của dòng (plan 261223 mục 5.1); chỉ hỏi hệ số khi chính DÒNG đặt theo Cuộn."""
     po, item, (d1, d2) = make_po(env, deliveries=((60, 0, None), (40, 0, None)))
     d2.ship_unit = "Cuộn"
     env.db.commit()
@@ -50,8 +51,14 @@ def test_unit_plan_theo_tung_lan_giao(env, client_as):
     assert row["unit_plan"]["needs_factor"] is False
     first, second = row["deliveries"]
     assert first["po_unit"] == "Cái" and first["unit_plan"]["needs_factor"] is False
-    assert second["po_unit"] == "Cuộn" and second["unit_plan"] == {"po_unit": "Cuộn", "stock_unit": "Cái",
-                                                                   "needs_factor": True, "suggested_factor": None}
+    assert (second["po_unit"], second["ship_unit"]) == ("Cái", "Cuộn")
+    assert second["unit_plan"] == {"po_unit": "Cái", "stock_unit": "Cái", "needs_factor": False, "auto_factor": None,
+                                   "suggested_factor": None}
+    item.unit = "Cuộn"
+    env.db.commit()
+    row = client_as(keeper_env(env)).get(f"/api/goods-receipt/purchase-orders/{po.id}").json()["data"]["items"][0]
+    for plan in (row["unit_plan"], row["deliveries"][0]["unit_plan"]):
+        assert plan == {"po_unit": "Cuộn", "stock_unit": "Cái", "needs_factor": True, "auto_factor": None, "suggested_factor": None}
 
 
 def test_bo_ma_receipt_state_dang_ky_de_sinh_giao_dien(env):
@@ -85,10 +92,12 @@ def test_o_chon_theo_dmh_tra_unit_plan_va_supplier_id_khong_lo_gia(env, client_a
     res = client.get("/api/stock/po-lines", params={"company_id": env.company.id})
     (row,) = res.json()["data"]["items"]
     assert row["supplier_id"] == env.supplier.id
-    assert row["unit_plan"] == {"po_unit": "Cái", "stock_unit": "Cái", "needs_factor": False, "suggested_factor": None}
+    assert row["unit_plan"] == {"po_unit": "Cái", "stock_unit": "Cái", "needs_factor": False, "auto_factor": None,
+                                "suggested_factor": None}
     plans = {d["id"]: d["unit_plan"] for d in row["deliveries"]}
     assert plans[d1.id]["needs_factor"] is False
-    assert plans[d2.id] == {"po_unit": "Cuộn", "stock_unit": "Cái", "needs_factor": True, "suggested_factor": None}
+    assert plans[d2.id] == row["unit_plan"]              # đơn vị vận chuyển Cuộn không đổi đơn vị nhận
+    assert {d["id"]: d["ship_unit"] for d in row["deliveries"]} == {d1.id: "Cái", d2.id: "Cuộn"}
     created = client.post(f"/api/stock/po-lines/{item.id}/deliveries", json={"warehouse_id": env.kho.id})
     assert created.json()["data"]["unit_plan"]["po_unit"] == "Cái"
     for r in (res, created):

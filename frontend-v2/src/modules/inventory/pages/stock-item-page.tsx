@@ -46,7 +46,7 @@ import type {
   TransitLine,
 } from '../types/stock-matrix'
 import { sitesFromColumns } from '../utils/site-filter'
-import { ALL, moneyText, qtyText, toNum } from '../utils/stock-matrix'
+import { ALL, moneyText, qtyText, toNum, unconvertedText } from '../utils/stock-matrix'
 import { StockScopeNotice } from '../components/stock-scope-notice'
 
 /** Mốc *Kho tổng* của ô *Đang xem tại* (không gửi `site_id`). */
@@ -232,6 +232,7 @@ export function StockItemPage() {
                 orders={data.purchase_orders}
                 atSite={atSite}
                 scopeName={scopeName}
+                unitName={data.product.unit_name ?? ''}
               />
             )}
         </>
@@ -326,6 +327,7 @@ function buildTiles(
   const minNum = toNum(kpi?.min_qty)
   const min = minNum === null ? '' : qtyText(minNum) || '0'
   const short = toNum(kpi?.short_qty) ?? 0
+  const unconverted = unconvertedText(kpi?.incoming_unconverted)
   const common = kpi?.level_common ? ' (mức chung)' : ''
   return [
     {
@@ -359,7 +361,7 @@ function buildTiles(
       : {
           id: 'incoming',
           value: qtyText(kpi?.incoming_qty) || '0',
-          label: atSite ? 'ĐMH đang về kho này' : 'ĐMH đang về',
+          label: `ĐMH đang về${atSite ? ' kho này' : ''}${unconverted ? `, và ${unconverted} chưa quy đổi` : ''}`,
         },
   ]
 }
@@ -426,7 +428,8 @@ function SiteSubsTable({
 }) {
   const subs = data?.subs ?? []
   const transit = data?.transit ?? []
-  const incoming = qtyText(data?.kpi?.incoming_qty)
+  const unconverted = unconvertedText(data?.kpi?.incoming_unconverted)
+  const incoming = [qtyText(data?.kpi?.incoming_qty), unconverted && `${unconverted} chưa quy đổi`].filter(Boolean).join(' và ')
   return (
     <>
       <MiniTable
@@ -1022,14 +1025,35 @@ function DocLinks({ docs, to }: { docs: DocRef[] | undefined; to: (id: number) =
   )
 }
 
+/** Số theo đơn vị của dòng đơn; `0` là số thật ở đây (chưa nhận), không để trống như ô tồn. */
+function PoQty({ value, unit }: { value: Num; unit?: string }) {
+  return (
+    <span className="tabular-nums">
+      {qtyText(value) || '0'}
+      {unit ? ` ${unit}` : ''}
+    </span>
+  )
+}
+
+/** *Còn về* đổi sang đơn vị tồn khi đơn đặt theo đơn vị khác (5 Kg là 5.000 Gram); cùng đơn vị hay hết phần còn về thì rỗng. */
+function remainingInStockUnit(order: StockItemPurchaseOrder, stockUnit: string): string {
+  if (!qtyText(order.remaining_qty) || order.remaining_stock_qty === undefined) return ''
+  if (order.remaining_stock_qty === null) return 'chưa quy đổi'
+  const same = (order.unit_name ?? '').trim().toLowerCase() === stockUnit.trim().toLowerCase()
+  return same || !stockUnit ? '' : `= ${qtyText(order.remaining_stock_qty)} ${stockUnit}`
+}
+
 function PurchaseOrdersCard({
   orders,
   atSite,
   scopeName,
+  unitName,
 }: {
   orders: StockItemPurchaseOrder[]
   atSite: boolean
   scopeName: string
+  /** Đơn vị tồn của mã. */
+  unitName: string
 }) {
   const columns = useMemo<DataTableColumn<StockItemPurchaseOrder>[]>(
     () => [
@@ -1073,15 +1097,14 @@ function PurchaseOrdersCard({
         header: 'Đặt',
         width: 90,
         align: 'right',
-        cell: (o) => <QtyCell value={o.ordered_qty} />,
+        cell: (o) => <PoQty value={o.ordered_qty} unit={o.unit_name} />,
       },
       {
         key: 'received_qty',
         header: 'Đã nhận',
         width: 90,
         align: 'right',
-        //  `0` là số thật ở đây (chưa nhận), không để trống như ô tồn.
-        cell: (o) => <span className="tabular-nums">{qtyText(o.received_qty) || '0'}</span>,
+        cell: (o) => <PoQty value={o.received_qty} unit={o.unit_name} />,
       },
       {
         key: 'remaining_qty',
@@ -1090,7 +1113,10 @@ function PurchaseOrdersCard({
         align: 'right',
         cell: (o) => (
           <span className="flex flex-col items-end tabular-nums">
-            {qtyText(o.remaining_qty) || '0'}
+            <PoQty value={o.remaining_qty} unit={o.unit_name} />
+            {remainingInStockUnit(o, unitName) && (
+              <span className="text-xs text-muted-foreground">{remainingInStockUnit(o, unitName)}</span>
+            )}
             {/*  Một dòng giao nhiều kho: nói phần còn lại đi đâu, để *Đặt* trừ *Đã nhận* không ra số lạ. */}
             {(toNum(o.remaining_elsewhere_qty) ?? 0) > 0 && (
               <span className="text-xs text-muted-foreground">{qtyText(o.remaining_elsewhere_qty)} về kho khác</span>
@@ -1147,7 +1173,7 @@ function PurchaseOrdersCard({
           ) : null,
       },
     ],
-    [],
+    [unitName],
   )
   return (
     <Card className="mt-3 flex flex-col gap-2 p-4" data-testid="po-card">

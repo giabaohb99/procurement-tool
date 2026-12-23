@@ -14,7 +14,8 @@ from app.modules.payable import service as pay_service
 
 from .model import PODelivery, POItem, PurchaseOrder
 from .base_service import (DELIV_DEFECT, DELIV_PENDING, DELIV_RECEIVED, DELIV_SHORT, LINE_FULL, LINE_NOT_DELIVERED,
-                           LINE_PARTIAL, PROG_CANCELLED, _days, _pdate, _supplier_map, deliveries_of, items_of, rate_of)
+                           LINE_PARTIAL, PROG_CANCELLED, _days, _pdate, _supplier_map, deliveries_of, items_of,
+                           open_delivery_qtys, rate_of)
 
 
 RECEIPT_WARNINGS_KEY = "po_receipt_warnings"
@@ -48,19 +49,6 @@ def _merge_with_base(d: PODelivery, data: dict, base: dict, db: Session) -> None
                     f"({'+' if diff > 0 else ''}{diff.normalize():f}) thành {merged.normalize():f}, kiểm lại")
         elif str(data[key] or "").strip() == str(base[key] or "").strip():
             data[key] = current
-
-
-def _block_unit_change_after_receipt(d: PODelivery, item: POItem, data: dict) -> None:
-    """Lần giao đã có số nhận thì không đổi đơn vị vận chuyển: số nhận, phiếu kho trỏ tới đã tính theo đơn vị đó (bao-CR-810)."""
-    from decimal import Decimal
-
-    if Decimal(str(d.received_qty or 0)) <= 0 or "ship_unit" not in data:
-        return
-    old_unit = (d.ship_unit or "").strip() or (item.unit or "").strip()
-    new_unit = (data.get("ship_unit") or "").strip() or (item.unit or "").strip()
-    if old_unit.casefold() != new_unit.casefold():
-        raise HTTPException(400, f"Lần giao {d.delivery_no} đã nhận hàng, không đổi được đơn vị vận chuyển ('{old_unit}' thành "
-                                 f"'{new_unit}'). Hủy các lần nhận hoặc thêm lần giao mới")
 
 
 def _ledger_codes(db: Session, cache: dict) -> set[str]:
@@ -150,7 +138,6 @@ def _save_deliveries(db: Session, po: PurchaseOrder, item: POItem, delivs, user_
         data.pop("created_source", None)
         if did and did in existing:
             d = existing[did]
-            _block_unit_change_after_receipt(d, item, data)
             if not base or "received_qty" not in base:
                 _block_stale_receipt(db, d, item, data, ledger_cache)
             if base:
@@ -254,22 +241,21 @@ def _fill_delivery_schedule(d: PODelivery, it: POItem, po: PurchaseOrder, std_ma
     d.diff_required = _days(d.regulated_date, it.required_date) if (d.regulated_date and it.required_date) else 0
 
 
-def _delivery_status(d: PODelivery, recv: float) -> str:
-    """Trạng thái lần giao theo số nhận / kết quả kiểm / số giao."""
-    ship_q = float(d.ship_qty or 0)
+def _delivery_status(d: PODelivery, recv: float, open_qty: float) -> str:
+    """Trạng thái lần giao theo số nhận / kết quả kiểm / số còn chờ (`open_delivery_qtys`: không so Kiện với Cái)."""
     # Mã B-06, xem PO_DELIVERY_STATUS. `qc_result` KHÔNG thuộc bộ mã nào — nó là ô chữ
     # tự do người dùng gõ, chỉ tình cờ cũng mang chữ "Lỗi"; đừng gộp hai thứ làm một.
     if recv <= 0:
         return DELIV_PENDING
     if d.qc_result == "Lỗi":
         return DELIV_DEFECT
-    if ship_q > 0 and recv + 0.001 < ship_q:
+    if open_qty > 0.001:
         return DELIV_SHORT
     return DELIV_RECEIVED
 
 
 def _recompute_delivery(db: Session, po: PurchaseOrder, it: POItem, d: PODelivery, base_price: float, vat: float,
-                        ctx: _EffectsContext) -> float:
+                        open_qty: float, ctx: _EffectsContext) -> float:
     """Một lần giao: ghi (hoặc gỡ) phiếu nhập kho / tồn kho / công nợ, rồi tiến độ + trạng thái. Trả SL đã nhận."""
     recv = float(d.received_qty or 0)
     if recv > 0:
@@ -277,7 +263,7 @@ def _recompute_delivery(db: Session, po: PurchaseOrder, it: POItem, d: PODeliver
     else:
         _cleanup_delivery(db, d.id)
     _fill_delivery_schedule(d, it, po, ctx.std_map)
-    d.status = _delivery_status(d, recv)
+    d.status = _delivery_status(d, recv, open_qty)
     return recv
 
 
@@ -314,8 +300,10 @@ def _recompute_item(db: Session, po: PurchaseOrder, it: POItem, ctx: _EffectsCon
 
     recv_sum = 0.0
     has_received_date = False
-    for d in deliveries_of(db, it.id):
-        recv_sum += _recompute_delivery(db, po, it, d, base_price, vat, ctx)
+    rows = deliveries_of(db, it.id)
+    open_qtys = open_delivery_qtys(rows, it.unit, qty_order - sum(float(d.received_qty or 0) for d in rows))
+    for d in rows:
+        recv_sum += _recompute_delivery(db, po, it, d, base_price, vat, open_qtys[d.id], ctx)
         has_received_date = has_received_date or bool((d.received_date or "").strip())
     _fill_item_totals(it, recv_sum, qty_order, vat, rate, has_received_date)
     return qty_order, recv_sum

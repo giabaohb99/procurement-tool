@@ -161,20 +161,17 @@ def test_form_cu_khong_so_goc_o_kho_chua_bat_so_van_luu_nhu_cu(env):
     assert received(env, d1) == D("0")
 
 
-def test_khong_doi_don_vi_van_chuyen_cua_lan_giao_da_nhan(env):
+def test_doi_don_vi_van_chuyen_cua_lan_giao_da_nhan_khong_dong_so_nhan(env):
+    """Trước đợt 1 plan 261223 bị chặn, vì số nhận tính theo đơn vị vận chuyển. Nay số nhận luôn theo đơn vị dòng nên đổi được."""
     from app.modules.purchase_order import service as po_service
     from app.modules.purchase_order.schema import DeliveryIn, POUpdate
 
     po, item, (d1,) = make_po(env, warehouse="CU", deliveries=((100, 5, None),))
     row = DeliveryIn(id=d1.id, delivery_no=1, ship_qty=100, received_qty=5, ship_unit="Cuộn", warehouse_code="CU")
-    with pytest.raises(HTTPException) as exc:
-        po_service.update_po(env.db, po.id, POUpdate(items=[_row(item, [row], warehouse_code="CU")]), ACTOR)
-    assert exc.value.status_code == 400 and "đơn vị vận chuyển" in exc.value.detail
-    env.db.rollback()
-    #  Lần giao chưa nhận thì đổi được.
-    po2, item2, (d2,) = make_po(env, warehouse="CU")
-    row = DeliveryIn(id=d2.id, delivery_no=1, ship_qty=100, received_qty=0, ship_unit="Cuộn", warehouse_code="CU")
-    po_service.update_po(env.db, po2.id, POUpdate(items=[_row(item2, [row], warehouse_code="CU")]), ACTOR)
+    po_service.update_po(env.db, po.id, POUpdate(items=[_row(item, [row], warehouse_code="CU")]), ACTOR)
+    env.db.expire_all()
+    delivery = env.db.query(type(d1)).filter_by(id=d1.id).one()
+    assert delivery.ship_unit == "Cuộn" and received(env, delivery) == D("5")
 
 
 def test_doi_kho_sang_kho_chua_bat_so_cung_luc_giam_so_ghi_phan_giam_vao_kho_cu(env):

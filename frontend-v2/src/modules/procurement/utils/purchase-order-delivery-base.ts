@@ -109,12 +109,3 @@ export function extractReceiptWarning(message: string): string {
   if (!text.startsWith(SAVED_PREFIX)) return ''
   return text.slice(SAVED_PREFIX.length).replace(/^[.\s]+/, '').trim()
 }
-
-/**
- * Lần giao đã lưu có số nhận (theo số lúc tải form, `base` nếu đã sửa) thì không đổi được đơn vị giao — máy chủ trả 400
- * (`_block_unit_change_after_receipt`). Lần giao chưa lưu thì luôn đổi được.
- */
-export function isShipUnitLocked(delivery: PurchaseOrderDelivery): boolean {
-  if (!delivery.id || delivery.id <= 0) return false
-  return (delivery.base?.received_qty ?? delivery.received_qty ?? 0) > 0
-}

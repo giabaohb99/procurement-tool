@@ -45,9 +45,9 @@ export function findDelivery(item: ReceivingItem, deliveryKey: string): Receivin
   return item.deliveries.find((d) => String(d.id) === deliveryKey) ?? null
 }
 
-/** Còn thiếu của một lần giao (không âm). */
+/** Còn thiếu của một lần giao theo đơn vị dòng (không âm). Máy chủ tính: lần giao gửi 3 Kiện không trừ được cho số nhận theo Cái. */
 export function remainingOf(delivery: ReceivingDelivery): number {
-  return Math.max((delivery.ship_qty || 0) - (delivery.received_qty || 0), 0)
+  return Math.max(delivery.remaining_qty ?? (delivery.ship_qty || 0) - (delivery.received_qty || 0), 0)
 }
 
 /**
@@ -241,17 +241,18 @@ export function findDefectSibling(code: string, warehouses: ReceivingWarehouse[]
 }
 
 export interface UnitNeed {
-  /** Đơn vị ĐMH của lần giao: đơn vị vận chuyển, trống thì đơn vị dòng. */
+  /** Đơn vị của dòng đơn (số nhận luôn theo đơn vị này). */
   poUnit: string
   stockUnit: string
   needsFactor: boolean
   /** Hệ số lần trước của mã với đúng đơn vị này (máy chủ tra); chưa có thì `null`. */
   suggestedFactor: number | null
+  /** Máy tự đổi theo hệ số chung (Kg với Gram), không hỏi; chỉ để ghi câu *Sổ kho ghi…*. */
+  autoFactor: number | null
 }
 
 /**
- * Có phải hỏi hệ số không (mục 8.5). Máy chủ đã so đơn vị ĐMH với đơn vị tồn trong `unit_plan`: của CHÍNH lần giao (đơn vị
- * vận chuyển), lần nhận mới chưa có lần giao thì của dòng. Màn chỉ thêm một điều kiện máy chủ cũng áp lúc ghi: kho nhận
+ * Có phải hỏi hệ số không (mục 8.5). Máy chủ đã so đơn vị của dòng đơn với đơn vị tồn trong `unit_plan`. Màn chỉ thêm một điều kiện máy chủ cũng áp lúc ghi: kho nhận
  * phải ĐÃ BẬT SỔ; kho chưa bật sổ cộng thẳng vào lần giao nên không cần hệ số.
  */
 export function resolveUnitNeed(
@@ -263,7 +264,8 @@ export function resolveUnitNeed(
   const poUnit = (plan?.po_unit || delivery?.po_unit || item.unit || '').trim()
   const stockUnit = (plan?.stock_unit ?? '').trim()
   const needsFactor = Boolean(warehouse?.uses_stock_ledger) && Boolean(plan?.needs_factor)
-  return { poUnit, stockUnit, needsFactor, suggestedFactor: plan?.suggested_factor ?? null }
+  const autoFactor = warehouse?.uses_stock_ledger ? (plan?.auto_factor ?? null) : null
+  return { poUnit, stockUnit, needsFactor, suggestedFactor: plan?.suggested_factor ?? null, autoFactor }
 }
 
 /** Kho hiệu lực của lần giao tra trong các danh sách kho đã nạp (danh sách đầu thắng). Không thấy: `undefined`. */

@@ -44,7 +44,12 @@ export function pickableDeliveries(line: PoLine, docType: number): PoLineDeliver
 export function defaultPickQty(delivery: PoLineDelivery | null, docType: number): number {
   if (!delivery) return 0
   if (isSupplierReturn(docType)) return Math.max(delivery.received_qty || 0, 0)
-  return Math.max((delivery.ship_qty || 0) - (delivery.received_qty || 0), 0)
+  return remainingPickQty(delivery)
+}
+
+/** Còn chờ nhận của lần giao theo đơn vị dòng, do máy chủ tính (SL gửi theo Kiện không trừ được cho số nhận theo Cái). */
+export function remainingPickQty(delivery: PoLineDelivery): number {
+  return Math.max(delivery.remaining_qty ?? (delivery.ship_qty || 0) - (delivery.received_qty || 0), 0)
 }
 
 function sameUnit(a: string | null | undefined, b: string | null | undefined): boolean {
@@ -54,25 +59,34 @@ function sameUnit(a: string | null | undefined, b: string | null | undefined): b
 export interface PickUnitPlan {
   poUnit: string
   stockUnit: string
-  /** Đơn vị ĐMH khác đơn vị tồn: phải hỏi hệ số. */
+  /** Đơn vị ĐMH khác đơn vị tồn mà máy không tự đổi được: phải hỏi hệ số. */
   needsFactor: boolean
+  /** Hệ số chung máy tự đổi (Kg với Gram), không hỏi; không áp dụng thì `null`. */
+  autoFactor: number | null
   /** Đơn vị giao dịch trong danh mục ứng với đơn vị ĐMH; không tra được thì `null` (chặn thêm dòng). */
   entryUnit: UnitOption | null
 }
 
 /**
  * Đơn vị ĐMH so với đơn vị tồn của mã (đơn vị tồn = cột chữ `unit` của mã, như `resolve_stock_unit`). Mã chưa có đơn vị tồn
- * thì không hỏi — máy chủ lấy đơn vị ĐMH.
+ * thì không hỏi — máy chủ lấy đơn vị ĐMH. `autoFactor`: hệ số chung máy chủ trả trong `unit_plan`.
  */
-export function resolvePickUnit(poUnit: string, stockUnit: string, units: readonly UnitOption[]): PickUnitPlan {
+export function resolvePickUnit(
+  poUnit: string,
+  stockUnit: string,
+  units: readonly UnitOption[],
+  autoFactor?: number | null,
+): PickUnitPlan {
   const po = poUnit.trim()
   const stock = stockUnit.trim()
-  const needsFactor = stock !== '' && po !== '' && !sameUnit(po, stock)
+  const differs = stock !== '' && po !== '' && !sameUnit(po, stock)
+  const auto = differs && autoFactor && autoFactor > 0 ? autoFactor : null
   return {
     poUnit: po,
     stockUnit: stock,
-    needsFactor,
-    entryUnit: needsFactor ? (units.find((u) => sameUnit(u.name, po)) ?? null) : null,
+    needsFactor: differs && auto === null,
+    autoFactor: auto,
+    entryUnit: differs ? (units.find((u) => sameUnit(u.name, po)) ?? null) : null,
   }
 }
 
@@ -115,17 +129,19 @@ export function buildPickedLine(
     brand_id: brandId,
     preserved: { source_line_id: delivery.id },
   }
-  if (plan.needsFactor && plan.entryUnit) {
+  const factor = plan.autoFactor ?? values.factor
+  const stockQty = Math.round(values.qty * factor * 1000) / 1000
+  if ((plan.needsFactor || plan.autoFactor) && plan.entryUnit) {
     return emptyLine({
       ...base,
-      qty: Math.round(values.qty * values.factor * 1000) / 1000,
+      qty: stockQty,
       entry_unit_id: plan.entryUnit.id,
       entry_unit_name: plan.entryUnit.name,
       entry_qty: values.qty,
-      entry_factor: values.factor,
+      entry_factor: factor,
     })
   }
-  return emptyLine({ ...base, qty: values.qty })
+  return emptyLine({ ...base, qty: plan.autoFactor ? stockQty : values.qty })
 }
 
 /**

@@ -10,7 +10,6 @@ import {
   describeDeleteBlocker,
   describeWarehouseMismatch,
   extractReceiptWarning,
-  isShipUnitLocked,
   isRequestError,
   snapshotDeliveryBase,
   toDeliveryPayload,
@@ -214,17 +213,5 @@ describe('save responses', () => {
     expect(isRequestError(new TypeError('x is undefined'))).toBe(false)
     expect(isRequestError({ response: { status: 409 } })).toBe(false)
     expect(isRequestError(null)).toBe(false)
-  })
-})
-
-describe('isShipUnitLocked', () => {
-  it('locks the ship unit of a saved delivery that already has goods received, judged by the load-time number', () => {
-    expect(isShipUnitLocked(delivery({ id: 1, received_qty: 3 }))).toBe(true)
-    expect(isShipUnitLocked(delivery({ id: 1, received_qty: 0 }))).toBe(false)
-    //  Người dùng vừa xóa số nhận trong form chưa lưu: máy chủ vẫn còn số cũ nên vẫn khóa.
-    expect(
-      isShipUnitLocked(delivery({ id: 1, received_qty: 0, base: { received_qty: 3, received_date: null, qc_result: null } })),
-    ).toBe(true)
-    expect(isShipUnitLocked(delivery({ received_qty: 5 }))).toBe(false)
   })
 })

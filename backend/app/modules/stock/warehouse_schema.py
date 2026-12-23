@@ -209,6 +209,11 @@ class ColumnOut(BaseModel):
 #  Tham số: q, item_role (số Loại mã, 0 = chưa phân loại), item_group (chữ Phân loại), brand_id, sub_id, short=1, defect=1,
 #  pending_qc=1, incoming=1, page, page_size, sort_by, sort_dir. `product_group` cũ đã bỏ (plan 261216 rút gọn kho con mục 3.5).
 
+class UnitTotal(BaseModel):
+    unit_name: str                              # tên đơn vị; trống khi mã (hoặc dòng ĐMH) chưa có đơn vị
+    qty: Qty
+
+
 class SiteMatrixRow(ProductCols):
     by_sub: dict[str, Qty]                      # số theo kho con; kho con không có hàng thì vắng khóa
     on_hand_qty: Qty                            # tồn tại kho = Dùng được + Chờ kiểm + Lỗi
@@ -219,6 +224,7 @@ class SiteMatrixRow(ProductCols):
     held_qty: Qty                               # giữ hộ: không cộng, không giá trị
     arriving_qty: Qty                           # *Đang tới*: hàng thường của phiếu gửi tới kho này chưa nhận. CHƯA cộng Kho cảng › Hàng về cảng có kho đích (cụm c, N-b)
     incoming_qty: Qty | None = None             # ĐMH đang về kho này, không cộng; null khi thiếu `purchase_order.read`
+    incoming_unconverted: list[UnitTotal] = []  # phần đặt theo đơn vị chưa đổi được sang đơn vị tồn; không cộng ở trên
     min_qty: Qty | None = None                  # mức tối thiểu ở kho vật lý; `None` là chưa đặt mức
     level_common: bool = False                  # `min_qty` là mức chung của mã, không phải mức của thương hiệu dòng này
     short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới), không âm; `None` khi chưa đặt mức
@@ -254,11 +260,6 @@ class SiteKpi(BaseModel):
     pending_qc_items: int
     short_items: int
     arriving_docs: int                          # phiếu gửi tới kho này chưa nhận đủ
-
-
-class UnitTotal(BaseModel):
-    unit_name: str                              # đơn vị tồn của mã; trống khi mã chưa có đơn vị
-    qty: Qty
 
 
 class RoleGroupSummary(BaseModel):
@@ -307,6 +308,7 @@ class TotalMatrixRow(ProductCols):
     scrap_qty: Qty
     arriving_qty: Qty                           # *Đang tới* = hàng thường ở Đang vận chuyển + Kho cảng › Hàng về cảng (Chờ thông quan không bù)
     incoming_qty: Qty | None = None             # ĐMH đang về, không cộng; null khi thiếu `purchase_order.read`
+    incoming_unconverted: list[UnitTotal] = []  # phần đặt theo đơn vị chưa đổi được sang đơn vị tồn; không cộng ở trên
     min_qty: Qty | None = None                  # mức ở kho tổng
     level_common: bool = False                  # `min_qty` là mức chung của mã, không phải mức của thương hiệu dòng này
     short_qty: Qty | None = None                # *Thiếu so với mức* = mức − (dùng được + đang tới)
@@ -408,6 +410,7 @@ class LookupItemRow(ProductCols):
     total_qty: Qty
     scrap_qty: Qty
     incoming_qty: Qty | None = None             # null khi thiếu `purchase_order.read` (N2-5)
+    incoming_unconverted: list[UnitTotal] = []  # phần đặt theo đơn vị chưa đổi được sang đơn vị tồn; không cộng ở trên
     arriving_qty: Qty
     avg_cost: Money = None
     value: Money = None
@@ -485,6 +488,7 @@ class ItemKpi(BaseModel):
     transit_qty: Qty
     arriving_qty: Qty
     incoming_qty: Qty | None = None             # null khi thiếu `purchase_order.read` (N2-5)
+    incoming_unconverted: list[UnitTotal] = []  # phần đặt theo đơn vị chưa đổi được sang đơn vị tồn; không cộng ở trên
     avg_cost: Money = None
     value: Money = None
     min_qty: Qty | None = None
@@ -543,7 +547,9 @@ class ItemPurchaseOrder(BaseModel):
     order_date: date | None = None
     ordered_qty: Qty
     received_qty: Qty
-    remaining_qty: Qty                          # 0 khi đơn hoặc dòng đã đóng; cộng cột = `kpi.incoming_qty`
+    unit_name: str = ""                         # đơn vị của dòng ĐMH: ba cột số đặt, đã nhận, còn về theo đơn vị này
+    remaining_qty: Qty                          # 0 khi đơn hoặc dòng đã đóng
+    remaining_stock_qty: Qty | None = None      # *Còn về* theo đơn vị tồn, cộng cột = `kpi.incoming_qty`; null khi chưa đổi được
     remaining_elsewhere_qty: Qty = Decimal("0")  # xem tại một kho: phần còn về của chính dòng này nhưng giao kho khác
     closed_label: str = ""                      # *Hoàn thành* / *Tạm ngưng* / *Hủy đơn*; rỗng là còn mở
     unit_price: Decimal

@@ -31,6 +31,8 @@ from .reason_seed import REASON_PURCHASE
 logger = logging.getLogger("app.stock.po_receipt_sync")
 
 ZERO = Decimal("0")
+QTY_STEP = Decimal("0.001")          # ba số lẻ của cột số lượng
+FACTOR_STEP = Decimal("0.000001")    # sáu số lẻ của cột hệ số
 REASON_SUPPLIER_RETURN = "XUAT_TRA"
 REASON_RECONCILE = "DC_DOI_CHIEU"
 MAX_ROUNDS = 10
@@ -79,18 +81,32 @@ def is_lock_error(exc: Exception) -> bool:
     return bool(args) and args[0] in _LOCK_ERRORS
 
 
-def po_unit_of(delivery, item) -> str:
-    """Đơn vị ĐMH của lần giao: đơn vị vận chuyển của lần giao, trống thì đơn vị của dòng (cùng cách `rules.py`)."""
-    return ((getattr(delivery, "ship_unit", "") or "") or (getattr(item, "unit", "") or "")).strip()
+def po_unit_of(item) -> str:
+    """Đơn vị ĐMH của số nhận: LUÔN là đơn vị của dòng (mục 8.5). Đơn vị vận chuyển của lần giao (Kiện, Chuyến) chỉ để tính cước."""
+    return (getattr(item, "unit", "") or "").strip()
+
+
+def common_factor(unit: Unit | None, stock_unit: Unit | None) -> Decimal | None:
+    """1 `unit` bằng bao nhiêu đơn vị tồn theo hệ số chung ở Danh mục Đơn vị (Kg với Gram, Lít với ML); đơn vị đếm, đóng gói, khác
+    nhóm hay chênh quá lớn thì None: phải có quy cách."""
+    from app.modules.product_supplier_code.unit_factor import auto_factor
+
+    try:
+        return auto_factor(unit, stock_unit)
+    except HTTPException:
+        return None
 
 
 def _units_by_id(db: Session, ids) -> dict[int, Unit]:
+    """Đơn vị theo id, kèm MỌI đơn vị đo lường có hệ số chung (hơn chục dòng) để `line_qty_in_po_unit` đổi được Kg với Gram."""
     ids = {i for i in ids if i}
-    return {u.id: u for u in db.query(Unit).filter(Unit.id.in_(ids)).all()} if ids else {}
+    return ({u.id: u for u in db.query(Unit).filter(or_(Unit.id.in_(ids), Unit.factor_to_base.isnot(None))).all()}
+            if ids else {})
 
 
 def line_qty_in_po_unit(line: StockDocLine, origin: StockDocLine | None, po_unit: str, units: dict[int, Unit]) -> Decimal | None:
-    """Số của dòng phiếu theo đơn vị ĐMH (mục 8.5), không dấu. Dòng phiếu hủy đọc đơn vị giao dịch ở dòng gốc. None: không đổi được."""
+    """Số của dòng phiếu theo đơn vị ĐMH (mục 8.5), không dấu. Dòng phiếu hủy đọc đơn vị giao dịch ở dòng gốc. Đơn Kg mà phiếu gõ
+    theo Gram, theo Bao thì đổi từ số vào kho bằng hệ số chung. None: không đổi được."""
     source = origin if (origin is not None and not line.entry_unit_id) else line
     entry_unit = units.get(source.entry_unit_id) if source.entry_unit_id else None
     if entry_unit is not None and _same(entry_unit.name, po_unit) and source.entry_qty is not None:
@@ -98,7 +114,8 @@ def line_qty_in_po_unit(line: StockDocLine, origin: StockDocLine | None, po_unit
     stock_unit = units.get(line.unit_id)
     if stock_unit is not None and _same(stock_unit.name, po_unit):
         return abs(_dec(line.qty))
-    return None
+    factor = common_factor(next((u for u in units.values() if _same(u.name, po_unit)), None), stock_unit)
+    return (abs(_dec(line.qty)) / factor).quantize(QTY_STEP, rounding=ROUND_HALF_UP) if factor else None
 
 
 def _unit_label(line: StockDocLine, origin: StockDocLine | None, units: dict[int, Unit]) -> str:
@@ -129,7 +146,8 @@ def normal_warehouse_of(db: Session, warehouse: Warehouse | None) -> Warehouse |
 
 def po_line_costs(db: Session, lines: list[StockDocLine]) -> dict[int, tuple[Decimal, Decimal | None]]:
     """Giá chưa VAT của dòng ĐMH quy VND cho từng dòng phiếu nhập trỏ lần giao: id dòng -> (đơn giá theo đơn vị tồn, tiền khi dòng
-    gõ theo đơn vị giao dịch, không thì None). Dòng không đổi được đơn vị thì không có trong kết quả (không đoán)."""
+    gõ theo đơn vị giao dịch, không thì None). Tiền = số theo đơn vị ĐMH × giá, khớp công nợ, không nhân lại từ đơn giá đã làm tròn.
+    Dòng không đổi được đơn vị thì không có trong kết quả (không đoán)."""
     from app.modules.purchase_order.base_service import rate_of
     from app.modules.purchase_order.model import PODelivery, POItem
 
@@ -147,7 +165,7 @@ def po_line_costs(db: Session, lines: list[StockDocLine]) -> dict[int, tuple[Dec
         if item is None:
             continue
         price = _dec(item.price) * Decimal(str(rate_of(item)))
-        po_unit = po_unit_of(delivery, item)
+        po_unit = po_unit_of(item)
         entry_unit = units.get(line.entry_unit_id) if line.entry_unit_id else None
         stock_unit = units.get(line.unit_id)
         if entry_unit is not None and line.entry_qty is not None and _same(entry_unit.name, po_unit):
@@ -156,6 +174,12 @@ def po_line_costs(db: Session, lines: list[StockDocLine]) -> dict[int, tuple[Dec
                             (_dec(line.entry_qty) * price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
         elif stock_unit is not None and _same(stock_unit.name, po_unit):
             out[line.id] = (price.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP), None)
+        else:
+            po_qty = line_qty_in_po_unit(line, None, po_unit, units)
+            if po_qty is not None and _dec(line.qty):
+                amount = (po_qty * price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                out[line.id] = ((amount / abs(_dec(line.qty))).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
+                                amount if line.entry_qty is not None else None)
     return out
 
 
@@ -321,7 +345,7 @@ def apply_doc_to_po(db: Session, doc: StockDoc, lines: list[StockDocLine], actor
             _add_stock_pending(db, doc, line.source_line_id, delivery, item, sign * _dec(line.qty), "Lần giao đã bị xóa",
                                actor_id, po.id, warehouse)
             continue
-        po_unit = po_unit_of(delivery, item)
+        po_unit = po_unit_of(item)
         qty = line_qty_in_po_unit(line, origin, po_unit, units)
         if qty is None:
             message = (f"{UNIT_ERROR_PREFIX} ({_unit_label(line, origin, units)}) khác đơn vị ĐMH "
@@ -405,8 +429,10 @@ def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code
     return unit
 
 
-def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id: int, po_code: str) -> dict:
-    """Dòng phiếu cho một số theo đơn vị ĐMH: trùng đơn vị tồn thì dùng thẳng, khác thì theo hệ số lần trước (mục 8.5)."""
+def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id: int, po_code: str,
+                   factor: Decimal | None = None) -> dict:
+    """Dòng phiếu cho một số theo đơn vị ĐMH: trùng đơn vị tồn thì dùng thẳng, khác thì theo `factor` của chính lần giao, không có thì
+    hệ số chung (Kg với Gram), rồi hệ số lần trước của mã (mục 8.5)."""
     stock_unit = ensure_stock_unit(db, product, po_unit, actor_id, po_code)
     if stock_unit is None:
         raise SyncError(f"Mã {product.code} chưa có đơn vị tính và đơn vị ĐMH ({po_unit or 'trống'}) không có trong danh mục "
@@ -416,7 +442,10 @@ def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id
     from sqlalchemy import func
 
     po_unit_row = db.query(Unit).filter(func.lower(Unit.name) == (po_unit or "").strip().lower()).first() if po_unit else None
-    factor = previous_factor(db, product.id, po_unit_row.id) if po_unit_row else None
+    if po_unit_row is None:
+        factor = None
+    else:
+        factor = factor or common_factor(po_unit_row, stock_unit) or previous_factor(db, product.id, po_unit_row.id)
     if factor is None:
         raise SyncError(f"Chưa có hệ số {po_unit or 'đơn vị ĐMH'} sang {stock_unit.name} của mã {product.code}; thủ kho ghi một "
                         "lần nhận có hệ số, hoặc kho lập phiếu không theo đơn rồi bấm Bỏ qua")
@@ -444,6 +473,45 @@ def _find_received_brand(db: Session, delivery_id: int, warehouse_id: int, produ
                    StockDocLine.source_line_id == delivery_id, StockDocLine.product_id == product_id)
            .order_by(StockDoc.id.desc(), StockDocLine.id.desc()).first())
     return (row is not None, row[0] if row is not None else None)
+
+
+def _delivery_stock(db: Session, delivery_id: int, warehouse_id: int, po_unit: str) -> tuple[Decimal, Decimal] | None:
+    """(số theo đơn vị ĐMH, số theo đơn vị tồn) mà các phiếu đã xác nhận, chưa hủy của lần giao đang để ở kho này. None: chưa có gì
+    hoặc có dòng không đổi được đơn vị. Tỷ lệ của hai số là quy cách THẬT của lần giao, kể cả khi thủ kho đã sửa tay số vào kho."""
+    from .warehouse_tree import merged_sub_ids
+
+    places = merged_sub_ids(db, warehouse_id) or {warehouse_id}
+    rows = (db.query(StockDocLine, StockDoc.doc_type)
+            .join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+            .filter(StockDoc.status == int(StockDocStatus.POSTED), StockDoc.reverses_doc_id.is_(None),
+                    StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER), StockDoc.warehouse_id.in_(places),
+                    StockDocLine.source_line_id == delivery_id).all())
+    units = _units_by_id(db, {u for ln, _ in rows for u in (ln.unit_id, ln.entry_unit_id)})
+    in_po, in_stock = ZERO, ZERO
+    for line, doc_type in rows:
+        qty = line_qty_in_po_unit(line, None, po_unit, units)
+        if qty is None:
+            return None
+        #  Phiếu xuất (trả nhà cung cấp) và dòng điều chỉnh giảm là hàng ra.
+        sign = -1 if int(doc_type) == int(StockDocType.ISSUE) or _dec(line.qty) < 0 else 1
+        in_po += sign * qty
+        in_stock += sign * abs(_dec(line.qty))
+    return (in_po, in_stock) if in_po > 0 and in_stock > 0 else None
+
+
+def _cancelled_auto_factor(db: Session, delivery_id: int, warehouse_id: int) -> Decimal | None:
+    """Quy cách của phiếu tự sinh vừa bị hủy: phần còn lại nhập lại phải đúng quy cách đó, không lấy quy cách gần nhất của mã."""
+    from sqlalchemy.orm import aliased
+
+    reversal = aliased(StockDoc)
+    line = (db.query(StockDocLine).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+            .join(reversal, reversal.reverses_doc_id == StockDoc.id)
+            .filter(StockDoc.po_sync_mode == int(PoSyncMode.FROM_PO), StockDoc.doc_type == int(StockDocType.RECEIPT),
+                    StockDoc.warehouse_id == warehouse_id, StockDocLine.source_line_id == delivery_id)
+            .order_by(reversal.id.desc()).first())
+    if line is None or not line.entry_unit_id or not _dec(line.entry_qty):
+        return None
+    return (abs(_dec(line.qty)) / abs(_dec(line.entry_qty))).quantize(FACTOR_STEP, rounding=ROUND_HALF_UP)
 
 
 def _doc_date(db: Session, warehouse_id: int, wanted: date) -> tuple[date, str]:
@@ -511,7 +579,7 @@ def _gone_delivery(db: Session, row: PoReceiptDelta, warehouse: Warehouse):
     if unit is None:
         raise SyncError("Lần giao đã bị xóa và không còn phiếu tự sinh để lấy đơn vị; kho lập phiếu điều chỉnh tay rồi bấm Bỏ qua")
     delivery = SimpleNamespace(id=row.delivery_id, po_item_id=row.po_item_id, delivery_no=int(row.delivery_no or 0),
-                               ship_unit=unit.name, received_qty=0, is_gone=True)
+                               received_qty=0, is_gone=True)
     item = SimpleNamespace(id=row.po_item_id, product_code=row.product_code, unit=unit.name)
     return delivery, item
 
@@ -559,13 +627,21 @@ def _load_group_context(db: Session, po_id: int, delivery_id: int, warehouse_cod
 
 
 def _create_auto_doc(db: Session, po, delivery, item, warehouse, product, company_id: int, qty_po: Decimal, when: date,
-                     actor_id: int, *, decrease: bool) -> StockDoc:
-    """Phiếu mã 3 (mục 8.6): nhập mua số tăng, hoặc điều chỉnh giảm theo đối chiếu. Một dòng, một lần giao, chưa có giá."""
+                     actor_id: int, *, decrease: bool, factor: Decimal | None = None) -> StockDoc:
+    """Phiếu mã 3 (mục 8.6): nhập mua số tăng, hoặc điều chỉnh giảm theo đối chiếu. Một dòng, một lần giao, chưa có giá.
+
+    Số giảm trừ theo quy cách thật của chính lần giao (`_delivery_stock`); giảm hết thì trừ đúng số đã vào kho, không nhân lại."""
     from app.modules.supplier.model import Supplier
 
     from . import doc_service
 
-    line = stock_line_for(db, product, po_unit_of(delivery, item), qty_po, actor_id, po.code)
+    po_unit, all_stock = po_unit_of(item), None
+    if decrease:
+        inside = _delivery_stock(db, delivery.id, warehouse.id, po_unit)
+        if inside is not None:
+            factor = (inside[1] / inside[0]).quantize(FACTOR_STEP, rounding=ROUND_HALF_UP)
+            all_stock = inside[1] if inside[0] == qty_po else None
+    line = stock_line_for(db, product, po_unit, qty_po, actor_id, po.code, factor)
     if decrease:
         line = {k: (-v if k in ("qty", "entry_qty") else v) for k, v in line.items()}
     brand_id = _brand_for(db, product, warehouse.id)
@@ -587,7 +663,13 @@ def _create_auto_doc(db: Session, po, delivery, item, warehouse, product, compan
                      + ("(lần giao đã bị xóa)" if getattr(delivery, "is_gone", False)
                         else f"(thu mua sửa {_fmt(before)} thành {_fmt(have)})") + date_note)[:500],
             "lines": [line]}
-    return doc_service.create_doc(db, data, actor_id)
+    doc = doc_service.create_doc(db, data, actor_id)
+    if all_stock is not None and line.get("entry_unit_id"):
+        #  Giảm hết: bù sai số làm tròn của hệ số vào dòng cuối (mã theo lô có thể đã tách nhiều dòng).
+        made = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no).all()
+        made[-1].qty = _dec(made[-1].qty) - all_stock - sum((_dec(ln.qty) for ln in made), ZERO)
+        db.flush()
+    return doc
 
 
 def _mark_done(rows: list[PoReceiptDelta], actor_id: int, doc_id: int | None = None) -> None:
@@ -664,7 +746,9 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
         db, po_id, delivery_id, warehouse_code, rows, allow_gone=gone_ok, incoming=total > 0 and not remainder_only)
     when = max(r.receipt_date for r in rows)
     if total > 0:
-        doc = _create_auto_doc(db, po, delivery, item, warehouse, product, company_id, total, when, actor_id, decrease=False)
+        again = any(int(r.cause) == int(ReceiptDeltaCause.REMAINDER) for r in rows)
+        doc = _create_auto_doc(db, po, delivery, item, warehouse, product, company_id, total, when, actor_id, decrease=False,
+                               factor=_cancelled_auto_factor(db, delivery_id, warehouse.id) if again else None)
         rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True, only_ids=locked)
         if any(r.stock_doc_id for r in rows):
             db.rollback()            # có người vừa gắn phiếu khác: tính lại
@@ -868,7 +952,7 @@ def skip_delta(db: Session, row: PoReceiptDelta, actor_id: int, note: str) -> No
 def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int, dict]:
     """Mỗi lần giao: số lần nhận, các lần nhận (phiếu kho trỏ tới, không giá), ba số đối chiếu, phần chờ, nhãn *Lệch*.
 
-    `deliveries`: các `PODelivery`; `items`: id dòng -> `POItem`. Mọi số theo đơn vị ĐMH của lần giao. Năm truy vấn cho cả đơn.
+    `deliveries`: các `PODelivery`; `items`: id dòng -> `POItem`. Mọi số theo đơn vị ĐMH của dòng. Năm truy vấn cho cả đơn.
     """
     from app.modules.catalog.warehouse_rules import warehouse_labels
 
@@ -896,7 +980,7 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
     out = {}
     for d in deliveries:
         item = items.get(d.po_item_id)
-        po_unit = po_unit_of(d, item)
+        po_unit = po_unit_of(item)
         stock_qty, count, receipts = ZERO, 0, []
         by_doc: dict[int, dict] = {}         # lô (08 mục 5): một phiếu nhiều dòng là MỘT lần nhận, số cộng các dòng
         for line, doc in pairs:

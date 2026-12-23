@@ -4,7 +4,7 @@ import type { ListParams } from '@/shared/types/api'
 import { formatMoney, formatQuantity } from '@/shared/utils/format-money'
 import { formatDate } from '@/shared/utils/format-date'
 import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
-import type { Num, StockLevelFields, TotalMatrixExpand, TransitLine } from '../types/stock-matrix'
+import type { Num, StockLevelFields, TotalMatrixExpand, TransitLine, UnitQty } from '../types/stock-matrix'
 
 /**
  * Hàm thuần của ba màn tồn (bao-CR-810 phần C): đọc số, định dạng ô, tình trạng so mức tối thiểu, bộ lọc thành tham số API.
@@ -26,6 +26,14 @@ export function toNum(value: Num): number | null {
 export function qtyText(value: Num): string {
   const num = toNum(value)
   return num === null || num === 0 ? '' : formatQuantity(num)
+}
+
+export const UNCONVERTED_HINT =
+  'Đặt theo đơn vị khác đơn vị tồn mà mã chưa từng nhận theo đơn vị đó, nên chưa cộng vào ĐMH đang về và chưa trừ vào Cần đặt thêm'
+
+/** Phần ĐMH đang về chưa quy đổi: *10 Thùng, 3 Kiện*; không có thì chuỗi rỗng. */
+export function unconvertedText(rows: UnitQty[] | undefined): string {
+  return (rows ?? []).map((row) => `${qtyText(row.qty) || '0'} ${row.unit_name || '(chưa ghi đơn vị)'}`).join(', ')
 }
 
 /** Ô tiền: `null` (thiếu quyền, hoặc máy chủ không có) trả chuỗi rỗng; 0 vẫn hiện 0. */

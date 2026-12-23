@@ -5,16 +5,19 @@ import type { ReceivingUnitPlan } from './receiving'
  * `backend/app/modules/stock/po_lines_controller.py`. Máy chủ không trả giá: các kiểu ở đây cố ý không khai ô tiền nào.
  */
 
-/** Một lần giao của dòng ĐMH. `po_unit` là đơn vị vận chuyển, trống thì đơn vị dòng. */
+/** Một lần giao của dòng ĐMH. `po_unit` LUÔN là đơn vị của dòng; `ship_unit` (Kiện, Chuyến…) chỉ để đối chiếu với SL gửi. */
 export interface PoLineDelivery {
   id: number
   delivery_no: number
   warehouse_code?: string | null
   effective_warehouse_code: string
   po_unit: string
-  /** Đơn vị ĐMH (đơn vị vận chuyển) so với đơn vị tồn, kèm hệ số gợi ý — cùng cách tính với màn thủ kho. */
+  /** Đơn vị dòng đơn so với đơn vị tồn, kèm hệ số gợi ý — cùng cách tính với màn thủ kho. */
   unit_plan?: ReceivingUnitPlan
   ship_qty: number
+  ship_unit?: string
+  /** Số còn chờ nhận theo đơn vị dòng; máy chủ cũ chưa trả thì tính SL gửi trừ SL nhận. */
+  remaining_qty?: number
   received_qty: number
   promised_date?: string | null
   received_date?: string | null
@@ -40,7 +43,7 @@ export interface PoLine {
   product_code: string
   product_name: string
   unit: string
-  /** `unit_plan` theo đơn vị dòng — dùng cho *Lần nhận mới* (lần giao chưa có đơn vị vận chuyển). */
+  /** `unit_plan` theo đơn vị dòng — dùng cho *Lần nhận mới*. */
   unit_plan?: ReceivingUnitPlan
   warehouse_code?: string | null
   qty_order: number

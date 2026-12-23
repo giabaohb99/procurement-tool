@@ -517,6 +517,8 @@ describe('Stock item page (screen 7)', () => {
           { ...ITEM.purchase_orders![0], po_item_id: 9001 },
           { ...order, received_qty: 9000, remaining_qty: 0, closed_label: 'Hoàn thành' },
           { ...order, po_code: 'DMH00532', po_item_id: 9003, received_qty: 0, remaining_qty: 60, remaining_elsewhere_qty: 40 },
+          { ...order, po_code: 'DMH00533', po_item_id: 9004, unit_name: 'Thùng', ordered_qty: 12, received_qty: 0, remaining_qty: 11, remaining_stock_qty: null },
+          { ...order, po_code: 'DMH00534', po_item_id: 9005, unit_name: 'Thùng', ordered_qty: 14, received_qty: 0, remaining_qty: 13, remaining_stock_qty: 312 },
         ],
       },
     })
@@ -524,7 +526,10 @@ describe('Stock item page (screen 7)', () => {
     const po = await screen.findByTestId('po-card')
     expect(within(po).getAllByText('Hoàn thành')).toHaveLength(1)
     expect(within(po).getByText('đã nhận, chưa có phiếu kho')).toBeInTheDocument()
-    expect(within(po).getAllByText('chưa nhận')).toHaveLength(2)
+    expect(within(po).getAllByText('chưa nhận')).toHaveLength(4)
+    //  Đơn đặt theo Thùng: ghi rõ đơn vị, kèm số theo đơn vị tồn; chưa có quy cách thì nói *chưa quy đổi*.
+    expect(within(po).getByText('11 Thùng').parentElement).toHaveTextContent('chưa quy đổi')
+    expect(within(po).getByText('13 Thùng').parentElement).toHaveTextContent(/= 312 /)
     expect(within(po).getAllByText(/về kho khác/)).toHaveLength(1)
     expect(within(po).getByText('40 về kho khác')).toBeInTheDocument()
   })
@@ -909,6 +914,19 @@ describe('Common minimum and hidden incoming (A1, 14/12)', () => {
     await screen.findByText('Chai PET 500ml trong')
     expect(screen.queryByText('(mức chung)')).not.toBeInTheDocument()
     expect(screen.queryByTitle('cần quyền xem ĐMH')).not.toBeInTheDocument()
+  })
+
+  it('screen 3 and the item card tell the part ordered in a unit that cannot be converted yet', async () => {
+    const incoming_unconverted = [{ unit_name: 'Thùng', qty: '10' }]
+    routeApi({
+      '/api/stock/total-matrix': { ...MATRIX, items: [{ ...row, incoming_qty: 100, incoming_unconverted }] },
+      '/api/stock/items/': { ...ITEM, kpi: { ...ITEM.kpi, incoming_unconverted } },
+    })
+    const { unmount } = renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    expect(await screen.findByText('và 10 Thùng chưa quy đổi')).toBeInTheDocument()
+    unmount()
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    expect(await screen.findByText('ĐMH đang về kho này, và 10 Thùng chưa quy đổi')).toBeInTheDocument()
   })
 
   it('screen 8 item mode applies the same rules', async () => {

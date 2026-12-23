@@ -183,14 +183,23 @@ describe('ReceiptRecordDialog', () => {
     expect(apiPost.mock.calls[0][1]).toMatchObject({ qty: 40, entry_factor: 24 })
   })
 
-  it('prefills the factor used last time for the unit of the chosen delivery, not of the line', () => {
-    const linePlan = { po_unit: 'Thùng', stock_unit: 'Cái', needs_factor: true, suggested_factor: 24 }
-    const bale = delivery({
-      po_unit: 'Kiện',
-      unit_plan: { po_unit: 'Kiện', stock_unit: 'Cái', needs_factor: true, suggested_factor: 12 },
-    })
-    renderDialog(item({ unit_plan: linePlan, deliveries: [bale] }))
-    expect(screen.getByLabelText(/Hệ số quy đổi: 1 Kiện = \? Cái/)).toHaveValue('12')
+  it('receives by the line unit when the delivery is shipped by bale, showing the bales only as a reference', async () => {
+    apiPost.mockResolvedValue({ delivery_id: 11, doc_id: 3, doc_no: 'PN00103', posted: true, warnings: [], sync_errors: [] })
+    renderDialog(item({ deliveries: [delivery({ ship_qty: 3, ship_unit: 'Kiện', received_qty: 0, remaining_qty: 300 })] }))
+    expect(screen.getByLabelText(/^Số lượng \(Thùng\)/)).toHaveValue('300')
+    expect(screen.getByText('Lần giao ghi 3 Kiện. Nhập số nhận theo Thùng.')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Hệ số quy đổi/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+    expect(apiPost.mock.calls[0][1]).toMatchObject({ qty: 300 })
+    expect(apiPost.mock.calls[0][1]).not.toHaveProperty('entry_factor')
+  })
+
+  it('tells what the ledger records when Kg converts to Gram by itself', () => {
+    const plan = { po_unit: 'Kg', stock_unit: 'Gram', needs_factor: false, auto_factor: 1000, suggested_factor: null }
+    renderDialog(item({ unit: 'Kg', unit_plan: plan, deliveries: [delivery({ po_unit: 'Kg', unit_plan: plan, remaining_qty: 5 })] }))
+    expect(screen.getByText('Sổ kho ghi 5.000 Gram.')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/Hệ số quy đổi/)).not.toBeInTheDocument()
   })
 
   it('falls back to the line unit plan for an unplanned receipt', () => {

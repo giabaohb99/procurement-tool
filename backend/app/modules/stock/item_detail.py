@@ -18,7 +18,7 @@ from app.core.stock_codes import StockDocStatus, StockDocType, StockSourceType, 
 from app.core.vn_time import vn_today
 from app.modules.product.model import Product
 
-from .incoming_split import delivers_to, load_deliveries, normalize_code, normalized, split_remaining
+from .incoming_split import delivers_to, load_deliveries, normalize_code, normalized, split_remaining, stock_factors, unconverted_rows
 from .model import StockDoc, StockDocLine, StockLedger, StockReason
 from .stock_matrix import (LINE_OPEN_EXCLUDE, ZERO, Viewer, _total_rows, open_po_line, param_int, build_site_matrix, sub_rows, transit_lines)
 from .warehouse_admin import load_site
@@ -59,9 +59,13 @@ def _kpi(viewer: Viewer, product: Product, site, params: dict, tree) -> dict:
     shorts = [r["short_qty"] for r in rows if r.get("short_qty") is not None]
     qty, value = sums[qty_key] or ZERO, sums["value"]
     short = sum(shorts, ZERO) if shorts else None
+    other: dict[str, Decimal] = defaultdict(lambda: ZERO)
+    for part in (u for r in rows for u in r["incoming_unconverted"]):
+        other[part["unit_name"]] += part["qty"]
     return {"qty": qty, "usable_qty": sums["usable_qty"] or ZERO, "defect_qty": sums["defect_qty"] or ZERO,
             "transit_qty": sums[transit_key] or ZERO, "arriving_qty": sums["arriving_qty"] or ZERO,
             "incoming_qty": (sums["incoming_qty"] or ZERO) if viewer.can_incoming else None,
+            "incoming_unconverted": unconverted_rows(other),
             "avg_cost": (value / qty).quantize(Decimal("0.0001")) if value is not None and qty > 0 else None,
             "value": value if rows else (ZERO if viewer.can_value else None),
             "min_qty": sum(mins, ZERO) if mins else None, "short_qty": short,
@@ -228,7 +232,8 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
     """ĐMH của mã trong phạm vi `purchase_order.read` của người xem và đúng `company_id` gửi lên; YCTT chỉ những phiếu trong
     phạm vi `payment_request.read` (bản rà cụm a, C4). `warehouse_codes`: xem tại một kho vật lý, chỉ dòng có phần giao về các kho này;
     *Còn về* là phần của kho đó, phần về kho khác ở `remaining_elsewhere_qty` (Y5).
-    Đơn đã đóng vẫn liệt kê để xem lịch sử nhưng *Còn về* là 0, nên cộng cột ra đúng thẻ *ĐMH đang về* (S-VE 22/12)."""
+    Đơn đã đóng vẫn liệt kê để xem lịch sử nhưng *Còn về* là 0, nên cộng cột ra đúng thẻ *ĐMH đang về* (S-VE 22/12).
+    Số theo đơn vị của dòng ĐMH; `remaining_stock_qty` đổi *Còn về* sang đơn vị tồn, trống khi mã chưa có quy cách với đơn vị đó."""
     db, user = viewer.db, viewer.user
     if not (money_visible and user_has_permission(db, user, "purchase_order", "read")
             and user_has_permission(db, user, "payment_request", "read")):
@@ -289,8 +294,10 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
             paid[line.po_code] += Decimal(str(line.amount or 0))
     po_totals = {pid: Decimal(str(t or 0)) for pid, t in db.query(POItem.po_id, func.sum(POItem.base_amount))
                  .filter(POItem.po_id.in_(po_ids)).group_by(POItem.po_id)}
+    factors = stock_factors(db, {(product.code, item.unit) for item, _, _ in items})
     out = []
     for item, po, _ in items:
+        factor = factors[(normalize_code(product.code), normalize_code(item.unit))]
         total = po_totals.get(po.id, ZERO)
         #  Màn kho ghi tiền bằng đồng: dòng ngoại tệ quy theo tỷ giá của dòng (rỗng thì của đơn), như `opening_import`.
         rate = Decimal(str(item.exchange_rate or po.exchange_rate or 1)) or Decimal("1")
@@ -298,6 +305,8 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
         out.append({"po_id": po.id, "po_item_id": item.id, "po_code": po.code, "supplier_name": po.supplier_name or "",
                     "order_date": date.fromisoformat(po.order_date) if po.order_date else None,
                     "ordered_qty": Decimal(str(item.qty_order or 0)), "received_qty": Decimal(str(item.qty_received or 0)),
+                    "unit_name": (item.unit or "").strip(),
+                    "remaining_stock_qty": remaining_here[item.id] * factor if factor is not None else None,
                     "remaining_qty": remaining_here[item.id], "remaining_elsewhere_qty": elsewhere.get(item.id, ZERO),
                     "closed_label": _closed_label(po, item), "unit_price": (Decimal(str(item.price or 0)) * rate).quantize(Decimal("0.0001")),
                     "amount": Decimal(str(item.base_amount or 0)) or (Decimal(str(item.amount or 0)) * rate).quantize(Decimal("0.01")), "receipts": receipts.get(po.id, []),

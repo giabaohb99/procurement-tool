@@ -435,7 +435,7 @@ function buildColumns({
       ),
       width: 120,
       align: 'right',
-      cell: item((r) => <IncomingCell value={r.incoming_qty} hidden={!canSeeIncoming} />),
+      cell: item((r) => <IncomingCell value={r.incoming_qty} unconverted={r.incoming_unconverted} hidden={!canSeeIncoming} />),
     },
     {
       key: 'min_qty',

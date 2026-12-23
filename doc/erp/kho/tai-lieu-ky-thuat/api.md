@@ -83,9 +83,8 @@ Mã backend: `inventory`, `stock`, `catalog` (chỉ có đường gán thủ kho
 - **Ô chọn *Theo ĐMH*** (`GET /api/stock/po-lines`, bao-CR-810): tham số `company_id` (bắt buộc), `po_id` (lọc đúng một đơn, trước khi đếm và phân trang; không phải số: 400), `q`, phân trang. Mỗi dòng `po_id, po_code, misa_code, po_status, supplier_id,
   supplier_code, supplier_name, order_date, po_item_id, product_id, product_code, product_name, unit, unit_plan, warehouse_code,
   qty_order, progress_status, deliveries[]`; lần giao `id, delivery_no, warehouse_code, effective_warehouse_code, po_unit, unit_plan,
-  ship_qty, received_qty, promised_date, received_date, created_source, created_source_label`. `unit_plan = {po_unit, stock_unit,
-  needs_factor, suggested_factor}` tính cùng cách màn thủ kho (đơn vị dòng cho *Lần nhận mới*, đơn vị vận chuyển cho từng lần
-  giao), nên hộp chọn không phải gọi API mã hàng (đòi `product.read`). `supplier_id` trống khi mã nhà cung cấp không còn trong
+  ship_qty, ship_unit, remaining_qty, received_qty, promised_date, received_date, created_source, created_source_label`. `unit_plan =
+  {po_unit, stock_unit, needs_factor, auto_factor, suggested_factor}` tính cùng cách màn thủ kho, luôn theo đơn vị dòng, nên hộp chọn không phải gọi API mã hàng (đòi `product.read`). `supplier_id` trống khi mã nhà cung cấp không còn trong
   danh mục. Không có trường giá nào. `POST .../deliveries` trả đúng một dòng lần giao như trên.
 
 - **Ghi nhận nội bộ** (`POST /api/stock/docs/internal-move`, D15): vào `InternalMoveIn {company_id, from_sub_id, to_sub_id, doc_date?,
@@ -249,6 +248,7 @@ Chưa có.
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 23/12/2026 | bao-CR-810 đợt 1 quy đổi đơn vị (plan `261223-quy-doi-don-vi-tinh`) | Không thêm đường. Số nhận luôn theo đơn vị dòng ĐMH: `po_unit`, `unit_plan` của lần giao (màn Nhận hàng, `po-lines`) theo đơn vị dòng; lần giao thêm `ship_unit`, `remaining_qty`; `unit_plan` thêm `auto_factor` (Kg với Gram, máy tự đổi). Ghi lần nhận kèm `entry_factor` thừa: 400 nhắc tải lại trang. `total-matrix`, `sites/{id}/matrix`, `lookup`, `kpi` của `items/{product_code}`: `incoming_qty` đã đổi sang đơn vị tồn, thêm `incoming_unconverted [{unit_name, qty}]`. `purchase_orders[]` thêm `unit_name`, `remaining_stock_qty`. KB06 thêm cột *ĐMH chưa quy đổi* khi có; KB12 so theo đơn vị của đơn, thêm cột ĐVT |
 | 22/12/2026 | bao-CR-810 Z1 (biên bản `261221-ra-ma-lo-cum-a-b` mục 21) | `GET /api/goods-receipt/purchase-orders?warehouse_code=`: người không có quyền xem rộng chỉ lọc được mã kho mình giữ, theo công ty của đơn; mã kho khác trả danh sách rỗng. Trước đây vẫn ra đơn họ thấy, nên lộ việc đơn đó còn dòng giao về kho kia |
 | 22/12/2026 | bao-CR-810 (Agent 2 nhờ, để màn ghi tên kho vật lý) | Chỉ thêm trường. Phiếu kho (danh sách và chi tiết) thêm `dest_warehouse_site_name`, `dest_warehouse_kind`; `transit.followups[]` thêm `to_warehouse_kind` (`to_warehouse_name` vẫn là tên ngăn trần); `GET /api/stock/serials` thêm `warehouse_kind` |
 | 22/12/2026 | bao-CR-810 Y5, Y6 | *ĐMH đang về* theo từng kho (`incoming_qty` của `sites/{id}/matrix`, `items/{product_code}?site_id=`, báo cáo KB06) tính theo kho của **lần giao**, trống thì kho của dòng; phần chưa lập lần giao về kho của dòng. Số ở Kho tổng không đổi. `purchase_orders[]` khi có `site_id`: `remaining_qty` là phần của kho đó, thêm `remaining_elsewhere_qty` (phần của chính dòng đó về kho khác). So mã kho, mã hàng không kể hoa thường và dấu cách hai đầu. Một chỗ tính: `stock/incoming_split.py` |

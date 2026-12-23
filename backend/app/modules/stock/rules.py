@@ -413,7 +413,7 @@ def _check_po_linked(db: Session, ctx: DocContext, first_line: dict[int, StockDo
             warned_po = True
         if (item.progress_status or "") in ("", "not_ordered"):
             out.append(_warn(12, not_ordered_text(code), n))
-        po_unit = po_unit_of(delivery, item)
+        po_unit = po_unit_of(item)
         qty = sum((line_qty_in_po_unit(ln, None, po_unit, units) or Decimal("0")) for ln in ctx.lines
                   if ln.source_line_id == delivery_id)
         if any(line_qty_in_po_unit(ln, None, po_unit, units) is None for ln in ctx.lines if ln.source_line_id == delivery_id):
@@ -462,7 +462,7 @@ def _check_deliveries_legacy(db: Session, ctx: DocContext, mine: dict, first_lin
             total = got + qty - back
             if total > limit:
                 item = items.get(delivery.po_item_id)
-                po_unit = ((delivery.ship_unit or (item.unit if item else "")) or "").strip().casefold()
+                po_unit = ((item.unit if item else "") or "").strip().casefold()
                 same_unit = bool(product) and po_unit == (product.unit or "").strip().casefold()
                 message = (f"Mã {code}: lần giao đã nhận {limit.normalize():f}, các phiếu nhập kho đã có "
                            f"{(got - back).normalize():f}, phiếu này thêm {qty.normalize():f} là vượt")

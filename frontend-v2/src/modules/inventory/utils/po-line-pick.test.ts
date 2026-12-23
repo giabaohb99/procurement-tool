@@ -82,6 +82,10 @@ describe('deliveries and default quantity', () => {
     expect(defaultPickQty(null, RECEIPT)).toBe(0)
   })
 
+  it('takes the remaining quantity of the server for a delivery shipped by bale', () => {
+    expect(defaultPickQty(delivery({ ship_qty: 3, ship_unit: 'Kiện', received_qty: 5, remaining_qty: 295 }), RECEIPT)).toBe(295)
+  })
+
   it('offers only received deliveries for a supplier return, defaulting to the received quantity', () => {
     expect(pickableDeliveries(poLine(), ISSUE).map((d) => d.id)).toEqual([31])
     expect(defaultPickQty(delivery(), ISSUE)).toBe(40)
@@ -122,6 +126,25 @@ describe('validatePick', () => {
     const plan = resolvePickUnit('Thùng', 'Cái', UNITS)
     expect(validatePick(poLine(), plan, { qty: 2, factor: 0 }, 2, false)).toEqual(['Nhập hệ số: 1 Thùng bằng bao nhiêu Cái'])
     expect(validatePick(poLine(), plan, { qty: 2, factor: 24 }, 2, false)).toEqual([])
+  })
+})
+
+describe('Kg to Gram converts by itself', () => {
+  it('never asks, records by the PO unit so the received quantity goes back in Kg', () => {
+    const plan = resolvePickUnit('Kg', 'Gram', [{ id: 9, name: 'Kg' } as (typeof UNITS)[number]], 1000)
+    expect(plan).toMatchObject({ needsFactor: false, autoFactor: 1000 })
+    expect(validatePick(poLine(), plan, { qty: 5, factor: 0 }, 2, false)).toEqual([])
+    expect(buildPickedLine(poLine(), delivery(), plan, { qty: 5, factor: 0 })).toMatchObject({
+      qty: 5000, entry_unit_id: 9, entry_qty: 5, entry_factor: 1000, unit_name: 'Gram',
+    })
+    //  Danh mục đơn vị không có Kg: ghi thẳng theo đơn vị tồn, máy chủ vẫn đổi ngược được.
+    expect(buildPickedLine(poLine(), delivery(), resolvePickUnit('Kg', 'Gram', [], 1000), { qty: 5, factor: 0 })).toMatchObject({
+      qty: 5000, entry_unit_id: null,
+    })
+  })
+
+  it('ignores a common factor when both units are the same', () => {
+    expect(resolvePickUnit('Kg', 'kg', UNITS, 1).autoFactor).toBeNull()
   })
 })
 

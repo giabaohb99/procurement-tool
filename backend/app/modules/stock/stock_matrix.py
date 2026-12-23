@@ -26,7 +26,8 @@ from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import keeper_scope_message
 from app.modules.product.model import Product, ProductBrand
 
-from .incoming_split import delivers_to, load_deliveries, normalize_code, normalized, split_remaining
+from .incoming_split import (Incoming, delivers_to, load_deliveries, normalize_code, normalized, split_remaining, stock_factors,
+                             unconverted_rows)
 from .model import StockBalance, StockLevel
 from .owner_names import list_owner_names
 from .transit_service import OpenTransit, open_transits
@@ -140,7 +141,7 @@ class Acc:
     defect_all_value: Decimal = ZERO
     pending_all: Decimal = ZERO
     arriving: Decimal = ZERO
-    incoming: Decimal = ZERO
+    incoming: Incoming = field(default_factory=Incoming)     # ĐMH đang về
     held: Decimal = ZERO                 # hàng giữ hộ (không cộng, không giá trị); chỉ để lọc Giữ hộ ở Kho tổng
     min_qty: Decimal | None = None
     level_common: bool = False           # mức chung của mã (không thương hiệu): so với tổng các dòng chưa có mức riêng
@@ -190,8 +191,9 @@ def open_po_line():
 
 
 def _incoming(viewer: Viewer, codes_by_column: dict[str, int] | None, product_codes: set[str] | None = None, *,
-              company_id: int | None = None) -> dict:
-    """Phần còn phải nhận của dòng ĐMH còn hiệu lực: {(column_id hoặc None, mã hàng đã `normalize_code`): qty}. `codes_by_column` đổi
+              company_id: int | None = None) -> dict[tuple, Incoming]:
+    """Phần còn phải nhận của dòng ĐMH còn hiệu lực, đổi sang đơn vị tồn (đơn đặt Kg, mã tồn theo Gram); đơn vị chưa đổi được thì để
+    riêng (`Incoming.other`): {(column_id hoặc None, mã hàng đã `normalize_code`): Incoming}. `codes_by_column` đổi
     mã kho (kho vật lý hoặc kho con) ra cột, một dòng giao nhiều kho thì chia theo `split_remaining`; None là cộng mọi kho. Chỉ ĐMH
     trong phạm vi `purchase_order.read` của người xem và đúng `company_id` gửi lên (bản rà cụm a, C4); người không có quyền xem ĐMH: rỗng, và các dòng trả `incoming_qty` null (N2-5)."""
     from app.core.scoping import apply_scope
@@ -207,18 +209,29 @@ def _incoming(viewer: Viewer, codes_by_column: dict[str, int] | None, product_co
         if not product_codes:
             return {}
         query = query.filter(normalized(POItem.product_code).in_({normalize_code(c) for c in product_codes}))
-    out: dict = defaultdict(lambda: ZERO)
+    out: dict = defaultdict(Incoming)
+    parts: list[tuple] = []          # (cột, mã hàng, đơn vị ĐMH, số)
     if codes_by_column is None:
-        for pcode, qty in (query.with_entities(POItem.product_code, func.sum(POItem.qty_remaining)).group_by(POItem.product_code)):
-            out[(None, normalize_code(pcode))] += _dec(qty)
-        return out
+        for pcode, unit, qty in (query.with_entities(POItem.product_code, POItem.unit, func.sum(POItem.qty_remaining))
+                                 .group_by(POItem.product_code, POItem.unit)):
+            parts.append((None, pcode, unit, _dec(qty)))
+        return _in_stock_unit(viewer.db, parts, out)
     columns = {normalize_code(code): col for code, col in codes_by_column.items()}
     query = query.filter(delivers_to(set(columns)))
     deliveries = load_deliveries(viewer.db, query.with_entities(POItem.id))
-    for item_id, wcode, pcode, qty in query.with_entities(POItem.id, POItem.warehouse_code, POItem.product_code, POItem.qty_remaining):
+    for item_id, wcode, pcode, unit, qty in query.with_entities(POItem.id, POItem.warehouse_code, POItem.product_code, POItem.unit,
+                                                                POItem.qty_remaining):
         for code, part in split_remaining(_dec(qty), wcode, deliveries.get(item_id, ())).items():
             if code in columns:
-                out[(columns[code], normalize_code(pcode))] += part
+                parts.append((columns[code], pcode, unit, part))
+    return _in_stock_unit(viewer.db, parts, out)
+
+
+def _in_stock_unit(db: Session, parts: list[tuple], out: dict[tuple, Incoming]) -> dict[tuple, Incoming]:
+    factors = stock_factors(db, {(pcode, unit) for _, pcode, unit, _ in parts})
+    for col, pcode, unit, qty in parts:
+        code = normalize_code(pcode)
+        out[(col, code)].add(qty, unit, factors[(code, normalize_code(unit))])
     return out
 
 
@@ -276,7 +289,7 @@ def _attach_levels(accs: dict, levels: dict[tuple[int, int | None], Decimal]) ->
         target.level_common = True
 
 
-def _attach_levels_and_incoming(db: Session, accs: dict, level_wid: int, incoming: dict[str, Decimal], *,
+def _attach_levels_and_incoming(db: Session, accs: dict, level_wid: int, incoming: dict[str, Incoming], *,
                                 product_ids: set[int] | None = None) -> None:
     """Gắn mức và ĐMH đang về theo mã. ĐMH (không tách thương hiệu) gắn vào dòng dùng chung, không có thì dòng đầu của mã."""
     _attach_levels(accs, _levels(db, level_wid, product_ids))
@@ -285,9 +298,9 @@ def _attach_levels_and_incoming(db: Session, accs: dict, level_wid: int, incomin
     if missing_codes:
         for code, product_id in db.query(Product.code, Product.id).filter(normalized(Product.code).in_(missing_codes)):
             code_to_id[normalize_code(code)] = product_id
-    for code, qty in incoming.items():
+    for code, more in incoming.items():
         if code in code_to_id and (product_ids is None or code_to_id[code] in product_ids):
-            _host(accs, code_to_id[code]).incoming += qty
+            _host(accs, code_to_id[code]).incoming.merge(more)
 
 
 def _short(acc: Acc, accs_of_product: list[Acc], usable_getter) -> Decimal | None:
@@ -701,7 +714,7 @@ def site_rows(viewer: Viewer, site: Warehouse, params: dict, *, tree: WarehouseT
         row = {**_product_cols(acc, products, brands), "by_sub": dict(acc.cells), "on_hand_qty": acc.on_hand,
                "usable_qty": acc.qty[USABLE], "pending_qc_qty": acc.qty[PENDING_QC], "defect_qty": acc.qty[DEFECT],
                "scrap_qty": acc.qty[SCRAP], "held_qty": acc.qty[HELD], "arriving_qty": acc.arriving,
-               "incoming_qty": acc.incoming if viewer.can_incoming else None, "min_qty": acc.min_qty,
+               **_incoming_cols(viewer, acc), "min_qty": acc.min_qty,
                "level_common": acc.level_common, "short_qty": short,
                "avg_cost": _avg(acc.on_hand_value, acc.on_hand) if money else None,
                "value": acc.on_hand_value if money else None, "scrap_value": acc.value[SCRAP] if money else None,
@@ -711,6 +724,11 @@ def site_rows(viewer: Viewer, site: Warehouse, params: dict, *, tree: WarehouseT
     return rows, balances, transits
 
 
+def _incoming_cols(viewer: Viewer, acc: Acc) -> dict:
+    return {"incoming_qty": acc.incoming.qty if viewer.can_incoming else None,
+            "incoming_unconverted": unconverted_rows(acc.incoming.other)}
+
+
 def _site_flags(row: dict, params: dict) -> bool:
     if _flag(params, "short") and not (row.get("short_qty") or 0) > 0:
         return False
@@ -718,7 +736,8 @@ def _site_flags(row: dict, params: dict) -> bool:
         return False
     if _flag(params, "pending_qc") and not row.get("pending_qc_qty", 0) > 0:
         return False
-    if _flag(params, "incoming") and row.get("incoming_qty") is not None and not row["incoming_qty"] > 0:   # thiếu quyền ĐMH: bỏ qua lọc
+    if (_flag(params, "incoming") and row.get("incoming_qty") is not None        # thiếu quyền ĐMH: bỏ qua lọc
+            and not row["incoming_qty"] > 0 and not row["incoming_unconverted"]):
         return False
     return True
 
@@ -856,12 +875,12 @@ def _total_row(viewer: Viewer, acc: Acc, accs_of_product: list[Acc], products, b
     total_qty = on_sites + acc.transit_qty + acc.port_qty
     total_value = acc.on_hand_value + acc.transit_value + acc.port_value
     short = _short(acc, accs_of_product, lambda a: a.qty[USABLE] + a.arriving)
-    reorder = max(ZERO, short - acc.incoming) if short is not None and viewer.can_incoming else None
+    reorder = max(ZERO, short - acc.incoming.qty) if short is not None and viewer.can_incoming else None
     return {**_product_cols(acc, products, brands), "by_site": dict(acc.cells), "transit_qty": acc.transit_qty,
             "port_qty": acc.port_qty, "total_qty": total_qty, "total_value": total_value if money else None,
             "usable_qty": acc.qty[USABLE], "pending_qc_qty": acc.pending_all, "defect_qty": acc.defect_all,
             "defect_value": acc.defect_all_value if money else None, "scrap_qty": acc.qty[SCRAP],
-            "arriving_qty": acc.arriving, "incoming_qty": acc.incoming if viewer.can_incoming else None,
+            "arriving_qty": acc.arriving, **_incoming_cols(viewer, acc),
             "min_qty": acc.min_qty, "level_common": acc.level_common, "short_qty": short,
             "reorder_qty": reorder, "held_qty": acc.held, "avg_cost": _avg(total_value, total_qty) if money else None,
             "value": total_value if money else None, "scrap_value": acc.value[SCRAP] if money else None,
@@ -884,7 +903,7 @@ def _total_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = 
     rows = [r for r in rows if _match_product(r, params) and _total_flags(r, params, kinds)]
     if param_int(params, "sub_kind") != int(SubWarehouseKind.HELD):   # mã chỉ có hàng giữ hộ: không hiện, trừ khi lọc Giữ hộ
         rows = [r for r in rows if not (r["held_qty"] > 0 and r["total_qty"] == 0 and r["scrap_qty"] == 0
-                                        and r["min_qty"] is None and not r["incoming_qty"])]
+                                        and r["min_qty"] is None and not r["incoming_qty"] and not r["incoming_unconverted"])]
     return rows, columns, tree
 
 
@@ -934,6 +953,7 @@ def build_lookup(viewer: Viewer, params: dict) -> dict:
         rows, columns, _ = _total_rows(viewer, params)
         keep = ("product_id", "product_code", "product_name", "brand_id", "brand_name", "unit_name", "group_name", "item_role", "usable_qty", "held_qty",
                 "defect_qty", "pending_qc_qty", "transit_qty", "port_qty", "total_qty", "scrap_qty", "incoming_qty",
+                "incoming_unconverted",
                 "arriving_qty", "avg_cost", "value", "min_qty", "level_common", "short_qty", "reorder_qty", "_companies", "scrap_value",
                 "defect_value")
         rows = [{k: r[k] for k in keep} for r in rows]

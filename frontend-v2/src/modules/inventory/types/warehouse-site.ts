@@ -6,6 +6,8 @@
  * `SiteCreate`, `SiteUpdate`, `SubCreate`, `SubUpdate`. Trường tiền là `null` khi người xem thiếu `stock_value.read` (máy chủ tự bỏ).
  */
 
+import type { UnitQty } from './stock-matrix'
+
 /** Một kho con (`SubOut`): một ngăn trong kho vật lý, một cột tồn. Chỉ cấp này có tồn và nhận phiếu. */
 export interface SubWarehouse {
   id: number
@@ -128,6 +130,8 @@ export interface SiteMatrixRow extends ProductCols {
   arriving_qty: number
   /** *ĐMH đang về* kho này: không cộng vào tồn nào. `null` khi người xem thiếu `purchase_order.read` (xem `can_see_incoming`). */
   incoming_qty: number | null
+  /** Phần đặt theo đơn vị chưa đổi được sang đơn vị tồn, không cộng vào `incoming_qty`. */
+  incoming_unconverted?: UnitQty[]
   /** Mức tối thiểu ở kho vật lý; `null` là chưa đặt mức. */
   min_qty: number | null
   /** `min_qty` là mức chung của mã, không phải mức của thương hiệu dòng này: màn ghi thêm *(mức chung)*. */

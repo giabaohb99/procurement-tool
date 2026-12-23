@@ -42,6 +42,7 @@ from sqlalchemy import or_
 
 from app.core.scoping import apply_scope
 from app.core.status_codes import PO_DELIVERY_STATUS
+from app.modules.purchase_order.base_service import is_shipped_in_line_unit
 from app.modules.purchase_order.model import STATUS_AFTER_APPROVE, PODelivery, POItem, PurchaseOrder
 
 from .base import ToolContext, ToolSpec, denied
@@ -459,7 +460,10 @@ def _apply_assign(plan: _Plan, pool: list[dict], read_pool: list[dict], ln: dict
 
 
 def _pending_match(line: dict, qty: float, taken: set[int]) -> dict | None:
+    """Lần giao chưa nhận có SL gửi đúng bằng số nhận. Bỏ qua lần giao gửi theo Kiện, Chuyến: 12 Kiện không phải 12 Cái."""
     for d in line["deliveries"]:
+        if not is_shipped_in_line_unit(d["ship_unit"], line["unit"]):
+            continue
         if d["received_qty"] <= EPS and abs(d["ship_qty"] - qty) <= EPS and d["delivery_id"] not in taken:
             return d
     return None

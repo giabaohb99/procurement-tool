@@ -499,7 +499,7 @@ function buildItemColumns(canSeeValue: boolean, canSeeIncoming: boolean): DataTa
       ),
       width: 120,
       align: 'right',
-      cell: (r) => <IncomingCell value={r.incoming_qty} hidden={!canSeeIncoming} />,
+      cell: (r) => <IncomingCell value={r.incoming_qty} unconverted={r.incoming_unconverted} hidden={!canSeeIncoming} />,
     },
   ]
   if (canSeeValue) {

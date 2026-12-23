@@ -34,6 +34,7 @@ import {
   lockedPoId,
   NEW_PO_DELIVERY,
   pickableDeliveries,
+  remainingPickQty,
   resolvePickUnit,
   suggestedFactor,
   validatePick,
@@ -54,7 +55,7 @@ interface PoLinePickerDialogProps {
 
 /**
  * Ô chọn *Theo ĐMH* của phiếu kho (tài liệu Kho 03 mục 5.4): tìm dòng ĐMH cùng công ty với phiếu, chọn một lần giao (hoặc
- * *Lần nhận mới* ở phiếu nhập), gõ số theo đơn vị ĐMH; đơn vị ĐMH khác đơn vị tồn thì hỏi hệ số. Dòng thêm vào phiếu trỏ lần
+ * *Lần nhận mới* ở phiếu nhập), gõ số theo đơn vị của dòng đơn; khác đơn vị tồn mà máy không tự đổi được thì hỏi hệ số. Dòng thêm vào phiếu trỏ lần
  * giao, không mang giá — giá ĐMH do máy điền lúc xác nhận. Máy chủ không trả giá nên hộp không có ô giá nào.
  */
 export function PoLinePickerDialog({ open, onOpenChange, docType, header, lines, units, onAdd }: PoLinePickerDialogProps) {
@@ -87,16 +88,14 @@ export function PoLinePickerDialog({ open, onOpenChange, docType, header, lines,
   //  Đơn vị tồn do máy chủ trả (`unit_plan`, cùng cách tính với màn thủ kho): khỏi gọi API mã hàng (đòi `product.read`).
   //  Máy chủ cũ chưa trả thì coi như cùng đơn vị ĐMH (không hỏi hệ số), máy chủ vẫn kiểm lúc xác nhận.
   const serverPlan = delivery?.unit_plan ?? selected?.unit_plan
-  const plan = resolvePickUnit(serverPlan?.po_unit || poUnit, serverPlan?.stock_unit ?? '', units)
+  const plan = resolvePickUnit(serverPlan?.po_unit || poUnit, serverPlan?.stock_unit ?? '', units, serverPlan?.auto_factor)
   const errors = selected ? validatePick(selected, plan, { qty, factor }, header.warehouse_id, isNew) : []
   if (selected && !deliveryKey) errors.unshift('Chọn lần giao')
   const alreadyOnDoc = delivery !== null && lines.some((l) => l.preserved.source_line_id === delivery.id)
 
   const choose = (row: PoLine) => {
     const options = pickableDeliveries(row, docType)
-    const first = returning
-      ? options[0]
-      : (options.find((d) => (d.ship_qty || 0) > (d.received_qty || 0)) ?? options[0])
+    const first = returning ? options[0] : (options.find((d) => remainingPickQty(d) > 0) ?? options[0])
     setSelected(row)
     setDeliveryKey(first ? String(first.id) : returning ? '' : NEW_PO_DELIVERY)
     setQty(defaultPickQty(first ?? null, docType))
@@ -138,7 +137,7 @@ export function PoLinePickerDialog({ open, onOpenChange, docType, header, lines,
 
   const deliveryLabel = (d: PoLineDelivery) => {
     const promised = d.promised_date ? `, hẹn ${formatDate(d.promised_date)}` : ''
-    return `Lần ${d.delivery_no} (${d.created_source_label}) · giao ${formatQuantity(d.ship_qty)}, đã nhận ${formatQuantity(d.received_qty)} ${d.po_unit}${promised}`
+    return `Lần ${d.delivery_no} (${d.created_source_label}) · giao ${formatQuantity(d.ship_qty)} ${d.ship_unit || d.po_unit}, đã nhận ${formatQuantity(d.received_qty)} ${d.po_unit}${promised}`
   }
 
   const total = data?.total ?? 0
@@ -274,6 +273,11 @@ export function PoLinePickerDialog({ open, onOpenChange, docType, header, lines,
                       <RequiredMark hint="Bắt buộc" />
                     </Label>
                     <NumberInput id="po-pick-qty" value={qty} onChange={setQty} />
+                    {plan.autoFactor !== null && qty > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        Sổ kho ghi {formatQuantity(qty * plan.autoFactor)} {plan.stockUnit}.
+                      </p>
+                    )}
                   </div>
                   {plan.needsFactor && (
                     <div className="space-y-1.5">

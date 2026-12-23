@@ -15,7 +15,7 @@ from app.core.response import success
 from app.core.stock_codes import DELIVERY_SOURCE_LABELS, DeliverySource
 from app.modules.catalog.model import Warehouse
 from app.modules.product.model import Product
-from app.modules.purchase_order.base_service import PROG_CANCELLED
+from app.modules.purchase_order.base_service import PROG_CANCELLED, open_delivery_qtys
 from app.modules.purchase_order.model import PODelivery, POItem, PurchaseOrder
 from app.modules.supplier.model import Supplier
 
@@ -44,12 +44,16 @@ def _plan_lookup(db: Session):
     return plan_of
 
 
-def _delivery_row(d: PODelivery, item: POItem, plan_of) -> dict:
+def _delivery_row(d: PODelivery, item: POItem, plan_of, siblings: list[PODelivery]) -> dict:
+    """`siblings`: mọi lần giao của dòng, để tính `remaining_qty` (lần giao gửi theo Kiện thì theo phần còn lại của dòng)."""
     source = int(d.created_source or 1)
-    po_unit = po_receipt_sync.po_unit_of(d, item)
+    po_unit = po_receipt_sync.po_unit_of(item)
+    left = float(item.qty_order or 0) - sum(float(x.received_qty or 0) for x in siblings)
     return {"id": d.id, "delivery_no": d.delivery_no, "warehouse_code": d.warehouse_code,
             "effective_warehouse_code": (d.warehouse_code or "").strip() or (item.warehouse_code or "").strip(),
             "po_unit": po_unit, "unit_plan": plan_of(item, po_unit), "ship_qty": float(d.ship_qty or 0),
+            "ship_unit": (d.ship_unit or "").strip() or po_unit,
+            "remaining_qty": open_delivery_qtys(siblings, item.unit, left).get(d.id, 0.0),
             "received_qty": float(d.received_qty or 0), "promised_date": d.promised_date, "received_date": d.received_date,
             "created_source": source, "created_source_label": DELIVERY_SOURCE_LABELS.get(source, "")}
 
@@ -62,8 +66,9 @@ def list_po_lines(request: Request, pg: dict = Depends(pagination), db: Session 
     Quyền `stock_doc.create`; bắt buộc `company_id` (công ty của phiếu), công ty phải trong phạm vi lập phiếu của người gọi (không
     thì danh sách rỗng). Chỉ đơn cùng công ty, chưa xóa, không nháp / bị từ chối / hủy; dòng chưa hủy. `po_id` lọc đúng một đơn
     (không phải số: 400). `q` tìm theo số ĐMH, mã MISA, nhà cung cấp, mã hàng. Mỗi dòng có `product_id` (id mã hàng theo `product_code`, trống khi mã không còn trong danh mục),
-    `supplier_id` của đơn (theo `supplier_code`, trống khi không còn trong danh mục) và `unit_plan` theo đơn vị dòng (cho *Lần nhận
-    mới*); mỗi lần giao có `unit_plan` theo đơn vị vận chuyển: hộp chọn không cần gọi API mã hàng (đòi `product.read`).
+    `supplier_id` của đơn (theo `supplier_code`, trống khi không còn trong danh mục) và `unit_plan` theo đơn vị dòng; mỗi lần
+    giao có cùng `unit_plan` đó (số nhận luôn theo đơn vị dòng), `ship_unit` để đối chiếu và `remaining_qty` là số còn chờ theo đơn
+    vị dòng: hộp chọn không cần gọi API mã hàng (đòi `product.read`).
     """
     raw = (request.query_params.get("company_id") or "").strip()
     if not raw.isdigit():
@@ -98,7 +103,11 @@ def list_po_lines(request: Request, pg: dict = Depends(pagination), db: Session 
                     if supplier_codes else {})
     plan_of = _plan_lookup(db)
     items = []
+    by_item: dict[int, list[PODelivery]] = {}
+    for d in deliveries:
+        by_item.setdefault(d.po_item_id, []).append(d)
     for it, po in rows:
+        siblings = by_item.get(it.id, [])
         items.append({"po_id": po.id, "po_code": po.code, "misa_code": po.misa_code, "po_status": po.status,
                       "supplier_id": supplier_ids.get(po.supplier_code), "supplier_code": po.supplier_code,
                       "supplier_name": po.supplier_name, "order_date": po.order_date,
@@ -106,7 +115,7 @@ def list_po_lines(request: Request, pg: dict = Depends(pagination), db: Session 
                       "product_name": it.product_name, "unit": it.unit, "unit_plan": plan_of(it, it.unit or ""),
                       "warehouse_code": it.warehouse_code, "qty_order": float(it.qty_order or 0),
                       "progress_status": it.progress_status,
-                      "deliveries": [_delivery_row(d, it, plan_of) for d in deliveries if d.po_item_id == it.id]})
+                      "deliveries": [_delivery_row(d, it, plan_of, siblings) for d in siblings]})
     return success({"total": total, "items": items})
 
 
@@ -152,4 +161,5 @@ def create_po_line_delivery(po_item_id: int, data: NewDeliveryIn, db: Session = 
     db.commit()
     record(db, user.id, "purchase_order", po.id, "receive",
            f"Kho thêm lần nhận ngoài kế hoạch {d.delivery_no} mã {item.product_code} từ màn phiếu kho", doc_code=po.code)
-    return success(_delivery_row(d, item, _plan_lookup(db)), "Đã thêm lần nhận mới")
+    siblings = db.query(PODelivery).filter(PODelivery.po_item_id == item.id).all()
+    return success(_delivery_row(d, item, _plan_lookup(db), siblings), "Đã thêm lần nhận mới")

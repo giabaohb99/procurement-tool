@@ -57,6 +57,12 @@ export interface StockLevelFields {
   usable_qty?: Num
 }
 
+/** Phần ĐMH đang về đặt theo đơn vị chưa đổi được sang đơn vị tồn (*10 Thùng*): không cộng vào `incoming_qty`. */
+export interface UnitQty {
+  unit_name: string
+  qty: Num
+}
+
 /** Màn 3: một mã, số theo từng kho vật lý. */
 export interface TotalMatrixRow extends StockProductRef, StockLevelFields {
   /** Giữ hộ, không cộng vào `total_qty` (phần A thêm 14/12). */
@@ -71,6 +77,7 @@ export interface TotalMatrixRow extends StockProductRef, StockLevelFields {
   defect_value?: Num
   scrap_qty?: Num
   incoming_qty?: Num
+  incoming_unconverted?: UnitQty[]
   /** *Đang tới* = hàng thường ở Đang vận chuyển + Kho cảng › Hàng về cảng. */
   arriving_qty?: Num
   /** *Cần đặt thêm* (dành cho báo cáo; màn kho hiện *Thiếu so với mức*). */
@@ -158,6 +165,7 @@ export interface LookupItemRow extends StockProductRef, StockLevelFields {
   total_qty?: Num
   scrap_qty?: Num
   incoming_qty?: Num
+  incoming_unconverted?: UnitQty[]
   avg_cost?: Num
   value?: Num
   arriving_qty?: Num
@@ -238,8 +246,12 @@ export interface StockItemPurchaseOrder {
   order_date?: string | null
   ordered_qty?: Num
   received_qty?: Num
-  /** `0` khi đơn hoặc dòng đã đóng; cộng cột ra đúng thẻ *ĐMH đang về*. */
+  /** Đơn vị của dòng đơn: ba cột *Đặt*, *Đã nhận*, *Còn về* theo đơn vị này. */
+  unit_name?: string
+  /** `0` khi đơn hoặc dòng đã đóng. */
   remaining_qty?: Num
+  /** *Còn về* theo đơn vị tồn, cộng cột ra đúng thẻ *ĐMH đang về*; `null` khi mã chưa có quy cách với đơn vị đó. */
+  remaining_stock_qty?: Num
   /** Xem tại một kho: phần còn về của chính dòng này nhưng giao kho khác. */
   remaining_elsewhere_qty?: Num
   /** *Hoàn thành* / *Tạm ngưng* / *Hủy đơn*; rỗng là còn mở. */
@@ -278,6 +290,7 @@ export interface StockItemKpi {
   min_qty?: Num
   short_qty?: Num
   incoming_qty?: Num
+  incoming_unconverted?: UnitQty[]
   arriving_qty?: Num
   reorder_qty?: Num
   level_common?: boolean

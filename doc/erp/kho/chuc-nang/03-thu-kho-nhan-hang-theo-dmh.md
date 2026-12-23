@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.6 |
-| Ngày | 12/12/2026 |
+| Bản | 0.7 |
+| Ngày | 23/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp; chủ dự án đã chốt các điểm ở mục 13.1; điểm thiết kế tự quyết ở mục 13.2; phần máy chủ đã lập trình (bao-CR-810, điểm tự quyết khi lập trình ở mục 13.3) |
 | CR liên quan | Cấp số khi bắt đầu lập trình; nối tiếp bao-CR-810 (sổ kho sản xuất). Gộp tồn theo thu mua vào sổ: [tệp 04](04-gop-ton-thu-mua-vao-so-kho.md) |
@@ -13,6 +13,8 @@ Từ ngữ của sổ kho xem [giải thích từ ngữ](../tai-lieu-ky-thuat/00
 
 **Bản 0.2, 0.3** chốt phạm vi theo kho được giao, lần nhận ngoài kế hoạch, cắt giá, không gọi đồng bộ trong vòng nhập liệu.
 **Bản 0.4** đổi lõi sang đồng bộ hai chiều theo phần chênh, thêm kho thường và kho lỗi ở mỗi nơi gia công.
+
+**Bản 0.7** (23/12/2026): số nhận luôn theo đơn vị của dòng đơn, không theo đơn vị vận chuyển; Kg với Gram, Lít với ML máy tự đổi (mục 8.5).
 
 **Bản 0.6** theo lượt rà cuối:
 
@@ -191,8 +193,8 @@ luận.
 |---|---|---|
 | Lần giao | Lần giao kế hoạch còn thiếu đầu tiên ở kho mình | Hoặc *Lần nhận ngoài kế hoạch* |
 | Kho nhận | Kho hiệu lực của lần giao (kho thường) | Nút gợi ý **kho lỗi cùng kho tổng**; chọn được mọi kho mình |
-| Số lượng | Còn thiếu của lần giao | Theo đơn vị ĐMH của lần giao (8.5); lớn hơn 0 |
-| Hệ số | Hệ số lần trước của mã với đơn vị này | Chỉ hiện và **bắt buộc** khi đơn vị ĐMH khác đơn vị tồn: *1 thùng = ? cái* |
+| Số lượng | Còn thiếu của lần giao; lần giao gửi theo Kiện, Chuyến thì phần còn lại của dòng | Theo đơn vị của dòng đơn (8.5); lớn hơn 0 |
+| Hệ số | Hệ số lần trước của mã với đơn vị này | Chỉ hiện và **bắt buộc** khi đơn vị dòng đơn khác đơn vị tồn mà máy không tự đổi được (8.5): *1 thùng = ? cái* |
 | Ngày nhận | Hôm nay | Không ở tương lai |
 | Kết quả kiểm | Trống | Ghi vào lần giao |
 
@@ -486,21 +488,46 @@ nháp mã 3 thì máy **tự xóa phiếu nháp đó** bằng `doc_service.delet
 
 ### 8.5. Đơn vị tính
 
-**Đơn vị ĐMH của lần giao** = `delivery.ship_unit or item.unit`, cùng cách `rules.py` dòng 267 đang làm. Số trên sổ theo đơn vị tồn
-của mã. So tên không phân biệt hoa thường.
+*Viết lại ngày 23/12/2026 theo đợt 1 của [kế hoạch quy đổi đơn vị](../plans/261223-quy-doi-don-vi-tinh/plan.md).*
 
-- **Mã chưa có đơn vị tồn:** máy điền đơn vị ĐMH vào mã khi tên đó có trong danh mục đơn vị (đường máy, không cần `product.write`,
+**Đơn vị ĐMH của số nhận LUÔN là đơn vị của dòng đơn** (`item.unit`, hàm `po_receipt_sync.po_unit_of`). Đơn vị vận chuyển của lần giao
+(`delivery.ship_unit`: Kiện, Chuyến) chỉ để tính cước và đối chiếu với xe. Số trên sổ theo đơn vị tồn của mã. So tên không phân biệt
+hoa thường.
+
+Ví dụ: đơn đặt 300 Cái, lần giao ghi 3 Kiện. Hộp ghi lần nhận hỏi *Số lượng (Cái)*, điền sẵn 300, nhắc *Lần giao ghi 3 Kiện*. Nhận 300
+thì đơn đủ. Thu mua gõ đã nhận 300 thì kho cũng cộng 300 Cái.
+
+**Đổi từ đơn vị dòng đơn sang đơn vị tồn**, theo thứ tự:
+
+1. Trùng đơn vị, hoặc mã chưa có đơn vị tồn: dùng thẳng.
+2. Hai đơn vị cùng nhóm đo lường (Kg với Gram, Lít với ML): máy tự đổi theo hệ số chung ở danh mục Đơn vị (`auto_factor`), không hỏi.
+   Hộp chỉ ghi *Sổ kho ghi 5.000 Gram*.
+3. Còn lại (dòng đơn đặt theo Thùng, mã tồn theo Chai): hộp hỏi **hệ số** (*1 thùng = 24 chai*), bắt buộc, gợi ý hệ số lần trước của
+   mã với đơn vị đó (dòng phiếu gần nhất có cùng `entry_unit_id`).
+
+Dòng phiếu ở ca 2, 3: `entry_unit_id` = đơn vị dòng đơn, `entry_qty` = số gõ, `entry_factor` = hệ số, `qty = entry_qty × entry_factor`.
+Giá: `amount` = `entry_qty` × giá ĐMH quy VND (khớp công nợ), `unit_cost` = giá đó chia hệ số.
+
+- **Mã chưa có đơn vị tồn:** máy điền đơn vị dòng đơn vào mã khi tên đó có trong danh mục đơn vị (đường máy, không cần `product.write`,
   ghi nhật ký *Máy điền đơn vị từ ĐMH PO00045*); không khớp danh mục thì dòng chờ báo lỗi. Không chặn. Chỉ điền khi mã đang trống,
   không bao giờ ghi đè.
-- **Màn thủ kho, hai đơn vị khác nhau:** hộp ghi lần nhận hỏi **hệ số** (*1 thùng = 24 cái*), bắt buộc, gợi ý hệ số lần trước của
-  mã với đơn vị đó (dòng phiếu gần nhất có cùng `entry_unit_id`). Dòng phiếu: `entry_unit_id` = đơn vị ĐMH, `entry_qty` = số gõ,
-  `entry_factor` = hệ số, `qty = entry_qty × entry_factor`. Giá: `unit_cost` = giá ĐMH quy VND chia hệ số; `amount` = `entry_qty` ×
-  giá ĐMH quy VND.
-- **Kho → ĐMH:** đơn vị giao dịch của dòng phiếu trùng đơn vị ĐMH thì lấy `entry_qty`; không thì đơn vị tồn trùng thì lấy `qty`;
-  không thì dòng chờ chiều 2 (8.3). Dòng phiếu hủy đọc đơn vị giao dịch ở dòng gốc qua `ref_line_id`.
-- **ĐMH → kho:** đơn vị ĐMH trùng đơn vị tồn thì dùng thẳng. Khác thì dùng **hệ số lần trước** của mã với đơn vị đó như trên; chưa
-  có hệ số nào thì dòng chờ báo lỗi *Chưa có hệ số thùng sang cái của mã VT001; thủ kho ghi một lần nhận có hệ số, hoặc kho lập phiếu
-  không theo đơn rồi bấm Bỏ qua*.
+- **Số còn chờ của một lần giao** (`purchase_order.base_service.open_delivery_qtys`, trả ra ở `remaining_qty`): lần giao cùng đơn vị dòng
+  thì SL gửi trừ SL nhận. Lần giao gửi theo Kiện, Chuyến thì là phần còn lại của cả dòng, khi lần đó chưa nhận gì hoặc là lần cuối
+  thuộc loại này. Trạng thái *Giao thiếu*, hẹn giao gần nhất, lọc trễ hẹn và số điền sẵn đều lấy số này.
+- **Đổi đơn vị vận chuyển** của lần giao đã nhận: cho phép, vì số nhận và phiếu kho không tính theo nó.
+- **Màn hình cũ còn mở** gửi hệ số khi không cần: máy chủ trả 400, nhắc tải lại trang, không ghi gì. Hệ số gửi lên đúng bằng hệ số
+  chung thì vẫn nhận.
+- **Kho → ĐMH:** đơn vị giao dịch của dòng phiếu trùng đơn vị dòng đơn thì lấy `entry_qty`; đơn vị tồn trùng thì lấy `qty`; đổi được
+  bằng hệ số chung thì `qty` chia hệ số (phiếu ghi 500.000 Gram, đơn nhận 500 Kg); không thì dòng chờ chiều 2 (8.3). Dòng phiếu hủy
+  đọc đơn vị giao dịch ở dòng gốc qua `ref_line_id`.
+- **ĐMH → kho:** đổi theo ba bước trên, bước 3 dùng hệ số lần trước vì không có ai để hỏi. Chưa có hệ số nào thì dòng chờ báo lỗi *Chưa
+  có hệ số thùng sang cái của mã VT001; thủ kho ghi một lần nhận có hệ số, hoặc kho lập phiếu không theo đơn rồi bấm Bỏ qua*.
+- **Thu mua giảm số nhận:** phiếu giảm trừ theo tỷ lệ thật của chính lần giao (tổng số đã vào kho chia tổng số đã nhận), không lấy hệ số
+  gần nhất của mã; giảm về 0 thì trừ đúng số đã vào. Phiếu tự sinh bị hủy rồi nhập lại phần còn giữ hệ số của phiếu vừa hủy.
+- **ĐMH đang về** đổi sang đơn vị tồn theo ba bước trên, bước 3 lấy hệ số của lần nhận đã xác nhận gần nhất. Chưa có thì ghi riêng *và
+  10 Thùng chưa quy đổi*, không cộng, không trừ vào *Cần đặt thêm*.
+
+Dò phiếu cũ đã ghi theo Kiện, Chuyến và mã bị điền nhầm đơn vị tồn: `backend/scripts/list_receipts_in_ship_unit.py` (chỉ đọc).
 
 ### 8.6. Phiếu tự sinh và các ca biên
 
@@ -711,7 +738,7 @@ Chốt ngày 12/12/2026.
 | aa | Ghi lần nhận, người ghi theo phạm vi | Kho nhận vẫn phải nằm trong danh sách kho chọn được (kho thường cùng công ty với đơn hoặc kho không ghi công ty, cộng kho mình được giao); gọi thẳng API với kho công ty khác bị chặn 400 |
 | ab | PATCH lần giao kho chưa bật sổ | Trần số nhận (không âm, không vượt DECIMAL(18,3)) kiểm SAU khi ghép số gốc. Chặn sửa số chỉ khi lần giao có phiếu kho đã xác nhận còn hiệu lực (phiếu nháp, phiếu đã hủy không tính) |
 | ac | Số gốc có khóa mà giá trị null hoặc chuỗi rỗng | Ô đó vẫn được bảo vệ (số gốc là ô trống): kho vừa ghi ngày nhận, kết quả kiểm vào ô đang trống thì form không đụng ô đó giữ số của kho. Khóa vắng hẳn trong `base` mới là không bảo vệ |
-| s | Đổi đơn vị vận chuyển của lần giao đã có số nhận | Chặn 400 (số nhận, phiếu kho đã tính theo đơn vị cũ) |
+| s | Đổi đơn vị vận chuyển của lần giao đã có số nhận | Cho phép từ 23/12/2026: số nhận, phiếu kho luôn theo đơn vị dòng đơn (8.5) |
 | t | Đổi kho của lần giao cùng lúc giảm số | Phần giảm ghi vào kho CŨ (nơi hàng đã vào sổ), phần tăng vào kho mới |
 | u | Phiếu nháp cũ mã 0 sửa | Chỉ tính lại `po_sync_mode` khi chứng từ gốc hoặc loại nhập xuất thật sự đổi |
 | v | *Thử ghi lại sổ kho* | Chỉ xác nhận phiếu nháp mã 2 ở kho của người bấm (người ghi theo phạm vi: mọi kho); phiếu tự sinh mã 3 của phần chờ ghi người bấm là người xác nhận, không giới hạn kho, vì nó chỉ phản ánh số thu mua đã lưu |

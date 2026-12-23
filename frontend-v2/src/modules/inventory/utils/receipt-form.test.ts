@@ -84,7 +84,7 @@ function values(over: Partial<ReceiptFormValues> = {}): ReceiptFormValues {
   return { deliveryKey: '11', warehouseCode: 'GCBD', qty: 60, factor: 0, receiptDate: '2026-12-10', qcResult: '', condition: 1, ...over }
 }
 
-const SAME_UNIT = { poUnit: 'Thùng', stockUnit: 'Thùng', needsFactor: false, suggestedFactor: null }
+const SAME_UNIT = { poUnit: 'Thùng', stockUnit: 'Thùng', needsFactor: false, suggestedFactor: null, autoFactor: null }
 
 describe('pickDefaultDeliveryKey', () => {
   it('picks the first planned delivery that still lacks goods, skipping full and unwritable ones', () => {
@@ -113,6 +113,12 @@ describe('defaultQtyOf', () => {
 
   it('proposes what is still missing on the delivery', () => {
     expect(defaultQtyOf(item(), delivery({ received_qty: 60 }))).toBe(40)
+  })
+
+  it('takes the remaining quantity of the server for a delivery shipped by bale: 3 Kiện is not 3 Cái', () => {
+    const bale = delivery({ ship_qty: 3, ship_unit: 'Kiện', received_qty: 5, remaining_qty: 295 })
+    expect(defaultQtyOf(item(), bale)).toBe(295)
+    expect(pickDefaultDeliveryKey(item({ deliveries: [bale] }))).toBe('11')
   })
 })
 
@@ -192,13 +198,13 @@ describe('resolveUnitNeed (doc Kho 03 section 8.5)', () => {
     expect(resolveUnitNeed(noStockUnit, null, WAREHOUSES[1]).needsFactor).toBe(false)
   })
 
-  it('reads the plan of the delivery itself (shipping unit), not the line plan', () => {
-    //  Dòng tính theo Thùng (gợi ý 24) nhưng lần giao chở theo Kiện: gợi ý phải là của Kiện, không phải 24.
-    const bale = delivery({ po_unit: 'Kiện', unit_plan: { po_unit: 'Kiện', stock_unit: 'Cái', needs_factor: true, suggested_factor: 6 } })
-    const need = resolveUnitNeed(carton, bale, WAREHOUSES[1])
-    expect(need).toMatchObject({ poUnit: 'Kiện', needsFactor: true, suggestedFactor: 6 })
-    const noHistory = delivery({ po_unit: 'Kiện', unit_plan: { po_unit: 'Kiện', stock_unit: 'Cái', needs_factor: true, suggested_factor: null } })
-    expect(resolveUnitNeed(carton, noHistory, WAREHOUSES[1]).suggestedFactor).toBeNull()
+  it('converts Kg to Gram by itself: no question, only the factor to show what the ledger records', () => {
+    const plan = { po_unit: 'Kg', stock_unit: 'Gram', needs_factor: false, auto_factor: 1000, suggested_factor: null }
+    const powder = item({ unit: 'Kg', unit_plan: plan, deliveries: [delivery({ po_unit: 'Kg', unit_plan: plan })] })
+    const need = resolveUnitNeed(powder, powder.deliveries[0], WAREHOUSES[1])
+    expect(need).toMatchObject({ poUnit: 'Kg', stockUnit: 'Gram', needsFactor: false, autoFactor: 1000 })
+    expect(buildReceiptPayload(powder, values(), need)).not.toHaveProperty('entry_factor')
+    expect(resolveUnitNeed(powder, powder.deliveries[0], WAREHOUSES[2]).autoFactor).toBeNull()
   })
 
   it('uses the line plan for an unplanned receipt that has no delivery yet', () => {
@@ -228,7 +234,7 @@ describe('validateReceipt', () => {
   })
 
   it('requires a positive factor only when units differ', () => {
-    const need = { poUnit: 'Thùng', stockUnit: 'Cái', needsFactor: true, suggestedFactor: null }
+    const need = { poUnit: 'Thùng', stockUnit: 'Cái', needsFactor: true, suggestedFactor: null, autoFactor: null }
     expect(validateReceipt(values({ factor: 0 }), need, WAREHOUSES, '2026-12-10')).toEqual([
       'Nhập hệ số: 1 Thùng bằng bao nhiêu Cái',
     ])
@@ -258,7 +264,7 @@ describe('buildReceiptPayload', () => {
   })
 
   it('sends delivery_id null for an unplanned receipt and the factor when asked', () => {
-    const need = { poUnit: 'Thùng', stockUnit: 'Cái', needsFactor: true, suggestedFactor: null }
+    const need = { poUnit: 'Thùng', stockUnit: 'Cái', needsFactor: true, suggestedFactor: null, autoFactor: null }
     const payload = buildReceiptPayload(item(), values({ deliveryKey: NEW_DELIVERY, factor: 24, qcResult: 'Đạt' }), need)
     expect(payload).toMatchObject({ delivery_id: null, entry_factor: 24, qc_result: 'Đạt' })
   })

@@ -43,7 +43,6 @@ import type {
 import {
   describeDeleteBlocker,
   describeWarehouseMismatch,
-  isShipUnitLocked,
 } from '../utils/purchase-order-delivery-base'
 
 /** Đơn vị tính của cước vận chuyển — cố định theo nghiệp vụ, không lấy từ danh mục ĐVT. */
@@ -475,13 +474,6 @@ export function PurchaseOrderDeliveriesTable({
         )
 
       case 'ship_unit':
-        //  bao-CR-810: lần giao đã có số nhận thì máy chủ từ chối đổi đơn vị giao (số nhận, phiếu kho tính theo nó).
-        if (editable && isShipUnitLocked(delivery))
-          return (
-            <span title="Lần giao đã nhận hàng, không đổi được đơn vị giao. Hủy các lần nhận hoặc thêm lần giao mới">
-              {delivery.ship_unit || item.unit || ''}
-            </span>
-          )
         return editable ? (
           <Select
             value={delivery.ship_unit || undefined}

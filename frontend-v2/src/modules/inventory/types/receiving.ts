@@ -143,9 +143,13 @@ export interface ReceivingDelivery {
   effective_warehouse_name?: string
   carrier_name?: string | null
   ship_qty: number
-  /** Đơn vị ĐMH của lần giao: đơn vị vận chuyển, trống thì đơn vị dòng. */
+  /** Đơn vị của SL gửi (Kiện, Chuyến…), chỉ để đối chiếu; máy chủ cũ chưa trả thì coi là `po_unit`. */
+  ship_unit?: string
+  /** Số còn chờ nhận theo đơn vị DÒNG: lần giao gửi theo Kiện thì theo phần còn lại của dòng. */
+  remaining_qty?: number
+  /** Đơn vị của mọi số nhận: LUÔN là đơn vị của dòng đơn. */
   po_unit: string
-  /** Đơn vị ĐMH của CHÍNH lần giao này so với đơn vị tồn; hệ số gợi ý theo đúng đơn vị đó. */
+  /** Đơn vị dòng đơn so với đơn vị tồn của mã. */
   unit_plan: ReceivingUnitPlan
   promised_date?: string | null
   received_qty: number
@@ -172,7 +176,10 @@ export interface ReceivingDelivery {
 export interface ReceivingUnitPlan {
   po_unit: string
   stock_unit: string
+  /** Phải hỏi hệ số: hai đơn vị khác nhau mà máy không tự đổi được. */
   needs_factor: boolean
+  /** Hệ số chung máy tự đổi, không hỏi (Kg với Gram: 1000); không áp dụng thì `null`. */
+  auto_factor?: number | null
   suggested_factor: number | null
 }
 

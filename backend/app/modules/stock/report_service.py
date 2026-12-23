@@ -720,6 +720,9 @@ def build_reorder(ctx: ReportContext) -> ReportResult:
                 incoming = ZERO
             else:
                 incoming = r["incoming_qty"] or ZERO
+            holders = peers if r["level_common"] else ([] if any(x["level_common"] for x in peers) else [r])
+            other = ", ".join(f"{u['qty'].normalize():f} {u['unit_name'] or '(chưa ghi đơn vị)'}"
+                              for x in holders for u in x["incoming_unconverted"])
             reorder = max(ZERO, short - (incoming or ZERO))
             if ctx.params.get("only_need", True) and reorder <= 0:
                 continue
@@ -731,7 +734,7 @@ def build_reorder(ctx: ReportContext) -> ReportResult:
                         "item_role_label": _role_label_of(r["item_role"]),
                         "brand_name": "Mọi thương hiệu" if r["level_common"] else (r["brand_name"] or NO_BRAND_LABEL),
                         "min_qty": r["min_qty"], "usable_qty": usable, "arriving_qty": arriving, "short_qty": short,
-                        "incoming_qty": incoming, "reorder_qty": reorder, "moq": moq,
+                        "incoming_qty": incoming, "incoming_unconverted": other, "reorder_qty": reorder, "moq": moq,
                         "order_by_moq": _round_up(reorder, moq),
                         "supplier_name": suppliers.get(level["supplier_id"], "")})
     notes.insert(0, "Thiếu so với mức = mức tối thiểu − (dùng được + đang tới); cần đặt thêm = thiếu so với mức − ĐMH đang về. "
@@ -739,7 +742,11 @@ def build_reorder(ctx: ReportContext) -> ReportResult:
     notes.append("Đặt theo lượng tối thiểu: làm tròn lên cần đặt thêm theo lượng đặt tối thiểu của nhà cung cấp (gợi ý).")
     if not viewer.can_incoming:
         notes.append("Chưa có quyền xem đơn mua hàng: cột ĐMH đang về trống, cần đặt thêm chưa trừ hàng đã đặt.")
-    return ReportResult(_reorder_columns(), out, notes=notes, default_sort=("reorder_qty", "desc"))
+    has_other = any(r["incoming_unconverted"] for r in out)
+    if has_other:
+        notes.append("ĐMH chưa quy đổi: đặt theo đơn vị khác đơn vị tồn mà mã chưa từng nhận theo đơn vị đó, nên chưa trừ vào cần "
+                     "đặt thêm.")
+    return ReportResult(_reorder_columns(has_other), out, notes=notes, default_sort=("reorder_qty", "desc"))
 
 
 def _role_label_of(role) -> str:
@@ -749,12 +756,13 @@ def _role_label_of(role) -> str:
         return ""
 
 
-def _reorder_columns() -> list[Column]:
+def _reorder_columns(has_other: bool = False) -> list[Column]:
+    other = [Column("incoming_unconverted", "ĐMH chưa quy đổi")] if has_other else []
     return [Column("warehouse_name", "Kho"), Column("product_code", "Mã"), Column("product_name", "Tên hàng"),
             Column("item_role_label", "Loại mã"), Column("unit_name", "ĐVT"), Column("brand_name", "Thương hiệu"), Column("min_qty", "Mức tối thiểu", "qty"),
             Column("usable_qty", "Dùng được", "qty"), Column("arriving_qty", "Đang tới", "qty"),
             Column("short_qty", "Thiếu so với mức", "qty"), Column("incoming_qty", "ĐMH đang về", "qty"),
-            Column("reorder_qty", "Cần đặt thêm", "qty"), Column("moq", "Lượng đặt tối thiểu", "qty"),
+            *other, Column("reorder_qty", "Cần đặt thêm", "qty"), Column("moq", "Lượng đặt tối thiểu", "qty"),
             Column("order_by_moq", "Đặt theo lượng tối thiểu", "qty"), Column("supplier_name", "Nhà cung cấp phụ trách")]
 
 
@@ -868,8 +876,19 @@ def build_processor_stock(ctx: ReportContext) -> ReportResult:
 GAP_KINDS = (("missing", "Chưa có phiếu nhập"), ("qty", "Số lượng khác"), ("price", "Giá khác"), ("deleted", "Lần giao đã bị xóa"))
 
 
+def _price_in_po_unit(line: StockDocLine, po_qty: Decimal) -> Decimal:
+    """Đơn giá trên phiếu theo đơn vị của đơn: phiếu ghi 200 đồng một Gram thì là 200.000 đồng một Kg."""
+    cost, qty = Decimal(str(line.unit_cost)), Decimal(str(line.qty))
+    if qty == po_qty or not po_qty:
+        return cost
+    total = Decimal(str(line.amount)) if line.entry_qty is not None and line.amount is not None else cost * qty
+    return (total / po_qty).quantize(Decimal("0.0001"))
+
+
 def build_po_gap(ctx: ReportContext) -> ReportResult:
     from app.modules.purchase_order.model import PODelivery, POItem, PurchaseOrder
+
+    from .po_receipt_sync import _units_by_id, line_qty_in_po_unit, po_unit_of
 
     db = ctx.db
     start, end = ctx.params.get("date_from"), ctx.params.get("date_to")
@@ -902,6 +921,7 @@ def build_po_gap(ctx: ReportContext) -> ReportResult:
         deliveries = [d for d in deliveries if not d.received_date or d.received_date <= end.isoformat()]
     items = {i.id: i for i in db.query(POItem).filter(POItem.id.in_({d.po_item_id for d in deliveries} or {0})).all()}
     orders = {o.id: o for o in db.query(PurchaseOrder).filter(PurchaseOrder.id.in_({i.po_id for i in items.values()} or {0})).all()}
+    units = _units_by_id(db, {u for ln, _ in lines for u in (ln.unit_id, ln.entry_unit_id)})
     kinds_wanted = {ctx.params["gap_kind"]} if ctx.params.get("gap_kind") else {k for k, _ in GAP_KINDS}
     labels = dict(GAP_KINDS)
     out = []
@@ -920,11 +940,16 @@ def build_po_gap(ctx: ReportContext) -> ReportResult:
         posted = by_delivery.get(d.id, [])
         if not posted and Decimal(str(d.received_qty or 0)) <= 0:
             continue
-        stocked = sum((Decimal(str(ln.qty)) for ln, _ in posted), ZERO)
+        #  So với đơn theo đơn vị của đơn: 4.000 Gram đã nhập là 4 Kg. Dòng không đổi được đơn vị thì giữ số vào kho như cũ.
+        po_unit = po_unit_of(item)
+        in_po = [(ln, line_qty_in_po_unit(ln, None, po_unit, units)) for ln, _ in posted]
+        if any(qty is None for _, qty in in_po):
+            in_po = [(ln, Decimal(str(ln.qty))) for ln, _ in posted]
+        stocked = sum((qty for _, qty in in_po), ZERO)
         received = Decimal(str(d.received_qty or 0))
         rate = Decimal(str((item.exchange_rate if item else 1) or 1))
         po_price = (Decimal(str(item.price or 0)) * rate).quantize(Decimal("0.0001")) if item else None
-        doc_prices = {Decimal(str(ln.unit_cost)) for ln, _ in posted if ln.unit_cost is not None}
+        doc_prices = {_price_in_po_unit(ln, qty) for ln, qty in in_po if ln.unit_cost is not None}
         kinds = []
         if not posted:
             kinds.append("missing")
@@ -936,7 +961,7 @@ def build_po_gap(ctx: ReportContext) -> ReportResult:
             if kind not in kinds_wanted:
                 continue
             out.append({"company_id": order.company_id if order else None, "po_code": order.code if order else "",
-                        "product_code": item.product_code if item else "", "received_date": d.received_date,
+                        "product_code": item.product_code if item else "", "unit_name": po_unit, "received_date": d.received_date,
                         "warehouse_code": d.warehouse_code, "received_qty": received, "stocked_qty": stocked,
                         "diff": received - stocked, "po_price": po_price, "doc_price": max(doc_prices) if doc_prices else None,
                         "doc_no": ", ".join(sorted({doc.doc_no or doc.code for _, doc in posted})),
@@ -950,12 +975,13 @@ def build_po_gap(ctx: ReportContext) -> ReportResult:
             if (company and doc.company_id != company) or (supplier_code is not None and doc.partner_id != ctx.params["supplier_id"]):
                 continue
             out.append({"company_id": doc.company_id, "po_code": doc.source_code, "product_code": posted[0][0].product_code,
+                        "unit_name": units[posted[0][0].unit_id].name if posted[0][0].unit_id in units else "",
                         "received_date": None, "warehouse_code": "", "received_qty": None,
                         "stocked_qty": sum((Decimal(str(ln.qty)) for ln, _ in posted), ZERO), "diff": None, "po_price": None,
                         "doc_price": posted[0][0].unit_cost, "doc_no": ", ".join(sorted({d.doc_no or d.code for _, d in posted})),
                         "doc_id": doc.id, "gap_label": labels["deleted"]})
     _mask(out, ctx.value_companies(StockDoc), ("po_price", "doc_price"))
-    columns = [Column("gap_label", "Loại lệch"), Column("po_code", "Số đơn mua hàng"), Column("product_code", "Mã"),
+    columns = [Column("gap_label", "Loại lệch"), Column("po_code", "Số đơn mua hàng"), Column("product_code", "Mã"), Column("unit_name", "ĐVT"),
                Column("received_date", "Ngày giao", "date"), Column("warehouse_code", "Kho trên đơn"),
                Column("received_qty", "Đã nhận theo đơn", "qty"), Column("stocked_qty", "Đã nhập kho", "qty"),
                Column("diff", "Lệch", "qty"), Column("po_price", "Giá theo đơn (chưa VAT)", "price", money=True),

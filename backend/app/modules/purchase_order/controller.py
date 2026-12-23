@@ -267,7 +267,7 @@ def update_po(pid: int, data: POUpdate, db: Session = Depends(get_db), user=Depe
     bao-CR-810: lần giao kèm `base` (số gốc lúc tải màn) thì ô không chạm giữ số đang lưu; kho vừa ghi lần nhận mà người lưu sửa
     số nhận thì cộng phần người sửa, câu báo kèm cảnh báo. `delete_delivery_ids` của dòng xóa lần giao do kho thêm. Lần giao còn
     phiếu kho theo ĐMH đã xác nhận thì không xóa được (400). Không gửi `base` mà số nhận ở kho đã bật sổ đang lưu khác số gửi lên:
-    409 (sửa ở ERP v2 hoặc màn Nhận hàng theo ĐMH). Lần giao đã nhận không đổi được đơn vị vận chuyển (400). Kẹt khóa trước khi
+    409 (sửa ở ERP v2 hoặc màn Nhận hàng theo ĐMH). Kẹt khóa trước khi
     lưu: 409 thử lại; kẹt khóa ở bước sau khi đơn đã lưu: thành công kèm cảnh báo. Phần chênh số nhận ghi sang sổ kho sau khi lưu."""
     from app.modules.purchase_request.invoice_company_return_service import is_po_locked_by_pr_return
     po = _in_scope(db, pid, user, "write", allow_pr_return_lock=True)
