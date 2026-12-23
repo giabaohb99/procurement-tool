@@ -480,7 +480,7 @@ describe('ReceiptRecordDialog entering by pack', () => {
     await userEvent.clear(stockQty)
     await userEvent.type(stockQty, '238')
     await userEvent.tab()
-    expect(screen.getByText('Đã sửa tay: lệch -2 so với 10 × 24 = 240')).toBeInTheDocument()
+    expect(screen.getByText('Thiếu 2 Chai so với 10 Thùng × 24 = 240')).toHaveClass('text-warning')
     expect(screen.getByRole('button', { name: /Tính lại/ })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Xác nhận' }))
@@ -505,6 +505,37 @@ describe('ReceiptRecordDialog entering by pack', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Nhập thẳng số Chai' }))
     expect(screen.getByLabelText(/^Số lượng \(Chai\)/)).toHaveValue('240')
     expect(screen.queryByLabelText('Số kiện hàng')).toBeNull()
+  })
+
+  //  Rà lượt 2 điểm nhỏ 4: chưa chọn gì thì không nói như đã chọn Không có quy cách.
+  it('asks to pick a pack size before one is chosen, and says Không có quy cách only once it is picked', async () => {
+    renderDialog(bottles())
+    await userEvent.click(screen.getByRole('button', { name: /Nhập theo quy cách/ }))
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Đơn vị đóng gói' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Kiện' }))
+    expect(await screen.findByText('Chọn quy cách, hoặc chọn Không có quy cách để gõ tổng.')).toBeInTheDocument()
+    expect(screen.queryByText(/^Không có quy cách: gõ tổng/)).toBeNull()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Quy cách' }))
+    await userEvent.click(await screen.findByText('Không có quy cách'))
+    expect(await screen.findByText('Không có quy cách: gõ tổng số vào kho.')).toBeInTheDocument()
+  })
+
+  //  Rà lượt 2 điểm nhỏ 3: Esc lúc danh sách Quy cách đang mở chỉ đóng danh sách, số đã gõ còn nguyên.
+  it('closes only the pack size list on Escape, not the whole box', async () => {
+    const onOpenChange = vi.fn()
+    renderDialog(bottles(), onOpenChange)
+    await userEvent.click(screen.getByRole('button', { name: /Nhập theo quy cách/ }))
+    await userEvent.type(await screen.findByLabelText('Số kiện hàng'), '10')
+    const factor = screen.getByRole('combobox', { name: 'Quy cách' })
+    await userEvent.click(factor)
+    await waitFor(() => expect(factor).toHaveAttribute('aria-expanded', 'true'))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(factor).toHaveAttribute('aria-expanded', 'false'))
+    expect(onOpenChange).not.toHaveBeenCalledWith(false)
+    expect(screen.getByLabelText('Số kiện hàng')).toHaveValue('10')
+    //  Esc lần nữa (danh sách đã đóng) thì đóng hộp như thường.
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
   })
 
   it('takes a bale count without a pack size: the total typed goes in and the server gets a null factor', async () => {

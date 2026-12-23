@@ -785,6 +785,8 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
         const note = overrideNote(
           { factor: line.entry_factor, computed, stockQty: line.qty, overridden: typesStockQty(line) && computed !== null },
           line.entry_qty ?? 0,
+          line.entry_unit_name,
+          line.unit_name,
         )
         return (
           <div className="min-w-0 space-y-0.5">
@@ -811,7 +813,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
                 </Button>
               )}
             </div>
-            {note && <div className={cn(subText, 'text-amber-700 dark:text-amber-400')}>{note}</div>}
+            {note && <div className={cn(subText, 'text-warning')}>{note}</div>}
             {line.entry_factor === null && (
               <div className={cn(subText, 'text-muted-foreground')}>Không có quy cách: gõ tổng số vào kho</div>
             )}

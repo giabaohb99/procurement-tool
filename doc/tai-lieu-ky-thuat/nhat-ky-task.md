@@ -113,6 +113,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## QUY-DOI-RA2-GD-2312 | bao-CR-810 kho: sửa số nhận nhiều lô theo đơn vị kho, câu thiếu thừa khi sửa tay
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa phần giao diện theo biên bản rà lượt 2 của Agent 4 (ra-dot-2.md), cách sửa A1 đã chốt. Lỗi nặng N2-1: lần nhận nhiều lô theo quy cách của đơn đặt theo Thùng, Bao từng hiện và sửa lô theo số lẻ 5,984 Bao, sửa xong đơn ghi 9,016 Bao. Nay hộp *Sửa số nhận* luôn sửa từng lô theo đơn vị kho (100 Chai, 138 Chai), có thêm ô *Số Thùng* điền sẵn số cũ và sửa được khi trả lại thùng nguyên. Hộp gửi đơn vị đếm, số kiện, quy cách cũ, số vào kho bằng tổng các lô và số từng lô theo đơn vị kho. Thẻ lần nhận cũng hiện lô theo đơn vị kho. Máy chủ cũ chưa trả số lô theo đơn vị kho thì màn suy ra bằng tỷ lệ của cả lần.
+
+Câu khi sửa tay số vào kho đổi thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240* (thừa thì *Thừa*), màu nhắc thay màu đỏ, ở cả hộp nhận hàng, hộp sửa số nhận và dòng phiếu lập tay. Ô Quy cách chưa chọn gì thì nhắc *Chọn quy cách, hoặc chọn Không có quy cách để gõ tổng*, không còn ghi như đã chọn Không có quy cách. Phím Esc lúc danh sách Quy cách mở: thử trên dev chỉ đóng danh sách, chưa tái hiện được lỗi, nên chỉ thêm bài kiểm canh. Bài HDSD Kho và tài liệu 09 (bản 0.5) sửa câu cũ, thêm đoạn sửa số nhận nhiều lô theo quy cách.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/components/receipt-correct-dialog.tsx`, `receiving-item-card.tsx`, `pack-entry-fields.tsx`, `stock-doc-line-fields.tsx`, `utils/pack-entry.ts`, `utils/receipt-lots.ts`, `types/receiving.ts`; `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
+Kiểm: tsc 0 lỗi, eslint 0 lỗi, vitest phân hệ Kho 93 tệp 1.290 bài đạt; seed chạy thử ở local 20 bài. Ảnh hộp Ghi lần nhận còn câu cũ, chụp lại khi dev có bản mới.
+
+---
+
 ## QUY-DOI-DOT2-ANH-2312 | bao-CR-810 kho: ảnh nhận hàng theo quy cách trong bài HDSD
 - status: xong
 - date: 2026-12-22

@@ -245,6 +245,23 @@ export function hasNamedLots(receipt: Pick<ReceivingReceipt, 'lots'>): boolean {
   return (receipt.lots ?? []).some((lot) => lot.lot_no)
 }
 
+/**
+ * Số theo đơn vị tồn của một lô trong lần nhận theo quy cách (rà lượt 2 N2-1): 200 Cái, không phải 4,016 Bao. Máy chủ trả
+ * `stock_qty` của lô thì dùng thẳng. Máy chủ cũ chỉ trả số theo đơn vị ĐMH: suy ra bằng tỷ lệ số vào kho của cả lần, số lẻ do
+ * làm tròn (199,997) kéo về số nguyên gần nhất. Lần nhận không theo quy cách: `null`, lô giữ số theo đơn vị ĐMH.
+ */
+export function lotStockQty(
+  receipt: Pick<ReceivingReceipt, 'entry_unit_name' | 'qty' | 'stock_qty'>,
+  part: Pick<ReceivingReceiptLot, 'qty' | 'stock_qty'>,
+): number | null {
+  if (!receipt.entry_unit_name) return null
+  if (typeof part.stock_qty === 'number') return part.stock_qty
+  if (part.qty === null || !receipt.qty || receipt.stock_qty === null || receipt.stock_qty === undefined) return null
+  const raw = (part.qty * receipt.stock_qty) / receipt.qty
+  const whole = Math.round(raw)
+  return Math.abs(raw - whole) < 0.05 ? whole : Math.round(raw * 1000) / 1000
+}
+
 /** Lần nhận nhiều dòng (nhiều lô, hoặc lô kèm phần không lô): sửa số phải sửa từng dòng. */
 export function isMultiLotReceipt(receipt: Pick<ReceivingReceipt, 'lots'>): boolean {
   return (receipt.lots ?? []).length > 1
