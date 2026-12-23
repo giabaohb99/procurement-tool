@@ -113,6 +113,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## QUY-DOI-DOT2-ANH-2312 | bao-CR-810 kho: ảnh nhận hàng theo quy cách trong bài HDSD
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Bài HDSD *Nhận hàng theo đơn mua* có thêm hai ảnh ở phần nhập theo quy cách, chụp trên dev bản e0a5331f9. Ảnh đầu là ô Quy cách khi mã chưa có quy cách nào: gõ 50 thì có dòng *Dùng 1 Bao = 50 Cái* và dòng *Không có quy cách*. Ảnh hai là cả hộp *Ghi lần nhận*: 40 Bao × 50 = 2.000 Cái, đếm thực tế 1.990 nên sửa tay, dưới ô ghi lệch -10 kèm nút *Tính lại*. Ảnh chụp trên đơn DEMO-DMH-TM02, đóng hộp mà không xác nhận nên không ghi lần nhận nào. Tài liệu 09 mục 2 có cùng hai ảnh bản png.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py`, `backend/scripts/help_kho/hinh/quy-cach-o-chon.webp`, `quy-cach-nhan-hang.webp`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/kho/du-lieu/261223-quy-doi-don-vi/`.
+Kiểm: seed chạy thử ở local (20 bài, đủ ảnh, thẻ HTML cân), chạy khô không ghi. Chờ A1 chạy lại seed và reindex trên dev.
+
+---
+
 ## bao-CR-810-quy-doi-don-vi-sua-ra-dot-1 | Kho: sửa năm điểm rà quy đổi đơn vị đợt 1
 - status: xong
 - date: 2026-12-23
