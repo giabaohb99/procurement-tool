@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| Bản | 0.3 (23/12: sửa theo [bản rà độc lập](ra-doc-lap.md); 0.2: thủ kho chọn quy cách lúc nhận hàng, bỏ bảng quy đổi theo mã) |
+| Bản | 0.4 (23/12: chủ dự án duyệt bản mẫu và cách ghi đơn; 0.3: sửa theo [bản rà độc lập](ra-doc-lap.md); 0.2: thủ kho chọn quy cách lúc nhận hàng, bỏ bảng quy đổi theo mã) |
 | Ngày | 23/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
-| Trạng thái | Nháp |
-| Trạng thái kế hoạch | chờ duyệt |
+| Trạng thái | Đã chốt |
+| Trạng thái kế hoạch | đang làm |
 | CR liên quan | bao-CR-810 (Kho) |
 | Nguồn | Chủ dự án nêu 23/12/2026: đặt theo cái mà nhập theo thùng, cần quy đổi như ERPNext, xem lại phần quy đổi đã có trên Sản phẩm |
 | Đi cùng | [Thiết kế đơn vị tính và hệ số quy đổi](../../../mat-hang/tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md) (07/12), [nhận hàng theo ĐMH](../../chuc-nang/03-thu-kho-nhan-hang-theo-dmh.md) mục 8.5 |
@@ -101,6 +101,8 @@ Ví dụ đặt 480 Chai, xe chở tới 10 thùng, mỗi thùng 24 chai:
 | 3 | Thùng cuối thiếu 2 chai: sửa 240 thành 238 | Ghi rõ *lệch 2 so với 10 × 24* |
 | 4 | Xác nhận | Kho cộng 238 Chai, đơn còn 242 Chai |
 
+- Mở hộp ra là **nhập thẳng**. Nút *Nhập theo quy cách* mở ba ô số kiện hàng, đơn vị đóng gói, quy cách; nút *Nhập thẳng số chai* (theo tên đơn vị
+  của mã) quay lại, giữ số vừa tính. Đơn đặt theo Thùng thì mở sẵn phần quy cách.
 - Đơn vị mặc định là đơn vị của dòng ĐMH. Nhận đúng đơn vị đó và trùng đơn vị tồn thì ô *Quy cách* không hiện, làm như cũ.
 - Ô *Quy cách* gõ tìm được. Chưa có quy cách cần dùng thì gõ số, ví dụ 36, chọn *Dùng 1 Thùng = 36 Chai*. Lần sau số này tự có trong
   danh sách, không cần quyền sửa sản phẩm.
@@ -188,6 +190,8 @@ hai đơn vị.
 
 | Ngày | Điều chốt | Nguồn |
 |---|---|---|
+| 23/12/2026 | Mặc định nhập thẳng theo Chai, Cái; có nút để nhập theo quy cách. Bản mẫu được duyệt | Chủ dự án |
+| 23/12/2026 | Đơn đặt 20 Thùng, nhận 10 Thùng thiếu 2 chai: đơn và phiếu nhập ghi đủ 10 Thùng, kho cộng 238 Chai, phiếu ghi rõ thiếu 2 | Chủ dự án |
 | 23/12/2026 | Không khai hệ số trước cho từng mã. Thủ kho gõ số thùng, chọn quy cách trong danh sách lọc theo đơn vị, máy tự nhân; số ra sửa được | Chủ dự án |
 
 Bản 0.1 đề nghị bảng quy đổi theo mã (`tab_product_unit`) và cột hệ số trên dòng ĐMH: **bỏ**. Khi nào thành phẩm vào danh mục Sản phẩm
@@ -211,5 +215,15 @@ thì xét nối quy cách của *Định mức bao bì* theo đúng mã.
 | Hai ô *Số thùng*, *Quy cách thùng* có sẵn trên phiếu | Máy tự điền từ số vừa chọn, ẩn khỏi biểu mẫu | 2 |
 | Số gợi ý ngày đầu | Để cố định 20, 30, 40, 50, 100 cho Thùng của mã tồn theo Chai, Cái; không phụ thuộc *Định mức bao bì* | 2 |
 
-**Chờ chủ dự án chốt:** đơn đặt 20 Thùng, nhận 10 Thùng mà thiếu 2 chai thì đơn ghi đủ 10 Thùng (trả đủ tiền, phiếu kho ghi lệch 2) hay ghi
-thiếu. Đề nghị ghi đủ 10 Thùng.
+## 10. Phiếu nhập phải cho thấy phần thiếu
+
+Nhận 10 Thùng, 1 Thùng = 24 Chai, đếm được 238. Chỗ lưu đã có đủ, phần hiện và phần in chưa có:
+
+| Nơi | Phải ghi |
+|---|---|
+| Dòng phiếu nhập, hộp chi tiết dòng | 10 Thùng × 24 = 240 Chai, thực nhập 238 Chai, **thiếu 2** |
+| Bản in phiếu nhập | Cột số thùng 10; số lượng 238; ghi chú dòng *Thiếu 2 Chai so với 10 Thùng × 24* |
+| Lần giao trên đơn mua | Đã nhận 10 Thùng; kèm dòng nhỏ *kho thực nhập 238 Chai, thiếu 2* để Thu mua thấy |
+
+Nhập nhiều hơn quy cách thì cùng cách, chữ *thừa*. Câu thiếu, thừa do máy tính từ số đang lưu, không lưu riêng và không ghi đè ghi chú của thủ kho.
+Đơn đặt theo Chai thì đơn đã nhận 238 như bình thường.
