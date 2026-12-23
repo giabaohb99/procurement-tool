@@ -325,7 +325,7 @@ Nên sửa thêm (không chặn demo):
 | Số | Bước | Thấy gì | Đề xuất | Khu |
 |---|---|---|---|---|
 | N20 | 3b | Ô ngày (Ngày sản xuất, Hạn dùng) chỉ có nút lùi, tiến từng tháng; hạn dùng 2 năm phải bấm 24 lần, không gõ được ngày | Cho gõ ngày, hoặc bấm tiêu đề tháng để chọn năm | Ô ngày dùng chung |
-| N21 | 3c | NAP0029 đã được gán đơn vị tồn *Cái* nhưng màn nhận hàng NM03 vẫn trả `unit_plan.stock_unit` rỗng, nên hộp Ghi lần nhận **không có nút** *Nhập theo quy cách*. Lô vẫn ghi được | Soát cách gán đơn vị tồn của NAP0029 trên dev (gán vào trường khác, hay còn bộ nhớ đệm) | Điều phối, dữ liệu dev |
+| N21 | 3c | Lúc chạy thử, hộp Ghi lần nhận NM03 không có nút *Nhập theo quy cách* cho NAP0029. **Không lặp lại:** Điều phối kiểm lại ngày 23/12, `unit_plan` trả đơn vị tồn *Cái* và nút hiện đủ; có lẽ trang mở trước lúc gán đơn vị. Kho đọc đơn vị tồn từ cột chữ `unit` của sản phẩm (`resolve_stock_unit`), không đọc `stock_unit_id`; CAN0029 đã được điền thêm chữ *Cái* | Không cần sửa. Khi gán đơn vị tồn cho mã mới, điền cả cột chữ `unit` | Đã đóng |
 | N22 | 3d | Hai dòng cùng mã trên một phiếu xuất: ô Lô dòng 2 vẫn ghi DEMO-T21 *Còn 7.000* dù dòng 1 đã lấy hết 7.000 | Trừ số các dòng trên cùng phiếu khi hiện *Còn* | Chi tiết phiếu (Agent 2) |
 | N23 | 7b | Chọn 3 seri xong, ô *Số thực* vẫn trống, phải gõ 3 | Số thực trống thì điền bằng số seri đã chọn | Chi tiết phiếu (Agent 2) |
 | N24 | 3c | Bản in phiếu nhập theo quy cách **đủ số** (PN00064, 10 Thùng × 100) không ghi số thùng và quy cách ở đâu; chỉ phiếu thiếu, thừa mới có câu ở cột Ghi chú | Ghi *10 Thùng × 100* ở cột Ghi chú cả khi đủ số | In phiếu (Agent 3) |
