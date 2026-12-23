@@ -21,13 +21,14 @@ from app.modules.company.model import Company
 from app.modules.product.model import Product, ProductBrand
 from app.modules.supplier.model import Supplier
 
-from . import lot_service, serial_service
+from . import lot_service, pack_spec, serial_service
 from .model import StockDoc, StockDocLine, StockLot, StockReason
 
 DRAFT_CODE_PREFIXES = {int(StockDocType.RECEIPT): "PN", int(StockDocType.ISSUE): "PX", int(StockDocType.TRANSFER): "PC",
                        int(StockDocType.ADJUSTMENT): "PD"}
 #  Cột số lượng là DECIMAL(18,3): phần nguyên tối đa 15 chữ số.
 MAX_QTY = Decimal(10) ** 15
+ZERO = Decimal("0")
 _LINE_FIELDS = ("brand_id", "condition", "lot_id", "owner_type", "owner_id", "to_brand_id", "to_condition", "to_lot_id", "qty",
                 "pack_qty", "pack_size", "unit_cost", "amount", "sale_price", "source_line_id", "qty_requested",
                 "entry_unit_id", "entry_qty", "entry_factor", "vat_rate", "sale_amount", "expense_amount", "ref_line_id",
@@ -95,24 +96,47 @@ def _check_header(db: Session, values: dict) -> None:
     _require(db, StockReason, values.get("reason_id"), "Loại nhập xuất không tồn tại")
 
 
-def apply_entry_unit(values: dict) -> dict:
+def apply_entry_unit(values: dict, old_line: StockDocLine | None = None, where: str = "Dòng") -> dict:
     """Đơn vị giao dịch: người lập gõ theo đơn vị trên chứng từ (20 cuộn, 1 cuộn = 5.000 cái, 1.500.000 một cuộn).
 
-    Có `entry_qty` thì số lượng theo đơn vị tồn = `entry_qty × entry_factor`; có `entry_unit_cost` thì đơn giá theo đơn vị tồn
-    = `entry_unit_cost ÷ entry_factor`. Không có thì giữ nguyên số người lập gõ thẳng theo đơn vị tồn.
+    Có `entry_qty` thì số vào kho (đơn vị tồn) theo luật giữ số sửa tay (hợp đồng API quy đổi đợt 2 mục 4, bản rà N2):
+    1. `qty_overridden`: giữ `qty` gửi lên (10 Thùng × 24, đếm được 238);
+    2. dòng đang có (`old_line`) mà đơn vị, số kiện, quy cách không đổi: giữ `qty` đang lưu, để bản giao diện cũ lưu lại không về 240;
+    3. còn lại `entry_qty × entry_factor`.
+    `entry_factor` None có đơn vị giao dịch là *không quy cách*: lưu 0, bắt buộc `qty_overridden`. Có `entry_unit_cost` thì tiền
+    = `entry_qty × entry_unit_cost`, đơn giá = tiền ÷ số vào kho (N7). Không có `entry_qty` thì giữ số gõ thẳng theo đơn vị tồn.
     """
     values = dict(values)
-    factor = Decimal(values.get("entry_factor") or 1)
+    overridden = bool(values.pop("qty_overridden", False))
     entry_cost = values.pop("entry_unit_cost", None)
-    if values.get("entry_qty") is not None:
-        qty = Decimal(values["entry_qty"]) * factor
-        if abs(qty) >= MAX_QTY:
-            raise HTTPException(400, "Số lượng sau khi quy đổi theo hệ số quá lớn")
-        values["qty"] = qty.quantize(Decimal("0.001"))
-        if entry_cost is not None:
-            values["unit_cost"] = (Decimal(entry_cost) / factor).quantize(Decimal("0.0001"))
-            #  Giữ ĐÚNG tổng tiền theo chứng từ (10.000 thùng × 50.000 = 500.000.000), không nhân lại từ đơn giá đã làm tròn.
-            values["amount"] = (Decimal(values["entry_qty"]) * Decimal(entry_cost)).quantize(Decimal("0.01"))
+    #  PATCH chỉ gửi ô đổi: ô vắng của dòng đang có lấy theo dòng đó.
+    unit_id = values.get("entry_unit_id", old_line.entry_unit_id if old_line is not None else None)
+    raw = values["entry_factor"] if "entry_factor" in values else (old_line.entry_factor if old_line is not None else 1)
+    no_pack = unit_id is not None and (raw is None or (old_line is not None and "entry_factor" not in values and not raw))
+    factor = ZERO if no_pack else Decimal(str(raw or 1))
+    if "entry_factor" in values or values.get("entry_qty") is not None:
+        values["entry_factor"] = factor
+    if values.get("entry_qty") is None:
+        return values
+    entry_qty = Decimal(str(values["entry_qty"]))
+    if no_pack and not overridden:
+        raise HTTPException(400, f"{where}: không quy cách thì gõ số vào kho")
+    if overridden:
+        qty = Decimal(str(values.get("qty") or 0))
+    elif (old_line is not None and old_line.entry_qty is not None and old_line.entry_unit_id == unit_id
+          and Decimal(str(old_line.entry_qty)) == entry_qty and Decimal(str(old_line.entry_factor or 0)) == factor):
+        qty = Decimal(str(old_line.qty or 0))
+    else:
+        qty = entry_qty * factor
+    if abs(qty) >= MAX_QTY:
+        raise HTTPException(400, "Số lượng sau khi quy đổi theo hệ số quá lớn")
+    values["qty"] = qty.quantize(Decimal("0.001"))
+    if entry_cost is not None:
+        #  Giữ ĐÚNG tổng tiền theo chứng từ (10.000 thùng × 50.000 = 500.000.000), không nhân lại từ đơn giá đã làm tròn.
+        amount = (entry_qty * Decimal(str(entry_cost))).quantize(Decimal("0.01"))
+        values["amount"] = amount
+        values["unit_cost"] = ((abs(amount) / abs(values["qty"])) if values["qty"]
+                               else Decimal(str(entry_cost)) / (factor or 1)).quantize(Decimal("0.0001"))
     return values
 
 
@@ -140,7 +164,8 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
     unit_ids = {line["entry_unit_id"] for line in lines if line.get("entry_unit_id") is not None}
     brands = {r[0] for r in db.query(ProductBrand.id).filter(ProductBrand.id.in_(brand_ids)).all()} if brand_ids else set()
     lots = {r[0] for r in db.query(StockLot.id).filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else set()
-    entry_units = {r[0] for r in db.query(Unit.id).filter(Unit.id.in_(unit_ids)).all()} if unit_ids else set()
+    entry_unit_names = dict(db.query(Unit.id, Unit.name).filter(Unit.id.in_(unit_ids)).all()) if unit_ids else {}
+    entry_units = set(entry_unit_names)
     unit_by_name = _unit_map(db)
     dego_id: int | None = None      # id DEGO tra một lần cho cả phiếu (0 = danh mục chưa có), bản rà giá vòng 4 N17
 
@@ -191,7 +216,11 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
                    .filter(StockDocLine.id == values["ref_line_id"], StockDoc.company_id == doc.company_id).first())
             if ref is None or values["ref_line_id"] == line_id:
                 raise HTTPException(400, f"{where}: dòng phiếu gốc không tồn tại trong các phiếu của công ty này")
-        values = apply_entry_unit(values)
+        values = apply_entry_unit(values, current.get(line_id) if line_id is not None else None, where)
+        if values.get("entry_unit_id") is not None and values.get("entry_qty") is not None:
+            #  Hai ô in *Số thùng*, *Quy cách thùng* máy điền khi đơn vị đếm là Thùng (plan quy đổi mục 9).
+            values.update(pack_spec.carton_fields(entry_unit_names.get(values["entry_unit_id"]), values["entry_qty"],
+                                                  values["entry_factor"]))
         is_new = line_id is None
         line.line_no = line_no
         line.product_id, line.product_code, line.unit_id = product.id, product.code, unit.id
@@ -216,6 +245,8 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
             if is_new or key in values:
                 value = values.get(key)
                 setattr(line, key, default if value is None or (key != "qty" and not value) else value)
+        if line.entry_unit_id and values.get("entry_qty") is not None and values.get("entry_factor") == ZERO:
+            line.entry_factor = ZERO            # không quy cách (hợp đồng quy đổi đợt 2 mục 1)
         line.expense_amount = None          # phần đưa vào chi phí chỉ do hàm xác nhận tính
         keeps_amount = (int(doc.doc_type) == int(StockDocType.ADJUSTMENT) and not line.qty) or (
             int(doc.doc_type) == int(StockDocType.RECEIPT) and line.entry_qty is not None)
@@ -343,6 +374,9 @@ def copy_doc(db: Session, source: StockDoc, actor_id: int) -> StockDoc:
     skip = _COPY_SKIP_LINE_KEYS | ({"unit_cost", "amount"} if mode or int(source.doc_type) == int(StockDocType.RECEIPT) else set())
     line_keys = [k for k in StockDocLineIn.model_fields if k not in skip]
     payload = StockDocCreate(**header, lines=[{**{k: getattr(ln, k) for k in line_keys if hasattr(ln, k)},
+                                               #  N16: chép đúng số vào kho đã sửa tay, không nhân lại; quy cách 0 là *không quy cách*.
+                                               "qty_overridden": pack_spec.is_overridden(ln),
+                                               "entry_factor": pack_spec.line_pack_info(ln, {})["entry_factor"],
                                                "is_count_line": ln.book_qty is not None,
                                                #  Số đếm là của lần đếm cũ: phiếu chép giữ dòng đếm, để trống số đếm.
                                                "counted_qty": None} for ln in lines])
@@ -924,6 +958,7 @@ def serialize_doc(db: Session, doc: StockDoc, show_value: bool, hide_stock: bool
             "product_name": product.name if product else "",
             "unit_name": units.get(ln.unit_id, ""),
             "entry_unit_name": units.get(ln.entry_unit_id, ""),
+            **pack_spec.line_pack_info(ln, units),          # sửa tay, thiếu, thừa (hợp đồng quy đổi đợt 2 mục 7.1)
             "brand_name": brands.get(ln.brand_id, ""),
             "to_brand_name": brands.get(ln.to_brand_id, ""),
             "lot_no": lots.get(ln.lot_id, ""),

@@ -664,6 +664,9 @@ export const queryKeys = {
     stockSuppliers: (search: string) => ['inventory', 'stock-suppliers', search] as const,
     stockSupplier: (id: number) => ['inventory', 'stock-supplier', id] as const,
     stockUnits: () => ['inventory', 'stock-units'] as const,
+    //  Gợi ý quy cách đóng gói theo mã và đơn vị (quy đổi đơn vị đợt 2): nằm dưới `receivingAll` để ghi lần nhận xong quy cách
+    //  mới có ngay trong danh sách.
+    packFactors: (productId: number, unitId: number) => ['inventory', 'receiving', 'pack-factors', productId, unitId] as const,
     /** Báo cáo kho: danh sách báo cáo (kèm ô lọc) và kết quả một báo cáo theo bộ lọc. */
     stockReports: () => ['inventory', 'stock-reports'] as const,
     stockReportOverview: () => ['inventory', 'stock-report-overview'] as const,

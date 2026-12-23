@@ -50,7 +50,10 @@ class StockDocLineIn(BaseModel):
     qty_requested: Qty | None = None
     entry_unit_id: RefId | None = None
     entry_qty: Qty | None = None
-    entry_factor: Factor = Decimal("1")
+    #  Null là *không quy cách* (3 Kiện, gõ tổng), phải kèm `qty_overridden` (hợp đồng API quy đổi đợt 2 mục 4).
+    entry_factor: Factor | None = Decimal("1")
+    #  Giữ `qty` gửi lên làm số vào kho thay vì `entry_qty × entry_factor` (thủ kho đếm 238 trên 10 Thùng × 24). Không lưu.
+    qty_overridden: bool = False
     entry_unit_cost: Annotated[Decimal, Field(max_digits=18, decimal_places=2, ge=0)] | None = None   # giá một đơn vị giao dịch; không lưu, chỉ để tính `unit_cost`
     vat_rate: VatRate | None = None
     sale_amount: Money | None = None
@@ -463,6 +466,8 @@ class PrintLineOut(BaseModel):
     shortage_action_label: str = ""
     target_sub_name: str = ""
     pack_qty: Decimal | None = None
+    entry_qty: Decimal | None = None        # số kiện theo đơn vị đếm (quy đổi đợt 2 mục 7.3)
+    entry_unit_name: str = ""
     lot_no: str = ""
     mfg_date: date | None = None
     exp_date: date | None = None        # hạn dùng của lô; dòng không lô thì trống

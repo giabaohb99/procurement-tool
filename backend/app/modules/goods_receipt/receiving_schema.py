@@ -1,7 +1,7 @@
 """Dữ liệu vào của màn thủ kho nhận hàng theo ĐMH (bao-CR-810). Trần độ dài khớp `String(n)` của bảng đích."""
 from decimal import Decimal
 
-from pydantic import BaseModel, Field, PrivateAttr
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 
 from app.core.product_codes import StockCondition
 from app.modules.employee.field_limits import Str20, Str50, Str255
@@ -13,8 +13,28 @@ ReceiptQty = Field(gt=0, max_digits=18, decimal_places=3)
 MAX_RECEIPT_LOTS = 50
 
 
+class PackIn(BaseModel):
+    """Nhập theo quy cách (hợp đồng API quy đổi đợt 2 mục 2): đếm 10 Thùng, 1 Thùng = 24 Chai, vào kho 238 Chai. Vắng `entry_unit_id`
+    là nhập thẳng như đợt 1. `entry_factor` null là không quy cách (gõ tổng vào `stock_qty`)."""
+    entry_unit_id: RefId | None = None
+    entry_qty: Decimal | None = Field(None, gt=0, max_digits=18, decimal_places=3)
+    stock_qty: Decimal | None = Field(None, gt=0, max_digits=18, decimal_places=3)
+    qty_overridden: bool = False
+
+    @model_validator(mode="after")
+    def _check_pack(self):
+        if self.entry_unit_id is None:
+            if self.stock_qty is not None or self.qty_overridden or self.entry_qty is not None:
+                raise ValueError("Số kiện, số vào kho chỉ gửi khi nhập theo quy cách (entry_unit_id)")
+        elif self.entry_qty is None:
+            raise ValueError("Nhập theo quy cách phải có số kiện (entry_qty)")
+        if self.qty_overridden and self.stock_qty is None:
+            raise ValueError("Sửa tay số vào kho phải gửi stock_qty")
+        return self
+
+
 class ReceiptLotIn(BaseModel):
-    """Một lô của lần nhận (08 mục 5). Số theo đơn vị ĐMH. Số lô trống là phần không lô; ngày chỉ lưu khi có số lô."""
+    """Một lô của lần nhận (08 mục 5). Số theo đơn vị ĐMH; nhập theo quy cách thì theo đơn vị tồn (N15). Số lô trống là phần không lô; ngày chỉ lưu khi có số lô."""
     lot_no: Str50 = ""
     mfg_date: DocDate | None = None
     exp_date: DocDate | None = None
@@ -24,7 +44,7 @@ class ReceiptLotIn(BaseModel):
     _lot_id: int | None = PrivateAttr(default=None)
 
 
-class ReceiptIn(BaseModel):
+class ReceiptIn(PackIn):
     """Một lần nhận. `delivery_id` trống là lần nhận ngoài kế hoạch (máy tạo lần giao nguồn 2)."""
     delivery_id: RefId | None = None
     po_item_id: RefId
@@ -35,7 +55,9 @@ class ReceiptIn(BaseModel):
     qty: Decimal = ReceiptQty                 # theo đơn vị ĐMH của lần giao
     receipt_date: DocDate | None = None       # trống là hôm nay; không ở tương lai
     qc_result: Str20 | None = None
-    entry_factor: Factor | None = None        # bắt buộc khi đơn vị ĐMH khác đơn vị tồn: 1 thùng = ? cái
+    #  Quy cách: 1 đơn vị đếm (`entry_unit_id`, vắng là đơn vị ĐMH) = ? đơn vị tồn. Nhập thẳng mà đơn vị ĐMH khác đơn vị tồn thì
+    #  bắt buộc (kiểu đợt 1); nhập theo quy cách thì null là không quy cách.
+    entry_factor: Factor | None = None
     #  Tùy chọn: chia lần nhận theo lô; tổng không vượt `qty`, phần còn lại là một dòng không lô (08 mục 5).
     lots: list[ReceiptLotIn] | None = Field(None, max_length=MAX_RECEIPT_LOTS)
     #  Seri của phần không lô (hợp đồng seri mục 2); seri của từng lô ở `lots[].serial_nos`. Tùy chọn, không bắt khớp số lượng.
@@ -57,10 +79,13 @@ class CorrectLotIn(BaseModel):
     qty: Decimal = Field(ge=0, max_digits=18, decimal_places=3)
 
 
-class CorrectIn(BaseModel):
+class CorrectIn(PackIn):
     """Sửa số nhận của một lần nhận: số mới theo đơn vị ĐMH và lý do (bắt buộc, vào nhật ký lần giao). Phiếu nhiều lô gửi `lots`
-    (số từng dòng; dòng không gửi giữ nguyên), không gửi `qty`."""
+    (số từng dòng; dòng không gửi giữ nguyên), không gửi `qty`. Cùng bộ trường quy cách với ghi lần nhận (hợp đồng mục 3): gửi
+    `entry_unit_id` là ghi lại theo quy cách, gửi hẳn null là bỏ quy cách, không gửi là giữ cách của phiếu cũ; `lots[].qty` của phiếu
+    theo quy cách tính theo đơn vị tồn."""
     qty: Decimal | None = Field(None, gt=0, max_digits=18, decimal_places=3)
+    entry_factor: Factor | None = None
     reason: Str255 = Field(min_length=1)
     lots: list[CorrectLotIn] | None = Field(None, max_length=MAX_RECEIPT_LOTS)
 

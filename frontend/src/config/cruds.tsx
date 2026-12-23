@@ -71,6 +71,20 @@ const PO_HIDDEN_EXTRA_COLS: Column[] = ([
   { key: 'customs_decl_no', label: 'Số tờ khai HQ', render: (r: any) => r.customs_decl_no || '' },
 ] as Column[]).map((c) => ({ ...c, defaultHidden: true, hiddenForOlderLayouts: true }))
 
+// bao-CR-821 — cột + hai ô lọc theo người duyệt cho YCBG · YCMH · ĐMH. *Duyệt của tôi* chỉ hiện với người có
+// quyền duyệt chứng từ (`perm`). Hai ô loại trừ nhau; *Duyệt của tôi* còn loại trừ ô Trạng thái (`clears`).
+const APPROVER_NAME_COL: Column = {
+  key: 'approver_name', label: 'Trưởng phòng phê duyệt', noSort: true, render: (r: any) => r.approver_name || '',
+}
+const MY_APPROVAL_FILTER: FilterField = {
+  key: 'my_approval', label: 'Duyệt của tôi', type: 'select', perm: 'approve',
+  options: [{ value: 'pending', label: 'Chờ tôi duyệt' }, { value: 'approved', label: 'Tôi đã duyệt' }],
+  clears: ['approver_employee_id', 'status'],
+}
+const APPROVER_FILTER: FilterField = {
+  key: 'approver_employee_id', label: 'Trưởng phòng phê duyệt', source: EMP_SRC, clears: ['my_approval'],
+}
+
 const UPDATED_AT_COL: Column = {
   key: 'updated_at', label: 'Ngày cập nhật', render: (r) => fmtDateTime(r.updated_at) || '—',
 }
@@ -525,6 +539,7 @@ export const cruds: Record<string, CrudConfig> = {
       UPDATED_AT_COL,
       { key: 'requester', label: 'Người yêu cầu' },
       { key: 'department', label: 'Bộ phận' },
+      APPROVER_NAME_COL,   // bao-CR-821
       { key: 'need_date', label: 'Ngày cần hàng', render: (r) => (r.need_date ? fmtDateStr(r.need_date) : '—') },
       { key: 'total', label: 'Tổng tiền', render: (r) => (r.total ? fmtVND(r.total) + ' đ' : '0 đ') },
       { key: 'is_urgent', label: 'Gấp', render: (r) => (r.is_urgent ? <span className="badge warn">Gấp</span> : '—') },
@@ -539,7 +554,8 @@ export const cruds: Record<string, CrudConfig> = {
       { key: 'company_id', label: 'Công ty', source: { url: '/api/companies', value: 'id', label: 'name' } },
       { key: 'assignee', label: 'NSTM phụ trách', source: { url: '/api/employees', value: 'code', label: 'full_name' } },
       { key: 'item_group', label: 'Phân loại', source: { url: '/api/item-groups', value: 'name', label: 'name' } },
-      { key: 'status', label: 'Trạng thái', type: 'select', options: [
+      MY_APPROVAL_FILTER, APPROVER_FILTER,   // bao-CR-821
+      { key: 'status', label: 'Trạng thái', type: 'select', clears: ['my_approval'], options: [
         { value: 'draft', label: 'Nháp' }, { value: 'submitted', label: 'Chờ duyệt' },
         { value: 'approved', label: 'Đã duyệt' }, { value: 'dispatched', label: 'Đã điều phối' },
         { value: 'rejected', label: 'Bị trả lại' },
@@ -577,6 +593,7 @@ export const cruds: Record<string, CrudConfig> = {
       { key: 'purpose', label: 'Mục đích' },
       { key: 'requester', label: 'Người yêu cầu' },
       { key: 'department', label: 'Bộ phận' },
+      APPROVER_NAME_COL,   // bao-CR-821
       { key: 'created_at', label: 'Ngày tạo', render: (r) => fmtDateTime(r.created_at) || '—' },
       UPDATED_AT_COL,
       { key: 'status', label: 'Trạng thái', render: (r) => srBadge(r.status) },
@@ -590,7 +607,8 @@ export const cruds: Record<string, CrudConfig> = {
       { key: 'company_id', label: 'Công ty', source: { url: '/api/companies', value: 'id', label: 'name' } },
       { key: 'assignee', label: 'NSTM phụ trách', source: { url: '/api/employees', value: 'code', label: 'full_name' } },
       { key: 'item_group', label: 'Phân loại', source: { url: '/api/item-groups', value: 'name', label: 'name' } },
-      { key: 'status', label: 'Trạng thái', type: 'select', options: [
+      MY_APPROVAL_FILTER, APPROVER_FILTER,   // bao-CR-821
+      { key: 'status', label: 'Trạng thái', type: 'select', clears: ['my_approval'], options: [
         { value: 'draft', label: 'Nháp' }, { value: 'submitted', label: 'Chờ duyệt' },
         { value: 'approved', label: 'Đã duyệt' }, { value: 'processing', label: 'Đang xử lý' },
         { value: 'survey_done', label: 'Đã khảo sát' }, { value: 'pr_created', label: 'Đã tạo YCMH' },
@@ -820,7 +838,8 @@ export const cruds: Record<string, CrudConfig> = {
       { key: 'company_id', label: 'Công ty', source: { url: '/api/companies', value: 'id', label: 'name' } },
       { key: 'item_group', label: 'Phân loại', source: { url: '/api/item-groups', value: 'name', label: 'name' } },
       { key: 'invoice_no', label: 'Số hóa đơn' },
-      { key: 'status', label: 'Trạng thái', type: 'select', options: [
+      MY_APPROVAL_FILTER, APPROVER_FILTER,   // bao-CR-821
+      { key: 'status', label: 'Trạng thái', type: 'select', clears: ['my_approval'], options: [
         { value: 'draft', label: 'Nháp' }, { value: 'submitted', label: 'Chờ duyệt' },
         { value: 'approved', label: 'Đã duyệt' }, { value: 'partial', label: 'Đã nhận một phần' },
         { value: 'received', label: 'Đã nhận đủ' }, { value: 'completed', label: 'Hoàn thành' },

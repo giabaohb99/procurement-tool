@@ -48,12 +48,11 @@ def unconverted_rows(other: dict[str, Decimal]) -> list[dict]:
 
 def stock_factors(db, pairs) -> dict[tuple[str, str], Decimal | None]:
     """1 đơn vị ĐMH bằng bao nhiêu đơn vị tồn, cho các cặp (mã hàng, đơn vị ĐMH) đã `normalize_code`: 1 khi trùng đơn vị hoặc mã chưa
-    có đơn vị tồn; rồi hệ số chung (Kg với Gram); rồi quy cách của lần nhận đã xác nhận gần nhất của mã với đơn vị đó; không có thì None."""
-    from app.core.stock_codes import StockDocStatus, StockDocType
+    có đơn vị tồn; rồi hệ số chung (Kg với Gram); rồi quy cách của phiếu đã xác nhận gần nhất của mã với đơn vị đó (`pack_spec.latest_factors`); không có thì None."""
     from app.modules.catalog.model import Unit
     from app.modules.product.model import Product
 
-    from .model import StockDoc, StockDocLine
+    from .pack_spec import latest_factors
     from .po_receipt_sync import common_factor
 
     pairs = {(normalize_code(p), normalize_code(u)) for p, u in pairs}
@@ -65,7 +64,8 @@ def stock_factors(db, pairs) -> dict[tuple[str, str], Decimal | None]:
     ask = {}
     for code, unit in pairs:
         pid, stock_unit = products.get(code, (0, ""))
-        out[(code, unit)] = Decimal("1") if not stock_unit or unit == stock_unit else None
+        #  Dòng đơn trống đơn vị là theo đơn vị tồn (biên bản rà đợt 1 V2), như lần giao trống đơn vị vận chuyển là theo đơn vị dòng.
+        out[(code, unit)] = Decimal("1") if not unit or not stock_unit or unit == stock_unit else None
         if out[(code, unit)] is None and unit:
             ask[(code, unit)] = (pid, stock_unit)
     if not ask:
@@ -78,16 +78,9 @@ def stock_factors(db, pairs) -> dict[tuple[str, str], Decimal | None]:
         if out[(code, unit)] is None and unit in units:
             left[(pid, units[unit].id)] = (code, unit)
     if left:
-        newest = (db.query(func.max(StockDocLine.id)).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
-                  .filter(StockDoc.doc_type == int(StockDocType.RECEIPT), StockDoc.status == int(StockDocStatus.POSTED),
-                          StockDoc.reverses_doc_id.is_(None),
-                          StockDocLine.product_id.in_({p for p, _ in left}), StockDocLine.entry_unit_id.in_({u for _, u in left}),
-                          StockDocLine.entry_factor > 0)
-                  .group_by(StockDocLine.product_id, StockDocLine.entry_unit_id))
-        for line in db.query(StockDocLine).filter(StockDocLine.id.in_(newest)):
-            key = left.get((line.product_id, line.entry_unit_id))
-            if key:
-                out[key] = Decimal(str(line.entry_factor))
+        stock_ids = {pair: units[ask[key][1]].id for pair, key in left.items() if ask[key][1] in units}
+        for pair, factor in latest_factors(db, stock_ids).items():
+            out[left[pair]] = factor
     return out
 
 

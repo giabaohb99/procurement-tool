@@ -251,6 +251,25 @@ describe('ReceivingItemCard receipts and delivery log (A1 việc 5, 19/12)', () 
     expect(pinned?.closest('td')).toHaveAttribute('colspan', '11')
   })
 
+  //  Quy đổi đơn vị đợt 2 (plan mục 10): câu thiếu do máy chủ ghép, hiện thẳng ở lần nhận và lần giao.
+  it('shows the cartons, pack size, stock quantity and the server shortage text of a receipt by pack', async () => {
+    const user = userEvent.setup()
+    const packed = receipt({
+      qty: 238,
+      entry_unit_name: 'Thùng',
+      entry_qty: 10,
+      entry_factor: 24,
+      stock_unit: 'Chai',
+      stock_qty: 238,
+      pack_diff_text: 'Thiếu 2 Chai so với 10 Thùng × 24',
+    })
+    renderCard(item([delivery({ receipts: [packed], pack_diff_text: 'Kho thực nhập 238 Chai, thiếu 2' })]))
+    expect(screen.getByText('Kho thực nhập 238 Chai, thiếu 2')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    expect(screen.getByText('10 Thùng × 24, vào kho 238 Chai')).toBeInTheDocument()
+    expect(screen.getByText('Thiếu 2 Chai so với 10 Thùng × 24')).toBeInTheDocument()
+  })
+
   it('shows no lot list for a receipt without a lot number', async () => {
     const user = userEvent.setup()
     const lots = [{ line_id: 1, lot_id: null, lot_no: '', mfg_date: null, exp_date: null, qty: 5 }]

@@ -311,14 +311,16 @@ export function validateReceipt(
   today: string,
   /** Kho vật lý thiếu kho con cho tình trạng đã chọn (`resolveReceiptTarget`). */
   targetError: string | null = null,
+  /** Đang nhập theo quy cách: số lượng, quy cách do `packErrors` kiểm, ở đây bỏ qua. */
+  packMode = false,
 ): string[] {
   const errors: string[] = []
   if (!warehouses.some((w) => w.code === values.warehouseCode)) errors.push('Chọn kho nhận trong các kho bạn được giao')
   else if (targetError) errors.push(targetError)
-  if (!(values.qty > 0)) errors.push('Số lượng nhận phải lớn hơn 0')
+  if (!packMode && !(values.qty > 0)) errors.push('Số lượng nhận phải lớn hơn 0')
   if (!values.receiptDate) errors.push('Chọn ngày nhận')
   else if (values.receiptDate > today) errors.push('Ngày nhận không được ở tương lai')
-  if (unit.needsFactor && !(values.factor > 0)) {
+  if (!packMode && unit.needsFactor && !(values.factor > 0)) {
     errors.push(`Nhập hệ số: 1 ${unit.poUnit || 'đơn vị ĐMH'} bằng bao nhiêu ${unit.stockUnit}`)
   }
   const qcError = qcResultError(values.qcResult)

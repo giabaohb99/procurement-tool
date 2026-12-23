@@ -139,12 +139,16 @@ export default function Dashboard() {
   const cats = d?.categories || []
   const totalSpendVal = cats.reduce((s: number, c: any) => s + (c.cost || 0), 0)
   const yr = d?.year || 2026
+  // bao-CR-821: với người có quyền duyệt, máy chủ thay số ba thẻ chờ duyệt bằng số CHỜ CHÍNH MÌNH duyệt (bằng bóng
+  // đỏ menu) và liệt kê khóa ở `my_pending_kpis`; thẻ đó đổi nhãn và mở danh sách lọc *Chờ tôi duyệt*.
+  const mine = (key: string) => (d?.my_pending_kpis || []).includes(key)
+  const pendingLink = (slug: string, key: string) => `/${slug}?${mine(key) ? 'my_approval=pending' : 'status=submitted'}`
   const kpis = [
     { entity: 'purchase_order', label: 'Tổng chi tiêu', value: full(totalSpendVal), icon: 'ti-coin', color: '#00AEEF', tint: '#E5F7FF', to: '/purchase-orders', trend: `Số liệu năm ${yr}`, trendColor: 'var(--hz-muted)' },
-    { entity: 'purchase_request', label: 'Yêu cầu chờ duyệt (PRs)', value: k.pr_pending ?? 0, icon: 'ti-file-alert', color: '#D97706', tint: '#FFF6E5', to: '/purchase-requests?status=submitted', trend: 'Cần phê duyệt gấp', trendColor: '#E24B4A' },
-    { entity: 'survey_request', label: 'YC báo giá chờ duyệt', value: k.sr_pending ?? 0, icon: 'ti-clipboard-check', color: '#0891b2', tint: '#e0f7fb', to: '/survey-requests?status=submitted', trend: (k.sr_pending ?? 0) > 0 ? 'Chờ trưởng bộ phận' : 'Không tồn đọng', trendColor: (k.sr_pending ?? 0) > 0 ? '#0891b2' : '#16a34a' },
+    { entity: 'purchase_request', label: mine('pr_pending') ? 'Yêu cầu chờ tôi duyệt (PRs)' : 'Yêu cầu chờ duyệt (PRs)', value: k.pr_pending ?? 0, icon: 'ti-file-alert', color: '#D97706', tint: '#FFF6E5', to: pendingLink('purchase-requests', 'pr_pending'), trend: 'Cần phê duyệt gấp', trendColor: '#E24B4A' },
+    { entity: 'survey_request', label: mine('sr_pending') ? 'YC báo giá chờ tôi duyệt' : 'YC báo giá chờ duyệt', value: k.sr_pending ?? 0, icon: 'ti-clipboard-check', color: '#0891b2', tint: '#e0f7fb', to: pendingLink('survey-requests', 'sr_pending'), trend: (k.sr_pending ?? 0) > 0 ? (mine('sr_pending') ? 'Cần phê duyệt' : 'Chờ trưởng bộ phận') : 'Không tồn đọng', trendColor: (k.sr_pending ?? 0) > 0 ? '#0891b2' : '#16a34a' },
     // duoc-CR-723 (phiếu TK06112601): thay thẻ "Đơn hàng hoạt động" — cùng số với bóng đỏ của mục Đơn mua hàng trên menu.
-    { entity: 'purchase_order', label: 'Đơn mua hàng chờ duyệt (POs)', value: k.po_pending ?? 0, icon: 'ti-shopping-cart', color: '#0d9488', tint: '#e3f6f3', to: '/purchase-orders?status=submitted', trend: (k.po_pending ?? 0) > 0 ? 'Chờ phê duyệt' : 'Không tồn đọng', trendColor: (k.po_pending ?? 0) > 0 ? '#0d9488' : '#16a34a' },
+    { entity: 'purchase_order', label: mine('po_pending') ? 'Đơn mua hàng chờ tôi duyệt (POs)' : 'Đơn mua hàng chờ duyệt (POs)', value: k.po_pending ?? 0, icon: 'ti-shopping-cart', color: '#0d9488', tint: '#e3f6f3', to: pendingLink('purchase-orders', 'po_pending'), trend: (k.po_pending ?? 0) > 0 ? 'Chờ phê duyệt' : 'Không tồn đọng', trendColor: (k.po_pending ?? 0) > 0 ? '#0d9488' : '#16a34a' },
     { entity: 'payable', label: 'Công nợ quá hạn', value: full(k.overdue ?? 0), icon: 'ti-alert-triangle', color: '#E24B4A', tint: '#FEECEC', to: '/payables', trend: (k.overdue ?? 0) > 0 ? 'Cần đối soát thanh toán' : 'Không có nợ xấu', trendColor: (k.overdue ?? 0) > 0 ? '#E24B4A' : '#16a34a' },
   ].filter((m) => can(m.entity))
 
@@ -220,7 +224,7 @@ export default function Dashboard() {
             {user?.full_name || 'Bạn'}
             {k.pr_pending ? (
               <span style={{ fontSize: 11, fontWeight: 600, background: '#FEECEC', color: '#E24B4A', padding: '3px 10px', borderRadius: 20 }}>
-                {k.pr_pending} PYC chờ duyệt
+                {k.pr_pending} PYC {mine('pr_pending') ? 'chờ tôi duyệt' : 'chờ duyệt'}
               </span>
             ) : null}
           </h2>

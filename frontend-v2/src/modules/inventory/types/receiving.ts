@@ -92,6 +92,18 @@ export interface ReceivingReceipt {
   lots?: ReceivingReceiptLot[]
   /** Số seri của phần không lô (hợp đồng seri mục 2). Máy chủ cũ chưa trả: vắng. */
   serial_nos?: string[]
+  /**
+   * Nhập theo quy cách (quy đổi đơn vị đợt 2, hợp đồng mục 7.2): đơn vị đếm, số kiện, quy cách (null là không quy cách), số vào kho
+   * theo đơn vị tồn và câu thiếu, thừa máy chủ ghép. Lần nhận nhập thẳng hay máy chủ cũ: vắng.
+   */
+  entry_unit_name?: string | null
+  entry_qty?: number | null
+  entry_factor?: number | null
+  stock_unit?: string | null
+  stock_qty?: number | null
+  pack_expected_qty?: number | null
+  pack_diff_qty?: number | null
+  pack_diff_text?: string | null
 }
 
 /** Một phần (một dòng phiếu) của lần nhận. Số theo đơn vị ĐMH, có dấu như `ReceivingReceipt.qty`. */
@@ -170,6 +182,14 @@ export interface ReceivingDelivery {
   can_delete: boolean
   /** Phần ĐMH đã nhận mà sổ kho chưa có (nút *Ghi vào sổ kho*, A1 19/12); 0 khi kho chưa bật sổ hoặc không ghi được. Máy chủ cũ chưa trả. */
   stock_gap_qty?: number
+  /**
+   * Quy đổi đơn vị đợt 2 (hợp đồng mục 7.2): số kho thực nhập theo đơn vị tồn (phiếu đã xác nhận) và câu *Kho thực nhập 238 Chai,
+   * thiếu 2* khi có lần nhận theo quy cách lệch. `stock_qty` giữ nghĩa cũ (theo đơn vị ĐMH). Máy chủ cũ chưa trả: vắng.
+   */
+  stock_unit?: string | null
+  stock_unit_qty?: number | null
+  pack_diff_qty?: number | null
+  pack_diff_text?: string | null
 }
 
 /** Đơn vị ĐMH so với đơn vị tồn của mã (mục 8.5). */
@@ -259,6 +279,14 @@ export interface ReceiptInput {
   receipt_date: string
   qc_result?: string
   entry_factor?: number | null
+  /**
+   * Nhập theo quy cách (quy đổi đơn vị đợt 2, hợp đồng mục 2): đơn vị đếm (Thùng), số kiện, quy cách (`entry_factor`, null là không
+   * quy cách), số vào kho theo đơn vị tồn và cờ đã sửa tay. Vắng `entry_unit_id` là nhập thẳng như đợt 1.
+   */
+  entry_unit_id?: number
+  entry_qty?: number
+  stock_qty?: number
+  qty_overridden?: boolean
   /** Tùy chọn (08 mục 5): chia lần nhận theo lô, tổng không vượt `qty`; phần còn lại máy ghi thành dòng không lô. */
   lots?: ReceiptLotInput[]
   /** Số seri của phần không lô (hợp đồng seri mục 2), tùy chọn. */
@@ -293,6 +321,15 @@ export interface ReceiptCorrectInput {
   qty?: number
   lots?: { line_id: number; qty: number }[]
   reason: string
+  /**
+   * Quy đổi đơn vị đợt 2 (hợp đồng mục 3): cùng bộ trường như ghi lần nhận. Gửi hẳn `entry_unit_id: null` là bỏ quy cách, ghi lại
+   * kiểu nhập thẳng; không gửi thì máy giữ cách nhập của phiếu cũ.
+   */
+  entry_unit_id?: number | null
+  entry_qty?: number
+  entry_factor?: number | null
+  stock_qty?: number
+  qty_overridden?: boolean
 }
 
 export interface ReceiptResult {

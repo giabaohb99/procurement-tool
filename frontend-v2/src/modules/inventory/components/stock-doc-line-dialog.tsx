@@ -55,6 +55,9 @@ const WIDE_KEYS = new Set(['note', 'entry_unit'])
  * phiếu kho).
  */
 const ALWAYS_READ_ONLY = new Set([
+  //  Quy đổi đơn vị đợt 2: số thùng, quy cách thùng do máy điền.
+  'pack_qty',
+  'pack_size',
   'item_role',
   'unit',
   'amount',
@@ -176,7 +179,7 @@ export function StockDocLineDialog({
     !editable ||
     ALWAYS_READ_ONLY.has(key) ||
     (ENTRY_KEYS.has(key) && !entryOpen) ||
-    (key === 'qty' && (line.is_count_line || usesEntryUnit(line))) ||
+    (key === 'qty' && (line.is_count_line || (usesEntryUnit(line) && layout.signed))) ||
     (key === 'counted_qty' && !line.is_count_line) ||
     (key === 'condition' && !layout.receipt) ||
     key === 'to_condition'

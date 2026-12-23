@@ -119,8 +119,9 @@ def test_phieu_khao_sat_van_dem_theo_pham_vi_duyet(db, seed, cap_quyen):
     assert _badges(db, user) == {"survey": 1}
 
 
-def test_the_don_mua_hang_cho_duyet_o_trang_chu_van_dem_theo_pham_vi_xem(db, seed, cap_quyen):
-    """Thẻ "Đơn mua hàng chờ duyệt (POs)" là số liệu: đếm mọi đơn chờ duyệt xem được, bóng menu chỉ đếm đơn của mình."""
+def test_the_don_mua_hang_cho_duyet_o_trang_chu_bang_so_bong_menu_voi_nguoi_duyet(db, seed, cap_quyen):
+    """bao-CR-821: người có quyền duyệt thấy ở thẻ "Đơn mua hàng chờ duyệt" đúng số chờ CHÍNH MÌNH duyệt (bằng bóng
+    menu). Trước CR này thẻ đếm mọi đơn chờ duyệt trong phạm vi xem (2)."""
     user = db.get(User, seed.u_req_id)
     cap_quyen(user.id, "purchase_order", scope="all", read=True, approve=True)
     _po(db, seed, "PO-CHO-MINH", "submitted", seed.emp_req_id)
@@ -130,7 +131,7 @@ def test_the_don_mua_hang_cho_duyet_o_trang_chu_van_dem_theo_pham_vi_xem(db, see
 
     kpi = json.loads(overview(db=db, user=user).body)["data"]["kpi"]
 
-    assert kpi["po_pending"] == 2
+    assert kpi["po_pending"] == 1
     assert _badges(db, user)["purchase_order"] == 1
     #  `po_ordered` vẫn giữ cho chỗ khác còn đọc (giao diện v2, báo cáo).
     assert kpi["po_ordered"] == 1

@@ -1,4 +1,4 @@
-import { Repeat, Undo2, X } from 'lucide-react'
+import { Repeat, RotateCcw, Undo2, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import type { LinesTableColumn } from '@/shared/data-table/types'
@@ -21,9 +21,13 @@ import {
   HIDDEN_STOCK_HINT,
   hidesBookQty,
   isPoLinkedLine,
+  packComputedQty,
+  typesStockQty,
   usesEntryUnit,
   type LineStockView,
 } from '../utils/stock-doc-form'
+import { overrideNote } from '../utils/pack-entry'
+import { LinePackFactorCell } from './line-pack-factor-cell'
 import {
   deletedBrandLabel,
   findDefaultBrandId,
@@ -55,11 +59,12 @@ const NO_BRAND = 'none'
  */
 export const LINE_FIELD_HINTS: Readonly<Record<string, string>> = {
   entry_unit:
-    'Đơn vị ghi trên chứng từ giao nhận khi khác đơn vị kho (thùng, bao, hộp...). Ví dụ nhận 2 thùng, mỗi thùng 24 chai: chọn Thùng, số theo đơn vị giao dịch 2, hệ số 24, kho ghi 48 chai. Không cần thì bỏ qua, gõ thẳng số theo đơn vị kho.',
-  entry_qty: 'Số đếm theo đơn vị giao dịch. Ví dụ nhận 2 thùng thì gõ 2; máy nhân với hệ số ra số kho ghi.',
-  entry_factor: 'Một đơn vị giao dịch bằng bao nhiêu đơn vị kho. Ví dụ 1 thùng = 24 chai thì hệ số là 24.',
-  pack_qty: 'Số thùng (kiện) in lên phiếu để người bốc xếp đếm, không đổi số tồn. Ví dụ 48 chai xếp thành 2 thùng: ghi 2.',
-  pack_size: 'Mỗi thùng chứa bao nhiêu đơn vị kho, chỉ để ghi nhận, không đổi số tồn. Ví dụ thùng 24 chai: ghi 24.',
+    'Đơn vị ghi trên chứng từ giao nhận khi khác đơn vị kho (thùng, bao, hộp...). Ví dụ nhận 2 thùng, mỗi thùng 24 chai: chọn Thùng, số theo đơn vị giao dịch 2, quy cách 1 Thùng = 24 Chai, kho ghi 48 chai. Không cần thì bỏ qua, gõ thẳng số theo đơn vị kho.',
+  entry_qty: 'Số đếm theo đơn vị giao dịch. Ví dụ nhận 2 thùng thì gõ 2; máy nhân với quy cách ra số kho ghi.',
+  entry_factor:
+    'Một đơn vị giao dịch bằng bao nhiêu đơn vị kho. Gõ số để tìm, chưa có thì chọn dòng Dùng 1 Thùng = 36 Chai. Kiện mỗi kiện một số khác nhau thì chọn Không có quy cách rồi gõ tổng vào Số thực.',
+  pack_qty: 'Số thùng in lên phiếu cho người bốc xếp đếm. Máy điền khi nhập theo Thùng, không gõ tay.',
+  pack_size: 'Mỗi thùng chứa bao nhiêu đơn vị kho. Máy điền khi nhập theo Thùng, không gõ tay.',
 }
 
 export interface StockDocLineLayout {
@@ -176,7 +181,7 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
     { key: 'qty', header: `${layout.signed ? 'Số chênh' : 'Số thực'}${req}`, width: 130, align: 'right' },
     { key: 'entry_unit', header: 'Đơn vị giao dịch', width: 170, compactHidden: true },
     { key: 'entry_qty', header: 'Số theo đơn vị giao dịch', width: 130, align: 'right', compactHidden: true },
-    { key: 'entry_factor', header: 'Hệ số', width: 100, align: 'right', compactHidden: true },
+    { key: 'entry_factor', header: 'Quy cách', width: 170, align: 'right', compactHidden: true },
   )
   if (layout.withCost) {
     cols.push(
@@ -627,6 +632,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
           entry_unit_name: '',
           entry_qty: null,
           entry_factor: 1,
+          qty_overridden: false,
           entry_unit_cost: null,
         })
       }
@@ -635,7 +641,8 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
           value={line.entry_unit_id ? String(line.entry_unit_id) : undefined}
           onValueChange={(v) => {
             const unit = units.find((u) => u.id === Number(v))
-            update({ entry_unit_id: Number(v), entry_unit_name: unit?.name ?? '' })
+            //  Đổi đơn vị: quy cách về chưa chọn để ô Quy cách chọn lại quy cách lần trước của đơn vị mới; số vào kho tính lại.
+            update({ entry_unit_id: Number(v), entry_unit_name: unit?.name ?? '', entry_factor: 0, qty_overridden: false })
           }}
         >
           <SelectTrigger aria-label={`Đơn vị giao dịch ${rowLabel}`} className={cn('h-8 w-full', noteText)}>
@@ -684,7 +691,8 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       return editable ? (
         <NumberInput
           value={line.entry_qty ?? 0}
-          onChange={(v) => update({ entry_qty: v })}
+          //  Đổi số kiện: máy tính lại số vào kho, số sửa tay không giữ; không quy cách thì tổng người gõ vẫn giữ.
+          onChange={(v) => update({ entry_qty: v, ...(line.entry_factor === null ? {} : { qty_overridden: false }) })}
           aria-label={`Số theo đơn vị giao dịch ${rowLabel}`}
           className="h-8 text-right"
         />
@@ -694,14 +702,29 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
     case 'entry_factor':
       if (!ctx.entryOpen) return ''
       return editable ? (
-        <NumberInput
-          value={line.entry_factor}
-          onChange={(v) => update({ entry_factor: v > 0 ? v : 1 })}
-          maxDecimals={6}
-          aria-label={`Hệ số ${rowLabel}`}
-          title="Một đơn vị giao dịch bằng bao nhiêu đơn vị tồn"
-          className="h-8 text-right"
+        <LinePackFactorCell
+          productId={line.product_id}
+          unitId={line.entry_unit_id}
+          unitName={line.entry_unit_name}
+          stockUnit={line.unit_name}
+          factor={line.entry_factor}
+          //  Chọn *Không có quy cách*: số đang hiện thành tổng gõ tay; chọn quy cách: máy tính lại.
+          onChange={(factor) =>
+            update(
+              factor === null
+                ? { entry_factor: null, qty: effectiveQty(line), qty_overridden: true }
+                : { entry_factor: factor, qty_overridden: false },
+            )
+          }
+          ariaLabel={`Quy cách ${rowLabel}`}
+          className={cn('h-8 text-left', noteText)}
         />
+      ) : line.entry_factor === null ? (
+        <span className={noteText}>Không có quy cách</span>
+      ) : line.entry_unit_id ? (
+        <span className="tabular-nums">
+          1 {line.entry_unit_name} = {formatQuantity(line.entry_factor)} {line.unit_name}
+        </span>
       ) : (
         <span className="tabular-nums">{formatQuantity(line.entry_factor)}</span>
       )
@@ -728,29 +751,11 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
       const value = line.sale_amount ?? (line.sale_price ? effectiveQty(line) * line.sale_price : null)
       return value !== null ? <span className="tabular-nums">{formatMoney(value)}</span> : ''
     }
+    //  Quy đổi đơn vị đợt 2: hai ô này máy điền từ đơn vị giao dịch Thùng (hợp đồng mục 2.4, 4), không còn ô gõ.
     case 'pack_qty':
-      return editable ? (
-        <NumberInput
-          value={line.pack_qty ?? 0}
-          onChange={(v) => update({ pack_qty: v || null })}
-          aria-label={`Số thùng ${rowLabel}`}
-          className="h-8 text-right"
-        />
-      ) : (
-        <span className="tabular-nums">{line.pack_qty !== null ? formatQuantity(line.pack_qty) : ''}</span>
-      )
+      return <span className="tabular-nums">{line.pack_qty !== null ? formatQuantity(line.pack_qty) : ''}</span>
     case 'pack_size':
-      return editable ? (
-        <NumberInput
-          value={line.pack_size ?? 0}
-          onChange={(v) => update({ pack_size: v ? Math.round(v) : null })}
-          decimals={false}
-          aria-label={`Quy cách thùng ${rowLabel}`}
-          className="h-8 text-right"
-        />
-      ) : (
-        <span className="tabular-nums">{line.pack_size ?? ''}</span>
-      )
+      return <span className="tabular-nums">{line.pack_size ?? ''}</span>
     case 'qty': {
       //  Dòng đếm: số chênh do máy tính (số đếm trừ tồn sổ), không gõ tay; đếm mù thì giấu vì lộ tồn sổ.
       if (line.is_count_line) {
@@ -773,15 +778,59 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
           </span>
         )
       }
-      //  Đang nhập theo đơn vị khác: số thực do máy chủ quy đổi, ô chỉ hiện kết quả.
-      if (usesEntryUnit(line)) {
+      //  Đang nhập theo đơn vị khác: máy tính số theo đơn vị giao dịch × quy cách; sửa tay được khi đếm thực tế lệch (quy đổi đơn
+      //  vị đợt 2), sửa thì hiện câu lệch và nút Tính lại. Phiếu điều chỉnh (số âm) giữ như cũ: chỉ hiện kết quả.
+      if (usesEntryUnit(line) && editable && !layout.signed) {
+        const computed = packComputedQty(line)
+        const note = overrideNote(
+          { factor: line.entry_factor, computed, stockQty: line.qty, overridden: typesStockQty(line) && computed !== null },
+          line.entry_qty ?? 0,
+        )
         return (
-          <span className="tabular-nums" title="Quy đổi từ số theo đơn vị giao dịch nhân hệ số">
-            {formatQuantity(effectiveQty(line))}
-          </span>
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex items-center gap-1">
+              <NumberInput
+                value={effectiveQty(line)}
+                onChange={(qty) =>
+                  update({ qty, qty_overridden: computed === null ? line.qty_overridden : Math.abs(qty - computed) > 1e-6 })
+                }
+                aria-label={`Số thực ${rowLabel}`}
+                className="h-8 text-right"
+              />
+              {note && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 shrink-0"
+                  aria-label={`Tính lại ${rowLabel}`}
+                  title="Tính lại bằng số theo đơn vị giao dịch × quy cách"
+                  onClick={() => update({ qty_overridden: false })}
+                >
+                  <RotateCcw className="size-3.5" />
+                </Button>
+              )}
+            </div>
+            {note && <div className={cn(subText, 'text-amber-700 dark:text-amber-400')}>{note}</div>}
+            {line.entry_factor === null && (
+              <div className={cn(subText, 'text-muted-foreground')}>Không có quy cách: gõ tổng số vào kho</div>
+            )}
+          </div>
         )
       }
-      if (!editable) return <span className="tabular-nums">{formatQuantity(line.qty)}</span>
+      if (usesEntryUnit(line) || !editable) {
+        return (
+          <div className="min-w-0">
+            <span className="tabular-nums" title={usesEntryUnit(line) ? 'Quy đổi từ số theo đơn vị giao dịch' : undefined}>
+              {formatQuantity(usesEntryUnit(line) ? effectiveQty(line) : line.qty)}
+            </span>
+            {/*  Plan mục 10: câu thiếu, thừa máy chủ ghép, hiện thẳng. */}
+            {line.pack_diff_text && (
+              <div className={cn(subText, 'text-amber-700 dark:text-amber-400')}>{line.pack_diff_text}</div>
+            )}
+          </div>
+        )
+      }
       return layout.signed ? (
         <SignedNumberInput value={line.qty} onChange={(qty) => update({ qty })} ariaLabel={`Số chênh ${rowLabel}`} className="h-8 text-right" />
       ) : (

@@ -113,6 +113,56 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## QUY-DOI-DOT2-ANH-2312 | bao-CR-810 kho: ảnh nhận hàng theo quy cách trong bài HDSD
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Bài HDSD *Nhận hàng theo đơn mua* có thêm hai ảnh ở phần nhập theo quy cách, chụp trên dev bản e0a5331f9. Ảnh đầu là ô Quy cách khi mã chưa có quy cách nào: gõ 50 thì có dòng *Dùng 1 Bao = 50 Cái* và dòng *Không có quy cách*. Ảnh hai là cả hộp *Ghi lần nhận*: 40 Bao × 50 = 2.000 Cái, đếm thực tế 1.990 nên sửa tay, dưới ô ghi lệch -10 kèm nút *Tính lại*. Ảnh chụp trên đơn DEMO-DMH-TM02, đóng hộp mà không xác nhận nên không ghi lần nhận nào. Tài liệu 09 mục 2 có cùng hai ảnh bản png.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py`, `backend/scripts/help_kho/hinh/quy-cach-o-chon.webp`, `quy-cach-nhan-hang.webp`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/kho/du-lieu/261223-quy-doi-don-vi/`.
+Kiểm: seed chạy thử ở local (20 bài, đủ ảnh, thẻ HTML cân), chạy khô không ghi. Chờ A1 chạy lại seed và reindex trên dev.
+
+---
+
+## bao-CR-810-quy-doi-don-vi-sua-ra-dot-1 | Kho: sửa năm điểm rà quy đổi đơn vị đợt 1
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Sửa theo biên bản rà `ra-dot-1.md`. Phiếu tự sinh từ đơn mua, hệ số gợi ý của hộp **Ghi lần nhận** và **ĐMH đang về** dùng chung một luật lấy quy cách: chỉ phiếu đã xác nhận, không tính phiếu nháp, phiếu đã hủy, và chỉ dòng có đơn vị tồn đúng đơn vị tồn hiện nay của mã (trước đây phiếu nháp gõ nhầm 36 làm kho cộng 72 thay vì 48). Dòng đơn trống đơn vị được coi là theo đơn vị tồn: không hỏi hệ số, ghi được, vẫn cộng vào **ĐMH đang về**. Lần giao gửi theo Chuyến đã nhận một phần, phần còn lại đã có lần giao khác cùng đơn vị, thì không còn mang nhãn **Giao thiếu** và không lọt vào lọc trễ hẹn. Đơn vị vận chuyển gõ khác dấu với đơn vị dòng (cai, CÁI) được lưu đúng tên đơn vị dòng để SQLite, MySQL và Python cho cùng một kết quả.
+Mã nguồn: `stock/pack_spec.py`, `stock/incoming_split.py`, `stock/po_receipt_sync.py`, `goods_receipt/receiving_service.py`, `purchase_order/base_service.py`, `purchase_order/delivery_service.py`, `test/backend/test_quy_doi_don_vi_ra_dot1_cr810.py`
+Kiểm: ruff 0 lỗi; 12 bài mới, 8 bài đỏ trên bản trước khi sửa (bốn bài V1 đã đạt nhờ phần đợt 2), đạt hết sau khi sửa trên cả SQLite và MySQL tạm; bộ bài Kho, Nhận hàng, đơn mua chạy lại đạt.
+
+---
+## bao-CR-810-quy-doi-don-vi-dot-2-may-chu | Kho: nhập theo quy cách, số vào kho sửa tay được (máy chủ)
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Phần máy chủ của quy đổi đơn vị đợt 2. Thủ kho nhập theo quy cách (10 Thùng × 24), máy nhân ra 240, thủ kho sửa tay được 238; đơn đặt theo Thùng ghi 10 Thùng, kho cộng 238 Cái. Số sửa tay được giữ khi lưu lại phiếu, sao chép phiếu, sửa số nhận và xác nhận xuất; đơn giá tính bằng thành tiền chia số vào kho; chia lô thì dòng cuối lấy phần dư số thùng. Câu **Thiếu 2 Cái so với 10 Thùng × 24** tính lại từ số đang lưu, hiện ở dòng phiếu, lần nhận, lần giao và bản in, không ghi đè ghi chú. Thêm danh sách quy cách gợi ý, chỉ lấy phiếu đã xác nhận. Kho chưa bật sổ chỉ nhập thẳng. Không thêm bảng, cột.
+Mã nguồn: `backend/app/modules/stock/pack_spec.py`, `stock/`, `goods_receipt/`, `test/backend/test_quy_doi_don_vi_dot2_cr810.py`, `doc/erp/kho/`
+Kiểm: ruff 0 lỗi; 30 bài mới đạt cả SQLite và MySQL tạm; bộ bài Kho, Nhận hàng, đơn mua chạy lại đạt; kiem_tai_lieu 0 lỗi mới.
+
+---
+## QUY-DOI-DOT2-GD-2312 | bao-CR-810 kho: nhận hàng theo quy cách thùng, sửa tay số vào kho
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Đợt 2 quy đổi đơn vị, phần giao diện (plan 261223 bản 0.4, hợp đồng API của Agent 3). Hộp *Ghi lần nhận* mở ra vẫn nhập thẳng theo đơn vị tồn. Nút *Nhập theo quy cách* mở ba ô: số kiện hàng, đơn vị đóng gói, quy cách. Ô quy cách gõ tìm được, quy cách lần trước của mã chọn sẵn, gõ số mới thì có dòng *Dùng 1 Thùng = 36 Chai*, có dòng *Không có quy cách*. Số vào kho tự tính bằng số kiện × quy cách và sửa tay được; sửa tay thì hiện câu *Đã sửa tay: lệch -2 so với 10 × 24 = 240* kèm nút *Tính lại*. Đơn đặt theo Thùng thì phần quy cách mở sẵn, khóa theo đơn vị của đơn. Kg với Gram không hỏi quy cách. Kho chưa dùng sổ kho không có nút. Lô và seri chia theo số vào kho.
+
+Phiếu kho lập tay dùng cùng ô Quy cách thay ô hệ số gõ tay. Số thực sửa tay được. Hai ô Số thùng, Quy cách thùng chỉ xem vì máy điền. Dòng đã lưu, lần nhận, lần giao và ô đối chiếu ở màn đơn mua hiện câu thiếu, thừa máy chủ trả. Hộp *Sửa số nhận* mở lại số kiện, quy cách và số vào kho của lần cũ (N5). Ô *Thực xuất* hỏi theo đơn vị tồn cho dòng đã sửa tay hoặc không quy cách (N6). Bài HDSD Kho phần nhận hàng, sửa số nhận và dòng phiếu đã sửa theo màn mới.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/components/pack-entry-fields.tsx`, `line-pack-factor-cell.tsx`, `receipt-record-dialog.tsx`, `receipt-correct-dialog.tsx`, `stock-doc-line-fields.tsx`, `utils/pack-entry.ts`, `utils/actual-qty.ts`, `utils/stock-doc-form.ts`; `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
+Kiểm: tsc, eslint và vitest phần Kho đạt; seed chạy thử ở local (20 bài). Chờ máy chủ đợt 2 của Agent 3 lên mới bấm thử được.
+
+---
+
 ## bao-CR-810-con-ve-nhan-nhieu-lan | Kho: số còn về chia đúng kho khi đơn mua nhận làm nhiều lần
 - status: xong
 - date: 2026-12-22

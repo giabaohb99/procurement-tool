@@ -113,7 +113,7 @@ describe('StockDocLinesTable headers, hover explanations', () => {
           stockByLine={new Map<number, LineStockView>()}
         />,
       )
-      for (const field of ['Đơn vị giao dịch', 'Số theo đơn vị giao dịch', 'Hệ số', 'Số thùng', 'Quy cách thùng']) {
+      for (const field of ['Đơn vị giao dịch', 'Số theo đơn vị giao dịch', 'Quy cách', 'Số thùng', 'Quy cách thùng']) {
         expect(screen.getByRole('button', { name: `${field} nghĩa là gì` })).toBeInTheDocument()
       }
       expect(screen.queryByRole('button', { name: 'Thương hiệu nghĩa là gì' })).not.toBeInTheDocument()
