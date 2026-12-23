@@ -6,7 +6,7 @@
 | Người rà | Agent 4 |
 | Đối tượng | Giao diện ea2339d3d (Agent 2), HDSD 140992d01, gộp erp-v2 b99b1dfe0 |
 | So với | [plan.md](plan.md) bản 0.4 mục 2, 4, 5 |
-| Kết quả | **Đạt, có một lỗi nên sửa trước prod** (G1, phía máy chủ). Không có lỗi chặn demo. |
+| Kết quả | **Đạt.** G1 (phía máy chủ) đã sửa ở 522e37324, kiểm lại trên dev đạt (mục 6). N1-N4 để đợt sau. |
 
 ## 1. Cổng kiểm
 
@@ -61,3 +61,13 @@
 - Bài Xem tồn mục 11 *Tìm theo số seri*, bài Chi tiết một mã mục 12 *Mã có số seri*, bài Số seri mục 19 hai lối tra:
   khớp màn trên dev, trừ câu ghim có viền ở G1. Sửa G1 xong thì câu đó đúng, không cần sửa bài.
 - Chưa có ảnh (bài tự ghi).
+
+## 6. Kiểm lại G1 trên dev 522e37324 (23/12)
+
+| Ca | Kết quả |
+|---|---|
+| `HH00005?brand_id=1&serial=DEMO-IT001`: dòng ghim ở S4 | API trả DEMO-IT001 (Đã ra khỏi kho, PX00070); dòng đứng đầu, có viền. Đạt |
+| S4 thương hiệu ICARE, trạng thái *Trong kho và đã ra* | *Tổng 10 seri*, DEMO-IT001 → DEMO-IT010. Đạt |
+| `HH00005?brand_id=0` (*Chưa có thương hiệu*) | Không kéo seri đã ra vào: *Chưa có seri nào trong phạm vi đang xem.* Đạt |
+
+G1 đóng. Câu *Seri ở ô đầu trang đứng đầu bảng, có viền* ở HDSD mục 12 nay đúng.
