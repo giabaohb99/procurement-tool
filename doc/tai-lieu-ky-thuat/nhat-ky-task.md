@@ -115,7 +115,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 ---
 ## QUET-SERI-GD-2312 | bao-CR-810 kho: tìm theo số seri ở Tồn kho, các chỗ seri ở chi tiết mã (giao diện)
 - status: xong
-- date: 2026-12-22
+- date: 2026-12-23
 - pic: NSU209
 - tag: Kho
 
@@ -132,6 +132,17 @@ Kiểm: tsc 0, eslint 0 lỗi (tệp sửa không có cảnh báo), vitest phân
 
 ---
 
+## bao-CR-810-cong-cu-ai-kho-thiet-ke | Kho: thiết kế bốn công cụ Kho cho Trợ lý web và cổng MCP
+- status: dang-lam
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Viết thiết kế bốn công cụ Kho cho Trợ lý web và cổng MCP: tra seri, chi tiết một mã (có lô, hạn dùng, seri, phiếu vào ra), lập phiếu kho Nháp (nhập khác, xuất, chuyển, điều chỉnh kiểm kê) và duyệt phiếu kho qua **propose_approval**. Có bảng mọi chỗ phải khai và bài kiểm. Bản 0.2 ghi bốn quyết định của A1: thẻ **Lập phiếu nháp** trên Trợ lý web; người thứ hai xác nhận phiếu Nháp qua Trợ lý bằng công cụ thứ năm, hủy phiếu vẫn trên web; luật không tự duyệt đúng như web; nhóm công cụ Kho riêng, bật trên dev để chủ dự án thử. Chưa lập trình; chờ Agent 4 rà với mã nguồn.
+Mã nguồn: `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md`
+Kiểm: kiem_tai_lieu không thêm lỗi mới.
+
+---
 ## QUY-DOI-ANH2-2312 | bao-CR-810 kho: chụp lại hai ảnh nhận hàng theo quy cách với câu mới
 - status: xong
 - date: 2026-12-22

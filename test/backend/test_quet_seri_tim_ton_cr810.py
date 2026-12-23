@@ -314,3 +314,36 @@ def test_loc_serial_bo_gioi_han_ky_ton_sau_van_dung(env, client_as, serial_item)
     assert cancel(env, issue).posted                                 # phiếu hủy chép seri của phiếu gốc nên cũng hiện
     moves = _detail(client, env.chai.code, serial="IT001")["moves"]
     assert len(moves) == 3 and moves[-1]["is_reversal"] and _num(moves[-1]["balance_qty"]) == 8
+
+
+# ── Sửa sau rà máy chủ (biên bản ra-ma-may-chu.md) ───────────────────────────────────────────────────────────
+
+def test_khoa_noi_bo_tren_duong_dan_bi_bo_qua(env, client_as):  # noqa: F811
+    _receive(env, "1", "1", env.ida.id, ["NB-1"])
+    client = _client(env, client_as)
+    for url, params in (("/api/stock/lookup", {"mode": "item"}), ("/api/stock/total-matrix", {})):
+        rows = _get(client, url, q="NB-1", _serial_hits="x", **params)["items"]
+        assert _keys(rows) == [(env.chai.code, env.ida.id, True)], url
+    assert _detail(client, env.chai.code, q="NB-1", _serial_hits="x")["has_serials"] is True
+
+
+def test_tu_so_seri_chi_dem_ngan_o_ton_cong(env, client_as, serial_item):  # noqa: F811
+    from app.modules.catalog.model import Warehouse
+
+    site = _make_site(env)
+    scrap = Warehouse(code="KVL-HUY", name="Chờ hủy thử", address="", level=2, sub_kind=5, warehouse_type=2,
+                      parent_id=site.id, is_group=False, uses_stock_ledger=True, is_active=True)
+    env.db.add(scrap)
+    env.db.commit()
+    _receive(env, "2", "1", env.ida.id, ["HUY-A", "HUY-B"])
+    to_scrap = make_doc(env, 3, "CHUYEN_HUY", [{"qty": "2", "brand_id": env.ida.id, "to_brand_id": env.ida.id,
+                                                "serial_nos": ["HUY-A", "HUY-B"]}],
+                        warehouse_id=env.kho.id, to_warehouse_id=scrap.id, note="Hỏng")
+    result = post(env, to_scrap)
+    assert result.posted, [i.message for i in result.errors]
+    client = _client(env, client_as)
+    for params in ({}, {"site_id": site.id}):
+        data = _detail(client, env.chai.code, **params)
+        assert data["kpi"]["serial_in_stock_qty"] == 3, params            # không gồm 2 seri ở ngăn Chờ hủy
+        assert _num(data["kpi"]["qty"]) >= data["kpi"]["serial_in_stock_qty"]
+        assert {r["sub_id"]: r["serial_qty"] for r in data["subs"] if r["brand_id"] == env.ida.id}[scrap.id] == 2
