@@ -85,7 +85,7 @@ export const HISTORY_FIELDS: Record<string, Record<string, HistoryFieldDef>> = {
     line_role: code('Vai', BOM_LINE_ROLE),
     component_code: text('Mã thành phần'),
     component_text: text('Tên thành phần'),
-    qty: num('Lượng'),
+    qty: num('Lượng cần'),
     qty_basis: code('Cách tính', BOM_QTY_BASIS),
     density: num('Tỷ trọng'),
     loss_pct: num('Hao hụt (%)'),

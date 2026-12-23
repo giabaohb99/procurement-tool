@@ -36,7 +36,7 @@ def normalize_line(raw: dict, position: int) -> dict:
             "component_id": raw.get("component_id") or None,
             "component_text": (raw.get("component_text") or "").strip(),
             "component_bom_id": raw.get("component_bom_id") or None,
-            "qty": to_decimal(raw.get("qty"), "Lượng", low=0, high=MAX_QTY, places=6, strict_low=True),
+            "qty": to_decimal(raw.get("qty"), "Lượng cần", low=0, high=MAX_QTY, places=6, strict_low=True),
             "qty_basis": to_int(raw.get("qty_basis") or bc.BomQtyBasis.PER_OUTPUT, "Cách tính lượng", 1, 3),
             "unit_id": raw.get("unit_id") or None,
             "density": to_decimal(raw.get("density"), "Tỷ trọng", low=0, high=MAX_DENSITY, places=4, strict_low=True),

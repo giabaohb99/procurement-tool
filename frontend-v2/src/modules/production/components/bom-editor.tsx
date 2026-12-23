@@ -40,10 +40,12 @@ export function BomEditor({ bom, reload, onExit, timing }: BomEditorProps) {
   useUnsavedGuard(editor.dirty)
   const { draft, openUid } = editor
 
-  //  `ctx` đứng yên giữa các lần gõ (chỉ đổi khi danh mục hay cờ khóa đổi) để ô `memo` không dựng lại.
+  const { base_unit_id: baseUnitId, base_qty: baseQty } = draft.header
+  const baseUnitName = options.unitOptions.find((o) => o.value === String(baseUnitId))?.label ?? (baseUnitId === bom.base_unit_id ? bom.base_unit_name : '')
+  //  `ctx` đứng yên giữa các lần gõ (chỉ đổi khi danh mục, cờ khóa hay lượng gốc / đơn vị gốc đổi) để ô `memo` không dựng lại.
   const ctx = useMemo<BomLineCellContext>(
-    () => ({ disabled: editor.saving, unitOptions: options.unitOptions, canUnits: options.canUnits, onChange: editor.changeLine, onInvalid: editor.markInvalid }),
-    [editor.saving, options.unitOptions, options.canUnits, editor.changeLine, editor.markInvalid],
+    () => ({ disabled: editor.saving, unitOptions: options.unitOptions, canUnits: options.canUnits, output: { baseQty, baseUnitName }, onChange: editor.changeLine, onInvalid: editor.markInvalid }),
+    [editor.saving, options.unitOptions, options.canUnits, baseQty, baseUnitName, editor.changeLine, editor.markInvalid],
   )
   const openLine = draft.lines.find((l) => l.uid === openUid) ?? null
   const tableProps = {

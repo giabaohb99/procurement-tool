@@ -6,10 +6,13 @@ import { isBlankDecimal } from '../utils/bom-display'
 import { BomDecimalCell } from './bom-decimal-cell'
 import { BomLineCard } from './bom-line-card'
 import { ComponentCode, RoleBadge, Supplier } from './bom-line-parts'
+import { describeQtyUnit, type BomOutputBase } from '../utils/bom-qty-meaning'
 import { pinText, sameText } from '../utils/bom-line-text'
 
 interface BomLinesTableProps {
   lines: BomLine[]
+  /** Lượng gốc + đơn vị gốc của bản, để lượng cần ghi đủ *1 Cái / Chai*. */
+  output: BomOutputBase
   /** Số dòng (`line_no`) đang có cảnh báo riêng; gắn dấu cạnh vai của dòng đó. */
   warnedLineNos: ReadonlySet<number>
 }
@@ -28,19 +31,16 @@ function PinAndSameAs({ line }: { line: BomLine }) {
 
 /**
  * Dòng thành phần của một bản, chỉ đọc. Nạp đủ một lượt (tối đa 200 dòng) nên không phân trang. Cột nào MỌI dòng đều trống
- * (tên, hao hụt, ghim / cùng ruột, ghi chú) thì không dựng; *Cách tính* mà mọi dòng giống nhau thì xuống dòng chú thích dưới bảng.
+ * (tên, hao hụt, ghim / cùng ruột, ghi chú) thì không dựng. Không có cột *Cách tính*: lượng đã ghi đủ *1 Cái / Chai* hay *1 Cái / thùng*.
  * Mọi cột `hideable: false` để bảng không đẻ thêm thanh công cụ riêng (Tải lại, Cột) lạc lõng trong thẻ chi tiết.
  */
-export function BomLinesTable({ lines, warnedLineNos }: BomLinesTableProps) {
+export function BomLinesTable({ lines, output, warnedLineNos }: BomLinesTableProps) {
   const shape = useMemo(() => {
-    const bases = new Set(lines.map((l) => l.qty_basis_label))
     return {
       hasName: lines.some((l) => l.component_name),
       hasLoss: lines.some((l) => !isBlankDecimal(l.loss_pct)),
       hasPin: lines.some((l) => pinText(l) || sameText(l)),
       hasNote: lines.some((l) => l.note),
-      mixedBasis: bases.size > 1,
-      commonBasis: bases.size === 1 ? [...bases][0] : '',
     }
   }, [lines])
 
@@ -50,14 +50,13 @@ export function BomLinesTable({ lines, warnedLineNos }: BomLinesTableProps) {
       { key: 'component_code', header: 'Mã thành phần', width: 160, hideable: false, wrap: true, cell: (l) => <ComponentCode line={l} /> },
     ]
     if (shape.hasName) cols.push({ key: 'component_name', header: 'Tên', width: 260, hideable: false, wrap: true, cell: (l) => l.component_name || <span>—</span> })
-    cols.push({ key: 'qty', header: 'Lượng', width: 120, align: 'right', hideable: false, cell: (l) => <BomDecimalCell value={l.qty} suffix={l.unit_name} /> })
-    if (shape.mixedBasis) cols.push({ key: 'qty_basis', header: 'Cách tính', width: 160, hideable: false, cell: (l) => l.qty_basis_label })
+    cols.push({ key: 'qty', header: 'Lượng cần', width: 150, align: 'right', hideable: false, cell: (l) => <BomDecimalCell value={l.qty} suffix={describeQtyUnit(l.unit_name, l.qty_basis, output)} /> })
     if (shape.hasLoss) cols.push({ key: 'loss_pct', header: 'Hao hụt %', width: 110, align: 'right', hideable: false, cell: (l) => <BomDecimalCell value={l.loss_pct} /> })
     cols.push({ key: 'supplied_by', header: 'Bên lo', width: 110, hideable: false, cell: (l) => <Supplier line={l} /> })
     if (shape.hasPin) cols.push({ key: 'pin', header: 'Ghim bản / cùng ruột', width: 190, hideable: false, wrap: true, cell: (l) => <PinAndSameAs line={l} /> })
     if (shape.hasNote) cols.push({ key: 'note', header: 'Ghi chú', width: 160, hideable: false, wrap: true, cell: (l) => l.note || <span>—</span> })
     return cols
-  }, [warnedLineNos, shape])
+  }, [warnedLineNos, shape, output])
 
   return (
     <section className="space-y-2">
@@ -65,7 +64,6 @@ export function BomLinesTable({ lines, warnedLineNos }: BomLinesTableProps) {
         <h4 className="text-sm font-semibold">
           Dòng thành phần <span className="font-normal text-muted-foreground tabular-nums">({lines.length})</span>
         </h4>
-        {shape.commonBasis && lines.length > 0 && <p className="text-xs text-muted-foreground">Cách tính chung: {shape.commonBasis}</p>}
       </div>
       <DataTable
         columns={columns}
@@ -74,7 +72,7 @@ export function BomLinesTable({ lines, warnedLineNos }: BomLinesTableProps) {
         idColumn={false}
         emptyMessage="Bản này chưa có dòng nào."
         storageKey="production.bom-lines-v2"
-        mobileCard={(l) => <BomLineCard line={l} warned={warnedLineNos.has(l.line_no)} />}
+        mobileCard={(l) => <BomLineCard line={l} output={output} warned={warnedLineNos.has(l.line_no)} />}
       />
     </section>
   )

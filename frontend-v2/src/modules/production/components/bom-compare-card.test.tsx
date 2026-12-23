@@ -17,7 +17,7 @@ describe('BomCompareCard', () => {
     const [row] = diffBomLines([line({ qty: '0.9' })], [line({ qty: '1' })]).rows
     render(<BomCompareCard row={row} />)
     expect(screen.getByText('Đổi')).toBeInTheDocument()
-    expect(screen.getByText('Lượng')).toBeInTheDocument()
+    expect(screen.getByText('Lượng cần')).toBeInTheDocument()
     expect(screen.getByText('0,9')).toHaveClass('line-through')
     expect(screen.queryByText('Cách tính')).toBeNull()
   })

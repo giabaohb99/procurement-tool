@@ -84,7 +84,7 @@ describe('ProductHistoryTimeline', () => {
     expect(screen.queryByText('Không đủ quyền xem')).toBeNull()
     fireEvent.click(screen.getByText('Xem 1 ô đổi'))
     expect(screen.getByText('Không đủ quyền xem')).toBeTruthy()
-    expect(screen.getByText(/Dòng định mức #45 · Lượng/)).toBeTruthy()
+    expect(screen.getByText(/Dòng định mức #45 · Lượng cần/)).toBeTruthy()
   })
 
   it('shows the truncated notice and the audit link only with audit.read', () => {

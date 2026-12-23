@@ -7,7 +7,7 @@ import { cn } from '@/shared/utils/cn'
 import type { BomDraftLine } from '../utils/bom-draft'
 import { BomLineCell, type BomLineCellContext, type BomLineField } from './bom-line-cell'
 
-/** Ô dài (chọn mã, mô tả, ghi chú...) chiếm cả hàng ở điện thoại; ô ngắn (lượng, đơn vị, tỷ trọng, hao hụt) xếp hai cột cho hộp đỡ dài; Cách tính (nhãn dài) xuống cuối nhóm Lượng. */
+/** Ô dài (chọn mã, mô tả, ghi chú...) chiếm cả hàng ở điện thoại; ô ngắn (lượng, đơn vị, tỷ trọng, hao hụt) xếp hai cột cho hộp đỡ dài; Cách tính (nhãn dài) xuống cuối nhóm Lượng cần. */
 const WIDE_ON_MOBILE: ReadonlySet<BomLineField> = new Set<BomLineField>(['role', 'component', 'text', 'pin', 'same_as', 'supplied', 'note', 'basis'])
 
 const GROUPS: Array<{ title: string; fields: Array<{ field: BomLineField; label: string }> }> = [
@@ -15,8 +15,8 @@ const GROUPS: Array<{ title: string; fields: Array<{ field: BomLineField; label:
     { field: 'role', label: 'Vai' }, { field: 'component', label: 'Mã thành phần' }, { field: 'text', label: 'Mô tả (khi chưa có mã)' },
     { field: 'pin', label: 'Ghim bản' }, { field: 'same_as', label: 'Mã cùng ruột' },
   ] },
-  { title: 'Lượng', fields: [
-    { field: 'qty', label: 'Lượng' }, { field: 'basis', label: 'Cách tính' }, { field: 'unit', label: 'Đơn vị' },
+  { title: 'Lượng cần', fields: [
+    { field: 'qty', label: 'Lượng cần' }, { field: 'unit', label: 'Đơn vị' }, { field: 'basis', label: 'Cách tính' },
     { field: 'density', label: 'Tỷ trọng' }, { field: 'loss', label: 'Hao hụt %' },
   ] },
   { title: 'Khác', fields: [{ field: 'supplied', label: 'Bên lo' }, { field: 'note', label: 'Ghi chú' }] },

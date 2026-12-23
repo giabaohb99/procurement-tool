@@ -37,7 +37,7 @@ export function buildWhereUsedColumns({ canPush, onPush }: ColumnOptions): DataT
     { key: 'status', header: 'Trạng thái', width: 115, cell: (r) => <BomStatusBadge status={r.status} label={r.status_label} /> },
     { key: 'is_default', header: 'Bản mặc định', width: 130, defaultHidden: true, cell: (r) => (r.is_default ? <Badge variant="secondary">Mặc định</Badge> : '') },
     { key: 'line_role', header: 'Vai trong định mức', width: 170, wrap: true, cell: (r) => r.line_role_label },
-    { key: 'qty', header: 'Lượng', width: 100, align: 'right', cell: (r) => formatDecimal(r.qty) ?? <span className="text-muted-foreground">—</span> },
+    { key: 'qty', header: 'Lượng cần', width: 100, align: 'right', cell: (r) => formatDecimal(r.qty) ?? <span className="text-muted-foreground">—</span> },
     { key: 'unit_name', header: 'Đơn vị', width: 85, cell: (r) => r.unit_name ?? '' },
     { key: 'qty_basis', header: 'Tính lượng theo', width: 160, defaultHidden: true, cell: whereUsedBasis },
     { key: 'supplied_by', header: 'Bên cấp vật tư', width: 135, defaultHidden: true, cell: whereUsedSupplier },

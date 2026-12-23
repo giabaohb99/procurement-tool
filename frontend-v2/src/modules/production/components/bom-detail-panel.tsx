@@ -42,6 +42,7 @@ function Body({ bom, mode, onEdit, externalTiming }: { bom: BomDetail; mode: 'ta
     () => new Set(bom.warnings.flatMap((w) => (typeof w.line_no === 'number' ? [w.line_no] : []))),
     [bom.warnings],
   )
+  const output = useMemo(() => ({ baseQty: bom.base_qty, baseUnitName: bom.base_unit_name }), [bom.base_qty, bom.base_unit_name])
   const warningItems = bom.warnings.map((w, i) => ({
     key: `${w.code}-${i}`,
     text: w.line_no ? `Dòng ${w.line_no}: ${w.message}` : w.message,
@@ -82,7 +83,7 @@ function Body({ bom, mode, onEdit, externalTiming }: { bom: BomDetail; mode: 'ta
           {timing && <FormulaViewNotice />}
         </div>
         <div id={inTab ? undefined : 'bom-sec-lines'}>
-          <BomLinesTable lines={bom.lines} warnedLineNos={warnedLineNos} />
+          <BomLinesTable lines={bom.lines} output={output} warnedLineNos={warnedLineNos} />
         </div>
       </section>
 

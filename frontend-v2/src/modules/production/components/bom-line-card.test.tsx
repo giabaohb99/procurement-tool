@@ -10,20 +10,19 @@ const line = (patch: Partial<BomLine> = {}): BomLine =>
   ({
     id: 1, bom_id: 9, line_no: 2, line_role: Number(BOM_LINE_ROLE[0]?.value ?? 1), line_role_label: 'Nguyên liệu', component_id: 44,
     component_code: 'NL-01', component_name: 'Dầu nền', component_text: '', component_bom_id: null, qty: '12.5', qty_basis: 2,
-    qty_basis_label: 'Theo lô', unit_id: 3, unit_name: 'Kg', density: null, loss_pct: '2', supplied_by: 1, supplied_by_label: 'Bên mình',
+    qty_basis_label: 'Theo một thùng', unit_id: 3, unit_name: 'Kg', density: null, loss_pct: '2', supplied_by: 1, supplied_by_label: 'Bên mình',
     same_as_product_id: null, note: '', ...patch,
   }) as unknown as BomLine
 
-const renderCard = (l: BomLine, warned = false) => render(<MemoryRouter><BomLineCard line={l} warned={warned} /></MemoryRouter>)
+const renderCard = (l: BomLine, warned = false) => render(<MemoryRouter><BomLineCard line={l} output={{ baseQty: 1, baseUnitName: 'Chai' }} warned={warned} /></MemoryRouter>)
 
 describe('BomLineCard', () => {
-  it('hiện vai, lượng kèm đơn vị, mã, tên, cách tính, bên lo và hao hụt', () => {
+  it('hiện vai, lượng kèm đơn vị, mã, tên và hao hụt', () => {
     renderCard(line())
     expect(screen.getByText('Nguyên liệu')).toBeInTheDocument()
-    expect(screen.getByText('12,5 Kg')).toBeInTheDocument()
+    expect(screen.getByText('12,5 Kg / thùng')).toBeInTheDocument()
     expect(screen.getByText('NL-01')).toBeInTheDocument()
     expect(screen.getByText('Dầu nền')).toBeInTheDocument()
-    expect(screen.getByText('Theo lô')).toBeInTheDocument()
     expect(screen.getByText('Hao hụt')).toBeInTheDocument()
   })
 
@@ -43,9 +42,9 @@ describe('BomLineCard', () => {
     expect(screen.getByLabelText('Dòng 2 có cảnh báo')).toBeInTheDocument()
   })
 
-  it('cách tính thông thường và bên mình không vẽ chip; bên lo khác thì nổi lên', () => {
+  it('lượng tính theo đơn vị đầu ra ghi tên đơn vị đó; bên mình không vẽ chip; bên lo khác thì nổi lên', () => {
     const { unmount } = renderCard(line({ qty_basis: 1, qty_basis_label: 'Theo đơn vị đầu ra', loss_pct: null as never }))
-    expect(screen.queryByText('Theo đơn vị đầu ra')).toBeNull()
+    expect(screen.getByText('12,5 Kg / Chai')).toBeInTheDocument()
     expect(screen.queryByText('Bên lo')).toBeNull()
     expect(screen.queryByText('Bên mình')).toBeNull()
     unmount()

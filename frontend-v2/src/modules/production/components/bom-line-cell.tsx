@@ -5,6 +5,7 @@ import { Input } from '@/shared/ui/input'
 import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
 import type { Product } from '../types/product'
 import type { BomDraftLine } from '../utils/bom-draft'
+import { describeQtyUnit, type BomOutputBase } from '../utils/bom-qty-meaning'
 import { DECIMAL_PLACES } from '../utils/decimal-text'
 import { BomComponentPicker } from './bom-component-picker'
 import { BomOptionSelect } from './bom-option-select'
@@ -21,6 +22,8 @@ export interface BomLineCellContext {
   disabled: boolean
   unitOptions: SearchSelectOption[]
   canUnits: boolean
+  /** Lượng gốc + đơn vị gốc đang chọn ở đầu phiếu, để dưới ô lượng ghi *Cái / Chai*. */
+  output: BomOutputBase
   onChange: (uid: string, patch: Partial<BomDraftLine>) => void
   /** Ô số báo đang chứa chữ sai hay không; khóa dạng `<uid>:<ô>` (xem `DecimalTextInput.onInvalidChange`). */
   onInvalid: (key: string, invalid: boolean) => void
@@ -77,7 +80,7 @@ function BomLineCellBase({ line, field, ctx, eager }: BomLineCellProps) {
       )
     case 'component':
       return (
-        <BomLazyCell eager={eager} ariaLabel="Mã thành phần" text={line.component_code ? `${line.component_code} · ${line.component_name}` : ''} placeholder="Chọn mã…">
+        <BomLazyCell eager={eager} ariaLabel="Mã thành phần" text={line.component_code ? `${line.component_code} · ${line.component_name}` : ''} placeholder={line.component_text ? `Chưa có mã: ${line.component_text}` : 'Chọn mã…'}>
           <BomComponentPicker
             ariaLabel="Mã thành phần"
             value={line.component_id}
@@ -107,7 +110,12 @@ function BomLineCellBase({ line, field, ctx, eager }: BomLineCellProps) {
       )
     case 'qty': {
       const processorBlank = line.supplied_by === BOM_SUPPLIER_CODE.PROCESSOR && line.component_id === null
-      return <DecimalTextInput aria-label="Lượng" onInvalidChange={(b) => ctx.onInvalid(`${uid}:qty`, b)} value={line.qty} maxDecimals={DECIMAL_PLACES.qty} disabled={disabled} placeholder={processorBlank ? 'Nơi gia công tự tính' : ''} className="h-8 text-right" onChange={(v) => onChange(uid, { qty: v })} />
+      return (
+        <div>
+          <DecimalTextInput aria-label="Lượng cần" onInvalidChange={(b) => ctx.onInvalid(`${uid}:qty`, b)} value={line.qty} maxDecimals={DECIMAL_PLACES.qty} disabled={disabled} placeholder={processorBlank ? 'Nơi gia công tự tính' : ''} className="h-8 text-right" onChange={(v) => onChange(uid, { qty: v })} />
+          {(line.qty !== null || line.unit_name) && <span className="mt-0.5 block text-right text-[11px] leading-tight text-muted-foreground [overflow-wrap:anywhere]">{describeQtyUnit(line.unit_name, line.qty_basis, ctx.output)}</span>}
+        </div>
+      )
     }
     case 'basis':
       return (

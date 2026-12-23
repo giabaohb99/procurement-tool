@@ -33,7 +33,7 @@ export function BomWhereUsedCard({ row, canPush, onPush }: BomWhereUsedCardProps
       </div>
       <p className="line-clamp-2 break-words text-[15px] font-semibold leading-snug">{row.product_name}</p>
       <div className="flex flex-wrap gap-1.5">
-        {qty && <BomCardChip label="Lượng">{`${qty}${row.unit_name ? ` ${row.unit_name}` : ''}`}</BomCardChip>}
+        {qty && <BomCardChip label="Lượng cần">{`${qty}${row.unit_name ? ` ${row.unit_name}` : ''}`}</BomCardChip>}
         {row.line_role_label && <BomCardChip>{row.line_role_label}</BomCardChip>}
         <BomCardChip>{whereUsedBasis(row)}</BomCardChip>
         {whereUsedSupplier(row) && <BomCardChip label="Bên cấp">{whereUsedSupplier(row)}</BomCardChip>}

@@ -23,7 +23,7 @@ describe('describeHistoryChange', () => {
   it('formats a numeric field with formatDecimal and names the row and field', () => {
     const d = describeHistoryChange(change({}))
     expect(d.where).toBe('Dòng định mức #45')
-    expect(d.field).toBe('Lượng')
+    expect(d.field).toBe('Lượng cần')
     expect([d.before, d.after]).toEqual(['1,5', '2'])
     expect(d.maskNote).toBeNull()
   })
@@ -80,7 +80,7 @@ describe('describeHistoryChange', () => {
     expect(d.pairs).toEqual([
       { label: 'Vai', value: 'Nhãn' },
       { label: 'Tên thành phần', value: 'đã che' },
-      { label: 'Lượng', value: 'đã che' },
+      { label: 'Lượng cần', value: 'đã che' },
     ])
     expect(d.maskNote).toBe('Không đủ quyền xem')
     expect(JSON.stringify(d)).not.toContain('***')

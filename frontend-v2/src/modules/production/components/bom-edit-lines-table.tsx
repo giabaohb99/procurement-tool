@@ -48,7 +48,7 @@ export function BomEditLinesTable(props: BomEditLinesProps) {
     <LinesTable
       columns={BOM_EDIT_COLUMNS}
       rows={lines}
-      storageKey="production.bom-edit-lines"
+      storageKey="production.bom-edit-lines-v2"
       rowKey={(l) => l.uid}
       defaultCompact
       title={`Dòng thành phần (${positions.size}/200)`}

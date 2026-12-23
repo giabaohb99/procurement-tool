@@ -158,7 +158,7 @@ TREE = {
 <tr><td><strong>Mã thành phần</strong></td><td>Ô chọn có tìm kiếm: gõ mã hoặc tên rồi chọn trong danh sách; tìm tại máy chủ trên mọi loại mã.</td></tr>
 <tr><td><strong>Mô tả (khi chưa có mã)</strong></td><td>Dòng chưa có mã thì ghi chữ mô tả. Mỗi dòng phải có mã thành phần <em>hoặc</em> mô tả.</td></tr>
 <tr><td><strong>Ghim bản</strong>, <strong>Mã cùng ruột</strong></td><td>Ghim đúng một bản định mức của bán thành phẩm; hoặc báo dòng này cùng ruột với mã khác.</td></tr>
-<tr><td><strong>Lượng</strong>, <strong>Cách tính</strong>, <strong>Đơn vị</strong></td><td>Lượng phải lớn hơn 0 (riêng dòng không mã do nơi gia công lo thì được để trống). Cách tính: theo đơn vị đầu ra, theo một thùng hay theo một hộp.</td></tr>
+<tr><td><strong>Lượng cần</strong>, <strong>Đơn vị</strong>, <strong>Cách tính</strong></td><td>Lượng cần là số lượng thành phần này để làm ra một đơn vị thành phẩm. Dưới ô có ghi rõ tính cho cái gì: 1 với dòng chữ <em>Cái / Chai</em> nghĩa là mỗi chai cần 1 cái; <em>Cái / thùng</em> nghĩa là cả thùng mới cần 1 cái. Lượng gốc của bản khác 1 thì ghi kèm, ví dụ <em>Kg / 100 Kg</em>. Lượng cần phải lớn hơn 0 (riêng dòng không mã do nơi gia công lo thì được để trống). Cách tính: theo đơn vị đầu ra, theo một thùng hay theo một hộp.</td></tr>
 <tr><td><strong>Hao hụt %</strong>, <strong>Tỷ trọng</strong></td><td>Hao hụt tối đa 100%. Tỷ trọng lớn hơn 0, dùng để đổi giữa thể tích và khối lượng.</td></tr>
 <tr><td><strong>Bên lo</strong>, <strong>Ghi chú</strong></td><td>Ai chuẩn bị thành phần này; ghi chú của dòng.</td></tr>
 </tbody>
@@ -192,7 +192,7 @@ TREE = {
             "icon": "hash",
             "summary": "Ô số nhận cả dấu phẩy lẫn dấu chấm; 2,5 và 2.5 đều là hai rưỡi, 1.000 là một chứ không phải một nghìn",
             "content": f"""<h2>Gõ số trong bảng định mức: dấu chấm và dấu phẩy</h2>
-<p>Các ô số của định mức (<strong>Lượng</strong>, <strong>Tỷ trọng</strong>, <strong>Hao hụt %</strong>, <strong>Lượng gốc</strong>) khác ô tiền: <strong>dấu chấm ở đây là dấu thập phân</strong>, vì hay cần gõ lượng lẻ như 0,25 Kg.</p>
+<p>Các ô số của định mức (<strong>Lượng cần</strong>, <strong>Tỷ trọng</strong>, <strong>Hao hụt %</strong>, <strong>Lượng gốc</strong>) khác ô tiền: <strong>dấu chấm ở đây là dấu thập phân</strong>, vì hay cần gõ lượng lẻ như 0,25 Kg.</p>
 <table>
 <thead><tr><th>Bạn gõ</th><th>Hệ thống hiểu</th></tr></thead>
 <tbody>
@@ -207,7 +207,7 @@ TREE = {
 <ul>
 <li>Gõ <strong>1000</strong>, không chấm, khi muốn một nghìn.</li>
 <li>Thấy dòng nhắc vàng khi vừa gõ kiểu <code>1.000</code> thì sửa lại ngay.</li>
-<li>Số lẻ có trần theo cột: <strong>Lượng</strong> tối đa 6 chữ số lẻ, <strong>Tỷ trọng</strong> và <strong>Lượng gốc</strong> 4, <strong>Hao hụt %</strong> 2. Gõ quá thì ô báo đỏ và nút <strong>Lưu</strong> tắt, bấm <strong>Đến ô sai</strong> trên thanh lưu để nhảy tới.</li>
+<li>Số lẻ có trần theo cột: <strong>Lượng cần</strong> tối đa 6 chữ số lẻ, <strong>Tỷ trọng</strong> và <strong>Lượng gốc</strong> 4, <strong>Hao hụt %</strong> 2. Gõ quá thì ô báo đỏ và nút <strong>Lưu</strong> tắt, bấm <strong>Đến ô sai</strong> trên thanh lưu để nhảy tới.</li>
 </ul>
 <p>Số ở bảng, thẻ và lịch sử hiển thị kiểu Việt Nam (dấu phẩy thập phân). Bài lập bản: {ref(LAP_BAN, "Lập bản định mức mới và sửa bản nháp")}.</p>""",
         },
@@ -281,7 +281,7 @@ TREE = {
 <p>Tab <strong>không tải trước</strong>: chỉ khi bạn mở tab mới tra, vì mỗi lượt tra được tính là xem công thức ({ref(AI_XEM, "bài ghi lượt xem")}).</p>
 
 <h2>Đọc bảng</h2>
-<p>Mỗi dòng là một bản định mức có chứa mã: <strong>Mã sản phẩm</strong> và <strong>Tên sản phẩm</strong> (mã thành phẩm hay bán thành phẩm dùng vật tư này), <strong>Mã định mức</strong> (bấm để mở bản), <strong>Trạng thái</strong>, <strong>Vai trong định mức</strong>, <strong>Lượng</strong>, <strong>Đơn vị</strong>, <strong>Làm tại</strong>. Nút <strong>Cột</strong> bật thêm <strong>Phiên bản</strong>, <strong>Bản mặc định</strong>, <strong>Tính lượng theo</strong>, <strong>Bên cấp vật tư</strong>.</p>
+<p>Mỗi dòng là một bản định mức có chứa mã: <strong>Mã sản phẩm</strong> và <strong>Tên sản phẩm</strong> (mã thành phẩm hay bán thành phẩm dùng vật tư này), <strong>Mã định mức</strong> (bấm để mở bản), <strong>Trạng thái</strong>, <strong>Vai trong định mức</strong>, <strong>Lượng cần</strong>, <strong>Đơn vị</strong>, <strong>Làm tại</strong>. Nút <strong>Cột</strong> bật thêm <strong>Phiên bản</strong>, <strong>Bản mặc định</strong>, <strong>Tính lượng theo</strong>, <strong>Bên cấp vật tư</strong>.</p>
 <ul>
 <li>Mặc định chỉ hiện <strong>bản đang hiệu lực</strong>: bỏ tick <strong>Chỉ bản đang hiệu lực</strong> để thấy cả bản nháp và bản cũ.</li>
 <li>Tick <strong>Chỉ bản mặc định</strong> để chỉ giữ bản mà hệ thống chọn khi cần công thức; ô <strong>Làm tại: tất cả</strong> lọc theo nơi làm.</li>

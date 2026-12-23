@@ -1,5 +1,6 @@
 import type { BomPrintData } from '../types/bom-print'
 import { explodeRoleLabels, supplierLabel } from '../utils/bom-explode-rows'
+import { describeQtyUnit } from '../utils/bom-qty-meaning'
 import { formatDecimal } from '../utils/decimal-format'
 
 const TH = 'border border-slate-500 bg-slate-100 px-1.5 py-1 text-left font-semibold'
@@ -31,7 +32,8 @@ export function BomPrintTable({ data, showLoss }: { data: BomPrintData; showLoss
       </table>
     )
   }
-  const heads = ['STT', 'Vai', 'Mã thành phần', 'Thành phần', 'Lượng', 'Đơn vị', ...(showLoss ? ['Hao hụt %'] : []), 'Bên lo', 'Ghi chú']
+  const heads = ['STT', 'Vai', 'Mã thành phần', 'Thành phần', 'Lượng cần', 'Đơn vị', ...(showLoss ? ['Hao hụt %'] : []), 'Bên lo', 'Ghi chú']
+  const output = { baseQty: data.bom.base_qty, baseUnitName: data.bom.base_unit_name }
   const sorted = [...data.lines].sort((a, b) => a.line_no - b.line_no)
   return (
     <table className={TABLE}>
@@ -44,7 +46,7 @@ export function BomPrintTable({ data, showLoss }: { data: BomPrintData; showLoss
             <td className={TD}>{l.component_code ? <span className="font-mono">{l.component_code}</span> : <i>Chưa có mã</i>}</td>
             <td className={TD}>{l.component_name || l.component_text}</td>
             <td className={`${TD} ${NUM}`}>{formatDecimal(l.qty) ?? ''}</td>
-            <td className={TD}>{l.unit_name}</td>
+            <td className={TD}>{l.qty === null ? l.unit_name : describeQtyUnit(l.unit_name, l.qty_basis, output)}</td>
             {showLoss && <td className={`${TD} ${NUM}`}>{formatDecimal(l.loss_pct) ?? ''}</td>}
             <td className={TD}>{l.supplied_by_label}</td>
             <td className={TD}>{l.note}</td>

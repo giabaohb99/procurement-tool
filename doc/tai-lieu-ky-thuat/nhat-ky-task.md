@@ -1204,6 +1204,16 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-874-luong-can-ro-nghia | Sản xuất: lượng của dòng định mức ghi rõ tính cho cái gì
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Cột lượng của dòng định mức đổi tên thành lượng cần và ghi rõ dưới mỗi ô là tính cho một chai, cho một thùng hay cho lượng gốc của bản. Ô đơn vị và ô cách tính được đưa sát bên lượng để đọc liền một mạch. Bảng xem, thẻ trên điện thoại và phiếu in một tầng cũng ghi theo cùng kiểu.
+
+Mã nguồn: bom-qty-meaning.ts, bom-line-columns.ts, bom-line-cell.tsx, bom-lines-table.tsx, bom-line-card.tsx, bom-print-table.tsx, line_rules.py.
+
 ## duoc-CR-873-dung-trong-san-pham | Sản xuất: tab Dùng trong sản phẩm tự giải thích khi trống
 - status: xong
 - date: 2026-12-23

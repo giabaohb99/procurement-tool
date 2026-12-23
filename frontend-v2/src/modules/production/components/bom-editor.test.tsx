@@ -60,7 +60,7 @@ function setup(bom: BomDetail = makeBom(), reload = vi.fn(() => Promise.resolve<
   return { router, reload, view }
 }
 
-const qtyInputs = () => screen.getAllByLabelText('Lượng') as HTMLInputElement[]
+const qtyInputs = () => screen.getAllByLabelText('Lượng cần') as HTMLInputElement[]
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } })
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
 
@@ -73,6 +73,15 @@ beforeEach(() => {
 })
 
 describe('BomEditor saving', () => {
+  it('ghi lượng cần tính cho cái gì: đơn vị gốc, thùng, và lượng gốc khác 1', () => {
+    setup(makeBom([line(1), line(2, { qty_basis: 2 })]))
+    expect(screen.getByText('kg / kg')).toBeInTheDocument()
+    expect(screen.getByText('kg / thùng')).toBeInTheDocument()
+    type(screen.getByLabelText('Lượng gốc'), '100')
+    expect(screen.getByText('kg / 100 kg')).toBeInTheDocument()
+    expect(screen.getByText('kg / thùng')).toBeInTheDocument()
+  })
+
   it('lines only: no PATCH, one PUT with the opening signature and exactly 14 keys per line', async () => {
     state.saveLines.mockResolvedValue(makeBom([line(1, { qty: 0.75 }), line(2)], { lines_signature: 'sig2' }))
     setup()
@@ -354,10 +363,10 @@ describe('BomEditor on mobile (390)', () => {
   it('renders one card per line instead of the table, and a card opens the line dialog', () => {
     state.mobile = true
     setup()
-    expect(screen.queryAllByLabelText('Lượng')).toHaveLength(0)
+    expect(screen.queryAllByLabelText('Lượng cần')).toHaveLength(0)
     fireEvent.click(screen.getByText(/NL-1 · Nguyên liệu 1/))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getAllByLabelText('Lượng').length).toBeGreaterThan(0)
+    expect(screen.getAllByLabelText('Lượng cần').length).toBeGreaterThan(0)
   })
 })
 

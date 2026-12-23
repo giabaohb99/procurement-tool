@@ -15,7 +15,7 @@ export type DiffKind = 'added' | 'removed' | 'changed' | 'same'
 export type ChangedField = 'qty' | 'qty_basis' | 'unit' | 'density' | 'loss_pct' | 'supplied_by' | 'pin' | 'same_as' | 'note'
 
 export const CHANGED_FIELD_LABEL: Readonly<Record<ChangedField, string>> = {
-  qty: 'Lượng',
+  qty: 'Lượng cần',
   qty_basis: 'Cách tính',
   unit: 'Đơn vị',
   density: 'Tỷ trọng',

@@ -3,6 +3,7 @@ import { Plus, TriangleAlert } from 'lucide-react'
 import { BOM_LINE_ROLE, BOM_SUPPLIER } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/utils/cn'
+import { describeQtyUnit } from '../utils/bom-qty-meaning'
 import type { BomEditLinesProps } from './bom-edit-lines-table'
 
 function label(options: readonly { value: string; label: string }[], value: number): string {
@@ -38,7 +39,7 @@ export function BomLineCardList({ lines, positions, issues, ctx, onOpen, onAdd, 
                 {errors && <TriangleAlert className="size-3.5 text-destructive" aria-label="Dòng có lỗi" />}
                 {positions.get(l.uid) ? `${positions.get(l.uid)}. ` : ''}{label(BOM_LINE_ROLE, l.line_role)}
               </span>
-              <span className="tabular-nums">{l.qty === null ? '—' : l.qty.replace('.', ',')}</span>
+              <span className="text-right tabular-nums">{l.qty === null ? '—' : `${l.qty.replace('.', ',')} ${describeQtyUnit(l.unit_name, l.qty_basis, ctx.output)}`}</span>
             </span>
             <span className="mt-0.5 block break-words">
               {l.component_code ? `${l.component_code} · ${l.component_name}` : l.component_text || <span className="italic text-muted-foreground">chưa chọn mã</span>}
