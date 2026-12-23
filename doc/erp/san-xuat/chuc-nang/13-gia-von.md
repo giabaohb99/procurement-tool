@@ -87,6 +87,8 @@ tế); mỗi đơn giữ cả ba và hai cột chênh lệch (duyệt − tạm,
 
 ### 3.2 Cấu trúc giá
 
+**Đã làm (duoc-CR-876, 23/12/2026):** mục **Giá thành** ở trang bản định mức cộng bao bì vật tư, ruột nguyên liệu và phí gia công cho 1 đơn vị thành phẩm, chưa VAT, theo báo giá hoặc giá mua gần nhất. Đây là số ước tính theo định mức, **chưa phải** giá vốn từng đơn: chưa dùng giá lô xuất kho, vận chuyển, chi phí nhập khẩu, và chưa theo luật giá cao nhất của 3 lần mua của bảng giá Kinh doanh. Chi tiết: [`19`](19-huong-dan-san-pham-man-hinh-p9.md) mục 4.
+
 ```
 Giá BTP (ruột, theo lít / kg)
   = nguyên liệu cấu thành + phí phối + phụ gia + hao hụt NL khi phối (chờ chốt) + vận chuyển (chưa chốt) + chi phí khác

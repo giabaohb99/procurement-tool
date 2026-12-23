@@ -237,6 +237,8 @@ NO_TARGET = {
     "product_supplier_code.PairApprove",
     #  duoc-CR-814: bộ dòng chỉ bọc danh sách (tối đa 200 ở schema); yêu cầu bung chỉ mang số (lượng, số tầng, id thương hiệu).
     "bom.BomLinesSave",
+    #  duoc-CR-876: phí gia công chỉ mang loại phí và số tiền, không có cột chữ.
+    "bom.BomFeeItem", "bom.BomFeesSave",
     "bom.BomExplodeRequest",
     #  duoc-CR-812: bộ bên / phạm vi chỉ bọc danh sách (tối đa 50 / 200 ở schema); gắn tên cho mã chỉ mang id (tối đa 500).
     "legal_name.PartiesSet",
