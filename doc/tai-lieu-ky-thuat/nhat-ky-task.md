@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-cong-cu-ai-kho-thiet-ke | Kho: thiết kế bốn công cụ Kho cho Trợ lý web và cổng MCP
+- status: dang-lam
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Viết thiết kế bốn công cụ Kho cho Trợ lý web và cổng MCP: tra seri, chi tiết một mã (có lô, hạn dùng, seri, phiếu vào ra), lập phiếu kho Nháp (nhập khác, xuất, chuyển, điều chỉnh kiểm kê) và duyệt phiếu kho qua **propose_approval**. Thiết kế làm rõ duyệt chặng khác xác nhận phiếu; đề xuất đợt này người thứ hai chưa xác nhận hay hủy phiếu qua Trợ lý. Có bảng mọi chỗ phải khai, bài kiểm và bốn câu hỏi chờ A1. Chưa lập trình; chờ Agent 4 rà với mã nguồn.
+Mã nguồn: `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md`
+Kiểm: kiem_tai_lieu không thêm lỗi mới.
+
+---
 ## QUY-DOI-ANH2-2312 | bao-CR-810 kho: chụp lại hai ảnh nhận hàng theo quy cách với câu mới
 - status: xong
 - date: 2026-12-22

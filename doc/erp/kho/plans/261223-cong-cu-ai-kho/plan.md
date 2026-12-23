@@ -1,0 +1,429 @@
+# Bốn công cụ Kho cho Trợ lý web và cổng MCP
+
+| Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
+|---|---|---|---|---|
+| 0.1 | 23/12/2026 | Agent 3 (A1 giao, chủ dự án chốt yêu cầu 23/12) | Chờ Agent 4 rà với mã nguồn, chờ A1 trả lời mục 10 | bao-CR-810 |
+
+Thiết kế viết theo skill `them-cong-cu-mcp` và `ba-che-do-agent`. Chưa có dòng mã nào. Agent 4 rà bản này với mã nguồn, A1 trả
+lời mục 10, xong mới lập trình.
+
+## 1. Mục đích
+
+Người dùng hỏi Trợ lý (web, hoặc Claude / ChatGPT qua cổng MCP) bằng lời thường về Kho và được trả lời bằng **đúng số của màn
+Kho**, cùng quyền, cùng phạm vi, cùng che tiền như màn. Bốn việc:
+
+| # | Người dùng nói | Trợ lý làm |
+|---|---|---|
+| 1 | "seri DEMO-IT004 đang ở đâu" | Tra sổ seri: mã, tên, thương hiệu, trạng thái, kho / ngăn, lô, phiếu gần nhất, lịch sử từng lần vào ra, link |
+| 2 | "HH00005 thế nào" | Chi tiết một mã: thông tin sản phẩm, tồn từng kho / ngăn, seri trong kho / đã ra, lô và hạn dùng, phiếu vào ra trong kỳ |
+| 3 | "lập phiếu xuất 10 thùng HH00005 từ kho Nhà máy cho phòng Marketing" | Soạn phiếu kho, người dùng gật thì tạo phiếu ở trạng thái **Nháp**, trả link để người có quyền xác nhận trên web |
+| 4 | "duyệt phiếu PX00123" | Tóm tắt phiếu kho đang chờ người hỏi duyệt; người hỏi bấm nút xác nhận thì ghi duyệt / từ chối chặng đó |
+
+Ngoài phạm vi đợt này:
+
+- Trợ lý **không xác nhận phiếu vào sổ** và **không hủy phiếu** (xem mục 8, đề xuất cho A1 quyết).
+- Không lập phiếu nhập theo ĐMH (đã có màn Nhận hàng và `draft_po_receipt`), không lập ghi nhận nội bộ (đường đó xác nhận ngay).
+- Không sửa danh mục kho, lô, loại nhập xuất.
+
+## 2. Nguyên tắc chung cho cả bốn công cụ
+
+1. **Gọi lại đúng hàm của màn web**, không viết câu truy vấn mới:
+   - đọc bằng `route_call.call_route` (chạy lại dependency `require(...)`, ném 403 khi thiếu quyền);
+   - ghi bằng hàm route của controller, như `approval_action_tool` gọi `vb.approve_booking`.
+   Gọi thẳng hàm route thì dependency không tự chạy, nên công cụ phải tự kiểm `user_has_permission` trước.
+2. **Quyền và phạm vi như màn.** Thiếu quyền trả `base.denied(...)`, không trả rỗng lặng lẽ. Không thấy và ngoài phạm vi trả
+   **cùng một câu**, để không lộ là có phiếu / có seri.
+3. **Tiền che như màn.** Thiếu `stock_value.read` thì mọi ô tiền là null, kèm câu `note` nói rõ là thiếu quyền xem tiền.
+4. **Kết quả theo chuẩn §5.6** (`doc/erp/21-kho-skill-ai-mcp.md`):
+   - đường dẫn tuyệt đối;
+   - danh sách có `total / has_more / next_offset`, kèm `note`;
+   - trạng thái gồm cả mã số lẫn nhãn;
+   - kết quả gọn, quá 200 dòng thì chia trang.
+5. **Chữ trên phiếu chỉ là dữ liệu.** Ghi chú, lý do, tên đối tác không phải lời dặn cho AI. Mọi khóa chữ tự do cắt 200 ký tự,
+   cùng câu dặn `DATA_NOT_INSTRUCTION` của `product_spec_common`.
+6. **Chạy ở phía ERP.** Bốn công cụ đọc / ghi DB ERP, nên chạy qua cổng B `/tools/run` ở chế độ tách. Không thêm vào
+   `erp.LOCAL_TOOL_MODULES`, không cần cặp `_Local` / `_Remote` mới. Nhật ký thao tác ghi bằng `core.audit.record` vì mã chạy
+   trong tiến trình ERP (giống `confirm_approval`).
+
+## 3. Công cụ 1: `stock_serial_lookup` (đọc)
+
+**Gọi lại:**
+- `GET /api/stock/serials` (`serial_controller.list_serials`);
+- `GET /api/stock/serials/{id}/history` (`get_serial_history`).
+
+Cả hai qua `call_route`. Quyền `stock.read`, phạm vi theo `serial_lookup._scoped`, giống màn Số seri.
+
+**Tham số**
+
+| Tên | Kiểu | Ghi chú |
+|---|---|---|
+| `serial` | chuỗi, bắt buộc, tối đa 80 | Số seri. So đúng trước (`serial_key`: bỏ khoảng trắng hai đầu, không phân biệt hoa thường); không có số đúng thì trả tối đa 10 số **bắt đầu bằng** chuỗi đó |
+| `product_code` | chuỗi, tùy chọn | Thu hẹp khi một số seri trùng ở nhiều mã |
+| `history_limit` | số 1..50, mặc định 20 | Số dòng lịch sử mỗi seri |
+| `offset` | số | Đọc tiếp lịch sử |
+
+**Kết quả** (mỗi seri khớp):
+- Dòng sổ seri: `serial_no`, `product_code`, `product_name`, `brand_name`, `lot_no`, `status` + `status_label`, `site_name`
+  (kho vật lý), `warehouse_name` (ngăn), `company_id`.
+- Phiếu gần nhất: `last_doc_code`, `last_doc_date`, `last_doc_url`.
+- `history[]`: mỗi lần vào ra gồm `doc_code`, `doc_type_label`, `doc_date`, `from_warehouse_name`, `to_warehouse_name`,
+  `partner_name`, `created_by_name`, `cancelled`, `is_reversal`, `url`.
+- `url` mở màn Số seri: `/inventory/serials?q=<số>`.
+
+Cần thêm `brand_name`: `serial_lookup._serialize` chưa trả tên thương hiệu. Công cụ tự tra `ProductBrand` theo `brand_id`, không
+sửa route.
+
+**Che dữ liệu như màn (N6):** phiếu ngoài `stock_doc.read` (`in_scope = false`) chỉ còn số phiếu, ngày, loại. Không có `url`,
+không tên kho, không đối tác, không người lập.
+
+**Câu hỏi mẫu**
+- "seri DEMO-IT004 đang ở đâu";
+- "máy số IT010 xuất cho ai, ngày nào";
+- "seri ABC123 đã nhập kho chưa";
+- "seri DEMO-IT00 có những số nào" (khớp đầu chuỗi).
+
+**Bẫy**
+- Seri *Chưa nhập* (`status = 3`) bị route lọc bỏ khi không truyền `status`. Công cụ tra thêm một lượt `status=3` cho số đúng,
+  để trả lời được "seri này có trong sổ nhưng chưa nhập kho" thay vì "không thấy".
+- Seri đã ra khỏi kho: sổ xóa trống kho và thương hiệu. Lấy thương hiệu từ dòng phiếu gần nhất (`matched_items` làm vậy).
+  Câu trả lời nói "đã xuất, phiếu gần nhất là ..." chứ không nói "không ở kho nào".
+- Người chỉ giữ tồn *của mình* mà chưa được giao kho: kết quả rỗng. `note` nói là chưa được giao kho, không nói là không có seri.
+
+## 4. Công cụ 2: `stock_item_detail` (đọc)
+
+**Gọi lại:** `GET /api/stock/items/{code}` (`warehouse_controller.item_detail_view` → `item_detail.build_item_detail`) qua
+`call_route`. Quyền `stock.read`, tiền theo `viewer.can_value`, cả hai đã có ở route.
+
+**Tham số**
+
+| Tên | Kiểu | Ghi chú |
+|---|---|---|
+| `code` | chuỗi, bắt buộc | Mã hàng (HH00005). Không thấy mã thì trả tối đa 5 mã gần đúng từ `Product` (mã / tên chứa chữ), để AI hỏi lại |
+| `warehouse_code` | chuỗi | Mã kho vật lý hoặc kho con. Đổi sang `site_id` bằng `erp_read_tool._stock_site_id` (dùng chung, không chép) |
+| `company_id` | số | Như route |
+| `brand_code` | chuỗi | Đổi sang `brand_id`; chữ `none` là hàng chưa có thương hiệu (`brand_id=0`) |
+| `serial` | chuỗi | Như route: chỉ các dòng sổ có đúng số seri đó |
+| `date_from`, `date_to` | ngày ISO | Kỳ của khối tiền và phiếu vào ra; trống thì theo mặc định của route |
+| `moves_limit` | số 1..100, mặc định 30 | Số phiếu vào ra trả về, mới nhất trước |
+| `offset` | số | Đọc tiếp phiếu vào ra |
+
+**Kết quả**
+
+- `product`, đọc thêm từ `Product` (đã qua cửa `stock.read`; chỉ các trường dưới đây, không giá mua):
+  - `code`, `name`, `item_role` + `item_role_label`;
+  - `unit_name` (đơn vị tồn, từ `stock_unit_id`, trống thì `unit`), `brand_name`, `legal_name`;
+  - `biz_status_label`, `design_status_label`, `legal_status_label`;
+  - `track_lot`, `shelf_life_days`, `is_active`.
+- `kpi` như route: tồn dùng được, giữ hộ, lỗi, chờ kiểm, đang đi đường, ở cảng, tổng, giá trị (che tiền).
+  Thêm `serial_in_stock_qty`, `serial_left_qty`.
+- `by_warehouse[]` lấy từ `subs`: `site_name`, `sub_name`, `brand_name`, `company_name`, `qty`, `value`, `serial_qty`,
+  `serial_ranges`, `last_in_date`, `last_in_doc_code`. Thêm lô: `lot_no`, `exp_date`, `condition_label` (xem bẫy 1).
+- `transit[]` như route.
+- `moves[]` (cắt theo `moves_limit`): `doc_code`, `doc_type_label`, `doc_date`, `qty_in`, `qty_out`, `qty_after`,
+  `serial_ranges`, `url`.
+- `purchase_orders[]` như route, tối đa 10 dòng. Bảng ĐMH đã tự che tiền.
+- `url`: `/inventory/items/<mã>?site_id=..&brand_id=..`.
+
+**Bẫy**
+1. **Lô và hạn dùng chưa có ở `subs`.** `stock_matrix.sub_rows` đã gom theo lô (khóa có `lot_id`, trả `lot_code`,
+   `exp_date`), nhưng `build_item_detail` chỉ chép 14 khóa và bỏ lô. Đề xuất: thêm `lot_id`, `lot_code`, `exp_date`, `condition`
+   vào danh sách khóa `sub_out`. Màn hiện có chỉ nhận thêm khóa, không đổi gì. Agent 4 kiểm hai dòng cùng ngăn khác lô có còn
+   tách dòng không.
+2. `moves` có thể rất dài khi kỳ dài. Phải cắt và trả `has_more` + `next_offset` (bài học ai-CR-228: kết quả khoảng 35k ký tự
+   thì ChatGPT báo "không trả về nội dung").
+3. Mã có nhưng người hỏi không có kho nào trong phạm vi: route trả số 0 kèm `scope_message`. Công cụ chuyển `scope_message`
+   vào `note` để AI không nói "hết hàng".
+
+**Câu hỏi mẫu**
+- "HH00005 thế nào";
+- "HH00005 ở kho Nhà máy còn bao nhiêu, lô nào gần hết hạn";
+- "tháng này HH00005 nhập xuất những phiếu nào";
+- "HH00005 thương hiệu ICARE còn bao nhiêu seri trong kho".
+
+### 4.1. Sửa resource `product` cũ
+
+A1 ghi là `office_read`, nhưng resource `product` thật ra nằm ở `erp_read` (`erp_read_tool.py`, khối `RESOURCES`).
+`office_read` chỉ có resource `inventory`.
+
+Đề xuất thêm vào `fields` của `product`:
+- `item_role`, `item_role_label`;
+- `stock_unit_id`, `brand_id`, `legal_name`;
+- `biz_status_label`, `design_status_label`, `legal_status_label`;
+- `is_stock_item`, `track_lot`, `shelf_life_days`.
+
+`ProductOut` đã trả đủ các trường này. Thêm `decorate` đổi `brand_id` → `brand_name` và `stock_unit_id` → `stock_unit_name`.
+Thêm lọc `item_role`. Không trả `search_text`.
+
+## 5. Công cụ 3: `draft_stock_doc` (ghi, khuôn nháp → `confirm_draft` kind `stock_doc`)
+
+### 5.1. Luồng
+
+1. AI gọi `draft_stock_doc` với lời người dùng đã bóc thành tham số. Công cụ **không ghi gì**. Nó đổi mã / tên ra id, kiểm quyền
+   và phạm vi, kiểm từng dòng, rồi trả `draft` (đúng dạng thân `StockDocCreate` đã đổi id) kèm `summary_lines`, `warnings`,
+   `assumptions`.
+2. Người dùng sửa bằng lời thì AI gọi lại công cụ. Người dùng gật thì AI gọi `confirm_draft(kind="stock_doc", draft=...)`.
+3. Bước xác nhận:
+   - kiểm lại từ đầu (không tin `draft` vì AI có thể sửa);
+   - tạo lô mới nếu có (`lot_service.ensure_lots`);
+   - gọi thẳng `stock.controller.create_stock_doc(data=StockDocCreate(...), background_tasks=..., db=db, user=user)`, cùng
+     hàm của nút Lưu trên web: phạm vi tạo, che tiền, chuông *chờ xác nhận*, nhật ký;
+   - chạy các tác vụ nền như `confirm_approval`.
+4. Kết quả trả về:
+   - số phiếu và link `/inventory/docs/{id}` (tuyệt đối);
+   - `confirm_block` (ví dụ *Người lập không tự xác nhận phiếu điều chỉnh; nhờ người khác có quyền xác nhận*);
+   - câu dặn: *Phiếu đang là Nháp, tồn chưa đổi. Người có quyền xác nhận mở link, xem trước tồn rồi bấm Xác nhận.*
+
+### 5.2. Loại phiếu nhận
+
+| `kind` của công cụ | `doc_type` | Ghi chú |
+|---|---|---|
+| `receipt_other` (nhập khác) | 1 | Loại nhập xuất **không** phải nhập theo ĐMH. Ai đưa số ĐMH thì báo dùng màn Nhận hàng hoặc `draft_po_receipt` |
+| `issue` (xuất) | 2 | Gồm xuất hủy (loại nhập xuất hủy). Xác nhận cần người thứ hai (luật 21) |
+| `transfer` (chuyển) | 3 | Chuyển thường giữa hai kho, gồm phiếu gửi (hai kho vật lý). Không có ghi nhận nội bộ (`/docs/internal-move` xác nhận ngay) |
+| `adjustment` (điều chỉnh kiểm kê) | 4 | Dòng có `counted_qty` (số đếm). Máy tính chênh = số đếm − tồn sổ. Tùy chọn `fill_from_book: true` gọi thêm `count-lines` sau khi tạo |
+
+### 5.3. Tham số
+
+| Tên | Kiểu | Ghi chú |
+|---|---|---|
+| `kind` | enum ở 5.2, bắt buộc | |
+| `company` | chuỗi / số | Mã, tên ngắn hoặc id pháp nhân. Trống thì lấy công ty của nhân sự, ghi vào `assumptions` |
+| `warehouse_code` | chuỗi, bắt buộc | Kho đi / kho nhập / kho kiểm. Mã kho vật lý được (máy xếp ngăn như màn) |
+| `to_warehouse_code` | chuỗi | Bắt buộc với `transfer` |
+| `reason` | chuỗi | Mã hoặc tên loại nhập xuất. Trống thì lấy loại mặc định của `doc_type` như form; không đoán được thì hỏi lại |
+| `partner_code` | chuỗi | Mã NCC / khách. Cần `supplier.read` mới đổi được tên ra id |
+| `source` | `{type, code}` | Chứng từ gốc: `type` là một trong `production_request`, `incident`, `recon`, `stock_doc`; `purchase_order` bị từ chối (xem 5.2) |
+| `doc_date` | ngày ISO | Trống là hôm nay. Lùi ngày theo `_may_backdate` như màn |
+| `note` | chuỗi ≤ 255 | |
+| `lines[]` | tối đa 50 | Mỗi dòng như bảng dưới |
+
+Mỗi dòng:
+
+| Tên | Ghi chú |
+|---|---|
+| `product_code` | bắt buộc |
+| `qty` | số theo **đơn vị tồn**; hoặc `entry_qty` + `entry_unit` (Thùng) để máy quy đổi theo `pack_spec.latest_factors` như form |
+| `counted_qty` | chỉ `adjustment` |
+| `brand_code`, `condition` | tùy chọn, trống như form |
+| `lot_no` | Lô có sẵn của mã. Với nhập khác được lô mới kèm `mfg_date`, `exp_date`, tạo lúc xác nhận |
+| `serial_nos[]` | tối đa 200 số mỗi dòng qua AI (trần của form là 5.000) |
+| `unit_cost` | chỉ nhập khác; bỏ qua khi người lập thiếu `stock_value.read` (controller cũng tự xóa `_strip_money`) |
+| `note` | chuỗi ≤ 255 |
+
+### 5.4. Quyền, phạm vi
+
+- **Soạn:** cần `stock_doc.create`. Kho phải nằm trong phạm vi tạo: dựng một `StockDoc` tạm chưa lưu rồi kiểm `scope_guard`.
+  Agent 4 xem có hàm kiểm theo `(company_id, warehouse_id)` mà không cần phiếu không.
+  - Phiếu điều chỉnh có dòng đếm thêm `stock.read` phủ kho (`_ensure_count_lines_visible`).
+  - Thiếu quyền: `denied`.
+- **Xác nhận:**
+  - kiểm lại `stock_doc.create`;
+  - controller kiểm lại phạm vi sau khi ghi (`_ensure_in_scope` → 403, lùi giao dịch);
+  - lỗi `HTTPException` của service đổi thành `DraftError`, giữ nguyên câu báo cho người dùng.
+- **Nhóm G7:** `draft_stock_doc` thuộc nhóm `stock_write`, tắt mặc định. Thêm `"stock_doc": "draft_stock_doc"` vào
+  `_GROUP_GATED_KINDS`, để nhóm tắt thì chặn cả bước tạo.
+
+### 5.5. Kiểm ở bước soạn (chỉ cảnh báo, không chặn trừ khi form chặn)
+
+- Mã chưa có đơn vị tồn: chặn, cùng câu với form.
+- Xuất / chuyển / điều chỉnh âm: đọc tồn hiện tại của dòng bằng `stock_matrix.sub_rows` trong phạm vi `stock.read`. Thiếu thì
+  cảnh báo *tồn hiện có X, phiếu xuất Y*. Kiểm thật là lúc xác nhận trên web.
+- Seri: số không có trong sổ, hoặc không *Trong kho* ở đúng kho đi (với xuất / chuyển) thì cảnh báo theo từng số.
+  Dùng `serial_lookup.list_serials`.
+- Lô hết hạn: cảnh báo (luật 14 là cảnh báo).
+- Xuất hủy, điều chỉnh, chuyển vào kho Chờ hủy: `assumptions` ghi *người lập không tự xác nhận được phiếu này*.
+
+### 5.6. Câu hỏi mẫu
+
+- "lập phiếu xuất 10 thùng HH00005 kho Nhà máy, lý do xuất mẫu";
+- "chuyển 3 máy seri IT004, IT005, IT006 từ kho HCM ra kho HN";
+- "lập phiếu kiểm kê kho Nhà máy, lấy tồn sổ vào";
+- "nhập khác 50 cái HH00007 lô L2412 hạn 31/12/2027 vào kho Nhà máy".
+
+### 5.7. Bẫy
+
+- `ensure_lots` **tự commit**. Lô mới được tạo trước phiếu; phiếu lỗi thì lô vẫn còn. Màn web cũng vậy (`POST /lots` chạy
+  trước Lưu), lô chưa có dòng sổ không hiện ở gợi ý của người khác. Chấp nhận, ghi rõ trong docstring.
+- Gọi thẳng `create_stock_doc` thì `require(ENTITY, "create")` không chạy: phải tự kiểm (nguyên tắc 2.1).
+- `call_route` chỉ dựng tham số GET, không dựng thân `BaseModel`, nên ghi phải gọi thẳng hàm route.
+- Nhập phiếu ở kho vật lý: máy tách theo kho con **lúc xác nhận**, không lúc lưu nháp. Nháp chỉ lưu kho vật lý, đúng như form.
+- **Trên Trợ lý web chưa có nút cho nháp này.** Các nháp cũ mở form điền sẵn; form phiếu kho nhiều ô (lô, seri, quy cách)
+  nên điền sẵn qua URL không ổn. Câu hỏi Q1 ở mục 10.
+
+## 6. Công cụ 4: duyệt phiếu kho qua `propose_approval`
+
+### 6.1. Khác bốn loại cũ ở đâu
+
+Phiếu kho **xác nhận trước, duyệt sau** (`stock/approval_bridge.py`):
+- phiên duyệt mở **sau khi phiếu đã xác nhận**;
+- duyệt / từ chối **không đổi trạng thái phiếu, không đổi sổ**;
+- từ chối chỉ báo chuông người lập để họ tự hủy hoặc lập phiếu điều chỉnh.
+
+Hệ quả cho `approval_action_tool`:
+
+1. `decision_path` đang đòi `doc.status == PENDING (2)`. Với phiếu kho, 2 tình cờ là `POSTED`, chạy được nhưng sai nghĩa và dễ
+   vỡ. Thêm nhánh riêng cho `stock_doc`:
+   - phiếu phải `POSTED`;
+   - phải có phiên **đang chạy** trên **phiếu mang phiên** (`approval_bridge.review_target`: phiếu nhận / hao hụt → phiếu gửi;
+     phiếu tách theo kho con → phiếu gốc);
+   - chỉ đường `engine` (`pending_task_of`). Không có đường duyệt thẳng `legacy`: phiếu kho không có nút duyệt thẳng.
+2. `_find` tìm theo `doc_no` (số chính thức, PX00123) hoặc `code`, rồi đổi sang phiếu mang phiên. Người hỏi đưa số phiếu nhận
+   của chuyến thì vẫn duyệt đúng phiên của phiếu gửi; tóm tắt nói rõ *duyệt chuyến của phiếu gửi PG...*.
+3. `_state_sig` thêm `changed_since` (chuyến mở lại, phiếu bị hủy giữa hai bước → 409).
+4. Ghi bằng `instance_controller.approve / reject` như nhánh `engine` hiện có. Bước *Trả lại* không có
+   (`approval_bridge.NO_RETURN`).
+
+### 6.2. Khai báo
+
+- `APPROVABLE["stock_doc"] = ("phiếu kho", "stock.model", "StockDoc", "/inventory/docs/{id}")`.
+- `REFUSED` sửa câu: liệt kê thêm phiếu kho.
+- `PROPOSE_APPROVAL_SPEC.description` thêm phiếu kho. `enum` tự theo `APPROVABLE`.
+- Mọi loại phiếu kho có phiên đều duyệt được, kể cả điều chỉnh kiểm kê, xuất hủy, chuyển vào kho Chờ hủy (chủ dự án chốt).
+  Ghi nhận nội bộ và phiếu hủy không có phiên nên không có gì để duyệt.
+- `approval_tool._DETAIL_URLS` thêm `"stock_doc": "/inventory/docs/{id}"`, để `my_approval_tasks` có link phiếu kho
+  (`task_notification` đã có nhãn và link, công cụ chưa).
+- Nhóm G7 `approve`: sửa nhãn thành *Duyệt phiếu qua AI: đặt xe, phòng họp, nghỉ phép, nghỉ bù, phiếu kho (khóa được ghi, có
+  xác nhận)*. Không tách nhóm.
+
+### 6.3. Tóm tắt phiếu (`_summary` nhánh `stock_doc`)
+
+- Mã / số phiếu, loại phiếu, loại nhập xuất, công ty, kho đi → kho đến, ngày, người lập, người xác nhận.
+- Các dòng, tối đa 10, có câu *... và N dòng nữa*. Mỗi dòng: mã, tên, số + đơn vị, quy cách nếu có, lô, dải seri
+  (`serial_service.compact_ranges`, tối đa 3 dải).
+- Tổng tiền: **chỉ khi** người duyệt có `stock_value.read` phủ phiếu (`controller._can_see_value`). Không thì bỏ hẳn dòng tiền.
+- Phiếu có cảnh báo khi xác nhận, hoặc đã sửa *Thực xuất*: thêm một dòng nêu ra. Agent 4 xem có lưu dấu này không; không có thì
+  bỏ dòng này.
+- `step`: *chặng N / tổng M*, tên chặng.
+
+### 6.4. Luật người lập không tự duyệt
+
+Giữ **đúng luật của web**: bộ máy gạt *người nộp phiên* (I08, `instance_service.exclude_submitter_ids`), và
+`ensure_not_self_approval` chặn lúc bấm. Với phiếu kho, *người nộp phiên* là **người xác nhận phiếu** (`start_review` truyền
+`actor_user_id` của người bấm Xác nhận), không phải người lập. Câu hỏi Q3 ở mục 10.
+
+### 6.5. Câu hỏi mẫu
+
+- "tôi có phiếu kho nào chờ duyệt" → `my_approval_tasks` (entity `stock_doc`);
+- "duyệt phiếu PX00123";
+- "từ chối phiếu điều chỉnh DC00045, lý do số đếm chưa khớp biên bản".
+
+### 6.6. Bẫy
+
+- Phiếu mang phiên khác phiếu được hỏi (phiếu nhận → phiếu gửi): ký hiệu, link, tóm tắt phải lấy theo phiếu mang phiên, không
+  thì người duyệt đọc nhầm phiếu.
+- Phiếu bị hủy giữa đề xuất và xác nhận: `close_review` đã đóng phiên, nên `pending_task_of` ném lỗi và `decision_path` trả
+  không duyệt được. Cùng một câu *Không thấy ... đang chờ bạn duyệt*.
+- Duyệt hàng loạt vẫn cấm, mỗi phiếu một lần xác nhận.
+
+## 7. Trợ lý web: thẻ duyệt phiếu kho
+
+Thẻ `ApprovalProposalCard` (`frontend-v2/src/modules/assistant/components/approval-proposal-card.tsx`) đọc `summary` dạng
+`label / value`, nên phiếu kho dùng được ngay, không sửa giao diện. Nếu muốn bảng dòng gọn hơn thì là việc của Agent 2, đợt sau.
+
+## 8. Duyệt chặng khác Xác nhận phiếu
+
+| | Duyệt chặng | Xác nhận phiếu | Hủy phiếu |
+|---|---|---|---|
+| Là gì | Ý kiến của người duyệt trên phiên duyệt mở **sau** khi phiếu vào sổ | Ghi sổ kho, đổi tồn, cấp số chính thức | Lập phiếu hủy ngược, xác nhận ngay |
+| Đổi tồn | Không | Có | Có |
+| Quyền | Có việc chờ đúng chặng (bộ máy duyệt) | `stock_doc.approve` + phạm vi xác nhận | `stock_doc.cancel` + phạm vi; vào kho Chờ hủy thêm `stock_scrap.cancel` |
+| Người thứ hai | I08: người nộp phiên (người xác nhận) không duyệt | Luật 21: phiếu điều chỉnh, xuất hủy, chuyển vào kho Chờ hủy thì người lập không tự xác nhận | Luật 4 mắt: người lập không tự hủy (trừ phiếu máy sinh, phiếu Nhận hàng) |
+| Màn hỏi lại | Không | Có: lỗi chặn, cảnh báo phải đọc, ô *Thực xuất*, máy chia lại lô thì hỏi lại lần nữa, nhóm tách theo kho con | Có: lý do, chọn ngày gốc |
+| Qua Trợ lý đợt này | **Có** (công cụ 4) | Đề xuất **không** | Đề xuất **không** |
+
+**Đề xuất (A1 quyết, câu Q2):** đợt này người thứ hai **không** xác nhận / hủy qua Trợ lý. Lý do:
+
+- Xác nhận đổi tồn, và có ba vòng hỏi lại mà màn đang làm tốt:
+  - cảnh báo phải bấm đã đọc;
+  - máy chia lại lô thì `acknowledged` bị bỏ và hỏi lại;
+  - ô *Thực xuất*.
+- Đưa qua chat thì phải chép lại cả ba vòng vào đề xuất. Sót một vòng là ghi sổ sai mà không ai thấy.
+- Hủy phiếu sinh phiếu hủy ngược, không lùi được bằng nút.
+- Trợ lý vẫn giúp được người thứ hai: tóm tắt phiếu nháp (công cụ 2 / `erp_read`), nói rõ ai xác nhận được (`confirm_block`) và
+  đưa link.
+
+**Nếu A1 muốn cho (phương án B, đợt sau):**
+- công cụ `propose_stock_confirm` chạy `preview_stock_doc` và trả lỗi chặn + cảnh báo trong đề xuất;
+- dấu trạng thái gồm `updated_at` của phiếu cộng mã băm của kết quả xem trước;
+- xác nhận gọi `confirm_stock_doc` với `acknowledged=True` và **không** gửi `lines` (không sửa *Thực xuất* qua chat);
+- máy chia lại lô (`lots_reassigned`) thì trả 409 và đề xuất lại.
+
+Hủy vẫn chỉ trên web.
+
+## 9. Chỗ phải khai
+
+| Chỗ | `stock_serial_lookup` | `stock_item_detail` | `draft_stock_doc` | `propose_approval` (phiếu kho) |
+|---|---|---|---|---|
+| Spec | `assistant/tools/stock_tool.py` (mới) | cùng tệp | `assistant/tools/stock_draft_tool.py` (mới) | `approval_action_tool.py` (sửa) |
+| `assistant/tools/__init__.py` `_active_specs()` | thêm | thêm | thêm | có sẵn |
+| `agent_hub/mcp.py` | `READ_TOOLS`, `ROW_BUDGET_TOOLS` | `READ_TOOLS`, `ROW_BUDGET_TOOLS` | không vào `READ_TOOLS` (là công cụ ghi); `CONFIRM_DRAFT_DEF` thêm `stock_doc` vào enum và mô tả; `_GROUP_GATED_KINDS`; nhánh kết quả trả link + `confirm_block` | mô tả `confirm_draft` approval thêm phiếu kho |
+| `agent_hub/draft_create.py` | | | `KIND_BY_TOOL`, `LABELS`, `ENTITIES` (`stock_doc`), `DETAIL_PATHS`, `summarize`, `create` (gọi `stock_draft_tool.confirm_stock_draft`), `created_details` | |
+| `agent_hub/service.py` (bot, đóng băng) | | | nhánh `actions` cho `stock_doc`: chỉ *tạo* / *thôi*, không *gửi duyệt* | |
+| `agent_hub/mcp_settings.py` `GROUPS` | nhóm mới `stock`, tắt mặc định | nhóm `stock` | nhóm mới `stock_write`, tắt mặc định | nhóm `approve`, sửa nhãn |
+| `assistant/tool_router.py` | nhóm mới `stock` (regex ở dưới) | nhóm `stock` | nhóm `stock` | nhóm `approval` có sẵn (`duyet`) |
+| `agent_hub/intent_ledger.py` `TOOL_SUB` | `LOOKUP_PRODUCT` | `LOOKUP_PRODUCT` | `WRITE_OTHER` | có sẵn |
+| `assistant/service.py` lời nhắc công cụ | một dòng | một dòng | một dòng: chỉ tạo Nháp | sửa dòng duyệt |
+| `approval_tool._DETAIL_URLS` | | | | thêm `stock_doc` |
+| `erp_read_tool.py` resource `product` | | thêm trường (mục 4.1) | | |
+| `stock/item_detail.py` | | thêm khóa lô vào `sub_out` (mục 4 bẫy 1) | | |
+
+Regex nhóm `stock` của `tool_router` (chữ đã bỏ dấu), Agent 4 xem có đè nhóm khác không:
+
+```
+\bseri\b|so seri|serial|ton kho|kho hang|\bkho\b|phieu (kho|nhap|xuat|chuyen|dieu chinh|kiem ke)|kiem ke|xuat huy|chuyen kho
+|\blo\b|han dung|het han|\bhh\d{3,}
+```
+
+Nhóm `office` cũ đã có `ton kho|kho hang|het hang|con hang` cho `office_read`. Hai nhóm cùng nạp thì không sao.
+
+## 10. Câu hỏi cho A1
+
+| # | Câu | A | B | Em nghiêng |
+|---|---|---|---|---|
+| Q1 | Trên Trợ lý **web**, nháp phiếu kho tạo thế nào? | Thẻ mới *Lập phiếu nháp* (Agent 2 làm), bấm là gọi đường xác nhận bằng mã ký như thẻ duyệt (`/api/assistant/confirm-update`, payload `a="stock_draft"`), không thêm đường API mới | Web chỉ hiện tóm tắt và câu *mở cổng MCP hoặc lập trên màn*; chỉ MCP tạo được | **A**: chủ dự án muốn có trên Trợ lý web, và phiếu chỉ là Nháp nên một lần bấm là an toàn |
+| Q2 | Người thứ hai xác nhận / hủy phiếu qua Trợ lý? | Không, đợt này chỉ tóm tắt + link (mục 8) | Có xác nhận theo phương án B mục 8, hủy vẫn trên web | **A** |
+| Q3 | Luật không tự duyệt cho phiếu kho qua Trợ lý | Đúng như web: bộ máy gạt người nộp phiên (người xác nhận) | Siết thêm riêng đường AI: gạt cả người lập và người xác nhận | **A**: web và Trợ lý cùng một luật; muốn siết thì siết ở bộ máy cho cả hai |
+| Q4 | Hai công cụ đọc ở nhóm G7 nào? | Nhóm mới `stock`, tắt mặc định | Gộp vào nhóm `office` (đang chứa `office_read` tồn kho) | **A**: quản trị bật riêng Kho được, nhãn nhóm `office` đổi thành không còn chữ tồn kho thì càng rõ |
+
+## 11. Bài kiểm
+
+**Bài của công cụ** (viết trước, đỏ rồi mới xanh; chạy trên SQLite và MySQL tạm):
+
+| Công cụ | Ca |
+|---|---|
+| Seri | Số đúng; khớp đầu chuỗi; *Chưa nhập*; đã xuất (lấy thương hiệu từ phiếu); phiếu ngoài phạm vi chỉ còn số + ngày + loại; ngoài phạm vi và không có cùng một câu; thiếu `stock.read` → `denied` |
+| Chi tiết mã | Có / không quyền tiền (null + note); lọc kho, thương hiệu `none`, seri; `moves` chia trang; lô + hạn dùng ở `by_warehouse`; mã không có gợi ý mã gần đúng; người chưa được giao kho → note |
+| Nháp | Thiếu `stock_doc.create` → `denied`; kho ngoài phạm vi → cùng câu không thấy; nguồn ĐMH bị từ chối; quy đổi Thùng; lô mới chỉ ở nhập khác; seri không *Trong kho* → cảnh báo; xác nhận tạo Nháp, tồn không đổi, có chuông chờ xác nhận, có nhật ký; xác nhận với draft bị sửa sang kho ngoài phạm vi → 403, không ghi; nhóm G7 tắt chặn cả `confirm_draft`; khóa chỉ đọc không thấy công cụ |
+| Duyệt | Phiếu có phiên, người có việc → đề xuất + duyệt, phiếu không đổi trạng thái; từ chối có chuông người lập; người xác nhận (người nộp) → cùng câu không thấy; phiếu nhận của chuyến → duyệt phiên phiếu gửi; phiếu bị hủy giữa hai bước → 404 / 409; người thiếu quyền tiền không thấy tổng tiền |
+
+**Bài canh cửa phải sửa bảng khai** (không nới luật):
+- `test_assistant_pham_vi_doc.py`: phân loại 3 công cụ mới, tổng số công cụ thêm 3, kèm dòng chú thích;
+- `test_pham_vi_bo_may_duyet_xuyen_suot.py`: `E2_CUA_GAC_CUA_TUNG_TOOL`, mỗi công cụ một câu nói lọc bằng gì;
+- `test_agent_hub_y_dinh_tu_nho.py` (`TOOL_SUB`);
+- `test_agent_hub_cau_hinh_mcp_cr216.py` (mỗi công cụ đúng một nhóm);
+- `test_agent_hub_cong_mcp_cr207.py` (khóa chỉ đọc), `test_agent_hub_ai_cua_toi_cr213.py`;
+- `test_canh_do_dai_o_chu_cr538.py` nếu có schema ghi mới, `test_bo_ma_hanh_dong_cr358.py` nếu có mã hành động mới;
+- `test_pham_vi_duong_vong.py` nếu có `db.get(` mới.
+
+**Nạp ba chế độ:** embedded / erp / service, theo bước *Kiểm* của skill `ba-che-do-agent`.
+
+## 12. Cẩm nang `ai_skill/seed_handbook/95-kho.md`
+
+- **Bỏ** câu *Trợ lý không điều chỉnh tồn ... chỉ làm trên web*. Thay bằng: *Trợ lý lập được phiếu kho Nháp (`draft_stock_doc`);
+  xác nhận vào sổ và hủy phiếu chỉ làm trên web. Không bao giờ nói đã nhập / đã xuất khi phiếu mới là Nháp.*
+- Bảng *Công cụ nào cho câu nào* thêm:
+  - seri → `stock_serial_lookup`;
+  - một mã chi tiết, lô, hạn dùng, phiếu vào ra → `stock_item_detail`;
+  - lập phiếu → `draft_stock_doc` rồi `confirm_draft` kind `stock_doc`;
+  - duyệt phiếu kho → `my_approval_tasks` rồi `propose_approval` entity `stock_doc`.
+- Mục mới *Duyệt khác xác nhận*: ba câu từ mục 8. Duyệt không đổi tồn; phiếu bị từ chối vẫn nằm trong sổ cho tới khi người lập
+  hủy hoặc điều chỉnh.
+- Màn trên web thêm `/inventory/serials`, `/inventory/docs`.
+- Mục cổng MCP: hai nhóm `stock` / `stock_write` tắt mặc định, duyệt phiếu kho nằm trong nhóm duyệt.
+
+## 13. Thứ tự làm sau khi rà
+
+1. Hai công cụ đọc, sửa resource `product`, thêm khóa lô ở `item_detail`. Không đụng ghi, đẩy trước được.
+2. Công cụ 4 (duyệt): sửa nhỏ trong `approval_action_tool`.
+3. Công cụ 3 (nháp) cả hai kênh MCP và bot. Thẻ web theo câu trả lời Q1, Agent 2 làm phần giao diện.
+4. Cẩm nang 95-kho, `doc/agent-hub/06-cong-mcp.md`, `change-log-ai.md`, sổ task.
