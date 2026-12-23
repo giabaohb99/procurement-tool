@@ -113,7 +113,7 @@ function BomLineCellBase({ line, field, ctx, eager }: BomLineCellProps) {
       return (
         <div>
           <DecimalTextInput aria-label="Lượng cần" onInvalidChange={(b) => ctx.onInvalid(`${uid}:qty`, b)} value={line.qty} maxDecimals={DECIMAL_PLACES.qty} disabled={disabled} placeholder={processorBlank ? 'Nơi gia công tự tính' : ''} className="h-8 text-right" onChange={(v) => onChange(uid, { qty: v })} />
-          {(line.qty !== null || line.unit_name) && <span className="mt-0.5 block text-right text-[11px] leading-tight text-muted-foreground [overflow-wrap:anywhere]">{describeQtyUnit(line.unit_name, line.qty_basis, ctx.output)}</span>}
+          <span className="mt-0.5 block text-right text-[11px] leading-tight text-muted-foreground [overflow-wrap:anywhere]">{describeQtyUnit(line.unit_name, line.qty_basis, ctx.output)}</span>
         </div>
       )
     }

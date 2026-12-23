@@ -22,8 +22,8 @@ function packingText(bom: BomDetail): string {
 
 /**
  * Lưới thông tin của một bản (duoc-CR-836: nhãn đổi sang chữ dễ hiểu, mỗi mục có biểu tượng và lời giải thích ở nút (i)).
- * Mục chưa khai (đóng gói trống, tỷ trọng trống, chưa có hiệu lực) KHÔNG hiện; *Làm tại* và *Dùng cho* luôn hiện vì bản nào cũng có.
- * Thùng và Hộp gộp thành một ô *Quy cách đóng gói*. Dòng *Cập nhật bởi* nằm riêng bên dưới, đủ đọc.
+ * Mục chưa khai (tỷ trọng trống, chưa có hiệu lực) KHÔNG hiện; *Làm tại* và *Dùng cho* luôn hiện vì bản nào cũng có.
+ * Thùng và Hộp gộp thành một ô *Quy cách đóng gói*, luôn hiện: chưa khai thì ghi *Chưa khai* để người xem biết ô này có tồn tại (duoc-CR-875). Dòng *Cập nhật bởi* nằm riêng bên dưới, đủ đọc.
  */
 export function BomFactGrid({ bom }: { bom: BomDetail }) {
   const range = formatBomValidRange(bom.valid_from, bom.valid_to)
@@ -35,12 +35,12 @@ export function BomFactGrid({ bom }: { bom: BomDetail }) {
     ? 'Nội bộ: bản dùng để tính giá vốn trong nội bộ công ty.'
     : `${bom.purpose_label}: bản dùng để khai báo${bom.company_name ? ` của ${bom.company_name}` : ''}, không phải bản nội bộ.`
   const baseHint = `Mọi lượng ở bảng thành phần bên dưới là để làm ra ${Number(bom.base_qty)}${bom.base_unit_name ? ` ${bom.base_unit_name}` : ''}.`
-  const packHint = 'Số lượng đóng trong mỗi thùng và mỗi hộp, tính theo đơn vị của công thức.'
+  const packHint = 'Số lượng đóng trong mỗi thùng và mỗi hộp, tính theo đơn vị của công thức. Khai ở nút Sửa, ô Quy cách thùng và Quy cách hộp.'
   const hints: BomFactHint[] = [
     { label: 'Làm tại', text: placeHint },
     { label: 'Dùng cho', text: purposeHint },
     ...(hasBase ? [{ label: 'Công thức cho', text: baseHint }] : []),
-    ...(packing ? [{ label: 'Quy cách đóng gói', text: packHint }] : []),
+    { label: 'Quy cách đóng gói', text: packHint },
   ]
   return (
     <div className="space-y-2">
@@ -67,11 +67,9 @@ export function BomFactGrid({ bom }: { bom: BomDetail }) {
             <BomDecimalCell value={bom.base_qty} suffix={bom.base_unit_name} />
           </BomFactItem>
         )}
-        {packing && (
-          <BomFactItem label="Quy cách đóng gói" hint={packHint} wide>
-            {packing}
-          </BomFactItem>
-        )}
+        <BomFactItem label="Quy cách đóng gói" hint={packHint} wide>
+          {packing || <span className="font-normal text-muted-foreground">Chưa khai</span>}
+        </BomFactItem>
         {!isBlankDecimal(bom.density) && (
           <BomFactItem label="Tỷ trọng">
             <BomDecimalCell value={bom.density} />
