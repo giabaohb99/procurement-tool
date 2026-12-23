@@ -1,0 +1,231 @@
+"""bao-CR-810 — Tìm theo số seri ở ô tìm màn Tồn kho (plan `doc/erp/kho/plans/261223-quet-seri-tim-ton/plan.md` bản 0.2), máy chủ.
+
+- `q` ở `GET /api/stock/lookup`, `/total-matrix`, `/sites/{id}/matrix` khớp thêm đúng một số seri (như `serial_key`): giữ dòng có mã
+  và thương hiệu của seri, cờ `matched_serial` trên dòng; chỉ seri trong phạm vi `stock.read`; hỏi sổ seri một lần mỗi lần gọi.
+- `GET /api/stock/items/{code}?brand_id=`: trống là mọi thương hiệu, 0 là hàng chưa có thương hiệu; lọc ô số, kho con, Tiền trong
+  kỳ, các lần nhập xuất. `GET /api/stock/items/{code}/flow` lọc theo cùng tham số.
+"""
+from decimal import Decimal as D
+
+import pytest
+
+from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
+from kho_factory import make_doc, post
+from nhan_hang_factory import build_stock_env, grant, make_user
+
+
+@pytest.fixture
+def env(db):
+    from test_kho_ba_cap_cr810 import _system
+
+    built = build_stock_env(db)
+    _system(db)                                   # dòng Kho tổng và hai kho hệ thống, màn chi tiết mã cần
+    return built
+
+
+def _client(env, client_as, name="quet_seri", scope="all"):  # noqa: F811
+    user = make_user(env, name)
+    for entity in ("stock", "stock_doc", "stock_value"):
+        grant(env, user, entity, scope, ("read",))
+    return client_as(user)
+
+
+def _receive(env, qty, cost, brand_id, serials=None, **over):
+    line = {"qty": qty, "unit_cost": cost, "brand_id": brand_id}
+    if serials:
+        line["serial_nos"] = serials
+    line.update(over.pop("line", {}))
+    doc = make_doc(env, 1, "NHAP_KHAC", [line], **over)
+    assert post(env, doc).posted
+    return doc
+
+
+def _issue(env, qty, brand_id, serials=None):
+    line = {"qty": qty, "brand_id": brand_id}
+    if serials:
+        line["serial_nos"] = serials
+    doc = make_doc(env, 2, "XUAT_KHAC", [line])
+    assert post(env, doc).posted
+    return doc
+
+
+def _get(client, url, **params):
+    res = client.get(url, params=params)
+    assert res.status_code == 200, res.text
+    return res.json()["data"]
+
+
+def _num(value) -> D:
+    return D(str(value))
+
+
+# ── Ô tìm bảng tồn khớp số seri ──────────────────────────────────────────────────────────────────────────────
+
+def _lookup(client, q, mode="item"):
+    return _get(client, "/api/stock/lookup", q=q, mode=mode)["items"]
+
+
+def _keys(rows):
+    return sorted((r["product_code"], r["brand_id"], r["matched_serial"]) for r in rows)
+
+
+def test_q_trung_so_seri_giu_dong_ma_va_thuong_hieu_cua_seri(env, client_as):  # noqa: F811
+    _receive(env, "2", "1", env.ida.id, ["QS-1", "QS-2"])
+    _receive(env, "4", "1", env.aba.id)                       # cùng mã, thương hiệu khác: không thuộc seri
+    client = _client(env, client_as)
+    assert _keys(_lookup(client, "QS-1")) == [(env.chai.code, env.ida.id, True)]
+    assert _keys(_lookup(client, "  qs-1 ")) == [(env.chai.code, env.ida.id, True)]     # bỏ khoảng trắng, không phân biệt hoa thường
+    assert _lookup(client, "QS-") == []                                                  # đầu chuỗi seri không tính
+    by_code = _lookup(client, env.chai.code)                                             # tìm theo mã giữ như cũ, không có cờ
+    assert _keys(by_code) == sorted([(env.chai.code, env.aba.id, False), (env.chai.code, env.ida.id, False)])
+
+
+def test_seri_da_ra_lay_thuong_hieu_cua_dong_phieu_gan_nhat(env, client_as):  # noqa: F811
+    _receive(env, "2", "1", env.ida.id, ["RA-1", "RA-2"])
+    _receive(env, "1", "1", None)                             # dòng chưa có thương hiệu: seri đã ra không được rơi vào đây
+    _issue(env, "1", env.ida.id, ["RA-1"])
+    assert _keys(_lookup(_client(env, client_as), "RA-1")) == [(env.chai.code, env.ida.id, True)]
+
+
+def test_seri_chua_co_thuong_hieu_va_cung_so_o_hai_ma(env, client_as):  # noqa: F811
+    _receive(env, "1", "1", None, ["TRUNG-1"])
+    _receive(env, "1", "1", env.ida.id, ["TRUNG-1"], line={"product_id": env.nhan.id})
+    assert _keys(_lookup(_client(env, client_as), "TRUNG-1")) == sorted(
+        [(env.chai.code, None, True), (env.nhan.code, env.ida.id, True)])
+
+
+def test_seri_chua_nhap_va_ky_tu_dai_dien_khong_khop(env, client_as):  # noqa: F811
+    from kho_factory import cancel
+
+    gone = _receive(env, "1", "1", env.ida.id, ["HUY-1"])
+    assert cancel(env, gone).posted                           # seri về *Chưa nhập*
+    _receive(env, "1", "1", env.ida.id, ["A_1"])
+    client = _client(env, client_as)
+    assert _lookup(client, "HUY-1") == []
+    assert _lookup(client, "A%1") == [] and _lookup(client, "AB1") == []
+
+
+def test_kho_tong_kho_vat_ly_va_tra_ngan_cung_khop_seri(env, client_as):  # noqa: F811
+    from app.modules.catalog.model import Warehouse
+
+    total_row = env.db.query(Warehouse).filter(Warehouse.code == "KHOTONG").one()
+    site = Warehouse(code="KVL", name="Kho vật lý thử", address="", level=1, sub_kind=0, warehouse_type=2,
+                     parent_id=total_row.id, is_group=True, is_active=True)
+    env.db.add(site)
+    env.db.flush()
+    env.kho.parent_id, env.kho.level = site.id, 2                 # Hà Long là kho con của kho vật lý
+    env.db.commit()
+    _receive(env, "1", "1", env.ida.id, ["KT-1"])
+    _receive(env, "3", "1", env.aba.id)
+    client = _client(env, client_as)
+    total = _get(client, "/api/stock/total-matrix", q="KT-1")["items"]
+    assert _keys(total) == [(env.chai.code, env.ida.id, True)]
+    subs = _lookup(client, "KT-1", mode="sub")
+    assert subs and {(r["brand_id"], r["matched_serial"]) for r in subs} == {(env.ida.id, True)}
+    rows = _get(client, f"/api/stock/sites/{site.id}/matrix", q="KT-1")["items"]
+    assert _keys(rows) == [(env.chai.code, env.ida.id, True)]
+
+
+def test_hoi_so_seri_mot_lan_moi_lan_goi(env, client_as, monkeypatch):  # noqa: F811
+    from app.modules.stock import serial_lookup
+
+    _receive(env, "1", "1", env.ida.id, ["MOT-1"])
+    calls = []
+    real = serial_lookup.matched_items
+    monkeypatch.setattr(serial_lookup, "matched_items", lambda *a, **k: calls.append(a[2]) or real(*a, **k))
+    client = _client(env, client_as)
+    for url, params in (("/api/stock/lookup", {"mode": "item"}), ("/api/stock/lookup", {"mode": "sub"}),
+                        ("/api/stock/total-matrix", {})):
+        calls.clear()
+        assert _get(client, url, q="MOT-1", **params)["items"]
+        assert calls == ["MOT-1"], url
+    calls.clear()
+    _get(client, "/api/stock/lookup", mode="item")                   # không gõ gì thì không hỏi sổ seri
+    _get(client, f"/api/stock/items/{env.chai.code}")                # chi tiết mã đã biết mã, không hỏi
+    assert calls == []
+
+
+def test_seri_ngoai_pham_vi_khong_khop(env, client_as):  # noqa: F811
+    from app.core.auth import perm_cache_clear
+    from app.modules.employee.model import Employee
+
+    _receive(env, "1", "1", env.ida.id, ["ABA-1"], company_id=env.company_b.id, line={"product_id": env.nhan.id})
+    _receive(env, "2", "1", env.ida.id, line={"product_id": env.nhan.id})      # công ty IDA cũng có mã này, không seri
+    staff = Employee(code="NV_QS", full_name="Nhan vien IDA", company_id=env.company.id, is_active=True)
+    env.db.add(staff)
+    env.db.flush()
+    keeper = make_user(env, "xem_cong_ty_minh")
+    keeper.employee_id = staff.id
+    env.db.commit()
+    grant(env, keeper, "stock", "company", ("read",))
+    perm_cache_clear(keeper.id)
+    assert _lookup(client_as(keeper), "ABA-1") == []
+    assert _keys(_lookup(_client(env, client_as), "ABA-1")) == [(env.nhan.code, env.ida.id, True)]
+
+
+# ── Chi tiết mã lọc theo thương hiệu ─────────────────────────────────────────────────────────────────────────
+
+def _detail(client, code, **params):
+    return _get(client, f"/api/stock/items/{code}", **params)
+
+
+@pytest.fixture
+def three_brands(env):
+    """IDA nhập 10 giá 2, xuất 3; ABA nhập 4 giá 3; hàng chưa có thương hiệu nhập 1 giá 5."""
+    ida_in = _receive(env, "10", "2", env.ida.id)
+    ida_out = _issue(env, "3", env.ida.id)
+    aba_in = _receive(env, "4", "3", env.aba.id)
+    none_in = _receive(env, "1", "5", None)
+    return {"ida": {ida_in.id, ida_out.id}, "aba": {aba_in.id}, "none": {none_in.id}}
+
+
+def test_khong_gui_brand_id_la_moi_thuong_hieu(env, client_as, three_brands):  # noqa: F811
+    data = _detail(_client(env, client_as), env.chai.code)
+    assert _num(data["kpi"]["qty"]) == 12
+    assert {r["doc_id"] for r in data["moves"]} == three_brands["ida"] | three_brands["aba"] | three_brands["none"]
+    assert {r["brand_id"] for r in data["subs"]} == {env.ida.id, env.aba.id, None}
+
+
+def test_brand_id_loc_o_so_kho_con_tien_trong_ky_va_phieu(env, client_as, three_brands):  # noqa: F811
+    client = _client(env, client_as)
+    data = _detail(client, env.chai.code, brand_id=env.ida.id)
+    assert (_num(data["kpi"]["qty"]), _num(data["kpi"]["value"])) == (7, 14)
+    assert {r["brand_id"] for r in data["subs"]} == {env.ida.id}
+    assert {r["doc_id"] for r in data["moves"]} == three_brands["ida"] and data["moves_total"] == 2
+    period = data["period"]
+    assert (_num(period["in_value"]), _num(period["out_value"]), _num(period["closing_value"])) == (20, 6, 14)
+    aba = _detail(client, env.chai.code, brand_id=env.aba.id)
+    assert _num(aba["kpi"]["qty"]) == 4 and {r["doc_id"] for r in aba["moves"]} == three_brands["aba"]
+
+
+def test_brand_id_0_la_hang_chua_co_thuong_hieu(env, client_as, three_brands):  # noqa: F811
+    data = _detail(_client(env, client_as), env.chai.code, brand_id=0)
+    assert _num(data["kpi"]["qty"]) == 1
+    assert [r["brand_id"] for r in data["subs"]] == [None]
+    assert {r["doc_id"] for r in data["moves"]} == three_brands["none"]
+    assert _num(data["period"]["in_value"]) == 5
+
+
+def test_thuong_hieu_khong_co_hang_tra_rong_khong_loi(env, client_as, three_brands):  # noqa: F811
+    from app.modules.product.model import ProductBrand
+
+    empty = ProductBrand(code="TRONG", name="Trống", default_company_id=env.company.id)
+    env.db.add(empty)
+    env.db.commit()
+    data = _detail(_client(env, client_as), env.chai.code, brand_id=empty.id)
+    assert _num(data["kpi"]["qty"]) == 0 and data["subs"] == [] and data["moves"] == []
+
+
+def test_brand_id_sai_kieu_bao_400(env, client_as):  # noqa: F811
+    res = _client(env, client_as).get(f"/api/stock/items/{env.chai.code}", params={"brand_id": "abc"})
+    assert res.status_code == 400
+
+
+def test_bieu_do_hang_vao_ra_loc_theo_thuong_hieu(env, client_as, three_brands):  # noqa: F811
+    client = _client(env, client_as)
+    every = _get(client, f"/api/stock/items/{env.chai.code}/flow")
+    ida = _get(client, f"/api/stock/items/{env.chai.code}/flow", brand_id=env.ida.id)
+    none = _get(client, f"/api/stock/items/{env.chai.code}/flow", brand_id=0)
+    assert (_num(every["total_in"]), _num(every["total_out"]), _num(every["closing_qty"])) == (15, 3, 12)
+    assert (_num(ida["total_in"]), _num(ida["total_out"]), _num(ida["closing_qty"])) == (10, 3, 7)
+    assert (_num(none["total_in"]), _num(none["total_out"])) == (1, 0)

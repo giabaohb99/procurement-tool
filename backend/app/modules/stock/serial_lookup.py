@@ -17,7 +17,7 @@ from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
 from .model import StockDoc, StockDocLine, StockLot, StockSerial, StockSerialLine
-from .serial_service import normalize_serial
+from .serial_service import MAX_SERIAL_LEN, normalize_serial, serial_key
 from .warehouse_tree import load_tree
 
 ENTITY = "stock"
@@ -67,6 +67,24 @@ def list_serials(db: Session, user, *, page: int, page_size: int, q: str = "", w
     total = query.count()
     rows = (query.order_by(StockSerial.serial_no, StockSerial.id).offset((page - 1) * page_size).limit(page_size).all())
     return {"items": _serialize(db, user, rows), "total": total, "page": page, "page_size": page_size}
+
+
+def matched_items(db: Session, user, text: str, profile=None) -> set[tuple[int, int | None]]:
+    """Ô tìm màn Tồn kho, Kho tổng (plan `261223-quet-seri-tim-ton` bản 0.2 mục 2): chuỗi trùng đúng một số seri trong phạm vi
+    `stock.read` thì trả các cặp (mã hàng, thương hiệu) của seri đó, để bảng giữ dòng của mã và thương hiệu ấy. So như sổ seri
+    (`serial_key`: bỏ khoảng trắng hai đầu, không phân biệt hoa thường). Bỏ số *Chưa nhập*. Seri đã ra khỏi kho không còn
+    thương hiệu ở sổ (chỗ đứng xóa trống) nên lấy thương hiệu của dòng phiếu gần nhất. Một câu hỏi sổ seri cho cả lần gọi."""
+    text = normalize_serial(text)
+    if not text or len(text) > MAX_SERIAL_LEN:
+        return set()
+    query = apply_scope(db.query(StockSerial), StockSerial, ENTITY, user, profile or get_perm_profile(db, user))
+    rows = [r for r in query.filter(StockSerial.serial_no.like(_escape_like(text), escape="\\"),
+                                    StockSerial.status != int(StockSerialStatus.NOT_IN)).all()
+            if serial_key(r.serial_no) == serial_key(text)]
+    gone = {r.last_doc_line_id for r in rows if int(r.status) == int(StockSerialStatus.OUT) and r.last_doc_line_id}
+    line_brands = (dict(db.query(StockDocLine.id, StockDocLine.brand_id).filter(StockDocLine.id.in_(gone)).all())
+                   if gone else {})
+    return {(r.product_id, line_brands.get(r.last_doc_line_id) if r.last_doc_line_id in gone else r.brand_id) for r in rows}
 
 
 def _serialize(db: Session, user, rows: list[StockSerial]) -> list[dict]:

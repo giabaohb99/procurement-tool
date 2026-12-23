@@ -337,9 +337,24 @@ def _flag(params: dict, key: str) -> bool:
     return str(params.get(key) or "").strip().lower() in ("1", "true")
 
 
+def with_serial_hits(viewer: Viewer, params: dict) -> dict:
+    """Thêm khóa `_serial_hits` (các cặp mã hàng, thương hiệu của số seri trùng đúng `q`) để `_match_product` dùng; hỏi sổ seri
+    một lần mỗi lần gọi, đã có khóa thì giữ (plan `261223-quet-seri-tim-ton` bản 0.2)."""
+    if "_serial_hits" in params:
+        return params
+    from .serial_lookup import matched_items
+
+    hits = matched_items(viewer.db, viewer.user, str(params.get("q") or ""), viewer.profile) if params.get("q") else set()
+    return {**params, "_serial_hits": hits}
+
+
 def _match_product(row: dict, params: dict) -> bool:
+    """Lọc dòng theo ô tìm và bộ lọc mã. Dòng giữ lại nhờ số seri (mã, thương hiệu của seri trùng `q`) có `matched_serial` đúng;
+    `_serial_hits` đến từ `with_serial_hits`, vắng là không tra seri."""
     keyword = str(params.get("q") or "").strip().lower()
-    if keyword and keyword not in row["product_code"].lower() and keyword not in row["product_name"].lower():
+    row["matched_serial"] = (row["product_id"], row["brand_id"]) in params.get("_serial_hits", ())
+    if (keyword and not row["matched_serial"] and keyword not in row["product_code"].lower()
+            and keyword not in row["product_name"].lower()):
         return False
     #  Plan 261216 rút gọn kho con mục 3.5: `item_role` là số Loại mã (nhận cả 0 *Chưa phân loại*), `item_group` là chữ Phân loại
     #  (không phân biệt hoa thường, bỏ khoảng trắng đầu cuối). Thay tham số `product_group` cũ.
@@ -590,6 +605,7 @@ def _arriving_by_site(transits: list[OpenTransit]) -> dict[tuple[int, int, int |
 
 def build_site_matrix(viewer: Viewer, site: Warehouse, params: dict) -> dict:
     db = viewer.db
+    params = with_serial_hits(viewer, params)
     tree = load_tree(db)
     subs = tree.subs_of.get(site.id, [])
     sub_id = param_int(params, "sub_id")
@@ -929,6 +945,7 @@ def _total_flags(row: dict, params: dict, kinds: dict[int, str]) -> bool:
 
 
 def build_total_matrix(viewer: Viewer, params: dict, *, late_days: int = 7) -> dict:
+    params = with_serial_hits(viewer, params)
     rows, columns, tree = _total_rows(viewer, params)
     transits = _transits(viewer, tree, company_id=param_int(params, "company_id"))
     late = param_int(params, "late_days")
@@ -949,13 +966,14 @@ def build_lookup(viewer: Viewer, params: dict) -> dict:
     mode = str(params.get("mode") or "item").strip()
     if mode not in ("item", "sub"):
         raise HTTPException(400, "mode phải là item hoặc sub")
+    params = with_serial_hits(viewer, params)
     if mode == "item":
         rows, columns, _ = _total_rows(viewer, params)
         keep = ("product_id", "product_code", "product_name", "brand_id", "brand_name", "unit_name", "group_name", "item_role", "usable_qty", "held_qty",
                 "defect_qty", "pending_qc_qty", "transit_qty", "port_qty", "total_qty", "scrap_qty", "incoming_qty",
                 "incoming_unconverted",
                 "arriving_qty", "avg_cost", "value", "min_qty", "level_common", "short_qty", "reorder_qty", "_companies", "scrap_value",
-                "defect_value")
+                "defect_value", "matched_serial")
         rows = [{k: r[k] for k in keep} for r in rows]
         kpi = {"items_in_stock": sum(1 for r in rows if r["total_qty"] > 0), "total_value": _sum_money(viewer, rows, "value"),
                "defect_value": _sum_money(viewer, rows, "defect_value"), "scrap_value": _sum_money(viewer, rows, "scrap_value"),

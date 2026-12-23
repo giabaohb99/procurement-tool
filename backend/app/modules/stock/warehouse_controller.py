@@ -158,7 +158,7 @@ def site_matrix(site_id: int, request: Request, db: Session = Depends(get_db), u
 
     Quyền `stock.read`. Lọc `item_role` (Loại mã, 0 là chưa phân loại) và `item_group` (chữ Phân loại, không phân biệt hoa
     thường); thay tham số cũ `product_group`. Trả thêm `role_summary`: số dùng được cộng theo Loại mã, Phân loại và đơn vị (plan
-    261216 rút gọn kho con mục 3.5). Cột kho con bỏ ngăn đã tắt mà không còn tồn.
+    261216 rút gọn kho con mục 3.5). Cột kho con bỏ ngăn đã tắt mà không còn tồn. `q` khớp mã, tên hoặc đúng một số seri (dòng khớp nhờ seri có `matched_serial` đúng).
     """
     site = warehouse_admin.load_site(db, site_id)
     return success(stock_matrix.build_site_matrix(_viewer(db, user), site, _params(request)))
@@ -166,7 +166,10 @@ def site_matrix(site_id: int, request: Request, db: Session = Depends(get_db), u
 
 @router.get("/total-matrix")
 def total_matrix(request: Request, db: Session = Depends(get_db), user=Depends(require(STOCK, "read"))):
-    """Tồn Kho tổng: mỗi mã một dòng, số theo từng kho vật lý, Đang vận chuyển, Kho cảng, thiếu so với mức."""
+    """Tồn Kho tổng: mỗi mã một dòng, số theo từng kho vật lý, Đang vận chuyển, Kho cảng, thiếu so với mức.
+
+    `q` khớp mã, tên hoặc đúng một số seri (dòng khớp nhờ seri có `matched_serial` đúng).
+    """
     return success(stock_matrix.build_total_matrix(_viewer(db, user), _params(request)))
 
 
@@ -190,21 +193,25 @@ def transit_docs(request: Request, db: Session = Depends(get_db), user=Depends(r
 
 @router.get("/lookup")
 def lookup(request: Request, db: Session = Depends(get_db), user=Depends(require(STOCK, "read"))):
-    """Tra tồn: `mode=item` mỗi mã một dòng, `mode=sub` mỗi mã mỗi kho con một dòng (có giữ hộ, hủy)."""
+    """Tra tồn: `mode=item` mỗi mã một dòng, `mode=sub` mỗi mã mỗi kho con một dòng (có giữ hộ, hủy). `q` khớp mã, tên hoặc đúng một số seri (dòng khớp nhờ seri có `matched_serial` đúng)."""
     return success(stock_matrix.build_lookup(_viewer(db, user), _params(request)))
 
 
 @router.get("/items/{product_code}")
 def item_detail_view(product_code: str, request: Request, db: Session = Depends(get_db),
                      user=Depends(require(STOCK, "read"))):
-    """Chi tiết một mã ở một kho vật lý (`site_id`) hoặc Kho tổng: số theo kho con, tiền trong kỳ, nhập xuất, ĐMH."""
+    """Chi tiết một mã ở một kho vật lý (`site_id`) hoặc Kho tổng: số theo kho con, tiền trong kỳ, nhập xuất, ĐMH.
+
+    `brand_id` trống là mọi thương hiệu, 0 là hàng chưa có thương hiệu; lọc mọi khối trừ bảng ĐMH.
+    """
     return success(item_detail.build_item_detail(_viewer(db, user), product_code, _params(request)))
 
 
 @router.get("/items/{product_code}/flow")
 def item_flow_view(product_code: str, request: Request, db: Session = Depends(get_db),
                    user=Depends(require(STOCK, "read"))):
-    """Hàng vào ra của một mã theo tuần hoặc tháng (`site_id`, `company_id`, `date_from`, `date_to`, `bucket` auto/week/month).
+    """Hàng vào ra của một mã theo tuần hoặc tháng (`site_id`, `company_id`, `brand_id`, `date_from`, `date_to`,
+    `bucket` auto/week/month).
 
     Cùng quyền và phạm vi với chi tiết mã. Mặc định 90 ngày gần nhất. Chuyển nội bộ không tính; phiếu hủy trừ đúng chiều phiếu gốc.
     """
