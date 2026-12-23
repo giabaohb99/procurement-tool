@@ -2,15 +2,15 @@
 
 | | |
 |---|---|
-| Bản | 1.4 |
-| Ngày | 21/12/2026 |
+| Bản | 1.5 |
+| Ngày | 23/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp, chủ dự án đọc và gửi cấp trên duyệt trước, sau đó mới gửi các bộ phận |
 | CR liên quan | — |
 
 Sau vòng 2, nhóm chuyển đổi số (DX) đọc lại toàn bộ Drive giá vốn, Drive quản lý dữ liệu, sổ xuất nhập tồn vật tư bao bì bản
 07/12 và các quy trình; bản 1.1 (09/12) đọc thêm tệp điều phối thành phẩm đang chạy và tệp yêu cầu đặt hàng
-thành phẩm của các thương hiệu, thêm ba câu ở mục 3 và mục 7; bản 1.2 (12/12) thêm mục 8 cho Kế toán về sổ kho mới; bản 1.3 (21/12) thêm mục 9 về lô, hạn dùng và số seri; bản 1.4 (21/12) thêm mục 10 hỏi lại hai câu H2.5, H2.6 của bộ Chọn hướng. Vòng này chỉ gồm câu **chưa hỏi ở vòng 2** và **chưa có đáp án trong sổ vật tư bao bì**. Phần lớn là
+thành phẩm của các thương hiệu, thêm ba câu ở mục 3 và mục 7; bản 1.2 (12/12) thêm mục 8 cho Kế toán về sổ kho mới; bản 1.3 (21/12) thêm mục 9 về lô, hạn dùng và số seri; bản 1.4 (21/12) thêm mục 10 hỏi lại hai câu H2.5, H2.6 của bộ Chọn hướng; bản 1.5 (23/12) thêm ba câu 9.6 đến 9.8 về seri trên chai và trên thùng. Vòng này chỉ gồm câu **chưa hỏi ở vòng 2** và **chưa có đáp án trong sổ vật tư bao bì**. Phần lớn là
 chỗ hai tài liệu ghi khác nhau, hoặc chỗ sheet có cột nhưng chưa ghi cách tính.
 
 **Cách đọc và trả lời** (như vòng 2)
@@ -32,9 +32,9 @@ chỗ hai tài liệu ghi khác nhau, hoặc chỗ sheet có cột nhưng chưa 
 | [6](#6-khó-khăn-khi-dùng-sheet) | Khó khăn khi dùng sheet | 5 |
 | [7](#7-đơn-hàng-gia-công) | Đơn hàng gia công | 4 |
 | [8](#8-kế-toán-sổ-kho-mới) | Kế toán: sổ kho mới | 7 |
-| [9](#9-lô-hạn-dùng-và-số-seri) | Lô, hạn dùng và số seri | 5 |
+| [9](#9-lô-hạn-dùng-và-số-seri) | Lô, hạn dùng và số seri | 8 |
 | [10](#10-hỏi-lại-hai-câu-ở-bộ-chọn-hướng) | Hỏi lại hai câu ở bộ Chọn hướng | 2 |
-| | **Tổng** | **77** |
+| | **Tổng** | **80** |
 
 ---
 
@@ -527,6 +527,23 @@ Trả lời: ………………………………
 **9.5 Hai món trùng số seri thì phần mềm chỉ cảnh báo, không chặn. Phòng có đồng ý không?**
 Mục đích: nếu phòng muốn chặn hẳn, phần mềm sẽ không cho lưu phiếu có seri trùng.
 Ví dụ để hiểu câu hỏi: nhập máy bơm seri SR001 trong khi kho đã có một máy SR001.
+
+Trả lời: ………………………………
+
+**9.6 Số seri (hoặc mã QR) đang dán trên từng chai, trên thùng, hay cả hai?**
+Mục đích: chỉ có trên thùng thì phần mềm theo dõi tới thùng; có trên chai thì theo dõi được tới từng chai.
+
+Trả lời: ………………………………
+
+**9.7 Lúc đóng thùng, có ai ghi hoặc quét lại thùng đó chứa những chai số mấy không? Số trên chai trong một thùng có liền nhau không?**
+Mục đích: có danh sách này thì chỉ cần quét mã thùng là phần mềm biết đủ số seri của các chai bên trong.
+Ví dụ để hiểu câu hỏi: thùng T001 chứa chai số 0001 tới 0024.
+
+Trả lời: ………………………………
+
+**9.8 Khi mở thùng lấy vài chai lẻ, kho đang ghi lại thế nào? Có cần biết thùng đó còn mấy chai không?**
+Mục đích: nếu cần, phần mềm thêm phần theo dõi từng thùng; nếu không, chỉ trừ số chai trong kho là đủ.
+Ví dụ để hiểu câu hỏi: thùng T001 có 24 chai, lấy ra 3 chai, còn 21 chai.
 
 Trả lời: ………………………………
 
