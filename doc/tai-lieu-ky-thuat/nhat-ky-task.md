@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## bao-CR-810-quy-doi-don-vi-sua-ra-luot-2 | Kho: sửa lỗi rà lượt 2 quy đổi đơn vị (máy chủ)
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Sửa theo biên bản `ra-dot-2.md`. Sửa số nhận của lần nhận nhiều lô theo quy cách nay luôn sửa theo đơn vị tồn: hộp bản cũ gửi số Thùng từng lô (4,798 Thùng) bị chặn và nhắc tải lại trang, vì cách đó làm đơn và kho ra số lẻ. Thẻ lần nhận trả thêm số vào kho của từng lô theo đơn vị tồn. Quy cách dùng cho phiếu máy tự sinh, gợi ý hộp nhận và **ĐMH đang về** chỉ lấy phiếu nhập: phiếu xuất 10 Thùng × 36 hàng hỗn hợp không còn làm Thu mua ghi 2 Thùng ra 72 Cái. So đơn vị vận chuyển không đổi chữ đ thành d, để khớp cách MySQL so.
+Mã nguồn: `goods_receipt/receiving_service.py`, `stock/pack_spec.py`, `stock/po_receipt_sync.py`, `purchase_order/base_service.py`, hai tệp bài `test_quy_doi_don_vi_*_cr810.py`, `hop-dong-api.md` bản 0.3
+Kiểm: ruff 0 lỗi; ba bài mới đỏ trước khi sửa (N2-1, V2-1, chữ đ) cùng một bài sửa theo đơn vị tồn có kiểm số lô, đạt sau khi sửa trên cả SQLite và MySQL tạm; bộ bài Kho, Nhận hàng, đơn mua chạy lại đạt.
+
+---
 ## QUY-DOI-DOT2-ANH-2312 | bao-CR-810 kho: ảnh nhận hàng theo quy cách trong bài HDSD
 - status: xong
 - date: 2026-12-22

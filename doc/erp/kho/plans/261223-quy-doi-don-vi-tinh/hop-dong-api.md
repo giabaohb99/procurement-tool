@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.2 |
+| Bản | 0.3 |
 | Ngày | 23/12/2026 |
 | Người phụ trách | NSU209 (Agent 3 máy chủ, Agent 2 giao diện) |
 | Trạng thái | Hiệu lực |
@@ -95,7 +95,7 @@ Thêm vào kết quả: `stock_qty` (số vào kho), `stock_unit` (tên đơn v�
 | Không gửi `entry_unit_id`, phiếu cũ đếm theo đúng đơn vị ĐMH (hộp bản cũ) | Giữ đơn vị đếm và quy cách cũ: `entry_qty = qty`, số vào kho theo **tỷ lệ thật** của phiếu cũ (238 / 10 × 9 = 214,2) |
 | Không gửi `entry_unit_id`, phiếu cũ đếm theo đơn vị khác đơn vị ĐMH | Như đợt 1: ghi lại kiểu nhập thẳng (phiếu cũ 3 Kiện × 100 của đơn 300 Cái là lỗi trước đợt 1, không mang theo) |
 
-Phiếu nhiều lô theo quy cách: `lots[].qty` theo đơn vị tồn, dòng không gửi giữ nguyên; `entry_qty` của từng dòng chia như mục 2.3.
+Phiếu nhiều lô theo quy cách: **luôn** gửi đủ bộ quy cách (`entry_unit_id`, `entry_qty` sửa được, `entry_factor`, `stock_qty` bằng tổng các lô), `lots[].qty` theo đơn vị tồn, dòng không gửi giữ nguyên; `entry_qty` của từng dòng chia như mục 2.3. Không gửi `entry_unit_id` thì 400 *... tải lại trang rồi sửa lại*, kể cả đơn đặt theo Thùng, Bao (biên bản rà lượt 2 N2-1: số Thùng từng lô nhân tỷ lệ ra số lẻ ở đơn và kho).
 
 ## 4. Dòng phiếu kho lập tay
 
@@ -159,7 +159,7 @@ Trả về:
 - Chỉ tính phiếu **đã xác nhận**, không tính phiếu hủy, phiếu máy tự sinh và dòng không quy cách. Tối đa 50 số.
 - `selected_factor`: số đầu của nhóm `product`, không có thì null.
 
-Hệ số gợi ý của hộp Ghi lần nhận (`unit_plan.suggested_factor`) cũng chỉ tính phiếu đã xác nhận như trên.
+Hệ số gợi ý của hộp Ghi lần nhận (`unit_plan.suggested_factor`), phiếu máy tự sinh và *ĐMH đang về* chỉ tính **phiếu nhập** đã xác nhận (biên bản rà lượt 2 V2-1); danh sách `items` ở trên lấy mọi loại phiếu vì người dùng còn chọn lại.
 
 ## 7. Đọc lại để hiện thiếu, thừa (mục 10 plan)
 
@@ -181,7 +181,7 @@ Chi tiết phiếu (`GET /api/stock/docs/{id}`), mỗi dòng thêm:
 
 Ở màn Nhận hàng (`GET /api/goods-receipt/purchase-orders/{po_id}`, `deliveries[].receipts[]`) và màn đơn mua (`stock_sync` của
 lần giao), mỗi lần nhận thêm: `entry_unit_name`, `entry_qty`, `entry_factor`, `stock_unit`, `pack_expected_qty`, `pack_diff_qty`,
-`pack_diff_text`. `stock_qty` có sẵn là số vào kho theo đơn vị tồn. Lần nhận nhiều lô cộng các dòng.
+`pack_diff_text`. `stock_qty` có sẵn là số vào kho theo đơn vị tồn. Lần nhận nhiều lô cộng các dòng; mỗi `lots[]` thêm `stock_qty` là số vào kho của lô theo đơn vị tồn (200 Cái), `lots[].qty` giữ nghĩa cũ theo đơn vị ĐMH.
 
 Mỗi lần giao thêm:
 
@@ -210,3 +210,4 @@ Khóa `stock_qty` cũ của lần giao giữ nghĩa cũ (số kho theo đơn v�
 |---|---|---|
 | 0.1 | 23/12/2026 | Bản đầu |
 | 0.2 | 23/12/2026 | Mục 3: hộp bản cũ chỉ giữ quy cách khi phiếu cũ đếm theo đúng đơn vị ĐMH; phiếu cũ đếm theo đơn vị khác ghi lại kiểu nhập thẳng như đợt 1 |
+| 0.3 | 23/12/2026 | Theo biên bản rà lượt 2: mục 3 phiếu nhiều lô luôn sửa theo đơn vị tồn (N2-1); mục 6 hệ số tự sinh, gợi ý, đang về chỉ lấy phiếu nhập (V2-1); mục 7.2 thêm `lots[].stock_qty` |

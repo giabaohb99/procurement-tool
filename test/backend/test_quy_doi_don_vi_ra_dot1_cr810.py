@@ -3,7 +3,7 @@ from decimal import Decimal as D
 
 import pytest
 from hdld_factory import client_as  # noqa: F401 — fixture TestClient đăng nhập giả
-from kho_factory import balance, cancel, days_ago, make_doc, receipt
+from kho_factory import balance, cancel, days_ago, make_doc, post, receipt
 from nhan_hang_factory import build_stock_env, grant, keeper_env, make_po, make_user, received
 
 ACTOR = 7
@@ -66,6 +66,21 @@ def test_v1_phieu_da_huy_khong_tinh(env):
     wrong = _box_receipt(env, 36)
     assert cancel(env, wrong).posted
     assert po_receipt_sync.previous_factor(env.db, env.chai.id, env.box) == 24
+
+
+def test_v2_1_quy_cach_phieu_xuat_khong_doi_so_tu_sinh_va_dang_ve(env):
+    """Biên bản rà lượt 2 V2-1: nhập 1 Thùng × 24, rồi xuất 10 Thùng × 36 (thùng hỗn hợp). Thu mua ghi 2 Thùng: kho cộng 48."""
+    from app.modules.stock.incoming_split import stock_factors
+
+    receipt(env, 400)
+    _box_receipt(env, 24)
+    out = make_doc(env, 2, "XUAT_KHAC", [{"entry_unit_id": env.box, "entry_qty": "10", "entry_factor": "36"}])
+    assert post(env, out).posted
+    assert list(stock_factors(env.db, {(env.chai.code, "Thùng")}).values()) == [24]
+    before = balance(env, brand=None)[0]
+    po, _, (d1,) = make_po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
+    assert _purchasing_sets(env, po, d1, 2) == []
+    assert balance(env, brand=None)[0] - before == 48
 
 
 # ── N-c: hệ số chỉ của dòng có đơn vị tồn đúng đơn vị tồn hiện nay ───────────────────────────────────
@@ -171,6 +186,14 @@ def test_n_b_luu_lan_giao_chuan_hoa_don_vi_van_chuyen(env, typed, saved):
     (d,) = item_deliveries(env, item)
     assert d.ship_unit == saved
     assert is_shipped_in_line_unit(typed, "Cái") is (saved in ("Cái", ""))
+
+
+def test_n_b_chu_d_khac_chu_dd_nhu_mysql():
+    """Biên bản rà lượt 2 điểm nhỏ 1: MySQL `utf8mb4_unicode_ci` coi Đôi và Doi là hai đơn vị."""
+    from app.modules.purchase_order.base_service import is_shipped_in_line_unit, normalize_ship_unit
+
+    assert is_shipped_in_line_unit("Doi", "Đôi") is False and normalize_ship_unit("Doi", "Đôi") == "Doi"
+    assert normalize_ship_unit("đôi", "Đôi") == "Đôi"
 
 
 def item_deliveries(env, item):

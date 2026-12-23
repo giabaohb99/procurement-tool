@@ -113,14 +113,20 @@ def posted_factor_query(db: Session):
 
 def latest_factors(db: Session, wanted: dict[tuple[int, int], int]) -> dict[tuple[int, int], Decimal]:
     """Quy cách lần gần nhất của từng cặp (mã, đơn vị đếm), `wanted` trỏ tới id đơn vị tồn HIỆN NAY của mã. Một luật cho phiếu tự sinh,
-    hệ số gợi ý của hộp Ghi lần nhận và ĐMH đang về (biên bản rà đợt 1 V1, N-c): chỉ phiếu đã xác nhận (`posted_factor_query`), chỉ dòng
-    có đơn vị tồn đúng đơn vị tồn hiện nay; mã đổi đơn vị tồn thì quy cách cũ bỏ."""
+    hệ số gợi ý của hộp Ghi lần nhận và ĐMH đang về (biên bản rà đợt 1 V1, N-c): chỉ phiếu NHẬP đã xác nhận (`posted_factor_query`), chỉ
+    dòng có đơn vị tồn đúng đơn vị tồn hiện nay; mã đổi đơn vị tồn thì quy cách cũ bỏ. Danh sách gợi ý `pack_factors` lấy mọi loại phiếu."""
     from .model import StockDocLine
+
+    from app.core.stock_codes import StockDocType
+
+    from .model import StockDoc
 
     wanted = {k: v for k, v in wanted.items() if all(k) and v}
     if not wanted:
         return {}
-    newest = (posted_factor_query(db).with_entities(func.max(StockDocLine.id))
+    #  Chỉ phiếu NHẬP (biên bản rà lượt 2 V2-1): phiếu xuất 10 Thùng × 36 hàng hỗn hợp không đổi số tự sinh và ĐMH đang về.
+    newest = (posted_factor_query(db).filter(StockDoc.doc_type == int(StockDocType.RECEIPT))
+              .with_entities(func.max(StockDocLine.id))
               .filter(StockDocLine.product_id.in_({p for p, _ in wanted}), StockDocLine.entry_unit_id.in_({u for _, u in wanted}),
                       StockDocLine.unit_id.in_(set(wanted.values())))
               .group_by(StockDocLine.product_id, StockDocLine.entry_unit_id, StockDocLine.unit_id))
