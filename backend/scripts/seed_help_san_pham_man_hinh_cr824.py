@@ -141,7 +141,7 @@ TREE = {
 <ol>
 <li>Vào <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong>, bấm vào mã cần lập, mở tab <strong>Định mức</strong>.</li>
 <li>Bấm <strong>Lập bản mới</strong> (nút chỉ có với người có quyền lập định mức). Hộp <strong>Lập bản mới</strong> hiện tên mã.</li>
-<li>Điền: <strong>Làm tại</strong> (để trống là <em>Làm trong nhà</em>, chọn một nơi gia công nếu giao cho họ), <strong>Mục đích</strong> (<strong>Nội bộ</strong> hoặc <strong>Thuế</strong>), <strong>Công ty</strong> (hiện khi chọn Thuế, bắt buộc: thiếu thì báo <em>Bản thuế phải chọn công ty</em>), <strong>Quy cách thùng</strong> (số nguyên), <strong>Mã bản</strong> (trống thì hệ thống tự sinh).</li>
+<li>Điền: <strong>Làm tại</strong> (để trống là <em>Làm trong nhà</em>, chọn một nơi gia công nếu giao cho họ), <strong>Mục đích</strong> (<strong>Nội bộ</strong> hoặc <strong>Thuế</strong>), <strong>Công ty</strong> (hiện khi chọn Thuế, bắt buộc: thiếu thì báo <em>Bản thuế phải chọn công ty</em>), <strong>Quy cách thùng</strong> (một thùng xếp mấy đơn vị thành phẩm, ví dụ <em>40 Chai / thùng</em>; chưa biết thì để trống; mã đã có bản khác thì bấm dòng <em>Dùng 40 như bản …</em> để lấy lại số cũ), <strong>Mã bản</strong> (trống thì hệ thống tự sinh).</li>
 <li>Bấm <strong>Lập bản</strong>. Báo <em>Đã lập bản định mức nháp</em> và mở luôn trang của bản ở chế độ sửa.</li>
 </ol>
 
@@ -277,6 +277,7 @@ TREE = {
 <li>Vào <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong>, bấm vào mã vật tư (nhãn, chai, nguyên liệu...).</li>
 <li>Bấm tab <strong>Dùng trong sản phẩm</strong> (cần quyền xem định mức). Câu đầu tab ghi <em>Mã ... đang nằm trong các bản định mức đang hiệu lực</em>.</li>
 </ol>
+<p>Chưa có sản phẩm nào dùng mã (thường gặp ở thành phẩm) thì tab ghi <em>Chưa có sản phẩm nào đang dùng mã ...</em>, kèm nút <strong>Mở tab Định mức</strong> và nút <strong>Tìm cả bản nháp, bản cũ</strong>.</p>
 <p>Tab <strong>không tải trước</strong>: chỉ khi bạn mở tab mới tra, vì mỗi lượt tra được tính là xem công thức ({ref(AI_XEM, "bài ghi lượt xem")}).</p>
 
 <h2>Đọc bảng</h2>

@@ -1204,6 +1204,26 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-873-dung-trong-san-pham | Sản xuất: tab Dùng trong sản phẩm tự giải thích khi trống
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Tab dùng trong sản phẩm nay ghi rõ đây là danh sách những sản phẩm có dùng mã đang xem làm thành phần. Khi chưa có sản phẩm nào dùng mã, thường gặp ở thành phẩm, tab hiện lời giải thích và nút mở tab định mức thay cho một bảng rỗng.
+
+Mã nguồn: bom-where-used-tab.tsx, bom-where-used-empty.tsx.
+
+## duoc-CR-872-quy-cach-thung | Sản xuất: ô quy cách thùng của định mức ghi rõ đơn vị
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Ô quy cách thùng khi lập và sửa định mức nay ghi rõ là bao nhiêu chai một thùng, theo đúng đơn vị của mã hàng. Mã đã có bản định mức trước đó thì hiện số của bản gần nhất để bấm lấy lại. Danh sách định mức và phiếu in cũng ghi kèm đơn vị. Nhãn trong lịch sử thay đổi trước ghi nhầm là số hộp một thùng, đã sửa lại.
+
+Mã nguồn: pack-qty-input.tsx, bom-create-dialog.tsx, bom-header-form.tsx, product-bom-tab.tsx, bom-list-columns.tsx, bom-print-head.tsx, history-field-labels.ts.
+
 ## duoc-CR-871-han-giay-to | Sản xuất: làm lại màn hạn giấy tờ nơi gia công
 - status: xong
 - date: 2026-12-22

@@ -71,7 +71,7 @@ export const HISTORY_FIELDS: Record<string, Record<string, HistoryFieldDef>> = {
     version_no: num('Phiên bản'),
     status: code('Trạng thái', BOM_STATUS),
     is_default: bool('Mặc định'),
-    carton_qty: num('Số hộp một thùng'),
+    carton_qty: num('Số đơn vị một thùng'),
     box_qty: num('Số đơn vị một hộp'),
     base_qty: num('Lượng đầu ra'),
     density: num('Tỷ trọng'),

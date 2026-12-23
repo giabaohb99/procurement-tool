@@ -14,16 +14,21 @@ import { SearchSelect } from '@/shared/ui/search-select'
 import { useBomMutations } from '../hooks/use-bom-mutations'
 import { useBomRefOptions } from '../hooks/use-bom-ref-options'
 import { BomOptionSelect } from './bom-option-select'
+import { PackQtyInput } from './pack-qty-input'
 
 interface BomCreateDialogProps {
   productId: number
   productLabel: string
+  /** Đơn vị thành phẩm của mã, để ô quy cách ghi rõ *Chai / thùng*. */
+  unitName?: string
+  /** Bản mới nhất của mã đã khai quy cách thùng: hiện làm số tham chiếu, bấm là điền. */
+  cartonReference?: { code: string; qty: number }
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
 /** Hộp *Lập bản mới* của một mã (phase 02 mục 2): nơi làm, mục đích, công ty (chỉ khi Thuế), quy cách thùng, mã bản. Lập xong mở trang bản chế độ sửa. */
-export function BomCreateDialog({ productId, productLabel, open, onOpenChange }: BomCreateDialogProps) {
+export function BomCreateDialog({ productId, productLabel, unitName, cartonReference, open, onOpenChange }: BomCreateDialogProps) {
   const navigate = useNavigate()
   const once = useSingleFlight()
   const { create } = useBomMutations()
@@ -31,9 +36,10 @@ export function BomCreateDialog({ productId, productLabel, open, onOpenChange }:
   const [processorId, setProcessorId] = useState<number | null>(null)
   const [purpose, setPurpose] = useState<number>(BOM_PURPOSE_CODE.INTERNAL)
   const [companyId, setCompanyId] = useState<number | null>(null)
-  const [cartonQty, setCartonQty] = useState('')
+  const [cartonQty, setCartonQty] = useState(0)
   const [code, setCode] = useState('')
   const tax = purpose === BOM_PURPOSE_CODE.TAX
+  const unit = unitName || 'đơn vị thành phẩm'
   const missingCompany = tax && companyId === null
 
   const submit = () =>
@@ -46,7 +52,7 @@ export function BomCreateDialog({ productId, productLabel, open, onOpenChange }:
           processor_id: processorId,
           purpose,
           company_id: tax ? companyId : null,
-          carton_qty: Number(cartonQty || 0),
+          carton_qty: cartonQty,
         })
         toast.success('Đã lập bản định mức nháp')
         onOpenChange(false)
@@ -72,7 +78,7 @@ export function BomCreateDialog({ productId, productLabel, open, onOpenChange }:
           </div>
           <div className="space-y-1">
             <Label>Mục đích</Label>
-            <BomOptionSelect ariaLabel="Mục đích" value={purpose} options={BOM_PURPOSE} className="h-9" onChange={setPurpose} />
+            <BomOptionSelect ariaLabel="Mục đích" value={purpose} options={BOM_PURPOSE} className="h-9 data-[size=default]:h-9" onChange={setPurpose} />
           </div>
           {tax && (
             <div className="space-y-1">
@@ -84,11 +90,19 @@ export function BomCreateDialog({ productId, productLabel, open, onOpenChange }:
           )}
           <div className="space-y-1">
             <Label htmlFor="bom-create-carton">Quy cách thùng</Label>
-            <Input id="bom-create-carton" inputMode="numeric" maxLength={7} value={cartonQty} placeholder="0" onChange={(e) => setCartonQty(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
+            <PackQtyInput id="bom-create-carton" label="Quy cách thùng" pack="thùng" unitName={unitName} value={cartonQty} placeholder="VD: 40" onChange={setCartonQty} />
+            <p className="text-xs text-muted-foreground">
+              {cartonQty > 0 ? `1 thùng xếp ${cartonQty.toLocaleString('vi-VN')} ${unit}.` : `1 thùng xếp mấy ${unit}? Chưa biết thì để trống.`}
+            </p>
+            {cartonReference && cartonReference.qty !== cartonQty && (
+              <button type="button" className="text-left text-xs break-words text-primary hover:underline" onClick={() => setCartonQty(cartonReference.qty)}>
+                Dùng {cartonReference.qty.toLocaleString('vi-VN')} như bản {cartonReference.code}
+              </button>
+            )}
           </div>
           <div className="space-y-1">
-            <Label htmlFor="bom-create-code">Mã bản (trống = tự sinh)</Label>
-            <Input id="bom-create-code" maxLength={64} value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
+            <Label htmlFor="bom-create-code">Mã bản</Label>
+            <Input id="bom-create-code" maxLength={64} value={code} placeholder="Để trống thì tự sinh" onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
           </div>
         </div>
         <DialogFooter>
