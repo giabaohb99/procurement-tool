@@ -415,3 +415,48 @@ def test_thieu_13_sua_gia_don_sau_khi_nhan_238(env, client_as):  # noqa: F811
     assert po_receipt_sync.sync_po(env.db, po.id, 7) == []
     env.db.commit()
     assert balance(env, brand=None)[:2] == (238, 2_500_000)
+
+
+def test_n5_sua_so_nhan_nhieu_lo_theo_quy_cach_don_theo_don_vi_ton(env, client_as):  # noqa: F811
+    """Hộp Sửa số nhận của Agent 2 (1ebed4e0f): đơn Cái, đếm 10 Thùng × 24, hai lô; gửi bộ quy cách cũ, stock_qty bằng tổng lô,
+    lots[].qty theo Cái, không gửi qty."""
+    po, item, (d1,) = _po(env, qty=480, deliveries=((480, 0, None),))
+    client = client_as(keeper_env(env))
+    doc_id = _receive(client, po, item, d1, 238, **_boxes(env, 238), lots=[{"lot_no": "L1", "qty": "100"},
+                                                                          {"lot_no": "L2", "qty": "138"}]).json()["data"]["doc_id"]
+    ids = [ln.id for ln in _lines(env, doc_id)]
+    res = client.post(f"/api/goods-receipt/receipts/{doc_id}/correct",
+                      json={"reason": "đếm lại", **_boxes(env, 230), "lots": [{"line_id": ids[0], "qty": "100"},
+                                                                             {"line_id": ids[1], "qty": "130"}]})
+    assert res.status_code == 200, res.text
+    assert received(env, d1) == 230 and _total(env) == 230
+    rows = [(_q(ln.qty), _q(ln.entry_qty), ln.entry_unit_id) for ln in _lines(env, res.json()["data"]["doc_id"])]
+    assert rows == [(100, D("4.348"), env.box), (130, D("5.652"), env.box)]
+    bad = client.post(f"/api/goods-receipt/receipts/{res.json()['data']['doc_id']}/correct",
+                      json={"reason": "x", **_boxes(env, 999), "lots": [{"line_id": ln.id, "qty": "100"}
+                                                                       for ln in _lines(env, res.json()["data"]["doc_id"])]})
+    assert bad.status_code == 400 and "không khớp tổng các lô" in bad.json()["error"]["message"]
+
+
+def test_n5_sua_so_nhan_nhieu_lo_don_thung_giu_ty_le(env, client_as):  # noqa: F811
+    """Đơn Thùng, hai lô 100 và 138 Cái của 10 Thùng: hộp không gửi entry_unit_id, lots[].qty theo đơn vị ĐMH (Thùng)."""
+    po, item, (d1,) = _po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
+    client = client_as(keeper_env(env))
+    doc_id = _receive(client, po, item, d1, 10, **_boxes(env, 238), lots=[{"lot_no": "L1", "qty": "100"},
+                                                                         {"lot_no": "L2", "qty": "138"}]).json()["data"]["doc_id"]
+    first, second = _lines(env, doc_id)
+    res = client.post(f"/api/goods-receipt/receipts/{doc_id}/correct",
+                      json={"reason": "đếm lại", "lots": [{"line_id": second.id, "qty": "4.798"}]})
+    assert res.status_code == 200, res.text
+    assert received(env, d1) == 9
+    assert _total(env) == D("100") + (D("4.798") * D("138") / D("5.798")).quantize(D("0.001"))
+
+
+def _total(env):
+    """Tồn của mã cộng mọi lô (`balance` chỉ đọc dòng tồn không lô)."""
+    from sqlalchemy import func
+
+    from app.modules.stock.model import StockBalance
+
+    env.db.expire_all()
+    return D(str(env.db.query(func.sum(StockBalance.qty)).filter(StockBalance.product_id == env.chai.id).scalar() or 0))
