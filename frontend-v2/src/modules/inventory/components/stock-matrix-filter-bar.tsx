@@ -29,6 +29,8 @@ interface StockMatrixFilterBarProps {
  *
  * bao-CR-810 rút gọn kho con (bản phác 16/12 khung 2): ô *Loại kho con* bỏ, thay bằng Loại mã và Phân loại; xem riêng Lỗi, Chờ
  * hủy, Giữ hộ nằm ở ô cách xem của màn Tồn kho.
+ *
+ * Ô tìm khớp cả số seri (máy chủ, plan 261223 bản 0.2): quét hay gõ đúng một số seri thì bảng còn mã, thương hiệu của seri đó.
  */
 export function StockMatrixFilterBar({
   state,
@@ -56,7 +58,7 @@ export function StockMatrixFilterBar({
       <SearchField
         value={state.keyword}
         onChange={state.setKeyword}
-        placeholder="Tìm mã, tên hàng..."
+        placeholder="Tìm mã, tên hàng, số seri..."
         placeholderShort="Tìm mã hàng..."
         className="md:max-w-xs md:min-w-56"
       />

@@ -25,6 +25,8 @@ export interface StockItemFlow {
 export type StockItemFlowParams = {
   site_id?: number
   company_id?: number
+  /** 0 = hàng chưa có thương hiệu. */
+  brand_id?: number
   date_from?: string
   date_to?: string
 }
