@@ -23,7 +23,12 @@ import { SiteFilterSelect } from '../components/site-filter-select'
 import { StockBreadcrumb } from '../components/stock-breadcrumb'
 import { StockDocCreateMenu } from '../components/stock-doc-create-menu'
 import { StockItemFlowCard } from '../components/stock-item-flow-card'
-import { MoveSerialsDialog, SerialChip, StockItemSerialsCard } from '../components/stock-item-serial-parts'
+import {
+  MoveSerialsDialog,
+  SerialChip,
+  SerialRangesView,
+  StockItemSerialsCard,
+} from '../components/stock-item-serial-parts'
 import { StockKpiTiles, type StockKpiTile } from '../components/stock-kpi-tiles'
 import {
   BAD_CELL_CLASS,
@@ -444,12 +449,11 @@ function serialTile(kpi: StockItemDetail['kpi'], atSite: boolean): StockKpiTile 
 /** S3: số seri đang ở dòng ngăn, kèm dải gọn; 0 thì ghi *chưa ghi* (hàng vào bằng phiếu không gõ seri). */
 function SerialQtyCell({ row }: { row: SubQtyRow }) {
   const count = toNum(row.serial_qty) ?? 0
-  if (count === 0) return <span className="text-muted-foreground">0 (chưa ghi)</span>
-  const ranges = serialRangesText(row.serial_ranges)
+  if (count === 0) return <span className="whitespace-nowrap text-muted-foreground">0 (chưa ghi)</span>
   return (
     <span>
       <span className="tabular-nums">{qtyText(count)}</span>
-      {ranges && <span className="block font-mono text-[11px] text-muted-foreground">{ranges}</span>}
+      <SerialRangesView value={row.serial_ranges} className="block font-mono text-[11px] text-muted-foreground" />
     </span>
   )
 }
@@ -1083,15 +1087,17 @@ function buildMoveColumns(
             cell: move((m) => {
               const text = serialRangesText(m.serial_ranges)
               if (!text) return null
-              if (!onOpenSerials || !m.doc_id || !m.doc_line_id) return <span className="font-mono text-xs">{text}</span>
+              const view = <SerialRangesView value={m.serial_ranges} />
+              if (!onOpenSerials || !m.doc_id || !m.doc_line_id) return <span className="font-mono text-xs">{view}</span>
               return (
                 <button
                   type="button"
                   className="text-left font-mono text-xs text-primary hover:underline"
                   title="Xem đủ seri của dòng phiếu này"
+                  aria-label={text}
                   onClick={() => onOpenSerials(m)}
                 >
-                  {text}
+                  {view}
                 </button>
               )
             }),

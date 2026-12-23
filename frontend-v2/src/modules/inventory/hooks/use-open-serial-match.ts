@@ -8,7 +8,7 @@ import { serialMatchTarget } from '../utils/serial-match'
  * Màn Tồn kho, Kho tổng: chuỗi tìm là một số seri và bảng còn đúng một dòng thì mở chi tiết mã (plan 261223 bản 0.2).
  *
  * Chỉ mở cho chuỗi người dùng vừa gõ hay quét ở màn này: chuỗi có sẵn trên đường dẫn lúc mở màn (bấm Quay lại từ chi tiết mã,
- * mở link gửi) thì không tự nhảy, kẻo không quay lại được. `stale`: dữ liệu đang là trang cũ giữ chỗ, chưa phải của chuỗi mới.
+ * mở link gửi) thì không tự nhảy, kẻo không quay lại được. Xóa trắng ô rồi gõ lại thì tính là chuỗi mới. `stale`: dữ liệu đang là trang cũ giữ chỗ, chưa phải của chuỗi mới.
  */
 export function useOpenSerialMatch(
   q: string,
@@ -20,7 +20,12 @@ export function useOpenSerialMatch(
 
   useEffect(() => {
     const key = q.trim()
-    if (stale || !result || !key || handled.current === key) return
+    //  Ô trống thì quên chuỗi cũ: bấm Quay lại, xóa ô rồi quét lại đúng seri đó vẫn phải mở (soát dev b99b1dfe0).
+    if (!key) {
+      handled.current = ''
+      return
+    }
+    if (stale || !result || handled.current === key) return
     handled.current = key
     const target = serialMatchTarget(result, key)
     if (target) navigate(target)

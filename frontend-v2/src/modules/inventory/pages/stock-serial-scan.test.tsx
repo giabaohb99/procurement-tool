@@ -240,6 +240,17 @@ describe('Search by serial number on the stock pages (plan 261223 v0.2 section 2
     await waitFor(() => expect(location()).toHaveTextContent('/inventory/lookup?q=DEMO-IT004'))
   })
 
+  //  Soát dev b99b1dfe0: quay lại bảng, xóa ô rồi quét lại đúng seri cũ thì vẫn phải mở.
+  it('opens again when the box is cleared and the same serial is scanned', async () => {
+    const user = userEvent.setup()
+    renderAt('/inventory/lookup?q=DEMO-IT004', <StockLookupPage />, '/inventory/lookup')
+    expect(await screen.findByText('HH00005')).toBeInTheDocument()
+    await user.clear(searchBox())
+    await waitFor(() => expect(location()).toHaveTextContent(/^\/inventory\/lookup$/))
+    await user.type(searchBox(), 'DEMO-IT004')
+    await waitFor(() => expect(location()).toHaveTextContent('/inventory/items/HH00005?brand_id=3&serial=DEMO-IT004'))
+  })
+
   it('works the same on the total stock page', async () => {
     const user = userEvent.setup()
     renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
@@ -355,8 +366,11 @@ describe('Serial places on the item page (plan 261223 section 4, 5)', () => {
     item = SERIAL_ITEM
     renderAt('/inventory/items/HH00005', <StockItemPage />, ROUTE)
     expect(await screen.findByRole('columnheader', { name: 'Có seri' })).toBeInTheDocument()
-    expect(screen.getByText('IT004 → IT010')).toBeInTheDocument()
-    expect(screen.getByText('0 (chưa ghi)')).toBeInTheDocument()
+    const bins = screen.getByRole('columnheader', { name: 'Có seri' }).closest('table') as HTMLElement
+    expect(bins).toHaveTextContent('7IT004 → IT010')
+    expect(within(bins).getByText('0 (chưa ghi)')).toHaveClass('whitespace-nowrap')
+    //  Mỗi số seri một khối không ngắt: cột hẹp không tách DEMO- khỏi IT004.
+    expect(within(bins).getByText('IT004')).toHaveClass('whitespace-nowrap')
   })
 
   it('S4: lists the serials of this item with the page filters, without the product column', async () => {
@@ -417,7 +431,8 @@ describe('Serial places on the item page (plan 261223 section 4, 5)', () => {
     granted.delete('stock_doc.read')
     item = SERIAL_ITEM
     renderAt('/inventory/items/HH00005', <StockItemPage />, ROUTE)
-    expect(await screen.findByText('IT001 → IT010 và 5 seri khác')).toBeInTheDocument()
+    expect(await screen.findByText('IT001')).toBeInTheDocument()
+    expect(screen.getByText('IT001').closest('td')).toHaveTextContent('IT001 → IT010 và 5 seri khác')
     expect(screen.queryByRole('button', { name: 'IT001 → IT010 và 5 seri khác' })).toBeNull()
   })
 })

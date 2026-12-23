@@ -11,10 +11,37 @@ import { SearchField } from '@/shared/ui/search-field'
 import { useStockSerials } from '../hooks/use-stock-serials'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { useStockDoc } from '../hooks/use-stock-docs'
+import type { SerialRanges } from '../types/stock-matrix'
 import type { StockSerialListParams, StockSerialRow } from '../types/stock-serial'
 import { SERIAL_STATUS_ALL, serialColumns } from './serial-columns'
 import { SerialHistoryDialog } from './serial-history-dialog'
 import { SerialStatusSelect } from './serial-status-select'
+
+/**
+ * Dải gọn của S3, S5: mỗi số seri là một khối không ngắt, chỉ xuống dòng ở khoảng trắng quanh mũi tên và dấu phẩy. Ngắt tự do thì
+ * cột hẹp tách *DEMO-* khỏi *IT004* ngay ở dấu gạch nối (soát dev b99b1dfe0).
+ */
+export function SerialRangesView({ value, className }: { value: SerialRanges | null | undefined; className?: string }) {
+  const ranges = (value?.ranges ?? []).filter(Boolean)
+  const more = value?.more ?? 0
+  if (ranges.length === 0 && !more) return null
+  return (
+    <span className={className}>
+      {ranges.map((range, i) => (
+        <span key={`${range}-${i}`}>
+          {i > 0 && ', '}
+          {range.split(' → ').map((part, j) => (
+            <span key={j}>
+              {j > 0 && ' → '}
+              <span className="whitespace-nowrap">{part}</span>
+            </span>
+          ))}
+        </span>
+      ))}
+      {more > 0 && <span className="whitespace-nowrap">{ranges.length ? ` và ${more} seri khác` : `${more} seri`}</span>}
+    </span>
+  )
+}
 
 /** S1: ô ghi số seri đang xem ở đầu trang, nút x bỏ (xóa `serial`, giữ thương hiệu). */
 export function SerialChip({ serial, onClear }: { serial: string; onClear: () => void }) {
