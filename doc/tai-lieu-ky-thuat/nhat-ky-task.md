@@ -113,6 +113,25 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## QUET-SERI-GD-2312 | bao-CR-810 kho: tìm theo số seri ở Tồn kho, các chỗ seri ở chi tiết mã (giao diện)
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Giao diện cho plan *Tìm theo số seri ở ô tìm màn Tồn kho* bản 0.4, dùng khóa máy chủ của Agent 5 (22bc5b6c8).
+
+Màn Tồn kho, Kho tổng: chữ gợi ý ô tìm thêm *số seri*. Bảng còn đúng một dòng mà máy chủ báo khớp nhờ seri (`matched_serial`) thì máy mở chi tiết mã kèm `brand_id` (0 khi chưa có thương hiệu) và `serial`. Hai dòng trở lên, hay tìm theo mã, tên, thì không tự mở (R1). Chuỗi có sẵn trên đường dẫn lúc mở màn (bấm Quay lại) thì không tự mở lần nữa. Bảng trống vì seri đã ra khỏi kho thì phía trên ghi *Seri X đã ra khỏi kho.* kèm link màn Số seri (R3, giao diện tự hỏi sổ seri, so đúng số).
+
+Chi tiết mã: ô Thương hiệu (URL `brand_id`, 0 là chưa có thương hiệu) gửi cho cả số của mã lẫn biểu đồ Hàng vào ra. Mã có seri (`has_serials`) thì có thêm các phần sau. S1: ô seri đầu trang, nút x để bỏ. S2: ô số *Có seri trong kho* dạng 7 / 247; dòng *đã ra* chỉ hiện ở Kho tổng. S3: cột *Có seri* ở hai bảng Số lượng, kèm dải gọn; ngăn không có seri ghi 0 (chưa ghi). S4: khối *Số seri của mã này*. Khối này dùng lại cột, ô trạng thái và hộp lịch sử của màn Số seri, nay tách ra tệp dùng chung. Khối lọc theo kho, công ty, thương hiệu ở đầu trang; đang xem một kho thì chỉ còn seri Trong kho. Seri đang xem được ghim lên đầu, có viền. S5: bảng Phiếu kho có cột *Số seri* (bấm để xem đủ seri của dòng phiếu qua `doc_line_id`) và ô *Lọc theo số seri*. Ô lọc này dùng chung tham số `serial` với ô đầu trang; khi đang lọc thì ẩn dòng Tồn đầu kỳ.
+
+Bài HDSD: Xem tồn có đoạn *Tìm theo số seri* (gồm câu thủ kho không tra được seri đã ra), Chi tiết một mã có ô Thương hiệu và mục *Mã có số seri*, Số seri có thêm hai lối tra. Tài liệu 09 lên bản 0.6.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/` (pages/stock-item-page.tsx, stock-lookup-page.tsx, total-stock-page.tsx, stock-serial-list-page.tsx; components/stock-item-serial-parts.tsx, serial-columns.tsx, serial-status-select.tsx, left-serial-notice.tsx, stock-matrix-filter-bar.tsx, stock-item-flow-card.tsx; hooks/use-open-serial-match.ts; utils/serial-match.ts, serial-ranges.ts; types), `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
+Kiểm: tsc 0, eslint 0 lỗi (tệp sửa không có cảnh báo), vitest phân hệ Kho 95 tệp 1319 bài; seed chạy thử ở local 20 bài. Chưa có ảnh.
+
+---
+
 ## QUY-DOI-ANH2-2312 | bao-CR-810 kho: chụp lại hai ảnh nhận hàng theo quy cách với câu mới
 - status: xong
 - date: 2026-12-22
