@@ -8,16 +8,19 @@ Chạy trên máy Windows có bộ docker `procurement-tool` (Git Bash hoặc Po
 Sáu bước:
 1. Xuất `procurement_dev1612` trên VPS dev: `docker exec` vào container MySQL của dev, mật khẩu lấy từ biến môi trường sẵn
    có TRONG container (không qua dòng lệnh, không in ra). `--single-transaction`: chỉ đọc, không khóa bảng. Tệp nén tải
-   về D:/tmp/local-dev-data qua SFTP rồi xóa bản trên VPS.
-2. Sao lưu DB local cũ (`dego-erp`) ra cùng thư mục, rồi xóa và nạp bản dev vào đúng tên đó.
-3. `alembic upgrade head` bằng mã backend của CHÍNH repo chứa script này (đang theo erp-v2).
+   về D:/tmp/local-dev-data qua SFTP rồi xóa bản trên VPS (lỗi giữa chừng cũng xóa).
+2. Kiểm tệp dump còn nguyên (đọc hết gzip, có dòng *Dump completed*) rồi mới xóa và nạp vào DB TÊN RIÊNG
+   `procurement_local_devdata`. KHÔNG đụng DB local thường (`dego-erp`): chạy compose trần (không lớp phủ) là về dữ liệu
+   local cũ, nên `.env` local (có thể đang bật đồng bộ app cũ) không bao giờ chạy trên dữ liệu thật chép từ dev.
+3. `alembic upgrade head` bằng mã backend của CHÍNH repo chứa script này (nên theo erp-v2 mới nhất; script cảnh báo nếu không).
 4. Tạo / đặt lại hai tài khoản kiểm thử CHỈ ở local (quản trị, thủ kho), mật khẩu sinh ngẫu nhiên, ghi vào
    D:/tmp/local-dev-data/tai-khoan-kiem-thu.env. Không in mật khẩu.
 5. Bật lại api + erp với `docker-compose.local-dev-data.yml`: tắt email, Web Push, đồng bộ app cũ, bot. KHÔNG bật celery.
 6. In số bảng, số dòng vài bảng chính ở local và ở dev để đối chiếu; thử đăng nhập API local bằng hai tài khoản.
 
-Chặn an toàn: chỉ nạp vào container MySQL local của dự án `procurement-tool` (cổng mở trên máy này); từ chối nếu
-DOCKER_HOST trỏ đi nơi khác, nếu đích không phải localhost, hoặc nếu helper SSH trỏ vào máy PROD.
+Chặn an toàn: chỉ nạp vào container MySQL local của dự án `procurement-tool`; từ chối nếu DOCKER_HOST hoặc docker context
+đang dùng trỏ máy khác, hoặc nếu helper SSH trỏ vào máy PROD. DB bản chép chỉ được đọc qua lớp phủ
+`docker-compose.local-dev-data.yml`, lớp phủ ép tắt email / Web Push / đồng bộ / bot ngay trong nó (không dựa vào `.env`).
 Dữ liệu dev là bản chép từ prod (có tên người, NCC thật): tệp dump chỉ để ở máy này, KHÔNG commit, KHÔNG chép đi đâu.
 """
 import argparse
@@ -46,11 +49,12 @@ DEV_CONTAINER = "procurement-mysql"
 DEV_DB = "procurement_dev1612"
 LOCAL_PROJECT = "procurement-tool"
 LOCAL_DB_CONTAINER = f"{LOCAL_PROJECT}-db-1"
-LOCAL_DB = "dego-erp"
+LOCAL_DB = "procurement_local_devdata"      # phải trùng DB_NAME trong lớp phủ (kiểm ở `check_override`)
+LOCAL_APP_USER = "app"                      # tài khoản MySQL của api local: cấp quyền trên DB bản chép
 LOCAL_API = "http://localhost:8000"
 API_IMAGE = f"{LOCAL_PROJECT}-api"
 NETWORK = f"{LOCAL_PROJECT}_default"
-ALLOWED_TARGETS = {"localhost", "127.0.0.1", "::1"}
+LOCAL_ENDPOINTS = ("npipe://", "unix://")
 COUNT_TABLES = ("tab_user", "tab_employee", "tab_supplier", "tab_product", "tab_purchase_order", "tab_stock_doc",
                 "tab_stock_ledger")
 ACCOUNTS = (  # (khóa trong tệp, email đăng nhập, mã vai trò)
@@ -108,12 +112,13 @@ def load_ssh_helper():
     return helper
 
 
-def check_local_target(target: str):
-    if target not in ALLOWED_TARGETS:
-        raise SystemExit(f"Từ chối: đích nạp phải là localhost, không phải {target!r}.")
+def check_local_target():
     docker_host = os.environ.get("DOCKER_HOST", "")
-    if docker_host and not docker_host.startswith(("npipe://", "unix://")):
+    if docker_host and not docker_host.startswith(LOCAL_ENDPOINTS):
         raise SystemExit(f"Từ chối: DOCKER_HOST={docker_host!r} không phải docker trên máy này.")
+    endpoint = run(["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"]).strip()
+    if not endpoint.startswith(LOCAL_ENDPOINTS):
+        raise SystemExit(f"Từ chối: docker context đang dùng trỏ {endpoint!r}, không phải docker trên máy này.")
     info = json.loads(run(["docker", "inspect", LOCAL_DB_CONTAINER]) or "[]")
     if not info:
         raise SystemExit(f"Không thấy container {LOCAL_DB_CONTAINER}.")
@@ -121,6 +126,30 @@ def check_local_target(target: str):
     if labels.get("com.docker.compose.project") != LOCAL_PROJECT:
         raise SystemExit(f"Từ chối: {LOCAL_DB_CONTAINER} không thuộc dự án docker {LOCAL_PROJECT}.")
     return Path(labels["com.docker.compose.project.working_dir"])
+
+
+def check_override():
+    if f"DB_NAME: {LOCAL_DB}" not in OVERRIDE.read_text(encoding="utf-8"):
+        raise SystemExit(f"Từ chối: {OVERRIDE.name} không đặt DB_NAME: {LOCAL_DB}; api sẽ không đọc DB bản chép.")
+
+
+def code_notice():
+    """In thư mục mã mà api / erp local sẽ mount và cảnh báo khi chưa có erp-v2 mới nhất (không chặn)."""
+    code = Path(os.environ["LOCAL_CODE_DIR"])
+    head = subprocess.run(["git", "-C", str(code), "log", "-1", "--format=%h %cd", "--date=format:%d/%m %H:%M"],
+                          check=False, capture_output=True, text=True).stdout.strip()
+    print(f"Mã api / erp local sẽ chạy: {code} ({head or 'không đọc được git'})")
+    print("   Xóa hay đổi nhánh thư mục này là api local hỏng theo; về bình thường xem cuối bản in.")
+    try:
+        fetched = subprocess.run(["git", "-C", str(code), "fetch", "-q", "origin", "erp-v2"], check=False, timeout=90,
+                                 capture_output=True).returncode == 0
+    except subprocess.TimeoutExpired:
+        fetched = False
+    if not fetched:
+        print("   CẢNH BÁO: không lấy được origin/erp-v2 để so; tự kiểm mã có phải erp-v2 mới nhất không.")
+    elif subprocess.run(["git", "-C", str(code), "merge-base", "--is-ancestor", "origin/erp-v2", "HEAD"],
+                        check=False).returncode != 0:
+        print("   CẢNH BÁO: mã này CHƯA có erp-v2 mới nhất; DB sẽ lên head của mã này, soát có thể lệch dev.")
 
 
 def compose(stack_dir: Path, *args: str):
@@ -150,6 +179,7 @@ def dump_dev(helper, stamp: str) -> Path:
         # Lệnh qua base64 vào bash: dấu nháy của sh -c bên trong không bị shell đăng nhập của VPS bóc mất.
         code, _out, err = helper.run(t, f"echo {base64.b64encode(cmd.encode()).decode()} | base64 -d | bash")
         if code != 0:
+            helper.run(t, f"rm -f {remote}")        # không để tệp dump dở (dữ liệu thật) nằm lại /tmp của VPS
             raise SystemExit(f"Xuất DB dev lỗi:\n{err[-1500:]}")
         sftp = t.open_sftp_client()
         try:
@@ -175,26 +205,26 @@ def dev_counts(helper) -> dict:
     return {k: v for k, v in (line.split("\t") for line in out.splitlines() if "\t" in line)}
 
 
-def backup_local(stamp: str) -> Path | None:
-    exists = local_sql(f"SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='{LOCAL_DB}'").strip()
-    if exists != "1":
-        return None
-    path = OUT_DIR / f"local-before-{stamp}.sql.gz"
-    with gzip.open(path, "wb", compresslevel=1) as out:
-        proc = subprocess.Popen(["docker", "exec", LOCAL_DB_CONTAINER, "sh", "-c", f"{_ROOT_DUMP} {_DUMP_FLAGS} {LOCAL_DB}"],
-                                stdout=subprocess.PIPE)
-        shutil.copyfileobj(proc.stdout, out, 1024 * 1024)
-        if proc.wait() != 0:
-            raise SystemExit("Sao lưu DB local lỗi.")
-    return path
+def verify_dump(dump: Path):
+    """Đọc hết tệp gzip (bắt tệp cụt, sai CRC) và đòi dòng cuối *Dump completed* của mysqldump, TRƯỚC khi xóa DB đích."""
+    tail = b""
+    try:
+        with gzip.open(dump, "rb") as src:
+            while chunk := src.read(1024 * 1024):
+                tail = (tail + chunk)[-4096:]
+    except (OSError, EOFError) as err:
+        raise SystemExit(f"Tệp dump hỏng hoặc cụt ({err}): {dump}. DB local chưa bị đụng.") from None
+    if b"-- Dump completed" not in tail:
+        raise SystemExit(f"Tệp dump thiếu dòng kết thúc của mysqldump (xuất dở?): {dump}. DB local chưa bị đụng.")
 
 
 def load_local(dump: Path):
-    collation = local_sql(f"SELECT default_collation_name FROM information_schema.schemata WHERE schema_name='{LOCAL_DB}'")
+    collation = local_sql("SELECT default_collation_name FROM information_schema.schemata WHERE schema_name='dego-erp'")
     collation = collation.strip() or "utf8mb4_unicode_ci"
     charset = collation.split("_")[0]
     local_sql(f"DROP DATABASE IF EXISTS `{LOCAL_DB}`; CREATE DATABASE `{LOCAL_DB}` "
-              f"CHARACTER SET {charset} COLLATE {collation}")
+              f"CHARACTER SET {charset} COLLATE {collation}; "
+              f"GRANT ALL PRIVILEGES ON `{LOCAL_DB}`.* TO '{LOCAL_APP_USER}'@'%'")
     proc = subprocess.Popen(["docker", "exec", "-i", LOCAL_DB_CONTAINER, "sh", "-c", f"{_ROOT_SQL} {LOCAL_DB}"],
                             stdin=subprocess.PIPE)
     proc.stdin.write(b"SET sql_log_bin=0; SET foreign_key_checks=0; SET unique_checks=0;\n")
@@ -306,16 +336,17 @@ def local_counts() -> dict:
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dump", type=Path, help="dùng lại tệp dump đã tải, bỏ bước xuất dev")
-    parser.add_argument("--target-host", default="localhost", help="chỉ nhận localhost")
-    parser.add_argument("--no-backup", action="store_true", help="không sao lưu DB local cũ")
     args = parser.parse_args()
 
     total = time.monotonic()
-    stack_dir = check_local_target(args.target_host)
+    check_override()
+    stack_dir = check_local_target()
     helper = load_ssh_helper()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%y%m%d-%H%M")
-    print(f"Bộ docker local: {stack_dir}\nMã backend chạy alembic: {REPO / 'backend'}\nThư mục tệp: {OUT_DIR}")
+    print(f"Bộ docker local: {stack_dir}\nDB bản chép: {LOCAL_DB} (DB local thường dego-erp không bị đụng)\n"
+          f"Thư mục tệp: {OUT_DIR}")
+    code_notice()
 
     t = step("Bật MySQL local")
     compose(stack_dir, "up", "-d", "db", "redis")
@@ -330,11 +361,8 @@ def main():
         done(t)
     print(f"   tệp dump: {dump} ({dump.stat().st_size / 1048576:.1f} MB nén)")
 
-    if not args.no_backup:
-        t = step(f"2a. Sao lưu DB local cũ {LOCAL_DB}")
-        backup = backup_local(stamp)
-        done(t, f"-> {backup}" if backup else "(không có DB cũ)")
-    t = step(f"2b. Nạp bản dev vào {LOCAL_DB}")
+    t = step(f"2. Kiểm tệp dump rồi nạp vào {LOCAL_DB}")
+    verify_dump(dump)
     compose(stack_dir, "stop", "api", "celery-worker", "celery-beat")
     load_local(dump)
     done(t)
@@ -363,6 +391,9 @@ def main():
             print(f"   {email}: {try_login(email, passwords[key])}")
     done(t)
     print(f"\nTổng thời gian: {(time.monotonic() - total) / 60:.1f} phút")
+    print("Về bộ local thường (DB dego-erp, mã của thư mục bộ docker), chạy ở thư mục bộ docker:\n"
+          f"   docker compose up -d --force-recreate api erp\n"
+          f"Xóa DB bản chép khi không dùng nữa: DROP DATABASE `{LOCAL_DB}` (dữ liệu thật, đừng để lâu).")
 
 
 if __name__ == "__main__":

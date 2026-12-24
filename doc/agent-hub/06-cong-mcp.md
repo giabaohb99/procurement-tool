@@ -415,6 +415,11 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
   vi và không tồn tại trả cùng một câu. Kho đến của phiếu chuyển không xét phạm vi (thủ kho đi chuyển sang kho khác), chỉ cảnh báo.
 - Thiếu hoặc không rõ (kho, loại nhập xuất, mã hàng, lô trùng) thì trả `error` có câu hỏi lại kèm danh sách chọn, không có mã ký.
   Câu `error` mở đầu *CHƯA soạn được phiếu nháp, không có thẻ nào* (kiểm dev 24/12: model từng báo đã soạn dù công cụ báo lỗi).
+- Thẻ Trợ lý web dùng MỘT lần (rà gộp 24/12 R1, N1): `confirm_update` lấy dấu của mã ký (sha256, 24 ký tự). Lập phiếu nháp
+  khóa dòng người dùng, tra dấu trong nhật ký thao tác (`assistant_proposal` · `create` · `nonce=`); chưa có thì ghi dấu cùng
+  giao dịch với phiếu (route lỗi thì lùi cả hai). Bấm lại thì trả 200, đúng dạng lần đầu, thêm `already_done: true` và câu
+  *Đề xuất này đã lập phiếu ... trước đó, không lập thêm*. Thẻ Xác nhận vào sổ: dòng nhật ký `approve` mang dấu; bấm lại cũng trả
+  `already_done`. Kênh MCP / bot (`confirm_draft`) không có mã ký nên chưa có chốt này.
 - Thẻ luôn có dòng *Công ty* (kiểm dev lượt 3). `reason` khớp mã / tên, rồi khớp không dấu bỏ chữ *phiếu* (*phiếu nhập khác* ra
   *Nhập khác*); `note` của bước soạn nói rõ mới là đề xuất, chưa có phiếu, bấm *Lập phiếu nháp* để tạo.
 - Dòng thẻ: kho con kèm tên kho vật lý (*Kho thương mại · Dùng được*); dòng có lô kèm NSX, HSD khi có (lô mới lấy từ bản nháp,
