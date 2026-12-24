@@ -106,3 +106,18 @@ Cần thêm (đánh số tiếp):
 
 Bài 4 (*Kiện không xuất hiện*) đúng hướng. Thêm một ca: sổ giá nguồn 1 / 3 có `unit` là *Kiện* thì vẫn đếm, vì đó là đơn
 vị mua thật, không phải `ship_unit`.
+
+## 5. Xem lại bản 0.2 (63cdcdd4d, 24/12)
+
+**Đạt, lập trình được** khi plan đơn vị theo id xong. P1-P5 và S1-S5 đều đã vào plan:
+
+- P1: gác *`product` write hoặc `stock` read*; số ĐMH và tên NCC theo quyền, áp ở cả lý do, popup và Excel.
+- P2: tập mã theo id, bỏ mã không quản tồn và mã phí, dịch vụ; bỏ ĐMH bị từ chối, ĐMH nháp và dòng đã hủy.
+- P3: ghi từng mã bằng savepoint, đọc lại bằng `with_for_update`.
+- P4: xuất theo quyền xem, nhập theo `product` import.
+- P5: bỏ dấu hiệu `latest_factors`.
+- S1-S5: có đường `quick-pick`, lọc theo đơn vị gợi ý, cỡ trang, ô gõ tìm, đếm lại sau khi ghi. *Chai* thành câu hỏi 4.
+- Bài kiểm 13-18 viết đúng các điểm trên.
+
+Một điểm nhỏ khi lập trình: hai đường `quick-pick` và `export` phải khai **trước** `/{product_id}` trong router. Nếu khai
+sau thì FastAPI so `export` với tham số id kiểu số và trả 422.
