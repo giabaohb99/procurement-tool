@@ -35,6 +35,7 @@ describe('inventory module menu (bao-CR-810)', () => {
       '/inventory/total',
       '/inventory/lookup',
       '/inventory/items',
+      '/inventory/unit-suggestions',
       '/inventory/serials',
       '/inventory/reports',
       '/inventory/ledger',
@@ -51,14 +52,15 @@ describe('inventory module menu (bao-CR-810)', () => {
     }
   })
 
-  //  Mã chưa có đơn vị (plan 261224 gợi ý đơn vị mục 3.2): cần ĐỌC cả `stock` và `product`. Vai Nhân sự của mọi nhân viên có
-  //  `product.read` để lập YCMH: một mình khóa đó không được mở phân hệ Kho.
-  it('shows the unit suggestion page only with both stock and product read', () => {
+  //  Mã chưa có đơn vị (plan 261224 gợi ý đơn vị bản 0.4 mục 3.2): `product.write` HOẶC `stock.read`. Vai Nhân sự của mọi
+  //  nhân viên có `product.read` để lập YCMH: một mình khóa đó không được mở phân hệ Kho.
+  it('shows the unit suggestion page with product write or stock read', () => {
     const path = '/inventory/unit-suggestions'
-    const both = allowRead('stock', 'product')
-    expect(visibleNavItems(inventoryModule, both).map((item) => item.path)).toContain(path)
-    expect(canAccessRoute(inventoryModule, path, both)).toBe(true)
-    expect(canAccessRoute(inventoryModule, path, allowRead('stock'))).toBe(false)
+    const productWrite: CanFn = (entity, action) => entity === 'product' && (action === 'write' || action === 'read')
+    expect(visibleNavItems(inventoryModule, allowRead('stock')).map((item) => item.path)).toContain(path)
+    expect(canAccessRoute(inventoryModule, path, allowRead('stock'))).toBe(true)
+    expect(canAccessRoute(inventoryModule, path, productWrite)).toBe(true)
+    expect(canOpenModule(inventoryModule, productWrite)).toBe(true)
     expect(canAccessRoute(inventoryModule, path, allowRead('product'))).toBe(false)
     expect(canOpenModule(inventoryModule, allowRead('product'))).toBe(false)
     expect(inventoryModule.routes.map((route) => route.path)).toContain(path)

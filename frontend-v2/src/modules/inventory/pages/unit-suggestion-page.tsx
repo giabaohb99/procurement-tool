@@ -77,7 +77,8 @@ function summaryText(summary: UnitSuggestionSummary): string {
  * phiếu được cho mã chưa có đơn vị tồn; màn đọc các lần đã mua mã đó (dòng ĐMH, lịch sử mua cũ, sổ Misa) và gợi ý một đơn vị
  * kèm lý do. Người dùng xem, sửa, tick rồi bấm **Ghi đơn vị**. Máy KHÔNG tự ghi.
  *
- * - Xem: cần `stock.read` và `product.read` (gác ở menu, máy chủ gác lại).
+ * - Xem: cần `product.write` HOẶC `stock.read` (gác ở menu, máy chủ gác lại). Số ĐMH cần `purchase_order.read`, tên NCC
+ *   cần `supplier.read`: thiếu quyền thì máy chủ trả null, popup hiện gạch.
  * - Tick, chọn đơn vị, Ghi: `product.write`. Nhập Excel: `product.import`.
  * - Dòng nhiều đơn vị, dòng có cảnh báo đóng gói không chọn sẵn: người dùng phải tự chọn (luật plan mục 3.3, 5).
  */
