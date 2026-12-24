@@ -36,6 +36,7 @@ _PO_SKIPPED = ("cancelled", "rejected", "draft")
 _LEDGER_SOURCES = {1: "legacy", 3: "misa"}
 _SOURCE_LABELS = {"legacy": "lịch sử mua cũ", "misa": "sổ Misa"}
 NO_PURCHASE = "Chưa mua lần nào trên hệ thống"
+_KIND_ORDER = {"one": 0, "many": 1, "none": 2}
 
 
 @dataclass
@@ -250,7 +251,8 @@ def filtered(db: Session, viewer: Viewer, filters: dict) -> tuple[list[dict], di
     unit_id = filters.get("unit_id")
     if unit_id:
         base = [r for r in base if r["options"] and r["options"][0]["unit_id"] == unit_id]
-    rows = [r for r in base if _kind_match(r, filters.get("kind"))]
+    # Mã có gợi ý lên trước (một đơn vị, rồi nhiều đơn vị, rồi chưa mua), trong nhóm theo mã: trang đầu là việc làm được ngay.
+    rows = sorted((r for r in base if _kind_match(r, filters.get("kind"))), key=lambda r: (_KIND_ORDER[r["kind"]], r["code"]))
     return rows, summary_of(base)
 
 
