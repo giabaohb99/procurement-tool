@@ -162,6 +162,16 @@ Bài HDSD *Số seri* giữ (ghi lúc nhận, chọn lúc xuất), mục tra ser
 Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-serials-redirect.tsx`, `components/left-serial-notice.tsx`, `utils/serial-match.ts`, `routes.tsx`, `pages/stock-serial-scan.test.tsx` (xóa `pages/stock-serial-list-page.tsx` và bài kiểm); `backend/app/modules/assistant/tools/stock_tool.py`, `backend/app/modules/ai_skill/seed_handbook/95-kho.md`, `test/backend/test_cong_cu_ai_kho_doc_cr810.py`; `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `01-yeu-cau-chuc-nang.md`.
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 103 tệp, 1471 bài đạt; pytest công cụ AI đọc Kho 23 bài đạt; seed kiểm liên kết, ảnh, thẻ HTML đạt (20 bài); kiem_tai_lieu 0 MỚI.
 
+## KHO-THE-TRO-LY-MOT-LAN-2412 | bao-CR-810 kho: thẻ Trợ lý lập phiếu và xác nhận phiếu chỉ dùng được một lần
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Trước đây, đóng rồi mở lại bong bóng chat thì nút **Lập phiếu nháp** trên thẻ Trợ lý sáng lại, bấm lần nữa là ra thêm một phiếu Nháp. Nay mỗi thẻ chỉ lập được một phiếu: bấm lại thì Trợ lý trả lại đúng phiếu đã lập, kèm câu *đề xuất này đã lập phiếu ... trước đó, không lập thêm*. Hai lần bấm cùng lúc cũng chỉ ra một phiếu. Lập phiếu bị lỗi thì thẻ vẫn bấm lại được. Thẻ **Xác nhận vào sổ** cũng vậy: bấm lại thì hiện lại kết quả lần đầu, không còn báo lỗi gây rối. Cùng đợt, sửa thêm theo lượt kiểm thứ ba: Trợ lý được dặn rõ người dùng đã nói *nhập khác*, *xuất khác* thì không hỏi lại loại nhập xuất, và chưa bấm nút thì không nói đã soạn xong; kho con trùng tên kho cha chỉ ghi tên một lần trên thẻ.
+
+Mã nguồn: `backend/app/modules/assistant/tools/update_tool.py`, `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/stock_doc_tool.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_cong_cu_ai_kho_duyet_xac_nhan_cr810.py`, `doc/agent-hub/06-cong-mcp.md`.
+
 ## KHO-AI-KIEM-LUOT2-A3-2412 | bao-CR-810 kho: Trợ lý lập phiếu kho đúng công ty và đúng dòng tồn
 - status: xong
 - date: 2026-12-24

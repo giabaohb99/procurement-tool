@@ -215,9 +215,11 @@ def test_xac_nhan_phieu_nhap_qua_ai_ghi_so_va_nhat_ky(env, world):  # noqa: F811
     assert done["message"] == f"Đã xác nhận phiếu kho {posted.doc_no} vào sổ"            # câu báo của thẻ web
     assert _qty_in(env) == before + 5
     assert any("qua AI" in m and "Hàng đã về đủ" in m for m in _audit(env, doc.id))
-    with pytest.raises(HTTPException):                                                   # mã ký dùng hai lần không ghi đôi
-        confirm_update(env.db, world["boss"], p["confirm_token"])
-    assert _qty_in(env) == before + 5
+    again = confirm_update(env.db, world["boss"], p["confirm_token"])                    # rà gộp 24/12 N1: bấm lại thẻ dựng lại
+    assert again["already_done"] is True and again["id"] == doc.id and again["code"] == posted.doc_no, again
+    assert "trước đó" in again["message"] and _qty_in(env) == before + 5               # không ghi đôi, không báo lỗi rối
+    other = _propose_confirm(env, world["boss"], code=doc.code)                         # mã ký khác: phiếu đã hết Nháp
+    assert "proposal" not in other or not other.get("proposal")
 
 
 def test_thieu_quyen_xac_nhan_thi_denied(env, world):  # noqa: F811
