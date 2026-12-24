@@ -155,6 +155,8 @@ function itemAllowed(item: ModuleNavItem, can: CanFn, ctx: NavContext = {}): boo
     baseOk = true
   }
   if (!baseOk) return false
+  //  Gác thêm: phải đọc được đủ các khóa. Xem `ModuleNavItem.requireRead`.
+  if (item.requireRead && !item.requireRead.every((khoa) => can(khoa, 'read'))) return false
 
   //  Gác KÉP cho báo cáo: xét SAU luật entity, NGƯỢC chiều mặc định của mục
   //  không khai `entity` (mặc định MỞ) — mục CÓ khai `reportKeys` mà bối cảnh

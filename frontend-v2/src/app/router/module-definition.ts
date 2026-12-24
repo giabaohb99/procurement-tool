@@ -68,6 +68,12 @@ export interface ModuleNavItem {
    * vẫn thấy mục vốn chỉ dành cho người nhận điều phối chuyến.
    */
   requireDispatchOrDriver?: boolean
+  /**
+   * **Phải ĐỌC được TẤT CẢ các khóa này**, xét SAU luật quyền ở trên (gác thêm, không nới). `entities` là *một trong các
+   * khóa*, còn đây là *đủ các khóa*. Sinh ra cho màn *Mã chưa có đơn vị* của Kho (plan 261224 gợi ý đơn vị): cần `stock.read`
+   * VÀ `product.read`. Gác bằng một mình `product.read` thì vai Nhân sự của mọi nhân viên thấy phân hệ Kho.
+   */
+  requireRead?: PermissionEntity[]
   /** Chỉ sáng khi khớp CHÍNH XÁC path (dùng cho mục Tổng quan của module). */
   end?: boolean
   /**
