@@ -59,7 +59,12 @@ def _sync_error(errors, fallback: str, po_id: int, doc_id: int) -> "SyncError":
 
 
 class SyncError(Exception):
-    """Lỗi nghiệp vụ khi ghi phần chênh: câu báo hiện thẳng ở dòng chờ."""
+    """Lỗi nghiệp vụ khi ghi phần chênh: câu báo hiện thẳng ở dòng chờ. `hint`: lời nhắc riêng cho người đang bấm (theo quyền
+    của họ), chỉ ghép vào câu trả về ngay lúc bấm, KHÔNG lưu vào dòng chờ mà người khác đọc (biên bản rà 24/12 N7)."""
+
+    def __init__(self, message: str, hint: str = ""):
+        super().__init__(message)
+        self.hint = hint
 
 
 def _dec(value) -> Decimal:
@@ -427,11 +432,13 @@ def previous_factor(db: Session, product_id: int, entry_unit_id: int) -> Decimal
 CONTAINER_UNITS = ("Thùng", "Bao", "Kiện", "Pallet", "Lốc")
 
 
-def container_unit_message(code: str, unit_name: str, can_pick: bool) -> str:
-    """Câu báo khi ĐMH ghi đơn vị chứa hàng. `can_pick`: người nhận có quyền ghi ở màn Mã chưa có đơn vị (`product` write)."""
-    message = (f"Mã {code} chưa có đơn vị tồn; ĐMH ghi {unit_name} là đơn vị đóng gói nên máy không tự điền. Vào Kho › Mã chưa "
-               "có đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận")
-    return message if can_pick else message + " (bạn chưa có quyền ghi ở màn đó: nhờ người khai mã chọn đơn vị)"
+CONTAINER_UNIT_HINT = " (bạn chưa có quyền ghi ở màn đó: nhờ người khai mã chọn đơn vị)"
+
+
+def container_unit_message(code: str, unit_name: str) -> str:
+    """Câu báo trung tính khi ĐMH ghi đơn vị chứa hàng; lời nhắc theo quyền người bấm là `CONTAINER_UNIT_HINT`."""
+    return (f"Mã {code} chưa có đơn vị tồn; ĐMH ghi {unit_name} là đơn vị đóng gói nên máy không tự điền. Vào Kho › Mã chưa "
+            "có đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận")
 
 
 def unit_by_name(db: Session, name: str) -> Unit | None:
@@ -469,7 +476,7 @@ def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code
 
         actor = db.get(User, actor_id) if actor_id else None
         can_pick = actor is not None and user_has_permission(db, actor, "product", "write")
-        raise SyncError(container_unit_message(product.code, unit.name, can_pick))
+        raise SyncError(container_unit_message(product.code, unit.name), hint="" if can_pick else CONTAINER_UNIT_HINT)
     product.stock_unit_id = unit.id                                    # gán id; bộ đồng bộ Sản phẩm chép tên chuẩn vào chữ
     product.updated_by = actor_id
     db.flush()

@@ -802,15 +802,18 @@ def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int 
 
     delivery_id, delivery_no = delivery.id, delivery.delivery_no
     db.commit()                                     # bước 1 xong: lần giao mới, kết quả kiểm
-    parts = _lot_parts(db, po, item, lots, part_total, user.id, serial_parts)     # bước 1b: tìm hoặc tạo lô, giao dịch ngắn riêng (08 mục 4, 5)
     try:
+        parts = _lot_parts(db, po, item, lots, part_total, user.id, serial_parts)  # bước 1b: lô, giao dịch ngắn riêng (08 mục 4, 5)
         doc = _create_receipt_doc(db, po, item, delivery, warehouse, qty, when, po_unit, factor,
                                   user.id, parts=parts, pack=pack)
-    except po_receipt_sync.SyncError as exc:
+    except (po_receipt_sync.SyncError, HTTPException) as exc:
+        #  Bước 2 lỗi (đơn vị, lô, thương hiệu...): gỡ lần giao rỗng vừa tạo ở bước 1 (biên bản rà 24/12 N8).
         db.rollback()
         if fresh:
             _drop_empty_delivery(db, delivery_id)
-        raise HTTPException(400, str(exc)) from None
+        if isinstance(exc, HTTPException):
+            raise
+        raise HTTPException(400, str(exc) + exc.hint) from None
     doc_id, doc_code = doc.id, doc.code
     db.commit()                                     # bước 2: phiếu nháp mã 2
     result = _post(db, doc_id, user.id)
