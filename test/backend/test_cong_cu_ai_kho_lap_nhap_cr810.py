@@ -215,23 +215,48 @@ def test_goi_kho_bang_ten_va_loi_soan_noi_ro_chua_co_phieu(env, world):  # noqa:
 
 
 def test_kho_chua_gan_cong_ty_lay_cong_ty_dang_co_ton_khong_lay_cua_nguoi_hoi(env, world):  # noqa: F811
-    """Kiểm dev lượt 2 K1: kho không gắn công ty thì lấy công ty đang có tồn ở nhà kho (mã trên phiếu trước, rồi cả kho); nhiều
-    công ty hoặc chưa có tồn thì hỏi lại; không lặng lẽ lấy công ty của người hỏi."""
+    """Kiểm dev lượt 2 K1 (A1 chốt 24/12): kho không gắn công ty, người dùng không nói công ty. Xuất / chuyển / kiểm kê: lấy công ty
+    đang có tồn (mã trên phiếu trước, rồi cả kho), nhiều công ty hoặc chưa có tồn thì hỏi. Nhập: luôn hỏi, gợi ý công ty đang có
+    tồn và công ty của người hỏi. Không bao giờ lặng lẽ lấy công ty của người hỏi."""
     _no_company(env, "NM1", "TM1")
     receipt = {"kind": "receipt_other", "reason": "Nhập khác"}
-    empty = _draft(env, world["boss"], warehouse_code="TM1", **receipt,
-                   lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code}])
+    count = {"kind": "adjustment", "reason": "Điều chỉnh theo kiểm kê"}
+    empty = _draft(env, world["boss"], warehouse_code="TM1", lines=[{"product_code": env.chai.code, "qty": 1}])
     assert "chưa gắn công ty và chưa có tồn" in empty["error"], empty
-    nhan = _draft(env, world["boss"], **receipt, lines=[{"product_code": env.nhan.code, "qty": 5, "brand_code": env.ida.code}])
-    assert f"Công ty: lấy công ty đang có tồn ở kho {env.nm['name']} · " in " ".join(nhan["assumptions"]), nhan
-    done = confirm_update(env.db, world["boss"], nhan["proposal"]["confirm_token"])
-    assert int(_doc(env, done["id"]).company_id) == env.company.id                     # cả kho chỉ có tồn của IDA
+    rec = _draft(env, world["boss"], **receipt, lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code}])
+    assert "chưa gắn công ty: hỏi người dùng phiếu nhập này của công ty nào" in rec["error"], rec
+    assert "Công ty IDA (đang có tồn ở kho)" in rec["error"] and "proposal" not in rec, rec
+    issue = _draft(env, world["maker"], lines=[{"product_code": env.chai.code, "qty": 3}])
+    assert f"Công ty: lấy công ty đang có tồn ở kho {env.nm['name']} · " in " ".join(issue["assumptions"]), issue
+    done = confirm_update(env.db, world["maker"], issue["proposal"]["confirm_token"])
+    assert int(_doc(env, done["id"]).company_id) == env.company.id
+    nhan = _draft(env, world["boss"], **count, lines=[{"product_code": env.nhan.code, "counted_qty": 0}])
+    assert "(Công ty IDA)" in " ".join(nhan["assumptions"]), nhan                      # mã chưa có tồn: theo cả kho
     _balance(env, 4, company=env.company_b, brand=env.aba, product=env.nhan)
-    nhan = _draft(env, world["boss"], **receipt, lines=[{"product_code": env.nhan.code, "qty": 5, "brand_code": env.aba.code}])
-    assert "(Công ty ABA)" in " ".join(nhan["assumptions"]), nhan                              # mã trên phiếu chỉ có tồn của ABA
+    nhan = _draft(env, world["boss"], **count, lines=[{"product_code": env.nhan.code, "counted_qty": 4}])
+    assert "(Công ty ABA)" in " ".join(nhan["assumptions"]), nhan                      # mã trên phiếu chỉ có tồn của ABA
     _balance(env, 3, company=env.company_b, brand=env.aba)
-    both = _draft(env, world["boss"], **receipt, lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code}])
-    assert "đang có tồn của 2 công ty" in both["error"] and "hỏi người dùng" in both["error"], both
+    both = _draft(env, world["boss"], **count, lines=[{"product_code": env.chai.code, "counted_qty": 5}])
+    assert "đang có tồn của 2 công ty" in both["error"] and "Công ty ABA" in both["error"], both
+    named = _draft(env, world["boss"], **receipt, company=env.company_b.code,
+                   lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.aba.code}])
+    assert "error" not in named, named                                                  # nói rõ công ty thì soạn được
+
+
+def test_viec_cho_duyet_khong_han_xep_moi_truoc(env, world, monkeypatch):  # noqa: F811
+    """Kiểm dev lượt 2 D1: việc có hạn xếp hạn sớm trước, việc không hạn xếp mới trước (trước đó ra 20 phiếu cũ nhất)."""
+    from datetime import datetime
+
+    from app.modules.approval import task_service
+
+    def row(task_id, due=None):
+        return {"id": task_id, "entity": "stock_doc", "entity_id": task_id, "entity_code": f"PN{task_id:05d}", "entity_title": "",
+                "node_name": "", "started_by_name": "", "due_at": due, "is_overdue": False, "on_behalf_of_name": ""}
+
+    monkeypatch.setattr(task_service, "my_tasks", lambda *a, **k: [row(1), row(2), row(3, datetime(2027, 1, 2)),
+                                                                  row(4, datetime(2027, 1, 1)), row(5)])
+    out = T.run_tool(env.db, world["boss"], "my_approval_tasks", {"limit": 4})
+    assert [i["code"] for i in out["items"]] == ["PN00004", "PN00003", "PN00005", "PN00002"], out
 
 
 def test_kiem_ke_va_xuat_lay_dong_ton_duy_nhat_the_neu_ton_so_va_chenh(env, world):  # noqa: F811

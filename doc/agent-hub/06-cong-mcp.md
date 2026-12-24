@@ -397,8 +397,9 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
 
 - Tham số: `kind` (`receipt_other` nhập khác, `issue` xuất gồm xuất hủy, `transfer` chuyển kho, `adjustment` điều chỉnh theo kiểm
   kê), `company?` (trống là công ty quản kho, kho con trống thì của kho cha; kho không gắn công ty thì công ty đang có tồn ở nhà
-  kho đó, xét mã trên phiếu trước rồi cả kho, nhiều công ty hoặc chưa có tồn thì hỏi lại; không bao giờ lấy công ty của người
-  hỏi; ghi vào `assumptions`), `warehouse_code` (mã; không khớp mã thì tìm theo tên hoặc mã liên kết trong phạm vi lập phiếu,
+  kho đó, xét mã trên phiếu trước rồi cả kho, nhiều công ty hoặc chưa có tồn thì hỏi lại; phiếu nhập khác vào kho không gắn
+  công ty luôn hỏi lại, gợi ý công ty đang có tồn và công ty của người hỏi; không bao giờ tự lấy công ty của người hỏi; ghi vào
+  `assumptions`), `warehouse_code` (mã; không khớp mã thì tìm theo tên hoặc mã liên kết trong phạm vi lập phiếu,
   rồi theo tên chứa chữ người dùng gõ, bỏ dấu, ví dụ *Cần Thơ* ra *Dego Cần Thơ*; nhiều kho thì hỏi lại), `to_warehouse_code`
   (chuyển kho),
   `reason` (mã hoặc tên loại nhập xuất, không phân biệt hoa thường), `partner_code?`, `doc_date?`, `note?`, `lines` (tối đa 50):

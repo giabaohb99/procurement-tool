@@ -136,10 +136,18 @@ def _stock_companies(db, warehouse_ids: list[int], product_ids: set[int] | None 
     return sorted({int(c) for (c,) in query.distinct().all()})
 
 
-def _company(db, user, raw: str, assumptions: list[str], warehouse=None, product_ids: set[int] | None = None) -> int:
+def _user_company(db, user) -> int:
+    from app.modules.employee.model import Employee
+
+    emp = db.get(Employee, user.employee_id) if getattr(user, "employee_id", 0) else None
+    return int(emp.company_id or 0) if emp is not None else 0
+
+
+def _company(db, user, raw: str, assumptions: list[str], warehouse=None, product_ids: set[int] | None = None,
+             kind: str = "") -> int:
     """Công ty của phiếu: người dùng nói thì theo lời; không nói thì theo công ty quản kho. Kho không gắn công ty (dev 24/12: 22
     trên 23 kho vật lý, kho nơi gia công để trống là đúng thiết kế) thì theo công ty đang có tồn ở nhà kho đó, xét các mã trên
-    phiếu trước rồi cả kho: một công ty thì lấy, nhiều hoặc chưa có tồn thì hỏi. Không bao giờ lặng lẽ lấy công ty của người
+    phiếu trước rồi cả kho: một công ty thì lấy, nhiều hoặc chưa có tồn thì hỏi; phiếu nhập thì luôn hỏi. Không bao giờ lặng lẽ lấy công ty của người
     hỏi (kiểm dev lượt 2 K1: PN00071 thành dòng tồn IDA ở Kho Lab Dego, tách khỏi dòng DEGO)."""
     from app.modules.company.model import Company
 
@@ -156,6 +164,15 @@ def _company(db, user, raw: str, assumptions: list[str], warehouse=None, product
         if not company_id:
             family = _family_ids(db, warehouse)
             found = _stock_companies(db, family, product_ids) or _stock_companies(db, family)
+            if kind == "receipt_other":
+                #  A1 chốt 24/12: phiếu nhập vào kho không gắn công ty luôn hỏi lại (nhập là sinh tồn mới, đoán sai thì tách dòng
+                #  tồn như PN00071); gợi ý công ty đang có tồn ở kho và công ty của người hỏi.
+                hints = [f"{short(c)} (đang có tồn ở kho)" for c in found[:5]]
+                own = _user_company(db, user)
+                if own and own not in found:
+                    hints.append(f"{short(own)} (công ty của bạn)")
+                raise _Bad(f"Kho {label} chưa gắn công ty: hỏi người dùng phiếu nhập này của công ty nào"
+                           + (f", gợi ý: {', '.join(hints)}." if hints else "."))
             if len(found) > 1:
                 raise _Bad(f"Kho {label} chưa gắn công ty và đang có tồn của {len(found)} công ty "
                            f"({', '.join(short(c) for c in found[:5])}): hỏi người dùng phiếu này của công ty nào.")
@@ -475,7 +492,7 @@ def build(ctx: ToolContext, draft: dict) -> dict:
 
     codes = {ln.get("product_code") for ln in lines if ln.get("product_code")}
     product_ids = {int(p_id) for (p_id,) in db.query(Product.id).filter(Product.code.in_(codes)).all()} if codes else set()
-    company_id = _company(db, ctx.user, draft.get("company") or "", assumptions, warehouse, product_ids)
+    company_id = _company(db, ctx.user, draft.get("company") or "", assumptions, warehouse, product_ids, kind)
     _check_warehouse(db, ctx.user, company_id, warehouse, draft.get("warehouse_code") or "", "kho")
     target = None
     if kind == "transfer":
@@ -672,7 +689,7 @@ DRAFT_STOCK_DOC_SPEC = ToolSpec(
     parameters={"type": "object", "properties": {
         "kind": {"type": "string", "enum": list(DOC_KINDS)},
         "company": {"type": "string", "description": "Mã, tên ngắn hoặc id công ty; trống là công ty quản kho (kho không gắn "
-                                                     "công ty thì công ty đang có tồn ở kho; máy hỏi lại khi không rõ)."},
+                                                     "công ty thì công ty đang có tồn ở kho; phiếu nhập hay không rõ thì máy hỏi lại)."},
         "warehouse_code": {"type": "string", "description": "Mã kho đi / kho nhập / kho kiểm (kho vật lý hoặc kho con); "
                                                             "chưa biết mã thì gửi đúng tên kho người dùng nói, không cắt bớt."},
         "to_warehouse_code": {"type": "string", "description": "Bắt buộc với transfer: mã kho đến."},
