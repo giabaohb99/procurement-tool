@@ -243,7 +243,7 @@ export function SerialInputDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/*  Neo mép trên (`self-start`) thay vì canh giữa: hộp cao thêm vì câu báo thì chỉ dài xuống dưới. */}
-      <DialogContent className={cn('self-start sm:mt-[4vh]', stock ? 'sm:max-w-3xl' : 'sm:max-w-2xl')}>
+      <DialogContent closeLabel="Đóng" className={cn('self-start sm:mt-[4vh]', stock ? 'sm:max-w-3xl' : 'sm:max-w-2xl')}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>

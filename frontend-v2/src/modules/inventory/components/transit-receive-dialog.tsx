@@ -52,7 +52,7 @@ interface TransitReceiveDialogProps {
 export function TransitReceiveDialog({ open, onOpenChange, ...props }: TransitReceiveDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-5xl">
+      <DialogContent closeLabel="Đóng" className="sm:max-w-5xl">
         <ReceiveBody {...props} onClose={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>

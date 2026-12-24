@@ -37,7 +37,7 @@ export function StockLotDialog({ lotId, onClose }: StockLotDialogProps) {
   const { data: lot, isLoading, isError, error } = useStockLot(lotId)
   return (
     <Dialog open={lotId !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent closeLabel="Đóng" className="sm:max-w-2xl">
         {lot && lot.id === lotId ? (
           //  Khóa theo lô: mở lô khác thì ô nhập dựng lại từ đầu, không mang số đang gõ của lô trước.
           <LotForm key={lot.id} lot={lot} onClose={onClose} />

@@ -45,7 +45,7 @@ export function StockDocWithdrawDialog({ instanceId, open, onOpenChange }: Stock
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent closeLabel="Đóng" className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Rút phiên duyệt</DialogTitle>
           <DialogDescription>

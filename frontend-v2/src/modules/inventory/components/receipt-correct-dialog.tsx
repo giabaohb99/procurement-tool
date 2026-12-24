@@ -166,7 +166,7 @@ export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit, item }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={packOn ? 'sm:max-w-2xl' : undefined}>
+      <DialogContent closeLabel="Đóng" className={packOn ? 'sm:max-w-2xl' : undefined}>
         <DialogHeader>
           <DialogTitle>Sửa số nhận {receipt.doc_no}</DialogTitle>
           <DialogDescription>

@@ -61,7 +61,7 @@ export function StockFillDialog({ open, onOpenChange, delivery }: StockFillDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent closeLabel="Đóng">
         <DialogHeader>
           <DialogTitle>Ghi vào sổ kho lần giao {delivery.delivery_no}</DialogTitle>
           <DialogDescription>

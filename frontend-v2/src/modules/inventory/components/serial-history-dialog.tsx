@@ -34,7 +34,7 @@ export function SerialHistoryDialog({ open, onOpenChange, serial }: SerialHistor
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent closeLabel="Đóng" className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="font-mono">{head.serial_no}</DialogTitle>
           <DialogDescription>

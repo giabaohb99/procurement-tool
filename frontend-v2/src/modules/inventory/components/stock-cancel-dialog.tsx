@@ -54,7 +54,7 @@ export function StockCancelDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent closeLabel="Đóng">
         <DialogHeader>
           <DialogTitle>Hủy phiếu {docNo}</DialogTitle>
           <DialogDescription>

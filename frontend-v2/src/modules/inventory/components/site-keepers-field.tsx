@@ -52,7 +52,7 @@ export function SiteKeepersField({ site }: { site: Pick<WarehouseSite, 'id' | 'c
             Gán thủ kho
           </Button>
           <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent className="sm:max-w-4xl">
+            <DialogContent closeLabel="Đóng" className="sm:max-w-4xl">
               <DialogHeader>
                 <DialogTitle>Thủ kho của {site.name}</DialogTitle>
                 <DialogDescription>

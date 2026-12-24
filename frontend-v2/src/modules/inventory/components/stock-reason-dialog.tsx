@@ -171,7 +171,7 @@ export function StockReasonDialog({ open, onOpenChange, reason, canEdit }: Stock
 
   return (
     <Dialog open={open} onOpenChange={requestOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent closeLabel="Đóng hộp" className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex flex-wrap items-center gap-2">
             {reason.name}
