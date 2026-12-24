@@ -148,14 +148,15 @@ export function ProductImageGallery({
     <section className="space-y-3 border-b pb-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 font-semibold">
+          <h2 className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
             Ảnh sản phẩm{' '}
             <span className="rounded-full bg-muted px-2 text-xs leading-5 font-medium text-muted-foreground">
               {images.length}
             </span>
+            {!retry && !loading && images.length === 0 && <span className="font-normal text-muted-foreground">Sản phẩm chưa có ảnh.</span>}
           </h2>
           {manage && (
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground max-sm:hidden">
               JPG, PNG, WebP · 5 MB/ảnh · Tối đa 20 ảnh/lượt ·{' '}
               {draft ? 'Ảnh sẽ được tải lên khi tạo sản phẩm' : 'Tự động lưu'}
             </p>
@@ -176,7 +177,7 @@ export function ProductImageGallery({
                 upload(files)
               }}
             />
-            <Button type="button" disabled={pending} onClick={() => input.current?.click()}>
+            <Button type="button" variant="outline" size="sm" disabled={pending} onClick={() => input.current?.click()}>
               <ImagePlus />
               {pending ? 'Đang cập nhật…' : 'Tải ảnh lên'}
             </Button>
@@ -189,11 +190,7 @@ export function ProductImageGallery({
         </Button>
       ) : loading ? (
         <p>Đang tải ảnh…</p>
-      ) : !images.length ? (
-        <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground sm:py-10">
-          Sản phẩm chưa có ảnh.
-        </p>
-      ) : (
+      ) : !images.length ? null : (
         <DndContext
           modifiers={horizontalOnly}
           sensors={sensors}
@@ -268,7 +265,7 @@ function SortableImage({
         zIndex: isDragging ? 1 : undefined,
       }}
       className={cn(
-        'relative w-56 shrink-0 overflow-hidden rounded-xl border bg-card',
+        'relative w-44 shrink-0 overflow-hidden rounded-xl border bg-card',
         first && 'border-primary/60',
         isDragging && 'opacity-80 shadow-lg',
       )}

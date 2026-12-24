@@ -106,10 +106,10 @@ _EDIT = (
     ActionCode("document_status", "Đổi trạng thái chứng từ", ACTION_GROUP_EDIT),
     #  duoc-CR-809: `POST /api/products/{id}/status` — đổi trạng thái sử dụng / thiết kế / pháp lý của mã sản phẩm.
     ActionCode("product_status", "Đổi trạng thái sản phẩm", ACTION_GROUP_EDIT),
-    #  duoc-CR-811: tính chất của mã. `attribute_change` ghi ở cấp tính chất / phân loại mỗi lần đổi từ điển, lựa chọn, bộ ô;
-    #  `product_attribute` ghi ở cấp mã mỗi lần lưu giá trị tính chất có thay đổi (đợt ghi giá trị).
-    ActionCode("attribute_change", "Đổi từ điển tính chất", ACTION_GROUP_EDIT),
-    ActionCode("product_attribute", "Đổi tính chất của sản phẩm", ACTION_GROUP_EDIT),
+    #  duoc-CR-811: thuộc tính của mã. `attribute_change` ghi ở cấp thuộc tính / phân loại mỗi lần đổi từ điển, lựa chọn, bộ ô;
+    #  `product_attribute` ghi ở cấp mã mỗi lần lưu giá trị thuộc tính có thay đổi (đợt ghi giá trị).
+    ActionCode("attribute_change", "Đổi từ điển thuộc tính", ACTION_GROUP_EDIT),
+    ActionCode("product_attribute", "Đổi thuộc tính của sản phẩm", ACTION_GROUP_EDIT),
     #  duoc-CR-812: pháp lý sản phẩm. `legal_change` ghi ở cấp tên mỗi lần lưu hồ sơ, bên, giấy, phạm vi có đổi;
     #  `product_legal_name` ghi ở cấp mã khi gắn / bỏ tên pháp lý.
     ActionCode("legal_change", "Đổi hồ sơ pháp lý", ACTION_GROUP_EDIT),

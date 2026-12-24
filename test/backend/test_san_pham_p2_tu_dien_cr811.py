@@ -1,4 +1,4 @@
-"""duoc-CR-811 P2 phần Sản phẩm, đợt A: từ điển tính chất, lựa chọn, bộ ô theo phân loại, quyền, sổ chặn đơn vị / phân loại,
+"""duoc-CR-811 P2 phần Sản phẩm, đợt A: từ điển thuộc tính, lựa chọn, bộ ô theo phân loại, quyền, sổ chặn đơn vị / phân loại,
 mã sinh, nhật ký, số truy vấn — (S) SQLite có bật khóa ngoài (`fk_db`)."""
 import pytest
 from pydantic import ValidationError
@@ -111,7 +111,7 @@ def test_empty_or_oversize_names_are_rejected_by_schema():
     assert AttributeCreate(name="  Dài  ", data_type=2).name == "Dài"
 
 
-# ── Đơn vị của tính chất số ────────────────────────────────────────────────────
+# ── Đơn vị của thuộc tính số ────────────────────────────────────────────────────
 def test_number_attribute_accepts_only_base_unit_of_physical_group(fk_db, world, client_as):  # noqa: F811
     units = _units(fk_db)
     c = _client(world, client_as)
@@ -139,7 +139,7 @@ def test_rename_deactivate_and_noop_patch(fk_db, world, client_as):  # noqa: F81
     a = _attr(fk_db, "Cổ chai", is_system=True, code="co_chai")
     b = _attr(fk_db, "Màu", code="mau")
     assert c.patch(f"/api/attributes/{a.id}", json={"name": "mau"}).status_code == 400            # trùng tên của b
-    res = c.patch(f"/api/attributes/{a.id}", json={"name": "Cổ nắp chai", "is_active": False})   # tính chất hệ thống vẫn đổi tên, ngưng
+    res = c.patch(f"/api/attributes/{a.id}", json={"name": "Cổ nắp chai", "is_active": False})   # thuộc tính hệ thống vẫn đổi tên, ngưng
     assert res.status_code == 200 and res.json()["data"]["is_active"] is False
     assert c.patch(f"/api/attributes/{b.id}", json={"name": "MÀU"}).status_code == 200            # chỉ đổi hoa thường của chính nó
     logs = fk_db.query(AuditLog).filter_by(entity="attribute", action="attribute_change").count()
@@ -160,7 +160,7 @@ def test_type_and_unit_locked_for_system_and_for_attributes_with_values(fk_db, w
     assert c.patch(f"/api/attributes/{custom.id}", json={"unit_id": units["Gram"].id}).status_code == 200   # từ trống sang đơn vị
     assert c.patch(f"/api/attributes/{custom.id}", json={"unit_id": units["mm"].id}).status_code == 400    # khác nhóm
     _value(fk_db, custom, value_num=3)
-    res = c.patch(f"/api/attributes/{custom.id}", json={"data_type": 1})                           # có giá trị, cả tính chất người dùng tạo
+    res = c.patch(f"/api/attributes/{custom.id}", json={"data_type": 1})                           # có giá trị, cả thuộc tính người dùng tạo
     assert res.status_code == 400 and "1 mã" in res.json()["error"]["message"]
     assert c.patch(f"/api/attributes/{custom.id}", json={"name": "Dày"}).status_code == 200        # đổi tên vẫn được
     # đổi kiểu sang không phải số thì đơn vị tự về trống
@@ -226,7 +226,7 @@ def test_option_delete_only_when_unused(fk_db, world, client_as):  # noqa: F811
     assert c.delete(f"/api/attributes/{a.id}/options/{free['id']}").status_code == 200
     assert c.delete(f"/api/attributes/{a.id}/options/{free['id']}").status_code == 404
     other = _attr(fk_db, "Khác", code="khac")
-    assert c.delete(f"/api/attributes/{other.id}/options/{used['id']}").status_code == 404   # lựa chọn của tính chất khác
+    assert c.delete(f"/api/attributes/{other.id}/options/{used['id']}").status_code == 404   # lựa chọn của thuộc tính khác
 
 
 # ── Quyền (C19) ────────────────────────────────────────────────────────────────
@@ -267,7 +267,7 @@ def test_list_filters_and_fixed_query_count(fk_db, world, client_as):  # noqa: F
     group = add_group(fk_db, "Nắp")
     made = []
     for i in range(3):
-        a = _attr(fk_db, f"Tính chất {i}", 4, code=f"tc{i}", sort_order=i, is_active=i != 1)
+        a = _attr(fk_db, f"Thuộc tính {i}", 4, code=f"tc{i}", sort_order=i, is_active=i != 1)
         fk_db.add(AttributeOption(attribute_id=a.id, code="x", label="X", label_key="x"))
         made.append(a)
     fk_db.commit()
@@ -294,10 +294,10 @@ def test_list_filters_and_fixed_query_count(fk_db, world, client_as):  # noqa: F
     fk_db.commit()
     before = count_queries()
     for i in range(3, 33):
-        a = _attr(fk_db, f"Tính chất {i}", 2, code=f"tc{i}", unit_id=units["ML"].id)
+        a = _attr(fk_db, f"Thuộc tính {i}", 2, code=f"tc{i}", unit_id=units["ML"].id)
         fk_db.add(AttributeOption(attribute_id=a.id, code="y", label="Y", label_key="y"))
     fk_db.commit()
-    assert count_queries() == before                                                       # không tăng theo số tính chất
+    assert count_queries() == before                                                       # không tăng theo số thuộc tính
 
 
 # ── Bộ ô theo phân loại (C19) ─────────────────────────────────────────────────
@@ -332,7 +332,7 @@ def test_group_set_rejects_duplicates_unknown_and_stopped(fk_db, world, client_a
     url = f"/api/item-groups/{g.id}/attributes"
     assert c.put(url, json={"attribute_ids": [a.id, a.id]}).status_code == 400
     assert c.put(url, json={"attribute_ids": [a.id, 999999]}).status_code == 400
-    assert c.put(url, json={"attribute_ids": [stopped.id]}).status_code == 400               # gán MỚI tính chất đã ngưng
+    assert c.put(url, json={"attribute_ids": [stopped.id]}).status_code == 400               # gán MỚI thuộc tính đã ngưng
     assert c.put(url, json={"attribute_ids": list(range(1, 102))}).status_code == 422        # quá 100
     assert c.put(url, json={"attribute_ids": [a.id]}).status_code == 200
     a.is_active = False                                                                      # ngưng SAU khi đã gán: lưu lại bộ cũ vẫn được
@@ -342,7 +342,7 @@ def test_group_set_rejects_duplicates_unknown_and_stopped(fk_db, world, client_a
     c.put(f"/api/item-groups/{g2.id}/attributes", json={"attribute_ids": []})
     fk_db.add(ItemGroupAttribute(item_group_id=g2.id, attribute_id=stopped.id))
     fk_db.commit()
-    res = c.post(f"/api/item-groups/{g.id}/attributes/copy-from/{g2.id}")                    # nguồn có tính chất ngưng: bị bỏ qua
+    res = c.post(f"/api/item-groups/{g.id}/attributes/copy-from/{g2.id}")                    # nguồn có thuộc tính ngưng: bị bỏ qua
     assert res.status_code == 200 and res.json()["data"] == []
 
 
@@ -352,7 +352,7 @@ def test_unit_used_by_attribute_cannot_be_deleted_or_have_factor_changed(fk_db, 
     ml, lit = units["ML"], units["Lít"]
     _attr(fk_db, "Dung tích", 2, code="dung_tich", unit_id=ml.id, is_system=True)
     refs = dict(reference_guard.count_references(fk_db, "unit", ml))
-    assert refs.get("tính chất") == 1
+    assert refs.get("thuộc tính") == 1
     world.grant("a1", "unit", "all", actions=("read", "write", "delete"))
     c = client_as(world.actor("a1"))
     res = c.delete(f"/api/units/{ml.id}")
@@ -360,11 +360,11 @@ def test_unit_used_by_attribute_cannot_be_deleted_or_have_factor_changed(fk_db, 
     # giá trị nhập bằng Lít: khóa hệ số, nhóm, cờ gốc của Lít
     tc = _attr(fk_db, "Dung tích 2", 2, code="dung_tich_2", unit_id=ml.id)
     _value(fk_db, tc, 1, value_num=1000, value_unit_id=lit.id)
-    assert dict(reference_guard.count_references(fk_db, "unit", lit)).get("giá trị tính chất") == 1
+    assert dict(reference_guard.count_references(fk_db, "unit", lit)).get("giá trị thuộc tính") == 1
     for change in ({"factor_to_base": 999}, {"category": 2}):
         err = check_unit_change(fk_db, lit, merge_unit_values(lit, change))
         assert err and "đã được dùng" in err, change
-    err = check_unit_change(fk_db, ml, merge_unit_values(ml, {"is_base": False}))        # bỏ cờ gốc của đơn vị đang là gốc của tính chất
+    err = check_unit_change(fk_db, ml, merge_unit_values(ml, {"is_base": False}))        # bỏ cờ gốc của đơn vị đang là gốc của thuộc tính
     assert err and "đã được dùng" in err
     res = c.patch(f"/api/units/{lit.id}", json={"factor_to_base": 999})
     assert res.status_code == 400
@@ -376,7 +376,7 @@ def test_group_with_attribute_set_cannot_be_deleted(fk_db, world, client_as):  #
     a = _attr(fk_db, "Aa", 1, code="aa")
     g, free = add_group(fk_db, "Chai Pet"), add_group(fk_db, "Trống")
     c.put(f"/api/item-groups/{g.id}/attributes", json={"attribute_ids": [a.id]})
-    assert dict(reference_guard.count_references(fk_db, "item_group", g)).get("bộ ô tính chất") == 1
+    assert dict(reference_guard.count_references(fk_db, "item_group", g)).get("bộ ô thuộc tính") == 1
     world.grant("a2", "item_group", "all", actions=("read", "delete"))
     c2 = client_as(world.actor("a2"))
     res = c2.delete(f"/api/item-groups/{g.id}")
@@ -395,12 +395,12 @@ def test_every_dictionary_change_writes_one_attribute_change_row(fk_db, world, c
     c.post(f"/api/attributes/{created['id']}/options", json={"label": "Đỏ"})
     c.patch(f"/api/attributes/{created['id']}", json={"is_active": False})
     rows = fk_db.query(AuditLog).filter_by(entity="attribute", entity_id=created["id"], action="attribute_change").all()
-    assert len(rows) == 3 and "Tạo tính chất" in rows[0].message and "ngưng dùng" in rows[2].message
+    assert len(rows) == 3 and "Tạo thuộc tính" in rows[0].message and "ngưng dùng" in rows[2].message
     c.delete(f"/api/attributes/{created['id']}")
     assert fk_db.query(AuditLog).filter_by(entity="attribute", action="attribute_change").count() == 4
 
 
-def test_openapi_describes_attributes_in_vietnamese_without_the_word_thuoc_tinh(client_as):  # noqa: F811
+def test_openapi_describes_attributes_in_vietnamese_with_one_wording(client_as):  # noqa: F811
     from app.main import app
     spec = app.openapi()
     paths = {p: v for p, v in spec["paths"].items() if p.startswith("/api/attributes") or p.endswith("/attributes")
@@ -409,7 +409,7 @@ def test_openapi_describes_attributes_in_vietnamese_without_the_word_thuoc_tinh(
     for path, ops in paths.items():
         for op in ops.values():
             assert op["tags"] == ["product-attribute"] and op.get("description"), path
-            assert "thuộc tính" not in (op.get("description", "") + op.get("summary", "")).lower(), path
+            assert "tính chất" not in (op.get("description", "") + op.get("summary", "")).lower(), path
 
 
 def test_no_module_writes_attribute_value_table_with_raw_sql():

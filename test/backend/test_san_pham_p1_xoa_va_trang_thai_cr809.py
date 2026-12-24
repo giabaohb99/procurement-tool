@@ -57,7 +57,8 @@ def test_stopping_sets_inactive_and_restoring_needs_no_note(db, world, client_as
     assert (data["biz_status"], data["is_active"], data["biz_status_label"]) == (3, False, "Ngưng")
     data = _status(c, p.id, biz_status=1).json()["data"]                       # tốt hơn: không cần ghi chú
     assert (data["biz_status"], data["is_active"]) == (1, True)
-    data = _status(c, p.id, biz_status=2).json()["data"]                       # tạm ngưng không phải xấu hơn
+    assert _status(c, p.id, biz_status=2).status_code == 400                   # duoc-CR-881: tạm ngưng cũng cần lý do
+    data = _status(c, p.id, biz_status=2, note="Chờ đổi mẫu").json()["data"]
     assert (data["biz_status"], data["is_active"]) == (2, True)
 
 

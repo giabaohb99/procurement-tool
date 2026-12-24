@@ -103,7 +103,6 @@ ENTITY_MODEL_PATHS = {
     "packaging_last_price": ("app.modules.product_price.model", "ProductPriceLedger"),
     "packaging_history": ("app.modules.product_price.model", "ProductPriceLedger"),
     "packaging_material_price": ("app.modules.product_price.model", "ProductPriceLedger"),   # bao-CR-800
-    "bom_cost": ("app.modules.product_price.model", "ProductPriceLedger"),   # duoc-CR-876
     #  duoc-CR-805 P2: bản gương VPN; `vpn_server` khai PUBLIC nên không có ở đây.
     "vpn_access": ("app.modules.vpn.model", "VpnAccess"),
     "vpn_device": ("app.modules.vpn.model", "VpnDevice"),

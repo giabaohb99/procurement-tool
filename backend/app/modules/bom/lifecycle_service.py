@@ -16,7 +16,6 @@ from app.core.row_locking import lock_row, lock_rows
 
 from .common import NOT_FOUND, default_in_set
 from .cycle_check import check_bom_graph
-from .fee_service import copy_fees
 from .header_service import _next_code, next_version_no
 from .model import Bom, BomLine
 from .write_guard import bom_write_guard, safe_record
@@ -56,7 +55,6 @@ def revise_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
         flush_or_conflict(db, "Bản định mức vừa có bản thay khác hoặc mã bị xóa, tải lại rồi thử lại")
         for line in lock_rows(db, BomLine, BomLine.bom_id == src.id):
             db.add(BomLine(bom_id=new.id, created_by=user_id, updated_by=user_id, **{k: getattr(line, k) for k in COPIED_LINE}))
-        copy_fees(db, src.id, new.id, user_id)
         flush_or_conflict(db, "Không chép được dòng định mức, tải lại rồi thử lại")
         commit_or_conflict(db, "Bản định mức vừa có bản thay khác, tải lại rồi thử lại")
     safe_record(db, user_id, new.id, "bom_status", f"Lập bản thay {new.code} từ {src.code}")

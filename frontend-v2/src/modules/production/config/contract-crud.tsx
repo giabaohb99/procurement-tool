@@ -5,6 +5,7 @@ import {
   CONTRACT_STATUS,
   type StatusOption,
 } from '@/shared/constants/statuses'
+import { queryKeys } from '@/shared/constants/query-keys'
 import type { CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
 import { formatDate, formatDateTime } from '@/shared/utils/format-date'
@@ -49,6 +50,8 @@ export const CONTRACT_CRUD_CONFIG: CrudConfig<Contract> = {
   storageKey: 'production.contracts',
   createRoute: appRoutes.production.contractNew,
   listRoute: appRoutes.production.contracts,
+  //  Tab *Hợp đồng* của nhà cung cấp đọc khóa truy vấn riêng: tạo / sửa / xóa xong phải làm mới cả chỗ đó (duoc-CR-884).
+  alsoInvalidate: [queryKeys.production.allContracts],
   detailRoute: (id) => appRoutes.production.contractDetail(id),
   //  `q` dò cả số hợp đồng, tên hợp đồng, tên và mã đối tác (duoc-CR-870); `title` cũ chỉ dò tên.
   searchParam: 'q',

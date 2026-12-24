@@ -89,7 +89,7 @@ describe('PRODUCT_CRUD_CONFIG cột định mức, pháp lý', () => {
   })
 
   it('hai cột có mặt và KHÔNG bật xếp (máy chủ không nhận khóa xếp theo giá trị tính)', () => {
-    expect(col('has_active_bom')?.header).toBe('Có định mức')
+    expect(col('has_active_bom')?.header).toBe('Định mức')
     expect(col('legal_display')?.header).toBe('Pháp lý')
     expect(col('has_active_bom')?.sortable).toBeFalsy()
     expect(col('legal_display')?.sortable).toBeFalsy()
@@ -192,6 +192,15 @@ describe('PRODUCT_CRUD_CONFIG tạo mã và loại mã', () => {
     expect(textsOf(1095)).toContain('Hạn dùng: 1.095 ngày')
     expect(textsOf(0).some((t) => t.startsWith('Hạn dùng'))).toBe(false)
     expect(textsOf(null).some((t) => t.startsWith('Hạn dùng'))).toBe(false)
+  })
+
+  //  duoc-CR-881: mã Tạm ngưng vẫn is_active = true nên từng bị ghi nhầm Đang dùng; công tắc cũ không chọn được trạng thái này.
+  it('has no on/off switch in the form and shows a suspended code as Tạm ngưng in the list', () => {
+    expect(fields.some((f) => f.name === 'is_active')).toBe(false)
+    const status = PRODUCT_CRUD_CONFIG.columns.find((c) => c.header === 'Trạng thái')
+    reactRender(<>{status?.cell({ id: 1, code: 'A', name: 'B', is_active: true, biz_status: 2 } as Product)}</>)
+    expect(screen.getByText('Tạm ngưng')).toBeInTheDocument()
+    expect(status?.key).toBe('biz_status')
   })
 
   it('header has a stock chip slot so the product page links to Kho', () => {

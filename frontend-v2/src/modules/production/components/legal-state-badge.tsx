@@ -15,10 +15,22 @@ export function ExpiryStateBadge({ state, label }: { state: number | null | unde
 }
 
 /** Nhãn tình trạng pháp lý hiện trên mã (`PRODUCT_LEGAL_DISPLAY`, chín giá trị). */
-export function ProductLegalBadge({ display, label }: { display: number | null | undefined; label: string | undefined }) {
+export function ProductLegalBadge({
+  display,
+  label,
+  wrap,
+}: {
+  display: number | null | undefined
+  label: string | undefined
+  /** Cột hẹp: nhãn dài xuống dòng thay vì bị cắt (duoc-CR-882). */
+  wrap?: boolean
+}) {
   if (!label) return null
   return (
-    <Badge variant="secondary" className={cn('border-0', TONE_CLASS[productLegalTone(display)])}>
+    <Badge
+      variant="secondary"
+      className={cn('border-0', wrap && 'shrink whitespace-normal rounded-md text-left', TONE_CLASS[productLegalTone(display)])}
+    >
       {label}
     </Badge>
   )

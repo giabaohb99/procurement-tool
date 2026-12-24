@@ -27,6 +27,7 @@ import { PageHeader } from '@/shared/ui/page-header'
 import { QuickFilterField, QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
 import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { cn } from '@/shared/utils/cn'
 import { CrudFormDialog } from './crud-form-dialog'
 import { CrudMobileAddButton, CrudMobileToolbar } from './crud-mobile-toolbar'
 import { resolveSort } from './resolve-sort'
@@ -240,6 +241,7 @@ function CrudListContent<T extends CrudRecord>({
         <QuickFilterSelect
           label={qf.label}
           allLabel={qf.allLabel}
+          compact={config.compactQuickFilters}
           value={searchParams.get(qf.key) || 'all'}
           options={qf.options}
           sourceUrl={qf.sourceUrl}
@@ -369,7 +371,8 @@ function CrudListContent<T extends CrudRecord>({
               : `Chưa có ${config.unitLabel} nào. Bấm "Thêm ${config.unitLabel}" để tạo.`
           }
           storageKey={config.storageKey}
-          toolbarClassName={toolbarClassName}
+          idColumn={config.idColumn}
+          toolbarClassName={cn(config.compactQuickFilters && 'md:gap-2', toolbarClassName)}
           onRowClick={handleRowClick}
           //  Chỉ những danh mục KHAI mới đổi sang thẻ ở khổ hẹp — xem
           //  `CrudConfig.mobileCard`.
@@ -452,7 +455,12 @@ function CrudListContent<T extends CrudRecord>({
                   value={keyword}
                   onChange={setKeyword}
                   placeholder={config.searchPlaceholder || `Tìm ${config.unitLabel}…`}
-                  className="max-md:min-w-40 md:w-64 md:max-w-sm md:flex-none"
+                  //  `compactQuickFilters`: ô tìm co lại nhường chỗ cho các ô lọc, màn rộng thì giãn tới bề rộng thường.
+                  className={
+                    config.compactQuickFilters
+                      ? 'min-w-40 max-w-64 max-md:max-w-none'
+                      : 'max-md:min-w-40 md:w-64 md:max-w-sm md:flex-none'
+                  }
                 />
               )}
 
@@ -507,6 +515,7 @@ function CrudListContent<T extends CrudRecord>({
 function QuickFilterSelect({
   label,
   allLabel,
+  compact,
   value,
   options,
   sourceUrl,
@@ -514,6 +523,7 @@ function QuickFilterSelect({
 }: {
   label: string
   allLabel?: string
+  compact?: boolean
   value: string
   options?: CrudOption[]
   sourceUrl?: string
@@ -521,13 +531,21 @@ function QuickFilterSelect({
 }) {
   const { data: remote } = useCrudSourceOptions(sourceUrl && !options ? { url: sourceUrl } : undefined)
   const items = options ?? remote ?? []
+  const allText = allLabel ?? `Tất cả ${label.toLowerCase()}`
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="h-9 w-full text-xs md:w-40" aria-label={label}>
-        <SelectValue placeholder={label} />
+      <SelectTrigger className={cn('h-9 w-full text-xs', compact ? 'md:w-auto md:max-w-40 md:gap-1 md:px-2.5' : 'md:w-40')} aria-label={label}>
+        <SelectValue placeholder={label}>
+          {compact && value === 'all' ? (
+            <>
+              <span className="max-md:hidden">{label}</span>
+              <span className="md:hidden">{allText}</span>
+            </>
+          ) : undefined}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value="all">{allLabel ?? `Tất cả ${label.toLowerCase()}`}</SelectItem>
+        <SelectItem value="all">{allText}</SelectItem>
         {items.map((opt) => (
           <SelectItem key={String(opt.value)} value={String(opt.value)}>
             {opt.label}

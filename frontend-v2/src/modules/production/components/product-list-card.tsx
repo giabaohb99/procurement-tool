@@ -2,23 +2,12 @@ import { ProductThumbnail } from '../components/product-thumbnail'
 import { Check, ChevronRight } from 'lucide-react'
 
 import { useCrudSourceOptions } from '@/shared/crud/use-crud'
-import { PRODUCT_BIZ_STATUS } from '@/shared/constants/statuses'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import type { Product } from '../types/product'
 import { productLegalTone } from '../utils/legal-display'
-
-/** Mã trạng thái kinh doanh "Đang dùng" — các mã khác tô xám để người đọc nhặt ra mã đã ngưng. */
-const BIZ_ACTIVE = 1
-
-/** Nhãn trạng thái: ưu tiên chữ máy chủ trả, rơi về bộ mã sinh sẵn, cuối cùng suy từ `is_active` (bản ghi cũ). */
-function getBizLabel(p: Product): string {
-  if (p.biz_status_label) return p.biz_status_label
-  const hit = PRODUCT_BIZ_STATUS.find((o) => o.value === String(p.biz_status))
-  if (hit) return hit.label
-  return p.is_active ? 'Đang dùng' : 'Ngừng'
-}
+import { getProductBizLabel, getProductBizTone } from '../utils/product-biz-status'
 
 /**
  * Tên thương hiệu tra từ danh mục thương hiệu đã nạp cho ô lọc nhanh (cùng khóa cache — không thêm lượt gọi mỗi thẻ).
@@ -56,7 +45,6 @@ function Fact({ label, children, wide }: { label: string; children: string; wide
  * ghi rõ "pháp lý (tay)". Nút ba chấm KHÔNG đưa lên thẻ: thẻ là một `<button>` lớn mở trang chi tiết.
  */
 export function ProductListCard({ product }: { product: Product }) {
-  const active = (product.biz_status ?? (product.is_active ? BIZ_ACTIVE : 0)) === BIZ_ACTIVE
   const roleLabel = product.item_role ? product.item_role_label : ''
   const hh = [product.hh_code, product.hh_name].filter(Boolean).join(' · ')
   const invoiceName =
@@ -104,12 +92,10 @@ export function ProductListCard({ product }: { product: Product }) {
               <span
                 className={cn(
                   'ml-auto shrink-0 rounded-full px-2 py-px text-[11px] font-medium',
-                  active
-                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                    : 'bg-muted text-muted-foreground',
+                  TONE_CLASS[getProductBizTone(product)],
                 )}
               >
-                {getBizLabel(product)}
+                {getProductBizLabel(product)}
               </span>
             </div>
             <span className="line-clamp-2 break-words text-[15px] leading-snug font-semibold text-foreground">

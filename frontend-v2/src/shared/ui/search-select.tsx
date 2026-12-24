@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, X } from 'lucide-react'
+import { Check, ChevronsUpDown, Plus, X } from 'lucide-react'
 import { Fragment, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
@@ -76,6 +76,11 @@ interface SearchSelectProps {
    */
   onSearchChange?: (keyword: string) => void
   /**
+   * Cho THÊM MỤC MỚI ngay trong danh sách (duoc-CR-886): gõ chữ chưa có mục nào trùng tên (không phân biệt hoa thường, dấu) thì cuối
+   * danh sách có dòng *Thêm "chữ vừa gõ"*. Nơi gọi tự ghi rồi tự chọn mục mới. Bỏ trống = không có dòng này.
+   */
+  onCreate?: (keyword: string) => void
+  /**
    * Gắn lên chính ô chọn để `<Label htmlFor>` trỏ tới được.
    *
    * ⚠️ Không có nó thì nơi gọi hay với sang `aria-labelledby` — mà thuộc tính
@@ -120,6 +125,7 @@ export function SearchSelect({
   size = 'default',
   searchInTrigger,
   onSearchChange,
+  onCreate,
   id,
   ariaLabel,
   className,
@@ -151,6 +157,10 @@ export function SearchSelect({
     return { matches: rows.slice(0, MAX_VISIBLE), remaining: Math.max(rows.length - MAX_VISIBLE, 0) }
   }, [options, keyword])
 
+  const typed = keyword.trim()
+  const canCreate =
+    Boolean(onCreate && typed) && !options.some((option) => stripDiacritics(option.label.trim()) === stripDiacritics(typed))
+
   function pick(optionValue: string) {
     onChange(optionValue)
     setOpen(false)
@@ -160,7 +170,7 @@ export function SearchSelect({
   //  Danh sách kết quả — dùng chung cho cả hai kiểu (ô tìm riêng / gõ ngay trên ô).
   const optionList = (
     <div className="max-h-72 overflow-y-auto p-1">
-      {matches.length === 0 && (
+      {matches.length === 0 && !canCreate && (
         <p className="px-2 py-4 text-center text-sm text-muted-foreground">{emptyMessage}</p>
       )}
       {matches.map((option, index) => {
@@ -207,6 +217,21 @@ export function SearchSelect({
         <p className="px-2 py-2 text-center text-xs text-muted-foreground">
           Còn {remaining} mục nữa — gõ để tìm.
         </p>
+      )}
+
+      {canCreate && (
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false)
+            changeKeyword('')
+            onCreate?.(typed)
+          }}
+          className="flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm font-medium text-primary hover:bg-accent"
+        >
+          <Plus className="mt-0.5 size-4 shrink-0" />
+          <span className="min-w-0 break-words">{`Thêm "${typed}"`}</span>
+        </button>
       )}
     </div>
   )

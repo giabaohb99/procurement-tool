@@ -63,14 +63,3 @@ class BomExplodeRequest(BaseModel):
     qty: Decimal = Field(gt=0, le=MAX_EXPLODE_QTY, max_digits=20, decimal_places=6)
     levels: int | None = Field(None, ge=1, le=10)
     order_brand_id: int | None = None      # nhận và CHƯA dùng (hao hụt theo thương hiệu là Kho K3)
-
-
-class BomFeeItem(BaseModel):
-    """Phí gia công một loại (duoc-CR-876): `amount` là tiền cho 1 đơn vị đầu ra, chưa VAT; trống là chưa nhập, 0 là không có phí."""
-
-    fee_role: int = Field(ge=11, le=13, description="11 phí phối, 12 phí đóng gói, 13 chi phí khác")
-    amount: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=2)
-
-
-class BomFeesSave(BaseModel):
-    items: list[BomFeeItem] = Field(min_length=1, max_length=3)

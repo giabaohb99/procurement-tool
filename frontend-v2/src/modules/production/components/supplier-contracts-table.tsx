@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -22,6 +23,12 @@ import { SupplierContractCard } from './supplier-contract-card'
 /** Dòng nhắc liệt kê tối đa chừng này số hợp đồng trong hộp hỏi lại; còn lại ghi *và N hợp đồng khác*. */
 const MARK_PREVIEW_LIMIT = 50
 
+/** Giá trị duy nhất trong danh sách; rỗng hoặc lẫn nhiều giá trị thì trả `undefined`. */
+function getOnlyValue<V>(values: V[] | undefined): V | undefined {
+  const unique = new Set(values)
+  return unique.size === 1 ? values?.[0] : undefined
+}
+
 /**
  * Hợp đồng đã ký với một nhà cung cấp.
  *
@@ -42,6 +49,16 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
     { enabled: canRead && Boolean(supplierCode) },
   )
 
+  const openCreate = () => {
+    const query = new URLSearchParams({ supplier_id: String(supplier.id), party_code: supplierCode, party_name: supplier.name ?? '' })
+    //  Hợp đồng cũ đang thấy cùng một công ty ký / một loại thì điền sẵn; lẫn nhiều giá trị thì để người dùng tự chọn, không đoán.
+    const companyId = getOnlyValue(data?.items.map((c) => c.company_id))
+    const contractType = getOnlyValue(data?.items.map((c) => c.contract_type))
+    if (companyId) query.set('company_id', String(companyId))
+    if (contractType) query.set('contract_type', contractType)
+    void navigate(`${appRoutes.production.contractNew}?${query.toString()}`)
+  }
+
   // Hợp đồng chỉ lưu `company_id`; đổi ra tên bằng danh mục pháp nhân.
   const { data: companies } = useCompanies(
     { page_size: 200, is_active: true },
@@ -60,7 +77,7 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
       {
         key: 'code',
         header: 'Số hợp đồng',
-        width: 160,
+        width: 140,
         hideable: false,
         defaultPinned: true,
         cell: (c) => (
@@ -73,7 +90,7 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
       {
         key: 'title',
         header: 'Tên hợp đồng',
-        width: 300,
+        width: 188,
         wrap: true,
         hideable: false,
         cell: (c) => c.title || '—',
@@ -81,13 +98,14 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
       {
         key: 'contract_type',
         header: 'Loại',
-        width: 150,
+        width: 112,
+        wrap: true,
         cell: (c) => contractTypeLabel(c.contract_type) || '—',
       },
       {
         key: 'company_id',
         header: 'Công ty ký',
-        width: 200,
+        width: 134,
         wrap: true,
         cell: (c) => companyNames.get(c.company_id) || '—',
       },
@@ -95,20 +113,29 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
         key: 'start_date',
         header: 'Ngày ký',
         width: 120,
+        defaultHidden: true,
         cell: (c) => formatDate(c.start_date) || '—',
       },
       {
         key: 'end_date',
         header: 'Ngày hết hạn',
-        width: 130,
-        cell: (c) => formatDate(c.end_date) || '—',
+        width: 126,
+        //  Số ngày còn lại nằm ngay dưới ngày hết hạn để bảng vừa màn 13 inch (duoc-CR-884).
+        cell: (c) => (
+          <>
+            <span className="block">{formatDate(c.end_date) || '—'}</span>
+            <span className="block text-xs">
+              <DaysLeftCell days={c.days_left} state={c.is_processing ? (c.processor_expiry ?? null) : undefined} />
+            </span>
+          </>
+        ),
       },
-      { key: 'days_left', header: 'Còn lại', width: 130, cell: (c) => <DaysLeftCell days={c.days_left} state={c.is_processing ? (c.processor_expiry ?? null) : undefined} /> },
-      { key: 'expiry', header: 'Hiệu lực', width: 160, cell: (c) => <ContractExpiryCell contract={c} /> },
+      { key: 'expiry', header: 'Hiệu lực', width: 122, cell: (c) => <ContractExpiryCell contract={c} /> },
       {
         key: 'signed',
         header: 'Đã ký',
         width: 110,
+        defaultHidden: true,
         cell: (c) => (
           <Badge variant={c.signed ? 'default' : 'secondary'}>
             {c.signed ? 'Đã ký' : 'Chưa ký'}
@@ -118,7 +145,8 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
       {
         key: 'status',
         header: 'Trạng thái',
-        width: 140,
+        width: 110,
+        wrap: true,
         cell: (c) => c.status_label || c.status || '—',
       },
       { key: 'note', header: 'Ghi chú', width: 240, wrap: true, defaultHidden: true, cell: (c) => c.note || '—' },
@@ -139,6 +167,15 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
     <Card className="space-y-3 p-4 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none">
       {supplier.is_processor && <UnmarkedProcessingReminder supplier={supplier} />}
       <DataTable
+        toolbarEnd={
+          can('contract', 'create') && (
+            <Button type="button" onClick={openCreate}>
+              <Plus />
+              Thêm hợp đồng
+            </Button>
+          )
+        }
+        idColumn={false}
         columns={columns}
         rows={data?.items}
         getRowId={(c) => c.id}
@@ -146,7 +183,7 @@ export function SupplierContractsTable({ supplier }: { supplier: Supplier }) {
         isError={isError}
         onRefresh={() => refetch()}
         onRowClick={(c) => navigate(appRoutes.production.contractDetail(c.id))}
-        storageKey="production.supplier.contracts"
+        storageKey="production.supplier.contracts-v2"
         //  duoc-CR-858: khổ điện thoại hiện thẻ thay bảng 10 cột.
         mobileCard={(c) => <SupplierContractCard contract={c} companyName={companyNames.get(c.company_id)} />}
         emptyMessage="Chưa có hợp đồng nào với nhà cung cấp này."

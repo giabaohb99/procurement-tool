@@ -101,7 +101,7 @@ def test_existing_attribute_with_same_name_other_code_is_skipped_without_error(f
 
 def test_existing_attribute_same_code_gets_only_missing_options(fk_db):
     _seeded(fk_db)
-    #  Tính chất HỆ THỐNG bị người dùng đổi tên (is_system giữ nguyên): seed chỉ bù lựa chọn thiếu, không đè tên.
+    #  Thuộc tính HỆ THỐNG bị người dùng đổi tên (is_system giữ nguyên): seed chỉ bù lựa chọn thiếu, không đè tên.
     cc = Attribute(code="co_chai", name="Cổ chai (đã sửa tên)", name_key=normalize_name_key("Cổ chai (đã sửa tên)"), data_type=4,
                    is_system=True)
     fk_db.add(cc)
@@ -128,7 +128,7 @@ def test_group_that_already_has_a_set_is_left_alone(fk_db):
 
 
 def test_missing_units_skip_only_those_attributes_and_still_mark_version(fk_db):
-    # Rà mã N3: thiếu đơn vị thì chỉ bỏ các tính chất số cần nó, phần còn lại nạp và ĐÁNH DẤU (không chạy lại cả bộ mỗi deploy).
+    # Rà mã N3: thiếu đơn vị thì chỉ bỏ các thuộc tính số cần nó, phần còn lại nạp và ĐÁNH DẤU (không chạy lại cả bộ mỗi deploy).
     for g in ("Chai Pet",):
         add_group(fk_db, g)
     res = ensure_standard_attributes(fk_db)                                                    # chưa có đơn vị nào
@@ -161,7 +161,7 @@ def test_user_attribute_with_same_code_is_not_taken_as_system(fk_db):
     fk_db.commit()
     res = ensure_standard_attributes(fk_db)
     assert res["skipped"] >= 1
-    assert fk_db.query(AttributeOption).filter_by(attribute_id=mine.id).count() == 0           # không nhét lựa chọn vào tính chất của người dùng
+    assert fk_db.query(AttributeOption).filter_by(attribute_id=mine.id).count() == 0           # không nhét lựa chọn vào thuộc tính của người dùng
     assert fk_db.query(Attribute).filter_by(code="mau_sac").one().is_system is False
 
 
@@ -219,4 +219,4 @@ def test_seed_entry_points_call_it_safely():
     assert "ensure_standard_attributes" in seed and "ensure_standard_attributes" in seed_prod
     block = seed_prod[seed_prod.index("try:\n            from app.modules.product_attribute") - 10:]
     assert block.lstrip().startswith("try:") or "try:" in block[:80]                          # bọc try ngoài cùng ở seed_prod
-    assert seed_prod.index("ensure_standard_units") < seed_prod.index("ensure_standard_attributes")   # đơn vị trước tính chất
+    assert seed_prod.index("ensure_standard_units") < seed_prod.index("ensure_standard_attributes")   # đơn vị trước thuộc tính

@@ -47,7 +47,7 @@ lên prod hay chưa.
 | CN-MH-15 | Cây nhóm hàng, nhóm con kế thừa số ngày quy định và NSTM (việc 2.7) | Quản trị | `/production/item-groups` | Chưa | chưa có |
 | CN-MH-16 | Giá kế hoạch có hiệu lực (`tab_product_price`) từ hợp đồng khung hoặc báo giá đã duyệt (việc 2.8) | Thu mua | chưa có | Chưa | chưa có |
 | CN-MH-17 | Họ sản phẩm (`tab_product_family`) ở trên `tab_product`, thương hiệu ở tầng họ (việc 3.1; mô hình mục 10) | Người phụ trách danh mục | chưa có | Chưa | chưa có |
-| CN-MH-18 | Mở rộng nấc 3: mức đặt hàng lại, lô và hạn dùng, mẫu kiểm chất lượng, VAT gợi ý, mã vạch, kho nhận mặc định, hàng thay thế (việc 3.2..3.8) | Thu mua, kho | chưa có | Chưa | chưa có |
+| CN-MH-18 | Mở rộng nấc 3: mức đặt hàng lại, lô và hạn dùng, mẫu kiểm chất lượng, VAT gợi ý, mã vạch, kho nhận mặc định, hàng thay thế (việc 3.2..3.8) | Thu mua, kho | trang sản phẩm (ô Mã vạch, duoc-CR-889) | Một phần: mới có mã vạch theo mặt hàng | `test_san_pham_ma_vach_cr889.py` |
 
 ## 3. Chi tiết từng chức năng
 

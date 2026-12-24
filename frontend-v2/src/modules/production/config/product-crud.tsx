@@ -1,5 +1,5 @@
 import { ProductThumbnail } from '../components/product-thumbnail'
-import { Boxes, CalendarClock, CircleCheck, CircleX, Hash, Tag } from 'lucide-react'
+import { Boxes, CalendarClock, Hash, Tag } from 'lucide-react'
 
 import { Link } from 'react-router-dom'
 import { ProductImages } from '../components/product-images'
@@ -7,6 +7,8 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { ITEM_ROLE, PRODUCT_BIZ_STATUS, PRODUCT_DESIGN_STATUS, PRODUCT_LEGAL_STATUS } from '@/shared/constants/statuses'
 import type { CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
+import { TONE_CLASS } from '@/shared/ui/status-tone'
+import { cn } from '@/shared/utils/cn'
 import { formatDateTime } from '@/shared/utils/format-date'
 import { ProductExportButton } from '../components/product-export-button'
 import { PRODUCT_LIST_EXTRA_COLUMNS } from './product-list-extra-columns'
@@ -15,19 +17,33 @@ import { ProductStockTab } from '../components/product-stock-tab'
 import { PurchaseHistoryTable } from '../components/purchase-history-table'
 import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
 import type { Product } from '../types/product'
+import { getProductBizLabel, getProductBizTone } from '../utils/product-biz-status'
 import { isStockTracked } from '../utils/product-stock'
+import { ProductCopyButton } from '../components/product-copy-button'
+import { ProductBarcodeField } from '../components/product-barcode-field'
+import { ProductLabelButton } from '../components/product-label-button'
+import { ProductScanButton } from '../components/product-scan-button'
 import { ProductCodeField } from '../components/product-code-field'
+import { ProductBizStatusControl } from '../components/product-biz-status-control'
 import { ProductStockChips } from '../components/product-stock-chips'
+import { ProductAttributeFields } from '../components/product-attribute-fields'
 import { ProductItemGroupField } from '../components/product-item-group-field'
 import { ITEM_GROUP_LABEL } from '../utils/item-group-options'
+import { ATTRIBUTE_DRAFT_FIELD, saveProductAttributes } from '../utils/product-attribute-draft'
 import { ALL_ITEM_ROLES, FINISHED_ITEM_ROLE, ITEM_ROLE_FORM_OPTIONS, ITEM_ROLE_HINT } from '../utils/item-roles'
+
+/** Nhóm ô ít dùng, gập sẵn ở biểu mẫu để ô chính vừa một màn laptop (duoc-CR-887). */
+const EXTRA_SECTION = 'Thông tin thêm'
 
 export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   entity: 'product',
   title: 'Sản phẩm & Vật tư',
   unitLabel: 'sản phẩm',
   apiPath: '/api/products',
-  storageKey: 'production.products',
+  //  duoc-CR-882: bố cục cột mới vừa màn 13 inch; đổi khóa vì bố cục cũ lưu ở trình duyệt thắng bề rộng khai ở đây.
+  storageKey: 'production.products-v2',
+  idColumn: false,
+  compactQuickFilters: true,
   //  Tab "Lịch sử mua hàng" là một BẢNG — bóp còn 1024px là cụt cột.
   detailMaxWidth: 'max-w-none',
   //  duoc-CR-831: hộp Thêm / Sửa rộng cho hai cột thoáng; hộp vẫn co theo màn hẹp (`max-w-[calc(100%-2rem)]` của DialogContent).
@@ -41,10 +57,10 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   fixedListParams: { item_role: ALL_ITEM_ROLES, include: 'bom,legal' },
   //  duoc-CR-824 (đợt 3b): trang chi tiết đã có tab *Lịch sử thay đổi*, khối *Hoạt động* ở tab Thông tin chỉ lặp lại.
   hideActivity: true,
-  renderToolbarExtra: (ctx) => <ProductExportButton ctx={ctx} />,
-  renderMobileToolbarExtra: (ctx) => <ProductExportButton ctx={ctx} compact />,
+  renderToolbarExtra: (ctx) => <><ProductScanButton /><ProductExportButton ctx={ctx} /></>,
+  renderMobileToolbarExtra: (ctx) => <><ProductScanButton compact /><ProductExportButton ctx={ctx} compact /></>,
   searchParam: 'search',
-  searchPlaceholder: 'Tìm theo mã, tên, mã HH…',
+  searchPlaceholder: 'Tìm mã, tên…',
   //  duoc-CR-823: danh sách ít đổi, nhiều người mở; ghi xong vẫn làm mới ngay (invalidate bỏ qua staleTime).
   listStaleTime: 60 * 1000,
   //  Ba ô lọc nhanh GỌI THẬT tham số của `GET /api/products` (backend mở ở duoc-CR-823): so khớp chính xác theo mã / id,
@@ -96,19 +112,20 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     ...(p.shelf_life_days ? [{ icon: CalendarClock, text: `Hạn dùng: ${p.shelf_life_days.toLocaleString("vi-VN")} ngày` }] : []),
     //  bao-CR-810 (N1): *Thành phẩm: X* làm tưởng chính mã này là thành phẩm; hai ô HH chỉ ghi vật tư dùng cho thành phẩm nào.
     ...(p.hh_code ? [{ icon: Boxes, text: `Dùng cho: ${p.hh_code}` }] : []),
-    {
-      icon: p.is_active ? CircleCheck : CircleX,
-      text: p.is_active ? 'Đang dùng' : 'Ngừng / Ẩn',
-      tone: p.is_active ? ('ok' as const) : ('muted' as const),
-    },
   ],
+  //  duoc-CR-881: nhãn trạng thái kèm nút Đổi trạng thái, thay công tắc ở biểu mẫu (công tắc không chọn được Tạm ngưng).
   //  duoc-CR-854: chip tồn dùng được và lô sắp / đã hết hạn, đọc từ Kho (tự nạp nên không nằm trong `chips` tĩnh).
-  chipsSuffix: (p) => <ProductStockChips productId={p.id} tracksStock={isStockTracked(p)} />,
+  chipsSuffix: (p, { formDirty }) => (
+    <>
+      <ProductBizStatusControl product={p} formDirty={formDirty} />
+      <ProductStockChips productId={p.id} tracksStock={isStockTracked(p)} />
+    </>
+  ),
   columns: [
     {
       key: 'thumbnail_url',
       header: 'Ảnh',
-      width: 60,
+      width: 52,
       cell: (p) => (
         <Link
           to={appRoutes.production.productDetail(p.id)}
@@ -124,7 +141,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     {
       key: 'code',
       header: 'Mã hàng',
-      width: 140,
+      width: 112,
       sortable: true,
       hideable: false,
       cell: (p) => <span className="font-semibold text-primary">{p.code}</span>,
@@ -132,38 +149,59 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     {
       key: 'name',
       header: 'Tên hàng',
-      width: 280,
+      width: 210,
       sortable: true,
       wrap: true,
       hideable: false,
-      cell: (p) => <span className="font-medium">{p.name}</span>,
+      cell: (p) => (
+        <span className="line-clamp-2 font-medium" title={p.name}>
+          {p.name}
+        </span>
+      ),
     },
     {
       key: 'item_role',
       header: 'Loại mã',
-      width: 130,
+      width: 140,
       sortable: true,
-      cell: (p) => p.item_role_label || '—',
+      wrap: true,
+      //  duoc-CR-882: phân loại hàng đi kèm dưới loại mã cho bảng vừa màn 13 inch; cột *Phân loại hàng* riêng (xếp được) ẩn sẵn.
+      cell: (p) => (
+        <>
+          <span className="block">{p.item_role_label || '—'}</span>
+          {p.item_group && <span className="block text-xs text-muted-foreground">{p.item_group}</span>}
+        </>
+      ),
     },
     {
       key: 'item_group',
       header: ITEM_GROUP_LABEL,
       width: 150,
+      defaultHidden: true,
       sortable: true,
       cell: (p) => p.item_group || '—',
     },
     {
       key: 'unit',
       header: 'ĐVT',
-      width: 90,
+      width: 78,
       sortable: true,
       cell: (p) => p.unit || '—',
     },
     ...PRODUCT_LIST_EXTRA_COLUMNS,
     {
+      key: 'barcode',
+      header: 'Mã vạch',
+      width: 140,
+      defaultHidden: true,
+      sortable: true,
+      cell: (p) => p.barcode || '—',
+    },
+    {
       key: 'hh_code',
       header: 'Mã HH',
       width: 120,
+      defaultHidden: true,
       sortable: true,
       cell: (p) => p.hh_code || '—',
     },
@@ -171,17 +209,18 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       key: 'hh_name',
       header: 'Tên SP (HH)',
       width: 220,
+      defaultHidden: true,
       wrap: true,
       cell: (p) => <span className="text-muted-foreground">{p.hh_name || '—'}</span>,
     },
     {
-      key: 'is_active',
+      key: 'biz_status',
       header: 'Trạng thái',
-      width: 130,
+      width: 116,
       sortable: true,
       cell: (p) => (
-        <Badge variant={p.is_active ? 'default' : 'secondary'}>
-          {p.is_active ? 'Đang dùng' : 'Ngừng'}
+        <Badge variant="outline" className={cn('border-transparent', TONE_CLASS[getProductBizTone(p)])}>
+          {getProductBizLabel(p)}
         </Badge>
       ),
     },
@@ -190,6 +229,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       key: 'updated_at',
       header: 'Ngày cập nhật',
       width: 150,
+      defaultHidden: true,
       sortable: true,
       sortDescFirst: true,
       cell: (p) => formatDateTime(p.updated_at) || '',
@@ -205,11 +245,12 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       { name: 'hh_name', label: 'Tên SP (HH)', type: 'text' },
       {
         name: 'is_active',
-        label: 'Trạng thái',
+        //  Trạng thái đủ ba mức nằm ở ô lọc nhanh; ô này hỏi đúng thứ cột `is_active` giữ (*Tạm ngưng* vẫn chọn được).
+        label: 'Chọn được khi tạo đơn',
         type: 'select',
         options: [
-          { value: 'true', label: 'Đang dùng' },
-          { value: 'false', label: 'Ngừng / Ẩn' },
+          { value: 'true', label: 'Có' },
+          { value: 'false', label: 'Không (đã ngưng)' },
         ],
       },
       //  duoc-CR-823: hai cột mã trạng thái, lọc chính xác ở máy chủ (`design_status__eq`, `legal_status__eq`...).
@@ -231,6 +272,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   //  bao-CR-810 (biên bản 21/12/2026): ô Loại mã bắt buộc đứng đầu; ô Mã hàng và Phân loại hàng là ô tự vẽ (chuẩn hóa mã, báo trùng,
   //  gợi ý mã kế tiếp, lọc phân loại theo loại mã). Trang Thêm thay lựa chọn Loại mã bằng bản bỏ *Chưa phân loại*
   //  (`pages/product-create-page.tsx`); trang chi tiết giữ đủ sáu loại để mã cũ chưa phân loại vẫn lưu được.
+  collapsedSections: [EXTRA_SECTION],
   formFields: [
     {
       name: 'item_role',
@@ -271,21 +313,22 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       placeholder: 'VD: Nhãn chai 500ml…',
       hint: 'Tên hiển thị nội bộ của mã: vật tư, bao bì, nguyên liệu hay thành phẩm.',
     },
+    //  duoc-CR-886: ô thuộc tính theo phân loại đang chọn. Dữ liệu đi đường API riêng (`saveLinked`), `buildPayload` bỏ khỏi thân gửi.
     {
-      name: 'invoice_name',
-      label: 'Tên trên hóa đơn',
-      type: 'text',
-      placeholder: 'Tên xuất trên hóa đơn GTGT…',
-      hint: 'Tên hàng hóa đầy đủ in trên hóa đơn tài chính.',
+      name: ATTRIBUTE_DRAFT_FIELD,
+      label: 'Thuộc tính',
+      type: 'custom',
+      defaultValue: {},
+      render: ({ control, name, disabled }) => <ProductAttributeFields control={control} name={name} disabled={disabled} />,
     },
     {
-      name: 'legal_name',
-      label: 'Tên pháp lý',
-      type: 'text',
-      placeholder: 'Tên pháp lý theo hồ sơ công bố…',
-      //  Mã đã gắn tên pháp lý thì máy chủ chép lại chữ theo id (duoc-CR-824): ô chữ này gõ vào cũng bị ghi đè nên ẩn.
-      showWhen: (v) => !v.legal_name_id,
-      hint: 'Mã đã gắn tên pháp lý thì đổi ở tab Pháp lý.',
+      name: 'brand_id',
+      label: 'Thương hiệu',
+      type: 'select',
+      source: { url: '/api/product-brands' },
+      placeholder: 'Chọn thương hiệu',
+      searchable: true,
+      nullWhenEmpty: true,
     },
     {
       name: 'unit',
@@ -295,10 +338,52 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       placeholder: 'Chọn ĐVT',
       searchable: true,
     },
+    {
+      name: 'barcode',
+      label: 'Mã vạch',
+      type: 'custom',
+      fitColumn: true,
+      defaultValue: '',
+      render: ({ control, name, disabled }) => <ProductBarcodeField control={control} name={name} disabled={disabled} />,
+    },
+    {
+      name: 'specs',
+      label: 'Thông số kỹ thuật',
+      type: 'textarea',
+      fullWidth: true,
+      placeholder: 'Kích thước, độ dày, chất liệu, xuất xứ…',
+      hint: 'Tự động điền vào ô "Xuất xứ / TSKT / chất liệu" của dòng hàng khi chọn sản phẩm này trong Đơn mua hàng.',
+    },
+    {
+      name: 'trade_name',
+      section: EXTRA_SECTION,
+      label: 'Tên thương mại',
+      type: 'text',
+      placeholder: 'Tên bán ra thị trường…',
+    },
+    {
+      name: 'invoice_name',
+      section: EXTRA_SECTION,
+      label: 'Tên trên hóa đơn',
+      type: 'text',
+      placeholder: 'Tên xuất trên hóa đơn GTGT…',
+      hint: 'Tên hàng hóa đầy đủ in trên hóa đơn tài chính.',
+    },
+    {
+      name: 'legal_name',
+      section: EXTRA_SECTION,
+      label: 'Tên pháp lý',
+      type: 'text',
+      placeholder: 'Tên pháp lý theo hồ sơ công bố…',
+      //  Mã đã gắn tên pháp lý thì máy chủ chép lại chữ theo id (duoc-CR-824): ô chữ này gõ vào cũng bị ghi đè nên ẩn.
+      showWhen: (v) => !v.legal_name_id,
+      hint: 'Mã đã gắn tên pháp lý thì đổi ở tab Pháp lý.',
+    },
     //  bao-CR-810 cụm D lô: máy chủ có sẵn `shelf_life_days` (0..36500, null = không tự tính hạn; duoc-CR-809). Ô trống gửi
     //  `null` để xóa giá trị; không có `nullWhenEmpty` thì ô trống thành 0 (vẫn là "không tính" nhưng mất phân biệt chưa nhập).
     {
       name: 'shelf_life_days',
+      section: EXTRA_SECTION,
       label: 'Số ngày hạn dùng',
       type: 'number',
       nullWhenEmpty: true,
@@ -310,6 +395,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     //  phẩm nên ẩn khi Loại mã là Thành phẩm (giá trị cũ vẫn gửi lên nguyên, chỉ là ẩn hiển thị).
     {
       name: 'hh_code',
+      section: EXTRA_SECTION,
       label: 'Dùng cho thành phẩm (mã)',
       type: 'text',
       placeholder: 'VD: TP-01…',
@@ -318,34 +404,24 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     },
     {
       name: 'hh_name',
+      section: EXTRA_SECTION,
       label: 'Dùng cho thành phẩm (tên)',
       type: 'text',
       placeholder: 'Tên thành phẩm…',
       showWhen: (v) => String(v.item_role ?? '') !== FINISHED_ITEM_ROLE,
       hint: 'Không bắt buộc. Hai ô Dùng cho thành phẩm đi theo dòng hàng khi chọn mã này trong Đơn mua hàng.',
     },
-    {
-      name: 'specs',
-      label: 'Thông số kỹ thuật',
-      type: 'textarea',
-      fullWidth: true,
-      placeholder: 'Kích thước, độ dày, chất liệu, xuất xứ…',
-      hint: 'Tự động điền vào ô "Xuất xứ / TSKT / chất liệu" của dòng hàng khi chọn sản phẩm này trong Đơn mua hàng.',
-    },
-    {
-      name: 'is_active',
-      label: 'Trạng thái hoạt động',
-      type: 'switch',
-      fullWidth: true,
-      defaultValue: true,
-      hint: 'Ngừng dùng sẽ ẩn khỏi ô chọn sản phẩm khi tạo đơn; dữ liệu cũ vẫn giữ nguyên.',
-    },
   ],
   //  Ô chọn giữ chuỗi ('1'); máy chủ nhận số nên đổi lại trước khi gửi.
-  buildPayload: (payload) =>
-    payload.item_role === '' || payload.item_role === undefined || payload.item_role === null
-      ? payload
-      : { ...payload, item_role: Number(payload.item_role) },
+  buildPayload: ({ [ATTRIBUTE_DRAFT_FIELD]: _attributes, ...payload }) => {
+    const next: Record<string, unknown> = { ...payload }
+    for (const key of ['item_role', 'brand_id']) {
+      if (next[key] !== '' && next[key] !== undefined && next[key] !== null) next[key] = Number(next[key])
+    }
+    return next
+  },
+  saveLinked: saveProductAttributes,
+  renderDetailActions: (product, { formDirty }) => <><ProductLabelButton productId={product.id} /><ProductCopyButton productId={product.id} formDirty={formDirty} /></>,
   renderFormHeader: (product) => <ProductImages key={product.id} productId={product.id} />,
   tabs: [
     {

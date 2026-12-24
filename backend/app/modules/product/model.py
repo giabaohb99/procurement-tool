@@ -69,6 +69,8 @@ class Product(Base, AuditMixin):
     track_lot: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
     shelf_life_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     design_note: Mapped[str] = mapped_column(String(500), default="")
+    # duoc-CR-889: mã vạch in sẵn trên hàng (EAN / UPC của nhà sản xuất). NULL là chưa có; hàng chưa có mã vạch thì in tem theo `code`.
+    barcode: Mapped[str | None] = mapped_column(String(50), unique=True, nullable=True)
     # Chuỗi tìm kiếm đã bỏ dấu; hệ thống tự dựng, không nhận từ API, không trả ra.
     search_text: Mapped[str] = mapped_column(String(1200), default="")
 

@@ -1,7 +1,7 @@
-"""Lựa chọn của tính chất kiểu chọn (duoc-CR-811, plan P2 phase-01 mục 3.2).
+"""Lựa chọn của thuộc tính kiểu chọn (duoc-CR-811, plan P2 phase-01 mục 3.2).
 
 Thêm lựa chọn là việc của người có `product.write`; đổi nhãn, ngưng, xóa là `product.approve` (cổng ở controller). Luật: chỉ kiểu chọn
-(4); nhãn không trùng sau bỏ dấu trong cùng tính chất; tối đa 300 lựa chọn mỗi tính chất; xóa chỉ khi chưa mã nào dùng, không thì ngưng.
+(4); nhãn không trùng sau bỏ dấu trong cùng thuộc tính; tối đa 300 lựa chọn mỗi thuộc tính; xóa chỉ khi chưa mã nào dùng, không thì ngưng.
 """
 from fastapi import HTTPException
 from sqlalchemy import func
@@ -37,12 +37,12 @@ def _check_label_free(db: Session, attribute_id: int, label_key: str, except_id:
 def add_option(db: Session, attribute_id: int, data: AttributeOptionCreate, user_id: int) -> AttributeOption:
     attr = get_attribute(db, attribute_id)
     if attr.data_type != AttributeDataType.CHOICE:
-        raise HTTPException(400, f"Tính chất \"{attr.name}\" không phải kiểu chọn nên không có lựa chọn")
+        raise HTTPException(400, f"Thuộc tính \"{attr.name}\" không phải kiểu chọn nên không có lựa chọn")
     lock_attribute_row(db, attribute_id)         # hai người cùng thêm khi đang 299 không vượt trần 300
     count, top = db.query(func.count(AttributeOption.id), func.max(AttributeOption.sort_order)).filter(
         AttributeOption.attribute_id == attribute_id).one()
     if count >= MAX_ATTRIBUTE_OPTIONS:
-        raise HTTPException(400, f"Một tính chất tối đa {MAX_ATTRIBUTE_OPTIONS} lựa chọn")
+        raise HTTPException(400, f"Một thuộc tính tối đa {MAX_ATTRIBUTE_OPTIONS} lựa chọn")
     key = normalize_name_key(data.label)
     if not key:
         raise HTTPException(400, "Nhãn lựa chọn không được để trống")
@@ -53,7 +53,7 @@ def add_option(db: Session, attribute_id: int, data: AttributeOptionCreate, user
                           is_active=True, created_by=user_id, updated_by=user_id)
     db.add(obj)
     commit_or_conflict(db, "Lựa chọn vừa được người khác thêm trùng nhãn hoặc mã, hãy thử lại")
-    record(db, user_id, ENTITY, attribute_id, "attribute_change", f"Thêm lựa chọn \"{obj.label}\" cho tính chất \"{attr.name}\"")
+    record(db, user_id, ENTITY, attribute_id, "attribute_change", f"Thêm lựa chọn \"{obj.label}\" cho thuộc tính \"{attr.name}\"")
     return obj
 
 
@@ -93,4 +93,4 @@ def delete_option(db: Session, attribute_id: int, option_id: int, user_id: int) 
     label = obj.label
     db.delete(obj)
     commit_or_conflict(db, f"Lựa chọn \"{label}\" vừa được dùng ở một mã, chỉ ngưng dùng chứ không xóa được")
-    record(db, user_id, ENTITY, attribute_id, "attribute_change", f"Xóa lựa chọn \"{label}\" của tính chất \"{attr.name}\"")
+    record(db, user_id, ENTITY, attribute_id, "attribute_change", f"Xóa lựa chọn \"{label}\" của thuộc tính \"{attr.name}\"")

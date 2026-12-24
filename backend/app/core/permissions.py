@@ -229,9 +229,6 @@ ENTITIES = [
     # `supplier_license`: giấy phép của nơi gia công (bao-CR-818). Tách khỏi `supplier` vì `supplier.write` sửa được số tài
     # khoản, mã số thuế; cũng gác ba đường riêng của phòng Sản xuất (đánh dấu hợp đồng gia công, ngày hết hạn, bật cờ nơi gia công).
     "supplier_license",
-    # `bom_cost`: tiền trên bản định mức (duoc-CR-876): giá thành, đơn giá từng thành phần kể cả nguyên liệu, phí gia công. Tách khỏi `bom` vì
-    # người lập và xem công thức chưa chắc được xem giá vốn. `write` = nhập phí gia công. Đường API đòi thêm `bom.read`.
-    "bom_cost",
 ]
 
 #  `import` (duoc-CR-660, Đ-13c): NHẬP file hàng loạt vào danh mục — tách khỏi `create`/`write`
@@ -345,7 +342,6 @@ ENTITY_LABELS = {
     "legal_name": "Pháp lý sản phẩm (tên, hồ sơ, giấy tờ)",
     "bom": "Định mức sản phẩm (mọi tầng, kể cả công thức ruột)",
     "supplier_license": "Giấy phép nơi gia công (và đánh dấu hợp đồng gia công)",
-    "bom_cost": "Giá thành trên định mức (đơn giá, phí gia công)",
 }
 
 ACTION_LABELS = {

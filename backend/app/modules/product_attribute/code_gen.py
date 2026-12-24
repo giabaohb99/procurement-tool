@@ -1,4 +1,4 @@
-"""Sinh mã tự động cho tính chất và lựa chọn (duoc-CR-811, tệp 01 mục 4.6): MỘT hàm dùng chung.
+"""Sinh mã tự động cho thuộc tính và lựa chọn (duoc-CR-811, tệp 01 mục 4.6): MỘT hàm dùng chung.
 
 Bỏ dấu, chữ thường, mọi đoạn ký tự ngoài `[a-z0-9]` thành một dấu `_`, bỏ `_` hai đầu; rỗng (tên toàn ký hiệu như *Ø*, *%*) thì dùng
 mã mặc định (`attr` / `opt`). Cắt về `max_len` chừa chỗ cho hậu tố; trùng thì thêm `_2`, `_3`... So trùng bằng `fold` để khớp

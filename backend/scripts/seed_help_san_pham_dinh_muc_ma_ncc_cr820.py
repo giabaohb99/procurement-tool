@@ -150,7 +150,6 @@ TREE = {
 <tr><td><strong>Thành phần</strong></td><td>Mã, tên và bản định mức được ghim (nếu có). Mã nào cũng bấm mở được: dòng ghim bản mở đúng bản đó, dòng ruột mở tab <strong>Định mức</strong> của mã, còn lại mở trang của mã. Dòng chưa có mã hiện chữ nghiêng kèm <em>(chưa có mã)</em>.</td></tr>
 <tr><td><strong>Lượng cần</strong></td><td>Số lượng, đơn vị và tính cho cái gì, ví dụ <em>1 Cái / Chai</em> hay <em>1 Cái / thùng</em>.</td></tr>
 <tr><td><strong>Hao hụt %</strong></td><td>Tỷ lệ hao hụt cộng thêm.</td></tr>
-<tr><td><strong>Đơn giá</strong>, <strong>Tiền / Chai</strong></td><td>Chỉ hiện với người có quyền xem giá thành. Bấm dấu hỏi ở tiêu đề cột để xem giá lấy từ đâu và tính thế nào.</td></tr>
 <tr><td><strong>Bên lo</strong></td><td>Ai chuẩn bị thành phần này: <em>Bên mình</em>, <em>Khách</em>, <em>Nơi gia công</em>, hay <em>Chưa ghi</em>.</td></tr>
 <tr><td><strong>Ghi chú</strong></td><td>Ghi chú của dòng.</td></tr>
 </tbody>
