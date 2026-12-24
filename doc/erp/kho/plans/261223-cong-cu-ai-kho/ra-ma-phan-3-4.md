@@ -75,3 +75,13 @@ A1 đang bật `stock_write` trên dev để tự thử. Nên đi ba ca:
 - phiếu điều chỉnh kiểm kê.
 
 Dùng dữ liệu `[DEMO]` mới, không đụng NM01, QC01, TM02, DEMO-DMH-NM02, DEMO-L11, DEMO-L12, dải DEMO-IC.
+
+## 6. Xem lại L1 (3401dde94, 24/12)
+
+**Đạt, L1 đóng.**
+
+- Phiếu nhập khác tìm lô bằng `lot_service._find_lot(mã, partner_id, số lô)`, không có thì là lô mới. Phiếu khác so
+  số lô không phân biệt hoa thường.
+- Bài mới `test_nhap_khac_lo_cung_so_khac_ncc_la_lo_moi` kiểm hai ca: lô cùng số của NCC khác ra lô mới, và nhập lại
+  *l01* vào đúng lô vừa tạo. Tệp chạy 14/14 đạt.
+- M1 để Agent 2 khóa nút.
