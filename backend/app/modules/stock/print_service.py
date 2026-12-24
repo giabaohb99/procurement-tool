@@ -249,7 +249,11 @@ def _line(cat: _Catalog, ln: StockDocLine, no: int, doc: StockDoc, *, draft: boo
 
 
 def _pack_note(cat: "_Catalog", ln: StockDocLine) -> str:
-    return pack_spec.line_pack_info(ln, cat.units)["pack_diff_text"]
+    """Câu thiếu / thừa khi lệch; khớp thì vẫn ghi quy cách *10 Thùng × 100* để người đọc tờ in biết hàng đóng thế nào (rà N24)."""
+    info = pack_spec.line_pack_info(ln, cat.units)
+    if info["pack_diff_text"] or info["pack_expected_qty"] is None:
+        return info["pack_diff_text"]
+    return f"{pack_spec.fmt_qty(ln.entry_qty)} {cat.units.get(ln.entry_unit_id, '')} × {pack_spec.fmt_qty(info['entry_factor'])}"
 
 
 def _doc_lines(db: Session, doc: StockDoc) -> list[StockDocLine]:

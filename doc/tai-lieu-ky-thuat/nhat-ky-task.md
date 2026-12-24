@@ -113,6 +113,20 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## KHO-LOI-NHO-A3-2412 | bao-CR-810 kho: dọn lỗi nhỏ sau soát (bản in quy cách khi nhận đủ và các lỗi cùng đợt)
+- status: dang-lam
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Dọn các lỗi nhỏ còn lại từ đợt soát Kho theo luật việc nhỏ: kiểm xong đẩy ngay, rà gộp cuối ngày.
+
+N24: bản in phiếu nhập theo quy cách khi nhận đủ số (ví dụ 10 Thùng × 100 = 1.000) trước đây để trống cột Ghi chú, người đọc tờ in không biết hàng đóng thế nào. Nay cột Ghi chú ghi *10 Thùng × 100* cả khi đủ số; khi lệch vẫn ghi câu thiếu / thừa như cũ.
+
+N4 (tử số seri còn trong kho) đã sửa từ trước ở commit 931188b72, không phải làm lại.
+
+Mã nguồn: `backend/app/modules/stock/print_service.py` (`_pack_note`); bài kiểm `test/backend/test_quy_doi_don_vi_dot2_cr810.py` (`test_ban_in_ghi_quy_cach_ca_khi_du_so`).
+
 ## DON-VI-GOI-Y-GD-2412 | bao-CR-810 kho: giao diện màn Mã chưa có đơn vị (gợi ý đơn vị theo các lần mua), chờ máy chủ
 - status: xong
 - date: 2026-12-24

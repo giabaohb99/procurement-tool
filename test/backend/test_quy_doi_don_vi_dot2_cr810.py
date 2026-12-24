@@ -394,6 +394,16 @@ def test_ban_in_co_so_thung_va_cau_thieu_sau_ghi_chu(env):
     assert line["note"] == f"hàng móp; {SHORT}"
 
 
+def test_ban_in_ghi_quy_cach_ca_khi_du_so(env):
+    """Rà N24: nhận đủ 10 Thùng × 24 = 240 thì cột Ghi chú vẫn ghi quy cách, không để trống."""
+    from app.modules.stock import print_service
+
+    doc = _box_doc(env, qty=240)
+    assert post(env, doc).posted
+    line = print_service.build_print(env.db, doc, None, False, value_allowed=False)["sheets"][0]["lines"][0]
+    assert line["note"] == "10 Thùng × 24"
+
+
 def test_thieu_11_kb12_khong_bao_lech_gia(env, client_as):  # noqa: F811
     po, item, (d1,) = _po(env, unit="Thùng", qty=20, price=240_000, deliveries=((20, 0, None),))
     assert _receive(client_as(keeper_env(env)), po, item, d1, 10, **_boxes(env, 238)).status_code == 200
