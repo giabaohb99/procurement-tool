@@ -186,7 +186,7 @@ export function MoveSerialsDialog({ docId, docLineId, docCode, onClose }: MoveSe
   const serials = data?.lines?.find((line) => line.id === docLineId)?.serial_nos ?? []
   return (
     <Dialog open onOpenChange={(value) => !value && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent closeLabel="Đóng" className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Số seri trên phiếu {docCode}</DialogTitle>
           <DialogDescription>Seri của mã này trên dòng phiếu, theo thứ tự đã ghi.</DialogDescription>

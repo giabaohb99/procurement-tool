@@ -126,7 +126,7 @@ interface SiteFormDialogProps {
 export function SiteFormDialog({ open, site, onOpenChange, onSaved }: SiteFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] w-[96vw] overflow-y-auto sm:max-w-5xl">
+      <DialogContent closeLabel="Đóng" className="max-h-[92dvh] w-[96vw] overflow-y-auto sm:max-w-5xl">
         {/* Dựng lại ruột mỗi lần mở để biểu mẫu lấy đúng kho đang chọn, không giữ chữ của lần trước. */}
         {open && (
           <SiteFormBody key={site?.id ?? 'new'} site={site} onClose={() => onOpenChange(false)} onSaved={onSaved} />

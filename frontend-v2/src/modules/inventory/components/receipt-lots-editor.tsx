@@ -41,7 +41,9 @@ interface ReceiptLotsEditorProps {
   productId?: number | null
 }
 
-const GRID = 'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_auto]'
+//  Hai cột ngày tối thiểu 9.5rem: ô ngày có biểu tượng lịch + nút xóa, hẹp hơn là cắt thành *15/06/2…* (kiểm lượt 2 N20c).
+const GRID =
+  'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(9.5rem,1fr)_minmax(9.5rem,1fr)_minmax(0,0.8fr)_auto]'
 
 /**
  * Bảng lô của hộp *Ghi lần nhận* (bao-CR-810, thiết kế 08 mục 5). KHÔNG bắt buộc: chưa bấm *Thêm lô* thì hộp ghi như cũ. Mỗi

@@ -310,7 +310,7 @@ export function ReceiptRecordDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={activeLots.length ? 'sm:max-w-3xl' : packOn ? 'sm:max-w-2xl' : 'sm:max-w-xl'}>
+      <DialogContent closeLabel="Đóng" className={activeLots.length ? 'sm:max-w-4xl' : packOn ? 'sm:max-w-2xl' : 'sm:max-w-xl'}>
         <DialogHeader>
           <DialogTitle>Ghi lần nhận</DialogTitle>
           <DialogDescription>

@@ -68,7 +68,7 @@ interface ScrapDraftDialogProps {
 export function ScrapDraftDialog({ site, fromSub, companyName, picks, showValue, onClose, onCreated }: ScrapDraftDialogProps) {
   return (
     <Dialog open={picks !== null && fromSub !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent closeLabel="Đóng" className="sm:max-w-4xl">
         {picks !== null && fromSub !== null && (
           <ScrapDraftBody
             site={site}

@@ -44,7 +44,7 @@ const BALANCE_PAGE_SIZE = 100
 export function InternalMoveDialog({ site, fromSubId, onClose }: InternalMoveDialogProps) {
   return (
     <Dialog open={fromSubId !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent closeLabel="Đóng" className="sm:max-w-xl">
         {fromSubId !== null && <InternalMoveBody key={fromSubId} site={site} initialFromId={fromSubId} onClose={onClose} />}
       </DialogContent>
     </Dialog>

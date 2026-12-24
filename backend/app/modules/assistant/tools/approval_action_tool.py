@@ -298,7 +298,9 @@ def confirm_approval(db, user, payload: dict, source: int = 0) -> dict:
     audit_record(db, user.id, entity, doc.id, "approve" if action == "approve" else "update",
                  f"{verb} {label} {_code(entity, doc)} qua AI" + (f": {note}" if note else ""))
     return {"entity": entity, "entity_label": label, "code": _code(entity, doc), "approved": action == "approve",
-            "updated_fields": [f"Đã {verb.lower()} qua AI"], "url": url.format(id=doc.id)}
+            "updated_fields": [f"Đã {verb.lower()} qua AI"], "url": url.format(id=doc.id),
+            #  Kiểm dev lượt 2 D3: thiếu câu riêng thì API báo *Đã sửa phiếu PN00069: Đã duyệt qua AI*.
+            "message": f"Đã {verb.lower()} {label} {_code(entity, doc)}."}
 
 
 PROPOSE_APPROVAL_SPEC = ToolSpec(

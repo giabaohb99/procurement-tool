@@ -25,7 +25,7 @@ interface QcDoneDialogProps {
 export function QcDoneDialog({ siteId, subId, row, onClose }: QcDoneDialogProps) {
   return (
     <Dialog open={row !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent closeLabel="Đóng" className="sm:max-w-md">
         {row && <QcDoneBody key={getSubStockRowId(row)} siteId={siteId} subId={subId} row={row} onClose={onClose} />}
       </DialogContent>
     </Dialog>

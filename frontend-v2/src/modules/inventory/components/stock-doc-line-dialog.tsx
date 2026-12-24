@@ -242,7 +242,7 @@ export function StockDocLineDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/*  Khung chép hộp dòng ĐMH: `max-w-*!` thắng `sm:max-w-lg` của `DialogContent`; đầu và chân đứng yên, chỉ thân
            cuộn, để nút Xong / Đóng luôn trong tầm mắt kể cả khi phiếu nhập đủ cột cao hơn màn hình. */}
-      <DialogContent className="flex max-h-[92dvh] w-[96vw] max-w-[1200px]! flex-col overflow-hidden">
+      <DialogContent closeLabel="Đóng hộp" className="flex max-h-[92dvh] w-[96vw] max-w-[1200px]! flex-col overflow-hidden">
         <DialogHeader className="-mx-6 shrink-0 border-b px-6 pb-3">
           <DialogTitle>
             Dòng {index + 1}: {line.product_name || line.product_code || 'Chưa chọn mã hàng'}

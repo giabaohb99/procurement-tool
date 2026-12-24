@@ -89,7 +89,7 @@ export function DeliveryQcDialog({ open, onOpenChange, delivery, editQuantity = 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent closeLabel="Đóng">
         <DialogHeader>
           <DialogTitle>
             {editQuantity ? 'Sửa lần giao' : 'Kết quả kiểm lần giao'} {delivery.delivery_no}

@@ -396,17 +396,27 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
 | `draft_stock_doc` | `stock_write` (tắt mặc định) | `stock_doc` | route `stock.controller.create_stock_doc` (cùng cổng phạm vi, luật lưu của màn); chỉ tạo **Nháp** |
 
 - Tham số: `kind` (`receipt_other` nhập khác, `issue` xuất gồm xuất hủy, `transfer` chuyển kho, `adjustment` điều chỉnh theo kiểm
-  kê), `company?` (trống là công ty quản kho, kho con trống thì của kho cha, kho không gắn công ty mới lấy công ty của người hỏi;
-  ghi vào `assumptions`), `warehouse_code` (mã; không khớp mã thì tìm theo tên hoặc mã liên kết trong phạm vi lập phiếu, nhiều
-  kho cùng tên thì hỏi lại), `to_warehouse_code` (chuyển kho),
+  kê), `company?` (trống là công ty quản kho, kho con trống thì của kho cha; kho không gắn công ty thì công ty đang có tồn ở nhà
+  kho đó, xét mã trên phiếu trước rồi cả kho, nhiều công ty hoặc chưa có tồn thì hỏi lại; phiếu nhập khác vào kho không gắn
+  công ty luôn hỏi lại, gợi ý công ty đang có tồn và công ty của người hỏi; không bao giờ tự lấy công ty của người hỏi; ghi vào
+  `assumptions`), `warehouse_code` (mã; không khớp mã thì tìm theo tên hoặc mã liên kết trong phạm vi lập phiếu,
+  rồi theo tên chứa chữ người dùng gõ, bỏ dấu, ví dụ *Cần Thơ* ra *Dego Cần Thơ*; nhiều kho thì hỏi lại), `to_warehouse_code`
+  (chuyển kho),
   `reason` (mã hoặc tên loại nhập xuất, không phân biệt hoa thường), `partner_code?`, `doc_date?`, `note?`, `lines` (tối đa 50):
   `product_code`, `qty` theo đơn vị tồn **hoặc** `entry_qty` + `entry_unit` (máy quy đổi theo quy cách mới nhất; chưa có quy cách
   thì lỗi), `counted_qty` (chỉ điều chỉnh), `brand_code`, `condition` 1–4, `lot_no` (+ `mfg_date` / `exp_date` khi nhập khác lô
-  mới), `serial_nos` (200 một dòng, 500 một phiếu), `unit_cost` (chỉ nhập khác, người có `stock_value`), `note`.
+  mới; mã không theo dõi lô thì máy bỏ số lô kèm cảnh báo), `serial_nos` (200 một dòng, 500 một phiếu), `unit_cost` (không
+  dùng: route lập phiếu bỏ ô giá của phiếu nhập, lúc xác nhận máy lấy giá mua gần nhất; máy chỉ cảnh báo), `note`.
+- Dòng xuất, chuyển, đếm phải trúng dòng tồn đang có của (công ty, kho, mã): phần người dùng không nói (thương hiệu, tình trạng,
+  lô với dòng đếm) lấy theo dòng tồn duy nhất còn khớp, ghi vào `assumptions`; nhiều dòng thì `error` hỏi lại kèm từng dòng và
+  số còn. Dòng xuất, chuyển không chọn lô (máy chọn theo hạn khi lưu). Dòng đếm hiện *đếm · tồn sổ hiện tại · chênh* của đúng
+  dòng tồn đó (kiểm dev lượt 2 K2: dòng thiếu thương hiệu từng ra chênh ảo +7).
 - Cần `stock_doc.create`; kho đi / kho nhập phải trong phạm vi lập phiếu (`scope_guard.is_warehouse_allowed(create)`), ngoài phạm
   vi và không tồn tại trả cùng một câu. Kho đến của phiếu chuyển không xét phạm vi (thủ kho đi chuyển sang kho khác), chỉ cảnh báo.
 - Thiếu hoặc không rõ (kho, loại nhập xuất, mã hàng, lô trùng) thì trả `error` có câu hỏi lại kèm danh sách chọn, không có mã ký.
   Câu `error` mở đầu *CHƯA soạn được phiếu nháp, không có thẻ nào* (kiểm dev 24/12: model từng báo đã soạn dù công cụ báo lỗi).
+- Thẻ luôn có dòng *Công ty* (kiểm dev lượt 3). `reason` khớp mã / tên, rồi khớp không dấu bỏ chữ *phiếu* (*phiếu nhập khác* ra
+  *Nhập khác*); `note` của bước soạn nói rõ mới là đề xuất, chưa có phiếu, bấm *Lập phiếu nháp* để tạo.
 - Dòng thẻ: kho con kèm tên kho vật lý (*Kho thương mại · Dùng được*); dòng có lô kèm NSX, HSD khi có (lô mới lấy từ bản nháp,
   lô có sẵn lấy từ sổ lô).
 - Kết quả bước soạn: `draft` (tham số đã làm sạch), `kind = "stock_doc"`, `summary_lines`, `warnings`, `assumptions` (gồm câu

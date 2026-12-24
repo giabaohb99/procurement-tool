@@ -145,7 +145,7 @@ export function PoLinePickerDialog({ open, onOpenChange, docType, header, lines,
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent closeLabel="Đóng" className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Chọn theo ĐMH</DialogTitle>
           <DialogDescription>
