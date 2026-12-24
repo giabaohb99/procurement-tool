@@ -193,9 +193,23 @@ describe('ProductSupplierCodeTab', () => {
     expect(screen.getByText('B-12')).toBeInTheDocument()
     expect(screen.queryByText('A-778')).toBeNull()
     fireEvent.change(box, { target: { value: 'khong co' } })
-    expect(screen.getByText('Không có cặp mã nào khớp từ khóa.')).toBeInTheDocument()
+    expect(screen.getByText('Không có cặp mã nào khớp bộ lọc.')).toBeInTheDocument()
     fireEvent.change(box, { target: { value: '   ' } })
     expect(screen.getByText('A-778')).toBeInTheDocument()
+  })
+
+  it('narrows by status and by the extra filters, and never approves a ticked pair that got filtered out', async () => {
+    state.perms = new Set(['supplier.read', 'product.approve'])
+    state.list = { items: [pair(), pair({ id: 2, supplier_item_code: 'B-12', supplier_unit_id: 6, supplier_unit_name: 'bao' })], total: 2 }
+    const user = userEvent.setup()
+    renderTab()
+    await user.click(screen.getByRole('checkbox', { name: 'Chọn cả trang' }))
+    expect(screen.getByRole('button', { name: 'Duyệt 2 cặp đã chọn' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Lọc thêm/ }))
+    await user.click(screen.getByRole('combobox', { name: 'Đơn vị bên họ' }))
+    await user.click(await screen.findByRole('option', { name: 'bao (1)' }))
+    expect(screen.queryByText('A-778')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Duyệt 1 cặp đã chọn', hidden: true })).toBeInTheDocument()
   })
 
   //  Tick rồi mới gõ tìm: cặp bị ẩn không được duyệt theo.

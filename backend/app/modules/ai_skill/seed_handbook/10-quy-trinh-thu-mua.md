@@ -223,7 +223,7 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
 - Ô thuộc tính có dấu sao là bắt buộc khi tạo mã mới; người duyệt sản phẩm bật ở trang ***Phân loại hàng***, thẻ *Ô thuộc tính*.
 - Mẫu thuộc tính: ở trang thêm sản phẩm, hoặc trang mã chưa khai thuộc tính nào, chọn ở ô ***Mẫu có sẵn*** là điền sẵn loại mã, phân loại và các ô; lưu mẫu mới bằng ***Lưu thành mẫu***
   (ở trang thêm hoặc trang mã), dùng chung cho mọi người. Thêm, sửa, nhân bản, xóa mẫu: ***Sản xuất › Danh mục › Thuộc tính sản phẩm***,
-  cách xem ***Mẫu có sẵn***; chỉ người tạo mẫu hoặc người duyệt sản phẩm sửa, xóa được. Chọn mẫu rồi muốn đổi thì bấm ***Đổi mẫu*** ở đầu khối.
+  cách xem ***Mẫu có sẵn***; chỉ người tạo mẫu hoặc người duyệt sản phẩm sửa, xóa được. Khi khối đã có dãy ô thì ô chọn mẫu là nút ***Đổi mẫu*** ở đầu khối.
 - Nhóm thuộc tính (*Đặc điểm*, *Kích thước*...): mỗi nhóm là một thẻ ô nhập ở trang mã. Người duyệt sản phẩm thêm, đổi tên, xóa, sắp thứ tự ở
   ***Thuộc tính sản phẩm***, cách xem ***Nhóm***; xóa nhóm không mất giá trị đã nhập, thuộc tính chuyển về *Khác*.
 - Quét mã: ở danh sách sản phẩm bấm ***Quét mã***, dùng camera hoặc máy quét cầm tay, nhận cả mã hàng lẫn mã vạch nhà sản xuất (ô *Mã vạch*

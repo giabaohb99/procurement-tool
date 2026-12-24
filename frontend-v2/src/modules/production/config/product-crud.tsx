@@ -311,14 +311,6 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       placeholder: 'VD: Nhãn chai 500ml…',
       hint: 'Tên hiển thị nội bộ của mã: vật tư, bao bì, nguyên liệu hay thành phẩm.',
     },
-    //  duoc-CR-886: ô thuộc tính theo phân loại đang chọn. Dữ liệu đi đường API riêng (`saveLinked`), `buildPayload` bỏ khỏi thân gửi.
-    {
-      name: ATTRIBUTE_DRAFT_FIELD,
-      label: 'Thuộc tính',
-      type: 'custom',
-      defaultValue: {},
-      render: ({ control, name, disabled }) => <ProductAttributeFields control={control} name={name} disabled={disabled} />,
-    },
     {
       name: 'brand_id',
       label: 'Thương hiệu',
@@ -408,6 +400,15 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       placeholder: 'Tên thành phẩm…',
       showWhen: (v) => String(v.item_role ?? '') !== FINISHED_ITEM_ROLE,
       hint: 'Không bắt buộc. Hai ô Dùng cho thành phẩm đi theo dòng hàng khi chọn mã này trong Đơn mua hàng.',
+    },
+    //  duoc-CR-886: ô thuộc tính theo phân loại đang chọn. Dữ liệu đi đường API riêng (`saveLinked`), `buildPayload` bỏ khỏi thân gửi.
+    {
+      name: ATTRIBUTE_DRAFT_FIELD,
+      label: 'Thuộc tính',
+      type: 'custom',
+      ownCard: true,
+      defaultValue: {},
+      render: ({ control, name, disabled }) => <ProductAttributeFields control={control} name={name} disabled={disabled} />,
     },
   ],
   //  Ô chọn giữ chuỗi ('1'); máy chủ nhận số nên đổi lại trước khi gửi.
