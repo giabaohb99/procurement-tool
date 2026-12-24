@@ -63,7 +63,7 @@ export const appRoutes = {
     totalStock: '/inventory/total',
     stockLookup: '/inventory/lookup',
     stockItems: '/inventory/items',
-    /** Tra số seri (bao-CR-810 cụm seri, thiết kế 08 mục 3.6): seri đang ở kho nào, đã xuất cho ai. */
+    /** Đường cũ của màn Số seri (gỡ 24/12/2026): chỉ còn để chuyển link cũ sang chi tiết mã hoặc Tồn kho. */
     stockSerials: '/inventory/serials',
     /** Mã chưa có đơn vị tồn (plan 261224 gợi ý đơn vị): xem gợi ý theo các lần mua, chọn rồi Ghi. */
     unitSuggestions: '/inventory/unit-suggestions',

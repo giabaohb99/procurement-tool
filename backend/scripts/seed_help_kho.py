@@ -130,7 +130,6 @@ TREE = {
 <tr><td>Việc hằng ngày</td><td><strong>Phiếu kho</strong></td><td>Lập phiếu nhập, xuất, chuyển, điều chỉnh; mở phiếu để xác nhận, hủy, in</td></tr>
 <tr><td>Tồn kho</td><td><strong>Kho tổng</strong></td><td>Tồn cả công ty theo từng mã, mỗi kho vật lý một cột</td></tr>
 <tr><td>Tồn kho</td><td><strong>Tồn kho</strong></td><td>Tra một mã đang ở đâu, bao nhiêu; chọn dòng để chuyển hủy. Bấm mã để mở <strong>Chi tiết một mã</strong></td></tr>
-<tr><td>Tồn kho</td><td><strong>Số seri</strong></td><td>Tra một số seri đang ở kho nào, đi bằng phiếu nào</td></tr>
 <tr><td>Kiểm soát</td><td><strong>Báo cáo kho</strong></td><td>Tổng quan kho và các mẫu báo cáo KB02 đến KB16, xuất Excel</td></tr>
 <tr><td>Thiết lập</td><td><strong>Danh mục kho</strong></td><td>Kho vật lý, ngăn riêng, thủ kho, mã kho kế toán, mức tối thiểu</td></tr>
 <tr><td>Thiết lập</td><td><strong>Loại nhập xuất</strong></td><td>Danh mục lý do nhập xuất và ngăn đi, ngăn đến của từng loại</td></tr>
@@ -580,7 +579,7 @@ TREE["children"].extend([
 <li>Bảng chỉ còn mã và thương hiệu của seri đó. Còn đúng một dòng thì máy mở luôn {ref(MOT_MA, "Chi tiết một mã")}, đã lọc thương hiệu của seri, đầu trang ghi số seri vừa quét. Ví dụ quét <em>DEMO-IT004</em> thì mở chi tiết mã HH00005, lọc sẵn thương hiệu của seri.</li>
 <li>Cùng một số có ở hai mã hay hai thương hiệu thì bảng còn hai dòng, máy không tự mở: bấm dòng cần xem.</li>
 <li>Gõ mã hay tên hàng thì vẫn lọc như cũ, ra một dòng cũng không tự mở.</li>
-<li>Seri đã ra khỏi kho mà mã đó không còn tồn thì bảng trống, phía trên ghi <em>Seri DEMO-IT001 đã ra khỏi kho.</em> kèm link <strong>Xem seri ở màn Số seri</strong> để xem lịch sử.</li>
+<li>Seri đã ra khỏi kho mà mã đó không còn tồn thì bảng trống, phía trên ghi <em>Seri DEMO-IT001 đã ra khỏi kho.</em> kèm link <strong>Xem seri ở trang mã HH00005</strong>: trang đó ghim seri lên đầu khối Số seri, bấm dòng để xem lịch sử.</li>
 <li>Bấm Quay lại từ trang chi tiết mã thì về bảng, máy không tự mở lần nữa. Muốn quét lại thì xóa ô rồi quét.</li>
 </ul>
 {figure("seri-quet-o-tim.webp", "Ô tìm màn Tồn kho có số seri DEMO-IT004: bảng chỉ còn mã HH00005 của seri đó")}
@@ -909,7 +908,7 @@ TREE["children"].extend([
     {
         "title": SERI,
         "icon": "scan-barcode",
-        "summary": "Hộp nhập seri (dán, quét, dải số); ghi seri lúc nhận hàng; chọn seri khi xuất; máy lấy lô theo seri; cảnh báo nào bấm tiếp được; tra seri ở màn Số seri; hủy phiếu thì seri về đâu",
+        "summary": "Hộp nhập seri (dán, quét, dải số); ghi seri lúc nhận hàng; chọn seri khi xuất; máy lấy lô theo seri; cảnh báo nào bấm tiếp được; tra seri qua ô tìm Tồn kho và chi tiết mã; hủy phiếu thì seri về đâu",
         "content": f"""<h2>Số seri dùng để làm gì?</h2>
 <p><strong>Số seri</strong> là số riêng của từng cái hàng. Ví dụ nhận 5 máy bơm MAY-01, mỗi máy một số từ <em>SN-24001</em> tới <em>SN-24005</em>. Ghi seri thì sau này tra được từng máy đang ở kho nào, đã xuất bằng phiếu nào.</p>
 <p><strong>Seri không bắt buộc.</strong> Không ghi thì nhận, xuất vẫn như thường. Ghi một phần cũng được: nhận 5 máy mà chỉ ghi 3 số vẫn lưu. Máy đếm tồn theo <strong>số lượng</strong> của phiếu, không theo số seri.</p>
@@ -971,19 +970,14 @@ TREE["children"].extend([
 <li><em>Dòng 1: số seri thuộc nhiều lô và nhiều hơn số lượng, chọn lô cho dòng này</em>: phiếu vẫn lưu nháp được; chọn lô ở ô <strong>Lô</strong>, hoặc bỏ bớt seri cho vừa số lượng.</li>
 </ul>
 
-<h2>Tra seri đang ở đâu: màn Số seri</h2>
+<h2>Tra seri đang ở đâu</h2>
 <ol>
-<li>Vào <strong>Kho ▸ Số seri</strong>. Cần quyền xem tồn kho.</li>
-<li>Gõ số seri hoặc mấy ký tự đầu, ví dụ <em>SN-240</em>. Ô này chỉ tìm số seri; tìm theo mã hàng thì chọn ở ô <strong>Mọi mã hàng</strong>. Lọc thêm được ở ô <strong>Mọi kho</strong> và ô <strong>Trạng thái</strong>.</li>
-<li>Đọc cột <strong>Đang ở</strong> (<em>Trong kho</em> kèm tên kho, hoặc <em>Đã ra khỏi kho</em>) và cột <strong>Lần đi gần nhất</strong> (số phiếu, ngày, đối tác).</li>
-<li>Bấm một dòng để xem mọi phiếu đã ghi số đó, mới nhất trước. Bấm số phiếu để mở phiếu.</li>
+<li>Vào <strong>Kho ▸ Tồn kho</strong> (hoặc <strong>Kho tổng</strong>), quét hay gõ đúng số seri vào ô tìm, ví dụ <em>DEMO-IT004</em>. Cần quyền xem tồn kho.</li>
+<li>Seri ra đúng một mã thì máy mở luôn {ref(MOT_MA, "chi tiết mã")} của seri, đầu trang có ô <em>Seri DEMO-IT004</em>.</li>
+<li>Ở khối <strong>Số seri của mã này</strong>, seri đó đứng đầu, có viền. Đọc cột <strong>Đang ở</strong> (<em>Trong kho</em> kèm tên kho, hoặc <em>Đã ra khỏi kho</em>) và cột <strong>Lần đi gần nhất</strong> (số phiếu, ngày, đối tác).</li>
+<li>Bấm dòng đó để xem mọi phiếu đã ghi số đó, mới nhất trước. Bấm số phiếu để mở phiếu.</li>
 </ol>
-{figure("seri-man-so-seri.webp", "Màn Số seri: số nào còn trong kho, số nào đã ra khỏi kho và đi bằng phiếu nào")}
-<p>Hai lối tra khác:</p>
-<ul>
-<li>Quét hay gõ số seri vào ô tìm màn <strong>Tồn kho</strong> hoặc <strong>Kho tổng</strong>: còn một dòng thì máy mở luôn chi tiết mã của seri, xem {ref(XEM_TON, "bài Xem tồn")}.</li>
-<li>Ở {ref(MOT_MA, "Chi tiết một mã")}, khối <strong>Số seri của mã này</strong> liệt kê seri của riêng mã đó; bảng Phiếu kho có ô <strong>Lọc theo số seri</strong> để xem một cái đã đi qua những phiếu nào.</li>
-</ul>
+<p>Muốn xem nhiều seri của một mã, ví dụ mọi số đã ra khỏi kho: mở chi tiết mã, gõ mấy ký tự đầu ở ô tìm của khối <strong>Số seri của mã này</strong> và chọn ô <strong>Trạng thái</strong>. Bảng Phiếu kho của mã có ô <strong>Lọc theo số seri</strong> để xem một cái đã đi qua những phiếu nào. Chi tiết xem {ref(XEM_TON, "bài Xem tồn")} và {ref(MOT_MA, "bài Chi tiết một mã")}.</p>
 <p>Máy chỉ biết theo <strong>phiếu có ghi seri</strong>. Hàng xuất đi mà phiếu không ghi seri thì màn vẫn báo <em>Trong kho</em>. Muốn tra được thì ghi seri ở cả phiếu nhập lẫn phiếu xuất.</p>
 <p>Người chỉ được xem tồn của kho mình giữ thì không thấy số đã ra khỏi kho.</p>
 
@@ -993,7 +987,7 @@ TREE["children"].extend([
 <tbody>
 <tr><td>Hủy phiếu xuất</td><td>Về <em>Trong kho</em>, đúng kho cũ</td></tr>
 <tr><td>Hủy phiếu chuyển ngăn</td><td>Về ngăn cũ</td></tr>
-<tr><td>Hủy phiếu nhập, hủy lần nhận</td><td>Số mới ghi lần đầu ở phiếu đó thành <em>Chưa nhập</em>. Màn Số seri không bày sẵn các số này; chọn <strong>Trạng thái: Chưa nhập</strong> để xem</td></tr>
+<tr><td>Hủy phiếu nhập, hủy lần nhận</td><td>Số mới ghi lần đầu ở phiếu đó thành <em>Chưa nhập</em>. Khối Số seri ở chi tiết mã không bày sẵn các số này; chọn <strong>Trạng thái: Chưa nhập</strong> để xem</td></tr>
 <tr><td>Hủy phiếu mà seri đã đi tiếp bằng phiếu sau</td><td>Giữ chỗ mới, máy nhắc <em>SN-24001 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới</em></td></tr>
 <tr><td>Bấm <strong>Sửa số nhận</strong></td><td>Máy chép seri sang phiếu mới; lô sửa về 0 thì seri của lô đó không chép</td></tr>
 </tbody>
