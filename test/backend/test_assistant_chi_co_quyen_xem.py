@@ -209,6 +209,7 @@ TOOL_GHI = {
                                                  "lines": [{"product_code": "SP1", "unit_price": 1000}]}),
     #  bao-CR-810 — chỉ đề xuất xác nhận phiếu kho Nháp; ghi sổ thật khi xác nhận token, qua route confirm_stock_doc.
     "propose_stock_confirm": ("stock_doc", "approve", {"code": "PN00001"}),
+    "draft_stock_doc": ("stock_doc", "create", {"kind": "issue", "warehouse_code": "K1", "reason": "Xuất khác", "lines": [{"product_code": "SP1", "qty": 1}]}),
 }
 
 #  Tool GHI ra NGOÀI ERP (ai-CR-064): ghi vào tài khoản Google của CHÍNH người hỏi qua

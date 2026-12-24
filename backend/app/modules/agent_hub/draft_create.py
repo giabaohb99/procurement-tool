@@ -38,6 +38,7 @@ KIND_BY_TOOL = {
     "draft_leave_comp_request": "leave_comp",     # duoc-CR-715 C: phiếu xin nghỉ bù
     "draft_po_receipt": "po_receipt",             # bao-CR-740: lần nhận hàng ĐMH từ phiếu xuất kho NCC
     "draft_supplier_quote": "supplier_quote",     # ai-CR-238: báo giá NCC vào phiếu khảo sát / YCBG đang mở
+    "draft_stock_doc": "stock_doc",               # bao-CR-810: phiếu kho Nháp (nhập khác, xuất, chuyển, điều chỉnh)
 }
 LABELS = {
     "leave": "đơn nghỉ phép",
@@ -52,6 +53,7 @@ LABELS = {
     "leave_comp": "phiếu xin nghỉ bù",
     "po_receipt": "lần nhận hàng vào đơn mua hàng",
     "supplier_quote": "báo giá NCC vào phiếu khảo sát",
+    "stock_doc": "phiếu kho Nháp",
 }
 #  Khóa QUYỀN để tạo từng loại (kế hoạch = quyền tạo việc Dự án).
 PERM_ENTITIES = {"work_plan": "work_task"}
@@ -70,6 +72,7 @@ ENTITIES = {
     "leave_comp": "leave_comp_request",
     "po_receipt": "purchase_order",   # bao-CR-740: quyền write + sổ thay đổi tự ghi ở po_receipt_tool
     "supplier_quote": "survey",       # ai-CR-238: quyền write + sổ thay đổi tự ghi ở supplier_quote_tool
+    "stock_doc": "stock_doc",         # bao-CR-810: quyền create kiểm ở stock_draft_tool, nhật ký do route tạo phiếu ghi
 }
 DETAIL_PATHS = {
     "leave": "/hr/leave-requests/{id}",
@@ -84,6 +87,7 @@ DETAIL_PATHS = {
     "po_receipt": "/procurement/purchase-orders/{id}",
     "payment": "/finance/payment-requests/{id}",       # ai-CR-236
     "supplier_quote": "/procurement/surveys/{id}",     # ai-CR-238: phiếu khảo sát đã nhập giá / vừa lập
+    "stock_doc": "/inventory/docs/{id}",               # bao-CR-810
 }
 SESSION_LABELS = {1: "cả ngày", 2: "buổi sáng", 3: "buổi chiều", 4: "theo giờ"}
 
@@ -190,6 +194,10 @@ def summarize(kind: str, draft: dict) -> list[str]:
         from app.modules.assistant.tools import supplier_quote_tool
 
         return supplier_quote_tool.summary_lines(draft)
+    if kind == "stock_doc":
+        from app.modules.assistant.tools import stock_draft_tool
+
+        return stock_draft_tool.draft_summary(draft)
     if kind == "seal_request":
         return [f"Mục đích: {draft.get('purpose', '')}", f"Chứng từ: {draft.get('title') or '(chưa ghi)'}",
                 f"Số bản: {draft.get('copies', 1)}", f"Công ty: {', '.join(draft.get('company_names') or []) or '(trống)'}",
@@ -314,6 +322,16 @@ def create(db: Session, user, kind: str, draft: dict, source: int = 0) -> tuple[
         from app.modules.assistant.tools import supplier_quote_tool
 
         return supplier_quote_tool.confirm_quote(db, user, draft, source=source)
+    if kind == "stock_doc":
+        #  bao-CR-810: soạn lại từ đầu + gọi route tạo phiếu kho (tự kiểm quyền create, phạm vi, nhật ký, chuông).
+        from app.modules.assistant.tools import stock_draft_tool
+
+        try:
+            out = stock_draft_tool.confirm_stock_draft(db, user, draft, source=source)
+        except HTTPException as e:
+            db.rollback()
+            raise DraftError(str(e.detail)) from None
+        return str(out.get("code") or ""), int(out.get("id") or 0)
     _check_permission(db, user, kind)
     if kind == "work_plan":
         _hold_plan_for_review(db, user, draft)          # kh-AI1-3: công tắc duyệt bật → dừng ở đây, chưa tạo việc
@@ -682,6 +700,10 @@ def created_details(db: Session, kind: str, oid: int) -> list[str]:
         from app.modules.assistant.tools import supplier_quote_tool
 
         return supplier_quote_tool.created_details(db, oid)
+    if kind == "stock_doc":
+        from app.modules.assistant.tools import stock_draft_tool
+
+        return stock_draft_tool.created_details(db, oid)
     if kind == "work_plan":
         from app.modules.work import plan_service
 

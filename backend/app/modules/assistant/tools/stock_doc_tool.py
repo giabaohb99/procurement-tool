@@ -298,8 +298,10 @@ def confirm_stock_confirm(db, user, payload: dict, source: int = 0) -> dict:
     data = body.get("data") or {}
     if not data.get("posted"):
         warnings = "; ".join(w.get("message", "") for w in data.get("warnings") or [])
-        head = "Máy vừa chia lại lô theo tồn mới" if data.get("lots_reassigned") else "Phiếu có cảnh báo mới"
-        raise HTTPException(409, f"{head}, phiếu vẫn Nháp: {warnings}. Đề xuất lại để người dùng đọc cảnh báo mới.")
+        #  Rà phần 2 N1: route đã commit việc chia lại lô trước khi ghi sổ, nên không nói *Chưa ghi gì*.
+        head = ("Máy vừa chia lại lô theo tồn mới: lô trên phiếu đã được chia lại, tồn chưa đổi"
+                if data.get("lots_reassigned") else "Phiếu có cảnh báo mới")
+        raise HTTPException(409, f"{head}; phiếu vẫn Nháp: {warnings}. Đề xuất lại để người dùng đọc cảnh báo mới.")
     _run_tasks(tasks)
     db.expire_all()
     doc = db.get(StockDoc, doc_id)
