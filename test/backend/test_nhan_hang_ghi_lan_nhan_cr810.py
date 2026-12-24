@@ -178,3 +178,50 @@ def test_chan_ngay_tuong_lai_so_khong_duong_va_kho_khong_duoc_giao(env, client_a
     assert _post_receipt(client, po, item, delivery_id=d1.id, qty="0").status_code == 422
     res = _post_receipt(client, po, item, delivery_id=d1.id, warehouse_code="BS")
     assert res.status_code == 400 and "không thuộc kho" in res.json()["error"]["message"]
+
+
+# ── Việc gác của plan gợi ý đơn vị (mục 9 câu 2): không tự điền đơn vị chứa hàng làm đơn vị tồn ──────────────────
+
+def _unit(env, code, name, category=6):
+    from app.modules.catalog.model import Unit
+
+    unit = Unit(code=code, name=name, category=category)
+    env.db.add(unit)
+    env.db.commit()
+    return unit
+
+
+def test_dmh_ghi_thung_ma_chua_co_don_vi_thi_khong_dien_va_bao_ro(env, client_as):  # noqa: F811
+    _unit(env, "THUNG", "Thùng")
+    env.nhan.unit = ""
+    env.db.commit()
+    po, item, (d1,) = make_po(env, product=env.nhan, unit="Thùng")
+    res = _post_receipt(client_as(keeper_env(env)), po, item, delivery_id=d1.id, qty="10")
+    assert res.status_code == 400, res.text
+    detail = res.json()["error"]["message"]
+    assert f"Mã {env.nhan.code} chưa có đơn vị tồn" in detail
+    assert "Thùng là đơn vị đóng gói" in detail and "Mã chưa có đơn vị" in detail
+    env.db.expire_all()
+    assert env.nhan.stock_unit_id is None and not _docs(env, po)
+
+
+def test_dmh_ghi_chai_thuoc_nhom_dong_goi_van_tu_dien(env, client_as):  # noqa: F811
+    """Chai, Hộp, Gói thuộc nhóm đóng gói trong danh mục nhưng thường chính là đơn vị tồn: vẫn tự điền."""
+    chai = _unit(env, "CHAI", "Chai")
+    env.nhan.unit = ""
+    env.db.commit()
+    po, item, (d1,) = make_po(env, product=env.nhan, unit="Chai")
+    res = _post_receipt(client_as(keeper_env(env)), po, item, delivery_id=d1.id, qty="10")
+    assert res.status_code == 200, res.text
+    env.db.expire_all()
+    assert (env.nhan.stock_unit_id, env.nhan.unit) == (chai.id, "Chai")
+
+
+def test_ma_da_co_don_vi_thi_dmh_ghi_thung_khong_dung_toi(env):
+    from app.modules.stock.po_receipt_sync import ensure_stock_unit
+
+    _unit(env, "THUNG", "Thùng")
+    before = env.nhan.stock_unit_id
+    assert before is not None
+    unit = ensure_stock_unit(env.db, env.nhan, "Thùng", 1, "DMH-THU")
+    assert unit is not None and unit.id == before and env.nhan.stock_unit_id == before

@@ -420,6 +420,16 @@ def previous_factor(db: Session, product_id: int, entry_unit_id: int) -> Decimal
     return posted_previous_factor(db, product, entry_unit_id) if product is not None else None
 
 
+# Đơn vị chứa hàng: gần như không bao giờ là đơn vị tồn, ghi nhầm vào mã thì khó sửa (luật 3 chặn đổi id khi đã có sổ). Không dùng cả
+# nhóm *Đóng gói* của danh mục: nhóm đó có cả Chai, Hộp, Gói, Lon, Cuộn, thường chính là đơn vị tồn (A1 chốt 24/12, phương án A).
+CONTAINER_UNITS = ("Thùng", "Bao", "Kiện", "Xô")
+
+
+def container_unit_message(code: str, unit_name: str) -> str:
+    return (f"Mã {code} chưa có đơn vị tồn; ĐMH ghi {unit_name} là đơn vị đóng gói nên máy không tự điền. Vào Kho › Mã chưa có "
+            "đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận")
+
+
 def unit_by_name(db: Session, name: str) -> Unit | None:
     """Đơn vị danh mục theo tên trên chứng từ, cùng luật bộ đồng bộ Sản phẩm: so bằng `normalize_name_key` (không phân biệt
     hoa thường kể cả chữ có dấu, gộp khoảng trắng), trùng khóa thì đơn vị có trước (id nhỏ) thắng. Không dựa vào collation."""
@@ -435,7 +445,8 @@ def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code
     """Mã chưa có id đơn vị tồn: điền đơn vị ĐMH khi tên đó có trong danh mục (ghi nhật ký). Trả đơn vị tồn.
 
     Không đè id đã có. Mã có chữ đơn vị mà chưa có id (chữ không khớp danh mục) thì id thắng: bộ đồng bộ Sản phẩm chép tên
-    chuẩn đè lên chữ cũ."""
+    chuẩn đè lên chữ cũ. Đơn vị ĐMH là đơn vị chứa hàng (`CONTAINER_UNITS`) thì không điền, báo `SyncError` để người dùng chọn
+    ở màn Mã chưa có đơn vị."""
     from app.core.audit import record
 
     from .doc_service import resolve_stock_unit
@@ -446,6 +457,10 @@ def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code
     unit = unit_by_name(db, po_unit)
     if unit is None:
         return None
+    from app.modules.catalog.name_key import normalize_name_key
+
+    if normalize_name_key(unit.name) in {normalize_name_key(n) for n in CONTAINER_UNITS}:
+        raise SyncError(container_unit_message(product.code, unit.name))
     product.stock_unit_id = unit.id                                    # gán id; bộ đồng bộ Sản phẩm chép tên chuẩn vào chữ
     product.updated_by = actor_id
     db.flush()
