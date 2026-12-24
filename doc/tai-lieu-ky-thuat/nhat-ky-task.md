@@ -113,6 +113,16 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## KHO-AI-KIEM-LUOT3-A3-2412 | bao-CR-810 kho: Trợ lý hiểu đúng kho vật lý, phiếu xuất không hỏi công ty thừa, lỗi model có thử lại
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Sửa theo lượt kiểm thứ ba trên dev. Người dùng gọi kho bằng tên (ví dụ *Dego Cần Thơ*) thì Trợ lý hiểu là kho vật lý, không nhầm sang ngăn Dùng được mang cùng tên, và thẻ ghi ngăn theo cách màn kho trên web gọi (*Dego Cần Thơ · ngăn Dùng được*) thay vì lặp tên. Phiếu xuất ở kho chưa gắn công ty mà chỉ một công ty có tồn thì Trợ lý lấy luôn công ty đó, không hỏi lại theo mẫu phiếu nhập; khi model gửi nhầm loại phiếu (nói *xuất khác* mà gửi phiếu nhập) thì máy tự theo loại nhập xuất người dùng nói và ghi rõ trên thẻ. Trợ lý được dặn không chèn biểu tượng cảm xúc. Khi nhà cung cấp model đứt kết nối hay quá tải tạm thời, máy thử lại một lần trước khi báo lỗi, và mỗi lần lỗi đều để lại một dòng nhật ký để tra.
+
+Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/provider/base.py`, `backend/app/modules/assistant/provider/claude.py`, `backend/app/modules/assistant/provider/gemini.py`, `backend/app/modules/assistant/provider/openai_compat.py`, `backend/app/modules/assistant/controller.py`, `backend/app/modules/assistant/knowledge.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_assistant_thu_lai_nha_cung_cap_cr810.py`, `doc/agent-hub/06-cong-mcp.md`.
+
 ## HDSD-DON-VI-2412 | bao-CR-810 kho: bài HDSD Điền đơn vị cho mã chưa có đơn vị, soát màn trên dev, rà M2
 - status: xong
 - date: 2026-12-24

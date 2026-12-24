@@ -14,7 +14,7 @@ import requests
 
 from app.core import app_settings
 
-from .base import request_timeout
+from .base import post_retry_once, request_timeout
 from .base import (
     ChatMessage,
     ChatResult,
@@ -126,10 +126,8 @@ class GeminiProvider(Provider):
 
     @staticmethod
     def _send(url: str, payload: dict, headers: dict):
-        try:
-            return requests.post(url, json=payload, headers=headers, timeout=request_timeout(TIMEOUT))
-        except requests.RequestException as e:
-            raise ProviderError(f"Lỗi gọi Gemini: {e}") from e
+        return post_retry_once(lambda: requests.post(url, json=payload, headers=headers, timeout=request_timeout(TIMEOUT)),
+                               "Gemini")
 
     @staticmethod
     def _parts_of(content) -> list[dict]:

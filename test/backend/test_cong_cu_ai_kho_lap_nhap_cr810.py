@@ -341,14 +341,37 @@ def test_lap_phieu_loi_thi_ma_ky_chua_bi_dot(env, world, monkeypatch):  # noqa: 
 
 
 def test_kho_con_trung_ten_kho_cha_ghi_mot_lan(env, world):  # noqa: F811
-    """Kiểm dev lượt 3 L3-4: *Kho Lab Dego · Kho Lab Dego* thành *Kho Lab Dego*."""
+    """Kiểm dev lượt 3 L3-4: *Kho Lab Dego · Kho Lab Dego* thành *Kho Lab Dego · ngăn Dùng được* (cách màn kho gọi ngăn)."""
     from app.modules.catalog.model import Warehouse
 
     sub = env.db.get(Warehouse, env.nms["NM1"].id)
     sub.name = env.db.get(Warehouse, sub.parent_id).name
     env.db.commit()
     out = _draft(env, world["maker"])
-    assert f"Kho: {sub.name}" in out["summary_lines"], out["summary_lines"]
+    assert f"Kho: {sub.name} · ngăn Dùng được" in out["summary_lines"], out["summary_lines"]
+
+
+def test_xuat_o_kho_khong_cong_ty_mot_cong_ty_co_ton_lay_luon_va_ten_kho_la_kho_vat_ly(env, world):  # noqa: F811
+    """Kiểm dev lượt 3 K1b: phiếu XUẤT ở Dego Cần Thơ (kho không gắn công ty, chỉ DEGO có tồn) mà Trợ lý hỏi công ty theo mẫu
+    phiếu nhập. Model gửi nhầm kind nhập cho câu *xuất khác* thì máy theo loại nhập xuất; gọi kho bằng tên (ngăn Dùng được trùng
+    tên kho vật lý, như id 5 / id 62 trên dev) thì là kho vật lý, tồn đọc ở ngăn máy sẽ xếp khi lưu."""
+    from app.modules.catalog.model import Warehouse
+
+    _no_company(env, "NM1")
+    sub = env.db.get(Warehouse, env.nms["NM1"].id)
+    site = env.db.get(Warehouse, sub.parent_id)
+    sub.name = site.name
+    env.db.commit()                                                  # tồn sẵn ở NM1: chỉ công ty IDA
+    out = _draft(env, world["maker"], kind="receipt_other", warehouse_code=sub.name, reason="xuất khác",
+                 lines=[{"product_code": env.chai.code, "qty": 3}])
+    assert "error" not in out and out["draft"]["kind"] == "issue", out
+    said = " ".join(out["assumptions"])
+    assert "Loại phiếu: Phiếu xuất theo loại nhập xuất Xuất khác" in said and "(Công ty IDA)" in said, said
+    assert f"Kho: {site.name}" in out["summary_lines"] and not out["warnings"], out
+    done = confirm_update(env.db, world["maker"], out["proposal"]["confirm_token"])
+    assert int(_doc(env, done["id"]).warehouse_id) == sub.id                  # máy xếp vào ngăn Dùng được khi lưu
+    by_code = _draft(env, world["maker"], warehouse_code=sub.code, lines=[{"product_code": env.chai.code, "qty": 1}])
+    assert f"Kho: {site.name} · ngăn Dùng được" in by_code["summary_lines"], by_code   # gõ đúng mã ngăn thì giữ ngăn
 
 
 def test_ban_nhap_bi_sua_sang_kho_ngoai_pham_vi_thi_khong_ghi(env, world):  # noqa: F811

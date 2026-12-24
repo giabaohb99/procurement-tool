@@ -422,7 +422,16 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
   `already_done`. Kênh MCP / bot (`confirm_draft`) không có mã ký nên chưa có chốt này.
 - Thẻ luôn có dòng *Công ty* (kiểm dev lượt 3). `reason` khớp mã / tên, rồi khớp không dấu bỏ chữ *phiếu* (*phiếu nhập khác* ra
   *Nhập khác*); `note` của bước soạn nói rõ mới là đề xuất, chưa có phiếu, bấm *Lập phiếu nháp* để tạo.
-- Dòng thẻ: kho con kèm tên kho vật lý (*Kho thương mại · Dùng được*); dòng có lô kèm NSX, HSD khi có (lô mới lấy từ bản nháp,
+- Tìm kho ưu tiên kho vật lý (kiểm dev lượt 3): mã hoặc tên người dùng gõ trùng tên một ngăn mang cùng tên kho cha (dev: id 5
+  mã *Dego Cần Thơ* là ngăn Dùng được của id 62) thì là kho vật lý; nhiều kho cùng tên mà chỉ một kho vật lý thì lấy kho vật lý.
+  Phiếu xuất, chuyển, kiểm kê chọn kho vật lý thì tồn đọc ở đúng ngăn máy xếp khi lưu (`warehouse_tree.resolve_doc_bin`, ngăn đi
+  của loại nhập xuất, không có thì Dùng được); kho thiếu ngăn đó thì hỏi lại.
+- `kind` lệch loại nhập xuất (K1b: người dùng nói *xuất khác*, model gửi `receipt_other`): `reason` không thuộc loại phiếu đã gửi
+  mà khớp đúng một loại nhập xuất của loại phiếu khác thì máy đổi `kind` theo đó, ghi `assumptions` *Loại phiếu: ... theo loại
+  nhập xuất ...*; `draft.kind` trong mã ký là loại đã đổi. Công cụ trả lỗi thì ghi một dòng nhật ký `app.assistant.stock_draft`
+  (kind, kho, đầu câu lỗi) để tra tham số model gửi.
+- Dòng thẻ: kho con kèm tên kho vật lý (*Kho thương mại · Dùng được*); ngăn trùng tên kho cha ghi *Dego Cần Thơ · ngăn Dùng
+  được* như màn kho trên web; dòng có lô kèm NSX, HSD khi có (lô mới lấy từ bản nháp,
   lô có sẵn lấy từ sổ lô).
 - Kết quả bước soạn: `draft` (tham số đã làm sạch), `kind = "stock_doc"`, `summary_lines`, `warnings`, `assumptions` (gồm câu
   luật 21 *người lập không tự xác nhận được* với phiếu điều chỉnh, xuất hủy, chuyển vào kho Chờ hủy), `note`. Trợ lý web thêm

@@ -30,6 +30,35 @@ class ProviderError(Exception):
     """Lỗi ở tầng provider (chưa cấu hình, API trả lỗi, mạng...)."""
 
 
+#  Kiểm dev lượt 3 E1 (24/12): một lần POST /api/assistant/chat trả 502 không để lại dấu vết, một lần đứt kết nối. Lỗi tạm của
+#  nhà cung cấp (đứt kết nối, 5xx, 529 quá tải) thử lại ĐÚNG MỘT lần; hết giờ chờ (Timeout) không thử vì đã chờ đủ trần lượt.
+TRANSIENT_STATUS = frozenset({500, 502, 503, 504, 529})
+RETRY_PAUSE_SECONDS = 1.0
+
+
+def post_retry_once(send: Callable[[], Any], label: str):
+    """`send()` là một lần `requests.post(...)`. Trả response (mọi mã trạng thái, bên gọi tự xét); lỗi mạng ra `ProviderError`."""
+    import logging
+    import time
+
+    import requests
+
+    log = logging.getLogger("app.assistant.provider")
+    for attempt in (1, 2):
+        try:
+            resp = send()
+        except requests.RequestException as e:
+            if attempt == 2 or isinstance(e, requests.Timeout) or not isinstance(e, requests.ConnectionError):
+                raise ProviderError(f"Lỗi gọi {label}: {e}") from e
+            log.warning("%s đứt kết nối, thử lại một lần: %s", label, str(e)[:200])
+        else:
+            if attempt == 2 or resp.status_code not in TRANSIENT_STATUS:
+                return resp
+            log.warning("%s trả %s, thử lại một lần", label, resp.status_code)
+        time.sleep(RETRY_PAUSE_SECONDS)
+    raise AssertionError("không tới")
+
+
 @dataclass
 class ChatMessage:
     """Một lượt hội thoại. role: 'user' | 'assistant'. 'system' truyền riêng qua tham số.

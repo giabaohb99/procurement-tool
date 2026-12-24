@@ -14,7 +14,7 @@ import requests
 
 from app.core import app_settings
 
-from .base import request_timeout
+from .base import post_retry_once, request_timeout
 from .base import ChatMessage, ChatResult, Provider, ProviderError, ToolDef, ToolExecutor
 
 TIMEOUT = 90
@@ -112,11 +112,9 @@ class OpenAICompatProvider(Provider):
 
     def _post(self, payload: dict) -> dict:
         t0 = time.monotonic()
-        try:
-            resp = requests.post(f"{self.base_url}/chat/completions", json=payload, headers=self._headers(),
-                                 timeout=request_timeout(TIMEOUT))     # ai-CR-192: trần theo lượt
-        except requests.RequestException as e:
-            raise ProviderError(f"Lỗi gọi {self.name}: {e}") from e
+        resp = post_retry_once(lambda: requests.post(f"{self.base_url}/chat/completions", json=payload, headers=self._headers(),
+                                                     timeout=request_timeout(TIMEOUT)),     # ai-CR-192: trần theo lượt
+                               self.name)
         if resp.status_code != 200:
             raise ProviderError(f"{self.name} trả lỗi {resp.status_code}: {resp.text[:500]}")
         data = resp.json()

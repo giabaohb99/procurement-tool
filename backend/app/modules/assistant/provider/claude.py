@@ -10,6 +10,7 @@ import requests
 from app.core import app_settings
 
 from .base import (
+    post_retry_once,
     ChatMessage,
     ChatResult,
     Provider,
@@ -111,10 +112,7 @@ class ClaudeProvider(Provider):
         # Ghi chú: bật extended thinking cho Claude là chuyện của P2 (đổi model + thinking config).
         # Phase 1 chưa bật để giữ chi phí thấp và tránh khác biệt định dạng giữa các model.
 
-        try:
-            resp = requests.post(API_URL, json=payload, headers=self._headers(), timeout=TIMEOUT)
-        except requests.RequestException as e:
-            raise ProviderError(f"Lỗi gọi Claude: {e}") from e
+        resp = self._send(payload)
 
         if resp.status_code != 200:
             raise ProviderError(f"Claude trả lỗi {resp.status_code}: {resp.text[:500]}")
@@ -167,10 +165,8 @@ class ClaudeProvider(Provider):
         return resp.json()
 
     def _send(self, payload: dict):
-        try:
-            return requests.post(API_URL, json=payload, headers=self._headers(), timeout=TIMEOUT)
-        except requests.RequestException as e:
-            raise ProviderError(f"Lỗi gọi Claude: {e}") from e
+        return post_retry_once(lambda: requests.post(API_URL, json=payload, headers=self._headers(), timeout=TIMEOUT),
+                               "Claude")
 
     # ── Vòng lặp tool-calling (Phase 2, loại A) ───────────────────────────────────────
     def run_tools(

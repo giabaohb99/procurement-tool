@@ -7,6 +7,8 @@ Phân quyền: cờ AI_ENABLED + quyền `assistant.read` (chỉ ban lãnh đạ
 company_head — xem seed.py). Bot LUÔN chạy dưới danh tính người hỏi (JWT của họ), không có tài
 khoản dịch vụ đặc quyền — để mọi tool loại A về sau vẫn đi qua apply_scope của chính user.
 """
+import logging
+
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from sqlalchemy.orm import Session
 
@@ -24,6 +26,7 @@ from .provider import ProviderError, configured_providers
 from .schema import AskIn, ConfirmUpdateIn
 from .usage import QuotaExceeded
 
+_log = logging.getLogger("app.assistant")
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
 
@@ -62,6 +65,8 @@ def chat(body: AskIn, user=Depends(require("assistant", "read")),
         # Vi phạm luật đính kèm (quá số tệp/tin...) — lỗi của REQUEST, trả 400.
         raise HTTPException(status_code=400, detail=str(e)) from e
     except ProviderError as e:
+        #  Kiểm dev lượt 3 E1: 502 trước đây không để lại dòng nhật ký nào để tra lý do.
+        _log.warning("Trợ lý web: nhà cung cấp model lỗi, trả 502 cho user %s: %s", user.id, str(e)[:300])
         raise HTTPException(status_code=502, detail=str(e)) from e
     return success(result)
 
