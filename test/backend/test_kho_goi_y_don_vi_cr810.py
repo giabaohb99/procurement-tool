@@ -320,3 +320,46 @@ def test_thu_tu_mac_dinh_mot_don_vi_roi_nhieu_roi_chua_mua_ca_xuat_va_chon_nhanh
              if row and row[0] in ("GYA0001", "GYB0001", "GYC0001")]
     assert codes == ["GYC0001", "GYB0001", "GYA0001"]
     assert client.get(URL + "/quick-pick").json()["data"]["items"][0]["product_id"] == env.c.id
+
+
+# ── Kiểm dev 24/12 (doc/erp/kho/kiem-thu/261224-ket-qua-kiem-dev.md): U2, U3, U1 ─────────────────────────────────────
+
+def test_u2_chu_cai_thua_dau_to_hop_roi_van_la_mot_don_vi(env, client_as):  # noqa: F811
+    _ledger(env, env.a, "Cá\u0301i", day=date(2025, 2, 7))       # á dựng sẵn + dấu sắc rời, như CHT0169 trên dev
+    _ledger(env, env.a, "Cái", day=date(2025, 9, 26))
+    _, client = _full(env, client_as)
+    row = _row(_list(client), env.a)
+    assert row["kind"] == "one"
+    assert [(o["name"], o["count"]) for o in row["options"]] == [("Cái", 2)]
+
+
+def test_u3_mot_lan_mua_o_ca_so_cu_va_misa_chi_dem_mot_lan(env, client_as):  # noqa: F811
+    _ledger(env, env.a, "Cái", source_type=1, day=date(2025, 12, 6), qty=2075, supplier=None)
+    _ledger(env, env.a, "Cái", source_type=3, day=date(2025, 12, 9), qty=2075)          # lệch 3 ngày: cùng một lần mua
+    _ledger(env, env.a, "Cái", source_type=1, day=date(2025, 3, 1), qty=200, supplier=None)
+    _ledger(env, env.a, "Cái", source_type=3, day=date(2025, 3, 5), qty=200)            # lệch 4 ngày: hai lần
+    _ledger(env, env.a, "Cái", source_type=1, day=date(2025, 5, 5), qty=1000, supplier=None)
+    _ledger(env, env.a, "Cái", source_type=3, day=date(2025, 5, 5), qty=999)            # khác số lượng: hai lần
+    _, client = _full(env, client_as)
+    row = _row(_list(client), env.a)
+    assert row["options"][0]["count"] == 5 and row["reason"].startswith("5 lần mua đều ghi Cái")
+    sources = [p["source"] for p in client.get(f"{URL}/{env.a.id}").json()["data"]["purchases"]]
+    assert sources.count("misa") == 3 and sources.count("legacy") == 2
+
+
+def test_u1_danh_sach_phan_loai_cua_ma_chua_co_don_vi_khong_theo_bo_loc(env, client_as):  # noqa: F811
+    env.c.item_group = "nắp"                                     # trùng "Nắp" khác hoa thường: một tên
+    env.db.commit()
+    _, client = _full(env, client_as)
+    data = _list(client, item_group="Vòi", kind="none")
+    assert data["item_groups"] == ["Nắp", "Vòi"]
+    env.b.is_active = False
+    env.db.commit()
+    assert _list(client)["item_groups"] == ["Nắp"]
+    assert _list(client, include_inactive=True)["item_groups"] == ["Nắp", "Vòi"]
+
+
+def test_mot_lan_mua_thi_ly_do_khong_ghi_chu_deu(env, client_as):  # noqa: F811
+    _ledger(env, env.a, "Cái")
+    _, client = _full(env, client_as)
+    assert _row(_list(client), env.a)["reason"].startswith("1 lần mua ghi Cái; gần nhất sổ Misa")

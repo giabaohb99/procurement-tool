@@ -9,6 +9,7 @@
 - Ghi: `stock_unit_id` qua ORM (bộ đồng bộ chép tên chuẩn vào chữ), từng mã một savepoint, chỉ khi mã còn trống id; mỗi mã một
   dòng nhật ký. Máy không tự ghi.
 """
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
@@ -31,6 +32,7 @@ MAX_EXPORT_ROWS = 10000
 MAX_IMPORT_ROWS = 10000
 MAX_IMPORT_BYTES = 5 * 1024 * 1024
 PURCHASES_SHOWN = 20
+TWIN_DAYS = 3   # lệch ngày tối đa giữa dòng lịch sử mua cũ và dòng Misa của cùng một lần mua
 KINDS = ("one", "many", "packaging", "none")
 _PO_SKIPPED = ("cancelled", "rejected", "draft")
 _LEDGER_SOURCES = {1: "legacy", 3: "misa"}
@@ -54,6 +56,16 @@ class Purchase:
     qty: Decimal
     supplier_code: str
     supplier_name: str | None
+
+
+def unit_key(text: str | None) -> str:
+    """Khóa gộp tên đơn vị trên chứng từ: bỏ mọi dấu tổ hợp rời trước, rồi `normalize_name_key`.
+
+    Lịch sử mua cũ có chữ *Cá́i* (á dựng sẵn + dấu sắc rời U+0301, kiểm dev U2). `text_fold.fold_char` giữ nguyên dấu rời
+    (phải trả đúng một ký tự cho mỗi ký tự để giữ vị trí cắt đoạn trích tìm kiếm), nên `normalize_name_key` coi đó là đơn vị
+    khác. Gộp ở đây, không sửa hàm dùng chung của phần Sản phẩm."""
+    text = "".join(c for c in unicodedata.normalize("NFD", text or "") if not unicodedata.combining(c))
+    return normalize_name_key(text)
 
 
 def viewer_of(db: Session, user) -> Viewer:
@@ -81,7 +93,7 @@ def _unit_catalog(db: Session) -> tuple[dict[str, Unit], dict[int, Unit]]:
     for unit in db.query(Unit).order_by(Unit.id):
         by_id[unit.id] = unit
         if (unit.name or "").strip():
-            by_key.setdefault(normalize_name_key(unit.name), unit)
+            by_key.setdefault(unit_key(unit.name), unit)
     return by_key, by_id
 
 
@@ -125,7 +137,37 @@ def _purchases(db: Session, codes: set[str]) -> dict[str, list[Purchase]]:
         if key in codes:
             out[key].append(Purchase(_LEDGER_SOURCES[int(source_type)], None, _day(day), unit.strip(), Decimal(qty or 0),
                                      supplier_code or "", supplier_name or None))
+    for key, bought in out.items():
+        out[key] = _drop_legacy_twins(bought)
     return out
+
+
+def _drop_legacy_twins(bought: list[Purchase]) -> list[Purchase]:
+    """Một lần mua có ở CẢ lịch sử mua cũ (nguồn 1) và sổ Misa (nguồn 3) thì chỉ đếm một lần, giữ dòng Misa (có tên NCC).
+
+    Hai sổ ghi NCC khác kiểu (sổ cũ ghi tên tắt hoặc mã KS, Misa ghi mã NCC Misa) và giá khác nhau (trước / sau thuế) nên không
+    so được; ghép theo cùng đơn vị, cùng số lượng, ngày lệch tối đa `TWIN_DAYS` (dữ liệu dev: CHT0169 sổ cũ 06/12, Misa 09/12).
+    Mỗi dòng Misa ghép tối đa một dòng sổ cũ, ưu tiên ngày gần nhất."""
+    misa = [p for p in bought if p.source == "misa"]
+    if not misa:
+        return bought
+    taken: set[int] = set()
+    dropped: set[int] = set()
+    for index, old in enumerate(bought):
+        if old.source != "legacy" or old.day is None:
+            continue
+        best = None
+        for m_index, new in enumerate(bought):
+            if (new.source != "misa" or m_index in taken or new.day is None or new.qty != old.qty
+                    or unit_key(new.unit) != unit_key(old.unit)):
+                continue
+            gap = abs((new.day - old.day).days)
+            if gap <= TWIN_DAYS and (best is None or gap < best[0]):
+                best = (gap, m_index)
+        if best is not None:
+            taken.add(best[1])
+            dropped.add(index)
+    return [p for index, p in enumerate(bought) if index not in dropped]
 
 
 def _supplier_warnings(db: Session, product_ids: set[int], by_id: dict[int, Unit]) -> dict[int, list[str]]:
@@ -161,7 +203,7 @@ def _last_text(purchase: Purchase, viewer: Viewer) -> str:
 def _options(purchases: list[Purchase], by_key: dict[str, Unit]) -> list[dict]:
     groups: dict[str, dict] = {}
     for p in purchases:
-        key = normalize_name_key(p.unit)
+        key = unit_key(p.unit)
         unit = by_key.get(key)
         group = groups.setdefault(key, {"unit": unit, "name": unit.name if unit else p.unit, "count": 0, "last": None})
         group["count"] += 1
@@ -187,7 +229,8 @@ def build_rows(db: Session, viewer: Viewer, products: list, *, with_purchases: b
             reason = NO_PURCHASE
         elif kind == "one":
             g = groups[0]
-            reason = f"{g['count']} lần mua đều ghi {g['name']}; gần nhất {_last_text(g['last'], viewer)}"
+            ghi = "đều ghi" if g["count"] > 1 else "ghi"
+            reason = f"{g['count']} lần mua {ghi} {g['name']}; gần nhất {_last_text(g['last'], viewer)}"
         else:
             reason = " · ".join(f"{g['name']} ({g['count']} lần, gần nhất {_last_text(g['last'], viewer)})" for g in groups)
         top = groups[0]["unit"] if groups else None
@@ -236,6 +279,17 @@ def _kind_match(row: dict, kind: str | None) -> bool:
     if kind == "packaging":
         return bool(row["warnings"])
     return kind is None or row["kind"] == kind
+
+
+def item_groups(db: Session, *, include_inactive: bool) -> list[str]:
+    """Tên phân loại hàng đang có trên các mã chưa có đơn vị (ô lọc của màn), không theo bộ lọc nào khác; trùng thì so không phân
+    biệt hoa thường, giữ cách viết gặp trước; xếp theo chữ cái."""
+    seen: dict[str, str] = {}
+    for product in _missing_products(db, include_inactive=include_inactive):
+        name = (product.item_group or "").strip()
+        if name:
+            seen.setdefault(name.casefold(), name)
+    return sorted(seen.values(), key=lambda n: (unit_key(n), n))
 
 
 def summary_of(rows: list[dict]) -> dict:
@@ -348,7 +402,7 @@ def parse_import(db: Session, raw: bytes) -> list[dict]:
         code = str(row[code_col]).strip()
         unit_text = str(row[unit_col] or "").strip() if len(row) > unit_col else ""
         hit = products.get(_code_key(code))
-        unit = by_key.get(normalize_name_key(unit_text)) if unit_text else None
+        unit = by_key.get(unit_key(unit_text)) if unit_text else None
         if hit is None:
             status = "not_found"
         elif hit[3] is not None:
