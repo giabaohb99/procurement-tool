@@ -46,6 +46,7 @@ hợp đồng thường vẫn 30 ngày.
   **Đánh dấu hợp đồng gia công** / **Bỏ đánh dấu hợp đồng gia công**; **Đánh dấu đang gia hạn** / **Bỏ đánh dấu đang gia hạn**
   (chỉ khi có ngày hết hạn); **Gia hạn hợp đồng** (ngày mới bắt buộc, ghi chú; lưu thì tự bỏ cờ đang gia hạn). Biểu mẫu đang sửa dở
   thì các nút tắt.
+- Tab **Hợp đồng** của nhà cung cấp có nút **Thêm hợp đồng** (`contract.create`, duoc-CR-884): mở trang tạo, điền sẵn đối tác, tên hợp đồng (*mã đối tác - loại*, tự đổi theo tới khi người dùng tự gõ), ngày ký hôm nay, công ty ký và loại khi hợp đồng cũ chỉ có một giá trị; quay lại đúng tab.
 - Tab **Hợp đồng** của nơi gia công: dòng nhắc *Có N hợp đồng của nơi này chưa đánh dấu hợp đồng gia công* và nút **Đánh dấu cả N**
   (đếm bên ký là nhà cung cấp, mã khớp nguyên văn).
 - Ô **Đang gia hạn** chỉ hiện ở hợp đồng gia công có ngày hết hạn.

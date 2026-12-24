@@ -55,7 +55,7 @@ FIELD_LABELS: dict[str, str] = {
     "quote_filename": "Tên tệp báo giá", "quote_folder": "Thư mục báo giá", "quote_unit": "Đơn vị báo giá",
     "reason": "Lý do", "received_date": "Ngày tiếp nhận", "reg_address": "Địa chỉ đăng ký",
     "registered_on": "Ngày cấp", "expires_on": "Ngày hết hạn", "status": "Tình trạng",
-    "trade_name": "Tên thương mại",
+    "trade_name": "Tên thương mại", "barcode": "Mã vạch",
     "reliability": "Độ tin cậy", "reply_date": "Ngày phản hồi", "request_date": "Ngày yêu cầu",
     "requester": "Người yêu cầu", "requester_position": "Chức vụ người yêu cầu",
     "required_date": "Ngày yêu cầu có hàng", "requirement_detail": "Yêu cầu chi tiết",

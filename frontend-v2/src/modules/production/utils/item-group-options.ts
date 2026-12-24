@@ -1,4 +1,5 @@
 import type { CrudOption } from '@/shared/crud'
+import { ITEM_ROLE_CODE } from '@/shared/constants/statuses'
 import { stripDiacritics } from '@/shared/utils/vn-text'
 import { MATERIAL_ITEM_ROLE, PACKAGING_ITEM_ROLE } from './item-roles'
 
@@ -32,4 +33,10 @@ export function filterItemGroupOptions(options: CrudOption[], itemRole: unknown)
     if (role === PACKAGING_ITEM_ROLE) return !isMaterialGroupName(name)
     return true
   })
+}
+
+/** Loại mã suy từ phân loại: họ NL là nguyên liệu, phân loại khác là vật tư bao bì, không chọn thì để chưa phân loại. */
+export function getItemRoleOfGroup(groupName: string): number {
+  if (groupName === '') return ITEM_ROLE_CODE.UNCLASSIFIED
+  return isMaterialGroupName(groupName) ? ITEM_ROLE_CODE.MATERIAL : ITEM_ROLE_CODE.PACKAGING
 }

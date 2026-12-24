@@ -176,6 +176,17 @@ Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-item-serial-par
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho đạt; seed chạy thử ở local 20 bài, đủ ảnh; kiem_tai_lieu 0 MỚI.
 
 ---
+## bao-CR-810-cong-cu-ai-kho-hop-dong-the | Kho: hợp đồng thẻ Lập phiếu nháp và Xác nhận vào sổ cho Trợ lý web
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Phần 4 của công cụ AI Kho (plan 261223-cong-cu-ai-kho bản 0.3). Ghi hợp đồng hai thẻ mới của Trợ lý web cho người làm giao diện: các trường của đề xuất, nút, kết quả và từng mã lỗi; thẻ Lập phiếu nháp phải khóa nút sau khi bấm vì mã của thẻ không tự hết hiệu lực. Kết quả hai thẻ có thêm câu báo riêng (đã lập phiếu Nháp, đã xác nhận vào sổ) thay câu chung đã sửa phiếu. Duyệt phiếu kho dùng thẻ duyệt có sẵn. Màn Số seri bị bỏ khỏi menu nên link của công cụ tra seri đổi sang trang chi tiết mã có ô seri điền sẵn; cẩm nang và tài liệu cổng sửa theo. Plan lên prod Kho thêm bước dựng lại dịch vụ AI riêng cùng đợt và bước kiểm màn cấu hình cổng thấy hai nhóm Kho.
+Mã nguồn: `assistant/controller.py`, `assistant/tools/stock_tool.py`, `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`, `assistant/tools/stock_draft_tool.py`, `stock_doc_tool.py`, hai bài công cụ AI Kho; `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md` mục 15.1, `doc/agent-hub/06-cong-mcp.md` mục 3.7g
+Kiểm: ruff 0 lỗi; bài công cụ AI Kho và bài Trợ lý đạt, trừ một bài danh mục cẩm nang đỏ từ trước (không do phần này).
+
+---
 ## bao-CR-810-cong-cu-ai-kho-lap-nhap | Kho: Trợ lý soạn phiếu kho Nháp
 - status: xong
 - date: 2026-12-24
@@ -1418,6 +1429,206 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 **Hướng dẫn 06** sửa phần lập phiếu chuyển, chuyển trong một kho, chuyển chờ hủy, câu hay hỏi theo ô chọn kho mới. Kế hoạch ô chọn kho theo kho vật lý chuyển trạng thái xong; luật cho người viết mã rút sang thiết kế phần mềm mục 11.
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
+## duoc-CR-894-quan-ly-mau-thuoc-tinh | Sản xuất: quản lý mẫu thuộc tính
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Màn Thuộc tính sản phẩm có thêm cách xem Mẫu có sẵn, liệt kê mọi mẫu đang dùng. Thêm mẫu và sửa mẫu mở ở trang riêng, có nút nhân bản và xóa. Mẫu của người khác chỉ nhân bản được, trừ người duyệt sản phẩm. Rời trang khi chưa lưu thì được hỏi lại.
+
+Ô chọn Mẫu có sẵn giờ hiện cả ở mã đã có mà chưa khai thuộc tính nào. Mã đó giữ nguyên loại mã và phân loại đang lưu, chỉ các ô thuộc tính được điền.
+
+Mã không có bộ ô riêng thì khối Thuộc tính bày sẵn sáu ô hay dùng để điền thẳng, thay cho dãy thẻ phải bấm từng cái. Các ô được chia thành hàng Đặc điểm và hàng Số đo cho dễ nhìn. Phần Tạo nhiều mã một lượt được gỡ hẳn, cả trên trang Thêm sản phẩm lẫn máy chủ.
+
+Mã nguồn: `attribute-template-page.tsx`, `attribute-template-form.tsx`, `attribute-template-table.tsx`, `use-attribute-start.ts`, `use-template-fill.ts`, `product-create-page.tsx`
+
+## duoc-CR-893-o-chon-mau-thuoc-tinh | Sản xuất: ô chọn mẫu có sẵn khi thêm sản phẩm
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Trang Thêm sản phẩm có ô chọn Mẫu có sẵn ở đầu khối Thuộc tính, thay cho nút Chọn mẫu khó thấy. Chọn một mẫu là loại mã, phân loại hàng và các ô thuộc tính được điền sẵn, và ô vẫn hiện tên mẫu đã chọn. Mẫu hợp với phân loại và tên hàng đứng trước. Các thẻ loại hàng bên dưới gọn lại còn một hàng.
+
+Đã soạn danh sách 15 mẫu hay dùng cho chai, nắp, thùng và nhãn, dựa trên các kiểu đang có nhiều mã nhất. Danh sách đã nạp ở máy phát triển ngày 24/12/2026, bản dev chưa nạp.
+
+Mã nguồn: `attribute-template-picker.tsx`, `attribute-start-cards.tsx`, `use-template-fill.ts`, `name-fit.ts`, `seed_attribute_templates_cr893.py`
+
+## duoc-CR-892-the-chon-thuoc-tinh | Sản xuất: chọn loại hàng và thuộc tính bằng thẻ
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Khối Thuộc tính của sản phẩm lúc còn trống nay bày các thẻ để bấm, thay cho một dòng nhắc và một ô tìm. Mã chưa có phân loại thì hiện thẻ phân loại, dưới tên là các thông tin sẽ khai; loại hợp với tên hàng đứng trước. Bấm một thẻ là ô Phân loại hàng được điền và các ô cần khai hiện ra.
+
+Thành phẩm, nguyên liệu và những loại hàng chưa có bộ ô riêng thì hiện thẻ thuộc tính để chọn từng thông tin. Hàng không thuộc loại nào cũng có lối tự chọn thuộc tính.
+
+Mã nguồn: `attribute-start-cards.tsx`, `start-group-options.ts`, `product-attribute-fields.tsx`, `attribute-add-chips.tsx`
+
+## duoc-CR-891-phan-trang-thuoc-tinh | Sản xuất: phân trang màn Thuộc tính sản phẩm
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Màn Thuộc tính sản phẩm nay chia trang ở cả hai cách xem, theo thuộc tính và theo phân loại. Mỗi trang mặc định 20 dòng và người dùng chọn được số dòng. Tìm kiếm và sắp xếp vẫn tính trên toàn bộ danh sách, không chỉ trang đang mở.
+
+Mã nguồn: `attribute-list-page.tsx`, `attribute-list-page.test.tsx`
+
+## duoc-CR-890-mau-thuoc-tinh | Sản xuất: mẫu thuộc tính để thêm sản phẩm nhanh
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Trang Thêm sản phẩm có thêm nút Chọn mẫu ở khối Thuộc tính. Người dùng chọn một mẫu thì loại mã, phân loại hàng và các ô thuộc tính được điền sẵn, chỉ còn sửa chỗ khác và đặt mã. Chọn nhầm thì bấm Hoàn tác để trở lại như trước.
+
+Mẫu do người dùng tự lưu từ một sản phẩm đang khai hoặc một mã đã có, bằng nút Lưu thành mẫu. Khi lưu có thể bỏ những ô hay thay đổi, ví dụ màu sắc. Mẫu dùng chung cho mọi người; chỉ người tạo mẫu hoặc người duyệt sản phẩm mới thay và xóa được. Sửa hay xóa mẫu không ảnh hưởng mã đã tạo. Hệ thống chưa có mẫu nào sẵn, phòng Sản xuất cần lưu các mẫu hay dùng.
+
+Mã nguồn: `template_service.py`, `attrtpl890_mau_thuoc_tinh.py`, `attribute-template-bar.tsx`, `attribute-template-picker.tsx`, `attribute-template-save-dialog.tsx`, `attribute-template.ts`
+
+## duoc-CR-889-quet-ma-in-tem | Sản xuất: quét mã vạch, mã QR và in tem sản phẩm
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Danh sách sản phẩm có thêm nút Quét mã. Người dùng quét tem bằng camera điện thoại hoặc máy quét cầm tay, hệ thống mở ngay trang sản phẩm đó. Mã chưa có trong hệ thống thì hộp quét cho tạo sản phẩm mới và điền sẵn mã vạch vừa quét.
+
+Mỗi mã hàng có thêm ô Mã vạch để lưu mã in sẵn của nhà sản xuất. Một mã vạch chỉ thuộc một mã hàng, nhập trùng thì hệ thống báo mã đang giữ. Ô này có trong tệp nhập và tệp xuất Excel.
+
+Trang sản phẩm có nút In tem. Người dùng chọn mã QR hay mã vạch, chọn khổ cuộn 50 x 30 mm hoặc giấy A4 và số tem cần in. Hàng chưa có mã vạch của nhà sản xuất thì dán tem này là quét được. Việc quét khi nhập kho và tìm tồn thuộc phần Kho, chưa làm trong lượt này.
+
+Mã nguồn: `barcode_rules.py`, `barcode889_ma_vach_san_pham.py`, `shared/scan/`, `product-scan-button.tsx`, `product-label-print-page.tsx`
+
+## duoc-CR-888-nhieu-ma-o-bat-buoc | Sản xuất: ô thuộc tính bắt buộc và tạo nhiều mã một lượt
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Người quản lý nay chọn được ô thuộc tính nào bắt buộc cho từng phân loại hàng. Trang sản phẩm báo đã điền mấy ô trên tổng số, đánh dấu sao ô bắt buộc và không cho tạo mã mới khi còn thiếu. Mã đã có thì chỉ nhắc, vẫn lưu được. Hiện chưa phân loại nào bật ô bắt buộc, phòng Sản xuất cần chọn.
+
+Trang Thêm sản phẩm có thêm phần Tạo nhiều mã một lượt cho các mặt hàng chỉ khác nhau vài thuộc tính. Người dùng chọn thuộc tính khác nhau, nhập các giá trị, hệ thống ghép sẵn bảng mã kèm mã và tên gợi ý để xem lại. Dòng nào trùng mã hoặc giống hệt một mã đã có thì được báo ngay tại dòng đó. Mỗi lượt tối đa 30 mã, và hệ thống tạo đủ cả lượt hoặc không tạo mã nào.
+
+Mã nguồn: `batch_service.py`, `grpreq888_o_bat_buoc_theo_phan_loai.py`, `product-variant-fields.tsx`, `product-variants.ts`, `item-group-attribute-card.tsx`, `attribute-fill-progress.tsx`
+
+## duoc-CR-887-tao-ma-nhanh | Sản xuất: tạo mã sản phẩm nhanh hơn và biểu mẫu gọn hơn
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Trang sản phẩm có thêm nút Nhân bản. Bấm vào thì trang Thêm mở ra đã điền sẵn thông tin và thuộc tính của mã cũ, người dùng chỉ cần đặt mã mới và sửa chỗ khác nhau. Với chai, nắp và thùng, tên hàng được ghép sẵn từ các thuộc tính vừa nhập. Người dùng vẫn tự gõ tên được và hệ thống không ghi đè tên đã gõ.
+
+Khi khai mã mới mà các thuộc tính giống hệt một mã đã có, hệ thống hiện mã đó để người dùng kiểm tra, nhưng không chặn. Khi sửa thuộc tính của mã đang dùng, hệ thống nhắc rằng hàng khác thì cần mã mới và đưa sẵn nút nhân bản.
+
+Biểu mẫu cũng ngắn lại. Khối ảnh chỉ còn một hàng khi chưa có ảnh, sáu ô ít dùng nằm trong nhóm Thông tin thêm, và có nút Tạo và thêm tiếp cho người khai nhiều mã liền nhau.
+
+Mã nguồn: `similar_service.py`, `product-create-page.tsx`, `product-name-suggestion.ts`, `product-copy.ts`, `product-similar-warning.tsx`, `crud-detail-page.tsx`
+
+## duoc-CR-886-thuoc-tinh-san-pham | Sản xuất: quản lý thuộc tính sản phẩm và nhập thuộc tính ngay trên trang mã
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Phân hệ Sản xuất có thêm màn Thuộc tính sản phẩm, làm theo cách các trang bán hàng quản lý thuộc tính. Người quản lý khai một lần đủ tên, các lựa chọn và những phân loại dùng thuộc tính đó, sau này thêm lựa chọn ngay tại dòng. Mỗi lựa chọn là một thẻ bấm được, bấm vào để xem các mã đang dùng, đổi tên, gộp hai cách ghi trùng nhau, ngưng dùng hoặc xóa.
+
+Trang sản phẩm nay hiện sẵn các ô thuộc tính theo phân loại hàng đang chọn. Thuộc tính có ít lựa chọn thì bấm thẻ, nhiều lựa chọn thì gõ để tìm, chưa có thì thêm tại chỗ. Trang này cũng có thêm ô Thương hiệu và Tên thương mại.
+
+Phần giao diện này đã có trong thiết kế nhưng bị tách ra khi làm duoc-CR-824. Kế hoạch lúc đó tự ghi mặc định là tách và không hỏi riêng người chủ, nên việc bị bỏ lại tới nay.
+
+Mã nguồn: `modules/product_attribute/usage_service.py`, `option_merge_service.py`, `attribute-list-page.tsx`, `attribute-detail-page.tsx`, `product-attribute-fields.tsx`
+
+## duoc-CR-885-nhan-lan-mua-nhap-tu-excel | Sản xuất: ghi rõ lần mua nhập từ Excel
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Ở tab Lịch sử mua hàng, những lần mua trước khi dùng hệ thống nay ghi là Nhập từ Excel thay cho chữ Dữ liệu cũ khó hiểu. Rê chuột vào thì thấy lần mua đó lấy từ tệp nào, dòng nào.
+
+Mã nguồn: `purchase-history-po-cell.tsx`
+
+## duoc-CR-884-them-hop-dong-tu-nha-cung-cap | Sản xuất: thêm hợp đồng ngay từ trang nhà cung cấp
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Tab Hợp đồng của nhà cung cấp có thêm nút Thêm hợp đồng. Bấm vào mở trang tạo hợp đồng đã điền sẵn mã và tên nhà cung cấp, tên hợp đồng, ngày ký, cùng công ty ký và loại hợp đồng nếu các hợp đồng cũ giống nhau; quay lại thì về đúng tab cũ. Bảng hợp đồng được thu gọn cho vừa màn laptop 13 inch.
+
+Mã nguồn: `supplier-contracts-table.tsx`, `contract-create-page.tsx`, `contract-title-field.tsx`, `contract-crud.tsx`
+
+## duoc-CR-883-tab-phap-ly-de-hieu | Sản xuất: tab Pháp lý của mã dễ hiểu hơn
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Tab Pháp lý của mã sản phẩm được sắp lại: tên pháp lý ở trên cùng, tình trạng giấy tờ và trạng thái pháp lý đặt cạnh nhau, mỗi nhãn có một câu giải thích. Khi tên có hồ sơ nhưng không hồ sơ nào áp dụng cho mã, màn hình nói rõ cần làm gì. Danh sách hồ sơ hiện thêm giấy tờ và ngày hết hạn, bấm cả dòng để mở hồ sơ.
+
+Mã nguồn: `product-legal-tab.tsx`, `product-legal-record-list.tsx`
+
+## duoc-CR-882-danh-sach-san-pham-vua-man-13-inch | Sản xuất: danh sách sản phẩm vừa màn laptop 13 inch
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Danh sách sản phẩm nay vừa bề ngang màn laptop 13 inch, không phải kéo ngang mới thấy cột Trạng thái. Năm ô lọc vẫn hiện đủ nhưng gọn trên một hàng, nhãn Pháp lý dài thì xuống dòng thay vì bị cắt. Phân loại hàng ghi ngay dưới loại mã; bốn cột ít dùng được ẩn sẵn và bật lại được ở nút Cột.
+
+Mã nguồn: `product-crud.tsx`, `product-list-extra-columns.tsx`, `crud-list-page.tsx`
+
+## duoc-CR-881-nut-doi-trang-thai-ma | Sản xuất: nút đổi trạng thái của mã sản phẩm
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Trang chi tiết sản phẩm bỏ công tắc bật tắt, thay bằng nút Đổi trạng thái với ba lựa chọn: Đang dùng, Tạm ngưng, Ngưng. Khi chuyển sang Tạm ngưng hoặc Ngưng, người dùng phải ghi lý do và lý do được lưu trong lịch sử của mã. Đầu trang và danh sách nay ghi đúng trạng thái thật; trước đó mã tạm ngưng bị ghi nhầm là Đang dùng.
+
+Mã nguồn: `product-biz-status-control.tsx`, `product-biz-status-dialog.tsx`, `product_codes.py`
+
+## duoc-CR-880-go-gia-thanh-dinh-muc | Sản xuất: gỡ giá thành khỏi trang định mức
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Theo yêu cầu của anh Được, trang bản định mức không còn hiện đơn giá, tiền từng thành phần, phí gia công và tổng giá thành. Phần xử lý phía máy chủ, quyền xem giá thành và bảng lưu phí gia công cũng được gỡ; bảng này chưa có dữ liệu nên không mất gì. Bảng thành phần vẫn giữ dạng gọn và mọi mã vẫn bấm mở được.
+
+Mã nguồn: `bomfee880_go_gia_thanh_dinh_muc.py`, `bom-lines-table.tsx`, `bom-detail-panel.tsx`
+
+## duoc-CR-879-so-dang-ve-o-tab-ton-kho | Sản xuất: tab Tồn kho của mã hiện thêm số đang về
+
+- status: xong
+- date: 2026-12-23
+- pic: NSU231
+- tag: Được
+
+Đã rà phần quy đổi đơn vị mới của Kho và xác nhận trang sản phẩm không bị hỏng chỗ nào. Tab Tồn kho của mã nay ghi thêm số hàng đang về từ các đơn mua hàng đang mở, tính theo đơn vị tồn; phần đặt theo đơn vị chưa biết quy cách thì ghi riêng để không cộng nhầm thùng với chai. Mã đã hết hàng vẫn thấy được số đang về.
+
+Mã nguồn: `product-incoming-text.tsx`, `product-stock-tab.tsx`
 
 ## duoc-CR-878-ma-thanh-phan-deu-bam-duoc | Sản xuất: mọi mã trong dòng định mức đều bấm mở được
 - status: xong

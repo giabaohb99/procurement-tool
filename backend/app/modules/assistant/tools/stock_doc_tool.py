@@ -309,7 +309,8 @@ def confirm_stock_confirm(db, user, payload: dict, source: int = 0) -> dict:
                  f"Xác nhận {LABEL} {doc_number(doc)} {AI_MARK}" + (f": {note}" if note else ""))
     group_ids = list(data.get("group_doc_ids") or [])
     out = {"entity": ENTITY, "entity_label": LABEL, "id": doc.id, "code": doc_number(doc), "posted": True,
-           "updated_fields": [f"Đã xác nhận vào sổ {AI_MARK}"], "url": URL.format(id=doc.id)}
+           "updated_fields": [f"Đã xác nhận vào sổ {AI_MARK}"], "url": URL.format(id=doc.id),
+           "message": f"Đã xác nhận {LABEL} {doc_number(doc)} vào sổ"}
     if len(group_ids) > 1:
         out["group_doc_ids"] = group_ids
         out["note"] = f"Máy đã tách phiếu theo kho con thành {len(group_ids)} phiếu, đều đã vào sổ."

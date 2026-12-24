@@ -10,6 +10,7 @@ import { Card } from '@/shared/ui/card'
 import type { ItemGroup } from '../types/item-group'
 import type { Product } from '../types/product'
 import { ALL_ITEM_ROLES } from '../utils/item-roles'
+import { ItemGroupAttributeCard } from './item-group-attribute-card'
 
 /** Số sản phẩm bày sẵn; phần còn lại xem ở màn Sản phẩm đã lọc theo phân loại. */
 const PREVIEW_SIZE = 6
@@ -47,12 +48,13 @@ function ItemGroupProducts({ groupId }: { groupId: number }) {
   )
 }
 
-/** Cột phải (điện thoại: phần dưới) trang chi tiết phân loại hàng (duoc-CR-869): sản phẩm thuộc phân loại, rồi lịch sử khi đã có thao tác. */
+/** Cột phải (điện thoại: phần dưới) trang chi tiết phân loại hàng (duoc-CR-869): ô thuộc tính, sản phẩm thuộc phân loại, rồi lịch sử khi đã có thao tác. */
 export function ItemGroupDetailRelated({ group }: { group: ItemGroup }) {
   const { can } = usePermission()
   const { data: logs } = useAuditLogs('item_group', group.id)
   return (
     <div className="space-y-4">
+      {can('product', 'read') && <ItemGroupAttributeCard group={group} />}
       {can('product', 'read') && <ItemGroupProducts groupId={group.id} />}
       {(logs?.length ?? 0) > 0 && <AuditTimeline dense entity="item_group" entityId={group.id} />}
     </div>

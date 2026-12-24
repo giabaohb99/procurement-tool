@@ -3,11 +3,9 @@ import type { ReactNode } from 'react'
 
 import { BOM_SUPPLIER_CODE } from '@/shared/constants/statuses'
 import type { BomLine } from '../types/bom'
-import type { BomCost } from '../types/bom-cost'
 import { isBlankDecimal } from '../utils/bom-display'
 import { BomDecimalCell } from './bom-decimal-cell'
 import { ComponentCode, RoleBadge } from './bom-line-parts'
-import { BomLineAmount, BomLinePrice } from './bom-line-price'
 import { describeQtyUnit, type BomOutputBase } from '../utils/bom-qty-meaning'
 import { pinText, sameText } from '../utils/bom-line-text'
 
@@ -29,7 +27,7 @@ function Chip({ label, children, icon }: { label?: string; children: ReactNode; 
   )
 }
 
-export function BomLineCard({ line, output, warned, cost }: { line: BomLine; output: BomOutputBase; warned: boolean; cost?: BomCost }) {
+export function BomLineCard({ line, output, warned }: { line: BomLine; output: BomOutputBase; warned: boolean }) {
   const pin = pinText(line)
   const same = sameText(line)
   //  Mặc định thì lặng: "Bên mình" không vẽ chip; khác thường mới nổi lên.
@@ -54,12 +52,6 @@ export function BomLineCard({ line, output, warned, cost }: { line: BomLine; out
           {!supplierOwn && <Chip label="Bên lo"><span className="font-semibold">{line.supplied_by_label}</span></Chip>}
           <Chip label="Hao hụt">{loss}</Chip>
           <Chip icon={<Link2 className="size-3 shrink-0 text-muted-foreground" aria-hidden />}>{link}</Chip>
-        </div>
-      )}
-      {cost && (
-        <div className="flex items-start justify-between gap-3 border-t pt-1 text-[13px]">
-          <BomLinePrice line={line} cost={cost} />
-          <span className="shrink-0"><BomLineAmount line={line} cost={cost} /></span>
         </div>
       )}
       {line.note && <p className="break-words text-xs text-muted-foreground">{line.note}</p>}

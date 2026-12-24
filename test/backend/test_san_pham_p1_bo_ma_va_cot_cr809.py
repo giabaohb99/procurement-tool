@@ -45,7 +45,7 @@ def test_enum_numbers_do_not_change_meaning():
     assert (pc.ItemRole.PACKAGING, pc.ItemRole.MATERIAL, pc.ItemRole.FINISHED) == (1, 2, 4)
     assert pc.StockCondition.PENDING_QC == 4 and pc.StockCondition.RECOVERED == 3
     assert pc.PURCHASING_ITEM_ROLES == (0, 1, 2)
-    assert pc.WORSE_BIZ == {3} and pc.WORSE_DESIGN == {5, 6} and pc.WORSE_LEGAL == {1}
+    assert pc.WORSE_BIZ == {2, 3} and pc.WORSE_DESIGN == {5, 6} and pc.WORSE_LEGAL == {1}
     assert pc.PHYSICAL_UNIT_CATEGORIES == {2, 3, 4, 5}
 
 

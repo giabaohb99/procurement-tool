@@ -7,6 +7,8 @@ import { CrudDetailPage } from '@/shared/crud'
 import { ITEM_GROUP_CRUD_CONFIG } from './item-group-crud'
 
 const api = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }))
+//  Thẻ ô thuộc tính gọi đường API riêng và có bài kiểm riêng (duoc-CR-886).
+vi.mock('../components/item-group-attribute-card', () => ({ ItemGroupAttributeCard: () => null }))
 vi.mock('@/core/api', async (orig) => ({
   ...(await orig<object>()),
   apiGet: (...a: unknown[]) => api.get(...a),

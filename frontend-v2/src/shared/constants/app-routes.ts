@@ -561,7 +561,12 @@ export const appRoutes = {
     supplierDetail: (id: number | string) => `/production/suppliers/${id}`,
     /** Danh mục Sản phẩm & Vật tư bao bì. */
     productNew: '/production/products/new',
+    productCopy: (id: number | string) => `/production/products/new?from=${id}`,
     products: '/production/products',
+    /** Trang Thêm điền sẵn mã vạch vừa quét mà chưa sản phẩm nào có. */
+    productNewWithBarcode: (barcode: string) => `/production/products/new?barcode=${encodeURIComponent(barcode)}`,
+    /** Trang in tem QR / mã vạch, đứng ngoài khung phân hệ; cổng quyền ở `print-route-access.ts`. Nhận `?ids=1,2` (`buildLabelUrl`). */
+    productLabelPrint: '/print/production/product-labels',
     productDetail: (id: number | string) => `/production/products/${id}`,
     /** Danh mục Đơn vị tính (ĐVT). */
     units: '/production/units',
@@ -569,6 +574,12 @@ export const appRoutes = {
     /** Phân loại vật tư / bao bì / nguyên liệu. */
     itemGroups: '/production/item-groups',
     itemGroupDetail: (id: number | string) => `/production/item-groups/${id}`,
+    /** Từ điển thuộc tính sản phẩm (duoc-CR-886): cổ chai, dung tích, màu... và các lựa chọn. */
+    attributes: '/production/attributes',
+    attributeTemplates: '/production/attributes?view=template',
+    attributeTemplateNew: '/production/attributes/templates/new',
+    attributeTemplateDetail: (id: number | string) => `/production/attributes/templates/${id}`,
+    attributeDetail: (id: number | string) => `/production/attributes/${id}`,
     /** Màn Mã nhà cung cấp (duoc-CR-824, B13): cặp mã của mọi sản phẩm, gộp màn Duyệt của CR-817. */
     supplierCodes: '/production/supplier-codes',
     /** Đường CŨ của màn Duyệt (duoc-CR-817), còn để link cũ không chết: chuyển về `supplierCodesPending`. */

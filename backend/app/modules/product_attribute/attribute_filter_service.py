@@ -1,4 +1,4 @@
-"""Lọc mã theo tính chất (duoc-CR-811, T3, tệp 01 mục 10): `apply_attribute_filters(query, conditions)`.
+"""Lọc mã theo thuộc tính (duoc-CR-811, T3, tệp 01 mục 10): `apply_attribute_filters(query, conditions)`.
 
 CHỈ Ở SERVICE, chưa mở đường API (báo cáo B02 là việc của P9). Mỗi điều kiện là một `EXISTS` tương quan với `tab_attribute_value` đi
 bằng khóa duy nhất / chỉ mục theo mục 10.2; nhiều điều kiện nối AND. Không nối bảng giá trị vào truy vấn chính (tránh nhân dòng).
@@ -63,20 +63,20 @@ def _bound(db: Session, cond: AttributeFilter, attr: Attribute, value: Decimal |
     if cond.unit_id and given is None:
         raise HTTPException(400, "Không tìm thấy đơn vị")
     if base is None and cond.unit_id:
-        raise HTTPException(400, f"Tính chất \"{attr.name}\" là số đếm, không có đơn vị")
+        raise HTTPException(400, f"Thuộc tính \"{attr.name}\" là số đếm, không có đơn vị")
     return to_base_value(value, given if base is not None else None, base, attr.name)
 
 
 def apply_attribute_filters(db: Session, query: Query, conditions: list[AttributeFilter | dict]) -> Query:
-    """Gắn các điều kiện lên `query` (truy vấn trên `Product`). Sai kiểu tính chất hay đơn vị: 400."""
+    """Gắn các điều kiện lên `query` (truy vấn trên `Product`). Sai kiểu thuộc tính hay đơn vị: 400."""
     parsed = [c if isinstance(c, AttributeFilter) else AttributeFilter(**c) for c in conditions]
     attrs = {a.id: a for a in db.query(Attribute).filter(Attribute.id.in_([c.attribute_id for c in parsed]))} if parsed else {}
     for cond in parsed:
         attr = attrs.get(cond.attribute_id)
         if attr is None:
-            raise HTTPException(400, f"Không tìm thấy tính chất số {cond.attribute_id}")
+            raise HTTPException(400, f"Không tìm thấy thuộc tính số {cond.attribute_id}")
         if attr.data_type != _KIND_TYPE[cond.kind]:
-            raise HTTPException(400, f"Tính chất \"{attr.name}\" không dùng được cho điều kiện {cond.kind}")
+            raise HTTPException(400, f"Thuộc tính \"{attr.name}\" không dùng được cho điều kiện {cond.kind}")
         if cond.kind == "option_in":
             query = query.filter(_value_exists(attr.id, AttributeValue.value_option_id.in_(cond.option_ids)))
         elif cond.kind == "num_between":

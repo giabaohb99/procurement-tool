@@ -23,7 +23,7 @@ from sqlalchemy import literal, select, union_all
 from sqlalchemy.orm import Session
 
 from app.core.logging_codes import CHANGE_OP_UPDATE
-from app.modules.bom.model import Bom, BomFee, BomLine
+from app.modules.bom.model import Bom, BomLine
 from app.modules.change_log.model import ChangeLog
 from app.modules.legal_name.model import LegalDocument, LegalName, LegalRecord, LegalRecordParty, LegalRecordScope
 from app.modules.product.model import Product
@@ -56,7 +56,6 @@ SPECS: dict[str, HistorySpec] = {
     )),
     "bom": HistorySpec("bom", "bom", Bom, "tab_bom", (
         ChildSpec("tab_bom_line", BomLine, "bom_id"),
-        ChildSpec("tab_bom_fee", BomFee, "bom_id"),       # duoc-CR-876; giá trị chỉ hiện khi có `bom_cost.read`
     )),
     "legal_name": HistorySpec("legal_name", "legal_name", LegalName, "tab_legal_name", (
         ChildSpec("tab_legal_record", LegalRecord, "legal_name_id"),

@@ -86,6 +86,8 @@ def confirm_document_update(body: ConfirmUpdateIn,
         result = confirm_update(db, user, body.token, source=int(ChangeSource.WEB))   # ai-CR-182: ghi sổ kênh web
     if result.get("deleted"):   # AI-0006: thẻ đề xuất XÓA dùng chung nút + endpoint này
         return success(result, message=f"Đã xóa {result['entity_label']} {result['code']}")
+    if result.get("message"):   # bao-CR-810: thẻ Lập phiếu nháp / Xác nhận vào sổ tự mang câu báo (không phải "Đã sửa")
+        return success(result, message=result["message"])
     fields = ", ".join(result["updated_fields"])
     return success(result, message=f"Đã sửa phiếu {result['code']}: {fields}")
 

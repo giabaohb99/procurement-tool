@@ -32,12 +32,13 @@ from app.modules.catalog.name_key import normalize_name_key
 
 from app.modules.legal_name.model import LegalName
 
+from .barcode_rules import sync_product_barcode
 from .legal_name_sync import propagate_legal_name_rename, sync_product_legal_name
 from .model import Product, ProductBrand
 from .search_text import build_product_search_text
 
 LOOKUP_INFO_KEY = "product_sync_lookup"
-_SEARCH_SOURCE_COLUMNS = ("name", "trade_name", "invoice_name", "hh_code", "hh_name")
+_SEARCH_SOURCE_COLUMNS = ("name", "trade_name", "invoice_name", "hh_code", "hh_name", "barcode")
 _VALID_ROLES = frozenset(int(r) for r in ItemRole)
 _VALID_BIZ = frozenset(int(s) for s in ProductBizStatus)
 
@@ -251,6 +252,9 @@ def _sync_one(session: Session, prod: Product, is_new: bool, lk_get) -> None:
     _sync_pair(session, prod, is_new, lk_get, _UNIT_PAIR)
     sync_product_legal_name(session, prod, is_new)                     # duoc-CR-812: id thắng, đổi id thì chép tên
 
+    if is_new or _changed(prod, "barcode"):
+        sync_product_barcode(session, prod)                            # duoc-CR-889
+
     if prod.brand_id is not None and (is_new or _changed(prod, "brand_id")):
         if session.get(ProductBrand, prod.brand_id) is None:
             raise HTTPException(400, f"Không có thương hiệu hàng hóa với id {prod.brand_id}")
@@ -268,7 +272,7 @@ def _sync_one(session: Session, prod: Product, is_new: bool, lk_get) -> None:
 
     if is_new or any(_changed(prod, c) for c in _SEARCH_SOURCE_COLUMNS):
         prod.search_text = build_product_search_text(
-            prod.code, prod.name, prod.trade_name, prod.invoice_name, prod.hh_code, prod.hh_name)
+            prod.code, prod.name, prod.trade_name, prod.invoice_name, prod.hh_code, prod.hh_name, prod.barcode)
 
 
 def _before_flush(session: Session, flush_context, instances) -> None:

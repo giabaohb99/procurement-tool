@@ -21,6 +21,8 @@ export type Product = {
   design_status_label?: string
   trade_name?: string
   tax_code?: string
+  /** Mã vạch in sẵn trên hàng của nhà sản xuất; `null` là chưa có. */
+  barcode?: string | null
   is_stock_item?: boolean
   track_lot?: boolean
   /** Hạn dùng tính bằng ngày; null / thiếu = không theo dõi hạn. */

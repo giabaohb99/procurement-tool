@@ -96,12 +96,12 @@ describe('ProductListCard', () => {
     expect(screen.getByText(longSpecs)).toHaveClass('truncate')
   })
 
-  it('shows Ngưng for a stopped code and Ngừng for a legacy row that only has is_active=false', () => {
+  it('shows Ngưng for a stopped code also for a legacy row that only has is_active=false', () => {
     const { unmount } = renderCard({ ...base, biz_status: 3 })
     expect(screen.getByText('Ngưng')).toBeInTheDocument()
     unmount()
     renderCard({ ...base, is_active: false })
-    expect(screen.getByText('Ngừng')).toBeInTheDocument()
+    expect(screen.getByText('Ngưng')).toBeInTheDocument()
   })
 
   //  duoc-CR-824 (đợt 3b): hai thông tin mới của bảng, gọn thành hai chip.

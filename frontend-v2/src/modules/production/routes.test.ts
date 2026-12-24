@@ -155,3 +155,15 @@ describe('production module: So hai bản, Nơi được phép (duoc-CR-824, đ�
   })
 })
 
+
+describe('production module: Thuộc tính sản phẩm (duoc-CR-886)', () => {
+  it('chặn gõ thẳng danh sách và trang một thuộc tính khi thiếu product.read', () => {
+    const without = allow(['item_group', 'read'], ['supplier', 'read'])
+    const withRead = allow(['product', 'read'])
+    for (const url of [appRoutes.production.attributes, appRoutes.production.attributeDetail(3)]) {
+      expect(canAccessRoute(productionModule, url, without)).toBe(false)
+      expect(canAccessRoute(productionModule, url, withRead)).toBe(true)
+    }
+    expect(labels(withRead)).toContain('Thuộc tính sản phẩm')
+  })
+})

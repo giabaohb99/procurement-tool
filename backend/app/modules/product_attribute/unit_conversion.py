@@ -1,6 +1,6 @@
-"""Đổi số tính chất về đơn vị gốc và ngược lại (duoc-CR-811, tệp 01 mục 4.6, plan P2 quyết 13).
+"""Đổi số thuộc tính về đơn vị gốc và ngược lại (duoc-CR-811, tệp 01 mục 4.6, plan P2 quyết 13).
 
-Công thức: `số gốc = nhập × hệ số(đơn vị nhập) ÷ hệ số(đơn vị gốc)`; mọi tính chất kiểu số lưu theo đơn vị gốc của nó
+Công thức: `số gốc = nhập × hệ số(đơn vị nhập) ÷ hệ số(đơn vị gốc)`; mọi thuộc tính kiểu số lưu theo đơn vị gốc của nó
 (ML, Gram, mm...), đơn vị người nhập chỉ để hiện lại. Bốn điều dễ sai (đã đo trên MySQL, rà cổng 2):
 
   * Làm tròn 4 số lẻ NỬA LÊN (`ROUND_HALF_UP`), khớp `DECIMAL(18,4)` của MySQL (`0.00005` thành `0.0001`); `Decimal.quantize` mặc
@@ -38,7 +38,7 @@ def factor_of(unit: Unit) -> Decimal:
 
 def _ensure_same_category(input_unit: Unit, base_unit: Unit) -> None:
     if int(input_unit.category or 0) != int(base_unit.category or 0):
-        raise HTTPException(400, f"Đơn vị \"{input_unit.name}\" khác nhóm đo lường với đơn vị gốc \"{base_unit.name}\" của tính chất")
+        raise HTTPException(400, f"Đơn vị \"{input_unit.name}\" khác nhóm đo lường với đơn vị gốc \"{base_unit.name}\" của thuộc tính")
 
 
 def check_stored_range(stored: Decimal, name: str = "") -> Decimal:

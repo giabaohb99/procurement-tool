@@ -39,7 +39,6 @@ export const HISTORY_TABLE_LABELS: Record<string, string> = {
   tab_product: 'Mã sản phẩm',
   tab_bom: 'Bản định mức',
   tab_bom_line: 'Dòng định mức',
-  tab_bom_fee: 'Phí gia công',
   tab_product_supplier_code: 'Cặp mã nhà cung cấp',
 }
 
@@ -58,6 +57,7 @@ export const HISTORY_FIELDS: Record<string, Record<string, HistoryFieldDef>> = {
     item_role: code('Vai trò mặt hàng', ITEM_ROLE),
     trade_name: text('Tên thương mại'),
     tax_code: text('Mã thuế'),
+    barcode: text('Mã vạch'),
     biz_status: code('Tình trạng kinh doanh', PRODUCT_BIZ_STATUS),
     design_status: code('Tình trạng thiết kế', PRODUCT_DESIGN_STATUS),
     legal_status: code('Trạng thái pháp lý (người phụ trách đặt)', PRODUCT_LEGAL_STATUS),
@@ -80,10 +80,6 @@ export const HISTORY_FIELDS: Record<string, Record<string, HistoryFieldDef>> = {
     valid_from: date('Hiệu lực từ'),
     valid_to: date('Hiệu lực đến'),
     note: text('Ghi chú'),
-  },
-  tab_bom_fee: {
-    fee_role: code('Loại phí', BOM_LINE_ROLE),
-    amount: num('Tiền cho 1 đơn vị'),
   },
   tab_bom_line: {
     line_no: num('Số thứ tự'),

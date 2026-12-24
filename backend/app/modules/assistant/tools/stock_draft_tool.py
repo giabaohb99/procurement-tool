@@ -431,7 +431,8 @@ def confirm_stock_draft(db, user, draft: dict, source: int = 0) -> dict:
     block = rules.maker_checker_confirm_error(db, doc, user.id) if doc is not None else None
     return {"entity": ENTITY, "id": payload.get("id"), "code": payload.get("code"), "url": URL.format(id=payload.get("id")),
             "confirm_block": block, "save_warnings": payload.get("save_warnings") or [], "note": CREATED_NOTE,
-            "updated_fields": ["Đã lập phiếu Nháp qua AI"]}
+            "updated_fields": ["Đã lập phiếu Nháp qua AI"],
+            "message": f"Đã lập phiếu kho {payload.get('code')} ở trạng thái Nháp, tồn chưa đổi"}
 
 
 def created_details(db, oid: int) -> list[str]:

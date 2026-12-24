@@ -289,7 +289,7 @@ def test_moi_bang_cua_13_mo_hinh_va_phien_xem_nam_duoi_tien_to_bi_chan_ghi():
     from app.modules.agent_hub import policy
 
     tables = _thirteen_plus_session_tables()
-    assert len(tables) == 15      # thêm `tab_bom_fee` (duoc-CR-876)
+    assert len(tables) == 14
     for model, table in tables.items():
         assert any(table.startswith(p) for p in policy.DATA_DENY_TABLE_PREFIXES), f"{model}: {table} chưa có tiền tố chặn GHI"
         assert policy.data_table_denied(table)

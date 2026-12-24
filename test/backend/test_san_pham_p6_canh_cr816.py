@@ -28,7 +28,7 @@ NEEDLES = ("snapshot_json", "serialize_change")
 #  biến cục bộ cùng tên của phần Kho (số dư trước / sau trong `stock/item_detail.py`) không đụng nhật ký (14/12/2026, bao-CR-810).
 VALUE_COLUMN_ACCESS = re.compile(r"""(?:\.|["'])(?:before_value|after_value)\b""")
 
-THIRTEEN_MODELS = {"ProductBrand", "Bom", "BomLine", "BomFee", "Attribute", "AttributeOption", "AttributeValue", "ItemGroupAttribute",
+THIRTEEN_MODELS = {"ProductBrand", "Bom", "BomLine", "Attribute", "AttributeOption", "AttributeValue", "ItemGroupAttribute",
                    "ProductSupplierCode", "LegalName", "LegalRecord", "LegalRecordParty", "LegalDocument", "LegalRecordScope"}
 
 
@@ -68,7 +68,7 @@ def test_policy_columns_exist_on_models_and_bom_not_masked_at_write():
     from app.core import change_tracker
     from app.core.change_log_read_policy import READ_GATED_ACTIONS, READ_GATED_COLUMNS, READ_GATED_TABLES
     from app.core.action_catalog import ACTION_CATALOG
-    from app.modules.bom.model import Bom, BomFee, BomLine
+    from app.modules.bom.model import Bom, BomLine
     from app.modules.legal_name.model import LegalRecord, LegalRecordScope
     from app.modules.product_supplier_code.model import ProductSupplierCode
 
@@ -77,7 +77,7 @@ def test_policy_columns_exist_on_models_and_bom_not_masked_at_write():
     models = {"tab_bom": Bom, "tab_bom_line": BomLine, "tab_stock_doc": StockDoc, "tab_stock_doc_line": StockDocLine}
     for table, (_gate, cols) in READ_GATED_COLUMNS.items():
         assert cols <= {c.name for c in models[table].__table__.columns}, table
-    assert set(READ_GATED_TABLES) == {ProductSupplierCode.__tablename__, BomFee.__tablename__}
+    assert set(READ_GATED_TABLES) == {ProductSupplierCode.__tablename__}
     deny = change_tracker._table_field_denylist()
     assert "tab_bom" not in deny and "tab_bom_line" not in deny
     codes = {a.code for a in ACTION_CATALOG} if not isinstance(ACTION_CATALOG, dict) else set(ACTION_CATALOG)

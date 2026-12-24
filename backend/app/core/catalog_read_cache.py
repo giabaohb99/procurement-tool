@@ -1,5 +1,5 @@
 """Bộ đệm ĐỌC cho danh mục dùng chung của phần Sản phẩm (duoc-CR-823 bước 5): đơn vị, phân loại, thương hiệu hàng hóa,
-tính chất + lựa chọn, nhà cung cấp (ô chọn).
+thuộc tính + lựa chọn, nhà cung cấp (ô chọn).
 
 Khóa CÓ PHIÊN BẢN (theo mẫu `customs/read_cache.py`): mỗi nhóm danh mục có một số phiên bản trong Redis; khóa đệm gắn số
 đó. Bất kỳ ghi nào vào bảng của nhóm (ORM: thêm / sửa / xóa; bulk update / delete) tăng phiên bản SAU khi giao dịch commit,
@@ -37,8 +37,8 @@ _DIRTY_KEY = "catalog_cache_dirty"
 _COOLDOWN = 10      # giây: Redis vừa hỏng thì ngừng thử chừng đó, khỏi mất 0,2 giây timeout ở MỖI lời gọi khi không có Redis
 _down_until = 0.0
 
-# Bảng -> nhóm danh mục. Một nhóm có thể gồm nhiều bảng (tính chất + lựa chọn + bộ ô của phân loại).
-#  `tab_unit` cũng làm đệm tính chất cũ (mỗi tính chất mang `unit_name`).
+# Bảng -> nhóm danh mục. Một nhóm có thể gồm nhiều bảng (thuộc tính + lựa chọn + bộ ô của phân loại).
+#  `tab_unit` cũng làm đệm thuộc tính cũ (mỗi thuộc tính mang `unit_name`).
 TABLE_GROUPS = {
     "tab_unit": ("unit", "attribute"),
     "tab_item_group": ("item_group",),

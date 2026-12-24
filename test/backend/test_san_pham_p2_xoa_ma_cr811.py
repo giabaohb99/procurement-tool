@@ -1,4 +1,4 @@
-"""duoc-CR-811 P2 phần Sản phẩm, đợt B: xóa mã xóa luôn giá trị tính chất ở CẢ NĂM ĐƯỜNG (C1 phần tính chất) và lệnh soát mồ côi (C26) — (S)."""
+"""duoc-CR-811 P2 phần Sản phẩm, đợt B: xóa mã xóa luôn giá trị thuộc tính ở CẢ NĂM ĐƯỜNG (C1 phần thuộc tính) và lệnh soát mồ côi (C26) — (S)."""
 import pytest
 from sqlalchemy import text
 

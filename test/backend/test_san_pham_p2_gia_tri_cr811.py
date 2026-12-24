@@ -1,4 +1,4 @@
-"""duoc-CR-811 P2 phần Sản phẩm, đợt B: giá trị tính chất của một mã (C17), quyền, phạm vi, nhật ký, số truy vấn — (S) SQLite có khóa ngoài.
+"""duoc-CR-811 P2 phần Sản phẩm, đợt B: giá trị thuộc tính của một mã (C17), quyền, phạm vi, nhật ký, số truy vấn — (S) SQLite có khóa ngoài.
 
 Làm tròn nửa lên trên MySQL, tràn sau đổi đơn vị và hai luồng đổi lựa chọn là ca (M) ở `scripts/kiem_san_pham_p2_gia_tri_mysql.py`.
 """
@@ -41,7 +41,7 @@ def _rows(db, pid, attr=None):
 
 
 def _world(db):
-    """Mã P1 cùng bốn tính chất: Dung tích (số, ML), Ghi chú (chữ), Cổ chai (chọn), Có ganty (có / không), Số lượng (số đếm)."""
+    """Mã P1 cùng bốn thuộc tính: Dung tích (số, ML), Ghi chú (chữ), Cổ chai (chọn), Có ganty (có / không), Số lượng (số đếm)."""
     u = _units(db)
     attrs = {
         "vol": _attr(db, "Dung tích", 2, code="dung_tich", unit_id=u["ML"].id),
@@ -86,7 +86,7 @@ def test_other_group_unit_or_missing_factor_is_400(fk_db, world, client_as):  # 
     res = _patch(c, p.id, {"attribute_id": a["vol"].id, "value": 1, "unit_id": u["Cái"].id})   # nhóm đếm, không hệ số
     assert res.status_code == 400
     assert _patch(c, p.id, {"attribute_id": a["vol"].id, "value": 1, "unit_id": 999999}).status_code == 400
-    # tính chất không có đơn vị (số đếm): gửi đơn vị là 400
+    # thuộc tính không có đơn vị (số đếm): gửi đơn vị là 400
     assert _patch(c, p.id, {"attribute_id": a["cnt"].id, "value": 4, "unit_id": u["ML"].id}).status_code == 400
     assert _patch(c, p.id, {"attribute_id": a["cnt"].id, "value": 4}).status_code == 200
     # đơn vị thuộc đúng nhóm nhưng bị xóa hệ số: 400, không 500
@@ -152,7 +152,7 @@ def test_choice_rejects_other_attribute_inactive_option_and_cleans_legacy_duplic
     for oid in (foreign.id, dead.id, 987654):
         assert _patch(c, p.id, {"attribute_id": a["neck"].id, "option_id": oid}).status_code == 400, oid
     assert _rows(fk_db, p.id) == []
-    # dữ liệu cũ có hai dòng cho cùng tính chất chọn: lưu lại thì còn đúng một
+    # dữ liệu cũ có hai dòng cho cùng thuộc tính chọn: lưu lại thì còn đúng một
     fk_db.add_all([AttributeValue(source_type=1, source_id=p.id, attribute_id=a["neck"].id, value_option_id=ok.id),
                    AttributeValue(source_type=1, source_id=p.id, attribute_id=a["neck"].id, value_option_id=dead.id)])
     fk_db.commit()
@@ -191,7 +191,7 @@ def test_body_shape_is_422(fk_db, world, client_as):  # noqa: F811
     for bad in (float("nan"), float("inf")):                  # tầng schema (thân JSON có `NaN` trần làm bộ xử lý 422 chung hỏng: ghi ở báo cáo)
         with pytest.raises(ValidationError):
             AttributeValueInput(attribute_id=aid, value=bad)
-    assert _patch(c, p.id, {"attribute_id": 424242, "value": 1}).status_code == 400            # tính chất không có
+    assert _patch(c, p.id, {"attribute_id": 424242, "value": 1}).status_code == 400            # thuộc tính không có
 
 
 def test_schema_limits_text_and_list_size():
@@ -234,7 +234,7 @@ def test_resending_unchanged_value_of_retired_attribute_or_option_is_accepted(fk
                  {"attribute_id": a["gan"].id, "value": True})
     assert res.status_code == 200, res.json()
     assert [r.value_option_id for r in _rows(fk_db, p.id, a["neck"])] == [old.id]
-    # đổi giá trị của tính chất đã ngưng / chọn lựa chọn đã ngưng cho mã chưa có: vẫn 400
+    # đổi giá trị của thuộc tính đã ngưng / chọn lựa chọn đã ngưng cho mã chưa có: vẫn 400
     assert _patch(c, p.id, {"attribute_id": a["note"].id, "value": "B"}).status_code == 400
     p2 = add_product(fk_db, "KHAC")
     assert _patch(c, p2.id, {"attribute_id": a["neck"].id, "option_id": old.id}).status_code == 400
@@ -280,7 +280,7 @@ def test_get_returns_group_set_plus_valued_attributes_with_contract(fk_db, world
                    ItemGroupAttribute(item_group_id=g.id, attribute_id=stopped.id, sort_order=3)])
     fk_db.commit()
     c = _client(world, client_as)
-    _patch(c, p.id, {"attribute_id": a["note"].id, "value": "Ngoài bộ ô"})            # tính chất ngoài bộ ô của phân loại
+    _patch(c, p.id, {"attribute_id": a["note"].id, "value": "Ngoài bộ ô"})            # thuộc tính ngoài bộ ô của phân loại
     data = c.get(f"/api/products/{p.id}/attributes").json()["data"]
     assert data["product_id"] == p.id and data["item_group_id"] == g.id
     got = [(i["code"], i["in_group_set"], i["value"] is not None) for i in data["items"]]

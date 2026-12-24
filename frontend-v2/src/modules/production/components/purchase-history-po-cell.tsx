@@ -10,16 +10,16 @@ function legacyOrigin(extra?: Record<string, unknown>): string {
   if (!extra) return 'Lần mua trước khi dùng hệ thống — không có đơn mua hàng để mở.'
   const parts = [extra.nguon, extra.sheet, extra.dong_excel ? `dòng ${extra.dong_excel}` : ''].filter(Boolean)
   return parts.length
-    ? `Lần mua trước khi dùng hệ thống.\nNguồn: ${parts.join(' · ')}`
+    ? `Lần mua trước khi dùng hệ thống, không có đơn mua hàng để mở.\nNguồn: ${parts.join(' · ')}`
     : 'Lần mua trước khi dùng hệ thống — không có đơn mua hàng để mở.'
 }
 
-/** Mã PO của một lần mua: có đơn thì là liên kết mở đơn, dữ liệu cũ (không có đơn) thì là nhãn kèm nguồn khi rê chuột. */
+/** Mã PO của một lần mua: có đơn thì là liên kết mở đơn, lần mua cũ nạp từ Excel (không có đơn) thì là nhãn kèm nguồn khi rê chuột. */
 export function PurchaseHistoryPoCell({ row, className }: { row: Pick<PurchaseHistoryRow, 'po_id' | 'po_code' | 'extra'>; className?: string }) {
   if (!row.po_id) {
     return (
       <Badge variant="outline" className={cn('border-transparent font-normal', TONE_CLASS.neutral)} title={legacyOrigin(row.extra)}>
-        Dữ liệu cũ
+        Nhập từ Excel
       </Badge>
     )
   }

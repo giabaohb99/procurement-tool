@@ -1,9 +1,9 @@
-"""Bộ dữ liệu ban đầu của tính chất (duoc-CR-811): 15 tính chất hệ thống, 31 lựa chọn, bộ ô theo họ tên phân loại.
+"""Bộ dữ liệu ban đầu của thuộc tính (duoc-CR-811): 15 thuộc tính hệ thống, 31 lựa chọn, bộ ô theo họ tên phân loại.
 
 Chép từ `doc/erp/san-xuat/san-pham/du-lieu/mau-san-pham.json` (khối `attributes`, `item_group_attributes`), BỎ `khoang_dung_tich` (ví dụ do
 người dùng tự tạo, `is_system = false`) vì `seed_prod` cam kết không nạp dữ liệu mẫu. Thuần dữ liệu, không import model.
 
-Thêm tính chất / lựa chọn / bộ ô mới vào đây thì TĂNG `SEED_VERSION` (hàm nạp chạy một lần cho mỗi phiên bản, nên người dùng đã bỏ gì
+Thêm thuộc tính / lựa chọn / bộ ô mới vào đây thì TĂNG `SEED_VERSION` (hàm nạp chạy một lần cho mỗi phiên bản, nên người dùng đã bỏ gì
 thì lần deploy sau không dựng lại).
 """
 from typing import NamedTuple

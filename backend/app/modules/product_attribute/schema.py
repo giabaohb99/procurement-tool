@@ -1,4 +1,4 @@
-"""Schema tính chất của mã (duoc-CR-811): từ điển, lựa chọn, bộ ô theo phân loại.
+"""Schema thuộc tính của mã (duoc-CR-811): từ điển, lựa chọn, bộ ô theo phân loại.
 
 Độ dài khớp cột ở `model.py` (`name` 100, `label` 100). `code` do máy sinh nên KHÔNG nhận từ người dùng. Kiểu 3, 5, 7, 8 của
 `AttributeDataType` giữ chỗ cho đợt sau: gửi lên là 422.
@@ -8,7 +8,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, StringConstraints, field_validator, model_validator
 
-from app.core.product_codes import ATTRIBUTE_CREATABLE_TYPES, MAX_ATTRIBUTES_PER_PRODUCT
+from app.core.product_codes import ATTRIBUTE_CREATABLE_TYPES, MAX_ATTRIBUTES_PER_PRODUCT, ItemRole
 
 #  Cắt khoảng trắng hai đầu, không cho rỗng, trần theo cột `String(100)`.
 Name100 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -31,7 +31,7 @@ class AttributeCreate(BaseModel):
 
 
 class AttributeUpdate(BaseModel):
-    """Chỉ đổi những trường được gửi. `data_type`, `unit_id` bị khóa khi tính chất đã có giá trị hay là tính chất hệ thống."""
+    """Chỉ đổi những trường được gửi. `data_type`, `unit_id` bị khóa khi thuộc tính đã có giá trị hay là thuộc tính hệ thống."""
 
     name: Name100 | None = None
     data_type: int | None = None
@@ -53,19 +53,26 @@ class AttributeOptionUpdate(BaseModel):
     is_active: bool | None = None
 
 
+class AttributeOptionMerge(BaseModel):
+    """Lựa chọn NHẬN khi gộp (duoc-CR-886)."""
+
+    target_option_id: int
+
+
 class GroupAttributeSet(BaseModel):
-    """Thân `PUT /api/item-groups/{id}/attributes`: danh sách id tính chất THEO THỨ TỰ hiện, thay cả bộ."""
+    """Thân `PUT /api/item-groups/{id}/attributes`: danh sách id thuộc tính THEO THỨ TỰ hiện, thay cả bộ."""
 
     attribute_ids: list[int] = Field(default_factory=list, max_length=MAX_GROUP_ATTRIBUTES)
+    required_ids: list[int] | None = Field(None, max_length=MAX_GROUP_ATTRIBUTES)
 
 
-# ── Giá trị tính chất của một mã (đợt B) ─────────────────────────────────────────
+# ── Giá trị thuộc tính của một mã (đợt B) ─────────────────────────────────────────
 MAX_VALUE_TEXT = 500            # khớp `tab_attribute_value.value_text` String(500)
 MAX_INPUT_NUMBER = 10 ** 9      # trần số NGƯỜI NHẬP; trần sau đổi đơn vị (10**14) kiểm ở `unit_conversion`
 
 
 class AttributeValueInput(BaseModel):
-    """Một phần tử của phần chênh: đặt giá trị MỘT tính chất hoặc xóa nó. Đúng một trong ba: `value`, `option_id`, `clear`.
+    """Một phần tử của phần chênh: đặt giá trị MỘT thuộc tính hoặc xóa nó. Đúng một trong ba: `value`, `option_id`, `clear`.
 
     `value`: chữ (kiểu chữ), số (kiểu số, kèm `unit_id` tùy chọn, mặc định đơn vị gốc), `true`/`false` (kiểu có / không);
     `value: null` hay `clear: true` là xóa giá trị (chưa ghi). `option_id` cho kiểu chọn một.
@@ -99,15 +106,53 @@ class AttributeValueInput(BaseModel):
         return self
 
 
+def _check_unique_attribute(items: list[AttributeValueInput]) -> list[AttributeValueInput]:
+    ids = [i.attribute_id for i in items]
+    if len(set(ids)) != len(ids):
+        raise ValueError("Mỗi thuộc tính chỉ xuất hiện một lần trong một lần lưu")
+    return items
+
+
 class AttributeValuesPatch(BaseModel):
-    """Thân `PATCH /api/products/{pid}/attributes`: phần chênh, tối đa 60 phần tử, mỗi tính chất một lần."""
+    """Thân `PATCH /api/products/{pid}/attributes`: phần chênh, tối đa 60 phần tử, mỗi thuộc tính một lần."""
 
     items: list[AttributeValueInput] = Field(min_length=1, max_length=MAX_ATTRIBUTES_PER_PRODUCT)
 
-    @field_validator("items")
-    @classmethod
-    def _unique_attribute(cls, items: list[AttributeValueInput]):
-        ids = [i.attribute_id for i in items]
-        if len(set(ids)) != len(ids):
-            raise ValueError("Mỗi tính chất chỉ xuất hiện một lần trong một lần lưu")
-        return items
+    _unique_items = field_validator("items")(_check_unique_attribute)
+
+
+# ── Mẫu thuộc tính (duoc-CR-890) ─────────────────────────────────────────────────
+class AttributeTemplateItem(AttributeValueInput):
+    """Một ô của mẫu: như một giá trị của mã, nhưng được để trống cả ba trường (ô hiện sẵn, người dùng tự điền)."""
+
+    @model_validator(mode="after")
+    def _check_shape(self):
+        if self.clear:
+            raise ValueError("Ô của mẫu không nhận clear; để trống thì chỉ gửi attribute_id")
+        if self.value is None and self.option_id is None:
+            if self.unit_id is not None:
+                raise ValueError("Chỉ giá trị số mới đi kèm unit_id")
+            return self
+        return super()._check_shape()
+
+
+class AttributeTemplateSave(BaseModel):
+    """Thân tạo mẫu và thay mẫu. `item_group` là TÊN phân loại như biểu mẫu sản phẩm; tên không có trong danh mục thì mẫu không giữ."""
+
+    name: Name100
+    item_role: ItemRole = ItemRole.UNCLASSIFIED
+    item_group: str = Field("", max_length=150)
+    items: list[AttributeTemplateItem] = Field(min_length=1, max_length=MAX_ATTRIBUTES_PER_PRODUCT)
+
+    _unique_items = field_validator("items")(_check_unique_attribute)
+
+
+class SimilarProductsQuery(BaseModel):
+    """Thân `POST /api/products/similar`: thông tin của mã đang khai, để dò mã đã có trùng bộ thuộc tính."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    item_group: str = Field(max_length=150)
+    brand_id: int | None = None
+    hh_code: str = Field("", max_length=50)
+    items: list[AttributeValueInput] = Field(max_length=MAX_ATTRIBUTES_PER_PRODUCT)

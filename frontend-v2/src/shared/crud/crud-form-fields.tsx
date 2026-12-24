@@ -1,8 +1,10 @@
 import type { Control, FieldErrors, UseFormRegister, UseFormWatch } from 'react-hook-form'
 
+import { CollapsibleSection } from '@/shared/ui/collapsible-section'
 import { FormSection, useFormSectionContext } from '@/shared/ui/form-section'
 import { cn } from '@/shared/utils/cn'
 import { CrudField } from './crud-field'
+import { getPath } from './field-path'
 import { resolveFormFields } from './resolve-form-fields'
 import type { CrudFormField, CrudFormFieldsSpec, CrudRecord } from './types'
 
@@ -15,6 +17,8 @@ interface CrudFormFieldsProps {
   watch: UseFormWatch<CrudRecord>
   /** Câu mô tả của từng nhóm, khai ở `CrudConfig.formSections`. */
   divided?: boolean
+  /** Tên nhóm gập sẵn, xem `CrudConfig.collapsedSections`. */
+  collapsed?: string[]
   sectionHints?: Record<string, string>
   /** Ô này có bị khóa không — mỗi màn một luật (tạo mới / thiếu quyền / `readonlyOnEdit`). */
   isReadonly: (field: CrudFormField) => boolean
@@ -62,6 +66,7 @@ export function CrudFormFields({
   watch,
   sectionHints,
   divided,
+  collapsed,
   isReadonly,
   isHidden,
 }: CrudFormFieldsProps) {
@@ -197,6 +202,21 @@ export function CrudFormFields({
             <div key={`plain-${index}`} className="space-y-4">
               {renderGroup(group)}
             </div>
+          )
+        }
+        //  Nhóm ô ít dùng: gập sẵn nhưng nói rõ còn mấy ô có dữ liệu; có ô sai bên trong thì tự mở để thấy câu lỗi.
+        if (collapsed?.includes(section)) {
+          const filled = group.filter((field) => ![undefined, null, ''].includes(getPath(values, field.name) as never)).length
+          return (
+            <CollapsibleSection
+              key={section}
+              title={section}
+              summary={filled > 0 ? `${filled} ô đã nhập` : group.map((field) => field.label).join(', ')}
+              defaultOpen={false}
+              forceOpen={group.some((field) => getPath(errors, field.name) !== undefined)}
+            >
+              <div className="space-y-4 px-3 py-3.5 sm:px-4 sm:py-4">{renderGroup(group)}</div>
+            </CollapsibleSection>
           )
         }
         //  ⚠️ **Lề trong hẹp lại ở khổ điện thoại.** Form này lồng BA lớp khung —

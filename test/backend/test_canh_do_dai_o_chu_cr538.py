@@ -85,6 +85,7 @@ TARGETS: dict[str, list[str]] = {
     "stock.ReasonPatchIn": ["StockReason"],
     #  bao-CR-810 (d588eab17, 21/12): thân `POST /api/products` (mã chuẩn hóa, trần 50 tính sau khi bỏ khoảng trắng) ghi `tab_product`.
     "product.ProductCreateRequest": ["Product"],
+    "product_attribute.AttributeTemplateSave": ["AttributeTemplate"],   # duoc-CR-890
     #  bao-CR-810: số gốc của ba ô nhận hàng (so với số đang lưu của lần giao); gán thủ kho cho kho.
     "purchase_order.DeliveryBase": ["PODelivery"],
     "catalog.KeeperIn": ["WarehouseKeeper"],
@@ -237,8 +238,6 @@ NO_TARGET = {
     "product_supplier_code.PairApprove",
     #  duoc-CR-814: bộ dòng chỉ bọc danh sách (tối đa 200 ở schema); yêu cầu bung chỉ mang số (lượng, số tầng, id thương hiệu).
     "bom.BomLinesSave",
-    #  duoc-CR-876: phí gia công chỉ mang loại phí và số tiền, không có cột chữ.
-    "bom.BomFeeItem", "bom.BomFeesSave",
     "bom.BomExplodeRequest",
     #  duoc-CR-812: bộ bên / phạm vi chỉ bọc danh sách (tối đa 50 / 200 ở schema); gắn tên cho mã chỉ mang id (tối đa 500).
     "legal_name.PartiesSet",
@@ -253,6 +252,9 @@ NO_TARGET = {
     #  `value_text`; trần 500 ký tự chữ nằm trong `AttributeValueInput._check_shape` (bài `test_schema_limits_text_and_list_size`).
     "product_attribute.AttributeValueInput",
     "product_attribute.AttributeValuesPatch",
+    #  duoc-CR-886: gộp lựa chọn chỉ mang id.
+    "product_attribute.AttributeOptionMerge",
+    "product_attribute.AttributeTemplateItem",   # duoc-CR-890: ô của mẫu nằm trong cột JSON, chữ có trần 500 như giá trị của mã
     #  bao-CR-810: xác nhận phiếu kho chỉ mang cờ đã đọc cảnh báo; hủy phiếu mang lý do (255) ghi vào ghi chú của phiếu hủy,
     #  cắt ở 500 trong `posting_service._cancel_once`.
     "stock.StockDocConfirm",
