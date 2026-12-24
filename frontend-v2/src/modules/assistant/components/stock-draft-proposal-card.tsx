@@ -28,7 +28,8 @@ interface StockDraftProposalCardProps {
  * tạo khi người dùng bấm nút ở đây, tồn chưa đổi.
  *
  * Mã ký dùng một lần ở máy chủ: bấm lại trả phiếu đã lập kèm `already_done`, không lập thêm. Thẻ vẫn khóa nút ngay trong tick
- * (ref), nhớ kết quả theo mã ký (`proposal-results`) để đóng mở bong bóng không làm nút sáng lại, và lỗi nào cũng gỡ nút.
+ * (ref), nhớ kết quả theo mã ký (`proposal-results`) để đóng mở bong bóng không làm nút sáng lại. Máy chủ trả lỗi (400/403...)
+ * thì gỡ nút, bảo hỏi lại Trợ lý; lỗi mạng thì giữ nút cho bấm lại (L4-4).
  */
 export function StockDraftProposalCard({ proposal, onDismiss, onNavigate }: StockDraftProposalCardProps) {
   const navigate = useNavigate()
@@ -36,16 +37,21 @@ export function StockDraftProposalCard({ proposal, onDismiss, onNavigate }: Stoc
   const [saving, setSaving] = useState(false)
   const [done, setDone] = useState(() => recallProposalResult<ConfirmStockDraftResult>(proposal.confirm_token))
   const [error, setError] = useState<StockCardError | null>(null)
+  //  Máy chủ đã trả lời lỗi: mã ký này không dùng được nữa. Lỗi mạng (status null) thì còn bấm lại.
+  const dead = error?.status != null
 
   const handleConfirm = async () => {
-    if (busy.current || done || error) return
+    if (busy.current || done || dead) return
     busy.current = true
     setSaving(true)
+    setError(null)
     try {
       const result = await assistantApi.confirmStockDraft(proposal.confirm_token)
       setDone(rememberProposalResult(proposal.confirm_token, result))
     } catch (err) {
-      setError(toStockCardError(err))
+      const cardError = toStockCardError(err)
+      setError(cardError)
+      if (cardError.status == null) busy.current = false
     } finally {
       setSaving(false)
     }
@@ -95,7 +101,7 @@ export function StockDraftProposalCard({ proposal, onDismiss, onNavigate }: Stoc
       ) : null}
 
       {error ? (
-        <ProposalError error={error} hint={ASK_AGAIN} />
+        <ProposalError error={error} hint={dead ? ASK_AGAIN : undefined} />
       ) : (
         <p className="mt-1.5 text-xs text-muted-foreground">
           Phiếu chưa được lập. Bấm Lập phiếu nháp thì phiếu ở trạng thái Nháp, tồn chưa đổi.
@@ -107,7 +113,7 @@ export function StockDraftProposalCard({ proposal, onDismiss, onNavigate }: Stoc
           <X />
           Bỏ qua
         </Button>
-        {error ? null : (
+        {dead ? null : (
           <Button type="button" size="sm" disabled={saving} onClick={() => void handleConfirm()}>
             {saving ? <Loader2 className="animate-spin" /> : <FilePlus />}
             Lập phiếu nháp

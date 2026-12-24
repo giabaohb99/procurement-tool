@@ -116,14 +116,21 @@ describe('StockDraftProposalCard', () => {
     expect(confirmMock).toHaveBeenCalledTimes(1)
   })
 
-  it('a network failure also blocks a second click, because the draft may already exist', async () => {
-    confirmMock.mockRejectedValue(new Error('Network Error'))
+  //  L4-4 kiểm lượt 4: máy chủ chốt dùng một lần (5709556ac), lỗi mạng thì cho bấm lại ngay, câu báo tiếng Việt.
+  it('a network failure keeps the button with a plain Vietnamese sentence, and a retry makes the draft', async () => {
+    confirmMock.mockRejectedValueOnce(new Error('Network Error')).mockResolvedValueOnce(result)
     build()
 
     await userEvent.click(screen.getByRole('button', { name: /Lập phiếu nháp/ }))
 
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Lập phiếu nháp/ })).not.toBeInTheDocument()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Mất kết nối tới máy chủ')
+    expect(alert).not.toHaveTextContent('Network Error')
+    expect(alert).not.toHaveTextContent('Hỏi lại Trợ lý')
+    await userEvent.click(screen.getByRole('button', { name: /Lập phiếu nháp/ }))
+
+    expect(await screen.findByText(result.message)).toBeInTheDocument()
+    expect(confirmMock).toHaveBeenCalledTimes(2)
   })
 
   it('skip calls onDismiss without creating anything', async () => {

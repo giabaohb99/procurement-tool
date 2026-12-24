@@ -28,6 +28,7 @@ import {
   type FileOffer,
   type UpdateOffer,
 } from '../utils/reply-offers'
+import { recallConversationOffer, rememberConversationOffer } from '../utils/proposal-results'
 import type { AssistantAttachment } from '../types/assistant'
 import { ReplyOffers } from './reply-offers'
 
@@ -139,7 +140,7 @@ export function AssistantWidget() {
       //  trang đầy đủ có nút, chat trong bong bóng bị mời bấm nút không tồn tại).
       setDraftOffer(pickDraftOffer(reply))
       setFileOffer(pickFileOffer(reply))
-      setUpdateOffer(pickUpdateOffer(reply))
+      setUpdateOffer(rememberConversationOffer(reply.conversation_id, pickUpdateOffer(reply)))
       void queryClient.invalidateQueries({ queryKey: queryKeys.assistant.conversations() })
       if (reply.conversation_id !== conversationId) setConversationId(reply.conversation_id)
       //  KHÔNG `catch` (giống trang đầy đủ): lỗi nổi lên `ChatComposer` để trả nguyên câu vào ô,
@@ -265,8 +266,11 @@ export function AssistantWidget() {
               <ReplyOffers
                 draft={draftOffer}
                 file={fileOffer}
-                update={updateOffer}
-                onDismissUpdate={() => setUpdateOffer(null)}
+                update={updateOffer ?? recallConversationOffer(conversationId)}
+                onDismissUpdate={() => {
+                  rememberConversationOffer(conversationId, null)
+                  setUpdateOffer(null)
+                }}
                 conversationId={conversationId}
                 busy={isSending}
                 onNavigate={() => setOpen(false)}

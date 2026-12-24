@@ -29,6 +29,7 @@ import {
   type FileOffer,
   type UpdateOffer,
 } from '../utils/reply-offers'
+import { recallConversationOffer, rememberConversationOffer } from '../utils/proposal-results'
 import type { AssistantAttachment } from '../types/assistant'
 import {
   useConversation,
@@ -119,7 +120,7 @@ export function AssistantPage() {
       //  luồng chat. Lượt sau không soạn/xuất thì pick trả null và nút được gỡ.
       setDraftOffer(pickDraftOffer(reply))
       setFileOffer(pickFileOffer(reply))
-      setUpdateOffer(pickUpdateOffer(reply))
+      setUpdateOffer(rememberConversationOffer(reply.conversation_id, pickUpdateOffer(reply)))
       void queryClient.invalidateQueries({ queryKey: queryKeys.assistant.conversations() })
       if (reply.conversation_id !== activeId) {
         setSearchParams({ c: String(reply.conversation_id) })
@@ -242,8 +243,11 @@ export function AssistantPage() {
               <ReplyOffers
                 draft={draftOffer}
                 file={fileOffer}
-                update={updateOffer}
-                onDismissUpdate={() => setUpdateOffer(null)}
+                update={updateOffer ?? recallConversationOffer(activeId)}
+                onDismissUpdate={() => {
+                  rememberConversationOffer(activeId, null)
+                  setUpdateOffer(null)
+                }}
                 conversationId={activeId}
                 busy={isSending}
               />
