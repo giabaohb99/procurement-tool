@@ -42,7 +42,7 @@ SKILLS: tuple[tuple[str, str, str], ...] = (
     ("30-du-an-cong-viec.md", "du-an-cong-viec",
      "Phân hệ Dự án: giao việc, việc cha / con, giai đoạn, kanban, hạn chót, nhắc việc. Đọc khi hỏi về công việc, dự án "
      "hay trước khi soạn việc."),
-    #  duoc-CR-761: ca làm việc / xếp ca đứng ĐẦU câu — danh mục skill trong lời nhắc chỉ giữ 160 ký tự đầu
+    #  duoc-CR-761: ca làm việc / xếp ca đứng ĐẦU câu — danh mục skill trong lời nhắc chỉ giữ phần đầu tóm tắt
     #  (`assistant/knowledge.SUMMARY_MAX_CHARS`), để sau là AI không thấy để chọn đúng cẩm nang này.
     ("40-nghi-phep.md", "nghi-phep",
      "Nghỉ phép và ca làm việc: lịch làm việc, xếp ca theo ngày (ca của tôi, ca theo tiếng, livestream), loại nghỉ, quỹ "
@@ -58,7 +58,7 @@ SKILLS: tuple[tuple[str, str, str], ...] = (
      "Đặt xe công tác / giao hàng: tra phiếu đặt xe, soạn phiếu mới. Đọc khi hỏi về đặt xe hay trước khi soạn phiếu đặt xe."),
     ("80-duyet-dau.md", "duyet-dau",
      "Duyệt dấu (xin đóng dấu): tra phiếu duyệt dấu, soạn phiếu mới. Đọc khi hỏi về đóng dấu hay trước khi soạn phiếu."),
-    #  duoc-CR-805: VPN kế toán / máy chủ MISA đứng ĐẦU câu — danh mục skill chỉ giữ 160 ký tự đầu. Không có công cụ AI
+    #  duoc-CR-805: VPN kế toán / máy chủ MISA đứng ĐẦU câu — danh mục skill chỉ giữ phần đầu tóm tắt. Không có công cụ AI
     #  nào đọc dữ liệu VPN, cẩm nang chỉ dạy quy trình và chỉ đường tới màn.
     ("85-ke-toan-vpn.md", "ke-toan-vpn",
      "VPN kế toán, kết nối máy chủ MISA, app Dego Ketoan: cấp / thu quyền kết nối, cấp tài khoản VPN, máy chủ kế toán, "

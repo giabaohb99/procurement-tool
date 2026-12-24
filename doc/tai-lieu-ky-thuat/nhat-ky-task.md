@@ -128,6 +128,16 @@ Kiểm: seed kiểm liên kết, ảnh, thẻ HTML 22 bài đạt; kiem_tai_lieu
 
 ---
 
+## TRO-LY-DANH-MUC-CAM-NANG-2412 | Trợ lý AI: danh mục cẩm nang trong lời nhắc không còn rơi cẩm nang khi thêm cẩm nang mới
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Trợ lý AI
+
+Sau khi thêm cẩm nang Kế toán VPN, danh mục cẩm nang gửi kèm mỗi câu hỏi chạm trần 1.500 ký tự nên cẩm nang cuối (Hệ thống công việc Nhà máy) bị cắt khỏi danh mục, Trợ lý không biết để đọc. Nay mỗi cẩm nang là một dòng ngắn (tóm tắt cắt gọn ở 120 ký tự, cắt đúng chỗ hết chữ), danh mục hiện tối đa 20 cẩm nang, vượt thì nói còn bao nhiêu để Trợ lý tự tìm. Thêm một bài kiểm canh: bộ cẩm nang hệ thống phải hiện đủ, không đủ thì báo cẩm nang nào dài nhất.
+
+Mã nguồn: `backend/app/modules/assistant/knowledge.py`, `backend/app/modules/ai_skill/handbook_seed.py`, `test/backend/test_tro_ly_doc_kho_skill_cr220.py`.
+
 ## KHO-AI-KIEM-LUOT4-A3-2412 | bao-CR-810 kho: Trợ lý không hỏi loại nhập xuất thừa, không nói đã soạn xong khi mới có thẻ
 - status: xong
 - date: 2026-12-24
