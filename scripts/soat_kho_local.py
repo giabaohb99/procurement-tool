@@ -35,6 +35,7 @@ DEFAULT_ENV = "D:/tmp/local-dev-data/tai-khoan-kiem-thu.env"
 DEFAULT_OUT_ROOT = "D:/tmp/soat-kho"
 ACCOUNT_KEYS = {"admin": "ADMIN", "thu_kho": "THU_KHO"}
 WRITE_ALLOW = ("/api/auth/login", "/api/auth/refresh")
+SILENT_WRITE = ("/api/telemetry/",)           # bộ thu sự kiện giao diện: chặn êm
 FALLBACK_PAGES = ["/inventory/receiving", "/inventory/docs", "/inventory/total", "/inventory/lookup",
                   "/inventory/unit-suggestions", "/inventory/reports", "/inventory/warehouses", "/inventory/reasons"]
 EXTRA_PAGES = ["/inventory/ledger"]           # mục ẩn khỏi menu nhưng vẫn là màn (báo cáo KB02)
@@ -58,8 +59,10 @@ LAYOUT_JS = r"""
   for (const th of document.querySelectorAll('th')) {
     if (!visible(th)) continue
     // Chỉ đo phần tử mang chữ (tay kéo đổi rộng cột nằm lấn ra ngoài th nên không đo th).
+    // Bỏ nhãn chỉ dành cho trình đọc màn hình (sr-only, rộng 1px): ẩn có chủ ý.
     const labels = [th, ...th.querySelectorAll('*')].filter(e =>
-      Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim()))
+      Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())
+      && e.getBoundingClientRect().width > 2 && !e.classList.contains('sr-only'))
     if (labels.some(e => e.scrollWidth > e.clientWidth + 1)) {
       cut++; if (cutNames.length < 5) cutNames.push((th.innerText || '').trim().slice(0, 30))
     }
@@ -142,9 +145,11 @@ class Auditor:
         self.blocked: list[str] = []
         self.checks: list[Check] = []
         self.inflight = 0
+        self.failed: list[str] = []        # yêu cầu hỏng (không phải do bộ soát chặn)
+        self.blocked_ext: list[str] = []   # yêu cầu ra host ngoài, bộ soát đã chặn
         page.on("request", lambda r: self._count(r, 1))
         page.on("requestfinished", lambda r: self._count(r, -1))
-        page.on("requestfailed", lambda r: self._count(r, -1))
+        page.on("requestfailed", self._on_failed)
         page.on("console", lambda m: self.console.append(m.text[:200]) if m.type == "error" else None)
         page.on("pageerror", lambda e: self.console.append(f"pageerror: {str(e)[:200]}"))
         page.on("response", self._on_response)
@@ -155,9 +160,12 @@ class Auditor:
         req = route.request
         host = (urlparse(req.url).hostname or "").lower()
         if host not in LOCAL_HOSTS:
+            self.blocked_ext.append(f"{host}{urlparse(req.url).path}"[:120])
             return route.abort()
         path = urlparse(req.url).path
         if path.startswith("/api/") and req.method not in ("GET", "HEAD", "OPTIONS") and not path.startswith(WRITE_ALLOW):
+            if path.startswith(SILENT_WRITE):    # sự kiện dùng màn: trả 204 giả, không ghi, không sinh lỗi console
+                return route.fulfill(status=204, body="")
             self.blocked.append(f"{req.method} {path}")
             return route.abort()
         return route.continue_()
@@ -166,6 +174,13 @@ class Auditor:
         path = urlparse(resp.url).path
         if path.startswith("/api/") and resp.status >= 400:
             self.api_errors.append(f"{resp.status} {resp.request.method} {path}")
+
+    def _on_failed(self, req):
+        self._count(req, -1)
+        reason = req.failure or ""
+        host = (urlparse(req.url).hostname or "").lower()
+        if host in LOCAL_HOSTS and "ERR_ABORTED" not in reason:     # ứng dụng tự hủy khi đổi trang: bỏ qua
+            self.failed.append(f"{reason} {req.method} {urlparse(req.url).path}"[:160])
 
     def _count(self, req, delta: int):
         if urlparse(req.url).path.startswith("/api/"):
@@ -184,7 +199,13 @@ class Auditor:
 
     def _drain(self) -> tuple[list[str], list[str], list[str]]:
         c, a, b = self.console[:], self.api_errors[:], self.blocked[:]
-        self.console.clear(); self.api_errors.clear(); self.blocked.clear()
+        if self.blocked_ext and not self.failed:
+            # Dòng console "Failed to load resource" sinh ra từ chính yêu cầu ra ngoài bị bộ soát chặn: chỉ ghi nhận.
+            c = [m for m in c if "Failed to load resource: net::ERR_FAILED" not in m]
+            b += [f"ra ngoài {u}" for u in sorted(set(self.blocked_ext))[:2]]
+        a += [f"hỏng {f}" for f in sorted(set(self.failed))[:3]]
+        for lst in (self.console, self.api_errors, self.blocked, self.failed, self.blocked_ext):
+            lst.clear()
         return c, a, b
 
     def record(self, path: str, width: int, state: str) -> Check:

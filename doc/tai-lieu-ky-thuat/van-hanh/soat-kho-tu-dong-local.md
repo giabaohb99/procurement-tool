@@ -33,7 +33,8 @@ python scripts/soat_kho_local.py
 | `--out <thư mục>` | Nơi lưu ảnh (mặc định `D:/tmp/soat-kho/<năm tháng ngày-giờ phút>`) |
 | `--headed` | Hiện cửa sổ trình duyệt để xem nó bấm |
 
-Lệnh trả mã 0 khi mọi trạng thái đạt, 1 khi có lỗi.
+Lệnh trả mã 0 khi mọi trạng thái đạt, 1 khi có lỗi. Lượt chạy thử 24/12/2026 (local dữ liệu dev, giao diện 2.35.0): 9 màn
+menu, 11 báo cáo (KB02 là màn Sổ giao dịch), 2 trang chi tiết, 158 trạng thái ở hai bề rộng, 232 giây, 0 lỗi.
 
 ## 4. Bộ soát làm gì
 
@@ -63,7 +64,10 @@ Chỉ **ghi nhận**, không tính lỗi: `cat_ba_cham` (ô cắt bằng dấu b
 
 - Địa chỉ khác `localhost`, `127.0.0.1`, `::1` bị từ chối ngay khi chạy.
 - Mọi yêu cầu tới host khác bị hủy. Mọi yêu cầu ghi tới `/api/` (POST, PUT, PATCH, DELETE) bị hủy, trừ đăng nhập và làm
-  mới phiên: bấm nhầm nút cũng không ghi được gì.
+  mới phiên: bấm nhầm nút cũng không ghi được gì. Riêng bộ thu sự kiện giao diện (`/api/telemetry/`) được trả 204 giả
+  để không sinh lỗi console; sự kiện không được ghi.
+- Đổi màn bằng `pushState` ngay trong ứng dụng, không tải lại trang (bản Vite dev tải lại mất vài giây mỗi lần). Yêu cầu
+  ứng dụng tự hủy khi đổi màn (`ERR_ABORTED`) không tính lỗi.
 - Mật khẩu chỉ nằm trong bộ nhớ của tiến trình; ảnh và bảng tóm tắt không có mật khẩu. Ảnh có dữ liệu dev (bản chép
   prod): để ở máy, không gửi ra ngoài.
 
