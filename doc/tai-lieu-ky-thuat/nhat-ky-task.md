@@ -1437,7 +1437,7 @@ Mã nguồn: `attribute-template-page.tsx`, `attribute-template-form.tsx`, `attr
 
 Trang Thêm sản phẩm có ô chọn Mẫu có sẵn ở đầu khối Thuộc tính, thay cho nút Chọn mẫu khó thấy. Chọn một mẫu là loại mã, phân loại hàng và các ô thuộc tính được điền sẵn, và ô vẫn hiện tên mẫu đã chọn. Mẫu hợp với phân loại và tên hàng đứng trước. Các thẻ loại hàng bên dưới gọn lại còn một hàng.
 
-Đã soạn danh sách 15 mẫu hay dùng cho chai, nắp, thùng và nhãn, dựa trên các kiểu đang có nhiều mã nhất. Danh sách chưa được nạp, chờ phòng Sản xuất duyệt.
+Đã soạn danh sách 15 mẫu hay dùng cho chai, nắp, thùng và nhãn, dựa trên các kiểu đang có nhiều mã nhất. Danh sách đã nạp ở máy phát triển ngày 24/12/2026, bản dev chưa nạp.
 
 Mã nguồn: `attribute-template-picker.tsx`, `attribute-start-cards.tsx`, `use-template-fill.ts`, `name-fit.ts`, `seed_attribute_templates_cr893.py`
 

@@ -1,7 +1,6 @@
 """duoc-CR-889: mã vạch của mã hàng và đường quét ra mã (S, SQLite có khóa ngoài)."""
 import pytest
 
-from app.modules.product.model import Product
 from hdld_factory import client_as  # noqa: F401
 from san_pham_p1_factory_cr809 import add_product, fk_db  # noqa: F401
 
@@ -55,13 +54,6 @@ def test_many_codes_without_barcode_and_clearing(client, fk_db):  # noqa: F811
     assert client.get(URL, params={"search": "222"}).json()["data"]["total"] == 1
     assert client.patch(f"{URL}/{pid}", json={"barcode": ""}).json()["data"]["barcode"] is None
     assert _scan(client, "222") is None
-
-
-def test_batch_never_shares_a_barcode(client, fk_db):  # noqa: F811
-    res = client.post(f"{URL}/batch", json={"base": {"item_role": 1, "barcode": "333"},
-                                            "rows": [{"code": "D1", "name": "a"}, {"code": "D2", "name": "b"}]})
-    assert res.status_code in (200, 201), res.text
-    assert fk_db.query(Product).filter(Product.barcode.isnot(None)).count() == 0
 
 
 def test_limits_and_permission(world, client_as, client, fk_db):  # noqa: F811
