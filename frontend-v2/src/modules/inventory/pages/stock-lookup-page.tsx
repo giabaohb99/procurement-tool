@@ -151,7 +151,7 @@ export function StockLookupPage() {
   }
   const { data, isLoading, isError, isPlaceholderData } = useStockLookup(mode, params)
   //  Chuỗi tìm là một số seri, còn đúng một dòng: mở chi tiết mã. Đang chọn dòng lập phiếu hủy thì không nhảy trang.
-  useOpenSerialMatch(filters.q, data, isPlaceholderData || scrapMode)
+  useOpenSerialMatch(filters.q, data, isPlaceholderData || scrapMode, filters.siteId)
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
 
   const canSeeIncoming = data?.can_see_incoming !== false

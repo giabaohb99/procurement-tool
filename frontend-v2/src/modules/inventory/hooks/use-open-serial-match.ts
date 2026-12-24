@@ -14,6 +14,8 @@ export function useOpenSerialMatch(
   q: string,
   result: { items?: StockProductRef[]; total?: number } | undefined,
   stale: boolean,
+  /** Ô *Kho* của màn đang lọc một kho vật lý: chi tiết mã mở tại kho đó (rà N3). */
+  siteId?: string,
 ) {
   const navigate = useNavigate()
   const handled = useRef(q.trim())
@@ -27,7 +29,7 @@ export function useOpenSerialMatch(
     }
     if (stale || !result || handled.current === key) return
     handled.current = key
-    const target = serialMatchTarget(result, key)
+    const target = serialMatchTarget(result, key, siteId)
     if (target) navigate(target)
-  }, [q, result, stale, navigate])
+  }, [q, result, stale, navigate, siteId])
 }

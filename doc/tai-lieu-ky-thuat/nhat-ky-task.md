@@ -159,9 +159,11 @@ L1 (Agent 4 rà công cụ AI Kho phần 3 + 4): công cụ AI lập phiếu nh�
 
 N25: bản in phiếu xuất bán nội bộ để trống *Xuất bán cho* là do phiếu chưa chọn **Công ty bên kia** (ô có sẵn trên phiếu), không thiếu trường; *Kho nhận* trống tới khi phiếu nhập mua nội bộ trỏ về được xác nhận, đúng thiết kế mẫu 5. Phần sửa: lịch sử số seri và dòng seri lấy cột Đối tác từ công ty bên kia khi phiếu không có nhà cung cấp, trước đây luôn trống với phiếu bán nội bộ.
 
+N1: màn chi tiết mã khi lọc theo số seri, dòng đếm ghi *… trong N phiếu có seri này* thay cho *dòng của kỳ*, ô kỳ mờ đi vì lọc seri xem mọi phiếu có seri đó, không theo kỳ. N2: ô Thương hiệu lấy tên từ các dòng tồn khi người xem không có quyền xem Sản phẩm (trước chỉ hiện *Thương hiệu 5*). N3: quét số seri ở màn Tồn kho đang lọc một kho vật lý thì mở chi tiết mã tại đúng kho đó, trước đây luôn mở ở Kho tổng.
+
 N4 (tử số seri còn trong kho) đã sửa từ trước ở commit 931188b72, không phải làm lại.
 
-Mã nguồn: `backend/app/modules/stock/print_service.py` (`_pack_note`), `backend/app/modules/assistant/tools/stock_draft_tool.py` (`_lot`), `backend/app/modules/stock/serial_lookup.py` (`_partner_names`); bài kiểm `test/backend/test_quy_doi_don_vi_dot2_cr810.py` (`test_ban_in_ghi_quy_cach_ca_khi_du_so`), `test_cong_cu_ai_kho_lap_nhap_cr810.py` (`test_nhap_khac_lo_cung_so_khac_ncc_la_lo_moi`). Commit: 642333544 (N24), 3401dde94 (L1).
+Mã nguồn: `backend/app/modules/stock/print_service.py` (`_pack_note`), `backend/app/modules/assistant/tools/stock_draft_tool.py` (`_lot`), `backend/app/modules/stock/serial_lookup.py` (`_partner_names`), `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `utils/serial-match.ts`, `hooks/use-open-serial-match.ts`, `pages/stock-lookup-page.tsx`; bài kiểm `test/backend/test_quy_doi_don_vi_dot2_cr810.py` (`test_ban_in_ghi_quy_cach_ca_khi_du_so`), `test_cong_cu_ai_kho_lap_nhap_cr810.py` (`test_nhap_khac_lo_cung_so_khac_ncc_la_lo_moi`). Commit: 642333544 (N24), 3401dde94 (L1), d273d44ef (N25).
 
 ## DON-VI-GOI-Y-GD-2412 | bao-CR-810 kho: giao diện màn Mã chưa có đơn vị (gợi ý đơn vị theo các lần mua), chờ máy chủ
 - status: xong
