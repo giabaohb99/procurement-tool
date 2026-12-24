@@ -7,6 +7,8 @@ import type { DraftOffer, DraftTarget, FileOffer, UpdateOffer } from '../utils/r
 import { draftNavigation } from '../utils/reply-offers'
 import { AccountSetupProposalCard } from './account-setup-proposal-card'
 import { ApprovalProposalCard } from './approval-proposal-card'
+import { StockConfirmProposalCard } from './stock-confirm-proposal-card'
+import { StockDraftProposalCard } from './stock-draft-proposal-card'
 import { UpdateProposalCard } from './update-proposal-card'
 
 const DRAFT_LABELS: Record<DraftTarget, string> = {
@@ -67,6 +69,22 @@ export function ReplyOffers({
       ) : null}
       {showUpdate && update.proposal.kind === 'approval_proposal' ? (
         <ApprovalProposalCard
+          key={update.proposal.confirm_token}
+          proposal={update.proposal}
+          onDismiss={() => onDismissUpdate?.()}
+          onNavigate={onNavigate}
+        />
+      ) : null}
+      {showUpdate && update.proposal.kind === 'stock_draft_proposal' ? (
+        <StockDraftProposalCard
+          key={update.proposal.confirm_token}
+          proposal={update.proposal}
+          onDismiss={() => onDismissUpdate?.()}
+          onNavigate={onNavigate}
+        />
+      ) : null}
+      {showUpdate && update.proposal.kind === 'stock_confirm_proposal' ? (
+        <StockConfirmProposalCard
           key={update.proposal.confirm_token}
           proposal={update.proposal}
           onDismiss={() => onDismissUpdate?.()}

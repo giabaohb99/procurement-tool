@@ -7,6 +7,8 @@ import type {
   ChatRequest,
   ConfirmAccountSetupResult,
   ConfirmApprovalResult,
+  ConfirmStockDraftResult,
+  ConfirmStockPostResult,
   ConfirmUpdateResult,
   ConversationDetail,
   ConversationSummary,
@@ -53,6 +55,14 @@ export const assistantApi = {
    */
   confirmApproval: (token: string) =>
     apiPost<ConfirmApprovalResult>(`${BASE_URL}/confirm-update`, { token }, { _silent: true } as AxiosRequestConfig),
+
+  /** Bấm Lập phiếu nháp trên thẻ phiếu kho (bao-CR-810). Thẻ tự báo lỗi tại chỗ nên tắt toast tự động. */
+  confirmStockDraft: (token: string) =>
+    apiPost<ConfirmStockDraftResult>(`${BASE_URL}/confirm-update`, { token }, { _silent: true } as AxiosRequestConfig),
+
+  /** Bấm Xác nhận vào sổ trên thẻ phiếu kho Nháp (bao-CR-810). 409 = phiếu, tồn hoặc cảnh báo đã đổi. */
+  confirmStockPost: (token: string) =>
+    apiPost<ConfirmStockPostResult>(`${BASE_URL}/confirm-update`, { token }, { _silent: true } as AxiosRequestConfig),
 
   /**
    * Bấm 'Xác nhận' trên thẻ đề xuất lập bộ tài khoản (bao-CR-435) — cùng khuôn: chỉ gửi

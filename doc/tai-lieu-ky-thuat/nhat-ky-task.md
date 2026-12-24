@@ -113,6 +113,23 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## THE-TRO-LY-KHO-2412 | bao-CR-810 kho: hai thẻ Trợ lý web cho phiếu kho (Lập phiếu nháp, Xác nhận vào sổ)
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Trợ lý web có thêm hai thẻ cho công cụ AI Kho, theo hợp đồng ở plan *261223 công cụ AI Kho* mục 15.1 (máy chủ của Agent 3). Trợ lý chỉ đề xuất; phiếu chỉ được tạo hoặc vào sổ khi người dùng bấm nút trên thẻ. Cả hai nút gọi đường có sẵn `POST /api/assistant/confirm-update` với mã ký của đề xuất.
+
+Thẻ **Lập phiếu nháp** (tool `draft_stock_doc`) hiện loại phiếu, các dòng tóm tắt, cảnh báo màu vàng (không chặn nút) và các điều máy tự giả định bằng chữ nhỏ. Mã ký của thẻ này không hết hiệu lực sau lần dùng đầu, nên nút khóa ngay khi bấm (chặn bấm đúp), xong thì thẻ thay bằng kết quả: câu *Đã lập phiếu kho ... ở trạng thái Nháp, tồn chưa đổi*, nút **Mở phiếu**, câu người lập không tự xác nhận được (nếu có) và cảnh báo khi lưu. Lỗi nào cũng gỡ nút và bảo hỏi lại Trợ lý, vì không biết chắc máy chủ đã tạo phiếu hay chưa.
+
+Thẻ **Xác nhận vào sổ** (tool `propose_stock_confirm`) hiện tóm tắt phiếu, ghi chú, bảng tồn trước / thay đổi / tồn sau từng dòng, và cảnh báo của bước xem trước đặt ngay trên nút. Lỗi 409 (phiếu, tồn hoặc cảnh báo đã đổi) báo phiếu vẫn Nháp, gỡ nút, bảo hỏi lại Trợ lý; 400, 403, 404 hiện câu của máy chủ và gỡ nút. Lỗi mạng giữ nút để bấm lại, máy chủ không ghi đôi. Duyệt / từ chối phiếu kho dùng thẻ duyệt có sẵn.
+
+Mã nguồn: `frontend-v2/src/modules/assistant/components/stock-draft-proposal-card.tsx`, `stock-confirm-proposal-card.tsx`, `stock-proposal-parts.tsx`, `reply-offers.tsx`, `utils/reply-offers.ts`, `types/assistant.ts`, `api/assistant-api.ts` và hai tệp bài kiểm cạnh thẻ.
+Kiểm: tsc 0, eslint 0 lỗi, vitest Trợ lý 11 tệp, 88 bài đạt. Chưa thử trên dev.
+
+---
+
 ## BO-MAN-SO-SERI-2412 | bao-CR-810 kho: bỏ màn Kho ▸ Số seri, tra seri qua ô tìm Tồn kho và chi tiết mã
 - status: xong
 - date: 2026-12-24

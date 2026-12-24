@@ -103,6 +103,9 @@ const PROPOSAL_TOOLS = new Set([
   'propose_document_delete',
   'propose_account_setup',
   'propose_approval',
+  //  bao-CR-810: phiếu kho Nháp và xác nhận phiếu kho vào sổ.
+  'draft_stock_doc',
+  'propose_stock_confirm',
 ])
 
 /**
