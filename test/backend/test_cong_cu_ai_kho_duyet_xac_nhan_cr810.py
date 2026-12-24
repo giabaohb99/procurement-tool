@@ -73,6 +73,7 @@ def test_duyet_phieu_kho_khong_doi_trang_thai_ghi_nhat_ky_qua_ai(env, world, cli
     assert _latest(env, doc.id).status != INSTANCE_APPROVED                               # chưa xác nhận thì chưa duyệt
     done = confirm_update(env.db, world["kt1"], p["confirm_token"])
     assert done["approved"] is True and done["code"] == doc.doc_no
+    assert done["message"] == f"Đã duyệt phiếu kho {doc.doc_no}."          # kiểm dev lượt 2 D3: không phải *Đã sửa phiếu*
     assert _latest(env, doc.id).status == INSTANCE_APPROVED
     assert int(_doc(env, doc.id).status) == int(StockDocStatus.POSTED)                    # duyệt không đổi phiếu
     assert any("qua AI" in m for m in _audit(env, doc.id))
