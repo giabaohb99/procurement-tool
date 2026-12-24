@@ -771,7 +771,8 @@ def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int 
         raise
     if any(serial_parts.values()) and not uses_ledger:
         warnings.append("Kho chưa bật sổ hoặc mã không quản tồn: số seri không được lưu")     # N4 hợp đồng seri
-    if delivery is None:
+    fresh = delivery is None
+    if fresh:
         normal = normal_sub or po_receipt_sync.normal_warehouse_of(db, warehouse)
         delivery = PODelivery(po_id=po.id, po_item_id=item.id, delivery_no=_next_delivery_no(db, item.id),
                               warehouse_code=(normal.code if normal else warehouse.code), ship_qty=0, received_qty=0,
@@ -807,6 +808,8 @@ def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int 
                                   user.id, parts=parts, pack=pack)
     except po_receipt_sync.SyncError as exc:
         db.rollback()
+        if fresh:
+            _drop_empty_delivery(db, delivery_id)
         raise HTTPException(400, str(exc)) from None
     doc_id, doc_code = doc.id, doc.code
     db.commit()                                     # bước 2: phiếu nháp mã 2
@@ -834,6 +837,21 @@ def record_receipt(db: Session, user, po_id: int, data, *, corrects_doc_id: int 
             #  Câu trùng (vd chưa tới Đã đặt hàng báo cả ở đây lẫn ở luật 12 của phiếu) chỉ giữ một lần.
             "warnings": list(dict.fromkeys(warnings + _issue_texts(db, user, doc_id, result.warnings))),
             "sync_errors": sync_errors}
+
+
+def _drop_empty_delivery(db: Session, delivery_id: int) -> None:
+    """Lần giao ngoài kế hoạch vừa tạo ở bước 1 mà bước 2 không lập được phiếu (vd ĐMH ghi đơn vị đóng gói, mã chưa có đơn vị
+    tồn): gỡ đi để mỗi lần bấm thử không để lại một lần giao rỗng (Agent 4 kiểm dev 24/12). Chỉ gỡ khi vẫn còn trống: số nhận 0,
+    không phiếu kho nào trỏ tới."""
+    from app.modules.purchase_order.delivery_service import _cleanup_delivery
+
+    d = db.query(PODelivery).filter(PODelivery.id == delivery_id).first()
+    linked = db.query(StockDocLine.id).filter(StockDocLine.source_line_id == delivery_id).first()
+    if d is None or _dec(d.received_qty) != 0 or linked is not None:
+        return
+    _cleanup_delivery(db, delivery_id)
+    db.delete(d)
+    db.commit()
 
 
 def _issue_texts(db: Session, user, doc_id: int, issues) -> list[str]:

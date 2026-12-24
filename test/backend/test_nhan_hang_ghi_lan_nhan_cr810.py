@@ -206,6 +206,24 @@ def test_dmh_ghi_thung_ma_chua_co_don_vi_thi_khong_dien_va_bao_ro(env, client_as
     assert env.nhan.stock_unit_id is None and not _docs(env, po)
 
 
+def test_bi_chan_don_vi_dong_goi_khong_de_lai_lan_giao_rong(env, client_as):  # noqa: F811
+    """Agent 4 kiểm dev 24/12: ghi lần nhận ngoài kế hoạch (không chọn lần giao) mà bị chặn vì ĐMH ghi Thùng thì không được để
+    lại lần giao rỗng; bấm lại lần nữa cũng vậy. Lần giao có sẵn trong kế hoạch thì giữ nguyên."""
+    from app.modules.purchase_order.model import PODelivery
+
+    _unit(env, "THUNG", "Thùng")
+    env.nhan.unit = ""
+    env.db.commit()
+    po, item, (d1,) = make_po(env, product=env.nhan, unit="Thùng")
+    client = client_as(keeper_env(env))
+    for _ in range(2):
+        res = _post_receipt(client, po, item, qty="5")
+        assert res.status_code == 400 and "Thùng là đơn vị đóng gói" in res.json()["error"]["message"], res.text
+    env.db.expire_all()
+    assert [d.id for d in env.db.query(PODelivery).filter(PODelivery.po_item_id == item.id)] == [d1.id]
+    assert not _docs(env, po)
+
+
 def test_dmh_ghi_chai_thuoc_nhom_dong_goi_van_tu_dien(env, client_as):  # noqa: F811
     """Chai, Hộp, Gói thuộc nhóm đóng gói trong danh mục nhưng thường chính là đơn vị tồn: vẫn tự điền."""
     chai = _unit(env, "CHAI", "Chai")
