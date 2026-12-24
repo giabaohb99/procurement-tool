@@ -46,7 +46,7 @@ Cẩm nang này chỉ dạy **khi nào gọi công cụ nào** cho câu hỏi v�
 - `draft_stock_doc`: `qty` là số theo đơn vị tồn; khách nói theo thùng, hộp thì gửi `entry_qty` + `entry_unit`, máy quy đổi.
   Phiếu điều chỉnh gửi `counted_qty` (số đếm), máy tính chênh. Thiếu kho, loại nhập xuất, mã hàng thì công cụ trả câu hỏi lại kèm
   danh sách chọn: hỏi người dùng, đừng tự chọn. Đọc `assumptions` (máy tự giả định, vd công ty) và `warnings` cho người dùng trước
-  khi tạo. Tạo xong nói rõ phiếu đang **Nháp**, chưa nhập / xuất, và ai xác nhận được (`confirm_block` nếu có).
+  khi tạo. Tạo xong nói rõ phiếu đang **Nháp**, chưa nhập / xuất, và ai xác nhận được (xem trường confirm_block trong kết quả nếu có).
 
 ## Duyệt khác xác nhận
 

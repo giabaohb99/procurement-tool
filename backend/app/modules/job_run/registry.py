@@ -25,6 +25,9 @@ JOBS: dict[str, JobInfo] = {
     "vpn.capture_peers": JobInfo("Chụp thiết bị NetBird",
                                  "Mỗi 5 phút chụp danh sách thiết bị NetBird từ webvpn vào ERP để màn Thiết bị xem được cả khi webvpn tắt.",
                                  "sync", switch="sync_webvpn_enabled"),
+    "vpn_app.reap_stale_sessions": JobInfo("Đóng phiên app nhân viên mất tín hiệu",
+                                           "Mỗi 15 giây đóng phiên app nhân viên im quá 30 giây hoặc hết quyền, gỡ quyền NetBird và "
+                                           "đối soát nhóm nguồn.", "sync"),
     # ── Sao lưu / lưu trữ ──
     "backup.run": JobInfo("Sao lưu cơ sở dữ liệu", "Dump CSDL ERP rồi đẩy lên kho R2, giữ số bản theo cấu hình.", "backup"),
     "audit.archive": JobInfo("Đóng gói nhật ký tháng", "Gói bốn bảng nhật ký của tháng trước lên R2 (không xóa DB).",
@@ -58,6 +61,9 @@ JOBS: dict[str, JobInfo] = {
                                         "Xóa tệp tải lên mà không gắn vào phiếu nào sau 7 ngày.", "cleanup"),
     "usage.cleanup_ui_events": JobInfo("Dọn sự kiện giao diện thô",
                                        "Xóa sự kiện thao tác thô quá 90 ngày và số gom quá 3 năm.", "cleanup"),
+    "formula_view.close_and_purge": JobInfo("Dọn phiên xem công thức",
+                                            "Mỗi đêm đóng phiên xem công thức treo (mất nhịp) và xóa phiên quá số ngày giữ.",
+                                            "cleanup"),
     "job_run.cleanup": JobInfo("Dọn sổ việc chạy ngầm", "Xóa lịch sử chạy việc nền quá số ngày giữ.", "cleanup"),
     "agent.group_purge": JobInfo("Dọn tin nhóm chat của bot", "Xóa tin nhóm Telegram / Zalo quá hạn giữ.", "cleanup"),
     "agent.mcp_log_purge": JobInfo("Dọn nhật ký cổng MCP", "Gom số theo ngày rồi xóa nhật ký gọi MCP quá 180 ngày.",
