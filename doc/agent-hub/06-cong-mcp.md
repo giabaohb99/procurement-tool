@@ -419,7 +419,8 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
   khóa dòng người dùng, tra dấu trong nhật ký thao tác (`assistant_proposal` · `create` · `nonce=`); chưa có thì ghi dấu cùng
   giao dịch với phiếu (route lỗi thì lùi cả hai). Bấm lại thì trả 200, đúng dạng lần đầu, thêm `already_done: true` và câu
   *Đề xuất này đã lập phiếu ... trước đó, không lập thêm*. Thẻ Xác nhận vào sổ: dòng nhật ký `approve` mang dấu; bấm lại cũng trả
-  `already_done`. Kênh MCP / bot (`confirm_draft`) không có mã ký nên chưa có chốt này.
+  `already_done`. Kênh MCP / bot (`confirm_draft`) không có mã ký nên chưa có chốt này: gọi lại cùng bản nháp ra phiếu Nháp thứ
+  hai (để đợt sau, sổ task `TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412`).
 - Thẻ luôn có dòng *Công ty* (kiểm dev lượt 3). `reason` khớp mã / tên, rồi khớp không dấu bỏ chữ *phiếu* (*phiếu nhập khác* ra
   *Nhập khác*); `note` của bước soạn nói rõ mới là đề xuất, chưa có phiếu, bấm *Lập phiếu nháp* để tạo.
 - Tìm kho ưu tiên kho vật lý (kiểm dev lượt 3): mã hoặc tên người dùng gõ trùng tên một ngăn mang cùng tên kho cha (dev: id 5

@@ -113,6 +113,24 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412 | Trợ lý AI: hai nút xác nhận còn bấm lại được, để đợt sau
+- status: dang-lam
+- date: 2026-12-24
+- pic: NSU209
+- tag: Trợ lý AI
+
+Rà gộp ngày 24/12 làm cho thẻ Lập phiếu nháp và Xác nhận vào sổ của Trợ lý web chỉ dùng được một lần. Khi rà các nút xác nhận còn lại thấy hai chỗ chưa có chốt này. Đợt này chưa sửa, ghi lại để đưa vào đợt sau.
+
+### TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412-1 | Thẻ lập bộ tài khoản: mã ký cũ có thể ghi đè vai trò người khác vừa đổi
+- status: dang-lam
+
+Rủi ro: thẻ đề xuất lập bộ tài khoản (`confirm-account-setup`) có mã ký sống 15 phút và bấm lại được. Trong 15 phút đó, nếu quản trị khác vừa gỡ hay đổi vai trò của tài khoản trên màn Người dùng, bấm lại thẻ cũ sẽ gán lại đúng các vai trò trong đề xuất, xóa mất thay đổi vừa làm mà không ai báo. Hướng sửa: dùng cùng cách thẻ phiếu kho, lấy dấu của mã ký, ghi một dòng nhật ký thao tác trong cùng giao dịch, bấm lại thì trả kết quả lần đầu kèm `already_done`; hoặc so trạng thái vai trò lúc đề xuất với lúc bấm như `propose_document_update` (khác thì 409).
+
+### TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412-2 | Cổng MCP và bot: confirm_draft chưa chặn gọi lại cùng bản nháp
+- status: dang-lam
+
+Rủi ro: kênh MCP (ChatGPT, Claude) và bot xác nhận bằng `confirm_draft` với chính bản nháp, không có mã ký. Model gọi lại hai lần, do mạng chập chờn hay do tự thử lại, sẽ ra hai phiếu Nháp giống nhau (phiếu kho, đề nghị thanh toán, các loại phiếu nháp khác). Chưa ghi sổ kho hay chuyển tiền vì phiếu mới ở trạng thái Nháp, nhưng người dùng phải tự xóa phiếu thừa. Hướng sửa: lấy dấu băm của (người dùng, kind, bản nháp đã chuẩn hóa), ghi dòng nhật ký `assistant_proposal` như thẻ web; cùng dấu trong một khoảng ngắn (ví dụ 15 phút) thì trả lại phiếu đã lập kèm `already_done`.
+
 ## KHO-AI-KIEM-LUOT3-A3-2412 | bao-CR-810 kho: Trợ lý hiểu đúng kho vật lý, phiếu xuất không hỏi công ty thừa, lỗi model có thử lại
 - status: xong
 - date: 2026-12-24
