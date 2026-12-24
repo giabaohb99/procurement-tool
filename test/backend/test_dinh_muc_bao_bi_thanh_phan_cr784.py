@@ -27,7 +27,8 @@ from so_gia_factory_cr784 import add_ledger, add_products, bom_codes_of, build_b
 
 BOMS = "/api/packaging-boms"
 D = Decimal
-MIGRATION = next((Path(__file__).resolve().parents[2] / "backend" / "migrations" / "versions").glob("bompart784_*.py"))
+BACKEND = next(p for p in (Path(__file__).resolve().parents[2] / "backend", Path("/app")) if (p / "app").exists())  # repo hoặc container (backend gắn ở /app)
+MIGRATION = next((BACKEND / "migrations" / "versions").glob("bompart784_*.py"))
 
 
 def _load_migration():

@@ -22,7 +22,8 @@ from app.modules.user.model import User
 from hdld_factory import client_as  # noqa: F401  (fixture)
 from so_gia_factory_cr784 import add_ledger, add_products, add_quote, build_bom
 
-MIGRATION = next((Path(__file__).resolve().parents[2] / "backend" / "migrations" / "versions").glob("matprice800_*.py"))
+BACKEND = next(p for p in (Path(__file__).resolve().parents[2] / "backend", Path("/app")) if (p / "app").exists())  # repo hoặc container (backend gắn ở /app)
+MIGRATION = next((BACKEND / "migrations" / "versions").glob("matprice800_*.py"))
 
 
 @pytest.fixture

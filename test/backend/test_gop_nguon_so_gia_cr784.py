@@ -33,7 +33,8 @@ from so_gia_factory_cr784 import add_ledger, add_products, column_values, ledger
 PO_LINE, HISTORY, MISA = (int(PriceSourceType.PO_LINE), int(PriceSourceType.PURCHASE_HISTORY), int(PriceSourceType.MISA))
 OPEN, FINAL = int(LedgerLineStage.OPEN), int(LedgerLineStage.FINAL)
 URL = "/api/packaging-cost/history"
-MIGRATION = next((Path(__file__).resolve().parents[2] / "backend" / "migrations" / "versions").glob("srcmerge784_*.py"))
+BACKEND = next(p for p in (Path(__file__).resolve().parents[2] / "backend", Path("/app")) if (p / "app").exists())  # repo hoặc container (backend gắn ở /app)
+MIGRATION = next((BACKEND / "migrations" / "versions").glob("srcmerge784_*.py"))
 
 
 def _legacy(db, n=2, code="CPT0075", on="2026-01-01", price=900):

@@ -41,7 +41,8 @@ EXPORT = {
 }
 SHARED = (f"{PC}/code-options", f"{PC}/fg-options")
 KEYS = tuple(READ)
-MIGRATION = next((Path(__file__).resolve().parents[2] / "backend" / "migrations" / "versions").glob("permsplit792_*.py"))
+BACKEND = next(p for p in (Path(__file__).resolve().parents[2] / "backend", Path("/app")) if (p / "app").exists())  # repo hoặc container (backend gắn ở /app)
+MIGRATION = next((BACKEND / "migrations" / "versions").glob("permsplit792_*.py"))
 
 
 @pytest.fixture

@@ -30,7 +30,8 @@ from so_gia_factory_cr784 import add_ledger, add_products, add_quote, build_bom
 
 MISA = int(PriceSourceType.MISA)
 BOMS = "/api/packaging-boms"
-MIGRATION = next((Path(__file__).resolve().parents[2] / "backend" / "migrations" / "versions").glob("bombatch784_*.py"))
+BACKEND = next(p for p in (Path(__file__).resolve().parents[2] / "backend", Path("/app")) if (p / "app").exists())  # repo hoặc container (backend gắn ở /app)
+MIGRATION = next((BACKEND / "migrations" / "versions").glob("bombatch784_*.py"))
 BOM_HEAD = ["Mã chai", "Mã nắp", "Mã HH", "Tên HH", "Tên pháp lý", "Quy cách", "x", "x", "Nhãn", "Nhãn thùng", "Thùng"]
 MISA_HEAD = ["Ngày hạch toán", "Mã nhà cung cấp", "Tên nhà cung cấp", "Tên kho", "Mã hàng", "Tên hàng", "ĐVT", "Số lượng",
              "Đơn giá", "Giá trị"]

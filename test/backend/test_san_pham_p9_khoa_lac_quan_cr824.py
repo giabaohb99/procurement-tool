@@ -136,9 +136,9 @@ def test_stale_message_prints_vietnam_time_not_utc():
 def test_stale_prefix_matches_frontend_constant():
     """Canh giữ khớp: giao diện nhận ra câu 409 bằng đầu câu; sửa một bên mà quên bên kia là hộp *Nháp đã bị sửa* chết im lặng."""
     here = Path(__file__).resolve()
-    candidates = [Path("/repo"), *here.parents]
-    ts = next((r / "frontend-v2/src/modules/production/utils/bom-stale-draft.ts" for r in candidates
-               if (r / "frontend-v2/src/modules/production/utils/bom-stale-draft.ts").exists()), None)
+    rel = "modules/production/utils/bom-stale-draft.ts"
+    paths = [Path("/app/fe-src") / rel, *(r / "frontend-v2/src" / rel for r in (Path("/repo"), *here.parents))]   # /app/fe-src: mount của container api
+    ts = next((p for p in paths if p.exists()), None)
     assert ts is not None, "không thấy bom-stale-draft.ts (mount /repo hoặc chạy từ cây mã đầy đủ)"
     match = re.search(r"STALE_DRAFT_PREFIX\s*=\s*'([^']+)'", ts.read_text(encoding="utf-8"))
     assert match and match.group(1) == STALE_MESSAGE_PREFIX

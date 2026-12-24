@@ -41,7 +41,7 @@ _MOUNT = Path("/app/fe-src")
 
 def _fe_src() -> Path | None:
     """Thư mục `frontend-v2/src`, hoặc None khi môi trường không nhìn thấy nó."""
-    if _MOUNT.is_dir():
+    if _MOUNT.is_dir() and any(_MOUNT.iterdir()):     # thư mục mount rỗng (docker tự tạo khi chạy compose khác) coi như không có
         return _MOUNT
     for parent in Path(__file__).resolve().parents:
         candidate = parent / "frontend-v2" / "src"

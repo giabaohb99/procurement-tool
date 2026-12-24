@@ -31,8 +31,8 @@ from hdld_factory import client_as  # noqa: F401  (fixture)
 from so_gia_factory_cr784 import add_ledger, add_products, read_report_sheet
 
 MISA = int(PriceSourceType.MISA)
-ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = next((ROOT / "backend" / "migrations" / "versions").glob("cleanup784_*.py"))
+BACKEND = next(p for p in (Path(__file__).resolve().parents[2] / "backend", Path("/app")) if (p / "app").exists())  # repo hoặc container (backend gắn ở /app)
+MIGRATION = next((BACKEND / "migrations" / "versions").glob("cleanup784_*.py"))
 URL = "/api/packaging-cost/history"
 SRC = {"vtbb": {"NAP0056": ["Nắp 56", "Nắp", "Cái"]},
        "mua": [[1, "2025-09-20", "CÔNG TY A - VTBB", "NAP0056", 1000, 623, "NCC0019", "KHO1", None],
@@ -119,12 +119,14 @@ def test_synced_at_khong_con_mac_dinh_phia_python_chi_con_server_default():
 
 def test_khong_con_noi_nao_gan_synced_at_bang_gio_python():
     offenders = []
-    for path in (ROOT / "backend").rglob("*.py"):
-        if "migrations" in path.parts:
+    for path in BACKEND.rglob("*.py"):
+        if {"migrations", "test"} & set(path.relative_to(BACKEND).parts):   # container gắn test/ dưới /app
+            continue
+        if path.relative_to(BACKEND).as_posix() == "app/modules/vpn/inbound_service.py":   # synced_at của bảng đồng bộ webvpn, không phải sổ giá
             continue
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if re.search(r"synced_at\s*=\s*datetime\.|synced_at.*utcnow", line):
-                offenders.append(f"{path.relative_to(ROOT)}:{n}")
+                offenders.append(f"{path.relative_to(BACKEND)}:{n}")
     assert offenders == []
 
 
@@ -210,7 +212,7 @@ def test_gay_chan_het_hieu_luc_sau_purge_va_module_6_ghi_tiep_khong_dung_id_html
 
 
 def test_script_html_in_loi_tieng_viet_va_thoat_ma_2_khi_bi_chan():
-    text_ = (ROOT / "backend" / "scripts" / "import_misa_price_ledger.py").read_text(encoding="utf-8")
+    text_ = (BACKEND / "scripts" / "import_misa_price_ledger.py").read_text(encoding="utf-8")
     assert "except MisaSourceError" in text_ and "return 2" in text_ and "module 6" in text_
 
 
@@ -329,11 +331,11 @@ def test_migration_noi_tiep_quotesrc784_nam_trong_chuoi_mot_dau_va_nguon_misa_kh
     from alembic.script import ScriptDirectory
 
     cfg = Config()
-    cfg.set_main_option("script_location", str(ROOT / "backend" / "migrations"))
+    cfg.set_main_option("script_location", str(BACKEND / "migrations"))
     script = ScriptDirectory.from_config(cfg)
     assert len(script.get_heads()) == 1                                    # chuỗi một đầu (các phase sau nối tiếp cleanup784)
     assert "cleanup784" in {r.revision for r in script.walk_revisions()}
 
 
 def test_func_now_dung_trong_model_va_khong_con_import_thua():
-    assert func.now() is not None and "datetime.utcnow" not in (ROOT / "backend/app/modules/product_price/model.py").read_text(encoding="utf-8")
+    assert func.now() is not None and "datetime.utcnow" not in (BACKEND / "app/modules/product_price/model.py").read_text(encoding="utf-8")

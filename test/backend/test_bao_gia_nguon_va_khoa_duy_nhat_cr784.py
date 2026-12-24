@@ -34,8 +34,8 @@ from so_gia_factory_cr784 import add_products, add_quote
 QUOTES = "/api/product-price-quotes"
 MANUAL, EXCEL = int(QuoteSourceType.MANUAL), int(QuoteSourceType.EXCEL_IMPORT)
 HEAD = ["Mã VTBB", "Đơn giá", "Ngày hiệu lực", "Mã NCC", "VAT (%)", "Ghi chú"]
-ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = next((ROOT / "backend" / "migrations" / "versions").glob("quotesrc784_*.py"))
+BACKEND = next(p for p in (Path(__file__).resolve().parents[2] / "backend", Path("/app")) if (p / "app").exists())  # repo hoặc container (backend gắn ở /app)
+MIGRATION = next((BACKEND / "migrations" / "versions").glob("quotesrc784_*.py"))
 
 
 @pytest.fixture
@@ -199,11 +199,11 @@ def test_cot_nguon_not_null_khong_co_mac_dinh_o_csdl(db):
 def test_moi_cho_dung_product_price_quote_ngoai_crud_deu_truyen_nguon():
     """Đường ghi mới sau này quên nguồn thì bài này đỏ: mỗi `ProductPriceQuote(` trong mã ứng dụng phải kèm `source_type=`."""
     offenders = []
-    for path in (ROOT / "backend" / "app").rglob("*.py"):
+    for path in (BACKEND / "app").rglob("*.py"):
         text = path.read_text(encoding="utf-8")
         for m in re.finditer(r"(?<!class )\bProductPriceQuote\(", text):
             if "source_type=" not in text[m.start():m.start() + 300]:
-                offenders.append(f"{path.relative_to(ROOT)}:{text.count(chr(10), 0, m.start()) + 1}")
+                offenders.append(f"{path.relative_to(BACKEND)}:{text.count(chr(10), 0, m.start()) + 1}")
     assert offenders == []
 
 
@@ -348,7 +348,7 @@ def test_chuoi_migration_van_mot_dau_va_quotesrc784_noi_sau_srcmerge784():
     from alembic.script import ScriptDirectory
 
     cfg = Config()
-    cfg.set_main_option("script_location", str(ROOT / "backend" / "migrations"))
+    cfg.set_main_option("script_location", str(BACKEND / "migrations"))
     script = ScriptDirectory.from_config(cfg)
     assert len(script.get_heads()) == 1, script.get_heads()
     assert script.get_revision("quotesrc784").down_revision == "srcmerge784"

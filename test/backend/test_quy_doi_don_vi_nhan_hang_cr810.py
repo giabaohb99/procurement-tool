@@ -458,7 +458,8 @@ def test_script_do_du_lieu_chi_doc(env):
 
     from app.core.audit import record
 
-    path = Path(__file__).resolve().parents[2] / "backend/scripts/list_receipts_in_ship_unit.py"
+    backend = next(p for p in (Path(__file__).resolve().parents[2] / "backend", Path("/app")) if (p / "app").exists())   # repo hoặc container
+    path = backend / "scripts/list_receipts_in_ship_unit.py"
     spec = importlib.util.spec_from_file_location("list_receipts_in_ship_unit", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

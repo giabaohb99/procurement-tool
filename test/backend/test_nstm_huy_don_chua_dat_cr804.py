@@ -15,7 +15,8 @@ import sqlalchemy as sa
 from app.modules.purchase_order.model import POItem, PurchaseOrder
 from hdld_factory import client_as  # noqa: F401  (fixture)
 
-MIGRATION = next((Path(__file__).resolve().parents[2] / "backend" / "migrations" / "versions").glob("stfcancel804_*.py"))
+BACKEND = next(p for p in (Path(__file__).resolve().parents[2] / "backend", Path("/app")) if (p / "app").exists())  # repo hoặc container (backend gắn ở /app)
+MIGRATION = next((BACKEND / "migrations" / "versions").glob("stfcancel804_*.py"))
 REASON = {"reason": "Nhà cung cấp hết hàng"}
 
 

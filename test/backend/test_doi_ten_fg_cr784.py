@@ -13,7 +13,8 @@ from alembic.operations import Operations
 
 from app.modules.packaging_cost.model import PackagingBom
 
-MIGRATION = next((Path(__file__).resolve().parents[2] / "backend" / "migrations" / "versions").glob("fgname784_*.py"))
+BACKEND = next(p for p in (Path(__file__).resolve().parents[2] / "backend", Path("/app")) if (p / "app").exists())  # repo hoặc container (backend gắn ở /app)
+MIGRATION = next((BACKEND / "migrations" / "versions").glob("fgname784_*.py"))
 
 
 def _load_migration():

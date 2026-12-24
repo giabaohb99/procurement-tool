@@ -19,7 +19,8 @@ from app.modules.purchase_request.service import copy_pr, create_pr, items_of, u
 from app.modules.purchase_request.serializer import _out
 from app.modules.purchase_request.warehouse_ref import WarehouseCatalog, sync_line_warehouse
 
-MIGRATION = Path(__file__).resolve().parents[2] / "backend" / "migrations" / "versions" / "prwh759a_ycmh_dong_luu_ma_kho.py"
+BACKEND = next(p for p in (Path(__file__).resolve().parents[2] / "backend", Path("/app")) if (p / "app").exists())  # repo hoặc container (backend gắn ở /app)
+MIGRATION = BACKEND / "migrations" / "versions" / "prwh759a_ycmh_dong_luu_ma_kho.py"
 
 
 def _kho(db):
