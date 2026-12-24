@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { PermissionGate } from '@/core/authorization/permission-gate'
 import { usePermission } from '@/core/authorization/use-permission'
@@ -108,6 +109,8 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
   const activeTab = resolveTabKey(tabParam, visibleTabs)
   //  Chặn bấm trùng trong cùng một nhịp — xem `useSingleFlight`.
   const once = useSingleFlight()
+  //  Người dùng vừa bấm *Tạo và thêm tiếp* hay nút tạo thường; đặt ngay lúc bấm, đọc khi gửi.
+  const createsAnother = useRef(false)
   const saveMutation = useCrudSave<T>(config.apiPath, config.title, config.alsoInvalidate)
   const deleteMutation = useCrudDelete(config.apiPath, config.title, config.alsoInvalidate)
 
@@ -130,7 +133,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
     //  TRƯỚC khi có form nên chưa có gì để `watch`. Đúng thứ cần — giá trị khởi
     //  tạo phải khớp bản ghi vừa tải. Ô mọc thêm về sau (người dùng đổi loại hồ
     //  sơ) tự đăng ký lúc `CrudFormFields` dựng chúng ra.
-    defaultValues: buildFormDefaults(resolveFormFields(config.formFields, item ?? {}), item),
+    defaultValues: buildFormDefaults(resolveFormFields(config.formFields, item ?? {}), item ?? config.createDefaults),
   })
 
   // Bản ghi về sau khi gọi API (hoặc sau khi lưu) thì nạp lại vào form.
@@ -187,19 +190,49 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
       const fields = resolveFormFields(config.formFields, values)
       const payload = toApiPayload(fields, values)
       const finalPayload = config.buildPayload ? config.buildPayload(payload, item) : payload
+      const instead = isCreate ? config.createInstead?.(finalPayload, values) : null
+      if (instead) {
+        if (!(await instead)) return
+        if (createsAnother.current && config.onCreateAnother) config.onCreateAnother(values)
+        else navigate(listUrl, { replace: true })
+        return
+      }
       //  bao-CR-810: hỏi lại trước khi tạo (nằm trong `once` nên bấm đúp lúc hộp đang mở không sinh lệnh thứ hai).
       if (isCreate && config.confirmBeforeCreate && !(await config.confirmBeforeCreate(finalPayload))) return
+      let linked: Awaited<ReturnType<NonNullable<typeof config.saveLinked>>> | null = null
+      if (item && config.saveLinked) {
+        try {
+          linked = await config.saveLinked({ id: item[idKey] as string | number, values, queryClient })
+        } catch {
+          //  Câu lỗi đã hiện ở thông báo chung; dừng ở đây để không ghi bản ghi chính khi phần riêng hỏng.
+          return
+        }
+      }
       const saved = await saveMutation.mutateAsync({
         id: item ? (item[idKey] as string | number) : undefined,
         values: finalPayload,
       })
+
+      //  Chỉ đổi phần lưu riêng thì bản ghi nạp lại y nguyên, `useEffect` không `reset`: tự đặt lại để biểu mẫu hết trạng thái đang sửa.
+      if (linked) reset({ ...values, ...linked })
 
       //  Tạo xong thì đi tiếp sang chính bản ghi vừa tạo, KHÔNG ở lại form rỗng:
       //  đứng yên thì bấm Lưu lần nữa là tạo thêm một bản trùng. `replace` để nút
       //  Lùi đưa về danh sách chứ không quay lại form đã gửi.
       if (isCreate) {
         const newId = (saved as CrudRecord | undefined)?.[idKey] as string | number | undefined
+        if (newId && config.saveLinked) {
+          try {
+            await config.saveLinked({ id: newId, values, queryClient })
+          } catch {
+            toast.warning(`Đã tạo ${config.unitLabel} nhưng một phần thông tin chưa lưu được. Hãy nhập lại ở trang chi tiết.`)
+          }
+        }
         await config.afterCreate?.(newId)
+        if (createsAnother.current && config.onCreateAnother) {
+          config.onCreateAnother(values)
+          return
+        }
         navigate(newId && config.detailRoute ? config.detailRoute(newId) : listUrl, {
           replace: true,
         })
@@ -234,8 +267,20 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
   const actionButtons = (
     <>
       {item && config.renderDetailActions?.(item, { formDirty: isDirty })}
+      {canSave && isCreate && config.onCreateAnother && (
+        //  `type="button"` có chủ ý: nút submit đứng trước sẽ ăn phím Enter trong ô, mà Enter phải là nút tạo thường.
+        <Button type="button" variant="outline" disabled={isSubmitting || saveMutation.isPending}
+          onClick={() => {
+            createsAnother.current = true
+            const target = document.getElementById('crud-detail-form')
+            if (target instanceof HTMLFormElement) target.requestSubmit()
+          }}>
+          Tạo và thêm tiếp
+        </Button>
+      )}
       {canSave && (
-        <Button type="submit" form="crud-detail-form" disabled={isSubmitting || saveMutation.isPending}>
+        <Button type="submit" form="crud-detail-form" disabled={isSubmitting || saveMutation.isPending}
+          onClick={() => { createsAnother.current = false }}>
           {isSubmitting || saveMutation.isPending ? <Loader2 className="animate-spin" /> : <Save />}
           {isCreate ? `Tạo ${config.unitLabel}` : 'Lưu'}
         </Button>
@@ -290,6 +335,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
             watch={watch}
             sectionHints={config.formSections}
             divided={config.divideFormSections}
+            collapsed={config.collapsedSections}
             //  `readonlyOnEdit` chỉ khóa lúc SỬA — ô "Mã loại nghỉ" phải nhập
             //  được đúng một lần, chính là lần tạo này.
             isReadonly={(field) => !canSave || (!isCreate && Boolean(field.readonlyOnEdit))}
@@ -360,7 +406,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         backLabel={`Danh sách ${config.unitLabel}`}
         title={item ? (cardTitle as string) : `Thêm ${config.unitLabel}`}
         chips={chips}
-        chipsSuffix={item ? config.chipsSuffix?.(item) : undefined}
+        chipsSuffix={item ? config.chipsSuffix?.(item, { formDirty: isDirty }) : undefined}
         actions={actionButtons}
         tabs={[
           { key: TAB_INFO, label: 'Thông tin', content: flatInfo },
@@ -407,7 +453,11 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
           <Link to={listUrl}>
             <ArrowLeft />
             <span className="truncate">
-              Danh sách<span className="max-sm:sr-only"> {config.unitLabel}</span>
+              {config.backLabel ?? (
+                <>
+                  Danh sách<span className="max-sm:sr-only"> {config.unitLabel}</span>
+                </>
+              )}
             </span>
           </Link>
         </Button>
@@ -436,7 +486,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
              / trạng thái của MỘT bản ghi, để rỗng chỉ còn một cái khung. */}
         {item ? (
           !config.hideIdentityCard && (
-            <RecordIdentityCard title={cardTitle as string} chips={chips} chipsSuffix={config.chipsSuffix?.(item)} />
+            <RecordIdentityCard title={cardTitle as string} chips={chips} chipsSuffix={config.chipsSuffix?.(item, { formDirty: isDirty })} />
           )
         ) : (
           <PageHeader
@@ -462,7 +512,12 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
                  trôi ngang. `ScrollableTabsList` cũng lo việc kéo tab đang mở
                  vào tầm nhìn — thiếu nhịp đó thì link sâu `?tab=…` mở ra một
                  dải không tab nào sáng lên. */}
-            <ScrollableTabsList value={activeTab} className="mb-2 max-md:mb-0">
+            <ScrollableTabsList
+              value={activeTab}
+              className="mb-2 max-md:mb-0"
+              //  duoc-CR-883: chín tab trở lên thì ở laptop thu đệm từng tab, không thì tab cuối bị cắt ở mép phải màn 13 inch.
+              listClassName={visibleTabs.length >= 8 ? 'md:max-[1400px]:[&_[data-slot=tabs-trigger]]:px-2' : undefined}
+            >
               <TabsTrigger value={TAB_INFO} className={TAB_TRIGGER_UNDERLINE}>
                 Thông tin
               </TabsTrigger>

@@ -155,6 +155,7 @@ EXPORT_ADAPTERS: dict[str, dict] = {
             Col("hh_code", "Mã HH", width=14),
             Col("hh_name", "Tên HH", width=24),
             Col("specs", "Thông số kỹ thuật", width=28),
+            Col("barcode", "Mã vạch", width=18),
             Col("is_active", "Hoạt động", kind="bool", width=12),
         ],
     },

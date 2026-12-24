@@ -1,14 +1,14 @@
-"""Nạp bộ dữ liệu ban đầu của tính chất (duoc-CR-811): `ensure_standard_attributes(db)`.
+"""Nạp bộ dữ liệu ban đầu của thuộc tính (duoc-CR-811): `ensure_standard_attributes(db)`.
 
 ⚠️ `start.prod.sh` chạy `seed_prod` MỖI LẦN deploy với `set -e`, nên hàm này TUYỆT ĐỐI không ném lỗi ra ngoài: nếu ném, container `api`
 chết lặp và phải sửa tay trên prod. Vì vậy:
-  * mỗi tính chất, mỗi phân loại nằm trong MỘT savepoint riêng; bắt `SQLAlchemyError` và `HTTPException`, thất bại chỉ log;
-  * trước khi chèn kiểm cả ba khóa: `code`, `name_key` (tính chất) và `(attribute_id, label_key)` (lựa chọn). Trùng khóa TÊN mà khác `code`
+  * mỗi thuộc tính, mỗi phân loại nằm trong MỘT savepoint riêng; bắt `SQLAlchemyError` và `HTTPException`, thất bại chỉ log;
+  * trước khi chèn kiểm cả ba khóa: `code`, `name_key` (thuộc tính) và `(attribute_id, label_key)` (lựa chọn). Trùng khóa TÊN mà khác `code`
     (người dùng đã đổi tên `mau` thành *Màu sắc*) thì bỏ qua và log, không chèn;
   * toàn hàm bọc `try`, lỗi còn lại chỉ log và trả kết quả đang có;
   * chạy MỘT LẦN cho mỗi phiên bản bộ dữ liệu (`SEED_VERSION`, đánh dấu ở `tab_setting`): lựa chọn đã xóa, bộ ô người dùng đã bỏ, phân loại
-    mới tạo trùng tên họ không bị nạp lại mỗi lần deploy. Thiếu đơn vị gốc (ML / Gram / mm) thì CHỈ bỏ qua các tính chất số cần đơn vị đó (log cảnh báo), phần còn lại nạp và vẫn đánh dấu
-    phiên bản: không bao giờ chạy lại cả bộ để rồi nạp lại thứ người dùng đã bỏ (rà mã N3). Tính chất người dùng tự tạo trùng `code`
+    mới tạo trùng tên họ không bị nạp lại mỗi lần deploy. Thiếu đơn vị gốc (ML / Gram / mm) thì CHỈ bỏ qua các thuộc tính số cần đơn vị đó (log cảnh báo), phần còn lại nạp và vẫn đánh dấu
+    phiên bản: không bao giờ chạy lại cả bộ để rồi nạp lại thứ người dùng đã bỏ (rà mã N3). Thuộc tính người dùng tự tạo trùng `code`
     (`is_system` = false) không bị coi là của hệ thống: bỏ qua và log.
 Bộ ô chỉ gán cho phân loại khớp họ tên (`FAMILY_ATTRIBUTE_CODES`) và CHƯA có bộ ô nào lúc nạp.
 """
@@ -57,25 +57,25 @@ def _mark_version(db: Session) -> None:
 
 
 def _seed_one(db: Session, seed: SeedAttribute, order: int, result: dict) -> None:
-    """Nạp một tính chất cùng lựa chọn, cộng số đếm vào `result`. Nơi gọi truyền một `result` tạm và chỉ gộp vào kết quả thật khi
+    """Nạp một thuộc tính cùng lựa chọn, cộng số đếm vào `result`. Nơi gọi truyền một `result` tạm và chỉ gộp vào kết quả thật khi
     savepoint không lỗi."""
     attr = db.query(Attribute).filter(Attribute.code == seed.code).first()
     if attr is not None and (not attr.is_system or attr.data_type != seed.data_type):
-        log.warning("Bỏ tính chất %s: mã đã có ở một tính chất không phải của hệ thống (hoặc khác kiểu)", seed.code)
+        log.warning("Bỏ thuộc tính %s: mã đã có ở một thuộc tính không phải của hệ thống (hoặc khác kiểu)", seed.code)
         result["skipped"] += 1
         return
     if attr is None:
         key = normalize_name_key(seed.name)
         clash = db.query(Attribute.code).filter(Attribute.name_key == key).first()
         if clash is not None:
-            log.warning("Bỏ tính chất %s: tên \"%s\" đã có ở tính chất mã %s", seed.code, seed.name, clash[0])
+            log.warning("Bỏ thuộc tính %s: tên \"%s\" đã có ở thuộc tính mã %s", seed.code, seed.name, clash[0])
             result["skipped"] += 1
             return
         unit_id = None
         if seed.unit_name:
             unit = db.query(Unit).filter(Unit.name == seed.unit_name, Unit.is_base.is_(True)).first()
             if unit is None or int(unit.category or 0) not in PHYSICAL_UNIT_CATEGORIES:
-                log.warning("Bỏ tính chất %s: chưa có đơn vị gốc \"%s\"", seed.code, seed.unit_name)
+                log.warning("Bỏ thuộc tính %s: chưa có đơn vị gốc \"%s\"", seed.code, seed.unit_name)
                 result["skipped"] += 1
                 return
             unit_id = unit.id
@@ -123,7 +123,7 @@ def _link_groups(db: Session, result: dict) -> None:
 
 
 def ensure_standard_attributes(db: Session) -> dict:
-    """Nạp 15 tính chất hệ thống, 31 lựa chọn, bộ ô theo họ phân loại. Trả `{attributes, options, group_links, skipped}`. KHÔNG ném lỗi."""
+    """Nạp 15 thuộc tính hệ thống, 31 lựa chọn, bộ ô theo họ phân loại. Trả `{attributes, options, group_links, skipped}`. KHÔNG ném lỗi."""
     result = {"attributes": 0, "options": 0, "group_links": 0, "skipped": 0}
     try:
         if _seed_version(db) >= SEED_VERSION:
@@ -136,7 +136,7 @@ def ensure_standard_attributes(db: Session) -> dict:
                 for key, n in part.items():
                     result[key] += n
             except _RECOVERABLE:
-                log.exception("Bỏ tính chất %s", seed.code)
+                log.exception("Bỏ thuộc tính %s", seed.code)
                 result["skipped"] += 1
         _link_groups(db, result)
         _mark_version(db)
@@ -146,5 +146,5 @@ def ensure_standard_attributes(db: Session) -> dict:
         try:
             db.rollback()
         except Exception:  # noqa: BLE001
-            log.exception("rollback sau lỗi seed tính chất cũng lỗi")
+            log.exception("rollback sau lỗi seed thuộc tính cũng lỗi")
     return result

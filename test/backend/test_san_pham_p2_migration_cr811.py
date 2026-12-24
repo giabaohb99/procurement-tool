@@ -21,9 +21,9 @@ TABLES = ("tab_attribute", "tab_attribute_option", "tab_attribute_value", "tab_i
 MODELS = (Attribute, AttributeOption, AttributeValue, ItemGroupAttribute)
 
 
-def _load():
-    path = next(MIGRATIONS.glob("sanpham811_*.py"))
-    spec = importlib.util.spec_from_file_location("sanpham811_under_test", path)
+def _load(name="sanpham811"):
+    path = next(MIGRATIONS.glob(f"{name}_*.py"))
+    spec = importlib.util.spec_from_file_location(f"{name}_under_test", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -55,8 +55,10 @@ def test_revision_chain_points_at_p1():
 
 
 def test_upgrade_creates_four_tables_matching_the_models(conn):
-    mod = _load()
+    mod, later = _load(), _load("grpreq888")                                      # duoc-CR-888 thêm cột `is_required`
     _run(conn, mod.upgrade)
+    _run(conn, later.upgrade)
+    _run(conn, later.upgrade)                                                     # chạy lại: không lỗi
     assert set(TABLES) <= _tables(conn)
     insp = sa.inspect(conn)
     for model in MODELS:

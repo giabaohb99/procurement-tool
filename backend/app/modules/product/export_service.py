@@ -17,7 +17,7 @@ from .schema import ProductOut
 
 BASE_COLUMNS = [
     Col("code", "Mã", width=18), Col("name", "Tên", width=32), Col("item_role_label", "Loại mã", width=16),
-    Col("item_group", "Phân loại", width=16), Col("unit", "ĐVT", width=10), Col("brand_name", "Thương hiệu", width=16),
+    Col("item_group", "Phân loại", width=16), Col("unit", "ĐVT", width=10), Col("barcode", "Mã vạch", width=18), Col("brand_name", "Thương hiệu", width=16),
     Col("legal_name", "Tên pháp lý", width=28), Col("hh_code", "Mã HH", width=14), Col("hh_name", "Tên HH", width=24),
     Col("biz_status_label", "Trạng thái sử dụng", width=18), Col("design_status_label", "Trạng thái thiết kế", width=18),
     Col("legal_status_label", "Trạng thái pháp lý (nhãn tay)", width=22), Col("has_active_bom", "Có định mức", kind="bool", width=12),

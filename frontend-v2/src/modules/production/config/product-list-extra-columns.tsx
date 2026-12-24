@@ -14,8 +14,8 @@ import type { Product } from '../types/product'
 export const PRODUCT_LIST_EXTRA_COLUMNS: DataTableColumn<Product>[] = [
   {
     key: 'has_active_bom',
-    header: 'Có định mức',
-    width: 110,
+    header: 'Định mức',
+    width: 90,
     align: 'center',
     cell: (p) =>
       p.has_active_bom ? (
@@ -27,10 +27,11 @@ export const PRODUCT_LIST_EXTRA_COLUMNS: DataTableColumn<Product>[] = [
   {
     key: 'legal_display',
     header: 'Pháp lý',
-    width: 150,
+    width: 132,
+    wrap: true,
     cell: (p) =>
       p.legal_display_label ? (
-        <ProductLegalBadge display={p.legal_display} label={p.legal_display_label} />
+        <ProductLegalBadge display={p.legal_display} label={p.legal_display_label} wrap />
       ) : (
         <span className="text-muted-foreground">—</span>
       ),

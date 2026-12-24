@@ -63,9 +63,20 @@ describe('ProductLegalTab', () => {
   it('shows the two labels under separate names, the warning sentence, and which record does not apply', async () => {
     renderTab()
     expect(await screen.findByText(/Giấy Ủy quyền UQ-1 sắp hết hạn/)).toBeInTheDocument()
-    expect(screen.getByText('Tình trạng giấy tờ (máy tính):')).toBeInTheDocument()
-    expect(screen.getByText('Trạng thái pháp lý (người phụ trách đặt):')).toBeInTheDocument()
-    expect(screen.getByText(/Không áp dụng cho mã này \(loại bởi nơi gia công\)/)).toBeInTheDocument()
+    expect(screen.getByText('Tình trạng giấy tờ')).toBeInTheDocument()
+    expect(screen.getByText('Trạng thái pháp lý')).toBeInTheDocument()
+    expect(screen.getByText('Phạm vi của hồ sơ không có nơi gia công đang xét')).toBeInTheDocument()
+  })
+
+  it('says what to do when the name has records but none applies, instead of the raw server sentence', async () => {
+    state.check.mockResolvedValue({
+      '7': { product_id: 7, display: 8, label: 'Chưa có hồ sơ áp dụng', warning: 'Chưa có hồ sơ pháp lý nào áp dụng cho mã này (loại bởi: mã)',
+        records: [{ id: 10, record_no: 1, biz_status: 1, state: 0, state_label: '', applies: false, excluded_by: ['product'], documents: [] }] },
+    })
+    renderTab()
+    expect(await screen.findByText(/Mở hồ sơ để sửa phạm vi áp dụng/)).toBeInTheDocument()
+    expect(screen.queryByText(/loại bởi/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Hồ sơ số 1/ }).getAttribute('href')).toMatch(/#record-10$/)
   })
 
   it('without legal_name.write there is no attach, change, unlink or status button', async () => {

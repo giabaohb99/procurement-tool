@@ -200,7 +200,7 @@ def test_suggestion_by_item_group_skips_codes_used_elsewhere(db, world, client_a
     add_product(db, "NAP0190", item_group="Khác", item_role=1)     # mã ở phân loại khác vẫn phải nhảy qua
     c = _client(world, client_as)
     data = c.get("/api/products/code-suggestion", params={"item_group": "Nắp Hdpe"}).json()["data"]
-    assert data == {"code": "NAP0191", "prefix": "NAP", "basis": "item_group"}
+    assert data == {"code": "NAP0191", "codes": ["NAP0191"], "prefix": "NAP", "basis": "item_group"}
 
 
 def test_suggestion_by_role_and_empty_cases(db, world, client_as):  # noqa: F811
@@ -208,8 +208,8 @@ def test_suggestion_by_role_and_empty_cases(db, world, client_as):  # noqa: F811
         add_product(db, code, item_role=4)
     c = _client(world, client_as)
     by_role = c.get("/api/products/code-suggestion", params={"item_role": 4}).json()["data"]
-    assert by_role == {"code": "TP04", "prefix": "TP", "basis": "item_role"}
-    empty = {"code": None, "prefix": None, "basis": None}
+    assert by_role == {"code": "TP04", "codes": ["TP04"], "prefix": "TP", "basis": "item_role"}
+    empty = {"code": None, "codes": [], "prefix": None, "basis": None}
     assert c.get("/api/products/code-suggestion").json()["data"] == empty
     assert c.get("/api/products/code-suggestion", params={"item_role": 0}).json()["data"] == empty
     assert c.get("/api/products/code-suggestion", params={"item_group": "Chưa có ai"}).json()["data"] == empty

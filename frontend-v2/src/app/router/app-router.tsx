@@ -166,6 +166,15 @@ export const router = createBrowserRouter([
             errorElement: <RouteErrorPage />,
           },
           {
+            //  duoc-CR-889: tem QR / mã vạch của sản phẩm.
+            path: appRoutes.production.productLabelPrint,
+            lazy: guardedPrintLazy(appRoutes.production.productLabelPrint, async () => {
+              const { ProductLabelPrintPage } = await import('@/modules/production/pages/product-label-print-page')
+              return ProductLabelPrintPage
+            }),
+            errorElement: <RouteErrorPage />,
+          },
+          {
             path: appRoutes.finance.paymentRequestPrint(':id'),
             lazy: guardedPrintLazy(appRoutes.finance.paymentRequestPrint(':id'), async () => {
               const { PaymentRequestPrintPage } = await import('@/modules/finance/pages/payment-request-print-page')

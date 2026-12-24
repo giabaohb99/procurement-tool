@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardCheck, Factory, FileText, Layers, LayoutDashboard, MapPinCheck, Package, Ruler, Scale, Users } from 'lucide-react'
+import { CalendarClock, ClipboardCheck, Factory, FileText, Layers, LayoutDashboard, MapPinCheck, Package, Ruler, Scale, SlidersHorizontal, Users } from 'lucide-react'
 
 import { Navigate } from 'react-router-dom'
 
@@ -91,6 +91,14 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.itemGroups,
       icon: Layers,
       entity: 'item_group',
+      group: 'Danh mục',
+    },
+    {
+      //  duoc-CR-886: mục này là cái GÁC `/production/attributes` và `/:id`. Sửa từ điển cần thêm `product.approve` (gác ở từng nút).
+      label: 'Thuộc tính sản phẩm',
+      path: appRoutes.production.attributes,
+      icon: SlidersHorizontal,
+      entity: 'product',
       group: 'Danh mục',
     },
     {
@@ -224,6 +232,30 @@ export const productionModule: ErpModule = {
       path: `${appRoutes.production.itemGroups}/:id`,
       lazy: async () => ({
         Component: (await import('./pages/item-group-detail-page')).ItemGroupDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.production.attributes,
+      lazy: async () => ({
+        Component: (await import('./pages/attribute-list-page')).AttributeListPage,
+      }),
+    },
+    {
+      path: appRoutes.production.attributeTemplateNew,
+      lazy: async () => ({
+        Component: (await import('./pages/attribute-template-page')).AttributeTemplatePage,
+      }),
+    },
+    {
+      path: `${appRoutes.production.attributes}/templates/:id`,
+      lazy: async () => ({
+        Component: (await import('./pages/attribute-template-page')).AttributeTemplatePage,
+      }),
+    },
+    {
+      path: `${appRoutes.production.attributes}/:id`,
+      lazy: async () => ({
+        Component: (await import('./pages/attribute-detail-page')).AttributeDetailPage,
       }),
     },
     {

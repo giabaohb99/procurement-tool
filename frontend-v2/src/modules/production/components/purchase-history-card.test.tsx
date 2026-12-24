@@ -38,7 +38,7 @@ describe('PurchaseHistoryCard', () => {
 
   it('dữ liệu cũ không có đơn thì hiện nhãn thay cho liên kết, thiếu công ty và ngày thì bỏ dòng', () => {
     renderCard({ ...base, po_id: 0, order_date: '', company_name: '' })
-    expect(screen.getByText('Dữ liệu cũ')).toBeInTheDocument()
+    expect(screen.getByText('Nhập từ Excel')).toBeInTheDocument()
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.queryByText('DEGO Holding')).toBeNull()
   })

@@ -60,12 +60,13 @@ def pick_next_code(codes: Iterable[str], taken: set[str]) -> str | None:
     return None
 
 
-def suggest_product_code(db: Session, item_group: str = "", item_role: int | None = None) -> dict:
-    """Gợi ý mã kế tiếp: theo phân loại (chữ) nếu có, không thì theo loại mã 1 đến 5. Trả `{code, prefix, basis}`.
+def suggest_product_code(db: Session, item_group: str = "", item_role: int | None = None, count: int = 1) -> dict:
+    """Gợi ý mã kế tiếp: theo phân loại (chữ) nếu có, không thì theo loại mã 1 đến 5. Trả `{code, codes, prefix, basis}`;
+    `codes` là `count` mã liền nhau còn trống (duoc-CR-888, tạo nhiều mã một lượt), `code` là mã đầu.
 
     `basis` là `item_group` / `item_role` / None. Mã gợi ý chưa giữ chỗ: hai người cùng mở thì người lưu sau bị báo trùng.
     """
-    empty = {"code": None, "prefix": None, "basis": None}
+    empty = {"code": None, "codes": [], "prefix": None, "basis": None}
     group = (item_group or "").strip()
     if group:
         scope, basis = Product.item_group == group, "item_group"
@@ -80,5 +81,7 @@ def suggest_product_code(db: Session, item_group: str = "", item_role: int | Non
         return empty
     prefix = _PREFIX_NUMBER_RE.fullmatch(first).group(1)
     taken = {(code or "").upper() for (code,) in db.query(Product.code).filter(Product.code.like(f"{prefix}%")).all()}
-    code = pick_next_code(codes, taken)
-    return {"code": code, "prefix": prefix, "basis": basis} if code else empty
+    picked: list[str] = []
+    while len(picked) < count and (code := pick_next_code([*codes, *picked], taken)):
+        picked.append(code)
+    return {"code": picked[0], "codes": picked, "prefix": prefix, "basis": basis} if picked else empty

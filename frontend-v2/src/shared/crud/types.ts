@@ -223,6 +223,13 @@ export interface CrudConfig<T> {
   apiPath: string
   /** Khóa lưu cấu hình bảng trong localStorage (vd 'inventory.warehouses'). */
   storageKey: string
+  /**
+   * Ô lọc nhanh ở khổ rộng co theo chữ và chưa lọc thì chỉ ghi tên ô (*Loại mã* thay vì *Tất cả loại mã*), để màn có nhiều
+   * ô lọc vẫn gọn một hàng ở laptop 13 inch (duoc-CR-882). Khổ điện thoại không đổi.
+   */
+  compactQuickFilters?: boolean
+  /** Truyền `false` để bỏ cột *ID* tự thêm ở bìa trái bảng (xem `idColumn` của `DataTable`). */
+  idColumn?: boolean
   /** Trường định danh duy nhất (mặc định 'id'). */
   idKey?: keyof T
   /** Trường tìm kiếm nhanh trên thanh công cụ (mặc định 'name', hoặc 'q'). */
@@ -310,10 +317,14 @@ export interface CrudConfig<T> {
    * nhóm nói bằng từ chuyên môn.
    */
   formSections?: Record<string, string>
+  /** Tên các nhóm GẬP SẴN (ô ít dùng), bấm mới mở; tiêu đề nói còn bao nhiêu ô đã nhập (duoc-CR-887). */
+  collapsedSections?: string[]
   /** Phân nhóm bằng đường kẻ trong thẻ chung của trang thay vì bọc từng nhóm. */
   divideFormSections?: boolean
   /** Đường dẫn trang danh sách (vd '/inventory/warehouses'). */
   listRoute?: string
+  /** Chữ của nút quay lại khi `listRoute` không dẫn về danh sách (vd về trang nhà cung cấp); mặc định *Danh sách* + `unitLabel`. */
+  backLabel?: string
   /** Đường dẫn tới trang chi tiết (vd (id) => `/inventory/warehouses/${id}`). */
   detailRoute?: (id: number | string) => string
   /**
@@ -345,8 +356,9 @@ export interface CrudConfig<T> {
   /**
    * Nội dung đặt NGAY SAU các chip ở đầu trang chi tiết, cho chip phải tự nạp dữ liệu (vd tồn kho của sản phẩm, duoc-CR-854).
    * `chips` là chữ tĩnh tính từ bản ghi; cần gọi API hay tô màu riêng thì dùng chỗ này.
+   * `formDirty`: biểu mẫu đang sửa dở (chip có nút ghi riêng thì phải nhắc lưu trước, kẻo nạp lại bản ghi là mất chữ đang gõ).
    */
-  chipsSuffix?: (row: T) => ReactNode
+  chipsSuffix?: (row: T, ctx: { formDirty: boolean }) => ReactNode
   /** Cảnh báo khi xóa bản ghi (vd 'Dữ liệu tồn kho liên quan có thể bị ảnh hưởng'). */
   deleteWarning?: string
   /** Tab mở rộng ở trang chi tiết (vd Lịch sử mua hàng, Đơn hàng về kho). */
@@ -359,7 +371,22 @@ export interface CrudConfig<T> {
    * dừng, biểu mẫu giữ nguyên. Dùng khi thứ vừa gõ không sửa được sau khi tạo (vd mã hàng). Bỏ trống = tạo ngay như cũ.
    */
   confirmBeforeCreate?: (payload: CrudRecord) => Promise<boolean>
+  /**
+   * Thay lệnh tạo thường khi biểu mẫu đang khai kiểu khác (vd nhiều mã một lượt, duoc-CR-888). Trả `null` là cứ tạo như thường; hứa trả
+   * `true` là đã tạo xong (về danh sách, hoặc khai tiếp), `false` là dừng, giữ nguyên biểu mẫu.
+   */
+  createInstead?: (payload: CrudRecord, values: CrudRecord) => Promise<boolean> | null
   afterCreate?: (id: string | number | undefined) => Promise<void>
+  /** Giá trị mở sẵn của trang Thêm mới (vd nhân bản từ bản ghi khác, duoc-CR-887). Phải có đủ TRƯỚC lượt vẽ đầu. */
+  createDefaults?: CrudRecord
+  /** Khai thì trang Thêm có nút *Tạo và thêm tiếp*: tạo xong gọi hàm này thay vì sang trang chi tiết. Nơi gọi tự mở biểu mẫu mới. */
+  onCreateAnother?: (values: CrudRecord) => void
+  /**
+   * Lưu phần dữ liệu nằm trong biểu mẫu nhưng thuộc ĐƯỜNG API KHÁC (vd ô thuộc tính của mã hàng, duoc-CR-886). Trả các ô cần đặt lại
+   * sau khi lưu xong. Lúc SỬA chạy TRƯỚC khi lưu bản ghi: hỏng thì dừng, biểu mẫu giữ nguyên để sửa rồi lưu lại. Lúc THÊM chạy sau khi có
+   * id: hỏng thì bản ghi đã tạo vẫn còn, người dùng được báo và sang trang chi tiết. `buildPayload` phải tự bỏ các ô này khỏi thân gửi.
+   */
+  saveLinked?: (ctx: { id: string | number; values: CrudRecord; queryClient: QueryClient }) => Promise<CrudRecord>
   /** Khối bổ sung hiển thị dưới form ở trang chi tiết. */
   renderExtra?: (row: T, ctx: { formDirty: boolean }) => ReactNode
   /** Hàm lấy tên bản ghi để hiển thị trong câu hỏi xác nhận Xóa. */

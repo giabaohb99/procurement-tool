@@ -1,7 +1,7 @@
 """Đường đổi trạng thái của mã sản phẩm (duoc-CR-809, tệp 01 luật 4 và 5).
 
 `POST /api/products/{pid}/status` đổi một hay nhiều trong ba trạng thái (sử dụng, thiết kế, pháp lý). Chuyển sang giá trị
-XẤU HƠN (ngưng, cần in lại, bỏ, thiếu giấy tờ) bắt buộc có ghi chú. PATCH cũ KHÔNG nhận ba cột này; riêng `is_active` của
+XẤU HƠN (tạm ngưng, ngưng, cần in lại, bỏ, thiếu giấy tờ) bắt buộc có ghi chú. PATCH cũ KHÔNG nhận ba cột này; riêng `is_active` của
 PATCH vẫn đồng bộ `biz_status` qua bộ đồng bộ (không ghi chú). Đổi giá trị `legal_status` cần `legal_name.write`, đổi `biz_status` /
 `design_status` cần `product.write` (duoc-CR-816, quyết 10; kiểm theo trường THỰC SỰ đổi). Không có luật pháp lý nào chặn ở P1: kiểm pháp lý chỉ cảnh báo, làm ở P3.
 """
@@ -67,7 +67,7 @@ def change_product_status(pid: int, body: ProductStatusChange, db: Session = Dep
                           user=Depends(require_any(("product", "write"), ("legal_name", "write")))):
     """Đổi trạng thái sử dụng, thiết kế hoặc pháp lý của một mã sản phẩm.
 
-    Chỉ đổi các trạng thái có gửi lên. Chuyển sang trạng thái xấu hơn (ngưng, cần in lại, bỏ, thiếu giấy tờ) bắt buộc có
+    Chỉ đổi các trạng thái có gửi lên. Chuyển sang trạng thái xấu hơn (tạm ngưng, ngưng, cần in lại, bỏ, thiếu giấy tờ) bắt buộc có
     `note`, thiếu thì trả 400. Đổi `biz_status` kéo theo `is_active` (ngưng thì bỏ tick).
 
     Quyền `product.write` hoặc `legal_name.write`: đổi giá trị `legal_status` cần `legal_name.write`, đổi `biz_status` / `design_status`

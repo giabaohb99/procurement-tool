@@ -1,8 +1,8 @@
-"""Đọc bộ ô và giá trị tính chất của một mã (duoc-CR-811, plan P2 phase-01 mục 3.4).
+"""Đọc bộ ô và giá trị thuộc tính của một mã (duoc-CR-811, plan P2 phase-01 mục 3.4).
 
-Trả mọi tính chất của phân loại của mã (`tab_item_group_attribute`, theo thứ tự) cộng tính chất đã có giá trị kể cả đã ngưng
-(kèm `is_active = false`, ẩn ô là việc của giao diện). Tính chất ngưng mà chưa có giá trị thì không trả. Số truy vấn cố định
-(không tăng theo số tính chất): giá trị, bộ ô, tính chất, lựa chọn, đơn vị.
+Trả mọi thuộc tính của phân loại của mã (`tab_item_group_attribute`, theo thứ tự) cộng thuộc tính đã có giá trị kể cả đã ngưng
+(kèm `is_active = false`, ẩn ô là việc của giao diện). Thuộc tính ngưng mà chưa có giá trị thì không trả. Số truy vấn cố định
+(không tăng theo số thuộc tính): giá trị, bộ ô, thuộc tính, lựa chọn, đơn vị.
 """
 from sqlalchemy.orm import Session
 
@@ -15,7 +15,8 @@ from .model import Attribute, AttributeValue, ItemGroupAttribute
 from .unit_conversion import from_base_value
 
 
-def _value_block(attr: dict, row: AttributeValue | None, units: dict[int, Unit]) -> dict | None:
+def build_value_block(attr: dict, row: AttributeValue | None, units: dict[int, Unit]) -> dict | None:
+    """Giá trị của một ô theo kiểu thuộc tính; chưa nhập thì `None`."""
     if row is None:
         return None
     kind = attr["data_type"]
@@ -51,5 +52,5 @@ def get_product_attributes(db: Session, product: Product) -> dict:
     in_group = set(group_ids)
     for a in attrs:
         a["in_group_set"] = a["id"] in in_group
-        a["value"] = _value_block(a, rows.get(a["id"]), units)
+        a["value"] = build_value_block(a, rows.get(a["id"]), units)
     return {"product_id": product.id, "item_group_id": product.item_group_id, "items": attrs}

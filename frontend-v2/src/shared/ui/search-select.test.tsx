@@ -277,3 +277,30 @@ describe('SearchSelect — chia nhóm (bao-CR-810, ô Kho của phiếu kho)', (
     expect(onChange).toHaveBeenCalledWith('3')
   })
 })
+
+describe('SearchSelect: thêm mục mới tại chỗ (duoc-CR-886)', () => {
+  const open = async (keyword: string, onCreate?: (keyword: string) => void) => {
+    const user = userEvent.setup()
+    render(<SearchSelect value="" onChange={vi.fn()} options={[{ value: '1', label: 'Đỏ' }]} searchPlaceholder="Tìm màu" onCreate={onCreate} />)
+    await user.click(screen.getByRole('combobox'))
+    await user.type(screen.getByPlaceholderText('Tìm màu'), keyword)
+    return user
+  }
+
+  it('offers the typed text when no option has that name', async () => {
+    const onCreate = vi.fn()
+    const user = await open('  Xanh ', onCreate)
+    await user.click(screen.getByRole('button', { name: 'Thêm "Xanh"' }))
+    expect(onCreate).toHaveBeenCalledWith('Xanh')
+  })
+
+  it('does not offer a duplicate that differs only by accents or case', async () => {
+    await open('do', vi.fn())
+    expect(screen.queryByRole('button', { name: /^Thêm/ })).toBeNull()
+  })
+
+  it('stays a plain list when the caller does not allow adding', async () => {
+    await open('Xanh')
+    expect(screen.queryByRole('button', { name: /^Thêm/ })).toBeNull()
+  })
+})

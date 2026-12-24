@@ -46,7 +46,7 @@ beforeEach(() => {
   })
 })
 
-async function renderCreatePage() {
+async function renderCreatePage(search = '', state?: unknown) {
   const path = PRODUCT_CRUD_CONFIG.createRoute ?? ''
   const router = createMemoryRouter(
     [
@@ -55,7 +55,7 @@ async function renderCreatePage() {
     ],
     { initialEntries: [path] },
   )
-  await router.navigate(path, { replace: true })
+  await router.navigate(path + search, { replace: true, state })
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <RouterProvider router={router} />
@@ -195,4 +195,89 @@ it('cancelling the confirmation keeps the form and sends nothing', async () => {
   await user.click(await screen.findByRole('button', { name: 'Xem lại' }))
   expect(apiPost).not.toHaveBeenCalled()
   expect(screen.getByLabelText(/Mã hàng/)).toHaveValue('NL001')
+})
+
+const MATERIAL = {
+  id: 1, code: 'chat_lieu', name: 'Chất liệu', data_type: 4, unit_id: null, unit_name: '', is_active: true, sort_order: 1,
+  options: [{ id: 11, attribute_id: 1, code: 'hdpe', label: 'Chai HDPE', sort_order: 0, is_active: true }, { id: 12, attribute_id: 1, code: 'pet', label: 'PET', sort_order: 1, is_active: true }],
+}
+const COLOR = {
+  ...MATERIAL, id: 2, code: 'mau_sac', name: 'Màu sắc',
+  options: [{ id: 21, attribute_id: 2, code: 'trang', label: 'Trắng', sort_order: 0, is_active: true }],
+}
+
+/** Mã gốc số 9 cho các bài nhân bản. */
+function serveSource() {
+  const fallback = vi.mocked(apiGet).getMockImplementation()
+  vi.mocked(apiGet).mockImplementation(async (url: string, config?: unknown) => {
+    if (url === '/api/products/9') {
+      return { id: 9, code: 'CH009', name: 'Chai cũ', item_role: 1, item_group: 'Chai', unit: 'Cái', brand_id: 0, trade_name: 'Chai thương mại' }
+    }
+    if (url === '/api/products/9/attributes') {
+      return {
+        product_id: 9, item_group_id: 5,
+        items: [
+          { ...MATERIAL, in_group_set: true, value: { option_id: 11 } },
+          { ...COLOR, in_group_set: true, value: { option_id: 21 } },
+          { ...COLOR, id: 3, name: 'Đã ngưng', is_active: false, in_group_set: false, value: { option_id: 21 } },
+        ],
+      }
+    }
+    if (url === '/api/attributes') return { items: [MATERIAL, COLOR] }
+    return fallback?.(url, config as never)
+  })
+}
+
+it('copies everything but the code, and lets the change made on the source page win', async () => {
+  const user = userEvent.setup()
+  serveSource()
+  await renderCreatePage('?from=9', { attributeDrafts: { 1: { optionId: 12 } } })
+  expect(await screen.findByText(/Đã chép thông tin từ CH009/)).toBeInTheDocument()
+  expect(screen.getByLabelText(/Mã hàng/)).toHaveValue('')
+  expect(screen.getByLabelText('Tên thương mại')).toHaveValue('Chai thương mại')
+  //  Tên chép từ mã cũ là chữ người gõ: chỉ gợi ý, không đè.
+  expect(await screen.findByText('Chai PET trắng')).toBeInTheDocument()
+  expect(screen.getByLabelText(/Tên hàng/)).toHaveValue('Chai cũ')
+  await user.click(screen.getByRole('button', { name: 'Dùng tên này' }))
+  await user.type(screen.getByLabelText(/Mã hàng/), 'CH010')
+  vi.mocked(apiPost).mockResolvedValueOnce({ id: 10 })
+  await user.click(screen.getByRole('button', { name: 'Tạo sản phẩm' }))
+  await user.click(await screen.findByRole('button', { name: 'Tạo mã' }))
+  await screen.findByText('Chi tiết sản phẩm')
+  expect(vi.mocked(apiPost).mock.calls[0]?.[1]).toMatchObject({ code: 'CH010', name: 'Chai PET trắng', item_group: 'Chai', trade_name: 'Chai thương mại' })
+  expect(apiPatch).toHaveBeenCalledWith('/api/products/10/attributes', { items: [{ attribute_id: 1, option_id: 12 }, { attribute_id: 2, option_id: 21 }] })
+})
+
+it('says so instead of opening an empty form when the source cannot be read', async () => {
+  const fallback = vi.mocked(apiGet).getMockImplementation()
+  vi.mocked(apiGet).mockImplementation(async (url: string, config?: unknown) => {
+    if (url.startsWith('/api/products/9')) throw new Error('404')
+    return fallback?.(url, config as never)
+  })
+  await renderCreatePage('?from=9')
+  expect(await screen.findByText('Không mở được mã gốc để nhân bản')).toBeInTheDocument()
+})
+
+it('create-and-continue stays on a blank form that keeps only the code type and group', async () => {
+  const user = userEvent.setup()
+  serveSource()
+  const router = await renderCreatePage('?from=9')
+  await user.type(await screen.findByLabelText(/Mã hàng/), 'CH011')
+  vi.mocked(apiPost).mockResolvedValueOnce({ id: 11 })
+  await user.click(screen.getByRole('button', { name: 'Tạo và thêm tiếp' }))
+  await user.click(await screen.findByRole('button', { name: 'Tạo mã' }))
+  await waitFor(() => expect(screen.getByLabelText(/Tên hàng/)).toHaveValue(''))
+  expect(router.state.location.pathname + router.state.location.search).toBe('/production/products/new')
+  expect(screen.getByLabelText(/Mã hàng/)).toHaveValue('')
+  expect(screen.getByLabelText(/Mã hàng/)).toHaveFocus()
+  expect(screen.getByLabelText('Tên thương mại')).toHaveValue('')
+  expect(screen.getByRole('combobox', { name: /Loại mã/ })).toHaveTextContent('Vật tư bao bì')
+  expect(screen.queryByText(/Đã chép thông tin/)).toBeNull()
+})
+
+//  Trình duyệt cho phím Enter ăn vào nút submit ĐẦU TIÊN của form; nút phụ đứng trước nên không được là nút submit.
+it('keeps the plain create as the only submit button, so Enter never means create-and-continue', async () => {
+  await renderCreatePage()
+  expect(await screen.findByRole('button', { name: 'Tạo và thêm tiếp' })).toHaveAttribute('type', 'button')
+  expect(screen.getByRole('button', { name: 'Tạo sản phẩm' })).toHaveAttribute('type', 'submit')
 })
