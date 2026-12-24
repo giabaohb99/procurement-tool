@@ -43,6 +43,11 @@ interface ChatComposerProps {
   busy: boolean
   /** Ném lỗi nếu gửi hỏng — ô nhập sẽ trả lại nguyên câu + tệp vừa gắn. */
   onSend: (message: string, attachments?: AssistantAttachment[]) => Promise<void> | void
+  /**
+   * Câu lỗi của lần gửi gần nhất (đã qua `extractErrorMessage`), hiện cố định ngay trên ô nhập
+   * cho tới khi gửi lại được. Ca chính: 429 hết hạn mức câu hỏi trong ngày.
+   */
+  error?: string | null
 }
 
 /**
@@ -60,7 +65,7 @@ interface ChatComposerProps {
  * chụp màn hình là ca dùng chính), chip tệp có nút gỡ. Tệp tải lên ngay khi chọn,
  * gửi tin chỉ truyền id.
  */
-export function ChatComposer({ disabled, busy, onSend }: ChatComposerProps) {
+export function ChatComposer({ disabled, busy, onSend, error }: ChatComposerProps) {
   const [text, setText] = useState('')
   const [attachments, setAttachments] = useState<PendingAttachment[]>([])
   const oNhap = useRef<HTMLTextAreaElement>(null)
@@ -158,6 +163,14 @@ export function ChatComposer({ disabled, busy, onSend }: ChatComposerProps) {
   return (
     <div className="shrink-0 px-4 pb-4">
       <div className="mx-auto w-full max-w-3xl">
+        {error && (
+          <p
+            role="alert"
+            className="mb-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+          >
+            {error}
+          </p>
+        )}
         <div
           className={cn(
             'rounded-2xl border bg-card p-2 pl-4 shadow-sm transition-colors',
