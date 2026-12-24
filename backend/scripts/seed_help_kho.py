@@ -5,7 +5,11 @@ Dựng cây bài viết: 1 thẻ phân hệ (hiện ngoài trang chủ "Các Ph�
 biết / nhận hàng theo ĐMH / sửa số nhận và ghi phần lệch vào sổ kho / lập phiếu kho / xác nhận, thiếu tồn, duyệt / chuyển giữa hai
 kho / chuyển ngăn trong cùng kho / in phiếu / sửa sai và kiểm kê / xem tồn / chi tiết một mã và biểu đồ Hàng vào ra / Báo cáo kho /
 báo cáo cuối kỳ cho kế toán / thiết lập kho / Loại nhập xuất / lỗi thường gặp / ô Lô và hộp Chi tiết lô /
-số seri.
+số seri / điền đơn vị / hỏi tồn, seri và lập phiếu Nháp bằng Trợ lý AI.
+
+Bài Trợ lý AI (bao-CR-810 công cụ AI Kho, plan `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md`): nhãn thẻ lấy từ
+`frontend-v2/src/modules/assistant/components/stock-*-proposal-card.tsx`, `approval-proposal-card.tsx`. CHƯA có ảnh: chỗ ảnh
+đánh dấu bằng chú thích HTML `<!-- ẢNH: ... -->` (không hiện ra), chụp trên dev xong thì thay bằng `figure(...)`.
 
 Màn nguồn: frontend-v2/src/modules/inventory ở trạng thái dev c65473e1a (19/12/2026) cộng các đợt sau đó trên erp-v2. Nhãn nút in
 đậm lấy từ mã giao diện.
@@ -101,6 +105,7 @@ LOI = "Kho — Lỗi thường gặp và câu hay hỏi"
 LO = "Kho — Ô Lô trên dòng phiếu, hộp Chi tiết lô và hạn dùng"
 SERI = "Kho — Số seri: ghi lúc nhận, chọn lúc xuất, tra đang ở đâu"
 DON_VI = "Kho — Điền đơn vị cho mã chưa có đơn vị"
+TRO_LY = "Kho — Hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI"
 
 BACK = f'<p>Quay lại {ref(ROOT_TITLE, "trang đầu phần Kho")}.</p>'
 
@@ -142,6 +147,7 @@ TREE = {
 <h2>Đọc theo việc bạn cần làm</h2>
 <p><strong>Mới dùng:</strong> {ref(CHU, "các chữ cần biết")} · {ref(LOI, "lỗi thường gặp và câu hay hỏi")}.</p>
 <p><strong>Thủ kho, việc hằng ngày:</strong> {ref(NHAN, "nhận hàng theo ĐMH")} · {ref(SUA_NHAN, "sửa số nhận, ghi phần lệch")} · {ref(LAP, "lập phiếu")} · {ref(DONG, "dòng hàng và đơn vị giao dịch")} · {ref(XAC_NHAN, "xác nhận, thiếu tồn, duyệt")} · {ref(HAI_KHO, "chuyển giữa hai kho")} · {ref(NGAN, "chuyển ngăn trong kho")} · {ref(IN, "in phiếu")} · {ref(LO, "ô Lô, hạn dùng")} · {ref(SERI, "số seri")}.</p>
+<p><strong>Hỏi Trợ lý AI:</strong> {ref(TRO_LY, "hỏi seri, tồn, lô và nhờ lập phiếu Nháp, xác nhận, duyệt qua Trợ lý")}.</p>
 <p><strong>Sửa sai:</strong> {ref(SUA_SAI, "xóa nháp, hủy phiếu, kiểm kê")}.</p>
 <p><strong>Xem số:</strong> {ref(XEM_TON, "xem tồn")} · {ref(MOT_MA, "chi tiết một mã, biểu đồ Hàng vào ra")} · {ref(BAO_CAO, "màn Báo cáo kho")} · {ref(CUOI_KY, "báo cáo cuối kỳ cho kế toán")}.</p>
 <p><strong>Quản lý kho, quản trị:</strong> {ref(THIET_LAP, "thêm kho, ngăn, thủ kho, mức tối thiểu")} · {ref(LOAI, "màn Loại nhập xuất")} · {ref(DON_VI, "điền đơn vị cho mã chưa có đơn vị")}.</p>""",
@@ -1051,6 +1057,110 @@ TREE["children"].extend([
 <li>Bấm <strong>Nhập Excel</strong>, kéo thả tệp. Máy đọc tệp và hiện bảng xem trước, <strong>chưa ghi gì</strong>.</li>
 <li>Xem cột <strong>Trạng thái</strong>: <em>Sẵn sàng</em>, <em>Mã đã có đơn vị</em>, <em>Không tìm thấy mã</em>, <em>Đơn vị chưa có trong danh mục, thêm ở màn Đơn vị trước</em>, <em>Chưa điền đơn vị, bỏ qua</em>. Bấm <strong>Ghi đơn vị (N mã)</strong> để ghi các dòng Sẵn sàng.</li>
 </ol>
+{BACK}""",
+    },
+    {
+        "title": TRO_LY,
+        "icon": "bot",
+        "summary": "Hỏi Trợ lý số seri đang ở đâu, tồn và lô của một mã; nhờ soạn phiếu kho Nháp, xác nhận phiếu vào sổ, duyệt phiếu kho qua thẻ có nút bấm",
+        "content": f"""<h2>Trợ lý làm được gì cho Kho</h2>
+<p>Trợ lý AI đọc số tồn, số seri, lô của Kho theo đúng quyền và phạm vi kho của bạn. Trợ lý cũng soạn sẵn phiếu kho để bạn đỡ gõ. <strong>Trợ lý không tự ghi gì vào sổ kho.</strong> Mọi việc làm đổi dữ liệu đều hiện một <strong>thẻ</strong> trong khung chat, chỉ khi bạn bấm nút trên thẻ thì hệ thống mới làm.</p>
+<table>
+<thead><tr><th>Việc</th><th>Câu hỏi mẫu</th><th>Trợ lý làm gì</th></tr></thead>
+<tbody>
+<tr><td><strong>Tra số seri</strong></td><td>"seri DEMO-IT004 đang ở đâu?" · "máy số IT010 xuất cho ai?"</td><td>Trả lời ngay: mã nào, đang ở kho nào, lô nào, từng lần vào ra</td></tr>
+<tr><td><strong>Tồn và lô của một mã</strong></td><td>"HH00005 còn bao nhiêu, lô nào gần hết hạn?" · "tháng này HH00005 nhập xuất phiếu nào?"</td><td>Trả lời ngay: tồn từng kho, các lô xếp hạn gần trước, các phiếu vào ra</td></tr>
+<tr><td><strong>Tồn nhiều mã</strong></td><td>"mã nào đang thiếu so với mức tối thiểu?" · "kho NM1 còn bao nhiêu SP001?"</td><td>Trả lời ngay theo màn Tồn kho</td></tr>
+<tr><td><strong>Soạn phiếu kho Nháp</strong></td><td>"lập phiếu xuất 3 chai HH00005 ở kho NM1 để tặng khách"</td><td>Hiện thẻ <strong>Lập phiếu nháp</strong>. Bấm nút thì phiếu ở trạng thái Nháp, tồn chưa đổi</td></tr>
+<tr><td><strong>Xác nhận phiếu Nháp vào sổ</strong></td><td>"xác nhận giúp phiếu điều chỉnh DC00045"</td><td>Hiện thẻ <strong>Xác nhận vào sổ</strong> kèm tồn trước, tồn sau. Bấm nút thì phiếu vào sổ, tồn đổi</td></tr>
+<tr><td><strong>Duyệt phiếu kho</strong></td><td>"tôi có phiếu kho nào chờ duyệt?" · "duyệt phiếu PX00123"</td><td>Liệt kê phiếu chờ bạn duyệt; hiện thẻ đề xuất duyệt hoặc từ chối</td></tr>
+</tbody>
+</table>
+<p>Trợ lý <strong>không</strong> sửa phiếu, không hủy phiếu, không sửa Thực xuất: các việc đó làm trên màn phiếu ({ref(SUA_SAI, "bài sửa sai")}). Trợ lý không tự cộng trừ số tồn, chỉ đọc đúng số hệ thống tính, và không hứa ngày hàng về.</p>
+<p>Mở Trợ lý: bấm <strong>bong bóng trợ lý AI</strong> ở góc dưới bên phải màn hình. Bạn chỉ thấy việc mình có quyền: không có quyền xem tồn kho thì Trợ lý báo <em>không có quyền</em>; không có quyền lập phiếu kho thì không soạn được phiếu.</p>
+
+<h2>Hỏi số seri đang ở đâu</h2>
+<p>Gõ hoặc dán số seri vào câu hỏi, ví dụ <em>seri DEMO-IT004 đang ở đâu?</em></p>
+<ul>
+<li><strong>Đúng một số:</strong> Trợ lý nói mã hàng, kho và ngăn đang chứa, lô, và các lần vào ra (mới nhất trước), kèm link mở trang chi tiết mã đã lọc sẵn số seri đó.</li>
+<li><strong>Seri đã ra khỏi kho:</strong> Trợ lý nói đã xuất và nêu phiếu gần nhất (số phiếu, ngày, đối tác), không nói <em>không ở kho nào</em>.</li>
+<li><strong>Gõ thiếu:</strong> Trợ lý liệt kê các số bắt đầu bằng chuỗi đó rồi hỏi bạn số nào.</li>
+<li>Phiếu thuộc kho ngoài phạm vi của bạn thì Trợ lý chỉ nói số phiếu, ngày, loại phiếu.</li>
+</ul>
+<!-- ẢNH: Trợ lý trả lời seri DEMO-IT004 đang ở kho nào, kèm các lần vào ra -->
+<p>Muốn tự xem trên màn: {ref(SERI, "bài số seri")}.</p>
+
+<h2>Hỏi tồn và lô của một mã</h2>
+<p>Ví dụ <em>HH00005 còn bao nhiêu, lô nào gần hết hạn?</em> hoặc <em>kho NM1 tháng 12 HH00005 nhập xuất phiếu nào?</em></p>
+<ul>
+<li>Trợ lý trả tồn theo từng kho (dùng được, lỗi, chờ kiểm, giữ hộ), các lô xếp theo hạn dùng gần trước, và các phiếu vào ra mới nhất trước. Nhiều phiếu thì Trợ lý đọc tiếp khi bạn hỏi thêm.</li>
+<li>Giá vốn và giá trị tồn chỉ hiện khi bạn có quyền xem tiền kho; không có quyền thì Trợ lý nói vậy, không đoán số.</li>
+<li>Gõ sai mã thì Trợ lý gợi ý vài mã gần giống để bạn chọn.</li>
+</ul>
+<!-- ẢNH: Trợ lý trả lời tồn từng kho và các lô của HH00005 -->
+<p>Cùng số đó trên màn: {ref(MOT_MA, "chi tiết một mã")}.</p>
+
+<h2>Nhờ soạn phiếu kho Nháp</h2>
+<p>Trợ lý soạn được bốn loại phiếu: <strong>nhập khác</strong>, <strong>xuất</strong>, <strong>chuyển kho</strong>, <strong>điều chỉnh theo kiểm kê</strong>. Câu mẫu:</p>
+<ul>
+<li><em>lập phiếu xuất 3 chai HH00005 ở kho NM1 để tặng khách</em></li>
+<li><em>chuyển 10 thùng TP0001 từ kho NM1 sang kho Cần Thơ</em> (nói theo thùng, máy tự quy đổi ra đơn vị kho theo quy cách)</li>
+<li><em>kiểm kê kho NM1, mã HH00005 đếm được 18</em> (máy tự tính số chênh so với sổ)</li>
+<li><em>nhập khác 50 chai HH00005 vào kho NM1, lô L2412, hạn 31/12/2027</em></li>
+</ul>
+<p>Thiếu kho, loại nhập xuất hay mã hàng thì Trợ lý <strong>hỏi lại</strong> kèm danh sách để chọn, không tự chọn thay bạn. Hàng nhà cung cấp giao theo đơn mua hàng thì nhận ở màn nhận hàng, không dùng phiếu nhập khác.</p>
+<p>Trợ lý hiện thẻ <strong>Lập phiếu nháp</strong> gồm:</p>
+<ul>
+<li>Tóm tắt: loại phiếu, công ty, kho, loại nhập xuất, ngày, từng dòng hàng.</li>
+<li><strong>Cảnh báo của phiếu</strong> (chữ màu cảnh báo), ví dụ mã đã ngừng kinh doanh, lô đã hết hạn. Cảnh báo không chặn nút, nhưng bạn nên đọc.</li>
+<li>Dòng chữ nhỏ ghi điều máy tự hiểu, ví dụ <em>Ngày phiếu: hôm nay</em>, công ty lấy theo công ty của bạn, hay <em>người lập không tự xác nhận được phiếu này</em>.</li>
+</ul>
+<p>Thẻ ghi rõ <em>Phiếu chưa được lập</em>. Bấm <strong>Lập phiếu nháp</strong> thì hệ thống tạo phiếu ở trạng thái <strong>Nháp</strong>, tồn chưa đổi, thẻ hiện <em>Đã lập phiếu kho … ở trạng thái Nháp, tồn chưa đổi</em> và link <strong>Mở phiếu</strong>. Bấm <strong>Bỏ qua</strong> nếu không lập.</p>
+<!-- ẢNH: thẻ Lập phiếu nháp của phiếu xuất 3 chai HH00005, trước và sau khi bấm -->
+<p><strong>Lưu ý:</strong></p>
+<ul>
+<li>Chỉ bấm <strong>Lập phiếu nháp</strong> một lần: mỗi lần bấm là một phiếu Nháp. Lỡ lập thừa thì xóa phiếu Nháp trên màn phiếu.</li>
+<li>Thẻ có hạn 15 phút. Quá hạn, hoặc kho, mã đã đổi từ lúc soạn, thì thẻ báo lỗi: hỏi lại Trợ lý để có thẻ mới.</li>
+<li>Phiếu Nháp chưa nhập, chưa xuất gì. Muốn hàng vào sổ thì phải <strong>xác nhận</strong> phiếu (mục dưới, hoặc bấm Xác nhận trên màn phiếu: {ref(XAC_NHAN, "bài xác nhận")}).</li>
+</ul>
+
+<h2>Bấm Xác nhận vào sổ qua Trợ lý</h2>
+<p>Người có quyền xác nhận phiếu kho (cùng quyền với nút Xác nhận trên màn phiếu) nhờ được Trợ lý, ví dụ <em>xác nhận giúp phiếu điều chỉnh DC00045</em> hoặc <em>xác nhận phiếu xuất vừa lập</em>.</p>
+<p>Trợ lý chạy bước xem trước như nút Xác nhận trên web rồi hiện thẻ <strong>Xác nhận vào sổ</strong>:</p>
+<ul>
+<li>Tóm tắt phiếu; tổng tiền chỉ khi bạn được xem tiền kho.</li>
+<li>Bảng <strong>Tồn trước</strong>, <strong>Thay đổi</strong>, <strong>Tồn sau</strong> của từng dòng theo kho.</li>
+<li><strong>Cảnh báo trước khi xác nhận</strong> nằm ngay trên nút, ví dụ xuất quá tồn, lô sắp hết hạn. Đọc hết rồi mới bấm.</li>
+</ul>
+<p>Thẻ ghi <em>Phiếu chưa vào sổ, tồn chưa đổi. Chỉ ghi khi bạn bấm Xác nhận vào sổ.</em> Bấm <strong>Xác nhận vào sổ</strong> thì phiếu có số chính thức và tồn đổi; thẻ hiện <em>Đã xác nhận phiếu kho … vào sổ</em> và link <strong>Mở phiếu</strong>.</p>
+<!-- ẢNH: thẻ Xác nhận vào sổ với bảng Tồn trước, Thay đổi, Tồn sau -->
+<ul>
+<li>Phiếu có lỗi chặn (ví dụ thiếu tồn không cho xuất) thì Trợ lý nêu lỗi, không hiện nút: người lập sửa trên màn phiếu.</li>
+<li>Người lập phiếu điều chỉnh, phiếu xuất hủy, phiếu chuyển vào kho Chờ hủy <strong>không tự xác nhận</strong> được phiếu của mình: Trợ lý báo câu đó, nhờ người khác xác nhận.</li>
+<li>Phiếu, tồn hay cảnh báo đổi từ lúc hiện thẻ thì bấm sẽ báo <em>phiếu vẫn Nháp</em>: hỏi lại Trợ lý để có thẻ mới.</li>
+<li>Một số phiếu trùng ở hai công ty thì Trợ lý hỏi bạn phiếu nào.</li>
+</ul>
+
+<h2>Duyệt phiếu kho qua Trợ lý</h2>
+<p>Hỏi <em>tôi có phiếu kho nào chờ duyệt?</em> để xem danh sách. Muốn duyệt thì nói <em>duyệt phiếu PX00123</em>; từ chối thì nói kèm lý do, ví dụ <em>từ chối phiếu DC00045 vì đếm sai kho</em>. Trợ lý hiện thẻ đề xuất; bấm <strong>Xác nhận duyệt</strong> hoặc <strong>Xác nhận từ chối</strong>, hay <strong>Bỏ qua</strong>.</p>
+<!-- ẢNH: thẻ đề xuất duyệt phiếu kho -->
+<p><strong>Duyệt khác xác nhận.</strong> Xác nhận là ghi phiếu vào sổ, tồn đổi. Duyệt là ý kiến của người duyệt <em>sau khi</em> phiếu đã vào sổ: duyệt hay từ chối đều <strong>không đổi tồn</strong>. Phiếu bị từ chối vẫn nằm trong sổ tới khi người lập hủy hoặc lập phiếu điều chỉnh. Phiếu nhận hàng của một chuyến chuyển kho dùng phiên duyệt của phiếu gửi: Trợ lý tự đổi sang phiếu gửi và nói rõ.</p>
+
+<h2>Dùng qua ChatGPT, Claude (cổng MCP)</h2>
+<p>Nếu bạn nối ChatGPT hay Claude với ERP bằng khóa riêng, các việc trên dùng được khi quản trị đã bật nhóm <strong>Kho</strong> (tra seri, chi tiết một mã) và <strong>Kho ghi</strong> (lập phiếu Nháp, xác nhận) ở <strong>Kho skill AI › Cấu hình</strong>. Hai nhóm này <strong>tắt sẵn</strong>. Ở ứng dụng ngoài không có nút bấm: AI đưa bản xem trước, bạn trả lời đồng ý rõ ràng thì mới tạo phiếu Nháp hay xác nhận. Khóa chỉ đọc không lập, không xác nhận được phiếu.</p>
+
+<h2>Gặp câu này thì làm gì</h2>
+<table>
+<thead><tr><th>Trợ lý nói</th><th>Nghĩa là</th><th>Làm gì</th></tr></thead>
+<tbody>
+<tr><td><em>không có quyền</em> xem tồn kho</td><td>Tài khoản chưa có quyền xem Kho</td><td>Nhờ quản trị cấp quyền</td></tr>
+<tr><td>Danh sách rỗng, <em>chưa được giao kho</em></td><td>Bạn chỉ được xem kho của mình mà chưa được giao kho nào</td><td>Nhờ quản lý kho giao kho cho bạn, không phải hết hàng</td></tr>
+<tr><td>Mã chưa có đơn vị tồn</td><td>Mã chưa có đơn vị Kho đếm</td><td>Điền đơn vị trước: {ref(DON_VI, "bài điền đơn vị")}</td></tr>
+<tr><td>Đơn vị giao dịch chưa có quy cách</td><td>Bạn nói theo thùng mà mã chưa khai 1 thùng bằng bao nhiêu</td><td>Nói số theo đơn vị kho, hoặc khai quy cách ở dòng phiếu trên web</td></tr>
+<tr><td>Thẻ báo lỗi khi bấm</td><td>Thẻ quá 15 phút, hoặc phiếu, tồn đã đổi</td><td>Hỏi lại Trợ lý để có thẻ mới</td></tr>
+<tr><td>Quá số dòng, quá số seri qua AI</td><td>Phiếu lớn quá giới hạn của Trợ lý</td><td>Lập phiếu trên màn web ({ref(LAP, "bài lập phiếu")})</td></tr>
+</tbody>
+</table>
 {BACK}""",
     },
 ])

@@ -200,7 +200,7 @@ def _line(ctx: ToolContext, kind: str, line: dict, index: int, warnings: list[st
     """(dòng `StockDocLineIn`, dòng xem). Lô mới để `lot_id` trống, ghi vào `new_lots` (tạo lúc xác nhận)."""
     from app.modules.product.model import Product, ProductBrand
     from app.modules.stock import pack_spec
-    from app.modules.stock.doc_service import resolve_stock_unit
+    from app.modules.stock.doc_service import missing_unit_message, resolve_stock_unit
 
     db = ctx.db
     code = line.get("product_code") or ""
@@ -209,7 +209,7 @@ def _line(ctx: ToolContext, kind: str, line: dict, index: int, warnings: list[st
         raise _Bad(f"Dòng {index}: không thấy mã hàng {code!r}.")
     stock_unit = resolve_stock_unit(db, product)        # một chỗ đọc đơn vị tồn cho mọi đường lập phiếu
     if stock_unit is None:
-        raise _Bad(f"Dòng {index}: mã {product.code} chưa có đơn vị tính; khai đơn vị cho mã trước khi lập phiếu.")
+        raise _Bad(f"Dòng {index}: {missing_unit_message(product.code)} trước khi lập phiếu.")
     out = {"product_id": product.id, "note": line.get("note", "")}
     view = {"product_code": product.code, "product_name": product.name, "unit": stock_unit.name}
     if kind == "adjustment":
