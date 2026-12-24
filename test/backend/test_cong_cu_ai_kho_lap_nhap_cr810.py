@@ -101,6 +101,26 @@ def test_nhap_khac_lo_moi_tao_luc_xac_nhan(env, world):  # noqa: F811
     assert line.lot_id == lot.id and str(lot.exp_date) == "2027-12-31"
 
 
+def test_nhap_khac_lo_cung_so_khac_ncc_la_lo_moi(env, world):  # noqa: F811
+    """Rà phần 3 + 4 L1: khóa lô là (mã, NCC, số lô) như màn web; lô L01 của NCC không bị gắn cho phiếu nhập không NCC.
+    Phiếu xuất vẫn tìm theo số lô, không phân biệt hoa thường."""
+    from app.modules.stock.model import StockDocLine, StockLot
+
+    old = StockLot(product_id=env.chai.id, product_code=env.chai.code, lot_no="L01", supplier_id=env.supplier.id)
+    env.db.add(old)
+    env.db.commit()
+    out = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác",
+                 lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code, "lot_no": "L01", "unit_cost": 10}])
+    assert any("lô mới" in line for line in out["summary_lines"]), out
+    done = confirm_update(env.db, world["boss"], out["proposal"]["confirm_token"])
+    line = env.db.query(StockDocLine).filter(StockDocLine.doc_id == done["id"]).one()
+    new = env.db.get(StockLot, line.lot_id)
+    assert (new.id != old.id, new.supplier_id) == (True, None)
+    out = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác",
+                 lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code, "lot_no": "l01", "unit_cost": 10}])
+    assert not any("lô mới" in line for line in out["summary_lines"]), out     # cùng (mã, không NCC, số lô), khác hoa thường: lô vừa tạo
+
+
 def test_lo_khong_co_o_phieu_xuat_va_lo_trung_so_thi_hoi_lai(env, world):  # noqa: F811
     from app.modules.stock.model import StockLot
 

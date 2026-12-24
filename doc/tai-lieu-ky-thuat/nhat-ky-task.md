@@ -123,9 +123,11 @@ Dọn các lỗi nhỏ còn lại từ đợt soát Kho theo luật việc nhỏ
 
 N24: bản in phiếu nhập theo quy cách khi nhận đủ số (ví dụ 10 Thùng × 100 = 1.000) trước đây để trống cột Ghi chú, người đọc tờ in không biết hàng đóng thế nào. Nay cột Ghi chú ghi *10 Thùng × 100* cả khi đủ số; khi lệch vẫn ghi câu thiếu / thừa như cũ.
 
+L1 (Agent 4 rà công cụ AI Kho phần 3 + 4): công cụ AI lập phiếu nhập khác Nháp trước đây tìm lô chỉ theo mã và số lô, nên lô L01 của nhà cung cấp A bị gắn nhầm cho phiếu nhập của nhà cung cấp B. Nay tìm theo mã, nhà cung cấp và số lô như màn web; không có thì tạo lô mới lúc xác nhận. Phiếu xuất, chuyển, điều chỉnh tìm số lô không phân biệt hoa thường.
+
 N4 (tử số seri còn trong kho) đã sửa từ trước ở commit 931188b72, không phải làm lại.
 
-Mã nguồn: `backend/app/modules/stock/print_service.py` (`_pack_note`); bài kiểm `test/backend/test_quy_doi_don_vi_dot2_cr810.py` (`test_ban_in_ghi_quy_cach_ca_khi_du_so`).
+Mã nguồn: `backend/app/modules/stock/print_service.py` (`_pack_note`), `backend/app/modules/assistant/tools/stock_draft_tool.py` (`_lot`); bài kiểm `test/backend/test_quy_doi_don_vi_dot2_cr810.py` (`test_ban_in_ghi_quy_cach_ca_khi_du_so`), `test_cong_cu_ai_kho_lap_nhap_cr810.py` (`test_nhap_khac_lo_cung_so_khac_ncc_la_lo_moi`). Commit: 642333544 (N24).
 
 ## DON-VI-GOI-Y-GD-2412 | bao-CR-810 kho: giao diện màn Mã chưa có đơn vị (gợi ý đơn vị theo các lần mua), chờ máy chủ
 - status: xong
