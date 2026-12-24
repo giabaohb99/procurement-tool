@@ -102,16 +102,27 @@ def matched_items(db: Session, user, text: str, profile=None) -> set[tuple[int, 
     return {(r.product_id, line_brands.get(r.last_doc_line_id) if r.last_doc_line_id in gone else r.brand_id) for r in rows}
 
 
+def _partner_names(db: Session, docs) -> dict[int, str]:
+    """id phiếu -> tên đối tác: nhà cung cấp của phiếu; phiếu xuất bán nội bộ không có nhà cung cấp thì lấy công ty bên kia
+    (rà N25: cột Đối tác trống ở lịch sử seri của phiếu bán nội bộ)."""
+    from app.modules.company.model import Company
+
+    docs = list(docs)
+    suppliers = _map(db, Supplier.id, Supplier.name, (d.partner_id for d in docs))
+    companies = _map(db, Company.id, Company.name, (d.counter_company_id for d in docs if not d.partner_id))
+    return {d.id: suppliers.get(d.partner_id) if d.partner_id else companies.get(d.counter_company_id) for d in docs}
+
+
 def _serialize(db: Session, user, rows: list[StockSerial]) -> list[dict]:
     if not rows:
         return []
     products = _map(db, Product.id, Product.name, (r.product_id for r in rows))
     lots = _map(db, StockLot.id, StockLot.lot_no, (r.lot_id for r in rows))
     warehouses = _map(db, Warehouse.id, Warehouse.name, (r.warehouse_id for r in rows))
-    partners = _map(db, Supplier.id, Supplier.name, (r.last_partner_id for r in rows))
     doc_ids = {r.last_doc_id for r in rows if r.last_doc_id}
     docs = {d.id: d for d in db.query(StockDoc).filter(StockDoc.id.in_(doc_ids)).all()} if doc_ids else {}
     visible = _visible_doc_ids(db, user, doc_ids)
+    partners = _partner_names(db, docs.values())
     tree = load_tree(db)
     out = []
     for r in rows:
@@ -127,7 +138,7 @@ def _serialize(db: Session, user, rows: list[StockSerial]) -> list[dict]:
             "site_name": site.name if site is not None else None, "last_doc_id": r.last_doc_id,
             "last_doc_code": (doc.doc_no or doc.code) if doc is not None else None,
             "last_doc_date": doc.doc_date if doc is not None else None,
-            "last_partner_name": partners.get(r.last_partner_id) if r.last_doc_id in visible else None,
+            "last_partner_name": partners.get(r.last_doc_id) if r.last_doc_id in visible else None,
         })
     return out
 
@@ -147,7 +158,7 @@ def serial_history(db: Session, user, serial_id: int) -> dict:
     visible = _visible_doc_ids(db, user, {d.id for d, _ in found})
     shown = [d for d, _ in found if d.id in visible]
     names = warehouse_labels(db, {w for d in shown for w in (d.warehouse_id, d.to_warehouse_id) if w})
-    partners = _map(db, Supplier.id, Supplier.name, (d.partner_id for d in shown))
+    partners = _partner_names(db, shown)
     people = {uid: resolve_actor(db, uid) for uid in {d.created_by for d in shown}}
     items = []
     for doc, line in found:
@@ -156,7 +167,7 @@ def serial_history(db: Session, user, serial_id: int) -> dict:
         items.append({
             "doc_id": doc.id, "doc_code": doc.doc_no or doc.code, "doc_type": int(doc.doc_type), "doc_date": doc.doc_date,
             "line_id": line.id, "from_warehouse_name": names.get(source), "to_warehouse_name": names.get(target),
-            "partner_name": partners.get(doc.partner_id) if in_scope else None,
+            "partner_name": partners.get(doc.id) if in_scope else None,
             "created_by_name": people.get(doc.created_by) if in_scope else None,
             "is_reversal": bool(doc.reverses_doc_id), "cancelled": int(doc.status) == int(StockDocStatus.CANCELLED),
             "in_scope": in_scope,
