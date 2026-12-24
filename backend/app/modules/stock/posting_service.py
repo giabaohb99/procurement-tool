@@ -392,10 +392,10 @@ def _build_context(db: Session, doc: StockDoc, lines: list[StockDocLine], is_rev
     products = {p.id: p for p in db.query(Product).filter(Product.id.in_(product_ids)).all()} if product_ids else {}
     lot_ids = {v for ln in lines for v in (ln.lot_id, ln.to_lot_id) if v}
     lots = {lot.id: lot for lot in db.query(StockLot).filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else {}
-    unit_by_name = doc_service._unit_map(db)
+    units = doc_service._unit_map(db)
     stock_unit_ids = {}
     for pid, product in products.items():
-        unit = doc_service.resolve_stock_unit(db, product, unit_by_name)
+        unit = doc_service.resolve_stock_unit(db, product, units)
         stock_unit_ids[pid] = unit.id if unit else None
     reason = db.query(StockReason).filter(StockReason.id == doc.reason_id).first() if doc.reason_id else None
     warehouse = db.query(Warehouse).filter(Warehouse.id == doc.warehouse_id).first()

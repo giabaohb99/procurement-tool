@@ -434,7 +434,7 @@ def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code
     unit = db.query(Unit).filter(func.lower(Unit.name) == po_unit.strip().lower()).first()
     if unit is None:
         return None
-    product.unit = unit.name
+    product.stock_unit_id = unit.id                                    # gán id; bộ đồng bộ Sản phẩm chép tên chuẩn vào chữ
     product.updated_by = actor_id
     db.flush()
     record(db, actor_id, "product", product.id, "update", f"Máy điền đơn vị từ ĐMH {po_code}: {unit.name}", commit=False)

@@ -93,8 +93,10 @@ def test_n_c_ma_doi_don_vi_ton_thi_he_so_cu_bo(env):
     assert list(stock_factors(env.db, {(env.chai.code, "Thùng")}).values()) == [24]
     from app.modules.product.model import Product
 
-    #  Đổi thẳng trong bảng: màn Mã hàng chặn đổi đơn vị tồn khi đã có tồn, nhưng dữ liệu cũ có thể đã đổi.
-    env.db.query(Product).filter(Product.id == env.chai.id).update({"unit": "Kg"}, synchronize_session=False)
+    #  Đổi thẳng trong bảng: màn Mã hàng chặn đổi đơn vị tồn khi đã có tồn, nhưng dữ liệu cũ có thể đã đổi. Kho đọc đơn vị tồn theo
+    #  id (plan 261224-don-vi-ton-theo-id), nên đổi `stock_unit_id`, không đổi chữ.
+    env.db.query(Product).filter(Product.id == env.chai.id).update({"stock_unit_id": env.units["Kg"].id},
+                                                                   synchronize_session=False)
     env.db.commit()
     assert list(stock_factors(env.db, {(env.chai.code, "Thùng")}).values()) == [None]
     assert po_receipt_sync.previous_factor(env.db, env.chai.id, env.box) is None

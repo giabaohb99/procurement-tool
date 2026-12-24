@@ -18,7 +18,7 @@ from app.core.product_codes import ItemRole, ProductBizStatus
 from app.core.stock_codes import (PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType,
                                   SubWarehouseKind, TransferKind, WarehouseLevel, WarehouseType)
 from app.core.vn_time import vn_today
-from app.modules.catalog.model import Warehouse
+from app.modules.catalog.model import Unit, Warehouse
 from app.modules.catalog.warehouse_rules import get_descendant_ids, warehouse_label
 from app.modules.product.model import Product
 from app.modules.purchase_order.model import PODelivery, POItem
@@ -463,7 +463,10 @@ def _check_deliveries_legacy(db: Session, ctx: DocContext, mine: dict, first_lin
             if total > limit:
                 item = items.get(delivery.po_item_id)
                 po_unit = ((item.unit if item else "") or "").strip().casefold()
-                same_unit = bool(product) and po_unit == (product.unit or "").strip().casefold()
+                #  Đơn vị tồn theo id như dòng phiếu (plan Kho `261224-don-vi-ton-theo-id` bước 5), không theo chữ `unit`.
+                stock_unit_id = ctx.stock_unit_ids.get(product.id) if product else None
+                stock_unit = db.get(Unit, stock_unit_id) if stock_unit_id else None
+                same_unit = stock_unit is not None and po_unit == (stock_unit.name or "").strip().casefold()
                 message = (f"Mã {code}: lần giao đã nhận {limit.normalize():f}, các phiếu nhập kho đã có "
                            f"{(got - back).normalize():f}, phiếu này thêm {qty.normalize():f} là vượt")
                 out.append(_block(12, message, line.line_no) if same_unit

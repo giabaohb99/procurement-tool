@@ -110,15 +110,15 @@ def fill_count_lines(db: Session, doc: StockDoc, actor_id: int) -> int:
         raise HTTPException(400, f"Kho có {len(wanted)} dòng tồn, thêm vào phiếu là vượt {MAX_DOC_LINES} dòng; tách phiếu theo mã")
     products = {p.id: p for p in db.query(Product).filter(Product.id.in_({key[0] for key in wanted})).all()}
     wanted.sort(key=lambda k: (products[k[0]].code if k[0] in products else "", k[1] or 0, k[2], k[3] or 0, k[4], k[5]))
-    unit_by_name = doc_service._unit_map(db)
+    units = doc_service._unit_map(db)
     next_no = max((line.line_no or 0 for line in existing), default=0) + 1
     for offset, key in enumerate(wanted):
         product_id, brand_id, condition, lot_id, owner_type, owner_id = key
         product = products.get(product_id)
-        unit = doc_service.resolve_stock_unit(db, product, unit_by_name) if product else None
+        unit = doc_service.resolve_stock_unit(db, product, units) if product else None
         if unit is None:
             code = product.code if product else f"#{product_id}"
-            raise HTTPException(400, f"Mã {code} chưa có đơn vị tính; khai đơn vị cho mã trước khi lấy tồn sổ")
+            raise HTTPException(400, f"{doc_service.missing_unit_message(code).capitalize()} trước khi lấy tồn sổ")
         db.add(StockDocLine(doc_id=doc.id, line_no=next_no + offset, product_id=product_id, product_code=product.code,
                             unit_id=unit.id, brand_id=brand_id, condition=condition, lot_id=lot_id, owner_type=owner_type,
                             owner_id=owner_id, qty=ZERO, book_qty=book[key], counted_qty=None, created_by=actor_id,

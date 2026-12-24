@@ -22,8 +22,9 @@ from dataclasses import dataclass, field
 from typing import NamedTuple
 
 from fastapi import HTTPException
-from sqlalchemy import event, inspect, select
+from sqlalchemy import event, func, inspect, select
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.product_codes import ItemRole, ProductBizStatus
 from app.modules.catalog.item_group_rules import check_item_group_rename, is_material_group_name, is_nl_group_name
@@ -63,7 +64,8 @@ class _Lookup:
 def _build_lookup(session: Session, renamed: dict) -> _Lookup:
     """Dựng từ DB; `renamed` = {(lớp, id): tên mới} của dòng đang đổi tên trong phiên (tên mới thắng)."""
     lk = _Lookup()
-    for uid, name in session.execute(select(Unit.id, Unit.name)):
+    #  Theo id: hai đơn vị cùng khóa so (*Thùng*, *Thung*) thì đơn vị có trước thắng, như nhau trên mọi CSDL (bao-CR-810).
+    for uid, name in session.execute(select(Unit.id, Unit.name).order_by(Unit.id)):
         name = renamed.get((Unit, uid), name)
         lk.units_by_key.setdefault(normalize_name_key(name), (uid, name))
         lk.units_by_id[uid] = name
@@ -329,6 +331,44 @@ def _before_flush(session: Session, flush_context, instances) -> None:
             _sync_one(session, prod, False, lk_get)
 
 
+def _after_flush(session: Session, flush_context) -> None:
+    """Có đơn vị mới hoặc đơn vị đổi tên: nối id cho mã đang có chữ mà `stock_unit_id` trống (bao-CR-810, plan Kho
+    `261224-don-vi-ton-theo-id` bản 0.3 mục 3 bước 4).
+
+    `_before_flush` chỉ tra đơn vị đã có trong DB, nên hai đường để lại mã có chữ mà thiếu id: mã nhập với chữ chưa có trong danh
+    mục rồi sau đó mới thêm đơn vị; mã và đơn vị tạo trong cùng một lần lưu. Kho đọc đơn vị tồn theo id, nên phải nối lại ở đây.
+    Nối theo đúng khóa so của bảng tra (`normalize_name_key`), id thắng: chữ thành tên chuẩn. Không ghi nhật ký từng mã: chữ
+    không đổi nghĩa. Lần lưu không có đơn vị mới hay đổi tên thì không truy vấn gì.
+    """
+    keys = {normalize_name_key(obj.name) for obj in session.new
+            if isinstance(obj, Unit) and obj.id is not None and (obj.name or "").strip()}
+    keys |= {normalize_name_key(obj.name) for obj in session.dirty
+             if isinstance(obj, Unit) and obj.id is not None and (obj.name or "").strip() and _changed(obj, "name")}
+    if not keys:
+        return
+    #  Danh mục có thể có hai đơn vị cùng khóa so (đã có *Thùng*, thêm *Thung*): nối vào đúng đơn vị mà bảng tra chọn, không
+    #  phải luôn là đơn vị vừa thêm (rà mã của Agent 4, ra-plan.md mục 6). Dựng lại bảng tra từ DB: đơn vị mới đã được ghi.
+    lk = _build_lookup(session, {})
+    conn = session.connection()
+    rows = conn.execute(select(Product.id, Product.unit).where(Product.stock_unit_id.is_(None), func.trim(Product.unit) != ""))
+    hits: dict[tuple[int, str], list[int]] = {}
+    for pid, text in rows:
+        if normalize_name_key(text or "") not in keys:
+            continue
+        hit = lk.find_unit(text)
+        if hit is not None:
+            hits.setdefault(hit, []).append(pid)
+    table = Product.__table__
+    for (unit_id, name), ids in hits.items():
+        conn.execute(table.update().where(table.c.id.in_(ids), table.c.stock_unit_id.is_(None))
+                     .values(stock_unit_id=unit_id, unit=name))
+        for pid in ids:                                                # đối tượng đang trong phiên: đặt lại cho khỏi cũ
+            obj = session.identity_map.get(session.identity_key(Product, pid))
+            if obj is not None:
+                set_committed_value(obj, "stock_unit_id", unit_id)
+                set_committed_value(obj, "unit", name)
+
+
 def _drop_lookup(session: Session, *args) -> None:
     session.info.pop(LOOKUP_INFO_KEY, None)
 
@@ -349,6 +389,7 @@ def install_product_sync_listener() -> None:
     if event.contains(Session, "before_flush", _before_flush):
         return
     event.listen(Session, "before_flush", _before_flush)
+    event.listen(Session, "after_flush", _after_flush)                 # bao-CR-810: nối id khi có đơn vị mới
     event.listen(Session, "after_transaction_end", _drop_lookup_at_root)
     # Savepoint bị LÙI (dòng Excel bị từ chối): đơn vị / phân loại chèn trong savepoint đó có thể đã vào bảng tra, bỏ cho chắc.
     # Savepoint được nhả (dòng thành công) thì không kích sự kiện này, nên bảng tra sống suốt lô.

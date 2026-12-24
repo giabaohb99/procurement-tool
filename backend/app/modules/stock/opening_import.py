@@ -181,8 +181,8 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
         if product is None:
             plan.errors.append((row.source, f"mã {row.product_code} chưa có trên ERP"))
             continue
-        if not (product.unit or "").strip():
-            plan.errors.append((row.source, f"mã {row.product_code} chưa có đơn vị tính"))
+        if product.stock_unit_id is None:                              # đơn vị tồn theo id, như lúc ghi sổ (plan 261224)
+            plan.errors.append((row.source, doc_service.missing_unit_message(row.product_code)))
             continue
         brand_text = (row.brand or "").strip()
         if not brand_text:
