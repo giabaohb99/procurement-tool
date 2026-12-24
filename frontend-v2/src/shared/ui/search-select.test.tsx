@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -135,6 +135,17 @@ describe('SearchSelect', () => {
     render(<SearchSelect value="" onChange={vi.fn()} options={nhieu} placeholder="Chọn" />)
     await nguoi.click(screen.getByRole('combobox'))
 
+    const note = screen.getByText(/Còn 15 mục nữa/)
+
+    //  duoc-CR-900: cuộn tới đáy là ra tiếp, không bắt phải gõ. jsdom không dựng khung nên mọi số đo là 0, tức đang ở đáy.
+    expect(screen.queryByText('Nhân sự 74')).not.toBeInTheDocument()
+    fireEvent.scroll(note.parentElement as HTMLElement)
+    expect(screen.getByText('Nhân sự 74')).toBeInTheDocument()
+    expect(screen.queryByText(/mục nữa/)).not.toBeInTheDocument()
+
+    //  Đóng lại thì bỏ các dòng đã vẽ thêm: mở lần sau bắt đầu từ đợt đầu, không dồn dòng qua các lần mở.
+    await nguoi.keyboard('{Escape}')
+    await nguoi.click(screen.getByRole('combobox'))
     expect(screen.getByText(/Còn 15 mục nữa/)).toBeInTheDocument()
   })
 

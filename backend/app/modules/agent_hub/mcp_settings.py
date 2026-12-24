@@ -63,8 +63,8 @@ GROUPS: tuple[ToolGroup, ...] = (
     ToolGroup("product_bom", "Định mức sản phẩm: thẻ định mức, bung lượng vật tư (công thức, nhạy cảm)", False, frozenset({
         "product_bom_card", "product_bom_explode"})),
     #  duoc-CR-821: dữ liệu gốc sản phẩm không phải công thức — đổi mã nhà cung cấp, tình trạng pháp lý. Tắt mặc định.
-    ToolGroup("product_master", "Dữ liệu gốc sản phẩm: đổi mã nhà cung cấp, tình trạng pháp lý", False, frozenset({
-        "supplier_item_resolve", "product_legal_status"})),
+    ToolGroup("product_master", "Dữ liệu gốc sản phẩm: thuộc tính, đổi mã nhà cung cấp, tình trạng pháp lý", False, frozenset({
+        "supplier_item_resolve", "product_legal_status", "product_attributes"})),
     ToolGroup("finance", "Công nợ và thanh toán", False, frozenset({
         "payable_lookup", "payment_request_read", "draft_payment_request"})),
     ToolGroup("document", "Văn thư", False, frozenset({"document_read", "document_search", "approval_flow_lookup"})),

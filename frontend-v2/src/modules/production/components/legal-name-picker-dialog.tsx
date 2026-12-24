@@ -18,18 +18,17 @@ interface LegalNamePickerDialogProps {
 }
 
 /**
- * Hộp *Gắn tên* / *Đổi tên* pháp lý cho MỘT mã (phase 03 mục 3.9): ô chọn tìm tên đang dùng tại máy chủ (từ 2 ký tự) rồi
+ * Hộp *Gắn tên* / *Đổi tên* pháp lý cho MỘT mã (phase 03 mục 3.9): mở ô là thấy sẵn mọi tên đang dùng, gõ để lọc theo tên, mã, hoạt chất; chọn xong thì
  * `PUT /api/products/legal-name`. Gắn xong chữ tên pháp lý của mã tự chép theo danh mục. Gác `legal_name.write` ở nơi gọi.
  */
 export function LegalNamePickerDialog({ productId, productLabel, current, onClose }: LegalNamePickerDialogProps) {
   const once = useSingleFlight()
   const { linkProducts } = useLegalMutations()
-  const [keyword, setKeyword] = useState('')
   const [picked, setPicked] = useState<{ id: number; name: string } | null>(current ?? null)
-  const { names, isFetching, isError } = useLegalNamePicker(keyword, true)
+  const { names, isLoading, isError } = useLegalNamePicker()
 
   const options = useMemo<SearchSelectOption[]>(() => {
-    const list = names.map((n) => ({ value: String(n.id), label: n.name, hint: n.code }))
+    const list = names.map((n) => ({ value: String(n.id), label: n.name, hint: [n.category_label, n.record_count > 0 ? `${n.record_count} hồ sơ` : 'Chưa có hồ sơ'].filter(Boolean).join(' · '), keywords: `${n.code} ${n.active_ingredient}` }))
     return picked && !list.some((o) => o.value === String(picked.id)) ? [{ value: String(picked.id), label: picked.name }, ...list] : list
   }, [names, picked])
 
@@ -58,10 +57,9 @@ export function LegalNamePickerDialog({ productId, productLabel, current, onClos
           ariaLabel="Tên pháp lý"
           value={picked ? String(picked.id) : ''}
           options={options}
-          onSearchChange={setKeyword}
           placeholder="Chọn tên pháp lý"
-          searchPlaceholder="Gõ từ 2 ký tự của tên hoặc mã…"
-          emptyMessage={isError ? 'Không tìm được, thử lại' : isFetching ? 'Đang tìm…' : keyword.trim().length < 2 ? 'Gõ ít nhất 2 ký tự để tìm' : 'Không có tên nào khớp'}
+          searchPlaceholder="Tìm tên, mã, hoạt chất…"
+          emptyMessage={isError ? 'Chưa tải được danh sách, đóng hộp rồi mở lại' : isLoading ? 'Đang tải…' : 'Không có tên nào khớp'}
           onChange={(v) => {
             if (v === '' || v === String(picked?.id ?? '')) return
             const found = options.find((o) => o.value === v)

@@ -36,25 +36,39 @@ Nguyên tắc bắt buộc:
   dùng tự soạn thư hay tự gửi yêu cầu báo giá cho nhà cung cấp, trừ khi họ thuộc Thu mua.
 """
 
-#  Trần ký tự của danh mục cẩm nang trong lời nhắc (Agent 1 chốt 19/10: 1,5k). Danh mục theo TỪNG người (visible_skills)
-#  nên đặt CUỐI phần ổn định của lời nhắc — phần tĩnh phía trước vẫn trúng bộ đệm của trạm.
-HANDBOOK_MAX_CHARS = 1500
-SUMMARY_MAX_CHARS = 160
+#  Danh mục cẩm nang trong lời nhắc: MỘT dòng ngắn mỗi cẩm nang, trần tổng tính theo SỐ cẩm nang (sửa bài cr192 đỏ 24/12: trần
+#  1.500 ký tự cố định, thêm cẩm nang 85-ke-toan-vpn là cẩm nang cuối *nha-may-he-thong-cong-viec* rơi khỏi danh mục). Danh mục
+#  theo TỪNG người (visible_skills) nên đặt CUỐI phần ổn định của lời nhắc; giữ nguyên thứ tự của `visible_skills` để phần đầu
+#  vẫn trúng bộ đệm của trạm. Tóm tắt cắt ở `SUMMARY_MAX_CHARS` theo ranh giới chữ: ý chính phải đứng ĐẦU câu tóm tắt.
+SUMMARY_MAX_CHARS = 120
+HANDBOOK_MAX_LINES = 20           # quá số này thì dòng cuối nói còn bao nhiêu, model gọi list_skills
+NAME_MAX_CHARS = 60               # tên gọi (slug, trùng thì thêm mã bộ) không cắt: read_skill cần đúng tên
 HANDBOOK_HEAD = "CẨM NANG CÔNG TY bạn đọc được (gọi read_skill với đúng tên gọi ở đầu dòng):"
+HANDBOOK_MAX_CHARS = len(HANDBOOK_HEAD) + 80 + HANDBOOK_MAX_LINES * (NAME_MAX_CHARS + SUMMARY_MAX_CHARS + 5)
+
+
+def short_summary(text: str) -> str:
+    """Tóm tắt một dòng, cắt ở ranh giới chữ trong `SUMMARY_MAX_CHARS` ký tự (kể cả dấu …)."""
+    summary = " ".join(str(text or "").split())
+    if len(summary) <= SUMMARY_MAX_CHARS:
+        return summary
+    cut = summary[:SUMMARY_MAX_CHARS - 1]
+    head = cut.rsplit(" ", 1)[0] if " " in cut[SUMMARY_MAX_CHARS // 2:] else cut
+    return head.rstrip(" ,;:/(") + "…"
 
 
 def handbook_text(items: list[dict], total: int | None = None) -> str:
-    """Khối danh mục từ danh sách skill (`name`, `summary`) — cắt tóm tắt dài, dừng ở trần, nói rõ còn bao nhiêu."""
+    """Khối danh mục từ danh sách skill (`name`, `summary`): mỗi skill một dòng ngắn, tối đa `HANDBOOK_MAX_LINES` dòng, nói rõ
+    còn bao nhiêu."""
     if not items:
         return ""
     lines = [HANDBOOK_HEAD]
     used = len(HANDBOOK_HEAD)
     shown = 0
     for it in items:
-        summary = " ".join(str(it.get("summary") or it.get("title") or "").split())
-        if len(summary) > SUMMARY_MAX_CHARS:
-            summary = summary[:SUMMARY_MAX_CHARS - 1].rstrip() + "…"
-        line = f"- {it.get('name')}: {summary}"
+        if shown >= HANDBOOK_MAX_LINES:
+            break
+        line = f"- {it.get('name')}: {short_summary(it.get('summary') or it.get('title') or '')}"
         if used + len(line) + 1 > HANDBOOK_MAX_CHARS - 80:
             break
         lines.append(line)

@@ -99,8 +99,10 @@ interface SearchSelectProps {
   className?: string
 }
 
-/** Số dòng tối đa trong danh sách thả xuống — dài hơn thì bắt gõ tìm. */
-const MAX_VISIBLE = 60
+/** Số dòng vẽ mỗi đợt trong danh sách thả xuống: cuộn gần tới đáy thì vẽ thêm một đợt nữa (duoc-CR-900). */
+const VISIBLE_STEP = 60
+/** Còn cách đáy ngần này px thì vẽ thêm. */
+const LOAD_MORE_DISTANCE = 80
 
 /**
  * Chọn MỘT mục từ danh sách dài, có ô tìm.
@@ -133,11 +135,13 @@ export function SearchSelect({
 }: SearchSelectProps) {
   const [open, setOpen] = useState(false)
   const [keyword, setKeyword] = useState('')
+  const [visibleCount, setVisibleCount] = useState(VISIBLE_STEP)
 
   //  Một chỗ đổi từ khóa cho cả hai kiểu ô tìm, để không phải nhớ gọi `onSearchChange`
   //  ở từng chỗ `setKeyword`.
   const changeKeyword = (next: string) => {
     setKeyword(next)
+    setVisibleCount(VISIBLE_STEP)
     onSearchChange?.(next)
   }
   const inputRef = useRef<HTMLInputElement>(null)
@@ -155,8 +159,8 @@ export function SearchSelect({
           ),
         )
       : options
-    return { matches: rows.slice(0, MAX_VISIBLE), remaining: Math.max(rows.length - MAX_VISIBLE, 0) }
-  }, [options, keyword])
+    return { matches: rows.slice(0, visibleCount), remaining: Math.max(rows.length - visibleCount, 0) }
+  }, [options, keyword, visibleCount])
 
   const typed = keyword.trim()
   const hasOption = (label: string) => options.some((option) => stripDiacritics(option.label.trim()) === stripDiacritics(label))
@@ -171,13 +175,18 @@ export function SearchSelect({
   //  Danh sách kết quả — dùng chung cho cả hai kiểu (ô tìm riêng / gõ ngay trên ô).
   const optionList = (
     <>
-    <div className="max-h-72 overflow-y-auto p-1">
+    <div
+      className="max-h-72 overflow-y-auto p-1"
+      onScroll={({ currentTarget: list }) => {
+        if (remaining > 0 && list.scrollHeight - list.scrollTop - list.clientHeight < LOAD_MORE_DISTANCE) setVisibleCount(matches.length + VISIBLE_STEP)
+      }}
+    >
       {matches.length === 0 && !canCreate && (
         <p className="px-2 py-4 text-center text-sm text-muted-foreground">{emptyMessage}</p>
       )}
       {matches.map((option, index) => {
         const tone = option.group ? GROUP_TONE_CLASS[option.groupTone ?? 'slate'] : undefined
-        //  Tiêu đề nhóm dựng SAU khi cắt 60 dòng: mục đầu của mỗi nhóm trong phần đang hiện mang tiêu đề.
+        //  Tiêu đề nhóm dựng SAU khi cắt theo đợt: mục đầu của mỗi nhóm trong phần đang hiện mang tiêu đề.
         const startsGroup = !!option.group && option.group !== matches[index - 1]?.group
         return (
           <Fragment key={option.value}>
@@ -212,12 +221,12 @@ export function SearchSelect({
         )
       })}
 
-      {/*  NÓI RA phần bị cắt. Danh sách nhân sự lên tới cả nghìn dòng, cắt còn 60 mà im
+      {/*  NÓI RA phần bị cắt. Danh sách nhân sự lên tới cả nghìn dòng, vẽ trước 60 mà im
            lặng thì người dùng cuộn tới đáy, không thấy tên mình cần, rồi kết luận là hệ
            thống chưa có người đó. */}
       {remaining > 0 && (
         <p className="px-2 py-2 text-center text-xs text-muted-foreground">
-          Còn {remaining} mục nữa — gõ để tìm.
+          Còn {remaining} mục nữa, cuộn xuống hoặc gõ để tìm.
         </p>
       )}
     </div>

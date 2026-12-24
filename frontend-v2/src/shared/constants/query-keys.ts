@@ -261,7 +261,6 @@ export const queryKeys = {
       ['production', 'legal', 'name-products', id, params ?? {}] as const,
     legalDocsExpiring: (params?: Record<string, unknown>) => ['production', 'legal', 'expiring', params ?? {}] as const,
     legalCheck: (productId: number) => ['production', 'legal', 'check', productId] as const,
-    legalNamePicker: (keyword: string) => ['production', 'legal', 'name-picker', keyword] as const,
     legalRefOptions: (kind: 'brands' | 'companies' | 'processors') => ['production', 'legal', 'ref-options', kind] as const,
   },
   hr: {

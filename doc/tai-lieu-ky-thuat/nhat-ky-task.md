@@ -113,13 +113,38 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## ANH-HDSD-TRO-LY-KHO-2412 | bao-CR-810 kho: năm ảnh cho bài HDSD Trợ lý AI Kho, sửa lưu ý mỗi thẻ chỉ lập một phiếu
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Bài HDSD *Kho — Hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI* có đủ năm ảnh chụp trên dev (bản 7bcf457d9), dữ liệu DEMO: câu trả lời tra seri DEMO-IT004, câu trả lời tồn và lô HH00005, thẻ Lập phiếu nháp của một phiếu nhập khác (có cảnh báo máy bỏ số lô), thẻ Xác nhận vào sổ của PN00081 với bảng Tồn trước / Thay đổi / Tồn sau, thẻ đề xuất duyệt PN00069. Ảnh thẻ chỉ cắt khung thẻ vì câu chat đi kèm sắp đổi. Tên người, giá vốn và giá trị tồn trong ảnh đã che. Không bấm nút ghi nào trên dev, nên chưa có ảnh thẻ sau khi bấm Lập phiếu nháp.
+
+Lưu ý trong bài sửa theo chốt dùng một lần ở máy chủ: mỗi thẻ chỉ lập được một phiếu, bấm lại thì thẻ hiện phiếu đã lập; mất mạng lúc bấm thì kiểm tra mạng rồi bấm lại. Tài liệu 09 lên bản 1.0.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py` (bài `TRO_LY`), ảnh `backend/scripts/help_kho/hinh/tro-ly-*.webp` và `doc/erp/kho/du-lieu/261224-tro-ly-kho/`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
+Kiểm: seed kiểm liên kết, ảnh, thẻ HTML 22 bài đạt; kiem_tai_lieu 0 lỗi mới.
+
+---
+
+## TRO-LY-DANH-MUC-CAM-NANG-2412 | Trợ lý AI: danh mục cẩm nang trong lời nhắc không còn rơi cẩm nang khi thêm cẩm nang mới
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Trợ lý AI
+
+Sau khi thêm cẩm nang Kế toán VPN, danh mục cẩm nang gửi kèm mỗi câu hỏi chạm trần 1.500 ký tự nên cẩm nang cuối (Hệ thống công việc Nhà máy) bị cắt khỏi danh mục, Trợ lý không biết để đọc. Nay mỗi cẩm nang là một dòng ngắn (tóm tắt cắt gọn ở 120 ký tự, cắt đúng chỗ hết chữ), danh mục hiện tối đa 20 cẩm nang, vượt thì nói còn bao nhiêu để Trợ lý tự tìm. Thêm một bài kiểm canh: bộ cẩm nang hệ thống phải hiện đủ, không đủ thì báo cẩm nang nào dài nhất.
+
+Mã nguồn: `backend/app/modules/assistant/knowledge.py`, `backend/app/modules/ai_skill/handbook_seed.py`, `test/backend/test_tro_ly_doc_kho_skill_cr220.py`.
+
 ## KHO-AI-KIEM-LUOT4-A3-2412 | bao-CR-810 kho: Trợ lý không hỏi loại nhập xuất thừa, không nói đã soạn xong khi mới có thẻ
 - status: xong
 - date: 2026-12-24
 - pic: NSU209
 - tag: Kho
 
-Sửa theo lượt kiểm thứ tư trên dev. Người dùng nói *lập phiếu nhập khác* hay *phiếu xuất* mà không nói loại cụ thể thì Trợ lý lấy loại chung *Nhập khác* / *Xuất khác* (ghi trên thẻ), không hỏi lại. Khi thẻ đề xuất đã hiện, câu trả lời của Trợ lý web nay do máy viết: nhắc xem thẻ và bấm **Lập phiếu nháp**, chưa bấm thì chưa có phiếu nào, không còn câu *đã soạn xong*. Khi còn thiếu thông tin (ví dụ công ty), câu hỏi cũng do máy dựng: nói rõ chưa có phiếu, điều cần bổ sung, kèm dòng *Đã ghi nhận* liệt kê kho, mã hàng, lô, ghi chú, để lượt trả lời sau không bị rơi số lô như lượt kiểm vừa rồi. Máy còn đối chiếu lời người dùng: người dùng gõ số lô mà đề xuất thiếu thì máy điền lại (mã không theo dõi lô thì thẻ báo bỏ số lô), nêu đúng một loại nhập xuất thì máy lấy loại đó.
+Sửa theo lượt kiểm thứ tư trên dev. Người dùng nói *lập phiếu nhập khác* hay *phiếu xuất* mà không nói loại cụ thể thì Trợ lý lấy loại chung *Nhập khác* / *Xuất khác* (ghi trên thẻ), không hỏi lại. Khi thẻ đề xuất đã hiện, câu trả lời của Trợ lý web nay do máy viết: nhắc xem thẻ và bấm **Lập phiếu nháp**, chưa bấm thì chưa có phiếu nào, không còn câu *đã soạn xong*. Khi còn thiếu thông tin (ví dụ công ty), câu hỏi cũng do máy dựng: nói rõ chưa có phiếu, điều cần bổ sung, kèm dòng *Đã ghi nhận* liệt kê kho, mã hàng, lô, ghi chú, để lượt trả lời sau không bị rơi số lô như lượt kiểm vừa rồi. Máy còn đối chiếu lời người dùng: người dùng gõ số lô mà đề xuất thiếu thì máy điền lại (mã không theo dõi lô thì thẻ báo bỏ số lô), nêu đúng một loại nhập xuất thì máy lấy loại đó. Theo lượt kiểm thứ năm: phiếu xuất ở Dego Cần Thơ từng ra công ty của người hỏi (IDA) trong khi tồn là của DEGO; nay công ty người dùng không nói thì máy bỏ, và phiếu xuất, chuyển, kiểm kê chỉ giữ công ty có tồn mã đó ở kho, không có thì lấy công ty đang có tồn và ghi rõ trên thẻ; dòng Công ty trên thẻ luôn ghi nguồn (người dùng nói, công ty quản kho, hay lấy theo tồn ở kho).
 
 Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/confirm_fields.py`, `backend/app/modules/assistant/service.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_assistant_gon_luot_cr183.py`, `doc/agent-hub/06-cong-mcp.md`.
 
@@ -1578,6 +1603,47 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 **Hướng dẫn 06** sửa phần lập phiếu chuyển, chuyển trong một kho, chuyển chờ hủy, câu hay hỏi theo ô chọn kho mới. Kế hoạch ô chọn kho theo kho vật lý chuyển trạng thái xong; luật cho người viết mã rút sang thiết kế phần mềm mục 11.
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
+## duoc-CR-901-the-phap-ly-noi-ro-nhieu-ho-so | Sản xuất: thẻ Pháp lý nói rõ một tên có nhiều hồ sơ
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Thẻ Pháp lý của trang mã nay ghi số hồ sơ của tên đang gắn, giải thích một tên có thể có nhiều hồ sơ, và có nút Thêm hồ sơ ngay tại chỗ. Hộp thêm hồ sơ nói trước hồ sơ mới áp dụng cho bao nhiêu mã đang dùng chung tên.
+
+Khi có từ hai hồ sơ, hồ sơ được máy dùng để kết luận mang nhãn Máy đang dựa vào. Dưới tên đăng ký có câu mỗi mã chỉ gắn một tên và số mã đang dùng chung.
+
+Mã nguồn: `product-legal-tab.tsx`, `product-legal-record-list.tsx`, `legal-record-form-dialog.tsx`
+
+## duoc-CR-900-o-chon-ten-phap-ly | Sản xuất: ô chọn tên pháp lý nạp sẵn danh sách
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Hộp Gắn tên và Đổi tên pháp lý ở trang mã mở ra là thấy sẵn mọi tên đang dùng, mỗi tên kèm loại và số hồ sơ. Trước đây ô để trống cho tới khi gõ đủ hai ký tự. Vẫn gõ được để lọc theo tên, mã hoặc hoạt chất.
+
+Mọi ô chọn có tìm của giao diện mới nay cuộn tới đáy là hiện tiếp, thay vì dừng ở sáu mươi dòng và bắt gõ.
+
+Mã nguồn: `legal-name-picker-dialog.tsx`, `use-legal-names.ts`, `search-select.tsx`
+
+## duoc-CR-899-ai-thuoc-tinh-san-pham | Trợ lý AI và cổng MCP đọc được thuộc tính sản phẩm
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Trợ lý trên web, bot và ứng dụng AI nối qua cổng MCP trả lời được câu hỏi về thuộc tính sản phẩm: một mã có cổ bao nhiêu, chất liệu gì, đang dùng hay ngưng, còn ô nào chưa khai; và ngược lại, chai HDPE 500 ml cổ 43 thì có những mã nào. Dung tích hỏi bằng lít hay ml đều ra cùng kết quả. Xem được cả các mẫu điền sẵn và danh sách thuộc tính.
+
+Gọi sai tên thuộc tính thì công cụ trả lại các tên đúng thay vì báo không có. Tìm không ra thì công cụ nhắc rằng nhiều mã cũ chưa khai thuộc tính, để trợ lý không trả lời nhầm là công ty không có hàng.
+
+Công cụ chỉ đọc, cần quyền Xem sản phẩm, không trả giá, định mức hay nhà cung cấp. Ở cổng MCP nó nằm trong nhóm Dữ liệu gốc sản phẩm, nhóm này tắt sẵn nên quản trị phải bật. Cẩm nang của trợ lý thêm cách dùng công cụ và các thao tác mới ở khối Thuộc tính, thẻ Mã nhà cung cấp.
+
+Mã nguồn: `product_attribute_tool.py`, `product_attribute_filter_input.py`, `tool_router.py`, `mcp.py`, `mcp_settings.py`, `10-quy-trinh-thu-mua.md`
 
 ## duoc-CR-898-the-thuoc-tinh-rieng | Sản xuất: tách khối Thuộc tính thành thẻ riêng
 

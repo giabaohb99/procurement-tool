@@ -57,6 +57,7 @@ from .approval_action_tool import PROPOSE_APPROVAL_SPEC
 from .skill_tool import SKILL_SPECS
 from .capability_tool import CAPABILITY_SPECS
 from .packaging_cost_tool import PACKAGING_COST_SPECS
+from .product_attribute_tool import PRODUCT_ATTRIBUTE_SPECS
 from .product_bom_tool import PRODUCT_BOM_SPECS
 from .product_master_tool import PRODUCT_MASTER_SPECS
 from .stock_doc_tool import STOCK_DOC_SPECS
@@ -120,6 +121,7 @@ def _active_specs() -> list:
                            *CAPABILITY_SPECS,     # kh-AI1-2: năng lực đội + thống kê loại việc (doc/erp/tai-lieu-ai/22 §4)
                            *PACKAGING_COST_SPECS,  # duoc-CR-784: tác động giá bao bì, tra giá VTBB, chi phí bao bì sản phẩm
                            *PRODUCT_BOM_SPECS,    # duoc-CR-821: định mức (thẻ, bung lượng) — chỉ chat riêng / MCP nhóm bật
+                           *PRODUCT_ATTRIBUTE_SPECS,  # duoc-CR-899: thuộc tính, tìm mã theo thuộc tính, mẫu
                            *PRODUCT_MASTER_SPECS,  # duoc-CR-821: đổi mã nhà cung cấp, tình trạng pháp lý
                            *STOCK_SPECS,          # bao-CR-810: tra seri, chi tiết một mã trong kho (chỉ đọc)
                            *STOCK_DOC_SPECS,      # bao-CR-810: xác nhận phiếu kho Nháp (đề xuất + mã ký)

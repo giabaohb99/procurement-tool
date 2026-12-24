@@ -120,6 +120,26 @@ def test_danh_muc_co_tran_cat_tom_tat_va_bao_so_con_lai():
     #  Tóm tắt có xuống dòng / khoảng trắng thừa không làm vỡ một-dòng-một-skill.
     one = knowledge.handbook_text([{"name": "a", "summary": "dòng 1\n\n  dòng 2"}])
     assert one.splitlines()[1] == "- a: dòng 1 dòng 2"
+    assert shown == knowledge.HANDBOOK_MAX_LINES                     # trần tính theo SỐ cẩm nang, không theo chữ của từng dòng
+    cut = knowledge.short_summary("chữ " * 100)
+    assert len(cut) <= knowledge.SUMMARY_MAX_CHARS and cut.endswith("chữ…"), cut     # cắt ở ranh giới chữ
+
+
+def test_canh_danh_muc_cam_nang_he_thong_hien_du():
+    """Canh bài cr192 (đỏ 24/12 khi thêm cẩm nang 85-ke-toan-vpn): danh mục của bộ cẩm nang hệ thống phải hiện ĐỦ mọi cẩm nang
+    trong lời nhắc. Đỏ thì câu báo nêu cẩm nang nào dài nhất để rút tóm tắt, hoặc phải nâng `HANDBOOK_MAX_LINES` có cân nhắc."""
+    from app.modules.ai_skill.handbook_seed import SKILLS
+
+    items = [{"name": slug, "summary": summary} for _file, slug, summary in SKILLS]
+    text = knowledge.handbook_text(items)
+    lines = sorted(((len(f"- {i['name']}: {knowledge.short_summary(i['summary'])}"), i["name"]) for i in items), reverse=True)
+    detail = ", ".join(f"{name} {size} ký tự" for size, name in lines[:3])
+    assert "cẩm nang nữa" not in text and all(f"- {i['name']}:" in text for i in items), (
+        f"Danh mục cẩm nang hệ thống không hiện đủ {len(items)} cẩm nang (trần {knowledge.HANDBOOK_MAX_LINES} dòng, "
+        f"{knowledge.HANDBOOK_MAX_CHARS} ký tự); dòng dài nhất: {detail}")
+    assert len(items) <= knowledge.HANDBOOK_MAX_LINES - 5, (
+        f"Bộ cẩm nang hệ thống đã {len(items)} cẩm nang, sát trần {knowledge.HANDBOOK_MAX_LINES} dòng: còn chỗ cho cẩm nang của "
+        "công ty quá ít, cân nhắc gộp cẩm nang hoặc nâng trần")
 
 
 def test_danh_muc_that_cua_nguoi_hoi(db, user, handbook):

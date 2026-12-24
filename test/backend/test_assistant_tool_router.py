@@ -111,6 +111,18 @@ def test_nhom_san_pham_khop_cau_that(text):
     assert {"product_bom_card", "product_bom_explode", "supplier_item_resolve", "product_legal_status"} <= picked
 
 
+@pytest.mark.parametrize("text", [
+    "mã CPT0234 cổ chai bao nhiêu", "chai HDPE 500ml có mã nào", "nắp nào cổ 43", "sản phẩm này chất liệu gì",
+    "thuộc tính của mã CPT0234", "có những mẫu điền sẵn nào", "chai 1 lít màu trắng"])
+def test_nhom_thuoc_tinh_khop_cau_that(text):
+    assert "product_attributes" in tr.select(text), text
+
+
+@pytest.mark.parametrize("text", ["phòng mình có 43 người", "chào em", "mẫu đơn nghỉ phép", "màu áo đồng phục"])
+def test_nhom_thuoc_tinh_khong_khop_cau_khac(text):
+    assert "product_attribute" not in tr.groups_for(text), text
+
+
 @pytest.mark.parametrize("text", ["hôm nay hết hạn hợp đồng nào", "mở bụng chạy", "đơn hết hạn thanh toán", "chào em", "bung xung"])
 def test_nhom_san_pham_khong_khop_cau_khac(text):
     assert "product_spec" not in tr.groups_for(text), text

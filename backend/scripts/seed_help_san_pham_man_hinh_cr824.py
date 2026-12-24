@@ -463,9 +463,10 @@ TREE["children"].extend([
 <h2>1. Thẻ Pháp lý</h2>
 <p>Cần quyền xem tên pháp lý. Đầu thẻ trả lời ngay giấy tờ còn hạn, sắp hết hạn hay đã hết hạn, kèm đúng giấy nào và ngày nào. Thẻ chỉ nhắc, không chặn việc nào.</p>
 <ul>
-<li><strong>Tên đăng ký trên giấy tờ</strong> (tên pháp lý): bấm tên để mở trang của tên. Chưa gắn thì ghi <em>Chưa gắn tên pháp lý</em> (kèm chữ trên mã nếu có). Nút <strong>Gắn tên</strong> (hoặc <strong>Đổi tên khác</strong>) mở ô chọn tên; nút <strong>Bỏ tên</strong> hỏi lại rồi gỡ tên khỏi mã (chữ tên pháp lý cũ vẫn giữ trên mã, chỉ là ô chữ).</li>
-<li><strong>Hồ sơ đang dùng để kết luận</strong>: ghi tên công ty được dùng tên, dưới là bảng giấy tờ (loại giấy, số giấy, hết hạn, tình trạng). Bấm <strong>Mở hồ sơ số …</strong> để sang hồ sơ (sửa giấy tờ, phạm vi áp dụng ở đó).</li>
-<li><strong>Hồ sơ khác của tên này</strong>: một tên có thể có nhiều hồ sơ, thường là mỗi công ty một hồ sơ. Máy lấy hồ sơ tốt nhất để kết luận; các hồ sơ còn lại gập lại, ghi rõ giấy nào hết hạn hoặc thiếu ngày, bấm để mở.</li>
+<li><strong>Tên đăng ký trên giấy tờ</strong> (tên pháp lý): bấm tên để mở trang của tên. Chưa gắn thì ghi <em>Chưa gắn tên pháp lý</em> (kèm chữ trên mã nếu có). Nút <strong>Gắn tên</strong> (hoặc <strong>Đổi tên khác</strong>) mở hộp chọn tên: bấm ô là thấy sẵn mọi tên đang dùng, cuộn xuống để xem tiếp hoặc gõ tên, mã, hoạt chất để lọc; nút <strong>Bỏ tên</strong> hỏi lại rồi gỡ tên khỏi mã (chữ tên pháp lý cũ vẫn giữ trên mã, chỉ là ô chữ). Mỗi mã chỉ gắn một tên; dòng nhỏ bên dưới cho biết tên đang dùng chung cho bao nhiêu mã.</li>
+<li><strong>Hồ sơ giấy tờ</strong>: con số trong ngoặc là số hồ sơ của tên. Nút <strong>Thêm hồ sơ</strong> (cần quyền tạo tên pháp lý) thêm một hồ sơ vào tên, nên áp dụng cho mọi mã dùng chung tên đó cho tới khi khai phạm vi. Lưu xong bấm <strong>Mở hồ sơ số …</strong> để nhập giấy tờ.</li>
+<li><strong>Hồ sơ đang dùng để kết luận</strong> (có nhiều hồ sơ thì gắn nhãn <em>Máy đang dựa vào</em>): ghi tên công ty được dùng tên, dưới là bảng giấy tờ (loại giấy, số giấy, hết hạn, tình trạng). Bấm <strong>Mở hồ sơ số …</strong> để sang hồ sơ (sửa giấy tờ, phạm vi áp dụng ở đó).</li>
+<li><strong>Hồ sơ khác cũng áp dụng cho mã này</strong>: một tên có thể có nhiều hồ sơ, thường là mỗi công ty một hồ sơ. Máy lấy hồ sơ tốt nhất để kết luận; các hồ sơ còn lại gập lại, ghi rõ giấy nào hết hạn hoặc thiếu ngày, bấm để mở.</li>
 <li><strong>Hồ sơ không dùng cho mã này</strong>: ghi hồ sơ đó dành cho ai, ví dụ <em>Chỉ dùng cho mã A</em>. Giấy dùng chung được thì bấm <strong>Mở hồ sơ số …</strong>, thêm mã vào <strong>Phạm vi áp dụng</strong>; không thì bấm <strong>Đổi tên khác</strong>.</li>
 </ul>
 

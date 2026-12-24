@@ -117,6 +117,12 @@ truy vấn tổng hợp mới (thường là group-by / min-max).
 - Cổng MCP: nhóm `product_bom`, `product_master` tắt mặc định; công thức có ngân sách `formula_per_min` / `formula_per_day` tính theo người (nguyên tử). Lượt công thức không lấy lại được qua `search_chat_history`, `search_notes`, sổ nhớ ở kênh không riêng.
   Hợp đồng đủ ở `doc/agent-hub/06-cong-mcp.md` §3.7d. Tổng số công cụ sổ Trợ lý: **103**.
 
+### product_attributes — Thuộc tính sản phẩm [ĐÃ CODE 24/12/2026, duoc-CR-899]
+- Mục đích: "mã CPT0234 cổ bao nhiêu, chất liệu gì"; "chai HDPE 500 ml cổ 43 có mã nào"; "có những mẫu điền sẵn nào". Chỉ ĐỌC.
+- Nguồn: dịch vụ sẵn có của phân hệ thuộc tính (`get_product_attributes`, `apply_attribute_filters`, `list_templates`, `list_attributes`). Người hỏi nói bằng
+  tên, công cụ đổi sang id; sai tên thì trả các tên đúng.
+- Quyền: `product.read`, mã qua `apply_scope`. Nhóm MCP `product_master`. Hợp đồng ở `doc/agent-hub/06-cong-mcp.md` §3.7d. Tổng số công cụ sổ Trợ lý: **108**.
+
 ---
 
 ## Nhóm 3 - Tra danh mục (giúp bot map câu hỏi mô tả sang mã)

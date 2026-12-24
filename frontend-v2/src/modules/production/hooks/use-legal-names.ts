@@ -1,7 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { queryKeys } from '@/shared/constants/query-keys'
-import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { legalApi, listLegalDocumentsExpiring } from '../api/legal-api'
 import type { LegalExpiringParams, LegalNameListParams } from '../types/legal'
 
@@ -69,15 +68,11 @@ export function useLegalCheck(productId: number, enabled: boolean) {
   })
 }
 
-/** Ô chọn tên pháp lý: tìm tại máy chủ theo từ khóa (từ 2 ký tự, hoãn 300 ms), chỉ tên đang dùng. */
-export function useLegalNamePicker(keyword: string, enabled: boolean) {
-  const debounced = useDebouncedValue(keyword.trim(), 300)
-  const active = enabled && debounced.length >= 2
-  const query = useQuery({
-    queryKey: queryKeys.production.legalNamePicker(debounced),
-    queryFn: () => legalApi.list({ q: debounced, is_active: true, page_size: 30 }),
-    enabled: active,
-    staleTime: ONE_MINUTE,
-  })
-  return { names: active ? (query.data?.items ?? []) : [], isFetching: active && query.isFetching, isError: active && query.isError }
+/** Danh mục đang có vài trăm tên; quá số này mới cần tra theo từ khóa. */
+const PICKER_LIMIT = 2000
+
+/** Ô chọn tên pháp lý: nạp sẵn MỌI tên đang dùng, để mở ô ra là chọn được ngay (duoc-CR-900); tìm chạy tại chỗ. */
+export function useLegalNamePicker() {
+  const { data, isLoading, isError } = useLegalNameList({ is_active: true, page_size: PICKER_LIMIT })
+  return { names: data?.items ?? [], isLoading, isError }
 }

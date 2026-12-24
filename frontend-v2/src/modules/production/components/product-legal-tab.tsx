@@ -9,6 +9,7 @@ import { LEGAL_PARTY_ROLE_CODE, PRODUCT_LEGAL_DISPLAY_CODE, PRODUCT_LEGAL_STATUS
 import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { cn } from '@/shared/utils/cn'
+import { formatQuantity } from '@/shared/utils/format-money'
 import { useLegalCheck, useLegalName } from '../hooks/use-legal-names'
 import { useLegalMutations } from '../hooks/use-legal-mutations'
 import type { LegalRecord } from '../types/legal'
@@ -16,6 +17,7 @@ import type { Product } from '../types/product'
 import { todayInVietnam } from '../utils/legal-validity'
 import { summarizeProductLegal } from '../utils/product-legal-summary'
 import { LegalNamePickerDialog } from './legal-name-picker-dialog'
+import { LegalRecordFormDialog } from './legal-record-form-dialog'
 import { ProductLegalRecordList } from './product-legal-record-list'
 import { ProductLegalStatusDialog } from './product-legal-status-dialog'
 import { ProductLegalVerdict, ProductLegalVerdictSkeleton } from './product-legal-verdict'
@@ -34,7 +36,7 @@ function getCompanyByRecord(records: LegalRecord[] | undefined): Map<number, str
   return result
 }
 
-type Dialog = 'pick' | 'status' | null
+type Dialog = 'pick' | 'status' | 'record' | null
 
 /**
  * Tab *Pháp lý* của trang mã, hiện khi có `legal_name.read`; kiểm pháp lý chạy MỘT lượt khi mở tab và chỉ CẢNH BÁO, không chặn việc nào.
@@ -77,6 +79,7 @@ export function ProductLegalTab({ product, formDirty = false }: { product: Produ
   const summary = result && nameId ? summarizeProductLegal(result, todayInVietnam()) : null
   const companyByRecord = getCompanyByRecord(legalName.data?.records)
   const scopesByRecord = new Map((legalName.data?.records ?? []).map((r) => [r.id, r.scopes]))
+  const sharedCount = legalName.data?.product_count ?? 0
   const legalStatus = product.legal_status ?? 0
   //  Mã có tên pháp lý mà còn *Không áp dụng* nghĩa là chưa ai đánh dấu, không phải đã xét và thấy không cần.
   const isUnmarked = legalStatus === PRODUCT_LEGAL_STATUS_CODE.NOT_APPLICABLE && Boolean(nameId)
@@ -111,6 +114,11 @@ export function ProductLegalTab({ product, formDirty = false }: { product: Produ
               </span>
             )}
           </dd>
+          {nameId && (
+            <dd className="text-xs text-muted-foreground">
+              Mỗi mã chỉ gắn một tên.{sharedCount > 1 && ` Tên này đang dùng chung cho ${formatQuantity(sharedCount)} mã.`}
+            </dd>
+          )}
         </div>
         <div className="min-w-0 space-y-1">
           <dt className="text-xs text-muted-foreground">Người phụ trách tự đánh dấu (đặt tay, máy không tự đổi)</dt>
@@ -124,8 +132,15 @@ export function ProductLegalTab({ product, formDirty = false }: { product: Produ
           </dd>
         </div>
       </dl>
-      {nameId && summary && <ProductLegalRecordList legalNameId={nameId} decided={summary.decided} others={summary.others} companyByRecord={companyByRecord} scopesByRecord={scopesByRecord} />}
+      {nameId && summary && <ProductLegalRecordList legalNameId={nameId} decided={summary.decided} others={summary.others} companyByRecord={companyByRecord} scopesByRecord={scopesByRecord} onAdd={can('legal_name', 'create') ? () => guardDirtyForm(() => setDialog('record')) : undefined} />}
       {dialog === 'pick' && <LegalNamePickerDialog productId={product.id} productLabel={label} current={nameId ? { id: nameId, name: product.legal_name || `#${nameId}` } : null} onClose={() => setDialog(null)} />}
+      {dialog === 'record' && nameId && (
+        <LegalRecordFormDialog
+          nameId={nameId}
+          description={`Hồ sơ mới thêm vào tên ${product.legal_name || `#${nameId}`}${sharedCount > 1 ? `, áp dụng cho cả ${formatQuantity(sharedCount)} mã đang dùng tên này` : ''}. Lưu xong thì mở hồ sơ để nhập giấy tờ, các bên và phạm vi.`}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog === 'status' && <ProductLegalStatusDialog productId={product.id} current={product.legal_status ?? 0} onClose={() => setDialog(null)} />}
     </ProductTabSection>
   )

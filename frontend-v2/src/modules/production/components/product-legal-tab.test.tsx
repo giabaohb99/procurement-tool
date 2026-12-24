@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   check: vi.fn(),
   detail: vi.fn(),
   link: vi.fn(),
+  createRecord: vi.fn(),
   status: vi.fn(),
   confirm: vi.fn(),
   error: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock('../api/legal-api', () => ({
   legalApi: {
     get: (...a: unknown[]) => state.detail(...a),
     checkProduct: (...a: unknown[]) => state.check(...a),
+    createRecord: (...a: unknown[]) => state.createRecord(...a),
     linkProducts: (...a: unknown[]) => state.link(...a),
     changeProductLegalStatus: (...a: unknown[]) => state.status(...a),
     list: vi.fn().mockResolvedValue({ total: 0, items: [] }),
@@ -50,7 +52,7 @@ const renderTab = (p = product()) =>
 
 beforeEach(() => {
   state.perms = new Set(['legal_name.read'])
-  for (const m of [state.check, state.detail, state.link, state.status, state.confirm, state.error]) m.mockReset()
+  for (const m of [state.check, state.detail, state.link, state.createRecord, state.status, state.confirm, state.error]) m.mockReset()
   state.check.mockResolvedValue(checkResult)
   state.detail.mockResolvedValue({ records: [{ id: 10, parties: [{ party_role: 2, party_name: 'CÔNG TY A' }] }, { id: 11, parties: [], scopes: [{ id: 1, supplier_id: 4, supplier_name: 'XƯỞNG B' }] }] })
 })
@@ -143,6 +145,27 @@ describe('ProductLegalTab', () => {
     state.status.mockResolvedValueOnce({})
     fireEvent.click(screen.getByRole('button', { name: 'Đổi trạng thái' }))
     await waitFor(() => expect(state.status).toHaveBeenLastCalledWith(7, 1, 'Thiếu ủy quyền'))
+  })
+
+  it('tells the user a name can hold several records and marks the one the verdict is based on', async () => {
+    renderTab()
+    expect(await screen.findByText('Hồ sơ giấy tờ (2)')).toBeInTheDocument()
+    expect(screen.getByText('Máy đang dựa vào')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Thêm hồ sơ' })).not.toBeInTheDocument()
+  })
+
+  it('adding a record from the product warns how many products share the name and posts to that name', async () => {
+    state.perms = new Set(['legal_name.read', 'legal_name.create'])
+    state.detail.mockResolvedValue({ product_count: 12, records: [] })
+    state.createRecord.mockResolvedValue({ id: 99 })
+    renderTab()
+    expect(await screen.findByText(/dùng chung cho 12 mã/)).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Thêm hồ sơ' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByText(/áp dụng cho cả 12 mã/)).toBeInTheDocument()
+    fireEvent.click(dialog.getByRole('button', { name: 'Thêm hồ sơ' }))
+    await waitFor(() => expect(state.createRecord).toHaveBeenCalledTimes(1))
+    expect(state.createRecord.mock.calls[0][0]).toBe(5)
   })
 
   it('a failed check shows a sentence instead of a blank label and the tab still shows the name', async () => {

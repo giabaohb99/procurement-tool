@@ -26,7 +26,7 @@ from test_cong_cu_san_pham_cr821_dinh_muc import env, run, views  # noqa: F401
 S = mcp_log.CallStatus
 GROUP_BOM, GROUP_MASTER = "product_bom", "product_master"
 BOM_TOOLS = {"product_bom_card", "product_bom_explode"}
-MASTER_TOOLS = {"supplier_item_resolve", "product_legal_status"}
+MASTER_TOOLS = {"supplier_item_resolve", "product_legal_status", "product_attributes"}   # + duoc-CR-899
 AI_CHANNEL_HEADER = "x-agent-ai-channel"
 
 
