@@ -2,7 +2,8 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 24/12/2026 | NSU209 (Agent 5 viết) | Chờ A1 xem, Agent 4 rà với mã nguồn rồi mới lập trình | bao-CR-810, duoc-CR-809 |
+| 0.1 | 24/12/2026 | NSU209 (Agent 5 viết) | Thay bằng 0.2 | bao-CR-810, duoc-CR-809 |
+| 0.2 | 24/12/2026 | NSU209 (Agent 5) | Sửa theo biên bản rà [ra-plan.md](ra-plan.md) của Agent 4: P1 quyền (mục 3.1, 7), P2 tập mã (mục 3.0, 4.1, 6.2), P3 ghi từng mã bằng savepoint (mục 6.2), P4 quyền Excel (mục 7), P5 bỏ dấu hiệu 3 (mục 5), S1-S5, bài 13-18 (mục 8). Chờ A1 chạy số prod; lập trình sau plan đơn vị theo id | bao-CR-810, duoc-CR-809 |
 
 ## 1. Mục đích
 
@@ -64,24 +65,35 @@ khi hàng về, nên ít mã phải đi qua đường tự điền này. Có nê
 
 | Người | Làm gì trên màn | Quyền cần |
 |---|---|---|
-| Phòng Sản phẩm (người khai mã) | Xem gợi ý, chọn đơn vị, **Ghi**; nhập Excel đã sửa | `product` read + write |
-| Thu mua | Xem, xuất Excel, góp ý (ví dụ báo mã nào mua theo Thùng) | `product` read |
-| Kho | Xem mã nào còn thiếu trước khi nhận hàng, xuất Excel gửi Sản phẩm | `product` read |
+| Phòng Sản phẩm (người khai mã) | Xem gợi ý, chọn đơn vị, **Ghi**; nhập Excel đã sửa | `product` write (ghi), `product` import (nhập Excel) |
+| Kho | Xem mã nào còn thiếu trước khi nhận hàng, xuất Excel gửi Sản phẩm | `stock` read |
+| Thu mua | Xem, xuất Excel, góp ý (ví dụ báo mã nào mua theo Thùng) | cần `product` write hoặc `stock` read; không có thì nhận tệp Excel từ Kho / Sản phẩm |
+
+**Ai thấy màn:** người có `product` write **hoặc** `stock` read. Không gác bằng `product` read: vai *Nhân sự* của mọi nhân viên có
+`product` read (`seed.py` 307-309) để lập yêu cầu mua, gác bằng nó thì cả công ty thấy phân hệ Kho (P1 của biên bản rà).
+
+**Ai thấy số chứng từ và NCC:** số ĐMH chỉ hiện khi có `purchase_order` read, tên NCC chỉ hiện khi có `supplier` read. Thiếu quyền thì
+cột Lý do chỉ ghi ngày (*gần nhất 03/12/2026*), popup để trống cột số ĐMH / NCC.
 
 Không thêm khóa quyền mới: đơn vị là dữ liệu của Sản phẩm, nên ai có quyền sửa Sản phẩm (`product` write) mới được ghi. Hôm nay vai
-trò *Sản xuất — Quản lý sản xuất*, *Sản xuất — Lập định mức và khai mã* và quản trị có quyền này. Vai trò Kho đã có `product` read
-(`_STOCK_CATALOG_READS` trong `seed.py`) nên thấy màn mà không cần cấp thêm.
+trò *Sản xuất — Quản lý sản xuất*, *Sản xuất — Lập định mức và khai mã* và quản trị có quyền này.
 
 ### 3.2 Màn nằm ở đâu
 
-Phân hệ **Kho**, mục menu mới **Mã chưa có đơn vị**, ngay dưới *Chi tiết một mã*. Mục chỉ hiện với người có `product` read.
+Phân hệ **Kho**, mục menu mới **Mã chưa có đơn vị**, ngay dưới *Chi tiết một mã*. Mục hiện với người có `product` write hoặc `stock` read (mục 3.1).
 
 Lý do đặt ở Kho, không đặt trong màn Sản phẩm: màn Sản phẩm là khu của anh Được (duoc-CR-809..825), đang sửa liên tục. Đặt màn
 riêng ở Kho thì không đụng tệp của Được (mục 6.3). Người phòng Sản phẩm mở màn qua menu Kho, hoặc qua đường dẫn A1 gửi.
 
 ### 3.3 Bảng trên màn
 
-Mỗi dòng là một mã chưa có đơn vị. Bảng ngoài có các cột:
+Mỗi dòng là một mã **chưa có đơn vị tồn**, tức `stock_unit_id` trống, đúng cách Kho đọc (plan `261224-don-vi-ton-theo-id`). Mã có
+chữ ĐVT mà id trống (chữ lạ, chưa khớp danh mục) cũng lên màn, kèm dòng *chữ đang ghi: X, chưa khớp danh mục*.
+
+Không lên màn, không vào dòng đếm: mã không quản tồn (`is_stock_item = False`) và mã phí, dịch vụ (`item_role = FEE_SERVICE`), vì Kho
+không lập phiếu cho chúng (luật 4). Mã ngưng dùng (`is_active = False`) mặc định ẩn, có ô lọc để hiện.
+
+Bảng ngoài có các cột:
 
 | Cột | Ví dụ |
 |---|---|
@@ -112,17 +124,24 @@ vị, số lượng, NCC. Danh sách lần mua giới hạn 20 lần gần nhấ
 - Ô tìm theo mã hoặc tên.
 - Nhóm hàng.
 - Kiểu dòng: *Tất cả* · *Một đơn vị* · *Nhiều đơn vị* · *Có cảnh báo đóng gói* · *Chưa mua lần nào*.
+- **Đơn vị gợi ý** (Cái, Bộ, Kg...). Cách nhanh nhất với dữ liệu này: lọc *Cái*, liếc tên, rồi ghi cả loạt.
+- Hiện cả mã ngưng dùng (mặc định tắt).
+- Cỡ trang 50 / 100 / 200 dòng.
 
 Đầu màn có dòng đếm, ví dụ: *Còn 6.415 mã chưa có đơn vị: 2.700 có gợi ý một đơn vị, 25 nhiều đơn vị, 3.690 chưa mua lần nào.*
 
 ### 3.5 Chọn và ghi
 
-1. Người dùng tick từng dòng, hoặc bấm **Chọn nhanh các mã một đơn vị**. Nút này tick mọi dòng kiểu 1 đang hiện theo bộ lọc, **trừ**
-   dòng có cảnh báo đóng gói.
-2. Sửa ô *Đơn vị chọn* nếu thấy gợi ý sai.
+1. Người dùng tick từng dòng, hoặc bấm **Chọn nhanh các mã một đơn vị**. Nút này lấy mọi dòng kiểu 1 của **bộ lọc** (mọi trang, không
+   chỉ trang đang xem), **trừ** dòng có cảnh báo đóng gói, tối đa 500 mã. Máy chủ trả danh sách id. Ví dụ: lọc *Cái* có 2.691 mã,
+   bấm thì chọn 500 mã đầu, hộp xác nhận ghi *500 trong 2.691 mã*.
+2. Sửa ô *Đơn vị chọn* nếu thấy gợi ý sai. Ô này là ô gõ tìm trong danh mục, chỉ dựng khi bấm vào (dựng sẵn hàng trăm ô chọn đầy
+   đủ danh mục thì màn nặng).
 3. Bấm **Ghi đơn vị**. Hộp xác nhận nói rõ: *Ghi đơn vị cho 120 mã. Sau khi ghi, đổi đơn vị của mã đã có tồn kho sẽ bị chặn. Ghi?*
 4. Kết quả hiện ngay: *Đã ghi 118 mã. Bỏ qua 2 mã:* kèm từng lý do. Ví dụ *HH00789 vừa được người khác ghi đơn vị Chai lúc
    10:42, không ghi đè*. Dòng đã ghi biến khỏi bảng.
+5. Bảng tải lại và dòng đếm tính lại theo bộ lọc: *Đã ghi 118 mã, còn 2.573 mã một đơn vị*. Người dùng bấm Chọn nhanh tiếp; 2.691 mã
+   mất khoảng 6 lượt.
 
 Mỗi lần ghi tối đa 500 mã. Dòng tick mà ô chọn còn trống thì nút Ghi báo *3 mã chưa chọn đơn vị* và không gửi.
 
@@ -147,14 +166,14 @@ Dành cho người muốn sửa ngoài, hoặc chuyển cho người khác đi�
 
 | Nguồn | Bảng | Đọc | Ghi chú |
 |---|---|---|---|
-| Dòng ĐMH | `tab_po_item.unit` | ĐMH chưa hủy (`status <> 'cancelled'`) | Đơn vị **mua** trên dòng đơn |
+| Dòng ĐMH | `tab_po_item.unit` | ĐMH không ở `cancelled`, `rejected`, `draft`; dòng không ở `progress_status = 'cancelled'` | Đơn vị **mua** trên dòng đơn |
 | Lịch sử mua cũ (Excel) | `tab_product_price_ledger`, `source_type = 1` | mọi dòng | Dữ liệu trước khi có hệ thống |
 | Sổ chi tiết mua hàng Misa | `tab_product_price_ledger`, `source_type = 3` | mọi dòng | |
 
 Không đọc:
 
 - `PODelivery.ship_unit` (Kiện, Chuyến): đơn vị này **chỉ để tính cước**, không phải đơn vị hàng. Không bao giờ đọc, có bài
-  kiểm canh.
+  kiểm canh. Ngược lại, dòng ĐMH hay dòng sổ giá ghi *Kiện* ở cột `unit` thì vẫn đếm: đó là đơn vị mua thật.
 - Sổ giá `source_type = 2`: chính là dòng ĐMH, đọc nữa thì một lần mua bị đếm hai lần.
 - Dòng YCMH: chỉ là đề nghị, chưa mua thật.
 - `tab_purchase_history`, `tab_goods_receipt`: bản chép từ ĐMH và Excel cũ, đã có trong hai nguồn trên.
@@ -186,7 +205,6 @@ Màn hiện cảnh báo khi gặp một trong các dấu hiệu sau:
 |---|---|---|
 | Đơn vị gợi ý thuộc nhóm đóng gói | `tab_unit.category = PACKAGING` (Thùng, Bao, Kiện, Hộp, Chai...) | *Thùng là đơn vị đóng gói, có thể là đơn vị mua. Kiểm lại Kho đếm theo gì.* |
 | Mã có cặp mã NCC khai quy cách | `tab_product_supplier_code.supplier_unit_id`, `conversion_factor` | *Mã NCC ABC-01 khai 1 Thùng = 24 đơn vị tồn.* |
-| Kho từng nhận mã này theo quy cách | `pack_spec.latest_factors` (dòng phiếu cũ có hệ số) | *Kho từng nhận 1 Thùng = 24.* |
 
 Dòng có cảnh báo:
 
@@ -194,8 +212,11 @@ Dòng có cảnh báo:
 - không bị nút **Chọn nhanh** tick;
 - người dùng phải tự chọn đơn vị rồi tick.
 
+Bản 0.1 có dấu hiệu thứ ba (*Kho từng nhận theo quy cách*, `pack_spec.latest_factors`). Bỏ ở bản 0.2: hàm đó chỉ đọc dòng phiếu có
+đơn vị tồn bằng đơn vị tồn hiện nay, mà mã chưa có đơn vị tồn thì chưa có dòng phiếu nào (P5 của biên bản rà).
+
 Trên dev hôm nay không mã nào rơi vào trường hợp này (bảng 2.1), nhưng nhóm *Chai*, *Hộp*, *Bịch* đang được khai là đóng gói nên
-prod có thể có.
+prod có thể có. Thành phẩm đếm theo *Chai* là đúng mà vẫn dính cảnh báo: xem câu 4 ở mục 9.
 
 Màn **không** tự quy đổi số lượng và **không** khai quy cách. Khai quy cách vẫn ở màn mã NCC hoặc lúc Kho nhận hàng, như hiện nay.
 
@@ -210,10 +231,12 @@ Màn **không** tự quy đổi số lượng và **không** khai quy cách. Kha
 
 ### 6.2 Không ghi đè
 
-- Lúc ghi, máy đọc lại từng mã trong cùng giao dịch. Mã đã có đơn vị (id hoặc chữ) thì **bỏ qua**, báo *vừa được người khác ghi
-  đơn vị X*.
-- Mỗi lần bấm Ghi là một giao dịch. Một mã lỗi không làm hỏng các mã khác: mã lỗi vào danh sách *bỏ qua* kèm lý do, phần còn
-  lại vẫn ghi.
+- Kiểm trước từng mã: mã còn `stock_unit_id` trống, còn quản tồn, không phải phí / dịch vụ, đơn vị chọn còn trong danh mục. Không
+  đạt thì vào danh sách *bỏ qua* kèm lý do.
+- Đọc lại mã bằng `with_for_update()`. Hai người cùng bấm Ghi một mã thì người sau thấy đã có id và **bỏ qua**, báo *vừa được người
+  khác ghi đơn vị X*. Chỉ xét id: mã có chữ mà id trống vẫn được ghi (chữ thành tên chuẩn).
+- Ghi từng mã trong `begin_nested()` (savepoint). Một mã làm bộ đồng bộ ném lỗi thì chỉ savepoint của mã đó lùi, mã đó vào danh sách
+  *bỏ qua*; các mã còn lại vẫn ghi. Cả lần bấm commit một lần ở cuối.
 
 ### 6.3 Nhật ký
 
@@ -241,11 +264,15 @@ Tệp mới `stock/unit_suggest.py` (tính gợi ý) và `stock/unit_suggest_con
 
 | Đường | Quyền | Việc |
 |---|---|---|
-| `GET /api/stock/unit-suggestions` | `product` read | Danh sách có phân trang. Lọc `q`, `item_group`, `kind` (`one` / `many` / `packaging` / `none`). Kèm dòng đếm ở đầu màn |
-| `GET /api/stock/unit-suggestions/{product_id}` | `product` read | Popup: đủ cột + 20 lần mua gần nhất |
-| `GET /api/stock/unit-suggestions/export` | `product` export | Tệp Excel theo bộ lọc |
-| `POST /api/stock/unit-suggestions/import` | `product` write | Đọc tệp, trả bảng xem trước. **Không ghi** |
-| `POST /api/stock/unit-suggestions/apply` | `product` write | `{items: [{product_id, unit_id}]}`, tối đa 500. Trả `{written, skipped: [{code, reason}]}` |
+| `GET /api/stock/unit-suggestions` | `product` write hoặc `stock` read | Danh sách có phân trang. Lọc `q`, `item_group`, `kind` (`one` / `many` / `packaging` / `none`), `unit_id` (đơn vị gợi ý), `include_inactive`, `page_size` 50 / 100 / 200. Kèm dòng đếm ở đầu màn |
+| `GET /api/stock/unit-suggestions/quick-pick` | như trên | Chọn nhanh: tối đa 500 id mã kiểu một đơn vị, không cảnh báo, theo bộ lọc; kèm tổng số mã khớp |
+| `GET /api/stock/unit-suggestions/{product_id}` | như trên | Popup: đủ cột + 20 lần mua gần nhất. Số ĐMH theo `purchase_order` read, tên NCC theo `supplier` read |
+| `GET /api/stock/unit-suggestions/export` | như trên | Tệp Excel theo bộ lọc: mã, tên, đơn vị gợi ý, lý do; không giá. Lý do theo cùng luật quyền như popup |
+| `POST /api/stock/unit-suggestions/import` | `product` import | Đọc tệp, trả bảng xem trước. **Không ghi** |
+| `POST /api/stock/unit-suggestions/apply` | `product` write | `{items: [{product_id, unit_id}]}`, tối đa 500. Trả `{written, skipped: [{code, reason}], remaining}` (`remaining` là dòng đếm mới theo bộ lọc) |
+
+Quyền *A hoặc B* làm bằng một hàm gác nhỏ trong controller (`product` write hoặc `stock` read), không thêm khóa quyền mới. Giao diện
+gác mục menu bằng `entities: ['product', 'stock']` kèm điều kiện hành động tương ứng.
 
 Khối lượng: khoảng 6.400 mã thiếu và vài chục nghìn dòng nguồn. Gộp bằng một câu SQL nhóm theo mã rồi phân trang. Không cần bảng
 mới, không cần migration.
@@ -268,6 +295,13 @@ Tệp `test/backend/test_kho_goi_y_don_vi_cr810.py`, chạy cả SQLite và MySQ
 10. Quyền: không có `product` write thì `apply` và `import` trả 403; có `product` read thì xem được.
 11. Nhập Excel: trả bảng xem trước, DB không đổi; mã lạ và đơn vị lạ báo đúng trạng thái từng dòng.
 12. Quá 500 mã một lần thì báo lỗi, không ghi phần nào.
+13. Vai *Nhân sự* (chỉ `product` read) không thấy màn (403). Có `stock` read mà thiếu `purchase_order` / `supplier` read thì không có
+    số ĐMH, tên NCC ở lý do, popup và tệp Excel.
+14. Mã `is_stock_item = False` và mã phí, dịch vụ không lên danh sách, không vào dòng đếm. Mã ngưng dùng chỉ hiện khi bật ô lọc.
+15. Mã có chữ lạ mà `stock_unit_id` trống vẫn lên danh sách, kèm *chữ đang ghi*, và ghi được (chữ thành tên chuẩn).
+16. ĐMH `rejected` / `draft`, dòng `progress_status = 'cancelled'` không đếm. Dòng sổ giá nguồn 1 / 3 ghi *Kiện* thì vẫn đếm.
+17. Ghi 3 mã, 1 mã lỗi (đơn vị chọn vừa bị xóa khỏi danh mục): 2 mã còn lại vẫn ghi, mã lỗi có lý do.
+18. Chọn nhanh theo bộ lọc trả tối đa 500 id, bỏ dòng có cảnh báo, kèm tổng số mã khớp.
 
 Giao diện: bài vitest cho nút *Chọn nhanh* (bỏ dòng cảnh báo), dòng thiếu đơn vị chọn, và *nhập Excel không gọi apply*.
 
@@ -280,6 +314,9 @@ Mỗi câu có sẵn cách mặc định. A1 không trả lời thì làm theo m
    thì dòng nhận báo *Mã X chưa có đơn vị; chọn ở màn Mã chưa có đơn vị*.
    - Mặc định: **không đổi trong plan này**. Ghi thành việc riêng, A1 gật mới làm, vì nó đổi hành vi nhận hàng đang chạy.
 3. **Người làm giao diện.** Mặc định Agent 2.
+4. **Chai, Hộp, Bịch đang thuộc nhóm đóng gói.** Thành phẩm đếm theo Chai sẽ dính cảnh báo và bị loại khỏi Chọn nhanh. Mặc định:
+   giữ cảnh báo như mục 5. Khi có số prod (mục 2.2), nếu nhiều mã một đơn vị rơi vào nhóm này thì đổi thành chỉ cảnh báo khi có
+   thêm dấu hiệu 2 (cặp mã NCC khai quy cách).
 
 ## 10. Đưa lên prod
 
