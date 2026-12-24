@@ -75,6 +75,9 @@ GROUPS: tuple[ToolGroup, ...] = (
     #  bao-CR-810 (plan 261223-cong-cu-ai-kho mục 9.1): Kho chỉ đọc — tắt mặc định; dev bật để chủ dự án thử, prod bật lúc phát hành.
     ToolGroup("stock", "Kho: tra số seri, chi tiết một mã (lô, hạn dùng, phiếu vào ra) (chỉ đọc)", False, frozenset({
         "stock_serial_lookup", "stock_item_detail"})),
+    #  bao-CR-810 công cụ AI Kho phần 2: XÁC NHẬN phiếu kho Nháp (đổi tồn) — tắt mặc định, quản trị bật (plan 261223 mục 9.1).
+    ToolGroup("stock_write", "Kho: xác nhận phiếu kho Nháp vào sổ (khóa được ghi, có xác nhận)", False, frozenset({
+        "propose_stock_confirm"})),
     #  kh-AI2-6: LẬP phiếu đặt xe / duyệt dấu — nhóm RIÊNG, tắt mặc định: nhóm đọc "office" đang bật trên prod, gộp vào đó
     #  là mở quyền tạo phiếu cho mọi khóa được ghi mà quản trị không chủ động bật.
     ToolGroup("office_write", "Lập phiếu đặt xe, duyệt dấu (khóa được ghi, có xác nhận)", False, frozenset({
@@ -100,7 +103,8 @@ GROUPS: tuple[ToolGroup, ...] = (
     ToolGroup("edit", "Sửa và xóa phiếu của chính mình (khóa được ghi, có xác nhận)", False, frozenset({
         "propose_document_update", "propose_document_delete"})),
     #  kh-AI2-7: duyệt / từ chối phiếu đặt xe, phòng họp, nghỉ phép — mỗi phiếu một lần xác nhận; tắt mặc định.
-    ToolGroup("approve", "Duyệt phiếu qua AI, đợt 1: đặt xe, phòng họp, nghỉ phép (khóa được ghi, có xác nhận)", False,
+    #  bao-CR-810: thêm phiếu kho (duyệt sau khi vào sổ; có việc khi công tắc duyệt phiếu kho bật).
+    ToolGroup("approve", "Duyệt phiếu qua AI: đặt xe, phòng họp, nghỉ phép, nghỉ bù, phiếu kho (khóa được ghi, có xác nhận)", False,
               frozenset({"propose_approval"})),
     ToolGroup("research", "Nghiên cứu sâu nhiều nguồn (tốn phí công ty)", False, frozenset({"deep_research"})),
     ToolGroup("export", "Xuất tệp Excel / Word mẫu công ty", False, frozenset({"export_report_file", "export_excel_file"})),

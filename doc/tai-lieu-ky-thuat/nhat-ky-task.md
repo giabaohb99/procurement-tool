@@ -142,6 +142,17 @@ Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-item-serial-par
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho đạt; seed chạy thử ở local 20 bài, đủ ảnh; kiem_tai_lieu 0 MỚI.
 
 ---
+## bao-CR-810-cong-cu-ai-kho-duyet-xac-nhan | Kho: duyệt phiếu kho và xác nhận phiếu Nháp qua Trợ lý, cổng MCP
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Phần 2 của công cụ AI Kho (plan 261223-cong-cu-ai-kho bản 0.3). **propose_approval** duyệt hoặc từ chối được phiếu kho đã vào sổ: phiếu phải có phiên duyệt đang chạy và người hỏi có việc chờ; phiếu nhận của chuyến được đổi sang phiên của phiếu gửi; một số phiếu khớp nhiều phiếu (khác công ty) thì công cụ trả danh sách để hỏi lại. Duyệt không đổi phiếu, không đổi tồn. Người bấm xác nhận phiếu không được duyệt ở bước suy ra người duyệt, bước khai đích danh họ vẫn duyệt được, đúng như web. Tool mới **propose_stock_confirm** cho người có quyền xác nhận xác nhận một phiếu kho Nháp: xem trước như màn web, có lỗi chặn thì không có mã xác nhận, người lập phiếu điều chỉnh, xuất hủy, chuyển vào kho Chờ hủy nhận đúng câu của nút mờ. Bước xác nhận gọi đúng route xác nhận của màn; phiếu hay cảnh báo đổi giữa hai bước thì trả 409, phiếu vẫn Nháp; nhật ký ghi thêm dòng xác nhận qua AI. Cổng MCP có kind `stock_confirm` và nhóm mới Kho ghi, tắt mặc định; nhãn nhóm duyệt thêm phiếu kho.
+Mã nguồn: `assistant/tools/stock_doc_tool.py`, `approval_action_tool.py`, `approval_tool.py`, `update_tool.py`, `agent_hub/{mcp,mcp_settings,intent_ledger}.py`, `assistant/tool_router.py`, `ai_skill/seed_handbook/95-kho.md`, `test_cong_cu_ai_kho_duyet_xac_nhan_cr810.py`, ba bài canh cửa, bài duyệt kh-AI2-7; `doc/agent-hub/06-cong-mcp.md` mục 3.7f
+Kiểm: ruff 0 lỗi; 18 bài mới đạt trên SQLite và MySQL tạm; bài canh cửa, bài duyệt cũ, bài duyệt phiếu kho, bài công cụ đọc đạt (287 bài); nạp được ba chế độ nhúng, erp, service.
+
+---
 ## bao-CR-810-cong-cu-ai-kho-doc | Kho: công cụ AI tra seri và chi tiết một mã
 - status: xong
 - date: 2026-12-23

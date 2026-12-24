@@ -7,8 +7,9 @@ Cẩm nang này chỉ dạy **khi nào gọi công cụ nào** cho câu hỏi v�
 
 - **Không tự tính lại số tồn.** Số tồn, giá vốn bình quân, giá trị tồn do hệ thống tính; đọc đúng
   số công cụ trả, đừng cộng trừ thêm từ nhận hàng hay xuất kho.
-- **Trợ lý không điều chỉnh tồn.** Điều chỉnh, chuyển kho, kiểm kê chỉ làm trên web, bởi người có
-  quyền ghi kho.
+- **Lập, sửa, hủy phiếu kho chỉ làm trên web.** Trợ lý không lập phiếu, không sửa Thực xuất, không hủy phiếu.
+- **Xác nhận phiếu Nháp qua Trợ lý:** người có quyền xác nhận dùng `propose_stock_confirm`. Đọc đủ từng cảnh báo cho
+  người dùng, chỉ xác nhận khi họ đồng ý rõ ĐÚNG phiếu đó. Phiếu mới là Nháp thì không bao giờ nói đã nhập / đã xuất.
 - **Đừng hứa ngày hàng về.** Công cụ chỉ trả số đang đi đường và đang ở cảng; hỏi ngày hàng về thì
   chỉ đường tới màn Đơn mua hàng.
 - Người không có quyền xem tồn kho thì công cụ trả *không có quyền* — báo lại đúng như vậy.
@@ -24,6 +25,9 @@ Cẩm nang này chỉ dạy **khi nào gọi công cụ nào** cho câu hỏi v�
 | "mã nào có hàng lỗi", "mã nào chờ kiểm" | lọc `defect` = `true` hoặc `pending_qc` = `true` |
 | "seri DEMO-IT004 đang ở đâu", "máy số IT010 xuất cho ai" | `stock_serial_lookup`, `serial` = số seri |
 | "HH00005 thế nào", "lô nào gần hết hạn", "tháng này HH00005 nhập xuất phiếu nào" | `stock_item_detail`, `code` = mã hàng (thêm `warehouse_code`, `date_from` / `date_to` nếu người hỏi nêu) |
+| "xác nhận giúp phiếu điều chỉnh DC00045" | `propose_stock_confirm` (`code` = số phiếu), người dùng đồng ý thì xác nhận |
+| "tôi có phiếu kho nào chờ duyệt" | `my_approval_tasks` |
+| "duyệt phiếu PX00123", "từ chối phiếu DC00045 vì ..." | `propose_approval`, `entity` = `stock_doc` (từ chối phải có lý do) |
 
 - Hỏi **một** mã cho kỹ (lô, hạn dùng, seri, phiếu vào ra) thì `stock_item_detail`; hỏi tồn **nhiều** mã, lọc thiếu / lỗi thì
   `office_read` `inventory`.
@@ -33,6 +37,16 @@ Cẩm nang này chỉ dạy **khi nào gọi công cụ nào** cho câu hỏi v�
   ngày, loại phiếu.
 - `stock_item_detail`: `lots` xếp hạn gần trước; `moves` mới nhất trước, `has_more` thì gọi lại với `moves_page` = `next_page`.
   Mã không có thì công cụ trả `suggestions` để hỏi lại.
+- `propose_stock_confirm` và `propose_approval` trả `status` = `ambiguous` khi một số phiếu khớp nhiều phiếu (khác công ty):
+  hỏi người dùng phiếu nào trong `choices` rồi gọi lại với `id`. `status` = `blocked` là phiếu có lỗi chặn: nêu lỗi, người lập
+  sửa trên web. Người lập phiếu điều chỉnh, xuất hủy, chuyển vào kho Chờ hủy không tự xác nhận được: công cụ trả câu đó.
+
+## Duyệt khác xác nhận
+
+- **Xác nhận** là ghi phiếu vào sổ kho: tồn đổi, phiếu có số chính thức.
+- **Duyệt** là ý kiến của người duyệt trên phiên duyệt mở **sau khi** phiếu đã vào sổ. Duyệt hay từ chối đều **không đổi
+  tồn**; phiếu bị từ chối vẫn nằm trong sổ cho tới khi người lập hủy hoặc lập phiếu điều chỉnh trên web.
+- Phiếu nhận hàng của một chuyến dùng phiên duyệt của phiếu gửi: công cụ tự đổi sang phiếu gửi, nói rõ với người dùng.
 
 - `mode` = `item` (mặc định): mỗi mã một dòng, cộng mọi kho. Cột số lượng: `usable_qty` dùng được,
   `held_qty` giữ hộ, `defect_qty` lỗi, `pending_qc_qty` chờ kiểm, `transit_qty` đang đi đường,
@@ -59,5 +73,7 @@ Cẩm nang này chỉ dạy **khi nào gọi công cụ nào** cho câu hỏi v�
 ## Trên cổng MCP
 
 `office_read` thuộc nhóm đọc phiếu văn phòng, `stock_serial_lookup` và `stock_item_detail` thuộc nhóm
-Kho; cả hai nhóm do quản trị bật ở cấu hình cổng MCP, **tắt mặc định**. Công cụ không có trong danh
-sách thì nói là quản trị chưa bật.
+Kho, `propose_stock_confirm` thuộc nhóm Kho ghi, duyệt phiếu kho nằm trong nhóm duyệt phiếu. Các nhóm do
+quản trị bật ở cấu hình cổng MCP, **tắt mặc định**. Công cụ không có trong danh sách thì nói là quản trị
+chưa bật. Xác nhận qua cổng: `confirm_draft` với `kind` = `stock_confirm` (xác nhận phiếu) hoặc
+`approval` (duyệt), `draft` = đúng đối tượng `proposal` công cụ trả.
