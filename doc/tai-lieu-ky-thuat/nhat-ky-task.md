@@ -162,6 +162,16 @@ Bài HDSD *Số seri* giữ (ghi lúc nhận, chọn lúc xuất), mục tra ser
 Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-serials-redirect.tsx`, `components/left-serial-notice.tsx`, `utils/serial-match.ts`, `routes.tsx`, `pages/stock-serial-scan.test.tsx` (xóa `pages/stock-serial-list-page.tsx` và bài kiểm); `backend/app/modules/assistant/tools/stock_tool.py`, `backend/app/modules/ai_skill/seed_handbook/95-kho.md`, `test/backend/test_cong_cu_ai_kho_doc_cr810.py`; `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `01-yeu-cau-chuc-nang.md`.
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 103 tệp, 1471 bài đạt; pytest công cụ AI đọc Kho 23 bài đạt; seed kiểm liên kết, ảnh, thẻ HTML đạt (20 bài); kiem_tai_lieu 0 MỚI.
 
+## KHO-AI-KIEM-DEV-A3-2412 | bao-CR-810 kho: sửa công cụ AI lập phiếu kho theo kết quả kiểm trên dev
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Sửa các lỗi nhỏ của Trợ lý khi lập phiếu kho Nháp mà đợt kiểm trên dev tìm ra. Không nói công ty thì phiếu lấy công ty quản kho thay cho công ty của người hỏi (ví dụ kho Lab Dego của DEGO HOLDING không còn thành phiếu của IDA Global). Người dùng gọi kho bằng tên (ví dụ *Cần Thơ*) thì Trợ lý tìm được trong các kho mình được lập phiếu; nhiều kho trùng tên thì hỏi lại. Thẻ ghi kho con kèm tên kho vật lý và ghi ngày sản xuất, hạn dùng của lô. Khi không soạn được (ví dụ mã chưa có quy cách Thùng), câu báo nói rõ chưa có phiếu nháp nào để Trợ lý không nói nhầm là đã soạn. Câu trả lời về tồn có nhãn *theo dõi lô* bằng lời thường thay cho tên trường kỹ thuật.
+
+Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/stock_tool.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `doc/agent-hub/06-cong-mcp.md`.
+
 ## KHO-NUT-XAC-NHAN-ERP-2412 | bao-CR-810 kho: nút trên thẻ Trợ lý web báo lỗi 500 khi dịch vụ AI chạy tách
 - status: xong
 - date: 2026-12-24
