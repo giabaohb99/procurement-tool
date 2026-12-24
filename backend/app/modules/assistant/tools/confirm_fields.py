@@ -22,7 +22,9 @@ ASKED_ARG = "asked_fields"
 #  Các tool soạn nháp nhận câu chữ của người dùng (Trợ lý chèn vào trước khi chạy tool).
 TOOLS_WITH_USER_TEXT = frozenset({"draft_leave_request", "draft_purchase_request", "draft_survey_request",
                                   "draft_work_task", "draft_work_plan", "draft_vehicle_booking",
-                                  "draft_seal_request", "draft_leave_comp_request"})
+                                  "draft_seal_request", "draft_leave_comp_request",
+                                  #  bao-CR-810 kiểm dev lượt 4 L4-1: đối chiếu số lô, loại nhập xuất người dùng nói với tham số.
+                                  "draft_stock_doc"})
 USER_TEXT_MAX = 3000
 
 ASKED_PARAM = {

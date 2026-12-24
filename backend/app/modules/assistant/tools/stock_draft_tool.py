@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
@@ -678,20 +679,89 @@ def understood(draft: dict) -> str:
 
 # ── Công cụ ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+_LOT_WORD = re.compile(r"(?<![\w])(?:lô|lot)\s*(?:số\s*)?[:#]?\s*([A-Za-z0-9][A-Za-z0-9._/-]{0,39})", re.IGNORECASE)
+
+
+def _user_lots(user_text: str) -> list[str]:
+    """Số lô người dùng gõ (*lô DEMO-AI03*). Chỉ lấy chuỗi có chữ số: *lô hàng*, *lô này* không phải số lô."""
+    out: list[str] = []
+    for token in _LOT_WORD.findall(user_text or ""):
+        token = token.rstrip("./")
+        if any(ch.isdigit() for ch in token) and token.casefold() not in {t.casefold() for t in out}:
+            out.append(token)
+    return out
+
+
+def _from_user_text(db, draft: dict, user_text: str, assumptions: list[str], warnings: list[str]) -> None:
+    """Kiểm dev lượt 4 L4-1, L4-2: model bỏ số lô ở lượt gọi sau câu hỏi lại, và hỏi loại nhập xuất khi người dùng đã nói. Máy
+    đối chiếu lời người dùng (Trợ lý chèn tham số ẩn) với bản nháp: một số lô mà phiếu một dòng chưa có lô thì điền vào (mã không
+    theo dõi lô thì bước soạn vẫn báo bỏ số lô); lô khác thì cảnh báo. Loại nhập xuất trống mà lời người dùng nêu đúng một loại
+    của loại phiếu thì lấy loại đó. Ghi vào `draft` để bước xác nhận dựng lại y hệt."""
+    if not user_text:
+        return
+    lines = [ln for ln in draft.get("lines") or [] if isinstance(ln, dict)]
+    lots = _user_lots(user_text)
+    if len(lots) == 1 and len(lines) == 1 and not lines[0].get("lot_no") and draft.get("kind") in DOC_KINDS:
+        lines[0]["lot_no"] = lots[0]
+        assumptions.append(f"Dòng 1: lấy lô {lots[0]} theo lời người dùng.")
+    given = {str(ln.get("lot_no") or "").casefold() for ln in lines}
+    missing = [lot for lot in lots if lot.casefold() not in given]
+    if missing:
+        warnings.append(f"Người dùng có nói lô {', '.join(missing)} mà đề xuất chưa có; kiểm lại dòng hàng trước khi bấm.")
+    if not draft.get("reason") and draft.get("kind") in DOC_KINDS:
+        from app.modules.stock.model import StockReason
+
+        said = _plain(user_text)
+        rows = db.query(StockReason).filter(StockReason.doc_type == DOC_KINDS[draft["kind"]],
+                                            StockReason.is_active.is_(True)).all()
+        found = [r for r in rows if len(_plain(r.name)) >= 5 and _plain(r.name) in said]
+        if len(found) == 1:
+            draft["reason"] = found[0].name
+            assumptions.append(f"Loại nhập xuất: {found[0].name} theo lời người dùng.")
+
+
+_ASK_REWRITES = ((": hỏi lại người dùng ", ". Cho biết "), (": hỏi người dùng ", ". Cho biết "), (": hỏi lại ", ". Cho biết "),
+                 ("hỏi người dùng ", "cho biết "))
+
+
+def ask_text(message: str) -> str:
+    """Câu cần người dùng bổ sung, dựng từ câu lỗi dặn model (*...: hỏi người dùng ...*). Câu lỗi không cần người dùng trả lời
+    (mã hàng không có, đơn vị chưa có...) thì rỗng: model tự xử lý tiếp (tìm mã, báo lý do)."""
+    head, sep, tail = message.partition(" Người dùng đã nói một loại")
+    if sep:
+        options = tail.split("hỏi chọn một trong: ", 1)[-1]
+        return f"{head} Chọn một loại nhập xuất: {options}"
+    if "hỏi" not in message:
+        return ""
+    text = message
+    for old, new in _ASK_REWRITES:
+        text = text.replace(old, new)
+    return text
+
+
 def _run_draft(ctx: ToolContext, args: dict) -> dict:
+    from .confirm_fields import USER_TEXT_ARG
     from .update_tool import _fernet
 
     if not ctx.can(ENTITY, "create"):
         return {"denied": True, "reason": "Bạn không có quyền lập phiếu kho."}
+    user_text = str(args.get(USER_TEXT_ARG) or "")[:3000]
     draft = normalize(args)
+    said_assumptions, said_warnings = [], []
     try:
+        _from_user_text(ctx.db, draft, user_text, said_assumptions, said_warnings)
         built = build(ctx, draft)
     except _Bad as error:
         _log.info("draft_stock_doc từ chối: kind=%s kho=%r lỗi=%s", draft.get("kind"), draft.get("warehouse_code"),
                   str(error)[:120])
         #  Kiểm dev 24/12 B5b: model nói *đã soạn nháp* dù công cụ báo lỗi; câu lỗi phải nói rõ là chưa có bản nháp nào.
-        return {"error": f"CHƯA soạn được phiếu nháp, không có thẻ nào. Báo người dùng lý do: {error}",
-                "understood": understood(draft)}
+        out = {"error": f"CHƯA soạn được phiếu nháp, không có thẻ nào. Báo người dùng lý do: {error}",
+               "understood": understood(draft)}
+        if ask := ask_text(str(error)):
+            out["ask"] = ask           # Trợ lý web dừng và hỏi đúng câu này (`assistant.service._stock_draft_text`)
+        return out
+    built["assumptions"][:0] = said_assumptions
+    built["warnings"].extend(said_warnings)
     lines = summary_lines(built)
     token = _fernet().encrypt(json.dumps({"u": ctx.user.id, "a": "stock_draft", "d": draft}, ensure_ascii=False).encode()).decode()
     return {

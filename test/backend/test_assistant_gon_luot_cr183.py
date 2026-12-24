@@ -72,7 +72,7 @@ def test_ask_truyen_stop_on_draft_va_chi_mang_danh_muc_cam_nang(db, seed, monkey
     #  bao-CR-810 kiểm dev lượt 4: Trợ lý web chỉ dừng sớm khi thẻ đề xuất phiếu kho đã có (máy viết câu cố định).
     web_stop = seen[-1]["stop"]
     assert web_stop("draft_stock_doc", {"proposal": {}}) and not web_stop("draft_stock_doc", {"error": "x"})
-    assert not web_stop("draft_leave_request", {"draft": {}, "proposal": {}})
+    assert not web_stop("draft_leave_request", {"draft": {}, "proposal": {}}) and web_stop("draft_stock_doc", {"ask": "x"})
     #  Đếm lõi THỰC có mặt: `search_docs` chỉ có khi `AI_RAG_ENABLED` bật (local thường tắt) — đừng đếm cứng `len(CORE)`.
     from app.modules.assistant import tools as T
     from app.modules.assistant.tool_router import CORE
@@ -181,7 +181,13 @@ def test_tro_ly_web_co_the_phieu_kho_thi_may_viet_cau_co_dinh(db, seed, monkeypa
     user = db.get(User, seed.u_req_id)
     outcome["value"] = {"proposal": {"title": "Phiếu xuất"}, "draft": {}}
     text = service.ask("lập phiếu xuất khác kho NM1", db=db, user=user)["text"]
-    assert text.startswith("Đề xuất phiếu xuất ở thẻ bên dưới") and "Lập phiếu nháp" in text, text
+    assert text.startswith("Đây là đề xuất phiếu xuất, CHƯA có phiếu nào.") and "Lập phiếu nháp" in text, text
     outcome["value"] = {"error": "CHƯA soạn được", "understood": "Kho: NM1; Dòng 1: A · 1 · lô L1"}
     text = service.ask("lập phiếu xuất khác kho NM1", db=db, user=user)["text"]
     assert text == "Phiếu của công ty nào?\n\nĐã ghi nhận: Kho: NM1; Dòng 1: A · 1 · lô L1.", text
+    #  Câu lỗi cần người dùng trả lời (`ask`): máy dừng và tự dựng câu hỏi, không dùng câu model viết.
+    outcome["value"] = {"error": "CHƯA soạn được", "ask": "Kho NM1 chưa gắn công ty. Cho biết phiếu này của công ty nào.",
+                        "understood": "Kho: NM1"}
+    text = service.ask("lập phiếu xuất khác kho NM1", db=db, user=user)["text"]
+    assert text == ("Chưa lập được đề xuất, chưa có phiếu nào. Kho NM1 chưa gắn công ty. Cho biết phiếu này của công ty nào."
+                    "\n\nĐã ghi nhận: Kho: NM1."), text

@@ -423,9 +423,14 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
   hai (để đợt sau, sổ task `TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412`).
 - Kiểm dev lượt 4: phiếu nhập / xuất không nói loại nhập xuất (`reason` trống) thì máy lấy *Nhập khác* (`NHAP_KHAC`) / *Xuất
   khác* (`XUAT_KHAC`), ghi `assumptions`; chuyển kho, kiểm kê vẫn hỏi. Câu `error` kèm `understood` (kho, dòng hàng, lô, ghi
-  chú máy đã ghi nhận). Trợ lý web (`assistant.service.ask`, không áp cho bot): lượt gọi `draft_stock_doc` có `proposal` thì
-  dừng vòng công cụ, câu trả lời là câu máy viết (*Đề xuất ... ở thẻ bên dưới ... bấm Lập phiếu nháp ... Chưa bấm thì chưa có
-  phiếu nào*); lượt cuối báo lỗi thì giữ câu hỏi lại của model và nối *Đã ghi nhận: ...* để lượt sau không rơi số lô, ghi chú.
+  chú máy đã ghi nhận); lỗi cần người dùng trả lời (công ty, kho, loại nhập xuất, lô, dòng tồn) kèm thêm `ask` (câu hỏi cho
+  người dùng). Trợ lý web và bot nhận tham số ẩn `_user_text` (lời người dùng, `confirm_fields.TOOLS_WITH_USER_TEXT`): một số
+  lô người dùng gõ (*lô DEMO-AI03*, chuỗi có chữ số) mà phiếu một dòng chưa có lô thì máy điền (mã không theo dõi lô thì vẫn báo
+  bỏ số lô), lô khác thì cảnh báo; `reason` trống mà lời người dùng nêu đúng một loại nhập xuất thì lấy loại đó. Trợ lý web
+  (`assistant.service.ask`, không áp cho bot): lượt gọi `draft_stock_doc` có `proposal` hoặc `ask` thì dừng vòng công cụ, câu
+  trả lời là câu máy viết (*Đây là đề xuất ..., CHƯA có phiếu nào ... bấm Lập phiếu nháp*; hoặc *Chưa lập được đề xuất, chưa có
+  phiếu nào.* + `ask` + *Đã ghi nhận: ...*); lỗi không cần người dùng (mã hàng không có...) thì model xử lý tiếp, câu trả lời
+  nối *Đã ghi nhận*.
 - Thẻ luôn có dòng *Công ty* (kiểm dev lượt 3). `reason` khớp mã / tên, rồi khớp không dấu bỏ chữ *phiếu* (*phiếu nhập khác* ra
   *Nhập khác*); `note` của bước soạn nói rõ mới là đề xuất, chưa có phiếu, bấm *Lập phiếu nháp* để tạo.
 - Tìm kho ưu tiên kho vật lý (kiểm dev lượt 3): mã hoặc tên người dùng gõ trùng tên một ngăn mang cùng tên kho cha (dev: id 5

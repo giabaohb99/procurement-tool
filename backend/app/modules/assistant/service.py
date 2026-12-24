@@ -305,8 +305,12 @@ def _stock_draft_text(last: dict | None, text: str) -> str:
     proposal = last.get("proposal")
     if isinstance(proposal, dict):
         title = str(proposal.get("title") or "phiếu kho").lower()
-        return (f"Đề xuất {title} ở thẻ bên dưới. Bạn xem lại công ty, kho, từng dòng và cảnh báo rồi bấm Lập phiếu nháp để tạo "
-                "phiếu. Chưa bấm thì chưa có phiếu nào.")
+        return (f"Đây là đề xuất {title}, CHƯA có phiếu nào. Bạn xem lại công ty, kho, từng dòng và cảnh báo trên thẻ bên dưới "
+                "rồi bấm Lập phiếu nháp để tạo phiếu.")
+    noted = f"\n\nĐã ghi nhận: {last['understood']}." if last.get("understood") else ""
+    if last.get("ask"):
+        #  A1 chốt lượt 4: còn thiếu thông tin thì câu chat do máy dựng (điều còn thiếu + điều đã ghi nhận), không để model viết.
+        return f"Chưa lập được đề xuất, chưa có phiếu nào. {last['ask']}{noted}"
     if last.get("error") and last.get("understood"):
         return f"{(text or '').rstrip()}\n\nĐã ghi nhận: {last['understood']}."
     return text
@@ -431,7 +435,7 @@ def ask(
         #  Kiểm dev lượt 3, 4 (K1a, B1, R2): Trợ lý web nói *đã soạn xong / đã lập* khi mới có thẻ đề xuất phiếu kho. Lời dặn
         #  không đủ, nên có thẻ là DỪNG và máy viết câu cố định (`_stock_draft_text`).
         stop_when = (lambda name, result: name == STOCK_DRAFT_TOOL and isinstance(result, dict)
-                     and isinstance(result.get("proposal"), dict))
+                     and (isinstance(result.get("proposal"), dict) or bool(result.get("ask"))))
 
     def run_tool(name, args):
         out = erp.run_tool(db, user, name, _with_user_text(name, args, message, history))

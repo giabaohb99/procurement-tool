@@ -122,12 +122,37 @@ def test_loi_soan_kem_dieu_da_ghi_nhan_va_tro_ly_web_noi_cau_co_dinh(env, world)
                  lines=[{"product_code": env.chai.code, "qty": 1, "lot_no": "DEMO-AI03"}])
     assert "chưa gắn công ty" in bad["error"] and "lô DEMO-AI03" in bad["understood"], bad
     assert "Ghi chú: hàng mẫu" in bad["understood"] and "NM1" in bad["understood"]
-    asked = _stock_draft_text(bad, "Phiếu này của công ty nào?")
-    assert asked.startswith("Phiếu này của công ty nào?") and "Đã ghi nhận: " in asked and "DEMO-AI03" in asked
+    assert bad["ask"].startswith("Kho ") and "chưa gắn công ty. Cho biết phiếu nhập này của công ty nào" in bad["ask"], bad
+    asked = _stock_draft_text(bad, "Tôi đã soạn xong, bạn cho biết công ty nhé.")
+    assert asked.startswith("Chưa lập được đề xuất, chưa có phiếu nào. Kho ") and "đã soạn xong" not in asked, asked
+    assert "Đã ghi nhận: " in asked and "DEMO-AI03" in asked
     good = _draft(env, world["maker"], lines=[{"product_code": env.chai.code, "qty": 1}])
     text = _stock_draft_text(good, "Tôi đã soạn xong phiếu.")
-    assert "đã soạn xong" not in text and "Lập phiếu nháp" in text and "Chưa bấm thì chưa có phiếu nào" in text, text
+    assert "đã soạn xong" not in text and "CHƯA có phiếu nào" in text and "Lập phiếu nháp" in text, text
+    missing = _draft(env, world["maker"], lines=[{"product_code": "KHONG-CO", "qty": 1}])
+    assert "ask" not in missing and _stock_draft_text(missing, "Không thấy mã.").startswith("Không thấy mã."), missing
     assert _stock_draft_text(None, "chào") == "chào"
+
+
+def test_lo_va_loai_nhap_xuat_theo_loi_nguoi_dung_khi_model_bo_sot(env, world):  # noqa: F811
+    """Kiểm dev lượt 4 L4-1: người dùng gõ *lô DEMO-AI03* cho mã không theo dõi lô, lượt gọi sau câu hỏi công ty model bỏ lô, thẻ
+    mất câu báo bỏ số lô. Máy đối chiếu lời người dùng: điền lô vào phiếu một dòng, bước soạn báo bỏ số lô như thường. L4-2: lời
+    người dùng nêu đúng một loại nhập xuất mà model để trống thì lấy loại đó."""
+    from app.modules.assistant.tools.confirm_fields import USER_TEXT_ARG
+
+    said = "Lập phiếu nhập khác vào NM1: chai 1 cái, lô DEMO-AI03, công ty IDA"
+    out = _draft(env, world["boss"], kind="receipt_other", reason="", **{USER_TEXT_ARG: said},
+                 lines=[{"product_code": env.chai.code, "qty": 1, "brand_code": env.ida.code}])
+    assert "Dòng 1: lấy lô DEMO-AI03 theo lời người dùng." in out["assumptions"], out
+    assert "Loại nhập xuất: Nhập khác theo lời người dùng." in out["assumptions"]
+    assert any("không theo dõi lô" in w and "DEMO-AI03" in w for w in out["warnings"]), out["warnings"]
+    assert out["draft"]["lines"][0]["lot_no"] == "DEMO-AI03" and out["draft"]["reason"] == "Nhập khác"
+    two = _draft(env, world["maker"], reason="", **{USER_TEXT_ARG: "xuất hủy hai dòng, lô A1 và lô B2"},
+                 lines=[{"product_code": env.chai.code, "qty": 1}, {"product_code": env.chai.code, "qty": 1}])
+    assert any("lô A1, B2 mà đề xuất chưa có" in w for w in two.get("warnings", [])), two
+    assert "Loại nhập xuất: Xuất hủy" in two["summary_lines"], two
+    plain = _draft(env, world["maker"], **{USER_TEXT_ARG: "xuất 1 chai lô hàng mới"})
+    assert not any("Người dùng có nói lô" in w for w in plain["warnings"]), plain        # *lô hàng* không phải số lô
 
 
 def test_dieu_chinh_kiem_ke_qua_cong_mcp_ghi_ro_nguoi_lap_khong_tu_xac_nhan(env, world):  # noqa: F811

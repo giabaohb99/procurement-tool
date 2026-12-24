@@ -119,9 +119,9 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 - pic: NSU209
 - tag: Kho
 
-Sửa theo lượt kiểm thứ tư trên dev. Người dùng nói *lập phiếu nhập khác* hay *phiếu xuất* mà không nói loại cụ thể thì Trợ lý lấy loại chung *Nhập khác* / *Xuất khác* (ghi trên thẻ), không hỏi lại. Khi thẻ đề xuất đã hiện, câu trả lời của Trợ lý web nay do máy viết: nhắc xem thẻ và bấm **Lập phiếu nháp**, chưa bấm thì chưa có phiếu nào, không còn câu *đã soạn xong*. Khi còn thiếu thông tin (ví dụ công ty), câu hỏi lại kèm dòng *Đã ghi nhận* liệt kê kho, mã hàng, lô, ghi chú, để lượt trả lời sau không bị rơi số lô như lượt kiểm vừa rồi.
+Sửa theo lượt kiểm thứ tư trên dev. Người dùng nói *lập phiếu nhập khác* hay *phiếu xuất* mà không nói loại cụ thể thì Trợ lý lấy loại chung *Nhập khác* / *Xuất khác* (ghi trên thẻ), không hỏi lại. Khi thẻ đề xuất đã hiện, câu trả lời của Trợ lý web nay do máy viết: nhắc xem thẻ và bấm **Lập phiếu nháp**, chưa bấm thì chưa có phiếu nào, không còn câu *đã soạn xong*. Khi còn thiếu thông tin (ví dụ công ty), câu hỏi cũng do máy dựng: nói rõ chưa có phiếu, điều cần bổ sung, kèm dòng *Đã ghi nhận* liệt kê kho, mã hàng, lô, ghi chú, để lượt trả lời sau không bị rơi số lô như lượt kiểm vừa rồi. Máy còn đối chiếu lời người dùng: người dùng gõ số lô mà đề xuất thiếu thì máy điền lại (mã không theo dõi lô thì thẻ báo bỏ số lô), nêu đúng một loại nhập xuất thì máy lấy loại đó.
 
-Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/service.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_assistant_gon_luot_cr183.py`, `doc/agent-hub/06-cong-mcp.md`.
+Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/confirm_fields.py`, `backend/app/modules/assistant/service.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_assistant_gon_luot_cr183.py`, `doc/agent-hub/06-cong-mcp.md`.
 
 ## TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412 | Trợ lý AI: hai nút xác nhận còn bấm lại được, để đợt sau
 - status: dang-lam
