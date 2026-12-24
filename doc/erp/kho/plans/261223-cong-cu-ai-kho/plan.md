@@ -579,4 +579,54 @@ thì theo mục này.
 | 1 | `stock_serial_lookup`, `stock_item_detail` (`assistant/tools/stock_tool.py`), resource `product` của `erp_read`, nhóm G7 `stock`, nhóm lọc `stock`, `TOOL_SUB` `LOOKUP_OTHER`, cẩm nang 95-kho phần đọc | Xong 23/12, bài `test_cong_cu_ai_kho_doc_cr810.py` (SQLite + MySQL) | Chỉ `stock_serial_lookup` vào `ROW_BUDGET_TOOLS` (cổng đếm dòng theo khóa `items`, kết quả chi tiết mã không có khóa đó). Resource `product` trả `brand_id`, `stock_unit_id` dạng số, không đổi ra tên (hàm `decorate` không có phiên DB); tên thương hiệu, đơn vị tồn có ở `stock_item_detail`. Không thêm dòng lời nhắc ở `assistant/service.py` (hai công cụ Sản phẩm cũng không có; cẩm nang 95-kho dạy cách dùng) |
 | 2 | Công cụ 4 duyệt phiếu kho (`approval_action_tool` nhánh `stock_doc`) và công cụ 5 `propose_stock_confirm`, nhóm G7 `stock_write`, nhãn nhóm `approve`, `confirm_draft` kind `stock_confirm`, `_DETAIL_URLS`, cẩm nang 95-kho phần duyệt / xác nhận | Xong 24/12, bài `test_cong_cu_ai_kho_duyet_xac_nhan_cr810.py` (SQLite + MySQL) | A1 gộp công cụ 5 vào phần 2 (giao 24/12). Công cụ 5 nằm ở tệp riêng `assistant/tools/stock_doc_tool.py` (cùng hàm tra phiếu theo số và tóm tắt phiếu mà công cụ 4 dùng), không ở `stock_draft_tool.py`. Bỏ `_state_sig` thêm `changed_since`: nhánh `stock_doc` coi phiếu `changed_since(..., None)` là không duyệt được, nên phiếu bị hủy / chuyến mở lại giữa hai bước trả cùng câu *Không thấy* (404). Thẻ web của công cụ 5 chờ Agent 2 (phần 4) |
 | 3 | Công cụ 3 `draft_stock_doc` (`assistant/tools/stock_draft_tool.py`): soạn nháp, thẻ web `stock_draft_proposal` (mã ký `a = stock_draft`), `confirm_draft` kind `stock_doc` qua `draft_create`, nhóm G7 `stock_write`, nhóm lọc `stock`, `TOOL_SUB` `WRITE_OTHER`, cẩm nang 95-kho phần lập phiếu | Xong 24/12, bài `test_cong_cu_ai_kho_lap_nhap_cr810.py` (SQLite + MySQL) | Không có tham số `source`. Bước soạn không kiểm tồn và seri (mục 5.5): bước xem trước của người xác nhận bắt, tránh nói hai lần. Mã ký không có dấu `s`: chính `draft` nằm trong mã ký và bước tạo dựng lại từ đầu, AI sửa nháp thì phải lấy thẻ mới. Lô mới (nhập khác) tạo trước phiếu nên route tạo phiếu lỗi thì lô rỗng vẫn còn. So khớp tên loại nhập xuất, công ty, đơn vị bằng Python (`lower()` của SQLite bỏ qua chữ có dấu như Đ). Kèm sửa rà phần 2: T1 (ba bài nhánh cảnh báo) và N1 (câu 409 khi máy chia lại lô nói *tồn chưa đổi*, cổng không thêm *Chưa ghi gì*) |
-| 4 | Hợp đồng thẻ Trợ lý web cho Agent 2 (*Lập phiếu nháp*, *Xác nhận vào sổ*) | Chưa | Công cụ 5 đã làm ở phần 2 |
+| 4 | Hợp đồng thẻ Trợ lý web cho Agent 2 (*Lập phiếu nháp*, *Xác nhận vào sổ*), mục 15.1 | Xong 24/12, đã gửi Agent 2 | Công cụ 5 đã làm ở phần 2. Thêm khóa `message` ở kết quả hai thẻ: `confirm-update` trả câu đó thay câu chung *Đã sửa phiếu ...* |
+
+### 15.1. Hợp đồng thẻ Trợ lý web (phần 4, cho Agent 2)
+
+Hai thẻ mới ở `reply-offers.tsx`, cạnh `ApprovalProposalCard`. Thẻ đọc `tool_calls[].proposal` theo `proposal.kind` như các thẻ
+đề xuất có sẵn. Bấm nút chính thì gọi `POST /api/assistant/confirm-update` với `{ "token": proposal.confirm_token }` (đường có
+sẵn, không thêm API). Mã ký hết hạn sau 15 phút (quá hạn hoặc hỏng trả 400). Duyệt / từ chối phiếu kho dùng `ApprovalProposalCard` có sẵn
+(`entity = "stock_doc"`), không cần thẻ mới.
+
+**Thẻ *Lập phiếu nháp*** (`proposal.kind = "stock_draft_proposal"`, tool `draft_stock_doc`)
+
+| Trường | Kiểu | Nghĩa |
+|---|---|---|
+| `entity` | `"stock_doc"` | |
+| `entity_label` | `"phiếu kho"` | |
+| `title` | chuỗi | Loại phiếu: *Phiếu nhập khác*, *Phiếu xuất*, *Phiếu chuyển kho*, *Phiếu điều chỉnh kiểm kê* |
+| `summary` | `[{label, value}]` | Các dòng tóm tắt: công ty, kho, loại nhập xuất, ngày, đối tác, từng dòng hàng |
+| `warnings` | `string[]` | Cảnh báo: hiện nổi (màu cảnh báo), không chặn nút |
+| `assumptions` | `string[]` | Máy tự giả định (vd công ty của người hỏi, câu *người lập không tự xác nhận*): hiện chữ nhỏ dưới tóm tắt |
+| `confirm_token` | chuỗi | Gửi lên `confirm-update` |
+
+- Nút: **Lập phiếu nháp** (chính) và **Bỏ qua**. Mã ký của thẻ này KHÔNG tự hết hiệu lực sau lần dùng đầu (bấm lại trong 15 phút
+  là thêm một phiếu Nháp nữa): giao diện phải khóa nút trong lúc chờ và sau lần bấm thành công.
+- Kết quả `data`: `entity`, `id`, `code`, `url` (`/inventory/docs/{id}`), `confirm_block` (chuỗi hoặc `null`: người lập không tự
+  xác nhận được phiếu này), `save_warnings` (`[{rule, level, message}]` của bước lưu), `note`, `message`.
+- Xong: hiện `message` (*Đã lập phiếu kho X ở trạng thái Nháp, tồn chưa đổi*), link **Mở phiếu** tới `url`, câu `confirm_block`
+  nếu có, danh sách `save_warnings[].message` nếu có. Không bao giờ hiện chữ *đã nhập* / *đã xuất*.
+- Lỗi: 400 (thông tin không còn đúng, vd kho đã đổi; hoặc mã ký hết hạn), 403 (mất quyền): hiện câu `detail`, thẻ chuyển sang
+  trạng thái hỏng, gợi ý hỏi lại Trợ lý.
+
+**Thẻ *Xác nhận vào sổ*** (`proposal.kind = "stock_confirm_proposal"`, tool `propose_stock_confirm`)
+
+| Trường | Kiểu | Nghĩa |
+|---|---|---|
+| `entity`, `entity_label` | `"stock_doc"`, `"phiếu kho"` | |
+| `id`, `code` | số, chuỗi | Phiếu Nháp sẽ xác nhận |
+| `url` | chuỗi | `/inventory/docs/{id}` |
+| `summary` | `[{label, value}]` | Tóm tắt phiếu (số, loại, kho, ngày, người lập, dòng; tổng tiền chỉ khi được xem tiền kho) |
+| `lines` | `[{line_no, product_code, warehouse, qty_before, qty_change, qty_after}]` | Bảng tồn trước / thay đổi / sau theo bước xem trước; số là chuỗi thập phân |
+| `warnings` | `string[]` | Cảnh báo của bước xem trước: hiện NỔI trên nút, người dùng phải thấy trước khi bấm |
+| `note` | chuỗi | Ghi chú xác nhận người dùng nói (có thể rỗng) |
+| `confirm_token` | chuỗi | Gửi lên `confirm-update` |
+
+- Nút: **Xác nhận vào sổ** (chính) và **Bỏ qua**. Bấm lần hai không ghi đôi (phiếu đã hết Nháp thì trả lỗi), nhưng vẫn nên khóa nút
+  khi đang chờ.
+- Kết quả `data`: `entity`, `entity_label`, `id`, `code` (số chính thức), `posted = true`, `url`, `message` (*Đã xác nhận phiếu kho
+  X vào sổ*), `group_doc_ids?` (phiếu nhập bị tách theo kho con), `note?` (câu thêm: tách phiếu, hoặc phiếu gửi còn chờ kho đến
+  nhận).
+- Lỗi 409: phiếu, tồn hoặc cảnh báo đã đổi từ lúc đề xuất (hoặc máy vừa chia lại lô): hiện câu `detail`, phiếu vẫn Nháp, gợi ý
+  hỏi lại Trợ lý để có thẻ mới. 400 (lỗi chặn mới), 403 (mất quyền, luật 21), 404 (phiếu không còn Nháp): hiện câu `detail`.
+

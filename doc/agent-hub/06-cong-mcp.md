@@ -411,7 +411,8 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
   tuyệt đối, `status = "draft"`, `details` (có câu người lập không tự xác nhận), `note` *phiếu đang Nháp, tồn chưa đổi*.
 - Khác plan bản 0.3: không có tham số `source`; bước soạn không kiểm tồn và seri (bước xem trước khi xác nhận bắt); lô mới tạo
   trước phiếu nên route tạo phiếu lỗi thì lô mới vẫn còn (lô rỗng, không ảnh hưởng tồn). Tệp mã: `assistant/tools/stock_draft_tool.py`.
-- Thẻ trên Trợ lý web: Agent 2 làm thẻ *Lập phiếu nháp* theo hợp đồng ở plan `261223-cong-cu-ai-kho` mục 15.
+- Thẻ trên Trợ lý web: Agent 2 làm thẻ *Lập phiếu nháp* và *Xác nhận vào sổ* theo hợp đồng ở plan `261223-cong-cu-ai-kho` mục
+  15.1. Kết quả hai thẻ có khóa `message`; `POST /api/assistant/confirm-update` trả câu đó thay câu chung *Đã sửa phiếu ...*.
 
 ### 3.8 Luật lương qua cổng MCP (duoc-CR-757, 13/11/2026)
 

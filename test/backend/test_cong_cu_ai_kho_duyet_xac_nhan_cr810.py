@@ -211,6 +211,7 @@ def test_xac_nhan_phieu_nhap_qua_ai_ghi_so_va_nhat_ky(env, world):  # noqa: F811
     done = confirm_update(env.db, world["boss"], p["confirm_token"])
     posted = _doc(env, doc.id)
     assert int(posted.status) == int(StockDocStatus.POSTED) and done["code"] == posted.doc_no and done["posted"] is True
+    assert done["message"] == f"Đã xác nhận phiếu kho {posted.doc_no} vào sổ"            # câu báo của thẻ web
     assert _qty_in(env) == before + 5
     assert any("qua AI" in m and "Hàng đã về đủ" in m for m in _audit(env, doc.id))
     with pytest.raises(HTTPException):                                                   # mã ký dùng hai lần không ghi đôi

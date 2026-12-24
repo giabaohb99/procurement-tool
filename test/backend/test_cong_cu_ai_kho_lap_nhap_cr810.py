@@ -57,6 +57,7 @@ def test_soan_khong_ghi_xac_nhan_tao_phieu_nhap_ton_khong_doi(env, world):  # no
     assert done["url"] == f"/inventory/docs/{doc.id}" and int(doc.doc_type) == 2 and doc.note == "Xuất mẫu cho khách"
     assert _qty(env) == before_qty                                                      # Nháp: tồn chưa đổi
     assert _docs(env) == before_docs + 1
+    assert done["message"] == f"Đã lập phiếu kho {doc.code} ở trạng thái Nháp, tồn chưa đổi"   # câu báo của thẻ web
 
 
 def test_thieu_quyen_lap_phieu_thi_denied(env, world):  # noqa: F811
