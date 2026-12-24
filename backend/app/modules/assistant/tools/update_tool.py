@@ -961,6 +961,9 @@ def confirm_update(db, user, token: str, source: int = 0) -> dict:
     if payload.get("a") == "approval":          # kh-AI2-7: duyệt / từ chối một phiếu — kiểm lại từ đầu ở đó
         from .approval_action_tool import confirm_approval
         return confirm_approval(db, user, payload, source=source)
+    if payload.get("a") == "stock_draft":       # bao-CR-810: thẻ Lập phiếu nháp — soạn lại từ đầu rồi tạo Nháp
+        from .stock_draft_tool import confirm_stock_draft
+        return confirm_stock_draft(db, user, payload.get("d") or {}, source=source)
     if payload.get("a") == "stock_confirm":     # bao-CR-810: xác nhận phiếu kho Nháp — kiểm lại từ đầu ở đó
         from .stock_doc_tool import confirm_stock_confirm
         return confirm_stock_confirm(db, user, payload, source=source)

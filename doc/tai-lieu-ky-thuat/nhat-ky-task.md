@@ -159,6 +159,17 @@ Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-item-serial-par
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho đạt; seed chạy thử ở local 20 bài, đủ ảnh; kiem_tai_lieu 0 MỚI.
 
 ---
+## bao-CR-810-cong-cu-ai-kho-lap-nhap | Kho: Trợ lý soạn phiếu kho Nháp
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Phần 3 của công cụ AI Kho (plan 261223-cong-cu-ai-kho bản 0.3). Tool mới **draft_stock_doc** soạn phiếu nhập khác, xuất (gồm xuất hủy), chuyển kho, điều chỉnh theo kiểm kê từ lời người dùng: đổi mã kho, mã hàng, loại nhập xuất, thương hiệu, lô ra đúng dòng phiếu; khách nói theo thùng, hộp thì máy quy đổi theo quy cách; phiếu điều chỉnh nhận số đếm thực tế. Thiếu hoặc không rõ thông tin thì công cụ hỏi lại kèm danh sách chọn. Người dùng đồng ý thì phiếu được tạo qua đúng route của màn, chỉ ở trạng thái Nháp, tồn chưa đổi; phiếu người lập không tự xác nhận được thì câu trả lời nói rõ. Trợ lý web có thẻ Lập phiếu nháp (giao diện chờ Agent 2), cổng MCP xác nhận bằng kind `stock_doc` trong nhóm Kho ghi, tắt mặc định. Kèm sửa theo rà phần 2: thêm ba bài nhánh cảnh báo, câu lỗi khi máy chia lại lô nói rõ lô đã chia lại còn tồn chưa đổi.
+Mã nguồn: `assistant/tools/stock_draft_tool.py`, `stock_doc_tool.py`, `update_tool.py`, `assistant/tools/__init__.py`, `assistant/tool_router.py`, `agent_hub/{mcp,mcp_settings,intent_ledger,draft_create,service}.py`, `ai_skill/seed_handbook/95-kho.md`, `test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test_cong_cu_ai_kho_duyet_xac_nhan_cr810.py`, ba bài canh cửa, bài canh độ dài ô chữ; `doc/agent-hub/06-cong-mcp.md` mục 3.7g
+Kiểm: ruff 0 lỗi; 13 bài mới và 21 bài phần 2 đạt trên SQLite và MySQL tạm; bài canh cửa, bài cổng MCP, bài duyệt cũ đạt; nạp được ba chế độ nhúng, erp, service.
+
+---
 ## bao-CR-810-cong-cu-ai-kho-duyet-xac-nhan | Kho: duyệt phiếu kho và xác nhận phiếu Nháp qua Trợ lý, cổng MCP
 - status: xong
 - date: 2026-12-24

@@ -5,6 +5,7 @@
 | 0.1 | 21/12/2026 | NSU209 (Agent 4 viết và chạy thử, A1 giao) | Nháp, đã chạy thử trên deverp | bao-CR-810 |
 | 0.2 | 21/12/2026 | NSU209 (Agent 4, A1 giao) | Thêm bước 3b *Nhận hàng nhiều lô*, chưa chạy thử | bao-CR-810 |
 | 0.3 | 23/12/2026 | NSU209 (Agent 4, A1 giao) | Thêm bước 3c *Nhập theo quy cách*, 3d *Xuất theo lô*, 7b *Thành phẩm có seri*; mục 8 *Thứ tự bấm*; đã chạy thử các bước mới trên deverp | bao-CR-810 |
+| 0.4 | 24/12/2026 | NSU209 (Agent 4, A1 giao) | Màn Kho › Số seri bỏ khỏi menu (chủ dự án chốt 24/12): bước 7b và mục 8 tra seri bằng ô tìm Tồn kho, xem khối *Số seri của mã này* và hộp lịch sử ở Chi tiết một mã; đã đi thử trên deverp với DEMO-IT004, DEMO-IT001 | bao-CR-810 |
 
 ## Mục lục
 
@@ -160,11 +161,13 @@ Mã **HH00005** (ICARE Anti Coro nCoV Chanh Trà Xanh 500ml, tồn theo Cái). S
 | Thủ kho Lab | Dòng 1 | Mã **HH00005**; *Số thực* **10**; bấm **Seri** | Hộp *Số seri của HH00005*: ba cách *Dán danh sách*, *Quét mã vạch*, *Dải số*; *Không bắt buộc, không cần khớp số lượng* | *Có máy quét thì quét, có danh sách thì dán, số liền nhau thì gõ đầu cuối.* |
 | Thủ kho Lab | Hộp seri | *Dải số* **DEMO-IC001** đến **DEMO-IC010**; **Sinh dải**; **Lưu seri** | *Đã có 10 seri*, liệt kê từ DEMO-IC001 đến DEMO-IC010; dòng phiếu ghi *10 seri* | |
 | Thủ kho Lab | Đầu phiếu | **Lưu và kiểm tồn**; **Xác nhận**; **Đồng ý xác nhận** | Hộp xác nhận báo vàng *Mã HH00005 chưa có giá ... giá trị tạm ghi 0* (mã chưa từng mua); dòng *Không lô · 10 seri*, tồn Kho Lab +10 | *Thành phẩm chưa có giá vốn thì máy ghi tạm 0 và nói rõ.* |
-| Thủ kho Lab | Phiếu kho | **Tạo phiếu › Phiếu xuất**; Loại **Xuất bán nội bộ**; Công ty; Kho **Kho Lab Dego**; **Công ty mua** chọn một công ty trong nhóm; Chứng từ gốc *DEMO-BNB-01* | Ô *Công ty mua* chỉ hiện với loại xuất bán nội bộ | Chọn Công ty mua để màn Số seri có cột *Đối tác* |
+| Thủ kho Lab | Phiếu kho | **Tạo phiếu › Phiếu xuất**; Loại **Xuất bán nội bộ**; Công ty; Kho **Kho Lab Dego**; **Công ty mua** chọn một công ty trong nhóm; Chứng từ gốc *DEMO-BNB-01* | Ô *Công ty mua* chỉ hiện với loại xuất bán nội bộ | Chọn Công ty mua để hộp lịch sử seri có cột *Đối tác* |
 | Thủ kho Lab | Dòng 1 | Mã **HH00005**; bấm **Seri** | Phần **Chọn seri đang trong kho**: mỗi seri một ô chọn, kèm *Kho Lab Dego*. Có cả 7 seri DEMO-IT của lần chạy thử; gõ *DEMO-IC* vào ô *Gõ đầu số seri để tìm* để chỉ còn 10 seri vừa nhập | *Xuất thì chọn trong số seri đang có trong kho, không gõ lại.* |
 | Thủ kho Lab | Hộp seri | Tích **DEMO-IC001, DEMO-IC002, DEMO-IC003**; **Lưu seri**; *Số thực* **3** | Dòng phiếu *3 seri* | Số thực chưa tự điền theo số seri, phải gõ (mục 7, N23) |
 | Thủ kho Lab | Đầu phiếu | **Lưu và kiểm tồn**; **Xác nhận**; **Đồng ý xác nhận** | *Không lô · 3 seri*; tồn Kho Lab giảm 3 (17 → 14 nếu còn 7 chai của lần chạy thử) | |
-| Quản lý | Kho › **Số seri** | Gõ **DEMO-IC003**; bấm dòng | Dòng *Đã ra khỏi kho*, *Lần đi gần nhất PX...*; hộp lịch sử hai dòng: phiếu nhập *Vào Kho Lab Dego*, phiếu xuất *Từ Kho Lab Dego* | *Khách báo một chai lỗi: gõ số seri là biết chai đó nhập ngày nào, xuất phiếu nào, cho ai.* Hỏi **Q12** |
+| Quản lý | Kho › **Tồn kho** | Đặt con trỏ vào ô tìm (*Tìm mã, tên hàng, số seri...*), quét hoặc gõ **DEMO-IT004** | Máy mở luôn **Chi tiết một mã** HH00005, thương hiệu ICARE, đầu trang có ô *Seri DEMO-IT004*. Ô số *Có seri trong kho* ghi *x / tồn* và dòng nhỏ *N đã ra*; bảng *Số lượng ở …* cột **Có seri** ghi dải *DEMO-IT004 → DEMO-IT010* | *Quét tem trên chai là ra ngay mã hàng, đang nằm ở kho nào.* |
+| Quản lý | Chi tiết một mã | Khối **Số seri của mã này**: DEMO-IT004 đứng đầu, có viền; bấm dòng đó | Hộp lịch sử: phiếu nhập PN00069 *Vào Kho Lab Dego*. Bảng **Phiếu kho của mã này** có cột **Số seri**; ô **Lọc theo số seri** đã điền sẵn, chỉ còn phiếu có seri đó | |
+| Quản lý | Kho › **Tồn kho** | Bấm **Quay lại**, xóa ô tìm, quét **DEMO-IT001** (đã bán ở lần chạy thử) | Lại mở Chi tiết một mã; khối Số seri: DEMO-IT001 đứng đầu, *Đã ra khỏi kho*, *Lần đi gần nhất PX00070*. Bấm dòng: hộp lịch sử hai dòng, PX00070 *Từ Kho Lab Dego* và PN00069 *Vào Kho Lab Dego* | *Khách báo một chai lỗi: quét số seri là biết chai đó nhập ngày nào, xuất phiếu nào, cho ai.* Hỏi **Q12** |
 
 ### Bước 8. Thủ kho Lab và kế toán: kiểm kê cuối ngày (5 phút)
 
@@ -329,7 +332,7 @@ Nên sửa thêm (không chặn demo):
 | N22 | 3d | Hai dòng cùng mã trên một phiếu xuất: ô Lô dòng 2 vẫn ghi DEMO-T21 *Còn 7.000* dù dòng 1 đã lấy hết 7.000 | Trừ số các dòng trên cùng phiếu khi hiện *Còn* | Chi tiết phiếu (Agent 2) |
 | N23 | 7b | Chọn 3 seri xong, ô *Số thực* vẫn trống, phải gõ 3 | Số thực trống thì điền bằng số seri đã chọn | Chi tiết phiếu (Agent 2) |
 | N24 | 3c | Bản in phiếu nhập theo quy cách **đủ số** (PN00064, 10 Thùng × 100) không ghi số thùng và quy cách ở đâu; chỉ phiếu thiếu, thừa mới có câu ở cột Ghi chú | Ghi *10 Thùng × 100* ở cột Ghi chú cả khi đủ số | In phiếu (Agent 3) |
-| N25 | 7b | Xuất bán nội bộ không chọn *Công ty mua* thì màn Số seri cột *Đối tác* trống | Nhắc chọn Công ty mua, hoặc để trống mà ghi *Nội bộ* | Chi tiết phiếu (Agent 2) |
+| N25 | 7b | Xuất bán nội bộ không chọn *Công ty mua* thì hộp lịch sử seri cột *Đối tác* trống | Nhắc chọn Công ty mua, hoặc để trống mà ghi *Nội bộ* | Chi tiết phiếu (Agent 2) |
 
 Các điểm cũ thấy đã sửa khi chạy lượt này: N8 (Số yêu cầu ghi *Bằng số thực*), N18 (câu giải thích người lập không tự hủy), một
 phần N5 (dấu * ở Chứng từ gốc). Điểm C2 (bước 8, 11 cần tài khoản thứ hai) vẫn như cũ: PD00035 và PX00036 chờ chủ dự án dùng tài
@@ -351,7 +354,7 @@ In trang này, cầm theo. Chiếu ở 1440 trở lên. Hai cửa sổ: tài kho
 | 5 | Chuyển kho, gửi | Phiếu chuyển mới | Dego Cần Thơ → **Kho Lab Dego**; mã TM02 thứ nhất **1.000**; Lưu và kiểm tồn; Xác nhận xuất |
 | 6 | Nhận đi đường | Phiếu chuyển vừa gửi | Nhận dùng được **950**, Nhận lỗi **30**; **Hao hụt**; Xác nhận nhận hàng |
 | 7 | Xuất sản xuất | Phiếu xuất mới, Kho Lab Dego | *Xuất sản xuất theo đơn*; Chứng từ gốc **DEMO-LSX-02**; mã thứ nhất **300** |
-| 7b | Thành phẩm có seri | Phiếu nhập mới, Kho Lab Dego | *Nhập thành phẩm*; Chứng từ gốc **DEMO-LSX-05**; HH00005 **10**; Seri dải **DEMO-IC001** đến **DEMO-IC010**. Phiếu xuất *Xuất bán nội bộ*, chọn Công ty mua; HH00005 seri **IC001, IC002, IC003**, Số thực **3**. Kho › Số seri tìm **DEMO-IC003** |
+| 7b | Thành phẩm có seri | Phiếu nhập mới, Kho Lab Dego | *Nhập thành phẩm*; Chứng từ gốc **DEMO-LSX-05**; HH00005 **10**; Seri dải **DEMO-IC001** đến **DEMO-IC010**. Phiếu xuất *Xuất bán nội bộ*, chọn Công ty mua; HH00005 seri **IC001, IC002, IC003**, Số thực **3**. Tài khoản quản lý: Kho › Tồn kho, quét **DEMO-IT004**, bấm dòng ở khối Số seri; Quay lại, xóa ô, quét **DEMO-IT001**, bấm dòng |
 | 8 | Kiểm kê | Phiếu điều chỉnh mới, Kho Lab Dego | *Điều chỉnh theo kiểm kê*; Lấy tồn sổ; Ẩn tồn sổ; mã thứ nhất đếm ít hơn sổ **2**; Lưu nháp. **Tài khoản thứ hai** bấm Xác nhận |
 | 9 | Quản lý xem tồn | Kho tổng, Tồn kho | Tìm mã thứ nhất, mở dòng, bấm mã; Tồn kho *Chỉ Lỗi* |
 | 10 | Báo cáo | Kho › Báo cáo kho | KB03 kỳ 01/12 đến hôm nay, lọc mã thứ nhất; KB16; Xuất Excel |

@@ -386,6 +386,32 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
   nhận lệch dấu, máy chia lại lô hoặc có cảnh báo mới thì 409, phiếu vẫn Nháp. Ghi xong thêm dòng nhật ký *Xác nhận phiếu kho ...
   qua AI*.
 - Thẻ trên Trợ lý web: `proposal.kind = "stock_confirm_proposal"` (Agent 2 làm thẻ *Xác nhận vào sổ*); duyệt dùng thẻ duyệt có sẵn.
+- Rà phần 2 (N1): máy chia lại lô lúc bấm xác nhận thì route đã ghi việc chia lô trước khi ghi sổ; câu 409 nói *lô trên phiếu đã
+  được chia lại, tồn chưa đổi* và cổng không thêm *Chưa ghi gì*.
+
+### 3.7g Kho: soạn phiếu kho Nháp (bao-CR-810, 24/12/2026)
+
+| Tool | Nhóm G7 | `confirm_draft` kind | Ghi bằng |
+|---|---|---|---|
+| `draft_stock_doc` | `stock_write` (tắt mặc định) | `stock_doc` | route `stock.controller.create_stock_doc` (cùng cổng phạm vi, luật lưu của màn); chỉ tạo **Nháp** |
+
+- Tham số: `kind` (`receipt_other` nhập khác, `issue` xuất gồm xuất hủy, `transfer` chuyển kho, `adjustment` điều chỉnh theo kiểm
+  kê), `company?` (trống là công ty của người hỏi, ghi vào `assumptions`), `warehouse_code`, `to_warehouse_code` (chuyển kho),
+  `reason` (mã hoặc tên loại nhập xuất, không phân biệt hoa thường), `partner_code?`, `doc_date?`, `note?`, `lines` (tối đa 50):
+  `product_code`, `qty` theo đơn vị tồn **hoặc** `entry_qty` + `entry_unit` (máy quy đổi theo quy cách mới nhất; chưa có quy cách
+  thì lỗi), `counted_qty` (chỉ điều chỉnh), `brand_code`, `condition` 1–4, `lot_no` (+ `mfg_date` / `exp_date` khi nhập khác lô
+  mới), `serial_nos` (200 một dòng, 500 một phiếu), `unit_cost` (chỉ nhập khác, người có `stock_value`), `note`.
+- Cần `stock_doc.create`; kho đi / kho nhập phải trong phạm vi lập phiếu (`scope_guard.is_warehouse_allowed(create)`), ngoài phạm
+  vi và không tồn tại trả cùng một câu. Kho đến của phiếu chuyển không xét phạm vi (thủ kho đi chuyển sang kho khác), chỉ cảnh báo.
+- Thiếu hoặc không rõ (kho, loại nhập xuất, mã hàng, lô trùng) thì trả `error` có câu hỏi lại kèm danh sách chọn, không có mã ký.
+- Kết quả bước soạn: `draft` (tham số đã làm sạch), `kind = "stock_doc"`, `summary_lines`, `warnings`, `assumptions` (gồm câu
+  luật 21 *người lập không tự xác nhận được* với phiếu điều chỉnh, xuất hủy, chuyển vào kho Chờ hủy), `note`. Trợ lý web thêm
+  `proposal` (`kind = "stock_draft_proposal"`, mã ký `a = stock_draft`); cổng MCP bỏ `proposal`, xác nhận bằng `confirm_draft`.
+- Bước tạo dựng lại toàn bộ từ `draft` (không tin id cũ), tạo lô mới (nhập khác) rồi gọi route tạo phiếu; trả `code`, `id`, `link`
+  tuyệt đối, `status = "draft"`, `details` (có câu người lập không tự xác nhận), `note` *phiếu đang Nháp, tồn chưa đổi*.
+- Khác plan bản 0.3: không có tham số `source`; bước soạn không kiểm tồn và seri (bước xem trước khi xác nhận bắt); lô mới tạo
+  trước phiếu nên route tạo phiếu lỗi thì lô mới vẫn còn (lô rỗng, không ảnh hưởng tồn). Tệp mã: `assistant/tools/stock_draft_tool.py`.
+- Thẻ trên Trợ lý web: Agent 2 làm thẻ *Lập phiếu nháp* theo hợp đồng ở plan `261223-cong-cu-ai-kho` mục 15.
 
 ### 3.8 Luật lương qua cổng MCP (duoc-CR-757, 13/11/2026)
 

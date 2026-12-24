@@ -87,7 +87,7 @@ GROUPS: tuple[tuple[str, frozenset[str], str], ...] = (
      r"|con hang|dien dan|bai viet|bai dang"),
     #  bao-CR-810 (plan 261223-cong-cu-ai-kho mục 14.2 điểm 8): Kho — seri, một mã, lô, hạn dùng, phiếu kho. Không dùng `\bkho\b`
     #  / `\blo\b` đơn lẻ: sau khi bỏ dấu chúng khớp cả *khó, khô, lo lắng, lò, lọ*.
-    ("stock", frozenset({"stock_serial_lookup", "stock_item_detail", "propose_stock_confirm"}),
+    ("stock", frozenset({"stock_serial_lookup", "stock_item_detail", "draft_stock_doc", "propose_stock_confirm"}),
      r"\bseri\b|so seri|serial|ton kho|kho hang|trong kho|vao kho|ra kho|\bo kho|kho (nha may|tong|lab|con|nhan|di|den)"
      r"|phieu (kho|nhap|xuat|chuyen|dieu chinh|kiem ke)|kiem ke|xuat huy|chuyen kho|lo hang|so lo|\blo [a-z0-9-]*\d"
      r"|han dung|het han|\bhh\d{3,}|xac nhan phieu"),

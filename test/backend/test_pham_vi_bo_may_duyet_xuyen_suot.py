@@ -1296,6 +1296,8 @@ E2_CUA_GAC_CUA_TUNG_TOOL = {
                          "lô qua stock_matrix.sub_rows cùng Viewer — bao-CR-810",
     "propose_stock_confirm": "ctx.can(stock_doc read + approve) trước; get_scoped(StockDoc, read) + scope_guard.load_scoped_doc"
                              "(approve); xem trước qua route preview_stock_doc; ghi qua route confirm_stock_doc — bao-CR-810",
+    "draft_stock_doc": "ctx.can(stock_doc create) trước; kho qua scope_guard.is_warehouse_allowed(create); tạo qua route "
+                       "create_stock_doc (cùng cổng phạm vi của màn) — chỉ Nháp — bao-CR-810",
     "product_search": "danh mục PUBLIC — cổng là ctx.can(product)",
     "supplier_search": "danh mục PUBLIC — cổng là ctx.can(supplier)",
     "product_purchase_history": "ctx.can(product) (+supplier để hiện tên NCC) — bảng lịch sử giá",

@@ -121,7 +121,8 @@ CONFIRM_DRAFT_DEF = {
                     "hàng vào ĐMH theo phiếu "
                     "xuất kho NCC (draft của draft_po_receipt; thêm / điền lần giao, có thể nhiều ĐMH một lượt); "
                     "supplier_quote = nhập báo giá NCC vào phiếu khảo sát đang mở (draft của draft_supplier_quote; sửa / "
-                    "thêm dòng giá, hoặc lập phiếu khảo sát Nháp gắn YCBG); skill / "
+                    "thêm dòng giá, hoặc lập phiếu khảo sát Nháp gắn YCBG); stock_doc = phiếu kho "
+                    "Nháp (draft của draft_stock_doc; chỉ lập Nháp, tồn chưa đổi); skill / "
                     "skill_publish / skill_access / key_issue / "
                     "key_revoke = quản trị Kho skill và khóa AI, lấy `kind` từ kết quả draft_*; update / delete = sửa / xóa phiếu, "
                     "`draft` là đúng đối tượng `proposal` do propose_document_update / propose_document_delete trả về; approval = "
@@ -134,7 +135,8 @@ CONFIRM_DRAFT_DEF = {
                     "thường, tệp không gửi qua AI."),
     "inputSchema": {"type": "object", "properties": {
         "kind": {"type": "string", "enum": ["leave", "survey", "purchase", "ticket", "vehicle_booking", "seal_request",
-                                            "leave_comp", "payment", "po_receipt", "supplier_quote", "update", "delete",
+                                            "leave_comp", "payment", "po_receipt", "supplier_quote", "stock_doc",
+                                            "update", "delete",
                                             "approval", "stock_confirm",
                                             *mcp_admin.KIND_TOOL]},
         "draft": {"type": "object", "description": "Đúng đối tượng draft mà tool draft_* trả về."},
@@ -238,6 +240,8 @@ def call_tool(db: Session, user, scope: int, name: str, args: dict) -> dict:
     result = _mark_paging(_absolute_downloads(erp.run_tool(db, user, name, args or {})))
     if name == "draft_payment_request":
         return _payment_draft_note(result)
+    if name == "draft_stock_doc" and isinstance(result, dict):
+        result.pop("proposal", None)    # thẻ Lập phiếu nháp chỉ cho Trợ lý web; cổng MCP đi confirm_draft kind stock_doc
     return _proposal_note(result) if name in PROPOSAL_TOOLS else result
 
 
@@ -318,7 +322,8 @@ def _offset(args: dict) -> int:
 _GROUP_GATED_KINDS = {"vehicle_booking": "draft_vehicle_booking", "seal_request": "draft_seal_request",
                       "leave_comp": "draft_leave_comp_request", "po_receipt": "draft_po_receipt",
                       "payment": "draft_payment_request",       # ai-CR-236: nhóm "Công nợ và thanh toán"
-                      "supplier_quote": "draft_supplier_quote"}  # ai-CR-238: nhóm "Nhập báo giá NCC"
+                      "supplier_quote": "draft_supplier_quote",  # ai-CR-238: nhóm "Nhập báo giá NCC"
+                      "stock_doc": "draft_stock_doc"}            # bao-CR-810: nhóm "Kho ghi"
 
 
 def _confirm_draft(db: Session, user, args: dict) -> dict:
@@ -366,6 +371,14 @@ def _confirm_draft(db: Session, user, args: dict) -> dict:
         return out
     if kind == "supplier_quote":
         return _supplier_quote_written(db, code, oid, draft)
+    if kind == "stock_doc":             # bao-CR-810: phiếu kho chỉ là Nháp; câu người lập không tự xác nhận nằm ở details
+        from app.modules.assistant.tools.stock_draft_tool import CREATED_NOTE
+        from . import telegram
+
+        return {"ok": True, "code": code, "id": oid, "submitted": False, "status": "draft",
+                "details": erp.created_details(db, kind, oid),
+                "link": telegram.absolute_url(draft_create.DETAIL_PATHS[kind].format(id=oid)),
+                "note": "Báo người dùng số phiếu + link. " + CREATED_NOTE + " Không bao giờ nói đã nhập / đã xuất."}
     out = {"ok": True, "code": code, "id": oid, "submitted": bool(submit and kind in draft_create.SUBMITTABLE),
            "details": erp.created_details(db, kind, oid),
            "link": draft_create.DETAIL_PATHS.get(kind, "").format(id=oid) if hasattr(draft_create, "DETAIL_PATHS") else ""}
@@ -455,7 +468,8 @@ def _confirm_proposal(db: Session, user, kind: str, proposal: dict | None) -> di
         #  Cuộn lại trước khi trả lỗi: `handle` còn ghi nhật ký cuộc gọi rồi commit — không để nó ghi luôn phần
         #  việc dở dang của lượt duyệt vừa bị chặn (giống bot Telegram ở agent_hub/service.py).
         db.rollback()
-        return {"error": f"{e.detail} Chưa ghi gì."}
+        #  Xác nhận phiếu kho: máy có thể đã chia lại lô (câu lỗi tự nói *tồn chưa đổi*), không thêm *Chưa ghi gì*.
+        return {"error": str(e.detail) if "tồn chưa đổi" in str(e.detail) else f"{e.detail} Chưa ghi gì."}
     return {"ok": True, **(out or {})}
 
 

@@ -232,7 +232,7 @@ TARGETS.update({
 NO_TARGET = {
     #  bao-CR-810 phần A: lớp TRẢ RA của các màn kho (`stock/warehouse_schema.py`), tên không theo đuôi READ_SUFFIXES; không ghi bảng.
     *(f"stock.{n}" for n in ("DocRef", "ItemKpi", "ItemMove", "ItemPeriod", "ItemProduct", "ItemPurchaseOrder", "LookupKpi",
-                             "ProductCols", "SiteKpi", "SiteRef", "SubQty", "TotalKpi", "TransitLine")),
+                             "ProductCols", "SerialRanges", "SiteKpi", "SiteRef", "SubQty", "TotalKpi", "TransitLine")),
     #  duoc-CR-815: duyệt cặp mã chỉ mang danh sách id (1 đến 500 ở schema), không có cột chữ. Ghi chú ngưng (`PairStop.note`, 200) ghép vào `note` 500 ở service.
     "product_supplier_code.PairApprove",
     #  duoc-CR-814: bộ dòng chỉ bọc danh sách (tối đa 200 ở schema); yêu cầu bung chỉ mang số (lượng, số tầng, id thương hiệu).
