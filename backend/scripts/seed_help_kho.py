@@ -1087,7 +1087,7 @@ TREE["children"].extend([
 <li><strong>Gõ thiếu:</strong> Trợ lý liệt kê các số bắt đầu bằng chuỗi đó rồi hỏi bạn số nào.</li>
 <li>Phiếu thuộc kho ngoài phạm vi của bạn thì Trợ lý chỉ nói số phiếu, ngày, loại phiếu.</li>
 </ul>
-<!-- ẢNH: Trợ lý trả lời seri DEMO-IT004 đang ở kho nào, kèm các lần vào ra -->
+{figure("tro-ly-tra-seri.webp", "Trợ lý trả lời seri DEMO-IT004: đang ở Kho Lab Dego, thuộc mã HH00005, phiếu nhập gần nhất PN00069")}
 <p>Muốn tự xem trên màn: {ref(SERI, "bài số seri")}.</p>
 
 <h2>Hỏi tồn và lô của một mã</h2>
@@ -1097,7 +1097,7 @@ TREE["children"].extend([
 <li>Giá vốn và giá trị tồn chỉ hiện khi bạn có quyền xem tiền kho; không có quyền thì Trợ lý nói vậy, không đoán số.</li>
 <li>Gõ sai mã thì Trợ lý gợi ý vài mã gần giống để bạn chọn.</li>
 </ul>
-<!-- ẢNH: Trợ lý trả lời tồn từng kho và các lô của HH00005 -->
+{figure("tro-ly-tra-ton.webp", "Trợ lý trả lời tồn HH00005 theo từng kho và lô DEMO-AI01 kèm hạn dùng. Giá trị tồn đã che trong ảnh")}
 <p>Cùng số đó trên màn: {ref(MOT_MA, "chi tiết một mã")}.</p>
 
 <h2>Nhờ soạn phiếu kho Nháp</h2>
@@ -1116,10 +1116,10 @@ TREE["children"].extend([
 <li>Dòng chữ nhỏ ghi điều máy tự hiểu, ví dụ <em>Ngày phiếu: hôm nay</em>, công ty lấy theo công ty của bạn, hay <em>người lập không tự xác nhận được phiếu này</em>.</li>
 </ul>
 <p>Thẻ ghi rõ <em>Phiếu chưa được lập</em>. Bấm <strong>Lập phiếu nháp</strong> thì hệ thống tạo phiếu ở trạng thái <strong>Nháp</strong>, tồn chưa đổi, thẻ hiện <em>Đã lập phiếu kho … ở trạng thái Nháp, tồn chưa đổi</em> và link <strong>Mở phiếu</strong>. Bấm <strong>Bỏ qua</strong> nếu không lập.</p>
-<!-- ẢNH: thẻ Lập phiếu nháp của phiếu xuất 3 chai HH00005, trước và sau khi bấm -->
+{figure("tro-ly-the-lap-phieu.webp", "Thẻ Lập phiếu nháp của một phiếu nhập khác: tóm tắt, cảnh báo máy bỏ số lô vì mã không theo dõi lô, dòng Ngày phiếu: hôm nay. Phiếu chưa được lập")}
 <p><strong>Lưu ý:</strong></p>
 <ul>
-<li>Chỉ bấm <strong>Lập phiếu nháp</strong> một lần: mỗi lần bấm là một phiếu Nháp. Lỡ lập thừa thì xóa phiếu Nháp trên màn phiếu.</li>
+<li>Mỗi thẻ chỉ lập được <strong>một</strong> phiếu: bấm lại, kể cả ở tab khác, thì thẻ hiện phiếu đã lập, không lập thêm. Mất mạng lúc bấm thì thẻ báo <em>Mất kết nối tới máy chủ</em>: kiểm tra mạng rồi bấm lại.</li>
 <li>Thẻ có hạn 15 phút. Quá hạn, hoặc kho, mã đã đổi từ lúc soạn, thì thẻ báo lỗi: hỏi lại Trợ lý để có thẻ mới.</li>
 <li>Phiếu Nháp chưa nhập, chưa xuất gì. Muốn hàng vào sổ thì phải <strong>xác nhận</strong> phiếu (mục dưới, hoặc bấm Xác nhận trên màn phiếu: {ref(XAC_NHAN, "bài xác nhận")}).</li>
 </ul>
@@ -1133,7 +1133,7 @@ TREE["children"].extend([
 <li><strong>Cảnh báo trước khi xác nhận</strong> nằm ngay trên nút, ví dụ xuất quá tồn, lô sắp hết hạn. Đọc hết rồi mới bấm.</li>
 </ul>
 <p>Thẻ ghi <em>Phiếu chưa vào sổ, tồn chưa đổi. Chỉ ghi khi bạn bấm Xác nhận vào sổ.</em> Bấm <strong>Xác nhận vào sổ</strong> thì phiếu có số chính thức và tồn đổi; thẻ hiện <em>Đã xác nhận phiếu kho … vào sổ</em> và link <strong>Mở phiếu</strong>.</p>
-<!-- ẢNH: thẻ Xác nhận vào sổ với bảng Tồn trước, Thay đổi, Tồn sau -->
+{figure("tro-ly-the-xac-nhan.webp", "Thẻ Xác nhận vào sổ của phiếu PN00081: Tồn trước 7, Thay đổi +1, Tồn sau 8, cảnh báo nằm ngay trên nút. Tên người lập và giá đã che")}
 <ul>
 <li>Phiếu có lỗi chặn (ví dụ thiếu tồn không cho xuất) thì Trợ lý nêu lỗi, không hiện nút: người lập sửa trên màn phiếu.</li>
 <li>Người lập phiếu điều chỉnh, phiếu xuất hủy, phiếu chuyển vào kho Chờ hủy <strong>không tự xác nhận</strong> được phiếu của mình: Trợ lý báo câu đó, nhờ người khác xác nhận.</li>
@@ -1143,7 +1143,7 @@ TREE["children"].extend([
 
 <h2>Duyệt phiếu kho qua Trợ lý</h2>
 <p>Hỏi <em>tôi có phiếu kho nào chờ duyệt?</em> để xem danh sách. Muốn duyệt thì nói <em>duyệt phiếu PX00123</em>; từ chối thì nói kèm lý do, ví dụ <em>từ chối phiếu DC00045 vì đếm sai kho</em>. Trợ lý hiện thẻ đề xuất; bấm <strong>Xác nhận duyệt</strong> hoặc <strong>Xác nhận từ chối</strong>, hay <strong>Bỏ qua</strong>.</p>
-<!-- ẢNH: thẻ đề xuất duyệt phiếu kho -->
+{figure("tro-ly-the-duyet.webp", "Thẻ đề xuất duyệt phiếu PN00069 (chặng 2): chỉ ghi khi bấm Xác nhận duyệt. Tên người đã che")}
 <p><strong>Duyệt khác xác nhận.</strong> Xác nhận là ghi phiếu vào sổ, tồn đổi. Duyệt là ý kiến của người duyệt <em>sau khi</em> phiếu đã vào sổ: duyệt hay từ chối đều <strong>không đổi tồn</strong>. Phiếu bị từ chối vẫn nằm trong sổ tới khi người lập hủy hoặc lập phiếu điều chỉnh. Phiếu nhận hàng của một chuyến chuyển kho dùng phiên duyệt của phiếu gửi: Trợ lý tự đổi sang phiếu gửi và nói rõ.</p>
 
 <h2>Dùng qua ChatGPT, Claude (cổng MCP)</h2>
