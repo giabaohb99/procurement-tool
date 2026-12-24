@@ -7,7 +7,52 @@
 | Mã rà | `0fe85b6fa` (Agent 5, gộp `6a70ea4bd`): `product/sync_rules.py`, `stock/doc_service.py`, `count_service.py`, `posting_service.py`, `po_receipt_sync.py`, `incoming_split.py`, `rules.py`, `opening_import.py`, `assistant/tools/stock_tool.py`; bài `test_kho_don_vi_ton_theo_id_cr810.py` |
 | So với | [plan.md](plan.md) bản 0.3 mục 3 |
 | Cách rà | Đọc diff. Tìm mọi nơi còn gọi `resolve_stock_unit`, `_unit_map` và còn đọc chữ `product.unit`. Chạy lại 94 bài trên SQLite ở đầu erp-v2 hiện tại (bài mới, bài lập phiếu nhập, công cụ AI Kho đọc và lập Nháp, quy đổi đợt 2), đều đạt |
-| Kết luận | **Đạt.** Không có điểm phải sửa; 2 điểm nên sửa, 1 điểm ghi nhận |
+| Kết luận | **Đạt, phải sửa 1 điểm nhỏ (P1, câu báo kiểm kê)**; 2 điểm nên sửa, 1 điểm ghi nhận. Bản đầu (5228db486) ghi *không có điểm phải sửa*, lượt soát theo năm câu của A1 mới thấy P1 |
+
+## 0. Phải sửa
+
+**P1. Câu báo 400 ở kiểm kê làm chữ thường mã hàng và chữ Sản phẩm.** (`stock/count_service.py`, `fill_count_lines`)
+- Mã gọi `missing_unit_message(code).capitalize()`. Hàm `str.capitalize()` viết hoa chữ đầu nhưng hạ MỌI chữ còn lại.
+- Ví dụ: mã TP0001 thành *Mã tp0001 chưa có đơn vị tồn; chọn đơn vị ở màn sản phẩm*. Người dùng không tìm được mã viết thường trên màn Sản phẩm.
+- Chưa bài nào phủ đường này: 9 bài mới thử câu báo ở lưu phiếu và nạp tồn đầu, không thử ở *Lấy tồn sổ* của kiểm kê.
+- Sửa: chỉ viết hoa chữ đầu (`msg[:1].upper() + msg[1:]`), hoặc cho `missing_unit_message` nhận cờ viết hoa. Thêm một bài cho kiểm kê.
+
+## 0.1 Trả lời năm câu A1 hỏi
+
+**(a) `_after_flush` có truy vấn thừa, có vòng lặp flush không.** Không có vòng lặp:
+- Cập nhật đi thẳng qua `session.connection().execute` (lõi, không qua ORM).
+- `set_committed_value` không đánh dấu đối tượng là bẩn.
+- Trong lúc flush, phiên tắt tự flush, nên `_build_lookup` gọi `session.execute` không kích flush lồng.
+
+Về truy vấn thừa:
+- Lần lưu không có đơn vị mới hay đổi tên thì không chạy câu nào. Bài `test_lan_luu_khong_co_don_vi_moi_thi_khong_truy_van_them` canh việc này.
+- Có đơn vị mới thì chạy hai câu: đọc cả danh mục đơn vị và quét các mã có chữ mà thiếu id. Hai câu này chạy lại ở mỗi lần flush có đơn vị mới.
+- Nhập Excel nhiều dòng, mỗi dòng thêm một đơn vị, thì quét bấy nhiêu lần. Hiếm và chấp nhận được, chỉ ghi nhận.
+
+**(b) `order_by(Unit.id)` ở `_build_lookup`.** Đúng. Cả hai nơi (`_before_flush` và `_after_flush`) đều dựng bảng tra từ hàm này, nên cùng một luật: đơn vị có trước thắng. Bài `test_them_don_vi_trung_khoa_so_thi_noi_vao_don_vi_bang_tra_chon` phủ luật này.
+
+**(c) Còn chỗ nào đọc chữ `product.unit` để TÍNH số không.** Trong Kho không còn.
+- Các chỗ tính số đều đã đọc theo id hoặc qua `resolve_stock_unit`: lưu phiếu, ghi sổ, kiểm kê, quy cách, `incoming_split`, luật 12, nạp tồn đầu, nhận hàng, công cụ AI.
+- Chỗ còn đọc chữ chỉ để hiện tên (xem N2).
+- `item_detail.py` dòng ~327 và `stock_matrix.py` ~215 đọc `POItem.unit` (đơn vị của dòng ĐMH), không phải của mã.
+- Ngoài Kho (`packaging_cost`, `product_price`, `assistant/tools/draft_tool.py`, `market_tool.py`) vẫn đọc chữ, nhưng chỉ để hiện ĐVT, không thuộc phạm vi plan.
+
+**(d) Câu báo 400 mới.** Đúng ở lưu phiếu (`dòng N: mã X chưa có đơn vị tồn; chọn đơn vị ở màn Sản phẩm trước khi lập phiếu`) và nạp tồn đầu. Riêng kiểm kê sai chữ hoa, xem P1.
+
+**(e) 9 bài kiểm.** Đủ các đường chính:
+- id thắng chữ khi chữ bị sửa thẳng;
+- chữ có mà id trống;
+- kiểm kê và quy cách theo id;
+- điền đơn vị từ ĐMH;
+- thêm đơn vị sau mã;
+- đơn vị trùng khóa so;
+- mã và đơn vị tạo cùng một lần lưu;
+- hệ số hàng đang về và tồn đầu kỳ;
+- không truy vấn thừa.
+
+Còn thiếu hai bài:
+- câu báo ở kiểm kê (P1);
+- ĐỔI TÊN một đơn vị đang có làm mã có chữ trùng tên mới tự nối id (nhánh `session.dirty` + `_changed(obj, "name")` chưa có bài nào chạy).
 
 ## 1. Đã kiểm, đúng
 
