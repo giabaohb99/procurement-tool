@@ -415,6 +415,8 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
   vi và không tồn tại trả cùng một câu. Kho đến của phiếu chuyển không xét phạm vi (thủ kho đi chuyển sang kho khác), chỉ cảnh báo.
 - Thiếu hoặc không rõ (kho, loại nhập xuất, mã hàng, lô trùng) thì trả `error` có câu hỏi lại kèm danh sách chọn, không có mã ký.
   Câu `error` mở đầu *CHƯA soạn được phiếu nháp, không có thẻ nào* (kiểm dev 24/12: model từng báo đã soạn dù công cụ báo lỗi).
+- Thẻ luôn có dòng *Công ty* (kiểm dev lượt 3). `reason` khớp mã / tên, rồi khớp không dấu bỏ chữ *phiếu* (*phiếu nhập khác* ra
+  *Nhập khác*); `note` của bước soạn nói rõ mới là đề xuất, chưa có phiếu, bấm *Lập phiếu nháp* để tạo.
 - Dòng thẻ: kho con kèm tên kho vật lý (*Kho thương mại · Dùng được*); dòng có lô kèm NSX, HSD khi có (lô mới lấy từ bản nháp,
   lô có sẵn lấy từ sổ lô).
 - Kết quả bước soạn: `draft` (tham số đã làm sạch), `kind = "stock_doc"`, `summary_lines`, `warnings`, `assumptions` (gồm câu

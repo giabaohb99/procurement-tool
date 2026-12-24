@@ -240,7 +240,17 @@ def test_kho_chua_gan_cong_ty_lay_cong_ty_dang_co_ton_khong_lay_cua_nguoi_hoi(en
     assert "đang có tồn của 2 công ty" in both["error"] and "Công ty ABA" in both["error"], both
     named = _draft(env, world["boss"], **receipt, company=env.company_b.code,
                    lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.aba.code}])
-    assert "error" not in named, named                                                  # nói rõ công ty thì soạn được
+    assert "error" not in named and "Công ty: Công ty ABA" in named["summary_lines"], named   # thẻ có dòng Công ty
+    assert "Kho Kho" not in rec["error"]
+
+
+def test_loai_nhap_xuat_theo_loi_nguoi_dung_va_cau_dan_chua_co_phieu(env, world):  # noqa: F811
+    """Kiểm dev lượt 3: người dùng nói *phiếu nhập khác* thì không hỏi lại loại nhập xuất; câu dặn nói rõ mới là đề xuất."""
+    out = _draft(env, world["boss"], kind="receipt_other", reason="phiếu nhap khac",
+                 lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code}])
+    assert "Loại nhập xuất: Nhập khác" in out["summary_lines"] and "Công ty: Công ty IDA" in out["summary_lines"], out
+    assert "ĐỀ XUẤT" in out["note"] and "Lập phiếu nháp" in out["note"]
+    assert "đừng hỏi lại" in _draft(env, world["maker"], reason="")["error"]
 
 
 def test_viec_cho_duyet_khong_han_xep_moi_truoc(env, world, monkeypatch):  # noqa: F811

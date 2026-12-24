@@ -29,10 +29,13 @@ DOC_KINDS = {"receipt_other": 1, "issue": 2, "transfer": 3, "adjustment": 4}
 KIND_LABELS = {"receipt_other": "Phiếu nhập khác", "issue": "Phiếu xuất", "transfer": "Phiếu chuyển kho",
                "adjustment": "Phiếu điều chỉnh kiểm kê"}
 CONDITIONS = {1, 2, 3, 4}
-DRAFT_NOTE = ("Đã soạn nháp, CHƯA ghi gì. Trình người dùng bảng tóm tắt, điều máy tự hiểu và từng cảnh báo. Muốn sửa thì gọi lại "
-              "tool này với tham số mới (đừng tự sửa `draft`). Họ đồng ý rõ thì gọi confirm_draft với kind=\"stock_doc\" và draft = "
-              "đúng đối tượng `draft` này. Phiếu tạo ra chỉ là Nháp: không bao giờ nói đã nhập / đã xuất. Số tồn sổ, chênh, "
-              "thương hiệu, lô: đọc đúng từ summary_lines, không tự tính.")
+#  Kiểm dev lượt 3: model nói *Tôi đã soạn nháp... phiếu đang ở trạng thái Nháp* khi thẻ chưa bấm, chưa có phiếu nào.
+DRAFT_NOTE = ("Đây mới là ĐỀ XUẤT: CHƯA có phiếu nào, CHƯA ghi gì. Trình người dùng bảng tóm tắt (có dòng Công ty), điều máy tự "
+              "hiểu và từng cảnh báo, rồi nói: trên Trợ lý web bấm nút Lập phiếu nháp trên thẻ để tạo phiếu; kênh khác thì họ đồng "
+              "ý rõ mới gọi confirm_draft với kind=\"stock_doc\" và draft = đúng đối tượng `draft` này. Chưa có mã phiếu thì KHÔNG "
+              "nói đã soạn nháp, đã lập phiếu hay phiếu đang ở trạng thái Nháp. Muốn sửa thì gọi lại tool này với tham số mới (đừng "
+              "tự sửa `draft`). Phiếu tạo ra chỉ là Nháp: không bao giờ nói đã nhập / đã xuất. Số tồn sổ, chênh, thương hiệu, lô, "
+              "công ty: đọc đúng từ summary_lines, không tự tính.")
 CREATED_NOTE = ("Phiếu đang là Nháp, tồn chưa đổi. Người có quyền xác nhận mở link, xem trước tồn rồi bấm Xác nhận (hoặc xác "
                 "nhận qua propose_stock_confirm).")
 
@@ -160,7 +163,7 @@ def _company(db, user, raw: str, assumptions: list[str], warehouse=None, product
             raise _Bad("Chưa rõ công ty của phiếu: hỏi người dùng công ty (mã hoặc tên ngắn).")
         label = _warehouse_label(db, warehouse)
         company_id = _warehouse_company(db, warehouse)
-        source = f"công ty quản kho {label}"
+        source = f"công ty quản {_kho(label)}"
         if not company_id:
             family = _family_ids(db, warehouse)
             found = _stock_companies(db, family, product_ids) or _stock_companies(db, family)
@@ -171,14 +174,14 @@ def _company(db, user, raw: str, assumptions: list[str], warehouse=None, product
                 own = _user_company(db, user)
                 if own and own not in found:
                     hints.append(f"{short(own)} (công ty của bạn)")
-                raise _Bad(f"Kho {label} chưa gắn công ty: hỏi người dùng phiếu nhập này của công ty nào"
+                raise _Bad(f"{_kho(label, True)} chưa gắn công ty: hỏi người dùng phiếu nhập này của công ty nào"
                            + (f", gợi ý: {', '.join(hints)}." if hints else "."))
             if len(found) > 1:
-                raise _Bad(f"Kho {label} chưa gắn công ty và đang có tồn của {len(found)} công ty "
+                raise _Bad(f"{_kho(label, True)} chưa gắn công ty và đang có tồn của {len(found)} công ty "
                            f"({', '.join(short(c) for c in found[:5])}): hỏi người dùng phiếu này của công ty nào.")
             if not found:
-                raise _Bad(f"Kho {label} chưa gắn công ty và chưa có tồn: hỏi người dùng phiếu này của công ty nào.")
-            company_id, source = found[0], f"công ty đang có tồn ở kho {label}"
+                raise _Bad(f"{_kho(label, True)} chưa gắn công ty và chưa có tồn: hỏi người dùng phiếu này của công ty nào.")
+            company_id, source = found[0], f"công ty đang có tồn ở {_kho(label)}"
         assumptions.append(f"Công ty: lấy {source} ({short(company_id)}).")
         return company_id
     query = db.query(Company)
@@ -189,6 +192,12 @@ def _company(db, user, raw: str, assumptions: list[str], warehouse=None, product
     if len(found) != 1:
         raise _Bad(f"Không xác định được công ty {raw!r}: hỏi lại người dùng mã công ty.")
     return int(found[0].id)
+
+
+def _kho(label: str, capital: bool = False) -> str:
+    """*kho Dego Cần Thơ* nhưng không *kho Kho Lab Dego* (kiểm dev lượt 3)."""
+    text = label if _plain(label).startswith("kho ") else f"kho {label}"
+    return text[:1].upper() + text[1:] if capital else text
 
 
 def _not_found(what: str, code: str) -> "_Bad":
@@ -241,12 +250,18 @@ def _reason(db, doc_type: int, raw: str) -> object:
 
     active = db.query(StockReason).filter(StockReason.doc_type == doc_type, StockReason.is_active.is_(True))
     if raw:
-        found = [r for r in active.all() if _same(raw, r.code, r.name)]
+        rows = active.all()
+        found = [r for r in rows if _same(raw, r.code, r.name)]
+        if not found:
+            #  Kiểm dev lượt 3: người dùng nói *phiếu nhập khác*, model gửi nguyên cụm; bỏ chữ *phiếu*, so không dấu.
+            key = _plain(raw).removeprefix("phieu ").strip()
+            found = [r for r in rows if key and key in (_plain(r.name), _plain(r.code))]
         if len(found) == 1:
             return found[0]
     names = [r.name for r in active.order_by(StockReason.sort_order, StockReason.id).limit(30).all()]
     head = f"Không thấy loại nhập xuất {raw!r}" if raw else "Chưa rõ loại nhập xuất"
-    raise _Bad(f"{head} cho loại phiếu này: hỏi người dùng chọn một trong: {', '.join(names)}.")
+    raise _Bad(f"{head} cho loại phiếu này. Người dùng đã nói một loại (vd nhập khác, xuất hủy) thì gọi lại với reason bằng "
+               f"đúng chữ đó, đừng hỏi lại; chưa nói thì hỏi chọn một trong: {', '.join(names)}.")
 
 
 def _partner(ctx: ToolContext, code: str) -> int | None:
@@ -522,15 +537,24 @@ def build(ctx: ToolContext, draft: dict) -> dict:
     if rules.distinct_confirmer_required() and (checked := rules._checked_doc_kind(StockDoc(doc_type=doc_type), reason.code, target)):
         assumptions.append(f"Người lập không tự xác nhận {checked}; nhờ người khác có quyền xác nhận.")
     return {"kind": kind, "body": body, "new_lots": new_lots, "views": views, "warnings": warnings, "assumptions": assumptions,
-            "names": {"company_id": company_id, "warehouse": _warehouse_label(db, warehouse),
+            "names": {"company_id": company_id, "company": _company_name(db, company_id), "warehouse": _warehouse_label(db, warehouse),
                       "to_warehouse": _warehouse_label(db, target) if target else "",
                       "reason": reason.name}}
+
+
+def _company_name(db, company_id: int) -> str:
+    from app.modules.company.model import Company
+
+    company = db.get(Company, company_id) if company_id else None
+    return (company.short_name or company.name) if company is not None else ""
 
 
 def summary_lines(built: dict) -> list[str]:
     names = built["names"]
     out = [f"Loại phiếu: {KIND_LABELS[built['kind']]}", f"Loại nhập xuất: {names['reason']}",
            f"Kho: {names['warehouse']}" + (f" → {names['to_warehouse']}" if names.get("to_warehouse") else "")]
+    if names.get("company"):
+        out.append(f"Công ty: {names['company']}")       # kiểm dev lượt 3 K1a: người bấm phải thấy phiếu ghi công ty nào
     if built["body"].get("doc_date"):
         out.append(f"Ngày: {built['body']['doc_date']:%d/%m/%Y}")
     for index, view in enumerate(built["views"][:10], start=1):
@@ -555,6 +579,8 @@ def draft_summary(draft: dict) -> list[str]:
     kind = str(draft.get("kind") or "")
     out = [f"Loại phiếu: {KIND_LABELS.get(kind, kind)}", f"Loại nhập xuất: {draft.get('reason') or '(chưa chọn)'}",
            f"Kho: {draft.get('warehouse_code') or ''}" + (f" → {draft['to_warehouse_code']}" if draft.get("to_warehouse_code") else "")]
+    if draft.get("company"):
+        out.append(f"Công ty: {draft['company']}")
     lines = [ln for ln in draft.get("lines") or [] if isinstance(ln, dict)]
     for index, line in enumerate(lines[:10], start=1):
         if line.get("counted_qty") not in (None, ""):
@@ -693,7 +719,8 @@ DRAFT_STOCK_DOC_SPEC = ToolSpec(
         "warehouse_code": {"type": "string", "description": "Mã kho đi / kho nhập / kho kiểm (kho vật lý hoặc kho con); "
                                                             "chưa biết mã thì gửi đúng tên kho người dùng nói, không cắt bớt."},
         "to_warehouse_code": {"type": "string", "description": "Bắt buộc với transfer: mã kho đến."},
-        "reason": {"type": "string", "description": "Mã hoặc tên loại nhập xuất."},
+        "reason": {"type": "string", "description": "Mã hoặc tên loại nhập xuất. Người dùng nói nhập khác, xuất khác, xuất hủy, "
+                                                    "xuất mẫu thử... là đã nói loại: gửi đúng chữ đó, đừng hỏi lại."},
         "partner_code": {"type": "string", "description": "Mã nhà cung cấp / đối tác (tùy chọn)."},
         "doc_date": {"type": "string", "description": "Ngày phiếu YYYY-MM-DD; trống là hôm nay."},
         "note": {"type": "string", "description": "Ghi chú phiếu: chép NGUYÊN lời người dùng, không tự viết lại."},
