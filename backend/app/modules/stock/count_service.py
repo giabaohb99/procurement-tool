@@ -118,7 +118,8 @@ def fill_count_lines(db: Session, doc: StockDoc, actor_id: int) -> int:
         unit = doc_service.resolve_stock_unit(db, product, units) if product else None
         if unit is None:
             code = product.code if product else f"#{product_id}"
-            raise HTTPException(400, f"{doc_service.missing_unit_message(code).capitalize()} trước khi lấy tồn sổ")
+            message = doc_service.missing_unit_message(code)
+            raise HTTPException(400, f"{message[:1].upper()}{message[1:]} trước khi lấy tồn sổ")
         db.add(StockDocLine(doc_id=doc.id, line_no=next_no + offset, product_id=product_id, product_code=product.code,
                             unit_id=unit.id, brand_id=brand_id, condition=condition, lot_id=lot_id, owner_type=owner_type,
                             owner_id=owner_id, qty=ZERO, book_qty=book[key], counted_qty=None, created_by=actor_id,

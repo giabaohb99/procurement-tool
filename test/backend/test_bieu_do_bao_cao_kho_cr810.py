@@ -236,3 +236,30 @@ def test_tong_quan_bieu_do_ton_bo_kho_dang_van_chuyen(env, client_as):
     assert "Đang vận chuyển" not in labels and "Nhà máy thử" in labels
     tiles = {t["key"]: t for t in data["tiles"]}
     assert (tiles["items_in_stock"]["value"], tiles["items_in_stock"]["hint"]) == (1, "ở 1 kho vật lý")
+
+
+def test_ma_co_chu_ma_thieu_id_thi_man_ton_khong_hien_don_vi(env, client_as):  # noqa: F811
+    """Rà Agent 3 N2: màn tồn hiện đơn vị theo id như lúc lập phiếu; chữ không có id thì để trống, không hiện chữ cũ."""
+    from sqlalchemy import text
+
+    env.db.execute(text("UPDATE tab_product SET stock_unit_id = NULL WHERE id = :pid"), {"pid": env.chai.id})
+    env.db.commit()
+    env.db.expire_all()
+    client = client_as(env.viewer)
+    assert _flow(client, env.chai.code, site_id=env.nm.id)["unit_name"] == ""
+    res = client.get(f"/api/stock/items/{env.chai.code}", params={"site_id": env.nm.id})
+    assert res.status_code == 200, res.text
+
+    def unit_names(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "unit_name":
+                    yield value
+                else:
+                    yield from unit_names(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from unit_names(value)
+
+    names = list(unit_names(res.json()["data"]))
+    assert names and set(names) == {""}

@@ -239,7 +239,7 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
             value_query = value_query.filter(cond)
         value_ids = {i for (i,) in value_query.all()}
     products = {p.id: p for p in db.query(Product).filter(Product.id.in_({r.product_id for r in rows})).all()} if rows else {}
-    units = {u.name.casefold(): u.name for u in db.query(Unit).all() if u.name}
+    units = {u.id: u.name for u in db.query(Unit).all()}
     warehouses = _names(db, Warehouse, {r.warehouse_id for r in rows})
     companies = _names(db, Company, {r.company_id for r in rows})
     brands = _names(db, ProductBrand, {r.brand_id for r in rows})
@@ -256,12 +256,11 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
         #  Kho cũ chưa xếp vào kho vật lý tính như kho thường, cùng luật màn Tồn kho (bản rà tích hợp ngày 16/12/2026, mục 8).
         bucket = (balance_bucket(sub, kind or "site", r.condition, r.owner_type) if sub is not None
                   else condition_bucket(r.condition, r.owner_type))
-        unit_text = (product.unit or "").strip() if product else ""
         item = {
             "id": r.id, "company_id": r.company_id, "company_name": companies.get(r.company_id, ""),
             "warehouse_id": r.warehouse_id, "warehouse_name": warehouses.get(r.warehouse_id, ""),
             "product_id": r.product_id, "product_code": r.product_code, "product_name": product.name if product else "",
-            "unit_name": units.get(unit_text.casefold(), unit_text),
+            "unit_name": units.get(product.stock_unit_id, "") if product else "",   # theo id như lúc lập phiếu
             "brand_id": r.brand_id, "brand_name": brands.get(r.brand_id, "") if r.brand_id else NO_BRAND_LABEL,
             "condition": r.condition, "condition_label": _CONDITION_LABELS.get(int(r.condition), ""),
             "lot_id": r.lot_id, "lot_no": lots[r.lot_id].lot_no if r.lot_id in lots else "",

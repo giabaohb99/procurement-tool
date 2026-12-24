@@ -102,7 +102,7 @@ def build_item_flow(viewer: Viewer, product_code: str, params: dict) -> dict:
         running += cell["net"]
         points.append({"start": a, "end": b, "in_qty": cell["in"], "out_qty": cell["out"], "end_qty": running,
                        "doc_count": len(cell["docs"])})
-    return {"product_code": product.code, "unit_name": product.unit or "", "site_id": site.id if site is not None else None,
+    return {"product_code": product.code, "unit_name": product.unit if product.stock_unit_id else "", "site_id": site.id if site is not None else None,
             "date_from": start, "date_to": end, "bucket": bucket, "opening_qty": opening, "points": points,
             "total_in": sum((p["in_qty"] for p in points), ZERO), "total_out": sum((p["out_qty"] for p in points), ZERO),
             "closing_qty": running}

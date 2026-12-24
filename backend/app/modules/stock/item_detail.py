@@ -402,7 +402,7 @@ def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
     kpi = _kpi(viewer, product, site, params, tree)
     _add_serial_counts(viewer, product, site, tree, warehouse_ids, params, kpi, sub_out, serials)
     return {"product": {"id": product.id, "code": product.code, "name": product.name, "brand_name": "",   # tồn tách theo thương hiệu ở `subs`
-                        "group_name": product.item_group or "", "item_role": int(product.item_role or 0), "unit_name": product.unit or ""},
+                        "group_name": product.item_group or "", "item_role": int(product.item_role or 0), "unit_name": product.unit if product.stock_unit_id else ""},
             "site": {"id": site.id, "name": site.name} if site is not None else None,
             "sites": [{"id": s.id, "name": s.name} for s in tree.all_sites()],
             "has_serials": serials, "kpi": kpi, "subs": sub_out, "transit": transit, "period": period, "moves": moves, "moves_total": moves_total,

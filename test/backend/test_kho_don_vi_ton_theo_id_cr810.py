@@ -170,3 +170,42 @@ def test_lan_luu_khong_co_don_vi_moi_thi_khong_truy_van_them(env):
     finally:
         event.remove(engine, "before_cursor_execute", _count)
     assert not [s for s in seen if "stock_unit_id IS NULL" in s]
+
+
+# ── Rà mã của Agent 3 (ra-ma.md): P1, nhánh đổi tên đơn vị, N1 ─────────────────────────────────────────
+
+def test_lay_ton_so_khi_ma_thieu_id_bao_dung_chu_hoa(env):
+    from app.modules.stock import count_service
+
+    receipt(env, "4", "1")
+    _raw_update(env, stock_unit_id=None)
+    doc = make_doc(env, 4, "DC_KIEM_KE", [])
+    with pytest.raises(HTTPException) as err:
+        count_service.fill_count_lines(env.db, doc, MAKER)
+    assert err.value.status_code == 400
+    assert err.value.detail == (f"Mã {env.chai.code} chưa có đơn vị tồn; chọn đơn vị ở màn Sản phẩm trước khi lấy tồn sổ")
+
+
+def test_doi_ten_don_vi_thi_ma_co_chu_trung_ten_moi_tu_noi_id(env):
+    from app.modules.catalog.model import Unit
+
+    _raw_update(env, unit="Hũ nhỏ", stock_unit_id=None)           # chữ chưa có trong danh mục
+    unit = Unit(code="HU-CU", name="Hũ cũ")
+    env.db.add(unit)
+    env.db.commit()
+    unit.name = "Hũ nhỏ"                                           # đổi tên đơn vị đang có: nhánh session.dirty
+    env.db.commit()
+    env.db.expire_all()
+    product = env.db.merge(env.chai)
+    assert (product.stock_unit_id, product.unit) == (unit.id, "Hũ nhỏ")
+
+
+def test_dien_don_vi_tu_dmh_so_theo_khoa_chuan_khong_theo_collation(env):
+    from app.modules.stock.po_receipt_sync import ensure_stock_unit, unit_by_name
+
+    assert unit_by_name(env.db, env.unit.name.upper()).id == env.unit.id      # chữ hoa có dấu vẫn khớp trên SQLite
+    assert unit_by_name(env.db, f"  {env.unit.name}  ").id == env.unit.id
+    assert unit_by_name(env.db, "") is None
+    _raw_update(env, unit="", stock_unit_id=None)
+    unit = ensure_stock_unit(env.db, env.db.merge(env.chai), env.unit.name.upper(), MAKER, "DMH-HOA")
+    assert unit is not None and unit.id == env.unit.id

@@ -64,7 +64,7 @@ def export_suggestions(filters: dict = Depends(_filters), db: Session = Depends(
     from app.core.export_xlsx import Col, xlsx_response
 
     rows, _ = unit_suggest.filtered(db, unit_suggest.viewer_of(db, user), filters)
-    cols = [Col("code", "Mã", width=14), Col("name", "Tên", width=36), Col("item_group", "Nhóm hàng", width=16),
+    cols = [Col("code", "Mã", width=14), Col("name", "Tên", width=36), Col("item_group", "Phân loại hàng", width=16),
             Col("suggested", "Đơn vị gợi ý", width=14), Col("others", "Các đơn vị khác", width=18),
             Col("reason", "Lý do", width=48), Col("warnings", "Cảnh báo", width=40), Col("chosen", "Đơn vị chọn", width=14)]
     return xlsx_response("ma-chua-co-don-vi", cols, unit_suggest.export_rows(rows), "Mã chưa có đơn vị")

@@ -177,7 +177,7 @@ def _product_cols(acc: Acc, products: dict[int, Product], brands: dict[int, str]
     product = products.get(acc.product_id)
     return {"product_id": acc.product_id, "product_code": product.code if product else "",
             "product_name": product.name if product else "", "brand_id": acc.brand_id,
-            "brand_name": brands.get(acc.brand_id, "") if acc.brand_id else "", "unit_name": product.unit if product else "",
+            "brand_name": brands.get(acc.brand_id, "") if acc.brand_id else "", "unit_name": product.unit if product and product.stock_unit_id else "",
             "group_name": product.item_group if product else "", "item_role": int(product.item_role or 0) if product else 0}
 
 
@@ -793,7 +793,7 @@ def _sub_stock(viewer: Viewer, site: Warehouse, tree: WarehouseTree, sub_id: int
         money = viewer.sees_money({b.company_id}) and not held and int(b.owner_type or 1) == int(StockOwner.OWN)
         rows.append({"product_id": b.product_id, "product_code": product.code if product else b.product_code,
                      "product_name": product.name if product else "", "brand_id": b.brand_id,
-                     "brand_name": brands.get(b.brand_id, "") if b.brand_id else "", "unit_name": product.unit if product else "",
+                     "brand_name": brands.get(b.brand_id, "") if b.brand_id else "", "unit_name": product.unit if product and product.stock_unit_id else "",
                      "group_name": product.item_group if product else "", "item_role": int(product.item_role or 0) if product else 0,
                      "condition": int(b.condition or 1),
                      "company_id": b.company_id, "lot_id": b.lot_id, "owner_id": int(b.owner_id or 0),

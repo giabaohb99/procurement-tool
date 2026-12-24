@@ -420,8 +420,22 @@ def previous_factor(db: Session, product_id: int, entry_unit_id: int) -> Decimal
     return posted_previous_factor(db, product, entry_unit_id) if product is not None else None
 
 
+def unit_by_name(db: Session, name: str) -> Unit | None:
+    """Đơn vị danh mục theo tên trên chứng từ, cùng luật bộ đồng bộ Sản phẩm: so bằng `normalize_name_key` (không phân biệt
+    hoa thường kể cả chữ có dấu, gộp khoảng trắng), trùng khóa thì đơn vị có trước (id nhỏ) thắng. Không dựa vào collation."""
+    from app.modules.catalog.name_key import normalize_name_key
+
+    key = normalize_name_key(name or "")
+    if not key:
+        return None
+    return next((u for u in db.query(Unit).order_by(Unit.id) if normalize_name_key(u.name or "") == key), None)
+
+
 def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code: str) -> Unit | None:
-    """Mã chưa có đơn vị tồn: điền đơn vị ĐMH khi tên đó có trong danh mục (không ghi đè, ghi nhật ký). Trả đơn vị tồn."""
+    """Mã chưa có id đơn vị tồn: điền đơn vị ĐMH khi tên đó có trong danh mục (ghi nhật ký). Trả đơn vị tồn.
+
+    Không đè id đã có. Mã có chữ đơn vị mà chưa có id (chữ không khớp danh mục) thì id thắng: bộ đồng bộ Sản phẩm chép tên
+    chuẩn đè lên chữ cũ."""
     from app.core.audit import record
 
     from .doc_service import resolve_stock_unit
@@ -429,9 +443,7 @@ def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code
     unit = resolve_stock_unit(db, product)
     if unit is not None or not po_unit:
         return unit
-    from sqlalchemy import func
-
-    unit = db.query(Unit).filter(func.lower(Unit.name) == po_unit.strip().lower()).first()
+    unit = unit_by_name(db, po_unit)
     if unit is None:
         return None
     product.stock_unit_id = unit.id                                    # gán id; bộ đồng bộ Sản phẩm chép tên chuẩn vào chữ
@@ -451,9 +463,7 @@ def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id
                         "đơn vị")
     if in_stock_unit(po_unit, stock_unit.name):
         return {"qty": qty_po}
-    from sqlalchemy import func
-
-    po_unit_row = db.query(Unit).filter(func.lower(Unit.name) == (po_unit or "").strip().lower()).first() if po_unit else None
+    po_unit_row = unit_by_name(db, po_unit) if po_unit else None
     if po_unit_row is None:
         factor = None
     else:
