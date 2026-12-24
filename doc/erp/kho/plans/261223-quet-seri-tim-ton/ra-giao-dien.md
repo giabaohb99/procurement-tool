@@ -71,3 +71,22 @@
 | `HH00005?brand_id=0` (*Chưa có thương hiệu*) | Không kéo seri đã ra vào: *Chưa có seri nào trong phạm vi đang xem.* Đạt |
 
 G1 đóng. Câu *Seri ở ô đầu trang đứng đầu bảng, có viền* ở HDSD mục 12 nay đúng.
+
+## 7. Rà bản vá 61d3f3f9c (Agent 2) trên dev 71e8beee4 (24/12)
+
+Bản vá hai lỗi Agent 2 tự soát: dải seri ngắt giữa số ở cột hẹp; xóa ô tìm rồi quét lại đúng seri cũ thì không tự mở.
+
+- Mã: `SerialRangesView` (`stock-item-serial-parts.tsx`) bọc mỗi số seri trong khối `whitespace-nowrap`, chỉ xuống dòng
+  quanh mũi tên và dấu phẩy; chữ ghép ra giống hệt `serialRangesText` (cùng dấu `, `, cùng câu *và N seri khác*).
+  `useOpenSerialMatch` quên chuỗi cũ khi ô trống. Nút dải seri ở bảng phiếu giữ `aria-label` bằng chữ dải.
+- Cổng: vitest `src/modules/inventory` 1320/1320 (95 tệp, thêm 1 bài quét lại); typecheck sạch; eslint 4 tệp đổi sạch.
+
+| Bước trên dev, màn 1024 | Kết quả |
+|---|---|
+| Quét *DEMO-IT004* ở Tồn kho | Mở `HH00005?brand_id=1&serial=DEMO-IT004`. Đạt |
+| Cột Có seri, bảng Phiếu kho | *DEMO-IT004*, *DEMO-IT010*, *DEMO-IT001* mỗi số nằm trọn một dòng. Đạt |
+| Quay lại bảng | Không tự mở lại. Đạt |
+| Xóa ô, quét lại *DEMO-IT004* | Mở lại chi tiết mã. Đạt (trước bản vá: không mở) |
+| Bấm dải *DEMO-IT001 → DEMO-IT010* ở PN00069 | Hộp *Số seri trên phiếu PN00069*, 10 seri. Đạt |
+
+Kết quả: **Đạt**, không có lỗi mới.

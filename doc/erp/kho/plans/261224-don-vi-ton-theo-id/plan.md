@@ -3,7 +3,8 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 24/12/2026 | NSU209 (Agent 5 viết) | Thay bằng 0.2 | bao-CR-810, duoc-CR-809 |
-| 0.2 | 24/12/2026 | NSU209 (Agent 5, A1 chốt) | A1 chốt chỉ đọc id; số prod ở mục 4; chờ Agent 4 rà với mã nguồn rồi mới lập trình | bao-CR-810, duoc-CR-809 |
+| 0.2 | 24/12/2026 | NSU209 (Agent 5, A1 chốt) | Thay bằng 0.3 | bao-CR-810, duoc-CR-809 |
+| 0.3 | 24/12/2026 | NSU209 (Agent 5) | Sửa theo biên bản rà [ra-plan.md](ra-plan.md) của Agent 4: P1 nối id khi có đơn vị mới (mục 3 bước 4), P2 bài kiểm 5-7 và danh sách bài gãy (mục 5), P3 ba chỗ đọc chữ đổi sang id (mục 3 bước 5), S1-S3. Chờ Agent 4 xem lại phần sửa rồi lập trình | bao-CR-810, duoc-CR-809 |
 
 ## 1. Mục đích
 
@@ -34,6 +35,14 @@ Kho đọc thẳng đơn vị id 7. Kết quả như nhau, nhưng không còn ph
   - chỉ chữ đổi thì tra id theo `normalize_name_key` (bỏ dấu, không phân biệt hoa thường), cách tra này rộng hơn cách tra của Kho;
   - đổi tên đơn vị thì cập nhật chữ ở mọi mã đang trỏ tới.
 - Migration `sanpham809` đã điền id cho mọi mã có chữ khớp danh mục, và tên đơn vị là duy nhất.
+- **Lỗ của bộ đồng bộ (Agent 4 tìm ra):** bảng tra `_build_lookup` chỉ đọc đơn vị đã có trong DB. Hai đường sinh ra mã có chữ mà id
+  trống, sinh liên tục chứ không chỉ ở dữ liệu cũ:
+  - mã có chữ chưa có trong danh mục, rồi sau đó mới thêm đơn vị (nhập mã từ tệp `product/controller.py` 327/377/393,
+    `import_tool/po_import.py` 169). Bộ đồng bộ không quay lại nối id cho mã cũ;
+  - mã và đơn vị tạo trong cùng một lần lưu (nhiều bài kiểm dựng như vậy, ví dụ `test_kho_kiem_ke_nhe.py` 498-500).
+
+  Hôm nay Kho tra theo chữ nên không ai thấy. Chỉ đọc id thì các mã này bị chặn. Chạy thử của Agent 4 (sửa tạm, không commit):
+  15 bài gãy vì đổi, chi tiết ở [ra-plan.md](ra-plan.md) mục 2.
 
 ## 3. Đổi gì
 
@@ -45,6 +54,34 @@ Kho đọc thẳng đơn vị id 7. Kết quả như nhau, nhưng không còn ph
 3. `ensure_stock_unit` (tự điền đơn vị từ ĐMH) gán `product.stock_unit_id = unit.id` thay cho `product.unit = unit.name`.
    - Bộ đồng bộ tự chép tên vào chữ, nên kết quả như cũ.
    - Lý do đổi: gán bằng id thì không phụ thuộc vào việc tra lại theo chữ.
+4. **Nối id khi có đơn vị mới (P1).** Thêm `_after_flush` vào `product/sync_rules.py`, đăng ký trong `install_product_sync_listener`
+   cạnh `_before_flush`.
+   - Chỉ chạy khi lần lưu có `Unit` mới, hoặc `Unit` đổi tên. Lần lưu không đụng đơn vị thì không truy vấn gì (giữ nếp N1).
+   - Đọc các mã `stock_unit_id IS NULL AND TRIM(unit) <> ''` qua `session.connection()`. Tính `normalize_name_key(unit)` bằng
+     Python. Mã khớp tên một đơn vị mới thì `UPDATE` gán `stock_unit_id` và chép tên chuẩn vào chữ, đúng luật *id thắng*.
+   - Mã đang nằm trong phiên thì đặt lại giá trị bằng `set_committed_value`, để đối tượng trong bộ nhớ không bị cũ.
+   - Không ghi nhật ký từng mã: chữ không đổi nghĩa, chỉ nối vào đơn vị cùng tên.
+   - Ví dụ: mã HH00321 nhập từ tệp với ĐVT *hộp* khi danh mục chưa có Hộp, nên id trống. Hôm sau Được thêm đơn vị *Hộp*. Ngay lần
+     lưu đó, HH00321 có `stock_unit_id` của Hộp, chữ thành *Hộp*, và Kho lập phiếu được.
+   - Cùng một chỗ sửa này lo luôn trường hợp mã và đơn vị tạo trong cùng một lần lưu: `_before_flush` để id trống,
+     `_after_flush` nối lại.
+   - **Tệp `sync_rules.py` là khu của Được.** Trước khi đẩy, A1 báo Được, gửi kèm diff. Thay đổi chỉ thêm hàm mới và một dòng
+     đăng ký, không sửa hàm cũ.
+5. **Ba chỗ Kho còn đọc chữ để tính hoặc quyết định, đổi sang id (P3):**
+
+   | Chỗ | Hôm nay | Sau khi đổi |
+   |---|---|---|
+   | `incoming_split.py` 62 (`stock_factors`, hệ số hàng đang về) | join `Unit` theo chữ `Product.unit` | join theo `Product.stock_unit_id` |
+   | `rules.py` 466 (chặn hay chỉ nhắc khi nhận vượt lần giao) | so đơn vị ĐMH với chữ `product.unit` | so với tên của `resolve_stock_unit` |
+   | `opening_import.py` 184 (kiểm mã có đơn vị trước khi nhập tồn đầu) | kiểm chữ có | kiểm `stock_unit_id`, báo bằng câu mới ở bước 2 |
+
+   Lý do: chữ và id lệch nhau thì hai nơi tính hai kiểu. Bài `test_n_c_ma_doi_don_vi_ton_thi_he_so_cu_bo` đã cho thấy điều này:
+   `stock_factors` đọc chữ thấy đổi, `previous_factor` đọc id thấy không đổi.
+6. **Nên sửa (S1, S3):**
+   - `product_fill.py` 82 chọn mã cần điền theo `stock_unit_id IS NULL` thay cho chữ trống. Nếu không, mã có chữ lạ mà id trống
+     sẽ không bao giờ được điền.
+   - `assistant/tools/stock_tool.py` 177 (công cụ AI Kho, khu Agent 3) bỏ đường dự phòng lấy chữ `product.unit`. Mã Kho coi là
+     chưa có đơn vị thì công cụ cũng không hiện tên đơn vị. Báo Agent 3 trước khi sửa.
 
 **Phương án A1 chốt 24/12/2026: chỉ đọc id, không đọc chữ dự phòng.**
 
@@ -52,21 +89,22 @@ Kho đọc thẳng đơn vị id 7. Kết quả như nhau, nhưng không còn ph
   đúng chỗ đọc chữ mà việc này muốn bỏ.
 - Dữ liệu dev không có mã nào lệch (mục 4). Nếu prod có, sửa dữ liệu trước khi lên bản này, không giữ đường dự phòng.
 
-**Không đổi trong đợt này.** Các chỗ dưới đây chỉ đọc chữ để hiện hoặc so tên; chữ luôn là tên chép của id nên vẫn đúng. Gom vào
-đợt sau nếu A1 muốn bỏ hẳn cột chữ:
+**Không đổi trong đợt này.** Các chỗ dưới đây chỉ đọc chữ để **hiện** tên. Chữ luôn là tên chép của id nên vẫn đúng. Gom vào đợt
+sau nếu A1 muốn bỏ hẳn cột chữ:
 
 - Hiện tên đơn vị: `stock_matrix.py` (180, 796), `item_detail.py` (405), `item_flow.py` (105), `report_controller.py` (259).
-- So tên: `rules.py` (466, đơn vị ĐMH bằng đơn vị tồn không), `incoming_split.py` (62, hệ số hàng đang về).
-- Kiểm có chữ: `opening_import.py` (184).
-- Ghi chữ: `product_fill.py` (điền đơn vị cho mã mới từ ĐMH). Ghi qua ORM nên bộ đồng bộ tự gán id.
+- Ghi chữ qua ORM (bộ đồng bộ tự gán id): `product_fill.py`, nhập mã từ tệp, `po_import`, `seed`.
+
+Bản 0.2 xếp `rules.py`, `incoming_split.py`, `opening_import.py` vào nhóm này. Bản 0.3 chuyển cả ba sang bước 5 ở trên.
 
 ## 4. Ảnh hưởng dữ liệu
 
-Rủi ro duy nhất: một mã có chữ `unit` nhưng `stock_unit_id` trống. Ví dụ đơn vị được thêm vào danh mục sau lần lưu cuối của mã: bộ
-đồng bộ không quay lại điền id cho các mã cũ.
+Rủi ro: một mã có chữ `unit` nhưng `stock_unit_id` trống.
 
 - Hôm nay Kho vẫn tra ra theo chữ. Sau khi đổi, mã đó bị báo chưa có đơn vị tồn khi lập phiếu.
 - Mã có chữ lạ, không khớp danh mục, thì cả hôm nay lẫn sau khi đổi đều không có đơn vị: không đổi gì.
+- Bản 0.2 coi đây là rủi ro một lần với dữ liệu cũ. Agent 4 chỉ ra nó sinh ra liên tục (mục 2). Bước 4 của mục 3 bịt chỗ sinh ra;
+  các câu kiểm dưới đây bắt phần dữ liệu đã có.
 
 Câu kiểm, chỉ đọc:
 
@@ -77,7 +115,12 @@ WHERE p.stock_unit_id IS NULL AND TRIM(p.unit) <> '';
 -- 2. Có id nhưng chữ khác tên đơn vị (bộ đồng bộ bị đi vòng, ví dụ script UPDATE thẳng)
 SELECT COUNT(*) FROM tab_product p JOIN tab_unit u ON u.id = p.stock_unit_id
 WHERE LOWER(TRIM(u.name)) <> LOWER(TRIM(p.unit));
+-- 3. Có chữ, id trống, KHÔNG cần khớp danh mục (đếm rộng, bắt cả chữ chỉ khác dấu như *Thung* với *Thùng*)
+SELECT COUNT(*) FROM tab_product p WHERE p.stock_unit_id IS NULL AND TRIM(p.unit) <> '';
 ```
+
+Câu 1 so bằng `LOWER(TRIM())` và collation của MySQL, hẹp hơn `normalize_name_key` của bộ đồng bộ (S2). Vì thế câu 1 có thể đếm
+thiếu, nhưng không đếm thừa. Câu 3 đếm rộng để không sót: câu 3 khác 0 thì xem từng mã.
 
 | Nơi | Câu 1 | Câu 2 | Ghi chú |
 |---|---|---|---|
@@ -105,13 +148,30 @@ Tệp mới `test/backend/test_kho_don_vi_ton_theo_id_cr810.py`:
 4. `ensure_stock_unit`: mã chưa có đơn vị, nhận theo ĐMH thì máy gán `stock_unit_id`, chữ `unit` thành tên chuẩn.
 
 Chạy lại các bộ có dính đơn vị tồn: `*kho*cr810*`, `*quy_doi*`, `*nhan_hang*`, `*kiem_ke*`, trên SQLite và MySQL tạm.
-- Kho mã kiểm (`kho_factory`) tạo đơn vị trước mã, nên bộ đồng bộ đã gán id; dự kiến không bài nào phải sửa.
-- Bài nào dựng mã chỉ có chữ thì sửa bài, không thêm đường dự phòng.
+- Kho mã kiểm (`kho_factory`) tạo đơn vị trước mã, nhưng nhiều bài dựng mã và đơn vị trong cùng một lần lưu.
+- Agent 4 chạy thử chỉ đọc id: 15 bài gãy. Danh sách ở [ra-plan.md](ra-plan.md) mục 2, nhiều nhất là `test_kho_seri_cum_67_cr810.py`
+  (8 bài). Có bước 4 thì phần lớn dự kiến tự hết.
+- Bài còn gãy thì sửa bài, không thêm đường dự phòng, và ghi tên bài vào đây khi lập trình xong.
+- `test_quy_doi_don_vi_ra_dot1_cr810.py::test_n_c_ma_doi_don_vi_ton_thi_he_so_cu_bo` viết lại: đổi `stock_unit_id` bằng SQL thẳng,
+  thay cho đổi chữ.
+
+Bài thêm ở bản 0.3:
+
+5. Mã nhập với chữ *Hộp* khi danh mục chưa có Hộp (id trống). Thêm đơn vị *Hộp*: mã tự có `stock_unit_id`, chữ thành tên chuẩn,
+   lập phiếu được.
+6. Mã và đơn vị tạo trong cùng một lần lưu: sau lần lưu, mã có `stock_unit_id`.
+7. Ba chỗ ở bước 5 đọc theo id: sửa thẳng chữ `unit` bằng SQL thành tên khác. Hệ số hàng đang về, luật nhận vượt và nhập tồn đầu
+   vẫn theo đơn vị của id. Mã id trống thì nhập tồn đầu báo câu mới ngay ở bước kiểm, không đợi tới lúc ghi sổ.
+8. Lần lưu không có `Unit` mới thì `_after_flush` không chạy câu truy vấn nào. Đếm câu lệnh, giống bài N1 của bộ đồng bộ.
+
+Chạy thêm bộ kiểm của Sản phẩm có dính `sync_rules` (`*san_pham*`, `*sanpham*`, `*don_vi*`), vì bước 4 sửa tệp của Được.
 
 ## 6. Việc và thứ tự
 
-1. A1 duyệt bản này (chọn chỉ đọc id, hay đọc id kèm chữ dự phòng).
-2. Agent 5 viết trước 4 bài kiểm mục 5 (đỏ), chưa sửa máy chủ. Agent 4 rà bản này với mã nguồn.
-3. Agent 4 đạt thì Agent 5 lập trình mục 3, đẩy erp-v2, A1 dựng dev. Agent 4 rà mã.
-4. Lúc lên prod: chạy câu 1 sau migration (plan 261221 mục 8.1 dòng 6); khác 0 thì chạy script sửa dữ liệu (xin xác nhận riêng)
+1. A1 chốt chỉ đọc id (xong 24/12/2026).
+2. Agent 5 viết trước 4 bài kiểm (xong, đỏ đúng lý do, chưa đẩy). Agent 4 rà bản 0.2 (xong, [ra-plan.md](ra-plan.md)).
+3. Bản 0.3: Agent 4 xem lại phần sửa P1-P3. A1 báo Được về bước 4 (`sync_rules.py`) và Agent 3 về `stock_tool.py`.
+4. Agent 5 viết thêm bài 5-8 (đỏ), rồi lập trình mục 3 theo thứ tự: bước 4 (nối id) trước, chạy lại 15 bài gãy; rồi bước 1-3, 5, 6.
+5. Đẩy erp-v2, A1 dựng dev, Agent 4 rà mã.
+6. Lúc lên prod: chạy câu 1 và câu 3 sau migration (plan 261221 mục 8.1 dòng 6); khác 0 thì chạy script sửa dữ liệu (xin xác nhận riêng)
    trước khi mở Kho cho người dùng.

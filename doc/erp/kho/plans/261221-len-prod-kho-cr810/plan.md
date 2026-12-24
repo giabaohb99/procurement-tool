@@ -182,7 +182,7 @@ Không dùng migration lùi (`alembic downgrade`) qua bốn migration gộp: ch�
 | 3 | Mở màn Kho tổng, Danh mục kho, Loại nhập xuất, Báo cáo kho | Mở được; danh mục có 20 kho cũ cộng sáu dòng máy tạo; Báo cáo kho tổng quan ra số 0 (sổ trống) |
 | 4 | Mở một ĐMH đang giao hàng | Ba ô nhận hàng như cũ; không có báo lỗi đồng bộ sổ kho |
 | 5 | Màn Sản phẩm, màn Giá NVL (v1 và v2) | Mở được; số Giá NVL như trước khi đẩy (công tắc nguồn định mức tắt) |
-| 6 | Đếm mã có chữ đơn vị khớp danh mục mà `stock_unit_id` trống (câu 1 ở [plan 261224](../261224-don-vi-ton-theo-id/plan.md) mục 4) | 0. Kho đọc đơn vị tồn theo id; khác 0 thì các mã đó bị chặn lập phiếu, sửa dữ liệu theo plan 261224 (xin xác nhận riêng). A1 đọc prod 24/12: 825 mã có chữ khớp, `sanpham809` sẽ điền id |
+| 6 | Đếm mã có chữ đơn vị khớp danh mục mà `stock_unit_id` trống (câu 1 ở [plan 261224](../261224-don-vi-ton-theo-id/plan.md) mục 4); kèm câu 3 đếm rộng không cần khớp | Câu 1 bằng 0. Câu 3 khác 0 thì xem từng mã. Kho đọc đơn vị tồn theo id; khác 0 thì các mã đó bị chặn lập phiếu, sửa dữ liệu theo plan 261224 (xin xác nhận riêng). A1 đọc prod 24/12: 825 mã có chữ khớp, `sanpham809` sẽ điền id |
 
 ### 8.2 Sau lần B, ở một kho thử
 
