@@ -133,7 +133,8 @@ export function UnitSuggestionPage() {
   const [importing, setImporting] = useState(false)
   const [result, setResult] = useState<UnitApplyResult | null>(null)
   //  Chọn nhanh bị cắt ở 500 mã: nhớ tổng số khớp bộ lọc để hộp xác nhận nói rõ *500 trong 2.691 mã* (plan mục 3.5, rà M2).
-  const [quickTotal, setQuickTotal] = useState<number | null>(null)
+  //  `warned`: mã một đơn vị có cảnh báo đóng gói, dòng đếm có tính nhưng Chọn nhanh bỏ qua (kiểm dev A5: lọc Can đếm 6, chọn 5).
+  const [quickInfo, setQuickInfo] = useState<{ total: number; warned: number } | null>(null)
   const quickPick = useUnitQuickPick()
   const apply = useUnitApply()
   //  `disabled={isPending}` không chặn bấm đúp (bẫy biểu mẫu duoc-CR-317): giữ cờ bằng ref.
@@ -150,8 +151,12 @@ export function UnitSuggestionPage() {
     const ok = await confirm({
       title: 'Ghi đơn vị',
       message: `Ghi đơn vị cho ${nf(items.length)} mã${
-        quickTotal != null && quickTotal > items.length ? ` trong ${nf(quickTotal)} mã một đơn vị khớp bộ lọc` : ''
-      }. Sau khi ghi, đổi đơn vị của mã đã có tồn kho sẽ bị chặn. Ghi?`,
+        quickInfo && quickInfo.total > items.length ? ` trong ${nf(quickInfo.total)} mã một đơn vị khớp bộ lọc` : ''
+      }.${
+        quickInfo && quickInfo.warned > 0
+          ? ` ${nf(quickInfo.warned)} mã một đơn vị có cảnh báo đóng gói không được chọn nhanh, chọn tay nếu cần.`
+          : ''
+      } Sau khi ghi, đổi đơn vị của mã đã có tồn kho sẽ bị chặn. Ghi?`,
       confirmLabel: 'Ghi',
       tone: 'default',
     })
@@ -161,7 +166,7 @@ export function UnitSuggestionPage() {
       const written = await apply.mutateAsync({ items, filters })
       setResult(written)
       setPick(EMPTY_PICK)
-      setQuickTotal(null)
+      setQuickInfo(null)
       setImporting(false)
     } catch (err) {
       toast.error(extractErrorMessage(err))
@@ -183,7 +188,7 @@ export function UnitSuggestionPage() {
     try {
       const picked = await quickPick.mutateAsync(filters)
       setPick((state) => addQuickPick(state, picked.items))
-      setQuickTotal(picked.total)
+      setQuickInfo({ total: picked.total, warned: Math.max(0, (data?.summary.one ?? 0) - picked.total) })
       if (picked.items.length === 0) toast.info('Không có mã một đơn vị nào để chọn nhanh theo bộ lọc này.')
       else
         toast.success(
@@ -222,7 +227,16 @@ export function UnitSuggestionPage() {
   const columns = useMemo<DataTableColumn<UnitSuggestionRow>[]>(() => {
     const onPage = rows.filter((row) => pick.selected.has(row.product_id)).length
     const base: DataTableColumn<UnitSuggestionRow>[] = [
-      { key: 'code', header: 'Mã', width: 160, cell: (row) => <span className="whitespace-nowrap">{row.code}</span> },
+      {
+        key: 'code',
+        header: 'Mã',
+        width: 170,
+        cell: (row) => (
+          <span className="whitespace-nowrap" title={row.code}>
+            {row.code}
+          </span>
+        ),
+      },
       {
         key: 'name',
         header: 'Tên',
@@ -238,11 +252,11 @@ export function UnitSuggestionPage() {
           </div>
         ),
       },
-      { key: 'item_group', header: 'Phân loại hàng', width: 140, wrap: true, cell: (row) => row.item_group || '' },
+      { key: 'item_group', header: 'Phân loại hàng', width: 110, wrap: true, cell: (row) => row.item_group || '' },
       {
         key: 'suggestion',
         header: 'Đơn vị gợi ý',
-        width: 170,
+        width: 150,
         wrap: true,
         cell: (row) =>
           row.kind === 'none' ? (
@@ -284,7 +298,7 @@ export function UnitSuggestionPage() {
         getRowLabel: (row) => row.code,
       }),
       ...base,
-      { key: 'chosen', header: 'Đơn vị chọn', width: 170, hideable: false, cell: pickCell },
+      { key: 'chosen', header: 'Đơn vị chọn', width: 150, hideable: false, cell: pickCell },
     ]
     //  `pickCell` đọc `pick` và `units`, đã có trong danh sách phụ thuộc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -354,7 +368,7 @@ export function UnitSuggestionPage() {
                   variant="ghost"
                   onClick={() => {
                     setPick(EMPTY_PICK)
-                    setQuickTotal(null)
+                    setQuickInfo(null)
                   }}
                 >
                   Bỏ chọn

@@ -255,6 +255,12 @@ describe('UnitSuggestionPage', () => {
     expect(confirmMock).toHaveBeenCalledWith(
       expect.objectContaining({ message: expect.stringContaining('Ghi đơn vị cho 2 mã trong 2.691 mã một đơn vị khớp bộ lọc') }),
     )
+    //  Kiểm dev A5: dòng đếm có 2.700 mã một đơn vị, Chọn nhanh trả 2.691 vì bỏ 9 mã có cảnh báo đóng gói: nói rõ phần bị bỏ.
+    expect(confirmMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('9 mã một đơn vị có cảnh báo đóng gói không được chọn nhanh, chọn tay nếu cần.'),
+      }),
+    )
     await waitFor(() => expect(applyCalls()).toHaveLength(1))
     expect(applyCalls()[0][1]).toEqual({
       items: [
