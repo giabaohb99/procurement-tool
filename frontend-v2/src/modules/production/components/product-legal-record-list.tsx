@@ -1,9 +1,10 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { LEGAL_BIZ_STATUS, LEGAL_BIZ_STATUS_CODE } from '@/shared/constants/statuses'
+import { Button } from '@/shared/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible'
 import type { LegalCheckRecord, LegalScope } from '../types/legal'
 import { todayInVietnam } from '../utils/legal-validity'
@@ -20,6 +21,8 @@ interface ProductLegalRecordListProps {
   companyByRecord: Map<number, string>
   /** Phạm vi đã khai theo id hồ sơ, để nói hồ sơ không áp dụng thì dành cho ai. */
   scopesByRecord: Map<number, LegalScope[]>
+  /** Có khi người xem được tạo hồ sơ; không có thì không vẽ nút *Thêm hồ sơ*. */
+  onAdd?: () => void
 }
 
 /** Tình trạng kinh doanh chỉ đáng nói khi KHÁC *Đang kinh doanh*. */
@@ -53,18 +56,35 @@ function RecordName({ record, company, children }: { record: LegalCheckRecord; c
  * nêu đích danh giấy có vấn đề. Hồ sơ KHÔNG áp dụng chỉ còn một dòng nói nó dành cho ai, không bày giấy: nhãn xanh *Còn hạn* của giấy không
  * dùng được từng làm người đọc tưởng mã đã có giấy. Tên công ty đứng trước số hồ sơ: một tên có nhiều hồ sơ phần lớn vì cấp cho nhiều công ty.
  */
-export function ProductLegalRecordList({ legalNameId, decided, others, companyByRecord, scopesByRecord }: ProductLegalRecordListProps) {
+export function ProductLegalRecordList({ legalNameId, decided, others, companyByRecord, scopesByRecord, onAdd }: ProductLegalRecordListProps) {
   const today = todayInVietnam()
   const usable = others.filter((r) => r.applies)
   const excluded = others.filter((r) => !r.applies)
+  const total = others.length + (decided ? 1 : 0)
   const reviewCount = usable.filter(needsReview).length
   return (
     <>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-t pt-4">
+        <div className="min-w-0 flex-1 basis-64 space-y-0.5">
+          <h4 className="text-sm font-semibold">Hồ sơ giấy tờ ({total})</h4>
+          <p className="text-xs text-muted-foreground">
+            {total > 1 ? 'Máy lấy hồ sơ tốt nhất trong các hồ sơ áp dụng cho mã này để báo ở trên.' : 'Một tên có thể có nhiều hồ sơ, ví dụ mỗi công ty được dùng tên có một bộ giấy riêng.'}
+          </p>
+        </div>
+        {onAdd && (
+          <Button type="button" size="sm" variant="outline" onClick={onAdd}>
+            <Plus className="size-4" />
+            Thêm hồ sơ
+          </Button>
+        )}
+      </div>
       {decided && (
-        <section className="space-y-2 border-t pt-4">
+        <section className="space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
             <h4 className="min-w-0">
-              <RecordName record={decided} company={companyByRecord.get(decided.id)} />
+              <RecordName record={decided} company={companyByRecord.get(decided.id)}>
+                {total > 1 && <span className="ml-2 rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">Máy đang dựa vào</span>}
+              </RecordName>
             </h4>
             <RecordLink legalNameId={legalNameId} record={decided} />
           </div>
@@ -74,7 +94,7 @@ export function ProductLegalRecordList({ legalNameId, decided, others, companyBy
       {usable.length > 0 && (
         <section className="space-y-1 border-t pt-4">
           <h4 className="text-sm font-semibold">
-            {decided ? `${usable.length} hồ sơ khác của tên này` : 'Hồ sơ của tên này'}
+            {decided ? `${usable.length} hồ sơ khác cũng áp dụng cho mã này` : 'Hồ sơ áp dụng cho mã này'}
             {reviewCount > 0 && <span className="font-normal text-warning"> · {reviewCount} cần xem lại</span>}
           </h4>
           <ul className="divide-y text-sm">

@@ -25,6 +25,8 @@ interface LegalRecordFormDialogProps {
   nameId: number
   /** Có `record` là SỬA hồ sơ đó; không có là THÊM hồ sơ (số hồ sơ tự tăng). */
   record?: LegalRecord
+  /** Câu dưới tiêu đề khi mở từ nơi khác trang của tên (vd trang mã); không có thì dùng câu mặc định. */
+  description?: string
   onClose: () => void
 }
 
@@ -33,7 +35,7 @@ interface LegalRecordFormDialogProps {
  * đường dẫn hồ sơ (chỉ nhận `http://` hoặc `https://`, chặn `javascript:` ngay ở ô), số hồ sơ nguồn (chỉ khi thêm), ghi chú.
  * Thiếu `company.read` thì ô công ty chỉ xem (giữ nguyên giá trị). Sửa chỉ gửi ô đã đổi.
  */
-export function LegalRecordFormDialog({ nameId, record, onClose }: LegalRecordFormDialogProps) {
+export function LegalRecordFormDialog({ nameId, record, description, onClose }: LegalRecordFormDialogProps) {
   const once = useSingleFlight()
   const { can } = usePermission()
   const { createRecord, updateRecord } = useLegalMutations()
@@ -87,7 +89,7 @@ export function LegalRecordFormDialog({ nameId, record, onClose }: LegalRecordFo
       <DialogContent className={LEGAL_DIALOG_CONTENT}>
         <DialogHeader className={LEGAL_DIALOG_HEADER}>
           <DialogTitle>{record ? `Sửa hồ sơ số ${record.record_no}` : 'Thêm hồ sơ'}</DialogTitle>
-          <DialogDescription>{record ? 'Các bên, phạm vi và giấy tờ sửa ở thẻ hồ sơ.' : 'Các bên, phạm vi và giấy tờ thêm sau khi lưu.'}</DialogDescription>
+          <DialogDescription>{description ?? (record ? 'Các bên, phạm vi và giấy tờ sửa ở thẻ hồ sơ.' : 'Các bên, phạm vi và giấy tờ thêm sau khi lưu.')}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className={LEGAL_DIALOG_FIELD}>

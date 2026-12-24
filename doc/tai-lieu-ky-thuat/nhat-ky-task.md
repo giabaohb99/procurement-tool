@@ -1604,6 +1604,47 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-901-the-phap-ly-noi-ro-nhieu-ho-so | Sản xuất: thẻ Pháp lý nói rõ một tên có nhiều hồ sơ
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Thẻ Pháp lý của trang mã nay ghi số hồ sơ của tên đang gắn, giải thích một tên có thể có nhiều hồ sơ, và có nút Thêm hồ sơ ngay tại chỗ. Hộp thêm hồ sơ nói trước hồ sơ mới áp dụng cho bao nhiêu mã đang dùng chung tên.
+
+Khi có từ hai hồ sơ, hồ sơ được máy dùng để kết luận mang nhãn Máy đang dựa vào. Dưới tên đăng ký có câu mỗi mã chỉ gắn một tên và số mã đang dùng chung.
+
+Mã nguồn: `product-legal-tab.tsx`, `product-legal-record-list.tsx`, `legal-record-form-dialog.tsx`
+
+## duoc-CR-900-o-chon-ten-phap-ly | Sản xuất: ô chọn tên pháp lý nạp sẵn danh sách
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Hộp Gắn tên và Đổi tên pháp lý ở trang mã mở ra là thấy sẵn mọi tên đang dùng, mỗi tên kèm loại và số hồ sơ. Trước đây ô để trống cho tới khi gõ đủ hai ký tự. Vẫn gõ được để lọc theo tên, mã hoặc hoạt chất.
+
+Mọi ô chọn có tìm của giao diện mới nay cuộn tới đáy là hiện tiếp, thay vì dừng ở sáu mươi dòng và bắt gõ.
+
+Mã nguồn: `legal-name-picker-dialog.tsx`, `use-legal-names.ts`, `search-select.tsx`
+
+## duoc-CR-899-ai-thuoc-tinh-san-pham | Trợ lý AI và cổng MCP đọc được thuộc tính sản phẩm
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Trợ lý trên web, bot và ứng dụng AI nối qua cổng MCP trả lời được câu hỏi về thuộc tính sản phẩm: một mã có cổ bao nhiêu, chất liệu gì, đang dùng hay ngưng, còn ô nào chưa khai; và ngược lại, chai HDPE 500 ml cổ 43 thì có những mã nào. Dung tích hỏi bằng lít hay ml đều ra cùng kết quả. Xem được cả các mẫu điền sẵn và danh sách thuộc tính.
+
+Gọi sai tên thuộc tính thì công cụ trả lại các tên đúng thay vì báo không có. Tìm không ra thì công cụ nhắc rằng nhiều mã cũ chưa khai thuộc tính, để trợ lý không trả lời nhầm là công ty không có hàng.
+
+Công cụ chỉ đọc, cần quyền Xem sản phẩm, không trả giá, định mức hay nhà cung cấp. Ở cổng MCP nó nằm trong nhóm Dữ liệu gốc sản phẩm, nhóm này tắt sẵn nên quản trị phải bật. Cẩm nang của trợ lý thêm cách dùng công cụ và các thao tác mới ở khối Thuộc tính, thẻ Mã nhà cung cấp.
+
+Mã nguồn: `product_attribute_tool.py`, `product_attribute_filter_input.py`, `tool_router.py`, `mcp.py`, `mcp_settings.py`, `10-quy-trinh-thu-mua.md`
+
 ## duoc-CR-898-the-thuoc-tinh-rieng | Sản xuất: tách khối Thuộc tính thành thẻ riêng
 
 - status: xong
