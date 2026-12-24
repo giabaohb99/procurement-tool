@@ -87,13 +87,15 @@ export const inventoryModule: ErpModule = {
       group: 'Tồn kho',
     },
     {
-      //  Mã chưa có đơn vị tồn (plan 261224 gợi ý đơn vị mục 3.2): cần ĐỌC cả `stock` và `product`. Gác bằng một mình
-      //  `product.read` thì vai Nhân sự của mọi nhân viên thấy phân hệ Kho. Ghi cần `product.write`, trang tự ẩn nút.
+      //  Mã chưa có đơn vị tồn (plan 261224 gợi ý đơn vị bản 0.4 mục 3.2): hiện khi có `product.write` HOẶC đọc được
+      //  `stock`. Không mở cho một mình `product.read` (vai Nhân sự của mọi nhân viên có khóa đó để lập YCMH). Nút Ghi
+      //  cần `product.write`, Nhập Excel cần `product.import`: trang tự ẩn.
       label: 'Mã chưa có đơn vị',
       path: appRoutes.inventory.unitSuggestions,
       icon: Ruler,
-      entity: 'stock',
-      requireRead: ['product'],
+      entities: ['product'],
+      action: 'write',
+      readEntities: ['stock'],
       group: 'Tồn kho',
     },
     {
