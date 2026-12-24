@@ -635,13 +635,15 @@ TREE["children"].extend([
 <ul>
 <li><strong>Ô seri đầu trang</strong>: mở trang nhờ quét seri ở {ref(XEM_TON, "Tồn kho")} thì đầu trang có ô <em>Seri DEMO-IT004</em>. Bấm x để bỏ, thương hiệu vẫn giữ.</li>
 <li>Ô số <strong>Có seri trong kho</strong>: <em>7 / 247</em> là 7 seri đang trong kho trên 247 tồn. Xem Kho tổng thì có dòng nhỏ <em>3 đã ra</em>. Xem một kho thì không có dòng này: seri đã ra không còn thuộc kho nào. Số seri ít hơn tồn là do có lần nhập không ghi seri.</li>
-<li>Bảng <strong>Số lượng ở …</strong> có cột <strong>Có seri</strong>: số seri đang ở ngăn đó và dải gọn, ví dụ <em>7</em> và <em>IT004 → IT010</em>. Ngăn không có seri nào ghi <em>0 (chưa ghi)</em>.</li>
-<li>Khối <strong>Số seri của mã này</strong>: cột Seri, Lô, Đang ở, Lần đi gần nhất (bấm số phiếu để mở phiếu). Lọc bằng ô tìm seri (đúng số hoặc mấy ký tự đầu) và ô trạng thái. Đang xem một kho thì chỉ còn seri <em>Trong kho</em>. Seri ở ô đầu trang đứng đầu bảng, có viền. Bấm một dòng để xem mọi phiếu đã ghi số đó, ngay trên trang.</li>
+<li>Bảng <strong>Số lượng ở …</strong> có cột <strong>Có seri</strong>: số seri đang ở ngăn đó và dải gọn, ví dụ <em>7</em> và <em>DEMO-IT004 → DEMO-IT010</em>. Ngăn không có seri nào ghi <em>0 (chưa ghi)</em>.</li>
+<li>Khối <strong>Số seri của mã này</strong>: cột Seri, Lô, Đang ở, Lần đi gần nhất (bấm số phiếu để mở phiếu). Lọc bằng ô tìm seri (đúng số hoặc mấy ký tự đầu) và ô trạng thái. Đang xem một kho thì chỉ còn seri <em>Trong kho</em>. Seri ở ô đầu trang đứng đầu bảng, có viền; quét một seri đã ra khỏi kho như <em>DEMO-IT001</em> thì trang vẫn mở, dòng đứng đầu ghi <em>Đã ra khỏi kho</em> kèm phiếu xuất. Bấm một dòng để xem mọi phiếu đã ghi số đó, ngay trên trang.</li>
 <li>Bảng <strong>Phiếu kho của mã này</strong> có cột <strong>Số seri</strong>: seri của mã trên dòng phiếu, số liền nhau gộp thành dải, ví dụ <em>IT001 → IT010 và 5 seri khác</em>. Bấm dải để mở hộp xem đủ seri của dòng phiếu đó.</li>
 <li>Ô <strong>Lọc theo số seri</strong> trên bảng Phiếu kho: gõ một số thì bảng chỉ còn các phiếu có seri đó, không giới hạn kỳ, không có dòng Tồn đầu kỳ. Đó là lịch sử vào ra của một cái. Ô này đi cùng ô seri đầu trang: gõ số khác là đổi seri đang xem.</li>
 </ul>
 {figure("seri-chi-tiet-ma-dau-trang.webp", "Chi tiết mã HH00005 mở từ ô quét: ô Thương hiệu đã lọc, ô Seri DEMO-IT004 có nút x, ô Có seri trong kho 7 / 247 kèm 3 đã ra")}
+{figure("seri-cot-co-seri.webp", "Bảng Số lượng ở các kho có cột Có seri: Kho Lab Dego có 7 seri DEMO-IT004 → DEMO-IT010, Kho Dr. Xanh ghi 0 (chưa ghi)")}
 {figure("seri-khoi-so-seri-cua-ma.webp", "Khối Số seri của mã này: seri đang xem DEMO-IT004 đứng đầu, có viền; bấm một dòng để xem lịch sử")}
+{figure("seri-da-ra-ghim-dau.webp", "Quét seri đã ra khỏi kho DEMO-IT001: dòng đó đứng đầu khối Số seri, có viền, ghi Đã ra khỏi kho và phiếu xuất PX00070")}
 {figure("seri-loc-phieu-kho.webp", "Bảng Phiếu kho lọc theo seri DEMO-IT004: chỉ còn phiếu nhập PN00069, cột Số seri ghi dải DEMO-IT001 → DEMO-IT010")}
 {BACK}""",
     },

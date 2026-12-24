@@ -5,7 +5,7 @@
 | Bản | 0.6 |
 | Ngày | 23/12/2026 |
 | Người viết | Agent 5 (A1 Điều phối giao) |
-| Trạng thái | Nháp. Bản 0.6 thêm tìm theo số seri ở ô tìm Tồn kho, Kho tổng (mục 11), ô Thương hiệu và các chỗ seri ở Chi tiết một mã (mục 12), hai lối tra seri mới (mục 19), theo plan [261223 quét seri](../plans/261223-quet-seri-tim-ton/plan.md) bản 0.4; bốn ảnh chụp trên dev b99b1dfe0 với seri DEMO-IT004 (mã HH00005), ảnh cột Có seri chờ bản sửa ngắt dòng lên dev, ca seri đã ra chờ máy chủ sửa G1. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; hai ảnh mục 2 chụp lại trên dev 285c8a807. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
+| Trạng thái | Nháp. Bản 0.6 thêm tìm theo số seri ở ô tìm Tồn kho, Kho tổng (mục 11), ô Thương hiệu và các chỗ seri ở Chi tiết một mã (mục 12), hai lối tra seri mới (mục 19), theo plan [261223 quét seri](../plans/261223-quet-seri-tim-ton/plan.md) bản 0.4; bốn ảnh chụp trên dev b99b1dfe0 với seri DEMO-IT004 (mã HH00005); ảnh cột Có seri và ảnh seri đã ra DEMO-IT001 chụp trên dev 71e8beee4. Dòng báo seri đã ra ở Tồn kho chưa có ảnh vì dev chưa có mã nào hết tồn mà còn seri đã ra. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; hai ảnh mục 2 chụp lại trên dev 285c8a807. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
 | CR liên quan | bao-CR-810 |
 
 | Mục | Nội dung |
@@ -577,14 +577,18 @@ Mã đã từng ghi seri thì trang có thêm các chỗ dưới đây, theo đ�
 
 - **Ô seri đầu trang**: mở trang nhờ quét seri ở Tồn kho (mục 11) thì đầu trang có ô *Seri DEMO-IT004*. Bấm x để bỏ, thương hiệu vẫn giữ.
 - Ô số **Có seri trong kho**: *7 / 247* là 7 seri đang trong kho trên 247 tồn. Xem Kho tổng thì có dòng nhỏ *3 đã ra*. Xem một kho thì không có dòng này: seri đã ra không còn thuộc kho nào. Số seri ít hơn tồn là do có lần nhập không ghi seri.
-- Bảng **Số lượng ở …** có cột **Có seri**: số seri đang ở ngăn đó và dải gọn, ví dụ *7* và *IT004 → IT010*. Ngăn không có seri nào ghi *0 (chưa ghi)*.
-- Khối **Số seri của mã này**: cột Seri, Lô, Đang ở, Lần đi gần nhất (bấm số phiếu để mở phiếu). Lọc bằng ô tìm seri (đúng số hoặc mấy ký tự đầu) và ô trạng thái. Đang xem một kho thì chỉ còn seri *Trong kho*. Seri ở ô đầu trang đứng đầu bảng, có viền. Bấm một dòng để xem mọi phiếu đã ghi số đó, ngay trên trang.
+- Bảng **Số lượng ở …** có cột **Có seri**: số seri đang ở ngăn đó và dải gọn, ví dụ *7* và *DEMO-IT004 → DEMO-IT010*. Ngăn không có seri nào ghi *0 (chưa ghi)*.
+- Khối **Số seri của mã này**: cột Seri, Lô, Đang ở, Lần đi gần nhất (bấm số phiếu để mở phiếu). Lọc bằng ô tìm seri (đúng số hoặc mấy ký tự đầu) và ô trạng thái. Đang xem một kho thì chỉ còn seri *Trong kho*. Seri ở ô đầu trang đứng đầu bảng, có viền; quét một seri đã ra khỏi kho như *DEMO-IT001* thì trang vẫn mở, dòng đứng đầu ghi *Đã ra khỏi kho* kèm phiếu xuất. Bấm một dòng để xem mọi phiếu đã ghi số đó, ngay trên trang.
 - Bảng **Phiếu kho của mã này** có cột **Số seri**: seri của mã trên dòng phiếu, số liền nhau gộp thành dải, ví dụ *IT001 → IT010 và 5 seri khác*. Bấm dải để mở hộp xem đủ seri của dòng phiếu đó.
 - Ô **Lọc theo số seri** trên bảng Phiếu kho: gõ một số thì bảng chỉ còn các phiếu có seri đó, không giới hạn kỳ, không có dòng Tồn đầu kỳ. Đó là lịch sử vào ra của một cái. Ô này đi cùng ô seri đầu trang: gõ số khác là đổi seri đang xem.
 
 ![Chi tiết mã HH00005 mở từ ô quét: ô Thương hiệu đã lọc, ô Seri DEMO-IT004 có nút x, ô Có seri trong kho 7 / 247 kèm 3 đã ra](../du-lieu/261223-quet-seri/seri-chi-tiet-ma-dau-trang.png)
 
+![Bảng Số lượng ở các kho có cột Có seri: Kho Lab Dego có 7 seri DEMO-IT004 → DEMO-IT010, Kho Dr. Xanh ghi 0 (chưa ghi)](../du-lieu/261223-quet-seri/seri-cot-co-seri.png)
+
 ![Khối Số seri của mã này: seri đang xem DEMO-IT004 đứng đầu, có viền; bấm một dòng để xem lịch sử](../du-lieu/261223-quet-seri/seri-khoi-so-seri-cua-ma.png)
+
+![Quét seri đã ra khỏi kho DEMO-IT001: dòng đó đứng đầu khối Số seri, có viền, ghi Đã ra khỏi kho và phiếu xuất PX00070](../du-lieu/261223-quet-seri/seri-da-ra-ghim-dau.png)
 
 ![Bảng Phiếu kho lọc theo seri DEMO-IT004: chỉ còn phiếu nhập PN00069, cột Số seri ghi dải DEMO-IT001 → DEMO-IT010](../du-lieu/261223-quet-seri/seri-loc-phieu-kho.png)
 
