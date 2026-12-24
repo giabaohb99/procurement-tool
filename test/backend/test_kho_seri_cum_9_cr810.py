@@ -75,7 +75,9 @@ def test_loc_dau_chuoi_ky_tu_dac_biet_trang_thai_khoa_dong_ton(env, client_as): 
     gone = _in(env, ["C1"])
     assert cancel(env, gone).posted
     client = _viewer(env, client_as)
-    assert _nos(client) == ["AB1", "A_1", "B1"]                  # *Chưa nhập* không hiện khi không lọc
+    #  *Chưa nhập* không hiện khi không lọc. So theo tập: `_` đứng trước hay sau `B` tùy bảng mã của cơ sở dữ liệu (SQLite xếp
+    #  AB1 trước, MySQL xếp A_1 trước); thứ tự theo số đã có `test_danh_sach_du_truong_va_xep_theo_so`.
+    assert sorted(_nos(client)) == ["AB1", "A_1", "B1"]
     assert _nos(client, status=3) == ["C1"]
     assert _nos(client, q="A_") == ["A_1"] and _nos(client, q="%") == [] and _nos(client, q="1") == []
     assert _nos(client, status=1) == ["A_1", "B1"] and _nos(client, status=2) == ["AB1"]
