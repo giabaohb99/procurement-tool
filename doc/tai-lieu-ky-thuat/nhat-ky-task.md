@@ -1579,6 +1579,25 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-898-the-thuoc-tinh-rieng | Sản xuất: tách khối Thuộc tính thành thẻ riêng
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Khối Thuộc tính ở trang mã và trang Thêm sản phẩm đứng thành thẻ riêng ngay dưới Thông tin chung. Mỗi nhóm như Đặc điểm, Kích thước là một khung nhỏ, đầu khung ghi đã điền mấy ô. Màn rộng xếp ba khung một hàng, màn hẹp hơn thì hai cột cao gần bằng nhau, trên điện thoại thì một cột.
+
+Nhãn nằm bên trái ô nhập thay vì ở trên. Nút bỏ ô nằm ở mép phải nên nhãn không bị rớt dòng, các ô đơn vị thẳng hàng với nhau. Gập thẻ lại không mất chữ đang gõ, nút Lưu vẫn lưu chung với Thông tin chung.
+
+Cạnh mỗi ô chọn có nút cộng, cuối danh sách đang mở có nút Thêm lựa chọn mới, để thêm lựa chọn mới ngay, thêm xong thì lựa chọn đó được chọn luôn. Trước đây phải gõ tìm không ra mới thêm được.
+
+Ô nào không cần, kể cả ô do mẫu điền, thì bấm nút thùng rác đỏ để bỏ khỏi thẻ và lấy lại ở dòng Thêm ô. Ô đang có giá trị đã lưu thì bấm Lưu mới xóa thật, trên màn có câu báo trước. Ô bắt buộc không bỏ được. Khi đã có dãy ô, đầu khối ghi dãy ô đó theo mẫu, theo phân loại hay là các ô hay dùng, kèm nút Đổi mẫu.
+
+Thẻ Mã nhà cung cấp lọc được theo trạng thái, nhà cung cấp, tình trạng hàng, cặp mặc định; nút Lọc thêm có đơn vị bên họ, người duyệt và ngày sửa.
+
+Mã nguồn: `product-attribute-fields.tsx`, `attribute-form-row.tsx`, `attribute-section.ts`, `product-crud.tsx`, `crud-detail-sections.tsx`, `crud-detail-page.tsx`
+
 ## duoc-CR-897-gom-tab-trang-ma | Sản xuất: gom tab trang chi tiết mã, định mức thành bảng
 
 - status: xong

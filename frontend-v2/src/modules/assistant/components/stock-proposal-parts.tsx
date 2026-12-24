@@ -10,9 +10,13 @@ export interface StockCardError {
 
 export const ASK_AGAIN = 'Hỏi lại Trợ lý để có đề xuất mới.'
 
+/** Không tới được máy chủ (L4-4 kiểm lượt 4): mã ký vẫn còn hạn, máy chủ chốt dùng một lần nên bấm lại không lập trùng. */
+export const NETWORK_ERROR = 'Mất kết nối tới máy chủ. Kiểm tra mạng rồi bấm lại, phiếu không bị lập trùng.'
+
 export function toStockCardError(error: unknown): StockCardError {
   const status = (error as { response?: { status?: number } } | null)?.response?.status
-  return { message: extractErrorMessage(error), status: typeof status === 'number' ? status : null }
+  if (typeof status !== 'number') return { message: NETWORK_ERROR, status: null }
+  return { message: extractErrorMessage(error), status }
 }
 
 /** Bảng tóm tắt `[{label, value}]` do máy chủ dựng; dòng rỗng bỏ qua. */

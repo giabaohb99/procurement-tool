@@ -23,7 +23,7 @@ const SEARCH_FROM = 6
 interface AttributeTemplatePickerProps {
   control: Control<CrudRecord>
   onPick: (template: AttributeTemplate) => void
-  /** Đã chọn một mẫu rồi: chỉ còn nút *Đổi mẫu* nhỏ, không chiếm một hàng. */
+  /** Đã có dãy ô (theo mẫu, theo phân loại hay ô hay dùng): chỉ còn nút *Đổi mẫu* nhỏ, không chiếm một hàng. */
   isCompact: boolean
 }
 
@@ -76,5 +76,5 @@ export function AttributeTemplatePicker({ control, onPick, isCompact }: Attribut
     </Popover>
   )
   if (isCompact) return picker
-  return <AttributeFormRow title={<Label htmlFor="attribute-template" className="text-inherit">Mẫu có sẵn</Label>}>{picker}</AttributeFormRow>
+  return <div className="min-w-0 flex-[1_1_20rem]"><AttributeFormRow title={<Label htmlFor="attribute-template" className="text-inherit">Mẫu có sẵn</Label>}>{picker}</AttributeFormRow></div>
 }

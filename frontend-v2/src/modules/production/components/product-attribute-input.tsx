@@ -43,9 +43,12 @@ export function ProductAttributeInput({ id, attribute, draft, units, topOptions 
     const rank = (label: string) => (topOptions.includes(label) ? topOptions.indexOf(label) : topOptions.length)
     const ranked = [...options].sort((a, b) => rank(a.label) - rank(b.label))
     return (
-      <SearchSelect id={id} clearable value={draft.optionId === null ? '' : String(draft.optionId)} onChange={(v) => onChange({ optionId: v ? Number(v) : null })}
-        options={ranked.map((o) => ({ value: String(o.id), label: o.label }))} placeholder="Chưa chọn" searchPlaceholder="Tìm hoặc gõ để thêm…"
-        emptyMessage="Chưa có lựa chọn nào, gõ để thêm." onCreate={attribute.is_active ? (label) => void onCreateOption(label) : undefined} />
+      <div className="flex gap-1.5">
+        <SearchSelect id={id} className="min-w-0 flex-1" clearable value={draft.optionId === null ? '' : String(draft.optionId)} onChange={(v) => onChange({ optionId: v ? Number(v) : null })}
+          options={ranked.map((o) => ({ value: String(o.id), label: o.label }))} placeholder="Chưa chọn" searchPlaceholder="Tìm lựa chọn…"
+          emptyMessage="Không tìm thấy lựa chọn nào." onCreate={attribute.is_active ? (label) => void onCreateOption(label) : undefined} />
+        {attribute.is_active && <AttributeOptionQuickAdd attribute={attribute} onAdd={onCreateOption} closeOnAdd align="end" className="size-9" />}
+      </div>
     )
   }
   if ('flag' in draft) {
@@ -65,11 +68,11 @@ export function ProductAttributeInput({ id, attribute, draft, units, topOptions 
             placeholder="Chưa nhập" onChange={(number) => onChange({ ...draft, number })} />
           {choices.length > 1 ? (
             <Select value={String(draft.unitId ?? attribute.unit_id)} onValueChange={(v) => onChange({ ...draft, unitId: Number(v) })}>
-              <SelectTrigger aria-label={`Đơn vị của ${attribute.name}`} className="w-auto shrink-0 gap-1 rounded-l-none border-l-0 bg-muted/50 px-2.5"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label={`Đơn vị của ${attribute.name}`} className="w-auto min-w-19 shrink-0 gap-1 rounded-l-none border-l-0 bg-muted/50 px-2.5"><SelectValue /></SelectTrigger>
               <SelectContent align="end">{choices.map((u) => <SelectItem key={u.id} value={String(u.id)}>{u.name}</SelectItem>)}</SelectContent>
             </Select>
           ) : (
-            attribute.unit_name && <span className="flex shrink-0 items-center rounded-r-md border border-l-0 bg-muted/50 px-2.5 text-sm text-muted-foreground">{attribute.unit_name}</span>
+            attribute.unit_name && <span className="flex min-w-19 shrink-0 items-center rounded-r-md border border-l-0 bg-muted/50 px-2.5 text-sm text-muted-foreground">{attribute.unit_name}</span>
           )}
         </div>
         {equivalent && <p className="text-xs text-muted-foreground">= {equivalent}</p>}

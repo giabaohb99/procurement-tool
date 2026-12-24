@@ -92,7 +92,7 @@ export function BomBasicFilters({ values, setFilter, stacked }: FieldsProps) {
 /** Bốn bộ lọc nâng cao (BE-5): loại mã của sản phẩm, còn dòng chưa có mã, bản thay hay bản gốc, khoảng ngày cập nhật. `hideRole`: bảng của một mã thì ô loại mã vô nghĩa. */
 export function BomAdvancedFilters({ values, setFilter, hideRole }: Omit<FieldsProps, 'stacked'> & { hideRole?: boolean }) {
   const range = (
-    <DateRangePicker from={values.from} to={values.to} placeholder="Chọn khoảng ngày" onChange={(from, to) => setFilter({ [K.from]: from || null, [K.to]: to || null })} />
+    <DateRangePicker from={values.from} to={values.to} placeholder="Chọn khoảng ngày" className="w-full" onChange={(from, to) => setFilter({ [K.from]: from || null, [K.to]: to || null })} />
   )
   return (
     <>

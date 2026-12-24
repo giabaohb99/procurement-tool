@@ -21,6 +21,20 @@ export function groupBySection<T>(items: readonly T[], getSection: (item: T) => 
   return sorted
 }
 
+/** Đầu thẻ cao xấp xỉ một hàng ô. */
+const CARD_HEAD_ROWS = 1
+
+/** Chia thẻ vào `count` cột cho cao gần bằng nhau: lần lượt từng thẻ vào cột đang thấp nhất. Ít thẻ hơn số cột thì không ra cột trống. */
+export function splitIntoBalancedColumns<T>(cards: readonly T[], getRows: (card: T) => number, count = 2): T[][] {
+  const columns = Array.from({ length: count }, () => ({ cards: [] as T[], rows: 0 }))
+  for (const card of cards) {
+    const target = columns.reduce((lowest, column) => (column.rows < lowest.rows ? column : lowest))
+    target.cards.push(card)
+    target.rows += getRows(card) + CARD_HEAD_ROWS
+  }
+  return columns.map((c) => c.cards).filter((c) => c.length > 0)
+}
+
 /** Danh sách id sau khi dời một mục lên (-1) hoặc xuống (1). */
 export function moveId(ids: readonly number[], id: number, step: -1 | 1): number[] {
   const from = ids.indexOf(id)

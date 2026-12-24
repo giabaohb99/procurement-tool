@@ -1,10 +1,11 @@
-import { Check, ChevronsUpDown, Plus, X } from 'lucide-react'
+import { Check, ChevronsUpDown, X } from 'lucide-react'
 import { Fragment, useMemo, useRef, useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { OptionAvatar } from '@/shared/ui/option-avatar'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
+import { SearchSelectCreateFooter } from '@/shared/ui/search-select-create-footer'
 import { cn } from '@/shared/utils/cn'
 //  Bỏ dấu để so — hàm dùng chung, xem `shared/utils/vn-text.ts`.
 import { stripDiacritics } from '@/shared/utils/vn-text'
@@ -76,8 +77,8 @@ interface SearchSelectProps {
    */
   onSearchChange?: (keyword: string) => void
   /**
-   * Cho THÊM MỤC MỚI ngay trong danh sách (duoc-CR-886): gõ chữ chưa có mục nào trùng tên (không phân biệt hoa thường, dấu) thì cuối
-   * danh sách có dòng *Thêm "chữ vừa gõ"*. Nơi gọi tự ghi rồi tự chọn mục mới. Bỏ trống = không có dòng này.
+   * Cho THÊM MỤC MỚI ngay trong danh sách (duoc-CR-886, 898): chân danh sách luôn có nút thêm. Đang gõ chữ chưa có mục nào trùng tên (không
+   * phân biệt hoa thường, dấu) thì bấm là thêm đúng chữ đó, chưa gõ thì mở ô nhập. Nơi gọi tự ghi rồi tự chọn mục mới. Bỏ trống = không có.
    */
   onCreate?: (keyword: string) => void
   /**
@@ -158,8 +159,8 @@ export function SearchSelect({
   }, [options, keyword])
 
   const typed = keyword.trim()
-  const canCreate =
-    Boolean(onCreate && typed) && !options.some((option) => stripDiacritics(option.label.trim()) === stripDiacritics(typed))
+  const hasOption = (label: string) => options.some((option) => stripDiacritics(option.label.trim()) === stripDiacritics(label))
+  const canCreate = Boolean(onCreate && typed) && !hasOption(typed)
 
   function pick(optionValue: string) {
     onChange(optionValue)
@@ -169,6 +170,7 @@ export function SearchSelect({
 
   //  Danh sách kết quả — dùng chung cho cả hai kiểu (ô tìm riêng / gõ ngay trên ô).
   const optionList = (
+    <>
     <div className="max-h-72 overflow-y-auto p-1">
       {matches.length === 0 && !canCreate && (
         <p className="px-2 py-4 text-center text-sm text-muted-foreground">{emptyMessage}</p>
@@ -218,22 +220,19 @@ export function SearchSelect({
           Còn {remaining} mục nữa — gõ để tìm.
         </p>
       )}
-
-      {canCreate && (
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(false)
-            changeKeyword('')
-            onCreate?.(typed)
-          }}
-          className="flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left text-sm font-medium text-primary hover:bg-accent"
-        >
-          <Plus className="mt-0.5 size-4 shrink-0" />
-          <span className="min-w-0 break-words">{`Thêm "${typed}"`}</span>
-        </button>
-      )}
     </div>
+    {onCreate && (
+      <SearchSelectCreateFooter
+        typed={canCreate ? typed : ''}
+        hasOption={hasOption}
+        onCreate={(label) => {
+          setOpen(false)
+          changeKeyword('')
+          onCreate(label)
+        }}
+      />
+    )}
+    </>
   )
 
   //  Kiểu GÕ NGAY TRÊN Ô (typeahead): ô chọn chính là ô nhập từ khóa, full-width.

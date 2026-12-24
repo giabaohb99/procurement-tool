@@ -118,7 +118,7 @@ export function AttributeTemplateForm({ template, attributes }: AttributeTemplat
           </div>
           <section aria-label="Điền sẵn" className="space-y-3 border-t pt-4">
             <h2 className="text-sm font-semibold">Điền sẵn</h2>
-            <AttributeTemplateValueGrid fields={fields} others={others} drafts={drafts} onChange={setDrafts} />
+            <AttributeTemplateValueGrid groupName={groupName} fields={fields} others={others} drafts={drafts} onChange={setDrafts} />
           </section>
         </Card>
         {template.id !== undefined && <AuditTimeline entity="attribute_template" entityId={template.id} />}
