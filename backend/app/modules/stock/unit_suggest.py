@@ -1,0 +1,375 @@
+"""Màn Kho > Mã chưa có đơn vị: gợi ý đơn vị tồn theo các lần đã mua, người dùng tick rồi ghi (bao-CR-810, plan
+`doc/erp/kho/plans/261224-goi-y-don-vi-theo-dmh/plan.md` bản 0.4).
+
+- Tập mã: `stock_unit_id` trống (đúng cách Kho đọc đơn vị tồn), quản tồn, không phải phí / dịch vụ; mã ngưng dùng chỉ khi xin.
+- Nguồn: dòng ĐMH (bỏ ĐMH hủy / từ chối / nháp và dòng hủy) và sổ giá nguồn 1 (lịch sử mua Excel cũ), 3 (sổ Misa). Sổ giá
+  nguồn 2 chính là dòng ĐMH nên không đọc. KHÔNG BAO GIỜ đọc `PODelivery.ship_unit` (Kiện, Chuyến chỉ để tính cước).
+- Tên đơn vị trên chứng từ quy về danh mục bằng `normalize_name_key`, đơn vị có trước thắng khi trùng khóa (như bộ đồng bộ
+  Sản phẩm). Đơn vị nhóm đóng gói, hoặc mã có cặp mã NCC khai quy cách, thì cảnh báo và không chọn sẵn.
+- Ghi: `stock_unit_id` qua ORM (bộ đồng bộ chép tên chuẩn vào chữ), từng mã một savepoint, chỉ khi mã còn trống id; mỗi mã một
+  dòng nhật ký. Máy không tự ghi.
+"""
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from io import BytesIO
+
+from fastapi import HTTPException
+from sqlalchemy import func, or_
+from sqlalchemy.orm import Session
+
+from app.core.auth import user_has_permission
+from app.core.product_codes import ItemRole, UnitCategory
+from app.modules.catalog.model import Unit
+from app.modules.catalog.name_key import normalize_name_key
+from app.modules.product.model import Product
+
+MAX_APPLY = 500
+MAX_PAGE_SIZE = 200
+MAX_EXPORT_ROWS = 10000
+MAX_IMPORT_ROWS = 10000
+MAX_IMPORT_BYTES = 5 * 1024 * 1024
+PURCHASES_SHOWN = 20
+KINDS = ("one", "many", "packaging", "none")
+_PO_SKIPPED = ("cancelled", "rejected", "draft")
+_LEDGER_SOURCES = {1: "legacy", 3: "misa"}
+_SOURCE_LABELS = {"legacy": "lịch sử mua cũ", "misa": "sổ Misa"}
+NO_PURCHASE = "Chưa mua lần nào trên hệ thống"
+
+
+@dataclass
+class Viewer:
+    can_po: bool
+    can_supplier: bool
+
+
+@dataclass
+class Purchase:
+    source: str                 # po | legacy | misa
+    doc_no: str | None
+    day: date | None
+    unit: str
+    qty: Decimal
+    supplier_code: str
+    supplier_name: str | None
+
+
+def viewer_of(db: Session, user) -> Viewer:
+    return Viewer(can_po=user_has_permission(db, user, "purchase_order", "read"),
+                  can_supplier=user_has_permission(db, user, "supplier", "read"))
+
+
+def _code_key(code) -> str:
+    return (code or "").strip().upper()
+
+
+def _day(value) -> date | None:
+    if isinstance(value, date):
+        return value
+    try:
+        return date.fromisoformat(str(value or "")[:10])
+    except ValueError:
+        return None
+
+
+def _unit_catalog(db: Session) -> tuple[dict[str, Unit], dict[int, Unit]]:
+    """Khóa so -> đơn vị (đơn vị có trước thắng, như `sync_rules._build_lookup`) và id -> đơn vị."""
+    by_key: dict[str, Unit] = {}
+    by_id: dict[int, Unit] = {}
+    for unit in db.query(Unit).order_by(Unit.id):
+        by_id[unit.id] = unit
+        if (unit.name or "").strip():
+            by_key.setdefault(normalize_name_key(unit.name), unit)
+    return by_key, by_id
+
+
+def _missing_products(db: Session, *, include_inactive: bool, ids: set[int] | None = None) -> list:
+    query = (db.query(Product.id, Product.code, Product.name, Product.item_group, Product.is_active, Product.unit)
+             .filter(Product.stock_unit_id.is_(None), Product.is_stock_item.is_(True),
+                     or_(Product.item_role.is_(None), Product.item_role != int(ItemRole.FEE_SERVICE))))
+    if not include_inactive:
+        query = query.filter(Product.is_active.is_(True))
+    if ids is not None:
+        query = query.filter(Product.id.in_(ids))
+    return query.order_by(Product.code).all()
+
+
+def _purchases(db: Session, codes: set[str]) -> dict[str, list[Purchase]]:
+    """Các lần mua của tập mã (khóa `_code_key`). Lọc mã bằng Python: tập mã thiếu đơn vị có thể vài nghìn."""
+    from app.modules.product_price.model import ProductPriceLedger
+    from app.modules.purchase_order.model import POItem, PurchaseOrder
+
+    out: dict[str, list[Purchase]] = defaultdict(list)
+    if not codes:
+        return out
+    po_rows = (db.query(POItem.product_code, POItem.unit, POItem.qty_order, PurchaseOrder.code, PurchaseOrder.order_date,
+                        PurchaseOrder.supplier_code)
+               .join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
+               .filter(PurchaseOrder.status.notin_(_PO_SKIPPED),
+                       or_(POItem.progress_status.is_(None), POItem.progress_status != "cancelled"),
+                       func.trim(POItem.unit) != ""))
+    for code, unit, qty, po_code, day, supplier_code in po_rows:
+        key = _code_key(code)
+        if key in codes:
+            out[key].append(Purchase("po", po_code or None, _day(day), unit.strip(), Decimal(qty or 0), supplier_code or "",
+                                     None))
+    ledger_rows = (db.query(ProductPriceLedger.product_code, ProductPriceLedger.unit, ProductPriceLedger.qty,
+                            ProductPriceLedger.price_date, ProductPriceLedger.supplier_code, ProductPriceLedger.supplier_name,
+                            ProductPriceLedger.source_type)
+                   .filter(ProductPriceLedger.source_type.in_(tuple(_LEDGER_SOURCES)),
+                           func.trim(ProductPriceLedger.unit) != ""))
+    for code, unit, qty, day, supplier_code, supplier_name, source_type in ledger_rows:
+        key = _code_key(code)
+        if key in codes:
+            out[key].append(Purchase(_LEDGER_SOURCES[int(source_type)], None, _day(day), unit.strip(), Decimal(qty or 0),
+                                     supplier_code or "", supplier_name or None))
+    return out
+
+
+def _supplier_warnings(db: Session, product_ids: set[int], by_id: dict[int, Unit]) -> dict[int, list[str]]:
+    """Cặp mã NCC khai quy cách (1 đơn vị bên họ = N đơn vị tồn): bằng chứng đơn vị mua lớn hơn đơn vị tồn."""
+    from app.modules.product_supplier_code.model import ProductSupplierCode
+
+    out: dict[int, list[str]] = defaultdict(list)
+    if not product_ids:
+        return out
+    rows = (db.query(ProductSupplierCode.product_id, ProductSupplierCode.supplier_item_code, ProductSupplierCode.supplier_unit_id,
+                     ProductSupplierCode.conversion_factor)
+            .filter(ProductSupplierCode.product_id.in_(product_ids), ProductSupplierCode.supplier_unit_id.isnot(None)))
+    for product_id, item_code, unit_id, factor in rows:
+        unit = by_id.get(unit_id)
+        factor = Decimal(factor or 1)
+        if unit is None or factor == 1:
+            continue
+        label = f"Mã NCC {item_code}" if item_code else "Một cặp mã NCC"
+        out[product_id].append(f"{label} khai 1 {unit.name} = {factor.normalize():f} đơn vị tồn: {unit.name} có thể là đơn vị mua.")
+    return out
+
+
+def _last_text(purchase: Purchase, viewer: Viewer) -> str:
+    day = purchase.day.strftime("%d/%m/%Y") if purchase.day else ""
+    if purchase.source == "po":
+        if viewer.can_po and purchase.doc_no:
+            return f"{purchase.doc_no} ({day})" if day else purchase.doc_no
+        return f"ngày {day}" if day else "không rõ ngày"
+    label = _SOURCE_LABELS[purchase.source]
+    return f"{label} {day}".strip()
+
+
+def _options(purchases: list[Purchase], by_key: dict[str, Unit]) -> list[dict]:
+    groups: dict[str, dict] = {}
+    for p in purchases:
+        key = normalize_name_key(p.unit)
+        unit = by_key.get(key)
+        group = groups.setdefault(key, {"unit": unit, "name": unit.name if unit else p.unit, "count": 0, "last": None})
+        group["count"] += 1
+        last = group["last"]
+        if last is None or (p.day and (last.day is None or p.day > last.day)):
+            group["last"] = p
+    return sorted(groups.values(), key=lambda g: (-g["count"], -(g["last"].day.toordinal() if g["last"].day else 0)))
+
+
+def build_rows(db: Session, viewer: Viewer, products: list, *, with_purchases: bool = False) -> list[dict]:
+    by_key, by_id = _unit_catalog(db)
+    purchases = _purchases(db, {_code_key(p.code) for p in products})
+    supplier_warnings = _supplier_warnings(db, {p.id for p in products}, by_id)
+    rows = []
+    for product in products:
+        bought = purchases.get(_code_key(product.code), [])
+        groups = _options(bought, by_key)
+        warnings = [f"{g['name']} là đơn vị đóng gói, có thể là đơn vị mua. Kiểm lại Kho đếm theo gì."
+                    for g in groups if g["unit"] is not None and int(g["unit"].category or 0) == int(UnitCategory.PACKAGING)]
+        warnings += supplier_warnings.get(product.id, [])
+        kind = "none" if not groups else "one" if len(groups) == 1 else "many"
+        if kind == "none":
+            reason = NO_PURCHASE
+        elif kind == "one":
+            g = groups[0]
+            reason = f"{g['count']} lần mua đều ghi {g['name']}; gần nhất {_last_text(g['last'], viewer)}"
+        else:
+            reason = " · ".join(f"{g['name']} ({g['count']} lần, gần nhất {_last_text(g['last'], viewer)})" for g in groups)
+        top = groups[0]["unit"] if groups else None
+        row = {
+            "product_id": product.id, "code": product.code, "name": product.name or "",
+            "item_group": (product.item_group or "").strip() or None, "is_active": bool(product.is_active),
+            "unit_text": (product.unit or "").strip() or None, "kind": kind,
+            "options": [{"unit_id": g["unit"].id if g["unit"] else None, "name": g["name"], "count": g["count"],
+                         "last_date": g["last"].day.isoformat() if g["last"].day else None} for g in groups],
+            "suggested_unit_id": top.id if kind == "one" and top is not None and not warnings else None,
+            "reason": reason, "warnings": warnings,
+        }
+        if with_purchases:
+            recent = sorted(bought, key=lambda p: p.day or date.min, reverse=True)[:PURCHASES_SHOWN]
+            names = _supplier_names(db, {p.supplier_code for p in recent}) if viewer.can_supplier else {}
+            row["purchases"] = [{
+                "source": p.source, "doc_no": p.doc_no if viewer.can_po else None,
+                "date": p.day.isoformat() if p.day else None, "unit": p.unit, "qty": float(p.qty),
+                "supplier_name": (p.supplier_name or names.get(p.supplier_code) or p.supplier_code or None)
+                if viewer.can_supplier else None,
+            } for p in recent]
+        rows.append(row)
+    return rows
+
+
+def _supplier_names(db: Session, codes: set[str]) -> dict[str, str]:
+    from app.modules.supplier.model import Supplier
+
+    codes = {c for c in codes if c}
+    if not codes:
+        return {}
+    return dict(db.query(Supplier.code, Supplier.name).filter(Supplier.code.in_(codes)).all())
+
+
+def _matches(row: dict, *, q: str, item_group: str) -> bool:
+    if q:
+        text = q.strip().casefold()
+        if text not in row["code"].casefold() and text not in row["name"].casefold():
+            return False
+    if item_group and (row["item_group"] or "").casefold() != item_group.strip().casefold():
+        return False
+    return True
+
+
+def _kind_match(row: dict, kind: str | None) -> bool:
+    if kind == "packaging":
+        return bool(row["warnings"])
+    return kind is None or row["kind"] == kind
+
+
+def summary_of(rows: list[dict]) -> dict:
+    return {"missing": len(rows), "one": sum(r["kind"] == "one" for r in rows), "many": sum(r["kind"] == "many" for r in rows),
+            "packaging": sum(bool(r["warnings"]) for r in rows), "none": sum(r["kind"] == "none" for r in rows)}
+
+
+def filtered(db: Session, viewer: Viewer, filters: dict) -> tuple[list[dict], dict]:
+    """Dòng theo đủ bộ lọc, và dòng đếm theo bộ lọc trừ `kind` (đầu màn: còn N mã, a một đơn vị...)."""
+    products = _missing_products(db, include_inactive=bool(filters.get("include_inactive")))
+    base = [r for r in build_rows(db, viewer, products)
+            if _matches(r, q=filters.get("q") or "", item_group=filters.get("item_group") or "")]
+    unit_id = filters.get("unit_id")
+    if unit_id:
+        base = [r for r in base if r["options"] and r["options"][0]["unit_id"] == unit_id]
+    rows = [r for r in base if _kind_match(r, filters.get("kind"))]
+    return rows, summary_of(base)
+
+
+def quick_pick(rows: list[dict]) -> dict:
+    ready = [{"product_id": r["product_id"], "unit_id": r["suggested_unit_id"]} for r in rows if r["suggested_unit_id"]]
+    return {"items": ready[:MAX_APPLY], "total": len(ready)}
+
+
+def detail(db: Session, viewer: Viewer, product_id: int) -> dict:
+    products = _missing_products(db, include_inactive=True, ids={product_id})
+    if not products:
+        raise HTTPException(404, "Mã không có hoặc đã có đơn vị tồn")
+    return build_rows(db, viewer, products, with_purchases=True)[0]
+
+
+def apply(db: Session, user_id: int, items: list[tuple[int, int]], viewer: Viewer) -> dict:
+    """Ghi đơn vị cho từng mã trong một savepoint riêng: mã lỗi vào `skipped`, mã khác vẫn ghi. Chỉ ghi khi mã còn trống id."""
+    from app.core.audit import record
+
+    seen: set[int] = set()
+    pairs = [(pid, uid) for pid, uid in items if not (pid in seen or seen.add(pid))]
+    _, by_id = _unit_catalog(db)
+    reasons = {r["product_id"]: r["reason"]
+               for r in build_rows(db, viewer, _missing_products(db, include_inactive=True, ids={p for p, _ in pairs}))}
+    written, skipped = 0, []
+    for product_id, unit_id in pairs:
+        savepoint = db.begin_nested()
+        code = f"#{product_id}"
+        try:
+            product = db.query(Product).filter(Product.id == product_id).with_for_update().first()
+            unit = by_id.get(unit_id)
+            if product is not None:
+                code = product.code
+            if product is None:
+                problem = "Không tìm thấy mã"
+            elif product.stock_unit_id is not None:
+                current = by_id.get(product.stock_unit_id)
+                problem = f"Mã vừa được người khác ghi đơn vị {current.name if current else product.unit}, không ghi đè"
+            elif not product.is_stock_item:
+                problem = "Mã không quản tồn"
+            elif int(product.item_role or 0) == int(ItemRole.FEE_SERVICE):
+                problem = "Mã là phí, dịch vụ: không vào sổ kho"
+            elif unit is None:
+                problem = "Đơn vị không còn trong danh mục"
+            else:
+                problem = None
+                product.stock_unit_id = unit.id
+                product.updated_by = user_id
+                db.flush()
+                why = reasons.get(product_id)
+                record(db, user_id, "product", product.id, "update",
+                       f"Ghi đơn vị tồn {unit.name} từ màn Mã chưa có đơn vị" + (f" ({why})" if why else ""), commit=False)
+            savepoint.commit()
+            if problem:
+                skipped.append({"code": code, "reason": problem})
+            else:
+                written += 1
+        except HTTPException as err:
+            savepoint.rollback()
+            skipped.append({"code": code, "reason": str(err.detail)})
+    db.commit()
+    return {"written": written, "skipped": skipped}
+
+
+def parse_import(db: Session, raw: bytes) -> list[dict]:
+    """Đọc cột *Mã* và *Đơn vị chọn* của tệp Excel thành bảng xem trước. KHÔNG ghi gì."""
+    from openpyxl import load_workbook
+
+    if len(raw) > MAX_IMPORT_BYTES:
+        raise HTTPException(400, "Tệp lớn quá 5 MB")
+    try:
+        sheet = load_workbook(BytesIO(raw), read_only=True, data_only=True).active
+        cells = list(sheet.iter_rows(values_only=True))
+    except Exception:
+        raise HTTPException(400, "Không đọc được tệp: cần tệp Excel .xlsx") from None
+    header_at = code_col = unit_col = None
+    for index, row in enumerate(cells[:20]):
+        labels = [str(v or "").strip().casefold() for v in row]
+        if "mã" in labels and "đơn vị chọn" in labels:
+            header_at, code_col, unit_col = index, labels.index("mã"), labels.index("đơn vị chọn")
+            break
+    if header_at is None:
+        raise HTTPException(400, "Không thấy dòng tiêu đề có cột Mã và cột Đơn vị chọn")
+    body = [(header_at + 2 + offset, row) for offset, row in enumerate(cells[header_at + 1:])]
+    body = [(no, row) for no, row in body if len(row) > code_col and str(row[code_col] or "").strip()]
+    if len(body) > MAX_IMPORT_ROWS:
+        raise HTTPException(400, f"Tệp có quá {MAX_IMPORT_ROWS} dòng, tách tệp")
+    by_key, _ = _unit_catalog(db)
+    products = {_code_key(code): (pid, code, name, unit_id) for pid, code, name, unit_id in
+                db.query(Product.id, Product.code, Product.name, Product.stock_unit_id)}
+    out = []
+    for row_no, row in body:
+        code = str(row[code_col]).strip()
+        unit_text = str(row[unit_col] or "").strip() if len(row) > unit_col else ""
+        hit = products.get(_code_key(code))
+        unit = by_key.get(normalize_name_key(unit_text)) if unit_text else None
+        if hit is None:
+            status = "not_found"
+        elif hit[3] is not None:
+            status = "has_unit"
+        elif not unit_text:
+            status = "empty"
+        elif unit is None:
+            status = "unit_unknown"
+        else:
+            status = "ready"
+        out.append({"row_no": row_no, "code": code, "unit_text": unit_text, "product_id": hit[0] if hit else None,
+                    "name": hit[2] if hit else None, "unit_id": unit.id if unit is not None and hit else None, "status": status})
+    return out
+
+
+def export_rows(rows: list[dict]) -> list[dict]:
+    if len(rows) > MAX_EXPORT_ROWS:
+        raise HTTPException(400, f"Quá {MAX_EXPORT_ROWS} mã, thu hẹp bộ lọc rồi xuất lại")
+    out = []
+    for r in rows:
+        names = [o["name"] for o in r["options"]]
+        chosen = next((o["name"] for o in r["options"] if o["unit_id"] == r["suggested_unit_id"]), "") if r["suggested_unit_id"] else ""
+        out.append({"code": r["code"], "name": r["name"], "item_group": r["item_group"] or "",
+                    "suggested": names[0] if names else "", "others": ", ".join(names[1:]), "reason": r["reason"],
+                    "warnings": " ".join(r["warnings"]), "chosen": chosen})
+    return out

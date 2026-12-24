@@ -231,6 +231,8 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    #  bao-CR-810 màn Mã chưa có đơn vị (`stock/unit_suggest_controller.py`): chỉ mang id mã và id đơn vị (tối đa 500 dòng ở schema).
+    "stock.ApplyIn", "stock.ApplyItem",
     #  bao-CR-810 phần A: lớp TRẢ RA của các màn kho (`stock/warehouse_schema.py`), tên không theo đuôi READ_SUFFIXES; không ghi bảng.
     *(f"stock.{n}" for n in ("DocRef", "ItemKpi", "ItemMove", "ItemPeriod", "ItemProduct", "ItemPurchaseOrder", "LookupKpi",
                              "ProductCols", "SerialRanges", "SiteKpi", "SiteRef", "SubQty", "TotalKpi", "TransitLine")),
