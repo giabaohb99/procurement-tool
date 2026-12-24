@@ -168,9 +168,9 @@ Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 1
 - pic: NSU209
 - tag: Kho
 
-Sửa các lỗi nhỏ của Trợ lý khi lập phiếu kho Nháp mà đợt kiểm trên dev tìm ra. Không nói công ty thì phiếu lấy công ty quản kho thay cho công ty của người hỏi (ví dụ kho Lab Dego của DEGO HOLDING không còn thành phiếu của IDA Global). Người dùng gọi kho bằng tên (ví dụ *Cần Thơ*) thì Trợ lý tìm được trong các kho mình được lập phiếu; nhiều kho trùng tên thì hỏi lại. Thẻ ghi kho con kèm tên kho vật lý và ghi ngày sản xuất, hạn dùng của lô. Khi không soạn được (ví dụ mã chưa có quy cách Thùng), câu báo nói rõ chưa có phiếu nháp nào để Trợ lý không nói nhầm là đã soạn. Câu trả lời về tồn có nhãn *theo dõi lô* bằng lời thường thay cho tên trường kỹ thuật.
+Sửa các lỗi nhỏ của Trợ lý khi lập phiếu kho Nháp mà đợt kiểm trên dev tìm ra. Không nói công ty thì phiếu lấy công ty quản kho thay cho công ty của người hỏi (ví dụ kho Lab Dego của DEGO HOLDING không còn thành phiếu của IDA Global). Người dùng gọi kho bằng tên (ví dụ *Cần Thơ*) thì Trợ lý tìm được trong các kho mình được lập phiếu; nhiều kho trùng tên thì hỏi lại. Thẻ ghi kho con kèm tên kho vật lý và ghi ngày sản xuất, hạn dùng của lô. Khi không soạn được (ví dụ mã chưa có quy cách Thùng), câu báo nói rõ chưa có phiếu nháp nào để Trợ lý không nói nhầm là đã soạn. Câu trả lời về tồn có nhãn *theo dõi lô* bằng lời thường thay cho tên trường kỹ thuật. Danh sách việc chờ duyệt dặn Trợ lý kể đủ số dòng đã nhận (trước đó báo 20 mà chỉ kể 10). Cách chọn công ty khớp màn phiếu kho trên web: kho gắn công ty thì theo kho, kho không gắn công ty thì giữ công ty của người lập.
 
-Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/stock_tool.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `doc/agent-hub/06-cong-mcp.md`.
+Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/stock_tool.py`, `backend/app/modules/assistant/tools/approval_tool.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `doc/agent-hub/06-cong-mcp.md`.
 
 ## KHO-NUT-XAC-NHAN-ERP-2412 | bao-CR-810 kho: nút trên thẻ Trợ lý web báo lỗi 500 khi dịch vụ AI chạy tách
 - status: xong
@@ -180,7 +180,9 @@ Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend
 
 Kiểm Trợ lý Kho trên dev thấy mọi nút ghi trên thẻ (Lập phiếu nháp, Xác nhận vào sổ, Xác nhận duyệt, và cả thẻ sửa, xóa phiếu Thu mua) đều báo lỗi máy chủ. Nguyên nhân: khi dịch vụ AI chạy tách, ERP chuyển tiếp nút xác nhận sang dịch vụ AI, mà dịch vụ AI không có bảng phiếu nên ghi không được. Nay hai nút xác nhận (sửa / lập phiếu và lập bộ tài khoản) do chính ERP xử lý, kiểm lại quyền và ghi trên dữ liệu của ERP như trước khi tách.
 
-Mã nguồn: `backend/app/modules/assistant/controller.py`, `test/backend/test_agent_hub_tach_dich_vu.py`.
+Bài kiểm mới dựng ứng dụng ERP như lúc chạy tách, bấm ba nút qua đường thật và kiểm không có lần chuyển tiếp nào; trên mã cũ cả bốn bài đều đỏ. Prod cũng chạy tách nên các nút xác nhận trên thẻ Trợ lý web prod nhiều khả năng đang hỏng; bản sửa chỉ đổi một chỗ, chép riêng lên main được.
+
+Mã nguồn: `backend/app/modules/assistant/controller.py`, `test/backend/test_agent_hub_tach_dich_vu.py`, `test/backend/test_nut_xac_nhan_che_do_tach_cr810.py`.
 
 ## KHO-HDSD-TRO-LY-AI-2412 | bao-CR-810 kho: bài HDSD hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI; soát plan lên prod
 - status: xong

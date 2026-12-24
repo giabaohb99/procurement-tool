@@ -98,7 +98,9 @@ def _run_my_approval_tasks(ctx: ToolContext, args: dict) -> dict:
         "inbox_url": INBOX_URL,
     }
     if len(rows) > limit:
+        #  Kiểm dev 24/12 D1: model báo *hiển thị 20* mà chỉ kể 10; câu dặn phải nói kể đủ số dòng đã nhận.
         out["note"] = (f"Chỉ liệt kê {limit}/{len(rows)} việc tới hạn sớm nhất — "
+                       f"kể đủ cả {limit} dòng trong items (không tự cắt bớt), "
                        "xem đủ ở màn **Chờ tôi duyệt** (inbox_url).")
     return out
 
