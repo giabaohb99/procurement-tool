@@ -1,11 +1,12 @@
-# Lớp phủ cho bộ docker local khi DB local là BẢN CHÉP DB dev (scripts/local_dev_data.py).
+# Lớp phủ cho bộ docker local đọc BẢN CHÉP DB dev (scripts/local_dev_data.py nạp vào DB riêng procurement_local_devdata).
 # Dữ liệu dev có email, tên người thật: bản local tuyệt đối không được gửi gì ra ngoài.
-# `environment` ở đây đè lên `env_file: .env` (không sửa .env của máy). Celery không bật khi chạy dữ liệu dev;
-# nếu cần bật thì luôn kèm lớp phủ này (xem doc/tai-lieu-ky-thuat/van-hanh/local-co-du-lieu-dev.md).
-# Mã chạy: LOCAL_CODE_DIR (repo chứa script, đang theo erp-v2) thay cho mã của thư mục bộ docker. DB đã lên head của
-# erp-v2; mã cũ hơn thì api không khởi động được (alembic không biết revision mới).
+# Chỉ lớp phủ này trỏ DB bản chép, và chính nó ép tắt mọi đường ra ngoài (`environment` đè lên `env_file: .env`, không
+# dựa vào .env của máy). Chạy compose trần là về DB local thường dego-erp. Celery không bật khi chạy dữ liệu dev; nếu cần
+# bật thì luôn kèm lớp phủ này (xem doc/tai-lieu-ky-thuat/van-hanh/local-co-du-lieu-dev.md).
+# Mã chạy: LOCAL_CODE_DIR (repo chứa script, nên theo erp-v2 mới nhất) thay cho mã của thư mục bộ docker. DB đã lên head
+# của mã đó; mã cũ hơn thì api không khởi động được (alembic không biết revision mới).
 x-no-outbound: &no-outbound
-  DB_NAME: dego-erp
+  DB_NAME: procurement_local_devdata
   # Email: chặn cứng mọi thư, kể cả thư đặt lại mật khẩu.
   EMAIL_HARD_OFF: "true"
   EMAIL_ENABLED: "false"
