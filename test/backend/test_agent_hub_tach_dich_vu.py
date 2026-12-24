@@ -428,3 +428,12 @@ def test_dung_lai_phieu_nhap_di_qua_cong_b(db, seed, gateway):
     with pytest.raises(DraftError) as e:
         erp.update_doc_draft(db, u, "purchase", 999999, {"lines": [{"product_name": "x", "qty": 1}]}, "append")
     assert "không còn" in str(e.value) and ("POST", "/api/agent-gw/draft/reuse") in gateway
+
+
+def test_nut_xac_nhan_tren_the_tro_ly_chay_o_erp_khi_tach():
+    """Lỗi dev 24/12/2026 (Agent 4 kiểm Trợ lý Kho): ERP đã tách chuyển `/confirm-update` sang dịch vụ AI, ở đó
+    `confirm_update` chạy trên DB `agent_hub` (không có bảng phiếu, nhân sự, sổ thay đổi) nên mọi nút ghi trên thẻ trả 500.
+    Hai nút xác nhận phải ở lại ERP: mã ký Fernet suy từ JWT_SECRET chung hai bên, ERP tự kiểm lại và ghi trên DB của nó."""
+    from app.modules.assistant.controller import ERP_LOCAL_PATHS
+
+    assert {"/api/assistant/confirm-update", "/api/assistant/confirm-account-setup"} <= ERP_LOCAL_PATHS

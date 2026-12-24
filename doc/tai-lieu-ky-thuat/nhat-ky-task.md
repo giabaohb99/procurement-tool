@@ -162,6 +162,16 @@ Bài HDSD *Số seri* giữ (ghi lúc nhận, chọn lúc xuất), mục tra ser
 Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-serials-redirect.tsx`, `components/left-serial-notice.tsx`, `utils/serial-match.ts`, `routes.tsx`, `pages/stock-serial-scan.test.tsx` (xóa `pages/stock-serial-list-page.tsx` và bài kiểm); `backend/app/modules/assistant/tools/stock_tool.py`, `backend/app/modules/ai_skill/seed_handbook/95-kho.md`, `test/backend/test_cong_cu_ai_kho_doc_cr810.py`; `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `01-yeu-cau-chuc-nang.md`.
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 103 tệp, 1471 bài đạt; pytest công cụ AI đọc Kho 23 bài đạt; seed kiểm liên kết, ảnh, thẻ HTML đạt (20 bài); kiem_tai_lieu 0 MỚI.
 
+## KHO-NUT-XAC-NHAN-ERP-2412 | bao-CR-810 kho: nút trên thẻ Trợ lý web báo lỗi 500 khi dịch vụ AI chạy tách
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Kiểm Trợ lý Kho trên dev thấy mọi nút ghi trên thẻ (Lập phiếu nháp, Xác nhận vào sổ, Xác nhận duyệt, và cả thẻ sửa, xóa phiếu Thu mua) đều báo lỗi máy chủ. Nguyên nhân: khi dịch vụ AI chạy tách, ERP chuyển tiếp nút xác nhận sang dịch vụ AI, mà dịch vụ AI không có bảng phiếu nên ghi không được. Nay hai nút xác nhận (sửa / lập phiếu và lập bộ tài khoản) do chính ERP xử lý, kiểm lại quyền và ghi trên dữ liệu của ERP như trước khi tách.
+
+Mã nguồn: `backend/app/modules/assistant/controller.py`, `test/backend/test_agent_hub_tach_dich_vu.py`.
+
 ## KHO-HDSD-TRO-LY-AI-2412 | bao-CR-810 kho: bài HDSD hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI; soát plan lên prod
 - status: xong
 - date: 2026-12-24

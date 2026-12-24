@@ -334,8 +334,11 @@ def rag_reindex(mode: str = "all", user=Depends(require("help_article", "write")
 
 #  ai-CR-119: ERP đã tách (`AGENT_MODE=erp`) chỉ giữ lại các đường đụng KHO TỆP và Trung tâm HDSD của chính nó; phần còn
 #  lại chuyển tiếp sang dịch vụ AI (`agent_gateway/proxy.py`). Lọc theo đường dẫn để không chép mã.
+#  bao-CR-810 (lỗi dev 24/12/2026): hai nút xác nhận trên thẻ cũng ở lại ERP. Chuyển sang dịch vụ AI thì `confirm_update`
+#  chạy trên DB `agent_hub` (không có bảng phiếu, nhân sự, sổ thay đổi) và trả 500. Mã ký Fernet suy từ JWT_SECRET chung.
 ERP_LOCAL_PATHS = {"/api/assistant/uploads", "/api/assistant/uploads/{file_id}", "/api/assistant/files/{file_id}/download",
                    "/api/assistant/files/dl/{token}",
-                   "/api/assistant/rag/index-status", "/api/assistant/rag/reindex"}
+                   "/api/assistant/rag/index-status", "/api/assistant/rag/reindex",
+                   "/api/assistant/confirm-update", "/api/assistant/confirm-account-setup"}
 erp_local_router = APIRouter(tags=["assistant"])
 erp_local_router.routes.extend(r for r in router.routes if getattr(r, "path", "") in ERP_LOCAL_PATHS)
