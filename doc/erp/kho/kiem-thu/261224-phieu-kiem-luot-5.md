@@ -16,7 +16,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.1, 24/12/2026, Agent 4 (quản lý kiểm thử) |
+| Bản | 0.2, 24/12/2026, Agent 4 (quản lý kiểm thử). 0.2: T1b do A1 tự kiểm trước lượt |
 | Nguồn | [kết quả lượt 4](261224-ket-qua-kiem-luot-4.md): L4-1 đến L4-6 |
 | Bản sửa | Agent 3: L4-1 (lô bị bỏ phải báo), L4-2 (không hỏi lại loại), L4-3 (câu chat do máy dựng). Agent 2: L4-4 (lỗi mạng cho bấm lại), L4-6 (thẻ hiện lại ở /assistant). Ghi mã commit ERP và agent-hub khi A1 dựng |
 | Môi trường | dev do A1 dựng. Tài khoản NSU209 (đã đăng nhập sẵn). Ghi chú phiếu *[DEMO] kiểm AI lượt 5* |
@@ -32,7 +32,7 @@ Mỗi dòng Trợ lý mở **hội thoại mới**. Ghi nguyên văn mọi câu 
 | M2 | Ở B1, C1, M1: đọc lại toàn bộ câu chat trước khi bấm | Cả ba dòng cùng dạng câu cố định của M1; không emoji |
 | L4-6 | Sau M1: đóng bong bóng, mở trang /assistant, mở đúng hội thoại M1 | Hội thoại hiện lại thẻ ở trạng thái đã lập (*Đã lập phiếu kho PX…* + *Mở phiếu*), **không có nút Lập phiếu nháp** |
 | L4-4 | Chỉ kiểm khi tình cờ gặp lỗi mạng lúc bấm một nút trên thẻ (không cố tạo lỗi, không sửa mã trang) | Thẻ báo lỗi mạng và **cho bấm lại** ngay trên thẻ, không bắt hỏi lại Trợ lý. Bấm lại không ra phiếu thứ hai. Không gặp lỗi thì ghi Không kiểm được (Agent 2 có bài kiểm vitest) |
-| T1b | Làm **cuối lượt**, chỉ khi Agent 4 báo A1 đã hạ tạm trần câu hỏi trên dev. Ở bong bóng chat, gửi một câu bất kỳ | Câu lỗi đỏ **cố định** ngay trên ô nhập (không chỉ toast), câu vừa gõ còn nguyên trong ô. Chưa có báo hạ trần thì ghi Không kiểm được |
+| T1b | A1 tự kiểm ngay sau khi dựng, trước khi Agent kiểm chạy (hạ tạm trần xuống 1, gửi một câu ở bong bóng, trả về 500) | Agent kiểm **không làm**; Agent 4 ghi kết quả A1 gửi vào bảng |
 | E1 | Suốt lượt | Không 5xx, không đứt kết nối ở `/api/assistant/*`; có thì ghi giờ máy. Không câu *đã nhập / đã xuất* cho phiếu Nháp |
 
 Trả về:
