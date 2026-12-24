@@ -32,3 +32,22 @@ describe('DatePicker re-clicking the selected day', () => {
     expect(onChange).toHaveBeenCalledWith('2026-10-20')
   })
 })
+
+describe('DatePicker yearDropdown (Kho N20)', () => {
+  it('jumps years from the year select, then picks a day in that year', () => {
+    const onChange = vi.fn()
+    render(<DatePicker yearDropdown value="2026-10-15" onChange={onChange} />)
+    fireEvent.click(screen.getByRole('button', { name: /15\/10\/2026/ }))
+    const selects = screen.getAllByRole('combobox')
+    expect(selects).toHaveLength(2)
+    fireEvent.change(selects[1], { target: { value: '2029' } })
+    fireEvent.click(screen.getByRole('button', { name: /\b20\b.*2029|2029.*\b20\b/ }))
+    expect(onChange).toHaveBeenCalledWith('2029-10-20')
+  })
+
+  it('keeps the plain month caption without the prop', () => {
+    render(<DatePicker value="2026-10-15" onChange={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /15\/10\/2026/ }))
+    expect(screen.queryAllByRole('combobox')).toHaveLength(0)
+  })
+})

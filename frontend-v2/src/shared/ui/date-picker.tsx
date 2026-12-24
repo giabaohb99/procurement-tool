@@ -30,7 +30,14 @@ interface DatePickerProps {
    * chữ không nhảy được vào ô.
    */
   id?: string
+  /**
+   * Tiêu đề lịch là hai ô chọn tháng và năm thay cho chữ tháng, để nhảy năm một lần bấm (ngày sản xuất, hạn dùng cách vài năm;
+   * rà Kho N20). Năm chọn được: từ 30 năm trước tới 30 năm sau.
+   */
+  yearDropdown?: boolean
 }
+
+const YEAR_SPAN = 30
 
 /**
  * Ô chọn ngày: nút bấm + lịch trong popover.
@@ -52,6 +59,7 @@ export function DatePicker({
   className,
   clearable = true,
   id,
+  yearDropdown = false,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false)
   // `new Date('2026-08-11')` bị hiểu là giờ UTC nên ở múi giờ VN sẽ lệch về
@@ -107,6 +115,13 @@ export function DatePicker({
           autoFocus
           selected={selected}
           defaultMonth={selected}
+          {...(yearDropdown
+            ? {
+                captionLayout: 'dropdown' as const,
+                startMonth: new Date(new Date().getFullYear() - YEAR_SPAN, 0),
+                endMonth: new Date(new Date().getFullYear() + YEAR_SPAN, 11),
+              }
+            : {})}
           onSelect={(date) => {
             //  Bấm lại đúng ngày đang chọn thì lịch "bỏ chọn" (`date` rỗng). Ô có nút ✕ thì
             //  xóa ngày là việc của nút ✕ — bấm trùng ngày chỉ đóng lịch, không xóa: ô ngày

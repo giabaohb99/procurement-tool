@@ -214,13 +214,13 @@ export function StockLotPicker({
                 <Label htmlFor={`${ids}-mfg`} className="text-xs">
                   Ngày sản xuất
                 </Label>
-                <DatePicker id={`${ids}-mfg`} size="sm" value={mfgDate} onChange={setMfgDate} clearable />
+                <DatePicker id={`${ids}-mfg`} size="sm" value={mfgDate} onChange={setMfgDate} clearable yearDropdown />
               </div>
               <div className="space-y-1">
                 <Label htmlFor={`${ids}-exp`} className="text-xs">
                   Hạn dùng
                 </Label>
-                <DatePicker id={`${ids}-exp`} size="sm" value={expDate} onChange={setExpDate} clearable />
+                <DatePicker id={`${ids}-exp`} size="sm" value={expDate} onChange={setExpDate} clearable yearDropdown />
               </div>
             </div>
             <p className="text-xs text-muted-foreground">Để trống hạn dùng thì máy tính từ ngày sản xuất và số ngày hạn dùng của mã.</p>

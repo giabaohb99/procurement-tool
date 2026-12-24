@@ -162,14 +162,14 @@ function LotForm({ lot, onClose }: { lot: StockLot; onClose: () => void }) {
         </Field>
         <Field id={`${ids}-mfg`} label="Ngày sản xuất">
           {editable ? (
-            <DatePicker id={`${ids}-mfg`} value={form.mfg_date} onChange={(mfg_date) => set({ mfg_date })} clearable />
+            <DatePicker id={`${ids}-mfg`} value={form.mfg_date} onChange={(mfg_date) => set({ mfg_date })} clearable yearDropdown />
           ) : (
             <ReadOnlyValue>{formatDate(lot.mfg_date)}</ReadOnlyValue>
           )}
         </Field>
         <Field id={`${ids}-exp`} label="Hạn dùng">
           {editable ? (
-            <DatePicker id={`${ids}-exp`} value={form.exp_date} onChange={(exp_date) => set({ exp_date })} clearable />
+            <DatePicker id={`${ids}-exp`} value={form.exp_date} onChange={(exp_date) => set({ exp_date })} clearable yearDropdown />
           ) : (
             <ReadOnlyValue>{formatDate(lot.exp_date)}</ReadOnlyValue>
           )}
