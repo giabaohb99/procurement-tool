@@ -1108,14 +1108,14 @@ TREE["children"].extend([
 <li><em>kiểm kê kho NM1, mã HH00005 đếm được 18</em> (máy tự tính số chênh so với sổ)</li>
 <li><em>nhập khác 50 chai HH00005 vào kho NM1, lô L2412, hạn 31/12/2027</em></li>
 </ul>
-<p>Thiếu kho, loại nhập xuất hay mã hàng thì Trợ lý <strong>hỏi lại</strong> kèm danh sách để chọn, không tự chọn thay bạn. Hàng nhà cung cấp giao theo đơn mua hàng thì nhận ở màn nhận hàng, không dùng phiếu nhập khác.</p>
+<p>Phiếu nhập, phiếu xuất mà bạn không nói loại cụ thể thì Trợ lý lấy loại chung <em>Nhập khác</em> / <em>Xuất khác</em> và ghi trên thẻ. Công ty của phiếu lấy theo kho; kho chưa gắn công ty thì phiếu xuất, chuyển, kiểm kê lấy công ty đang có tồn mã đó ở kho, còn phiếu nhập thì Trợ lý luôn hỏi. Còn thiếu thông tin (kho, công ty, mã hàng...) thì Trợ lý trả lời <em>Chưa lập được đề xuất, chưa có phiếu nào</em>, nêu điều cần bổ sung, kèm dòng <em>Đã ghi nhận</em> liệt kê những gì bạn đã nói: chỉ cần trả lời phần còn thiếu. Hàng nhà cung cấp giao theo đơn mua hàng thì nhận ở màn nhận hàng, không dùng phiếu nhập khác.</p>
 <p>Trợ lý hiện thẻ <strong>Lập phiếu nháp</strong> gồm:</p>
 <ul>
 <li>Tóm tắt: loại phiếu, công ty, kho, loại nhập xuất, ngày, từng dòng hàng.</li>
 <li><strong>Cảnh báo của phiếu</strong> (chữ màu cảnh báo), ví dụ mã đã ngừng kinh doanh, lô đã hết hạn. Cảnh báo không chặn nút, nhưng bạn nên đọc.</li>
-<li>Dòng chữ nhỏ ghi điều máy tự hiểu, ví dụ <em>Ngày phiếu: hôm nay</em>, công ty lấy theo công ty của bạn, hay <em>người lập không tự xác nhận được phiếu này</em>.</li>
+<li>Dòng chữ nhỏ ghi điều máy tự hiểu, ví dụ <em>Ngày phiếu: hôm nay</em>, công ty lấy theo công ty đang có tồn ở kho, hay <em>người lập không tự xác nhận được phiếu này</em>.</li>
 </ul>
-<p>Thẻ ghi rõ <em>Phiếu chưa được lập</em>. Bấm <strong>Lập phiếu nháp</strong> thì hệ thống tạo phiếu ở trạng thái <strong>Nháp</strong>, tồn chưa đổi, thẻ hiện <em>Đã lập phiếu kho … ở trạng thái Nháp, tồn chưa đổi</em> và link <strong>Mở phiếu</strong>. Bấm <strong>Bỏ qua</strong> nếu không lập.</p>
+<p>Khi có thẻ, Trợ lý chỉ nói <em>Đây là đề xuất phiếu …, CHƯA có phiếu nào</em> và nhắc bấm nút. Thẻ ghi rõ <em>Phiếu chưa được lập</em>. Bấm <strong>Lập phiếu nháp</strong> thì hệ thống tạo phiếu ở trạng thái <strong>Nháp</strong>, tồn chưa đổi, thẻ hiện <em>Đã lập phiếu kho … ở trạng thái Nháp, tồn chưa đổi</em> và link <strong>Mở phiếu</strong>. Bấm <strong>Bỏ qua</strong> nếu không lập.</p>
 {figure("tro-ly-the-lap-phieu.webp", "Thẻ Lập phiếu nháp của một phiếu nhập khác: tóm tắt, cảnh báo máy bỏ số lô vì mã không theo dõi lô, dòng Ngày phiếu: hôm nay. Phiếu chưa được lập")}
 <p><strong>Lưu ý:</strong></p>
 <ul>
