@@ -1084,7 +1084,7 @@ Trợ lý soạn được bốn loại phiếu: **nhập khác**, **xuất**, **
 - *kiểm kê kho NM1, mã HH00005 đếm được 18* (máy tự tính số chênh so với sổ)
 - *nhập khác 50 chai HH00005 vào kho NM1, lô L2412, hạn 31/12/2027*
 
-Phiếu nhập, phiếu xuất mà bạn không nói loại cụ thể thì Trợ lý lấy loại chung *Nhập khác* / *Xuất khác* và ghi trên thẻ. Công ty của phiếu lấy theo kho; kho chưa gắn công ty thì phiếu xuất, chuyển, kiểm kê lấy công ty đang có tồn mã đó ở kho, còn phiếu nhập thì Trợ lý luôn hỏi. Còn thiếu thông tin (kho, công ty, mã hàng...) thì Trợ lý trả lời *Chưa lập được đề xuất, chưa có phiếu nào*, nêu điều cần bổ sung, kèm dòng *Đã ghi nhận* liệt kê những gì bạn đã nói: chỉ cần trả lời phần còn thiếu. Hàng nhà cung cấp giao theo đơn mua hàng thì nhận ở màn nhận hàng, không dùng phiếu nhập khác.
+Phiếu nhập, phiếu xuất mà bạn không nói loại cụ thể thì Trợ lý lấy loại chung *Nhập khác* / *Xuất khác* và ghi trên thẻ. Công ty của phiếu lấy theo kho; kho chưa gắn công ty thì phiếu xuất, chuyển, kiểm kê lấy công ty đang có tồn mã đó ở kho, còn phiếu nhập thì Trợ lý luôn hỏi. Phiếu xuất, chuyển, kiểm kê mà bạn nói một công ty không có tồn mã đó ở kho thì Trợ lý lấy công ty đang có tồn và ghi rõ trên thẻ, ví dụ *Công ty: lấy công ty đang có tồn ở kho Dego Cần Thơ (DEGO); bạn nói IDA nhưng công ty đó không có tồn mã này ở kho.* Dòng Công ty trên thẻ luôn ghi nguồn: *(người dùng nói)*, *(công ty quản kho)* hoặc *(lấy theo tồn ở kho)*. Còn thiếu thông tin (kho, công ty, mã hàng...) thì Trợ lý trả lời *Chưa lập được đề xuất, chưa có phiếu nào*, nêu điều cần bổ sung, kèm dòng *Đã ghi nhận* liệt kê những gì bạn đã nói: chỉ cần trả lời phần còn thiếu. Hàng nhà cung cấp giao theo đơn mua hàng thì nhận ở màn nhận hàng, không dùng phiếu nhập khác.
 
 Trợ lý hiện thẻ **Lập phiếu nháp** gồm:
 
@@ -1092,7 +1092,7 @@ Trợ lý hiện thẻ **Lập phiếu nháp** gồm:
 - **Cảnh báo của phiếu** (chữ màu cảnh báo), ví dụ mã đã ngừng kinh doanh, lô đã hết hạn. Cảnh báo không chặn nút, nhưng bạn nên đọc.
 - Dòng chữ nhỏ ghi điều máy tự hiểu, ví dụ *Ngày phiếu: hôm nay*, công ty lấy theo công ty đang có tồn ở kho, hay *người lập không tự xác nhận được phiếu này*.
 
-Khi có thẻ, Trợ lý chỉ nói *Đây là đề xuất phiếu …, CHƯA có phiếu nào* và nhắc bấm nút. Thẻ ghi rõ *Phiếu chưa được lập*. Bấm **Lập phiếu nháp** thì hệ thống tạo phiếu ở trạng thái **Nháp**, tồn chưa đổi, thẻ hiện *Đã lập phiếu kho … ở trạng thái Nháp, tồn chưa đổi* và link **Mở phiếu**. Bấm **Bỏ qua** nếu không lập.
+Khi có thẻ, Trợ lý chỉ nói *Đây là đề xuất phiếu …, CHƯA có phiếu nào* và nhắc bấm nút. Thẻ ghi rõ *Phiếu chưa được lập*. Bấm **Lập phiếu nháp** thì hệ thống tạo phiếu ở trạng thái **Nháp**, tồn chưa đổi, thẻ thu lại thành một thanh có dấu tích, dòng *Đã lập phiếu kho … ở trạng thái Nháp, tồn chưa đổi* và nút **Mở phiếu**. Bấm **Bỏ qua** nếu không lập.
 
 ![Thẻ Lập phiếu nháp của một phiếu nhập khác: tóm tắt, cảnh báo máy bỏ số lô vì mã không theo dõi lô, dòng Ngày phiếu: hôm nay. Phiếu chưa được lập](../du-lieu/261224-tro-ly-kho/tro-ly-the-lap-phieu.png)
 
