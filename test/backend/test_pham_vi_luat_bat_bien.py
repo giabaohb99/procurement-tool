@@ -263,6 +263,9 @@ BB4_CONTROLLER_MIEN_TRU = {
     "stock/po_lines_controller.py": "bao-CR-810: ô chọn *Theo ĐMH* lọc theo công ty của phiếu bằng "
                                     "`scope_guard.is_company_in_scope` (dựng từ `scope_condition` của `stock_doc`, hành "
                                     "động create); ngoài phạm vi thì danh sách rỗng, tạo *Lần nhận mới* 404.",
+    "stock/unit_suggest_controller.py": "bao-CR-810 màn Mã chưa có đơn vị: danh mục mã (`product`) không có phạm vi dòng; "
+                                       "xem cần `product.write` hoặc `stock.read`, ghi cần `product.write`. Số ĐMH chỉ hiện khi "
+                                       "`user_has_permission(purchase_order, read)`, tên NCC khi `supplier.read` (`unit_suggest.viewer_of`).",
     "stock/serial_controller.py": "bao-CR-810 seri: `POST /serials/parse` chỉ tách chữ gửi lên, không trả bản ghi nào; trạng thái "
                                   "seri trả theo mã hàng, còn chỗ đứng (kho) chỉ điền khi người gọi có `stock.read` và dòng sổ "
                                   "seri qua `scope_condition(StockSerial, \"stock\", ...)` ở `serial_service._ledger_rows`. Hai đường tra "
