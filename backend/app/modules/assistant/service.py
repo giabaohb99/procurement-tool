@@ -294,6 +294,24 @@ def _extra_system(tool_on: bool, caller: str | None, profile: str | None = None,
     return "\n\n".join(parts) if parts else None
 
 
+STOCK_DRAFT_TOOL = "draft_stock_doc"
+
+
+def _stock_draft_text(last: dict | None, text: str) -> str:
+    """Câu trả lời của Trợ lý web sau lượt gọi `draft_stock_doc` CUỐI: có thẻ thì câu cố định (chưa có phiếu, bấm nút); công cụ
+    báo thiếu thì giữ câu hỏi lại của model và nối điều máy đã ghi nhận để lượt sau không rơi số lô, ghi chú (L4-1)."""
+    if not isinstance(last, dict):
+        return text
+    proposal = last.get("proposal")
+    if isinstance(proposal, dict):
+        title = str(proposal.get("title") or "phiếu kho").lower()
+        return (f"Đề xuất {title} ở thẻ bên dưới. Bạn xem lại công ty, kho, từng dòng và cảnh báo rồi bấm Lập phiếu nháp để tạo "
+                "phiếu. Chưa bấm thì chưa có phiếu nào.")
+    if last.get("error") and last.get("understood"):
+        return f"{(text or '').rstrip()}\n\nĐã ghi nhận: {last['understood']}."
+    return text
+
+
 def _with_user_text(name: str, args: dict, message, history) -> dict:
     """Tool soạn nháp nhận thêm lời người dùng (tham số ẩn) để biết ô nào người dùng THẬT SỰ đã nói — xem
     `tools/confirm_fields.py`. Model không thấy, không điền được tham số này."""
@@ -408,6 +426,19 @@ def ask(
 
         stop_when = (lambda name, result: bool(draft_create.kind_of(name)) and isinstance(result, dict)
                      and isinstance(result.get("draft"), dict))
+    stock_draft: dict = {}
+    if not stop_on_draft:
+        #  Kiểm dev lượt 3, 4 (K1a, B1, R2): Trợ lý web nói *đã soạn xong / đã lập* khi mới có thẻ đề xuất phiếu kho. Lời dặn
+        #  không đủ, nên có thẻ là DỪNG và máy viết câu cố định (`_stock_draft_text`).
+        stop_when = (lambda name, result: name == STOCK_DRAFT_TOOL and isinstance(result, dict)
+                     and isinstance(result.get("proposal"), dict))
+
+    def run_tool(name, args):
+        out = erp.run_tool(db, user, name, _with_user_text(name, args, message, history))
+        if name == STOCK_DRAFT_TOOL and isinstance(out, dict):
+            stock_draft["last"] = out
+        return out
+
     if tool_on:
         tool_defs = all_defs if routed is None else [d for d in all_defs if d.name in routed]
         offered = len(tool_defs)       # ai-CR-160 (16.1): đo số khai báo công cụ gửi kèm mỗi câu
@@ -423,7 +454,7 @@ def ask(
         result = prov.run_tools(
             msgs,
             tools=tool_defs,
-            execute=lambda name, args: erp.run_tool(db, user, name, _with_user_text(name, args, message, history)),
+            execute=run_tool,
             stop_when=stop_when,
             **common,
         )
@@ -434,7 +465,7 @@ def ask(
             result = prov.run_tools(
                 msgs,
                 tools=all_defs,
-                execute=lambda name, args: erp.run_tool(db, user, name, _with_user_text(name, args, message, history)),
+                execute=run_tool,
                 stop_when=stop_when,
                 **{**common, "system": build_system(extra=_extra_system(tool_on, system, profile, terms,
                                                                         handbook=handbook))},
@@ -448,8 +479,9 @@ def ask(
 
         groups.record_answers(db, user, message, result.tool_calls, result.text)
 
+    text = _stock_draft_text(stock_draft.get("last"), result.text) if not stop_on_draft else result.text
     return {
-        "text": result.text,
+        "text": text,
         "provider": result.provider,
         "model": result.model,
         "kind": kind,

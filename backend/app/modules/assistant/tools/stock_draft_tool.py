@@ -268,11 +268,20 @@ def _check_warehouse(db, user, company_id: int, warehouse, code: str, what: str)
         raise _not_found(what, code)
 
 
-def _reason(db, doc_type: int, raw: str) -> object:
+#  Kiểm dev lượt 4 L4-2: người dùng nói *lập phiếu nhập khác* mà model vẫn hỏi loại nhập xuất cụ thể. Phiếu nhập / xuất không
+#  nói loại thì máy lấy loại chung, ghi vào điều máy hiểu (thẻ có dòng Loại nhập xuất, người dùng còn phải bấm).
+DEFAULT_REASON_CODES = {1: "NHAP_KHAC", 2: "XUAT_KHAC"}
+
+
+def _reason(db, doc_type: int, raw: str, assumptions: list[str] | None = None) -> object:
     from app.modules.stock.model import StockReason
 
     active = db.query(StockReason).filter(StockReason.doc_type == doc_type, StockReason.is_active.is_(True))
     found = _reasons_matching(db, doc_type, raw) if raw else []
+    if not raw and doc_type in DEFAULT_REASON_CODES:
+        found = active.filter(StockReason.code == DEFAULT_REASON_CODES[doc_type]).all()
+        if len(found) == 1 and assumptions is not None:
+            assumptions.append(f"Loại nhập xuất: {found[0].name} (người dùng chưa nói loại cụ thể).")
     if len(found) == 1:
         return found[0]
     names = [r.name for r in active.order_by(StockReason.sort_order, StockReason.id).limit(30).all()]
@@ -577,7 +586,7 @@ def build(ctx: ToolContext, draft: dict) -> dict:
 
         if not scope_guard.is_warehouse_allowed(db, ctx.user, company_id, target.id, "create"):
             warnings.append(f"Kho đến {target.code} nằm ngoài kho bạn được giao; kho đến sẽ phải bấm nhận hàng.")
-    reason = _reason(db, doc_type, draft.get("reason") or "")
+    reason = _reason(db, doc_type, draft.get("reason") or "", assumptions)
     partner_id = _partner(ctx, draft.get("partner_code") or "")
     doc_date = _day(draft.get("doc_date"), "Ngày phiếu")
     body = {"doc_type": doc_type, "company_id": company_id, "warehouse_id": warehouse.id, "reason_id": reason.id,
@@ -658,6 +667,15 @@ def draft_summary(draft: dict) -> list[str]:
     return out
 
 
+def understood(draft: dict) -> str:
+    """Kiểm dev lượt 4 L4-1: hỏi lại công ty xong, lượt gọi thứ hai model bỏ mất số lô. Lịch sử chat chỉ giữ chữ, nên máy nối câu
+    này vào câu hỏi lại (`assistant.service`) để lượt sau model đọc lại đủ kho, dòng hàng, lô, ghi chú."""
+    parts = [ln for ln in draft_summary(draft) if not ln.endswith(": ") and "(chưa chọn)" not in ln]
+    if draft.get("note"):
+        parts.append(f"Ghi chú: {draft['note']}")
+    return "; ".join(parts)[:600]
+
+
 # ── Công cụ ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def _run_draft(ctx: ToolContext, args: dict) -> dict:
@@ -672,7 +690,8 @@ def _run_draft(ctx: ToolContext, args: dict) -> dict:
         _log.info("draft_stock_doc từ chối: kind=%s kho=%r lỗi=%s", draft.get("kind"), draft.get("warehouse_code"),
                   str(error)[:120])
         #  Kiểm dev 24/12 B5b: model nói *đã soạn nháp* dù công cụ báo lỗi; câu lỗi phải nói rõ là chưa có bản nháp nào.
-        return {"error": f"CHƯA soạn được phiếu nháp, không có thẻ nào. Báo người dùng lý do: {error}"}
+        return {"error": f"CHƯA soạn được phiếu nháp, không có thẻ nào. Báo người dùng lý do: {error}",
+                "understood": understood(draft)}
     lines = summary_lines(built)
     token = _fernet().encrypt(json.dumps({"u": ctx.user.id, "a": "stock_draft", "d": draft}, ensure_ascii=False).encode()).decode()
     return {
@@ -836,7 +855,9 @@ DRAFT_STOCK_DOC_SPEC = ToolSpec(
                                                             "chưa biết mã thì gửi đúng tên kho người dùng nói, không cắt bớt."},
         "to_warehouse_code": {"type": "string", "description": "Bắt buộc với transfer: mã kho đến."},
         "reason": {"type": "string", "description": "Mã hoặc tên loại nhập xuất. Người dùng nói nhập khác, xuất khác, xuất hủy, "
-                                                    "xuất mẫu thử... là đã nói loại: gửi đúng chữ đó, đừng hỏi lại."},
+                                                    "xuất mẫu thử... là đã nói loại: gửi đúng chữ đó, đừng hỏi lại. Phiếu nhập / "
+                                                    "xuất mà người dùng không nói loại cụ thể thì để trống (máy lấy Nhập khác / "
+                                                    "Xuất khác), KHÔNG hỏi."},
         "partner_code": {"type": "string", "description": "Mã nhà cung cấp / đối tác (tùy chọn)."},
         "doc_date": {"type": "string", "description": "Ngày phiếu YYYY-MM-DD; trống là hôm nay."},
         "note": {"type": "string", "description": "Ghi chú phiếu: chép NGUYÊN lời người dùng, không tự viết lại."},

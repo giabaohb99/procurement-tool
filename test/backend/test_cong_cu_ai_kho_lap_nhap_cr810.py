@@ -97,8 +97,37 @@ def test_kho_ngoai_pham_vi_va_kho_khong_co_cung_mot_cau(env, world):  # noqa: F8
 
 
 def test_thieu_loai_nhap_xuat_thi_hoi_lai_kem_danh_sach(env, world):  # noqa: F811
+    out = _draft(env, world["boss"], kind="adjustment", reason="", lines=[{"product_code": env.chai.code, "counted_qty": 1}])
+    assert "Chưa rõ loại nhập xuất" in out["error"] and "Điều chỉnh theo kiểm kê" in out["error"], out
+
+
+def test_phieu_nhap_xuat_khong_noi_loai_thi_lay_loai_chung_khong_hoi(env, world):  # noqa: F811
+    """Kiểm dev lượt 4 L4-2: người dùng nói *lập phiếu nhập khác* mà model hỏi loại nhập xuất cụ thể. Phiếu nhập / xuất không nói
+    loại thì máy lấy Nhập khác / Xuất khác, ghi vào điều máy hiểu."""
     out = _draft(env, world["maker"], reason="")
-    assert "Chưa rõ loại nhập xuất" in out["error"] and "Xuất khác" in out["error"]
+    assert "Loại nhập xuất: Xuất khác" in out["summary_lines"], out
+    assert "Loại nhập xuất: Xuất khác (người dùng chưa nói loại cụ thể)." in out["assumptions"]
+    rec = _draft(env, world["boss"], kind="receipt_other", reason="",
+                 lines=[{"product_code": env.chai.code, "qty": 1, "brand_code": env.ida.code}])
+    assert "Loại nhập xuất: Nhập khác" in rec["summary_lines"], rec
+
+
+def test_loi_soan_kem_dieu_da_ghi_nhan_va_tro_ly_web_noi_cau_co_dinh(env, world):  # noqa: F811
+    """Kiểm dev lượt 4 L4-1, L4-3: hỏi lại công ty xong model bỏ mất số lô; có thẻ rồi model vẫn nói *đã soạn xong*. Lỗi soạn kèm
+    điều máy đã ghi nhận (kho, dòng, lô, ghi chú) để nối vào câu hỏi lại; có thẻ thì Trợ lý web trả câu cố định."""
+    from app.modules.assistant.service import _stock_draft_text
+
+    _no_company(env, "NM1")
+    bad = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác", note="hàng mẫu",
+                 lines=[{"product_code": env.chai.code, "qty": 1, "lot_no": "DEMO-AI03"}])
+    assert "chưa gắn công ty" in bad["error"] and "lô DEMO-AI03" in bad["understood"], bad
+    assert "Ghi chú: hàng mẫu" in bad["understood"] and "NM1" in bad["understood"]
+    asked = _stock_draft_text(bad, "Phiếu này của công ty nào?")
+    assert asked.startswith("Phiếu này của công ty nào?") and "Đã ghi nhận: " in asked and "DEMO-AI03" in asked
+    good = _draft(env, world["maker"], lines=[{"product_code": env.chai.code, "qty": 1}])
+    text = _stock_draft_text(good, "Tôi đã soạn xong phiếu.")
+    assert "đã soạn xong" not in text and "Lập phiếu nháp" in text and "Chưa bấm thì chưa có phiếu nào" in text, text
+    assert _stock_draft_text(None, "chào") == "chào"
 
 
 def test_dieu_chinh_kiem_ke_qua_cong_mcp_ghi_ro_nguoi_lap_khong_tu_xac_nhan(env, world):  # noqa: F811
@@ -250,7 +279,8 @@ def test_loai_nhap_xuat_theo_loi_nguoi_dung_va_cau_dan_chua_co_phieu(env, world)
                  lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code}])
     assert "Loại nhập xuất: Nhập khác" in out["summary_lines"] and "Công ty: Công ty IDA" in out["summary_lines"], out
     assert "ĐỀ XUẤT" in out["note"] and "Lập phiếu nháp" in out["note"]
-    assert "đừng hỏi lại" in _draft(env, world["maker"], reason="")["error"]
+    assert "đừng hỏi lại" in _draft(env, world["boss"], kind="adjustment", reason="",
+                                    lines=[{"product_code": env.chai.code, "counted_qty": 1}])["error"]
 
 
 def test_viec_cho_duyet_khong_han_xep_moi_truoc(env, world, monkeypatch):  # noqa: F811

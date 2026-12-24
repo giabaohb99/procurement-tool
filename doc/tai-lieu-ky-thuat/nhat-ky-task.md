@@ -113,6 +113,16 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## KHO-AI-KIEM-LUOT4-A3-2412 | bao-CR-810 kho: Trợ lý không hỏi loại nhập xuất thừa, không nói đã soạn xong khi mới có thẻ
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Sửa theo lượt kiểm thứ tư trên dev. Người dùng nói *lập phiếu nhập khác* hay *phiếu xuất* mà không nói loại cụ thể thì Trợ lý lấy loại chung *Nhập khác* / *Xuất khác* (ghi trên thẻ), không hỏi lại. Khi thẻ đề xuất đã hiện, câu trả lời của Trợ lý web nay do máy viết: nhắc xem thẻ và bấm **Lập phiếu nháp**, chưa bấm thì chưa có phiếu nào, không còn câu *đã soạn xong*. Khi còn thiếu thông tin (ví dụ công ty), câu hỏi lại kèm dòng *Đã ghi nhận* liệt kê kho, mã hàng, lô, ghi chú, để lượt trả lời sau không bị rơi số lô như lượt kiểm vừa rồi.
+
+Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/service.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_assistant_gon_luot_cr183.py`, `doc/agent-hub/06-cong-mcp.md`.
+
 ## TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412 | Trợ lý AI: hai nút xác nhận còn bấm lại được, để đợt sau
 - status: dang-lam
 - date: 2026-12-24

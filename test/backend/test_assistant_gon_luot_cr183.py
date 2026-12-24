@@ -68,7 +68,11 @@ def test_ask_truyen_stop_on_draft_va_chi_mang_danh_muc_cam_nang(db, seed, monkey
     assert "- nghi-phep:" in s["system"] and "# Nghỉ phép" not in s["system"] and FACTORY not in s["system"]
     #  ai-CR-192: "chào em" là xã giao → chỉ nhóm lõi (nay gồm cả ba tool đọc cẩm nang).
     service.ask("chào em", db=db, user=user)
-    assert seen[-1]["stop"] is None and FACTORY not in seen[-1]["system"]
+    assert FACTORY not in seen[-1]["system"]
+    #  bao-CR-810 kiểm dev lượt 4: Trợ lý web chỉ dừng sớm khi thẻ đề xuất phiếu kho đã có (máy viết câu cố định).
+    web_stop = seen[-1]["stop"]
+    assert web_stop("draft_stock_doc", {"proposal": {}}) and not web_stop("draft_stock_doc", {"error": "x"})
+    assert not web_stop("draft_leave_request", {"draft": {}, "proposal": {}})
     #  Đếm lõi THỰC có mặt: `search_docs` chỉ có khi `AI_RAG_ENABLED` bật (local thường tắt) — đừng đếm cứng `len(CORE)`.
     from app.modules.assistant import tools as T
     from app.modules.assistant.tool_router import CORE
@@ -151,3 +155,33 @@ def test_loi_goi_ai_kem_ma_luot_va_loai_loi(db, monkeypatch):
     db.commit()
     service.answer_question(db, "12345", "tạo task A", before_id=row.id, ledger=False)
     assert "Em gặp lỗi khi gọi AI" in sent[-1] and "Mã lượt #" in sent[-1] and "TypeError" in sent[-1]
+
+
+def test_tro_ly_web_co_the_phieu_kho_thi_may_viet_cau_co_dinh(db, seed, monkeypatch):
+    """bao-CR-810 kiểm dev lượt 3, 4 (K1a, B1, R2): model nói *đã soạn xong* khi mới có thẻ đề xuất phiếu kho. Thẻ có rồi thì
+    câu trả lời là câu máy viết; công cụ báo thiếu thì câu hỏi của model được nối điều máy đã ghi nhận."""
+    from app.modules.agent_hub import erp
+    from app.modules.assistant import service
+    from app.modules.assistant.provider.base import ChatResult
+    from app.modules.user.model import User
+
+    outcome: dict = {}
+
+    class P:
+        name = "fake"
+        supports_tools = True
+
+        def run_tools(self, msgs, *, tools, execute, system, stop_when=None, **kw):
+            result = execute("draft_stock_doc", {"kind": "issue"})
+            stopped = stop_when("draft_stock_doc", result)
+            return ChatResult(text="" if stopped else "Phiếu của công ty nào?", provider="fake", model="m")
+
+    monkeypatch.setattr(service, "get_provider", lambda name=None: P())
+    monkeypatch.setattr(erp, "run_tool", lambda db, user, name, args: outcome["value"])
+    user = db.get(User, seed.u_req_id)
+    outcome["value"] = {"proposal": {"title": "Phiếu xuất"}, "draft": {}}
+    text = service.ask("lập phiếu xuất khác kho NM1", db=db, user=user)["text"]
+    assert text.startswith("Đề xuất phiếu xuất ở thẻ bên dưới") and "Lập phiếu nháp" in text, text
+    outcome["value"] = {"error": "CHƯA soạn được", "understood": "Kho: NM1; Dòng 1: A · 1 · lô L1"}
+    text = service.ask("lập phiếu xuất khác kho NM1", db=db, user=user)["text"]
+    assert text == "Phiếu của công ty nào?\n\nĐã ghi nhận: Kho: NM1; Dòng 1: A · 1 · lô L1.", text
