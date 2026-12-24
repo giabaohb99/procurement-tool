@@ -207,6 +207,7 @@ TOOL_SUB: dict[str, Sub] = {
     "office_read": Sub.LOOKUP_OTHER,   # kh-AI2-3
     "draft_vehicle_booking": Sub.WRITE_OTHER, "draft_seal_request": Sub.WRITE_OTHER,   # kh-AI2-6
     "propose_approval": Sub.WRITE_OTHER,   # kh-AI2-7
+    "propose_stock_confirm": Sub.WRITE_OTHER,   # bao-CR-810: xác nhận phiếu kho Nháp
     "po_open_lines": Sub.LOOKUP_PURCHASE, "draft_po_receipt": Sub.WRITE_OTHER,   # bao-CR-740
     "draft_supplier_quote": Sub.WRITE_OTHER,   # ai-CR-238: nhập báo giá NCC vào phiếu khảo sát
     "manage_briefs": Sub.WRITE_BRIEF,

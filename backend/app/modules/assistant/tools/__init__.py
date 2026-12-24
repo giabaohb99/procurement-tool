@@ -59,6 +59,7 @@ from .capability_tool import CAPABILITY_SPECS
 from .packaging_cost_tool import PACKAGING_COST_SPECS
 from .product_bom_tool import PRODUCT_BOM_SPECS
 from .product_master_tool import PRODUCT_MASTER_SPECS
+from .stock_doc_tool import STOCK_DOC_SPECS
 from .stock_tool import STOCK_SPECS
 
 log = logging.getLogger("app.assistant.tools")
@@ -120,6 +121,7 @@ def _active_specs() -> list:
                            *PRODUCT_BOM_SPECS,    # duoc-CR-821: định mức (thẻ, bung lượng) — chỉ chat riêng / MCP nhóm bật
                            *PRODUCT_MASTER_SPECS,  # duoc-CR-821: đổi mã nhà cung cấp, tình trạng pháp lý
                            *STOCK_SPECS,          # bao-CR-810: tra seri, chi tiết một mã trong kho (chỉ đọc)
+                           *STOCK_DOC_SPECS,      # bao-CR-810: xác nhận phiếu kho Nháp (đề xuất + mã ký)
                            BACKGROUND_JOBS_SPEC]  # bao-CR-703: sổ việc chạy ngầm (chỉ quản trị)
     if settings.AI_RAG_ENABLED:
         specs.append(SEARCH_DOCS_SPEC)

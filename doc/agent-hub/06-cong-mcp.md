@@ -365,6 +365,28 @@ Thiết kế: `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md` bản 0.3. Mô t
 Resource `product` của `erp_read` trả thêm `item_role`, `item_role_label`, `stock_unit_id`, `brand_id`, `legal_name`, ba nhãn trạng
 thái, `is_stock_item`, `track_lot`, `shelf_life_days`; lọc thêm `item_role`, `brand_id`.
 
+### 3.7f Kho: duyệt phiếu kho, xác nhận phiếu Nháp (bao-CR-810, 24/12/2026)
+
+Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người nhận), xác nhận qua `confirm_draft` hoặc nút của Trợ lý web
+(`POST /api/assistant/confirm-update`). Thiết kế: plan `261223-cong-cu-ai-kho` mục 6, 8.1, 14.
+
+| Việc | Tool | Nhóm G7 | `confirm_draft` kind | Ghi bằng |
+|---|---|---|---|---|
+| Duyệt / từ chối phiếu kho (sau khi vào sổ) | `propose_approval` `entity = stock_doc` | `approve` (tắt mặc định, nhãn thêm phiếu kho) | `approval` | `instance_controller.approve / reject` |
+| Xác nhận phiếu kho Nháp vào sổ | `propose_stock_confirm` (`id` / `code`, `note?`) | `stock_write` (mới, tắt mặc định) | `stock_confirm` | route `stock.controller.confirm_stock_doc` (`acknowledged = true`, không `lines`) |
+
+- Tra phiếu theo số: khớp `doc_no` hoặc `code` (không phân biệt hoa thường), lọc theo việc người hỏi làm được; còn nhiều phiếu
+  thì trả `status = ambiguous` + `choices` (id, số, loại, công ty, kho, ngày), không có mã ký.
+- Duyệt: phiếu phải đã xác nhận, có phiên đang chạy trên **phiếu mang phiên** (phiếu nhận / hao hụt → phiếu gửi, phiếu con → phiếu
+  gốc) và người hỏi có việc chờ. Số phiếu, link, tóm tắt, nhật ký theo phiếu mang phiên. Tóm tắt có tổng tiền chỉ khi người
+  duyệt có `stock_value.read` phủ phiếu. Luật người nộp phiên là của bộ máy (I08 chỉ gạt ở bước suy ra), như web.
+- Xác nhận: cần `stock_doc.read` + `stock_doc.approve`, phiếu Nháp không do máy sinh, trong phạm vi đọc và xác nhận. Luật 21 trả
+  đúng câu nút mờ. Xem trước qua route `preview_stock_doc`; có lỗi chặn thì `status = blocked`, không mã ký. Dấu mã ký băm trạng
+  thái, `updated_at`, từng dòng xem trước (dòng, kho, lô, số) và mã + câu lỗi / cảnh báo (không băm tồn trước / sau). Bước xác
+  nhận lệch dấu, máy chia lại lô hoặc có cảnh báo mới thì 409, phiếu vẫn Nháp. Ghi xong thêm dòng nhật ký *Xác nhận phiếu kho ...
+  qua AI*.
+- Thẻ trên Trợ lý web: `proposal.kind = "stock_confirm_proposal"` (Agent 2 làm thẻ *Xác nhận vào sổ*); duyệt dùng thẻ duyệt có sẵn.
+
 ### 3.8 Luật lương qua cổng MCP (duoc-CR-757, 13/11/2026)
 
 Cổng MCP **không bao giờ** là cuộc trò chuyện riêng (hội thoại nằm ở máy chủ của ứng dụng AI bên ngoài và có thể được chia
