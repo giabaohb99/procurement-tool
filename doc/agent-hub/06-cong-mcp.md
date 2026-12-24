@@ -359,7 +359,7 @@ Thiết kế: `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md` bản 0.3. Mô t
 
 | Tool | Quyền | Tham số | Kết quả |
 |---|---|---|---|
-| `stock_serial_lookup` | `stock.read` (route `GET /api/stock/serials` + `/serials/{id}/history`) | `serial` (≤ 80), `product_code?`, `history_limit?` (1 đến 50, mặc định 20), `offset?` | `match` (`exact` / `prefix` / `none`), `items[]`: `serial_no`, `product_code`, `product_name_text`, `brand_name`, `lot_no`, `status` + `status_label`, `site_name`, `warehouse_name`, `last_doc_code`, `last_doc_date`, `last_doc_url`, `url`, `note?`; số trùng đúng thêm `history` (`total`, `has_more`, `next_offset?`, `items[]`: `doc_code`, `doc_type_label`, `doc_date`, `cancelled`, `is_reversal`, `in_scope`; phiếu trong phạm vi `stock_doc.read` thêm kho đi / đến, `partner_name_text`, `created_by_name`, `url`). Số *Chưa nhập* vẫn trả. Khớp đầu chuỗi tối đa 10 số, không có lịch sử |
+| `stock_serial_lookup` | `stock.read` (route `GET /api/stock/serials` + `/serials/{id}/history`) | `serial` (≤ 80), `product_code?`, `history_limit?` (1 đến 50, mặc định 20), `offset?` | `match` (`exact` / `prefix` / `none`), `items[]`: `serial_no`, `product_code`, `product_name_text`, `brand_name`, `lot_no`, `status` + `status_label`, `site_name`, `warehouse_name`, `last_doc_code`, `last_doc_date`, `last_doc_url`, `url` (trang chi tiết mã `/inventory/items/<mã>?serial=<seri>`; màn Số seri đã bỏ khỏi menu 24/12), `note?`; số trùng đúng thêm `history` (`total`, `has_more`, `next_offset?`, `items[]`: `doc_code`, `doc_type_label`, `doc_date`, `cancelled`, `is_reversal`, `in_scope`; phiếu trong phạm vi `stock_doc.read` thêm kho đi / đến, `partner_name_text`, `created_by_name`, `url`). Số *Chưa nhập* vẫn trả. Khớp đầu chuỗi tối đa 10 số, không có lịch sử |
 | `stock_item_detail` | `stock.read` (route `GET /api/stock/items/{code}`; lô qua `stock_matrix.sub_rows(by_stock_line=1)`) | `code`, `warehouse_code?`, `company_id?`, `brand_code?` (`none` là hàng chưa có thương hiệu), `serial?`, `date_from?`, `date_to?`, `moves_limit?` (1 đến 100, mặc định 30), `moves_page?` | `product` (loại mã, đơn vị tồn, thương hiệu, `legal_name_text`, ba nhãn trạng thái, `track_lot`, `shelf_life_days`), `kpi`, `by_warehouse[]` (ngăn, thương hiệu, công ty, số, giá trị, số seri, dải seri), `lots[]` (lô, `exp_date`, tình trạng, số; hạn gần trước), `transit[]`, `period`, `moves` (mới nhất trước, `total`, `has_more`, `next_page?`), `purchase_orders[]` (tối đa 10), `can_see_value`, `url`, `note`. Thiếu `stock_value.read`: mọi ô tiền null. Mã không có: `error` + `suggestions[]` (tối đa 5) |
 
 Resource `product` của `erp_read` trả thêm `item_role`, `item_role_label`, `stock_unit_id`, `brand_id`, `legal_name`, ba nhãn trạng
@@ -386,6 +386,33 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
   nhận lệch dấu, máy chia lại lô hoặc có cảnh báo mới thì 409, phiếu vẫn Nháp. Ghi xong thêm dòng nhật ký *Xác nhận phiếu kho ...
   qua AI*.
 - Thẻ trên Trợ lý web: `proposal.kind = "stock_confirm_proposal"` (Agent 2 làm thẻ *Xác nhận vào sổ*); duyệt dùng thẻ duyệt có sẵn.
+- Rà phần 2 (N1): máy chia lại lô lúc bấm xác nhận thì route đã ghi việc chia lô trước khi ghi sổ; câu 409 nói *lô trên phiếu đã
+  được chia lại, tồn chưa đổi* và cổng không thêm *Chưa ghi gì*.
+
+### 3.7g Kho: soạn phiếu kho Nháp (bao-CR-810, 24/12/2026)
+
+| Tool | Nhóm G7 | `confirm_draft` kind | Ghi bằng |
+|---|---|---|---|
+| `draft_stock_doc` | `stock_write` (tắt mặc định) | `stock_doc` | route `stock.controller.create_stock_doc` (cùng cổng phạm vi, luật lưu của màn); chỉ tạo **Nháp** |
+
+- Tham số: `kind` (`receipt_other` nhập khác, `issue` xuất gồm xuất hủy, `transfer` chuyển kho, `adjustment` điều chỉnh theo kiểm
+  kê), `company?` (trống là công ty của người hỏi, ghi vào `assumptions`), `warehouse_code`, `to_warehouse_code` (chuyển kho),
+  `reason` (mã hoặc tên loại nhập xuất, không phân biệt hoa thường), `partner_code?`, `doc_date?`, `note?`, `lines` (tối đa 50):
+  `product_code`, `qty` theo đơn vị tồn **hoặc** `entry_qty` + `entry_unit` (máy quy đổi theo quy cách mới nhất; chưa có quy cách
+  thì lỗi), `counted_qty` (chỉ điều chỉnh), `brand_code`, `condition` 1–4, `lot_no` (+ `mfg_date` / `exp_date` khi nhập khác lô
+  mới), `serial_nos` (200 một dòng, 500 một phiếu), `unit_cost` (chỉ nhập khác, người có `stock_value`), `note`.
+- Cần `stock_doc.create`; kho đi / kho nhập phải trong phạm vi lập phiếu (`scope_guard.is_warehouse_allowed(create)`), ngoài phạm
+  vi và không tồn tại trả cùng một câu. Kho đến của phiếu chuyển không xét phạm vi (thủ kho đi chuyển sang kho khác), chỉ cảnh báo.
+- Thiếu hoặc không rõ (kho, loại nhập xuất, mã hàng, lô trùng) thì trả `error` có câu hỏi lại kèm danh sách chọn, không có mã ký.
+- Kết quả bước soạn: `draft` (tham số đã làm sạch), `kind = "stock_doc"`, `summary_lines`, `warnings`, `assumptions` (gồm câu
+  luật 21 *người lập không tự xác nhận được* với phiếu điều chỉnh, xuất hủy, chuyển vào kho Chờ hủy), `note`. Trợ lý web thêm
+  `proposal` (`kind = "stock_draft_proposal"`, mã ký `a = stock_draft`); cổng MCP bỏ `proposal`, xác nhận bằng `confirm_draft`.
+- Bước tạo dựng lại toàn bộ từ `draft` (không tin id cũ), tạo lô mới (nhập khác) rồi gọi route tạo phiếu; trả `code`, `id`, `link`
+  tuyệt đối, `status = "draft"`, `details` (có câu người lập không tự xác nhận), `note` *phiếu đang Nháp, tồn chưa đổi*.
+- Khác plan bản 0.3: không có tham số `source`; bước soạn không kiểm tồn và seri (bước xem trước khi xác nhận bắt); lô mới tạo
+  trước phiếu nên route tạo phiếu lỗi thì lô mới vẫn còn (lô rỗng, không ảnh hưởng tồn). Tệp mã: `assistant/tools/stock_draft_tool.py`.
+- Thẻ trên Trợ lý web: Agent 2 làm thẻ *Lập phiếu nháp* và *Xác nhận vào sổ* theo hợp đồng ở plan `261223-cong-cu-ai-kho` mục
+  15.1. Kết quả hai thẻ có khóa `message`; `POST /api/assistant/confirm-update` trả câu đó thay câu chung *Đã sửa phiếu ...*.
 
 ### 3.8 Luật lương qua cổng MCP (duoc-CR-757, 13/11/2026)
 

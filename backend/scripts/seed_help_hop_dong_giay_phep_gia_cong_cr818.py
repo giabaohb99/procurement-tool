@@ -102,7 +102,7 @@ TREE = {
             "summary": "Ô Hợp đồng gia công trên biểu mẫu, đánh dấu cả các hợp đồng cũ, đánh dấu đang gia hạn, nút Gia hạn hợp đồng",
             "content": f"""<h2>1. Tạo hợp đồng gia công</h2>
 <ol>
-<li>Mở <strong>Hợp đồng</strong>, bấm thêm mới, chọn bên ký là nhà cung cấp và gõ mã nơi gia công.</li>
+<li>Mở nhà cung cấp, tab <strong>Hợp đồng</strong>, bấm <strong>Thêm hợp đồng</strong>: mã, tên đối tác, tên hợp đồng (<em>mã đối tác - loại hợp đồng</em>), ngày ký hôm nay điền sẵn; công ty ký và loại cũng điền sẵn nếu các hợp đồng cũ cùng một giá trị. Ô nào cũng sửa được. Hoặc mở <strong>Hợp đồng</strong>, bấm thêm mới, chọn bên ký là nhà cung cấp và gõ mã nơi gia công.</li>
 <li>Bên ký là nơi gia công thì ô <strong>Hợp đồng gia công</strong> tự bật sẵn. Hợp đồng không phải gia công (ví dụ mua bao bì) thì tắt đi.</li>
 <li>Điền ngày hết hạn để hệ thống đếm ngược. Hợp đồng không có ngày hết hạn sẽ hiện <em>Thiếu ngày hết hạn</em> trên màn hạn.</li>
 <li>Bấm lưu.</li>

@@ -13,6 +13,9 @@ vi.mock('@/shared/crud/use-crud', () => ({
 vi.mock('@/shared/audit/use-audit-logs', () => ({ useAuditLogs: () => ({ data: [] }) }))
 vi.mock('@/shared/audit', () => ({ AuditTimeline: () => <p>Lịch sử thao tác</p> }))
 
+//  Thẻ ô thuộc tính có bài kiểm riêng; ở đây chỉ kiểm nó không dựng khi thiếu quyền.
+vi.mock('./item-group-attribute-card', () => ({ ItemGroupAttributeCard: () => <p>Ô thuộc tính</p> }))
+
 const group = { id: 31, code: 'PL031', name: 'Túi PA', is_active: true }
 const show = () => render(<MemoryRouter><ItemGroupDetailRelated group={group} /></MemoryRouter>)
 
@@ -36,6 +39,7 @@ describe('ItemGroupDetailRelated', () => {
     state.can = false
     show()
     expect(state.list).not.toHaveBeenCalled()
+    expect(screen.queryByText('Ô thuộc tính')).toBeNull()
   })
 })
 

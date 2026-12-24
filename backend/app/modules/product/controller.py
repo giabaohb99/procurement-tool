@@ -10,13 +10,14 @@ from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped
 
 from . import export_service, service
+from .barcode_rules import find_scanned_product
 from .code_rules import find_product_by_code, normalize_product_code, suggest_product_code
 from .list_include import INCLUDE_MAX_LENGTH, apply_has_active_bom_filter, attach_includes, parse_include
 from .list_filters import apply_product_list_filters
 from .item_role_filter import apply_default_item_role_filter, build_search_condition, validate_item_role_params
 from .model import Product
 from .schema import (ProductCodeCheckOut, ProductCodeSuggestionOut, ProductCreateRequest, ProductOut,
-                     ProductUpdate)
+                     ProductScanOut, ProductUpdate)
 
 router = APIRouter(prefix="/api/products", tags=["product"])
 
@@ -137,6 +138,24 @@ def suggest_product_code_route(
     số); mã gợi ý nhảy qua mọi mã đã có. Không giữ chỗ: hai người cùng tạo thì người lưu sau bị báo trùng.
     """
     return success(ProductCodeSuggestionOut(**suggest_product_code(db, item_group, item_role)).model_dump())
+
+
+@router.get("/scan")
+def scan_product(
+    value: str = Query(..., min_length=1, max_length=200, description="Chuỗi máy quét hoặc camera đọc được"),
+    db: Session = Depends(get_db),
+    user=Depends(require("product", "read")),
+):
+    """Tìm đúng một mã hàng theo chuỗi vừa quét: khớp mã hàng trước (tem công ty in), rồi tới mã vạch của nhà sản xuất.
+
+    Quyền `product.read`, chỉ mã trong phạm vi người gọi. So bằng, không tìm gần đúng, mọi loại mã. Không có thì `data` là null (không
+    phải lỗi: giao diện mời gắn mã vạch vào mã có sẵn hoặc tạo mã mới).
+    """
+    found = find_scanned_product(apply_scope(db.query(Product), Product, "product", user, get_perm_profile(db, user)), value)
+    if found is None:
+        return success(None)
+    product, matched_by = found
+    return success(ProductScanOut(id=product.id, code=product.code, name=product.name, matched_by=matched_by).model_dump())
 
 
 @router.get("/{pid}")

@@ -384,7 +384,8 @@ Bản **thuế** để sẵn cột; dữ liệu nạp ở giai đoạn sổ thu�
 
 ### 4.6 Bốn bảng tính chất (mới)
 
-Người dùng thấy đây là **các ô bình thường** của mã; chữ *thuộc tính* không hiện trên màn.
+Trên màn gọi là **thuộc tính** (duoc-CR-886, trước đó tài liệu gọi là *tính chất*): khối *Thuộc tính* ở trang mã và màn quản lý
+*Sản xuất › Danh mục › Thuộc tính sản phẩm*. Phân loại nào được gắn thuộc tính thì mã thuộc phân loại đó có sẵn ô để nhập.
 
 `tab_attribute`:
 
@@ -432,7 +433,8 @@ quản lý có nút chép bộ ô từ phân loại khác.
 | Tạo **tính chất** mới, đổi tên, ngưng, gán cho phân loại | Ai có `product.approve` (người quản lý từ điển). Ngưng một tính chất ẩn ô của mọi mã nên không giao cho mọi người sửa mã |
 | Đổi `data_type`, `unit_id` | Cấm khi tính chất đã có giá trị, **kể cả tính chất người dùng tạo** |
 | Trần | Một tính chất tối đa 300 lựa chọn; một mã tối đa 60 giá trị |
-| Gộp hai tính chất, hai lựa chọn trùng | Để sau; trước mắt ngưng cái thừa |
+| Gộp hai lựa chọn trùng | Ai có `product.approve` (duoc-CR-886): mã đang dùng chuyển sang lựa chọn đích, lựa chọn thừa bị xóa, ghi một dòng nhật ký |
+| Gộp hai tính chất trùng | Để sau; trước mắt ngưng cái thừa |
 | Xóa mã | Giá trị tính chất là dữ liệu **của mã**, service xóa cùng mã (mục 8 luật 1) |
 
 ### 4.7 `tab_supplier` (đã có, thêm 2 cột) và `tab_product_supplier_code` (mới)

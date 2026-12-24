@@ -76,8 +76,8 @@ GROUPS: tuple[ToolGroup, ...] = (
     ToolGroup("stock", "Kho: tra số seri, chi tiết một mã (lô, hạn dùng, phiếu vào ra) (chỉ đọc)", False, frozenset({
         "stock_serial_lookup", "stock_item_detail"})),
     #  bao-CR-810 công cụ AI Kho phần 2: XÁC NHẬN phiếu kho Nháp (đổi tồn) — tắt mặc định, quản trị bật (plan 261223 mục 9.1).
-    ToolGroup("stock_write", "Kho: xác nhận phiếu kho Nháp vào sổ (khóa được ghi, có xác nhận)", False, frozenset({
-        "propose_stock_confirm"})),
+    ToolGroup("stock_write", "Kho: lập phiếu kho Nháp, xác nhận phiếu Nháp vào sổ (khóa được ghi, có xác nhận)", False, frozenset({
+        "draft_stock_doc", "propose_stock_confirm"})),
     #  kh-AI2-6: LẬP phiếu đặt xe / duyệt dấu — nhóm RIÊNG, tắt mặc định: nhóm đọc "office" đang bật trên prod, gộp vào đó
     #  là mở quyền tạo phiếu cho mọi khóa được ghi mà quản trị không chủ động bật.
     ToolGroup("office_write", "Lập phiếu đặt xe, duyệt dấu (khóa được ghi, có xác nhận)", False, frozenset({

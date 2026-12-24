@@ -222,7 +222,8 @@ def test_moi_tool_deu_phai_duoc_phan_loai(db, monkeypatch):
     #  103 = + `product_bom_card` / `product_bom_explode` / `supplier_item_resolve` / `product_legal_status` (duoc-CR-821 — phần Sản phẩm).
     #  105 = + `stock_serial_lookup` / `stock_item_detail` (bao-CR-810 — công cụ AI Kho, chỉ đọc).
     #  106 = + `propose_stock_confirm` (bao-CR-810 — xác nhận phiếu kho Nháp, đề xuất + mã ký).
-    assert len(thuc_te) == 106, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
+    #  107 = + `draft_stock_doc` (bao-CR-810 — lập phiếu kho Nháp qua đề xuất, không ghi sổ).
+    assert len(thuc_te) == 107, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
     da_khai = set(TOOL_GHI) | set(TOOL_CHUNG_TU) | set(TOOL_DANH_MUC) | set(TOOL_KHONG_PHAM_VI)
 
     thieu = sorted(thuc_te - da_khai)

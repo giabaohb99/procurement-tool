@@ -1,0 +1,119 @@
+/**
+ * Màn *Mã chưa có đơn vị* (bao-CR-810, plan `doc/erp/kho/plans/261224-goi-y-don-vi-theo-dmh/plan.md` mục 3, 7). Tên khóa do
+ * Agent 2 đề xuất, Agent 5 nhận làm hợp đồng (24/12/2026).
+ */
+
+/** Kiểu dòng. `packaging` chỉ là bộ lọc: cảnh báo đóng gói nằm ở `warnings`, không phải một kiểu dòng. */
+export type UnitSuggestionKind = 'one' | 'many' | 'none'
+export type UnitSuggestionKindFilter = UnitSuggestionKind | 'packaging'
+
+/** Một đơn vị từng ghi trên chứng từ mua, đã xếp: nhiều lần trước, bằng nhau thì lần gần hơn trước. */
+export interface UnitSuggestionOption {
+  /** `null` = tên không có trong danh mục đơn vị: hiện để biết, không chọn được. */
+  unit_id: number | null
+  name: string
+  count: number
+  last_date: string | null
+}
+
+export interface UnitSuggestionRow {
+  product_id: number
+  code: string
+  name: string
+  item_group: string | null
+  is_active: boolean
+  /** Chữ ĐVT đang ghi mà id trống (chưa khớp danh mục); `null` khi chữ cũng trống. */
+  unit_text: string | null
+  kind: UnitSuggestionKind
+  options: UnitSuggestionOption[]
+  /** Chỉ có khi một đơn vị, không cảnh báo, đơn vị có trong danh mục. */
+  suggested_unit_id: number | null
+  /** Máy chủ soạn sẵn theo quyền: thiếu `purchase_order.read` thì không có số ĐMH. */
+  reason: string
+  /** Câu cảnh báo đóng gói (plan mục 5); rỗng = không cảnh báo. */
+  warnings: string[]
+}
+
+/** Dòng đếm đầu màn, theo bộ lọc trừ ô Kiểu dòng. */
+export interface UnitSuggestionSummary {
+  missing: number
+  one: number
+  many: number
+  packaging: number
+  none: number
+}
+
+export interface UnitSuggestionListResult {
+  items: UnitSuggestionRow[]
+  total: number
+  page: number
+  page_size: number
+  summary: UnitSuggestionSummary
+}
+
+export interface UnitSuggestionFilters {
+  q?: string
+  item_group?: string
+  kind?: UnitSuggestionKindFilter
+  unit_id?: number
+  include_inactive?: boolean
+}
+
+export interface UnitSuggestionListParams extends UnitSuggestionFilters {
+  page: number
+  page_size: number
+}
+
+export type UnitPurchaseSource = 'po' | 'legacy' | 'misa'
+
+export interface UnitPurchaseLine {
+  source: UnitPurchaseSource
+  /** `null` khi thiếu quyền xem ĐMH (hoặc dòng sổ cũ không có số). */
+  doc_no: string | null
+  date: string | null
+  unit: string
+  qty: number | null
+  /** `null` khi thiếu quyền xem ĐMH. */
+  supplier_name: string | null
+}
+
+export interface UnitSuggestionDetail extends UnitSuggestionRow {
+  /** Tối đa 20 lần mua gần nhất. */
+  purchases: UnitPurchaseLine[]
+}
+
+export interface UnitApplyItem {
+  product_id: number
+  unit_id: number
+}
+
+export interface UnitQuickPickResult {
+  items: UnitApplyItem[]
+  /** Tổng số mã khớp (có thể hơn 500). */
+  total: number
+}
+
+export interface UnitApplyResult {
+  written: number
+  skipped: { code: string; reason: string }[]
+  remaining: UnitSuggestionSummary
+}
+
+export type UnitImportStatus = 'ready' | 'has_unit' | 'not_found' | 'unit_unknown' | 'empty'
+
+export interface UnitImportRow {
+  row_no: number
+  code: string
+  unit_text: string
+  product_id: number | null
+  name: string | null
+  unit_id: number | null
+  status: UnitImportStatus
+}
+
+export interface UnitImportPreview {
+  rows: UnitImportRow[]
+}
+
+/** Tối đa số mã một lần Ghi (plan mục 3.5). */
+export const UNIT_APPLY_LIMIT = 500

@@ -41,7 +41,7 @@ export const AI_PLAN_STATUS: readonly StatusOption[] = [
   {"value": "5", "label": "Tạo thẳng (chưa qua duyệt)", "sort_order": 5, "is_terminal": true, "is_exception": false},
 ]
 
-/** Kiểu dữ liệu của tính chất */
+/** Kiểu dữ liệu của thuộc tính */
 export const ATTRIBUTE_DATA_TYPE: readonly StatusOption[] = [
   {"value": "1", "label": "Chữ", "sort_order": 1, "is_terminal": false, "is_exception": false},
   {"value": "2", "label": "Số", "sort_order": 2, "is_terminal": false, "is_exception": false},
@@ -53,7 +53,7 @@ export const ATTRIBUTE_DATA_TYPE: readonly StatusOption[] = [
   {"value": "8", "label": "Ngày", "sort_order": 8, "is_terminal": false, "is_exception": false},
 ]
 
-/** Nguồn của giá trị tính chất */
+/** Nguồn của giá trị thuộc tính */
 export const ATTRIBUTE_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "1", "label": "Sản phẩm", "sort_order": 1, "is_terminal": false, "is_exception": false},
   {"value": "2", "label": "Thương hiệu", "sort_order": 2, "is_terminal": false, "is_exception": false},
@@ -988,7 +988,7 @@ export const AI_CLIENT_CODE = {
   OTHER: 9,
 } as const
 
-/** Kiểu dữ liệu của tính chất — khóa → mã gửi lên backend. */
+/** Kiểu dữ liệu của thuộc tính — khóa → mã gửi lên backend. */
 export const ATTRIBUTE_DATA_TYPE_CODE = {
   TEXT: 1,
   NUMBER: 2,
@@ -1000,7 +1000,7 @@ export const ATTRIBUTE_DATA_TYPE_CODE = {
   DATE: 8,
 } as const
 
-/** Nguồn của giá trị tính chất — khóa → mã gửi lên backend. */
+/** Nguồn của giá trị thuộc tính — khóa → mã gửi lên backend. */
 export const ATTRIBUTE_SOURCE_TYPE_CODE = {
   PRODUCT: 1,
   BRAND: 2,

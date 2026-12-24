@@ -60,6 +60,10 @@ export const PRINT_ROUTE_ACCESS: Readonly<Record<string, PrintRouteAccess>> = {
     entity: 'bom',
     action: 'print', // GET /api/boms/{id}/print (backend đòi thêm bom.read, người in luôn là người đọc được công thức)
   },
+  [appRoutes.production.productLabelPrint]: {
+    entity: 'product',
+    action: 'read', // GET /api/products/{id}: tem chỉ có mã và tên, thứ người xem đã thấy
+  },
   [appRoutes.finance.paymentRequestPrint(':id')]: {
     entity: 'payment_request',
     action: 'print', // GET /api/payment-requests/{id}/print

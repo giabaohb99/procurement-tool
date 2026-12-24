@@ -327,3 +327,22 @@ describe('CrudDetailPage: hideActivity', () => {
     expect(screen.queryByText('dấu vết')).toBeNull()
   })
 })
+
+describe('CrudDetailPage: phần lưu riêng saveLinked (duoc-CR-886)', () => {
+  it('khi sửa thì lưu phần riêng trước, lỗi thì KHÔNG ghi bản ghi chính', async () => {
+    const saveLinked = vi.fn(async () => { throw new Error('400') })
+    build('/hr/leave-types/5', { ...CONFIG, saveLinked })
+    await userEvent.click(await screen.findByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(saveLinked).toHaveBeenCalledWith(expect.objectContaining({ id: 5 })))
+    expect(apiPatch).not.toHaveBeenCalled()
+  })
+
+  it('khi thêm thì lưu phần riêng SAU, theo id vừa tạo, và lỗi vẫn sang trang chi tiết', async () => {
+    const saveLinked = vi.fn(async () => { throw new Error('400') })
+    build('/hr/leave-types/new', { ...CONFIG, saveLinked })
+    await fillAndSubmit()
+    await waitFor(() => expect(saveLinked).toHaveBeenCalledWith(expect.objectContaining({ id: 9 })))
+    expect(apiPost).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.queryByText('Thêm loại nghỉ')).toBeNull())
+  })
+})

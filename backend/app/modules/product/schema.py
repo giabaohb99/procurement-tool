@@ -35,6 +35,7 @@ class ProductCreate(ProductBase):
     track_lot: bool | None = None
     shelf_life_days: int | None = Field(None, ge=0, le=36500)
     design_note: Str500 | None = None
+    barcode: Str50 | None = None   # duoc-CR-889; chuỗi rỗng là bỏ mã vạch
 
 
 class ProductCreateRequest(ProductCreate):
@@ -81,6 +82,15 @@ class ProductCodeSuggestionOut(BaseModel):
     basis: str | None = None
 
 
+class ProductScanOut(BaseModel):
+    """Mã hàng ứng với chuỗi vừa quét; `matched_by` là `code` (tem công ty in) hoặc `barcode` (mã vạch của nhà sản xuất)."""
+
+    id: int
+    code: str
+    name: str
+    matched_by: str
+
+
 class ProductUpdate(BaseModel):
     name: Str255 | None = None
     invoice_name: Str255 | None = None
@@ -101,6 +111,7 @@ class ProductUpdate(BaseModel):
     track_lot: bool | None = None
     shelf_life_days: int | None = Field(None, ge=0, le=36500)
     design_note: Str500 | None = None
+    barcode: Str50 | None = None   # duoc-CR-889; chuỗi rỗng là bỏ mã vạch
 
 
 class ProductOut(ProductBase):
@@ -121,6 +132,7 @@ class ProductOut(ProductBase):
     track_lot: bool = False
     shelf_life_days: int | None = None
     design_note: str = ""
+    barcode: str | None = None
     item_role_label: str = ""
     biz_status_label: str = ""
     design_status_label: str = ""

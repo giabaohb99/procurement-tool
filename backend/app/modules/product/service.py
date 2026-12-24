@@ -19,7 +19,9 @@ ENTITY = "product"
 LINK_ENTITIES = ("product", "product_artwork", "product_certificate")
 # duoc-CR-809: cột P1 cho phép NULL; mọi cột khác của schema cập nhật là NOT NULL nên `null` gửi lên thì bỏ qua
 # (tránh lỗi 500 từ MySQL).
-_NULLABLE_UPDATE_FIELDS = frozenset({"item_group_id", "stock_unit_id", "brand_id", "shelf_life_days"})
+_NULLABLE_UPDATE_FIELDS = frozenset({"item_group_id", "stock_unit_id", "brand_id", "shelf_life_days", "barcode"})
+
+_CONFLICT_MESSAGE = "Mã hàng hoặc mã vạch vừa được người khác dùng, hãy tải lại rồi thử lại"
 
 
 def list_products(db: Session, base_query, pg: dict, with_total: bool = True):
@@ -61,7 +63,7 @@ def create_product(db: Session, data: ProductCreate, user_id: int) -> Product:
         raise DuplicateProductCodeError(existing)
     obj = Product(**data.model_dump(exclude_unset=True), created_by=user_id, updated_by=user_id)
     db.add(obj)
-    db.commit()
+    commit_or_conflict(db, _CONFLICT_MESSAGE)
     db.refresh(obj)
     record(db, user_id, ENTITY, obj.id, "create")
     return obj
@@ -74,7 +76,7 @@ def update_product(db: Session, pid: int, data: ProductUpdate, user_id: int) -> 
             continue
         setattr(obj, key, value)
     obj.updated_by = user_id
-    db.commit()
+    commit_or_conflict(db, _CONFLICT_MESSAGE)
     db.refresh(obj)
     record(db, user_id, ENTITY, obj.id, "update")
     return obj

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Supplier } from '../types/supplier'
@@ -33,16 +33,39 @@ vi.mock('../hooks/use-processor-docs', () => ({
 const supplier = (patch: Partial<Supplier> = {}) =>
   ({ id: 3, code: 'NCC001', name: 'Xưởng A', is_processor: true, ...patch }) as Supplier
 
+function LocationProbe() {
+  const { pathname, search } = useLocation()
+  return <output data-testid="location">{pathname + search}</output>
+}
+
 function renderTable(s: Supplier) {
   const client = new QueryClient()
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <SupplierContractsTable supplier={s} />
+        <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   )
 }
+
+//  duoc-CR-884: thêm hợp đồng ngay ở tab của nhà cung cấp.
+describe('nút Thêm hợp đồng', () => {
+  it('opens the create page with the supplier filled in, and only for people who can create contracts', () => {
+    state.unmarked = { items: [], total: 0 }
+    state.perms = new Set(['contract.read'])
+    renderTable(supplier())
+    expect(screen.queryByRole('button', { name: 'Thêm hợp đồng' })).not.toBeInTheDocument()
+    cleanup()
+    state.perms = new Set(['contract.read', 'contract.create'])
+    renderTable(supplier({ name: 'Xưởng A & B' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm hợp đồng' }))
+    const url = new URL(screen.getByTestId('location').textContent ?? '', 'http://x')
+    expect(url.pathname).toBe('/production/contracts/new')
+    expect(Object.fromEntries(url.searchParams)).toEqual({ supplier_id: '3', party_code: 'NCC001', party_name: 'Xưởng A & B' })
+  })
+})
 
 //  bao-CR-818 (rà cụm 2, N5 + N8): dòng nhắc *Đánh dấu cả N* ở tab Hợp đồng của nơi gia công.
 describe('UnmarkedProcessingReminder', () => {

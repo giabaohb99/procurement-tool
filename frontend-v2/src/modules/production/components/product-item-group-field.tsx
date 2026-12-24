@@ -50,7 +50,7 @@ export function ProductItemGroupField({ control, name, disabled }: ProductItemGr
       )}
       {!disabled && (
         <p className="text-xs text-muted-foreground">
-          Danh sách lọc theo Loại mã: Nguyên liệu chỉ hiện các nhóm NL, Vật tư bao bì không hiện nhóm NL.
+          Danh sách lọc theo Loại mã đang chọn.
         </p>
       )}
     </div>

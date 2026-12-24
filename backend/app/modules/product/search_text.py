@@ -5,9 +5,10 @@ SEARCH_TEXT_MAX = 1200   # khớp String(1200) của cột
 
 
 def build_product_search_text(code: str | None, name: str | None, trade_name: str | None,
-                             invoice_name: str | None, hh_code: str | None, hh_name: str | None) -> str:
+                             invoice_name: str | None, hh_code: str | None, hh_name: str | None,
+                             barcode: str | None = None) -> str:
     """Nối các phần khác rỗng, bỏ dấu, gộp khoảng trắng, cắt ở 1.200 ký tự."""
-    parts = [p for p in (code, name, trade_name, invoice_name, hh_code, hh_name) if p and p.strip()]
+    parts = [p for p in (code, name, trade_name, invoice_name, hh_code, hh_name, barcode) if p and p.strip()]
     return " ".join(fold(" ".join(parts)).split())[:SEARCH_TEXT_MAX]
 
 

@@ -74,7 +74,7 @@ class StockCondition(IntEnum):
 
 
 class AttributeDataType(IntEnum):
-    """Kiểu dữ liệu của tính chất, cột `tab_attribute.data_type` (duoc-CR-811, tệp 01 mục 4.6).
+    """Kiểu dữ liệu của thuộc tính, cột `tab_attribute.data_type` (duoc-CR-811, tệp 01 mục 4.6).
 
     P2 chỉ cho tạo kiểu 1, 2, 4, 6 (`ATTRIBUTE_CREATABLE_TYPES`); 3, 5, 7, 8 giữ chỗ cho đợt sau, API từ chối.
     """
@@ -90,7 +90,7 @@ class AttributeDataType(IntEnum):
 
 
 class AttributeSourceType(IntEnum):
-    """Nguồn của giá trị tính chất, cột `tab_attribute_value.source_type`. Chỉ số 1 dùng ở P2; 2, 3, 4 giữ chỗ."""
+    """Nguồn của giá trị thuộc tính, cột `tab_attribute_value.source_type`. Chỉ số 1 dùng ở P2; 2, 3, 4 giữ chỗ."""
 
     PRODUCT = 1
     BRAND = 2
@@ -100,7 +100,7 @@ class AttributeSourceType(IntEnum):
 
 # Hằng dùng chung (luật 4 và đường đọc Thu mua).
 PURCHASING_ITEM_ROLES: tuple[int, ...] = (0, 1, 2)   # loại mã Thu mua nhìn thấy mặc định
-WORSE_BIZ: frozenset[int] = frozenset({ProductBizStatus.STOPPED})
+WORSE_BIZ: frozenset[int] = frozenset({ProductBizStatus.SUSPENDED, ProductBizStatus.STOPPED})   # rời Đang dùng thì ghi lý do (duoc-CR-881)
 WORSE_DESIGN: frozenset[int] = frozenset({ProductDesignStatus.REPRINT_NEEDED, ProductDesignStatus.DROPPED})
 WORSE_LEGAL: frozenset[int] = frozenset({ProductLegalStatus.MISSING_DOCS})
 PHYSICAL_UNIT_CATEGORIES: frozenset[int] = frozenset(
@@ -111,8 +111,8 @@ ATTRIBUTE_CREATABLE_TYPES: frozenset[int] = frozenset(
     {AttributeDataType.TEXT, AttributeDataType.NUMBER, AttributeDataType.CHOICE, AttributeDataType.BOOLEAN}
 )
 ATTRIBUTE_USABLE_SOURCES: frozenset[int] = frozenset({AttributeSourceType.PRODUCT})
-MAX_ATTRIBUTE_OPTIONS = 300       # trần lựa chọn của một tính chất kiểu chọn
-MAX_ATTRIBUTES_PER_PRODUCT = 60   # trần giá trị tính chất của một mã (đợt ghi giá trị dùng)
+MAX_ATTRIBUTE_OPTIONS = 300       # trần lựa chọn của một thuộc tính kiểu chọn
+MAX_ATTRIBUTES_PER_PRODUCT = 60   # trần giá trị thuộc tính của một mã (đợt ghi giá trị dùng)
 
 ITEM_ROLE_LABELS: dict[ItemRole, str] = {
     ItemRole.UNCLASSIFIED: "Chưa phân loại",
@@ -184,5 +184,5 @@ PRODUCT_DESIGN_STATUS_SET = register(CodeSet("product_design_status", "Trạng t
 PRODUCT_LEGAL_STATUS_SET = register(CodeSet("product_legal_status", "Trạng thái pháp lý của mã", _codes(PRODUCT_LEGAL_STATUS_LABELS)))
 UNIT_CATEGORY_SET = register(CodeSet("unit_category", "Nhóm đơn vị tính", _codes(UNIT_CATEGORY_LABELS)))
 STOCK_CONDITION_SET = register(CodeSet("stock_condition", "Tình trạng hàng", _codes(STOCK_CONDITION_LABELS)))
-ATTRIBUTE_DATA_TYPE_SET = register(CodeSet("attribute_data_type", "Kiểu dữ liệu của tính chất", _codes(ATTRIBUTE_DATA_TYPE_LABELS)))
-ATTRIBUTE_SOURCE_TYPE_SET = register(CodeSet("attribute_source_type", "Nguồn của giá trị tính chất", _codes(ATTRIBUTE_SOURCE_TYPE_LABELS)))
+ATTRIBUTE_DATA_TYPE_SET = register(CodeSet("attribute_data_type", "Kiểu dữ liệu của thuộc tính", _codes(ATTRIBUTE_DATA_TYPE_LABELS)))
+ATTRIBUTE_SOURCE_TYPE_SET = register(CodeSet("attribute_source_type", "Nguồn của giá trị thuộc tính", _codes(ATTRIBUTE_SOURCE_TYPE_LABELS)))

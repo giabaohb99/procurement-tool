@@ -211,6 +211,7 @@ def test_xac_nhan_phieu_nhap_qua_ai_ghi_so_va_nhat_ky(env, world):  # noqa: F811
     done = confirm_update(env.db, world["boss"], p["confirm_token"])
     posted = _doc(env, doc.id)
     assert int(posted.status) == int(StockDocStatus.POSTED) and done["code"] == posted.doc_no and done["posted"] is True
+    assert done["message"] == f"Đã xác nhận phiếu kho {posted.doc_no} vào sổ"            # câu báo của thẻ web
     assert _qty_in(env) == before + 5
     assert any("qua AI" in m and "Hàng đã về đủ" in m for m in _audit(env, doc.id))
     with pytest.raises(HTTPException):                                                   # mã ký dùng hai lần không ghi đôi
@@ -266,6 +267,59 @@ def test_sua_phieu_giua_hai_buoc_thi_409_phieu_van_nhap(env, world, client_as): 
         confirm_update(env.db, world["boss"], out["proposal"]["confirm_token"])
     assert err.value.status_code == 409
     assert int(_doc(env, doc.id).status) == int(StockDocStatus.DRAFT)
+
+
+def _set_status(env, doc, status):
+    """Đổi trạng thái kinh doanh của mã trên phiếu: ngưng dùng thì phiếu nhập có cảnh báo luật 38."""
+    from app.modules.product.model import Product
+    from app.modules.stock.model import StockDocLine
+
+    line = env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).first()
+    product = env.db.get(Product, line.product_id)
+    product.biz_status = int(status)
+    env.db.commit()
+
+
+def test_phieu_co_canh_bao_de_xuat_tra_du_canh_bao_xac_nhan_thi_vao_so(env, world):  # noqa: F811
+    from app.core.stock_codes import StockDocStatus
+    from app.core.product_codes import ProductBizStatus
+
+    doc = _receipt_draft(env, world)
+    _set_status(env, doc, ProductBizStatus.STOPPED)
+    out = _propose_confirm(env, world["boss"], code=doc.code)
+    assert out["status"] == "ready" and any("ngưng dùng" in w for w in out["proposal"]["warnings"])
+    done = confirm_update(env.db, world["boss"], out["proposal"]["confirm_token"])
+    assert done["posted"] is True and int(_doc(env, doc.id).status) == int(StockDocStatus.POSTED)
+
+
+def test_canh_bao_moi_giua_hai_buoc_thi_409(env, world):  # noqa: F811
+    from app.core.stock_codes import StockDocStatus
+    from app.core.product_codes import ProductBizStatus
+
+    doc = _receipt_draft(env, world)
+    out = _propose_confirm(env, world["boss"], code=doc.code)
+    assert not out["proposal"]["warnings"]
+    _set_status(env, doc, ProductBizStatus.STOPPED)                                     # cảnh báo mới người dùng chưa đọc
+    with pytest.raises(HTTPException) as err:
+        confirm_update(env.db, world["boss"], out["proposal"]["confirm_token"])
+    assert err.value.status_code == 409 and int(_doc(env, doc.id).status) == int(StockDocStatus.DRAFT)
+
+
+def test_may_chia_lai_lo_thi_409_phieu_van_nhap_noi_ro_ton_chua_doi(env, world, monkeypatch):  # noqa: F811
+    from app.core.stock_codes import StockDocStatus
+    from app.core.product_codes import ProductBizStatus
+    from app.modules.stock import lot_service
+
+    doc = _receipt_draft(env, world)
+    _set_status(env, doc, ProductBizStatus.STOPPED)
+    out = _propose_confirm(env, world["boss"], code=doc.code)
+    before = _qty_in(env)
+    #  Giả lúc bấm xác nhận máy vừa chia lại lô (R3): cảnh báo không coi là đã đọc, route trả posted = false.
+    monkeypatch.setattr(lot_service, "refresh_auto_lots", lambda db, doc_id: True)
+    with pytest.raises(HTTPException) as err:
+        confirm_update(env.db, world["boss"], out["proposal"]["confirm_token"])
+    assert err.value.status_code == 409 and "tồn chưa đổi" in err.value.detail
+    assert int(_doc(env, doc.id).status) == int(StockDocStatus.DRAFT) and _qty_in(env) == before
 
 
 def test_ma_ky_cua_nguoi_khac_bi_tu_choi(env, world):  # noqa: F811

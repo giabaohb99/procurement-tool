@@ -197,8 +197,6 @@ export const queryKeys = {
     allBoms: ['production', 'boms'] as const,
     boms: (params?: Record<string, unknown>) => ['production', 'boms', 'list', params ?? {}] as const,
     bom: (id: number) => ['production', 'boms', 'detail', id] as const,
-    /** Giá thành một bản (duoc-CR-876); dưới gốc `allBoms` nên đổi dòng hay vòng đời thì tự tính lại. */
-    bomCost: (id: number) => ['production', 'boms', 'cost', id] as const,
     /** Dữ liệu phiếu in một bản (duoc-CR-824, B04); dưới gốc `allBoms`. */
     bomPrint: (id: number, levels: string, qty: string) => ['production', 'boms', 'print', id, levels, qty] as const,
     /** Tra ngược định mức (duoc-CR-824, B06); dưới gốc `allBoms` nên đổi vòng đời bản thì tự tải lại. */
@@ -236,6 +234,18 @@ export const queryKeys = {
      * (danh sách tên, chi tiết, giấy sắp hết hạn, kiểm pháp lý của mã) để các màn không lệch nhau.
      */
     allLegal: ['production', 'legal'] as const,
+    /** Từ điển thuộc tính (duoc-CR-886): một gốc cho danh sách, số mã đang dùng, chi tiết, bộ ô của phân loại và giá trị của từng mã. */
+    allAttributes: ['production', 'attributes'] as const,
+    attributes: (params?: Record<string, unknown>) => ['production', 'attributes', 'list', params ?? {}] as const,
+    attributeUsage: ['production', 'attributes', 'usage'] as const,
+    attribute: (id: number) => ['production', 'attributes', 'detail', id] as const,
+    attributeProducts: (id: number, params?: Record<string, unknown>) => ['production', 'attributes', 'products', id, params ?? {}] as const,
+    attributeTemplates: ['production', 'attributes', 'templates'] as const,
+    groupAttributes: (groupId: number) => ['production', 'attributes', 'group', groupId] as const,
+    similarProducts: (key: string) => ['production', 'similar-products', key] as const,
+    productAttributes: (productId: number) => ['production', 'attributes', 'product', productId] as const,
+    /** Nguồn ô chọn của các màn thuộc tính: phân loại (id và tên) và đơn vị kèm nhóm, hệ số. */
+    attributeRefs: (kind: 'groups' | 'units') => ['production', 'attribute-refs', kind] as const,
     legalNames: (params?: Record<string, unknown>) => ['production', 'legal', 'names', params ?? {}] as const,
     legalName: (id: number) => ['production', 'legal', 'name', id] as const,
     legalNameProducts: (id: number, params?: Record<string, unknown>) =>
@@ -690,6 +700,10 @@ export const queryKeys = {
     stockSerialsAll: () => ['inventory', 'serials'] as const,
     stockSerials: (params: Record<string, unknown>) => ['inventory', 'serials', 'list', params] as const,
     stockSerialHistory: (id: number) => ['inventory', 'serials', 'history', id] as const,
+    //  Màn Mã chưa có đơn vị (plan 261224 gợi ý đơn vị): danh sách, popup một mã. Ghi xong làm mới cả khối.
+    unitSuggestionsAll: () => ['inventory', 'unit-suggestions'] as const,
+    unitSuggestions: (params: Record<string, unknown>) => ['inventory', 'unit-suggestions', 'list', params] as const,
+    unitSuggestion: (productId: number) => ['inventory', 'unit-suggestions', 'detail', productId] as const,
     //  Thủ kho của một kho vật lý (bao-CR-810 cụm b, `/api/stock/sites/{id}/keepers`), gồm dòng gán cũ còn ở kho con.
     siteKeepers: (siteId: number) => ['inventory', 'site-keepers', siteId] as const,
     //  Ba màn tồn của mô hình kho ba cấp (bao-CR-810 phần C): Kho tổng, Tồn kho, Chi tiết một mã.

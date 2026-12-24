@@ -67,3 +67,12 @@ A1 sẽ bật `stock_write`, `approve` và công tắc duyệt phiếu kho trên
 - duyệt phiếu nhận của chuyến, phiên phải nằm ở phiếu gửi.
 
 Không dùng các đơn và lô để dành cho demo: NM01, QC01, TM02, DEMO-DMH-NM02, DEMO-L11, DEMO-L12, dải DEMO-IC.
+
+## 5. Xem lại phần sửa T1, N1 (7380127bd, 24/12)
+
+- **T1:** đạt. Thêm ba bài: phiếu có cảnh báo thì vào sổ, có cảnh báo mới thì 409, máy chia lại lô thì 409 (phiếu vẫn
+  Nháp, tồn không đổi). Tệp chạy 21/21 đạt.
+- **N1:** đạt. Câu 409 nói *lô trên phiếu đã được chia lại, tồn chưa đổi*, và `mcp.py` không nối thêm *Chưa ghi gì*.
+  Còn một ca hiếm: máy chia lại lô rồi ghi sổ bị lỗi chặn (400) thì câu vẫn có *Chưa ghi gì*. Ca này không sai tồn, để
+  vậy được.
+- **N2:** Agent 3 giữ hai dòng nhật ký. Chấp nhận.

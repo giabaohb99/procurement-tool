@@ -1,8 +1,8 @@
-"""Từ điển tính chất của mã (duoc-CR-811, tệp 01 mục 4.6 và plan P2 phase-01 mục 3.1).
+"""Từ điển thuộc tính của mã (duoc-CR-811, tệp 01 mục 4.6 và plan P2 phase-01 mục 3.1).
 
 Luật: tên không trùng sau bỏ dấu (`name_key`); mã tự sinh; chỉ kiểu 1, 2, 4, 6; đơn vị chỉ cho kiểu số và phải là ĐƠN VỊ GỐC của nhóm
-vật lý; `data_type` và `unit_id` khóa khi đã có giá trị hoặc là tính chất hệ thống; xóa chỉ khi chưa ai dùng. Quyền ở controller
-(`product.approve`). Nơi gọi truyền `user_id`; hàm tự commit rồi ghi một dòng nhật ký `attribute_change` ở cấp tính chất.
+vật lý; `data_type` và `unit_id` khóa khi đã có giá trị hoặc là thuộc tính hệ thống; xóa chỉ khi chưa ai dùng. Quyền ở controller
+(`product.approve`). Nơi gọi truyền `user_id`; hàm tự commit rồi ghi một dòng nhật ký `attribute_change` ở cấp thuộc tính.
 """
 from fastapi import HTTPException
 from sqlalchemy import func
@@ -24,19 +24,19 @@ ENTITY = "attribute"          # tên entity trong nhật ký (audit/controller.p
 def get_attribute(db: Session, attribute_id: int) -> Attribute:
     obj = db.get(Attribute, attribute_id)
     if obj is None:
-        raise HTTPException(404, "Không tìm thấy tính chất")
+        raise HTTPException(404, "Không tìm thấy thuộc tính")
     return obj
 
 
 def lock_attribute_row(db: Session, attribute_id: int) -> None:
-    """`SELECT ... FOR UPDATE` dòng tính chất: tuần tự hóa các thao tác kiểm rồi ghi trên lựa chọn / xóa của cùng một tính chất."""
+    """`SELECT ... FOR UPDATE` dòng thuộc tính: tuần tự hóa các thao tác kiểm rồi ghi trên lựa chọn / xóa của cùng một thuộc tính."""
     if db.query(Attribute.id).filter(Attribute.id == attribute_id).with_for_update().first() is None:
         db.rollback()
-        raise HTTPException(404, "Không tìm thấy tính chất")
+        raise HTTPException(404, "Không tìm thấy thuộc tính")
 
 
 def count_values(db: Session, attribute_id: int) -> tuple[int, int]:
-    """(số dòng giá trị, số mã đang dùng) của một tính chất."""
+    """(số dòng giá trị, số mã đang dùng) của một thuộc tính."""
     rows, sources = db.query(func.count(AttributeValue.id), func.count(func.distinct(AttributeValue.source_id))).filter(
         AttributeValue.attribute_id == attribute_id).one()
     return int(rows or 0), int(sources or 0)
@@ -47,7 +47,7 @@ def _check_unit(db: Session, data_type: int, unit_id: int | None) -> Unit | None
     if unit_id is None:
         return None
     if data_type != AttributeDataType.NUMBER:
-        raise HTTPException(400, "Chỉ tính chất kiểu số mới có đơn vị")
+        raise HTTPException(400, "Chỉ thuộc tính kiểu số mới có đơn vị")
     unit = db.get(Unit, unit_id)
     if unit is None:
         raise HTTPException(400, "Không tìm thấy đơn vị")
@@ -63,13 +63,13 @@ def _check_name_free(db: Session, name_key: str, except_id: int | None = None) -
         q = q.filter(Attribute.id != except_id)
     hit = q.first()
     if hit is not None:
-        raise HTTPException(400, f"Đã có tính chất tên \"{hit.name}\" (không phân biệt hoa thường, dấu)")
+        raise HTTPException(400, f"Đã có thuộc tính tên \"{hit.name}\" (không phân biệt hoa thường, dấu)")
 
 
 def create_attribute(db: Session, data: AttributeCreate, user_id: int) -> Attribute:
     key = normalize_name_key(data.name)
     if not key:
-        raise HTTPException(400, "Tên tính chất không được để trống")
+        raise HTTPException(400, "Tên thuộc tính không được để trống")
     _check_name_free(db, key)
     _check_unit(db, data.data_type, data.unit_id)
     taken = {code for (code,) in db.query(Attribute.code).all()}
@@ -82,13 +82,13 @@ def create_attribute(db: Session, data: AttributeCreate, user_id: int) -> Attrib
                     unit_id=data.unit_id, is_system=False, sort_order=sort_order, is_active=True,
                     created_by=user_id, updated_by=user_id)
     db.add(obj)
-    commit_or_conflict(db, "Tính chất vừa được người khác tạo trùng tên hoặc mã, hãy thử lại")
-    record(db, user_id, ENTITY, obj.id, "attribute_change", f"Tạo tính chất \"{obj.name}\" ({ATTRIBUTE_DATA_TYPE_LABELS[AttributeDataType(obj.data_type)]})")
+    commit_or_conflict(db, "Thuộc tính vừa được người khác tạo trùng tên hoặc mã, hãy thử lại")
+    record(db, user_id, ENTITY, obj.id, "attribute_change", f"Tạo thuộc tính \"{obj.name}\" ({ATTRIBUTE_DATA_TYPE_LABELS[AttributeDataType(obj.data_type)]})")
     return obj
 
 
 def _plan_type_unit_change(db: Session, obj: Attribute, fields: dict) -> tuple[int, int | None] | None:
-    """Luật đổi `data_type`, `unit_id`: khóa khi tính chất đã có giá trị hay là tính chất hệ thống; đổi đơn vị chỉ trong cùng nhóm.
+    """Luật đổi `data_type`, `unit_id`: khóa khi thuộc tính đã có giá trị hay là thuộc tính hệ thống; đổi đơn vị chỉ trong cùng nhóm.
 
     Trả `(kiểu mới, đơn vị mới)` nếu có đổi, `None` nếu không. Kiểu không phải số thì đơn vị tự về trống.
     """
@@ -102,10 +102,10 @@ def _plan_type_unit_change(db: Session, obj: Attribute, fields: dict) -> tuple[i
         return None
     what = " / ".join(n for n, c in (("kiểu dữ liệu", type_changed), ("đơn vị", unit_changed)) if c)
     if obj.is_system:
-        raise HTTPException(400, f"Tính chất của hệ thống không đổi được {what}")
+        raise HTTPException(400, f"Thuộc tính của hệ thống không đổi được {what}")
     rows, sources = count_values(db, obj.id)
     if rows:
-        raise HTTPException(400, f"Tính chất \"{obj.name}\" đã có giá trị ở {sources} mã, không đổi được {what}")
+        raise HTTPException(400, f"Thuộc tính \"{obj.name}\" đã có giá trị ở {sources} mã, không đổi được {what}")
     new_unit = _check_unit(db, new_type, new_unit_id)
     old_unit = db.get(Unit, obj.unit_id) if obj.unit_id else None
     if old_unit is not None and new_unit is not None and int(old_unit.category or 0) != int(new_unit.category or 0):
@@ -140,8 +140,8 @@ def update_attribute(db: Session, attribute_id: int, data: AttributeUpdate, user
     if not notes:
         return obj
     obj.updated_by = user_id
-    commit_or_conflict(db, "Tên tính chất vừa bị người khác dùng, hãy thử lại")
-    record(db, user_id, ENTITY, obj.id, "attribute_change", f"Tính chất \"{obj.name}\": " + ", ".join(notes))
+    commit_or_conflict(db, "Tên thuộc tính vừa bị người khác dùng, hãy thử lại")
+    record(db, user_id, ENTITY, obj.id, "attribute_change", f"Thuộc tính \"{obj.name}\": " + ", ".join(notes))
     return obj
 
 
@@ -149,19 +149,19 @@ def delete_attribute(db: Session, attribute_id: int, user_id: int) -> None:
     obj = get_attribute(db, attribute_id)
     lock_attribute_row(db, attribute_id)
     if obj.is_system:
-        raise HTTPException(400, f"Tính chất \"{obj.name}\" là của hệ thống, không xóa được (chỉ ngưng dùng)")
+        raise HTTPException(400, f"Thuộc tính \"{obj.name}\" là của hệ thống, không xóa được (chỉ ngưng dùng)")
     rows, sources = count_values(db, obj.id)
     if rows:
-        raise HTTPException(400, f"Tính chất \"{obj.name}\" đã có giá trị ở {sources} mã, chỉ ngưng dùng chứ không xóa được")
+        raise HTTPException(400, f"Thuộc tính \"{obj.name}\" đã có giá trị ở {sources} mã, chỉ ngưng dùng chứ không xóa được")
     name, oid = obj.name, obj.id
     db.delete(obj)       # ORM kéo theo lựa chọn và dòng gán bộ ô (cascade) để nhật ký ghi từng dòng
-    # Người khác vừa chèn giá trị trỏ vào tính chất thì khóa ngoài RESTRICT bật: trả 400 như khuôn chung, không để 500.
-    commit_or_conflict(db, f"Tính chất \"{name}\" vừa được dùng ở một mã, chỉ ngưng dùng chứ không xóa được")
-    record(db, user_id, ENTITY, oid, "attribute_change", f"Xóa tính chất \"{name}\"")
+    # Người khác vừa chèn giá trị trỏ vào thuộc tính thì khóa ngoài RESTRICT bật: trả 400 như khuôn chung, không để 500.
+    commit_or_conflict(db, f"Thuộc tính \"{name}\" vừa được dùng ở một mã, chỉ ngưng dùng chứ không xóa được")
+    record(db, user_id, ENTITY, oid, "attribute_change", f"Xóa thuộc tính \"{name}\"")
 
 
 def serialize_attributes(db: Session, attributes: list[Attribute]) -> list[dict]:
-    """Chuyển sang dict kèm lựa chọn và tên đơn vị bằng SỐ TRUY VẤN CỐ ĐỊNH (hai câu `IN`), không tăng theo số tính chất."""
+    """Chuyển sang dict kèm lựa chọn và tên đơn vị bằng SỐ TRUY VẤN CỐ ĐỊNH (hai câu `IN`), không tăng theo số thuộc tính."""
     ids = [a.id for a in attributes]
     options: dict[int, list[AttributeOption]] = {}
     if ids:
@@ -191,6 +191,8 @@ def list_attributes(db: Session, is_active: bool | None = None, item_group_id: i
         q = q.join(ItemGroupAttribute, ItemGroupAttribute.attribute_id == Attribute.id).filter(
             ItemGroupAttribute.item_group_id == item_group_id)
         q = q.order_by(ItemGroupAttribute.sort_order, Attribute.id)
-    else:
-        q = q.order_by(Attribute.sort_order, Attribute.id)
-    return serialize_attributes(db, q.all())
+        rows = serialize_attributes(db, q.all())
+        required = {i for (i,) in db.query(ItemGroupAttribute.attribute_id).filter(
+            ItemGroupAttribute.item_group_id == item_group_id, ItemGroupAttribute.is_required.is_(True))}
+        return [{**row, "is_required": row["id"] in required} for row in rows]
+    return serialize_attributes(db, q.order_by(Attribute.sort_order, Attribute.id).all())

@@ -344,6 +344,7 @@ ADAPTERS: dict[int, dict] = {
             _f("Mã HH", "hh_code"),
             _f("Tên HH", "hh_name"),
             _f("Thông số kỹ thuật", "specs"),
+            _f("Mã vạch", "barcode"),      # duoc-CR-889; trùng mã khác thì chỉ dòng đó bị từ chối
             _f("Hoạt động (1/0)", "is_active", kind="bool", default=True),
         ],
         # duoc-CR-809: dòng xóa đi qua bộ đếm chứng từ + dây ảnh đi theo; hoàn tác lô từ chối cả lượt khi mã đã vào chứng từ.

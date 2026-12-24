@@ -218,6 +218,17 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
 - Thêm mã mới (từ 18/12/2026): ***Sản xuất › Danh mục › Sản phẩm & Vật tư*** bấm ***Thêm sản phẩm*** (điện thoại: ***Thêm***) mở TRANG
   riêng, không phải hộp nổi; điền ô, chọn ảnh ở khối *Ảnh sản phẩm* (ảnh chờ, tải lên sau khi tạo), bấm ***Tạo sản phẩm*** rồi tự sang trang
   mã vừa tạo. Thêm nhà cung cấp, thêm hợp đồng ở phân hệ Sản xuất cũng là trang riêng (***Tạo nhà cung cấp***, ***Tạo hợp đồng***).
+- Tạo mã gần giống mã có sẵn: mở mã đó bấm ***Nhân bản***, đặt mã mới rồi sửa chỗ khác nhau (không chép ảnh, định mức). Khai nhiều mã:
+  ***Tạo và thêm tiếp***. Tên chai, nắp, thùng tự ghép từ thuộc tính, vẫn sửa tay được; trùng bộ thuộc tính thì chỉ cảnh báo, không chặn.
+- Ô thuộc tính có dấu sao là bắt buộc khi tạo mã mới; người duyệt sản phẩm bật ở trang ***Phân loại hàng***, thẻ *Ô thuộc tính*.
+- Mẫu thuộc tính: ở trang thêm sản phẩm, hoặc trang mã chưa khai thuộc tính nào, chọn ở ô ***Mẫu có sẵn*** là điền sẵn loại mã, phân loại và các ô; lưu mẫu mới bằng ***Lưu thành mẫu***
+  (ở trang thêm hoặc trang mã), dùng chung cho mọi người. Thêm, sửa, nhân bản, xóa mẫu: ***Sản xuất › Danh mục › Thuộc tính sản phẩm***,
+  cách xem ***Mẫu có sẵn***; chỉ người tạo mẫu hoặc người duyệt sản phẩm sửa, xóa được.
+- Quét mã: ở danh sách sản phẩm bấm ***Quét mã***, dùng camera hoặc máy quét cầm tay, nhận cả mã hàng lẫn mã vạch nhà sản xuất (ô *Mã vạch*
+  trên trang mã, mỗi mã vạch một mã hàng). In tem QR hoặc mã vạch: mở mã, bấm ***In tem***. Chưa quét được khi nhập kho, xuất kho.
+- Thuộc tính sản phẩm (cổ chai, dung tích, màu...): nhập ở khối *Thuộc tính* của trang mã, các ô hiện theo *Phân loại hàng* đã chọn;
+  chưa có phân loại thì bấm thẻ loại hàng ngay trong khối, hàng không có bộ ô riêng thì điền thẳng các ô hay dùng bày sẵn. Khai
+  thuộc tính, lựa chọn, gộp lựa chọn trùng và chọn phân loại dùng nó ở ***Sản xuất › Danh mục › Thuộc tính sản phẩm***.
 - Ảnh sản phẩm: khối *Ảnh sản phẩm* trên cùng phần *Thông tin* của trang mã. ***Tải ảnh lên*** (JPG, PNG, WebP; 5 MB mỗi ảnh; 20 ảnh mỗi
   lượt), kéo để sắp xếp, ***Đặt làm đại diện***, thùng rác để gỡ; tự lưu, cần quyền sửa hoặc tạo sản phẩm. Ảnh đứng đầu là ảnh đại diện,
   hiện ở cột *Ảnh* của danh sách. `product_search` trả `image_count` (số ảnh của mã): hỏi *mã nào chưa có ảnh* thì nói số đó, **không**
@@ -226,7 +237,8 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
 - Trang mã nối với Kho (từ 22/12/2026): đầu trang có nhãn *Hạn dùng: N ngày* (ai xem được mã đều thấy) và, với người có quyền xem
   tồn kho, nhãn *Tồn dùng được: N* (hoặc *Hết hàng*), *Có lô sắp hết hạn* / *Có lô đã hết hạn*. Số tồn chỉ gồm kho người đó được giao
   xem; chưa được giao kho nào thì không có nhãn tồn. Mã phí, dịch vụ và mã tắt *Hàng tồn kho* không ghi *Hết hàng*. Tab *Tồn kho* có thêm cột *Lô*, *Hạn dùng* khi mã có hàng theo lô, và nút
-  ***Xem chi tiết ở Kho*** mở trang một mã của phần Kho. Hỏi số tồn thì vẫn dùng công cụ đọc tồn kho, không đọc từ trí nhớ.
+  ***Xem chi tiết ở Kho*** mở trang một mã của phần Kho. Cạnh tổng tồn có số *Đang về* (cần quyền xem đơn mua hàng): số còn chờ nhận,
+  chưa nằm trong tổng tồn; phần *chưa quy đổi* là đặt theo đơn vị chưa biết quy cách, đừng cộng chung. Hỏi số tồn thì vẫn dùng công cụ đọc tồn kho, không đọc từ trí nhớ.
 - Trang một nhà cung cấp: ***Sản xuất › Danh mục › Nhà cung cấp***, bấm vào nhà cung cấp. Các tab: *Thông tin*, *Hợp đồng*, *Giấy phép*
   (chỉ nơi gia công), *Công nợ & Đánh giá*, *Lịch sử mua hàng*, *Khảo sát của NCC*, *Tệp đính kèm*. Mỗi tab theo quyền riêng. Hỏi số thì gọi
   công cụ, đừng bảo người dùng tự mở:
