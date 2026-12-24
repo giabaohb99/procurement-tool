@@ -51,6 +51,19 @@ describe('inventory module menu (bao-CR-810)', () => {
     }
   })
 
+  //  Mã chưa có đơn vị (plan 261224 gợi ý đơn vị mục 3.2): cần ĐỌC cả `stock` và `product`. Vai Nhân sự của mọi nhân viên có
+  //  `product.read` để lập YCMH: một mình khóa đó không được mở phân hệ Kho.
+  it('shows the unit suggestion page only with both stock and product read', () => {
+    const path = '/inventory/unit-suggestions'
+    const both = allowRead('stock', 'product')
+    expect(visibleNavItems(inventoryModule, both).map((item) => item.path)).toContain(path)
+    expect(canAccessRoute(inventoryModule, path, both)).toBe(true)
+    expect(canAccessRoute(inventoryModule, path, allowRead('stock'))).toBe(false)
+    expect(canAccessRoute(inventoryModule, path, allowRead('product'))).toBe(false)
+    expect(canOpenModule(inventoryModule, allowRead('product'))).toBe(false)
+    expect(inventoryModule.routes.map((route) => route.path)).toContain(path)
+  })
+
   //  Cụm seri (bao-CR-810): màn Số seri theo `stock.read`, người chỉ có `stock_doc` không vào.
   it('guards the serial page by stock', () => {
     expect(canAccessRoute(inventoryModule, '/inventory/serials', allowRead('stock'))).toBe(true)
@@ -74,6 +87,7 @@ describe('inventory module menu (bao-CR-810)', () => {
       ['Tồn kho', 'Kho tổng', false],
       ['Tồn kho', 'Tồn kho', false],
       ['Tồn kho', 'Chi tiết một mã', true],
+      ['Tồn kho', 'Mã chưa có đơn vị', false],
       ['Tồn kho', 'Số seri', false],
       ['Kiểm soát', 'Báo cáo kho', false],
       ['Kiểm soát', 'Sổ giao dịch', true],

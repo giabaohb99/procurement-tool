@@ -7,6 +7,7 @@ import {
   ListTree,
   PackageCheck,
   PackageSearch,
+  Ruler,
   ScanBarcode,
   Warehouse,
 } from 'lucide-react'
@@ -83,6 +84,16 @@ export const inventoryModule: ErpModule = {
       path: appRoutes.inventory.stockItems,
       entity: 'stock',
       hidden: true,
+      group: 'Tồn kho',
+    },
+    {
+      //  Mã chưa có đơn vị tồn (plan 261224 gợi ý đơn vị mục 3.2): cần ĐỌC cả `stock` và `product`. Gác bằng một mình
+      //  `product.read` thì vai Nhân sự của mọi nhân viên thấy phân hệ Kho. Ghi cần `product.write`, trang tự ẩn nút.
+      label: 'Mã chưa có đơn vị',
+      path: appRoutes.inventory.unitSuggestions,
+      icon: Ruler,
+      entity: 'stock',
+      requireRead: ['product'],
       group: 'Tồn kho',
     },
     {
@@ -220,6 +231,12 @@ export const inventoryModule: ErpModule = {
     },
     {
       //  Màn Số seri (bao-CR-810 cụm seri).
+      path: appRoutes.inventory.unitSuggestions,
+      lazy: async () => ({
+        Component: (await import('./pages/unit-suggestion-page')).UnitSuggestionPage,
+      }),
+    },
+    {
       path: appRoutes.inventory.stockSerials,
       lazy: async () => ({
         Component: (await import('./pages/stock-serial-list-page')).StockSerialListPage,

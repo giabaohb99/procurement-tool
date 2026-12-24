@@ -113,6 +113,23 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## DON-VI-GOI-Y-GD-2412 | bao-CR-810 kho: giao diện màn Mã chưa có đơn vị (gợi ý đơn vị theo các lần mua), chờ máy chủ
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Dựng giao diện màn **Mã chưa có đơn vị** ở phân hệ Kho, theo plan *261224 gợi ý đơn vị theo ĐMH* bản 0.2 (Agent 4 rà đạt) và các điểm điều phối chốt thêm. Màn liệt kê mã quản tồn chưa có đơn vị tồn. Mỗi dòng có đơn vị gợi ý, lý do (số lần mua, lần gần nhất), cảnh báo đóng gói nếu có, và ô **Đơn vị chọn**. Mã chỉ có một đơn vị, không cảnh báo, thì ô chọn sẵn. Mã nhiều đơn vị, mã có cảnh báo, mã chưa mua lần nào thì người dùng phải tự chọn. Máy không tự ghi.
+
+Người có quyền sửa Sản phẩm được tick từng dòng, tick cả trang, hoặc bấm **Chọn nhanh các mã một đơn vị**: máy chủ trả tối đa 500 mã theo bộ lọc ở mọi trang. Ô **Điền cho các dòng đã tick** chỉ điền ô trên màn, không đè mã người dùng đã tự chọn. Nút **Ghi đơn vị** chặn khi còn mã đã tick mà chưa chọn đơn vị, hỏi xác nhận rồi mới gửi, xong thì hiện số đã ghi, mã bị bỏ qua kèm lý do và số mã một đơn vị còn lại. Có lọc theo mã/tên, phân loại hàng, kiểu dòng, đơn vị gợi ý, hiện cả mã ngưng dùng. Bấm dòng mở popup đủ cột kèm 20 lần mua gần nhất. Có **Xuất Excel**, và **Nhập Excel** chỉ đọc tệp thành bảng xem trước, chỉ ghi dòng *Sẵn sàng* khi bấm Ghi.
+
+Mục menu gác bằng quyền xem Kho **và** quyền xem Sản phẩm. Khung menu thêm trường `requireRead` (phải đọc được đủ các khóa) vì trước đây chỉ có kiểu *một trong các khóa*. Tên khóa API do Agent 2 đề xuất, Agent 5 nhận làm hợp đồng; phần máy chủ chưa có nên chưa thử trên dev.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/unit-suggestion-page.tsx`, `components/unit-pick-cell.tsx`, `components/unit-suggestion-dialog.tsx`, `components/unit-import-dialog.tsx`, `api/unit-suggestion-api.ts`, `hooks/use-unit-suggestions.ts`, `types/unit-suggestion.ts`, `utils/unit-pick-state.ts`, `utils/unit-suggestion-display.ts`, `routes.tsx`; `frontend-v2/src/app/router/module-definition.ts`, `module-visibility.ts`; `frontend-v2/src/shared/constants/app-routes.ts`, `query-keys.ts`.
+Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 104 tệp, 1476 bài đạt (mới: 10 bài màn, 8 bài trạng thái chọn, 1 bài menu).
+
+---
+
 ## QUET-SERI-ANH2-2412 | bao-CR-810 kho: hai ảnh HDSD còn lại của quét seri (cột Có seri, seri đã ra ghim đầu)
 - status: xong
 - date: 2026-12-24
