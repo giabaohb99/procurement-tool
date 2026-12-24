@@ -113,6 +113,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## ANH-HDSD-TRO-LY-KHO-2412 | bao-CR-810 kho: năm ảnh cho bài HDSD Trợ lý AI Kho, sửa lưu ý mỗi thẻ chỉ lập một phiếu
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Bài HDSD *Kho — Hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI* có đủ năm ảnh chụp trên dev (bản 7bcf457d9), dữ liệu DEMO: câu trả lời tra seri DEMO-IT004, câu trả lời tồn và lô HH00005, thẻ Lập phiếu nháp của một phiếu nhập khác (có cảnh báo máy bỏ số lô), thẻ Xác nhận vào sổ của PN00081 với bảng Tồn trước / Thay đổi / Tồn sau, thẻ đề xuất duyệt PN00069. Ảnh thẻ chỉ cắt khung thẻ vì câu chat đi kèm sắp đổi. Tên người, giá vốn và giá trị tồn trong ảnh đã che. Không bấm nút ghi nào trên dev, nên chưa có ảnh thẻ sau khi bấm Lập phiếu nháp.
+
+Lưu ý trong bài sửa theo chốt dùng một lần ở máy chủ: mỗi thẻ chỉ lập được một phiếu, bấm lại thì thẻ hiện phiếu đã lập; mất mạng lúc bấm thì kiểm tra mạng rồi bấm lại. Tài liệu 09 lên bản 1.0.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py` (bài `TRO_LY`), ảnh `backend/scripts/help_kho/hinh/tro-ly-*.webp` và `doc/erp/kho/du-lieu/261224-tro-ly-kho/`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
+Kiểm: seed kiểm liên kết, ảnh, thẻ HTML 22 bài đạt; kiem_tai_lieu 0 lỗi mới.
+
+---
+
 ## KHO-AI-KIEM-LUOT4-A3-2412 | bao-CR-810 kho: Trợ lý không hỏi loại nhập xuất thừa, không nói đã soạn xong khi mới có thẻ
 - status: xong
 - date: 2026-12-24

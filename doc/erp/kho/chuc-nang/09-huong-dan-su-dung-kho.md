@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Bản | 0.9 |
+| Bản | 1.0 |
 | Ngày | 24/12/2026 |
 | Người viết | Agent 5 (A1 Điều phối giao) |
-| Trạng thái | Nháp. Bản 0.9 thêm mục 21 (Hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI; Agent 3, công cụ AI Kho plan [261223](../plans/261223-cong-cu-ai-kho/plan.md), nhãn thẻ theo `frontend-v2/src/modules/assistant/components/stock-*-proposal-card.tsx`); chưa có ảnh, năm chỗ ảnh ghi *chưa có*, chụp trên dev sau. Bản 0.8 thêm mục 20 (Điền đơn vị cho mã chưa có đơn vị, plan [261224 gợi ý đơn vị](../plans/261224-goi-y-don-vi-theo-dmh/plan.md)); năm ảnh chụp trên dev 5c146f647 với mã thật của dev, tên nhà cung cấp đã che, chưa bấm Ghi. Bản 0.7 bỏ màn *Kho ▸ Số seri* (chủ dự án chốt 24/12/2026): mục 19 tra seri qua ô tìm Tồn kho và khối Số seri ở chi tiết mã, bỏ ảnh màn cũ; link ở dòng báo seri đã ra (mục 11) mở trang chi tiết mã; đường cũ `/inventory/serials` chuyển sang chi tiết mã hoặc Tồn kho. Bản 0.6 thêm tìm theo số seri ở ô tìm Tồn kho, Kho tổng (mục 11), ô Thương hiệu và các chỗ seri ở Chi tiết một mã (mục 12), hai lối tra seri mới (mục 19), theo plan [261223 quét seri](../plans/261223-quet-seri-tim-ton/plan.md) bản 0.4; bốn ảnh chụp trên dev b99b1dfe0 với seri DEMO-IT004 (mã HH00005); ảnh cột Có seri và ảnh seri đã ra DEMO-IT001 chụp trên dev 71e8beee4. Dòng báo seri đã ra ở Tồn kho chưa có ảnh vì dev chưa có mã nào hết tồn mà còn seri đã ra. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; hai ảnh mục 2 chụp lại trên dev 285c8a807. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
+| Trạng thái | Nháp. Bản 1.0 thêm năm ảnh mục 21 (Agent 2, chụp trên dev 7bcf457d9 với dữ liệu DEMO, chỉ hiện thẻ, không bấm nút ghi; tên người và giá đã che) và sửa lưu ý mỗi thẻ chỉ lập một phiếu theo chốt dùng một lần ở máy chủ. Ảnh thẻ sau khi bấm Lập phiếu nháp chưa chụp vì phải ghi phiếu trên dev. Bản 0.9 thêm mục 21 (Hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI; Agent 3, công cụ AI Kho plan [261223](../plans/261223-cong-cu-ai-kho/plan.md), nhãn thẻ theo `frontend-v2/src/modules/assistant/components/stock-*-proposal-card.tsx`); chưa có ảnh, năm chỗ ảnh ghi *chưa có*, chụp trên dev sau. Bản 0.8 thêm mục 20 (Điền đơn vị cho mã chưa có đơn vị, plan [261224 gợi ý đơn vị](../plans/261224-goi-y-don-vi-theo-dmh/plan.md)); năm ảnh chụp trên dev 5c146f647 với mã thật của dev, tên nhà cung cấp đã che, chưa bấm Ghi. Bản 0.7 bỏ màn *Kho ▸ Số seri* (chủ dự án chốt 24/12/2026): mục 19 tra seri qua ô tìm Tồn kho và khối Số seri ở chi tiết mã, bỏ ảnh màn cũ; link ở dòng báo seri đã ra (mục 11) mở trang chi tiết mã; đường cũ `/inventory/serials` chuyển sang chi tiết mã hoặc Tồn kho. Bản 0.6 thêm tìm theo số seri ở ô tìm Tồn kho, Kho tổng (mục 11), ô Thương hiệu và các chỗ seri ở Chi tiết một mã (mục 12), hai lối tra seri mới (mục 19), theo plan [261223 quét seri](../plans/261223-quet-seri-tim-ton/plan.md) bản 0.4; bốn ảnh chụp trên dev b99b1dfe0 với seri DEMO-IT004 (mã HH00005); ảnh cột Có seri và ảnh seri đã ra DEMO-IT001 chụp trên dev 71e8beee4. Dòng báo seri đã ra ở Tồn kho chưa có ảnh vì dev chưa có mã nào hết tồn mà còn seri đã ra. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; hai ảnh mục 2 chụp lại trên dev 285c8a807. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
 | CR liên quan | bao-CR-810 |
 
 | Mục | Nội dung |
@@ -1059,7 +1059,7 @@ Gõ hoặc dán số seri vào câu hỏi, ví dụ *seri DEMO-IT004 đang ở �
 - **Gõ thiếu:** Trợ lý liệt kê các số bắt đầu bằng chuỗi đó rồi hỏi bạn số nào.
 - Phiếu thuộc kho ngoài phạm vi của bạn thì Trợ lý chỉ nói số phiếu, ngày, loại phiếu.
 
-> Ảnh (chưa có, chụp trên dev sau): Trợ lý trả lời seri DEMO-IT004 đang ở kho nào, kèm các lần vào ra
+![Trợ lý trả lời seri DEMO-IT004: đang ở Kho Lab Dego, thuộc mã HH00005, phiếu nhập gần nhất PN00069](../du-lieu/261224-tro-ly-kho/tro-ly-tra-seri.png)
 
 Muốn tự xem trên màn: bài số seri (mục 19).
 
@@ -1071,7 +1071,7 @@ Ví dụ *HH00005 còn bao nhiêu, lô nào gần hết hạn?* hoặc *kho NM1 
 - Giá vốn và giá trị tồn chỉ hiện khi bạn có quyền xem tiền kho; không có quyền thì Trợ lý nói vậy, không đoán số.
 - Gõ sai mã thì Trợ lý gợi ý vài mã gần giống để bạn chọn.
 
-> Ảnh (chưa có, chụp trên dev sau): Trợ lý trả lời tồn từng kho và các lô của HH00005
+![Trợ lý trả lời tồn HH00005 theo từng kho và lô DEMO-AI01 kèm hạn dùng. Giá trị tồn đã che trong ảnh](../du-lieu/261224-tro-ly-kho/tro-ly-tra-ton.png)
 
 Cùng số đó trên màn: chi tiết một mã (mục 12).
 
@@ -1094,11 +1094,11 @@ Trợ lý hiện thẻ **Lập phiếu nháp** gồm:
 
 Thẻ ghi rõ *Phiếu chưa được lập*. Bấm **Lập phiếu nháp** thì hệ thống tạo phiếu ở trạng thái **Nháp**, tồn chưa đổi, thẻ hiện *Đã lập phiếu kho … ở trạng thái Nháp, tồn chưa đổi* và link **Mở phiếu**. Bấm **Bỏ qua** nếu không lập.
 
-> Ảnh (chưa có, chụp trên dev sau): thẻ Lập phiếu nháp của phiếu xuất 3 chai HH00005, trước và sau khi bấm
+![Thẻ Lập phiếu nháp của một phiếu nhập khác: tóm tắt, cảnh báo máy bỏ số lô vì mã không theo dõi lô, dòng Ngày phiếu: hôm nay. Phiếu chưa được lập](../du-lieu/261224-tro-ly-kho/tro-ly-the-lap-phieu.png)
 
 **Lưu ý:**
 
-- Chỉ bấm **Lập phiếu nháp** một lần: mỗi lần bấm là một phiếu Nháp. Lỡ lập thừa thì xóa phiếu Nháp trên màn phiếu.
+- Mỗi thẻ chỉ lập được **một** phiếu: bấm lại, kể cả ở tab khác, thì thẻ hiện phiếu đã lập, không lập thêm. Mất mạng lúc bấm thì thẻ báo *Mất kết nối tới máy chủ*: kiểm tra mạng rồi bấm lại.
 - Thẻ có hạn 15 phút. Quá hạn, hoặc kho, mã đã đổi từ lúc soạn, thì thẻ báo lỗi: hỏi lại Trợ lý để có thẻ mới.
 - Phiếu Nháp chưa nhập, chưa xuất gì. Muốn hàng vào sổ thì phải **xác nhận** phiếu (mục dưới, hoặc bấm Xác nhận trên màn phiếu: bài xác nhận (mục 6)).
 
@@ -1114,7 +1114,7 @@ Trợ lý chạy bước xem trước như nút Xác nhận trên web rồi hi�
 
 Thẻ ghi *Phiếu chưa vào sổ, tồn chưa đổi. Chỉ ghi khi bạn bấm Xác nhận vào sổ.* Bấm **Xác nhận vào sổ** thì phiếu có số chính thức và tồn đổi; thẻ hiện *Đã xác nhận phiếu kho … vào sổ* và link **Mở phiếu**.
 
-> Ảnh (chưa có, chụp trên dev sau): thẻ Xác nhận vào sổ với bảng Tồn trước, Thay đổi, Tồn sau
+![Thẻ Xác nhận vào sổ của phiếu PN00081: Tồn trước 7, Thay đổi +1, Tồn sau 8, cảnh báo nằm ngay trên nút. Tên người lập và giá đã che](../du-lieu/261224-tro-ly-kho/tro-ly-the-xac-nhan.png)
 
 - Phiếu có lỗi chặn (ví dụ thiếu tồn không cho xuất) thì Trợ lý nêu lỗi, không hiện nút: người lập sửa trên màn phiếu.
 - Người lập phiếu điều chỉnh, phiếu xuất hủy, phiếu chuyển vào kho Chờ hủy **không tự xác nhận** được phiếu của mình: Trợ lý báo câu đó, nhờ người khác xác nhận.
@@ -1125,7 +1125,7 @@ Thẻ ghi *Phiếu chưa vào sổ, tồn chưa đổi. Chỉ ghi khi bạn bấ
 
 Hỏi *tôi có phiếu kho nào chờ duyệt?* để xem danh sách. Muốn duyệt thì nói *duyệt phiếu PX00123*; từ chối thì nói kèm lý do, ví dụ *từ chối phiếu DC00045 vì đếm sai kho*. Trợ lý hiện thẻ đề xuất; bấm **Xác nhận duyệt** hoặc **Xác nhận từ chối**, hay **Bỏ qua**.
 
-> Ảnh (chưa có, chụp trên dev sau): thẻ đề xuất duyệt phiếu kho
+![Thẻ đề xuất duyệt phiếu PN00069 (chặng 2): chỉ ghi khi bấm Xác nhận duyệt. Tên người đã che](../du-lieu/261224-tro-ly-kho/tro-ly-the-duyet.png)
 
 **Duyệt khác xác nhận.** Xác nhận là ghi phiếu vào sổ, tồn đổi. Duyệt là ý kiến của người duyệt *sau khi* phiếu đã vào sổ: duyệt hay từ chối đều **không đổi tồn**. Phiếu bị từ chối vẫn nằm trong sổ tới khi người lập hủy hoặc lập phiếu điều chỉnh. Phiếu nhận hàng của một chuyến chuyển kho dùng phiên duyệt của phiếu gửi: Trợ lý tự đổi sang phiếu gửi và nói rõ.
 
