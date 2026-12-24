@@ -77,6 +77,7 @@ def test_seri_trung_dung_tra_cho_dung_va_lich_su(env):
     assert row["status"] == 1 and row["warehouse_name"] == env.kho.name and row["last_doc_url"].startswith("/inventory/docs/")
     assert row["history"]["total"] == 1 and row["history"]["items"][0]["doc_type_label"] == "Phiếu nhập"
     assert row["history"]["items"][0]["url"]
+    assert row["url"] == f"/inventory/items/{env.chai.code}?serial=AI-1"                 # màn Số seri đã bỏ (24/12)
 
 
 def test_seri_da_ra_lay_thuong_hieu_dong_phieu(env):
