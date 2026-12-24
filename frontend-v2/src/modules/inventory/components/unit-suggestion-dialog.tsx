@@ -27,7 +27,7 @@ export function UnitSuggestionDialog({ onClose, row, pickCell }: UnitSuggestionD
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl" closeLabel="Đóng">
         <DialogHeader>
           <DialogTitle>{head.code}</DialogTitle>
           <DialogDescription>{head.name}</DialogDescription>
