@@ -163,12 +163,23 @@ def _unit(db, name: str):
     return next((u for u in db.query(Unit).all() if _same(name, u.name, u.code)), None)
 
 
-def _lot(db, product, lot_no: str, kind: str, line: dict, warnings: list[str], new_lots: list[dict]) -> int | None:
+def _lot(db, product, lot_no: str, kind: str, partner_id: int | None, line: dict, warnings: list[str],
+         new_lots: list[dict]) -> int | None:
+    """Phiếu nhập khác: khóa lô là (mã, NCC, số lô) như màn web (`lot_service._find_lot`), lô L01 của NCC A không phải lô
+    L01 của NCC B (rà phần 3 + 4 L1). Phiếu khác: tìm theo (mã, số lô), không phân biệt hoa thường."""
+    from sqlalchemy import func
+
+    from app.modules.stock import lot_service
     from app.modules.stock.model import StockLot
 
     if not lot_no:
         return None
-    lots = db.query(StockLot).filter(StockLot.product_id == product.id, StockLot.lot_no == lot_no).limit(5).all()
+    if kind == "receipt_other":
+        found = lot_service._find_lot(db, product.id, partner_id, lot_no)
+        lots = [found] if found is not None else []
+    else:
+        lots = (db.query(StockLot).filter(StockLot.product_id == product.id, func.lower(StockLot.lot_no) == lot_no.lower())
+                .limit(5).all())
     if len(lots) > 1:
         raise _Bad(f"Mã {product.code} có {len(lots)} lô cùng số {lot_no} (khác nhà cung cấp): hỏi người dùng đúng lô nào, hoặc "
                    "lập phiếu trên web.")
@@ -184,7 +195,8 @@ def _lot(db, product, lot_no: str, kind: str, line: dict, warnings: list[str], n
     return None
 
 
-def _line(ctx: ToolContext, kind: str, line: dict, index: int, warnings: list[str], new_lots: list[dict]) -> tuple[dict, dict]:
+def _line(ctx: ToolContext, kind: str, line: dict, index: int, warnings: list[str], new_lots: list[dict],
+          partner_id: int | None = None) -> tuple[dict, dict]:
     """(dòng `StockDocLineIn`, dòng xem). Lô mới để `lot_id` trống, ghi vào `new_lots` (tạo lúc xác nhận)."""
     from app.modules.product.model import Product, ProductBrand
     from app.modules.stock import pack_spec
@@ -242,7 +254,7 @@ def _line(ctx: ToolContext, kind: str, line: dict, index: int, warnings: list[st
         if condition not in CONDITIONS:
             raise _Bad(f"Dòng {index}: tình trạng phải là 1 đến 4.")
         out["condition"] = condition
-    lot_id = _lot(db, product, line.get("lot_no") or "", kind, line, warnings, new_lots)
+    lot_id = _lot(db, product, line.get("lot_no") or "", kind, partner_id, line, warnings, new_lots)
     if lot_id:
         out["lot_id"] = lot_id
     if line.get("lot_no"):
@@ -303,7 +315,7 @@ def build(ctx: ToolContext, draft: dict) -> dict:
         body["dest_warehouse_id"] = target.id
     out_lines, views = [], []
     for index, line in enumerate(lines, start=1):
-        row, view = _line(ctx, kind, line, index, warnings, new_lots)
+        row, view = _line(ctx, kind, line, index, warnings, new_lots, partner_id)
         out_lines.append(row)
         views.append(view)
     body["lines"] = out_lines

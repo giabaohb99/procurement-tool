@@ -159,6 +159,15 @@ def test_lich_su_moi_nhat_truoc_co_phieu_huy(env, client_as):  # noqa: F811
     assert (first["doc_id"], first["partner_name"]) == (receipt.id, "Hà Long") and first["created_by_name"]
 
 
+def test_lich_su_xuat_ban_noi_bo_doi_tac_la_cong_ty_ben_kia(env, client_as):  # noqa: F811
+    """Rà N25: phiếu xuất bán nội bộ không có nhà cung cấp, cột Đối tác lấy công ty bên kia (cả ở lịch sử lẫn dòng seri)."""
+    _in(env, ["S9"], partner_id=env.supplier.id)
+    _out(env, ["S9"], counter_company_id=env.company_b.id)
+    data = _history(_viewer(env, client_as), "S9")
+    assert [i["partner_name"] for i in data["items"]] == ["Công ty ABA", "Hà Long"]
+    assert data["serial"]["last_partner_name"] == "Công ty ABA"
+
+
 def test_lich_su_phieu_ngoai_pham_vi_chi_con_so_phieu_va_ngay(env, client_as):  # noqa: F811
     """N6: người xem có `stock.read` mà không có `stock_doc.read`: mục vẫn hiện, bỏ kho, đối tác, người lập."""
     _in(env, ["S1"], partner_id=env.supplier.id)
