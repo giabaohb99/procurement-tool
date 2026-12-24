@@ -242,8 +242,6 @@ export const queryKeys = {
     attributeProducts: (id: number, params?: Record<string, unknown>) => ['production', 'attributes', 'products', id, params ?? {}] as const,
     attributeTemplates: ['production', 'attributes', 'templates'] as const,
     groupAttributes: (groupId: number) => ['production', 'attributes', 'group', groupId] as const,
-    productCodeRun: (itemGroup: string, itemRole: string) => ['production', 'product-code-run', itemGroup, itemRole] as const,
-    productBatchCheck: (key: string) => ['production', 'product-batch-check', key] as const,
     similarProducts: (key: string) => ['production', 'similar-products', key] as const,
     productAttributes: (productId: number) => ['production', 'attributes', 'product', productId] as const,
     /** Nguồn ô chọn của các màn thuộc tính: phân loại (id và tên) và đơn vị kèm nhóm, hệ số. */

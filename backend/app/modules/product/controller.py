@@ -129,7 +129,6 @@ def check_product_code(
 def suggest_product_code_route(
     item_group: str = Query("", max_length=100, description="Tên phân loại hàng đang chọn"),
     item_role: int | None = Query(None, ge=0, le=5, description="Loại mã đang chọn (1 đến 5); dùng khi chưa chọn phân loại"),
-    count: int = Query(1, ge=1, le=30, description="Số mã liền nhau cần gợi ý (tạo nhiều mã một lượt), trả ở `codes`"),
     db: Session = Depends(get_db),
     user=Depends(require("product", "create")),
 ):
@@ -138,7 +137,7 @@ def suggest_product_code_route(
     Quyền `product.create`. Tiền tố là phần chữ đứng đầu chiếm từ 60% số mã trong phạm vi (ít nhất ba mã đúng khuôn chữ rồi
     số); mã gợi ý nhảy qua mọi mã đã có. Không giữ chỗ: hai người cùng tạo thì người lưu sau bị báo trùng.
     """
-    return success(ProductCodeSuggestionOut(**suggest_product_code(db, item_group, item_role, count)).model_dump())
+    return success(ProductCodeSuggestionOut(**suggest_product_code(db, item_group, item_role)).model_dump())
 
 
 @router.get("/scan")

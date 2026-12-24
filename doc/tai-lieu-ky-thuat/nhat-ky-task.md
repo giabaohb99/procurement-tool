@@ -1265,7 +1265,7 @@ Màn Thuộc tính sản phẩm có thêm cách xem Mẫu có sẵn, liệt kê 
 
 Ô chọn Mẫu có sẵn giờ hiện cả ở mã đã có mà chưa khai thuộc tính nào. Mã đó giữ nguyên loại mã và phân loại đang lưu, chỉ các ô thuộc tính được điền.
 
-Mã không có bộ ô riêng thì khối Thuộc tính bày sẵn sáu ô hay dùng để điền thẳng, thay cho dãy thẻ phải bấm từng cái. Khung Tạo nhiều mã một lượt được gỡ khỏi trang Thêm sản phẩm.
+Mã không có bộ ô riêng thì khối Thuộc tính bày sẵn sáu ô hay dùng để điền thẳng, thay cho dãy thẻ phải bấm từng cái. Các ô được chia thành hàng Đặc điểm và hàng Số đo cho dễ nhìn. Phần Tạo nhiều mã một lượt được gỡ hẳn, cả trên trang Thêm sản phẩm lẫn máy chủ.
 
 Mã nguồn: `attribute-template-page.tsx`, `attribute-template-form.tsx`, `attribute-template-table.tsx`, `use-attribute-start.ts`, `use-template-fill.ts`, `product-create-page.tsx`
 

@@ -371,11 +371,6 @@ export interface CrudConfig<T> {
    * dừng, biểu mẫu giữ nguyên. Dùng khi thứ vừa gõ không sửa được sau khi tạo (vd mã hàng). Bỏ trống = tạo ngay như cũ.
    */
   confirmBeforeCreate?: (payload: CrudRecord) => Promise<boolean>
-  /**
-   * Thay lệnh tạo thường khi biểu mẫu đang khai kiểu khác (vd nhiều mã một lượt, duoc-CR-888). Trả `null` là cứ tạo như thường; hứa trả
-   * `true` là đã tạo xong (về danh sách, hoặc khai tiếp), `false` là dừng, giữ nguyên biểu mẫu.
-   */
-  createInstead?: (payload: CrudRecord, values: CrudRecord) => Promise<boolean> | null
   afterCreate?: (id: string | number | undefined) => Promise<void>
   /** Giá trị mở sẵn của trang Thêm mới (vd nhân bản từ bản ghi khác, duoc-CR-887). Phải có đủ TRƯỚC lượt vẽ đầu. */
   createDefaults?: CrudRecord

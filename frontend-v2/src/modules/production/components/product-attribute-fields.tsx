@@ -15,8 +15,8 @@ import { useProductAttributeFields, type ProductAttributeField } from '../hooks/
 import type { Attribute, ProductAttributeValue } from '../types/attribute'
 import { getAttributeValueText } from '../utils/attribute-display'
 import { isEmptyDraft, toAttributeDraft, type AttributeDraft, type AttributeDraftMap } from '../utils/product-attribute-draft'
-import { VARIANT_FIELD, type VariantState } from '../utils/product-variants'
 import { AttributeAddChips } from './attribute-add-chips'
+import { AttributeFieldRows } from './attribute-form-row'
 import { AttributeFillProgress } from './attribute-fill-progress'
 import { GroupStartCards } from './attribute-start-cards'
 import { AttributeTemplateBar } from './attribute-template-bar'
@@ -51,7 +51,6 @@ export function ProductAttributeFields({ control, name, disabled }: ProductAttri
   const brandId = Number(useWatch({ control, name: 'brand_id' })) || null
   const hhCode = String(useWatch({ control, name: 'hh_code' }) ?? '')
   const drafts = (useWatch({ control, name }) ?? {}) as AttributeDraftMap
-  const variants = useWatch({ control, name: VARIANT_FIELD }) as VariantState | null | undefined
   const loaded = useProductAttributeFields(productId, groupName, drafts, canEdit)
   const { hasSavedValue, isError } = loaded
   const { data: usage, isLoading: isUsageLoading } = useAttributeUsage(canEdit)
@@ -59,11 +58,9 @@ export function ProductAttributeFields({ control, name, disabled }: ProductAttri
   const isBare = canEdit && !isLoading && !isError && !hasSavedValue && !loaded.hasGroupSet
   const { fields, others, startGroups, skipGroups } = useAttributeStart({ control, isBare, fields: loaded.fields, others: loaded.others, usage: usage ?? [] })
   const { field: group } = useController({ control, name: 'item_group' })
-  //  Đang khai nhiều mã thì ô được tách nằm ở bảng bên dưới, tính là đã điền khi có ít nhất một giá trị.
-  const splitAxes = new Map((variants?.axes ?? []).map((axis) => [axis.attributeId, axis.drafts.length > 0]))
   const hasValue = (f: ProductAttributeField, values: AttributeDraftMap) => {
     const draft = values[f.attribute.id]
-    return splitAxes.get(f.attribute.id) ?? (draft ? !isEmptyDraft(draft) : f.value !== null)
+    return draft ? !isEmptyDraft(draft) : f.value !== null
   }
   const findMissing = (values: AttributeDraftMap) => fields.filter((f) => f.required && f.attribute.is_active && !hasValue(f, values)).map((f) => f.attribute.name)
   //  Chỉ chặn lúc TẠO: mã cũ còn thiếu ô vẫn phải lưu được những chỗ khác.
@@ -124,11 +121,11 @@ export function ProductAttributeFields({ control, name, disabled }: ProductAttri
         </div>
         {canEdit && !isLoading && <AttributeTemplateBar control={control} fields={fields} drafts={drafts} />}
       </div>
-      {/*  Mã đã khai thuộc tính thì không cho chọn mẫu nữa: điền đè là đổi hàng của mã đang chạy. */}
-      {canEdit && !hasSavedValue && <AttributeTemplatePicker control={control} drafts={drafts} onDraftsChange={field.onChange} isExistingCode={productId > 0} />}
-      {fields.length > 0 ? (
-        <div className="grid gap-x-4 gap-y-3 @md:grid-cols-2 @3xl:grid-cols-3">
-          {fields.map(({ attribute, value, added, required }) => {
+      <div>
+        {/*  Mã đã khai thuộc tính thì không cho chọn mẫu nữa: điền đè là đổi hàng của mã đang chạy. */}
+        {canEdit && !hasSavedValue && <AttributeTemplatePicker control={control} drafts={drafts} onDraftsChange={field.onChange} isExistingCode={productId > 0} />}
+        {fields.length > 0 ? (
+          <AttributeFieldRows fields={fields} renderField={({ attribute, value, added, required }) => {
             const id = `attribute-${attribute.id}`
             const editable = canEdit && attribute.is_active
             return (
@@ -141,9 +138,7 @@ export function ProductAttributeFields({ control, name, disabled }: ProductAttri
                       onClick={() => setDraft(attribute, value, null)}>Bỏ ô này</button>
                   )}
                 </div>
-                {splitAxes.has(attribute.id) ? (
-                  <p className="flex min-h-9 items-center text-sm text-muted-foreground">Khai theo từng mã ở bên dưới</p>
-                ) : editable ? (
+                {editable ? (
                   <ProductAttributeInput id={id} attribute={attribute} units={units} topOptions={topOptions.get(attribute.id)} draft={drafts[attribute.id] ?? toAttributeDraft(attribute, value)}
                     onChange={(draft) => setDraft(attribute, value, draft)} onCreateOption={(label) => createOption(attribute, value, label)} />
                 ) : (
@@ -151,20 +146,20 @@ export function ProductAttributeFields({ control, name, disabled }: ProductAttri
                 )}
               </div>
             )
-          })}
-        </div>
-      ) : startGroups.length > 0 ? (
-        <GroupStartCards groups={startGroups} onPick={group.onChange} onSkip={skipGroups} />
-      ) : (
-        <p className="text-sm text-muted-foreground">{isError ? 'Chưa tải được thuộc tính, hãy tải lại trang.' : isLoading ? 'Đang tải…' : 'Chưa có thuộc tính nào.'}</p>
-      )}
-      {canEdit && !isLoading && fields.length > 0 && <AttributeAddChips attributes={others} onAdd={addField} />}
+          }} />
+        ) : startGroups.length > 0 ? (
+          <div className="border-t pt-3"><GroupStartCards groups={startGroups} onPick={group.onChange} onSkip={skipGroups} /></div>
+        ) : (
+          <p className="text-sm text-muted-foreground">{isError ? 'Chưa tải được thuộc tính, hãy tải lại trang.' : isLoading ? 'Đang tải…' : 'Chưa có thuộc tính nào.'}</p>
+        )}
+        {canEdit && !isLoading && fields.length > 0 && <AttributeAddChips attributes={others} onAdd={addField} />}
+      </div>
       {missing.length > 0 && (
         <p className={cn('text-sm', fieldState.error ? 'text-destructive' : 'text-muted-foreground')} role={fieldState.error ? 'alert' : undefined}>
           Còn thiếu ô bắt buộc: {missing.join(', ')}.
         </p>
       )}
-      {canEdit && productId === 0 && !variants && <ProductSimilarWarning itemGroup={groupName} brandId={brandId} hhCode={hhCode} drafts={drafts} />}
+      {canEdit && productId === 0 && <ProductSimilarWarning itemGroup={groupName} brandId={brandId} hhCode={hhCode} drafts={drafts} />}
       {canEdit && productId > 0 && can('product', 'create') && <ProductNewCodeReminder productId={productId} names={changedNames} drafts={drafts} />}
     </section>
   )

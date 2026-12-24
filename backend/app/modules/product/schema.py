@@ -78,7 +78,6 @@ class ProductCodeSuggestionOut(BaseModel):
     """Mã kế tiếp gợi ý theo phân loại hoặc loại mã; `code` null khi không suy ra được tiền tố."""
 
     code: str | None = None
-    codes: list[str] = []
     prefix: str | None = None
     basis: str | None = None
 

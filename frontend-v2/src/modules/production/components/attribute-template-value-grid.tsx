@@ -7,6 +7,7 @@ import type { ProductAttributeField } from '../hooks/use-product-attribute-field
 import type { Attribute } from '../types/attribute'
 import { toAttributeDraft, type AttributeDraft, type AttributeDraftMap } from '../utils/product-attribute-draft'
 import { AttributeAddChips } from './attribute-add-chips'
+import { AttributeFieldRows } from './attribute-form-row'
 import { ProductAttributeInput } from './product-attribute-input'
 
 interface AttributeTemplateValueGridProps {
@@ -44,24 +45,22 @@ export function AttributeTemplateValueGrid({ fields, others, drafts, onChange }:
   }
 
   return (
-    <div className="@container space-y-3">
-      <div className="grid gap-x-4 gap-y-3 @md:grid-cols-2 @3xl:grid-cols-3">
-        {fields.map(({ attribute, added }) => {
-          const id = `template-attribute-${attribute.id}`
-          return (
-            <div key={attribute.id} className="min-w-0 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor={id}>{attribute.name}</Label>
-                {added && (
-                  <button type="button" aria-label={`Bỏ ô ${attribute.name}`} className="cursor-pointer text-xs text-muted-foreground hover:text-destructive" onClick={() => removeField(attribute.id)}>Bỏ ô này</button>
-                )}
-              </div>
-              <ProductAttributeInput id={id} attribute={attribute} units={units} topOptions={topOptions.get(attribute.id)} draft={drafts[attribute.id] ?? toAttributeDraft(attribute, null)}
-                onChange={(draft) => setDraft(attribute.id, draft)} onCreateOption={(label) => createOption(attribute, label)} />
+    <div className="@container">
+      <AttributeFieldRows fields={fields} renderField={({ attribute, added }) => {
+        const id = `template-attribute-${attribute.id}`
+        return (
+          <div key={attribute.id} className="min-w-0 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor={id}>{attribute.name}</Label>
+              {added && (
+                <button type="button" aria-label={`Bỏ ô ${attribute.name}`} className="cursor-pointer text-xs text-muted-foreground hover:text-destructive" onClick={() => removeField(attribute.id)}>Bỏ ô này</button>
+              )}
             </div>
-          )
-        })}
-      </div>
+            <ProductAttributeInput id={id} attribute={attribute} units={units} topOptions={topOptions.get(attribute.id)} draft={drafts[attribute.id] ?? toAttributeDraft(attribute, null)}
+              onChange={(draft) => setDraft(attribute.id, draft)} onCreateOption={(label) => createOption(attribute, label)} />
+          </div>
+        )
+      }} />
       <AttributeAddChips attributes={others} onAdd={(attribute) => setDraft(attribute.id, toAttributeDraft(attribute, null))} />
     </div>
   )

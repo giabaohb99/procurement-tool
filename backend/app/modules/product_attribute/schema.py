@@ -9,8 +9,6 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, StringConstraints, field_validator, model_validator
 
 from app.core.product_codes import ATTRIBUTE_CREATABLE_TYPES, MAX_ATTRIBUTES_PER_PRODUCT, ItemRole
-from app.modules.product.code_rules import normalize_product_code
-from app.modules.product.schema import ProductCreate
 
 #  Cắt khoảng trắng hai đầu, không cho rỗng, trần theo cột `String(100)`.
 Name100 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -158,83 +156,3 @@ class SimilarProductsQuery(BaseModel):
     brand_id: int | None = None
     hh_code: str = Field("", max_length=50)
     items: list[AttributeValueInput] = Field(max_length=MAX_ATTRIBUTES_PER_PRODUCT)
-
-
-# ── Tạo nhiều mã một lượt (duoc-CR-888) ──────────────────────────────────────────
-MAX_BATCH_ROWS = 30
-
-
-class ProductBatchRow(BaseModel):
-    """Một mã trong lượt: mã hàng (chuẩn hóa như tạo từng mã), tên và các thuộc tính của riêng nó."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    code: str = Field(max_length=200)
-    name: str = Field(min_length=1, max_length=255)
-    items: list[AttributeValueInput] = Field(default_factory=list, max_length=MAX_ATTRIBUTES_PER_PRODUCT)
-
-    @field_validator("code")
-    @classmethod
-    def _normalize_code(cls, value: str) -> str:
-        code = normalize_product_code(value)
-        if not code or len(code) > 50:
-            raise ValueError("Mã hàng là bắt buộc và tối đa 50 ký tự")
-        return code
-
-    @field_validator("name")
-    @classmethod
-    def _require_name(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("Tên hàng là bắt buộc")
-        return value.strip()
-
-    _unique_items = field_validator("items")(_check_unique_attribute)
-
-
-class ProductBatchShared(ProductCreate):
-    """Phần chung của cả lượt: như tạo một mã; mã và tên lấy ở từng dòng nên có gửi ở đây cũng bỏ qua."""
-
-    code: str = Field("", max_length=50)
-    name: str = Field("", max_length=255)
-    item_role: ItemRole
-
-
-class ProductBatchCreate(BaseModel):
-    """Thân `POST /api/products/batch`."""
-
-    base: ProductBatchShared
-    rows: list[ProductBatchRow] = Field(min_length=1, max_length=MAX_BATCH_ROWS)
-
-    @field_validator("rows")
-    @classmethod
-    def _unique_code(cls, rows: list[ProductBatchRow]):
-        codes = [r.code for r in rows]
-        repeated = sorted({c for c in codes if codes.count(c) > 1})
-        if repeated:
-            raise ValueError(f"Mã hàng lặp trong cùng lượt: {', '.join(repeated)}")
-        return rows
-
-
-class ProductBatchCheckRow(BaseModel):
-    """Một dòng cần kiểm; mã có thể còn trống."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    code: str = Field("", max_length=200)
-    items: list[AttributeValueInput] = Field(default_factory=list, max_length=MAX_ATTRIBUTES_PER_PRODUCT)
-
-    @field_validator("code")
-    @classmethod
-    def _normalize_code(cls, value: str) -> str:
-        return normalize_product_code(value)
-
-
-class ProductBatchCheck(BaseModel):
-    """Thân `POST /api/products/batch-check`: kiểm trùng cả bảng trước khi tạo."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    item_group: str = Field("", max_length=150)
-    brand_id: int | None = None
-    hh_code: str = Field("", max_length=50)
-    rows: list[ProductBatchCheckRow] = Field(max_length=MAX_BATCH_ROWS)

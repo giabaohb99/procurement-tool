@@ -190,13 +190,6 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
       const fields = resolveFormFields(config.formFields, values)
       const payload = toApiPayload(fields, values)
       const finalPayload = config.buildPayload ? config.buildPayload(payload, item) : payload
-      const instead = isCreate ? config.createInstead?.(finalPayload, values) : null
-      if (instead) {
-        if (!(await instead)) return
-        if (createsAnother.current && config.onCreateAnother) config.onCreateAnother(values)
-        else navigate(listUrl, { replace: true })
-        return
-      }
       //  bao-CR-810: hỏi lại trước khi tạo (nằm trong `once` nên bấm đúp lúc hộp đang mở không sinh lệnh thứ hai).
       if (isCreate && config.confirmBeforeCreate && !(await config.confirmBeforeCreate(finalPayload))) return
       let linked: Awaited<ReturnType<NonNullable<typeof config.saveLinked>>> | null = null

@@ -86,7 +86,6 @@ TARGETS: dict[str, list[str]] = {
     #  bao-CR-810 (d588eab17, 21/12): thân `POST /api/products` (mã chuẩn hóa, trần 50 tính sau khi bỏ khoảng trắng) ghi `tab_product`.
     "product.ProductCreateRequest": ["Product"],
     "product_attribute.AttributeTemplateSave": ["AttributeTemplate"],   # duoc-CR-890
-    "product_attribute.ProductBatchShared": ["Product"],   # duoc-CR-888: phần chung của lượt tạo nhiều mã ghi thẳng vào `tab_product`
     #  bao-CR-810: số gốc của ba ô nhận hàng (so với số đang lưu của lần giao); gán thủ kho cho kho.
     "purchase_order.DeliveryBase": ["PODelivery"],
     "catalog.KeeperIn": ["WarehouseKeeper"],
@@ -253,12 +252,9 @@ NO_TARGET = {
     #  `value_text`; trần 500 ký tự chữ nằm trong `AttributeValueInput._check_shape` (bài `test_schema_limits_text_and_list_size`).
     "product_attribute.AttributeValueInput",
     "product_attribute.AttributeValuesPatch",
-    #  duoc-CR-886 / 888: gộp lựa chọn chỉ mang id; hai lớp của lượt tạo nhiều mã chỉ bọc phần chung và các dòng (tối đa 30),
-    #  mã và tên của dòng có trần 50 / 255 ngay ở `ProductBatchRow`; lớp kiểm không ghi bảng nào.
+    #  duoc-CR-886: gộp lựa chọn chỉ mang id.
     "product_attribute.AttributeOptionMerge",
     "product_attribute.AttributeTemplateItem",   # duoc-CR-890: ô của mẫu nằm trong cột JSON, chữ có trần 500 như giá trị của mã
-    "product_attribute.ProductBatchCreate",
-    "product_attribute.ProductBatchCheck",
     #  bao-CR-810: xác nhận phiếu kho chỉ mang cờ đã đọc cảnh báo; hủy phiếu mang lý do (255) ghi vào ghi chú của phiếu hủy,
     #  cắt ở 500 trong `posting_service._cancel_once`.
     "stock.StockDocConfirm",

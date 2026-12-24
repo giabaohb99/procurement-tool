@@ -11,7 +11,7 @@ from app.modules.catalog.model import Unit
 from app.modules.product.model import Product
 
 from .model import Attribute, AttributeOption, AttributeValue
-from .schema import ProductBatchCheck, SimilarProductsQuery
+from .schema import SimilarProductsQuery
 from .value_service import is_clear, resolve_target
 
 MIN_ATTRIBUTES = 3
@@ -45,27 +45,15 @@ def _match(db: Session, attr: Attribute, target: dict):
     return q.exists()
 
 
-def _search(db: Session, base_query, data, targets: list[tuple[Attribute, dict]]) -> list[dict]:
-    q = base_query.filter(Product.item_group == data.item_group.strip(), *[_match(db, attr, target) for attr, target in targets])
+def find_similar(db: Session, base_query, data: SimilarProductsQuery) -> list[dict]:
+    """Tối đa 5 mã trùng, mới nhất trước. `base_query` là truy vấn `Product` đã gắn phạm vi của người xem."""
+    items = [i for i in data.items if not is_clear(i)]
+    if len(items) < MIN_ATTRIBUTES or not data.item_group.strip():
+        return []
+    q = base_query.filter(Product.item_group == data.item_group.strip(), *[_match(db, attr, target) for attr, target in _load_targets(db, items)])
     #  Nhãn, hộp cùng cỡ của hai thương hiệu hay hai thành phẩm là hai mã khác nhau.
     if data.brand_id:
         q = q.filter(Product.brand_id == data.brand_id)
     if data.hh_code.strip():
         q = q.filter(Product.hh_code == data.hh_code.strip())
     return [{"id": p.id, "code": p.code, "name": p.name} for p in q.order_by(Product.id.desc()).limit(MAX_RESULTS)]
-
-
-def find_similar_rows(db: Session, base_query, data: ProductBatchCheck, rows: list[list]) -> list[list[dict]]:
-    """Như `find_similar` cho nhiều bộ thuộc tính một lượt; từ điển nạp MỘT lần, mỗi bộ đủ thuộc tính thêm đúng một câu tìm."""
-    kept = [[i for i in items if not is_clear(i)] for items in rows]
-    kept = [items if len(items) >= MIN_ATTRIBUTES and data.item_group.strip() else [] for items in kept]
-    targets = iter(_load_targets(db, [i for items in kept for i in items]) if any(kept) else [])
-    return [_search(db, base_query, data, [next(targets) for _ in items]) if items else [] for items in kept]
-
-
-def find_similar(db: Session, base_query, data: SimilarProductsQuery) -> list[dict]:
-    """Tối đa 5 mã trùng, mới nhất trước. `base_query` là truy vấn `Product` đã gắn phạm vi của người xem."""
-    items = [i for i in data.items if not is_clear(i)]
-    if len(items) < MIN_ATTRIBUTES or not data.item_group.strip():
-        return []
-    return _search(db, base_query, data, _load_targets(db, items))

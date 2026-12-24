@@ -156,11 +156,8 @@ Xem cần `product.read`; thêm lựa chọn cần `product.write`; các việc 
 - `POST /api/attributes/{id}/options/{oid}/merge` nhận `target_option_id`, trả `moved`. Gộp vào chính nó hoặc vào lựa chọn đã ngưng là 400.
 - `POST /api/products/similar` (quyền `product.read`) nhận `item_group`, `brand_id`, `hh_code`, `items` (cùng dạng phần chênh khi lưu thuộc tính của mã), trả tối đa năm `{id, code, name}` cùng phân loại và khớp mọi thuộc tính. Dưới ba thuộc tính thì trả rỗng; chỉ mã trong phạm vi người xem.
 - `PUT /api/item-groups/{id}/attributes` nhận thêm `required_ids` (các ô bắt buộc, phải nằm trong bộ ô); không gửi thì giữ nguyên, gửi mảng rỗng là bỏ hết. Danh sách ô theo phân loại trả thêm `is_required`. Máy chủ không chặn khi lưu mã thiếu ô bắt buộc, việc chặn nằm ở trang Thêm sản phẩm.
-- `POST /api/products/batch` (quyền `product.create`, dòng có thuộc tính cần thêm `product.write`) nhận `base` và 1 đến 30 dòng `rows` `{code, name, items}`, trả `[{id, code, name}]`. Tạo hết hoặc không tạo mã nào: mã đã có hoặc thuộc tính sai kiểu là 400, mã lặp trong lượt hoặc thiếu loại mã là 422.
-- `POST /api/products/batch-check` (quyền `product.create`) chỉ kiểm, trả theo từng dòng `taken` (mã đã có) và `similar` (mã giống hệt thuộc tính).
-- `GET /api/products/code-suggestion?count=1..30` trả thêm `codes`, là dãy mã kế tiếp.
 - `GET /api/products/scan?value=` (quyền `product.read`) nhận chữ vừa quét (mã hàng hoặc mã vạch), trả một sản phẩm trong phạm vi người xem, hoặc `data` null khi không có. Mã hàng được xét trước mã vạch; UPC-A 12 số và 13 số có số 0 đứng đầu coi như một.
-- Trường `barcode` (tối đa 50 ký tự, để trống được) có ở tạo, sửa và chi tiết sản phẩm; trùng với mã khác là 400. `POST /api/products/batch` không nhận `barcode` chung.
+- Trường `barcode` (tối đa 50 ký tự, để trống được) có ở tạo, sửa và chi tiết sản phẩm; trùng với mã khác là 400.
 - Mẫu thuộc tính (duoc-CR-890): `GET /api/attribute-templates` (quyền `product.read`) trả mọi mẫu kèm `can_manage`; `POST` tạo, `PUT /{id}` thay cả mẫu, `DELETE /{id}` xóa (quyền `product.write`; thay và xóa còn phải là người tạo mẫu hoặc có `product.approve`, không thì 403). Thân gồm `name`, `item_role`, `item_group` (tên phân loại) và `items` 1 đến 60 phần tử dạng như lưu thuộc tính của mã; phần tử chỉ có `attribute_id` là ô để trống. Tên trùng sau bỏ dấu là 400.
 
 ## 3. Lỗi riêng của phân hệ
@@ -215,6 +212,6 @@ Tra tham số ở `/api/docs`, nhóm `formula-view-session`. Công tắc `formul
 | 16/12/2026 | duoc-CR-841 | Chỉ ghi tài liệu: không đổi đường. Lệnh `dung_bang_api.py --kiem` còn báo tệp này lệch ở các cột *Quyền* và *Phạm vi* do ghi chú tay (ví dụ `bom.export` và `bom.read`, `bom.read` + `bom.approve`); danh sách 61 đường khớp với mã, nên GIỮ bản tay, chưa dựng lại. Chưa giao: BE-3 (`GET /api/legal-records` theo hồ sơ), BE-4 (thêm lọc cho `/api/legal-documents/expiring`) |
 | 23/12/2026 | duoc-CR-886 | Thêm `GET /api/attributes/usage`, `GET /api/attributes/{id}`, `GET /api/attributes/{id}/products`, `POST /api/attributes/{id}/options/{oid}/merge` cho màn Thuộc tính sản phẩm |
 | 23/12/2026 | duoc-CR-887 | Thêm `POST /api/products/similar` để cảnh báo trùng thuộc tính khi tạo mã |
-| 23/12/2026 | duoc-CR-888 | Thêm `POST /api/products/batch`, `POST /api/products/batch-check`; `code-suggestion` nhận `count`; bộ ô của phân loại có `required_ids` và `is_required` |
+| 23/12/2026 | duoc-CR-888 | Bộ ô của phân loại có `required_ids` và `is_required` |
 | 23/12/2026 | duoc-CR-889 | Thêm `GET /api/products/scan` và trường `barcode` của sản phẩm |
 | 23/12/2026 | duoc-CR-890 | Thêm bốn đường `/api/attribute-templates` |

@@ -18,6 +18,7 @@ import { useTemplateFill } from '../hooks/use-template-fill'
 import { getTemplateSummary } from '../utils/attribute-template'
 import { sortByNameFit } from '../utils/name-fit'
 import type { AttributeDraftMap } from '../utils/product-attribute-draft'
+import { AttributeFormRow } from './attribute-form-row'
 
 /** Ít mẫu thì nhìn là thấy, khỏi bày ô tìm. */
 const SEARCH_FROM = 6
@@ -46,11 +47,10 @@ export function AttributeTemplatePicker({ control, drafts, onDraftsChange, isExi
   const shown = sortByNameFit(templates.filter((t) => matchesVietnamese([t.name, t.item_group], keyword)), productName).sort((a, b) => rank(a) - rank(b))
 
   return (
-    <div className="max-w-md space-y-1.5">
-      <Label htmlFor="attribute-template">Mẫu có sẵn</Label>
+    <AttributeFormRow isSingleLine title={<Label htmlFor="attribute-template" className="text-inherit">Mẫu có sẵn</Label>}>
       <Popover open={open} onOpenChange={(next) => { setOpen(next); setKeyword('') }}>
         <PopoverTrigger asChild>
-          <Button id="attribute-template" type="button" variant="outline" className="w-full justify-between px-3 font-normal">
+          <Button id="attribute-template" type="button" variant="outline" className="w-full max-w-md justify-between px-3 font-normal">
             <span className={cn('truncate', !shownName && 'text-muted-foreground')}>{shownName || 'Chọn mẫu để điền nhanh…'}</span>
             <ChevronsUpDown className="text-muted-foreground" aria-hidden />
           </Button>
@@ -78,6 +78,6 @@ export function AttributeTemplatePicker({ control, drafts, onDraftsChange, isExi
           </Link>
         </PopoverContent>
       </Popover>
-    </div>
+    </AttributeFormRow>
   )
 }

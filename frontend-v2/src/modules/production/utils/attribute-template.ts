@@ -5,13 +5,23 @@ import type { ProductAttributeField } from '../hooks/use-product-attribute-field
 import type { Attribute, ProductAttributePatchItem } from '../types/attribute'
 import type { Unit } from '../types/unit'
 import { isEmptyDraft, toAttributeDraft, toPatchItem, type AttributeDraft, type AttributeDraftMap } from './product-attribute-draft'
-import { getDraftLabel } from './product-variants'
 
 /** Trần độ dài tên mẫu ở máy chủ. */
 export const MAX_TEMPLATE_NAME = 100
 
 /** Hai tên khác nhau chỉ ở dấu, hoa thường hay khoảng trắng là một, đúng luật máy chủ. */
 export const toTemplateNameKey = (name: string) => stripDiacritics(name.trim().replace(/\s+/g, ' '))
+
+function getDraftLabel(attribute: Attribute | undefined, draft: AttributeDraft, units: readonly Unit[]): string {
+  if (!attribute) return ''
+  if ('optionId' in draft) return attribute.options.find((o) => o.id === draft.optionId)?.label ?? ''
+  if ('number' in draft) {
+    const unit = units.find((u) => u.id === (draft.unitId ?? attribute.unit_id))?.name ?? attribute.unit_name
+    return `${draft.number.toLocaleString('vi-VN', { maximumFractionDigits: 3 })} ${unit}`.trim()
+  }
+  if ('text' in draft) return draft.text.trim()
+  return draft.flag === null ? '' : draft.flag ? 'Có' : 'Không'
+}
 
 function toDraft(attribute: Attribute, item: ProductAttributePatchItem): AttributeDraft {
   const { value } = item
