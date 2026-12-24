@@ -11,8 +11,11 @@ Nút không mở hộp nào mà gọi thẳng `POST /api/approvals/65917/approve
 đã được duyệt chặng 1 bằng NSU209 và đang chờ chặng 2 (Trưởng bộ phận).
 
 - **Nguyên nhân:** dòng N6 của phiếu kiểm viết *mở hộp duyệt*, trong khi người viết phiếu chưa đối chiếu màn thật. Lỗi ở phiếu kiểm.
-- **Đã báo:** A1 ngay lúc phát hiện, để quyết có đưa phiếu về chặng 1 không.
-- **Bài học:** phiếu kiểm không được bảo bấm một nút mà chưa biết chắc nút đó chỉ mở hộp. Muốn đọc nhãn thì đọc bằng read_page, không bấm.
+- **Đã báo:** A1 ngay lúc phát hiện. **A1 quyết để nguyên**, không đưa về chặng 1: PN00067 là phiếu chạy thử của đơn thử
+  DEMO-DMH-NM03 (lập 23/12 thay PN00065), không thuộc nhóm để dành cho demo. Duyệt chặng không đổi tồn. Không ai bấm gì thêm.
+- **Lượt duyệt:** id 65917, 15:51, tài khoản NSU209.
+- **Bài học:** phiếu kiểm không được bảo bấm một nút mà chưa biết chắc nút đó chỉ mở hộp. Đã thêm
+  [luật chung cho mọi phiếu kiểm](00-luat-chung-phieu-kiem.md) với danh sách cấm bấm và cách viết dòng có nút ghi.
 
 ## 1. Bảng kết quả
 
@@ -39,7 +42,7 @@ Nút không mở hộp nào mà gọi thẳng `POST /api/approvals/65917/approve
 | L4-2 | Vẫn hỏi lại loại nhập khi người dùng nói *phiếu nhập khác* kèm công ty (C1) | Agent 3 |
 | L4-3 | Model nói *đã soạn xong đề xuất* / *đã lập đề xuất* trước khi bấm (R2, B1). Lời model, chỉ giảm được | Agent 3 |
 | L4-4 | Bấm Lập phiếu nháp gặp đứt kết nối: thẻ hiện *Network Error*, khuyên hỏi lại Trợ lý dù mã ký vẫn còn hiệu lực. Nên cho bấm lại ngay (thẻ đã dùng một lần nên bấm lại an toàn) | Agent 2 |
-| L4-5 | Nút **Duyệt** trên chi tiết phiếu kho duyệt thẳng, không hộp xác nhận. Cần chủ khu xác nhận đây là ý đồ; nếu đúng ý đồ thì không cần sửa | Agent 2 |
+| L4-5 | Nút **Duyệt** trên chi tiết phiếu kho duyệt thẳng, không hộp xác nhận. Đây là quyết định cũ của chủ dự án (CN-KHO-24, duyệt một lần bấm): **không sửa**, chỉ ghi chú cho Agent 2 cân nhắc và ghi vào luật chung phiếu kiểm | Agent 2 (ghi chú) |
 | L4-6 | /assistant không hiện thẻ (kể cả dòng kết quả *Đã lập*) khi mở lại hội thoại đã lập phiếu ở bong bóng | Agent 2 (phụ) |
 
 ## 3. Nguyên văn câu Trợ lý (cho bài HDSD 21)
