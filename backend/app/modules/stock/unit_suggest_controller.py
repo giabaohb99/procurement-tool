@@ -47,8 +47,9 @@ def list_suggestions(filters: dict = Depends(_filters), page: int = Query(1, ge=
     """Mã chưa có đơn vị tồn, xếp theo mã, kèm đơn vị gợi ý, lý do, cảnh báo. `summary` đếm theo bộ lọc trừ `kind`."""
     rows, summary = unit_suggest.filtered(db, unit_suggest.viewer_of(db, user), filters)
     start = (page - 1) * page_size
+    groups = unit_suggest.item_groups(db, include_inactive=bool(filters.get("include_inactive")))
     return success({"items": rows[start:start + page_size], "total": len(rows), "page": page, "page_size": page_size,
-                    "summary": summary})
+                    "summary": summary, "item_groups": groups})
 
 
 @router.get("/quick-pick")
