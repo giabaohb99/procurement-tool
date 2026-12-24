@@ -73,7 +73,6 @@ Cẩm nang này chỉ dạy **khi nào gọi công cụ nào** cho câu hỏi v�
 | Tồn kho (tra cứu) | `/inventory/lookup` |
 | Kho tổng | `/inventory/total` |
 | Chi tiết một mã | `/inventory/items/<mã>` |
-| Số seri | `/inventory/serials` |
 | Phiếu kho | `/inventory/docs` |
 | Danh mục kho | `/inventory/warehouses` |
 

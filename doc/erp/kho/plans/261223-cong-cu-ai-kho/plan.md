@@ -76,7 +76,7 @@ Cả hai qua `call_route`. Quyền `stock.read`, phạm vi theo `serial_lookup._
 - Phiếu gần nhất: `last_doc_code`, `last_doc_date`, `last_doc_url`.
 - `history[]`: mỗi lần vào ra gồm `doc_code`, `doc_type_label`, `doc_date`, `from_warehouse_name`, `to_warehouse_name`,
   `partner_name`, `created_by_name`, `cancelled`, `is_reversal`, `url`.
-- `url` mở màn Số seri: `/inventory/serials?q=<số>`.
+- `url` mở chi tiết mã có ô seri: `/inventory/items/<mã>?serial=<số>` (màn Số seri `/inventory/serials?q=<số>` đã gỡ 24/12/2026, Agent 2 đổi link).
 
 Cần thêm `brand_name`: `serial_lookup._serialize` chưa trả tên thương hiệu. Công cụ tự tra `ProductBrand` theo `brand_id`, không
 sửa route.
@@ -499,7 +499,7 @@ Nhóm `office` cũ đã có `ton kho|kho hang|het hang|con hang` cho `office_rea
   - duyệt phiếu kho → `my_approval_tasks` rồi `propose_approval` entity `stock_doc`.
 - Mục mới *Duyệt khác xác nhận*: ba câu từ mục 8. Duyệt không đổi tồn; phiếu bị từ chối vẫn nằm trong sổ cho tới khi người lập
   hủy hoặc điều chỉnh.
-- Màn trên web thêm `/inventory/serials`, `/inventory/docs`.
+- Màn trên web thêm `/inventory/docs` (`/inventory/serials` đã gỡ 24/12/2026, không thêm).
 - Mục cổng MCP: hai nhóm `stock` / `stock_write` tắt mặc định, duyệt phiếu kho nằm trong nhóm duyệt.
 
 ## 13. Thứ tự làm sau khi rà

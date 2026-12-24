@@ -75,6 +75,8 @@ def test_seri_trung_dung_tra_cho_dung_va_lich_su(env):
     row = out["items"][0]
     assert row["serial_no"] == "AI-1" and row["product_code"] == env.chai.code and row["brand_name"] == "IDA"
     assert row["status"] == 1 and row["warehouse_name"] == env.kho.name and row["last_doc_url"].startswith("/inventory/docs/")
+    #  Màn Số seri đã gỡ (24/12/2026): link mở chi tiết mã có ô seri.
+    assert row["url"] == f"/inventory/items/{env.chai.code}?serial=AI-1"
     assert row["history"]["total"] == 1 and row["history"]["items"][0]["doc_type_label"] == "Phiếu nhập"
     assert row["history"]["items"][0]["url"]
 
