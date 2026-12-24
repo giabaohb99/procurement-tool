@@ -181,7 +181,7 @@ def _product_info(ctx: ToolContext, product: Product, head: dict) -> dict:
     brand = ctx.db.get(ProductBrand, product.brand_id) if product.brand_id else None
     return {"code": product.code, "name_text": cut(product.name), "item_role": int(product.item_role or 0),
             "item_role_label": product.item_role_label, "group_name": head.get("group_name") or "",
-            "unit_name": unit.name if unit is not None else (product.unit or ""), "brand_name": brand.name if brand else "",
+            "unit_name": unit.name if unit is not None else "", "brand_name": brand.name if brand else "",
             "legal_name_text": cut(product.legal_name), "biz_status_label": product.biz_status_label,
             "design_status_label": product.design_status_label, "legal_status_label": product.legal_status_label,
             "is_stock_item": bool(product.is_stock_item), "track_lot": bool(product.track_lot),

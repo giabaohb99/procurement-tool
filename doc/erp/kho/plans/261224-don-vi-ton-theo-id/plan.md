@@ -65,8 +65,13 @@ Kho đọc thẳng đơn vị id 7. Kết quả như nhau, nhưng không còn ph
      lưu đó, HH00321 có `stock_unit_id` của Hộp, chữ thành *Hộp*, và Kho lập phiếu được.
    - Cùng một chỗ sửa này lo luôn trường hợp mã và đơn vị tạo trong cùng một lần lưu: `_before_flush` để id trống,
      `_after_flush` nối lại.
-   - **Tệp `sync_rules.py` là khu của Được.** Trước khi đẩy, A1 báo Được, gửi kèm diff. Thay đổi chỉ thêm hàm mới và một dòng
-     đăng ký, không sửa hàm cũ.
+   - Hai đơn vị cùng khóa so (đã có *Thùng*, thêm *Thung*): nối vào đúng đơn vị mà bảng tra `_build_lookup` chọn, không phải đơn
+     vị vừa thêm (Agent 4 dặn khi duyệt 0.3).
+   - **Tệp `sync_rules.py` là khu của Được.** Trước khi đẩy, A1 báo Được, gửi kèm diff. Thay đổi gồm hàm mới `_after_flush`, một dòng
+     đăng ký, và **một sửa ở hàm cũ**: `_build_lookup` đọc đơn vị theo `order_by(Unit.id)`. Lý do: không có thứ tự thì *đơn vị đọc
+     trước* tùy CSDL (SQLite đọc theo chỉ mục tên, nên *Cai* thắng *Cái*). Có thứ tự thì đơn vị có trước luôn thắng. Sửa này đổi đơn
+     vị được chọn khi trùng khóa ở **mọi** đường ghi chữ của Sản phẩm, không riêng Kho; dữ liệu hôm nay không có hai đơn vị trùng
+     khóa thì không đổi gì.
 5. **Ba chỗ Kho còn đọc chữ để tính hoặc quyết định, đổi sang id (P3):**
 
    | Chỗ | Hôm nay | Sau khi đổi |
@@ -78,8 +83,10 @@ Kho đọc thẳng đơn vị id 7. Kết quả như nhau, nhưng không còn ph
    Lý do: chữ và id lệch nhau thì hai nơi tính hai kiểu. Bài `test_n_c_ma_doi_don_vi_ton_thi_he_so_cu_bo` đã cho thấy điều này:
    `stock_factors` đọc chữ thấy đổi, `previous_factor` đọc id thấy không đổi.
 6. **Nên sửa (S1, S3):**
-   - `product_fill.py` 82 chọn mã cần điền theo `stock_unit_id IS NULL` thay cho chữ trống. Nếu không, mã có chữ lạ mà id trống
-     sẽ không bao giờ được điền.
+   - S1 (`product_fill.py` chọn mã theo id trống): **không làm**. Chạy bộ kiểm thấy nó ghi đè chữ người đã gõ (mã ghi *Kg*, danh
+     mục chưa có Kg, tệp ghi *Cái* thì thành *Cái*), bài `test_kho_danh_muc.py::test_bu_don_vi_chi_dien_ma_dang_trong...` canh đúng
+     điều này. Mã có chữ lạ thì cách đúng là thêm đơn vị đó vào danh mục, rồi bước 4 tự nối id; hoặc chọn ở màn gợi ý đơn vị (plan
+     `261224-goi-y-don-vi-theo-dmh`). `product_fill` chỉ là script, không có nơi gọi.
    - `assistant/tools/stock_tool.py` 177 (công cụ AI Kho, khu Agent 3) bỏ đường dự phòng lấy chữ `product.unit`. Mã Kho coi là
      chưa có đơn vị thì công cụ cũng không hiện tên đơn vị. Báo Agent 3 trước khi sửa.
 
@@ -152,6 +159,12 @@ Chạy lại các bộ có dính đơn vị tồn: `*kho*cr810*`, `*quy_doi*`, `
 - Agent 4 chạy thử chỉ đọc id: 15 bài gãy. Danh sách ở [ra-plan.md](ra-plan.md) mục 2, nhiều nhất là `test_kho_seri_cum_67_cr810.py`
   (8 bài). Có bước 4 thì phần lớn dự kiến tự hết.
 - Bài còn gãy thì sửa bài, không thêm đường dự phòng, và ghi tên bài vào đây khi lập trình xong.
+- **Kết quả lập trình (24/12/2026):** có bước 4 thì cả 15 bài gãy tự hết. Chỉ sửa bốn bài, đều do đổi có chủ ý:
+  `test_kho_phieu_nhap.py` và `test_kho_ton_ban_dau.py` (câu báo mới *chưa có đơn vị tồn; chọn đơn vị ở màn Sản phẩm*),
+  `test_quy_doi_don_vi_ra_dot1_cr810.py::test_n_c...` (đổi id thay cho đổi chữ). Bài thứ tư
+  `test_kho_danh_muc.py::test_bu_don_vi...` gãy vì S1, nên bỏ S1 (mục 3 bước 6), không sửa bài.
+- Bài 5 trùng khóa so dùng hai tên chỉ khác khoảng trắng (*Hộp lớn*, *Hộp  lớn*): tên chỉ khác dấu thì MySQL chặn bằng khóa duy
+  nhất. Không có `order_by(Unit.id)` thì SQLite chọn *Hộp  lớn* (đọc theo chỉ mục tên), bài đỏ.
 - `test_quy_doi_don_vi_ra_dot1_cr810.py::test_n_c_ma_doi_don_vi_ton_thi_he_so_cu_bo` viết lại: đổi `stock_unit_id` bằng SQL thẳng,
   thay cho đổi chữ.
 

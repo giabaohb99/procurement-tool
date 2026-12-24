@@ -83,7 +83,7 @@ def test_ma_chua_co_don_vi_va_cot_tro_sai_bi_chan_khi_luu_nhap(db, world, client
     client = client_as(_actor(world))
 
     res = client.post("/api/stock/docs", json=_body(world, kho, chua_dvt))
-    assert res.status_code == 400 and "chưa có đơn vị tính" in _message(res) and "NHD0001" in _message(res)
+    assert res.status_code == 400 and "chưa có đơn vị tồn" in _message(res) and "NHD0001" in _message(res)
     for over, fragment in (({"warehouse_id": 999}, "Kho không tồn tại"), ({"company_id": 999}, "Công ty không tồn tại"),
                            ({"reason_id": 999}, "Loại nhập xuất không tồn tại"),
                            ({"lines": [{"product_id": 999}]}, "mã hàng không tồn tại"),

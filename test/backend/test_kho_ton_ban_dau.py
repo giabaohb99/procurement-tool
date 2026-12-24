@@ -59,7 +59,7 @@ def test_dong_khong_nap_so_luong_am_ma_chua_co_ma_chua_co_don_vi(env):
     plan = plan_opening(env.db, rows, default_company_id=env.company.id, suggest_price=False)
     assert not plan.docs
     assert [r for _, r in plan.errors] == ["số lượng âm hoặc bằng 0", "số lượng bằng 0", "mã KHONGCO1 chưa có trên ERP",
-                                           "mã CHUADVT1 chưa có đơn vị tính"]
+                                           "mã CHUADVT1 chưa có đơn vị tồn; chọn đơn vị ở màn Sản phẩm"]
 
 
 def test_gia_goi_y_lay_gia_mua_gan_nhat_da_quy_doi_ty_gia_cua_dong(env):

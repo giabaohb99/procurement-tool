@@ -42,21 +42,27 @@ _OWNER_LABELS = {int(k): v for k, v in STOCK_OWNER_LABELS.items()}
 
 # ── Đơn vị tồn của mã ────────────────────────────────────────────────────────────────────────────────
 
-def resolve_stock_unit(db: Session, product: Product, unit_by_name: dict[str, Unit] | None = None) -> Unit | None:
-    """Đơn vị tồn của một mã. Trước khi phần Sản phẩm xong P1 (duoc-CR-809): tra danh mục đơn vị theo cột chữ `unit` của mã.
+def resolve_stock_unit(db: Session, product: Product, units: dict[int, Unit] | None = None) -> Unit | None:
+    """Đơn vị tồn của một mã: đọc khóa ngoài `stock_unit_id` (duoc-CR-809), KHÔNG tra tên trong cột chữ `unit`, không có đường
+    dự phòng theo chữ (A1 chốt 24/12/2026, plan Kho `261224-don-vi-ton-theo-id`). Id trống là mã chưa có đơn vị tồn.
 
-    Sau P1 đổi sang đọc cột đơn vị tồn của mã. CHỈ sửa hàm này; mọi nơi khác gọi nó.
+    `units` là bảng tra {id: Unit} của `_unit_map` cho nơi gọi nhiều mã một lúc. Mọi nơi khác gọi hàm này.
     """
-    name = (product.unit or "").strip()
-    if not name:
+    unit_id = product.stock_unit_id
+    if unit_id is None:
         return None
-    if unit_by_name is not None:
-        return unit_by_name.get(name.casefold())
-    return db.query(Unit).filter(func.lower(Unit.name) == name.lower()).first()
+    if units is not None:
+        return units.get(unit_id)
+    return db.get(Unit, unit_id)
 
 
-def _unit_map(db: Session) -> dict[str, Unit]:
-    return {(u.name or "").strip().casefold(): u for u in db.query(Unit).all() if (u.name or "").strip()}
+def _unit_map(db: Session) -> dict[int, Unit]:
+    return {u.id: u for u in db.query(Unit).all()}
+
+
+def missing_unit_message(code: str) -> str:
+    """Câu báo chung khi mã chưa có đơn vị tồn (lưu phiếu, kiểm kê, nạp tồn đầu)."""
+    return f"mã {code} chưa có đơn vị tồn; chọn đơn vị ở màn Sản phẩm"
 
 
 # ── Số phiếu ─────────────────────────────────────────────────────────────────────────────────────────
@@ -166,7 +172,7 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
     lots = {r[0] for r in db.query(StockLot.id).filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else set()
     entry_unit_names = dict(db.query(Unit.id, Unit.name).filter(Unit.id.in_(unit_ids)).all()) if unit_ids else {}
     entry_units = set(entry_unit_names)
-    unit_by_name = _unit_map(db)
+    units = _unit_map(db)
     dego_id: int | None = None      # id DEGO tra một lần cho cả phiếu (0 = danh mục chưa có), bản rà giá vòng 4 N17
 
     kept: set[int] = set()
@@ -177,9 +183,9 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         product = products.get(values["product_id"])
         if product is None:
             raise HTTPException(400, f"{where}: mã hàng không tồn tại")
-        unit = resolve_stock_unit(db, product, unit_by_name)
+        unit = resolve_stock_unit(db, product, units)
         if unit is None:
-            raise HTTPException(400, f"{where}: mã {product.code} chưa có đơn vị tính; khai đơn vị cho mã trước khi lập phiếu")
+            raise HTTPException(400, f"{where}: {missing_unit_message(product.code)} trước khi lập phiếu")
         for key in ("brand_id", "to_brand_id"):
             if values.get(key) is not None and values[key] not in brands:
                 raise HTTPException(400, f"{where}: thương hiệu không tồn tại")

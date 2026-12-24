@@ -3,7 +3,9 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 24/12/2026 | NSU209 (Agent 5 viết) | Thay bằng 0.2 | bao-CR-810, duoc-CR-809 |
-| 0.2 | 24/12/2026 | NSU209 (Agent 5) | Sửa theo biên bản rà [ra-plan.md](ra-plan.md) của Agent 4: P1 quyền (mục 3.1, 7), P2 tập mã (mục 3.0, 4.1, 6.2), P3 ghi từng mã bằng savepoint (mục 6.2), P4 quyền Excel (mục 7), P5 bỏ dấu hiệu 3 (mục 5), S1-S5, bài 13-18 (mục 8). Chờ A1 chạy số prod; lập trình sau plan đơn vị theo id | bao-CR-810, duoc-CR-809 |
+| 0.2 | 24/12/2026 | NSU209 (Agent 5) | Sửa theo biên bản rà [ra-plan.md](ra-plan.md) của Agent 4: P1 quyền (mục 3.1, 7), P2 tập mã (mục 3.0, 4.1, 6.2), P3 ghi từng mã bằng savepoint (mục 6.2), P4 quyền Excel (mục 7), P5 bỏ dấu hiệu 3 (mục 5), S1-S5, bài 13-18 (mục 8). Thay bằng 0.3 | bao-CR-810, duoc-CR-809 |
+| 0.3 | 24/12/2026 | NSU209 (Agent 5, A1 chốt) | A1 chốt: gác `stock` read cộng `product` read (mục 3.1); số ĐMH / NCC theo `purchase_order` read; xuất theo quyền xem; số prod (mục 2.2); điền nhanh theo nhóm (mục 3.5); `ensure_stock_unit` để sau (mục 9). Thay bằng 0.4 | bao-CR-810, duoc-CR-809 |
+| 0.4 | 24/12/2026 | NSU209 (Agent 5, A1 chốt lại) | A1 sửa lại quyền: theo đúng bản 0.2, xem khi có `product` write HOẶC `stock` read; số ĐMH theo `purchase_order` read, tên NCC theo `supplier` read (mục 3.1, 7). `item_group` là tên nhóm như các màn Kho khác (mục 7). Đang lập trình máy chủ | bao-CR-810, duoc-CR-809 |
 
 ## 1. Mục đích
 
@@ -42,15 +44,22 @@ lịch sử mua cũ nạp từ Excel và sổ chi tiết mua hàng Misa (cả ha
 
 ### 2.2 Số trên prod
 
-Chưa có. Câu đếm ở Phụ lục A chạy được trên prod như đang có (prod chưa có cột `stock_unit_id` nên câu chỉ xét chữ `unit`).
-Nhờ A1 chạy, chỉ SELECT, rồi điền vào bảng này.
+A1 chạy câu ở Phụ lục A trên prod ngày 24/12/2026, chỉ SELECT.
 
 | Câu hỏi | Prod |
 |---|---|
-| Mã chưa có đơn vị | 6.415 (A1 đọc 24/12) |
-| ... có ít nhất một dòng ĐMH | chờ A1 |
-| ... có ít nhất một nguồn | chờ A1 |
-| ... một đơn vị / nhiều đơn vị / không nguồn nào | chờ A1 |
+| Tổng số mã | 7.240 |
+| Mã chưa có đơn vị | 6.415 |
+| ... có ít nhất một dòng ĐMH | **203** |
+| ... có ít nhất một nguồn (ĐMH, Excel lịch sử cũ, sổ Misa) | **2.722** |
+| ... chỉ một đơn vị | 2.691 |
+| ... nhiều đơn vị khác nhau | 31 |
+| ... không có nguồn nào | **3.693** |
+| Một đơn vị mà tên không có trong danh mục | 0 |
+| Một đơn vị thuộc nhóm đóng gói | 2 (so theo tên, xem ghi chú Phụ lục A) |
+
+Prod giống dev: chỉ ĐMH thì quá ít (203 / 6.415), nên A1 đồng ý đọc thêm sổ giá nguồn 1 và 3. 3.693 mã không có nguồn nào điền
+bằng cách điền nhanh theo nhóm (mục 3.5).
 
 ### 2.3 Hệ thống hôm nay đã tự điền đơn vị ở một chỗ
 
@@ -69,11 +78,12 @@ khi hàng về, nên ít mã phải đi qua đường tự điền này. Có nê
 | Kho | Xem mã nào còn thiếu trước khi nhận hàng, xuất Excel gửi Sản phẩm | `stock` read |
 | Thu mua | Xem, xuất Excel, góp ý (ví dụ báo mã nào mua theo Thùng) | cần `product` write hoặc `stock` read; không có thì nhận tệp Excel từ Kho / Sản phẩm |
 
-**Ai thấy màn:** người có `product` write **hoặc** `stock` read. Không gác bằng `product` read: vai *Nhân sự* của mọi nhân viên có
-`product` read (`seed.py` 307-309) để lập yêu cầu mua, gác bằng nó thì cả công ty thấy phân hệ Kho (P1 của biên bản rà).
+**Ai thấy màn (A1 chốt lại ở bản 0.4, theo đúng bản 0.2):** người có `product` write **hoặc** `stock` read. Không gác bằng `product`
+read: vai *Nhân sự* của mọi nhân viên có `product` read (`seed.py` 307-309) để lập yêu cầu mua, gác bằng nó thì cả công ty thấy phân
+hệ Kho (P1 của biên bản rà). Bản 0.3 ghi *`stock` read cộng `product` read*: A1 báo là nhầm, bỏ.
 
 **Ai thấy số chứng từ và NCC:** số ĐMH chỉ hiện khi có `purchase_order` read, tên NCC chỉ hiện khi có `supplier` read. Thiếu quyền thì
-cột Lý do chỉ ghi ngày (*gần nhất 03/12/2026*), popup để trống cột số ĐMH / NCC.
+cột Lý do và popup chỉ ghi *N lần mua, gần nhất ngày ...*, không có số chứng từ / không có NCC.
 
 Không thêm khóa quyền mới: đơn vị là dữ liệu của Sản phẩm, nên ai có quyền sửa Sản phẩm (`product` write) mới được ghi. Hôm nay vai
 trò *Sản xuất — Quản lý sản xuất*, *Sản xuất — Lập định mức và khai mã* và quản trị có quyền này.
@@ -126,7 +136,7 @@ vị, số lượng, NCC. Danh sách lần mua giới hạn 20 lần gần nhấ
 - Kiểu dòng: *Tất cả* · *Một đơn vị* · *Nhiều đơn vị* · *Có cảnh báo đóng gói* · *Chưa mua lần nào*.
 - **Đơn vị gợi ý** (Cái, Bộ, Kg...). Cách nhanh nhất với dữ liệu này: lọc *Cái*, liếc tên, rồi ghi cả loạt.
 - Hiện cả mã ngưng dùng (mặc định tắt).
-- Cỡ trang 50 / 100 / 200 dòng.
+- Cỡ trang theo bảng chung của ERP (10 / 20 / 50 / 100), mặc định 50.
 
 Đầu màn có dòng đếm, ví dụ: *Còn 6.415 mã chưa có đơn vị: 2.700 có gợi ý một đơn vị, 25 nhiều đơn vị, 3.690 chưa mua lần nào.*
 
@@ -140,7 +150,11 @@ vị, số lượng, NCC. Danh sách lần mua giới hạn 20 lần gần nhấ
 3. Bấm **Ghi đơn vị**. Hộp xác nhận nói rõ: *Ghi đơn vị cho 120 mã. Sau khi ghi, đổi đơn vị của mã đã có tồn kho sẽ bị chặn. Ghi?*
 4. Kết quả hiện ngay: *Đã ghi 118 mã. Bỏ qua 2 mã:* kèm từng lý do. Ví dụ *HH00789 vừa được người khác ghi đơn vị Chai lúc
    10:42, không ghi đè*. Dòng đã ghi biến khỏi bảng.
-5. Bảng tải lại và dòng đếm tính lại theo bộ lọc: *Đã ghi 118 mã, còn 2.573 mã một đơn vị*. Người dùng bấm Chọn nhanh tiếp; 2.691 mã
+5. **Điền nhanh theo nhóm** (cho mã chưa mua lần nào, prod có 3.693 mã): lọc theo Nhóm hàng (ví dụ *Nắp*), tick các dòng, chọn
+   một đơn vị ở ô **Điền cho các dòng đã tick** (ví dụ *Cái*), bấm Áp dụng. Máy chỉ điền ô *Đơn vị chọn* trên màn, chưa ghi gì;
+   người dùng liếc lại rồi bấm **Ghi đơn vị** như bước 3. Ô này cũng dùng được cho dòng có gợi ý, nhưng không đè dòng người dùng
+   đã tự chọn tay.
+6. Bảng tải lại và dòng đếm tính lại theo bộ lọc: *Đã ghi 118 mã, còn 2.573 mã một đơn vị*. Người dùng bấm Chọn nhanh tiếp; 2.691 mã
    mất khoảng 6 lượt.
 
 Mỗi lần ghi tối đa 500 mã. Dòng tick mà ô chọn còn trống thì nút Ghi báo *3 mã chưa chọn đơn vị* và không gửi.
@@ -264,15 +278,18 @@ Tệp mới `stock/unit_suggest.py` (tính gợi ý) và `stock/unit_suggest_con
 
 | Đường | Quyền | Việc |
 |---|---|---|
-| `GET /api/stock/unit-suggestions` | `product` write hoặc `stock` read | Danh sách có phân trang. Lọc `q`, `item_group`, `kind` (`one` / `many` / `packaging` / `none`), `unit_id` (đơn vị gợi ý), `include_inactive`, `page_size` 50 / 100 / 200. Kèm dòng đếm ở đầu màn |
+| `GET /api/stock/unit-suggestions` | `product` write hoặc `stock` read | Danh sách có phân trang. Lọc `q`, `item_group`, `kind` (`one` / `many` / `packaging` / `none`), `unit_id` (đơn vị gợi ý), `include_inactive`, `page_size` từ 1 tới 200 (bảng chung của ERP có 10 / 20 / 50 / 100, mặc định 50). Kèm dòng đếm ở đầu màn |
 | `GET /api/stock/unit-suggestions/quick-pick` | như trên | Chọn nhanh: tối đa 500 id mã kiểu một đơn vị, không cảnh báo, theo bộ lọc; kèm tổng số mã khớp |
 | `GET /api/stock/unit-suggestions/{product_id}` | như trên | Popup: đủ cột + 20 lần mua gần nhất. Số ĐMH theo `purchase_order` read, tên NCC theo `supplier` read |
 | `GET /api/stock/unit-suggestions/export` | như trên | Tệp Excel theo bộ lọc: mã, tên, đơn vị gợi ý, lý do; không giá. Lý do theo cùng luật quyền như popup |
 | `POST /api/stock/unit-suggestions/import` | `product` import | Đọc tệp, trả bảng xem trước. **Không ghi** |
 | `POST /api/stock/unit-suggestions/apply` | `product` write | `{items: [{product_id, unit_id}]}`, tối đa 500. Trả `{written, skipped: [{code, reason}], remaining}` (`remaining` là dòng đếm mới theo bộ lọc) |
 
-Quyền *A hoặc B* làm bằng một hàm gác nhỏ trong controller (`product` write hoặc `stock` read), không thêm khóa quyền mới. Giao diện
-gác mục menu bằng `entities: ['product', 'stock']` kèm điều kiện hành động tương ứng.
+Khai `quick-pick` và `export` **trước** `/{product_id}` trong router, nếu không FastAPI hiểu chữ đó là id và trả 422 (Agent 4).
+
+Quyền gác màn là `product` write **hoặc** `stock` read, làm bằng một hàm gác nhỏ trong controller, không thêm khóa quyền mới.
+Giao diện gác mục menu bằng cùng điều kiện. `item_group` là **tên** nhóm hàng, so không phân biệt hoa thường, giống ô lọc Phân loại của
+Tồn kho / Kho tổng (`stock_matrix.py`), không phải id. Điền nhanh theo nhóm chỉ là việc trên màn, không cần đường máy chủ riêng.
 
 Khối lượng: khoảng 6.400 mã thiếu và vài chục nghìn dòng nguồn. Gộp bằng một câu SQL nhóm theo mã rồi phân trang. Không cần bảng
 mới, không cần migration.
@@ -295,8 +312,8 @@ Tệp `test/backend/test_kho_goi_y_don_vi_cr810.py`, chạy cả SQLite và MySQ
 10. Quyền: không có `product` write thì `apply` và `import` trả 403; có `product` read thì xem được.
 11. Nhập Excel: trả bảng xem trước, DB không đổi; mã lạ và đơn vị lạ báo đúng trạng thái từng dòng.
 12. Quá 500 mã một lần thì báo lỗi, không ghi phần nào.
-13. Vai *Nhân sự* (chỉ `product` read) không thấy màn (403). Có `stock` read mà thiếu `purchase_order` / `supplier` read thì không có
-    số ĐMH, tên NCC ở lý do, popup và tệp Excel.
+13. Vai *Nhân sự* (chỉ `product` read) không thấy màn (403). Có `stock` read mà thiếu `purchase_order` read thì không có số ĐMH; thiếu
+    `supplier` read thì không có tên NCC (lý do, popup, tệp Excel); lý do chỉ còn *N lần mua, gần nhất ngày ...*.
 14. Mã `is_stock_item = False` và mã phí, dịch vụ không lên danh sách, không vào dòng đếm. Mã ngưng dùng chỉ hiện khi bật ô lọc.
 15. Mã có chữ lạ mà `stock_unit_id` trống vẫn lên danh sách, kèm *chữ đang ghi*, và ghi được (chữ thành tên chuẩn).
 16. ĐMH `rejected` / `draft`, dòng `progress_status = 'cancelled'` không đếm. Dòng sổ giá nguồn 1 / 3 ghi *Kiện* thì vẫn đếm.
@@ -309,11 +326,11 @@ Giao diện: bài vitest cho nút *Chọn nhanh* (bỏ dòng cảnh báo), dòng
 
 Mỗi câu có sẵn cách mặc định. A1 không trả lời thì làm theo mặc định.
 
-1. **Số prod.** Nhờ A1 chạy câu ở Phụ lục A (chỉ SELECT) để điền bảng 2.2.
-2. **Hàm tự điền khi nhận hàng (`ensure_stock_unit`).** Có nên thôi tự điền khi đơn vị ĐMH thuộc nhóm đóng gói không? Nếu thôi
-   thì dòng nhận báo *Mã X chưa có đơn vị; chọn ở màn Mã chưa có đơn vị*.
-   - Mặc định: **không đổi trong plan này**. Ghi thành việc riêng, A1 gật mới làm, vì nó đổi hành vi nhận hàng đang chạy.
-3. **Người làm giao diện.** Mặc định Agent 2.
+1. **Số prod.** Xong, A1 chạy 24/12 (bảng 2.2).
+2. **Hàm tự điền khi nhận hàng (`ensure_stock_unit`).** A1 chốt: **không đổi trong plan này**. Việc để sau: thôi tự điền khi đơn vị
+   ĐMH thuộc nhóm đóng gói, dòng nhận báo *Mã X chưa có đơn vị; chọn ở màn Mã chưa có đơn vị*. Prod hôm nay có 2 mã một đơn vị
+   thuộc nhóm đóng gói (so theo tên), nên rủi ro nhỏ.
+3. **Người làm giao diện.** A1 chốt Agent 2, theo hợp đồng mục 7, sau khi Agent 4 rà plan đạt.
 4. **Chai, Hộp, Bịch đang thuộc nhóm đóng gói.** Thành phẩm đếm theo Chai sẽ dính cảnh báo và bị loại khỏi Chọn nhanh. Mặc định:
    giữ cảnh báo như mục 5. Khi có số prod (mục 2.2), nếu nhiều mã một đơn vị rơi vào nhóm này thì đổi thành chỉ cảnh báo khi có
    thêm dấu hiệu 2 (cặp mã NCC khai quy cách).
@@ -370,6 +387,10 @@ SELECT
   SUM(n_unit = 1 AND u1 NOT IN (SELECT LOWER(TRIM(name)) FROM tab_unit))                 AS mot_dv_khong_co_trong_danh_muc
 FROM per;
 ```
+
+**Ghi chú prod 24/12/2026:** prod chưa có cột `tab_unit.category` (đi cùng bản Sản phẩm), nên dòng `mot_dv_la_bao_bi` báo lỗi
+1054. A1 thay bằng so tên: `u1 IN ('thùng','bao','hộp','kiện','cuộn','bịch','lốc','pallet','can','phuy')`, ra 2 mã. Sau khi lên
+2.35.0 thì câu gốc chạy được.
 
 Câu này gộp tên đơn vị bằng `LOWER(TRIM())` và collation của MySQL, nên số *nhiều đơn vị* có thể cao hơn số trên màn một chút. Màn
 gộp thêm bằng `normalize_name_key`.

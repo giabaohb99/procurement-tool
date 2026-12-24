@@ -58,8 +58,11 @@ def stock_factors(db, pairs) -> dict[tuple[str, str], Decimal | None]:
     pairs = {(normalize_code(p), normalize_code(u)) for p, u in pairs}
     if not pairs:
         return {}
-    products = {normalize_code(code): (pid, normalize_code(unit)) for pid, code, unit in
-                db.query(Product.id, Product.code, Product.unit).filter(normalized(Product.code).in_({p for p, _ in pairs}))}
+    #  Đơn vị tồn theo `stock_unit_id`, không theo chữ `unit` (plan Kho `261224-don-vi-ton-theo-id` bước 5): cùng nguồn với
+    #  `previous_factor`, chữ có bị sửa thẳng thì hai nơi vẫn tính như nhau.
+    products = {normalize_code(code): (pid, normalize_code(unit or "")) for pid, code, unit in
+                db.query(Product.id, Product.code, Unit.name).outerjoin(Unit, Unit.id == Product.stock_unit_id)
+                .filter(normalized(Product.code).in_({p for p, _ in pairs}))}
     out: dict = {}
     ask = {}
     for code, unit in pairs:
