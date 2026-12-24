@@ -171,6 +171,7 @@ export function StockDocLinesTable({
       stockCompanyId,
       canSeeStock,
       lotSupplierId,
+      docLines: lines,
       entryOpen: isLineEntryOpen(line, entryOpen.has(line.key)),
       onOpenEntry: () => setEntryOpen((current) => new Set(current).add(line.key)),
       onCloseEntry: () =>
