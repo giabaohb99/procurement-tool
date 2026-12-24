@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DayPicker, getDefaultClassNames, type DayPickerProps } from 'react-day-picker'
 import { vi } from 'react-day-picker/locale'
 
@@ -28,16 +28,20 @@ export function Calendar({ className, classNames, showOutsideDays = true, ...pro
         month: 'flex flex-col gap-4',
         month_caption: 'flex h-7 items-center justify-center',
         caption_label: 'text-sm font-medium capitalize',
+        //  `captionLayout="dropdown"`: ô chọn trong suốt phủ lên chữ tháng / năm (không nạp CSS gốc nên tự dựng).
+        dropdowns: 'flex items-center gap-1',
+        dropdown_root: 'relative inline-flex items-center rounded-md border px-1.5 py-0.5 hover:bg-accent [&_svg]:size-3.5',
+        dropdown: 'absolute inset-0 cursor-pointer opacity-0',
         // Thanh điều hướng phủ lên dòng tiêu đề tháng để hai nút lùi/tới nằm
         // hai bên tên tháng mà không phải chia cột.
-        nav: 'absolute inset-x-3 top-3 flex items-center justify-between',
+        nav: 'pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between',
         button_previous: cn(
           buttonVariants({ variant: 'outline', size: 'icon-sm' }),
-          'size-7 p-0 opacity-60 hover:opacity-100 disabled:opacity-30',
+          'pointer-events-auto size-7 p-0 opacity-60 hover:opacity-100 disabled:opacity-30',
         ),
         button_next: cn(
           buttonVariants({ variant: 'outline', size: 'icon-sm' }),
-          'size-7 p-0 opacity-60 hover:opacity-100 disabled:opacity-30',
+          'pointer-events-auto size-7 p-0 opacity-60 hover:opacity-100 disabled:opacity-30',
         ),
         month_grid: 'w-full border-collapse',
         weekdays: 'flex',
@@ -59,7 +63,13 @@ export function Calendar({ className, classNames, showOutsideDays = true, ...pro
       }}
       components={{
         Chevron: ({ orientation, ...rest }) =>
-          orientation === 'left' ? <ChevronLeft {...rest} /> : <ChevronRight {...rest} />,
+          orientation === 'left' ? (
+            <ChevronLeft {...rest} />
+          ) : orientation === 'down' ? (
+            <ChevronDown {...rest} />
+          ) : (
+            <ChevronRight {...rest} />
+          ),
       }}
       {...props}
     />

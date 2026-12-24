@@ -128,6 +128,7 @@ export function ReceiptLotsEditor({
                 id={ids.mfg}
                 size="sm"
                 placeholder="Ngày sản xuất"
+                yearDropdown
                 value={row.mfgDate}
                 onChange={(value) => update(row.key, (r) => withMfgDate(r, value, shelfLifeDays))}
               />
@@ -140,6 +141,7 @@ export function ReceiptLotsEditor({
                 id={ids.exp}
                 size="sm"
                 placeholder="Hạn dùng"
+                yearDropdown
                 value={row.expDate}
                 onChange={(value) => update(row.key, (r) => withExpDate(r, value))}
               />
