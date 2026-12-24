@@ -2,7 +2,8 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 24/12/2026 | NSU209 (Agent 5 viết) | Chờ A1 duyệt, chưa lập trình | bao-CR-810, duoc-CR-809 |
+| 0.1 | 24/12/2026 | NSU209 (Agent 5 viết) | Thay bằng 0.2 | bao-CR-810, duoc-CR-809 |
+| 0.2 | 24/12/2026 | NSU209 (Agent 5, A1 chốt) | A1 chốt chỉ đọc id; số prod ở mục 4; chờ Agent 4 rà với mã nguồn rồi mới lập trình | bao-CR-810, duoc-CR-809 |
 
 ## 1. Mục đích
 
@@ -45,7 +46,7 @@ Kho đọc thẳng đơn vị id 7. Kết quả như nhau, nhưng không còn ph
    - Bộ đồng bộ tự chép tên vào chữ, nên kết quả như cũ.
    - Lý do đổi: gán bằng id thì không phụ thuộc vào việc tra lại theo chữ.
 
-**Phương án đề xuất: chỉ đọc id, không đọc chữ dự phòng.**
+**Phương án A1 chốt 24/12/2026: chỉ đọc id, không đọc chữ dự phòng.**
 
 - Cách khác là đọc id trước, id trống thì tra theo chữ như cũ (dự phòng). Cách này an toàn hơn với dữ liệu lệch, nhưng vẫn giữ lại
   đúng chỗ đọc chữ mà việc này muốn bỏ.
@@ -81,9 +82,15 @@ WHERE LOWER(TRIM(u.name)) <> LOWER(TRIM(p.unit));
 | Nơi | Câu 1 | Câu 2 | Ghi chú |
 |---|---|---|---|
 | Dev (đọc 24/12/2026) | 0 | 0 | 6.815 mã; không mã nào có chữ mà thiếu id |
-| Prod | chưa đọc | chưa đọc | Cần chủ dự án gật mới chạy. Khác 0 thì sửa trước khi lên bản này |
+| Prod (A1 đọc 24/12/2026, chỉ SELECT) | không chạy được | không chạy được | Prod chưa có cột `stock_unit_id` (bản Sản phẩm chưa lên). Thay bằng đếm chữ: 7.240 mã; 825 mã có chữ khớp danh mục (`LOWER` + `TRIM`), `sanpham809` sẽ điền id; 0 mã có chữ không khớp; 6.415 mã chữ trống |
 
-Nếu prod có mã thuộc câu 1, sửa bằng một script nhỏ: gán `stock_unit_id` theo tên khớp, ghi nhật ký từng mã.
+Kết luận cho prod: chỉ đọc id không làm xấu hơn hiện nay. Mã chữ trống hôm nay đằng nào cũng bị chặn lập phiếu; 825 mã có chữ
+khớp sẽ có id sau `sanpham809`.
+
+**Kiểm lại sau migration lúc phát hành:** chạy câu 1 trên prod ngay sau khi `alembic upgrade head` xong, kết quả phải bằng 0. Bước này
+đã đưa vào plan lên prod `261221-len-prod-kho-cr810` mục 8.1 dòng 6.
+
+Nếu câu 1 khác 0 (trên prod sau migration, hoặc ở nơi khác), sửa bằng một script nhỏ: gán `stock_unit_id` theo tên khớp, ghi nhật ký từng mã.
 - Script chạy qua ORM để bộ đồng bộ kiểm luật 3. Luật 3 không chặn trường hợp này: nó chỉ chặn đổi từ một id sang id khác.
 - Script này là thay đổi dữ liệu prod, phải xin xác nhận riêng.
 
@@ -104,6 +111,7 @@ Chạy lại các bộ có dính đơn vị tồn: `*kho*cr810*`, `*quy_doi*`, `
 ## 6. Việc và thứ tự
 
 1. A1 duyệt bản này (chọn chỉ đọc id, hay đọc id kèm chữ dự phòng).
-2. Chủ dự án gật cho đọc hai câu kiểm ở mục 4 trên prod.
-3. Agent 5 lập trình mục 3 và bài kiểm mục 5, đẩy erp-v2. Agent 4 rà.
-4. Prod có mã lệch thì chạy script sửa dữ liệu (xin xác nhận riêng) trước đợt lên prod có bản này.
+2. Agent 5 viết trước 4 bài kiểm mục 5 (đỏ), chưa sửa máy chủ. Agent 4 rà bản này với mã nguồn.
+3. Agent 4 đạt thì Agent 5 lập trình mục 3, đẩy erp-v2, A1 dựng dev. Agent 4 rà mã.
+4. Lúc lên prod: chạy câu 1 sau migration (plan 261221 mục 8.1 dòng 6); khác 0 thì chạy script sửa dữ liệu (xin xác nhận riêng)
+   trước khi mở Kho cho người dùng.
