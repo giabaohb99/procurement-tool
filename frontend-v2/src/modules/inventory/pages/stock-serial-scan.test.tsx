@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { LookupItemRow, StockItemDetail } from '../types/stock-matrix'
 import type { StockSerialRow } from '../types/stock-serial'
+import { StockSerialsRedirect } from '../components/stock-serials-redirect'
 import { StockItemPage } from './stock-item-page'
 import { StockLookupPage } from './stock-lookup-page'
 import { TotalStockPage } from './total-stock-page'
@@ -288,7 +289,7 @@ describe('Item page brand filter (plan 261223 v0.2 section 2)', () => {
 })
 
 describe('Serial that left the warehouse leaves the stock table empty (plan 261223 R3)', () => {
-  it('says the serial has left and links to the serial list', async () => {
+  it('says the serial has left and links to the item page of that serial', async () => {
     routeApi([])
     serials = [serialRow({ serial_no: 'DEMO-IT001', status: 2, status_label: 'Đã ra khỏi kho', warehouse_id: null })]
     const user = userEvent.setup()
@@ -296,9 +297,9 @@ describe('Serial that left the warehouse leaves the stock table empty (plan 2612
     await user.type(searchBox(), 'demo-it001')
     const notice = await screen.findByTestId('left-serial-notice')
     expect(notice).toHaveTextContent('Seri demo-it001 đã ra khỏi kho.')
-    expect(within(notice).getByRole('link', { name: 'Xem seri ở màn Số seri' })).toHaveAttribute(
+    expect(within(notice).getByRole('link', { name: 'Xem seri ở trang mã HH00005' })).toHaveAttribute(
       'href',
-      '/inventory/serials?q=demo-it001',
+      '/inventory/items/HH00005?serial=DEMO-IT001',
     )
     expect(serialCalls().at(-1)?.[1]).toMatchObject({ params: { q: 'demo-it001', status: 2 } })
   })
@@ -434,5 +435,28 @@ describe('Serial places on the item page (plan 261223 section 4, 5)', () => {
     expect(await screen.findByText('IT001')).toBeInTheDocument()
     expect(screen.getByText('IT001').closest('td')).toHaveTextContent('IT001 → IT010 và 5 seri khác')
     expect(screen.queryByRole('button', { name: 'IT001 → IT010 và 5 seri khác' })).toBeNull()
+  })
+})
+
+/** Màn Số seri đã gỡ (24/12/2026): đường cũ `/inventory/serials` chuyển đi, không ra trang trắng. */
+describe('Old serial list path', () => {
+  it('opens the item page when the serial gives exactly one code', async () => {
+    routeApi([stockRow({ matched_serial: true })])
+    renderAt('/inventory/serials?q=DEMO-IT004', <StockSerialsRedirect />, '/inventory/serials')
+    await waitFor(() => expect(location()).toHaveTextContent('/inventory/items/HH00005?brand_id=3&serial=DEMO-IT004'))
+    expect(lookupCalledWith('DEMO-IT004')).toBe(true)
+  })
+
+  it('falls back to the stock lookup with the search filled when no single code matches', async () => {
+    routeApi([])
+    renderAt('/inventory/serials?q=DEMO-IT001', <StockSerialsRedirect />, '/inventory/serials')
+    await waitFor(() => expect(location()).toHaveTextContent('/inventory/lookup?q=DEMO-IT001'))
+  })
+
+  it('goes to the stock lookup without asking the server when there is no search', async () => {
+    routeApi([])
+    renderAt('/inventory/serials', <StockSerialsRedirect />, '/inventory/serials')
+    await waitFor(() => expect(location()).toHaveTextContent(/^\/inventory\/lookup$/))
+    expect(apiGet).not.toHaveBeenCalled()
   })
 })

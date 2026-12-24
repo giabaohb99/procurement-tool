@@ -64,8 +64,9 @@ describe('inventory module menu (bao-CR-810)', () => {
     expect(inventoryModule.routes.map((route) => route.path)).toContain(path)
   })
 
-  //  Cụm seri (bao-CR-810): màn Số seri theo `stock.read`, người chỉ có `stock_doc` không vào.
-  it('guards the serial page by stock', () => {
+  //  Màn Số seri gỡ khỏi menu (24/12/2026); đường cũ vẫn gác `stock.read` rồi chuyển sang chi tiết mã hoặc Tồn kho.
+  it('keeps the old serial path behind stock, hidden from the menu', () => {
+    expect(inventoryModule.nav.find((item) => item.path === '/inventory/serials')?.hidden).toBe(true)
     expect(canAccessRoute(inventoryModule, '/inventory/serials', allowRead('stock'))).toBe(true)
     expect(canAccessRoute(inventoryModule, '/inventory/serials', allowRead('stock_doc', 'goods_receipt'))).toBe(false)
     expect(inventoryModule.routes.map((route) => route.path)).toContain('/inventory/serials')
@@ -88,7 +89,7 @@ describe('inventory module menu (bao-CR-810)', () => {
       ['Tồn kho', 'Tồn kho', false],
       ['Tồn kho', 'Chi tiết một mã', true],
       ['Tồn kho', 'Mã chưa có đơn vị', false],
-      ['Tồn kho', 'Số seri', false],
+      ['Tồn kho', 'Số seri', true],
       ['Kiểm soát', 'Báo cáo kho', false],
       ['Kiểm soát', 'Sổ giao dịch', true],
       ['Thiết lập', 'Danh mục kho', false],

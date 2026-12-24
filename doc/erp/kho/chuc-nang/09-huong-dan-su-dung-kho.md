@@ -5,7 +5,7 @@
 | Bản | 0.6 |
 | Ngày | 23/12/2026 |
 | Người viết | Agent 5 (A1 Điều phối giao) |
-| Trạng thái | Nháp. Bản 0.6 thêm tìm theo số seri ở ô tìm Tồn kho, Kho tổng (mục 11), ô Thương hiệu và các chỗ seri ở Chi tiết một mã (mục 12), hai lối tra seri mới (mục 19), theo plan [261223 quét seri](../plans/261223-quet-seri-tim-ton/plan.md) bản 0.4; bốn ảnh chụp trên dev b99b1dfe0 với seri DEMO-IT004 (mã HH00005); ảnh cột Có seri và ảnh seri đã ra DEMO-IT001 chụp trên dev 71e8beee4. Dòng báo seri đã ra ở Tồn kho chưa có ảnh vì dev chưa có mã nào hết tồn mà còn seri đã ra. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; hai ảnh mục 2 chụp lại trên dev 285c8a807. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
+| Trạng thái | Nháp. Bản 0.7 bỏ màn *Kho ▸ Số seri* (chủ dự án chốt 24/12/2026): mục 19 tra seri qua ô tìm Tồn kho và khối Số seri ở chi tiết mã, bỏ ảnh màn cũ; link ở dòng báo seri đã ra (mục 11) mở trang chi tiết mã; đường cũ `/inventory/serials` chuyển sang chi tiết mã hoặc Tồn kho. Bản 0.6 thêm tìm theo số seri ở ô tìm Tồn kho, Kho tổng (mục 11), ô Thương hiệu và các chỗ seri ở Chi tiết một mã (mục 12), hai lối tra seri mới (mục 19), theo plan [261223 quét seri](../plans/261223-quet-seri-tim-ton/plan.md) bản 0.4; bốn ảnh chụp trên dev b99b1dfe0 với seri DEMO-IT004 (mã HH00005); ảnh cột Có seri và ảnh seri đã ra DEMO-IT001 chụp trên dev 71e8beee4. Dòng báo seri đã ra ở Tồn kho chưa có ảnh vì dev chưa có mã nào hết tồn mà còn seri đã ra. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; hai ảnh mục 2 chụp lại trên dev 285c8a807. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
 | CR liên quan | bao-CR-810 |
 
 | Mục | Nội dung |
@@ -48,7 +48,6 @@ Phân hệ **Kho** trả lời ba câu hỏi:
 | Việc hằng ngày | **Phiếu kho** | Lập phiếu nhập, xuất, chuyển, điều chỉnh; mở phiếu để xác nhận, hủy, in |
 | Tồn kho | **Kho tổng** | Tồn cả công ty theo từng mã, mỗi kho vật lý một cột |
 | Tồn kho | **Tồn kho** | Tra một mã đang ở đâu, bao nhiêu; chọn dòng để chuyển hủy. Bấm mã để mở **Chi tiết một mã** |
-| Tồn kho | **Số seri** | Tra một số seri đang ở kho nào, đi bằng phiếu nào |
 | Kiểm soát | **Báo cáo kho** | Tổng quan kho và các mẫu báo cáo KB02 đến KB16, xuất Excel |
 | Thiết lập | **Danh mục kho** | Kho vật lý, ngăn riêng, thủ kho, mã kho kế toán, mức tối thiểu |
 | Thiết lập | **Loại nhập xuất** | Danh mục lý do nhập xuất và ngăn đi, ngăn đến của từng loại |
@@ -520,7 +519,7 @@ Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàn
 - Bảng chỉ còn mã và thương hiệu của seri đó. Còn đúng một dòng thì máy mở luôn Chi tiết một mã (mục 12), đã lọc thương hiệu của seri, đầu trang ghi số seri vừa quét. Ví dụ quét *DEMO-IT004* thì mở chi tiết mã HH00005, lọc sẵn thương hiệu của seri.
 - Cùng một số có ở hai mã hay hai thương hiệu thì bảng còn hai dòng, máy không tự mở: bấm dòng cần xem.
 - Gõ mã hay tên hàng thì vẫn lọc như cũ, ra một dòng cũng không tự mở.
-- Seri đã ra khỏi kho mà mã đó không còn tồn thì bảng trống, phía trên ghi *Seri DEMO-IT001 đã ra khỏi kho.* kèm link **Xem seri ở màn Số seri** để xem lịch sử.
+- Seri đã ra khỏi kho mà mã đó không còn tồn thì bảng trống, phía trên ghi *Seri DEMO-IT001 đã ra khỏi kho.* kèm link **Xem seri ở trang mã HH00005**: trang đó ghim seri lên đầu khối Số seri, bấm dòng để xem lịch sử.
 - Bấm Quay lại từ trang chi tiết mã thì về bảng, máy không tự mở lần nữa. Muốn quét lại thì xóa ô rồi quét.
 
 ![Ô tìm màn Tồn kho có số seri DEMO-IT004: bảng chỉ còn mã HH00005 của seri đó](../du-lieu/261223-quet-seri/seri-quet-o-tim.png)
@@ -871,7 +870,7 @@ Người không có quyền xem tồn chỉ thấy số lô và hạn dùng, kh�
 
 ## 19. Kho — Số seri: ghi lúc nhận, chọn lúc xuất, tra đang ở đâu
 
-*Tóm tắt:* Hộp nhập seri (dán, quét, dải số); ghi seri lúc nhận hàng; chọn seri khi xuất; máy lấy lô theo seri; cảnh báo nào bấm tiếp được; tra seri ở màn Số seri; hủy phiếu thì seri về đâu
+*Tóm tắt:* Hộp nhập seri (dán, quét, dải số); ghi seri lúc nhận hàng; chọn seri khi xuất; máy lấy lô theo seri; cảnh báo nào bấm tiếp được; tra seri qua ô tìm Tồn kho và chi tiết mã; hủy phiếu thì seri về đâu
 
 ### Số seri dùng để làm gì?
 
@@ -945,19 +944,14 @@ Hai câu phải sửa mới đi tiếp được:
 - *Các lô đã nhận đủ số, không còn phần không lô: ghi seri vào từng lô*: lúc nhận hàng, chuyển số seri sang đúng dòng lô.
 - *Dòng 1: số seri thuộc nhiều lô và nhiều hơn số lượng, chọn lô cho dòng này*: phiếu vẫn lưu nháp được; chọn lô ở ô **Lô**, hoặc bỏ bớt seri cho vừa số lượng.
 
-### Tra seri đang ở đâu: màn Số seri
+### Tra seri đang ở đâu
 
-1. Vào **Kho ▸ Số seri**. Cần quyền xem tồn kho.
-2. Gõ số seri hoặc mấy ký tự đầu, ví dụ *SN-240*. Ô này chỉ tìm số seri; tìm theo mã hàng thì chọn ở ô **Mọi mã hàng**. Lọc thêm được ở ô **Mọi kho** và ô **Trạng thái**.
-3. Đọc cột **Đang ở** (*Trong kho* kèm tên kho, hoặc *Đã ra khỏi kho*) và cột **Lần đi gần nhất** (số phiếu, ngày, đối tác).
-4. Bấm một dòng để xem mọi phiếu đã ghi số đó, mới nhất trước. Bấm số phiếu để mở phiếu.
+1. Vào **Kho ▸ Tồn kho** (hoặc **Kho tổng**), quét hay gõ đúng số seri vào ô tìm, ví dụ *DEMO-IT004*. Cần quyền xem tồn kho.
+2. Seri ra đúng một mã thì máy mở luôn chi tiết mã (mục 12) của seri, đầu trang có ô *Seri DEMO-IT004*.
+3. Ở khối **Số seri của mã này**, seri đó đứng đầu, có viền. Đọc cột **Đang ở** (*Trong kho* kèm tên kho, hoặc *Đã ra khỏi kho*) và cột **Lần đi gần nhất** (số phiếu, ngày, đối tác).
+4. Bấm dòng đó để xem mọi phiếu đã ghi số đó, mới nhất trước. Bấm số phiếu để mở phiếu.
 
-![Màn Số seri: số nào còn trong kho, số nào đã ra khỏi kho và đi bằng phiếu nào](../du-lieu/261222-so-seri/seri-man-so-seri.png)
-
-Hai lối tra khác:
-
-- Quét hay gõ số seri vào ô tìm màn **Tồn kho** hoặc **Kho tổng**: còn một dòng thì máy mở luôn chi tiết mã của seri, xem mục 11.
-- Ở Chi tiết một mã (mục 12), khối **Số seri của mã này** liệt kê seri của riêng mã đó; bảng Phiếu kho có ô **Lọc theo số seri** để xem một cái đã đi qua những phiếu nào.
+Muốn xem nhiều seri của một mã, ví dụ mọi số đã ra khỏi kho: mở chi tiết mã, gõ mấy ký tự đầu ở ô tìm của khối **Số seri của mã này** và chọn ô **Trạng thái**. Bảng Phiếu kho của mã có ô **Lọc theo số seri** để xem một cái đã đi qua những phiếu nào. Chi tiết xem mục 11 và mục 12.
 
 Máy chỉ biết theo **phiếu có ghi seri**. Hàng xuất đi mà phiếu không ghi seri thì màn vẫn báo *Trong kho*. Muốn tra được thì ghi seri ở cả phiếu nhập lẫn phiếu xuất.
 
@@ -969,7 +963,7 @@ Người chỉ được xem tồn của kho mình giữ thì không thấy số 
 |---|---|
 | Hủy phiếu xuất | Về *Trong kho*, đúng kho cũ |
 | Hủy phiếu chuyển ngăn | Về ngăn cũ |
-| Hủy phiếu nhập, hủy lần nhận | Số mới ghi lần đầu ở phiếu đó thành *Chưa nhập*. Màn Số seri không bày sẵn các số này; chọn **Trạng thái: Chưa nhập** để xem |
+| Hủy phiếu nhập, hủy lần nhận | Số mới ghi lần đầu ở phiếu đó thành *Chưa nhập*. Khối Số seri ở chi tiết mã không bày sẵn các số này; chọn **Trạng thái: Chưa nhập** để xem |
 | Hủy phiếu mà seri đã đi tiếp bằng phiếu sau | Giữ chỗ mới, máy nhắc *SN-24001 đã đi tiếp bằng PX00035, sổ seri giữ chỗ mới* |
 | Bấm **Sửa số nhận** | Máy chép seri sang phiếu mới; lô sửa về 0 thì seri của lô đó không chép |
 

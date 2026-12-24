@@ -22,7 +22,10 @@ export function serialMatchTarget(
   return `${appRoutes.inventory.stockItems}/${encodeURIComponent(row.product_code)}${query ? `?${query}` : ''}`
 }
 
-/** Màn Số seri đã điền sẵn ô tìm. */
-export function serialListPath(serial: string): string {
-  return `${appRoutes.inventory.stockSerials}?${new URLSearchParams({ q: serial.trim() }).toString()}`
+/**
+ * Chi tiết mã có ô seri (S1), mọi thương hiệu: seri đã ra khỏi kho không còn thương hiệu ở sổ. Khối Số seri của mã ghim seri đó
+ * lên đầu, bấm dòng xem lịch sử. Thay link màn Số seri đã gỡ (24/12/2026).
+ */
+export function serialItemPath(productCode: string, serial: string): string {
+  return `${appRoutes.inventory.stockItems}/${encodeURIComponent(productCode)}?${new URLSearchParams({ serial: serial.trim() }).toString()}`
 }

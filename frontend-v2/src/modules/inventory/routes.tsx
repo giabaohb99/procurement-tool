@@ -8,7 +8,6 @@ import {
   PackageCheck,
   PackageSearch,
   Ruler,
-  ScanBarcode,
   Warehouse,
 } from 'lucide-react'
 
@@ -76,7 +75,8 @@ export const inventoryModule: ErpModule = {
       path: appRoutes.inventory.stockLookup,
       icon: PackageSearch,
       entity: 'stock',
-      matchPaths: [appRoutes.inventory.stockItems],
+      //  Đường cũ `/inventory/serials` (màn Số seri gỡ 24/12/2026) chỉ chuyển đi, nằm dưới mục này.
+      matchPaths: [appRoutes.inventory.stockItems, appRoutes.inventory.stockSerials],
       group: 'Tồn kho',
     },
     {
@@ -97,12 +97,12 @@ export const inventoryModule: ErpModule = {
       group: 'Tồn kho',
     },
     {
-      //  Cụm seri (bao-CR-810, thiết kế 08 mục 3.6): tra seri đang ở kho nào, đã xuất cho ai; quyền `stock.read` (hợp đồng seri
-      //  mục 4), không thêm khóa.
+      //  Màn Số seri đã gỡ khỏi menu (chủ dự án chốt 24/12/2026): tra seri bằng ô tìm Tồn kho và khối Số seri ở chi tiết mã. Giữ
+      //  mục ẩn để đường cũ `/inventory/serials` vẫn gác `stock.read` rồi chuyển đi (`StockSerialsRedirect`).
       label: 'Số seri',
       path: appRoutes.inventory.stockSerials,
-      icon: ScanBarcode,
       entity: 'stock',
+      hidden: true,
       group: 'Tồn kho',
     },
     {
@@ -230,16 +230,17 @@ export const inventoryModule: ErpModule = {
       }),
     },
     {
-      //  Màn Số seri (bao-CR-810 cụm seri).
+      //  Mã chưa có đơn vị (plan 261224 gợi ý đơn vị).
       path: appRoutes.inventory.unitSuggestions,
       lazy: async () => ({
         Component: (await import('./pages/unit-suggestion-page')).UnitSuggestionPage,
       }),
     },
     {
+      //  Đường cũ của màn Số seri (gỡ 24/12/2026): chuyển sang chi tiết mã khi seri ra đúng một mã, không thì sang Tồn kho.
       path: appRoutes.inventory.stockSerials,
       lazy: async () => ({
-        Component: (await import('./pages/stock-serial-list-page')).StockSerialListPage,
+        Component: (await import('./components/stock-serials-redirect')).StockSerialsRedirect,
       }),
     },
     {

@@ -113,6 +113,37 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## BO-MAN-SO-SERI-2412 | bao-CR-810 kho: bỏ màn Kho ▸ Số seri, tra seri qua ô tìm Tồn kho và chi tiết mã
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Chủ dự án chốt bỏ màn **Kho ▸ Số seri** (24/12/2026), vì ô tìm Tồn kho và khối Số seri ở trang chi tiết mã đã đủ. Mục menu đã gỡ. Đường cũ `/inventory/serials` không ra trang trắng: có số seri mà Tồn kho ra đúng một mã thì mở thẳng chi tiết mã kèm ô seri, không thì sang Tồn kho với ô tìm điền sẵn. Không có số seri thì sang Tồn kho. Chuyển bằng cách thay đường, nên bấm Quay lại không bị đẩy đi lần nữa.
+
+Các chỗ còn trỏ tới màn cũ đã trỏ lại. Dòng báo *Seri ... đã ra khỏi kho* ở Tồn kho, Kho tổng nay có link **Xem seri ở trang mã ...**, mở chi tiết mã với seri đó ghim đầu khối Số seri. Công cụ AI tra seri trả link chi tiết mã có ô seri thay link màn cũ. Cẩm nang Kho của AI bỏ dòng màn Số seri. Đường máy chủ tra seri, lịch sử seri và các phần dùng chung (cột seri, hộp lịch sử) giữ nguyên vì khối Số seri và công cụ AI vẫn dùng; mã màn cũ và bài kiểm của nó đã xóa.
+
+Bài HDSD *Số seri* giữ (ghi lúc nhận, chọn lúc xuất), mục tra seri viết lại theo ô tìm Tồn kho và chi tiết mã, bỏ ảnh màn cũ; bảng menu ở bài đầu bỏ dòng Số seri. Tài liệu 09 lên bản 0.7, sửa theo; yêu cầu chức năng CN-KHO-29, mục lục tài liệu, hợp đồng seri và plan công cụ AI Kho ghi việc gỡ màn.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-serials-redirect.tsx`, `components/left-serial-notice.tsx`, `utils/serial-match.ts`, `routes.tsx`, `pages/stock-serial-scan.test.tsx` (xóa `pages/stock-serial-list-page.tsx` và bài kiểm); `backend/app/modules/assistant/tools/stock_tool.py`, `backend/app/modules/ai_skill/seed_handbook/95-kho.md`, `test/backend/test_cong_cu_ai_kho_doc_cr810.py`; `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `01-yeu-cau-chuc-nang.md`.
+Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 103 tệp, 1471 bài đạt; pytest công cụ AI đọc Kho 23 bài đạt; seed kiểm liên kết, ảnh, thẻ HTML đạt (20 bài); kiem_tai_lieu 0 MỚI.
+
+## KHO-LOI-NHO-A3-2412 | bao-CR-810 kho: dọn lỗi nhỏ sau soát (bản in quy cách khi nhận đủ và các lỗi cùng đợt)
+- status: dang-lam
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Dọn các lỗi nhỏ còn lại từ đợt soát Kho theo luật việc nhỏ: kiểm xong đẩy ngay, rà gộp cuối ngày.
+
+N24: bản in phiếu nhập theo quy cách khi nhận đủ số (ví dụ 10 Thùng × 100 = 1.000) trước đây để trống cột Ghi chú, người đọc tờ in không biết hàng đóng thế nào. Nay cột Ghi chú ghi *10 Thùng × 100* cả khi đủ số; khi lệch vẫn ghi câu thiếu / thừa như cũ.
+
+L1 (Agent 4 rà công cụ AI Kho phần 3 + 4): công cụ AI lập phiếu nhập khác Nháp trước đây tìm lô chỉ theo mã và số lô, nên lô L01 của nhà cung cấp A bị gắn nhầm cho phiếu nhập của nhà cung cấp B. Nay tìm theo mã, nhà cung cấp và số lô như màn web; không có thì tạo lô mới lúc xác nhận. Phiếu xuất, chuyển, điều chỉnh tìm số lô không phân biệt hoa thường.
+
+N4 (tử số seri còn trong kho) đã sửa từ trước ở commit 931188b72, không phải làm lại.
+
+Mã nguồn: `backend/app/modules/stock/print_service.py` (`_pack_note`), `backend/app/modules/assistant/tools/stock_draft_tool.py` (`_lot`); bài kiểm `test/backend/test_quy_doi_don_vi_dot2_cr810.py` (`test_ban_in_ghi_quy_cach_ca_khi_du_so`), `test_cong_cu_ai_kho_lap_nhap_cr810.py` (`test_nhap_khac_lo_cung_so_khac_ncc_la_lo_moi`). Commit: 642333544 (N24).
+
 ## DON-VI-GOI-Y-GD-2412 | bao-CR-810 kho: giao diện màn Mã chưa có đơn vị (gợi ý đơn vị theo các lần mua), chờ máy chủ
 - status: xong
 - date: 2026-12-24

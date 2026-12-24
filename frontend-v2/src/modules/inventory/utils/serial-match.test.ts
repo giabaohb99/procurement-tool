@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { serialListPath, serialMatchTarget } from './serial-match'
+import { serialItemPath, serialMatchTarget } from './serial-match'
 
 const row = { product_code: 'HH00005', brand_id: 3, matched_serial: true }
 
@@ -36,8 +36,8 @@ describe('serialMatchTarget', () => {
   })
 })
 
-describe('serialListPath', () => {
-  it('prefills the serial list search', () => {
-    expect(serialListPath(' DEMO-IT001 ')).toBe('/inventory/serials?q=DEMO-IT001')
+describe('serialItemPath', () => {
+  it('opens the item page with the serial, every brand', () => {
+    expect(serialItemPath('HH/005', ' DEMO-IT001 ')).toBe('/inventory/items/HH%2F005?serial=DEMO-IT001')
   })
 })

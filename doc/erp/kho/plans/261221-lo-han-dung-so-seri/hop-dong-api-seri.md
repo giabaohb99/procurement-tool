@@ -72,7 +72,7 @@ Cùng quyền mục 4. Ngoài phạm vi và không tồn tại trả cùng một
 ## 6. Enum và màn
 
 - `StockSerialStatus`: 1 Trong kho · 2 Đã ra khỏi kho · 3 Chưa nhập; sinh sang TS bằng `gen_status_ts`.
-- Màn tra *Số seri*: route `/inventory/serials`, quyền `stock.read` (Agent 2 khai route, menu).
+- Màn tra *Số seri*: route `/inventory/serials`, quyền `stock.read` (Agent 2 khai route, menu). **Đã gỡ khỏi menu 24/12/2026** (chủ dự án chốt): tra bằng ô tìm Tồn kho và khối Số seri ở chi tiết mã; đường cũ chuyển sang chi tiết mã hoặc Tồn kho. `GET /api/stock/serials` và lịch sử seri giữ nguyên.
 
 ## 7. Thứ tự đẩy của máy chủ
 
