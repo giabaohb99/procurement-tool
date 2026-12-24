@@ -182,6 +182,43 @@ def test_phieu_nhap_bo_gia_go_tay_va_thu_kho_khong_thay_gia(env, client_as):
     assert full["lines"][0]["unit_cost"] == 0 and full["total_amount"] == 0
 
 
+def test_luat_13_neu_gia_binh_quan_khi_ma_da_co_va_che_voi_thu_kho(env, client_as):  # noqa: F811
+    """A1 chốt 24/12 (phương án A): mã chưa từng mua nhưng đã có giá bình quân ở công ty thì câu luật 13 nêu giá đó và nhắc sửa
+    đơn giá; giá nhập vẫn 0 (D19 giữ nguyên). Thủ kho không có `stock_value.read` thấy câu không số."""
+    from app.modules.stock.model import StockBalance
+
+    keeper, accountant = _users(env)
+    env.db.add(StockBalance(company_id=env.company.id, warehouse_id=env.kho.id, product_id=env.chai.id,
+                            product_code=env.chai.code, condition=1, owner_type=1, owner_id=0, qty=D("21"),
+                            value=D("1300005")))
+    env.db.commit()
+    res = client_as(accountant).post("/api/stock/docs", json=_body(env, 1, "NHAP_KHAC"))
+    assert res.status_code == 201, res.text
+    doc_id = res.json()["data"]["id"]
+
+    def rule_13(user):
+        body = client_as(user).post(f"/api/stock/docs/{doc_id}/preview").json()["data"]
+        return [w["message"] for w in body["warnings"] if w["rule"] == 13]
+
+    assert rule_13(accountant) == [f"Mã {env.chai.code} chưa có giá mua (chưa từng mua, phiếu không theo ĐMH): giá trị tạm ghi 0; "
+                                   "giá bình quân hiện là 61.905 đ, sửa đơn giá nếu cần"]
+    hidden = rule_13(keeper)
+    assert len(hidden) == 1 and "61.905" not in hidden[0] and "đã có giá bình quân" in hidden[0]
+
+
+def test_luat_13_khong_tinh_dong_ton_cong_ty_khac_hay_het_hang(env):
+    """Giá bình quân chỉ lấy dòng tồn còn hàng của đúng công ty của phiếu; không có thì câu cũ."""
+    from app.modules.stock.model import StockBalance
+
+    env.db.add(StockBalance(company_id=env.company.id, warehouse_id=env.kho.id, product_id=env.nhan.id,
+                            product_code=env.nhan.code, condition=1, owner_type=1, owner_id=0, qty=D("0"), value=D("0")))
+    env.db.commit()
+    doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "5", "product_id": env.nhan.id}])
+    result = post(env, doc)
+    assert [w.as_dict(False)["message"] for w in result.warnings if w.rule == 13] == [
+        f"Mã {env.nhan.code} chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0"]
+
+
 def test_thu_kho_luu_lai_phieu_khong_mat_gia_ban_ke_toan_dien(env, client_as):
     keeper, accountant = _users(env)
     res = client_as(accountant).post("/api/stock/docs", json=_body(env, 2, "XUAT_KHAC", sale_price="5000"))

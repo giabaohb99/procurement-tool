@@ -142,8 +142,8 @@ class PostResult:
 
     def as_dict(self, show_value: bool = True) -> dict:
         lines = self.lines if show_value else [{k: v for k, v in ln.items() if k != "amount"} for ln in self.lines]
-        return {"posted": self.posted, "errors": [i.as_dict() for i in self.errors],
-                "warnings": [i.as_dict() for i in self.warnings], "lines": lines}
+        return {"posted": self.posted, "errors": [i.as_dict(show_value) for i in self.errors],
+                "warnings": [i.as_dict(show_value) for i in self.warnings], "lines": lines}
 
 
 @dataclass

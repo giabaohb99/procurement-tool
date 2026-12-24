@@ -811,7 +811,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 10 | Dòng của phiếu chuyển đổi ít nhất một trong kho, thương hiệu, tình trạng, lô | Chặn |
 | 11 | Loại nhập xuất có cờ cần chứng từ gốc thì phiếu phải có chứng từ gốc | Chặn |
 | 12 | Với mỗi **lần giao** của đơn mua hàng: tổng số lượng các dòng phiếu loại *Nhập mua* đang hiệu lực (không tính phiếu đã hủy và phiếu hủy) trỏ về lần giao đó, trừ phần *Xuất trả nhà cung cấp* trỏ về nó, không vượt số đã nhận. Chỉ **chặn** khi đơn vị của dòng đơn mua hàng trùng đơn vị tồn; khác đơn vị thì cảnh báo. *Nhập hàng đổi* không tính vào tổng này | Chặn hoặc cảnh báo |
-| 13 | Phiếu nhập không có giá, hoặc giá 0 mà loại nhập xuất không thuộc nhóm giá 0. Từ bao-CR-810 D19 giá phiếu nhập do máy điền (giá ĐMH, không theo ĐMH thì giá mua gần nhất, chưa có thì 0): chỉ cảnh báo dòng không theo ĐMH của mã chưa từng mua, câu *Mã ... chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0* | Cảnh báo |
+| 13 | Phiếu nhập không có giá, hoặc giá 0 mà loại nhập xuất không thuộc nhóm giá 0. Từ bao-CR-810 D19 giá phiếu nhập do máy điền (giá ĐMH, không theo ĐMH thì giá mua gần nhất, chưa có thì 0): chỉ cảnh báo dòng không theo ĐMH của mã chưa từng mua, câu *Mã ... chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0*. Từ 24/12/2026 (A1 chốt phương án A): mã đã có giá bình quân ở công ty của phiếu (dòng tồn hàng của mình còn hàng) thì câu nêu thêm *giá bình quân hiện là ... đ, sửa đơn giá nếu cần*; người không có `stock_value.read` thấy câu không số. Giá nhập vẫn 0, không lấy giá bình quân (xem câu hỏi chờ kế toán ở mục 17) | Cảnh báo |
 | 14 | Hàng đã quá hạn dùng, hoặc lô đã tắt cờ dùng được, mà vẫn xuất cho sản xuất | Cảnh báo |
 | 15 | Xuất cho đơn nhiều hơn phần đang giữ của đơn đó | Cảnh báo |
 | 16 | Xuất hàng thường làm *tồn có thể sản xuất* âm (ăn vào phần đang giữ cho đơn khác) | Cảnh báo |
@@ -1180,3 +1180,8 @@ từng dòng; mức tối đa và tồn an toàn; so giá trị tồn với ph�
 **Điểm pháp lý lượt rà nêu, cần kế toán xác nhận** (chưa kiểm chứng): hàng đi giữa hai công ty phải có hóa đơn, kể cả cho mượn; xuất
 cho tặng, mẫu thử phải lập hóa đơn; hàng gửi gia công đi đường cần phiếu xuất kho kiêm vận chuyển nội bộ kèm hợp đồng gia công; thuốc
 bảo vệ thực vật hết hạn không được bán; hủy thuốc và bao bì cần biên bản và đơn vị xử lý chất thải.
+
+**Câu hỏi chờ kế toán (thêm 24/12/2026, A1 báo chủ dự án):** phiếu nhập không theo ĐMH của mã chưa từng mua mà đã có giá bình quân
+(ví dụ mã đã có tồn từ nạp tồn ban đầu) có nên lấy giá bình quân hiện tại làm giá nhập thay cho 0 không. Đây là đổi cách tính giá trị
+kho, chưa làm. Ý để kế toán cân nhắc: nhập trả lại hợp lấy giá bình quân (giá bình quân không bị kéo xuống); thành phẩm nên lấy giá
+thành, không lấy giá bình quân. Hiện máy chỉ nêu giá bình quân trong câu cảnh báo luật 13 (mục 7).

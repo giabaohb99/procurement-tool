@@ -43,15 +43,18 @@ class Issue:
     #  Bản rà cụm (b) lượt 3 C2: câu có số tồn nêu kho của nó và câu thay khi người xem không có quyền xem tồn kho đó.
     warehouse_id: int | None = None
     masked_message: str = ""
+    #  Câu có số tiền (luật 13 nêu giá bình quân): câu thay cho người không có `stock_value.read` của phiếu (D18).
+    value_masked_message: str = ""
 
     @property
     def public_message(self) -> str:
         """Câu ghi vào nơi người khác đọc được (nhật ký ĐMH, dòng chờ, câu trả cho người bấm không rõ phạm vi): bản không số
         nếu có. Bản đủ số chỉ vào log máy chủ."""
-        return self.masked_message or self.message
+        return self.masked_message or self.value_masked_message or self.message
 
-    def as_dict(self) -> dict:
-        return {"rule": self.rule, "level": self.level, "message": self.message, "line_no": self.line_no}
+    def as_dict(self, show_value: bool = True) -> dict:
+        message = self.value_masked_message if (self.value_masked_message and not show_value) else self.message
+        return {"rule": self.rule, "level": self.level, "message": message, "line_no": self.line_no}
 
 
 @dataclass
@@ -241,9 +244,45 @@ def _check_period(db: Session, ctx: DocContext) -> list[Issue]:
 _PRICED_PO_MODES = (int(PoSyncMode.STOCK_SCREEN), int(PoSyncMode.RECEIVING), int(PoSyncMode.FROM_PO))
 
 
-def _check_lines(ctx: DocContext) -> list[Issue]:
+NO_PRICE = "Mã {code} chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0"
+NO_PRICE_HAS_AVG = ("Mã {code} chưa có giá mua (chưa từng mua, phiếu không theo ĐMH): giá trị tạm ghi 0; giá bình quân hiện là "
+                    "{avg} đ, sửa đơn giá nếu cần")
+NO_PRICE_HAS_AVG_HIDDEN = ("Mã {code} chưa có giá mua (chưa từng mua, phiếu không theo ĐMH): giá trị tạm ghi 0; mã đã có giá bình "
+                           "quân ở công ty này, nhờ người xem được giá kiểm đơn giá nếu cần")
+
+
+def _avg_costs(db: Session, company_id: int, product_ids: set[int]) -> dict[int, Decimal]:
+    """Giá bình quân hiện tại của hàng của mình theo mã trong một công ty: tổng giá trị chia tổng số các dòng tồn còn hàng. Chỉ để
+    nêu trong câu luật 13 (A1 chốt 24/12, phương án A): KHÔNG dùng làm giá nhập, cách tính D18/D19 giữ nguyên."""
+    from sqlalchemy import func
+
+    from .model import StockBalance
+
+    if not company_id or not product_ids:
+        return {}
+    rows = (db.query(StockBalance.product_id, func.sum(StockBalance.value), func.sum(StockBalance.qty))
+            .filter(StockBalance.company_id == company_id, StockBalance.product_id.in_(product_ids), StockBalance.qty > 0,
+                    StockBalance.owner_type == int(StockOwner.OWN))
+            .group_by(StockBalance.product_id).all())
+    return {pid: Decimal(value) / Decimal(qty) for pid, value, qty in rows if qty and value and Decimal(value) > 0}
+
+
+def _vnd(amount: Decimal) -> str:
+    return f"{int(amount.quantize(Decimal('1'))):,}".replace(",", ".")
+
+
+def _no_price_warning(code: str, avg: Decimal | None, line_no: int) -> Issue:
+    """Luật 13. Mã đã có giá bình quân thì câu nêu số đó (người không xem được giá thấy câu không số)."""
+    if not avg:
+        return _warn(13, NO_PRICE.format(code=code), line_no)
+    return Issue(13, WARN, NO_PRICE_HAS_AVG.format(code=code, avg=_vnd(avg)), line_no,
+                 value_masked_message=NO_PRICE_HAS_AVG_HIDDEN.format(code=code))
+
+
+def _check_lines(db: Session, ctx: DocContext) -> list[Issue]:
     """Luật 4, 5, 6, 10, 13, 14, 29, 38 trên từng dòng."""
     doc, out = ctx.doc, []
+    no_price: list[tuple[str, int, int]] = []        # luật 13: (mã, id mã, số dòng), nêu giá bình quân sau vòng lặp
     doc_type = int(doc.doc_type)
     for line in ctx.lines:
         n = line.line_no
@@ -287,7 +326,7 @@ def _check_lines(ctx: DocContext) -> list[Issue]:
             #  D19: dòng theo ĐMH không cảnh báo (giá ĐMH đổi thì sổ kho tự cập nhật); dòng khác máy đã điền giá mua gần nhất.
             by_po = int(doc.po_sync_mode or 0) in _PRICED_PO_MODES and bool(line.source_line_id)
             if own and not zero_cost and not by_po and not Decimal(line.unit_cost or 0):
-                out.append(_warn(13, f"Mã {code} chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0", n))
+                no_price.append((code, line.product_id, n))
         if doc_type == int(StockDocType.ISSUE) and line.lot_id and not ctx.is_reversal:
             lot = ctx.lots.get(line.lot_id)
             if lot is not None and lot.exp_date and lot.exp_date < doc.doc_date:
@@ -297,6 +336,9 @@ def _check_lines(ctx: DocContext) -> list[Issue]:
         if (doc_type == int(StockDocType.ADJUSTMENT) and not ctx.is_reversal and line.book_qty is not None
                 and line.counted_qty is None):
             out.append(_block(29, f"Dòng {n}: mã {code} là dòng đếm nhưng chưa nhập số đếm", n))
+    if no_price:
+        avgs = _avg_costs(db, int(doc.company_id or 0), {pid for _, pid, _ in no_price})
+        out += [_no_price_warning(code, avgs.get(pid), n) for code, pid, n in no_price]
     return out
 
 
@@ -817,7 +859,7 @@ def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_make
     issues += _check_warehouses(db, ctx)
     issues += _check_held_owner(db, ctx)
     issues += _check_period(db, ctx)
-    issues += _check_lines(ctx)
+    issues += _check_lines(db, ctx)
     issues += _check_count_lines(ctx)
     issues += _check_ref_lines(db, ctx)
     issues += _check_deliveries(db, ctx)
