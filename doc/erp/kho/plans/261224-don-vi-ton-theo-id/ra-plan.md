@@ -91,3 +91,19 @@ Bài `test_n_c...` viết lại: đổi `stock_unit_id` bằng SQL thẳng thay 
 - `product_fill`, nhập mã từ tệp, `po_import`, `seed`: ghi chữ qua ORM, bộ đồng bộ tra id. Đạt, trừ hai lỗ ở P1.
 - Script ghi thẳng `UPDATE tab_product SET unit` chỉ thấy ở các script kiểm (`kiem_san_pham_p1*`), không có ở đường chạy thật.
   Câu kiểm 2 ở mục 4 đủ để bắt nếu có.
+
+## 6. Xem lại bản 0.3 (2206b5e7e, 24/12)
+
+**Đạt, lập trình được.** P1, P2, P3 và S1-S3 đều đã đưa vào plan đúng như biên bản đề nghị:
+
+- P1: mục 3 bước 4, `_after_flush`, chỉ chạy khi có đơn vị mới hoặc đổi tên.
+- P2: mục 5, bài 5-8, có danh sách 15 bài gãy và viết lại `test_n_c`.
+- P3: mục 3 bước 5, bảng ba chỗ.
+- S2: thêm câu 3 đếm rộng, kèm ghi chú câu 1 hẹp hơn.
+
+Một điểm cần giữ khi lập trình bước 4:
+
+- **Hai đơn vị trùng khóa.** Danh mục có thể có hai đơn vị cùng `normalize_name_key`, ví dụ *Thùng* đã có và người dùng
+  thêm *Thung*. `_build_lookup` lấy đơn vị đầu tiên (`setdefault` theo thứ tự đọc). `_after_flush` phải nối mã vào đúng đơn
+  vị mà `_build_lookup` sẽ chọn, không phải luôn chọn đơn vị vừa thêm. Nếu không, cùng chữ *thung* mà mã lưu trước và mã lưu
+  sau trỏ hai id khác nhau. Có thể thêm vào bài 5 một ca: thêm *Thung* khi đã có *Thùng*.
