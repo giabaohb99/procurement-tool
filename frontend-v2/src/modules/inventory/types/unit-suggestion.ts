@@ -49,6 +49,11 @@ export interface UnitSuggestionListResult {
   page: number
   page_size: number
   summary: UnitSuggestionSummary
+  /**
+   * Tên phân loại hàng của mọi mã chưa có đơn vị (không theo bộ lọc, trừ `include_inactive`), cho ô lọc Phân loại hàng.
+   * Máy chủ cũ chưa trả thì màn dùng danh mục `/api/item-groups` (rà U1, 24/12).
+   */
+  item_groups?: string[]
 }
 
 export interface UnitSuggestionFilters {
