@@ -109,8 +109,19 @@ export function UnitSuggestionPage() {
   const { data, isLoading, isError, error, isPlaceholderData } = useUnitSuggestions({ ...filters, page, page_size: pageSize })
   const rows = useMemo(() => data?.items ?? [], [data])
 
-  const { data: groupCatalog } = useItemGroupOptions({ enabled: can('item_group', 'read') })
-  const { data: unitCatalog } = useStockUnits({ enabled: can('unit', 'read') })
+  //  Rà U1: danh mục `/api/item-groups` thiếu các tên đang có trong bảng (Bao, Can, Chai...). Máy chủ trả `item_groups` theo
+  //  đúng các mã chưa có đơn vị; chưa có thì mới dùng danh mục. Giữ danh sách lần trước để ô lọc không nhảy khi tải lại.
+  const canReadGroups = can('item_group', 'read')
+  const { data: groupCatalog } = useItemGroupOptions({ enabled: canReadGroups && data != null && !data.item_groups })
+  const lastGroups = useRef<string[]>([])
+  const groupNames = useMemo(() => {
+    const names = data?.item_groups ?? groupCatalog?.items.map((group) => group.name)
+    if (names) lastGroups.current = names
+    return lastGroups.current
+  }, [data?.item_groups, groupCatalog])
+  const showGroupFilter = canReadGroups || Boolean(data?.item_groups)
+  const canReadUnits = can('unit', 'read')
+  const { data: unitCatalog } = useStockUnits({ enabled: canReadUnits })
   const units = useMemo<UnitChoice[]>(
     () => (unitCatalog?.items ?? []).map((unit) => ({ id: unit.id, name: unit.name })),
     [unitCatalog],
@@ -122,7 +133,8 @@ export function UnitSuggestionPage() {
   const [importing, setImporting] = useState(false)
   const [result, setResult] = useState<UnitApplyResult | null>(null)
   //  Chọn nhanh bị cắt ở 500 mã: nhớ tổng số khớp bộ lọc để hộp xác nhận nói rõ *500 trong 2.691 mã* (plan mục 3.5, rà M2).
-  const [quickTotal, setQuickTotal] = useState<number | null>(null)
+  //  `warned`: mã một đơn vị có cảnh báo đóng gói, dòng đếm có tính nhưng Chọn nhanh bỏ qua (kiểm dev A5: lọc Can đếm 6, chọn 5).
+  const [quickInfo, setQuickInfo] = useState<{ total: number; warned: number } | null>(null)
   const quickPick = useUnitQuickPick()
   const apply = useUnitApply()
   //  `disabled={isPending}` không chặn bấm đúp (bẫy biểu mẫu duoc-CR-317): giữ cờ bằng ref.
@@ -139,8 +151,12 @@ export function UnitSuggestionPage() {
     const ok = await confirm({
       title: 'Ghi đơn vị',
       message: `Ghi đơn vị cho ${nf(items.length)} mã${
-        quickTotal != null && quickTotal > items.length ? ` trong ${nf(quickTotal)} mã một đơn vị khớp bộ lọc` : ''
-      }. Sau khi ghi, đổi đơn vị của mã đã có tồn kho sẽ bị chặn. Ghi?`,
+        quickInfo && quickInfo.total > items.length ? ` trong ${nf(quickInfo.total)} mã một đơn vị khớp bộ lọc` : ''
+      }.${
+        quickInfo && quickInfo.warned > 0
+          ? ` ${nf(quickInfo.warned)} mã một đơn vị có cảnh báo đóng gói không được chọn nhanh, chọn tay nếu cần.`
+          : ''
+      } Sau khi ghi, đổi đơn vị của mã đã có tồn kho sẽ bị chặn. Ghi?`,
       confirmLabel: 'Ghi',
       tone: 'default',
     })
@@ -150,7 +166,7 @@ export function UnitSuggestionPage() {
       const written = await apply.mutateAsync({ items, filters })
       setResult(written)
       setPick(EMPTY_PICK)
-      setQuickTotal(null)
+      setQuickInfo(null)
       setImporting(false)
     } catch (err) {
       toast.error(extractErrorMessage(err))
@@ -172,7 +188,7 @@ export function UnitSuggestionPage() {
     try {
       const picked = await quickPick.mutateAsync(filters)
       setPick((state) => addQuickPick(state, picked.items))
-      setQuickTotal(picked.total)
+      setQuickInfo({ total: picked.total, warned: Math.max(0, (data?.summary.one ?? 0) - picked.total) })
       if (picked.items.length === 0) toast.info('Không có mã một đơn vị nào để chọn nhanh theo bộ lọc này.')
       else
         toast.success(
@@ -211,7 +227,16 @@ export function UnitSuggestionPage() {
   const columns = useMemo<DataTableColumn<UnitSuggestionRow>[]>(() => {
     const onPage = rows.filter((row) => pick.selected.has(row.product_id)).length
     const base: DataTableColumn<UnitSuggestionRow>[] = [
-      { key: 'code', header: 'Mã', width: 110, cell: (row) => <span className="whitespace-nowrap">{row.code}</span> },
+      {
+        key: 'code',
+        header: 'Mã',
+        width: 170,
+        cell: (row) => (
+          <span className="whitespace-nowrap" title={row.code}>
+            {row.code}
+          </span>
+        ),
+      },
       {
         key: 'name',
         header: 'Tên',
@@ -227,11 +252,11 @@ export function UnitSuggestionPage() {
           </div>
         ),
       },
-      { key: 'item_group', header: 'Phân loại hàng', width: 140, wrap: true, cell: (row) => row.item_group || '' },
+      { key: 'item_group', header: 'Phân loại hàng', width: 110, wrap: true, cell: (row) => row.item_group || '' },
       {
         key: 'suggestion',
         header: 'Đơn vị gợi ý',
-        width: 170,
+        width: 150,
         wrap: true,
         cell: (row) =>
           row.kind === 'none' ? (
@@ -273,7 +298,7 @@ export function UnitSuggestionPage() {
         getRowLabel: (row) => row.code,
       }),
       ...base,
-      { key: 'chosen', header: 'Đơn vị chọn', width: 170, hideable: false, cell: pickCell },
+      { key: 'chosen', header: 'Đơn vị chọn', width: 150, hideable: false, cell: pickCell },
     ]
     //  `pickCell` đọc `pick` và `units`, đã có trong danh sách phụ thuộc.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -285,7 +310,13 @@ export function UnitSuggestionPage() {
     <PageContainer fill className="max-md:h-auto">
       <PageHeader
         title="Mã chưa có đơn vị"
-        description="Kho chỉ lập phiếu được cho mã đã có đơn vị tồn. Máy gợi ý đơn vị theo các lần đã mua; bạn xem, sửa nếu cần, tick rồi bấm Ghi đơn vị. Máy không tự ghi."
+        //  Rà U5: dòng đếm đứng ở chỗ mô tả để bảng có thêm chỗ ở màn 1024. Câu giải thích dài nằm ở bài HDSD.
+        description={
+          <span aria-live="polite">
+            {data ? summaryText(data.summary) : 'Đang đếm các mã chưa có đơn vị…'} Máy gợi ý theo các lần đã mua, chỉ
+            ghi khi bạn bấm Ghi đơn vị.
+          </span>
+        }
         actions={
           <>
             <Button
@@ -305,15 +336,10 @@ export function UnitSuggestionPage() {
           </>
         }
       />
-      <Card className="flex min-h-0 flex-1 flex-col gap-3 p-4">
-        {data && (
-          <p className="text-sm" aria-live="polite">
-            {summaryText(data.summary)}
-          </p>
-        )}
+      <Card className="flex min-h-0 flex-1 flex-col gap-2 p-3">
         {result && <ApplyResult result={result} onClose={() => setResult(null)} />}
         {canWrite && (
-          <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 p-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/40 px-2 py-1.5 text-sm">
             <span className="font-medium">Đã chọn {nf(selectedCount)} mã</span>
             <Button type="button" size="sm" variant="outline" disabled={quickPick.isPending} onClick={onQuickPick}>
               {quickPick.isPending ? <Loader2 className="animate-spin" /> : <ListChecks />}
@@ -328,7 +354,7 @@ export function UnitSuggestionPage() {
                 searchPlaceholder="Tìm đơn vị…"
                 ariaLabel="Điền cho các dòng đã tick"
                 size="sm"
-                className="w-56"
+                className="w-44"
               />
               <Button type="button" size="sm" variant="outline" disabled={!fillUnit || selectedCount === 0} onClick={onFill}>
                 Áp dụng
@@ -342,7 +368,7 @@ export function UnitSuggestionPage() {
                   variant="ghost"
                   onClick={() => {
                     setPick(EMPTY_PICK)
-                    setQuickTotal(null)
+                    setQuickInfo(null)
                   }}
                 >
                   Bỏ chọn
@@ -364,6 +390,8 @@ export function UnitSuggestionPage() {
           errorMessage={isError ? extractErrorMessage(error) : undefined}
           emptyMessage={filtering ? 'Không có mã nào khớp bộ lọc.' : 'Mọi mã quản tồn đã có đơn vị.'}
           storageKey="inventory.unit-suggestions"
+          //  Dòng không có `id` nên bảng tự bỏ cột ID, nhưng chỉ sau khi dữ liệu về: lúc tải cột ID hiện rồi biến (rà U4).
+          idColumn={false}
           onRowClick={setOpened}
           fillHeight
           filtersActive={filtering}
@@ -388,20 +416,24 @@ export function UnitSuggestionPage() {
                 placeholder="Tìm mã hoặc tên hàng…"
                 placeholderShort="Tìm mã…"
                 aria-label="Tìm mã hoặc tên hàng"
-                className="md:max-w-xs md:min-w-56"
+                className="md:max-w-xs md:min-w-48"
               />
-              {(groupCatalog?.items.length ?? 0) > 0 && (
+              {showGroupFilter && (
                 <Select value={itemGroup} onValueChange={setItemGroup}>
                   <SelectTrigger className="h-9 w-full text-xs md:w-auto md:min-w-40" aria-label="Phân loại hàng">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={ALL}>Phân loại hàng: Tất cả</SelectItem>
-                    {(groupCatalog?.items ?? []).map((group) => (
-                      <SelectItem key={group.id} value={group.name}>
-                        {group.name}
+                    {groupNames.map((name) => (
+                      <SelectItem key={name} value={name}>
+                        {name}
                       </SelectItem>
                     ))}
+                    {/*  Nhóm trên URL không có trong danh sách (gõ tay, hoặc danh sách chưa về): vẫn hiện để ô không trống. */}
+                    {itemGroup !== ALL && !groupNames.includes(itemGroup) && (
+                      <SelectItem value={itemGroup}>{itemGroup}</SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               )}
@@ -418,7 +450,7 @@ export function UnitSuggestionPage() {
                   ))}
                 </SelectContent>
               </Select>
-              {units.length > 0 && (
+              {canReadUnits && (
                 <SearchSelect
                   value={unitFilter}
                   onChange={setUnitFilter}

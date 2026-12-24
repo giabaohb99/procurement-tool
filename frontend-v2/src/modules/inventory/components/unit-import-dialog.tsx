@@ -51,7 +51,7 @@ export function UnitImportDialog({ onClose, onApply }: UnitImportDialogProps) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl" closeLabel="Đóng">
         <DialogHeader>
           <DialogTitle>Nhập Excel đơn vị</DialogTitle>
           <DialogDescription>

@@ -152,6 +152,39 @@ def test_don_vi_giao_dich_chua_co_quy_cach_thi_bao(env, world):  # noqa: F811
     assert "error" not in ok and any("4 Cái" in line for line in ok["summary_lines"])
 
 
+def test_the_hien_ngay_lo_va_cong_ty_theo_kho(env, world):  # noqa: F811
+    """Kiểm dev 24/12 B1: thẻ hiện NSX, HSD của lô; không nói công ty thì lấy công ty quản kho (kho con trống thì của kho cha),
+    không lấy công ty của người hỏi."""
+    from app.modules.catalog.model import Warehouse
+
+    sub = env.db.get(Warehouse, env.nms["NM1"].id)
+    site = env.db.get(Warehouse, sub.parent_id)
+    sub.company_id, site.company_id = None, env.company.id
+    env.db.commit()
+    out = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác",
+                 lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code, "lot_no": "LNGAY",
+                         "mfg_date": "2026-12-01", "exp_date": "2028-12-01"}])
+    assert any("lô LNGAY (lô mới), NSX 01/12/2026, HSD 01/12/2028" in line for line in out["summary_lines"]), out
+    assert any(a.startswith("Công ty: lấy công ty quản kho") for a in out["assumptions"]), out["assumptions"]
+    done = confirm_update(env.db, world["boss"], out["proposal"]["confirm_token"])
+    assert int(_doc(env, done["id"]).company_id) == env.company.id
+
+
+def test_goi_kho_bang_ten_va_loi_soan_noi_ro_chua_co_phieu(env, world):  # noqa: F811
+    """Kiểm dev 24/12 B4, B5b: gọi kho bằng tên thì tìm được; lỗi soạn nói rõ chưa có bản nháp để model không báo đã soạn."""
+    from app.modules.catalog.model import Warehouse
+
+    sub = env.db.get(Warehouse, env.nms["NM1"].id)
+    sub.name = "Kho Cần Thơ"
+    env.db.commit()
+    out = _draft(env, world["maker"], warehouse_code="kho cần thơ")
+    assert "error" not in out and out["proposal"]["confirm_token"], out
+    tm = _draft(env, world["maker"], warehouse_code="TM1")                             # kho con: thẻ kèm tên kho vật lý
+    assert "Kho: Kho thương mại · Dùng được" in tm["summary_lines"], tm["summary_lines"]
+    bad = _draft(env, world["maker"], warehouse_code="KHONGCO")
+    assert bad["error"].startswith("CHƯA soạn được phiếu nháp")
+
+
 def test_ban_nhap_bi_sua_sang_kho_ngoai_pham_vi_thi_khong_ghi(env, world):  # noqa: F811
     from app.modules.assistant.tools.stock_draft_tool import confirm_stock_draft
 

@@ -165,7 +165,7 @@ describe('UnitSuggestionPage', () => {
     renderPage()
     expect(
       await screen.findByText(
-        'Còn 6.415 mã chưa có đơn vị: 2.700 có gợi ý một đơn vị, 25 nhiều đơn vị, 3.690 chưa mua lần nào.',
+        /^Còn 6\.415 mã chưa có đơn vị: 2\.700 có gợi ý một đơn vị, 25 nhiều đơn vị, 3\.690 chưa mua lần nào\. Máy gợi ý/,
       ),
     ).toBeInTheDocument()
     expect(screen.getByText('15 lần mua đều ghi Cái; gần nhất PO00850 (03/12/2026)')).toBeInTheDocument()
@@ -255,6 +255,12 @@ describe('UnitSuggestionPage', () => {
     expect(confirmMock).toHaveBeenCalledWith(
       expect.objectContaining({ message: expect.stringContaining('Ghi đơn vị cho 2 mã trong 2.691 mã một đơn vị khớp bộ lọc') }),
     )
+    //  Kiểm dev A5: dòng đếm có 2.700 mã một đơn vị, Chọn nhanh trả 2.691 vì bỏ 9 mã có cảnh báo đóng gói: nói rõ phần bị bỏ.
+    expect(confirmMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: expect.stringContaining('9 mã một đơn vị có cảnh báo đóng gói không được chọn nhanh, chọn tay nếu cần.'),
+      }),
+    )
     await waitFor(() => expect(applyCalls()).toHaveLength(1))
     expect(applyCalls()[0][1]).toEqual({
       items: [
@@ -263,6 +269,23 @@ describe('UnitSuggestionPage', () => {
       ],
     })
     expect(applyCalls()[0][2]).toEqual({ params: { unit_id: 7 } })
+  })
+
+  //  Rà U1: danh mục /api/item-groups thiếu tên đang có trong bảng; dùng danh sách máy chủ trả theo các mã chưa có đơn vị.
+  it('lists the item groups the server returns and filters by the chosen name', async () => {
+    const base = apiGet.getMockImplementation()!
+    apiGet.mockImplementation((url: string, config?: unknown) =>
+      url === '/api/stock/unit-suggestions' ? Promise.resolve({ ...LIST, item_groups: ['Bao', 'Can'] }) : base(url, config),
+    )
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('HH00123')
+    await user.click(screen.getByRole('combobox', { name: 'Phân loại hàng' }))
+    const names = (await screen.findAllByRole('option')).map((option) => option.textContent)
+    expect(names).toEqual(['Phân loại hàng: Tất cả', 'Bao', 'Can'])
+    await user.click(screen.getByRole('option', { name: 'Can' }))
+    await waitFor(() => expect(listCalls().at(-1)?.[1]).toMatchObject({ params: { item_group: 'Can' } }))
+    expect(apiGet.mock.calls.some(([url]) => url === '/api/item-groups')).toBe(false)
   })
 
   it('fills one unit into the ticked rows without overriding a manual pick', async () => {

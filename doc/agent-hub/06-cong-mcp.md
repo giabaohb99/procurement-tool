@@ -360,7 +360,7 @@ Thiết kế: `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md` bản 0.3. Mô t
 | Tool | Quyền | Tham số | Kết quả |
 |---|---|---|---|
 | `stock_serial_lookup` | `stock.read` (route `GET /api/stock/serials` + `/serials/{id}/history`) | `serial` (≤ 80), `product_code?`, `history_limit?` (1 đến 50, mặc định 20), `offset?` | `match` (`exact` / `prefix` / `none`), `items[]`: `serial_no`, `product_code`, `product_name_text`, `brand_name`, `lot_no`, `status` + `status_label`, `site_name`, `warehouse_name`, `last_doc_code`, `last_doc_date`, `last_doc_url`, `url` (trang chi tiết mã `/inventory/items/<mã>?serial=<seri>`; màn Số seri đã bỏ khỏi menu 24/12), `note?`; số trùng đúng thêm `history` (`total`, `has_more`, `next_offset?`, `items[]`: `doc_code`, `doc_type_label`, `doc_date`, `cancelled`, `is_reversal`, `in_scope`; phiếu trong phạm vi `stock_doc.read` thêm kho đi / đến, `partner_name_text`, `created_by_name`, `url`). Số *Chưa nhập* vẫn trả. Khớp đầu chuỗi tối đa 10 số, không có lịch sử |
-| `stock_item_detail` | `stock.read` (route `GET /api/stock/items/{code}`; lô qua `stock_matrix.sub_rows(by_stock_line=1)`) | `code`, `warehouse_code?`, `company_id?`, `brand_code?` (`none` là hàng chưa có thương hiệu), `serial?`, `date_from?`, `date_to?`, `moves_limit?` (1 đến 100, mặc định 30), `moves_page?` | `product` (loại mã, đơn vị tồn, thương hiệu, `legal_name_text`, ba nhãn trạng thái, `track_lot`, `shelf_life_days`), `kpi`, `by_warehouse[]` (ngăn, thương hiệu, công ty, số, giá trị, số seri, dải seri), `lots[]` (lô, `exp_date`, tình trạng, số; hạn gần trước), `transit[]`, `period`, `moves` (mới nhất trước, `total`, `has_more`, `next_page?`), `purchase_orders[]` (tối đa 10), `can_see_value`, `url`, `note`. Thiếu `stock_value.read`: mọi ô tiền null. Mã không có: `error` + `suggestions[]` (tối đa 5) |
+| `stock_item_detail` | `stock.read` (route `GET /api/stock/items/{code}`; lô qua `stock_matrix.sub_rows(by_stock_line=1)`) | `code`, `warehouse_code?`, `company_id?`, `brand_code?` (`none` là hàng chưa có thương hiệu), `serial?`, `date_from?`, `date_to?`, `moves_limit?` (1 đến 100, mặc định 30), `moves_page?` | `product` (loại mã, đơn vị tồn, thương hiệu, `legal_name_text`, ba nhãn trạng thái, `track_lot` + `lot_tracking_label` lời thường, `shelf_life_days`), `kpi`, `by_warehouse[]` (ngăn, thương hiệu, công ty, số, giá trị, số seri, dải seri), `lots[]` (lô, `exp_date`, tình trạng, số; hạn gần trước), `transit[]`, `period`, `moves` (mới nhất trước, `total`, `has_more`, `next_page?`), `purchase_orders[]` (tối đa 10), `can_see_value`, `url`, `note`. Thiếu `stock_value.read`: mọi ô tiền null. Mã không có: `error` + `suggestions[]` (tối đa 5) |
 
 Resource `product` của `erp_read` trả thêm `item_role`, `item_role_label`, `stock_unit_id`, `brand_id`, `legal_name`, ba nhãn trạng
 thái, `is_stock_item`, `track_lot`, `shelf_life_days`; lọc thêm `item_role`, `brand_id`.
@@ -396,7 +396,9 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
 | `draft_stock_doc` | `stock_write` (tắt mặc định) | `stock_doc` | route `stock.controller.create_stock_doc` (cùng cổng phạm vi, luật lưu của màn); chỉ tạo **Nháp** |
 
 - Tham số: `kind` (`receipt_other` nhập khác, `issue` xuất gồm xuất hủy, `transfer` chuyển kho, `adjustment` điều chỉnh theo kiểm
-  kê), `company?` (trống là công ty của người hỏi, ghi vào `assumptions`), `warehouse_code`, `to_warehouse_code` (chuyển kho),
+  kê), `company?` (trống là công ty quản kho, kho con trống thì của kho cha, kho không gắn công ty mới lấy công ty của người hỏi;
+  ghi vào `assumptions`), `warehouse_code` (mã; không khớp mã thì tìm theo tên hoặc mã liên kết trong phạm vi lập phiếu, nhiều
+  kho cùng tên thì hỏi lại), `to_warehouse_code` (chuyển kho),
   `reason` (mã hoặc tên loại nhập xuất, không phân biệt hoa thường), `partner_code?`, `doc_date?`, `note?`, `lines` (tối đa 50):
   `product_code`, `qty` theo đơn vị tồn **hoặc** `entry_qty` + `entry_unit` (máy quy đổi theo quy cách mới nhất; chưa có quy cách
   thì lỗi), `counted_qty` (chỉ điều chỉnh), `brand_code`, `condition` 1–4, `lot_no` (+ `mfg_date` / `exp_date` khi nhập khác lô
@@ -404,6 +406,9 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
 - Cần `stock_doc.create`; kho đi / kho nhập phải trong phạm vi lập phiếu (`scope_guard.is_warehouse_allowed(create)`), ngoài phạm
   vi và không tồn tại trả cùng một câu. Kho đến của phiếu chuyển không xét phạm vi (thủ kho đi chuyển sang kho khác), chỉ cảnh báo.
 - Thiếu hoặc không rõ (kho, loại nhập xuất, mã hàng, lô trùng) thì trả `error` có câu hỏi lại kèm danh sách chọn, không có mã ký.
+  Câu `error` mở đầu *CHƯA soạn được phiếu nháp, không có thẻ nào* (kiểm dev 24/12: model từng báo đã soạn dù công cụ báo lỗi).
+- Dòng thẻ: kho con kèm tên kho vật lý (*Kho thương mại · Dùng được*); dòng có lô kèm NSX, HSD khi có (lô mới lấy từ bản nháp,
+  lô có sẵn lấy từ sổ lô).
 - Kết quả bước soạn: `draft` (tham số đã làm sạch), `kind = "stock_doc"`, `summary_lines`, `warnings`, `assumptions` (gồm câu
   luật 21 *người lập không tự xác nhận được* với phiếu điều chỉnh, xuất hủy, chuyển vào kho Chờ hủy), `note`. Trợ lý web thêm
   `proposal` (`kind = "stock_draft_proposal"`, mã ký `a = stock_draft`); cổng MCP bỏ `proposal`, xác nhận bằng `confirm_draft`.
