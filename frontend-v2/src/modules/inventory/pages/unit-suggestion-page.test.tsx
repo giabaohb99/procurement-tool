@@ -251,6 +251,10 @@ describe('UnitSuggestionPage', () => {
     )
     expect(await screen.findByText('Đã chọn 2 mã')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Ghi đơn vị' }))
+    //  Rà M2: hộp xác nhận nói rõ phần đã chọn nằm trong bao nhiêu mã khớp bộ lọc.
+    expect(confirmMock).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining('Ghi đơn vị cho 2 mã trong 2.691 mã một đơn vị khớp bộ lọc') }),
+    )
     await waitFor(() => expect(applyCalls()).toHaveLength(1))
     expect(applyCalls()[0][1]).toEqual({
       items: [

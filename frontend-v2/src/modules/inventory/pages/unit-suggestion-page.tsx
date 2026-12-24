@@ -121,6 +121,8 @@ export function UnitSuggestionPage() {
   const [opened, setOpened] = useState<UnitSuggestionRow | null>(null)
   const [importing, setImporting] = useState(false)
   const [result, setResult] = useState<UnitApplyResult | null>(null)
+  //  Chọn nhanh bị cắt ở 500 mã: nhớ tổng số khớp bộ lọc để hộp xác nhận nói rõ *500 trong 2.691 mã* (plan mục 3.5, rà M2).
+  const [quickTotal, setQuickTotal] = useState<number | null>(null)
   const quickPick = useUnitQuickPick()
   const apply = useUnitApply()
   //  `disabled={isPending}` không chặn bấm đúp (bẫy biểu mẫu duoc-CR-317): giữ cờ bằng ref.
@@ -136,7 +138,9 @@ export function UnitSuggestionPage() {
     }
     const ok = await confirm({
       title: 'Ghi đơn vị',
-      message: `Ghi đơn vị cho ${nf(items.length)} mã. Sau khi ghi, đổi đơn vị của mã đã có tồn kho sẽ bị chặn. Ghi?`,
+      message: `Ghi đơn vị cho ${nf(items.length)} mã${
+        quickTotal != null && quickTotal > items.length ? ` trong ${nf(quickTotal)} mã một đơn vị khớp bộ lọc` : ''
+      }. Sau khi ghi, đổi đơn vị của mã đã có tồn kho sẽ bị chặn. Ghi?`,
       confirmLabel: 'Ghi',
       tone: 'default',
     })
@@ -146,6 +150,7 @@ export function UnitSuggestionPage() {
       const written = await apply.mutateAsync({ items, filters })
       setResult(written)
       setPick(EMPTY_PICK)
+      setQuickTotal(null)
       setImporting(false)
     } catch (err) {
       toast.error(extractErrorMessage(err))
@@ -167,6 +172,7 @@ export function UnitSuggestionPage() {
     try {
       const picked = await quickPick.mutateAsync(filters)
       setPick((state) => addQuickPick(state, picked.items))
+      setQuickTotal(picked.total)
       if (picked.items.length === 0) toast.info('Không có mã một đơn vị nào để chọn nhanh theo bộ lọc này.')
       else
         toast.success(
@@ -330,7 +336,15 @@ export function UnitSuggestionPage() {
             </div>
             <div className="ml-auto flex items-center gap-2">
               {selectedCount > 0 && (
-                <Button type="button" size="sm" variant="ghost" onClick={() => setPick(EMPTY_PICK)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setPick(EMPTY_PICK)
+                    setQuickTotal(null)
+                  }}
+                >
                   Bỏ chọn
                 </Button>
               )}
