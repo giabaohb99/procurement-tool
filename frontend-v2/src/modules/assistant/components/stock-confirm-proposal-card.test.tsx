@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assistantApi } from '../api/assistant-api'
 import type { ConfirmStockPostResult, StockConfirmProposal } from '../types/assistant'
+import { clearProposalResults } from '../utils/proposal-results'
 import { StockConfirmProposalCard } from './stock-confirm-proposal-card'
 
 /**
@@ -52,12 +53,12 @@ const result: ConfirmStockPostResult = {
 }
 
 function build(onDismiss = vi.fn()) {
-  render(
+  const view = render(
     <MemoryRouter>
       <StockConfirmProposalCard proposal={proposal} onDismiss={onDismiss} />
     </MemoryRouter>,
   )
-  return { onDismiss }
+  return { onDismiss, unmount: view.unmount }
 }
 
 function httpError(status: number, message: string) {
@@ -69,6 +70,7 @@ function httpError(status: number, message: string) {
 
 beforeEach(() => {
   confirmMock.mockReset()
+  clearProposalResults()
 })
 
 describe('StockConfirmProposalCard', () => {
@@ -141,5 +143,20 @@ describe('StockConfirmProposalCard', () => {
 
     expect(await screen.findByText(result.message)).toBeInTheDocument()
     expect(confirmMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('a rebuilt card shows the posted result instead of lighting the button again (N1 rà 24/12)', async () => {
+    const user = userEvent.setup()
+    confirmMock.mockResolvedValue(result)
+    const first = build()
+    await user.click(screen.getByRole('button', { name: /Xác nhận vào sổ/ }))
+    await screen.findByText(result.message)
+    first.unmount()
+
+    build()
+
+    expect(screen.getByText(result.message)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Xác nhận vào sổ/ })).not.toBeInTheDocument()
+    expect(confirmMock).toHaveBeenCalledTimes(1)
   })
 })

@@ -6,6 +6,7 @@ import { formatQuantity } from '@/shared/utils/format-money'
 import { Button } from '@/shared/ui/button'
 import { assistantApi } from '../api/assistant-api'
 import type { ConfirmStockPostResult, StockConfirmProposal } from '../types/assistant'
+import { recallProposalResult, rememberProposalResult } from '../utils/proposal-results'
 import {
   ASK_AGAIN,
   ProposalError,
@@ -41,7 +42,7 @@ export function StockConfirmProposalCard({ proposal, onDismiss, onNavigate }: St
   const navigate = useNavigate()
   const busy = useRef(false)
   const [saving, setSaving] = useState(false)
-  const [done, setDone] = useState<ConfirmStockPostResult | null>(null)
+  const [done, setDone] = useState(() => recallProposalResult<ConfirmStockPostResult>(proposal.confirm_token))
   const [error, setError] = useState<StockCardError | null>(null)
   //  Máy chủ đã trả lời lỗi (409/400/403/404): mã ký này không dùng lại được. Lỗi mạng thì còn bấm lại được: máy chủ kiểm
   //  phiếu đã hết Nháp nên không ghi đôi.
@@ -53,7 +54,8 @@ export function StockConfirmProposalCard({ proposal, onDismiss, onNavigate }: St
     setSaving(true)
     setError(null)
     try {
-      setDone(await assistantApi.confirmStockPost(proposal.confirm_token))
+      const result = await assistantApi.confirmStockPost(proposal.confirm_token)
+      setDone(rememberProposalResult(proposal.confirm_token, result))
     } catch (err) {
       setError(toStockCardError(err))
       busy.current = false

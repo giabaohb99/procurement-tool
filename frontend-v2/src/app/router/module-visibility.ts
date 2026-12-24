@@ -140,7 +140,9 @@ function itemAllowed(item: ModuleNavItem, can: CanFn, ctx: NavContext = {}): boo
   else if (item.entities?.length || item.readEntities?.length) {
     baseOk =
       Boolean(item.entities?.some((khoa) => entityAllowed(item, khoa, can))) ||
-      Boolean(item.readEntities?.some((khoa) => can(khoa, 'read') || entityAllowed(item, khoa, can)))
+      //  Khóa ĐỌC: quyền read, hoặc quyền quản lý khi mục khai `manage` (người quản lý mẫu HĐLĐ vẫn mở được). `action` của mục
+      //  KHÔNG áp cho khóa đọc (N5 rà 24/12: stock.write không kèm stock.read từng làm hiện mục Mã chưa có đơn vị rồi gặp 403).
+      Boolean(item.readEntities?.some((khoa) => can(khoa, 'read') || (item.manage && canManageEntity(khoa, can))))
   }
   //  Không khai khóa nào = luôn hiện (chủ ý — xem chú thích ở visibleNavItems).
   else baseOk = true

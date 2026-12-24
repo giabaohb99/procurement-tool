@@ -304,6 +304,24 @@ describe('Serial that left the warehouse leaves the stock table empty (plan 2612
     expect(serialCalls().at(-1)?.[1]).toMatchObject({ params: { q: 'demo-it001', status: 2 } })
   })
 
+  //  N4 rà 24/12: seri do nhà cung cấp đặt có thể đã ra ở hai mã; bản cũ chỉ lấy dòng đầu.
+  it('links every item the left serial belongs to', async () => {
+    routeApi([])
+    serials = [
+      serialRow({ serial_no: 'DEMO-IT001', status: 2, status_label: 'Đã ra khỏi kho', warehouse_id: null }),
+      serialRow({ id: 5, serial_no: 'DEMO-IT001', product_id: 6, product_code: 'HH00006', status: 2, status_label: 'Đã ra khỏi kho', warehouse_id: null }),
+    ]
+    const user = userEvent.setup()
+    renderAt('/inventory/lookup', <StockLookupPage />, '/inventory/lookup')
+    await user.type(searchBox(), 'DEMO-IT001')
+    const notice = await screen.findByTestId('left-serial-notice')
+    expect(within(notice).getByRole('link', { name: 'Xem seri ở trang mã HH00005' })).toBeInTheDocument()
+    expect(within(notice).getByRole('link', { name: 'Xem seri ở trang mã HH00006' })).toHaveAttribute(
+      'href',
+      '/inventory/items/HH00006?serial=DEMO-IT001',
+    )
+  })
+
   it('says nothing when only a longer serial starts with the text', async () => {
     routeApi([])
     serials = [serialRow({ serial_no: 'DEMO-IT0010', status: 2, status_label: 'Đã ra khỏi kho' })]

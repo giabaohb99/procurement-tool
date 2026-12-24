@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '@/shared/ui/button'
 import { assistantApi } from '../api/assistant-api'
 import type { ConfirmStockDraftResult, StockDraftProposal } from '../types/assistant'
+import { recallProposalResult, rememberProposalResult } from '../utils/proposal-results'
 import {
   ASK_AGAIN,
   ProposalError,
@@ -26,15 +27,14 @@ interface StockDraftProposalCardProps {
  * Thẻ *Lập phiếu nháp* của Trợ lý web (bao-CR-810, plan 261223 công cụ AI Kho mục 15.1). Trợ lý chỉ soạn; phiếu Nháp chỉ được
  * tạo khi người dùng bấm nút ở đây, tồn chưa đổi.
  *
- * Mã ký của thẻ này KHÔNG tự hết hiệu lực sau lần dùng đầu: bấm lại là thêm một phiếu Nháp nữa. Vì vậy nút khóa ngay trong
- * tick (ref, không chỉ `disabled`), sau khi xong thì thẻ thay hẳn bằng kết quả, và lỗi nào cũng gỡ nút (không biết máy chủ đã
- * tạo phiếu hay chưa thì không cho bấm lại, người dùng hỏi lại Trợ lý).
+ * Mã ký dùng một lần ở máy chủ: bấm lại trả phiếu đã lập kèm `already_done`, không lập thêm. Thẻ vẫn khóa nút ngay trong tick
+ * (ref), nhớ kết quả theo mã ký (`proposal-results`) để đóng mở bong bóng không làm nút sáng lại, và lỗi nào cũng gỡ nút.
  */
 export function StockDraftProposalCard({ proposal, onDismiss, onNavigate }: StockDraftProposalCardProps) {
   const navigate = useNavigate()
   const busy = useRef(false)
   const [saving, setSaving] = useState(false)
-  const [done, setDone] = useState<ConfirmStockDraftResult | null>(null)
+  const [done, setDone] = useState(() => recallProposalResult<ConfirmStockDraftResult>(proposal.confirm_token))
   const [error, setError] = useState<StockCardError | null>(null)
 
   const handleConfirm = async () => {
@@ -42,7 +42,8 @@ export function StockDraftProposalCard({ proposal, onDismiss, onNavigate }: Stoc
     busy.current = true
     setSaving(true)
     try {
-      setDone(await assistantApi.confirmStockDraft(proposal.confirm_token))
+      const result = await assistantApi.confirmStockDraft(proposal.confirm_token)
+      setDone(rememberProposalResult(proposal.confirm_token, result))
     } catch (err) {
       setError(toStockCardError(err))
     } finally {
@@ -51,7 +52,6 @@ export function StockDraftProposalCard({ proposal, onDismiss, onNavigate }: Stoc
   }
 
   if (done) {
-    const saveWarnings = done.save_warnings.map((item) => item.message).filter(Boolean)
     return (
       <div className="border-t bg-muted/40 px-4 py-2.5">
         <div className="flex items-center justify-between gap-3">
@@ -72,7 +72,7 @@ export function StockDraftProposalCard({ proposal, onDismiss, onNavigate }: Stoc
           </Button>
         </div>
         {done.confirm_block ? <p className="mt-1.5 text-xs text-muted-foreground">{done.confirm_block}</p> : null}
-        <ProposalWarnings items={saveWarnings} label="Cảnh báo khi lưu phiếu" />
+        <ProposalWarnings items={done.save_warnings ?? []} label="Cảnh báo khi lưu phiếu" />
       </div>
     )
   }

@@ -14,8 +14,9 @@ interface LeftSerialNoticeProps {
 
 /**
  * Plan 261223 R3: seri đã ra mà mã hết tồn thì bảng Tồn kho, Kho tổng trống (bảng chỉ có dòng còn tồn). Hỏi sổ seri xem chuỗi
- * tìm có trùng đúng một số seri *Đã ra khỏi kho* không; có thì báo kèm link trang chi tiết mã của seri (khối Số seri ghim seri đó, bấm dòng xem lịch sử). Thủ kho chỉ giữ kho của
- * mình không thấy seri đã ra (không còn kho), coi như không khớp.
+ * tìm có trùng đúng số seri *Đã ra khỏi kho* không; có thì báo kèm link trang chi tiết mã của seri (khối Số seri ghim seri đó, bấm dòng xem lịch sử).
+ * Một số seri có thể đã ra ở nhiều mã (seri do nhà cung cấp đặt): mỗi mã một link. Thủ kho chỉ giữ kho của mình không thấy seri
+ * đã ra (không còn kho), coi như không khớp.
  */
 export function LeftSerialNotice({ q, empty }: LeftSerialNoticeProps) {
   const { can } = usePermission()
@@ -23,8 +24,10 @@ export function LeftSerialNotice({ q, empty }: LeftSerialNoticeProps) {
   const enabled = empty && Boolean(serial) && can('stock', 'read')
   const { data } = useStockSerials({ q: serial, status: SERIAL_STATUS.LEFT, page_size: 20 }, enabled)
   const key = serial.toLocaleLowerCase('vi')
-  const hit = enabled ? (data?.items ?? []).find((row) => row.serial_no.trim().toLocaleLowerCase('vi') === key) : undefined
-  if (!hit) return null
+  const hits = enabled ? (data?.items ?? []).filter((row) => row.serial_no.trim().toLocaleLowerCase('vi') === key) : []
+  if (hits.length === 0) return null
+  const productCodes = [...new Set(hits.map((row) => row.product_code).filter(Boolean))]
+  const serialNo = hits[0].serial_no
   return (
     <div
       className="flex flex-wrap items-center gap-x-2 rounded-md border bg-muted/40 px-3 py-2 text-sm"
@@ -32,11 +35,11 @@ export function LeftSerialNotice({ q, empty }: LeftSerialNoticeProps) {
       data-testid="left-serial-notice"
     >
       <span>Seri {serial} đã ra khỏi kho.</span>
-      {hit.product_code && (
-        <Link className="text-primary hover:underline" to={serialItemPath(hit.product_code, hit.serial_no)}>
-          Xem seri ở trang mã {hit.product_code}
+      {productCodes.map((code) => (
+        <Link key={code} className="text-primary hover:underline" to={serialItemPath(code, serialNo)}>
+          Xem seri ở trang mã {code}
         </Link>
-      )}
+      ))}
     </div>
   )
 }

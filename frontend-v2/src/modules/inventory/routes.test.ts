@@ -66,6 +66,14 @@ describe('inventory module menu (bao-CR-810)', () => {
     expect(inventoryModule.routes.map((route) => route.path)).toContain(path)
   })
 
+  //  N5 rà 24/12: `action: 'write'` chỉ áp cho `entities`; khóa đọc `stock` phải là read thật, máy chủ không nhận stock.write.
+  it('does not show the unit suggestion page for stock write without stock read', () => {
+    const path = '/inventory/unit-suggestions'
+    const stockWriteOnly: CanFn = (entity, action) => entity === 'stock' && action === 'write'
+    expect(visibleNavItems(inventoryModule, stockWriteOnly).map((item) => item.path)).not.toContain(path)
+    expect(canAccessRoute(inventoryModule, path, stockWriteOnly)).toBe(false)
+  })
+
   //  Màn Số seri gỡ khỏi menu (24/12/2026); đường cũ vẫn gác `stock.read` rồi chuyển sang chi tiết mã hoặc Tồn kho.
   it('keeps the old serial path behind stock, hidden from the menu', () => {
     expect(inventoryModule.nav.find((item) => item.path === '/inventory/serials')?.hidden).toBe(true)

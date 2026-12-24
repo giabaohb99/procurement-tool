@@ -118,7 +118,7 @@ export function StockItemSerialsCard({ productId, siteId, companyId, brandId, se
     return [pinned, ...list.filter((r) => r.id !== pinned.id)]
   }, [data, pinned, page])
   const [opened, setOpened] = useState<StockSerialRow | null>(null)
-  const columns = useMemo(() => serialColumns({ showProduct: false, linkDoc: can('stock_doc', 'read') }), [can])
+  const columns = useMemo(() => serialColumns({ linkDoc: can('stock_doc', 'read') }), [can])
   const filtering = Boolean(q) || (!inStockOnly && status !== SERIAL_STATUS_ALL)
 
   return (

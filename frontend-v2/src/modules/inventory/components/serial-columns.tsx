@@ -11,17 +11,15 @@ import { serialLastMove, serialPlace } from '../utils/serial-display'
 export const SERIAL_STATUS_ALL = 'all'
 
 interface SerialColumnOptions {
-  /** Cột Mã hàng: màn Số seri có, khối seri ở chi tiết một mã thì bỏ. */
-  showProduct?: boolean
   /** Phiếu gần nhất thành link (người xem có `stock_doc.read`); không thì chữ thường. */
   linkDoc?: boolean
 }
 
 /**
- * Cột bảng seri dùng chung cho màn Số seri và khối *Số seri của mã này* ở chi tiết mã (plan 261223 mục 4 S4, mục 5: dùng lại,
- * không làm mới). Bấm dòng mở `SerialHistoryDialog`, không cột Thao tác (luật D16).
+ * Cột bảng seri của khối *Số seri của mã này* ở chi tiết mã (màn Số seri riêng đã gỡ 24/12/2026, nên không còn cột Mã hàng).
+ * Bấm dòng mở `SerialHistoryDialog`, không cột Thao tác (luật D16).
  */
-export function serialColumns({ showProduct = true, linkDoc = false }: SerialColumnOptions = {}): DataTableColumn<StockSerialRow>[] {
+export function serialColumns({ linkDoc = false }: SerialColumnOptions = {}): DataTableColumn<StockSerialRow>[] {
   return [
     {
       key: 'serial_no',
@@ -30,22 +28,6 @@ export function serialColumns({ showProduct = true, linkDoc = false }: SerialCol
       hideable: false,
       cell: (r) => <span className="font-mono font-medium">{r.serial_no}</span>,
     },
-    ...(showProduct
-      ? [
-          {
-            key: 'product',
-            header: 'Mã hàng',
-            width: 260,
-            wrap: true,
-            cell: (r: StockSerialRow) => (
-              <span>
-                <span className="font-medium">{r.product_code}</span>
-                <span className="block text-xs text-muted-foreground">{r.product_name}</span>
-              </span>
-            ),
-          },
-        ]
-      : []),
     { key: 'lot_no', header: 'Lô', width: 120, cell: (r) => r.lot_no ?? '' },
     {
       key: 'status',
