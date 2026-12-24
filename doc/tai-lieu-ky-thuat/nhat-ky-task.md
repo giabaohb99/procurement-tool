@@ -162,6 +162,19 @@ Bài HDSD *Số seri* giữ (ghi lúc nhận, chọn lúc xuất), mục tra ser
 Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-serials-redirect.tsx`, `components/left-serial-notice.tsx`, `utils/serial-match.ts`, `routes.tsx`, `pages/stock-serial-scan.test.tsx` (xóa `pages/stock-serial-list-page.tsx` và bài kiểm); `backend/app/modules/assistant/tools/stock_tool.py`, `backend/app/modules/ai_skill/seed_handbook/95-kho.md`, `test/backend/test_cong_cu_ai_kho_doc_cr810.py`; `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `01-yeu-cau-chuc-nang.md`.
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 103 tệp, 1471 bài đạt; pytest công cụ AI đọc Kho 23 bài đạt; seed kiểm liên kết, ảnh, thẻ HTML đạt (20 bài); kiem_tai_lieu 0 MỚI.
 
+## KHO-HDSD-TRO-LY-AI-2412 | bao-CR-810 kho: bài HDSD hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI; soát plan lên prod
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Thêm bài thứ 21 vào cây Hướng dẫn sử dụng Kho trên Trung tâm trợ giúp: *Kho — Hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI*. Bài viết lời thường cho người dùng, có câu hỏi mẫu cho từng việc: hỏi số seri đang ở kho nào, hỏi tồn và lô của một mã, nhờ Trợ lý soạn phiếu kho Nháp (nhập khác, xuất, chuyển, điều chỉnh kiểm kê), bấm Xác nhận vào sổ qua thẻ, duyệt phiếu kho. Bài nói rõ Trợ lý chỉ soạn Nháp, mọi việc đổi dữ liệu phải bấm nút trên thẻ; duyệt khác xác nhận; dùng qua ChatGPT, Claude thì quản trị phải bật nhóm Kho và Kho ghi. Trước đó chưa có bài Trợ lý nào nói về Kho nên không phải sửa bài cũ. Chưa có ảnh: năm chỗ ảnh để trống, chụp trên dev sau. Tài liệu `09-huong-dan-su-dung-kho.md` lên bản 0.9 với mục 21 khớp seed. Câu báo mã chưa có đơn vị của công cụ lập phiếu Nháp đổi theo câu chung mới của Kho.
+
+Soát lại kế hoạch lên prod Kho (`261221-len-prod-kho-cr810/plan.md`) lên bản 0.6 cho khớp ngày 24/12: main đã lên 2.34.0 (`11e853908`), erp-v2 hơn main 771 commit, 32 migration mới tới đầu `attrtpl890` (thêm ba migration Kho lô, seri và bốn migration Sản xuất; `bomfee880` gỡ đúng bảng và dòng quyền mà `bomfee876` vừa thêm); bước seed thêm `seed_help_kho.py` 21 bài kèm ảnh; thêm ba dòng kiểm sau khi đẩy (màn Mã chưa có đơn vị theo quyền, menu không còn Số seri và đường cũ tự chuyển, Trợ lý trả lời câu hỏi Kho); B8 điền đơn vị làm được bằng màn thay cho script.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `backend/app/modules/assistant/tools/stock_draft_tool.py`, `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`.
+Commit: `b996d2686` (bài HDSD), commit kế (plan prod).
+
 ## KHO-LOI-NHO-A3-2412 | bao-CR-810 kho: dọn lỗi nhỏ sau soát (bản in quy cách khi nhận đủ và các lỗi cùng đợt)
 - status: xong
 - date: 2026-12-24
