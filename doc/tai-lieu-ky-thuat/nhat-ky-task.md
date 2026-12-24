@@ -128,7 +128,19 @@ Bài HDSD *Số seri* giữ (ghi lúc nhận, chọn lúc xuất), mục tra ser
 Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-serials-redirect.tsx`, `components/left-serial-notice.tsx`, `utils/serial-match.ts`, `routes.tsx`, `pages/stock-serial-scan.test.tsx` (xóa `pages/stock-serial-list-page.tsx` và bài kiểm); `backend/app/modules/assistant/tools/stock_tool.py`, `backend/app/modules/ai_skill/seed_handbook/95-kho.md`, `test/backend/test_cong_cu_ai_kho_doc_cr810.py`; `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `01-yeu-cau-chuc-nang.md`.
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 103 tệp, 1471 bài đạt; pytest công cụ AI đọc Kho 23 bài đạt; seed kiểm liên kết, ảnh, thẻ HTML đạt (20 bài); kiem_tai_lieu 0 MỚI.
 
----
+## KHO-LOI-NHO-A3-2412 | bao-CR-810 kho: dọn lỗi nhỏ sau soát (bản in quy cách khi nhận đủ và các lỗi cùng đợt)
+- status: dang-lam
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Dọn các lỗi nhỏ còn lại từ đợt soát Kho theo luật việc nhỏ: kiểm xong đẩy ngay, rà gộp cuối ngày.
+
+N24: bản in phiếu nhập theo quy cách khi nhận đủ số (ví dụ 10 Thùng × 100 = 1.000) trước đây để trống cột Ghi chú, người đọc tờ in không biết hàng đóng thế nào. Nay cột Ghi chú ghi *10 Thùng × 100* cả khi đủ số; khi lệch vẫn ghi câu thiếu / thừa như cũ.
+
+N4 (tử số seri còn trong kho) đã sửa từ trước ở commit 931188b72, không phải làm lại.
+
+Mã nguồn: `backend/app/modules/stock/print_service.py` (`_pack_note`); bài kiểm `test/backend/test_quy_doi_don_vi_dot2_cr810.py` (`test_ban_in_ghi_quy_cach_ca_khi_du_so`).
 
 ## DON-VI-GOI-Y-GD-2412 | bao-CR-810 kho: giao diện màn Mã chưa có đơn vị (gợi ý đơn vị theo các lần mua), chờ máy chủ
 - status: xong
