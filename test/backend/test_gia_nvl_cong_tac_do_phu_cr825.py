@@ -24,7 +24,7 @@ def _legacy(db, fg, **codes):
 
 
 # ── 1a. Chặn bật công tắc ───────────────────────────────────────────────────────
-def test_bat_bi_chan_khi_con_ma_chua_phu_va_tat_luon_duoc(db):
+def test_bat_bi_chan_khi_con_ma_chua_phu_va_tat_luon_duoc(db, app_settings_tu_db):
     _legacy(db, "HHSW1", bottle_code="CHSW1")
     with pytest.raises(HTTPException) as err:
         setting_service.save(db, {KEY: True}, 1)
@@ -32,7 +32,7 @@ def test_bat_bi_chan_khi_con_ma_chua_phu_va_tat_luon_duoc(db):
     setting_service.save(db, {KEY: False}, 1)            # tắt luôn được dù còn mã chưa phủ
 
 
-def test_dang_bat_roi_luu_o_khac_khong_kiem_lai(db, monkeypatch):
+def test_dang_bat_roi_luu_o_khac_khong_kiem_lai(db, app_settings_tu_db, monkeypatch):
     u = units(db)
     _legacy(db, "HHSW2", bottle_code="CHSW2")
     shared_bom(db, "HHSW2", [(1, "CHSW2", {})], unit=u.cai, carton=6)
@@ -48,7 +48,7 @@ def test_dang_bat_roi_luu_o_khac_khong_kiem_lai(db, monkeypatch):
     assert calls == []
 
 
-def test_khong_dong_den_cong_tac_thi_khong_kiem(db, monkeypatch):
+def test_khong_dong_den_cong_tac_thi_khong_kiem(db, app_settings_tu_db, monkeypatch):
     monkeypatch.setattr(cov, "count_uncovered", lambda d: pytest.fail("không được kiểm độ phủ"))
     setting_service.save(db, {"labor_contract_warn_days": 30}, 1)
 
@@ -96,7 +96,7 @@ def test_do_phu_so_truy_van_co_dinh(db):
 
 
 # ── 4. Bộ đệm /bom-source ───────────────────────────────────────────────────────
-def test_bo_dem_giu_ket_qua_roi_xoa_khi_luu_cau_hinh(db):
+def test_bo_dem_giu_ket_qua_roi_xoa_khi_luu_cau_hinh(db, app_settings_tu_db):
     cov.clear_coverage_cache()
     _legacy(db, "HHC1", bottle_code="CHC1")
     assert count_uncovered_cached(db) == 1

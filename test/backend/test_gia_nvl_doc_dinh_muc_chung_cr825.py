@@ -123,7 +123,7 @@ def test_t10_khong_khai_khoa_thi_tat():
     assert sw._read_setting() is False
 
 
-def test_t10_luu_cau_hinh_bat_bi_chan_khi_con_ma_chua_phu(db):
+def test_t10_luu_cau_hinh_bat_bi_chan_khi_con_ma_chua_phu(db, app_settings_tu_db):
     u = units(db)
     db.add(build_bom(fg_code="HHOLD", fg_name="Cũ", bottle_code="CHOLD", carton_qty=6, created_by=1, updated_by=1))
     db.commit()

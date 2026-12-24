@@ -1140,8 +1140,14 @@ def test_d7_nhan_hang_khong_co_cong_rieng_moi_duong_deu_di_qua_dmh(world, docs):
     from app.core.scoping import SCOPE_FIELDS
 
     assert "goods_receipt" in SCOPE_FIELDS
-    dinh_kem = [p for p in (Path(app.__file__).parent / "modules").glob("*/controller.py")
-                if "goods_receipt" in p.read_text(encoding="utf-8")]
+    #  Controller chỉ dùng `goods_receipt.read` làm KHÓA VÀO CỬA, không trả dữ liệu nhận hàng: ghi tên kèm lý do.
+    chi_dung_khoa = {
+        "stock/controller.py": "bao-CR-810: /stock/pack-factors cho người nhận hàng dùng ô Quy cách; trả đơn vị và con số quy cách "
+                               "theo mã hàng, không trả phiếu nhận, lần giao hay ĐMH nào.",
+    }
+    modules = Path(app.__file__).parent / "modules"
+    dinh_kem = [p for p in modules.glob("*/controller.py")
+                if "goods_receipt" in p.read_text(encoding="utf-8") and p.relative_to(modules).as_posix() not in chi_dung_khoa]
     assert dinh_kem == [], f"đã có controller đụng tới nhận hàng: {dinh_kem}"
 
 
@@ -1257,6 +1263,7 @@ def test_c1_lich_su_mua_hang_che_ncc_o_backend_khi_thieu_quyen_supplier_read(wor
 
     Ca này kiểm đúng chỗ đó, trên dòng dữ liệu có thật, cả hai chiều.
     """
+    from app.modules.purchase_history.list_filter_service import HistoryFilter
     from app.modules.purchase_history import controller as ph_ctl
     from app.modules.purchase_history.model import PurchaseHistory
 
@@ -1267,12 +1274,12 @@ def test_c1_lich_su_mua_hang_che_ncc_o_backend_khi_thieu_quyen_supplier_read(wor
     world.db.commit()
 
     khong_ncc = world.grant("a1", "product", scope="all")
-    ra = read_body(ph_ctl.product_purchase_history("SP_A", "", PAGE, world.db, khong_ncc.user))
+    ra = read_body(ph_ctl.product_purchase_history("SP_A", "", filters=HistoryFilter(), pg=PAGE, db=world.db, user=khong_ncc.user))
     assert ra["total"] == 1, "phải có dòng thật rồi mới khẳng định"
     assert ra["items"][0]["supplier_code"] == "" and ra["items"][0]["supplier_name"] == ""
 
     khong_ncc.grant("supplier", scope="all")
-    ra2 = read_body(ph_ctl.product_purchase_history("SP_A", "", PAGE, world.db, khong_ncc.user))
+    ra2 = read_body(ph_ctl.product_purchase_history("SP_A", "", filters=HistoryFilter(), pg=PAGE, db=world.db, user=khong_ncc.user))
     assert ra2["items"][0]["supplier_name"] == "Nhà Xuất NX"
 
 

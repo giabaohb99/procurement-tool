@@ -49,10 +49,16 @@ def test_khuon_sai_bao_ro_cho_sai(bad, msg):
     assert msg in str(e.value)
 
 
-def test_khong_dang_nhap_thi_401():
-    c = TestClient(app)
-    assert c.get("/api/system/version").status_code == 401
-    assert c.get("/api/system/release-notes").status_code == 401
+def test_khong_dang_nhap_thi_401(db):
+    from app.core.database import get_db
+
+    app.dependency_overrides[get_db] = lambda: db     # DB của bài kiểm: không mở phiên DB thật (conftest chặn phiên phụ)
+    try:
+        c = TestClient(app)
+        assert c.get("/api/system/version").status_code == 401
+        assert c.get("/api/system/release-notes").status_code == 401
+    finally:
+        app.dependency_overrides.pop(get_db, None)
 
 
 def test_version_doc_commit_gio_build_tu_bien_moi_truong(world, client_as, monkeypatch):  # noqa: F811

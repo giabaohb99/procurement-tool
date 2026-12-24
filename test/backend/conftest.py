@@ -94,6 +94,25 @@ def _isolate_app_settings():
     app_settings._cache, app_settings._exp = goc_cache, goc_exp
 
 
+@pytest.fixture
+def app_settings_tu_db(db, monkeypatch):
+    """Cho bài gọi `setting_service.save` (lưu xong nó `refresh()` rồi đọc lại): `app_settings` đọc bảng `tab_setting` của DB bài
+    kiểm thay vì mở `SessionLocal()` (phiên phụ bị chặn ở `_isolate_side_sessions`)."""
+    import time
+
+    from app.core import app_settings
+    from app.modules.setting.model import Setting
+
+    def load_from_test_db():
+        app_settings._cache = {s.skey: s.svalue for s in db.query(Setting).all()}
+        app_settings._exp = time.time() + app_settings._TTL
+
+    monkeypatch.setattr(app_settings, "_load", load_from_test_db)
+    app_settings.refresh()
+    yield
+    app_settings.refresh()
+
+
 def _side_session_unavailable():
     from sqlalchemy.exc import OperationalError
 

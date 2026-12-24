@@ -230,10 +230,9 @@ BB4_CONTROLLER_MIEN_TRU = {
     "allowed_processor/controller.py": "duoc-CR-816: ô chọn nơi gia công và ma trận B12 — nhà cung cấp (`supplier`) và tên pháp lý (`legal_name`) đều PUBLIC "
                                         "trong SCOPE_FIELDS, không cột nhân sự / phòng ban để lọc; cổng là `require_any(bom.read, legal_name.read)` "
                                         "(cố ý KHÔNG nhận `supplier.read`: ma trận có số hồ sơ, quan hệ, hạn). Thẻ từng mã gọi `get_scoped` ở `bom/card_controller.py`.",
-    "product_attribute/controller.py": "duoc-CR-811: từ điển tính chất, lựa chọn, bộ ô theo phân loại — danh mục dùng chung của cả hệ, gác "
-                                        "bằng khóa `product` (PUBLIC trong SCOPE_FIELDS) và `item_group` (PUBLIC); không có cột nhân sự / "
-                                        "phòng ban để lọc. Giá trị của TỪNG mã nằm ở `value_controller.py` (đợt B) và gọi `get_scoped`, "
-                                        "nên tệp đó KHÔNG được miễn trừ.",
+    "product_attribute/section_controller.py": "duoc-CR-895: nhóm hiển thị của thuộc tính — danh mục dùng chung của cả hệ, gác bằng "
+                                                "khóa `product` (PUBLIC trong SCOPE_FIELDS): xem `product.read`, sửa `product.approve`; "
+                                                "bảng nhóm không có cột nhân sự / phòng ban để lọc.",
     "product/brand_controller.py": "duoc-CR-809: thương hiệu hàng hóa gác bằng khóa `product` (PUBLIC trong SCOPE_FIELDS) và "
                                     "đi qua `make_crud_router`, nơi `apply_scope` / `get_scoped` nằm trong bộ sinh chứ không "
                                     "trong tệp này.",

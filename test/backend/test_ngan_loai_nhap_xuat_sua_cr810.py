@@ -193,6 +193,12 @@ def test_canh_ma_goi_dich_danh_phai_nam_trong_danh_sach_khoa():
     seed_text = Path(reason_seed.__file__).read_text(encoding="utf-8")
     for code in re.findall(r'^REASON_[A-Z_]+ = "([A-Z_]+)"', seed_text, flags=re.M):
         used.setdefault(code, "reason_seed.py")
-    missing = {code: where for code, where in used.items() if code not in reason_seed.BIN_LOCKED_REASONS}
+    #  Gọi đích danh mà KHÔNG dựa vào ngăn của loại: ghi tên kèm lý do thật.
+    soft = {
+        "NHAP_KHAC": "bao-CR-810 Trợ lý kho: loại mặc định khi người dùng không nói loại; chỉ chọn rồi ghi vào điều máy hiểu, người "
+                     "dùng còn bấm xác nhận; loại đổi ngăn thì phiếu đi theo ngăn mới, mất loại thì Trợ lý hỏi chọn loại.",
+        "XUAT_KHAC": "như NHAP_KHAC, cho phiếu xuất.",
+    }
+    missing = {code: where for code, where in used.items() if code not in reason_seed.BIN_LOCKED_REASONS and code not in soft}
     assert not missing, f"Mã loại được gọi đích danh mà chưa khóa đổi ngăn: {missing}"
     assert reason_seed.BIN_LOCKED_REASONS <= codes

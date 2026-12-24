@@ -235,6 +235,12 @@ def test_cua_dat_mat_khau_tu_ho_so_nhan_su_tu_choi_mat_khau_yeu(db, seed, cap_qu
 
 # ── 3. Không cửa nào lọt ────────────────────────────────────────────────────────
 
+#  Hàm băm mật khẩu mà KHÔNG phải cửa cho người đặt mật khẩu: ghi tên kèm lý do thật.
+KHONG_PHAI_CUA_DAT_MAT_KHAU = {
+    "loader_account.py:ensure_loader_user": "duoc-CR-822: tài khoản nạp liệu bị KHÓA (is_active False), mật khẩu là chuỗi ngẫu nhiên "
+                                            "không ai biết và không trả ra ngoài; không ai đăng nhập hay đặt lại qua cửa này.",
+}
+
 def test_moi_cua_bam_mat_khau_deu_di_qua_chinh_sach():
     """Hàm nào gọi `hash_password` thì phải gọi cả `validate_password`.
 
@@ -253,7 +259,7 @@ def test_moi_cua_bam_mat_khau_deu_di_qua_chinh_sach():
                 continue
             goi = {c.func.id for c in ast.walk(node)
                    if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
-            if "hash_password" in goi and "validate_password" not in goi:
+            if "hash_password" in goi and "validate_password" not in goi and f"{path.name}:{node.name}" not in KHONG_PHAI_CUA_DAT_MAT_KHAU:
                 thieu.append(f"{path.name}:{node.lineno} {node.name}")
 
     assert thieu == [], "Cửa đặt mật khẩu không đi qua chính sách: " + ", ".join(thieu)

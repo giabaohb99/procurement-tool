@@ -89,6 +89,9 @@ def cr666_large_project(db, cap_quyen):
 def test_cr666_stress_50_assignees_50_watchers_no_spam(cr666_large_project):
     """Giao việc cho 50 người + 50 theo dõi → 50 chuông (không lặp, không kêu người giao)."""
     d = cr666_large_project
+    #  Lúc dựng dự án, mỗi người được thêm vào có một chuông mời (duoc-CR-783): không thuộc phép đo giao việc, xóa trước khi đếm.
+    d.db.query(Notification).delete()
+    d.db.commit()
 
     # Giao cho 50 người
     assignee_ids = [d.members[i][1] for i in range(1, 51)]
