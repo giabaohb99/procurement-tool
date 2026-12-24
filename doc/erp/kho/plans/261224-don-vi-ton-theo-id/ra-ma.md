@@ -8,6 +8,7 @@
 | So với | [plan.md](plan.md) bản 0.3 mục 3 |
 | Cách rà | Đọc diff. Tìm mọi nơi còn gọi `resolve_stock_unit`, `_unit_map` và còn đọc chữ `product.unit`. Chạy lại 94 bài trên SQLite ở đầu erp-v2 hiện tại (bài mới, bài lập phiếu nhập, công cụ AI Kho đọc và lập Nháp, quy đổi đợt 2), đều đạt |
 | Kết luận | **Đạt, phải sửa 1 điểm nhỏ (P1, câu báo kiểm kê)**; 2 điểm nên sửa, 1 điểm ghi nhận. Bản đầu (5228db486) ghi *không có điểm phải sửa*, lượt soát theo năm câu của A1 mới thấy P1 |
+| Rà lại sau sửa | `eaab5ad53` (Agent 5, 24/12): **ĐẠT, đóng hết P1, N1, N2, G1**, xem mục 4 |
 
 ## 0. Phải sửa
 
@@ -93,3 +94,17 @@ Còn thiếu hai bài:
 **G1. Có thể ghi đè chữ đơn vị cũ.** `ensure_stock_unit` gán id theo đơn vị ĐMH cho mã đang có chữ nhưng chữ không có trong danh mục. Khi đó bộ đồng bộ sẽ ghi đè chữ cũ bằng tên đơn vị ĐMH (id thắng).
 - Mã cũ cũng ghi đè y như vậy (`product.unit = unit.name`), nên không phải lỗi mới.
 - Docstring ghi *không ghi đè* thì chỉ đúng với mã chưa có chữ. Nên sửa câu cho đúng, hoặc bỏ qua mã đã có chữ để màn *Mã chưa có đơn vị* xử lý.
+
+## 4. Rà lại bản sửa `eaab5ad53`
+
+| Điểm | Sửa | Kết quả |
+|---|---|---|
+| P1 | `count_service` chỉ viết hoa chữ đầu (`message[:1].upper() + message[1:]`); bài kiểm so nguyên câu | Đóng |
+| N1 | Hàm mới `po_receipt_sync.unit_by_name`: so bằng `normalize_name_key`, trùng khóa thì id nhỏ thắng, cùng luật bộ đồng bộ Sản phẩm. `ensure_stock_unit` và `stock_line_for` cùng dùng | Đóng. Hàm duyệt cả bảng đơn vị mỗi lần gọi; danh mục đơn vị chỉ vài chục dòng nên chấp nhận được |
+| N2 | Năm chỗ hiện đơn vị chỉ khi mã có `stock_unit_id`; báo cáo tồn đọc tên theo id | Đóng. Bốn chỗ còn in chữ `product.unit` (có điều kiện id), báo cáo tồn in tên theo id; hai cách cho cùng kết quả vì bộ đồng bộ chép tên chuẩn vào chữ |
+| G1 | Docstring `ensure_stock_unit` nói đúng: không đè id đã có, chữ không khớp danh mục thì id thắng | Đóng |
+| Thiếu bài | Thêm bài đổi tên đơn vị nối id (nhánh `session.dirty`) và bài Lấy tồn sổ thiếu id | Đóng |
+
+Đổi kèm: cột Excel màn *Mã chưa có đơn vị* đổi *Nhóm hàng* thành *Phân loại hàng*. Phần nhập lại chỉ đọc cột *Mã* và *Đơn vị chọn* nên tệp cũ vẫn nhập được.
+
+Chạy lại trên SQLite ở đầu erp-v2 `c62bd59d7`: `test_kho_don_vi_ton_theo_id_cr810.py`, `test_bieu_do_bao_cao_kho_cr810.py`, `test_cong_cu_ai_kho_lap_nhap_cr810.py`, 40 bài đạt.
