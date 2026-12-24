@@ -113,6 +113,23 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## HDSD-DON-VI-2412 | bao-CR-810 kho: bài HDSD Điền đơn vị cho mã chưa có đơn vị, soát màn trên dev, rà M2
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Đã soát màn **Kho ▸ Mã chưa có đơn vị** trên dev (bản 5c146f647): dòng đếm ở đầu màn, lọc Kiểu dòng, ô Đơn vị chọn (đơn vị đã mua đứng đầu), hộp chi tiết dòng với bảng các lần mua, hộp xác nhận Ghi. Chưa bấm Ghi trên dev.
+
+Bài HDSD mới *Kho — Điền đơn vị cho mã chưa có đơn vị* (bài thứ 21 của phần Kho) có năm ảnh chụp trên dev bằng mã thật của dev; tên nhà cung cấp trong ảnh hộp chi tiết đã che. Trang đầu Kho thêm dòng menu và liên kết. Tài liệu 09 thêm mục 20 cùng nội dung, lên bản 0.8; tài liệu 01 ghi CN-KHO-32 là *Một phần*.
+
+Rà M2 của Agent 3: sau **Chọn nhanh các mã một đơn vị**, hộp xác nhận ghi rõ *Ghi đơn vị cho 500 mã trong 2.664 mã một đơn vị khớp bộ lọc*. Thứ tự dòng mặc định (một đơn vị trước, rồi nhiều đơn vị, cuối cùng chưa có căn cứ) do máy chủ đổi, Agent 5 đẩy ba1436613.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py` (bài `DON_VI`), ảnh `backend/scripts/help_kho/hinh/don-vi-*.webp` và `doc/erp/kho/du-lieu/261224-goi-y-don-vi/`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `01-yeu-cau-chuc-nang.md`, `frontend-v2/src/modules/inventory/pages/unit-suggestion-page.tsx`.
+Kiểm: seed kiểm liên kết, ảnh, thẻ HTML 21 bài đạt; vitest màn đơn vị 10 bài đạt.
+
+---
+
 ## THE-TRO-LY-KHO-2412 | bao-CR-810 kho: hai thẻ Trợ lý web cho phiếu kho (Lập phiếu nháp, Xác nhận vào sổ)
 - status: xong
 - date: 2026-12-24

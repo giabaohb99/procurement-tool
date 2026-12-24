@@ -100,6 +100,7 @@ LOAI = "Kho — Màn Loại nhập xuất"
 LOI = "Kho — Lỗi thường gặp và câu hay hỏi"
 LO = "Kho — Ô Lô trên dòng phiếu, hộp Chi tiết lô và hạn dùng"
 SERI = "Kho — Số seri: ghi lúc nhận, chọn lúc xuất, tra đang ở đâu"
+DON_VI = "Kho — Điền đơn vị cho mã chưa có đơn vị"
 
 BACK = f'<p>Quay lại {ref(ROOT_TITLE, "trang đầu phần Kho")}.</p>'
 
@@ -130,6 +131,7 @@ TREE = {
 <tr><td>Việc hằng ngày</td><td><strong>Phiếu kho</strong></td><td>Lập phiếu nhập, xuất, chuyển, điều chỉnh; mở phiếu để xác nhận, hủy, in</td></tr>
 <tr><td>Tồn kho</td><td><strong>Kho tổng</strong></td><td>Tồn cả công ty theo từng mã, mỗi kho vật lý một cột</td></tr>
 <tr><td>Tồn kho</td><td><strong>Tồn kho</strong></td><td>Tra một mã đang ở đâu, bao nhiêu; chọn dòng để chuyển hủy. Bấm mã để mở <strong>Chi tiết một mã</strong></td></tr>
+<tr><td>Tồn kho</td><td><strong>Mã chưa có đơn vị</strong></td><td>Điền đơn vị tồn cho các mã chưa có, theo gợi ý từ các lần đã mua</td></tr>
 <tr><td>Kiểm soát</td><td><strong>Báo cáo kho</strong></td><td>Tổng quan kho và các mẫu báo cáo KB02 đến KB16, xuất Excel</td></tr>
 <tr><td>Thiết lập</td><td><strong>Danh mục kho</strong></td><td>Kho vật lý, ngăn riêng, thủ kho, mã kho kế toán, mức tối thiểu</td></tr>
 <tr><td>Thiết lập</td><td><strong>Loại nhập xuất</strong></td><td>Danh mục lý do nhập xuất và ngăn đi, ngăn đến của từng loại</td></tr>
@@ -142,7 +144,7 @@ TREE = {
 <p><strong>Thủ kho, việc hằng ngày:</strong> {ref(NHAN, "nhận hàng theo ĐMH")} · {ref(SUA_NHAN, "sửa số nhận, ghi phần lệch")} · {ref(LAP, "lập phiếu")} · {ref(DONG, "dòng hàng và đơn vị giao dịch")} · {ref(XAC_NHAN, "xác nhận, thiếu tồn, duyệt")} · {ref(HAI_KHO, "chuyển giữa hai kho")} · {ref(NGAN, "chuyển ngăn trong kho")} · {ref(IN, "in phiếu")} · {ref(LO, "ô Lô, hạn dùng")} · {ref(SERI, "số seri")}.</p>
 <p><strong>Sửa sai:</strong> {ref(SUA_SAI, "xóa nháp, hủy phiếu, kiểm kê")}.</p>
 <p><strong>Xem số:</strong> {ref(XEM_TON, "xem tồn")} · {ref(MOT_MA, "chi tiết một mã, biểu đồ Hàng vào ra")} · {ref(BAO_CAO, "màn Báo cáo kho")} · {ref(CUOI_KY, "báo cáo cuối kỳ cho kế toán")}.</p>
-<p><strong>Quản lý kho, quản trị:</strong> {ref(THIET_LAP, "thêm kho, ngăn, thủ kho, mức tối thiểu")} · {ref(LOAI, "màn Loại nhập xuất")}.</p>""",
+<p><strong>Quản lý kho, quản trị:</strong> {ref(THIET_LAP, "thêm kho, ngăn, thủ kho, mức tối thiểu")} · {ref(LOAI, "màn Loại nhập xuất")} · {ref(DON_VI, "điền đơn vị cho mã chưa có đơn vị")}.</p>""",
     "children": [],
 }
 
@@ -993,6 +995,62 @@ TREE["children"].extend([
 </tbody>
 </table>
 <p>Phiếu đã xác nhận không sửa seri được. Ghi sai số thì hủy phiếu rồi lập lại, xem {ref(SUA_SAI, "bài sửa sai")}; phiếu lập lại không chép seri cũ, bạn ghi lại số đúng.</p>
+{BACK}""",
+    },
+    {
+        "title": DON_VI,
+        "icon": "scale",
+        "summary": "Màn Mã chưa có đơn vị: đọc gợi ý theo các lần đã mua, chọn đơn vị, Chọn nhanh, Điền cho các dòng đã tick, Ghi đơn vị, xuất và nhập Excel",
+        "content": f"""<h2>Vì sao phải điền đơn vị?</h2>
+<p>Kho chỉ lập phiếu được cho mã đã có <strong>đơn vị tồn</strong>, tức đơn vị Kho đếm hàng. Ví dụ nắp chai NAP-01 đếm theo <em>Cái</em>, bột BTP-01 đếm theo <em>Kg</em>. Mã chưa có đơn vị thì không nhận hàng, không xuất được.</p>
+<p>Màn <strong>Kho ▸ Mã chưa có đơn vị</strong> liệt kê các mã đó. Với mỗi mã, máy đọc các lần đã mua (dòng ĐMH, lịch sử mua cũ, sổ Misa) rồi gợi ý một đơn vị kèm lý do. <strong>Máy không tự ghi.</strong> Bạn xem, sửa nếu cần, tick rồi bấm <strong>Ghi đơn vị</strong>.</p>
+<p>Ai thấy màn: người có quyền sửa Sản phẩm, hoặc người có quyền xem Kho. Nút <strong>Ghi đơn vị</strong> cần quyền sửa Sản phẩm; nút <strong>Nhập Excel</strong> cần quyền nhập Sản phẩm. Số ĐMH và tên nhà cung cấp chỉ hiện khi bạn có quyền xem đơn mua hàng và nhà cung cấp.</p>
+{figure("don-vi-man-chinh.webp", "Màn Mã chưa có đơn vị, lọc Kiểu dòng: Một đơn vị. Dòng đầu cho biết còn bao nhiêu mã phải điền; cột Đơn vị chọn đã điền sẵn đơn vị gợi ý")}
+
+<h2>Đọc một dòng</h2>
+<table>
+<thead><tr><th>Cột</th><th>Nghĩa</th><th>Ví dụ</th></tr></thead>
+<tbody>
+<tr><td><strong>Đơn vị gợi ý</strong></td><td>Đơn vị đã dùng khi mua mã này; nhiều đơn vị thì kèm số lần</td><td><em>Cái</em>, hoặc <em>Cái (21 lần) · Bộ (1 lần)</em></td></tr>
+<tr><td><strong>Lý do</strong></td><td>Căn cứ của gợi ý: mấy lần mua, lần gần nhất ở đâu, ngày nào. Có cảnh báo đóng gói thì hiện chữ màu cam bên dưới</td><td><em>4 lần mua đều ghi Cái; gần nhất lịch sử mua cũ 05/05/2025</em></td></tr>
+<tr><td><strong>Đơn vị chọn</strong></td><td>Đơn vị sẽ ghi khi bạn bấm Ghi đơn vị. Bấm vào ô để chọn hoặc đổi</td><td><em>Cái</em></td></tr>
+</tbody>
+</table>
+<p>Bấm vào một dòng (ngoài ô tick và ô Đơn vị chọn) để mở hộp chi tiết: đủ các cột và bảng <strong>Các lần mua gần nhất</strong> với nguồn, số chứng từ, ngày, đơn vị, số lượng, nhà cung cấp.</p>
+{figure("don-vi-popup-dong.webp", "Hộp chi tiết mã CAN0023: hai lần mua, một lần ghi Bộ, một lần ghi Cái. Tên nhà cung cấp đã che trong ảnh")}
+
+<h2>Bốn kiểu dòng</h2>
+<p>Ô <strong>Kiểu dòng</strong> lọc theo bốn kiểu này.</p>
+<table>
+<thead><tr><th>Kiểu dòng</th><th>Máy làm gì</th><th>Bạn làm gì</th></tr></thead>
+<tbody>
+<tr><td><strong>Một đơn vị</strong></td><td>Mọi lần mua cùng một đơn vị: điền sẵn đơn vị đó vào ô Đơn vị chọn</td><td>Xem nhanh, tick rồi ghi. Dùng <strong>Chọn nhanh các mã một đơn vị</strong> cho nhiều mã một lúc</td></tr>
+<tr><td><strong>Nhiều đơn vị</strong></td><td>Các lần mua ghi khác nhau: không chọn sẵn, chỉ liệt kê</td><td>Hỏi Kho đếm theo gì rồi tự chọn. Ví dụ CAN0005 mua 21 lần theo Cái, 1 lần theo Bộ: thường chọn Cái</td></tr>
+<tr><td><strong>Có cảnh báo đóng gói</strong></td><td>Đơn vị đã mua có thể là đơn vị đóng gói (Bịch, Thùng): không chọn sẵn, hiện cảnh báo</td><td>Kiểm lại Kho đếm theo gì. Ví dụ mua theo Bịch nhưng Kho đếm theo Kg thì chọn Kg</td></tr>
+<tr><td><strong>Chưa mua lần nào</strong></td><td>Không có căn cứ, ghi <em>Chưa mua lần nào trên hệ thống</em></td><td>Tự chọn nếu biết, hoặc để sau</td></tr>
+</tbody>
+</table>
+{figure("don-vi-nhieu-don-vi.webp", "Lọc Kiểu dòng: Nhiều đơn vị. Ô Đơn vị chọn để trống; dòng BTPM0126 có cảnh báo Bịch là đơn vị đóng gói")}
+
+<h2>Chọn đơn vị và ghi</h2>
+<ol>
+<li>Bấm ô <strong>Đơn vị chọn</strong> của dòng. Các đơn vị đã mua đứng đầu danh sách, sau đó là cả danh mục đơn vị; gõ vào ô <strong>Tìm đơn vị</strong> để lọc. Chọn xong, dòng tự được tick.</li>
+<li>Muốn điền một đơn vị cho nhiều dòng: tick các dòng, chọn đơn vị ở ô <strong>Điền cho các dòng đã tick</strong>, bấm <strong>Áp dụng</strong>. Dòng bạn đã tự chọn đơn vị thì giữ nguyên.</li>
+<li>Muốn lấy hết các mã một đơn vị theo bộ lọc, ở mọi trang: bấm <strong>Chọn nhanh các mã một đơn vị</strong>. Mỗi lần lấy tối đa 500 mã; máy báo <em>Đã chọn 500 trong 2.664 mã một đơn vị</em>.</li>
+<li>Bấm <strong>Ghi đơn vị</strong>, đọc hộp xác nhận rồi bấm <strong>Ghi</strong>. Còn dòng đã tick mà chưa chọn đơn vị thì máy báo, chưa ghi gì.</li>
+</ol>
+{figure("don-vi-o-chon.webp", "Ô Đơn vị chọn của CAN0005: Cái và Bộ (hai đơn vị đã mua) đứng đầu, dưới là danh mục đơn vị")}
+{figure("don-vi-tick-va-ghi.webp", "Đã chọn Cái cho CAN0005, dòng tự được tick; thanh trên ghi Đã chọn 1 mã và nút Ghi đơn vị sáng lên")}
+<p>Ghi xong, máy báo <em>Đã ghi N mã</em> và liệt kê các mã bỏ qua kèm lý do (ví dụ mã vừa được người khác điền). Mã đã ghi rời khỏi danh sách, dòng đếm ở đầu màn giảm theo.</p>
+<p><strong>Lưu ý:</strong> sau khi ghi, mã nào đã có tồn kho thì không đổi đơn vị được nữa. Chưa chắc thì để dòng đó lại, hỏi Kho trước.</p>
+
+<h2>Làm bằng Excel</h2>
+<ol>
+<li>Bấm <strong>Xuất Excel</strong>: tệp có đúng các mã theo bộ lọc đang chọn, cột <strong>Đơn vị chọn</strong> đã điền sẵn đơn vị gợi ý của dòng một đơn vị.</li>
+<li>Sửa hoặc điền cột <strong>Đơn vị chọn</strong> trong Excel. Máy chỉ đọc hai cột <strong>Mã</strong> và <strong>Đơn vị chọn</strong>; tên đơn vị phải có trong danh mục.</li>
+<li>Bấm <strong>Nhập Excel</strong>, kéo thả tệp. Máy đọc tệp và hiện bảng xem trước, <strong>chưa ghi gì</strong>.</li>
+<li>Xem cột <strong>Trạng thái</strong>: <em>Sẵn sàng</em>, <em>Mã đã có đơn vị</em>, <em>Không tìm thấy mã</em>, <em>Đơn vị chưa có trong danh mục, thêm ở màn Đơn vị trước</em>, <em>Chưa điền đơn vị, bỏ qua</em>. Bấm <strong>Ghi đơn vị (N mã)</strong> để ghi các dòng Sẵn sàng.</li>
+</ol>
 {BACK}""",
     },
 ])
