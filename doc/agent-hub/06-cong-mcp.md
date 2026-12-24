@@ -426,7 +426,10 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
   chú máy đã ghi nhận); lỗi cần người dùng trả lời (công ty, kho, loại nhập xuất, lô, dòng tồn) kèm thêm `ask` (câu hỏi cho
   người dùng). Trợ lý web và bot nhận tham số ẩn `_user_text` (lời người dùng, `confirm_fields.TOOLS_WITH_USER_TEXT`): một số
   lô người dùng gõ (*lô DEMO-AI03*, chuỗi có chữ số) mà phiếu một dòng chưa có lô thì máy điền (mã không theo dõi lô thì vẫn báo
-  bỏ số lô), lô khác thì cảnh báo; `reason` trống mà lời người dùng nêu đúng một loại nhập xuất thì lấy loại đó. Trợ lý web
+  bỏ số lô), lô khác thì cảnh báo; `reason` trống mà lời người dùng nêu đúng một loại nhập xuất thì lấy loại đó; `company` mà lời
+  người dùng không nhắc (mã, tên ngắn, tên) thì máy bỏ, tự xác định theo kho (kiểm dev lượt 5 L5-1: model gửi công ty của người
+  hỏi). Phiếu xuất, chuyển, kiểm kê chỉ nhận công ty gửi lên khi công ty đó có tồn mã trên phiếu ở nhà kho; không có thì lấy công
+  ty đang có tồn (một công ty, ghi `assumptions`), nhiều công ty thì hỏi. Trợ lý web
   (`assistant.service.ask`, không áp cho bot): lượt gọi `draft_stock_doc` có `proposal` hoặc `ask` thì dừng vòng công cụ, câu
   trả lời là câu máy viết (*Đây là đề xuất ..., CHƯA có phiếu nào ... bấm Lập phiếu nháp*; hoặc *Chưa lập được đề xuất, chưa có
   phiếu nào.* + `ask` + *Đã ghi nhận: ...*); lỗi không cần người dùng (mã hàng không có...) thì model xử lý tiếp, câu trả lời

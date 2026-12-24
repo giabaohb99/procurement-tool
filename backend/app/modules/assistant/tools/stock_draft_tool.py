@@ -188,14 +188,33 @@ def _company(db, user, raw: str, assumptions: list[str], warehouse=None, product
             company_id, source = found[0], f"công ty đang có tồn ở {_kho(label)}"
         assumptions.append(f"Công ty: lấy {source} ({short(company_id)}).")
         return company_id
-    query = db.query(Company)
-    if raw.isdigit():
-        found = query.filter(Company.id == int(raw)).all()
-    else:
-        found = [c for c in query.all() if _same(raw, c.code, c.short_name, c.name)][:3]
+    found = _companies_named(db, raw)
     if len(found) != 1:
         raise _Bad(f"Không xác định được công ty {raw!r}: hỏi lại người dùng mã công ty.")
-    return int(found[0].id)
+    company_id = int(found[0].id)
+    if kind != "receipt_other" and warehouse is not None and product_ids:
+        #  Kiểm dev lượt 5 L5-1 (A1 chốt): phiếu xuất / chuyển / kiểm kê chỉ nhận công ty gửi lên khi công ty đó có tồn mã trên phiếu
+        #  ở nhà kho (PX00082 ra IDA, tồn là của DEGO). Không có thì lấy công ty đang có tồn (một công ty) và ghi giả định;
+        #  nhiều công ty thì hỏi.
+        holders = _stock_companies(db, _family_ids(db, warehouse), product_ids)
+        if holders and company_id not in holders:
+            label = _warehouse_label(db, warehouse)
+            if len(holders) > 1:
+                raise _Bad(f"Công ty {short(company_id)} không có tồn các mã này ở {_kho(label)} (đang có tồn của "
+                           f"{', '.join(short(c) for c in holders[:5])}): hỏi người dùng phiếu này của công ty nào.")
+            assumptions.append(f"Công ty: lấy {short(holders[0])} (đang có tồn ở {_kho(label)}) thay cho "
+                               f"{short(company_id)} (không có tồn các mã này ở kho).")
+            return holders[0]
+    return company_id
+
+
+def _companies_named(db, raw: str) -> list:
+    from app.modules.company.model import Company
+
+    query = db.query(Company)
+    if raw.isdigit():
+        return query.filter(Company.id == int(raw)).all()
+    return [c for c in query.all() if _same(raw, c.code, c.short_name, c.name)][:3]
 
 
 def _kho(label: str, capital: bool = False) -> str:
@@ -655,10 +674,10 @@ def draft_summary(draft: dict) -> list[str]:
     for index, line in enumerate(lines[:10], start=1):
         if line.get("counted_qty") not in (None, ""):
             qty = f"đếm {line['counted_qty']}"
-        elif line.get("entry_qty") not in (None, "") and line.get("entry_unit"):
-            qty = f"{line['entry_qty']} {line['entry_unit']}"
+        elif line.get("entry_qty") not in (None, ""):
+            qty = f"{line['entry_qty']} {line.get('entry_unit') or ''}".strip()
         else:
-            qty = str(line.get("qty") or "")
+            qty = "" if line.get("qty") in (None, "") else str(line["qty"])
         extra = [f"lô {line['lot_no']}"] if line.get("lot_no") else []
         if line.get("serial_nos"):
             extra.append(f"{len(line['serial_nos'])} số seri")
@@ -699,6 +718,15 @@ def _from_user_text(db, draft: dict, user_text: str, assumptions: list[str], war
     của loại phiếu thì lấy loại đó. Ghi vào `draft` để bước xác nhận dựng lại y hệt."""
     if not user_text:
         return
+    from .confirm_fields import _fold, stated
+
+    folded = _fold(user_text)
+    company = draft.get("company") or ""
+    names = [company] + [v for c in _companies_named(db, company) for v in (c.code, c.short_name, c.name) if v]
+    if company and not any(stated(folded, v) for v in names):
+        #  Kiểm dev lượt 5 L5-1: người dùng không nói công ty, model gửi công ty của người hỏi (IDA) → phiếu xuất sai công ty.
+        draft.pop("company")
+        assumptions.append(f"Bỏ công ty {company} vì người dùng chưa nói công ty; máy tự xác định theo kho.")
     lines = [ln for ln in draft.get("lines") or [] if isinstance(ln, dict)]
     lots = _user_lots(user_text)
     if len(lots) == 1 and len(lines) == 1 and not lines[0].get("lot_no") and draft.get("kind") in DOC_KINDS:
