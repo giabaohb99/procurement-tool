@@ -115,12 +115,12 @@ describe('ReceiptCorrectDialog for a receipt entered by pack', () => {
     const user = userEvent.setup()
     apiPost.mockResolvedValue(OK)
     const lots = [
-      { line_id: 101, lot_id: 9, lot_no: 'L01', mfg_date: '2026-12-01', exp_date: null, qty: 100 },
-      { line_id: 102, lot_id: 10, lot_no: 'L02', mfg_date: '2026-12-01', exp_date: null, qty: 138 },
+      { line_id: 101, lot_id: 9, lot_no: 'L01', mfg_date: '2026-12-01', exp_date: null, qty: 100, stock_qty: 100 },
+      { line_id: 102, lot_id: 10, lot_no: 'L02', mfg_date: '2026-12-01', exp_date: null, qty: 138, stock_qty: 138 },
     ]
     renderDialog({ ...packed, lots }, 'Chai', bottles)
     expect(screen.getByText(/Số mới từng lô \(Chai\)/)).toBeInTheDocument()
-    expect(screen.getByText(/Giữ quy cách 10 Thùng × 24/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Số Thùng')).toHaveValue('10')
     const second = screen.getByLabelText(/Lô L02/)
     await user.clear(second)
     await user.type(second, '139')
@@ -138,24 +138,72 @@ describe('ReceiptCorrectDialog for a receipt entered by pack', () => {
     })
   })
 
-  it('leaves a multi-lot carton order as before: lots in cartons, the server keeps the pack size', async () => {
-    const user = userEvent.setup()
-    apiPost.mockResolvedValue(OK)
+  //  Rà lượt 2 N2-1: đơn Thùng chia hai lô. Ô lô theo Chai (đếm được), không theo 5,798 Thùng; đơn ghi số Thùng nguyên.
+  describe('on a carton order', () => {
     const cartonPlan = { po_unit: 'Thùng', stock_unit: 'Chai', needs_factor: true, suggested_factor: 24 }
     const cartons = { ...bottles, unit: 'Thùng', unit_plan: cartonPlan } as ReceivingItem
     const lots = [
-      { line_id: 101, lot_id: 9, lot_no: 'L01', mfg_date: null, exp_date: null, qty: 4.202 },
-      { line_id: 102, lot_id: 10, lot_no: 'L02', mfg_date: null, exp_date: null, qty: 5.798 },
+      { line_id: 101, lot_id: 9, lot_no: 'L01', mfg_date: null, exp_date: null, qty: 4.202, stock_qty: 100 },
+      { line_id: 102, lot_id: 10, lot_no: 'L02', mfg_date: null, exp_date: null, qty: 5.798, stock_qty: 138 },
     ]
-    renderDialog({ ...packed, qty: 10, lots }, 'Thùng', cartons)
-    expect(screen.getByText(/Số mới từng lô \(Thùng\)/)).toBeInTheDocument()
-    const second = screen.getByLabelText(/Lô L02/)
-    await user.clear(second)
-    await user.type(second, '4,798')
-    await user.type(screen.getByLabelText('Lý do sửa'), 'đếm lại')
-    await user.click(screen.getByRole('button', { name: 'Sửa số nhận' }))
-    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
-    expect(apiPost.mock.calls[0][1]).toEqual({ lots: [{ line_id: 102, qty: 4.798 }], reason: 'đếm lại' })
+
+    it('edits the lots in the stock unit and sends whole cartons with the pack size', async () => {
+      const user = userEvent.setup()
+      apiPost.mockResolvedValue(OK)
+      renderDialog({ ...packed, qty: 10, lots }, 'Thùng', cartons)
+      expect(screen.getByText(/Số mới từng lô \(Chai\)/)).toBeInTheDocument()
+      const second = screen.getByLabelText(/Lô L02/)
+      expect(second).toHaveValue('138')
+      expect(screen.getByText(/Tổng vào kho mới 238 Chai/)).toBeInTheDocument()
+      await user.clear(second)
+      await user.type(second, '137')
+      await user.type(screen.getByLabelText('Lý do sửa'), 'đếm lại')
+      await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/pack-factors', expect.anything()))
+      await user.click(screen.getByRole('button', { name: 'Sửa số nhận' }))
+      await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+      expect(apiPost.mock.calls[0][1]).toEqual({
+        lots: [{ line_id: 102, qty: 137 }],
+        reason: 'đếm lại',
+        entry_unit_id: 3,
+        entry_qty: 10,
+        entry_factor: 24,
+        stock_qty: 237,
+      })
+    })
+
+    it('lets the carton count change too (one carton sent back) and shows the gap in the warning colour', async () => {
+      const user = userEvent.setup()
+      apiPost.mockResolvedValue(OK)
+      renderDialog({ ...packed, qty: 10, lots }, 'Thùng', cartons)
+      const count = screen.getByLabelText('Số Thùng')
+      await user.clear(count)
+      await user.type(count, '9')
+      const second = screen.getByLabelText(/Lô L02/)
+      await user.clear(second)
+      await user.type(second, '114')
+      expect(screen.getByText('Thiếu 2 Chai so với 9 Thùng × 24 = 216')).toHaveClass('text-warning')
+      await user.type(screen.getByLabelText('Lý do sửa'), 'trả 1 thùng')
+      await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/pack-factors', expect.anything()))
+      await user.click(screen.getByRole('button', { name: 'Sửa số nhận' }))
+      await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1))
+      expect(apiPost.mock.calls[0][1]).toMatchObject({ entry_qty: 9, stock_qty: 214, lots: [{ line_id: 102, qty: 114 }] })
+    })
+
+    it('works out each lot in the stock unit when an older server sends lots only in cartons', () => {
+      const old = lots.map((part) => ({ ...part, stock_qty: undefined }))
+      renderDialog({ ...packed, qty: 10, lots: old }, 'Thùng', cartons)
+      expect(screen.getByLabelText(/Lô L01/)).toHaveValue('100')
+      expect(screen.getByLabelText(/Lô L02/)).toHaveValue('138')
+    })
+
+    it('blocks saving when neither a lot nor the carton count changed', async () => {
+      const user = userEvent.setup()
+      renderDialog({ ...packed, qty: 10, lots }, 'Thùng', cartons)
+      await user.type(screen.getByLabelText('Lý do sửa'), 'x')
+      await user.click(screen.getByRole('button', { name: 'Sửa số nhận' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Số mới bằng số đang ghi')
+      expect(apiPost).not.toHaveBeenCalled()
+    })
   })
 
   it('blocks resending the same pack numbers', async () => {

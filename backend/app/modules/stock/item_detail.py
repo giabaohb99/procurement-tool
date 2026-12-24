@@ -1,7 +1,8 @@
 """Màn 7 *Chi tiết một mã* (bao-CR-810 phần A, thay màn Thẻ kho): `GET /api/stock/items/{product_code}?site_id=`.
 
 Không có `site_id` là xem ở Kho tổng. Số theo kho con, *Tiền trong kỳ*, các lần nhập xuất kèm tiền, các ĐMH của mã. Dạng trả về:
-`warehouse_schema.ItemDetailOut`. Tiền theo luật mục 3.2 của plan: dòng gộp nhiều công ty chỉ có tiền khi người xem được xem tiền
+`warehouse_schema.ItemDetailOut`. `brand_id` (quét seri, plan 261223 mục 3): trống là mọi thương hiệu, 0 là hàng chưa có thương
+hiệu; lọc ô số, kho con, hàng đang chuyển, Tiền trong kỳ và các lần nhập xuất, KHÔNG lọc bảng ĐMH. Tiền theo luật mục 3.2 của plan: dòng gộp nhiều công ty chỉ có tiền khi người xem được xem tiền
 mọi công ty trong dòng. Phần ĐMH cần thêm quyền xem ĐMH và yêu cầu thanh toán (G5), thiếu thì `purchase_orders` là `None`.
 """
 from collections import defaultdict
@@ -18,8 +19,10 @@ from app.core.stock_codes import StockDocStatus, StockDocType, StockSourceType, 
 from app.core.vn_time import vn_today
 from app.modules.product.model import Product
 
+from . import item_serials
 from .incoming_split import delivers_to, load_deliveries, normalize_code, normalized, split_remaining, stock_factors, unconverted_rows
 from .model import StockDoc, StockDocLine, StockLedger, StockReason
+from .serial_service import compact_ranges
 from .stock_matrix import (LINE_OPEN_EXCLUDE, ZERO, Viewer, _total_rows, open_po_line, param_int, build_site_matrix, sub_rows, transit_lines)
 from .warehouse_admin import load_site
 from .warehouse_tree import load_tree
@@ -46,7 +49,8 @@ def _sum_rows(rows: list[dict], keys) -> dict:
 
 
 def _kpi(viewer: Viewer, product: Product, site, params: dict, tree) -> dict:
-    query = {"q": product.code, "page_size": 5000, "company_id": params.get("company_id")}
+    query = {"q": product.code, "page_size": 5000, "company_id": params.get("company_id"), "brand_id": params.get("brand_id"),
+             "_serial_hits": set()}     # đã biết mã, không tra sổ seri
     if site is not None:
         rows = [r for r in build_site_matrix(viewer, site, query)["items"] if r["product_id"] == product.id]
         qty_key, transit_key = "on_hand_qty", "arriving_qty"
@@ -74,8 +78,15 @@ def _kpi(viewer: Viewer, product: Product, site, params: dict, tree) -> dict:
             "reorder_qty": max(ZERO, short - (sums["incoming_qty"] or ZERO)) if short is not None and viewer.can_incoming else None}
 
 
-def _ledger_query(viewer: Viewer, product: Product, warehouse_ids: list[int] | None, company_id: int | None):
+_brand_cond = item_serials.brand_cond
+
+
+def _ledger_query(viewer: Viewer, product: Product, warehouse_ids: list[int] | None, company_id: int | None,
+                  brand_id: int | None = None):
     query = viewer.db.query(StockLedger).filter(StockLedger.product_id == product.id)
+    brand = _brand_cond(StockLedger.brand_id, brand_id)
+    if brand is not None:
+        query = query.filter(brand)
     cond = scope_condition(StockLedger, "stock", viewer.user, viewer.profile, "read")
     if cond is not None:
         query = query.filter(cond)
@@ -96,24 +107,27 @@ def internal_doc_ids(rows) -> set[int]:
     return {doc_id for doc_id, qty in net.items() if qty == 0}
 
 
-def _period_expense(db: Session, product: Product, base, date_from, date_to) -> Decimal:
+def _period_expense(db: Session, product: Product, base, date_from, date_to, brand_id: int | None = None) -> Decimal:
     """Phần vào chi phí trong kỳ (G3 chạy thử giá kho 15/12): tổng `expense_amount` của các dòng chỉ đổi giá trị của phiếu điều
     chỉnh đã xác nhận (cả phiếu đã hủy và phiếu hủy của nó, như sổ kho) theo ngày phiếu. Dòng chỉ vào chi phí không có dòng sổ kho,
     nên đọc từ dòng phiếu; chỉ tính ở các cặp (công ty, kho) mà người xem thấy sổ kho của mã (`base`, đã qua phạm vi và bộ lọc)."""
     pairs = set(base.with_entities(StockLedger.company_id, StockLedger.warehouse_id).distinct())
     if not pairs:
         return ZERO
-    rows = (db.query(StockDoc.company_id, StockDoc.warehouse_id, StockDocLine.expense_amount)
+    query = (db.query(StockDoc.company_id, StockDoc.warehouse_id, StockDocLine.expense_amount)
             .join(StockDoc, StockDoc.id == StockDocLine.doc_id)
             .filter(StockDocLine.product_id == product.id, StockDocLine.qty == 0, StockDocLine.expense_amount.isnot(None),
                     StockDoc.doc_type == int(StockDocType.ADJUSTMENT),
                     StockDoc.status.in_((int(StockDocStatus.POSTED), int(StockDocStatus.CANCELLED))),
                     StockDoc.doc_date >= date_from, StockDoc.doc_date <= date_to,
-                    StockDoc.warehouse_id.in_({w for _, w in pairs})).all())
+                    StockDoc.warehouse_id.in_({w for _, w in pairs})))
+    brand = _brand_cond(StockDocLine.brand_id, brand_id)
+    rows = (query.filter(brand) if brand is not None else query).all()
     return sum((Decimal(str(e)) for c, w, e in rows if (c, w) in pairs), ZERO)
 
 
-def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: list[int] | None, params: dict):
+def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: list[int] | None, params: dict,
+                      with_serials: bool = False):
     db = viewer.db
     today = vn_today()
     date_from = _parse_date(params.get("date_from"), today.replace(day=1))
@@ -121,7 +135,8 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
     if date_to < date_from:
         raise HTTPException(400, "Đến ngày phải sau từ ngày")
     company_id = param_int(params, "company_id")
-    base = _ledger_query(viewer, product, warehouse_ids, company_id)
+    brand_id = param_int(params, "brand_id")
+    base = _ledger_query(viewer, product, warehouse_ids, company_id, brand_id)
     opening_qty, opening_value = base.filter(StockLedger.doc_date < date_from).with_entities(
         func.coalesce(func.sum(StockLedger.qty), 0), func.coalesce(func.sum(StockLedger.amount), 0)).one()
     opening_qty, opening_value = Decimal(str(opening_qty)), Decimal(str(opening_value))
@@ -154,9 +169,18 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
                        .with_entities(func.coalesce(func.sum(StockLedger.amount), 0)).scalar())
         period = {"date_from": date_from, "date_to": date_to, "opening_qty": opening_qty, "opening_value": opening_value,
                   "in_value": in_value, "out_value": out_value, "adjust_value": adjust_value,
-                  "expense_value": _period_expense(db, product, base, date_from, date_to),
+                  "expense_value": _period_expense(db, product, base, date_from, date_to, brand_id),
                   "closing_value": opening_value + in_value - out_value + adjust_value,
                   "scrap_value": Decimal(str(scrap_value or 0))}
+
+    #  R7 (plan 261223 bản 0.4): lọc `serial` ở bảng phiếu là lịch sử vào ra của một cái, bỏ giới hạn kỳ. Cột *Tồn sau* tính trên
+    #  mọi dòng sổ của mã (đúng phạm vi, bộ lọc) rồi mới giữ các dòng có seri đó, nên số tồn vẫn đúng; không có dòng tồn đầu kỳ.
+    keep_lines = None
+    if str(params.get("serial") or "").strip():
+        keep_lines = item_serials.serial_line_ids(db, product.id, str(params["serial"]))
+        rows = base.order_by(StockLedger.doc_date, StockLedger.posted_at, StockLedger.id).all() if keep_lines else []
+        opening_qty = opening_value = ZERO
+        internal = internal_doc_ids(rows)
 
     docs = {d.id: d for d in db.query(StockDoc).filter(StockDoc.id.in_({r.doc_id for r in rows} or {0})).all()}
     reasons = dict(db.query(StockReason.id, StockReason.name).filter(
@@ -191,7 +215,9 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
                       "out_value": -amount if row_money and amount < 0 else (ZERO if row_money else None),
                       "balance_value": balance_value if money else None, "internal": r.doc_id in internal,
                       "source_label": doc.source_code if doc else "", "source_url": _source_url(doc),
-                      "_before": (prev_qty, prev_value)})
+                      "doc_line_id": r.doc_line_id, "_before": (prev_qty, prev_value)})
+    if keep_lines is not None:
+        moves = [m for m in moves if m["doc_line_id"] in keep_lines]
     #  Trang 1 = các dòng MỚI nhất của kỳ, trang sau lùi dần; trong trang xếp cũ trước (ngày, giờ ghi sổ, id tăng dần) để cột
     #  *Tồn sau* đọc từ trên xuống. Mỗi trang trả tồn đầu của chính trang đó (rà phần C vòng 2, mục 1).
     page = max(1, param_int(params, "page") or 1)
@@ -199,9 +225,13 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
     end = max(0, len(moves) - (page - 1) * size)
     chunk = moves[max(0, end - size): end]
     page_opening = chunk[0]["_before"] if chunk else (opening_qty, opening_value)   # G2-1: trang rỗng trả tồn đầu kỳ
+    serials = item_serials.line_serials(db, {m["doc_line_id"] for m in chunk}) if with_serials else {}
     for m in chunk:
         m.pop("_before", None)
+        m["serial_ranges"] = serials.get(m["doc_line_id"])     # S5: dải gọn seri của mã trên dòng phiếu; vắng seri là None
     opening = {"qty": page_opening[0], "value": page_opening[1] if money else None}
+    if keep_lines is not None:
+        opening = {"qty": None, "value": None}
     return period, chunk, len(moves), opening
 
 
@@ -330,6 +360,27 @@ def _with_company_names(db: Session, rows: list[dict]) -> list[dict]:
     return sorted(rows, key=lambda r: (first[(r["site_id"], r["sub_id"])], r["company_name"], r["brand_name"]))
 
 
+def _add_serial_counts(viewer: Viewer, product: Product, site, tree, warehouse_ids, params: dict, kpi: dict, subs: list[dict],
+                       serials: bool) -> None:
+    """S2, S3 (plan 261223 bản 0.4, R5, R6): `kpi.serial_in_stock_qty` (seri đang Trong kho, cùng lọc kho, công ty, thương hiệu
+    với ô số), `kpi.serial_left_qty` (đã ra, chỉ khi xem Kho tổng: seri đã ra không còn kho); mỗi dòng kho con có `serial_qty` và
+    `serial_ranges` (dải gọn). Tử số chỉ đếm seri ở các ngăn ô tồn cộng; cột kho con đếm mọi seri của ngăn đó. Mã chưa từng có
+    seri thì các khóa này là None."""
+    for row in subs:
+        row["serial_qty"] = row["serial_ranges"] = None
+    kpi["serial_in_stock_qty"] = kpi["serial_left_qty"] = None
+    if not serials:
+        return
+    company_id, brand_id = param_int(params, "company_id"), param_int(params, "brand_id")
+    cells, counted = item_serials.in_stock_by_cell(viewer, tree, product.id, warehouse_ids, company_id, brand_id)
+    for row in subs:
+        found = cells.get((row["sub_id"], row["brand_id"], row["company_id"]), [])
+        row["serial_qty"], row["serial_ranges"] = len(found), compact_ranges(found)
+    kpi["serial_in_stock_qty"] = counted
+    if site is None:
+        kpi["serial_left_qty"] = item_serials.out_count(viewer, product.id, company_id, brand_id)
+
+
 def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
     db = viewer.db
     product = db.query(Product).filter(Product.code == product_code).first()
@@ -344,14 +395,17 @@ def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
         {k: r[k] for k in ("site_id", "site_name", "sub_id", "sub_name", "sub_kind", "site_kind", "brand_id", "brand_name",
                            "company_id", "qty", "value", "last_in_date", "last_in_doc_id", "last_in_doc_code")}
         for r in subs])
-    transit = transit_lines(viewer, tree, product.id, None, param_int(params, "company_id"), site.id if site is not None else None)
-    period, moves, moves_total, moves_opening = _period_and_moves(viewer, product, tree, warehouse_ids, params)
+    transit = transit_lines(viewer, tree, product.id, param_int(params, "brand_id"), param_int(params, "company_id"),
+                            site.id if site is not None else None)
+    serials = item_serials.has_serials(db, product.id)
+    period, moves, moves_total, moves_opening = _period_and_moves(viewer, product, tree, warehouse_ids, params, serials)
     kpi = _kpi(viewer, product, site, params, tree)
+    _add_serial_counts(viewer, product, site, tree, warehouse_ids, params, kpi, sub_out, serials)
     return {"product": {"id": product.id, "code": product.code, "name": product.name, "brand_name": "",   # tồn tách theo thương hiệu ở `subs`
                         "group_name": product.item_group or "", "item_role": int(product.item_role or 0), "unit_name": product.unit or ""},
             "site": {"id": site.id, "name": site.name} if site is not None else None,
             "sites": [{"id": s.id, "name": s.name} for s in tree.all_sites()],
-            "kpi": kpi, "subs": sub_out, "transit": transit, "period": period, "moves": moves, "moves_total": moves_total,
+            "has_serials": serials, "kpi": kpi, "subs": sub_out, "transit": transit, "period": period, "moves": moves, "moves_total": moves_total,
             "moves_opening_qty": moves_opening["qty"], "moves_opening_value": moves_opening["value"],
             "purchase_orders": _purchase_orders(viewer, product, period is not None, param_int(params, "company_id"),
                                                 [w.code for w in [site, *tree.subs_of.get(site.id, [])]] if site is not None else None),

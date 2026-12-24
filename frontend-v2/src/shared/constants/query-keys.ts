@@ -700,6 +700,10 @@ export const queryKeys = {
     stockSerialsAll: () => ['inventory', 'serials'] as const,
     stockSerials: (params: Record<string, unknown>) => ['inventory', 'serials', 'list', params] as const,
     stockSerialHistory: (id: number) => ['inventory', 'serials', 'history', id] as const,
+    //  Màn Mã chưa có đơn vị (plan 261224 gợi ý đơn vị): danh sách, popup một mã. Ghi xong làm mới cả khối.
+    unitSuggestionsAll: () => ['inventory', 'unit-suggestions'] as const,
+    unitSuggestions: (params: Record<string, unknown>) => ['inventory', 'unit-suggestions', 'list', params] as const,
+    unitSuggestion: (productId: number) => ['inventory', 'unit-suggestions', 'detail', productId] as const,
     //  Thủ kho của một kho vật lý (bao-CR-810 cụm b, `/api/stock/sites/{id}/keepers`), gồm dòng gán cũ còn ở kho con.
     siteKeepers: (siteId: number) => ['inventory', 'site-keepers', siteId] as const,
     //  Ba màn tồn của mô hình kho ba cấp (bao-CR-810 phần C): Kho tổng, Tồn kho, Chi tiết một mã.

@@ -43,6 +43,7 @@ _DETAIL_URLS = {
     "payment_request": "/finance/payment-requests/{id}",
     "leave_request": "/hr/leave-requests/{id}",
     "leave_comp_request": "/hr/leave-comp-requests/{id}",   # duoc-CR-715 C
+    "stock_doc": "/inventory/docs/{id}",                    # bao-CR-810: duyệt phiếu kho
 }
 
 #  Màn "Chờ tôi duyệt" — hiện chỉ Văn bản chạy bộ máy duyệt nên đích này phủ đủ (cùng

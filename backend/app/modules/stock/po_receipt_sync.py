@@ -1028,7 +1028,9 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
             lot = lots.get(line.lot_id) if line.lot_id else None
             part = {"line_id": line.id, "lot_id": line.lot_id, "lot_no": lot.lot_no if lot else "",
                     "mfg_date": lot.mfg_date if lot else None, "exp_date": lot.exp_date if lot else None,
-                    "qty": float(sign * qty) if qty is not None else None, "serial_nos": serials.get(line.id, [])}
+                    "qty": float(sign * qty) if qty is not None else None, "serial_nos": serials.get(line.id, []),
+                    #  Số vào kho của lô theo đơn vị tồn, cùng dấu với `stock_qty` của lần nhận (biên bản rà lượt 2 N2-1).
+                    "stock_qty": float(_dec(line.qty))}
             row = by_doc.get(doc.id)
             if row is not None:
                 row["qty"] = None if row["qty"] is None or qty is None else row["qty"] + float(sign * qty)

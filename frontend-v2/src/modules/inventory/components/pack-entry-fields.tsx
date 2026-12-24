@@ -103,7 +103,9 @@ export function PackEntryFields({
   const asksFactor = !(unit?.auto_factor && unit.auto_factor > 0)
   const unitChoices = unit || !entry.unitId ? units : [{ id: entry.unitId, name: entry.unitName, category: 6, auto_factor: null }, ...units]
   const options = packFactorOptions(suggestions, keyword, entry.unitName, stockUnit, resolved.factor)
-  const note = overrideNote(resolved, entry.packQty)
+  const note = overrideNote(resolved, entry.packQty, entry.unitName, stockUnit)
+  //  Chưa chọn quy cách nào (mã chưa có quy cách lần trước): nhắc chọn, đừng nói như đã chọn *Không có quy cách* (rà lượt 2).
+  const factorUnpicked = resolved.factor === null && entry.factor === undefined
   const ids = {
     packQty: `${idPrefix}-pack-qty`,
     unit: `${idPrefix}-pack-unit`,
@@ -156,7 +158,7 @@ export function PackEntryFields({
             <SearchSelect
               id={ids.factor}
               ariaLabel="Quy cách"
-              value={resolved.factor === null && entry.factor === undefined ? '' : packFactorValue(resolved.factor)}
+              value={factorUnpicked ? '' : packFactorValue(resolved.factor)}
               onChange={(value) => {
                 onChange(withPackFactor(entry, value === NO_PACK_FACTOR ? null : Number(value)))
                 setKeyword('')
@@ -195,7 +197,9 @@ export function PackEntryFields({
           )}
         </div>
         {note ? (
-          <p className="text-xs text-amber-700 dark:text-amber-400">{note}</p>
+          <p className="text-xs text-warning">{note}</p>
+        ) : factorUnpicked && asksFactor ? (
+          <p className="text-xs text-muted-foreground">Chọn quy cách, hoặc chọn Không có quy cách để gõ tổng.</p>
         ) : resolved.factor === null ? (
           <p className="text-xs text-muted-foreground">Không có quy cách: gõ tổng số vào kho.</p>
         ) : (

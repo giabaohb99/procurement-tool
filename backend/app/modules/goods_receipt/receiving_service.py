@@ -1082,6 +1082,10 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None,
         mode = "pack" if pack.get("entry_unit_id") else "direct"
     else:
         mode = "keep" if old_pack else "direct"
+    if mode == "keep" and len(lines) > 1:
+        #  Biên bản rà lượt 2 N2-1: số đơn vị đếm của từng lô (4,798 Thùng) nhân tỷ lệ ra số lẻ ở cả đơn lẫn kho. Lần nhận nhiều lô
+        #  theo quy cách chỉ sửa theo đơn vị tồn, gửi đủ bộ quy cách.
+        raise HTTPException(400, "Lần nhận nhiều lô theo quy cách sửa theo đơn vị tồn: tải lại trang rồi sửa lại")
     if lots is None and len(lines) > 1:
         raise HTTPException(400, "Lần nhận có nhiều lô: sửa số từng lô")
     rows = {}

@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Bản | 0.1 |
+| Bản | 0.2 (thêm mục 7: lượt rà lại bản sửa) |
 | Ngày | 23/12/2026 |
 | Người phụ trách | NSU209 (Agent 4 rà, không phải người viết mã) |
-| Trạng thái | Nháp |
+| Trạng thái | Đã rà lại: đạt, không còn lỗi mở (mục 7) |
 | Rà bản nào | Máy chủ đợt 2 129d4c695; sửa rà đợt 1 2aaf31a3b; giao diện đợt 2 37a820869, d9534e455, 4f0d0aa51, 1ebed4e0f. Đối chiếu [plan.md](plan.md) mục 5.2 đến 5.6, 6, 9, 10; [hop-dong-api.md](hop-dong-api.md); [ra-dot-1.md](ra-dot-1.md). Soát dev máy chủ 705a4319e |
 
 **KẾT LUẬN: một lỗi nặng (N2-1), một lỗi vừa (V2-1), năm điểm nhỏ. Năm điểm của biên bản đợt 1 đã sửa đúng.**
@@ -129,3 +129,34 @@ theo Bao, đơn ghi đã nhận 10 Bao*. Đúng plan mục 5.5.
 - So collation trên MySQL 8: `'Đôi' = 'Doi'` ra 0, `'cái' = 'CAI'` ra 1, `'Thùng ' = 'thung'` ra 1.
 - Giao diện: phân hệ Kho và phần Thu mua, 2.115 bài. Có 1 bài quá giờ do máy đang chạy nặng (`report-pr-lines-tab.test.tsx`), chạy lại
   riêng thì đạt 23/23. Typecheck 0 lỗi.
+
+## 7. Lượt rà lại bản sửa
+
+Rà giao diện f171688e1 (Agent 2) và máy chủ ca2facaef (Agent 3), soát trên dev 285c8a807.
+
+**KẾT LUẬN: ĐẠT. N2-1, V2-1 và bốn điểm nhỏ 1, 2, 4, 5 đã sửa đúng. Điểm nhỏ 3 rút lại: tái hiện không ra, cách bấm cũ là thao tác bình
+thường.**
+
+| Điểm | Sửa | Kiểm |
+|---|---|---|
+| N2-1 | Hộp Sửa số nhận: lần nhận nhiều lô theo quy cách luôn sửa lô theo đơn vị tồn, kể cả đơn Thùng, Bao; gửi đủ bộ quy cách, `stock_qty` bằng tổng các lô. Máy chủ chặn nhánh *keep* khi có nhiều dòng (400, bảo tải lại trang). Thẻ lần nhận hiện lô theo đơn vị tồn (`lots[].stock_qty`) | **Đạt trên dev**, xem ca dưới. Đọc mã: lần nhận một lô vẫn đi đường cũ; chỉ đổi số Bao mà không đổi lô thì gửi `lots` rỗng, máy giữ số lô cũ (bài `test_n2_1_sua_so_thung_khong_doi_lo_gui_lots_rong`) |
+| V2-1 | `latest_factors` chỉ lấy phiếu nhập; `pack_factors` (danh sách gợi ý) giữ mọi loại phiếu | Đạt theo mã và bài `test_v2_1_quy_cach_phieu_xuat_khong_doi_so_tu_sinh_va_dang_ve` (nhập 24, xuất 36, Thu mua ghi 2 Thùng: kho cộng 48) |
+| Nhỏ 1 | `_fold_unit` bỏ đổi *đ* thành *d* | Đạt, cùng kết quả với MySQL đã đo ở mục 6 (bài `test_n_b_chu_d_khac_chu_dd_nhu_mysql`) |
+| Nhỏ 2 | Câu sửa tay *Thiếu 2 Cái so với 10 Bao × 50 = 500*, lớp `text-warning` | **Đạt trên dev**: chữ màu cam (rgb 217, 119, 6), không đỏ. Cùng câu ở hộp Ghi lần nhận, hộp Sửa số nhận, dòng phiếu kho |
+| Nhỏ 3 | Không sửa mã, thêm bài kiểm canh Esc | **Rút lại.** Trên dev 285c8a807 đã thử danh sách đang mở có chữ tìm và không có chữ tìm: Esc chỉ đóng danh sách, hộp giữ nguyên số đã gõ. Lần soát trước, Esc được bấm ngay sau khi chọn quy cách: danh sách đã tự đóng, nên Esc đóng hộp như mọi hộp khác. Bài kiểm canh của Agent 2 giữ lại |
+| Nhỏ 4 | Chưa chọn quy cách thì nhắc *Chọn quy cách, hoặc chọn Không có quy cách để gõ tổng* | Đạt theo mã và bài vitest. Dev không còn mã chưa có quy cách Bao để thử trên màn |
+| Nhỏ 5 | Ô *Số Bao* trong hộp sửa nhiều lô | **Đạt trên dev**, ca trả 1 bao dưới |
+
+Ca 2 trên dev, đơn DEMO-QD-BAO (đặt 20 Bao, tồn theo Cái):
+
+1. Hủy PN00056 (phiếu số lẻ của lượt trước) trên màn: đơn về *đã nhận 0*.
+2. Ghi lần nhận 10 Bao × 50, sửa tay còn 498 Cái, lô QD-A4-5 200 và QD-A4-6 298: PN00058, đơn 10 Bao, *Kho thực nhập 498 Cái, thiếu 2*.
+3. Sửa số nhận PN00058: hộp ghi *Số mới từng lô (Cái)*, *đang ghi 200* và *đang ghi 298*, ô *Số Bao* 10, *Quy cách 1 Bao = 50 Cái*.
+   Sửa lô 2 còn 290: PN00060, đơn **10 Bao**, kho 490 Cái, *thiếu 10*. Không còn số lẻ.
+4. Sửa số nhận PN00060, *Số Bao* 9, lô 2 còn 240 (trả 1 bao nguyên): PN00062, đơn **9 Bao**, còn lại 11, kho 440 Cái,
+   *Thiếu 10 Cái so với 9 Bao × 50*.
+
+Đơn DEMO-QD-BAO để lại PN00062 đang có hiệu lực, các phiếu cũ đã hủy.
+
+Đã thử thêm: bài máy chủ `test_quy_doi_don_vi_dot2_cr810.py` và `test_quy_doi_don_vi_ra_dot1_cr810.py` 48 đạt trên SQLite; vitest phân
+hệ Kho 1.290 đạt. Lượt này không chạy lại MySQL vì bản sửa chỉ thêm một điều kiện lọc loại phiếu và bỏ một phép đổi chữ đã đo ở mục 6.

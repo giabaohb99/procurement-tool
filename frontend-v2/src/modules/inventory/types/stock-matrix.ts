@@ -16,6 +16,8 @@ export interface StockProductRef {
   brand_id?: number | null
   brand_name?: string | null
   unit_name?: string | null
+  /** Dòng có mặt nhờ chuỗi tìm trùng đúng một số seri (plan 261223 bản 0.2). Máy chủ cũ chưa trả: vắng. */
+  matched_serial?: boolean | null
   /** Nhóm hàng (`ItemRole`: bao bì, nguyên liệu, bán thành phẩm, thành phẩm). */
   item_role?: number | null
   group_name?: string | null
@@ -98,6 +100,15 @@ export interface TotalMatrixResult {
 }
 
 /** Mở một dòng của màn 3: số theo kho con và phiếu đang chuyển của mã đó. */
+/**
+ * Seri gộp dải do máy chủ trả (plan 261223 R6): chỉ gộp số liền nhau, tối đa 3 dải đã ghi sẵn dạng *IT004 → IT010*, `more` là số
+ * seri còn lại không nằm trong các dải đó.
+ */
+export interface SerialRanges {
+  ranges: string[]
+  more?: number | null
+}
+
 export interface SubQtyRow {
   site_id?: number | null
   site_name?: string | null
@@ -116,6 +127,9 @@ export interface SubQtyRow {
   last_in_date?: string | null
   last_in_doc_id?: number | null
   last_in_doc_code?: string | null
+  /** Màn chi tiết mã, mã có seri (S3): số seri đang ở dòng ngăn này và dải gọn. Máy chủ cũ chưa trả: vắng. */
+  serial_qty?: number | null
+  serial_ranges?: SerialRanges | null
 }
 
 export interface TransitLine {
@@ -208,6 +222,10 @@ export interface LookupResult<T> {
 export interface StockItemMove {
   id?: number | null
   date: string
+  /** Seri của mã này trên dòng phiếu (S5), đã gộp dải. Mã không seri hay máy chủ cũ: vắng. */
+  serial_ranges?: SerialRanges | null
+  /** Dòng phiếu của dòng sổ: hộp xem đủ seri đọc chi tiết phiếu rồi lấy đúng dòng này. */
+  doc_line_id?: number | null
   doc_id?: number | null
   doc_code: string
   /** Lý do của phiếu; dòng phiếu hủy máy chủ ghi sẵn *Hủy phiếu <số gốc>* (L8). */
@@ -280,6 +298,9 @@ export interface StockItemPeriod {
 }
 
 export interface StockItemKpi {
+  /** S2: số seri đang Trong kho và số seri đã ra, cùng phạm vi kho, công ty, thương hiệu với ô số. Chỉ có khi mã có seri. */
+  serial_in_stock_qty?: number | null
+  serial_left_qty?: number | null
   qty?: Num
   usable_qty?: Num
   defect_qty?: Num
@@ -300,6 +321,10 @@ export interface StockItemKpi {
 export type StockItemParams = {
   site_id?: number
   company_id?: number
+  /** Thương hiệu kho; 0 = hàng chưa có thương hiệu (plan 261223 mục 2). */
+  brand_id?: number
+  /** S5: chỉ các dòng sổ có seri này (bỏ giới hạn kỳ, máy chủ ẩn dòng Tồn đầu kỳ). */
+  serial?: string
   date_from?: string
   date_to?: string
   /** Trang của sổ: 1 là các dòng mới nhất của kỳ, 2 là các dòng ngay trước đó. */
@@ -337,4 +362,6 @@ export interface StockItemDetail {
   can_see_incoming?: boolean
   /** `null` khi thiếu quyền xem giá — khối ĐMH ẩn. */
   purchase_orders?: StockItemPurchaseOrder[] | null
+  /** Mã đã từng có seri trong sổ seri (plan 261223 mục 5): vắng hay `false` thì trang không có chỗ seri nào. */
+  has_serials?: boolean
 }

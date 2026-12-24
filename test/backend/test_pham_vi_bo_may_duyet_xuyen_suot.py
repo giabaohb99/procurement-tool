@@ -1290,6 +1290,14 @@ E2_CUA_GAC_CUA_TUNG_TOOL = {
                              "theo khóa pick_read_entity; chiều to_theirs qua route danh sách cặp mã — duoc-CR-821",
     "product_legal_status": "ctx.can(legal_name) trước; mã qua apply_scope(Product); legal-checks / giấy sắp hết hạn qua route "
                             "(apply_scope(LegalDocument, legal_name)) — duoc-CR-821",
+    "stock_serial_lookup": "ctx.can(stock) trước; sổ seri qua route GET /api/stock/serials + history (apply_scope(StockSerial, stock); "
+                           "phiếu ngoài stock_doc.read chỉ còn số, ngày, loại) — bao-CR-810",
+    "stock_item_detail": "ctx.can(stock) trước; route GET /api/stock/items/{code} (Viewer: phạm vi stock + che tiền stock_value); "
+                         "lô qua stock_matrix.sub_rows cùng Viewer — bao-CR-810",
+    "propose_stock_confirm": "ctx.can(stock_doc read + approve) trước; get_scoped(StockDoc, read) + scope_guard.load_scoped_doc"
+                             "(approve); xem trước qua route preview_stock_doc; ghi qua route confirm_stock_doc — bao-CR-810",
+    "draft_stock_doc": "ctx.can(stock_doc create) trước; kho qua scope_guard.is_warehouse_allowed(create); tạo qua route "
+                       "create_stock_doc (cùng cổng phạm vi của màn) — chỉ Nháp — bao-CR-810",
     "product_search": "danh mục PUBLIC — cổng là ctx.can(product)",
     "supplier_search": "danh mục PUBLIC — cổng là ctx.can(supplier)",
     "product_purchase_history": "ctx.can(product) (+supplier để hiện tên NCC) — bảng lịch sử giá",

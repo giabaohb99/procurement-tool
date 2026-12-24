@@ -6,6 +6,7 @@ Phạm vi: dòng sổ seri theo `stock.read` (pháp nhân của seri; người c
 nằm ngoài `stock_doc.read` của người xem thì chỉ còn số phiếu, ngày, loại: bỏ tên kho, đối tác, người lập (N6).
 """
 from fastapi import HTTPException
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile, user_has_permission
@@ -17,7 +18,7 @@ from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
 from .model import StockDoc, StockDocLine, StockLot, StockSerial, StockSerialLine
-from .serial_service import normalize_serial
+from .serial_service import MAX_SERIAL_LEN, normalize_serial, serial_key
 from .warehouse_tree import load_tree
 
 ENTITY = "stock"
@@ -49,16 +50,19 @@ def _escape_like(text: str) -> str:
 def list_serials(db: Session, user, *, page: int, page_size: int, q: str = "", warehouse_id: int | None = None,
                  brand_id: int | None = None, lot_id: int | None = None, **equal) -> dict:
     """`q`: đúng số hoặc đầu chuỗi (dùng được chỉ mục). `brand_id`, `lot_id` bằng 0 là dòng chưa có thương hiệu, không lô.
-    `warehouse_id` là kho vật lý hay Kho tổng thì gồm mọi kho bên dưới. Seri *Chưa nhập* chỉ hiện khi lọc đúng trạng thái đó."""
+    `warehouse_id` là kho vật lý hay Kho tổng thì gồm mọi kho bên dưới. Seri *Chưa nhập* chỉ hiện khi lọc đúng trạng thái đó.
+    Thương hiệu: seri Trong kho so thương hiệu ở sổ seri; seri đã ra hoặc *Chưa nhập* bị xóa trống chỗ đứng nên so thương hiệu
+    của dòng phiếu gần nhất (lỗi G1, rà giao diện quét seri), seri không có dòng phiếu thì không khớp thương hiệu nào."""
     query = _scoped(db, user)
     q = normalize_serial(q)
     if q:
         query = query.filter(StockSerial.serial_no.like(_escape_like(q) + "%", escape="\\"))
     if warehouse_id is not None:
         query = query.filter(StockSerial.warehouse_id.in_(get_descendant_ids(db, warehouse_id)))
-    for column, value in ((StockSerial.brand_id, brand_id), (StockSerial.lot_id, lot_id)):
-        if value is not None:
-            query = query.filter(column.is_(None) if value == 0 else column == value)
+    if lot_id is not None:
+        query = query.filter(StockSerial.lot_id.is_(None) if lot_id == 0 else StockSerial.lot_id == lot_id)
+    if brand_id is not None:
+        query = query.outerjoin(StockDocLine, StockDocLine.id == StockSerial.last_doc_line_id).filter(_brand_match(brand_id))
     for name, value in equal.items():
         if value is not None:
             query = query.filter(getattr(StockSerial, name) == value)
@@ -67,6 +71,35 @@ def list_serials(db: Session, user, *, page: int, page_size: int, q: str = "", w
     total = query.count()
     rows = (query.order_by(StockSerial.serial_no, StockSerial.id).offset((page - 1) * page_size).limit(page_size).all())
     return {"items": _serialize(db, user, rows), "total": total, "page": page, "page_size": page_size}
+
+
+def _brand_match(brand_id: int):
+    """Điều kiện thương hiệu của `list_serials` (0 là chưa có thương hiệu); cần nối ngoài `StockDocLine` theo `last_doc_line_id`."""
+    here = StockSerial.status == int(StockSerialStatus.IN_STOCK)
+
+    def same(column):
+        return column.is_(None) if brand_id == 0 else column == brand_id
+
+    return or_(and_(here, same(StockSerial.brand_id)),
+               and_(~here, StockDocLine.id.isnot(None), same(StockDocLine.brand_id)))
+
+
+def matched_items(db: Session, user, text: str, profile=None) -> set[tuple[int, int | None]]:
+    """Ô tìm màn Tồn kho, Kho tổng (plan `261223-quet-seri-tim-ton` bản 0.2 mục 2): chuỗi trùng đúng một số seri trong phạm vi
+    `stock.read` thì trả các cặp (mã hàng, thương hiệu) của seri đó, để bảng giữ dòng của mã và thương hiệu ấy. So như sổ seri
+    (`serial_key`: bỏ khoảng trắng hai đầu, không phân biệt hoa thường). Bỏ số *Chưa nhập*. Seri đã ra khỏi kho không còn
+    thương hiệu ở sổ (chỗ đứng xóa trống) nên lấy thương hiệu của dòng phiếu gần nhất. Một câu hỏi sổ seri cho cả lần gọi."""
+    text = normalize_serial(text)
+    if not text or len(text) > MAX_SERIAL_LEN:
+        return set()
+    query = apply_scope(db.query(StockSerial), StockSerial, ENTITY, user, profile or get_perm_profile(db, user))
+    rows = [r for r in query.filter(StockSerial.serial_no.like(_escape_like(text), escape="\\"),
+                                    StockSerial.status != int(StockSerialStatus.NOT_IN)).all()
+            if serial_key(r.serial_no) == serial_key(text)]
+    gone = {r.last_doc_line_id for r in rows if int(r.status) == int(StockSerialStatus.OUT) and r.last_doc_line_id}
+    line_brands = (dict(db.query(StockDocLine.id, StockDocLine.brand_id).filter(StockDocLine.id.in_(gone)).all())
+                   if gone else {})
+    return {(r.product_id, line_brands.get(r.last_doc_line_id) if r.last_doc_line_id in gone else r.brand_id) for r in rows}
 
 
 def _serialize(db: Session, user, rows: list[StockSerial]) -> list[dict]:

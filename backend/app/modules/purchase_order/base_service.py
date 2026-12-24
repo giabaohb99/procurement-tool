@@ -89,7 +89,8 @@ def deliveries_of(db: Session, item_id: int):
 
 def _fold_unit(name) -> str:
     """Tên đơn vị bỏ dấu, bỏ hoa thường: *cai*, *CÁI*, *Cái* là một, như cách MySQL `utf8mb4_unicode_ci` so (biên bản rà đợt 1 N-b)."""
-    text = unicodedata.normalize("NFD", (name or "").strip().casefold().replace("đ", "d"))
+    #  Không đổi *đ* thành *d*: MySQL coi Đôi và Doi là hai (biên bản rà lượt 2 điểm nhỏ 1).
+    text = unicodedata.normalize("NFD", (name or "").strip().casefold())
     return "".join(ch for ch in text if not unicodedata.combining(ch))
 
 

@@ -34,12 +34,14 @@ import {
 } from '../components/stock-matrix-cells'
 import { estimateHeaderWidth } from '../utils/header-width'
 import { centerHeaders } from '../utils/stock-matrix'
+import { LeftSerialNotice } from '../components/left-serial-notice'
 import { StockMatrixFilterBar } from '../components/stock-matrix-filter-bar'
 import { StockBreadcrumb } from '../components/stock-breadcrumb'
 import { ItemRoleBadge } from '../components/item-role-badge'
 import { SubKindBadge } from '../components/sub-kind-badge'
 import { SUB_KIND } from '../config/sub-warehouse-kind-style'
 import { useStockMatrixFilters } from '../hooks/use-stock-matrix-filters'
+import { useOpenSerialMatch } from '../hooks/use-open-serial-match'
 import { useTotalMatrix, useTransitDocs } from '../hooks/use-stock-matrix'
 import type { SiteColumn, TotalMatrixRow, TransitDoc } from '../types/stock-matrix'
 import {
@@ -100,7 +102,9 @@ export function TotalStockPage() {
     page_size: pageSize,
     ...(sortKey ? { sort_by: sortKey, sort_dir: sortDir } : {}),
   }
-  const { data, isLoading, isError } = useTotalMatrix(params)
+  const { data, isLoading, isError, isPlaceholderData } = useTotalMatrix(params)
+  //  Chuỗi tìm là một số seri, còn đúng một dòng: mở chi tiết mã (plan 261223 bản 0.2).
+  useOpenSerialMatch(filters.q, data, isPlaceholderData)
   const transit = useTransitDocs(onlyLate, companyId, siteId)
   //  Máy chủ có thể tắt tiền riêng (dòng gộp nhiều công ty mà người xem không được xem tiền hết, plan 3.2).
   const canSeeValue = canSeeValueByRole && data?.can_see_value !== false
@@ -238,6 +242,10 @@ export function TotalStockPage() {
             </Button>
           )}
         </div>
+        <LeftSerialNotice
+          q={filters.q}
+          empty={!isLoading && !isError && !isPlaceholderData && (data?.items?.length ?? 0) === 0}
+        />
         <DataTable
           fillHeight={full}
           idColumn={false}

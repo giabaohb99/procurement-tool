@@ -115,6 +115,11 @@ export interface ReceivingReceiptLot {
   mfg_date?: string | null
   exp_date?: string | null
   qty: number | null
+  /**
+   * Số theo đơn vị tồn của phần này (rà lượt 2 N2-1): lần nhận theo quy cách hiện và sửa lô theo số này. Máy chủ cũ chưa trả: vắng,
+   * màn suy ra bằng tỷ lệ số vào kho của cả lần (`lotStockQty`).
+   */
+  stock_qty?: number | null
   /** Số seri của phần này (hợp đồng seri mục 2). Máy chủ cũ chưa trả: vắng. */
   serial_nos?: string[]
 }

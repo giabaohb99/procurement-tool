@@ -238,6 +238,22 @@ describe('ReceivingItemCard receipts and delivery log (A1 việc 5, 19/12)', () 
     expect(list).toHaveTextContent('Không lô')
   })
 
+  //  Rà lượt 2 N2-1: lần nhận theo quy cách thì lô hiện số vào kho theo đơn vị tồn, không hiện 4,202 Thùng.
+  it('shows the lots of a pack receipt in the stock unit', async () => {
+    const user = userEvent.setup()
+    const lots = [
+      { line_id: 1, lot_id: 9, lot_no: 'L01', mfg_date: null, exp_date: null, qty: 4.202, stock_qty: 100 },
+      { line_id: 2, lot_id: 10, lot_no: 'L02', mfg_date: null, exp_date: null, qty: 5.798, stock_qty: 138 },
+    ]
+    const packed = receipt({ qty: 10, entry_unit_name: 'Thùng', entry_qty: 10, entry_factor: 24, stock_unit: 'Chai', stock_qty: 238, lots })
+    renderCard(item([delivery({ receipts: [packed] })]))
+    await user.click(screen.getByRole('button', { name: 'Mở lần nhận của lần giao 1' }))
+    const list = screen.getByRole('list', { name: 'Lô của PN00020' })
+    expect(list).toHaveTextContent('100 Chai')
+    expect(list).toHaveTextContent('138 Chai')
+    expect(list).not.toHaveTextContent('4,202')
+  })
+
   //  G4 (rà lô 21/12): ở 1024 bảng lần giao cuộn ngang; phần chi tiết ghim bên trái, rộng bằng khung nhìn thấy, nên lô và hai
   //  nút Sửa số nhận / Hủy lần nhận không bị đẩy ra ngoài tầm nhìn.
   it('pins the delivery details to the visible part of the scrolling table', async () => {

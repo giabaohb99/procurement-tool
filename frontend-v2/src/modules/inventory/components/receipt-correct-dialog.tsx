@@ -18,10 +18,11 @@ import { formatQuantity } from '@/shared/utils/format-money'
 import { RECEIVING_REASON_MAX } from '../config/receiving-options'
 import { useReceivingMutations } from '../hooks/use-receiving'
 import type { ReceivingItem, ReceivingReceipt, ReceivingReceiptLot } from '../types/receiving'
-import { isMultiLotReceipt, lotPartLabel } from '../utils/receipt-lots'
+import { isMultiLotReceipt, lotPartLabel, lotStockQty } from '../utils/receipt-lots'
 import {
   buildPackPayload,
   emptyPackEntry,
+  overrideNote,
   packErrors,
   poQtyOfPack,
   sameUnit,
@@ -65,7 +66,7 @@ export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit, item }
   const oldQty = receipt.qty ?? 0
   const [qty, setQty] = useState(oldQty)
   const multi = isMultiLotReceipt(receipt)
-  //  N5 (quy đổi đợt 2): lần nhận một lô sửa được số kiện, quy cách, số vào kho. Nhiều lô vẫn sửa số từng lô như cũ.
+  //  N5 (quy đổi đợt 2): lần nhận một lô sửa được số kiện, quy cách, số vào kho. Nhiều lô sửa số từng lô (xem `lotPackMode`).
   const plan = item?.deliveries.find((d) => d.receipts.some((r) => r.doc_id === receipt.doc_id))?.unit_plan ?? item?.unit_plan
   const stockUnit = (receipt.stock_unit || plan?.stock_unit || '').trim()
   const oldPack = packEntryOfReceipt(receipt)
@@ -77,11 +78,12 @@ export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit, item }
   const packOn = packAllowed && pack !== null
   const packData = usePackEntry(item?.product_id, pack ?? emptyPackEntry(null), packOn)
   const poQty = packOn ? poQtyOfPack(packData.entry, packData.resolved.stockQty, unit, stockUnit) : qty
-  //  Lần nhận nhiều lô theo quy cách mà đơn tính theo đơn vị tồn (đơn Chai, đếm 10 Thùng): không gửi `entry_unit_id` thì máy ghi
-  //  lại kiểu nhập thẳng, mất quy cách. Gửi lại đơn vị đếm, số kiện, quy cách cũ kèm số từng lô (cùng đơn vị tồn) để giữ (hợp đồng
-  //  mục 3). Đơn theo đơn vị đếm (đơn Thùng) thì máy tự giữ, số từng lô theo Thùng như cũ.
-  const keepLotPack = multi && oldPack !== null && Boolean(item?.product_id) && Boolean(stockUnit) && sameUnit(unit, stockUnit)
-  const lotPack = usePackEntry(item?.product_id, oldPack ?? emptyPackEntry(null), keepLotPack)
+  //  N2-1 (rà lượt 2): lần nhận nhiều lô theo quy cách LUÔN sửa theo đơn vị tồn, kể cả đơn đặt theo Thùng, Bao. Ô từng lô theo
+  //  Cái (đếm được, không phải 5,984 Bao), thêm ô số kiện sửa được (trả lại 1 bao nguyên). Gửi đơn vị đếm, số kiện, quy cách cũ,
+  //  số vào kho bằng tổng các lô và số từng lô theo đơn vị tồn (hợp đồng mục 3): đơn ghi số kiện nguyên, kho ghi số đếm được.
+  const lotPackMode = multi && oldPack !== null && Boolean(item?.product_id) && Boolean(stockUnit)
+  const lotPack = usePackEntry(item?.product_id, oldPack ?? emptyPackEntry(null), lotPackMode)
+  const [lotPackQty, setLotPackQty] = useState(oldPack?.packQty ?? 0)
   const packUnchanged =
     packOn &&
     oldPack !== null &&
@@ -91,11 +93,23 @@ export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit, item }
     packData.resolved.factor === oldPack.factor &&
     packData.resolved.stockQty === (receipt.stock_qty ?? packData.resolved.stockQty)
   const parts: ReceivingReceiptLot[] = multi ? receipt.lots ?? [] : []
+  const oldPartQty = (part: ReceivingReceiptLot) => (lotPackMode ? lotStockQty(receipt, part) : null) ?? part.qty ?? 0
   const [partQty, setPartQty] = useState<Record<number, number>>(() =>
-    Object.fromEntries(parts.map((part) => [part.line_id, part.qty ?? 0])),
+    Object.fromEntries(parts.map((part) => [part.line_id, oldPartQty(part)])),
   )
-  const changed = parts.filter((part) => partQty[part.line_id] !== (part.qty ?? 0))
+  const changed = parts.filter((part) => partQty[part.line_id] !== oldPartQty(part))
   const newTotal = parts.reduce((sum, part) => sum + (partQty[part.line_id] ?? 0), 0)
+  const lotUnit = lotPackMode ? stockUnit : unit
+  const lotFactor = oldPack?.factor ?? null
+  const lotNote =
+    lotPackMode && oldPack && lotFactor
+      ? overrideNote(
+          { factor: lotFactor, computed: Math.round(lotPackQty * lotFactor * 1000) / 1000, stockQty: newTotal, overridden: true },
+          lotPackQty,
+          oldPack.unitName,
+          stockUnit,
+        )
+      : ''
   const singleLot = !multi && receipt.lots?.[0]?.lot_no ? receipt.lots[0] : null
   const [reason, setReason] = useState('')
   const [showErrors, setShowErrors] = useState(false)
@@ -104,9 +118,11 @@ export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit, item }
   const errors: string[] = []
   if (multi) {
     if (parts.some((part) => !((partQty[part.line_id] ?? 0) >= 0))) errors.push('Số của lô không được âm')
-    else if (!changed.length) errors.push('Số mới bằng số đang ghi')
+    else if (lotPackMode && !(lotPackQty > 0)) errors.push(`Số ${oldPack?.unitName ?? 'kiện'} phải lớn hơn 0`)
+    else if (!changed.length && (!lotPackMode || lotPackQty === oldPack?.packQty)) errors.push('Số mới bằng số đang ghi')
     else if (!(newTotal > 0)) errors.push('Tổng số mới phải lớn hơn 0; muốn bỏ cả lần nhận thì bấm Hủy lần nhận')
-    else if (keepLotPack && lotPack.entry.unitId === null && !lotPack.isError) errors.push('Đang tải quy cách của lần nhận, thử lại')
+    else if (lotPackMode && lotPack.entry.unitId === null)
+      errors.push(lotPack.isError ? 'Không tải được quy cách của lần nhận, tải lại trang' : 'Đang tải quy cách của lần nhận, thử lại')
   } else if (packOn) {
     errors.push(...packErrors(packData.entry, packData.resolved))
     if (packUnchanged) errors.push('Số mới bằng số đang ghi')
@@ -128,8 +144,8 @@ export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit, item }
               docId: receipt.doc_id,
               lots: changed.map((part) => ({ line_id: part.line_id, qty: partQty[part.line_id] ?? 0 })),
               reason: reason.trim(),
-              ...(keepLotPack && oldPack && lotPack.entry.unitId
-                ? { entry_unit_id: lotPack.entry.unitId, entry_qty: oldPack.packQty, entry_factor: oldPack.factor, stock_qty: newTotal }
+              ...(lotPackMode && lotPack.entry.unitId
+                ? { entry_unit_id: lotPack.entry.unitId, entry_qty: lotPackQty, entry_factor: lotFactor, stock_qty: newTotal }
                 : {}),
             }
           : packOn
@@ -163,13 +179,22 @@ export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit, item }
         <div className="grid gap-4">
           {multi ? (
             <div className="space-y-2">
-              <div className="text-sm font-medium">Số mới từng lô ({unit || 'đơn vị ĐMH'})</div>
+              {lotPackMode && oldPack && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Label htmlFor="receipt-correct-pack-qty">Số {oldPack.unitName}</Label>
+                  <NumberInput id="receipt-correct-pack-qty" className="h-8 w-32" value={lotPackQty} onChange={setLotPackQty} />
+                  <span className="text-xs text-muted-foreground">
+                    {lotFactor ? `Quy cách 1 ${oldPack.unitName} = ${formatQuantity(lotFactor)} ${stockUnit}` : 'Không có quy cách'}
+                  </span>
+                </div>
+              )}
+              <div className="text-sm font-medium">Số mới từng lô ({lotUnit || 'đơn vị ĐMH'})</div>
               <ul className="divide-y rounded-md border">
                 {parts.map((part) => (
                   <li key={part.line_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
                     <Label htmlFor={`receipt-correct-lot-${part.line_id}`} className="min-w-0 flex-1 font-normal">
                       {lotPartLabel(part)}
-                      <span className="ml-2 text-xs text-muted-foreground">đang ghi {formatQuantity(part.qty ?? 0)}</span>
+                      <span className="ml-2 text-xs text-muted-foreground">đang ghi {formatQuantity(oldPartQty(part))}</span>
                     </Label>
                     <NumberInput
                       id={`receipt-correct-lot-${part.line_id}`}
@@ -181,11 +206,11 @@ export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit, item }
                 ))}
               </ul>
               <p className="text-xs text-muted-foreground">
-                Ghi 0 là bỏ lô đó. Tổng mới {formatQuantity(newTotal)} {unit}.
-                {oldPack
-                  ? ` Giữ quy cách ${formatQuantity(oldPack.packQty)} ${oldPack.unitName}${oldPack.factor ? ` × ${formatQuantity(oldPack.factor)}` : ''}.`
-                  : ''}
+                {lotPackMode
+                  ? `Ghi 0 là bỏ lô đó. Tổng vào kho mới ${formatQuantity(newTotal)} ${stockUnit}.`
+                  : `Ghi 0 là bỏ lô đó. Tổng mới ${formatQuantity(newTotal)} ${unit}.`}
               </p>
+              {lotNote && <p className="text-xs text-warning">{lotNote}</p>}
             </div>
           ) : packOn ? (
             <div className="space-y-1.5">

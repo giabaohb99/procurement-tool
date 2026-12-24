@@ -178,6 +178,7 @@ TOOL_SUB: dict[str, Sub] = {
     #  duoc-CR-821: phần Sản phẩm — định mức, mã nhà cung cấp, pháp lý: cùng nhãn "Sản phẩm, giá mua" (không thêm Sub mới).
     "product_bom_card": Sub.LOOKUP_PRODUCT, "product_bom_explode": Sub.LOOKUP_PRODUCT,
     "supplier_item_resolve": Sub.LOOKUP_PRODUCT, "product_legal_status": Sub.LOOKUP_PRODUCT,
+    "stock_serial_lookup": Sub.LOOKUP_OTHER, "stock_item_detail": Sub.LOOKUP_OTHER,   # bao-CR-810: tra Kho như office_read
     "customs_price_stats": Sub.LOOKUP_CUSTOMS, "customs_buy_timing": Sub.LOOKUP_CUSTOMS,
     "customs_market": Sub.LOOKUP_CUSTOMS, "customs_legal_check": Sub.LOOKUP_CUSTOMS,
     "document_read": Sub.LOOKUP_DOCUMENT, "document_search": Sub.LOOKUP_DOCUMENT, "my_documents": Sub.LOOKUP_DOCUMENT,
@@ -206,6 +207,8 @@ TOOL_SUB: dict[str, Sub] = {
     "office_read": Sub.LOOKUP_OTHER,   # kh-AI2-3
     "draft_vehicle_booking": Sub.WRITE_OTHER, "draft_seal_request": Sub.WRITE_OTHER,   # kh-AI2-6
     "propose_approval": Sub.WRITE_OTHER,   # kh-AI2-7
+    "propose_stock_confirm": Sub.WRITE_OTHER,   # bao-CR-810: xác nhận phiếu kho Nháp
+    "draft_stock_doc": Sub.WRITE_OTHER,         # bao-CR-810: lập phiếu kho Nháp
     "po_open_lines": Sub.LOOKUP_PURCHASE, "draft_po_receipt": Sub.WRITE_OTHER,   # bao-CR-740
     "draft_supplier_quote": Sub.WRITE_OTHER,   # ai-CR-238: nhập báo giá NCC vào phiếu khảo sát
     "manage_briefs": Sub.WRITE_BRIEF,

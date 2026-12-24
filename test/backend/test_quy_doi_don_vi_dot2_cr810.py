@@ -438,8 +438,9 @@ def test_n5_sua_so_nhan_nhieu_lo_theo_quy_cach_don_theo_don_vi_ton(env, client_a
     assert bad.status_code == 400 and "không khớp tổng các lô" in bad.json()["error"]["message"]
 
 
-def test_n5_sua_so_nhan_nhieu_lo_don_thung_giu_ty_le(env, client_as):  # noqa: F811
-    """Đơn Thùng, hai lô 100 và 138 Cái của 10 Thùng: hộp không gửi entry_unit_id, lots[].qty theo đơn vị ĐMH (Thùng)."""
+def test_n2_1_sua_so_nhan_nhieu_lo_don_thung_hop_ban_cu_bi_chan(env, client_as):  # noqa: F811
+    """Biên bản rà lượt 2 N2-1: đơn Thùng, hai lô 100 và 138 Cái của 10 Thùng. Hộp bản cũ không gửi entry_unit_id, gõ số Thùng từng lô
+    (4,798) thì đơn và kho ra số lẻ: chặn, báo tải lại trang; phiếu cũ còn nguyên."""
     po, item, (d1,) = _po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
     client = client_as(keeper_env(env))
     doc_id = _receive(client, po, item, d1, 10, **_boxes(env, 238), lots=[{"lot_no": "L1", "qty": "100"},
@@ -447,9 +448,38 @@ def test_n5_sua_so_nhan_nhieu_lo_don_thung_giu_ty_le(env, client_as):  # noqa: F
     first, second = _lines(env, doc_id)
     res = client.post(f"/api/goods-receipt/receipts/{doc_id}/correct",
                       json={"reason": "đếm lại", "lots": [{"line_id": second.id, "qty": "4.798"}]})
+    assert res.status_code == 400 and "tải lại trang" in res.json()["error"]["message"]
+    assert received(env, d1) == 10 and _total(env) == 238
+
+
+def test_n2_1_sua_so_nhan_nhieu_lo_don_thung_theo_don_vi_ton(env, client_as):  # noqa: F811
+    """Hộp mới: lô theo Cái, ô số Thùng sửa được. Đếm lại lô 2 còn 130 Cái, trả 1 thùng: đơn 9 Thùng nguyên, kho 230 Cái."""
+    po, item, (d1,) = _po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
+    client = client_as(keeper_env(env))
+    doc_id = _receive(client, po, item, d1, 10, **_boxes(env, 238), lots=[{"lot_no": "L1", "qty": "100"},
+                                                                         {"lot_no": "L2", "qty": "138"}]).json()["data"]["doc_id"]
+    first, second = _lines(env, doc_id)
+    res = client.post(f"/api/goods-receipt/receipts/{doc_id}/correct",
+                      json={"reason": "đếm lại", **_boxes(env, 230, entry=9),
+                            "lots": [{"line_id": first.id, "qty": "100"}, {"line_id": second.id, "qty": "130"}]})
     assert res.status_code == 200, res.text
-    assert received(env, d1) == 9
-    assert _total(env) == D("100") + (D("4.798") * D("138") / D("5.798")).quantize(D("0.001"))
+    assert received(env, d1) == 9 and _total(env) == 230
+    assert [_q(ln.entry_qty) for ln in _lines(env, res.json()["data"]["doc_id"])] == [D("3.913"), D("5.087")]
+    (row,) = [r for r in _detail(client, po)["deliveries"][0]["receipts"] if r["status"] == 2]
+    assert [(lot["qty"], lot["stock_qty"]) for lot in row["lots"]] == [(3.913, 100.0), (5.087, 130.0)]   # lô theo đơn vị tồn
+
+
+def test_n2_1_sua_so_thung_khong_doi_lo_gui_lots_rong(env, client_as):  # noqa: F811
+    """Hộp của Agent 2 (f171688e1): chỉ đổi số kiện, không đổi lô thì gửi lots rỗng kèm bộ quy cách; lô giữ số cũ."""
+    po, item, (d1,) = _po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
+    client = client_as(keeper_env(env))
+    doc_id = _receive(client, po, item, d1, 10, **_boxes(env, 238), lots=[{"lot_no": "L1", "qty": "100"},
+                                                                         {"lot_no": "L2", "qty": "138"}]).json()["data"]["doc_id"]
+    res = client.post(f"/api/goods-receipt/receipts/{doc_id}/correct",
+                      json={"reason": "đếm lại thùng", **_boxes(env, 238, entry=11), "lots": []})
+    assert res.status_code == 200, res.text
+    assert received(env, d1) == 11 and _total(env) == 238
+    assert [_q(ln.qty) for ln in _lines(env, res.json()["data"]["doc_id"])] == [100, 138]
 
 
 def _total(env):

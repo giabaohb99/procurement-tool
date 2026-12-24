@@ -1,5 +1,5 @@
 import type { AxiosError } from 'axios'
-import { Fragment, useMemo, type ReactNode } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { extractErrorMessage } from '@/core/api'
@@ -8,11 +8,13 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useSetUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { PageContainer } from '@/shared/ui/page-container'
+import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { cn } from '@/shared/utils/cn'
@@ -21,6 +23,12 @@ import { SiteFilterSelect } from '../components/site-filter-select'
 import { StockBreadcrumb } from '../components/stock-breadcrumb'
 import { StockDocCreateMenu } from '../components/stock-doc-create-menu'
 import { StockItemFlowCard } from '../components/stock-item-flow-card'
+import {
+  MoveSerialsDialog,
+  SerialChip,
+  SerialRangesView,
+  StockItemSerialsCard,
+} from '../components/stock-item-serial-parts'
 import { StockKpiTiles, type StockKpiTile } from '../components/stock-kpi-tiles'
 import {
   BAD_CELL_CLASS,
@@ -33,7 +41,7 @@ import {
 } from '../components/stock-matrix-cells'
 import { SubKindBadge } from '../components/sub-kind-badge'
 import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
-import { useStockCompanies, useStockWarehouses } from '../hooks/use-stock-catalog'
+import { useProductBrands, useStockCompanies, useStockWarehouses } from '../hooks/use-stock-catalog'
 import { useStockItem } from '../hooks/use-stock-matrix'
 import type {
   DocRef,
@@ -45,7 +53,9 @@ import type {
   SubQtyRow,
   TransitLine,
 } from '../types/stock-matrix'
+import { serialRangesText } from '../utils/serial-ranges'
 import { sitesFromColumns } from '../utils/site-filter'
+import { NO_BRAND_LABEL } from '../utils/stock-brand'
 import { ALL, moneyText, qtyText, toNum, unconvertedText } from '../utils/stock-matrix'
 import { StockScopeNotice } from '../components/stock-scope-notice'
 
@@ -69,12 +79,22 @@ type MoveLine =
  *
  * Ô *Đang xem tại* chọn một kho vật lý hoặc Kho tổng (giữ ở `site_id` trên đường dẫn); ô *Công ty* lọc theo công ty của dòng
  * tồn (plan 3.2). Khối *Tiền trong kỳ* và khối ĐMH máy chủ trả `null` khi người xem thiếu quyền tiền thì ẩn.
+ *
+ * Ô *Thương hiệu* (`brand_id`, 0 là *Chưa có thương hiệu*) lọc mọi khối trừ ĐMH; màn Tồn kho, Kho tổng mở sẵn thương hiệu
+ * và `serial` khi tìm đúng một số seri (plan `doc/erp/kho/plans/261223-quet-seri-tim-ton/plan.md` mục 2, 4, 5).
+ *
+ * Mã có seri (`has_serials`): ô seri đầu trang (S1), ô số *Có seri trong kho* (S2), cột *Có seri* ở bảng Số lượng (S3), khối
+ * *Số seri của mã này* (S4), cột và ô lọc *Số seri* ở bảng Phiếu kho (S5). Ô seri đầu trang và ô lọc của bảng Phiếu kho cùng
+ * một tham số `serial`: gõ ở ô lọc là đổi seri đang xem. Mã không seri thì trang như cũ.
  */
 export function StockItemPage() {
   const { productCode = '' } = useParams()
   const { can } = usePermission()
   const [scope, setScope] = useUrlParamState('site_id', TOTAL_SCOPE)
   const [companyId, setCompanyId] = useUrlParamState('company_id', ALL)
+  const [brandId, setBrandId] = useUrlParamState('brand_id', ALL)
+  const { value: serialInput, setValue: setSerialInput, debouncedValue: serialValue } = useUrlSearchParam('serial')
+  const serial = serialValue.trim()
   const [dateFrom] = useUrlParamState('date_from', '')
   const [dateTo] = useUrlParamState('date_to', '')
   const setUrlParams = useSetUrlParams()
@@ -82,13 +102,22 @@ export function StockItemPage() {
   const setPeriod = (from: string, to: string) =>
     setUrlParams({ date_from: from || null, date_to: to || null })
   const { data: companies } = useStockCompanies({ enabled: can('company', 'read') })
+  const { data: brands } = useProductBrands({ enabled: can('product', 'read') })
 
   const siteId = /^\d+$/.test(scope) && Number(scope) > 0 ? Number(scope) : undefined
+  //  0 là hàng chưa có thương hiệu, vẫn gửi; chữ lạ trên đường dẫn thì coi như mọi thương hiệu.
+  const brandFilter = /^\d+$/.test(brandId) ? Number(brandId) : undefined
+  //  Thương hiệu đang chọn mà không có trong danh mục (đã ẩn) vẫn phải hiện tên trên ô.
+  const brandOptions = brands?.items ?? []
+  const brandUnlisted =
+    brandFilter !== undefined && brandFilter > 0 && !brandOptions.some((b) => b.id === brandFilter)
   const params = {
     ...(siteId ? { site_id: siteId } : {}),
     ...(/^\d+$/.test(companyId) ? { company_id: Number(companyId) } : {}),
+    ...(brandFilter !== undefined ? { brand_id: brandFilter } : {}),
     ...(dateFrom ? { date_from: dateFrom } : {}),
     ...(dateTo ? { date_to: dateTo } : {}),
+    ...(serial ? { serial } : {}),
   }
   //  Trang sổ: 1 là 50 dòng mới nhất; đổi kho, công ty, kỳ thì về trang 1.
   const [movesPage, setMovesPage] = usePageResetOnFilterChange([productCode, params])
@@ -104,6 +133,7 @@ export function StockItemPage() {
   const canSeeValue = can('stock_value', 'read') && data?.can_see_value !== false
   const atSite = Boolean(data?.site ?? siteId)
   const scopeName = data?.site?.name ?? (siteId ? '' : 'Kho tổng')
+  const hasSerials = data?.has_serials === true
 
   const selectClass = 'h-9 w-full text-xs md:w-auto md:min-w-48'
 
@@ -165,6 +195,22 @@ export function StockItemPage() {
               </SelectContent>
             </Select>
           )}
+          <Select value={brandFilter !== undefined ? String(brandFilter) : ALL} onValueChange={setBrandId}>
+            <SelectTrigger className={selectClass} aria-label="Thương hiệu">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>Mọi thương hiệu</SelectItem>
+              <SelectItem value="0">{NO_BRAND_LABEL}</SelectItem>
+              {brandUnlisted && <SelectItem value={String(brandFilter)}>{`Thương hiệu ${brandFilter}`}</SelectItem>}
+              {brandOptions.map((b) => (
+                <SelectItem key={b.id} value={String(b.id)}>
+                  {b.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {serial && <SerialChip serial={serial} onClear={() => setSerialInput('')} />}
           {/* Không lập phiếu vào Kho tổng: nút chỉ có khi đang xem tại một kho vật lý (tài liệu 05 mục 4.5). */}
           {atSite && can('stock_doc', 'create') && <StockDocCreateMenu label="Lập phiếu" />}
         </div>
@@ -184,7 +230,7 @@ export function StockItemPage() {
         <>
           <div className="mt-3 space-y-3">
             <StockScopeNotice message={data?.scope_message} />
-            <StockKpiTiles tiles={buildTiles(data, atSite, canSeeValue)} loading={isLoading} />
+            <StockKpiTiles tiles={buildTiles(data, atSite, canSeeValue, hasSerials)} loading={isLoading} />
           </div>
 
           <StockItemFlowCard
@@ -192,6 +238,7 @@ export function StockItemPage() {
             productId={data?.product.id}
             siteId={siteId}
             companyId={/^\d+$/.test(companyId) ? Number(companyId) : undefined}
+            brandId={brandFilter}
           />
 
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
@@ -202,13 +249,28 @@ export function StockItemPage() {
               {isLoading ? (
                 <Skeleton className="mt-2 h-32 w-full" />
               ) : atSite ? (
-                <SiteSubsTable data={data} canSeeValue={canSeeValue} />
+                <SiteSubsTable data={data} canSeeValue={canSeeValue} showSerial={hasSerials} />
               ) : (
-                <TotalSubsTable data={data} canSeeValue={canSeeValue} productCode={productCode} />
+                <TotalSubsTable
+                  data={data}
+                  canSeeValue={canSeeValue}
+                  productCode={productCode}
+                  showSerial={hasSerials}
+                />
               )}
             </Card>
             {data?.period && canSeeValue && <PeriodCard period={data.period} atSite={atSite} />}
           </div>
+
+          {hasSerials && data?.product.id && (
+            <StockItemSerialsCard
+              productId={data.product.id}
+              siteId={siteId}
+              companyId={/^\d+$/.test(companyId) ? Number(companyId) : undefined}
+              brandId={brandFilter}
+              serial={serial}
+            />
+          )}
 
           <MovesCard
             data={data}
@@ -221,6 +283,10 @@ export function StockItemPage() {
             onDateChange={setPeriod}
             page={movesPage}
             onPageChange={setMovesPage}
+            showSerial={hasSerials}
+            serialInput={serialInput}
+            onSerialInputChange={setSerialInput}
+            serialFilter={serial}
           />
 
           {/* Khối ĐMH cần quyền xem ĐMH và yêu cầu thanh toán (plan G5); máy chủ cũng trả `null` khi thiếu. */}
@@ -313,6 +379,7 @@ function buildTiles(
   data: StockItemDetail | undefined,
   atSite: boolean,
   canSeeValue: boolean,
+  hasSerials = false,
 ): StockKpiTile[] {
   const kpi = data?.kpi
   const parts = [
@@ -355,6 +422,8 @@ function buildTiles(
           }
         : { id: 'short', value: 'Đủ', label: `Mức tối thiểu ${min}${common}` }
       : { id: 'short', value: '-', label: 'Chưa đặt mức tối thiểu' },
+    //  S2: số seri đang Trong kho trên tồn đang xem. Dòng *đã ra* chỉ ở Kho tổng: seri đã ra không còn kho (R5).
+    ...(hasSerials ? [serialTile(kpi, atSite)] : []),
     //  Thiếu quyền ĐMH: máy chủ trả null, ghi — kèm gợi ý, không ghi 0.
     data?.can_see_incoming === false
       ? { id: 'incoming', value: '—', label: `ĐMH đang về (${NO_INCOMING_HINT})` }
@@ -364,6 +433,29 @@ function buildTiles(
           label: `ĐMH đang về${atSite ? ' kho này' : ''}${unconverted ? `, và ${unconverted} chưa quy đổi` : ''}`,
         },
   ]
+}
+
+function serialTile(kpi: StockItemDetail['kpi'], atSite: boolean): StockKpiTile {
+  const inStock = qtyText(kpi?.serial_in_stock_qty) || '0'
+  const left = toNum(kpi?.serial_left_qty) ?? 0
+  return {
+    id: 'serial',
+    value: `${inStock} / ${qtyText(kpi?.qty) || '0'}`,
+    label: 'Có seri trong kho',
+    ...(!atSite && left > 0 ? { hint: `${qtyText(left)} đã ra` } : {}),
+  }
+}
+
+/** S3: số seri đang ở dòng ngăn, kèm dải gọn; 0 thì ghi *chưa ghi* (hàng vào bằng phiếu không gõ seri). */
+function SerialQtyCell({ row }: { row: SubQtyRow }) {
+  const count = toNum(row.serial_qty) ?? 0
+  if (count === 0) return <span className="whitespace-nowrap text-muted-foreground">0 (chưa ghi)</span>
+  return (
+    <span>
+      <span className="tabular-nums">{qtyText(count)}</span>
+      <SerialRangesView value={row.serial_ranges} className="block font-mono text-[11px] text-muted-foreground" />
+    </span>
+  )
 }
 
 function KindCell({ row }: { row: SubQtyRow }) {
@@ -422,9 +514,11 @@ function MiniTable({ head, children }: { head: ReactNode; children: ReactNode })
 function SiteSubsTable({
   data,
   canSeeValue,
+  showSerial = false,
 }: {
   data: StockItemDetail | undefined
   canSeeValue: boolean
+  showSerial?: boolean
 }) {
   const subs = data?.subs ?? []
   const transit = data?.transit ?? []
@@ -439,6 +533,7 @@ function SiteSubsTable({
             <th>Loại</th>
             <th>Công ty</th>
             <th className="!text-right">Số lượng</th>
+            {showSerial && <th>Có seri</th>}
             {canSeeValue && <th className="!text-right">Giá trị</th>}
             <th>Vào gần nhất</th>
           </tr>
@@ -458,6 +553,11 @@ function SiteSubsTable({
               <td className="text-right">
                 <QtyCell value={row.qty} className={cn(has && 'font-semibold', qtyClass(row))} />
               </td>
+              {showSerial && (
+                <td>
+                  <SerialQtyCell row={row} />
+                </td>
+              )}
               {canSeeValue && (
                 <td className="text-right">
                   <MoneyCell
@@ -479,6 +579,7 @@ function SiteSubsTable({
           <td className="text-right">
             <QtyCell value={data?.kpi?.qty} className={TOTAL_CELL_CLASS} />
           </td>
+          {showSerial && <td />}
           {canSeeValue && (
             <td className="text-right font-bold">
               <MoneyCell value={data?.kpi?.value} />
@@ -558,10 +659,12 @@ function TotalSubsTable({
   data,
   canSeeValue,
   productCode,
+  showSerial = false,
 }: {
   data: StockItemDetail | undefined
   canSeeValue: boolean
   productCode: string
+  showSerial?: boolean
 }) {
   const subs = (data?.subs ?? []).filter((row) => qtyText(row.qty))
   const transit = data?.transit ?? []
@@ -579,6 +682,7 @@ function TotalSubsTable({
             <th>Loại</th>
             <th>Công ty</th>
             <th className="!text-right">Số lượng</th>
+            {showSerial && <th>Có seri</th>}
             {canSeeValue && <th className="!text-right">Giá trị</th>}
           </tr>
         }
@@ -612,6 +716,11 @@ function TotalSubsTable({
                 <td className="text-right">
                   <QtyCell value={row.qty} className={qtyClass(row)} />
                 </td>
+                {showSerial && (
+                  <td>
+                    <SerialQtyCell row={row} />
+                  </td>
+                )}
                 {canSeeValue && (
                   <td className="text-right">
                     <MoneyCell
@@ -635,6 +744,7 @@ function TotalSubsTable({
                     <td />
                     <td />
                     <td className="text-right">({qtyText(t.qty) || '0'})</td>
+                    {showSerial && <td />}
                     {canSeeValue && <td />}
                   </tr>
                 ))}
@@ -655,6 +765,7 @@ function TotalSubsTable({
               <td className="text-right">
                 <QtyCell value={t.qty} />
               </td>
+              {showSerial && <td />}
               {canSeeValue && <td />}
             </tr>
           ))}
@@ -665,6 +776,7 @@ function TotalSubsTable({
           <td className="text-right">
             <QtyCell value={data?.kpi?.qty} className={TOTAL_CELL_CLASS} />
           </td>
+          {showSerial && <td />}
           {canSeeValue && (
             <td className="text-right font-bold">
               <MoneyCell value={data?.kpi?.value} />
@@ -773,6 +885,10 @@ function MovesCard({
   onDateChange,
   page,
   onPageChange,
+  showSerial = false,
+  serialInput = '',
+  onSerialInputChange,
+  serialFilter = '',
 }: {
   data: StockItemDetail | undefined
   isLoading: boolean
@@ -784,6 +900,12 @@ function MovesCard({
   onDateChange: (from: string, to: string) => void
   page: number
   onPageChange: (page: number) => void
+  /** Mã có seri: cột *Số seri* và ô lọc seri (S5). */
+  showSerial?: boolean
+  /** Chữ đang gõ ở ô lọc seri (chưa hoãn) và seri đã gửi máy chủ; cùng tham số `serial` với ô seri đầu trang. */
+  serialInput?: string
+  onSerialInputChange?: (value: string) => void
+  serialFilter?: string
 }) {
   const shown = data?.moves?.length ?? 0
   const total = data?.moves_total ?? shown
@@ -796,7 +918,8 @@ function MovesCard({
     //  Máy chủ cũ chưa trả `moves_opening_*` thì chỉ trang chạm đầu kỳ mới biết số dư (tồn đầu kỳ của `period`).
     const qty = data?.moves_opening_qty ?? (atPeriodStart ? period?.opening_qty : undefined)
     const value = data?.moves_opening_value ?? (atPeriodStart ? period?.opening_value : undefined)
-    if (toNum(qty) !== null) {
+    //  Lọc một seri: máy chủ bỏ giới hạn kỳ và ẩn dòng Tồn đầu kỳ (R7), giao diện cũng không tự dựng dòng đó.
+    if (!serialFilter && toNum(qty) !== null) {
       out.push({
         kind: 'opening',
         label: atPeriodStart ? 'Tồn đầu kỳ' : 'Tồn trước các dòng này',
@@ -807,9 +930,17 @@ function MovesCard({
     }
     ;(data?.moves ?? []).forEach((move, index) => out.push({ kind: 'move', move, index }))
     return out
-  }, [data, atPeriodStart])
+  }, [data, atPeriodStart, serialFilter])
 
-  const columns = useMemo(() => buildMoveColumns(canSeeValue), [canSeeValue])
+  const { can } = usePermission()
+  const [serialsOf, setSerialsOf] = useState<StockItemMove | null>(null)
+  //  Xem đủ seri một dòng phiếu cần đọc chi tiết phiếu (`stock_doc.read`).
+  const canOpenSerials = can('stock_doc', 'read')
+  const columns = useMemo(
+    () => buildMoveColumns(canSeeValue, showSerial, canOpenSerials ? setSerialsOf : undefined),
+    [canSeeValue, showSerial, canOpenSerials],
+  )
+  const emptyText = serialFilter ? `Không có phiếu nào có seri ${serialFilter}.` : 'Không có phiếu nào trong kỳ này.'
 
   return (
     <Card className="mt-3 flex flex-col gap-2 p-4">
@@ -824,10 +955,13 @@ function MovesCard({
         }
         rowClassName={(line) => (line.kind === 'opening' ? 'bg-muted/50 font-semibold' : undefined)}
         isLoading={isLoading}
-        emptyMessage="Không có phiếu nào trong kỳ này."
+        emptyMessage={emptyText}
         storageKey="inventory.stock-item.moves"
-        filtersActive={Boolean(dateFrom || dateTo)}
-        onResetFilters={() => onDateChange('', '')}
+        filtersActive={Boolean(dateFrom || dateTo || serialFilter)}
+        onResetFilters={() => {
+          onDateChange('', '')
+          onSerialInputChange?.('')
+        }}
         toolbar={
           <>
             <b className="text-sm">
@@ -839,6 +973,16 @@ function MovesCard({
               onChange={onDateChange}
               placeholder="Trong kỳ..."
             />
+            {showSerial && onSerialInputChange && (
+              <SearchField
+                value={serialInput}
+                onChange={onSerialInputChange}
+                placeholder="Lọc theo số seri…"
+                placeholderShort="Số seri…"
+                aria-label="Lọc phiếu theo số seri"
+                className="md:max-w-56"
+              />
+            )}
             {pages > 1 && (
               <span className="text-xs text-muted-foreground">
                 {page === 1 ? `${shown} dòng mới nhất` : `Trang ${page} / ${pages}`} trong {total} dòng của kỳ
@@ -863,7 +1007,15 @@ function MovesCard({
       )}
       {/* Dòng *Tồn đầu kỳ* luôn có nên bảng không bao giờ rỗng: báo riêng khi kỳ không có phiếu (tài liệu 05 mục 4.5). */}
       {!isLoading && data && shown === 0 && lines.length > 0 && (
-        <p className="text-sm text-muted-foreground">Không có phiếu nào trong kỳ này.</p>
+        <p className="text-sm text-muted-foreground">{emptyText}</p>
+      )}
+      {serialsOf?.doc_id && serialsOf.doc_line_id && (
+        <MoveSerialsDialog
+          docId={serialsOf.doc_id}
+          docLineId={serialsOf.doc_line_id}
+          docCode={serialsOf.doc_code}
+          onClose={() => setSerialsOf(null)}
+        />
       )}
       <TableLegend>
         Mỗi dòng là một phiếu đã xác nhận có mã này. Cột Tồn sau và Giá trị tồn sau là của{' '}
@@ -875,7 +1027,11 @@ function MovesCard({
   )
 }
 
-function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
+function buildMoveColumns(
+  canSeeValue: boolean,
+  showSerial = false,
+  onOpenSerials?: (move: StockItemMove) => void,
+): DataTableColumn<MoveLine>[] {
   const move = (fn: (m: StockItemMove) => ReactNode) => (line: MoveLine) =>
     line.kind === 'move' ? fn(line.move) : null
   //  Tiền nhập / xuất bằng 0 để trống (dòng nhập không có tiền xuất), như cột số lượng.
@@ -920,6 +1076,34 @@ function buildMoveColumns(canSeeValue: boolean): DataTableColumn<MoveLine>[] {
       wrap: true,
       cell: move((m) => m.sub_label ?? ''),
     },
+    //  S5: seri của mã này trên dòng phiếu, dải gọn do máy chủ gộp; bấm mở hộp xem đủ.
+    ...(showSerial
+      ? [
+          {
+            key: 'serials',
+            header: 'Số seri',
+            width: 200,
+            wrap: true,
+            cell: move((m) => {
+              const text = serialRangesText(m.serial_ranges)
+              if (!text) return null
+              const view = <SerialRangesView value={m.serial_ranges} />
+              if (!onOpenSerials || !m.doc_id || !m.doc_line_id) return <span className="font-mono text-xs">{view}</span>
+              return (
+                <button
+                  type="button"
+                  className="text-left font-mono text-xs text-primary hover:underline"
+                  title="Xem đủ seri của dòng phiếu này"
+                  aria-label={text}
+                  onClick={() => onOpenSerials(m)}
+                >
+                  {view}
+                </button>
+              )
+            }),
+          },
+        ]
+      : []),
     {
       key: 'in_qty',
       header: 'Nhập',

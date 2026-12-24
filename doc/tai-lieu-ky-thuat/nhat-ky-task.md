@@ -113,6 +113,165 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## DON-VI-GOI-Y-GD-2412 | bao-CR-810 kho: giao diện màn Mã chưa có đơn vị (gợi ý đơn vị theo các lần mua), chờ máy chủ
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Dựng giao diện màn **Mã chưa có đơn vị** ở phân hệ Kho, theo plan *261224 gợi ý đơn vị theo ĐMH* bản 0.2 (Agent 4 rà đạt) và các điểm điều phối chốt thêm. Màn liệt kê mã quản tồn chưa có đơn vị tồn. Mỗi dòng có đơn vị gợi ý, lý do (số lần mua, lần gần nhất), cảnh báo đóng gói nếu có, và ô **Đơn vị chọn**. Mã chỉ có một đơn vị, không cảnh báo, thì ô chọn sẵn. Mã nhiều đơn vị, mã có cảnh báo, mã chưa mua lần nào thì người dùng phải tự chọn. Máy không tự ghi.
+
+Người có quyền sửa Sản phẩm được tick từng dòng, tick cả trang, hoặc bấm **Chọn nhanh các mã một đơn vị**: máy chủ trả tối đa 500 mã theo bộ lọc ở mọi trang. Ô **Điền cho các dòng đã tick** chỉ điền ô trên màn, không đè mã người dùng đã tự chọn. Nút **Ghi đơn vị** chặn khi còn mã đã tick mà chưa chọn đơn vị, hỏi xác nhận rồi mới gửi, xong thì hiện số đã ghi, mã bị bỏ qua kèm lý do và số mã một đơn vị còn lại. Có lọc theo mã/tên, phân loại hàng, kiểu dòng, đơn vị gợi ý, hiện cả mã ngưng dùng. Bấm dòng mở popup đủ cột kèm 20 lần mua gần nhất. Có **Xuất Excel**, và **Nhập Excel** chỉ đọc tệp thành bảng xem trước, chỉ ghi dòng *Sẵn sàng* khi bấm Ghi.
+
+Mục menu gác bằng quyền xem Kho **và** quyền xem Sản phẩm. Khung menu thêm trường `requireRead` (phải đọc được đủ các khóa) vì trước đây chỉ có kiểu *một trong các khóa*. Tên khóa API do Agent 2 đề xuất, Agent 5 nhận làm hợp đồng; phần máy chủ chưa có nên chưa thử trên dev.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/unit-suggestion-page.tsx`, `components/unit-pick-cell.tsx`, `components/unit-suggestion-dialog.tsx`, `components/unit-import-dialog.tsx`, `api/unit-suggestion-api.ts`, `hooks/use-unit-suggestions.ts`, `types/unit-suggestion.ts`, `utils/unit-pick-state.ts`, `utils/unit-suggestion-display.ts`, `routes.tsx`; `frontend-v2/src/app/router/module-definition.ts`, `module-visibility.ts`; `frontend-v2/src/shared/constants/app-routes.ts`, `query-keys.ts`.
+Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 104 tệp, 1476 bài đạt (mới: 10 bài màn, 8 bài trạng thái chọn, 1 bài menu).
+
+---
+
+## QUET-SERI-ANH2-2412 | bao-CR-810 kho: hai ảnh HDSD còn lại của quét seri (cột Có seri, seri đã ra ghim đầu)
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Chụp nốt hai ảnh cho bài Chi tiết một mã trên dev 71e8beee4, khổ 1440. Ảnh thứ nhất là bảng Số lượng ở các kho có cột Có seri: Kho Lab Dego có 7 seri, dải *DEMO-IT004 → DEMO-IT010* xuống dòng đúng chỗ mũi tên; Kho Dr. Xanh ghi *0 (chưa ghi)*. Ảnh thứ hai là quét seri đã ra khỏi kho DEMO-IT001: trang chi tiết mã vẫn mở, dòng DEMO-IT001 đứng đầu khối Số seri, có viền, ghi *Đã ra khỏi kho* kèm phiếu xuất. Bài thêm câu nói rõ ca này, câu ví dụ dải seri sửa theo đúng chữ trên màn.
+
+Dòng báo *Seri ... đã ra khỏi kho* ở màn Tồn kho chưa có ảnh. Dòng này chỉ hiện khi bảng trống, mà trên dev mọi seri đã ra đều thuộc mã còn tồn, nên gõ seri đó máy vẫn ra mã và mở chi tiết mã. Đã hỏi điều phối cách xử lý.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py`, `backend/scripts/help_kho/hinh/seri-cot-co-seri.webp`, `seri-da-ra-ghim-dau.webp`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/kho/du-lieu/261223-quet-seri/`.
+Kiểm: seed kiểm liên kết, ảnh, thẻ HTML đạt (20 bài, DB local đang tắt nên không chạy bước chèn); kiem_tai_lieu 0 MỚI.
+
+---
+
+## QUET-SERI-ANH-2312 | bao-CR-810 kho: ảnh HDSD quét seri, sửa ngắt dòng cột Có seri và quét lại cùng seri
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Chụp bốn ảnh cho bài HDSD quét seri trên dev b99b1dfe0, khổ 1440, dùng seri DEMO-IT004 của mã HH00005. Bốn ảnh gồm: ô tìm Tồn kho có seri, đầu trang chi tiết mã (ô seri, ô Có seri trong kho 7 / 247 kèm 3 đã ra), khối Số seri của mã này có dòng ghim, bảng Phiếu kho lọc theo seri. Ảnh gắn vào bài Xem tồn và bài Chi tiết một mã, tài liệu 09 gắn cùng ảnh. Câu ví dụ bỏ chữ *thương hiệu ICARE*: trên dev thương hiệu của mã là DEGO, ICARE là phân loại hàng.
+
+Lúc chụp thấy hai lỗi giao diện, đã sửa. (1) Cột Có seri ở bảng số lượng theo ngăn hẹp, dải *DEMO-IT004 → DEMO-IT010* bị ngắt ngay sau dấu gạch nối. Nay mỗi số seri là một khối không ngắt, chỉ xuống dòng quanh mũi tên; *0 (chưa ghi)* giữ một dòng. (2) Xóa ô tìm rồi quét lại đúng seri đang có trên đường dẫn (bấm Quay lại rồi quét lại) thì máy không mở chi tiết mã. Nay ô trống là quên chuỗi cũ. Ảnh cột Có seri chờ bản sửa lên dev; ca seri đã ra (DEMO-IT001) chờ máy chủ sửa G1.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-item-serial-parts.tsx`, `hooks/use-open-serial-match.ts`, `pages/stock-item-page.tsx`, `pages/stock-serial-scan.test.tsx`; `backend/scripts/seed_help_kho.py`, `backend/scripts/help_kho/hinh/seri-*.webp`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/kho/du-lieu/261223-quet-seri/`.
+Kiểm: tsc 0, eslint 0 lỗi, vitest Kho đạt; seed chạy thử ở local 20 bài, đủ ảnh; kiem_tai_lieu 0 MỚI.
+
+---
+## bao-CR-810-cong-cu-ai-kho-hop-dong-the | Kho: hợp đồng thẻ Lập phiếu nháp và Xác nhận vào sổ cho Trợ lý web
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Phần 4 của công cụ AI Kho (plan 261223-cong-cu-ai-kho bản 0.3). Ghi hợp đồng hai thẻ mới của Trợ lý web cho người làm giao diện: các trường của đề xuất, nút, kết quả và từng mã lỗi; thẻ Lập phiếu nháp phải khóa nút sau khi bấm vì mã của thẻ không tự hết hiệu lực. Kết quả hai thẻ có thêm câu báo riêng (đã lập phiếu Nháp, đã xác nhận vào sổ) thay câu chung đã sửa phiếu. Duyệt phiếu kho dùng thẻ duyệt có sẵn.
+Mã nguồn: `assistant/controller.py`, `assistant/tools/stock_draft_tool.py`, `stock_doc_tool.py`, hai bài công cụ AI Kho; `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md` mục 15.1, `doc/agent-hub/06-cong-mcp.md` mục 3.7g
+Kiểm: ruff 0 lỗi; bài công cụ AI Kho và bài Trợ lý đạt, trừ một bài danh mục cẩm nang đỏ từ trước (không do phần này).
+
+---
+## bao-CR-810-cong-cu-ai-kho-lap-nhap | Kho: Trợ lý soạn phiếu kho Nháp
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Phần 3 của công cụ AI Kho (plan 261223-cong-cu-ai-kho bản 0.3). Tool mới **draft_stock_doc** soạn phiếu nhập khác, xuất (gồm xuất hủy), chuyển kho, điều chỉnh theo kiểm kê từ lời người dùng: đổi mã kho, mã hàng, loại nhập xuất, thương hiệu, lô ra đúng dòng phiếu; khách nói theo thùng, hộp thì máy quy đổi theo quy cách; phiếu điều chỉnh nhận số đếm thực tế. Thiếu hoặc không rõ thông tin thì công cụ hỏi lại kèm danh sách chọn. Người dùng đồng ý thì phiếu được tạo qua đúng route của màn, chỉ ở trạng thái Nháp, tồn chưa đổi; phiếu người lập không tự xác nhận được thì câu trả lời nói rõ. Trợ lý web có thẻ Lập phiếu nháp (giao diện chờ Agent 2), cổng MCP xác nhận bằng kind `stock_doc` trong nhóm Kho ghi, tắt mặc định. Kèm sửa theo rà phần 2: thêm ba bài nhánh cảnh báo, câu lỗi khi máy chia lại lô nói rõ lô đã chia lại còn tồn chưa đổi.
+Mã nguồn: `assistant/tools/stock_draft_tool.py`, `stock_doc_tool.py`, `update_tool.py`, `assistant/tools/__init__.py`, `assistant/tool_router.py`, `agent_hub/{mcp,mcp_settings,intent_ledger,draft_create,service}.py`, `ai_skill/seed_handbook/95-kho.md`, `test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test_cong_cu_ai_kho_duyet_xac_nhan_cr810.py`, ba bài canh cửa, bài canh độ dài ô chữ; `doc/agent-hub/06-cong-mcp.md` mục 3.7g
+Kiểm: ruff 0 lỗi; 13 bài mới và 21 bài phần 2 đạt trên SQLite và MySQL tạm; bài canh cửa, bài cổng MCP, bài duyệt cũ đạt; nạp được ba chế độ nhúng, erp, service.
+
+---
+## bao-CR-810-cong-cu-ai-kho-duyet-xac-nhan | Kho: duyệt phiếu kho và xác nhận phiếu Nháp qua Trợ lý, cổng MCP
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Phần 2 của công cụ AI Kho (plan 261223-cong-cu-ai-kho bản 0.3). **propose_approval** duyệt hoặc từ chối được phiếu kho đã vào sổ: phiếu phải có phiên duyệt đang chạy và người hỏi có việc chờ; phiếu nhận của chuyến được đổi sang phiên của phiếu gửi; một số phiếu khớp nhiều phiếu (khác công ty) thì công cụ trả danh sách để hỏi lại. Duyệt không đổi phiếu, không đổi tồn. Người bấm xác nhận phiếu không được duyệt ở bước suy ra người duyệt, bước khai đích danh họ vẫn duyệt được, đúng như web. Tool mới **propose_stock_confirm** cho người có quyền xác nhận xác nhận một phiếu kho Nháp: xem trước như màn web, có lỗi chặn thì không có mã xác nhận, người lập phiếu điều chỉnh, xuất hủy, chuyển vào kho Chờ hủy nhận đúng câu của nút mờ. Bước xác nhận gọi đúng route xác nhận của màn; phiếu hay cảnh báo đổi giữa hai bước thì trả 409, phiếu vẫn Nháp; nhật ký ghi thêm dòng xác nhận qua AI. Cổng MCP có kind `stock_confirm` và nhóm mới Kho ghi, tắt mặc định; nhãn nhóm duyệt thêm phiếu kho.
+Mã nguồn: `assistant/tools/stock_doc_tool.py`, `approval_action_tool.py`, `approval_tool.py`, `update_tool.py`, `agent_hub/{mcp,mcp_settings,intent_ledger}.py`, `assistant/tool_router.py`, `ai_skill/seed_handbook/95-kho.md`, `test_cong_cu_ai_kho_duyet_xac_nhan_cr810.py`, ba bài canh cửa, bài duyệt kh-AI2-7; `doc/agent-hub/06-cong-mcp.md` mục 3.7f
+Kiểm: ruff 0 lỗi; 18 bài mới đạt trên SQLite và MySQL tạm; bài canh cửa, bài duyệt cũ, bài duyệt phiếu kho, bài công cụ đọc đạt (287 bài); nạp được ba chế độ nhúng, erp, service.
+
+---
+## bao-CR-810-cong-cu-ai-kho-doc | Kho: công cụ AI tra seri và chi tiết một mã
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Phần 1 của công cụ AI Kho (plan 261223-cong-cu-ai-kho bản 0.3). Trợ lý web, bot và cổng MCP có thêm hai công cụ chỉ đọc. **stock_serial_lookup** tra một số seri: mã, thương hiệu, trạng thái, kho, lô, phiếu gần nhất và lịch sử từng lần vào ra; seri chưa nhập vẫn tra được, phiếu ngoài phạm vi chỉ còn số, ngày, loại. **stock_item_detail** cho chi tiết một mã: thông tin sản phẩm, tồn từng kho, tồn theo lô và hạn dùng, seri, phiếu vào ra chia trang. Số đi qua đúng route màn Kho, tiền che như màn. Tra sản phẩm qua **erp_read** có thêm loại mã, các trạng thái, tên pháp lý. Nhóm công cụ Kho ở cổng MCP tắt mặc định; plan lên prod Kho có thêm bước bật nhóm lúc phát hành.
+Mã nguồn: `assistant/tools/stock_tool.py`, `erp_read_tool.py`, `agent_hub/{mcp,mcp_settings,intent_ledger}.py`, `assistant/tool_router.py`, `ai_skill/seed_handbook/95-kho.md`, `test_cong_cu_ai_kho_doc_cr810.py`, hai bài canh cửa; `doc/agent-hub/06-cong-mcp.md` mục 3.7e
+Kiểm: ruff 0 lỗi; 23 bài mới đạt trên SQLite và MySQL tạm; bảy tệp bài canh cửa và bài quét seri đạt (175 bài); nạp được ba chế độ nhúng, erp, service.
+
+---
+## QUET-SERI-GD-2312 | bao-CR-810 kho: tìm theo số seri ở Tồn kho, các chỗ seri ở chi tiết mã (giao diện)
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Giao diện cho plan *Tìm theo số seri ở ô tìm màn Tồn kho* bản 0.4, dùng khóa máy chủ của Agent 5 (22bc5b6c8).
+
+Màn Tồn kho, Kho tổng: chữ gợi ý ô tìm thêm *số seri*. Bảng còn đúng một dòng mà máy chủ báo khớp nhờ seri (`matched_serial`) thì máy mở chi tiết mã kèm `brand_id` (0 khi chưa có thương hiệu) và `serial`. Hai dòng trở lên, hay tìm theo mã, tên, thì không tự mở (R1). Chuỗi có sẵn trên đường dẫn lúc mở màn (bấm Quay lại) thì không tự mở lần nữa. Bảng trống vì seri đã ra khỏi kho thì phía trên ghi *Seri X đã ra khỏi kho.* kèm link màn Số seri (R3, giao diện tự hỏi sổ seri, so đúng số).
+
+Chi tiết mã: ô Thương hiệu (URL `brand_id`, 0 là chưa có thương hiệu) gửi cho cả số của mã lẫn biểu đồ Hàng vào ra. Mã có seri (`has_serials`) thì có thêm các phần sau. S1: ô seri đầu trang, nút x để bỏ. S2: ô số *Có seri trong kho* dạng 7 / 247; dòng *đã ra* chỉ hiện ở Kho tổng. S3: cột *Có seri* ở hai bảng Số lượng, kèm dải gọn; ngăn không có seri ghi 0 (chưa ghi). S4: khối *Số seri của mã này*. Khối này dùng lại cột, ô trạng thái và hộp lịch sử của màn Số seri, nay tách ra tệp dùng chung. Khối lọc theo kho, công ty, thương hiệu ở đầu trang; đang xem một kho thì chỉ còn seri Trong kho. Seri đang xem được ghim lên đầu, có viền. S5: bảng Phiếu kho có cột *Số seri* (bấm để xem đủ seri của dòng phiếu qua `doc_line_id`) và ô *Lọc theo số seri*. Ô lọc này dùng chung tham số `serial` với ô đầu trang; khi đang lọc thì ẩn dòng Tồn đầu kỳ.
+
+Bài HDSD: Xem tồn có đoạn *Tìm theo số seri* (gồm câu thủ kho không tra được seri đã ra), Chi tiết một mã có ô Thương hiệu và mục *Mã có số seri*, Số seri có thêm hai lối tra. Tài liệu 09 lên bản 0.6.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/` (pages/stock-item-page.tsx, stock-lookup-page.tsx, total-stock-page.tsx, stock-serial-list-page.tsx; components/stock-item-serial-parts.tsx, serial-columns.tsx, serial-status-select.tsx, left-serial-notice.tsx, stock-matrix-filter-bar.tsx, stock-item-flow-card.tsx; hooks/use-open-serial-match.ts; utils/serial-match.ts, serial-ranges.ts; types), `backend/scripts/seed_help_kho.py`, `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
+Kiểm: tsc 0, eslint 0 lỗi (tệp sửa không có cảnh báo), vitest phân hệ Kho 95 tệp 1319 bài; seed chạy thử ở local 20 bài. Chưa có ảnh.
+
+---
+
+## bao-CR-810-cong-cu-ai-kho-thiet-ke | Kho: thiết kế bốn công cụ Kho cho Trợ lý web và cổng MCP
+- status: dang-lam
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Viết thiết kế bốn công cụ Kho cho Trợ lý web và cổng MCP: tra seri, chi tiết một mã (có lô, hạn dùng, seri, phiếu vào ra), lập phiếu kho Nháp (nhập khác, xuất, chuyển, điều chỉnh kiểm kê) và duyệt phiếu kho qua **propose_approval**. Có bảng mọi chỗ phải khai và bài kiểm. Bản 0.2 ghi bốn quyết định của A1: thẻ **Lập phiếu nháp** trên Trợ lý web; người thứ hai xác nhận phiếu Nháp qua Trợ lý bằng công cụ thứ năm, hủy phiếu vẫn trên web; luật không tự duyệt đúng như web; nhóm công cụ Kho riêng, bật trên dev để chủ dự án thử. Chưa lập trình; chờ Agent 4 rà với mã nguồn.
+Mã nguồn: `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md`
+Kiểm: kiem_tai_lieu không thêm lỗi mới.
+
+---
+## QUY-DOI-ANH2-2312 | bao-CR-810 kho: chụp lại hai ảnh nhận hàng theo quy cách với câu mới
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Hai ảnh của bài HDSD *Nhận hàng theo đơn mua* chụp lại trên dev 285c8a807, sau bản sửa theo rà lượt 2. Ảnh hộp *Ghi lần nhận* nay ghi *Thiếu 10 Cái so với 40 Bao × 50 = 2.000* màu nhắc. Ảnh ô Quy cách dùng Hộp (mã chưa có quy cách Hộp), dưới ô ghi câu nhắc *Chọn quy cách, hoặc chọn Không có quy cách để gõ tổng*. Ảnh chụp trên đơn DEMO-DMH-TM02, đóng hộp bằng Đóng, không ghi lần nhận nào. Lúc chụp có thử Esc khi danh sách Quy cách đang mở: chỉ đóng danh sách, số kiện còn nguyên.
+
+Mã nguồn: `backend/scripts/help_kho/hinh/quy-cach-nhan-hang.webp`, `quy-cach-o-chon.webp`, `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/kho/du-lieu/261223-quy-doi-don-vi/`.
+Kiểm: seed chạy thử ở local 20 bài, đủ ảnh. Chờ A1 chạy lại seed trên dev.
+
+---
+
+## bao-CR-810-quy-doi-don-vi-sua-ra-luot-2 | Kho: sửa lỗi rà lượt 2 quy đổi đơn vị (máy chủ)
+- status: xong
+- date: 2026-12-23
+- pic: NSU209
+- tag: Kho
+
+Sửa theo biên bản `ra-dot-2.md`. Sửa số nhận của lần nhận nhiều lô theo quy cách nay luôn sửa theo đơn vị tồn: hộp bản cũ gửi số Thùng từng lô (4,798 Thùng) bị chặn và nhắc tải lại trang, vì cách đó làm đơn và kho ra số lẻ. Thẻ lần nhận trả thêm số vào kho của từng lô theo đơn vị tồn. Quy cách dùng cho phiếu máy tự sinh, gợi ý hộp nhận và **ĐMH đang về** chỉ lấy phiếu nhập: phiếu xuất 10 Thùng × 36 hàng hỗn hợp không còn làm Thu mua ghi 2 Thùng ra 72 Cái. So đơn vị vận chuyển không đổi chữ đ thành d, để khớp cách MySQL so.
+Mã nguồn: `goods_receipt/receiving_service.py`, `stock/pack_spec.py`, `stock/po_receipt_sync.py`, `purchase_order/base_service.py`, hai tệp bài `test_quy_doi_don_vi_*_cr810.py`, `hop-dong-api.md` bản 0.3
+Kiểm: ruff 0 lỗi; ba bài mới đỏ trước khi sửa (N2-1, V2-1, chữ đ) cùng một bài sửa theo đơn vị tồn có kiểm số lô, đạt sau khi sửa trên cả SQLite và MySQL tạm; bộ bài Kho, Nhận hàng, đơn mua chạy lại đạt.
+
+---
+## QUY-DOI-RA2-GD-2312 | bao-CR-810 kho: sửa số nhận nhiều lô theo đơn vị kho, câu thiếu thừa khi sửa tay
+- status: xong
+- date: 2026-12-22
+- pic: NSU209
+- tag: Kho
+
+Sửa phần giao diện theo biên bản rà lượt 2 của Agent 4 (ra-dot-2.md), cách sửa A1 đã chốt. Lỗi nặng N2-1: lần nhận nhiều lô theo quy cách của đơn đặt theo Thùng, Bao từng hiện và sửa lô theo số lẻ 5,984 Bao, sửa xong đơn ghi 9,016 Bao. Nay hộp *Sửa số nhận* luôn sửa từng lô theo đơn vị kho (100 Chai, 138 Chai), có thêm ô *Số Thùng* điền sẵn số cũ và sửa được khi trả lại thùng nguyên. Hộp gửi đơn vị đếm, số kiện, quy cách cũ, số vào kho bằng tổng các lô và số từng lô theo đơn vị kho. Thẻ lần nhận cũng hiện lô theo đơn vị kho. Máy chủ cũ chưa trả số lô theo đơn vị kho thì màn suy ra bằng tỷ lệ của cả lần.
+
+Câu khi sửa tay số vào kho đổi thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240* (thừa thì *Thừa*), màu nhắc thay màu đỏ, ở cả hộp nhận hàng, hộp sửa số nhận và dòng phiếu lập tay. Ô Quy cách chưa chọn gì thì nhắc *Chọn quy cách, hoặc chọn Không có quy cách để gõ tổng*, không còn ghi như đã chọn Không có quy cách. Phím Esc lúc danh sách Quy cách mở: thử trên dev chỉ đóng danh sách, chưa tái hiện được lỗi, nên chỉ thêm bài kiểm canh. Bài HDSD Kho và tài liệu 09 (bản 0.5) sửa câu cũ, thêm đoạn sửa số nhận nhiều lô theo quy cách.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/components/receipt-correct-dialog.tsx`, `receiving-item-card.tsx`, `pack-entry-fields.tsx`, `stock-doc-line-fields.tsx`, `utils/pack-entry.ts`, `utils/receipt-lots.ts`, `types/receiving.ts`; `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`.
+Kiểm: tsc 0 lỗi, eslint 0 lỗi, vitest phân hệ Kho 93 tệp 1.290 bài đạt; seed chạy thử ở local 20 bài. Ảnh hộp Ghi lần nhận còn câu cũ, chụp lại khi dev có bản mới.
+
+---
+
 ## QUY-DOI-DOT2-ANH-2312 | bao-CR-810 kho: ảnh nhận hàng theo quy cách trong bài HDSD
 - status: xong
 - date: 2026-12-22

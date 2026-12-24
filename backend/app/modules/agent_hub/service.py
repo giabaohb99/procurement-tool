@@ -4152,6 +4152,8 @@ def draft_card(kind: str, draft: dict, *, replaced: bool = False, reuse: list[di
         actions = [("tạo", "ghi các lần nhận hàng này vào đơn mua hàng"), ("thôi", "bỏ bản nháp")]
     elif kind == "supplier_quote":   # ai-CR-238
         actions = [("tạo", "ghi báo giá này vào phiếu khảo sát"), ("thôi", "bỏ bản nháp")]
+    elif kind == "stock_doc":   # bao-CR-810: chỉ lập Nháp, không gửi duyệt
+        actions = [("tạo", "lập phiếu kho Nháp, tồn chưa đổi"), ("thôi", "bỏ bản nháp")]
     else:
         actions = [("tạo", "gửi phiếu cho nhóm hỗ trợ"), ("thôi", "bỏ bản nháp")]
     if reuse:

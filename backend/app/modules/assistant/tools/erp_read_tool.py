@@ -219,8 +219,11 @@ RESOURCES: dict[str, Resource] = {r.key: r for r in (
              list_route=_route("supplier.controller", "list_suppliers"),
              detail=_route_detail("supplier.controller", "get_supplier", "sid"), detail_url="/production/suppliers/{id}"),
     Resource("product", "Sản phẩm", "product", "/production/products",
-             fields=("id", "code", "name", "item_group", "unit", "hh_code", "hh_name", "specs", "is_active"),
-             filters=("search", "item_group", "unit", "is_active"),
+             #  bao-CR-810 (plan 261223-cong-cu-ai-kho mục 4.1): thêm các trường mới của duoc-CR-809 / 812 mà `ProductOut` đã trả.
+             fields=("id", "code", "name", "item_group", "unit", "hh_code", "hh_name", "specs", "is_active", "item_role",
+                     "item_role_label", "stock_unit_id", "brand_id", "legal_name", "biz_status_label", "design_status_label",
+                     "legal_status_label", "is_stock_item", "track_lot", "shelf_life_days"),
+             filters=("search", "item_group", "unit", "is_active", "item_role", "brand_id"),
              list_route=_route("product.controller", "list_products"),
              detail=_route_detail("product.controller", "get_product", "pid"), detail_url="/production/products/{id}"),
     Resource("contract", "Hợp đồng", "contract", "/production/contracts",

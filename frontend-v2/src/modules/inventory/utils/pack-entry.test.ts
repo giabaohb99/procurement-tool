@@ -40,8 +40,11 @@ describe('pack entry', () => {
     const edited = withStockQty(withPackQty(emptyPackEntry(CARTON), 10), 238)
     const resolved = resolvePack(edited, LAST_24)
     expect(resolved).toMatchObject({ stockQty: 238, computed: 240, overridden: true })
-    expect(overrideNote(resolved, 10)).toBe('Đã sửa tay: lệch -2 so với 10 × 24 = 240')
-    expect(overrideNote(resolvePack(withStockQty(edited, 241), LAST_24), 10)).toBe('Đã sửa tay: lệch +1 so với 10 × 24 = 240')
+    //  Rà lượt 2 điểm nhỏ 2: cùng câu với phiếu và lần nhận, có tên đơn vị.
+    expect(overrideNote(resolved, 10, 'Thùng', 'Cái')).toBe('Thiếu 2 Cái so với 10 Thùng × 24 = 240')
+    expect(overrideNote(resolvePack(withStockQty(edited, 241), LAST_24), 10, 'Thùng', 'Cái')).toBe(
+      'Thừa 1 Cái so với 10 Thùng × 24 = 240',
+    )
     //  Gõ lại đúng số máy tính thì không còn là sửa tay.
     expect(resolvePack(withStockQty(edited, 240), LAST_24).overridden).toBe(false)
   })

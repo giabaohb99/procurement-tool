@@ -335,6 +335,13 @@ class TotalMatrixOut(BaseModel):
     can_see_incoming: bool = True               # có `purchase_order.read`; không thì *ĐMH đang về*, *Cần đặt thêm* là null
 
 
+class SerialRanges(BaseModel):
+    """Dải gọn các số seri (`serial_service.compact_ranges`, plan 261223 bản 0.4 R6): tối đa 3 dải số liền nhau."""
+
+    ranges: list[str]                           # *IT004 → IT010*; một số đứng riêng thì chỉ số đó
+    more: int                                   # số seri không nằm trong các dải đã trả (*và 5 seri khác*)
+
+
 class SubQty(BaseModel):
     """Số của một mã ở một kho con (phần mở dòng màn 3, ô kho con màn 7)."""
 
@@ -353,6 +360,8 @@ class SubQty(BaseModel):
     last_in_date: date | None = None
     last_in_doc_id: int | None = None
     last_in_doc_code: str = ""
+    serial_qty: int | None = None               # màn 7 (S3): seri đang Trong kho ở ô này; None khi mã chưa từng có seri
+    serial_ranges: SerialRanges | None = None
 
 
 class TransitLine(BaseModel):
@@ -495,6 +504,8 @@ class ItemKpi(BaseModel):
     level_common: bool = False                  # ô mức có phần mức chung (cùng nghĩa cờ của dòng)
     short_qty: Qty | None = None
     reorder_qty: Qty | None = None
+    serial_in_stock_qty: int | None = None      # S2: seri đang Trong kho, cùng lọc kho, công ty, thương hiệu; None khi không seri
+    serial_left_qty: int | None = None          # S2: seri đã ra, chỉ khi xem Kho tổng (seri đã ra không còn kho)
 
 
 class ItemPeriod(BaseModel):
@@ -532,6 +543,8 @@ class ItemMove(BaseModel):
     internal: bool = False
     source_label: str = ""                      # chứng từ gốc, ví dụ mã ĐMH
     source_url: str = ""                        # đường dẫn trong ERP v2 tới chứng từ gốc
+    doc_line_id: int | None = None              # dòng phiếu của dòng sổ (mở hộp xem đủ seri của dòng)
+    serial_ranges: SerialRanges | None = None   # S5: seri của mã trên dòng phiếu; None khi dòng không có seri
 
 
 class DocRef(BaseModel):
@@ -563,13 +576,16 @@ class ItemDetailOut(BaseModel):
     product: ItemProduct
     site: SiteRef | None = None                 # `None` = Kho tổng
     sites: list[SiteRef]                        # ô *Đang xem tại*
+    has_serials: bool = False                   # mã đã từng có seri: các chỗ seri S2-S5 chỉ hiện khi đúng
     kpi: ItemKpi
     subs: list[SubQty]
     transit: list[TransitLine]
     period: ItemPeriod | None = None
     moves: list[ItemMove]                       # trang 1 = các dòng mới nhất của kỳ; trong trang cũ trước
     moves_total: int
-    moves_opening_qty: Qty = 0                  # tồn trước dòng đầu của trang này (để tính cột *Tồn sau*)
+    #  Tồn trước dòng đầu của trang này (để tính cột *Tồn sau*). Lọc `serial` (R7: bỏ giới hạn kỳ, chỉ dòng có seri đó) thì None:
+    #  không có dòng tồn đầu kỳ.
+    moves_opening_qty: Qty | None = 0
     moves_opening_value: Money = None
     purchase_orders: list[ItemPurchaseOrder] | None = None   # `None` khi thiếu quyền xem giá
     can_see_value: bool
