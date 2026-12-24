@@ -107,10 +107,6 @@ export function StockItemPage() {
   const siteId = /^\d+$/.test(scope) && Number(scope) > 0 ? Number(scope) : undefined
   //  0 là hàng chưa có thương hiệu, vẫn gửi; chữ lạ trên đường dẫn thì coi như mọi thương hiệu.
   const brandFilter = /^\d+$/.test(brandId) ? Number(brandId) : undefined
-  //  Thương hiệu đang chọn mà không có trong danh mục (đã ẩn) vẫn phải hiện tên trên ô.
-  const brandOptions = brands?.items ?? []
-  const brandUnlisted =
-    brandFilter !== undefined && brandFilter > 0 && !brandOptions.some((b) => b.id === brandFilter)
   const params = {
     ...(siteId ? { site_id: siteId } : {}),
     ...(/^\d+$/.test(companyId) ? { company_id: Number(companyId) } : {}),
@@ -125,6 +121,18 @@ export function StockItemPage() {
     productCode,
     movesPage > 1 ? { ...params, page: movesPage } : params,
   )
+  //  Tên thương hiệu: danh mục Sản phẩm (cần quyền xem Sản phẩm) cộng tên đi kèm các dòng tồn, để thủ kho chỉ có quyền Kho vẫn
+  //  thấy tên (rà N2). Thương hiệu đang chọn mà không có ở cả hai (đã ẩn) vẫn phải hiện trên ô.
+  const brandOptions = useMemo(() => {
+    const byId = new Map<number, string>()
+    for (const b of brands?.items ?? []) byId.set(b.id, b.name)
+    for (const r of data?.subs ?? []) {
+      if (r.brand_id && r.brand_name && !byId.has(r.brand_id)) byId.set(r.brand_id, r.brand_name)
+    }
+    return [...byId].map(([id, name]) => ({ id, name }))
+  }, [brands, data?.subs])
+  const brandUnlisted =
+    brandFilter !== undefined && brandFilter > 0 && !brandOptions.some((b) => b.id === brandFilter)
   const { data: warehouses } = useStockWarehouses({ enabled: can('warehouse', 'read') })
   //  Kho đang xem không nằm trong danh sách (mã chưa từng có ở kho đó) vẫn phải hiện tên trên ô.
   const listed = data?.sites ?? []
@@ -967,12 +975,16 @@ function MovesCard({
             <b className="text-sm">
               {atSite ? `Phiếu kho của mã này tại ${scopeName}` : 'Phiếu kho của mã này ở mọi kho'}
             </b>
-            <DateRangePicker
-              from={dateFrom}
-              to={dateTo}
-              onChange={onDateChange}
-              placeholder="Trong kỳ..."
-            />
+            {/* Lọc seri là lịch sử vào ra của một cái, máy chủ bỏ giới hạn kỳ (R7): ô kỳ mờ để khỏi tưởng đang lọc theo kỳ (rà N1). */}
+            <span title={serialFilter ? 'Đang lọc theo số seri: xem mọi phiếu có seri này, không theo kỳ' : undefined}>
+              <DateRangePicker
+                from={dateFrom}
+                to={dateTo}
+                onChange={onDateChange}
+                placeholder="Trong kỳ..."
+                disabled={Boolean(serialFilter)}
+              />
+            </span>
             {showSerial && onSerialInputChange && (
               <SearchField
                 value={serialInput}
@@ -985,7 +997,8 @@ function MovesCard({
             )}
             {pages > 1 && (
               <span className="text-xs text-muted-foreground">
-                {page === 1 ? `${shown} dòng mới nhất` : `Trang ${page} / ${pages}`} trong {total} dòng của kỳ
+                {page === 1 ? `${shown} dòng mới nhất` : `Trang ${page} / ${pages}`} trong {total}{' '}
+                {serialFilter ? 'phiếu có seri này' : 'dòng của kỳ'}
               </span>
             )}
           </>

@@ -190,8 +190,89 @@ export interface ConfirmApprovalResult {
   url: string
 }
 
+/**
+ * Đề xuất LẬP PHIẾU KHO NHÁP do tool `draft_stock_doc` sinh (bao-CR-810, plan 261223 công cụ AI Kho mục 15.1). Bấm nút
+ * thì gửi `confirm_token` lên `confirm-update`: máy soạn lại phiếu từ đầu rồi tạo phiếu Nháp, tồn chưa đổi. Mã ký KHÔNG
+ * tự hết hiệu lực sau lần dùng đầu (bấm lại trong 15 phút là thêm một phiếu nữa), nên thẻ phải khóa nút sau khi xong.
+ */
+export interface StockDraftProposal {
+  kind: 'stock_draft_proposal'
+  entity: 'stock_doc'
+  entity_label: string
+  /** Loại phiếu: Phiếu nhập khác, Phiếu xuất, Phiếu chuyển kho, Phiếu điều chỉnh kiểm kê. */
+  title: string
+  summary: { label: string; value: string }[]
+  /** Cảnh báo: hiện nổi, không chặn nút. */
+  warnings: string[]
+  /** Máy tự giả định (công ty của người hỏi...): chữ nhỏ dưới tóm tắt. */
+  assumptions: string[]
+  confirm_token: string
+}
+
+/** Kết quả bấm Lập phiếu nháp. */
+export interface ConfirmStockDraftResult {
+  entity: string
+  id: number
+  code: string
+  url: string
+  /** Người lập không tự xác nhận được phiếu này thì có câu giải thích. */
+  confirm_block: string | null
+  save_warnings: { rule?: string; level?: string; message: string }[]
+  note?: string
+  message: string
+}
+
+/** Một dòng tồn trước / thay đổi / sau của bước xem trước. Số là chuỗi thập phân. */
+export interface StockConfirmLine {
+  line_no: number
+  product_code: string
+  warehouse: string
+  qty_before: string | null
+  qty_change: string | null
+  qty_after: string | null
+}
+
+/**
+ * Đề xuất XÁC NHẬN VÀO SỔ một phiếu kho Nháp do tool `propose_stock_confirm` sinh (bao-CR-810). Máy chủ kiểm lại phiếu, tồn,
+ * cảnh báo lúc bấm; đã đổi thì trả 409 và phiếu vẫn Nháp.
+ */
+export interface StockConfirmProposal {
+  kind: 'stock_confirm_proposal'
+  entity: 'stock_doc'
+  entity_label: string
+  id: number
+  code: string
+  url: string
+  summary: { label: string; value: string }[]
+  lines: StockConfirmLine[]
+  /** Cảnh báo của bước xem trước: hiện trên nút, người dùng phải thấy trước khi bấm. */
+  warnings: string[]
+  note: string
+  confirm_token: string
+}
+
+/** Kết quả bấm Xác nhận vào sổ. */
+export interface ConfirmStockPostResult {
+  entity: string
+  entity_label: string
+  id: number
+  code: string
+  posted: boolean
+  url: string
+  message: string
+  /** Phiếu nhập bị tách theo kho con. */
+  group_doc_ids?: number[]
+  /** Câu thêm: tách phiếu, hoặc phiếu gửi còn chờ kho đến nhận. */
+  note?: string
+}
+
 /** Mọi loại đề xuất có xác nhận mà backend gắn vào `tool_calls[].proposal`. */
-export type AssistantProposal = UpdateProposal | AccountSetupProposal | ApprovalProposal
+export type AssistantProposal =
+  | UpdateProposal
+  | AccountSetupProposal
+  | ApprovalProposal
+  | StockDraftProposal
+  | StockConfirmProposal
 
 /** Một lần trợ lý gọi công cụ trong lượt trả lời (backend chỉ trả tên + tham số). */
 export interface AssistantToolCall {

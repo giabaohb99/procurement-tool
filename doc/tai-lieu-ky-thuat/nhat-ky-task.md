@@ -113,6 +113,23 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## THE-TRO-LY-KHO-2412 | bao-CR-810 kho: hai thẻ Trợ lý web cho phiếu kho (Lập phiếu nháp, Xác nhận vào sổ)
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Trợ lý web có thêm hai thẻ cho công cụ AI Kho, theo hợp đồng ở plan *261223 công cụ AI Kho* mục 15.1 (máy chủ của Agent 3). Trợ lý chỉ đề xuất; phiếu chỉ được tạo hoặc vào sổ khi người dùng bấm nút trên thẻ. Cả hai nút gọi đường có sẵn `POST /api/assistant/confirm-update` với mã ký của đề xuất.
+
+Thẻ **Lập phiếu nháp** (tool `draft_stock_doc`) hiện loại phiếu, các dòng tóm tắt, cảnh báo màu vàng (không chặn nút) và các điều máy tự giả định bằng chữ nhỏ. Mã ký của thẻ này không hết hiệu lực sau lần dùng đầu, nên nút khóa ngay khi bấm (chặn bấm đúp), xong thì thẻ thay bằng kết quả: câu *Đã lập phiếu kho ... ở trạng thái Nháp, tồn chưa đổi*, nút **Mở phiếu**, câu người lập không tự xác nhận được (nếu có) và cảnh báo khi lưu. Lỗi nào cũng gỡ nút và bảo hỏi lại Trợ lý, vì không biết chắc máy chủ đã tạo phiếu hay chưa.
+
+Thẻ **Xác nhận vào sổ** (tool `propose_stock_confirm`) hiện tóm tắt phiếu, ghi chú, bảng tồn trước / thay đổi / tồn sau từng dòng, và cảnh báo của bước xem trước đặt ngay trên nút. Lỗi 409 (phiếu, tồn hoặc cảnh báo đã đổi) báo phiếu vẫn Nháp, gỡ nút, bảo hỏi lại Trợ lý; 400, 403, 404 hiện câu của máy chủ và gỡ nút. Lỗi mạng giữ nút để bấm lại, máy chủ không ghi đôi. Duyệt / từ chối phiếu kho dùng thẻ duyệt có sẵn.
+
+Mã nguồn: `frontend-v2/src/modules/assistant/components/stock-draft-proposal-card.tsx`, `stock-confirm-proposal-card.tsx`, `stock-proposal-parts.tsx`, `reply-offers.tsx`, `utils/reply-offers.ts`, `types/assistant.ts`, `api/assistant-api.ts` và hai tệp bài kiểm cạnh thẻ.
+Kiểm: tsc 0, eslint 0 lỗi, vitest Trợ lý 11 tệp, 88 bài đạt. Chưa thử trên dev.
+
+---
+
 ## BO-MAN-SO-SERI-2412 | bao-CR-810 kho: bỏ màn Kho ▸ Số seri, tra seri qua ô tìm Tồn kho và chi tiết mã
 - status: xong
 - date: 2026-12-24
@@ -140,9 +157,15 @@ N24: bản in phiếu nhập theo quy cách khi nhận đủ số (ví dụ 10 T
 
 L1 (Agent 4 rà công cụ AI Kho phần 3 + 4): công cụ AI lập phiếu nhập khác Nháp trước đây tìm lô chỉ theo mã và số lô, nên lô L01 của nhà cung cấp A bị gắn nhầm cho phiếu nhập của nhà cung cấp B. Nay tìm theo mã, nhà cung cấp và số lô như màn web; không có thì tạo lô mới lúc xác nhận. Phiếu xuất, chuyển, điều chỉnh tìm số lô không phân biệt hoa thường.
 
+N25: bản in phiếu xuất bán nội bộ để trống *Xuất bán cho* là do phiếu chưa chọn **Công ty bên kia** (ô có sẵn trên phiếu), không thiếu trường; *Kho nhận* trống tới khi phiếu nhập mua nội bộ trỏ về được xác nhận, đúng thiết kế mẫu 5. Phần sửa: lịch sử số seri và dòng seri lấy cột Đối tác từ công ty bên kia khi phiếu không có nhà cung cấp, trước đây luôn trống với phiếu bán nội bộ.
+
+N1: màn chi tiết mã khi lọc theo số seri, dòng đếm ghi *… trong N phiếu có seri này* thay cho *dòng của kỳ*, ô kỳ mờ đi vì lọc seri xem mọi phiếu có seri đó, không theo kỳ. N2: ô Thương hiệu lấy tên từ các dòng tồn khi người xem không có quyền xem Sản phẩm (trước chỉ hiện *Thương hiệu 5*). N3: quét số seri ở màn Tồn kho đang lọc một kho vật lý thì mở chi tiết mã tại đúng kho đó, trước đây luôn mở ở Kho tổng.
+
+N20: ô Ngày sản xuất và Hạn dùng của lô (dòng phiếu nhập, hộp lô, ô chọn lô) có thêm hai ô chọn tháng và năm ở đầu lịch, nhảy năm một lần bấm thay vì lùi từng tháng. Ô ngày dùng chung thêm tùy chọn `yearDropdown`, các màn khác giữ nguyên.
+
 N4 (tử số seri còn trong kho) đã sửa từ trước ở commit 931188b72, không phải làm lại.
 
-Mã nguồn: `backend/app/modules/stock/print_service.py` (`_pack_note`), `backend/app/modules/assistant/tools/stock_draft_tool.py` (`_lot`); bài kiểm `test/backend/test_quy_doi_don_vi_dot2_cr810.py` (`test_ban_in_ghi_quy_cach_ca_khi_du_so`), `test_cong_cu_ai_kho_lap_nhap_cr810.py` (`test_nhap_khac_lo_cung_so_khac_ncc_la_lo_moi`). Commit: 642333544 (N24).
+Mã nguồn: `backend/app/modules/stock/print_service.py` (`_pack_note`), `backend/app/modules/assistant/tools/stock_draft_tool.py` (`_lot`), `backend/app/modules/stock/serial_lookup.py` (`_partner_names`), `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `utils/serial-match.ts`, `hooks/use-open-serial-match.ts`, `pages/stock-lookup-page.tsx`, `frontend-v2/src/shared/ui/date-picker.tsx`, `calendar.tsx`; bài kiểm `test/backend/test_quy_doi_don_vi_dot2_cr810.py` (`test_ban_in_ghi_quy_cach_ca_khi_du_so`), `test_cong_cu_ai_kho_lap_nhap_cr810.py` (`test_nhap_khac_lo_cung_so_khac_ncc_la_lo_moi`). Commit: 642333544 (N24), 3401dde94 (L1), d273d44ef (N25), 31336755f (N1, N2), d7c4a0e75 (N3).
 
 ## DON-VI-GOI-Y-GD-2412 | bao-CR-810 kho: giao diện màn Mã chưa có đơn vị (gợi ý đơn vị theo các lần mua), chờ máy chủ
 - status: xong
@@ -154,7 +177,7 @@ Dựng giao diện màn **Mã chưa có đơn vị** ở phân hệ Kho, theo pl
 
 Người có quyền sửa Sản phẩm được tick từng dòng, tick cả trang, hoặc bấm **Chọn nhanh các mã một đơn vị**: máy chủ trả tối đa 500 mã theo bộ lọc ở mọi trang. Ô **Điền cho các dòng đã tick** chỉ điền ô trên màn, không đè mã người dùng đã tự chọn. Nút **Ghi đơn vị** chặn khi còn mã đã tick mà chưa chọn đơn vị, hỏi xác nhận rồi mới gửi, xong thì hiện số đã ghi, mã bị bỏ qua kèm lý do và số mã một đơn vị còn lại. Có lọc theo mã/tên, phân loại hàng, kiểu dòng, đơn vị gợi ý, hiện cả mã ngưng dùng. Bấm dòng mở popup đủ cột kèm 20 lần mua gần nhất. Có **Xuất Excel**, và **Nhập Excel** chỉ đọc tệp thành bảng xem trước, chỉ ghi dòng *Sẵn sàng* khi bấm Ghi.
 
-Mục menu gác bằng quyền xem Kho **và** quyền xem Sản phẩm. Khung menu thêm trường `requireRead` (phải đọc được đủ các khóa) vì trước đây chỉ có kiểu *một trong các khóa*. Tên khóa API do Agent 2 đề xuất, Agent 5 nhận làm hợp đồng; phần máy chủ chưa có nên chưa thử trên dev.
+Mục menu hiện khi có quyền sửa Sản phẩm **hoặc** quyền xem Kho (plan bản 0.4, A1 chốt lại đúng bản 0.2); một mình quyền xem Sản phẩm không mở. Bản đầu gác *xem Kho và xem Sản phẩm* bằng trường `requireRead`, đã bỏ trường đó. Popup đổi nhãn *Nhóm hàng* thành **Phân loại hàng** cho khớp cột bảng (Agent 3 rà, M1). Tên khóa API do Agent 2 đề xuất, Agent 5 nhận làm hợp đồng; phần máy chủ chưa có nên chưa thử trên dev.
 
 Mã nguồn: `frontend-v2/src/modules/inventory/pages/unit-suggestion-page.tsx`, `components/unit-pick-cell.tsx`, `components/unit-suggestion-dialog.tsx`, `components/unit-import-dialog.tsx`, `api/unit-suggestion-api.ts`, `hooks/use-unit-suggestions.ts`, `types/unit-suggestion.ts`, `utils/unit-pick-state.ts`, `utils/unit-suggestion-display.ts`, `routes.tsx`; `frontend-v2/src/app/router/module-definition.ts`, `module-visibility.ts`; `frontend-v2/src/shared/constants/app-routes.ts`, `query-keys.ts`.
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 104 tệp, 1476 bài đạt (mới: 10 bài màn, 8 bài trạng thái chọn, 1 bài menu).

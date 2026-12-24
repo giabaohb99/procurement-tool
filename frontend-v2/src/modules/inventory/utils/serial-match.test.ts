@@ -26,6 +26,11 @@ describe('serialMatchTarget', () => {
     )
   })
 
+  it('keeps the physical warehouse picked on the stock screen (N3), ignores Mọi kho', () => {
+    expect(serialMatchTarget({ items: [row], total: 1 }, 'S1', '7')).toBe('/inventory/items/HH00005?site_id=7&brand_id=3&serial=S1')
+    expect(serialMatchTarget({ items: [row], total: 1 }, 'S1', 'all')).toBe('/inventory/items/HH00005?brand_id=3&serial=S1')
+  })
+
   it('returns null unless exactly one row matched by serial is left', () => {
     expect(serialMatchTarget(undefined, 'S1')).toBeNull()
     expect(serialMatchTarget({ items: [], total: 0 }, 'S1')).toBeNull()

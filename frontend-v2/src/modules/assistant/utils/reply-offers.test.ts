@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import type { AccountSetupProposal, ApprovalProposal, ChatReply, UpdateProposal } from '../types/assistant'
+import type {
+  AccountSetupProposal,
+  ApprovalProposal,
+  ChatReply,
+  StockConfirmProposal,
+  StockDraftProposal,
+  UpdateProposal,
+} from '../types/assistant'
 import type { DraftOffer } from './reply-offers'
 import { draftNavigation, pickDraftOffer, pickFileOffer, pickUpdateOffer } from './reply-offers'
 
@@ -120,6 +127,39 @@ describe('pickUpdateOffer', () => {
     //  Thẻ cũ hiện dai sẽ gây bấm nhầm — token vẫn hết hạn ở backend nhưng đừng thử người dùng.
     expect(pickUpdateOffer(reply([{ name: 'my_approval_tasks', args: {}, rows: 3 }]))).toBeNull()
     expect(pickUpdateOffer(reply(undefined))).toBeNull()
+  })
+
+  //  bao-CR-810: hai thẻ phiếu kho. `draft_stock_doc` còn trả khối `draft` nhưng không phải form điền sẵn: không mở nút form.
+  it('stock draft and stock confirm tools give a card, not a prefilled form', () => {
+    const stockDraft: StockDraftProposal = {
+      kind: 'stock_draft_proposal',
+      entity: 'stock_doc',
+      entity_label: 'phiếu kho',
+      title: 'Phiếu xuất',
+      summary: [],
+      warnings: [],
+      assumptions: [],
+      confirm_token: 'sd',
+    }
+    const draftReply = reply([{ name: 'draft_stock_doc', args: {}, rows: 1, proposal: stockDraft, draft: { kind: 'out' } }])
+    expect(pickUpdateOffer(draftReply)?.proposal).toBe(stockDraft)
+    expect(pickDraftOffer(draftReply)).toBeNull()
+    const stockConfirm: StockConfirmProposal = {
+      kind: 'stock_confirm_proposal',
+      entity: 'stock_doc',
+      entity_label: 'phiếu kho',
+      id: 9,
+      code: 'PX-001',
+      url: '/inventory/docs/9',
+      summary: [],
+      lines: [],
+      warnings: [],
+      note: '',
+      confirm_token: 'sc',
+    }
+    expect(pickUpdateOffer(reply([{ name: 'propose_stock_confirm', args: {}, rows: 1, proposal: stockConfirm }]))?.proposal).toBe(
+      stockConfirm,
+    )
   })
 
   const accountSetup: AccountSetupProposal = {

@@ -33,7 +33,7 @@ export function UnitSuggestionDialog({ onClose, row, pickCell }: UnitSuggestionD
           <DialogDescription>{head.name}</DialogDescription>
         </DialogHeader>
         <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1.5 text-sm">
-          <dt className="text-muted-foreground">Nhóm hàng</dt>
+          <dt className="text-muted-foreground">Phân loại hàng</dt>
           <dd>{head.item_group || '—'}</dd>
           {head.unit_text && (
             <>
