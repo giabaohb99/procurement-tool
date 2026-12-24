@@ -1,4 +1,4 @@
-import { Download, ExternalLink, FilePlus2, GitCompare, MoreHorizontal, Pencil, PowerOff, Printer, Trash2 } from 'lucide-react'
+import { Download, FilePlus2, GitCompare, MoreHorizontal, Pencil, PowerOff, Printer, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -6,7 +6,6 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
-import { cn } from '@/shared/utils/cn'
 import { useBomEditHandlers } from '../hooks/use-bom-edit-handlers'
 import { useBomLifecycleHandlers, type BomExportScope } from '../hooks/use-bom-lifecycle-handlers'
 import type { BomDetail } from '../types/bom'
@@ -14,7 +13,7 @@ import { BomMetaDialog } from './bom-meta-dialog'
 import { BomPrintDialog } from './bom-print-dialog'
 import { BomRetireDialog } from './bom-retire-dialog'
 
-/** Nút của hàng thao tác ở điện thoại: chữ 13px, đệm 10px. Trong tab của mã giữ cao 32px (duoc-CR-836, cùng cỡ thanh công cụ CR-833). */
+/** Nút của hàng thao tác ở điện thoại: chữ 13px, đệm 10px. */
 const MOBILE_BTN = 'max-md:gap-1 max-md:px-2.5 max-md:text-[13px]'
 /** Trang bản (duoc-CR-860): cao 32px như mọi hàng nút khác; nút việc chính chia đều một hàng thẳng hai mép thẻ. */
 const PAGE_BTN = `${MOBILE_BTN} max-md:flex-1`
@@ -24,25 +23,23 @@ const PAGE_TOOL_GROUP = 'contents max-md:flex max-md:gap-1.5 max-md:empty:hidden
 
 interface BomActionBarProps {
   bom: BomDetail
-  /** `tab`: trong tab Định mức của mã (Sửa đi sang trang bản, có thêm *Mở trang bản*). `page`: ở trang bản (Sửa bật chế độ sửa tại chỗ). */
-  mode: 'tab' | 'page'
+  /** Bật chế độ sửa tại chỗ của trang bản. */
   onEdit?: () => void
   exportScope: BomExportScope | null
 }
 
 /**
- * Hàng nút của một bản, có thứ bậc: việc chính (Lên hiệu lực, Đặt mặc định, Sửa, Lập bản sửa, Mở trang bản) nằm sẵn trên thẻ,
+ * Hàng nút của một bản, có thứ bậc: việc chính (Lên hiệu lực, Đặt mặc định, Sửa, Lập bản sửa) nằm sẵn trên thẻ,
  * việc phụ hoặc ít dùng (Sửa ghi chú, Xuất Excel, Hết hiệu lực, Xóa nháp) gom vào menu ba chấm. Nút nào hiện vẫn do
  * `getBomActions` / `getBomEditActions` quyết theo trạng thái và quyền; backend vẫn chặn thật.
  */
-export function BomActionBar({ bom, mode, onEdit, exportScope }: BomActionBarProps) {
+export function BomActionBar({ bom, onEdit, exportScope }: BomActionBarProps) {
   const { can } = usePermission()
   const edit = useBomEditHandlers(bom)
   const life = useBomLifecycleHandlers(bom, exportScope)
   const [metaOpen, setMetaOpen] = useState(false)
   const [retireOpen, setRetireOpen] = useState(false)
   const [printOpen, setPrintOpen] = useState(false)
-  const pagePath = appRoutes.production.bomDetail(bom.id)
 
   const hasActivate = life.actions.includes('activate')
   const canMeta = edit.actions.includes('editMeta')
@@ -51,13 +48,13 @@ export function BomActionBar({ bom, mode, onEdit, exportScope }: BomActionBarPro
   const canDelete = edit.actions.includes('delete')
   const hasMenu = canMeta || canExport || canRetire || canDelete
   // Chỉ MỘT nút đặc (việc chính nhất): Lên hiệu lực nếu có, không thì Sửa.
-  const btn = mode === 'page' ? PAGE_BTN : MOBILE_BTN
+  const btn = PAGE_BTN
   const iconBtn = `${MOBILE_BTN} max-md:size-8 max-md:px-0`
   const editVariant = hasActivate ? 'outline' : 'default'
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-2 max-md:gap-1.5', mode === 'page' && 'max-md:contents')}>
-      <div className={mode === 'page' ? PAGE_MAIN_GROUP : 'contents'}>
+    <div className="flex flex-wrap items-center gap-2 max-md:contents">
+      <div className={PAGE_MAIN_GROUP}>
         {hasActivate && (
           <Button type="button" size="sm" className={btn} disabled={life.busy} onClick={() => void life.activate()}>
             Lên hiệu lực
@@ -68,36 +65,20 @@ export function BomActionBar({ bom, mode, onEdit, exportScope }: BomActionBarPro
             Đặt mặc định
           </Button>
         )}
-        {edit.actions.includes('edit') &&
-          (mode === 'page' ? (
-            <Button type="button" size="sm" className={btn} variant={editVariant} onClick={onEdit}>
-              <Pencil className="size-4 max-md:size-3.5" />
-              Sửa
-            </Button>
-          ) : (
-            <Button asChild size="sm" variant={editVariant} className={btn}>
-              <Link to={`${pagePath}?edit=1`}>
-                <Pencil className="size-4 max-md:size-3.5" />
-                Sửa
-              </Link>
-            </Button>
-          ))}
+        {edit.actions.includes('edit') && (
+          <Button type="button" size="sm" className={btn} variant={editVariant} onClick={onEdit}>
+            <Pencil className="size-4 max-md:size-3.5" />
+            Sửa
+          </Button>
+        )}
         {edit.actions.includes('revise') && (
           <Button type="button" size="sm" className={btn} variant="outline" disabled={edit.pending} onClick={() => void edit.doRevise()}>
             <FilePlus2 className="size-4 max-md:size-3.5" />
             Lập bản sửa
           </Button>
         )}
-        {mode === 'tab' && can('bom', 'read') && (
-          <Button asChild size="sm" variant="ghost" className={btn}>
-            <Link to={pagePath}>
-              <ExternalLink className="size-4 max-md:size-3.5" />
-              Mở trang bản
-            </Link>
-          </Button>
-        )}
       </div>
-      <div className={mode === 'page' ? PAGE_TOOL_GROUP : 'contents'}>
+      <div className={PAGE_TOOL_GROUP}>
         {/* duoc-CR-824 (đợt 2b): so với bản trước (cần `bom.read`, có khi bản này là bản thay của bản khác) và in phiếu (cần `bom.print`). */}
         {bom.replaces_bom_id && can('bom', 'read') && (
           <Button asChild size="sm" variant="outline" className={iconBtn}>

@@ -1531,6 +1531,53 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-897-gom-tab-trang-ma | Sản xuất: gom tab trang chi tiết mã, định mức thành bảng
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Trang chi tiết mã sản phẩm từ chín tab còn sáu. Các phần lớn (định mức, dùng trong sản phẩm, tồn kho, lịch sử mua hàng, lịch sử thay đổi) giữ tab riêng; mã nhà cung cấp, pháp lý và tệp đính kèm thành thẻ gập trong tab Thông tin, thẻ đóng vẫn cho biết đang có bao nhiêu.
+
+Tab Định mức hiện bảng các bản, bấm một dòng thì mở trang của bản đó. Bảng có ô tìm theo mã định mức hoặc nơi làm và có đủ cột, bộ lọc và nút xuất Excel như màn Định mức. Mỗi dòng có menu thao tác: sửa, lập bản sửa, lên hiệu lực, đặt mặc định, in phiếu, xuất Excel, cho hết hiệu lực, xóa bản nháp. Trước đây chỉ mở tab là hệ thống đã ghi một lượt xem công thức, nay chỉ ghi khi mở bản.
+
+Tab Lịch sử mua hàng, ở trang mã và trang nhà cung cấp, lọc được theo ngày đặt, nhà cung cấp hoặc sản phẩm, công ty và nguồn; bấm tiêu đề cột để xếp, ví dụ xếp theo đơn giá để thấy lần mua rẻ nhất. Người không được xem nhà cung cấp thì không lọc hay xếp theo nhà cung cấp được.
+
+Thẻ Mã nhà cung cấp có ô tìm theo nhà cung cấp và mã, tên bên họ. Nút Lưu bấm được ở mọi tab, và rời trang khi chưa lưu thì được hỏi lại.
+
+Mã nguồn: `product-detail-tabs.tsx`, `product-bom-tab.tsx`, `product-supplier-code-tab.tsx`, `crud-detail-page.tsx`, `crud-detail-sections.tsx`, `section_summary_service.py`, `purchase-history-table.tsx`, `list_filter_service.py`
+
+## duoc-CR-896-phap-ly-de-hieu | Sản xuất: làm lại tab Pháp lý trên trang mã
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Đầu tab Pháp lý trả lời ngay giấy tờ còn hạn, sắp hết hạn hay đã hết hạn, kèm đúng giấy nào và ngày nào. Bên dưới là bảng giấy tờ của hồ sơ dùng để kết luận, có tên công ty được dùng tên pháp lý.
+
+Một tên có nhiều hồ sơ thì các hồ sơ còn lại gập lại, mỗi hồ sơ ghi một câu nêu giấy hết hạn hoặc thiếu ngày, bấm để mở. Dấu do người phụ trách đặt nằm ở ô riêng, tách khỏi kết luận của máy.
+
+Hồ sơ không dùng được cho mã thì ghi rõ dành cho mã, thương hiệu, công ty hoặc nơi gia công nào, và không hiện nhãn Còn hạn để khỏi hiểu lầm là mã đã có giấy tờ.
+
+Mã nguồn: `legal_check.py`, `product-legal-tab.tsx`, `product-legal-verdict.tsx`, `product-legal-record-list.tsx`, `product-legal-document-list.tsx`, `product-legal-summary.ts`
+
+## duoc-CR-895-nhom-thuoc-tinh | Sản xuất: quản lý nhóm thuộc tính
+
+- status: xong
+- date: 2026-12-24
+- pic: NSU231
+- tag: Được
+
+Màn Thuộc tính sản phẩm có thêm cách xem Nhóm. Người duyệt sản phẩm thêm, đổi tên, xóa nhóm, sắp thứ tự và chọn thuộc tính cho từng nhóm. Mỗi thuộc tính nằm trong một nhóm. Xóa nhóm thì thuộc tính bên trong chuyển về Khác, giá trị đã nhập ở các mã giữ nguyên.
+
+Trang sản phẩm và trang mẫu bày mỗi nhóm một thẻ theo đúng thứ tự đã sắp, thay cho hai nhóm cứng Đặc điểm và Số đo. Hệ thống khai sẵn bốn nhóm Chung, Đặc điểm, Kích thước, Đóng gói.
+
+Chọn mẫu xong thì hàng Mẫu có sẵn thu lại, đầu khối Thuộc tính ghi tên mẫu đang theo và có nút Đổi mẫu để chọn mẫu khác. Bảng danh sách thuộc tính có thêm cột Trạng thái và Cập nhật lúc.
+
+Mã nguồn: `section_service.py`, `section_controller.py`, `attribute_read_service.py`, `attribute-section-list.tsx`, `attribute-section-dialog.tsx`, `attribute-template-picker.tsx`, migration `attrsec895`
+
 ## duoc-CR-894-quan-ly-mau-thuoc-tinh | Sản xuất: quản lý mẫu thuộc tính
 
 - status: xong
@@ -1542,7 +1589,7 @@ Màn Thuộc tính sản phẩm có thêm cách xem Mẫu có sẵn, liệt kê 
 
 Ô chọn Mẫu có sẵn giờ hiện cả ở mã đã có mà chưa khai thuộc tính nào. Mã đó giữ nguyên loại mã và phân loại đang lưu, chỉ các ô thuộc tính được điền.
 
-Mã không có bộ ô riêng thì khối Thuộc tính bày sẵn sáu ô hay dùng để điền thẳng, thay cho dãy thẻ phải bấm từng cái. Các ô được chia thành hàng Đặc điểm và hàng Số đo cho dễ nhìn. Phần Tạo nhiều mã một lượt được gỡ hẳn, cả trên trang Thêm sản phẩm lẫn máy chủ.
+Mã không có bộ ô riêng thì khối Thuộc tính bày sẵn sáu ô hay dùng để điền thẳng, thay cho dãy thẻ phải bấm từng cái. Các ô được chia thành hai thẻ Đặc điểm và Số đo xếp dọc cho dễ nhìn. Phần Tạo nhiều mã một lượt được gỡ hẳn, cả trên trang Thêm sản phẩm lẫn máy chủ.
 
 Mã nguồn: `attribute-template-page.tsx`, `attribute-template-form.tsx`, `attribute-template-table.tsx`, `use-attribute-start.ts`, `use-template-fill.ts`, `product-create-page.tsx`
 

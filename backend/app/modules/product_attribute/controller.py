@@ -14,7 +14,7 @@ from app.core.response import success
 from app.core.scoping import apply_scope
 from app.modules.product.model import Product
 
-from . import group_set_service, option_merge_service, option_service, service, template_service, usage_service
+from . import attribute_read_service, group_set_service, option_merge_service, option_service, service, template_service, usage_service
 from .schema import (AttributeCreate, AttributeOptionCreate, AttributeOptionMerge, AttributeOptionUpdate, AttributeTemplateSave,
                      AttributeUpdate, GroupAttributeSet)
 
@@ -22,7 +22,7 @@ router = APIRouter(prefix="/api", tags=["product-attribute"])
 
 
 def _one(db: Session, attribute_id: int) -> dict:
-    return service.serialize_attributes(db, [service.get_attribute(db, attribute_id)])[0]
+    return attribute_read_service.serialize_attributes(db, [service.get_attribute(db, attribute_id)])[0]
 
 
 @router.get("/attributes")
@@ -38,7 +38,7 @@ def list_attributes(
     from app.core.catalog_read_cache import cached  # duoc-CR-823: đệm đọc có phiên bản, tăng khi ghi thuộc tính / lựa chọn / bộ ô
 
     def compute():
-        items = service.list_attributes(db, is_active, item_group_id)
+        items = attribute_read_service.list_attributes(db, is_active, item_group_id)
         return {"total": len(items), "items": items}
 
     return success(cached(db, "attribute", {"path": "/api/attributes", "is_active": is_active,

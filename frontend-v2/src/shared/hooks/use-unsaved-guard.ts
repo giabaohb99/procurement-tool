@@ -6,9 +6,10 @@ import { confirm } from '@/shared/ui/confirm-dialog'
 /**
  * Chặn rời trang khi còn thay đổi chưa lưu (duoc-CR-824, phase 02 mục 4.13): `beforeunload` cho đóng tab / F5, `useBlocker` cho điều hướng
  * nội bộ kể cả nút Quay lại của trình duyệt. Hỏi bằng hộp xác nhận chung; chọn *Ở lại* thì giữ nguyên mọi thứ đang gõ.
- * Đổi `bom.id` (cùng trang, tham số khác) cũng là rời trang nên cũng hỏi.
+ * Đổi `bom.id` (cùng trang, tham số khác) cũng là rời trang nên cũng hỏi. `ignoreSearch`: trang giữ trạng thái mở / đóng thẻ ở `?tab=`
+ * nên đổi riêng phần `?…` không phải rời trang (duoc-CR-897).
  */
-export function useUnsavedGuard(dirty: boolean) {
+export function useUnsavedGuard(dirty: boolean, { ignoreSearch = false }: { ignoreSearch?: boolean } = {}) {
   useEffect(() => {
     if (!dirty) return
     const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
@@ -16,7 +17,10 @@ export function useUnsavedGuard(dirty: boolean) {
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [dirty])
 
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname + currentLocation.search !== nextLocation.pathname + nextLocation.search)
+  const blocker = useBlocker(
+    ({ currentLocation: from, nextLocation: to }) =>
+      dirty && (from.pathname !== to.pathname || (!ignoreSearch && from.search !== to.search)),
+  )
 
   useEffect(() => {
     if (blocker.state !== 'blocked') return
@@ -35,4 +39,10 @@ export function useUnsavedGuard(dirty: boolean) {
       alive = false
     }
   }, [blocker])
+}
+
+/** Bản dạng component của `useUnsavedGuard`, để trang chỉ gắn khi cần (`useBlocker` đòi bộ định tuyến kiểu data router). */
+export function UnsavedGuard({ dirty, ignoreSearch }: { dirty: boolean; ignoreSearch?: boolean }) {
+  useUnsavedGuard(dirty, { ignoreSearch })
+  return null
 }

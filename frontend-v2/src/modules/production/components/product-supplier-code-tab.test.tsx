@@ -52,11 +52,11 @@ const pair = (patch: Partial<ProductSupplierCode> = {}): ProductSupplierCode =>
     approved_by: null, approved_by_name: '', note: '', created_at: '', updated_at: '', ...patch,
   }) as ProductSupplierCode
 
-const renderTab = (productCode = 'X') =>
+const renderTab = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <ProductSupplierCodeTab productId={7} productCode={productCode} stockUnitName="chai" />
+        <ProductSupplierCodeTab productId={7} stockUnitName="chai" />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -186,24 +186,32 @@ describe('ProductSupplierCodeTab', () => {
     await waitFor(() => expect(state.approve).toHaveBeenCalledTimes(1))
   })
 
-  // duoc-CR-817: tiêu đề nằm trong thanh công cụ, mã dài tối đa (50 ký tự liền, không dấu cách) từng làm tiêu đề tràn / bị nén thành cột hẹp.
-  it('shows the full 100-char unbroken code with a matching title attribute when total exceeds the page size', () => {
-    const code = 'Z'.repeat(100)
-    state.list = { items: [pair()], total: 345 }
-    renderTab(code)
-    const heading = screen.getByTitle(`Mã nhà cung cấp của mã ${code}`)
-    expect(heading).toHaveTextContent(code)
-    expect(heading).toHaveTextContent('(hiện 200 / 345 cặp đầu)')
-    expect(heading.className).toContain('min-w-0')
-    expect(heading.className).toContain('[overflow-wrap:anywhere]')
+  it('searches supplier and their code or name without accents, and tells no match from no data', () => {
+    renderTab()
+    const box = screen.getByRole('textbox', { name: 'Tìm cặp mã' })
+    fireEvent.change(box, { target: { value: 'cty b-12' } })
+    expect(screen.getByText('B-12')).toBeInTheDocument()
+    expect(screen.queryByText('A-778')).toBeNull()
+    fireEvent.change(box, { target: { value: 'khong co' } })
+    expect(screen.getByText('Không có cặp mã nào khớp từ khóa.')).toBeInTheDocument()
+    fireEvent.change(box, { target: { value: '   ' } })
+    expect(screen.getByText('A-778')).toBeInTheDocument()
   })
 
-  it('renders the heading without the truncation note for a short code and for an empty code', () => {
-    const { unmount } = renderTab('A1')
-    expect(screen.getByTitle('Mã nhà cung cấp của mã A1')).not.toHaveTextContent('cặp đầu')
-    unmount()
-    state.list = { items: [], total: 0 }
-    renderTab('')
-    expect(screen.getByText(/Mã nhà cung cấp của mã/)).toBeInTheDocument()
+  //  Tick rồi mới gõ tìm: cặp bị ẩn không được duyệt theo.
+  it('drops hidden pairs from the approval batch while searching', () => {
+    state.perms = new Set(['supplier.read', 'product.approve'])
+    state.list = { items: [pair(), pair({ id: 2, supplier_item_code: 'B-12' })], total: 2 }
+    renderTab()
+    for (const c of screen.getAllByRole('checkbox', { name: /NCC01/ })) fireEvent.click(c)
+    expect(screen.getByRole('button', { name: 'Duyệt 2 cặp đã chọn' })).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tìm cặp mã' }), { target: { value: 'b-12' } })
+    expect(screen.getByRole('button', { name: 'Duyệt 1 cặp đã chọn' })).toBeInTheDocument()
+  })
+
+  it('says when only the first 200 pairs are loaded', () => {
+    state.list = { items: [pair()], total: 345 }
+    renderTab()
+    expect(screen.getByText('(hiện 200 / 345 cặp đầu)')).toBeInTheDocument()
   })
 })

@@ -23,8 +23,9 @@ from app.modules.catalog.model import ItemGroup, Unit
 from app.modules.catalog.name_key import normalize_name_key
 from app.modules.setting.model import Setting
 
-from .model import Attribute, AttributeOption, ItemGroupAttribute
-from .seed_data import FAMILY_ATTRIBUTE_CODES, SEED_ATTRIBUTES, SEED_VERSION, SEED_VERSION_KEY, SeedAttribute
+from .model import Attribute, AttributeOption, AttributeSection, ItemGroupAttribute
+from .seed_data import (FAMILY_ATTRIBUTE_CODES, SECTION_ATTRIBUTE_CODES, SEED_ATTRIBUTES, SEED_VERSION, SEED_VERSION_KEY,
+                        SeedAttribute)
 
 log = logging.getLogger("app.product_attribute_seed")
 _RECOVERABLE = (SQLAlchemyError, HTTPException)
@@ -56,6 +57,12 @@ def _mark_version(db: Session) -> None:
         row.svalue = str(SEED_VERSION)
 
 
+def _find_section_id(db: Session, code: str) -> int | None:
+    """Nhóm hiển thị của thuộc tính chuẩn (nhóm do migration `attrsec895` dựng); nhóm đã bị xóa thì thuộc tính nằm ở *Khác*."""
+    name = next((n for n, codes in SECTION_ATTRIBUTE_CODES.items() if code in codes), "")
+    return db.query(AttributeSection.id).filter(AttributeSection.name_key == normalize_name_key(name)).scalar()
+
+
 def _seed_one(db: Session, seed: SeedAttribute, order: int, result: dict) -> None:
     """Nạp một thuộc tính cùng lựa chọn, cộng số đếm vào `result`. Nơi gọi truyền một `result` tạm và chỉ gộp vào kết quả thật khi
     savepoint không lỗi."""
@@ -80,7 +87,7 @@ def _seed_one(db: Session, seed: SeedAttribute, order: int, result: dict) -> Non
                 return
             unit_id = unit.id
         attr = Attribute(code=seed.code, name=seed.name, name_key=key, data_type=seed.data_type, unit_id=unit_id,
-                         is_system=True, sort_order=order, is_active=True, created_by=0, updated_by=0)
+                         section_id=_find_section_id(db, seed.code), is_system=True, sort_order=order, is_active=True, created_by=0, updated_by=0)
         db.add(attr)
         db.flush()
         result["attributes"] += 1

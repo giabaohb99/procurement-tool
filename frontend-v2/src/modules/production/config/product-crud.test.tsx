@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { toApiPayload } from '@/shared/crud/field-values'
 import { ITEM_ROLE, PRODUCT_BIZ_STATUS } from '@/shared/constants/statuses'
 import { PRODUCT_CRUD_CONFIG } from './product-crud'
-import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
+import { PRODUCT_TABS } from './product-detail-tabs'
 import type { Product } from '../types/product'
 import { ALL_ITEM_ROLES } from '../utils/item-roles'
 
@@ -44,9 +44,15 @@ describe('PRODUCT_CRUD_CONFIG lọc nhanh', () => {
     expect(PRODUCT_CRUD_CONFIG.listStaleTime).toBe(60_000)
   })
 
-  it('tab Định mức nạp trước khi rê, các tab khác không tự nạp (chi tiết bản ghi dấu xem công thức)', () => {
-    const withPrefetch = PRODUCT_P4_P6_TABS.filter((t) => t.prefetch).map((t) => t.key)
-    expect(withPrefetch).toEqual(['bom'])
+  it('keeps the big parts as tabs and folds the small ones into Info', () => {
+    const tabs = PRODUCT_CRUD_CONFIG.tabs ?? []
+    const sectionsOf = (host: string) => tabs.filter((t) => t.sectionOf === host).map((t) => t.key)
+    expect(tabs.filter((t) => !t.sectionOf).map((t) => t.key)).toEqual(['bom', 'where-used', 'stock', 'purchase-history', 'change-history'])
+    expect(sectionsOf('info')).toEqual(['supplier-codes', 'legal', 'files'])
+  })
+
+  it('preloads nothing on hover, because reading where-used is logged as a formula view', () => {
+    expect(PRODUCT_TABS.some((t) => t.prefetch)).toBe(false)
   })
 })
 
@@ -125,7 +131,7 @@ describe('PRODUCT_CRUD_CONFIG cột định mức, pháp lý', () => {
   })
 
   it('có tab Tệp đính kèm không nạp trước', () => {
-    const tab = PRODUCT_P4_P6_TABS.find((t) => t.key === 'files')
+    const tab = PRODUCT_TABS.find((t) => t.key === 'files')
     expect(tab?.label).toBe('Tệp đính kèm')
     expect(tab?.prefetch).toBeUndefined()
   })

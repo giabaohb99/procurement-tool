@@ -181,6 +181,17 @@ def test_detail_lists_records_documents_and_exclusions(fk_db):  # noqa: F811
     q = make_checked_product(fk_db, [(2, 400)], code="Q", name="Tên thử Q", scopes={1: [("brand_id", brand.id)]}, brand_id=only_a.id)
     det = check_product_legal(fk_db, [q.id], today=TODAY, detail=True)[q.id]
     assert det.records[0]["excluded_by"] == ["brand"] and det.records[0]["applies"] is False
+    assert det.to_dict()["decided_record_id"] is None
+
+
+def test_detail_names_the_deciding_record_cr896(fk_db):  # noqa: F811
+    """Hồ sơ 1 hết hạn, 2 và 3 còn hạn: kết luận theo hồ sơ 2 (tốt nhất, số nhỏ hơn). Không `detail` thì không có khóa này."""
+    p = make_checked_product(fk_db, records=[[(2, -3)], [(2, 400)], [(2, 500)]])
+    out = check_product_legal(fk_db, [p.id], today=TODAY, detail=True)[p.id].to_dict()
+    assert out["decided_record_id"] == next(r["id"] for r in out["records"] if r["record_no"] == 2)
+    assert "decided_record_id" not in check_product_legal(fk_db, [p.id], today=TODAY)[p.id].to_dict()
+    empty = make_checked_product(fk_db, records=[[]], code="E", name="Tên thử E")
+    assert check_product_legal(fk_db, [empty.id], today=TODAY, detail=True)[empty.id].to_dict()["decided_record_id"] is None
 
 
 def test_missing_products_are_absent_and_empty_input_is_empty(fk_db):  # noqa: F811

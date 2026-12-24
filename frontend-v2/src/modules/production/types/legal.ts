@@ -193,6 +193,9 @@ export type LegalExpiringRow = {
 
 export type LegalExpiringPage = { total: number; page: number; size: number; within_days: number; items: LegalExpiringRow[] }
 
+/** Một giấy trong kết quả kiểm pháp lý. */
+export type LegalCheckDocument = { id: number; doc_type: number; doc_no: string; valid_to: string | null; state: number | null; state_label: string }
+
 /** Kết quả kiểm pháp lý một mã (`POST /api/legal-checks`, `detail: true`). */
 export type LegalCheckRecord = {
   id: number
@@ -202,7 +205,7 @@ export type LegalCheckRecord = {
   state_label: string
   applies: boolean
   excluded_by: string[]
-  documents: { id: number; doc_type: number; doc_no: string; valid_to: string | null; state: number | null; state_label: string }[]
+  documents: LegalCheckDocument[]
 }
 
 export type LegalCheckResult = {
@@ -211,6 +214,8 @@ export type LegalCheckResult = {
   label: string
   warning: string
   records?: LegalCheckRecord[]
+  /** Hồ sơ máy lấy để kết luận (hồ sơ tốt nhất áp cho mã); trống khi chưa có giấy nào để tính. */
+  decided_record_id?: number | null
 }
 
 /** Dòng mã đang gắn một tên (`GET /api/products?legal_name_id=`). */

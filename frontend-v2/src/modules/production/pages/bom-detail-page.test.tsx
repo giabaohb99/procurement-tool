@@ -9,7 +9,7 @@ vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ 
 vi.mock('sonner', () => ({ toast: { error: (m: string) => state.error(m), success: vi.fn() } }))
 vi.mock('../hooks/use-boms', () => ({ useBom: () => ({ data: state.bom, refetch: state.refetch }) }))
 vi.mock('../components/bom-detail-panel', () => ({
-  BomDetailPanel: ({ mode, onEdit }: { mode: string; onEdit: () => void }) => <button type="button" onClick={onEdit}>Sửa ({mode})</button>,
+  BomDetailPanel: ({ onEdit }: { onEdit: () => void }) => <button type="button" onClick={onEdit}>Sửa</button>,
 }))
 vi.mock('../components/bom-editor', () => ({ BomEditor: ({ timing }: { timing?: boolean }) => <div>biểu mẫu sửa {timing ? '(đang đo)' : '(không đo)'}</div> }))
 vi.mock('../hooks/use-formula-view-timing', () => ({
@@ -49,7 +49,7 @@ describe('BomDetailPage edit mode', () => {
   it('?edit=1 without bom.write stays in view mode and never reloads', () => {
     state.perms = new Set(['bom.read'])
     renderPage('/production/boms/5?edit=1')
-    expect(screen.getByRole('button', { name: 'Sửa (page)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sửa' })).toBeInTheDocument()
     expect(screen.queryByText(/biểu mẫu sửa/)).toBeNull()
     expect(state.refetch).not.toHaveBeenCalled()
   })
@@ -68,7 +68,7 @@ describe('BomDetailPage edit mode', () => {
 
   it('the Sửa button in view mode switches to the editor', async () => {
     renderPage('/production/boms/5')
-    fireEvent.click(screen.getByRole('button', { name: 'Sửa (page)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
     expect(await screen.findByText(/biểu mẫu sửa/)).toBeInTheDocument()
   })
 
@@ -109,12 +109,12 @@ describe('BomDetailPage edit mode', () => {
     state.bom = bom(3)
     fireEvent.click(screen.getByText('sang bản 6'))
     await waitFor(() => expect(screen.queryByText(/biểu mẫu sửa/)).toBeNull())
-    expect(screen.getByRole('button', { name: 'Sửa (page)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sửa' })).toBeInTheDocument()
   })
 
   it('N4: an active bom never gets the editor even if the page state says editing', async () => {
     renderPage('/production/boms/5')
-    fireEvent.click(screen.getByRole('button', { name: 'Sửa (page)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
     expect(await screen.findByText(/biểu mẫu sửa/)).toBeInTheDocument()
     state.bom = bom(3)
     state.refetch.mockResolvedValue({ data: state.bom })

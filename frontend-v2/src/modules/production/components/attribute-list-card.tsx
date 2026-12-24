@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 
+import { formatDateTime } from '@/shared/utils/format-date'
 import type { AttributeRow } from '../config/attribute-columns'
 import { getGroupSummary, getSampleText } from '../utils/attribute-display'
 import { ActiveStateBadge } from './active-state-badge'
@@ -21,6 +22,7 @@ export function AttributeListCard({ attribute }: { attribute: AttributeRow }) {
         <p className="text-xs text-muted-foreground">
           {attribute.groups.length > 0 ? `Dùng cho ${getGroupSummary(attribute.groups)}` : 'Chưa gắn phân loại nào'}
         </p>
+        {attribute.updated_at && <p className="text-xs text-muted-foreground">Cập nhật {formatDateTime(attribute.updated_at)}</p>}
       </div>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
     </div>

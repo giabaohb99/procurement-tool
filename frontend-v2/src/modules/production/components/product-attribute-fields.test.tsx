@@ -222,13 +222,20 @@ describe('ProductAttributeFields', () => {
       expect(chosen.mock.lastCall?.[0]).toEqual({ role: '', group: '' })
     })
 
-    it('keeps the picked template name in the box and offers none on a saved product', async () => {
-      templateApi.list.mockResolvedValue([template])
+    it('folds the template row into a change button once picked, and offers none on a saved product', async () => {
+      templateApi.list.mockResolvedValue([template, { ...template, id: 2, name: 'Nắp đỏ', items: [{ attribute_id: 2, value: 'Đỏ' }] }])
       const view = show('/new', '')
       await openPicker()
       fireEvent.click(await screen.findByRole('button', { name: /^Chai PET tròn/ }))
-      expect(screen.getByRole('button', { name: 'Mẫu có sẵn' })).toHaveTextContent('Chai PET tròn')
-      const options = toastSuccess.mock.lastCall?.[1] as { action: { onClick: () => void } }
+      expect(screen.queryByRole('button', { name: 'Mẫu có sẵn' })).toBeNull()
+      expect(screen.getByText('Theo mẫu')).toHaveTextContent('Theo mẫu Chai PET tròn')
+      fireEvent.click(screen.getByRole('button', { name: 'Đổi mẫu' }))
+      fireEvent.click(await screen.findByRole('button', { name: /^Nắp đỏ/ }))
+      expect(screen.getByText('Theo mẫu')).toHaveTextContent('Theo mẫu Nắp đỏ')
+      expect(getForm().draft).toEqual({ 2: { text: 'Đỏ' } })
+      act(() => (toastSuccess.mock.lastCall?.[1] as { action: { onClick: () => void } }).action.onClick())
+      expect(screen.getByText('Theo mẫu')).toHaveTextContent('Theo mẫu Chai PET tròn')
+      const options = toastSuccess.mock.calls[toastSuccess.mock.calls.length - 2]?.[1] as { action: { onClick: () => void } }
       act(() => options.action.onClick())
       expect(screen.getByRole('button', { name: 'Mẫu có sẵn' })).toHaveTextContent('Chọn mẫu để điền nhanh…')
       view.unmount()

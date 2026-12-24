@@ -10,7 +10,7 @@ from app.core.product_codes import AttributeDataType, AttributeSourceType
 from app.modules.catalog.model import Unit
 from app.modules.product.model import Product
 
-from . import service
+from . import attribute_read_service
 from .model import Attribute, AttributeValue, ItemGroupAttribute
 from .unit_conversion import from_base_value
 
@@ -46,7 +46,7 @@ def get_product_attributes(db: Session, product: Product) -> dict:
     found = {a.id: a for a in db.query(Attribute).filter(Attribute.id.in_(wanted))} if wanted else {}
     shown = [found[i] for i in group_ids if i in found and (found[i].is_active or i in rows)]
     extra = sorted((found[i] for i in rows if i in found and i not in group_ids), key=lambda a: (a.sort_order, a.id))
-    attrs = service.serialize_attributes(db, shown + extra)
+    attrs = attribute_read_service.serialize_attributes(db, shown + extra)
     unit_ids = {a["unit_id"] for a in attrs if a["unit_id"]} | {r.value_unit_id for r in rows.values() if r.value_unit_id}
     units = {u.id: u for u in db.query(Unit).filter(Unit.id.in_(unit_ids))} if unit_ids else {}
     in_group = set(group_ids)

@@ -10,10 +10,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { useBomMutations } from '../hooks/use-bom-mutations'
-import type { BomDetail, BomHeaderPatch } from '../types/bom'
+import type { BomHeaderPatch, BomSummary } from '../types/bom'
 
 interface BomMetaDialogProps {
-  bom: BomDetail
+  bom: BomSummary
   open: boolean
   onOpenChange: (open: boolean) => void
 }

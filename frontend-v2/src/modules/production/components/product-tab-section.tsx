@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { useInCrudSection } from '@/shared/crud/crud-section-context'
 import { Card } from '@/shared/ui/card'
 import { cn } from '@/shared/utils/cn'
 
@@ -26,15 +27,19 @@ interface ProductTabSectionProps {
  * Không có tiêu đề, `lead`, mô tả lẫn nút thì không vẽ hàng đầu.
  */
 export function ProductTabSection({ title, lead, description, actions, className, children }: ProductTabSectionProps) {
-  const hasHeader = Boolean(title || lead || description || actions)
+  //  Nằm trong thẻ gập của trang mã (duoc-CR-897) thì thẻ đã có khung và tên: bỏ cả hai ở đây.
+  const inSection = useInCrudSection()
+  const shownTitle = inSection ? undefined : title
+  const hasHeader = Boolean(shownTitle || lead || description || actions)
+  const Frame = inSection ? 'div' : Card
   return (
-    <Card className={cn('gap-4 p-4 max-md:gap-3', className)}>
+    <Frame className={cn(inSection ? 'flex flex-col gap-4 max-md:gap-3' : 'gap-4 p-4 max-md:gap-3', className)}>
       {hasHeader && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-md:min-h-8 max-md:flex-nowrap max-md:gap-x-2 max-md:border-b max-md:pb-2.5">
           {lead && <div className="min-w-0 flex-1 basis-0">{lead}</div>}
-          {!lead && (title || description) && (
+          {!lead && (shownTitle || description) && (
             <div className="min-w-0 flex-[1_1_16rem] space-y-0.5 max-md:flex-1 max-md:basis-0">
-              {title && <h3 className="flex items-center gap-2 text-sm font-semibold [overflow-wrap:anywhere]">{title}</h3>}
+              {shownTitle && <h3 className="flex items-center gap-2 text-sm font-semibold [overflow-wrap:anywhere]">{shownTitle}</h3>}
               {description && <p className="text-xs text-muted-foreground">{description}</p>}
             </div>
           )}
@@ -42,7 +47,7 @@ export function ProductTabSection({ title, lead, description, actions, className
         </div>
       )}
       {children}
-    </Card>
+    </Frame>
   )
 }
 

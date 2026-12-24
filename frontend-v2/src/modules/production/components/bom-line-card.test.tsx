@@ -33,7 +33,7 @@ describe('BomLineCard', () => {
     expect(screen.getByRole('link', { name: 'NL-01' })).toHaveAttribute('href', '/production/products/44')
     plain.unmount()
     renderCard(line({ component_bom_id: 5, component_bom_code: 'B-05', note: 'Lưu ý nhỏ' }))
-    expect(screen.getByRole('link', { name: /NL-01/ })).toHaveAttribute('href', expect.stringContaining('bom=5'))
+    expect(screen.getByRole('link', { name: /NL-01/ })).toHaveAttribute('href', '/production/boms/5')
     expect(screen.getByText('Ghim bản B-05')).toBeInTheDocument()
     expect(screen.getByText('Lưu ý nhỏ')).toBeInTheDocument()
   })

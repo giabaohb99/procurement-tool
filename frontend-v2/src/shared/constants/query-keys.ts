@@ -213,6 +213,14 @@ export const queryKeys = {
       ['production', 'supplier-codes', 'list', params ?? {}] as const,
     /** Nguồn ô chọn nhà cung cấp / đơn vị của hộp cặp mã (danh mục đang dùng, nạp đủ một lần). */
     supplierCodeOptions: (kind: 'suppliers' | 'units') => ['production', 'supplier-code-options', kind] as const,
+    /** Số tóm tắt trên các thẻ của trang mã (duoc-CR-897); ghi định mức, cặp mã, tệp thì làm mới. */
+    allProductSectionSummary: ['production', 'product-section-summary'] as const,
+    productSectionSummary: (id: number) => ['production', 'product-section-summary', id] as const,
+    /** Lịch sử mua hàng của một mã hoặc một nhà cung cấp, và giá trị đổ vào ô lọc của bảng đó. */
+    purchaseHistory: (by: 'product' | 'supplier', code: string, params: Record<string, unknown>) =>
+      ['production', 'purchase-history', by, code, 'list', params] as const,
+    purchaseHistoryFilters: (by: 'product' | 'supplier', code: string) =>
+      ['production', 'purchase-history', by, code, 'filters'] as const,
     /** Lịch sử thay đổi theo bản ghi; mọi mutation định mức và cặp mã làm mới `allProductHistory`. */
     allProductHistory: ['production', 'product-history'] as const,
     productHistory: (object: string, id: number, views: string) =>
@@ -240,6 +248,7 @@ export const queryKeys = {
     attributeUsage: ['production', 'attributes', 'usage'] as const,
     attribute: (id: number) => ['production', 'attributes', 'detail', id] as const,
     attributeProducts: (id: number, params?: Record<string, unknown>) => ['production', 'attributes', 'products', id, params ?? {}] as const,
+    attributeSections: ['production', 'attributes', 'sections'] as const,
     attributeTemplates: ['production', 'attributes', 'templates'] as const,
     groupAttributes: (groupId: number) => ['production', 'attributes', 'group', groupId] as const,
     similarProducts: (key: string) => ['production', 'similar-products', key] as const,

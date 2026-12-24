@@ -9,6 +9,7 @@ import { ProductLegalTab } from './product-legal-tab'
 const state = vi.hoisted(() => ({
   perms: new Set<string>(),
   check: vi.fn(),
+  detail: vi.fn(),
   link: vi.fn(),
   status: vi.fn(),
   confirm: vi.fn(),
@@ -18,6 +19,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: (e: string, a: string) => state.perms.has(`${e}.${a}`) }) }))
 vi.mock('../api/legal-api', () => ({
   legalApi: {
+    get: (...a: unknown[]) => state.detail(...a),
     checkProduct: (...a: unknown[]) => state.check(...a),
     linkProducts: (...a: unknown[]) => state.link(...a),
     changeProductLegalStatus: (...a: unknown[]) => state.status(...a),
@@ -32,8 +34,8 @@ const product = (over: Partial<Product> = {}): Product => ({
 })
 const checkResult = {
   '7': {
-    product_id: 7, display: 4, label: 'Sắp hết hạn', warning: 'Giấy Ủy quyền UQ-1 sắp hết hạn ngày 01/03/2027 (hồ sơ số 1)',
-    records: [{ id: 10, record_no: 1, biz_status: 1, state: 2, state_label: 'Sắp hết hạn', applies: true, excluded_by: [], documents: [] }, { id: 11, record_no: 2, biz_status: 1, state: 1, state_label: 'Còn hạn', applies: false, excluded_by: ['processor'], documents: [] }],
+    product_id: 7, display: 4, label: 'Sắp hết hạn', warning: 'Giấy Ủy quyền UQ-1 sắp hết hạn ngày 01/03/2027 (hồ sơ số 1)', decided_record_id: 10,
+    records: [{ id: 10, record_no: 1, biz_status: 1, state: 2, state_label: 'Sắp hết hạn', applies: true, excluded_by: [], documents: [{ id: 1, doc_type: 1, doc_no: 'UQ-1', valid_to: '2027-03-01', state: 2, state_label: 'Sắp hết hạn' }] }, { id: 11, record_no: 2, biz_status: 1, state: 1, state_label: 'Còn hạn', applies: false, excluded_by: ['processor'], documents: [] }],
   },
 }
 
@@ -48,8 +50,9 @@ const renderTab = (p = product()) =>
 
 beforeEach(() => {
   state.perms = new Set(['legal_name.read'])
-  for (const m of [state.check, state.link, state.status, state.confirm, state.error]) m.mockReset()
+  for (const m of [state.check, state.detail, state.link, state.status, state.confirm, state.error]) m.mockReset()
   state.check.mockResolvedValue(checkResult)
+  state.detail.mockResolvedValue({ records: [{ id: 10, parties: [{ party_role: 2, party_name: 'CÔNG TY A' }] }, { id: 11, parties: [], scopes: [{ id: 1, supplier_id: 4, supplier_name: 'XƯỞNG B' }] }] })
 })
 
 describe('ProductLegalTab', () => {
@@ -60,28 +63,48 @@ describe('ProductLegalTab', () => {
     expect(state.check).toHaveBeenCalledWith(7)
   })
 
-  it('shows the two labels under separate names, the warning sentence, and which record does not apply', async () => {
+  it('answers first: a verdict sentence naming the document, then the company and papers of the deciding record', async () => {
     renderTab()
-    expect(await screen.findByText(/Giấy Ủy quyền UQ-1 sắp hết hạn/)).toBeInTheDocument()
-    expect(screen.getByText('Tình trạng giấy tờ')).toBeInTheDocument()
-    expect(screen.getByText('Trạng thái pháp lý')).toBeInTheDocument()
-    expect(screen.getByText('Phạm vi của hồ sơ không có nơi gia công đang xét')).toBeInTheDocument()
+    expect(await screen.findByText('Giấy tờ sắp hết hạn')).toBeInTheDocument()
+    expect(screen.getByText(/Hết hạn sớm nhất: Ủy quyền, ngày 01\/03\/2027/)).toBeInTheDocument()
+    expect(await screen.findByText('CÔNG TY A')).toBeInTheDocument()
+    expect(screen.getByText('UQ-1')).toBeInTheDocument()
+    expect(screen.getByText('Hồ sơ không dùng cho mã này')).toBeInTheDocument()
+    expect(screen.getByText('Chỉ dùng cho nơi gia công XƯỞNG B')).toBeInTheDocument()
+  })
+
+  it('never shows Không áp dụng next to a machine verdict when nobody has marked the product', async () => {
+    renderTab(product({ legal_status: 0, legal_status_label: 'Không áp dụng' }))
+    await screen.findByText('Giấy tờ sắp hết hạn')
+    expect(screen.getByText('Chưa đánh dấu')).toBeInTheDocument()
+    expect(screen.queryByText('Không áp dụng', { selector: '.font-medium' })).not.toBeInTheDocument()
+  })
+
+  it('still shows the papers when the company lookup fails', async () => {
+    state.detail.mockRejectedValue(new Error('mạng'))
+    renderTab()
+    expect(await screen.findByText('Hồ sơ số 1')).toBeInTheDocument()
+    expect(screen.getByText('UQ-1')).toBeInTheDocument()
   })
 
   it('says what to do when the name has records but none applies, instead of the raw server sentence', async () => {
     state.check.mockResolvedValue({
       '7': { product_id: 7, display: 8, label: 'Chưa có hồ sơ áp dụng', warning: 'Chưa có hồ sơ pháp lý nào áp dụng cho mã này (loại bởi: mã)',
-        records: [{ id: 10, record_no: 1, biz_status: 1, state: 0, state_label: '', applies: false, excluded_by: ['product'], documents: [] }] },
+        records: [{ id: 10, record_no: 1, biz_status: 1, state: 0, state_label: '', applies: false, excluded_by: ['product'], documents: [{ id: 1, doc_type: 1, doc_no: 'UQ-1', valid_to: '2030-01-01', state: 1, state_label: 'Còn hạn' }] }] },
     })
+    state.detail.mockResolvedValue({ records: [{ id: 10, parties: [], scopes: [{ id: 1, product_id: 8, product_code: 'SP8' }] }] })
     renderTab()
-    expect(await screen.findByText(/Mở hồ sơ để sửa phạm vi áp dụng/)).toBeInTheDocument()
+    expect(await screen.findByText(/thêm mã này vào Phạm vi áp dụng/)).toBeInTheDocument()
+    expect(await screen.findByText('Chỉ dùng cho mã SP8')).toBeInTheDocument()
+    //  Giấy của hồ sơ không dùng được mà hiện nhãn xanh *Còn hạn* thì đọc trái với câu kết luận.
+    expect(screen.queryByText('Còn hạn')).not.toBeInTheDocument()
     expect(screen.queryByText(/loại bởi/)).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Hồ sơ số 1/ }).getAttribute('href')).toMatch(/#record-10$/)
+    expect(screen.getByRole('link', { name: 'Mở hồ sơ số 1' }).getAttribute('href')).toMatch(/#record-10$/)
   })
 
   it('without legal_name.write there is no attach, change, unlink or status button', async () => {
     renderTab()
-    await screen.findByText(/Giấy Ủy quyền/)
+    await screen.findByText('Giấy tờ sắp hết hạn')
     for (const name of [/Đổi tên/, /Bỏ tên/, /Gắn tên/, /Đổi trạng thái pháp lý/]) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
   })
 

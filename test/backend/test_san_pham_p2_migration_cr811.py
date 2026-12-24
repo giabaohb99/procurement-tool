@@ -14,7 +14,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.base_model import Base
 from app.modules.catalog.model import ItemGroup, Unit
-from app.modules.product_attribute.model import Attribute, AttributeOption, AttributeValue, ItemGroupAttribute
+from app.modules.product_attribute.model import Attribute, AttributeOption, AttributeSection, AttributeValue, ItemGroupAttribute
 from san_pham_p1_factory_cr809 import MIGRATIONS
 
 TABLES = ("tab_attribute", "tab_attribute_option", "tab_attribute_value", "tab_item_group_attribute")
@@ -59,9 +59,13 @@ def test_upgrade_creates_four_tables_matching_the_models(conn):
     _run(conn, mod.upgrade)
     _run(conn, later.upgrade)
     _run(conn, later.upgrade)                                                     # chạy lại: không lỗi
+    section = _load("attrsec895")                                                 # duoc-CR-895 thêm cột `section_id` và bảng nhóm
+    _run(conn, section.upgrade)
+    _run(conn, section.upgrade)
+    assert conn.execute(sa.text("SELECT COUNT(*) FROM tab_attribute_section")).scalar() == 4
     assert set(TABLES) <= _tables(conn)
     insp = sa.inspect(conn)
-    for model in MODELS:
+    for model in (*MODELS, AttributeSection):
         table = model.__table__
         cols = {c["name"]: c for c in insp.get_columns(table.name)}
         assert set(cols) == {c.name for c in table.columns}, table.name

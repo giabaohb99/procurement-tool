@@ -1,172 +1,204 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { BomDetail, BomLine, BomSummary } from '../types/bom'
+import type { BomListParams, BomSummary } from '../types/bom'
 import { ProductBomTab } from './product-bom-tab'
 
 const state = vi.hoisted(() => ({
   perms: new Set<string>(),
-  list: { items: [] as unknown[], total: 0 },
-  detail: null as unknown,
-  listEnabled: [] as Array<boolean | undefined>,
-  detailIds: [] as Array<number | null>,
-  explode: vi.fn(),
-  activate: vi.fn(),
-  retire: vi.fn(),
+  items: [] as unknown[],
+  total: 0,
+  remove: vi.fn(),
   confirm: vi.fn(),
+  calls: [] as Array<{ params: Record<string, unknown>; enabled: boolean }>,
 }))
 
 vi.mock('@/core/authorization/use-permission', () => ({
   usePermission: () => ({ can: (e: string, a: string) => state.perms.has(`${e}.${a}`) }),
 }))
-vi.mock('../hooks/use-boms', () => ({
-  useProductBoms: (_id: number, opts: { enabled?: boolean }) => {
-    state.listEnabled.push(opts.enabled)
-    return { data: state.list, isLoading: false, isError: false, refetch: vi.fn() }
+vi.mock('../hooks/use-bom-list', () => ({
+  useBomList: (params: BomListParams, enabled: boolean) => {
+    state.calls.push({ params: { ...params }, enabled })
+    return { data: { items: state.items, total: state.total }, isLoading: false, isError: false, isFetching: false, refetch: vi.fn() }
   },
-  useBom: (id: number | null) => {
-    state.detailIds.push(id)
-    return { data: state.detail, isLoading: false, isError: false, refetch: vi.fn() }
-  },
-  useBomLifecycle: () => ({
-    activate: { isPending: false, mutateAsync: state.activate },
-    setDefault: { isPending: false, mutateAsync: vi.fn() },
-    retire: { isPending: false, mutateAsync: state.retire },
-  }),
 }))
-vi.mock('../hooks/use-bom-explode', () => ({
-  useBomExplode: () => ({ isPending: false, data: undefined, mutateAsync: state.explode }),
-}))
+vi.mock('../api/bom-api', () => ({ bomApi: { remove: (id: number) => state.remove(id) } }))
 vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: (o: unknown) => state.confirm(o) }))
-vi.mock('./product-history-timeline', () => ({ ProductHistoryTimeline: () => <div>khối lịch sử</div> }))
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
+vi.mock('../hooks/use-boms', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useProductBoms: () => ({ data: undefined }) }))
+vi.mock('../hooks/use-legal-ref-options', () => ({ useLegalProcessorOptions: () => ({ options: [] }) }))
+vi.mock('./bom-create-dialog', () => ({ BomCreateDialog: ({ open }: { open: boolean }) => (open ? <div role="dialog">hộp lập bản</div> : null) }))
 
-const summary = (patch: Partial<BomSummary> = {}): BomSummary =>
+const bom = (patch: Partial<BomSummary> = {}): BomSummary =>
   ({
-    id: 1, code: 'BDM_X_01', product_id: 7, product_code: 'X', product_name: 'Sản phẩm X', version_no: 1,
-    replaces_bom_id: null, status: 3, status_label: 'Hiệu lực', is_default: true, processor_id: null,
-    processor_name: '', carton_qty: '24.000000', box_qty: 0, base_qty: '1', base_unit_id: 1, base_unit_name: 'chai',
-    density: null, purpose: 1, purpose_label: 'Nội bộ', company_id: null, company_name: '', valid_from: null,
-    valid_to: null, note: '', line_count: 2, unnamed_line_count: 1, created_at: '', updated_at: '', ...patch,
+    id: 1, code: 'BDM_X_01', product_id: 7, product_code: 'X', product_name: 'Sản phẩm X', version_no: 1, replaces_bom_id: null,
+    status: 3, status_label: 'Hiệu lực', is_default: true, processor_id: null, processor_name: '', carton_qty: '24', base_unit_name: 'chai',
+    purpose: 1, purpose_label: 'Nội bộ', valid_from: null, valid_to: null, line_count: 5, unnamed_line_count: 0, created_at: '', updated_at: '', ...patch,
   }) as BomSummary
 
-const line = (patch: Partial<BomLine> = {}): BomLine =>
-  ({
-    id: 1, bom_id: 1, line_no: 1, line_role: 9, line_role_label: 'Nguyên liệu', component_id: 8, component_code: 'NL-1',
-    component_name: 'Nguyên liệu một', component_text: '', component_bom_id: null, qty: '0.123456', qty_basis: 1,
-    qty_basis_label: 'Theo đơn vị đầu ra', unit_id: 1, unit_name: 'kg', density: null, loss_pct: '2',
-    supplied_by: 1, supplied_by_label: 'Bên mình', same_as_product_id: null, note: '', ...patch,
-  }) as BomLine
-
-const detail = (patch: Partial<BomDetail> = {}): BomDetail => ({
-  ...summary(),
-  lines: [line(), line({ id: 2, line_no: 2, line_role_label: 'Ruột (bán thành phẩm)', component_id: 9, component_code: 'BTP-7', component_bom_id: 55 }), line({ id: 3, line_no: 3, line_role_label: 'Nhãn', component_id: null, component_code: '', component_name: '', component_text: 'Nhãn tạm' })],
-  warnings: [{ code: 'x', message: 'Thiếu bao bì chứa' }, { code: 'y', message: 'đơn vị lệch', line_no: 2 }],
-  ...patch,
-})
+function Where() {
+  const { pathname, search } = useLocation()
+  return <output data-testid="where">{pathname + search}</output>
+}
 
 const renderTab = (url = '/p?tab=bom') =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[url]}>
         <ProductBomTab productId={7} />
+        <Where />
       </MemoryRouter>
     </QueryClientProvider>,
   )
 
 describe('ProductBomTab', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    localStorage.clear()
     state.perms = new Set(['bom.read'])
-    state.list = { items: [summary(), summary({ id: 2, version_no: 2, status: 1, status_label: 'Nháp', is_default: false, replaces_bom_id: 1 })], total: 2 }
-    state.detail = detail()
-    state.listEnabled = []
-    state.detailIds = []
-    state.confirm.mockResolvedValue(true)
+    state.items = [bom({ id: 2, code: 'BDM_X_02', version_no: 2, status: 1, status_label: 'Nháp', is_default: false, unnamed_line_count: 3 }), bom()]
+    state.total = 2
+    state.calls = []
+    state.remove.mockReset().mockResolvedValue(null)
+    state.confirm.mockReset().mockResolvedValue(true)
   })
 
-  it('mở tab: chọn bản hiệu lực mặc định, hiện dòng, cảnh báo, không gọi bung', () => {
+  it('lists every version of this product, newest first, without the product columns', () => {
     renderTab()
-    expect(new Set(state.detailIds)).toEqual(new Set([1]))
-    expect(screen.getByText('Thiếu bao bì chứa')).toBeInTheDocument()
-    expect(screen.getByText('Dòng 2: đơn vị lệch')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /BTP-7/ })).toHaveAttribute('href', '/production/products/9?tab=bom&bom=55')
-    expect(screen.getByText(/Nhãn tạm/)).toBeInTheDocument()
-    expect(state.explode).not.toHaveBeenCalled()
+    expect(state.calls[0]).toMatchObject({ enabled: true, params: { product_id: 7, page: 1, sort_by: 'version_no', sort_dir: 'desc' } })
+    expect(screen.getByRole('row', { name: /BDM_X_02/ })).toHaveTextContent('Nháp')
+    expect(within(screen.getByRole('row', { name: /BDM_X_01/ })).getByText('Mặc định')).toBeInTheDocument()
+    expect(screen.queryByText('Mã sản phẩm')).toBeNull()
+    for (const name of ['Bản mặc định', 'Mục đích', 'Quy cách thùng', 'Dòng chưa có mã', 'Hiệu lực đến', 'Thao tác']) expect(screen.getByRole('columnheader', { name: new RegExp(name) })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /BDM_X_02/ }).querySelector('[data-column-key="unnamed_line_count"]')).toHaveTextContent('3')
   })
 
-  it('?bom= của bản khác trong cùng mã thì mở bản đó; của mã khác thì bỏ qua', () => {
+  it('opens the version page when a row is clicked', async () => {
+    renderTab()
+    await userEvent.click(screen.getByText('BDM_X_02'))
+    expect(screen.getByTestId('where')).toHaveTextContent('/production/boms/2')
+  })
+
+  it('compares two ticked versions without opening either of them', async () => {
+    renderTab()
+    await userEvent.click(screen.getByRole('checkbox', { name: /BDM_X_01/ }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/p?tab=bom')
+    expect(screen.getByRole('button', { name: /So hai bản/ })).toBeDisabled()
+    await userEvent.click(screen.getByRole('checkbox', { name: /BDM_X_02/ }))
+    expect(screen.getByRole('button', { name: /So hai bản/ })).toBeEnabled()
+  })
+
+  const openMenu = (code: string) => userEvent.click(screen.getByRole('button', { name: `Thao tác bản ${code}` }))
+  const menuNames = () => screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())
+
+  it('offers different actions for a draft and for an active version', async () => {
+    state.perms = new Set(['read', 'write', 'create', 'delete', 'approve', 'print', 'export'].map((a) => `bom.${a}`))
+    renderTab()
+    await openMenu('BDM_X_02')
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Sửa', 'Lên hiệu lực', 'In phiếu', 'Xuất Excel', 'Xóa nháp'])
+    await userEvent.keyboard('{Escape}')
+    await openMenu('BDM_X_01')
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Lập bản sửa', 'Sửa ghi chú', 'In phiếu', 'Xuất Excel', 'Hết hiệu lực'])
+  })
+
+  it('leaves a reader with nothing but opening the version', async () => {
+    renderTab()
+    await openMenu('BDM_X_02')
+    expect(menuNames()).toEqual(['Xem chi tiết'])
+  })
+
+  //  Menu và hộp thoại nằm trong dòng bấm được: sự kiện nổi lên là mở nhầm trang bản.
+  it('opens a dialog from the menu without opening the version page', async () => {
+    state.perms.add('bom.approve')
+    renderTab()
+    await openMenu('BDM_X_01')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Hết hiệu lực' }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('textbox'))
+    expect(screen.getByTestId('where')).toHaveTextContent('/p?tab=bom')
+  })
+
+  it('deletes a draft only after asking, stays on the tab and unticks it', async () => {
+    state.perms.add('bom.delete')
+    state.confirm.mockResolvedValueOnce(false)
+    renderTab()
+    await userEvent.click(screen.getByRole('checkbox', { name: /BDM_X_02/ }))
+    await openMenu('BDM_X_02')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Xóa nháp' }))
+    expect(state.remove).not.toHaveBeenCalled()
+    await openMenu('BDM_X_02')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Xóa nháp' }))
+    await waitFor(() => expect(state.remove).toHaveBeenCalledWith(2))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /So hai bản/ })).toBeNull())
+    expect(screen.getByTestId('where')).toHaveTextContent('/p?tab=bom')
+  })
+
+  it('keeps the tick when the server refuses the delete', async () => {
+    state.perms.add('bom.delete')
+    state.remove.mockRejectedValue(new Error('đang được ghim'))
+    renderTab()
+    await userEvent.click(screen.getByRole('checkbox', { name: /BDM_X_02/ }))
+    await openMenu('BDM_X_02')
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Xóa nháp' }))
+    await waitFor(() => expect(state.remove).toHaveBeenCalledTimes(1))
+    expect(screen.getByRole('button', { name: /So hai bản/ })).toBeInTheDocument()
+  })
+
+  it('ticks, never opens the version, when the click lands beside the box or beside the menu button', async () => {
+    renderTab()
+    const row = screen.getByRole('row', { name: /BDM_X_02/ })
+    const cell = (key: string) => row.querySelector(`[data-column-key="${key}"]`) as HTMLElement
+    await userEvent.click(cell('pick'))
+    await userEvent.click(cell('actions'))
+    await userEvent.click(cell('pick').querySelector('label') as HTMLElement)
+    expect(screen.getByRole('checkbox', { name: /BDM_X_02/ })).toBeChecked()
+    expect(screen.getByTestId('where')).toHaveTextContent('/p?tab=bom')
+  })
+
+  it('does not offer to clear filters when the address carries ?bom=', () => {
     renderTab('/p?tab=bom&bom=2')
-    expect(state.detailIds.at(-1)).toBe(2)
-    state.detailIds = []
-    renderTab('/p?tab=bom&bom=999')
-    expect(state.detailIds.at(-1)).toBe(1)
+    expect(screen.queryByRole('button', { name: /Xóa lọc/ })).toBeNull()
   })
 
-  it('số lượng giữ đủ chữ số lẻ', () => {
+  it('says so when the product has no version, and only creators get the create button', async () => {
+    state.items = []
+    state.total = 0
+    const { unmount } = renderTab()
+    expect(screen.getByText('Mã này chưa có bản định mức nào.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lập bản mới' })).toBeNull()
+    unmount()
+    state.perms.add('bom.create')
     renderTab()
-    expect(screen.getAllByText(/0,123456 kg/).length).toBeGreaterThan(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Lập bản mới' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it('thiếu bom.approve thì không có nút vòng đời', () => {
+  it('searches and filters on the server, then clears everything at once', async () => {
     renderTab()
-    expect(screen.queryByRole('button', { name: 'Hết hiệu lực' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Xuất Excel' })).not.toBeInTheDocument()
+    const last = () => state.calls[state.calls.length - 1].params
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tìm bản định mức' }), { target: { value: ' 5 ' } })
+    await waitFor(() => expect(last()).toMatchObject({ product_id: 7, q: '5', page: 1 }))
+    await userEvent.click(screen.getByRole('button', { name: 'Hiệu lực', pressed: false }))
+    await userEvent.click(screen.getByRole('button', { name: 'Nháp' }))
+    expect(last()).toMatchObject({ q: '5', status: [3, 1] })
+    await userEvent.click(screen.getByRole('button', { name: /Xóa lọc/ }))
+    await waitFor(() => expect(last()).not.toHaveProperty('q'))
+    expect(last()).not.toHaveProperty('status')
   })
 
-  it('bản thay ở trạng thái Nháp: Lên hiệu lực hỏi nói rõ bản cũ hết hiệu lực', async () => {
-    state.perms = new Set(['bom.read', 'bom.approve'])
-    state.detail = detail({ id: 2, version_no: 2, status: 1, status_label: 'Nháp', is_default: false, replaces_bom_id: 1 })
-    renderTab('/p?tab=bom&bom=2')
-    const button = screen.getByRole('button', { name: 'Lên hiệu lực' })
-    fireEvent.click(button)
-    fireEvent.click(button)
-    await waitFor(() => expect(state.activate).toHaveBeenCalledTimes(1))
-    expect(state.confirm.mock.calls[0][0]).toMatchObject({ message: expect.stringContaining('bản cũ sẽ hết hiệu lực') })
-  })
-
-  it('Chờ duyệt cũng có Lên hiệu lực', () => {
-    state.perms = new Set(['bom.read', 'bom.approve'])
-    state.detail = detail({ status: 2, status_label: 'Chờ duyệt', is_default: false })
+  it('tells an empty search result from a product without versions', () => {
+    state.items = []
+    state.total = 0
     renderTab()
-    expect(screen.getByRole('button', { name: 'Lên hiệu lực' })).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tìm bản định mức' }), { target: { value: 'zzz' } })
+    expect(screen.getByText('Không có bản định mức nào khớp bộ lọc.')).toBeInTheDocument()
+    expect(screen.queryByText('Mã này chưa có bản định mức nào.')).toBeNull()
   })
 
-  it('Hết hiệu lực (trong menu ba chấm): lý do trống không gửi được, lý do bị chặn ở 200 ký tự', async () => {
-    state.perms = new Set(['bom.read', 'bom.approve'])
-    renderTab()
-    expect(screen.queryByRole('button', { name: 'Hết hiệu lực' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Thao tác khác' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Hết hiệu lực/ }))
-    const dialog = await screen.findByRole('dialog')
-    const confirmButton = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Hết hiệu lực') as HTMLButtonElement
-    expect(confirmButton).toBeDisabled()
-    expect(screen.getByRole('textbox')).toHaveAttribute('maxlength', '200')
-  })
-
-  it('chip bản: bấm chip đổi bản đang mở, bản mặc định có cờ', () => {
-    renderTab()
-    expect(screen.getAllByText('Mặc định').length).toBeGreaterThan(0)
-    fireEvent.click(screen.getByRole('button', { name: /Bản 2/ }))
-    expect(state.detailIds.at(-1)).toBe(2)
-  })
-
-  it('tính chỉ chạy khi bấm, một tầng gửi levels=1', async () => {
-    state.explode.mockResolvedValue({ lines: [], warnings: [] })
-    renderTab()
-    expect(state.explode).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Tính' }))
-    await waitFor(() => expect(state.explode).toHaveBeenCalledTimes(1))
-    expect(state.explode.mock.calls[0][0]).toMatchObject({ id: 1, body: { qty: 1, levels: 1 } })
-  })
-
-  it('thiếu bom.read: không gọi danh sách', () => {
+  it('does not call the list without bom.read', () => {
     state.perms = new Set()
     renderTab()
-    expect(state.listEnabled.every((v) => v === false)).toBe(true)
+    expect(state.calls.every((c) => !c.enabled)).toBe(true)
     expect(screen.getByText('Bạn chưa được cấp quyền xem định mức.')).toBeInTheDocument()
   })
 })

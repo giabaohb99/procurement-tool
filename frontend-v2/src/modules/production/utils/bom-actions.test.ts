@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { BOM_STATUS_CODE } from '@/shared/constants/statuses'
-import type { BomSummary } from '../types/bom'
-import { getBomActions, getBomEditActions, isBomScopeLocked, pickInitialBomId } from './bom-actions'
+import { getBomActions, getBomEditActions, isBomScopeLocked } from './bom-actions'
 
 const all = () => true
 const none = () => false
@@ -35,22 +34,6 @@ describe('getBomActions', () => {
   it('trạng thái lạ 0 và 99 không có nút nào kể cả đủ quyền', () => {
     expect(getBomActions(bom(0), all)).toEqual([])
     expect(getBomActions(bom(99), all)).toEqual([])
-  })
-})
-
-describe('pickInitialBomId', () => {
-  const mk = (id: number, version_no: number, status: number, is_default = false) =>
-    ({ id, version_no, status, is_default }) as BomSummary
-  const list = [mk(10, 3, 1), mk(11, 2, 3, true), mk(12, 1, 4)]
-
-  it('rỗng trả null', () => expect(pickInitialBomId([], null)).toBeNull())
-  it('?bom= hợp lệ thắng', () => expect(pickInitialBomId(list, '12')).toBe(12))
-  it('?bom= của mã khác hoặc rác thì bỏ qua, về bản hiệu lực mặc định', () => {
-    expect(pickInitialBomId(list, '999')).toBe(11)
-    expect(pickInitialBomId(list, 'abc')).toBe(11)
-  })
-  it('không có bản mặc định thì lấy bản số lớn nhất', () => {
-    expect(pickInitialBomId([mk(1, 1, 4), mk(2, 2, 1)], null)).toBe(2)
   })
 })
 

@@ -1,59 +1,78 @@
 import type { CrudTab } from '@/shared/crud'
-import { ProductBomTab } from '../components/product-bom-tab'
+import { TAB_INFO } from '@/shared/crud/resolve-tab-key'
 import { BomWhereUsedTab } from '../components/bom-where-used-tab'
-import { prefetchProductBoms } from '../hooks/use-boms'
-import { ProductLegalTab } from '../components/product-legal-tab'
-import { ProductSupplierCodeTab } from '../components/product-supplier-code-tab'
+import { ProductBomTab } from '../components/product-bom-tab'
 import { ProductFilesTab } from '../components/product-files-tab'
 import { ProductHistoryTimeline } from '../components/product-history-timeline'
+import { ProductLegalTab } from '../components/product-legal-tab'
+import { getLegalSummary, ProductSectionSummaryText, ProductTabCount } from '../components/product-section-summary'
+import { ProductStockTab } from '../components/product-stock-tab'
+import { ProductSupplierCodeTab } from '../components/product-supplier-code-tab'
+import { PurchaseHistoryTable } from '../components/purchase-history-table'
 import type { Product } from '../types/product'
 
 /**
- * Tab của trang chi tiết mã thuộc đợt giao diện sớm P4 đến P6 (duoc-CR-817): Lịch sử thay đổi, Định mức, Mã nhà cung cấp.
- * Khai ở tệp riêng để `product-crud.tsx` chỉ chạm hai dòng (chống xung đột khi gộp với tab của Kho); mỗi phase thêm tab của mình vào đây.
- *
- * Tab Lịch sử không gác thêm: ai mở được trang chi tiết (`product.read`) thì xem được lịch sử của mã; phần giá trị công thức và cặp mã
- * do backend che / bỏ theo quyền người xem.
+ * Tab và thẻ gập của trang mã (duoc-CR-897, anh Được: nhiều tab quá thì gom lại, chừa các phần lớn làm tab riêng). Sáu tab: *Thông tin*,
+ * *Định mức*, *Dùng trong sản phẩm*, *Tồn kho*, *Lịch sử mua hàng*, *Lịch sử thay đổi*; phần nhỏ khai `sectionOf` thì là thẻ gập trong tab đó.
+ * `key` là giá trị của `?tab=` nên KHÔNG đổi: link cũ và link từ màn khác vẫn mở đúng phần.
  */
-export const PRODUCT_P4_P6_TABS: CrudTab<Product>[] = [
+export const PRODUCT_TABS: CrudTab<Product>[] = [
   {
     key: 'bom',
     label: 'Định mức',
     permission: { entity: 'bom', action: 'read' },
-    //  Rê lên tab thì nạp trước danh sách bản (không nạp chi tiết bản: nó ghi dấu xem công thức).
-    prefetch: (product, queryClient) => prefetchProductBoms(queryClient, product.id),
+    summary: (product) => <ProductTabCount productId={product.id} tab="boms" />,
     render: (product) => <ProductBomTab productId={product.id} productLabel={`${product.code} · ${product.name}`} unitName={product.unit} />,
   },
   {
-    //  Tab Dùng trong sản phẩm (duoc-CR-824, đợt 2, B06): thiếu `bom.read` thì KHÔNG có tab; không nạp trước khi rê chuột (mỗi lượt gọi ghi dấu xem công thức).
+    //  Không nạp trước khi rê chuột: mỗi lượt gọi ghi dấu xem công thức (duoc-CR-824).
     key: 'where-used',
     label: 'Dùng trong sản phẩm',
     permission: { entity: 'bom', action: 'read' },
+    summary: (product) => <ProductTabCount productId={product.id} tab="where_used" />,
     render: (product) => <BomWhereUsedTab productId={product.id} productCode={product.code} />,
+  },
+  {
+    //  Tồn kho đọc từ API Kho sản xuất (duoc-CR-813), không lưu trên sản phẩm. Số tồn đã có ở chip đầu trang.
+    key: 'stock',
+    label: 'Tồn kho',
+    permission: { entity: 'stock', action: 'read' },
+    render: (product) => <ProductStockTab productId={product.id} productCode={product.code} />,
+  },
+  {
+    key: 'purchase-history',
+    label: 'Lịch sử mua hàng',
+    summary: (product) => <ProductTabCount productId={product.id} tab="purchases" />,
+    render: (product) => <PurchaseHistoryTable productCode={product.code} />,
+  },
+  {
+    //  Không gác thêm: phần giá trị công thức và cặp mã do backend che theo quyền người xem.
+    key: 'change-history',
+    label: 'Lịch sử thay đổi',
+    render: (product) => <ProductHistoryTimeline object="product" id={product.id} />,
   },
   {
     key: 'supplier-codes',
     label: 'Mã nhà cung cấp',
+    sectionOf: TAB_INFO,
     // Đọc cặp mã gác `bom.read` HOẶC `supplier.read` (một trong hai); `permission` chỉ nhận một khóa nên dùng `showWhen`.
     showWhen: (_product, can) => can('bom', 'read') || can('supplier', 'read'),
-    render: (product) => <ProductSupplierCodeTab productId={product.id} productCode={product.code} stockUnitName={product.unit ?? ''} />,
+    summary: (product) => <ProductSectionSummaryText productId={product.id} section="supplier-codes" />,
+    render: (product) => <ProductSupplierCodeTab productId={product.id} stockUnitName={product.unit ?? ''} />,
   },
   {
-    //  Tab Pháp lý (duoc-CR-824, đợt 1c): thiếu `legal_name.read` thì KHÔNG có tab (không để mở ra rồi ăn câu *chưa được cấp quyền*).
     key: 'legal',
     label: 'Pháp lý',
+    sectionOf: TAB_INFO,
     permission: { entity: 'legal_name', action: 'read' },
-    render: (product) => <ProductLegalTab product={product} />,
+    summary: getLegalSummary,
+    render: (product, { formDirty }) => <ProductLegalTab product={product} formDirty={formDirty} />,
   },
   {
-    //  Tab Tệp đính kèm (duoc-CR-824, đợt 3b): ai mở được trang mã đều xem; tải lên, xóa gác `product.write` ở trong tab.
     key: 'files',
     label: 'Tệp đính kèm',
+    sectionOf: TAB_INFO,
+    summary: (product) => <ProductSectionSummaryText productId={product.id} section="files" />,
     render: (product) => <ProductFilesTab productId={product.id} />,
-  },
-  {
-    key: 'change-history',
-    label: 'Lịch sử thay đổi',
-    render: (product) => <ProductHistoryTimeline object="product" id={product.id} />,
   },
 ]

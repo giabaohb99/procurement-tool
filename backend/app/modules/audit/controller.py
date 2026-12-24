@@ -37,7 +37,8 @@ router = APIRouter(prefix="/api/audit-logs", tags=["audit"])
 PERMISSION_KEY_ALIAS = {"faq": "help_article", "leave_policy": "leave_type", "leave_block_period": "leave_type",
                         "packaging_cost_quote": "packaging_price_list", "product_brand": "product",
                         "attribute": "product",   # duoc-CR-811: thuộc tính của mã
-                        "attribute_template": "product"}   # duoc-CR-890: mẫu thuộc tính
+                        "attribute_template": "product",   # duoc-CR-890: mẫu thuộc tính
+                        "attribute_section": "product"}   # duoc-CR-895: nhóm hiển thị của thuộc tính
 
 #  ⚠️ BẢNG NHÃN TỪNG NẰM Ở ĐÂY (khoảng 50 dòng) — đã dời sang
 #  `core/action_catalog.py` (bao-CR-358 / NT-4). Ở đó mỗi mã khai một dòng gồm

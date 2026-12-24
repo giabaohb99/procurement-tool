@@ -73,8 +73,13 @@ def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, p
     if updated_to is not None:      # hết NGÀY updated_to: nhỏ hơn 0 giờ ngày kế tiếp
         query = query.filter(Bom.updated_at < datetime.combine(updated_to + timedelta(days=1), time.min))
     text = (q or "").strip()
-    if len(text) >= MIN_SEARCH_CHARS:
-        like = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    like = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    if text and product_id is not None:
+        # Trong MỘT mã thì mọi bản cùng phần đầu `BDM_<mã>_`: tìm đầu chuỗi là vô ích, nên tìm giữa chuỗi và theo tên
+        # nơi làm (duoc-CR-897). Không tìm theo mã nơi làm: bảng không hiện mã đó, gõ `02` sẽ ra dòng không rõ vì sao khớp.
+        places = select(Supplier.id).where(Supplier.name.like("%" + like, escape="\\"))
+        query = query.filter(or_(Bom.code.like("%" + like, escape="\\"), Bom.processor_id.in_(places)))
+    elif len(text) >= MIN_SEARCH_CHARS:
         query = query.filter(or_(Bom.code.like(like, escape="\\"), Bom.product_code.like(like, escape="\\")))
     return query
 

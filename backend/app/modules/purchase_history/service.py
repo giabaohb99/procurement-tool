@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.packaging_price_codes import LedgerLineStage
 
+from .list_filter_service import HistoryFilter, apply_history_filter, build_history_order
 from .model import PurchaseHistory
 
 log = logging.getLogger(__name__)
@@ -207,7 +208,8 @@ def sync_po_history_safe(db: Session, po, commit: bool = True) -> dict:
 
 
 def list_history(db: Session, pg: dict, product_code: str = "", supplier_code: str = "",
-                 search: str = "", search_by_supplier: bool = True) -> tuple[int, list]:
+                 search: str = "", search_by_supplier: bool = True,
+                 filters: HistoryFilter | None = None) -> tuple[int, list]:
     """Danh sách lịch sử, mới nhất trước. Lọc theo mã SP hoặc mã NCC (dùng chung cho 2 màn).
 
     `search`: tìm gần đúng trên Mã PO / Tên NCC / Tên SP / Tên công ty — phục vụ ô tìm kiếm
@@ -216,7 +218,11 @@ def list_history(db: Session, pg: dict, product_code: str = "", supplier_code: s
     `tim_theo_ncc=False`: BỎ tên NCC khỏi vế tìm kiếm — dùng cho người không có quyền
     `supplier.read`. Nếu vẫn cho tìm theo tên NCC thì dù đã ẩn cột, gõ tên một NCC rồi
     xem có ra dòng nào không là suy ra được ai bán mã hàng đó — che cột thôi chưa đủ.
+
+    `filters` (duoc-CR-897): ô lọc và thứ tự của hai tab; bỏ trống thì như cũ. `search_by_supplier=False` cũng bỏ
+    lọc và xếp theo NCC, cùng lý do.
     """
+    filters = filters or HistoryFilter()
     query = db.query(PurchaseHistory)
     if product_code:
         query = query.filter(PurchaseHistory.product_code == product_code)
@@ -231,8 +237,10 @@ def list_history(db: Session, pg: dict, product_code: str = "", supplier_code: s
         if search_by_supplier:
             clauses.append(PurchaseHistory.supplier_name.like(kw))
         query = query.filter(or_(*clauses))
+    by_product = bool(product_code)
+    query = apply_history_filter(query, filters, by_product, search_by_supplier)
     total = query.count()
-    items = (query.order_by(PurchaseHistory.order_date.desc(), PurchaseHistory.id.desc())
+    items = (query.order_by(*build_history_order(filters, by_product, search_by_supplier))
              .offset(pg["offset"]).limit(pg["limit"]).all())
     return total, items
 

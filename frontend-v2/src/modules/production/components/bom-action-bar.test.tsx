@@ -32,11 +32,11 @@ vi.mock('../api/bom-api', () => ({
 const bom = (status: number, patch: Partial<BomDetail> = {}): BomDetail =>
   ({ id: 3, code: 'BDM_X_02', product_id: 7, version_no: 2, status, is_default: false, replaces_bom_id: null, updated_by_name: 'Người A', updated_at: '2026-12-15 03:00:00', ...patch }) as BomDetail
 
-const renderBar = (b: BomDetail, mode: 'tab' | 'page' = 'page', onEdit = vi.fn()) =>
+const renderBar = (b: BomDetail, onEdit = vi.fn()) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <BomActionBar bom={b} mode={mode} onEdit={onEdit} exportScope={null} />
+        <BomActionBar bom={b} onEdit={onEdit} exportScope={null} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -96,25 +96,17 @@ describe('BomActionBar', () => {
     expect(state.navigate).not.toHaveBeenCalled()
   })
 
-  it('page mode: main buttons share the row width on mobile, no oversized 44px buttons (CR-860); tab mode keeps its content width', () => {
+  it('page mode: main buttons share the row width on mobile, no oversized 44px buttons (CR-860)', () => {
     state.perms = new Set(['bom.read', 'bom.write'])
-    const { unmount } = renderBar(bom(1), 'page')
+    renderBar(bom(1))
     expect(screen.getByRole('button', { name: /Sửa$/ }).className).toContain('max-md:flex-1')
     expect(screen.getByRole('button', { name: /Sửa$/ }).className).not.toContain('max-md:h-11')
-    unmount()
-    renderBar(bom(1), 'tab')
-    expect(screen.getByRole('link', { name: /Sửa$/ }).className).not.toContain('max-md:flex-1')
   })
 
-  it('in the product tab "Sửa" and "Mở trang bản" are links to the bom page; the page mode has no "Mở trang bản"', () => {
+  it('"Sửa" turns on editing in place', () => {
     state.perms = new Set(['bom.write', 'bom.read'])
-    const { unmount } = renderBar(bom(1), 'tab')
-    expect(screen.getByRole('link', { name: /Sửa/ })).toHaveAttribute('href', '/production/boms/3?edit=1')
-    expect(screen.getByRole('link', { name: /Mở trang bản/ })).toHaveAttribute('href', '/production/boms/3')
-    unmount()
     const onEdit = vi.fn()
-    renderBar(bom(1), 'page', onEdit)
-    expect(screen.queryByRole('link', { name: /Mở trang bản/ })).toBeNull()
+    renderBar(bom(1), onEdit)
     fireEvent.click(screen.getByRole('button', { name: /^Sửa$/ }))
     expect(onEdit).toHaveBeenCalledTimes(1)
   })

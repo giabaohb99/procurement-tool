@@ -15,8 +15,9 @@ from app.modules.catalog.model import Unit
 from app.modules.catalog.name_key import normalize_name_key
 
 from .code_gen import make_unique_code
-from .model import Attribute, AttributeOption, AttributeValue, ItemGroupAttribute
+from .model import Attribute, AttributeValue
 from .schema import AttributeCreate, AttributeUpdate
+from .section_service import get_section_for_assign
 
 ENTITY = "attribute"          # tên entity trong nhật ký (audit/controller.py ánh xạ về khóa quyền `product`)
 
@@ -72,6 +73,7 @@ def create_attribute(db: Session, data: AttributeCreate, user_id: int) -> Attrib
         raise HTTPException(400, "Tên thuộc tính không được để trống")
     _check_name_free(db, key)
     _check_unit(db, data.data_type, data.unit_id)
+    get_section_for_assign(db, data.section_id)
     taken = {code for (code,) in db.query(Attribute.code).all()}
     if data.sort_order is None:
         top = db.query(func.max(Attribute.sort_order)).scalar()
@@ -79,7 +81,7 @@ def create_attribute(db: Session, data: AttributeCreate, user_id: int) -> Attrib
     else:
         sort_order = data.sort_order
     obj = Attribute(code=make_unique_code(data.name, taken, "attr"), name=data.name, name_key=key, data_type=data.data_type,
-                    unit_id=data.unit_id, is_system=False, sort_order=sort_order, is_active=True,
+                    unit_id=data.unit_id, section_id=data.section_id, is_system=False, sort_order=sort_order, is_active=True,
                     created_by=user_id, updated_by=user_id)
     db.add(obj)
     commit_or_conflict(db, "Thuộc tính vừa được người khác tạo trùng tên hoặc mã, hãy thử lại")
@@ -125,6 +127,10 @@ def update_attribute(db: Session, attribute_id: int, data: AttributeUpdate, user
         new_key = normalize_name_key(new_name)
         _check_name_free(db, new_key, obj.id)
     notes: list[str] = []
+    if "section_id" in fields and fields["section_id"] != obj.section_id:      # duoc-CR-895: đổi nhóm hiển thị, null là *Khác*
+        section = get_section_for_assign(db, fields["section_id"])
+        obj.section_id = fields["section_id"]
+        notes.append(f"chuyển sang nhóm \"{section.name if section else 'Khác'}\"")
     if new_key:
         notes.append(f"đổi tên \"{obj.name}\" thành \"{new_name}\"")
         obj.name, obj.name_key = new_name, new_key
@@ -158,41 +164,3 @@ def delete_attribute(db: Session, attribute_id: int, user_id: int) -> None:
     # Người khác vừa chèn giá trị trỏ vào thuộc tính thì khóa ngoài RESTRICT bật: trả 400 như khuôn chung, không để 500.
     commit_or_conflict(db, f"Thuộc tính \"{name}\" vừa được dùng ở một mã, chỉ ngưng dùng chứ không xóa được")
     record(db, user_id, ENTITY, oid, "attribute_change", f"Xóa thuộc tính \"{name}\"")
-
-
-def serialize_attributes(db: Session, attributes: list[Attribute]) -> list[dict]:
-    """Chuyển sang dict kèm lựa chọn và tên đơn vị bằng SỐ TRUY VẤN CỐ ĐỊNH (hai câu `IN`), không tăng theo số thuộc tính."""
-    ids = [a.id for a in attributes]
-    options: dict[int, list[AttributeOption]] = {}
-    if ids:
-        for opt in (db.query(AttributeOption).filter(AttributeOption.attribute_id.in_(ids))
-                    .order_by(AttributeOption.sort_order, AttributeOption.id)):
-            options.setdefault(opt.attribute_id, []).append(opt)
-    unit_ids = {a.unit_id for a in attributes if a.unit_id}
-    units = {u.id: u.name for u in db.query(Unit).filter(Unit.id.in_(unit_ids))} if unit_ids else {}
-    out = []
-    for a in attributes:
-        out.append({
-            "id": a.id, "code": a.code, "name": a.name, "data_type": a.data_type,
-            "data_type_label": ATTRIBUTE_DATA_TYPE_LABELS.get(AttributeDataType(a.data_type), ""),
-            "unit_id": a.unit_id, "unit_name": units.get(a.unit_id, "") if a.unit_id else "",
-            "is_system": a.is_system, "sort_order": a.sort_order, "is_active": a.is_active,
-            "options": [{"id": o.id, "attribute_id": o.attribute_id, "code": o.code, "label": o.label,
-                         "sort_order": o.sort_order, "is_active": o.is_active} for o in options.get(a.id, [])],
-        })
-    return out
-
-
-def list_attributes(db: Session, is_active: bool | None = None, item_group_id: int | None = None) -> list[dict]:
-    q = db.query(Attribute)
-    if is_active is not None:
-        q = q.filter(Attribute.is_active == is_active)
-    if item_group_id is not None:
-        q = q.join(ItemGroupAttribute, ItemGroupAttribute.attribute_id == Attribute.id).filter(
-            ItemGroupAttribute.item_group_id == item_group_id)
-        q = q.order_by(ItemGroupAttribute.sort_order, Attribute.id)
-        rows = serialize_attributes(db, q.all())
-        required = {i for (i,) in db.query(ItemGroupAttribute.attribute_id).filter(
-            ItemGroupAttribute.item_group_id == item_group_id, ItemGroupAttribute.is_required.is_(True))}
-        return [{**row, "is_required": row["id"] in required} for row in rows]
-    return serialize_attributes(db, q.order_by(Attribute.sort_order, Attribute.id).all())

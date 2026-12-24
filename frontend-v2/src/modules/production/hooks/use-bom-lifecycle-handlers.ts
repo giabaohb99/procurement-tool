@@ -6,7 +6,7 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { bomApi } from '../api/bom-api'
-import type { BomDetail } from '../types/bom'
+import type { BomSummary } from '../types/bom'
 import { getBomActions } from '../utils/bom-actions'
 import { useBomLifecycle } from './use-boms'
 
@@ -26,7 +26,7 @@ function errorText(error: unknown): string {
  * Việc vòng đời của một bản: Lên hiệu lực, Đặt mặc định, Hết hiệu lực, Xuất Excel. Nút nào hiện do `getBomActions` quyết theo
  * trạng thái và quyền; backend vẫn chặn thật. Bấm đúp bị chặn bằng `useSingleFlight` (`busy` chỉ để báo hiệu).
  */
-export function useBomLifecycleHandlers(bom: BomDetail, exportScope: BomExportScope | null) {
+export function useBomLifecycleHandlers(bom: BomSummary, exportScope: BomExportScope | null) {
   const { can } = usePermission()
   const once = useSingleFlight()
   const lifecycle = useBomLifecycle(bom.product_id)

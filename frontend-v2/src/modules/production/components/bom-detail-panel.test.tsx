@@ -45,25 +45,20 @@ describe('BomDetailPanel: thanh phân đoạn (duoc-CR-839)', () => {
   const labels = () => within(screen.getByRole('navigation')).getAllByRole('button').map((b) => b.textContent)
 
   it('vai chỉ xem: không có mục Ai đã xem', () => {
-    render(<BomDetailPanel bomId={7} mode="page" />)
+    render(<BomDetailPanel bomId={7} />)
     expect(labels()).toEqual(['Thông tin', 'Dòng thành phần', 'Tính vật tư', 'Lịch sử'])
   })
 
   it('vai có bom.approve: có thêm mục Ai đã xem, đúng thứ tự trang', () => {
     state.perms = new Set(['bom.read', 'bom.approve'])
-    render(<BomDetailPanel bomId={7} mode="page" />)
+    render(<BomDetailPanel bomId={7} />)
     expect(labels()).toEqual(['Thông tin', 'Dòng thành phần', 'Tính vật tư', 'Ai đã xem', 'Lịch sử'])
     for (const id of ['bom-sec-info', 'bom-sec-lines', 'bom-sec-explode', 'bom-sec-views', 'bom-sec-history']) expect(document.getElementById(id)).not.toBeNull()
   })
 
   it('bản 0 dòng: bỏ Dòng thành phần và Tính vật tư, còn hai phần nên không vẽ thanh', () => {
     state.bom = bom([])
-    render(<BomDetailPanel bomId={7} mode="page" />)
-    expect(screen.queryByRole('navigation')).toBeNull()
-  })
-
-  it('trong tab của mã không có thanh phân đoạn', () => {
-    render(<BomDetailPanel bomId={7} mode="tab" />)
+    render(<BomDetailPanel bomId={7} />)
     expect(screen.queryByRole('navigation')).toBeNull()
   })
 })

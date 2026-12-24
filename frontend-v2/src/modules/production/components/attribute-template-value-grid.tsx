@@ -7,7 +7,7 @@ import type { ProductAttributeField } from '../hooks/use-product-attribute-field
 import type { Attribute } from '../types/attribute'
 import { toAttributeDraft, type AttributeDraft, type AttributeDraftMap } from '../utils/product-attribute-draft'
 import { AttributeAddChips } from './attribute-add-chips'
-import { AttributeFieldRows } from './attribute-form-row'
+import { AttributeFieldCards } from './attribute-form-row'
 import { ProductAttributeInput } from './product-attribute-input'
 
 interface AttributeTemplateValueGridProps {
@@ -45,8 +45,8 @@ export function AttributeTemplateValueGrid({ fields, others, drafts, onChange }:
   }
 
   return (
-    <div className="@container">
-      <AttributeFieldRows fields={fields} renderField={({ attribute, added }) => {
+    <div className="@container space-y-4">
+      <AttributeFieldCards fields={fields} renderField={({ attribute, added }) => {
         const id = `template-attribute-${attribute.id}`
         return (
           <div key={attribute.id} className="min-w-0 space-y-1.5">
