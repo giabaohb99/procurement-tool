@@ -113,6 +113,21 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## QUET-SERI-ANH2-2412 | bao-CR-810 kho: hai ảnh HDSD còn lại của quét seri (cột Có seri, seri đã ra ghim đầu)
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Chụp nốt hai ảnh cho bài Chi tiết một mã trên dev 71e8beee4, khổ 1440. Ảnh thứ nhất là bảng Số lượng ở các kho có cột Có seri: Kho Lab Dego có 7 seri, dải *DEMO-IT004 → DEMO-IT010* xuống dòng đúng chỗ mũi tên; Kho Dr. Xanh ghi *0 (chưa ghi)*. Ảnh thứ hai là quét seri đã ra khỏi kho DEMO-IT001: trang chi tiết mã vẫn mở, dòng DEMO-IT001 đứng đầu khối Số seri, có viền, ghi *Đã ra khỏi kho* kèm phiếu xuất. Bài thêm câu nói rõ ca này, câu ví dụ dải seri sửa theo đúng chữ trên màn.
+
+Dòng báo *Seri ... đã ra khỏi kho* ở màn Tồn kho chưa có ảnh. Dòng này chỉ hiện khi bảng trống, mà trên dev mọi seri đã ra đều thuộc mã còn tồn, nên gõ seri đó máy vẫn ra mã và mở chi tiết mã. Đã hỏi điều phối cách xử lý.
+
+Mã nguồn: `backend/scripts/seed_help_kho.py`, `backend/scripts/help_kho/hinh/seri-cot-co-seri.webp`, `seri-da-ra-ghim-dau.webp`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `doc/erp/kho/du-lieu/261223-quet-seri/`.
+Kiểm: seed kiểm liên kết, ảnh, thẻ HTML đạt (20 bài, DB local đang tắt nên không chạy bước chèn); kiem_tai_lieu 0 MỚI.
+
+---
+
 ## QUET-SERI-ANH-2312 | bao-CR-810 kho: ảnh HDSD quét seri, sửa ngắt dòng cột Có seri và quét lại cùng seri
 - status: xong
 - date: 2026-12-23
