@@ -206,6 +206,7 @@ export function StockDocLineDialog({
       stockCompanyId,
       canSeeStock,
       lotSupplierId,
+      docLines: lines,
       entryOpen,
       onOpenEntry: () => setEntryOpened(true),
       onCloseEntry: () => setEntryOpened(false),
