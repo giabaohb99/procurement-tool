@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.7 (cập nhật cột *ERP đã có* theo dev `erp-v2` 72aa8ba1a) |
-| Ngày | 23/12/2026 |
+| Bản | 0.8 (24/12: soát lại theo dev `erp-v2` 19af4a18b phần Kho kiểm được; SX-SP-09 ghi ô sửa mức tối thiểu đã gác). 0.7: theo dev 72aa8ba1a |
+| Ngày | 24/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | duoc-CR-809..825, 853, 874 (Sản phẩm, định mức); bao-CR-810 (quy tắc mã, Kho) |
@@ -469,7 +469,7 @@ Cột *ERP đã có* đối chiếu ngày 23/12/2026 với bản đang chạy tr
 | SX-SP-06 | Danh mục dùng chung cho thuộc tính | ĐVT; màu (kèm mã 2 ký tự); hình dạng VTBB; dạng NL / BTP (viên, cốm, bột, gel, lỏng); dạng theo quy định (WP, WG, SL, EC, SC...) kèm tên đầy đủ; độ trong; phân loại sản phẩm; dòng V; danh mục hoạt chất + số CAS. | Data 1 (Admin - thuộc tính) | **Một phần** — `tab_unit` (nhóm và hệ số quy đổi), `tab_item_group`, `tab_product_brand`, lựa chọn của tính chất (màu, hình dạng, dạng ruột). Chưa có danh mục hoạt chất + CAS, dạng theo quy định (WP, EC...), độ trong; lựa chọn chưa có màn. | Trung bình |
 | SX-SP-07 | Mã chi phí gia công như mặt hàng phi kho | PPT, PĐG, CPNK là mã có tên, ĐVT, NCC, nhưng không nhập kho. | QT2; Data QLDL; Phí phối NCC GC, Phí đóng gói NCC GC | **Một phần** — Loại mã *Phí, dịch vụ* chọn được trên form; cờ `is_stock_item`. Chưa gắn NCC vào mã phí; cờ không quản kho chưa có ô trên form. | Trung bình — cần cho dòng phí trong BĐM TP |
 | SX-SP-08 | Hình ảnh và mockup của mã | Ảnh vật tư, ảnh nhãn, mockup có gắn mã VTBB. | KHAI BÁO VTBB (link hình); QUẢN LÝ NHÃN MÁC | **Một phần** — nhiều ảnh và ảnh đại diện; thẻ Tệp đính kèm (file thiết kế, giấy chứng nhận). Chưa có mockup gắn mã VTBB. | Thấp |
-| SX-SP-09 | Ngưỡng tồn và MOQ theo mã + kho | Min tồn an toàn, MOQ, NCC phụ trách theo từng mã + kho; dùng cảnh báo cần đặt hàng. | THÔNG TIN (khối 1) | **Một phần** — `tab_stock_level` (mức tối thiểu, lượng đặt tối thiểu, NCC theo mã + kho + thương hiệu), báo cáo KB06 (bao-CR-810). Mức chỉ nạp từ tệp, chưa có màn sửa. | Thấp — thuộc Kho, ghi ở đây vì là thuộc tính mã |
+| SX-SP-09 | Ngưỡng tồn và MOQ theo mã + kho | Min tồn an toàn, MOQ, NCC phụ trách theo từng mã + kho; dùng cảnh báo cần đặt hàng. | THÔNG TIN (khối 1) | **Một phần** — `tab_stock_level` (mức tối thiểu, lượng đặt tối thiểu, NCC theo mã + kho + thương hiệu), báo cáo KB06 (bao-CR-810). Mức chỉ nạp từ tệp; ô sửa trên màn chủ dự án đã gác (24/12/2026). | Thấp — thuộc Kho, ghi ở đây vì là thuộc tính mã |
 
 ### 6.2 Nhóm B — Quy tắc
 
@@ -536,7 +536,7 @@ Cột *ERP đã có* đối chiếu ngày 23/12/2026 với bản đang chạy tr
 | SX-SP-53 | Lịch sử thay đổi mã hàng và định mức | Ai sửa gì, khi nào, lý do. | Quy định *ghi lịch sử sửa đổi* ở Mục lục các Drive | **Một phần** — thẻ *Lịch sử thay đổi* trên sản phẩm, định mức, tên pháp lý (`/api/product-history`; duoc-CR-816). Lý do chỉ ghi khi hạ trạng thái và khi cho định mức hết hiệu lực. | Thấp |
 | SX-SP-54 | Chuyển dữ liệu ban đầu từ Google Sheets | Nhập danh mục VTBB, hồ sơ HH, công thức, BĐM hiện có vào ERP một lần, có đối soát. | Toàn bộ sheet nguồn | **Một phần** — script nạp sheet Nhãn mác, Pháp lý (mã, tính chất, pháp lý; chạy thử, báo lệch, xóa theo lô; duoc-CR-822), nhập CSV sản phẩm. Chưa nạp định mức, công thức; chưa có màn. | Cao — không có thì không ai dùng |
 
-Tổng cộng **54 tính năng**: 9 (A) + 9 (B) + 6 (C) + 18 (D) + 12 (E). Trên ERP (dev 23/12/2026): 8 **Có**, 30 **Một phần**, 0 **Đang làm**, 16 **Chưa**.
+Tổng cộng **54 tính năng**: 9 (A) + 9 (B) + 6 (C) + 18 (D) + 12 (E). Trên ERP (dev 23/12/2026, soát lại phần Kho 24/12): 8 **Có**, 30 **Một phần**, 0 **Đang làm**, 16 **Chưa**. Các dòng thuộc Sản phẩm (duoc-CR) giữ như bản 0.7.
 
 ---
 

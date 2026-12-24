@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.3 (cập nhật cột Trạng thái theo dev `erp-v2` 72aa8ba1a; thêm CN-KHO-28, 29). 0.2: thêm CN-KHO-20..27 theo bản dev c65473e1a |
-| Ngày | 23/12/2026 |
+| Bản | 0.4 (cập nhật cột Trạng thái theo dev `erp-v2` 19af4a18b; CN-KHO-28 có đủ hai đợt; thêm CN-KHO-30, 31, 32; ghi ba việc chủ dự án gác). 0.3: cập nhật theo dev 72aa8ba1a; thêm CN-KHO-28, 29. 0.2: thêm CN-KHO-20..27 theo bản dev c65473e1a |
+| Ngày | 24/12/2026 |
 | Người phụ trách | chủ dự án và các agent |
 | Trạng thái | Nháp |
 | CR liên quan | bao-CR-712 · CR-001 (thiết kế lại danh mục kho) · bao-CR-810 (kho sản xuất) |
@@ -14,10 +14,11 @@ dòng dưới chỉ tóm tắt và trỏ về đó. Chức năng CN-KHO-08..17 r
 [00 Kho lõi](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) mục 6 (mã việc KHO-x.y) và [TDD thiết kế lại kho](../tai-lieu-ky-thuat/tdd-redesign-kho.md);
 phần lớn đã làm trong bao-CR-810.
 
-**Cách đọc cột Trạng thái** (đối chiếu ngày 23/12/2026 với bản đang chạy trên dev, `erp-v2` commit `72aa8ba1a`, chưa lên
+**Cách đọc cột Trạng thái** (đối chiếu ngày 24/12/2026 với bản đang chạy trên dev, `erp-v2` commit `19af4a18b`, chưa lên
 prod; bằng chứng là màn trong menu Kho và bài [HDSD Kho](09-huong-dan-su-dung-kho.md), ghi *HDSD 09 mục n*):
 *Có* = dùng được trên dev; *Một phần* = có nền, thiếu phần ghi sau dấu gạch; *Đang làm* = đang lập trình; *Chưa* = chưa có
-mã; *Gỡ ở v2* = chỉ còn ở giao diện cũ `frontend/`. *Có (ngày)* ở CN-KHO-18..27 là ngày có mã trên `erp-v2`.
+mã; *Gỡ ở v2* = chỉ còn ở giao diện cũ `frontend/`. *Có (ngày)* ở CN-KHO-18..30 là ngày có mã trên `erp-v2`. Việc chủ dự án đã
+**gác** (chưa làm, không tính là đang làm) ghi ở cuối dòng chức năng có liên quan và ở mục 2.1.
 
 ## 1. Người dùng và vai trò
 
@@ -41,12 +42,12 @@ mã; *Gỡ ở v2* = chỉ còn ở giao diện cũ `frontend/`. *Có (ngày)* �
 | CN-KHO-07 | Tổng quan kho: tổng giá trị tồn, biểu đồ giá trị theo kho, tám mã tồn thấp nhất kèm nút tạo YCMH — [nghiên cứu kho lõi mục 3.1](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Quản lý | `/inventory` (chỉ còn ở v1 `frontend/`; v2 vào gốc Kho là đáp xuống màn đầu tiên xem được) | Gỡ ở v2 21/12/2026 | bao-CR-810 |
 | CN-KHO-08 | Danh mục kho có công ty sở hữu, loại kho (nội bộ, đối tác), cây kho (KHO-1.4, 1.5) — [TDD](../tai-lieu-ky-thuat/tdd-redesign-kho.md) | Quản trị | `/inventory/warehouses` | Có — kho vật lý, ngăn, Kho tổng; loại địa điểm, công ty, nhà cung cấp gia công (HDSD 09 mục 15) | bao-CR-810 · CR-001 |
 | CN-KHO-09 | Vá nấc 1: ràng buộc duy nhất cho bảng tồn, điều chỉnh tay bắt lý do và chặn tồn âm, kiểm mã kho có trong danh mục, nhật ký sửa số nhận (KHO-1.1..1.3, 1.6) | Hệ thống | Phiếu kho; Nhận hàng theo ĐMH | Có — khóa duy nhất của dòng tồn, phiếu điều chỉnh bắt chọn loại nhập xuất, chặn không đủ tồn (CN-KHO-23), kho chọn từ danh mục, nhật ký từng lần giao (CN-KHO-25) | bao-CR-810 |
-| CN-KHO-10 | Sổ kho chỉ ghi thêm, ngày ghi sổ, bình quân di động tại thời điểm ghi, khóa sổ, cài đặt kho (KHO-2.2..2.4) — [mục 5.4, 5.5](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Kế toán kho | Phiếu kho; Quản trị ▸ Cấu hình hệ thống | Một phần — sổ chỉ ghi thêm (hủy bằng phiếu đảo), ngày phiếu, giá bình quân lúc xác nhận; bảng tháng đã chốt và luật chặn ghi có, chưa có màn chốt sổ tháng (HDSD 09 mục 14) | bao-CR-810 |
+| CN-KHO-10 | Sổ kho chỉ ghi thêm, ngày ghi sổ, bình quân di động tại thời điểm ghi, khóa sổ, cài đặt kho (KHO-2.2..2.4) — [mục 5.4, 5.5](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Kế toán kho | Phiếu kho; Quản trị ▸ Cấu hình hệ thống | Một phần — sổ chỉ ghi thêm (hủy bằng phiếu đảo), ngày phiếu, giá bình quân lúc xác nhận; bảng tháng đã chốt và luật chặn ghi có; màn chốt sổ tháng chủ dự án đã **gác** (HDSD 09 mục 14) | bao-CR-810 |
 | CN-KHO-11 | Phiếu kho chung *Nháp → Đã ghi sổ → Đã hủy*: nhập khác, xuất (KHO-2.5..2.7) — [mục 5.3, 5.6](../nghien-cuu/00-nghien-cuu-kho-erpnext.md) | Thủ kho, trưởng kho | Kho ▸ Phiếu kho `/inventory/docs` | Có — Nháp, Đã xác nhận, Đã hủy; phiếu nhập, xuất, chuyển, điều chỉnh (HDSD 09 mục 4, 6, 10) | bao-CR-810 |
 | CN-KHO-12 | Chuyển kho một bước và hai bước qua kho đang chuyển (KHO-2.8) | Thủ kho | Phiếu kho `/inventory/docs/:id` | Có — chuyển ngăn trong cùng kho một bước; chuyển giữa hai kho qua kho Đang vận chuyển (HDSD 09 mục 7, 8) | bao-CR-810 |
 | CN-KHO-13 | Kiểm kê (đếm mù, duyệt theo hạn mức) và số dư đầu kỳ (KHO-2.9, 2.12). Bản nhẹ trên phiếu điều chỉnh: lấy tồn sổ của kho, gõ số đếm, máy tính chênh, công tắc ẩn tồn sổ — [thiết kế 06 mục 9](../tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md#9-kiểm-kê-bản-nhẹ-trên-phiếu-điều-chỉnh) | Thủ kho, hội đồng kiểm kê | Phiếu kho (M2) | Một phần — bản nhẹ có (Lấy tồn sổ của kho, Số đếm, Ẩn tồn sổ; HDSD 09 mục 10); số dư đầu nạp bằng script, chưa có màn; chưa duyệt theo hạn mức, chưa có mẫu in phiếu đếm | bao-CR-810 |
 | CN-KHO-14 | Báo cáo số dư kho theo kỳ và sổ kho chi tiết, xuất Excel (KHO-2.13) | Kế toán kho, quản lý | Kho ▸ Báo cáo kho `/inventory/reports` | Có — KB03 Xuất nhập tồn theo kỳ, KB02 Sổ giao dịch, nút Xuất Excel (HDSD 09 mục 13, 14) | bao-CR-810 |
-| CN-KHO-15 | Tồn dự kiến (đang đặt, đang yêu cầu) và mức đặt hàng lại tự sinh YCMH nháp (KHO-2.14, 2.15) | Thu mua | Màn tồn; báo cáo KB06 | Một phần — cột Đang tới, ĐMH đang về, Mức tối thiểu và KB06 Cần đặt thêm có; mức chỉ nạp từ tệp, chưa có ô sửa trên màn, chưa tự sinh YCMH nháp (HDSD 09 mục 15) | bao-CR-810 |
+| CN-KHO-15 | Tồn dự kiến (đang đặt, đang yêu cầu) và mức đặt hàng lại tự sinh YCMH nháp (KHO-2.14, 2.15) | Thu mua | Màn tồn; báo cáo KB06 | Một phần — cột Đang tới, ĐMH đang về, Mức tối thiểu và KB06 Cần đặt thêm có; mức chỉ nạp từ tệp (ô sửa trên màn chủ dự án đã **gác**), chưa tự sinh YCMH nháp (HDSD 09 mục 15) | bao-CR-810 |
 | CN-KHO-16 | Chi phí thu mua vào giá kho bằng phiếu điều chỉnh giá trị (KHO-2.17) | Kế toán kho | Phiếu kho | Một phần — loại *Điều chỉnh giá trị* có, máy tự lập khi giá ĐMH đổi; chưa có ô nhập chi phí thu mua trên màn phiếu | bao-CR-810 |
 | CN-KHO-17 | Nấc 3: bảng kê nhập xuất theo mẫu MISA, đóng kỳ kho, tuổi tồn, xuất cho sản xuất, giữ chỗ, gửi gia công (KHO-3.1..3.8) | Kế toán kho, sản xuất | Nhiều màn | Một phần — có KB14 Bảng kê gửi kế toán, KB07 Tuổi tồn, KB08 Tồn tại nơi gia công, loại *Xuất sản xuất theo đơn*; chưa có đóng kỳ, giữ chỗ, xuất theo định mức | bao-CR-810 |
 | CN-KHO-18 | Khung chung của phiếu kho sản xuất: tệp đính kèm ở đầu phiếu và từng dòng, bình luận gọi tên người, nhật ký thao tác — [tham khảo ERPNext, Odoo nhóm C](../nghien-cuu/tham-khao-erpnext-odoo-chuc-nang-phu.md) | Mọi người mở được phiếu | `/inventory/docs/:id` | Có (12/12/2026) | bao-CR-810 |
@@ -59,10 +60,23 @@ mã; *Gỡ ở v2* = chỉ còn ở giao diện cũ `frontend/`. *Có (ngày)* �
 | CN-KHO-25 | Nhận hàng theo ĐMH: nút *Sửa số nhận* ở *Các lần nhận*, nút *Ghi vào sổ kho* cho lần giao *Lệch*, bấm số phiếu mở phiếu kho, *Nhật ký* từng lần giao — [03 thủ kho nhận hàng](03-thu-kho-nhan-hang-theo-dmh.md) | Thủ kho | Chi tiết ĐMH ở màn Nhận hàng | Có (19/12/2026) | bao-CR-810 |
 | CN-KHO-26 | Biểu đồ **Hàng vào ra** ở chi tiết mã: nhập, xuất, tồn cuối theo tuần hoặc tháng | Người xem tồn | `/inventory/items/:code` | Có (19/12/2026) | bao-CR-810 |
 | CN-KHO-27 | **Báo cáo kho tổng quan** (bốn ô số, ba biểu đồ) làm màn mặc định; ô chọn mẫu báo cáo có tìm, chia nhóm, ghim; bấm mã hàng, tên kho trong báo cáo mở màn tương ứng | Quản lý, kế toán kho | Màn Báo cáo kho | Có (19/12/2026) | bao-CR-810 |
-| CN-KHO-28 | Quy đổi đơn vị giữa đơn mua, nhận hàng và tồn: đợt 1 nhập theo đơn vị khác, Kg và Gram tự đổi; đợt 2 thủ kho chọn quy cách lúc nhận, máy tự nhân — [plan 261223](../plans/261223-quy-doi-don-vi-tinh/plan.md) | Thủ kho, người lập phiếu | Nhận hàng theo ĐMH; dòng phiếu kho | Đang làm — đợt 1 có (39281c0ad, HDSD 09 mục 5); đợt 2 Agent 2, Agent 3 đang làm theo hợp đồng API 64e83efef | bao-CR-810 |
-| CN-KHO-29 | Lô, hạn dùng, số seri: ô Lô trên dòng phiếu, hộp Chi tiết lô, ghi seri lúc nhận, chọn lúc xuất, màn Số seri; mã thùng cho seri chai — [plan 261221](../plans/261221-lo-han-dung-so-seri/plan.md) | Thủ kho, người xem tồn | `/inventory/docs/:id`; Kho ▸ Số seri `/inventory/serials` | Đang làm — lô, hạn dùng, seri cơ bản có (HDSD 09 mục 18, 19); mã thùng cho seri chai chờ câu 9.6 đến 9.8 | bao-CR-810 |
+| CN-KHO-28 | Quy đổi đơn vị giữa đơn mua, nhận hàng và tồn: đợt 1 nhập theo đơn vị khác, Kg và Gram tự đổi; đợt 2 thủ kho chọn quy cách lúc nhận, máy tự nhân — [plan 261223](../plans/261223-quy-doi-don-vi-tinh/plan.md) | Thủ kho, người lập phiếu | Nhận hàng theo ĐMH; dòng phiếu kho | Có (23/12/2026) — đợt 1 (HDSD 09 mục 5) và đợt 2: nút *Nhập theo quy cách* lúc nhận, sửa số nhận theo quy cách, ô Quy cách trên dòng phiếu (HDSD 09 mục 2, 3, 5); đọc đơn vị tồn theo id ở CN-KHO-32 | bao-CR-810 |
+| CN-KHO-29 | Lô, hạn dùng, số seri: ô Lô trên dòng phiếu, hộp Chi tiết lô, ghi seri lúc nhận, chọn lúc xuất, màn Số seri; mã thùng cho seri chai — [plan 261221](../plans/261221-lo-han-dung-so-seri/plan.md) | Thủ kho, người xem tồn | `/inventory/docs/:id`; tra seri ở ô tìm Tồn kho (CN-KHO-30) | Một phần — lô, hạn dùng, seri cơ bản có (HDSD 09 mục 18, 19); màn Số seri chủ dự án bỏ khỏi menu 24/12/2026 (Agent 2 đang gỡ; tra seri ở ô tìm Tồn kho); thiếu mã thùng cho seri chai, chờ phòng Sản xuất trả lời câu 9.6 đến 9.8 | bao-CR-810 |
+| CN-KHO-30 | Tìm theo số seri ở ô tìm Tồn kho và Kho tổng (gõ hoặc quét máy đọc mã): số trùng đúng mở chi tiết mã theo thương hiệu, ô Seri điền sẵn; các chỗ seri ở chi tiết mã — [plan 261223 quét seri](../plans/261223-quet-seri-tim-ton/plan.md) | Thủ kho, người xem tồn | Tồn kho `/inventory/lookup`; `/inventory/items/:code?serial=` | Có (23/12/2026) — HDSD 09 mục 11, 12, 19 | bao-CR-810 |
+| CN-KHO-31 | Công cụ AI Kho cho Trợ lý web, bot và cổng MCP: tra seri, chi tiết một mã, soạn phiếu kho Nháp, xác nhận phiếu Nháp, duyệt phiếu kho — [plan 261223 công cụ AI Kho](../plans/261223-cong-cu-ai-kho/plan.md) | Thủ kho, người lập, người xác nhận, người duyệt | Trợ lý web; cổng MCP (nhóm *Kho*, *Kho ghi*, tắt mặc định) | Một phần — máy chủ đủ năm công cụ trên dev (24/12/2026); thẻ *Lập phiếu nháp*, *Xác nhận vào sổ* trên Trợ lý web Agent 2 đang làm | bao-CR-810 |
+| CN-KHO-32 | Kho đọc đơn vị tồn theo id (`stock_unit_id`) thay chữ đơn vị; màn *Mã chưa có đơn vị* gợi ý đơn vị theo các lần mua — [plan 261224 đơn vị theo id](../plans/261224-don-vi-ton-theo-id/plan.md), [plan 261224 gợi ý đơn vị](../plans/261224-goi-y-don-vi-theo-dmh/plan.md) | Quản trị kho, người lập phiếu | Mọi phiếu kho; màn Mã chưa có đơn vị | Đang làm — máy chủ đơn vị theo id Agent 5 đang làm; giao diện màn gợi ý có (418506753), chờ máy chủ | bao-CR-810 |
 
-Tổng: 29 chức năng; 17 *Có*, 7 *Một phần*, 2 *Đang làm*, 0 *Chưa*, 3 *Gỡ ở v2* (CN-KHO-02, 03, 07).
+Tổng: 32 chức năng; 19 *Có*, 9 *Một phần*, 1 *Đang làm*, 0 *Chưa*, 3 *Gỡ ở v2* (CN-KHO-02, 03, 07). Màn Số seri bỏ khỏi menu 24/12/2026 (ghi ở CN-KHO-29); ba việc gác ở mục 2.1.
+
+### 2.1 Việc chủ dự án đã gác
+
+Ba việc dưới đây chủ dự án đã gác (chưa làm, chưa xếp lịch); không phải lỗi, không tính vào *Đang làm*.
+
+| Việc | Thuộc | Hiện trạng thay thế |
+|---|---|---|
+| Ô sửa mức tối thiểu trên màn | CN-KHO-15 | Mức tối thiểu nạp từ tệp (HDSD 09 mục 15) |
+| Màn chốt sổ tháng | CN-KHO-10 | Bảng tháng đã chốt và luật chặn ghi vào tháng đã chốt đã có; chưa có cách chốt trên màn |
+| Màn đồng bộ dữ liệu kho ([plan 261223](../plans/261223-dong-bo-du-lieu-kho/plan.md), gác 23/12/2026) | CN-KHO-13, SX-KHO-38 | Tồn đầu nạp bằng script (lần B của [plan lên prod](../plans/261221-len-prod-kho-cr810/plan.md)) |
 
 Phiếu xuất theo mục đích và giao hàng có tài liệu riêng ở phân hệ [Xuất hàng](../../xuat-hang/chuc-nang/01-yeu-cau-chuc-nang.md);
 phiếu nhập do thủ kho lập ở [Nhận hàng](../../nhan-hang/chuc-nang/01-yeu-cau-chuc-nang.md); lô và hạn dùng ở
