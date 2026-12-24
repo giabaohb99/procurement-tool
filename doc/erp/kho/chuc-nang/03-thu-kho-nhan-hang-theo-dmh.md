@@ -510,9 +510,10 @@ Giá: `amount` = `entry_qty` × giá ĐMH quy VND (khớp công nợ), `unit_cos
 
 - **Mã chưa có đơn vị tồn:** máy điền đơn vị dòng đơn vào mã khi tên đó có trong danh mục đơn vị (đường máy, không cần `product.write`,
   ghi nhật ký *Máy điền đơn vị từ ĐMH PO00045*); không khớp danh mục thì dòng chờ báo lỗi. Không chặn. Chỉ điền khi mã đang trống,
-  không bao giờ ghi đè. Từ 24/12/2026: đơn vị dòng đơn là đơn vị chứa hàng (Thùng, Bao, Kiện, Xô) thì KHÔNG điền, lần nhận báo
+  không bao giờ ghi đè. Từ 24/12/2026: đơn vị dòng đơn là đơn vị chứa hàng (Thùng, Bao, Kiện, Pallet, Lốc) thì KHÔNG điền, lần nhận báo
   *Mã X chưa có đơn vị tồn; ĐMH ghi Thùng là đơn vị đóng gói nên máy không tự điền. Vào Kho › Mã chưa có đơn vị để chọn đơn vị tồn
-  rồi ghi lại lần nhận* (plan [gợi ý đơn vị](../plans/261224-goi-y-don-vi-theo-dmh/plan.md) mục 2.3). Chai, Hộp, Gói... vẫn điền.
+  rồi ghi lại lần nhận*, người nhận không có quyền ghi Sản phẩm thì thêm *nhờ người khai mã chọn đơn vị* (plan
+  [gợi ý đơn vị](../plans/261224-goi-y-don-vi-theo-dmh/plan.md) mục 2.3). Chai, Hộp, Gói, Xô, Can... vẫn điền.
 - **Số còn chờ của một lần giao** (`purchase_order.base_service.open_delivery_qtys`, trả ra ở `remaining_qty`): lần giao cùng đơn vị dòng
   thì SL gửi trừ SL nhận. Lần giao gửi theo Kiện, Chuyến thì là phần còn lại của cả dòng, khi lần đó chưa nhận gì hoặc là lần cuối
   thuộc loại này. Trạng thái *Giao thiếu*, hẹn giao gần nhất, lọc trễ hẹn và số điền sẵn đều lấy số này.

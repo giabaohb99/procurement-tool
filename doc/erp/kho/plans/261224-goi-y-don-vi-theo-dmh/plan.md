@@ -6,7 +6,7 @@
 | 0.2 | 24/12/2026 | NSU209 (Agent 5) | Sửa theo biên bản rà [ra-plan.md](ra-plan.md) của Agent 4: P1 quyền (mục 3.1, 7), P2 tập mã (mục 3.0, 4.1, 6.2), P3 ghi từng mã bằng savepoint (mục 6.2), P4 quyền Excel (mục 7), P5 bỏ dấu hiệu 3 (mục 5), S1-S5, bài 13-18 (mục 8). Thay bằng 0.3 | bao-CR-810, duoc-CR-809 |
 | 0.3 | 24/12/2026 | NSU209 (Agent 5, A1 chốt) | A1 chốt: gác `stock` read cộng `product` read (mục 3.1); số ĐMH / NCC theo `purchase_order` read; xuất theo quyền xem; số prod (mục 2.2); điền nhanh theo nhóm (mục 3.5); `ensure_stock_unit` để sau (mục 9). Thay bằng 0.4 | bao-CR-810, duoc-CR-809 |
 | 0.4 | 24/12/2026 | NSU209 (Agent 5, A1 chốt lại) | A1 sửa lại quyền: theo đúng bản 0.2, xem khi có `product` write HOẶC `stock` read; số ĐMH theo `purchase_order` read, tên NCC theo `supplier` read (mục 3.1, 7). `item_group` là tên nhóm như các màn Kho khác (mục 7). Đang lập trình máy chủ | bao-CR-810, duoc-CR-809 |
-| 0.5 | 24/12/2026 | NSU209 (Agent 5, A1 giao) | Máy chủ đã lập trình (a40bb0e17, xếp dòng ba1436613). Làm việc gác mục 9 câu 2: nhận hàng theo ĐMH không tự điền đơn vị chứa hàng (Thùng, Bao, Kiện, Xô), báo người dùng chọn ở màn này (mục 2.3) | bao-CR-810, duoc-CR-809 |
+| 0.5 | 24/12/2026 | NSU209 (Agent 5, A1 giao) | Máy chủ đã lập trình (a40bb0e17, xếp dòng ba1436613). Làm việc gác mục 9 câu 2: nhận hàng theo ĐMH không tự điền đơn vị chứa hàng (Thùng, Bao, Kiện, Pallet, Lốc), báo người dùng chọn ở màn này (mục 2.3) | bao-CR-810, duoc-CR-809 |
 
 ## 1. Mục đích
 
@@ -69,10 +69,12 @@ dòng ĐMH** (nếu tên đó có trong danh mục), ghi vào Sản phẩm và �
 *Cái*, nhưng sai khi ĐMH ghi đơn vị mua là *Thùng* mà Kho đếm theo *Chai* (mục 5). Màn gợi ý giúp người dùng chốt đơn vị **trước**
 khi hàng về, nên ít mã phải đi qua đường tự điền này. Có nên đổi hàm này không: xem mục 9, câu 2.
 
-**Đã đổi (bản 0.5):** ĐMH ghi đơn vị chứa hàng (`CONTAINER_UNITS`: Thùng, Bao, Kiện, Xô, so bằng khóa tên chuẩn) thì máy KHÔNG
+**Đã đổi (bản 0.5):** ĐMH ghi đơn vị chứa hàng (`CONTAINER_UNITS`: Thùng, Bao, Kiện, Pallet, Lốc, so bằng khóa tên chuẩn) thì máy KHÔNG
 tự điền; lần nhận báo *Mã X chưa có đơn vị tồn; ĐMH ghi Thùng là đơn vị đóng gói nên máy không tự điền. Vào Kho › Mã chưa có
-đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận*. Không chặn theo cả nhóm *Đóng gói* của danh mục: nhóm đó trên dev có cả Chai,
-Hộp, Gói, Lon, Cuộn, thường chính là đơn vị tồn; các đơn vị này vẫn tự điền như cũ, nhật ký *Máy điền đơn vị từ ĐMH* giữ.
+đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận*; người nhận không có `product` write (hoặc đường máy đồng bộ) thì câu thêm
+*(bạn chưa có quyền ghi ở màn đó: nhờ người khai mã chọn đơn vị)*. A1 chốt phương án A: không chặn theo cả nhóm *Đóng gói*
+của danh mục (nhóm đó trên dev có Chai, Hộp, Gói, Lon, Cuộn, Túi, Bịch, Xô, Can, thường chính là đơn vị tồn); các đơn vị này vẫn
+tự điền như cũ, nhật ký *Máy điền đơn vị từ ĐMH* giữ. Danh sách nằm ở một hằng số có chú thích, thêm bớt một chỗ.
 
 ## 3. Người dùng và màn hình
 

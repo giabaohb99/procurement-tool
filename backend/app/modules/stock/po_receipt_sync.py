@@ -420,14 +420,18 @@ def previous_factor(db: Session, product_id: int, entry_unit_id: int) -> Decimal
     return posted_previous_factor(db, product, entry_unit_id) if product is not None else None
 
 
-# Đơn vị chứa hàng: gần như không bao giờ là đơn vị tồn, ghi nhầm vào mã thì khó sửa (luật 3 chặn đổi id khi đã có sổ). Không dùng cả
-# nhóm *Đóng gói* của danh mục: nhóm đó có cả Chai, Hộp, Gói, Lon, Cuộn, thường chính là đơn vị tồn (A1 chốt 24/12, phương án A).
-CONTAINER_UNITS = ("Thùng", "Bao", "Kiện", "Xô")
+# Đơn vị chứa hàng: ĐMH ghi các đơn vị này thì nhận hàng KHÔNG tự lấy làm đơn vị tồn của mã chưa có đơn vị, vì gần như không bao giờ
+# là đơn vị Kho đếm, và ghi nhầm thì khó sửa (luật 3 chặn đổi id khi mã đã có sổ). So bằng khóa tên chuẩn (`normalize_name_key`).
+# Thêm bớt đơn vị: sửa đúng một chỗ này. A1 chốt 24/12 (phương án A): KHÔNG dùng cả nhóm *Đóng gói* của danh mục, vì nhóm đó có
+# Chai, Hộp, Gói, Lon, Cuộn, Túi, Bịch, thường chính là đơn vị tồn; Xô, Can cũng hay là đơn vị tồn thật nên để ngoài.
+CONTAINER_UNITS = ("Thùng", "Bao", "Kiện", "Pallet", "Lốc")
 
 
-def container_unit_message(code: str, unit_name: str) -> str:
-    return (f"Mã {code} chưa có đơn vị tồn; ĐMH ghi {unit_name} là đơn vị đóng gói nên máy không tự điền. Vào Kho › Mã chưa có "
-            "đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận")
+def container_unit_message(code: str, unit_name: str, can_pick: bool) -> str:
+    """Câu báo khi ĐMH ghi đơn vị chứa hàng. `can_pick`: người nhận có quyền ghi ở màn Mã chưa có đơn vị (`product` write)."""
+    message = (f"Mã {code} chưa có đơn vị tồn; ĐMH ghi {unit_name} là đơn vị đóng gói nên máy không tự điền. Vào Kho › Mã chưa "
+               "có đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận")
+    return message if can_pick else message + " (bạn chưa có quyền ghi ở màn đó: nhờ người khai mã chọn đơn vị)"
 
 
 def unit_by_name(db: Session, name: str) -> Unit | None:
@@ -460,7 +464,12 @@ def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code
     from app.modules.catalog.name_key import normalize_name_key
 
     if normalize_name_key(unit.name) in {normalize_name_key(n) for n in CONTAINER_UNITS}:
-        raise SyncError(container_unit_message(product.code, unit.name))
+        from app.core.auth import user_has_permission
+        from app.modules.user.model import User
+
+        actor = db.get(User, actor_id) if actor_id else None
+        can_pick = actor is not None and user_has_permission(db, actor, "product", "write")
+        raise SyncError(container_unit_message(product.code, unit.name, can_pick))
     product.stock_unit_id = unit.id                                    # gán id; bộ đồng bộ Sản phẩm chép tên chuẩn vào chữ
     product.updated_by = actor_id
     db.flush()

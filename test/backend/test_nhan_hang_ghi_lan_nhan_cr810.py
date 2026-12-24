@@ -201,6 +201,7 @@ def test_dmh_ghi_thung_ma_chua_co_don_vi_thi_khong_dien_va_bao_ro(env, client_as
     detail = res.json()["error"]["message"]
     assert f"Mã {env.nhan.code} chưa có đơn vị tồn" in detail
     assert "Thùng là đơn vị đóng gói" in detail and "Mã chưa có đơn vị" in detail
+    assert "nhờ người khai mã chọn đơn vị" in detail                # thủ kho không có `product` write
     env.db.expire_all()
     assert env.nhan.stock_unit_id is None and not _docs(env, po)
 
@@ -225,3 +226,30 @@ def test_ma_da_co_don_vi_thi_dmh_ghi_thung_khong_dung_toi(env):
     assert before is not None
     unit = ensure_stock_unit(env.db, env.nhan, "Thùng", 1, "DMH-THU")
     assert unit is not None and unit.id == before and env.nhan.stock_unit_id == before
+
+
+def test_nguoi_co_quyen_khai_ma_khong_bi_nhac_nho_nguoi_khac_va_loc_cung_chan(env):
+    from app.modules.stock.po_receipt_sync import SyncError, ensure_stock_unit
+    from nhan_hang_factory import grant, make_user
+
+    _unit(env, "LOC", "Lốc")
+    env.nhan.unit = ""
+    env.db.commit()
+    owner = make_user(env, "khai_ma")
+    grant(env, owner, "product", "all", ("read", "write"))
+    with pytest.raises(SyncError) as err:
+        ensure_stock_unit(env.db, env.nhan, "lốc", owner.id, "DMH-LOC")
+    assert "ĐMH ghi Lốc là đơn vị đóng gói" in str(err.value) and "nhờ người khai mã" not in str(err.value)
+    with pytest.raises(SyncError) as err:
+        ensure_stock_unit(env.db, env.nhan, "Lốc", 0, "DMH-LOC")         # đường máy (không người): nhắc nhờ người khai mã
+    assert "nhờ người khai mã chọn đơn vị" in str(err.value)
+    assert env.nhan.stock_unit_id is None
+
+
+def test_xo_khong_nam_trong_danh_sach_van_tu_dien(env):
+    from app.modules.stock.po_receipt_sync import ensure_stock_unit
+
+    xo = _unit(env, "XO", "Xô")
+    env.nhan.unit = ""
+    env.db.commit()
+    assert ensure_stock_unit(env.db, env.nhan, "Xô", 1, "DMH-XO").id == xo.id
