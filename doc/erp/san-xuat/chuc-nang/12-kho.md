@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.8 (cập nhật cột *ERP đã có* theo dev `erp-v2` 19af4a18b, ghi việc chủ dự án gác). 0.7: theo dev 72aa8ba1a |
+| Bản | 0.8 (cập nhật cột *ERP đã có* theo dev `erp-v2` 19af4a18b, ghi việc chủ dự án gác; ghi ý tưởng để sau ở SX-KHO-34, 35, 38 đến 42). 0.7: theo dev 72aa8ba1a |
 | Ngày | 24/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
@@ -844,6 +844,9 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 - **Quy tắc:** cùng công thức SX-KHO-16, chỉ khác quy cách đem nhân. Chênh giữa hai sổ là phần đóng tối ưu thể tích.
 - **Ràng buộc:** nếu giữ hai sổ thì chỉ một sổ là sổ gốc để đối chiếu với NCC (đề xuất: sổ SX).
 - **Liên kết:** SX-KHO-24 (chênh lệch đưa vào chi phí KD).
+- **Ý tưởng để sau (24/12/2026, chưa duyệt):** ERP giữ **một sổ** theo lượng thật (lượng thực đóng, thực xuất); góc nhìn KD là **báo cáo tính ra** từ sổ đó theo
+  quy cách KD, không phải sổ thứ hai (phần mềm khác làm kiểu này, gọi là *catch weight*: hai đơn vị trên một dòng, một đơn vị là
+  gốc). Cần phòng Sản xuất xác nhận trước khi thiết kế.
 
 ### SX-KHO-35 — Tồn nội bộ và tồn thuế
 
@@ -852,6 +855,8 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 - **Quy tắc:** phía thuế tồn chỉ đổi khi có hóa đơn (mua, bán nội bộ, NCC xuất trả); cùng công ty chuyển kho thì thuế không xử lý. Mục tiêu dài hạn nguồn ghi: sau khi đồng bộ mã thuế và mã nội bộ thì BĐM chỉ còn một bảng.
 - **Ràng buộc:** quyết định phạm vi: ERP giữ cả hai sổ, hay chỉ sổ nội bộ và nhận số thuế từ Misa (câu hỏi 1).
 - **Liên kết:** SX-KHO-23, kế toán, Misa.
+- **Ý tưởng để sau (24/12/2026, chưa duyệt):** ERP chỉ giữ **sổ nội bộ**; số tồn thuế nạp từ Misa để hiện cột *đủ thuế* khi duyệt đơn, ERP không tự ghi sổ thuế.
+  Cần Kế toán xác nhận trước khi thiết kế.
 
 ### SX-KHO-36 — Cảnh báo tồn
 
@@ -880,6 +885,10 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 - **Quy tắc:** mỗi NCC có mẫu báo cáo riêng, nên cần bước ghép cột khi nạp; mã NCC đổi sang mã DEGO qua SX-KHO-04.
 - **Ràng buộc:** thiếu kho thì không so được (một mã có thể nằm ở nhiều kho).
 - **Liên kết:** SX-KHO-39.
+- **Ý tưởng để sau (24/12/2026, chưa duyệt):** đối chiếu với nơi gia công đi theo hướng bot / cổng MCP, áp cho cả SX-KHO-38 đến 42: bot đọc tệp nơi gia công
+  gửi, ghép cột theo mẫu của từng nơi, đổi mã nơi gia công sang mã DEGO (SX-KHO-04), nộp một **kỳ đối chiếu nháp**; hệ thống tính
+  chênh lệch (SX-KHO-39, 41); người có quyền xem và xác nhận, ghi hướng xử lý (SX-KHO-40); in biên bản (SX-KHO-42). Chủ dự án
+  chốt để sau, chưa thiết kế.
 
 ### SX-KHO-39 — Đối chiếu tự động với NCC GC
 
@@ -888,6 +897,7 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 - **Quy tắc:** `Lệch số lượng = H − G`; `Lệch tồn = K − J` (dương là sổ mình nhiều hơn NCC báo). Kết luận: *Khớp* (lệch trong dung sai); *Lệch*; *Không tìm thấy Mã + Kho*; *Thiếu Kho*. Dung sai = % hao hụt cho phép của NCC.
 - **Ràng buộc:** so với **tồn thực tế** (không gồm phần giữ cho đơn); chỉ tính trên đúng kho của NCC đó; mã có ở sổ mình mà NCC không báo cũng phải hiện ra.
 - **Liên kết:** SX-KHO-25, 40, 42.
+- **Ý tưởng để sau (24/12/2026, chưa duyệt):** theo hướng bot / cổng MCP ghi ở SX-KHO-38.
 
 ### SX-KHO-40 — Lịch sử đối chiếu và xử lý chênh lệch
 
@@ -897,6 +907,7 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 - **Ràng buộc:** nguồn ghi rõ phần này *chưa theo dõi xử lý sau đối chiếu* — là khoảng trống cần ERP lấp.
 - **Liên kết:** SX-KHO-25, đánh giá định kỳ NCC GC (tiêu chí đối chiếu tồn).
 - **Rà soát 07/12:** sheet đối chiếu của QLDL (tệp 7) không có công thức, đối chiếu tay; cột *Dư cuối* chưa có định nghĩa (vòng 3).
+- **Ý tưởng để sau (24/12/2026, chưa duyệt):** theo hướng bot / cổng MCP ghi ở SX-KHO-38.
 
 ### SX-KHO-41 — So sánh các lần NCC gửi
 
@@ -904,6 +915,7 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 - **Đầu ra:** theo mã: tồn cuối và dư cuối lần gần nhất, lần trước, chênh lệch; ngày kiểm tồn tại NCC; số lần gửi.
 - **Quy tắc:** `Chênh lệch tồn cuối = Lần gần nhất − Lần trước`; khác 0 thì tô đỏ để xem có giao dịch giải thích không.
 - **Liên kết:** SX-KHO-38.
+- **Ý tưởng để sau (24/12/2026, chưa duyệt):** theo hướng bot / cổng MCP ghi ở SX-KHO-38.
 
 ### SX-KHO-42 — Biên bản xác nhận tồn và giải trình chênh lệch
 
@@ -913,6 +925,7 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 - **Ràng buộc:** mục lục ghi *chưa xác định phiếu in* — cần phòng Sản xuất đưa mẫu.
 - **Liên kết:** SX-KHO-44, Công nợ.
 - **Rà soát 07/12:** biên bản hiện không có mã, không có giá trị; ERP cấp mã và ghi giá trị theo đơn giá bình quân.
+- **Ý tưởng để sau (24/12/2026, chưa duyệt):** theo hướng bot / cổng MCP ghi ở SX-KHO-38.
 
 ### SX-KHO-43 — Phí lưu kho và hao hụt NCC tính
 
