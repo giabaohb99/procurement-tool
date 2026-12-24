@@ -79,6 +79,12 @@ export interface CrudFormField {
    */
   section?: string
   /**
+   * Ô `custom` đứng thành một THẺ RIÊNG dưới thẻ Thông tin chung ở trang thêm / trang chi tiết, tên thẻ là `label` (duoc-CR-898). Dành cho
+   * cụm ô đủ lớn để cắt đôi biểu mẫu nếu nằm trong lưới. Thẻ nằm ngoài `<form>` nên ô bên trong phải gắn bằng `control`. Hộp thoại và
+   * bố cục phẳng vẫn dựng nó tại chỗ. Chỉ áp cho `formFields` khai bằng mảng.
+   */
+  ownCard?: boolean
+  /**
    * Chỉ hiện ô này khi giá trị đang nhập thỏa điều kiện.
    *
    * Dùng cho những ô CHỈ CÓ NGHĨA ở một nhánh cấu hình (vd tỷ lệ quy đổi khi

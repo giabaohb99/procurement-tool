@@ -105,7 +105,7 @@ TREE = {
 <li><strong>Mở công thức là bị ghi lại.</strong> Hệ thống ghi bạn mở bản nào, lúc nào, trong bao lâu. Đọc kỹ {ref(THOI_GIAN, "bài này")} trước khi mở một bản định mức.</li>
 <li><strong>Muốn lập hay sửa bản định mức</strong> thì đọc thẻ <strong>Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu</strong>; bài này chỉ nói về xem định mức và vòng đời bản.</li>
 <li><strong>Cặp mã mới vào trạng thái Chờ duyệt</strong>, duyệt xong mới được dùng để đổi mã bên họ ra mã của mình.</li>
-<li><strong>Mọi nút ở ba phần này tự lưu ngay.</strong> Nút <strong>Lưu</strong> ở đầu trang chi tiết chỉ dành cho thẻ <strong>Thông tin chung</strong>, không liên quan tới các phần này.</li>
+<li><strong>Mọi nút ở ba phần này tự lưu ngay.</strong> Nút <strong>Lưu</strong> ở đầu trang chi tiết chỉ dành cho hai thẻ <strong>Thông tin chung</strong> và <strong>Thuộc tính</strong>, không liên quan tới các phần này.</li>
 </ol>
 
 <h2>Đọc theo việc bạn cần làm</h2>
@@ -227,7 +227,7 @@ TREE = {
 <p>Nhà cung cấp gọi hàng bằng mã riêng của họ, trên báo giá hay phiếu giao hàng. Cặp mã ghi sẵn: <strong>mã bên họ này chính là mã nào của mình</strong>, kèm họ tính theo đơn vị gì so với đơn vị mình. Có cặp rồi thì khi nhận hàng, hệ thống đổi được mã và số lượng của họ ra mã và số lượng của mình. Mỗi cặp gồm: nhà cung cấp, <strong>mã bên họ</strong>, tên bên họ, đơn vị bên họ, hệ số quy đổi, tình trạng hàng.</p>
 
 <h2>Xem danh sách các cặp của một mã</h2>
-<p>Vào mã ở <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong>, ở tab <strong>Thông tin</strong> kéo xuống, bấm thẻ <strong>Mã nhà cung cấp</strong> để mở (góc phải thẻ ghi số cặp đang có). Ô tìm lọc theo mã, tên nhà cung cấp và mã, tên bên họ. Các cột: <strong>Nhà cung cấp</strong>, <strong>Mã bên họ</strong>, <strong>Tên bên họ</strong>, <strong>Quy đổi</strong> (đọc thành câu, ví dụ <em>1 Bao = 25 Cái</em>), <strong>Tình trạng</strong>, <strong>Trạng thái</strong> (<strong>Chờ duyệt</strong>, <strong>Đã duyệt</strong>, <strong>Ngưng dùng</strong>), <strong>Mặc định</strong>, <strong>Người duyệt</strong>. Cột <strong>Ngày sửa</strong> ẩn sẵn, bật ở nút <strong>Cột</strong>. Bấm tiêu đề cột để xếp.</p>
+<p>Vào mã ở <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong>, ở tab <strong>Thông tin</strong> kéo xuống, bấm thẻ <strong>Mã nhà cung cấp</strong> để mở (góc phải thẻ ghi số cặp đang có). Ô tìm lọc theo mã, tên nhà cung cấp và mã, tên bên họ. Bên dưới là các ô lọc <strong>Trạng thái</strong>, <strong>Nhà cung cấp</strong>, <strong>Tình trạng</strong>, <strong>Mặc định</strong>; nút <strong>Lọc thêm</strong> có <strong>Đơn vị bên họ</strong>, <strong>Người duyệt</strong>, <strong>Ngày sửa</strong>. Trên điện thoại các ô này nằm trong nút bộ lọc cạnh ô tìm. Các cột: <strong>Nhà cung cấp</strong>, <strong>Mã bên họ</strong>, <strong>Tên bên họ</strong>, <strong>Quy đổi</strong> (đọc thành câu, ví dụ <em>1 Bao = 25 Cái</em>), <strong>Tình trạng</strong>, <strong>Trạng thái</strong> (<strong>Chờ duyệt</strong>, <strong>Đã duyệt</strong>, <strong>Ngưng dùng</strong>), <strong>Mặc định</strong>, <strong>Người duyệt</strong>. Cột <strong>Ngày sửa</strong> ẩn sẵn, bật ở nút <strong>Cột</strong>. Bấm tiêu đề cột để xếp.</p>
 
 <h2>Thêm một cặp</h2>
 <p>Bấm <strong>Thêm cặp mã</strong> (nút chỉ hiện khi bạn có quyền sửa mã sản phẩm và xem được danh mục nhà cung cấp, đơn vị tính). Hộp <strong>Thêm cặp mã nhà cung cấp</strong> mở ra:</p>

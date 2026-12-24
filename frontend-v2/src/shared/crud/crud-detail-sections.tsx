@@ -30,6 +30,8 @@ interface CrudDetailSectionsProps {
   active?: boolean
   /** Biểu mẫu của bản ghi, thành thẻ đầu tiên; luôn dựng, đóng thẻ chỉ giấu để không mất chữ đang gõ và nút Lưu vẫn gửi được. */
   info?: ReactNode
+  /** Cụm ô của biểu mẫu tách thành thẻ riêng (`CrudFormField.ownCard`), đứng ngay sau thẻ Thông tin chung; mở sẵn, đóng chỉ giấu. */
+  formCards?: { key: string; label: string; content: ReactNode }[]
   /** Tăng một mỗi lần bấm Lưu mà có ô sai: mở thẻ Thông tin và đưa con trỏ tới ô sai đầu tiên. */
   invalidCount?: number
 }
@@ -38,7 +40,7 @@ interface CrudDetailSectionsProps {
  * Các thẻ gập trong một tab của trang chi tiết (`CrudTab.sectionOf`, duoc-CR-897), cho màn có quá nhiều tab. Mở nhiều thẻ cùng lúc được,
  * mỗi người tự nhớ thẻ nào đang mở. `?tab=<khóa>` vẫn dùng như cũ: link cũ mở đúng thẻ và cuộn tới, không phải sửa đường dẫn đã lưu.
  */
-export function CrudDetailSections({ storagePrefix, sections, host, active = true, info, invalidCount = 0 }: CrudDetailSectionsProps) {
+export function CrudDetailSections({ storagePrefix, sections, host, active = true, info, formCards = [], invalidCount = 0 }: CrudDetailSectionsProps) {
   const location = useLocation()
   const setUrl = useSetUrlParams()
 
@@ -48,6 +50,7 @@ export function CrudDetailSections({ storagePrefix, sections, host, active = tru
 
   const [open, setOpen] = useState<Record<string, boolean>>(() => ({
     [TAB_INFO]: readSectionOpen(`${storagePrefix}.${TAB_INFO}`) ?? true,
+    ...Object.fromEntries(formCards.map((c) => [c.key, readSectionOpen(`${storagePrefix}.${c.key}`) ?? true])),
     ...Object.fromEntries(sections.map((s) => [s.key, readSectionOpen(`${storagePrefix}.${s.key}`) ?? s.defaultOpen ?? false])),
     ...(target ? { [target]: true } : {}),
   }))
@@ -66,7 +69,7 @@ export function CrudDetailSections({ storagePrefix, sections, host, active = tru
   const [seenInvalid, setSeenInvalid] = useState(invalidCount)
   if (seenInvalid !== invalidCount) {
     setSeenInvalid(invalidCount)
-    setOpen((prev) => ({ ...prev, [TAB_INFO]: true }))
+    setOpen((prev) => ({ ...prev, [TAB_INFO]: true, ...Object.fromEntries(formCards.map((c) => [c.key, true])) }))
   }
 
   //  Thẻ vừa được chính người dùng bấm mở: họ đang nhìn đúng chỗ rồi, không cuộn.
@@ -95,7 +98,8 @@ export function CrudDetailSections({ storagePrefix, sections, host, active = tru
     const next = !open[key]
     setOpen((prev) => ({ ...prev, [key]: next }))
     writeSectionOpen(`${storagePrefix}.${key}`, next)
-    if (key === TAB_INFO) return
+    //  Thẻ của biểu mẫu không có `?tab=` riêng.
+    if (!sections.some((s) => s.key === key)) return
     if (next && requested !== key) {
       ownToggle.current = true
       setUrl({ tab: key })
@@ -111,6 +115,11 @@ export function CrudDetailSections({ storagePrefix, sections, host, active = tru
           {info}
         </CrudSectionCard>
       )}
+      {formCards.map((c) => (
+        <CrudSectionCard key={c.key} id={anchorOf(c.key)} label={c.label} open={open[c.key] ?? true} onToggle={() => toggle(c.key)} keepMounted>
+          {c.content}
+        </CrudSectionCard>
+      ))}
       {sections.map((s) => (
         <CrudSectionCard
           key={s.key}

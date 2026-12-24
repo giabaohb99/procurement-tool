@@ -296,7 +296,24 @@ describe('SearchSelect: thêm mục mới tại chỗ (duoc-CR-886)', () => {
 
   it('does not offer a duplicate that differs only by accents or case', async () => {
     await open('do', vi.fn())
-    expect(screen.queryByRole('button', { name: /^Thêm/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Thêm "do"' })).toBeNull()
+  })
+
+  it('adds from the always visible button without searching first, refusing a duplicate', async () => {
+    const onCreate = vi.fn()
+    const user = userEvent.setup()
+    render(<SearchSelect value="" onChange={vi.fn()} options={[{ value: '1', label: 'Đỏ' }]} onCreate={onCreate} />)
+    await user.click(screen.getByRole('combobox'))
+    await user.click(screen.getByRole('button', { name: 'Thêm lựa chọn mới' }))
+    const input = screen.getByLabelText('Tên lựa chọn mới')
+    expect(input).toHaveFocus()
+    await user.type(input, 'do{Enter}')
+    expect(onCreate).not.toHaveBeenCalled()
+    expect(screen.getByText('Đã có lựa chọn này.')).toBeInTheDocument()
+    await user.clear(input)
+    await user.type(input, ' Xanh {Enter}')
+    expect(onCreate).toHaveBeenCalledExactlyOnceWith('Xanh')
+    expect(screen.queryByLabelText('Tên lựa chọn mới')).toBeNull()
   })
 
   it('stays a plain list when the caller does not allow adding', async () => {

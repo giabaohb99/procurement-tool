@@ -20,7 +20,7 @@ export function BomMoreFiltersButton({ count, children }: { count: number; child
           {count > 0 && <Badge className="h-4 min-w-4 rounded-full px-1.5 text-[10px]" aria-label={`${count} bộ lọc nâng cao đang bật`}>{count}</Badge>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 space-y-3">{children}</PopoverContent>
+      <PopoverContent align="start" collisionPadding={16} className="w-80 space-y-3">{children}</PopoverContent>
     </Popover>
   )
 }

@@ -104,6 +104,13 @@ describe('ProductAttributeFields', () => {
     show('/new')
     expect(await screen.findByRole('combobox', { name: 'Chất liệu' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Loại 0' })).toBeNull()
+
+    //  Nút cộng cạnh ô chọn: thêm được ngay, không phải gõ tìm hụt trước (duoc-CR-898).
+    api.addOption.mockResolvedValue({ id: 40, label: 'HDPE' })
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm lựa chọn cho Chất liệu' }))
+    fireEvent.change(screen.getByLabelText('Lựa chọn mới của Chất liệu'), { target: { value: 'HDPE' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm' }))
+    await waitFor(() => expect(getForm().draft).toEqual({ 1: { optionId: 40 } }))
   })
 
   it('adds a box outside the group set with one click and removes it again', async () => {
@@ -114,6 +121,37 @@ describe('ProductAttributeFields', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ ô Hình dạng' }))
     expect(screen.queryByLabelText('Hình dạng')).toBeNull()
     expect(getForm()).toEqual({ draft: {}, dirty: false })
+  })
+
+  it('drops a box of the group set to the add row and brings it back without marking the form changed', async () => {
+    show('/new')
+    await screen.findByRole('button', { name: 'PET' })
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ ô Chất liệu' }))
+    expect(screen.queryByRole('button', { name: 'PET' })).toBeNull()
+    expect(screen.getByText(/Đã bỏ hết các ô/)).toBeInTheDocument()
+    expect(getForm()).toEqual({ draft: {}, dirty: false })
+    fireEvent.click(within(screen.getByRole('group', { name: 'Thêm thuộc tính' })).getByRole('button', { name: 'Chất liệu' }))
+    expect(screen.getByRole('button', { name: 'PET' })).toBeInTheDocument()
+    expect(getForm()).toEqual({ draft: {}, dirty: false })
+  })
+
+  it('clears a saved value only on save, says so, and restores it when the box is brought back', async () => {
+    show('/p/9')
+    await screen.findByLabelText('Ghi chú cũ')
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ ô Ghi chú cũ' }))
+    expect(screen.queryByLabelText('Ghi chú cũ')).toBeNull()
+    expect(getForm().draft).toEqual({ 3: { text: '' } })
+    expect(screen.getByRole('status')).toHaveTextContent('Bấm Lưu sẽ xóa giá trị đang lưu của: Ghi chú cũ.')
+    fireEvent.click(within(screen.getByRole('group', { name: 'Thêm thuộc tính' })).getByRole('button', { name: 'Ghi chú cũ' }))
+    expect(screen.getByLabelText('Ghi chú cũ')).toHaveValue('nhập tay')
+    expect(getForm()).toEqual({ draft: {}, dirty: false })
+  })
+
+  it('does not let a required box be dropped', async () => {
+    api.list.mockResolvedValue([{ ...material, is_required: true }])
+    show('/new')
+    await screen.findByRole('button', { name: 'PET' })
+    expect(screen.queryByRole('button', { name: 'Bỏ ô Chất liệu' })).toBeNull()
   })
 
   it('stays short with a thousand attributes: five most used as chips, the rest by typing', async () => {
@@ -137,6 +175,7 @@ describe('ProductAttributeFields', () => {
     it('offers groups as cards and picking one fills the group box and shows its attributes', async () => {
       show('/new', '')
       const cards = await screen.findByRole('group', { name: 'Hàng này thuộc loại nào?' })
+      expect(screen.getByRole('button', { name: 'Mẫu có sẵn' })).toHaveTextContent('Chọn mẫu để điền nhanh…')
       fireEvent.click(within(cards).getByRole('button', { name: /^Chai/ }))
       expect(await screen.findByRole('button', { name: 'PET' })).toBeInTheDocument()
       expect(chosen.mock.lastCall?.[0]).toEqual({ role: '', group: 'Chai' })
@@ -206,7 +245,7 @@ describe('ProductAttributeFields', () => {
 
   describe('templates', () => {
     const template = { id: 1, name: 'Chai PET tròn', item_role: 1, item_group: 'Chai', can_manage: true, items: [{ attribute_id: 1, option_id: 11 }, { attribute_id: 2, value: 'Tròn' }] }
-    const openPicker = async () => fireEvent.click(await screen.findByRole('button', { name: 'Mẫu có sẵn' }))
+    const openPicker = async () => fireEvent.click(await screen.findByRole('button', { name: 'Đổi mẫu' }))
 
     it('fills role, group and every box in one pick, dropping earlier values, and can be undone', async () => {
       templateApi.list.mockResolvedValue([template])
@@ -229,6 +268,10 @@ describe('ProductAttributeFields', () => {
       fireEvent.click(await screen.findByRole('button', { name: /^Chai PET tròn/ }))
       expect(screen.queryByRole('button', { name: 'Mẫu có sẵn' })).toBeNull()
       expect(screen.getByText('Theo mẫu')).toHaveTextContent('Theo mẫu Chai PET tròn')
+      //  Từng bị quên tên mẫu khi bỏ hết các ô mẫu điền (duoc-CR-898).
+      for (const button of screen.getAllByRole('button', { name: /^Bỏ ô / })) fireEvent.click(button)
+      expect(screen.queryAllByRole('button', { name: /^Bỏ ô / })).toHaveLength(0)
+      expect(screen.getByText('Theo mẫu')).toHaveTextContent('Theo mẫu Chai PET tròn')
       fireEvent.click(screen.getByRole('button', { name: 'Đổi mẫu' }))
       fireEvent.click(await screen.findByRole('button', { name: /^Nắp đỏ/ }))
       expect(screen.getByText('Theo mẫu')).toHaveTextContent('Theo mẫu Nắp đỏ')
@@ -237,11 +280,12 @@ describe('ProductAttributeFields', () => {
       expect(screen.getByText('Theo mẫu')).toHaveTextContent('Theo mẫu Chai PET tròn')
       const options = toastSuccess.mock.calls[toastSuccess.mock.calls.length - 2]?.[1] as { action: { onClick: () => void } }
       act(() => options.action.onClick())
-      expect(screen.getByRole('button', { name: 'Mẫu có sẵn' })).toHaveTextContent('Chọn mẫu để điền nhanh…')
+      expect(screen.queryByText('Theo mẫu')).toBeNull()
+      expect(screen.getByText('Các ô hay dùng')).toBeInTheDocument()
       view.unmount()
       show('/p/9')
       expect(await screen.findByLabelText('Ghi chú cũ')).toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Mẫu có sẵn' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Đổi mẫu' })).toBeNull()
     })
 
     it('skips attributes that are gone and leaves the box empty when its option is gone', async () => {
@@ -290,7 +334,11 @@ describe('ProductAttributeFields', () => {
     api.getOfProduct.mockResolvedValue({ product_id: 9, item_group_id: 5, items: [] })
     templateApi.list.mockResolvedValue([{ id: 1, name: 'Nắp PET', item_role: 1, item_group: 'Nắp', can_manage: true, items: [{ attribute_id: 1, option_id: 11 }] }])
     show('/p/9')
-    fireEvent.click(await screen.findByLabelText('Mẫu có sẵn'))
+    //  Đã có dãy ô của phân loại thì chỉ còn nút đổi, không hỏi chọn mẫu nữa.
+    const change = await screen.findByRole('button', { name: 'Đổi mẫu' })
+    expect(screen.getByText('Theo phân loại')).toHaveTextContent('Theo phân loại Chai')
+    expect(screen.queryByLabelText('Mẫu có sẵn')).toBeNull()
+    fireEvent.click(change)
     fireEvent.click(await screen.findByRole('button', { name: /Nắp PET/ }))
     await waitFor(() => expect(getForm().draft).toEqual({ 1: { optionId: 11 } }))
     expect(chosen.mock.lastCall?.[0]).toEqual({ role: '1', group: 'Chai' })
@@ -300,5 +348,6 @@ describe('ProductAttributeFields', () => {
     show('/p/9')
     expect(await screen.findByLabelText('Ghi chú cũ')).toBeInTheDocument()
     expect(screen.queryByLabelText('Mẫu có sẵn')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Đổi mẫu' })).toBeNull()
   })
 })

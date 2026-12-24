@@ -32,7 +32,7 @@ import { CrudFormFields } from './crud-form-fields'
 import { buildFormDefaults, toApiPayload } from './field-values'
 import { resolveFormFields } from './resolve-form-fields'
 import { TAB_EXTRA, TAB_INFO, resolveTabKey } from './resolve-tab-key'
-import type { CrudConfig, CrudRecord } from './types'
+import type { CrudConfig, CrudFormField, CrudRecord } from './types'
 import { useCrudDelete, useCrudDetail, useCrudSave } from './use-crud'
 
 interface CrudDetailPageProps<T> {
@@ -305,6 +305,12 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
   const extraTabs = Boolean(item && config.extraTabLabel && config.renderExtra)
   const showsExtra = extraTabs && tabParam === TAB_EXTRA
 
+  //  `readonlyOnEdit` chỉ khóa lúc SỬA — ô "Mã loại nghỉ" phải nhập được đúng một lần, chính là lần tạo này.
+  const isFieldReadonly = (field: CrudFormField) => !canSave || (!isCreate && Boolean(field.readonlyOnEdit))
+  const ownCards = (Array.isArray(config.formFields) ? config.formFields : [])
+    .filter((field) => field.ownCard && field.render)
+    .map((field) => ({ key: field.name, label: field.label, content: field.render?.({ control, name: field.name, disabled: isFieldReadonly(field) }) }))
+
   const FormFrame = sectioned ? 'div' : Card
   const infoPanel = (
     <div
@@ -338,7 +344,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
           {item && config.renderFormHeader?.(item)}
           <CrudFormFields
             fields={config.formFields}
-            isHidden={(field) => !isCreate && Boolean(field.hiddenOnEdit)}
+            isHidden={(field) => Boolean(field.ownCard) || (!isCreate && Boolean(field.hiddenOnEdit))}
             register={register}
             control={control}
             errors={errors}
@@ -346,12 +352,17 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
             sectionHints={config.formSections}
             divided={config.divideFormSections}
             collapsed={config.collapsedSections}
-            //  `readonlyOnEdit` chỉ khóa lúc SỬA — ô "Mã loại nghỉ" phải nhập
-            //  được đúng một lần, chính là lần tạo này.
-            isReadonly={(field) => !canSave || (!isCreate && Boolean(field.readonlyOnEdit))}
+            isReadonly={isFieldReadonly}
           />
         </FormFrame>
       </form>
+
+      {!sectioned && ownCards.map((card) => (
+        <Card key={card.key} className="gap-4 p-3 sm:p-5">
+          <h2 className="text-[15px] font-semibold">{card.label}</h2>
+          {card.content}
+        </Card>
+      ))}
 
       {item && config.renderExtra && <div className={cn(extraTabs && !showsExtra && 'max-lg:hidden')}>{config.renderExtra(item, { formDirty: isDirty })}</div>}
 
@@ -381,6 +392,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
           render: () => tab.render(row, { formDirty: isDirty }),
         }))}
       info={host === TAB_INFO ? infoPanel : undefined}
+      formCards={host === TAB_INFO ? ownCards : undefined}
       invalidCount={invalidCount}
     />
   )
