@@ -42,6 +42,8 @@ interface StockLotPickerProps {
    * lô gồm mã, nơi làm ra, số lô (08 mục 3.2). Trống: bày mọi lô của mã, lô tạo mới không ghi nơi làm ra.
    */
   supplierId?: number | null
+  /** Số các dòng khác của cùng phiếu đã lấy theo lô (khóa `lot_id`, rỗng là *Không lô*): trừ khỏi số còn (rà Kho N22). */
+  takenElsewhere?: ReadonlyMap<string, number>
   value: LotChoice
   onPick: (choice: LotChoice) => void
   ariaLabel: string
@@ -61,6 +63,7 @@ export function StockLotPicker({
   outbound,
   canSeeStock,
   supplierId = null,
+  takenElsewhere,
   value,
   onPick,
   ariaLabel,
@@ -185,7 +188,7 @@ export function StockLotPicker({
               >
                 <span className="truncate font-medium">{option.lot_id === null ? NO_LOT_LABEL : option.lot_no}</span>
                 {option.qty !== null ? (
-                  <span className="text-xs tabular-nums text-muted-foreground">Còn {formatQuantity(option.qty)}</span>
+                  <LeftQty qty={option.qty} taken={takenElsewhere?.get(String(option.lot_id ?? '')) ?? 0} />
                 ) : (
                   <span />
                 )}
@@ -258,6 +261,19 @@ export function LotNote({ value, className }: { value: Pick<LotChoice, 'lot_id' 
         </Badge>
       )}
       {value.exp_date && <ExpiryCell exp={value.exp_date} />}
+    </span>
+  )
+}
+
+/** *Còn* của một lô sau khi trừ số các dòng khác của phiếu đã lấy; âm thì chữ đỏ (dòng khác đã lấy quá số còn). */
+function LeftQty({ qty, taken }: { qty: number; taken: number }) {
+  const left = qty - taken
+  return (
+    <span
+      className={cn('text-xs tabular-nums text-muted-foreground', left < 0 && 'text-destructive')}
+      title={taken ? `Tồn ${formatQuantity(qty)}, các dòng khác của phiếu đã lấy ${formatQuantity(taken)}` : undefined}
+    >
+      Còn {formatQuantity(left)}
     </span>
   )
 }

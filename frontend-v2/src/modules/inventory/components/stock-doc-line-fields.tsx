@@ -248,6 +248,26 @@ export interface StockDocLineFieldContext {
    * vì treo *Đang xếp*. Vắng: có hỏi.
    */
   routing?: boolean
+  /** Mọi dòng của phiếu: hộp chọn lô trừ số các dòng khác đã lấy cùng lô khỏi số còn (rà Kho N22). */
+  docLines?: readonly StockDocLineDraft[]
+}
+
+/**
+ * Số các dòng lấy ra KHÁC của cùng phiếu đã chọn theo từng lô (khóa `lot_id`, chuỗi rỗng là *Không lô*) của cùng mã: phiếu Nháp
+ * chưa trừ tồn nên số còn máy chủ trả chưa tính các dòng này (rà Kho N22).
+ */
+export function lotQtyTakenElsewhere(
+  lines: readonly StockDocLineDraft[] | undefined,
+  line: StockDocLineDraft,
+  layout: StockDocLineLayout,
+): Map<string, number> {
+  const taken = new Map<string, number>()
+  for (const other of lines ?? []) {
+    if (other.key === line.key || other.product_id !== line.product_id || !isOutboundLine(layout, other)) continue
+    const key = String(other.lot_id ?? '')
+    taken.set(key, (taken.get(key) ?? 0) + Math.abs(Number(other.qty) || 0))
+  }
+  return taken
 }
 
 /** Phần nhập theo đơn vị khác có đang mở với dòng này không. */
@@ -527,6 +547,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
             outbound={isOutboundLine(layout, line)}
             canSeeStock={Boolean(ctx.canSeeStock)}
             supplierId={ctx.lotSupplierId ?? null}
+            takenElsewhere={lotQtyTakenElsewhere(ctx.docLines, line, layout)}
             value={choice}
             onPick={(picked) => update(picked)}
             ariaLabel={`Lô ${rowLabel}`}
@@ -571,7 +592,14 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
               : null
           }
           inDialog={ctx.inDialog}
-          onSave={(next) => update({ serial_nos: next, serials_changed: true })}
+          //  Rà N23: Số thực còn trống (0) thì điền bằng số seri vừa chọn; đã gõ số rồi thì giữ, lệch để luật xác nhận báo.
+          onSave={(next) =>
+            update({
+              serial_nos: next,
+              serials_changed: true,
+              ...(!line.qty && next.length && !usesEntryUnit(line) && !layout.signed ? { qty: next.length } : {}),
+            })
+          }
         />
       )
     }

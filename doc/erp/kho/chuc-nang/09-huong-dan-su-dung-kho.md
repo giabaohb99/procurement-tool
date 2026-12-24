@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Bản | 0.6 |
+| Bản | 0.8 |
 | Ngày | 23/12/2026 |
 | Người viết | Agent 5 (A1 Điều phối giao) |
-| Trạng thái | Nháp. Bản 0.7 bỏ màn *Kho ▸ Số seri* (chủ dự án chốt 24/12/2026): mục 19 tra seri qua ô tìm Tồn kho và khối Số seri ở chi tiết mã, bỏ ảnh màn cũ; link ở dòng báo seri đã ra (mục 11) mở trang chi tiết mã; đường cũ `/inventory/serials` chuyển sang chi tiết mã hoặc Tồn kho. Bản 0.6 thêm tìm theo số seri ở ô tìm Tồn kho, Kho tổng (mục 11), ô Thương hiệu và các chỗ seri ở Chi tiết một mã (mục 12), hai lối tra seri mới (mục 19), theo plan [261223 quét seri](../plans/261223-quet-seri-tim-ton/plan.md) bản 0.4; bốn ảnh chụp trên dev b99b1dfe0 với seri DEMO-IT004 (mã HH00005); ảnh cột Có seri và ảnh seri đã ra DEMO-IT001 chụp trên dev 71e8beee4. Dòng báo seri đã ra ở Tồn kho chưa có ảnh vì dev chưa có mã nào hết tồn mà còn seri đã ra. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; hai ảnh mục 2 chụp lại trên dev 285c8a807. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
+| Trạng thái | Nháp. Bản 0.8 thêm mục 20 (Điền đơn vị cho mã chưa có đơn vị, plan [261224 gợi ý đơn vị](../plans/261224-goi-y-don-vi-theo-dmh/plan.md)); năm ảnh chụp trên dev 5c146f647 với mã thật của dev, tên nhà cung cấp đã che, chưa bấm Ghi. Bản 0.7 bỏ màn *Kho ▸ Số seri* (chủ dự án chốt 24/12/2026): mục 19 tra seri qua ô tìm Tồn kho và khối Số seri ở chi tiết mã, bỏ ảnh màn cũ; link ở dòng báo seri đã ra (mục 11) mở trang chi tiết mã; đường cũ `/inventory/serials` chuyển sang chi tiết mã hoặc Tồn kho. Bản 0.6 thêm tìm theo số seri ở ô tìm Tồn kho, Kho tổng (mục 11), ô Thương hiệu và các chỗ seri ở Chi tiết một mã (mục 12), hai lối tra seri mới (mục 19), theo plan [261223 quét seri](../plans/261223-quet-seri-tim-ton/plan.md) bản 0.4; bốn ảnh chụp trên dev b99b1dfe0 với seri DEMO-IT004 (mã HH00005); ảnh cột Có seri và ảnh seri đã ra DEMO-IT001 chụp trên dev 71e8beee4. Dòng báo seri đã ra ở Tồn kho chưa có ảnh vì dev chưa có mã nào hết tồn mà còn seri đã ra. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; hai ảnh mục 2 chụp lại trên dev 285c8a807. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
 | CR liên quan | bao-CR-810 |
 
 | Mục | Nội dung |
@@ -48,6 +48,7 @@ Phân hệ **Kho** trả lời ba câu hỏi:
 | Việc hằng ngày | **Phiếu kho** | Lập phiếu nhập, xuất, chuyển, điều chỉnh; mở phiếu để xác nhận, hủy, in |
 | Tồn kho | **Kho tổng** | Tồn cả công ty theo từng mã, mỗi kho vật lý một cột |
 | Tồn kho | **Tồn kho** | Tra một mã đang ở đâu, bao nhiêu; chọn dòng để chuyển hủy. Bấm mã để mở **Chi tiết một mã** |
+| Tồn kho | **Mã chưa có đơn vị** | Điền đơn vị tồn cho các mã chưa có, theo gợi ý từ các lần đã mua |
 | Kiểm soát | **Báo cáo kho** | Tổng quan kho và các mẫu báo cáo KB02 đến KB16, xuất Excel |
 | Thiết lập | **Danh mục kho** | Kho vật lý, ngăn riêng, thủ kho, mã kho kế toán, mức tối thiểu |
 | Thiết lập | **Loại nhập xuất** | Danh mục lý do nhập xuất và ngăn đi, ngăn đến của từng loại |
@@ -64,7 +65,7 @@ Bấm một dòng ở danh sách là mở màn chi tiết; sửa trong màn chi 
 
 **Xem số:** xem tồn (mục 11) · chi tiết một mã, biểu đồ Hàng vào ra (mục 12) · màn Báo cáo kho (mục 13) · báo cáo cuối kỳ cho kế toán (mục 14).
 
-**Quản lý kho, quản trị:** thêm kho, ngăn, thủ kho, mức tối thiểu (mục 15) · màn Loại nhập xuất (mục 16).
+**Quản lý kho, quản trị:** thêm kho, ngăn, thủ kho, mức tối thiểu (mục 15) · màn Loại nhập xuất (mục 16) · điền đơn vị cho mã chưa có đơn vị (mục 20).
 
 ## 1. Kho — Các chữ cần biết: kho vật lý, ngăn, tình trạng hàng, phiếu kho
 
@@ -968,3 +969,62 @@ Người chỉ được xem tồn của kho mình giữ thì không thấy số 
 | Bấm **Sửa số nhận** | Máy chép seri sang phiếu mới; lô sửa về 0 thì seri của lô đó không chép |
 
 Phiếu đã xác nhận không sửa seri được. Ghi sai số thì hủy phiếu rồi lập lại, xem bài sửa sai (mục 10); phiếu lập lại không chép seri cũ, bạn ghi lại số đúng.
+
+## 20. Kho — Điền đơn vị cho mã chưa có đơn vị
+
+### Vì sao phải điền đơn vị?
+
+Kho chỉ lập phiếu được cho mã đã có **đơn vị tồn**, tức đơn vị Kho đếm hàng. Ví dụ nắp chai NAP-01 đếm theo *Cái*, bột BTP-01 đếm theo *Kg*. Mã chưa có đơn vị thì không nhận hàng, không xuất được.
+
+Màn **Kho ▸ Mã chưa có đơn vị** liệt kê các mã đó. Với mỗi mã, máy đọc các lần đã mua (dòng ĐMH, lịch sử mua cũ, sổ Misa) rồi gợi ý một đơn vị kèm lý do. **Máy không tự ghi.** Bạn xem, sửa nếu cần, tick rồi bấm **Ghi đơn vị**.
+
+Ai thấy màn: người có quyền sửa Sản phẩm, hoặc người có quyền xem Kho. Nút **Ghi đơn vị** cần quyền sửa Sản phẩm; nút **Nhập Excel** cần quyền nhập Sản phẩm. Số ĐMH và tên nhà cung cấp chỉ hiện khi bạn có quyền xem đơn mua hàng và nhà cung cấp.
+
+![Màn Mã chưa có đơn vị, lọc Kiểu dòng: Một đơn vị. Dòng đầu cho biết còn bao nhiêu mã phải điền; cột Đơn vị chọn đã điền sẵn đơn vị gợi ý](../du-lieu/261224-goi-y-don-vi/don-vi-man-chinh.png)
+
+### Đọc một dòng
+
+| Cột | Nghĩa | Ví dụ |
+|---|---|---|
+| **Đơn vị gợi ý** | Đơn vị đã dùng khi mua mã này; nhiều đơn vị thì kèm số lần | *Cái*, hoặc *Cái (21 lần) · Bộ (1 lần)* |
+| **Lý do** | Căn cứ của gợi ý: mấy lần mua, lần gần nhất ở đâu, ngày nào. Có cảnh báo đóng gói thì hiện chữ màu cam bên dưới | *4 lần mua đều ghi Cái; gần nhất lịch sử mua cũ 05/05/2025* |
+| **Đơn vị chọn** | Đơn vị sẽ ghi khi bạn bấm Ghi đơn vị. Bấm vào ô để chọn hoặc đổi | *Cái* |
+
+Bấm vào một dòng (ngoài ô tick và ô Đơn vị chọn) để mở hộp chi tiết: đủ các cột và bảng **Các lần mua gần nhất** với nguồn, số chứng từ, ngày, đơn vị, số lượng, nhà cung cấp.
+
+![Hộp chi tiết mã CAN0023: hai lần mua, một lần ghi Bộ, một lần ghi Cái. Tên nhà cung cấp đã che trong ảnh](../du-lieu/261224-goi-y-don-vi/don-vi-popup-dong.png)
+
+### Bốn kiểu dòng
+
+Ô **Kiểu dòng** lọc theo bốn kiểu này.
+
+| Kiểu dòng | Máy làm gì | Bạn làm gì |
+|---|---|---|
+| **Một đơn vị** | Mọi lần mua cùng một đơn vị: điền sẵn đơn vị đó vào ô Đơn vị chọn | Xem nhanh, tick rồi ghi. Dùng **Chọn nhanh các mã một đơn vị** cho nhiều mã một lúc |
+| **Nhiều đơn vị** | Các lần mua ghi khác nhau: không chọn sẵn, chỉ liệt kê | Hỏi Kho đếm theo gì rồi tự chọn. Ví dụ CAN0005 mua 21 lần theo Cái, 1 lần theo Bộ: thường chọn Cái |
+| **Có cảnh báo đóng gói** | Đơn vị đã mua có thể là đơn vị đóng gói (Bịch, Thùng): không chọn sẵn, hiện cảnh báo | Kiểm lại Kho đếm theo gì. Ví dụ mua theo Bịch nhưng Kho đếm theo Kg thì chọn Kg |
+| **Chưa mua lần nào** | Không có căn cứ, ghi *Chưa mua lần nào trên hệ thống* | Tự chọn nếu biết, hoặc để sau |
+
+![Lọc Kiểu dòng: Nhiều đơn vị. Ô Đơn vị chọn để trống; dòng BTPM0126 có cảnh báo Bịch là đơn vị đóng gói](../du-lieu/261224-goi-y-don-vi/don-vi-nhieu-don-vi.png)
+
+### Chọn đơn vị và ghi
+
+1. Bấm ô **Đơn vị chọn** của dòng. Các đơn vị đã mua đứng đầu danh sách, sau đó là cả danh mục đơn vị; gõ vào ô **Tìm đơn vị** để lọc. Chọn xong, dòng tự được tick.
+2. Muốn điền một đơn vị cho nhiều dòng: tick các dòng, chọn đơn vị ở ô **Điền cho các dòng đã tick**, bấm **Áp dụng**. Dòng bạn đã tự chọn đơn vị thì giữ nguyên.
+3. Muốn lấy hết các mã một đơn vị theo bộ lọc, ở mọi trang: bấm **Chọn nhanh các mã một đơn vị**. Mỗi lần lấy tối đa 500 mã; máy báo *Đã chọn 500 trong 2.664 mã một đơn vị*.
+4. Bấm **Ghi đơn vị**, đọc hộp xác nhận rồi bấm **Ghi**. Còn dòng đã tick mà chưa chọn đơn vị thì máy báo, chưa ghi gì.
+
+![Ô Đơn vị chọn của CAN0005: Cái và Bộ (hai đơn vị đã mua) đứng đầu, dưới là danh mục đơn vị](../du-lieu/261224-goi-y-don-vi/don-vi-o-chon.png)
+
+![Đã chọn Cái cho CAN0005, dòng tự được tick; thanh trên ghi Đã chọn 1 mã và nút Ghi đơn vị sáng lên](../du-lieu/261224-goi-y-don-vi/don-vi-tick-va-ghi.png)
+
+Ghi xong, máy báo *Đã ghi N mã* và liệt kê các mã bỏ qua kèm lý do (ví dụ mã vừa được người khác điền). Mã đã ghi rời khỏi danh sách, dòng đếm ở đầu màn giảm theo.
+
+**Lưu ý:** sau khi ghi, mã nào đã có tồn kho thì không đổi đơn vị được nữa. Chưa chắc thì để dòng đó lại, hỏi Kho trước.
+
+### Làm bằng Excel
+
+1. Bấm **Xuất Excel**: tệp có đúng các mã theo bộ lọc đang chọn, cột **Đơn vị chọn** đã điền sẵn đơn vị gợi ý của dòng một đơn vị.
+2. Sửa hoặc điền cột **Đơn vị chọn** trong Excel. Máy chỉ đọc hai cột **Mã** và **Đơn vị chọn**; tên đơn vị phải có trong danh mục.
+3. Bấm **Nhập Excel**, kéo thả tệp. Máy đọc tệp và hiện bảng xem trước, **chưa ghi gì**.
+4. Xem cột **Trạng thái**: *Sẵn sàng*, *Mã đã có đơn vị*, *Không tìm thấy mã*, *Đơn vị chưa có trong danh mục, thêm ở màn Đơn vị trước*, *Chưa điền đơn vị, bỏ qua*. Bấm **Ghi đơn vị (N mã)** để ghi các dòng Sẵn sàng.
