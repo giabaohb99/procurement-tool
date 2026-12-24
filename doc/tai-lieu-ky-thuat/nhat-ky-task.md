@@ -165,8 +165,8 @@ Kiểm: tsc 0, eslint 0 lỗi, vitest Kho đạt; seed chạy thử ở local 20
 - pic: NSU209
 - tag: Kho
 
-Phần 4 của công cụ AI Kho (plan 261223-cong-cu-ai-kho bản 0.3). Ghi hợp đồng hai thẻ mới của Trợ lý web cho người làm giao diện: các trường của đề xuất, nút, kết quả và từng mã lỗi; thẻ Lập phiếu nháp phải khóa nút sau khi bấm vì mã của thẻ không tự hết hiệu lực. Kết quả hai thẻ có thêm câu báo riêng (đã lập phiếu Nháp, đã xác nhận vào sổ) thay câu chung đã sửa phiếu. Duyệt phiếu kho dùng thẻ duyệt có sẵn.
-Mã nguồn: `assistant/controller.py`, `assistant/tools/stock_draft_tool.py`, `stock_doc_tool.py`, hai bài công cụ AI Kho; `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md` mục 15.1, `doc/agent-hub/06-cong-mcp.md` mục 3.7g
+Phần 4 của công cụ AI Kho (plan 261223-cong-cu-ai-kho bản 0.3). Ghi hợp đồng hai thẻ mới của Trợ lý web cho người làm giao diện: các trường của đề xuất, nút, kết quả và từng mã lỗi; thẻ Lập phiếu nháp phải khóa nút sau khi bấm vì mã của thẻ không tự hết hiệu lực. Kết quả hai thẻ có thêm câu báo riêng (đã lập phiếu Nháp, đã xác nhận vào sổ) thay câu chung đã sửa phiếu. Duyệt phiếu kho dùng thẻ duyệt có sẵn. Màn Số seri bị bỏ khỏi menu nên link của công cụ tra seri đổi sang trang chi tiết mã có ô seri điền sẵn; cẩm nang và tài liệu cổng sửa theo. Plan lên prod Kho thêm bước dựng lại dịch vụ AI riêng cùng đợt và bước kiểm màn cấu hình cổng thấy hai nhóm Kho.
+Mã nguồn: `assistant/controller.py`, `assistant/tools/stock_tool.py`, `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`, `assistant/tools/stock_draft_tool.py`, `stock_doc_tool.py`, hai bài công cụ AI Kho; `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md` mục 15.1, `doc/agent-hub/06-cong-mcp.md` mục 3.7g
 Kiểm: ruff 0 lỗi; bài công cụ AI Kho và bài Trợ lý đạt, trừ một bài danh mục cẩm nang đỏ từ trước (không do phần này).
 
 ---

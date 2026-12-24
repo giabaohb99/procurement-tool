@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.4 (24/12: mục 8.1 dòng 6 kiểm đơn vị tồn sau migration, plan `261224-don-vi-ton-theo-id`); 0.3 (23/12: bỏ số tồn cũ, thêm màn đồng bộ; 0.2: mục 10 theo kết quả đọc prod 21/12; thêm mục 10.1 mã kho có dấu) |
+| Bản | 0.5 (24/12: dựng lại dịch vụ AI agent-hub cùng đợt, mục 3.3, 6.1 bước 5b, 8.1 dòng 7, theo A1 phát hiện dev kẹt bản 21/11); 0.4 (24/12: mục 8.1 dòng 6 kiểm đơn vị tồn sau migration, plan `261224-don-vi-ton-theo-id`); 0.3 (23/12: bỏ số tồn cũ, thêm màn đồng bộ; 0.2: mục 10 theo kết quả đọc prod 21/12; thêm mục 10.1 mã kho có dấu) |
 | Ngày | 21/12/2026 |
 | Người phụ trách | Agent 2 soạn, A1 Điều phối chạy; chủ dự án duyệt |
 | Trạng thái | Nháp |
@@ -74,6 +74,7 @@ Cách làm: **đưa nguyên erp-v2 lên main** (như đợt 2.22.0), không ché
 | `frontend-v2/` (797 tệp) | `erp` |
 | `frontend/` v1 (11 tệp, duoc-CR-825: dải báo nguồn định mức ở màn Giá NVL, hai màn YCMH / ĐMH) | `web` |
 | `help-center/` | không đổi |
+| `backend/app/modules/assistant/`, `agent_hub/`, `ai_skill/` (công cụ AI Kho, nhóm G7 `stock`, `stock_write`, cẩm nang 95-kho) | dịch vụ AI riêng **agent-hub**: `agent-api`, `agent-worker`, `agent-beat` (prod chạy `AGENT_MODE=erp`, dịch vụ AI ở cụm compose riêng). Lệnh dựng ERP không dựng cụm này: dev đã kẹt ở bản 21/11 vì vậy (A1 phát hiện 24/12) |
 
 Trước khi đẩy main: thêm mục `release_notes.json` bản **2.34.0** (đang là 2.33.1) liệt kê ba nhóm đầu bảng 3.2.
 
@@ -130,11 +131,18 @@ Không cần thêm biến nào vào `.env` prod: các biến mới đều có m�
    kiểm Kho và Sản phẩm theo thư mục, typecheck + vitest frontend-v2, `kiem_tai_lieu.py`. Đẩy main bằng lệnh riêng.
 2. **Chỉ đọc trên prod, trước khi đẩy:** `alembic current` (phải là `vpnreset805`), `git status` cây prod rỗng; đếm số dòng
    `tab_warehouse`, `tab_inventory`; chạy `kho_dem_pham_vi_own.py` (chỉ đọc) để biết bao nhiêu tài khoản có `stock` phạm vi
-   *của mình*.
+   *của mình*. Dịch vụ AI: ghi lại HEAD của thư mục agent-hub trên prod, `alembic -c alembic_agent.ini current` trong
+   `agent-api`, và các tệp compose cụm đang chạy (`docker compose ls`, nhãn `com.docker.compose.project.config_files`) để bước 5b
+   dựng đúng bộ tệp.
 3. **Dump** trước khi đụng: `~/deploy_prod_1910.sh dump`, ghi tên tệp.
 4. Kéo mã theo mục B.2 của quy trình deploy; kiểm HEAD đúng mã main mới.
 5. Dựng lại `api`, `celery-worker`, `celery-beat`, `erp`, `web` (luôn có `-f docker-compose.production.yml`). Chờ `api` chạy xong
    migration (lâu hơn đợt thường, xem log).
+5b. **Dựng lại dịch vụ AI agent-hub** (A1 đã làm tay trên dev 24/12): ở thư mục agent-hub của prod, kéo đúng mã main mới (merge
+   fast-forward, không rebase); `docker compose -f docker-compose.agent-hub.yml [tệp phụ như bước 2 đọc được, dev dùng
+   docker-compose.agent-hub.nobot.yml] build agent-api agent-worker agent-beat`; `up -d --no-deps agent-api agent-worker
+   agent-beat`; rồi `docker compose ... exec agent-api alembic -c alembic_agent.ini upgrade head` (thường không có migration
+   mới; chạy để chắc một đầu). Không đụng bot, không đổi `.env.agent`. Kiểm nạp được: log `agent-api` 2 phút đầu không traceback.
 6. Kiểm: `alembic current` = `stock825`; số loại nhập xuất = 38; kịch bản 8.1.
 7. **Bài trợ giúp:** các `seed_help_*` mới so với main: `hop_dong_giay_phep_gia_cong_cr818`, `san_pham_dinh_muc_ma_ncc_cr820`,
    `san_pham_man_hinh_cr824`, `gia_nvl_dinh_muc_chung_cr825`, `duyet_dau`, `ke_toan_vpn` (hai bài cuối kiểm xem prod đã có
@@ -182,6 +190,7 @@ Không dùng migration lùi (`alembic downgrade`) qua bốn migration gộp: ch�
 | 3 | Mở màn Kho tổng, Danh mục kho, Loại nhập xuất, Báo cáo kho | Mở được; danh mục có 20 kho cũ cộng sáu dòng máy tạo; Báo cáo kho tổng quan ra số 0 (sổ trống) |
 | 4 | Mở một ĐMH đang giao hàng | Ba ô nhận hàng như cũ; không có báo lỗi đồng bộ sổ kho |
 | 5 | Màn Sản phẩm, màn Giá NVL (v1 và v2) | Mở được; số Giá NVL như trước khi đẩy (công tắc nguồn định mức tắt) |
+| 7 | Dịch vụ AI: `alembic -c alembic_agent.ini current` = head; màn cấu hình cổng MCP (G7, AI của tôi › quản trị) | Có nhóm **Kho** (`stock`) và **Kho ghi** (`stock_write`), cả hai tắt; nhãn nhóm duyệt có *phiếu kho*. Thiếu nhóm là agent-hub chưa dựng lại (làm lại bước 5b). Bật nhóm theo mục 5 |
 | 6 | Đếm mã có chữ đơn vị khớp danh mục mà `stock_unit_id` trống (câu 1 ở [plan 261224](../261224-don-vi-ton-theo-id/plan.md) mục 4); kèm câu 3 đếm rộng không cần khớp | Câu 1 bằng 0. Câu 3 khác 0 thì xem từng mã. Kho đọc đơn vị tồn theo id; khác 0 thì các mã đó bị chặn lập phiếu, sửa dữ liệu theo plan 261224 (xin xác nhận riêng). A1 đọc prod 24/12: 825 mã có chữ khớp, `sanpham809` sẽ điền id |
 
 ### 8.2 Sau lần B, ở một kho thử

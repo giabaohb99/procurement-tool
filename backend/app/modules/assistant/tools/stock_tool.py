@@ -1,7 +1,7 @@
 """Hai công cụ ĐỌC Kho cho Trợ lý web / bot / cổng MCP (bao-CR-810, plan `doc/erp/kho/plans/261223-cong-cu-ai-kho` bản 0.3).
 
   * `stock_serial_lookup` — một số seri đang ở đâu: dòng sổ seri + lịch sử từng lần vào ra. Gọi lại `GET /api/stock/serials` và
-    `/serials/{id}/history` (quyền `stock.read`, phạm vi như màn Số seri; phiếu ngoài `stock_doc.read` chỉ còn số, ngày, loại).
+    `/serials/{id}/history` (quyền `stock.read`, phạm vi như ô tìm seri của Tồn kho; phiếu ngoài `stock_doc.read` chỉ còn số, ngày, loại).
   * `stock_item_detail` — chi tiết một mã: thông tin sản phẩm, tồn từng kho / ngăn, lô và hạn dùng, seri, phiếu vào ra trong kỳ.
     Gọi lại `GET /api/stock/items/{code}` (quyền `stock.read`, tiền che theo `stock_value.read`); lô lấy từ
     `stock_matrix.sub_rows(..., by_stock_line=1)` như hộp chọn dòng chuyển hủy (plan mục 14.1 K3), không câu truy vấn mới.
@@ -74,7 +74,9 @@ def _serial_row(row: dict, brand_name: str) -> dict:
            "site_name": row.get("site_name") or "", "warehouse_name": row.get("warehouse_name") or "",
            "last_doc_code": row.get("last_doc_code") or "", "last_doc_date": row.get("last_doc_date"),
            "last_doc_url": _doc_url(row.get("last_doc_id")), "last_partner_name_text": cut(row.get("last_partner_name")),
-           "url": f"/inventory/serials?q={quote(str(row.get('serial_no') or ''), safe='')}"}
+           #  24/12 chủ dự án bỏ màn Số seri khỏi menu: link tới trang chi tiết mã, ô Seri đã điền sẵn.
+           "url": (f"/inventory/items/{quote(str(row.get('product_code') or ''), safe='')}"
+                   f"?serial={quote(str(row.get('serial_no') or ''), safe='')}")}
     if status == int(StockSerialStatus.OUT):
         out["note"] = "Seri đã ra khỏi kho; xem phiếu gần nhất."
     elif status == int(StockSerialStatus.NOT_IN):
