@@ -5,13 +5,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assistantApi } from '../api/assistant-api'
 import type { ConfirmStockDraftResult, StockDraftProposal } from '../types/assistant'
+import { clearProposalResults } from '../utils/proposal-results'
 import { StockDraftProposalCard } from './stock-draft-proposal-card'
 
 /**
  * Thẻ Lập phiếu nháp (bao-CR-810, plan 261223 công cụ AI Kho mục 15.1).
  *
  * Chỗ dễ lủng:
- * - Mã ký KHÔNG hết hiệu lực sau lần dùng đầu: bấm đúp hoặc bấm lại sau khi xong là thêm phiếu Nháp thứ hai.
+ * - Bấm đúp trên một thẻ chỉ gọi một lần; thẻ dựng lại (đóng mở bong bóng) phải nhớ đã lập, không sáng nút (R1 rà 24/12).
+ * - Máy chủ chốt dùng một lần: mã ký dùng lại trả phiếu cũ kèm `already_done`.
  * - Lỗi (400 kho đã đổi / mã hết hạn, 403 mất quyền): không cho bấm lại, bảo hỏi lại Trợ lý.
  * - Kết quả không bao giờ nói đã nhập / đã xuất: phiếu mới ở Nháp.
  */
@@ -43,17 +45,17 @@ const result: ConfirmStockDraftResult = {
   code: 'PX-NHAP-41',
   url: '/inventory/docs/41',
   confirm_block: 'Người lập không tự xác nhận phiếu này.',
-  save_warnings: [{ rule: 'R1', level: 'warn', message: 'Xuất quá tồn' }],
+  save_warnings: ['Xuất quá tồn'],
   message: 'Đã lập phiếu kho PX-NHAP-41 ở trạng thái Nháp, tồn chưa đổi',
 }
 
 function build(onDismiss = vi.fn()) {
-  render(
+  const view = render(
     <MemoryRouter>
       <StockDraftProposalCard proposal={proposal} onDismiss={onDismiss} />
     </MemoryRouter>,
   )
-  return { onDismiss }
+  return { onDismiss, unmount: view.unmount }
 }
 
 function httpError(status: number, message: string) {
@@ -65,6 +67,7 @@ function httpError(status: number, message: string) {
 
 beforeEach(() => {
   confirmMock.mockReset()
+  clearProposalResults()
 })
 
 describe('StockDraftProposalCard', () => {
@@ -128,5 +131,34 @@ describe('StockDraftProposalCard', () => {
     await userEvent.click(screen.getByRole('button', { name: /Bỏ qua/ }))
     expect(onDismiss).toHaveBeenCalledTimes(1)
     expect(confirmMock).not.toHaveBeenCalled()
+  })
+
+  it('a rebuilt card (bubble closed and opened) shows the draft already made, with no button to make another', async () => {
+    const user = userEvent.setup()
+    confirmMock.mockResolvedValue(result)
+    const first = build()
+    await user.click(screen.getByRole('button', { name: 'Lập phiếu nháp' }))
+    await screen.findByText(result.message)
+    first.unmount()
+
+    build()
+
+    expect(screen.getByText(result.message)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mở phiếu' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lập phiếu nháp' })).not.toBeInTheDocument()
+    expect(confirmMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('a token used before (another tab) shows the draft the server returns as already done, not an error', async () => {
+    const user = userEvent.setup()
+    const message = 'Đề xuất này đã lập phiếu PX-NHAP-41 trước đó, không lập thêm.'
+    confirmMock.mockResolvedValue({ ...result, already_done: true, message })
+    build()
+
+    await user.click(screen.getByRole('button', { name: 'Lập phiếu nháp' }))
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Mở phiếu' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

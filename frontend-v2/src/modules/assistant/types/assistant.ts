@@ -217,7 +217,10 @@ export interface ConfirmStockDraftResult {
   url: string
   /** Người lập không tự xác nhận được phiếu này thì có câu giải thích. */
   confirm_block: string | null
-  save_warnings: { rule?: string; level?: string; message: string }[]
+  /** Câu nhắc lúc lưu phiếu (máy chủ trả mảng chuỗi, cùng dạng `inventory/types/stock-doc.ts`). */
+  save_warnings: string[]
+  /** Mã ký này đã lập phiếu trước đó: máy chủ trả lại phiếu cũ, không lập thêm (chốt dùng một lần, R1 rà 24/12). */
+  already_done?: boolean
   note?: string
   message: string
 }
@@ -264,6 +267,8 @@ export interface ConfirmStockPostResult {
   group_doc_ids?: number[]
   /** Câu thêm: tách phiếu, hoặc phiếu gửi còn chờ kho đến nhận. */
   note?: string
+  /** Mã ký này đã đưa phiếu vào sổ trước đó: máy chủ trả lại kết quả lần đầu (N1 rà 24/12). */
+  already_done?: boolean
 }
 
 /** Mọi loại đề xuất có xác nhận mà backend gắn vào `tool_calls[].proposal`. */
