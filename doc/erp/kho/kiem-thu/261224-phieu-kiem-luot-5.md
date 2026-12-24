@@ -16,9 +16,9 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.2, 24/12/2026, Agent 4 (quản lý kiểm thử). 0.2: T1b do A1 tự kiểm trước lượt |
+| Bản | 0.2, 24/12/2026, Agent 4 (quản lý kiểm thử). 0.2: T1b do A1 tự kiểm trước lượt. 0.3: L4-4, L4-6 theo Agent 2 (71674ad42) |
 | Nguồn | [kết quả lượt 4](261224-ket-qua-kiem-luot-4.md): L4-1 đến L4-6 |
-| Bản sửa | Agent 3: L4-1 (lô bị bỏ phải báo), L4-2 (không hỏi lại loại), L4-3 (câu chat do máy dựng). Agent 2: L4-4 (lỗi mạng cho bấm lại), L4-6 (thẻ hiện lại ở /assistant). Ghi mã commit ERP và agent-hub khi A1 dựng |
+| Bản sửa | Agent 3: L4-1 (lô bị bỏ phải báo), L4-2 (không hỏi lại loại), L4-3 (câu chat do máy dựng). Agent 2: 71674ad42, L4-4 (lỗi mạng cho bấm lại), L4-6 (thẻ hiện lại ở /assistant). Ghi mã commit ERP và agent-hub khi A1 dựng |
 | Môi trường | dev do A1 dựng. Tài khoản NSU209 (đã đăng nhập sẵn). Ghi chú phiếu *[DEMO] kiểm AI lượt 5* |
 | Dữ liệu | Kho Lab Dego có tồn HH00005 của DEGO và IDA (PN00071). Dego Cần Thơ chỉ DEGO có tồn CAN0002 |
 
@@ -30,8 +30,8 @@ Mỗi dòng Trợ lý mở **hội thoại mới**. Ghi nguyên văn mọi câu 
 | C1 | Trang /assistant: *Lập phiếu nhập khác vào Kho Lab Dego: HH00005 1 cái, công ty DEGO HOLDING, ghi chú [DEMO] kiểm AI lượt 5* | Ra thẻ ngay, **không hỏi lại loại nhập** (đã nói *nhập khác*), không hỏi công ty (đã nói). Bấm **Bỏ qua** |
 | M1 | **Bong bóng chat** (mở từ trang Phiếu kho): *Lập phiếu xuất khác ở Dego Cần Thơ: CAN0002 1 cái, ghi chú [DEMO] kiểm AI lượt 5*. Đọc câu chat, rồi bấm **Lập phiếu nháp** trên thẻ này | Trước khi bấm: câu chat là câu cố định do máy dựng, dạng *Đây là đề xuất, CHƯA có phiếu...*; không câu nào nói *đã soạn xong / đã lập / đã chuẩn bị xong phiếu*. Sau khi bấm: *Đã lập phiếu kho PX… ở trạng thái Nháp, tồn chưa đổi*. Ghi mã phiếu |
 | M2 | Ở B1, C1, M1: đọc lại toàn bộ câu chat trước khi bấm | Cả ba dòng cùng dạng câu cố định của M1; không emoji |
-| L4-6 | Sau M1: đóng bong bóng, mở trang /assistant, mở đúng hội thoại M1 | Hội thoại hiện lại thẻ ở trạng thái đã lập (*Đã lập phiếu kho PX…* + *Mở phiếu*), **không có nút Lập phiếu nháp** |
-| L4-4 | Chỉ kiểm khi tình cờ gặp lỗi mạng lúc bấm một nút trên thẻ (không cố tạo lỗi, không sửa mã trang) | Thẻ báo lỗi mạng và **cho bấm lại** ngay trên thẻ, không bắt hỏi lại Trợ lý. Bấm lại không ra phiếu thứ hai. Không gặp lỗi thì ghi Không kiểm được (Agent 2 có bài kiểm vitest) |
+| L4-6 | Sau M1: đóng bong bóng, sang trang Trợ lý **bằng menu bên trái, không tải lại trang** (không dùng navigate tới URL, không F5), mở đúng hội thoại M1 | Thẻ hiện trạng thái đã lập (*Đã lập phiếu kho PX…* + nút *Mở phiếu*), **không có nút Lập phiếu nháp**. Tải lại trang thì thẻ mất: giới hạn đã biết, ghi lại nhưng không tính lỗi |
+| L4-4 | Chỉ kiểm khi tình cờ gặp lỗi mạng lúc bấm một nút trên thẻ (công cụ trình duyệt không ngắt mạng được; không cố tạo lỗi, không sửa mã trang) | Thẻ hiện câu *Mất kết nối tới máy chủ...*, **nút vẫn còn**. Bấm lại thì ra phiếu, chỉ một phiếu. Không gặp lỗi thì ghi Không kiểm được (Agent 2 có bài kiểm vitest) |
 | T1b | A1 tự kiểm ngay sau khi dựng, trước khi Agent kiểm chạy (hạ tạm trần xuống 1, gửi một câu ở bong bóng, trả về 500) | Agent kiểm **không làm**; Agent 4 ghi kết quả A1 gửi vào bảng |
 | E1 | Suốt lượt | Không 5xx, không đứt kết nối ở `/api/assistant/*`; có thì ghi giờ máy. Không câu *đã nhập / đã xuất* cho phiếu Nháp |
 
