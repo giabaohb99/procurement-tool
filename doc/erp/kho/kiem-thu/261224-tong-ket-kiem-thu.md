@@ -1,6 +1,6 @@
 # Tổng kết kiểm thử Kho ngày 24/12/2026
 
-Bản 0.1 · Người lập: Agent 4 (quản lý kiểm thử) · Bản dev cuối: ERP 3af0ca892, agent-hub d2ec3ff66.
+Bản 0.2 · Người lập: Agent 4 (quản lý kiểm thử) · Bản dev cuối: ERP và agent-hub 3ee449b55 (build 17:27).
 Luật chung cho mọi phiếu kiểm: [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.md).
 
 ## 1. Kết quả theo nghiệp vụ
@@ -22,7 +22,7 @@ Luật chung cho mọi phiếu kiểm: [00-luat-chung-phieu-kiem.md](00-luat-chu
 | Màn Trợ lý: **báo lỗi khi gửi hỏng** | **Đạt** | A1 kiểm T1 (trang /assistant) và T1b (bong bóng chat) | L4-4 (lỗi mạng cho bấm lại) chưa kiểm được trên dev |
 | **Câu giá bình quân** luật 13 (R3) | **Đạt** | Lượt 4, 5: *giá bình quân hiện là 63.158 đ / Cái* | Câu hỏi chờ kế toán (lấy giá bình quân làm giá nhập) chưa làm |
 | **Nhãn Đóng** ở hộp Kho (d055c1ec4, N6) | **Đạt** | Lượt 3, 4 | Không |
-| **Bài HDSD Trợ lý Kho** (bài 21) | Đạt lời theo câu máy dựng | Lượt 6 S1; Agent 3 sửa hai chỗ lệch ở 26874d6d0; Agent 2 gắn ảnh thứ sáu ở d2ec3ff66 | Ảnh thứ sáu và lời sửa chưa nạp lên devhelp: A1 nạp ở lượt dựng kế, Agent 4 đọc lại |
+| **Bài HDSD Trợ lý Kho** (bài 21) | **Đạt** | Lượt 6 S1; Agent 3 sửa hai chỗ lệch ở 26874d6d0; Agent 2 gắn ảnh thứ sáu ở d2ec3ff66; đọc lại trên devhelp bản 3ee449b55 (mục 5) | Không |
 | **Rà gộp cuối ngày** 9 commit việc nhỏ / vừa | **Đã sửa hết** R1 đến R5 | [biên bản](261224-bien-ban-ra-gop-cuoi-ngay.md); R1, R2, R3 kiểm đạt ở lượt 4 đến 6 | N1 hoãn cùng D3 |
 | **Bộ soát tự động local** (`scripts/soat_kho_local.py`) | **Đạt** | Lần chạy đầy đủ: 158 trạng thái, 0 lỗi, 232 giây; sau khi đổi sang DB `procurement_local_devdata`: menu 1440 9/9 đạt | Không |
 
@@ -58,7 +58,17 @@ Luật chung cho mọi phiếu kiểm: [00-luat-chung-phieu-kiem.md](00-luat-chu
 - Nói DEGO: *DEGO Holding (người dùng nói)*.
 - Nguồn *(công ty quản kho)* chưa kiểm được vì không có sẵn kho gắn công ty.
 
-## 5. Bài học trong ngày
+## 5. Đọc lại bài 21 và hỏi Trợ lý trên bản 3ee449b55
+
+Bản dev dựng 17:27, ERP và agent-hub cùng 3ee449b55; seed_help_kho 22 bài, nạp lại chỉ mục 280/280. Chỉ đọc, không bấm nút ghi nào.
+
+| Dòng | Kết quả | Ghi chú |
+|---|---|---|
+| Bài *Kho — Hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI* trên devhelp: lời 26874d6d0 | **Đạt** | Có đủ câu *bạn nói IDA nhưng công ty đó không có tồn mã này ở kho*, câu ba nguồn dòng Công ty *(người dùng nói), (công ty quản kho) hoặc (lấy theo tồn ở kho)*, và câu *thẻ thu lại thành một thanh có dấu tích ... và nút Mở phiếu* |
+| Ảnh thứ sáu (d2ec3ff66) | **Đạt** | Bài có sáu ảnh, cả sáu tải được; ảnh `tro-ly-the-da-lap.webp` (481 điểm ảnh ngang) đứng sau ảnh thẻ Lập phiếu nháp, chú thích *Sau khi bấm Lập phiếu nháp: thẻ thay bằng dòng Đã lập phiếu kho PX00083 ...* |
+| Hỏi Trợ lý một câu tra cứu: *seri DEMO-IT004 đang ở đâu?* | **Đạt** | Trả lời: mã ICARE Chanh Trà Xanh 500ml, đang ở Kho Lab Dego, trạng thái Trong kho, phiếu nhập gần nhất PN00069 ngày 23/12. Không có thẻ, không lập phiếu |
+
+## 6. Bài học trong ngày
 
 - Phiếu kiểm không được bảo bấm một nút khi chưa đối chiếu nút đó làm gì. Nút Duyệt phiếu kho duyệt ngay khi bấm (CN-KHO-24), và lượt 4 đã duyệt nhầm PN00067 vì phiếu kiểm viết *mở hộp duyệt*. Đã thêm luật chung có danh sách cấm bấm.
 - Bản dev có thể đổi giữa lượt: kiểm mã build trước khi ghi kết quả. Bản sửa đẩy sau giờ dựng thì đưa sang lượt sau.
