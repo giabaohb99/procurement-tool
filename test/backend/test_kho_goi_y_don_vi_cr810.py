@@ -301,3 +301,22 @@ def test_xuat_excel_theo_bo_loc_va_duong_khong_nham_voi_id(env, client_as):  # n
     assert "Đơn vị chọn" in header and "Lý do" in header
     assert any(r and "GYA0001" in r for r in values)
     assert not any(r and "GYB0001" in r for r in values)
+
+
+def test_thu_tu_mac_dinh_mot_don_vi_roi_nhieu_roi_chua_mua_ca_xuat_va_chon_nhanh(env, client_as):  # noqa: F811
+    """Trang đầu phải là mã làm được ngay: một đơn vị, rồi nhiều đơn vị, cuối cùng chưa mua; trong nhóm xếp theo mã."""
+    from openpyxl import load_workbook
+
+    _po(env, env.c)                      # GYC0001: một đơn vị
+    _po(env, env.b)                      # GYB0001: hai đơn vị
+    _po(env, env.b, unit="Bộ")
+    _, client = _full(env, client_as)    # GYA0001: chưa mua lần nào
+    ours = {env.a.id: "a", env.b.id: "b", env.c.id: "c"}
+    order = [ours[r["product_id"]] for r in _list(client)["items"] if r["product_id"] in ours]
+    assert order == ["c", "b", "a"]
+    res = client.get(URL + "/export")
+    assert res.status_code == 200, res.text
+    codes = [row[0] for row in load_workbook(BytesIO(res.content)).active.iter_rows(values_only=True)
+             if row and row[0] in ("GYA0001", "GYB0001", "GYC0001")]
+    assert codes == ["GYC0001", "GYB0001", "GYA0001"]
+    assert client.get(URL + "/quick-pick").json()["data"]["items"][0]["product_id"] == env.c.id
