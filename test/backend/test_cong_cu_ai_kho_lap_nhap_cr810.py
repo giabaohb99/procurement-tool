@@ -34,6 +34,32 @@ def _docs(env):
     return env.db.query(StockDoc).count()
 
 
+def _track_lot(env):
+    env.chai.track_lot = True
+    env.db.commit()
+
+
+def _no_company(env, *subs):
+    """Bỏ công ty của kho con và kho vật lý (dev 24/12: 22 trên 23 kho vật lý để trống)."""
+    from app.modules.catalog.model import Warehouse
+
+    for code in subs:
+        sub = env.db.get(Warehouse, env.nms[code].id if code in env.nms else env.tms[code].id)
+        sub.company_id = None
+        env.db.get(Warehouse, sub.parent_id).company_id = None
+    env.db.commit()
+
+
+def _balance(env, qty, *, company=None, brand=None, product=None, sub="NM1"):
+    from app.modules.stock.model import StockBalance
+
+    product = product or env.chai
+    env.db.add(StockBalance(company_id=(company or env.company).id, warehouse_id=env.nms[sub].id, product_id=product.id,
+                            product_code=product.code, brand_id=brand.id if brand is not None else None, condition=1,
+                            qty=Decimal(qty), value=Decimal(qty) * 10, avg_cost=Decimal(10)))
+    env.db.commit()
+
+
 def _qty(env, sub="NM1"):
     from app.modules.stock.model import StockBalance
 
@@ -89,6 +115,7 @@ def test_dieu_chinh_kiem_ke_qua_cong_mcp_ghi_ro_nguoi_lap_khong_tu_xac_nhan(env,
 
 def test_nhap_khac_lo_moi_tao_luc_xac_nhan(env, world):  # noqa: F811
     from app.modules.stock.model import StockDocLine, StockLot
+    _track_lot(env)
 
     out = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác",
                  lines=[{"product_code": env.chai.code, "qty": 50, "brand_code": env.ida.code, "lot_no": "L2412",
@@ -106,6 +133,7 @@ def test_nhap_khac_lo_cung_so_khac_ncc_la_lo_moi(env, world):  # noqa: F811
     Phiếu xuất vẫn tìm theo số lô, không phân biệt hoa thường."""
     from app.modules.stock.model import StockDocLine, StockLot
 
+    _track_lot(env)
     old = StockLot(product_id=env.chai.id, product_code=env.chai.code, lot_no="L01", supplier_id=env.supplier.id)
     env.db.add(old)
     env.db.commit()
@@ -161,6 +189,7 @@ def test_the_hien_ngay_lo_va_cong_ty_theo_kho(env, world):  # noqa: F811
     site = env.db.get(Warehouse, sub.parent_id)
     sub.company_id, site.company_id = None, env.company.id
     env.db.commit()
+    _track_lot(env)
     out = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác",
                  lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code, "lot_no": "LNGAY",
                          "mfg_date": "2026-12-01", "exp_date": "2028-12-01"}])
@@ -183,6 +212,89 @@ def test_goi_kho_bang_ten_va_loi_soan_noi_ro_chua_co_phieu(env, world):  # noqa:
     assert "Kho: Kho thương mại · Dùng được" in tm["summary_lines"], tm["summary_lines"]
     bad = _draft(env, world["maker"], warehouse_code="KHONGCO")
     assert bad["error"].startswith("CHƯA soạn được phiếu nháp")
+
+
+def test_kho_chua_gan_cong_ty_lay_cong_ty_dang_co_ton_khong_lay_cua_nguoi_hoi(env, world):  # noqa: F811
+    """Kiểm dev lượt 2 K1 (A1 chốt 24/12): kho không gắn công ty, người dùng không nói công ty. Xuất / chuyển / kiểm kê: lấy công ty
+    đang có tồn (mã trên phiếu trước, rồi cả kho), nhiều công ty hoặc chưa có tồn thì hỏi. Nhập: luôn hỏi, gợi ý công ty đang có
+    tồn và công ty của người hỏi. Không bao giờ lặng lẽ lấy công ty của người hỏi."""
+    _no_company(env, "NM1", "TM1")
+    receipt = {"kind": "receipt_other", "reason": "Nhập khác"}
+    count = {"kind": "adjustment", "reason": "Điều chỉnh theo kiểm kê"}
+    empty = _draft(env, world["boss"], warehouse_code="TM1", lines=[{"product_code": env.chai.code, "qty": 1}])
+    assert "chưa gắn công ty và chưa có tồn" in empty["error"], empty
+    rec = _draft(env, world["boss"], **receipt, lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code}])
+    assert "chưa gắn công ty: hỏi người dùng phiếu nhập này của công ty nào" in rec["error"], rec
+    assert "Công ty IDA (đang có tồn ở kho)" in rec["error"] and "proposal" not in rec, rec
+    issue = _draft(env, world["maker"], lines=[{"product_code": env.chai.code, "qty": 3}])
+    assert f"Công ty: lấy công ty đang có tồn ở kho {env.nm['name']} · " in " ".join(issue["assumptions"]), issue
+    done = confirm_update(env.db, world["maker"], issue["proposal"]["confirm_token"])
+    assert int(_doc(env, done["id"]).company_id) == env.company.id
+    nhan = _draft(env, world["boss"], **count, lines=[{"product_code": env.nhan.code, "counted_qty": 0}])
+    assert "(Công ty IDA)" in " ".join(nhan["assumptions"]), nhan                      # mã chưa có tồn: theo cả kho
+    _balance(env, 4, company=env.company_b, brand=env.aba, product=env.nhan)
+    nhan = _draft(env, world["boss"], **count, lines=[{"product_code": env.nhan.code, "counted_qty": 4}])
+    assert "(Công ty ABA)" in " ".join(nhan["assumptions"]), nhan                      # mã trên phiếu chỉ có tồn của ABA
+    _balance(env, 3, company=env.company_b, brand=env.aba)
+    both = _draft(env, world["boss"], **count, lines=[{"product_code": env.chai.code, "counted_qty": 5}])
+    assert "đang có tồn của 2 công ty" in both["error"] and "Công ty ABA" in both["error"], both
+    named = _draft(env, world["boss"], **receipt, company=env.company_b.code,
+                   lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.aba.code}])
+    assert "error" not in named, named                                                  # nói rõ công ty thì soạn được
+
+
+def test_viec_cho_duyet_khong_han_xep_moi_truoc(env, world, monkeypatch):  # noqa: F811
+    """Kiểm dev lượt 2 D1: việc có hạn xếp hạn sớm trước, việc không hạn xếp mới trước (trước đó ra 20 phiếu cũ nhất)."""
+    from datetime import datetime
+
+    from app.modules.approval import task_service
+
+    def row(task_id, due=None):
+        return {"id": task_id, "entity": "stock_doc", "entity_id": task_id, "entity_code": f"PN{task_id:05d}", "entity_title": "",
+                "node_name": "", "started_by_name": "", "due_at": due, "is_overdue": False, "on_behalf_of_name": ""}
+
+    monkeypatch.setattr(task_service, "my_tasks", lambda *a, **k: [row(1), row(2), row(3, datetime(2027, 1, 2)),
+                                                                  row(4, datetime(2027, 1, 1)), row(5)])
+    out = T.run_tool(env.db, world["boss"], "my_approval_tasks", {"limit": 4})
+    assert [i["code"] for i in out["items"]] == ["PN00004", "PN00003", "PN00005", "PN00002"], out
+
+
+def test_kiem_ke_va_xuat_lay_dong_ton_duy_nhat_the_neu_ton_so_va_chenh(env, world):  # noqa: F811
+    """Kiểm dev lượt 2 K2, K3: dòng không nói thương hiệu thì lấy theo dòng tồn duy nhất; thẻ kiểm kê nêu tồn sổ và chênh của
+    đúng dòng đó; nhiều dòng tồn thì hỏi lại."""
+    from app.modules.agent_hub import draft_create
+    from app.modules.stock.model import StockDocLine
+
+    count = {"kind": "adjustment", "reason": "Điều chỉnh theo kiểm kê"}
+    out = _draft(env, world["boss"], **count, lines=[{"product_code": env.chai.code, "counted_qty": 20}])
+    assert any("đếm 20 · tồn sổ hiện tại 20 · chênh 0 · thương hiệu IDA" in ln for ln in out["summary_lines"]), out
+    assert any(a.startswith("Dòng 1: lấy thương hiệu IDA theo dòng tồn duy nhất") for a in out["assumptions"]), out
+    _code, oid = draft_create.create(env.db, world["boss"], "stock_doc", out["draft"])
+    line = env.db.query(StockDocLine).filter(StockDocLine.doc_id == oid).one()
+    assert line.brand_id == env.ida.id and Decimal(line.qty or 0) == 0               # chênh 0, không phải +20
+    issue = _draft(env, world["maker"], lines=[{"product_code": env.chai.code, "qty": 3}])
+    done = confirm_update(env.db, world["maker"], issue["proposal"]["confirm_token"])
+    assert env.db.query(StockDocLine).filter(StockDocLine.doc_id == done["id"]).one().brand_id == env.ida.id
+    _balance(env, 2)                                                                    # thêm dòng chưa có thương hiệu
+    two = _draft(env, world["boss"], **count, lines=[{"product_code": env.chai.code, "counted_qty": 20}])
+    assert "có 2 dòng tồn" in two["error"] and "chưa có thương hiệu" in two["error"], two
+    plain = _draft(env, world["boss"], **count, lines=[{"product_code": env.chai.code, "counted_qty": 1, "brand_code": "none"}])
+    assert any("đếm 1 · tồn sổ hiện tại 2 · chênh -1" in ln for ln in plain["summary_lines"]), plain
+
+
+def test_kho_theo_mot_phan_ten_ma_khong_theo_lo_va_don_gia(env, world):  # noqa: F811
+    """Kiểm dev lượt 2 B4 (gõ *Cần Thơ*, kho tên *Dego Cần Thơ*), B1 (mã không theo lô không nhận lô mới), đơn giá phiếu nhập
+    bị route bỏ nên thẻ không hứa."""
+    from app.modules.catalog.model import Warehouse
+
+    env.db.get(Warehouse, env.nms["NM1"].id).name = "Dego Cần Thơ"
+    env.db.commit()
+    out = _draft(env, world["maker"], warehouse_code="can tho")
+    assert "error" not in out and "Kho: " in out["summary_lines"][2] and "Cần Thơ" in out["summary_lines"][2], out
+    rec = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác",
+                 lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code, "lot_no": "LX", "unit_cost": 9}])
+    assert not any("lô" in ln for ln in rec["summary_lines"]) and not any("đơn giá" in ln for ln in rec["summary_lines"])
+    assert any("không theo dõi lô" in w for w in rec["warnings"]) and any("không nhập đơn giá" in w for w in rec["warnings"])
 
 
 def test_ban_nhap_bi_sua_sang_kho_ngoai_pham_vi_thi_khong_ghi(env, world):  # noqa: F811

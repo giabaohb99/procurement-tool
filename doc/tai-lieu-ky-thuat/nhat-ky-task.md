@@ -162,6 +162,16 @@ Bài HDSD *Số seri* giữ (ghi lúc nhận, chọn lúc xuất), mục tra ser
 Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-serials-redirect.tsx`, `components/left-serial-notice.tsx`, `utils/serial-match.ts`, `routes.tsx`, `pages/stock-serial-scan.test.tsx` (xóa `pages/stock-serial-list-page.tsx` và bài kiểm); `backend/app/modules/assistant/tools/stock_tool.py`, `backend/app/modules/ai_skill/seed_handbook/95-kho.md`, `test/backend/test_cong_cu_ai_kho_doc_cr810.py`; `backend/scripts/seed_help_kho.py`; `doc/erp/kho/chuc-nang/09-huong-dan-su-dung-kho.md`, `01-yeu-cau-chuc-nang.md`.
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 103 tệp, 1471 bài đạt; pytest công cụ AI đọc Kho 23 bài đạt; seed kiểm liên kết, ảnh, thẻ HTML đạt (20 bài); kiem_tai_lieu 0 MỚI.
 
+## KHO-AI-KIEM-LUOT2-A3-2412 | bao-CR-810 kho: Trợ lý lập phiếu kho đúng công ty và đúng dòng tồn
+- status: xong
+- date: 2026-12-24
+- pic: NSU209
+- tag: Kho
+
+Sửa ba lỗi số liệu mà lượt kiểm thứ hai trên dev tìm ra khi Trợ lý lập phiếu kho. Kho không gắn công ty (trên dev là 22 trong 23 kho) thì phiếu xuất, chuyển, kiểm kê lấy công ty đang có tồn ở kho đó; kho có tồn của nhiều công ty, hoặc chưa có tồn, thì Trợ lý hỏi lại người dùng; phiếu nhập vào kho như vậy luôn hỏi lại, kèm gợi ý công ty đang có tồn và công ty của người hỏi, không còn lặng lẽ lấy công ty của người hỏi (trước đó phiếu nhập ở Kho Lab Dego thành tồn của IDA, tách khỏi tồn của DEGO). Dòng xuất, chuyển và dòng kiểm kê không nói thương hiệu thì lấy theo dòng tồn duy nhất của mã ở kho; nhiều dòng tồn thì hỏi lại kèm số còn của từng dòng. Thẻ kiểm kê ghi số đếm, tồn sổ và chênh của đúng dòng sẽ ghi (trước đó dòng thiếu thương hiệu ra chênh ảo +7 trong khi Trợ lý nói chênh 0). Kèm các lỗi nhỏ: gõ một phần tên kho như *Cần Thơ* vẫn tìm được; mã không theo dõi lô không nhận lô mới; thẻ không còn hứa đơn giá (phiếu nhập lấy giá mua gần nhất lúc xác nhận); câu thiếu quy cách Thùng nói rõ lỗi ở mã hàng; duyệt qua Trợ lý báo *Đã duyệt phiếu kho ...* thay cho *Đã sửa phiếu*; danh sách việc chờ duyệt xếp việc có hạn theo hạn, việc không hạn thì mới trình trước (trước đó ra 20 phiếu cũ nhất).
+
+Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/approval_action_tool.py`, `backend/app/modules/assistant/tools/approval_tool.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_cong_cu_ai_kho_duyet_xac_nhan_cr810.py`, `doc/agent-hub/06-cong-mcp.md`.
+
 ## KHO-AI-KIEM-DEV-A3-2412 | bao-CR-810 kho: sửa công cụ AI lập phiếu kho theo kết quả kiểm trên dev
 - status: xong
 - date: 2026-12-24

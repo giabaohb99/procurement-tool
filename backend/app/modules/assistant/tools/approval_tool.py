@@ -79,7 +79,9 @@ def _run_my_approval_tasks(ctx: ToolContext, args: dict) -> dict:
     entity = str(args.get("entity") or "").strip()
     limit = _limit(args, default=20)
 
-    rows = task_service.my_tasks(db, user.employee_id, entity)
+    #  Kiểm dev lượt 2 D1 (A1 chốt): việc có hạn xếp hạn sớm trước; việc không hạn xếp MỚI trước (trước đó ra 20 phiếu cũ nhất).
+    rows = sorted(task_service.my_tasks(db, user.employee_id, entity),
+                  key=lambda r: (r.get("due_at") is None, r["due_at"].timestamp() if r.get("due_at") else 0, -int(r.get("id") or 0)))
     out = {
         "total": len(rows),
         "items": [{
@@ -99,7 +101,8 @@ def _run_my_approval_tasks(ctx: ToolContext, args: dict) -> dict:
     }
     if len(rows) > limit:
         #  Kiểm dev 24/12 D1: model báo *hiển thị 20* mà chỉ kể 10; câu dặn phải nói kể đủ số dòng đã nhận.
-        out["note"] = (f"Chỉ liệt kê {limit}/{len(rows)} việc tới hạn sớm nhất — "
+        out["note"] = (f"Chỉ liệt kê {limit}/{len(rows)} việc: việc có hạn duyệt xếp hạn sớm trước, việc không có hạn "
+                       "xếp mới trình trước — "
                        f"kể đủ cả {limit} dòng trong items (không tự cắt bớt), "
                        "xem đủ ở màn **Chờ tôi duyệt** (inbox_url).")
     return out
