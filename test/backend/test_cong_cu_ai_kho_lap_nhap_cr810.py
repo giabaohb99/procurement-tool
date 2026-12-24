@@ -294,7 +294,7 @@ def test_kho_chua_gan_cong_ty_lay_cong_ty_dang_co_ton_khong_lay_cua_nguoi_hoi(en
     assert "đang có tồn của 2 công ty" in both["error"] and "Công ty ABA" in both["error"], both
     named = _draft(env, world["boss"], **receipt, company=env.company_b.code,
                    lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.aba.code}])
-    assert "error" not in named and "Công ty: Công ty ABA" in named["summary_lines"], named   # thẻ có dòng Công ty
+    assert "error" not in named and "Công ty: Công ty ABA (người dùng nói)" in named["summary_lines"], named   # dòng Công ty kèm nguồn
     assert "Kho Kho" not in rec["error"]
 
 
@@ -302,7 +302,7 @@ def test_loai_nhap_xuat_theo_loi_nguoi_dung_va_cau_dan_chua_co_phieu(env, world)
     """Kiểm dev lượt 3: người dùng nói *phiếu nhập khác* thì không hỏi lại loại nhập xuất; câu dặn nói rõ mới là đề xuất."""
     out = _draft(env, world["boss"], kind="receipt_other", reason="phiếu nhap khac",
                  lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code}])
-    assert "Loại nhập xuất: Nhập khác" in out["summary_lines"] and "Công ty: Công ty IDA" in out["summary_lines"], out
+    assert "Loại nhập xuất: Nhập khác" in out["summary_lines"] and "Công ty: Công ty IDA (công ty quản kho)" in out["summary_lines"], out
     assert "ĐỀ XUẤT" in out["note"] and "Lập phiếu nháp" in out["note"]
     assert "đừng hỏi lại" in _draft(env, world["boss"], kind="adjustment", reason="",
                                     lines=[{"product_code": env.chai.code, "counted_qty": 1}])["error"]
@@ -504,8 +504,11 @@ def test_phieu_xuat_cong_ty_model_tu_gui_bi_bo_va_cong_ty_khong_co_ton_thi_hoi(e
     named = _draft(env, world["maker"], company=env.company_b.code,
                    **{USER_TEXT_ARG: f"{said}, công ty {env.company_b.code}"}, lines=[{"product_code": env.chai.code, "qty": 1}])
     said_list = " ".join(named["assumptions"])
-    assert "Công ty: lấy Công ty IDA (đang có tồn ở kho" in said_list and "không có tồn các mã này ở kho" in said_list, named
-    assert "Công ty: Công ty IDA" in named["summary_lines"] and not named["warnings"], named
+    assert f"Công ty: lấy công ty đang có tồn ở kho {env.nm['name']}" in said_list, named
+    assert f"(Công ty IDA); bạn nói {env.company_b.name} nhưng công ty đó không có tồn mã này ở kho." in said_list, named
+    assert "Công ty: Công ty IDA (lấy theo tồn ở kho)" in named["summary_lines"] and not named["warnings"], named
+    mcp = _draft(env, world["maker"], company=env.company_b.code, lines=[{"product_code": env.chai.code, "qty": 1}])
+    assert "Công ty: Công ty IDA (lấy theo tồn ở kho)" in mcp["summary_lines"], mcp     # kênh không có lời người dùng (MCP)
     _balance(env, 2, company=env.company_b, brand=env.aba, product=env.nhan)
     _balance(env, 2, company=env.company, brand=env.ida, product=env.nhan)
     two = _draft(env, world["maker"], company=env.company_b.code, **{USER_TEXT_ARG: f"xuất nhẫn, công ty {env.company_b.code}"},

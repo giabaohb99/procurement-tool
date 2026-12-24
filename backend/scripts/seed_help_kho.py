@@ -1111,7 +1111,7 @@ TREE["children"].extend([
 <p>Phiếu nhập, phiếu xuất mà bạn không nói loại cụ thể thì Trợ lý lấy loại chung <em>Nhập khác</em> / <em>Xuất khác</em> và ghi trên thẻ. Công ty của phiếu lấy theo kho; kho chưa gắn công ty thì phiếu xuất, chuyển, kiểm kê lấy công ty đang có tồn mã đó ở kho, còn phiếu nhập thì Trợ lý luôn hỏi. Còn thiếu thông tin (kho, công ty, mã hàng...) thì Trợ lý trả lời <em>Chưa lập được đề xuất, chưa có phiếu nào</em>, nêu điều cần bổ sung, kèm dòng <em>Đã ghi nhận</em> liệt kê những gì bạn đã nói: chỉ cần trả lời phần còn thiếu. Hàng nhà cung cấp giao theo đơn mua hàng thì nhận ở màn nhận hàng, không dùng phiếu nhập khác.</p>
 <p>Trợ lý hiện thẻ <strong>Lập phiếu nháp</strong> gồm:</p>
 <ul>
-<li>Tóm tắt: loại phiếu, công ty, kho, loại nhập xuất, ngày, từng dòng hàng.</li>
+<li>Tóm tắt: loại phiếu, công ty (kèm nguồn: <em>người dùng nói</em>, <em>công ty quản kho</em> hay <em>lấy theo tồn ở kho</em>), kho, loại nhập xuất, ngày, từng dòng hàng.</li>
 <li><strong>Cảnh báo của phiếu</strong> (chữ màu cảnh báo), ví dụ mã đã ngừng kinh doanh, lô đã hết hạn. Cảnh báo không chặn nút, nhưng bạn nên đọc.</li>
 <li>Dòng chữ nhỏ ghi điều máy tự hiểu, ví dụ <em>Ngày phiếu: hôm nay</em>, công ty lấy theo công ty đang có tồn ở kho, hay <em>người lập không tự xác nhận được phiếu này</em>.</li>
 </ul>

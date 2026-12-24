@@ -1088,7 +1088,7 @@ Phiếu nhập, phiếu xuất mà bạn không nói loại cụ thể thì Tr�
 
 Trợ lý hiện thẻ **Lập phiếu nháp** gồm:
 
-- Tóm tắt: loại phiếu, công ty, kho, loại nhập xuất, ngày, từng dòng hàng.
+- Tóm tắt: loại phiếu, công ty (kèm nguồn: *người dùng nói*, *công ty quản kho* hay *lấy theo tồn ở kho*), kho, loại nhập xuất, ngày, từng dòng hàng.
 - **Cảnh báo của phiếu** (chữ màu cảnh báo), ví dụ mã đã ngừng kinh doanh, lô đã hết hạn. Cảnh báo không chặn nút, nhưng bạn nên đọc.
 - Dòng chữ nhỏ ghi điều máy tự hiểu, ví dụ *Ngày phiếu: hôm nay*, công ty lấy theo công ty đang có tồn ở kho, hay *người lập không tự xác nhận được phiếu này*.
 
