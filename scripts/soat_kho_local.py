@@ -251,7 +251,8 @@ class Auditor:
 
     # ── đăng nhập ──
     def login(self, user: str, password: str):
-        self.page.goto(self.base + "/login", wait_until="domcontentloaded")
+        #  Lần mở đầu sau khi bộ local khởi động lại, Vite biên dịch lâu (24/12: 30 giây chưa xong): chờ tới 120 giây.
+        self.page.goto(self.base + "/login", wait_until="domcontentloaded", timeout=120_000)
         self.page.locator('input[autocomplete="username"]').fill(user)
         self.page.locator('input[autocomplete="current-password"]').fill(password)
         self.page.locator('button[type="submit"]').click()

@@ -13,7 +13,11 @@ không biết số đúng hay sai, chỉ biết màn có vỡ hay không.
 ## 2. Cần có
 
 - Bản local có dữ liệu dev đang chạy ([local-co-du-lieu-dev.md](local-co-du-lieu-dev.md)), giao diện ở `http://localhost:8083`.
-- Tệp tài khoản kiểm thử `D:/tmp/local-dev-data/tai-khoan-kiem-thu.env` do `scripts/local_dev_data.py` sinh.
+  Từ 24/12 bản chép dev nằm ở DB riêng `procurement_local_devdata`, api và erp chạy với lớp phủ compose. Không chạy
+  `docker compose up` trần cho api / erp: làm vậy là quay về DB `dego-erp` và mã cũ, bộ soát sẽ soát nhầm dữ liệu.
+- Tệp tài khoản kiểm thử `D:/tmp/local-dev-data/tai-khoan-kiem-thu.env` do `scripts/local_dev_data.py` sinh. Mỗi lần nạp lại,
+  mật khẩu được sinh mới; bộ soát đọc tệp lúc chạy nên không cần sửa gì.
+- Lần mở đầu sau khi bộ local khởi động lại có thể chậm (Vite biên dịch); bộ soát chờ trang đăng nhập tới 120 giây.
 - Python có gói `playwright` và Chromium (`pip install playwright` rồi `python -m playwright install chromium`).
 
 ## 3. Lệnh
