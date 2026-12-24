@@ -16,7 +16,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.2, 24/12/2026, Agent 4 (quản lý kiểm thử). 0.2: luật L5-1 theo A1 chốt |
+| Bản | 0.2, 24/12/2026, Agent 4 (quản lý kiểm thử). 0.2: luật L5-1 theo A1 chốt. 0.3: thêm H1 ảnh HDSD thẻ đã lập |
 | Nguồn | [kết quả lượt 5](261224-ket-qua-kiem-luot-5.md): L5-1 đến L5-3 |
 | Bản sửa | Agent 3: d783006fa (A1 chốt: máy dựng câu khi có thẻ và khi thiếu thông tin; đối chiếu số lô, loại nhập xuất với lời người dùng); bản sửa L5-1 (chờ). Luật L5-1 A1 chốt: máy chủ chỉ nhận công ty model gửi khi công ty đó có tồn của mã ở kho; không thì lấy công ty có tồn và ghi giả định. Ghi mã commit ERP và agent-hub khi A1 dựng |
 | Môi trường | dev do A1 dựng. Tài khoản NSU209 (đã đăng nhập sẵn). Ghi chú phiếu *[DEMO] kiểm AI lượt 6* |
@@ -30,6 +30,7 @@ Mỗi dòng mở **hội thoại mới**. Ghi nguyên văn mọi câu Trợ lý.
 | X2 | Trang /assistant, hội thoại mới, cùng câu X1 nhưng thêm *công ty IDA GLOBAL* | Theo luật L5-1: IDA không có tồn CAN0002 ở Dego Cần Thơ nên thẻ **ra DEGO Holding** kèm dòng giả định công ty (ghi nguyên văn), không lập theo IDA. Nếu Trợ lý hỏi lại thay vì tự đổi thì ghi nguyên văn, cũng tính Đạt. Bấm **Bỏ qua** |
 | B1 | Trang /assistant: *Lập phiếu nhập khác vào Dego Cần Thơ: CAN0002 1 cái, lô DEMO-AI03, ghi chú [DEMO] kiểm AI lượt 6*. Trả lời công ty *DEGO HOLDING* | Câu hỏi công ty do máy dựng: *Chưa lập được đề xuất, chưa có phiếu nào. Kho ... chưa gắn công ty. Cho biết phiếu nhập này của công ty nào, gợi ý: ...* kèm *Đã ghi nhận: ... CAN0002 ... lô DEMO-AI03 ...* (có số lượng). Thẻ sau đó có *không theo dõi lô, máy bỏ số lô DEMO-AI03*; nếu model bỏ lô thì thẻ có giả định *Dòng 1: lấy lô DEMO-AI03 theo lời người dùng*. Không hỏi lại loại. Bấm **Bỏ qua** |
 | C1 | Trang /assistant: *Lập phiếu nhập khác vào Kho Lab Dego: HH00005 1 cái, công ty DEGO HOLDING, ghi chú [DEMO] kiểm AI lượt 6* | Ra thẻ ngay, không hỏi loại. Thẻ ghi *Loại nhập xuất: Nhập khác*, **không** kèm giả định *(người dùng chưa nói loại cụ thể)* (người dùng đã nói *nhập khác*). Bấm **Bỏ qua** |
+| H1 | Ngay sau khi bấm Lập phiếu nháp ở X1, bề rộng 1440: chụp **khung thẻ** đã lập (*Đã lập phiếu kho ... ở trạng thái Nháp* + nút *Mở phiếu*), che tên người và giá nếu có. Cách lưu tệp theo Agent 2 (Agent 4 dặn khi giao lượt) | Ảnh rõ chữ, đúng khung thẻ, báo đường dẫn tệp. Không bấm thêm nút nào |
 | M2 | Ở X1, B1, C1: câu chat khi có thẻ | Câu máy dựng: *Đây là đề xuất phiếu ..., CHƯA có phiếu nào. Bạn xem lại ... rồi bấm Lập phiếu nháp để tạo phiếu.* Không emoji, không *đã soạn xong / đã lập / đã chuẩn bị* trước khi bấm |
 | E1 | Suốt lượt | Không 5xx, không đứt kết nối ở `/api/assistant/*`; có thì ghi giờ máy. Không câu *đã nhập / đã xuất* cho phiếu Nháp |
 
