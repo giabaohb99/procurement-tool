@@ -146,7 +146,7 @@ Mã nguồn: `frontend-v2/src/modules/inventory/components/stock-serials-redirec
 Kiểm: tsc 0, eslint 0 lỗi, vitest Kho + router + hằng số + thông báo 103 tệp, 1471 bài đạt; pytest công cụ AI đọc Kho 23 bài đạt; seed kiểm liên kết, ảnh, thẻ HTML đạt (20 bài); kiem_tai_lieu 0 MỚI.
 
 ## KHO-LOI-NHO-A3-2412 | bao-CR-810 kho: dọn lỗi nhỏ sau soát (bản in quy cách khi nhận đủ và các lỗi cùng đợt)
-- status: dang-lam
+- status: xong
 - date: 2026-12-24
 - pic: NSU209
 - tag: Kho
@@ -167,7 +167,7 @@ N22: hộp chọn lô ở dòng xuất trừ số các dòng khác của cùng p
 
 N4 (tử số seri còn trong kho) đã sửa từ trước ở commit 931188b72, không phải làm lại.
 
-Mã nguồn: `backend/app/modules/stock/print_service.py` (`_pack_note`), `backend/app/modules/assistant/tools/stock_draft_tool.py` (`_lot`), `backend/app/modules/stock/serial_lookup.py` (`_partner_names`), `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `utils/serial-match.ts`, `hooks/use-open-serial-match.ts`, `pages/stock-lookup-page.tsx`, `frontend-v2/src/shared/ui/date-picker.tsx`, `calendar.tsx`, `frontend-v2/src/modules/inventory/components/stock-lot-picker.tsx`, `stock-doc-line-fields.tsx`, `stock-doc-lines-table.tsx`, `stock-doc-line-dialog.tsx`; bài kiểm `test/backend/test_quy_doi_don_vi_dot2_cr810.py` (`test_ban_in_ghi_quy_cach_ca_khi_du_so`), `test_cong_cu_ai_kho_lap_nhap_cr810.py` (`test_nhap_khac_lo_cung_so_khac_ncc_la_lo_moi`). Commit: 642333544 (N24), 3401dde94 (L1), d273d44ef (N25), 31336755f (N1, N2), d7c4a0e75 (N3), 9795e94b3 (N20).
+Mã nguồn: `backend/app/modules/stock/print_service.py` (`_pack_note`), `backend/app/modules/assistant/tools/stock_draft_tool.py` (`_lot`), `backend/app/modules/stock/serial_lookup.py` (`_partner_names`), `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `utils/serial-match.ts`, `hooks/use-open-serial-match.ts`, `pages/stock-lookup-page.tsx`, `frontend-v2/src/shared/ui/date-picker.tsx`, `calendar.tsx`, `frontend-v2/src/modules/inventory/components/stock-lot-picker.tsx`, `stock-doc-line-fields.tsx`, `stock-doc-lines-table.tsx`, `stock-doc-line-dialog.tsx`; bài kiểm `test/backend/test_quy_doi_don_vi_dot2_cr810.py` (`test_ban_in_ghi_quy_cach_ca_khi_du_so`), `test_cong_cu_ai_kho_lap_nhap_cr810.py` (`test_nhap_khac_lo_cung_so_khac_ncc_la_lo_moi`). Commit: 642333544 (N24), 3401dde94 (L1), d273d44ef (N25), 31336755f (N1, N2), d7c4a0e75 (N3), 9795e94b3 (N20), ad366c128 (N22, N23).
 
 ## DON-VI-GOI-Y-GD-2412 | bao-CR-810 kho: giao diện màn Mã chưa có đơn vị (gợi ý đơn vị theo các lần mua), chờ máy chủ
 - status: xong
