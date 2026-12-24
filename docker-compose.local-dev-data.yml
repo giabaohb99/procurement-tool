@@ -1,0 +1,65 @@
+# Lớp phủ cho bộ docker local khi DB local là BẢN CHÉP DB dev (scripts/local_dev_data.py).
+# Dữ liệu dev có email, tên người thật: bản local tuyệt đối không được gửi gì ra ngoài.
+# `environment` ở đây đè lên `env_file: .env` (không sửa .env của máy). Celery không bật khi chạy dữ liệu dev;
+# nếu cần bật thì luôn kèm lớp phủ này (xem doc/tai-lieu-ky-thuat/van-hanh/local-co-du-lieu-dev.md).
+# Mã chạy: LOCAL_CODE_DIR (repo chứa script, đang theo erp-v2) thay cho mã của thư mục bộ docker. DB đã lên head của
+# erp-v2; mã cũ hơn thì api không khởi động được (alembic không biết revision mới).
+x-no-outbound: &no-outbound
+  DB_NAME: dego-erp
+  # Email: chặn cứng mọi thư, kể cả thư đặt lại mật khẩu.
+  EMAIL_HARD_OFF: "true"
+  EMAIL_ENABLED: "false"
+  EMAIL_WORKFLOW_ENABLED: "false"
+  EMAIL_TEST_MANAGER: ""
+  EMAIL_TEST_STAFF: ""
+  SMTP_HOST: "127.0.0.1"
+  SMTP_USER: ""
+  SMTP_PASSWORD: ""
+  # Web Push: không có khóa riêng VAPID thì không gửi.
+  VAPID_PRIVATE_KEY: ""
+  VAPID_PUBLIC_KEY: ""
+  # Đồng bộ app đặt xe cũ / WebVPN: tắt cả hai chiều, bỏ địa chỉ và khóa.
+  SYNC_DATXE_ENABLED: "false"
+  SYNC_DATXE_OUTBOUND_ENABLED: "false"
+  SYNC_DATXE_AUTO_CREATE: "false"
+  SYNC_NOTIFY_ON_IMPORT: "false"
+  SYNC_WEBVPN_ENABLED: "false"
+  SYNC_WEBVPN_TWO_WAY: "false"
+  SYNC_WEBVPN_API_BASE: ""
+  SYNC_LEGACY_API_BASE: ""
+  LEGACY_FIREBASE_DB_URL: ""
+  LEGACY_FIREBASE_SECRET: ""
+  # Bot Telegram / Zalo, Agent Hub.
+  AGENT_HUB_ENABLED: "false"
+  AGENT_TELEGRAM_BOT_TOKEN: ""
+  AGENT_TELEGRAM_CHAT_ID: ""
+  AGENT_ZALO_BOT_TOKEN: ""
+  AGENT_ZALO_LISTENER_URL: ""
+  # Sao lưu lên R2.
+  R2_ACCESS_KEY_ID: ""
+  R2_SECRET_ACCESS_KEY: ""
+  BACKUP_CUSTOMS_AUTO: "false"
+
+x-code: &code
+  - ${LOCAL_CODE_DIR:?đặt LOCAL_CODE_DIR là gốc repo theo erp-v2}/backend:/app
+
+services:
+  api:
+    environment:
+      <<: *no-outbound
+    volumes:
+      - ${LOCAL_CODE_DIR:?đặt LOCAL_CODE_DIR là gốc repo theo erp-v2}/backend:/app
+      - ${LOCAL_CODE_DIR}/test:/app/test
+      - ${LOCAL_CODE_DIR}/frontend-v2/src:/app/fe-src:ro
+      - ${LOCAL_CODE_DIR}:/repo:ro
+  erp:
+    volumes:
+      - ${LOCAL_CODE_DIR}/frontend-v2:/app
+  celery-worker:
+    environment:
+      <<: *no-outbound
+    volumes: *code
+  celery-beat:
+    environment:
+      <<: *no-outbound
+    volumes: *code
