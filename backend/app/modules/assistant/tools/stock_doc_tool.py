@@ -191,7 +191,9 @@ def _signature(doc, preview: dict) -> str:
     câu cảnh báo khác, dấu vẫn lệch."""
     lines = [[ln.get("line_id"), ln.get("warehouse_id"), ln.get("lot_id"), str(ln.get("qty_change"))]
              for ln in preview.get("lines") or []]
-    issues = [[i.get("rule"), i.get("level"), i.get("message")] for i in (preview.get("errors") or []) + (preview.get("warnings") or [])]
+    #  Luật 13 nêu giá bình quân, số này đổi khi phiếu khác vào sổ cùng mã: băm dòng thay cho câu (biên bản rà 24/12 N11).
+    issues = [[i.get("rule"), i.get("level"), i.get("line_no") if i.get("rule") == 13 else i.get("message")]
+              for i in (preview.get("errors") or []) + (preview.get("warnings") or [])]
     raw = json.dumps([int(doc.status), str(doc.updated_at), lines, issues], ensure_ascii=False, default=str)
     return hashlib.sha256(raw.encode()).hexdigest()[:32]
 

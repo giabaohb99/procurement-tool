@@ -246,7 +246,7 @@ _PRICED_PO_MODES = (int(PoSyncMode.STOCK_SCREEN), int(PoSyncMode.RECEIVING), int
 
 NO_PRICE = "Mã {code} chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0"
 NO_PRICE_HAS_AVG = ("Mã {code} chưa có giá mua (chưa từng mua, phiếu không theo ĐMH): giá trị tạm ghi 0; giá bình quân hiện là "
-                    "{avg} đ, sửa đơn giá nếu cần")
+                    "{avg} đ / {unit}, sửa đơn giá nếu cần")
 NO_PRICE_HAS_AVG_HIDDEN = ("Mã {code} chưa có giá mua (chưa từng mua, phiếu không theo ĐMH): giá trị tạm ghi 0; mã đã có giá bình "
                            "quân ở công ty này, nhờ người xem được giá kiểm đơn giá nếu cần")
 
@@ -271,18 +271,20 @@ def _vnd(amount: Decimal) -> str:
     return f"{int(amount.quantize(Decimal('1'))):,}".replace(",", ".")
 
 
-def _no_price_warning(code: str, avg: Decimal | None, line_no: int) -> Issue:
-    """Luật 13. Mã đã có giá bình quân thì câu nêu số đó (người không xem được giá thấy câu không số)."""
-    if not avg:
+def _no_price_warning(code: str, avg: Decimal | None, unit: str, line_no: int) -> Issue:
+    """Luật 13. Mã đã có giá bình quân thì câu nêu số đó theo ĐƠN VỊ TỒN (màn cho gõ đơn giá theo đơn vị giao dịch, vd Thùng:
+    thiếu đơn vị là người gõ sai N lần, biên bản rà 24/12 R3). Người không xem được giá thấy câu không số. Giá làm tròn ra 0 đ
+    (dưới 0,5 đ) coi như chưa có (N9)."""
+    if not avg or not unit or not int(avg.quantize(Decimal("1"))):
         return _warn(13, NO_PRICE.format(code=code), line_no)
-    return Issue(13, WARN, NO_PRICE_HAS_AVG.format(code=code, avg=_vnd(avg)), line_no,
+    return Issue(13, WARN, NO_PRICE_HAS_AVG.format(code=code, avg=_vnd(avg), unit=unit), line_no,
                  value_masked_message=NO_PRICE_HAS_AVG_HIDDEN.format(code=code))
 
 
 def _check_lines(db: Session, ctx: DocContext) -> list[Issue]:
     """Luật 4, 5, 6, 10, 13, 14, 29, 38 trên từng dòng."""
     doc, out = ctx.doc, []
-    no_price: list[tuple[str, int, int]] = []        # luật 13: (mã, id mã, số dòng), nêu giá bình quân sau vòng lặp
+    no_price: list[tuple[int, str, int, int]] = []   # luật 13: (chỗ trong `out`, mã, id mã, số dòng), điền sau vòng lặp
     doc_type = int(doc.doc_type)
     for line in ctx.lines:
         n = line.line_no
@@ -326,7 +328,8 @@ def _check_lines(db: Session, ctx: DocContext) -> list[Issue]:
             #  D19: dòng theo ĐMH không cảnh báo (giá ĐMH đổi thì sổ kho tự cập nhật); dòng khác máy đã điền giá mua gần nhất.
             by_po = int(doc.po_sync_mode or 0) in _PRICED_PO_MODES and bool(line.source_line_id)
             if own and not zero_cost and not by_po and not Decimal(line.unit_cost or 0):
-                no_price.append((code, line.product_id, n))
+                no_price.append((len(out), code, line.product_id, n))
+                out.append(None)        # giữ chỗ: câu luật 13 vẫn theo thứ tự dòng (N10)
         if doc_type == int(StockDocType.ISSUE) and line.lot_id and not ctx.is_reversal:
             lot = ctx.lots.get(line.lot_id)
             if lot is not None and lot.exp_date and lot.exp_date < doc.doc_date:
@@ -337,8 +340,11 @@ def _check_lines(db: Session, ctx: DocContext) -> list[Issue]:
                 and line.counted_qty is None):
             out.append(_block(29, f"Dòng {n}: mã {code} là dòng đếm nhưng chưa nhập số đếm", n))
     if no_price:
-        avgs = _avg_costs(db, int(doc.company_id or 0), {pid for _, pid, _ in no_price})
-        out += [_no_price_warning(code, avgs.get(pid), n) for code, pid, n in no_price]
+        avgs = _avg_costs(db, int(doc.company_id or 0), {pid for _, _, pid, _ in no_price})
+        unit_ids = {ctx.stock_unit_ids.get(pid) for _, _, pid, _ in no_price} - {None}
+        names = dict(db.query(Unit.id, Unit.name).filter(Unit.id.in_(unit_ids)).all()) if unit_ids else {}
+        for index, code, pid, n in no_price:
+            out[index] = _no_price_warning(code, avgs.get(pid), names.get(ctx.stock_unit_ids.get(pid), ""), n)
     return out
 
 

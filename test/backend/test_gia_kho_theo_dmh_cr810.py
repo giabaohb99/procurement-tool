@@ -201,22 +201,69 @@ def test_luat_13_neu_gia_binh_quan_khi_ma_da_co_va_che_voi_thu_kho(env, client_a
         return [w["message"] for w in body["warnings"] if w["rule"] == 13]
 
     assert rule_13(accountant) == [f"Mã {env.chai.code} chưa có giá mua (chưa từng mua, phiếu không theo ĐMH): giá trị tạm ghi 0; "
-                                   "giá bình quân hiện là 61.905 đ, sửa đơn giá nếu cần"]
+                                   "giá bình quân hiện là 61.905 đ / Cái, sửa đơn giá nếu cần"]   # R3: theo đơn vị tồn
     hidden = rule_13(keeper)
     assert len(hidden) == 1 and "61.905" not in hidden[0] and "đã có giá bình quân" in hidden[0]
 
 
 def test_luat_13_khong_tinh_dong_ton_cong_ty_khac_hay_het_hang(env):
-    """Giá bình quân chỉ lấy dòng tồn còn hàng của đúng công ty của phiếu; không có thì câu cũ."""
+    """Giá bình quân chỉ lấy dòng tồn còn hàng của đúng công ty của phiếu; không có thì câu cũ (R4a: có cả dòng còn hàng ở công
+    ty khác). Giá làm tròn ra 0 đ cũng là câu cũ (N9)."""
     from app.modules.stock.model import StockBalance
 
-    env.db.add(StockBalance(company_id=env.company.id, warehouse_id=env.kho.id, product_id=env.nhan.id,
-                            product_code=env.nhan.code, condition=1, owner_type=1, owner_id=0, qty=D("0"), value=D("0")))
+    for company_id, qty, value in ((env.company.id, "0", "0"), (env.company_b.id, "10", "500000")):
+        env.db.add(StockBalance(company_id=company_id, warehouse_id=env.kho.id, product_id=env.nhan.id,
+                                product_code=env.nhan.code, condition=1, owner_type=1, owner_id=0, qty=D(qty), value=D(value)))
+    env.db.add(StockBalance(company_id=env.company.id, warehouse_id=env.kho.id, product_id=env.chai.id, product_code=env.chai.code,
+                            condition=1, owner_type=1, owner_id=0, qty=D("10"), value=D("3")))      # 0,3 đ một Cái
     env.db.commit()
+    doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1"}])
+    assert [w.message for w in post(env, doc).warnings if w.rule == 13] == [
+        f"Mã {env.chai.code} chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0"]
     doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "5", "product_id": env.nhan.id}])
     result = post(env, doc)
     assert [w.as_dict(False)["message"] for w in result.warnings if w.rule == 13] == [
         f"Mã {env.nhan.code} chưa có giá: mã chưa từng mua và phiếu không theo ĐMH, giá trị tạm ghi 0"]
+
+
+def test_luat_13_giu_thu_tu_dong(env):
+    """N10: câu luật 13 nằm đúng thứ tự dòng, không dồn xuống cuối danh sách cảnh báo."""
+    from app.core.product_codes import ProductBizStatus
+
+    env.chai.biz_status = int(ProductBizStatus.STOPPED)        # dòng 2 có thêm cảnh báo luật 38
+    env.db.commit()
+    doc = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "product_id": env.nhan.id}, {"qty": "1"}])
+    seen = [(w.line_no, w.rule) for w in post(env, doc).warnings if w.rule in (13, 38)]
+    assert seen == [(1, 13), (2, 38), (2, 13)]
+
+
+def test_nhan_hang_phieu_gui_che_cau_co_tien_voi_thu_kho(env, client_as, monkeypatch):  # noqa: F811
+    """R4b (923d6d21d): đường nhận hàng của phiếu gửi trả câu cảnh báo theo quyền xem giá. Luật 13 không chạy ở đường này (chỉ lập
+    phiếu chuyển và phiếu xuất), nên bài giả một cảnh báo mang tiền để canh chỗ che."""
+    from types import SimpleNamespace
+
+    from app.modules.stock import controller, rules, transit_receive_service
+    from app.modules.stock.model import StockDoc
+
+    keeper, accountant = _users(env)
+    for user in (keeper, accountant):
+        grant(env, user, "stock_doc", "all", ("approve",))
+    send = make_doc(env, 1, "NHAP_KHAC", [{"qty": "1"}])       # phiếu bất kỳ: hàm nhận đã được thay
+    warning = rules.Issue(13, rules.WARN, "giá bình quân hiện là 61.905 đ / Cái", 1, value_masked_message="câu không số")
+    monkeypatch.setattr(controller.scope_guard, "get_receive_error", lambda *a, **k: None)
+    monkeypatch.setattr(transit_receive_service, "receive", lambda *a, **k: SimpleNamespace(
+        posted=True, docs=[], warnings=[warning], has_shortage=False, finished=False, summary="Nhận hàng thử"))
+    monkeypatch.setattr(controller.transit_service, "transit_block", lambda *a, **k: None)
+
+    def message(user):
+        res = client_as(user).post(f"/api/stock/docs/{send.id}/receive",
+                                   json={"to_sub_id": env.kho.id, "lines": [{"line_id": 1, "usable_qty": "1"}]})
+        assert res.status_code == 200, res.text
+        return [w["message"] for w in res.json()["data"]["warnings"]]
+
+    assert env.db.get(StockDoc, send.id) is not None
+    assert message(keeper) == ["câu không số"]
+    assert message(accountant) == ["giá bình quân hiện là 61.905 đ / Cái"]
 
 
 def test_thu_kho_luu_lai_phieu_khong_mat_gia_ban_ke_toan_dien(env, client_as):
