@@ -23,7 +23,7 @@ export const FIELD = 'h-9 text-[13px]'
 export const ON_FIELD = 'border-primary bg-primary/5 font-medium text-primary dark:bg-primary/10'
 
 /** Một ô chọn một giá trị: `all` là chưa lọc. Có nhãn khi xếp dọc (tờ trượt), còn trên thanh công cụ ô tự giải nghĩa bằng chữ đang chọn. */
-function Pick({ label, value, onChange, options, stacked, width = 'md:w-44' }: {
+export function FilterPick({ label, value, onChange, options, stacked, width = 'md:w-44' }: {
   label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; stacked?: boolean; width?: string
 }) {
   const on = value !== ALL
@@ -83,22 +83,22 @@ export function BomBasicFilters({ values, setFilter, stacked }: FieldsProps) {
       ) : (
         <BomPlaceSelect value={values.processor} allValue={ALL} allLabel="Làm tại: tất cả" className={cn(FIELD, 'px-3 md:w-52', values.processor !== ALL && ON_FIELD)} onChange={(v) => setFilter({ [K.processor]: orNull(v) })} />
       )}
-      <Pick stacked={stacked} label="Mục đích" value={values.purpose} onChange={(v) => setFilter({ [K.purpose]: orNull(v) })} options={[...BOM_PURPOSE]} width="md:w-44" />
-      <Pick stacked={stacked} label="Bản mặc định" value={values.isDefault} onChange={(v) => setFilter({ [K.isDefault]: orNull(v) })} options={YES_NO('Chỉ bản mặc định', 'Không phải bản mặc định')} width="md:w-48" />
+      <FilterPick stacked={stacked} label="Mục đích" value={values.purpose} onChange={(v) => setFilter({ [K.purpose]: orNull(v) })} options={[...BOM_PURPOSE]} width="md:w-44" />
+      <FilterPick stacked={stacked} label="Bản mặc định" value={values.isDefault} onChange={(v) => setFilter({ [K.isDefault]: orNull(v) })} options={YES_NO('Chỉ bản mặc định', 'Không phải bản mặc định')} width="md:w-48" />
     </>
   )
 }
 
-/** Bốn bộ lọc nâng cao (BE-5): loại mã của sản phẩm, còn dòng chưa có mã, bản thay hay bản gốc, khoảng ngày cập nhật. */
-export function BomAdvancedFilters({ values, setFilter }: Omit<FieldsProps, 'stacked'>) {
+/** Bốn bộ lọc nâng cao (BE-5): loại mã của sản phẩm, còn dòng chưa có mã, bản thay hay bản gốc, khoảng ngày cập nhật. `hideRole`: bảng của một mã thì ô loại mã vô nghĩa. */
+export function BomAdvancedFilters({ values, setFilter, hideRole }: Omit<FieldsProps, 'stacked'> & { hideRole?: boolean }) {
   const range = (
     <DateRangePicker from={values.from} to={values.to} placeholder="Chọn khoảng ngày" onChange={(from, to) => setFilter({ [K.from]: from || null, [K.to]: to || null })} />
   )
   return (
     <>
-      <Pick stacked label="Loại mã của sản phẩm" value={values.role} onChange={(v) => setFilter({ [K.role]: orNull(v) })} options={[...ITEM_ROLE]} />
-      <Pick stacked label="Dòng chưa có mã" value={values.unnamed} onChange={(v) => setFilter({ [K.unnamed]: orNull(v) })} options={YES_NO('Còn dòng chưa có mã', 'Đã có mã đủ')} />
-      <Pick stacked label="Loại bản" value={values.revision} onChange={(v) => setFilter({ [K.revision]: orNull(v) })} options={YES_NO('Bản thay của bản khác', 'Bản gốc')} />
+      {!hideRole && <FilterPick stacked label="Loại mã của sản phẩm" value={values.role} onChange={(v) => setFilter({ [K.role]: orNull(v) })} options={[...ITEM_ROLE]} />}
+      <FilterPick stacked label="Dòng chưa có mã" value={values.unnamed} onChange={(v) => setFilter({ [K.unnamed]: orNull(v) })} options={YES_NO('Còn dòng chưa có mã', 'Đã có mã đủ')} />
+      <FilterPick stacked label="Loại bản" value={values.revision} onChange={(v) => setFilter({ [K.revision]: orNull(v) })} options={YES_NO('Bản thay của bản khác', 'Bản gốc')} />
       <QuickFilterField label="Cập nhật trong khoảng ngày">{range}</QuickFilterField>
     </>
   )

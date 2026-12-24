@@ -51,7 +51,6 @@ export function BomListTable() {
 
   return (
     <>
-    <BomCompareBar picks={picks} pair={compare.pair} onClear={compare.clear} />
     <DataTable
       columns={columns}
       rows={data?.items}
@@ -114,6 +113,7 @@ export function BomListTable() {
         unitLabel: 'bản',
       }}
     />
+    <BomCompareBar picks={picks} pair={compare.pair} onClear={compare.clear} />
     </>
   )
 }

@@ -15,14 +15,14 @@ const date = (value: string | null) => (value ? formatDate(value) : dash)
  * Cột *Trạng thái* xếp theo mã số, đúng dòng đời (Nháp, Chờ duyệt, Hiệu lực, Hết hiệu lực).
  */
 export function buildBomListColumns(pick?: { isPicked: (id: number) => boolean; toggle: (bom: BomSummary) => void }): DataTableColumn<BomSummary>[] {
-  //  Cột tick chọn hai bản để so (B08). Chặn nổi bọt để tick không mở trang bản.
+  //  Cột tick chọn hai bản để so (B08). Chặn nổi bọt để tick không mở trang bản; `label` để bấm cạnh ô vuông cũng tick.
   const pickColumn: DataTableColumn<BomSummary>[] = pick
     ? [{
         key: 'pick', header: 'So', width: 56, align: 'center', hideable: false, defaultPinned: true,
         cell: (r) => (
-          <span className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+          <label className="flex cursor-pointer items-center justify-center py-1" onClick={(e) => e.stopPropagation()}>
             <Checkbox checked={pick.isPicked(r.id)} aria-label={`Chọn ${r.code} để so sánh`} onCheckedChange={() => pick.toggle(r)} />
-          </span>
+          </label>
         ),
       }]
     : []

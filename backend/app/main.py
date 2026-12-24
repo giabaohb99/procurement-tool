@@ -143,6 +143,7 @@ from app.modules.agent_hub.controller import router as agent_hub_router  # ai-CR
 from app.modules.product.controller import router as product_router
 from app.modules.product.brand_controller import product_brand_router  # duoc-CR-809
 from app.modules.product_attribute.controller import router as product_attribute_router  # duoc-CR-811
+from app.modules.product_attribute.section_controller import router as attribute_section_router  # duoc-CR-895
 from app.modules.product_attribute.value_controller import router as product_attribute_value_router  # duoc-CR-811
 from app.modules.legal_name.controller import router as legal_name_router  # duoc-CR-812
 from app.modules.legal_name.record_controller import router as legal_record_router  # duoc-CR-812
@@ -160,6 +161,7 @@ from app.modules.bom.card_controller import router as bom_card_router  # duoc-CR
 from app.modules.product_history.controller import router as product_history_router  # duoc-CR-816
 from app.modules.allowed_processor.controller import router as allowed_processor_router  # duoc-CR-816
 from app.modules.bom.print_export_controller import router as bom_print_export_router  # duoc-CR-816
+from app.modules.product.section_summary_controller import router as product_section_summary_router  # duoc-CR-897
 from app.modules.product.status_controller import router as product_status_router  # duoc-CR-809
 from app.modules.purchase_history.controller import router as purchase_history_router
 from app.modules.product_price.quote_limit_controller import quote_router as product_price_quote_router  # duoc-CR-784
@@ -431,9 +433,11 @@ app.include_router(dossier_applicable_router)
 app.include_router(dossier_router)
 app.include_router(supplier_router)
 app.include_router(product_router)
+app.include_router(product_section_summary_router)  # duoc-CR-897: GET /api/products/{id}/section-summary
 app.include_router(product_status_router)  # duoc-CR-809: POST /api/products/{id}/status
 app.include_router(product_brand_router)    # duoc-CR-809: /api/product-brands
 app.include_router(product_attribute_router)   # duoc-CR-811: /api/attributes, /api/item-groups/{id}/attributes
+app.include_router(attribute_section_router)   # duoc-CR-895: /api/attribute-sections
 app.include_router(product_attribute_value_router)   # duoc-CR-811: /api/products/{pid}/attributes
 app.include_router(legal_name_router)   # duoc-CR-812: /api/legal-names
 app.include_router(legal_record_router)   # duoc-CR-812: /api/legal-names/{id}/records, /api/legal-records/{rid}[/parties|/scopes]

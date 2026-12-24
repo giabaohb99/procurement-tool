@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/shared/constants/query-keys'
 import { bomApi } from '../api/bom-api'
@@ -7,29 +7,9 @@ import { invalidateProductData } from './invalidate-production'
 
 const FIVE_MINUTES = 5 * 60 * 1000
 
-/** Tham số danh sách bản của một mã — một chỗ duy nhất để `useProductBoms` và nạp trước dùng ĐÚNG cùng khóa. */
-function productBomsParams(productId: number): BomListParams {
-  return { product_id: productId, sort_by: 'version_no', sort_dir: 'desc', page_size: 200 }
-}
-
-/**
- * Nạp trước DANH SÁCH bản định mức của mã (duoc-CR-823), gọi khi rê chuột lên tab Định mức.
- * ⚠️ CHỈ danh sách. Chi tiết bản (`useBom`) ghi dấu *xem công thức* (duoc-CR-816) nên KHÔNG bao giờ nạp trước:
- * nạp mà người dùng không bấm là ghi nhầm một lượt xem.
- */
-export function prefetchProductBoms(queryClient: QueryClient, productId: number): void {
-  if (productId <= 0) return
-  const params = productBomsParams(productId)
-  void queryClient.prefetchQuery({
-    queryKey: queryKeys.production.boms(params as Record<string, unknown>),
-    queryFn: () => bomApi.list(params),
-    staleTime: FIVE_MINUTES,
-  })
-}
-
 /** Mọi bản định mức của một mã. Gọi kèm `enabled: can('bom', 'read')` để người thiếu quyền không ăn 403. */
 export function useProductBoms(productId: number, options: { enabled?: boolean } = {}) {
-  const params = productBomsParams(productId)
+  const params: BomListParams = { product_id: productId, sort_by: 'version_no', sort_dir: 'desc', page_size: 200 }
   return useQuery({
     queryKey: queryKeys.production.boms(params as Record<string, unknown>),
     queryFn: () => bomApi.list(params),

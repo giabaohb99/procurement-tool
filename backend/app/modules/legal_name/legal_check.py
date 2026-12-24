@@ -38,11 +38,13 @@ class LegalCheck:
     label: str
     warning: str = ""
     records: list[dict] | None = field(default=None)       # chỉ có khi `detail=True`
+    decided_record_id: int | None = None                   # hồ sơ máy lấy để kết luận; chỉ có khi `detail=True` (duoc-CR-896)
 
     def to_dict(self) -> dict:
         out = {"product_id": self.product_id, "display": self.display, "label": self.label, "warning": self.warning}
         if self.records is not None:
             out["records"] = self.records
+            out["decided_record_id"] = self.decided_record_id
         return out
 
 
@@ -117,6 +119,7 @@ def _assemble(product_id: int, name_id, legal_status: int, records: list[dict], 
         warning = "Mã đang được đánh dấu thiếu giấy tờ pháp lý"
     out = LegalCheck(product_id, display, lc.PRODUCT_LEGAL_DISPLAY_SET.label_of(str(display)), warning)
     if detail:
+        out.decided_record_id = best_rec["id"] if best_rec else None
         out.records = [{"id": r["id"], "record_no": r["record_no"], "biz_status": r["biz_status"],
                         "state": r["state"], "state_label": lc.LEGAL_EXPIRY_STATE_SET.label_of(str(r["state"])),
                         "applies": r["applies"], "excluded_by": r["excluded_by"],

@@ -123,6 +123,8 @@ interface DocumentAttachmentsCardProps {
    * phẳng ghi loại ngay dưới tên. Không vùng kéo thả, không chip mục; bấm tên tệp là xem trước.
    */
   compact?: boolean
+  /** Bỏ khung và bóng của thẻ khi đã nằm trong một thẻ khác (phần Tệp đính kèm của trang mã, duoc-CR-897). */
+  bare?: boolean
 }
 
 /** Giá trị của chip "Tất cả": xem hết, không lọc theo mục nào. */
@@ -168,6 +170,7 @@ export function DocumentAttachmentsCard({
   v1Wording = false,
   autoOpenUpload = false,
   compact = false,
+  bare = false,
 }: DocumentAttachmentsCardProps) {
   const wording = v1Wording ? CARD_WORDING.v1 : CARD_WORDING.v2
   const [openType, setOpenType] = useState(ALL)
@@ -310,7 +313,7 @@ export function DocumentAttachmentsCard({
   }
 
   return (
-    <Card className="gap-4 py-4">
+    <Card className={cn('gap-4 py-4', bare && 'rounded-none border-0 py-0 shadow-none [&>[data-slot]]:px-0')}>
       {/*
         `pb-3!` chứ không phải `pb-3`: `CardHeader` của shadcn có luật
         `[.border-b]:pb-6` — selector kép nên thắng class thường, không đánh dấu

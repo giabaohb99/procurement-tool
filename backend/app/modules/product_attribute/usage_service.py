@@ -6,7 +6,7 @@ from app.core.product_codes import AttributeSourceType
 from app.modules.catalog.model import ItemGroup, Unit
 from app.modules.product.model import Product
 
-from . import service
+from . import attribute_read_service, service
 from .model import AttributeOption, AttributeValue, ItemGroupAttribute
 from .value_read_service import build_value_block
 
@@ -55,7 +55,7 @@ def list_usage(db: Session) -> list[dict]:
 
 def get_detail(db: Session, attribute_id: int) -> dict:
     """Thuộc tính kèm `product_count`, `groups` và `product_count` của từng lựa chọn."""
-    data = service.serialize_attributes(db, [service.get_attribute(db, attribute_id)])[0]
+    data = attribute_read_service.serialize_attributes(db, [service.get_attribute(db, attribute_id)])[0]
     per_option = dict(db.query(AttributeValue.value_option_id, func.count(func.distinct(AttributeValue.source_id)))
                       .filter(AttributeValue.source_type == SOURCE, AttributeValue.attribute_id == attribute_id)
                       .group_by(AttributeValue.value_option_id).tuples())
@@ -71,7 +71,7 @@ def list_products(db: Session, base_query, attribute_id: int, option_id: int | N
 
     Điều kiện là `EXISTS`, không nối bảng giá trị, nên mã có nhiều dòng giá trị (dữ liệu cũ) vẫn chỉ ra một dòng.
     """
-    attr = service.serialize_attributes(db, [service.get_attribute(db, attribute_id)])[0]
+    attr = attribute_read_service.serialize_attributes(db, [service.get_attribute(db, attribute_id)])[0]
     matched = [AttributeValue.source_type == SOURCE, AttributeValue.attribute_id == attribute_id]
     if option_id is not None:
         matched.append(AttributeValue.value_option_id == option_id)

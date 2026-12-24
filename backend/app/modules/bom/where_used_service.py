@@ -18,6 +18,15 @@ PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
 
 
+def count_where_used(db: Session, component_id: int, scope_cond=None) -> int:
+    """Số dòng của bản ĐANG HIỆU LỰC có dùng mã, bằng `total` mặc định của `where_used` (thẻ đóng ở trang mã, duoc-CR-897)."""
+    stmt = (select(func.count(BomLine.id)).join(Bom, Bom.id == BomLine.bom_id)
+            .where(BomLine.component_id == component_id, Bom.status == int(bc.BomStatus.ACTIVE)))
+    if scope_cond is not None:
+        stmt = stmt.where(scope_cond)
+    return int(db.execute(stmt).scalar() or 0)
+
+
 def where_used(db: Session, component_id: int, *, scope_cond=None, statuses=None, default_only: bool = False,
                processor_id: int | None = None, offset: int = 0, limit: int = PAGE_SIZE) -> dict:
     """`{total, items}`. `scope_cond` (nếu có) là điều kiện phạm vi trên `Bom` do controller lấy từ `scope_condition`."""

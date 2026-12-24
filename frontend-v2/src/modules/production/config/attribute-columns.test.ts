@@ -14,6 +14,19 @@ describe('sortAttributeRows', () => {
     expect(ids('product_count', 'desc')).toEqual([2, 1, 3])
   })
 
+  it('sorts by status, last change and section, keeping ungrouped last both ways', () => {
+    const list = [
+      { ...row(1, 'A', 4), is_active: false, updated_at: '2026-12-01T00:00:00' },
+      { ...row(2, 'B', 4), is_active: true, updated_at: '2026-12-03T00:00:00', section: { id: 1, name: 'Kích thước', sort_order: 1 } },
+      { ...row(3, 'C', 4), is_active: true, updated_at: '2026-12-02T00:00:00', section: { id: 2, name: 'Đặc điểm', sort_order: 2 } },
+    ]
+    const sorted = (by: string, dir: 'asc' | 'desc') => sortAttributeRows(list, by, dir).map((r) => r.id)
+    expect(sorted('is_active', 'asc')).toEqual([2, 3, 1])
+    expect(sorted('updated_at', 'desc')).toEqual([2, 3, 1])
+    expect(sorted('section', 'asc')).toEqual([3, 2, 1])
+    expect(sorted('section', 'desc')).toEqual([2, 3, 1])
+  })
+
   it('leaves the dictionary order when nothing is chosen', () => {
     expect(ids('', 'asc')).toEqual([1, 2, 3])
   })

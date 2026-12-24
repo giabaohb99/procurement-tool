@@ -1,66 +1,62 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { PRODUCT_LEGAL_DISPLAY_CODE, PRODUCT_LEGAL_STATUS } from '@/shared/constants/statuses'
+import { LEGAL_PARTY_ROLE_CODE, PRODUCT_LEGAL_DISPLAY_CODE, PRODUCT_LEGAL_STATUS, PRODUCT_LEGAL_STATUS_CODE } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
-import { Skeleton } from '@/shared/ui/skeleton'
-import { useLegalCheck } from '../hooks/use-legal-names'
+import { cn } from '@/shared/utils/cn'
+import { useLegalCheck, useLegalName } from '../hooks/use-legal-names'
 import { useLegalMutations } from '../hooks/use-legal-mutations'
-import type { LegalCheckResult } from '../types/legal'
+import type { LegalRecord } from '../types/legal'
 import type { Product } from '../types/product'
+import { todayInVietnam } from '../utils/legal-validity'
+import { summarizeProductLegal } from '../utils/product-legal-summary'
 import { LegalNamePickerDialog } from './legal-name-picker-dialog'
-import { ProductLegalBadge } from './legal-state-badge'
 import { ProductLegalRecordList } from './product-legal-record-list'
 import { ProductLegalStatusDialog } from './product-legal-status-dialog'
+import { ProductLegalVerdict, ProductLegalVerdictSkeleton } from './product-legal-verdict'
 import { ProductTabSection } from './product-tab-section'
 
 const labelOf = (options: readonly { value: string; label: string }[], value: number) => options.find((o) => o.value === String(value))?.label ?? ''
 
-/**
- * Câu giải thích dưới nhãn máy tính. Ba giá trị đầu của `PRODUCT_LEGAL_DISPLAY` nghĩa là chưa có giấy để tính nên máy lấy theo trạng thái tay;
- * *Chưa có hồ sơ áp dụng* thì nói việc cần làm thay cho câu của máy chủ (*loại bởi: mã*, khó hiểu, duoc-CR-883).
- */
-function getCheckHint(result: LegalCheckResult | undefined): string {
-  if (!result) return ''
-  if (result.display === PRODUCT_LEGAL_DISPLAY_CODE.NO_APPLICABLE_RECORD)
-    return 'Tên này có hồ sơ nhưng không hồ sơ nào áp dụng cho mã này. Mở hồ sơ để sửa phạm vi áp dụng, hoặc đổi sang tên pháp lý khác.'
-  if (result.warning) return result.warning
-  if (result.display <= PRODUCT_LEGAL_DISPLAY_CODE.COMPLETE) return 'Chưa có giấy tờ để máy tính, đang lấy theo trạng thái pháp lý.'
-  return 'Máy tự tính theo hạn của giấy tờ.'
-}
-
-function LegalFact({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
-  return (
-    <div className="space-y-1 text-sm">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="space-y-1">
-        <div className="flex min-h-6 flex-wrap items-center gap-2">{children}</div>
-        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      </dd>
-    </div>
-  )
+/** Công ty được dùng tên của từng hồ sơ (*Bên nhận thuê tên*); hồ sơ chưa ghi bên này thì không có trong bảng tra. */
+function getCompanyByRecord(records: LegalRecord[] | undefined): Map<number, string> {
+  const result = new Map<number, string>()
+  for (const record of records ?? []) {
+    const names = record.parties.filter((p) => p.party_role === LEGAL_PARTY_ROLE_CODE.LESSEE).map((p) => p.company_name || p.supplier_name || p.party_name)
+    const text = [...new Set(names.filter(Boolean))].join(', ')
+    if (text) result.set(record.id, text)
+  }
+  return result
 }
 
 type Dialog = 'pick' | 'status' | null
 
 /**
- * Tab *Pháp lý* của trang mã (phase 03 mục 3.9), hiện khi có `legal_name.read`. Kiểm pháp lý chạy MỘT lượt khi mở tab (tab dựng lười) và
- * tự tải lại sau mỗi lần ghi (gốc `allLegal`). Hai nhãn TÁCH TÊN, không nhãn nào thắng: *Tình trạng giấy tờ* (máy tính, chín giá trị + câu giải thích)
- * và *Trạng thái pháp lý* (người phụ trách đặt) (nút đổi gác `legal_name.write`). Kiểm pháp lý chỉ CẢNH BÁO, không chặn việc nào.
+ * Tab *Pháp lý* của trang mã, hiện khi có `legal_name.read`; kiểm pháp lý chạy MỘT lượt khi mở tab và chỉ CẢNH BÁO, không chặn việc nào.
+ * Xếp theo thứ tự người đọc cần (duoc-CR-896): câu trả lời (giấy còn hạn không, giấy nào tới hạn trước), hai ô người ta sửa được
+ * (tên đăng ký, dấu tay của người phụ trách) kèm nút của từng ô, rồi giấy tờ và các hồ sơ khác. Dấu tay KHÔNG đứng cạnh kết luận máy: trước đây *Còn hạn* nằm cạnh
+ * *Không áp dụng* làm người đọc tưởng hai câu trái nhau.
  */
-export function ProductLegalTab({ product }: { product: Product }) {
+export function ProductLegalTab({ product, formDirty = false }: { product: Product; formDirty?: boolean }) {
   const { can } = usePermission()
   const canWrite = can('legal_name', 'write')
   const { linkProducts } = useLegalMutations()
   const check = useLegalCheck(product.id, can('legal_name', 'read'))
+  const legalName = useLegalName(product.legal_name_id ?? null, can('legal_name', 'read'))
   const [dialog, setDialog] = useState<Dialog>(null)
   const nameId = product.legal_name_id ?? null
   const label = `${product.code} · ${product.name}`
+
+  //  Đổi pháp lý xong thì bản ghi nạp lại và biểu mẫu Thông tin đặt về bản mới: đang sửa dở sẽ mất chữ, nên nhắc lưu trước.
+  const guardDirtyForm = (action: () => void) => {
+    if (formDirty) toast.warning('Phần Thông tin đang sửa dở. Bấm Lưu trước rồi hãy đổi pháp lý.')
+    else action()
+  }
 
   const unlink = async () => {
     const ok = await confirm({
@@ -78,40 +74,57 @@ export function ProductLegalTab({ product }: { product: Product }) {
   }
 
   const result = check.data
-  const statusLabel = product.legal_status_label || labelOf(PRODUCT_LEGAL_STATUS, product.legal_status ?? 0)
+  const summary = result && nameId ? summarizeProductLegal(result, todayInVietnam()) : null
+  const companyByRecord = getCompanyByRecord(legalName.data?.records)
+  const scopesByRecord = new Map((legalName.data?.records ?? []).map((r) => [r.id, r.scopes]))
+  const legalStatus = product.legal_status ?? 0
+  //  Mã có tên pháp lý mà còn *Không áp dụng* nghĩa là chưa ai đánh dấu, không phải đã xét và thấy không cần.
+  const isUnmarked = legalStatus === PRODUCT_LEGAL_STATUS_CODE.NOT_APPLICABLE && Boolean(nameId)
+  const statusLabel = product.legal_status_label || labelOf(PRODUCT_LEGAL_STATUS, legalStatus)
+
+  const renderVerdict = () => {
+    if (!nameId) return <ProductLegalVerdict display={null} title="Chưa gắn tên pháp lý" detail={`Gắn tên đăng ký của sản phẩm thì máy mới theo dõi được hạn giấy tờ.${product.legal_name ? ` Chữ đang ghi trên mã: ${product.legal_name}.` : ''}`} />
+    if (check.isLoading) return <ProductLegalVerdictSkeleton />
+    if (check.isError) return <p className="text-sm text-destructive">Không kiểm được, thử tải lại</p>
+    if (!result || !summary) return <p className="text-sm text-muted-foreground">Chưa có dữ liệu</p>
+    return <ProductLegalVerdict display={summary.decided || result.display === PRODUCT_LEGAL_DISPLAY_CODE.NO_APPLICABLE_RECORD ? result.display : null} title={summary.title} detail={summary.detail} />
+  }
+
   return (
-    <ProductTabSection
-      lead={
-        <div className="space-y-0.5">
-          <div className="text-xs text-muted-foreground">Tên pháp lý</div>
-          {nameId ? (
-            <Link to={appRoutes.production.legalNameDetail(nameId)} className="font-semibold text-primary [overflow-wrap:anywhere] hover:underline">
-              {product.legal_name || `#${nameId}`}
-            </Link>
-          ) : (
-            <div className="text-sm text-muted-foreground">Chưa gắn tên pháp lý{product.legal_name ? ` (chữ trên mã: ${product.legal_name})` : ''}</div>
-          )}
+    <ProductTabSection>
+      {renderVerdict()}
+      <dl className="grid gap-x-8 gap-y-3 border-t pt-4 text-sm md:grid-cols-2">
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Tên đăng ký trên giấy tờ</dt>
+          <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {nameId ? (
+              <Link to={appRoutes.production.legalNameDetail(nameId)} className="font-medium text-primary [overflow-wrap:anywhere] hover:underline">
+                {product.legal_name || `#${nameId}`}
+              </Link>
+            ) : (
+              <span className="text-muted-foreground">Chưa gắn</span>
+            )}
+            {canWrite && (
+              <span className="flex shrink-0 items-center gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => guardDirtyForm(() => setDialog('pick'))}>{nameId ? 'Đổi tên khác' : 'Gắn tên'}</Button>
+                {nameId && <Button type="button" size="sm" variant="ghost" className="text-muted-foreground" disabled={linkProducts.isPending} onClick={() => guardDirtyForm(() => void unlink())}>Bỏ tên</Button>}
+              </span>
+            )}
+          </dd>
         </div>
-      }
-      actions={canWrite && (
-        <>
-          {nameId && <Button type="button" size="sm" variant="ghost" className="text-muted-foreground" disabled={linkProducts.isPending} onClick={() => void unlink()}>Bỏ tên</Button>}
-          <Button type="button" size="sm" variant="outline" onClick={() => setDialog('pick')}>{nameId ? 'Đổi tên' : 'Gắn tên'}</Button>
-        </>
-      )}
-    >
-      <dl className="grid gap-4 border-t pt-4 md:grid-cols-2 max-md:border-t-0 max-md:pt-0">
-        <LegalFact label="Tình trạng giấy tờ" hint={getCheckHint(result)}>
-          {check.isLoading ? <Skeleton className="h-5 w-24" /> : check.isError ? <span className="text-destructive">Không kiểm được, thử tải lại</span> : result ? <ProductLegalBadge display={result.display} label={result.label} /> : <span className="text-muted-foreground">Chưa có dữ liệu</span>}
-        </LegalFact>
-        <LegalFact label="Trạng thái pháp lý" hint="Người phụ trách tự đặt, không đổi theo giấy tờ.">
-          <span className="font-medium">{statusLabel}</span>
-          {canWrite && (
-            <Button type="button" variant="link" size="sm" className="h-auto p-0" aria-label="Đổi trạng thái pháp lý" onClick={() => setDialog('status')}>Đổi</Button>
-          )}
-        </LegalFact>
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Người phụ trách tự đánh dấu (đặt tay, máy không tự đổi)</dt>
+          <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className={cn('font-medium', legalStatus === PRODUCT_LEGAL_STATUS_CODE.MISSING_DOCS && 'text-destructive', isUnmarked && 'font-normal text-muted-foreground')}>
+              {isUnmarked ? 'Chưa đánh dấu' : statusLabel}
+            </span>
+            {canWrite && (
+              <Button type="button" size="sm" variant="outline" aria-label="Đổi trạng thái pháp lý" onClick={() => guardDirtyForm(() => setDialog('status'))}>{isUnmarked ? 'Đánh dấu' : 'Đổi'}</Button>
+            )}
+          </dd>
+        </div>
       </dl>
-      {nameId && result?.records && <ProductLegalRecordList legalNameId={nameId} records={result.records} />}
+      {nameId && summary && <ProductLegalRecordList legalNameId={nameId} decided={summary.decided} others={summary.others} companyByRecord={companyByRecord} scopesByRecord={scopesByRecord} />}
       {dialog === 'pick' && <LegalNamePickerDialog productId={product.id} productLabel={label} current={nameId ? { id: nameId, name: product.legal_name || `#${nameId}` } : null} onClose={() => setDialog(null)} />}
       {dialog === 'status' && <ProductLegalStatusDialog productId={product.id} current={product.legal_status ?? 0} onClose={() => setDialog(null)} />}
     </ProductTabSection>

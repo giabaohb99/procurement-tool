@@ -329,6 +329,9 @@ export interface DataTableProps<T> {
   idColumn?: boolean
 }
 
+/** Ô mà bấm trượt ra phần đệm cũng KHÔNG mở chi tiết: cột tick và cột nút thao tác. */
+const NO_ROW_OPEN_CELL = ['select', 'pick', 'actions'].map((key) => `[data-column-key="${key}"]`).join(',')
+
 /**
  * Bảng danh sách dùng chung cho mọi màn: ẩn/hiện cột, kéo giãn cột, kéo thả
  * đổi thứ tự cột, phân trang.
@@ -906,7 +909,8 @@ export function DataTable<T>({
                   onClick={(event) => {
                     //  Bấm trúng ô tick chọn (kể cả phần đệm quanh ô vuông) là CHỌN dòng, không phải mở chi tiết
                     //  (anh Được 07/12/2026, màn Quyền kết nối) — `createSelectionColumn` chỉ chặn nổi bọt trên ô vuông.
-                    if ((event.target as HTMLElement).closest?.('[data-column-key="select"]')) return
+                    //  Cột tick để so (`pick`) và cột nút thao tác (`actions`) cũng vậy (duoc-CR-897).
+                    if ((event.target as HTMLElement).closest?.(NO_ROW_OPEN_CELL)) return
                     if (getRowHref && wantsNewTab(event)) {
                       openRowInNewTab(event, getRowHref(row))
                       return

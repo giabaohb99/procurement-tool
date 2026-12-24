@@ -1,9 +1,12 @@
-"""Lịch sử mua hàng — 2 route (theo SP / theo NCC) dùng chung 1 service.
+"""Lịch sử mua hàng — 2 route (theo SP / theo NCC) dùng chung 1 service, mỗi route kèm một route `/filters` đổ ô lọc.
 
 Tách 2 route để quyền đúng ngữ nghĩa: xem lịch sử ở màn Sản phẩm cần `product.read`,
 ở màn NCC cần `supplier.read`. Không áp `apply_scope` — mọi user có quyền đọc đều thấy
 toàn bộ lịch sử (đã chốt trong thiết kế: dữ liệu tham chiếu giá nội bộ).
 """
+from datetime import date
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -12,10 +15,26 @@ from app.core.base_controller import pagination
 from app.core.database import get_db
 from app.core.response import success
 
-from . import service
+from . import list_filter_service, service
+from .list_filter_service import HistoryFilter
 from .schema import PurchaseHistoryOut
 
 router = APIRouter(tags=["purchase_history"])
+
+
+def read_history_filter(
+    date_from: date | None = Query(None, description="Ngày đặt từ ngày này (gồm ngày đó), YYYY-MM-DD"),
+    date_to: date | None = Query(None, description="Ngày đặt đến hết ngày này, YYYY-MM-DD"),
+    partner_code: str = Query("", max_length=50, description="Mã NCC (lịch sử của mã) hoặc mã hàng (lịch sử của NCC)"),
+    company_name: str = Query("", max_length=255, description="Đúng tên công ty đặt mua"),
+    source: Literal["", "system", "legacy"] = Query("", description="system: có đơn trên hệ; legacy: nhập từ Excel"),
+    sort_by: str = Query("", max_length=30, description="order_date (mặc định), po_code, partner, unit, qty_order, price, vat, amount, company_name"),
+    sort_dir: Literal["asc", "desc"] = Query("desc", description="asc hoặc desc"),
+) -> HistoryFilter:
+    """Gom ô lọc và thứ tự của bảng lịch sử từ địa chỉ; khoảng ngày ngược là 422."""
+    filters = HistoryFilter(date_from, date_to, partner_code.strip(), company_name.strip(), source, sort_by, sort_dir)
+    list_filter_service.validate_range(filters)
+    return filters
 
 
 def _payload(db: Session, total: int, items, show_supplier: bool = True) -> dict:
@@ -33,6 +52,7 @@ def _payload(db: Session, total: int, items, show_supplier: bool = True) -> dict
 def product_purchase_history(
     code: str,
     search: str = Query("", description="Tìm gần đúng theo Mã PO / NCC / Tên SP / Công ty"),
+    filters: HistoryFilter = Depends(read_history_filter),
     pg: dict = Depends(pagination),
     db: Session = Depends(get_db),
     user=Depends(require("product", "read")),
@@ -41,10 +61,10 @@ def product_purchase_history(
     # nhưng NCC là thông tin riêng của khối thu mua -> ai không có `supplier.read` thì
     # không được thấy. Chặn ở BACKEND chứ không chỉ ẩn cột: ẩn ở giao diện thì gọi thẳng
     # API vẫn đọc được nguyên tên NCC.
-    """Lịch sử mua của một mặt hàng; tìm theo NCC chỉ khi được xem NCC."""
+    """Lịch sử mua của một mặt hàng; tìm, lọc, xếp theo NCC chỉ khi được xem NCC (không thì bỏ qua)."""
     show_supplier = user_has_permission(db, user, "supplier", "read")
     total, items = service.list_history(db, pg, product_code=code, search=search,
-                                        search_by_supplier=show_supplier)
+                                        search_by_supplier=show_supplier, filters=filters)
     return success(_payload(db, total, items, show_supplier))
 
 
@@ -52,10 +72,24 @@ def product_purchase_history(
 def supplier_purchase_history(
     code: str,
     search: str = Query("", description="Tìm gần đúng theo Mã PO / NCC / Tên SP / Công ty"),
+    filters: HistoryFilter = Depends(read_history_filter),
     pg: dict = Depends(pagination),
     db: Session = Depends(get_db),
     user=Depends(require("supplier", "read")),
 ):
     """Lịch sử mua từ một nhà cung cấp."""
-    total, items = service.list_history(db, pg, supplier_code=code, search=search)
+    total, items = service.list_history(db, pg, supplier_code=code, search=search, filters=filters)
     return success(_payload(db, total, items))
+
+
+@router.get("/api/products/{code}/purchase-history/filters")
+def product_purchase_history_filters(code: str, db: Session = Depends(get_db), user=Depends(require("product", "read"))):
+    """Ô chọn của bộ lọc lịch sử mua một mặt hàng: nhà cung cấp (rỗng khi thiếu `supplier.read`) và công ty, kèm số lần mua."""
+    show_supplier = user_has_permission(db, user, "supplier", "read")
+    return success(list_filter_service.list_filter_options(db, product_code=code, show_supplier=show_supplier))
+
+
+@router.get("/api/suppliers/{code}/purchase-history/filters")
+def supplier_purchase_history_filters(code: str, db: Session = Depends(get_db), user=Depends(require("supplier", "read"))):
+    """Ô chọn của bộ lọc lịch sử mua từ một nhà cung cấp: mặt hàng và công ty, kèm số lần mua."""
+    return success(list_filter_service.list_filter_options(db, supplier_code=code))

@@ -9,14 +9,15 @@ import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { RequiredMark } from '@/shared/ui/required-mark'
 import { cn } from '@/shared/utils/cn'
-import { useAttributeMutations, useAttributeUnits, useAttributeUsage } from '../hooks/use-attributes'
+import { useAttributeMutations, useAttributes, useAttributeUnits, useAttributeUsage } from '../hooks/use-attributes'
 import { useAttributeStart } from '../hooks/use-attribute-start'
 import { useProductAttributeFields, type ProductAttributeField } from '../hooks/use-product-attribute-fields'
+import { useTemplateFill } from '../hooks/use-template-fill'
 import type { Attribute, ProductAttributeValue } from '../types/attribute'
 import { getAttributeValueText } from '../utils/attribute-display'
 import { isEmptyDraft, toAttributeDraft, type AttributeDraft, type AttributeDraftMap } from '../utils/product-attribute-draft'
 import { AttributeAddChips } from './attribute-add-chips'
-import { AttributeFieldRows } from './attribute-form-row'
+import { AttributeFieldCards } from './attribute-form-row'
 import { AttributeFillProgress } from './attribute-fill-progress'
 import { GroupStartCards } from './attribute-start-cards'
 import { AttributeTemplateBar } from './attribute-template-bar'
@@ -68,6 +69,12 @@ export function ProductAttributeFields({ control, name, disabled }: ProductAttri
     control, name,
     rules: { validate: (value) => productId > 0 || !canEdit || findMissing((value ?? {}) as AttributeDraftMap).length === 0 || 'Còn thiếu ô bắt buộc' },
   })
+  const { data: allAttributes = [] } = useAttributes({ is_active: true }, canEdit)
+  const { fill, pickedName } = useTemplateFill(control, allAttributes, drafts, field.onChange, productId > 0)
+  //  Mã đã khai thuộc tính thì không cho chọn mẫu nữa: điền đè là đổi hàng của mã đang chạy.
+  const canPickTemplate = canEdit && !hasSavedValue
+  //  Biểu mẫu vừa được làm trống (*Tạo và thêm tiếp*) thì tên mẫu cũ cũng không còn đúng.
+  const templateName = canPickTemplate && Object.keys(drafts).length > 0 ? pickedName : ''
   const missing = canEdit ? findMissing(drafts) : []
   const { data: units = [] } = useAttributeUnits(canEdit && fields.some((f) => f.attribute.unit_id !== null))
 
@@ -118,14 +125,17 @@ export function ProductAttributeFields({ control, name, disabled }: ProductAttri
         <div className="flex min-h-8 flex-wrap items-center gap-x-3">
           <h3 className="text-sm font-semibold">Thuộc tính</h3>
           {canEdit && !isBare && fields.length > 0 && <AttributeFillProgress filled={fields.filter((f) => hasValue(f, drafts)).length} total={fields.length} />}
+          {templateName && <p className="min-w-0 text-xs break-words text-muted-foreground">Theo mẫu <span className="font-medium text-foreground">{templateName}</span></p>}
         </div>
-        {canEdit && !isLoading && <AttributeTemplateBar control={control} fields={fields} drafts={drafts} />}
+        <div className="flex flex-wrap items-center gap-1">
+          {templateName && <AttributeTemplatePicker isCompact control={control} onPick={fill} />}
+          {canEdit && !isLoading && <AttributeTemplateBar control={control} fields={fields} drafts={drafts} />}
+        </div>
       </div>
-      <div>
-        {/*  Mã đã khai thuộc tính thì không cho chọn mẫu nữa: điền đè là đổi hàng của mã đang chạy. */}
-        {canEdit && !hasSavedValue && <AttributeTemplatePicker control={control} drafts={drafts} onDraftsChange={field.onChange} isExistingCode={productId > 0} />}
+      <div className="space-y-4">
+        {canPickTemplate && !templateName && <AttributeTemplatePicker isCompact={false} control={control} onPick={fill} />}
         {fields.length > 0 ? (
-          <AttributeFieldRows fields={fields} renderField={({ attribute, value, added, required }) => {
+          <AttributeFieldCards fields={fields} renderField={({ attribute, value, added, required }) => {
             const id = `attribute-${attribute.id}`
             const editable = canEdit && attribute.is_active
             return (
@@ -148,7 +158,7 @@ export function ProductAttributeFields({ control, name, disabled }: ProductAttri
             )
           }} />
         ) : startGroups.length > 0 ? (
-          <div className="border-t pt-3"><GroupStartCards groups={startGroups} onPick={group.onChange} onSkip={skipGroups} /></div>
+          <GroupStartCards groups={startGroups} onPick={group.onChange} onSkip={skipGroups} />
         ) : (
           <p className="text-sm text-muted-foreground">{isError ? 'Chưa tải được thuộc tính, hãy tải lại trang.' : isLoading ? 'Đang tải…' : 'Chưa có thuộc tính nào.'}</p>
         )}

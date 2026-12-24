@@ -53,6 +53,14 @@ SEED_ATTRIBUTES: tuple[SeedAttribute, ...] = (
                   (('vang', 'Vàng'), ('trang_nga', 'Trắng ngà'), ('tim', 'Tím'), ('nau_den', 'Nâu đen'), ('xanh', 'Xanh'))),
 )
 
+#  Nhóm hiển thị theo thứ tự (duoc-CR-895). Migration `attrsec895` giữ một bản chụp của bảng này.
+SECTION_ATTRIBUTE_CODES: dict[str, tuple[str, ...]] = {
+    'Chung': ('dong_san_pham',),
+    'Đặc điểm': ('chat_lieu', 'hinh_dang', 'mau_sac', 'co_chai', 'ganty', 'dang_ruot', 'mau_ruot'),
+    'Kích thước': ('dung_tich', 'trong_luong', 'dai', 'rong', 'cao', 'mep_dan'),
+    'Đóng gói': ('so_chai_mot_thung',),
+}
+
 #  Bộ ô gán theo HỌ TÊN phân loại (plan P2 quyết 11): phân loại thật rải thành nhiều nhóm nhỏ (Chai Pet, Chai Hdpe...), không có nhóm
 #  tên đúng `Chai`. Tên phân loại (đã bỏ dấu, chữ thường) bằng họ hoặc bắt đầu bằng "<họ> " thì nhận bộ ô của họ đó.
 FAMILY_ATTRIBUTE_CODES: dict[str, tuple[str, ...]] = {

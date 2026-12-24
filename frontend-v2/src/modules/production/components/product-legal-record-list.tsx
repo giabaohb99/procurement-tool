@@ -1,58 +1,120 @@
-import { ChevronRight } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
-import { LEGAL_BIZ_STATUS, LEGAL_DOC_TYPE } from '@/shared/constants/statuses'
-import { formatDate } from '@/shared/utils/format-date'
-import type { LegalCheckRecord } from '../types/legal'
+import { LEGAL_BIZ_STATUS, LEGAL_BIZ_STATUS_CODE } from '@/shared/constants/statuses'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/shared/ui/collapsible'
+import type { LegalCheckRecord, LegalScope } from '../types/legal'
+import { todayInVietnam } from '../utils/legal-validity'
+import { describeExclusion, describeLegalRecord, needsReview } from '../utils/product-legal-summary'
 import { ExpiryStateBadge } from './legal-state-badge'
+import { ProductLegalDocumentList } from './product-legal-document-list'
 
-const EXCLUDED_TEXT: Record<string, string> = {
-  product: 'mã này',
-  brand: 'thương hiệu của mã này',
-  company: 'công ty đang xét',
-  processor: 'nơi gia công đang xét',
-}
-const labelOf = (options: readonly { value: string; label: string }[], value: number) => options.find((o) => o.value === String(value))?.label ?? ''
-
-/** Dòng phụ của một hồ sơ: vì sao không áp dụng, hoặc các giấy tờ kèm ngày hết hạn. */
-function describeRecord(record: LegalCheckRecord): string {
-  if (!record.applies) return `Phạm vi của hồ sơ không có ${record.excluded_by.map((d) => EXCLUDED_TEXT[d] ?? d).join(', ')}`
-  if (record.documents.length === 0) return 'Chưa có giấy tờ'
-  return record.documents
-    .map((d) => [labelOf(LEGAL_DOC_TYPE, d.doc_type), d.doc_no, d.valid_to && `hạn ${formatDate(d.valid_to)}`].filter(Boolean).join(' '))
-    .join(' · ')
+interface ProductLegalRecordListProps {
+  legalNameId: number
+  /** Hồ sơ máy lấy để kết luận: luôn mở, đứng đầu. */
+  decided: LegalCheckRecord | undefined
+  others: LegalCheckRecord[]
+  /** Công ty được dùng tên theo id hồ sơ; chưa tải xong hoặc chưa ghi thì vắng mặt. */
+  companyByRecord: Map<number, string>
+  /** Phạm vi đã khai theo id hồ sơ, để nói hồ sơ không áp dụng thì dành cho ai. */
+  scopesByRecord: Map<number, LegalScope[]>
 }
 
-/** Các hồ sơ của tên pháp lý đang gắn trên mã (duoc-CR-883): cả dòng bấm được, mở đúng hồ sơ ở trang tên pháp lý. */
-export function ProductLegalRecordList({ legalNameId, records }: { legalNameId: number; records: LegalCheckRecord[] }) {
+/** Tình trạng kinh doanh chỉ đáng nói khi KHÁC *Đang kinh doanh*. */
+function getStoppedLabel(record: LegalCheckRecord): string {
+  if (record.biz_status === LEGAL_BIZ_STATUS_CODE.IN_BUSINESS) return ''
+  return LEGAL_BIZ_STATUS.find((o) => o.value === String(record.biz_status))?.label ?? ''
+}
+
+function RecordLink({ legalNameId, record }: { legalNameId: number; record: LegalCheckRecord }) {
   return (
-    <section className="space-y-1 border-t pt-4">
-      <h4 className="text-sm font-semibold">Hồ sơ của tên này</h4>
-      {records.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Tên này chưa có hồ sơ đang dùng.</p>
-      ) : (
-        <ul className="divide-y text-sm">
-          {records.map((r) => (
-            <li key={r.id}>
-              <Link
-                to={`${appRoutes.production.legalNameDetail(legalNameId)}#record-${r.id}`}
-                className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-muted/50"
-              >
-                <span className="min-w-0 flex-1 space-y-0.5">
-                  <span className="block">
-                    <span className="font-medium">Hồ sơ số {r.record_no}</span>
-                    <span className="text-muted-foreground"> · {labelOf(LEGAL_BIZ_STATUS, r.biz_status)}</span>
-                  </span>
-                  <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{describeRecord(r)}</span>
-                </span>
-                {r.applies ? <ExpiryStateBadge state={r.state} label={r.state_label} /> : <span className="shrink-0 text-xs text-muted-foreground">Không áp dụng</span>}
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+    <Link to={`${appRoutes.production.legalNameDetail(legalNameId)}#record-${record.id}`} className="shrink-0 text-sm text-primary hover:underline">
+      Mở hồ sơ số {record.record_no}
+    </Link>
+  )
+}
+
+function RecordName({ record, company, children }: { record: LegalCheckRecord; company: string | undefined; children?: ReactNode }) {
+  const stopped = getStoppedLabel(record)
+  return (
+    <span className="block [overflow-wrap:anywhere]">
+      <span className="font-medium">{company || `Hồ sơ số ${record.record_no}`}</span>
+      {company && <span className="text-muted-foreground"> · hồ sơ số {record.record_no}</span>}
+      {stopped && <span className="text-warning"> · {stopped}</span>}
+      {children}
+    </span>
+  )
+}
+
+/**
+ * Hồ sơ của tên pháp lý đang gắn trên mã (duoc-CR-896). Hồ sơ dùng để kết luận mở sẵn thành bảng giấy tờ; hồ sơ khác gập lại còn một câu
+ * nêu đích danh giấy có vấn đề. Hồ sơ KHÔNG áp dụng chỉ còn một dòng nói nó dành cho ai, không bày giấy: nhãn xanh *Còn hạn* của giấy không
+ * dùng được từng làm người đọc tưởng mã đã có giấy. Tên công ty đứng trước số hồ sơ: một tên có nhiều hồ sơ phần lớn vì cấp cho nhiều công ty.
+ */
+export function ProductLegalRecordList({ legalNameId, decided, others, companyByRecord, scopesByRecord }: ProductLegalRecordListProps) {
+  const today = todayInVietnam()
+  const usable = others.filter((r) => r.applies)
+  const excluded = others.filter((r) => !r.applies)
+  const reviewCount = usable.filter(needsReview).length
+  return (
+    <>
+      {decided && (
+        <section className="space-y-2 border-t pt-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+            <h4 className="min-w-0">
+              <RecordName record={decided} company={companyByRecord.get(decided.id)} />
+            </h4>
+            <RecordLink legalNameId={legalNameId} record={decided} />
+          </div>
+          <ProductLegalDocumentList documents={decided.documents} />
+        </section>
       )}
-    </section>
+      {usable.length > 0 && (
+        <section className="space-y-1 border-t pt-4">
+          <h4 className="text-sm font-semibold">
+            {decided ? `${usable.length} hồ sơ khác của tên này` : 'Hồ sơ của tên này'}
+            {reviewCount > 0 && <span className="font-normal text-warning"> · {reviewCount} cần xem lại</span>}
+          </h4>
+          <ul className="divide-y text-sm">
+            {usable.map((r) => (
+              <li key={r.id}>
+                <Collapsible defaultOpen={!decided && usable.length === 1}>
+                  <CollapsibleTrigger className="group -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-md px-2 py-2.5 text-left hover:bg-muted/50">
+                    <span className="min-w-0 flex-1 space-y-0.5">
+                      <RecordName record={r} company={companyByRecord.get(r.id)} />
+                      <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{describeLegalRecord(r, today)}</span>
+                    </span>
+                    <ExpiryStateBadge state={r.state} label={r.state_label} />
+                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="space-y-2 pb-3 pt-1">
+                    <ProductLegalDocumentList documents={r.documents} />
+                    <RecordLink legalNameId={legalNameId} record={r} />
+                  </CollapsibleContent>
+                </Collapsible>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {excluded.length > 0 && (
+        <section className="space-y-1 border-t pt-4">
+          <h4 className="text-sm font-semibold">Hồ sơ không dùng cho mã này</h4>
+          <ul className="divide-y text-sm">
+            {excluded.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5">
+                <span className="min-w-0 space-y-0.5">
+                  <RecordName record={r} company={companyByRecord.get(r.id)} />
+                  <span className="block text-muted-foreground [overflow-wrap:anywhere]">{describeExclusion(r, scopesByRecord.get(r.id))}</span>
+                </span>
+                <RecordLink legalNameId={legalNameId} record={r} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   )
 }

@@ -44,7 +44,7 @@ def list_bom_headers(
     purpose: int | None = Query(None, ge=1, le=2, description="1 nội bộ, 2 thuế"),
     company_id: int | None = Query(None, description="Công ty của bản thuế"),
     is_default: bool | None = Query(None, description="Chỉ bản mặc định / không mặc định"),
-    q: str = Query("", max_length=100, description="Tìm theo mã định mức hoặc mã sản phẩm (đầu chuỗi); dưới 2 ký tự bỏ qua"),
+    q: str = Query("", max_length=100, description="Tìm theo mã định mức hoặc mã sản phẩm (đầu chuỗi), dưới 2 ký tự bỏ qua; kèm `product_id` thì tìm giữa mã định mức và theo tên nơi làm"),
     item_role: int | None = Query(None, ge=0, le=5, description="Loại mã của sản phẩm được làm ra (0 đến 5, như `ITEM_ROLE`)"),
     has_unnamed_lines: bool | None = Query(None, description="true: chỉ bản còn dòng chưa có mã thành phần; false: chỉ bản không còn"),
     is_revision: bool | None = Query(None, description="true: chỉ bản thay của bản khác; false: chỉ bản gốc"),

@@ -30,7 +30,11 @@ export const assistantApi = {
     apiGet<ConversationDetail>(`${BASE_URL}/conversations/${id}`),
 
   /** Gửi một câu hỏi; backend lưu vào hội thoại (mở mới nếu chưa có id). */
-  chat: (body: ChatRequest) => apiPost<ChatReply>(`${BASE_URL}/chat`, body),
+  //  Im lặng (không toast): lỗi gửi câu, nhất là 429 hết hạn mức trong ngày, hiện cố định ngay
+  //  trên ô nhập (`ChatComposer` prop `error`) cho tới khi gửi lại được. Toast chỉ hiện vài giây,
+  //  người dùng tưởng bấm gửi không ăn (kiểm lượt AI Kho 24/12).
+  chat: (body: ChatRequest) =>
+    apiPost<ChatReply>(`${BASE_URL}/chat`, body, { _silent: true } as AxiosRequestConfig),
 
   /**
    * Tải MỘT tệp đính kèm chat (ảnh JPG/PNG/WebP <=5MB, PDF <=10MB) — tải TRƯỚC,

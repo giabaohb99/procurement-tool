@@ -1,6 +1,6 @@
 import { ArrowLeft, CircleCheck, CircleX, Hash, Loader2, Save } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -20,11 +20,13 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { ScrollableTabsList } from '@/shared/ui/scrollable-tabs-list'
 import { TAB_TRIGGER_UNDERLINE } from '@/shared/ui/tab-underline'
 import { Tabs, TabsContent, TabsTrigger } from '@/shared/ui/tabs'
+import { UnsavedGuard } from '@/shared/hooks/use-unsaved-guard'
 import { useScrolled } from '@/shared/hooks/use-scrolled'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
 import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { cn } from '@/shared/utils/cn'
 import { CrudDetailFlatLayout } from './crud-detail-flat-layout'
+import { CrudDetailSections } from './crud-detail-sections'
 import { CrudTabDraftProvider } from './crud-tab-draft-provider'
 import { CrudFormFields } from './crud-form-fields'
 import { buildFormDefaults, toApiPayload } from './field-values'
@@ -106,13 +108,20 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
           (!tab.permission || can(tab.permission.entity, tab.permission.action)) && (!tab.showWhen || tab.showWhen(item, can)),
       )
     : []
-  const activeTab = resolveTabKey(tabParam, visibleTabs)
+  //  Link trỏ vào một thẻ gập thì mở tab chứa thẻ đó.
+  const requestedTab = visibleTabs.find((tab) => tab.key === tabParam)?.sectionOf ?? tabParam
+  const activeTab = resolveTabKey(requestedTab, visibleTabs)
   //  Chặn bấm trùng trong cùng một nhịp — xem `useSingleFlight`.
   const once = useSingleFlight()
   //  Người dùng vừa bấm *Tạo và thêm tiếp* hay nút tạo thường; đặt ngay lúc bấm, đọc khi gửi.
   const createsAnother = useRef(false)
   const saveMutation = useCrudSave<T>(config.apiPath, config.title, config.alsoInvalidate)
   const deleteMutation = useCrudDelete(config.apiPath, config.title, config.alsoInvalidate)
+
+  //  Phần khai `sectionOf` là thẻ gập trong tab chứa, không thành tab riêng (duoc-CR-897). Trang Thêm mới vẫn là một biểu mẫu trơn.
+  const sectioned = !isCreate && config.detailLayout !== 'flat' && Boolean(config.tabs?.some((tab) => tab.sectionOf))
+  const topTabs = sectioned ? visibleTabs.filter((tab) => !tab.sectionOf) : visibleTabs
+  const [invalidCount, setInvalidCount] = useState(0)
 
   const listUrl = config.listRoute || '/'
 
@@ -296,6 +305,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
   const extraTabs = Boolean(item && config.extraTabLabel && config.renderExtra)
   const showsExtra = extraTabs && tabParam === TAB_EXTRA
 
+  const FormFrame = sectioned ? 'div' : Card
   const infoPanel = (
     <div
       className={cn(
@@ -307,7 +317,13 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         id="crud-detail-form"
         className={cn(showsExtra && 'max-lg:hidden')}
         //  Ô sai nằm ở phần đang ẩn thì mở phần đó ra, kẻo bấm Lưu mà không thấy gì.
-        onSubmit={handleSubmit(onSubmit, () => showsExtra && setTab(TAB_INFO))}
+        onSubmit={handleSubmit(onSubmit, () => {
+          if (showsExtra) setTab(TAB_INFO)
+          if (sectioned) {
+            setTab(TAB_INFO)
+            setInvalidCount((n) => n + 1)
+          }
+        })}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') {
             e.preventDefault()
@@ -316,7 +332,8 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
       >
         {/*  Lớp khung NGOÀI CÙNG của ba lớp lồng nhau — xem ghi chú ở
              `crud-form-fields.tsx`. */}
-        <Card className="gap-4 p-3 sm:p-5">
+        {/*  Trong thẻ gập thì thẻ đó đã là khung, không bọc thêm. */}
+        <FormFrame className={sectioned ? 'space-y-4' : 'gap-4 p-3 sm:p-5'}>
           {isCreate && canSave && config.renderCreateHeader?.(isSubmitting)}
           {item && config.renderFormHeader?.(item)}
           <CrudFormFields
@@ -333,7 +350,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
             //  được đúng một lần, chính là lần tạo này.
             isReadonly={(field) => !canSave || (!isCreate && Boolean(field.readonlyOnEdit))}
           />
-        </Card>
+        </FormFrame>
       </form>
 
       {item && config.renderExtra && <div className={cn(extraTabs && !showsExtra && 'max-lg:hidden')}>{config.renderExtra(item, { formDirty: isDirty })}</div>}
@@ -347,6 +364,25 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
         </div>
       )}
     </div>
+  )
+
+  const renderSections = (host: string, row: T) => (
+    <CrudDetailSections
+      storagePrefix={`crud.${config.entity}`}
+      host={host}
+      active={activeTab === host}
+      sections={visibleTabs
+        .filter((tab) => tab.sectionOf === host)
+        .map((tab) => ({
+          key: tab.key,
+          label: tab.label,
+          summary: tab.summary?.(row),
+          defaultOpen: tab.defaultOpen,
+          render: () => tab.render(row, { formDirty: isDirty }),
+        }))}
+      info={host === TAB_INFO ? infoPanel : undefined}
+      invalidCount={invalidCount}
+    />
   )
 
   if (config.detailLayout === 'flat') {
@@ -407,7 +443,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
             ? visibleTabs.map((tab) => ({
                 key: tab.key,
                 label: tab.label,
-                content: tab.render(item),
+                content: tab.render(item, { formDirty: isDirty }),
               }))
             : []),
         ]}
@@ -419,6 +455,8 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
 
   return (
     <PageContainer className={pageWidth}>
+      {/*  Đang xóa thì trang tự rời đi, không hỏi giữ thay đổi của bản ghi sắp mất. */}
+      {sectioned && <UnsavedGuard ignoreSearch dirty={isDirty && !deleteMutation.isPending && !deleteMutation.isSuccess} />}
       {/*  ⚠️ Hàng nút DÍNH khi cuộn. Form danh mục dài hơn một màn — riêng
            *Loại nghỉ* đo được 1943px ở khổ 390px — nên nút Lưu đứng yên ở đầu
            trang nghĩa là gõ xong ô cuối phải cuộn ngược hết chiều dài trang mới
@@ -427,7 +465,7 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
 
            Lề âm để dải chạy hết bề ngang khung thay vì thụt vào theo phần đệm
            của `PageContainer` — dính mà còn hai mép hở thì nhìn ra ngay là vá. */}
-      <div className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b bg-canvas px-4 py-3 max-md:mb-3 max-md:py-2 lg:-mx-6 lg:-mt-6 lg:px-6">
+      <div data-crud-sticky-bar="" className="sticky top-0 z-20 -mx-4 -mt-4 mb-4 flex flex-wrap items-center justify-between gap-3 border-b bg-canvas px-4 py-3 max-md:mb-3 max-md:py-2 lg:-mx-6 lg:-mt-6 lg:px-6">
         {/*  `-ml-2` kéo chữ về sát mép: nút `ghost` có phần đệm ngang riêng nên
              không có nó thì dòng "Danh sách …" thụt vào so với mọi thẻ bên dưới.
 
@@ -509,12 +547,12 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
               value={activeTab}
               className="mb-2 max-md:mb-0"
               //  duoc-CR-883: chín tab trở lên thì ở laptop thu đệm từng tab, không thì tab cuối bị cắt ở mép phải màn 13 inch.
-              listClassName={visibleTabs.length >= 8 ? 'md:max-[1400px]:[&_[data-slot=tabs-trigger]]:px-2' : undefined}
+              listClassName={topTabs.length >= 8 ? 'md:max-[1400px]:[&_[data-slot=tabs-trigger]]:px-2' : undefined}
             >
               <TabsTrigger value={TAB_INFO} className={TAB_TRIGGER_UNDERLINE}>
                 Thông tin
               </TabsTrigger>
-              {visibleTabs.map((tab) => (
+              {topTabs.map((tab) => (
                 <TabsTrigger
                   key={tab.key}
                   value={tab.key}
@@ -524,17 +562,20 @@ function CrudDetailPageBody<T extends CrudRecord>({ config }: CrudDetailPageProp
                   onFocus={() => tab.prefetch?.(item, queryClient)}
                 >
                   {tab.label}
+                  {tab.summary && !tab.sectionOf && tab.summary(item)}
                 </TabsTrigger>
               ))}
             </ScrollableTabsList>
 
-            <TabsContent value={TAB_INFO} className="space-y-6">
-              {infoPanel}
+            {/*  Có thẻ gập thì tab Thông tin luôn dựng, chỉ ẩn: chữ đang gõ không mất và nút Lưu dùng được ở mọi tab. */}
+            <TabsContent value={TAB_INFO} forceMount={sectioned || undefined} className="space-y-6 data-[state=inactive]:hidden">
+              {sectioned ? renderSections(TAB_INFO, item) : infoPanel}
             </TabsContent>
 
-            {visibleTabs.map((tab) => (
+            {topTabs.map((tab) => (
               <TabsContent key={tab.key} value={tab.key} className="space-y-4">
-                {tab.render(item)}
+                {tab.render(item, { formDirty: isDirty })}
+                {sectioned && visibleTabs.some((s) => s.sectionOf === tab.key) && renderSections(tab.key, item)}
               </TabsContent>
             ))}
           </Tabs>

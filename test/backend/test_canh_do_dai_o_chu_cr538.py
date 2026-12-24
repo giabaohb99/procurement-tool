@@ -86,6 +86,7 @@ TARGETS: dict[str, list[str]] = {
     #  bao-CR-810 (d588eab17, 21/12): thân `POST /api/products` (mã chuẩn hóa, trần 50 tính sau khi bỏ khoảng trắng) ghi `tab_product`.
     "product.ProductCreateRequest": ["Product"],
     "product_attribute.AttributeTemplateSave": ["AttributeTemplate"],   # duoc-CR-890
+    "product_attribute.AttributeSectionSave": ["AttributeSection"],   # duoc-CR-895
     #  bao-CR-810: số gốc của ba ô nhận hàng (so với số đang lưu của lần giao); gán thủ kho cho kho.
     "purchase_order.DeliveryBase": ["PODelivery"],
     "catalog.KeeperIn": ["WarehouseKeeper"],
@@ -256,6 +257,7 @@ NO_TARGET = {
     "product_attribute.AttributeValuesPatch",
     #  duoc-CR-886: gộp lựa chọn chỉ mang id.
     "product_attribute.AttributeOptionMerge",
+    "product_attribute.AttributeSectionOrder",   # duoc-CR-895: chỉ mang danh sách id nhóm
     "product_attribute.AttributeTemplateItem",   # duoc-CR-890: ô của mẫu nằm trong cột JSON, chữ có trần 500 như giá trị của mã
     #  bao-CR-810: xác nhận phiếu kho chỉ mang cờ đã đọc cảnh báo; hủy phiếu mang lý do (255) ghi vào ghi chú của phiếu hủy,
     #  cắt ở 500 trong `posting_service._cancel_once`.

@@ -93,7 +93,7 @@ function BomDetailPageContent() {
         editing && bom && canWrite && isBomEditable(bom) ? (
           <BomEditor bom={bom} reload={reload} onExit={() => setEditing(false)} timing={timing} />
         ) : (
-          <BomDetailPanel bomId={bomId} mode="page" onEdit={() => void startEdit()} externalTiming={timing} />
+          <BomDetailPanel bomId={bomId} onEdit={() => void startEdit()} externalTiming={timing} />
         )
       )}
     </PageContainer>

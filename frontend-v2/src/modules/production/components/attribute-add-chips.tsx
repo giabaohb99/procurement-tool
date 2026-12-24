@@ -19,7 +19,7 @@ export function AttributeAddChips({ attributes, onAdd }: AttributeAddChipsProps)
   if (attributes.length === 0) return null
   const suggested = attributes.slice(0, MAX_SUGGESTED)
   return (
-    <AttributeFormRow title="Thêm ô" isSingleLine>
+    <AttributeFormRow title="Thêm ô">
       <div role="group" aria-label="Thêm thuộc tính" className="flex flex-wrap items-center gap-1.5">
         {suggested.map((a) => (
           <button key={a.id} type="button" className={CHIP} onClick={() => onAdd(a)}><Plus className="size-3.5" aria-hidden />{a.name}</button>

@@ -7,6 +7,7 @@ import { PurchaseHistoryPoCell } from '../components/purchase-history-po-cell'
 /**
  * Cột bảng lịch sử mua hàng dùng chung cho tab của mã (tra theo mã) và tab của nhà cung cấp (tra theo nhà cung cấp).
  * `showPartnerColumn`: cột đối tác (nhà cung cấp hoặc sản phẩm) có hiện không; `byProduct`: tra theo mã thì đối tác là nhà cung cấp.
+ * Mọi cột xếp tại máy chủ theo đúng `key` (trừ ID); cột đối tác bị ẩn khi thiếu quyền nên không xếp được.
  */
 export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { byProduct: boolean; showPartnerColumn: boolean }): DataTableColumn<PurchaseHistoryRow>[] {
   const cols: DataTableColumn<PurchaseHistoryRow>[] = [
@@ -22,6 +23,7 @@ export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { 
     },
     {
       key: 'order_date',
+      sortable: true,
       header: 'Ngày đặt',
       width: 120,
       defaultPinned: true,
@@ -29,6 +31,7 @@ export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { 
     },
     {
       key: 'po_code',
+      sortable: true,
       header: 'Mã PO',
       width: 150,
       defaultPinned: true,
@@ -39,6 +42,7 @@ export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { 
   if (showPartnerColumn) {
     cols.push({
       key: 'partner',
+      sortable: true,
       header: byProduct ? 'Nhà cung cấp' : 'Sản phẩm',
       width: 260,
       wrap: true,
@@ -49,12 +53,14 @@ export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { 
   cols.push(
     {
       key: 'unit',
+      sortable: true,
       header: 'ĐVT',
       width: 90,
       cell: (r) => r.unit || '—',
     },
     {
       key: 'qty_order',
+      sortable: true,
       header: 'SL đặt',
       width: 110,
       align: 'right',
@@ -62,6 +68,7 @@ export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { 
     },
     {
       key: 'price',
+      sortable: true,
       header: 'Đơn giá',
       width: 130,
       align: 'right',
@@ -69,6 +76,7 @@ export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { 
     },
     {
       key: 'vat',
+      sortable: true,
       header: 'VAT %',
       width: 90,
       align: 'right',
@@ -76,6 +84,7 @@ export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { 
     },
     {
       key: 'amount',
+      sortable: true,
       header: 'Thành tiền',
       width: 150,
       align: 'right',
@@ -83,6 +92,7 @@ export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { 
     },
     {
       key: 'company_name',
+      sortable: true,
       header: 'Công ty',
       width: 220,
       wrap: true,

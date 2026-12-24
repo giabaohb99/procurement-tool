@@ -7,6 +7,7 @@ import { useSetUrlParams } from '@/shared/hooks/use-url-param-state'
 import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import type { BomListParams } from '../types/bom'
+import { buildBomFilterParams, countAdvancedBomFilters } from '../utils/bom-list-filter-params'
 
 /** Tên tham số trên đường dẫn của danh sách định mức: gửi link hay tải lại vẫn giữ bộ lọc, đổi lọc là về trang 1. */
 export const BOM_LIST_KEYS = {
@@ -63,18 +64,9 @@ export function useBomListFilters() {
   const page = positiveInt(get(BOM_LIST_KEYS.page), 1)
   const pageSize = Math.min(200, positiveInt(get(BOM_LIST_KEYS.size), appConfig.defaultPageSize))
   const keyword = search.debouncedValue.trim()
-  const flag = (v: string) => (v === ALL ? undefined : v === 'true')
 
   const params: BomListParams = {
-    ...(values.statuses.length ? { status: values.statuses.map(Number) } : {}),
-    ...(values.processor !== ALL ? { processor_id: Number(values.processor) } : {}),
-    ...(values.purpose !== ALL ? { purpose: Number(values.purpose) } : {}),
-    ...(values.isDefault !== ALL ? { is_default: flag(values.isDefault) } : {}),
-    ...(values.role !== ALL ? { item_role: Number(values.role) } : {}),
-    ...(values.unnamed !== ALL ? { has_unnamed_lines: flag(values.unnamed) } : {}),
-    ...(values.revision !== ALL ? { is_revision: flag(values.revision) } : {}),
-    ...(values.from ? { updated_from: values.from } : {}),
-    ...(values.to ? { updated_to: values.to } : {}),
+    ...buildBomFilterParams(values),
     //  Máy chủ bỏ qua từ khóa dưới 2 ký tự: không gửi để khỏi tưởng đang lọc.
     ...(keyword.length >= 2 ? { q: keyword } : {}),
     ...(sort.sortBy ? { sort_by: sort.sortBy, sort_dir: sort.sortDir } : {}),
@@ -83,7 +75,7 @@ export function useBomListFilters() {
   }
 
   /** Số bộ lọc đang bật (không tính ô tìm); `advanced` chỉ đếm bốn ô nâng cao để gắn số lên nút *Lọc thêm*. */
-  const advancedCount = [values.role, values.unnamed, values.revision].filter((v) => v !== ALL).length + (values.from || values.to ? 1 : 0)
+  const advancedCount = countAdvancedBomFilters(values)
   const basicCount = (values.statuses.length ? 1 : 0) + [values.processor, values.purpose, values.isDefault].filter((v) => v !== ALL).length
 
   const setFilter = (patch: Record<string, string | null>) => setUrl({ ...patch, [BOM_LIST_KEYS.page]: null })

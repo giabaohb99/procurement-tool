@@ -133,7 +133,7 @@ export function ProductStockTab({ productId, productCode }: { productId: number;
                   <span className="tabular-nums">{formatQuantity(sum(list))} {unit}</span>
                 </>
               ) : (
-                'Tồn kho'
+                'Chưa có tồn'
               )
             }
             subtitle={
@@ -157,6 +157,7 @@ export function ProductStockTab({ productId, productCode }: { productId: number;
           </ProductTabHeader>
         }
         columns={columns}
+        filtersActive={false}
         rows={rows}
         getRowId={(r) => r.id}
         idColumn={false}

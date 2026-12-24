@@ -12,6 +12,8 @@ from app.core.product_codes import ATTRIBUTE_CREATABLE_TYPES, MAX_ATTRIBUTES_PER
 
 #  Cắt khoảng trắng hai đầu, không cho rỗng, trần theo cột `String(100)`.
 Name100 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+MAX_SECTIONS = 50             # trần số nhóm hiển thị
+MAX_SECTION_ATTRIBUTES = 1000
 MAX_GROUP_ATTRIBUTES = 100   # trần bộ ô của một phân loại (một lần PUT)
 
 
@@ -25,6 +27,7 @@ class AttributeCreate(BaseModel):
     name: Name100
     data_type: int
     unit_id: int | None = None
+    section_id: int | None = None
     sort_order: int | None = Field(None, ge=0, le=1_000_000)
 
     _check_type = field_validator("data_type")(_check_data_type)
@@ -36,6 +39,7 @@ class AttributeUpdate(BaseModel):
     name: Name100 | None = None
     data_type: int | None = None
     unit_id: int | None = None
+    section_id: int | None = None      # gửi null là đưa về *Khác*
     sort_order: int | None = Field(None, ge=0, le=1_000_000)
     is_active: bool | None = None
 
@@ -145,6 +149,20 @@ class AttributeTemplateSave(BaseModel):
     items: list[AttributeTemplateItem] = Field(min_length=1, max_length=MAX_ATTRIBUTES_PER_PRODUCT)
 
     _unique_items = field_validator("items")(_check_unique_attribute)
+
+
+# ── Nhóm hiển thị của thuộc tính (duoc-CR-895) ───────────────────────────────────
+class AttributeSectionSave(BaseModel):
+    """Thân tạo và sửa nhóm. `attribute_ids` là TOÀN BỘ thuộc tính của nhóm; không gửi thì giữ nguyên."""
+
+    name: Name100
+    attribute_ids: list[int] | None = Field(None, max_length=MAX_SECTION_ATTRIBUTES)
+
+
+class AttributeSectionOrder(BaseModel):
+    """Mọi id nhóm theo thứ tự hiện mới."""
+
+    section_ids: list[int] = Field(min_length=1, max_length=MAX_SECTIONS)
 
 
 class SimilarProductsQuery(BaseModel):

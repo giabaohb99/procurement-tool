@@ -6,12 +6,14 @@ import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
 import { Button } from '@/shared/ui/button'
 import { ReasonConfirmDialog } from '@/shared/ui/reason-confirm-dialog'
+import { SearchField } from '@/shared/ui/search-field'
 import { buildSupplierCodeColumns } from '../config/product-supplier-code-columns'
 import { useApproveSupplierCodes } from '../hooks/use-approve-supplier-codes'
 import { useProductSupplierCodes } from '../hooks/use-product-supplier-codes'
 import { useSupplierCodeRowHandlers } from '../hooks/use-supplier-code-row-handlers'
 import { useSupplierCodeSelection } from '../hooks/use-supplier-code-selection'
 import type { ProductSupplierCode } from '../types/product-supplier-code'
+import { filterSupplierCodes } from '../utils/filter-supplier-codes'
 import { SUPPLIER_CODE_STOP_NOTE_MAX } from '../utils/supplier-code-actions'
 import { ProductSupplierCodeFormDialog } from './product-supplier-code-form-dialog'
 import { ProductSupplierCodeRowActions } from './product-supplier-code-row-actions'
@@ -22,6 +24,7 @@ import { ProductTabMessage, ProductTabSection } from './product-tab-section'
 import { SupplierCodeCard } from './supplier-code-card'
 
 const PAGE_SIZE = 200
+const SEARCH_PLACEHOLDER = 'Tìm nhà cung cấp, mã hay tên bên họ'
 
 /**
  * Tab **Mã nhà cung cấp** của trang chi tiết mã (duoc-CR-817 phase 03): các cặp mã bên họ của MỘT mã, thêm / sửa / đặt mặc định /
@@ -29,7 +32,7 @@ const PAGE_SIZE = 200
  * Lưu ở đầu trang, nút đó chỉ sống ở tab Thông tin). Tab chỉ hiện với người có `bom.read` hoặc `supplier.read`; hook vẫn nhận
  * `enabled` để lưới an toàn không ăn 403.
  */
-export function ProductSupplierCodeTab({ productId, productCode, stockUnitName }: { productId: number; productCode: string; stockUnitName: string }) {
+export function ProductSupplierCodeTab({ productId, stockUnitName }: { productId: number; stockUnitName: string }) {
   const { can } = usePermission()
   const canRead = can('bom', 'read') || can('supplier', 'read')
   // Hộp thêm / sửa đổ ô chọn từ danh mục nhà cung cấp và đơn vị tính: thiếu quyền đọc hai danh mục đó thì không mở nút Thêm (sẽ ăn 403).
@@ -40,7 +43,10 @@ export function ProductSupplierCodeTab({ productId, productCode, stockUnitName }
     { product_id: productId, page_size: PAGE_SIZE, sort_by: sort.by || undefined, sort_dir: sort.by ? sort.dir : undefined },
     { enabled: canRead },
   )
-  const rows = data?.items
+  const [keyword, setKeyword] = useState('')
+  const searching = keyword.trim() !== ''
+  //  Lô duyệt cũng tính trên dòng đang hiện: tìm rồi bấm Duyệt không duyệt lây cặp bị ẩn.
+  const rows = filterSupplierCodes(data?.items, keyword)
   const selection = useSupplierCodeSelection(rows)
   const approver = useApproveSupplierCodes()
   const [dialog, setDialog] = useState<{ open: boolean; pair: ProductSupplierCode | null }>({ open: false, pair: null })
@@ -76,15 +82,11 @@ export function ProductSupplierCodeTab({ productId, productCode, stockUnitName }
   return (
     <ProductTabSection>
       <DataTable
-        //  Tiêu đề + cụm nút (Duyệt, Thêm) đều nằm TRONG thanh công cụ của bảng, cùng một hàng với Tải lại / Cột và canh giữa dọc
-        //  (anh Được chê tiêu đề lệch hàng). Mã tới 50 ký tự liền, không dấu cách: `flex-[1_1_20rem]` = nền 20rem, thiếu chỗ thì CẢ KHỐI
-        //  xuống hàng riêng thay vì bị nén thành cột chữ hẹp; `min-w-0` + `[overflow-wrap:anywhere]` để mã liền không đẩy tràn ngang;
-        //  `title` hiện đủ chuỗi khi rê chuột. Đuôi "(hiện ...)" là một khối không bẻ giữa chừng.
         toolbar={
-          <p className="min-w-0 flex-[1_1_20rem] text-sm font-semibold [overflow-wrap:anywhere]" title={`Mã nhà cung cấp của mã ${productCode}`}>
-            Mã nhà cung cấp của mã {productCode}
-            {total > PAGE_SIZE && <span className="ml-2 inline-block whitespace-nowrap text-xs font-normal text-muted-foreground">(hiện {PAGE_SIZE} / {total} cặp đầu)</span>}
-          </p>
+          <>
+            <SearchField value={keyword} onChange={setKeyword} placeholder={SEARCH_PLACEHOLDER} aria-label="Tìm cặp mã" className="max-w-80" />
+            {total > PAGE_SIZE && <span className="whitespace-nowrap text-xs text-muted-foreground">(hiện {PAGE_SIZE} / {total} cặp đầu)</span>}
+          </>
         }
         toolbarEnd={
           <>
@@ -103,8 +105,8 @@ export function ProductSupplierCodeTab({ productId, productCode, stockUnitName }
         }
         mobileToolbar={
           <ProductTabHeader
-            title="Mã nhà cung cấp"
-            subtitle={<>Của mã {productCode}{total > PAGE_SIZE && <>. Hiện {PAGE_SIZE} / {total} cặp đầu</>}</>}
+            title={data ? `${total.toLocaleString('vi-VN')} cặp mã` : undefined}
+            subtitle={total > PAGE_SIZE ? <>Hiện {PAGE_SIZE} / {total} cặp đầu</> : undefined}
             onRefresh={() => void refetch()}
             refreshing={isFetching}
             moreActions={moreActions}
@@ -116,16 +118,20 @@ export function ProductSupplierCodeTab({ productId, productCode, stockUnitName }
                 </Button>
               )
             }
-          />
+          >
+            {(total > 0 || searching) && <SearchField value={keyword} onChange={setKeyword} placeholder={SEARCH_PLACEHOLDER} aria-label="Tìm cặp mã" className="h-8 flex-none" />}
+          </ProductTabHeader>
         }
         columns={columns}
+        filtersActive={searching}
+        onResetFilters={() => setKeyword('')}
         rows={rows}
         getRowId={(p) => p.id}
         idColumn={false}
         isLoading={isLoading}
         isError={isError}
         errorMessage="Không tải được các cặp mã nhà cung cấp."
-        emptyMessage="Mã này chưa có cặp mã nhà cung cấp nào."
+        emptyMessage={searching ? 'Không có cặp mã nào khớp từ khóa.' : 'Mã này chưa có cặp mã nhà cung cấp nào.'}
         storageKey="production.product-supplier-codes"
         onRefresh={() => void refetch()}
         sortBy={sort.by}

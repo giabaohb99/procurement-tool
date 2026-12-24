@@ -165,4 +165,29 @@ describe('ChatComposer', () => {
     await nguoi.type(o, 'hỏi chay{Enter}')
     expect(onSend).toHaveBeenCalledWith('hỏi chay', undefined)
   })
+  it('hiện cố định câu lỗi của lần gửi trước ngay trên ô nhập, không có lỗi thì không hiện', () => {
+    //  Kiểm lượt AI Kho 24/12: hết hạn mức 50 câu/ngày (429) chỉ có toast vài giây, người dùng
+    //  tưởng bấm gửi không ăn.
+    const { unmount } = render(
+      <ChatComposer
+        disabled={false}
+        busy={false}
+        onSend={vi.fn()}
+        error="Bạn đã dùng hết 50 câu hỏi hôm nay."
+      />,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('Bạn đã dùng hết 50 câu hỏi hôm nay.')
+    unmount()
+
+    build({ error: null })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('gửi hỏng thì trả nguyên câu vào ô để gửi lại', async () => {
+    const nguoi = userEvent.setup()
+    const { o } = build({ onSend: vi.fn().mockRejectedValue(new Error('429')) })
+
+    await nguoi.type(o, 'tồn kho mã NAP0029{Enter}')
+    await waitFor(() => expect(o).toHaveValue('tồn kho mã NAP0029'))
+  })
 })

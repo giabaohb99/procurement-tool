@@ -120,8 +120,7 @@ export function BomWhereUsedTab({ productId, productCode }: BomWhereUsedTabProps
         }
         mobileToolbar={
           <ProductTabHeader
-            title="Dùng trong sản phẩm"
-            subtitle={total === undefined ? undefined : `${total.toLocaleString('vi-VN')} bản định mức`}
+            title={total === undefined ? undefined : `${total.toLocaleString('vi-VN')} bản định mức`}
             onRefresh={() => void refetch()}
             refreshing={isFetching}
           >

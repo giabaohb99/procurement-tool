@@ -87,7 +87,7 @@ export function describeAxiosStatusMessage(message: string | undefined): string 
   if (status === 403) return 'Bạn chưa được cấp quyền làm việc này.'
   if (status === 404) return 'Không tìm thấy dữ liệu, có thể đã bị xóa. Tải lại trang rồi thử lại.'
   if (status === 413) return 'Dữ liệu gửi lên quá lớn.'
-  if (status === 429) return 'Bạn thao tác quá nhanh, chờ ít giây rồi thử lại.'
+  if (status === 429) return 'Đã vượt giới hạn số lần gọi, chờ một lúc rồi thử lại.'
   if (status >= 500) return `Máy chủ gặp lỗi (mã ${status}). Thử lại sau ít phút; vẫn lỗi thì báo quản trị.`
   return `Yêu cầu không thực hiện được (mã ${status}). Tải lại trang rồi thử lại.`
 }

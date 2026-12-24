@@ -21,6 +21,7 @@ import { getUnitCategoryLook } from '../utils/unit-category-look'
 import { AttributeChoicePills } from './attribute-choice-pills'
 import { AttributeInputPreview } from './attribute-input-preview'
 import { AttributeOptionTagsInput } from './attribute-option-tags-input'
+import { AttributeSectionSelect } from './attribute-section-select'
 
 /** Hộp *Thêm thuộc tính* (duoc-CR-886): khai một lần đủ tên, kiểu, các giá trị và phân loại dùng nó, rồi mở trang của thuộc tính. */
 export function AttributeCreateDialog({ onClose }: { onClose: () => void }) {
@@ -38,6 +39,7 @@ export function AttributeCreateDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('')
   const [dataType, setDataType] = useState<number>(ATTRIBUTE_DATA_TYPE_CODE.CHOICE)
   const [unitId, setUnitId] = useState('')
+  const [sectionId, setSectionId] = useState<number | null>(null)
   const isChoice = dataType === ATTRIBUTE_DATA_TYPE_CODE.CHOICE
   const shownTags = isChoice ? addOptionTags(tags, tagText) : []
   const isNumber = dataType === ATTRIBUTE_DATA_TYPE_CODE.NUMBER
@@ -51,7 +53,7 @@ export function AttributeCreateDialog({ onClose }: { onClose: () => void }) {
       setSaving(true)
       let id: number
       try {
-        id = (await create.mutateAsync({ name: name.trim(), data_type: dataType, unit_id: isNumber && unitId ? Number(unitId) : null })).id
+        id = (await create.mutateAsync({ name: name.trim(), data_type: dataType, unit_id: isNumber && unitId ? Number(unitId) : null, section_id: sectionId })).id
       } catch {
         //  Câu lỗi của máy chủ (trùng tên...) đã hiện ở thông báo chung; giữ hộp mở để sửa.
         setSaving(false)
@@ -105,6 +107,10 @@ export function AttributeCreateDialog({ onClose }: { onClose: () => void }) {
               <AttributeOptionTagsInput id="attribute-options" tags={tags} onTagsChange={setTags} text={tagText} onTextChange={setTagText} />
             </div>
           )}
+          <div className="space-y-1.5">
+            <Label htmlFor="attribute-section">Nhóm</Label>
+            <AttributeSectionSelect id="attribute-section" value={sectionId} onChange={setSectionId} />
+          </div>
           {canPickGroups && (
             <div className="space-y-1.5">
               <p className="text-sm font-medium">Áp dụng cho phân loại</p>

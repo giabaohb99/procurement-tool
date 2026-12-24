@@ -34,19 +34,6 @@ export function getBomActions(bom: Pick<BomSummary, 'status' | 'is_default'>, ca
   return actions
 }
 
-/**
- * Chọn bản mở sẵn: `?bom=` nếu id đó thuộc danh sách bản của mã đang xem, rồi bản hiệu lực + mặc định,
- * rồi bản số lớn nhất. Danh sách rỗng trả `null`.
- */
-export function pickInitialBomId(boms: readonly BomSummary[], requested: string | null): number | null {
-  if (boms.length === 0) return null
-  const wanted = requested ? Number(requested) : NaN
-  if (Number.isInteger(wanted) && boms.some((b) => b.id === wanted)) return wanted
-  const active = boms.find((b) => b.is_default && b.status === BOM_STATUS_CODE.ACTIVE)
-  if (active) return active.id
-  return boms.reduce((best, b) => (b.version_no > best.version_no ? b : best)).id
-}
-
 export type BomEditActionKey = 'edit' | 'editMeta' | 'revise' | 'delete'
 
 /** Bản còn sửa được đầu phiếu và dòng: nháp, chờ duyệt. Hiệu lực chỉ lập bản thay; hết hiệu lực chỉ xem. */

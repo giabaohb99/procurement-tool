@@ -272,8 +272,17 @@ def _run_tasks(tasks: BackgroundTasks) -> None:
             logging.getLogger("app.assistant").exception("assistant: tác vụ nền sau xác nhận phiếu kho qua AI hỏng")
 
 
-def confirm_stock_confirm(db, user, payload: dict, source: int = 0) -> dict:
-    """Xác nhận phiếu SAU KHI người dùng đồng ý: kiểm lại từ đầu, so dấu xem trước, rồi gọi ĐÚNG route `confirm_stock_doc`."""
+def _confirmed_by(db, doc_id: int, nonce: str):
+    from app.modules.audit.model import AuditLog
+
+    return (db.query(AuditLog.id).filter(AuditLog.entity == ENTITY, AuditLog.entity_id == doc_id, AuditLog.action == "approve",
+                                         AuditLog.message.like(f"%nonce={nonce}%")).first())
+
+
+def confirm_stock_confirm(db, user, payload: dict, source: int = 0, nonce: str = "") -> dict:
+    """Xác nhận phiếu SAU KHI người dùng đồng ý: kiểm lại từ đầu, so dấu xem trước, rồi gọi ĐÚNG route `confirm_stock_doc`.
+
+    `nonce` (rà gộp 24/12 N1): chính mã ký này đã đưa phiếu vào sổ thì trả lại kết quả lần đầu kèm `already_done`, không báo lỗi."""
     from app.core.audit import record as audit_record
     from app.modules.stock import controller as stock_controller
     from app.modules.stock import rules, transit_service
@@ -284,6 +293,10 @@ def confirm_stock_confirm(db, user, payload: dict, source: int = 0) -> dict:
         raise HTTPException(403, NO_PERMISSION)
     doc_id = int(payload.get("id") or 0)
     doc = db.get(StockDoc, doc_id) if doc_id else None
+    if nonce and doc is not None and _confirmed_by(db, doc_id, nonce) is not None:
+        return {"entity": ENTITY, "entity_label": LABEL, "id": doc.id, "code": doc_number(doc), "posted": True,
+                "updated_fields": [f"Đã xác nhận vào sổ {AI_MARK}"], "url": URL.format(id=doc.id), "already_done": True,
+                "message": f"Đề xuất này đã xác nhận {LABEL} {doc_number(doc)} vào sổ trước đó, không ghi thêm."}
     ok, why = _confirmable(db, user, doc)
     if not ok:
         raise HTTPException(403 if why else 404, why or _not_found(doc_id))
@@ -308,7 +321,8 @@ def confirm_stock_confirm(db, user, payload: dict, source: int = 0) -> dict:
     db.expire_all()
     doc = db.get(StockDoc, doc_id)
     audit_record(db, user.id, ENTITY, doc.id, "approve",
-                 f"Xác nhận {LABEL} {doc_number(doc)} {AI_MARK}" + (f": {note}" if note else ""))
+                 f"Xác nhận {LABEL} {doc_number(doc)} {AI_MARK}" + (f": {note}" if note else "")
+                 + (f" nonce={nonce}" if nonce else ""))
     group_ids = list(data.get("group_doc_ids") or [])
     out = {"entity": ENTITY, "entity_label": LABEL, "id": doc.id, "code": doc_number(doc), "posted": True,
            "updated_fields": [f"Đã xác nhận vào sổ {AI_MARK}"], "url": URL.format(id=doc.id),

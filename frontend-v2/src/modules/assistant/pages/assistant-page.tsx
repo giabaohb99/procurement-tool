@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
+import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { ErrorState } from '@/shared/ui/error-state'
 import { PageContainer } from '@/shared/ui/page-container'
@@ -247,7 +248,12 @@ export function AssistantPage() {
                 busy={isSending}
               />
 
-              <ChatComposer disabled={noProvider} busy={isSending} onSend={handleSend} />
+              <ChatComposer
+                disabled={noProvider}
+                busy={isSending}
+                onSend={handleSend}
+                error={sendMessage.error ? extractErrorMessage(sendMessage.error) : null}
+              />
             </>
           )}
         </div>

@@ -9,6 +9,9 @@ export type AttributeOption = {
   product_count?: number
 }
 
+/** Nhóm hiển thị của thuộc tính (duoc-CR-895): mỗi nhóm là một thẻ ô nhập ở trang sản phẩm. Khác phân loại hàng. */
+export type AttributeSection = { id: number; name: string; sort_order: number }
+
 /** Một thuộc tính trong từ điển (duoc-CR-811). `data_type` theo `ATTRIBUTE_DATA_TYPE_CODE`. */
 export type Attribute = {
   id: number
@@ -24,6 +27,10 @@ export type Attribute = {
   sort_order: number
   is_active: boolean
   options: AttributeOption[]
+  /** Lần đổi mới nhất của thuộc tính hoặc lựa chọn của nó. */
+  updated_at?: string
+  /** Nhóm hiển thị; trống là chưa xếp nhóm, bày ở thẻ *Khác*. */
+  section?: AttributeSection | null
   /** Phải nhập khi tạo mã; chỉ có khi hỏi theo một phân loại. */
   is_required?: boolean
 }
@@ -35,9 +42,9 @@ export type AttributeUsage = { attribute_id: number; product_count: number; grou
 
 export type AttributeDetail = Attribute & { product_count: number; groups: AttributeGroupRef[] }
 
-export type AttributeCreateInput = { name: string; data_type: number; unit_id: number | null }
+export type AttributeCreateInput = { name: string; data_type: number; unit_id: number | null; section_id?: number | null }
 
-export type AttributePatch = { name?: string; is_active?: boolean }
+export type AttributePatch = { name?: string; is_active?: boolean; section_id?: number | null }
 
 /** Một ô trong bộ ô của phân loại, theo thứ tự hiện. */
 export type GroupAttribute = {

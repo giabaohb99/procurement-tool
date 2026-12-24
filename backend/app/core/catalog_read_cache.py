@@ -44,6 +44,7 @@ TABLE_GROUPS = {
     "tab_item_group": ("item_group",),
     "tab_product_brand": ("product_brand",),
     "tab_attribute": ("attribute",),
+    "tab_attribute_section": ("attribute",),
     "tab_attribute_option": ("attribute",),
     "tab_item_group_attribute": ("attribute",),
     "tab_supplier": ("supplier",),

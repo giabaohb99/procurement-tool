@@ -223,7 +223,9 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
 - Ô thuộc tính có dấu sao là bắt buộc khi tạo mã mới; người duyệt sản phẩm bật ở trang ***Phân loại hàng***, thẻ *Ô thuộc tính*.
 - Mẫu thuộc tính: ở trang thêm sản phẩm, hoặc trang mã chưa khai thuộc tính nào, chọn ở ô ***Mẫu có sẵn*** là điền sẵn loại mã, phân loại và các ô; lưu mẫu mới bằng ***Lưu thành mẫu***
   (ở trang thêm hoặc trang mã), dùng chung cho mọi người. Thêm, sửa, nhân bản, xóa mẫu: ***Sản xuất › Danh mục › Thuộc tính sản phẩm***,
-  cách xem ***Mẫu có sẵn***; chỉ người tạo mẫu hoặc người duyệt sản phẩm sửa, xóa được.
+  cách xem ***Mẫu có sẵn***; chỉ người tạo mẫu hoặc người duyệt sản phẩm sửa, xóa được. Chọn mẫu rồi muốn đổi thì bấm ***Đổi mẫu*** ở đầu khối.
+- Nhóm thuộc tính (*Đặc điểm*, *Kích thước*...): mỗi nhóm là một thẻ ô nhập ở trang mã. Người duyệt sản phẩm thêm, đổi tên, xóa, sắp thứ tự ở
+  ***Thuộc tính sản phẩm***, cách xem ***Nhóm***; xóa nhóm không mất giá trị đã nhập, thuộc tính chuyển về *Khác*.
 - Quét mã: ở danh sách sản phẩm bấm ***Quét mã***, dùng camera hoặc máy quét cầm tay, nhận cả mã hàng lẫn mã vạch nhà sản xuất (ô *Mã vạch*
   trên trang mã, mỗi mã vạch một mã hàng). In tem QR hoặc mã vạch: mở mã, bấm ***In tem***. Chưa quét được khi nhập kho, xuất kho.
 - Thuộc tính sản phẩm (cổ chai, dung tích, màu...): nhập ở khối *Thuộc tính* của trang mã, các ô hiện theo *Phân loại hàng* đã chọn;
@@ -232,8 +234,11 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
 - Ảnh sản phẩm: khối *Ảnh sản phẩm* trên cùng phần *Thông tin* của trang mã. ***Tải ảnh lên*** (JPG, PNG, WebP; 5 MB mỗi ảnh; 20 ảnh mỗi
   lượt), kéo để sắp xếp, ***Đặt làm đại diện***, thùng rác để gỡ; tự lưu, cần quyền sửa hoặc tạo sản phẩm. Ảnh đứng đầu là ảnh đại diện,
   hiện ở cột *Ảnh* của danh sách. `product_search` trả `image_count` (số ảnh của mã): hỏi *mã nào chưa có ảnh* thì nói số đó, **không**
-  tự gửi ảnh hay đường dẫn ảnh (công cụ không trả). Ảnh khác tab *Tệp đính kèm* (tệp thiết kế, tệp chứng nhận). Bước chi tiết: HDSD bài
+  tự gửi ảnh hay đường dẫn ảnh (công cụ không trả). Ảnh khác thẻ *Tệp đính kèm* (tệp thiết kế, tệp chứng nhận). Bước chi tiết: HDSD bài
   *Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện* (search_docs).
+- Trang mã có sáu tab: *Thông tin*, *Định mức* (bảng các bản, bấm dòng mở trang bản), *Dùng trong sản phẩm*, *Tồn kho*, *Lịch sử mua hàng*,
+  *Lịch sử thay đổi*. *Mã nhà cung cấp*, *Pháp lý*, *Tệp đính kèm* là thẻ gập trong tab *Thông tin*, bấm tên thẻ để mở.
+  Tab *Lịch sử mua hàng* lọc theo ngày đặt, nhà cung cấp, công ty, nguồn; bấm tiêu đề *Đơn giá* để thấy lần mua rẻ hay đắt nhất.
 - Trang mã nối với Kho (từ 22/12/2026): đầu trang có nhãn *Hạn dùng: N ngày* (ai xem được mã đều thấy) và, với người có quyền xem
   tồn kho, nhãn *Tồn dùng được: N* (hoặc *Hết hàng*), *Có lô sắp hết hạn* / *Có lô đã hết hạn*. Số tồn chỉ gồm kho người đó được giao
   xem; chưa được giao kho nào thì không có nhãn tồn. Mã phí, dịch vụ và mã tắt *Hàng tồn kho* không ghi *Hết hàng*. Tab *Tồn kho* có thêm cột *Lô*, *Hạn dùng* khi mã có hàng theo lô, và nút

@@ -13,9 +13,7 @@ import { formatDateTime } from '@/shared/utils/format-date'
 import { ProductExportButton } from '../components/product-export-button'
 import { PRODUCT_LIST_EXTRA_COLUMNS } from './product-list-extra-columns'
 import { ProductListCard } from '../components/product-list-card'
-import { ProductStockTab } from '../components/product-stock-tab'
-import { PurchaseHistoryTable } from '../components/purchase-history-table'
-import { PRODUCT_P4_P6_TABS } from './product-detail-tabs'
+import { PRODUCT_TABS } from './product-detail-tabs'
 import type { Product } from '../types/product'
 import { getProductBizLabel, getProductBizTone } from '../utils/product-biz-status'
 import { isStockTracked } from '../utils/product-stock'
@@ -377,7 +375,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       placeholder: 'Tên pháp lý theo hồ sơ công bố…',
       //  Mã đã gắn tên pháp lý thì máy chủ chép lại chữ theo id (duoc-CR-824): ô chữ này gõ vào cũng bị ghi đè nên ẩn.
       showWhen: (v) => !v.legal_name_id,
-      hint: 'Mã đã gắn tên pháp lý thì đổi ở tab Pháp lý.',
+      hint: 'Mã đã gắn tên pháp lý thì đổi ở phần Pháp lý.',
     },
     //  bao-CR-810 cụm D lô: máy chủ có sẵn `shelf_life_days` (0..36500, null = không tự tính hạn; duoc-CR-809). Ô trống gửi
     //  `null` để xóa giá trị; không có `nullWhenEmpty` thì ô trống thành 0 (vẫn là "không tính" nhưng mất phân biệt chưa nhập).
@@ -423,20 +421,5 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   saveLinked: saveProductAttributes,
   renderDetailActions: (product, { formDirty }) => <><ProductLabelButton productId={product.id} /><ProductCopyButton productId={product.id} formDirty={formDirty} /></>,
   renderFormHeader: (product) => <ProductImages key={product.id} productId={product.id} />,
-  tabs: [
-    {
-      key: 'purchase-history',
-      label: 'Lịch sử mua hàng',
-      render: (product) => <PurchaseHistoryTable productCode={product.code} />,
-    },
-    {
-      //  Tồn kho hiện có, đọc từ API Kho sản xuất (duoc-CR-813, 12/12/2026) — không lưu trên sản phẩm.
-      key: 'stock',
-      label: 'Tồn kho',
-      //  Thiếu quyền xem tồn kho thì KHÔNG hiện tab (anh Được 12/12/2026), không để người ta mở ra rồi ăn câu "chưa được cấp quyền".
-      permission: { entity: 'stock', action: 'read' },
-      render: (product) => <ProductStockTab productId={product.id} productCode={product.code} />,
-    },
-    ...PRODUCT_P4_P6_TABS,
-  ],
+  tabs: PRODUCT_TABS,
 }

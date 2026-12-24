@@ -307,6 +307,50 @@ def test_kho_theo_mot_phan_ten_ma_khong_theo_lo_va_don_gia(env, world):  # noqa:
     assert any("không theo dõi lô" in w for w in rec["warnings"]) and any("không nhập đơn giá" in w for w in rec["warnings"])
 
 
+def test_the_lap_phieu_nhap_bam_hai_lan_chi_ra_mot_phieu(env, world):  # noqa: F811
+    """Rà gộp 24/12 R1 (chặn): đóng rồi mở lại bong bóng chat, nút Lập phiếu nháp sáng lại; bấm lần hai cùng mã ký không lập thêm
+    phiếu mà trả lại phiếu lần đầu kèm `already_done`. Mã ký mới (đề xuất mới) vẫn lập được."""
+    before = _docs(env)
+    out = _draft(env, world["maker"])
+    first = confirm_update(env.db, world["maker"], out["proposal"]["confirm_token"])
+    again = confirm_update(env.db, world["maker"], out["proposal"]["confirm_token"])
+    assert _docs(env) == before + 1 and "already_done" not in first
+    assert (again["already_done"], again["id"], again["code"], again["url"]) == (True, first["id"], first["code"], first["url"])
+    assert again["message"] == f"Đề xuất này đã lập phiếu {first['code']} trước đó, không lập thêm."
+    fresh = _draft(env, world["maker"])
+    confirm_update(env.db, world["maker"], fresh["proposal"]["confirm_token"])
+    assert _docs(env) == before + 2
+
+
+def test_lap_phieu_loi_thi_ma_ky_chua_bi_dot(env, world, monkeypatch):  # noqa: F811
+    """Route lập phiếu lỗi thì dấu *đã dùng* lùi cùng giao dịch: sửa xong bấm lại được."""
+    from app.modules.stock import controller as stock_controller
+
+    out = _draft(env, world["maker"])
+    real = stock_controller.create_stock_doc
+
+    def broken(*a, **k):
+        raise HTTPException(400, "hỏng tạm")
+
+    monkeypatch.setattr(stock_controller, "create_stock_doc", broken)
+    with pytest.raises(HTTPException):
+        confirm_update(env.db, world["maker"], out["proposal"]["confirm_token"])
+    monkeypatch.setattr(stock_controller, "create_stock_doc", real)
+    done = confirm_update(env.db, world["maker"], out["proposal"]["confirm_token"])
+    assert "already_done" not in done and done["code"]
+
+
+def test_kho_con_trung_ten_kho_cha_ghi_mot_lan(env, world):  # noqa: F811
+    """Kiểm dev lượt 3 L3-4: *Kho Lab Dego · Kho Lab Dego* thành *Kho Lab Dego*."""
+    from app.modules.catalog.model import Warehouse
+
+    sub = env.db.get(Warehouse, env.nms["NM1"].id)
+    sub.name = env.db.get(Warehouse, sub.parent_id).name
+    env.db.commit()
+    out = _draft(env, world["maker"])
+    assert f"Kho: {sub.name}" in out["summary_lines"], out["summary_lines"]
+
+
 def test_ban_nhap_bi_sua_sang_kho_ngoai_pham_vi_thi_khong_ghi(env, world):  # noqa: F811
     from app.modules.assistant.tools.stock_draft_tool import confirm_stock_draft
 

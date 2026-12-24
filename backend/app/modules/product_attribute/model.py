@@ -22,6 +22,17 @@ from app.core.base_model import AuditMixin, Base
 from app.core.product_codes import ATTRIBUTE_DATA_TYPE_SET, ATTRIBUTE_SOURCE_TYPE_SET  # noqa: F401  (đăng ký bộ mã)
 
 
+class AttributeSection(Base, AuditMixin):
+    """Nhóm hiển thị của thuộc tính (duoc-CR-895), ví dụ *Kích thước*: mỗi nhóm là một thẻ ở trang sản phẩm. KHÁC phân loại hàng."""
+
+    __tablename__ = "tab_attribute_section"
+    __table_args__ = (UniqueConstraint("name_key", name="uq_tab_attribute_section_name_key"),)
+
+    name: Mapped[str] = mapped_column(String(100))
+    name_key: Mapped[str] = mapped_column(String(100))
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")   # nhóm nhỏ hơn hiện trước
+
+
 class Attribute(Base, AuditMixin):
     """Một thuộc tính trong từ điển."""
 
@@ -30,6 +41,7 @@ class Attribute(Base, AuditMixin):
         UniqueConstraint("code", name="uq_tab_attribute_code"),
         UniqueConstraint("name_key", name="uq_tab_attribute_name_key"),
         Index("ix_tab_attribute_unit", "unit_id"),
+        Index("ix_tab_attribute_section", "section_id"),
     )
 
     code: Mapped[str] = mapped_column(String(50))                      # tự sinh từ tên: co_chai, mau, mau_2
@@ -38,6 +50,9 @@ class Attribute(Base, AuditMixin):
     data_type: Mapped[int] = mapped_column(SmallInteger)               # `AttributeDataType`
     #  Đơn vị gốc để lưu số (chỉ kiểu số); số đếm thuần thì NULL.
     unit_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("tab_unit.id", ondelete="RESTRICT"), nullable=True)
+    #  Nhóm hiển thị; NULL là chưa xếp nhóm, giao diện bày ở thẻ *Khác*.
+    section_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("tab_attribute_section.id", ondelete="SET NULL"), nullable=True)
     is_system: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("1"))

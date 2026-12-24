@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 
 import { useQueryClient } from '@tanstack/react-query'
 
+import { extractErrorMessage } from '@/core/api'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { useHasChanged } from '@/shared/hooks/use-has-changed'
@@ -141,8 +142,8 @@ export function AssistantWidget() {
       setUpdateOffer(pickUpdateOffer(reply))
       void queryClient.invalidateQueries({ queryKey: queryKeys.assistant.conversations() })
       if (reply.conversation_id !== conversationId) setConversationId(reply.conversation_id)
-    } catch {
-      // Lỗi mạng/backend đã tự hiện toast ở tầng API; chỉ cần gỡ tin chờ.
+      //  KHÔNG `catch` (giống trang đầy đủ): lỗi nổi lên `ChatComposer` để trả nguyên câu vào ô,
+      //  câu lỗi hiện cố định trên ô nhập qua `sendMessage.error`.
     } finally {
       setPending(null)
       setPendingFiles([])
@@ -248,7 +249,7 @@ export function AssistantWidget() {
                 </div>
               ) : messages.length === 0 && pending === null ? (
                 <ChatEmptyState
-                  onPick={isSending ? undefined : (question) => void handleSend(question)}
+                  onPick={isSending ? undefined : (question) => void handleSend(question).catch(() => {})}
                 />
               ) : (
                 <MessageThread
@@ -270,7 +271,12 @@ export function AssistantWidget() {
                 busy={isSending}
                 onNavigate={() => setOpen(false)}
               />
-              <ChatComposer disabled={noProvider} busy={isSending} onSend={handleSend} />
+              <ChatComposer
+                disabled={noProvider}
+                busy={isSending}
+                onSend={handleSend}
+                error={sendMessage.error ? extractErrorMessage(sendMessage.error) : null}
+              />
             </>
           )}
         </div>

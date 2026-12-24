@@ -154,7 +154,16 @@ export type CrudFormFieldsSpec = CrudFormField[] | ((values: CrudRecord) => Crud
 export interface CrudTab<T> {
   key: string
   label: string
-  render: (row: T) => ReactNode
+  render: (row: T, ctx: { formDirty: boolean }) => ReactNode
+  /** Số tóm tắt: cạnh tên tab (viết thật ngắn), hoặc bên phải tiêu đề thẻ gập khi có `sectionOf`. */
+  summary?: (row: T) => ReactNode
+  /**
+   * Khóa của tab CHỨA phần này (`'info'` là tab Thông tin): phần không thành tab riêng mà là một thẻ gập trong tab đó (duoc-CR-897, cho
+   * màn có quá nhiều tab). `?tab=<key>` của phần vẫn dùng được: mở đúng tab chứa, bung thẻ và cuộn tới. Không áp ở bố cục `flat`.
+   */
+  sectionOf?: string
+  /** Thẻ gập mở sẵn ở lần đầu; sau đó theo lựa chọn người dùng đã nhớ. Chỉ có nghĩa cùng `sectionOf`. */
+  defaultOpen?: boolean
   /**
    * Quyền cần có để THẤY tab (duoc-CR-813): thiếu thì tab KHÔNG hiện, và link `?tab=<key>` rơi về tab Thông tin.
    * Dùng cho tab lấy dữ liệu của phân hệ KHÁC (vd Tồn kho của Sản phẩm đọc sổ kho) — mở ra chỉ để ăn 403 là vô nghĩa.

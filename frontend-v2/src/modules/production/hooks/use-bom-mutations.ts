@@ -15,6 +15,7 @@ export function useBomMutations() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.production.allBoms, predicate: (q) => q.queryKey[2] !== 'detail' }),
       queryClient.invalidateQueries({ queryKey: queryKeys.production.allProductHistory }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.production.allProductSectionSummary }),
     ])
   const cacheDetail = (detail: BomDetail) => queryClient.setQueryData(queryKeys.production.bom(detail.id), detail)
 

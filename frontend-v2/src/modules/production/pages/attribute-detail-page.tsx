@@ -64,6 +64,10 @@ export function AttributeDetailPage() {
       if (!ok) return
       await update.mutateAsync({ id, patch: { is_active: !attribute.is_active } }).catch(() => undefined)
     })
+  const changeSection = (sectionId: number | null) =>
+    void once(async () => {
+      await update.mutateAsync({ id, patch: { section_id: sectionId } }).catch(() => undefined)
+    })
   const removeAttribute = () =>
     once(async () => {
       try {
@@ -94,7 +98,7 @@ export function AttributeDetailPage() {
         )}
       </div>
       <div className="space-y-4">
-        <AttributeDetailHero attribute={attribute} />
+        <AttributeDetailHero attribute={attribute} onSectionChange={canManage ? changeSection : undefined} />
         <Tabs value={tab} onValueChange={(next) => setParams({ tab: next, option: null })} className="space-y-4 max-md:space-y-2">
           <ScrollableTabsList value={tab}>
             {hasOptions && <TabsTrigger value="options" className={TAB_TRIGGER_UNDERLINE}>Lựa chọn ({attribute.options.length})</TabsTrigger>}
