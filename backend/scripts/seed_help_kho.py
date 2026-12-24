@@ -1117,6 +1117,7 @@ TREE["children"].extend([
 </ul>
 <p>Khi có thẻ, Trợ lý chỉ nói <em>Đây là đề xuất phiếu …, CHƯA có phiếu nào</em> và nhắc bấm nút. Thẻ ghi rõ <em>Phiếu chưa được lập</em>. Bấm <strong>Lập phiếu nháp</strong> thì hệ thống tạo phiếu ở trạng thái <strong>Nháp</strong>, tồn chưa đổi, thẻ hiện <em>Đã lập phiếu kho … ở trạng thái Nháp, tồn chưa đổi</em> và link <strong>Mở phiếu</strong>. Bấm <strong>Bỏ qua</strong> nếu không lập.</p>
 {figure("tro-ly-the-lap-phieu.webp", "Thẻ Lập phiếu nháp của một phiếu nhập khác: tóm tắt, cảnh báo máy bỏ số lô vì mã không theo dõi lô, dòng Ngày phiếu: hôm nay. Phiếu chưa được lập")}
+{figure("tro-ly-the-da-lap.webp", "Sau khi bấm Lập phiếu nháp: thẻ thay bằng dòng Đã lập phiếu kho PX00083 ở trạng thái Nháp, tồn chưa đổi và nút Mở phiếu")}
 <p><strong>Lưu ý:</strong></p>
 <ul>
 <li>Mỗi thẻ chỉ lập được <strong>một</strong> phiếu: bấm lại, kể cả ở tab khác, thì thẻ hiện phiếu đã lập, không lập thêm. Mất mạng lúc bấm thì thẻ báo <em>Mất kết nối tới máy chủ</em>: kiểm tra mạng rồi bấm lại.</li>
