@@ -136,6 +136,8 @@ TOOL_DANH_MUC = {
     "product_bom_explode": "bung lượng vật tư theo định mức — bom.read, chỉ chat riêng / MCP nhóm bật, qua route bung lượng",
     "supplier_item_resolve": "đổi mã nhà cung cấp sang mã của mình — bom.read hoặc supplier.read (như màn cặp mã)",
     "product_legal_status": "tên pháp lý, hồ sơ, giấy tờ của mã — legal_name.read",
+    #  duoc-CR-899 — cùng khóa với màn sản phẩm; `product` khai PUBLIC. Ca thật ở test_cong_cu_thuoc_tinh_cr899.py.
+    "product_attributes": "thuộc tính của mã, tìm mã theo thuộc tính, mẫu — product.read",
     #  bao-CR-810 — Kho: số đi qua route của màn (require(stock, read) + phạm vi stock, tiền che theo stock_value). Ca thật ở
     #  test_cong_cu_ai_kho_doc_cr810.py.
     "stock_serial_lookup": "một số seri + lịch sử vào ra — stock.read qua route Số seri",
@@ -223,7 +225,8 @@ def test_moi_tool_deu_phai_duoc_phan_loai(db, monkeypatch):
     #  105 = + `stock_serial_lookup` / `stock_item_detail` (bao-CR-810 — công cụ AI Kho, chỉ đọc).
     #  106 = + `propose_stock_confirm` (bao-CR-810 — xác nhận phiếu kho Nháp, đề xuất + mã ký).
     #  107 = + `draft_stock_doc` (bao-CR-810 — lập phiếu kho Nháp qua đề xuất, không ghi sổ).
-    assert len(thuc_te) == 107, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
+    #  108 = + `product_attributes` (duoc-CR-899 — thuộc tính sản phẩm, chỉ đọc).
+    assert len(thuc_te) == 108, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
     da_khai = set(TOOL_GHI) | set(TOOL_CHUNG_TU) | set(TOOL_DANH_MUC) | set(TOOL_KHONG_PHAM_VI)
 
     thieu = sorted(thuc_te - da_khai)

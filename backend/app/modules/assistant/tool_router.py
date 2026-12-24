@@ -49,6 +49,10 @@ GROUPS: tuple[tuple[str, frozenset[str], str], ...] = (
      r"\bdinh muc\b|\bcong thuc\b|\bthanh phan\b|\bnguyen lieu\b|\bphu gia\b|\bbung (luong|\d)|lam \d+ (cai|chai|thung|hop|kg|lit)"
      r"|\bma (ben )?(ncc|nha cung cap|ben ho)\b|\bdoi ma\b|ma cua minh|\bma\b.{0,30}(ncc|nha cung cap)|ten phap ly|giay (phep|to phap ly|cong bo)\b"
      r"|\bcong bo\b|giay .{0,20}(sap )?het han|ho so phap ly"),
+    #  duoc-CR-899: thuộc tính sản phẩm. "cổ 43" trơn KHÔNG khớp: gập dấu thì "có 43 người" cũng thành "co 43".
+    ("product_attribute", frozenset({"product_attributes", "product_search"}),
+     r"thuoc tinh|chat lieu|dung tich|\bco (chai|nap)\b|\b(chai|nap)\b.{0,25}\bco \d|mau sac|\bganty\b|\b(hdpe|pet)\b"
+     r"|\b\d+([.,]\d+)? ?(ml|lit)\b|mau (dien san|co san|san pham)"),
     ("make_purchase", frozenset({"draft_purchase_request", "draft_survey_request"}),
      r"(len|tao|lap|soan|lam)( giup| giup anh| giup em)? (phieu|ycmh|ycbg|yeu cau|don)|can mua|dat mua|xin mua"
      r"|de xuat mua|phieu bao gia"),

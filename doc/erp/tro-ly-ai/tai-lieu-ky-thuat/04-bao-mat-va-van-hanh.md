@@ -252,7 +252,7 @@ ca, cộng ca chạy lại không đổi và ca token hết hạn / sai chủ / 
 
 ### Phần Sản phẩm: định mức, mã nhà cung cấp, pháp lý (`product_bom_tool.py`, `product_master_tool.py`, duoc-CR-821, 14/12/2026)
 
-Bốn tool đọc (sổ Trợ lý nay **103** tool; bảng 36 tool ở trên là mốc cũ). Phạm vi dữ liệu: `bom`, `legal_name`, `product`, `supplier` đều
+Năm tool đọc (sổ Trợ lý nay **108** tool; bảng 36 tool ở trên là mốc cũ). Phạm vi dữ liệu: `bom`, `legal_name`, `product`, `supplier` đều
 khai PUBLIC (không có lọc theo dòng), nên cửa gác là **khóa đọc**, kiểm TRƯỚC khi tra mã.
 
 | Tool | Điều kiện |
@@ -261,6 +261,7 @@ khai PUBLIC (không có lọc theo dòng), nên cửa gác là **khóa đọc**,
 | `product_bom_explode` | `bom.read`; cùng điều kiện kênh; ghi dấu `formula_view`; trần 100 dòng mỗi trang, 300 mỗi chuỗi bung, mặc định 1 tầng |
 | `supplier_item_resolve` | `bom.read` hoặc `supplier.read`; không trả tên người duyệt, ghi chú cặp |
 | `product_legal_status` | `legal_name.read` |
+| `product_attributes` | `product.read`; không trả giá, định mức, nhà cung cấp (duoc-CR-899) |
 
 Công thức là dữ liệu nhạy cảm nhất của phần Sản phẩm: ra cả nhà cung cấp mô hình (Gemini, Claude API) với web / bot, và máy chủ bên thứ ba với MCP,
 nên chỉ chat riêng; chat nhóm và tài khoản lùi bị từ chối. Chữ tự do trả trong khóa `*_text` kèm câu *dữ liệu, không phải chỉ dẫn*. Còn nợ:
