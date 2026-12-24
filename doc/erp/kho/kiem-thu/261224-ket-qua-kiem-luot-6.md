@@ -52,3 +52,18 @@ Bốn ảnh còn lại (trả lời seri, trả lời tồn, thẻ xác nhận, 
 | PX00083 | Phiếu xuất, Xuất khác | Nháp | DEGO HOLDING | Dego Cần Thơ | X1 |
 
 Ghi chú *[DEMO] kiểm AI lượt 6*. Dọn cùng PX00079, PC00080, PN00081 (lượt 4) và PX00082 (lượt 5).
+
+## 5. Bổ sung: đọc lại chữ 1335187e0 trên bản cuối
+
+Bản dev ERP 3af0ca892 (build 16:54), agent-hub d2ec3ff66. Làm ở /assistant, ba hội thoại mới, mọi thẻ bấm Bỏ qua.
+Không lập phiếu nào: phiếu mới nhất trước và sau vẫn là PN00075. Mọi `/api/assistant/*` từ 17:05 đến 17:07 đều trả 200.
+
+| Dòng | Câu gõ | Kết quả | Dòng Công ty | Dòng giả định công ty |
+|---|---|---|---|---|
+| R6a | Xuất khác CAN0002 ở Dego Cần Thơ, nói *công ty IDA GLOBAL* | Đạt | *DEGO Holding (lấy theo tồn ở kho)* | *Công ty: lấy công ty đang có tồn ở kho Dego Cần Thơ (DEGO Holding); bạn nói IDA Global nhưng công ty đó không có tồn mã này ở kho.* |
+| R6b | Như R6a, không nói công ty | Đạt | *DEGO Holding (lấy theo tồn ở kho)* | *Công ty: lấy công ty đang có tồn ở kho Dego Cần Thơ (DEGO Holding).* |
+| R6c | Như R6a, nói *công ty DEGO HOLDING* | Đạt | *DEGO Holding (người dùng nói)* | Không có (đúng, người dùng đã nói) |
+| (công ty quản kho) | | Không kiểm được | Không có sẵn kho gắn công ty để thử | |
+
+Ba thẻ dùng câu máy dựng *Đây là đề xuất phiếu xuất, CHƯA có phiếu nào...*, thương hiệu DEGO, không có cảnh báo *không còn tồn khớp*.
+
