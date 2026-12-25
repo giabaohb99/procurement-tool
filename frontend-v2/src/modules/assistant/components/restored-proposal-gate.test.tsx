@@ -159,6 +159,17 @@ describe('thẻ lấy lại sau khi tải trang', () => {
     expect(screen.getByRole('button', { name: 'Mở phân quyền' })).toBeInTheDocument()
   })
 
+  it('used on the account setup card: says the account is already as proposed, no Confirm', async () => {
+    statusMock.mockResolvedValue(
+      status('used', 'Tài khoản đã đúng như đề xuất.', {
+        target_label: 'NV001', roles: ['Nhân viên thu mua'], updated: [], url: account.url, already_done: true,
+      }),
+    )
+    build(offer(account))
+    expect(await screen.findByText('Tài khoản NV001 đã đúng như đề xuất, không ghi thêm.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Xác nhận/ })).not.toBeInTheDocument()
+  })
+
   it('a live card does not ask for its status', async () => {
     build(offer(stockDraft, false))
     expect(await screen.findByRole('button', { name: /Lập phiếu nháp/ })).toBeEnabled()

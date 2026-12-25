@@ -18,6 +18,8 @@ const REBUILDABLE_KINDS = new Set([
   //  Thẻ sửa, xóa phiếu và thẻ duyệt: không có dấu theo mã ký, nhưng máy chủ so dấu trạng thái phiếu, đổi rồi thì trả `changed`.
   'update_proposal',
   'approval_proposal',
+  //  BM-037 (7fc49a227, đọc sau khóa 2a3c49551): máy chủ không ghi đè vai trò người khác vừa đổi; tài khoản đã đúng thì trả `used`.
+  'account_setup_proposal',
   //  duoc-CR-902, 903, 904: cùng khuôn, nhớ kết quả theo mã ký và máy chủ chốt dùng một lần.
   'product_draft_proposal',
   'master_data_proposal',

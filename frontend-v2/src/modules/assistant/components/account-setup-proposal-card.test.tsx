@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assistantApi } from '../api/assistant-api'
 import type { AccountSetupProposal } from '../types/assistant'
+import { clearProposalResults } from '../utils/proposal-results'
 import { AccountSetupProposalCard } from './account-setup-proposal-card'
 
 /**
@@ -51,6 +52,7 @@ function build() {
 
 beforeEach(() => {
   confirmMock.mockReset()
+  clearProposalResults()
 })
 
 describe('AccountSetupProposalCard (BM-037)', () => {
@@ -100,6 +102,20 @@ describe('AccountSetupProposalCard (BM-037)', () => {
     resolve({ target_label: 'NV001', roles: ['Nhân viên thu mua'], updated: ['thêm Nhân viên thu mua'], url: proposal.url })
 
     expect(await screen.findByText(/Bộ tài khoản NV001/)).toBeInTheDocument()
+    expect(confirmMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('a rebuilt card (bubble closed and opened, or restored after reload) remembers it is done', async () => {
+    confirmMock.mockResolvedValue({ target_label: 'NV001', roles: ['Nhân viên thu mua'], updated: ['thêm Nhân viên thu mua'], url: proposal.url })
+    const user = userEvent.setup()
+    build()
+    await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByText(/Bộ tài khoản NV001/)).toBeInTheDocument()
+
+    cleanup()
+    build()
+    expect(screen.getByText(/Bộ tài khoản NV001/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xác nhận' })).not.toBeInTheDocument()
     expect(confirmMock).toHaveBeenCalledTimes(1)
   })
 })

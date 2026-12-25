@@ -17,6 +17,7 @@ describe('proposal results', () => {
     'stock_confirm_proposal',
     'update_proposal',
     'approval_proposal',
+    'account_setup_proposal',
     'product_draft_proposal',
     'master_data_proposal',
     'product_batch_proposal',
