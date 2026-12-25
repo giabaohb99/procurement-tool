@@ -1072,7 +1072,7 @@ TREE["children"].extend([
 </ol>
 {figure("don-vi-o-chon.webp", "Ô Đơn vị chọn của CAN0005: Cái và Bộ (hai đơn vị đã mua) đứng đầu, dưới là danh mục đơn vị")}
 {figure("don-vi-tick-va-ghi.webp", "Đã chọn Cái cho CAN0005, dòng tự được tick; thanh trên ghi Đã chọn 1 mã và nút Ghi đơn vị sáng lên")}
-<p>Ghi xong, máy báo <em>Đã ghi N mã</em> và liệt kê các mã bỏ qua kèm lý do (ví dụ mã vừa được người khác điền). Mã đã ghi rời khỏi danh sách, dòng đếm ở đầu màn giảm theo.</p>
+<p>Ghi xong, máy báo một câu như <em>Đã ghi đơn vị cho 3 mã. 2 lần nhận đang chờ đã sang sổ kho.</em> Còn lần nhận chưa sang sổ được thì câu có thêm <em>1 lần nhận còn chờ:</em> kèm lý do và khung báo chuyển màu vàng: xử lý theo lý do đó rồi lần nhận sẽ sang sổ. Máy cũng liệt kê các mã bỏ qua kèm lý do (ví dụ mã vừa được người khác điền). Mã đã ghi rời khỏi danh sách, dòng đếm ở đầu màn giảm theo.</p>
 <p><strong>Lưu ý:</strong> sau khi ghi, mã nào đã có tồn kho thì không đổi đơn vị được nữa. Mã đang có lần nhận chờ thì máy ghi sổ kho ngay lúc đó, nên hãy chắc đơn vị trước khi bấm. Chưa chắc thì để dòng đó lại, hỏi Kho trước.</p>
 
 <h2>Nhận hàng khi mã chưa có đơn vị</h2>
