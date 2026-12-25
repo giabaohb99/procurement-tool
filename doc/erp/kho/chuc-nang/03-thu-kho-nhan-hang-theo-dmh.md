@@ -519,7 +519,8 @@ Giá: `amount` = `entry_qty` × giá ĐMH quy VND (khớp công nợ), `unit_cos
   - Máy **không** điền khi: đơn vị thuộc nhóm đóng gói (Thùng, Bao, Kiện, Pallet, Lốc và cả Chai, Hộp, Gói, Lon, Túi, Bịch, Cuộn, Xô, Can); mã
     từng mua theo nhiều đơn vị khác nhau; hoặc mã có cặp mã NCC khai quy cách. Câu báo nêu mã, lý do và chỗ bấm: *Kho › Mã chưa có đơn vị*.
   - Thủ kho bấm **Ghi lần nhận** ở ca đó: máy từ chối, không lưu gì; chọn đơn vị xong ghi lại. Thu mua gõ số nhận trên ĐMH: số trên đơn vẫn
-    lưu, phần sổ kho chờ; chọn đơn vị xong bấm **Thử ghi lại sổ kho**.
+    lưu, phần sổ kho chờ; chọn đơn vị xong bấm **Thử ghi lại sổ kho**, không ghi lại lần nhận (số nhận sẽ bị
+    cộng hai lần). Chọn đơn vị không tự chạy lại phần chờ.
   - Bảng ví dụ đủ ca và lý do đổi: plan [gợi ý đơn vị](../plans/261224-goi-y-don-vi-theo-dmh/plan.md) mục 2.3.
 - **Số còn chờ của một lần giao** (`purchase_order.base_service.open_delivery_qtys`, trả ra ở `remaining_qty`): lần giao cùng đơn vị dòng
   thì SL gửi trừ SL nhận. Lần giao gửi theo Kiện, Chuyến thì là phần còn lại của cả dòng, khi lần đó chưa nhận gì hoặc là lần cuối

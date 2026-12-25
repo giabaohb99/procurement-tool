@@ -261,7 +261,8 @@ TREE["children"].extend([
 <tr><td><em>… chưa có ngăn Lỗi …; thêm ở màn Danh mục kho hoặc chọn tình trạng hàng khác</em></td><td>Kho chưa có ngăn Lỗi</td><td>Nhờ quản lý kho thêm ngăn, xem {ref(THIET_LAP, "bài thiết lập")}</td></tr>
 <tr><td><em>Phiếu nháp … nằm lại; sửa chỗ vướng rồi bấm Thử ghi lại sổ kho ở đầu màn</em></td><td>Phiếu nhập chưa xác nhận được (ví dụ thiếu quy cách)</td><td>Sửa chỗ vướng rồi bấm <strong>Thử ghi lại sổ kho</strong>; đừng ghi lại lần nhận</td></tr>
 <tr><td><em>Chưa có quy cách Thùng sang Chai của mã … từ nhà cung cấp này</em> (ở mục <strong>Phần chờ ghi sang bên kia</strong>)</td><td>Thu mua đã ghi số nhận theo Thùng trên đơn, mà kho chưa nhận mã này theo Thùng của nhà cung cấp đó lần nào, nên máy không biết một thùng có bao nhiêu</td><td>Nhờ Thu mua đưa số đã nhận trên đơn về như cũ, rồi thủ kho bấm <strong>Ghi lần nhận</strong> và chọn quy cách. Từ lần sau máy tự đổi</td></tr>
-<tr><td><em>Mã … chưa có đơn vị tồn … máy không tự điền …</em></td><td>Mã chưa có đơn vị Kho đếm, mà máy chưa chắc chọn đơn vị nào: đơn ghi Chai, Hộp, Thùng... (có thể chỉ là cách mua), hoặc các lần mua ghi nhiều đơn vị khác nhau. Bấm Ghi lần nhận mà gặp câu này thì lần nhận <strong>chưa được lưu</strong></td><td>Vào <strong>Kho ▸ Mã chưa có đơn vị</strong> chọn đơn vị (hoặc nhờ người khai mã), xem {ref(DON_VI, "bài điền đơn vị")}, rồi ghi lại lần nhận. Câu này nằm ở mục <strong>Phần chờ ghi sang bên kia</strong> thì số nhận đã có trên đơn: chọn đơn vị xong bấm <strong>Thử ghi lại sổ kho</strong>, đừng ghi thêm lần nhận</td></tr>
+<tr><td><em>Mã … chưa có đơn vị tồn … Lần nhận này chưa được lưu …</em></td><td>Thủ kho bấm Ghi lần nhận cho mã chưa có đơn vị Kho đếm, mà máy chưa chắc chọn đơn vị nào: đơn ghi Chai, Hộp, Thùng... (có thể chỉ là cách mua), hoặc các lần mua ghi nhiều đơn vị khác nhau</td><td>Vào <strong>Kho ▸ Mã chưa có đơn vị</strong> chọn đơn vị tồn cho mã (hoặc nhờ người khai mã), xem {ref(DON_VI, "bài điền đơn vị")}, rồi ghi lại lần nhận</td></tr>
+<tr><td><em>Mã … chưa có đơn vị tồn … Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ …</em></td><td>Thu mua đã gõ số nhận trên đơn. Số trên đơn đã lưu, tồn kho chưa tăng</td><td>Chọn đơn vị ở <strong>Kho ▸ Mã chưa có đơn vị</strong>, rồi bấm <strong>Thử ghi lại sổ kho</strong> ở màn Nhận hàng của đơn (hoặc nhờ thủ kho). <strong>Không ghi lại lần nhận</strong>: đơn đã nhận 10, ghi thêm 10 nữa là thành 20</td></tr>
 <tr><td><em>Đơn đặt theo Thùng: đếm theo Thùng, số vào kho sửa được</em></td><td>Đơn đặt theo đơn vị đóng gói mà đếm theo đơn vị khác</td><td>Đếm theo đúng đơn vị trên đơn; lệch thì sửa ô <strong>Số vào kho</strong></td></tr>
 <tr><td><em>Không quy cách: gõ tổng số vào kho</em></td><td>Chọn <em>Không có quy cách</em> mà chưa gõ tổng</td><td>Gõ tổng vào <strong>Số vào kho</strong></td></tr>
 <tr><td>Ghi sai số đã lưu</td><td></td><td>Bấm <strong>Sửa số nhận</strong>, xem {ref(SUA_NHAN, "bài sửa số nhận")}</td></tr>
@@ -1083,6 +1084,7 @@ TREE["children"].extend([
 <li>Mã nhà cung cấp có khai quy cách, ví dụ 1 Cái = 12 đơn vị tồn.</li>
 </ul>
 <p>Muốn khỏi vướng lúc hàng về thì chọn đơn vị cho các mã sắp nhận trước ở màn này. Đã vướng rồi thì xem bảng lỗi ở {ref(NHAN, "bài nhận hàng")}.</p>
+<p>Nếu Thu mua đã gõ số nhận trên đơn từ trước thì chọn đơn vị xong máy <strong>chưa tự</strong> ghi phần đang chờ vào sổ kho: bấm <strong>Thử ghi lại sổ kho</strong> ở màn Nhận hàng của đơn. Không bấm thì phần đó sang sổ ở lần lưu đơn hoặc lần nhận kế của chính đơn đó.</p>
 
 <h2>Làm bằng Excel</h2>
 <ol>

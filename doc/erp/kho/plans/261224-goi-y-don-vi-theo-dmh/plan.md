@@ -82,16 +82,17 @@ mọi lần mua ghi cùng một đơn vị, đơn vị có trong danh mục, kh�
 | 4 lần ghi *Cái*, 1 lần ghi *Hộp* | Không điền. Lý do: *các lần mua ghi nhiều đơn vị khác nhau (Cái, Hộp).* |
 | Đều ghi *Cái*, nhưng một cặp mã NCC khai 1 Cái = 12 đơn vị tồn | Không điền. Lý do nêu quy cách đó, không nêu mã NCC |
 
-Câu báo đủ: *Mã X chưa có đơn vị tồn và máy không tự điền: <lý do> Vào Kho › Mã chưa có đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận*.
-Người không có quyền `product` write thấy thêm *(bạn chưa có quyền ghi ở màn đó: nhờ người khai mã chọn đơn vị)*. Câu báo không nêu số
-đơn, tên nhà cung cấp.
+Câu báo gồm *Mã X chưa có đơn vị tồn và máy không tự điền: <lý do>* (ca Thùng, Bao... giữ câu của bản 0.5) và phần việc phải làm, tùy đường
+ghi (09f6b18be). Lý do dài quá 180 ký tự thì cắt, để phần việc phải làm không bị mất. Người không có quyền `product` write thấy thêm *Bạn chưa
+có quyền ghi ở màn Mã chưa có đơn vị: nhờ người khai mã chọn đơn vị.* Câu báo không nêu số đơn, tên nhà cung cấp.
 
-Khi máy không điền, kết quả tùy đường ghi:
+| Đường ghi | Kết quả | Câu báo kết bằng |
+|---|---|---|
+| Thủ kho bấm **Ghi lần nhận** | Máy từ chối (400), không lưu gì | *Lần nhận này chưa được lưu: vào Kho › Mã chưa có đơn vị chọn đơn vị tồn cho mã, rồi ghi lại lần nhận.* |
+| Thu mua gõ số đã nhận trên ĐMH | Số trên đơn đã lưu, phần sổ kho nằm chờ | *Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ: ... rồi bấm Thử ghi lại sổ kho ở màn Nhận hàng của đơn (hoặc nhờ thủ kho). Không ghi lại lần nhận, kẻo số nhận bị cộng hai lần.* |
 
-- **Thủ kho bấm Ghi lần nhận:** máy từ chối (400), không lưu gì. Chọn đơn vị cho mã xong thì ghi lại.
-- **Thu mua gõ số đã nhận trên ĐMH:** số trên đơn vẫn lưu, chỉ phần sổ kho nằm chờ kèm câu báo. Chọn đơn vị xong thì bấm **Thử ghi lại
-  sổ kho** ở trang nhận hàng của đơn; không ghi thêm lần nhận, vì số đã có trên đơn. Câu báo ở
-  đường này kết bằng *rồi bấm Thử ghi lại sổ kho* thay cho *rồi ghi lại lần nhận* (c8ee88fce, áp cả câu của Thùng, Bao...).
+Chọn đơn vị ở màn *Mã chưa có đơn vị* **không** tự chạy lại phần chờ. Phần chờ sang sổ khi bấm **Thử ghi lại sổ kho**, hoặc ở lần lưu đơn, lần
+nhận kế của chính đơn đó.
 
 Vì sao đổi: đơn vị tồn ghi sai thì sau khi có phiếu kho không sửa được nữa. Màn gợi ý đã coi *Chai* là chưa chắc, mà lúc nhận hàng máy lại tự
 điền *Chai* thì hai nơi nói ngược nhau. Giá phải trả: mã đóng gói mua lần đầu phải có người chọn đơn vị trước khi vào sổ. Trên prod
