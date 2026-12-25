@@ -327,3 +327,18 @@ Chạy lại `test_nhan_hang_ghi_lan_nhan_cr810.py`: 24 đạt. Kết luận: **
 1. `posted` = số dòng không còn ở trạng thái Chờ, nên dòng bị `sync_po` chuyển sang *Bỏ qua* cũng được đếm là *đã sang sổ kho*.
 2. Phiếu nhập tự sinh lúc này mang người bấm Ghi đơn vị (thường là người khai mã, không phải thủ kho) làm người lập. Đúng với đường đồng bộ
    hiện có, nhưng người đó có thể không có quyền Kho; ghi lại để A1 biết khi soát nhật ký.
+
+## 17. Rà sau khi đẩy: 9961460a3 nút Chọn quy cách trên dòng chờ thiếu quy cách (Agent 5)
+
+Kết luận: **ĐẠT** phần máy chủ. Bài kiểm `test_nhan_hang_ghi_lan_nhan_cr810.py` + `test_nhan_hang_o_loc_va_don_vi_cr810.py`: 34 đạt.
+Chưa kiểm trên dev: chờ giao diện Agent 2 và A1 cho phép ghi trên DEMO-DMH-QCB1.
+
+- `POST /api/goods-receipt/receipt-deltas/{row_id}/pack` gác `require(goods_receipt, write)`, rồi `set_delta_pack` qua cùng cổng
+  `_delivery_for_write` với sửa lần giao (phạm vi kho, đơn khóa 400, ngoài phạm vi 404). `entry_factor` dùng kiểu `Factor` chung.
+- Khóa dòng chờ rồi kiểm: còn chờ, chiều ĐMH → kho, lỗi bắt đầu bằng `PACK_ERROR_PREFIX`; sai thì 400 *Dòng này không còn chờ chọn
+  quy cách...*. Sau đó mới commit và chạy `apply_group_with_factor`.
+- Bấm hai lần cùng lúc: cả hai có thể qua bước kiểm (khóa nhả ở commit), nhưng `_run_group` / `_run_round` khóa lại nhóm dòng và chỉ
+  lập phiếu cho dòng còn chờ, nên lần sau không lập phiếu thứ hai. Đúng như docstring.
+- Nhật ký ĐMH chỉ ghi khi dòng thành DONE, có hệ số và mã.
+- Ghi nhận (không phải lỗi): hệ số người dùng chọn áp cho cả nhóm (lần giao, kho) ở vòng đó. Nhóm thường chỉ có một dòng tăng, nên
+  chấp nhận được.
