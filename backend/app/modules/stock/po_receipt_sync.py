@@ -443,13 +443,14 @@ def container_unit_message(code: str, unit_name: str) -> str:
 
 def unit_by_name(db: Session, name: str) -> Unit | None:
     """Đơn vị danh mục theo tên trên chứng từ, cùng luật bộ đồng bộ Sản phẩm: so bằng `normalize_name_key` (không phân biệt
-    hoa thường kể cả chữ có dấu, gộp khoảng trắng), trùng khóa thì đơn vị có trước (id nhỏ) thắng. Không dựa vào collation."""
-    from app.modules.catalog.name_key import normalize_name_key
+    hoa thường kể cả chữ có dấu, gộp khoảng trắng), trùng khóa thì đơn vị có trước (id nhỏ) thắng. Không dựa vào collation.
+    Dùng chung khóa `unit_suggest.unit_key` (bỏ cả dấu rời U+0301) để màn Gợi ý đơn vị và lúc nhận hàng không lệch nhau."""
+    from .unit_suggest import unit_key
 
-    key = normalize_name_key(name or "")
+    key = unit_key(name)
     if not key:
         return None
-    return next((u for u in db.query(Unit).order_by(Unit.id) if normalize_name_key(u.name or "") == key), None)
+    return next((u for u in db.query(Unit).order_by(Unit.id) if unit_key(u.name) == key), None)
 
 
 def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code: str) -> Unit | None:

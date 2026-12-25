@@ -113,6 +113,28 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## BM037-THE-BO-TAI-KHOAN-2512 | bao-CR-810 Trợ lý: thẻ lập bộ tài khoản không ghi đè vai trò người khác vừa đổi (BM-037)
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI, Bảo mật
+
+Thẻ **Lập bộ tài khoản** của Trợ lý web từng ghi đè vai trò và phạm vi mà quản trị khác đổi trên màn Phân quyền giữa lúc Trợ lý đề xuất và lúc bấm **Xác nhận**, kể cả lần bấm đầu; bấm lại thẻ cũ trong 15 phút cũng ghi đè. Nay mã ký của thẻ mang một dấu trạng thái của tài khoản (vai trò đang có và phạm vi của các vai trò được yêu cầu) tính lúc đề xuất. Lúc bấm, máy khóa dòng tài khoản rồi so lại: khớp thì ghi; lệch nhưng tài khoản đã đúng như đề xuất thì báo **đã đúng như đề xuất, không ghi thêm**; lệch mà còn phải ghi thì báo 409 **Vai trò hoặc phạm vi của tài khoản này đã đổi sau lúc đề xuất. Chưa ghi gì.** và không ghi gì. Thẻ phát ở bản cũ (không có dấu) ra 400, nhờ đề xuất lại. Phép so *còn phải ghi gì* dùng chung cho đường ghi và bước kiểm nên không lệch nhau. Tám bài kiểm mới (thêm / gỡ vai trò, đổi phạm vi vai trò trong và ngoài đề xuất, bấm hai lần, bấm thẻ cũ sau khi người khác đổi, mã ký thiếu dấu, phạm vi khác thứ tự) chạy xanh ở SQLite và MySQL. Phần giao diện (câu lỗi nằm trong thẻ, ẩn nút Xác nhận khi 409) giao Agent 2.
+
+Mã nguồn: `backend/app/modules/assistant/tools/account_setup_tool.py`, `backend/app/modules/assistant/controller.py`, `test/backend/test_assistant_account_setup_tool.py`, `doc/erp/kho/plans/261225-the-bo-tai-khoan-bam-lai/plan.md`, `doc/tai-lieu-ky-thuat/van-hanh/so-ghi-nhan-loi-bao-mat.md`.
+Commit: commit kế.
+
+## SX-TRA-LOI-VONG2-2512 | Sản xuất: ghi lại câu trả lời vòng 2 của phòng Sản xuất (71/71)
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Sản xuất
+
+Phòng Sản xuất trả lời xong 71 câu vòng 2 trên trang hỏi đáp tối 24/12/2026. Tài liệu mới chép nguyên văn từng câu trả lời theo 12 mục, kèm ngày lưu và ô góp ý mục tiêu của từng mục; mở đầu có bảng tổng (5.1, 5.2 chờ họp; 6.5 chưa chốt; bảng người cần gặp còn trống) và tình trạng vòng 1, vòng 3, bộ Chọn hướng. Trang dùng bản 4.2 (71 câu), tài liệu câu hỏi là bản 4.3 (73 câu): chỉ mục 4 lệch, đã ghép theo nội dung, câu 4.5 và 4.6 trang chưa hỏi. Không ghi tên người, không ghi giá, không tên khách; chưa đối chiếu với ERP (A1 cho đối chiếu riêng).
+
+Mã nguồn: `doc/erp/san-xuat/nghien-cuu/29-tra-loi-vong-2-2412.md`, `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md`, `doc/erp/san-xuat/README.md`.
+Commit: commit kế.
+
 ## KHO-PLAN-PROD-07-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.7 và ba bảng trạng thái chức năng theo dev 25/12
 - status: xong
 - date: 2026-12-25
@@ -174,10 +196,10 @@ Rà gộp ngày 24/12 làm cho thẻ Lập phiếu nháp và Xác nhận vào s�
 
 Rủi ro: thẻ đề xuất lập bộ tài khoản (`confirm-account-setup`) có mã ký sống 15 phút và bấm lại được. Trong 15 phút đó, nếu quản trị khác vừa gỡ hay đổi vai trò của tài khoản trên màn Người dùng, bấm lại thẻ cũ sẽ gán lại đúng các vai trò trong đề xuất, xóa mất thay đổi vừa làm mà không ai báo. Hướng sửa: dùng cùng cách thẻ phiếu kho, lấy dấu của mã ký, ghi một dòng nhật ký thao tác trong cùng giao dịch, bấm lại thì trả kết quả lần đầu kèm `already_done`; hoặc so trạng thái vai trò lúc đề xuất với lúc bấm như `propose_document_update` (khác thì 409).
 
-### TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412-2 | Cổng MCP và bot: confirm_draft chưa chặn gọi lại cùng bản nháp
+### TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412-2 | Cổng MCP: confirm_draft chưa chặn gọi lại cùng bản nháp
 - status: dang-lam
 
-Rủi ro: kênh MCP (ChatGPT, Claude) và bot xác nhận bằng `confirm_draft` với chính bản nháp, không có mã ký. Model gọi lại hai lần, do mạng chập chờn hay do tự thử lại, sẽ ra hai phiếu Nháp giống nhau (phiếu kho, đề nghị thanh toán, các loại phiếu nháp khác). Chưa ghi sổ kho hay chuyển tiền vì phiếu mới ở trạng thái Nháp, nhưng người dùng phải tự xóa phiếu thừa. Hướng sửa: lấy dấu băm của (người dùng, kind, bản nháp đã chuẩn hóa), ghi dòng nhật ký `assistant_proposal` như thẻ web; cùng dấu trong một khoảng ngắn (ví dụ 15 phút) thì trả lại phiếu đã lập kèm `already_done`.
+Rủi ro: kênh MCP (ChatGPT, Claude) xác nhận bằng `confirm_draft` với chính bản nháp, không có mã ký. Bot Telegram đã có chốt riêng (ghi dấu đã tạo và lưu trước khi tạo phiếu, đọc lại 25/12) nên không thuộc việc này; thiết kế sửa phần MCP do Agent 6 viết (590a62f9c), chờ rà. Model gọi lại hai lần, do mạng chập chờn hay do tự thử lại, sẽ ra hai phiếu Nháp giống nhau (phiếu kho, đề nghị thanh toán, các loại phiếu nháp khác). Chưa ghi sổ kho hay chuyển tiền vì phiếu mới ở trạng thái Nháp, nhưng người dùng phải tự xóa phiếu thừa. Hướng sửa: lấy dấu băm của (người dùng, kind, bản nháp đã chuẩn hóa), ghi dòng nhật ký `assistant_proposal` như thẻ web; cùng dấu trong một khoảng ngắn (ví dụ 15 phút) thì trả lại phiếu đã lập kèm `already_done`.
 
 ## KHO-AI-KIEM-LUOT3-A3-2412 | bao-CR-810 kho: Trợ lý hiểu đúng kho vật lý, phiếu xuất không hỏi công ty thừa, lỗi model có thử lại
 - status: xong
@@ -27091,3 +27113,16 @@ Kiểm: máy chủ 1123 đạt, 2 xfail; giao diện 1246 đạt; typecheck 0; e
 - Đạt: thay đổi ở khung giao diện dùng chung không thấy ảnh hưởng màn Kho.
 Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: máy chủ 493 đạt; giao diện 2874 đạt; typecheck 0; eslint 0 lỗi.
+
+## bao-CR-822-tai-khoan-demo-kho | Kho: bộ tài khoản demo trên dev (thủ kho, quản lý kho, kế toán kho)
+- status: done
+- date: 25/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** lượt kiểm và buổi demo Kho cần một tài khoản thứ hai khác người lập phiếu (luật người xác nhận phải khác người lập). Trước đó trên dev chưa tài khoản nào giữ vai Kho.
+- Menu Đổi tài khoản nhanh có thêm nhóm Kho: KHO_TK thủ kho, KHO_QL quản lý kho, KHO_KT kế toán kho.
+- KHO_TK được giao ba kho Dego Cần Thơ, Kho Lab Dego, Kho nhà máy Dego Organic; không xem giá, không hủy phiếu.
+- KHO_QL xác nhận phiếu điều chỉnh và hủy phiếu người khác lập, xem giá; KHO_KT xem giá và báo cáo, không xác nhận.
+- Tệp seed chạy lại không sinh thêm bản ghi và tự từ chối trên hệ thật; chỉ dùng cho dev và local.
+Mã nguồn: backend/app/seed_tai_khoan_kho.py, frontend-v2/src/app/layouts/demo-accounts.ts
+Kiểm: máy chủ 18 đạt (tệp mới 8, vai thủ kho 10); giao diện 4 đạt; bản build không khai cờ dev không chứa mã nào của nhóm Kho.

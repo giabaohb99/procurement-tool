@@ -2,11 +2,23 @@
 
 | | |
 |---|---|
-| Bản | 0.3 |
-| Ngày | 14/12/2026 |
+| Bản | 0.4 (cập nhật theo trả lời vòng 2) |
+| Ngày | 25/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | — |
+
+## Cập nhật theo trả lời vòng 2 (bản 0.4, 25/12/2026)
+
+Phòng Sản xuất trả lời xong vòng 2 ngày 24/12/2026 ([nguyên văn](../nghien-cuu/29-tra-loi-vong-2-2412.md), [đối chiếu với ERP](../nghien-cuu/30-doi-chieu-tra-loi-vong-2-voi-erp.md)). Bảng này chỉ ghi các ý **không trái**
+quyết định cũ; các ý trái quyết định cũ nằm ở mục *Chờ chủ dự án quyết* của bản đối chiếu, tài liệu này chưa đổi theo. Chỗ nào mục này nói
+khác thân tài liệu thì **theo mục này**.
+
+| Câu | Phần được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| 5.4 | Mục 3 (cấu trúc giá BTP), mục 4.4 | Hao hụt khi phối **không** cộng vào giá bán thành phẩm; tính vào chi phí của thương hiệu | Bỏ dòng hao hụt phối bật tắt được; chuyển sang lớp C |
+| 5.6 | Mục 4.4, câu hỏi 3 | Phí chở nguyên liệu, BTP từ nơi gia công này sang nơi gia công khác: chi phí của thương hiệu, không cộng trực tiếp vào giá BTP | Câu trả lời chưa nói chặng từ kho công ty tới nơi gia công |
+| 8.3 | Mục 4.2 | Lượng gửi không cộng hao hụt; hao hụt tính riêng vào chi phí | Công thức mục 4.2 đang nhân % hao hụt vào lượng để tính giá: **chưa đổi**, vì câu 8.3 hỏi về lượng gửi, không hỏi về giá thành phẩm. Phải chốt với phòng trước khi lập trình phần Giá |
 
 ## Cập nhật theo trả lời sửa 11–12/12 (bản 0.3, 14/12/2026)
 
@@ -90,7 +102,7 @@ tế); mỗi đơn giữ cả ba và hai cột chênh lệch (duyệt − tạm,
 
 ```
 Giá BTP (ruột, theo lít / kg)
-  = nguyên liệu cấu thành + phí phối + phụ gia + hao hụt NL khi phối (chờ chốt) + vận chuyển (chưa chốt) + chi phí khác
+  = nguyên liệu cấu thành + phí phối + phụ gia + chi phí khác
   nguyên liệu cấu thành trên 1 lít BTP = lượng NL trên 1.000 lít (từ định mức BTP) × giá NL / 1.000
   BTP nhập khẩu thành phẩm ruột (BTPR) = giá BTPNK + phần chi phí nhập khẩu (CPNK) phân bổ về lít / kg (mục 4.6)
 
@@ -101,8 +113,8 @@ Giá TP (theo đơn vị thành phẩm: chai, gói)
   giá TP cuối cùng = tổng trên + VAT
 ```
 
-- **Hao hụt NL khi phối**: quy trình số 8 mục J.2 ghi giá BTP = NL + phí phối + hao hụt NL khi phối + phí khác; vòng 1 ghi hao hụt
-  không vào giá. Đã hỏi ở vòng 2 (câu 5.4); trong lúc chờ, ERP để hao hụt phối là một dòng riêng, bật tắt được.
+- **Hao hụt NL khi phối, phí chở giữa các nơi gia công**: **không vào giá BTP** (vòng 2 câu 5.4, 5.6), ghi vào chi phí của thương hiệu.
+  Quy trình số 8 mục J.2 ghi khác (có cộng hao hụt khi phối) thì theo câu trả lời vòng 2.
 - **Phụ gia ở tầng TP**: mẫu duyệt giá TP có dòng *Chi phí phụ gia* riêng, tức phụ gia có thể thêm khi đóng gói chứ không chỉ
   khi phối BTP. ERP cho phụ gia nằm ở cả hai tầng, mỗi dòng ghi tầng.
 - **Phí phụ kiện**: màng co, tấm lót thùng tính theo thùng rồi chia về chai (định mức 1 / quy cách thùng).
@@ -224,10 +236,10 @@ ba lớp để mỗi khoản chỉ nằm một chỗ:
 
 | Lớp | Khoản | Ghi chú |
 |---|---|---|
-| **A. Giá vốn của đơn** (giá TP SX, giá trị nhập kho thành phẩm) | nguyên liệu, phụ gia, phí phối, VTBB phần DEGO cấp, phí sang chai đóng gói, phí phụ kiện theo thùng, chi phí khác theo đơn (vận chuyển, kiểm nghiệm theo đơn); hao hụt **trong định mức** qua lượng (mục 4.2) | Vận chuyển trong giá BTP chưa chốt; hao hụt NL khi phối chờ câu vòng 2 số 5.4 |
+| **A. Giá vốn của đơn** (giá TP SX, giá trị nhập kho thành phẩm) | nguyên liệu, phụ gia, phí phối, VTBB phần DEGO cấp, phí sang chai đóng gói, phí phụ kiện theo thùng, chi phí khác theo đơn (vận chuyển, kiểm nghiệm theo đơn); hao hụt **trong định mức** qua lượng (mục 4.2, còn phải chốt lại) | Không gồm hao hụt khi phối và phí chở giữa các nơi gia công (lớp C) |
 | **A1. Ngoại lệ hàng nhập khẩu** | VAT nhập khẩu, cước hãng tàu, hải quan, đường bộ, test chất lượng nhập khẩu, dịch vụ hồ sơ, lưu kho ở cảng, chi tiền hư container, phí khác, lãi trả chậm | Khối *Tổng giá vốn* cộng mọi dòng **kể cả VAT** vào giá / kg của lô nhập; xem mục 4.6. Có vào giá trị tồn hay chỉ vào giá báo Kinh doanh là câu vòng 3 |
 | **B. Giá báo Kinh doanh, không vào giá trị tồn** | phí lưu kho tại nơi gia công (tính hằng tháng, Mục lục tệp 2 ghi *tính vào chi phí khi báo giá*); phí phạt dự trù (quy trình số 6 gửi phí phạt cho GV *để tính giá*) | Hai khoản này **không** làm đổi giá trị tồn hay giá nhập kho (tệp 12 mục 2.3), nhưng có thể cộng vào giá vốn Kinh doanh khi báo giá. Cần phòng xác nhận (vòng 3) |
-| **C. Không vào giá, đi công nợ hoặc chi phí** | hao hụt **vượt mức** (trừ công nợ nơi gia công); chiết khấu; phí phạt thực tế theo lệnh sản xuất; phí thuê tên, đăng ký danh mục, hợp quy, kiểm nghiệm định kỳ; hoa hồng; lãi quá hạn ngoài hàng nhập khẩu; chi phí sự cố, hủy đơn (mục 4.8) | Đi phần Công nợ (SX-CN) hoặc khoản mục chi phí |
+| **C. Không vào giá, đi công nợ hoặc chi phí** | hao hụt **vượt mức** (trừ công nợ nơi gia công); chiết khấu; phí phạt thực tế theo lệnh sản xuất; phí thuê tên, đăng ký danh mục, hợp quy, kiểm nghiệm định kỳ; hoa hồng; lãi quá hạn ngoài hàng nhập khẩu; chi phí sự cố, hủy đơn (mục 4.8); **hao hụt nguyên liệu khi phối**; **phí chở nguyên liệu, BTP từ nơi gia công này sang nơi gia công khác** (vòng 2 câu 5.4, 5.6) | Đi phần Công nợ (SX-CN) hoặc khoản mục chi phí; hai khoản cuối ghi cho **thương hiệu** |
 
 **VAT**: vòng 1 trả lời mọi đơn giá đã gồm VAT, nhưng mẫu duyệt giá cộng VAT ở cuối, biểu phí đóng gói tách VAT, và BTPNK ghi
 giá chưa gồm VAT. Quy ước ERP: **mỗi dòng giá lưu giá chưa VAT và % VAT riêng**; giá đã gồm VAT là số tính ra. Giá vốn so sánh
@@ -638,12 +650,14 @@ Các điểm tài liệu và câu trả lời vòng 1 còn lệch nhau (nguồn 
 2. **Trước hay sau VAT**: vòng 1 trả lời mọi đơn giá đã gồm VAT; mẫu duyệt giá TP lại cộng VAT ở cuối; giá bình quân tồn kho
    trên ERP tính theo giá đơn mua. Cần một quy ước.
 3. **Vận chuyển**: sổ nhập VTBB ghi giá đã gồm VAT và vận chuyển; vòng 1 trả lời giá nhập chưa gồm vận chuyển; vận chuyển trong
-   giá BTP chưa chốt.
+   giá BTP chưa chốt. *Vòng 2 (câu 5.6): phí chở giữa hai nơi gia công là chi phí của thương hiệu. Còn lại: chặng từ kho công ty tới nơi gia
+   công, và phí vận chuyển có nằm trong giá nhập kho không ([đối chiếu](../nghien-cuu/30-doi-chieu-tra-loi-vong-2-voi-erp.md) mục Chờ chủ dự án quyết).*
 4. **Một giá vốn hay hai**: vòng 1 chốt một giá vốn chung, GVKD chỉ là cách xem của Kinh doanh; báo cáo gửi Kế toán lại có cả
    giá TP KD và giá TP SX cùng biên KD - SX; quy trình số 3 ghi giữ bảo mật GVSX và GVKD giữa bộ phận. Giá TP KD khác giá TP
    SX ở những khoản nào?
 5. **Hao hụt có vào giá không**: vòng 1 trả lời không; nhưng công thức bảng giá nhân lượng BTP với (1 + % hao hụt) và cộng 2 %
-   vật tư, nên hao hụt đang vào giá qua lượng. Chốt cách hiểu.
+   vật tư, nên hao hụt đang vào giá qua lượng. Chốt cách hiểu. *Vòng 2: hao hụt khi phối không vào giá BTP (câu 5.4), lượng gửi không cộng
+   hao hụt (câu 8.3). Còn phải chốt: công thức giá thành phẩm có thôi cộng 2 % vật tư không.*
 6. **Giá VTBB dùng giá nào**: cao nhất 3 lần mua gần nhất (bảng giá Kinh doanh), giá nhập theo đơn mua (vòng 1), hay
    trung bình hoặc giá cao nhất trong báo cáo VTBB.
 7. **Bốn mức giá** 1, 1.1, 2, 3: mức 2 và 3 nghĩa là gì, ai được dùng mức nào.

@@ -2,7 +2,18 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 1.5 | 14/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm; duoc-CR-816 (P6: quyền, nhật ký, mục 9 và 15.1 điểm 34 đến 41); duoc-CR-818 (bảng phiên xem công thức, 15.1 điểm 43) |
+| 1.6 (cập nhật theo trả lời vòng 2) | 25/12/2026 | NSU209 (A1 Điều phối) | Hiệu lực (chủ dự án cho dựng cơ sở dữ liệu ngày 10/12/2026, sửa dần khi làm) | Cấp số CR khi bắt đầu làm; duoc-CR-816 (P6: quyền, nhật ký, mục 9 và 15.1 điểm 34 đến 41); duoc-CR-818 (bảng phiên xem công thức, 15.1 điểm 43) |
+
+## Cập nhật theo trả lời vòng 2 (bản 1.6, 25/12/2026)
+
+Phòng Sản xuất trả lời xong vòng 2 ngày 24/12/2026 ([nguyên văn](../nghien-cuu/29-tra-loi-vong-2-2412.md), [đối chiếu với ERP](../nghien-cuu/30-doi-chieu-tra-loi-vong-2-voi-erp.md)). Bảng này chỉ ghi các ý **không trái**
+quyết định cũ; các ý trái quyết định cũ nằm ở mục *Chờ chủ dự án quyết* của bản đối chiếu, tài liệu này chưa đổi theo. Chỗ nào mục này nói
+khác thân tài liệu thì **theo mục này**.
+
+| Câu | Phần được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| 8.3, 4.4 | Mục 4 (`loss_pct`), mục 11.6 và 14 (chính sách hao hụt) | Chính sách hao hụt theo nơi gia công chỉ là **ngưỡng so sánh** khi quyết toán và đối chiếu, không cộng vào lượng gửi nơi gia công | Giữ nguyên bảng, cột và hàm bung lượng. `loss_pct` trống là không cộng; dòng nào có ghi thì hàm vẫn nhân, nên phiếu định mức dùng để gửi hàng phải để trống ô này |
+| 1.7, 1.8 | Mã hậu tố | Không tạo mã hậu tố mới; mã cũ giữ để tra | Chưa cần cột mã gốc cho mã mới; chỉ cần nếu muốn nối mã hậu tố cũ về mã gốc |
 
 ## Cập nhật theo trả lời sửa 11–12/12 (bản 1.4, 14/12/2026)
 
@@ -371,7 +382,7 @@ Bản **thuế** để sẵn cột; dữ liệu nạp ở giai đoạn sổ thu�
 | qty_basis | SMALLINT, mặc định 1 | `BomQtyBasis`: 1 cho `base_qty` đơn vị đầu ra · 2 cho **một thùng** · 3 cho **một hộp** |
 | unit_id | BIGINT NULL, khóa ngoài | Đơn vị của `qty`; mặc định là đơn vị tồn của mã thành phần |
 | density | DECIMAL(10,4) NULL | Tỷ trọng **ghi đè cho dòng này**, dùng khi thành phần chưa có định mức riêng (ruột mua ngoài, ruột chưa khai, nguyên liệu lỏng) |
-| loss_pct | DECIMAL(5,2) NULL | Hao hụt cho phép, %. `NULL` là theo chính sách chung (hiện chưa có chính sách nên tính là 0) |
+| loss_pct | DECIMAL(5,2) NULL | Hao hụt cho phép, %. `NULL` là không cộng, tính là 0 (vòng 2 câu 8.3: lượng gửi không cộng hao hụt; chính sách chung chỉ để so sánh) |
 | supplied_by | SMALLINT, mặc định 0 | Bên lo thành phần này (`BomSupplier`). *Bên mình* là công ty và thương hiệu của **đơn** dùng định mức, không ghi trên dòng |
 | same_as_product_id | BIGINT NULL, khóa ngoài | Chỉ dòng ruột chưa có mã: mã hàng có **cùng ruột**. Phải trỏ về mã gốc (mã mà dòng ruột của nó không trỏ tiếp sang mã khác) |
 | note | VARCHAR(255) | |
@@ -1112,7 +1123,7 @@ bảng sản phẩm (tồn chỉ nằm ở sổ kho) và **không đọc thẳng
 | Tình trạng hàng: thường, lỗi, thu hồi, chờ kiểm | Bộ mã `StockCondition` (khai đủ bốn số) | P1 (khai bộ mã) |
 | Lượng vật tư phải xuất cho một lượng thành phẩm | Hàm bung lượng (mục 6.7): vào là bản định mức và lượng, ra là danh sách mã, lượng, đơn vị, bên lo, **kèm số tầng và mã cha của từng dòng**. Kho chỉ giữ và xuất **tầng trực tiếp**; nguyên liệu của ruột tiêu hao khi phối ruột | P4 (xong, duoc-CR-814): `app.modules.bom.explode.explode_bom(db, bom_id, qty, levels=1, order_brand_id=None)`. Kho chỉ gọi hàm |
 | Đổi mã bên nơi gia công sang mã mình khi nạp tệp tồn | Hàm `resolve_supplier_item` (mục 4.7), trả kèm hệ số quy đổi và đơn vị bên họ | P5 (xong, duoc-CR-815): `app.modules.product_supplier_code.resolve.resolve_supplier_items(db, supplier_id, [(mã bên họ, tình trạng), ...])` (một truy vấn) và vỏ `resolve_supplier_item(db, supplier_id, mã, tình trạng=1)`. Kho chỉ gọi hàm; chép `conversion_factor` và mã của mình sang dòng của Kho. Lưu ý: cặp đã duyệt của mã hay nhà cung cấp đã ngưng vẫn được trả khớp; Kho tự báo qua `product_biz_status` (hàm không trả cờ nhà cung cấp ngưng vì Kho tự truyền `supplier_id`) |
-| Hao hụt cho phép khi dòng định mức để trống | Bảng chính sách hao hụt của phần Kho. Tới phần K3 của Kho, hàm bung lượng nhận thêm thương hiệu của đơn để tra bảng đó; trước đó tính là 0 | K3 của Kho |
+| Hao hụt cho phép khi dòng định mức để trống | Không cộng vào lượng gửi (vòng 2 câu 8.3): hàm bung lượng coi ô trống là 0, và **không** tra bảng chính sách hao hụt nữa. Bảng chính sách của phần Kho chỉ là ngưỡng để so khi quyết toán và đối chiếu với nơi gia công | Phần đối chiếu của Kho (để sau) |
 
 Hệ quả: **chỉ P1 chặn Kho**. P1 là một migration thêm cột cho ba bảng đang có, một bảng thương hiệu và các bộ mã; xong P1 thì
 Kho tạo được bảng của mình với khóa ngoài thật. P2 (tính chất), P3 (pháp lý), P6 (quyền, nhật ký) không liên quan tới Kho. P4 và
@@ -1215,7 +1226,7 @@ Bật các phần dưới **không phải đổi cột đã có**; có phần th
 | Hàm lượng theo dòng của định mức ruột | Khi làm công thức phối | Bảng phụ một dòng cho mỗi dòng định mức |
 | Duyệt định mức (người duyệt, ngày duyệt, lý do đổi) | Khi phòng duyệt trên ERP | Thêm cột vào `tab_bom`; trạng thái *chờ duyệt* đã có số |
 | Dữ liệu định mức thuế | Khi làm sổ thuế | Nạp dòng `purpose = 2` |
-| Chính sách hao hụt theo nơi gia công, thương hiệu, nhóm vật tư | Khi tính lượng gửi | Bảng chính sách; `loss_pct` trống là theo chính sách |
+| Chính sách hao hụt theo nơi gia công, thương hiệu, nhóm vật tư | Khi quyết toán vật tư, đối chiếu với nơi gia công (không dùng để tính lượng gửi: vòng 2 câu 8.3) | Bảng chính sách, là ngưỡng so sánh; `loss_pct` trống là không cộng hao hụt |
 | Luồng hóa đơn theo dòng của phiếu định mức | Phần Pháp lý, tiền (hỏi phòng trước) | Cột trên dòng hoặc bảng theo cặp mã và nơi làm |
 | Quy tắc sinh mã theo tiền tố, mã gốc của mã hậu tố | Khi cho khai mã mới trên ERP | Bảng quy tắc; thêm cột mã gốc |
 | Duyệt nhãn theo từng nơi gia công | Khi làm quy trình nhãn | Bảng riêng |

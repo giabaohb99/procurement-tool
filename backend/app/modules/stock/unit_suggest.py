@@ -32,6 +32,7 @@ MAX_EXPORT_ROWS = 10000
 MAX_IMPORT_ROWS = 10000
 MAX_IMPORT_BYTES = 5 * 1024 * 1024
 PURCHASES_SHOWN = 20
+SQL_FILTER_CODES = 300   # tập mã nhỏ hơn (chi tiết một mã, ghi tối đa MAX_APPLY... phần lớn) thì lọc mã ở SQL thay vì quét cả bảng
 TWIN_DAYS = 3   # lệch ngày tối đa giữa dòng lịch sử mua cũ và dòng Misa của cùng một lần mua
 KINDS = ("one", "many", "packaging", "none")
 _PO_SKIPPED = ("cancelled", "rejected", "draft")
@@ -45,6 +46,7 @@ _KIND_ORDER = {"one": 0, "many": 1, "none": 2}
 class Viewer:
     can_po: bool
     can_supplier: bool
+    user: object = None         # để lọc ĐMH theo phạm vi của người xem (rà chéo 25/12 S1); None: không lọc (bài kiểm dựng tay)
 
 
 @dataclass
@@ -56,6 +58,7 @@ class Purchase:
     qty: Decimal
     supplier_code: str
     supplier_name: str | None
+    po_id: int | None = None
 
 
 def unit_key(text: str | None) -> str:
@@ -70,7 +73,23 @@ def unit_key(text: str | None) -> str:
 
 def viewer_of(db: Session, user) -> Viewer:
     return Viewer(can_po=user_has_permission(db, user, "purchase_order", "read"),
-                  can_supplier=user_has_permission(db, user, "supplier", "read"))
+                  can_supplier=user_has_permission(db, user, "supplier", "read"), user=user)
+
+
+def _visible_po_ids(db: Session, viewer: Viewer, po_ids: set[int]) -> set[int]:
+    """ĐMH người xem được đọc trong tập `po_ids` (rà chéo 25/12 S1): có `purchase_order.read` mà bị khoanh phạm vi thì số ĐMH
+    ngoài phạm vi chỉ hiện ngày, như người không có quyền."""
+    if not viewer.can_po or not po_ids:
+        return set()
+    if viewer.user is None:
+        return set(po_ids)
+    from app.core.auth import get_perm_profile
+    from app.core.scoping import apply_scope
+    from app.modules.purchase_order.model import PurchaseOrder
+
+    query = db.query(PurchaseOrder.id).filter(PurchaseOrder.id.in_(po_ids))
+    query = apply_scope(query, PurchaseOrder, "purchase_order", viewer.user, get_perm_profile(db, viewer.user))
+    return {int(pid) for (pid,) in query.all()}
 
 
 def _code_key(code) -> str:
@@ -108,8 +127,18 @@ def _missing_products(db: Session, *, include_inactive: bool, ids: set[int] | No
     return query.order_by(Product.code).all()
 
 
-def _purchases(db: Session, codes: set[str]) -> dict[str, list[Purchase]]:
-    """Các lần mua của tập mã (khóa `_code_key`). Lọc mã bằng Python: tập mã thiếu đơn vị có thể vài nghìn."""
+def _code_filter(column, codes: set[str], raw_codes: set[str] | None):
+    """Điều kiện SQL lọc mã khi tập mã nhỏ (rà chéo 25/12 S2), None khi phải quét cả bảng (tập mã thiếu đơn vị có thể vài nghìn).
+
+    So bằng IN trên cột gốc để dùng được chỉ mục: gửi cả khóa viết hoa lẫn chữ gốc; MySQL so không phân biệt hoa thường và bỏ khoảng
+    trắng cuối. Kết quả vẫn lọc lại bằng `_code_key` ở Python."""
+    if len(codes) > SQL_FILTER_CODES:
+        return None
+    return column.in_(sorted(codes | {c.strip() for c in raw_codes or () if c and c.strip()}))
+
+
+def _purchases(db: Session, codes: set[str], raw_codes: set[str] | None = None) -> dict[str, list[Purchase]]:
+    """Các lần mua của tập mã (khóa `_code_key`). Tập mã nhỏ thì lọc ở SQL, lớn thì quét rồi lọc bằng Python."""
     from app.modules.product_price.model import ProductPriceLedger
     from app.modules.purchase_order.model import POItem, PurchaseOrder
 
@@ -117,21 +146,25 @@ def _purchases(db: Session, codes: set[str]) -> dict[str, list[Purchase]]:
     if not codes:
         return out
     po_rows = (db.query(POItem.product_code, POItem.unit, POItem.qty_order, PurchaseOrder.code, PurchaseOrder.order_date,
-                        PurchaseOrder.supplier_code)
+                        PurchaseOrder.supplier_code, PurchaseOrder.id)
                .join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
                .filter(PurchaseOrder.status.notin_(_PO_SKIPPED),
                        or_(POItem.progress_status.is_(None), POItem.progress_status != "cancelled"),
                        func.trim(POItem.unit) != ""))
-    for code, unit, qty, po_code, day, supplier_code in po_rows:
+    if (cond := _code_filter(POItem.product_code, codes, raw_codes)) is not None:
+        po_rows = po_rows.filter(cond)
+    for code, unit, qty, po_code, day, supplier_code, po_id in po_rows:
         key = _code_key(code)
         if key in codes:
             out[key].append(Purchase("po", po_code or None, _day(day), unit.strip(), Decimal(qty or 0), supplier_code or "",
-                                     None))
+                                     None, int(po_id)))
     ledger_rows = (db.query(ProductPriceLedger.product_code, ProductPriceLedger.unit, ProductPriceLedger.qty,
                             ProductPriceLedger.price_date, ProductPriceLedger.supplier_code, ProductPriceLedger.supplier_name,
                             ProductPriceLedger.source_type)
                    .filter(ProductPriceLedger.source_type.in_(tuple(_LEDGER_SOURCES)),
                            func.trim(ProductPriceLedger.unit) != ""))
+    if (cond := _code_filter(ProductPriceLedger.product_code, codes, raw_codes)) is not None:
+        ledger_rows = ledger_rows.filter(cond)
     for code, unit, qty, day, supplier_code, supplier_name, source_type in ledger_rows:
         key = _code_key(code)
         if key in codes:
@@ -170,7 +203,7 @@ def _drop_legacy_twins(bought: list[Purchase]) -> list[Purchase]:
     return [p for index, p in enumerate(bought) if index not in dropped]
 
 
-def _supplier_warnings(db: Session, product_ids: set[int], by_id: dict[int, Unit]) -> dict[int, list[str]]:
+def _supplier_warnings(db: Session, product_ids: set[int], by_id: dict[int, Unit], show_code: bool = True) -> dict[int, list[str]]:
     """Cặp mã NCC khai quy cách (1 đơn vị bên họ = N đơn vị tồn): bằng chứng đơn vị mua lớn hơn đơn vị tồn."""
     from app.modules.product_supplier_code.model import ProductSupplierCode
 
@@ -185,15 +218,15 @@ def _supplier_warnings(db: Session, product_ids: set[int], by_id: dict[int, Unit
         factor = Decimal(factor or 1)
         if unit is None or factor == 1:
             continue
-        label = f"Mã NCC {item_code}" if item_code else "Một cặp mã NCC"
+        label = f"Mã NCC {item_code}" if item_code and show_code else "Một cặp mã NCC"
         out[product_id].append(f"{label} khai 1 {unit.name} = {factor.normalize():f} đơn vị tồn: {unit.name} có thể là đơn vị mua.")
     return out
 
 
-def _last_text(purchase: Purchase, viewer: Viewer) -> str:
+def _last_text(purchase: Purchase, visible_po: set[int]) -> str:
     day = purchase.day.strftime("%d/%m/%Y") if purchase.day else ""
     if purchase.source == "po":
-        if viewer.can_po and purchase.doc_no:
+        if purchase.po_id in visible_po and purchase.doc_no:
             return f"{purchase.doc_no} ({day})" if day else purchase.doc_no
         return f"ngày {day}" if day else "không rõ ngày"
     label = _SOURCE_LABELS[purchase.source]
@@ -215,8 +248,9 @@ def _options(purchases: list[Purchase], by_key: dict[str, Unit]) -> list[dict]:
 
 def build_rows(db: Session, viewer: Viewer, products: list, *, with_purchases: bool = False) -> list[dict]:
     by_key, by_id = _unit_catalog(db)
-    purchases = _purchases(db, {_code_key(p.code) for p in products})
-    supplier_warnings = _supplier_warnings(db, {p.id for p in products}, by_id)
+    purchases = _purchases(db, {_code_key(p.code) for p in products}, {p.code for p in products})
+    supplier_warnings = _supplier_warnings(db, {p.id for p in products}, by_id, viewer.can_supplier)
+    visible_po = _visible_po_ids(db, viewer, {b.po_id for bought in purchases.values() for b in bought if b.po_id})
     rows = []
     for product in products:
         bought = purchases.get(_code_key(product.code), [])
@@ -230,9 +264,9 @@ def build_rows(db: Session, viewer: Viewer, products: list, *, with_purchases: b
         elif kind == "one":
             g = groups[0]
             ghi = "đều ghi" if g["count"] > 1 else "ghi"
-            reason = f"{g['count']} lần mua {ghi} {g['name']}; gần nhất {_last_text(g['last'], viewer)}"
+            reason = f"{g['count']} lần mua {ghi} {g['name']}; gần nhất {_last_text(g['last'], visible_po)}"
         else:
-            reason = " · ".join(f"{g['name']} ({g['count']} lần, gần nhất {_last_text(g['last'], viewer)})" for g in groups)
+            reason = " · ".join(f"{g['name']} ({g['count']} lần, gần nhất {_last_text(g['last'], visible_po)})" for g in groups)
         top = groups[0]["unit"] if groups else None
         row = {
             "product_id": product.id, "code": product.code, "name": product.name or "",
@@ -247,7 +281,7 @@ def build_rows(db: Session, viewer: Viewer, products: list, *, with_purchases: b
             recent = sorted(bought, key=lambda p: p.day or date.min, reverse=True)[:PURCHASES_SHOWN]
             names = _supplier_names(db, {p.supplier_code for p in recent}) if viewer.can_supplier else {}
             row["purchases"] = [{
-                "source": p.source, "doc_no": p.doc_no if viewer.can_po else None,
+                "source": p.source, "doc_no": p.doc_no if p.po_id in visible_po else None,
                 "date": p.day.isoformat() if p.day else None, "unit": p.unit, "qty": float(p.qty),
                 "supplier_name": (p.supplier_name or names.get(p.supplier_code) or p.supplier_code or None)
                 if viewer.can_supplier else None,
@@ -377,21 +411,27 @@ def parse_import(db: Session, raw: bytes) -> list[dict]:
 
     if len(raw) > MAX_IMPORT_BYTES:
         raise HTTPException(400, "Tệp lớn quá 5 MB")
+    header_at = code_col = unit_col = None
+    body: list[tuple[int, tuple]] = []
     try:
         sheet = load_workbook(BytesIO(raw), read_only=True, data_only=True).active
-        cells = list(sheet.iter_rows(values_only=True))
+        #  Rà chéo 25/12 S3: đọc từng dòng, quá trần thì dừng ngay, không nạp hết tệp vào bộ nhớ rồi mới đếm.
+        for index, row in enumerate(sheet.iter_rows(values_only=True)):
+            if header_at is None:
+                if index >= 20:
+                    break
+                labels = [str(v or "").strip().casefold() for v in row]
+                if "mã" in labels and "đơn vị chọn" in labels:
+                    header_at, code_col, unit_col = index, labels.index("mã"), labels.index("đơn vị chọn")
+                continue
+            if len(row) > code_col and str(row[code_col] or "").strip():
+                body.append((index + 1, row))
+                if len(body) > MAX_IMPORT_ROWS:
+                    break
     except Exception:
         raise HTTPException(400, "Không đọc được tệp: cần tệp Excel .xlsx") from None
-    header_at = code_col = unit_col = None
-    for index, row in enumerate(cells[:20]):
-        labels = [str(v or "").strip().casefold() for v in row]
-        if "mã" in labels and "đơn vị chọn" in labels:
-            header_at, code_col, unit_col = index, labels.index("mã"), labels.index("đơn vị chọn")
-            break
     if header_at is None:
         raise HTTPException(400, "Không thấy dòng tiêu đề có cột Mã và cột Đơn vị chọn")
-    body = [(header_at + 2 + offset, row) for offset, row in enumerate(cells[header_at + 1:])]
-    body = [(no, row) for no, row in body if len(row) > code_col and str(row[code_col] or "").strip()]
     if len(body) > MAX_IMPORT_ROWS:
         raise HTTPException(400, f"Tệp có quá {MAX_IMPORT_ROWS} dòng, tách tệp")
     by_key, _ = _unit_catalog(db)

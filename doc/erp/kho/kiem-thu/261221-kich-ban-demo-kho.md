@@ -6,6 +6,8 @@
 | 0.2 | 21/12/2026 | NSU209 (Agent 4, A1 giao) | Thêm bước 3b *Nhận hàng nhiều lô*, chưa chạy thử | bao-CR-810 |
 | 0.3 | 23/12/2026 | NSU209 (Agent 4, A1 giao) | Thêm bước 3c *Nhập theo quy cách*, 3d *Xuất theo lô*, 7b *Thành phẩm có seri*; mục 8 *Thứ tự bấm*; đã chạy thử các bước mới trên deverp | bao-CR-810 |
 | 0.4 | 24/12/2026 | NSU209 (Agent 4, A1 giao) | Màn Kho › Số seri bỏ khỏi menu (chủ dự án chốt 24/12): bước 7b và mục 8 tra seri bằng ô tìm Tồn kho, xem khối *Số seri của mã này* và hộp lịch sử ở Chi tiết một mã; đã đi thử trên deverp với DEMO-IT004, DEMO-IT001 | bao-CR-810 |
+| 0.5 | 25/12/2026 | NSU209 (Agent 6, A1 giao) | Thêm bước 12 *Mã chưa có đơn vị*, bước 13 *Trợ lý Kho*; dùng hai tài khoản demo Kho; chia bản đủ và bản gọn; bỏ các lời dặn cho lỗi đã sửa (mục 7.5). Bước 12, 13 và phần sửa **chưa chạy thử** | bao-CR-810 |
+| 0.6 | 25/12/2026 | NSU209 (Agent 6, A1 giao) | Ghi tên ba tài khoản demo Kho và chia lại ai bấm bước nào theo đúng quyền: người xác nhận kiểm kê, hủy phiếu là **Quản lý kho**; xem giá chuyển từ bước 3c, 4 sang bước 10; bước 12 dùng mã DEMO-B5-01. **Chưa chạy thử** | bao-CR-810 |
 
 ## Mục lục
 
@@ -20,7 +22,7 @@
 
 ## 1. Mục đích
 
-Buổi demo 30 đến 40 phút cho thủ kho, thu mua, kế toán xem phần Kho trên dev, theo **một câu chuyện liền mạch**: hàng từ đơn
+Buổi demo khoảng 45 phút (bản gọn) hoặc hơn một giờ (bản đủ) cho thủ kho, thu mua, kế toán xem phần Kho trên dev, theo **một câu chuyện liền mạch**: hàng từ đơn
 mua về kho, chuyển kho, xuất cho sản xuất, kiểm kê, xem tồn, xem báo cáo, hủy một phiếu sai. Mục tiêu của buổi là người dùng
 thấy chức năng và chốt chức năng trước, chưa cần dữ liệu thật (chủ dự án chốt 21/12: demo trước, dữ liệu sau).
 
@@ -30,12 +32,25 @@ Người dẫn demo đọc cột *Câu nói gợi ý* để giữ mạch chuyệ
 
 | Việc | Ai | Ghi chú |
 |---|---|---|
-| Mở deverp, đăng nhập sẵn **hai tài khoản** ở hai cửa sổ: một tài khoản thủ kho (lập phiếu), một tài khoản kế toán hoặc quản lý kho (xác nhận phiếu điều chỉnh) | Người dẫn | Phiếu điều chỉnh, phiếu xuất hủy phải do **người khác người lập** xác nhận (luật 21). Một tài khoản thì bước 8 dừng ở nháp |
-| Bề rộng màn chiếu 1440 trở lên | Người dẫn | Ở 1024, thanh nút đầu phiếu điều chỉnh tràn, nút *Xác nhận* bị đẩy ra ngoài (xem mục 7, N6) |
+| Đăng nhập deverp bằng **KHO_TK**, đổi tài khoản bằng menu *Đổi tài khoản nhanh* theo bảng *Tài khoản* ngay dưới | Người dẫn | Phiếu điều chỉnh, phiếu xuất hủy và việc hủy phiếu phải do **người khác người lập** bấm (luật 21). Thử đổi đủ một vòng trước buổi demo. Điều phối báo khi ba tài khoản dùng được; chưa có thì bước 8 dừng ở nháp, bước 11 dừng trước lúc hủy |
+| Tải lại trang rồi đọc mã bản ở chân trang, so với mã Điều phối báo | Người dẫn | Trang mở sẵn từ hôm trước còn chạy bản cũ |
+| Bề rộng màn chiếu 1440 trở lên | Người dẫn | Bảng rộng, ở 1024 người xem phải nhìn bảng cuộn ngang |
 | Dùng ĐMH **DEMO-DMH-TM02** cho buổi demo (chưa nhận lần nào) | Người dẫn | DEMO-DMH-TM01 đã dùng để chạy thử. Bước 3b, 3d dùng **DEMO-DMH-NM01**; bước 3c dùng **DEMO-DMH-QC01**. Còn dư NM02 nếu cần làm lại. Đơn nào đã dùng để thử: mục 6 |
-| Bước 3b gõ số lô **mới** (DEMO-L11, DEMO-L12), ngày sản xuất **trước** hạn dùng | Thủ kho | Gõ trùng lô đã có (vd DEMO-L01, DEMO-L02 của PN00039) mà khác ngày thì máy giữ ngày cũ, không báo. Biên bản `261221-ra-ma-lo-cum-a-b.md` mục 7, G1. Hạn dùng chọn trong năm 2027: ô ngày chỉ lùi, tiến từng tháng, chọn năm 2028 phải bấm 24 lần (mục 7, N20) |
+| Bước 3b gõ số lô **mới** (DEMO-L11, DEMO-L12), ngày sản xuất **trước** hạn dùng | Thủ kho | Gõ trùng lô đã có (vd DEMO-L01, DEMO-L02 của PN00039) mà khác ngày thì máy giữ ngày cũ, không báo. Biên bản `261221-ra-ma-lo-cum-a-b.md` mục 7, G1. Ô ngày có hộp chọn tháng và năm, không phải bấm từng tháng |
 | Bước 7b dán dải seri **DEMO-IC001 đến DEMO-IC010** | Thủ kho Lab | Dải DEMO-IT001 đến DEMO-IT010 đã dùng để chạy thử |
-| Đơn TM02, NM01: **chọn tay** Kho nhận *Dego Cần Thơ* | Thủ kho | Hai đơn này ghi *Kho nhà máy Dego Organic*. Từ 22/12 đây là một kho vật lý riêng trên dev (mã DEGOORGANIC) nên máy điền sẵn kho này; câu chuyện demo nhận về Dego Cần Thơ nên phải đổi tay (mục 7, N1). Đơn mới QC00, QC01, NM03 đã trỏ Dego Cần Thơ, hộp tự điền đúng |
+| Đơn TM02, NM01: **chọn tay** Kho nhận *Dego Cần Thơ* | Thủ kho | Hai đơn này ghi *Kho nhà máy Dego Organic*. Từ 22/12 đây là một kho vật lý riêng trên dev (mã DEGOORGANIC) nên máy điền sẵn kho này; câu chuyện demo nhận về Dego Cần Thơ nên phải đổi tay ở lần nhận đầu (mục 7, N1); lần sau trong cùng đơn máy nhớ kho vừa chọn. Đơn mới QC00, QC01, NM03 đã trỏ Dego Cần Thơ, hộp tự điền đúng |
+
+**Tài khoản**
+
+| Tài khoản | Vai | Làm được | Không làm được | Dùng ở bước |
+|---|---|---|---|---|
+| **KHO_TK** | Thủ kho, được giao ba kho Dego Cần Thơ, Kho Lab Dego, Kho nhà máy Dego Organic | Nhận hàng theo ĐMH, lập và xác nhận phiếu, in phiếu, hỏi Trợ lý | Xem giá, hủy phiếu, xuất tệp | 1 đến 8, 11 (lập), 13 (soạn phiếu) |
+| **KHO_QL** | Quản lý kho (vai Quản lý sản xuất) | Xác nhận phiếu điều chỉnh, kiểm kê; hủy phiếu người khác lập; xem giá, báo cáo; duyệt chặng 1 trên web và qua Trợ lý | | 8 (xác nhận), 9, 11 (hủy), 13 (hỏi) |
+| **KHO_KT** | Kế toán kho | Xem giá, xem báo cáo, xuất tệp | Xác nhận phiếu, hủy phiếu | 10 |
+| Tài khoản của người dẫn, có quyền **sửa Sản phẩm** | | Ghi đơn vị cho mã | | 12 |
+
+Thứ tự đổi: KHO_TK (bước 1 đến 8) → KHO_QL (xác nhận ở 8, bước 9) → KHO_KT (10) → KHO_TK (lập ở 11) → KHO_QL (hủy ở 11, hỏi ở 13) → KHO_TK
+(soạn phiếu ở 13). Bản đủ thêm bước 12 bằng tài khoản người dẫn, đặt **sau cùng** để đỡ một lần đổi. Mỗi lần đổi xong nhìn tên ở góc phải trên rồi mới bấm tiếp.
 
 ## 3. Câu chuyện
 
@@ -43,16 +58,24 @@ Công ty đặt thùng carton của nhà cung cấp (ĐMH DEMO-DMH-TM02, hai mã
 mã có một phần bị móp, thủ kho để vào ngăn **Lỗi**. Cùng ngày xe nắp về **hai lô** (ĐMH DEMO-DMH-NM01); chai đặt theo **Thùng**
 được đếm theo thùng, mở ra thiếu vài chai (ĐMH DEMO-DMH-QC01). Nắp được **xuất cho sản xuất theo lô hạn gần trước**. Một phần thùng được **chuyển sang Kho Lab Dego** để đóng gói thử; xe đi
 đường bị mất vài thùng, vài thùng móp. Kho Lab **xuất thùng cho sản xuất** theo lệnh. Cuối ngày Kho Lab **kiểm kê**, thấy
-thiếu 2 thùng, kế toán xác nhận điều chỉnh. Thành phẩm ICARE làm xong được **nhập kho kèm số seri**, xuất 3 chai, tra lại một seri
+thiếu 2 thùng, quản lý kho xác nhận điều chỉnh. Thành phẩm ICARE làm xong được **nhập kho kèm số seri**, xuất 3 chai, tra lại một seri
 xem nó đi đâu. Quản lý xem **tồn kho tổng**, **chi tiết một mã**, **báo cáo xuất nhập tồn**, xuất
-Excel. Cuối cùng một phiếu xuất lập nhầm số được **hủy** và lập lại.
+Excel. Cuối cùng một phiếu xuất lập nhầm số được **hủy** và lập lại. Sau câu chuyện là hai
+phần thêm: **điền đơn vị** cho mã còn thiếu, và **hỏi Trợ lý** thay cho tự tìm.
 
-Vai: **Thu mua** (Ms Ngân hoặc Ms Mi), **Thủ kho Cần Thơ**, **Thủ kho Lab**, **Kế toán kho**, **Quản lý**. Một người dẫn có thể
-đóng nhiều vai; đổi vai thì nói rõ *giờ em là thủ kho Lab*.
+Vai: **Thu mua** (Ms Ngân hoặc Ms Mi), **Thủ kho Cần Thơ**, **Thủ kho Lab**, **Quản lý kho**, **Kế toán kho**. Một người dẫn có thể
+đóng nhiều vai; đổi vai thì nói rõ *giờ em là thủ kho Lab*. Thu mua ở bước 1 và hai thủ kho đều bấm bằng KHO_TK.
 
 ## 4. Kịch bản từng bước
 
-Thời lượng ghi bên cạnh tên bước; cộng lại khoảng 50 phút, chừa 5 phút hỏi đáp giữa chừng. Thiếu giờ thì bỏ bước 3d và 7b trước.
+Thời lượng ghi bên cạnh tên bước. Chọn một trong hai bản, chừa thêm 5 phút hỏi đáp:
+
+| Bản | Bước | Cộng lại |
+|---|---|---|
+| **Đủ** | 1, 2, 3, 3b, 3c, 3d, 4, 5, 6, 7, 7b, 8, 9, 10, 11, 13, 12 | 62 phút |
+| **Gọn** | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13 | 44 phút |
+
+Bỏ thêm khi thiếu giờ: 12, rồi 7b, rồi 3c, rồi 3b cùng 3d (3d cần nắp nhận ở 3b). Các bước khác cần nhau theo đúng thứ tự.
 
 ### Bước 1. Thu mua: đơn mua đã duyệt chờ hàng về (3 phút)
 
@@ -85,7 +108,7 @@ DEMO-L12, 1.000 cái thùng mất nhãn không rõ lô.
 |---|---|---|---|---|
 | Thủ kho CT | Nhận hàng theo ĐMH | Gõ *NM01*, mở **DEMO-DMH-NM01**; khối **NAP0029**, bấm **Ghi lần nhận** | Hộp *Ghi lần nhận* như bước 2, thêm nút **Thêm lô** kèm chữ *Không bắt buộc* | *Hàng không cần theo lô thì bỏ qua nút này, hộp y như cũ.* |
 | Thủ kho CT | Hộp Ghi lần nhận | Kho nhận **Dego Cần Thơ**; Số lượng **12.000**; bấm **Thêm lô** | Bảng lô hiện một dòng, ô Số lượng điền sẵn 12.000 | |
-| Thủ kho CT | Bảng lô | Dòng 1: Số lô **DEMO-L11**, Ngày sản xuất **01/12/2026**, Hạn dùng **01/06/2027** (lịch bấm tới 6 lần), Số lượng **7.000**. Bấm **Thêm lô**; dòng 2: **DEMO-L12**, **10/12/2026**, **10/09/2027** (bấm tới 9 lần), Số lượng **4.000** | Dòng 2 điền sẵn 5.000 (phần chưa gán), sửa thành 4.000; dưới bảng *Còn 1.000 Cái chưa gán lô; máy ghi phần này thành hàng không lô* | *Mỗi lô một dòng, có ngày sản xuất, hạn dùng. Phần không rõ lô máy vẫn nhận, ghi là không lô.* Mã có khai số ngày hạn dùng thì chọn ngày sản xuất là máy tự điền hạn dùng |
+| Thủ kho CT | Bảng lô | Dòng 1: Số lô **DEMO-L11**, Ngày sản xuất **01/12/2026**, Hạn dùng **01/06/2027** (chọn tháng, năm ở đầu lịch), Số lượng **7.000**. Bấm **Thêm lô**; dòng 2: **DEMO-L12**, **10/12/2026**, **10/09/2027**, Số lượng **4.000** | Dòng 2 điền sẵn 5.000 (phần chưa gán), sửa thành 4.000; dưới bảng *Còn 1.000 Cái chưa gán lô; máy ghi phần này thành hàng không lô* | *Mỗi lô một dòng, có ngày sản xuất, hạn dùng. Phần không rõ lô máy vẫn nhận, ghi là không lô.* Mã có khai số ngày hạn dùng thì chọn ngày sản xuất là máy tự điền hạn dùng |
 | Thủ kho CT | Hộp Ghi lần nhận | Nút **Đạt**; **Xác nhận** | Thông báo *Đã ghi lần nhận, phiếu PN...*; khối mã *Đã nhận 12.000, Còn lại 8.000*. Mở dòng lần giao: dưới số phiếu ghi *Lô DEMO-L11 · NSX 01/12/2026 · HSD 01/06/2027 7.000 Cái*, *Lô DEMO-L12 … 4.000*, *Không lô 1.000* | *Một xe là một lần nhận, một phiếu nhập; trong phiếu mỗi lô một dòng.* |
 | Thủ kho CT | (cùng lần nhận) | Đếm lại thấy lô DEMO-L12 chỉ có 3.500: bấm **Sửa số nhận** | Hộp *Sửa số nhận PN...*: ba ô số, mỗi lô một ô (*Lô DEMO-L11 đang ghi 7.000*, *Lô DEMO-L12 đang ghi 4.000*, *Không lô đang ghi 1.000*) | *Lần nhận nhiều lô thì sửa đúng lô sai, lô khác để nguyên.* |
 | Thủ kho CT | Hộp Sửa số nhận | Ô DEMO-L12 gõ **3.500**; Lý do *Đếm lại thiếu 500*; **Sửa số nhận** | Phiếu cũ hủy, phiếu nhập mới PN...; khối mã *Đã nhận 11.500, Còn lại 8.500*; lần nhận mới vẫn ghi đúng hai lô, DEMO-L12 3.500 | *Sửa số là máy hủy phiếu cũ, ghi phiếu mới, đơn mua tự cập nhật; lô vẫn giữ nguyên.* |
@@ -101,8 +124,8 @@ DEMO-L12, 1.000 cái thùng mất nhãn không rõ lô.
 | Thủ kho CT | Nhận hàng theo ĐMH | Gõ *QC01*, mở **DEMO-DMH-QC01**; khối **CPT0234**, **Ghi lần nhận** | Hộp tự mở phần **Nhập theo quy cách**, ô *Đơn vị đóng gói* khóa **Thùng**; Kho nhận tự điền *Dego Cần Thơ* | *Đơn đặt theo thùng thì kho đếm theo thùng, máy tự đổi ra số chai để vào sổ.* |
 | Thủ kho CT | Hộp Ghi lần nhận | Ô *Quy cách* gõ **200**, chọn **Dùng 1 Thùng = 200 Cái**; *Số kiện hàng* **10** | *Số vào kho (Cái)* tự ra **2.000**; dòng dưới *Đơn đặt theo Thùng: đếm theo Thùng, đơn ghi đã nhận 10 Thùng* | *Gõ số thùng và số chai một thùng, máy nhân ra.* |
 | Thủ kho CT | (cùng hộp) | Sửa *Số vào kho* thành **1.995**; nút **Thiếu**; **Xác nhận** | Ngay khi sửa: câu màu cam *Thiếu 5 Cái so với 10 Thùng × 200 = 2.000*, nút **Tính lại**. Sau khi xác nhận: khối mã *Đã nhận 10, Còn lại 10* (Thùng); lần giao ghi *Kho thực nhập 1.995 Cái, thiếu 5* | *Đơn mua vẫn ghi đủ 10 thùng để đối chiếu nhà cung cấp; kho ghi đúng số chai đếm được. Chênh lệch máy tự ghi lại.* |
-| Kế toán | Bấm số phiếu PN vừa sinh | Màn chi tiết phiếu | Dòng CPT0234: *Số thực 1.995*, dưới là *Thiếu 5 Cái so với 10 Thùng × 200*; *Số thùng 10*, *Quy cách thùng 200*; *Đơn giá 2.005,0125*, dưới là *lúc nhập 2.000* | *Tiền 10 thùng chia cho 1.995 chai thực nhận nên đơn giá một chai nhích lên.* Hỏi **Q11** |
-| Kế toán | Phiếu PN | **In phiếu** | Bản in *Phiếu đề nghị nhập kho*: SL thực nhập 1.995, cột Ghi chú *Thiếu 5 Cái so với 10 Thùng × 200* | *Giấy ký với nhà cung cấp có sẵn câu thiếu.* Chỉ xem, bấm **Đóng**, không cần in |
+| Thủ kho CT | Bấm số phiếu PN vừa sinh | Màn chi tiết phiếu | Dòng CPT0234: *Số thực 1.995*, dưới là *Thiếu 5 Cái so với 10 Thùng × 200*; *Số thùng 10*, *Quy cách thùng 200*. Không có cột giá | *Thủ kho chỉ lo số lượng; giá để kế toán xem* (bước 10). Ghi lại số phiếu PN này |
+| Thủ kho CT | Phiếu PN | **In phiếu** | Bản in *Phiếu đề nghị nhập kho*: SL thực nhập 1.995, cột Ghi chú *Thiếu 5 Cái so với 10 Thùng × 200* | *Giấy ký với nhà cung cấp có sẵn câu thiếu.* Chỉ xem, bấm **Đóng**, không cần in |
 | Thủ kho CT | Nhận hàng DEMO-DMH-QC01 | Khối **CHT0117**, **Ghi lần nhận**; bấm **Nhập theo quy cách (Thùng, Hộp, Kiện...)** | Danh sách *Quy cách* đã có sẵn **1 Thùng = 200 Cái** vừa dùng | *Quy cách gõ một lần, lần sau máy nhớ.* |
 | Thủ kho CT | Hộp Ghi lần nhận | Chọn quy cách **100** (gõ 100, *Dùng 1 Thùng = 100 Cái*); *Số kiện hàng* **10**; **Đạt**; **Xác nhận** | *Số vào kho* 1.000; khối mã *Đã nhận 1.000, Còn lại 1.000* (Cái) | *Đơn đặt theo cái vẫn đếm theo thùng được.* |
 
@@ -121,8 +144,8 @@ Sau bước 3b, Dego Cần Thơ có NAP0029 lô DEMO-L11 7.000 (hạn 01/06/2027
 
 | Ai bấm | Màn | Bấm gì | Người xem thấy gì | Câu nói gợi ý |
 |---|---|---|---|---|
-| Thủ kho CT | Kho › Phiếu kho | Mở menu | Ba phiếu nhập **PN...** mới nhất, loại *Nhập mua*, kho *Dego Cần Thơ* hoặc *Dego Cần Thơ › Lỗi*, cột *Chứng từ gốc* là số ĐMH, *Đã xác nhận* | *Ghi lần nhận là kho đã vào sổ; không phải lập phiếu nhập lần nữa.* |
-| Kế toán | (cùng màn) | Bấm một phiếu PN | Màn chi tiết phiếu: dòng hàng, đơn giá theo ĐMH, kiểm duyệt *Đang ở chặng 1/2* | *Kế toán thấy giá theo đơn mua, đối chiếu được với hóa đơn.* |
+| Thủ kho CT | Kho › Phiếu kho | Mở menu | Các phiếu nhập **PN...** mới nhất (bản gọn: ba phiếu), loại *Nhập mua*, kho *Dego Cần Thơ* hoặc *Dego Cần Thơ › Lỗi*, cột *Chứng từ gốc* là số ĐMH, *Đã xác nhận* | *Ghi lần nhận là kho đã vào sổ; không phải lập phiếu nhập lần nữa.* |
+| Thủ kho CT | (cùng màn) | Bấm một phiếu PN | Màn chi tiết phiếu: dòng hàng, số lượng, kiểm duyệt *Đang ở chặng 1/2*; không có đơn giá | *Hàng đã vào sổ; phần duyệt chạy sau, không giữ hàng lại.* Ghi lại số phiếu để mở ở bước 10 |
 
 ### Bước 5. Thủ kho Cần Thơ: chuyển sang Kho Lab, bước gửi (4 phút)
 
@@ -141,7 +164,7 @@ Sau bước 3b, Dego Cần Thơ có NAP0029 lô DEMO-L11 7.000 (hạn 01/06/2027
 | Thủ kho Lab | Phiếu kho | Nút **Đang vận chuyển (n)** | Lọc ra các phiếu đang đi | *Thủ kho kho đến biết có hàng đang tới.* |
 | Thủ kho Lab | Phiếu chuyển vừa gửi | **Nhận hàng** | Hộp *Nhận hàng tại Kho Lab Dego*: Đã gửi, Đã nhận, Còn phải nhận, ô **Nhận dùng được**, **Nhận lỗi**, cột **Còn thiếu**, nút **Vẫn còn đang đi** / **Hao hụt**; khung *Máy sẽ lập khi bấm Xác nhận nhận hàng* | *Ô để trống, thủ kho đếm thật rồi gõ; không đếm thì bấm Đủ như phiếu.* |
 | Thủ kho Lab | Hộp nhận hàng | Nhận dùng được 950, Nhận lỗi 30; Còn thiếu hiện 20; bấm **Hao hụt** | Khung tóm tắt ghi ba việc: phiếu nhận 950 vào Kho Lab Dego, phiếu nhận 30 vào ngăn Lỗi, phiếu xuất hao hụt 20 ở Đang vận chuyển | *Mất dọc đường thì ghi hao hụt; nếu xe sau chở tiếp thì chọn Vẫn còn đang đi.* |
-| Thủ kho Lab | Hộp nhận hàng | **Xác nhận nhận hàng** | Thông báo *Đã nhận hàng: PC..., PC..., PX...*; phiếu gửi đổi nhãn **Đã nhận đủ** | |
+| Thủ kho Lab | Hộp nhận hàng | **Xác nhận nhận hàng** | Thông báo *Đã nhận hàng: PC..., PC..., PX...*; phiếu gửi đổi nhãn **Đã nhận xong (hao hụt 20)** | |
 
 ### Bước 7. Thủ kho Lab: xuất cho sản xuất (3 phút)
 
@@ -163,13 +186,13 @@ Mã **HH00005** (ICARE Anti Coro nCoV Chanh Trà Xanh 500ml, tồn theo Cái). S
 | Thủ kho Lab | Đầu phiếu | **Lưu và kiểm tồn**; **Xác nhận**; **Đồng ý xác nhận** | Hộp xác nhận báo vàng *Mã HH00005 chưa có giá ... giá trị tạm ghi 0* (mã chưa từng mua); dòng *Không lô · 10 seri*, tồn Kho Lab +10 | *Thành phẩm chưa có giá vốn thì máy ghi tạm 0 và nói rõ.* |
 | Thủ kho Lab | Phiếu kho | **Tạo phiếu › Phiếu xuất**; Loại **Xuất bán nội bộ**; Công ty; Kho **Kho Lab Dego**; **Công ty mua** chọn một công ty trong nhóm; Chứng từ gốc *DEMO-BNB-01* | Ô *Công ty mua* chỉ hiện với loại xuất bán nội bộ | Chọn Công ty mua để hộp lịch sử seri có cột *Đối tác* |
 | Thủ kho Lab | Dòng 1 | Mã **HH00005**; bấm **Seri** | Phần **Chọn seri đang trong kho**: mỗi seri một ô chọn, kèm *Kho Lab Dego*. Có cả 7 seri DEMO-IT của lần chạy thử; gõ *DEMO-IC* vào ô *Gõ đầu số seri để tìm* để chỉ còn 10 seri vừa nhập | *Xuất thì chọn trong số seri đang có trong kho, không gõ lại.* |
-| Thủ kho Lab | Hộp seri | Tích **DEMO-IC001, DEMO-IC002, DEMO-IC003**; **Lưu seri**; *Số thực* **3** | Dòng phiếu *3 seri* | Số thực chưa tự điền theo số seri, phải gõ (mục 7, N23) |
-| Thủ kho Lab | Đầu phiếu | **Lưu và kiểm tồn**; **Xác nhận**; **Đồng ý xác nhận** | *Không lô · 3 seri*; tồn Kho Lab giảm 3 (17 → 14 nếu còn 7 chai của lần chạy thử) | |
-| Quản lý | Kho › **Tồn kho** | Đặt con trỏ vào ô tìm (*Tìm mã, tên hàng, số seri...*), quét hoặc gõ **DEMO-IT004** | Máy mở luôn **Chi tiết một mã** HH00005, thương hiệu ICARE, đầu trang có ô *Seri DEMO-IT004*. Ô số *Có seri trong kho* ghi *x / tồn* và dòng nhỏ *N đã ra*; bảng *Số lượng ở …* cột **Có seri** ghi dải *DEMO-IT004 → DEMO-IT010* | *Quét tem trên chai là ra ngay mã hàng, đang nằm ở kho nào.* |
-| Quản lý | Chi tiết một mã | Khối **Số seri của mã này**: DEMO-IT004 đứng đầu, có viền; bấm dòng đó | Hộp lịch sử: phiếu nhập PN00069 *Vào Kho Lab Dego*. Bảng **Phiếu kho của mã này** có cột **Số seri**; ô **Lọc theo số seri** đã điền sẵn, chỉ còn phiếu có seri đó | |
-| Quản lý | Kho › **Tồn kho** | Bấm **Quay lại**, xóa ô tìm, quét **DEMO-IT001** (đã bán ở lần chạy thử) | Lại mở Chi tiết một mã; khối Số seri: DEMO-IT001 đứng đầu, *Đã ra khỏi kho*, *Lần đi gần nhất PX00070*. Bấm dòng: hộp lịch sử hai dòng, PX00070 *Từ Kho Lab Dego* và PN00069 *Vào Kho Lab Dego* | *Khách báo một chai lỗi: quét số seri là biết chai đó nhập ngày nào, xuất phiếu nào, cho ai.* Hỏi **Q12** |
+| Thủ kho Lab | Hộp seri | Tích **DEMO-IC001, DEMO-IC002, DEMO-IC003**; **Lưu seri** | Dòng phiếu *3 seri*, *Số thực* **3** | *Số thực* tự điền 3 theo số seri đã chọn; đã gõ sẵn số khác thì máy giữ số đã gõ |
+| Thủ kho Lab | Đầu phiếu | **Lưu và kiểm tồn**; **Xác nhận**; **Đồng ý xác nhận** | *Không lô · 3 seri*; tồn Kho Lab của DEGO giảm 3 (17 → 14 nếu còn 7 chai của lần chạy thử). Kho Lab có thể còn 5 chai của công ty IDA (PN00071): đứng dòng riêng, không cộng vào | |
+| Thủ kho Lab | Kho › **Tồn kho** | Đặt con trỏ vào ô tìm (*Tìm mã, tên hàng, số seri...*), quét hoặc gõ **DEMO-IT004** | Máy mở luôn **Chi tiết một mã** HH00005, thương hiệu ICARE, đầu trang có ô *Seri DEMO-IT004*. Ô số *Có seri trong kho* ghi *x / tồn* và dòng nhỏ *N đã ra*; bảng *Số lượng ở …* cột **Có seri** ghi dải *DEMO-IT004 → DEMO-IT010* | *Quét tem trên chai là ra ngay mã hàng, đang nằm ở kho nào.* |
+| Thủ kho Lab | Chi tiết một mã | Khối **Số seri của mã này**: DEMO-IT004 đứng đầu, có viền; bấm dòng đó | Hộp lịch sử: phiếu nhập PN00069 *Vào Kho Lab Dego*. Bảng **Phiếu kho của mã này** có cột **Số seri**; ô **Lọc theo số seri** đã điền sẵn, chỉ còn phiếu có seri đó | |
+| Thủ kho Lab | Kho › **Tồn kho** | Bấm **Quay lại**, xóa ô tìm, quét **DEMO-IT001** (đã bán ở lần chạy thử) | Lại mở Chi tiết một mã; khối Số seri: DEMO-IT001 đứng đầu, *Đã ra khỏi kho*, *Lần đi gần nhất PX00070*. Bấm dòng: hộp lịch sử hai dòng, PX00070 *Từ Kho Lab Dego* và PN00069 *Vào Kho Lab Dego* | *Khách báo một chai lỗi: quét số seri là biết chai đó nhập ngày nào, xuất phiếu nào, cho ai.* Hỏi **Q12** |
 
-### Bước 8. Thủ kho Lab và kế toán: kiểm kê cuối ngày (5 phút)
+### Bước 8. Thủ kho Lab và quản lý kho: kiểm kê cuối ngày (5 phút)
 
 | Ai bấm | Màn | Bấm gì | Người xem thấy gì | Câu nói gợi ý |
 |---|---|---|---|---|
@@ -177,34 +200,67 @@ Mã **HH00005** (ICARE Anti Coro nCoV Chanh Trà Xanh 500ml, tồn theo Cái). S
 | Thủ kho Lab | Phiếu PD... | **Lấy tồn sổ của kho** | Máy thêm mọi dòng tồn đang có hàng ở ngăn Dùng được của Kho Lab, cột **Tồn sổ**, ô **Số đếm** để trống (*Chưa đếm*) | *Danh sách đếm máy lập sẵn theo sổ.* |
 | Thủ kho Lab | (cùng phiếu) | Bật **Ẩn tồn sổ** | Cột tồn sổ ẩn | *Người đếm không nhìn số sổ, đếm thật rồi gõ.* |
 | Thủ kho Lab | (cùng phiếu) | Gõ số đếm từng dòng; mã thứ nhất gõ ít hơn sổ 2; **Lưu nháp** | Cột **Số chênh** đỏ -2 | *Ô để trống là chưa đếm, máy không cho xác nhận.* Kho Lab giờ có thêm HH00005 (bước 7b và lần chạy thử 23/12): gõ số đếm bằng số sổ cho dòng này. Lượt 0.3 chưa chạy lại bước 8 với mã có seri |
-| Kế toán (tài khoản thứ hai) | Phiếu PD... | **Xác nhận** | Tồn mã thứ nhất ở Kho Lab giảm 2 | *Người lập không tự xác nhận được điều chỉnh; phải người thứ hai.* |
+| Quản lý kho (đổi sang **KHO_QL**) | Phiếu PD... | **Xác nhận** | Tồn mã thứ nhất ở Kho Lab giảm 2 | *Người lập không tự xác nhận được điều chỉnh; phải người thứ hai.* |
 
-### Bước 9. Quản lý: Kho tổng, Tồn kho, chi tiết mã (5 phút)
-
-| Ai bấm | Màn | Bấm gì | Người xem thấy gì | Câu nói gợi ý |
-|---|---|---|---|---|
-| Quản lý | Kho › Kho tổng | Xem năm ô số đầu màn | Số mã còn hàng, giá trị tồn, trong đó hàng lỗi, số phiếu đang vận chuyển | *Kho tổng là cộng mọi kho vật lý và hàng đang trên đường.* |
-| Quản lý | (cùng màn) | Gõ mã thứ nhất vào ô tìm; bấm mũi tên ở đầu dòng | Dòng con: *Dego Cần Thơ › Dùng được ...*, *Kho Lab Dego › Dùng được ... · Lỗi ...* | *Một dòng là một mã, mở ra thấy nằm ở kho nào, ngăn nào.* |
-| Quản lý | (cùng màn) | Bấm mã | Màn chi tiết mã: tồn tổng, giá bình quân, giá trị, ĐMH đang về; biểu đồ **Hàng vào ra** theo tuần; bảng **Số lượng ở các kho**; **Tiền trong kỳ**; **Phiếu kho của mã này**; **Đơn mua hàng có mã này** | *Một mã đi đâu, từ phiếu nào, giá bao nhiêu, đơn mua nào còn về: xem một chỗ.* |
-| Quản lý | Kho › Tồn kho | Cách xem **Theo mã**, **Theo kho**, **Chỉ Lỗi** | Chỉ Lỗi: các dòng ở ngăn Lỗi của từng kho kèm lần nhập gần nhất | *Muốn xử lý hàng lỗi thì vào đây; có nút chọn để chuyển hủy.* Hỏi câu Q1 ở mục 5 |
-
-### Bước 10. Kế toán: Báo cáo kho, xuất Excel (4 phút)
+### Bước 9. Quản lý kho: Kho tổng, Tồn kho, chi tiết mã (5 phút)
 
 | Ai bấm | Màn | Bấm gì | Người xem thấy gì | Câu nói gợi ý |
 |---|---|---|---|---|
+| Quản lý kho | Kho › Kho tổng | Xem năm ô số đầu màn | Số mã còn hàng, giá trị tồn, trong đó hàng lỗi, số phiếu đang vận chuyển | *Kho tổng là cộng mọi kho vật lý và hàng đang trên đường.* |
+| Quản lý kho | (cùng màn) | Gõ mã thứ nhất vào ô tìm; bấm mũi tên ở đầu dòng | Dòng con: *Dego Cần Thơ › Dùng được ...*, *Kho Lab Dego › Dùng được ... · Lỗi ...* | *Một dòng là một mã, mở ra thấy nằm ở kho nào, ngăn nào.* |
+| Quản lý kho | (cùng màn) | Bấm mã | Màn chi tiết mã: tồn tổng, giá bình quân, giá trị, ĐMH đang về; biểu đồ **Hàng vào ra** theo tuần; bảng **Số lượng ở các kho**; **Tiền trong kỳ**; **Phiếu kho của mã này**; **Đơn mua hàng có mã này** | *Một mã đi đâu, từ phiếu nào, giá bao nhiêu, đơn mua nào còn về: xem một chỗ.* |
+| Quản lý kho | Kho › Tồn kho | Cách xem **Theo mã**, **Theo kho**, **Chỉ Lỗi** | Chỉ Lỗi: các dòng ở ngăn Lỗi của từng kho kèm lần nhập gần nhất | *Muốn xử lý hàng lỗi thì vào đây; có nút chọn để chuyển hủy.* Hỏi câu Q1 ở mục 5 |
+
+### Bước 10. Kế toán: xem giá, báo cáo kho, xuất Excel (4 phút)
+
+| Ai bấm | Màn | Bấm gì | Người xem thấy gì | Câu nói gợi ý |
+|---|---|---|---|---|
+| Kế toán (đổi sang **KHO_KT**) | Kho › Phiếu kho | Mở phiếu PN đã ghi lại ở bước 4 (bản gọn) hoặc bước 3c (bản đủ) | Cùng phiếu thủ kho vừa xem, nay **có đơn giá**. Phiếu ở 3c: *Đơn giá 2.005,0125*, dưới là *lúc nhập 2.000* | *Kế toán thấy giá theo đơn mua để đối chiếu hóa đơn; thủ kho thì không.* Phiếu 3c: *tiền 10 thùng chia cho 1.995 chai thực nhận nên đơn giá một chai nhích lên*, hỏi **Q11** |
 | Kế toán | Kho › Báo cáo kho | Mở màn | Trang tổng quan: bốn ô số (mã đang tồn, cần đặt thêm, lỗi và chờ hủy, phiếu 90 ngày), ba biểu đồ (tồn theo kho vật lý, nhập xuất 90 ngày, hàng lỗi và chờ hủy) | *Mở vào là thấy toàn cảnh; bấm từng khối để vào báo cáo chi tiết.* |
-| Kế toán | (cùng màn) | Bấm **Mở báo cáo KB03**; chọn kỳ 01/12 đến hôm nay; ô lọc **Mã hàng** chọn mã thứ nhất | Năm ô số (số mã, đầu kỳ, nhập, xuất, cuối kỳ), cột giá trị nhập xuất theo tuần; bảng mỗi dòng là một mã ở một kho, một ngăn: Đầu kỳ, Nhập mua, Nhập khác, Xuất cho sản xuất, Xuất khác, Trong đó hao hụt, Chuyển đến, Chuyển đi, Điều chỉnh, Cuối kỳ (số lượng và giá trị) | *Đầu kỳ, nhập, xuất, cuối kỳ theo từng mã, từng kho; chuyển kho tách riêng cột.* Lưu ý N15 trước khi nói về hao hụt |
+| Kế toán | (cùng màn) | Bấm **Mở báo cáo KB03**; chọn kỳ 01/12 đến hôm nay; ô lọc **Mã hàng** chọn mã thứ nhất | Năm ô số (số mã, đầu kỳ, nhập, xuất, cuối kỳ), cột giá trị nhập xuất theo tuần; bảng mỗi dòng là một mã ở một kho, một ngăn: Đầu kỳ, Nhập mua, Nhập khác, Xuất cho sản xuất, Xuất khác, Trong đó hao hụt, Chuyển đến, Chuyển đi, Điều chỉnh, Cuối kỳ (số lượng và giá trị) | *Đầu kỳ, nhập, xuất, cuối kỳ theo từng mã, từng kho; chuyển kho tách riêng cột.* 20 thùng hao hụt nằm ở dòng *Đang vận chuyển*, cột *Trong đó hao hụt* |
 | Kế toán | (cùng màn) | Ô chọn mẫu, chọn **KB16 Giá trị tồn theo kho** | Ô số Tổng sổ sách, Dùng được, Chờ kiểm, Lỗi, Chờ hủy; biểu đồ cột ngang từng kho vật lý chia màu theo ngăn; bảng từng kho | *Giá trị tồn mỗi kho, tách phần lỗi, phần chờ hủy.* |
 | Kế toán | (cùng màn) | **Xuất Excel** | Tệp Excel có khối đầu tệp và dòng tổng (Agent 3 đã soát, biên bản *261221-soat-bao-cao-kho.md*) | *Báo cáo nào cũng xuất được Excel, đúng bộ lọc đang chọn.* Hỏi Q8 |
 
-### Bước 11. Kế toán: hủy một phiếu lập nhầm (3 phút)
+### Bước 11. Thủ kho lập nhầm, quản lý kho hủy (3 phút)
 
 | Ai bấm | Màn | Bấm gì | Người xem thấy gì | Câu nói gợi ý |
 |---|---|---|---|---|
-| Thủ kho Lab | Phiếu xuất vừa xác nhận ở bước 7 | **Sao chép** | Phiếu xuất nháp mới, đủ đầu phiếu và dòng | *Lập lại phiếu giống phiếu cũ chỉ một nút.* |
-| Thủ kho Lab | Phiếu sao chép | Sửa số thành 30 (giả như gõ nhầm, đúng ra là 3); Chứng từ gốc *DEMO-LSX-03*; **Xác nhận**; trong hộp, ô **Thực xuất** phải là 30 (xem N17); **Đồng ý xác nhận** | Phiếu có số chính thức | |
-| Thủ kho Lab | Phiếu vừa xác nhận | Tìm nút Hủy phiếu | **Không có nút**: người lập không tự hủy phiếu mình lập (luật 4 mắt), trừ phiếu do nhận hàng sinh ra | *Phiếu đã vào sổ thì người khác phải hủy, để không ai tự sửa sổ một mình.* |
-| Kế toán (tài khoản thứ hai) | Cùng phiếu | **Hủy phiếu**; gõ lý do *Gõ nhầm số*; xác nhận | Phiếu gốc nhãn *Đã hủy*; một phiếu hủy mới (số khác) ghi ngược; tồn trả lại như trước | *Phiếu đã xác nhận không xóa, chỉ hủy: máy lập phiếu ngược, giữ dấu vết.* Hỏi Q9 |
+| Thủ kho Lab (đổi về **KHO_TK**) | Phiếu xuất vừa xác nhận ở bước 7 | **Sao chép** | Phiếu xuất nháp mới, đủ đầu phiếu và dòng | *Lập lại phiếu giống phiếu cũ chỉ một nút.* |
+| Thủ kho Lab | Phiếu sao chép | Sửa số thành 30 (giả như gõ nhầm, đúng ra là 3); Chứng từ gốc *DEMO-LSX-03*; **Xác nhận**; trong hộp, ô **Thực xuất** ghi 30; **Đồng ý xác nhận** | Phiếu có số chính thức | |
+| Thủ kho Lab | Phiếu vừa xác nhận | Chỉ vào dãy nút đầu phiếu | **Không có** nút *Hủy phiếu*: vai Thủ kho không được hủy | *Phiếu đã vào sổ thì người khác phải hủy, để không ai tự sửa sổ một mình.* |
+| Quản lý kho (đổi sang **KHO_QL**) | Cùng phiếu | **Hủy phiếu**; gõ lý do *Gõ nhầm số*; xác nhận | Phiếu gốc nhãn *Đã hủy*; một phiếu hủy mới (số khác) ghi ngược; tồn trả lại như trước | *Phiếu đã xác nhận không xóa, chỉ hủy: máy lập phiếu ngược, giữ dấu vết.* Hỏi Q9 |
+
+### Bước 12. Người có quyền sửa Sản phẩm: điền đơn vị cho mã còn thiếu (3 phút)
+
+Vì sao có bước này: mã chưa có đơn vị thì Kho không nhận, không xuất được. Đây là việc người dùng phải làm trước ngày chạy thật, nên cho họ
+thấy nó nhẹ tới đâu.
+
+Ba tài khoản demo Kho chỉ **xem** được màn này, không có ô chọn và nút *Ghi đơn vị*, nên bước này dùng tài khoản của người dẫn. Chỉ ghi trên mã
+**DEMO-B5-01** (Điều phối tạo sẵn: chữ đơn vị *Hũ 50g*, đơn vị tồn để trống). Ghi một lần là mã rời danh sách, nên lúc chạy thử **dừng trước nút Ghi**;
+lỡ ghi rồi thì nhờ Điều phối để trống lại đơn vị tồn.
+
+| Ai bấm | Màn | Bấm gì | Người xem thấy gì | Câu nói gợi ý |
+|---|---|---|---|---|
+| Người dẫn | Kho › Mã chưa có đơn vị | Đọc dòng đầu màn | *Còn ... mã chưa có đơn vị: ... có gợi ý một đơn vị, ... nhiều đơn vị, ... chưa mua lần nào* | *Máy đọc các lần đã mua rồi gợi ý sẵn; không phải tra từng mã.* |
+| Người dẫn | (cùng màn) | Ô *Kiểu dòng* chọn **Nhiều đơn vị**; bấm một dòng | Hộp chi tiết: đơn vị gợi ý kèm số lần, bảng *Các lần mua gần nhất* | *Mã mua lúc theo Cái, lúc theo Bộ thì máy không đoán, để mình chọn.* Bấm **Đóng** |
+| Người dẫn | (cùng màn) | Trả *Kiểu dòng* về **Tất cả**; ô tìm gõ **DEMO-B5-01** | Còn một dòng: chữ đang ghi *Hũ 50g*, chưa khớp danh mục; cột gợi ý *Chưa mua lần nào trên hệ thống* | *Chữ cũ ghi Hũ 50g thì máy không tự hiểu là đơn vị nào, nên để mình chọn.* |
+| Người dẫn | (cùng dòng) | Ô *Đơn vị chọn* chọn **Hũ** (danh mục không có thì chọn **Cái**), dòng được tick; **Ghi đơn vị**; đọc hộp, chỉ có một mã DEMO-B5-01; **Ghi** | *Đã ghi 1 mã*; mã rời danh sách, số ở dòng đầu giảm 1 | *Ghi xong là Kho lập phiếu được cho mã này.* Mã đã có tồn thì không đổi đơn vị được nữa |
+| Người dẫn | (cùng màn) | Chỉ vào **Xuất Excel**, **Nhập Excel** và **Chọn nhanh các mã một đơn vị**, không bấm | | *Nhiều mã thì xuất Excel ra điền rồi nhập lại; máy cho xem trước, chưa ghi ngay.* Hỏi **Q14** |
+
+### Bước 13. Quản lý kho và thủ kho: hỏi Trợ lý thay cho tự tìm (5 phút)
+
+Mở bong bóng trợ lý ở góc dưới bên phải, bấm trò chuyện mới. **Không tải lại trang giữa chừng**: hiện nay tải lại thì thẻ có nút bấm sẽ mất.
+
+| Ai bấm | Màn | Gõ, bấm gì | Người xem thấy gì | Câu nói gợi ý |
+|---|---|---|---|---|
+| Quản lý kho (đang ở **KHO_QL**) | Trợ lý | *seri DEMO-IT004 đang ở đâu?* | Mã ICARE Chanh Trà Xanh 500ml, Kho Lab Dego, phiếu nhập PN00069, có link mở trang mã | *Hỏi bằng lời, không cần biết màn nào.* |
+| Quản lý kho | Trợ lý | *(mã thứ nhất của TM02) còn bao nhiêu, ở kho nào?* | Tồn từng kho, tách phần lỗi; khớp số vừa xem ở bước 9 | *Trợ lý đọc đúng số của sổ kho, không tự tính.* |
+| Thủ kho Lab (đổi về **KHO_TK**) | Trợ lý, trò chuyện mới | *Lập phiếu xuất khác ở Kho Lab Dego: HH00005 1 cái, ghi chú [DEMO] tặng khách* | Thẻ *Đề xuất lập Phiếu xuất*: kho, công ty kèm nguồn, dòng hàng; ghi *Phiếu chưa được lập* | *Trợ lý chỉ soạn; chưa bấm nút thì chưa có gì xảy ra.* |
+| Thủ kho Lab | Thẻ | **Lập phiếu nháp** | *Đã lập phiếu kho PX... ở trạng thái Nháp, tồn chưa đổi*, nút **Mở phiếu** | |
+| Thủ kho Lab | Thẻ | **Mở phiếu** | Phiếu xuất Nháp đủ đầu phiếu và dòng hàng. **Dừng ở đây**, không xác nhận | *Từ đây làm như phiếu tự lập: xem lại, sửa, rồi mới xác nhận.* Hỏi **Q15** |
+
+Hai kho đã gắn công ty thì Trợ lý tự lấy công ty quản kho, không hỏi. Trợ lý hỏi lại điều khác thì trả lời đúng điều được hỏi. Trợ lý báo lỗi hai lần liền thì bỏ bước
+này, mở bài hướng dẫn *Hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI* cho xem ảnh.
 
 ## 5. Câu hỏi cho người dùng tại buổi demo
 
@@ -220,9 +276,11 @@ Mã **HH00005** (ICARE Anti Coro nCoV Chanh Trà Xanh 500ml, tồn theo Cái). S
 | Q8 | Báo cáo nào anh chị cần xuất Excel hằng tháng? Tệp có cần đúng mẫu Misa không? | 10 |
 | Q9 | Phiếu lập nhầm: anh chị muốn **hủy rồi lập lại** (như demo) hay muốn sửa thẳng phiếu đã xác nhận? Ai được hủy? | 11 |
 | Q10 | Cột nào trên các bảng là thừa, cột nào còn thiếu? | Cuối buổi |
-| Q11 | (Kế toán) Nhận 10 thùng × 200 nhưng đếm ra 1.995 chai: máy lấy **tiền 10 thùng chia cho 1.995 chai**, đơn giá một chai 2.005,0125 thay vì 2.000 như đơn mua. Anh chị muốn giữ cách này, hay giữ đơn giá 2.000 và ghi 5 chai thiếu thành khoản đòi nhà cung cấp? Phần lẻ đơn giá làm tròn mấy số? | 3c |
+| Q11 | (Kế toán) Nhận 10 thùng × 200 nhưng đếm ra 1.995 chai: máy lấy **tiền 10 thùng chia cho 1.995 chai**, đơn giá một chai 2.005,0125 thay vì 2.000 như đơn mua. Anh chị muốn giữ cách này, hay giữ đơn giá 2.000 và ghi 5 chai thiếu thành khoản đòi nhà cung cấp? Phần lẻ đơn giá làm tròn mấy số? | 10 (bản đủ) |
 | Q12 | Hàng nào cần ghi **số seri** (thành phẩm, máy móc, hàng bảo hành)? Seri có sẵn trên bao bì để quét, hay kho tự đánh số? Lúc xuất có bắt buộc chọn seri không? | 7b |
 | Q13 | Mỗi thùng của cùng một mã có hay đổi số chai không (lúc 200, lúc 100)? Có cần màn khai sẵn quy cách cho từng mã không, hay để kho gõ lúc nhận như demo? | 3c |
+| Q14 | Mã mua lúc theo Cái, lúc theo Bộ: ai là người chốt Kho đếm theo gì? Anh chị muốn điền trên màn hay điền bằng Excel? | 12 |
+| Q15 | Việc nào anh chị muốn nhờ Trợ lý nhất: tra tồn, tra seri hay soạn phiếu? Ai được dùng Trợ lý để soạn phiếu? | 13 |
 
 ## 6. Dữ liệu demo
 
@@ -338,9 +396,22 @@ Các điểm cũ thấy đã sửa khi chạy lượt này: N8 (Số yêu cầu 
 phần N5 (dấu * ở Chứng từ gốc). Điểm C2 (bước 8, 11 cần tài khoản thứ hai) vẫn như cũ: PD00035 và PX00036 chờ chủ dự án dùng tài
 khoản thứ hai lúc demo.
 
+### 7.5. Lỗi cũ đã sửa, tính tới 25/12/2026
+
+Kịch bản 0.5 không còn dặn tránh các lỗi này. Bước nào còn gặp thì ghi lại, vì là lỗi quay lại.
+
+| Lỗi | Tình trạng |
+|---|---|
+| N20 (ô ngày chọn được tháng, năm), N22 (*Còn* của lô trừ dòng cùng phiếu), N23 (Số thực tự điền theo seri), N24 (bản in ghi quy cách) | Đã sửa, **đã kiểm đạt trên dev** ([lượt 2](261224-ket-qua-kiem-luot-2.md)) |
+| N18 (câu người lập không tự hủy) | Đã sửa, đã thấy trên dev 23/12 |
+| N2 (nhớ kho vừa chọn), N5 (hộp bị chặn không còn nút *Đồng ý xác nhận*), N6, N7, N8, N9, N17 (chi tiết phiếu), N15 (hao hụt ở KB03), N16 (biểu đồ ở 1024) | Đã sửa trong mã; kiểm lại ở [bộ phiếu kiểm toàn phân hệ](261225-phieu-kiem-kho-00-tong.md) trước buổi demo |
+
+Trước buổi demo phải đi thử bước 12 và 13 một lần, và thử đổi đủ một vòng ba tài khoản demo.
+
 ## 8. Thứ tự bấm trong buổi demo
 
-In trang này, cầm theo. Chiếu ở 1440 trở lên. Hai cửa sổ: tài khoản thủ kho và tài khoản thứ hai (kế toán).
+In trang này, cầm theo. Chiếu ở 1440 trở lên. Bắt đầu bằng **KHO_TK**; chỗ đổi tài khoản in đậm ở đầu ô cuối. Bản gọn bỏ các dòng 3b, 3c, 3d,
+7b, 12. Bản đủ làm 13 trước, 12 sau cùng.
 
 | # | Bước | Đơn, phiếu dùng | Gõ, chọn |
 |---|---|---|---|
@@ -350,15 +421,17 @@ In trang này, cầm theo. Chiếu ở 1440 trở lên. Hai cửa sổ: tài kho
 | 3b | Hai lô, sửa một lô | **DEMO-DMH-NM01**, NAP0029 | Kho **Dego Cần Thơ** (chọn tay); **12.000**; Thêm lô: **DEMO-L11** NSX 01/12/2026, HSD 01/06/2027, **7.000**; **DEMO-L12** NSX 10/12/2026, HSD 10/09/2027, **4.000**; Đạt. Sửa số nhận: DEMO-L12 **3.500**, lý do *Đếm lại thiếu 500* |
 | 3c | Đếm theo thùng | **DEMO-DMH-QC01** | CPT0234: Quy cách **200** (*Dùng 1 Thùng = 200 Cái*), Số kiện **10**, sửa Số vào kho **1.995**, **Thiếu**. Mở phiếu PN, In phiếu (chỉ xem). CHT0117: Nhập theo quy cách, Quy cách **100**, Số kiện **10**, Đạt |
 | 3d | Xuất nắp theo lô | Phiếu xuất mới, Dego Cần Thơ | *Xuất sản xuất theo đơn*; Chứng từ gốc **DEMO-LSX-01**; NAP0029 lô **DEMO-L11** **7.000**; dòng 2 NAP0029 lô **DEMO-L12** **1.000** |
-| 4 | Phiếu nhập tự có | Kho › Phiếu kho | Mở một phiếu PN vừa sinh |
+| 4 | Phiếu nhập tự có | Kho › Phiếu kho | Mở một phiếu PN vừa sinh, ghi lại số để mở ở bước 10 |
 | 5 | Chuyển kho, gửi | Phiếu chuyển mới | Dego Cần Thơ → **Kho Lab Dego**; mã TM02 thứ nhất **1.000**; Lưu và kiểm tồn; Xác nhận xuất |
 | 6 | Nhận đi đường | Phiếu chuyển vừa gửi | Nhận dùng được **950**, Nhận lỗi **30**; **Hao hụt**; Xác nhận nhận hàng |
 | 7 | Xuất sản xuất | Phiếu xuất mới, Kho Lab Dego | *Xuất sản xuất theo đơn*; Chứng từ gốc **DEMO-LSX-02**; mã thứ nhất **300** |
-| 7b | Thành phẩm có seri | Phiếu nhập mới, Kho Lab Dego | *Nhập thành phẩm*; Chứng từ gốc **DEMO-LSX-05**; HH00005 **10**; Seri dải **DEMO-IC001** đến **DEMO-IC010**. Phiếu xuất *Xuất bán nội bộ*, chọn Công ty mua; HH00005 seri **IC001, IC002, IC003**, Số thực **3**. Tài khoản quản lý: Kho › Tồn kho, quét **DEMO-IT004**, bấm dòng ở khối Số seri; Quay lại, xóa ô, quét **DEMO-IT001**, bấm dòng |
-| 8 | Kiểm kê | Phiếu điều chỉnh mới, Kho Lab Dego | *Điều chỉnh theo kiểm kê*; Lấy tồn sổ; Ẩn tồn sổ; mã thứ nhất đếm ít hơn sổ **2**; Lưu nháp. **Tài khoản thứ hai** bấm Xác nhận |
-| 9 | Quản lý xem tồn | Kho tổng, Tồn kho | Tìm mã thứ nhất, mở dòng, bấm mã; Tồn kho *Chỉ Lỗi* |
-| 10 | Báo cáo | Kho › Báo cáo kho | KB03 kỳ 01/12 đến hôm nay, lọc mã thứ nhất; KB16; Xuất Excel |
-| 11 | Hủy phiếu nhầm | Phiếu xuất bước 7 | Sao chép; Số thực **30**; Chứng từ gốc **DEMO-LSX-03**; Xác nhận (ô Thực xuất phải là 30). **Tài khoản thứ hai** bấm Hủy phiếu, lý do *Gõ nhầm số* |
+| 7b | Thành phẩm có seri | Phiếu nhập mới, Kho Lab Dego | *Nhập thành phẩm*; Chứng từ gốc **DEMO-LSX-05**; HH00005 **10**; Seri dải **DEMO-IC001** đến **DEMO-IC010**. Phiếu xuất *Xuất bán nội bộ*, chọn Công ty mua; HH00005 seri **IC001, IC002, IC003**, Số thực **3**. Kho › Tồn kho, quét **DEMO-IT004**, bấm dòng ở khối Số seri; Quay lại, xóa ô, quét **DEMO-IT001**, bấm dòng |
+| 8 | Kiểm kê | Phiếu điều chỉnh mới, Kho Lab Dego | *Điều chỉnh theo kiểm kê*; Lấy tồn sổ; Ẩn tồn sổ; mã thứ nhất đếm ít hơn sổ **2**; Lưu nháp. **Đổi KHO_QL**, bấm Xác nhận |
+| 9 | Quản lý kho xem tồn | Kho tổng, Tồn kho | (KHO_QL) Tìm mã thứ nhất, mở dòng, bấm mã; Tồn kho *Chỉ Lỗi* |
+| 10 | Giá, báo cáo | Phiếu PN ở bước 4 (bản đủ: 3c); Kho › Báo cáo kho | **Đổi KHO_KT.** Mở phiếu PN xem đơn giá. KB03 kỳ 01/12 đến hôm nay, lọc mã thứ nhất; KB16; Xuất Excel |
+| 11 | Hủy phiếu nhầm | Phiếu xuất bước 7 | **Đổi KHO_TK.** Sao chép; Số thực **30**; Chứng từ gốc **DEMO-LSX-03**; Xác nhận. **Đổi KHO_QL**, bấm Hủy phiếu, lý do *Gõ nhầm số* |
+| 12 | Điền đơn vị | Kho › Mã chưa có đơn vị | **Đổi tài khoản người dẫn.** Kiểu dòng **Nhiều đơn vị**, bấm một dòng, Đóng. Kiểu dòng Tất cả, tìm **DEMO-B5-01**, chọn đơn vị, Ghi đơn vị, Ghi |
+| 13 | Trợ lý Kho | Bong bóng trợ lý, trò chuyện mới | (KHO_QL) *seri DEMO-IT004 đang ở đâu?*; *(mã thứ nhất) còn bao nhiêu, ở kho nào?*. **Đổi KHO_TK**, trò chuyện mới: *Lập phiếu xuất khác ở Kho Lab Dego: HH00005 1 cái, ghi chú [DEMO] tặng khách*, Lập phiếu nháp, Mở phiếu. Không tải lại trang, không xác nhận |
 
-Câu hỏi hỏi người dùng theo bước: Q3 ở 2, Q2 ở 3, Q11 và Q13 ở 3c, Q4 ở 6, Q5 ở 7, Q12 ở 7b, Q6 và Q7 ở 8, Q1 ở 9, Q8 ở 10, Q9 ở
-11, Q10 cuối buổi.
+Câu hỏi hỏi người dùng theo bước: Q3 ở 2, Q2 ở 3, Q13 ở 3c, Q4 ở 6, Q5 ở 7, Q12 ở 7b, Q6 và Q7 ở 8, Q1 ở 9, Q8 ở 10 (bản đủ thêm Q11), Q9 ở
+11, Q14 ở 12, Q15 ở 13, Q10 cuối buổi.

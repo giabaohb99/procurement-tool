@@ -9,7 +9,7 @@ commit chỉ có tài liệu, ảnh, seed HDSD).
 | Nhóm | Người rà | Số commit | Ghi chú |
 |---|---|---|---|
 | Giao diện của Agent 2 | Agent 4 (qua một agent rà riêng, Agent 4 kiểm lại điểm nặng nhất) | 7 | |
-| Công cụ AI, Trợ lý và lỗi nhỏ Kho của Agent 3 | Agent 5 | 24 | Chờ kết quả |
+| Công cụ AI, Trợ lý và lỗi nhỏ Kho của Agent 3 | Agent 5 | 24 | Xong: 6 điểm cần sửa (T1 đến T6), 4 nhỏ |
 | Máy chủ Kho, nhận hàng, dọn bài kiểm của Agent 5 | Agent 3 | 12 | Xong: 4 điểm cần sửa nhẹ, 5 nhỏ |
 | Không tính lại | | | 9 commit của biên bản 24/12; 0fe85b6fa, eaab5ad53 (Agent 3 đã rà 24/12); commit duoc-CR (khu của Được); bộ soát local của Agent 4 |
 
@@ -52,7 +52,40 @@ vitest thư mục assistant và màn Mã chưa có đơn vị: 15 tệp, 135 bà
 
 ## 3. Công cụ AI, Trợ lý và lỗi nhỏ Kho của Agent 3 (Agent 5 rà)
 
-Chờ kết quả.
+Agent 5 tự rà 3252d02dd, 5709556ac, 70535893e, 7380127bd; 21 commit còn lại giao hai agent phụ rồi tự kiểm lại các điểm Cần sửa. Agent 4
+kiểm lại hai điểm nặng nhất (T1, T2).
+
+| Commit | Nội dung | Kết luận |
+|---|---|---|
+| 3252d02dd | confirm-update chạy ở ERP khi tách dịch vụ AI | Đạt (nhỏ n10) |
+| 5709556ac | Thẻ lập phiếu / xác nhận phiếu kho dùng một lần | **Cần sửa** (T1) |
+| 70535893e | Duyệt phiếu kho, xác nhận phiếu Nháp qua Trợ lý, cổng MCP | Đạt |
+| 7380127bd | draft_stock_doc soạn phiếu kho Nháp | Đạt: gọi thẳng hàm route nên bỏ qua Depends, nhưng `ctx.can` create và `_ensure_in_scope` vẫn chạy |
+| 263da8486 | Công ty theo kho, tìm kho theo tên | **Cần sửa** (T3) |
+| f21bf25ad, 7933e5993, aef767702 | Đúng công ty và dòng tồn; phiếu nhập luôn hỏi; công ty theo tồn | **Cần sửa** (T2); nhỏ n11 |
+| d783006fa | Lượt 4b: câu máy dựng, đối chiếu số lô | **Cần sửa** (T4) |
+| aa957aea7 | Lượt 4: câu cố định khi có thẻ | Nhỏ (n12) |
+| 06e896889 | Bài kiểm chế độ tách C1, câu dặn D1 | Nhỏ (n10) |
+| 0af40e224, 63a34361f, 3401dde94, 94abd14c4, 1ebc34bb1, 1335187e0, ab8893dd6, 8c2c0d7cc | | Đạt (ab8893dd6: danh mục cẩm nang trong lời nhắc từ khoảng 1.500 lên 3.800 ký tự, chỉ tốn token) |
+| 642333544, d273d44ef, d7c4a0e75 | N24, N25, N3 | Đạt |
+| 31336755f | N1, N2 | Nhỏ (n13) |
+| 9795e94b3 | N20 ô ngày chọn tháng năm | **Cần sửa** (T5) |
+| ad366c128 | N22, N23 cột Còn của lô | **Cần sửa** (T6) |
+
+| Mã | Tệp | Điểm |
+|---|---|---|
+| T1 | `assistant/tools/stock_draft_tool.py:880-886`, `_used_proposal` `:827` | Khóa dòng người dùng rồi tra dấu bằng **câu đọc thường**. DB không đặt mức cô lập nên MySQL chạy REPEATABLE READ mặc định; giao dịch đã đọc từ đầu request (bước dựng phiếu), nên lần bấm thứ hai chờ xong FOR UPDATE nhưng vẫn đọc nhật ký theo ảnh chụp cũ, không thấy dấu của lần một: **hai phiếu**. Agent 4 đọc lại mã: đúng. Sửa: `_used_proposal` đọc có khóa (`with_for_update`), hoặc commit trước khi lấy khóa. Nhỏ: chuỗi `nonce=...` nằm trong câu nhật ký thao tác người dùng xem được; xác nhận phiếu (stock_confirm) không khóa nên bấm đồng thời thì lần sau nhận lỗi thay vì `already_done` (không ghi đôi vì route kiểm trạng thái) |
+| T2 | `stock_draft_tool.py:609-610` | `build` gọi `_company` **trước** `_check_warehouse`. Gõ mã kho ngoài phạm vi thì câu lỗi lộ tên kho và tên các công ty đang có tồn (*chưa gắn công ty và đang có tồn của 2 công ty (IDA, ...)*), đáng lẽ chỉ là *Không thấy kho*. Cùng lỗi ở nhánh phiếu nhập (gợi ý công ty có tồn) và khi gửi công ty lạ ở kho có công ty. Agent 4 đọc lại thứ tự gọi: đúng. Sửa: kiểm phạm vi kho trước khi đoán công ty; bài kiểm kho ngoài phạm vi cho ba ca (phiếu nhập, xuất có tồn nhiều công ty, xuất có gửi công ty) |
+| T3 | `stock_draft_tool.py:260-261` | Tìm kho theo tên lọc bằng `is_warehouse_allowed(công ty quản kho)`; kho chưa gắn công ty ra công ty 0, nên thủ kho có phạm vi gắn công ty gõ *Cần Thơ* nhận *Không thấy kho*, gõ mã kho thì qua. Dev 22/23 kho chưa gắn công ty. Bài kiểm chỉ dùng kho có công ty |
+| T4 | `stock_draft_tool.py` `_from_user_text` | Đọc 6 tin cũ của người dùng: lượt 1 hỏi tồn lô L2024 của SP01, lượt 2 *xuất 3 cái SP02* thì máy gán lô L2024 cho SP02 rồi báo lỗi, hoặc gắn nhầm nếu SP02 có lô trùng số. Sửa: chỉ đối chiếu câu hiện tại |
+| T5 | `frontend-v2/src/shared/ui/date-picker.tsx:118` | Khóa khoảng năm ±30: hạn dùng 01/01/2060 mở lịch ở 12/2056, ngày đang chọn không hiện, ô năm không có 2060. Sửa: nới khoảng để bao cả ngày đang chọn |
+| T6 | `inventory/components/stock-doc-line-fields.tsx:259` `lotQtyTakenElsewhere` | (a) Cộng `other.qty` thô thay vì số theo đơn vị tồn: dòng A lấy lô B0910 2 Thùng × 24 thì dòng B vẫn hiện Còn 120, đúng là 72. (b) Dòng chưa chọn lô bị trừ vào *Không lô*, trong khi máy chủ tự lấy lô hạn gần nhất. Bài `stock-lot-picker.test.tsx:96` đang chốt kết quả sai (*Không lô* Còn -10). N23 đúng nhưng thiếu ca giữ số đã gõ |
+| n10 | `test_nut_xac_nhan_che_do_tach_cr810.py` | Bài tự dựng app, không import `main.py`: đổi thứ tự router ở `main.py` thì bài vẫn xanh |
+| n11 | `stock_draft_tool.py` | Lúc bấm, `_pick_stock` chọn lại dòng tồn: dòng thương hiệu trên thẻ về 0 mà còn đúng một dòng khác thì phiếu lặng lẽ lấy thương hiệu khác thẻ. Phiếu kiểm kê cho công ty chưa có tồn sổ bị ép sang công ty đang giữ tồn. `stated()` đòi mã công ty từ 3 ký tự |
+| n12 | `assistant/service.py` `_stock_draft_text` | Có thẻ thì câu máy dựng thay cả câu trả lời: câu hỏi gộp (hỏi tồn và lập phiếu) mất phần trả lời tồn |
+| n13 | `inventory/pages/stock-item-page.tsx:126` | Chưa có bài kiểm N1, N2. Máy chủ lọc subs theo brand_id: chọn thương hiệu A thì ô chỉ còn A, muốn sang B phải về *Mọi thương hiệu* |
+
+Đã gửi Agent 3 và A1.
 
 ## 4. Máy chủ Kho của Agent 5 (Agent 3 rà)
 
@@ -92,10 +125,17 @@ pham_vi_thu_mua, pham_vi_luat_bat_bien); MySQL 66 đạt (bốn tệp đầu).
 
 | Mã | Chủ | Mức | Trạng thái |
 |---|---|---|---|
-| R1 | Agent 2 | Cần sửa (giao diện; máy chủ đã chặn ghi đôi) | Đã gửi, sửa như việc nhỏ |
-| R2 | Agent 2 | Cần sửa nhẹ | Đã gửi, sửa như việc nhỏ |
-| n2 | Agent 2 | Nhỏ | Gộp vào việc đổi Close toàn ứng dụng |
-| S1 | Agent 5 | Cần sửa nhẹ (lộ số ĐMH ngoài phạm vi, không lộ giá) | Đã gửi |
-| S2 | Agent 5 | Cần sửa nhẹ (hiệu năng prod) | Đã gửi |
-| S3 | Agent 5 | Cần sửa nhẹ (tệp nhập quá lớn) | Đã gửi |
-| S4 | Agent 5 | Cần sửa nhẹ (bài canh phạm vi) | Đã gửi |
+| R1 | Agent 2 | Cần sửa (giao diện; máy chủ đã chặn ghi đôi) | **Đã sửa 2dcab661a**, Agent 4 rà lại Đạt: chỉ thẻ `stock_draft_proposal`, `stock_confirm_proposal` được nhớ theo hội thoại; thẻ khác vẫn hiện ở lượt đang chat, mở toàn trang thì không dựng lại |
+| R2 | Agent 2 | Cần sửa nhẹ | **Đã sửa 2dcab661a**, rà lại Đạt: chỉ tính câu cảnh báo khi Kiểu dòng trống hoặc Một đơn vị |
+| n1, n3, n4 | Agent 2 | Nhỏ | **Đã sửa 2dcab661a**, rà lại Đạt (số Chọn nhanh gắn bộ lọc; đổi hội thoại gọi `reset()`; ghi đơn vị làm mới khóa inventory và production) |
+| n2 | Agent 2 | Nhỏ | Gộp vào việc đổi Close toàn ứng dụng (Agent 2 đang làm) |
+| Ghi chú A2 | Agent 2 | Có từ trước | Đóng rồi mở lại bong bóng, thẻ duyệt vẫn còn trong trạng thái của bong bóng (có từ trước 71674ad42). A1 quyết có sửa riêng không |
+| T1 | Agent 3 | **Cần sửa** (thẻ có thể lập hai phiếu khi bấm đồng thời trên MySQL) | Đã gửi |
+| T2 | Agent 3 | **Cần sửa** (câu lỗi lộ tên công ty có tồn ở kho ngoài phạm vi) | Đã gửi |
+| T3, T4 | Agent 3 | Cần sửa | Đã gửi |
+| T5, T6 | Agent 3 (giao diện, A1 có thể chuyển Agent 2) | Cần sửa | Đã gửi |
+| S1 | Agent 5 | Cần sửa nhẹ (lộ số ĐMH ngoài phạm vi, không lộ giá) | **Đã sửa db05fa83c**: số ĐMH lọc qua `apply_scope`, ngoài phạm vi chỉ hiện ngày. Agent 4 đọc mã, đúng. Agent 3 rà lại |
+| S2 | Agent 5 | Cần sửa nhẹ (hiệu năng prod) | **Đã sửa db05fa83c**: tập mã tới 300 thì lọc ở SQL, kết quả vẫn lọc lại bằng `_code_key`. Agent 3 rà lại |
+| S3 | Agent 5 | Cần sửa nhẹ (tệp nhập quá lớn) | **Đã sửa db05fa83c**: đọc từng dòng, dừng khi quá trần. Agent 3 rà lại |
+| S4 | Agent 5 | Cần sửa nhẹ (bài canh phạm vi) | **Đã sửa db05fa83c**: miễn trừ theo hàm `get_pack_factors`, không miễn cả tệp. Agent 3 rà lại |
+| n5 đến n9 | Agent 5 | Nhỏ | **Đã sửa** db05fa83c (n5), 75b8c19e1 (n6 đến n9); Agent 5 báo 117 và 184 bài đạt. Agent 3 rà lại |

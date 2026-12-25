@@ -42,4 +42,11 @@ describe('DEMO_ACCOUNTS', () => {
     //  Cùng một mật khẩu cho cả bảy — `seed_datxe_test_accounts` đặt một giá trị.
     for (const row of datXe) expect(row.password, row.username).toBe('dego123')
   })
+
+  it('keeps the three warehouse demo accounts, one per stock role', () => {
+    //  bao-CR-822: nhóm Kho do `seed_tai_khoan_kho.py` tạo. Đổi danh sách ở đây thì đổi cả tệp seed
+    //  và mảng CAM của `scripts/kiem-bundle-khong-lo-mat-khau.mjs`.
+    const kho = DEMO_ACCOUNTS.filter((row) => row.group === 'Kho')
+    expect(kho.map((row) => row.username)).toEqual(['KHO_TK', 'KHO_QL', 'KHO_KT'])
+  })
 })
