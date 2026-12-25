@@ -134,7 +134,8 @@ pham_vi_thu_mua, pham_vi_luat_bat_bien); MySQL 66 đạt (bốn tệp đầu).
 | T2 | Agent 3 | **Cần sửa** (câu lỗi lộ tên công ty có tồn ở kho ngoài phạm vi) | Đã gửi |
 | T3, T4 | Agent 3 | Cần sửa | Đã gửi |
 | T5, T6 | Agent 3 (giao diện, A1 có thể chuyển Agent 2) | Cần sửa | Đã gửi |
-| S1 | Agent 5 | Cần sửa nhẹ (lộ số ĐMH ngoài phạm vi, không lộ giá) | Đã gửi |
-| S2 | Agent 5 | Cần sửa nhẹ (hiệu năng prod) | Đã gửi |
-| S3 | Agent 5 | Cần sửa nhẹ (tệp nhập quá lớn) | Đã gửi |
-| S4 | Agent 5 | Cần sửa nhẹ (bài canh phạm vi) | Đã gửi |
+| S1 | Agent 5 | Cần sửa nhẹ (lộ số ĐMH ngoài phạm vi, không lộ giá) | **Đã sửa db05fa83c**: số ĐMH lọc qua `apply_scope`, ngoài phạm vi chỉ hiện ngày. Agent 4 đọc mã, đúng. Agent 3 rà lại |
+| S2 | Agent 5 | Cần sửa nhẹ (hiệu năng prod) | **Đã sửa db05fa83c**: tập mã tới 300 thì lọc ở SQL, kết quả vẫn lọc lại bằng `_code_key`. Agent 3 rà lại |
+| S3 | Agent 5 | Cần sửa nhẹ (tệp nhập quá lớn) | **Đã sửa db05fa83c**: đọc từng dòng, dừng khi quá trần. Agent 3 rà lại |
+| S4 | Agent 5 | Cần sửa nhẹ (bài canh phạm vi) | **Đã sửa db05fa83c**: miễn trừ theo hàm `get_pack_factors`, không miễn cả tệp. Agent 3 rà lại |
+| n5 đến n9 | Agent 5 | Nhỏ | **Đã sửa** db05fa83c (n5), 75b8c19e1 (n6 đến n9); Agent 5 báo 117 và 184 bài đạt. Agent 3 rà lại |
