@@ -16,6 +16,7 @@ phần D, E. Phần G và H chạy chiều 25/12 trên bản 40e7e04d9 (mục cu
   H6 chờ eabf7068d. Lỗi nhỏ L8-9, câu hỏi Q-I2.
 - Chạy lại I2–I5 trên FB3 (kho thường): **đạt hết**, máy tự sang sổ sau Ghi đơn vị (PN00093, khung xanh). Phần J đạt theo bài tự
   động, kiểm tay qua MCP để sau. Lỗi nhỏ L8-10.
+- Bản ad3dcb35a: H6 đạt; câu báo nhóm A, B, C đạt theo bài tự động (44 đạt), chưa kiểm tay vì cần ghi để tạo lỗi.
 
 ## Phần A, B, C, F
 
@@ -157,3 +158,12 @@ Dữ liệu để lại trên dev: FB3 lần giao 2105 nhận 20 Chai, đơn *Đ
 | # | Chủ | Lỗi nhỏ |
 |---|---|---|
 | L8-10 | Màn đơn mua (A1 giao) | Lưu đơn có số nhận mà sổ kho phải chờ (mã chưa có đơn vị): màn đơn mua chỉ báo *Đã lưu đơn mua hàng*, không nói phần sổ kho đang chờ; câu báo chỉ thấy ở màn Nhận hàng. Thu mua dễ không biết |
+
+## H6 và câu báo nhóm A, B, C (dev ERP và agent-hub ad3dcb35a, 25/12 14:10)
+
+Agent 4 tự kiểm, chỉ đọc. Hạn mức nhúng hết trong ngày: không hỏi Trợ lý câu tra hướng dẫn, không chạy reindex.
+
+| Mã | Kết quả | Đọc trên màn |
+|---|---|---|
+| H6 (L8-8) | Đạt | Phiếu kho ở 1440: chữ gợi ý *Tìm số phiếu, hóa đơn, mã hàng, ghi chú…* đọc đủ (chữ 193px trong ô 270px; ảnh phóng to thấy hết đến *ghi chú…*). Gõ chứng từ gốc `DEMO-DMH-FB3`: *Tổng 1 phiếu*, PN00093 |
+| Câu báo nhóm A (e993f70c1), B (f7165b23d), C (5ca1284c6) | Đạt theo bài tự động; chưa kiểm tay | Các câu chỉ hiện khi có lỗi thật (phần chờ lỗi, không đủ tồn, thiếu loại nhập xuất...), muốn thấy trên màn phải ghi để tạo lỗi, lượt này không được ghi. Đọc DB dev (chỉ đọc): cả dev chỉ có 2 dòng `tab_po_receipt_delta`, không dòng nào đang chờ, nên không có màn sẵn để soi câu mới. Bài kiểm `test_cau_bao_kho_nhom_a/b/c`, `test_nhan_hang_ghi_lan_nhan`, `test_dong_bo_kho_sang_dmh` (SQLite, local): 44 đạt. Câu I1, I2 ở trên là câu nhóm A/B đã thấy thật trên màn (bản 250f53ac8) |
