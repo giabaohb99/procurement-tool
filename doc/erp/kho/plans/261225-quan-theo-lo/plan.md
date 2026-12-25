@@ -219,11 +219,22 @@ Thêm khóa quyền `stock_lot`, tách khỏi `stock.write` (đang gồm sửa s
 |---|---:|---|
 | Lô đã tạo | 12 | Phần lớn là dữ liệu demo; đổi cấu trúc lúc này rẻ |
 | Lô đang tắt *Dùng được* | 0 | Chuyển cột không mất thông tin nào |
+| Lô thiếu hạn dùng | 7 trên 12 | Để tự do thì hơn nửa số lô không có hạn dùng |
+| Lô thiếu ngày sản xuất | 9 trên 12 | Như trên |
+| Lô còn tồn | 8 | Mỗi lô chỉ ở một kho của một công ty |
+| Dòng tồn còn hàng, có số lô | 8 trên 65 | 57 dòng còn lại không lô nên không giữ chờ kiểm được |
 | Mã bật *Theo dõi lô* | 0 trên 6.815 | Phải bật theo loại mã, không bật tay từng mã |
+| Mã có sẵn số ngày hạn dùng | 0 trên 6.815 | Máy chưa tự tính được hạn dùng từ ngày sản xuất; người nhận phải gõ |
 | Kho vật lý còn ngăn *Chờ kiểm* | 1 trên 22 | Ngăn cũ này giữ cách chạy cũ |
 
-Còn chờ Điều phối đếm thêm, **chưa có số**: số mã theo từng loại mã; số dòng tồn có lô và không lô; lô thiếu hạn dùng, ngày sản xuất; lô nằm ở nhiều kho hoặc
-nhiều công ty. Số cuối quyết định việc lập nhiều phiếu ở mục 6.3 hay gặp hay hiếm.
+Mã theo loại mã: vật tư bao bì 6.419, nguyên liệu 382, chưa phân loại 14, **bán thành phẩm 0, thành phẩm 0**. Rút ra:
+
+- Bật *Theo dõi lô* lúc này chỉ chạm **382 mã nguyên liệu**. Hàng ngày nhận chai, nhãn, thùng không ai bị nhắc gì thêm.
+- Bán thành phẩm, thành phẩm có mã rồi mới bật; quy tắc *mã mới bật sẵn* lo phần đó.
+- Muốn đỡ gõ hạn dùng thì phòng cho số ngày hạn dùng của 382 mã; ô này ở trang mã đã có, đang trống hết.
+- Một lần bấm *Không đạt* hôm nay chỉ ra một phiếu. Vẫn giữ cách lập nhiều phiếu ở mục 6.3, vì lô chuyển kho một phần là nằm ở hai kho ngay.
+
+Cách bật và dữ liệu cũ:
 
 - **Bật cờ:** một script bật theo loại mã Nguyên liệu, Bán thành phẩm, Thành phẩm, chạy thử in danh sách trước. Mã mới thuộc ba loại đó thì bật sẵn. Vật tư bao
   bì không bật (vòng 1 phòng ghi không theo lô).
