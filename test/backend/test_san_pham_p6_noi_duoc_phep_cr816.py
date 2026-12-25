@@ -153,6 +153,19 @@ def test_allowed_matrix_filters_and_unrestricted_group(matrix, world, client_as)
     assert get(relation_type=2)["total"] == 1 and get(name_type=99)["total"] == 0 and get(biz_status=99)["total"] == 0
 
 
+def test_allowed_matrix_keyword_search(matrix, world, client_as):  # noqa: F811
+    """duoc-CR-910: ô tìm khớp mã, tên nơi gia công, tên pháp lý, ghi chú; ký tự đại diện là chữ thường; cộng dồn với ô lọc."""
+    db, a, b, n1, n2, *_ = matrix
+    c = _login(world, client_as, "a1", bom=("read",))
+    get = lambda **p: c.get("/api/allowed-processors", params=p).json()["data"]    # noqa: E731
+    found = lambda **p: [i["processor_code"] for i in get(**p)["items"]]           # noqa: E731
+    assert found(q="9002") == ["NGC9002"] and found(q=b.name) and found(q="  pháp lý giả 01 ") == ["NGC9001"]
+    assert found(q=n2.code) == ["NGC9002"] and found(q="ghi chú A") == ["NGC9001"]
+    assert get(q="   ")["total"] == 2 and get(q="%")["total"] == 0 and get(q="_")["total"] == 0
+    assert get(q="pháp lý giả", processor_id=b.id)["total"] == 1 and get(q="9001", processor_id=b.id)["total"] == 0
+    assert c.get("/api/allowed-processors", params={"q": "x" * 101}).status_code == 422
+
+
 def test_allowed_matrix_sort_keys_both_directions_and_validation(matrix, world, client_as):  # noqa: F811
     c = _login(world, client_as, "a1", bom=("read",))
     for key, field in (("processor_name", "processor_name"), ("legal_name", "legal_name"), ("record_no", "record_no")):

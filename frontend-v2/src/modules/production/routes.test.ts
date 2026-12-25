@@ -127,7 +127,7 @@ describe('production module: màn Định mức (duoc-CR-824, đợt 2a, B05)', 
   })
 })
 
-describe('production module: So hai bản, Nơi được phép (duoc-CR-824, đợt 2b)', () => {
+describe('production module: So hai bản, Nơi gia công được phép (duoc-CR-824, đợt 2b)', () => {
   const compareUrl = appRoutes.production.bomCompareOf(1, 2)
   const allowedUrl = appRoutes.production.allowedProcessors
 
@@ -136,10 +136,10 @@ describe('production module: So hai bản, Nơi được phép (duoc-CR-824, đ�
     expect(canAccessRoute(productionModule, compareUrl, allow(['bom', 'read']))).toBe(true)
   })
 
-  it('mục Nơi được phép hiện với bom.read HOẶC legal_name.read, ẩn khi thiếu cả hai', () => {
-    expect(labels(allow(['bom', 'read']))).toContain('Nơi được phép')
-    expect(labels(allow(['legal_name', 'read']))).toContain('Nơi được phép')
-    expect(labels(allow(['product', 'read'], ['bom', 'write'], ['legal_name', 'write']))).not.toContain('Nơi được phép')
+  it('mục Nơi gia công được phép hiện với bom.read HOẶC legal_name.read, ẩn khi thiếu cả hai', () => {
+    expect(labels(allow(['bom', 'read']))).toContain('Nơi gia công được phép')
+    expect(labels(allow(['legal_name', 'read']))).toContain('Nơi gia công được phép')
+    expect(labels(allow(['product', 'read'], ['bom', 'write'], ['legal_name', 'write']))).not.toContain('Nơi gia công được phép')
   })
 
   it('gõ thẳng /production/allowed-processors không có quyền nào trong hai thì bị chặn', () => {

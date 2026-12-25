@@ -90,7 +90,7 @@ Lưu trữ thông tin pháp lý, liên lạc và tài chính của các đối t
 - Kiểu nhập: Chọn (danh sách cố định)
 - Mặc định: trống
 - Bắt buộc: Không
-- Nguồn dữ liệu / liên kết: Công nợ 60 ngày / Thanh toán 100% khi nhận hàng / Công nợ 30 ngày / Thanh toán trước khi giao hàng / Thanh toán 7 ngày sau khi nhận hàng / Công nợ 20 ngày
+- Nguồn dữ liệu / liên kết: Công nợ 60 ngày / Thanh toán 100% khi nhận hàng / Công nợ 30 ngày / Thanh toán trước khi giao hàng / Thanh toán 7 ngày sau khi nhận hàng / Công nợ 20 ngày / Công nợ 15 ngày
 - Người sửa: Người dùng có quyền `supplier:write`
 
 ### 11. Số tài khoản ngân hàng (`bank_account`)

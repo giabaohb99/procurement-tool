@@ -1816,6 +1816,32 @@ Mã nguồn: `core/export_xlsx.py`, `core/export_stream.py`, `export_log/xlsx_lo
 
 Dòng dữ liệu cũ ngày 20/05/2026 của Bao Bì Lộc Phát được sửa số lượng từ 200 thành 312 và đơn giá từ 2.000 thành 1.282 đồng. VAT giữ 8%, thành tiền còn 431.982,72 đồng. Dòng chép sang sổ giá được sửa theo. Đã sao lưu hai dòng trước khi sửa và ghi nhật ký ở mã hàng.
 
+## duoc-CR-911-cong-no-15-ngay | Thêm Công nợ 15 ngày vào ô chọn Hình thức thanh toán
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Ô chọn Hình thức thanh toán trên hồ sơ nhà cung cấp và đơn mua hàng có thêm lựa chọn Công nợ 15 ngày, ở cả bản cũ lẫn bản v2. Hệ thống tự tính hạn trả công nợ là 15 ngày.
+
+Mã nguồn: `frontend/src/config/cruds.tsx`, `supplier-crud.tsx`, `purchase-order-detail.ts`
+
+## duoc-CR-910-doi-ten-noi-gia-cong-duoc-phep | Đổi tên màn Nơi được phép thành Nơi gia công được phép
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Tên cũ đọc lên không biết nơi nào và được phép làm gì. Menu và tiêu đề trang nay là Nơi gia công được phép, câu mô tả viết lại cho dễ hiểu, cột Tình trạng hạn đổi thành Giấy tờ. Bài hướng dẫn sửa theo và thêm một ví dụ. Đường dẫn và dữ liệu giữ nguyên.
+
+Màn có thêm ô tìm: gõ một phần tên hoặc mã nơi gia công, tên pháp lý, hay chữ trong ghi chú là ra. Các ô lọc nay nằm chung một hàng và bảng vừa màn 13 inch, không còn khuất cột Ghi chú.
+
+Trước đây màn chỉ có danh sách, muốn thêm phải tự tìm sang trang Tên pháp lý. Nay có nút Thêm để chọn tên, hồ sơ và nơi gia công ngay tại chỗ, và bấm một dòng là mở khung chi tiết hồ sơ để xem hoặc sửa theo quyền. Thêm nơi mới giữ nguyên các dòng phạm vi đang có.
+
+Mã nguồn: `production/routes.tsx`, `allowed-processor-page.tsx`, `allowed-processor-table.tsx`, `use-allowed-processor-filters.ts`, `allowed-processor-add-dialog.tsx`, `allowed-processor-record-sheet.tsx`, `allowed_processor/matrix_service.py`, `test_san_pham_p6_noi_duoc_phep_cr816.py`, `seed_help_san_pham_man_hinh_cr824.py`
+
 ## duoc-CR-909-tich-chon-san-pham | Danh sách sản phẩm: tích chọn nhiều mã để xuất Excel, in tem, đổi trạng thái, xóa
 
 - status: xong

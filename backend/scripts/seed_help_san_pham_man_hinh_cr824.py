@@ -90,7 +90,7 @@ AI_XEM = "Ai đã xem bản định mức này và dòng ghi nhận lượt xem 
 PL_TEN = "Tên pháp lý: hồ sơ, giấy tờ và gia hạn"
 PL_HET_HAN = "Giấy pháp lý sắp hết hạn"
 PL_TAB = "Tab Pháp lý và tab Tệp đính kèm trên trang mã"
-NOI_PHEP = "Nơi được phép: nơi gia công nào làm tên pháp lý nào"
+NOI_PHEP = "Nơi gia công được phép: nơi nào làm tên pháp lý nào"
 DS_SP = "Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm"
 ANH_SP = "Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện"
 TRANG_NCC = "Trang chi tiết nhà cung cấp: hợp đồng, công nợ, đánh giá và khảo sát"
@@ -111,7 +111,7 @@ TREE = {
 <tbody>
 <tr><td><strong>Định mức</strong></td><td>Sản xuất ▸ Danh mục ▸ Định mức</td><td>Có quyền xem định mức</td></tr>
 <tr><td><strong>Tên pháp lý</strong></td><td>Sản xuất ▸ Danh mục ▸ Tên pháp lý</td><td>Có quyền xem tên pháp lý</td></tr>
-<tr><td><strong>Nơi được phép</strong></td><td>Sản xuất ▸ Danh mục ▸ Nơi được phép</td><td>Có quyền xem định mức hoặc xem tên pháp lý</td></tr>
+<tr><td><strong>Nơi gia công được phép</strong></td><td>Sản xuất ▸ Danh mục ▸ Nơi gia công được phép</td><td>Có quyền xem định mức hoặc xem tên pháp lý</td></tr>
 <tr><td><strong>Thuộc tính sản phẩm</strong></td><td>Sản xuất ▸ Danh mục ▸ Thuộc tính sản phẩm</td><td>Có quyền xem sản phẩm</td></tr>
 <tr><td><strong>Sản phẩm &amp; Vật tư</strong></td><td>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư, bấm một mã để mở các tab <strong>Định mức</strong>, <strong>Dùng trong sản phẩm</strong>, <strong>Pháp lý</strong>, <strong>Tệp đính kèm</strong></td><td>Mỗi tab theo quyền riêng, xem {ref(CR820_QUYEN, "bài quyền")}</td></tr>
 </tbody>
@@ -489,17 +489,25 @@ TREE["children"].extend([
             "title": NOI_PHEP,
             "icon": "factory",
             "summary": "Tra nơi gia công nào được làm tên pháp lý nào, xem theo nơi hoặc theo tên",
-            "content": f"""<h2>Nơi được phép: nơi gia công nào làm tên pháp lý nào</h2>
-<p>Màn <strong>Sản xuất ▸ Danh mục ▸ Nơi được phép</strong> trả lời hai câu: <em>nơi gia công này được làm những tên pháp lý nào</em> và <em>tên pháp lý này giao cho những nơi gia công nào</em>, theo các hồ sơ đang dùng. <strong>Chỉ để tra cứu, không chặn việc nào.</strong> Vào được khi có quyền xem định mức hoặc xem tên pháp lý.</p>
+            "content": f"""<h2>Nơi gia công được phép: nơi nào làm tên pháp lý nào</h2>
+<p>Màn <strong>Sản xuất ▸ Danh mục ▸ Nơi gia công được phép</strong> trả lời hai câu: <em>nơi gia công này được làm những tên pháp lý nào</em> và <em>tên pháp lý này giao cho những nơi gia công nào</em>, theo các hồ sơ đang dùng. <strong>Màn này để nhắc, không chặn việc nào.</strong> Vào được khi có quyền xem định mức hoặc xem tên pháp lý.</p>
 
 <h2>Cách dùng</h2>
 <ol>
-<li>Chọn cách xem: nút <strong>Nơi gia công</strong> (nhóm theo nơi) hoặc nút <strong>Tên pháp lý</strong> (nhóm theo tên; nút này chỉ có với người xem được tên pháp lý).</li>
-<li>Lọc: ô <strong>Nơi gia công</strong> (gõ mã hoặc tên), ô <strong>Tên pháp lý</strong>, <strong>Quan hệ</strong>, <strong>Loại tên</strong>, <strong>Hiện trạng hồ sơ</strong>. Nút <strong>Xóa lọc</strong> bỏ hết. Trên điện thoại hai ô <strong>Nơi gia công</strong> và <strong>Tên pháp lý</strong> luôn hiện, ba ô còn lại nằm sau nút hình phễu, danh sách gom theo nhóm và chạm một dòng là mở hồ sơ.</li>
-<li>Đọc bảng: <strong>Nơi gia công</strong>, <strong>Tên pháp lý</strong>, <strong>Hồ sơ số</strong> (bấm để mở hồ sơ), <strong>Quan hệ</strong>, <strong>Tình trạng hạn</strong>, <strong>Ghi chú</strong>.</li>
+<li>Chọn cách xem: tab <strong>Nơi gia công</strong> (nhóm theo nơi) hoặc tab <strong>Tên pháp lý</strong> (nhóm theo tên; chỉ có với người xem được tên pháp lý).</li>
+<li>Tìm nhanh: gõ một phần tên hoặc mã nơi gia công, tên pháp lý, hay chữ trong ghi chú vào ô <strong>Tìm nơi gia công, tên pháp lý, ghi chú…</strong>.</li>
+<li>Lọc: ô <strong>Nơi gia công</strong> (gõ mã hoặc tên), ô <strong>Tên pháp lý</strong>, <strong>Quan hệ</strong>, <strong>Loại tên</strong>, <strong>Hiện trạng hồ sơ</strong>. Nút <strong>Xóa lọc</strong> bỏ hết. Trên điện thoại ô tìm và hai ô <strong>Nơi gia công</strong>, <strong>Tên pháp lý</strong> luôn hiện, ba ô còn lại nằm sau nút hình phễu, danh sách gom theo nhóm và chạm một dòng là mở hồ sơ.</li>
+<li>Đọc bảng: <strong>Nơi gia công</strong>, <strong>Tên pháp lý</strong>, <strong>Hồ sơ số</strong> (bấm để mở hồ sơ), <strong>Quan hệ</strong>, <strong>Giấy tờ</strong> (còn hạn, sắp hết hạn, hết hạn; lấy theo giấy có tình trạng xấu nhất trong hồ sơ), <strong>Ghi chú</strong>.</li>
 </ol>
+<p>Ví dụ: dòng của nơi gia công A ghi tên <em>Thuốc X 20SL</em>, <strong>Giấy tờ</strong> là <em>Còn hạn</em> nghĩa là giao A làm được. Nếu là <em>Hết hạn</em> thì nên gia hạn giấy trước khi giao.</p>
 <p>Khi lọc theo một tên, nếu có hồ sơ <strong>không giới hạn nơi làm</strong> thì màn hiện khối <em>Hồ sơ không giới hạn nơi làm</em>: các hồ sơ đó chưa ghi nơi gia công nào nên nơi nào cũng làm được; bấm <strong>Hồ sơ số N</strong> để mở.</p>
-<p>Phạm vi do hồ sơ quyết định, sửa ở {ref(PL_TEN, "trang Tên pháp lý")} (khối <strong>Phạm vi áp dụng</strong>).</p>""",
+<h2>Xem chi tiết và thêm nơi gia công</h2>
+<ul>
+<li><strong>Xem chi tiết:</strong> bấm một dòng, khung bên phải mở đúng hồ sơ cho phép nơi đó làm tên đó: các bên, phạm vi, giấy tờ. Có quyền sửa tên pháp lý thì sửa ngay tại đây. Trên điện thoại chạm một dòng là sang trang của tên.</li>
+<li><strong>Thêm:</strong> bấm nút <strong>Thêm</strong> ở góc phải trên cùng (điện thoại: cạnh ô tìm), chọn <strong>Tên pháp lý</strong>, <strong>Hồ sơ</strong>, <strong>Nơi gia công</strong>, <strong>Quan hệ</strong> rồi bấm <strong>Thêm</strong>. Tên chưa có hồ sơ thì bấm <strong>Thêm hồ sơ</strong> ngay trong hộp. Nút chỉ hiện với người được sửa tên pháp lý.</li>
+<li><strong>Bỏ một nơi:</strong> bấm dòng đó, ở khối <strong>Phạm vi áp dụng</strong> bấm <strong>Sửa phạm vi</strong> rồi bỏ dòng của nơi gia công.</li>
+</ul>
+<p>Lưu ý: hồ sơ đang <em>không giới hạn nơi làm</em> mà thêm một nơi thì từ đó chỉ những nơi được ghi mới làm được theo hồ sơ này. Dữ liệu dùng chung với khối <strong>Phạm vi áp dụng</strong> ở {ref(PL_TEN, "trang Tên pháp lý")}, sửa bên nào cũng được.</p>""",
         },
         {
             "title": DS_SP,

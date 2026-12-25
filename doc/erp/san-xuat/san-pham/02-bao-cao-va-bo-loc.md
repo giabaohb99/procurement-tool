@@ -217,7 +217,7 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 
 | | |
 |---|---|
-| Bộ lọc | Nơi gia công · quan hệ (sở hữu, phân phối, thuê tên, nhận ủy quyền) · loại tên pháp lý · hiện trạng kinh doanh |
+| Bộ lọc | Ô tìm (`q`: nơi gia công, tên pháp lý, ghi chú) · nơi gia công · quan hệ (sở hữu, phân phối, thuê tên, nhận ủy quyền) · loại tên pháp lý · hiện trạng kinh doanh |
 | Hai chiều xem | Theo nơi gia công: nơi này được làm những tên nào, theo hồ sơ nào. Theo tên pháp lý: tên này làm được ở đâu |
 | Cột | Nơi gia công · tên pháp lý · hồ sơ số · quan hệ · tình trạng hạn của hồ sơ · ghi chú |
 | Bảng đọc | `tab_legal_record_scope` (các dòng có nơi gia công), `tab_legal_record`, `tab_legal_name`, `tab_supplier` |
@@ -346,6 +346,6 @@ Báo cáo nào đã có màn ở P9 của duoc-CR-824 (nhánh `feature-product`,
 | B06 Vật tư dùng ở đâu | **Xong** (đợt 2a) | Tab **Dùng trong sản phẩm**, một tầng, **Tra tiếp** |
 | B08 Lịch sử phiên bản định mức | **Xong phần so hai bản** (đợt 2b) | Trang **So hai bản định mức**; lịch sử thay đổi của bản đã có ở P6 |
 | B10, B11 Tên pháp lý, giấy sắp hết hạn | **Xong theo tên** (đợt 1c) | Dòng theo hồ sơ và lọc theo bên, phạm vi chờ BE-3; lọc thêm của giấy sắp hết hạn chờ BE-4 (chưa giao) |
-| B12 Nơi được phép | **Xong** (đợt 2b) | Màn **Nơi được phép**, chỉ tra cứu |
+| B12 Nơi được phép | **Xong** (đợt 2b) | Màn **Nơi gia công được phép** (trước là *Nơi được phép*), chỉ tra cứu |
 | B13 Tra ngược mã nhà cung cấp | **Xong** (đợt 3a, 3b) | Màn **Mã nhà cung cấp** gộp màn Duyệt, **Xuất Excel** |
 | B15 Nhật ký xem và sửa | **Xong một phần** (đợt 3b) | Màn Nhật ký thao tác hiểu thêm định mức, tên pháp lý, giấy tờ pháp lý; **chưa có** menu Nhật ký Sản phẩm riêng vì màn nhật ký chỉ lọc một đối tượng một lần (cần backend nhiều đối tượng) |

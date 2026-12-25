@@ -9,6 +9,7 @@ import { AllowedProcessorPage } from './allowed-processor-page'
 const state = vi.hoisted(() => ({ perms: new Set<string>(), list: vi.fn() }))
 vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: (e: string, a: string) => state.perms.has(`${e}.${a}`) }) }))
 vi.mock('../api/allowed-processor-api', () => ({ allowedProcessorApi: { list: (...a: unknown[]) => state.list(...a) } }))
+vi.mock('../components/allowed-processor-record-sheet', () => ({ AllowedProcessorRecordSheet: ({ row }: { row: { record_id: number } }) => <div role="dialog">hồ sơ {row.record_id}</div> }))
 vi.mock('../hooks/use-legal-ref-options', () => ({ useLegalProcessorOptions: () => ({ options: [{ value: '5', label: 'Nơi A' }], isError: false }) }))
 vi.mock('../hooks/use-allowed-processors', async (orig) => ({
   ...(await orig<object>()),
@@ -95,6 +96,35 @@ describe('AllowedProcessorPage (B12)', () => {
     unmount()
     renderPage('/production/allowed-processors?relation=1')
     expect(await screen.findByText('Không có nơi gia công nào khớp bộ lọc.')).toBeInTheDocument()
+  })
+
+  it('typing a keyword asks the server from page 1, and clearing filters empties the box', async () => {
+    renderPage('/production/allowed-processors?page=3')
+    await screen.findByText('Tên 1')
+    const box = screen.getByRole('textbox', { name: 'Tìm nơi gia công, tên pháp lý' })
+    await userEvent.type(box, '  mekong ')
+    await vi.waitFor(() => expect(lastParams()).toMatchObject({ q: 'mekong', page: 1 }))
+    await userEvent.click(screen.getByRole('button', { name: /Xóa lọc/ }))
+    expect(box).toHaveValue('')
+    // Kiểm theo đường dẫn: trang 1 không từ khóa đã nằm trong bộ đệm nên không có lượt gọi mới.
+    await vi.waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/production/allowed-processors'))
+  })
+
+  it('clicking a row opens its record, but only for people who may read legal names', async () => {
+    const { unmount } = renderPage()
+    await userEvent.click((await screen.findAllByText('Sở hữu'))[1])
+    expect(screen.getByRole('dialog')).toHaveTextContent('hồ sơ 2')
+    unmount()
+    state.perms = new Set(['bom.read'])
+    renderPage()
+    await userEvent.click((await screen.findAllByText('Sở hữu'))[1])
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('cuts an over-long keyword from the URL instead of sending a rejected request', async () => {
+    renderPage(`/production/allowed-processors?q=${'x'.repeat(150)}`)
+    await screen.findByText('Tên 1')
+    expect(lastParams().q).toHaveLength(100)
   })
 
   it('keeps every row of a legal-name view labeled with its processor', async () => {

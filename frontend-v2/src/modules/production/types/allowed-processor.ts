@@ -1,4 +1,4 @@
-/** Kiểu dữ liệu màn *Nơi được phép* (duoc-CR-824, B12), dựng theo `allowed_processor/matrix_service.py`. */
+/** Kiểu dữ liệu màn *Nơi gia công được phép* (duoc-CR-824, B12), dựng theo `allowed_processor/matrix_service.py`. */
 
 /** Một dòng ma trận: nơi gia công làm tên pháp lý nào theo MỘT dòng phạm vi của hồ sơ đang dùng. */
 export interface AllowedProcessorRow {
@@ -37,6 +37,8 @@ export interface AllowedProcessorResult {
 export type AllowedProcessorSortKey = 'processor_name' | 'legal_name' | 'record_no'
 
 export interface AllowedProcessorParams {
+  /** Từ khóa: mã, tên nơi gia công; mã, tên pháp lý; ghi chú. */
+  q?: string
   processor_id?: number
   legal_name_id?: number
   relation_type?: number

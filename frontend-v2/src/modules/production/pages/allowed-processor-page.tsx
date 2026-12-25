@@ -7,28 +7,32 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { CrudMobileToolbar } from '@/shared/crud/crud-mobile-toolbar'
 import type { QuickFilterConfig } from '@/shared/crud/types'
 import { useIsMobile } from '@/shared/hooks/use-mobile'
-import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { QuickFilterField, QuickFilterSheet } from '@/shared/ui/quick-filter-sheet'
+import { SearchField } from '@/shared/ui/search-field'
 import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { cn } from '@/shared/utils/cn'
+import { AllowedProcessorAddButton } from '../components/allowed-processor-add-button'
 import { AllowedProcessorTable } from '../components/allowed-processor-table'
 import { ALL, ALLOWED_KEYS as K, useAllowedProcessorFilters } from '../hooks/use-allowed-processor-filters'
 import { useAllowedLegalNameOptions, useAllowedProcessors } from '../hooks/use-allowed-processors'
 import { useLegalProcessorOptions } from '../hooks/use-legal-ref-options'
 
 const orNull = (v: string) => (v === ALL ? null : v)
+const labelIn = (options: readonly { value: string; label: string }[], value: string) => options.find((o) => o.value === value)?.label ?? value
 
-/** Ô chọn nhỏ có mục *tất cả*; tên ô hiện trong mục đầu để người dùng biết đang lọc theo gì. */
-function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: readonly { value: string; label: string }[] }) {
+/** Ô chọn nhỏ có mục *Tất cả*; chưa lọc thì hiện tên ô bằng chữ mờ như ô chọn có tìm, đang lọc thì hiện giá trị chữ đậm. */
+function Pick({ label, placeholder, value, onChange, options }: { label: string; placeholder: string; value: string; onChange: (v: string) => void; options: readonly { value: string; label: string }[] }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger aria-label={label} className="h-9 w-full md:w-44"><SelectValue /></SelectTrigger>
+      <SelectTrigger aria-label={label} className={cn('h-9 w-full', value === ALL && 'text-muted-foreground')}>
+        <SelectValue>{value === ALL ? placeholder : labelIn(options, value)}</SelectValue>
+      </SelectTrigger>
       <SelectContent>
-        <SelectItem value={ALL}>{`${label}: tất cả`}</SelectItem>
+        <SelectItem value={ALL}>Tất cả</SelectItem>
         {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
       </SelectContent>
     </Select>
@@ -40,18 +44,16 @@ function withCurrent(options: SearchSelectOption[], id: string, fallback: string
   return id === ALL || options.some((o) => o.value === id) ? options : [{ value: id, label: fallback }, ...options]
 }
 
-/** Hai cách gom của màn, bày thành công tắc hai nửa ở điện thoại. */
+/** Hai cách gom của màn, bày thành một khối hai tab. */
 const VIEWS = [{ key: 'processor_name', label: 'Nơi gia công' }, { key: 'legal_name', label: 'Tên pháp lý' }] as const
-
-const labelIn = (options: readonly { value: string; label: string }[], value: string) => options.find((o) => o.value === value)?.label ?? value
 
 function toChip(key: string, label: string, value: string, text: string): QuickFilterConfig | null {
   return value === ALL ? null : { key, label, type: 'select', options: [{ value, label: text }] }
 }
 
 /**
- * Màn *Nơi được phép* (duoc-CR-824, đợt 2b, B12): nơi gia công nào được làm tên pháp lý nào, theo hồ sơ đang dùng. Chỉ đọc, chỉ thông tin
- * (không chặn việc nào). Vào được khi có `bom.read` hoặc `legal_name.read`; ô lọc tên pháp lý và loại tên chỉ có với `legal_name.read`.
+ * Màn *Nơi gia công được phép* (duoc-CR-824, đợt 2b, B12): nơi gia công nào được làm tên pháp lý nào, theo hồ sơ đang dùng. Chỉ thông tin
+ * (không chặn việc nào); nút Thêm và khung chi tiết ghi thẳng vào phạm vi của hồ sơ (duoc-CR-910). Vào được khi có `bom.read` hoặc `legal_name.read`; ô lọc tên pháp lý và loại tên chỉ có với `legal_name.read`.
  * Lọc theo một tên thì thêm khối *hồ sơ không giới hạn nơi làm*.
  */
 export function AllowedProcessorPage() {
@@ -69,20 +71,38 @@ export function AllowedProcessorPage() {
   const unrestricted = data?.unrestricted_records ?? []
   const viewByLegal = f.sortBy === 'legal_name'
 
+  const search = (
+    <SearchField value={f.keyword} onChange={f.setKeyword} aria-label="Tìm nơi gia công, tên pháp lý" className="w-full"
+      placeholder="Tìm nơi gia công, tên pháp lý, ghi chú…" placeholderShort="Tìm nơi, tên pháp lý…" />
+  )
+  //  Một khối hai tab đổi cách gom, nửa đang chọn tô kín sát viền như công tắc, dùng chung màn rộng và điện thoại; thiếu quyền xem tên pháp lý thì chỉ còn một cách nên không hiện.
+  const viewSwitch = canLegal && (
+    <div className="grid h-9 grid-cols-2 overflow-hidden rounded-md border border-input bg-background shadow-xs md:shrink-0" role="group" aria-label="Xem theo">
+      {VIEWS.map((v) => {
+        const on = viewByLegal === (v.key === 'legal_name')
+        return (
+          <button key={v.key} type="button" aria-pressed={on} onClick={() => f.sort.handleSortChange(v.key, 'asc')}
+            className={cn('px-4 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset md:text-sm', on && 'bg-primary text-primary-foreground hover:bg-primary')}>
+            {v.label}
+          </button>
+        )
+      })}
+    </div>
+  )
   //  Các ô lọc dùng chung cho hàng lọc màn rộng và tờ *Bộ lọc* ở điện thoại.
   const processorSelect = (
-    <SearchSelect ariaLabel="Nơi gia công" clearable placeholder={isMobile ? 'Nơi gia công' : 'Nơi gia công: tất cả'} searchPlaceholder="Gõ mã hoặc tên nơi gia công"
+    <SearchSelect ariaLabel="Nơi gia công" clearable placeholder="Nơi gia công" searchPlaceholder="Gõ mã hoặc tên nơi gia công"
       value={orNull(f.values.processor) ?? ''} options={withCurrent(processors, f.values.processor, processorLabel)}
       onSearchChange={setProcessorKeyword} onChange={(v) => f.setFilter({ [K.processor]: v || null })} />
   )
   const legalSelect = (
-    <SearchSelect ariaLabel="Tên pháp lý" clearable placeholder={isMobile ? 'Tên pháp lý' : 'Tên pháp lý: tất cả'} searchPlaceholder="Gõ tên hoặc mã tên pháp lý"
+    <SearchSelect ariaLabel="Tên pháp lý" clearable placeholder="Tên pháp lý" searchPlaceholder="Gõ tên hoặc mã tên pháp lý"
       value={orNull(f.values.legalName) ?? ''} options={withCurrent(legalNames, f.values.legalName, legalLabel)}
       onSearchChange={setLegalKeyword} onChange={(v) => f.setFilter({ [K.legalName]: v || null })} />
   )
-  const relationPick = <Pick label="Quan hệ" value={f.values.relation} onChange={(v) => f.setFilter({ [K.relation]: orNull(v) })} options={LEGAL_RELATION} />
-  const nameTypePick = <Pick label="Loại tên" value={f.values.nameType} onChange={(v) => f.setFilter({ [K.nameType]: orNull(v) })} options={LEGAL_CATEGORY} />
-  const statusPick = <Pick label="Hiện trạng hồ sơ" value={f.values.status} onChange={(v) => f.setFilter({ [K.status]: orNull(v) })} options={LEGAL_BIZ_STATUS} />
+  const relationPick = <Pick label="Quan hệ" placeholder={isMobile ? 'Tất cả' : 'Quan hệ'} value={f.values.relation} onChange={(v) => f.setFilter({ [K.relation]: orNull(v) })} options={LEGAL_RELATION} />
+  const nameTypePick = <Pick label="Loại tên" placeholder={isMobile ? 'Tất cả' : 'Loại tên'} value={f.values.nameType} onChange={(v) => f.setFilter({ [K.nameType]: orNull(v) })} options={LEGAL_CATEGORY} />
+  const statusPick = <Pick label="Hiện trạng hồ sơ" placeholder={isMobile ? 'Tất cả' : 'Hiện trạng'} value={f.values.status} onChange={(v) => f.setFilter({ [K.status]: orNull(v) })} options={LEGAL_BIZ_STATUS} />
   //  Mỗi bộ lọc PHỤ đang bật thành một chip dưới thanh công cụ điện thoại.
   const chipFilters = [
     toChip(K.relation, 'Quan hệ', f.values.relation, labelIn(LEGAL_RELATION, f.values.relation)),
@@ -104,21 +124,17 @@ export function AllowedProcessorPage() {
   return (
     <PageContainer>
       {/*  Điện thoại (duoc-CR-866): thanh trên cùng đã ghi tên màn nên bỏ câu giới thiệu, như màn Tên pháp lý. */}
-      {isMobile ? <h1 className="sr-only">Nơi được phép</h1> : <PageHeader title="Nơi được phép" description="Nơi gia công nào được làm tên pháp lý nào theo hồ sơ đang dùng. Chỉ để tra cứu, không chặn việc nào." />}
+      {isMobile ? <h1 className="sr-only">Nơi gia công được phép</h1> : <PageHeader title="Nơi gia công được phép" description="Nơi gia công nào được làm tên pháp lý nào, giấy tờ còn hạn không. Bấm một dòng để xem hồ sơ." actions={<>{viewSwitch}<AllowedProcessorAddButton /></>} />}
       <Card className="space-y-3 p-4 max-md:p-3">
         <AllowedProcessorTable
-          // Hai tầng như bảng Định mức (17/12/2026): tầng 1 nút đổi cách gom cùng nhóm nút do bảng vẽ bên phải (Xóa lọc, Tải lại, Cột); tầng 2 các ô lọc
-          // chiếm cả bề ngang; khối hồ sơ không giới hạn (nếu có) nằm ngay dưới hàng lọc như cũ. Nút Xóa lọc chỉ còn MỘT, do bảng vẽ.
+          // Thanh công cụ chỉ có tìm và lọc (25/12/2026), khối đổi cách xem nằm ở đầu trang cạnh nút Thêm. Màn 13 inch hai hàng: ô tìm cùng nhóm nút do bảng
+          // vẽ (Xóa lọc, Tải lại, Cột), rồi các ô lọc chia đều; màn rộng gom hết về một hàng.
           toolbar={
             <>
-              <div className="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-2">
-                <span className="text-sm text-muted-foreground">Xem theo</span>
-                <Button type="button" variant={viewByLegal ? 'outline' : 'default'} aria-pressed={!viewByLegal} onClick={() => f.sort.handleSortChange('processor_name', 'asc')}>Nơi gia công</Button>
-                {canLegal && <Button type="button" variant={viewByLegal ? 'default' : 'outline'} aria-pressed={viewByLegal} onClick={() => f.sort.handleSortChange('legal_name', 'asc')}>Tên pháp lý</Button>}
-              </div>
-              <div className="order-last flex basis-full flex-wrap items-center gap-2">
-                <div className="w-60">{processorSelect}</div>
-                {canLegal && <div className="w-60">{legalSelect}</div>}
+              <div className="min-w-48 flex-[1_1_14rem]">{search}</div>
+              <div className="order-last grid basis-full grid-cols-2 gap-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none min-[1700px]:order-none min-[1700px]:w-[56rem] min-[1700px]:flex-none">
+                <div className="min-w-0">{processorSelect}</div>
+                {canLegal && <div className="min-w-0">{legalSelect}</div>}
                 {relationPick}
                 {canLegal && nameTypePick}
                 {statusPick}
@@ -131,17 +147,8 @@ export function AllowedProcessorPage() {
               <CrudMobileToolbar
                 search={
                   <div className="min-w-0 flex-1 space-y-2">
-                  {canLegal && <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Xem theo">
-                    {VIEWS.map((v) => {
-                      const on = viewByLegal === (v.key === 'legal_name')
-                      return (
-                        <button key={v.key} type="button" aria-pressed={on} onClick={() => f.sort.handleSortChange(v.key, 'asc')}
-                          className={cn('h-8 rounded-md text-[13px] font-medium text-muted-foreground transition-colors', on && 'bg-background text-foreground shadow-xs')}>
-                          {v.label}
-                        </button>
-                      )
-                    })}
-                  </div>}
+                  <div className="flex gap-2">{search}<AllowedProcessorAddButton /></div>
+                  {viewSwitch}
                   {/*  Hai ô lọc chính luôn hiện (anh Được 22/12/2026: đừng giấu hết bộ lọc); ba ô phụ nằm trong tờ Bộ lọc. */}
                   <div className={cn('grid gap-2', canLegal && 'grid-cols-2')}>
                     <div className="min-w-0">{processorSelect}</div>
