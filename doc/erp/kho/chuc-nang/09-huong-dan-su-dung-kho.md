@@ -2,10 +2,10 @@
 
 | | |
 |---|---|
-| Bản | 1.0 |
+| Bản | 1.1 |
 | Ngày | 24/12/2026 |
 | Người viết | Agent 5 (A1 Điều phối giao) |
-| Trạng thái | Nháp. Bản 1.0 thêm sáu ảnh mục 21 (ảnh thẻ sau khi bấm Lập phiếu nháp do Agent 4 chụp ở lượt kiểm 6, dev dee0a6022, phiếu DEMO PX00083) (Agent 2, chụp trên dev 7bcf457d9 với dữ liệu DEMO, chỉ hiện thẻ, không bấm nút ghi; tên người và giá đã che) và sửa lưu ý mỗi thẻ chỉ lập một phiếu theo chốt dùng một lần ở máy chủ. Bản 0.9 thêm mục 21 (Hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI; Agent 3, công cụ AI Kho plan [261223](../plans/261223-cong-cu-ai-kho/plan.md), nhãn thẻ theo `frontend-v2/src/modules/assistant/components/stock-*-proposal-card.tsx`); chưa có ảnh, năm chỗ ảnh ghi *chưa có*, chụp trên dev sau. Bản 0.8 thêm mục 20 (Điền đơn vị cho mã chưa có đơn vị, plan [261224 gợi ý đơn vị](../plans/261224-goi-y-don-vi-theo-dmh/plan.md)); năm ảnh chụp trên dev 5c146f647 với mã thật của dev, tên nhà cung cấp đã che, chưa bấm Ghi. Bản 0.7 bỏ màn *Kho ▸ Số seri* (chủ dự án chốt 24/12/2026): mục 19 tra seri qua ô tìm Tồn kho và khối Số seri ở chi tiết mã, bỏ ảnh màn cũ; link ở dòng báo seri đã ra (mục 11) mở trang chi tiết mã; đường cũ `/inventory/serials` chuyển sang chi tiết mã hoặc Tồn kho. Bản 0.6 thêm tìm theo số seri ở ô tìm Tồn kho, Kho tổng (mục 11), ô Thương hiệu và các chỗ seri ở Chi tiết một mã (mục 12), hai lối tra seri mới (mục 19), theo plan [261223 quét seri](../plans/261223-quet-seri-tim-ton/plan.md) bản 0.4; bốn ảnh chụp trên dev b99b1dfe0 với seri DEMO-IT004 (mã HH00005); ảnh cột Có seri và ảnh seri đã ra DEMO-IT001 chụp trên dev 71e8beee4. Dòng báo seri đã ra ở Tồn kho chưa có ảnh vì dev chưa có mã nào hết tồn mà còn seri đã ra. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; hai ảnh mục 2 chụp lại trên dev 285c8a807. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
+| Trạng thái | Nháp. Bản 1.1 đổi chữ *Kết quả kiểm* thành *Kiểm lúc giao* ở mục 2 và mục 3, thêm câu ô này không phải kết quả kiểm nghiệm của Lab (hợp đồng [quản theo lô đợt 1](../plans/261225-quan-theo-lo/hop-dong-dot-1.md) G1, G3; Agent 2). Bản 1.0 thêm sáu ảnh mục 21 (ảnh thẻ sau khi bấm Lập phiếu nháp do Agent 4 chụp ở lượt kiểm 6, dev dee0a6022, phiếu DEMO PX00083) (Agent 2, chụp trên dev 7bcf457d9 với dữ liệu DEMO, chỉ hiện thẻ, không bấm nút ghi; tên người và giá đã che) và sửa lưu ý mỗi thẻ chỉ lập một phiếu theo chốt dùng một lần ở máy chủ. Bản 0.9 thêm mục 21 (Hỏi tồn, số seri và lập phiếu Nháp bằng Trợ lý AI; Agent 3, công cụ AI Kho plan [261223](../plans/261223-cong-cu-ai-kho/plan.md), nhãn thẻ theo `frontend-v2/src/modules/assistant/components/stock-*-proposal-card.tsx`); chưa có ảnh, năm chỗ ảnh ghi *chưa có*, chụp trên dev sau. Bản 0.8 thêm mục 20 (Điền đơn vị cho mã chưa có đơn vị, plan [261224 gợi ý đơn vị](../plans/261224-goi-y-don-vi-theo-dmh/plan.md)); năm ảnh chụp trên dev 5c146f647 với mã thật của dev, tên nhà cung cấp đã che, chưa bấm Ghi. Bản 0.7 bỏ màn *Kho ▸ Số seri* (chủ dự án chốt 24/12/2026): mục 19 tra seri qua ô tìm Tồn kho và khối Số seri ở chi tiết mã, bỏ ảnh màn cũ; link ở dòng báo seri đã ra (mục 11) mở trang chi tiết mã; đường cũ `/inventory/serials` chuyển sang chi tiết mã hoặc Tồn kho. Bản 0.6 thêm tìm theo số seri ở ô tìm Tồn kho, Kho tổng (mục 11), ô Thương hiệu và các chỗ seri ở Chi tiết một mã (mục 12), hai lối tra seri mới (mục 19), theo plan [261223 quét seri](../plans/261223-quet-seri-tim-ton/plan.md) bản 0.4; bốn ảnh chụp trên dev b99b1dfe0 với seri DEMO-IT004 (mã HH00005); ảnh cột Có seri và ảnh seri đã ra DEMO-IT001 chụp trên dev 71e8beee4. Dòng báo seri đã ra ở Tồn kho chưa có ảnh vì dev chưa có mã nào hết tồn mà còn seri đã ra. Bản 0.5 sửa theo rà lượt 2 ([ra-dot-2](../plans/261223-quy-doi-don-vi-tinh/ra-dot-2.md)): câu sửa tay thành *Thiếu 2 Chai so với 10 Thùng × 24 = 240*, mục 3 sửa số nhận nhiều lô theo quy cách bằng đơn vị kho kèm ô số kiện; hai ảnh mục 2 chụp lại trên dev 285c8a807. Bản 0.4 sửa mục 2 (nhận hàng: Nhập theo quy cách), mục 3 (Sửa số nhận theo quy cách), mục 5 (dòng phiếu: ô Quy cách thay Hệ số) theo quy đổi đơn vị đợt 2 (Agent 2, plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md)); mục 2 có hai ảnh chụp trên dev e0a5331f9, đơn DEMO-DMH-TM02, không ghi lần nhận. Bản 0.3 thêm mục 19 (Số seri; Agent 2, theo màn dev 65013bd0e, bốn ảnh dữ liệu DEMO). Bản 0.2 thêm mục 18 (ô Lô, hộp Chi tiết lô, Số ngày hạn dùng; Agent 3, theo màn lô cụm D c0d11d925). Seed đã chạy thử ở local (19 bài); chưa chạy trên dev. Mục 16 (Loại nhập xuất) viết theo màn bản mới (Agent 4, 3c4fe1410; dev cc13022db) |
 | CR liên quan | bao-CR-810 |
 
 | Mục | Nội dung |
@@ -104,7 +104,7 @@ Trước đây mỗi kho chia ngăn theo loại hàng (bao bì, nguyên liệu, 
 
 ## 2. Kho — Nhận hàng theo đơn mua hàng (ĐMH)
 
-*Tóm tắt:* Mở đơn, Ghi lần nhận: lần giao, kho nhận, tình trạng hàng, số lượng, nhập theo quy cách (số thùng, quy cách), ngày nhận, lô, kết quả kiểm; các lỗi hay gặp
+*Tóm tắt:* Mở đơn, Ghi lần nhận: lần giao, kho nhận, tình trạng hàng, số lượng, nhập theo quy cách (số thùng, quy cách), ngày nhận, lô, kiểm lúc giao; các lỗi hay gặp
 
 ### Ai làm, khi nào
 
@@ -124,7 +124,7 @@ Bấm tiêu đề cột **Hẹn giao gần nhất** để xếp theo ngày hẹn
 
 ### Đọc trang một đơn
 
-Mỗi mã hàng là một thẻ: dòng số **Đặt**, **Đã nhận**, **Còn lại**, và bảng các lần giao (**Lần**, **Kho**, **SL giao**, **Ngày hẹn**, **Đã nhận**, **Số lần nhận**, **Đối chiếu**, **Kết quả kiểm**...). Cột Kho ghi tên kho, cùng tên ở các lần nhận. **Số lần nhận** là số phiếu nhập kho của lần giao; ghi *0* khi lần giao đã nhận bên Thu mua mà chưa có phiếu kho (ví dụ nhận trước khi dùng sổ kho). Bấm một dòng lần giao để mở phần chi tiết: các lần nhận đã ghi, nút **Nhật ký**.
+Mỗi mã hàng là một thẻ: dòng số **Đặt**, **Đã nhận**, **Còn lại**, và bảng các lần giao (**Lần**, **Kho**, **SL giao**, **Ngày hẹn**, **Đã nhận**, **Số lần nhận**, **Đối chiếu**, **Kiểm lúc giao**...). Cột Kho ghi tên kho, cùng tên ở các lần nhận. **Số lần nhận** là số phiếu nhập kho của lần giao; ghi *0* khi lần giao đã nhận bên Thu mua mà chưa có phiếu kho (ví dụ nhận trước khi dùng sổ kho). Bấm một dòng lần giao để mở phần chi tiết: các lần nhận đã ghi, nút **Nhật ký**.
 
 ### Ghi một lần nhận
 
@@ -135,7 +135,7 @@ Mỗi mã hàng là một thẻ: dòng số **Đặt**, **Đã nhận**, **Còn 
 5. **Số lượng** theo đơn vị trên đơn mua hàng và **Ngày nhận** (không được là ngày tương lai). Mở hộp ra là nhập thẳng: đơn đặt theo Chai thì gõ số chai. Hàng tới theo thùng, kiện thì dùng **Nhập theo quy cách**, xem mục dưới.
 6. **Lô** (tùy chọn): hàng có số lô, hạn dùng thì bấm **Thêm lô**, điền **Số lô**, **Ngày sản xuất**, **Hạn dùng**, **Số lượng**. Gõ số lô thì máy gợi ý các lô đã có của mã (cùng nhà cung cấp trên đơn); chọn lô cũ thì hai ngày tự điền. Gõ trùng lô cũ mà ngày khác thì dưới dòng ghi *lô … đã có, ngày cũ là …; máy giữ ngày cũ*. Một lần nhận có nhiều lô thì bấm **Thêm lô** lần nữa. Mã đã khai số ngày hạn dùng thì chọn ngày sản xuất là máy tự điền hạn dùng, sửa lại được. Tổng các lô nhỏ hơn số nhận thì hộp ghi *Còn … chưa gán lô*: phần đó máy ghi thành hàng không lô. Ví dụ nhận 40 thùng, lô L01 25 thùng, lô L02 10 thùng: còn 5 thùng không lô. Không cần lô thì bỏ qua bước này. Kho chưa dùng sổ kho thì không có nút **Thêm lô**.
 7. **Số seri** (tùy chọn): hàng có số riêng từng cái thì bấm **Số seri**, hoặc nút **Seri** ở dòng lô, rồi dán, quét hay gõ dải số; xem bài Số seri (mục 19).
-8. **Kết quả kiểm** (tùy chọn): bấm *Đạt*, *Thiếu*, *Lỗi* hoặc ghi ngắn tối đa 20 ký tự.
+8. **Kiểm lúc giao** (tùy chọn): bấm *Đạt*, *Thiếu*, *Lỗi* hoặc ghi ngắn tối đa 20 ký tự. Ô này chỉ nói về số lượng và bao bì khi hàng tới, không phải kết quả kiểm nghiệm của Lab.
 9. Bấm **Xác nhận**.
 
 ### Nhập theo quy cách (đếm theo thùng)
@@ -184,7 +184,7 @@ Một lần giao có cả hàng tốt và hàng lỗi: ghi hai lần nhận, m�
 
 ## 3. Kho — Sửa số đã nhận và ghi phần lệch vào sổ kho
 
-*Tóm tắt:* Sửa số nhận, Hủy lần nhận, Ghi vào sổ kho phần lệch, Sửa kết quả kiểm, Thử ghi lại sổ kho, Bỏ qua phần chờ
+*Tóm tắt:* Sửa số nhận, Hủy lần nhận, Ghi vào sổ kho phần lệch, Sửa kiểm lúc giao, Thử ghi lại sổ kho, Bỏ qua phần chờ
 
 ### Sửa số đã nhận
 
@@ -218,9 +218,9 @@ Cột **Đối chiếu** có nhãn đỏ **Lệch** khi đơn mua hàng ghi đã
 
 Số đã nhận trên đơn sai thì nhờ Thu mua sửa đơn trước, đừng ghi vào sổ kho.
 
-### Sửa kết quả kiểm
+### Sửa kiểm lúc giao
 
-Bấm bút chì ở cột **Kết quả kiểm** (chú thích *Sửa kết quả kiểm (không đổi số lượng)*), chọn *Đạt*, *Thiếu*, *Lỗi* hoặc ghi ngắn, bấm **Lưu**. Việc này không đổi số lượng.
+Bấm bút chì ở cột **Kiểm lúc giao** (chú thích *Sửa kiểm lúc giao (không đổi số lượng)*), chọn *Đạt*, *Thiếu*, *Lỗi* hoặc ghi ngắn, bấm **Lưu**. Việc này không đổi số lượng.
 
 ### Khi đơn còn phần chưa ghi
 

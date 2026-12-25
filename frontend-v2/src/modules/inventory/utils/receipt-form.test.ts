@@ -279,7 +279,7 @@ describe('qc result length (L10)', () => {
   it('blocks a long note at the field instead of silently cutting it', () => {
     //  Chạy lại 15/12: gõ câu dài, ô giữ THU NGHIEP VU 15/12 rồi gửi, không ai biết phần sau mất.
     const long = 'THU NGHIEP VU 15/12 hang du'
-    expect(qcResultError(long)).toBe(`Kết quả kiểm tối đa 20 ký tự (đang ${long.length}); ghi ngắn lại`)
+    expect(qcResultError(long)).toBe(`Kiểm lúc giao tối đa 20 ký tự (đang ${long.length}); ghi ngắn lại`)
     expect(validateReceipt(values({ qcResult: long }), SAME_UNIT, WAREHOUSES, '2026-12-15')).toContain(qcResultError(long))
   })
 

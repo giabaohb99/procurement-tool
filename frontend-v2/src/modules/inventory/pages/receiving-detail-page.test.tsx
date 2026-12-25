@@ -270,7 +270,7 @@ describe('ReceivingDetailPage', () => {
   it('edits only the QC result on a delivery whose warehouse posts to the stock ledger', async () => {
     apiPatch.mockResolvedValue({ delivery_id: 11, warnings: [] })
     renderPage()
-    await userEvent.click(await screen.findByRole('button', { name: 'Sửa kết quả kiểm lần giao 1' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa kiểm lúc giao lần giao 1' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).queryByLabelText(/Số nhận/)).toBeNull()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Lỗi' }))
@@ -291,7 +291,7 @@ describe('ReceivingDetailPage', () => {
       deliveries: [delivery({ warehouse_code: 'KHOHN', effective_warehouse_code: 'KHOHN', receipts: [], pending: [] })],
     }
     renderPage(data)
-    await userEvent.click(await screen.findByRole('button', { name: 'Sửa kết quả kiểm lần giao 1' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sửa kiểm lúc giao lần giao 1' }))
     const dialog = await screen.findByRole('dialog', { name: 'Sửa lần giao 1' })
     const qty = within(dialog).getByLabelText(/Số nhận/)
     await userEvent.clear(qty)
@@ -314,7 +314,7 @@ describe('ReceivingDetailPage', () => {
     renderPage(data)
     const line = await screen.findByRole('region', { name: 'Dòng hàng VT001' })
     expect(within(line).getByText('Lần giao thuộc kho khác')).toBeInTheDocument()
-    expect(within(line).queryByRole('button', { name: 'Sửa kết quả kiểm lần giao 1' })).toBeNull()
+    expect(within(line).queryByRole('button', { name: 'Sửa kiểm lúc giao lần giao 1' })).toBeNull()
     expect(within(line).queryByRole('button', { name: 'Ghi lần nhận cho lần giao 1' })).toBeNull()
   })
 
