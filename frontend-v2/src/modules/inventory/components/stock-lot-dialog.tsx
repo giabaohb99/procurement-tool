@@ -1,5 +1,6 @@
-import { CircleAlert, Loader2 } from 'lucide-react'
+import { CircleAlert, ListOrdered, Loader2 } from 'lucide-react'
 import { useId, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
@@ -18,9 +19,12 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { useSupplierSearch } from '../hooks/use-stock-catalog'
 import { useStockLot, useUpdateStockLot } from '../hooks/use-stock-lots'
+import { useStockReports } from '../hooks/use-stock-reports'
 import type { StockLot, StockLotPatch } from '../types/stock-lot'
 import { daysLeftLabel, describeExpiry, expiryClass } from '../utils/lot-expiry'
 import { LOT_NO_MAX } from '../utils/receipt-lots'
+import { buildLotLedgerUrl } from '../utils/site-stock'
+import { LEDGER_REPORT_CODE } from '../utils/stock-report-params'
 
 interface StockLotDialogProps {
   /** Lô đang mở; `null` là đóng. */
@@ -101,6 +105,9 @@ function LotForm({ lot, onClose }: { lot: StockLot; onClose: () => void }) {
   const { can } = usePermission()
   const editable = can('stock', 'write')
   const update = useUpdateStockLot()
+  const { data: reports } = useStockReports()
+  //  Nút *Xem mọi phiếu của lô* (G2): ẩn khi lô chưa có phiếu trong phạm vi xem, hoặc máy chủ chưa có ô lọc Số lô.
+  const ledgerUrl = buildLotLedgerUrl(reports?.items.find((item) => item.code === LEDGER_REPORT_CODE)?.filters, lot)
   const [form, setForm] = useState<LotFormState>(() => initialForm(lot))
   const [serverError, setServerError] = useState('')
   const inFlight = useRef(false)
@@ -223,6 +230,14 @@ function LotForm({ lot, onClose }: { lot: StockLot; onClose: () => void }) {
         </div>
       )}
       <DialogFooter>
+        {ledgerUrl && (
+          <Button asChild variant="ghost" className="sm:mr-auto">
+            <Link to={ledgerUrl} onClick={onClose}>
+              <ListOrdered className="size-4" />
+              Xem mọi phiếu của lô
+            </Link>
+          </Button>
+        )}
         <Button type="button" variant="outline" onClick={onClose}>
           {editable && dirty ? 'Hủy' : 'Đóng'}
         </Button>

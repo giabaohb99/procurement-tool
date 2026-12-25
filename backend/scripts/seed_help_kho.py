@@ -908,6 +908,12 @@ TREE["children"].extend([
 <li>Đổi số lô trùng một lô đã có thì hộp báo cách gộp: lập phiếu loại <strong>Đổi lô, gộp lô</strong>.</li>
 <li>Hạn dùng trước ngày sản xuất thì hộp nhắc <em>Hạn dùng đang trước ngày sản xuất, xem lại hai ngày.</em>, vẫn cho lưu.</li>
 </ul>
+<p><strong>Tìm theo số lô:</strong></p>
+<ul>
+<li>KB05 có ô lọc <strong>Số lô</strong> ngay sau ô Mã hàng. Gõ một phần số lô, chữ hoa hay chữ thường đều được: gõ <em>l-05</em> ra cả L-0512 và L-0533. Đang lọc số lô thì dòng <em>Không lô</em> không hiện.</li>
+<li><strong>Sổ giao dịch</strong> (KB02) cũng có ô <strong>Số lô</strong>, sau ô Phân loại hàng; tồn đầu kỳ và cột <strong>Tồn sau giao dịch</strong> tính riêng cho lô đó. Ô <strong>Từ ngày</strong> mặc định là đầu tháng, nên lô nhận từ tháng trước có thể trông như không có phiếu nào: lùi Từ ngày lại.</li>
+<li>Trong hộp <strong>Chi tiết lô</strong>, bấm <strong>Xem mọi phiếu của lô</strong> để mở Sổ giao dịch lọc sẵn mã, số lô và Từ ngày là ngày phiếu đầu tiên của lô. Lô chưa có phiếu nào thì không có nút này.</li>
+</ul>
 <p>Ở màn một kho, bảng tồn của ngăn có cột <strong>Lô</strong> và <strong>Hạn dùng</strong> khi hàng có lô. Còn 30 ngày trở xuống thì hạn dùng chữ cam kèm <em>(còn N ngày)</em>; quá hạn thì chữ đỏ <em>(đã hết hạn)</em>.</p>
 {figure("lo-cot-han-dung.webp", "Cột Hạn dùng ở bảng tồn của ngăn: còn 19 ngày chữ cam, đã hết hạn chữ đỏ")}
 

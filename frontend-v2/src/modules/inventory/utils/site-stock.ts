@@ -195,6 +195,33 @@ export function buildSubLedgerUrl(
   return query ? `${appRoutes.inventory.ledger}?${query}` : appRoutes.inventory.ledger
 }
 
+/** Khóa ô *Số lô* của KB02 (M1 hợp đồng quản theo lô đợt 1). KB02 có hai ô kiểu `text` (tìm và số lô) nên tìm theo khóa. */
+const LOT_NO_KEY = 'lot_no'
+
+/**
+ * Đường Sổ giao dịch lọc sẵn mọi phiếu của một lô (G2 hợp đồng quản theo lô đợt 1): mã của lô, số lô, *Từ ngày* là ngày phiếu sớm
+ * nhất của lô (KB02 mặc định từ đầu tháng, gõ số lô tay dễ thấy trống). Mã và ngày lấy tên tham số theo loại ô như
+ * `buildSubLedgerUrl`; số lô theo khóa. Không có ngày, hoặc bộ ô lọc chưa có ô số lô (máy chủ cũ), thì trả `null` để ẩn nút.
+ */
+export function buildLotLedgerUrl(
+  ledgerFilters: readonly StockReportFilterSpec[] | undefined,
+  lot: { product_id: number; lot_no: string; first_doc_date?: string | null },
+): string | null {
+  if (!lot.first_doc_date || !lot.lot_no) return null
+  const specs = ledgerFilters ?? []
+  if (!specs.some((spec) => spec.key === LOT_NO_KEY)) return null
+  const byType: Partial<Record<StockReportFilterType, string>> = {
+    product: String(lot.product_id),
+    date_from: lot.first_doc_date,
+  }
+  const params = new URLSearchParams()
+  for (const spec of specs) {
+    const value = spec.key === LOT_NO_KEY ? lot.lot_no : byType[spec.type]
+    if (value !== undefined && !params.has(spec.key)) params.set(spec.key, value)
+  }
+  return `${appRoutes.inventory.ledger}?${params.toString()}`
+}
+
 const BILLION = 1_000_000_000
 const MILLION = 1_000_000
 
