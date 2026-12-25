@@ -67,6 +67,8 @@ describe('Xem mọi phiếu của lô', () => {
     expect(url.searchParams.get('product_id')).toBe('501')
     expect(url.searchParams.get('lot_no')).toBe('L-05/12 A')
     expect(url.searchParams.get('date_from')).toBe('2026-11-20')
+    //  Khớp đúng lô này, không ra cả lô cùng phần đầu số.
+    expect(url.searchParams.get('lot_id')).toBe('7')
     //  Ô tìm `q` cũng là kiểu text nhưng không được điền số lô.
     expect(url.searchParams.has('q')).toBe(false)
   })

@@ -14,7 +14,10 @@ import {
   buildReportFilterParams,
   getFilterDefault,
   isReportFiltering,
+  LEDGER_LOT_ID_KEY,
+  LEDGER_LOT_NO_KEY,
   LEDGER_REPORT_CODE,
+  readLedgerLotId,
   readReportFilterValues,
 } from '../utils/stock-report-params'
 import { useStockReport, useStockReports } from './use-stock-reports'
@@ -54,12 +57,25 @@ export function useStockReportView(code: string, { paramPrefix = '', fixedWareho
   if (fixedWarehouseId) {
     for (const spec of allFilters) if (spec.type === 'warehouse') values[spec.key] = String(fixedWarehouseId)
   }
-  const filterParams = buildReportFilterParams(allFilters, values)
-  const filtering = isReportFiltering(filters, values)
+  //  Lô đúng một (KB02, tham số ẩn): gửi kèm cả bản xem lẫn bản xuất Excel.
+  const lotId = readLedgerLotId(code, searchParams, paramPrefix)
+  const filterParams = {
+    ...buildReportFilterParams(allFilters, values),
+    ...(lotId ? { [LEDGER_LOT_ID_KEY]: lotId } : {}),
+  }
+  const filtering = isReportFiltering(filters, values) || lotId !== null
 
   const changeFilters = useCallback(
     (changes: Record<string, string>) =>
-      setSearchParams((current) => applyReportFilterChanges(current, filters, changes, paramPrefix), { replace: true }),
+      setSearchParams(
+        (current) => {
+          const next = applyReportFilterChanges(current, filters, changes, paramPrefix)
+          //  Đổi ô Số lô (hay Xóa lọc) thì thôi lọc đúng một lô: ô hiện chữ mới, bộ lọc ẩn không được giữ chữ cũ.
+          if (LEDGER_LOT_NO_KEY in changes) next.delete(paramPrefix + LEDGER_LOT_ID_KEY)
+          return next
+        },
+        { replace: true },
+      ),
     [filters, paramPrefix, setSearchParams],
   )
   const clearFilters = () => changeFilters(Object.fromEntries(filters.map((spec) => [spec.key, getFilterDefault(spec)])))
