@@ -232,3 +232,15 @@ Ghi nhận (không chặn):
 2. Luật bỏ lô chỉ áp phiếu nhập khác. Phiếu xuất, chuyển mà model tự mang lô của tin cũ (lô có thật của cùng mã) thì vẫn giữ. Phiếu kiểm B1
    trên dev thêm ca *hỏi tồn lô ở tin trước rồi xuất cùng mã không nói lô* để xem model có tự mang lô không.
 3. So lô bằng chuỗi con (`lot_no in request`): lô *A1* qua được khi người dùng nói *DEMO-A12*. Chỉ nới chứ không chặn nhầm; ghi lại.
+
+## 10. Rà sau khi đẩy: 8f1e38451 và 854286976, ngưng dùng kho (Agent 5)
+
+Agent 4 đọc `warehouse_rules.deactivate_error` / `_incoming_transfer` / `deactivate_subs` / `validate_warehouse_deactivate` /
+`before_update_warehouse`, `warehouse_admin.update_site`, đường nhập CSV ở `core/crud.py`. Chạy lại `test_kho_danh_muc.py` và
+`test_chuyen_hai_buoc_cr810.py`: 44 đạt. Kết luận: **đạt**.
+
+- 8f1e38451: còn phiếu gửi đang trên đường tới kho (hoặc ngăn của kho vật lý) thì chặn, câu báo nêu số phiếu. Đúng điểm mục 7.
+- 854286976: một luật cho ba đường (màn Danh sách kho mới, PATCH cũ, dòng CSV *Ngừng*). Ngăn chỉ tắt sau khi `deactivate_error` cho qua,
+  cùng giao dịch với việc tắt kho; nhập CSV không có chạy thử nên việc tắt ngăn ngay trong bước kiểm dòng không để lại trạng thái lửng.
+  `update_site` nay có thêm điều kiện phiếu chuyển đang tới.
+- Nhỏ: ngăn tắt theo không ghi `updated_by` (đường cũ cũng không ghi). Không chặn.
