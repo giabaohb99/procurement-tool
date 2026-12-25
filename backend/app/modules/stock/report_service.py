@@ -20,7 +20,7 @@ from decimal import ROUND_CEILING, Decimal
 from typing import Callable
 
 from fastapi import HTTPException
-from sqlalchemy import case, func, or_
+from sqlalchemy import and_, case, func, or_
 from sqlalchemy.orm import Session
 
 from app.core import app_settings
@@ -57,6 +57,7 @@ class Filter:
     required: bool = False        # · reason · item_group · select · bool · number · text
     default: object = None
     options: tuple = ()           # ((giá trị, nhãn), ...) cho kiểu select
+    hidden: bool = False          # ô ẩn: không lên khung lọc, chỉ nhận qua đường dẫn (vd lot_id từ nút G2)
 
     def as_dict(self) -> dict:
         out = {"key": self.key, "label": self.label, "type": self.type, "required": self.required}
@@ -103,7 +104,7 @@ class ReportDef:
 
     def as_dict(self) -> dict:
         return {"code": self.code, "title": self.title, "description": self.description, "group": self.group,
-                "keywords": list(self.keywords), "filters": [f.as_dict() for f in self.filters]}
+                "keywords": list(self.keywords), "filters": [f.as_dict() for f in self.filters if not f.hidden]}
 
 
 #  Nhóm theo mục đích của ô chọn mẫu báo cáo (plan 261219 mục 4.1), theo thứ tự hiện.
@@ -209,11 +210,14 @@ def _lot_no_filter(ctx: ReportContext, model):
     thường. Lọc trong SQL theo `lot_id`, nên hàng không lô tự rơi khỏi kết quả. Ô trống: None."""
     from .serial_lookup import _escape_like
 
+    conds = []
+    if ctx.params.get("lot_id") is not None:
+        conds.append(model.lot_id == ctx.params["lot_id"])      # ô ẩn lot_id của KB02: khớp đúng một lô (nút G2)
     text = (ctx.params.get("lot_no") or "").strip()
-    if not text:
-        return None
-    pattern = f"%{_escape_like(text.casefold())}%"
-    return model.lot_id.in_(ctx.db.query(StockLot.id).filter(func.lower(StockLot.lot_no).like(pattern, escape="\\")))
+    if text:
+        pattern = f"%{_escape_like(text.casefold())}%"
+        conds.append(model.lot_id.in_(ctx.db.query(StockLot.id).filter(func.lower(StockLot.lot_no).like(pattern, escape="\\"))))
+    return and_(*conds) if conds else None
 
 
 def item_role_label(product) -> str:
@@ -1362,10 +1366,11 @@ F_COMPANY = Filter("company_id", "Công ty", "company")
 #  Kho vật lý (cả Kho tổng): ô chọn chỉ liệt kê kho gom ngăn, không liệt kê ngăn (soát Báo cáo kho cụm 3, từ ngữ U5).
 F_SITE = Filter("warehouse_id", "Kho vật lý", "warehouse_group")
 F_LOT_NO = Filter("lot_no", "Số lô", "text")     # quản theo lô đợt 1 M1: KB02, KB05
+F_LOT_ID = Filter("lot_id", "Lô", "lot", hidden=True)     # KB02: khớp đúng một lô, nút G2 ở chi tiết lô gửi kèm
 
 REPORTS: tuple[ReportDef, ...] = (
     ReportDef("KB02", "Sổ giao dịch", "Một mã ở một kho đã vào, ra những lần nào, mỗi lần xong còn bao nhiêu.",
-              (F_FROM, F_TO, F_COMPANY, F_WH, F_PRODUCT, F_BRAND, F_GROUP, F_LOT_NO, Filter("condition", "Tình trạng hàng", "condition"),
+              (F_FROM, F_TO, F_COMPANY, F_WH, F_PRODUCT, F_BRAND, F_GROUP, F_LOT_NO, F_LOT_ID, Filter("condition", "Tình trạng hàng", "condition"),
                Filter("doc_type", "Loại phiếu", "doc_type"), Filter("reason_id", "Loại nhập xuất", "reason"),
                Filter("q", "Số phiếu, chứng từ gốc", "text")), build_ledger,
               group="movement", keywords=("sổ kho", "thẻ kho", "lịch sử", "giao dịch", "phiếu")),
