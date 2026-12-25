@@ -565,12 +565,12 @@ def _other_stock_hint(db: Session, actor_id: int):
 
 def _shortage_text(key: BalanceKey, names: dict, have: Decimal, need: Decimal,
                    others: list[tuple[str, Decimal | None]]) -> str:
-    """Câu *Không đủ tồn* đủ số (L8-12, A1 chốt 25/12): *...: tồn của Công ty IDA là 7, cần 1.012; kho còn 5 của công ty khác
-    (Công ty ABA), tồn tính riêng từng công ty; giảm số lượng dòng này hoặc nhập thêm hàng cho Công ty IDA trước*. Người bấm không
-    xem được tồn công ty kia thì chỉ ghi *kho còn hàng của công ty khác (tên)*, không lộ số."""
+    """Câu *Không đủ tồn* đủ số (L8-12, A1 chốt 25/12): *...thương hiệu DEGO, của Công ty IDA: tồn 7, cần 1.012; kho còn 5 của
+    công ty khác (Công ty ABA), tồn tính riêng từng công ty*. Không lặp chữ *công ty*. Người bấm không xem được tồn công ty kia thì
+    chỉ ghi *kho còn hàng của công ty khác (tên)*, không lộ số."""
     company = names.get("companies", {}).get(key.company_id)
-    whose = f"tồn của {_company_phrase(company)} là" if company else "tồn"
-    text = f"Không đủ tồn: {_describe(key, names, with_company=False)}: {whose} {_fmt(have)}, cần {_fmt(need)}"
+    whose = f", của {_company_phrase(company)}" if company else ""
+    text = f"Không đủ tồn: {_describe(key, names, with_company=False)}{whose}: tồn {_fmt(have)}, cần {_fmt(need)}"
     if others:
         if all(qty is not None for _, qty in others):
             total = sum((qty for _, qty in others), ZERO)
@@ -579,8 +579,7 @@ def _shortage_text(key: BalanceKey, names: dict, have: Decimal, need: Decimal,
         else:
             text += f"; kho còn hàng của công ty khác ({', '.join(name for name, _ in others)})"
         text += ", tồn tính riêng từng công ty"
-    target = _company_phrase(company) if company else "đúng công ty của phiếu"
-    return f"{text}; giảm số lượng dòng này hoặc nhập thêm hàng cho {target} trước"
+    return text
 
 
 def _fmt(value: Decimal) -> str:
