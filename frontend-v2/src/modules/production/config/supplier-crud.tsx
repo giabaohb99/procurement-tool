@@ -28,6 +28,7 @@ const PAYMENT_TERMS_OPTIONS = [
   'Công nợ 60 ngày',
   'Công nợ 30 ngày',
   'Công nợ 20 ngày',
+  'Công nợ 15 ngày',
   'Thanh toán 100% khi nhận hàng',
   'Thanh toán trước khi giao hàng',
   'Thanh toán 7 ngày sau khi nhận hàng',
