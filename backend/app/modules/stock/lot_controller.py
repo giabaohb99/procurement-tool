@@ -93,12 +93,19 @@ def list_lots(request: Request, db: Session = Depends(get_db),
 @router.get("/lots/{lot_id}")
 def get_lot(lot_id: int, db: Session = Depends(get_db), user=Depends(require("stock", "read"))):
     """Một lô cho hộp chi tiết lô mở từ KB05 (08 mục 3.5): đủ ô sửa được kèm tên mã, tên nơi làm ra. Quyền `stock.read` như KB05;
-    lô không có công ty nên không lọc phạm vi dòng (phạm vi chặn ở lúc sửa). 404: không có lô."""
+    lô không có công ty nên không lọc phạm vi dòng (phạm vi chặn ở lúc sửa). 404: không có lô.
+
+    `first_doc_date` (quản theo lô đợt 1 M2): ngày phiếu sớm nhất của lô trong sổ kho, chỉ tính dòng sổ trong phạm vi `stock.read`
+    của người gọi, để nút *Xem mọi phiếu của lô* mở KB02 từ đúng ngày đó; chưa có dòng nào người này thấy thì null."""
     lot = db.query(StockLot).filter(StockLot.id == lot_id).first()
     if lot is None:
         raise HTTPException(404, "Không tìm thấy lô")
     name = db.query(Product.name).filter(Product.id == lot.product_id).scalar() or ""
-    return success({**_out(lot, _supplier_names(db, [lot])), "product_name": name})
+    first = db.query(func.min(StockLedger.doc_date)).filter(StockLedger.lot_id == lot.id)
+    cond = scope_condition(StockLedger, "stock", user, get_perm_profile(db, user), "read")
+    if cond is not None:
+        first = first.filter(cond)
+    return success({**_out(lot, _supplier_names(db, [lot])), "product_name": name, "first_doc_date": first.scalar()})
 
 
 @router.post("/lots")

@@ -1223,7 +1223,7 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None,
 
 #  Nhật ký màn thủ kho ghi ở ĐMH (`purchase_order`, hành động `receive`) và gắn cha là lần giao, để đọc lại theo từng lần giao.
 LOG_PARENT = "po_delivery"
-CHANGE_LABELS = {"qc_result": "kết quả kiểm", "received_qty": "số nhận", "received_date": "ngày nhận"}
+CHANGE_LABELS = {"qc_result": "kiểm lúc giao", "received_qty": "số nhận", "received_date": "ngày nhận"}
 DELIVERY_LOG_LIMIT = 200
 
 

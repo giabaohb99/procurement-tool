@@ -204,6 +204,18 @@ def _key_filters(ctx: ReportContext, model) -> list:
     return out
 
 
+def _lot_no_filter(ctx: ReportContext, model):
+    """Ô *Số lô* của KB02, KB05 (hợp đồng quản theo lô đợt 1 M1): khớp một phần, không phân biệt hoa thường, `%` và `_` là chữ
+    thường. Lọc trong SQL theo `lot_id`, nên hàng không lô tự rơi khỏi kết quả. Ô trống: None."""
+    from .serial_lookup import _escape_like
+
+    text = (ctx.params.get("lot_no") or "").strip()
+    if not text:
+        return None
+    pattern = f"%{_escape_like(text.casefold())}%"
+    return model.lot_id.in_(ctx.db.query(StockLot.id).filter(func.lower(StockLot.lot_no).like(pattern, escape="\\")))
+
+
 def item_role_label(product) -> str:
     """Nhãn Loại mã của một mã hàng (cột *Loại mã* của báo cáo); không có mã thì chuỗi rỗng."""
     return _role_label_of(product.item_role) if product is not None else ""
@@ -281,6 +293,8 @@ def build_ledger(ctx: ReportContext) -> ReportResult:
     keys = _key_filters(ctx, StockLedger)
     if ctx.params.get("condition"):
         keys.append(StockLedger.condition == ctx.params["condition"])
+    if (lot_cond := _lot_no_filter(ctx, StockLedger)) is not None:
+        keys.append(lot_cond)          # vào `keys` trước khi tính đầu kỳ: Tồn sau giao dịch đi theo lô (M1)
     base = _scoped(db.query(StockLedger), ctx, StockLedger).filter(*keys)
     key_cols = (StockLedger.company_id, StockLedger.warehouse_id, StockLedger.product_id, StockLedger.brand_id,
                 StockLedger.condition, StockLedger.lot_id, StockLedger.owner_type, StockLedger.owner_id)
@@ -586,6 +600,8 @@ def build_lots(ctx: ReportContext) -> ReportResult:
     base = (base.outerjoin(StockLot, StockLot.id == StockBalance.lot_id) if with_no_lot
             else base.join(StockLot, StockLot.id == StockBalance.lot_id))
     query = _scoped(base, ctx, StockBalance).filter(*_key_filters(ctx, StockBalance), StockBalance.qty > 0)
+    if (lot_cond := _lot_no_filter(ctx, StockBalance)) is not None:
+        query = query.filter(lot_cond)     # M1: có số lô thì dòng Không lô không hiện, dù bật Gồm hàng không lô
     today = vn_today()
     if ctx.params.get("no_expiry"):
         query = query.filter(StockBalance.lot_id.isnot(None), StockLot.exp_date.is_(None))
@@ -1345,10 +1361,11 @@ F_SUPPLIER = Filter("supplier_id", "Nhà cung cấp, nơi gia công", "supplier"
 F_COMPANY = Filter("company_id", "Công ty", "company")
 #  Kho vật lý (cả Kho tổng): ô chọn chỉ liệt kê kho gom ngăn, không liệt kê ngăn (soát Báo cáo kho cụm 3, từ ngữ U5).
 F_SITE = Filter("warehouse_id", "Kho vật lý", "warehouse_group")
+F_LOT_NO = Filter("lot_no", "Số lô", "text")     # quản theo lô đợt 1 M1: KB02, KB05
 
 REPORTS: tuple[ReportDef, ...] = (
     ReportDef("KB02", "Sổ giao dịch", "Một mã ở một kho đã vào, ra những lần nào, mỗi lần xong còn bao nhiêu.",
-              (F_FROM, F_TO, F_COMPANY, F_WH, F_PRODUCT, F_BRAND, F_GROUP, Filter("condition", "Tình trạng hàng", "condition"),
+              (F_FROM, F_TO, F_COMPANY, F_WH, F_PRODUCT, F_BRAND, F_GROUP, F_LOT_NO, Filter("condition", "Tình trạng hàng", "condition"),
                Filter("doc_type", "Loại phiếu", "doc_type"), Filter("reason_id", "Loại nhập xuất", "reason"),
                Filter("q", "Số phiếu, chứng từ gốc", "text")), build_ledger,
               group="movement", keywords=("sổ kho", "thẻ kho", "lịch sử", "giao dịch", "phiếu")),
@@ -1361,7 +1378,7 @@ REPORTS: tuple[ReportDef, ...] = (
                                ("site", "Gộp theo kho vật lý"), ("misa", "Gộp theo mã kho Misa")))), build_movement,
               group="movement", keywords=("xnt", "nhập xuất tồn", "đầu kỳ", "cuối kỳ", "misa")),
     ReportDef("KB05", "Tồn theo lô và hạn dùng", "Lô còn hàng, hạn dùng, lô sắp hết hạn.",
-              (F_COMPANY, F_WH, F_PRODUCT, F_BRAND, F_GROUP, Filter("expiring_days", "Hết hạn trong số ngày tới", "number"),
+              (F_COMPANY, F_WH, F_PRODUCT, F_LOT_NO, F_BRAND, F_GROUP, Filter("expiring_days", "Hết hạn trong số ngày tới", "number"),
                Filter("expired", "Chỉ lô đã hết hạn", "bool"), Filter("unusable", "Chỉ lô không dùng được", "bool"),
                Filter("no_expiry", "Chưa có hạn dùng", "bool"), Filter("include_no_lot", "Gồm hàng không lô", "bool")), build_lots,
               group="stock", keywords=("hết hạn", "date", "lô", "hạn sử dụng")),

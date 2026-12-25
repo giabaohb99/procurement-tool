@@ -42,7 +42,7 @@ def test_nhat_ky_lan_giao_ghi_sua_huy_moi_nhat_truoc(env, client_as):  # noqa: F
     messages = [r["message"] for r in rows]
     assert len(rows) == 3 and all(r["by"] and r["at"] for r in rows)
     assert messages[0].startswith(f"Hủy lần nhận phiếu {doc.doc_no}") and messages[0].endswith("ghi nhầm số")
-    assert "kết quả kiểm trống → Đạt" in messages[1]
+    assert "kiểm lúc giao trống → Đạt" in messages[1]
     assert messages[2].startswith("Ghi lần nhận 60") and doc.doc_no in messages[2]
     assert not any("1000" in m for m in messages)                       # câu không có giá
 
