@@ -842,6 +842,7 @@ Luật toàn vẹn thì **chặn**; luật nghiệp vụ còn hỏi thì **cản
 | 41 | Một số seri ở hai dòng của phiếu; hoặc dòng vào (nhập, điều chỉnh tăng) có số đang *Trong kho* theo sổ seri. Không áp cho phiếu chuyển (`08-lo-han-dung-so-seri.md` mục 7.1) | Cảnh báo |
 | 42 | Dòng ra, dòng chuyển có số seri không đúng chỗ theo sổ seri: chưa có, đã ra khỏi kho, ở kho vật lý khác, khác lô, thuộc pháp nhân khác | Cảnh báo |
 | 43 | Hàng vào kho con **Giữ hộ** phải chọn chủ hàng (khách hoặc nơi gia công); hàng của người khác chỉ vào kho con Giữ hộ (*Đang vận chuyển* giữ chủ hàng của dòng). Miễn phiếu hủy. Trước 21/12/2026 mang số 31, trùng luật kiểm kê nên đổi số; luật mới lấy số kế tiếp sau số lớn nhất của bảng này, bài `test_so_luat_kho_khong_trung.py` canh | Chặn |
+| 44 | Phiếu *Xuất bán nội bộ*, *Xuất bán cho nơi gia công* có dòng trống *Đơn giá bán*: câu báo nêu số dòng và mã, đọc rồi vẫn xác nhận được; phiếu in để trống giá dòng đó (đối chiếu vòng 2 mục C2, 25/12/2026). Miễn phiếu hủy | Cảnh báo |
 
 ## 8. Báo cáo, truy vấn và chỉ mục
 

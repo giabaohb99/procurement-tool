@@ -23,6 +23,7 @@ from app.modules.product.model import Product, ProductBrand
 from . import pack_spec
 from . import print_signature_cells as sig
 from .model import StockDoc, StockDocLine, StockLot, StockReason
+from .rules import SALE_REASONS   # một sổ lý do bán cho bản in và luật 44
 
 T = StockPrintTemplate
 ZERO = Decimal("0")
@@ -30,7 +31,6 @@ MONEY_KEYS = ("unit_cost", "amount", "sale_price", "sale_amount")
 TEMPLATE_NOT_ALLOWED = "Mẫu in này không dùng cho phiếu này"
 IN_TRANSIT_FOOTER = "Bản đi đường, in lúc xuất kho; bản lưu là bản in sau khi nhận hàng"
 EXPENSE_REASONS = frozenset({"XUAT_CP", "XUAT_HAO"})
-SALE_REASONS = frozenset({"XUAT_BAN_NB", "XUAT_BAN_GC"})
 
 #  Cột của bảng theo mẫu (mục 13.6, 13.7); khóa lấy trong các trường của `PrintLineOut`. `brand_label` chỉ thêm khi phiếu có dòng
 #  đổi thương hiệu; ô tiền bỏ khỏi danh sách khi không in giá.
