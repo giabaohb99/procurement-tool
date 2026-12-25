@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 0.1 | 25/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số khi bắt đầu lập trình |
 | 0.2 | 25/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt. Thêm bản mẫu màn hình thao tác được; xếp lại thứ tự luật trạng thái ở mục 5.1; ghi quyết định sửa số lượng sau khi gửi | Cấp số khi bắt đầu lập trình |
+| 0.3 | 25/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt. Bản mẫu dựng lại theo khung ERP v2; đối chiếu trường với sheet và bổ sung trường thiếu (mục 18); màn Tiến độ sản xuất theo khuôn Tiến độ đơn mua hàng; lọc trạng thái bằng ô chọn; popup dòng theo khuôn *Chi tiết & giao hàng* của Đơn mua hàng, nhập kho ngay trong popup; tạo yêu cầu và tạo đơn là trang riêng; công nợ hiện yêu cầu thanh toán; thẻ không cần ngay mặc định thu gọn | Cấp số khi bắt đầu lập trình |
 
 Trạng thái kế hoạch: **chờ chủ dự án duyệt**. Chưa agent nào được lập trình theo bản này.
 
@@ -30,6 +31,7 @@ Bản này thay phần tương ứng của [kế hoạch luồng đầu cuối 0
 15. [Điều đã chốt, điều giả định, câu còn mở](#15-điều-đã-chốt-điều-giả-định-câu-còn-mở)
 16. [Rủi ro](#16-rủi-ro)
 17. [Thế nào là xong lát 1](#17-thế-nào-là-xong-lát-1)
+18. [Đối chiếu trường với sheet](#18-đối-chiếu-trường-với-sheet)
 
 ---
 
@@ -206,12 +208,12 @@ Theo sheet *DUYỆT ĐƠN HÀNG*, mỗi bộ phận không chỉ bấm duyệt m
 
 | Khối | Ghi theo từng dòng | Giá trị trạng thái khối |
 |---|---|---|
-| Pháp lý | Ngày sản xuất in trên bao bì, đơn vị bán hàng, công ty cấu thành, công ty nhận hóa đơn, dòng hóa đơn, rủi ro chấp nhận, ghi chú | Chờ duyệt, Duyệt, Hủy, Chưa đủ TT duyệt |
-| Nguyên liệu và bán thành phẩm | Ngày đủ (nội bộ, thuế), mã bảng định mức, ngày sản xuất bán thành phẩm, công thức, màu, cấu thành (bên mình, khách hàng, nơi gia công) | Đủ tồn, Chuyển kho, Mua, Tồn NCC, Chờ phối BTP |
-| Vật tư bao bì | Ngày đủ (nội bộ, thuế), mã bảng định mức, cấu thành | Chờ duyệt, Duyệt, Hủy, Chưa đủ TT duyệt |
+| Pháp lý | Ngày sản xuất yêu cầu in trên bao bì, đơn vị sản xuất trên nhãn, đơn vị nơi gia công bán hàng, công ty cấu thành, công ty nhận hóa đơn từ nơi gia công, dòng hóa đơn, rủi ro phải chấp nhận, ghi chú | Chờ duyệt, Duyệt, Hủy, Chưa đủ TT duyệt |
+| Nguyên liệu và bán thành phẩm | Ngày đủ (nội bộ; thuế), mã bảng định mức (nội bộ; thuế), ngày sản xuất bán thành phẩm, công thức, màu bán thành phẩm, cấu thành nội bộ (bên mình; khách hàng; nơi gia công), cấu thành thuế (bên mình; nơi gia công), ghi chú | Đủ tồn, Chuyển kho, Mua, Tồn NCC, Chờ phối BTP |
+| Vật tư bao bì | Ngày đủ (nội bộ; thuế), mã bảng định mức (nội bộ; thuế), cấu thành nội bộ (bên mình; khách hàng; nơi gia công), cấu thành thuế (bên mình; nơi gia công), ghi chú | Chờ duyệt, Duyệt, Hủy, Chưa đủ TT duyệt |
 | Giá vốn | Ghi chú (giá để lát sau) | như trên |
-| Sự cố | Sự cố liên quan, số mẫu Lab | như trên |
-| QLDL | Mã số chính sách giá, hóa đơn lấy từ nơi gia công | như trên |
+| Sự cố | Sự cố có liên quan, số mẫu Lab | như trên |
+| QLDL | Mã số chính sách giá, hóa đơn lấy từ nơi gia công, ghi chú | như trên |
 | Quản lý sản xuất | Ghi chú | như trên |
 
 Trạng thái khối là thông tin của bộ phận cho từng dòng. Việc **duyệt cả đơn** đi qua Luồng phê duyệt. Máy nhắc khi một bộ phận bấm duyệt đơn mà còn dòng chưa ở trạng thái đạt của khối mình; nhắc, không chặn.
@@ -271,6 +273,8 @@ Lát 2, ghi nhận được nhưng không bắt buộc:
 
 Lát 2. Dòng đơn có ô đơn giá gia công (không bắt buộc). Khi phiếu nhập thành phẩm của dòng có đơn giá được xác nhận, máy ghi một khoản phải trả cho nơi gia công bằng số nhập nhân đơn giá, dùng lại sổ phải trả và yêu cầu thanh toán của Thu mua với một loại nguồn mới. Không có đơn giá thì không sinh gì.
 
+Thẻ *Công nợ nơi gia công* trên đơn hiện bốn số: phải trả, đã đề nghị thanh toán, đã trả, còn nợ; bên dưới là khoản phải trả theo từng phiếu nhập và danh sách **yêu cầu thanh toán** của đơn (số phiếu, ngày, số tiền, trạng thái chờ duyệt, đã duyệt chờ chi, đã chi). Nút *Tạo yêu cầu thanh toán* mở phiếu của phần Tài chính điền sẵn nơi gia công và đơn. Duyệt và chi vẫn làm ở phần Tài chính; thẻ này chỉ đọc để biết đơn đã được trả chưa.
+
 ## 11. Ai thấy gì
 
 | | Kinh doanh | Chuyên viên Sản xuất | Quản lý sản xuất |
@@ -289,12 +293,16 @@ Hai khóa quyền mới: yêu cầu sản xuất, đơn hàng sản xuất. Đơ
 Đặt trong phân hệ Sản xuất, menu hiện theo quyền.
 
 1. **Yêu cầu sản xuất, danh sách**: lọc theo trạng thái, công ty, thương hiệu, người lập, ngày; bấm dòng mở chi tiết; không có cột thao tác.
-2. **Yêu cầu sản xuất, chi tiết**: thông tin chung; bảng dòng kèm cột tiến độ (đã lên đơn, đã sản xuất, đã nhận về) và các đơn liên quan; thẻ *Nhập kho*; duyệt; tệp; bình luận.
-3. **Đơn hàng sản xuất, danh sách**: thẻ nhanh theo trạng thái, thẻ *Chờ lên đơn*; lọc theo nơi gia công, người phụ trách, cảnh báo; cột trạng thái, cảnh báo, các ngày mốc, số đặt, đã sản xuất, đã nhận về; xuất Excel.
-4. **Đơn hàng sản xuất, chi tiết**: thông tin chung và các ngày mốc; bảng dòng; bảng duyệt bảy bộ phận (ai, lúc nào, đang chờ ai); khối thông tin bộ phận theo dòng; thẻ *Nhập kho* với các nút lập phiếu; thẻ *Vật tư đã xuất*; tệp; công nợ; bình luận; nhật ký. Nút *Tách đơn*, *In đơn*, *Đổi trạng thái*.
-5. **Hộp Lên đơn**: chọn dòng yêu cầu, chọn nơi gia công, chỉnh số lượng từng dòng.
+2. **Yêu cầu sản xuất, chi tiết**: thông tin chung; bảng dòng kèm cột tiến độ (đã lên đơn, đã sản xuất, đã nhận về), các đơn liên quan, thời gian dự kiến có hàng, cột *Thao tác* có nút *Chi tiết* mở popup đủ mọi ô của dòng; thẻ *Nhập kho*; duyệt; tệp; bình luận. **Tạo và sửa là một trang riêng** như *Tạo Yêu cầu mua hàng* (thẻ *Thông tin chung*, thẻ *Danh sách Sản phẩm Yêu cầu* có nút *Thêm SP*, nút *Lưu*, *Gửi duyệt*, *Hủy* ở đầu trang), không dùng hộp thoại.
+3. **Đơn hàng sản xuất, danh sách**: lọc trạng thái bằng ô chọn (không bày dãy thẻ 18 trạng thái), thẻ *Chờ lên đơn*; lọc theo nơi gia công, người phụ trách, cảnh báo; cột trạng thái, cảnh báo, các ngày mốc, số đặt, đã sản xuất, đã nhận về; xuất Excel.
+4. **Đơn hàng sản xuất, chi tiết**: thông tin chung và các ngày mốc; bảng sản phẩm theo khuôn thẻ *Dòng hàng* của Đơn mua hàng, cột *Hành động* có nút *Chi tiết & nhập kho (n lần)*; bảng duyệt bảy bộ phận (ai, lúc nào, đang chờ ai); thẻ *Nhập kho* chỉ gom để xem; thẻ *Vật tư đã xuất*; công nợ; tệp; bình luận; nhật ký. Nút *Tách đơn*, *In*, *Đổi trạng thái*.
+   - **Popup dòng** dựng theo khuôn *Chi tiết & giao hàng* của Đơn mua hàng: đầu popup ghi số đặt, đã sản xuất, đã nhận về, còn lại; phần trên là mọi ô của dòng (ô nào sửa được thì là ô nhập, còn lại là ô khóa), số đặt và số mẫu Lab sửa ở đây; phần *Nhập kho nhiều lần* có các nút thêm *Nhập thành phẩm*, *Nhập mẫu*, *Nhập dư*, *Nhận về kho*, *Trả hàng*, bấm là mở một dòng mới ngay trong bảng để gõ số lượng, số lô, ngày sản xuất, hóa đơn, xác nhận thì máy lập phiếu kho và cộng số cho dòng; phần cuối là thông tin bảy bộ phận ghi cho sản phẩm đó. Không có cột *Bảy bộ phận* trong bảng sản phẩm.
+   - **Thẻ mặc định thu gọn**: chỉ *Thông tin chung*, *Sản phẩm* và *Lịch sử phê duyệt* (khi đơn đang duyệt hoặc bị trả lại) mở sẵn. Các thẻ còn lại thu gọn, bấm mở mới gọi API của thẻ đó, để mở trang chi tiết không phải gọi quá nhiều API một lúc. Số đếm trên đầu thẻ lấy từ gói dữ liệu chính.
+5. **Trang tạo đơn**: từ thẻ *Chờ lên đơn* tick dòng yêu cầu rồi bấm *Lên đơn*, máy mở trang *Tạo Đơn hàng sản xuất mới* điền sẵn các dòng; chọn nơi gia công, chỉnh số đặt và số mẫu Lab từng dòng, bỏ bớt dòng, rồi *Lưu*. Đơn không từ yêu cầu cũng tạo ở trang này.
 6. **Hộp Tách đơn**: tick dòng, chọn đơn đích.
 7. **Cấu hình mẫu in theo nơi gia công** (lát 2).
+8. **Tiến độ sản xuất**: dựng theo khuôn màn *Tiến độ đơn mua hàng* của Thu mua. Bảng phẳng, mỗi dòng là một lần nhập kho của một dòng đơn (dòng chưa có lần nhập nào vẫn hiện một dòng); cột đầu là mã đơn, cố định khi cuộn ngang; lọc theo công ty, nơi gia công, tiến độ, tình trạng nhận, khoảng ngày; sắp xếp theo cột; xuất Excel. Không ô số tổng, không biểu đồ.
+9. **Bản in Danh sách hàng hóa cần nhận**: lập từ đơn, liệt kê hàng còn ở kho nơi gia công (số thùng, số lẻ, tổng, ngày sản xuất).
 
 Popup chi tiết dòng phải đủ mọi cột dù bảng ngoài hiện ít cột.
 
@@ -356,6 +364,10 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 8. Ba vai: Kinh doanh, chuyên viên Sản xuất, Quản lý sản xuất. Việc kho giai đoạn này phòng Sản xuất nắm.
 9. Nhóm agent của dự án làm, theo plan chuẩn.
 10. Đơn đã gửi nơi gia công vẫn sửa được số lượng, không phải duyệt lại; máy ghi nhật ký. Nghiệp vụ sửa đơn sau khi gửi sẽ mở rộng sau.
+11. Bản mẫu và màn thật phải theo đúng khung ERP v2; lọc trạng thái bằng ô chọn, không bày dãy thẻ; màn *Tiến độ sản xuất* làm như *Tiến độ đơn mua hàng*.
+12. Popup chi tiết dòng làm như Đơn mua hàng v2: nhập kho ngay trong popup và sinh phiếu kho.
+13. Thẻ *Công nợ nơi gia công* hiện thêm yêu cầu thanh toán, số nợ, đã trả hay chưa.
+14. Các thẻ không cần ngay mặc định thu gọn, để trang chi tiết không gọi quá nhiều API một lúc.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
@@ -397,3 +409,77 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 6. Đính được hóa đơn và tệp; in được đơn ra Excel theo mẫu mặc định; danh sách lọc và xuất Excel được.
 7. Các luồng duyệt cũ của phiếu kho, nghỉ phép, duyệt dấu chạy như trước.
 8. Phiếu kiểm theo ba vai chạy trên dev không có lỗi chặn.
+
+## 18. Đối chiếu trường với sheet
+
+Đối chiếu ngày 25/12/2026 với tiêu đề cột của năm sheet: *ĐIỀU PHỐI*, *DUYỆT ĐƠN HÀNG*, *GỬI ĐƠN NCC*, *NHẬP-XUẤT TP*, *DS NHẬN HÀNG*. Bản mẫu 0.2 thiếu khoảng ba chục trường; bản 0.3 đã bổ sung. Chỉ ghi tên cột, không chép dữ liệu của sheet.
+
+### 18.1 Dòng Yêu cầu sản xuất (phần Kinh doanh lên đơn của sheet ĐIỀU PHỐI)
+
+| Cột trên sheet | Trên ERP | Ghi chú |
+|---|---|---|
+| Mã đơn đặt hàng | Số yêu cầu | Máy cấp |
+| Mới hoặc Xử lý | Ô chọn *Loại yêu cầu* của dòng | Thêm ở 0.3. Luồng xử lý lại vẫn để sau |
+| NCC đề xuất, mong muốn | Nơi gia công mong muốn | Có từ 0.1 |
+| Ngày đơn hàng, Thương hiệu | Ngày lập, Thương hiệu | Có từ 0.1 |
+| Mã hàng, Tên hàng, ĐVT, Quy cách thùng | Lấy từ danh mục Sản phẩm, chỉ xem | Có từ 0.1 |
+| Phân loại, Tên pháp lý | Lấy từ danh mục Sản phẩm, chỉ xem | Thêm ở 0.3 |
+| Mã BDM BTP KD | Ô chữ của dòng | Thêm ở 0.3 |
+| SL thành phẩm (thùng), SL thành phẩm (chai, gói) | Số thùng do người dùng ghi; số lẻ máy tính | Có từ 0.1 |
+| Ngày yêu cầu sẵn kho NCC, Yêu cầu khác | Hai ô của dòng | Có từ 0.1 |
+| Vật tư khác; NVL khách mang qua | Hai ô chữ của dòng | Thêm ở 0.3 |
+| Số ngày sản xuất | Chỉ xem | Thêm ở 0.3. Trên sheet là công thức; nguồn số liệu (theo mã hàng hay theo nơi gia công) phải xem lại khi thiết kế |
+| Đã dự trù nhãn mã yc; Đã dự trù BTP mã yc | Hai ô chữ của dòng | Thêm ở 0.3 |
+| Trạng thái NCC duyệt nhãn | Ô chọn *Đã duyệt*, *Chưa duyệt* | Thêm ở 0.3 |
+| Khảo sát VTBB | Ô chọn *Đã khảo sát*, *Chưa khảo sát* | Thêm ở 0.3 |
+| Giá bán chai, gói (giá thấp nhất CSBH) | Ô số của dòng | Thêm ở 0.3. Chờ chủ dự án quyết có đưa giá lên ở giai đoạn này không |
+| Không có trên sheet | Công ty | ERP nhiều công ty nên phải có |
+
+### 18.2 Đơn hàng sản xuất (phần điều phối của sheet ĐIỀU PHỐI)
+
+| Cột trên sheet | Trên ERP | Ghi chú |
+|---|---|---|
+| NCC sản xuất thực tế | Nơi gia công của đơn | Có từ 0.1 |
+| Kiểm tra NCC | Máy so nơi gia công thực tế với nơi Kinh doanh đề xuất | Thêm ở 0.3. Trên sheet là công thức; khi thiết kế phải đọc công thức để biết so với gì |
+| Ngày NB duyệt đủ điều kiện (7 BP) | Máy lấy ngày nhánh duyệt cuối cùng | Thêm ở 0.3 |
+| Ngày đủ NVL (NL, VTBB) của NCC | Máy lấy ngày muộn nhất trong các ngày đủ của hai khối | Thêm ở 0.3 |
+| Ngày NCC sản xuất (nhập kho ngày cuối) | Máy lấy ngày phiếu nhập gần nhất | Thêm ở 0.3 |
+| Số ngày gửi đơn hàng NCC, Cảnh báo | Máy tính | Có từ 0.1 |
+| Trạng thái đơn | 18 trạng thái | Có từ 0.1 |
+| Ngày gửi đơn NCC, Ngày NCC xác nhận đủ NVL, Ngày dự kiến NCC có hàng | Ba ô ngày của đơn | Có từ 0.1 |
+| Ngày gửi mẫu Lab, Ngày Lab phản hồi mẫu, Kết quả Lab | Ghi trên từng phiếu nhập | Có từ 0.1 |
+| Diễn giải biến động kế hoạch sản xuất, Ghi chú NCC | Hai ô chữ của đơn | Thêm ở 0.3 |
+| SL mẫu Lab, SL KD đặt hàng, SL gửi NCC, SL NCC thực sản xuất, SL xuất HĐ NCC, SL đã nhận về, SL còn lại chưa sản xuất, Cảnh báo số lượng | Các lớp số của dòng đơn | Có từ 0.1 |
+| SL đã nhận HĐ chưa nhận về | Máy tính | Thêm ở 0.3 |
+| Cấu thành nội bộ, Cấu thành thuế | Nằm trong khối Nguyên liệu và khối Vật tư bao bì | 0.3 tách đủ năm ô mỗi khối |
+| Tháng, Năm, Quí | Không lưu | Lọc theo ngày thay cho ba cột này |
+
+### 18.3 Bảy khối bộ phận (sheet DUYỆT ĐƠN HÀNG)
+
+Danh sách đủ ở mục 6.4. So với 0.2, bản 0.3 thêm: *đơn vị sản xuất trên nhãn* và *dòng hóa đơn* ở khối Pháp lý; tách *ngày đủ* và *mã bảng định mức* thành nội bộ và thuế; *ngày sản xuất bán thành phẩm*; tách *cấu thành* thành năm ô; *ghi chú* ở khối Nguyên liệu, Vật tư bao bì, QLDL. *Ngày duyệt* của từng khối là ngày ký trên Luồng phê duyệt, không nhập tay. Các ô link Drive của từng khối trên sheet thay bằng tệp đính kèm của đơn.
+
+### 18.4 Phiếu kho của đơn (sheet NHẬP-XUẤT TP)
+
+| Cột trên sheet | Trên ERP | Ghi chú |
+|---|---|---|
+| Ngày, Số phiếu, Mã đơn hàng, Trạng thái (loại nhập xuất), Ghi chú | Có trên phiếu | Có từ 0.1 |
+| Trạng thái đơn hàng, Thương hiệu, Mã HH, Tên, Pháp lý, ĐVT, SL SP một thùng | Máy lấy theo đơn và danh mục | Hiện đủ trên phiếu ở 0.3 |
+| Kho xuất, Kho nhận | Máy điền theo loại phiếu | Hiện đủ hai ô ở 0.3 |
+| SL thành phẩm (thùng), SL thành phẩm (chai, gói) | Người dùng ghi số lẻ, máy quy ra thùng | Số thùng thêm ở 0.3 |
+| Mã lô, Số hóa đơn, Ngày sản xuất | Có trên phiếu | Có từ 0.1 |
+| Hạn sử dụng, HSD còn lại | Máy tính từ ngày sản xuất và hạn dùng của mã | Thêm ở 0.3 |
+| Mã yêu cầu test mẫu Lab | Ô chữ trên phiếu | Thêm ở 0.3 |
+| Ngày gửi mẫu Lab, Ngày Lab phản hồi mẫu, Kết quả Lab | Có trên phiếu | Có từ 0.1 |
+| Biển số, Tài xế | Hai ô trên phiếu nhận về | Tài xế thêm ở 0.3 |
+
+### 18.5 Mẫu gửi đơn (sheet GỬI ĐƠN NCC)
+
+Mẫu in mặc định có đủ 18 cột của sheet: mã sản phẩm, tên sản phẩm, tên pháp lý, công thức, màu bán thành phẩm, ĐVT, quy cách thùng, số lượng thùng, số lượng thành phẩm kể cả mẫu, ngày yêu cầu sẵn kho, ghi chú, cấu thành nội bộ, cấu thành thuế, và năm cột vật tư bao bì (chai hoặc xô hoặc can, nắp, nhãn hoặc túi, NDT, thùng). Năm cột vật tư bao bì trên sheet là link Drive tới tệp thiết kế; trên ERP đi bằng tệp đính kèm theo mục, cách điền vào mẫu in phải chốt khi thiết kế.
+
+### 18.6 Danh sách hàng cần nhận (sheet DS NHẬN HÀNG)
+
+Bản in mới ở 0.3, lập từ đơn: mã hàng, tên sản phẩm, tên pháp lý, ĐVT, số lượng thùng, số lượng lẻ, tổng thành phẩm, ngày sản xuất, ghi chú.
+
+### 18.7 Sheet chưa đưa vào plan này
+
+*YÊU CẦU XỬ LÝ LẠI* (để sau cùng đơn xử lý lại), *BC TỒN KHO TẠI NCC GC* và *P.NHẬP KHO TP*, *P.XUẤT BÁN HÀNG* (thuộc phần Kho), *LỊCH NGHỈ LỄ NCC*, *Quà tặng NCC GC*, *Lịch sử thông tin NCC GC*, *Kết quả KCS Kho*.
