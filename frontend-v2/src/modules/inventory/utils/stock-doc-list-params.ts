@@ -31,6 +31,10 @@ export interface StockDocListFilters {
   dateFrom: string
   dateTo: string
   q: string
+  /**
+   * Lọc *Chưa có số hóa đơn* (đối chiếu vòng 2 mục B5): máy chủ chỉ trả phiếu nhập mua đã xác nhận còn trống Số hóa đơn.
+   */
+  noInvoice?: boolean
 }
 
 /**
@@ -63,6 +67,7 @@ export function buildStockDocListParams(filters: StockDocListFilters, allValue: 
   }
   if (filters.dateFrom) params.date_from = filters.dateFrom
   if (filters.dateTo) params.date_to = filters.dateTo
+  if (filters.noInvoice) params.no_invoice = 1
   const keyword = filters.q.trim()
   if (keyword) params.q = keyword
   return params
