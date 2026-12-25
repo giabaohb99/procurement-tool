@@ -929,6 +929,8 @@ export const queryKeys = {
     providers: () => ['assistant', 'providers'] as const,
     conversations: () => ['assistant', 'conversations'] as const,
     conversation: (id: number) => ['assistant', 'conversations', id] as const,
+    /** Tình trạng một thẻ đề xuất lấy lại sau khi tải trang, theo mã ký. */
+    proposalStatus: (token: string) => ['assistant', 'proposal-status', token] as const,
     /** Nhóm chat bot đang ở (ai-CR-123) — danh sách, chi tiết, tin, bản tóm tắt, nhật ký xem. */
     /** Gốc của mọi khóa nhóm chat — sửa / đồng bộ nhóm thì làm tươi cả cây này. */
     chatGroupsAll: () => ['assistant', 'chat-groups'] as const,

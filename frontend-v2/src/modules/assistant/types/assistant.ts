@@ -58,6 +58,11 @@ export interface AssistantMessage {
   model: string | null
   usage: AssistantUsage
   created_at: string | null
+  /**
+   * Thẻ đề xuất và tệp báo cáo của tin (plan 261225 thẻ còn sau khi tải lại). Máy chủ chỉ gửi ở TIN CUỐI của hội thoại, tin
+   * khác là mảng rỗng; máy chủ cũ không gửi trường này.
+   */
+  offers?: AssistantOffer[]
 }
 
 /** Chi tiết một hội thoại kèm toàn bộ tin. */
@@ -371,6 +376,23 @@ export interface AssistantToolCall {
   proposal?: AssistantProposal
 }
 
+/**
+ * Phần của một lượt gọi công cụ được lưu cùng tin trợ lý: chỉ thẻ đề xuất và tệp, không có `args` hay `draft`. `file` không còn
+ * đường tải một lần.
+ */
+export type AssistantOffer = Pick<AssistantToolCall, 'name' | 'rows' | 'proposal' | 'file'>
+
+/**
+ * Tình trạng một thẻ đề xuất lấy lại từ máy chủ (`POST /proposal-status`, chỉ đọc).
+ * `used`: `result` cùng dạng kết quả lần bấm, có `already_done`; thẻ Tạo mã và sửa danh mục gốc chỉ có `{already_done, message}`.
+ * `changed`, `expired`: `result` null, `message` là câu hiện cho người dùng.
+ */
+export interface ProposalStatus {
+  state: 'open' | 'used' | 'changed' | 'expired'
+  message: string
+  result: Record<string, unknown> | null
+}
+
 /** Kết quả một lượt `/chat`. */
 export interface ChatReply {
   text: string
@@ -380,6 +402,8 @@ export interface ChatReply {
   usage: AssistantUsage
   conversation_id: number
   title: string
-  /** Chỉ có ở lượt trả lời SỐNG — không lưu DB, tải lại hội thoại là mất. */
+  /** Đủ các lượt gọi công cụ của lượt trả lời sống. Thẻ và tệp còn được lưu cùng tin (`AssistantMessage.offers`). */
   tool_calls?: AssistantToolCall[]
+  /** Id tin trợ lý vừa lưu, để Bỏ qua thẻ của lượt này. Máy chủ cũ không trả. */
+  message_id?: number
 }

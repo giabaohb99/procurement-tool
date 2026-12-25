@@ -3,13 +3,16 @@ import { describe, expect, it } from 'vitest'
 import type {
   AccountSetupProposal,
   ApprovalProposal,
+  AssistantMessage,
+  AssistantOffer,
   ChatReply,
+  ConversationDetail,
   StockConfirmProposal,
   StockDraftProposal,
   UpdateProposal,
 } from '../types/assistant'
 import type { DraftOffer } from './reply-offers'
-import { draftNavigation, pickDraftOffer, pickFileOffer, pickUpdateOffer } from './reply-offers'
+import { draftNavigation, pickDraftOffer, pickFileOffer, pickRestoredOffers, pickUpdateOffer } from './reply-offers'
 
 function reply(toolCalls: ChatReply['tool_calls']): ChatReply {
   return {
@@ -299,5 +302,75 @@ describe('draftNavigation — payment', () => {
     //  args thô do model gõ có thể sai kiểu bất kỳ — không được nổ, chỉ bỏ qua.
     const nav = draftNavigation(paymentDraft({ payable_ids: [3], offsets: '3:300' }))
     expect(nav.to).toBe('/finance/payment-requests/new?payables=3')
+  })
+})
+
+describe('pickRestoredOffers (thẻ còn sau khi tải lại)', () => {
+  const stockDraft = {
+    kind: 'stock_draft_proposal',
+    entity: 'stock_doc',
+    entity_label: 'phiếu kho',
+    title: 'Phiếu xuất',
+    summary: [],
+    warnings: [],
+    assumptions: [],
+    confirm_token: 'tok-sd',
+  } as StockDraftProposal
+  const file = { id: 3, filename: 'bao-cao.xlsx', size: 10, download_url: '/api/assistant/files/3' }
+
+  function message(id: number, role: 'user' | 'assistant', offers?: AssistantOffer[]): AssistantMessage {
+    return {
+      id,
+      role: role === 'user' ? 1 : 2,
+      role_name: role,
+      content: 'x',
+      attachments: [],
+      provider: null,
+      model: null,
+      usage: { input_tokens: 0, output_tokens: 0, thinking_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0 },
+      created_at: null,
+      ...(offers ? { offers } : {}),
+    }
+  }
+
+  function detail(messages: AssistantMessage[]): ConversationDetail {
+    return { id: 9, title: 't', provider: null, model: null, last_message_at: null, created_at: null, messages }
+  }
+
+  it('takes the card and the file of the last assistant message, marked as restored with its message id', () => {
+    const got = pickRestoredOffers(
+      detail([
+        message(1, 'user'),
+        message(2, 'assistant', [
+          { name: 'draft_stock_doc', rows: 1, proposal: stockDraft },
+          { name: 'export_excel_file', rows: 1, file },
+        ]),
+      ]),
+    )
+    expect(got.update).toEqual({ conversationId: 9, proposal: stockDraft, messageId: 2, restored: true })
+    expect(got.file).toEqual({ conversationId: 9, filename: 'bao-cao.xlsx', downloadUrl: '/api/assistant/files/3' })
+  })
+
+  it('gives nothing when the last message is the user question, or has no offers, or the server is old', () => {
+    expect(pickRestoredOffers(detail([message(2, 'assistant', [{ name: 'draft_stock_doc', rows: 1, proposal: stockDraft }]), message(3, 'user')]))).toEqual({ update: null, file: null })
+    expect(pickRestoredOffers(detail([message(2, 'assistant', [])]))).toEqual({ update: null, file: null })
+    expect(pickRestoredOffers(detail([message(2, 'assistant')]))).toEqual({ update: null, file: null })
+    expect(pickRestoredOffers(detail([]))).toEqual({ update: null, file: null })
+    expect(pickRestoredOffers(undefined)).toEqual({ update: null, file: null })
+  })
+
+  it('drops a card kind outside the rebuild list but keeps the file of the same message', () => {
+    const odd = { ...stockDraft, kind: 'something_new' } as unknown as StockDraftProposal
+    const got = pickRestoredOffers(
+      detail([message(2, 'assistant', [{ name: 'draft_stock_doc', rows: 1, proposal: odd }, { name: 'export_report_file', rows: 1, file }])]),
+    )
+    expect(got.update).toBeNull()
+    expect(got.file?.filename).toBe('bao-cao.xlsx')
+  })
+
+  it('carries the live message id for Skip', () => {
+    const live = { ...reply([{ name: 'draft_stock_doc', args: {}, rows: 1, proposal: stockDraft }]), message_id: 44 }
+    expect(pickUpdateOffer(live)?.messageId).toBe(44)
+    expect(pickUpdateOffer(live)?.restored).toBeUndefined()
   })
 })

@@ -9,6 +9,7 @@ import { AccountSetupProposalCard } from './account-setup-proposal-card'
 import { ApprovalProposalCard } from './approval-proposal-card'
 import { ProductBatchProposalCard } from './product-batch-proposal-card'
 import { ProductDraftProposalCard } from './product-draft-proposal-card'
+import { RestoredProposalGate } from './restored-proposal-gate'
 import { StockConfirmProposalCard } from './stock-confirm-proposal-card'
 import { StockDraftProposalCard } from './stock-draft-proposal-card'
 import { UpdateProposalCard } from './update-proposal-card'
@@ -59,64 +60,26 @@ export function ReplyOffers({
 
   return (
     <>
-      {/* key theo token: lượt sau đề xuất khác thì thẻ dựng lại từ đầu, không giữ
-          trạng thái "đã sửa" của đề xuất cũ. */}
-      {showUpdate && update.proposal.kind === 'account_setup_proposal' ? (
-        <AccountSetupProposalCard
-          key={update.proposal.confirm_token}
-          proposal={update.proposal}
-          onDismiss={() => onDismissUpdate?.()}
-          onNavigate={onNavigate}
-        />
-      ) : null}
-      {showUpdate && update.proposal.kind === 'approval_proposal' ? (
-        <ApprovalProposalCard
-          key={update.proposal.confirm_token}
-          proposal={update.proposal}
-          onDismiss={() => onDismissUpdate?.()}
-          onNavigate={onNavigate}
-        />
-      ) : null}
-      {showUpdate && update.proposal.kind === 'stock_draft_proposal' ? (
-        <StockDraftProposalCard
-          key={update.proposal.confirm_token}
-          proposal={update.proposal}
-          onDismiss={() => onDismissUpdate?.()}
-          onNavigate={onNavigate}
-        />
-      ) : null}
-      {showUpdate &&
-      (update.proposal.kind === 'product_draft_proposal' || update.proposal.kind === 'master_data_proposal') ? (
-        <ProductDraftProposalCard
-          key={update.proposal.confirm_token}
-          proposal={update.proposal}
-          onDismiss={() => onDismissUpdate?.()}
-          onNavigate={onNavigate}
-        />
-      ) : null}
-      {showUpdate && update.proposal.kind === 'product_batch_proposal' ? (
-        <ProductBatchProposalCard
-          key={update.proposal.confirm_token}
-          proposal={update.proposal}
-          onDismiss={() => onDismissUpdate?.()}
-          onNavigate={onNavigate}
-        />
-      ) : null}
-      {showUpdate && update.proposal.kind === 'stock_confirm_proposal' ? (
-        <StockConfirmProposalCard
-          key={update.proposal.confirm_token}
-          proposal={update.proposal}
-          onDismiss={() => onDismissUpdate?.()}
-          onNavigate={onNavigate}
-        />
-      ) : null}
-      {showUpdate && update.proposal.kind === 'update_proposal' ? (
-        <UpdateProposalCard
-          key={update.proposal.confirm_token}
-          proposal={update.proposal}
-          onDismiss={() => onDismissUpdate?.()}
-          onNavigate={onNavigate}
-        />
+      {showUpdate ? (
+        //  key theo token: lượt sau đề xuất khác thì thẻ dựng lại từ đầu, không giữ trạng thái "đã sửa" của đề xuất cũ.
+        update.restored && update.proposal.kind !== 'product_batch_proposal' ? (
+          //  Thẻ nhiều mã không qua cửa: mã ký của thẻ chỉ để nhận diện, mỗi dòng có mã ký riêng và nhớ kết quả riêng.
+          <RestoredProposalGate
+            key={update.proposal.confirm_token}
+            offer={update}
+            onDismiss={() => onDismissUpdate?.()}
+            onNavigate={onNavigate}
+          >
+            <ProposalCard update={update} onDismiss={() => onDismissUpdate?.()} onNavigate={onNavigate} />
+          </RestoredProposalGate>
+        ) : (
+          <ProposalCard
+            key={update.proposal.confirm_token}
+            update={update}
+            onDismiss={() => onDismissUpdate?.()}
+            onNavigate={onNavigate}
+          />
+        )
       ) : null}
 
       {showDraft ? (
@@ -157,4 +120,34 @@ export function ReplyOffers({
       ) : null}
     </>
   )
+}
+
+/** Thẻ đúng loại của đề xuất. */
+function ProposalCard({
+  update,
+  onDismiss,
+  onNavigate,
+}: {
+  update: UpdateOffer
+  onDismiss: () => void
+  onNavigate?: () => void
+}) {
+  const { proposal } = update
+  switch (proposal.kind) {
+    case 'account_setup_proposal':
+      return <AccountSetupProposalCard proposal={proposal} onDismiss={onDismiss} onNavigate={onNavigate} />
+    case 'approval_proposal':
+      return <ApprovalProposalCard proposal={proposal} onDismiss={onDismiss} onNavigate={onNavigate} />
+    case 'stock_draft_proposal':
+      return <StockDraftProposalCard proposal={proposal} onDismiss={onDismiss} onNavigate={onNavigate} />
+    case 'product_draft_proposal':
+    case 'master_data_proposal':
+      return <ProductDraftProposalCard proposal={proposal} onDismiss={onDismiss} onNavigate={onNavigate} />
+    case 'product_batch_proposal':
+      return <ProductBatchProposalCard proposal={proposal} onDismiss={onDismiss} onNavigate={onNavigate} />
+    case 'stock_confirm_proposal':
+      return <StockConfirmProposalCard proposal={proposal} onDismiss={onDismiss} onNavigate={onNavigate} />
+    case 'update_proposal':
+      return <UpdateProposalCard proposal={proposal} onDismiss={onDismiss} onNavigate={onNavigate} />
+  }
 }

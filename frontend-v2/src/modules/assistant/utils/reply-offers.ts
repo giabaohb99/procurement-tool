@@ -1,5 +1,6 @@
 import { appRoutes } from '@/shared/constants/app-routes'
-import type { AssistantProposal, ChatReply } from '../types/assistant'
+import type { AssistantOffer, AssistantProposal, ChatReply, ConversationDetail } from '../types/assistant'
+import { isRebuildableKind } from './proposal-results'
 
 /** Loại phiếu trợ lý soạn nháp được — khớp bộ tool `draft_*` + `ticket_create` của backend. */
 export type DraftTarget = 'survey' | 'purchase' | 'leave' | 'payment' | 'ticket'
@@ -89,11 +90,21 @@ export function pickDraftOffer(reply: ChatReply): DraftOffer | null {
   }
 }
 
-/** Đề xuất có xác nhận (sửa phiếu CR-218 · lập bộ tài khoản bao-CR-435) — chỉ sống trong
- *  lượt trả lời hiện tại. Thẻ nào dựng thì rẽ theo `proposal.kind`. */
+/** Đề xuất có xác nhận (sửa phiếu CR-218 · lập bộ tài khoản bao-CR-435). Thẻ nào dựng thì rẽ theo `proposal.kind`. */
 export interface UpdateOffer {
   conversationId: number
   proposal: AssistantProposal
+  /** Tin trợ lý mang thẻ, để Bỏ qua gỡ thẻ ở máy chủ. Máy chủ cũ không trả id ở lượt sống. */
+  messageId?: number
+  /** Thẻ lấy lại từ tin đã lưu (sau khi tải trang): phải hỏi `proposal-status` trước khi hiện nút. */
+  restored?: boolean
+}
+
+/** Chỗ lấy thẻ và tệp: lượt trả lời sống, hoặc tin cuối đã lưu (`{conversation_id, tool_calls: offers}`). */
+interface OfferSource {
+  conversation_id: number
+  tool_calls?: AssistantOffer[]
+  message_id?: number
 }
 
 /** Bộ tool tầng GHI có xác nhận — tool nào cũng trả khối `proposal` có `kind` + `confirm_token`. */
@@ -123,19 +134,23 @@ const PROPOSAL_TOOLS = new Set([
  * `proposal`. Lượt không đề xuất gì trả null để gỡ thẻ xác nhận của lượt trước
  * (token cũ vẫn tự hết hạn ở backend, nhưng thẻ hiện dai sẽ gây bấm nhầm).
  */
-export function pickUpdateOffer(reply: ChatReply): UpdateOffer | null {
+export function pickUpdateOffer(reply: OfferSource): UpdateOffer | null {
   const call = (reply.tool_calls ?? [])
     .filter((c) => PROPOSAL_TOOLS.has(c.name) && c.proposal != null)
     .at(-1)
   if (!call?.proposal) return null
-  return { conversationId: reply.conversation_id, proposal: call.proposal }
+  return {
+    conversationId: reply.conversation_id,
+    proposal: call.proposal,
+    ...(reply.message_id ? { messageId: reply.message_id } : {}),
+  }
 }
 
 /** Bộ tool xuất file của trợ lý — tool nào cũng trả khối `file` cùng hình dạng. */
 const EXPORT_TOOLS = new Set(['export_report_file', 'export_excel_file'])
 
 /** Lấy file báo cáo trợ lý vừa xuất (Word hoặc Excel) từ lượt trả lời. */
-export function pickFileOffer(reply: ChatReply): FileOffer | null {
+export function pickFileOffer(reply: OfferSource): FileOffer | null {
   const call = (reply.tool_calls ?? [])
     .filter((c) => EXPORT_TOOLS.has(c.name) && c.file != null)
     .at(-1)
@@ -144,5 +159,24 @@ export function pickFileOffer(reply: ChatReply): FileOffer | null {
     conversationId: reply.conversation_id,
     filename: call.file.filename,
     downloadUrl: call.file.download_url,
+  }
+}
+
+/**
+ * Thẻ và tệp của TIN CUỐI trong hội thoại đã lưu (plan 261225 thẻ còn sau khi tải lại, mục 4.4). Dùng khi lượt trả lời sống không còn
+ * (tải lại trang, mở hội thoại ở trang khác). Tin cuối là câu của người dùng, hay không có `offers`, thì không có gì.
+ * Thẻ ngoài `REBUILDABLE_KINDS` bị bỏ: máy chủ chưa chặn bấm lại loại đó. Tệp thì luôn giữ.
+ */
+export function pickRestoredOffers(detail: ConversationDetail | undefined): {
+  update: UpdateOffer | null
+  file: FileOffer | null
+} {
+  const last = detail?.messages.at(-1)
+  if (!detail || !last || last.role_name !== 'assistant' || !last.offers?.length) return { update: null, file: null }
+  const source: OfferSource = { conversation_id: detail.id, tool_calls: last.offers, message_id: last.id }
+  const update = pickUpdateOffer(source)
+  return {
+    update: update && isRebuildableKind(update.proposal.kind) ? { ...update, restored: true } : null,
+    file: pickFileOffer(source),
   }
 }
