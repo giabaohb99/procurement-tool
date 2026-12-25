@@ -291,3 +291,19 @@ Chạy lại `test_kho_phieu_nhap_xuat.py`, `test_kho_hoa_don_phieu_nhap_cr810.p
 - d. Bỏ hẳn phần tạo kho con `*_DEGO`; tên chưa có trỏ về *Dego Cần Thơ*, tra ra ngăn thì `route_opening_warehouse` vẫn dồn về ngăn Dùng
   được (hay ngăn Lỗi với `XL_`) của kho vật lý. Đúng lỗi thật đã nêu. Nhỏ: nhiều tên `*_DEGO` mang mã kế toán khác nhau nay cùng trỏ một kho vật
   lý, chỉ mã đầu tiên được điền (kho còn trống mã), các mã sau bỏ lặng lẽ; nên liệt kê vào báo cáo `--prepare` để người chạy biết.
+
+## 15. Rà sau khi đẩy: 5cf344496 L8-3, L8-4, L8-5, n12 (Agent 3)
+
+Chạy lại `test_cong_cu_ai_kho_lap_nhap_cr810.py` + `test_assistant_gon_luot_cr183.py`: 48 đạt, 1 bỏ qua. Kết luận: **đạt**, ba điểm nhỏ.
+
+- L8-3: câu trống (không phải lượt dừng ở thẻ) thì thay bằng `EMPTY_REPLY_NOTE`. Gốc lỗi (model yếu không gọi công cụ xuất tệp) chưa đổi: H4 sẽ
+  thấy câu dự phòng thay vì nút Tải báo cáo nếu model vẫn không gọi.
+- L8-4: `_check_stated_numbers` chạy trong `_from_user_text` lúc soạn, không chạy lại lúc bấm. Câu lỗi có *hỏi người dùng* nên đi đường `ask`,
+  câu hỏi lại mở đầu `STOCK_ASK_HEAD`; lượt trả lời sau ghép cả tin đầu (T4), nên lô và ngày nói ở tin đầu vẫn giữ. Ca D2 đúng.
+- L8-5: bỏ khóa `track_lot` ở `stock_tool` và `erp_read` (thành `lot_tracking_label`). n12: tìm mã, tìm nhà cung cấp không tính là phần hỏi khác.
+
+Điểm nhỏ (không chặn):
+
+1. *het* (bỏ dấu) khớp cả *hết hạn*: câu có *hết hạn* thì bỏ qua bước kiểm số lượng.
+2. Người dùng nói *2 thùng* mà model gửi thẳng `qty = 48` (không `entry_qty`) thì 48 không có trong lời, máy hỏi lại số lượng thừa.
+3. Hạn dùng nói kiểu *12/2027* hay *hạn 2 năm* không ra ngày đủ, nên bị bỏ kèm câu báo; người dùng phải gõ đủ ngày.
