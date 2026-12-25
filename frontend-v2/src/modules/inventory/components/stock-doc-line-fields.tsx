@@ -180,7 +180,8 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
   cols.push(
     { key: 'qty', header: `${layout.signed ? 'Số chênh' : 'Số thực'}${req}`, width: 130, align: 'right' },
     { key: 'entry_unit', header: 'Đơn vị giao dịch', width: 170, compactHidden: true },
-    { key: 'entry_qty', header: 'Số theo đơn vị giao dịch', width: 130, align: 'right', compactHidden: true },
+    //  L8-1 (kiểm lượt 8, 1440): tiêu đề kèm nút giải thích cần 177px, 130 bị cắt đầu chữ.
+    { key: 'entry_qty', header: 'Số theo đơn vị giao dịch', width: 184, minWidth: 180, align: 'right', compactHidden: true },
     { key: 'entry_factor', header: 'Quy cách', width: 170, align: 'right', compactHidden: true },
   )
   if (layout.withCost) {
@@ -201,7 +202,8 @@ export function buildStockDocLineColumns(layout: StockDocLineLayout): LinesTable
   }
   cols.push(
     { key: 'pack_qty', header: 'Số thùng', width: 100, align: 'right', compactHidden: true },
-    { key: 'pack_size', header: 'Quy cách thùng', width: 110, align: 'right', compactHidden: true },
+    //  L8-1: tiêu đề kèm nút giải thích cần 124px.
+    { key: 'pack_size', header: 'Quy cách thùng', width: 132, minWidth: 128, align: 'right', compactHidden: true },
   )
   //  Đếm mù: tồn trước, tồn sau cũng để lộ số sổ nên giấu theo.
   if (!layout.hideBook) {
