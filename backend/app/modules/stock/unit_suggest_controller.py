@@ -81,11 +81,14 @@ def import_preview(file: UploadFile = File(...), db: Session = Depends(get_db), 
 @router.post("/apply")
 def apply_units(body: ApplyIn, filters: dict = Depends(_filters), db: Session = Depends(get_db),
                 user=Depends(require("product", "write"))):
-    """Ghi đơn vị tồn cho tối đa 500 mã; mã đã có đơn vị thì bỏ qua (không ghi đè). `remaining` là dòng đếm mới theo bộ lọc."""
+    """Ghi đơn vị tồn cho tối đa 500 mã; mã đã có đơn vị thì bỏ qua (không ghi đè). `remaining` là dòng đếm mới theo bộ lọc.
+
+    Ghi xong máy tự thử lại phần nhận đang chờ sang sổ kho của các mã vừa ghi: `receipt_sync` = {posted, pending, reason};
+    `message` là câu kết quả cho màn (đã ghi N mã; M lần nhận đã sang sổ kho, K lần còn chờ: lý do)."""
     viewer = unit_suggest.viewer_of(db, user)
     out = unit_suggest.apply(db, user.id, [(i.product_id, i.unit_id) for i in body.items], viewer)
     _, out["remaining"] = unit_suggest.filtered(db, viewer, filters)
-    return success(out)
+    return success(out, out["message"])
 
 
 @router.get("/{product_id}")

@@ -307,13 +307,15 @@ def build_rows(db: Session, viewer: Viewer, products: list, *, with_purchases: b
 
 
 #  Đuôi câu theo đường ghi (Agent 6 rà, A1 chốt 25/12). Thủ kho bấm Ghi lần nhận: chưa lưu gì, chọn đơn vị xong ghi lại là đúng.
-#  Thu mua gõ số nhận trên ĐMH: số trên đơn ĐÃ lưu, chỉ phần sang sổ kho chờ; ghi lại lần nhận sẽ cộng hai lần. Phần chờ sang sổ
-#  khi bấm Thử ghi lại sổ kho ở màn Nhận hàng, hoặc ở lần lưu đơn, lần nhận kế của chính đơn đó (`sync_po`).
+#  Thu mua gõ số nhận trên ĐMH: số trên đơn ĐÃ lưu, chỉ phần sang sổ kho chờ; ghi lại lần nhận sẽ cộng hai lần. Ghi đơn vị ở màn
+#  Mã chưa có đơn vị thì máy tự thử lại phần chờ (`retry_pending_receipts`); nút Thử ghi lại sổ kho, lần lưu đơn, lần nhận kế
+#  của đơn (`sync_po`) là đường dự phòng.
 UNIT_SCREEN = "Kho › Mã chưa có đơn vị"
 WHY_MAX = 180
 RETRY_RECORD = f"Lần nhận này chưa được lưu: vào {UNIT_SCREEN} chọn đơn vị tồn cho mã, rồi ghi lại lần nhận."
-RETRY_SYNC = (f"Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ: vào {UNIT_SCREEN} chọn đơn vị tồn cho mã, rồi bấm "
-              "Thử ghi lại sổ kho ở màn Nhận hàng của đơn (hoặc nhờ thủ kho). Không ghi lại lần nhận, kẻo số nhận bị cộng hai lần.")
+RETRY_SYNC = (f"Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ: vào {UNIT_SCREEN} chọn đơn vị tồn cho mã, máy tự "
+              "sang sổ phần chờ (nút Thử ghi lại sổ kho ở màn Nhận hàng chỉ để dự phòng). Không ghi lại lần nhận, kẻo số nhận bị cộng "
+              "hai lần.")
 
 
 def receipt_auto_unit(db: Session, product, retry: str = RETRY_RECORD) -> tuple[Unit | None, str | None]:
@@ -406,7 +408,8 @@ def detail(db: Session, viewer: Viewer, product_id: int) -> dict:
 
 
 def apply(db: Session, user_id: int, items: list[tuple[int, int]], viewer: Viewer) -> dict:
-    """Ghi đơn vị cho từng mã trong một savepoint riêng: mã lỗi vào `skipped`, mã khác vẫn ghi. Chỉ ghi khi mã còn trống id."""
+    """Ghi đơn vị cho từng mã trong một savepoint riêng: mã lỗi vào `skipped`, mã khác vẫn ghi. Chỉ ghi khi mã còn trống id. Ghi
+    xong tự thử lại phần nhận đang chờ sang sổ kho của các mã vừa ghi (`retry_pending_receipts`); `message` là câu kết quả cho màn."""
     from app.core.audit import record
 
     seen: set[int] = set()
@@ -414,7 +417,7 @@ def apply(db: Session, user_id: int, items: list[tuple[int, int]], viewer: Viewe
     _, by_id = _unit_catalog(db)
     reasons = {r["product_id"]: r["reason"]
                for r in build_rows(db, viewer, _missing_products(db, include_inactive=True, ids={p for p, _ in pairs}))}
-    written, skipped = 0, []
+    written, skipped, written_codes = 0, [], []
     for product_id, unit_id in pairs:
         savepoint = db.begin_nested()
         code = f"#{product_id}"
@@ -447,11 +450,52 @@ def apply(db: Session, user_id: int, items: list[tuple[int, int]], viewer: Viewe
                 skipped.append({"code": code, "reason": problem})
             else:
                 written += 1
+                written_codes.append(code)
         except HTTPException as err:
             savepoint.rollback()
             skipped.append({"code": code, "reason": str(err.detail)})
     db.commit()
-    return {"written": written, "skipped": skipped}
+    sync = retry_pending_receipts(db, written_codes, user_id)
+    return {"written": written, "skipped": skipped, "receipt_sync": sync, "message": apply_message(written, sync)}
+
+
+def retry_pending_receipts(db: Session, codes: list[str], actor_id: int) -> dict:
+    """A1 chốt 25/12: ghi đơn vị xong thì máy tự thử lại phần nhận đang chờ sang sổ kho (chiều ĐMH sang kho) của các mã vừa ghi,
+    từng đơn một (`sync_po` tự commit, tự nuốt lỗi): đơn lỗi không làm mất đơn vị vừa ghi, không chặn đơn khác; dòng còn chờ giữ
+    lại kèm lỗi mới. Trả số lần nhận đã sang sổ, số còn chờ và lý do đầu tiên của phần còn chờ."""
+    from app.core.stock_codes import ReceiptDeltaDirection, ReceiptDeltaState
+
+    from . import po_receipt_sync
+    from .model import PoReceiptDelta
+
+    out = {"posted": 0, "pending": 0, "reason": ""}
+    if not codes:
+        return out
+    pending = int(ReceiptDeltaState.PENDING)
+    rows = (db.query(PoReceiptDelta.id, PoReceiptDelta.po_id)
+            .filter(PoReceiptDelta.product_code.in_(codes), PoReceiptDelta.state == pending,
+                    PoReceiptDelta.direction == int(ReceiptDeltaDirection.PO_TO_STOCK)).all())
+    if not rows:
+        return out
+    for po_id in sorted({po_id for _, po_id in rows}):
+        po_receipt_sync.sync_po(db, po_id, actor_id)
+    left = (db.query(PoReceiptDelta.error)
+            .filter(PoReceiptDelta.id.in_([row_id for row_id, _ in rows]), PoReceiptDelta.state == pending)
+            .order_by(PoReceiptDelta.id).all())
+    out["pending"] = len(left)
+    out["posted"] = len(rows) - len(left)
+    out["reason"] = next((e for (e,) in left if (e or "").strip()), "")
+    return out
+
+
+def apply_message(written: int, sync: dict) -> str:
+    """Câu kết quả cho màn: đã ghi bao nhiêu mã, và phần nhận đang chờ của các mã đó đã sang sổ kho hay còn chờ vì sao."""
+    text = f"Đã ghi đơn vị cho {written} mã."
+    if sync["posted"]:
+        text += f" {sync['posted']} lần nhận đang chờ đã sang sổ kho."
+    if sync["pending"]:
+        text += f" {sync['pending']} lần nhận còn chờ" + (f": {sync['reason']}" if sync["reason"] else ".")
+    return text
 
 
 def parse_import(db: Session, raw: bytes) -> list[dict]:
