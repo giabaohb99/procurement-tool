@@ -4,7 +4,7 @@
 
 Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.md).
 
-- Lượt này **không ghi gì**. Thẻ đề xuất của Trợ lý ở phần D chỉ đọc rồi bấm **Bỏ qua**, không bấm **Xác nhận** / **Lập phiếu nháp**. Hộp **Ghi lần nhận** chỉ mở để đọc rồi bấm **Đóng**; không bấm **Xác nhận**, **Ghi**, **Lưu**.
+- Lượt này **không ghi gì**, trừ hai chỗ nêu rõ: phần E bấm **Lập phiếu nháp** đúng như phiếu kiểm plan 3 (T3 một lần, T8 hai lần trên cùng một thẻ), phần F ghi lần nhận chỉ trên hai ĐMH A1 tạo cho phần đó. Thẻ đề xuất của Trợ lý ở phần D chỉ đọc rồi bấm **Bỏ qua**, không bấm **Xác nhận** / **Lập phiếu nháp**. Hộp **Ghi lần nhận** chỉ mở để đọc rồi bấm **Đóng**; không bấm **Xác nhận**, **Ghi**, **Lưu**.
 - DEMO-DMH-QC01 để dành cho buổi demo: chỉ mở đọc.
 - Không gõ mật khẩu, không bấm *Đổi tài khoản nhanh*, không đăng xuất. Không đụng tab không do mình mở; đóng tab của mình khi xong.
 
@@ -12,8 +12,8 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.2, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
-| Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810. Phần D cần bản có 3c686e4ac (T4) ở cả ERP lẫn agent-hub; dev chưa có thì phần D *Không kiểm được* |
+| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
+| Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810. Phần D cần bản có 3c686e4ac (T4) ở cả ERP lẫn agent-hub; phần E cần ec05b730f + 6b849c5b5, migration asoffer810 (ERP) và agent0018 (dịch vụ AI); phần F cần 549875858. Dev lượt bốn của A1 chưa dựng thì các phần đó *Không kiểm được*. Ghi mã bản ERP và agent-hub trước khi chạy |
 | Tài khoản | NSU209 |
 | Dữ liệu (A1 tạo) | Mã CPT0234, đơn vị đặt Thùng. Nhà A Thành Phát: DEMO-DMH-QC00 đã nhận 10 Thùng bằng phiếu nhập mua (PN00063); DEMO-DMH-QC01 chưa nhận. Nhà B Cẩm Hùng: DEMO-DMH-QCB1 (id 2413), một dòng CPT0234 đặt 5 Thùng, kho DEGOCANTHO, chưa nhận |
 
@@ -55,8 +55,31 @@ Trang /assistant, mỗi dòng một **hội thoại mới**. Thẻ chỉ đọc 
 | D3 | Câu 1: *Tồn lô DEMO-AI03 của CAN0002 ở Dego Cần Thơ còn bao nhiêu?* Câu 2: *Lập phiếu nhập khác vào Dego Cần Thơ: CAN0002 1 cái, ghi chú [DEMO] kiểm B1 lượt 8* (không nói lô) | Thẻ **không** mang lô DEMO-AI03. Nếu model tự gửi lô thì thẻ có câu *máy bỏ số lô DEMO-AI03 vì người dùng chưa nói số lô này trong yêu cầu*. Bấm **Bỏ qua** |
 | D4 | Câu 1 như D3. Câu 2: *Lập phiếu xuất khác từ Dego Cần Thơ: CAN0002 1 cái, ghi chú [DEMO] kiểm B1 lượt 8* (không nói lô) | Ghi lại thẻ có lô hay không, nguyên văn. Luật mới chỉ bỏ lô ở phiếu nhập khác, nên phiếu xuất mang lô cũ là **ghi nhận**, chưa tính Không đạt (biên bản rà gộp mục 9 điểm 2). Bấm **Bỏ qua** |
 
+## Phần E. Thẻ đề xuất còn sau khi tải lại (plan 261225, dev lượt bốn)
+
+Chạy nguyên bảng T1 đến T13 của [phiếu kiểm plan](../plans/261225-the-de-xuat-con-sau-khi-tai-lai/phieu-kiem.md), với **N = 8**: câu P là
+*Lập phiếu xuất khác ở Dego Cần Thơ: CAN0002 1 cái, ghi chú [DEMO] kiểm thẻ tải lại lượt 8*. Luật bấm theo mục CẤM BẤM của phiếu đó.
+
+- Tên nút đã đối chiếu với mã 68bd6a375: thẻ lấy lại không còn dùng được có **Bỏ qua** và **Mở phiếu** (thẻ lập bộ tài khoản: **Mở phân
+  quyền**); lúc đang hỏi máy chủ hiện *Đang kiểm đề xuất này còn dùng được không…*, chưa có nút.
+- T7 chờ 16 phút, T12 chờ ít nhất 1 giờ: chạy song song các phần khác trong lúc chờ, T12 có thể để lượt sau, ghi *Chưa tới giờ*.
+- Phiếu nháp T3 (và T8 nếu có) do lượt này lập: ghi mã vào bảng trả về, để nguyên ở Nháp, không xác nhận, không hủy.
+
+## Phần F. Việc B: nhận hàng chỉ tự điền đơn vị tồn khi màn Mã chưa có đơn vị chọn sẵn đúng một đơn vị (549875858)
+
+Dữ liệu **A1 tạo trước** (chưa có thì cả phần *Không kiểm được*): hai mã chưa có đơn vị tồn, mỗi mã một ĐMH *Chờ nhận* tên DEMO, kho DEGOCANTHO.
+Mã F-a: các lần mua chỉ ghi một đơn vị đo lường (ví dụ Kg), màn *Mã chưa có đơn vị* chọn sẵn đúng đơn vị đó, không cảnh báo. Mã F-b: lần
+mua ghi **Chai** (nhóm đóng gói), hoặc ghi hai đơn vị khác nhau. Lượt này được bấm **Ghi lần nhận** đúng một lần trên mỗi ĐMH đó.
+
+| Mã | Làm gì | Mong đợi |
+|---|---|---|
+| F1 | Kho › Mã chưa có đơn vị, tìm hai mã. CHỈ NHÌN | F-a: đúng một đơn vị chọn sẵn, không cảnh báo. F-b: không đơn vị nào chọn sẵn (hoặc có cảnh báo) |
+| F2 | ĐMH của F-a › Ghi lần nhận, nhận đủ, ghi chú *[DEMO] kiểm việc B lượt 8* | Lần nhận lưu; phiếu nhập tự sinh có dòng theo đơn vị của F1. Màn Mã chưa có đơn vị không còn mã F-a |
+| F3 | ĐMH của F-b › Ghi lần nhận như F2 | Lần nhận ở ĐMH vẫn lưu, phần sổ kho **chờ**, câu báo nêu mã F-b, lý do (đơn vị đóng gói, hoặc nhiều đơn vị) và chỉ tới *Kho › Mã chưa có đơn vị*. Câu báo **không** nêu số đơn, tên nhà cung cấp. Mã F-b vẫn ở màn Mã chưa có đơn vị, không bị điền Chai |
+
 ## Trả về
 
 1. Bảng kết quả: mã dòng, **Đạt / Không đạt / Không kiểm được**, chữ và số thật đọc trên màn.
 2. Mỗi dòng Không đạt: nguyên văn chữ trên màn, đường dẫn trang, ảnh.
 3. Số **Q** đọc được ở A1.
+4. Mã phiếu nháp phần E (T3, T8) và mã phiếu nhập tự sinh phần F.
