@@ -6,7 +6,7 @@ và người lập. Lấy một phiếu theo id LUÔN qua `get_scoped`: gõ id c
 from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -273,6 +273,7 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     phase-02 (thẻ *Đang vận chuyển*): `dest_site_id` (phiếu có kho đến thuộc kho vật lý này), `transit_state` (`TransitState`,
     chỉ phiếu gửi; phần A mới lọc); `status=2` không kèm `transit_state` thì bỏ phiếu gửi còn hàng trên đường. Mỗi dòng có `transit_state`, `transit_days` (null ngoài phiếu gửi); `counts.in_transit` là số
     phiếu gửi còn hàng trên đường trong phạm vi (null tới khi phần A xong).
+    `no_invoice=1` (đối chiếu vòng 2 mục B5): chỉ phiếu nhập mua đã xác nhận còn trống Số hóa đơn, không tính phiếu hủy.
     `scope_message`: *Chưa được giao kho nào* khi mọi quyền đọc `stock_doc` là *của mình*, chưa gán kho và chưa lập phiếu nào
     (không xét ô lọc, để câu không bật tắt theo bộ lọc); còn lại null.
     """
@@ -300,6 +301,13 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
     elif (params.get("status") or "").strip() == str(int(StockDocStatus.POSTED)):
         #  Thẻ *Đã xác nhận* không liệt kê phiếu gửi còn hàng trên đường: chúng ở thẻ *Đang vận chuyển* (bản rà phần A, N1).
         query = query.filter(StockDoc.id.notin_(transit_service.in_transit_send_ids(db)))
+    if (params.get("no_invoice") or "").strip() in ("1", "true"):
+        #  Đối chiếu vòng 2 mục B5: phiếu nhập mua đã xác nhận còn trống Số hóa đơn (hóa đơn về sau thì điền). Không tính phiếu hủy.
+        from .pack_spec import purchase_receipt_clause
+
+        query = query.filter(StockDoc.status == int(StockDocStatus.POSTED), StockDoc.doc_type == int(StockDocType.RECEIPT),
+                             StockDoc.reverses_doc_id.is_(None), purchase_receipt_clause(),
+                             func.trim(func.coalesce(StockDoc.invoice_no, "")) == "")
     dest_site_id = (params.get("dest_site_id") or "").strip()
     if dest_site_id.isdigit():
         from app.modules.catalog.model import Warehouse

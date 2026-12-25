@@ -351,6 +351,7 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 | reverses_doc_id | BIGINT NULL, khóa ngoài, unique | **Phiếu này hủy phiếu nào.** Unique: một phiếu chỉ bị hủy một lần |
 | replaces_doc_id | BIGINT NULL, khóa ngoài, có chỉ mục | **Phiếu này lập lại thay cho phiếu đã hủy nào** (nút *Lập lại từ phiếu này*, thêm 12/12/2026). Không unique: một phiếu đã hủy lập lại nhiều lần vẫn được |
 | invoice_no | VARCHAR(255) | Số hóa đơn; nhiều số thì cách nhau dấu phẩy |
+| invoice_date | DATE, null được | Ngày hóa đơn (migration `stock829`, 25/12/2026); hóa đơn về sau thì điền, ngày phiếu không đổi |
 | ext_order_code | VARCHAR(50) | Mã đơn bên phần mềm kế toán |
 | sales_order_code | VARCHAR(50) | Mã đơn đặt hàng của Kinh doanh (khi có) |
 | cost_note | VARCHAR(255) | Khoản mục chi phí và bên chịu, dùng cho phiếu *xuất đưa vào chi phí* |
@@ -376,7 +377,7 @@ Unique `(product_id, lot_no, supplier_key)`: hai nơi gia công trùng số lô 
 - Phiếu chuyển luôn nằm trong **một công ty**. Chuyển thương hiệu bằng phiếu chuyển chỉ dùng khi hai thương hiệu cùng công ty;
   khác công ty thì là bán nội bộ.
 - Ảnh phiếu có chữ ký, ảnh chứng từ của nơi gia công: lưu ở bảng tệp đính kèm chung, loại đối tượng `stock_doc` (mục 10).
-- **Vòng đời:** nháp sửa và xóa được; đã xác nhận thì khóa mọi cột trừ `note`, `print_note`, `invoice_no`, `ext_order_code`,
+- **Vòng đời:** nháp sửa và xóa được; đã xác nhận thì khóa mọi cột trừ `note`, `print_note`, `invoice_no`, `invoice_date`, `ext_order_code`,
   `sales_order_code`, `cost_note`, `driver_name`, `vehicle_no`; hủy phiếu đã xác nhận là lập phiếu hủy (mục 6.4), phiếu gốc
   chuyển *đã hủy*.
 
