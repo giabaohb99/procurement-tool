@@ -226,13 +226,14 @@ TREE["children"].extend([
 <ol>
 <li>Dưới ô <strong>Số lượng</strong> bấm <strong>Nhập theo quy cách (Thùng, Hộp, Kiện...)</strong>. Hộp hiện ba ô <strong>Số kiện hàng</strong>, <strong>Đơn vị đóng gói</strong>, <strong>Quy cách</strong> và ô <strong>Số vào kho</strong>.</li>
 <li>Gõ <strong>Số kiện hàng</strong> 10, chọn <strong>Đơn vị đóng gói</strong> <em>Thùng</em>.</li>
-<li>Ô <strong>Quy cách</strong> chỉ có các quy cách của Thùng; quy cách lần trước của mã này chọn sẵn (ghi <em>lần trước của mã này</em>). Chưa có thì gõ số, ví dụ 36, rồi chọn dòng <em>Dùng 1 Thùng = 36 Chai</em>; lần sau số này tự có trong danh sách.</li>
+<li>Ô <strong>Quy cách</strong> chỉ có các quy cách của Thùng. Nhà cung cấp trên đơn đã giao mã này lần nào thì quy cách lần trước của họ chọn sẵn (ghi <em>lần trước của nhà cung cấp này</em>). Chưa có thì gõ số, ví dụ 36, rồi chọn dòng <em>Dùng 1 Thùng = 36 Chai</em>; lần sau số này tự có trong danh sách.</li>
 <li><strong>Số vào kho</strong> tự điền 10 × 24 = 240 Chai. Thùng cuối thiếu 2 chai thì sửa thành 238: dưới ô ghi <em>Thiếu 2 Chai so với 10 Thùng × 24 = 240</em>, nút <strong>Tính lại</strong> trả về số máy tính. Đổi số thùng hay quy cách thì máy tính lại, số sửa tay không giữ.</li>
 <li>Bấm <strong>Xác nhận</strong>: kho cộng 238 Chai, đơn còn 242 Chai.</li>
 </ol>
 {figure("quy-cach-o-chon.webp", "Ô Quy cách: mã chưa có quy cách Hộp nào, gõ 50 rồi chọn Dùng 1 Hộp = 50 Cái; chưa chọn thì dưới ô nhắc chọn quy cách")}
 {figure("quy-cach-nhan-hang.webp", "Hộp Ghi lần nhận theo quy cách: 40 Bao × 50 = 2.000 Cái, đếm thực tế 1.990 nên sửa tay, dưới ô ghi Thiếu 10 Cái so với 40 Bao × 50 = 2.000")}
 <ul>
+<li><strong>Máy nhớ quy cách riêng cho từng nhà cung cấp.</strong> Ví dụ cùng một mã, nhà A giao thùng 24, nhà B giao thùng 20. Lần đầu nhận 10 thùng của nhà B, máy không chọn sẵn số nào; số 24 vẫn có trong danh sách nhưng ghi là của nhà A. Đếm đúng 20 thì gõ 20, kho cộng 200 Chai. Từ lần sau máy chọn sẵn 20 cho đơn của nhà B, 24 cho đơn của nhà A.</li>
 <li><strong>Không bắt buộc quy cách.</strong> Kiện mỗi kiện một số khác nhau: chọn <em>Kiện</em>, ở ô <strong>Quy cách</strong> chọn <em>Không có quy cách</em>, gõ tổng (ví dụ 2.150) vào <strong>Số vào kho</strong>.</li>
 <li>Muốn quay lại gõ số chai thì bấm <strong>Nhập thẳng số Chai</strong> (theo tên đơn vị của mã); số vừa tính được giữ.</li>
 <li><strong>Đơn đặt theo Thùng</strong> (đơn vị trên đơn khác đơn vị tồn): hộp mở sẵn phần quy cách, đơn vị đóng gói khóa theo đơn. Đơn ghi đã nhận theo số thùng, kho ghi số vào kho. Ví dụ đặt 20 Thùng, nhận 10 Thùng, sửa còn 238 Chai: đơn đã nhận 10 Thùng, kho cộng 238 Chai.</li>
@@ -259,6 +260,7 @@ TREE["children"].extend([
 <tr><td>Nút <strong>Ghi lần nhận</strong> mờ, dưới nút ghi lý do</td><td>Ví dụ <em>Đơn đã hoàn thành</em>, <em>Dòng không thuộc kho bạn được giao</em>, <em>Bạn chỉ có quyền xem</em></td><td>Đọc lý do; cần thì báo quản lý kho</td></tr>
 <tr><td><em>… chưa có ngăn Lỗi …; thêm ở màn Danh mục kho hoặc chọn tình trạng hàng khác</em></td><td>Kho chưa có ngăn Lỗi</td><td>Nhờ quản lý kho thêm ngăn, xem {ref(THIET_LAP, "bài thiết lập")}</td></tr>
 <tr><td><em>Phiếu nháp … nằm lại; sửa chỗ vướng rồi bấm Thử ghi lại sổ kho ở đầu màn</em></td><td>Phiếu nhập chưa xác nhận được (ví dụ thiếu quy cách)</td><td>Sửa chỗ vướng rồi bấm <strong>Thử ghi lại sổ kho</strong>; đừng ghi lại lần nhận</td></tr>
+<tr><td><em>Chưa có quy cách Thùng sang Chai của mã … từ nhà cung cấp này</em> (ở mục <strong>Phần chờ ghi sang bên kia</strong>)</td><td>Thu mua đã ghi số nhận theo Thùng trên đơn, mà kho chưa nhận mã này theo Thùng của nhà cung cấp đó lần nào, nên máy không biết một thùng có bao nhiêu</td><td>Nhờ Thu mua đưa số đã nhận trên đơn về như cũ, rồi thủ kho bấm <strong>Ghi lần nhận</strong> và chọn quy cách. Từ lần sau máy tự đổi</td></tr>
 <tr><td><em>Đơn đặt theo Thùng: đếm theo Thùng, số vào kho sửa được</em></td><td>Đơn đặt theo đơn vị đóng gói mà đếm theo đơn vị khác</td><td>Đếm theo đúng đơn vị trên đơn; lệch thì sửa ô <strong>Số vào kho</strong></td></tr>
 <tr><td><em>Không quy cách: gõ tổng số vào kho</em></td><td>Chọn <em>Không có quy cách</em> mà chưa gõ tổng</td><td>Gõ tổng vào <strong>Số vào kho</strong></td></tr>
 <tr><td>Ghi sai số đã lưu</td><td></td><td>Bấm <strong>Sửa số nhận</strong>, xem {ref(SUA_NHAN, "bài sửa số nhận")}</td></tr>
