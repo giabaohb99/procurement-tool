@@ -57,7 +57,7 @@ def test_kho_chua_bat_so_thi_khong_co_cau_so_kho(kho, db, mcp_all_groups):  # no
 
 def test_quy_cach_chi_co_cua_nha_cung_cap_khac_thi_bao_dua_so_ve(db, mcp_all_groups):
     """Nhà A đã giao Thùng 24; ĐMH của nhà B ghi Thùng: máy không mượn 24 của nhà A, sổ kho chưa ghi. Câu báo theo luật Nhóm A
-    mục 1 (đưa số về rồi thủ kho ghi kèm quy cách), không thêm câu Thử ghi lại."""
+    mục 1 (bấm Chọn quy cách trên dòng chờ; đưa số về chỉ là đường dự phòng), không thêm câu Thử ghi lại."""
     from kho_factory import balance
     from nhan_hang_factory import build_stock_env, grant, make_po, make_user
     from test_quy_doi_don_vi_ra_dot1_cr810 import _box_receipt, _supplied_by
@@ -81,5 +81,5 @@ def test_quy_cach_chi_co_cua_nha_cung_cap_khac_thi_bao_dua_so_ve(db, mcp_all_gro
     ok = _confirm(db, user, "NCCB", env.chai.code, 10)
     (note,) = ok["stock_pending"]
     assert f"chưa biết 1 Thùng bằng bao nhiêu Cái của mã {env.chai.code} với nhà cung cấp này" in note
-    assert "đưa số nhận của lần giao về như cũ" in note and "Thử ghi lại sổ kho" not in note
+    assert "bấm Chọn quy cách trên dòng chờ ở màn Nhận hàng của đơn" in note and "Thử ghi lại sổ kho" not in note
     assert balance(env, brand=None)[0] == before                             # không tự áp 24 của nhà A

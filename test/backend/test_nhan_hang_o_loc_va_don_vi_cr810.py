@@ -52,12 +52,13 @@ def test_unit_plan_theo_don_vi_dong_khong_theo_don_vi_van_chuyen(env, client_as)
     first, second = row["deliveries"]
     assert first["po_unit"] == "Cái" and first["unit_plan"]["needs_factor"] is False
     assert (second["po_unit"], second["ship_unit"]) == ("Cái", "Cuộn")
-    assert second["unit_plan"] == {"po_unit": "Cái", "stock_unit": "Cái", "needs_factor": False, "auto_factor": None,
+    assert second["unit_plan"] == {"po_unit": "Cái", "po_unit_id": None, "stock_unit": "Cái", "needs_factor": False, "auto_factor": None,
                                    "suggested_factor": None}
     item.unit = "Cuộn"
     env.db.commit()
     row = client_as(keeper_env(env)).get(f"/api/goods-receipt/purchase-orders/{po.id}").json()["data"]["items"][0]
     for plan in (row["unit_plan"], row["deliveries"][0]["unit_plan"]):
+        assert isinstance(plan.pop("po_unit_id"), int)  # id đơn vị Cuộn, để hộp Chọn quy cách hỏi /pack-factors
         assert plan == {"po_unit": "Cuộn", "stock_unit": "Cái", "needs_factor": True, "auto_factor": None, "suggested_factor": None}
 
 
@@ -92,7 +93,7 @@ def test_o_chon_theo_dmh_tra_unit_plan_va_supplier_id_khong_lo_gia(env, client_a
     res = client.get("/api/stock/po-lines", params={"company_id": env.company.id})
     (row,) = res.json()["data"]["items"]
     assert row["supplier_id"] == env.supplier.id
-    assert row["unit_plan"] == {"po_unit": "Cái", "stock_unit": "Cái", "needs_factor": False, "auto_factor": None,
+    assert row["unit_plan"] == {"po_unit": "Cái", "po_unit_id": None, "stock_unit": "Cái", "needs_factor": False, "auto_factor": None,
                                 "suggested_factor": None}
     plans = {d["id"]: d["unit_plan"] for d in row["deliveries"]}
     assert plans[d1.id]["needs_factor"] is False

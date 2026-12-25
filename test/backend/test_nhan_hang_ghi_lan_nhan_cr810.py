@@ -479,3 +479,63 @@ def test_dong_cho_thieu_quy_cach_dua_so_ve_roi_thu_kho_ghi_kem_quy_cach_dung_mot
     qty = sum(Decimal(str(ln.qty)) for d in docs for ln in env.db.query(StockDocLine).filter(StockDocLine.doc_id == d.id))
     assert qty == Decimal("240") and received(env, d1) == Decimal("10")
     assert [r for r in deltas(env, po) if r.state == int(ReceiptDeltaState.PENDING)] == []
+
+
+def _pending_box_po(env):
+    """ĐMH 10 Thùng, mã tồn theo Chai, chưa có quy cách Thùng sang Chai với nhà cung cấp: dòng chờ thiếu quy cách."""
+    from test_dong_bo_dmh_sang_kho_cr810 import _change, _sync
+
+    chai, thung = _unit(env, "CHAI", "Chai"), _unit(env, "THUNG", "Thùng")
+    env.nhan.stock_unit_id = chai.id
+    env.db.commit()
+    po, item, (d1,) = make_po(env, product=env.nhan, unit="Thùng", qty=10, deliveries=((10, 0, None),))
+    _change(env, po, d1, 10)
+    errors = _sync(env, po)
+    assert errors and "bấm Chọn quy cách trên dòng chờ ở màn Nhận hàng của đơn" in errors[0]
+    (row,) = deltas(env, po)
+    return po, item, d1, row, thung
+
+
+def _posted_qty(env, po):
+    from app.core.stock_codes import StockDocStatus
+    from app.modules.stock.model import StockDoc, StockDocLine
+
+    env.db.expire_all()
+    docs = env.db.query(StockDoc).filter(StockDoc.source_id == po.id, StockDoc.status == int(StockDocStatus.POSTED),
+                                         StockDoc.reverses_doc_id.is_(None)).all()
+    return len(docs), sum(Decimal(str(ln.qty)) for d in docs for ln in env.db.query(StockDocLine).filter(StockDocLine.doc_id == d.id))
+
+
+def test_chon_quy_cach_tren_dong_cho_sang_so_mot_lan_va_nho_cho_lan_sau(env, client_as):  # noqa: F811
+    """A1 chốt 25/12: bấm Chọn quy cách trên dòng chờ, 1 Thùng = 24 Chai: sổ kho vào 240 Chai đúng một lần, số nhận giữ 10, dòng
+    chờ hết; bấm lần hai bị từ chối, không ra phiếu thứ hai; đơn sau cùng nhà cung cấp tự dùng 24."""
+    from app.core.stock_codes import ReceiptDeltaState
+    from test_dong_bo_dmh_sang_kho_cr810 import _change, _sync
+
+    po, item, d1, row, thung = _pending_box_po(env)
+    client = client_as(keeper_env(env))
+    detail = client.get(f"/api/goods-receipt/purchase-orders/{po.id}").json()["data"]
+    (pending,) = detail["items"][0]["deliveries"][0]["pending"]
+    assert pending["id"] == row.id and pending["needs_pack"] is True
+    plan = detail["items"][0]["unit_plan"]
+    assert (plan["po_unit_id"], plan["stock_unit"], plan["needs_factor"]) == (thung.id, "Chai", True)
+    res = client.post(f"/api/goods-receipt/receipt-deltas/{row.id}/pack", json={"entry_factor": "24"})
+    assert res.status_code == 200, res.text
+    assert res.json()["data"]["errors"] == [] and res.json()["data"]["doc_id"]
+    assert _posted_qty(env, po) == (1, Decimal("240")) and received(env, d1) == Decimal("10")
+    assert [r.state for r in deltas(env, po)] == [int(ReceiptDeltaState.DONE)]
+    again = client.post(f"/api/goods-receipt/receipt-deltas/{row.id}/pack", json={"entry_factor": "24"})
+    assert again.status_code == 400 and _posted_qty(env, po) == (1, Decimal("240"))           # bấm hai lần: một phiếu
+    po2, _, (d2,) = make_po(env, product=env.nhan, unit="Thùng", qty=5, deliveries=((5, 0, None),))
+    _change(env, po2, d2, 5)
+    assert _sync(env, po2) == [] and _posted_qty(env, po2) == (1, Decimal("120"))             # nhớ 24 cho nhà cung cấp này
+
+
+def test_chon_quy_cach_nguoi_ngoai_pham_vi_kho_bi_tu_choi(env, client_as):  # noqa: F811
+    po, item, d1, row, thung = _pending_box_po(env)
+    outsider = keeper_env(env, warehouse=env.kho_2)                              # thủ kho BS, lần giao ở kho HL
+    res = client_as(outsider).post(f"/api/goods-receipt/receipt-deltas/{row.id}/pack", json={"entry_factor": "24"})
+    assert res.status_code in (400, 403, 404), res.text
+    assert _posted_qty(env, po) == (0, Decimal("0")) and received(env, d1) == Decimal("10")
+    bad = client_as(keeper_env(env)).post(f"/api/goods-receipt/receipt-deltas/{row.id}/pack", json={"entry_factor": "0"})
+    assert bad.status_code == 422
