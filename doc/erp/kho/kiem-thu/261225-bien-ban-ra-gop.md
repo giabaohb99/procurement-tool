@@ -92,9 +92,11 @@ pham_vi_thu_mua, pham_vi_luat_bat_bien); MySQL 66 đạt (bốn tệp đầu).
 
 | Mã | Chủ | Mức | Trạng thái |
 |---|---|---|---|
-| R1 | Agent 2 | Cần sửa (giao diện; máy chủ đã chặn ghi đôi) | Đã gửi, sửa như việc nhỏ |
-| R2 | Agent 2 | Cần sửa nhẹ | Đã gửi, sửa như việc nhỏ |
-| n2 | Agent 2 | Nhỏ | Gộp vào việc đổi Close toàn ứng dụng |
+| R1 | Agent 2 | Cần sửa (giao diện; máy chủ đã chặn ghi đôi) | **Đã sửa 2dcab661a**, Agent 4 rà lại Đạt: chỉ thẻ `stock_draft_proposal`, `stock_confirm_proposal` được nhớ theo hội thoại; thẻ khác vẫn hiện ở lượt đang chat, mở toàn trang thì không dựng lại |
+| R2 | Agent 2 | Cần sửa nhẹ | **Đã sửa 2dcab661a**, rà lại Đạt: chỉ tính câu cảnh báo khi Kiểu dòng trống hoặc Một đơn vị |
+| n1, n3, n4 | Agent 2 | Nhỏ | **Đã sửa 2dcab661a**, rà lại Đạt (số Chọn nhanh gắn bộ lọc; đổi hội thoại gọi `reset()`; ghi đơn vị làm mới khóa inventory và production) |
+| n2 | Agent 2 | Nhỏ | Gộp vào việc đổi Close toàn ứng dụng (Agent 2 đang làm) |
+| Ghi chú A2 | Agent 2 | Có từ trước | Đóng rồi mở lại bong bóng, thẻ duyệt vẫn còn trong trạng thái của bong bóng (có từ trước 71674ad42). A1 quyết có sửa riêng không |
 | S1 | Agent 5 | Cần sửa nhẹ (lộ số ĐMH ngoài phạm vi, không lộ giá) | Đã gửi |
 | S2 | Agent 5 | Cần sửa nhẹ (hiệu năng prod) | Đã gửi |
 | S3 | Agent 5 | Cần sửa nhẹ (tệp nhập quá lớn) | Đã gửi |
