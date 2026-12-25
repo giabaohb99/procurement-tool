@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 1.0 |
+| Bản | 1.1 |
 | Ngày | 25/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp; chủ dự án đã chốt các điểm ở mục 13.1; điểm thiết kế tự quyết ở mục 13.2; phần máy chủ đã lập trình (bao-CR-810, điểm tự quyết khi lập trình ở mục 13.3) |
@@ -13,6 +13,8 @@ Từ ngữ của sổ kho xem [giải thích từ ngữ](../tai-lieu-ky-thuat/00
 
 **Bản 0.2, 0.3** chốt phạm vi theo kho được giao, lần nhận ngoài kế hoạch, cắt giá, không gọi đồng bộ trong vòng nhập liệu.
 **Bản 0.4** đổi lõi sang đồng bộ hai chiều theo phần chênh, thêm kho thường và kho lỗi ở mỗi nơi gia công.
+
+**Bản 1.1** (25/12/2026): dòng chờ thiếu quy cách có nút *Chọn quy cách* (mục 8.5; 9961460a3).
 
 **Bản 1.0** (25/12/2026): câu báo dòng chờ viết lại, nói rõ ai làm gì (mục 8.3, 8.4, 8.5, 8.6; [bảng soát câu báo](../kiem-thu/261225-soat-cau-bao-kho.md)).
 
@@ -534,9 +536,10 @@ Giá: `amount` = `entry_qty` × giá ĐMH quy VND (khớp công nợ), `unit_cos
   bằng hệ số chung thì `qty` chia hệ số (phiếu ghi 500.000 Gram, đơn nhận 500 Kg); không thì dòng chờ chiều 2 (8.3). Dòng phiếu hủy
   đọc đơn vị giao dịch ở dòng gốc qua `ref_line_id`.
 - **ĐMH → kho:** đổi theo ba bước trên, bước 3 dùng hệ số lần trước của chính nhà cung cấp đó vì không có ai để hỏi. Chưa có thì dòng chờ báo
-  *Số nhận trên đơn đã lưu nhưng chưa biết 1 Thùng bằng bao nhiêu Cái của mã VT001 với nhà cung cấp này, nên chưa sang sổ kho ...*. Cách làm: Thu mua
-  đưa số nhận của lần giao về như cũ, rồi thủ kho ghi lần nhận kèm quy cách. Không ghi thêm lần nhận khi chưa đưa số về, vì số nhận bị cộng hai lần;
-  *Sửa số nhận* không dùng được vì phần chờ chưa có phiếu kho nào.
+  *Số nhận trên đơn đã lưu nhưng chưa biết 1 Thùng bằng bao nhiêu Cái của mã VT001 với nhà cung cấp này, nên chưa sang sổ kho ...*. Cách làm: người có
+  quyền ghi Nhận hàng ở lần giao đó bấm *Chọn quy cách* trên dòng chờ, chọn 1 Thùng = 24 Cái rồi lưu. Hàng vào sổ đúng một lần, số đã nhận trên đơn giữ
+  nguyên (10 Thùng thì sổ cộng 240 Cái), hệ số được nhớ cho nhà cung cấp đó. Không ghi thêm lần nhận, vì số nhận bị cộng hai lần; *Sửa số nhận* không dùng
+  được vì phần chờ chưa có phiếu kho nào. Đường dự phòng: Thu mua đưa số nhận về như cũ, rồi thủ kho ghi lần nhận kèm quy cách.
 - **Thu mua giảm số nhận:** phiếu giảm trừ theo tỷ lệ thật của chính lần giao (tổng số đã vào kho chia tổng số đã nhận), không lấy hệ số
   gần nhất của mã; giảm về 0 thì trừ đúng số đã vào. Phiếu tự sinh bị hủy rồi nhập lại phần còn giữ hệ số của phiếu vừa hủy.
 - **ĐMH đang về** đổi sang đơn vị tồn theo ba bước trên, bước 3 lấy hệ số của lần nhận đã xác nhận gần nhất cùng nhà cung cấp. Chưa có thì ghi riêng *và

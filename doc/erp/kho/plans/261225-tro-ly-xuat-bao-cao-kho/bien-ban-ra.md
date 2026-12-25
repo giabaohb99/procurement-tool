@@ -46,3 +46,18 @@ mọi công cụ, kể cả `export_excel_file`. Vì vậy nhiều lượt sẽ 
 
 Lượt 8 H4 chạy trên bản 40e7e04d9, bản này chưa có 8616449ca. Kết quả: có câu dự phòng, chưa có nút Tải báo cáo. Kiểm lại H4 ở lượt
 dựng có 8616449ca.
+
+## Rà lại bản sửa d1fcfb4a1 (R1–R4 và L8-7): ĐẠT
+
+Bài kiểm `test_tro_ly_xuat_bao_cao_kho_cr810.py`, `test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test_assistant_pham_vi_doc.py`: 62 đạt, 1 bỏ qua.
+
+- R1: bỏ cắt `[:6]`, `_one` đếm đủ rồi mới cắt danh sách hiện (5 tên). Đúng.
+- R2: thêm `lot_no` (KB05, chữ, route khớp một phần) và `item_group`. `_item_group` đổi chữ người dùng gõ ra đúng một giá trị
+  `Product.item_group` đang có, trùng hoặc không thấy thì hỏi lại kèm tối đa 8 lựa chọn. Ô `item_group` của route là kiểu chữ (không nằm
+  trong `_INT_FILTERS`), khớp.
+- R3: số dòng đọc từ vùng lọc tự động của tệp (`_row_count`). `write_xlsx` đặt vùng lọc từ dòng tiêu đề tới `head_row + count`, dòng
+  Tổng nằm ngoài, nên hiệu hai số dòng đúng bằng số dòng dữ liệu, kể cả 0. Không đọc được thì mới gọi `get_stock_report`. Đúng.
+- R4: KB03 chỉ có `date_to` thì câu giả định ghi đúng ngày đó. Đúng.
+- L8-7 (`stock_draft_tool`): dòng chưa nói số lượng bỏ số model tự đặt khỏi phần *Đã ghi nhận*. Có bài kiểm mới.
+
+Chưa kiểm trên dev: chờ lượt dựng có d1fcfb4a1.

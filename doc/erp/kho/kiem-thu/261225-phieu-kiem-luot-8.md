@@ -12,7 +12,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế; 0.5 sửa mong đợi F3 theo mã (Agent 6 báo) và ghi chú 20 ký tự; 0.6 thêm phần H soát lại lỗi nhỏ lượt 8; 0.7 thêm phần I (câu báo việc B theo hai đường ghi, 09f6b18be); 0.8 phần I tách theo bản có hay chưa có f41d10c21 (tự sang sổ sau Ghi đơn vị); 0.9 thêm H6 (L8-8) và phần J (Trợ lý ghi lần nhận khi sổ kho chưa ghi, 7acbe8ddb); 0.10 thêm phần K (câu báo nhóm B, C kiểm tay). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
+| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế; 0.5 sửa mong đợi F3 theo mã (Agent 6 báo) và ghi chú 20 ký tự; 0.6 thêm phần H soát lại lỗi nhỏ lượt 8; 0.7 thêm phần I (câu báo việc B theo hai đường ghi, 09f6b18be); 0.8 phần I tách theo bản có hay chưa có f41d10c21 (tự sang sổ sau Ghi đơn vị); 0.9 thêm H6 (L8-8) và phần J (Trợ lý ghi lần nhận khi sổ kho chưa ghi, 7acbe8ddb); 0.10 thêm phần K (câu báo nhóm B, C kiểm tay); 0.11 thêm phần L (nút Chọn quy cách, DEMO-DMH-QCB2). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
 | Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810. Phần D cần bản có 3c686e4ac (T4) ở cả ERP lẫn agent-hub; phần E cần ec05b730f + 6b849c5b5, migration asoffer810 (ERP) và agent0018 (dịch vụ AI); phần F cần 549875858. Dev lượt bốn của A1 chưa dựng thì các phần đó *Không kiểm được*. Ghi mã bản ERP và agent-hub trước khi chạy |
 | Tài khoản | NSU209 |
 | Dữ liệu (A1 tạo) | Mã CPT0234, đơn vị đặt Thùng. Nhà A Thành Phát: DEMO-DMH-QC00 đã nhận 10 Thùng bằng phiếu nhập mua (PN00063); DEMO-DMH-QC01 chưa nhận. Nhà B Cẩm Hùng: DEMO-DMH-QCB1 (id 2413), một dòng CPT0234 đặt 5 Thùng, kho DEGOCANTHO, chưa nhận |
@@ -148,6 +148,21 @@ tắt kho hay đổi cấu hình.
 |---|---|---|
 | K1 | Lập **một** phiếu Xuất khác nháp ở Kho Lab Dego, mã HH00005 (hoặc NAP0070), số lượng lớn hơn tồn, ghi chú *[DEMO] kiểm câu báo lượt 8 phần K*. Lưu nháp, rồi bấm Xác nhận một lần để đọc câu báo | Máy chặn, không ghi sổ. Câu *Không đủ tồn* nêu mã, kho, số còn, số cần; có lô thì nêu lô; hàng không phải của mình thì nêu chủ hàng. Không có chữ kỹ thuật. Phiếu nháp **để lại** (không xóa; ghi mã phiếu để A1 dọn) |
 | K2 | Chỉ đọc màn Nhận hàng của DEMO-DMH-FB2 (id 2416, nhận 20 ở kho tổng, sổ 0) | Ghi nguyên văn câu trên màn: nhãn *Lệch*, chữ khi rê chuột, câu nào nêu kho tổng / kho vật lý, có chỉ cách gỡ không (đổi kho lần giao sang ngăn) |
+
+## Phần L. Nút Chọn quy cách trên dòng chờ thiếu quy cách (máy chủ 9961460a3, giao diện Agent 2)
+
+Chạy khi dev có cả giao diện. Dữ liệu A1 tạo: **DEMO-DMH-QCB2** (id 2419), nhà Cẩm Hùng, CPT0234 đặt 10 Thùng, kho dòng là ngăn *Dego Cần
+Thơ* (id 5), DEGO HOLDING, đã duyệt, chưa nhận. **Không dùng QCB1** (ghi kho vật lý, đường Thu mua không sinh dòng chờ). A1 cho phép
+trên QCB2: gõ số đã nhận 5 rồi Lưu một lần; Chọn quy cách một lần; bấm lại một lần để thấy 400; gõ thêm 5 (tổng 10) rồi Lưu một lần.
+
+| Mã | Làm gì | Mong đợi |
+|---|---|---|
+| L1 | Màn đơn mua 2419, Thêm lần giao, số nhận 5, Lưu đơn. Mở màn Nhận hàng của đơn | Dòng chờ thiếu quy cách, có nút **Chọn quy cách** (`pending[].needs_pack` true). Chưa có phiếu kho |
+| L2 | Bấm Chọn quy cách, xem hộp gợi ý. CHỈ NHÌN trước khi chọn | Gợi ý cùng nhà Cẩm Hùng lên trước; nhà khác chỉ gợi ý, kèm tên nhà |
+| L3 | Chọn 1 Thùng = 24 Cái (hoặc hệ số gợi ý của Cẩm Hùng), xác nhận một lần | Sổ kho cộng đúng 5 × 24 = 120 Cái một lần (một phiếu nhập tự sinh); Đã nhận trên ĐMH vẫn 5; dòng chờ biến mất |
+| L4 | Bấm Chọn quy cách lần hai (nếu nút còn), hoặc thao tác lại trên dòng đã ghi | 400 *Dòng này không còn chờ chọn quy cách; tải lại màn để xem số mới*; không có phiếu thứ hai |
+| L5 | Tài khoản ngoài phạm vi kho | *Theo bài tự động* (`test_chon_quy_cach_*`): không đổi tài khoản |
+| L6 | Màn đơn mua 2419, sửa số nhận lần giao lên 10 (hoặc thêm lần giao 5), Lưu một lần | Máy tự dùng hệ số 24 vừa nhớ: không còn dòng chờ, sổ kho thêm 120 Cái, tổng 240; Đã nhận trên ĐMH 10 |
 
 ## Trả về
 
