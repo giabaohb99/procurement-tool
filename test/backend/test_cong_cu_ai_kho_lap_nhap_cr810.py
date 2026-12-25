@@ -6,6 +6,7 @@ soạn không ghi gì; thiếu quyền tạo thì denied; kho ngoài phạm vi v
 (bản nháp bị sửa sang kho ngoài phạm vi thì không ghi); lô mới chỉ ở nhập khác; trần seri; nhóm G7 tắt chặn cả bước tạo.
 """
 import json
+import os
 from decimal import Decimal
 
 import pytest
@@ -94,6 +95,43 @@ def test_kho_ngoai_pham_vi_va_kho_khong_co_cung_mot_cau(env, world):  # noqa: F8
     outside = _draft(env, world["dst"])                                                 # thủ kho kho thương mại
     missing = _draft(env, world["dst"], warehouse_code="KHONGCO")
     assert outside["error"].replace("NM1", "X") == missing["error"].replace("KHONGCO", "X")
+
+
+def test_t2_kho_ngoai_pham_vi_kiem_truoc_khi_doan_cong_ty_khong_lo_ten_kho_cong_ty(env, world):  # noqa: F811
+    """Rà gộp 25/12 T2: đoán công ty chạy trước kiểm phạm vi kho nên câu hỏi lại lộ tên kho và công ty đang có tồn. Ba ca kho ngoài
+    phạm vi (thủ kho kho thương mại gõ NM1) đều phải trả đúng câu của kho không có."""
+    def same_as_missing(out, **kw):
+        missing = _draft(env, world["dst"], warehouse_code="KHONGCO", **kw)
+        assert out["error"].replace("NM1", "X") == missing["error"].replace("KHONGCO", "X"), out   # trùng câu = không lộ gì
+
+    named = _draft(env, world["dst"], company=env.company_b.code)                   # kho có công ty, gửi công ty khác
+    same_as_missing(named, company=env.company_b.code)
+    _no_company(env, "NM1")
+    _balance(env, 3, company=env.company_b, brand=env.aba)                          # NM1 có tồn của hai công ty
+    same_as_missing(_draft(env, world["dst"]))                                       # xuất: không kể tên hai công ty
+    receipt = {"kind": "receipt_other", "reason": "Nhập khác"}
+    same_as_missing(_draft(env, world["dst"], **receipt), **receipt)                 # nhập: không gợi ý công ty
+
+
+def test_t3_tim_kho_theo_ten_thay_kho_chua_gan_cong_ty(env, world):  # noqa: F811
+    """Rà gộp 25/12 T3: tìm kho theo tên lọc phạm vi theo công ty quản kho; kho chưa gắn công ty ra 0 nên thủ kho phạm vi theo
+    công ty gõ tên nhận *Không thấy kho*, gõ mã thì qua. Nay gõ tên cũng tìm được, người ngoài phạm vi vẫn không thấy."""
+    from nhan_hang_factory import assign_keeper, grant, make_user
+
+    from app.modules.catalog.model import Warehouse
+
+    keeper = make_user(env, "thukho_theo_cong_ty")                                 # dòng gán thủ kho ghi rõ công ty
+    grant(env, keeper, "stock_doc", "own", ("read", "create", "write"))
+    grant(env, keeper, "stock", "own", ("read",))
+    assign_keeper(env, env.db.get(Warehouse, env.nm["id"]), keeper.id, company_id=env.company.id)
+    _no_company(env, "NM1")
+    env.db.get(Warehouse, env.nms["NM1"].id).name = "Kho Cần Thơ"
+    env.db.commit()
+    assert "error" not in _draft(env, keeper)                                        # gõ mã: qua cả trước khi sửa
+    out = _draft(env, keeper, warehouse_code="Cần Thơ")
+    assert "error" not in out and out["proposal"]["confirm_token"], out
+    outside = _draft(env, world["dst"], warehouse_code="Cần Thơ")
+    assert "Không thấy kho 'Cần Thơ' trong phạm vi lập phiếu của bạn" in outside["error"], outside
 
 
 def test_thieu_loai_nhap_xuat_thi_hoi_lai_kem_danh_sach(env, world):  # noqa: F811
@@ -375,6 +413,37 @@ def test_the_lap_phieu_nhap_bam_hai_lan_chi_ra_mot_phieu(env, world):  # noqa: F
     fresh = _draft(env, world["maker"])
     confirm_update(env.db, world["maker"], fresh["proposal"]["confirm_token"])
     assert _docs(env) == before + 2
+
+
+@pytest.mark.skipif(os.environ.get("CR810_MYSQL") != "1", reason="bài MySQL: đặt CR810_MYSQL=1 (kèm plugin on_mysql) để chạy")
+def test_t1_bam_lan_hai_da_mo_giao_dich_truoc_van_thay_dau_lan_mot_mysql(env, world):  # noqa: F811
+    """Rà gộp 25/12 T1: MySQL mặc định REPEATABLE READ. Lần bấm hai đã đọc (mở ảnh chụp) TRƯỚC khi lần một commit; chờ khóa xong mà
+    tra dấu theo ảnh chụp cũ thì không thấy dấu, ra HAI phiếu. Nay commit trước khi lấy khóa: lần hai phải thấy dấu, trả `already_done`."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app.modules.audit.model import AuditLog
+    from app.modules.user.model import User
+
+    bind = env.db.get_bind()
+    if bind.dialect.name != "mysql":
+        pytest.skip("chỉ có nghĩa trên MySQL")
+    token = _draft(env, world["maker"])["proposal"]["confirm_token"]
+    env.db.commit()                                                     # phiên của bài cũng là một giao dịch REPEATABLE READ
+    before = _docs(env)
+    env.db.commit()
+    engine = create_engine(bind.url.render_as_string(hide_password=False), pool_size=2)
+    Session = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
+    try:
+        with Session() as late, Session() as early:
+            late.query(AuditLog.id).count()                              # lần hai: giao dịch mở ảnh chụp trước
+            first = confirm_update(early, early.get(User, world["maker"].id), token)
+            again = confirm_update(late, late.get(User, world["maker"].id), token)
+    finally:
+        engine.dispose()
+    env.db.commit()
+    assert _docs(env) == before + 1
+    assert (again.get("already_done"), again["id"]) == (True, first["id"])
 
 
 def test_lap_phieu_loi_thi_ma_ky_chua_bi_dot(env, world, monkeypatch):  # noqa: F811

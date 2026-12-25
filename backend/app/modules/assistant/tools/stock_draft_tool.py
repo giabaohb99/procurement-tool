@@ -238,11 +238,22 @@ def _not_found(what: str, code: str) -> "_Bad":
     return _Bad(f"Không thấy {what} {code!r} trong phạm vi lập phiếu của bạn: hỏi lại mã kho.")
 
 
+def _in_scope_somewhere(db, user, warehouse) -> bool:
+    """Kho nằm trong phạm vi lập phiếu của người này với ÍT NHẤT một công ty: kho có công ty quản thì xét đúng công ty đó; kho chưa
+    gắn công ty (dev 24/12: phần lớn kho vật lý) thì xét từng công ty. Rà gộp 25/12 T2, T3: kiểm này chạy TRƯỚC mọi câu nhắc tên
+    kho / công ty có tồn, và tìm kho theo tên không còn bỏ sót kho chưa gắn công ty."""
+    from app.modules.company.model import Company
+    from app.modules.stock import scope_guard
+
+    own = _warehouse_company(db, warehouse)
+    companies = [own] if own else [int(c) for (c,) in db.query(Company.id).order_by(Company.id).all()]
+    return any(scope_guard.is_warehouse_allowed(db, user, c, warehouse.id, "create") for c in companies)
+
+
 def _find_warehouse(db, user, code: str, what: str, in_scope: bool = True):
     """Kho theo mã; không có thì theo tên hoặc mã liên kết, không phân biệt hoa thường (kiểm dev 24/12 B4: người dùng gọi
     kho bằng tên *Cần Thơ*). Tìm theo tên chỉ xét kho trong phạm vi lập phiếu (`in_scope`); nhiều kho cùng tên thì hỏi lại."""
     from app.modules.catalog.model import Warehouse
-    from app.modules.stock import scope_guard
 
     if not code:
         raise _Bad(f"Chưa rõ {what}: hỏi người dùng mã kho.")
@@ -257,12 +268,17 @@ def _find_warehouse(db, user, code: str, what: str, in_scope: bool = True):
     warehouse = db.query(Warehouse).filter(Warehouse.code == code).first()
     if warehouse is not None:
         return site_of(warehouse)
-    allowed = [w for w in db.query(Warehouse).filter(Warehouse.is_active.is_(True)).order_by(Warehouse.id).all()
-               if not in_scope or scope_guard.is_warehouse_allowed(db, user, _warehouse_company(db, w), w.id, "create")]
-    found = [w for w in allowed if _same(code, w.name, *(w.alias or "").split(","))]
+    active = db.query(Warehouse).filter(Warehouse.is_active.is_(True)).order_by(Warehouse.id).all()
+
+    def allowed(rows):
+        #  Lọc phạm vi SAU khi khớp tên: chỉ xét vài kho khớp, không xét cả danh mục kho với từng công ty.
+        return [w for w in rows if not in_scope or _in_scope_somewhere(db, user, w)]
+
+    found = allowed([w for w in active if _same(code, w.name, *(w.alias or "").split(","))])
     if not found and len(_plain(code)) >= 3:
         #  Kiểm dev lượt 2 B4: người dùng gõ *Cần Thơ*, kho tên *Dego Cần Thơ*. Không khớp trọn thì tìm tên chứa chữ đó (bỏ dấu).
-        found = [w for w in allowed if any(_plain(code) in _plain(v) for v in (w.name, *(w.alias or "").split(",")) if v)]
+        found = allowed([w for w in active
+                         if any(_plain(code) in _plain(v) for v in (w.name, *(w.alias or "").split(",")) if v)])
     found = list({w.id: w for w in map(site_of, found)}.values())
     sites = [w for w in found if int(w.level or 0) == 1]
     if len(found) > 1 and len(sites) == 1:
@@ -601,6 +617,9 @@ def build(ctx: ToolContext, draft: dict) -> dict:
     kind = draft["kind"] = _kind_by_reason(ctx.db, kind, draft.get("reason") or "", assumptions)
     db, doc_type = ctx.db, DOC_KINDS[kind]
     warehouse = _find_warehouse(db, ctx.user, draft.get("warehouse_code") or "", "kho")
+    if not _in_scope_somewhere(db, ctx.user, warehouse):
+        #  Rà gộp 25/12 T2: kiểm phạm vi kho TRƯỚC khi đoán công ty, vì câu hỏi lại công ty nêu tên kho và công ty đang có tồn.
+        raise _not_found("kho", draft.get("warehouse_code") or "")
     from app.modules.product.model import Product
 
     codes = {ln.get("product_code") for ln in lines if ln.get("product_code")}
@@ -878,7 +897,10 @@ def confirm_stock_draft(db, user, draft: dict, source: int = 0, nonce: str = "")
                     row["lot_id"] = lot.id
     marker = None
     if nonce:
-        #  Hai lần bấm cùng lúc: lần sau chờ khóa dòng người dùng tới khi lần trước commit (MySQL), rồi thấy dấu.
+        #  Hai lần bấm cùng lúc: lần sau chờ khóa dòng người dùng tới khi lần trước commit (MySQL), rồi thấy dấu. Rà gộp 25/12 T1:
+        #  MySQL chạy REPEATABLE READ, giao dịch đã đọc từ bước dựng phiếu thì câu tra dấu đọc theo ảnh chụp cũ, không thấy dấu
+        #  lần một. Commit trước (lúc này chưa ghi gì, lô mới đã tự commit) để câu tra dấu sau khóa mở ảnh chụp mới.
+        db.commit()
         db.query(User.id).filter(User.id == user.id).with_for_update().first()
         if (used := _used_proposal(db, nonce)) is not None:
             db.rollback()
