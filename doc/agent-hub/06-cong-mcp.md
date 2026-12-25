@@ -175,6 +175,9 @@ ngoài** + nhắc đọc tệp đính kèm bằng `read_skill_file`. Nhật ký 
 - `confirm_draft(kind, draft, submit)` — tạo thật từ bản nháp `draft_*`; `submit=true` gửi duyệt luôn (thiếu trường bắt buộc
   thì không tạo gì). Chỉ khóa được ghi. `kind="po_receipt"` (bao-CR-740) không tạo phiếu mà ghi lần nhận vào các ĐMH trong
   nháp; kết quả có `code` (các mã ĐMH đã ghi), `details` (từng đơn: đã nhận / đặt / dư) và `links`.
+  Kho bật sổ mà phần sang sổ kho không ghi được (bao-CR-810, 25/12): thêm `stock_pending` (mỗi câu nêu đủ hai nửa: đã ghi
+  lần nhận ở ĐMH; sổ kho CHƯA ghi vì gì; việc phải làm theo quyền người hỏi; không bảo ghi lại lần nhận). Chỉ dòng chờ sinh ra ở
+  lần ghi này là lỗi mới; dòng chờ cũ của đơn chỉ nhắc *còn N phần chờ từ trước*.
   `kind="supplier_quote"` (ai-CR-238) ghi giá vào phiếu khảo sát (hoặc lập phiếu khảo sát Nháp gắn YCBG); kết quả có
   `code` (mã phiếu khảo sát), `details` (từng dòng SP: NCC, đơn giá trước VAT, VAT, ĐVT), `link` + `attach_url`
   tuyệt đối tới phiếu (người dùng tự đính tệp báo giá), `created` = có lập phiếu mới.
