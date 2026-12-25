@@ -349,7 +349,7 @@ TREE["children"].extend([
 <li><strong>Phiếu xuất:</strong> thêm <strong>Khoản mục chi phí</strong> và <strong>Công ty mua</strong> (chỉ loại xuất bán nội bộ). Ô Khoản mục chi phí chỉ hiện ở loại có bật <em>Hỏi khoản mục chi phí</em> (nạp sẵn: <em>Xuất đưa vào chi phí</em>, <em>Xuất hao hụt, đổ bỏ</em>, <em>Xuất hủy</em>, và phiếu điều chỉnh <em>Thiếu hụt khi đối chiếu</em>); ví dụ <em>Xuất sản xuất theo đơn</em> không có ô này. Phiếu cũ đã ghi chữ ở ô này thì ô vẫn hiện.</li>
 <li><strong>Mọi phiếu:</strong> Nhân sự yêu cầu, Ghi chú, Ghi chú in trên phiếu.</li>
 </ul>
-<p>Phiếu đã xác nhận vẫn sửa được ghi chú, số hóa đơn, ngày hóa đơn, mã đơn, khoản mục chi phí và thông tin giao nhận (nút <strong>Lưu thay đổi</strong>); số lượng thì không. Hóa đơn về sau ngày nhận hàng thì mở phiếu nhập, điền <strong>Số hóa đơn</strong> và <strong>Ngày hóa đơn</strong> rồi bấm <strong>Lưu thay đổi</strong>; ngày phiếu giữ nguyên.</p>
+<p>Phiếu đã xác nhận vẫn sửa được ghi chú, số hóa đơn, ngày hóa đơn, mã đơn, khoản mục chi phí và thông tin giao nhận (nút <strong>Lưu thay đổi</strong>); số lượng thì không. Hóa đơn về sau ngày nhận hàng thì mở phiếu nhập, điền <strong>Số hóa đơn</strong> và <strong>Ngày hóa đơn</strong> rồi bấm <strong>Lưu thay đổi</strong>; ngày phiếu giữ nguyên. Phiếu nhập do hệ thống sinh theo ĐMH cũng điền được hai ô này, các ô khác vẫn khóa (số lượng, giá đổi ở ĐMH).</p>
 <p>Tìm phiếu nhập mua đã xác nhận mà chưa có số hóa đơn: ở danh sách phiếu kho bấm nút <strong>Chưa có số hóa đơn</strong> (bấm lại để bỏ lọc). Phiếu đã hủy và phiếu nháp không hiện trong lọc này.</p>
 <p>Muốn lập phiếu giống một phiếu cũ: mở phiếu cũ, bấm <strong>Sao chép</strong>, máy tạo phiếu nháp mới.</p>
 {BACK}""",
