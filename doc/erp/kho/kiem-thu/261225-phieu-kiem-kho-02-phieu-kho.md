@@ -32,7 +32,7 @@ Kế toán và thủ kho tìm ra một phiếu bằng bất cứ thứ gì họ 
 
 | # | Bấm / gõ | Phải thấy gì |
 |---|---|---|
-| P1 | Ô *Tìm số phiếu, hóa đơn, chứng từ gốc, mã hàng…*: lần lượt *PN00063*; *DEMO-DMH-QC00*; *CPT0234* | Lần 1 có PN00063. Lần 2 có PN00063 và PN00064. Lần 3 có PN00063 (tìm theo mã hàng trong phiếu) |
+| P1 | Ô *Tìm số phiếu, hóa đơn, mã hàng, ghi chú…* (vẫn tìm được theo số chứng từ gốc): lần lượt *PN00063*; *DEMO-DMH-QC00*; *CPT0234* | Lần 1 có PN00063. Lần 2 có PN00063 và PN00064. Lần 3 có PN00063 (tìm theo mã hàng trong phiếu) |
 | P2 | Mở lại màn từ menu, đọc ô *Trạng thái*; gõ *PN00065*. Đổi sang *Mọi trạng thái*, rồi *Đã hủy* | Mở vào là *Nháp và đã xác nhận*, không thấy PN00065. Hai lần sau thấy, nhãn *Đã hủy* |
 | P3 | Xóa ô tìm; ô *Loại phiếu*: lần lượt Phiếu nhập, xuất, chuyển, điều chỉnh | Mười dòng đầu có số chính thức bắt đầu đúng PN, PX, PC, PD (phiếu nháp mang số tạm thì xem cột *Loại phiếu*) |
 | P4 | Loại phiếu *Phiếu chuyển*: đi hết các giá trị của *Kiểu chuyển*, một giá trị *Kho đến*. Bỏ lọc, bấm nút *Đang vận chuyển (N)* | Mỗi lựa chọn ra danh sách khớp tên. Nút: số dòng bằng **N**, mọi dòng mang nhãn *Đang vận chuyển · … ngày*; bấm lần nữa thì tắt lọc |

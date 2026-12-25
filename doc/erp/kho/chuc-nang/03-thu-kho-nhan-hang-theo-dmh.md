@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.9 |
+| Bản | 1.0 |
 | Ngày | 25/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp; chủ dự án đã chốt các điểm ở mục 13.1; điểm thiết kế tự quyết ở mục 13.2; phần máy chủ đã lập trình (bao-CR-810, điểm tự quyết khi lập trình ở mục 13.3) |
@@ -13,6 +13,8 @@ Từ ngữ của sổ kho xem [giải thích từ ngữ](../tai-lieu-ky-thuat/00
 
 **Bản 0.2, 0.3** chốt phạm vi theo kho được giao, lần nhận ngoài kế hoạch, cắt giá, không gọi đồng bộ trong vòng nhập liệu.
 **Bản 0.4** đổi lõi sang đồng bộ hai chiều theo phần chênh, thêm kho thường và kho lỗi ở mỗi nơi gia công.
+
+**Bản 1.0** (25/12/2026): câu báo dòng chờ viết lại, nói rõ ai làm gì (mục 8.3, 8.4, 8.5, 8.6; [bảng soát câu báo](../kiem-thu/261225-soat-cau-bao-kho.md)).
 
 **Bản 0.9** (25/12/2026): máy chỉ tự điền đơn vị tồn khi màn *Mã chưa có đơn vị* cũng chọn sẵn đúng một đơn vị (mục 8.5; plan
 [261224](../plans/261224-goi-y-don-vi-theo-dmh/plan.md) mục 2.3).
@@ -432,10 +434,10 @@ Với mỗi dòng phiếu có `source_line_id`:
 
 | Ca | Lý do ghi ở dòng chờ | Tự chạy lại khi |
 |---|---|---|
-| Đơn chưa duyệt, chờ duyệt, bị từ chối | *Đơn chưa duyệt* | Duyệt đơn (`approve_po` gọi `sync_po` sau commit) |
-| Đơn vị không đổi được sang đơn vị ĐMH (8.5) | *Đơn vị phiếu (cái) khác đơn vị ĐMH (thùng)* | Không; xử lý tay rồi *Bỏ qua* |
-| Lần giao không còn, đơn đã xóa mềm | *Lần giao đã bị xóa* | Không; *Bỏ qua* |
-| Số nhận sau khi trừ sẽ âm | *Số nhận chỉ còn 30, phiếu trừ 40* | Thu mua sửa số rồi *Thử ghi lại* |
+| Đơn chưa duyệt, chờ duyệt, bị từ chối | *Đơn chưa duyệt: máy tự ghi ở lần đồng bộ sau khi đơn được duyệt (hoặc bấm Thử ghi lại sổ kho)* | Duyệt đơn (`approve_po` gọi `sync_po` sau commit) |
+| Đơn vị không đổi được sang đơn vị ĐMH (8.5) | *Đơn vị phiếu kho (Cái) khác đơn vị trên đơn (Thùng) nên máy không tự cộng vào số nhận của đơn ... Bấm Thử ghi lại sổ kho không giải quyết được* | Không. Thu mua sửa số nhận trên đơn cho đúng, rồi người có quyền duyệt phiếu kho bấm *Bỏ qua* kèm lý do |
+| Lần giao không còn, đơn đã xóa mềm | *Lần giao đã bị xóa nên phần chờ này không ghi được nữa: ...* (đơn bị xóa: *Đơn đã bị xóa nên ...*) | Không; người có quyền duyệt phiếu kho bấm *Bỏ qua* kèm lý do |
+| Số nhận sau khi trừ sẽ âm | *Phiếu kho trừ 40 nhưng số nhận trên đơn chỉ còn 30: Thu mua kiểm lại số nhận của lần giao; đúng thì ...* | Thu mua sửa số sai rồi *Thử ghi lại sổ kho*; số trên đơn đã đúng thì người có quyền duyệt phiếu kho bấm *Bỏ qua* kèm lý do |
 
 **Đơn đã hủy:** móc ghi thẳng như thường, không để chờ. Sổ đi theo hàng thật: hàng đã về thì số nhận vẫn phải đúng.
 
@@ -483,7 +485,7 @@ Dòng chờ chiều 2 (8.3) chạy trong cùng `sync_po`: mỗi dòng một giao
 như 8.3 bước 2, chuyển *xong*.
 
 Lỗi ở bước nào: lùi giao dịch, mở giao dịch mới ghi `error` lên các dòng của nhóm, commit, dừng nhóm đó. Dòng vẫn *chờ*. Hết 10 vòng:
-lỗi *Đồng bộ chưa xong sau 10 bước, bấm Thử ghi lại*.
+lỗi *Chưa ghi xong vào sổ kho, bấm Thử ghi lại sổ kho*.
 
 Lập nháp và xác nhận tách hai vòng vì `post_stock_doc` tự lùi rồi thử lại. Phiếu đang xử lý là chỗ giành nhau: bên thua gặp lỗi 400,
 404 hoặc 409 thì coi là *đổi trạng thái*, tính lại ở vòng sau, không ghi lỗi.
@@ -531,8 +533,10 @@ Giá: `amount` = `entry_qty` × giá ĐMH quy VND (khớp công nợ), `unit_cos
 - **Kho → ĐMH:** đơn vị giao dịch của dòng phiếu trùng đơn vị dòng đơn thì lấy `entry_qty`; đơn vị tồn trùng thì lấy `qty`; đổi được
   bằng hệ số chung thì `qty` chia hệ số (phiếu ghi 500.000 Gram, đơn nhận 500 Kg); không thì dòng chờ chiều 2 (8.3). Dòng phiếu hủy
   đọc đơn vị giao dịch ở dòng gốc qua `ref_line_id`.
-- **ĐMH → kho:** đổi theo ba bước trên, bước 3 dùng hệ số lần trước của chính nhà cung cấp đó vì không có ai để hỏi. Chưa có thì dòng chờ báo lỗi *Chưa
-  có quy cách Thùng sang Cái của mã VT001 từ nhà cung cấp này; thủ kho ghi một lần nhận có hệ số, hoặc kho lập phiếu không theo đơn rồi bấm Bỏ qua*.
+- **ĐMH → kho:** đổi theo ba bước trên, bước 3 dùng hệ số lần trước của chính nhà cung cấp đó vì không có ai để hỏi. Chưa có thì dòng chờ báo
+  *Số nhận trên đơn đã lưu nhưng chưa biết 1 Thùng bằng bao nhiêu Cái của mã VT001 với nhà cung cấp này, nên chưa sang sổ kho ...*. Cách làm: Thu mua
+  đưa số nhận của lần giao về như cũ, rồi thủ kho ghi lần nhận kèm quy cách. Không ghi thêm lần nhận khi chưa đưa số về, vì số nhận bị cộng hai lần;
+  *Sửa số nhận* không dùng được vì phần chờ chưa có phiếu kho nào.
 - **Thu mua giảm số nhận:** phiếu giảm trừ theo tỷ lệ thật của chính lần giao (tổng số đã vào kho chia tổng số đã nhận), không lấy hệ số
   gần nhất của mã; giảm về 0 thì trừ đúng số đã vào. Phiếu tự sinh bị hủy rồi nhập lại phần còn giữ hệ số của phiếu vừa hủy.
 - **ĐMH đang về** đổi sang đơn vị tồn theo ba bước trên, bước 3 lấy hệ số của lần nhận đã xác nhận gần nhất cùng nhà cung cấp. Chưa có thì ghi riêng *và
@@ -548,7 +552,7 @@ sửa 100 thành 110)*.
 
 | Thông tin | Lấy từ |
 |---|---|
-| Công ty | `PurchaseOrder.company_id`; bằng 0 thì `Warehouse.company_id`; vẫn trống thì lỗi *Đơn chưa có công ty* |
+| Công ty | `PurchaseOrder.company_id`; bằng 0 thì `Warehouse.company_id`; vẫn trống thì lỗi *Đơn chưa có công ty và kho không gắn công ty: Thu mua chọn công ty cho đơn, rồi bấm Thử ghi lại sổ kho* |
 | Kho | Kho của nhóm |
 | Mã | `Product` theo `POItem.product_code`; không có thì lỗi |
 | Thương hiệu | Thương hiệu của dòng tồn ban đầu của mã ở kho đó; không có hoặc nhiều thì `Product.brand_id`; trống thì `DEGO` |
@@ -564,7 +568,7 @@ Ca biên:
 | 4 | Hủy phiếu mã 3 bị chặn vì tồn âm | Lỗi, dòng chờ; kho xử lý rồi *Thử ghi lại* hoặc *Bỏ qua* |
 | 5 | Lần giao bị xóa | Phần chênh âm như ca thường. Lần giao còn phiếu kho mã 1, 2 thì không cho xóa (7.2) |
 | 6 | Kho bật sổ sau khi lần giao đã nhận | Số cũ không vào sổ (đã nằm trong tồn ban đầu, tệp 04); chỉ phần chênh về sau |
-| 7 | Kho tắt sổ, hoặc thành kho tổng, khi còn dòng chờ | Dòng chờ báo lỗi *Kho đã tắt sổ*; *Bỏ qua* |
+| 7 | Kho tắt sổ, hoặc thành kho tổng, khi còn dòng chờ | Dòng chờ báo một trong ba câu. Không tìm thấy kho: Thu mua sửa kho của lần giao, hoặc người có quyền duyệt phiếu kho bấm *Bỏ qua* kèm lý do. Kho là kho tổng: Thu mua chọn một kho con rồi *Thử ghi lại sổ kho*. Kho đã tắt sổ: người quản lý kho bật lại sổ rồi *Thử ghi lại sổ kho*, hoặc người có quyền duyệt phiếu kho bấm *Bỏ qua* kèm lý do |
 | 8 | Đơn hoặc dòng bị hủy sau khi nhận | Sổ giữ nguyên |
 | 9 | Phiếu kho lập khi đơn chưa duyệt hoặc dòng chưa đặt hàng | Xác nhận được; đơn chưa duyệt thì phần ĐMH chờ tới lúc duyệt |
 | 10 | Kho xác nhận +60 và thu mua lưu +10 cùng lúc | Khóa xếp hàng hai việc; 7.3 cộng phần thu mua sửa; ĐMH 70, sổ 70 |
