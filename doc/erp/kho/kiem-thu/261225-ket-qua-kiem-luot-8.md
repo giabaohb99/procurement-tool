@@ -14,6 +14,8 @@ phần D, E. Phần G và H chạy chiều 25/12 trên bản 40e7e04d9 (mục cu
   8616449ca chưa lên dev). Lỗi nhỏ thêm L8-7, L8-8.
 - Phần I, kiểm lại (250f53ac8): **không lỗi chặn**. I1, H4, G2 đạt; I2–I5 không kiểm được vì ĐMH thử FB2 ghi kho tổng DEGOCANTHO (không bật sổ);
   H6 chờ eabf7068d. Lỗi nhỏ L8-9, câu hỏi Q-I2.
+- Chạy lại I2–I5 trên FB3 (kho thường): **đạt hết**, máy tự sang sổ sau Ghi đơn vị (PN00093, khung xanh). Phần J đạt theo bài tự
+  động, kiểm tay qua MCP để sau. Lỗi nhỏ L8-10.
 
 ## Phần A, B, C, F
 
@@ -131,3 +133,27 @@ ghi Chai.
 |---|---|---|
 | L8-9 | Phần thu mua (A1 giao) | Màn đơn mua FB2 trước khi lưu: chân bảng dòng hàng ghi *Đã nhận: 64.800 đ* trong khi tiến độ giao 0/20. Agent 2 tìm ra gốc ở máy chủ: `purchase_order/serializer.py` khoảng dòng 310 tính tổng theo `amount - qty_received × price`, `amount` theo số đặt nên chưa nhận gì vẫn ra cả tiền đặt. Không phải lỗi giao diện |
 | Q-I2 | Agent 5, A1 | ĐMH ghi kho tổng (DEGOCANTHO) mà Thu mua gõ số nhận thì số đó không bao giờ vào sổ, màn Nhận hàng hiện *Lệch* mà không có nút gỡ. Đúng thiết kế từ 7b8a734ab, nhưng đơn thật có ghi kho tổng không, và có cần câu báo chỉ cách (đổi kho của lần giao sang kho thường) không |
+
+## Chạy lại I2–I5 trên DEMO-DMH-FB3 (kho thường) và trạng thái phần J (dev 250f53ac8, 25/12 chiều)
+
+FB3 (id 2417) do A1 tạo: DEMO-FB-01 chưa có đơn vị tồn, 20 Chai, kho dòng là ngăn *Dego Cần Thơ* (id 5, bật sổ). Kho lần giao tự điền đúng
+mã ngăn (id 5 và id 62 cùng tên hiển thị, đã đọc giá trị ô chọn).
+
+| Mã | Kết quả | Đọc trên màn |
+|---|---|---|
+| I2 | Đạt | Màn đơn mua 2417, Thêm lần giao, SL nhận 20, Lưu đơn: PATCH 200; `stock_sync` lần giao 2105: một phần chờ 20 kho *Dego Cần Thơ*, `pending_qty` 20, `stock_qty` 0, `is_mismatch` false. Màn Nhận hàng 2417: *Sổ kho 0 · Chờ ghi 20*, câu đủ ba đoạn, không bị cắt: *... Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ: vào Kho › Mã chưa có đơn vị chọn đơn vị tồn cho mã, máy tự sang sổ phần chờ (nút Thử ghi lại sổ kho ở màn Nhận hàng chỉ để dự phòng). Không ghi lại lần nhận, kẻo số nhận bị cộng hai lần.* Chưa có phiếu kho |
+| I3 | Đạt | Mã chưa có đơn vị, chỉ dòng DEMO-FB-01, chọn Chai, Ghi đơn vị (hộp hỏi lại, bấm Ghi một lần). Khung **xanh** (`border-emerald-500/40 bg-emerald-500/5`): *Đã ghi đơn vị cho 1 mã. 1 lần nhận đang chờ đã sang sổ kho.* POST `/api/stock/unit-suggestions/apply` 200, `receipt_sync` posted 1, pending 0. FB3 hết phần chờ, hết nhãn Lệch, *Sổ kho 20*, đúng một phiếu **PN00093** 20 Chai, số đã nhận vẫn 20. PN00093: Nhập mua, Đã xác nhận, kho Dego Cần Thơ, ghi chú *Tự sinh từ ĐMH DEMO-DMH-FB3 lần giao 1 (thu mua sửa 0 thành 20)*; lập phiếu *Hệ thống*, xác nhận là người bấm Ghi đơn vị. Phiếu tự vào luồng duyệt 2 chặng, đang chờ chặng 1 (không bấm Duyệt) |
+| I4 | Không cần | Bản có f41d10c21; sau I3 nút Thử ghi lại không còn |
+| I5 | Đạt | Phiếu kho tìm `DEMO-DMH-FB3`: *Tổng 1 phiếu*, PN00093 |
+
+Kiểm phụ (chỉ đọc API): FB1 không đổi (nhận 0); FB2 không đổi (nhận 20, sổ 0, Lệch: đúng vì ghi kho tổng, A1 giữ làm mẫu Q-I2);
+DEMO-B5-01 vẫn chưa có đơn vị.
+
+Dữ liệu để lại trên dev: FB3 lần giao 2105 nhận 20 Chai, đơn *Đã nhận*; DEMO-FB-01 có đơn vị tồn Chai; PN00093 (id 93) chờ duyệt chặng 1/2.
+
+**Phần J (7acbe8ddb):** đạt theo bài tự động SQLite + MySQL (Agent 4 chạy lại `test_tro_ly_ghi_lan_nhan_so_kho_cho_cr810.py` trên SQLite:
+4 đạt). Kiểm tay qua cổng MCP: để sau theo quyết định chủ dự án 25/12; không ai xin khóa. Dữ liệu DEMO-DMH-FC1 / DEMO-FC-01 để nguyên.
+
+| # | Chủ | Lỗi nhỏ |
+|---|---|---|
+| L8-10 | Màn đơn mua (A1 giao) | Lưu đơn có số nhận mà sổ kho phải chờ (mã chưa có đơn vị): màn đơn mua chỉ báo *Đã lưu đơn mua hàng*, không nói phần sổ kho đang chờ; câu báo chỉ thấy ở màn Nhận hàng. Thu mua dễ không biết |
