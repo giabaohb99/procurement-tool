@@ -19,6 +19,7 @@ phần D, E. Phần G và H chạy chiều 25/12 trên bản 40e7e04d9 (mục cu
 - Bản ad3dcb35a: H6 đạt; câu báo nhóm A, B, C đạt theo bài tự động (44 đạt), chưa kiểm tay vì cần ghi để tạo lỗi.
 - Phần K: K1 đạt (PX00094 để lại Nháp); K2 câu nhãn Lệch còn tối nghĩa, không chỉ cách gỡ (L8-11); L8-12 câu Không đủ tồn.
 - Bản 80388713a: phần L đạt (L1, L3, L6; L2 một phần; L4, L5 theo bài tự động); xuất Excel theo lô và đến ngày đạt.
+- Bản e0dc46271: phần M đạt M1–M3 (PN00097, PN00098 vào ngăn Dùng được); M4 một phần (chưa nêu 5 Cái chênh); L8-13.
 
 ## Phần A, B, C, F
 
@@ -201,3 +202,21 @@ PX00094 để lại ở Nháp, không xóa (xóa dữ liệu cần chủ dự á
 
 Dữ liệu để lại: QCB2 hai lần giao (2106, 2107), đơn *Đã nhận*; PN00095, PN00096 (120 Cái mỗi phiếu, Đã xác nhận); quy cách nhớ CPT0234
 nhà Cẩm Hùng 1 Thùng = 24 Cái. Hội thoại Trợ lý c=67, c=68 (tệp id riêng của người hỏi, không tải).
+
+## Phần M: đơn ghi kho vật lý, nhãn Lệch, Không đủ tồn (dev ERP và agent-hub e0dc46271, 25/12 15:10)
+
+| Mã | Kết quả | Đọc trên màn |
+|---|---|---|
+| M1 | Đạt | FB2: nhãn Lệch rê chuột *Đơn đã nhận nhiều hơn sổ kho 20 Chai, phần này chưa vào sổ kho: bấm Ghi vào sổ kho để ghi bù*; `stock_gap_qty` 20. Nút **Ghi vào sổ kho 20 Chai** chỉ hiện khi mở dòng lần giao (L8-13) |
+| M2 | Đạt | Hộp *Ghi vào sổ kho lần giao 1* nói rõ số trên đơn giữ nguyên. `POST /deliveries/2104/stock-fill` 200 *Đã ghi vào sổ kho*. PN00097 20 Chai, ngăn *Dego Cần Thơ* (id 5, ngăn Dùng được của DEGOCANTHO). Đã nhận vẫn 20, hết Lệch |
+| M3 | Đạt | FB1 (kho dòng DEGOCANTHO), thêm lần giao nhận 10, Lưu đơn: PATCH 200, tự sinh PN00098 10 Chai vào ngăn id 5, không dòng chờ, không Lệch. Màn Nhận hàng *Đặt 50 · Đã nhận 10 · Còn lại 40*, *Sổ kho 10* |
+| M4 | Đạt một phần | PX00094 Xác nhận: máy chặn, *Dòng 1: Không đủ tồn: mã HH00005, Kho Lab Dego (ngăn Dùng được), thương hiệu DEGO, của CÔNG TY TNHH DEGO HOLDING: tồn 7, cần 1.012*. Hết lặp chữ *công ty*. Không có đoạn *kho còn 5 của công ty khác*: theo mã, đoạn đó chỉ hiện khi công ty khác có tồn cùng khóa (ngăn, mã, thương hiệu, tình trạng, chủ hàng, lô), nên 5 Cái chênh nằm ở khóa khác. Đã báo Agent 5 dò (L8-12 còn mở phần này) |
+| M5 | Theo bài tự động | Nhân bản đơn ra *Đã nhận: 0 đ* |
+| M6 | Theo bài tự động | `test_dmh_ghi_kho_vat_ly_cr810.py` |
+
+Dữ liệu để lại: PN00097 (FB2 ghi bù 20 Chai), PN00098 (FB1 lần giao 2108, 10 Chai), cả hai Đã xác nhận, chờ duyệt chặng 1/2; FB1 *Đang
+nhận* 10/50; PX00094 vẫn Nháp.
+
+| # | Chủ | Lỗi nhỏ |
+|---|---|---|
+| L8-13 | Agent 2 | Nhãn Lệch bảo *bấm Ghi vào sổ kho* nhưng nút nằm trong phần mở rộng của dòng lần giao; nên mở sẵn dòng khi có `stock_gap_qty` hoặc đổi câu |

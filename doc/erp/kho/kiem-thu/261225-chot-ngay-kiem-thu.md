@@ -1,12 +1,12 @@
 # Chốt ngày kiểm thử Kho 25/12/2026
 
-Bản 0.1, 25/12/2026 15:00, Agent 4 (quản lý kiểm thử). Viết theo lệnh dừng mở việc mới của chủ dự án lúc 14:10.
+Bản 0.2, 25/12/2026 15:15, Agent 4 (quản lý kiểm thử); 0.2 thêm phần M trên dev e0dc46271. Viết theo lệnh dừng mở việc mới của chủ dự án lúc 14:10.
 
 Chi tiết từng dòng ở [261225-ket-qua-kiem-luot-8.md](261225-ket-qua-kiem-luot-8.md). Phiếu ở [261225-phieu-kiem-luot-8.md](261225-phieu-kiem-luot-8.md)
 bản 0.11. Biên bản rà mã ở [261225-bien-ban-ra-gop.md](261225-bien-ban-ra-gop.md) (mục 8 đến 17) và
 [../plans/261225-tro-ly-xuat-bao-cao-kho/bien-ban-ra.md](../plans/261225-tro-ly-xuat-bao-cao-kho/bien-ban-ra.md).
 
-Dev cuối ngày: ERP và agent-hub `80388713a`, alembic `stock829`, `agent0018`. **Không có lỗi chặn** ở bản dev nào trong ngày.
+Dev cuối ngày: ERP và agent-hub `e0dc46271`, alembic `stock829`, `agent0018`. **Không có lỗi chặn** ở bản dev nào trong ngày.
 
 ## 1. Đã kiểm trên màn thật (dev)
 
@@ -24,6 +24,8 @@ Dev cuối ngày: ERP và agent-hub `80388713a`, alembic `stock829`, `agent0018`
 | Câu *Không đủ tồn* (K1) | ad3dcb35a | Đạt (PX00094 bị chặn luật 7) |
 | Nhãn Lệch đơn ghi kho tổng (K2) | ad3dcb35a | Không đạt về câu chữ (L8-11) |
 | Nút Chọn quy cách (L) | 80388713a, trên DEMO-DMH-QCB2 | Đạt L1, L3, L6; L2 một phần (chưa thấy *cùng nhà lên trước* vì Cẩm Hùng chưa có hệ số) |
+| Đơn ghi kho vật lý về ngăn Dùng được, ghi bù đơn cũ, nhãn Lệch mới (M1–M3) | e0dc46271, trên FB2, FB1 | Đạt (PN00097, PN00098) |
+| Câu Không đủ tồn mới (M4) | e0dc46271 | Đạt một phần: hết lặp chữ, chưa nêu 5 Cái chênh |
 | Năm chỗ Agent 2 tự soát: Ngày hóa đơn, lọc Chưa có số hóa đơn, ô Lô sắp hết hạn, phiếu máy sinh chỉ mở ô hóa đơn, màn Mã chưa có đơn vị | 250f53ac8 | Đạt (Agent 2 báo) |
 
 ## 2. Mới qua bài tự động, chưa kiểm tay
@@ -50,10 +52,11 @@ Dev cuối ngày: ERP và agent-hub `80388713a`, alembic `stock829`, `agent0018`
 
 | # | Người giữ | Nội dung | Trạng thái |
 |---|---|---|---|
-| L8-9 | Phần thu mua (A1 giao) | Màn đơn mua ghi *Đã nhận: ... đ* theo tiền đặt khi chưa nhận (`purchase_order/serializer.py`) | A1 đã sửa dữ liệu 11 dòng DEMO về 0; mã chưa sửa, ngoài Kho |
+| L8-9 | Agent 5 | Màn đơn mua ghi *Đã nhận: ... đ* theo tiền đặt khi chưa nhận | Đã sửa 2a2c4b744 (Nhân bản đơn đặt thành tiền 0), A1 sửa dữ liệu DEMO; kiểm theo bài tự động |
 | L8-10 | Chủ màn đơn mua (A1 giao) | Lưu đơn mà sổ kho còn chờ: màn chỉ báo *Đã lưu đơn mua hàng* | Mở |
-| L8-11 / Q-I2 | Agent 5 (đề xuất), A1 quyết | Đơn ghi kho tổng: số nhận không vào sổ, nhãn Lệch dùng câu nội bộ, không chỉ cách gỡ | Agent 5 đã đề xuất; chưa sửa |
-| L8-12 | Agent 5 | Câu *Không đủ tồn* lặp chữ *công ty*, không nói làm gì; tồn 7 (của công ty) khác 12 (cả ngăn) mà không nói phần còn lại của công ty khác | A1 cho sửa; chưa thấy đẩy |
+| L8-11 / Q-I2 | Agent 5 | Đơn ghi kho vật lý không vào sổ, nhãn Lệch câu nội bộ | **Đã sửa** 2a2c4b744, kiểm M1–M3 đạt |
+| L8-12 | Agent 5 | Câu *Không đủ tồn*: tồn 7 khác 12 trên màn Tồn kho mà câu không nói 5 Cái kia | Hết lặp chữ (ea9814193); phần 5 Cái nằm ở khóa khác (lô / tình trạng / chủ hàng / thương hiệu), Agent 5 dò |
+| L8-13 | Agent 2 | Nhãn Lệch bảo bấm Ghi vào sổ kho nhưng nút nằm trong phần mở rộng dòng lần giao | Mở |
 | X1 | Agent 3 (nếu cần) | Câu trả lời xuất Excel theo lô không nói số dòng (model bỏ dù `note` có dặn) | Ghi nhận, không chặn |
 
 Đã đóng trong ngày: L8-1 đến L8-8, R1 đến R4, T11, T12.
@@ -64,8 +67,8 @@ Dev cuối ngày: ERP và agent-hub `80388713a`, alembic `stock829`, `agent0018`
 |---|---|
 | PN00092 (lần nhận FA1) | Đã xác nhận |
 | PX00090, PX00091 | Nháp, ghi chú *[DEMO] kiểm thẻ tải lại lượt 8* |
-| DEMO-DMH-FB1 (2415) | Không lần nhận (ghi kho tổng DEGOCANTHO) |
-| DEMO-DMH-FB2 (2416) | Nhận 20 Chai, sổ 0, Lệch; A1 giữ làm mẫu Q-I2 |
+| DEMO-DMH-FB1 (2415), PN00098 | Lần giao 2108 nhận 10 Chai (M3), PN00098 vào ngăn Dùng được, chờ duyệt 1/2 |
+| DEMO-DMH-FB2 (2416), PN00097 | Nhận 20 Chai; ghi bù PN00097 20 Chai (M2), hết Lệch, chờ duyệt 1/2 |
 | DEMO-DMH-FB3 (2417), PN00093 | Nhận 20; PN00093 20 Chai chờ duyệt chặng 1/2 |
 | DEMO-FB-01 | Có đơn vị tồn Chai |
 | DEMO-DMH-FC1 (2418), DEMO-FC-01 | Chưa đụng, để dành kiểm tay phần J |
@@ -73,5 +76,5 @@ Dev cuối ngày: ERP và agent-hub `80388713a`, alembic `stock829`, `agent0018`
 | DEMO-DMH-QCB2 (2419), PN00095, PN00096 | Nhận 10 Thùng; hai phiếu 120 Cái, Đã xác nhận; quy cách CPT0234 nhà Cẩm Hùng 1 Thùng = 24 Cái |
 | Hội thoại Trợ lý c=62 đến c=68 | Có tệp Excel riêng của người hỏi (không tải) |
 
-Bẫy dữ liệu thử ghi lại cho lượt sau: các đơn DEMO-DMH-QC00, QC01, QCB1, FA1, FB1, FB2 ghi kho tổng DEGOCANTHO (id 62, không bật sổ). Chúng
-chỉ dùng được cho đường thủ kho; đường Thu mua gõ số trên đơn phải dùng đơn ghi ngăn *Dego Cần Thơ* (id 5).
+Bẫy dữ liệu thử ghi lại cho lượt sau: các đơn DEMO-DMH-QC00, QC01, QCB1, FA1, FB1, FB2 ghi mã kho vật lý DEGOCANTHO (id 62). Trước
+2a2c4b744, đường Thu mua gõ số trên các đơn này không vào sổ; từ bản đó máy dẫn về ngăn Dùng được *Dego Cần Thơ* (id 5).
