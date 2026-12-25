@@ -84,7 +84,9 @@ def list_lots(request: Request, db: Session = Depends(get_db),
         query = query.filter(func.coalesce(StockLot.supplier_id, 0) == int(supplier_id or 0))
     keyword = (request.query_params.get("q") or "").strip()
     if keyword:
-        query = query.filter(StockLot.lot_no.like(f"%{keyword}%"))
+        from .search_text import contains
+
+        query = query.filter(contains(StockLot.lot_no, keyword))
     lots = (query.order_by(StockLot.exp_date.is_(None), StockLot.exp_date, StockLot.id).limit(LIST_LIMIT).all())
     names = _supplier_names(db, lots)
     return success([_out(lot, names) for lot in lots])

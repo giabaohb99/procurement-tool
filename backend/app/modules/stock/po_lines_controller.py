@@ -4,7 +4,7 @@ Phiếu *Nhập mua* / *Trả nhà cung cấp* chọn một lần giao của ĐM
 với phiếu và công ty đó trong phạm vi `stock_doc.create` của người gọi. Không trả giá.
 """
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.audit import record
@@ -86,10 +86,10 @@ def list_po_lines(request: Request, pg: dict = Depends(pagination), db: Session 
         query = query.filter(PurchaseOrder.id == int(po_raw))     # một đơn: lọc trước khi đếm và phân trang
     keyword = (request.query_params.get("q") or "").strip()
     if keyword:
-        like = f"%{keyword}%"
-        query = query.filter(or_(PurchaseOrder.code.like(like), PurchaseOrder.misa_code.like(like),
-                                 PurchaseOrder.supplier_name.like(like), PurchaseOrder.supplier_code.like(like),
-                                 POItem.product_code.like(like), POItem.product_name.like(like)))
+        from .search_text import contains_any
+
+        query = query.filter(contains_any(keyword, PurchaseOrder.code, PurchaseOrder.misa_code, PurchaseOrder.supplier_name,
+                                          PurchaseOrder.supplier_code, POItem.product_code, POItem.product_name))
     total = query.count()
     rows = (query.order_by(PurchaseOrder.order_date.desc(), PurchaseOrder.id.desc(), POItem.id)
             .offset(pg["offset"]).limit(pg["limit"]).all())
