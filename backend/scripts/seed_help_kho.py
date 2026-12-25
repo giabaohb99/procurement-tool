@@ -396,7 +396,7 @@ TREE["children"].extend([
 <li>Mở phiếu nháp đã lưu, bấm <strong>Xác nhận</strong> (phiếu chuyển sang kho khác là <strong>Xác nhận xuất</strong>).</li>
 <li>Hộp <strong>Xác nhận phiếu kho</strong> hiện từng dòng: Kho, Tồn trước, Thay đổi, Tồn sau, kèm cảnh báo.</li>
 <li>Phiếu xuất và phiếu chuyển có cột <strong>Thực xuất</strong>, điền sẵn bằng số trên phiếu. Bốc được ít hơn thì sửa: lớn hơn 0, không lớn hơn số trên phiếu, không vượt tồn. Ví dụ phiếu ghi 100, bốc được 96: gõ 96, dòng ghi <em>Bốc thiếu 4</em>.</li>
-<li>Bấm <strong>Đồng ý xác nhận</strong>. Phiếu có số chính thức, tồn đổi ngay. Hộp đổi tên thành <strong>Chưa xác nhận được phiếu</strong> khi có lỗi chặn (ví dụ thiếu chứng từ gốc, không đủ tồn): hộp chỉ còn nút <strong>Đóng</strong>, sửa phiếu rồi bấm xác nhận lại. Chỉ có cảnh báo thì vẫn đồng ý được.</li>
+<li>Bấm <strong>Đồng ý xác nhận</strong>. Phiếu có số chính thức, tồn đổi ngay. Hộp đổi tên thành <strong>Chưa xác nhận được phiếu</strong> khi có lỗi chặn (ví dụ thiếu chứng từ gốc, không đủ tồn): hộp chỉ còn nút <strong>Đóng</strong>, sửa phiếu rồi bấm xác nhận lại. Chỉ có cảnh báo thì vẫn đồng ý được. Ví dụ phiếu <em>Xuất bán nội bộ</em> có dòng 2 chưa điền giá: máy ghi <em>Dòng 2, mã NAP-01: chưa có đơn giá bán; phiếu in ra để trống giá của dòng này</em>; đọc xong vẫn xác nhận được.</li>
 </ol>
 <p>Phiếu chuyển lỗi / hủy trong cùng kho có nút <strong>Lưu và xác nhận</strong>: một lần bấm thay cho Lưu nháp rồi Xác nhận.</p>
 <p>Phiếu đã xác nhận vẫn có cột <strong>Tồn trước</strong>, <strong>Tồn sau</strong> ở bảng dòng và trong hộp chi tiết dòng: máy tính lại từ sổ kho theo đúng thứ tự vào sổ, nên phiếu ghi lùi ngày cũng ra đúng số lúc bấm xác nhận. Ví dụ kho có 10, xác nhận phiếu xuất 4: dòng ghi Tồn trước 10, Tồn sau 6. Phiếu đã hủy giữ số tại lúc xác nhận, có câu ghi chú trên bảng dòng. Kho mình không được xem tồn thì hai ô để gạch ngang.</p>
@@ -763,10 +763,11 @@ TREE["children"].extend([
 <li><strong>Ngăn riêng của kho</strong>: hàng dùng được không cần khai. Bật ngăn cần dùng: <strong>Lỗi</strong> (hàng hỏng, chờ xử lý), <strong>Chờ hủy</strong> (không tính vào tồn), <strong>Giữ hộ</strong> (hàng của nơi khác gửi). Máy bật sẵn theo loại địa điểm: Nhà máy có Lỗi, Chờ hủy; Nơi gia công có thêm Giữ hộ; Thương mại có Hàng khách trả lỗi, Chờ hủy. Tên ngăn đổi được.</li>
 <li>Bấm <strong>Lưu</strong>.</li>
 </ol>
-<p>Kho đã có phiếu thì không xóa, chỉ tắt công tắc <strong>Đang dùng</strong> ở hộp sửa. Kho cảng và Đang vận chuyển là kho hệ thống do máy tạo.</p>
+<p>Kho đã có phiếu thì không xóa, chỉ tắt công tắc <strong>Đang dùng</strong> ở hộp sửa. Tắt kho là tắt luôn các ngăn của kho. Kho còn hàng, còn phiếu nháp hoặc còn phiếu chuyển đang trên đường tới thì máy chưa cho tắt và nói rõ còn vướng gì. Kho cảng và Đang vận chuyển là kho hệ thống do máy tạo.</p>
 
 <h2>Sửa kho, sửa ngăn riêng</h2>
 <p>Mở kho, bấm <strong>Sửa kho</strong> hoặc <strong>Sửa ngăn riêng</strong> (cùng một hộp). Tắt một ngăn chỉ được khi ngăn đó hết hàng: máy báo <em>Còn 3 mã ở ngăn Lỗi, chuyển hết ra trước khi tắt</em>. Kho chưa có ngăn Chờ hủy thì nút chuyển hủy ở màn tồn bị mờ; chưa có ngăn Lỗi thì không nhận hàng lỗi vào kho đó được.</p>
+<p><strong>Công ty</strong> của kho: kho chưa có công ty thì gắn lúc nào cũng được, kể cả khi đã có phiếu; tồn và sổ cũ giữ nguyên. Kho đã có công ty mà ngăn đã có phiếu thì không đổi, không bỏ công ty được nữa, nên chọn cho đúng ngay lần đầu.</p>
 <p><strong>Mã kho kế toán</strong> cần cho báo cáo KB14 và KB03 gộp theo mã kho Misa; để trống thì cột mã trống.</p>
 
 <h2>Giao một người làm thủ kho: hai bước</h2>

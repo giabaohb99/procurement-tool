@@ -29,7 +29,7 @@ Từ ngữ của sổ kho xem [giải thích từ ngữ](../tai-lieu-ky-thuat/00
 - Nhập liệu và hoàn tác lô không commit giữa chừng; chỉ khóa và đọc lại.
 - Đơn vị ĐMH khác đơn vị tồn: hộp ghi lần nhận hỏi hệ số.
 - Móc ghi ĐMH đọc lại lần giao có khóa. Lỗi khóa thành thử lại.
-- Linh hoạt hơn: sửa trên form cũ thì cộng phần mình sửa rồi cảnh báo; mã chưa có đơn vị tồn thì máy điền; phần trước khi bật sổ có
+- Linh hoạt hơn: sửa trên form cũ thì cộng phần mình sửa rồi cảnh báo; mã chưa có đơn vị tồn thì máy điền (luật này đổi ở bản 0.9); phần trước khi bật sổ có
   nhãn riêng, không báo lệch.
 
 **Bản 0.5** theo lượt rà thứ ba:
