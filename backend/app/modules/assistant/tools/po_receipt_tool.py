@@ -932,7 +932,7 @@ def _stock_pending_notes(db, user, po, known: set[int]) -> list[str]:
     out: list[str] = []
     errors = list(dict.fromkeys(r.error.strip().rstrip(".") for r in rows if r.id not in known))
     for err in errors:
-        #  Câu lỗi của máy chủ đã kèm việc phải làm theo từng ca (chọn đơn vị, hay đưa số về rồi thủ kho ghi kèm quy cách): trả
+        #  Câu lỗi của máy chủ đã kèm việc phải làm theo từng ca (chọn đơn vị, hay bấm Chọn quy cách trên dòng chờ): trả
         #  nguyên câu; chỉ thêm lời nhắc theo quyền người hỏi, và đuôi dặn chung khi câu lỗi chưa có (lỗi hệ thống...).
         hint = _unit_screen_hint(db, user.id).strip() if UNIT_SCREEN in err else ""
         tail = "" if "cộng hai lần" in err else f" {STOCK_NOT_RECORDED}."
