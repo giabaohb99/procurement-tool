@@ -315,6 +315,27 @@ def is_physical_site(warehouse: Warehouse | None) -> bool:
             == int(WarehouseLevel.SITE) and int(warehouse.warehouse_type or 0) != int(WarehouseType.TRANSIT))
 
 
+def is_total_warehouse(warehouse: Warehouse | None) -> bool:
+    """Kho tổng (cấp 0): chỉ cộng số, không giữ tồn."""
+    return warehouse is not None and warehouse.level is not None and int(warehouse.level) == int(WarehouseLevel.TOTAL)
+
+
+def po_stock_bin(db: Session, warehouse: Warehouse | None) -> Warehouse | None:
+    """Kho sổ của một mã kho ghi trên ĐMH (Q-I2, A1 chốt 25/12). Màn ĐMH cố ý cho chọn kho vật lý: máy dẫn về ngăn Dùng được
+    đang dùng của kho đó, đúng ngăn `route_receipt_line` chọn cho hàng tình trạng thường (như đường thủ kho thêm lần giao).
+    Kho vật lý chưa có ngăn Dùng được thì trả chính kho vật lý để bước sau báo cách gỡ. Kho khác đi qua `resolve_active_sub`."""
+    warehouse = resolve_active_sub(db, warehouse)
+    if is_physical_site(warehouse) and warehouse.is_active:
+        return usable_sub_of(db, warehouse.id) or warehouse
+    return warehouse
+
+
+def site_has_ledger(db: Session, site_id: int) -> bool:
+    """Kho vật lý có ít nhất một ngăn đang dùng đã bật sổ kho (kho cả kho chưa bật sổ thì số nhận không vào sổ, như kho cũ)."""
+    return db.query(Warehouse.id).filter(Warehouse.parent_id == site_id, Warehouse.is_active.is_(True),
+                                         Warehouse.uses_stock_ledger.is_(True)).first() is not None
+
+
 def _site_phrase(site: Warehouse | None, site_id: int) -> str:
     name = (site.name if site is not None else "") or str(site_id)
     return name if name.casefold().startswith("kho") else f"Kho {name}"

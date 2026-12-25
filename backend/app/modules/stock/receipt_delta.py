@@ -74,16 +74,30 @@ def _parse_date(text: str) -> date:
         return vn_today()
 
 
-def _ledger_warehouse_codes(db: Session, codes: set[str]) -> set[str]:
-    """Các mã kho (viết thường) đang bật sổ kho sản xuất, không phải kho tổng."""
+def _stock_targets(db: Session, codes: set[str]) -> dict[str, str]:
+    """Mã kho ghi trên ĐMH (viết thường) -> mã kho ghi vào dòng chờ; mã vắng mặt là không bắt phần chênh.
+
+    Ngăn đã bật sổ: chính nó. Kho vật lý (màn ĐMH cố ý cho chọn, Q-I2 A1 chốt 25/12): ngăn Dùng được đang dùng của nó
+    (`warehouse_tree.po_stock_bin`); chưa có ngăn đó hoặc ngăn chưa bật sổ mà kho vật lý có ngăn khác bật sổ thì VẪN ghi dòng chờ
+    theo mã kho vật lý để bước đồng bộ báo cách gỡ, không im lặng. Kho tổng (lọt qua chép lịch sử mua, YCMH, Excel, MCP): ghi
+    dòng chờ để báo. Kho chưa bật sổ, kho nhóm kiểu cũ: không bắt (số nhận không vào sổ kho sản xuất)."""
     from app.modules.catalog.model import Warehouse
+
+    from .warehouse_tree import is_physical_site, is_total_warehouse, po_stock_bin, site_has_ledger
 
     codes = {c for c in codes if c}
     if not codes:
-        return set()
-    rows = db.query(Warehouse.code).filter(Warehouse.code.in_(codes), Warehouse.uses_stock_ledger.is_(True),
-                                           Warehouse.is_group.is_(False)).all()
-    return {(code or "").casefold() for (code,) in rows}
+        return {}
+    out: dict[str, str] = {}
+    for warehouse in db.query(Warehouse).filter(Warehouse.code.in_(codes)).all():
+        key = (warehouse.code or "").casefold()
+        target = po_stock_bin(db, warehouse)
+        if target is not None and target.uses_stock_ledger and not target.is_group:
+            out[key] = target.code
+        elif is_total_warehouse(warehouse) or (is_physical_site(warehouse) and warehouse.is_active
+                                               and site_has_ledger(db, warehouse.id)):
+            out[key] = warehouse.code      # vẫn ghi dòng chờ: bước đồng bộ báo cách gỡ
+    return out
 
 
 def _ids_with_auto_docs(db: Session, delivery_ids: set[int]) -> set[int]:
@@ -140,7 +154,7 @@ def _capture(db: Session, po, before: dict[int, DeliveryState], actor_id: int, c
     db.flush()
     after = {} if removed else _read(db, po.id, lock=False)
     stocked = _ids_with_auto_docs(db, set(before)) if only_stocked else set()
-    ledger_codes = _ledger_warehouse_codes(db, {s.warehouse_code for s in (*before.values(), *after.values())})
+    targets = _stock_targets(db, {s.warehouse_code for s in (*before.values(), *after.values())})
     non_stock = find_non_stock_codes(db, {s.product_code for s in (*before.values(), *after.values())})
     #  Mã không vào sổ kho thì không bắt phần chênh, trừ phần GIẢM của lần giao đã có phiếu tự sinh (mã đổi cờ sau khi đã nhập):
     #  phần đó vẫn phải trừ được khỏi sổ. Phần tăng thì luôn bỏ, vì phiếu nhập của nó sẽ bị luật 4 chặn.
@@ -155,9 +169,9 @@ def _capture(db: Session, po, before: dict[int, DeliveryState], actor_id: int, c
             continue
         state = new or old
         #  Phần GIẢM ghi vào kho cũ (hàng đang nằm ở đó); phần tăng ghi vào kho mới. Đổi kho mà không đổi số thì không sinh gì.
-        warehouse_code = old.warehouse_code if (delta < 0 and old is not None) else state.warehouse_code
-        if warehouse_code.casefold() not in ledger_codes:
-            continue           # kho chưa bật sổ hoặc kho tổng: số nhận không vào sổ kho sản xuất
+        warehouse_code = targets.get((old.warehouse_code if (delta < 0 and old is not None) else state.warehouse_code).casefold())
+        if warehouse_code is None:
+            continue           # kho chưa bật sổ hoặc kho nhóm kiểu cũ: số nhận không vào sổ kho sản xuất
         if state.product_code.casefold() in non_stock and (delta > 0 or delivery_id not in non_stock_with_docs):
             continue           # phí, dịch vụ, hàng không quản tồn: không vào sổ kho
         receipt_date = _parse_date(state.received_date) if state.received_date else today

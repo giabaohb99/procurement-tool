@@ -14,7 +14,7 @@ def env(db):
 
 @pytest.mark.parametrize("case, start, tail", [
     ("missing", "Không tìm thấy kho KHONGCO của lần giao: Thu mua sửa kho của lần giao trên đơn", "bấm Bỏ qua ở dòng chờ này"),
-    ("group", "Kho ", "là kho tổng, không ghi sổ thẳng vào được: Thu mua chọn một kho con"),
+    ("group", "Kho ", "là kho nhóm, không ghi sổ thẳng vào được: Thu mua chọn một kho vật lý hoặc một ngăn"),
     ("off", "Kho ", "đã tắt sổ kho: người quản lý kho bật lại sổ ở màn Kho rồi bấm Thử ghi lại sổ kho"),
 ])
 def test_kho_cua_lan_giao_khong_ghi_so_duoc_tach_ba_ca(env, case, start, tail):

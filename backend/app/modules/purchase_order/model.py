@@ -246,7 +246,7 @@ class POItem(Base, AuditMixin):
     qty_order: Mapped[float] = mapped_column(Numeric(18, 3), default=0)
     price: Mapped[float] = mapped_column(Numeric(18, 4), default=0)        # ĐƠN GIÁ giữ 4 số lẻ (giá quy đổi hay lẻ tới phần nghìn đồng)
     vat: Mapped[float] = mapped_column(Numeric(5, 2), default=0)            # % VAT của dòng
-    amount: Mapped[float] = mapped_column(Numeric(18, 2), default=0)        # qty_order*price*(1+vat%) — NGUYÊN TỆ
+    amount: Mapped[float] = mapped_column(Numeric(18, 2), default=0)        # SL ĐÃ NHẬN*price*(1+vat%) — NGUYÊN TỆ (_fill_item_totals)
     # --- bao-CR-319: dòng hàng ngoại tệ ---------------------------------------------------
     # `price` và `amount` ghi theo ĐỒNG TIỀN CỦA DÒNG. Mọi nơi tiền rời khỏi phân hệ này
     # (công nợ, tồn kho, báo cáo, trang chủ) phải dùng `base_amount` / giá đã nhân tỷ giá —

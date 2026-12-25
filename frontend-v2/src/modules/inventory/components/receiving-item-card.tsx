@@ -85,7 +85,7 @@ function ReconcileCell({ delivery }: { delivery: ReceivingDelivery }) {
         <span>Sổ kho {formatQuantity(delivery.stock_qty)}</span>
         {delivery.pending_qty !== 0 && <span className="text-warning">Chờ ghi {formatQuantity(delivery.pending_qty)}</span>}
         {delivery.is_mismatch && (
-          <Badge variant="destructive" title="ĐMH đã nhận khác sổ kho cộng phần chờ, trước bật sổ và đã bỏ qua">
+          <Badge variant="destructive" title={delivery.mismatch_hint || 'ĐMH đã nhận khác sổ kho cộng phần chờ, trước bật sổ và đã bỏ qua'}>
             Lệch
           </Badge>
         )}

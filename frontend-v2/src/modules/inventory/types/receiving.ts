@@ -182,6 +182,8 @@ export interface ReceivingDelivery {
   skipped_qty: number
   pending: ReceivingPendingDelta[]
   is_mismatch: boolean
+  /** Chữ rê chuột nhãn Lệch: lệch bao nhiêu, vì sao, làm gì (máy chủ cũ chưa trả). */
+  mismatch_hint?: string
   can_write: boolean
   write_reasons: string[]
   can_delete: boolean

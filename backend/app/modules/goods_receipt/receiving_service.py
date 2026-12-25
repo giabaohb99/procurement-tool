@@ -1279,18 +1279,66 @@ def _delivery_for_write(db: Session, user, delivery_id: int) -> tuple[PoView, PO
     return view, d, item
 
 
+def _received_minus_counted(d: PODelivery, info: dict) -> Decimal:
+    """Đã nhận trên ĐMH − (Sổ kho + Chờ ghi + Trước bật sổ + Đã bỏ qua) của một lần giao, theo đơn vị ĐMH."""
+    counted = sum((_dec(info.get(k, 0)) for k in ("stock_qty", "pending_qty", "before_ledger_qty", "skipped_qty")), ZERO)
+    return (_dec(info.get("po_received_qty", d.received_qty)) - counted).quantize(Decimal("0.001"))
+
+
+def mismatch_hint(db: Session, d: PODelivery, item: POItem, info: dict, gap: Decimal, reasons: list[str]) -> str:
+    """Chữ rê chuột của nhãn *Lệch* (L8-11, A1 chốt 25/12): lệch bao nhiêu, vì sao, làm gì. Rỗng khi lần giao không lệch.
+    `gap` là phần nút *Ghi vào sổ kho* ghi được (0 khi không ghi được), `reasons` là lý do lần giao không ghi được."""
+    from app.modules.catalog.warehouse_rules import warehouse_label
+    from app.modules.stock.receipt_delta import find_non_stock_codes
+    from app.modules.stock.warehouse_tree import is_physical_site, is_total_warehouse, po_stock_bin
+
+    if not info.get("is_mismatch"):
+        return ""
+    diff = _received_minus_counted(d, info)
+    amount = f"{_fmt(abs(diff))} {item.unit or ''}".strip()
+    if diff < 0:
+        return (f"Sổ kho nhiều hơn số đã nhận trên đơn {amount}: xem các lần nhận của lần giao này, lần nhận thừa thì hủy; số "
+                "trên đơn thiếu thì Thu mua sửa số nhận trên đơn")
+    head = f"Đơn đã nhận nhiều hơn sổ kho {amount}, phần này chưa vào sổ kho"
+    if gap > 0:
+        return f"{head}: bấm Ghi vào sổ kho để ghi bù"
+    code = (d.warehouse_code or "").strip() or (item.warehouse_code or "").strip()
+    found = db.query(Warehouse).filter(Warehouse.code == code).first() if code else None
+    target = po_stock_bin(db, found)
+    if found is None:
+        why = f"vì không tìm thấy kho {code or '(trống)'} của lần giao: Thu mua sửa kho của lần giao trên đơn"
+    elif is_total_warehouse(found):
+        why = ("vì lần giao ghi Kho tổng, nơi chỉ cộng số, không giữ hàng: Thu mua đổi kho của lần giao trên đơn sang một kho "
+               "vật lý hoặc một ngăn")
+    elif is_physical_site(target):
+        why = (f"vì {warehouse_label(db, target)} chưa có ngăn Dùng được: người quản lý kho thêm ngăn ở màn Danh mục kho rồi "
+               "bấm Ghi vào sổ kho")
+    elif target is not None and target.is_group:
+        why = "vì lần giao ghi kho nhóm: Thu mua đổi kho của lần giao trên đơn sang một kho vật lý hoặc một ngăn"
+    elif target is not None and not target.uses_stock_ledger:
+        why = f"vì kho {warehouse_label(db, target)} chưa bật sổ kho"
+    elif find_non_stock_codes(db, {item.product_code or ""}):
+        why = f"vì mã {item.product_code} không quản tồn"
+    elif reasons:
+        why = f"; chưa ghi bù được: {reasons[0]}"
+        return f"{head}{why}"
+    else:
+        return head
+    return f"{head} {why}"
+
+
 def stock_gap(db: Session, d: PODelivery, item: POItem, info: dict) -> tuple[Decimal, Warehouse | None]:
     """Phần ĐMH đã nhận mà sổ kho chưa có của một lần giao: Đã nhận − (Sổ kho + Chờ ghi + Trước bật sổ + Đã bỏ qua), theo đơn vị
     ĐMH; chỉ tính khi kho hiệu lực đã bật sổ và mã có quản tồn. `info` là `view.summary[d.id]`. Trả (phần lệch, kho con nhận)."""
     from app.modules.stock.receipt_delta import find_non_stock_codes
-    from app.modules.stock.warehouse_tree import resolve_active_sub
+    from app.modules.stock.warehouse_tree import po_stock_bin
 
-    counted = sum((_dec(info.get(k, 0)) for k in ("stock_qty", "pending_qty", "before_ledger_qty", "skipped_qty")), ZERO)
-    gap = (_dec(info.get("po_received_qty", d.received_qty)) - counted).quantize(Decimal("0.001"))
+    gap = _received_minus_counted(d, info)
     if gap <= 0:
         return ZERO, None
     code = (d.warehouse_code or "").strip() or (item.warehouse_code or "").strip()
-    warehouse = resolve_active_sub(db, db.query(Warehouse).filter(Warehouse.code == code).first()) if code else None
+    #  Kho vật lý ghi trên ĐMH: ngăn Dùng được của nó (Q-I2), cùng luật bắt phần chênh, để nút gỡ được phần nhận trước khi sửa.
+    warehouse = po_stock_bin(db, db.query(Warehouse).filter(Warehouse.code == code).first()) if code else None
     if warehouse is None or not warehouse.uses_stock_ledger or warehouse.is_group:
         return ZERO, None
     if find_non_stock_codes(db, {item.product_code or ""}):

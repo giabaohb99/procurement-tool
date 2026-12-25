@@ -66,7 +66,10 @@ def copy_po(db: Session, pid: int, user_id: int) -> PurchaseOrder:
     for it in items_of(db, src.id):
         data = {k: getattr(it, k) for k in _ITEM_COPY_FIELDS}
         fill_blank_invoice_name(db, data, inv_cache)   # duoc-CR-663
-        data["amount"] = round((float(data.get("qty_order") or 0)) * (float(data.get("price") or 0)) * (1 + (float(data.get("vat") or 0)) / 100), 2)
+        #  Thành tiền dòng tính theo SỐ ĐÃ NHẬN (`delivery_service._fill_item_totals`); bản sao chưa nhận gì nên 0. Trước đây ghi
+        #  theo số đặt, màn đơn mua in *Đã nhận: <cả tiền đơn>* cho tới lần lưu đầu (L8-9, A1 chốt 25/12).
+        data["amount"] = 0
+        data["base_amount"] = 0
         db.add(POItem(po_id=po.id, created_by=user_id, updated_by=user_id, **data))
     db.commit()
     db.refresh(po)

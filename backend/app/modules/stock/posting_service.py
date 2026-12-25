@@ -494,7 +494,12 @@ def split_extra_cost(db: Session, doc: StockDoc, groups: list[list[StockDocLine]
     return out
 
 
-def _describe(key: BalanceKey, names: dict) -> str:
+def _company_phrase(name: str) -> str:
+    """*công ty X*; tên đã bắt đầu bằng chữ Công ty thì giữ nguyên (L8-12: tránh *công ty CÔNG TY TNHH ...*)."""
+    return name if name.casefold().startswith("công ty") else f"công ty {name}"
+
+
+def _describe(key: BalanceKey, names: dict, *, with_company: bool = True) -> str:
     brand = names["brands"].get(key.brand_id, "") if key.brand_id else "chưa có"   # A1 chốt 14/12: bỏ chữ *dùng chung*
     warehouse = str(names["warehouses"].get(key.warehouse_id, key.warehouse_id))
     #  Tên kho thường đã có chữ *Kho* ở đầu ("Kho VTBB của nhà máy..."): không thêm lần nữa.
@@ -515,8 +520,8 @@ def _describe(key: BalanceKey, names: dict) -> str:
         label = STOCK_OWNER_LABELS.get(StockOwner(int(key.owner_type)), "") or "không phải của mình"
         text += f", hàng {label.lower()}"
     #  Tồn tính riêng từng công ty (A1 chốt 19/12): câu báo nêu công ty để người dùng không hiểu nhầm *kho có hàng mà báo 0*.
-    company = names.get("companies", {}).get(key.company_id)
-    return f"{text}, công ty {company}" if company else text
+    company = names.get("companies", {}).get(key.company_id) if with_company else None
+    return f"{text}, {_company_phrase(company)}" if company else text
 
 
 def _other_company_stock(db: Session, key: BalanceKey) -> list[tuple[int, str, Decimal]]:
@@ -560,13 +565,22 @@ def _other_stock_hint(db: Session, actor_id: int):
 
 def _shortage_text(key: BalanceKey, names: dict, have: Decimal, need: Decimal,
                    others: list[tuple[str, Decimal | None]]) -> str:
-    """Câu *Không đủ tồn* đủ số. Công ty khác có hàng ở cùng kho thì nối gợi ý: *...: tồn 0, cần 322; Dego Holding đang có 240
-    ở kho này (tồn tính riêng từng công ty)*; người bấm không xem được tồn công ty đó thì *Dego Holding đang có hàng*."""
-    text = f"Không đủ tồn: {_describe(key, names)}: tồn {_fmt(have)}, cần {_fmt(need)}"
+    """Câu *Không đủ tồn* đủ số (L8-12, A1 chốt 25/12): *...: tồn của Công ty IDA là 7, cần 1.012; kho còn 5 của công ty khác
+    (Công ty ABA), tồn tính riêng từng công ty; giảm số lượng dòng này hoặc nhập thêm hàng cho Công ty IDA trước*. Người bấm không
+    xem được tồn công ty kia thì chỉ ghi *kho còn hàng của công ty khác (tên)*, không lộ số."""
+    company = names.get("companies", {}).get(key.company_id)
+    whose = f"tồn của {_company_phrase(company)} là" if company else "tồn"
+    text = f"Không đủ tồn: {_describe(key, names, with_company=False)}: {whose} {_fmt(have)}, cần {_fmt(need)}"
     if others:
-        text += "; " + "; ".join(f"{name} đang có {_fmt(qty) if qty is not None else 'hàng'}" for name, qty in others)
-        text += " ở kho này (tồn tính riêng từng công ty)"
-    return text
+        if all(qty is not None for _, qty in others):
+            total = sum((qty for _, qty in others), ZERO)
+            detail = others[0][0] if len(others) == 1 else ", ".join(f"{name} {_fmt(qty)}" for name, qty in others)
+            text += f"; kho còn {_fmt(total)} của công ty khác ({detail})"
+        else:
+            text += f"; kho còn hàng của công ty khác ({', '.join(name for name, _ in others)})"
+        text += ", tồn tính riêng từng công ty"
+    target = _company_phrase(company) if company else "đúng công ty của phiếu"
+    return f"{text}; giảm số lượng dòng này hoặc nhập thêm hàng cho {target} trước"
 
 
 def _fmt(value: Decimal) -> str:

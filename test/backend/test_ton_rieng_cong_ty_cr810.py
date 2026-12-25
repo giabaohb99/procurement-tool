@@ -39,17 +39,20 @@ def test_khong_du_ton_neu_cong_ty_va_goi_y_so_khi_nguoi_bam_xem_duoc_cong_ty_kia
     boss = make_user(env, "quan_ly_kho")
     grant(env, boss, "stock", "all", ("read",))
     shortage = _shortage(env, boss.id)
-    assert "công ty Công ty IDA: tồn 0, cần 322" in shortage.message, shortage.message
-    assert shortage.message.endswith("; Công ty ABA đang có 240 ở kho này (tồn tính riêng từng công ty)")
+    #  L8-12 (A1 chốt 25/12): không lặp chữ *công ty*, nói tồn của công ty nào, phần của công ty khác và việc phải làm.
+    assert ": tồn của Công ty IDA là 0, cần 322; kho còn 240 của công ty khác (Công ty ABA), tồn tính riêng từng công ty; " \
+           "giảm số lượng dòng này hoặc nhập thêm hàng cho Công ty IDA trước" in shortage.message, shortage.message
+    assert "công ty Công ty" not in shortage.message
     #  Câu không số (người không xem được tồn kho này) không có gợi ý, không lộ số.
-    assert "240" not in shortage.masked_message and "công ty Công ty IDA" in shortage.masked_message
+    assert "240" not in shortage.masked_message and ", Công ty IDA" in shortage.masked_message
+    assert "công ty Công ty" not in shortage.masked_message
 
 
 def test_nguoi_bam_khong_xem_duoc_ton_cong_ty_kia_chi_thay_ten(env):
     _receive(env, env.company_b, "240")
     clerk = make_user(env, "nguoi_lap_khong_xem_ton")       # không có stock.read nào
     shortage = _shortage(env, clerk.id)
-    assert shortage.message.endswith("; Công ty ABA đang có hàng ở kho này (tồn tính riêng từng công ty)"), shortage.message
+    assert "; kho còn hàng của công ty khác (Công ty ABA), tồn tính riêng từng công ty;" in shortage.message, shortage.message
     assert "240" not in shortage.message
 
 
@@ -60,7 +63,8 @@ def test_khong_du_ton_khong_goi_y_khi_khong_cong_ty_nao_khac_co_hang(env):
     issue = make_doc(env, 2, "XUAT_KHAC", [{"qty": "8"}])
     result = posting_service.post_stock_doc(env.db, issue.id, 102, acknowledged=True)
     (shortage,) = [i for i in result.errors if i.message.startswith("Không đủ tồn")]
-    assert shortage.message.endswith("công ty Công ty IDA: tồn 5, cần 8"), shortage.message
+    assert shortage.message.endswith(": tồn của Công ty IDA là 5, cần 8; giảm số lượng dòng này hoặc nhập thêm hàng cho Công ty "
+                                     "IDA trước"), shortage.message
 
 
 def test_chi_tiet_ma_tach_o_kho_con_theo_cong_ty(env, client_as):  # noqa: F811
@@ -94,7 +98,7 @@ def test_nguoi_bam_chi_xem_ton_cong_ty_minh_khong_thay_so_cong_ty_kia(env):
     grant(env, keeper, "stock", "company", ("read",))      # xem tồn công ty IDA, không xem được ABA
     perm_cache_clear(keeper.id)
     shortage = _shortage(env, keeper.id)
-    assert shortage.message.endswith("; Công ty ABA đang có hàng ở kho này (tồn tính riêng từng công ty)"), shortage.message
+    assert "; kho còn hàng của công ty khác (Công ty ABA), tồn tính riêng từng công ty;" in shortage.message, shortage.message
 
 
 def _names(warehouse: str, bins: dict) -> dict:

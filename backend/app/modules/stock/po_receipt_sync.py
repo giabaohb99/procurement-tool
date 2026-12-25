@@ -688,6 +688,11 @@ def _gone_delivery(db: Session, row: PoReceiptDelta, warehouse: Warehouse):
     return delivery, item
 
 
+def _kho(label: str) -> str:
+    """Tên kho đầu câu báo: tên đã bắt đầu bằng chữ Kho thì giữ, không thì thêm (tránh *Kho Kho tổng*)."""
+    return label if label.casefold().startswith("kho") else f"Kho {label}"
+
+
 def _load_group_context(db: Session, po_id: int, delivery_id: int, warehouse_code: str, rows: list[PoReceiptDelta], *,
                         allow_gone: bool = False, incoming: bool = False):
     """Đơn, lần giao, dòng hàng, kho, mã, công ty của một nhóm. `allow_gone`: lần giao / dòng hàng đã xóa vẫn dựng được (chỉ dùng
@@ -701,19 +706,27 @@ def _load_group_context(db: Session, po_id: int, delivery_id: int, warehouse_cod
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
     delivery = db.query(PODelivery).filter(PODelivery.id == delivery_id).first()
     item = db.query(POItem).filter(POItem.id == delivery.po_item_id).first() if delivery else None
-    from .warehouse_tree import resolve_active_sub
-
     from app.modules.catalog.warehouse_rules import warehouse_label as _label
 
+    from .warehouse_tree import is_physical_site, is_total_warehouse, po_stock_bin
+
     found = db.query(Warehouse).filter(Warehouse.code == warehouse_code).first() if warehouse_code else None
-    warehouse = resolve_active_sub(db, found)
+    #  Kho vật lý ghi trên ĐMH dẫn về ngăn Dùng được (Q-I2, A1 chốt 25/12), cùng luật lúc bắt phần chênh: dòng chờ ghi theo mã
+    #  kho vật lý vì lúc đó chưa có ngăn, thêm ngăn rồi bấm Thử ghi lại thì vào được.
+    warehouse = po_stock_bin(db, found)
     #  "Kho đã tắt sổ" cũ gộp ba ca; tách để câu đúng ca và nói ai làm gì (nhóm B mục 7, A1 chốt 25/12).
     if warehouse is None:
         raise SyncError(f"Không tìm thấy kho {warehouse_code or '(trống)'} của lần giao: Thu mua sửa kho của lần giao trên đơn, "
                         f"hoặc {SKIP_TAIL}")
+    if is_physical_site(warehouse):
+        raise SyncError(f"{_kho(_label(db, warehouse))} là kho vật lý chưa có ngăn Dùng được đang dùng, máy không biết xếp hàng vào "
+                        "ngăn nào: người quản lý kho thêm ngăn Dùng được ở màn Danh mục kho, rồi bấm Thử ghi lại sổ kho")
+    if is_total_warehouse(warehouse):
+        raise SyncError(f"{_kho(_label(db, warehouse))} là Kho tổng (chỉ cộng số, không giữ hàng): Thu mua đổi kho của lần giao trên "
+                        "đơn sang một kho vật lý hoặc một ngăn, rồi bấm Thử ghi lại sổ kho")
     if warehouse.is_group:
-        raise SyncError(f"Kho {_label(db, warehouse)} là kho tổng, không ghi sổ thẳng vào được: Thu mua chọn một kho con cho lần "
-                        "giao trên đơn, rồi bấm Thử ghi lại sổ kho")
+        raise SyncError(f"Kho {_label(db, warehouse)} là kho nhóm, không ghi sổ thẳng vào được: Thu mua chọn một kho vật lý hoặc "
+                        "một ngăn cho lần giao trên đơn, rồi bấm Thử ghi lại sổ kho")
     if not warehouse.uses_stock_ledger:
         raise SyncError(f"Kho {_label(db, warehouse)} đã tắt sổ kho: người quản lý kho bật lại sổ ở màn Kho rồi bấm Thử ghi lại sổ "
                         f"kho, hoặc {SKIP_TAIL}")

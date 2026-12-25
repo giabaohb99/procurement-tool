@@ -17,7 +17,7 @@ from app.modules.product.model import Product, ProductBrand
 from app.modules.purchase_order.base_service import PROG_CANCELLED, PROG_NOT_ORDERED, open_delivery_qtys
 from app.modules.stock.receipt_brand import NO_BRAND_RECEIPT_LABEL
 
-from .receiving_service import PoView, allowed_warehouses, stock_gap, unit_plan, warehouse_row
+from .receiving_service import PoView, allowed_warehouses, mismatch_hint, stock_gap, unit_plan, warehouse_row
 
 _RECEIPT_SOURCE_LABELS = {int(PoSyncMode.STOCK_SCREEN): "Kho", int(PoSyncMode.RECEIVING): "Kho",
                           int(PoSyncMode.FROM_PO): "Từ ĐMH"}
@@ -108,11 +108,12 @@ def _receipt(row: dict, mine: set[int], scope_write: bool, po_writable: bool, la
             "serial_nos": [s for part in row.get("lots", []) if not part.get("lot_id") for s in part.get("serial_nos", [])]}
 
 
-def _delivery(view: PoView, d, item, plan_of, gap_of, labels: dict[int, str], code_ids: dict[str, int]) -> dict:
+def _delivery(view: PoView, d, item, plan_of, gap_of, hint_of, labels: dict[int, str], code_ids: dict[str, int]) -> dict:
     info = view.summary.get(d.id, {})
     receipts = info.get("receipts", [])
     posted = [r for r in receipts if r["status"] == int(StockDocStatus.POSTED) and r["reason_code"] == "NHAP_MUA"]
     reasons = view.delivery_reasons(d, item) if view.can_write_any else ["Bạn chỉ có quyền xem"]
+    gap = gap_of(d, item, info) if not reasons else Decimal(0)
     source = int(d.created_source or 1)
     po_unit = item.unit or ""          # số nhận LUÔN theo đơn vị dòng; `ship_unit` chỉ để đối chiếu với SL gửi
     effective = (d.warehouse_code or "").strip() or (item.warehouse_code or "").strip()
@@ -136,7 +137,9 @@ def _delivery(view: PoView, d, item, plan_of, gap_of, labels: dict[int, str], co
             "is_mismatch": bool(info.get("is_mismatch")), "can_write": not reasons, "write_reasons": reasons,
             "can_delete": (source == 2 and _num(d.received_qty) == 0 and not receipts and not reasons),
             #  Nút *Ghi vào sổ kho* (A1 19/12): phần ĐMH đã nhận mà sổ kho chưa có; 0 khi kho chưa bật sổ hoặc không ghi được.
-            "stock_gap_qty": float(gap_of(d, item, info)) if not reasons else 0.0}
+            "stock_gap_qty": float(gap),
+            #  Chữ rê chuột nhãn *Lệch* (L8-11): lệch bao nhiêu, vì sao, làm gì.
+            "mismatch_hint": hint_of(d, item, info, gap, reasons)}
 
 
 def serialize_detail(db: Session, access, view: PoView) -> dict:
@@ -156,6 +159,9 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
 
     def gap_of(d, item, info) -> Decimal:
         return stock_gap(db, d, item, info)[0] if info.get("is_mismatch") else Decimal(0)
+
+    def hint_of(d, item, info, gap, reasons) -> str:
+        return mismatch_hint(db, d, item, info, gap, reasons)
 
     eff_codes = {(d.warehouse_code or "").strip() or (it.warehouse_code or "").strip()
                  for it in view.items for d in view.deliveries.get(it.id, [])} - {""}
@@ -182,7 +188,7 @@ def serialize_detail(db: Session, access, view: PoView) -> dict:
             "qty_remaining": max(_num(it.qty_order) - received, 0.0), "progress_status": it.progress_status,
             "progress_label": PO_PROGRESS_STATUS.label_of(it.progress_status), "is_not_ordered": it.progress_status == PROG_NOT_ORDERED,
             "can_write": not reasons, "write_reasons": reasons, "unit_plan": plan_of(it, it.unit or ""),
-            "deliveries": [_delivery(view, d, it, plan_of, gap_of, labels, code_ids) for d in dels]})
+            "deliveries": [_delivery(view, d, it, plan_of, gap_of, hint_of, labels, code_ids) for d in dels]})
     companies = _company_names(db, {po.company_id})
     pending = sum(1 for it in items for d in it["deliveries"] for _ in d["pending"])
     drafts = sum(1 for it in items for d in it["deliveries"] for r in d["receipts"]
