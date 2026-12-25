@@ -196,9 +196,10 @@ def main() -> int:
                             suggest_price=not args.no_price)
         for key, value in plan.summary().items():
             print(f"  {key}: {value}")
-        #  Việc C: ba con số chủ dự án cần đọc trước khi ghi thật.
+        #  Việc C: các con số chủ dự án cần đọc trước khi ghi thật; bốn số cộng lại bằng số dòng tồn đọc được (rà Agent 4 mục 8).
         print(f"  BA SỐ: nạp được {sum(len(v) for v in plan.docs.values())} · không nạp vì đơn vị {plan.unit_errors} · "
-              f"cần kiểm kê lại {len(plan.recount)}")
+              f"cần kiểm kê lại {len(plan.recount)} · (thêm: không nạp vì lý do khác {len(plan.errors) - plan.unit_errors}; "
+              f"tổng {len(rows)} dòng)")
         reasons: dict[str, int] = {}
         for _, reason in plan.errors:
             short = reason.split("\"")[0].split(" mã ")[0]
