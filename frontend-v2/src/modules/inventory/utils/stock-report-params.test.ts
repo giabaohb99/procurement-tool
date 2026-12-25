@@ -8,6 +8,7 @@ import {
   formatReportValue,
   getStockReportPath,
   isReportFiltering,
+  readLedgerLotId,
   readReportFilterValues,
 } from './stock-report-params'
 
@@ -206,5 +207,19 @@ describe('getStockReportPath', () => {
   it('sends KB02 to the ledger menu entry and other codes to the report page', () => {
     expect(getStockReportPath('KB02')).toBe('/inventory/ledger')
     expect(getStockReportPath('KB03')).toBe('/inventory/reports/KB03')
+  })
+})
+
+describe('readLedgerLotId', () => {
+  it('reads a positive integer on the ledger only', () => {
+    expect(readLedgerLotId('KB02', new URLSearchParams('lot_id=7'))).toBe(7)
+    expect(readLedgerLotId('KB02', new URLSearchParams('t_lot_id=9'), 't_')).toBe(9)
+    expect(readLedgerLotId('KB05', new URLSearchParams('lot_id=7'))).toBeNull()
+  })
+
+  it('ignores missing, zero, negative and non-numeric values', () => {
+    for (const raw of ['', 'lot_id=', 'lot_id=0', 'lot_id=-3', 'lot_id=abc', 'lot_id=7.5']) {
+      expect(readLedgerLotId('KB02', new URLSearchParams(raw))).toBeNull()
+    }
   })
 })

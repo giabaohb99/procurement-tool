@@ -7,6 +7,24 @@ import type { StockReportCellKind, StockReportFilterSpec, StockReportFilterType 
 /** Mã báo cáo Sổ giao dịch: có mục menu riêng `/inventory/ledger` (M5). */
 export const LEDGER_REPORT_CODE = 'KB02'
 
+/**
+ * Tham số ẩn `lot_id` của KB02: khớp đúng một lô (ô *Số lô* gõ tay khớp một phần, gõ L-05 ra cả L-0512). Máy chủ không khai ô
+ * này trong bộ ô lọc nên thanh lọc không dựng ô; nút *Xem mọi phiếu của lô* đặt nó trên đường dẫn kèm `lot_no` để người đọc thấy
+ * số lô. Người dùng đổi ô Số lô hay bấm *Xóa lọc* thì bỏ luôn tham số này, không để một bộ lọc vô hình còn lại.
+ */
+export const LEDGER_LOT_ID_KEY = 'lot_id'
+/** Ô hiện số lô đi cùng `lot_id`. */
+export const LEDGER_LOT_NO_KEY = 'lot_no'
+
+/** `lot_id` trên đường dẫn của KB02; báo cáo khác, vắng, hay không phải số nguyên dương thì `null` (máy chủ trả 400 với số hỏng). */
+export function readLedgerLotId(code: string, searchParams: URLSearchParams, prefix = ''): number | null {
+  if (code !== LEDGER_REPORT_CODE) return null
+  const raw = (searchParams.get(prefix + LEDGER_LOT_ID_KEY) ?? '').trim()
+  if (!/^\d+$/.test(raw)) return null
+  const num = Number(raw)
+  return num > 0 ? num : null
+}
+
 /** Giá trị bật / tắt của ô kiểu `bool` trên đường dẫn và khi gửi máy chủ. */
 export const BOOL_ON = '1'
 export const BOOL_OFF = '0'
