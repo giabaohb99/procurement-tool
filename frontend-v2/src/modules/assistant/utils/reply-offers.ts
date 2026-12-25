@@ -147,7 +147,8 @@ export function pickUpdateOffer(reply: OfferSource): UpdateOffer | null {
 }
 
 /** Bộ tool xuất file của trợ lý — tool nào cũng trả khối `file` cùng hình dạng. */
-const EXPORT_TOOLS = new Set(['export_report_file', 'export_excel_file'])
+//  `export_stock_report` (Trợ lý xuất Excel báo cáo Kho, máy chủ 8616449ca): khối `file` cùng hình dạng với `export_excel_file`.
+const EXPORT_TOOLS = new Set(['export_report_file', 'export_excel_file', 'export_stock_report'])
 
 /** Lấy file báo cáo trợ lý vừa xuất (Word hoặc Excel) từ lượt trả lời. */
 export function pickFileOffer(reply: OfferSource): FileOffer | null {
