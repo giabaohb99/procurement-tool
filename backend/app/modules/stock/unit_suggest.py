@@ -77,8 +77,8 @@ def viewer_of(db: Session, user) -> Viewer:
 
 
 def _visible_po_ids(db: Session, viewer: Viewer, po_ids: set[int]) -> set[int]:
-    """ĐMH người xem được đọc trong tập `po_ids` (rà chéo 25/12 S1): có `purchase_order.read` mà bị khoanh phạm vi thì số ĐMH
-    ngoài phạm vi chỉ hiện ngày, như người không có quyền."""
+    """ĐMH người xem được đọc trong tập `po_ids` (rà chéo 25/12 S1, A1 chốt): lần mua từ ĐMH ngoài tập này vẫn tính vào gợi ý
+    và số lần mua, nhưng không hiện số đơn, ngày, nhà cung cấp, số lượng; không có `purchase_order.read` thì mọi ĐMH đều ngoài."""
     if not viewer.can_po or not po_ids:
         return set()
     if viewer.user is None:
@@ -223,10 +223,19 @@ def _supplier_warnings(db: Session, product_ids: set[int], by_id: dict[int, Unit
     return out
 
 
+HIDDEN_LAST = "một đơn ngoài phạm vi xem của bạn"
+
+
+def _hidden(purchase: Purchase, visible_po: set[int]) -> bool:
+    return purchase.source == "po" and purchase.po_id not in visible_po
+
+
 def _last_text(purchase: Purchase, visible_po: set[int]) -> str:
     day = purchase.day.strftime("%d/%m/%Y") if purchase.day else ""
     if purchase.source == "po":
-        if purchase.po_id in visible_po and purchase.doc_no:
+        if _hidden(purchase, visible_po):
+            return HIDDEN_LAST
+        if purchase.doc_no:
             return f"{purchase.doc_no} ({day})" if day else purchase.doc_no
         return f"ngày {day}" if day else "không rõ ngày"
     label = _SOURCE_LABELS[purchase.source]
@@ -267,21 +276,27 @@ def build_rows(db: Session, viewer: Viewer, products: list, *, with_purchases: b
             reason = f"{g['count']} lần mua {ghi} {g['name']}; gần nhất {_last_text(g['last'], visible_po)}"
         else:
             reason = " · ".join(f"{g['name']} ({g['count']} lần, gần nhất {_last_text(g['last'], visible_po)})" for g in groups)
+        hidden = sum(1 for p in bought if _hidden(p, visible_po))
+        if hidden:
+            reason += f" (trong đó {hidden} lần ngoài phạm vi xem của bạn)"
         top = groups[0]["unit"] if groups else None
         row = {
             "product_id": product.id, "code": product.code, "name": product.name or "",
             "item_group": (product.item_group or "").strip() or None, "is_active": bool(product.is_active),
             "unit_text": (product.unit or "").strip() or None, "kind": kind,
             "options": [{"unit_id": g["unit"].id if g["unit"] else None, "name": g["name"], "count": g["count"],
-                         "last_date": g["last"].day.isoformat() if g["last"].day else None} for g in groups],
+                         "last_date": g["last"].day.isoformat() if g["last"].day and not _hidden(g["last"], visible_po)
+                         else None} for g in groups],
             "suggested_unit_id": top.id if kind == "one" and top is not None and not warnings else None,
             "reason": reason, "warnings": warnings,
         }
         if with_purchases:
-            recent = sorted(bought, key=lambda p: p.day or date.min, reverse=True)[:PURCHASES_SHOWN]
+            shown = [p for p in bought if not _hidden(p, visible_po)]
+            recent = sorted(shown, key=lambda p: p.day or date.min, reverse=True)[:PURCHASES_SHOWN]
+            row["hidden_purchases"] = len(bought) - len(shown)
             names = _supplier_names(db, {p.supplier_code for p in recent}) if viewer.can_supplier else {}
             row["purchases"] = [{
-                "source": p.source, "doc_no": p.doc_no if p.po_id in visible_po else None,
+                "source": p.source, "doc_no": p.doc_no,
                 "date": p.day.isoformat() if p.day else None, "unit": p.unit, "qty": float(p.qty),
                 "supplier_name": (p.supplier_name or names.get(p.supplier_code) or p.supplier_code or None)
                 if viewer.can_supplier else None,

@@ -9,6 +9,11 @@ import { useUnitSuggestion } from '../hooks/use-unit-suggestions'
 import type { UnitSuggestionRow } from '../types/unit-suggestion'
 import { PURCHASE_SOURCE_LABEL, suggestionText } from '../utils/unit-suggestion-display'
 
+/** Câu đếm lần mua từ ĐMH ngoài phạm vi xem; `other` = bảng trên đã có dòng. */
+function hiddenText(count: number, other: boolean): string {
+  return `${count.toLocaleString('vi-VN')} lần mua ${other ? 'khác ' : ''}ngoài phạm vi xem của bạn.`
+}
+
 interface UnitSuggestionDialogProps {
   onClose: () => void
   /** Dòng đã bấm: hiện ngay phần đầu hộp trong lúc chờ các lần mua. */
@@ -79,7 +84,9 @@ export function UnitSuggestionDialog({ onClose, row, pickCell }: UnitSuggestionD
             {extractErrorMessage(error)}
           </p>
         ) : !data?.purchases.length ? (
-          <p className="text-sm text-muted-foreground">Chưa mua lần nào trên hệ thống.</p>
+          <p className="text-sm text-muted-foreground">
+            {data?.hidden_purchases ? hiddenText(data.hidden_purchases, false) : 'Chưa mua lần nào trên hệ thống.'}
+          </p>
         ) : (
           <div className="max-h-[50vh] overflow-auto rounded-md border">
             <Table aria-label={`Các lần mua ${head.code}`}>
@@ -110,6 +117,9 @@ export function UnitSuggestionDialog({ onClose, row, pickCell }: UnitSuggestionD
             </Table>
           </div>
         )}
+        {data?.purchases.length && data.hidden_purchases ? (
+          <p className="text-sm text-muted-foreground">{hiddenText(data.hidden_purchases, true)}</p>
+        ) : null}
       </DialogContent>
     </Dialog>
   )
