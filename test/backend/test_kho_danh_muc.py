@@ -170,6 +170,37 @@ def test_nt05_ngung_dung_kho_con_hang_hoac_con_phieu_nhap_bi_chan(db, world, cli
     assert res.json()["data"]["is_active"] is False
 
 
+def test_nt05b_dong_csv_ngung_cung_luat_con_hang_con_phieu_nhap(db, world, client_as):
+    """A1 chốt 25/12: dòng CSV *Hành động = ngừng* trước đây tắt kho thẳng. Nay qua đúng hai luật của nút sửa: kho còn hàng, còn
+    phiếu nháp thì báo lỗi dòng, kho vẫn đang dùng; kho hết hàng thì tắt như cũ. Dòng khác trong tệp vẫn chạy."""
+    from app.modules.catalog.model import Warehouse
+    from app.modules.product.model import Product
+    from app.modules.stock.model import StockBalance
+
+    actor = world.actor(ACTOR)
+    actor.grant("warehouse", "all", actions=("read", "create", "write", "delete", "import"))
+    client = client_as(actor)
+    company = _company(db)
+    con_hang = _warehouse(db, "CSVHANG", uses_stock_ledger=True)
+    con_nhap = _warehouse(db, "CSVNHAP", uses_stock_ledger=True)
+    het_hang = _warehouse(db, "CSVHET", uses_stock_ledger=True)
+    product = Product(code="CPT0002", name="Chai", unit="Cái")
+    db.add(product)
+    db.flush()
+    db.add(StockBalance(company_id=company.id, warehouse_id=con_hang.id, product_id=product.id, product_code=product.code,
+                        qty=Decimal("5"), value=Decimal("10000")))
+    _stock_doc(db, con_nhap.id, status=1, code="PN2612-00009")
+    db.commit()
+    csv_bytes = "Mã,Tên kho,Hành động\nCSVHANG,,ngừng\nCSVNHAP,,ngừng\nCSVHET,Hết hàng đổi tên,ngừng\n".encode("utf-8")
+    res = client.post("/api/warehouses/import/csv", files={"file": ("kho.csv", csv_bytes, "text/csv")})
+    assert res.status_code in (200, 400), res.text
+    text = res.text
+    assert "CSVHANG" in text and "còn hàng" in text and "CSVNHAP" in text and "phiếu kho nháp" in text, text
+    db.expire_all()
+    rows = {w.code: w.is_active for w in db.query(Warehouse).filter(Warehouse.code.in_(("CSVHANG", "CSVNHAP", "CSVHET")))}
+    assert rows == {"CSVHANG": True, "CSVNHAP": True, "CSVHET": False}
+
+
 def test_nt06_kho_trung_chuyen_va_kho_tong_khong_chon_duoc_khi_mua_hang(db):
     from app.modules.catalog.warehouse_rules import is_purchasing_warehouse
 
