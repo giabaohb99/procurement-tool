@@ -183,7 +183,7 @@ def test_nt05b_dong_csv_ngung_cung_luat_con_hang_con_phieu_nhap(db, world, clien
     company = _company(db)
     con_hang = _warehouse(db, "CSVHANG", uses_stock_ledger=True)
     con_nhap = _warehouse(db, "CSVNHAP", uses_stock_ledger=True)
-    het_hang = _warehouse(db, "CSVHET", uses_stock_ledger=True)
+    _warehouse(db, "CSVHET", uses_stock_ledger=True)
     product = Product(code="CPT0002", name="Chai", unit="Cái")
     db.add(product)
     db.flush()
