@@ -17,6 +17,7 @@ khác thân tài liệu thì **theo mục này**.
 | Câu | Phần được cập nhật | Nay theo | Việc kế |
 |---|---|---|---|
 | 8.1, 8.2, 8.4 | SX-KHO-17, 18, 20 | Bốn trạng thái xuất theo đơn: *Chưa xuất*, *Xuất tạm*, *Xuất sản xuất*, *Hủy - không xuất*. Dòng ở *Xuất tạm* cho tới khi **đơn hoàn thành** mới sang *Xuất sản xuất*; còn **tồn trừ theo từng lần thực nhận thành phẩm** × định mức | Chưa lập trình (Phase 4). Câu 8.2 ghi chữ *Xuất hoàn thành*, không có trong bốn trạng thái ở câu 8.1: hiểu là *Xuất sản xuất*, nói lại với phòng khi trình màn |
+| 6.1 | Mục 2.1, mục 9 | Vật tư bao bì và nguyên liệu, bán thành phẩm **chung một kho**, phân biệt bằng loại mã; không tách *KHO SX_VTBB* riêng (thay câu trả lời vòng 1) | ERP đã làm vậy |
 | 8.3 | SX-KHO-15, 16 | Lượng gửi không cộng % hao hụt (tệp 11 mục 4.9) | — |
 | 8.5 | SX-KHO-19 | Xuất vượt tồn: **chặn cứng**, đã chốt | ERP đã làm |
 | 10.1, 10.3, 10.4 | SX-KHO-39 | Mốc so là ngày nơi gia công gửi số; so theo mã, kho, thương hiệu, số lô tới mức chi tiết nhất mà số họ gửi có; lệch trong ngưỡng hợp đồng thì không cần biên bản | Để sau, chưa thiết kế |
