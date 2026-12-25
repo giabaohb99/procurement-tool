@@ -58,8 +58,13 @@ def test_dong_khong_nap_so_luong_am_ma_chua_co_ma_chua_co_don_vi(env):
     rows = [_row(env, qty="-4"), _row(env, qty="0"), _row(env, code="KHONGCO1"), _row(env, code="CHUADVT1")]
     plan = plan_opening(env.db, rows, default_company_id=env.company.id, suggest_price=False)
     assert not plan.docs
-    assert [r for _, r in plan.errors] == ["số lượng âm hoặc bằng 0", "số lượng bằng 0", "mã KHONGCO1 chưa có trên ERP",
+    assert [r for _, r in plan.errors] == ["mã KHONGCO1 chưa có trên ERP",
                                            "mã CHUADVT1 chưa có đơn vị tồn; chọn đơn vị ở màn Sản phẩm"]
+    #  Việc C c1: số âm, số 0 không vào danh sách lỗi mà vào danh sách cần kiểm kê lại, giữ số trên tệp.
+    assert [(r.source, r.qty) for r in plan.recount] == [("TỒN KHO dòng 5", D("-4")), ("TỒN KHO dòng 5", D("0"))]
+    assert plan.unit_errors == 1
+    summary = plan.summary()
+    assert summary["Dòng cần kiểm kê lại (số âm hoặc 0)"] == 2 and summary["Dòng không nạp vì đơn vị"] == 1
 
 
 def test_gia_goi_y_lay_gia_mua_gan_nhat_da_quy_doi_ty_gia_cua_dong(env):
@@ -127,3 +132,79 @@ def test_bu_danh_muc_kho_tao_kho_con_nha_may_va_bat_so_moi(env):
     assert (vtbb.parent_id, vtbb.warehouse_type, vtbb.uses_stock_ledger, nha_may.is_group) == (nha_may.id, 1, True, True)
     assert (env.kho.warehouse_type, env.kho.uses_stock_ledger) == (2, True)
     assert env.db.query(Warehouse).filter(Warehouse.code.like("XL%")).count() == 0      # không tạo kho hàng lỗi riêng
+
+
+# ── Việc C (A1 chốt 25/12): cột Đơn vị, giá theo đơn vị tồn ─────────────────────────────────────────────
+
+@pytest.fixture
+def units(env):
+    from app.modules.catalog.model import Unit
+    from app.modules.product.model import Product
+
+    made = {name: Unit(code=code, name=name, category=category, factor_to_base=factor) for code, name, category, factor in (
+        ("KG", "Kg", 2, D(1000)), ("GRAM", "Gram", 2, D(1)), ("THUNG", "Thùng", 6, None))}
+    env.db.add_all(made.values())
+    env.db.commit()
+    bot = Product(code="BOT0001", name="Bột", unit="Gram")
+    env.db.add(bot)
+    env.db.commit()
+    assert bot.stock_unit_id == made["Gram"].id
+    made["bot"] = bot
+    return made
+
+
+def _with_unit(env, code, qty, unit, source="TỒN KHO dòng 7"):
+    from app.modules.stock.opening_import import OpeningRow
+    return OpeningRow(source, "Hà Long", "IDA", code, D(qty), 1, date(2026, 6, 1), unit=unit)
+
+
+def test_viec_c_cot_don_vi_doi_theo_he_so_chung_hoac_quy_cach_da_co(env, units):
+    from kho_factory import receipt
+
+    from app.modules.stock.opening_import import plan_opening
+
+    receipt(env, 0, line={"entry_unit_id": units["Thùng"].id, "entry_qty": "1", "entry_factor": "24"})   # quy cách đã dùng
+    rows = [_with_unit(env, "BOT0001", "2", "kg"),                     # hệ số chung: 2 Kg = 2000 Gram
+            _with_unit(env, "CHT9001", "3", "Thùng"),                  # quy cách đã có: 3 Thùng × 24 = 72 Cái
+            _with_unit(env, "CHT9001", "5", "Cái"),                    # trùng đơn vị tồn: dùng thẳng
+            _with_unit(env, "NHD9001", "1", "Thùng"),                  # chưa có quy cách: không nạp
+            _with_unit(env, "CHT9001", "1", "Lít")]                    # đơn vị không có trong danh mục
+    plan = plan_opening(env.db, rows, default_company_id=env.company.id, suggest_price=False)
+    lines = plan.docs[(env.kho.id, env.company.id)]
+    assert [(ln["qty"], ln.get("entry_qty"), ln.get("entry_factor")) for ln in lines] == [
+        (D("2000.000"), D("2"), D("1000")), (D("72.000"), D("3"), D("24")), (D("5"), None, None)]
+    assert plan.unit_errors == 2
+    reasons = [r for _, r in plan.errors]
+    assert "mã NHD9001: đơn vị trên tệp Thùng khác đơn vị tồn" in reasons[0] and "Lít" in reasons[1]
+
+
+def test_viec_c_ghi_phieu_giu_so_kien_va_quy_cach(env, units):
+    from app.modules.stock.model import StockDocLine
+    from app.modules.stock.opening_import import apply_opening, plan_opening
+
+    plan = plan_opening(env.db, [_with_unit(env, "BOT0001", "2", "Kg")], default_company_id=env.company.id,
+                        suggest_price=False)
+    apply_opening(env.db, plan, as_of=AS_OF)
+    line = env.db.query(StockDocLine).one()
+    assert (D(str(line.qty)), line.entry_unit_id, D(str(line.entry_qty)), D(str(line.entry_factor))) == (
+        D("2000"), units["Kg"].id, D("2"), D("1000"))
+
+
+def test_viec_c_gia_goi_y_chi_dong_dung_don_vi_ton_hoac_doi_he_so_chung(env, units):
+    """Dòng ĐMH ghi Thùng (mới nhất) không dùng làm giá Cái; dòng Kg đổi ra giá một Gram; mã chỉ mua bằng Thùng: chưa có giá."""
+    from app.modules.purchase_order.model import POItem, PurchaseOrder
+    from app.modules.stock.opening_import import PRICE_CONVERTED, PRICE_DIRECT, PRICE_NONE, plan_opening
+
+    cu = PurchaseOrder(code="DMH1", status="approved", order_date=date(2026, 1, 1), exchange_rate=1)
+    moi = PurchaseOrder(code="DMH2", status="approved", order_date=date(2026, 5, 1), exchange_rate=1)
+    env.db.add_all([cu, moi])
+    env.db.flush()
+    env.db.add_all([POItem(po_id=cu.id, product_code="CHT9001", product_name="x", unit="Cái", price=D("1500")),
+                    POItem(po_id=moi.id, product_code="CHT9001", product_name="x", unit="Thùng", price=D("36000")),
+                    POItem(po_id=moi.id, product_code="BOT0001", product_name="x", unit="Kg", price=D("100000")),
+                    POItem(po_id=moi.id, product_code="NHD9001", product_name="x", unit="Thùng", price=D("50000"))])
+    env.db.commit()
+    rows = [_row(env), _row(env, code="BOT0001"), _row(env, code="NHD9001")]
+    plan = plan_opening(env.db, rows, default_company_id=env.company.id)
+    assert [ln["unit_cost"] for ln in plan.docs[(env.kho.id, env.company.id)]] == [D("1500.0000"), D("100.0000"), None]
+    assert plan.price_sources == {PRICE_DIRECT: 1, PRICE_CONVERTED: 1, PRICE_NONE: 1}

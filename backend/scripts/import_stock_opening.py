@@ -8,8 +8,12 @@ nhận. Luật đầy đủ ở `app/modules/stock/opening_import.py` và tệp 
 Chạy TRONG container api. Mặc định CHẠY THỬ (không ghi gì); `--apply` mới ghi:
     docker cp "<tệp>.xlsx" procurement-tool-api-1:/tmp/vtbb.xlsx
     docker compose exec -T api python -m scripts.import_stock_opening /tmp/vtbb.xlsx --default-company DEGO \\
-        --brand-company DEGO=DEGO --brand-company IDA=IDA --alias "KHO C1-2 Long Thịnh=Kho C1-2" --prepare --report /tmp/ton.tsv
+        --brand-company DEGO=DEGO --brand-company IDA=IDA --alias "KHO C1-2 Long Thịnh=Kho C1-2" --prepare --report /tmp/ton.tsv \\
+        --recount /tmp/kiem_ke_lai.tsv
     ... thêm --apply để ghi
+
+Cột *Đơn vị* (tùy chọn): số theo đơn vị khác đơn vị tồn thì đổi theo hệ số chung hoặc quy cách đã có; số âm hoặc 0 không nạp mà
+ra danh sách cần kiểm kê lại (`--recount`). Chạy thử in BA SỐ: nạp được, không nạp vì đơn vị, cần kiểm kê lại.
 
 `--prepare`: bù danh mục kho theo sheet DATA MỚI (mã kho kế toán, loại kho, tạo các kho con của nhà máy DEGO) và bật sổ kho
 sản xuất cho các kho có dòng tồn. Tệp nguồn có dữ liệu thật: để NGOÀI repo. Trên bản đang chạy thật phải được chủ dự án duyệt.
@@ -108,6 +112,8 @@ def read_stock(wb) -> list[OpeningRow]:
     #  Ba cột lô của mẫu B (thiết kế lô 08 mục 3.7), có thì đọc; tệp của phòng chưa có thì nạp không lô như cũ.
     c_lot, c_mfg, c_exp = (header.index(name) if name in header else None for name in ("Số lô", "Ngày sản xuất", "Hạn dùng"))
     c_serial = header.index("Số seri") if "Số seri" in header else None
+    #  Việc C (A1 chốt 25/12): cột *Đơn vị* tùy chọn; trống là số theo đơn vị tồn của mã.
+    c_unit = header.index("Đơn vị") if "Đơn vị" in header else None
     out = []
     for offset, row in enumerate(rows[head + 2:], start=head + 3):
         cells = _cells(row)
@@ -121,11 +127,12 @@ def read_stock(wb) -> list[OpeningRow]:
                "mfg_date": _date(cells[c_mfg]) if c_mfg is not None and c_mfg < len(cells) else None,
                "exp_date": _date(cells[c_exp]) if c_exp is not None and c_exp < len(cells) else None}
         serial_text, serial_error = _serial_cell(cells[c_serial]) if c_serial is not None and c_serial < len(cells) else ("", "")
+        unit = _text(cells[c_unit]) if c_unit is not None and c_unit < len(cells) else ""
         for col, condition in ((c_ok, StockCondition.NORMAL), (c_bad, StockCondition.DEFECT)):
             qty = _number(cells[col]) if col < len(cells) else Decimal("0")
             if qty != 0:
                 out.append(OpeningRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, qty, int(condition), aged,
-                                      serial_text=serial_text, serial_error=serial_error, **lot))
+                                      serial_text=serial_text, serial_error=serial_error, unit=unit, **lot))
                 serial_text = ""      # dòng có cả tồn tốt và tồn lỗi: seri tính cho phần ghi trước, không ghi hai lần
         if c_min is not None and c_min < len(cells) and _number(cells[c_min]) > 0:
             LEVEL_ROWS.append(LevelRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, _number(cells[c_min]),
@@ -156,6 +163,7 @@ def main() -> int:
     ap.add_argument("--prepare", action="store_true", help="bù danh mục kho và bật sổ kho sản xuất cho kho có tồn")
     ap.add_argument("--no-price", action="store_true", help="không gợi ý giá từ đơn mua hàng")
     ap.add_argument("--report", default="", help="ghi dòng không nạp được ra tệp TSV")
+    ap.add_argument("--recount", default="", help="ghi dòng số âm hoặc 0 (cần kiểm kê lại) ra tệp TSV, kèm số trên tệp")
     ap.add_argument("--levels", action="store_true", help="nạp mức tồn tối thiểu và lượng đặt tối thiểu (cột Min, MOQ)")
     ap.add_argument("--only-levels", action="store_true", help="chỉ nạp mức tối thiểu, không đụng phiếu tồn ban đầu")
     ap.add_argument("--apply", action="store_true", help="ghi thật (mặc định chỉ chạy thử)")
@@ -188,6 +196,9 @@ def main() -> int:
                             suggest_price=not args.no_price)
         for key, value in plan.summary().items():
             print(f"  {key}: {value}")
+        #  Việc C: ba con số chủ dự án cần đọc trước khi ghi thật.
+        print(f"  BA SỐ: nạp được {sum(len(v) for v in plan.docs.values())} · không nạp vì đơn vị {plan.unit_errors} · "
+              f"cần kiểm kê lại {len(plan.recount)}")
         reasons: dict[str, int] = {}
         for _, reason in plan.errors:
             short = reason.split("\"")[0].split(" mã ")[0]
@@ -200,6 +211,13 @@ def main() -> int:
                 for source, reason in plan.errors:
                     f.write(f"{source}\t{reason}\n")
             print(f"  Danh sách dòng không nạp: {args.report}")
+        if args.recount:
+            with open(args.recount, "w", encoding="utf-8") as f:
+                f.write("chỗ trong tệp\tkho\tthương hiệu\tmã\tsố trên tệp\tđơn vị trên tệp\ttình trạng\n")
+                for r in plan.recount:
+                    state = "lỗi" if r.condition == int(StockCondition.DEFECT) else "dùng được"
+                    f.write(f"{r.source}\t{r.warehouse}\t{r.brand}\t{r.product_code}\t{r.qty.normalize():f}\t{r.unit}\t{state}\n")
+            print(f"  Danh sách cần kiểm kê lại: {args.recount}")
         if args.only_levels:
             args.levels = True
         if args.levels:
