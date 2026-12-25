@@ -18,6 +18,11 @@ export interface StockLot {
   lab_note: string | null
   is_usable: boolean
   note: string | null
+  /**
+   * Ngày phiếu sớm nhất của lô trong sổ kho, chỉ tính dòng trong phạm vi xem của người gọi (M2 hợp đồng quản theo lô đợt 1).
+   * Chỉ `GET /api/stock/lots/{id}` trả; null là chưa có phiếu nào, máy chủ cũ không có trường này.
+   */
+  first_doc_date?: string | null
 }
 
 /** Thân `PATCH /api/stock/lots/{id}`: chỉ gửi ô đổi. */
