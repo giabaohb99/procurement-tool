@@ -299,10 +299,11 @@ def _followups(db: Session, send: StockDoc) -> tuple[list[StockDoc], list[StockD
 
 
 def _pair_cells(db: Session, maker_doc: StockDoc, send: StockDoc | None, receipts: list[StockDoc], signers: dict) -> list[dict]:
-    """Năm ô của bộ hai tờ, cùng thứ tự ở cả hai tờ: cùng một người giữ hai kho thì vẫn hai ô."""
+    """Sáu ô của bộ hai tờ, cùng thứ tự ở cả hai tờ: cùng một người giữ hai kho thì vẫn hai ô. *Người nhận hàng* để trống ký tay (C4)."""
     return [sig.maker_cell(db, maker_doc),
             sig.poster_cell(db, sig.KEEPER_OUT, "Thủ kho xuất", [send]),
             sig.poster_cell(db, sig.KEEPER_IN, "Thủ kho nhập", receipts),
+            sig.cell(sig.RECEIVER_BLANK, "Người nhận hàng"),
             sig.review_cell(db, signers, sig.ACCOUNTANT, "Kế toán"),
             sig.review_cell(db, signers, sig.HEAD, "Trưởng bộ phận")]
 
@@ -432,7 +433,7 @@ def _single_cells(db: Session, template: int, doc: StockDoc, send: StockDoc | No
     keeper = sig.poster_cell(db, sig.KEEPER, "Thủ kho", [doc])
     if template == T.ISSUE_REQUEST:
         return [sig.maker_cell(db, doc, "Người lập phiếu"), sig.text_cell(sig.RECEIVER, "Người nhận hàng", doc.receiver_name),
-                keeper, sig.review_cell(db, signers, sig.HEAD, "Trưởng bộ phận")]
+                keeper, sig.cell(sig.RELATED_DEPT, "Bộ phận liên quan"), sig.review_cell(db, signers, sig.HEAD, "Trưởng bộ phận")]
     if template == T.RECEIPT_REQUEST:
         deliverer = (doc.deliverer_name or "").strip() or " ".join(
             p for p in ((doc.driver_name or "").strip(), (doc.vehicle_no or "").strip()) if p)
@@ -447,13 +448,16 @@ def _single_cells(db: Session, template: int, doc: StockDoc, send: StockDoc | No
             keeper_out = sig.poster_cell(db, sig.KEEPER_OUT, "Thủ kho xuất", [send or doc])
             keeper_in = sig.poster_cell(db, sig.KEEPER_IN, "Thủ kho nhập", [doc])
         return [sig.review_cell(db, signers, sig.HEAD, "Trưởng bộ phận"), sig.maker_cell(db, send or doc, "Người lập phiếu"),
-                keeper_out, keeper_in, sig.review_cell(db, signers, sig.ACCOUNTANT, "Kế toán")]
+                keeper_out, keeper_in, sig.cell(sig.RECEIVER_BLANK, "Người nhận hàng"),
+                sig.review_cell(db, signers, sig.ACCOUNTANT, "Kế toán")]
     if template == T.EXPENSE_REQUEST:
         return [sig.review_cell(db, signers, sig.DIRECTOR, "Giám đốc"),
                 sig.review_cell(db, signers, sig.ACCOUNTANT, "TP/BP liên quan"),
                 sig.review_cell(db, signers, sig.HEAD, "TP/BP đề xuất"), sig.maker_cell(db, doc)]
     if template == T.INTERNAL_SALE:
-        return [sig.review_cell(db, signers, sig.APPROVER, "Người duyệt"), sig.maker_cell(db, doc)]
+        #  C4: ba ô mới để trống ký tay (kể cả Thủ kho), không đọc người bấm như mẫu khác.
+        return [sig.review_cell(db, signers, sig.APPROVER, "Người duyệt"), sig.cell(sig.RELATED_DEPT, "Bộ phận liên quan"),
+                sig.maker_cell(db, doc), sig.cell(sig.KEEPER, "Thủ kho"), sig.cell(sig.RECEIVER_BLANK, "Người nhận hàng")]
     if template == T.SCRAP_TRANSFER:
         return [sig.maker_cell(db, doc), keeper, sig.cell(sig.INSPECTOR, "Người kiểm hàng"),
                 sig.review_cell(db, signers, sig.HEAD, "Trưởng bộ phận")]
