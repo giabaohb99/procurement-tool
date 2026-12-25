@@ -77,7 +77,7 @@ mua ghi **Chai** (nhóm đóng gói), hoặc ghi hai đơn vị khác nhau. Lư�
 | F2 | ĐMH của F-a › Ghi lần nhận, nhận đủ, ghi chú *[DEMO] việc B lượt 8* (ô ghi ngắn tối đa 20 ký tự) | Lần nhận lưu; phiếu nhập tự sinh có dòng theo đơn vị của F1. Màn Mã chưa có đơn vị không còn mã F-a |
 | F3 | ĐMH của F-b › Ghi lần nhận như F2, bấm Xác nhận một lần | Màn Kho **chặn**: hộp không đóng, không có lần nhận, không có phiếu kho (400, đúng mã `receiving_service` nhánh `SyncError` và bài `test_dmh_ghi_chai_thuoc_nhom_dong_goi_nay_cung_luat_man_goi_y`). Câu báo nêu mã F-b, lý do đơn vị đóng gói, chỉ tới *Kho › Mã chưa có đơn vị*; **không** nêu số đơn, tên nhà cung cấp. Mã F-b vẫn ở màn Mã chưa có đơn vị, không bị điền Chai. (Bản 0.4 ghi nhầm *lần nhận vẫn lưu, sổ kho chờ*: đó là đường Thu mua gõ số đã nhận trên ĐMH, xem plan 261224-goi-y-don-vi-theo-dmh mục 2.3) |
 
-## Phần G. Quản theo lô đợt 1: ô lọc Số lô và nút Xem mọi phiếu của lô (2b3684ce7 + 7785bde8a)
+## Phần G. Quản theo lô đợt 1: ô lọc Số lô và nút Xem mọi phiếu của lô (2b3684ce7 + 7785bde8a, `lot_id` 0154ed2a6 + e92365d36)
 
 Chỉ chạy khi dev đã dựng bản có hai commit trên (lượt dựng **sau** lượt 8 phần A đến F). Bản đang chạy lượt 8 chưa có thì cả phần *Không
 kiểm được*. Phần này CHỈ ĐỌC: lô DEMO-T22 của NAP0029 chỉ mở xem, không sửa lô, không bấm Lưu trong hộp Chi tiết lô.
@@ -88,7 +88,7 @@ kiểm được*. Phần này CHỈ ĐỌC: lô DEMO-T22 của NAP0029 chỉ m�
 | G2 | KB05, ô *Số lô* gõ `%` rồi gõ `_` | Không ra mọi lô: `%`, `_` là chữ thường, nên chỉ lô có đúng ký tự đó (thường là không có dòng nào) |
 | G3 | KB05, bấm dòng lô DEMO-T22 mở hộp *Chi tiết lô*. CHỈ NHÌN | Có nút **Xem mọi phiếu của lô** |
 | G4 | Bấm **Xem mọi phiếu của lô** | Mở Sổ giao dịch (KB02) với ba ô điền sẵn: Mã hàng NAP0029, Số lô DEMO-T22, Từ ngày là ngày phiếu đầu của lô (không phải đầu tháng). Có đủ các phiếu của lô; cột *Tồn sau giao dịch* cộng dồn theo riêng lô này |
-| G5 | KB02, xóa Số lô rồi gõ lại `DEMO-T2` (thiếu một ký tự) | Khớp một phần: ra cả DEMO-T22 và các lô khác bắt đầu bằng DEMO-T2 của mã nếu có. Ghi lại danh sách lô thấy được (biên bản rà lô, điểm nhỏ khớp một phần) |
+| G5 | KB02 mở từ G4: đường dẫn có `lot_id` (khớp đúng một lô, 0154ed2a6). Rồi xóa ô Số lô, gõ tay `DEMO-T2` (thiếu một ký tự) ở một KB02 mở mới từ menu | Từ G4: chỉ lô DEMO-T22, không lẫn lô có số gần giống. Gõ tay: khớp một phần, ra cả DEMO-T22 và lô khác bắt đầu bằng DEMO-T2 nếu có; ghi lại danh sách |
 | G6 | KB02 và KB05 có Số lô, bấm Xuất Excel: CHỈ NHÌN nút, **không tải tệp** | Nút có mặt; không tải |
 
 ## Trả về

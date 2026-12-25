@@ -194,7 +194,14 @@ def _company(db, user, raw: str, assumptions: list[str], warehouse=None, product
     if len(found) != 1:
         raise _Bad(f"Không xác định được công ty {raw!r}: hỏi lại người dùng mã công ty.")
     company_id = int(found[0].id)
-    if kind != "receipt_other" and warehouse is not None and product_ids:
+    if kind == "adjustment" and warehouse is not None and product_ids:
+        #  Rà gộp 25/12 n11: kiểm kê đếm được hàng của một công ty chưa có tồn sổ là việc thật (hàng lạc, nhập thiếu chứng từ). Giữ
+        #  đúng công ty người dùng nói, chỉ nói rõ số đếm sẽ thành tồn của công ty đó.
+        holders = _stock_companies(db, _family_ids(db, warehouse), product_ids)
+        if company_id not in holders:
+            assumptions.append(f"Công ty {short(company_id)} chưa có tồn sổ các mã này ở {_kho(_warehouse_label(db, warehouse))}; "
+                               "số đếm sẽ thành tồn của công ty này.")
+    elif kind != "receipt_other" and warehouse is not None and product_ids:
         #  Kiểm dev lượt 5 L5-1 (A1 chốt): phiếu xuất / chuyển / kiểm kê chỉ nhận công ty gửi lên khi công ty đó có tồn mã trên phiếu
         #  ở nhà kho (PX00082 ra IDA, tồn là của DEGO). Không có thì lấy công ty đang có tồn (một công ty) và ghi giả định;
         #  nhiều công ty thì hỏi.
@@ -579,15 +586,22 @@ def _pick_stock(db, kind: str, place: tuple[int, int], product, out: dict, line:
                    f"nào rồi gửi brand_code (none là chưa có thương hiệu), condition{', lot_no' if by_lot else ''}.")
     (brand_id, condition, lot_id), group = next(iter(groups.items()))
     filled = []
-    if not brand_given and brand_id:
-        brand = db.get(ProductBrand, brand_id)
-        out["brand_id"], view["brand"] = brand_id, brand.name
-        filled.append(f"thương hiệu {brand.name}")
-    if not condition_given and condition != 1:
-        out["condition"] = condition
-        filled.append(f"tình trạng {STOCK_CONDITION_LABELS.get(condition, condition)}")
+    #  Rà gộp 25/12 n11: phần máy tự chọn ghi luôn vào dòng nháp (nằm trong mã ký), để lúc bấm dựng lại đúng dòng tồn trên thẻ.
+    #  Không ghi thì dòng tồn trên thẻ về 0 mà còn đúng một dòng khác, phiếu lặng lẽ lấy thương hiệu khác thẻ.
+    if not brand_given:
+        brand = db.get(ProductBrand, brand_id) if brand_id else None
+        line["brand_code"] = brand.code if brand is not None else "none"
+        if brand is not None:
+            out["brand_id"], view["brand"] = brand_id, brand.name
+            filled.append(f"thương hiệu {brand.name}")
+    if not condition_given:
+        line["condition"] = condition
+        if condition != 1:
+            out["condition"] = condition
+            filled.append(f"tình trạng {STOCK_CONDITION_LABELS.get(condition, condition)}")
     if by_lot and not lot_given and lot_id:
         lot = db.get(StockLot, lot_id)
+        line["lot_no"] = lot.lot_no
         out["lot_id"], view["lot"] = lot_id, lot.lot_no + _lot_dates(db, lot_id, [], False)
         filled.append(f"lô {lot.lot_no}")
     if filled:
@@ -760,7 +774,11 @@ def _from_user_text(db, draft: dict, user_text: str, assumptions: list[str], war
     folded = _fold(user_text)
     company = draft.get("company") or ""
     names = [company] + [v for c in _companies_named(db, company) for v in (c.code, c.short_name, c.name) if v]
-    if company and not any(stated(folded, v) for v in names):
+    codes = [c.code for c in _companies_named(db, company) if c.code] if company else []
+    #  Rà gộp 25/12 n11: `stated` đòi chữ từ 3 ký tự, mã công ty hai chữ (DH) không bao giờ khớp. Mã công ty so nguyên chữ, phân biệt
+    #  hoa thường trên lời gốc, để chữ thường trùng mã không tính.
+    said_code = any(re.search(rf"(?<!\w){re.escape(code)}(?!\w)", user_text) for code in codes)
+    if company and not said_code and not any(stated(folded, v) for v in names):
         #  Kiểm dev lượt 5 L5-1: người dùng không nói công ty, model gửi công ty của người hỏi (IDA) → phiếu xuất sai công ty.
         draft.pop("company")
         assumptions.append(f"Bỏ công ty {company} vì người dùng chưa nói công ty; máy tự xác định theo kho.")
