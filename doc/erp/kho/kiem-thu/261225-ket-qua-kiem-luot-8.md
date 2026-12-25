@@ -129,5 +129,5 @@ ghi Chai.
 
 | # | Chủ | Nội dung |
 |---|---|---|
-| L8-9 | Agent 2 | Màn đơn mua FB2 trước khi lưu: chân bảng dòng hàng ghi *Đã nhận: 64.800 đ* trong khi tiến độ giao 0/20; có vẻ lấy tổng tiền đặt thay vì tiền đã nhận. Cần xem lại |
+| L8-9 | Phần thu mua (A1 giao) | Màn đơn mua FB2 trước khi lưu: chân bảng dòng hàng ghi *Đã nhận: 64.800 đ* trong khi tiến độ giao 0/20. Agent 2 tìm ra gốc ở máy chủ: `purchase_order/serializer.py` khoảng dòng 310 tính tổng theo `amount - qty_received × price`, `amount` theo số đặt nên chưa nhận gì vẫn ra cả tiền đặt. Không phải lỗi giao diện |
 | Q-I2 | Agent 5, A1 | ĐMH ghi kho tổng (DEGOCANTHO) mà Thu mua gõ số nhận thì số đó không bao giờ vào sổ, màn Nhận hàng hiện *Lệch* mà không có nút gỡ. Đúng thiết kế từ 7b8a734ab, nhưng đơn thật có ghi kho tổng không, và có cần câu báo chỉ cách (đổi kho của lần giao sang kho thường) không |
