@@ -39,3 +39,22 @@ về như cũ (P9).
 |---|---|---|---|
 | K1 | Phải sửa | P7 cần *thẻ còn sau khi tải lại* (plan 3). Từ 2dcab661a, giao diện cố ý **không** dựng lại thẻ lập bộ tài khoản khi mở toàn trang, nên P7 sẽ luôn *Không kiểm được* | Đổi P7: A1 gõ câu Q ở **hai hội thoại** để có hai thẻ đề xuất từ cùng một trạng thái. Bấm Xác nhận thẻ 1, rồi thẻ 2. Thẻ 2 phải báo *đã đúng như đề xuất, không ghi thêm* (đi đúng đường bước 4, không cần plan 3) |
 | K2 | Nhỏ | Chưa có dòng cho trường hợp người khác sửa **phạm vi** (bài kiểm tự động 3 có, phiếu tay không có) | Thêm một lượt phụ nếu A1 rảnh: TK thử đã có vai trò X; câu Q đề xuất đổi phạm vi của X (loại trừ một phòng); trong hạn thẻ, A1 sửa phạm vi của X trên màn Phân quyền; bấm Xác nhận thẻ phải ra câu đã đổi. Không bắt buộc |
+
+## Rà mã 7fc49a227 (Agent 3, 25/12): ĐẠT CÓ SỬA, một dòng
+
+Đã áp đủ năm điểm: `_pending_writes` dùng chung cho đường ghi và bước *đã đúng*, dấu có tên phòng, `req` trong mã ký, thiếu `s` trả 400,
+lệch dấu mà còn việc ghi thì hoàn tác và 409. Câu trả lời *đã đúng như đề xuất* ở `controller.py` đúng plan.
+
+Còn một chỗ cùng loại với T1 ở biên bản rà gộp: MySQL chạy mức REPEATABLE READ, và trước câu khóa
+`with_for_update()` (`account_setup_tool.py:429`) hàm đã đọc nhiều lần (kiểm quyền, `get_scoped`, `_block_admin_removal`). Ảnh chụp đọc
+đã lập từ lần đọc đầu, nên `_role_ids` và `get_user_scope` sau câu khóa vẫn đọc số **trước** khi chờ khóa.
+
+| Ca | Hậu quả |
+|---|---|
+| Hai lần bấm cùng lúc | Lần sau đọc vai trò cũ, dấu khớp, ghi lại đúng bộ vai trò lần trước vừa ghi. Kết quả cuối không sai, sổ thay đổi có hai dòng |
+| Quản trị sửa vai trò trên web trong khoảng giữa lần đọc đầu và câu khóa | Thẻ đọc số cũ, dấu khớp, ghi đè thay đổi của quản trị: đúng lỗi BM-037, cửa sổ chỉ vài phần nghìn giây |
+
+Sửa: gọi `db.commit()` ngay trước câu khóa (lúc này chưa ghi gì), để giao dịch mới bắt đầu từ câu khóa và lần đọc sau khóa thấy số mới
+nhất. Thêm một bài trên MySQL: phiên thứ hai đổi vai trò sau khi phiên một đã đọc quyền và trước câu khóa, phải ra 409.
+
+Không chặn plan 3: thẻ lập bộ tài khoản được vào `REBUILDABLE_KINDS` sau khi có dòng sửa này.
