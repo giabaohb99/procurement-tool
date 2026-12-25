@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ConfirmDialogHost } from '@/shared/ui/confirm-dialog'
 import type { Attribute } from '../types/attribute'
@@ -46,6 +46,12 @@ const setName = (value: string) => fireEvent.change(screen.getByLabelText('Tên 
 const getSave = () => screen.getByRole('button', { name: 'Lưu mẫu' })
 
 describe('template management', () => {
+  //  Hai trang nạp rời (danh sách, trang mẫu): nạp trước ở đây để lượt biên dịch đầu (máy chậm, chạy cả bộ
+  //  mất 10 đến 20 giây) không tính vào thời hạn của bài đầu tiên.
+  beforeAll(async () => {
+    await Promise.all([import('./attribute-list-page'), import('./attribute-template-page')])
+  }, 120_000)
+
   beforeEach(() => {
     state.denied = []
     vi.clearAllMocks()
