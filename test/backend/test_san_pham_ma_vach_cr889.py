@@ -23,7 +23,9 @@ def test_scan_finds_by_code_then_by_barcode(client, fk_db):  # noqa: F811
     p = add_product(fk_db, "CHT01", name="Chai")
     assert client.patch(f"{URL}/{p.id}", json={"barcode": " 893 6011 "}).json()["data"]["barcode"] == "8936011"
     assert _scan(client, "CHT01\n")["matched_by"] == "code"
-    assert _scan(client, "8936011") == {"id": p.id, "code": "CHT01", "name": "Chai", "matched_by": "barcode"}
+    assert _scan(client, "8936011") == {
+        "id": p.id, "code": "CHT01", "name": "Chai", "matched_by": "barcode", "biz_status": 1, "biz_status_label": "Đang dùng",
+        "thumbnail_url": "", "thumbnail_link_id": None, "barcode": "8936011", "specs": "", "shelf_life_days": None}
     assert _scan(client, "893601") is None
     client.patch(f"{URL}/{p.id}", json={"barcode": "036000291452"})
     assert _scan(client, "0036000291452")["code"] == "CHT01"      # UPC-A đọc thành 13 số
