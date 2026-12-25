@@ -10,7 +10,7 @@
 | 0.6 | 25/12/2026 | NSU209 (Agent 6, A1 giao) | Ghi tên ba tài khoản demo Kho và chia lại ai bấm bước nào theo đúng quyền: người xác nhận kiểm kê, hủy phiếu là **Quản lý kho**; xem giá chuyển từ bước 3c, 4 sang bước 10; bước 12 dùng mã DEMO-B5-01. **Chưa chạy thử** | bao-CR-810 |
 | 0.7 | 25/12/2026 | NSU209 (Agent 6, A1 giao) | Đọc lại bằng mắt người xem: sửa lời ở bước 3c, 3d, 9, 10 cho khớp dữ liệu chạy thử còn trên dev và quyền của KHO_QL. **Chưa chạy thử** | bao-CR-810 |
 | 0.8 | 25/12/2026 | NSU209 (Agent 6, A1 giao) | Ghi thẳng mã, số đặt theo dữ liệu A1 đọc trên dev: TM02 là nắp **NAP0029** và thùng **THI0002**, không phải hai mã thùng; tính lại số ở bước 2, 3, 3d, 5 đến 10. **Chưa chạy thử** | bao-CR-810 |
-| 0.9 | 25/12/2026 | NSU209 (Agent 6, A1 báo) | Theo dev 03447b55f: ba tài khoản demo, công ty của hai kho, mã DEMO-B5-01 đã có; bước 12 nói rõ mã này **không có gợi ý**, người dẫn tự chọn đơn vị; bước 2 đổi chữ *Kết quả kiểm* thành *Kiểm lúc giao*. **Chưa chạy thử** | bao-CR-810 |
+| 0.9 | 25/12/2026 | NSU209 (Agent 6, A1 báo) | Theo dev 03447b55f: ba tài khoản demo, công ty của hai kho, mã DEMO-B5-01 đã có; bước 12 nói rõ mã này **không có gợi ý**, người dẫn tự chọn **Cái**; bước 2 đổi chữ *Kết quả kiểm* thành *Kiểm lúc giao*. **Chưa chạy thử** | bao-CR-810 |
 
 ## Mục lục
 
@@ -262,7 +262,7 @@ lỡ ghi rồi thì nhờ Điều phối để trống lại đơn vị tồn.
 | Người dẫn | Kho › Mã chưa có đơn vị | Đọc dòng đầu màn | *Còn ... mã chưa có đơn vị: ... có gợi ý một đơn vị, ... nhiều đơn vị, ... chưa mua lần nào* | *Máy đọc các lần đã mua rồi gợi ý sẵn; không phải tra từng mã.* |
 | Người dẫn | (cùng màn) | Ô *Kiểu dòng* chọn **Nhiều đơn vị**; bấm một dòng | Hộp chi tiết: đơn vị gợi ý kèm số lần, bảng *Các lần mua gần nhất* (tài khoản người dẫn thiếu quyền xem đơn mua hàng thì chỉ có câu đếm số lần) | *Mã mua lúc theo Cái, lúc theo Bộ thì máy không đoán, để mình chọn.* Bấm **Đóng** |
 | Người dẫn | (cùng màn) | Trả *Kiểu dòng* về **Tất cả**; ô tìm gõ **DEMO-B5-01** | Còn một dòng, ghi *Chữ đang ghi: Hũ 50g, chưa khớp danh mục* và *Chưa mua lần nào trên hệ thống*. Máy **không gợi ý**, ô *Đơn vị chọn* còn trống | *Mã vừa xem có lần mua nên máy gợi ý được. Mã này chưa mua lần nào, chữ cũ Hũ 50g cũng không khớp đơn vị nào, nên máy để trống cho mình chọn.* |
-| Người dẫn | (cùng dòng) | Bấm ô **Chọn đơn vị**, tự chọn **Hũ** (danh mục không có thì chọn **Cái**), dòng được tick; **Ghi đơn vị**; đọc hộp, chỉ có một mã DEMO-B5-01; **Ghi** | *Đã ghi 1 mã*; mã rời danh sách, số ở dòng đầu giảm 1 | *Ghi xong là Kho lập phiếu được cho mã này.* Mã đã có tồn thì không đổi đơn vị được nữa |
+| Người dẫn | (cùng dòng) | Bấm ô **Chọn đơn vị**, tự chọn **Cái** (danh mục Đơn vị tính trên dev không có *Hũ*), dòng được tick; **Ghi đơn vị**; đọc hộp, chỉ có một mã DEMO-B5-01; **Ghi** | *Đã ghi 1 mã*; mã rời danh sách, số ở dòng đầu giảm 1 | *Ghi xong là Kho lập phiếu được cho mã này.* Mã đã có tồn thì không đổi đơn vị được nữa |
 | Người dẫn | (cùng màn) | Chỉ vào **Xuất Excel**, **Nhập Excel** và **Chọn nhanh các mã một đơn vị**, không bấm | | *Nhiều mã thì xuất Excel ra điền rồi nhập lại; máy cho xem trước, chưa ghi ngay.* Hỏi **Q14** |
 
 ### Bước 13. Quản lý kho và thủ kho: hỏi Trợ lý thay cho tự tìm (5 phút)
@@ -448,7 +448,7 @@ In trang này, cầm theo. Chiếu ở 1440 trở lên. Bắt đầu bằng **KH
 | 9 | Quản lý kho xem tồn | Kho tổng, Tồn kho | (KHO_QL) Tìm **NAP0029**, mở dòng, bấm mã; Tồn kho *Chỉ Lỗi* |
 | 10 | Giá, báo cáo | Phiếu PN ở bước 4 (bản đủ: 3c); Kho › Báo cáo kho | **Đổi KHO_KT.** Mở phiếu PN xem đơn giá. KB03 kỳ 01/12 đến hôm nay, lọc **NAP0029**; KB16; Xuất Excel |
 | 11 | Hủy phiếu nhầm | Phiếu xuất bước 7 | **Đổi KHO_TK.** Sao chép; Số thực **30**; Chứng từ gốc **DEMO-LSX-03**; Xác nhận. **Đổi KHO_QL**, bấm Hủy phiếu, lý do *Gõ nhầm số* |
-| 12 | Điền đơn vị | Kho › Mã chưa có đơn vị | **Đổi tài khoản người dẫn.** Kiểu dòng **Nhiều đơn vị**, bấm một dòng, Đóng. Kiểu dòng Tất cả, tìm **DEMO-B5-01** (không có gợi ý), tự chọn **Hũ** hoặc **Cái**, Ghi đơn vị, Ghi |
+| 12 | Điền đơn vị | Kho › Mã chưa có đơn vị | **Đổi tài khoản người dẫn.** Kiểu dòng **Nhiều đơn vị**, bấm một dòng, Đóng. Kiểu dòng Tất cả, tìm **DEMO-B5-01** (không có gợi ý), tự chọn **Cái**, Ghi đơn vị, Ghi |
 | 13 | Trợ lý Kho | Bong bóng trợ lý, trò chuyện mới | (KHO_QL) *seri DEMO-IT004 đang ở đâu?*; *NAP0029 còn bao nhiêu, ở kho nào?*. **Đổi KHO_TK**, trò chuyện mới: *Lập phiếu xuất khác ở Kho Lab Dego: HH00005 1 cái, ghi chú [DEMO] tặng khách*, Lập phiếu nháp, Mở phiếu. Không tải lại trang, không xác nhận |
 
 Câu hỏi hỏi người dùng theo bước: Q3 ở 2, Q2 ở 3, Q13 ở 3c, Q4 ở 6, Q5 ở 7, Q12 ở 7b, Q6 và Q7 ở 8, Q1 ở 9, Q8 ở 10 (bản đủ thêm Q11), Q9 ở
