@@ -1816,6 +1816,17 @@ Mã nguồn: `core/export_xlsx.py`, `core/export_stream.py`, `export_log/xlsx_lo
 
 Dòng dữ liệu cũ ngày 20/05/2026 của Bao Bì Lộc Phát được sửa số lượng từ 200 thành 312 và đơn giá từ 2.000 thành 1.282 đồng. VAT giữ 8%, thành tiền còn 431.982,72 đồng. Dòng chép sang sổ giá được sửa theo. Đã sao lưu hai dòng trước khi sửa và ghi nhật ký ở mã hàng.
 
+## duoc-CR-911-cong-no-15-ngay | Thêm Công nợ 15 ngày vào ô chọn Hình thức thanh toán
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Ô chọn Hình thức thanh toán trên hồ sơ nhà cung cấp và đơn mua hàng có thêm lựa chọn Công nợ 15 ngày, ở cả bản cũ lẫn bản v2. Hệ thống tự tính hạn trả công nợ là 15 ngày.
+
+Mã nguồn: `frontend/src/config/cruds.tsx`, `supplier-crud.tsx`, `purchase-order-detail.ts`
+
 ## duoc-CR-910-doi-ten-noi-gia-cong-duoc-phep | Đổi tên màn Nơi được phép thành Nơi gia công được phép
 
 - status: xong

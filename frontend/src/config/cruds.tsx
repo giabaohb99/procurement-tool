@@ -179,6 +179,7 @@ export const PAYMENT_TERMS_OPTIONS = [
   { value: 'Thanh toán trước khi giao hàng', label: 'Thanh toán trước khi giao hàng' },
   { value: 'Thanh toán 7 ngày sau khi nhận hàng', label: 'Thanh toán 7 ngày sau khi nhận hàng' },
   { value: 'Công nợ 20 ngày', label: 'Công nợ 20 ngày' },
+  { value: 'Công nợ 15 ngày', label: 'Công nợ 15 ngày' },
 ]
 
 // B-02: `expiry` giờ là MÃ (`expired` | `expiring_soon` | `valid`), không phải chữ hiển thị.
