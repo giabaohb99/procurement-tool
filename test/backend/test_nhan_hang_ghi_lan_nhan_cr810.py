@@ -242,6 +242,26 @@ def test_buoc_lap_phieu_loi_http_cung_go_lan_giao_rong(env, client_as, monkeypat
     assert [d.id for d in env.db.query(PODelivery).filter(PODelivery.po_item_id == item.id)] == [d1.id]
 
 
+def test_buoc_lap_phieu_loi_bat_ngo_cung_go_lan_giao_rong(env, client_as, monkeypatch):  # noqa: F811
+    """Rà chéo 25/12 n7: lỗi bất ngờ (không phải HTTPException / SyncError) ở bước lập phiếu cũng gỡ lần giao vừa tạo, lỗi vẫn
+    nổi lên (500), không bị đổi thành câu 400."""
+    from app.modules.goods_receipt import receiving_service
+    from app.modules.purchase_order.model import PODelivery
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("hỏng bất ngờ")
+
+    monkeypatch.setattr(receiving_service, "_create_receipt_doc", broken)
+    po, item, (d1,) = make_po(env)
+    try:
+        res = _post_receipt(client_as(keeper_env(env)), po, item, qty="5")
+        assert res.status_code == 500, res.text
+    except RuntimeError:
+        pass                                    # TestClient đẩy thẳng lỗi máy chủ ra ngoài
+    env.db.expire_all()
+    assert [d.id for d in env.db.query(PODelivery).filter(PODelivery.po_item_id == item.id)] == [d1.id]
+
+
 def test_dmh_ghi_chai_thuoc_nhom_dong_goi_van_tu_dien(env, client_as):  # noqa: F811
     """Chai, Hộp, Gói thuộc nhóm đóng gói trong danh mục nhưng thường chính là đơn vị tồn: vẫn tự điền."""
     chai = _unit(env, "CHAI", "Chai")

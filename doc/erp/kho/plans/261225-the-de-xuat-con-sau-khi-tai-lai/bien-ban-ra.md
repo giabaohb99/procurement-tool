@@ -45,3 +45,22 @@ rồi báo Agent 3, Agent 2. Thứ tự A1 đã chốt (BM-037, rồi confirm_dr
 | K3 | Phải sửa | Ghi chú phiếu thiếu *lượt N* (luật chung mục 3): T5 sẽ đếm trùng phiếu của lượt trước | Thêm *[DEMO] kiểm thẻ tải lại lượt N* |
 | K4 | Nhỏ | T13 chưa kiểm lệnh DELETE offers trả 200 và đi qua proxy | Thêm vào cột Phải thấy |
 | K5 | Nhỏ | Bài kiểm tự động 8 thiếu ca thẻ lập bộ tài khoản không hiện nút khi `proposal-status` lỗi | Thêm |
+
+## Bản 0.2: đọc lại phần đổi (7e5aeb5fe), ĐẠT, lập trình được
+
+Agent 4 đọc phần đổi của plan và phiếu kiểm, không rà lại từ đầu.
+
+| Điểm | Bản 0.2 | Kết quả |
+|---|---|---|
+| 1. Cửa lọc thẻ | Giữ `REBUILDABLE_KINDS`, mở rộng cho thẻ sửa, xóa, duyệt. Thẻ lập bộ tài khoản thêm bằng commit riêng sau BM-037; hỏi tình trạng lỗi thì thẻ này không có nút | Đạt |
+| 2. `message_id` | `chat` trả id tin trợ lý vừa thêm | Đạt |
+| 3. Múi giờ | So trong SQL bằng `FROM_UNIXTIME`, tách hàm nhỏ cho SQLite, thêm bài chạy MySQL `+07:00` | Đạt |
+| 4. Đường tải một lần | Bỏ `download_once_path` trước khi lưu | Đạt |
+| 5. Khóa `k` và `a` | Rẽ nhánh theo `PROPOSAL_KIND` trước khi kiểm | Đạt |
+| 6. Bỏ qua giữ tệp | `DELETE offers` chỉ bỏ `proposal`, giữ `file` | Đạt |
+| 7. Phiếu đã hủy | Câu có *phiếu nay đã hủy*, thêm dòng ví dụ ở mục 2 | Đạt |
+| K1–K5 phiếu kiểm | T8 bấm hai lần trên cùng thẻ, điều kiện BM-037 đã lên dev, ghi chú *lượt N*, T13 kiểm DELETE, N1 có ca thẻ tài khoản | Đạt |
+
+Thêm so với biên bản: xóa `offers` của tin trước khi ghi tin mới. Hợp lý, giảm thời gian mã ký nằm trong DB.
+
+Thứ tự: Agent 3 làm phần máy chủ sau confirm_draft một lần; Agent 2 làm mục 4.4 song song được, trừ dòng thêm thẻ lập bộ tài khoản (chờ BM-037).

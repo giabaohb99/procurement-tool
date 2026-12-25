@@ -47,3 +47,23 @@ Phần web chỉ đọc, việc dọn do A1, agent không đổi tài khoản: t
 | K3 | Phải sửa | A5 với `submit=true` gửi YCBG vào hàng chờ người duyệt thật trên dev | Ghi điều kiện trước: A1 báo người duyệt, hoặc dùng `submit=false` |
 | K4 | Nhỏ | A7 ghi *không có dấu nào được ghi* nhưng không nói cách xem | Thêm bước A1 đọc bảng trên DB dev |
 | K5 | Nhỏ | B1, B3, B4 chưa ghi CHỈ NHÌN | Thêm |
+
+## Bản 0.2: đọc lại phần đổi (7e5aeb5fe), ĐẠT, lập trình được
+
+Agent 4 đọc phần đổi của plan và phiếu kiểm, không rà lại từ đầu.
+
+| Điểm | Bản 0.2 | Kết quả |
+|---|---|---|
+| 1. Nhận hàng ghi một phần | Lớp `DraftKept` (con của `DraftError`), giữ dấu ở trạng thái 4 kèm mã đã ghi và câu đã trả | Đạt |
+| 2. Việc, kế hoạch công việc | Thêm `work_task`, `work_plan`; `_hold_plan_for_review` đổi sang `DraftKept` | Đạt |
+| 3. Lỗi khác `DraftError` | `except Exception`: hoàn tác, giữ dấu trạng thái 3, trả `UNCLEAR_MESSAGE` | Đạt |
+| 4. Cách tính dấu | Có `draft_id`: chỉ `kind` + `draft_id`, thêm `content_hash` để báo nội dung khác | Đạt |
+| 5–9 | `doc_code` TEXT, việc dọn 90 ngày, `submit_draft` theo `once_id`, `ReadTimeout` có câu riêng, `source` cho sổ thay đổi | Đạt |
+| K1–K5 phiếu kiểm | A5 đổi thành gọi lại `submit=true`, thêm A8, A9, B5, chế độ chạy, đếm dòng ở A7, CHỈ NHÌN | Đạt |
+
+Hai lưu ý cho người lập trình, không cần sửa plan:
+
+- `except DraftKept` phải đứng **trước** `except DraftError`, vì là lớp con.
+- Bắt `ValidationError` ở nhánh phiếu kho chỉ đúng khi lỗi xảy ra lúc dựng `StockDocCreate`, trước khi lưu. Bài kiểm số 7 nên có một ca này.
+
+Thứ tự giữ như A1 đã chốt: Agent 3 lập trình sau khi BM-037 gộp erp-v2.
