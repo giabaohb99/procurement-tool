@@ -1,0 +1,47 @@
+# Biên bản rà thiết kế thẻ đề xuất còn sau khi tải lại
+
+Bản 0.1, 25/12/2026, Agent 4 rà [plan.md](plan.md) và [phieu-kiem.md](phieu-kiem.md) bản 0.1 (590a62f9c) với mã nguồn erp-v2 (một agent rà
+riêng đọc mã, Agent 4 kiểm lại hai điểm phải sửa của plan).
+
+## Kết luận: ĐẠT CÓ SỬA, sửa plan trước khi lập trình
+
+Ba chế độ chạy, hai migration, hai đường API đều khớp mã. Hai chỗ phải sửa ở plan, một ở phiếu kiểm. Agent 6 sửa; Agent 4 chỉ đọc lại phần đổi
+rồi báo Agent 3, Agent 2. Thứ tự A1 đã chốt (BM-037, rồi confirm_draft một lần, rồi việc này) giữ nguyên.
+
+## Đã đối chiếu, đúng với mã
+
+| Điều plan nói | Mã |
+|---|---|
+| `tab_assistant_message` ở DB agent_hub khi tách, ở DB ERP khi nhúng | `core/agent_tables.py:12`; `main.py:571` |
+| `chat` là nơi duy nhất ghi tin; không có đường stream | `assistant/conversation.py:239-255`; `tool_calls` dựng ở `provider/claude.py:224-236` |
+| Đường ERP-local gắn trước proxy; proxy có DELETE | `main.py:567-570` trước `:625-630`; `agent_gateway/proxy.py:62` |
+| Không cần cổng B | `proposal-status` chỉ đọc DB ERP; các đường hội thoại chỉ đọc DB agent_hub |
+| Hai migration đều cần, điều kiện *chỉ thêm khi chưa có cột* là bắt buộc | Đầu chuỗi: ERP `attrsec895`, agent `agent0017`; `agent0001` dựng bảng bằng `create_all` theo model hiện tại |
+| Người khác không đọc được thẻ, không bấm được mã ký của người khác | `conversation.py:47-52` `get_owned`; `update_tool.py:959` trả 403 |
+
+## Phải sửa (trước khi lập trình)
+
+| # | Điểm | Mã / plan | Hỏng thế nào | Sửa |
+|---|---|---|---|---|
+| 1 | Plan bỏ phần nhớ theo hội thoại trong `proposal-results.ts` (mục 4.4, dòng 136), tức bỏ luôn danh sách `REBUILDABLE_KINDS` của 2dcab661a. Plan cho Agent 2 làm song song (mục 9, dòng 190). Plan cho *lỗi mạng khi hỏi tình trạng thì hiện thẻ bình thường, máy chủ vẫn chặn khi bấm* (dòng 145) | Mã ký lập bộ tài khoản chưa có dấu `s` (`account_setup_tool.py:319`); máy chủ **không** chặn bấm lại cho tới khi BM-037 gộp | Giao diện lên trước BM-037: F5 rồi bấm lại thẻ cũ là ghi đè vai trò. Lối *lỗi mạng thì hiện nút* mở lại đúng lỗ đó | Chốt cứng: thẻ lập bộ tài khoản **không** vào danh sách dựng lại cho tới khi BM-037 đã gộp erp-v2. Với loại này chỉ hiện nút khi máy trả `open`; lỗi mạng thì không hiện nút. Câu *máy chủ vẫn chặn khi bấm* chỉ đúng sau BM-037 |
+| 2 | Bỏ qua gọi `DELETE /api/assistant/messages/{message_id}/offers` (mục 4.3, dòng 86) | `chat` thêm tin trợ lý mà không giữ biến, không trả id (`conversation.py:245-266`) | Thẻ của lượt vừa trả lời không có id tin để gọi (T6) | `chat` trả thêm `message_id` của tin trợ lý, hoặc đổi thành `DELETE /conversations/{id}/offers` xóa ở tin cuối |
+
+## Nhỏ (áp khi lập trình)
+
+| # | Điểm | Sửa |
+|---|---|---|
+| 3 | Lọc dấu theo `created_at` trong khoảng giờ ký cộng 16 phút: `created_at` theo múi giờ MySQL (`base_model.py:15`), giờ ký Fernet là UTC. Lệch múi thì không thấy `used`, báo nhầm `expired` (không ghi sai) | So trong SQL bằng `FROM_UNIXTIME(ts)`. `stock_confirm` không cần khoảng giờ, đã lọc theo `entity_id` có chỉ mục (`stock_doc_tool.py:275-279`) |
+| 4 | Lưu nguyên khối `file` có `download_once_path` (`export_tool.py:210`), đường tải không cần đăng nhập, sống 15 phút (`download_tokens.py:1-8`) | Bỏ khóa này trước khi lưu; giao diện web dùng `download_url` |
+| 5 | `proposal_status` đặt trong `update_tool`, nhưng mã ký lập bộ tài khoản phân loại bằng khóa `k`, không phải `a` (`account_setup_tool.py:367`). `used` theo BM-037 nghĩa là *tài khoản đã đúng như đề xuất*, không phải *mã ký này đã dùng* | Rẽ nhánh riêng; câu trên thẻ nói đúng nghĩa *Tài khoản đã đúng như đề xuất* |
+| 6 | Bỏ qua xóa trắng cả cột: tin có cả thẻ lẫn tệp mất luôn nút Tải báo cáo. `offers` của tin cũ không bao giờ được dọn | Bỏ qua chỉ bỏ `proposal`. Khi ghi tin trợ lý mới thì xóa `offers` của tin trợ lý trước đó, hoặc ghi rõ là chấp nhận |
+| 7 | Thẻ lập phiếu nháp mà phiếu đã hủy: `_already_created` chỉ 409 khi phiếu bị xóa hẳn (`stock_draft_tool.py:841-842`), phiếu đã hủy vẫn báo `used` kèm mã (chưa chắc) | Agent 3 xác nhận; nếu đúng thì câu thẻ ghi kèm trạng thái phiếu |
+
+## Phiếu kiểm
+
+| # | Mức | Điểm | Sửa |
+|---|---|---|---|
+| K1 | Phải sửa | Khối CẤM BẤM ghi *mỗi dòng một lần*, nhưng T8 phải bấm Lập phiếu nháp hai lần (tab 1 và tab 2) | Ghi rõ T8 bấm hai lần trên cùng thẻ của lượt |
+| K2 | Phải sửa | Điều kiện trước khi chạy thiếu *BM-037 đã lên dev* | Thêm |
+| K3 | Phải sửa | Ghi chú phiếu thiếu *lượt N* (luật chung mục 3): T5 sẽ đếm trùng phiếu của lượt trước | Thêm *[DEMO] kiểm thẻ tải lại lượt N* |
+| K4 | Nhỏ | T13 chưa kiểm lệnh DELETE offers trả 200 và đi qua proxy | Thêm vào cột Phải thấy |
+| K5 | Nhỏ | Bài kiểm tự động 8 thiếu ca thẻ lập bộ tài khoản không hiện nút khi `proposal-status` lỗi | Thêm |
