@@ -102,6 +102,7 @@ Chạy cùng phần G. Lỗi nào chưa có bản sửa trên dev thì ghi *Chư
 | H3 | T12: mở lại hội thoại của T4 (sau ít nhất 1 giờ) | Vẫn *đã lập phiếu PX00090*, không báo quá hạn |
 | H4 | L8-3 khi Agent 3 báo đã sửa: hội thoại mới *Xuất Excel tồn kho Dego Cần Thơ*, rồi tải lại trang | Có câu trả lời (không bong bóng trống) và nút **Tải báo cáo**; sau tải lại nút còn. CHỈ NHÌN, không tải tệp |
 | H5 | L8-4, L8-5 khi Agent 3 báo đã sửa: chạy lại D2, D3 | D2: Trợ lý hỏi số lượng (hoặc thẻ ghi rõ giả định), không tự thêm hạn dùng. D3: không còn chữ *track_lot* |
+| H6 | L8-8 (eabf7068d): màn Phiếu kho ở 1440, nhìn chữ gợi ý ô tìm | Đọc đủ *Tìm số phiếu, hóa đơn, mã hàng, ghi chú…*, không bị cắt. Gõ một mã chứng từ gốc vẫn tìm ra |
 
 ## Phần I. Câu báo việc B theo hai đường ghi và Thử ghi lại sổ kho (09f6b18be)
 

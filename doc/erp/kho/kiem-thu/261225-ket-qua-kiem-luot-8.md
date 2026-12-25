@@ -96,4 +96,4 @@ T11 của phần E coi như đã kiểm qua H4 (cùng câu). Phần I chờ lư�
 | # | Chủ | Lỗi |
 |---|---|---|
 | L8-7 | Agent 3 | D2 (c=64): câu hỏi lại số lượng kèm dòng *Đã ghi nhận: ... Dòng 1: CAN0002 · 1 · lô DEMO-AI04*, tức đang hỏi số lượng mà dòng ghi nhận đã điền sẵn 1, dễ hiểu lầm |
-| L8-8 | Agent 2 | Màn Phiếu kho ở 1440: chữ gợi ý ô tìm bị cắt ở *...chứng từ gốc, mã hà*, người dùng không thấy chữ *ghi chú* |
+| L8-8 | Agent 2 | Màn Phiếu kho ở 1440: chữ gợi ý ô tìm bị cắt ở *...chứng từ gốc, mã hà*, người dùng không thấy chữ *ghi chú*. Đã sửa eabf7068d (bỏ cụm *chứng từ gốc* khỏi chữ gợi ý), kiểm lại ở phiếu H6 lượt dựng sau |
