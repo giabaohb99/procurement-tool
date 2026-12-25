@@ -1010,7 +1010,7 @@ TREE["children"].extend([
         "content": f"""<h2>Vì sao phải điền đơn vị?</h2>
 <p>Kho chỉ lập phiếu được cho mã đã có <strong>đơn vị tồn</strong>, tức đơn vị Kho đếm hàng. Ví dụ nắp chai NAP-01 đếm theo <em>Cái</em>, bột BTP-01 đếm theo <em>Kg</em>. Mã chưa có đơn vị thì không nhận hàng, không xuất được.</p>
 <p>Màn <strong>Kho ▸ Mã chưa có đơn vị</strong> liệt kê các mã đó. Với mỗi mã, máy đọc các lần đã mua (dòng ĐMH, lịch sử mua cũ, sổ Misa) rồi gợi ý một đơn vị kèm lý do. <strong>Máy không tự ghi.</strong> Bạn xem, sửa nếu cần, tick rồi bấm <strong>Ghi đơn vị</strong>.</p>
-<p>Ai thấy màn: người có quyền sửa Sản phẩm, hoặc người có quyền xem Kho. Nút <strong>Ghi đơn vị</strong> cần quyền sửa Sản phẩm; nút <strong>Nhập Excel</strong> cần quyền nhập Sản phẩm. Số ĐMH và tên nhà cung cấp chỉ hiện khi bạn có quyền xem đơn mua hàng và nhà cung cấp.</p>
+<p>Ai thấy màn: người có quyền sửa Sản phẩm, hoặc người có quyền xem Kho. Nút <strong>Ghi đơn vị</strong> cần quyền sửa Sản phẩm; nút <strong>Nhập Excel</strong> cần quyền nhập Sản phẩm. Lần mua theo ĐMH chỉ hiện chi tiết (số đơn, ngày, số lượng) khi ĐMH đó nằm trong phạm vi xem của bạn; ngoài phạm vi thì chỉ được đếm số lần. Tên nhà cung cấp cần thêm quyền xem nhà cung cấp.</p>
 {figure("don-vi-man-chinh.webp", "Màn Mã chưa có đơn vị, lọc Kiểu dòng: Một đơn vị. Dòng đầu cho biết còn bao nhiêu mã phải điền; cột Đơn vị chọn đã điền sẵn đơn vị gợi ý")}
 
 <h2>Đọc một dòng</h2>
@@ -1018,11 +1018,11 @@ TREE["children"].extend([
 <thead><tr><th>Cột</th><th>Nghĩa</th><th>Ví dụ</th></tr></thead>
 <tbody>
 <tr><td><strong>Đơn vị gợi ý</strong></td><td>Đơn vị đã dùng khi mua mã này; nhiều đơn vị thì kèm số lần</td><td><em>Cái</em>, hoặc <em>Cái (21 lần) · Bộ (1 lần)</em></td></tr>
-<tr><td><strong>Lý do</strong></td><td>Căn cứ của gợi ý: mấy lần mua, lần gần nhất ở đâu, ngày nào. Có cảnh báo đóng gói thì hiện chữ màu cam bên dưới</td><td><em>4 lần mua đều ghi Cái; gần nhất lịch sử mua cũ 05/05/2025</em></td></tr>
+<tr><td><strong>Lý do</strong></td><td>Căn cứ của gợi ý: mấy lần mua, lần gần nhất ở đâu, ngày nào. Có cảnh báo đóng gói thì hiện chữ màu cam bên dưới</td><td><em>4 lần mua đều ghi Cái; gần nhất lịch sử mua cũ 05/05/2025</em>. Có đơn bạn không được xem thì kèm <em>(trong đó 2 lần ngoài phạm vi xem của bạn)</em></td></tr>
 <tr><td><strong>Đơn vị chọn</strong></td><td>Đơn vị sẽ ghi khi bạn bấm Ghi đơn vị. Bấm vào ô để chọn hoặc đổi</td><td><em>Cái</em></td></tr>
 </tbody>
 </table>
-<p>Bấm vào một dòng (ngoài ô tick và ô Đơn vị chọn) để mở hộp chi tiết: đủ các cột và bảng <strong>Các lần mua gần nhất</strong> với nguồn, số chứng từ, ngày, đơn vị, số lượng, nhà cung cấp.</p>
+<p>Bấm vào một dòng (ngoài ô tick và ô Đơn vị chọn) để mở hộp chi tiết: đủ các cột và bảng <strong>Các lần mua gần nhất</strong> với nguồn, số chứng từ, ngày, đơn vị, số lượng, nhà cung cấp. Bảng chỉ liệt kê các lần bạn được xem; phần còn lại ghi một câu bên dưới, ví dụ <em>2 lần mua khác ngoài phạm vi xem của bạn.</em> Gợi ý vẫn tính đủ mọi lần mua.</p>
 {figure("don-vi-popup-dong.webp", "Hộp chi tiết mã CAN0023: hai lần mua, một lần ghi Bộ, một lần ghi Cái. Tên nhà cung cấp đã che trong ảnh")}
 
 <h2>Bốn kiểu dòng</h2>

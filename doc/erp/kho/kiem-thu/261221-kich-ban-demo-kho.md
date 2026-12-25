@@ -245,7 +245,7 @@ lỡ ghi rồi thì nhờ Điều phối để trống lại đơn vị tồn.
 | Ai bấm | Màn | Bấm gì | Người xem thấy gì | Câu nói gợi ý |
 |---|---|---|---|---|
 | Người dẫn | Kho › Mã chưa có đơn vị | Đọc dòng đầu màn | *Còn ... mã chưa có đơn vị: ... có gợi ý một đơn vị, ... nhiều đơn vị, ... chưa mua lần nào* | *Máy đọc các lần đã mua rồi gợi ý sẵn; không phải tra từng mã.* |
-| Người dẫn | (cùng màn) | Ô *Kiểu dòng* chọn **Nhiều đơn vị**; bấm một dòng | Hộp chi tiết: đơn vị gợi ý kèm số lần, bảng *Các lần mua gần nhất* | *Mã mua lúc theo Cái, lúc theo Bộ thì máy không đoán, để mình chọn.* Bấm **Đóng** |
+| Người dẫn | (cùng màn) | Ô *Kiểu dòng* chọn **Nhiều đơn vị**; bấm một dòng | Hộp chi tiết: đơn vị gợi ý kèm số lần, bảng *Các lần mua gần nhất* (tài khoản người dẫn thiếu quyền xem đơn mua hàng thì chỉ có câu đếm số lần) | *Mã mua lúc theo Cái, lúc theo Bộ thì máy không đoán, để mình chọn.* Bấm **Đóng** |
 | Người dẫn | (cùng màn) | Trả *Kiểu dòng* về **Tất cả**; ô tìm gõ **DEMO-B5-01** | Còn một dòng: chữ đang ghi *Hũ 50g*, chưa khớp danh mục; cột gợi ý *Chưa mua lần nào trên hệ thống* | *Chữ cũ ghi Hũ 50g thì máy không tự hiểu là đơn vị nào, nên để mình chọn.* |
 | Người dẫn | (cùng dòng) | Ô *Đơn vị chọn* chọn **Hũ** (danh mục không có thì chọn **Cái**), dòng được tick; **Ghi đơn vị**; đọc hộp, chỉ có một mã DEMO-B5-01; **Ghi** | *Đã ghi 1 mã*; mã rời danh sách, số ở dòng đầu giảm 1 | *Ghi xong là Kho lập phiếu được cho mã này.* Mã đã có tồn thì không đổi đơn vị được nữa |
 | Người dẫn | (cùng màn) | Chỉ vào **Xuất Excel**, **Nhập Excel** và **Chọn nhanh các mã một đơn vị**, không bấm | | *Nhiều mã thì xuất Excel ra điền rồi nhập lại; máy cho xem trước, chưa ghi ngay.* Hỏi **Q14** |
