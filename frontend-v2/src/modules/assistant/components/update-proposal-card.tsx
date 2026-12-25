@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { Button } from '@/shared/ui/button'
 import { assistantApi } from '../api/assistant-api'
 import type { ConfirmUpdateResult, UpdateProposal } from '../types/assistant'
+import { recallProposalResult, rememberProposalResult } from '../utils/proposal-results'
 
 interface UpdateProposalCardProps {
   proposal: UpdateProposal
@@ -24,7 +25,10 @@ interface UpdateProposalCardProps {
 export function UpdateProposalCard({ proposal, onDismiss, onNavigate }: UpdateProposalCardProps) {
   const navigate = useNavigate()
   const [saving, setSaving] = useState(false)
-  const [done, setDone] = useState<ConfirmUpdateResult | null>(null)
+  //  Đóng rồi mở lại bong bóng chat thì thẻ dựng lại: đọc kết quả đã bấm theo mã ký để nút không sáng lại.
+  const [done, setDone] = useState<ConfirmUpdateResult | null>(() =>
+    recallProposalResult<ConfirmUpdateResult>(proposal.confirm_token),
+  )
   // AI-0006: đề xuất XÓA đi chung thẻ này, chỉ khác chữ và màu nút.
   const deleting = proposal.action === 'delete'
   const verb = deleting ? 'xóa' : 'sửa'
@@ -32,7 +36,7 @@ export function UpdateProposalCard({ proposal, onDismiss, onNavigate }: UpdatePr
   const handleConfirm = async () => {
     setSaving(true)
     try {
-      setDone(await assistantApi.confirmUpdate(proposal.confirm_token))
+      setDone(rememberProposalResult(proposal.confirm_token, await assistantApi.confirmUpdate(proposal.confirm_token)))
     } catch {
       // Token hết hạn / mất quyền / phiếu đổi trạng thái — tầng API đã toast lỗi,
       // thẻ giữ nguyên để người dùng đọc lại đề xuất rồi tự bỏ qua.
