@@ -138,6 +138,30 @@ def test_kho_con_co_phieu_khoa_ma_loai_va_khong_xoa(env, client_as):
     assert client.delete(f"/api/stock/subs/{used.id}").status_code == 400
 
 
+def test_n3_gan_cong_ty_lan_dau_duoc_doi_hay_bo_thi_chan(env, client_as):  # noqa: F811
+    """A1 chốt 25/12: kho vật lý trống công ty, ngăn đã có phiếu: gắn công ty được, mọi ngăn kể cả ngăn đã tắt chép theo. Đổi
+    A sang B, hoặc bỏ về trống, khi ngăn đã có phiếu thì vẫn 400. Chưa có phiếu thì đổi tự do như cũ."""
+    data = _site(env, client_as, legacy_subs=False, company_id=None)
+    subs = _subs(env, data["id"])
+    assert all(not s.company_id for s in subs.values())
+    client = client_as(env.admin)
+    url = f"/api/stock/sites/{data['id']}"
+    assert client.patch(url, json={"company_id": env.company_b.id}).status_code == 200   # chưa có phiếu: đổi tự do
+    assert client.patch(url, json={"company_id": None}).status_code == 200
+    make_doc(env, 1, "NHAP_KHAC", [{"qty": "5", "unit_cost": "100"}], warehouse_id=subs["NM1"].id)
+    assert client.patch(f"/api/stock/subs/{subs['NMH'].id}", json={"is_active": False}).status_code == 200
+    res = client.patch(url, json={"company_id": env.company.id})
+    assert res.status_code == 200, res.text
+    after = _subs(env, data["id"])
+    assert {s.code: s.company_id for s in after.values()} == dict.fromkeys(after, env.company.id)
+    assert after["NMH"].is_active is False
+    for body in ({"company_id": env.company_b.id}, {"company_id": None}):
+        res = client.patch(url, json=body)
+        assert res.status_code == 400 and "không đổi hay bỏ công ty" in res.json()["error"]["message"], res.text
+    assert {s.company_id for s in _subs(env, data["id"]).values()} == {env.company.id}
+    assert client.patch(url, json={"company_id": env.company.id, "name": "Đổi tên"}).status_code == 200   # gửi lại đúng công ty
+
+
 def test_kho_he_thong_khong_sua_khong_xoa(env, client_as):
     client = client_as(env.admin)
     assert client.patch(f"/api/stock/sites/{env.port.id}", json={"name": "Đổi"}).status_code in (400, 404)
