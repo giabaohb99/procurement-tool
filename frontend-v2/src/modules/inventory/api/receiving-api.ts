@@ -12,6 +12,7 @@ import type {
   ReceivingPoDetail,
   ReceivingPoPage,
   RetrySyncResult,
+  PackDeltaResult,
 } from '../types/receiving'
 
 /**
@@ -50,6 +51,9 @@ export const receivingApi = {
       ...SILENT,
     }),
   retrySync: (poId: number) => apiPost<RetrySyncResult>(`${BASE}/purchase-orders/${poId}/stock-sync`),
+  /** *Chọn quy cách* cho dòng chờ thiếu quy cách: máy ghi vào sổ kho với hệ số này và nhớ làm quy cách của nhà cung cấp. */
+  packDelta: (rowId: number, entryFactor: number) =>
+    apiPost<PackDeltaResult>(`${BASE}/receipt-deltas/${rowId}/pack`, { entry_factor: entryFactor }),
   skipDelta: (rowId: number, reason: string) =>
     apiPost<{ id: number; state: number }>(`${BASE}/receipt-deltas/${rowId}/skip`, { reason }),
 }

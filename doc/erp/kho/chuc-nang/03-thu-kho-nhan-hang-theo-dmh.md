@@ -537,7 +537,7 @@ Giá: `amount` = `entry_qty` × giá ĐMH quy VND (khớp công nợ), `unit_cos
   đọc đơn vị giao dịch ở dòng gốc qua `ref_line_id`.
 - **ĐMH → kho:** đổi theo ba bước trên, bước 3 dùng hệ số lần trước của chính nhà cung cấp đó vì không có ai để hỏi. Chưa có thì dòng chờ báo
   *Số nhận trên đơn đã lưu nhưng chưa biết 1 Thùng bằng bao nhiêu Cái của mã VT001 với nhà cung cấp này, nên chưa sang sổ kho ...*. Cách làm: người có
-  quyền ghi Nhận hàng ở lần giao đó bấm *Chọn quy cách* trên dòng chờ, chọn 1 Thùng = 24 Cái rồi lưu. Hàng vào sổ đúng một lần, số đã nhận trên đơn giữ
+  quyền ghi Nhận hàng ở lần giao đó bấm *Chọn quy cách* trên dòng chờ, chọn 1 Thùng = 24 Cái rồi bấm *Ghi vào sổ kho*. Hàng vào sổ đúng một lần, số đã nhận trên đơn giữ
   nguyên (10 Thùng thì sổ cộng 240 Cái), hệ số được nhớ cho nhà cung cấp đó. Không ghi thêm lần nhận, vì số nhận bị cộng hai lần; *Sửa số nhận* không dùng
   được vì phần chờ chưa có phiếu kho nào. Đường dự phòng: Thu mua đưa số nhận về như cũ, rồi thủ kho ghi lần nhận kèm quy cách.
 - **Thu mua giảm số nhận:** phiếu giảm trừ theo tỷ lệ thật của chính lần giao (tổng số đã vào kho chia tổng số đã nhận), không lấy hệ số

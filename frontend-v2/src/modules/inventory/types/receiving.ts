@@ -144,6 +144,8 @@ export interface ReceivingPendingDelta {
   receipt_date?: string | null
   error: string
   stock_doc_id?: number | null
+  /** Chiều ĐMH sang kho, lỗi là thiếu quy cách: hiện nút *Chọn quy cách* (máy chủ 9961460a3). Máy chủ cũ chưa trả thì vắng. */
+  needs_pack?: boolean
 }
 
 /** Một lần giao của dòng hàng, kèm các lần nhận và ba số đối chiếu (mục 5.2, 8.8). */
@@ -202,6 +204,8 @@ export interface ReceivingDelivery {
 /** Đơn vị ĐMH so với đơn vị tồn của mã (mục 8.5). */
 export interface ReceivingUnitPlan {
   po_unit: string
+  /** Id đơn vị ĐMH để hỏi quy cách gợi ý; null khi trùng đơn vị kho hoặc không có trong danh mục (máy chủ 9961460a3). */
+  po_unit_id?: number | null
   stock_unit: string
   /** Phải hỏi hệ số: hai đơn vị khác nhau mà máy không tự đổi được. */
   needs_factor: boolean
@@ -347,6 +351,13 @@ export interface ReceiptResult {
   warnings: string[]
   sync_errors: string[]
   errors?: string[]
+}
+
+/** Kết quả *Chọn quy cách* của một dòng chờ (`POST /receipt-deltas/{id}/pack`). */
+export interface PackDeltaResult {
+  doc_id: number | null
+  pending_count: number
+  errors: string[]
 }
 
 export interface RetrySyncResult {

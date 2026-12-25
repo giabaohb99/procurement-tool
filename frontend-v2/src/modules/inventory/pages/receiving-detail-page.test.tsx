@@ -365,3 +365,85 @@ describe('ReceivingDetailPage', () => {
     expect(apiGet).not.toHaveBeenCalled()
   })
 })
+
+//  Máy chủ 9961460a3: dòng chờ thiếu quy cách (`needs_pack`) có nút *Chọn quy cách*; gợi ý lấy từ `GET /api/stock/pack-factors`.
+describe('ReceivingDetailPage, Chọn quy cách on a pending row', () => {
+  const packPlan = { po_unit: 'Thùng', po_unit_id: 3, stock_unit: 'Cái', needs_factor: true, suggested_factor: null }
+  function packDetail(deliveryOver: Partial<ReceivingDelivery> = {}): ReceivingPoDetail {
+    const base = detail()
+    const pendingRow = { ...delivery().pending[0], needs_pack: true }
+    return {
+      ...base,
+      items: [
+        {
+          ...base.items[0],
+          product_id: 6356,
+          unit_plan: packPlan,
+          deliveries: [delivery({ unit_plan: packPlan, pending: [pendingRow], ...deliveryOver })],
+        },
+      ],
+    }
+  }
+  function renderWithFactors(data: ReceivingPoDetail) {
+    renderPage(data)
+    const detailMock = apiGet.getMockImplementation()
+    apiGet.mockImplementation((url: string, config?: unknown) => {
+      if (url === '/api/stock/pack-factors') {
+        return Promise.resolve({
+          stock_unit: { id: 1, name: 'Cái', category: 1 },
+          units: [],
+          items: [
+            { factor: 24, source: 'product', used_count: 3 },
+            { factor: 12, source: 'supplier_other', supplier_name: 'Nhà cung cấp B' },
+          ],
+          selected_factor: 24,
+        })
+      }
+      return detailMock ? detailMock(url, config) : Promise.resolve({ items: [], total: 0 })
+    })
+  }
+
+  it('asks the server for suggestions, prefills the supplier factor and sends it once on a double click', async () => {
+    let resolve: (value: unknown) => void = () => {}
+    apiPost.mockReturnValue(new Promise((r) => (resolve = r)))
+    renderWithFactors(packDetail())
+    await openDeliveryRow()
+    await userEvent.click(screen.getByRole('button', { name: 'Chọn quy cách' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByRole('button', { name: /1 Thùng = 24 Cái/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(dialog).getByText('lần trước của nhà cung cấp này')).toBeInTheDocument()
+    expect(within(dialog).getByText('của Nhà cung cấp B')).toBeInTheDocument()
+    expect(apiGet).toHaveBeenCalledWith('/api/stock/pack-factors', expect.objectContaining({ params: { product_id: 6356, unit_id: 3, po_item_id: 7 } }))
+    await userEvent.dblClick(within(dialog).getByRole('button', { name: 'Ghi vào sổ kho' }))
+    expect(apiPost).toHaveBeenCalledTimes(1)
+    expect(apiPost).toHaveBeenCalledWith('/api/goods-receipt/receipt-deltas/900/pack', { entry_factor: 24 })
+    resolve({ doc_id: 120, pending_count: 0, errors: [] })
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Đã ghi vào sổ kho'))
+  })
+
+  it('takes another supplier factor only when the keeper picks it, and warns when the stock book still refuses', async () => {
+    apiPost.mockResolvedValue({ doc_id: null, pending_count: 1, errors: ['Kho chưa bật sổ'] })
+    renderWithFactors(packDetail())
+    await openDeliveryRow()
+    await userEvent.click(screen.getByRole('button', { name: 'Chọn quy cách' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(await within(dialog).findByRole('button', { name: /1 Thùng = 12 Cái/ }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Ghi vào sổ kho' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith('/api/goods-receipt/receipt-deltas/900/pack', { entry_factor: 12 }))
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith('Chưa ghi được vào sổ kho: Kho chưa bật sổ'))
+  })
+
+  it('offers no button when the row does not need a pack size or the delivery is locked', async () => {
+    const plain = packDetail()
+    plain.items[0].deliveries[0].pending[0].needs_pack = false
+    renderPage(plain)
+    await openDeliveryRow()
+    expect(screen.queryByRole('button', { name: 'Chọn quy cách' })).toBeNull()
+  })
+
+  it('offers no button on a delivery the user cannot write', async () => {
+    renderPage(packDetail({ can_write: false, write_reasons: ['Đơn đã khóa'] }))
+    await openDeliveryRow()
+    expect(screen.queryByRole('button', { name: 'Chọn quy cách' })).toBeNull()
+  })
+})

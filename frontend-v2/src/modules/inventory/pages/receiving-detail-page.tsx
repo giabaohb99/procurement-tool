@@ -17,6 +17,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { formatDate } from '@/shared/utils/format-date'
 import { DeliveryQcDialog } from '../components/delivery-qc-dialog'
 import { ReceiptCorrectDialog } from '../components/receipt-correct-dialog'
+import { PendingPackDialog } from '../components/pending-pack-dialog'
 import { StockFillDialog } from '../components/stock-fill-dialog'
 import { ReceiptRecordDialog } from '../components/receipt-record-dialog'
 import { ReceivingItemCard } from '../components/receiving-item-card'
@@ -46,6 +47,7 @@ type DialogRequest =
   | { kind: 'correct'; receipt: ReceivingReceipt; unit: string; item: ReceivingItem }
   | { kind: 'fill'; delivery: ReceivingDelivery }
   | { kind: 'skip'; pending: ReceivingPendingDelta }
+  | { kind: 'pack'; pending: ReceivingPendingDelta; delivery: ReceivingDelivery; item: ReceivingItem }
 type OpenDialog = (DialogRequest & { seq: number }) | null
 
 /**
@@ -194,6 +196,7 @@ export function ReceivingDetailPage() {
             onFillStock={(delivery) => open({ kind: 'fill', delivery })}
             onCorrectReceipt={(receipt) => open({ kind: 'correct', receipt, unit: findReceiptUnit(item, receipt), item })}
             onSkipPending={(pending) => open({ kind: 'skip', pending })}
+            onPackPending={(pending, delivery) => open({ kind: 'pack', pending, delivery, item })}
           />
         ))
       )}
@@ -260,6 +263,16 @@ export function ReceivingDetailPage() {
       )}
       {dialog?.kind === 'fill' && (
         <StockFillDialog key={dialog.seq} open onOpenChange={(value) => !value && close()} delivery={dialog.delivery} />
+      )}
+      {dialog?.kind === 'pack' && (
+        <PendingPackDialog
+          key={dialog.seq}
+          open
+          onOpenChange={(value) => !value && close()}
+          item={dialog.item}
+          delivery={dialog.delivery}
+          pending={dialog.pending}
+        />
       )}
       {dialog?.kind === 'skip' && (
         <ReasonConfirmDialog
