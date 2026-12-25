@@ -40,7 +40,9 @@ Tên `export_stock_report`, chạy phía ERP (không nằm trong `erp.LOCAL_TOOL
 | `product_code` | KB03, KB05, KB06, KB08 | Mã đúng, hoặc một phần tên; nhiều mã khớp thì hỏi lại |
 | `brand` | KB03, KB05, KB06, KB08 | Mã hoặc tên; `none` là hàng chưa có thương hiệu |
 | `supplier` | KB06, KB08 | Mã hoặc tên. Người không có `supplier.read` chỉ thấy mã trong câu hỏi lại |
-| `date_from`, `date_to` | KB03 (KB16 chỉ `date_to`) | KB03 không nêu kỳ: từ đầu tháng tới hôm nay, kèm câu giả định |
+| `item_group` | KB03, KB05, KB06, KB16 | Phân loại hàng; máy đổi chữ gõ ra đúng một giá trị đang có, trùng nhiều thì hỏi lại (rà R2) |
+| `lot_no` | KB05 | Số lô (rà R2) |
+| `date_from`, `date_to` | KB03 (KB16 chỉ `date_to`) | KB03 không nêu kỳ: từ đầu tháng tới hôm nay; chỉ nêu `date_to` thì từ đầu tháng tới ngày đó (rà R4). Kèm câu giả định |
 | `expiring_days`, `expired`, `include_no_lot` | KB05 | |
 | `only_need` | KB06 | |
 | `group_by` | KB03, KB08 | Giá trị lạ thì hỏi lại, liệt kê lựa chọn |
@@ -48,7 +50,8 @@ Tên `export_stock_report`, chạy phía ERP (không nằm trong `erp.LOCAL_TOOL
 Tham số không áp cho báo cáo đã chọn thì bỏ qua và ghi vào `note` để Trợ lý nói ra.
 
 Kết quả thành công: khối `file` như `export_excel_file`, kèm `report`, `title`, `rows` (số dòng), `filters` (kỳ, bộ lọc ghi bằng
-tên), `assumptions`, `screen` (đường màn báo cáo với cùng bộ lọc), `note` dặn Trợ lý nêu báo cáo, bộ lọc, số dòng.
+tên), `assumptions`, `screen` (đường màn báo cáo với cùng bộ lọc), `note` dặn Trợ lý nêu báo cáo, bộ lọc, số dòng. `rows` đọc từ vùng
+lọc tự động của tệp route vừa dựng, nên chỉ dựng báo cáo một lần (rà R3); không đọc được mới gọi route xem để lấy tổng.
 
 Trần dòng: route không cắt tệp mà từ chối 400 khi vượt trần. Công cụ trả lại đúng câu đó (*lọc hẹp lại*), không có tệp cắt dở.
 

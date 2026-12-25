@@ -731,3 +731,22 @@ def test_n12_cau_hoi_gop_co_the_thi_nhac_phan_hoi_khac_chua_tra_loi():
     assert _with_other_part_note("Thẻ.", card[1:], "còn bao nhiêu, xuất 3 cái") == "Thẻ."     # không tra gì khác
     found = [{"name": "product_search"}, {"name": "draft_stock_doc"}]
     assert _with_other_part_note("Thẻ.", found, "Lập phiếu xuất CAN0002 1 cái được không?") == "Thẻ."  # chỉ tìm mã trước khi soạn
+
+
+def test_l87_dang_hoi_so_luong_thi_dong_da_ghi_nhan_khong_co_so_tu_dat(env, world):  # noqa: F811
+    """Kiểm dev lượt 8 L8-7: Trợ lý hỏi lại số lượng mà dòng *Đã ghi nhận* nối sau vẫn ghi *CAN0002 · 1 · lô DEMO-AI04* (số 1 do
+    model tự đặt). Dòng chưa nói số lượng thì phần ghi nhận chỉ còn mã và lô; dòng đã nói vẫn giữ số."""
+    from app.modules.assistant.service import _stock_draft_text
+    from app.modules.assistant.tools.confirm_fields import USER_REQUEST_ARG, USER_TEXT_ARG
+
+    said = f"Lập phiếu nhập khác vào NM1: {env.chai.code}, lô DEMO-AI04"
+    line = {"product_code": env.chai.code, "qty": 1, "brand_code": env.ida.code, "lot_no": "DEMO-AI04"}
+    out = _draft(env, world["boss"], kind="receipt_other", reason="", **{USER_TEXT_ARG: said, USER_REQUEST_ARG: said},
+                 lines=[dict(line)])
+    assert f"Dòng 1: {env.chai.code} · lô DEMO-AI04" in out["understood"], out
+    reply = _stock_draft_text(out, "")
+    assert "Cho biết số lượng cần ghi" in reply and f"{env.chai.code} · 1 ·" not in reply, reply
+    two = _draft(env, world["boss"], kind="receipt_other", reason="", **{USER_TEXT_ARG: said, USER_REQUEST_ARG: f"{said}, 5 cái"},
+                 lines=[dict(line, qty=5), dict(line, qty=7, lot_no="DEMO-AI05")])
+    assert f"Dòng 1: {env.chai.code} · 5 · lô DEMO-AI04" in two["understood"], two
+    assert two["understood"].endswith(f"Dòng 2: {env.chai.code}") and "Dòng 2" in two["ask"], two       # không có 7

@@ -384,7 +384,7 @@ Thiết kế: `doc/erp/kho/plans/261223-cong-cu-ai-kho/plan.md` bản 0.3. Mô t
 
 Công cụ xuất tệp `export_stock_report` (bao-CR-810, plan `doc/erp/kho/plans/261225-tro-ly-xuat-bao-cao-kho/plan.md`): KHÔNG ở
 `READ_TOOLS` (sinh tệp), nhóm G7 `export` tắt mặc định. Tham số `report` (`KB03` / `KB05` / `KB06` / `KB08` / `KB16`), `warehouse?`,
-`company?`, `product_code?`, `brand?`, `supplier?` (mã hoặc tên), `date_from?`, `date_to?`, `expiring_days?`, `expired?`,
+`company?`, `product_code?`, `brand?`, `supplier?`, `item_group?` (mã hoặc tên), `lot_no?`, `date_from?`, `date_to?`, `expiring_days?`, `expired?`,
 `include_no_lot?`, `only_need?`, `group_by?`. Kết quả: khối `file` (như `export_excel_file`, qua MCP nối `download_url` một lần),
 `report`, `title`, `rows`, `filters`, `assumptions`, `screen`; tên trùng hay kho không thấy thì `ask`.
 

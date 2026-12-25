@@ -796,6 +796,7 @@ def _check_stated_numbers(draft: dict, request: str, warnings: list[str]) -> Non
     folded = _fold(request)
     numbers = None if _ALL_WORDS.search(folded) else _user_numbers(folded)
     dates = _user_dates(request)
+    missing = ""
     for index, line in enumerate((ln for ln in draft.get("lines") or [] if isinstance(ln, dict)), start=1):
         for key, label in (("mfg_date", "ngày sản xuất"), ("exp_date", "hạn dùng")):
             value = str(line.get(key) or "")
@@ -811,8 +812,13 @@ def _check_stated_numbers(draft: dict, request: str, warnings: list[str]) -> Non
             continue
         if given is not None and given.normalize() not in {n.normalize() for n in numbers}:
             what = "số đếm thực tế" if key == "counted_qty" else "số lượng"
-            raise _Bad(f"Dòng {index}: người dùng chưa nói {what} của mã {line.get('product_code') or ''}: hỏi người dùng "
-                       f"{what} cần ghi.")
+            missing = missing or (f"Dòng {index}: người dùng chưa nói {what} của mã {line.get('product_code') or ''}: hỏi "
+                                  f"người dùng {what} cần ghi.")
+            #  L8-7: số model tự đặt không được lọt vào dòng *Đã ghi nhận* nối sau câu hỏi lại (`understood`).
+            for k in ("counted_qty", "entry_qty", "qty"):
+                line.pop(k, None)
+    if missing:
+        raise _Bad(missing)
 
 
 def _from_user_text(db, draft: dict, user_text: str, assumptions: list[str], warnings: list[str],
