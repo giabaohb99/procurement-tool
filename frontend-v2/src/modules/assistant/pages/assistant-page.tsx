@@ -24,17 +24,18 @@ import { ReplyOffers } from '../components/reply-offers'
 import {
   pickDraftOffer,
   pickFileOffer,
+  pickRestoredOffers,
   pickUpdateOffer,
   type DraftOffer,
   type FileOffer,
   type UpdateOffer,
 } from '../utils/reply-offers'
-import { recallConversationOffer, rememberConversationOffer } from '../utils/proposal-results'
 import type { AssistantAttachment } from '../types/assistant'
 import {
   useConversation,
   useConversations,
   useDeleteConversation,
+  useDismissOffer,
   useProviders,
   useSendMessage,
 } from '../hooks/use-assistant'
@@ -54,6 +55,7 @@ export function AssistantPage() {
   const conversationQuery = useConversation(activeId)
   const sendMessage = useSendMessage()
   const deleteConversation = useDeleteConversation()
+  const dismissOffer = useDismissOffer()
 
   const [pending, setPending] = useState<string | null>(null)
   //  Tệp gửi kèm câu đang chờ — chỉ để vẽ chip trên bong bóng chờ (CR-204).
@@ -121,7 +123,7 @@ export function AssistantPage() {
       //  luồng chat. Lượt sau không soạn/xuất thì pick trả null và nút được gỡ.
       setDraftOffer(pickDraftOffer(reply))
       setFileOffer(pickFileOffer(reply))
-      setUpdateOffer(rememberConversationOffer(reply.conversation_id, pickUpdateOffer(reply)))
+      setUpdateOffer(pickUpdateOffer(reply))
       void queryClient.invalidateQueries({ queryKey: queryKeys.assistant.conversations() })
       if (reply.conversation_id !== activeId) {
         setSearchParams({ c: String(reply.conversation_id) })
@@ -157,6 +159,8 @@ export function AssistantPage() {
   }
 
   const messages = conversationQuery.data?.messages ?? []
+  //  Thẻ và tệp của tin cuối đã lưu: hiện khi lượt trả lời sống không còn (tải lại trang, mở hội thoại từ bong bóng).
+  const restoredOffers = pickRestoredOffers(conversationQuery.data)
   const isSending = sendMessage.isPending
   const noProvider = !providersQuery.isLoading && configuredProviders.length === 0
 
@@ -243,10 +247,10 @@ export function AssistantPage() {
               {/*  Nút mở form phiếu đã điền sẵn + nút tải file báo cáo — xem `reply-offers.tsx`. */}
               <ReplyOffers
                 draft={draftOffer}
-                file={fileOffer}
-                update={updateOffer ?? recallConversationOffer(activeId)}
+                file={fileOffer ?? restoredOffers.file}
+                update={updateOffer ?? restoredOffers.update}
                 onDismissUpdate={() => {
-                  rememberConversationOffer(activeId, null)
+                  dismissOffer(updateOffer ?? restoredOffers.update)
                   setUpdateOffer(null)
                 }}
                 conversationId={activeId}

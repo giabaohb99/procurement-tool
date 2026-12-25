@@ -13,6 +13,7 @@ import type {
   ConfirmUpdateResult,
   ConversationDetail,
   ConversationSummary,
+  ProposalStatus,
   ProvidersInfo,
 } from '../types/assistant'
 
@@ -83,4 +84,15 @@ export const assistantApi = {
 
   /** Xóa hội thoại của chính mình. */
   remove: (id: number) => apiDelete<null>(`${BASE_URL}/conversations/${id}`),
+
+  /**
+   * Tình trạng thẻ đề xuất lấy lại sau khi tải trang: còn bấm được, đã dùng, phiếu đã đổi, quá hạn. Chỉ đọc; mã ký đi trong thân
+   * để không nằm trên đường dẫn. Lỗi thì thẻ tự xử, không bật thông báo.
+   */
+  proposalStatus: (token: string) =>
+    apiPost<ProposalStatus>(`${BASE_URL}/proposal-status`, { token }, { _silent: true } as AxiosRequestConfig),
+
+  /** Bỏ qua thẻ của một tin: máy chủ bỏ phần đề xuất, giữ tệp báo cáo. Gọi hỏng thì thẻ vẫn ẩn, không báo lỗi. */
+  dismissOffers: (messageId: number) =>
+    apiDelete<null>(`${BASE_URL}/messages/${messageId}/offers`, { _silent: true } as AxiosRequestConfig),
 }

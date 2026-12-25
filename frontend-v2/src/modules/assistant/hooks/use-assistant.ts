@@ -3,7 +3,8 @@ import { toast } from 'sonner'
 
 import { queryKeys } from '@/shared/constants/query-keys'
 import { assistantApi } from '../api/assistant-api'
-import type { ChatRequest } from '../types/assistant'
+import type { ChatRequest, ConversationDetail } from '../types/assistant'
+import type { UpdateOffer } from '../utils/reply-offers'
 
 /** Nhà cung cấp + model mặc định. Gần như bất biến trong phiên nên không tự nạp lại. */
 export function useProviders() {
@@ -60,4 +61,31 @@ export function useDeleteConversation() {
       toast.success('Đã xóa hội thoại')
     },
   })
+}
+
+/**
+ * Bỏ qua thẻ đề xuất: gỡ phần `proposal` của tin đó trong bộ nhớ đệm ngay (thẻ không nháy lại khi hội thoại nạp lại), rồi báo máy
+ * chủ gỡ ở cột `offers`. Tệp báo cáo của cùng tin vẫn giữ. Gọi hỏng thì thôi: thẻ đã ẩn, không báo lỗi (plan 261225 mục 4.4).
+ */
+export function useDismissOffer() {
+  const queryClient = useQueryClient()
+  return (offer: UpdateOffer | null | undefined) => {
+    if (!offer) return
+    const key = queryKeys.assistant.conversation(offer.conversationId)
+    const cached = queryClient.getQueryData<ConversationDetail>(key)
+    //  Máy chủ cũ không trả `message_id` ở lượt sống: lúc đó tin mang thẻ là tin cuối đã nạp.
+    const messageId = offer.messageId ?? cached?.messages.at(-1)?.id
+    if (!messageId) return
+    if (cached) {
+      queryClient.setQueryData<ConversationDetail>(key, {
+        ...cached,
+        messages: cached.messages.map((m) =>
+          m.id === messageId && m.offers
+            ? { ...m, offers: m.offers.map(({ proposal: _proposal, ...rest }) => rest) }
+            : m,
+        ),
+      })
+    }
+    void assistantApi.dismissOffers(messageId).catch(() => {})
+  }
 }

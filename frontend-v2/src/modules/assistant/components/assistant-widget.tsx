@@ -14,6 +14,7 @@ import { assistantApi } from '../api/assistant-api'
 import {
   useConversation,
   useConversations,
+  useDismissOffer,
   useProviders,
   useSendMessage,
 } from '../hooks/use-assistant'
@@ -23,12 +24,12 @@ import { MessageThread } from './message-thread'
 import {
   pickDraftOffer,
   pickFileOffer,
+  pickRestoredOffers,
   pickUpdateOffer,
   type DraftOffer,
   type FileOffer,
   type UpdateOffer,
 } from '../utils/reply-offers'
-import { recallConversationOffer, rememberConversationOffer } from '../utils/proposal-results'
 import type { AssistantAttachment } from '../types/assistant'
 import { ReplyOffers } from './reply-offers'
 
@@ -52,6 +53,7 @@ export function AssistantWidget() {
   const queryClient = useQueryClient()
   const providersQuery = useProviders()
   const sendMessage = useSendMessage()
+  const dismissOffer = useDismissOffer()
 
   const [open, setOpen] = useState(false)
   const [conversationId, setConversationId] = useState(0)
@@ -97,6 +99,8 @@ export function AssistantWidget() {
   const noProvider = !providersQuery.isLoading && configured.length === 0
 
   const messages = conversationQuery.data?.messages ?? []
+  //  Thẻ và tệp của tin cuối đã lưu: hiện khi lượt trả lời sống không còn (tải lại trang, mở lại hội thoại).
+  const restoredOffers = pickRestoredOffers(conversationQuery.data)
   const isSending = sendMessage.isPending
   //  Đang dò hội thoại gần nhất / đang nạp tin của nó — hiện vòng chờ thay vì
   //  nháy màn chào rồi mới đổ tin cũ vào.
@@ -141,7 +145,7 @@ export function AssistantWidget() {
       //  trang đầy đủ có nút, chat trong bong bóng bị mời bấm nút không tồn tại).
       setDraftOffer(pickDraftOffer(reply))
       setFileOffer(pickFileOffer(reply))
-      setUpdateOffer(rememberConversationOffer(reply.conversation_id, pickUpdateOffer(reply)))
+      setUpdateOffer(pickUpdateOffer(reply))
       void queryClient.invalidateQueries({ queryKey: queryKeys.assistant.conversations() })
       if (reply.conversation_id !== conversationId) setConversationId(reply.conversation_id)
       //  KHÔNG `catch` (giống trang đầy đủ): lỗi nổi lên `ChatComposer` để trả nguyên câu vào ô,
@@ -266,10 +270,10 @@ export function AssistantWidget() {
                    điều hướng để form không bị che. */}
               <ReplyOffers
                 draft={draftOffer}
-                file={fileOffer}
-                update={updateOffer ?? recallConversationOffer(conversationId)}
+                file={fileOffer ?? restoredOffers.file}
+                update={updateOffer ?? restoredOffers.update}
                 onDismissUpdate={() => {
-                  rememberConversationOffer(conversationId, null)
+                  dismissOffer(updateOffer ?? restoredOffers.update)
                   setUpdateOffer(null)
                 }}
                 conversationId={conversationId}
