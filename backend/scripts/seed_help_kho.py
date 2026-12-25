@@ -675,11 +675,11 @@ TREE["children"].extend([
     {
         "title": BAO_CAO,
         "icon": "file-spreadsheet",
-        "summary": "Tổng quan bốn ô số và ba biểu đồ, ô Chọn mẫu báo cáo có tìm, nhóm và ghim, khối Tóm tắt, lọc và Xuất Excel",
+        "summary": "Tổng quan năm ô số và ba biểu đồ, ô Chọn mẫu báo cáo có tìm, nhóm và ghim, khối Tóm tắt, lọc và Xuất Excel",
         "content": f"""<h2>Màn tổng quan</h2>
 <p>Vào <strong>Kho ▸ Báo cáo kho</strong>. Màn mở ra là tổng quan kho, giống trang chủ:</p>
 <ul>
-<li>Bốn ô số: <strong>Mã đang tồn</strong> (ở bao nhiêu kho vật lý), <strong>Cần đặt thêm</strong>, <strong>Lỗi và chờ hủy</strong> (người không xem được tiền thấy <strong>Mã lỗi và chờ hủy</strong>), <strong>Phiếu 90 ngày</strong>. Bấm một ô để mở báo cáo tương ứng.</li>
+<li>Năm ô số: <strong>Mã đang tồn</strong> (ở bao nhiêu kho vật lý), <strong>Cần đặt thêm</strong>, <strong>Lô sắp hết hạn</strong> (số lô còn hàng hết hạn trong 30 ngày tới, kể cả lô đã quá hạn; bấm vào mở KB05 lọc sẵn 30 ngày), <strong>Lỗi và chờ hủy</strong> (người không xem được tiền thấy <strong>Mã lỗi và chờ hủy</strong>), <strong>Phiếu 90 ngày</strong>. Bấm một ô để mở báo cáo tương ứng.</li>
 <li>Ba biểu đồ: <strong>Tồn theo kho vật lý</strong> (giá trị tồn, không gồm hàng chờ hủy, giữ hộ và hàng đang vận chuyển; bấm tên kho để mở kho đó), <strong>Nhập xuất 90 ngày</strong> (số phiếu nhập, xuất mỗi tuần, không tính phiếu chuyển kho; bấm cột một tuần để mở KB03 Xuất nhập tồn của tuần đó), <strong>Hàng lỗi và chờ hủy</strong> theo kho. Dưới mỗi biểu đồ có <strong>Mở báo cáo KB…</strong>.</li>
 </ul>
 <p>Người không có quyền xem giá thấy số mã, số dòng thay cho tiền.</p>

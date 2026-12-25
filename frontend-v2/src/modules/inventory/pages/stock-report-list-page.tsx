@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeftRight, ArrowRight, Boxes, ShoppingCart, type LucideIcon } from 'lucide-react'
+import { AlertTriangle, ArrowLeftRight, ArrowRight, Boxes, CalendarClock, ShoppingCart, type LucideIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { extractErrorMessage } from '@/core/api'
@@ -15,18 +15,19 @@ import { StockReportPicker } from '../components/stock-report-picker'
 import { useStockReportOverview } from '../hooks/use-stock-reports'
 import type { StockReportChartItem, StockReportChartPoint } from '../types/stock-report'
 import { tileText } from '../utils/stock-report-chart'
-import { getStockReportPath } from '../utils/stock-report-params'
+import { getStockReportPath, getTileReportUrl } from '../utils/stock-report-params'
 
 const TILE_ICONS: Record<string, LucideIcon> = {
   items_in_stock: Boxes,
   reorder: ShoppingCart,
+  expiring_lots: CalendarClock,
   defect_scrap: AlertTriangle,
   docs: ArrowLeftRight,
 }
 
 /**
  * M6. Màn Báo cáo kho (bao-CR-810, plan `doc/erp/kho/plans/261219-bieu-do-va-bao-cao-kho/plan.md` mục 4): chưa chọn báo cáo
- * thì là trang tổng quan kiểu Trang chủ (bốn ô số, ba biểu đồ); chọn mẫu báo cáo ở ô đầu màn (tìm, nhóm, ghim). Bấm ô số, cột
+ * thì là trang tổng quan kiểu Trang chủ (năm ô số, ba biểu đồ); chọn mẫu báo cáo ở ô đầu màn (tìm, nhóm, ghim). Bấm ô số, cột
  * tuần hay kho trên hình là mở báo cáo chi tiết tương ứng.
  */
 export function StockReportListPage() {
@@ -55,9 +56,10 @@ export function StockReportListPage() {
         }
       />
       {isError && <Card className="p-4 text-sm text-destructive">{extractErrorMessage(error)}</Card>}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/*  Năm ô (thêm *Lô sắp hết hạn*, đối chiếu vòng 2 mục B11): một hàng chỉ từ 1280, dưới đó ba ô một hàng. */}
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         {isLoading &&
-          Array.from({ length: 4 }, (_, index) => <StatCard key={index} icon={Boxes} label="" value="" loading />)}
+          Array.from({ length: 5 }, (_, index) => <StatCard key={index} icon={Boxes} label="" value="" loading />)}
         {(data?.tiles ?? []).map((tile) => (
           <StatCard
             key={tile.key}
@@ -66,7 +68,7 @@ export function StockReportListPage() {
             value={tileText(tile)}
             hint={tile.hint}
             tone={tile.tone}
-            to={tile.report ? getStockReportPath(tile.report) : undefined}
+            to={getTileReportUrl(tile)}
             className={tile.kind === 'money' ? 'max-sm:col-span-2' : undefined}
           />
         ))}
