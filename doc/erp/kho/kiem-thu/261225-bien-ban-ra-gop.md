@@ -139,3 +139,22 @@ pham_vi_thu_mua, pham_vi_luat_bat_bien); MySQL 66 đạt (bốn tệp đầu).
 | S3 | Agent 5 | Cần sửa nhẹ (tệp nhập quá lớn) | **Đã sửa db05fa83c**: đọc từng dòng, dừng khi quá trần. Agent 3 rà lại |
 | S4 | Agent 5 | Cần sửa nhẹ (bài canh phạm vi) | **Đã sửa db05fa83c**: miễn trừ theo hàm `get_pack_factors`, không miễn cả tệp. Agent 3 rà lại |
 | n5 đến n9 | Agent 5 | Nhỏ | **Đã sửa** db05fa83c (n5), 75b8c19e1 (n6 đến n9); Agent 5 báo 117 và 184 bài đạt. Agent 3 rà lại |
+
+## 6. Rà sau khi đẩy: bộ tài khoản demo Kho 86d4a7016 (A1, bao-CR-822)
+
+Agent 4 rà theo luật việc nhỏ, trọng tâm chốt môi trường. **ĐẠT, không có điểm chặn lượt dựng dev.**
+
+| Điểm | Kết quả |
+|---|---|
+| Từ chối khi `APP_ENV` là prod | Đúng: `seed_kho_accounts` so `prod`, `production` sau khi bỏ khoảng trắng, chữ thường. Prod đặt `APP_ENV: prod` ở `docker-compose.production.yml:52` |
+| `seed_prod.py` không gọi | Đúng; có bài kiểm đọc mã nguồn `seed_prod` để canh |
+| Khối bọc lỗi trong `seed.py` | Nằm trong nhánh `SEED_DEMO_ACCOUNTS`, bắt lỗi thì hoàn tác và in câu *Bỏ qua*, không làm `start.sh` dừng |
+| Bài kiểm | `test_seed_tai_khoan_kho.py` 8 đạt, có ca prod, production, ` PROD ` không ghi gì |
+
+Ghi chú, không chặn:
+
+- Mật khẩu bằng mã tài khoản, theo quy ước CR-414. Dev mở ra internet và chứa bản sao dữ liệu thật; KHO_QL xem được giá và hủy được phiếu.
+  Có từ trước với các bộ tài khoản demo khác; Điều phối cân nhắc khi nào đổi.
+- Mỗi lần seed chạy lại, mật khẩu và vai trò ba mã về đúng bản seed. Ai chỉnh tay trên dev sẽ mất (docstring đã ghi).
+- `add_keeper` tự commit từng dòng gán kho, nên lỗi giữa chừng có thể để lại một phần dòng gán. Chạy lại là đủ, chấp nhận cho seed demo.
+
