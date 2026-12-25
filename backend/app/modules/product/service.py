@@ -187,3 +187,19 @@ def delete_product(db: Session, pid: int, user_id: int) -> None:
     # duoc-CR-812: lỗi khóa ngoài lọt bộ đếm (chạy đua với thêm dòng phạm vi) thành 400, không 500.
     commit_or_conflict(db, "Sản phẩm vừa được dùng ở nơi khác (hồ sơ pháp lý), không xóa được; hãy tải lại rồi thử lại")
     record(db, user_id, ENTITY, pid, "delete")
+
+
+def load_thumbnails(db: Session, product_ids: list[int]) -> dict[int, tuple[str, int]]:
+    """Ảnh đại diện của từng mã (ảnh có `sort_order` nhỏ nhất): `{id mã: (đường ảnh, id liên kết tệp)}`, một câu hỏi cho cả lô."""
+    from app.modules.attachment.model import FileLink, StoredFile
+
+    if not product_ids:
+        return {}
+    query = (db.query(FileLink.entity_id, StoredFile.url, FileLink.id)
+             .join(StoredFile, StoredFile.id == FileLink.file_id)
+             .filter(FileLink.entity == "product", FileLink.entity_id.in_(product_ids))
+             .order_by(FileLink.entity_id, FileLink.sort_order.asc(), FileLink.id.desc()))
+    found: dict[int, tuple[str, int]] = {}
+    for product_id, url, link_id in query:
+        found.setdefault(product_id, (url, link_id))
+    return found

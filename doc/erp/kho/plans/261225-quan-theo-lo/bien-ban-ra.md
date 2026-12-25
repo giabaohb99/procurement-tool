@@ -109,3 +109,19 @@ Agent 4 đọc phần đổi của plan (chưa đọc kỹ từng dòng phiếu 
 | Q3 | Gộp lô **vào một lô đã có** (lô đích đã có phiếu hiệu lực, giữ trạng thái của nó) cho phép gộp lô Chờ kiểm vào lô Dùng được để lách cổng. Gộp hai lô đi khác trạng thái thì luật *lấy Chờ kiểm* chưa xét Lỗi | Lô đích lấy trạng thái **xấu nhất** trong các lô đi và chính nó (Lỗi, rồi Chờ kiểm, rồi Dùng được), hoặc chặn gộp lô khác trạng thái. Thêm vào phiếu kiểm |
 
 Nhỏ: mỗi giao dịch ở bước 2 phải bắt đầu bằng câu khóa lô, không đọc gì trước đó, thì phần đọc *số còn lại* mới là số mới nhất. Ghi một câu.
+
+## Rà mã đợt 1 máy chủ 2b3684ce7 (M1–M3, Agent 5, 25/12): ĐẠT, một điểm nhỏ
+
+Agent 4 đọc `report_service.py` (`_lot_no_filter`, `F_LOT_NO`, `build_ledger`, `build_lots`), `lot_controller.get_lot`, `receiving_service.CHANGE_LABELS`;
+chạy lại `test_kho_loc_so_lo_cr810.py` và `test_nhat_ky_lan_giao_cr810.py`: 8 đạt.
+
+- M1: lọc trong SQL theo `lot_id IN (lô có số khớp)`, nên hàng không lô tự rơi; thoát `%`, `_`, `\` dùng chung `serial_lookup._escape_like`.
+  KB02: điều kiện vào `keys` trước khi cộng đầu kỳ, và khóa cộng dồn đã có `lot_id`, nên *Tồn sau giao dịch* đúng theo từng lô. KB05: có số
+  lô thì dòng Không lô không hiện dù bật *Gồm hàng không lô*, đúng hợp đồng.
+- M2: `first_doc_date` lấy `min(doc_date)` của dòng sổ trong phạm vi `stock.read` của người gọi; không thấy dòng nào thì null, giao diện ẩn
+  nút (G2). Không lộ ngày của kho ngoài phạm vi.
+- M3: nhãn nhật ký `qc_result` thành *kiểm lúc giao*; bài nhật ký lần giao sửa theo.
+
+Điểm nhỏ (không chặn): ô *Số lô* khớp một phần, nên nút *Xem mọi phiếu của lô* (G2, gửi `product_id` + `lot_no`) mở lô KT-01 thì KB02 hiện
+cả lô KT-010, KT-011 của cùng mã nếu có. Hiện dữ liệu ít nên chấp nhận; nếu muốn chặt thì G2 gửi thêm `lot_id` và máy chủ nhận tham số đó
+(khớp đúng một lô). Phiếu kiểm L18 nên dùng số lô không là đầu chuỗi của lô khác.

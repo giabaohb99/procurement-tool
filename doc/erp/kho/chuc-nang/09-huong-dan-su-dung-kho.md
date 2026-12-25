@@ -517,6 +517,19 @@ Kho tổng = mọi kho vật lý + Kho cảng + hàng đang vận chuyển. Hàn
 
 **Chuyển hủy nhiều dòng:** ở các cách xem theo kho, bấm **Chọn để chuyển hủy**. Tick các dòng của cùng một kho, một ngăn và một công ty; thanh trên ghi *Đã chọn 3 dòng · Kho Nhà máy A › Lỗi · Công ty A*. Bấm **Chuyển hủy**, hộp **Lập phiếu chuyển hủy**: kiểm **Số chuyển hủy** (mặc định hết tồn của dòng), ghi **Lý do**, bấm **Lập phiếu**. Máy lập phiếu nháp và mở luôn; bấm **Lưu và xác nhận**. Không chọn được: hàng giữ hộ, hàng ở kho hệ thống, hàng đã ở Chờ hủy, dòng tồn 0 (rê chuột vào ô mờ để xem lý do). Kho chưa bật ngăn Chờ hủy thì nút mờ.
 
+### Màn Quét mã
+
+Vào **Kho ▸ Quét mã**, hoặc bấm **Quét mã** ở đầu màn **Tồn kho**. Cần quyền xem tồn kho và quyền xem sản phẩm.
+
+1. Bấm nút lớn **Bấm để quét** để bật máy ảnh, đưa mã QR hoặc mã vạch vào giữa khung. Trên máy tính, bấm cò máy quét cầm tay, hoặc gõ mã rồi bấm **Xem**. Tem rách không quét được thì trên điện thoại bấm **Gõ mã bằng tay**.
+2. Quét trúng thì hiện ngay: ảnh, mã, tên, phân loại, thương hiệu, quy cách, mã vạch (ô nào chưa khai thì không hiện); **Tổng tồn** kèm **Dùng được**, **Chờ kiểm**, **Lỗi**, **Đang vận chuyển**, **Đơn mua đang về**, **Mức tối thiểu**; khối **Đang nằm ở** ghi từng kho, từng ngăn, thương hiệu, công ty và lần nhập gần nhất; khối **Lô và hạn dùng** nếu hàng có lô; ba lần nhập xuất gần nhất trong tháng, ghi rõ nhập hay xuất bao nhiêu và tồn kho sau lần đó. Bấm vào dòng nhập xuất hoặc số phiếu để mở phiếu kho, bấm Quay lại thì kết quả quét vẫn còn.
+3. Bấm **Xem toàn bộ** để mở Chi tiết một mã, hoặc bấm vào tên hàng ở đầu thẻ để mở trang sản phẩm. Trên điện thoại bấm **Quét tiếp** để quét tiếp.
+
+- Nhận mã hàng, mã vạch nhà sản xuất đã khai ở trang sản phẩm, và số seri.
+- Mã không có trong hệ thống thì máy báo rõ, kèm lại đúng mã vừa quét.
+- **Vừa quét** giữ mười mã gần nhất, bấm để xem lại; đóng trình duyệt là hết.
+- Màn này chỉ để xem, chưa ghi số đếm vào phiếu kiểm kê.
+
 ### Tìm theo số seri
 
 Ô tìm của **Tồn kho** và **Kho tổng** (*Tìm mã, tên hàng, số seri...*) nhận cả số seri. Đặt con trỏ vào ô rồi quét tem bằng máy quét, hoặc gõ đúng số seri. Không phân biệt chữ hoa, chữ thường.

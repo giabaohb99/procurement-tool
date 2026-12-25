@@ -1,4 +1,4 @@
-import { Maximize2, Minimize2, Trash2 } from 'lucide-react'
+import { Maximize2, Minimize2, ScanLine, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -270,6 +270,9 @@ export function StockLookupPage() {
         actions={
           <>
             <HelpArticleButton article="stock" size="sm" />
+            <Button asChild variant="outline" size="sm">
+              <Link to={appRoutes.inventory.stockScan}><ScanLine className="size-4" />Quét mã</Link>
+            </Button>
             <Button type="button" variant="outline" size="sm" onClick={() => setFull((v) => !v)}>
               {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
               {full ? 'Thu nhỏ' : 'Phóng to'}

@@ -14,7 +14,7 @@ type CameraState = 'starting' | 'scanning' | 'insecure' | 'blocked' | 'missing' 
 const STATE_TEXT: Record<CameraState, string> = {
   starting: 'Đang mở camera…',
   scanning: 'Đưa mã vào giữa khung',
-  insecure: 'Trình duyệt chỉ mở camera trên địa chỉ https. Hãy dùng ô nhập bên dưới.',
+  insecure: 'Trình duyệt chỉ mở camera trên địa chỉ https. Hãy gõ mã ở bên dưới.',
   blocked: 'Camera đang bị chặn. Mở lại quyền camera cho trang này trong cài đặt trình duyệt.',
   missing: 'Không tìm thấy camera trên máy này.',
   failed: 'Không mở được camera. Đóng ứng dụng khác đang dùng camera rồi thử lại.',

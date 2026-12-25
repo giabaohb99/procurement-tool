@@ -74,6 +74,7 @@ class OpeningPlan:
             "Phiếu nháp sẽ tạo (kho + công ty)": len(self.docs),
             "Dòng nạp được": sum(len(v) for v in self.docs.values()),
             "Dòng không nạp vì đơn vị": self.unit_errors,
+            "Dòng không nạp vì lý do khác (kho, mã, công ty, lô, seri)": len(self.errors) - self.unit_errors,
             "Dòng cần kiểm kê lại (số âm hoặc 0)": len(self.recount),
             "Dòng không nạp được": len(self.errors),
             "Thương hiệu sẽ khai thêm": dict(self.new_brands),

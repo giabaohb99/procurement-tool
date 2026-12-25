@@ -65,6 +65,8 @@ def test_dong_khong_nap_so_luong_am_ma_chua_co_ma_chua_co_don_vi(env):
     assert plan.unit_errors == 1
     summary = plan.summary()
     assert summary["Dòng cần kiểm kê lại (số âm hoặc 0)"] == 2 and summary["Dòng không nạp vì đơn vị"] == 1
+    assert summary["Dòng không nạp vì lý do khác (kho, mã, công ty, lô, seri)"] == 1         # KHONGCO1
+    assert summary["Dòng nạp được"] + len(plan.errors) + len(plan.recount) == len(rows)
 
 
 def test_gia_goi_y_lay_gia_mua_gan_nhat_da_quy_doi_ty_gia_cua_dong(env):

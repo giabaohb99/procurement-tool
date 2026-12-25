@@ -726,6 +726,9 @@ export const queryKeys = {
       ['inventory', 'stock-lookup', mode, params ?? {}] as const,
     stockItem: (productCode: string, params?: Record<string, unknown>) =>
       ['inventory', 'stock-item', productCode, params ?? {}] as const,
+    /** Màn Quét mã (duoc-CR-906): từ chuỗi vừa quét ra mã hàng kèm tồn. */
+    stockScan: (value: string) => ['inventory', 'stock-scan', value] as const,
+    stockScanLots: (productId: number) => ['inventory', 'stock-scan-lots', productId] as const,
     stockItemFlow: (productCode: string, params?: Record<string, unknown>) =>
       ['inventory', 'stock-item-flow', productCode, params ?? {}] as const,
   },
