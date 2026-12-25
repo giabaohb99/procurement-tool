@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
+import { HelpArticleButton } from '@/modules/inventory/components/help-article-button'
+import { helpCenterBase } from '@/modules/inventory/config/help-articles'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { STOCK_DOC_TYPE } from '@/shared/constants/statuses'
 import { useClearUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
@@ -137,6 +139,7 @@ export function StockReasonListPage() {
       <PageHeader
         title="Loại nhập xuất"
         description="Mỗi loại lấy hàng ở ngăn nào và đưa vào ngăn nào của cùng kho vật lý. Đổi ngăn chỉ áp cho phiếu lưu sau."
+        actions={helpCenterBase() ? <HelpArticleButton article="stockReason" /> : undefined}
       />
       <Card className="flex min-h-0 flex-1 flex-col p-4">
         <DataTable

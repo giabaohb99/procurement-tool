@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
+import { HelpArticleButton } from '@/modules/inventory/components/help-article-button'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Card } from '@/shared/ui/card'
 import { ChartCard } from '@/shared/ui/chart'
@@ -46,7 +47,12 @@ export function StockReportListPage() {
       <PageHeader
         title="Báo cáo kho"
         description={<span className="max-md:hidden">Tổng quan kho; chọn mẫu báo cáo để xem chi tiết, lọc và xuất Excel.</span>}
-        actions={<StockReportPicker />}
+        actions={
+          <>
+            <HelpArticleButton article="stockReport" />
+            <StockReportPicker />
+          </>
+        }
       />
       {isError && <Card className="p-4 text-sm text-destructive">{extractErrorMessage(error)}</Card>}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

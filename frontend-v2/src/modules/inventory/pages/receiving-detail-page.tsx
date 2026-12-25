@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { usePermission } from '@/core/authorization/use-permission'
+import { helpHeaderAction } from '@/modules/inventory/components/help-article-button'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
@@ -121,6 +122,7 @@ export function ReceivingDetailPage() {
     })
 
   const actions: HeaderActionList = [
+    helpHeaderAction('receiving'),
     po.show_retry &&
       po.can_write && {
         key: 'retry',

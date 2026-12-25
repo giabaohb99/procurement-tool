@@ -1,4 +1,6 @@
 import { usePermission } from '@/core/authorization/use-permission'
+import { HelpArticleButton } from '@/modules/inventory/components/help-article-button'
+import { helpCenterBase } from '@/modules/inventory/config/help-articles'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { StockDocCreateMenu } from '../components/stock-doc-create-menu'
@@ -20,7 +22,14 @@ export function StockDocListPage() {
           <span className="max-md:hidden">Phiếu nhập, xuất, chuyển, điều chỉnh của sổ kho sản xuất.</span>
         }
         //  Không có quyền lập thì không đưa gì vào ô nút: phần tử rỗng vẫn dựng khung bao của PageHeader.
-        actions={can('stock_doc', 'create') ? <StockDocCreateMenu className="max-md:flex-1" /> : undefined}
+        actions={
+          helpCenterBase() || can('stock_doc', 'create') ? (
+            <>
+              <HelpArticleButton article="stockDoc" />
+              {can('stock_doc', 'create') && <StockDocCreateMenu className="max-md:flex-1" />}
+            </>
+          ) : undefined
+        }
       />
       <StockDocTable fillHeight />
     </PageContainer>

@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
+import { HelpArticleButton } from '@/modules/inventory/components/help-article-button'
+import { helpCenterBase } from '@/modules/inventory/config/help-articles'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { labelOf, WAREHOUSE_TYPE, WAREHOUSE_TYPE_CODE } from '@/shared/constants/statuses'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
@@ -264,11 +266,16 @@ export function WarehouseSiteListPage() {
       <PageHeader
         title="Danh mục kho"
         actions={
-          canCreate ? (
-            <Button type="button" onClick={() => setCreating(true)}>
-              <Plus className="size-4" />
-              Thêm kho
-            </Button>
+          helpCenterBase() || canCreate ? (
+            <>
+              <HelpArticleButton article="warehouse" />
+              {canCreate && (
+                <Button type="button" onClick={() => setCreating(true)}>
+                  <Plus className="size-4" />
+                  Thêm kho
+                </Button>
+              )}
+            </>
           ) : undefined
         }
       />

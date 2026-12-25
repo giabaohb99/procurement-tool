@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
+import { HelpArticleButton } from '@/modules/inventory/components/help-article-button'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { Button } from '@/shared/ui/button'
@@ -86,6 +87,7 @@ export function WarehouseSiteDetailPage() {
         }
         actions={
           <>
+            <HelpArticleButton article="warehouse" />
             {canEdit && (
               <Button type="button" variant="outline" onClick={() => setEditing(true)}>
                 <Pencil className="size-4" />

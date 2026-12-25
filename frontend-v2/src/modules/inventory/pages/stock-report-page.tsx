@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
+import { HelpArticleButton } from '@/modules/inventory/components/help-article-button'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
 import { PageContainer } from '@/shared/ui/page-container'
@@ -60,6 +61,7 @@ function StockReportView({ code }: { code: string }) {
                 <span className="max-md:sr-only">Tổng quan</span>
               </Link>
             </Button>
+            <HelpArticleButton article="stockReport" />
             <StockReportPicker currentCode={code} />
             <StockReportExportButton view={view} />
           </>
