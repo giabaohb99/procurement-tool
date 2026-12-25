@@ -3,6 +3,7 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 25/12/2026 | NSU209 (Agent 6 viết) | Chờ Agent khác rà với mã nguồn, chưa lập trình | bao-CR-810, BM-037 |
+| 0.2 | 25/12/2026 | NSU209 (Agent 6 sửa) | Đã rà, đạt có sửa ([biên bản](bien-ban-ra.md)); Agent 3 đang lập trình. Sửa mục 4.3, 6, 7 | bao-CR-810, BM-037 |
 
 Cỡ việc: ít dòng mã, **không có bảng hay cột mới**, nhưng đụng phân quyền nên đi theo luật việc lớn: rà xong mới lập trình. Mã đọc tại
 `60f150fed`.
@@ -71,11 +72,15 @@ Sau các bước kiểm quyền hiện có, trước khi ghi:
 1. Khóa dòng tài khoản đích: `db.query(User.id).filter(User.id == target_id).with_for_update().first()`. Hai lần bấm cùng lúc thì lần sau
    chờ lần trước.
 2. Mã ký không có `s` (thẻ phát trước lúc nâng cấp): trả 400 *Đề xuất đã hết hạn hoặc không hợp lệ, nhờ trợ lý đề xuất lại.*
-3. Tính lại dấu. Khớp thì ghi như cũ.
-4. Lệch thì xét tài khoản **đã đúng như đề xuất** chưa: vai trò hiện có bằng `final_ids`, và phạm vi hiện có của từng vai trò trong
-   `scopes` bằng phạm vi đề xuất (so sau khi sắp xếp).
-   - Đã đúng: không ghi, trả 200 cùng dạng cũ với `updated: []`, `already_done: true`.
-   - Chưa đúng: `db.rollback()` rồi trả **409** với câu ở mục 2.
+3. Tính lại dấu, và gọi `_pending_writes(db, target_id, payload)`: hàm này trả **danh sách việc còn phải ghi** (gán vai trò, ghi phạm
+   vi của vai trò nào). Dấu khớp thì ghi đúng theo danh sách đó.
+4. Dấu lệch thì xem danh sách:
+   - Rỗng, tức tài khoản **đã đúng như đề xuất**: không ghi, trả 200 cùng dạng cũ với `updated: []`, `already_done: true`.
+   - Còn việc: `db.rollback()` rồi trả **409** với câu ở mục 2.
+
+`_pending_writes` là **phép so duy nhất**, thay cho hai phép so đang nằm trong đường ghi (`old_ids != sorted(final_ids)` và so
+`get_user_scope` với phạm vi đề xuất). Nó sắp xếp từng danh sách phạm vi trước khi so, dùng chung cách sắp xếp với `_account_sig`. Có hai
+phép so riêng thì sẽ có lúc máy báo *đã đúng* mà vẫn còn việc phải ghi.
 
 Tách bước 3 và 4 thành hàm `_proposal_state(db, payload)` trả `open`, `used` hoặc `changed`. Đường hỏi tình trạng thẻ ở
 [thiết kế thẻ còn sau khi tải lại](../261225-the-de-xuat-con-sau-khi-tai-lai/plan.md) dùng lại hàm này. **Làm BM-037 trước**: thẻ sống qua tải lại trang thì càng dễ bấm lại thẻ cũ.
@@ -103,12 +108,15 @@ cả hai. Khi vá xong, sửa mô tả trong sổ lỗi cho đúng.
 | Rủi ro | Xử lý |
 |---|---|
 | Người khác bấm Lưu trên màn Phân quyền đúng lúc máy đang ghi, cách nhau vài phần nghìn giây | Màn Phân quyền không khóa dòng tài khoản nên khe này còn. Rất hẹp, chấp nhận; cả hai lần ghi đều có nhật ký thao tác |
+| Bấm **Xác nhận** hai lần gần như cùng lúc. `assign_roles` tự lưu ngay khi gán xong (`user/service.py:329`) nên khóa ở mục 4.3 mất từ lúc đó; khóa chỉ che bước kiểm, không che phần ghi phạm vi | Lần hai có thể nhận 409 thay vì *đã đúng như đề xuất*. Không ghi sai. Chấp nhận; bài kiểm 5 làm lần lượt, không đòi cùng lúc |
 | Đổi tên phòng ban làm dấu lệch dù phạm vi không đổi | Báo 409, nhờ đề xuất lại. Không ghi sai |
 | Hệ thống tự cấp vai trò theo chức vụ xen giữa | Cũng là thay đổi thật, chặn là đúng |
 
 ## 7. Quay lui
 
-Đưa mã về bản trước. Không có dữ liệu phải hoàn lại. Thẻ phát ra ở bản mới vẫn bấm được ở bản cũ, vì bản cũ bỏ qua hai trường thêm.
+Đưa mã về bản trước. Không có dữ liệu phải hoàn lại. Thẻ phát ra ở bản mới vẫn bấm được ở bản cũ, vì bản cũ bỏ qua
+hai trường thêm; khi đó thẻ **quay về hành vi ghi đè** như trước khi sửa. Quay lui xong nên đợi 15 phút (hạn của thẻ) rồi hãy nhờ Trợ lý
+lập bộ tài khoản lại.
 
 ## 8. Bài kiểm tự động
 

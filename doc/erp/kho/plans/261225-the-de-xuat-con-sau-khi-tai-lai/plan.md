@@ -179,6 +179,8 @@ cột để lại vô hại.
 4. `DELETE offers`: đúng chủ xóa được, người khác 404.
 5. `proposal-status`: đủ bốn trạng thái cho `stock_draft`; `used` vẫn đúng khi mã đã quá hạn; mã người khác 403.
 6. `proposal-status` không ghi dòng nào vào cơ sở dữ liệu.
+   Thêm một bài cho chỗ đổi múi giờ: giờ ký của Fernet theo UTC, `created_at` theo giờ máy chủ cơ sở dữ liệu; lệch 7 tiếng thì vẫn phải
+   tìm ra dấu.
 7. Đường mới có trong `ERP_LOCAL_PATHS` và chạy được ở chế độ `erp`.
 8. Giao diện: tin cuối có `offers` thì hiện thẻ; bốn trạng thái; Bỏ qua xong không hiện lại; lỗi mạng khi hỏi tình trạng vẫn có nút.
 
