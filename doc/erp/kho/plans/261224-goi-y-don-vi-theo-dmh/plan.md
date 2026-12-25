@@ -90,8 +90,8 @@ Khi máy không điền, kết quả tùy đường ghi:
 
 - **Thủ kho bấm Ghi lần nhận:** máy từ chối (400), không lưu gì. Chọn đơn vị cho mã xong thì ghi lại.
 - **Thu mua gõ số đã nhận trên ĐMH:** số trên đơn vẫn lưu, chỉ phần sổ kho nằm chờ kèm câu báo. Chọn đơn vị xong thì bấm **Thử ghi lại
-  sổ kho** ở trang nhận hàng của đơn; không ghi thêm lần nhận, vì số đã có trên đơn. Câu báo hiện dùng chung chữ *rồi ghi lại lần nhận*
-  nên ở đường này dễ làm người dùng ghi trùng: đề nghị đổi đuôi câu thành *rồi bấm Thử ghi lại sổ kho* (chờ Agent 5).
+  sổ kho** ở trang nhận hàng của đơn; không ghi thêm lần nhận, vì số đã có trên đơn. Câu báo ở
+  đường này kết bằng *rồi bấm Thử ghi lại sổ kho* thay cho *rồi ghi lại lần nhận* (c8ee88fce, áp cả câu của Thùng, Bao...).
 
 Vì sao đổi: đơn vị tồn ghi sai thì sau khi có phiếu kho không sửa được nữa. Màn gợi ý đã coi *Chai* là chưa chắc, mà lúc nhận hàng máy lại tự
 điền *Chai* thì hai nơi nói ngược nhau. Giá phải trả: mã đóng gói mua lần đầu phải có người chọn đơn vị trước khi vào sổ. Trên prod
