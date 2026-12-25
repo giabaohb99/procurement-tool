@@ -7,6 +7,7 @@ import {
   buildReportFilterParams,
   formatReportValue,
   getStockReportPath,
+  getTileReportUrl,
   isReportFiltering,
   readLedgerLotId,
   readReportFilterValues,
@@ -221,5 +222,20 @@ describe('readLedgerLotId', () => {
     for (const raw of ['', 'lot_id=', 'lot_id=0', 'lot_id=-3', 'lot_id=abc', 'lot_id=7.5']) {
       expect(readLedgerLotId('KB02', new URLSearchParams(raw))).toBeNull()
     }
+  })
+})
+
+describe('getTileReportUrl', () => {
+  it('opens the report as is when the tile has no filter, and nothing when it has no report', () => {
+    expect(getTileReportUrl({ report: 'KB06' })).toBe('/inventory/reports/KB06')
+    expect(getTileReportUrl({ report: 'KB06', filter: {} })).toBe('/inventory/reports/KB06')
+    expect(getTileReportUrl({})).toBeUndefined()
+  })
+
+  it('puts the tile filter on the URL, skipping empty and false values (đối chiếu vòng 2 mục B11)', () => {
+    expect(getTileReportUrl({ report: 'KB05', filter: { expiring_days: 30 } })).toBe('/inventory/reports/KB05?expiring_days=30')
+    expect(getTileReportUrl({ report: 'KB05', filter: { only_low: true, q: '', hidden: false } })).toBe(
+      '/inventory/reports/KB05?only_low=1',
+    )
   })
 })

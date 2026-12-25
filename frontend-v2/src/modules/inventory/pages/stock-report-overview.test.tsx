@@ -55,6 +55,16 @@ const OVERVIEW: StockReportOverview = {
   tiles: [
     { key: 'items_in_stock', label: 'Mã đang tồn', value: 412, kind: 'int', hint: 'ở 3 kho vật lý' },
     { key: 'reorder', label: 'Cần đặt thêm', value: 17, kind: 'int', tone: 'warning', report: 'KB06' },
+    {
+      key: 'expiring_lots',
+      label: 'Lô sắp hết hạn',
+      value: 4,
+      kind: 'int',
+      tone: 'warning',
+      hint: 'trong 30 ngày tới, 1 lô đã hết hạn',
+      report: 'KB05',
+      filter: { expiring_days: 30 },
+    },
     { key: 'defect_scrap', label: 'Lỗi và chờ hủy', value: '38600000', kind: 'money', report: 'KB15' },
     { key: 'docs', label: 'Phiếu 90 ngày', value: 146, kind: 'int', hint: 'nhập 81, xuất 65', report: 'KB14' },
   ],
@@ -156,6 +166,9 @@ describe('Báo cáo kho: tổng quan và ô chọn mẫu', () => {
     expect(screen.getByText('412')).toBeInTheDocument()
     expect(screen.getByText('38.600.000 đ')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Cần đặt thêm/ })).toHaveAttribute('href', '/inventory/reports/KB06')
+    //  Đối chiếu vòng 2 mục B11: ô có `filter` mở báo cáo với ô lọc đặt sẵn.
+    expect(screen.getByRole('link', { name: /Lô sắp hết hạn/ })).toHaveAttribute('href', '/inventory/reports/KB05?expiring_days=30')
+    expect(screen.getByText('trong 30 ngày tới, 1 lô đã hết hạn')).toBeInTheDocument()
     expect(screen.getByText('Tồn theo kho vật lý')).toBeInTheDocument()
     expect(screen.getByText('Nhập xuất 90 ngày')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Mở báo cáo KB16/ })).toHaveAttribute('href', '/inventory/reports/KB16')

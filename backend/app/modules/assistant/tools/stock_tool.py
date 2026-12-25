@@ -184,8 +184,9 @@ def _product_info(ctx: ToolContext, product: Product, head: dict) -> dict:
             "unit_name": unit.name if unit is not None else "", "brand_name": brand.name if brand else "",
             "legal_name_text": cut(product.legal_name), "biz_status_label": product.biz_status_label,
             "design_status_label": product.design_status_label, "legal_status_label": product.legal_status_label,
-            "is_stock_item": bool(product.is_stock_item), "track_lot": bool(product.track_lot),
-            #  Kiểm dev 24/12 A5: model chép nguyên *(track_lot: false)* vào câu trả lời; có nhãn lời thường để nói thay.
+            "is_stock_item": bool(product.is_stock_item),
+            #  Kiểm dev 24/12 A5 và lượt 8 L8-5: còn khóa `track_lot` thì model vẫn chép nguyên *(track_lot: false)* vào câu
+            #  trả lời dù đã có nhãn; nay chỉ đưa nhãn lời thường.
             "lot_tracking_label": "Mã theo dõi lô" if product.track_lot else "Mã không theo dõi lô",
             "shelf_life_days": product.shelf_life_days, "is_active": bool(product.is_active)}
 

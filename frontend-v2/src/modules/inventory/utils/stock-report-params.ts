@@ -49,6 +49,18 @@ export function getStockReportPath(code: string): string {
   return code === LEDGER_REPORT_CODE ? appRoutes.inventory.ledger : appRoutes.inventory.stockReport(code)
 }
 
+/**
+ * Đường mở báo cáo của một ô số ở trang tổng quan: ô có `filter` thì đặt sẵn các ô lọc đó trên đường dẫn (vd *Lô sắp hết hạn*
+ * mở KB05 với `expiring_days=30`, đối chiếu vòng 2 mục B11). Ô không có báo cáo trả `undefined`.
+ */
+export function getTileReportUrl(tile: { report?: string; filter?: Record<string, string | number | boolean> }): string | undefined {
+  if (!tile.report) return undefined
+  const path = getStockReportPath(tile.report)
+  const entries = Object.entries(tile.filter ?? {}).filter(([, value]) => value !== '' && value !== false)
+  if (!entries.length) return path
+  return `${path}?${new URLSearchParams(entries.map(([key, value]) => [key, value === true ? '1' : String(value)])).toString()}`
+}
+
 /** Giá trị mặc định của ô dưới dạng chuỗi đường dẫn; không có mặc định thì rỗng. */
 export function getFilterDefault(spec: StockReportFilterSpec): string {
   const value = spec.default

@@ -146,6 +146,8 @@ export interface StockDoc {
   source_id?: number
   source_code: string
   invoice_no: string
+  /** Ngày hóa đơn (năm-tháng-ngày), null là chưa có; máy chủ cũ chưa trả thì vắng. */
+  invoice_date?: string | null
   ext_order_code: string
   sales_order_code: string
   cost_note: string
@@ -590,6 +592,8 @@ export interface StockDocHeaderDraft {
   source_id: number
   source_code: string
   invoice_no: string
+  /** Ngày hóa đơn năm-tháng-ngày; chuỗi rỗng là chưa có (gửi lên là null). */
+  invoice_date: string
   ext_order_code: string
   sales_order_code: string
   cost_note: string

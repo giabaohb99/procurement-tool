@@ -332,3 +332,25 @@ describe('Stock doc list (screen 5), review column (phase-02 mục 12.5)', () =>
     await waitFor(() => expect(screen.getByText('Đã rút')).toBeInTheDocument())
   })
 })
+
+describe('Stock doc list, lọc Chưa có số hóa đơn (đối chiếu vòng 2 mục B5)', () => {
+  it('sends no_invoice=1 when pressed, keeps the other filters, and drops it when pressed again', async () => {
+    const user = userEvent.setup()
+    renderTable()
+    const [toggle] = await screen.findAllByRole('button', { name: 'Chưa có số hóa đơn' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(lastDocParams()).not.toHaveProperty('no_invoice')
+    await user.click(toggle)
+    await waitFor(() => expect(lastDocParams()).toMatchObject({ no_invoice: 1, status__in: '1,2' }))
+    await user.click(screen.getAllByRole('button', { name: 'Chưa có số hóa đơn' })[0])
+    await waitFor(() => expect(lastDocParams()).not.toHaveProperty('no_invoice'))
+  })
+
+  it('reads the filter from the URL and says no doc matches when the page is empty', async () => {
+    apiGet.mockImplementation(() => Promise.resolve({ items: [], total: 0 }))
+    renderTable('/inventory/docs?no_invoice=1')
+    expect(await screen.findByText('Không có phiếu kho nào khớp bộ lọc.')).toBeInTheDocument()
+    expect(lastDocParams()).toMatchObject({ no_invoice: 1 })
+    expect(screen.getAllByRole('button', { name: 'Chưa có số hóa đơn' })[0]).toHaveAttribute('aria-pressed', 'true')
+  })
+})

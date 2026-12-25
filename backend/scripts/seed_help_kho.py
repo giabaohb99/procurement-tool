@@ -345,11 +345,12 @@ TREE["children"].extend([
 
 <h2>Các ô khác theo loại phiếu</h2>
 <ul>
-<li><strong>Phiếu nhập, phiếu xuất:</strong> Nhà cung cấp, nơi gia công; Chứng từ gốc; Số hóa đơn; Mã đơn kế toán; Mã đơn Kinh doanh; thông tin giao nhận (Người giao, Người nhận, Địa chỉ giao, Tài xế, Số xe). Loại nhập xuất bắt buộc chứng từ gốc (ví dụ <em>Nhập mua</em>, <em>Xuất sản xuất theo đơn</em>) thì ô <strong>Chứng từ gốc</strong> có dấu *, gõ số chứng từ là đủ.</li>
+<li><strong>Phiếu nhập, phiếu xuất:</strong> Nhà cung cấp, nơi gia công; Chứng từ gốc; Số hóa đơn; Ngày hóa đơn; Mã đơn kế toán; Mã đơn Kinh doanh; thông tin giao nhận (Người giao, Người nhận, Địa chỉ giao, Tài xế, Số xe). Loại nhập xuất bắt buộc chứng từ gốc (ví dụ <em>Nhập mua</em>, <em>Xuất sản xuất theo đơn</em>) thì ô <strong>Chứng từ gốc</strong> có dấu *, gõ số chứng từ là đủ.</li>
 <li><strong>Phiếu xuất:</strong> thêm <strong>Khoản mục chi phí</strong> và <strong>Công ty mua</strong> (chỉ loại xuất bán nội bộ). Ô Khoản mục chi phí chỉ hiện ở loại có bật <em>Hỏi khoản mục chi phí</em> (nạp sẵn: <em>Xuất đưa vào chi phí</em>, <em>Xuất hao hụt, đổ bỏ</em>, <em>Xuất hủy</em>, và phiếu điều chỉnh <em>Thiếu hụt khi đối chiếu</em>); ví dụ <em>Xuất sản xuất theo đơn</em> không có ô này. Phiếu cũ đã ghi chữ ở ô này thì ô vẫn hiện.</li>
 <li><strong>Mọi phiếu:</strong> Nhân sự yêu cầu, Ghi chú, Ghi chú in trên phiếu.</li>
 </ul>
-<p>Phiếu đã xác nhận vẫn sửa được ghi chú, số hóa đơn, mã đơn, khoản mục chi phí và thông tin giao nhận (nút <strong>Lưu thay đổi</strong>); số lượng thì không.</p>
+<p>Phiếu đã xác nhận vẫn sửa được ghi chú, số hóa đơn, ngày hóa đơn, mã đơn, khoản mục chi phí và thông tin giao nhận (nút <strong>Lưu thay đổi</strong>); số lượng thì không. Hóa đơn về sau ngày nhận hàng thì mở phiếu nhập, điền <strong>Số hóa đơn</strong> và <strong>Ngày hóa đơn</strong> rồi bấm <strong>Lưu thay đổi</strong>; ngày phiếu giữ nguyên.</p>
+<p>Tìm phiếu nhập mua đã xác nhận mà chưa có số hóa đơn: ở danh sách phiếu kho bấm nút <strong>Chưa có số hóa đơn</strong> (bấm lại để bỏ lọc). Phiếu đã hủy và phiếu nháp không hiện trong lọc này.</p>
 <p>Muốn lập phiếu giống một phiếu cũ: mở phiếu cũ, bấm <strong>Sao chép</strong>, máy tạo phiếu nháp mới.</p>
 {BACK}""",
     },
@@ -674,11 +675,11 @@ TREE["children"].extend([
     {
         "title": BAO_CAO,
         "icon": "file-spreadsheet",
-        "summary": "Tổng quan bốn ô số và ba biểu đồ, ô Chọn mẫu báo cáo có tìm, nhóm và ghim, khối Tóm tắt, lọc và Xuất Excel",
+        "summary": "Tổng quan năm ô số và ba biểu đồ, ô Chọn mẫu báo cáo có tìm, nhóm và ghim, khối Tóm tắt, lọc và Xuất Excel",
         "content": f"""<h2>Màn tổng quan</h2>
 <p>Vào <strong>Kho ▸ Báo cáo kho</strong>. Màn mở ra là tổng quan kho, giống trang chủ:</p>
 <ul>
-<li>Bốn ô số: <strong>Mã đang tồn</strong> (ở bao nhiêu kho vật lý), <strong>Cần đặt thêm</strong>, <strong>Lỗi và chờ hủy</strong> (người không xem được tiền thấy <strong>Mã lỗi và chờ hủy</strong>), <strong>Phiếu 90 ngày</strong>. Bấm một ô để mở báo cáo tương ứng.</li>
+<li>Năm ô số: <strong>Mã đang tồn</strong> (ở bao nhiêu kho vật lý), <strong>Cần đặt thêm</strong>, <strong>Lô sắp hết hạn</strong> (số lô còn hàng hết hạn trong 30 ngày tới, kể cả lô đã quá hạn; bấm vào mở KB05 lọc sẵn 30 ngày), <strong>Lỗi và chờ hủy</strong> (người không xem được tiền thấy <strong>Mã lỗi và chờ hủy</strong>), <strong>Phiếu 90 ngày</strong>. Bấm một ô để mở báo cáo tương ứng.</li>
 <li>Ba biểu đồ: <strong>Tồn theo kho vật lý</strong> (giá trị tồn, không gồm hàng chờ hủy, giữ hộ và hàng đang vận chuyển; bấm tên kho để mở kho đó), <strong>Nhập xuất 90 ngày</strong> (số phiếu nhập, xuất mỗi tuần, không tính phiếu chuyển kho; bấm cột một tuần để mở KB03 Xuất nhập tồn của tuần đó), <strong>Hàng lỗi và chờ hủy</strong> theo kho. Dưới mỗi biểu đồ có <strong>Mở báo cáo KB…</strong>.</li>
 </ul>
 <p>Người không có quyền xem giá thấy số mã, số dòng thay cho tiền.</p>

@@ -60,4 +60,10 @@ describe('buildStockDocListParams', () => {
     expect(buildStockDocListParams({ ...base, destSiteId: 'all' }, 'all')).not.toHaveProperty('dest_site_id')
     expect(buildStockDocListParams({ ...base, destSiteId: '2x' }, 'all')).not.toHaveProperty('dest_site_id')
   })
+
+  it('sends no_invoice only when the Chưa có số hóa đơn filter is on (đối chiếu vòng 2 mục B5)', () => {
+    expect(buildStockDocListParams({ ...base, noInvoice: true }, ALL).no_invoice).toBe(1)
+    expect(buildStockDocListParams({ ...base, noInvoice: false }, ALL)).not.toHaveProperty('no_invoice')
+    expect(buildStockDocListParams(base, ALL)).not.toHaveProperty('no_invoice')
+  })
 })
