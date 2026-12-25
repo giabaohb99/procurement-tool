@@ -90,6 +90,7 @@ export function AssistantPage() {
     setDraftOffer(null)
     setFileOffer(null)
     setUpdateOffer(null)
+    sendMessage.reset() //  câu lỗi gửi của hội thoại trước không theo sang hội thoại khác (n3 rà gộp 25/12)
     if (id > 0) setSearchParams({ c: String(id) })
     else setSearchParams({})
   }

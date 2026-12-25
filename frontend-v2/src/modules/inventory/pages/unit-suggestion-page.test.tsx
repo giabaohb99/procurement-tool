@@ -271,6 +271,36 @@ describe('UnitSuggestionPage', () => {
     expect(applyCalls()[0][2]).toEqual({ params: { unit_id: 7 } })
   })
 
+  //  R2 rà gộp 25/12: dòng đếm không theo ô Kiểu dòng; lọc Nhiều đơn vị thì không có mã nào *bị bỏ vì cảnh báo*.
+  it('does not claim packaging-warned codes were skipped when the kind filter is not one unit', async () => {
+    const user = userEvent.setup()
+    renderPage('/inventory/unit-suggestions?kind=many')
+    await screen.findByText('HH00123')
+    await user.click(screen.getByRole('button', { name: 'Chọn nhanh các mã một đơn vị' }))
+    expect(await screen.findByText('Đã chọn 2 mã')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Ghi đơn vị' }))
+    await waitFor(() => expect(confirmMock).toHaveBeenCalled())
+    expect(confirmMock.mock.calls[0][0].message).not.toContain('cảnh báo đóng gói không được chọn nhanh')
+  })
+
+  //  n1 rà gộp 25/12: Chọn nhanh ở bộ lọc này rồi đổi bộ lọc, hộp xác nhận không nói số mã theo bộ lọc cũ.
+  it('forgets the quick pick totals once the filter changes', async () => {
+    const user = userEvent.setup()
+    renderPage('/inventory/unit-suggestions?unit_id=7')
+    await screen.findByText('HH00123')
+    await user.click(screen.getByRole('button', { name: 'Chọn nhanh các mã một đơn vị' }))
+    expect(await screen.findByText('Đã chọn 2 mã')).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'Tìm mã hoặc tên hàng' }), 'HH')
+    await waitFor(() =>
+      expect(apiGet).toHaveBeenCalledWith('/api/stock/unit-suggestions', expect.objectContaining({ params: expect.objectContaining({ q: 'HH' }) })),
+    )
+    await user.click(screen.getByRole('button', { name: 'Ghi đơn vị' }))
+    await waitFor(() => expect(confirmMock).toHaveBeenCalled())
+    const message: string = confirmMock.mock.calls[0][0].message
+    expect(message).not.toContain('khớp bộ lọc')
+    expect(message).not.toContain('cảnh báo đóng gói')
+  })
+
   //  Rà U1: danh mục /api/item-groups thiếu tên đang có trong bảng; dùng danh sách máy chủ trả theo các mã chưa có đơn vị.
   it('lists the item groups the server returns and filters by the chosen name', async () => {
     const base = apiGet.getMockImplementation()!

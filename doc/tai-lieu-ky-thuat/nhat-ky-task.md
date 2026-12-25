@@ -113,6 +113,30 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## SX-TRA-LOI-VONG2-2512 | Sản xuất: ghi lại câu trả lời vòng 2 của phòng Sản xuất (71/71)
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Sản xuất
+
+Phòng Sản xuất trả lời xong 71 câu vòng 2 trên trang hỏi đáp tối 24/12/2026. Tài liệu mới chép nguyên văn từng câu trả lời theo 12 mục, kèm ngày lưu và ô góp ý mục tiêu của từng mục; mở đầu có bảng tổng (5.1, 5.2 chờ họp; 6.5 chưa chốt; bảng người cần gặp còn trống) và tình trạng vòng 1, vòng 3, bộ Chọn hướng. Trang dùng bản 4.2 (71 câu), tài liệu câu hỏi là bản 4.3 (73 câu): chỉ mục 4 lệch, đã ghép theo nội dung, câu 4.5 và 4.6 trang chưa hỏi. Không ghi tên người, không ghi giá, không tên khách; chưa đối chiếu với ERP (A1 cho đối chiếu riêng).
+
+Mã nguồn: `doc/erp/san-xuat/nghien-cuu/29-tra-loi-vong-2-2412.md`, `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md`, `doc/erp/san-xuat/README.md`.
+Commit: commit kế.
+
+## KHO-PLAN-PROD-07-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.7 và ba bảng trạng thái chức năng theo dev 25/12
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Kho
+
+Soát kế hoạch lên prod Kho (`261221-len-prod-kho-cr810/plan.md`) lên bản 0.7 theo erp-v2 ngày 25/12: 33 migration mới tới đầu `attrsec895` (nhóm thuộc tính của phần Sản xuất, có xếp nhóm cho thuộc tính chuẩn đang có); thêm các nhóm thay đổi sau 24/12 (Trợ lý kho lấy công ty theo tồn, thẻ lập và xác nhận phiếu kho dùng một lần, danh mục cẩm nang theo số dòng, ba commit dọn bài kiểm đỏ); ghi trần câu hỏi Trợ lý trên prod giữ nguyên (dev 500 là cài đặt của DB dev); thêm bước B2b gắn công ty DEGO HOLDING cho kho vật lý Dego Cần Thơ và Kho Lab Dego sau khi xếp kho ba cấp; thêm mục không mang lên prod cho nhóm tài khoản demo Kho; sửa số bản ghi phát hành thành 2.35.0. Chỉ là tài liệu, chưa chạy gì trên prod: chờ chủ dự án gọi plan và chọn ngày giờ.
+
+Cùng ngày cập nhật ba bảng trạng thái chức năng theo dev `3ee449b55`: Kho 01 (CN-KHO-31 Trợ lý Kho và CN-KHO-32 đơn vị tồn theo id lên Có), Sản xuất 11 (dòng Tổng đếm thêm SX-SP-57 Nhóm thuộc tính), Sản xuất 12 (không dòng nào đổi trạng thái).
+
+Mã nguồn: `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`, `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `doc/erp/san-xuat/chuc-nang/11-san-pham.md`, `doc/erp/san-xuat/chuc-nang/12-kho.md`.
+Commit: `aa52cc940` (ba bảng), commit kế (plan prod).
+
 ## ANH-HDSD-TRO-LY-KHO-2412 | bao-CR-810 kho: năm ảnh cho bài HDSD Trợ lý AI Kho, sửa lưu ý mỗi thẻ chỉ lập một phiếu
 - status: xong
 - date: 2026-12-24
@@ -161,10 +185,10 @@ Rà gộp ngày 24/12 làm cho thẻ Lập phiếu nháp và Xác nhận vào s�
 
 Rủi ro: thẻ đề xuất lập bộ tài khoản (`confirm-account-setup`) có mã ký sống 15 phút và bấm lại được. Trong 15 phút đó, nếu quản trị khác vừa gỡ hay đổi vai trò của tài khoản trên màn Người dùng, bấm lại thẻ cũ sẽ gán lại đúng các vai trò trong đề xuất, xóa mất thay đổi vừa làm mà không ai báo. Hướng sửa: dùng cùng cách thẻ phiếu kho, lấy dấu của mã ký, ghi một dòng nhật ký thao tác trong cùng giao dịch, bấm lại thì trả kết quả lần đầu kèm `already_done`; hoặc so trạng thái vai trò lúc đề xuất với lúc bấm như `propose_document_update` (khác thì 409).
 
-### TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412-2 | Cổng MCP và bot: confirm_draft chưa chặn gọi lại cùng bản nháp
+### TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412-2 | Cổng MCP: confirm_draft chưa chặn gọi lại cùng bản nháp
 - status: dang-lam
 
-Rủi ro: kênh MCP (ChatGPT, Claude) và bot xác nhận bằng `confirm_draft` với chính bản nháp, không có mã ký. Model gọi lại hai lần, do mạng chập chờn hay do tự thử lại, sẽ ra hai phiếu Nháp giống nhau (phiếu kho, đề nghị thanh toán, các loại phiếu nháp khác). Chưa ghi sổ kho hay chuyển tiền vì phiếu mới ở trạng thái Nháp, nhưng người dùng phải tự xóa phiếu thừa. Hướng sửa: lấy dấu băm của (người dùng, kind, bản nháp đã chuẩn hóa), ghi dòng nhật ký `assistant_proposal` như thẻ web; cùng dấu trong một khoảng ngắn (ví dụ 15 phút) thì trả lại phiếu đã lập kèm `already_done`.
+Rủi ro: kênh MCP (ChatGPT, Claude) xác nhận bằng `confirm_draft` với chính bản nháp, không có mã ký. Bot Telegram đã có chốt riêng (ghi dấu đã tạo và lưu trước khi tạo phiếu, đọc lại 25/12) nên không thuộc việc này; thiết kế sửa phần MCP do Agent 6 viết (590a62f9c), chờ rà. Model gọi lại hai lần, do mạng chập chờn hay do tự thử lại, sẽ ra hai phiếu Nháp giống nhau (phiếu kho, đề nghị thanh toán, các loại phiếu nháp khác). Chưa ghi sổ kho hay chuyển tiền vì phiếu mới ở trạng thái Nháp, nhưng người dùng phải tự xóa phiếu thừa. Hướng sửa: lấy dấu băm của (người dùng, kind, bản nháp đã chuẩn hóa), ghi dòng nhật ký `assistant_proposal` như thẻ web; cùng dấu trong một khoảng ngắn (ví dụ 15 phút) thì trả lại phiếu đã lập kèm `already_done`.
 
 ## KHO-AI-KIEM-LUOT3-A3-2412 | bao-CR-810 kho: Trợ lý hiểu đúng kho vật lý, phiếu xuất không hỏi công ty thừa, lỗi model có thử lại
 - status: xong

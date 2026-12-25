@@ -32,12 +32,19 @@ export function useUnitImport() {
   return useMutation({ mutationFn: (file: File) => unitSuggestionApi.importFile(file) })
 }
 
-/** Ghi đơn vị. Xong thì làm mới danh sách (dòng đã ghi biến khỏi bảng, dòng đếm tính lại). */
+/**
+ * Ghi đơn vị. Xong thì làm mới danh sách (dòng đã ghi biến khỏi bảng, dòng đếm tính lại) và mọi màn Kho, Sản phẩm đang mở, vì đơn
+ * vị của mã hiện ở đó (n4 rà gộp 25/12). Chỉ màn đang mở tải lại ngay, màn khác đánh dấu cũ.
+ */
 export function useUnitApply() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ items, filters }: { items: UnitApplyItem[]; filters: UnitSuggestionFilters }) =>
       unitSuggestionApi.apply(items, filters),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.inventory.unitSuggestionsAll() }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.production.all }),
+      ]),
   })
 }

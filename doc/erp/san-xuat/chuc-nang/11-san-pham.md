@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.8 (24/12: soát lại theo dev `erp-v2` 19af4a18b phần Kho kiểm được; SX-SP-09 ghi ô sửa mức tối thiểu đã gác; dòng Tổng đếm lại kèm SX-SP-55, 56). 0.7: theo dev 72aa8ba1a |
-| Ngày | 24/12/2026 |
+| Bản | 0.9 (25/12: soát theo dev `erp-v2` 3ee449b55; dòng Tổng đếm lại kèm SX-SP-57 Nhóm thuộc tính (duoc-CR-895, có bảng `tab_attribute_section` trên mã); không đổi chữ các dòng của bên Sản phẩm). 0.8 (24/12: soát lại theo dev `erp-v2` 19af4a18b phần Kho kiểm được; SX-SP-09 ghi ô sửa mức tối thiểu đã gác; dòng Tổng đếm lại kèm SX-SP-55, 56). 0.7: theo dev 72aa8ba1a |
+| Ngày | 25/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | duoc-CR-809..825, 853, 874 (Sản phẩm, định mức); bao-CR-810 (quy tắc mã, Kho) |
@@ -539,7 +539,7 @@ Cột *ERP đã có* đối chiếu ngày 23/12/2026 với bản đang chạy tr
 | SX-SP-53 | Lịch sử thay đổi mã hàng và định mức | Ai sửa gì, khi nào, lý do. | Quy định *ghi lịch sử sửa đổi* ở Mục lục các Drive | **Một phần** — thẻ *Lịch sử thay đổi* trên sản phẩm, định mức, tên pháp lý (`/api/product-history`; duoc-CR-816). Lý do chỉ ghi khi hạ trạng thái và khi cho định mức hết hiệu lực. | Thấp |
 | SX-SP-54 | Chuyển dữ liệu ban đầu từ Google Sheets | Nhập danh mục VTBB, hồ sơ HH, công thức, BĐM hiện có vào ERP một lần, có đối soát. | Toàn bộ sheet nguồn | **Một phần** — script nạp sheet Nhãn mác, Pháp lý (mã, tính chất, pháp lý; chạy thử, báo lệch, xóa theo lô; duoc-CR-822), nhập CSV sản phẩm. Chưa nạp định mức, công thức; chưa có màn. | Cao — không có thì không ai dùng |
 
-Tổng cộng **56 tính năng**: 11 (A) + 9 (B) + 6 (C) + 18 (D) + 12 (E). Trên ERP (dev 24/12/2026, đếm lại cột *ERP đã có*): 10 **Có**, 30 **Một phần**, 0 **Đang làm**, 16 **Chưa**. SX-SP-55, 56 do duoc-CR-889..894 thêm; các dòng thuộc Sản phẩm giữ đúng chữ của bên Sản phẩm.
+Tổng cộng **57 tính năng**: 12 (A) + 9 (B) + 6 (C) + 18 (D) + 12 (E). Trên ERP (dev 25/12/2026, `erp-v2` 3ee449b55, đếm lại cột *ERP đã có*): 11 **Có**, 30 **Một phần**, 0 **Đang làm**, 16 **Chưa**. SX-SP-55, 56 do duoc-CR-889..894 thêm, SX-SP-57 do duoc-CR-895; các dòng thuộc Sản phẩm giữ đúng chữ của bên Sản phẩm.
 
 ---
 

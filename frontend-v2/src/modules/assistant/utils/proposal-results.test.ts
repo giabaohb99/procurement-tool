@@ -44,6 +44,14 @@ describe('proposal results', () => {
     expect(recallConversationOffer(15)).toBeNull()
   })
 
+  //  R1 rà gộp 25/12: thẻ duyệt, sửa phiếu, lập bộ tài khoản không nhớ kết quả; dựng lại là nút sáng và bấm được lần hai.
+  it('only remembers stock cards; other cards still show live but are not rebuilt', () => {
+    const approval = { conversationId: 15, proposal: { ...proposal, kind: 'approval_proposal' } } as unknown as UpdateOffer
+    expect(rememberConversationOffer(15, offer)).toBe(offer)
+    expect(rememberConversationOffer(15, approval)).toBe(approval)
+    expect(recallConversationOffer(15)).toBeNull()
+  })
+
   it('remembers the result by token so a rebuilt card shows it', () => {
     expect(recallProposalResult('tok-1')).toBeNull()
     const result = { id: 41, code: 'PX-NHAP-41' }
