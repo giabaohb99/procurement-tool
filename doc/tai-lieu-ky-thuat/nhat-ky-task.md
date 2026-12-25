@@ -27102,3 +27102,16 @@ Kiểm: máy chủ 1123 đạt, 2 xfail; giao diện 1246 đạt; typecheck 0; e
 - Đạt: thay đổi ở khung giao diện dùng chung không thấy ảnh hưởng màn Kho.
 Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: máy chủ 493 đạt; giao diện 2874 đạt; typecheck 0; eslint 0 lỗi.
+
+## bao-CR-822-tai-khoan-demo-kho | Kho: bộ tài khoản demo trên dev (thủ kho, quản lý kho, kế toán kho)
+- status: done
+- date: 25/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** lượt kiểm và buổi demo Kho cần một tài khoản thứ hai khác người lập phiếu (luật người xác nhận phải khác người lập). Trước đó trên dev chưa tài khoản nào giữ vai Kho.
+- Menu Đổi tài khoản nhanh có thêm nhóm Kho: KHO_TK thủ kho, KHO_QL quản lý kho, KHO_KT kế toán kho.
+- KHO_TK được giao ba kho Dego Cần Thơ, Kho Lab Dego, Kho nhà máy Dego Organic; không xem giá, không hủy phiếu.
+- KHO_QL xác nhận phiếu điều chỉnh và hủy phiếu người khác lập, xem giá; KHO_KT xem giá và báo cáo, không xác nhận.
+- Tệp seed chạy lại không sinh thêm bản ghi và tự từ chối trên hệ thật; chỉ dùng cho dev và local.
+Mã nguồn: backend/app/seed_tai_khoan_kho.py, frontend-v2/src/app/layouts/demo-accounts.ts
+Kiểm: máy chủ 18 đạt (tệp mới 8, vai thủ kho 10); giao diện 4 đạt; bản build không khai cờ dev không chứa mã nào của nhóm Kho.

@@ -42,6 +42,10 @@ const CAM = [
   'VTDRXANH',
   'VTHKDDRXANH',
   'VTDEGOHOLDING',
+  //  Nhóm Kho (bao-CR-822): mật khẩu theo quy ước chính là mã, nên liệt kê đủ.
+  'KHO_TK',
+  'KHO_QL',
+  'KHO_KT',
 ]
 
 let js

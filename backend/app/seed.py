@@ -1863,6 +1863,18 @@ def run():
             if n_cr414:
                 print(f"Tạo {n_cr414} tài khoản test CR-414 (NM_YC, NM_MUA, TM_AD…).")
 
+            # bao-CR-822: bộ tài khoản demo Kho (thủ kho, quản lý kho, kế toán kho). Bọc lỗi để
+            # một kho hay một vai thiếu ở máy local không làm seed dừng (start.sh chạy `set -e`).
+            try:
+                from app.seed_tai_khoan_kho import seed_kho_accounts
+
+                n_kho = seed_kho_accounts(db, company.id)
+                if n_kho:
+                    print(f"Tạo {n_kho} tài khoản demo Kho (KHO_TK, KHO_QL, KHO_KT).")
+            except Exception as exc:  # noqa: BLE001 — seed demo không được chặn api local khởi động
+                db.rollback()
+                print(f"Bỏ qua bộ tài khoản demo Kho: {exc}")
+
         # Phân công NSTM mẫu — CHẠY SAU seed_demo_accounts vì tham chiếu mã nhân sự demo
         n_assign = seed_category_assignees(db)
         if n_assign:
