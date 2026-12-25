@@ -306,10 +306,14 @@ def build_rows(db: Session, viewer: Viewer, products: list, *, with_purchases: b
     return rows
 
 
-AUTO_UNIT_SCREEN = "Vào Kho › Mã chưa có đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận"
+AUTO_UNIT_SCREEN = "Vào Kho › Mã chưa có đơn vị để chọn đơn vị tồn rồi "
+#  Đuôi câu theo đường ghi (Agent 6 rà 25/12): thủ kho bấm Ghi lần nhận thì không lưu gì, ghi lại lần nhận là đúng; thu mua gõ
+#  số nhận trên ĐMH thì số đã lưu, ghi lại lần nhận sẽ thành nhận hai lần, phải bấm Thử ghi lại sổ kho.
+RETRY_RECORD = "ghi lại lần nhận"
+RETRY_SYNC = "bấm Thử ghi lại sổ kho"
 
 
-def receipt_auto_unit(db: Session, product) -> tuple[Unit | None, str | None]:
+def receipt_auto_unit(db: Session, product, retry: str = RETRY_RECORD) -> tuple[Unit | None, str | None]:
     """Việc B (A1 chốt 25/12): lúc nhận hàng, máy chỉ tự điền đơn vị tồn cho mã chưa có đơn vị khi màn *Mã chưa có đơn vị* cũng
     chọn sẵn đúng một đơn vị (`build_rows`: kind *one*, không cảnh báo). Một luật cho hai nơi, không viết luật thứ hai. Trả
     (đơn vị, None) khi được điền; (None, câu báo nêu mã, lý do, chỗ bấm) khi không. Câu báo không nêu số đơn, nhà cung cấp."""
@@ -327,7 +331,7 @@ def receipt_auto_unit(db: Session, product) -> tuple[Unit | None, str | None]:
         why = "chưa có lần mua nào ghi đơn vị có trong danh mục."
     else:
         why = f"đơn vị {names} trên các lần mua chưa có trong danh mục đơn vị."
-    return None, f"Mã {product.code} chưa có đơn vị tồn và máy không tự điền: {why} {AUTO_UNIT_SCREEN}"
+    return None, f"Mã {product.code} chưa có đơn vị tồn và máy không tự điền: {why} {AUTO_UNIT_SCREEN}{retry}"
 
 
 def _supplier_names(db: Session, codes: set[str]) -> dict[str, str]:
