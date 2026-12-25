@@ -182,7 +182,7 @@ export function ApprovalActionDialog({ task, open, onOpenChange, initialKind = '
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent closeLabel="Đóng hộp" className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="pr-6">{task.entity_title || 'Phiếu chờ duyệt'}</DialogTitle>
           <DialogDescription>
