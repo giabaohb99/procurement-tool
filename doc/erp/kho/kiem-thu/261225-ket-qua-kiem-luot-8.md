@@ -2,7 +2,7 @@
 
 Phiếu: [261225-phieu-kiem-luot-8.md](261225-phieu-kiem-luot-8.md) bản 0.5. Dev v2 `deverp.degoholding.vn`, chân trang *2.35.0 · máy chủ
 5606297c8 · build 25/12/2026 11:46*; agent-hub 960acb4cf. Hai agent kiểm chạy song song 11:45 đến 12:13: một agent phần A, B, C, F; một agent
-phần D, E. Phần G chưa chạy (chờ lượt dựng kế).
+phần D, E. Phần G và H chạy chiều 25/12 trên bản 40e7e04d9 (mục cuối).
 
 ## Tóm tắt
 
@@ -10,6 +10,8 @@ phần D, E. Phần G chưa chạy (chờ lượt dựng kế).
 - Đạt: A1–A4, B1–B2, C1–C3, F1–F3, D1, D3, D4, T1–T10, T13.
 - Không kiểm được: A5 (theo phiếu), D2 (Trợ lý không hỏi lại), T11 (Trợ lý trả lời rỗng). Chưa tới giờ: T12. Chưa chạy: phần G.
 - Lỗi nhỏ: 6 (bảng cuối).
+- Phần G, H (40e7e04d9): **không lỗi chặn**. Đạt G1–G6, H1–H3, H5; H4 đạt một nửa (có câu dự phòng, chưa có nút Tải báo cáo vì
+  8616449ca chưa lên dev). Lỗi nhỏ thêm L8-7, L8-8.
 
 ## Phần A, B, C, F
 
@@ -66,3 +68,32 @@ không có lần nhận.
 | L8-6 | Agent 5 | Câu báo F3 kết bằng *rồi ghi lại lần nhận*: đúng ở màn Kho (chưa lưu gì), nhưng cùng câu ở đường Thu mua dễ làm ghi trùng (Agent 6 đã đề nghị) |
 
 Ghi chú phiếu: ô ghi ngắn của hộp Ghi lần nhận tối đa 20 ký tự, đã sửa ghi chú F2, F3 ở bản 0.5.
+
+## Phần G và H (dev ERP và agent-hub 40e7e04d9, alembic stock829, 25/12 chiều)
+
+Hai người kiểm chạy song song, mỗi người một tab riêng, đã đóng khi xong. Không bấm Lưu, Xác nhận, Lập phiếu nháp; không tải tệp. Hai
+thẻ ở H5 bấm Bỏ qua. Lượt này không để lại dữ liệu mới trên dev (chỉ thêm hội thoại Trợ lý c=62 đến c=65).
+
+| Mã | Kết quả | Đọc trên màn |
+|---|---|---|
+| G1 | Đạt | KB05, ô *Số lô* sau Mã hàng, gõ `demo-t22`: đúng 1 dòng NAP0029 lô DEMO-T22 (HD 10/09/2027). Bật *Gồm hàng không lô*: vẫn 1 dòng |
+| G2 | Đạt | Gõ `%` rồi `_`: cả hai lần *Không có dòng nào khớp bộ lọc.* (không lọc có 8 dòng) |
+| G3 | Đạt | Hộp *Lô DEMO-T22* có nút **Xem mọi phiếu của lô** (nút Lưu mờ, không bấm) |
+| G4 | Đạt | Mở KB02, điền sẵn NAP0029, DEMO-T22, kỳ từ 23/12/2026 (ngày phiếu đầu). 4 phiếu PN00065 +4.000, PN00066 -4.000, PN00067 +3.500, PX00068 -1.000; tồn sau giao dịch về 2.500, khớp KB05. Mở rộng kỳ từ 01/01 vẫn 4 phiếu |
+| G5 | Đạt | Từ G4 đường dẫn có `lot_id=11`, chỉ lô DEMO-T22. KB02 mới gõ tay `DEMO-T2`: chỉ `lot_no`, ra 8 dòng của hai lô DEMO-T21 và DEMO-T22, tồn tính riêng từng lô |
+| G6 | Đạt | KB02, KB05 có nút *Xuất Excel đúng bộ lọc và thứ tự đang xem*; không tải |
+| H1 | Đạt | PX00090 ở 1440: hai tiêu đề đọc đủ chữ, đo chiều rộng chữ vừa ô (149/149, 96/96) |
+| H2 | Đạt | Gõ `kiểm thẻ tải lại lượt 8` ra PX00091, PX00090 (*Tổng 2 phiếu*). Chữ gợi ý có *ghi chú* |
+| H3 (T12) | Đạt | c=50 sau hơn 1 giờ: *Đề xuất này đã lập phiếu PX00090 trước đó, không lập thêm.*, chỉ nút Mở phiếu, không báo quá hạn |
+| H4 (L8-3) | Đạt một nửa | Câu dự phòng 5cf344496 chạy: không còn bong bóng trống (c=62, chạy lại c=63, cùng kết quả, gemini-3.5-flash-lite, 1.577 token ra). Chưa có nút **Tải báo cáo**: bản sửa gốc `export_stock_report` (8616449ca) chưa lên dev này. Kiểm lại ở lượt dựng sau |
+| H5 / D2 (L8-4) | Đạt | Trợ lý hỏi *Chưa lập được đề xuất, chưa có phiếu nào. ... người dùng chưa nói số lượng của mã CAN0002.* Trả lời *1 cái*: thẻ giữ lô DEMO-AI04, không tự thêm hạn dùng (c=64) |
+| H5 / D3 (L8-5) | Đạt | Câu tồn kho không còn chữ *track_lot*; thẻ câu 2 không mang lô DEMO-AI03 (c=65) |
+
+T11 của phần E coi như đã kiểm qua H4 (cùng câu). Phần I chờ lượt dựng có f41d10c21.
+
+### Lỗi nhỏ thêm từ phần G, H
+
+| # | Chủ | Lỗi |
+|---|---|---|
+| L8-7 | Agent 3 | D2 (c=64): câu hỏi lại số lượng kèm dòng *Đã ghi nhận: ... Dòng 1: CAN0002 · 1 · lô DEMO-AI04*, tức đang hỏi số lượng mà dòng ghi nhận đã điền sẵn 1, dễ hiểu lầm |
+| L8-8 | Agent 2 | Màn Phiếu kho ở 1440: chữ gợi ý ô tìm bị cắt ở *...chứng từ gốc, mã hà*, người dùng không thấy chữ *ghi chú*. Đã sửa eabf7068d (bỏ cụm *chứng từ gốc* khỏi chữ gợi ý), kiểm lại ở phiếu H6 lượt dựng sau |

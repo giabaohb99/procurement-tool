@@ -511,7 +511,8 @@ export function StockDocTable({
             <SearchField
               value={keyword}
               onChange={setKeyword}
-              placeholder="Tìm số phiếu, hóa đơn, chứng từ gốc, mã hàng, ghi chú…"
+              //  L8-8: chữ dài bị cắt ở 1440 (mất *ghi chú*); bỏ *chứng từ gốc* khỏi chữ gợi ý, ô vẫn tìm theo chứng từ gốc.
+              placeholder="Tìm số phiếu, hóa đơn, mã hàng, ghi chú…"
               placeholderShort="Tìm phiếu, mã hàng…"
               className="md:max-w-xs md:min-w-56"
             />
