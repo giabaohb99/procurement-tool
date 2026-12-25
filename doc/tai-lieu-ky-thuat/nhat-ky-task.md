@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## TRO-LY-THE-CON-SAU-TAI-LAI-MAY-CHU-2512 | bao-CR-810 Trợ lý web: máy chủ giữ thẻ đề xuất để tải lại trang vẫn còn
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI, Kho
+
+Trước đây trả lời xong Trợ lý hiện thẻ đề xuất (Lập phiếu nháp, Xác nhận sửa, Duyệt...), nhưng tải lại trang là mất thẻ trong khi câu chat vẫn bảo bấm nút bên dưới. Phần máy chủ của plan `doc/erp/kho/plans/261225-the-de-xuat-con-sau-khi-tai-lai/` đã làm: tin trả lời lưu thêm cột `offers` chỉ gồm phần thẻ (`proposal`) và nút tải (`file`, bỏ đường tải không cần đăng nhập), quá 200.000 ký tự hoặc dựng lỗi thì không lưu, câu trả lời vẫn lưu; câu sau xóa thẻ của tin trước; `chat` trả thêm `message_id`. Đọc hội thoại thì chỉ tin cuối mang `offers`; `offers` không đi vào lịch sử gửi model. Đường mới `DELETE /api/assistant/messages/{id}/offers` (Bỏ qua: bỏ thẻ, giữ nút tải, chỉ chủ hội thoại) và `POST /api/assistant/proposal-status` (chỉ đọc, trả `open` / `used` / `changed` / `expired`; xét *đã dùng* trước *quá hạn* nên ba ngày sau vẫn thấy *đã lập phiếu PX...*, phiếu đã hủy thì nói thêm, phiếu bị xóa thì `changed`; giờ so trong SQL bằng `FROM_UNIXTIME` cho khỏi lệch múi; thẻ lập bộ tài khoản đi nhánh riêng, tài khoản đã đúng thì `used`). Đường hỏi tình trạng chạy ở ERP khi tách, đường Bỏ qua chuyển tiếp sang dịch vụ AI. Kèm ý của bản rà plan 2: cổng MCP gọi lại bản nháp phiếu kho đã lập rồi bị hủy thì nói rõ phiếu nay đã hủy. Hai migration `asoffer810` (ERP) và `agent0018` (dịch vụ AI): phải chạy `alembic_agent upgrade` trước khi dựng mã mới của dịch vụ AI. Phần giao diện (mục 4.4) do Agent 2 làm.
+
+Mã nguồn: `backend/app/modules/assistant/model.py`, `backend/app/modules/assistant/conversation.py`, `backend/app/modules/assistant/controller.py`, `backend/app/modules/assistant/tools/update_tool.py`, `backend/app/modules/assistant/tools/account_setup_tool.py`, `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/stock_doc_tool.py`, `backend/app/modules/assistant/once.py`, `backend/app/modules/agent_hub/erp.py`, `backend/app/modules/agent_hub/mcp.py`, `backend/migrations/versions/asoffer810_the_de_xuat_luu_cung_tin.py`, `backend/migrations_agent/versions/agent0018_the_de_xuat_luu_cung_tin.py`, `test/backend/test_the_de_xuat_con_sau_tai_lai_cr810.py`, `test/backend/test_mcp_confirm_draft_mot_lan_cr810.py`, `doc/erp/tro-ly-ai/tai-lieu-ky-thuat/api.md`.
+Commit: commit kế.
+
 ## MCP-CONFIRM-DRAFT-MOT-LAN-2512 | bao-CR-810 Cổng MCP: mỗi bản nháp chỉ tạo một phiếu khi xác nhận
 - status: xong
 - date: 2026-12-25

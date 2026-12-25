@@ -7,6 +7,7 @@ from datetime import datetime
 from enum import IntEnum
 
 from sqlalchemy import BigInteger, Boolean, DateTime, Integer, SmallInteger, String, Text
+from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.base_model import AuditMixin, Base
@@ -53,3 +54,7 @@ class AssistantMessage(Base, AuditMixin):
     cache_write_tokens: Mapped[int] = mapped_column(Integer, default=0)
     # ai-CR-136: câu trả lời rút từ kết quả công cụ — nén hội thoại lược trước (mức 50%).
     tool_used: Mapped[bool] = mapped_column(Boolean, default=False)
+    # bao-CR-810 (plan thẻ còn sau khi tải lại): JSON các lượt gọi công cụ có thẻ đề xuất (`proposal`) hoặc tệp (`file`). Chỉ tin
+    # trợ lý CUỐI của hội thoại giữ; ghi tin mới thì xóa của tin cũ. Null cố ý (MySQL không cho TEXT có mặc định): bản mã cũ
+    # không biết cột vẫn thêm tin được. MEDIUMTEXT vì thẻ phiếu kho nhiều seri có mã ký dài.
+    offers: Mapped[str | None] = mapped_column(Text().with_variant(mysql.MEDIUMTEXT(), "mysql"), nullable=True)

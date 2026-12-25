@@ -5,9 +5,10 @@ Hội thoại là RIÊNG TƯ của người tạo: mọi truy vấn đều chố
 đây, không dựa vào apply_scope.
 """
 import json
+import logging
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from . import attachments as attach
@@ -22,11 +23,48 @@ HISTORY_LIMIT = 20
 ATTACH_REPLAY_WINDOW = 4
 # Độ dài tiêu đề tự đặt từ câu hỏi đầu tiên.
 TITLE_MAX = 80
+# bao-CR-810: trần ký tự của cột `offers`. Dài hơn thì không lưu, thẻ mất khi tải lại trang như trước.
+OFFERS_MAX = 200_000
+
+_log = logging.getLogger("app.assistant")
 
 
 def _title_from(message: str) -> str:
     t = " ".join(message.split())
     return t[:TITLE_MAX] if t else "Hội thoại mới"
+
+
+def _offers_json(tool_calls) -> str:
+    """bao-CR-810: phần thẻ của câu trả lời để lưu cùng tin — chỉ `proposal` và `file`, không lưu `args`, `draft` và đường tải
+    không cần đăng nhập (`download_once_path`). Rỗng là không có gì để lưu."""
+    keep = []
+    for c in tool_calls or []:
+        if not isinstance(c, dict):
+            continue
+        kept = {k: dict(c[k]) for k in ("proposal", "file") if isinstance(c.get(k), dict)}
+        if not kept:
+            continue
+        kept.get("file", {}).pop("download_once_path", None)
+        keep.append({"name": c.get("name"), "rows": c.get("rows"), **kept})
+    text = json.dumps(keep, ensure_ascii=False, default=str) if keep else ""
+    return text if len(text) <= OFFERS_MAX else ""
+
+
+def _safe_offers(tool_calls) -> str | None:
+    """Lưu thẻ hỏng không được làm hỏng câu trả lời: lỗi thì lưu rỗng và ghi một dòng nhật ký."""
+    try:
+        return _offers_json(tool_calls) or None
+    except Exception as e:  # noqa: BLE001
+        _log.warning("Trợ lý web: không dựng được offers để lưu, bỏ qua: %s", str(e)[:200])
+        return None
+
+
+def _offers_of(m: AssistantMessage) -> list[dict]:
+    try:
+        data = json.loads(m.offers or "[]")
+    except (TypeError, ValueError):
+        return []
+    return data if isinstance(data, list) else []
 
 
 def list_conversations(db: Session, user) -> list[AssistantConversation]:
@@ -242,7 +280,10 @@ def chat(db: Session, user, body) -> dict:
         created_by=user.id, updated_by=user.id,
     )
     db.add(asked)
-    db.add(AssistantMessage(
+    #  bao-CR-810: chỉ tin cuối hiện thẻ — xóa `offers` của các tin trước cùng giao dịch (mã ký không nằm lại lâu trong DB).
+    db.execute(update(AssistantMessage).where(AssistantMessage.conversation_id == conv.id,
+                                              AssistantMessage.offers.is_not(None)).values(offers=None))
+    reply = AssistantMessage(
         conversation_id=conv.id, role=MessageRole.ASSISTANT, content=result["text"],
         provider=result["provider"], model=result["model"],
         input_tokens=usage_data.get("input_tokens", 0),
@@ -251,8 +292,10 @@ def chat(db: Session, user, body) -> dict:
         cache_read_tokens=usage_data.get("cache_read_tokens", 0),
         cache_write_tokens=usage_data.get("cache_write_tokens", 0),
         tool_used=bool(result.get("tool_calls")),
+        offers=_safe_offers(result.get("tool_calls")),
         created_by=user.id, updated_by=user.id,
-    ))
+    )
+    db.add(reply)
     db.commit()
 
     #  ai-CR-137 (13.1): một dòng sổ ý định — nhãn con theo công cụ đã gọi, KHÔNG lưu nguyên văn câu hỏi.
@@ -262,7 +305,23 @@ def chat(db: Session, user, body) -> dict:
                          usage=result.get("usage"))
     result["conversation_id"] = conv.id
     result["title"] = conv.title
+    result["message_id"] = int(reply.id)          # bao-CR-810: giao diện cần id này để Bỏ qua thẻ của lượt vừa trả lời
     return result
+
+
+def drop_proposal(db: Session, user, message_id: int) -> bool:
+    """bao-CR-810: người dùng bấm Bỏ qua — chỉ bỏ phần `proposal` của tin, giữ `file` (nút Tải báo cáo còn). False: không có
+    hoặc không phải tin trong hội thoại của chính người gọi."""
+    m = db.get(AssistantMessage, int(message_id or 0))
+    if m is None or get_owned(db, user, int(m.conversation_id or 0)) is None:
+        return False
+    keep = []
+    for c in _offers_of(m):
+        if isinstance(c, dict) and isinstance(c.get("file"), dict):
+            keep.append({k: v for k, v in c.items() if k != "proposal"})
+    m.offers = json.dumps(keep, ensure_ascii=False, default=str) if keep else None
+    db.commit()
+    return True
 
 
 def delete_conversation(db: Session, user, conv_id: int) -> bool:
@@ -292,7 +351,8 @@ def serialize_conversation(conv: AssistantConversation) -> dict:
     }
 
 
-def serialize_message(m: AssistantMessage) -> dict:
+def serialize_message(m: AssistantMessage, with_offers: bool = False) -> dict:
+    """`with_offers` (bao-CR-810): chỉ tin cuối của hội thoại mang thẻ; tin khác trả danh sách rỗng."""
     return {
         "id": m.id,
         "role": int(m.role),
@@ -308,5 +368,6 @@ def serialize_message(m: AssistantMessage) -> dict:
             "cache_read_tokens": m.cache_read_tokens,
             "cache_write_tokens": m.cache_write_tokens,
         },
+        "offers": _offers_of(m) if with_offers else [],
         "created_at": m.created_at.isoformat() if m.created_at else None,
     }

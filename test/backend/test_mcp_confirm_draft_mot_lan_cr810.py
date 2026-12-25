@@ -268,6 +268,15 @@ def test_phieu_kho_that_goi_hai_lan_mot_phieu(env, world, mcp_all_groups):  # no
     env.db.expire_all()
     assert first["ok"] is True and env.db.query(StockDoc).count() == before + 1
     assert again["already_done"] is True and again["id"] == first["id"]
+    assert "đã hủy" not in again["note"]
+
+    #  Rà mã plan 2 (Agent 4, 25/12): phiếu đã lập rồi bị hủy thì gọi lại vẫn trả phiếu cũ nhưng nói rõ đã hủy.
+    from app.core.stock_codes import StockDocStatus
+
+    env.db.get(StockDoc, first["id"]).status = int(StockDocStatus.CANCELLED)
+    env.db.commit()
+    cancelled = _confirm(env.db, user, "stock_doc", drafted["draft"])
+    assert cancelled["already_done"] is True and f"Phiếu {first['code']} nay đã hủy" in cancelled["note"]
 
 
 # ---------------------------------------------------------------- bài 8: gửi duyệt

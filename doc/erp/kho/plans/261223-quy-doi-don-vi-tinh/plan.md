@@ -132,6 +132,8 @@ Hộp Ghi lần nhận xếp theo thứ tự:
 | 4 | Với đơn vị Thùng: các số đang có ở *Định mức bao bì* (40, 20, 30, 50, 100) | Để ngày đầu danh sách không trống |
 
 - Lần đầu nhận hàng của một nhà cung cấp thì không có số nào chọn sẵn, thủ kho gõ hoặc chọn. Từ lần sau máy nhớ riêng cho nhà đó.
+- Chỉ tính **phiếu nhập mua**. Phiếu nhập khác của cùng nhà (hàng trả về, nhập trả) có gõ sai quy cách cũng không tự áp vào lần nhận sau, chỉ nằm trong
+  danh sách gợi ý.
 - Đơn không ghi nhà cung cấp thì không chọn sẵn.
 - Phiếu kho lập tay và Trợ lý không đi từ đơn mua nên giữ luật cũ: chọn sẵn quy cách gần nhất của mã, không phân biệt nhà cung cấp.
 
@@ -205,7 +207,7 @@ hai đơn vị.
 
 | Ngày | Điều chốt | Nguồn |
 |---|---|---|
-| 25/12/2026 | Quy cách lần trước nhớ theo từng nhà cung cấp; của nhà khác chỉ gợi ý, không tự áp. Không đổi điều chốt 23/12: vẫn không khai hệ số trước, vẫn chọn lúc nhận | Điều phối (cách làm); Agent 5 lập trình máy chủ c473d1f53 |
+| 25/12/2026 | Quy cách lần trước nhớ theo từng nhà cung cấp; của nhà khác chỉ gợi ý, không tự áp. Không đổi điều chốt 23/12: vẫn không khai hệ số trước, vẫn chọn lúc nhận | Điều phối (cách làm); Agent 5 lập trình máy chủ c473d1f53, sửa theo rà b3a10ab1c; Agent 2 hộp Ghi lần nhận c2adaa069 |
 | 23/12/2026 | Mặc định nhập thẳng theo Chai, Cái; có nút để nhập theo quy cách. Bản mẫu được duyệt | Chủ dự án |
 | 23/12/2026 | Đơn đặt 20 Thùng, nhận 10 Thùng thiếu 2 chai: đơn và phiếu nhập ghi đủ 10 Thùng, kho cộng 238 Chai, phiếu ghi rõ thiếu 2 | Chủ dự án |
 | 23/12/2026 | Không khai hệ số trước cho từng mã. Thủ kho gõ số thùng, chọn quy cách trong danh sách lọc theo đơn vị, máy tự nhân; số ra sửa được | Chủ dự án |

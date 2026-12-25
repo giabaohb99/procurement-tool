@@ -505,7 +505,7 @@ thì đơn đủ. Thu mua gõ đã nhận 300 thì kho cũng cộng 300 Cái.
 2. Hai đơn vị cùng nhóm đo lường (Kg với Gram, Lít với ML): máy tự đổi theo hệ số chung ở danh mục Đơn vị (`auto_factor`), không hỏi.
    Hộp chỉ ghi *Sổ kho ghi 5.000 Gram*.
 3. Còn lại (dòng đơn đặt theo Thùng, mã tồn theo Chai): hộp hỏi **hệ số** (*1 thùng = 24 chai*), bắt buộc, chọn sẵn hệ số lần trước của
-   mã với đơn vị đó, **cùng nhà cung cấp** (dòng phiếu nhập đã xác nhận gần nhất). Hệ số của nhà cung cấp khác chỉ là gợi ý, không chọn sẵn.
+   mã với đơn vị đó, **cùng nhà cung cấp** (dòng phiếu nhập mua đã xác nhận gần nhất). Hệ số của nhà cung cấp khác chỉ là gợi ý, không chọn sẵn.
 
 Dòng phiếu ở ca 2, 3: `entry_unit_id` = đơn vị dòng đơn, `entry_qty` = số gõ, `entry_factor` = hệ số, `qty = entry_qty × entry_factor`.
 Giá: `amount` = `entry_qty` × giá ĐMH quy VND (khớp công nợ), `unit_cost` = giá đó chia hệ số.

@@ -29,7 +29,8 @@ ai-CR-241 (đại ca duyệt 16/11): Đơn mua hàng Nháp / Bị trả lại �
 import base64
 import hashlib
 import json
-from datetime import date
+import time
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -1101,6 +1102,114 @@ def _update_leave(db, user, doc, fields: dict) -> None:
         values["total_days"] = float(doc.total_days or 0)
     obj = request_service.update(db, doc, LeaveRequestUpdate(**values), user)
     audit_record(db, user.id, "leave_request", obj.id, "update", f"Sửa đơn nghỉ phép {obj.code}")
+
+
+#  bao-CR-810 (plan thẻ còn sau khi tải lại): hỏi tình trạng thẻ lấy lại từ máy chủ. CHỈ ĐỌC, chỉ để hiện cho đúng — nút bấm vẫn
+#  đi `confirm_update` và kiểm lại từ đầu.
+STATUS_EXPIRED = 'Đề xuất đã quá 15 phút nên không bấm được nữa. Nhắn Trợ lý "soạn lại" để có đề xuất mới.'
+STATUS_CHANGED = "Đề xuất này đã dùng rồi, hoặc phiếu đã đổi sau lúc đề xuất."
+STATUS_GONE = "Phiếu không còn, hoặc đã bị xóa."
+STATUS_NOT_DRAFT = "Phiếu không còn ở Nháp: đã có người xác nhận hoặc hủy sau lúc đề xuất."
+#  Dấu *đã dùng* chỉ có thể ghi trong 15 phút mã ký còn bấm được; thêm một phút mỗi đầu cho lệch đồng hồ máy chủ ứng dụng / DB.
+_USED_WINDOW = (60, CONFIRM_TTL_SECONDS + 60)
+
+
+def proposal_status(db, user, token: str) -> dict:
+    """`{state, message, result}` với state `open` / `used` / `changed` / `expired`. Thứ tự: giải mã không xét hạn → đã dùng
+    (trước hạn, để mở lại sau ba ngày vẫn thấy *đã lập phiếu*) → quá hạn → so dấu trạng thái → còn bấm được."""
+    fernet = _fernet()
+    try:
+        raw = str(token or "").encode()
+        payload = json.loads(fernet.decrypt(raw))
+        signed = int(fernet.extract_timestamp(raw))
+    except (InvalidToken, ValueError, TypeError):
+        return _status("expired", STATUS_EXPIRED)
+    if not isinstance(payload, dict) or payload.get("u") != user.id:
+        raise HTTPException(403, "Đề xuất không thuộc về bạn.")
+    expired = time.time() - signed > CONFIRM_TTL_SECONDS
+    from .account_setup_tool import PROPOSAL_KIND
+    if payload.get("k") == PROPOSAL_KIND:
+        from .account_setup_tool import proposal_status as account_status
+        return account_status(db, payload, expired)
+    kind = payload.get("a")
+    nonce = hashlib.sha256(raw).hexdigest()[:24]
+    if kind in ("stock_draft", "product_draft", "master_draft"):
+        from .stock_draft_tool import find_used_proposal, used_status
+        used = find_used_proposal(db, nonce, user_id=user.id, window=_signed_window(db, signed))
+        if used is not None:
+            if kind == "stock_draft":
+                return used_status(db, user, used)
+            return _status("used", "Đề xuất này đã dùng rồi, không ghi thêm.",
+                           {"already_done": True, "message": "Đề xuất này đã dùng rồi, không ghi thêm."})
+    if kind == "stock_confirm":
+        from app.modules.stock.model import StockDoc
+        from .stock_doc_tool import _confirmed_by, confirmed_result
+        doc = db.get(StockDoc, int(payload.get("id") or 0))
+        if doc is not None and _confirmed_by(db, doc.id, nonce) is not None:
+            result = confirmed_result(doc)
+            return _status("used", result["message"], result)
+    if expired:
+        return _status("expired", STATUS_EXPIRED)
+    return _status(*_drift(db, user, kind, payload))
+
+
+def _status(state: str, message: str = "", result: dict | None = None) -> dict:
+    return {"state": state, "message": message, "result": result}
+
+
+def _signed_window(db, signed: int) -> tuple:
+    """Khoảng giờ dấu *đã dùng* có thể nằm, so TRONG SQL: `created_at` là giờ của MySQL (`now()` theo múi phiên), giờ ký là UTC.
+    `FROM_UNIXTIME` đổi giờ ký sang cùng múi phiên — đừng tự cộng 7 tiếng. SQLite (bài kiểm) không có hàm này và `now()` là UTC."""
+    start, end = signed - _USED_WINDOW[0], signed + _USED_WINDOW[1]
+    if db.get_bind().dialect.name == "mysql":
+        from sqlalchemy import func
+        return func.from_unixtime(start), func.from_unixtime(end)
+    base = datetime.fromtimestamp(signed, UTC).replace(tzinfo=None)
+    return base - timedelta(seconds=_USED_WINDOW[0]), base + timedelta(seconds=_USED_WINDOW[1])
+
+
+def _drift(db, user, kind, payload: dict) -> tuple[str, str]:
+    """Phiếu còn như lúc đề xuất không. Thẻ sửa và thẻ duyệt không để dấu theo mã ký nên câu `changed` nói cả hai khả năng."""
+    if kind == "approval":
+        from .approval_action_tool import NotDecidable, _find, _state_sig as approval_sig, decision_path
+        entity = payload.get("e")
+        try:
+            doc = _find(db, entity, payload.get("id"))
+            if doc is None:
+                return "changed", STATUS_GONE
+            _path, instance = decision_path(db, user, entity, doc)
+        except (NotDecidable, HTTPException, KeyError):
+            return "changed", STATUS_CHANGED
+        return ("open", "") if approval_sig(doc, instance) == payload.get("s") else ("changed", STATUS_CHANGED)
+    if kind == "stock_confirm":
+        from app.core.stock_codes import StockDocStatus
+        from app.modules.stock.model import StockDoc
+        doc = db.get(StockDoc, int(payload.get("id") or 0))
+        if doc is None:
+            return "changed", STATUS_GONE
+        return ("open", "") if int(doc.status or 0) == int(StockDocStatus.DRAFT) else ("changed", STATUS_NOT_DRAFT)
+    if kind == "delete":
+        return ("open", "") if _still_there(db, payload.get("e"), int(payload.get("id") or 0)) else ("changed", STATUS_GONE)
+    if kind in ("stock_draft", "product_draft", "master_draft"):
+        return "open", ""                   # chưa dùng, còn hạn: bấm thì máy soạn lại và kiểm từ đầu
+    entity = payload.get("e")
+    if entity not in _ENTITY_RULES:
+        return "expired", STATUS_EXPIRED
+    doc = db.get(_model_of(entity), int(payload.get("id") or 0))
+    if doc is None or _soft_deleted(entity, doc):
+        return "changed", STATUS_GONE
+    return ("open", "") if _state_sig(db, entity, doc) == payload.get("s") else ("changed", STATUS_CHANGED)
+
+
+def _still_there(db, entity, doc_id: int) -> bool:
+    if entity == "work_task":
+        from app.modules.work.task_model import WorkTask
+        task = db.get(WorkTask, doc_id)
+        return task is not None and task.deleted_at is None
+    if entity not in _DELETE_RULES:
+        return False
+    doc = db.get(_model_of(entity), doc_id)
+    return doc is not None and not _soft_deleted(entity, doc)
 
 
 def _confirm_delete(db, user, payload: dict, source: int = 0) -> dict:

@@ -43,7 +43,7 @@ from app.modules.user.model import User
 from app.modules.user.schema import RoleAssign, ScopeUpdate
 
 from .base import ToolContext, ToolSpec
-from .update_tool import CONFIRM_TTL_SECONDS, _fernet
+from .update_tool import CONFIRM_TTL_SECONDS, STATUS_EXPIRED, _fernet
 
 PROPOSAL_KIND = "account_setup_proposal"
 
@@ -387,6 +387,30 @@ def _pending_writes(db, target_id: int, payload: dict) -> list[tuple[int | None,
         if _norm_scope(user_service.get_user_scope(db, target_id, role_id)) != _norm_scope(data.model_dump()):
             out.append((role_id, data))
     return out
+
+def proposal_status(db, payload: dict, expired: bool) -> dict:
+    """bao-CR-810, hỏi tình trạng thẻ lập bộ tài khoản (gọi từ `update_tool.proposal_status`, đã kiểm đúng chủ). CHỈ ĐỌC.
+    Tài khoản đã đúng như đề xuất thì `used` — không nói *đã dùng* vì có thể người khác sửa đúng như vậy."""
+    target_id = int(payload.get("t") or 0)
+    if db.get(User, target_id) is None:
+        return {"state": "changed", "message": "Tài khoản không còn.", "result": None}
+    final_ids = [int(r) for r in payload.get("roles") or []]
+    try:
+        pending = _pending_writes(db, target_id, payload)
+    except (ValueError, TypeError):
+        return {"state": "expired", "message": STATUS_EXPIRED, "result": None}
+    if not pending:
+        message = "Tài khoản đã đúng như đề xuất."
+        return {"state": "used", "message": message,
+                "result": {"target_label": user_service.user_label(db, target_id), "roles": user_service._role_names(db, final_ids),
+                           "updated": [], "already_done": True, "message": message,
+                           "url": USER_PERMISSION_URL.format(user_id=target_id)}}
+    if expired:
+        return {"state": "expired", "message": STATUS_EXPIRED, "result": None}
+    if not payload.get("s") or _account_sig(db, target_id, payload.get("req") or []) != payload["s"]:
+        return {"state": "changed", "message": STATE_CHANGED, "result": None}
+    return {"state": "open", "message": "", "result": None}
+
 
 def _account_snapshot(db, target_id: int, role_ids: list[int]) -> dict:
     """Ảnh vai trò + phạm vi của một tài khoản để ghi sổ thay đổi (ai-CR-182)."""
