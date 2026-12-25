@@ -3,6 +3,7 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 25/12/2026 | NSU209 (Agent 6 viết) | Chờ Agent khác rà với mã nguồn, chưa lập trình | bao-CR-810 |
+| 0.2 | 25/12/2026 | NSU209 (Agent 6 sửa) | Sửa theo [biên bản rà](bien-ban-ra.md), chờ Agent 4 đọc lại phần đổi. Mục 2, 4, 6, 8, 9 | bao-CR-810 |
 
 Cỡ việc: **lớn** (thêm cột ở hai cơ sở dữ liệu, thêm hai đường API). Mã đọc tại `60f150fed`.
 
@@ -26,6 +27,7 @@ Ví dụ: 09:00 thủ kho gõ *Lập phiếu xuất khác ở Dego Cần Thơ: C
 |---|---|---|
 | 09:02 bấm F5, chưa bấm nút trên thẻ | Mất thẻ | Thẻ hiện lại đủ tóm tắt, cảnh báo, nút **Lập phiếu nháp** và **Bỏ qua** |
 | 09:03 đã lập PX00090, rồi F5 | Mất thẻ, không biết đã lập chưa | *Đề xuất này đã lập phiếu PX00090 trước đó, không lập thêm.* và nút **Mở phiếu** |
+| 09:03 đã lập PX00090, sau đó phiếu bị hủy, rồi F5 | Mất thẻ | *Đề xuất này đã lập phiếu PX00090 trước đó; phiếu nay đã hủy.* và nút **Mở phiếu** |
 | 09:20 mới F5, chưa bấm nút lần nào (quá 15 phút) | Mất thẻ | Tóm tắt còn đọc được, **không có** nút lập phiếu. Câu: *Đề xuất đã quá 15 phút nên không bấm được nữa. Nhắn Trợ lý "soạn lại" để có đề xuất mới.* |
 | Thẻ *Xác nhận sửa*, phiếu đã được sửa hoặc đã đổi rồi F5 | Mất thẻ | *Đề xuất này đã dùng rồi, hoặc phiếu đã đổi sau lúc đề xuất.* và nút **Mở phiếu** |
 | Bấm **Bỏ qua** rồi F5 | Không có thẻ | Vẫn không có thẻ |
@@ -70,8 +72,13 @@ Thêm một cột vào `tab_assistant_message`:
 OFFERS_MAX = 200_000   # ký tự; dài hơn thì không lưu, thẻ mất khi tải lại như trước
 
 def _offers_json(tool_calls) -> str:
-    keep = [{"name": c.get("name"), "rows": c.get("rows"), **{k: c[k] for k in ("proposal", "file") if isinstance(c.get(k), dict)}}
-            for c in tool_calls or [] if isinstance(c.get("proposal"), dict) or isinstance(c.get("file"), dict)]
+    keep = []
+    for c in tool_calls or []:
+        kept = {k: dict(c[k]) for k in ("proposal", "file") if isinstance(c.get(k), dict)}
+        if not kept:
+            continue
+        kept.get("file", {}).pop("download_once_path", None)      # đường tải không cần đăng nhập, không lưu
+        keep.append({"name": c.get("name"), "rows": c.get("rows"), **kept})
     text = json.dumps(keep, ensure_ascii=False, default=str) if keep else ""
     return text if len(text) <= OFFERS_MAX else ""
 ```
@@ -80,11 +87,15 @@ def _offers_json(tool_calls) -> str:
 - `GET /api/assistant/conversations/{id}`: **chỉ tin cuối cùng** của hội thoại mang `offers` (danh sách, rỗng nếu là tin người dùng),
   các tin khác trả danh sách rỗng. Giao diện chỉ dùng tin cuối, trả cả lịch sử thì nặng vô ích.
 - `offers` **không** đưa vào lịch sử gửi cho model.
+- Ghi tin trợ lý mới thì xóa `offers` của các tin trước trong cùng hội thoại (một câu `UPDATE`, cùng giao dịch). Chỉ tin cuối được hiện thẻ
+  nên giữ của tin cũ chỉ tốn chỗ, và mã ký không nằm lại lâu trong cơ sở dữ liệu.
+- `chat` giữ lại tin trợ lý vừa thêm và trả thêm **`message_id`** là id của tin đó. Giao diện cần id này để **Bỏ qua** thẻ của lượt vừa trả
+  lời; hiện nay `chat` không trả id nào.
 
 ### 4.2. Bỏ qua thẻ (Agent 3)
 
-`DELETE /api/assistant/messages/{message_id}/offers`: kiểm tin thuộc hội thoại của chính người gọi (`get_owned`), xóa rỗng cột,
-trả thành công. Không phải của mình hoặc không có thì 404. Đường này đi qua proxy sang dịch vụ AI như các đường hội thoại khác,
+`DELETE /api/assistant/messages/{message_id}/offers`: kiểm tin thuộc hội thoại của chính người gọi (`get_owned`), rồi **chỉ
+bỏ phần `proposal`** trong cột, giữ phần `file` (tin có cả thẻ lẫn tệp thì nút **Tải báo cáo** còn). Không còn gì thì để null. Trả thành công. Không phải của mình hoặc không có thì 404. Đường này đi qua proxy sang dịch vụ AI như các đường hội thoại khác,
 **không** thêm vào `ERP_LOCAL_PATHS`.
 
 ### 4.3. Hỏi tình trạng thẻ (Agent 3)
@@ -98,23 +109,28 @@ Kết quả: `{"state": "...", "message": "...", "result": {...} | null}`.
 | `state` | Khi nào | `result` |
 |---|---|---|
 | `open` | Còn hạn, chưa dùng, phiếu chưa đổi | null |
-| `used` | Biết chắc mã ký này đã làm xong việc | Cùng dạng kết quả của lần bấm, có `already_done: true` |
+| `used` | Biết chắc mã ký này đã làm xong việc. Riêng lập bộ tài khoản: tài khoản **đã đúng như đề xuất**, không cần biết do ai | Cùng dạng kết quả của lần bấm, có `already_done: true` |
 | `changed` | Phiếu hoặc tài khoản không còn như lúc đề xuất | null |
 | `expired` | Quá 15 phút hoặc mã ký không đọc được | null |
 
-Thứ tự kiểm (đặt trong `tools/update_tool.py`, hàm `proposal_status`):
+Hàm `proposal_status` đặt trong `tools/update_tool.py`. Giải mã xong thì **rẽ nhánh trước**: mã lập bộ tài khoản ghi loại ở khóa `k`
+(`account_setup_tool.PROPOSAL_KIND`), bốn loại kia ghi ở khóa `a`. Thứ tự kiểm:
 
 1. Giải mã **không** xét hạn. Không đọc được thì `expired`. Mã của người khác thì 403.
 2. Xét **đã dùng** trước khi xét hạn, để ba ngày sau mở lại vẫn thấy *Đã lập phiếu PX00090*:
    - Truy vấn hẹp: thêm điều kiện người tạo là chính người gọi và `created_at` nằm trong khoảng từ lúc ký đến lúc ký cộng 16 phút (lấy
-     giờ ký bằng `extract_timestamp` của Fernet, đổi về cùng múi giờ với `created_at`). Mã ký chỉ bấm được trong 15 phút nên dấu không thể
-     nằm ngoài khoảng này; mã đã quá hạn cũng chỉ đọc một khoảng ngắn của nhật ký, không quét cả bảng.
-   - `stock_draft`: `_used_proposal` có dòng thì `used`, kết quả lấy từ `_already_created`. Phiếu đã bị xóa thì hàm này ném 409: đổi
+     giờ ký bằng `extract_timestamp` của Fernet). Mã ký chỉ bấm được trong 15 phút nên dấu không thể nằm ngoài khoảng này; mã đã quá hạn cũng
+     chỉ đọc một khoảng ngắn của nhật ký, không quét cả bảng.
+   - Giờ ký là UTC, còn `created_at` theo múi giờ của MySQL. So **trong SQL** bằng `FROM_UNIXTIME(giờ ký)` để hai bên cùng múi giờ, đừng tự cộng
+     7 tiếng trong Python. Lệch múi thì máy không thấy dấu và báo nhầm *quá hạn*. Đặt phép đổi giờ vào một hàm nhỏ, vì bài kiểm chạy trên
+     SQLite không có `FROM_UNIXTIME`.
+   - `stock_draft`: `_used_proposal` có dòng thì `used`, kết quả lấy từ `_already_created`. Hàm này hiện không xét trạng thái phiếu: phiếu đã
+     hủy thì thêm vào câu *; phiếu nay đã hủy* (mục 2). Phiếu đã bị xóa thì hàm này ném 409: đổi
      thành `changed` với câu *Phiếu lập từ đề xuất này không còn.*
-   - `stock_confirm`: `_confirmed_by` có dòng thì `used`. Tách đoạn dựng kết quả `already_done` trong `confirm_stock_confirm` thành
+   - `stock_confirm`: `_confirmed_by` có dòng thì `used` (đã lọc theo id phiếu có chỉ mục, không cần khoảng giờ). Tách đoạn dựng kết quả `already_done` trong `confirm_stock_confirm` thành
      một hàm để hai nơi dùng chung.
    - Lập bộ tài khoản: dùng `_proposal_state` của [thiết kế BM-037](../261225-the-bo-tai-khoan-bam-lai/plan.md); trạng thái hiện tại đã
-     trùng đề xuất thì `used`.
+     trùng đề xuất thì `used`, câu *Tài khoản đã đúng như đề xuất.* Không nói *đã dùng*, vì có thể người khác đã sửa đúng như vậy.
    - Thẻ sửa phiếu và thẻ duyệt không để lại dấu theo mã ký, nên không phân biệt được *đã dùng* với *người khác vừa sửa*. Hai thẻ này
      chỉ có `open`, `changed`, `expired`; câu của `changed` nói cả hai khả năng.
 3. Quá hạn thì `expired`.
@@ -134,16 +150,20 @@ Nút bấm vẫn đi đường cũ và vẫn kiểm lại từ đầu. Đường
 - Thẻ hiện theo thứ tự: thẻ của lượt vừa trả lời (như hiện nay), không có thì thẻ của **tin cuối** trong hội thoại, đọc bằng chính
   `pickUpdateOffer` và `pickFileOffer` sẵn có (đưa vào `{conversation_id, tool_calls: offers}`).
 - Bỏ phần nhớ `offers` theo hội thoại trong `proposal-results.ts` (`rememberConversationOffer`, `recallConversationOffer`), vì đã có
-  nguồn từ máy chủ. Giữ phần `results` nhớ kết quả theo mã ký. Bản vá R1 ngày 25/12 (chỉ dựng lại thẻ phiếu kho) cũng gỡ theo, vì mọi
-  thẻ lấy từ máy chủ đều được hỏi tình trạng.
+  nguồn từ máy chủ. Giữ phần `results` nhớ kết quả theo mã ký. **Giữ** danh sách `REBUILDABLE_KINDS`
+  (bản vá 2dcab661a) làm cửa lọc cho thẻ lấy từ máy chủ, và mở rộng thêm thẻ sửa, xóa phiếu và thẻ duyệt.
+- **Thẻ lập bộ tài khoản đứng ngoài danh sách này** cho tới khi BM-037 đã gộp vào erp-v2. Thêm nó vào là một commit riêng, làm sau, ghi mã
+  commit BM-037 trong lời commit. Trước đó máy chủ chưa chặn bấm lại, nên hiện nút sau F5 là mở lại đúng lỗi ghi đè vai trò.
 - Thẻ lấy từ máy chủ thì gọi `proposal-status` một lần trước khi hiện nút:
   - đang hỏi: hiện tóm tắt, nút mờ;
   - `open`: thẻ bình thường;
   - `used`: `rememberProposalResult(token, result)` rồi để thẻ tự vẽ trạng thái đã xong. Hai thẻ *sửa phiếu*, *duyệt phiếu* và *lập bộ
     tài khoản* hiện giữ trạng thái xong trong chính thẻ, cần đọc thêm `recallProposalResult` như thẻ phiếu kho;
   - `changed`, `expired`: tóm tắt còn, bỏ nút chính, hiện câu của máy chủ, nút **Mở phiếu** nếu thẻ có `url`, nút **Bỏ qua**;
-  - hỏi tình trạng bị lỗi mạng: hiện thẻ bình thường. Máy chủ vẫn chặn khi bấm.
-- **Bỏ qua**: gọi `DELETE .../offers`, đồng thời xóa `offers` của tin đó trong bộ nhớ đệm React Query để thẻ không nháy lại.
+  - hỏi tình trạng bị lỗi (mạng, 5xx): bốn loại thẻ phiếu thì hiện thẻ bình thường, máy chủ vẫn chặn khi bấm. Thẻ lập bộ tài khoản thì
+    **không hiện nút Xác nhận**, chỉ hiện khi máy trả `open`; câu *Chưa kiểm được đề xuất này còn dùng được không. Tải lại trang để thử lại.*
+- **Bỏ qua**: gọi `DELETE .../offers` với `message_id` của lượt vừa trả lời hoặc id của tin cuối, đồng thời bỏ `proposal` của tin đó trong bộ
+  nhớ đệm React Query để thẻ không nháy lại. Nút **Tải báo cáo** của cùng tin thì giữ. Gọi hỏng thì vẫn ẩn thẻ, không báo lỗi.
 - Sửa chú thích *không lưu DB* ở `types/assistant.ts` và *Tải lại trang thì mất* ở `proposal-results.ts` cho khỏi sai.
 
 ## 5. Ba chế độ chạy
@@ -173,22 +193,24 @@ cột để lại vô hại.
 
 ## 8. Bài kiểm tự động
 
-1. `chat` có đề xuất: cột `offers` có `proposal`, không có `args` và `draft`. Không có đề xuất: cột rỗng.
+1. `chat` có đề xuất: cột `offers` có `proposal`, không có `args`, `draft` và `download_once_path`. Không có đề xuất: cột rỗng. Kết quả có
+   `message_id` đúng tin trợ lý. Hỏi câu kế: `offers` của tin trước thành null.
 2. Đọc hội thoại: chỉ tin cuối có `offers`; người khác đọc thì 404.
 3. `offers` không lọt vào lịch sử gửi model.
-4. `DELETE offers`: đúng chủ xóa được, người khác 404.
-5. `proposal-status`: đủ bốn trạng thái cho `stock_draft`; `used` vẫn đúng khi mã đã quá hạn; mã người khác 403.
+4. `DELETE offers`: đúng chủ xóa được, người khác 404; tin có cả thẻ và tệp thì còn tệp. Chạy được qua proxy ở chế độ `erp`.
+5. `proposal-status`: đủ bốn trạng thái cho `stock_draft`; `used` vẫn đúng khi mã đã quá hạn; mã người khác 403;
+   phiếu đã hủy thì câu có *đã hủy*. Mã lập bộ tài khoản đi đúng nhánh `k`.
 6. `proposal-status` không ghi dòng nào vào cơ sở dữ liệu.
-   Thêm một bài cho chỗ đổi múi giờ: giờ ký của Fernet theo UTC, `created_at` theo giờ máy chủ cơ sở dữ liệu; lệch 7 tiếng thì vẫn phải
-   tìm ra dấu.
+   Thêm một bài chạy trên MySQL thật cho chỗ đổi múi giờ: phiên MySQL đặt `+07:00` thì vẫn phải tìm ra dấu.
 7. Đường mới có trong `ERP_LOCAL_PATHS` và chạy được ở chế độ `erp`.
-8. Giao diện: tin cuối có `offers` thì hiện thẻ; bốn trạng thái; Bỏ qua xong không hiện lại; lỗi mạng khi hỏi tình trạng vẫn có nút.
+8. Giao diện: tin cuối có `offers` thì hiện thẻ; bốn trạng thái; Bỏ qua xong không hiện lại; lỗi mạng khi hỏi tình trạng: thẻ
+   phiếu vẫn có nút, thẻ lập bộ tài khoản **không** có nút.
 
 ## 9. Việc theo từng Agent
 
 | Agent | Việc |
 |---|---|
 | Agent 3 | BM-037 trước, rồi mục 4.1, 4.2, 4.3; bài kiểm 1–7; cập nhật bài HDSD Trợ lý Kho (câu nói thẻ mất khi tải lại, nếu có) |
-| Agent 2 | Mục 4.4; bài kiểm 8. Làm song song được ngay sau khi hai bên đồng ý hợp đồng ở mục 4.2, 4.3 |
+| Agent 2 | Mục 4.4; bài kiểm 8. Làm song song được, trừ dòng thêm thẻ lập bộ tài khoản vào `REBUILDABLE_KINDS`: chờ BM-037 gộp erp-v2 |
 | Agent 4 | Chạy [phieu-kiem.md](phieu-kiem.md) |
 | A1 | Dựng cả ERP lẫn dịch vụ AI |
