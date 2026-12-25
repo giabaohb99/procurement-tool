@@ -6,7 +6,7 @@ tổng). Không lưu cờ sửa tay, không lưu câu thiếu, thừa: mọi th�
 """
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import func
+from sqlalchemy import and_, func, not_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.product_codes import PHYSICAL_UNIT_CATEGORIES, UnitCategory
@@ -138,11 +138,23 @@ def latest_factors(db: Session, wanted: dict[tuple[int, int], int]) -> dict[tupl
     return out
 
 
+def purchase_receipt_clause():
+    """Phiếu nhập MUA: nguồn ĐMH hoặc lý do Nhập mua (biên bản rà R5-1). Phiếu nhập khác, nhập trả, hàng nơi gia công trả về cũng mang
+    `partner_id` nhưng không phải quy cách nhà cung cấp giao, nên chỉ vào danh sách gợi ý, không tự áp."""
+    from app.core.stock_codes import StockSourceType
+
+    from .model import StockDoc, StockReason
+    from .reason_seed import REASON_PURCHASE
+
+    return or_(StockDoc.source_type == int(StockSourceType.PURCHASE_ORDER),
+               StockDoc.reason_id.in_(select(StockReason.id).where(StockReason.code == REASON_PURCHASE)))
+
+
 def supplier_factors(db: Session, wanted: dict[tuple[int, int, int], int]) -> dict[tuple[int, int, int], Decimal]:
     """Quy cách lần gần nhất của từng bộ (mã, đơn vị đếm, nhà cung cấp), `wanted` trỏ tới id đơn vị tồn HIỆN NAY của mã. Cùng luật
     `latest_factors` nhưng chỉ tính phiếu nhập của CHÍNH nhà cung cấp đó (`StockDoc.partner_id`), A1 chốt 25/12: nhà A giao thùng 24,
     nhà B giao thùng 20 thì lần nhận của nhà B không mượn 24 của nhà A. Dùng cho ĐMH đang về, phiếu tự sinh, gợi ý hộp Ghi lần
-    nhận. Bộ thiếu nhà cung cấp thì không có quy cách."""
+    nhận. Chỉ phiếu nhập mua (`purchase_receipt_clause`, rà R5-1). Bộ thiếu nhà cung cấp thì không có quy cách."""
     from app.core.stock_codes import StockDocType
 
     from .model import StockDoc, StockDocLine
@@ -153,7 +165,8 @@ def supplier_factors(db: Session, wanted: dict[tuple[int, int, int], int]) -> di
     newest = (posted_factor_query(db).filter(StockDoc.doc_type == int(StockDocType.RECEIPT))
               .with_entities(func.max(StockDocLine.id))
               .filter(StockDocLine.product_id.in_({p for p, _, _ in wanted}), StockDocLine.entry_unit_id.in_({u for _, u, _ in wanted}),
-                      StockDocLine.unit_id.in_(set(wanted.values())), StockDoc.partner_id.in_({s for _, _, s in wanted}))
+                      StockDocLine.unit_id.in_(set(wanted.values())), StockDoc.partner_id.in_({s for _, _, s in wanted}),
+                      purchase_receipt_clause())
               .group_by(StockDocLine.product_id, StockDocLine.entry_unit_id, StockDocLine.unit_id, StockDoc.partner_id))
     out = {}
     rows = (db.query(StockDocLine.product_id, StockDocLine.entry_unit_id, StockDocLine.unit_id, StockDoc.partner_id,
@@ -186,8 +199,8 @@ def _add_other_suppliers(db: Session, base, product, supplier_id: int | None, se
     query = (base.with_entities(StockDocLine.entry_factor, func.count(StockDocLine.id), func.max(StockDocLine.id), StockDoc.partner_id)
              .group_by(StockDocLine.entry_factor, StockDoc.partner_id)
              .filter(StockDocLine.product_id == product.id, StockDoc.partner_id.isnot(None)))
-    if supplier_id:
-        query = query.filter(StockDoc.partner_id != supplier_id)
+    if supplier_id:      # phiếu nhập mua của chính nhà này đã ở nhóm product; phiếu khác của nhà này (nhập trả...) chỉ gợi ý
+        query = query.filter(not_(and_(StockDoc.partner_id == supplier_id, purchase_receipt_clause())))
     rows = query.order_by(func.max(StockDocLine.id).desc()).limit(MAX_FACTORS).all()
     names = (dict(db.query(Supplier.id, Supplier.name).filter(Supplier.id.in_({r[3] for r in rows})))
              if with_names and rows else {})
@@ -198,6 +211,16 @@ def _add_other_suppliers(db: Session, base, product, supplier_id: int | None, se
             continue
         seen[key] = {"factor": _num(factor), "source": "supplier_other", "used_count": int(count),
                      "supplier_name": names.get(partner) or None}
+
+
+def _collect(seen: dict, source: str, query) -> None:
+    """Đưa từng quy cách của một nhóm vào `seen`; số đã có (nhóm đứng trước) chỉ cộng số lần dùng, giữ nguồn của nhóm trước."""
+    for factor, count, _ in (query if query is not None else ()):
+        key = _dec(factor).normalize()
+        if key in seen:
+            seen[key]["used_count"] += int(count)
+        else:
+            seen[key] = {"factor": _num(factor), "source": source, "used_count": int(count)}
 
 
 def _num(value: Decimal) -> float | int:
@@ -239,27 +262,19 @@ def pack_factors(db: Session, product, unit_id: int | None, *, supplier_id: int 
     mine = mine_base.order_by(newest_first).limit(MAX_FACTORS)
     others = (base.filter(StockDocLine.product_id != product.id)
               .order_by(func.count(StockDocLine.id).desc(), func.max(StockDocLine.id).desc()).limit(MAX_FACTORS))
-    groups = [("product", mine), ("other", others)]
     if by_supplier:
-        groups = [("product", mine_base.filter(StockDoc.partner_id == supplier_id).order_by(newest_first).limit(MAX_FACTORS)
-                   if supplier_id else None)]
+        #  Nhóm product (được chọn sẵn) chỉ lấy phiếu nhập mua của chính nhà cung cấp, và vào `seen` TRƯỚC nhóm nhà khác: nhà A và
+        #  nhà B cùng giao thùng 24 thì 24 vẫn là quy cách của nhà B, không thành supplier_other (Agent 6 báo 25/12).
+        mine = (mine_base.filter(StockDoc.partner_id == supplier_id, purchase_receipt_clause()).order_by(newest_first)
+                .limit(MAX_FACTORS) if supplier_id else None)
+    _collect(seen, "product", mine)
+    if by_supplier:
         _add_other_suppliers(db, base, product, supplier_id, seen, supplier_names)
-        groups.append(("other", others))
-    for source, query in groups:
-        if query is None:
-            continue
-        for factor, count, _ in query:
-            key = _dec(factor).normalize()
-            if key in seen:
-                seen[key]["used_count"] += int(count)
-            else:
-                seen[key] = {"factor": _num(factor), "source": source, "used_count": int(count)}
+    _collect(seen, "other", others)
     if is_carton(unit.name) and int(stock_unit.category or 0) not in PHYSICAL_UNIT_CATEGORIES | {int(UnitCategory.PACKAGING)}:
         for factor in PRESET_FACTORS:
             seen.setdefault(Decimal(factor).normalize(), {"factor": factor, "source": "preset", "used_count": 0})
     items = list(seen.values())
-    if by_supplier:      # quy cách của chính nhà cung cấp đứng đầu dù được đưa vào sau nhóm nhà khác
-        items.sort(key=lambda it: it["source"] != "product")
     out["items"] = items[:MAX_FACTORS]
     first = out["items"][0] if out["items"] else None
     out["selected_factor"] = first["factor"] if first and first["source"] == "product" else None

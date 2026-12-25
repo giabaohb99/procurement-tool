@@ -135,7 +135,7 @@ vào kho trên phiếu. Dòng khác giữ luật cũ.
 |---|---|
 | `product_id` | Bắt buộc |
 | `unit_id` | Đơn vị đếm đang chọn. Vắng thì `items` rỗng, chỉ trả danh sách đơn vị |
-| `po_item_id` | Tùy chọn, thêm 25/12/2026. Hộp Ghi lần nhận gửi dòng ĐMH để máy lọc theo nhà cung cấp của đơn. Dòng không có: 404. Phiếu kho lập tay không gửi |
+| `po_item_id` | Tùy chọn, thêm 25/12/2026. Hộp Ghi lần nhận gửi dòng ĐMH để máy lọc theo nhà cung cấp của đơn. Dòng không có, hoặc đơn ngoài phạm vi xem (màn thủ kho, hoặc `purchase_order.read`): trả như đơn không có nhà cung cấp (không nhóm `product`), không 404 (biên bản rà R5-2). Phiếu kho lập tay không gửi |
 
 Trả về:
 
@@ -159,10 +159,12 @@ Trả về:
   3. `preset`: đơn vị đếm tên Thùng và đơn vị tồn thuộc nhóm đếm (Chai, Cái): 20, 30, 40, 50, 100.
 - Có `po_item_id` thì nhóm `product` chỉ còn quy cách của **nhà cung cấp trên đơn**. Quy cách mã này đã dùng với nhà khác thành nhóm
   `supplier_other`, đứng sau `product`, kèm `supplier_name` (null khi người xem không có `supplier.read`). Hai nhà cùng một số thì số đó là `product`.
+  Nhóm `product` này chỉ tính phiếu **nhập mua** (nguồn ĐMH hoặc loại Nhập mua); phiếu nhập khác của chính nhà đó (hàng trả về, nhập trả) vào
+  `supplier_other`, không chọn sẵn (biên bản rà R5-1).
 - Chỉ tính phiếu **đã xác nhận**, không tính phiếu hủy, phiếu máy tự sinh và dòng không quy cách. Tối đa 50 số.
 - `selected_factor`: số đầu của nhóm `product`, không có thì null.
 
-Hệ số gợi ý của hộp Ghi lần nhận (`unit_plan.suggested_factor`), phiếu máy tự sinh và *ĐMH đang về* chỉ tính **phiếu nhập** đã xác nhận (biên bản rà lượt 2 V2-1), từ 25/12/2026 thêm điều kiện **cùng nhà cung cấp** của đơn; danh sách `items` ở trên lấy mọi loại phiếu vì người dùng còn chọn lại.
+Hệ số gợi ý của hộp Ghi lần nhận (`unit_plan.suggested_factor`), phiếu máy tự sinh và *ĐMH đang về* chỉ tính **phiếu nhập** đã xác nhận (biên bản rà lượt 2 V2-1), từ 25/12/2026 thêm điều kiện **cùng nhà cung cấp** của đơn và chỉ phiếu **nhập mua** (R5-1); danh sách `items` ở trên lấy mọi loại phiếu vì người dùng còn chọn lại.
 
 ## 7. Đọc lại để hiện thiếu, thừa (mục 10 plan)
 

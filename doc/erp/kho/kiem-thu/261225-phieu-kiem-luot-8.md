@@ -1,0 +1,51 @@
+# Phiếu kiểm lượt 8: soát bản dev 02ee36ed5 (quy cách theo nhà cung cấp, nút Hướng dẫn, hai lỗi giao diện)
+
+## CẤM BẤM (đọc trước khi làm)
+
+Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.md).
+
+- Lượt này **không ghi gì**. Hộp **Ghi lần nhận** chỉ mở để đọc rồi bấm **Đóng**; không bấm **Xác nhận**, **Ghi**, **Lưu**.
+- DEMO-DMH-QC01 để dành cho buổi demo: chỉ mở đọc.
+- Không gõ mật khẩu, không bấm *Đổi tài khoản nhanh*, không đăng xuất. Không đụng tab không do mình mở; đóng tab của mình khi xong.
+
+## Thông tin lượt
+
+| Mục | Nội dung |
+|---|---|
+| Bản | 0.1, 25/12/2026, Agent 4 (quản lý kiểm thử). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
+| Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810 |
+| Tài khoản | NSU209 |
+| Dữ liệu (A1 tạo) | Mã CPT0234, đơn vị đặt Thùng. Nhà A Thành Phát: DEMO-DMH-QC00 đã nhận 10 Thùng bằng phiếu nhập mua (PN00063); DEMO-DMH-QC01 chưa nhận. Nhà B Cẩm Hùng: DEMO-DMH-QCB1 (id 2413), một dòng CPT0234 đặt 5 Thùng, kho DEGOCANTHO, chưa nhận |
+
+## Phần A. Quy cách theo nhà cung cấp (plan 261223-quy-doi-don-vi-tinh, mục 6, ca 13 và 15)
+
+| # | Bấm / gõ | Phải thấy gì |
+|---|---|---|
+| A1 | Nhận hàng theo ĐMH › DEMO-DMH-QC00, khối CPT0234, đọc lần nhận đã ghi | Ghi lại quy cách của Thành Phát (số Cái trên một Thùng ghi ở lần nhận; lần nhận này vào kho 1.995 Cái vì thiếu 5, nên đọc đúng ô quy cách, đừng tự chia). Gọi số này là **Q** |
+| A2 | Mở DEMO-DMH-QCB1 › khối CPT0234 › **Ghi lần nhận**. Đọc ô quy cách và danh sách gợi ý, rồi **Đóng** | Ca 13: **không** số nào chọn sẵn. **Q** có trong danh sách ở nhóm nhà cung cấp khác, ghi tên *Thành Phát*. Đóng xong đơn vẫn chưa nhận |
+| A3 | Mở DEMO-DMH-QC01 › khối CPT0234 › **Ghi lần nhận**. Đọc, rồi **Đóng**. CHỈ NHÌN | **Q** được chọn sẵn, tính là của Thành Phát. Đóng xong đơn vẫn *Chờ nhận* |
+| A4 | Kho › Kho tổng hoặc Chi tiết một mã CPT0234, phần hàng đang về | Dòng đơn QCB1 hiện **5 Thùng**, ghi chưa quy đổi (chưa có quy cách của Cẩm Hùng), không mượn **Q** |
+| A5 | Ca 15 (cả hai nhà cùng một quy cách): **không chạy ở lượt này** vì phải ghi một lần nhận trên QCB1. A1 cho phép ghi trên QCB1 nếu cần; Agent 4 quyết sau lượt này | *Không kiểm được* |
+
+## Phần B. Nút Hướng dẫn
+
+Đã kiểm 25/12 không cần đăng nhập: cả 8 địa chỉ bài nút trỏ tới đều mở đúng bài trên devhelp.
+
+| # | Bấm / gõ | Phải thấy gì |
+|---|---|---|
+| B1 | Màn Nhận hàng theo ĐMH, bấm **Hướng dẫn** | Mở tab mới ở devhelp.degoholding.vn, đúng bài *Kho — Nhận hàng theo đơn mua hàng (ĐMH)*. Đóng tab đó |
+| B2 | Màn Mã chưa có đơn vị, bấm **Hướng dẫn** | Đúng bài *Kho — Điền đơn vị cho mã chưa có đơn vị*. Đóng tab |
+
+## Phần C. Hai lỗi giao diện Agent 2 đã sửa (10da76c27)
+
+| # | Bấm / gõ | Phải thấy gì |
+|---|---|---|
+| C1 | 1440 rồi 1024: màn Mã chưa có đơn vị | Tiêu đề cột *Phân loại hàng* đọc đủ chữ, không bị cắt |
+| C2 | 1440 rồi 1024: mở một phiếu kho **nháp** có dòng hàng (ví dụ PN00078), cuộn bảng dòng sang phải tới ô Quy cách. CHỈ NHÌN | Nút *Nhập theo đơn vị khác* nằm trong ô (được xuống dòng), không tràn ra ngoài |
+| C3 | Mở một hộp thoại bất kỳ rồi rê chuột lên nút X | Nhãn đọc là *Đóng hộp*, không còn *Close* |
+
+## Trả về
+
+1. Bảng kết quả: mã dòng, **Đạt / Không đạt / Không kiểm được**, chữ và số thật đọc trên màn.
+2. Mỗi dòng Không đạt: nguyên văn chữ trên màn, đường dẫn trang, ảnh.
+3. Số **Q** đọc được ở A1.

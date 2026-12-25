@@ -367,6 +367,23 @@ describe('UnitSuggestionPage', () => {
     expect(within(dialog).getByRole('button', { name: 'Đơn vị chọn cho HH00456' })).toBeInTheDocument()
   })
 
+  //  Rà chéo ab5613183: mọi lần mua đều ngoài phạm vi xem thì không nói *Chưa mua lần nào*, chỉ đếm, không lộ đơn nào.
+  it('says how many purchases are out of view when none can be shown, never that there were none', async () => {
+    const base = apiGet.getMockImplementation()
+    apiGet.mockImplementation((url: string, ...rest: unknown[]) =>
+      url.startsWith('/api/stock/unit-suggestions/') && !url.endsWith('quick-pick')
+        ? Promise.resolve({ ...MANY, purchases: [], hidden_purchases: 2 })
+        : base?.(url, ...rest),
+    )
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByText('Bộ vòi xịt'))
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('2 lần mua ngoài phạm vi xem của bạn.')).toBeInTheDocument()
+    expect(within(dialog).queryByText('Chưa mua lần nào trên hệ thống.')).toBeNull()
+    expect(within(dialog).queryByRole('table', { name: /Các lần mua/ })).toBeNull()
+  })
+
   it('sends the filters from the address bar and the inactive switch', async () => {
     const user = userEvent.setup()
     renderPage('/inventory/unit-suggestions?kind=packaging&q=nap')

@@ -22,6 +22,7 @@ import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { ApprovalActionDialog } from '@/modules/approval/components/approval-action-dialog'
 import { useApprovalAction } from '@/modules/approval/hooks/use-approvals'
+import { helpHeaderAction } from '@/modules/inventory/components/help-article-button'
 import { DocumentAttachmentsCard } from '@/modules/procurement/components/document-attachments-card'
 import { DocumentComments } from '@/modules/procurement/components/document-comments'
 import { AuditTimeline } from '@/shared/audit'
@@ -861,6 +862,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     startReview.isPending
 
   const headerActions: HeaderActionList = [
+    helpHeaderAction('stockDoc'),
     canPrint && doc && {
       key: 'print',
       group: 'utility',

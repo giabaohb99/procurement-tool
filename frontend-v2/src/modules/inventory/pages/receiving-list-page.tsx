@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { appConfig } from '@/core/config/app-config'
+import { HelpArticleButton } from '@/modules/inventory/components/help-article-button'
+import { helpCenterBase } from '@/modules/inventory/config/help-articles'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { labelOf, RECEIPT_STATE, RECEIPT_STATE_CODE } from '@/shared/constants/statuses'
 import { DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
@@ -298,6 +300,7 @@ export function ReceivingListPage() {
         description={
           <span className="max-md:hidden">Đơn mua hàng đã duyệt có hàng về kho bạn được giao; mở một đơn để ghi lần nhận.</span>
         }
+        actions={helpCenterBase() ? <HelpArticleButton article="receiving" /> : undefined}
       />
       <Card className="flex min-h-0 flex-1 flex-col p-4">
         <DataTable
