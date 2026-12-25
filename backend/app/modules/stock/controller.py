@@ -215,22 +215,36 @@ def _ensure_in_scope(db: Session, doc: StockDoc, user, action: str) -> None:
 
 @router.get("/pack-factors")
 def get_pack_factors(product_id: int = Query(..., ge=1, le=2**63 - 1), unit_id: int | None = Query(None, ge=1, le=2**63 - 1),
-                     db: Session = Depends(get_db),
+                     po_item_id: int | None = Query(None, ge=1, le=2**63 - 1), db: Session = Depends(get_db),
                      user=Depends(require_any(("goods_receipt", "read"), ("stock_doc", "read")))):
     """Danh sách đơn vị và quy cách gợi ý của một mã cho ô *Quy cách* (hợp đồng API quy đổi đợt 2 mục 6).
 
     Quyền: `goods_receipt.read` hoặc `stock_doc.read`; không đòi `unit.read` vì danh sách đơn vị trả kèm. Chỉ trả con số quy cách,
     không trả mã hay phiếu đã dùng. `unit_id` vắng: chỉ trả `units`. Quy cách xếp: của chính mã (gần nhất trước), của mã khác cùng
     đơn vị tồn (dùng nhiều trước), số cố định cho Thùng; chỉ tính phiếu đã xác nhận. 404: mã không tồn tại.
+
+    `po_item_id` (hộp Ghi lần nhận, A1 chốt 25/12): nhóm `product` chỉ còn quy cách của nhà cung cấp trên ĐMH của dòng đó; quy
+    cách mã này đã dùng với nhà cung cấp khác thành nhóm `supplier_other` kèm `supplier_name` (rỗng khi không có `supplier.read`),
+    không chọn sẵn. Dòng ĐMH không tồn tại: 404. Chỉ dùng để đọc nhà cung cấp của đơn, không trả gì khác của ĐMH.
     """
+    from app.core.auth import user_has_permission
     from app.modules.product.model import Product
+    from app.modules.purchase_order.model import POItem, PurchaseOrder
 
     from . import pack_spec
+    from .po_receipt_sync import po_supplier_id
 
     product = db.query(Product).filter(Product.id == product_id).first()
     if product is None:
         raise HTTPException(404, "Không tìm thấy mã hàng")
-    return success(pack_spec.pack_factors(db, product, unit_id))
+    if po_item_id is None:
+        return success(pack_spec.pack_factors(db, product, unit_id))
+    supplier_code = (db.query(PurchaseOrder.supplier_code).join(POItem, POItem.po_id == PurchaseOrder.id)
+                     .filter(POItem.id == po_item_id).first())
+    if supplier_code is None:
+        raise HTTPException(404, "Không tìm thấy dòng đơn mua hàng")
+    return success(pack_spec.pack_factors(db, product, unit_id, supplier_id=po_supplier_id(db, supplier_code[0]), by_supplier=True,
+                                          supplier_names=user_has_permission(db, user, "supplier", "read")))
 
 
 @router.get("/docs")

@@ -588,7 +588,12 @@ def unit_plan(db: Session, item: POItem, po_unit: str) -> dict:
     same = stock_unit is None or po_receipt_sync.in_stock_unit(po_unit, stock_unit.name)
     row = None if same else _po_unit_row(db, po_unit)
     auto = None if same else po_receipt_sync.common_factor(row, stock_unit)
-    suggested = po_receipt_sync.previous_factor(db, product.id, row.id) if (product and row and auto is None) else None
+    supplier_id = None
+    if product and row and auto is None:
+        po_supplier = db.query(PurchaseOrder.supplier_code).filter(PurchaseOrder.id == item.po_id).scalar()
+        supplier_id = po_receipt_sync.po_supplier_id(db, po_supplier)
+    #  A1 chốt 25/12: chỉ gợi ý quy cách của CHÍNH nhà cung cấp này (thùng 24 của nhà A không chọn sẵn cho lần nhận nhà B).
+    suggested = po_receipt_sync.previous_factor(db, product.id, row.id, supplier_id) if supplier_id else None
     return {"po_unit": po_unit, "stock_unit": stock_unit.name if stock_unit else "", "needs_factor": not same and auto is None,
             "auto_factor": float(auto) if auto is not None else None,
             "suggested_factor": float(suggested) if suggested is not None else None}

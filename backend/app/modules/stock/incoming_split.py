@@ -46,44 +46,50 @@ def unconverted_rows(other: dict[str, Decimal]) -> list[dict]:
     return [{"unit_name": unit, "qty": qty} for unit, qty in sorted(other.items()) if qty]
 
 
-def stock_factors(db, pairs) -> dict[tuple[str, str], Decimal | None]:
-    """1 đơn vị ĐMH bằng bao nhiêu đơn vị tồn, cho các cặp (mã hàng, đơn vị ĐMH) đã `normalize_code`: 1 khi trùng đơn vị hoặc mã chưa
-    có đơn vị tồn; rồi hệ số chung (Kg với Gram); rồi quy cách của phiếu đã xác nhận gần nhất của mã với đơn vị đó (`pack_spec.latest_factors`); không có thì None."""
+def stock_factors(db, keys) -> dict[tuple[str, str, str], Decimal | None]:
+    """1 đơn vị ĐMH bằng bao nhiêu đơn vị tồn, cho các bộ (mã hàng, đơn vị ĐMH, mã nhà cung cấp của ĐMH); mã hàng và đơn vị đã
+    `normalize_code`, mã nhà cung cấp đã cắt hai đầu. 1 khi trùng đơn vị hoặc mã chưa có đơn vị tồn; rồi hệ số chung (Kg với Gram);
+    rồi quy cách của phiếu nhập đã xác nhận gần nhất của mã với đơn vị đó, CÙNG nhà cung cấp (`pack_spec.supplier_factors`, A1 chốt
+    25/12: thùng 24 của nhà A không áp cho ĐMH nhà B); không có thì None."""
     from app.modules.catalog.model import Unit
     from app.modules.product.model import Product
+    from app.modules.supplier.model import Supplier
 
-    from .pack_spec import latest_factors
+    from .pack_spec import supplier_factors
     from .po_receipt_sync import common_factor
 
-    pairs = {(normalize_code(p), normalize_code(u)) for p, u in pairs}
-    if not pairs:
+    keys = {(normalize_code(p), normalize_code(u), (s or "").strip()) for p, u, s in keys}
+    if not keys:
         return {}
     #  Đơn vị tồn theo `stock_unit_id`, không theo chữ `unit` (plan Kho `261224-don-vi-ton-theo-id` bước 5): cùng nguồn với
     #  `previous_factor`, chữ có bị sửa thẳng thì hai nơi vẫn tính như nhau.
     products = {normalize_code(code): (pid, normalize_code(unit or "")) for pid, code, unit in
                 db.query(Product.id, Product.code, Unit.name).outerjoin(Unit, Unit.id == Product.stock_unit_id)
-                .filter(normalized(Product.code).in_({p for p, _ in pairs}))}
+                .filter(normalized(Product.code).in_({p for p, _, _ in keys}))}
     out: dict = {}
     ask = {}
-    for code, unit in pairs:
+    for code, unit, supplier in keys:
         pid, stock_unit = products.get(code, (0, ""))
         #  Dòng đơn trống đơn vị là theo đơn vị tồn (biên bản rà đợt 1 V2), như lần giao trống đơn vị vận chuyển là theo đơn vị dòng.
-        out[(code, unit)] = Decimal("1") if not unit or not stock_unit or unit == stock_unit else None
-        if out[(code, unit)] is None and unit:
-            ask[(code, unit)] = (pid, stock_unit)
+        out[(code, unit, supplier)] = Decimal("1") if not unit or not stock_unit or unit == stock_unit else None
+        if out[(code, unit, supplier)] is None and unit:
+            ask[(code, unit, supplier)] = (pid, stock_unit)
     if not ask:
         return out
     units = {normalize_code(u.name): u for u in db.query(Unit).filter(
-        normalized(Unit.name).in_({u for _, u in ask} | {s for _, s in ask.values()}))}
+        normalized(Unit.name).in_({u for _, u, _ in ask} | {s for _, s in ask.values()}))}
+    supplier_codes = {s for _, _, s in ask if s}
+    suppliers = dict(db.query(Supplier.code, Supplier.id).filter(Supplier.code.in_(supplier_codes))) if supplier_codes else {}
     left = {}
-    for (code, unit), (pid, stock_unit) in ask.items():
-        out[(code, unit)] = common_factor(units.get(unit), units.get(stock_unit))
-        if out[(code, unit)] is None and unit in units:
-            left[(pid, units[unit].id)] = (code, unit)
+    for key, (pid, stock_unit) in ask.items():
+        _, unit, supplier = key
+        out[key] = common_factor(units.get(unit), units.get(stock_unit))
+        if out[key] is None and unit in units and suppliers.get(supplier):
+            left[(pid, units[unit].id, suppliers[supplier])] = key
     if left:
-        stock_ids = {pair: units[ask[key][1]].id for pair, key in left.items() if ask[key][1] in units}
-        for pair, factor in latest_factors(db, stock_ids).items():
-            out[left[pair]] = factor
+        stock_ids = {triple: units[ask[key][1]].id for triple, key in left.items() if ask[key][1] in units}
+        for triple, factor in supplier_factors(db, stock_ids).items():
+            out[left[triple]] = factor
     return out
 
 

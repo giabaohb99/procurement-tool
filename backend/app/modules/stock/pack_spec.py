@@ -138,14 +138,66 @@ def latest_factors(db: Session, wanted: dict[tuple[int, int], int]) -> dict[tupl
     return out
 
 
-def previous_factor(db: Session, product, entry_unit_id: int) -> Decimal | None:
-    """Quy cách lần gần nhất của mã với đơn vị đếm này (`latest_factors`). Mã chưa có đơn vị tồn: None."""
+def supplier_factors(db: Session, wanted: dict[tuple[int, int, int], int]) -> dict[tuple[int, int, int], Decimal]:
+    """Quy cách lần gần nhất của từng bộ (mã, đơn vị đếm, nhà cung cấp), `wanted` trỏ tới id đơn vị tồn HIỆN NAY của mã. Cùng luật
+    `latest_factors` nhưng chỉ tính phiếu nhập của CHÍNH nhà cung cấp đó (`StockDoc.partner_id`), A1 chốt 25/12: nhà A giao thùng 24,
+    nhà B giao thùng 20 thì lần nhận của nhà B không mượn 24 của nhà A. Dùng cho ĐMH đang về, phiếu tự sinh, gợi ý hộp Ghi lần
+    nhận. Bộ thiếu nhà cung cấp thì không có quy cách."""
+    from app.core.stock_codes import StockDocType
+
+    from .model import StockDoc, StockDocLine
+
+    wanted = {k: v for k, v in wanted.items() if all(k) and v}
+    if not wanted:
+        return {}
+    newest = (posted_factor_query(db).filter(StockDoc.doc_type == int(StockDocType.RECEIPT))
+              .with_entities(func.max(StockDocLine.id))
+              .filter(StockDocLine.product_id.in_({p for p, _, _ in wanted}), StockDocLine.entry_unit_id.in_({u for _, u, _ in wanted}),
+                      StockDocLine.unit_id.in_(set(wanted.values())), StockDoc.partner_id.in_({s for _, _, s in wanted}))
+              .group_by(StockDocLine.product_id, StockDocLine.entry_unit_id, StockDocLine.unit_id, StockDoc.partner_id))
+    out = {}
+    rows = (db.query(StockDocLine.product_id, StockDocLine.entry_unit_id, StockDocLine.unit_id, StockDoc.partner_id,
+                     StockDocLine.entry_factor).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
+            .filter(StockDocLine.id.in_(newest.scalar_subquery())))
+    for pid, uid, stock_id, sid, factor in rows:
+        if wanted.get((pid, uid, sid)) == stock_id:
+            out[(pid, uid, sid)] = _dec(factor)
+    return out
+
+
+def previous_factor(db: Session, product, entry_unit_id: int, supplier_id: int | None) -> Decimal | None:
+    """Quy cách lần gần nhất của mã với đơn vị đếm này, CÙNG nhà cung cấp (`supplier_factors`). Mã chưa có đơn vị tồn, hoặc không
+    biết nhà cung cấp: None."""
     from .doc_service import resolve_stock_unit
 
     stock_unit = resolve_stock_unit(db, product)
-    if stock_unit is None:
+    if stock_unit is None or not supplier_id:
         return None
-    return latest_factors(db, {(product.id, entry_unit_id): stock_unit.id}).get((product.id, entry_unit_id))
+    key = (product.id, entry_unit_id, supplier_id)
+    return supplier_factors(db, {key: stock_unit.id}).get(key)
+
+
+def _add_other_suppliers(db: Session, base, product, supplier_id: int | None, seen: dict, with_names: bool) -> None:
+    """Nhóm `supplier_other` của `pack_factors`: quy cách mã này đã dùng với nhà cung cấp KHÁC (gần nhất trước), mỗi số một dòng."""
+    from app.modules.supplier.model import Supplier
+
+    from .model import StockDoc, StockDocLine
+
+    query = (base.with_entities(StockDocLine.entry_factor, func.count(StockDocLine.id), func.max(StockDocLine.id), StockDoc.partner_id)
+             .group_by(StockDocLine.entry_factor, StockDoc.partner_id)
+             .filter(StockDocLine.product_id == product.id, StockDoc.partner_id.isnot(None)))
+    if supplier_id:
+        query = query.filter(StockDoc.partner_id != supplier_id)
+    rows = query.order_by(func.max(StockDocLine.id).desc()).limit(MAX_FACTORS).all()
+    names = (dict(db.query(Supplier.id, Supplier.name).filter(Supplier.id.in_({r[3] for r in rows})))
+             if with_names and rows else {})
+    for factor, count, _, partner in rows:
+        key = _dec(factor).normalize()
+        if key in seen:
+            seen[key]["used_count"] += int(count)
+            continue
+        seen[key] = {"factor": _num(factor), "source": "supplier_other", "used_count": int(count),
+                     "supplier_name": names.get(partner) or None}
 
 
 def _num(value: Decimal) -> float | int:
@@ -153,12 +205,17 @@ def _num(value: Decimal) -> float | int:
     return int(value) if value == value.to_integral_value() else float(value)
 
 
-def pack_factors(db: Session, product, unit_id: int | None) -> dict:
-    """Danh sách đơn vị và quy cách gợi ý cho một mã (hợp đồng mục 6, plan mục 5.3)."""
+def pack_factors(db: Session, product, unit_id: int | None, *, supplier_id: int | None = None, by_supplier: bool = False,
+                 supplier_names: bool = True) -> dict:
+    """Danh sách đơn vị và quy cách gợi ý cho một mã (hợp đồng mục 6, plan mục 5.3).
+
+    `by_supplier` (hộp Ghi lần nhận gửi `po_item_id`, A1 chốt 25/12): nhóm `product` chỉ còn quy cách của CHÍNH nhà cung cấp
+    `supplier_id`; quy cách của mã này với nhà cung cấp khác thành nhóm `supplier_other`, kèm `supplier_name` (rỗng khi người xem
+    không có quyền xem nhà cung cấp), không chọn sẵn. ĐMH không có nhà cung cấp thì không có nhóm `product`."""
     from app.modules.catalog.model import Unit
 
     from .doc_service import resolve_stock_unit
-    from .model import StockDocLine
+    from .model import StockDoc, StockDocLine
     from .po_receipt_sync import common_factor
 
     stock_unit = resolve_stock_unit(db, product)
@@ -177,10 +234,20 @@ def pack_factors(db: Session, product, unit_id: int | None) -> dict:
             .with_entities(StockDocLine.entry_factor, func.count(StockDocLine.id), func.max(StockDocLine.id))
             .group_by(StockDocLine.entry_factor))
     seen: dict[Decimal, dict] = {}
-    mine = base.filter(StockDocLine.product_id == product.id).order_by(func.max(StockDocLine.id).desc()).limit(MAX_FACTORS)
+    newest_first = func.max(StockDocLine.id).desc()
+    mine_base = base.filter(StockDocLine.product_id == product.id)
+    mine = mine_base.order_by(newest_first).limit(MAX_FACTORS)
     others = (base.filter(StockDocLine.product_id != product.id)
               .order_by(func.count(StockDocLine.id).desc(), func.max(StockDocLine.id).desc()).limit(MAX_FACTORS))
-    for source, query in (("product", mine), ("other", others)):
+    groups = [("product", mine), ("other", others)]
+    if by_supplier:
+        groups = [("product", mine_base.filter(StockDoc.partner_id == supplier_id).order_by(newest_first).limit(MAX_FACTORS)
+                   if supplier_id else None)]
+        _add_other_suppliers(db, base, product, supplier_id, seen, supplier_names)
+        groups.append(("other", others))
+    for source, query in groups:
+        if query is None:
+            continue
         for factor, count, _ in query:
             key = _dec(factor).normalize()
             if key in seen:
@@ -190,7 +257,10 @@ def pack_factors(db: Session, product, unit_id: int | None) -> dict:
     if is_carton(unit.name) and int(stock_unit.category or 0) not in PHYSICAL_UNIT_CATEGORIES | {int(UnitCategory.PACKAGING)}:
         for factor in PRESET_FACTORS:
             seen.setdefault(Decimal(factor).normalize(), {"factor": factor, "source": "preset", "used_count": 0})
-    out["items"] = list(seen.values())[:MAX_FACTORS]
+    items = list(seen.values())
+    if by_supplier:      # quy cách của chính nhà cung cấp đứng đầu dù được đưa vào sau nhóm nhà khác
+        items.sort(key=lambda it: it["source"] != "product")
+    out["items"] = items[:MAX_FACTORS]
     first = out["items"][0] if out["items"] else None
     out["selected_factor"] = first["factor"] if first and first["source"] == "product" else None
     return out

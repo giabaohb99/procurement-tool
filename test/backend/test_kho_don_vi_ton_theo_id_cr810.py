@@ -139,10 +139,10 @@ def test_he_so_hang_dang_ve_va_ton_dau_doc_theo_id(env):
     box = Unit(code="THUNG", name="Thùng", category=6)
     env.db.add(box)
     env.db.commit()
-    receipt(env, 0, line={"entry_unit_id": box.id, "entry_qty": "1", "entry_factor": "24"})
+    receipt(env, 0, line={"entry_unit_id": box.id, "entry_qty": "1", "entry_factor": "24"}, partner_id=env.supplier.id)
     _raw_update(env, unit=env.roll.name)
-    assert list(stock_factors(env.db, {(env.chai.code, "Thùng")}).values()) == [24]
-    assert list(stock_factors(env.db, {(env.chai.code, env.unit.name)}).values()) == [1]   # đơn vị ĐMH bằng đơn vị tồn (id)
+    assert list(stock_factors(env.db, {(env.chai.code, "Thùng", env.supplier.code)}).values()) == [24]
+    assert list(stock_factors(env.db, {(env.chai.code, env.unit.name, env.supplier.code)}).values()) == [1]   # đơn vị ĐMH bằng đơn vị tồn (id)
 
     _raw_update(env, stock_unit_id=None)                           # chữ *Cuộn* có trong danh mục, id trống
     row = OpeningRow("TỒN KHO dòng 5", "Hà Long", "IDA", env.chai.code, Decimal("10"))

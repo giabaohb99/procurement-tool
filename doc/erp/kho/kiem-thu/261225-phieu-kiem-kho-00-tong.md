@@ -48,7 +48,7 @@ báo cáo KB03 phải là một số.
 | # | Tình trạng |
 |---|---|
 | K1 | Đạt. Bản này chưa có chữ *Kiểm lúc giao* (fe831d3c3): ô ở hộp Ghi lần nhận còn ghi *Kết quả kiểm*, không phải lỗi |
-| K2 | **Chưa ai xác nhận lại.** Người chạy phiếu 1 mở DEMO-DMH-QC00 xem số còn lại trước khi ghi |
+| K2 | Đạt. Điều phối đọc dev 25/12: CPT0234 đặt 20 Thùng, còn 10; CHT0117 đặt 2.000 Cái, còn 1.000 |
 | K3 | Đạt. Gắn qua màn, 14 ngăn chép theo, tồn không đổi |
 | K4 | PN00071 **chưa hủy**, sẽ hủy sau dòng Q3 của lượt 7. Trước lúc đó dòng tồn IDA còn 5 Cái HH00005. Không hủy khi phiếu 4, 5, 6 đang chạy |
 | K5 | Đạt. KHO_QL là người duyệt chặng 1 cùng NSU209 |

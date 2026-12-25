@@ -289,11 +289,11 @@ def test_n4_giam_mot_phan_thi_theo_ty_le_cua_lan_giao_roi_ve_0_van_het(env):
 
 
 def test_n4_phieu_tu_sinh_nhap_lai_dung_he_so_cua_phieu_vua_huy(env):
-    receipt(env, 0, line={"entry_unit_id": env.units["Thùng"].id, "entry_qty": "1", "entry_factor": "24"})
+    receipt(env, 0, line={"entry_unit_id": env.units["Thùng"].id, "entry_qty": "1", "entry_factor": "24"}, partner_id=env.supplier.id)
     po, _, (d1,) = _po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
     assert _purchasing_sets(env, po, d1, 10) == []
     assert balance(env, brand=None)[0] == 240
-    receipt(env, 0, line={"entry_unit_id": env.units["Thùng"].id, "entry_qty": "1", "entry_factor": "36"})
+    receipt(env, 0, line={"entry_unit_id": env.units["Thùng"].id, "entry_qty": "1", "entry_factor": "36"}, partner_id=env.supplier.id)
     assert _purchasing_sets(env, po, d1, 8) == []
     assert balance(env, brand=None)[0] == 192                       # 8 × 24, không phải 8 × 36
 
