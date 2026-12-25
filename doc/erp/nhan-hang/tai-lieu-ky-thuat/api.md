@@ -30,6 +30,7 @@ Mã backend: `goods_receipt`
 | GET | `/api/goods-receipt/purchase-orders/{po_id}` | Chi tiết một ĐMH ở màn thủ kho: dòng hàng, lần giao, lần nhận, ba số đối chiếu, phần chờ, kho chọn được. | `goods_receipt.read` | Kho được gán (`tab_warehouse_keeper`, công ty khớp dòng gán) HỢP phạm vi `goods_receipt`; thủ kho chỉ thấy dòng, lần giao kho mình; ngoài: 404 | tự dò: v2 `inventory` |
 | POST | `/api/goods-receipt/purchase-orders/{po_id}/receipts` | Ghi một lần nhận: kho đã bật sổ thì máy lập và xác nhận phiếu nhập (ĐMH cộng số); chưa bật thì cộng thẳng vào lần giao. | `goods_receipt.write` | Khóa đơn, đọc lại; lần giao / kho nhận thuộc kho mình hoặc đơn trong phạm vi ghi | tự dò: v2 `inventory` |
 | POST | `/api/goods-receipt/purchase-orders/{po_id}/stock-sync` | *Thử ghi lại sổ kho*: xác nhận phiếu nháp còn sót của màn thủ kho rồi chạy đồng bộ phần chờ của đơn. | `goods_receipt.write` | Đơn thấy được và ghi được (như ghi lần nhận) | tự dò: v2 `inventory` |
+| POST | `/api/goods-receipt/receipt-deltas/{row_id}/pack` | *Chọn quy cách* cho phần chờ thiếu quy cách (`pending[].needs_pack`): máy chạy lại đồng bộ của nhóm đó với hệ số chọn, hàng vào sổ kho đúng một lần, Đã nhận trên ĐMH giữ nguyên; hệ số được nhớ làm quy cách của nhà cung cấp. | `goods_receipt.write` | Như ghi lần nhận (lần giao thuộc kho mình hoặc đơn trong phạm vi ghi; ngoài: 404, đơn khóa: 400) | Màn thủ kho (hộp Chọn quy cách) |
 | POST | `/api/goods-receipt/receipt-deltas/{row_id}/skip` | Bỏ qua một phần chờ giữa ĐMH và sổ kho (người có quyền duyệt phiếu kho), bắt buộc lý do. | `stock_doc.approve` | `is_company_in_scope` theo công ty của đơn với `stock_doc.approve`; ngoài: 404 | tự dò: v2 `inventory` |
 | POST | `/api/goods-receipt/receipts/{doc_id}/cancel` | Hủy một lần nhận: phiếu nhập theo ĐMH (mã 1, 2) ở kho mình; bắt buộc lý do. | `goods_receipt.write` | Phiếu mã 1, 2 loại `NHAP_MUA` ở kho mình hoặc đơn trong phạm vi ghi (kho khác: 400); không phải lần nhận theo ĐMH: 404 | tự dò: v2 `inventory` |
 | POST | `/api/goods-receipt/receipts/{doc_id}/correct` | Sửa số nhận của một lần nhận: máy hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho, ngày, hệ số; bắt buộc lý do. | `goods_receipt.write` |  | tự dò: v2 `inventory` |
@@ -55,7 +56,7 @@ ra dựng bằng DANH SÁCH TRẮNG ở `goods_receipt/receiving_serializer.py`:
   Lần giao: `id, delivery_no, created_source, created_source_label, warehouse_code, effective_warehouse_code, carrier_name,
   ship_qty, po_unit, unit_plan, promised_date, received_qty, received_date, qc_result, receipt_count, last_receipt_date,
   receipts[], po_received_qty, stock_qty, pending_qty, before_ledger_qty, skipped_qty, pending[], is_mismatch, can_write,
-  write_reasons, can_delete`. `unit_plan = {po_unit, stock_unit, needs_factor, suggested_factor}` có ở cả dòng (đơn vị dòng) và
+  write_reasons, can_delete`. `unit_plan = {po_unit, po_unit_id, stock_unit, needs_factor, auto_factor, suggested_factor}` (`po_unit_id` null khi đơn vị trùng đơn vị kho hoặc không có trong danh mục) có ở cả dòng (đơn vị dòng) và
   TỪNG lần giao (đơn vị vận chuyển, trống thì đơn vị dòng). Lần nhận: `doc_id, doc_no, doc_date, status, qty, warehouse_code,
   warehouse_name, is_defect, source, source_label, kind, created_by_name, can_cancel`.
 - **Ghi lần nhận** (`POST .../receipts`, `ReceiptIn`): `delivery_id?` (trống là lần nhận ngoài kế hoạch), `po_item_id`,
@@ -68,6 +69,9 @@ ra dựng bằng DANH SÁCH TRẮNG ở `goods_receipt/receiving_serializer.py`:
   `{delivery_id, warnings}`.
 - **Hủy lần nhận / bỏ qua phần chờ**: thân `{reason}` bắt buộc, tối đa 255.
 - **Thử ghi lại sổ kho** trả `{posted_drafts, errors, pending_count}`.
+- **Chọn quy cách** (`POST /receipt-deltas/{row_id}/pack`): thân `{entry_factor}` (> 0, không thì 422). Trả `{doc_id, pending_count,
+  errors}`. Dòng không còn chờ chọn quy cách (đã ghi, đã bỏ qua, lỗi khác): 400 *Dòng này không còn chờ chọn quy cách; tải lại màn để
+  xem số mới*. Mỗi phần tử `pending[]` có `needs_pack` (true khi chiều ĐMH sang kho và lỗi là thiếu quy cách).
 
 ## 3. Lỗi riêng của phân hệ
 
@@ -90,6 +94,7 @@ hôm nay, không có thì hẹn muộn nhất đã qua; không hẹn xuống cu�
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
+| 25/12/2026 | bao-CR-810 (A1: nút Chọn quy cách) | Thêm `POST /api/goods-receipt/receipt-deltas/{row_id}/pack` (`{entry_factor}`, `goods_receipt.write`): chạy lại `po_receipt_sync` của nhóm (lần giao, kho) với hệ số chọn (`apply_group_with_factor`), không đổi Đã nhận trên ĐMH; bấm lại lần hai: 400. `pending[]` thêm `needs_pack`; `unit_plan` thêm `po_unit_id` để hỏi `GET /api/stock/pack-factors`. Phiếu nhập *Từ ĐMH* máy sinh nay được tính vào quy cách đã dùng (`pack_spec.posted_factor_query`), nên lần sau cùng nhà cung cấp máy tự dùng hệ số đó. Câu lỗi thiếu quy cách chỉ thẳng nút này |
 | 21/12/2026 | bao-CR-810 (U1, U2 biên bản 261221) | `GET /api/goods-receipt/purchase-orders` thêm lọc `promised_from` / `promised_to`, `receipt_state` nhận thêm `not_full` và `stock_gap`, `sort_by` thêm `next_promised_date`. Không đổi khuôn trả |
 | 19/12/2026 | bao-CR-810 (A1: Ghi vào sổ kho, phương án A) | Thêm `POST /api/goods-receipt/deliveries/{delivery_id}/stock-fill` (`{qty}`, `goods_receipt.write`): lần giao Lệch có Đã nhận mà sổ kho chưa có thì máy lập dòng phần chênh ĐMH sang sổ kho nguyên nhân mới 7 *Thủ kho ghi bù vào sổ* (`ReceiptDeltaCause.KEEPER_FILL`) rồi chạy đồng bộ sẵn có, sinh phiếu *Từ ĐMH* (mã 3, không cộng ngược vào ĐMH). `qty` trong (0, phần lệch]. `GET /api/goods-receipt/purchase-orders/{id}` mỗi lần giao thêm `stock_gap_qty` (= Đã nhận − Sổ kho − Chờ ghi − Trước bật sổ − Đã bỏ qua; 0 khi kho chưa bật sổ, mã không quản tồn hoặc lần giao bị khóa). Không đổi logic `po_receipt_sync.py` |
 | 19/12/2026 | bao-CR-810 (A1: sửa số nhận PO00385) | Thêm `POST /api/goods-receipt/receipts/{doc_id}/correct` (`{qty, reason}`, `goods_receipt.write`): máy hủy phiếu nhập cũ rồi ghi lần nhận mới cùng lần giao, kho, ngày, hệ số, dùng lại đúng đường hủy và ghi lần nhận (ĐMH trừ số cũ, cộng số mới; không đổi luật đồng bộ). Kiểm mọi điều kiện ghi trước khi hủy; hủy xong mà ghi hỏng thì 400 nói rõ lần cũ đã hủy. Ra như ghi lần nhận kèm `cancelled_doc_no`, `reversal_no`. Nhật ký lần giao thêm câu *Sửa số nhận phiếu X: a thành b ... (lý do)* |

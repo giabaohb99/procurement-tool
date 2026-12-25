@@ -8,7 +8,7 @@ lần); thiếu việc phải làm; câu tối nghĩa hoặc nói ngược với
 
 | Nhóm | Commit | Nội dung |
 |---|---|---|
-| A (1-4) | e993f70c1 | Thiếu quy cách trên đường đồng bộ ĐMH: Thu mua đưa số về rồi thủ kho ghi lần nhận kèm quy cách (Sửa số nhận không áp được vì phần chờ chưa có phiếu kho); Sửa số nhận không làm được thì hủy phiếu rồi ghi mới; Kho đã bật sổ thì bấm Sửa số nhận; phiếu theo ĐMH không sao chép thì sửa bằng Sửa số nhận |
+| A (1-4) | e993f70c1 | Thiếu quy cách trên đường đồng bộ ĐMH: bấm *Chọn quy cách* trên dòng chờ ở màn Nhận hàng của đơn (25/12, thay cho cách đưa số về rồi ghi lại, nay chỉ là đường dự phòng trong HDSD; Sửa số nhận không áp được vì phần chờ chưa có phiếu kho); Sửa số nhận không làm được thì hủy phiếu rồi ghi mới; Kho đã bật sổ thì bấm Sửa số nhận; phiếu theo ĐMH không sao chép thì sửa bằng Sửa số nhận |
 | B (5-8) | f7165b23d | Thiếu đơn vị trong danh mục có việc phải làm; lệch đơn vị, số nhận không đủ, đơn / lần giao đã xóa, đơn chưa duyệt, đơn chưa có công ty nói ai làm gì; *Kho đã tắt sổ* tách ba ca; bỏ chữ *10 bước* |
 | C (9-13) | commit kế (câu báo Kho nhóm C) | Bỏ tên lớp lỗi, mã loại nhập xuất, lệnh chạy seed / migration, tên trường; câu seri phiếu gửi nói đúng việc máy làm; *Không đủ tồn* nêu lô và chủ hàng |
 

@@ -103,12 +103,16 @@ def split_entry_qty(entry_qty: Decimal, stock_parts: list[Decimal]) -> list[Deci
 
 def posted_factor_query(db: Session):
     """Dòng phiếu đã xác nhận có quy cách: không tính phiếu nháp, phiếu đã hủy, phiếu hủy, phiếu máy tự sinh và dòng không quy cách
-    (bản rà mục 3: số gõ nhầm rồi bỏ không vào danh sách)."""
+    (bản rà mục 3: số gõ nhầm rồi bỏ không vào danh sách). Riêng phiếu nhập tự sinh theo ĐMH có quy cách thì TÍNH (A1 chốt 25/12):
+    hệ số của nó là hệ số người dùng chọn ở nút *Chọn quy cách* hoặc hệ số đã có trước, nên lần sau cùng nhà cung cấp dùng lại."""
+    from app.core.stock_codes import PoSyncMode, StockDocType
+
     from .model import StockDoc, StockDocLine
 
+    po_receipt = and_(StockDoc.po_sync_mode == int(PoSyncMode.FROM_PO), StockDoc.doc_type == int(StockDocType.RECEIPT))
     return (db.query(StockDocLine).join(StockDoc, StockDoc.id == StockDocLine.doc_id)
             .filter(StockDoc.status == int(StockDocStatus.POSTED), StockDoc.reverses_doc_id.is_(None),
-                    StockDoc.is_auto.is_(False), StockDocLine.entry_factor > 0))
+                    or_(StockDoc.is_auto.is_(False), po_receipt), StockDocLine.entry_factor > 0))
 
 
 def latest_factors(db: Session, wanted: dict[tuple[int, int], int]) -> dict[tuple[int, int], Decimal]:

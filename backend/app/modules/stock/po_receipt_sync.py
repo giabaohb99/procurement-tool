@@ -39,6 +39,7 @@ REASON_RECONCILE = "DC_DOI_CHIEU"
 MAX_ROUNDS = 10
 GENERIC_ERROR = "Lỗi hệ thống khi ghi sổ kho, báo quản trị"
 UNIT_ERROR_PREFIX = "Đơn vị phiếu"
+PACK_ERROR_PREFIX = "Số nhận trên đơn đã lưu nhưng chưa biết 1 "     # dòng chờ thiếu quy cách: màn hiện nút Chọn quy cách
 #  Câu báo dòng chờ nói rõ ai làm gì (soát câu báo nhóm B, A1 chốt 25/12). Người bấm Bỏ qua: người có quyền duyệt phiếu kho.
 SKIP_TAIL = "người có quyền duyệt phiếu kho bấm Bỏ qua ở dòng chờ này kèm lý do"
 GONE_DELIVERY = f"Lần giao đã bị xóa nên phần chờ này không ghi được nữa: {SKIP_TAIL}"
@@ -548,11 +549,10 @@ def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id
         factor = factor or common_factor(po_unit_row, stock_unit) or previous_factor(db, product.id, po_unit_row.id, supplier_id)
     if factor is None:
         #  Nhóm A mục 1 (A1 chốt 25/12): số đã nằm trên đơn, ghi thêm lần nhận là cộng hai lần. Sửa số nhận không áp được vì phần
-        #  chờ chưa có phiếu kho nào để sửa; đường đúng là đưa số về rồi thủ kho ghi lần nhận kèm quy cách.
-        raise SyncError(f"Số nhận trên đơn đã lưu nhưng chưa biết 1 {po_unit or 'đơn vị ĐMH'} bằng bao nhiêu {stock_unit.name} của mã "
-                        f"{product.code} với nhà cung cấp này, nên chưa sang sổ kho. Cách làm: Thu mua đưa số nhận của lần giao về như "
-                        "cũ, rồi thủ kho ghi lần nhận kèm quy cách ở màn Nhận hàng. Không ghi thêm lần nhận khi chưa đưa số về, kẻo số "
-                        "nhận bị cộng hai lần")
+        #  chờ chưa có phiếu kho nào để sửa; đường đúng là nút Chọn quy cách trên dòng chờ (`PACK_ERROR_PREFIX` để màn nhận ra).
+        raise SyncError(f"{PACK_ERROR_PREFIX}{po_unit or 'đơn vị ĐMH'} bằng bao nhiêu {stock_unit.name} của mã {product.code} với nhà "
+                        "cung cấp này, nên chưa sang sổ kho: bấm Chọn quy cách trên dòng chờ ở màn Nhận hàng của đơn. Không ghi thêm "
+                        "lần nhận, kẻo số nhận bị cộng hai lần")
     return {"entry_unit_id": po_unit_row.id, "entry_qty": qty_po, "entry_factor": factor}
 
 
@@ -804,8 +804,10 @@ def _latest_auto_receipt(db: Session, delivery_id: int, warehouse_id: int):
             .order_by(StockDoc.id.desc()).first())
 
 
-def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, actor_id: int) -> bool:
-    """Một vòng của một nhóm, một giao dịch. Trả False khi nhóm hết dòng chờ."""
+def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, actor_id: int,
+               factor: Decimal | None = None) -> bool:
+    """Một vòng của một nhóm, một giao dịch. Trả False khi nhóm hết dòng chờ. `factor`: hệ số người dùng chọn ở nút *Chọn quy
+    cách* cho phần tăng (thắng hệ số tự tìm)."""
     from . import posting_service
 
     db.commit()
@@ -860,7 +862,7 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
     if total > 0:
         again = any(int(r.cause) == int(ReceiptDeltaCause.REMAINDER) for r in rows)
         doc = _create_auto_doc(db, po, delivery, item, warehouse, product, company_id, total, when, actor_id, decrease=False,
-                               factor=_cancelled_auto_factor(db, delivery_id, warehouse.id) if again else None)
+                               factor=factor or (_cancelled_auto_factor(db, delivery_id, warehouse.id) if again else None))
         rows = _group_rows(db, po_id, delivery_id, warehouse_code, lock=True, only_ids=locked)
         if any(r.stock_doc_id for r in rows):
             db.rollback()            # có người vừa gắn phiếu khác: tính lại
@@ -933,24 +935,40 @@ def apply_po_deltas(db: Session, po_id: int, actor_id: int) -> list[str]:
     errors = []
     db.commit()
     for delivery_id, warehouse_code in _pending_groups(db, po_id):
-        try:
-            for _ in range(MAX_ROUNDS):
-                if not _run_round(db, po_id, delivery_id, warehouse_code, actor_id):
-                    break
-            else:
-                db.commit()
-                if _group_rows(db, po_id, delivery_id, warehouse_code, lock=False):
-                    raise SyncError(UNFINISHED)
-        except SyncError as exc:
-            errors.append(str(exc))
-            _write_group_error(db, po_id, delivery_id, warehouse_code, str(exc), actor_id)
-        except HTTPException as exc:
-            errors.append(str(exc.detail))
-            _write_group_error(db, po_id, delivery_id, warehouse_code, str(exc.detail), actor_id)
-        except Exception:  # noqa: BLE001 — lỗi lạ chỉ ghi câu chung, chi tiết ở log
-            logger.exception("Ghi phần chênh ĐMH %s lần giao %s kho %s lỗi", po_id, delivery_id, warehouse_code)
-            errors.append(GENERIC_ERROR)
-            _write_group_error(db, po_id, delivery_id, warehouse_code, GENERIC_ERROR, actor_id)
+        errors += _run_group(db, po_id, delivery_id, warehouse_code, actor_id)
+    return errors
+
+
+def apply_group_with_factor(db: Session, po_id: int, delivery_id: int, warehouse_code: str, actor_id: int,
+                            factor: Decimal) -> list[str]:
+    """Nút *Chọn quy cách* trên dòng chờ thiếu quy cách (A1 chốt 25/12): chạy lại đúng một nhóm (lần giao, kho) với hệ số người
+    dùng chọn cho phần tăng. Cùng vòng khóa như `apply_po_deltas`: bấm hai lần thì lần sau thấy phiếu đã gắn, không lập phiếu thứ
+    hai. Số nhận trên ĐMH không đổi. Trả lỗi."""
+    db.commit()
+    return _run_group(db, po_id, delivery_id, warehouse_code, actor_id, factor=factor)
+
+
+def _run_group(db: Session, po_id: int, delivery_id: int, warehouse_code: str, actor_id: int,
+               factor: Decimal | None = None) -> list[str]:
+    errors = []
+    try:
+        for _ in range(MAX_ROUNDS):
+            if not _run_round(db, po_id, delivery_id, warehouse_code, actor_id, factor=factor):
+                break
+        else:
+            db.commit()
+            if _group_rows(db, po_id, delivery_id, warehouse_code, lock=False):
+                raise SyncError(UNFINISHED)
+    except SyncError as exc:
+        errors.append(str(exc))
+        _write_group_error(db, po_id, delivery_id, warehouse_code, str(exc), actor_id)
+    except HTTPException as exc:
+        errors.append(str(exc.detail))
+        _write_group_error(db, po_id, delivery_id, warehouse_code, str(exc.detail), actor_id)
+    except Exception:  # noqa: BLE001 — lỗi lạ chỉ ghi câu chung, chi tiết ở log
+        logger.exception("Ghi phần chênh ĐMH %s lần giao %s kho %s lỗi", po_id, delivery_id, warehouse_code)
+        errors.append(GENERIC_ERROR)
+        _write_group_error(db, po_id, delivery_id, warehouse_code, GENERIC_ERROR, actor_id)
     return errors
 
 
@@ -1170,7 +1188,8 @@ def summarize_deliveries(db: Session, deliveries: list, items: dict) -> dict[int
                     pending += signed
                 rows.append({"id": r.id, "direction": int(r.direction), "cause": int(r.cause), "qty_delta": float(r.qty_delta),
                              "warehouse_code": r.warehouse_code, "receipt_date": r.receipt_date, "error": r.error or "",
-                             "stock_doc_id": r.stock_doc_id})
+                             "stock_doc_id": r.stock_doc_id,
+                             "needs_pack": int(r.direction) == _TO_STOCK and (r.error or "").startswith(PACK_ERROR_PREFIX)})
             elif int(r.state) == _SKIPPED:
                 if int(r.cause) == int(ReceiptDeltaCause.BEFORE_LEDGER):
                     before_ledger += signed

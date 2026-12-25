@@ -594,7 +594,9 @@ def unit_plan(db: Session, item: POItem, po_unit: str) -> dict:
         supplier_id = po_receipt_sync.po_supplier_id(db, po_supplier)
     #  A1 chốt 25/12: chỉ gợi ý quy cách của CHÍNH nhà cung cấp này (thùng 24 của nhà A không chọn sẵn cho lần nhận nhà B).
     suggested = po_receipt_sync.previous_factor(db, product.id, row.id, supplier_id) if supplier_id else None
-    return {"po_unit": po_unit, "stock_unit": stock_unit.name if stock_unit else "", "needs_factor": not same and auto is None,
+    #  `po_unit_id`: id đơn vị ĐMH cho hộp Chọn quy cách gọi `/api/stock/pack-factors?unit_id=` (null khi cùng đơn vị tồn).
+    return {"po_unit": po_unit, "po_unit_id": row.id if row else None, "stock_unit": stock_unit.name if stock_unit else "",
+            "needs_factor": not same and auto is None,
             "auto_factor": float(auto) if auto is not None else None,
             "suggested_factor": float(suggested) if suggested is not None else None}
 
@@ -1451,6 +1453,38 @@ def retry_sync(db: Session, user, po_id: int) -> dict:
     errors += po_receipt_sync.sync_po(db, po_id, user.id)
     pending = db.query(func.count(PoReceiptDelta.id)).filter(PoReceiptDelta.po_id == po_id, PoReceiptDelta.state == int(ReceiptDeltaState.PENDING)).scalar()
     return {"posted_drafts": posted, "errors": errors, "pending_count": int(pending or 0)}
+
+
+def set_delta_pack(db: Session, user, row_id: int, factor: Decimal) -> dict:
+    """*Chọn quy cách* trên dòng chờ thiếu quy cách (A1 chốt 25/12): người có quyền ghi Nhận hàng ở đúng lần giao (cùng cổng
+    `_delivery_for_write`: phạm vi kho, đơn khóa) chọn 1 đơn vị ĐMH = `factor` đơn vị tồn; máy chạy lại nhóm (lần giao, kho) với hệ
+    số đó. Sổ kho vào một lần, số nhận trên ĐMH không đổi; hệ số được nhớ như quy cách của nhà cung cấp (phiếu nhập tự sinh có
+    quy cách tính vào `pack_spec.posted_factor_query`). Trả {doc_id, pending_count, errors}."""
+    from app.core.stock_codes import ReceiptDeltaDirection
+
+    row = db.query(PoReceiptDelta).filter(PoReceiptDelta.id == row_id).first()
+    if row is None or not row.delivery_id:
+        raise HTTPException(404, "Không tìm thấy phần chờ")
+    po_id, delivery_id, warehouse_code = int(row.po_id), int(row.delivery_id), row.warehouse_code
+    view, d, item = _delivery_for_write(db, user, delivery_id)
+    row = db.query(PoReceiptDelta).filter(PoReceiptDelta.id == row_id).with_for_update().populate_existing().first()
+    if (row is None or int(row.state) != int(ReceiptDeltaState.PENDING)
+            or int(row.direction) != int(ReceiptDeltaDirection.PO_TO_STOCK)
+            or not (row.error or "").startswith(po_receipt_sync.PACK_ERROR_PREFIX)):
+        db.rollback()
+        raise HTTPException(400, "Dòng này không còn chờ chọn quy cách; tải lại màn để xem số mới")
+    po_unit = po_receipt_sync.po_unit_of(item)
+    db.commit()
+    errors = po_receipt_sync.apply_group_with_factor(db, po_id, delivery_id, warehouse_code, user.id, factor)
+    db.expire_all()
+    row = db.query(PoReceiptDelta).filter(PoReceiptDelta.id == row_id).first()
+    pending = (db.query(func.count(PoReceiptDelta.id))
+               .filter(PoReceiptDelta.po_id == po_id, PoReceiptDelta.state == int(ReceiptDeltaState.PENDING)).scalar())
+    if row is not None and int(row.state) == int(ReceiptDeltaState.DONE):
+        record(db, user.id, "purchase_order", po_id, "receive",
+               f"Chọn quy cách 1 {po_unit} = {_fmt(factor)} cho phần chờ lần giao {row.delivery_no} mã {row.product_code}",
+               parent=(LOG_PARENT, delivery_id))
+    return {"doc_id": row.stock_doc_id if row is not None else None, "pending_count": int(pending or 0), "errors": errors}
 
 
 def skip_delta(db: Session, user, row_id: int, reason: str) -> dict:

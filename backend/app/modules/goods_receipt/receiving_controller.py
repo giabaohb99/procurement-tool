@@ -12,7 +12,7 @@ from app.core.database import get_db
 from app.core.response import error, success
 
 from . import receiving_service as service
-from .receiving_schema import CorrectIn, DeliveryPatch, FillIn, ReasonIn, ReceiptIn
+from .receiving_schema import CorrectIn, DeliveryPatch, DeltaPackIn, FillIn, ReasonIn, ReceiptIn
 from .receiving_serializer import serialize_detail
 
 router = APIRouter(prefix="/api/goods-receipt", tags=["goods-receipt"])
@@ -169,6 +169,19 @@ def retry_stock_sync(po_id: int, db: Session = Depends(get_db), user=Depends(req
     """
     result = service.retry_sync(db, user, po_id)
     return success(result, "Đã ghi lại sổ kho" if not result["errors"] else "Còn phần chưa ghi được: " + result["errors"][0])
+
+
+@router.post("/receipt-deltas/{row_id}/pack")
+def set_receipt_delta_pack(row_id: int, data: DeltaPackIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
+    """*Chọn quy cách* trên dòng chờ thiếu quy cách (`needs_pack` của dòng chờ): 1 đơn vị ĐMH = `entry_factor` đơn vị tồn.
+
+    Quyền và phạm vi như sửa lần giao (thủ kho chỉ kho mình; đơn khóa: 400; lần giao ngoài phạm vi: 404). Dòng không còn chờ quy
+    cách (đã ghi, đã bỏ qua, lỗi khác): 400. Máy chạy lại nhóm lần giao, kho với hệ số đó: sổ kho vào một lần, số nhận trên ĐMH
+    không đổi, hệ số được nhớ cho nhà cung cấp. Trả `doc_id` (phiếu nhập tự sinh), `pending_count`, `errors` (còn lỗi khác thì 200
+    kèm câu, phần đó vẫn chờ).
+    """
+    result = service.set_delta_pack(db, user, row_id, data.entry_factor)
+    return success(result, "Đã ghi vào sổ kho" if not result["errors"] else "Chưa ghi được vào sổ kho: " + result["errors"][0])
 
 
 @router.post("/receipt-deltas/{row_id}/skip")
