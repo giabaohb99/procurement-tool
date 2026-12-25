@@ -45,6 +45,14 @@ describe('DatePicker yearDropdown (Kho N20)', () => {
     expect(onChange).toHaveBeenCalledWith('2029-10-20')
   })
 
+  it('opens on a date far beyond the 30-year span and lists its year (T5)', () => {
+    render(<DatePicker yearDropdown value="2070-01-01" onChange={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /01\/01\/2070/ }))
+    const [month, year] = screen.getAllByRole('combobox') as HTMLSelectElement[]
+    expect(year.value).toBe('2070')
+    expect(month.value).toBe('0')
+  })
+
   it('keeps the plain month caption without the prop', () => {
     render(<DatePicker value="2026-10-15" onChange={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: /15\/10\/2026/ }))

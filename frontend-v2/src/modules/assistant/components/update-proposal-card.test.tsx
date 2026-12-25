@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assistantApi } from '../api/assistant-api'
 import type { UpdateProposal } from '../types/assistant'
+import { clearProposalResults } from '../utils/proposal-results'
 import { UpdateProposalCard } from './update-proposal-card'
 
 //  Chặn gọi API thật: mock ở tầng api của module (không mock axios).
@@ -35,6 +36,7 @@ function build(proposal: UpdateProposal) {
 
 beforeEach(() => {
   confirmMock.mockReset()
+  clearProposalResults()
 })
 
 describe('UpdateProposalCard', () => {
@@ -83,5 +85,36 @@ describe('UpdateProposalCard', () => {
 
     expect(await screen.findByRole('button', { name: /Xác nhận xóa/ })).toBeEnabled()
     expect(screen.queryByText(/Đã xóa/)).not.toBeInTheDocument()
+  })
+
+  it('a rebuilt card (bubble closed and reopened) shows the edit result, not the button again', async () => {
+    confirmMock.mockResolvedValue({
+      entity: 'purchase_request',
+      entity_label: 'Yêu cầu mua hàng (YCMH)',
+      code: 'YCMH00012',
+      updated_fields: ['Mục đích'],
+      deleted: false,
+      url: '/procurement/purchase-requests/12',
+    })
+    const nguoi = userEvent.setup()
+    build(base)
+    await nguoi.click(screen.getByRole('button', { name: /Xác nhận sửa/ }))
+    expect(await screen.findByText(/Đã sửa Yêu cầu mua hàng/)).toBeInTheDocument()
+
+    cleanup()
+    build(base)
+    expect(screen.getByText(/Đã sửa Yêu cầu mua hàng/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Xác nhận sửa/ })).not.toBeInTheDocument()
+    expect(confirmMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('a failed confirm is not remembered: the rebuilt card still offers the button', async () => {
+    confirmMock.mockRejectedValue(new Error('hết hạn'))
+    const nguoi = userEvent.setup()
+    build(base)
+    await nguoi.click(screen.getByRole('button', { name: /Xác nhận sửa/ }))
+    cleanup()
+    build(base)
+    expect(screen.getByRole('button', { name: /Xác nhận sửa/ })).toBeEnabled()
   })
 })

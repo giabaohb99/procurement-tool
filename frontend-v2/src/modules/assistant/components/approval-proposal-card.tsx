@@ -6,6 +6,7 @@ import { extractErrorMessage } from '@/core/api'
 import { Button } from '@/shared/ui/button'
 import { assistantApi } from '../api/assistant-api'
 import type { ApprovalProposal, ConfirmApprovalResult } from '../types/assistant'
+import { recallProposalResult, rememberProposalResult } from '../utils/proposal-results'
 
 interface ApprovalProposalCardProps {
   proposal: ApprovalProposal
@@ -32,7 +33,10 @@ export function ApprovalProposalCard({ proposal, onDismiss, onNavigate }: Approv
   //  Chặn bấm đúp ngay trong tick: `saving` là state nên chỉ đúng ở lần render sau.
   const busy = useRef(false)
   const [saving, setSaving] = useState(false)
-  const [done, setDone] = useState<ConfirmApprovalResult | null>(null)
+  //  Đóng rồi mở lại bong bóng chat thì thẻ dựng lại: đọc kết quả đã bấm theo mã ký để nút không sáng lại.
+  const [done, setDone] = useState<ConfirmApprovalResult | null>(() =>
+    recallProposalResult<ConfirmApprovalResult>(proposal.confirm_token),
+  )
   const [error, setError] = useState<{ message: string; stale: boolean } | null>(null)
   const rejecting = proposal.action === 'reject'
   const verb = rejecting ? 'từ chối' : 'duyệt'
@@ -43,7 +47,7 @@ export function ApprovalProposalCard({ proposal, onDismiss, onNavigate }: Approv
     setSaving(true)
     setError(null)
     try {
-      setDone(await assistantApi.confirmApproval(proposal.confirm_token))
+      setDone(rememberProposalResult(proposal.confirm_token, await assistantApi.confirmApproval(proposal.confirm_token)))
     } catch (err) {
       setError(isStale(err) ? { message: STALE_MESSAGE, stale: true } : { message: extractErrorMessage(err), stale: false })
     } finally {
