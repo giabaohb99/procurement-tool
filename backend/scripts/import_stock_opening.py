@@ -16,8 +16,9 @@ Cột *Đơn vị* (tùy chọn): số theo đơn vị khác đơn vị tồn th
 số âm không nạp mà ra danh sách số âm cần kiểm kê lại (`--recount`); số 0 bỏ qua, chỉ đếm. Chạy thử in BỐN SỐ cộng đúng tổng
 dòng tồn của tệp: nạp được, không nạp vì đơn vị, số âm cần kiểm kê lại, bỏ qua vì số 0 (thêm dòng không nạp vì lý do khác nếu có).
 
-`--prepare`: bù danh mục kho theo sheet DATA MỚI (mã kho kế toán, loại kho, tạo các kho con của nhà máy DEGO) và bật sổ kho
-sản xuất cho các kho có dòng tồn. Tệp nguồn có dữ liệu thật: để NGOÀI repo. Trên bản đang chạy thật phải được chủ dự án duyệt.
+`--prepare`: bù danh mục kho theo sheet DATA MỚI (mã kho kế toán, loại kho) và bật sổ kho sản xuất cho các kho có dòng tồn.
+Không tạo kho con theo loại hàng: tên kho nhà máy chia theo loại hàng (`VTBB_DEGO`, `XL_VTBB_DEGO`...) chưa có trên ERP thì
+trỏ về kho *Dego Cần Thơ*, dòng tồn vào ngăn Dùng được (hay ngăn Lỗi) của kho vật lý đó. Tệp nguồn có dữ liệu thật: để NGOÀI repo. Trên bản đang chạy thật phải được chủ dự án duyệt.
 """
 import argparse
 import sys
@@ -30,7 +31,7 @@ import app.core.all_models  # noqa: F401 — nạp đủ model để SQLAlchemy 
 from app.core.database import SessionLocal
 from app.core.product_codes import StockCondition
 from app.modules.company.model import Company
-from app.modules.stock.opening_import import (LevelRow, OpeningRow, apply_levels, apply_opening, plan_opening,
+from app.modules.stock.opening_import import (LevelRow, OpeningRow, apply_levels, apply_opening, factory_aliases, plan_opening,
                                               prepare_warehouses)
 
 CATALOG_SHEET = "DATA MỚI"
@@ -193,6 +194,8 @@ def main() -> int:
 
         default_company = company_id(args.default_company) if args.default_company else None
         brand_companies = {k: company_id(v) for k, v in _pairs(args.brand_company, "--brand-company").items()}
+        #  Kho nhà máy chia theo loại hàng trên tệp (VTBB_DEGO...) không tạo lại: trỏ về kho vật lý nhà máy (đối chiếu vòng 2 C1).
+        aliases = factory_aliases(db, catalog, aliases)
         print("GHI THẬT" if args.apply else "CHẠY THỬ (không ghi)")
         print(f"  Danh mục kho trên tệp: {len(catalog)} dòng; dòng tồn: {len(rows)}; ngày chốt: {as_of:%d/%m/%Y}")
         if args.prepare:

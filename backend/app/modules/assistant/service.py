@@ -302,9 +302,14 @@ MASTER_DRAFT_TOOLS = frozenset({"draft_product_update", "draft_supplier", "draft
 CARD_DRAFT_TOOLS = frozenset({STOCK_DRAFT_TOOL, PRODUCT_DRAFT_TOOL, PRODUCT_BATCH_TOOL}) | MASTER_DRAFT_TOOLS
 
 
+#  Kiểm dev lượt 8 L8-3: model yếu (gemini flash-lite) tra dữ liệu xong trả câu trống, màn hiện bong bóng rỗng. Máy thay bằng câu này.
+EMPTY_REPLY_NOTE = ("Trợ lý chưa trả lời được câu này (máy nhận về câu trống sau khi tra dữ liệu). Bạn gửi lại, nói rõ hơn việc cần "
+                    "làm; muốn tệp Excel thì ghi rõ *xuất tệp Excel* kèm số liệu cần có.")
 #  Rà gộp 25/12 n12: có thẻ thì Trợ lý dừng ngay và câu chat do máy viết, nên câu hỏi gộp (hỏi tồn và lập phiếu) mất phần trả lời
 #  tồn. Chưa trả lời được phần đó trong cùng lượt (muốn trả lời phải để model viết tiếp, mà model hay nói *đã lập*), nên nói rõ.
 OTHER_PART_NOTE = "Câu của bạn còn phần hỏi khác chưa được trả lời ở lượt này. Xem thẻ xong, bạn hỏi lại riêng phần đó."
+#  Rà Agent 4 n12: tìm mã trước khi soạn (*Lập phiếu xuất CAN0002 1 cái được không?*) không phải phần hỏi khác.
+_LOOKUP_TOOLS = frozenset({"product_search", "supplier_search"})
 
 
 _QUESTION_WORDS = ("bao nhieu", "con khong", "co khong", "may cai", "the nao", "o dau", "khi nao", "la gi")
@@ -315,7 +320,7 @@ def _with_other_part_note(text: str, tool_calls, message: str) -> str:
     để tra: phần trả lời đó không hiện ra. Chỉ gọi công cụ khác để tìm mã trước khi soạn thì không nhắc."""
     from app.modules.assistant.glossary import fold
 
-    others = [c for c in tool_calls or [] if isinstance(c, dict) and c.get("name") not in CARD_DRAFT_TOOLS]
+    others = [c for c in tool_calls or [] if isinstance(c, dict) and c.get("name") not in CARD_DRAFT_TOOLS | _LOOKUP_TOOLS]
     said = fold(message or "")
     asked = "?" in (message or "") or any(w in said for w in _QUESTION_WORDS)
     return f"{text}\n\n{OTHER_PART_NOTE}" if others and asked else text
@@ -561,6 +566,8 @@ def ask(
         text = _with_other_part_note(write_text(card_draft["last"], text), result.tool_calls, message)
     if attachments and not stop_on_draft and not (text or "").strip():
         text = "Chưa làm được gì: nội dung quá dài nên bị cắt giữa chừng. Bạn gửi lại, chia mỗi lượt khoảng 20 dòng giúp."
+    if not stop_on_draft and not (text or "").strip():
+        text = EMPTY_REPLY_NOTE
     return {
         "text": text,
         "provider": result.provider,

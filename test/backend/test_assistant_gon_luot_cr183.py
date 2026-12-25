@@ -191,3 +191,31 @@ def test_tro_ly_web_co_the_phieu_kho_thi_may_viet_cau_co_dinh(db, seed, monkeypa
     text = service.ask("lập phiếu xuất khác kho NM1", db=db, user=user)["text"]
     assert text == ("Chưa lập được đề xuất, chưa có phiếu nào. Kho NM1 chưa gắn công ty. Cho biết phiếu này của công ty nào."
                     "\n\nĐã ghi nhận: Kho: NM1."), text
+
+
+def test_l83_model_tra_cau_trong_thi_may_thay_cau_du_phong(db, seed, monkeypatch):
+    """bao-CR-810 kiểm dev lượt 8 L8-3: *Xuất Excel tồn kho Dego Cần Thơ*, model chỉ gọi office_read rồi trả câu trống, màn hiện
+    bong bóng rỗng. Câu trống thì máy thay bằng câu dự phòng; câu có chữ thì giữ nguyên."""
+    from app.modules.agent_hub import erp
+    from app.modules.assistant import service
+    from app.modules.assistant.provider.base import ChatResult
+    from app.modules.user.model import User
+
+    said: dict = {}
+
+    class P:
+        name = "fake"
+        supports_tools = True
+
+        def run_tools(self, msgs, *, tools, execute, system, stop_when=None, **kw):
+            execute("office_read", {"resource": "stock"})
+            return ChatResult(text=said["text"], provider="fake", model="m")
+
+    monkeypatch.setattr(service, "get_provider", lambda name=None: P())
+    monkeypatch.setattr(erp, "run_tool", lambda db, user, name, args: {"items": []})
+    user = db.get(User, seed.u_req_id)
+    for empty in ("", "  \n"):
+        said["text"] = empty
+        assert service.ask("Xuất Excel tồn kho Dego Cần Thơ", db=db, user=user)["text"] == service.EMPTY_REPLY_NOTE
+    said["text"] = "Tồn kho: 0."
+    assert service.ask("Xuất Excel tồn kho Dego Cần Thơ", db=db, user=user)["text"] == "Tồn kho: 0."

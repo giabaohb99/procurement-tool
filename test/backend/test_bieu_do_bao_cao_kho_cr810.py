@@ -263,3 +263,40 @@ def test_ma_co_chu_ma_thieu_id_thi_man_ton_khong_hien_don_vi(env, client_as):  #
 
     names = list(unit_names(res.json()["data"]))
     assert names and set(names) == {""}
+
+
+def test_tong_quan_o_lo_sap_het_han_cung_luat_kb05(env, client_as):  # noqa: F811
+    """Đối chiếu vòng 2 mục B11 (A1 25/12): ô *Lô sắp hết hạn* sau ô *Cần đặt thêm*, đếm số LÔ còn hàng có hạn dùng trong 30 ngày
+    tới hoặc đã quá hạn (cùng KB05 `expiring_days=30`); bấm mở KB05 lọc sẵn."""
+    from datetime import timedelta
+
+    from app.core.vn_time import vn_today
+    from app.modules.stock import lot_service
+    from app.modules.stock.model import StockBalance
+
+    today = vn_today()
+
+    def lot_bal(lot_no, days, qty, *warehouses):
+        (lot,) = lot_service.ensure_lots(env.db, env.chai, None, [{"lot_no": lot_no, "exp_date": today + timedelta(days=days)}])
+        for wh in warehouses:
+            _bal(env, wh, qty if qty != "0" else "1", "100")
+            row = env.db.query(StockBalance).order_by(StockBalance.id.desc()).first()
+            row.lot_id = lot.id
+            if qty == "0":
+                row.qty, row.value = D("0"), D("0")          # `_bal` chia giá theo số lượng nên ghi 0 sau
+        env.db.commit()
+        return lot
+
+    near = lot_bal("L-GAN", 10, "5", env.nm_subs["NM1"], env.tm_subs["TM1"])     # hai dòng tồn, một lô
+    gone = lot_bal("L-QUA", -3, "2", env.nm_subs["NM1"])                          # đã quá hạn: vẫn tính
+    lot_bal("L-XA", 60, "4", env.nm_subs["NM1"])                                  # còn xa
+    lot_bal("L-HET", 5, "0", env.nm_subs["NM1"])                                  # hết hàng: không tính
+    _bal(env, env.nm_subs["NM1"], "9", "900")                                     # không lô
+    data = client_as(env.viewer).get("/api/stock/reports/overview").json()["data"]
+    keys = [t["key"] for t in data["tiles"]]
+    assert keys.index("expiring_lots") == keys.index("reorder") + 1
+    expiring = data["tiles"][keys.index("expiring_lots")]
+    assert (expiring["value"], expiring["hint"], expiring["tone"], expiring["report"], expiring["filter"]) == (
+        2, "trong 30 ngày tới, 1 lô đã hết hạn", "warning", "KB05", {"expiring_days": 30})
+    rows = _report(client_as(env.viewer), "KB05", expiring_days=30)["items"]
+    assert {r["lot_id"] for r in rows} == {near.id, gone.id}                      # cùng số với báo cáo khi bấm mở

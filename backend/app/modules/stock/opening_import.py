@@ -415,19 +415,42 @@ def _warehouse_type_of(definition: str) -> int:
     return 0
 
 
+FACTORY_SUFFIX = "_DEGO"
+
+
+def factory_aliases(db: Session, catalog: list[tuple[str, str, str]], aliases: dict[str, str] | None = None,
+                    factory_group: str = "Dego Cần Thơ") -> dict[str, str]:
+    """Tên gọi khác cho các kho nhà máy chia theo loại hàng của tệp (`VTBB_DEGO`, `NL_DEGO`...): tên nào chưa tra ra kho thì trỏ về
+    kho `factory_group`, để dòng tồn vào ngăn Dùng được (hay ngăn Lỗi với `XL_...`) của kho vật lý nhà máy. Plan 261216 rút gọn
+    kho con: mỗi kho vật lý một ngăn Dùng được, phân biệt hàng bằng Loại mã, không tạo lại kho con theo loại hàng (đối chiếu vòng 2
+    mục C1). Tên người chạy đã khai ở `aliases` giữ nguyên. Trả bản gộp, không sửa `aliases`."""
+    out = dict(aliases or {})
+    index = WarehouseIndex(db, out)
+    if index.find(factory_group)[0] is None:
+        return out
+    for abbr, _misa, _definition in catalog:
+        name = (abbr or "").strip()
+        if name.casefold().startswith(DEFECT_PREFIX):
+            name = name[len(DEFECT_PREFIX):]
+        if name.upper().endswith(FACTORY_SUFFIX) and name not in out and index.find(name)[0] is None:
+            out[name] = factory_group
+    return out
+
+
 def prepare_warehouses(db: Session, catalog: list[tuple[str, str, str]], used: set[str], *, aliases: dict[str, str] | None = None,
                        factory_group: str = "Dego Cần Thơ", actor_id: int = 0) -> dict:
     """Bù danh mục kho theo danh mục của phòng (sheet DATA MỚI: tên viết tắt, mã kho bên kế toán, định nghĩa). CHƯA commit.
 
     - Kho đã có: điền mã kho bên kế toán vào kho vật lý chứa nó (nếu kho vật lý trống mã) và loại kho (nếu chưa phân loại).
-    - Kho của nhà máy DEGO chia theo loại hàng (`VTBB_DEGO`...) chưa có thì tạo, làm kho con của kho `factory_group`; kho đó
-      thành kho tổng (thiết kế, mục 13.1 điểm 29).
-    - Kho hàng lỗi riêng (`XL_...`) không tạo: lỗi là tình trạng hàng trong kho chính.
+    - Kho nhà máy DEGO chia theo loại hàng (`VTBB_DEGO`...) KHÔNG tạo (đối chiếu vòng 2 mục C1, plan 261216): tên chưa có trỏ về
+      kho `factory_group` qua `factory_aliases`, báo ở mục *về kho nhà máy*. Nơi gọi truyền cùng bản gộp đó cho `plan_opening`.
+    - Kho hàng lỗi riêng (`XL_...`) không tạo: lỗi là ngăn Lỗi của kho vật lý.
     - Kho nào được dòng tồn nhắc tới (`used`) thì bật sổ kho sản xuất.
     """
-    report = {"điền mã kế toán": 0, "điền loại kho": 0, "tạo kho": [], "bật sổ kho sản xuất": [], "không khớp": []}
-    index = WarehouseIndex(db, aliases)
-    group, _ = index.find(factory_group)
+    report = {"điền mã kế toán": 0, "điền loại kho": 0, "về kho nhà máy": [], "bật sổ kho sản xuất": [], "không khớp": []}
+    merged = factory_aliases(db, catalog, aliases, factory_group)
+    report["về kho nhà máy"] = sorted(set(merged) - set(aliases or {}))
+    index = WarehouseIndex(db, merged)
     for abbr, misa_code, definition in catalog:
         if not abbr or abbr.casefold().startswith(DEFECT_PREFIX):
             continue
@@ -435,19 +458,8 @@ def prepare_warehouses(db: Session, catalog: list[tuple[str, str, str]], used: s
         if warehouse is None and misa_code:
             warehouse, _ = index.find(misa_code)
         if warehouse is None:
-            if abbr.upper().endswith("_DEGO") and group is not None:
-                #  bao-CR-810: mã kho mới viết liền (`VTBB_DEGO` -> `VTBBDEGO`); `fold()` bỏ dấu gạch nên tên cũ vẫn tra ra kho này.
-                warehouse = Warehouse(code=brand_code_of(abbr), name=(definition or abbr)[:255], warehouse_type=1,
-                                      company_id=group.company_id, parent_id=group.id, misa_code=(misa_code or "")[:50],
-                                      created_by=actor_id, updated_by=actor_id)
-                if not group.is_group:
-                    group.is_group = True
-                db.add(warehouse)
-                db.flush()
-                report["tạo kho"].append(abbr)
-            else:
-                report["không khớp"].append(abbr)
-                continue
+            report["không khớp"].append(abbr)
+            continue
         #  Plan 261216 rút gọn kho con mục 3.7: mã Misa ghi vào KHO VẬT LÝ chứa kho tìm được (chỉ khi kho vật lý còn trống mã).
         misa_target = parent_site(db, warehouse) or warehouse
         if misa_code and not (misa_target.misa_code or "").strip():
@@ -459,7 +471,6 @@ def prepare_warehouses(db: Session, catalog: list[tuple[str, str, str]], used: s
                 warehouse.warehouse_type = kind
                 report["điền loại kho"] += 1
     db.flush()
-    index = WarehouseIndex(db, aliases)
     for text in sorted(used):
         warehouse, _ = index.find(text)
         if warehouse is None or warehouse.is_group or warehouse.uses_stock_ledger:

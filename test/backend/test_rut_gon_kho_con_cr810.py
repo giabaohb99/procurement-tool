@@ -171,6 +171,38 @@ def test_prepare_warehouses_ghi_ma_misa_vao_kho_vat_ly(env):
     assert (_w(env, "NM").misa_code, _w(env, "NM2").misa_code) == ("KHO NM", "")
 
 
+def test_nap_ton_khong_tao_kho_con_theo_loai_hang_ten_cu_ve_dung_kho_vat_ly(env):
+    """Đối chiếu vòng 2 mục C1 (việc nhỏ d của A1, 25/12): `--prepare` không tạo lại kho con theo loại hàng (`VTBB_DEGO`...); tên
+    kho nhà máy chia theo loại hàng trên tệp trỏ về kho vật lý nhà máy, tồn dùng được vào ngăn Dùng được, `XL_...` vào ngăn Lỗi.
+    Tên người chạy đã khai ở `--alias` giữ nguyên."""
+    from decimal import Decimal as Dec
+
+    from app.modules.catalog.model import Warehouse
+    from app.modules.stock.opening_import import OpeningRow, factory_aliases, plan_opening, prepare_warehouses
+
+    catalog = [("VTBB_DEGO", "KHO TM CT", "Kho VTBB của nhà máy Dego Cần Thơ"), ("NL_DEGO", "", "Kho NL"),
+               ("XL_VTBB_DEGO", "", "Kho lỗi"), ("TP_DEGO", "", "Kho TP")]
+    before = env.db.query(Warehouse).count()
+    report = prepare_warehouses(env.db, catalog, {"VTBB_DEGO"}, aliases={"TP_DEGO": "NM"}, factory_group="Kho thương mại")
+    env.db.commit()
+    assert env.db.query(Warehouse).count() == before                          # không tạo kho nào
+    assert report["về kho nhà máy"] == ["NL_DEGO", "VTBB_DEGO"] and report["không khớp"] == []
+    env.db.expire_all()
+    assert _w(env, "TM").misa_code == "KHO TM CT"
+    aliases = factory_aliases(env.db, catalog, {"TP_DEGO": "NM"}, "Kho thương mại")
+    assert aliases == {"TP_DEGO": "NM", "VTBB_DEGO": "Kho thương mại", "NL_DEGO": "Kho thương mại"}
+    for w in env.db.query(Warehouse).filter(Warehouse.parent_id == env.tm["id"]):
+        w.uses_stock_ledger = True
+    env.db.commit()
+    rows = [OpeningRow("TỒN KHO dòng 5", name, "IDA", env.chai.code, Dec("4"), cond, None)
+            for name, cond in (("VTBB_DEGO", 1), ("XL_VTBB_DEGO", 2), ("NL_DEGO", 1))]
+    plan = plan_opening(env.db, rows, default_company_id=env.company.id, aliases=aliases, suggest_price=False)
+    assert plan.errors == []
+    usable = next(w for w in env.db.query(Warehouse).filter(Warehouse.parent_id == env.tm["id"]) if w.sub_kind == 1 and w.is_active)
+    defect = next(w for w in env.db.query(Warehouse).filter(Warehouse.parent_id == env.tm["id"]) if w.sub_kind == 3)
+    assert {wid: len(lines) for (wid, _), lines in plan.docs.items()} == {usable.id: 2, defect.id: 1}
+
+
 def test_nhap_o_kho_vat_ly_tach_hai_phieu_dung_duoc_va_loi(env, client_as):
     from app.modules.product.model import Product
     from app.modules.stock.model import StockDoc

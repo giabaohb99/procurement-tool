@@ -756,6 +756,59 @@ def _user_lots(user_text: str) -> list[str]:
     return out
 
 
+_NUMBER = re.compile(r"(?<![\w.,])\d+(?:[.,]\d+)*(?![\w])")
+_NUMBER_WORDS = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "tu": 4, "nam": 5, "sau": 6, "bay": 7, "tam": 8, "chin": 9, "muoi": 10}
+_ALL_WORDS = re.compile(r"(?<!\w)(?:het|toan bo|tat ca)(?!\w)")
+_DATE_DMY = re.compile(r"(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?!\d)")
+_DATE_YMD = re.compile(r"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)")
+
+
+def _user_numbers(folded: str) -> set[Decimal]:
+    """Số người dùng gõ trong yêu cầu: *5*, *2,5*, *10.000*, *một*... Số dính chữ (*CAN0002*, *AI04*) không tính."""
+    out: set[Decimal] = {Decimal(v) for k, v in _NUMBER_WORDS.items() if re.search(rf"(?<!\w){k}(?!\w)", folded)}
+    for token in _NUMBER.findall(folded):
+        for text in (token.replace(",", "."), token.replace(".", "").replace(",", ""), token.replace(",", "")):
+            try:
+                out.add(Decimal(text))
+            except ArithmeticError:
+                continue
+    return out
+
+
+def _user_dates(text: str) -> set[str]:
+    """Ngày người dùng gõ (*25/12/2027*, *2027-12-25*) dạng YYYY-MM-DD để so với `mfg_date` / `exp_date` model gửi."""
+    found = [(y, m, d) for d, m, y in _DATE_DMY.findall(text)] + _DATE_YMD.findall(text)
+    return {f"{int(y):04d}-{int(m):02d}-{int(d):02d}" for y, m, d in found}
+
+
+def _check_stated_numbers(draft: dict, request: str, warnings: list[str]) -> None:
+    """Kiểm dev lượt 8 L8-4: người dùng không nói số lượng thì model tự đặt 1, và tự thêm hạn dùng. Số lượng (hoặc số đếm) phải có
+    trong yêu cầu hiện tại, không có thì hỏi lại (trừ khi người dùng nói *hết / toàn bộ / tất cả*: model tự lấy số tồn). NSX / HSD
+    của lô mới không có trong yêu cầu thì máy bỏ và báo."""
+    from .confirm_fields import _fold
+
+    folded = _fold(request)
+    numbers = None if _ALL_WORDS.search(folded) else _user_numbers(folded)
+    dates = _user_dates(request)
+    for index, line in enumerate((ln for ln in draft.get("lines") or [] if isinstance(ln, dict)), start=1):
+        for key, label in (("mfg_date", "ngày sản xuất"), ("exp_date", "hạn dùng")):
+            value = str(line.get(key) or "")
+            if value and value not in dates:
+                line.pop(key)
+                warnings.append(f"Dòng {index}: máy bỏ {label} {value} vì người dùng chưa nói ngày này trong yêu cầu.")
+        if numbers is None:
+            continue
+        key = next((k for k in ("counted_qty", "entry_qty", "qty") if line.get(k) not in (None, "")), None)
+        try:
+            given = Decimal(str(line[key])) if key else None
+        except ArithmeticError:
+            continue
+        if given is not None and given.normalize() not in {n.normalize() for n in numbers}:
+            what = "số đếm thực tế" if key == "counted_qty" else "số lượng"
+            raise _Bad(f"Dòng {index}: người dùng chưa nói {what} của mã {line.get('product_code') or ''}: hỏi người dùng "
+                       f"{what} cần ghi.")
+
+
 def _from_user_text(db, draft: dict, user_text: str, assumptions: list[str], warnings: list[str],
                     request: str | None = None) -> None:
     """Kiểm dev lượt 4 L4-1, L4-2: model bỏ số lô ở lượt gọi sau câu hỏi lại, và hỏi loại nhập xuất khi người dùng đã nói. Máy
@@ -799,6 +852,7 @@ def _from_user_text(db, draft: dict, user_text: str, assumptions: list[str], war
     missing = [lot for lot in lots if lot.casefold() not in given]
     if missing:
         warnings.append(f"Người dùng có nói lô {', '.join(missing)} mà đề xuất chưa có; kiểm lại dòng hàng trước khi bấm.")
+    _check_stated_numbers(draft, request, warnings)
     if not draft.get("reason") and draft.get("kind") in DOC_KINDS:
         from app.modules.stock.model import StockReason
 
