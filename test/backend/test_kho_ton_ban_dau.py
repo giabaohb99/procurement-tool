@@ -114,7 +114,7 @@ def test_ghi_phieu_nhap_chay_lai_thay_nhap_bo_qua_khi_da_xac_nhan(env):
     assert third["bỏ qua vì đã xác nhận"] == 1 and env.db.query(StockDoc).count() == 1
 
 
-def test_bu_danh_muc_kho_tao_kho_con_nha_may_va_bat_so_moi(env):
+def test_bu_danh_muc_kho_khong_tao_kho_con_nha_may_va_bat_so_moi(env):
     from app.modules.catalog.model import Warehouse
     from app.modules.stock.opening_import import prepare_warehouses
 
@@ -128,11 +128,13 @@ def test_bu_danh_muc_kho_tao_kho_con_nha_may_va_bat_so_moi(env):
                ("Dubai", "KHO NCC_DUBAI", "Kho của NCC Dubai")]
     report = prepare_warehouses(env.db, catalog, {"Hà Long", "VTBB_DEGO", "XL_Hà Long"}, factory_group="Dego Cần Thơ")
     env.db.commit()
-    vtbb = env.db.query(Warehouse).filter(Warehouse.code == "VTBBDEGO").one()   # bao-CR-810: mã viết liền
+    #  Đối chiếu vòng 2 mục C1: không tạo kho con theo loại hàng; tên VTBB_DEGO trỏ về kho nhà máy.
+    assert env.db.query(Warehouse).filter(Warehouse.code == "VTBBDEGO").count() == 0
     env.db.refresh(nha_may)
     env.db.refresh(env.kho)
-    assert report["tạo kho"] == ["VTBB_DEGO"] and report["không khớp"] == ["Dubai"]
-    assert (vtbb.parent_id, vtbb.warehouse_type, vtbb.uses_stock_ledger, nha_may.is_group) == (nha_may.id, 1, True, True)
+    assert report["về kho nhà máy"] == ["VTBB_DEGO"] and report["không khớp"] == ["Dubai"]
+    assert (nha_may.warehouse_type, nha_may.uses_stock_ledger, nha_may.is_group, nha_may.misa_code) == (
+        1, True, False, "KHO VTBB_DEGO CT")
     assert (env.kho.warehouse_type, env.kho.uses_stock_ledger) == (2, True)
     assert env.db.query(Warehouse).filter(Warehouse.code.like("XL%")).count() == 0      # không tạo kho hàng lỗi riêng
 
