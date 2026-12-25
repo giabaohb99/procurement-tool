@@ -302,6 +302,8 @@ MASTER_DRAFT_TOOLS = frozenset({"draft_product_update", "draft_supplier", "draft
 CARD_DRAFT_TOOLS = frozenset({STOCK_DRAFT_TOOL, PRODUCT_DRAFT_TOOL, PRODUCT_BATCH_TOOL}) | MASTER_DRAFT_TOOLS
 
 
+#  Công cụ mà model phải viết cả bảng số liệu vào lời gọi: có mặt thì nâng trần chữ đầu ra lên mức `document` (8192).
+WIDE_CALL_TOOLS = frozenset({PRODUCT_BATCH_TOOL, "export_excel_file"})
 #  Kiểm dev lượt 8 L8-3: model yếu (gemini flash-lite) tra dữ liệu xong trả câu trống, màn hiện bong bóng rỗng. Máy thay bằng câu này.
 EMPTY_REPLY_NOTE = ("Trợ lý chưa trả lời được câu này (máy nhận về câu trống sau khi tra dữ liệu). Bạn gửi lại, nói rõ hơn việc cần "
                     "làm; muốn tệp Excel thì ghi rõ *xuất tệp Excel* kèm số liệu cần có.")
@@ -517,8 +519,9 @@ def ask(
 
     if tool_on:
         tool_defs = all_defs if routed is None else [d for d in all_defs if d.name in routed]
-        if any(d.name == PRODUCT_BATCH_TOOL for d in tool_defs):
+        if any(d.name in WIDE_CALL_TOOLS for d in tool_defs):
             #  duoc-CR-904: lời gọi công cụ cũng tính vào trần chữ. Đo thật: 50 mã hết khoảng 4.200 token, trần 1536 cắt giữa chừng và ra câu trống.
+            #  bao-CR-810 lượt 8 L8-3: export_excel_file cũng chép số liệu ra tham số (dev 25/12: 1.578 token đầu ra, câu rỗng).
             common["max_tokens"] = max(common["max_tokens"], ROUTING["document"]["max_tokens"])
         offered = len(tool_defs)       # ai-CR-160 (16.1): đo số khai báo công cụ gửi kèm mỗi câu
         #  ai-CR-183: một dòng đo kích thước lời nhắc — để biết lượt này gửi gì, nặng ở đâu.

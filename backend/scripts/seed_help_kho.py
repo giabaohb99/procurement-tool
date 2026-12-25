@@ -1098,7 +1098,7 @@ TREE["children"].extend([
     {
         "title": TRO_LY,
         "icon": "bot",
-        "summary": "Hỏi Trợ lý số seri đang ở đâu, tồn và lô của một mã; nhờ soạn phiếu kho Nháp, xác nhận phiếu vào sổ, duyệt phiếu kho qua thẻ có nút bấm",
+        "summary": "Hỏi Trợ lý số seri đang ở đâu, tồn và lô của một mã; nhờ xuất Excel báo cáo Kho; nhờ soạn phiếu kho Nháp, xác nhận phiếu vào sổ, duyệt phiếu kho qua thẻ có nút bấm",
         "content": f"""<h2>Trợ lý làm được gì cho Kho</h2>
 <p>Trợ lý AI đọc số tồn, số seri, lô của Kho theo đúng quyền và phạm vi kho của bạn. Trợ lý cũng soạn sẵn phiếu kho để bạn đỡ gõ. <strong>Trợ lý không tự ghi gì vào sổ kho.</strong> Mọi việc làm đổi dữ liệu đều hiện một <strong>thẻ</strong> trong khung chat, chỉ khi bạn bấm nút trên thẻ thì hệ thống mới làm.</p>
 <table>
@@ -1107,6 +1107,7 @@ TREE["children"].extend([
 <tr><td><strong>Tra số seri</strong></td><td>"seri DEMO-IT004 đang ở đâu?" · "máy số IT010 xuất cho ai?"</td><td>Trả lời ngay: mã nào, đang ở kho nào, lô nào, từng lần vào ra</td></tr>
 <tr><td><strong>Tồn và lô của một mã</strong></td><td>"HH00005 còn bao nhiêu, lô nào gần hết hạn?" · "tháng này HH00005 nhập xuất phiếu nào?"</td><td>Trả lời ngay: tồn từng kho, các lô xếp hạn gần trước, các phiếu vào ra</td></tr>
 <tr><td><strong>Tồn nhiều mã</strong></td><td>"mã nào đang thiếu so với mức tối thiểu?" · "kho NM1 còn bao nhiêu SP001?"</td><td>Trả lời ngay theo màn Tồn kho</td></tr>
+<tr><td><strong>Xuất Excel báo cáo Kho</strong></td><td>"Xuất Excel tồn kho Dego Cần Thơ" · "Xuất Excel lô sắp hết hạn trong 30 ngày"</td><td>Tạo tệp rồi hiện nút <strong>Tải báo cáo</strong> dưới câu trả lời</td></tr>
 <tr><td><strong>Soạn phiếu kho Nháp</strong></td><td>"lập phiếu xuất 3 chai HH00005 ở kho NM1 để tặng khách"</td><td>Hiện thẻ <strong>Lập phiếu nháp</strong>. Bấm nút thì phiếu ở trạng thái Nháp, tồn chưa đổi</td></tr>
 <tr><td><strong>Xác nhận phiếu Nháp vào sổ</strong></td><td>"xác nhận giúp phiếu điều chỉnh DC00045"</td><td>Hiện thẻ <strong>Xác nhận vào sổ</strong> kèm tồn trước, tồn sau. Bấm nút thì phiếu vào sổ, tồn đổi</td></tr>
 <tr><td><strong>Duyệt phiếu kho</strong></td><td>"tôi có phiếu kho nào chờ duyệt?" · "duyệt phiếu PX00123"</td><td>Liệt kê phiếu chờ bạn duyệt; hiện thẻ đề xuất duyệt hoặc từ chối</td></tr>
@@ -1135,6 +1136,28 @@ TREE["children"].extend([
 </ul>
 {figure("tro-ly-tra-ton.webp", "Trợ lý trả lời tồn HH00005 theo từng kho và lô DEMO-AI01 kèm hạn dùng. Giá trị tồn đã che trong ảnh")}
 <p>Cùng số đó trên màn: {ref(MOT_MA, "chi tiết một mã")}.</p>
+
+<h2>Nhờ xuất Excel báo cáo Kho</h2>
+<p>Nhờ Trợ lý xuất thì được tệp giống hệt tệp bấm <strong>Xuất Excel</strong> ở màn <strong>Kho ▸ Báo cáo kho</strong> với cùng bộ lọc. Hiện có năm báo cáo:</p>
+<table>
+<thead><tr><th>Câu mẫu</th><th>Báo cáo trong tệp</th></tr></thead>
+<tbody>
+<tr><td><em>Xuất Excel tồn kho Dego Cần Thơ</em></td><td>KB03 Xuất nhập tồn theo kỳ</td></tr>
+<tr><td><em>Xuất Excel lô sắp hết hạn trong 30 ngày</em></td><td>KB05 Tồn theo lô và hạn dùng</td></tr>
+<tr><td><em>Xuất Excel hàng cần đặt thêm</em></td><td>KB06 Cần đặt thêm</td></tr>
+<tr><td><em>Xuất Excel tồn ở nơi gia công</em></td><td>KB08 Tồn tại nơi gia công</td></tr>
+<tr><td><em>Xuất Excel giá trị tồn theo kho</em></td><td>KB16 Giá trị tồn theo kho</td></tr>
+</tbody>
+</table>
+<p>Nói thêm kho, công ty, mã hàng hay thương hiệu thì tệp lọc theo đó. Báo cáo nào không có ô lọc bạn nói thì Trợ lý cho biết đã bỏ qua.</p>
+<ul>
+<li><strong>Không nói kỳ</strong> thì KB03 lấy từ đầu tháng tới hôm nay. Ví dụ hỏi ngày 25/12 thì tệp tính từ 01/12 đến 25/12, cột cuối kỳ là số tồn hiện tại.</li>
+<li><strong>Tên trùng</strong> (nhiều kho cùng tên, hay tên hàng khớp nhiều mã): Trợ lý hỏi lại, chưa tạo tệp. Trả lời đúng mã là được.</li>
+<li><strong>Quyền:</strong> cần quyền xuất báo cáo kho. KB16 cần thêm quyền xem giá trị kho; bốn báo cáo kia vẫn xuất được nhưng tệp không có cột tiền.</li>
+<li><strong>Tệp của riêng bạn:</strong> chỉ người hỏi tải được. Gửi link cho người khác thì họ không mở được, hãy gửi chính tệp đã tải.</li>
+<li><strong>Quá nhiều dòng</strong> thì Trợ lý báo lọc hẹp lại, không đưa tệp thiếu dòng. Nói thêm kho, mã hoặc khoảng ngày ngắn hơn.</li>
+</ul>
+<p>Báo cáo khác thì mở màn Báo cáo kho rồi bấm Xuất Excel, xem {ref(BAO_CAO, "bài Báo cáo kho")}.</p>
 
 <h2>Nhờ soạn phiếu kho Nháp</h2>
 <p>Trợ lý soạn được bốn loại phiếu: <strong>nhập khác</strong>, <strong>xuất</strong>, <strong>chuyển kho</strong>, <strong>điều chỉnh theo kiểm kê</strong>. Câu mẫu:</p>

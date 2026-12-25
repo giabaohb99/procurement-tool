@@ -142,6 +142,8 @@ TOOL_DANH_MUC = {
     #  test_cong_cu_ai_kho_doc_cr810.py.
     "stock_serial_lookup": "một số seri + lịch sử vào ra — stock.read qua route Số seri",
     "stock_item_detail": "chi tiết một mã trong kho (tồn, lô, seri, phiếu vào ra) — stock.read qua route chi tiết mã",
+    #  Ca thật ở test_tro_ly_xuat_bao_cao_kho_cr810.py: tệp khớp tệp của route web cùng bộ lọc.
+    "export_stock_report": "Excel một báo cáo Kho — stock.export + phạm vi stock + che tiền qua route /reports/{code}/export",
 }
 
 #  CỐ Ý không lọc phạm vi — mỗi dòng phải nói được lý do, nếu không thì nó là lỗ hổng
@@ -229,7 +231,8 @@ def test_moi_tool_deu_phai_duoc_phan_loai(db, monkeypatch):
     #  109 = + `draft_product` (duoc-CR-902 — đề xuất tạo mã sản phẩm, xác nhận mới tạo).
     #  114 = + `draft_product_update`, `draft_supplier`, `draft_legal_name`, `draft_unit`, `draft_item_group` (duoc-CR-903 — đề xuất).
     #  115 = + `draft_product_batch` (duoc-CR-904 — đề xuất tạo nhiều mã một lượt).
-    assert len(thuc_te) == 115, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
+    #  116 = + `export_stock_report` (bao-CR-810 — Excel báo cáo Kho qua đúng route của màn Báo cáo kho).
+    assert len(thuc_te) == 116, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
     da_khai = set(TOOL_GHI) | set(TOOL_CHUNG_TU) | set(TOOL_DANH_MUC) | set(TOOL_KHONG_PHAM_VI)
 
     thieu = sorted(thuc_te - da_khai)

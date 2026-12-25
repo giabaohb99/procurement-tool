@@ -266,6 +266,20 @@ describe('pickFileOffer', () => {
     })
   })
 
+  it('tool xuất Excel báo cáo Kho cũng dựng nút tải (plan 261225 Trợ lý xuất báo cáo Kho)', () => {
+    const offer = pickFileOffer(
+      reply([
+        {
+          name: 'export_stock_report',
+          args: { report: 'KB01' },
+          file: { id: 3, filename: 'KB01-ton-kho.xlsx', size: 10, download_url: '/api/f/3' },
+        },
+      ]),
+    )
+    expect(offer).toEqual({ conversationId: 7, filename: 'KB01-ton-kho.xlsx', downloadUrl: '/api/f/3' })
+    expect(pickFileOffer(reply([{ name: 'export_stock_report', args: {} }]))).toBeNull()
+  })
+
   it('không có file thì trả null', () => {
     expect(pickFileOffer(reply([{ name: 'export_report_file', args: {} }]))).toBeNull()
   })

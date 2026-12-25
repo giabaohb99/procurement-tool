@@ -225,7 +225,7 @@ TOOL_SUB: dict[str, Sub] = {
     "delete_calendar_event": Sub.WRITE_CALENDAR,
     "remember_fact": Sub.WRITE_MEMORY, "forget_fact": Sub.WRITE_MEMORY, "save_note": Sub.WRITE_MEMORY,
     "add_personal_item": Sub.WRITE_MEMORY, "mark_personal_item": Sub.WRITE_MEMORY,
-    "export_excel_file": Sub.EXPORT_FILE, "export_report_file": Sub.EXPORT_FILE,
+    "export_excel_file": Sub.EXPORT_FILE, "export_report_file": Sub.EXPORT_FILE, "export_stock_report": Sub.EXPORT_FILE,
     "propose_document_update": Sub.PROPOSE_CHANGE, "propose_account_setup": Sub.PROPOSE_CHANGE,
     "propose_document_delete": Sub.PROPOSE_CHANGE,   # AI-0006
     "propose_glossary_term": Sub.FEEDBACK, "report_missing_feature": Sub.FEEDBACK,
