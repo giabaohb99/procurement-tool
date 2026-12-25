@@ -14,7 +14,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](../../kiem-thu/00-luat-chu
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.1, 25/12/2026, Agent 6 viết từ [plan.md](plan.md) bản 0.1, trước khi lập trình. Tên nút đối chiếu với `account-setup-proposal-card.tsx` tại `60f150fed` |
+| Bản | 0.2, 25/12/2026, Agent 6 viết từ [plan.md](plan.md) bản 0.2; đổi P7, thêm P10 theo [biên bản rà](bien-ban-ra.md). Tên nút đối chiếu với `account-setup-proposal-card.tsx` tại `60f150fed` |
 | Môi trường | dev, tài khoản có quyền phân quyền |
 | Bề rộng | 1440 x 900; riêng P1, P3 xem thêm ở 1024 x 768 |
 
@@ -33,13 +33,14 @@ Câu gõ dùng chung, gọi là **câu Q**: *Lập bộ tài khoản cho (mã nh
 | P4 | Agent kiểm | Chạy sau P3: màn Phân quyền của TK thử, tải lại, CHỈ NHÌN | Vẫn đủ Nhân viên và **Trưởng phòng**. Không có nhân viên thu mua. Mất Trưởng phòng là **Không đạt, báo A1 ngay** |
 | P5 | A1 | Hội thoại mới, câu Q, bấm **Xác nhận** | Báo đã gán. TK thử có đủ ba vai trò |
 | P6 | Agent kiểm | Chạy sau P5: hội thoại mới, gõ lại câu Q | Thẻ *Bộ tài khoản đã đúng*, mọi dòng *không đổi*, **không có** nút Xác nhận |
-| P7 | A1 | Chuẩn bị: gỡ nhân viên thu mua. Mở **hai tab** cùng hội thoại có thẻ câu Q. Tab 1 bấm **Xác nhận**, tab 2 bấm **Xác nhận** | Tab 1 báo đã gán. Tab 2 báo tài khoản đã đúng như đề xuất, không ghi thêm; không báo lỗi. Hai tab chỉ có thẻ ở tab thứ hai khi việc *thẻ còn sau khi tải lại* đã lên dev; chưa có thì ghi *Không kiểm được* |
+| P7 | A1 | Chuẩn bị: gỡ nhân viên thu mua. Mở **hai tab**, mỗi tab một **hội thoại mới**, cùng gõ câu Q; đợi cả hai ra thẻ rồi mới bấm. Bấm **Xác nhận** thẻ 1, đợi báo xong, bấm **Xác nhận** thẻ 2 | Thẻ 1 báo đã gán. Thẻ 2 báo tài khoản đã đúng như đề xuất, không ghi thêm; không báo lỗi |
 | P8 | Agent kiểm | Chạy sau P7: nhật ký thao tác của TK thử, CHỈ NHÌN | Đúng một dòng thêm vai trò cho lần bấm ở P7 |
-| P9 | A1 | Trả TK thử về vai trò và phạm vi ban đầu | Khớp bản ghi lúc chuẩn bị |
+| P10 | A1 | **Lượt phụ, không bắt buộc**, chạy sau P8 và trước P9. Hội thoại mới: *Lập bộ tài khoản cho (mã nhân viên của TK thử): vai trò nhân viên thu mua, loại trừ phòng (một phòng bất kỳ)*. Có thẻ rồi thì ở tab khác sửa **phạm vi** của vai trò đó trên màn Phân quyền, Lưu; quay lại bấm **Xác nhận** | Câu trong thẻ nói vai trò hoặc phạm vi đã đổi sau lúc đề xuất, chưa ghi gì. Phạm vi A1 vừa sửa còn nguyên |
+| P9 | A1 | Chạy **sau cùng**. Trả TK thử về vai trò và phạm vi ban đầu | Khớp bản ghi lúc chuẩn bị |
 
 ## Trả về
 
 - Bảng kết quả: Đạt / Không đạt / Không kiểm được kèm lý do.
-- Nguyên văn câu trong thẻ ở P3 và P7 (tab 2).
+- Nguyên văn câu trong thẻ ở P3, P7 (thẻ 2) và P10.
 - Vai trò của TK thử sau P4 và sau P9.
 - Lỗi API kèm giờ máy.

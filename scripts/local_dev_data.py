@@ -29,6 +29,7 @@ import gzip
 import importlib.util
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -220,11 +221,17 @@ def verify_dump(dump: Path):
 
 def load_local(dump: Path):
     collation = local_sql("SELECT default_collation_name FROM information_schema.schemata WHERE schema_name='dego-erp'")
-    collation = collation.strip() or "utf8mb4_unicode_ci"
+    collation = collation.strip()
+    if not re.fullmatch(r"[a-z0-9]+_[a-z0-9_]+", collation):     # chưa có DB dego-erp (hoặc trả lạ): dùng mặc định
+        collation = "utf8mb4_unicode_ci"
     charset = collation.split("_")[0]
+    has_app_user = local_sql(f"SELECT COUNT(*) FROM mysql.user WHERE user='{LOCAL_APP_USER}' AND host='%'").strip() not in ("", "0")
+    grant = f"; GRANT ALL PRIVILEGES ON `{LOCAL_DB}`.* TO '{LOCAL_APP_USER}'@'%'" if has_app_user else ""
     local_sql(f"DROP DATABASE IF EXISTS `{LOCAL_DB}`; CREATE DATABASE `{LOCAL_DB}` "
-              f"CHARACTER SET {charset} COLLATE {collation}; "
-              f"GRANT ALL PRIVILEGES ON `{LOCAL_DB}`.* TO '{LOCAL_APP_USER}'@'%'")
+              f"CHARACTER SET {charset} COLLATE {collation}{grant}")
+    if not has_app_user:
+        print(f"  Chú ý: MySQL local chưa có tài khoản '{LOCAL_APP_USER}'@'%', bỏ qua bước cấp quyền; api local dùng tài khoản khác "
+              "thì tự cấp quyền trên DB bản chép.")
     proc = subprocess.Popen(["docker", "exec", "-i", LOCAL_DB_CONTAINER, "sh", "-c", f"{_ROOT_SQL} {LOCAL_DB}"],
                             stdin=subprocess.PIPE)
     proc.stdin.write(b"SET sql_log_bin=0; SET foreign_key_checks=0; SET unique_checks=0;\n")
