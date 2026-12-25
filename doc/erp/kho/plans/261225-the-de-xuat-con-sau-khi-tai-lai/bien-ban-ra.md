@@ -64,3 +64,19 @@ Agent 4 đọc phần đổi của plan và phiếu kiểm, không rà lại t�
 Thêm so với biên bản: xóa `offers` của tin trước khi ghi tin mới. Hợp lý, giảm thời gian mã ký nằm trong DB.
 
 Thứ tự: Agent 3 làm phần máy chủ sau confirm_draft một lần; Agent 2 làm mục 4.4 song song được, trừ dòng thêm thẻ lập bộ tài khoản (chờ BM-037).
+
+## Rà mã phần máy chủ ec05b730f (Agent 3, 25/12): ĐẠT
+
+Agent 4 đọc phần đổi ở `update_tool.py`, `account_setup_tool.py`, `conversation.py`, `controller.py`, hai migration; chạy lại
+`test_the_de_xuat_con_sau_tai_lai_cr810.py` trên SQLite: 12 đạt, 1 bỏ qua (bài MySQL phiên +07:00, Agent 3 đã chạy và thử bỏ `FROM_UNIXTIME` thì đỏ).
+
+- Thứ tự kiểm đúng plan: giải mã không xét hạn, rồi *đã dùng*, rồi *quá hạn*, rồi so dấu. Mã người khác 403.
+- Múi giờ: `tab_audit_log.created_at` lấy `now()` của MySQL (`base_model.py:15`), cùng múi phiên với `FROM_UNIXTIME` lúc đọc, nên so trong
+  SQL là đúng. Nới mỗi đầu 60 giây hợp lý.
+- Thẻ lập bộ tài khoản rẽ nhánh theo khóa `k` trước; *đã đúng như đề xuất* dùng chung `_pending_writes` với đường ghi (BM-037).
+- `offers` chỉ lưu `proposal` và `file`, bỏ `download_once_path`; xóa `offers` của tin trước trong cùng giao dịch; `message_id` đọc sau commit
+  nên có id thật; chỉ tin cuối mang `offers` khi mở hội thoại; Bỏ qua chỉ bỏ `proposal`, giữ `file`, kiểm đúng chủ hội thoại.
+- `/api/assistant/proposal-status` nằm trong `ERP_LOCAL_PATHS`; `DELETE .../offers` đi proxy như các đường hội thoại. Hai migration
+  `asoffer810` (nối `asonce810`) và `agent0018` (nối `agent0017`), cột MEDIUMTEXT đủ cho trần 200.000 ký tự.
+
+Không có điểm phải sửa. Phần giao diện (Agent 2) rà khi có commit.
