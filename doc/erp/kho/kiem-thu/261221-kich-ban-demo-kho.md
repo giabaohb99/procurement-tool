@@ -79,7 +79,7 @@ Vai: **Thu mua** (Ms Ngân hoặc Ms Mi), **Thủ kho Cần Thơ**, **Thủ kho 
 | 7 xuất 300 | 10.000 | 6.500 | 650 | 30 |
 | 8 kiểm kê thiếu 2 | 10.000 | 6.500 | 648 | 30 |
 
-Tổng công ty ở bước 9: **10.678** (bản đủ) hoặc **7.178** (bản gọn). Bảng tính với Kho Lab chưa có sẵn nắp; có sẵn thì cộng thêm vào hai cột cuối. Bước 11 lập rồi hủy nên không đổi số.
+Tổng công ty ở bước 9: **10.678** (bản đủ) hoặc **7.178** (bản gọn). Điều phối đọc dev 25/12: trước demo mã này chỉ có 3.500 ở Dego Cần Thơ, không kho nào khác; từ giờ tới buổi demo không dùng mã này cho việc thử khác. Bước 11 lập rồi hủy nên không đổi số.
 
 ## 4. Kịch bản từng bước
 
