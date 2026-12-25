@@ -36,7 +36,7 @@ Người thiết lập nhìn là biết kho nào, ngăn nào, loại phiếu nà
 | D2 | Xóa tìm. Lần lượt lọc Loại địa điểm (có *Kho hệ thống*), Công ty, Tỉnh / thành, Trạng thái *Ngừng dùng*, ô tick mã thiếu | Mười dòng đầu đúng điều kiện. Mở vào mặc định là *Đang dùng* |
 | D3 | Bấm dòng Kho Lab Dego | Ba thẻ Thông tin chung, Địa chỉ và liên hệ, Ngăn riêng; ô số từng ngăn; bảng *Tồn tại kho này* có THC0004 dùng được 620, Lỗi 30 |
 | D4 | Bảng *Tồn tại kho này*: lọc Loại mã, Phân loại, Thương hiệu; bấm ô số *Lỗi*; bấm **Xem cả kho** | Bấm ô Lỗi: bảng chỉ còn hàng lỗi, có tên và mã ngăn. *Xem cả kho* trả về như cũ |
-| D5 | Khi đang xem ngăn Lỗi: bấm **Mở sổ giao dịch của ngăn**, quay lại. Đọc tên cột cuối của bảng | Sổ lọc sẵn đúng ngăn. Ghi lại: bảng này đang có cột *Thao tác* chứa nút *Sổ giao dịch*, lệch lệ chung *danh sách không cột Thao tác*. Chỉ ghi, không tính Không đạt: chờ Điều phối quyết |
+| D5 | **Chờ bản sửa của Agent 2.** Khi đang xem ngăn Lỗi: bấm **Mở sổ giao dịch của ngăn**, quay lại; đọc tên các cột; bấm con số ở cột *Số lượng* của dòng THC0004 | Nút mở sổ lọc sẵn đúng ngăn. Bảng **không có** cột *Thao tác*. Bấm số thì mở Sổ giao dịch lọc sẵn đúng ngăn và đúng mã THC0004. Dev chưa có bản sửa (còn cột *Thao tác*) thì ghi *Chờ bản sửa*, không tính Không đạt |
 | D6 | Kho Lab Dego: mở hộp **Sửa kho**, **Gán thủ kho**, **Sửa ngăn riêng**, **Chuyển giữa ngăn**; mỗi hộp đọc rồi đóng | Hộp đọc hiểu được, không có tên cột hay mã kỹ thuật. Đóng xong trang không đổi gì |
 | D7 | Danh mục › bấm dòng *Kho tổng* | Mở màn Kho tổng, không mở trang chi tiết trống |
 

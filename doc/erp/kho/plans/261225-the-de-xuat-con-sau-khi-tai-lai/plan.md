@@ -39,7 +39,7 @@ bóng chat lẫn trang `/assistant`.
 
 **Không làm đợt này:** nút *Tạo yêu cầu báo giá*, *Tạo yêu cầu mua hàng*, *Tạo đơn nghỉ phép*, *Tạo đề nghị thanh toán* (nút mở
 form điền sẵn) vẫn mất sau khi tải lại. Phiếu do form tạo ra không báo ngược về Trợ lý, nên nếu giữ nút thì người đã tạo phiếu rồi
-vẫn thấy nút *Tạo* và dễ tạo lần hai.
+vẫn thấy nút *Tạo* và dễ tạo lần hai. Điều phối đã chốt ngày 25/12; xem [mục 10](#10-việc-để-sau).
 
 ## 3. Vì sao thẻ mất
 
@@ -214,3 +214,9 @@ cột để lại vô hại.
 | Agent 2 | Mục 4.4; bài kiểm 8. Làm song song được, trừ dòng thêm thẻ lập bộ tài khoản vào `REBUILDABLE_KINDS`: chờ BM-037 gộp erp-v2 |
 | Agent 4 | Chạy [phieu-kiem.md](phieu-kiem.md) |
 | A1 | Dựng cả ERP lẫn dịch vụ AI |
+
+## 10. Việc để sau
+
+| Việc | Vì sao chưa làm | Muốn làm thì cần gì |
+|---|---|---|
+| Nút mở form điền sẵn (*Tạo yêu cầu báo giá*, *Tạo yêu cầu mua hàng*, *Tạo đơn nghỉ phép*, *Tạo đề nghị thanh toán*) còn sau khi tải lại trang | Phiếu do form tạo ra không báo ngược về Trợ lý. Ví dụ: 09:00 bấm *Tạo đơn nghỉ phép*, lưu đơn, F5; nút *Tạo* hiện lại như chưa làm gì và người dùng dễ nộp đơn thứ hai | Form mang theo mã của đề xuất; lưu phiếu xong thì ghi dấu *đề xuất này đã ra phiếu nào*. Có dấu rồi thì nút hiện lại được dưới dạng *Mở phiếu* |
