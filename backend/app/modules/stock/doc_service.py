@@ -434,6 +434,14 @@ def create_doc(db: Session, data: dict, actor_id: int, *, from_receive: bool = F
 #  Ô còn sửa được sau khi phiếu đã xác nhận (mục 4.4 và quy ước 3 ở mục 16 của thiết kế): chỉ là chữ để in và đối chiếu.
 POSTED_EDITABLE_FIELDS = frozenset({"note", "print_note", "invoice_no", "invoice_date", "ext_order_code", "sales_order_code", "cost_note",
                                     "driver_name", "vehicle_no", "receiver_name", "deliverer_name", "delivery_address"})
+#  Phiếu nhập máy sinh theo ĐMH đã xác nhận: chỉ mở hai ô hóa đơn để kế toán ghi khi hóa đơn về sau (A1 chốt 25/12).
+AUTO_PO_EDITABLE_FIELDS = frozenset({"invoice_no", "invoice_date"})
+
+
+def _is_auto_po_receipt(doc: StockDoc) -> bool:
+    return (bool(doc.is_auto) and int(doc.status) == int(StockDocStatus.POSTED) and not doc.reverses_doc_id
+            and int(doc.doc_type) == int(StockDocType.RECEIPT)
+            and int(doc.source_type or 0) == int(StockSourceType.PURCHASE_ORDER))
 
 
 def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> StockDoc:
@@ -441,6 +449,14 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
     values = dict(values)
     lines = values.pop("lines", None)
     source_sub_kind = values.pop("source_sub_kind", None)
+    if _is_auto_po_receipt(doc):
+        if lines is not None or source_sub_kind is not None or not set(values) <= AUTO_PO_EDITABLE_FIELDS:
+            raise HTTPException(400, "Phiếu do máy sinh theo ĐMH: chỉ sửa được số và ngày hóa đơn; số lượng, giá đổi ở ĐMH")
+        for key, value in values.items():
+            setattr(doc, key, value if value is not None or key == "invoice_date" else "")
+        doc.updated_by = actor_id
+        db.flush()
+        return doc
     if int(doc.status) == int(StockDocStatus.POSTED) and not doc.is_auto:
         locked = sorted(set(values) - POSTED_EDITABLE_FIELDS)
         if locked or lines is not None:

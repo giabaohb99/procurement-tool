@@ -42,3 +42,23 @@ def test_loc_chua_co_so_hoa_don_va_sua_ngay_hoa_don_sau_xac_nhan(env, world, cli
     res = client.patch(f"/api/stock/docs/{trong.id}", json={"invoice_date": None})
     assert res.status_code == 200 and res.json()["data"]["invoice_date"] is None and res.json()["data"]["invoice_no"] == "HD-2"
     assert client.patch(f"/api/stock/docs/{trong.id}", json={"invoice_date": "1999-01-01"}).status_code in (400, 422)
+
+
+def test_phieu_may_sinh_theo_dmh_chi_mo_so_va_ngay_hoa_don(env, world, client_as):  # noqa: F811
+    """A1 chốt 25/12: phiếu nhập máy sinh theo ĐMH đã xác nhận sửa được số và ngày hóa đơn; ô khác, dòng vẫn khóa."""
+    from app.core.stock_codes import StockSourceType
+
+    auto = _purchase(env)
+    auto.is_auto, auto.source_type = True, int(StockSourceType.PURCHASE_ORDER)
+    env.db.commit()
+    actor = world.actor("a1")
+    actor.grant("stock_doc", "all", actions=("read", "write"))
+    client = client_as(actor)
+    res = client.patch(f"/api/stock/docs/{auto.id}", json={"invoice_no": "HD-9", "invoice_date": "2026-12-21"})
+    assert res.status_code == 200, res.text
+    assert (res.json()["data"]["invoice_no"], res.json()["data"]["invoice_date"]) == ("HD-9", "2026-12-21")
+    for body in ({"note": "đổi"}, {"invoice_no": "HD-10", "note": "đổi"}, {"lines": []}):
+        res = client.patch(f"/api/stock/docs/{auto.id}", json=body)
+        assert res.status_code == 400 and "chỉ sửa được số và ngày hóa đơn" in res.text, res.text
+    env.db.refresh(auto)
+    assert auto.invoice_no == "HD-9" and auto.note != "đổi"
