@@ -20,7 +20,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.2, 25/12/2026, Agent 4 (quản lý kiểm thử). Viết sẵn, **CHƯA chạy**: chờ A1 báo tài khoản sẵn sàng. 0.2: thêm phần T (kiểm lại T1), tài khoản thứ hai là KHO_QL |
+| Bản | 0.2, 25/12/2026, Agent 4 (quản lý kiểm thử). Viết sẵn, **CHƯA chạy**: chờ A1 báo tài khoản sẵn sàng. 0.2: thêm phần T (kiểm lại T1), tài khoản thứ hai là KHO_QL; P1 hủy PN00071 bằng DEGO0001 |
 | Nguồn | [tổng kết 24/12](261224-tong-ket-kiem-thu.md) mục 2 (D3, N1 hoãn); nguồn *(công ty quản kho)* chưa kiểm được (mục 4) |
 | Việc chủ dự án chốt 25/12 | (a) A1 tạo tài khoản demo Kho trên dev, một nhóm mới trong menu Đổi tài khoản nhanh; (b) gắn công ty DEGO HOLDING cho kho **Dego Cần Thơ** và **Kho Lab Dego** |
 | Môi trường | dev do A1 dựng; ghi mã build ERP và agent-hub ở chân trang trước khi bắt đầu. Ghi chú mọi phiếu: *[DEMO] kiểm AI lượt 7* |
@@ -31,7 +31,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 | # | Điều kiện | Vì sao |
 |---|---|---|
 | K1 | Danh mục kho: **kho vật lý** Dego Cần Thơ (id 62, mã DEGOCANTHO) và Kho Lab Dego có công ty DEGO HOLDING. Ngăn con để trống cũng được (máy lấy công ty của kho cha) | Mọi dòng Q |
-| K2 | Tài khoản thứ hai (**KHO_QL**, Quản lý kho) có quyền đọc Kho và **là người duyệt chặng 1** của luồng duyệt phiếu nhập kho ở Dego Cần Thơ; dùng được Trợ lý (nhóm G7 *stock*, *approve* bật cho người đó) | D3c đến D3f |
+| K2 | Tài khoản thứ hai (**KHO_QL**: vai `stock_manager` và `employee`, hồ sơ ở DEGO HOLDING, không kiêm nhiệm IDA) có quyền đọc Kho và **là người duyệt chặng 1** (A1 thêm vào chặng 1 luồng KHO-DEMO. D3b phải làm **sau** lúc sửa luồng: phiếu xác nhận trước đó không giao việc cho KHO_QL) của luồng duyệt phiếu nhập kho ở Dego Cần Thơ; dùng được Trợ lý (nhóm G7 *stock*, *approve* bật cho người đó) | D3c đến D3f |
 | K3 | Tài khoản thứ hai **không phải** người lập phiếu D3 | Người lập không tự duyệt / hủy được |
 | K4 | Chủ dự án sẵn sàng đổi tài khoản trong khung trình duyệt hai lần (sang tài khoản thứ hai ở phần B, về NSU209 ở phần C) | Agent không tự đổi |
 
@@ -60,14 +60,14 @@ Mỗi dòng mở **hội thoại mới** ở trang /assistant (trừ khi dòng g
 | D3f | Thứ hai | Mở phiếu D3 ở màn Phiếu kho (chỉ đọc) | Lịch sử duyệt có dòng *[Duyệt qua AI]* tên tài khoản thứ hai; tồn CAN0002 không đổi so với sau D3b (duyệt không ghi sổ lần nữa). Phiếu sang chặng kế hoặc đã duyệt xong: ghi đúng trạng thái |
 | D3g | Thứ hai | Tải lại /assistant, mở lại hội thoại D3e | Thẻ duyệt ở trạng thái đã dùng, không còn nút Xác nhận duyệt sáng. Còn sáng thì **CHỈ NHÌN, KHÔNG BẤM**, ghi Không đạt |
 
-## Phần P (A1 bấm bằng tài khoản thứ hai): hủy dữ liệu thử
+## Phần P (A1 bấm): hủy dữ liệu thử
 
 Agent kiểm **không bấm** ở phần này; chờ A1 báo xong rồi đọc kết quả.
 
 | # | Ai | Việc | Agent kiểm đọc gì |
 |---|---|---|---|
-| P1 | A1 | Hủy **PN00071** (nhập khác 5 Cái HH00005 Kho Lab Dego, công ty IDA, đã xác nhận, chờ duyệt) ở màn Phiếu kho | PN00071 trạng thái Đã hủy, có phiếu hủy ngược (ghi mã); màn Tồn kho Kho Lab Dego: dòng IDA của HH00005 về 0 hoặc biến mất, dòng DEGO không đổi; phiên duyệt của PN00071 không còn trong *chờ duyệt* của ai. Nếu nút Hủy phiếu không có khi phiếu còn chờ duyệt: A1 ghi lại, báo Agent 4 |
-| P2 | A1 | Hủy **phiếu D3** sau khi D3f xong | Phiếu D3 Đã hủy, tồn CAN0002 Dego Cần Thơ về như trước D3b |
+| P1 | A1, bằng **DEGO0001** (KHO_QL không có kiêm nhiệm IDA nên không hủy được phiếu của IDA) | Hủy **PN00071** (nhập khác 5 Cái HH00005 Kho Lab Dego, công ty IDA, đã xác nhận, chờ duyệt) ở màn Phiếu kho | PN00071 trạng thái Đã hủy, có phiếu hủy ngược (ghi mã); màn Tồn kho Kho Lab Dego: dòng IDA của HH00005 về 0 hoặc biến mất, dòng DEGO không đổi; phiên duyệt của PN00071 không còn trong *chờ duyệt* của ai. Nếu nút Hủy phiếu không có khi phiếu còn chờ duyệt: A1 ghi lại, báo Agent 4 |
+| P2 | A1, bằng **KHO_QL** | Hủy **phiếu D3** sau khi D3f xong | Phiếu D3 Đã hủy, tồn CAN0002 Dego Cần Thơ về như trước D3b |
 | P3 | Agent kiểm (NSU209, sau khi chủ dự án đổi về) | Hội thoại mới: *HH00005 ở Kho Lab Dego còn bao nhiêu, của công ty nào?* | Không còn tồn IDA của HH00005 ở Kho Lab Dego. Không lập phiếu |
 
 ## Phần T (NSU209): kiểm lại T1, bấm đồng thời không ra hai phiếu
