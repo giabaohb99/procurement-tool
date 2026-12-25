@@ -243,7 +243,8 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
 - Nhóm thuộc tính (*Đặc điểm*, *Kích thước*...): mỗi nhóm là một thẻ ô nhập ở trang mã. Người duyệt sản phẩm thêm, đổi tên, xóa, sắp thứ tự ở
   ***Thuộc tính sản phẩm***, cách xem ***Nhóm***; xóa nhóm không mất giá trị đã nhập, thuộc tính chuyển về *Khác*.
 - Quét mã: ở danh sách sản phẩm bấm ***Quét mã***, dùng camera hoặc máy quét cầm tay, nhận cả mã hàng lẫn mã vạch nhà sản xuất (ô *Mã vạch*
-  trên trang mã, mỗi mã vạch một mã hàng). In tem QR hoặc mã vạch: mở mã, bấm ***In tem***. Chưa quét được khi nhập kho, xuất kho.
+  trên trang mã, mỗi mã vạch một mã hàng). In tem QR hoặc mã vạch: mở mã, bấm ***In tem***. Quét để xem tồn: ***Kho › Quét mã***
+  (bấm ***Bấm để quét*** để bật máy ảnh), hiện tổng tồn, từng kho còn bao nhiêu, nhận cả số seri. Chưa quét được khi nhập kho, xuất kho, kiểm kê.
 - Thuộc tính sản phẩm (cổ chai, dung tích, màu...): nhập ở khối *Thuộc tính* của trang mã, các ô hiện theo *Phân loại hàng* đã chọn;
   chưa có phân loại thì bấm thẻ loại hàng ngay trong khối, hàng không có bộ ô riêng thì điền thẳng các ô hay dùng bày sẵn. Khai
   thuộc tính, lựa chọn, gộp lựa chọn trùng và chọn phân loại dùng nó ở ***Sản xuất › Danh mục › Thuộc tính sản phẩm***.

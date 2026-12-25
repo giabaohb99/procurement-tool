@@ -19,6 +19,7 @@ from typing import Any, Iterable, NamedTuple
 from fastapi import HTTPException
 from fastapi.responses import Response
 from openpyxl import Workbook
+from openpyxl.cell import WriteOnlyCell
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
@@ -26,6 +27,7 @@ MAX_ROWS = 5000
 """Trần số dòng cho một lần xuất — vượt thì bắt lọc bớt hoặc tự tick chọn."""
 
 VN_OFFSET = timedelta(hours=7)
+XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 #  DÒNG TIÊU ĐỀ: chữ ĐEN trên nền xanh nhạt (khách báo 25/08/2026).
 #  Bản cũ là chữ TRẮNG trên nền xanh đậm `1F3864`. Đẹp khi mọi thứ nguyên vẹn,
@@ -60,8 +62,6 @@ def guard_formula_row(ws, values) -> list:
     """Một dòng cho `ws.append(...)` mà ô CHUỖI mở đầu bằng = + - @ (hay tab / xuống dòng) không bị Excel chạy như công
     thức (bao-CR-723 / BM-033). Giá trị giữ NGUYÊN — chỉ ép kiểu ô về chuỗi, nên tệp xuất nạp lại vẫn ra đúng chữ.
     Dùng được cho cả sổ thường lẫn sổ `write_only` (openpyxl nhận ô dựng sẵn trong `append`)."""
-    from openpyxl.cell import WriteOnlyCell
-
     out = []
     for v in values:
         if isinstance(v, str) and v[:1] in _FORMULA_TRIGGER_CHARS:
@@ -123,9 +123,11 @@ def pick_columns(spec: Iterable[Col], wanted: str | None, always: Iterable[str] 
     return out or spec
 
 
-def check_row_limit(n: int) -> None:
-    if n > MAX_ROWS:
-        raise HTTPException(400, f"Kết quả {n:,} dòng, vượt mức {MAX_ROWS:,} dòng cho một lần xuất — "
+def check_row_limit(n: int, limit: int | None = None) -> None:
+    """`limit`: màn danh mục lớn (mã hàng) tự khai trần riêng, các màn khác giữ `MAX_ROWS`."""
+    limit = MAX_ROWS if limit is None else limit
+    if n > limit:
+        raise HTTPException(400, f"Kết quả {n:,} dòng, vượt mức {limit:,} dòng cho một lần xuất — "
                                  f"hãy lọc bớt hoặc tự tick chọn các phiếu cần xuất")
 
 
@@ -186,13 +188,128 @@ def _number_format(col: Col, val: Any, tidy_numbers: bool) -> str | None:
     return fmt
 
 
-def xlsx_response(filename: str, columns: list[Col], rows: list[dict], sheet_title: str = "", *,
+def build_xlsx_name(filename: str) -> str:
+    """Tên tệp tải về: gắn `-DDMMYYYY.xlsx` theo ngày xuất (giờ VN), cùng lối đặt tên với phiếu in (CR-057)."""
+    return f"{filename}-{(datetime.utcnow() + VN_OFFSET).strftime('%d%m%Y')}.xlsx"
+
+
+def _style_cell(cell, *, number_format: str | None = None, right: bool = False, bold: bool = False):
+    if number_format:
+        cell.number_format = number_format
+    if right:
+        cell.alignment = Alignment(horizontal="right")
+    if bold:
+        cell.font = Font(bold=True)
+    return cell
+
+
+def write_xlsx(target, columns: list[Col], rows: Iterable[dict], sheet_title: str = "", *,
+               header_lines: list[str] | None = None, total_keys: Iterable[str] = (),
+               tidy_numbers: bool = False) -> int:
+    """Ghi sổ Excel xuống `target` (đường dẫn hoặc tệp đang mở) kiểu GHI DẦN, trả số dòng dữ liệu (duoc-CR-908).
+
+    `rows` có thể là bộ sinh: mỗi dòng ghi xong là bỏ, RAM không tăng theo số dòng. Chế độ `write_only` của openpyxl bắt
+    khai độ rộng cột và dòng cố định TRƯỚC dòng đầu tiên; vùng lọc tự động thì đặt cuối, lúc đã biết dòng cuối.
+    Ba tham số tùy chọn: xem `xlsx_response`.
+    """
+    wb = Workbook(write_only=True)
+    ws = wb.create_sheet((sheet_title or "Du lieu")[:31])
+    head_row = len(header_lines) + 2 if header_lines else 1
+    for i, col in enumerate(columns, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = col.width
+    ws.freeze_panes = f"A{head_row + 1}"
+    totals = dict.fromkeys(total_keys, 0)
+    count = 0
+    #  Kiểu ô dựng một lần cho mỗi (định dạng, canh phải) rồi dùng lại; dựng riêng từng ô thì chậm hẳn.
+    styles: dict[tuple[str | None, bool], Any] = {}
+
+    try:
+        for i, text in enumerate(header_lines or []):
+            c = WriteOnlyCell(ws, value=text)
+            c.data_type = "s"
+            if i == 0:
+                c.font = Font(bold=True, size=13)
+            ws.append([c])
+        if header_lines:
+            ws.append([])
+
+        head_font = Font(bold=True, color=HEAD_TEXT)
+        head_fill = PatternFill("solid", fgColor=HEAD_BG)
+        head_cells = []
+        for col in columns:
+            c = WriteOnlyCell(ws, value=col.label)
+            c.font, c.fill = head_font, head_fill
+            c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            head_cells.append(c)
+        ws.append(head_cells)
+
+        for row in rows:
+            cells = []
+            for col in columns:
+                val = cell_value(col, row)
+                if col.key in totals and isinstance(val, (int, float)) and not isinstance(val, bool):
+                    totals[col.key] += val
+                key = (_number_format(col, val, tidy_numbers), col.kind in _RIGHT)
+                #  M5 (review khung báo cáo P03, 28/09/2026): openpyxl tự suy CHUỖI mở đầu bằng =/+/-/@ hay tab/CR thành
+                #  công thức; ép lại 's' để Excel/LibreOffice hiện NGUYÊN VĂN. Áp cho MỌI cột chữ vì tên NCC, phòng ban,
+                #  ghi chú đều do người dùng gõ tay.
+                risky = isinstance(val, str) and val[:1] in _FORMULA_TRIGGER_CHARS
+                if risky or key != (None, False):
+                    c = WriteOnlyCell(ws, value=val)
+                    if risky:
+                        c.data_type = "s"
+                    if key not in styles:
+                        styles[key] = _style_cell(WriteOnlyCell(ws), number_format=key[0], right=key[1])._style
+                    c._style = styles[key]
+                    cells.append(c)
+                else:
+                    cells.append(val)
+            ws.append(cells)
+            count += 1
+
+        if totals and count:
+            ws.append(_build_total_cells(ws, columns, totals, tidy_numbers))
+        ws.auto_filter.ref = f"A{head_row}:{get_column_letter(max(len(columns), 1))}{head_row + count}"
+        wb.save(target)
+    except BaseException:
+        #  openpyxl giữ trang đang ghi ở một tệp tạm riêng, chỉ tự xóa lúc tiến trình thoát: hỏng giữa chừng thì dọn ngay.
+        _discard_sheet(ws)
+        raise
+    return count
+
+
+def _build_total_cells(ws, columns: list[Col], totals: dict, tidy_numbers: bool) -> list:
+    """Dòng *Tổng* cuối bảng: ô chữ đầu tiên ghi *Tổng*, các cột trong `totals` ghi số đã cộng dồn."""
+    cells: list = []
+    label_done = False
+    for col in columns:
+        if col.key in totals:
+            total = totals[col.key]
+            cells.append(_style_cell(WriteOnlyCell(ws, value=total), right=True, bold=True,
+                                     number_format=_number_format(col, total, tidy_numbers) or "#,##0"))
+        elif not label_done:
+            cells.append(_style_cell(WriteOnlyCell(ws, value="Tổng"), bold=True))
+            label_done = True
+        else:
+            cells.append(None)
+    return cells
+
+
+def _discard_sheet(ws) -> None:
+    try:
+        ws.close()
+        ws._writer.cleanup()
+    except Exception:  # noqa: BLE001 — đang xử lý một lỗi khác, không để việc dọn che mất lỗi gốc
+        pass
+
+
+def xlsx_response(filename: str, columns: list[Col], rows: Iterable[dict], sheet_title: str = "", *,
                   header_lines: list[str] | None = None, total_keys: Iterable[str] = (),
                   tidy_numbers: bool = False) -> Response:
     """Dựng file .xlsx và trả về cho trình duyệt tải xuống.
 
-    `filename` chưa gồm đuôi và ngày — hàm tự gắn `-DDMMYYYY.xlsx` theo ngày xuất (giờ VN),
-    cùng lối đặt tên với phiếu in (CR-057).
+    `filename` chưa gồm đuôi và ngày (`build_xlsx_name` tự gắn). Danh sách tới hàng chục nghìn dòng thì dùng
+    `core/export_stream.py`: hàm này vẫn giữ cả tệp đã nén trong RAM.
 
     Ba tham số tùy chọn (bao-CR-810, soát Báo cáo kho 21/12/2026); không truyền thì tệp y như cũ:
     - `header_lines`: khối chữ đầu tệp (dòng đầu in đậm là tên báo cáo; sau đó kỳ, bộ lọc, người xuất, giờ xuất), cách
@@ -201,73 +318,10 @@ def xlsx_response(filename: str, columns: list[Col], rows: list[dict], sheet_tit
       tự động để sắp xếp trong Excel không kéo nó vào giữa.
     - `tidy_numbers`: số lượng, đơn giá tròn không hiện dấu chấm thừa.
     """
-    wb = Workbook()
-    ws = wb.active
-    ws.title = (sheet_title or "Du lieu")[:31]
-
-    head_row = 1
-    if header_lines:
-        for r, text in enumerate(header_lines, start=1):
-            c = ws.cell(row=r, column=1, value=text)
-            c.data_type = "s"
-            if r == 1:
-                c.font = Font(bold=True, size=13)
-        head_row = len(header_lines) + 2
-
-    head_font = Font(bold=True, color=HEAD_TEXT)
-    head_fill = PatternFill("solid", fgColor=HEAD_BG)
-    for i, col in enumerate(columns, start=1):
-        c = ws.cell(row=head_row, column=i, value=col.label)
-        c.font = head_font
-        c.fill = head_fill
-        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-        ws.column_dimensions[get_column_letter(i)].width = col.width
-
-    for r, row in enumerate(rows, start=head_row + 1):
-        for i, col in enumerate(columns, start=1):
-            val = cell_value(col, row)
-            c = ws.cell(row=r, column=i, value=val)
-            if isinstance(val, str) and val[:1] in _FORMULA_TRIGGER_CHARS:
-                #  M5 (review khung báo cáo P03, 28/09/2026) — openpyxl tự suy `data_type='f'`
-                #  (công thức) cho CHUỖI bắt đầu bằng =/+/-/@ hay tab/CR; ép lại 's' để Excel/
-                #  LibreOffice hiện NGUYÊN VĂN thay vì chạy như công thức. Áp cho MỌI cột chữ
-                #  (không riêng báo cáo) vì tên NCC/phòng ban/nhóm hàng/ghi chú đều do người
-                #  dùng gõ tay — bề mặt CSV/Excel injection kinh điển.
-                c.data_type = "s"
-            fmt = _number_format(col, val, tidy_numbers)
-            if fmt:
-                c.number_format = fmt
-            if col.kind in _RIGHT:
-                c.alignment = Alignment(horizontal="right")
-
-    last_row = head_row + len(rows)
-    totals = set(total_keys)
-    if totals and rows:
-        total_row = last_row + 1
-        label_done = False
-        for i, col in enumerate(columns, start=1):
-            if col.key in totals:
-                values = [cell_value(col, row) for row in rows]
-                total = sum(v for v in values if isinstance(v, (int, float)) and not isinstance(v, bool))
-                c = ws.cell(row=total_row, column=i, value=total)
-                c.number_format = _number_format(col, total, tidy_numbers) or "#,##0"
-                c.alignment = Alignment(horizontal="right")
-            elif not label_done:
-                c = ws.cell(row=total_row, column=i, value="Tổng")
-                label_done = True
-            else:
-                continue
-            c.font = Font(bold=True)
-
-    ws.freeze_panes = f"A{head_row + 1}"
-    ws.auto_filter.ref = f"A{head_row}:{get_column_letter(max(len(columns), 1))}{max(last_row, head_row)}"
-
     buf = BytesIO()
-    wb.save(buf)
-    stamp = (datetime.utcnow() + VN_OFFSET).strftime("%d%m%Y")
-    name = f"{filename}-{stamp}.xlsx"
+    write_xlsx(buf, columns, rows, sheet_title, header_lines=header_lines, total_keys=total_keys,
+               tidy_numbers=tidy_numbers)
     return Response(
-        content=buf.getvalue(),
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+        content=buf.getvalue(), media_type=XLSX_MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{build_xlsx_name(filename)}"'},
     )

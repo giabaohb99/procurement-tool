@@ -1715,12 +1715,68 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-908-xuat-excel-ghi-dan | Xuất Excel: đọc tới đâu ghi tới đó, máy chủ nhẹ hơn
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Trước đây mỗi lần xuất Excel, máy chủ giữ cả danh sách và cả tệp trong bộ nhớ, nên càng nhiều dòng càng nặng. Nay bộ ghi Excel dùng chung ghi từng dòng rồi bỏ ngay. Riêng danh sách sản phẩm còn đọc từng khối 2.000 mã và ghi thẳng xuống đĩa.
+
+Đo ở máy local với 13.483 mã: bộ nhớ dùng thêm giảm từ 136 MB còn 18 MB, thời gian từ 2,9 giây còn 2,6 giây. Tệp mới giống hệt tệp cũ từng ô. Cả hệ chỉ cho hai lượt xuất danh sách sản phẩm chạy cùng lúc, người thứ ba nhận câu báo chờ ít giây rồi bấm lại.
+
+Các màn khác tự nhẹ hơn ở phần ghi tệp, nhưng vẫn nạp hết danh sách trước khi ghi. Chưa làm phần xuất chạy nền cho danh sách trên 30.000 dòng.
+
+Mã nguồn: `core/export_xlsx.py`, `core/export_stream.py`, `export_log/xlsx_log.py`, `product/export_service.py`, `test_xuat_excel_ghi_dan_cr908.py`
+
+## van-hanh-sua-gia-po01567 | Sửa đơn giá và VAT một dòng của đơn mua hàng PO01567 trên prod
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Thu mua báo dòng MgCl2.6H2O (NLT0270) của đơn PO01567 phải là đơn giá 5.700 và VAT 0%, trong khi đơn đang ghi 5.277,77 và 8%. Đơn đã nhận đủ hàng nên không sửa ở màn được theo cách thường.
+
+Đã sửa đúng dòng đó bằng chức năng sửa giá sau duyệt của hệ thống, chạy trong container trên prod. Thành tiền và công nợ của dòng từ 25.649.962,20 đồng thành 25.650.000 đồng, chưa trả và chưa nằm trên yêu cầu thanh toán nào. Dòng còn lại giữ nguyên, nhật ký của đơn có ghi giá cũ và giá mới.
+
+Deploy: prod 25/12/2026, chỉ sửa dữ liệu; sao lưu trước khi sửa `prod_truoc_sua_PO01567_20261225_1134.sql.gz`
+
+## duoc-CR-907-xuat-excel-het-danh-muc-san-pham | Sản phẩm: xuất Excel được cả danh mục
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Trước đây bấm Xuất Excel ở danh sách sản phẩm thì không ra tệp, vì hai lý do. Một là hệ thống chỉ cho xuất tối đa 5.000 dòng trong khi danh mục đã hơn 13.000 mã. Hai là có lỗi làm việc xuất dừng giữa chừng khi trong danh sách có mã đã gắn thương hiệu.
+
+Nay lỗi đã sửa và danh sách sản phẩm được xuất tối đa 30.000 dòng một lần. Đo ở máy local, xuất cả 13.483 mã mất dưới 4 giây. Các màn khác vẫn giữ mức 5.000 dòng.
+
+Mã nguồn: `product/export_service.py`, `core/export_xlsx.py`, `test_san_pham_xuat_excel_cr907.py`
+
+## duoc-CR-906-man-quet-ma-kiem-kho | Kho: màn Quét mã xem nhanh tồn kho
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Người đi kho mở màn Quét mã trên điện thoại, bấm một nút lớn rồi đưa máy ảnh vào mã QR hoặc mã vạch là thấy ngay mã đó là hàng gì, còn tổng bao nhiêu, đang nằm ở kho nào, bao nhiêu hàng lỗi và bao nhiêu đang về. Từ đó bấm một lần để mở trang tồn kho đầy đủ hoặc trang sản phẩm.
+
+Trên máy tính thì dùng máy quét cầm tay hoặc gõ mã. Màn nhận cả mã hàng, mã vạch nhà sản xuất và số seri, và giữ mười mã vừa quét để xem lại.
+
+Đã thử bằng tem QR và mã vạch do hệ thống in ra, đưa qua máy ảnh giả lập ở cỡ màn điện thoại. Chưa thử trên điện thoại thật và chưa thử với số seri thật. Màn chỉ để xem, chưa ghi số đếm vào phiếu kiểm kê.
+
+Mã nguồn: `stock-scan-page.tsx`, `scan-result-card.tsx`, `use-stock-scan.ts`, `scan-code-input.tsx`, `product/controller.py`
+
 ## duoc-CR-905-tro-ly-doc-excel-va-file-mau | Trợ lý AI: đọc file Excel và có file mẫu để tạo sản phẩm
 
--- status: xong
--- date: 2026-12-25
--- pic: NSU231
--- tag: Được
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
 
 Người dùng gửi thẳng file Excel cho Trợ lý, không phải xuất ra PDF nữa. Máy đọc đúng chữ và số trong từng ô rồi hiện bảng các mã để tick chọn và tạo.
 

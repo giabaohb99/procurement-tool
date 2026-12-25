@@ -14,7 +14,8 @@ mỗi kho + công ty một phiếu; **không tự xác nhận**, người phụ 
   dòng vào danh sách không nạp kèm lý do.
 - Giá: giá mua gần nhất chưa VAT trên đơn mua hàng (đã quy đổi tỷ giá), chỉ dòng đơn ghi đúng đơn vị tồn, không thì dòng đổi được
   theo hệ số chung (chia hệ số); không có thì *chưa có giá* (hàm xác nhận phiếu cảnh báo).
-- Số âm hoặc bằng 0 không nạp; ra danh sách riêng *cần kiểm kê lại* kèm số trên tệp (`OpeningPlan.recount`).
+- Số âm không nạp; ra danh sách riêng *số âm cần kiểm kê lại* kèm số trên tệp (`OpeningPlan.recount`). Số 0 bỏ qua, chỉ đếm
+  (`OpeningPlan.zero_rows`) để các số cộng đúng tổng dòng của tệp.
 - Dòng không nạp được thì ghi vào danh sách lỗi kèm lý do, không dừng cả tệp.
 """
 import re
@@ -67,14 +68,17 @@ class OpeningPlan:
     new_brands: dict[str, str] = field(default_factory=dict)                 # mã -> tên thương hiệu sẽ khai
     price_sources: dict[str, int] = field(default_factory=dict)              # nguồn giá -> số dòng
     unit_errors: int = 0                                                      # trong `errors`: số dòng vướng đơn vị
-    recount: list[OpeningRow] = field(default_factory=list)                  # số âm hoặc 0: cần kiểm kê lại, không nạp
+    recount: list[OpeningRow] = field(default_factory=list)                  # số âm: cần kiểm kê lại, không nạp
+    zero_rows: int = 0                                                        # số 0: bỏ qua, không nạp, không liệt kê
 
     def summary(self) -> dict:
         return {
             "Phiếu nháp sẽ tạo (kho + công ty)": len(self.docs),
             "Dòng nạp được": sum(len(v) for v in self.docs.values()),
             "Dòng không nạp vì đơn vị": self.unit_errors,
-            "Dòng cần kiểm kê lại (số âm hoặc 0)": len(self.recount),
+            "Dòng không nạp vì lý do khác (kho, mã, công ty, lô, seri)": len(self.errors) - self.unit_errors,
+            "Dòng số âm cần kiểm kê lại": len(self.recount),
+            "Dòng bỏ qua vì số 0": self.zero_rows,
             "Dòng không nạp được": len(self.errors),
             "Thương hiệu sẽ khai thêm": dict(self.new_brands),
             "Nguồn giá": dict(self.price_sources),
@@ -221,15 +225,19 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
         brand_by_id[b.id] = b
         brands.setdefault(fold(b.code), b)
         brands.setdefault(fold(b.name), b)
-    products = {p.code: p for p in db.query(Product).filter(Product.code.in_({r.product_code for r in rows})).all()}
+    products = {p.code: p for p in db.query(Product).filter(
+        Product.code.in_({r.product_code for r in rows if r.qty > 0})).all()}
     units = _UnitBook(db)
     prices = last_purchase_prices(db, products, units) if suggest_price else {}
     brand_companies = {brand_code_of(k): v for k, v in (brand_companies or {}).items()}
     default_id = next((b.id for b in brand_by_id.values() if b.code.upper() == DEFAULT_BRAND_CODE), None)
 
     for row in rows:
-        if row.qty <= 0:
-            plan.recount.append(row)          # Việc C c1: không nạp, ra danh sách cần kiểm kê lại kèm số trên tệp
+        if row.qty == 0:
+            plan.zero_rows += 1               # Việc C (A1 chốt 25/12): số 0 đếm riêng, không vào danh sách kiểm kê lại
+            continue
+        if row.qty < 0:
+            plan.recount.append(row)          # Việc C c1: không nạp, ra danh sách số âm cần kiểm kê lại kèm số trên tệp
             continue
         warehouse, defect = index.find(row.warehouse)
         if warehouse is None:

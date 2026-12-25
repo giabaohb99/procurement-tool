@@ -201,6 +201,33 @@ def test_nt05b_dong_csv_ngung_cung_luat_con_hang_con_phieu_nhap(db, world, clien
     assert rows == {"CSVHANG": True, "CSVNHAP": True, "CSVHET": False}
 
 
+def test_nt05c_ngung_kho_vat_ly_qua_csv_hay_patch_cu_thi_ngan_ngung_theo(db, world, client_as):  # noqa: F811
+    """A1 chốt 25/12: ngưng kho vật lý ở đường cũ (dòng CSV *ngừng*, PATCH /api/warehouses) thì các ngăn ngưng theo, như màn
+    Danh mục kho (/api/stock/sites). Kho vật lý khác trong tệp không đụng tới."""
+    from app.core.stock_codes import WarehouseLevel
+    from app.modules.catalog.model import Warehouse
+
+    actor = world.actor(ACTOR)
+    actor.grant("warehouse", "all", actions=("read", "create", "write", "delete", "import"))
+    client = client_as(actor)
+    site_csv = _warehouse(db, "VLCSV", level=int(WarehouseLevel.SITE), warehouse_type=1)
+    site_api = _warehouse(db, "VLAPI", level=int(WarehouseLevel.SITE), warehouse_type=1)
+    keep = _warehouse(db, "VLGIU", level=int(WarehouseLevel.SITE), warehouse_type=1)
+    for site in (site_csv, site_api, keep):
+        for n in (1, 2):
+            _warehouse(db, f"{site.code}{n}", level=int(WarehouseLevel.SUB), parent_id=site.id, uses_stock_ledger=True)
+    db.commit()
+    res = client.post("/api/warehouses/import/csv",
+                      files={"file": ("kho.csv", "Mã,Tên kho,Hành động\nVLCSV,,ngừng\n".encode("utf-8"), "text/csv")})
+    assert res.status_code == 200, res.text
+    res = client.patch(f"/api/warehouses/{site_api.id}", json={"is_active": False})
+    assert res.status_code == 200, res.text
+    db.expire_all()
+    active = {w.code: w.is_active for w in db.query(Warehouse).filter(Warehouse.code.like("VL%"))}
+    assert active == {"VLCSV": False, "VLCSV1": False, "VLCSV2": False, "VLAPI": False, "VLAPI1": False, "VLAPI2": False,
+                      "VLGIU": True, "VLGIU1": True, "VLGIU2": True}
+
+
 def test_nt06_kho_trung_chuyen_va_kho_tong_khong_chon_duoc_khi_mua_hang(db):
     from app.modules.catalog.warehouse_rules import is_purchasing_warehouse
 

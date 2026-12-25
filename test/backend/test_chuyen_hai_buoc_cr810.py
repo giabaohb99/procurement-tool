@@ -665,3 +665,21 @@ def test_cau_dem_chi_khoa_khi_giao_dich_da_doc_truoc_khoa_phieu_gui(env):
     assert _count_lock(db, 1, True) is True
     assert _count_lock(db, 1, False) is False
     db.rollback()
+
+
+def test_ngung_kho_con_phieu_chuyen_dang_toi_thi_chan(env):
+    """Rà Agent 4 (25/12): hàng đang trên đường tới kho nằm ở Đang vận chuyển, phiếu gửi không còn nháp; ngưng dùng kho đến (nút
+    sửa hoặc dòng CSV *ngừng*) phải báo phiếu chuyển còn đang đi. Nhận xong thì lý do này hết."""
+    from app.modules.catalog.model import Warehouse
+    from app.modules.catalog.warehouse_rules import deactivate_error
+
+    _stock(env, 10, 1000)
+    send = _posted_send(env, 10)
+    tm = env.db.get(Warehouse, env.tm["id"])
+    why = deactivate_error(env.db, tm)
+    assert why and "phiếu chuyển" in why and (send.doc_no or send.code) in why, why
+    assert "phiếu chuyển" in (deactivate_error(env.db, env.tms["TM1"]) or "")
+    assert deactivate_error(env.db, env.nms["NM2"]) is None                 # kho không có chuyến tới
+    assert _receive(env, send, [(10, 0, None)]).posted
+    after = deactivate_error(env.db, env.db.get(Warehouse, env.tm["id"])) or ""
+    assert "phiếu chuyển" not in after and "còn hàng" in after

@@ -100,13 +100,31 @@ def deactivate_error(db: Session, obj: Warehouse) -> str | None:
         return "Kho còn hàng trên sổ kho sản xuất nên chưa ngưng dùng được"
     if has_draft_docs(db, obj.id):
         return "Kho còn phiếu kho nháp; xác nhận hoặc xóa phiếu nháp trước khi ngưng dùng"
+    if (code := _incoming_transfer(db, obj)):
+        return f"Còn phiếu chuyển {code} đang trên đường tới kho này; nhận xong hoặc hủy phiếu trước khi ngưng dùng"
     return None
 
 
+def _incoming_transfer(db: Session, obj: Warehouse) -> str | None:
+    """Số phiếu gửi còn hàng trên đường tới kho này (hoặc ngăn của kho vật lý này). Hàng đó nằm ở kho Đang vận chuyển nên
+    `has_stock_on_hand` không thấy, phiếu cũng không còn nháp (rà Agent 4, 25/12)."""
+    from app.modules.stock.transit_service import in_transit_send_ids
+
+    _, StockDoc, _ = _stock_models()
+    ids = [obj.id] + [i for (i,) in db.query(Warehouse.id).filter(Warehouse.parent_id == obj.id)]
+    row = (db.query(StockDoc.doc_no, StockDoc.code)
+           .filter(StockDoc.id.in_(in_transit_send_ids(db)), StockDoc.dest_warehouse_id.in_(ids)).first())
+    return (row[0] or row[1]) if row else None
+
+
 def validate_warehouse_deactivate(db: Session, existing: Warehouse) -> str | None:
-    """Dòng CSV *Hành động = Ngừng* trên kho đang dùng: cùng luật nút sửa, báo lỗi dòng thay vì tắt thẳng."""
+    """Dòng CSV *Hành động = Ngừng* trên kho đang dùng: cùng luật nút sửa, báo lỗi dòng thay vì tắt thẳng; qua luật thì ngăn của
+    kho vật lý ngừng theo."""
     why = deactivate_error(db, existing)
-    return f"{existing.code}: {why}" if why else None
+    if why:
+        return f"{existing.code}: {why}"
+    deactivate_subs(db, existing)        # dòng này sẽ tắt kho (crud gán ngay sau), ngăn tắt theo trong cùng lần ghi
+    return None
 
 
 OWNER_FIELDS = ("company_id", "supplier_id", "warehouse_type")
@@ -170,6 +188,17 @@ def before_create_warehouse(db: Session, data) -> None:
 
 def before_update_warehouse(db: Session, obj: Warehouse, values: dict) -> None:
     validate_warehouse(db, obj, values)
+    if "is_active" in values and values["is_active"] is False and obj.is_active:
+        deactivate_subs(db, obj)        # A1 chốt 25/12: đường cũ PATCH ngừng kho vật lý thì ngăn ngừng theo
+
+
+def deactivate_subs(db: Session, site: Warehouse) -> None:
+    """Kho vật lý ngưng dùng thì mọi ngăn bên dưới ngưng theo, đúng như `warehouse_admin.update_site` (màn Danh mục kho). Gọi
+    SAU khi `deactivate_error` đã cho qua; cùng giao dịch với việc tắt kho. Kho không phải kho vật lý: không làm gì."""
+    if int(site.level if site.level is not None else WarehouseLevel.SUB) != int(WarehouseLevel.SITE):
+        return
+    for sub in db.query(Warehouse).filter(Warehouse.parent_id == site.id, Warehouse.is_active.is_(True)):
+        sub.is_active = False
 
 
 def is_purchasing_warehouse(warehouse: Warehouse, parent_level: int | None = None) -> bool:

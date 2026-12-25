@@ -31,6 +31,7 @@ Không có migration, không khóa quyền mới, không đổi cách tính tồ
   đọc thừa cả sổ và dễ vướng trần số dòng.
 - KB05: có `lot_no` thì dòng *Không lô* không hiện, dù đang bật *Gồm hàng không lô*.
 - Không có lô nào khớp: danh sách rỗng, không lỗi. Quyền, phạm vi, che tiền giữ nguyên.
+- **Siết 25/12 (A1):** KB02 nhận thêm tham số ẩn `lot_id` (số nguyên), khớp **đúng một lô**. Không nằm trong danh sách ô lọc máy chủ trả (`Filter.hidden`), chỉ nhận qua đường dẫn; sai kiểu trả 400; có cả `lot_id` và `lot_no` thì thỏa cả hai. Bản xuất ghi *Lô: <số lô>* ở dòng bộ lọc.
 - Vị trí ô: KB02 sau *Phân loại hàng*; KB05 sau *Mã hàng*. Giao diện tự dựng ô theo danh sách máy chủ trả nên **không cần sửa gì** ở `stock-report-filter-bar.tsx`.
 - Tệp Excel ghi *Số lô: ...* ở khối bộ lọc đầu tệp như các ô khác.
 
@@ -81,6 +82,7 @@ Sửa các bài vitest đang tìm theo chữ cũ (`delivery-qc-dialog.test.tsx`,
 
 - Mở `/inventory/ledger` với `product_id` của lô, `lot_no` là số lô, `date_from` là `first_doc_date`. Tên tham số lấy từ bộ ô lọc KB02 máy chủ trả, theo cách `buildSubLedgerUrl`; ô `lot_no` tìm theo khóa
   vì KB02 có hai ô kiểu `text`.
+- Gửi kèm `lot_id` của lô (siết 25/12): hai lô có số gần giống (L-05, L-0512) thì ô `lot_no` khớp một phần ra cả hai, `lot_id` giữ đúng lô đang xem. Vẫn gửi `lot_no` để ô lọc hiện số lô cho người đọc.
 - `first_doc_date` là null, hoặc máy chủ cũ chưa có trường này: **ẩn nút**.
 - Cần nút này vì *Từ ngày* của KB02 mặc định là đầu tháng: người gõ số lô bằng tay dễ thấy trống và tưởng lô không có phiếu nào.
 - Bài kiểm: có ngày thì đường dẫn đủ ba tham số, số lô có dấu `/` hay khoảng trắng vẫn đúng; null thì không có nút.

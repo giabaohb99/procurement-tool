@@ -258,7 +258,7 @@ TREE = {
 <p>Ví dụ: muốn biết bản nào còn dòng chưa gắn mã, chọn <strong>Lọc thêm ▸ Dòng chưa có mã ▸ Còn dòng chưa có mã</strong> rồi xếp theo cột <strong>Dòng chưa có mã</strong>.</p>
 
 <h2>Xuất Excel</h2>
-<p>Nút <strong>Xuất Excel</strong> ở thanh công cụ tải tệp đúng <strong>bộ lọc và thứ tự đang xem</strong>, tối đa 5.000 dòng (nhiều hơn thì hệ thống báo, hãy lọc hẹp lại). Nút chỉ hiện với người có quyền xem và xuất định mức; bấm đúp chỉ tải một lần; mỗi lần xuất ghi vào nhật ký xuất.</p>
+<p>Nút <strong>Xuất Excel</strong> ở thanh công cụ tải tệp đúng <strong>bộ lọc và thứ tự đang xem</strong>, tối đa 30.000 dòng (nhiều hơn thì hệ thống báo, hãy lọc hẹp lại). Nút chỉ hiện với người có quyền xem và xuất định mức; bấm đúp chỉ tải một lần; mỗi lần xuất ghi vào nhật ký xuất.</p>
 
 <h2>Chọn hai bản để so</h2>
 <p>Ở màn rộng, tick hai bản rồi bấm <strong>So hai bản</strong> trên thanh nổi: xem {ref(SO_BAN, "bài so hai bản")}.</p>
@@ -518,7 +518,7 @@ TREE["children"].extend([
 </ul>
 
 <h2>2. Xuất Excel</h2>
-<p>Nút <strong>Xuất Excel</strong> (cần quyền xuất sản phẩm) tải tệp đúng <strong>bộ lọc và thứ tự đang xem</strong>, tối đa 5.000 dòng, đủ loại mã; cột <strong>Pháp lý</strong> trong tệp chỉ có khi bạn xem được tên pháp lý. Cùng kiểu nút này có ở màn <strong>Định mức</strong> ({ref(DS_DM, "bài màn Định mức")}) và màn <strong>Mã nhà cung cấp</strong> ({ref(CR820_MA_NCC, "bài màn Mã nhà cung cấp")}): đó là ba nút Xuất Excel của phần Sản phẩm (danh sách mã, danh sách bản định mức, danh sách cặp mã nhà cung cấp); màn <strong>Tên pháp lý</strong> có nút Xuất Excel riêng. Quá 5.000 dòng thì hệ thống báo nguyên câu, hãy lọc hẹp lại. Điện thoại: nút gọn thành biểu tượng.</p>
+<p>Nút <strong>Xuất Excel</strong> (cần quyền xuất sản phẩm) tải tệp đúng <strong>bộ lọc và thứ tự đang xem</strong>, tối đa 30.000 dòng, đủ loại mã; cột <strong>Pháp lý</strong> trong tệp chỉ có khi bạn xem được tên pháp lý. Cùng kiểu nút này có ở màn <strong>Định mức</strong> ({ref(DS_DM, "bài màn Định mức")}) và màn <strong>Mã nhà cung cấp</strong> ({ref(CR820_MA_NCC, "bài màn Mã nhà cung cấp")}): đó là ba nút Xuất Excel của phần Sản phẩm (danh sách mã, danh sách bản định mức, danh sách cặp mã nhà cung cấp); màn <strong>Tên pháp lý</strong> có nút Xuất Excel riêng. Quá 5.000 dòng thì hệ thống báo nguyên câu, hãy lọc hẹp lại. Điện thoại: nút gọn thành biểu tượng.</p>
 
 <h2>3. Thêm sản phẩm</h2>
 <p>Bấm <strong>Thêm sản phẩm</strong> (trên điện thoại là nút <strong>Thêm</strong>, cần quyền tạo sản phẩm). Hệ thống mở <strong>trang riêng</strong> tên <strong>Thêm sản phẩm</strong> (không còn là hộp nổi), nên có chỗ cho ảnh và các ô chia theo nhóm. Trên cùng là khối <strong>Ảnh sản phẩm</strong>, bên dưới là các ô theo thứ tự: <strong>Loại mã</strong> (bắt buộc), <strong>Phân loại hàng</strong>, <strong>Mã hàng</strong> (định danh duy nhất, không sửa được sau khi tạo), <strong>Tên hàng</strong>, <strong>Thương hiệu</strong>, <strong>Đơn vị tính</strong>, <strong>Mã vạch</strong>, <strong>Thông số kỹ thuật</strong>. Dưới cùng là thẻ riêng <strong>Thuộc tính</strong>, mỗi nhóm ô (ví dụ <strong>Đặc điểm</strong>, <strong>Kích thước</strong>) là một khung nhỏ, đầu khung ghi số ô đã điền. Các ô ít dùng nằm trong nhóm <strong>Thông tin thêm</strong>, bấm vào tiêu đề để mở: <strong>Tên thương mại</strong>, <strong>Tên trên hóa đơn</strong>, <strong>Tên pháp lý</strong>, <strong>Số ngày hạn dùng</strong> (để trống nếu hàng không có hạn; khi ghi lần nhận, máy tự tính hạn dùng của lô = ngày sản xuất + số ngày này), <strong>Dùng cho thành phẩm (mã)</strong> và <strong>(tên)</strong>. Mã mới tự ở trạng thái <strong>Đang dùng</strong>.</p>
@@ -822,7 +822,8 @@ TREE["children"].extend([
 <tr><td>Không thấy tab <strong>Pháp lý</strong>, <strong>Dùng trong sản phẩm</strong>, nút <strong>In</strong></td><td>Thiếu quyền xem tên pháp lý, xem định mức, in định mức.</td><td>Xem {ref(CR820_QUYEN, "bài quyền")}.</td></tr>
 <tr><td>Cột <strong>Pháp lý</strong> ở danh sách mã để trống</td><td>Bạn chưa có quyền xem tên pháp lý (hoặc mã chưa gắn tên).</td><td>Không phải lỗi; nhờ quản trị cấp quyền nếu cần.</td></tr>
 <tr><td>Hai nhãn pháp lý của một mã khác nhau</td><td>Một nhãn máy tính từ giấy tờ, một nhãn người đặt tay.</td><td>Xem {ref(PL_TAB, "bài tab Pháp lý")}; đổi nhãn tay bằng nút <strong>Đánh dấu</strong> hoặc <strong>Đổi</strong> ở ô <strong>Người phụ trách tự đánh dấu</strong>.</td></tr>
-<tr><td><strong>Xuất Excel</strong> báo quá số dòng</td><td>Kết quả lọc nhiều hơn 5.000 dòng.</td><td>Lọc hẹp lại rồi xuất.</td></tr>
+<tr><td><strong>Xuất Excel</strong> báo quá số dòng</td><td>Kết quả lọc nhiều hơn 5.000 dòng (danh sách sản phẩm: 30.000 dòng).</td><td>Lọc hẹp lại rồi xuất.</td></tr>
+<tr><td><strong>Xuất Excel</strong> báo đang có người khác xuất dữ liệu lớn</td><td>Danh sách sản phẩm chỉ cho 2 lượt xuất chạy cùng lúc.</td><td>Chờ ít giây rồi bấm lại.</td></tr>
 <tr><td>Không thấy nút <strong>Xuất Excel</strong></td><td>Thiếu quyền xuất của màn đó (xuất định mức, xuất sản phẩm...).</td><td>Nhờ quản trị cấp quyền.</td></tr>
 <tr><td>Tạo mã xong báo <em>Hãy kiểm tra và tải lại các ảnh còn thiếu</em></td><td>Mã đã tạo nhưng một số ảnh chờ chưa tải lên được.</td><td>Mở trang mã, tải lại ảnh còn thiếu ({ref(ANH_SP, "bài ảnh sản phẩm")}).</td></tr>
 <tr><td>Báo lỗi 403, <em>không có quyền</em></td><td>Việc bạn bấm cần quyền mà tài khoản chưa có (hoặc quyền vừa bị rút).</td><td>Đăng nhập lại; nhờ quản trị gán quyền.</td></tr>
