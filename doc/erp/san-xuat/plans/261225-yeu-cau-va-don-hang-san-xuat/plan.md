@@ -3,10 +3,13 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 25/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt | Cấp số khi bắt đầu lập trình |
+| 0.2 | 25/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt. Thêm bản mẫu màn hình thao tác được; xếp lại thứ tự luật trạng thái ở mục 5.1; ghi quyết định sửa số lượng sau khi gửi | Cấp số khi bắt đầu lập trình |
 
 Trạng thái kế hoạch: **chờ chủ dự án duyệt**. Chưa agent nào được lập trình theo bản này.
 
 Bản này thay phần tương ứng của [kế hoạch luồng đầu cuối 09/12](../261209-luong-dau-cuoi-yeu-cau-san-xuat/plan.md) và là căn cứ để viết lại [tài liệu 14 Đơn hàng gia công](../../chuc-nang/14-don-hang-gia-cong.md). Hai tài liệu đó mô tả một bản ghi duy nhất, một đơn một mã hàng; hướng mới tách hai chứng từ và một đơn nhiều sản phẩm.
+
+**Bản mẫu màn hình:** [ban-mau-man-hinh.html](ban-mau-man-hinh.html). Mở bằng trình duyệt, một tệp, không cần máy chủ. Có đủ các màn ở mục 12, dữ liệu thử phủ đủ 18 trạng thái đơn và mọi trạng thái yêu cầu, đổi vai để xem đúng phần mỗi người thấy, thao tác được (lập yêu cầu, duyệt, lên đơn, tách đơn, ghi ngày mốc, lập phiếu kho, đổi trạng thái tay). Bản mẫu là căn cứ để thiết kế màn hình ở cổng 1; chỗ nào bản mẫu khác văn bản này thì báo A1.
 
 ## Mục lục
 
@@ -126,30 +129,32 @@ Luật tự đặt xét từ trên xuống, gặp dòng đúng đầu tiên thì
 
 | # | Trạng thái | Máy tự đặt khi | Nguồn luật |
 |---|---|---|---|
-| 1 | Hủy đơn | Không tự đặt | Tay, cần Quản lý sản xuất duyệt |
+| 1 | Hủy đơn | Không tự đặt | Tay, chỉ Quản lý sản xuất |
 | 2 | Tạm ngưng | Không tự đặt | Tay |
-| 3 | Hoàn thành | Mọi dòng đã nhận về đủ số gửi và người dùng bấm *Đóng đơn*, hoặc bấm *Đóng đơn* khi nhận thiếu có lý do | Sheet họp 07/10 |
-| 4 | Đủ điều kiện giao hàng | Nhận về đủ và kết quả Lab đạt | Đoán, chờ chủ dự án |
-| 5 | Chờ lấy hoá đơn | Số đã nhận về lớn hơn số đã có hóa đơn | Đoán |
-| 6 | Chờ phương án | Có lần nhập có kết quả Lab không đạt chưa xử lý | Đoán |
-| 7 | Đã lấy hàng, chờ kq test ngoại dạng | Đã nhận về, đã gửi mẫu Lab, chưa có kết quả | Đoán |
-| 8 | Đang nhận hàng | Đã nhận về một phần | Sheet |
-| 9 | Hàng sẵn kho | Nơi gia công đã làm đủ số gửi, chưa nhận về | Đoán |
-| 10 | Thành phẩm dở dang | Nơi gia công đã làm một phần | Đoán |
-| 11 | Đã có lịch SX | Có *Ngày dự kiến NCC có hàng* | Sheet họp 07/10 |
-| 12 | Chờ nhập kho NL/BTP | Đã gửi đơn, chưa có *Ngày NCC xác nhận đủ NVL* | Đoán |
-| 13 | Chưa có lịch SX | Có *Ngày gửi đơn NCC*, chưa có ngày dự kiến có hàng | Sheet họp 07/10 |
-| 14 | Bổ sung Pháp lý | Khối Pháp lý của một dòng chọn *Chưa đủ TT duyệt* | Sheet |
-| 15 | Chưa gửi đơn | Chưa có *Ngày gửi đơn NCC*. Kèm chữ phụ: *nháp*, *đang duyệt 3/7*, hoặc *đủ duyệt* | Chủ dự án chốt 25/12 |
-| 16 | Kiểm tra nhãn | Không tự đặt | Tay |
-| 17 | Chờ Ký BB nhãn | Không tự đặt | Tay |
-| 18 | TP lẻ tồn kho NCC | Không tự đặt | Tay |
+| 3 | Kiểm tra nhãn | Không tự đặt | Tay |
+| 4 | Chờ Ký BB nhãn | Không tự đặt | Tay |
+| 5 | TP lẻ tồn kho NCC | Không tự đặt | Tay |
+| 6 | Hoàn thành | Người dùng bấm *Đóng đơn*: nhận đủ thì đóng ngay, nhận thiếu thì kèm lý do | Sheet họp 07/10 |
+| 7 | Chờ phương án | Có lần nhập mà kết quả Lab không đạt, chưa ghi phương án xử lý | Đoán |
+| 8 | Đã lấy hàng, chờ kq test ngoại dạng | Đã nhận về, đã gửi mẫu Lab, chưa có kết quả | Đoán |
+| 9 | Đủ điều kiện giao hàng | Mọi dòng nhận về đủ số đặt, Lab đạt (nếu có gửi mẫu), số có hóa đơn không ít hơn số đã nhận | Đoán, chờ chủ dự án |
+| 10 | Chờ lấy hoá đơn | Đã nhận về đủ nhưng số có hóa đơn ít hơn số đã nhận | Đoán |
+| 11 | Đang nhận hàng | Đã nhận về một phần | Sheet |
+| 12 | Hàng sẵn kho | Nơi gia công đã làm đủ số gửi, chưa nhận về | Đoán |
+| 13 | Thành phẩm dở dang | Nơi gia công đã làm một phần | Đoán |
+| 14 | Đã có lịch SX | Có *Ngày dự kiến NCC có hàng* | Sheet họp 07/10 |
+| 15 | Chờ nhập kho NL/BTP | Đã gửi đơn; có dòng mà khối Nguyên liệu còn *Mua*, *Chuyển kho* hoặc *Chờ phối BTP*; chưa có *Ngày NCC xác nhận đủ NVL* | Đoán |
+| 16 | Chưa có lịch SX | Có *Ngày gửi đơn NCC*, chưa có ngày dự kiến có hàng | Sheet họp 07/10 |
+| 17 | Bổ sung Pháp lý | Chưa gửi đơn và khối Pháp lý của một dòng chọn *Chưa đủ TT duyệt* | Sheet |
+| 18 | Chưa gửi đơn | Chưa có *Ngày gửi đơn NCC*. Kèm chữ phụ: *nháp*, *đang duyệt 3/7*, *đủ duyệt*, *bị trả lại* | Chủ dự án chốt 25/12 |
 
 Ghi chú:
 
-- Dòng 15 đáp đúng ý chủ dự án: duyệt xong thì đơn ở *Chưa gửi đơn* (đủ duyệt), nhập ngày gửi thì tự sang trạng thái kế.
+- Dòng 18 đáp đúng ý chủ dự án: duyệt xong thì đơn ở *Chưa gửi đơn* (đủ duyệt), nhập ngày gửi thì tự sang trạng thái kế. Ô *Ngày gửi đơn NCC* chỉ mở khi đơn đủ duyệt.
 - Các dòng ghi *Đoán* sẽ đổi theo logic chủ dự án cung cấp. Luật viết thành một bảng trong mã, mỗi luật một hàm nhỏ có bài kiểm, để đổi một dòng không đụng dòng khác.
 - Sheet họp 07/10 còn ba chữ cũ (*Đang SX*, *Đủ điều kiện nhận hàng*, *Bỏ*) không còn trong ô chọn hiện nay; không đưa vào.
+- Bản 0.2 xếp lại thứ tự xét so với bản 0.1, phát hiện khi dựng bản mẫu. Một: bản 0.1 để *Chờ nhập kho NL/BTP* đứng trước *Chưa có lịch SX* với điều kiện chỉ là chưa có ngày xác nhận đủ NVL, nên nhập ngày gửi xong đơn không bao giờ vào *Chưa có lịch SX*; nay điều kiện thu hẹp về các dòng mà khối Nguyên liệu chưa đủ. Hai: việc bất thường (*Chờ phương án*) và việc đang chờ (*chờ kq test*) xét trước *Đủ điều kiện giao hàng*. Ba: *Đủ điều kiện giao hàng* đòi đủ hóa đơn, nếu không thì *Chờ lấy hoá đơn* không bao giờ hiện.
+- *Nhận về đủ* tính theo số đặt; số mẫu Lab không tính vào số phải nhận về.
 
 ### 5.2 Yêu cầu sản xuất
 
@@ -350,6 +355,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 7. Giá vốn, hóa đơn chi tiết, công nợ đầy đủ để sau; công nợ mức cơ bản.
 8. Ba vai: Kinh doanh, chuyên viên Sản xuất, Quản lý sản xuất. Việc kho giai đoạn này phòng Sản xuất nắm.
 9. Nhóm agent của dự án làm, theo plan chuẩn.
+10. Đơn đã gửi nơi gia công vẫn sửa được số lượng, không phải duyệt lại; máy ghi nhật ký. Nghiệp vụ sửa đơn sau khi gửi sẽ mở rộng sau.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
@@ -359,14 +365,16 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 4. Một đơn gom được dòng của nhiều yêu cầu nếu cùng nơi gia công.
 5. Đơn tách ra bắt đầu duyệt lại từ đầu; đơn gốc giữ các lượt đã duyệt.
 6. Lên đơn vượt số yêu cầu chỉ cảnh báo.
+7. Ô *Ngày gửi đơn NCC* chỉ mở khi đơn đủ duyệt.
+8. Nhận về đủ tính theo số đặt, không tính số mẫu Lab.
+9. Phiếu trả hàng làm giảm số đã nhận về.
 
 **Còn mở**
 
 1. Logic cho các trạng thái ghi *Đoán* ở mục 5.1 (chủ dự án sẽ đưa).
 2. Ai thuộc bộ phận nào trong bảy bộ phận duyệt (cần lúc cấu hình luồng).
 3. Điều kiện *Đủ điều kiện giao hàng* và *Hoàn thành* có đòi hóa đơn không, khi phần hóa đơn chi tiết để sau.
-4. Đơn đã gửi nơi gia công mà cần sửa số lượng hoặc bỏ dòng thì có phải duyệt lại không, bộ phận nào.
-5. Nhân sự kho thật nhận phần nào khi chủ dự án chốt với bộ phận kho.
+4. Nhân sự kho thật nhận phần nào khi chủ dự án chốt với bộ phận kho.
 
 ## 16. Rủi ro
 
@@ -384,7 +392,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 1. Kinh doanh lập một yêu cầu hai dòng, được duyệt, và tự xem được tiến độ tới khi nhận đủ hàng mà không cần vào màn của phòng Sản xuất.
 2. Chuyên viên lên một đơn hai dòng từ yêu cầu đó; Pháp lý duyệt trước; sáu bộ phận còn lại nhận việc cùng lúc; một bộ phận khai theo nhóm thì người nào trong nhóm ký cũng xong.
 3. Tách một dòng sang đơn mới; yêu cầu hiện hai đơn và tổng tiến độ đúng.
-4. Nhập ngày gửi, ngày hẹn có hàng thì trạng thái tự đổi đúng bảng 5.1; đổi tay được và máy không đè.
+4. Nhập ngày gửi, ngày hẹn có hàng thì trạng thái tự đổi đúng bảng 5.1; đổi tay được và máy không đè. Mỗi trạng thái trong bảng 5.1 có ít nhất một đơn thử trên dev, như trong bản mẫu màn hình.
 5. Lập phiếu nhập thành phẩm và phiếu nhận về kho từ đơn; số trên đơn và trên yêu cầu đổi theo; hủy phiếu thì số lùi lại.
 6. Đính được hóa đơn và tệp; in được đơn ra Excel theo mẫu mặc định; danh sách lọc và xuất Excel được.
 7. Các luồng duyệt cũ của phiếu kho, nghỉ phép, duyệt dấu chạy như trước.
