@@ -124,7 +124,12 @@ DEMO-FB-01; I4 bấm **Thử ghi lại sổ kho** một lần trên FB2. Không 
 Chạy khi dev có 7acbe8ddb **và** A1 cho phép ghi. Phải chạy qua **cổng MCP của dev** (`draft_po_receipt` rồi `confirm_draft` kind
 `po_receipt`, khóa được ghi, nhóm G7 `po_receipt` bật): Trợ lý web chưa có nút ghi lần nhận, khóa `stock_pending` chỉ có trong kết quả
 `confirm_draft` của cổng MCP (Agent 3 báo 25/12). Không dùng kết nối MCP trỏ prod. Agent kiểm không tự cấp hay cầm khóa MCP: chủ dự án
-hoặc A1 nối một ứng dụng AI vào cổng MCP dev rồi chạy, hoặc A1 chạy và gửi nguyên văn kết quả. Dữ liệu: một ĐMH thử có mã chưa có đơn vị tồn, ĐMH ghi Chai, chưa có lần nhận, và **kho của dòng là kho
+hoặc A1 nối một ứng dụng AI vào cổng MCP dev rồi chạy, hoặc A1 chạy và gửi nguyên văn kết quả. Chưa có khóa thì J ghi *đã kiểm bằng bài tự động SQLite + MySQL,
+chưa kiểm tay vì thiếu khóa MCP ghi trên dev*; cấp khóa là việc của chủ dự án, agent không tự tạo.
+
+Dữ liệu A1 tạo cho J: mã **DEMO-FC-01** (chưa có đơn vị tồn), đơn **DEMO-DMH-FC1** (id 2418), 20 Chai, DEGO HOLDING, đã duyệt, chưa
+nhận, kho dòng là ngăn *Dego Cần Thơ* (id 5). A1 cho phép: hai lần xác nhận ghi lần nhận (10 Chai rồi 5 Chai), một lần Ghi đơn vị Chai cho
+DEMO-FC-01. Không dùng DEMO-FB-01 / FB3 (của phần I). Dữ liệu: một ĐMH thử có mã chưa có đơn vị tồn, ĐMH ghi Chai, chưa có lần nhận, và **kho của dòng là kho
 thường đang bật sổ** (ví dụ ngăn *Dego Cần Thơ*). Không dùng ĐMH ghi DEGOCANTHO: đó là kho tổng, `receipt_delta._capture` bỏ qua kho
 tổng nên không sinh phần chờ, câu báo `stock_pending` sẽ không bao giờ hiện (lượt 8 phần I, FB2). DEMO-DMH-FB1 hiện ghi DEGOCANTHO.
 
