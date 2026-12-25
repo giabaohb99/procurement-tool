@@ -242,5 +242,6 @@ def test_script_doc_cot_so_seri_mot_lan_khi_dong_co_ca_ton_tot_va_loi():
     ws.append(["", "", "", "Tồn (có thể SX)", "Tồn (Lỗi)", ""])
     ws.append(["Hà Long", "IDA", "CHT9001", 2, 1, "S1, S2"])
     ws.append(["Hà Long", "IDA", "CHT9002", 0, 1, 24001])
+    ws.append(["Hà Long", "IDA", "CHT9003", 0, None, ""])      # Việc C: cả hai cột 0 vẫn đọc một dòng số 0 để đếm
     assert [(r.product_code, r.qty, r.serial_text) for r in module.read_stock(wb)] == [
-        ("CHT9001", D(2), "S1, S2"), ("CHT9001", D(1), ""), ("CHT9002", D(1), "24001")]
+        ("CHT9001", D(2), "S1, S2"), ("CHT9001", D(1), ""), ("CHT9002", D(1), "24001"), ("CHT9003", D(0), "")]
