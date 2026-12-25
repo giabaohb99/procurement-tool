@@ -507,6 +507,42 @@ describe('ReceiptRecordDialog entering by pack', () => {
     expect(screen.queryByLabelText('Số kiện hàng')).toBeNull()
   })
 
+  //  c473d1f53: quy cách của nhà cung cấp khác chỉ là gợi ý, không chọn sẵn cho lần nhận của nhà này.
+  it('sends the PO line, does not prefill a pack size used with another supplier, and names that supplier', async () => {
+    apiGet.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === PACK_URL
+          ? {
+              stock_unit: 'Chai',
+              units: [CARTON, BALE],
+              items: [
+                { factor: 24, source: 'supplier_other', supplier_name: 'NCC A' },
+                { factor: 12, source: 'supplier_other', supplier_name: null },
+              ],
+              selected_factor: null,
+            }
+          : [],
+      ),
+    )
+    const line = bottles()
+    renderDialog(line)
+    await userEvent.click(screen.getByRole('button', { name: /Nhập theo quy cách/ }))
+    expect(await screen.findByText('Chọn quy cách, hoặc chọn Không có quy cách để gõ tổng.')).toBeInTheDocument()
+    expect(apiGet).toHaveBeenCalledWith(PACK_URL, expect.objectContaining({ params: expect.objectContaining({ po_item_id: line.id }) }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Quy cách' }))
+    expect(await screen.findByText('của NCC A')).toBeInTheDocument()
+    expect(screen.getByText('của nhà cung cấp khác')).toBeInTheDocument()
+    expect(screen.getByText('1 Thùng = 24 Chai')).toBeInTheDocument()
+  })
+
+  it('names the last pack size of this supplier when receiving by PO', async () => {
+    renderDialog(bottles())
+    await userEvent.click(screen.getByRole('button', { name: /Nhập theo quy cách/ }))
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Quy cách' }))
+    expect(await screen.findByText('lần trước của nhà cung cấp này')).toBeInTheDocument()
+    expect(screen.queryByText('lần trước của mã này')).toBeNull()
+  })
+
   //  Rà lượt 2 điểm nhỏ 4: chưa chọn gì thì không nói như đã chọn Không có quy cách.
   it('asks to pick a pack size before one is chosen, and says Không có quy cách only once it is picked', async () => {
     renderDialog(bottles())

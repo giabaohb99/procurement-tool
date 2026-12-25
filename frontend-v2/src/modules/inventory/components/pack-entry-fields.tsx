@@ -40,14 +40,22 @@ export interface PackEntryData {
   suggestionsLoading: boolean
   /** Danh sách đơn vị và quy cách lấy được; lỗi thì vẫn gõ quy cách được. */
   isError: boolean
+  /** Gợi ý theo nhà cung cấp của dòng ĐMH (có `poItemId`): chữ *lần trước của nhà cung cấp này*. */
+  bySupplier: boolean
 }
 
 /**
  * Hỏi đơn vị đếm, quy cách gợi ý của mã (hợp đồng quy đổi đợt 2 mục 6) và tính số vào kho. Gọi ở nơi giữ `entry` để dùng kết quả cho
- * kiểm và gửi; truyền kết quả xuống `PackEntryFields`.
+ * kiểm và gửi; truyền kết quả xuống `PackEntryFields`. `poItemId`: dòng ĐMH đang nhận, gợi ý chỉ chọn sẵn quy cách của nhà cung cấp
+ * trên ĐMH đó (c473d1f53).
  */
-export function usePackEntry(productId: number | null | undefined, entry: PackEntry, enabled: boolean): PackEntryData {
-  const base = usePackFactors(productId, null, enabled)
+export function usePackEntry(
+  productId: number | null | undefined,
+  entry: PackEntry,
+  enabled: boolean,
+  poItemId: number | null = null,
+): PackEntryData {
+  const base = usePackFactors(productId, null, enabled, poItemId)
   //  Chưa có id: nhận đơn vị theo tên (đơn đặt theo Thùng mở sẵn với đơn vị của dòng), không có tên thì Thùng, rồi đơn vị đóng gói đầu.
   const boundId =
     entry.unitId ??
@@ -55,7 +63,7 @@ export function usePackEntry(productId: number | null | undefined, entry: PackEn
       ? base.units.find((u) => sameUnit(u.name, entry.unitName))?.id
       : (base.units.find((u) => sameUnit(u.name, 'Thùng')) ?? base.units.find((u) => u.category === PACKAGING_CATEGORY))?.id) ??
     null
-  const withUnit = usePackFactors(productId, boundId, enabled && boundId !== null)
+  const withUnit = usePackFactors(productId, boundId, enabled && boundId !== null, poItemId)
   const units = withUnit.units.length ? withUnit.units : base.units
   const unit = units.find((u) => u.id === boundId) ?? null
   const bound: PackEntry = boundId === entry.unitId ? entry : { ...entry, unitId: boundId, unitName: unit?.name ?? entry.unitName }
@@ -68,6 +76,7 @@ export function usePackEntry(productId: number | null | undefined, entry: PackEn
     resolved,
     suggestionsLoading: withUnit.isLoading,
     isError: base.isError || withUnit.isError,
+    bySupplier: Boolean(poItemId),
   }
 }
 
@@ -102,7 +111,7 @@ export function PackEntryFields({
   const { entry, units, unit, suggestions, resolved } = data
   const asksFactor = !(unit?.auto_factor && unit.auto_factor > 0)
   const unitChoices = unit || !entry.unitId ? units : [{ id: entry.unitId, name: entry.unitName, category: 6, auto_factor: null }, ...units]
-  const options = packFactorOptions(suggestions, keyword, entry.unitName, stockUnit, resolved.factor)
+  const options = packFactorOptions(suggestions, keyword, entry.unitName, stockUnit, resolved.factor, data.bySupplier)
   const note = overrideNote(resolved, entry.packQty, entry.unitName, stockUnit)
   //  Chưa chọn quy cách nào (mã chưa có quy cách lần trước): nhắc chọn, đừng nói như đã chọn *Không có quy cách* (rà lượt 2).
   const factorUnpicked = resolved.factor === null && entry.factor === undefined

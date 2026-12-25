@@ -121,6 +121,16 @@ export function uniqueSuggestions(suggestions: readonly PackFactorSuggestion[]):
 }
 
 /**
+ * Chữ nhỏ của một gợi ý quy cách (nhãn thống nhất với HDSD, Agent 6): nhận theo ĐMH (`bySupplier`) thì lần trước là của nhà cung
+ * cấp này; quy cách của nhà cung cấp khác ghi tên nhà đó, người không xem được nhà cung cấp thấy *nhà cung cấp khác*.
+ */
+export function suggestionHint(s: PackFactorSuggestion, bySupplier = false): string | undefined {
+  if (s.source === 'product') return bySupplier ? 'lần trước của nhà cung cấp này' : 'lần trước của mã này'
+  if (s.source === 'supplier_other') return `của ${s.supplier_name?.trim() || 'nhà cung cấp khác'}`
+  return undefined
+}
+
+/**
  * Các mục của ô *Quy cách*: gợi ý (lần trước của mã có chữ *lần trước*), quy cách đang chọn nếu không có trong gợi ý, dòng *Dùng
  * 1 Thùng = 36 Chai* khi người dùng gõ một số chưa có, và dòng *Không có quy cách*.
  */
@@ -130,12 +140,13 @@ export function packFactorOptions(
   unitName: string,
   stockUnit: string,
   current: number | null = null,
+  bySupplier = false,
 ): SearchSelectOption[] {
   const list = uniqueSuggestions(suggestions)
   const options: SearchSelectOption[] = list.map((s) => ({
     value: String(s.factor),
     label: packFactorLabel(unitName, s.factor, stockUnit),
-    hint: s.source === 'product' ? 'lần trước của mã này' : undefined,
+    hint: suggestionHint(s, bySupplier),
   }))
   if (current !== null && current > 0 && !list.some((s) => s.factor === current)) {
     options.unshift({ value: String(current), label: packFactorLabel(unitName, current, stockUnit) })

@@ -201,7 +201,7 @@ export function ReceiptRecordDialog({
   const packLocked = packAllowed && unit.needsFactor
   const packOn = packAllowed && (packLocked || pack !== null)
   const packDraft = pack ?? { ...emptyPackEntry({ id: null, name: unit.poUnit }), packQty: values.qty }
-  const packData = usePackEntry(item.product_id, packDraft, packOn)
+  const packData = usePackEntry(item.product_id, packDraft, packOn, item.id)
   //  Số ghi về đơn theo đơn vị của đơn (hợp đồng mục 2): đơn theo Thùng thì số kiện, đơn theo đơn vị tồn thì số vào kho.
   const poQty = packOn
     ? poQtyOfPack(packData.entry, packData.resolved.stockQty, unit.poUnit, unit.stockUnit, unit.autoFactor)

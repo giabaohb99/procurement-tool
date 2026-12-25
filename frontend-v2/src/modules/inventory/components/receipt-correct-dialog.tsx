@@ -76,13 +76,13 @@ export function ReceiptCorrectDialog({ open, onOpenChange, receipt, unit, item }
     packAllowed ? (oldPack ?? (packLocked ? { ...emptyPackEntry({ id: null, name: unit }), packQty: oldQty } : null)) : null,
   )
   const packOn = packAllowed && pack !== null
-  const packData = usePackEntry(item?.product_id, pack ?? emptyPackEntry(null), packOn)
+  const packData = usePackEntry(item?.product_id, pack ?? emptyPackEntry(null), packOn, item?.id ?? null)
   const poQty = packOn ? poQtyOfPack(packData.entry, packData.resolved.stockQty, unit, stockUnit) : qty
   //  N2-1 (rà lượt 2): lần nhận nhiều lô theo quy cách LUÔN sửa theo đơn vị tồn, kể cả đơn đặt theo Thùng, Bao. Ô từng lô theo
   //  Cái (đếm được, không phải 5,984 Bao), thêm ô số kiện sửa được (trả lại 1 bao nguyên). Gửi đơn vị đếm, số kiện, quy cách cũ,
   //  số vào kho bằng tổng các lô và số từng lô theo đơn vị tồn (hợp đồng mục 3): đơn ghi số kiện nguyên, kho ghi số đếm được.
   const lotPackMode = multi && oldPack !== null && Boolean(item?.product_id) && Boolean(stockUnit)
-  const lotPack = usePackEntry(item?.product_id, oldPack ?? emptyPackEntry(null), lotPackMode)
+  const lotPack = usePackEntry(item?.product_id, oldPack ?? emptyPackEntry(null), lotPackMode, item?.id ?? null)
   const [lotPackQty, setLotPackQty] = useState(oldPack?.packQty ?? 0)
   const packUnchanged =
     packOn &&
