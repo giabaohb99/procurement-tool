@@ -251,3 +251,14 @@ Hai điểm nhỏ của mục 8 đã xử lý: danh sách `--recount` chỉ còn
 dòng in BỐN SỐ cộng đúng tổng (nạp được + không nạp vì đơn vị + lý do khác + số âm + số 0 = số dòng tồn đọc được). Bù danh mục kho chỉ tính
 kho có số khác 0; tra mã và giá chỉ cho dòng số dương. Chạy lại `test_kho_ton_ban_dau.py` và `test_kho_seri_cum_9_cr810.py`: 25 đạt. **Đạt.**
 Nhỏ: dòng số 0 có ghi seri thì seri bị bỏ lặng lẽ; hiếm, không chặn.
+
+## 12. Rà sau khi đẩy: 0154ed2a6 (KB02 `lot_id`) và c8ee88fce (L8-6), Agent 5
+
+Chạy lại `test_kho_loc_so_lo_cr810.py` và `test_nhan_hang_ghi_lan_nhan_cr810.py`: 29 đạt. Kết luận: **đạt**.
+
+- 0154ed2a6: `lot_id` là ô ẩn (`Filter.hidden`, không lên danh sách ô lọc), đọc như số nguyên nên sai kiểu 400; có cả `lot_id` và `lot_no`
+  thì `and_`; bản xuất ghi *Lô: số lô*. Xử lý đúng điểm nhỏ khớp một phần của biên bản rà lô. Phần G lượt 8 sửa mong đợi G4 theo (khớp đúng một lô).
+- c8ee88fce: đuôi câu theo đường ghi. Đường thủ kho (`receiving_service` gọi `ensure_stock_unit` không `retry`) giữ *ghi lại lần nhận*;
+  phiếu tự sinh theo số nhận trên ĐMH (`stock_line_for`, gọi từ `_create_auto_doc`) kết *bấm Thử ghi lại sổ kho*.
+- Nhỏ: nút *Thử ghi lại sổ kho* ở màn Nhận hàng theo ĐMH chỉ hiện khi `po.can_write`. Người Thu mua gõ số trên ĐMH mà không mở được màn Kho
+  đó thì câu báo chỉ tới nút họ không thấy. Nếu gặp thì thêm *(hoặc nhờ thủ kho)*; chưa chặn.

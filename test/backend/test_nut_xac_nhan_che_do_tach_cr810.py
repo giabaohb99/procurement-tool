@@ -102,3 +102,52 @@ def test_lap_bo_tai_khoan_khong_chuyen_tiep(env, world, erp_app):  # noqa: F811
     assert resp.status_code in (400, 403, 404) and forwarded == []                   # ERP tự kiểm mã ký, không lọt sang AI
     resp = press(world["boss"], "x", "/api/assistant/chat")
     assert forwarded == ["/api/assistant/chat"]                                       # đường khác vẫn chuyển tiếp như cũ
+
+
+_ROUTE_ORDER_PROBE = r"""
+import json, re
+from starlette.routing import Match
+from app.main import app
+from app.modules.assistant.controller import erp_local_router
+
+def walk(routes, scope):
+    # FastAPI mới gói router con thành `_IncludedRouter` (không có endpoint): đi vào `original_router` tìm đường khớp đầu tiên.
+    for route in routes:
+        if route.matches(scope)[0] != Match.FULL:
+            continue
+        inner = getattr(route, "original_router", None)
+        return walk(inner.routes, scope) if inner is not None else route.endpoint.__module__
+    return ""
+
+def first(path, method):
+    return walk(app.router.routes, {"type": "http", "path": path, "method": method, "root_path": ""})
+
+out = {}
+for route in erp_local_router.routes:
+    path = re.sub(r"\{[^}]+\}", "1", route.path)
+    for method in sorted(route.methods - {"HEAD"}):
+        out[f"{method} {path}"] = first(path, method)
+out["DELETE /api/assistant/messages/1/offers"] = first("/api/assistant/messages/1/offers", "DELETE")
+print(json.dumps(out))
+"""
+
+
+def test_n10_main_that_che_do_erp_duong_giu_lai_dung_truoc_chuyen_tiep():
+    """Rà gộp 25/12 n10: các bài trên tự dựng app nên đổi thứ tự router trong `main.py` vẫn xanh. Bài này nạp `app.main` THẬT ở chế độ
+    erp (tiến trình riêng, vì chế độ đọc lúc nạp) và đòi mọi đường giữ lại ở ERP khớp router của ERP trước router chuyển tiếp; đường
+    Bỏ qua thẻ thì đi chuyển tiếp."""
+    import json
+    import os
+    import subprocess
+    import sys
+
+    env = {**os.environ, "AGENT_MODE": "erp"}
+    run = subprocess.run([sys.executable, "-c", _ROUTE_ORDER_PROBE], capture_output=True, text=True, env=env, timeout=110,
+                         cwd=os.path.dirname(os.path.dirname(os.path.abspath(__import__("app").__file__))))
+    assert run.returncode == 0, run.stderr[-2000:]
+    first = json.loads(run.stdout.strip().splitlines()[-1])
+    proxy = "app.modules.agent_gateway.proxy"
+    local = {k: v for k, v in first.items() if "/offers" not in k}
+    assert local and all(v and v != proxy for v in local.values()), first
+    assert "POST /api/assistant/proposal-status" in local and "POST /api/assistant/confirm-update" in local
+    assert first["DELETE /api/assistant/messages/1/offers"] == proxy

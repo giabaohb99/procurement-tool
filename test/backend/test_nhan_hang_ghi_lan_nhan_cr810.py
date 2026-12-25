@@ -273,9 +273,25 @@ def test_dmh_ghi_chai_thuoc_nhom_dong_goi_nay_cung_luat_man_goi_y(env, client_as
     assert res.status_code == 400, res.text
     detail = res.json()["error"]["message"]
     assert f"Mã {env.nhan.code} chưa có đơn vị tồn và máy không tự điền" in detail and "Chai là đơn vị đóng gói" in detail
-    assert "Mã chưa có đơn vị" in detail
+    assert "Mã chưa có đơn vị" in detail and "tồn rồi ghi lại lần nhận" in detail     # đường thủ kho: không lưu gì
     env.db.expire_all()
     assert env.nhan.stock_unit_id is None and not _docs(env, po)
+
+
+@pytest.mark.parametrize("unit_name", ["Chai", "Thùng"])
+def test_duong_dong_bo_theo_dmh_cau_bao_ket_bang_thu_ghi_lai_so_kho(env, unit_name):
+    """Agent 6 rà 25/12: thu mua gõ số nhận trên ĐMH thì số đã lưu trên đơn; câu báo không được bảo ghi lại lần nhận (sẽ thành
+    nhận hai lần) mà bảo bấm Thử ghi lại sổ kho. Cả câu Việc B (Chai) lẫn câu đơn vị chứa hàng (Thùng)."""
+    from app.modules.stock.po_receipt_sync import SyncError, stock_line_for
+
+    _unit(env, unit_name.upper(), unit_name)
+    env.nhan.unit = ""
+    env.db.commit()
+    make_po(env, product=env.nhan, unit=unit_name)
+    with pytest.raises(SyncError) as err:
+        stock_line_for(env.db, env.nhan, unit_name, Decimal("10"), 0, "DMH-MAU")
+    assert f"Mã {env.nhan.code} chưa có đơn vị tồn" in str(err.value)
+    assert str(err.value).endswith("rồi bấm Thử ghi lại sổ kho") and "ghi lại lần nhận" not in str(err.value)
 
 
 # ── Việc B (A1 chốt 25/12): chỉ tự điền khi màn Mã chưa có đơn vị cũng chọn sẵn đúng một đơn vị ──────────────────
