@@ -189,3 +189,27 @@ nên `has_stock_on_hand` không thấy, và phiếu đó không còn là nháp. 
 đúng `build_rows` của màn đó, nên một luật cho hai nơi; người xem dựng với `can_po=False, can_supplier=False` nên câu báo không lộ số đơn, mã
 NCC; cảnh báo vẫn có mặt bất kể quyền, nên kết quả chọn sẵn không đổi theo người bấm. Chạy lại `test_nhan_hang_ghi_lan_nhan_cr810.py` và
 `test_kho_don_vi_ton_theo_id_cr810.py`: 32 đạt. Việc Chai, Hộp (nhóm đóng gói) không còn tự điền chờ A1 quyết; không phải lỗi mã.
+
+## 8. Rà sau khi đẩy: a1cdf3799 Việc C, script nạp tồn đầu (Agent 5)
+
+Agent 4 đọc `stock/opening_import.py` (`_UnitBook`, `last_purchase_prices`, `_stock_qty`, `OpeningPlan.recount`, `unit_errors`), `scripts/import_stock_opening.py`
+(cột *Đơn vị*, `--recount`, dòng BA SỐ), đối chiếu `po_receipt_sync.in_stock_unit` / `common_factor`, `unit_factor.auto_factor`,
+`pack_spec.latest_factors`, `doc_service.apply_entry_unit`. Chạy lại `test_kho_ton_ban_dau.py`: 9 đạt. Kết luận: **đạt, hai điểm nhỏ**.
+
+- (a) Đơn vị: trống hoặc trùng đơn vị tồn thì dùng thẳng; khác thì hệ số chung trước, rồi quy cách phiếu nhập đã xác nhận gần nhất.
+  Số vào kho `số kiện × hệ số` khớp cách `apply_entry_unit` tính lại khi tạo dòng (không có `qty_overridden`), nên hai đầu không lệch.
+  `unit_cost` vẫn theo đơn vị tồn vì không gửi `entry_unit_cost`. Đơn vị không có trong danh mục thì báo riêng.
+- (b) Giá: duyệt dòng ĐMH mới nhất trước, bỏ dòng Thùng (`auto_factor` trả None cho đơn vị đóng gói, kể cả tên đơn vị không có trong danh mục)
+  rồi lấy dòng cũ hơn hợp lệ; Kg sang Gram chia hệ số đúng chiều. Nguồn giá tách ba loại.
+- (c1) Số âm vào `recount`, không vào `errors`; TSV giữ số trên tệp.
+
+Điểm nhỏ:
+
+1. Số 0 không bao giờ tới `recount` khi chạy từ tệp: `read_stock` chỉ tạo dòng khi `qty != 0`. Bài kiểm có ca số 0 là do dựng `OpeningRow`
+   thẳng. Nếu A1 muốn dòng ghi 0 trên tệp cũng ra danh sách kiểm kê lại thì phải đọc cả ô 0 (cẩn thận ô trống); không thì sửa nhãn
+   *Dòng cần kiểm kê lại (số âm hoặc 0)* và tài liệu 07 cho khỏi hiểu lầm.
+2. BA SỐ không cộng lại thành tổng dòng: dòng vướng kho, mã, lô, seri nằm ở *Dòng không nạp được* (đã in phía trên). Đề nghị thêm số thứ tư
+   *không nạp vì lý do khác* vào cùng dòng BA SỐ, để người đọc không tưởng ba số là đủ.
+
+Ghi nhận, không phải lỗi: quy cách dự phòng lấy từ mọi phiếu nhập đã xác nhận (một luật với `latest_factors`), không chỉ phiếu nhập mua như
+đường tự áp sau R5-1. Với tồn đầu thì hợp lý, vì chưa có ĐMH đi kèm.
