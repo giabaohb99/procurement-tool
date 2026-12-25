@@ -315,7 +315,9 @@ def _stock_draft_text(last: dict | None, text: str) -> str:
     noted = f"\n\nĐã ghi nhận: {last['understood']}." if last.get("understood") else ""
     if last.get("ask"):
         #  A1 chốt lượt 4: còn thiếu thông tin thì câu chat do máy dựng (điều còn thiếu + điều đã ghi nhận), không để model viết.
-        return f"Chưa lập được đề xuất, chưa có phiếu nào. {last['ask']}{noted}"
+        from .tools.confirm_fields import STOCK_ASK_HEAD
+
+        return f"{STOCK_ASK_HEAD} {last['ask']}{noted}"
     if last.get("error") and last.get("understood"):
         return f"{(text or '').rstrip()}\n\nĐã ghi nhận: {last['understood']}."
     return text
@@ -367,10 +369,9 @@ def _with_user_text(name: str, args: dict, message, history) -> dict:
     `tools/confirm_fields.py`. Model không thấy, không điền được tham số này."""
     from .tools import confirm_fields
 
-    if name not in confirm_fields.TOOLS_WITH_USER_TEXT or not isinstance(args, dict):
+    if not isinstance(args, dict):
         return args
-    text = message if isinstance(message, str) else ""
-    return {**args, confirm_fields.USER_TEXT_ARG: confirm_fields.recent_user_text(text, history)}
+    return {**args, **confirm_fields.user_text_args(name, message, history)}
 
 
 def ask(

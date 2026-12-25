@@ -173,9 +173,9 @@ def test_loi_soan_kem_dieu_da_ghi_nhan_va_tro_ly_web_noi_cau_co_dinh(env, world)
 
 
 def test_lo_va_loai_nhap_xuat_theo_loi_nguoi_dung_khi_model_bo_sot(env, world):  # noqa: F811
-    """Kiểm dev lượt 4 L4-1: người dùng gõ *lô DEMO-AI03* cho mã không theo dõi lô, lượt gọi sau câu hỏi công ty model bỏ lô, thẻ
-    mất câu báo bỏ số lô. Máy đối chiếu lời người dùng: điền lô vào phiếu một dòng, bước soạn báo bỏ số lô như thường. L4-2: lời
-    người dùng nêu đúng một loại nhập xuất mà model để trống thì lấy loại đó."""
+    """Kiểm dev lượt 4 L4-1: người dùng gõ *lô DEMO-AI03*, lượt gọi sau câu hỏi công ty model bỏ lô. Máy đối chiếu lời người dùng:
+    điền lô vào phiếu một dòng. Lô tùy chọn cho mọi mã (chủ dự án chốt 21/12): mã không theo dõi lô vẫn giữ lô người dùng nói.
+    L4-2: lời người dùng nêu đúng một loại nhập xuất mà model để trống thì lấy loại đó."""
     from app.modules.assistant.tools.confirm_fields import USER_TEXT_ARG
 
     said = "Lập phiếu nhập khác vào NM1: chai 1 cái, lô DEMO-AI03, công ty IDA"
@@ -183,7 +183,7 @@ def test_lo_va_loai_nhap_xuat_theo_loi_nguoi_dung_khi_model_bo_sot(env, world): 
                  lines=[{"product_code": env.chai.code, "qty": 1, "brand_code": env.ida.code}])
     assert "Dòng 1: lấy lô DEMO-AI03 theo lời người dùng." in out["assumptions"], out
     assert "Loại nhập xuất: Nhập khác theo lời người dùng." in out["assumptions"]
-    assert any("không theo dõi lô" in w and "DEMO-AI03" in w for w in out["warnings"]), out["warnings"]
+    assert not any("bỏ số lô" in w for w in out["warnings"]), out["warnings"]
     assert out["draft"]["lines"][0]["lot_no"] == "DEMO-AI03" and out["draft"]["reason"] == "Nhập khác"
     two = _draft(env, world["maker"], reason="", **{USER_TEXT_ARG: "xuất hủy hai dòng, lô A1 và lô B2"},
                  lines=[{"product_code": env.chai.code, "qty": 1}, {"product_code": env.chai.code, "qty": 1}])
@@ -386,18 +386,19 @@ def test_kiem_ke_va_xuat_lay_dong_ton_duy_nhat_the_neu_ton_so_va_chenh(env, worl
 
 
 def test_kho_theo_mot_phan_ten_ma_khong_theo_lo_va_don_gia(env, world):  # noqa: F811
-    """Kiểm dev lượt 2 B4 (gõ *Cần Thơ*, kho tên *Dego Cần Thơ*), B1 (mã không theo lô không nhận lô mới), đơn giá phiếu nhập
-    bị route bỏ nên thẻ không hứa."""
+    """Kiểm dev lượt 2 B4 (gõ *Cần Thơ*, kho tên *Dego Cần Thơ*), B1 (Trợ lý không tự bịa lô mới: nay chặn bằng lời người dùng,
+    không bằng cờ theo dõi lô, T4), đơn giá phiếu nhập bị route bỏ nên thẻ không hứa."""
+    from app.modules.assistant.tools.confirm_fields import USER_TEXT_ARG
     from app.modules.catalog.model import Warehouse
 
     env.db.get(Warehouse, env.nms["NM1"].id).name = "Dego Cần Thơ"
     env.db.commit()
     out = _draft(env, world["maker"], warehouse_code="can tho")
     assert "error" not in out and "Kho: " in out["summary_lines"][2] and "Cần Thơ" in out["summary_lines"][2], out
-    rec = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác",
+    rec = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác", **{USER_TEXT_ARG: "nhập 5 chai vào NM1"},
                  lines=[{"product_code": env.chai.code, "qty": 5, "brand_code": env.ida.code, "lot_no": "LX", "unit_cost": 9}])
     assert not any("lô" in ln for ln in rec["summary_lines"]) and not any("đơn giá" in ln for ln in rec["summary_lines"])
-    assert any("không theo dõi lô" in w for w in rec["warnings"]) and any("không nhập đơn giá" in w for w in rec["warnings"])
+    assert any("bỏ số lô LX" in w for w in rec["warnings"]) and any("không nhập đơn giá" in w for w in rec["warnings"])
 
 
 def test_the_lap_phieu_nhap_bam_hai_lan_chi_ra_mot_phieu(env, world):  # noqa: F811
@@ -585,3 +586,51 @@ def test_phieu_xuat_cong_ty_model_tu_gui_bi_bo_va_cong_ty_khong_co_ton_thi_hoi(e
     assert "error" not in two, two                     # ABA có tồn một mã trên phiếu: giữ công ty người dùng nói
     assert "1 Cái" in understood({"kind": "issue", "lines": [{"product_code": "A", "entry_qty": 1, "entry_unit": "Cái"}]})
     assert "Dòng 1: A · 1" in understood({"kind": "issue", "lines": [{"product_code": "A", "entry_qty": 1}]})
+
+
+# ---------------------------------------------------------------- rà gộp 25/12 T4: số lô chỉ từ yêu cầu hiện tại
+
+
+def test_t4_lo_o_tin_cu_khong_gan_cho_yeu_cau_moi(env, world):  # noqa: F811
+    """Lượt 1 hỏi tồn lô L2024 của một mã, lượt 2 *xuất 1 chai*: máy không lấy L2024 điền vào phiếu, không cảnh báo thiếu lô."""
+    from app.modules.assistant.tools import confirm_fields as cf
+
+    hist = [{"role": "user", "content": "mã khác còn bao nhiêu ở lô L2024?"}, {"role": "assistant", "content": "Còn 4 cái."}]
+    args = cf.user_text_args("draft_stock_doc", "xuất 1 chai ở NM1", hist)
+    assert "L2024" in args[cf.USER_TEXT_ARG] and args[cf.USER_REQUEST_ARG] == "xuất 1 chai ở NM1"
+    out = _draft(env, world["maker"], lines=[{"product_code": env.chai.code, "qty": 1, "brand_code": env.ida.code}], **args)
+    assert "lot_no" not in out["draft"]["lines"][0], out
+    assert not any("L2024" in x for x in out["assumptions"] + out["warnings"]), out
+
+
+def test_t4_tra_loi_cau_hoi_lai_cua_cong_cu_van_cung_yeu_cau(env, world):  # noqa: F811
+    """Người dùng nêu lô ở câu đầu, Trợ lý hỏi lại (câu mở đầu cố định của công cụ), người dùng trả lời: lô vẫn thuộc yêu cầu hiện
+    tại. Câu trả lời thường của Trợ lý thì cắt yêu cầu ở đó."""
+    from app.modules.assistant.tools import confirm_fields as cf
+
+    asked = [{"role": "user", "content": "nhập khác 1 chai vào NM1 lô DEMO-77"},
+             {"role": "assistant", "content": f"{cf.STOCK_ASK_HEAD} Cho biết công ty."}]
+    assert cf.request_text("công ty IDA", asked) == "nhập khác 1 chai vào NM1 lô DEMO-77\ncông ty IDA"
+    other = [asked[0], {"role": "assistant", "content": "Đây là đề xuất phiếu nhập khác, CHƯA có phiếu nào."}]
+    assert cf.request_text("công ty IDA", other) == "công ty IDA"
+    out = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác",
+                 lines=[{"product_code": env.chai.code, "qty": 1, "brand_code": env.ida.code, "lot_no": "DEMO-77"}],
+                 **cf.user_text_args("draft_stock_doc", "công ty IDA", asked))
+    assert out["draft"]["lines"][0]["lot_no"] == "DEMO-77" and not any("bỏ số lô" in w for w in out["warnings"]), out
+
+
+def test_t4_nhap_khac_giu_lo_nguoi_dung_noi_bat_ke_co_theo_doi_lo_bo_lo_tu_tin_cu(env, world):  # noqa: F811
+    """Mã không bật theo dõi lô: người dùng nói lô trong yêu cầu này thì giữ (trước đây máy bỏ, dev mất số lô mọi phiếu). Lô chỉ có ở
+    tin cũ của người dùng mà model gửi lại thì bỏ kèm câu báo."""
+    from app.modules.assistant.tools import confirm_fields as cf
+
+    assert not env.chai.track_lot
+    line = {"product_code": env.chai.code, "qty": 2, "brand_code": env.ida.code, "lot_no": "LOT-77"}
+    kept = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác", lines=[dict(line)],
+                  **cf.user_text_args("draft_stock_doc", "nhập khác 2 chai vào NM1 lô LOT-77", []))
+    assert kept["draft"]["lines"][0]["lot_no"] == "LOT-77" and any("LOT-77" in ln for ln in kept["summary_lines"]), kept
+    hist = [{"role": "user", "content": "lô LOT-77 còn không?"}, {"role": "assistant", "content": "Không còn."}]
+    dropped = _draft(env, world["boss"], kind="receipt_other", reason="Nhập khác", lines=[dict(line)],
+                     **cf.user_text_args("draft_stock_doc", "nhập khác 2 chai vào NM1", hist))
+    assert "lot_no" not in dropped["draft"]["lines"][0]
+    assert any("bỏ số lô LOT-77" in w for w in dropped["warnings"]), dropped

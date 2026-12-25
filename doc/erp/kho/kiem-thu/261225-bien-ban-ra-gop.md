@@ -133,7 +133,7 @@ pham_vi_thu_mua, pham_vi_luat_bat_bien); MySQL 66 đạt (bốn tệp đầu).
 | T1 | Agent 3 | **Cần sửa** (thẻ có thể lập hai phiếu khi bấm đồng thời trên MySQL) | **Đã sửa 2a3c49551**: `db.commit()` trước câu khóa ở `confirm_stock_draft`, bài MySQL hai phiên (mã cũ ra hai phiếu). Agent 4 đọc mã, đúng. Chưa lên dev; kiểm tay ở lượt 7 phần T |
 | T2 | Agent 3 | **Cần sửa** (câu lỗi lộ tên công ty có tồn ở kho ngoài phạm vi) | **Đã sửa 2a3c49551**: `_in_scope_somewhere` kiểm ngay sau khi tìm kho, trước `_company`; kho ngoài phạm vi trả đúng câu của kho không có. Agent 4 đọc mã, đúng |
 | T3 | Agent 3 | Cần sửa | **Đã sửa 2a3c49551**: tìm theo tên lọc phạm vi sau khi khớp tên, kho chưa gắn công ty xét từng công ty. Agent 4 đọc mã, đúng |
-| T4 | Agent 3 | Cần sửa | Đã gửi; Agent 3 làm sau plan 2, plan 3 |
+| T4 | Agent 3 | Cần sửa | Đã sửa 3c686e4ac, Agent 4 rà đạt (mục 9) |
 | T5, T6 | Agent 3 (giao diện, A1 có thể chuyển Agent 2) | Cần sửa | Đã gửi |
 | S1 | Agent 5 | Cần sửa nhẹ (lộ số ĐMH ngoài phạm vi, không lộ giá) | **Đã sửa db05fa83c**: số ĐMH lọc qua `apply_scope`, ngoài phạm vi chỉ hiện ngày. Agent 4 đọc mã, đúng. Agent 3 rà lại |
 | S2 | Agent 5 | Cần sửa nhẹ (hiệu năng prod) | **Đã sửa db05fa83c**: tập mã tới 300 thì lọc ở SQL, kết quả vẫn lọc lại bằng `_code_key`. Agent 3 rà lại |
@@ -189,3 +189,46 @@ nên `has_stock_on_hand` không thấy, và phiếu đó không còn là nháp. 
 đúng `build_rows` của màn đó, nên một luật cho hai nơi; người xem dựng với `can_po=False, can_supplier=False` nên câu báo không lộ số đơn, mã
 NCC; cảnh báo vẫn có mặt bất kể quyền, nên kết quả chọn sẵn không đổi theo người bấm. Chạy lại `test_nhan_hang_ghi_lan_nhan_cr810.py` và
 `test_kho_don_vi_ton_theo_id_cr810.py`: 32 đạt. Việc Chai, Hộp (nhóm đóng gói) không còn tự điền chờ A1 quyết; không phải lỗi mã.
+
+## 8. Rà sau khi đẩy: a1cdf3799 Việc C, script nạp tồn đầu (Agent 5)
+
+Agent 4 đọc `stock/opening_import.py` (`_UnitBook`, `last_purchase_prices`, `_stock_qty`, `OpeningPlan.recount`, `unit_errors`), `scripts/import_stock_opening.py`
+(cột *Đơn vị*, `--recount`, dòng BA SỐ), đối chiếu `po_receipt_sync.in_stock_unit` / `common_factor`, `unit_factor.auto_factor`,
+`pack_spec.latest_factors`, `doc_service.apply_entry_unit`. Chạy lại `test_kho_ton_ban_dau.py`: 9 đạt. Kết luận: **đạt, hai điểm nhỏ**.
+
+- (a) Đơn vị: trống hoặc trùng đơn vị tồn thì dùng thẳng; khác thì hệ số chung trước, rồi quy cách phiếu nhập đã xác nhận gần nhất.
+  Số vào kho `số kiện × hệ số` khớp cách `apply_entry_unit` tính lại khi tạo dòng (không có `qty_overridden`), nên hai đầu không lệch.
+  `unit_cost` vẫn theo đơn vị tồn vì không gửi `entry_unit_cost`. Đơn vị không có trong danh mục thì báo riêng.
+- (b) Giá: duyệt dòng ĐMH mới nhất trước, bỏ dòng Thùng (`auto_factor` trả None cho đơn vị đóng gói, kể cả tên đơn vị không có trong danh mục)
+  rồi lấy dòng cũ hơn hợp lệ; Kg sang Gram chia hệ số đúng chiều. Nguồn giá tách ba loại.
+- (c1) Số âm vào `recount`, không vào `errors`; TSV giữ số trên tệp.
+
+Điểm nhỏ:
+
+1. Số 0 không bao giờ tới `recount` khi chạy từ tệp: `read_stock` chỉ tạo dòng khi `qty != 0`. Bài kiểm có ca số 0 là do dựng `OpeningRow`
+   thẳng. Nếu A1 muốn dòng ghi 0 trên tệp cũng ra danh sách kiểm kê lại thì phải đọc cả ô 0 (cẩn thận ô trống); không thì sửa nhãn
+   *Dòng cần kiểm kê lại (số âm hoặc 0)* và tài liệu 07 cho khỏi hiểu lầm.
+2. BA SỐ không cộng lại thành tổng dòng: dòng vướng kho, mã, lô, seri nằm ở *Dòng không nạp được* (đã in phía trên). Đề nghị thêm số thứ tư
+   *không nạp vì lý do khác* vào cùng dòng BA SỐ, để người đọc không tưởng ba số là đủ.
+
+Ghi nhận, không phải lỗi: quy cách dự phòng lấy từ mọi phiếu nhập đã xác nhận (một luật với `latest_factors`), không chỉ phiếu nhập mua như
+đường tự áp sau R5-1. Với tồn đầu thì hợp lý, vì chưa có ĐMH đi kèm.
+
+## 9. Rà sau khi đẩy: 3c686e4ac T4, số lô theo yêu cầu hiện tại (Agent 3)
+
+Agent 4 đọc `confirm_fields.user_text_args` / `request_text`, `stock_draft_tool._from_user_text` / `_line` / `_run_draft`, hai chỗ chèn tham số
+ẩn ở `assistant/service.py` và `agent_hub/core_v2.py`. Chạy lại `test_cong_cu_ai_kho_lap_nhap_cr810.py`: 34 đạt, 1 bỏ qua. Kết luận: **đạt**.
+
+- Số lô tự điền chỉ lấy từ `_user_request`: câu vừa gõ, cộng tối đa ba cặp câu trước khi ngay sau là câu hỏi lại của công cụ. Câu hỏi lại do
+  máy dựng, mở đầu bằng `STOCK_ASK_HEAD`, và đúng câu đó được lưu vào tin trợ lý (`conversation.py:287` lưu `result["text"]`), nên lịch sử ở
+  lượt sau nhận ra được. Model tự viết câu khác thì cắt yêu cầu ở đó: an toàn (thiếu lô thì hỏi lại, không gán nhầm).
+- Bỏ cổng `track_lot` đúng chốt 21/12. Chặn bịa lô chuyển sang: phiếu nhập khác chỉ giữ số lô có trong lời của yêu cầu này, bỏ kèm câu báo.
+  Gọi cũ không có `_user_request` thì coi cả `user_text` là yêu cầu: không gãy.
+
+Ghi nhận (không chặn):
+
+1. Bot (`core_v2`) dùng chung `user_text_args` nhưng không dựng câu hỏi lại bằng `STOCK_ASK_HEAD`, nên ở bot yêu cầu luôn chỉ là câu vừa gõ:
+   người dùng nói lô ở tin đầu, bot hỏi lại, người dùng trả lời, thì phiếu nhập khác bị bỏ lô. Bot đang gác nên chỉ ghi lại.
+2. Luật bỏ lô chỉ áp phiếu nhập khác. Phiếu xuất, chuyển mà model tự mang lô của tin cũ (lô có thật của cùng mã) thì vẫn giữ. Phiếu kiểm B1
+   trên dev thêm ca *hỏi tồn lô ở tin trước rồi xuất cùng mã không nói lô* để xem model có tự mang lô không.
+3. So lô bằng chuỗi con (`lot_no in request`): lô *A1* qua được khi người dùng nói *DEMO-A12*. Chỉ nới chứ không chặn nhầm; ghi lại.

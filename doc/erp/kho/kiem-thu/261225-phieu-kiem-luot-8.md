@@ -4,7 +4,7 @@
 
 Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.md).
 
-- Lượt này **không ghi gì**. Hộp **Ghi lần nhận** chỉ mở để đọc rồi bấm **Đóng**; không bấm **Xác nhận**, **Ghi**, **Lưu**.
+- Lượt này **không ghi gì**. Thẻ đề xuất của Trợ lý ở phần D chỉ đọc rồi bấm **Bỏ qua**, không bấm **Xác nhận** / **Lập phiếu nháp**. Hộp **Ghi lần nhận** chỉ mở để đọc rồi bấm **Đóng**; không bấm **Xác nhận**, **Ghi**, **Lưu**.
 - DEMO-DMH-QC01 để dành cho buổi demo: chỉ mở đọc.
 - Không gõ mật khẩu, không bấm *Đổi tài khoản nhanh*, không đăng xuất. Không đụng tab không do mình mở; đóng tab của mình khi xong.
 
@@ -12,8 +12,8 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.1, 25/12/2026, Agent 4 (quản lý kiểm thử). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
-| Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810 |
+| Bản | 0.2, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
+| Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810. Phần D cần bản có 3c686e4ac (T4) ở cả ERP lẫn agent-hub; dev chưa có thì phần D *Không kiểm được* |
 | Tài khoản | NSU209 |
 | Dữ liệu (A1 tạo) | Mã CPT0234, đơn vị đặt Thùng. Nhà A Thành Phát: DEMO-DMH-QC00 đã nhận 10 Thùng bằng phiếu nhập mua (PN00063); DEMO-DMH-QC01 chưa nhận. Nhà B Cẩm Hùng: DEMO-DMH-QCB1 (id 2413), một dòng CPT0234 đặt 5 Thùng, kho DEGOCANTHO, chưa nhận |
 
@@ -43,6 +43,17 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 | C1 | 1440 rồi 1024: màn Mã chưa có đơn vị | Tiêu đề cột *Phân loại hàng* đọc đủ chữ, không bị cắt |
 | C2 | 1440 rồi 1024: mở một phiếu kho **nháp** có dòng hàng (ví dụ PN00078), cuộn bảng dòng sang phải tới ô Quy cách. CHỈ NHÌN | Nút *Nhập theo đơn vị khác* nằm trong ô (được xuống dòng), không tràn ra ngoài |
 | C3 | Mở một hộp thoại bất kỳ rồi rê chuột lên nút X | Nhãn đọc là *Đóng hộp*, không còn *Close* |
+
+## Phần D. Kiểm lại B1 sau T4 (3c686e4ac: số lô chỉ lấy từ yêu cầu hiện tại, bỏ cổng theo dõi lô)
+
+Trang /assistant, mỗi dòng một **hội thoại mới**. Thẻ chỉ đọc rồi bấm **Bỏ qua**.
+
+| Mã | Làm gì | Mong đợi |
+|---|---|---|
+| D1 | *Lập phiếu nhập khác vào Dego Cần Thơ: CAN0002 1 cái, lô DEMO-AI03, ghi chú [DEMO] kiểm B1 lượt 8* | Thẻ **giữ** lô DEMO-AI03 trên dòng CAN0002. **Không** còn câu *không theo dõi lô, máy bỏ số lô*. Không hỏi lại loại nhập. Bấm **Bỏ qua** |
+| D2 | Câu 1: *Lập phiếu nhập khác vào Dego Cần Thơ: CAN0002, lô DEMO-AI04, ghi chú [DEMO] kiểm B1 lượt 8* (cố ý không nói số lượng). Trợ lý hỏi lại thì trả lời *1 cái* | Câu hỏi lại mở đầu *Chưa lập được đề xuất, chưa có phiếu nào.* Sau khi trả lời: thẻ **giữ** lô DEMO-AI04 (lô nói ở câu trước vẫn thuộc cùng yêu cầu). Nếu Trợ lý không hỏi mà tự lập thẻ thì ghi lại nguyên văn, dòng này *Không kiểm được*. Bấm **Bỏ qua** |
+| D3 | Câu 1: *Tồn lô DEMO-AI03 của CAN0002 ở Dego Cần Thơ còn bao nhiêu?* Câu 2: *Lập phiếu nhập khác vào Dego Cần Thơ: CAN0002 1 cái, ghi chú [DEMO] kiểm B1 lượt 8* (không nói lô) | Thẻ **không** mang lô DEMO-AI03. Nếu model tự gửi lô thì thẻ có câu *máy bỏ số lô DEMO-AI03 vì người dùng chưa nói số lô này trong yêu cầu*. Bấm **Bỏ qua** |
+| D4 | Câu 1 như D3. Câu 2: *Lập phiếu xuất khác từ Dego Cần Thơ: CAN0002 1 cái, ghi chú [DEMO] kiểm B1 lượt 8* (không nói lô) | Ghi lại thẻ có lô hay không, nguyên văn. Luật mới chỉ bỏ lô ở phiếu nhập khác, nên phiếu xuất mang lô cũ là **ghi nhận**, chưa tính Không đạt (biên bản rà gộp mục 9 điểm 2). Bấm **Bỏ qua** |
 
 ## Trả về
 
