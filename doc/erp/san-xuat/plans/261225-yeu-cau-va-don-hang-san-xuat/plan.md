@@ -7,12 +7,15 @@
 | 0.3 | 25/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt. Bản mẫu dựng lại theo khung ERP v2; đối chiếu trường với sheet và bổ sung trường thiếu (mục 18); màn Tiến độ sản xuất theo khuôn Tiến độ đơn mua hàng; lọc trạng thái bằng ô chọn; popup dòng theo khuôn *Chi tiết & giao hàng* của Đơn mua hàng, nhập kho ngay trong popup; tạo yêu cầu và tạo đơn là trang riêng; công nợ hiện yêu cầu thanh toán; thẻ không cần ngay mặc định thu gọn | Cấp số khi bắt đầu lập trình |
 | 0.4 | 25/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt. Bảng nhập kho trong popup dòng gõ như Excel, đóng popup mới hỏi tạo hoặc cập nhật phiếu kho; thẻ trang chi tiết mặc định mở hết, tải riêng từng thẻ; nút hành động chỉ là cây viết; đơn liên kết của yêu cầu thành thẻ riêng; thông tin bộ phận ra khỏi popup dòng | Cấp số khi bắt đầu lập trình |
 | 0.5 | 25/12/2026 | NSU209 (A1 Điều phối) | **Bản mẫu màn hình đã được chủ dự án duyệt.** Chỉ sáu trạng thái đã chắc luật là máy tự đặt, mười hai trạng thái còn lại đổi tay; ô giá bán thấp nhất chỉ ghi nhận; ô Mới hoặc Xử lý chưa đưa lên form | Cấp số khi bắt đầu lập trình |
+| 0.6 | 25/12/2026 | NSU209 (A1 Điều phối) | Thêm hai tài liệu đi kèm: thiết kế dữ liệu, chia việc song song và điều kiện xong. Ô Mới hoặc Xử lý giữ lại, tạm là ô chữ | Cấp số khi bắt đầu lập trình |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
 Bản này thay phần tương ứng của [kế hoạch luồng đầu cuối 09/12](../261209-luong-dau-cuoi-yeu-cau-san-xuat/plan.md) và là căn cứ để viết lại [tài liệu 14 Đơn hàng gia công](../../chuc-nang/14-don-hang-gia-cong.md). Hai tài liệu đó mô tả một bản ghi duy nhất, một đơn một mã hàng; hướng mới tách hai chứng từ và một đơn nhiều sản phẩm.
 
 **Bản mẫu màn hình:** [ban-mau-man-hinh.html](ban-mau-man-hinh.html). Mở bằng trình duyệt, một tệp, không cần máy chủ. Dựng theo đúng khung ERP v2 (thanh bên của phân hệ Sản xuất, đường dẫn, trang danh sách có ô tìm, lọc nhanh và bảng; trang chi tiết là các thẻ xếp dọc như Đơn mua hàng: Thông tin chung, Sản phẩm, Lịch sử phê duyệt, Nhập kho, Vật tư đã xuất, Công nợ, Chứng từ, Trao đổi, Lịch sử thao tác), màu và cỡ chữ lấy từ `frontend-v2/src/index.css`. Có đủ các màn ở mục 12, dữ liệu thử phủ đủ 18 trạng thái đơn và mọi trạng thái yêu cầu, đổi vai để xem đúng phần mỗi người thấy, thao tác được (lập yêu cầu, duyệt, lên đơn, tách đơn, ghi ngày mốc, lập phiếu kho, đổi trạng thái tay). Bản mẫu là căn cứ để thiết kế màn hình ở cổng 1; chỗ nào bản mẫu khác văn bản này thì báo A1.
+
+**Tài liệu đi kèm:** [Thiết kế dữ liệu](thiet-ke-du-lieu.md) (bảng, cột, index, cách mở rộng) và [Chia việc song song và điều kiện xong](dieu-kien-nghiem-thu.md) (các gói việc chạy cùng lúc, điều kiện đo được cho màn hình, tính năng, trường, hiệu năng API, lọc, index).
 
 ## Mục lục
 
@@ -380,6 +383,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 19. **Bản mẫu màn hình đạt** (chủ dự án duyệt 25/12).
 20. *Giá bán thấp nhất theo CSBH* có một ô trên dòng yêu cầu, chỉ để ghi nhận: không kiểm, không ràng buộc.
 21. Trạng thái: chỉ tự động các trạng thái đã đủ thông tin (sáu trạng thái ở mục 5.1); còn lại đổi tay, đủ thông tin thì cho tự động sau.
+22. Ô *Mới* hoặc *Xử lý* giữ lại trên dòng yêu cầu, tạm là ô chữ; sau này đổi kiểu.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
@@ -397,8 +401,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 
 1. Ai thuộc bộ phận nào trong bảy bộ phận duyệt (cần lúc cấu hình luồng).
 2. Nhân sự kho thật nhận phần nào khi chủ dự án chốt với bộ phận kho.
-3. Ô *Mới* hoặc *Xử lý* của dòng yêu cầu: trên sheet, *Xử lý* là đơn xử lý lại hàng sự cố, dữ liệu đi từ sheet *YÊU CẦU XỬ LÝ LẠI* (mã sự cố, đơn gốc, sản phẩm trước và sau xử lý) và kho dùng hai loại *Xuất xử lý*, *Nhập sau xử lý*. Luồng đó đang để sau, nên giai đoạn này form không có ô này và mọi yêu cầu coi là *Mới*; A1 đề nghị như vậy, chờ chủ dự án xác nhận.
-4. Hai cột công thức của sheet chưa đọc công thức: *Số ngày sản xuất* và *Kiểm tra NCC* (bản mẫu đang lấy theo mã hàng và so với nơi Kinh doanh đề xuất).
+3. Hai cột công thức của sheet chưa đọc công thức: *Số ngày sản xuất* và *Kiểm tra NCC* (bản mẫu đang lấy theo mã hàng và so với nơi Kinh doanh đề xuất).
 
 ## 16. Rủi ro
 
@@ -431,7 +434,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 | Cột trên sheet | Trên ERP | Ghi chú |
 |---|---|---|
 | Mã đơn đặt hàng | Số yêu cầu | Máy cấp |
-| Mới hoặc Xử lý | Chưa đưa lên form | *Xử lý* là đơn xử lý lại hàng sự cố (sheet *YÊU CẦU XỬ LÝ LẠI*). Luồng đó để sau nên mọi yêu cầu giai đoạn này là *Mới*; ô quay lại cùng luồng xử lý lại |
+| Mới hoặc Xử lý | Ô chữ *Loại yêu cầu* trong chi tiết dòng, mặc định *Mới* | *Xử lý* là đơn xử lý lại hàng sự cố (sheet *YÊU CẦU XỬ LÝ LẠI*). Chủ dự án chốt 25/12: giữ ô, tạm là ô chữ, sau đổi kiểu khi làm luồng xử lý lại |
 | NCC đề xuất, mong muốn | Nơi gia công mong muốn | Có từ 0.1 |
 | Ngày đơn hàng, Thương hiệu | Ngày lập, Thương hiệu | Có từ 0.1 |
 | Mã hàng, Tên hàng, ĐVT, Quy cách thùng | Lấy từ danh mục Sản phẩm, chỉ xem | Có từ 0.1 |

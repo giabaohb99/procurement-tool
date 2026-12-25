@@ -211,7 +211,7 @@ ol.st{margin:4px 0 0;padding-left:18px}ol.st li{margin-bottom:4px}
 <div id="app"></div><div id="modal"></div><div id="toast"></div>
 <script>
 'use strict';
-const TODAY='2026-12-25', KEY='sxdh_ban_mau_v6';
+const TODAY='2026-12-25', KEY='sxdh_ban_mau_v7';
 const P={'HH-A':{n:'Sản phẩm A 100g',u:'Gói',b:100,cat:'Nhóm hàng 1',legal:'Tên pháp lý A',lead:35,hsd:24},'HH-B':{n:'Sản phẩm B 250ml',u:'Chai',b:24,cat:'Nhóm hàng 2',legal:'Tên pháp lý B',lead:30,hsd:24},'HH-C':{n:'Sản phẩm C 500g',u:'Gói',b:20,cat:'Nhóm hàng 1',legal:'Tên pháp lý C',lead:35,hsd:36},'HH-D':{n:'Sản phẩm D 30 viên',u:'Hộp',b:48,cat:'Nhóm hàng 3',legal:'Tên pháp lý D',lead:40,hsd:24},'HH-E':{n:'Sản phẩm E 1kg',u:'Túi',b:10,cat:'Nhóm hàng 1',legal:'Tên pháp lý E',lead:35,hsd:36},'HH-F':{n:'Sản phẩm F 50ml',u:'Chai',b:60,cat:'Nhóm hàng 2',legal:'Tên pháp lý F',lead:30,hsd:24}};
 const PROCS=['Nơi gia công 1','Nơi gia công 2','Nơi gia công 3'], COS=['Công ty A','Công ty B'], BRS=['Thương hiệu X','Thương hiệu Y'];
 const ROLES=[{k:'kd',n:'Kinh doanh',u:'Nhân viên kinh doanh 1'},{k:'tpkd',n:'Trưởng phòng Kinh doanh',u:'Trưởng phòng Kinh doanh'},{k:'cv',n:'Chuyên viên Sản xuất',u:'Chuyên viên Sản xuất 1'},{k:'ql',n:'Quản lý sản xuất',u:'Quản lý sản xuất'},{k:'pl',n:'Pháp lý',u:'Nhân sự Pháp lý 1'},{k:'nl',n:'Nguyên liệu, BTP',u:'Điều phối nguyên liệu 1'},{k:'vt',n:'Vật tư bao bì',u:'Điều phối vật tư 1'},{k:'gv',n:'Giá vốn',u:'Nhân sự Giá vốn 1'},{k:'sc',n:'Sự cố',u:'Nhân sự Sự cố 1'},{k:'dl',n:'QLDL',u:'Nhân sự QLDL 1'}];
@@ -435,7 +435,7 @@ function layout(body,cur,crumb){
    ${grp('Danh mục')}${[['users','Nhà cung cấp'],['box','Sản phẩm & Vật tư'],['tag','Mã nhà cung cấp'],['layers','Định mức'],['file','Tên pháp lý'],['check','Nơi được phép'],['tag','Đơn vị tính'],['layers','Phân loại hàng'],['list','Thuộc tính sản phẩm'],['file','Hợp đồng'],['clock','Hạn giấy tờ nơi gia công']].map(inert).join('')}
    ${set?grp('Thiết lập',cur==='mauin')+it('#/mauin','sheet','Mẫu in nơi gia công',cur==='mauin'):''}
    ${grp('Chỉ có ở bản mẫu',['home','duyet','trangthai'].includes(cur))}${it('#/','home','Hướng dẫn thử',cur==='home')}${it('#/duyet','inbox','Việc cần duyệt',cur==='duyet',nt)}${it('#/trangthai','list','Trạng thái và luật',cur==='trangthai')}
-  </nav><div class="ver"><i></i>Bản mẫu màn hình 0.8</div></aside>
+  </nav><div class="ver"><i></i>Bản mẫu màn hình 0.9</div></aside>
   <div class="inset"><header class="top noprint"><button class="ghost" data-a="side" title="Thu, mở thanh bên">${ic('panel')}</button><span class="sepv"></span><div class="crumb">${cr}</div>
    <button class="ghost ib" data-a="go" data-to="#/duyet" title="Việc cần duyệt" style="width:36px;height:36px">${ic('bell')}${nt?`<span class="dn">${nt}</span>`:''}</button>
    <div class="usr"><span class="ava">${esc(ini)}</span><div><div class="nm">${esc(role.u)}</div><div class="sb">${esc(role.n)}</div></div></div></header>
@@ -512,8 +512,8 @@ function vReq(id){
   ${card('y1','Thông tin chung',info)}${card('y2','Sản phẩm yêu cầu và tiến độ',lines)}${card('y7','Đơn hàng sản xuất liên kết',linked,{cnt:nlk+' đơn'})}${card('y3','Nhập kho',mvh,{cnt:mv.length+' phiếu'})}${card('y4','Lịch sử phê duyệt',trail,{icon:'shield'})}${card('y5','Trao đổi',chat(r,'yc'))}${card('y6','Lịch sử thao tác',logHtml(r.log))}</div>`;
 }
 /* Trường của dòng yêu cầu lấy theo các cột Kinh doanh lên đơn của sheet ĐIỀU PHỐI */
-const RLD={bdm:'',vtkhac:'',nvlkhach:'',dtnhan:'',dtbtp:'',nhan:'Chưa duyệt',ksvt:'Chưa khảo sát',gia:''};
-const RLF=[['bdm','Mã BDM BTP (Kinh doanh chọn)'],['nhan','Trạng thái NCC duyệt nhãn',['Chưa duyệt','Đã duyệt']],['ksvt','Khảo sát VTBB',['Chưa khảo sát','Đã khảo sát']],['dtnhan','Đã dự trù nhãn, mã yêu cầu'],['dtbtp','Đã dự trù BTP, mã yêu cầu'],['vtkhac','Vật tư khác (ngoài chai, túi, nhãn, thùng, NDT)'],['nvlkhach','NVL khách mang qua (ghi rõ chi tiết)'],['gia','Giá bán chai/gói, giá thấp nhất theo CSBH (chỉ ghi nhận)']];
+const RLD={loai:'Mới',bdm:'',vtkhac:'',nvlkhach:'',dtnhan:'',dtbtp:'',nhan:'Chưa duyệt',ksvt:'Chưa khảo sát',gia:''};
+const RLF=[['loai','Loại yêu cầu (Mới hoặc Xử lý)'],['bdm','Mã BDM BTP (Kinh doanh chọn)'],['nhan','Trạng thái NCC duyệt nhãn',['Chưa duyệt','Đã duyệt']],['ksvt','Khảo sát VTBB',['Chưa khảo sát','Đã khảo sát']],['dtnhan','Đã dự trù nhãn, mã yêu cầu'],['dtbtp','Đã dự trù BTP, mã yêu cầu'],['vtkhac','Vật tư khác (ngoài chai, túi, nhãn, thùng, NDT)'],['nvlkhach','NVL khách mang qua (ghi rõ chi tiết)'],['gia','Giá bán chai/gói, giá thấp nhất theo CSBH (chỉ ghi nhận)']];
 const newRL=p=>Object.assign({p,box:10,need:'2027-01-20',wish:PROCS[0],note:''},RLD);
 /* thanh công cụ của bảng dòng, đúng ba nút của ERP */
 const TB=`<div class="row"><button class="sm" data-a="colsBtn">${ic('cols')}Bảng rút gọn</button><button class="sm" data-a="colsBtn">Vừa nội dung</button><button class="sm" data-a="colsBtn">${ic('cols')}Cột</button></div>`;
@@ -528,7 +528,7 @@ function vReqEdit(id){
   const lines=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span style="font-weight:600">Danh sách sản phẩm (${f.lines.length} dòng)</span>${TB}</div>
   ${tw(`<table class="tbl"><tr><th style="width:44px">No.</th><th>Mã hàng <span style="color:var(--des)">*</span></th><th>Tên sản phẩm</th><th>Phân loại</th><th>ĐVT</th><th>SL (thùng) <span style="color:var(--des)">*</span></th><th class="num">SL (chai, gói)</th><th>Ngày yêu cầu sẵn kho <span style="color:var(--des)">*</span></th><th>NCC đề xuất</th><th>Thao tác</th></tr>
   ${f.lines.map((l,i)=>{const p=P[l.p];return`<tr><td>${i+1}</td><td><select id="rf_p${i}" data-c="rfProd">${opt(Object.keys(P),l.p)}</select></td><td>${esc(p.n)}<div class="sub">${esc(p.legal)}</div></td><td>${esc(p.cat)}</td><td>${p.u}</td><td><input type="number" min="1" id="rf_b${i}" data-c="rfProd" value="${l.box}" style="width:90px"></td><td class="num">${fmt(l.box*p.b)}</td><td>${dateBox(`id="rf_n${i}"`,l.need,'132px')}</td><td><select id="rf_w${i}">${opt(PROCS,l.wish)}</select></td><td><div class="row" style="flex-wrap:nowrap;gap:4px"><button class="ghost" data-a="rfPop" data-i="${i}" title="Chi tiết dòng">${ic('pen')}</button>${f.lines.length>1?`<button class="ghost" style="color:var(--des)" data-a="rfDel" data-i="${i}" title="Xóa dòng">${ic('x')}</button>`:''}</div></td></tr>`;}).join('')}</table>`)}
-  <p class="mut sm" style="margin:8px 0 0">Bảng chỉ hiện các ô chính. Nút cây viết ở cột Thao tác mở đủ mọi ô của dòng: mã BDM BTP, dự trù nhãn, dự trù BTP, vật tư khác, NVL khách mang qua, NCC duyệt nhãn, khảo sát VTBB, giá bán (chỉ ghi nhận, máy không kiểm), yêu cầu khác.</p>`;
+  <p class="mut sm" style="margin:8px 0 0">Bảng chỉ hiện các ô chính. Nút cây viết ở cột Thao tác mở đủ mọi ô của dòng: loại yêu cầu, mã BDM BTP, dự trù nhãn, dự trù BTP, vật tư khác, NVL khách mang qua, NCC duyệt nhãn, khảo sát VTBB, giá bán (chỉ ghi nhận, máy không kiểm), yêu cầu khác.</p>`;
   return`<div class="page dt"><div class="dh2"><button class="icon out" data-a="rfCancel" title="Về danh sách yêu cầu sản xuất">${ic('back')}</button><h1>${r?'Sửa '+r.code:'Tạo Yêu cầu sản xuất mới'}</h1><div class="acts"><button class="pri" data-a="rfSave">${ic('check')}Lưu</button><button class="out" data-a="rfSave" data-send="1">${ic('send')}Gửi duyệt</button><button class="out" data-a="rfCancel">${ic('x')}Hủy</button></div></div>
   ${card('f1','Thông tin chung',info)}${card('f2','Danh sách Sản phẩm Yêu cầu',lines,{right:`<button class="sm" data-a="rfAdd">${ic('plus')}Thêm SP</button>`})}</div>`;
 }
