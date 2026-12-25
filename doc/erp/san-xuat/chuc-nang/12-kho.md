@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.8 (cập nhật cột *ERP đã có* theo dev `erp-v2` 19af4a18b, ghi việc chủ dự án gác; ghi ý tưởng để sau ở SX-KHO-34, 35, 38 đến 42). 0.7: theo dev 72aa8ba1a |
-| Ngày | 24/12/2026 |
+| Bản | 0.9 (25/12: soát theo dev `erp-v2` 3ee449b55; không dòng nào đổi trạng thái: Trợ lý AI lập phiếu kho, đơn vị tồn theo id và màn *Mã chưa có đơn vị* không có dòng riêng ở bảng này). 0.8 (cập nhật cột *ERP đã có* theo dev `erp-v2` 19af4a18b, ghi việc chủ dự án gác; ghi ý tưởng để sau ở SX-KHO-34, 35, 38 đến 42). 0.7: theo dev 72aa8ba1a |
+| Ngày | 25/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | bao-CR-810 (cột *ERP đã có*) |
@@ -471,7 +471,7 @@ thanh lý, ngày xử lý, ảnh ủy nhiệm chi. Thương hiệu đang suy t�
 
 ## 4. Danh sách tính năng
 
-Cột **ERP đã có** đối chiếu ngày 24/12/2026 với bản đang chạy trên dev (`erp-v2` commit `19af4a18b`, chưa lên prod): *Có* = dùng được ngay; *Một phần* = có nền nhưng thiếu phần phòng Sản xuất cần (ghi sau dấu gạch); *Đang làm* = đang lập trình; *Chưa* = chưa có mã. Bằng chứng là màn trong menu Kho (`/inventory/...`) và bài [HDSD Kho](../../kho/chuc-nang/09-huong-dan-su-dung-kho.md) (ghi *HDSD 09 mục n*); mọi dòng thuộc bao-CR-810 trừ khi ghi CR khác. Hiện trạng ERP tóm tắt: sổ kho mới `tab_stock_doc`, `tab_stock_ledger`, `tab_stock_balance`, khóa tồn *công ty + kho + mã + thương hiệu + tình trạng hàng + lô + chủ hàng*; kho ba cấp (kho vật lý, ngăn, Kho tổng) và hai kho hệ thống Kho cảng, Đang vận chuyển; 38 loại nhập xuất; phiếu nhập, xuất, chuyển (một bước, hai bước), điều chỉnh, có xác nhận, hủy, duyệt, in; nhận hàng theo ĐMH ghi thẳng sổ kho; lô, hạn dùng, seri cơ bản, tìm theo seri ở ô tìm Tồn kho; quy đổi đơn vị hai đợt (nhập theo quy cách); công cụ AI Kho cho Trợ lý và cổng MCP; báo cáo KB02 đến KB16. Ghi ở [Kho 01](../../kho/chuc-nang/01-yeu-cau-chuc-nang.md), không có dòng riêng trong bảng này: đang làm đọc đơn vị tồn theo id (CN-KHO-32); mã thùng cho seri chai chờ câu 9.6 đến 9.8 (CN-KHO-29); màn Số seri bỏ khỏi menu 24/12. **Chủ dự án đã gác** (chưa làm): ô sửa mức tối thiểu (SX-KHO-05), màn chốt sổ tháng (SX-KHO-44), màn đồng bộ dữ liệu kho (SX-KHO-38). **Chưa có**: lệnh phối BTP, xuất theo đơn TP và BĐM, giữ hàng cho đơn, tồn có thể sản xuất, đối chiếu và nạp số liệu nơi gia công, chốt kỳ trên màn.
+Cột **ERP đã có** đối chiếu ngày 25/12/2026 với bản đang chạy trên dev (`erp-v2` commit `3ee449b55`, chưa lên prod): *Có* = dùng được ngay; *Một phần* = có nền nhưng thiếu phần phòng Sản xuất cần (ghi sau dấu gạch); *Đang làm* = đang lập trình; *Chưa* = chưa có mã. Bằng chứng là màn trong menu Kho (`/inventory/...`) và bài [HDSD Kho](../../kho/chuc-nang/09-huong-dan-su-dung-kho.md) (ghi *HDSD 09 mục n*); mọi dòng thuộc bao-CR-810 trừ khi ghi CR khác. Hiện trạng ERP tóm tắt: sổ kho mới `tab_stock_doc`, `tab_stock_ledger`, `tab_stock_balance`, khóa tồn *công ty + kho + mã + thương hiệu + tình trạng hàng + lô + chủ hàng*; kho ba cấp (kho vật lý, ngăn, Kho tổng) và hai kho hệ thống Kho cảng, Đang vận chuyển; 38 loại nhập xuất; phiếu nhập, xuất, chuyển (một bước, hai bước), điều chỉnh, có xác nhận, hủy, duyệt, in; nhận hàng theo ĐMH ghi thẳng sổ kho; lô, hạn dùng, seri cơ bản, tìm theo seri ở ô tìm Tồn kho; quy đổi đơn vị hai đợt (nhập theo quy cách); công cụ AI Kho cho Trợ lý và cổng MCP; báo cáo KB02 đến KB16. Ghi ở [Kho 01](../../kho/chuc-nang/01-yeu-cau-chuc-nang.md), không có dòng riêng trong bảng này: đang làm đọc đơn vị tồn theo id (CN-KHO-32); mã thùng cho seri chai chờ câu 9.6 đến 9.8 (CN-KHO-29); màn Số seri bỏ khỏi menu 24/12. **Chủ dự án đã gác** (chưa làm): ô sửa mức tối thiểu (SX-KHO-05), màn chốt sổ tháng (SX-KHO-44), màn đồng bộ dữ liệu kho (SX-KHO-38). **Chưa có**: lệnh phối BTP, xuất theo đơn TP và BĐM, giữ hàng cho đơn, tồn có thể sản xuất, đối chiếu và nạp số liệu nơi gia công, chốt kỳ trên màn.
 
 | Mã | Tính năng | Mô tả ngắn | Quy trình / sheet nguồn | ERP đã có | Ưu tiên |
 |---|---|---|---|---|---|
@@ -531,7 +531,7 @@ Cột **ERP đã có** đối chiếu ngày 24/12/2026 với bản đang chạy 
 | SX-KHO-54 | Phiếu điều chỉnh tồn | Điều chỉnh tăng, giảm có lý do (đối chiếu, kiểm kê, hao hụt, đóng dư), người duyệt; thay cho sửa thẳng ô số lượng | Sổ đang giấu hao hụt và đóng dư trong ô số lượng | Có — phiếu điều chỉnh có loại (*Điều chỉnh theo kiểm kê*, *Điều chỉnh khác*...), người xác nhận khác người lập, luồng duyệt sau xác nhận (HDSD 09 mục 6, 10) | Cao |
 | SX-KHO-55 | Kiểm kê cuối năm theo pháp nhân | Kỳ kiểm kê, thông báo, phiếu đếm theo kho, biên bản theo từng công ty nội bộ, sinh phiếu điều chỉnh | Thông báo kiểm kê; Biên bản xác nhận tồn kho các NCC GC | Một phần — kiểm kê bản nhẹ trên phiếu điều chỉnh (HDSD 09 mục 10); chưa có kỳ kiểm kê, thông báo, biên bản theo công ty | Trung bình |
 
-Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (dev 24/12/2026): 17 *Có*, 24 *Một phần*, 0 *Đang làm*, 14 *Chưa* (không đổi so với 23/12: việc mới của Kho không có dòng riêng ở đây; ba việc gác vẫn tính *Một phần* / *Chưa*). SX-KHO-51 đến
+Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (dev 25/12/2026, đếm lại cột *ERP đã có*): 17 *Có*, 24 *Một phần*, 0 *Đang làm*, 14 *Chưa* (không đổi so với 23/12 và 24/12: việc mới của Kho không có dòng riêng ở đây; ba việc gác vẫn tính *Một phần* / *Chưa*). SX-KHO-51 đến
 55 thêm ở bản 0.5 (rà soát 07/12).
 
 ---
