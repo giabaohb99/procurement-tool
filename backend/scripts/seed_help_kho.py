@@ -1145,16 +1145,18 @@ TREE["children"].extend([
 <thead><tr><th>Câu mẫu</th><th>Báo cáo trong tệp</th></tr></thead>
 <tbody>
 <tr><td><em>Xuất Excel tồn kho Dego Cần Thơ</em></td><td>KB03 Xuất nhập tồn theo kỳ</td></tr>
+<tr><td><em>Xuất Excel nhập xuất tồn nhóm Nguyên liệu</em></td><td>KB03, chỉ các mã thuộc phân loại hàng đó</td></tr>
 <tr><td><em>Xuất Excel lô sắp hết hạn trong 30 ngày</em></td><td>KB05 Tồn theo lô và hạn dùng</td></tr>
+<tr><td><em>Xuất Excel lô DEMO-T22</em></td><td>KB05, chỉ lô đó</td></tr>
 <tr><td><em>Xuất Excel hàng cần đặt thêm</em></td><td>KB06 Cần đặt thêm</td></tr>
 <tr><td><em>Xuất Excel tồn ở nơi gia công</em></td><td>KB08 Tồn tại nơi gia công</td></tr>
 <tr><td><em>Xuất Excel giá trị tồn theo kho</em></td><td>KB16 Giá trị tồn theo kho</td></tr>
 </tbody>
 </table>
-<p>Nói thêm kho, công ty, mã hàng hay thương hiệu thì tệp lọc theo đó. Báo cáo nào không có ô lọc bạn nói thì Trợ lý cho biết đã bỏ qua.</p>
+<p>Nói thêm kho, công ty, mã hàng, thương hiệu hay phân loại hàng thì tệp lọc theo đó; số lô chỉ lọc được ở KB05. Báo cáo nào không có ô lọc bạn nói thì Trợ lý cho biết đã bỏ qua.</p>
 <ul>
 <li><strong>Không nói kỳ</strong> thì KB03 lấy từ đầu tháng tới hôm nay. Ví dụ hỏi ngày 25/12 thì tệp tính từ 01/12 đến 25/12, cột cuối kỳ là số tồn hiện tại.</li>
-<li><strong>Tên trùng</strong> (nhiều kho cùng tên, hay tên hàng khớp nhiều mã): Trợ lý hỏi lại, chưa tạo tệp. Trả lời đúng mã là được.</li>
+<li><strong>Tên trùng</strong> (nhiều kho cùng tên, tên hàng khớp nhiều mã, hay chữ bạn gõ khớp nhiều phân loại hàng): Trợ lý hỏi lại, chưa tạo tệp. Trả lời đúng mã hoặc đúng tên phân loại là được.</li>
 <li><strong>Quyền:</strong> cần quyền xuất báo cáo kho. KB16 cần thêm quyền xem giá trị kho; bốn báo cáo kia vẫn xuất được nhưng tệp không có cột tiền.</li>
 <li><strong>Tệp của riêng bạn:</strong> chỉ người hỏi tải được. Gửi link cho người khác thì họ không mở được, hãy gửi chính tệp đã tải.</li>
 <li><strong>Quá nhiều dòng</strong> thì Trợ lý báo lọc hẹp lại, không đưa tệp thiếu dòng. Nói thêm kho, mã hoặc khoảng ngày ngắn hơn.</li>
