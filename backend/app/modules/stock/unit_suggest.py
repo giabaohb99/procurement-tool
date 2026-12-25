@@ -131,7 +131,8 @@ def _code_filter(column, codes: set[str], raw_codes: set[str] | None):
     """Điều kiện SQL lọc mã khi tập mã nhỏ (rà chéo 25/12 S2), None khi phải quét cả bảng (tập mã thiếu đơn vị có thể vài nghìn).
 
     So bằng IN trên cột gốc để dùng được chỉ mục: gửi cả khóa viết hoa lẫn chữ gốc; MySQL so không phân biệt hoa thường và bỏ khoảng
-    trắng cuối. Kết quả vẫn lọc lại bằng `_code_key` ở Python."""
+    trắng cuối. Kết quả vẫn lọc lại bằng `_code_key` ở Python. Chỗ hở: mã có khoảng trắng ĐẦU hoặc NBSP thì IN sót (thiếu một dòng
+    gợi ý, không lộ dữ liệu); bản chép dev 24/12 đếm 0 dòng như vậy ở po_item và sổ giá nên giữ IN (Agent 4 đồng ý)."""
     if len(codes) > SQL_FILTER_CODES:
         return None
     return column.in_(sorted(codes | {c.strip() for c in raw_codes or () if c and c.strip()}))
