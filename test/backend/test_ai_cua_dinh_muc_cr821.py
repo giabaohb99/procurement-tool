@@ -141,6 +141,11 @@ def test_danh_sach_trang_cua_bai_canh_p6_chi_con_dung_mot_tep_cua():
 BOM_FAMILY = {"bom", "product_history", "formula_view_session"}
 MASTER_FAMILY = {"legal_name", "product_supplier_code"}
 MASTER_DOOR = APP / "modules/assistant/tools/product_master_tool.py"
+#  duoc-CR-903 (anh Được: "mcp cho các phần khác nữa"): cửa GHI tên pháp lý, chỉ tạo một tên và gắn tên có sẵn cho một mã, luôn qua đề xuất có
+#  xác nhận. Không công thức, không hồ sơ / giấy tờ. Đúng các tên dưới đây, không hơn.
+LEGAL_WRITE_DOOR = APP / "modules/assistant/tools/legal_name_draft.py"
+LEGAL_WRITE_IMPORTS = {"app.modules.legal_name.model": {"LegalName"}, "app.modules.legal_name.name_service": {"create_name"},
+                       "app.modules.legal_name.product_link_service": {"link_products"}, "app.modules.legal_name.schema": {"LegalNameCreate"}}
 #  Tệp được dùng `importlib` (dựng route theo tên lúc chạy): chính vì thế phải quét chuỗi tên và bảng khai của chúng.
 IMPORTLIB_FILES = {"modules/assistant/change_service.py", "modules/assistant/tools/erp_read_tool.py", "modules/assistant/tools/report_summary_tool.py",
                    "modules/assistant/tools/approval_action_tool.py"}
@@ -159,6 +164,8 @@ def _forbidden_for(p: Path) -> set[str]:
         return MASTER_FAMILY | {"product_history", "formula_view_session"}      # cửa định mức: chỉ `bom`
     if p == MASTER_DOOR:
         return BOM_FAMILY
+    if p == LEGAL_WRITE_DOOR:
+        return BOM_FAMILY | {"product_supplier_code"}
     return BOM_FAMILY | MASTER_FAMILY
 
 
@@ -190,6 +197,14 @@ def test_quet_ast_moi_tep_ai_khong_nhap_module_dinh_muc_phap_ly_ngoai_cua():
         banned = _forbidden_for(p)
         bad += [f"{p.relative_to(APP)}:{line} nhập {mod}" for line, mod in _imported_modules(p, tree) if mod in banned]
     assert not bad, bad
+
+
+def test_cua_ghi_ten_phap_ly_chi_nhap_dung_cac_ten_da_khai():
+    seen = {}
+    for node in ast.walk(ast.parse(LEGAL_WRITE_DOOR.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.ImportFrom) and (node.module or "").startswith("app.modules.legal_name"):
+            seen.setdefault(node.module, set()).update(a.name for a in node.names)
+    assert seen == LEGAL_WRITE_IMPORTS
 
 
 def test_quet_ast_chuoi_ten_route_dang_bom_dot_khong_co_ngoai_cua():

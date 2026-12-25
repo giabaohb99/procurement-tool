@@ -58,3 +58,5 @@ Sửa: gọi `db.commit()` ngay trước câu khóa (lúc này chưa ghi gì), �
 nhất. Thêm một bài trên MySQL: phiên thứ hai đổi vai trò sau khi phiên một đã đọc quyền và trước câu khóa, phải ra 409.
 
 Không chặn plan 3: thẻ lập bộ tài khoản được vào `REBUILDABLE_KINDS` sau khi có dòng sửa này.
+
+**Đã sửa 2a3c49551** (Agent 3): `db.commit()` trước câu khóa, bài MySQL `test_bm037_role_changed_after_checks_before_lock_is_409_mysql`; bỏ dòng commit thì bài đỏ. Agent 4 đọc mã: đạt. Thẻ lập bộ tài khoản vào `REBUILDABLE_KINDS` được từ commit này.

@@ -39,7 +39,7 @@ báo cáo KB03 phải là một số.
 | K1 | Dev đã dựng bản có các sửa giao diện mới nhất của Agent 2 (màn Mã chưa có đơn vị, nhãn Đóng). Ghi mã build vào đây | Tất cả |
 | K2 | DEMO-DMH-QC00 còn 10 Thùng CPT0234 và 1.000 Cái CHT0117 chưa nhận | Phiếu 1, 3 |
 | K3 | Kho Dego Cần Thơ và Kho Lab Dego đã gắn công ty DEGO HOLDING. Màn Danh mục kho hiện từ chối gắn công ty cho kho đã có phiếu; Agent 5 đang nới luật cho lần gắn đầu, dựng dev xong mới gắn được | Phiếu 3, 7, lượt 7 |
-| K4 | Báo cho Agent kiểm biết PN00071 (5 Cái HH00005 của công ty IDA ở Kho Lab Dego) **đã hủy hay chưa** | Phiếu 4, 5, 6 |
+| K4 | Báo cho Agent kiểm biết PN00071 (5 Cái HH00005 của công ty IDA ở Kho Lab Dego) **đã hủy hay chưa**. Điều phối hủy bằng DEGO0001; KHO_QL không có phạm vi công ty IDA nên không hủy được phiếu này | Phiếu 4, 5, 6 |
 | K5 | Ba tài khoản demo Kho đã sẵn sàng: **KHO_TK** (Thủ kho: lập, xác nhận, nhận hàng; không xem giá, không hủy, không xuất tệp), **KHO_QL** (Quản lý kho: xác nhận điều chỉnh, hủy phiếu người khác lập, xem giá), **KHO_KT** (Kế toán kho: xem giá, báo cáo, xuất tệp; không xác nhận, không hủy). Người lập không tự hủy được phiếu đã xác nhận, nên phải có tài khoản thứ hai thì mới dọn được dữ liệu thử | Phiếu 1, 3 |
 
 Tình trạng Điều phối báo ngày 25/12: PN00071 **chưa** hủy, hai kho **chưa** gắn công ty, ba tài khoản demo Kho **chưa** dùng được. Điều phối báo lại từng

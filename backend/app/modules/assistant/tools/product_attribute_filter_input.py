@@ -30,7 +30,7 @@ def match_names(rows: list[dict], wanted: str, field: str) -> list[dict]:
     return exact or [r for r in rows if key in normalize_name_key(r[field])]
 
 
-def _match_options(options: list[dict], wanted: str) -> list[dict]:
+def match_options(options: list[dict], wanted: str) -> list[dict]:
     """Mọi lựa chọn có ĐỦ các từ được hỏi: *HDPE* ra cả *Chai HDPE*, *Nắp HDPE* (dữ liệu cũ gõ lẫn). So nguyên từ nên *43* không ra *43.5*."""
     words = set(re.split(r"[\s,;()]+", normalize_name_key(wanted))) - {""}
     return [o for o in options if words and words <= set(re.split(r"[\s,;()]+", normalize_name_key(o["label"])))]
@@ -41,7 +41,7 @@ def build_unknown_name_error(what: str, given: str, names: list[str]) -> dict:
             "available_text": names[:MAX_NAMES]}
 
 
-def _find_unit(db: Session, text: str) -> Unit | None:
+def find_unit(db: Session, text: str) -> Unit | None:
     key = normalize_name_key(text)
     #  Danh mục đơn vị chỉ vài chục dòng; so bằng khóa bỏ dấu nên đọc cả danh mục.
     return next((u for u in db.query(Unit).order_by(Unit.id) if key in {normalize_name_key(v) for v in (u.name, u.symbol, u.code) if v}), None)
@@ -56,7 +56,7 @@ def _number_condition(db: Session, attr: dict, entry: dict) -> AttributeFilter |
             return {"error": f"Thuộc tính \"{attr['name']}\" là số: truyền value (ví dụ 500 ml) hoặc min / max kèm unit."}
         low = high = to_decimal(hit.group(1).replace(",", "."))
         unit_text = unit_text or hit.group(2).strip()
-    unit = _find_unit(db, unit_text) if unit_text else None
+    unit = find_unit(db, unit_text) if unit_text else None
     if unit_text and unit is None:
         return {"error": f"Không có đơn vị \"{unit_text}\"; đơn vị gốc của \"{attr['name']}\" là {attr['unit_name'] or 'số đếm, không đơn vị'}."}
     return AttributeFilter(attribute_id=attr["id"], kind="num_between", min=low, max=high, unit_id=unit.id if unit else None)
@@ -72,7 +72,7 @@ def build_attribute_condition(db: Session, attributes: list[dict], entry: dict) 
     if attr["data_type"] == AttributeDataType.NUMBER:
         return _number_condition(db, attr, entry)
     if attr["data_type"] == AttributeDataType.CHOICE:
-        options = _match_options(attr["options"], value)
+        options = match_options(attr["options"], value)
         if not options:
             return build_unknown_name_error(f"lựa chọn của {attr['name']}", value, [o["label"] for o in attr["options"]])
         return AttributeFilter(attribute_id=attr["id"], kind="option_in", option_ids=[o["id"] for o in options][:300])

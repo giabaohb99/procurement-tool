@@ -71,6 +71,9 @@ phẩm* là đề xuất của tài liệu này; câu trả lời chỉ nói *kh
 
 Tra ngược lô (B7) là việc lớn, chờ phân hệ đơn hàng gia công, không cần quyết bây giờ.
 
+Thiết kế để sẵn: [Quản theo lô, bản 0.1](../../kho/plans/261225-quan-theo-lo/plan.md). Bản đó viết theo C trước, B chỉ khác một chỗ (nhắc đổi thành chặn); chưa lập
+trình khi chủ dự án chưa quyết mục này.
+
 ### 2.2. Nguyên liệu tồn theo Gram hay Kg (A7) — gấp nhất
 
 | | |
@@ -83,6 +86,10 @@ Tra ngược lô (B7) là việc lớn, chờ phân hệ đơn hàng gia công, 
 
 Điều cần cẩn thận: mã chưa có đơn vị mà nhận theo đơn mua hàng thì máy tự lấy đơn vị trên đơn (`stock/po_receipt_sync.py`, hàm `ensure_stock_unit`), nên lần
 nhận đầu tiên quyết định luôn đơn vị của mã.
+
+**Lưu ý nếu chọn A: phiếu kho giữ ba số lẻ**, nên tồn theo Kg chỉ ghi được tới 0,001 Kg, tức 1 gram. Ví dụ cân 0,4 gram hoạt chất thì sổ theo Kg ghi 0,000,
+coi như không xuất; cân 12,5 gram thì ghi 0,013 Kg, lệch nửa gram. Mã nào cần cân dưới 1 gram (thường là hoạt chất dùng liều rất nhỏ, mẫu của Lab) thì **giữ
+Gram**. Vì vậy khi đổi phải có người xem danh sách 350 mã, không đổi đồng loạt. Mã lỏng tồn theo Lít cũng vậy: nhỏ nhất là 1 ml.
 
 ### 2.3. Hệ số quy đổi khai theo mã (A2)
 

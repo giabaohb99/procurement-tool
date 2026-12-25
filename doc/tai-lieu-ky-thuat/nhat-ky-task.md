@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## TRO-LY-KHO-RA-GOP-T1-T3-2512 | bao-CR-810 Trợ lý Kho: bấm thẻ đồng thời không ra hai phiếu, kiểm phạm vi kho trước khi đoán công ty
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI, Kho
+
+Sửa ba điểm của biên bản rà gộp 25/12 (mục 3) cho các công cụ AI Kho. **T1**: MySQL chạy mức cô lập REPEATABLE READ; lần bấm thẻ **Lập phiếu nháp** thứ hai đã đọc dữ liệu từ bước dựng phiếu, nên sau khi chờ khóa vẫn tra dấu *đã dùng* theo ảnh chụp cũ, không thấy dấu của lần một và lập phiếu thứ hai. Nay máy kết thúc giao dịch đọc trước khi lấy khóa (lúc đó chưa ghi gì) để câu tra dấu đọc dữ liệu mới nhất. Cùng lỗi ở thẻ **Lập bộ tài khoản** (BM-037, rà mã 25/12): đọc vai trò sau khóa vẫn thấy số cũ, quản trị sửa vai trò đúng lúc đó thì thẻ ghi đè; sửa cùng cách. **T2**: kho ngoài phạm vi từng đi qua bước đoán công ty trước bước kiểm phạm vi, nên câu hỏi lại lộ tên kho và công ty đang có tồn (xuất), gợi ý công ty (nhập), hoặc công ty có tồn khi gửi công ty khác; nay kiểm phạm vi kho trước, ba ca đều trả đúng câu của kho không có. **T3**: tìm kho theo tên lọc phạm vi theo công ty quản kho, kho chưa gắn công ty bị bỏ sót nên thủ kho phạm vi theo công ty gõ tên nhận **Không thấy kho**; nay kho chưa gắn công ty xét từng công ty, và chỉ xét các kho khớp tên. Bài kiểm mới: hai bài MySQL (đỏ ở mã cũ), T2 ba ca, T3 thủ kho có dòng gán ghi rõ công ty (đỏ ở mã cũ).
+
+Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/account_setup_tool.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_assistant_account_setup_tool.py`.
+Commit: commit kế.
+
 ## BM037-THE-BO-TAI-KHOAN-2512 | bao-CR-810 Trợ lý: thẻ lập bộ tài khoản không ghi đè vai trò người khác vừa đổi (BM-037)
 - status: xong
 - date: 2026-12-25
@@ -1638,6 +1649,53 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 **Hướng dẫn 06** sửa phần lập phiếu chuyển, chuyển trong một kho, chuyển chờ hủy, câu hay hỏi theo ô chọn kho mới. Kế hoạch ô chọn kho theo kho vật lý chuyển trạng thái xong; luật cho người viết mã rút sang thiết kế phần mềm mục 11.
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
+
+## duoc-CR-904-ai-tao-nhieu-ma-tu-file | Trợ lý AI: tạo nhiều mã sản phẩm từ một file
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Người dùng gửi file PDF hoặc ảnh danh sách sản phẩm cho Trợ lý thì có một bảng đủ các mã. Tick mã cần rồi bấm một lần là tạo hết, tối đa 50 mã một lượt.
+
+Dòng thiếu thông tin nằm lại trong bảng kèm câu hỏi, không cản các dòng khác. Dòng có cảnh báo trùng thì không tick sẵn. Mất mạng giữa chừng thì phần đã tạo vẫn giữ, bấm lại không ra mã trùng.
+
+Khi thử với AI thật thì phát hiện file 50 mã bị cắt giữa chừng và trả về câu trống, đã nới giới hạn trả lời. Trợ lý chưa đọc được file Excel và Word.
+
+Mã nguồn: `product_batch_tool.py`, `product-batch-proposal-card.tsx`, `product-batch-row-item.tsx`, `use-product-batch-confirm.ts`
+
+## duoc-CR-903-ai-ghi-du-lieu-goc-san-xuat | Trợ lý AI: sửa mã sản phẩm, thêm nhà cung cấp và danh mục bằng lời nói
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Người dùng nhắn cho Trợ lý để sửa một mã sản phẩm có sẵn, gắn tên pháp lý cho mã, hoặc thêm nhà cung cấp, tên pháp lý, đơn vị tính, phân loại hàng. Trợ lý hiện thẻ đề xuất, bấm nút thì mới ghi.
+
+Khi sửa mã, thẻ ghi rõ giá trị cũ và giá trị mới. Nếu người khác vừa sửa mã đó thì hệ thống dừng lại, không ghi đè. Tài khoản ngân hàng của nhà cung cấp không nhận qua Trợ lý.
+
+Định mức, giấy tờ pháp lý và hợp đồng vẫn phải làm ở màn của từng phần.
+
+Khi thử với AI thật thì phát hiện các câu hỏi về định mức hoặc pháp lý bị Gemini từ chối do một khai báo sai có từ trước, đã vá và thêm bài canh.
+
+Mã nguồn: `master_draft_kinds.py`, `master_draft_tool.py`, `product_update_draft.py`, `legal_name_draft.py`, `product-draft-proposal-card.tsx`
+
+## duoc-CR-902-ai-tao-ma-san-pham | Trợ lý AI: tạo mã sản phẩm bằng lời nói
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Người dùng nhắn cho Trợ lý một câu mô tả, ví dụ tạo mã nắp HDPE cổ 43 màu trắng, là có thẻ đề xuất đủ mã, tên, phân loại, đơn vị và thuộc tính. Bấm Tạo mã thì mã mới được tạo; bấm hai lần cũng chỉ ra một mã.
+
+Thiếu thông tin thì Trợ lý hỏi lại, không tự bịa. Loại mã, đơn vị và số mã kế tiếp được suy từ các mã cùng nhóm và ghi rõ trên thẻ. Trùng mã thì chặn, trùng tên hoặc trùng bộ thuộc tính thì cảnh báo.
+
+Ứng dụng AI bên ngoài cũng tạo được qua cổng MCP, nhưng nhóm công cụ này tắt sẵn, quản trị phải bật.
+
+Mã nguồn: `product_draft_input.py`, `product_draft_tool.py`, `product_draft_confirm.py`, `product-draft-proposal-card.tsx`
 
 ## duoc-CR-901-the-phap-ly-noi-ro-nhieu-ho-so | Sản xuất: thẻ Pháp lý nói rõ một tên có nhiều hồ sơ
 

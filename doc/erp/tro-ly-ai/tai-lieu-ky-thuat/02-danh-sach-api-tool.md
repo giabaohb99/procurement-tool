@@ -123,6 +123,21 @@ truy vấn tổng hợp mới (thường là group-by / min-max).
   tên, công cụ đổi sang id; sai tên thì trả các tên đúng.
 - Quyền: `product.read`, mã qua `apply_scope`. Nhóm MCP `product_master`. Hợp đồng ở `doc/agent-hub/06-cong-mcp.md` §3.7d. Tổng số công cụ sổ Trợ lý: **108**.
 
+### draft_product — Đề xuất tạo mã sản phẩm [ĐÃ CODE 25/12/2026, duoc-CR-902]
+- Mục đích: "tạo cho anh mã nắp HDPE cổ 43 màu trắng". Chỉ SOẠN đề xuất; mã được tạo khi người dùng bấm *Tạo mã* trên thẻ (web) hoặc đồng ý ở `confirm_draft` kind `product`.
+- Quyền: `product.create`, có thuộc tính thì thêm `product.write`; kiểm lại lúc xác nhận. Nhóm MCP `product_write`, tắt mặc định.
+- Trên Trợ lý web, có thẻ hoặc cần hỏi lại thì máy viết câu trả lời (`assistant/service.py` `_product_draft_text`), model không nói được *đã tạo xong*.
+- Hợp đồng ở `doc/agent-hub/06-cong-mcp.md` §3.7h. Tổng số công cụ sổ Trợ lý: **109**.
+
+### draft_product_batch — Đề xuất tạo nhiều mã một lượt [ĐÃ CODE 25/12/2026, duoc-CR-904]
+- Mục đích: gửi tệp PDF / ảnh danh sách rồi nhắn "tạo giúp các sản phẩm trong file này". Ra một bảng tick chọn; dòng thiếu nằm lại trong bảng kèm câu hỏi.
+- Quyền, cảnh báo như `draft_product`. Tối đa 50 mã một lượt. Hợp đồng ở `doc/agent-hub/06-cong-mcp.md` §3.7j. Tổng số công cụ sổ Trợ lý: **115**.
+
+### draft_product_update, draft_supplier, draft_legal_name, draft_unit, draft_item_group — Ghi dữ liệu gốc bằng lời [ĐÃ CODE 25/12/2026, duoc-CR-903]
+- Mục đích: "mã NAP0012 đổi màu sang trắng", "gắn tên pháp lý X cho HH001", "thêm nhà cung cấp Y, mst ...", "thêm đơn vị Cuộn". Chỉ SOẠN đề xuất, xác nhận mới ghi.
+- Quyền: theo đúng quyền sửa / tạo của từng màn, kiểm lại lúc xác nhận. Nhóm MCP `product_write` (sửa mã) và `master_write` (bốn công cụ tạo), tắt mặc định.
+- Không có công cụ ghi định mức. Hợp đồng ở `doc/agent-hub/06-cong-mcp.md` §3.7i. Tổng số công cụ sổ Trợ lý: **114**.
+
 ---
 
 ## Nhóm 3 - Tra danh mục (giúp bot map câu hỏi mô tả sang mã)

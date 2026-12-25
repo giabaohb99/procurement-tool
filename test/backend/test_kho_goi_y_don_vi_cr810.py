@@ -235,7 +235,7 @@ def test_quyen_xem_ghi_nhap_va_so_dmh_ncc_theo_quyen_rieng(env, client_as):  # n
     row = _row(_list(kho), env.a)
     assert po.code not in row["reason"] and "1 lần mua" in row["reason"]
     detail = kho.get(f"{URL}/{env.a.id}").json()["data"]
-    assert detail["purchases"][0]["doc_no"] is None and detail["purchases"][0]["supplier_name"] is None
+    assert detail["purchases"] == [] and detail["hidden_purchases"] == 1    # không có purchase_order.read: ĐMH chỉ được đếm
     assert kho.post(URL + "/apply", json={"items": [{"product_id": env.a.id, "unit_id": env.unit.id}]}).status_code == 403
     assert kho.post(URL + "/import", files={"file": ("a.xlsx", b"x")}).status_code == 403
     _, san_pham = _client(env, client_as, "san_pham", {"product": ("read", "write")})
@@ -365,19 +365,24 @@ def test_mot_lan_mua_thi_ly_do_khong_ghi_chu_deu(env, client_as):  # noqa: F811
     assert _row(_list(client), env.a)["reason"].startswith("1 lần mua ghi Cái; gần nhất sổ Misa")
 
 
-def test_s1_so_dmh_ngoai_pham_vi_chi_hien_ngay(env, client_as):  # noqa: F811
-    """Rà chéo 25/12 S1: có `purchase_order.read` nhưng phạm vi chỉ đơn của mình thì ĐMH người khác lập chỉ hiện ngày."""
+def test_s1_dmh_ngoai_pham_vi_van_tinh_goi_y_nhung_khong_hien_chi_tiet(env, client_as):  # noqa: F811
+    """Rà chéo 25/12 S1 (A1 chốt): có `purchase_order.read` nhưng phạm vi chỉ đơn của mình thì ĐMH người khác lập vẫn tính vào
+    gợi ý và số lần mua, nhưng không hiện số đơn, ngày, nhà cung cấp, số lượng; chỉ đếm số lần ngoài phạm vi."""
     po, _, _ = _po(env, env.a)                                # created_by=999, không phải người xem
     user, client = _client(env, client_as, "dmh_cua_minh", {"stock": ("read",)})
     grant(env, user, "purchase_order", "own", ("read",))
     row = _row(_list(client), env.a)
-    assert po.code not in row["reason"] and "ngày 01/12/2026" in row["reason"]
+    assert row["kind"] == "one" and row["options"][0]["count"] == 1 and row["options"][0]["last_date"] is None
+    assert po.code not in row["reason"] and "01/12/2026" not in row["reason"]
+    assert "ngoài phạm vi xem của bạn" in row["reason"]
     detail = client.get(f"{URL}/{env.a.id}").json()["data"]
-    assert detail["purchases"][0]["doc_no"] is None
+    assert detail["purchases"] == [] and detail["hidden_purchases"] == 1
     mine, _, _ = _po(env, env.a, day="2026-12-05", created_by=user.id)
     detail = client.get(f"{URL}/{env.a.id}").json()["data"]
-    assert [p["doc_no"] for p in detail["purchases"]] == [mine.code, None]
-    assert mine.code in _row(_list(client), env.a)["reason"]
+    assert [p["doc_no"] for p in detail["purchases"]] == [mine.code] and detail["hidden_purchases"] == 1
+    row = _row(_list(client), env.a)
+    assert row["options"][0]["count"] == 2 and mine.code in row["reason"] and "trong đó 1 lần" in row["reason"]
+    assert po.code not in client.get(URL + "/export").content.decode("latin-1", "ignore")
 
 
 def test_s2_tap_ma_nho_loc_o_sql_cung_ket_qua_quet_ca_bang(env, client_as, monkeypatch):  # noqa: F811

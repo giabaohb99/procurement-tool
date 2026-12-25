@@ -73,18 +73,23 @@ export type UnitPurchaseSource = 'po' | 'legacy' | 'misa'
 
 export interface UnitPurchaseLine {
   source: UnitPurchaseSource
-  /** `null` khi thiếu quyền xem ĐMH (hoặc dòng sổ cũ không có số). */
+  /** `null` khi dòng sổ cũ không có số. ĐMH ngoài phạm vi xem không có trong danh sách (xem `hidden_purchases`). */
   doc_no: string | null
   date: string | null
   unit: string
   qty: number | null
-  /** `null` khi thiếu quyền xem ĐMH. */
+  /** `null` khi thiếu quyền xem nhà cung cấp. */
   supplier_name: string | null
 }
 
 export interface UnitSuggestionDetail extends UnitSuggestionRow {
-  /** Tối đa 20 lần mua gần nhất. */
+  /** Tối đa 20 lần mua gần nhất người xem được thấy. */
   purchases: UnitPurchaseLine[]
+  /**
+   * Số lần mua từ ĐMH ngoài phạm vi xem (rà chéo 25/12 S1): vẫn tính vào gợi ý, không hiện chi tiết. Máy chủ cũ chưa trả
+   * thì coi là 0.
+   */
+  hidden_purchases?: number
 }
 
 export interface UnitApplyItem {

@@ -41,7 +41,7 @@ Cả ba cấp nằm trong `tab_warehouse`, nối bằng `parent_id`, thêm cột
 
 - Kho vật lý mang: loại địa điểm (*Nhà máy*, *Nơi gia công*, *Thương mại*), công ty, nhà cung cấp gia công (chỉ nơi gia công), địa chỉ và
   liên hệ (mục 2.5).
-- **Kho con chép công ty của kho vật lý** lúc tạo và khi kho vật lý đổi công ty; công ty kho vật lý khóa khi kho con đã có phiếu (N3).
+- **Kho con chép công ty của kho vật lý** lúc tạo và khi kho vật lý đổi công ty; công ty kho vật lý khóa khi kho con đã có phiếu (N3). Sửa 25/12 (A1 chốt): kho đang trống công ty thì vẫn gắn công ty lần đầu được dù kho con đã có phiếu (tồn và sổ mang công ty của phiếu nên không đổi số nào), mọi kho con kể cả kho con đã ngừng dùng chép theo; chỉ chặn đổi sang công ty khác hoặc bỏ về trống.
 - **Loại địa điểm đọc theo cha**: một hàm chung trả loại địa điểm của bất kỳ kho nào (N2).
 - **Mã kho kế toán (Misa) và mã liên kết đặt ở kho con**; trống thì lấy của kho vật lý. Hàm tra kho theo mã liên kết chỉ trả kho cấp 2 (N9,
   N12).
