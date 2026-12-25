@@ -77,7 +77,8 @@ def _box_doc(env, factor="24", qty=None, doc_type=1, reason="NHAP_KHAC", product
         body["product_id"] = product.id
     if qty is not None:
         body.update(qty=str(qty), qty_overridden=True)
-    return make_doc(env, doc_type, reason, [body], partner_id=env.supplier.id)   # quy cách nhớ theo nhà cung cấp (A1 chốt 25/12)
+    extra = {"source_code": "DMH-MAU"} if reason == "NHAP_MUA" else {}          # Nhập mua bắt buộc chứng từ gốc
+    return make_doc(env, doc_type, reason, [body], partner_id=env.supplier.id, **extra)   # quy cách nhớ theo nhà cung cấp (A1 chốt 25/12)
 
 
 def _q(value):
@@ -269,7 +270,7 @@ def test_ca_4_ca_5_ca_6_danh_sach_quy_cach(env, client_as):  # noqa: F811
 
 def test_quy_cach_goi_y_khong_tinh_nhap_va_phieu_huy(env, client_as):  # noqa: F811
     client = client_as(_clerk(env))
-    post(env, _box_doc(env, "24"))
+    post(env, _box_doc(env, "24", reason="NHAP_MUA"))                            # tự áp chỉ lấy phiếu nhập mua (rà R5-1)
     _box_doc(env, "50")                                                          # nháp
     cancelled = _box_doc(env, "60")
     post(env, cancelled)

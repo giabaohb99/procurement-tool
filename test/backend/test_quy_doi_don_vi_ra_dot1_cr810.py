@@ -38,10 +38,11 @@ def _purchasing_sets(env, po, delivery, qty):
 
 
 
-def _box_receipt(env, factor, supplier=None):
-    """Phiếu nhập 1 Thùng × quy cách của nhà cung cấp `supplier` (mặc định nhà cung cấp của ĐMH mẫu)."""
+def _box_receipt(env, factor, supplier=None, reason="NHAP_MUA"):
+    """Phiếu nhập mua 1 Thùng × quy cách của nhà cung cấp `supplier` (mặc định nhà cung cấp của ĐMH mẫu)."""
     return receipt(env, 0, line={"entry_unit_id": env.box, "entry_qty": "1", "entry_factor": str(factor)},
-                   partner_id=(supplier or env.supplier).id)
+                   partner_id=(supplier or env.supplier).id, reason=reason,
+                   source_code="DMH-MAU" if reason == "NHAP_MUA" else "")   # Nhập mua bắt buộc chứng từ gốc
 
 
 def _viewer(env):
@@ -147,7 +148,63 @@ def test_quy_cach_goi_y_theo_nha_cung_cap_cua_dong_dmh(env, client_as):  # noqa:
     assert next(i for i in again["items"] if i["factor"] == 24)["supplier_name"] == env.supplier.name
     plain = client.get(url, params={"product_id": env.chai.id, "unit_id": env.box}).json()["data"]
     assert plain["selected_factor"] == 24                                    # không gửi dòng ĐMH: như cũ (phiếu kho lập tay)
-    assert client.get(url, params={"product_id": env.chai.id, "unit_id": env.box, "po_item_id": 999999}).status_code == 404
+    missing = client.get(url, params={"product_id": env.chai.id, "unit_id": env.box, "po_item_id": 999999})
+    assert missing.status_code == 200 and missing.json()["data"]["selected_factor"] is None   # R5-2: không 404
+
+
+def test_hai_nha_cung_thung_24_thi_dong_nha_b_van_chon_san_24(env, client_as):  # noqa: F811
+    """Agent 6 báo 25/12: nhà A và nhà B cùng đã giao Thùng × 24. Hỏi theo dòng ĐMH nhà B: 24 là quy cách của chính nhà B (nhóm
+    product, chọn sẵn), không bị nhóm nhà khác giành mất vì nhóm đó vào trước."""
+    from app.modules.supplier.model import Supplier
+
+    nha_b = Supplier(code="NCCB3", name="Nhà cung cấp B")
+    env.db.add(nha_b)
+    env.db.commit()
+    _box_receipt(env, 24)
+    _box_receipt(env, 24, nha_b)
+    po_b, item_b, _ = make_po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
+    _supplied_by(env, po_b, nha_b)
+    got = client_as(keeper_env(env)).get("/api/stock/pack-factors", params={
+        "product_id": env.chai.id, "unit_id": env.box, "po_item_id": item_b.id}).json()["data"]
+    assert got["selected_factor"] == 24
+    assert got["items"][0]["source"] == "product" and got["items"][0]["used_count"] == 2
+    assert [i["factor"] for i in got["items"]].count(24) == 1
+
+
+def test_r5_1_phieu_nhap_khac_cua_nha_cung_cap_chi_goi_y_khong_tu_ap(env, client_as):  # noqa: F811
+    """Biên bản rà R5-1: phiếu nhập khác (hàng trả về, nhập trả...) mang nhà cung cấp B, Thùng × 30, không phải lần nhà B giao
+    hàng mua. Phiếu tự sinh, số ĐMH đang về, hệ số gợi ý không lấy 30; hộp Ghi lần nhận chỉ đưa 30 vào danh sách, không chọn sẵn."""
+    from app.modules.stock import po_receipt_sync
+    from app.modules.supplier.model import Supplier
+
+    nha_b = Supplier(code="NCCB4", name="Nhà cung cấp B")
+    env.db.add(nha_b)
+    env.db.commit()
+    _box_receipt(env, 30, nha_b, reason="NHAP_KHAC")
+    assert po_receipt_sync.previous_factor(env.db, env.chai.id, env.box, nha_b.id) is None
+    po_b, item_b, _ = make_po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
+    _supplied_by(env, po_b, nha_b)
+    got = client_as(keeper_env(env)).get("/api/stock/pack-factors", params={
+        "product_id": env.chai.id, "unit_id": env.box, "po_item_id": item_b.id}).json()["data"]
+    assert got["selected_factor"] is None
+    assert next(i for i in got["items"] if i["factor"] == 30)["source"] == "supplier_other"
+    _box_receipt(env, 20, nha_b)
+    assert po_receipt_sync.previous_factor(env.db, env.chai.id, env.box, nha_b.id) == 20
+
+
+def test_r5_2_dong_dmh_ngoai_pham_vi_thi_khong_biet_nha_cung_cap(env, client_as):  # noqa: F811
+    """Biên bản rà R5-2: người chỉ có quyền đọc phiếu kho, không thấy ĐMH, hỏi theo dòng ĐMH: trả như ĐMH không nhà cung cấp
+    (không chọn sẵn, không 404), để không dò được đơn nào tồn tại hay đơn đó của nhà nào."""
+    _box_receipt(env, 24)
+    _, item_a, _ = make_po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
+    user = make_user(env, "chi_doc_phieu")
+    grant(env, user, "stock_doc", "all", ("read",))
+    res = client_as(user).get("/api/stock/pack-factors", params={
+        "product_id": env.chai.id, "unit_id": env.box, "po_item_id": item_a.id})
+    assert res.status_code == 200
+    got = res.json()["data"]
+    assert got["selected_factor"] is None and all(i["source"] != "product" for i in got["items"])
+    assert next(i for i in got["items"] if i["factor"] == 24)["source"] == "supplier_other"
 
 
 # ── N-c: hệ số chỉ của dòng có đơn vị tồn đúng đơn vị tồn hiện nay ───────────────────────────────────

@@ -225,7 +225,9 @@ def get_pack_factors(product_id: int = Query(..., ge=1, le=2**63 - 1), unit_id: 
 
     `po_item_id` (hộp Ghi lần nhận, A1 chốt 25/12): nhóm `product` chỉ còn quy cách của nhà cung cấp trên ĐMH của dòng đó; quy
     cách mã này đã dùng với nhà cung cấp khác thành nhóm `supplier_other` kèm `supplier_name` (rỗng khi không có `supplier.read`),
-    không chọn sẵn. Dòng ĐMH không tồn tại: 404. Chỉ dùng để đọc nhà cung cấp của đơn, không trả gì khác của ĐMH.
+    không chọn sẵn. Nhóm `product` chỉ tính phiếu nhập mua (nguồn ĐMH hoặc lý do Nhập mua); phiếu khác của chính nhà đó vào
+    `supplier_other`. Dòng ĐMH không có, hoặc đơn ngoài phạm vi xem (màn thủ kho, hoặc `purchase_order.read`): trả như ĐMH không có
+    nhà cung cấp, không 404. Chỉ dùng để đọc nhà cung cấp của đơn, không trả gì khác của ĐMH.
     """
     from app.core.auth import user_has_permission
     from app.modules.product.model import Product
@@ -239,11 +241,23 @@ def get_pack_factors(product_id: int = Query(..., ge=1, le=2**63 - 1), unit_id: 
         raise HTTPException(404, "Không tìm thấy mã hàng")
     if po_item_id is None:
         return success(pack_spec.pack_factors(db, product, unit_id))
-    supplier_code = (db.query(PurchaseOrder.supplier_code).join(POItem, POItem.po_id == PurchaseOrder.id)
-                     .filter(POItem.id == po_item_id).first())
-    if supplier_code is None:
-        raise HTTPException(404, "Không tìm thấy dòng đơn mua hàng")
-    return success(pack_spec.pack_factors(db, product, unit_id, supplier_id=po_supplier_id(db, supplier_code[0]), by_supplier=True,
+    po_id = db.query(POItem.po_id).filter(POItem.id == po_item_id).scalar()
+    supplier_code = None
+    if po_id:
+        #  Biên bản rà R5-2: chỉ đọc nhà cung cấp của đơn người này thấy (màn thủ kho mục 4.2, hoặc phạm vi purchase_order.read).
+        #  Đơn ngoài phạm vi hay không có thì coi như không biết nhà cung cấp, trả như ĐMH không nhà cung cấp, không 404 để không
+        #  lộ đơn nào tồn tại.
+        from app.core.auth import get_perm_profile
+        from app.core.scoping import apply_scope
+        from app.modules.goods_receipt import receiving_service
+
+        visible = receiving_service.visible_po_query(db, receiving_service.load_access(db, user)).filter(PurchaseOrder.id == po_id)
+        if visible.first() is None and user_has_permission(db, user, "purchase_order", "read"):
+            visible = apply_scope(db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id), PurchaseOrder, "purchase_order", user,
+                                  get_perm_profile(db, user))
+        po = visible.first()
+        supplier_code = po.supplier_code if po is not None else None
+    return success(pack_spec.pack_factors(db, product, unit_id, supplier_id=po_supplier_id(db, supplier_code), by_supplier=True,
                                           supplier_names=user_has_permission(db, user, "supplier", "read")))
 
 
