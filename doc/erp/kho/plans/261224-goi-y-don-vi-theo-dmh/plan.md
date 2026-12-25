@@ -94,8 +94,8 @@ có quyền ghi ở màn Mã chưa có đơn vị: nhờ người khai mã chọ
 **Ghi đơn vị xong máy tự sang sổ phần chờ** (f41d10c21, A1 chốt): `apply` ghi đơn vị trước, rồi chạy lại từng đơn có phần nhận đang chờ của mã
 vừa ghi. Đơn nào vướng thì phần đó chờ tiếp kèm lý do mới, đơn vị vừa ghi vẫn giữ, đơn khác không bị chặn. Ví dụ đơn ghi 10 *Chai*: chọn *Chai* thì
 sổ kho vào 10 *Chai*; chọn *Cái* mà chưa có quy cách Chai sang Cái thì còn chờ. Trả thêm `receipt_sync` {`posted`, `pending`, `reason`} và
-câu `message`: *Đã ghi đơn vị cho 3 mã. 2 lần nhận đang chờ đã sang sổ kho. 1 lần nhận còn chờ: lý do*. Màn hiện câu này là việc của giao diện
-(ngày 25/12 màn còn hiện *Đã ghi N mã*). Nút **Thử ghi lại sổ kho**, lần lưu đơn, lần nhận kế của đơn là đường dự phòng.
+câu `message`: *Đã ghi đơn vị cho 3 mã. 2 lần nhận đang chờ đã sang sổ kho. 1 lần nhận còn chờ: lý do*. Màn hiện đúng câu này, còn phần chờ
+thì khung đổi sang màu vàng (30dbc7bed). Nút **Thử ghi lại sổ kho**, lần lưu đơn, lần nhận kế của đơn là đường dự phòng.
 
 Vì sao đổi: đơn vị tồn ghi sai thì sau khi có phiếu kho không sửa được nữa. Màn gợi ý đã coi *Chai* là chưa chắc, mà lúc nhận hàng máy lại tự
 điền *Chai* thì hai nơi nói ngược nhau. Giá phải trả: mã đóng gói mua lần đầu phải có người chọn đơn vị trước khi vào sổ. Trên prod
