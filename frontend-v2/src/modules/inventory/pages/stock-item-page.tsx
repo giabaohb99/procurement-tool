@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
+import { HelpArticleButton } from '@/modules/inventory/components/help-article-button'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
@@ -176,6 +177,7 @@ export function StockItemPage() {
               </Badge>
             ))}
           <span className="flex-1" />
+          <HelpArticleButton article="stockItem" size="sm" />
           <span className="flex w-full items-center gap-2 text-xs text-muted-foreground md:w-auto">
             <span className="shrink-0">Đang xem tại</span>
             <SiteFilterSelect

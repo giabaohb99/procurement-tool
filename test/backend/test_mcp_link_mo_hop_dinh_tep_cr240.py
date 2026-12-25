@@ -80,14 +80,18 @@ def test_de_nghi_thanh_toan_nhap_tra_link_mo_hop_dinh_tep(db, no, nguoi_lap, mo_
 
 
 def test_ycbg_tao_qua_mcp_tra_link_mo_hop_dinh_tep(db, seed, monkeypatch):
-    monkeypatch.setattr(erp, "create_draft", lambda db, user, kind, draft: ("YCBG00055", 55))
+    def made(code, oid):     # bao-CR-810: cổng MCP đi `create_draft_once` (mỗi bản nháp một phiếu)
+        return lambda db, user, kind, draft, source=0: {"code": code, "id": oid, "once_id": 0, "already_done": False,
+                                                        "submitted": False}
+
+    monkeypatch.setattr(erp, "create_draft_once", made("YCBG00055", 55))
     monkeypatch.setattr(erp, "created_details", lambda db, kind, oid: [])
     out = mcp._confirm_draft(db, object(), {"kind": "survey", "draft": {"lines": []}})
     assert out["ok"] and out["attach_url"].startswith("http")
     assert out["attach_url"].endswith("/procurement/survey-requests/55?attach=1")
     assert "attach_url" in out["note"]
     #  Loại không có chỗ đính tệp trong phạm vi CR này: không thêm link.
-    monkeypatch.setattr(erp, "create_draft", lambda db, user, kind, draft: ("NP0001", 1))
+    monkeypatch.setattr(erp, "create_draft_once", made("NP0001", 1))
     assert "attach_url" not in mcp._confirm_draft(db, object(), {"kind": "leave", "draft": {}})
 
 

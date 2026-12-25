@@ -5436,8 +5436,10 @@ def test_cong_mcp_confirm_draft_va_report_issue(db, monkeypatch):
 
     lan = _erp_user(db)
     created: list = []
-    monkeypatch.setattr(draft_create, "create", lambda db_, user, kind, draft: created.append((user.id, kind)) or ("NP0042", 42))
-    monkeypatch.setattr(draft_create, "submit", lambda db_, user, kind, oid: created.append(("submit", kind, oid)))
+    #  bao-CR-810: cổng MCP truyền kênh MCP (`source`) xuống hàm tạo / gửi duyệt.
+    monkeypatch.setattr(draft_create, "create",
+                        lambda db_, user, kind, draft, source=0: created.append((user.id, kind)) or ("NP0042", 42))
+    monkeypatch.setattr(draft_create, "submit", lambda db_, user, kind, oid, source=0: created.append(("submit", kind, oid)))
     monkeypatch.setattr(draft_create, "created_details", lambda db_, kind, oid: ["Trạng thái: Chờ duyệt"])
     monkeypatch.setattr(draft_create, "missing_for_submit", lambda kind, draft: "")
     out = mcp.call_tool(db, lan, mcp_keys.SCOPE_WRITE, "confirm_draft", {"kind": "leave", "draft": {"reason": "x"}, "submit": True})

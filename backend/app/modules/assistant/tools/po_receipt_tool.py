@@ -871,8 +871,15 @@ def confirm_receipt(db, user, draft: dict, source: int = 0) -> tuple[str, int]:
             po_service.update_po(db, pid, _payload(db, po, prow, note), user.id)
         except HTTPException as e:
             db.rollback()
-            head = f"Đã ghi {', '.join(done)}; " if done else ""
-            raise _err(f"{head}{code} chưa ghi: {e.detail}") from None
+            if done:
+                #  Các ĐMH trước ĐÃ lưu: DraftKept để chốt một lần của cổng MCP giữ dấu (gọi lại sẽ dừng ở `_check_po` với câu
+                #  *Chưa ghi gì*, sai sự thật). Phần còn lại phải soạn nháp mới chỉ gồm đơn chưa ghi.
+                from app.modules.agent_hub.draft_create import DraftKept
+
+                left = ", ".join(pos[p].code for p in by_po if pos[p].code not in done)
+                raise DraftKept(f"Đã ghi {', '.join(done)}. {code} chưa ghi: {e.detail}. Phần còn lại thì soạn nháp mới, chỉ "
+                                f"gồm {left}.", codes=", ".join(done), oid=next(iter(by_po))) from None
+            raise _err(f"{code} chưa ghi: {e.detail}") from None
         summary = _summary(po, prow)
         what = (f"Ghi hóa đơn vào lần giao qua trợ lý AI (nháp {ref or '?'})"
                 if all(r["op"] == "invoice" for r in prow) else

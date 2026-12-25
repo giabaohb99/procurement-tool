@@ -254,8 +254,10 @@ def test_mcp_gateway_needs_the_group_switched_on_and_a_confirmation(shop, monkey
     done = call("confirm_draft", {"kind": "product", "draft": drafted["draft"]})
     assert done["ok"] is True and done["code"] == "NAP0004" and done["link"].endswith(f"/production/products/{done['id']}")
     assert "Cổ chai: 28" in done["details"] and _count(shop) == before + 1
+    #  bao-CR-810: gọi lại đúng bản nháp (cùng `draft_id`) thì trả mã đã tạo, không tạo thêm, không báo lỗi trùng mã.
     again = call("confirm_draft", {"kind": "product", "draft": drafted["draft"]})
-    assert "NAP0004" in again["error"] and _count(shop) == before + 1
+    assert again["already_done"] is True and again["code"] == "NAP0004" and _count(shop) == before + 1
+    assert again["note"].startswith("Bản nháp này đã lập NAP0004 trước đó, không lập thêm.")
 
 
 def test_bot_card_reads_the_draft(shop):

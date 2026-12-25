@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
+import { HelpArticleButton } from '@/modules/inventory/components/help-article-button'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
@@ -212,10 +213,13 @@ export function TotalStockPage() {
           </span>
         }
         actions={
-          <Button type="button" variant="outline" size="sm" onClick={() => setFull((v) => !v)}>
-            {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
-            {full ? 'Thu nhỏ' : 'Phóng to'}
-          </Button>
+          <>
+            <HelpArticleButton article="stock" size="sm" />
+            <Button type="button" variant="outline" size="sm" onClick={() => setFull((v) => !v)}>
+              {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+              {full ? 'Thu nhỏ' : 'Phóng to'}
+            </Button>
+          </>
         }
       />
 

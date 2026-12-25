@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
+import { HelpArticleButton } from '@/modules/inventory/components/help-article-button'
 import { DataTable } from '@/shared/data-table'
 import { createSelectionColumn } from '@/shared/data-table/selection-column'
 import type { DataTableColumn } from '@/shared/data-table/types'
@@ -329,6 +330,7 @@ export function UnitSuggestionPage() {
         }
         actions={
           <>
+            <HelpArticleButton article="unitSuggestion" />
             <Button
               type="button"
               variant="outline"
