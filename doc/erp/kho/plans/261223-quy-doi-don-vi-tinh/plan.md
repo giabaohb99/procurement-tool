@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.5 (25/12: máy nhớ quy cách riêng theo từng nhà cung cấp, mục 5.3 và 5.6; 0.4 23/12: chủ dự án duyệt bản mẫu và cách ghi đơn; 0.3: sửa theo [bản rà độc lập](ra-doc-lap.md); 0.2: thủ kho chọn quy cách lúc nhận hàng, bỏ bảng quy đổi theo mã) |
+| Bản | 0.6 (25/12: nút *Chọn quy cách* trên dòng chờ thiếu quy cách, mục 5.6; 0.5 25/12: máy nhớ quy cách riêng theo từng nhà cung cấp, mục 5.3 và 5.6; 0.4 23/12: chủ dự án duyệt bản mẫu và cách ghi đơn; 0.3: sửa theo [bản rà độc lập](ra-doc-lap.md); 0.2: thủ kho chọn quy cách lúc nhận hàng, bỏ bảng quy đổi theo mã) |
 | Ngày | 25/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Đã chốt |
@@ -163,8 +163,10 @@ Tiền và công nợ tính theo số nhận trên đơn như đang làm, không
 - Đặt theo Thùng, Cuộn, Hộp: nhân quy cách lần nhận trước của **chính mã đó, cùng nhà cung cấp trên đơn**. Chưa từng nhận của nhà đó thì không cộng, không trừ vào *Cần đặt
   thêm*, ghi riêng *và 10 Thùng chưa quy đổi*. Vẫn đặt hàng được bình thường.
 - Thu mua ghi số nhận thẳng trên đơn thì máy tự lập phiếu nhập, cũng chỉ dùng quy cách của chính nhà cung cấp đó. Chưa có thì không tự áp số của
-  nhà khác, phần đó nằm chờ và báo *... chưa biết 1 Thùng bằng bao nhiêu Chai của mã ... với nhà cung cấp này, nên chưa sang sổ kho*: Thu mua
-  đưa số nhận về như cũ, rồi thủ kho ghi lần nhận kèm quy cách (e993f70c1).
+  nhà khác, phần đó nằm chờ và báo *... chưa biết 1 Thùng bằng bao nhiêu Chai của mã ... với nhà cung cấp này, nên chưa sang sổ kho*. Cách
+  chính: bấm *Chọn quy cách* trên dòng chờ ở màn Nhận hàng của đơn, chọn 1 Thùng = 24 Chai rồi lưu; gợi ý của chính nhà cung cấp lên trước,
+  của nhà khác chỉ để tham khảo, kèm tên. Hàng vào sổ đúng một lần, số đã nhận trên đơn giữ nguyên, hệ số thành quy cách của nhà cung cấp đó
+  (máy chủ 9961460a3; giao diện Agent 2 đang làm). Dự phòng: Thu mua đưa số nhận về như cũ, rồi thủ kho ghi lần nhận kèm quy cách.
 - Chia phần còn về theo kho: SL gửi chỉ dùng khi đơn vị vận chuyển trùng đơn vị dòng. Khác đơn vị thì lần giao đó nhận hết phần còn
   lại sau khi trừ các lần giao tính được; nhiều lần giao như vậy thì thuộc kho của lần giao đầu tiên chưa nhận gì.
 
