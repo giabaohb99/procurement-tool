@@ -1149,7 +1149,7 @@ TREE["children"].extend([
 <li>Dòng chữ nhỏ ghi điều máy tự hiểu, ví dụ <em>Ngày phiếu: hôm nay</em>, công ty lấy theo công ty đang có tồn ở kho, hay <em>người lập không tự xác nhận được phiếu này</em>.</li>
 </ul>
 <p>Khi có thẻ, Trợ lý chỉ nói <em>Đây là đề xuất phiếu …, CHƯA có phiếu nào</em> và nhắc bấm nút. Thẻ ghi rõ <em>Phiếu chưa được lập</em>. Bấm <strong>Lập phiếu nháp</strong> thì hệ thống tạo phiếu ở trạng thái <strong>Nháp</strong>, tồn chưa đổi, thẻ thu lại thành một thanh có dấu tích, dòng <em>Đã lập phiếu kho … ở trạng thái Nháp, tồn chưa đổi</em> và nút <strong>Mở phiếu</strong>. Bấm <strong>Bỏ qua</strong> nếu không lập.</p>
-{figure("tro-ly-the-lap-phieu.webp", "Thẻ Lập phiếu nháp của một phiếu nhập khác: tóm tắt, cảnh báo máy bỏ số lô vì mã không theo dõi lô, dòng Ngày phiếu: hôm nay. Phiếu chưa được lập")}
+{figure("tro-ly-the-lap-phieu.webp", "Thẻ Lập phiếu nháp của một phiếu nhập khác: tóm tắt, dòng giữ số lô người dùng nói (lô mới), công ty lấy theo công ty quản kho, dòng Ngày phiếu: hôm nay. Phiếu chưa được lập")}
 {figure("tro-ly-the-da-lap.webp", "Sau khi bấm Lập phiếu nháp: thẻ thay bằng dòng Đã lập phiếu kho PX00083 ở trạng thái Nháp, tồn chưa đổi và nút Mở phiếu")}
 <p><strong>Lưu ý:</strong></p>
 <ul>
