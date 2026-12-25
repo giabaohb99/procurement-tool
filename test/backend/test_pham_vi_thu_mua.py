@@ -1140,14 +1140,27 @@ def test_d7_nhan_hang_khong_co_cong_rieng_moi_duong_deu_di_qua_dmh(world, docs):
     from app.core.scoping import SCOPE_FIELDS
 
     assert "goods_receipt" in SCOPE_FIELDS
-    #  Controller chỉ dùng `goods_receipt.read` làm KHÓA VÀO CỬA, không trả dữ liệu nhận hàng: ghi tên kèm lý do.
+    import ast
+
+    #  Hàm route chỉ dùng `goods_receipt.read` làm KHÓA VÀO CỬA, không trả dữ liệu nhận hàng: miễn theo TÊN HÀM, kèm lý do
+    #  (rà chéo 25/12 S4: miễn cả tệp thì route mới trong stock/controller.py đụng nhận hàng sẽ lọt).
     chi_dung_khoa = {
-        "stock/controller.py": "bao-CR-810: /stock/pack-factors cho người nhận hàng dùng ô Quy cách; trả đơn vị và con số quy cách "
-                               "theo mã hàng, không trả phiếu nhận, lần giao hay ĐMH nào.",
+        ("stock/controller.py", "get_pack_factors"): "bao-CR-810: /stock/pack-factors cho người nhận hàng dùng ô Quy cách; trả "
+                                                     "đơn vị và con số quy cách theo mã hàng, không trả phiếu nhận, lần giao hay ĐMH.",
     }
     modules = Path(app.__file__).parent / "modules"
-    dinh_kem = [p for p in modules.glob("*/controller.py")
-                if "goods_receipt" in p.read_text(encoding="utf-8") and p.relative_to(modules).as_posix() not in chi_dung_khoa]
+    dinh_kem = []
+    for p in modules.glob("*/controller.py"):
+        text = p.read_text(encoding="utf-8")
+        if "goods_receipt" not in text:
+            continue
+        rel = p.relative_to(modules).as_posix()
+        funcs = [n for n in ast.walk(ast.parse(text)) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        cham = {n.name for n in funcs if "goods_receipt" in (ast.get_source_segment(text, n) or "")}
+        ngoai_ham = text.count("goods_receipt") > sum((ast.get_source_segment(text, n) or "").count("goods_receipt")
+                                                     for n in funcs if n.col_offset == 0)
+        if ngoai_ham or any((rel, name) not in chi_dung_khoa for name in cham):
+            dinh_kem.append(p)
     assert dinh_kem == [], f"đã có controller đụng tới nhận hàng: {dinh_kem}"
 
 

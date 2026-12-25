@@ -363,3 +363,54 @@ def test_mot_lan_mua_thi_ly_do_khong_ghi_chu_deu(env, client_as):  # noqa: F811
     _ledger(env, env.a, "Cái")
     _, client = _full(env, client_as)
     assert _row(_list(client), env.a)["reason"].startswith("1 lần mua ghi Cái; gần nhất sổ Misa")
+
+
+def test_s1_so_dmh_ngoai_pham_vi_chi_hien_ngay(env, client_as):  # noqa: F811
+    """Rà chéo 25/12 S1: có `purchase_order.read` nhưng phạm vi chỉ đơn của mình thì ĐMH người khác lập chỉ hiện ngày."""
+    po, _, _ = _po(env, env.a)                                # created_by=999, không phải người xem
+    user, client = _client(env, client_as, "dmh_cua_minh", {"stock": ("read",)})
+    grant(env, user, "purchase_order", "own", ("read",))
+    row = _row(_list(client), env.a)
+    assert po.code not in row["reason"] and "ngày 01/12/2026" in row["reason"]
+    detail = client.get(f"{URL}/{env.a.id}").json()["data"]
+    assert detail["purchases"][0]["doc_no"] is None
+    mine, _, _ = _po(env, env.a, day="2026-12-05", created_by=user.id)
+    detail = client.get(f"{URL}/{env.a.id}").json()["data"]
+    assert [p["doc_no"] for p in detail["purchases"]] == [mine.code, None]
+    assert mine.code in _row(_list(client), env.a)["reason"]
+
+
+def test_s2_tap_ma_nho_loc_o_sql_cung_ket_qua_quet_ca_bang(env, client_as, monkeypatch):  # noqa: F811
+    from app.modules.stock import unit_suggest
+
+    _po(env, env.a, unit="Cái")
+    _po(env, env.b, unit="Thùng")
+    _ledger(env, env.a, "Cái", source_type=1)
+    _ledger(env, env.c, "Bộ")
+    _, client = _full(env, client_as)
+    small = [client.get(f"{URL}/{p.id}").json()["data"] for p in (env.a, env.b, env.c)]
+    monkeypatch.setattr(unit_suggest, "SQL_FILTER_CODES", 0)    # ép đường quét cả bảng
+    assert [client.get(f"{URL}/{p.id}").json()["data"] for p in (env.a, env.b, env.c)] == small
+    assert small[0]["options"][0]["count"] == 2 and small[2]["options"][0]["name"] == "Bộ"
+
+
+def test_s3_nhap_excel_qua_tran_dong_thi_dung(env, client_as, monkeypatch):  # noqa: F811
+    from app.modules.stock import unit_suggest
+
+    monkeypatch.setattr(unit_suggest, "MAX_IMPORT_ROWS", 2)
+    _, client = _full(env, client_as)
+    ok = client.post(URL + "/import", files={"file": ("a.xlsx", _xlsx([["GYA0001", "", "", "Cái"], ["GYB0001", "", "", "Cái"]]))})
+    assert ok.status_code == 200 and [r["row_no"] for r in ok.json()["data"]["rows"]] == [2, 3]
+    res = client.post(URL + "/import", files={"file": ("a.xlsx", _xlsx([["GYA0001", "", "", "Cái"]] * 3))})
+    assert res.status_code == 400 and "quá 2 dòng" in res.json()["error"]["message"]
+
+
+def test_n5_ma_ncc_chi_hien_khi_co_quyen_xem_ncc(env, client_as):  # noqa: F811
+    from app.modules.product_supplier_code.model import ProductSupplierCode
+
+    env.db.add(ProductSupplierCode(supplier_id=env.supplier.id, supplier_item_code="NCC-01", product_id=env.a.id,
+                                   supplier_unit_id=env.box.id, conversion_factor=24))
+    env.db.commit()
+    _, kho = _client(env, client_as, "kho_khong_ncc", {"stock": ("read",)})
+    warnings = _row(_list(kho), env.a)["warnings"]
+    assert warnings and all("NCC-01" not in w for w in warnings) and any("Một cặp mã NCC" in w for w in warnings)
