@@ -225,6 +225,72 @@ export interface ConfirmStockDraftResult {
   message: string
 }
 
+/** Đề xuất tạo mã sản phẩm (`draft_product`, duoc-CR-902): thẻ có nút Tạo mã, mã ký dùng một lần. */
+export interface ProductDraftProposal {
+  kind: 'product_draft_proposal'
+  entity: 'product'
+  entity_label: string
+  /** Mã hàng sắp tạo. */
+  title: string
+  summary: { label: string; value: string }[]
+  /** Trùng tên, trùng bộ thuộc tính...: hiện nổi, không chặn nút. */
+  warnings: string[]
+  /** Điều máy tự suy (đơn vị, loại mã, số kế tiếp) và điều người dùng chưa nói. */
+  assumptions: string[]
+  confirm_token: string
+}
+
+/**
+ * Đề xuất ghi dữ liệu gốc còn lại của phần Sản xuất (duoc-CR-903): sửa mã sản phẩm, tạo nhà cung cấp, tên pháp lý, đơn vị tính,
+ * phân loại. Cùng thẻ với tạo mã, chữ trên thẻ do máy chủ gửi.
+ */
+export interface MasterDataProposal extends Omit<ProductDraftProposal, 'kind' | 'entity'> {
+  kind: 'master_data_proposal'
+  entity: string
+  heading: string
+  confirm_label: string
+  open_label: string
+  pending_note: string
+}
+
+/** Một dòng của bảng nhiều mã; dòng chưa đủ thông tin có `problem` và không có mã ký. */
+export interface ProductBatchRow {
+  line: number
+  code: string
+  name: string
+  item_group: string
+  unit: string
+  details: string[]
+  warnings: string[]
+  problem: string
+  confirm_token: string
+}
+
+/** Đề xuất tạo nhiều mã một lượt (`draft_product_batch`, duoc-CR-904): bảng tick chọn, mỗi dòng một mã ký riêng. */
+export interface ProductBatchProposal {
+  kind: 'product_batch_proposal'
+  entity: 'product'
+  entity_label: string
+  title: string
+  rows: ProductBatchRow[]
+  notes: string[]
+  /** Chỉ để nhận diện thẻ; nút Tạo gửi mã ký của từng dòng. */
+  confirm_token: string
+}
+
+/** Kết quả bấm Tạo mã. */
+export interface ConfirmProductDraftResult {
+  entity: string
+  id: number
+  code: string
+  url: string
+  /** Mã đã tạo nhưng còn phần chưa lưu được (thuộc tính). */
+  save_warnings: string[]
+  already_done?: boolean
+  note?: string
+  message: string
+}
+
 /** Một dòng tồn trước / thay đổi / sau của bước xem trước. Số là chuỗi thập phân. */
 export interface StockConfirmLine {
   line_no: number
@@ -277,6 +343,9 @@ export type AssistantProposal =
   | AccountSetupProposal
   | ApprovalProposal
   | StockDraftProposal
+  | ProductDraftProposal
+  | ProductBatchProposal
+  | MasterDataProposal
   | StockConfirmProposal
 
 /** Một lần trợ lý gọi công cụ trong lượt trả lời (backend chỉ trả tên + tham số). */

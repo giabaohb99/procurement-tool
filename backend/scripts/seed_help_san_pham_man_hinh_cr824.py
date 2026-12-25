@@ -531,6 +531,27 @@ TREE["children"].extend([
 </ol>
 <p>Khai nhiều mã liền nhau thì bấm <strong>Tạo và thêm tiếp</strong>: mã vừa khai được tạo, biểu mẫu mới mở ra và giữ lại Loại mã, Phân loại hàng, Đơn vị tính.</p>
 
+<h3>Nhờ Trợ lý AI tạo mã</h3>
+<ol>
+<li>Mở <strong>Trợ lý AI</strong>, nhắn như nói với người: <em>tạo giúp mã nắp HDPE cổ 43 màu trắng</em>.</li>
+<li>Thiếu gì Trợ lý hỏi lại. Đủ rồi thì hiện thẻ <strong>Đề xuất tạo mã</strong>: xem mã, tên, phân loại, thuộc tính và cảnh báo trùng.</li>
+<li>Muốn đổi thì nhắn tiếp. Đúng rồi thì bấm <strong>Tạo mã</strong>, xong bấm <strong>Mở mã</strong> để thêm ảnh, tên pháp lý.</li>
+</ol>
+<p>Chưa bấm <strong>Tạo mã</strong> thì chưa có gì được tạo. Cần quyền tạo sản phẩm; có khai thuộc tính thì cần thêm quyền sửa.</p>
+<p><strong>Tạo nhiều mã từ một file:</strong> gửi kèm file PDF hoặc ảnh danh sách (bấm kẹp giấy), nhắn <em>tạo giúp các sản phẩm trong file này</em>. Trợ lý hiện một bảng: tick mã cần rồi bấm <strong>Tạo</strong>.</p>
+<ul>
+<li>Dòng thiếu thông tin nằm lại trong bảng kèm câu hỏi, các dòng khác vẫn tạo được.</li>
+<li>Dòng có cảnh báo (trùng tên, trùng thuộc tính...) không được tick sẵn, xem lại rồi tự tick.</li>
+<li>Đối chiếu bảng với file trước khi bấm: ảnh mờ có thể đọc nhầm chữ, mà mã hàng thì không đổi được.</li>
+<li>Mỗi lượt tối đa 50 mã. Chưa đọc được file Excel, Word: xuất ra PDF rồi gửi. Nhắn tin sau mà cần file cũ thì gửi kèm lại.</li>
+</ul>
+<p>Các việc sau cũng nhờ được, cùng cách xem thẻ rồi bấm nút:</p>
+<ul>
+<li>Sửa mã đã có: <em>mã NAP0012 đổi màu sang trắng</em>, <em>gắn tên pháp lý X cho mã HH001</em>. Thẻ ghi rõ giá trị cũ và mới, bấm <strong>Lưu thay đổi</strong> mới lưu.</li>
+<li>Thêm nhà cung cấp, tên pháp lý, đơn vị tính, phân loại hàng: <em>thêm nhà cung cấp Bao Bì Việt, mã số thuế ...</em>. Tài khoản ngân hàng thì tự nhập ở trang nhà cung cấp.</li>
+</ul>
+<p>Định mức, giấy tờ pháp lý và hợp đồng chưa nhờ được, vẫn làm ở màn của từng phần.</p>
+
 <h3>Chọn mẫu để điền nhanh</h3>
 <p>Ở khối <strong>Thuộc tính</strong> của trang Thêm sản phẩm, hoặc của mã chưa khai thuộc tính nào, chọn một mẫu ở ô <strong>Mẫu có sẵn</strong>, ví dụ <em>Chai HDPE tròn 500ml</em>. Khi đã có dãy ô bên dưới thì đầu khối ghi dãy ô đó theo đâu (theo mẫu, theo phân loại, hay các ô hay dùng) và ô chọn thành nút <strong>Đổi mẫu</strong> ở bên phải, cạnh nút <strong>Lưu thành mẫu</strong>. Loại mã, Phân loại hàng và các ô thuộc tính được điền sẵn, thay cho những gì đang có trong khối. Mã đã có thì giữ nguyên loại mã và phân loại đang lưu. Chọn nhầm thì bấm <strong>Hoàn tác</strong> trên thông báo.</p>
 <p>Tạo mẫu mới:</p>

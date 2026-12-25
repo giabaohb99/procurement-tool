@@ -38,6 +38,14 @@ KIND_BY_TOOL = {
     "draft_leave_comp_request": "leave_comp",     # duoc-CR-715 C: phiếu xin nghỉ bù
     "draft_po_receipt": "po_receipt",             # bao-CR-740: lần nhận hàng ĐMH từ phiếu xuất kho NCC
     "draft_supplier_quote": "supplier_quote",     # ai-CR-238: báo giá NCC vào phiếu khảo sát / YCBG đang mở
+    "draft_product": "product",                   # duoc-CR-902: mã sản phẩm
+    "draft_product_batch": "product_batch",       # duoc-CR-904: nhiều mã sản phẩm một lượt
+    #  duoc-CR-903: dữ liệu gốc phần Sản xuất, khuôn chung `master_draft_tool`.
+    "draft_product_update": "product_update",
+    "draft_supplier": "supplier",
+    "draft_legal_name": "legal_name",
+    "draft_unit": "unit",
+    "draft_item_group": "item_group",
     "draft_stock_doc": "stock_doc",               # bao-CR-810: phiếu kho Nháp (nhập khác, xuất, chuyển, điều chỉnh)
 }
 LABELS = {
@@ -53,6 +61,13 @@ LABELS = {
     "leave_comp": "phiếu xin nghỉ bù",
     "po_receipt": "lần nhận hàng vào đơn mua hàng",
     "supplier_quote": "báo giá NCC vào phiếu khảo sát",
+    "product": "mã sản phẩm",
+    "product_batch": "các mã sản phẩm",
+    "product_update": "thay đổi của mã sản phẩm",
+    "supplier": "nhà cung cấp",
+    "legal_name": "tên pháp lý",
+    "unit": "đơn vị tính",
+    "item_group": "phân loại hàng",
     "stock_doc": "phiếu kho Nháp",
 }
 #  Khóa QUYỀN để tạo từng loại (kế hoạch = quyền tạo việc Dự án).
@@ -72,6 +87,14 @@ ENTITIES = {
     "leave_comp": "leave_comp_request",
     "po_receipt": "purchase_order",   # bao-CR-740: quyền write + sổ thay đổi tự ghi ở po_receipt_tool
     "supplier_quote": "survey",       # ai-CR-238: quyền write + sổ thay đổi tự ghi ở supplier_quote_tool
+    "product": "product",             # duoc-CR-902: quyền create kiểm ở product_draft_confirm
+    "product_batch": "product",
+    #  duoc-CR-903: quyền kiểm ở `master_draft_tool`.
+    "product_update": "product",
+    "supplier": "supplier",
+    "legal_name": "legal_name",
+    "unit": "unit",
+    "item_group": "item_group",
     "stock_doc": "stock_doc",         # bao-CR-810: quyền create kiểm ở stock_draft_tool, nhật ký do route tạo phiếu ghi
 }
 DETAIL_PATHS = {
@@ -87,8 +110,16 @@ DETAIL_PATHS = {
     "po_receipt": "/procurement/purchase-orders/{id}",
     "payment": "/finance/payment-requests/{id}",       # ai-CR-236
     "supplier_quote": "/procurement/surveys/{id}",     # ai-CR-238: phiếu khảo sát đã nhập giá / vừa lập
+    "product": "/production/products/{id}",            # duoc-CR-902
+    "product_batch": "/production/products",           # duoc-CR-904: nhiều mã, mở danh sách
+    "product_update": "/production/products/{id}",
+    "supplier": "/production/suppliers/{id}",
+    "legal_name": "/production/legal-names/{id}",
+    "unit": "/production/units/{id}",
+    "item_group": "/production/item-groups/{id}",
     "stock_doc": "/inventory/docs/{id}",               # bao-CR-810
 }
+MASTER_KINDS = frozenset({"product_update", "supplier", "legal_name", "unit", "item_group"})     # duoc-CR-903
 SESSION_LABELS = {1: "cả ngày", 2: "buổi sáng", 3: "buổi chiều", 4: "theo giờ"}
 
 
@@ -198,6 +229,18 @@ def summarize(kind: str, draft: dict) -> list[str]:
         from app.modules.assistant.tools import stock_draft_tool
 
         return stock_draft_tool.draft_summary(draft)
+    if kind == "product":
+        from app.modules.assistant.tools import product_draft_tool
+
+        return product_draft_tool.summary_lines(draft)
+    if kind == "product_batch":
+        from app.modules.assistant.tools import product_batch_tool
+
+        return product_batch_tool.summary_lines(draft)
+    if kind in MASTER_KINDS:
+        from app.modules.assistant.tools import master_draft_tool
+
+        return master_draft_tool.summary_lines(kind, draft)
     if kind == "seal_request":
         return [f"Mục đích: {draft.get('purpose', '')}", f"Chứng từ: {draft.get('title') or '(chưa ghi)'}",
                 f"Số bản: {draft.get('copies', 1)}", f"Công ty: {', '.join(draft.get('company_names') or []) or '(trống)'}",
@@ -332,6 +375,27 @@ def create(db: Session, user, kind: str, draft: dict, source: int = 0) -> tuple[
             db.rollback()
             raise DraftError(str(e.detail)) from None
         return str(out.get("code") or ""), int(out.get("id") or 0)
+    if kind in ("product", "product_batch"):
+        #  duoc-CR-902, 904: soạn lại từ đầu + đi qua service của trang Thêm sản phẩm (tự kiểm quyền, trùng mã, nhật ký).
+        from app.modules.assistant.tools import product_batch_tool, product_draft_confirm
+
+        confirm = product_draft_confirm.confirm_product_draft if kind == "product" else product_batch_tool.confirm_product_batch
+        try:
+            out = confirm(db, user, draft)
+        except HTTPException as e:
+            db.rollback()
+            raise DraftError(str(e.detail)) from None
+        return out["code"], out["id"]
+    if kind in MASTER_KINDS:
+        #  duoc-CR-903: dựng lại từ đầu + đi qua service của từng màn (tự kiểm quyền, trùng, nhật ký).
+        from app.modules.assistant.tools import master_draft_tool
+
+        try:
+            out = master_draft_tool.confirm_master_draft(db, user, kind, draft)
+        except HTTPException as e:
+            db.rollback()
+            raise DraftError(str(e.detail)) from None
+        return out["code"], out["id"]
     _check_permission(db, user, kind)
     if kind == "work_plan":
         _hold_plan_for_review(db, user, draft)          # kh-AI1-3: công tắc duyệt bật → dừng ở đây, chưa tạo việc
@@ -704,6 +768,14 @@ def created_details(db: Session, kind: str, oid: int) -> list[str]:
         from app.modules.assistant.tools import stock_draft_tool
 
         return stock_draft_tool.created_details(db, oid)
+    if kind == "product":
+        from app.modules.assistant.tools import product_draft_confirm
+
+        return product_draft_confirm.created_details(db, oid)
+    if kind in MASTER_KINDS:
+        from app.modules.assistant.tools import master_draft_tool
+
+        return master_draft_tool.created_details(db, kind, oid)
     if kind == "work_plan":
         from app.modules.work import plan_service
 

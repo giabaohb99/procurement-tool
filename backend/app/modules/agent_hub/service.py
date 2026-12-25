@@ -4152,6 +4152,12 @@ def draft_card(kind: str, draft: dict, *, replaced: bool = False, reuse: list[di
         actions = [("tạo", "ghi các lần nhận hàng này vào đơn mua hàng"), ("thôi", "bỏ bản nháp")]
     elif kind == "supplier_quote":   # ai-CR-238
         actions = [("tạo", "ghi báo giá này vào phiếu khảo sát"), ("thôi", "bỏ bản nháp")]
+    elif kind == "product":   # duoc-CR-902
+        actions = [("tạo", "tạo mã này"), ("thôi", "bỏ bản nháp")]
+    elif kind == "product_batch":   # duoc-CR-904
+        actions = [("tạo", "tạo hết các mã này"), ("thôi", "bỏ bản nháp")]
+    elif kind in draft_create.MASTER_KINDS:   # duoc-CR-903
+        actions = [("tạo", "lưu thay đổi này" if kind == "product_update" else f"tạo {draft_create.LABELS[kind]} này"), ("thôi", "bỏ bản nháp")]
     elif kind == "stock_doc":   # bao-CR-810: chỉ lập Nháp, không gửi duyệt
         actions = [("tạo", "lập phiếu kho Nháp, tồn chưa đổi"), ("thôi", "bỏ bản nháp")]
     else:
@@ -4421,7 +4427,7 @@ def _draft_by_text(db: Session, chat_id: str, row: AgentMessage, text: str) -> b
         return True
     tail = "Nhắn <code>gửi duyệt</code> để gửi duyệt luôn." if kind in draft_create.SUBMITTABLE else ""
     head = (f"Đã cập nhật {label} nháp {code} (trùng ngày với đơn nháp cũ nên em sửa đơn đó, không lập đơn mới)."
-            if reuse is not None else f"Đã tạo {label}.")
+            if reuse is not None else f"Đã tạo {label}: {code}." if kind == "product_batch" else f"Đã tạo {label}.")
     _reply_created(db, chat_id, kind, oid, head, tail)
     if kind == "work_plan":
         _after_plan_created(db, chat_id, user, oid)
