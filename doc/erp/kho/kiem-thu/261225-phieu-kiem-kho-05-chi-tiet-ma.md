@@ -39,7 +39,7 @@ Một mã đi đâu, vào từ phiếu nào, còn ở kho nào: xem một chỗ 
 | M7 | THC0004 | *Đơn mua hàng có mã này* | Có DEMO-DMH-TM01. Đơn giá cỡ 18.828 đồng, **không phải 1** (lỗi cũ N12). Chỉ liệt kê phiếu nhập của mã này: có PN00027, không có PN00028, PN00029 |
 | M8 | CHT0117 | Đọc bảng số lượng và phiếu kho của mã | Số ở từng kho đúng dòng cuối bảng *Chuỗi số*. Bảng phiếu có đủ các phiếu phiếu 1 và 3 đã lập, tồn sau giảm đúng 5 ở phiếu hao hụt và 20 ở phiếu xuất |
 | M9 | NAP0029 | Xem tồn theo lô ở Dego Cần Thơ | Lô DEMO-T22 **2.500**, không lô **1.000**; lô DEMO-T21 đã xuất hết không còn trong tồn. Hạn dùng ghi kèm số ngày còn lại |
-| M10 | HH00005 | Khối *Số seri của mã này*: lọc lần lượt *Trong kho*, *Đã ra khỏi kho*, *Chưa nhập* | Trong kho: DEMO-IT004 đến 010 (**7**). Đã ra: DEMO-IT001 đến 003 (**3**). Số ở ô *Có seri trong kho* khớp |
+| M10 | HH00005 | Khối *Số seri của mã này*: lọc lần lượt *Trong kho*, *Đã ra khỏi kho*, *Chưa nhập* | Trong kho: DEMO-IT004 đến 010 (**7**). Đã ra: DEMO-IT001 đến 003 và seri dữ liệu N4 (DEMO-N4-01), cộng **4**. Số ở ô *Có seri trong kho* khớp |
 | M11 | HH00005 | Bấm dòng DEMO-IT001, đọc hộp lịch sử, đóng. Ở bảng phiếu, ô *Lọc theo số seri* gõ DEMO-IT001 | Hộp có hai dòng: PX00070 *Từ Kho Lab Dego*, PN00069 *Vào Kho Lab Dego*. Bảng phiếu chỉ còn hai phiếu đó |
 | M12 | HH00005 | 1024: cuộn hết trang; mở hộp lịch sử seri | Trang không kéo ngang được; biểu đồ còn cột (không chỉ còn tên trục); hộp lịch sử đọc hết được |
 | M13 | THC0004 | 1440: cuộn hết trang | Các khối không đè nhau, tiêu đề khối đọc hiểu được mà không cần giải thích |

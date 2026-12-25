@@ -1650,6 +1650,21 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-905-tro-ly-doc-excel-va-file-mau | Trợ lý AI: đọc file Excel và có file mẫu để tạo sản phẩm
+
+-- status: xong
+-- date: 2026-12-25
+-- pic: NSU231
+-- tag: Được
+
+Người dùng gửi thẳng file Excel cho Trợ lý, không phải xuất ra PDF nữa. Máy đọc đúng chữ và số trong từng ô rồi hiện bảng các mã để tick chọn và tạo.
+
+Dưới ô chat có nút tải file Excel mẫu. File mẫu có sẵn ô chọn phân loại, đơn vị, thương hiệu và từng thuộc tính, lấy từ danh mục đang dùng lúc tải.
+
+Khi thử với AI thật thì phát hiện AI tự đổi một phân loại lạ thành phân loại có sẵn. Nay máy so lại với file: ô nào AI chép khác thì hiện cảnh báo và không tick sẵn dòng đó. File Excel kiểu cũ (.xls) hoặc có mật khẩu thì được báo cách lưu lại.
+
+Mã nguồn: `excel_attachment.py`, `product_template.py`, `product_file_check.py`, `product-template-link.tsx`
+
 ## duoc-CR-904-ai-tao-nhieu-ma-tu-file | Trợ lý AI: tạo nhiều mã sản phẩm từ một file
 
 - status: xong

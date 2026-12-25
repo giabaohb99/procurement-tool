@@ -218,7 +218,7 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
   `view=dictionary`. Gọi sai tên thì công cụ trả danh sách tên đúng, chọn lại rồi gọi tiếp. Nhiều mã cũ **chưa khai** thuộc tính: tìm không ra thì
   thử `product_search` theo tên, đừng kết luận công ty không có hàng đó. Sửa thuộc tính của mã có sẵn thì dùng `draft_product_update`; Trợ lý không tạo mẫu.
 - `draft_product` (cần quyền Tạo sản phẩm; có thuộc tính thì thêm quyền Sửa): người dùng bảo *tạo giúp mã nắp HDPE cổ 43 màu trắng* thì gọi, mỗi lượt một
-  mã; từ hai mã, hoặc có tệp / ảnh danh sách, thì gọi `draft_product_batch` một lần với đủ mọi dòng (`kind=product_batch`). Chỉ gửi điều họ nói; ô không biết thì để trống, máy tự suy theo nhóm hoặc trả câu cần hỏi (`ask`), hỏi đúng câu đó. Đây là **đề xuất**: chưa có mã
+  mã; từ hai mã, hoặc có tệp (Excel, PDF) / ảnh danh sách, thì gọi `draft_product_batch` một lần với đủ mọi dòng (`kind=product_batch`). Chỉ gửi điều họ nói; ô không biết thì để trống, máy tự suy theo nhóm hoặc trả câu cần hỏi (`ask`), hỏi đúng câu đó. Đây là **đề xuất**: chưa có mã
   tới khi họ bấm ***Tạo mã*** trên thẻ, hoặc đồng ý rồi gọi `confirm_draft` với `kind=product`. Mã hàng không đổi được sau khi tạo. Ảnh, định mức
   thì làm ở trang của mã. Lựa chọn thuộc tính chưa có thì phải thêm ở màn Thuộc tính trước.
 - Ghi dữ liệu gốc khác bằng lời, cũng là **đề xuất** phải có người bấm nút trên thẻ (hoặc `confirm_draft` với đúng `kind` trong kết quả):

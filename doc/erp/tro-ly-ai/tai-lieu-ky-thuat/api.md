@@ -143,7 +143,8 @@ Mã backend: `assistant`, `agent_hub`, `ai_skill`, `ai_plan`, `ai_usage`, `agent
 | GET | `/api/assistant/providers` | Danh sách nhà cung cấp + model mặc định + đã cấu hình key chưa. | `assistant.read` |  | tự dò: v2 `assistant` |
 | GET | `/api/assistant/rag/index-status` | Đối chiếu số bài HDSD + FAQ dưới DB với số nguồn đang có trong kho vector. | `help_article.write` |  | tự dò: v2 `system` |
 | POST | `/api/assistant/rag/reindex` | Nạp chỉ mục vector loại B (HDSD + FAQ) — đường A, chạy NỀN. | `help_article.write` |  | tự dò: v2 `system` |
-| POST | `/api/assistant/uploads` | Tải MỘT tệp đính kèm chat (CR-204): ảnh JPG/PNG/WebP <= 5MB hoặc PDF <= 10MB. | `assistant.read` |  | tự dò: v2 `assistant` |
+| GET | `/api/assistant/product-template` | Tải tệp Excel mẫu để nhờ Trợ lý tạo nhiều mã sản phẩm (duoc-CR-905). | `product.create` |  | v2 `assistant` |
+| POST | `/api/assistant/uploads` | Tải MỘT tệp đính kèm chat (CR-204): ảnh JPG/PNG/WebP <= 5MB, PDF <= 10MB hoặc Excel `.xlsx` <= 5MB (duoc-CR-905). | `assistant.read` |  | tự dò: v2 `assistant` |
 | GET | `/api/assistant/uploads/{file_id}` | Mở XEM LẠI một tệp đã đính kèm chat (bấm chip trong lịch sử hội thoại). | `assistant.read` |  | tự dò: v2 `assistant` |
 | GET | `/api/assistant/usage` | Tổng hợp token/số câu theo ngày & theo người — soi chi phí. | `assistant.export` |  |  |
 | GET | `/api/assistant/usage/mine` | Hạn mức hỏi HÔM NAY của chính người dùng — để giao diện hiện 'còn N câu'. | `assistant.read` |  |  |

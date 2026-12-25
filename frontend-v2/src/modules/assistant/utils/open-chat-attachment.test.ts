@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { fetchBlobUrl } from '@/core/api'
+import { downloadFile, fetchBlobUrl } from '@/core/api'
 import { openChatAttachment } from './open-chat-attachment'
 
-vi.mock('@/core/api', () => ({ fetchBlobUrl: vi.fn() }))
+vi.mock('@/core/api', () => ({ fetchBlobUrl: vi.fn(), downloadFile: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 
+const pdf = { id: 7, filename: 'hd.pdf', content_type: 'application/pdf', size: 1 }
 const fetchMock = vi.mocked(fetchBlobUrl)
 
 afterEach(() => {
@@ -21,7 +22,7 @@ describe('openChatAttachment', () => {
       .mockReturnValue(win as unknown as Window)
     fetchMock.mockResolvedValue('blob:abc')
 
-    await openChatAttachment(7)
+    await openChatAttachment(pdf)
 
     //  Thứ tự là điểm mấu chốt: window.open phải chạy trong ngữ cảnh cú bấm,
     //  tức TRƯỚC lượt gọi mạng.
@@ -37,9 +38,16 @@ describe('openChatAttachment', () => {
     vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window)
     fetchMock.mockRejectedValue(new Error('404'))
 
-    await openChatAttachment(7)
+    await openChatAttachment(pdf)
 
     expect(win.close).toHaveBeenCalled()
     expect(win.location.href).toBe('')
+  })
+
+  it('downloads an Excel file instead of opening a blank tab', async () => {
+    const openSpy = vi.spyOn(window, 'open')
+    await openChatAttachment({ id: 8, filename: 'ds.xlsx', content_type: '', size: 1 })
+    expect(openSpy).not.toHaveBeenCalled()
+    expect(vi.mocked(downloadFile)).toHaveBeenCalledWith('/api/assistant/uploads/8', 'ds.xlsx')
   })
 })

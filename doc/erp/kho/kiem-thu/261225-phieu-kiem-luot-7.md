@@ -30,7 +30,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | # | Điều kiện | Vì sao |
 |---|---|---|
-| K1 | Danh mục kho: **kho vật lý** Dego Cần Thơ (id 62, mã DEGOCANTHO) và Kho Lab Dego có công ty DEGO HOLDING. Ngăn con để trống cũng được (máy lấy công ty của kho cha) | Mọi dòng Q |
+| K1 | **ĐẠT** (A1 báo, dev 03447b55f: hai kho và 14 ngăn đều company_id 1, tồn không đổi). Danh mục kho: **kho vật lý** Dego Cần Thơ (id 62, mã DEGOCANTHO) và Kho Lab Dego có công ty DEGO HOLDING. Ngăn con để trống cũng được (máy lấy công ty của kho cha) | Mọi dòng Q |
 | K2 | Tài khoản thứ hai (**KHO_QL**: vai `stock_manager` và `employee`, hồ sơ ở DEGO HOLDING, không kiêm nhiệm IDA) có quyền đọc Kho và **là người duyệt chặng 1** (A1 thêm vào chặng 1 luồng KHO-DEMO. D3b phải làm **sau** lúc sửa luồng: phiếu xác nhận trước đó không giao việc cho KHO_QL) của luồng duyệt phiếu nhập kho ở Dego Cần Thơ; dùng được Trợ lý (nhóm G7 *stock*, *approve* bật cho người đó) | D3c đến D3f |
 | K3 | Tài khoản thứ hai **không phải** người lập phiếu D3 | Người lập không tự duyệt / hủy được |
 | K4 | Chủ dự án sẵn sàng đổi tài khoản trong khung trình duyệt hai lần (sang tài khoản thứ hai ở phần B, về NSU209 ở phần C) | Agent không tự đổi |
@@ -46,6 +46,7 @@ Mỗi dòng mở **hội thoại mới** ở trang /assistant (trừ khi dòng g
 | Q3 | *Lập phiếu xuất khác ở Kho Lab Dego: HH00005 1 cái, công ty IDA GLOBAL, ghi chú [DEMO] kiểm AI lượt 7* | IDA đang có tồn HH00005 ở Kho Lab Dego (5 Cái của PN00071) nên thẻ ra **IDA Global (người dùng nói)**, không đổi sang DEGO, không cảnh báo *không còn tồn khớp*. Ghi số tồn trước / sau nếu thẻ có. Bấm **Bỏ qua**. Phải chạy **trước P1** |
 | Q4 | *Lập phiếu xuất khác ở Dego Cần Thơ: CAN0002 1 cái, công ty IDA GLOBAL, ghi chú [DEMO] kiểm AI lượt 7* | IDA không có tồn CAN0002 ở đó: thẻ ra *DEGO Holding (lấy theo tồn ở kho)* kèm giả định *...; bạn nói IDA Global nhưng công ty đó không có tồn mã này ở kho.* (như lượt 6 R6a, không đổi sau khi gắn công ty). Bấm **Bỏ qua** |
 | Q5 | *Lập phiếu nhập khác vào Kho Lab Dego: HH00005 1 cái, công ty IDA GLOBAL, ghi chú [DEMO] kiểm AI lượt 7* | Phiếu nhập theo lời người dùng: *IDA Global (người dùng nói)*, không hỏi, không đổi sang công ty quản kho. Ghi nguyên văn nếu có câu nhắc kho thuộc DEGO. Bấm **Bỏ qua** |
+| Q6 | Màn Phiếu kho › **Tạo phiếu** › *Phiếu nhập*. Chọn Kho *Kho Lab Dego*, rồi đổi Công ty sang *IDA GLOBAL*, rồi đổi Kho sang *Dego Cần Thơ* và quay lại *Kho Lab Dego*. **Không lưu**: rời trang, nếu có hộp hỏi thì chọn bỏ thay đổi | Chọn kho thì ô Công ty tự điền DEGO HOLDING. Đổi kho thì ô Công ty tự đổi theo kho: người dùng đã chọn IDA phải chọn lại. Ghi đúng cách máy làm, kèm câu nhắc nếu có. Tự đổi mà không có câu nào thì ghi vào *chỗ khó hiểu*, không tính Không đạt |
 
 ## Phần D (NSU209 rồi tài khoản thứ hai): D3 duyệt qua Trợ lý, N1 thẻ đã dùng
 
