@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { StockReportMeta, StockReportResult } from '../types/stock-report'
 import { StockLedgerPage, StockReportPage } from './stock-report-page'
+import { useStockReportView } from '../hooks/use-stock-report-view'
 
 const apiGet = vi.fn()
 const apiPatch = vi.fn()
@@ -427,5 +429,71 @@ describe('ô lọc Phân loại hàng', () => {
     permissions.itemGroupRead = true
     openReport('/inventory/reports/KB07', () => Promise.reject(new Error('mạng')))
     expect((await screen.findAllByRole('textbox', { name: 'Phân loại hàng' })).length).toBeGreaterThan(0)
+  })
+})
+
+describe('Sổ giao dịch lọc đúng một lô (tham số ẩn lot_id)', () => {
+  const LOT_REPORTS: StockReportMeta[] = [
+    {
+      code: 'KB02',
+      title: 'Sổ giao dịch',
+      filters: [
+        { key: 'date_from', label: 'Từ ngày', type: 'date_from', required: true, default: '2026-12-01' },
+        { key: 'date_to', label: 'Đến ngày', type: 'date_to', required: true, default: '2026-12-31' },
+        { key: 'q', label: 'Tìm', type: 'text' },
+        { key: 'product_id', label: 'Mã hàng', type: 'product' },
+        { key: 'lot_no', label: 'Số lô', type: 'text' },
+      ],
+    },
+  ]
+
+  function routeLotApi() {
+    apiGet.mockImplementation((url: string) => {
+      if (url === '/api/stock/reports') return Promise.resolve({ items: LOT_REPORTS })
+      if (url.startsWith('/api/stock/reports/')) return Promise.resolve(LEDGER_RESULT)
+      return Promise.resolve({ items: [], total: 0 })
+    })
+  }
+
+  const lastLedgerParams = () =>
+    (apiGet.mock.calls.filter(([url]) => url === '/api/stock/reports/KB02').at(-1)?.[1] as { params: Record<string, unknown> })
+      ?.params
+
+  it('sends lot_id with the view and with the Excel export', async () => {
+    routeLotApi()
+    downloadFile.mockResolvedValue(undefined)
+    renderAt('/inventory/ledger?product_id=41&lot_no=L-05&lot_id=7&date_from=2026-11-20')
+
+    await screen.findByRole('link', { name: 'PN2612-00005' })
+    expect(lastLedgerParams()).toEqual({
+      date_from: '2026-11-20', product_id: 41, lot_no: 'L-05', lot_id: 7, page: 1, page_size: 50,
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Xuất Excel/ }))
+    await waitFor(() => expect(downloadFile).toHaveBeenCalledTimes(1))
+    expect(downloadFile.mock.calls[0][2]).toMatchObject({ lot_no: 'L-05', lot_id: 7 })
+  })
+
+  it('drops a broken lot_id instead of sending it for a 400', async () => {
+    routeLotApi()
+    renderAt('/inventory/ledger?lot_no=L-05&lot_id=abc')
+    await screen.findByRole('link', { name: 'PN2612-00005' })
+    expect(lastLedgerParams()).not.toHaveProperty('lot_id')
+  })
+
+  it('forgets lot_id once the lot number box changes or the filters are cleared', async () => {
+    routeLotApi()
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/inventory/ledger?lot_no=L-05&lot_id=7']}>{children}</MemoryRouter>
+      </QueryClientProvider>
+    )
+    const { result } = renderHook(() => useStockReportView('KB02'), { wrapper })
+    await waitFor(() => expect(lastLedgerParams()).toMatchObject({ lot_id: 7 }))
+    expect(result.current.filtering).toBe(true)
+
+    act(() => result.current.changeFilters({ lot_no: 'L-06' }))
+    await waitFor(() => expect(lastLedgerParams()).toMatchObject({ lot_no: 'L-06' }))
+    expect(lastLedgerParams()).not.toHaveProperty('lot_id')
   })
 })

@@ -205,7 +205,7 @@ const LOT_NO_KEY = 'lot_no'
  */
 export function buildLotLedgerUrl(
   ledgerFilters: readonly StockReportFilterSpec[] | undefined,
-  lot: { product_id: number; lot_no: string; first_doc_date?: string | null },
+  lot: { id: number; product_id: number; lot_no: string; first_doc_date?: string | null },
 ): string | null {
   if (!lot.first_doc_date || !lot.lot_no) return null
   const specs = ledgerFilters ?? []
@@ -219,6 +219,8 @@ export function buildLotLedgerUrl(
     const value = spec.key === LOT_NO_KEY ? lot.lot_no : byType[spec.type]
     if (value !== undefined && !params.has(spec.key)) params.set(spec.key, value)
   }
+  //  Ô Số lô khớp một phần (L-05 ra cả L-0512); `lot_id` ẩn mới khớp đúng lô này. Số lô vẫn gửi để ô lọc hiện cho người đọc.
+  params.set('lot_id', String(lot.id))
   return `${appRoutes.inventory.ledger}?${params.toString()}`
 }
 

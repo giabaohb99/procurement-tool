@@ -443,10 +443,13 @@ CONTAINER_UNITS = ("Thùng", "Bao", "Kiện", "Pallet", "Lốc")
 CONTAINER_UNIT_HINT = " (bạn chưa có quyền ghi ở màn đó: nhờ người khai mã chọn đơn vị)"
 
 
-def container_unit_message(code: str, unit_name: str) -> str:
-    """Câu báo trung tính khi ĐMH ghi đơn vị chứa hàng; lời nhắc theo quyền người bấm là `CONTAINER_UNIT_HINT`."""
-    return (f"Mã {code} chưa có đơn vị tồn; ĐMH ghi {unit_name} là đơn vị đóng gói nên máy không tự điền. Vào Kho › Mã chưa "
-            "có đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận")
+def container_unit_message(code: str, unit_name: str, retry: str = "") -> str:
+    """Câu báo trung tính khi ĐMH ghi đơn vị chứa hàng; lời nhắc theo quyền người bấm là `CONTAINER_UNIT_HINT`. `retry`: đuôi
+    câu theo đường ghi (`unit_suggest.RETRY_RECORD` / `RETRY_SYNC`), trống là ghi lại lần nhận."""
+    from .unit_suggest import AUTO_UNIT_SCREEN, RETRY_RECORD
+
+    return (f"Mã {code} chưa có đơn vị tồn; ĐMH ghi {unit_name} là đơn vị đóng gói nên máy không tự điền. "
+            f"{AUTO_UNIT_SCREEN}{retry or RETRY_RECORD}")
 
 
 def unit_by_name(db: Session, name: str) -> Unit | None:
@@ -470,14 +473,14 @@ def _unit_screen_hint(db: Session, actor_id: int) -> str:
     return "" if actor is not None and user_has_permission(db, actor, "product", "write") else CONTAINER_UNIT_HINT
 
 
-def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code: str) -> Unit | None:
+def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code: str, retry: str = "") -> Unit | None:
     """Mã chưa có id đơn vị tồn: điền đơn vị ĐMH khi tên đó có trong danh mục (ghi nhật ký). Trả đơn vị tồn.
 
     Không đè id đã có. Mã có chữ đơn vị mà chưa có id (chữ không khớp danh mục) thì id thắng: bộ đồng bộ Sản phẩm chép tên
     chuẩn đè lên chữ cũ. Đơn vị ĐMH là đơn vị chứa hàng (`CONTAINER_UNITS`) thì không điền, báo `SyncError` để người dùng chọn
     ở màn Mã chưa có đơn vị. Việc B (A1 chốt 25/12): chỉ điền khi `unit_suggest.receipt_auto_unit` cho đúng một đơn vị không cảnh
     báo (cùng luật chọn sẵn của màn đó), không thì `SyncError` nêu mã, lý do, chỗ bấm. Lần nhận ở ĐMH vẫn lưu; chỉ phần ghi sổ
-    kho chờ, như ca Thùng."""
+    kho chờ, như ca Thùng. `retry`: đuôi câu báo theo đường ghi; trống là đường thủ kho (ghi lại lần nhận)."""
     from app.core.audit import record
 
     from .doc_service import resolve_stock_unit
@@ -491,10 +494,10 @@ def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code
     from app.modules.catalog.name_key import normalize_name_key
 
     if normalize_name_key(unit.name) in {normalize_name_key(n) for n in CONTAINER_UNITS}:
-        raise SyncError(container_unit_message(product.code, unit.name), hint=_unit_screen_hint(db, actor_id))
-    from .unit_suggest import receipt_auto_unit
+        raise SyncError(container_unit_message(product.code, unit.name, retry), hint=_unit_screen_hint(db, actor_id))
+    from .unit_suggest import RETRY_RECORD, receipt_auto_unit
 
-    unit, why = receipt_auto_unit(db, product)     # Việc B: chỉ điền khi màn Mã chưa có đơn vị cũng chọn sẵn đúng một đơn vị
+    unit, why = receipt_auto_unit(db, product, retry or RETRY_RECORD)     # Việc B: chỉ điền khi màn Mã chưa có đơn vị cũng chọn sẵn đúng một đơn vị
     if unit is None:
         raise SyncError(why, hint=_unit_screen_hint(db, actor_id))
     product.stock_unit_id = unit.id                                   # gán id; bộ đồng bộ Sản phẩm chép tên chuẩn vào chữ
@@ -508,7 +511,10 @@ def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id
                    factor: Decimal | None = None, supplier_id: int | None = None) -> dict:
     """Dòng phiếu cho một số theo đơn vị ĐMH: trùng đơn vị tồn thì dùng thẳng, khác thì theo `factor` của chính lần giao, không có thì
     hệ số chung (Kg với Gram), rồi hệ số lần trước của mã CÙNG nhà cung cấp `supplier_id` (mục 8.5; A1 chốt 25/12)."""
-    stock_unit = ensure_stock_unit(db, product, po_unit, actor_id, po_code)
+    from .unit_suggest import RETRY_SYNC
+
+    #  Đường đồng bộ theo số nhận trên ĐMH: số đã lưu trên đơn, người dùng bấm Thử ghi lại sổ kho chứ không ghi lại lần nhận.
+    stock_unit = ensure_stock_unit(db, product, po_unit, actor_id, po_code, RETRY_SYNC)
     if stock_unit is None:
         raise SyncError(f"Mã {product.code} chưa có đơn vị tính và đơn vị ĐMH ({po_unit or 'trống'}) không có trong danh mục "
                         "đơn vị")
