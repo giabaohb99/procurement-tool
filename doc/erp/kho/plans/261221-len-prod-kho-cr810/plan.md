@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.10 (25/12 đêm, Agent 3 theo A1: 36 migration ERP tới `stock829` (Ngày hóa đơn trên phiếu kho, `c42c11f30`); mục 6.2 thêm `9aad0e0c5`, `df3936f87`). 0.9 (25/12 đêm, Agent 3 theo A1: B2b dev đã gắn DEGO HOLDING sau `3b5145eaf`; mục 6.3 tài khoản demo đã seed trên dev). 0.8 (25/12 tối, Agent 3: 35 migration ERP tới `asoffer810` cộng `agent0018` của dịch vụ AI, mục 4 và bước 5b chạy migration dịch vụ AI TRƯỚC khi chạy mã mới; B2b ghi đúng là chưa làm trên dev, kèm ràng buộc thứ tự cho prod; mục 6.3 nhóm tài khoản demo mới đẩy mã; ba điểm chờ kiểm trước khi nạp dữ liệu thật ở mục 6.2); 0.7 (25/12, Agent 3 soát theo erp-v2 `e4f20b569`: 33 migration tới `attrsec895` của duoc-CR-895, mục 4; ba commit dọn bài kiểm đỏ, công ty theo tồn, thẻ Trợ lý dùng một lần, danh mục cẩm nang theo số dòng ở mục 3.2; trần câu hỏi Trợ lý ở mục 5; gắn công ty cho hai kho nhà máy ở B2b; nhóm tài khoản demo không lên prod ở mục 6.3; sửa số bản ghi phát hành ở mục 3.3 thành 2.35.0); 0.6 (24/12, Agent 3 soát cho khớp hôm nay: main mới `11e853908`, 32 migration tới `attrtpl890`, mục 4; đơn vị tồn theo id, màn *Mã chưa có đơn vị*, gỡ màn Số seri, công cụ AI Kho ở mục 3.2, 5, 8.1; bài HDSD Kho `seed_help_kho.py` 21 bài ở mục 6.1 bước 7; B8 thêm màn điền đơn vị); 0.5 (24/12: dựng lại dịch vụ AI agent-hub cùng đợt, mục 3.3, 6.1 bước 5b, 8.1 dòng 7, theo A1 phát hiện dev kẹt bản 21/11); 0.4 (24/12: mục 8.1 dòng 6 kiểm đơn vị tồn sau migration, plan `261224-don-vi-ton-theo-id`); 0.3 (23/12: bỏ số tồn cũ, thêm màn đồng bộ; 0.2: mục 10 theo kết quả đọc prod 21/12; thêm mục 10.1 mã kho có dấu) |
+| Bản | 0.11 (25/12 đêm, Agent 3 theo A1: mục 3.4 Q-I2 `2a2c4b744` + `ea9814193` là ĐIỀU KIỆN trước khi lên; câu đếm lần giao ghi kho vật lý mà sổ kho thiếu ở mục 3.4, 8.1 dòng 11, 8.2 bước 6). 0.10 (25/12 đêm, Agent 3 theo A1: 36 migration ERP tới `stock829` (Ngày hóa đơn trên phiếu kho, `c42c11f30`); mục 6.2 thêm `9aad0e0c5`, `df3936f87`). 0.9 (25/12 đêm, Agent 3 theo A1: B2b dev đã gắn DEGO HOLDING sau `3b5145eaf`; mục 6.3 tài khoản demo đã seed trên dev). 0.8 (25/12 tối, Agent 3: 35 migration ERP tới `asoffer810` cộng `agent0018` của dịch vụ AI, mục 4 và bước 5b chạy migration dịch vụ AI TRƯỚC khi chạy mã mới; B2b ghi đúng là chưa làm trên dev, kèm ràng buộc thứ tự cho prod; mục 6.3 nhóm tài khoản demo mới đẩy mã; ba điểm chờ kiểm trước khi nạp dữ liệu thật ở mục 6.2); 0.7 (25/12, Agent 3 soát theo erp-v2 `e4f20b569`: 33 migration tới `attrsec895` của duoc-CR-895, mục 4; ba commit dọn bài kiểm đỏ, công ty theo tồn, thẻ Trợ lý dùng một lần, danh mục cẩm nang theo số dòng ở mục 3.2; trần câu hỏi Trợ lý ở mục 5; gắn công ty cho hai kho nhà máy ở B2b; nhóm tài khoản demo không lên prod ở mục 6.3; sửa số bản ghi phát hành ở mục 3.3 thành 2.35.0); 0.6 (24/12, Agent 3 soát cho khớp hôm nay: main mới `11e853908`, 32 migration tới `attrtpl890`, mục 4; đơn vị tồn theo id, màn *Mã chưa có đơn vị*, gỡ màn Số seri, công cụ AI Kho ở mục 3.2, 5, 8.1; bài HDSD Kho `seed_help_kho.py` 21 bài ở mục 6.1 bước 7; B8 thêm màn điền đơn vị); 0.5 (24/12: dựng lại dịch vụ AI agent-hub cùng đợt, mục 3.3, 6.1 bước 5b, 8.1 dòng 7, theo A1 phát hiện dev kẹt bản 21/11); 0.4 (24/12: mục 8.1 dòng 6 kiểm đơn vị tồn sau migration, plan `261224-don-vi-ton-theo-id`); 0.3 (23/12: bỏ số tồn cũ, thêm màn đồng bộ; 0.2: mục 10 theo kết quả đọc prod 21/12; thêm mục 10.1 mã kho có dấu) |
 | Ngày | 21/12/2026 |
 | Người phụ trách | Agent 2 soạn, A1 Điều phối chạy; chủ dự án duyệt |
 | Trạng thái | Nháp |
@@ -14,7 +14,7 @@
 
 1. [Mục đích](#1-mục-đích)
 2. [Hiện trạng](#2-hiện-trạng)
-3. [Mã mang lên](#3-mã-mang-lên)
+3. [Mã mang lên](#3-mã-mang-lên) (3.4 Điều kiện bắt buộc: Q-I2)
 4. [Migration](#4-migration)
 5. [Công tắc](#5-công-tắc)
 6. [Các bước](#6-các-bước)
@@ -84,6 +84,45 @@ Cách làm: **đưa nguyên erp-v2 lên main** (như đợt 2.22.0), không ché
 | `backend/app/modules/assistant/`, `agent_hub/`, `ai_skill/` (công cụ AI Kho, nhóm G7 `stock`, `stock_write`, cẩm nang 95-kho) | dịch vụ AI riêng **agent-hub**: `agent-api`, `agent-worker`, `agent-beat` (prod chạy `AGENT_MODE=erp`, dịch vụ AI ở cụm compose riêng). Lệnh dựng ERP không dựng cụm này: dev đã kẹt ở bản 21/11 vì vậy (A1 phát hiện 24/12) |
 
 Trước khi đẩy main: thêm mục `release_notes.json` bản **2.35.0** (đang là 2.34.0 của bao-CR-821) liệt kê ba nhóm đầu bảng 3.2.
+
+### 3.4 Điều kiện bắt buộc: Q-I2
+
+Main đem lên PHẢI có hai commit Q-I2 (A1 chốt 25/12; kiểm bằng `git merge-base --is-ancestor <commit> <main mới>`). Thiếu thì
+KHÔNG lên.
+
+| Commit | Sửa gì |
+|---|---|
+| `2a2c4b744` | ĐMH ghi mã KHO VẬT LÝ (màn ĐMH cố ý cho chọn) thì số nhận sang ngăn Dùng được của kho đó, không còn bị bỏ qua im lặng; kho vật lý thiếu ngăn hay mã Kho tổng thì ghi dòng chờ kèm câu chỉ cách gỡ. Kèm nhãn *Lệch* có câu giải thích, câu *Không đủ tồn* nói tồn của công ty nào, Nhân bản đơn đặt thành tiền dòng 0 |
+| `ea9814193` | Khuôn câu *Không đủ tồn* |
+
+Không có bản sửa này thì mọi lần giao Thu mua ghi kho vật lý trên ĐMH sẽ không vào sổ kho mà không ai biết. Lần giao đã nhận
+TRƯỚC bản sửa không tự bắt ngược: thủ kho gỡ từng lần bằng nút **Ghi vào sổ kho** ở lần giao có nhãn *Lệch* (màn Nhận hàng của
+đơn). Câu đếm dưới đây (chỉ đọc) liệt kê các lần giao đó. Đã chạy thử trên bản chép dữ liệu local (`procurement_local_devdata`,
+24/12): 0 dòng, vì bản chép có trước khi chia kho vật lý; không chạy trên dev, prod khi chưa duyệt.
+
+```sql
+-- Q-I2: lần giao ĐMH ghi mã KHO VẬT LÝ (cấp 1, không phải Đang vận chuyển, có ngăn đang dùng bật sổ), đã nhận > 0,
+-- mã có quản tồn, mà sổ kho KHÔNG có gì của lần giao (không dòng phiếu nào trỏ lần giao, không dòng chờ). Chỉ đọc.
+SELECT po.code AS dmh, po.status, d.id AS delivery_id, d.delivery_no AS lan_giao, i.product_code AS ma,
+       w.code AS kho_vat_ly, d.received_qty AS da_nhan, d.received_date AS ngay_nhan
+FROM tab_po_delivery d
+JOIN tab_po_item i ON i.id = d.po_item_id
+JOIN tab_purchase_order po ON po.id = d.po_id
+JOIN tab_warehouse w ON w.code = COALESCE(NULLIF(TRIM(d.warehouse_code), ''), i.warehouse_code)
+JOIN tab_product p ON p.code = i.product_code
+WHERE d.received_qty > 0
+  AND po.status IN ('approved', 'partial', 'received', 'processing', 'completed', 'cancelled')
+  AND w.level = 1 AND w.warehouse_type <> 4 AND w.is_active = 1
+  AND EXISTS (SELECT 1 FROM tab_warehouse s WHERE s.parent_id = w.id AND s.is_active = 1 AND s.uses_stock_ledger = 1)
+  AND p.is_stock_item = 1 AND p.item_role <> 5
+  AND NOT EXISTS (SELECT 1 FROM tab_stock_doc_line l JOIN tab_stock_doc sd ON sd.id = l.doc_id
+                  WHERE l.source_line_id = d.id AND sd.source_id = d.po_id)
+  AND NOT EXISTS (SELECT 1 FROM tab_po_receipt_delta r WHERE r.delivery_id = d.id)
+ORDER BY po.code, d.delivery_no;
+```
+
+Lần giao có *Trước bật sổ* hay *Đã bỏ qua* nằm ở `tab_po_receipt_delta` nên không bị đếm. Câu không xét lần giao chỉ thiếu một
+phần (đã có phiếu nhưng thiếu số): phần đó xem ở nhãn *Lệch* trên màn.
 
 ## 4. Migration
 
@@ -238,6 +277,7 @@ Không dùng migration lùi (`alembic downgrade`) qua bốn migration gộp: ch�
 | 8 | Màn **Kho ▸ Mã chưa có đơn vị** bằng tài khoản có quyền xem Kho mà không có quyền sửa Sản phẩm, rồi bằng người phụ trách Sản phẩm | Mở được, dòng đầu đếm số mã còn phải điền; tài khoản không có quyền sửa Sản phẩm không thấy nút Ghi đơn vị. Không bấm Ghi ở bước này |
 | 9 | Menu Kho; dán đường cũ `/inventory/serials` | Không còn mục *Số seri*; đường cũ chuyển sang Tồn kho. Gõ một chuỗi vào ô tìm Tồn kho không báo lỗi (sổ seri prod trống) |
 | 10 | Trợ lý web: hỏi *mã &lt;một mã có thật&gt; còn bao nhiêu* bằng tài khoản có quyền xem Kho; Trung tâm trợ giúp mở thẻ *Hướng dẫn sử dụng Kho* | Trợ lý trả tồn 0 theo sổ kho trống, không lỗi (công cụ chạy ở agent-hub, cần bước 5b); thẻ có 21 bài, bài 21 nói về Trợ lý |
+| 11 | Câu đếm Q-I2 ở mục 3.4 | 0 dòng (prod chưa bật sổ kho nào trước lần B) |
 | 6 | Đếm mã có chữ đơn vị khớp danh mục mà `stock_unit_id` trống (câu 1 ở [plan 261224](../261224-don-vi-ton-theo-id/plan.md) mục 4); kèm câu 3 đếm rộng không cần khớp | Câu 1 bằng 0. Câu 3 khác 0 thì xem từng mã. Kho đọc đơn vị tồn theo id; khác 0 thì các mã đó bị chặn lập phiếu, sửa dữ liệu theo plan 261224 (xin xác nhận riêng). A1 đọc prod 24/12: 825 mã có chữ khớp, `sanpham809` sẽ điền id. Mã còn thiếu id thì điền ở màn *Mã chưa có đơn vị* (dòng 8), không cần script |
 
 ### 8.2 Sau lần B, ở một kho thử
@@ -247,6 +287,7 @@ Không dùng migration lùi (`alembic downgrade`) qua bốn migration gộp: ch�
 3. Lập phiếu xuất nháp: ô Kho chỉ kho vật lý; ô Lấy từ theo loại nhập xuất; xuất vượt tồn bị báo *Không đủ tồn* nêu công ty.
 4. Người hủy khác người lập (luật 21): người lập bấm hủy bị chặn.
 5. Báo cáo kho tổng quan ra số của kho thử; chi tiết mã có biểu đồ Hàng vào ra.
+6. Thu mua ghi một lần giao trên ĐMH với mã KHO VẬT LÝ của kho thử (Q-I2): sổ kho ngăn Dùng được tăng đúng số, không có nhãn *Lệch*; chạy lại câu đếm mục 3.4 vẫn 0 dòng. Khác 0 thì thủ kho gỡ bằng nút **Ghi vào sổ kho** từng lần giao.
 
 Phiếu thử ở bước 3 để nháp rồi xóa; không xác nhận phiếu giả trên prod.
 

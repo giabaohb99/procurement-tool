@@ -210,6 +210,17 @@ Phòng Sản xuất trả lời xong 71 câu vòng 2 trên trang hỏi đáp t�
 Mã nguồn: `doc/erp/san-xuat/nghien-cuu/29-tra-loi-vong-2-2412.md`, `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md`, `doc/erp/san-xuat/README.md`.
 Commit: commit kế.
 
+## KHO-PLAN-PROD-11-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.11, điều kiện Q-I2 và câu đếm lần giao ghi kho vật lý
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Kho
+
+Theo A1: kế hoạch lên prod Kho ghi hai commit Q-I2 (ĐMH ghi mã kho vật lý thì số nhận sang ngăn Dùng được, không còn bỏ qua im lặng) là điều kiện bắt buộc, thiếu thì không lên. Kèm câu đếm chỉ đọc các lần giao đã nhận ở kho vật lý mà sổ kho không có gì, để thủ kho biết bao nhiêu lần phải gỡ bằng nút Ghi vào sổ kho; câu đã chạy thử trên bản chép dữ liệu local, ra 0 dòng, chưa chạy trên dev, prod. Thêm dòng kiểm sau lần A và một bước thử sau lần B.
+
+Mã nguồn: `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`.
+Commit: commit kế.
+
 ## TRO-LY-XUAT-BAO-CAO-KHO-RA-2512 | bao-CR-810 Trợ lý xuất Excel báo cáo Kho: sửa bốn điểm rà R1–R4 và lỗi L8-7
 - status: xong
 - date: 2026-12-25
