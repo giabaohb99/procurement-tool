@@ -176,3 +176,7 @@ Agent 4 rà thay Agent 3 (Agent 3 đang làm plan 2, plan 3), chỉ đọc mã, 
 | R5-2 | `GET /pack-factors?po_item_id` không lọc phạm vi ĐMH: dòng ĐMH ngoài phạm vi trả 404 hay 200 tùy có tồn tại, và nhóm `supplier_other` loại đúng nhà cung cấp của đơn nên so hai lần gọi đoán được nhà cung cấp. Lộ ít, cùng loại S1 | Theo luật A1 chốt cho S1: ĐMH ngoài phạm vi (hoặc không tồn tại) thì coi như không biết nhà cung cấp, trả như ĐMH không có mã NCC, không 404 |
 
 ĐMH không có mã NCC thì không bao giờ tự áp quy cách: chấp nhận. Hộp vẫn liệt kê quy cách của các nhà khác để người nhận chọn tay.
+
+**8797593c8 + 773062d29** (dòng CSV *Ngừng* của danh mục kho qua cùng luật với nút sửa): đạt. `deactivate_error` dùng chung cho hai đường, kho vật
+lý xét từng ngăn. Nhỏ, có từ trước ở cả hai đường: hàng đang trên đường **tới** kho (phiếu chuyển đã xuất, chưa nhận) nằm ở kho Đang vận chuyển
+nên `has_stock_on_hand` không thấy, và phiếu đó không còn là nháp. Đề nghị thêm điều kiện *còn phiếu chuyển đang đi tới kho này*.
