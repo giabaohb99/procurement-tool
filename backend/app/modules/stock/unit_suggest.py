@@ -466,7 +466,7 @@ def retry_pending_receipts(db: Session, codes: list[str], actor_id: int) -> dict
     from app.core.stock_codes import ReceiptDeltaDirection, ReceiptDeltaState
 
     from . import po_receipt_sync
-    from .model import PoReceiptDelta
+    from .model import PoReceiptDelta, StockDoc
 
     out = {"posted": 0, "pending": 0, "reason": ""}
     if not codes:
@@ -484,8 +484,16 @@ def retry_pending_receipts(db: Session, codes: list[str], actor_id: int) -> dict
             .order_by(PoReceiptDelta.id).all())
     out["pending"] = len(left)
     #  Chỉ đếm dòng đã ghi xong; dòng bị người khác Bỏ qua trong lúc chạy không tính là đã sang sổ (Agent 4 rà mục 16).
+    done_docs = {doc_id for (doc_id,) in db.query(PoReceiptDelta.stock_doc_id).filter(
+        PoReceiptDelta.id.in_(ids), PoReceiptDelta.state == int(ReceiptDeltaState.DONE)).all() if doc_id}
     out["posted"] = db.query(PoReceiptDelta.id).filter(PoReceiptDelta.id.in_(ids),
                                                         PoReceiptDelta.state == int(ReceiptDeltaState.DONE)).count()
+    if done_docs:
+        #  A1 chốt 25/12: phiếu máy lập ở đây để người lập trống (người chọn đơn vị không phải người nhận hàng); nhật ký Ghi đơn vị
+        #  vẫn ghi ai bấm.
+        (db.query(StockDoc).filter(StockDoc.id.in_(done_docs), StockDoc.is_auto.is_(True), StockDoc.created_by == actor_id)
+         .update({StockDoc.created_by: 0}, synchronize_session=False))
+        db.commit()
     out["reason"] = next((e for (e,) in left if (e or "").strip()), "")
     return out
 
