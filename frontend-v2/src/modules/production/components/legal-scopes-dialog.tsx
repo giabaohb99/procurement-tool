@@ -88,15 +88,15 @@ export function LegalScopesDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="gap-0 rounded-xl p-0 sm:max-w-3xl">
         <DialogHeader className="gap-1.5 border-b px-4 py-4 pr-12 text-left sm:px-6 sm:pr-12">
-          <DialogTitle>Sửa phạm vi · hồ sơ số {record.record_no}</DialogTitle>
+          <DialogTitle>Phạm vi sử dụng · hồ sơ số {record.record_no}</DialogTitle>
           <DialogDescription>
-            Mỗi dòng một đối tượng. Bỏ hết các dòng để áp dụng cho mọi mã mang tên này.
+            Mỗi dòng là một nơi được dùng hồ sơ này. Bỏ hết các dòng thì mọi mã mang tên này đều dùng được.
           </DialogDescription>
         </DialogHeader>
         <div className="px-4 py-3 sm:px-6 sm:py-4">
           {rows.length === 0 ? (
             <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
-              Không giới hạn: hồ sơ áp dụng cho mọi mã mang tên này.
+              Hồ sơ đang dùng được cho mọi mã mang tên này.
             </p>
           ) : (
             <div
@@ -107,7 +107,7 @@ export function LegalScopesDialog({
               )}
             >
               <span>Loại</span>
-              <span>Đối tượng áp dụng</span>
+              <span>Đối tượng</span>
               <span>Ghi chú</span>
             </div>
           )}

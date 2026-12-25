@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { OptionAvatar } from '@/shared/ui/option-avatar'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
-import { SearchSelectCreateFooter } from '@/shared/ui/search-select-create-footer'
+import { SearchSelectCreateFooter, type SearchSelectCreateLabels } from '@/shared/ui/search-select-create-footer'
 import { cn } from '@/shared/utils/cn'
 //  Bỏ dấu để so — hàm dùng chung, xem `shared/utils/vn-text.ts`.
 import { stripDiacritics } from '@/shared/utils/vn-text'
@@ -81,6 +81,8 @@ interface SearchSelectProps {
    * phân biệt hoa thường, dấu) thì bấm là thêm đúng chữ đó, chưa gõ thì mở ô nhập. Nơi gọi tự ghi rồi tự chọn mục mới. Bỏ trống = không có.
    */
   onCreate?: (keyword: string) => void
+  /** Đổi chữ của nút thêm khi `onCreate` không phải là thêm vào danh mục (vd chỉ ghi tên gõ tay). Bỏ trống = chữ mặc định. */
+  createLabels?: SearchSelectCreateLabels
   /**
    * Gắn lên chính ô chọn để `<Label htmlFor>` trỏ tới được.
    *
@@ -129,6 +131,7 @@ export function SearchSelect({
   searchInTrigger,
   onSearchChange,
   onCreate,
+  createLabels,
   id,
   ariaLabel,
   className,
@@ -234,6 +237,7 @@ export function SearchSelect({
       <SearchSelectCreateFooter
         typed={canCreate ? typed : ''}
         hasOption={hasOption}
+        labels={createLabels}
         onCreate={(label) => {
           setOpen(false)
           changeKeyword('')

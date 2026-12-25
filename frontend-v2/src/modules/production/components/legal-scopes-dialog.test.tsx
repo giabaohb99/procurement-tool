@@ -52,7 +52,7 @@ describe('LegalScopesDialog', () => {
     state.setScopes.mockResolvedValue({})
     wrap(<LegalScopesDialog record={makeRecord({ scopes: [scope({ id: 2, brand_id: 3 })] })} onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ dòng 1' }))
-    expect(screen.getByText(/Không giới hạn: hồ sơ áp dụng cho mọi mã/)).toBeInTheDocument()
+    expect(screen.getByText(/dùng được cho mọi mã mang tên này/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Lưu phạm vi' }))
     await waitFor(() => expect(state.setScopes).toHaveBeenCalledWith(10, []))
   })
@@ -106,8 +106,40 @@ describe('LegalPartiesDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /Thêm bên/ }))
     fireEvent.change(screen.getByLabelText('Ghi chú bên 1'), { target: { value: 'chỉ ghi chú' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu các bên' }))
-    await waitFor(() => expect(state.error).toHaveBeenCalledWith('Dòng 1: mỗi bên phải có tên, hoặc chọn công ty / nhà cung cấp'))
+    await waitFor(() => expect(state.error).toHaveBeenCalledWith('Dòng 1: chưa chọn công ty, đơn vị'))
     expect(state.setParties).not.toHaveBeenCalled()
+  })
+
+  const party = (over: object) => ({ id: 4, party_role: 1, party_role_label: '', party_name: 'Bên A', company_id: null, supplier_id: null, note: '', ...over })
+  const pickFor = (name: string) => {
+    fireEvent.click(screen.getByRole('combobox', { name: 'Công ty, đơn vị của bên 1' }))
+    fireEvent.click(screen.getByRole('button', { name }))
+  }
+
+  it('one box answers who the party is: picking a processor replaces the company, never keeps both', async () => {
+    state.setParties.mockResolvedValue({})
+    wrap(<LegalPartiesDialog record={makeRecord({ parties: [party({ party_name: 'Công ty 8', company_id: 8, company_name: 'Công ty 8' })] })} onClose={vi.fn()} />)
+    pickFor('Nơi 11')
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu các bên' }))
+    await waitFor(() => expect(state.setParties).toHaveBeenCalledWith(10, [{ id: 4, party_role: 1, party_name: 'Nơi 11', company_id: null, supplier_id: 11, note: '' }]))
+  })
+
+  it('a name that is not in the list can be typed and is saved as plain text', async () => {
+    state.setParties.mockResolvedValue({})
+    wrap(<LegalPartiesDialog record={makeRecord({ parties: [party({ company_id: 8 })] })} onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('combobox', { name: 'Công ty, đơn vị của bên 1' }))
+    fireEvent.change(screen.getByPlaceholderText('Gõ tên hoặc mã để tìm…'), { target: { value: 'Nông Phát: chi nhánh 2' } })
+    fireEvent.click(screen.getByRole('button', { name: /Ghi tên "Nông Phát: chi nhánh 2"/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu các bên' }))
+    await waitFor(() => expect(state.setParties).toHaveBeenCalledWith(10, [{ id: 4, party_role: 1, party_name: 'Nông Phát: chi nhánh 2', company_id: null, supplier_id: null, note: '' }]))
+  })
+
+  it('an old typed name stays visible and is resent unchanged', async () => {
+    state.setParties.mockResolvedValue({})
+    wrap(<LegalPartiesDialog record={makeRecord({ parties: [party({})] })} onClose={vi.fn()} />)
+    expect(screen.getByRole('combobox', { name: 'Công ty, đơn vị của bên 1' })).toHaveTextContent('Bên A')
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu các bên' }))
+    await waitFor(() => expect(state.setParties).toHaveBeenCalledWith(10, [{ id: 4, party_role: 1, party_name: 'Bên A', company_id: null, supplier_id: null, note: '' }]))
   })
 
   it('removing the only row and saving sends an empty list (server deletes the missing ones)', async () => {

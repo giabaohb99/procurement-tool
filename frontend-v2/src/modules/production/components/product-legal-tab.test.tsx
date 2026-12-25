@@ -96,7 +96,7 @@ describe('ProductLegalTab', () => {
     })
     state.detail.mockResolvedValue({ records: [{ id: 10, parties: [], scopes: [{ id: 1, product_id: 8, product_code: 'SP8' }] }] })
     renderTab()
-    expect(await screen.findByText(/thêm mã này vào Phạm vi áp dụng/)).toBeInTheDocument()
+    expect(await screen.findByText(/thêm mã này vào Phạm vi sử dụng/)).toBeInTheDocument()
     expect(await screen.findByText('Chỉ dùng cho mã SP8')).toBeInTheDocument()
     //  Giấy của hồ sơ không dùng được mà hiện nhãn xanh *Còn hạn* thì đọc trái với câu kết luận.
     expect(screen.queryByText('Còn hạn')).not.toBeInTheDocument()

@@ -385,9 +385,9 @@ export const LEGAL_OWNERSHIP: readonly StatusOption[] = [
 
 /** Vai của bên trong hồ sơ pháp lý */
 export const LEGAL_PARTY_ROLE: readonly StatusOption[] = [
-  {"value": "1", "label": "Bên cho thuê, ủy quyền", "sort_order": 1, "is_terminal": false, "is_exception": false},
-  {"value": "2", "label": "Bên nhận thuê tên", "sort_order": 2, "is_terminal": false, "is_exception": false},
-  {"value": "3", "label": "Đơn vị đứng tên đăng ký", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Bên cho dùng tên", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Bên được dùng tên", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Bên đứng tên đăng ký", "sort_order": 3, "is_terminal": false, "is_exception": false},
   {"value": "9", "label": "Khác", "sort_order": 9, "is_terminal": false, "is_exception": false},
 ]
 

@@ -25,7 +25,7 @@ import { ProductTabSection } from './product-tab-section'
 
 const labelOf = (options: readonly { value: string; label: string }[], value: number) => options.find((o) => o.value === String(value))?.label ?? ''
 
-/** Công ty được dùng tên của từng hồ sơ (*Bên nhận thuê tên*); hồ sơ chưa ghi bên này thì không có trong bảng tra. */
+/** Công ty được dùng tên của từng hồ sơ (*Bên được dùng tên*); hồ sơ chưa ghi bên này thì không có trong bảng tra. */
 function getCompanyByRecord(records: LegalRecord[] | undefined): Map<number, string> {
   const result = new Map<number, string>()
   for (const record of records ?? []) {

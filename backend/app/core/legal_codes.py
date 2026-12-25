@@ -156,9 +156,9 @@ LEGAL_RELATION_LABELS: dict[LegalRelation, str] = {
     LegalRelation.AUTHORIZED: "Nhận ủy quyền",
 }
 LEGAL_PARTY_ROLE_LABELS: dict[LegalPartyRole, str] = {
-    LegalPartyRole.LESSOR: "Bên cho thuê, ủy quyền",
-    LegalPartyRole.LESSEE: "Bên nhận thuê tên",
-    LegalPartyRole.REGISTRANT: "Đơn vị đứng tên đăng ký",
+    LegalPartyRole.LESSOR: "Bên cho dùng tên",
+    LegalPartyRole.LESSEE: "Bên được dùng tên",
+    LegalPartyRole.REGISTRANT: "Bên đứng tên đăng ký",
     LegalPartyRole.OTHER: "Khác",
 }
 LEGAL_EXPIRY_STATE_LABELS: dict[LegalExpiryState, str] = {

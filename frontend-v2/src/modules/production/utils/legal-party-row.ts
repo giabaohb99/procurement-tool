@@ -34,6 +34,26 @@ export function emptyPartyRow(): PartyRow {
   return { uid: nextRowUid(), party_role: LEGAL_PARTY_ROLE_CODE.OTHER, party_name: '', company_id: null, supplier_id: null, note: '', label: '' }
 }
 
+/** Giá trị của ô *Công ty, đơn vị*: `company:<id>`, `supplier:<id>`, `text:<tên gõ tay>`, rỗng khi chưa ghi. */
+export function readPartyValue(row: PartyRow): string {
+  if (row.company_id !== null) return `company:${row.company_id}`
+  if (row.supplier_id !== null) return `supplier:${row.supplier_id}`
+  const name = row.party_name.trim()
+  return name ? `text:${name}` : ''
+}
+
+/** Phần đổi của dòng khi chọn ở ô *Công ty, đơn vị*: luôn chỉ còn MỘT cách ghi (công ty, nơi gia công, hoặc tên gõ tay). */
+export function writePartyValue(value: string, label: string): Partial<PartyRow> {
+  const empty = { party_name: '', company_id: null, supplier_id: null, label: '' }
+  const cut = value.indexOf(':')
+  const kind = value.slice(0, cut)
+  const rest = value.slice(cut + 1)
+  if (kind === 'company') return { ...empty, company_id: Number(rest), party_name: label.slice(0, MAX_PARTY_TEXT), label }
+  if (kind === 'supplier') return { ...empty, supplier_id: Number(rest), party_name: label.slice(0, MAX_PARTY_TEXT), label }
+  if (kind === 'text') return { ...empty, party_name: rest }
+  return empty
+}
+
 /**
  * Chuẩn bị `PUT .../parties`: dòng trống hẳn bị bỏ; dòng chỉ có ghi chú (không tên, không công ty, không nhà cung cấp), chữ dài quá trần đều bị từ chối với câu nêu số dòng. Giữ `id` của dòng cũ (vắng mặt là xóa).
  */
@@ -45,7 +65,7 @@ export function buildPartyItems(rows: PartyRow[]): { items: LegalPartyItem[]; er
     const name = row.party_name.trim()
     const note = row.note.trim()
     if (!name && !note && row.company_id === null && row.supplier_id === null) continue
-    if (!name && row.company_id === null && row.supplier_id === null) return { items: [], error: `Dòng ${n}: mỗi bên phải có tên, hoặc chọn công ty / nhà cung cấp` }
+    if (!name && row.company_id === null && row.supplier_id === null) return { items: [], error: `Dòng ${n}: chưa chọn công ty, đơn vị` }
     if (name.length > MAX_PARTY_TEXT || note.length > MAX_PARTY_TEXT) return { items: [], error: `Dòng ${n}: tên và ghi chú tối đa ${MAX_PARTY_TEXT} ký tự` }
     items.push({
       ...(row.id === undefined ? {} : { id: row.id }),

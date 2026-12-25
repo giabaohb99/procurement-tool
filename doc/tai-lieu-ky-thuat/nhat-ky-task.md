@@ -1816,6 +1816,19 @@ Mã nguồn: `core/export_xlsx.py`, `core/export_stream.py`, `export_log/xlsx_lo
 
 Dòng dữ liệu cũ ngày 20/05/2026 của Bao Bì Lộc Phát được sửa số lượng từ 200 thành 312 và đơn giá từ 2.000 thành 1.282 đồng. VAT giữ 8%, thành tiền còn 431.982,72 đồng. Dòng chép sang sổ giá được sửa theo. Đã sao lưu hai dòng trước khi sửa và ghi nhật ký ở mã hàng.
 
+## duoc-CR-912-the-ho-so-phap-ly-de-hieu | Thẻ hồ sơ pháp lý: chia ba phần rõ nghĩa, gộp ba ô của một bên thành một ô
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Thẻ hồ sơ cũ bày nhãn và giá trị rời rạc, người xem không biết đang nói chuyện gì. Nay thẻ chia ba cột, mỗi cột một nội dung: quyền dùng tên, phạm vi sử dụng, nguồn hàng và hóa đơn. Mục còn trống gom về một dòng, nhãn hạn ghi rõ là nói về giấy tờ.
+
+Hộp Sửa các bên trước đây có ba ô tên bên, công ty, nơi gia công cùng hỏi một chuyện nên dễ hiểu nhầm. Nay còn một ô Công ty, đơn vị: chọn công ty của mình, chọn nơi gia công, hoặc gõ tên khi không có trong danh sách. Dữ liệu cũ giữ nguyên.
+
+Mã nguồn: `legal-record-sections.tsx`, `legal-record-card.tsx`, `legal-parties-dialog.tsx`, `legal-party-picker.tsx`, `legal-party-row.ts`, `search-select.tsx`, `seed_help_san_pham_man_hinh_cr824.py`
+
 ## duoc-CR-911-cong-no-15-ngay | Thêm Công nợ 15 ngày vào ô chọn Hình thức thanh toán
 
 - status: xong

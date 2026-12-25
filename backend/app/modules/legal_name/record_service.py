@@ -23,7 +23,7 @@ ENTITY = "legal_name"
 NOT_FOUND = "Không tìm thấy hồ sơ pháp lý"
 _CODE_FIELDS = (("biz_status", LEGAL_BIZ_STATUS_SET, "Tình trạng kinh doanh"),
                 ("ownership_type", LEGAL_OWNERSHIP_SET, "Hình thức sở hữu"),
-                ("supply_mode", LEGAL_SUPPLY_MODE_SET, "Cách có hàng"))
+                ("supply_mode", LEGAL_SUPPLY_MODE_SET, "Nguồn hàng"))
 
 
 def get_record(db: Session, record_id: int) -> LegalRecord:

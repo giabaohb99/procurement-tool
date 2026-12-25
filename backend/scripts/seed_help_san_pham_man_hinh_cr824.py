@@ -418,8 +418,14 @@ TREE["children"].extend([
 
 <h2>3. Hồ sơ, bên, phạm vi</h2>
 <ol>
-<li>Tab <strong>Hồ sơ</strong>, bấm <strong>Thêm hồ sơ</strong> (cần quyền tạo). Hộp có: <strong>Tình trạng kinh doanh</strong>, <strong>Hình thức sở hữu</strong>, <strong>Cách có hàng</strong>, <strong>Công ty nhận hóa đơn</strong>, <strong>Thư mục hồ sơ gốc</strong> (phải bắt đầu bằng http:// hoặc https://).</li>
-<li>Thẻ hồ sơ có <strong>Sửa hồ sơ</strong> (trên điện thoại, nút sửa của từng khối chỉ ghi <strong>Sửa</strong>, nút ở khối Thông tin là sửa hồ sơ) và ba khối: <strong>Các bên</strong> (nút <strong>Sửa các bên</strong>: chủ sở hữu, bên cho thuê, bên nhận thuê tên, nơi gia công...; bỏ một dòng là xóa bên đó), <strong>Phạm vi áp dụng</strong> (nút <strong>Sửa phạm vi</strong>: chỉ áp dụng cho những thương hiệu, công ty, nơi gia công, mã liệt kê; để trống hiện <em>Không giới hạn</em>, nghĩa là áp dụng mọi mã mang tên này), và <strong>Giấy tờ</strong>.</li>
+<li>Tab <strong>Hồ sơ</strong>, bấm <strong>Thêm hồ sơ</strong> (cần quyền tạo). Hộp có: <strong>Tình trạng kinh doanh</strong>, <strong>Hình thức sở hữu</strong>, <strong>Nguồn hàng</strong> (<em>Tự cấu thành</em>: mình lập định mức, đưa vật tư cho nơi gia công làm; <em>Mua thành phẩm</em>: mua trọn gói), <strong>Công ty nhận hóa đơn</strong>, <strong>Thư mục hồ sơ gốc</strong> (phải bắt đầu bằng http:// hoặc https://).</li>
+<li>Thẻ hồ sơ có nút <strong>Sửa hồ sơ</strong> (trên điện thoại nằm ở phần <strong>Nguồn hàng, hóa đơn</strong>) và ba phần, mỗi phần một nội dung:
+<ul>
+<li><strong>Quyền dùng tên pháp lý</strong>: hình thức sở hữu, bên được dùng tên, bên cho dùng tên, bên đứng tên đăng ký (cho dùng tên và đứng tên là một công ty thì gộp một dòng). Bấm <strong>Sửa</strong> để ghi. Mỗi bên chọn vai rồi điền một ô <strong>Công ty, đơn vị</strong>: chọn công ty của mình, chọn nơi gia công, hoặc gõ tên rồi bấm <strong>Ghi tên</strong> khi không có trong danh sách. Bỏ một dòng là xóa bên đó.</li>
+<li><strong>Phạm vi sử dụng</strong>: chưa ghi gì thì hiện <em>Mọi mã mang tên này</em>. Bấm <strong>Sửa</strong> để chỉ cho dùng với những thương hiệu, công ty, nơi gia công hoặc mã được ghi.</li>
+<li><strong>Nguồn hàng, hóa đơn</strong>: nguồn hàng, công ty nhận hóa đơn, thư mục hồ sơ gốc. Mục còn trống gom ở dòng <em>Chưa ghi</em>.</li>
+</ul>
+Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: hết hạn</em> ở đầu thẻ nói về giấy, nhãn <em>Đang kinh doanh</em> nói về việc còn bán tên này hay không.</li>
 </ol>
 
 <h2>4. Giấy tờ và bản quét</h2>
@@ -465,9 +471,9 @@ TREE["children"].extend([
 <ul>
 <li><strong>Tên đăng ký trên giấy tờ</strong> (tên pháp lý): bấm tên để mở trang của tên. Chưa gắn thì ghi <em>Chưa gắn tên pháp lý</em> (kèm chữ trên mã nếu có). Nút <strong>Gắn tên</strong> (hoặc <strong>Đổi tên khác</strong>) mở hộp chọn tên: bấm ô là thấy sẵn mọi tên đang dùng, cuộn xuống để xem tiếp hoặc gõ tên, mã, hoạt chất để lọc; nút <strong>Bỏ tên</strong> hỏi lại rồi gỡ tên khỏi mã (chữ tên pháp lý cũ vẫn giữ trên mã, chỉ là ô chữ). Mỗi mã chỉ gắn một tên; dòng nhỏ bên dưới cho biết tên đang dùng chung cho bao nhiêu mã.</li>
 <li><strong>Hồ sơ giấy tờ</strong>: con số trong ngoặc là số hồ sơ của tên. Nút <strong>Thêm hồ sơ</strong> (cần quyền tạo tên pháp lý) thêm một hồ sơ vào tên, nên áp dụng cho mọi mã dùng chung tên đó cho tới khi khai phạm vi. Lưu xong bấm <strong>Mở hồ sơ số …</strong> để nhập giấy tờ.</li>
-<li><strong>Hồ sơ đang dùng để kết luận</strong> (có nhiều hồ sơ thì gắn nhãn <em>Máy đang dựa vào</em>): ghi tên công ty được dùng tên, dưới là bảng giấy tờ (loại giấy, số giấy, hết hạn, tình trạng). Bấm <strong>Mở hồ sơ số …</strong> để sang hồ sơ (sửa giấy tờ, phạm vi áp dụng ở đó).</li>
+<li><strong>Hồ sơ đang dùng để kết luận</strong> (có nhiều hồ sơ thì gắn nhãn <em>Máy đang dựa vào</em>): ghi tên công ty được dùng tên, dưới là bảng giấy tờ (loại giấy, số giấy, hết hạn, tình trạng). Bấm <strong>Mở hồ sơ số …</strong> để sang hồ sơ (sửa giấy tờ, sửa phần <strong>Phạm vi sử dụng</strong> ở đó).</li>
 <li><strong>Hồ sơ khác cũng áp dụng cho mã này</strong>: một tên có thể có nhiều hồ sơ, thường là mỗi công ty một hồ sơ. Máy lấy hồ sơ tốt nhất để kết luận; các hồ sơ còn lại gập lại, ghi rõ giấy nào hết hạn hoặc thiếu ngày, bấm để mở.</li>
-<li><strong>Hồ sơ không dùng cho mã này</strong>: ghi hồ sơ đó dành cho ai, ví dụ <em>Chỉ dùng cho mã A</em>. Giấy dùng chung được thì bấm <strong>Mở hồ sơ số …</strong>, thêm mã vào <strong>Phạm vi áp dụng</strong>; không thì bấm <strong>Đổi tên khác</strong>.</li>
+<li><strong>Hồ sơ không dùng cho mã này</strong>: ghi hồ sơ đó dành cho ai, ví dụ <em>Chỉ dùng cho mã A</em>. Giấy dùng chung được thì bấm <strong>Mở hồ sơ số …</strong>, thêm mã vào phần <strong>Phạm vi sử dụng</strong>; không thì bấm <strong>Đổi tên khác</strong>.</li>
 </ul>
 
 <h2>2. Kết luận của máy và dấu của người phụ trách</h2>
@@ -505,9 +511,9 @@ TREE["children"].extend([
 <ul>
 <li><strong>Xem chi tiết:</strong> bấm một dòng, khung bên phải mở đúng hồ sơ cho phép nơi đó làm tên đó: các bên, phạm vi, giấy tờ. Có quyền sửa tên pháp lý thì sửa ngay tại đây. Trên điện thoại chạm một dòng là sang trang của tên.</li>
 <li><strong>Thêm:</strong> bấm nút <strong>Thêm</strong> ở góc phải trên cùng (điện thoại: cạnh ô tìm), chọn <strong>Tên pháp lý</strong>, <strong>Hồ sơ</strong>, <strong>Nơi gia công</strong>, <strong>Quan hệ</strong> rồi bấm <strong>Thêm</strong>. Tên chưa có hồ sơ thì bấm <strong>Thêm hồ sơ</strong> ngay trong hộp. Nút chỉ hiện với người được sửa tên pháp lý.</li>
-<li><strong>Bỏ một nơi:</strong> bấm dòng đó, ở khối <strong>Phạm vi áp dụng</strong> bấm <strong>Sửa phạm vi</strong> rồi bỏ dòng của nơi gia công.</li>
+<li><strong>Bỏ một nơi:</strong> bấm dòng đó, ở phần <strong>Phạm vi sử dụng</strong> bấm <strong>Sửa</strong> rồi bỏ dòng của nơi gia công.</li>
 </ul>
-<p>Lưu ý: hồ sơ đang <em>không giới hạn nơi làm</em> mà thêm một nơi thì từ đó chỉ những nơi được ghi mới làm được theo hồ sơ này. Dữ liệu dùng chung với khối <strong>Phạm vi áp dụng</strong> ở {ref(PL_TEN, "trang Tên pháp lý")}, sửa bên nào cũng được.</p>""",
+<p>Lưu ý: hồ sơ đang <em>không giới hạn nơi làm</em> mà thêm một nơi thì từ đó chỉ những nơi được ghi mới làm được theo hồ sơ này. Dữ liệu dùng chung với phần <strong>Phạm vi sử dụng</strong> ở {ref(PL_TEN, "trang Tên pháp lý")}, sửa bên nào cũng được.</p>""",
         },
         {
             "title": DS_SP,

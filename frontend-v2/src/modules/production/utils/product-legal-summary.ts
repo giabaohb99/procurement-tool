@@ -87,7 +87,7 @@ export function summarizeProductLegal(result: LegalCheckResult, today: string): 
   const title = VERDICT_TITLE[result.display] ?? 'Chưa có giấy tờ để theo dõi hạn'
   let detail = result.warning
   if (decided) detail = describeLegalRecord(decided, today)
-  else if (result.display === DISPLAY.NO_APPLICABLE_RECORD) detail = 'Tên pháp lý đang gắn có hồ sơ, nhưng hồ sơ khai cho đối tượng khác. Nếu giấy dùng chung được thì mở hồ sơ bên dưới, thêm mã này vào Phạm vi áp dụng; nếu không thì đổi sang tên khác.'
+  else if (result.display === DISPLAY.NO_APPLICABLE_RECORD) detail = 'Tên pháp lý đang gắn có hồ sơ, nhưng hồ sơ khai cho đối tượng khác. Nếu giấy dùng chung được thì mở hồ sơ bên dưới, thêm mã này vào Phạm vi sử dụng; nếu không thì đổi sang tên khác.'
   else if (result.display <= DISPLAY.COMPLETE) detail = records.length === 0 ? 'Tên này chưa có hồ sơ nào đang dùng.' : 'Hồ sơ của tên này chưa nhập giấy tờ nào.'
   return { title, detail, decided, others }
 }

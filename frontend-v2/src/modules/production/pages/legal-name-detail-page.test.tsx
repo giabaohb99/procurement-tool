@@ -85,10 +85,10 @@ describe('LegalNameDetailPage', () => {
     expect(screen.getByText('DA-NGUNG')).toBeInTheDocument()
   })
 
-  it('an empty scope reads Không giới hạn, and a record with no paper says so', () => {
+  it('an empty scope says every code with this name may use it, and a record with no paper says so', () => {
     state.name = makeName({ records: [makeRecord({ scopes: [], documents: [] })] })
     renderPage()
-    expect(screen.getByText('Không giới hạn')).toBeInTheDocument()
+    expect(screen.getByText('Mọi mã mang tên này')).toBeInTheDocument()
     expect(screen.getByText('Hồ sơ chưa có giấy tờ nào.')).toBeInTheDocument()
   })
 

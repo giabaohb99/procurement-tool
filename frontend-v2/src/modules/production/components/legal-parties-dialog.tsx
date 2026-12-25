@@ -14,7 +14,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
-import { Input } from '@/shared/ui/input'
 import { Textarea } from '@/shared/ui/textarea'
 import { useLegalMutations } from '../hooks/use-legal-mutations'
 import { cn } from '@/shared/utils/cn'
@@ -28,14 +27,12 @@ import {
 } from '../utils/legal-party-row'
 import { BomOptionSelect } from './bom-option-select'
 import { LEGAL_DIALOG_LIST_FOOTER, LEGAL_DIALOG_ROW, LEGAL_DIALOG_ROW_TOP } from './legal-dialog-style'
-import { LegalRefPicker } from './legal-ref-picker'
-
-const blockEnter = (e: React.KeyboardEvent) => e.key === 'Enter' && e.preventDefault()
+import { LegalPartyPicker } from './legal-party-picker'
 
 /**
  * Hộp *Sửa các bên* của một hồ sơ (phase 03 mục 3.5): sửa CẢ BỘ rồi `PUT .../parties` (máy chủ so phần chênh theo `id`: dòng vắng mặt là xóa).
  * Mở hộp là dựng từ chi tiết vừa tải (cha dựng hộp khi mở); lưu xong cha tải lại chi tiết. Hộp không nằm trong `<form>` nào, Enter không lưu.
- * Mỗi bên có tên gõ tay HOẶC chọn công ty / nơi gia công (chọn mà để trống tên thì máy chủ chép tên theo).
+ * Mỗi bên chỉ có vai, một ô *Công ty, đơn vị* (chọn công ty, nơi gia công, hoặc gõ tên khác; duoc-CR-912) và ghi chú.
  */
 export function LegalPartiesDialog({
   record,
@@ -72,7 +69,7 @@ export function LegalPartiesDialog({
       <DialogContent className="gap-0 rounded-xl p-0 sm:max-w-3xl">
         <DialogHeader className="gap-1.5 border-b px-4 py-4 pr-12 text-left sm:px-6 sm:pr-12">
           <DialogTitle>Sửa các bên · hồ sơ số {record.record_no}</DialogTitle>
-          <DialogDescription>Gõ tên bên, hoặc chọn công ty, nơi gia công có sẵn để lấy tên theo.</DialogDescription>
+          <DialogDescription>Ghi bên được dùng tên, bên cho dùng tên và bên đứng tên đăng ký.</DialogDescription>
         </DialogHeader>
         {rows.length === 0 && (
           <div className="flex flex-col items-center gap-2 px-4 pt-8 pb-4 text-sm text-muted-foreground">
@@ -90,7 +87,7 @@ export function LegalPartiesDialog({
                 addedRow.current = null
                 node.scrollIntoView?.({ block: 'nearest' })
                 node
-                  .querySelector<HTMLInputElement>('input[aria-label^="Tên bên"]')
+                  .querySelector<HTMLButtonElement>('button[aria-label^="Công ty, đơn vị"]')
                   ?.focus({ preventScroll: true })
               }}
             >
@@ -118,48 +115,11 @@ export function LegalPartiesDialog({
                   <Trash2 className="size-4" />
                 </Button>
               </div>
-              <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2 sm:gap-y-3">
-                <Cell label="Tên bên" className="sm:col-span-2">
-                  <Input
-                    aria-label={`Tên bên ${i + 1}`}
-                    maxLength={255}
-                    placeholder="Gõ tên bên"
-                    value={row.party_name}
-                    onChange={(e) => patchRow(row.uid, { party_name: e.target.value })}
-                    onKeyDown={blockEnter}
-                  />
+              <div className="grid gap-x-4 gap-y-2 sm:gap-y-3">
+                <Cell label="Công ty, đơn vị">
+                  <LegalPartyPicker row={row} onChange={(patch) => patchRow(row.uid, patch)} ariaLabel={`Công ty, đơn vị của bên ${i + 1}`} />
                 </Cell>
-                <Cell label="Công ty">
-                  <LegalRefPicker
-                    kind="company"
-                    placeholder="Chọn công ty có sẵn"
-                    ariaLabel={`Công ty của bên ${i + 1}`}
-                    value={row.company_id}
-                    currentLabel={row.label}
-                    onPick={(id, label) =>
-                      patchRow(row.uid, {
-                        company_id: id,
-                        label: id ? label : row.supplier_id ? row.label : '',
-                      })
-                    }
-                  />
-                </Cell>
-                <Cell label="Nơi gia công">
-                  <LegalRefPicker
-                    kind="supplier"
-                    placeholder="Chọn nơi gia công có sẵn"
-                    ariaLabel={`Nơi gia công của bên ${i + 1}`}
-                    value={row.supplier_id}
-                    currentLabel={row.label}
-                    onPick={(id, label) =>
-                      patchRow(row.uid, {
-                        supplier_id: id,
-                        label: id ? label : row.company_id ? row.label : '',
-                      })
-                    }
-                  />
-                </Cell>
-                <Cell label="Ghi chú" className={cn('sm:col-span-2', LEGAL_DIALOG_ROW_TOP)}>
+                <Cell label="Ghi chú" className={LEGAL_DIALOG_ROW_TOP}>
                   <Textarea
                     rows={2}
                     aria-label={`Ghi chú bên ${i + 1}`}

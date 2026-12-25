@@ -89,7 +89,7 @@ export function LegalRecordFormDialog({ nameId, record, description, onClose }: 
       <DialogContent className={LEGAL_DIALOG_CONTENT}>
         <DialogHeader className={LEGAL_DIALOG_HEADER}>
           <DialogTitle>{record ? `Sửa hồ sơ số ${record.record_no}` : 'Thêm hồ sơ'}</DialogTitle>
-          <DialogDescription>{description ?? (record ? 'Các bên, phạm vi và giấy tờ sửa ở thẻ hồ sơ.' : 'Các bên, phạm vi và giấy tờ thêm sau khi lưu.')}</DialogDescription>
+          <DialogDescription>{description ?? (record ? 'Các bên, nơi dùng được và giấy tờ sửa ở thẻ hồ sơ.' : 'Các bên, nơi dùng được và giấy tờ thêm sau khi lưu.')}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className={LEGAL_DIALOG_FIELD}>
@@ -101,8 +101,8 @@ export function LegalRecordFormDialog({ nameId, record, description, onClose }: 
             <BomOptionSelect ariaLabel="Hình thức sở hữu" value={ownership} options={LEGAL_OWNERSHIP} onChange={setOwnership} />
           </div>
           <div className={LEGAL_DIALOG_FIELD}>
-            <Label>Cách có hàng</Label>
-            <BomOptionSelect ariaLabel="Cách có hàng" value={supply} options={LEGAL_SUPPLY_MODE} onChange={setSupply} />
+            <Label>Nguồn hàng</Label>
+            <BomOptionSelect ariaLabel="Nguồn hàng" value={supply} options={LEGAL_SUPPLY_MODE} onChange={setSupply} />
           </div>
           <div className={LEGAL_DIALOG_FIELD}>
             <Label>Công ty nhận hóa đơn</Label>

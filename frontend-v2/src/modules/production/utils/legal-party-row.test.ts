@@ -15,7 +15,7 @@ describe('legal party rows', () => {
   })
 
   it('rejects a note-only row and a whitespace-only name', () => {
-    expect(buildPartyItems([{ ...emptyPartyRow(), note: 'x' }]).error).toMatch(/Dòng 1: mỗi bên/)
+    expect(buildPartyItems([{ ...emptyPartyRow(), note: 'x' }]).error).toMatch(/Dòng 1: chưa chọn công ty, đơn vị/)
     expect(buildPartyItems([{ ...emptyPartyRow(), party_name: '   ', note: 'x' }]).error).toMatch(/Dòng 1/)
     expect(buildPartyItems([{ ...emptyPartyRow(), party_name: '   ' }]).items).toEqual([])
   })
