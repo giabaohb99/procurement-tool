@@ -73,6 +73,7 @@ class StockDocLineIn(BaseModel):
 class _StockDocText(BaseModel):
     source_code: Str50 = ""
     invoice_no: Str255 = ""
+    invoice_date: DocDate | None = None
     ext_order_code: Str50 = ""
     sales_order_code: Str50 = ""
     cost_note: Str255 = ""
@@ -120,6 +121,7 @@ class StockDocUpdate(BaseModel):
     source_id: ZeroId | None = None
     source_code: Str50 | None = None
     invoice_no: Str255 | None = None
+    invoice_date: DocDate | None = None
     ext_order_code: Str50 | None = None
     sales_order_code: Str50 | None = None
     cost_note: Str255 | None = None

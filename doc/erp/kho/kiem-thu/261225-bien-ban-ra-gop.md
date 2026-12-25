@@ -251,3 +251,27 @@ Hai điểm nhỏ của mục 8 đã xử lý: danh sách `--recount` chỉ còn
 dòng in BỐN SỐ cộng đúng tổng (nạp được + không nạp vì đơn vị + lý do khác + số âm + số 0 = số dòng tồn đọc được). Bù danh mục kho chỉ tính
 kho có số khác 0; tra mã và giá chỉ cho dòng số dương. Chạy lại `test_kho_ton_ban_dau.py` và `test_kho_seri_cum_9_cr810.py`: 25 đạt. **Đạt.**
 Nhỏ: dòng số 0 có ghi seri thì seri bị bỏ lặng lẽ; hiếm, không chặn.
+
+## 12. Rà sau khi đẩy: 0154ed2a6 (KB02 `lot_id`) và c8ee88fce (L8-6), Agent 5
+
+Chạy lại `test_kho_loc_so_lo_cr810.py` và `test_nhan_hang_ghi_lan_nhan_cr810.py`: 29 đạt. Kết luận: **đạt**.
+
+- 0154ed2a6: `lot_id` là ô ẩn (`Filter.hidden`, không lên danh sách ô lọc), đọc như số nguyên nên sai kiểu 400; có cả `lot_id` và `lot_no`
+  thì `and_`; bản xuất ghi *Lô: số lô*. Xử lý đúng điểm nhỏ khớp một phần của biên bản rà lô. Phần G lượt 8 sửa mong đợi G4 theo (khớp đúng một lô).
+- c8ee88fce: đuôi câu theo đường ghi. Đường thủ kho (`receiving_service` gọi `ensure_stock_unit` không `retry`) giữ *ghi lại lần nhận*;
+  phiếu tự sinh theo số nhận trên ĐMH (`stock_line_for`, gọi từ `_create_auto_doc`) kết *bấm Thử ghi lại sổ kho*.
+- Nhỏ: nút *Thử ghi lại sổ kho* ở màn Nhận hàng theo ĐMH chỉ hiện khi `po.can_write`. Người Thu mua gõ số trên ĐMH mà không mở được màn Kho
+  đó thì câu báo chỉ tới nút họ không thấy. Nếu gặp thì thêm *(hoặc nhờ thủ kho)*; chưa chặn.
+
+## 13. Rà sau khi đẩy: ae8f8ef1c n10–n13 (Agent 3)
+
+Agent 4 đọc `stock_draft_tool._pick_stock` / `_company` / `_from_user_text`, `service._with_other_part_note`, `use-brand-options.ts` và màn
+chi tiết mã. Chạy lại `test_cong_cu_ai_kho_lap_nhap_cr810.py` + `test_nut_xac_nhan_che_do_tach_cr810.py`: 43 đạt, 1 bỏ qua; vitest
+`use-brand-options.test.tsx`: 3 đạt. Kết luận: **đạt, một điểm nhỏ**.
+
+- n11 `_pick_stock`: thương hiệu (cả *none*), tình trạng, lô máy tự chọn ghi vào chính dòng của `draft` (cùng đối tượng `build` duyệt), nên nằm
+  trong mã ký; lúc bấm dựng lại đúng dòng tồn, không lặng lẽ đổi sang dòng khác. Kiểm kê giữ công ty người dùng nêu, kèm giả định số đếm sẽ thành
+  tồn của công ty đó. Mã công ty hai chữ so nguyên từ, phân biệt hoa thường.
+- n13 hook: đặt state lúc vẽ theo kiểu điều chỉnh có chặn (chỉ khi có tên mới hoặc đổi mã), lần vẽ sau dừng; đổi mã thì quên tên cũ.
+- Nhỏ: n12 câu nhắc *còn phần hỏi khác* bật khi có dấu `?` hoặc từ hỏi và có công cụ khác ngoài thẻ. Câu *Lập phiếu xuất CAN0002 1 cái được không?*
+  mà model gọi tìm mã trước sẽ có câu nhắc thừa (chú thích trong hàm nói ca tìm mã thì không nhắc, mã chưa phân biệt). Không chặn.

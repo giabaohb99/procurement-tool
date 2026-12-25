@@ -138,6 +138,7 @@ RULE_TITLES: dict[int, str] = {
     41: "Số seri trùng trong phiếu hoặc đang trong kho",
     42: "Số seri không đúng chỗ theo sổ seri",
     43: "Chủ hàng và kho con Giữ hộ",
+    44: "Xuất bán thiếu đơn giá bán",
 }
 
 
@@ -858,6 +859,25 @@ def _check_scrap_attachment(db: Session, ctx: DocContext) -> list[Issue]:
     return [] if has_file else [_warn(36, "Phiếu xuất hủy chưa đính kèm biên bản tiêu hủy")]
 
 
+SALE_REASONS = frozenset({"XUAT_BAN_NB", "XUAT_BAN_GC"})
+
+
+def _check_sale_price(ctx: DocContext) -> list[Issue]:
+    """Luật 44 (cảnh báo, đối chiếu vòng 2 mục C2): phiếu xuất bán nội bộ, xuất bán cho nơi gia công có dòng trống *Đơn giá bán*.
+    Không chặn: giá hai bên duyệt có khi về sau; phiếu in ra để trống ô giá của dòng đó. Mỗi dòng một câu, nêu số dòng và mã."""
+    doc = ctx.doc
+    if ctx.is_reversal or int(doc.doc_type) != int(StockDocType.ISSUE) or ctx.reason_code not in SALE_REASONS:
+        return []
+    out = []
+    for line in ctx.lines:
+        if line.sale_price is None:
+            product = ctx.products.get(line.product_id)
+            code = product.code if product else line.product_code
+            out.append(_warn(44, f"Dòng {line.line_no}, mã {code}: chưa có đơn giá bán; phiếu in ra để trống giá của dòng này",
+                             line.line_no))
+    return out
+
+
 def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_maker_checker: bool = True) -> list[Issue]:
     """Mọi luật kiểm trước khi tính tồn. Trả cả lỗi chặn lẫn cảnh báo; nơi gọi tách theo `level`."""
     issues = _check_header(ctx)
@@ -879,4 +899,5 @@ def check_doc_rules(db: Session, ctx: DocContext, actor_id: int, *, enforce_make
     issues += _check_scrap_exit(ctx)
     issues += _check_scrap_entry(ctx)
     issues += _check_reason_bin(ctx)
+    issues += _check_sale_price(ctx)
     return issues

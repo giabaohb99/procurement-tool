@@ -432,7 +432,7 @@ def create_doc(db: Session, data: dict, actor_id: int, *, from_receive: bool = F
 
 
 #  Ô còn sửa được sau khi phiếu đã xác nhận (mục 4.4 và quy ước 3 ở mục 16 của thiết kế): chỉ là chữ để in và đối chiếu.
-POSTED_EDITABLE_FIELDS = frozenset({"note", "print_note", "invoice_no", "ext_order_code", "sales_order_code", "cost_note",
+POSTED_EDITABLE_FIELDS = frozenset({"note", "print_note", "invoice_no", "invoice_date", "ext_order_code", "sales_order_code", "cost_note",
                                     "driver_name", "vehicle_no", "receiver_name", "deliverer_name", "delivery_address"})
 
 
@@ -444,13 +444,13 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
     if int(doc.status) == int(StockDocStatus.POSTED) and not doc.is_auto:
         locked = sorted(set(values) - POSTED_EDITABLE_FIELDS)
         if locked or lines is not None:
-            raise HTTPException(400, "Phiếu đã xác nhận: chỉ sửa được ghi chú, số hóa đơn, mã đơn, tài xế, số xe, người nhận, "
+            raise HTTPException(400, "Phiếu đã xác nhận: chỉ sửa được ghi chú, số và ngày hóa đơn, mã đơn, tài xế, số xe, người nhận, "
                                      "người giao, địa chỉ giao. Muốn đổi số lượng, giá thì hủy phiếu rồi lập lại")
         if (int(doc.transfer_kind or 0) == int(TransferKind.TO_DEFECT) and "note" in values
                 and not (values["note"] or "").strip()):
             raise HTTPException(400, "Phiếu chuyển lỗi / hủy phải giữ lý do (ô Ghi chú)")   # bản rà vòng 4 N4-4
         for key, value in values.items():
-            setattr(doc, key, value if value is not None else "")
+            setattr(doc, key, value if value is not None or key == "invoice_date" else "")   # ngày: null là xóa trắng
         doc.updated_by = actor_id
         db.flush()
         return doc

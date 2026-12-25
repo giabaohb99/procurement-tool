@@ -494,7 +494,7 @@ export function StockDocTable({
             <SearchField
               value={keyword}
               onChange={setKeyword}
-              placeholder="Tìm số phiếu, hóa đơn, chứng từ gốc, mã hàng…"
+              placeholder="Tìm số phiếu, hóa đơn, chứng từ gốc, mã hàng, ghi chú…"
               placeholderShort="Tìm phiếu, mã hàng…"
               className="md:max-w-xs md:min-w-56"
             />

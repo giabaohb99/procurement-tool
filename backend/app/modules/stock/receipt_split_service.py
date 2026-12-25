@@ -29,7 +29,7 @@ from .warehouse_tree import derive_condition, is_physical_site, route_receipt_li
 #  Ô đầu phiếu chép sang phiếu con. Không chép: số, trạng thái, người / lúc xác nhận, kho, nhóm, phiếu hủy / thay cho, `is_auto`,
 #  và chi phí kèm lần nhập: `extra_cost` chia theo nhóm bằng `posting_service.split_extra_cost` (tổng các phiếu đúng số gốc).
 _COPY_HEADER = ("doc_type", "transfer_kind", "reason_id", "doc_date", "company_id", "to_warehouse_id", "partner_id", "source_type",
-                "source_id", "source_code", "invoice_no", "ext_order_code", "sales_order_code", "cost_note",
+                "source_id", "source_code", "invoice_no", "invoice_date", "ext_order_code", "sales_order_code", "cost_note",
                 "extra_cost_in_stock", "driver_name", "vehicle_no", "requested_by", "note", "print_note",
                 "counter_company_id", "dest_warehouse_id", "receiver_name", "deliverer_name", "delivery_address",
                 "po_sync_mode")
