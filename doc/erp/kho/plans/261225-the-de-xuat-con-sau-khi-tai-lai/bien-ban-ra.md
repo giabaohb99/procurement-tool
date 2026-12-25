@@ -80,3 +80,27 @@ Agent 4 đọc phần đổi ở `update_tool.py`, `account_setup_tool.py`, `con
   `asoffer810` (nối `asonce810`) và `agent0018` (nối `agent0017`), cột MEDIUMTEXT đủ cho trần 200.000 ký tự.
 
 Không có điểm phải sửa. Phần giao diện (Agent 2) rà khi có commit.
+
+## Rà mã phần giao diện 68bd6a375 + a20225323 (Agent 2, 25/12): ĐẠT, một điểm nhỏ
+
+Agent 4 đọc `restored-proposal-gate.tsx`, `reply-offers.ts(x)`, `proposal-results.ts`, `use-assistant.ts` (`useDismissOffer`), phần nối ở
+`assistant-widget.tsx` và `assistant-page.tsx`, thẻ lập bộ tài khoản; chạy lại vitest `src/modules/assistant`: 17 tệp, 150 bài đạt.
+
+- Thẻ lượt sống vẫn ưu tiên (`updateOffer ?? restoredOffers.update`); thẻ lấy lại chỉ từ tin cuối, chỉ loại trong `REBUILDABLE_KINDS`, gắn
+  `restored`. Tệp báo cáo của tin cuối luôn giữ.
+- Cửa hỏi `proposal-status` một lần (`retry: false`, `staleTime: Infinity`, khóa theo mã ký): đang hỏi chỉ tóm tắt, không nút; `open` dựng thẻ;
+  `used` có `url` thì ghi kết quả theo mã ký rồi dựng thẻ, thẻ tự vẽ đã xong; còn lại (`changed`, `expired`, `used` không đường) chỉ tóm tắt,
+  câu máy chủ, Mở phiếu nếu có đường, Bỏ qua. Hỏi lỗi: thẻ phiếu có nút (máy chủ kiểm lại khi bấm), thẻ lập bộ tài khoản không nút. Đúng mục 4.4.
+- Thẻ nhiều mã không qua cửa, dựng thẳng: mỗi dòng có mã ký riêng, máy chủ chốt dùng một lần theo dòng, nên bấm lại sau tải trang chỉ nhận
+  *đã làm*. Chấp nhận được.
+- Bỏ qua: gỡ `proposal` của đúng tin trong bộ nhớ đệm, giữ `file`, gọi `DELETE .../offers` im lặng, nuốt lỗi; không có `message_id` thì lấy
+  tin cuối đã nạp. Không nháy lại thẻ khi hội thoại nạp lại.
+- Bỏ bộ nhớ thẻ theo hội thoại (`rememberConversationOffer`) là đúng: nay máy chủ giữ thẻ, hai nguồn sẽ lệch nhau.
+- a20225323: thẻ lập bộ tài khoản nhớ kết quả theo mã ký giống thẻ phiếu kho; thêm vào `REBUILDABLE_KINDS` sau BM-037 và bản sửa đọc sau khóa
+  2a3c49551, đúng thứ tự đã chốt.
+
+Điểm nhỏ (không chặn): cửa gọi `rememberProposalResult` ngay trong lúc vẽ. Ghi cùng một giá trị nên vô hại, nhưng là việc phụ trong render
+(React chế độ chặt vẽ hai lần). Nếu có dịp sửa: truyền kết quả xuống thẻ qua prop, hoặc ghi trong `useQuery` `select` / sau khi có dữ liệu.
+
+Còn lại: phiếu kiểm plan 3 chạy sau khi A1 dựng dev có cả ERP lẫn agent-hub mang ec05b730f và 6b849c5b5 (migration `asoffer810`,
+`agent0018`).
