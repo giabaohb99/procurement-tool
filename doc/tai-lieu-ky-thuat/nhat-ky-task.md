@@ -219,7 +219,7 @@ Commit: commit kế.
 Kế hoạch lên prod Kho lên bản 0.10, chỉ sửa chữ: chuỗi ERP thêm `stock829` (Ngày hóa đơn trên phiếu kho, nối sau `asoffer810`), tổng 36 migration, các chỗ kiểm `alembic current` đổi theo; mục 6.2 thêm hai commit trước khi nạp dữ liệu thật: `df3936f87` (danh sách kiểm kê lại chỉ gồm dòng số âm) và `9aad0e0c5` (script nạp tồn không tạo lại ngăn VTBB_DEGO, không biến Dego Cần Thơ thành kho tổng). Kèm hai ý nhỏ Agent 4 nêu khi rà L8-4: câu có *hết hạn* không còn làm máy bỏ qua bước kiểm số lượng (chỉ *hết, toàn bộ, tất cả* mới bỏ qua), và hạn dùng người dùng nói dạng tháng/năm (*HSD 12/2027*) được giữ khi ngày model điền nằm trong tháng đó.
 
 Mã nguồn: `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`, `backend/app/modules/assistant/tools/stock_draft_tool.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`.
-Commit: commit kế.
+Commit: 81ef18beb; dòng luật chạy thử bốn con số (`405bb79bf`) và câu mô tả `9aad0e0c5` theo Agent 5 thêm ở commit kế.
 
 ## KHO-PLAN-PROD-09-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.9 (B2b và mục 6.3 theo đúng dev)
 - status: xong

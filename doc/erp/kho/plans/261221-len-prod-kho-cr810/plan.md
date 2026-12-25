@@ -197,7 +197,8 @@ Agent 5 chưa kiểm xong, nên ghi là *chưa kiểm*, không phải lỗi:
 | Điểm | Mã sửa đã có | Kiểm gì |
 |---|---|---|
 | Script nạp tồn ban đầu không có cột đơn vị | `a1cdf3799` (Việc C: cột Đơn vị tùy chọn, giá theo đơn vị tồn, danh sách cần kiểm kê lại); `df3936f87` (danh sách kiểm kê lại chỉ gồm dòng số âm, số 0 đếm riêng) | Chạy khô B9 trên bản chép DB với tệp có cột Đơn vị khác đơn vị tồn; danh sách kiểm kê lại không lẫn dòng số 0 |
-| Script nạp tồn tạo lại kho con theo loại hàng | `9aad0e0c5` (không tạo lại ngăn VTBB_DEGO, không biến Dego Cần Thơ thành kho tổng; tên cũ về kho nhà máy) | Chạy khô B9: không sinh ngăn VTBB_DEGO, Dego Cần Thơ vẫn là kho vật lý |
+| Script nạp tồn tạo lại kho con theo loại hàng | `9aad0e0c5` (tên kho `*_DEGO` không tìm thấy thì gom về nhóm kho nhà máy Dego Cần Thơ; `--prepare` không còn tạo kho mới, không biến Dego Cần Thơ thành kho tổng) | Chạy khô B9: không sinh ngăn VTBB_DEGO, Dego Cần Thơ vẫn là kho vật lý |
+| Luật chạy thử trước khi nạp thật (tài liệu 07, `405bb79bf`) | | Chạy thử B9 trên bản chép dữ liệu, đọc đủ bốn con số: nạp được · không nạp vì đơn vị · số âm cần kiểm kê lại · bỏ qua vì số 0; chủ dự án xem bốn số rồi mới `--apply` |
 | Nhận hàng theo ĐMH tự điền đơn vị tồn cho mã chưa có đơn vị | `549875858` (Việc B: chỉ tự điền khi màn *Mã chưa có đơn vị* cũng chọn sẵn đúng một đơn vị) | Nhận một ĐMH có mã chưa có đơn vị, hai đơn vị ứng viên: không tự điền |
 | Quy cách lần nhận trước áp không phân biệt nhà cung cấp | `c473d1f53` (Việc A), sửa rà `b3a10ab1c` | Hai nhà cung cấp cùng một mã, quy cách khác nhau: mỗi nhà nhớ quy cách của mình |
 
