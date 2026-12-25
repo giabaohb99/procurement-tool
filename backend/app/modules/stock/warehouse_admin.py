@@ -20,7 +20,8 @@ from app.core.code_format import to_plain_code
 from app.core.stock_codes import (SUB_CODE_SUFFIX, SUB_TEMPLATES, USER_SITE_TYPES, SubWarehouseKind, WarehouseLevel,
                                   WarehouseType)
 from app.modules.catalog.model import ItemGroup, Warehouse, WarehouseItemGroup
-from app.modules.catalog.warehouse_rules import has_draft_docs, has_ledger_rows, has_stock_docs, has_stock_on_hand
+from app.modules.catalog.warehouse_rules import (deactivate_error, deactivate_subs, has_draft_docs, has_ledger_rows, has_stock_docs,
+                                                has_stock_on_hand)
 from app.modules.company.model import Company
 from app.modules.supplier.model import Supplier
 
@@ -229,12 +230,8 @@ def update_site(db: Session, site: Warehouse, values: dict, actor_id: int) -> Wa
         raise HTTPException(400, "Ngăn đã có phiếu nên không đổi hay bỏ công ty của kho vật lý được")
     if int(site.warehouse_type or 0) == int(WarehouseType.PROCESSOR) and "supplier_id" in values and not values["supplier_id"]:
         raise HTTPException(400, "Kho tại nơi gia công phải chọn nơi gia công")
-    if values.get("is_active") is False and site.is_active:
-        for sub in subs:
-            if has_stock_on_hand(db, sub.id):
-                raise HTTPException(400, f"Ngăn {sub.code} còn hàng nên chưa ngưng dùng kho vật lý được")
-            if has_draft_docs(db, sub.id):
-                raise HTTPException(400, f"Ngăn {sub.code} còn phiếu nháp; xác nhận hoặc xóa trước khi ngưng dùng")
+    if values.get("is_active") is False and site.is_active and (why := deactivate_error(db, site)):
+        raise HTTPException(400, why)      # một luật với nút sửa ở danh mục cũ và dòng CSV *ngừng*
     for key, value in values.items():
         if value is None and key in ("name", "is_active"):   # G2: cột bắt buộc, `null` gửi lên là bỏ qua
             continue
@@ -245,8 +242,7 @@ def update_site(db: Session, site: Warehouse, values: dict, actor_id: int) -> Wa
             _inherit(site, sub)
             sub.updated_by = actor_id
     if values.get("is_active") is False:
-        for sub in subs:
-            sub.is_active = False
+        deactivate_subs(db, site)
     db.flush()
     return site
 
