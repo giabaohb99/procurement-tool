@@ -162,6 +162,24 @@ def test_n3_gan_cong_ty_lan_dau_duoc_doi_hay_bo_thi_chan(env, client_as):  # noq
     assert client.patch(url, json={"company_id": env.company.id, "name": "Đổi tên"}).status_code == 200   # gửi lại đúng công ty
 
 
+def test_duong_cu_khong_doi_cong_ty_noi_gia_cong_loai_cua_kho_vat_ly_va_ngan(env, client_as):  # noqa: F811
+    """A1 chốt 25/12: PATCH /api/warehouses không có khóa đã có phiếu và không chép công ty xuống ngăn, nên từ chối đổi công ty,
+    nơi gia công, loại của kho vật lý và ngăn (chỉ sang màn Danh mục kho). Tên, bật tắt vẫn được; gửi lại đúng giá trị cũ cũng
+    được; kho cũ chưa xếp (không cha) đổi như cũ."""
+    data = _site(env, client_as, legacy_subs=False)
+    nm1 = _subs(env, data["id"])["NM1"]
+    client = client_as(env.admin)
+    for wid in (data["id"], nm1.id):
+        for body in ({"company_id": env.company_b.id}, {"company_id": None}, {"supplier_id": env.supplier.id},
+                     {"warehouse_type": 2}):
+            res = client.patch(f"/api/warehouses/{wid}", json=body)
+            assert res.status_code == 400 and "màn Danh mục kho" in res.json()["error"]["message"], (wid, body, res.text)
+        assert client.patch(f"/api/warehouses/{wid}", json={"name": "Đổi tên", "company_id": env.company.id}).status_code == 200
+    assert {s.company_id for s in _subs(env, data["id"]).values()} == {env.company.id}
+    res = client.patch(f"/api/warehouses/{env.kho.id}", json={"company_id": env.company_b.id})   # kho cũ chưa xếp
+    assert res.status_code == 200, res.text
+
+
 def test_kho_he_thong_khong_sua_khong_xoa(env, client_as):
     client = client_as(env.admin)
     assert client.patch(f"/api/stock/sites/{env.port.id}", json={"name": "Đổi"}).status_code in (400, 404)

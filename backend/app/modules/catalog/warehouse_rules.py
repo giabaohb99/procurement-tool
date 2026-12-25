@@ -75,6 +75,11 @@ def validate_warehouse(db: Session, obj: Warehouse | None, values: dict) -> None
     if obj is None:
         return
     ensure_not_system(obj, db)
+    #  A1 chốt 25/12: kho vật lý và ngăn đổi công ty, nơi gia công, loại địa điểm ở `/api/stock/sites` (khóa đã có phiếu N3, chép
+    #  xuống ngăn). Đường cũ không làm hai việc đó nên từ chối; tên, địa chỉ, bật tắt vẫn sửa được. Kho cũ chưa xếp không đổi.
+    owner_changes = [k for k in OWNER_FIELDS if k in values and int(values[k] or 0) != int(getattr(obj, k) or 0)]
+    if owner_changes and _in_site_tree(db, obj):
+        raise HTTPException(400, OWNER_ON_SITE_SCREEN)
     #  G2-2 bản rà vòng 2: kho con thật (cấp 2 có cha) mang loại địa điểm của kho vật lý; đổi ở `/api/stock/sites`.
     if changes_type and int(obj.level if obj.level is not None else WarehouseLevel.SUB) == int(WarehouseLevel.SUB) and obj.parent_id:
         raise HTTPException(400, "Ngăn mang loại địa điểm của kho vật lý; đổi loại ở màn Danh sách kho mới")
@@ -83,6 +88,21 @@ def validate_warehouse(db: Session, obj: Warehouse | None, values: dict) -> None
             raise HTTPException(400, "Kho còn hàng trên sổ kho sản xuất nên chưa ngưng dùng được")
         if has_draft_docs(db, obj.id):
             raise HTTPException(400, "Kho còn phiếu kho nháp; xác nhận hoặc xóa phiếu nháp trước khi ngưng dùng")
+
+
+OWNER_FIELDS = ("company_id", "supplier_id", "warehouse_type")
+OWNER_ON_SITE_SCREEN = "Sửa công ty, nơi gia công, loại của kho vật lý và ngăn ở màn Danh mục kho (Kho > Thiết lập)"
+
+
+def _in_site_tree(db: Session, obj: Warehouse) -> bool:
+    """Kho vật lý, hoặc ngăn có cha là kho vật lý. Kho cũ chưa xếp (cấp 2 không cha) thì không."""
+    level = int(obj.level if obj.level is not None else WarehouseLevel.SUB)
+    if level == int(WarehouseLevel.SITE):
+        return True
+    if level != int(WarehouseLevel.SUB) or not obj.parent_id:
+        return False
+    parent = db.get(Warehouse, obj.parent_id)
+    return parent is not None and int(parent.level if parent.level is not None else -1) == int(WarehouseLevel.SITE)
 
 
 def _is_system_site(row) -> bool:
