@@ -72,6 +72,10 @@ Chỉ **ghi nhận**, không tính lỗi: `cat_ba_cham` (ô cắt bằng dấu b
   để không sinh lỗi console; sự kiện không được ghi.
 - Đổi màn bằng `pushState` ngay trong ứng dụng, không tải lại trang (bản Vite dev tải lại mất vài giây mỗi lần). Yêu cầu
   ứng dụng tự hủy khi đổi màn (`ERR_ABORTED`) không tính lỗi.
+- Sau mỗi lần đổi màn, bộ soát kiểm **đã tới đúng màn** (đường dẫn khớp và menu Kho bên trái đã vẽ). Không tới thì tải trang
+  thường; vẫn không tới thì ghi lỗi `trang` *Không tới được màn*. Bẫy 25/12/2026: `pushState` không chuyển màn, ứng dụng đứng ở
+  trang chọn phân hệ, bộ soát cũ vẫn đo và báo 38 trạng thái Đạt, thực ra là đo trang chủ. Tổng số trạng thái tụt hẳn so với lần
+  trước (158) là dấu hiệu phải xem ảnh.
 - Mật khẩu chỉ nằm trong bộ nhớ của tiến trình; ảnh và bảng tóm tắt không có mật khẩu. Ảnh có dữ liệu dev (bản chép
   prod): để ở máy, không gửi ra ngoài.
 
