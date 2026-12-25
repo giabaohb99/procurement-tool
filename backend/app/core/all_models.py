@@ -83,6 +83,8 @@ from app.modules.vehicle_booking import model as _vehicle_booking  # noqa: F401
 from app.modules.assistant import model as _assistant  # noqa: F401
 # Sổ thay đổi do bot ghi + hoàn tác (ai-CR-182) — bảng ở DB ERP, không phải bảng của dịch vụ AI.
 from app.modules.assistant import change_model as _assistant_change  # noqa: F401
+# Dấu mỗi bản nháp một phiếu của confirm_draft qua cổng MCP (bao-CR-810) — bảng ở DB ERP.
+from app.modules.assistant import once_model as _assistant_once  # noqa: F401
 from app.modules.forum import model as _forum  # noqa: F401
 from app.modules.user_preference import model as _user_preference  # noqa: F401
 # Phân hệ Công việc (CR-216) — ba tệp model, phải nạp ĐỦ CẢ BA hoặc

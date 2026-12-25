@@ -113,6 +113,26 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## MCP-CONFIRM-DRAFT-MOT-LAN-2512 | bao-CR-810 Cổng MCP: mỗi bản nháp chỉ tạo một phiếu khi xác nhận
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI, MCP
+
+Nhân sự dùng ChatGPT hoặc Claude nối với ERP qua cổng MCP tạo phiếu bằng hai bước: soạn nháp rồi `confirm_draft`. Trước đây gọi `confirm_draft` hai lần (mạng chập chờn, ứng dụng AI tự thử lại) thì ra hai phiếu giống hệt nhau. Nay mỗi bản nháp soạn qua cổng có mã riêng (`draft_id`), và ERP ghi dấu vào bảng mới `tab_assistant_once` TRƯỚC khi tạo phiếu; ràng buộc duy nhất theo người và dấu là chốt thật, hai lần gọi cùng lúc chỉ một lần tạo. Gọi lại cùng bản nháp thì nhận đúng phiếu đã lập kèm câu **Bản nháp này đã lập X trước đó, không lập thêm** (lần nhận hàng, báo giá: **đã ghi vào**); nội dung gửi lại khác thì thêm câu nhắc soạn nháp mới. Bản nháp không có mã thì dấu theo nội dung đã chuẩn hóa, sống 15 phút. Lỗi chắc chắn chưa lưu gì thì gỡ dấu (sửa xong gọi lại được); đã lưu một phần (lần nhận hàng ghi được ĐMH đầu, kế hoạch công việc đã thành đề xuất chờ duyệt) thì giữ dấu và trả lại đúng câu đã báo, nhờ lớp lỗi mới `DraftKept`; lỗi lạ thì giữ dấu và bảo người dùng kiểm trên web. `submit=true` mà gửi duyệt hỏng thì vẫn trả mã phiếu kèm lý do, gọi lại sẽ gửi duyệt đúng phiếu đó. Chế độ tách đi cổng B `/draft/create` với `once: true`, kênh ghi sổ thay đổi là MCP; ERP trả lời quá 30 giây thì dặn gọi lại đúng bản nháp. Việc hằng ngày 02:35 xóa dấu quá 90 ngày. Bot Telegram và thẻ phiếu kho của Trợ lý web giữ chốt riêng như cũ. Migration `asonce810`. Bài kiểm mới 42 bài (mọi loại phiếu, cách tính dấu, gỡ / giữ dấu, gửi duyệt, chế độ tách, hai lần gọi cùng lúc trên MySQL).
+
+Mã nguồn: `backend/app/modules/assistant/once.py`, `backend/app/modules/assistant/once_model.py`, `backend/app/modules/assistant/once_tasks.py`, `backend/migrations/versions/asonce810_dau_xac_nhan_mot_lan.py`, `backend/app/modules/agent_hub/mcp.py`, `backend/app/modules/agent_hub/erp.py`, `backend/app/modules/agent_hub/draft_create.py`, `backend/app/modules/agent_gateway/controller.py`, `backend/app/modules/assistant/tools/po_receipt_tool.py`, `backend/app/core/celery_app.py`, `backend/app/core/all_models.py`, `test/backend/test_mcp_confirm_draft_mot_lan_cr810.py`, bốn bài cũ sửa theo hợp đồng mới, `doc/agent-hub/06-cong-mcp.md`.
+Commit: commit kế.
+
+## TRO-LY-THE-WEB-SANG-BANG-MOT-LAN-DE-SAU | Trợ lý web: chuyển chốt thẻ phiếu kho sang bảng dấu một lần (để sau)
+- status: dang-lam
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI
+
+Việc để sau theo plan confirm_draft một lần mục 5: thẻ **Lập phiếu nháp** và **Xác nhận vào sổ** của Trợ lý web đang chốt bằng dòng nhật ký thao tác (tìm `nonce=` bằng LIKE, câu nhật ký lộ chuỗi nonce), cổng MCP chốt bằng bảng `tab_assistant_once`. Hai kiểu chốt chạy song song; nên gộp về bảng dấu cho gọn và bỏ LIKE trên `tab_audit_log`. Kèm hai điểm nhỏ của biên bản rà gộp 25/12: nonce lộ trong câu nhật ký; thẻ Xác nhận vào sổ bấm đồng thời thì lần sau ra lỗi thay vì *đã xong*.
+
+---
 ## TRO-LY-KHO-RA-GOP-T1-T3-2512 | bao-CR-810 Trợ lý Kho: bấm thẻ đồng thời không ra hai phiếu, kiểm phạm vi kho trước khi đoán công ty
 - status: xong
 - date: 2026-12-25
@@ -195,7 +215,7 @@ Sửa theo lượt kiểm thứ tư trên dev. Người dùng nói *lập phiế
 Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/confirm_fields.py`, `backend/app/modules/assistant/service.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_assistant_gon_luot_cr183.py`, `doc/agent-hub/06-cong-mcp.md`.
 
 ## TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412 | Trợ lý AI: hai nút xác nhận còn bấm lại được, để đợt sau
-- status: dang-lam
+- status: xong
 - date: 2026-12-24
 - pic: NSU209
 - tag: Trợ lý AI
@@ -203,12 +223,16 @@ Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend
 Rà gộp ngày 24/12 làm cho thẻ Lập phiếu nháp và Xác nhận vào sổ của Trợ lý web chỉ dùng được một lần. Khi rà các nút xác nhận còn lại thấy hai chỗ chưa có chốt này. Đợt này chưa sửa, ghi lại để đưa vào đợt sau.
 
 ### TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412-1 | Thẻ lập bộ tài khoản: mã ký cũ có thể ghi đè vai trò người khác vừa đổi
-- status: dang-lam
+- status: xong
+
+Đã sửa ngày 25/12 (BM-037, mục `BM037-THE-BO-TAI-KHOAN-2512`).
 
 Rủi ro: thẻ đề xuất lập bộ tài khoản (`confirm-account-setup`) có mã ký sống 15 phút và bấm lại được. Trong 15 phút đó, nếu quản trị khác vừa gỡ hay đổi vai trò của tài khoản trên màn Người dùng, bấm lại thẻ cũ sẽ gán lại đúng các vai trò trong đề xuất, xóa mất thay đổi vừa làm mà không ai báo. Hướng sửa: dùng cùng cách thẻ phiếu kho, lấy dấu của mã ký, ghi một dòng nhật ký thao tác trong cùng giao dịch, bấm lại thì trả kết quả lần đầu kèm `already_done`; hoặc so trạng thái vai trò lúc đề xuất với lúc bấm như `propose_document_update` (khác thì 409).
 
 ### TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412-2 | Cổng MCP: confirm_draft chưa chặn gọi lại cùng bản nháp
-- status: dang-lam
+- status: xong
+
+Đã sửa ngày 25/12 theo plan `doc/erp/kho/plans/261225-confirm-draft-mot-lan/` (mục `MCP-CONFIRM-DRAFT-MOT-LAN-2512`). Đoạn dưới là mô tả rủi ro lúc ghi sổ.
 
 Rủi ro: kênh MCP (ChatGPT, Claude) xác nhận bằng `confirm_draft` với chính bản nháp, không có mã ký. Bot Telegram đã có chốt riêng (ghi dấu đã tạo và lưu trước khi tạo phiếu, đọc lại 25/12) nên không thuộc việc này; thiết kế sửa phần MCP do Agent 6 viết (590a62f9c), chờ rà. Model gọi lại hai lần, do mạng chập chờn hay do tự thử lại, sẽ ra hai phiếu Nháp giống nhau (phiếu kho, đề nghị thanh toán, các loại phiếu nháp khác). Chưa ghi sổ kho hay chuyển tiền vì phiếu mới ở trạng thái Nháp, nhưng người dùng phải tự xóa phiếu thừa. Hướng sửa: lấy dấu băm của (người dùng, kind, bản nháp đã chuẩn hóa), ghi dòng nhật ký `assistant_proposal` như thẻ web; cùng dấu trong một khoảng ngắn (ví dụ 15 phút) thì trả lại phiếu đã lập kèm `already_done`.
 

@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 0.1 | 25/12/2026 | NSU209 (Agent 6 viết) | Chờ Agent khác rà với mã nguồn, chưa lập trình | bao-CR-810 |
 | 0.2 | 25/12/2026 | NSU209 (Agent 6 sửa) | Sửa theo [biên bản rà](bien-ban-ra.md), chờ Agent 4 đọc lại phần đổi. Mục 3, 4, 6, 8 | bao-CR-810 |
+| 0.3 | 25/12/2026 | NSU209 (Agent 3 lập trình) | Đã lập trình theo bản 0.2 và hai lưu ý của biên bản rà; sổ task `MCP-CONFIRM-DRAFT-MOT-LAN-2512`. Chờ Agent 4 rà mã, A1 dựng dev | bao-CR-810 |
 
 Cỡ việc: **lớn** (bảng mới, đụng đường tạo mọi loại phiếu qua AI). Mã đọc tại `60f150fed`. Nguồn: sổ task
 `TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412-2`.

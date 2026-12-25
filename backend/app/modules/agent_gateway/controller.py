@@ -241,6 +241,8 @@ def admin_resolve_people(body: ResolvePeopleIn, user=Depends(gateway_user), db: 
 class DraftCreateIn(BaseModel):
     kind: str = Field(max_length=20)
     draft: dict
+    once: bool = False          # bao-CR-810: cổng MCP — mỗi bản nháp một phiếu (`assistant/once.py`)
+    source: int = 0             # kênh người xác nhận cho sổ thay đổi; 0 = như cũ (Telegram)
 
 
 @router.post("/draft/create")
@@ -248,7 +250,10 @@ def draft_create_(body: DraftCreateIn, user=Depends(gateway_user), db: Session =
     from app.modules.agent_hub.draft_create import DraftError
 
     try:
-        code, oid = L.create_draft(db, user, body.kind, body.draft, source=GATEWAY_SOURCE)
+        source = body.source if body.source in {int(s) for s in ChangeSource} and body.source else GATEWAY_SOURCE
+        if body.once:
+            return success(L.create_draft_once(db, user, body.kind, body.draft, source=source))
+        code, oid = L.create_draft(db, user, body.kind, body.draft, source=source)
     except DraftError as e:
         return success({"error": str(e)})
     return success({"code": code, "id": oid})
@@ -257,6 +262,7 @@ def draft_create_(body: DraftCreateIn, user=Depends(gateway_user), db: Session =
 class DraftSubmitIn(BaseModel):
     kind: str = Field(max_length=20)
     id: int
+    once_id: int = 0            # bao-CR-810: dòng dấu một lần — gửi duyệt xong đánh dấu `submitted` (chỉ dòng của chính người gọi)
 
 
 @router.post("/draft/submit")
@@ -264,7 +270,7 @@ def draft_submit(body: DraftSubmitIn, user=Depends(gateway_user), db: Session = 
     from app.modules.agent_hub.draft_create import DraftError
 
     try:
-        L.submit_draft(db, user, body.kind, body.id, source=GATEWAY_SOURCE)
+        L.submit_draft(db, user, body.kind, body.id, source=GATEWAY_SOURCE, once_id=body.once_id)
     except DraftError as e:
         return success({"error": str(e)})
     return success({"ok": True})

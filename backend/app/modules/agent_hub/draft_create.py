@@ -127,6 +127,16 @@ class DraftError(ValueError):
     """Câu lỗi đọc được cho người dùng (thiếu quyền, thiếu dữ liệu, service từ chối)."""
 
 
+class DraftKept(DraftError):
+    """Không tạo trọn được nhưng ĐÃ LƯU một phần (lần nhận hàng ghi được ĐMH đầu; kế hoạch đã lưu thành đề xuất chờ duyệt).
+    Lớp con của `DraftError` nên chỗ đang bắt `DraftError` (bot) chạy như cũ; chốt *mỗi bản nháp một lần* của cổng MCP
+    (`assistant/once.py`) thì GIỮ dấu thay vì gỡ, để gọi lại không ghi trùng. `codes`: mã đã ghi; `oid`: id bản ghi đầu."""
+
+    def __init__(self, message: str, codes: str = "", oid: int = 0):
+        super().__init__(message)
+        self.codes, self.oid = codes, int(oid or 0)
+
+
 def kind_of(tool_name: str) -> str:
     return KIND_BY_TOOL.get(tool_name or "", "")
 
@@ -369,11 +379,17 @@ def create(db: Session, user, kind: str, draft: dict, source: int = 0) -> tuple[
         #  bao-CR-810: soạn lại từ đầu + gọi route tạo phiếu kho (tự kiểm quyền create, phạm vi, nhật ký, chuông).
         from app.modules.assistant.tools import stock_draft_tool
 
+        from pydantic import ValidationError
+
         try:
             out = stock_draft_tool.confirm_stock_draft(db, user, draft, source=source)
         except HTTPException as e:
             db.rollback()
             raise DraftError(str(e.detail)) from None
+        except ValidationError as e:
+            #  Lỗi kiểm dữ liệu khi dựng `StockDocCreate`: xảy ra TRƯỚC lúc lưu phiếu (biên bản rà plan confirm_draft điểm 3).
+            db.rollback()
+            raise DraftError(f"Bản nháp phiếu kho chưa hợp lệ: {str(e)[:300]}") from None
         return str(out.get("code") or ""), int(out.get("id") or 0)
     if kind in ("product", "product_batch"):
         #  duoc-CR-902, 904: soạn lại từ đầu + đi qua service của trang Thêm sản phẩm (tự kiểm quyền, trùng mã, nhật ký).
@@ -490,9 +506,10 @@ def _hold_plan_for_review(db: Session, user, draft: dict) -> None:
     except ai_plan.PlanInvalid as e:
         db.rollback()
         raise DraftError(f"Bản nháp kế hoạch chưa hợp lệ: {'; '.join(e.messages[:5])}") from None
-    raise DraftError(f"Kế hoạch CHƯA tạo việc: đã lưu thành đề xuất #{row.id} chờ duyệt. Mở "
-                     f"{ai_plan.REVIEW_PATH.format(id=row.id)} trên ERP để xem, sửa người / giờ rồi bấm Duyệt — duyệt xong "
-                     "mới tạo việc trong Dự án.")
+    #  DraftKept: đề xuất ĐÃ lưu (`submit_for_review` commit) — cổng MCP giữ dấu, gọi lại không ra đề xuất thứ hai.
+    raise DraftKept(f"Kế hoạch CHƯA tạo việc: đã lưu thành đề xuất #{row.id} chờ duyệt. Mở "
+                    f"{ai_plan.REVIEW_PATH.format(id=row.id)} trên ERP để xem, sửa người / giờ rồi bấm Duyệt — duyệt xong "
+                    "mới tạo việc trong Dự án.", codes=f"#{row.id}", oid=row.id)
 
 
 #  kh-AI2-6: phiếu đặt xe / duyệt dấu — ĐÚNG service tạo phiếu của màn web, luôn lưu Nháp (gửi duyệt là bước `submit`).
