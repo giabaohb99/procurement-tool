@@ -12,7 +12,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế; 0.5 sửa mong đợi F3 theo mã (Agent 6 báo) và ghi chú 20 ký tự; 0.6 thêm phần H soát lại lỗi nhỏ lượt 8; 0.7 thêm phần I (câu báo việc B theo hai đường ghi, 09f6b18be). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
+| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế; 0.5 sửa mong đợi F3 theo mã (Agent 6 báo) và ghi chú 20 ký tự; 0.6 thêm phần H soát lại lỗi nhỏ lượt 8; 0.7 thêm phần I (câu báo việc B theo hai đường ghi, 09f6b18be); 0.8 phần I tách theo bản có hay chưa có f41d10c21 (tự sang sổ sau Ghi đơn vị). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
 | Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810. Phần D cần bản có 3c686e4ac (T4) ở cả ERP lẫn agent-hub; phần E cần ec05b730f + 6b849c5b5, migration asoffer810 (ERP) và agent0018 (dịch vụ AI); phần F cần 549875858. Dev lượt bốn của A1 chưa dựng thì các phần đó *Không kiểm được*. Ghi mã bản ERP và agent-hub trước khi chạy |
 | Tài khoản | NSU209 |
 | Dữ liệu (A1 tạo) | Mã CPT0234, đơn vị đặt Thùng. Nhà A Thành Phát: DEMO-DMH-QC00 đã nhận 10 Thùng bằng phiếu nhập mua (PN00063); DEMO-DMH-QC01 chưa nhận. Nhà B Cẩm Hùng: DEMO-DMH-QCB1 (id 2413), một dòng CPT0234 đặt 5 Thùng, kho DEGOCANTHO, chưa nhận |
@@ -112,10 +112,11 @@ DEMO-FB-01; I4 bấm **Thử ghi lại sổ kho** một lần trên FB2. Không 
 | Mã | Làm gì | Mong đợi |
 |---|---|---|
 | I1 | Đường thủ kho: Nhận hàng › DEMO-DMH-FB1 › Ghi lần nhận 50 Chai, ghi chú *[DEMO] việc B lượt 8*, Xác nhận một lần | Hộp không đóng, không lưu. Câu kết đúng: *Lần nhận này chưa được lưu: vào Kho › Mã chưa có đơn vị chọn đơn vị tồn cho mã, rồi ghi lại lần nhận.* Đóng hộp |
-| I2 | Đường thu mua: mở DEMO-DMH-FB2 ở màn đơn mua hàng, gõ số đã nhận 20, Lưu một lần. Rồi mở FB2 ở màn Nhận hàng | Số nhận 20 **đã lưu** trên đơn. Màn Nhận hàng có phần chờ sang sổ, câu đủ phần cuối (không bị cắt): *Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ ... bấm Thử ghi lại sổ kho ở màn Nhận hàng của đơn (hoặc nhờ thủ kho). Không ghi lại lần nhận, kẻo số nhận bị cộng hai lần.* Chưa có phiếu kho |
-| I3 | Kho › Mã chưa có đơn vị: chọn **Chai** cho DEMO-FB-01, bấm Ghi đơn vị (chỉ dòng này) | Ghi xong; FB2 ở màn Nhận hàng **vẫn** còn phần chờ, chưa tự sang sổ |
-| I4 | Màn Nhận hàng › FB2 › **Thử ghi lại sổ kho**, một lần | Phần chờ thành phiếu nhập (ghi mã phiếu), 20 Chai. Số đã nhận trên đơn vẫn **20**, không thành 40 |
+| I2 | Đường thu mua: mở DEMO-DMH-FB2 ở màn đơn mua hàng, gõ số đã nhận 20, Lưu một lần. Rồi mở FB2 ở màn Nhận hàng | Số nhận 20 **đã lưu** trên đơn. Màn Nhận hàng có phần chờ sang sổ, câu đủ phần cuối (không bị cắt), có *Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ* và *Không ghi lại lần nhận, kẻo số nhận bị cộng hai lần*. Bản có f41d10c21: câu có thêm *máy tự sang sổ phần chờ (nút Thử ghi lại sổ kho ở màn Nhận hàng chỉ để dự phòng)*. Chưa có phiếu kho |
+| I3 | Kho › Mã chưa có đơn vị: chọn **Chai** cho DEMO-FB-01, bấm Ghi đơn vị (chỉ dòng này) | **Bản có f41d10c21:** câu kết quả *Đã ghi đơn vị cho 1 mã. 1 lần nhận đang chờ đã sang sổ kho.*; FB2 ở màn Nhận hàng hết phần chờ, có đúng một phiếu nhập 20 Chai (ghi mã), số đã nhận vẫn 20. **Bản chưa có:** ghi xong, FB2 **vẫn** còn phần chờ, chưa tự sang sổ |
+| I4 | Chỉ ở bản **chưa có** f41d10c21: màn Nhận hàng › FB2 › **Thử ghi lại sổ kho**, một lần. Bản có f41d10c21 thì không bấm, ghi *Không cần* | Phần chờ thành phiếu nhập (ghi mã phiếu), 20 Chai. Số đã nhận trên đơn vẫn **20**, không thành 40 |
 | I5 | Màn Phiếu kho, tìm theo DEMO-DMH-FB2 | Đúng một phiếu nhập của FB2 |
+| I6 | Ca dự phòng của f41d10c21 (chọn đơn vị khác đơn vị ĐMH mà chưa có quy cách, phần chờ giữ lại kèm lý do): **không chạy** ở lượt này vì cần thêm một mã và ĐMH thử; bài kiểm máy chủ `test_ghi_don_vi_xong_phan_cho_con_vuong_ly_do_khac_thi_giu_don_vi_va_bao_ly_do` đã phủ | *Không kiểm được* |
 
 ## Trả về
 
