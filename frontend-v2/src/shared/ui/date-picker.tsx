@@ -118,8 +118,9 @@ export function DatePicker({
           {...(yearDropdown
             ? {
                 captionLayout: 'dropdown' as const,
-                startMonth: new Date(new Date().getFullYear() - YEAR_SPAN, 0),
-                endMonth: new Date(new Date().getFullYear() + YEAR_SPAN, 11),
+                //  Khoảng năm luôn bao cả ngày đang chọn (hạn dùng 2060 vẫn chọn lại được), kẻo lịch mở ở tháng khác.
+                startMonth: new Date(Math.min(new Date().getFullYear() - YEAR_SPAN, selected?.getFullYear() ?? Infinity), 0),
+                endMonth: new Date(Math.max(new Date().getFullYear() + YEAR_SPAN, selected?.getFullYear() ?? -Infinity), 11),
               }
             : {})}
           onSelect={(date) => {
