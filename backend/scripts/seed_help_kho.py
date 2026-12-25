@@ -260,7 +260,7 @@ TREE["children"].extend([
 <tr><td>Nút <strong>Ghi lần nhận</strong> mờ, dưới nút ghi lý do</td><td>Ví dụ <em>Đơn đã hoàn thành</em>, <em>Dòng không thuộc kho bạn được giao</em>, <em>Bạn chỉ có quyền xem</em></td><td>Đọc lý do; cần thì báo quản lý kho</td></tr>
 <tr><td><em>… chưa có ngăn Lỗi …; thêm ở màn Danh mục kho hoặc chọn tình trạng hàng khác</em></td><td>Kho chưa có ngăn Lỗi</td><td>Nhờ quản lý kho thêm ngăn, xem {ref(THIET_LAP, "bài thiết lập")}</td></tr>
 <tr><td><em>Phiếu nháp … nằm lại; sửa chỗ vướng rồi bấm Thử ghi lại sổ kho ở đầu màn</em></td><td>Phiếu nhập chưa xác nhận được (ví dụ thiếu quy cách)</td><td>Sửa chỗ vướng rồi bấm <strong>Thử ghi lại sổ kho</strong>; đừng ghi lại lần nhận</td></tr>
-<tr><td><em>Chưa có quy cách Thùng sang Chai của mã … từ nhà cung cấp này</em> (ở mục <strong>Phần chờ ghi sang bên kia</strong>)</td><td>Thu mua đã ghi số nhận theo Thùng trên đơn, mà kho chưa nhận mã này theo Thùng của nhà cung cấp đó lần nào, nên máy không biết một thùng có bao nhiêu</td><td>Nhờ Thu mua đưa số đã nhận trên đơn về như cũ, rồi thủ kho bấm <strong>Ghi lần nhận</strong> và chọn quy cách. Từ lần sau máy tự đổi</td></tr>
+<tr><td><em>Số nhận trên đơn đã lưu nhưng chưa biết 1 Thùng bằng bao nhiêu Chai của mã … với nhà cung cấp này, nên chưa sang sổ kho …</em> (ở mục <strong>Phần chờ ghi sang bên kia</strong>)</td><td>Thu mua đã ghi số nhận theo Thùng trên đơn, mà kho chưa nhận mã này theo Thùng của nhà cung cấp đó lần nào, nên máy không biết một thùng có bao nhiêu</td><td>Nhờ Thu mua đưa số nhận của lần giao về như cũ, rồi thủ kho bấm <strong>Ghi lần nhận</strong> và chọn quy cách. Từ lần sau máy tự đổi. <strong>Chưa đưa số về thì đừng ghi thêm lần nhận</strong>: đơn đang ghi 10 Thùng, ghi thêm 10 là thành 20. Nút <strong>Sửa số nhận</strong> không dùng được ở đây vì chưa có phiếu kho nào để sửa</td></tr>
 <tr><td><em>Mã … chưa có đơn vị tồn … Lần nhận này chưa được lưu …</em></td><td>Thủ kho bấm Ghi lần nhận cho mã chưa có đơn vị Kho đếm, mà máy chưa chắc chọn đơn vị nào: đơn ghi Chai, Hộp, Thùng... (có thể chỉ là cách mua), hoặc các lần mua ghi nhiều đơn vị khác nhau</td><td>Vào <strong>Kho ▸ Mã chưa có đơn vị</strong> chọn đơn vị tồn cho mã (hoặc nhờ người khai mã), xem {ref(DON_VI, "bài điền đơn vị")}, rồi ghi lại lần nhận</td></tr>
 <tr><td><em>Mã … chưa có đơn vị tồn … Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ …</em></td><td>Thu mua đã gõ số nhận trên đơn. Số trên đơn đã lưu, tồn kho chưa tăng</td><td>Chọn đơn vị ở <strong>Kho ▸ Mã chưa có đơn vị</strong> rồi bấm <strong>Ghi đơn vị</strong>: máy tự ghi phần đang chờ vào sổ kho. <strong>Không ghi lại lần nhận</strong>: đơn đã nhận 10, ghi thêm 10 nữa là thành 20</td></tr>
 <tr><td><em>Đơn đặt theo Thùng: đếm theo Thùng, số vào kho sửa được</em></td><td>Đơn đặt theo đơn vị đóng gói mà đếm theo đơn vị khác</td><td>Đếm theo đúng đơn vị trên đơn; lệch thì sửa ô <strong>Số vào kho</strong></td></tr>
@@ -285,7 +285,7 @@ TREE["children"].extend([
 <p><strong>Lần nhận theo quy cách</strong>: hộp mở lại <strong>Số kiện hàng</strong>, <strong>Đơn vị đóng gói</strong>, <strong>Quy cách</strong> và <strong>Số vào kho</strong> của lần cũ; sửa ô nào cần rồi ghi lý do. Ví dụ lần cũ 10 Thùng × 24, vào kho 238 Chai, đếm lại được 239: sửa <strong>Số vào kho</strong> thành 239. Bấm <strong>Nhập thẳng số Chai</strong> thì lần mới ghi kiểu nhập thẳng, máy bỏ quy cách của lần cũ.</p>
 <p><strong>Lần nhận nhiều lô</strong>: hộp hiện từng lô (ví dụ <em>Lô L01 · NSX 01/12/2026</em>, <em>Không lô</em>) kèm số đang ghi. Gõ số mới vào đúng lô cần sửa, lô không đổi để nguyên; gõ 0 là bỏ lô đó. Không để mọi lô về 0: muốn bỏ cả lần nhận thì bấm <strong>Hủy lần nhận</strong>. Lần nhận một lô sửa một ô như trên, lô giữ nguyên.</p>
 <p><strong>Lần nhận nhiều lô theo quy cách</strong>: số từng lô ghi theo đơn vị kho (ví dụ 100 Chai, 138 Chai), kể cả đơn đặt theo Thùng. Ô <strong>Số Thùng</strong> (theo tên đơn vị đóng gói của lần cũ) điền sẵn số cũ, sửa được khi trả lại thùng nguyên. Ví dụ lần cũ 10 Thùng × 24, lô L01 100 Chai, lô L02 138 Chai, trả 1 thùng của lô L02: gõ <strong>Số Thùng</strong> 9, lô L02 114. Dưới bảng ghi <em>Thiếu 2 Chai so với 9 Thùng × 24 = 216</em>. Đơn ghi đã nhận 9 Thùng, kho còn 214 Chai.</p>
-<p>Phiếu có dòng không trỏ cùng một lần giao thì máy báo <em>sửa ở màn phiếu kho</em>: mở phiếu, hủy rồi lập lại, xem {ref(SUA_SAI, "bài sửa sai")}.</p>
+<p>Có phiếu không sửa số ở đây được, ví dụ các dòng của phiếu không cùng một lần giao. Máy báo <em>… nên không sửa số ở đây được: hủy phiếu ở màn Phiếu kho rồi ghi lần nhận mới</em>: làm đúng hai việc đó theo thứ tự, xem {ref(SUA_SAI, "bài sửa sai")}.</p>
 
 <h2>Hủy hẳn một lần nhận</h2>
 <p>Bấm <strong>Hủy lần nhận</strong>, ghi <strong>Lý do hủy</strong>, bấm <strong>Hủy lần nhận</strong>. Máy lập phiếu hủy ngược lại và trừ số nhận trên đơn mua hàng.</p>
@@ -303,7 +303,7 @@ TREE["children"].extend([
 <p>Bấm bút chì ở cột <strong>Kiểm lúc giao</strong> (chú thích <em>Sửa kiểm lúc giao (không đổi số lượng)</em>), chọn <em>Đạt</em>, <em>Thiếu</em>, <em>Lỗi</em> hoặc ghi ngắn, bấm <strong>Lưu</strong>. Việc này không đổi số lượng.</p>
 
 <h2>Khi đơn còn phần chưa ghi</h2>
-<p>Đầu trang báo <em>Đơn còn phần chưa ghi xong giữa đơn mua hàng và sổ kho</em> và có nút <strong>Thử ghi lại sổ kho</strong>. Mở từng lần giao, đọc mục <strong>Phần chờ ghi sang bên kia</strong> để biết lý do, sửa chỗ vướng rồi bấm nút. Người có quyền duyệt phiếu kho có thêm nút <strong>Bỏ qua</strong> (bắt ghi lý do) khi đã xử lý tay xong.</p>
+<p>Đầu trang báo <em>Đơn còn phần chưa ghi xong giữa đơn mua hàng và sổ kho</em> và có nút <strong>Thử ghi lại sổ kho</strong>. Mở từng lần giao, đọc mục <strong>Phần chờ ghi sang bên kia</strong> để biết lý do. Câu lý do nói rõ ai làm gì (Thu mua, thủ kho hay người quản lý kho): làm xong thì bấm nút. Có hai trường hợp bấm nút không giải quyết được: đơn vị phiếu kho khác đơn vị trên đơn, và lần giao hoặc đơn đã bị xóa; câu lý do sẽ chỉ tới <strong>Bỏ qua</strong>. Người có quyền duyệt phiếu kho có thêm nút <strong>Bỏ qua</strong> (bắt ghi lý do) khi đã xử lý tay xong.</p>
 {BACK}""",
     },
     {
@@ -409,6 +409,7 @@ TREE["children"].extend([
 <li>Phiếu chọn nhầm công ty: sửa ô <strong>Công ty</strong> của phiếu.</li>
 <li>Đúng là cần lấy hàng của công ty kia: làm thủ tục bán hoặc chuyển giữa hai công ty trước, không xuất thẳng.</li>
 </ul>
+<p>Câu báo có thêm <em>, lô L001</em> thì chỉ lô đó thiếu, lô khác của mã có thể vẫn còn: đổi ở ô <strong>Lô</strong> của dòng. Có thêm <em>, hàng của nơi gia công</em> hoặc <em>, hàng của khách</em> thì máy đang xét phần hàng giữ hộ, không tính chung với hàng của mình.</p>
 <p>Bạn không được xem tồn của công ty kia thì câu chỉ ghi <em>Công ty B đang có hàng ở kho này (tồn tính riêng từng công ty)</em>, không ghi số. Không công ty nào khác có hàng thì câu dừng ở <em>tồn 0, cần 322</em>: kho thật sự thiếu.</p>
 
 <h2>Người xác nhận phải khác người lập</h2>
@@ -1218,6 +1219,8 @@ TREE["children"].extend([
 
 <h2>Dùng qua ChatGPT, Claude (cổng MCP)</h2>
 <p>Nếu bạn nối ChatGPT hay Claude với ERP bằng khóa riêng, các việc trên dùng được khi quản trị đã bật nhóm <strong>Kho</strong> (tra seri, chi tiết một mã) và <strong>Kho ghi</strong> (lập phiếu Nháp, xác nhận) ở <strong>Kho skill AI › Cấu hình</strong>. Hai nhóm này <strong>tắt sẵn</strong>. Ở ứng dụng ngoài không có nút bấm: AI đưa bản xem trước, bạn trả lời đồng ý rõ ràng thì mới tạo phiếu Nháp hay xác nhận. Khóa chỉ đọc không lập, không xác nhận được phiếu.</p>
+<p><strong>Ghi lần nhận hàng theo ĐMH:</strong> gửi ảnh phiếu giao hàng của nhà cung cấp cho ChatGPT hay Claude, AI đề xuất chia vào đơn nào, bạn đồng ý thì mới ghi. Cần quyền sửa đơn mua hàng và quản trị bật nhóm <strong>Ghi nhận hàng vào đơn mua hàng theo phiếu xuất kho NCC</strong> (cũng tắt sẵn). Trợ lý trên web chỉ đề xuất, chưa có nút ghi.</p>
+<p>Kho đã bật sổ mà phần sang sổ kho chưa ghi được thì AI báo đủ hai nửa: lần nhận <strong>đã ghi</strong> ở ĐMH; phần sổ kho <strong>chưa ghi</strong>, kèm lý do, việc phải làm và đường dẫn màn Nhận hàng của đơn. Lúc đó làm theo lý do, <strong>đừng ghi lại lần nhận</strong>: đơn đã nhận 10, ghi lại là thành 20.</p>
 
 <h2>Gặp câu này thì làm gì</h2>
 <table>
@@ -1227,6 +1230,7 @@ TREE["children"].extend([
 <tr><td>Danh sách rỗng, <em>chưa được giao kho</em></td><td>Bạn chỉ được xem kho của mình mà chưa được giao kho nào</td><td>Nhờ quản lý kho giao kho cho bạn, không phải hết hàng</td></tr>
 <tr><td>Mã chưa có đơn vị tồn</td><td>Mã chưa có đơn vị Kho đếm</td><td>Điền đơn vị trước: {ref(DON_VI, "bài điền đơn vị")}</td></tr>
 <tr><td>Đơn vị giao dịch chưa có quy cách</td><td>Bạn nói theo thùng mà mã chưa khai 1 thùng bằng bao nhiêu</td><td>Nói số theo đơn vị kho, hoặc khai quy cách ở dòng phiếu trên web</td></tr>
+<tr><td><em>Đã ghi lần nhận ở ĐMH …, nhưng phần sang sổ kho CHƯA ghi …</em></td><td>Số nhận trên đơn đã lưu, tồn kho chưa tăng</td><td><strong>Không ghi lại lần nhận.</strong> Mã chưa có đơn vị: chọn ở <strong>Kho ▸ Mã chưa có đơn vị</strong>, máy tự sang sổ ({ref(DON_VI, "bài điền đơn vị")}). Thiếu quy cách của nhà cung cấp đó: Thu mua đưa số nhận về như cũ, rồi thủ kho ghi lần nhận kèm quy cách ({ref(NHAN, "bài nhận hàng")})</td></tr>
 <tr><td>Thẻ báo lỗi khi bấm</td><td>Thẻ quá 15 phút, hoặc phiếu, tồn đã đổi</td><td>Hỏi lại Trợ lý để có thẻ mới</td></tr>
 <tr><td>Quá số dòng, quá số seri qua AI</td><td>Phiếu lớn quá giới hạn của Trợ lý</td><td>Lập phiếu trên màn web ({ref(LAP, "bài lập phiếu")})</td></tr>
 </tbody>

@@ -210,6 +210,17 @@ Phòng Sản xuất trả lời xong 71 câu vòng 2 trên trang hỏi đáp t�
 Mã nguồn: `doc/erp/san-xuat/nghien-cuu/29-tra-loi-vong-2-2412.md`, `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md`, `doc/erp/san-xuat/README.md`.
 Commit: commit kế.
 
+## TRO-LY-NHAN-HANG-SO-KHO-CHO-2512 | bao-CR-810 Trợ lý ghi lần nhận: báo rõ khi phần sổ kho chưa ghi
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI, Kho
+
+Rà chéo bản của Agent 5 thấy lỗ: Trợ lý ghi lần nhận vào ĐMH ở kho đã bật sổ, phần sang sổ kho hỏng (mã chưa có đơn vị tồn, thiếu quy cách của đúng nhà cung cấp) nhưng câu lỗi chỉ nằm ở dòng chờ, kết quả xác nhận vẫn báo đã ghi trơn tru. Nay `confirm_receipt` chụp các dòng chờ còn lỗi của đơn trước khi ghi, ghi xong đọc lại: dòng chờ mới sinh ra là lỗi của lần nhận này, câu báo nói đủ hai nửa: đã ghi lần nhận ở ĐMH; sổ kho chưa ghi, kèm nguyên câu lỗi của máy chủ (câu nào nay cũng có việc phải làm: chọn đơn vị, hay đưa số về rồi thủ kho ghi kèm quy cách), lời nhắc theo quyền người hỏi, đường dẫn màn Nhận hàng của đơn; câu lỗi chưa dặn thì thêm câu không ghi lại lần nhận; dòng chờ cũ chỉ nhắc còn mấy phần chờ từ trước. Câu đi qua chốt một lần tới cổng MCP dưới khóa `stock_pending`, cả khi chạy tách dịch vụ. Bốn bài kiểm mới (mã chưa có đơn vị, hai lần nhận liên tiếp, quy cách chỉ có của nhà cung cấp khác, kho chưa bật sổ), đỏ ba bài với mã cũ, đạt cả SQLite lẫn MySQL.
+
+Mã nguồn: `backend/app/modules/assistant/tools/po_receipt_tool.py`, `backend/app/modules/agent_hub/draft_create.py`, `backend/app/modules/assistant/once.py`, `backend/app/modules/agent_hub/erp.py`, `backend/app/modules/agent_hub/mcp.py`, `test/backend/test_tro_ly_ghi_lan_nhan_so_kho_cho_cr810.py`, `doc/agent-hub/06-cong-mcp.md`.
+Commit: commit kế.
+
 ## TRO-LY-XUAT-BAO-CAO-KHO-2512 | bao-CR-810 Trợ lý xuất Excel báo cáo Kho (gốc rễ lượt kiểm 8 L8-3)
 - status: xong
 - date: 2026-12-25

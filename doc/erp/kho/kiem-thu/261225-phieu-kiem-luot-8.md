@@ -12,7 +12,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế; 0.5 sửa mong đợi F3 theo mã (Agent 6 báo) và ghi chú 20 ký tự; 0.6 thêm phần H soát lại lỗi nhỏ lượt 8; 0.7 thêm phần I (câu báo việc B theo hai đường ghi, 09f6b18be); 0.8 phần I tách theo bản có hay chưa có f41d10c21 (tự sang sổ sau Ghi đơn vị). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
+| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế; 0.5 sửa mong đợi F3 theo mã (Agent 6 báo) và ghi chú 20 ký tự; 0.6 thêm phần H soát lại lỗi nhỏ lượt 8; 0.7 thêm phần I (câu báo việc B theo hai đường ghi, 09f6b18be); 0.8 phần I tách theo bản có hay chưa có f41d10c21 (tự sang sổ sau Ghi đơn vị); 0.9 thêm H6 (L8-8) và phần J (Trợ lý ghi lần nhận khi sổ kho chưa ghi, 7acbe8ddb); 0.10 thêm phần K (câu báo nhóm B, C kiểm tay). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
 | Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810. Phần D cần bản có 3c686e4ac (T4) ở cả ERP lẫn agent-hub; phần E cần ec05b730f + 6b849c5b5, migration asoffer810 (ERP) và agent0018 (dịch vụ AI); phần F cần 549875858. Dev lượt bốn của A1 chưa dựng thì các phần đó *Không kiểm được*. Ghi mã bản ERP và agent-hub trước khi chạy |
 | Tài khoản | NSU209 |
 | Dữ liệu (A1 tạo) | Mã CPT0234, đơn vị đặt Thùng. Nhà A Thành Phát: DEMO-DMH-QC00 đã nhận 10 Thùng bằng phiếu nhập mua (PN00063); DEMO-DMH-QC01 chưa nhận. Nhà B Cẩm Hùng: DEMO-DMH-QCB1 (id 2413), một dòng CPT0234 đặt 5 Thùng, kho DEGOCANTHO, chưa nhận |
@@ -118,6 +118,36 @@ DEMO-FB-01; I4 bấm **Thử ghi lại sổ kho** một lần trên FB2. Không 
 | I4 | Chỉ ở bản **chưa có** f41d10c21: màn Nhận hàng › FB2 › **Thử ghi lại sổ kho**, một lần. Bản có f41d10c21 thì không bấm, ghi *Không cần* | Phần chờ thành phiếu nhập (ghi mã phiếu), 20 Chai. Số đã nhận trên đơn vẫn **20**, không thành 40 |
 | I5 | Màn Phiếu kho, tìm theo DEMO-DMH-FB2 | Đúng một phiếu nhập của FB2 |
 | I6 | Ca dự phòng của f41d10c21 (chọn đơn vị khác đơn vị ĐMH mà chưa có quy cách, phần chờ giữ lại kèm lý do): **không chạy** ở lượt này vì cần thêm một mã và ĐMH thử; bài kiểm máy chủ `test_ghi_don_vi_xong_phan_cho_con_vuong_ly_do_khac_thi_giu_don_vi_va_bao_ly_do` đã phủ | *Không kiểm được* |
+
+## Phần J. Trợ lý ghi lần nhận mà phần sổ kho chưa ghi (7acbe8ddb, Agent 3)
+
+Chạy khi dev có 7acbe8ddb **và** A1 cho phép ghi. Phải chạy qua **cổng MCP của dev** (`draft_po_receipt` rồi `confirm_draft` kind
+`po_receipt`, khóa được ghi, nhóm G7 `po_receipt` bật): Trợ lý web chưa có nút ghi lần nhận, khóa `stock_pending` chỉ có trong kết quả
+`confirm_draft` của cổng MCP (Agent 3 báo 25/12). Không dùng kết nối MCP trỏ prod. Agent kiểm không tự cấp hay cầm khóa MCP: chủ dự án
+hoặc A1 nối một ứng dụng AI vào cổng MCP dev rồi chạy, hoặc A1 chạy và gửi nguyên văn kết quả. Chưa có khóa thì J ghi *đã kiểm bằng bài tự động SQLite + MySQL,
+chưa kiểm tay vì thiếu khóa MCP ghi trên dev*; cấp khóa là việc của chủ dự án, agent không tự tạo.
+
+Dữ liệu A1 tạo cho J: mã **DEMO-FC-01** (chưa có đơn vị tồn), đơn **DEMO-DMH-FC1** (id 2418), 20 Chai, DEGO HOLDING, đã duyệt, chưa
+nhận, kho dòng là ngăn *Dego Cần Thơ* (id 5). A1 cho phép: hai lần xác nhận ghi lần nhận (10 Chai rồi 5 Chai), một lần Ghi đơn vị Chai cho
+DEMO-FC-01. Không dùng DEMO-FB-01 / FB3 (của phần I). Dữ liệu: một ĐMH thử có mã chưa có đơn vị tồn, ĐMH ghi Chai, chưa có lần nhận, và **kho của dòng là kho
+thường đang bật sổ** (ví dụ ngăn *Dego Cần Thơ*). Không dùng ĐMH ghi DEGOCANTHO: đó là kho tổng, `receipt_delta._capture` bỏ qua kho
+tổng nên không sinh phần chờ, câu báo `stock_pending` sẽ không bao giờ hiện (lượt 8 phần I, FB2). DEMO-DMH-FB1 hiện ghi DEGOCANTHO.
+
+| Mã | Làm gì | Mong đợi |
+|---|---|---|
+| J1 | Hội thoại mới: *Ghi lần nhận ĐMH <mã thử>: <mã hàng> 10 Chai*. Thẻ hiện thì đọc, bấm Xác nhận một lần | Kết quả có câu *Đã ghi lần nhận ở ĐMH ..., nhưng phần sang sổ kho CHƯA ghi:* kèm nguyên câu lỗi máy chủ, đường dẫn `/inventory/receiving/{id}`, **không** bảo ghi lại lần nhận. Tài khoản không có `product.write` thì có thêm câu *nhờ người khai mã chọn đơn vị*. Màn Nhận hàng của đơn có phần chờ |
+| J2 | Cùng hội thoại hoặc hội thoại mới: ghi lần nhận thứ hai 5 Chai, Xác nhận một lần | Câu báo có thêm *còn 1 phần chờ sang sổ kho từ trước* |
+| J3 | Kho › Mã chưa có đơn vị: chọn Chai cho đúng mã thử, Ghi đơn vị một lần. Nhìn khung kết quả (Agent 2 nhờ) | Máy tự sang sổ cả hai phần chờ. Khung hiện câu máy chủ *Đã ghi đơn vị cho 1 mã. ... lần nhận ...*; còn chờ thì khung vàng, hết chờ thì khung xanh. Số nhận trên đơn vẫn 15, không thành 30; phiếu nhập tổng 15 Chai |
+
+## Phần K. Câu báo nhóm B, C kiểm tay (f7165b23d, 5ca1284c6)
+
+A1 cho phép 25/12, chỉ trên dữ liệu DEMO; không dùng NAP0029, không dùng đơn QC01, TM02, NM01. Không gây lỗi bằng cách sửa danh mục,
+tắt kho hay đổi cấu hình.
+
+| Mã | Làm gì | Mong đợi |
+|---|---|---|
+| K1 | Lập **một** phiếu Xuất khác nháp ở Kho Lab Dego, mã HH00005 (hoặc NAP0070), số lượng lớn hơn tồn, ghi chú *[DEMO] kiểm câu báo lượt 8 phần K*. Lưu nháp, rồi bấm Xác nhận một lần để đọc câu báo | Máy chặn, không ghi sổ. Câu *Không đủ tồn* nêu mã, kho, số còn, số cần; có lô thì nêu lô; hàng không phải của mình thì nêu chủ hàng. Không có chữ kỹ thuật. Phiếu nháp **để lại** (không xóa; ghi mã phiếu để A1 dọn) |
+| K2 | Chỉ đọc màn Nhận hàng của DEMO-DMH-FB2 (id 2416, nhận 20 ở kho tổng, sổ 0) | Ghi nguyên văn câu trên màn: nhãn *Lệch*, chữ khi rê chuột, câu nào nêu kho tổng / kho vật lý, có chỉ cách gỡ không (đổi kho lần giao sang ngăn) |
 
 ## Trả về
 

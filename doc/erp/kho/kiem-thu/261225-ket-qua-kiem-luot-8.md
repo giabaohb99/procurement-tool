@@ -12,6 +12,11 @@ phần D, E. Phần G và H chạy chiều 25/12 trên bản 40e7e04d9 (mục cu
 - Lỗi nhỏ: 6 (bảng cuối).
 - Phần G, H (40e7e04d9): **không lỗi chặn**. Đạt G1–G6, H1–H3, H5; H4 đạt một nửa (có câu dự phòng, chưa có nút Tải báo cáo vì
   8616449ca chưa lên dev). Lỗi nhỏ thêm L8-7, L8-8.
+- Phần I, kiểm lại (250f53ac8): **không lỗi chặn**. I1, H4, G2 đạt; I2–I5 không kiểm được vì ĐMH thử FB2 ghi kho tổng DEGOCANTHO (không bật sổ);
+  H6 chờ eabf7068d. Lỗi nhỏ L8-9, câu hỏi Q-I2.
+- Chạy lại I2–I5 trên FB3 (kho thường): **đạt hết**, máy tự sang sổ sau Ghi đơn vị (PN00093, khung xanh). Phần J đạt theo bài tự
+  động, kiểm tay qua MCP để sau. Lỗi nhỏ L8-10.
+- Bản ad3dcb35a: H6 đạt; câu báo nhóm A, B, C đạt theo bài tự động (44 đạt), chưa kiểm tay vì cần ghi để tạo lỗi.
 
 ## Phần A, B, C, F
 
@@ -97,3 +102,68 @@ T11 của phần E coi như đã kiểm qua H4 (cùng câu). Phần I chờ lư�
 |---|---|---|
 | L8-7 | Agent 3 | D2 (c=64): câu hỏi lại số lượng kèm dòng *Đã ghi nhận: ... Dòng 1: CAN0002 · 1 · lô DEMO-AI04*, tức đang hỏi số lượng mà dòng ghi nhận đã điền sẵn 1, dễ hiểu lầm |
 | L8-8 | Agent 2 | Màn Phiếu kho ở 1440: chữ gợi ý ô tìm bị cắt ở *...chứng từ gốc, mã hà*, người dùng không thấy chữ *ghi chú*. Đã sửa eabf7068d (bỏ cụm *chứng từ gốc* khỏi chữ gợi ý), kiểm lại ở phiếu H6 lượt dựng sau |
+
+## Phần I và kiểm lại H4, G2, H6 (dev ERP và agent-hub 250f53ac8, 25/12 chiều)
+
+Bản có f41d10c21 + 30dbc7bed, 8616449ca + 58599cecb, 79add8bc1; chưa có eabf7068d. Hai người kiểm song song, tab riêng, đã đóng.
+
+| Mã | Kết quả | Đọc trên màn |
+|---|---|---|
+| I1 | Đạt | /inventory/receiving/2415 (FB1), Ghi lần nhận 50 Chai, Xác nhận một lần: hộp không đóng, khung đỏ *Mã DEMO-FB-01 chưa có đơn vị tồn và máy không tự điền: Chai là đơn vị đóng gói, có thể là đơn vị mua. Kiểm lại Kho đếm theo gì. Lần nhận này chưa được lưu: vào Kho › Mã chưa có đơn vị chọn đơn vị tồn cho mã, rồi ghi lại lần nhận.* POST receipts 400; FB1 vẫn đã nhận 0 |
+| I2 | Không kiểm được (dữ liệu thử) | Màn đơn mua 2416 (FB2), Thêm lần giao, SL nhận 20, Lưu đơn: PATCH 200, *Đã lưu đơn mua hàng*. Số nhận 20 đã lưu. Nhưng **không có phần chờ sang sổ**: `stock_sync.pending` rỗng, sổ kho 0, nhãn *Lệch*. Đọc DB dev (chỉ đọc): kho của dòng và lần giao là DEGOCANTHO (id 62), `is_group = 1`, `uses_stock_ledger = 0`, tức kho tổng. `receipt_delta._capture` cố ý bỏ qua kho tổng (*số nhận không vào sổ kho sản xuất*), có từ 7b8a734ab, không phải lỗi mới. ĐMH thử phải ghi kho thường đang bật sổ (một ngăn của Dego Cần Thơ) |
+| I3 | Không kiểm được | Dừng trước Ghi đơn vị: không có phần chờ thì không kiểm được tự sang sổ, ghi rồi lại mất dữ liệu chạy lại (DEMO-FB-01 có đơn vị) |
+| I4 | Không cần | Bản có f41d10c21; nút Thử ghi lại không hiện (`show_retry: false`) |
+| I5 | Không kiểm được | Tìm `DEMO-DMH-FB2` ở Phiếu kho: *Không có phiếu kho nào khớp bộ lọc.* (đúng với lúc chưa chạy I3) |
+| I6 | Không kiểm được | Theo phiếu |
+| H4 (L8-3) | Đạt | c=66: *Em đã xuất xong báo cáo Nhập xuất tồn theo kỳ (KB03) cho kho Dego Cần Thơ từ ngày 01/12/2026 đến 25/12/2026 với 40 dòng dữ liệu...*, dòng tên tệp `bao-cao-kho-kb03-25122026.xlsx`, nút **Tải báo cáo**. Mạng: công cụ `export_stock_report`, rows 40, tệp id 457, 11.026 byte. Tải lại trang: nút còn. Không tải tệp |
+| G2 (79add8bc1) | Đạt | KB05 gõ `%`, `_`: *Không có dòng nào khớp bộ lọc.*; `demo-t22`: đúng một dòng NAP0029, tồn 2.500 |
+| H6 (L8-8) | Chưa có bản sửa | Chữ gợi ý vẫn *Tìm số phiếu, hóa đơn, chứng từ gốc, mã hà...* (ô 270px, chữ khoảng 351px) |
+
+Agent 2 soát riêng năm chỗ trên cùng bản, chỉ đọc, đều đạt: ô Ngày hóa đơn (PN00092), nút lọc *Chưa có số hóa đơn*, ô *Lô sắp hết hạn*
+(2, khớp KB05 `expiring_days=30`), phiếu máy sinh PN00025 chỉ mở hai ô hóa đơn, màn Mã chưa có đơn vị.
+
+Dữ liệu lượt này để lại trên dev: DEMO-DMH-FB2 (id 2416) có lần giao 1 (delivery 2104) nhận 20 Chai, đơn sang *Đã nhận*, sổ kho 0, nhãn
+Lệch. FB1 không lưu gì. Chưa ghi đơn vị cho DEMO-FB-01.
+
+Để chạy lại I2–I5 cần một ĐMH thử mới, kho là **kho thường đang bật sổ** (không phải DEGOCANTHO kho tổng), mã chưa có đơn vị tồn, ĐMH
+ghi Chai.
+
+### Lỗi nhỏ và câu hỏi thêm
+
+| # | Chủ | Nội dung |
+|---|---|---|
+| L8-9 | Phần thu mua (A1 giao) | Màn đơn mua FB2 trước khi lưu: chân bảng dòng hàng ghi *Đã nhận: 64.800 đ* trong khi tiến độ giao 0/20. Agent 2 tìm ra gốc ở máy chủ: `purchase_order/serializer.py` khoảng dòng 310 tính tổng theo `amount - qty_received × price`, `amount` theo số đặt nên chưa nhận gì vẫn ra cả tiền đặt. Không phải lỗi giao diện |
+| Q-I2 | Agent 5, A1 | ĐMH ghi kho tổng (DEGOCANTHO) mà Thu mua gõ số nhận thì số đó không bao giờ vào sổ, màn Nhận hàng hiện *Lệch* mà không có nút gỡ. Đúng thiết kế từ 7b8a734ab, nhưng đơn thật có ghi kho tổng không, và có cần câu báo chỉ cách (đổi kho của lần giao sang kho thường) không |
+
+## Chạy lại I2–I5 trên DEMO-DMH-FB3 (kho thường) và trạng thái phần J (dev 250f53ac8, 25/12 chiều)
+
+FB3 (id 2417) do A1 tạo: DEMO-FB-01 chưa có đơn vị tồn, 20 Chai, kho dòng là ngăn *Dego Cần Thơ* (id 5, bật sổ). Kho lần giao tự điền đúng
+mã ngăn (id 5 và id 62 cùng tên hiển thị, đã đọc giá trị ô chọn).
+
+| Mã | Kết quả | Đọc trên màn |
+|---|---|---|
+| I2 | Đạt | Màn đơn mua 2417, Thêm lần giao, SL nhận 20, Lưu đơn: PATCH 200; `stock_sync` lần giao 2105: một phần chờ 20 kho *Dego Cần Thơ*, `pending_qty` 20, `stock_qty` 0, `is_mismatch` false. Màn Nhận hàng 2417: *Sổ kho 0 · Chờ ghi 20*, câu đủ ba đoạn, không bị cắt: *... Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ: vào Kho › Mã chưa có đơn vị chọn đơn vị tồn cho mã, máy tự sang sổ phần chờ (nút Thử ghi lại sổ kho ở màn Nhận hàng chỉ để dự phòng). Không ghi lại lần nhận, kẻo số nhận bị cộng hai lần.* Chưa có phiếu kho |
+| I3 | Đạt | Mã chưa có đơn vị, chỉ dòng DEMO-FB-01, chọn Chai, Ghi đơn vị (hộp hỏi lại, bấm Ghi một lần). Khung **xanh** (`border-emerald-500/40 bg-emerald-500/5`): *Đã ghi đơn vị cho 1 mã. 1 lần nhận đang chờ đã sang sổ kho.* POST `/api/stock/unit-suggestions/apply` 200, `receipt_sync` posted 1, pending 0. FB3 hết phần chờ, hết nhãn Lệch, *Sổ kho 20*, đúng một phiếu **PN00093** 20 Chai, số đã nhận vẫn 20. PN00093: Nhập mua, Đã xác nhận, kho Dego Cần Thơ, ghi chú *Tự sinh từ ĐMH DEMO-DMH-FB3 lần giao 1 (thu mua sửa 0 thành 20)*; lập phiếu *Hệ thống*, xác nhận là người bấm Ghi đơn vị. Phiếu tự vào luồng duyệt 2 chặng, đang chờ chặng 1 (không bấm Duyệt) |
+| I4 | Không cần | Bản có f41d10c21; sau I3 nút Thử ghi lại không còn |
+| I5 | Đạt | Phiếu kho tìm `DEMO-DMH-FB3`: *Tổng 1 phiếu*, PN00093 |
+
+Kiểm phụ (chỉ đọc API): FB1 không đổi (nhận 0); FB2 không đổi (nhận 20, sổ 0, Lệch: đúng vì ghi kho tổng, A1 giữ làm mẫu Q-I2);
+DEMO-B5-01 vẫn chưa có đơn vị.
+
+Dữ liệu để lại trên dev: FB3 lần giao 2105 nhận 20 Chai, đơn *Đã nhận*; DEMO-FB-01 có đơn vị tồn Chai; PN00093 (id 93) chờ duyệt chặng 1/2.
+
+**Phần J (7acbe8ddb):** đạt theo bài tự động SQLite + MySQL (Agent 4 chạy lại `test_tro_ly_ghi_lan_nhan_so_kho_cho_cr810.py` trên SQLite:
+4 đạt). Kiểm tay qua cổng MCP: để sau theo quyết định chủ dự án 25/12; không ai xin khóa. Dữ liệu DEMO-DMH-FC1 / DEMO-FC-01 để nguyên.
+
+| # | Chủ | Lỗi nhỏ |
+|---|---|---|
+| L8-10 | Màn đơn mua (A1 giao) | Lưu đơn có số nhận mà sổ kho phải chờ (mã chưa có đơn vị): màn đơn mua chỉ báo *Đã lưu đơn mua hàng*, không nói phần sổ kho đang chờ; câu báo chỉ thấy ở màn Nhận hàng. Thu mua dễ không biết |
+
+## H6 và câu báo nhóm A, B, C (dev ERP và agent-hub ad3dcb35a, 25/12 14:10)
+
+Agent 4 tự kiểm, chỉ đọc. Hạn mức nhúng hết trong ngày: không hỏi Trợ lý câu tra hướng dẫn, không chạy reindex.
+
+| Mã | Kết quả | Đọc trên màn |
+|---|---|---|
+| H6 (L8-8) | Đạt | Phiếu kho ở 1440: chữ gợi ý *Tìm số phiếu, hóa đơn, mã hàng, ghi chú…* đọc đủ (chữ 193px trong ô 270px; ảnh phóng to thấy hết đến *ghi chú…*). Gõ chứng từ gốc `DEMO-DMH-FB3`: *Tổng 1 phiếu*, PN00093 |
+| Câu báo nhóm A (e993f70c1), B (f7165b23d), C (5ca1284c6) | Đạt theo bài tự động; chưa kiểm tay | Các câu chỉ hiện khi có lỗi thật (phần chờ lỗi, không đủ tồn, thiếu loại nhập xuất...), muốn thấy trên màn phải ghi để tạo lỗi, lượt này không được ghi. Đọc DB dev (chỉ đọc): cả dev chỉ có 2 dòng `tab_po_receipt_delta`, không dòng nào đang chờ, nên không có màn sẵn để soi câu mới. Bài kiểm `test_cau_bao_kho_nhom_a/b/c`, `test_nhan_hang_ghi_lan_nhan`, `test_dong_bo_kho_sang_dmh` (SQLite, local): 44 đạt. Câu I1, I2 ở trên là câu nhóm A/B đã thấy thật trên màn (bản 250f53ac8) |

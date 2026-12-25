@@ -163,7 +163,8 @@ Tiền và công nợ tính theo số nhận trên đơn như đang làm, không
 - Đặt theo Thùng, Cuộn, Hộp: nhân quy cách lần nhận trước của **chính mã đó, cùng nhà cung cấp trên đơn**. Chưa từng nhận của nhà đó thì không cộng, không trừ vào *Cần đặt
   thêm*, ghi riêng *và 10 Thùng chưa quy đổi*. Vẫn đặt hàng được bình thường.
 - Thu mua ghi số nhận thẳng trên đơn thì máy tự lập phiếu nhập, cũng chỉ dùng quy cách của chính nhà cung cấp đó. Chưa có thì không tự áp số của
-  nhà khác, phần đó nằm chờ và báo *Chưa có quy cách Thùng sang Chai của mã ... từ nhà cung cấp này*.
+  nhà khác, phần đó nằm chờ và báo *... chưa biết 1 Thùng bằng bao nhiêu Chai của mã ... với nhà cung cấp này, nên chưa sang sổ kho*: Thu mua
+  đưa số nhận về như cũ, rồi thủ kho ghi lần nhận kèm quy cách (e993f70c1).
 - Chia phần còn về theo kho: SL gửi chỉ dùng khi đơn vị vận chuyển trùng đơn vị dòng. Khác đơn vị thì lần giao đó nhận hết phần còn
   lại sau khi trừ các lần giao tính được; nhiều lần giao như vậy thì thuộc kho của lần giao đầu tiên chưa nhận gì.
 

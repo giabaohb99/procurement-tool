@@ -860,9 +860,14 @@ def confirm_receipt(db, user, draft: dict, source: int = 0) -> tuple[str, int]:
     pos = {pid: _check_po(db, user, profile, pid, prow, supplier_code) for pid, prow in by_po.items()}
     note = f"Phiếu xuất kho NCC{' số ' + slip_no if slip_no else ''} — ghi qua trợ lý AI"
     done: list[str] = []
+    from app.modules.agent_hub.draft_create import NOTES_KEY
+
+    db.info.pop(NOTES_KEY, None)
+    notes: list[str] = []
     for pid, prow in by_po.items():
         po = pos[pid]
         code = po.code
+        known = {r.id for r in _stock_pending(db, pid)}
         before = {"deliveries": [{"delivery_id": r["delivery_id"], "received_qty": r.get("delivery_received_before"),
                                   **({"invoice_no": r["invoice_before"], "invoice_date": r["invoice_date_before"]}
                                      if r.get("invoice_no") else {})}
@@ -877,8 +882,9 @@ def confirm_receipt(db, user, draft: dict, source: int = 0) -> tuple[str, int]:
                 from app.modules.agent_hub.draft_create import DraftKept
 
                 left = ", ".join(pos[p].code for p in by_po if pos[p].code not in done)
-                raise DraftKept(f"Đã ghi {', '.join(done)}. {code} chưa ghi: {e.detail}. Phần còn lại thì soạn nháp mới, chỉ "
-                                f"gồm {left}.", codes=", ".join(done), oid=next(iter(by_po))) from None
+                raise DraftKept(" ".join([f"Đã ghi {', '.join(done)}.", *notes, f"{code} chưa ghi: {e.detail}. Phần còn lại thì "
+                                          f"soạn nháp mới, chỉ gồm {left}."]),
+                                codes=", ".join(done), oid=next(iter(by_po))) from None
             raise _err(f"{code} chưa ghi: {e.detail}") from None
         summary = _summary(po, prow)
         what = (f"Ghi hóa đơn vào lần giao qua trợ lý AI (nháp {ref or '?'})"
@@ -893,7 +899,49 @@ def confirm_receipt(db, user, draft: dict, source: int = 0) -> tuple[str, int]:
                                      before=before, after={"draft_ref": ref, "slip_no": slip_no, "rows": prow},
                                      after_sig="", source=source)
         done.append(code)
+        notes += _stock_pending_notes(db, user, po, known)
+    if notes:
+        db.info[NOTES_KEY] = notes
     return ", ".join(done), next(iter(by_po))
+
+
+def _stock_pending(db, po_id: int) -> list:
+    """Dòng chờ chiều ĐMH sang sổ kho còn lỗi của một đơn (đọc lại sau commit của `update_po` → `sync_po`)."""
+    from app.modules.stock.model import PoReceiptDelta
+    from app.modules.stock.po_receipt_sync import _PENDING, _TO_STOCK
+
+    return (db.query(PoReceiptDelta)
+            .filter(PoReceiptDelta.po_id == int(po_id), PoReceiptDelta.direction == _TO_STOCK,
+                    PoReceiptDelta.state == _PENDING, PoReceiptDelta.error != "")
+            .order_by(PoReceiptDelta.id).all())
+
+
+#  Không thêm *bấm Thử ghi lại*: có ca câu máy chủ nói rõ nút đó không giải quyết được (số nhận lệch phiếu đã ghi).
+STOCK_NOT_RECORDED = "Số nhận trên đơn đã lưu: đừng ghi lại lần nhận, kẻo số nhận bị cộng hai lần"
+
+
+def _stock_pending_notes(db, user, po, known: set[int]) -> list[str]:
+    """bao-CR-810 (A1 chốt 25/12): lần nhận đã lưu ở ĐMH nhưng sổ kho chưa ghi (`sync_po` nuốt lỗi vào dòng chờ) thì nói rõ hai
+    nửa. Chỉ dòng chờ SINH RA ở lần ghi này (id chưa có trong `known`) là lỗi mới; dòng chờ cũ chỉ nhắc *còn N phần chờ từ
+    trước*. Câu không bảo ghi lại lần nhận; chỗ bấm theo quyền người hỏi (`_unit_screen_hint`)."""
+    from app.modules.stock.po_receipt_sync import _unit_screen_hint
+    from app.modules.stock.unit_suggest import UNIT_SCREEN
+
+    rows = _stock_pending(db, po.id)
+    screen = f"/inventory/receiving/{po.id}"
+    out: list[str] = []
+    errors = list(dict.fromkeys(r.error.strip().rstrip(".") for r in rows if r.id not in known))
+    for err in errors:
+        #  Câu lỗi của máy chủ đã kèm việc phải làm theo từng ca (chọn đơn vị, hay đưa số về rồi thủ kho ghi kèm quy cách): trả
+        #  nguyên câu; chỉ thêm lời nhắc theo quyền người hỏi, và đuôi dặn chung khi câu lỗi chưa có (lỗi hệ thống...).
+        hint = _unit_screen_hint(db, user.id).strip() if UNIT_SCREEN in err else ""
+        tail = "" if "cộng hai lần" in err else f" {STOCK_NOT_RECORDED}."
+        out.append(f"Đã ghi lần nhận ở ĐMH {po.code}, nhưng phần sang sổ kho CHƯA ghi: {err}.{' ' + hint if hint else ''}{tail}"
+                   f" Màn Nhận hàng của đơn: {screen}.")
+    old = sum(1 for r in rows if r.id in known)
+    if old:
+        out.append(f"ĐMH {po.code} còn {old} phần chờ sang sổ kho từ trước, xem ở màn Nhận hàng của đơn ({screen}).")
+    return out
 
 
 def created_details(db, po_id: int) -> list[str]:
