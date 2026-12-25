@@ -15,9 +15,18 @@ const results = new Map<string, unknown>()
  */
 const offers = new Map<number, UpdateOffer>()
 
-/** Ghi thẻ của lượt vừa trả lời; `null` (lượt không có đề xuất, hoặc người dùng Bỏ qua) thì gỡ. Trả lại đúng `offer`. */
+/**
+ * Chỉ thẻ phiếu kho được dựng lại: hai thẻ này nhớ kết quả theo mã ký, máy chủ chốt dùng một lần. Thẻ duyệt, sửa phiếu, lập bộ
+ * tài khoản không nhớ kết quả, dựng lại thì nút sáng và bấm lần hai (lập bộ tài khoản còn ghi đè vai trò, sổ BM-037). R1 rà gộp 25/12.
+ */
+const REBUILDABLE_KINDS = new Set(['stock_draft_proposal', 'stock_confirm_proposal'])
+
+/**
+ * Ghi thẻ của lượt vừa trả lời; `null` (lượt không có đề xuất, hoặc người dùng Bỏ qua) hay thẻ không dựng lại được thì gỡ. Trả lại
+ * đúng `offer` để thẻ của lượt sống vẫn hiện.
+ */
 export function rememberConversationOffer(conversationId: number, offer: UpdateOffer | null): UpdateOffer | null {
-  if (offer) offers.set(conversationId, offer)
+  if (offer && REBUILDABLE_KINDS.has(offer.proposal.kind)) offers.set(conversationId, offer)
   else offers.delete(conversationId)
   return offer
 }
