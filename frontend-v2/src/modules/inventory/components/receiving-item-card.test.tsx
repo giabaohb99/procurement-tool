@@ -90,6 +90,7 @@ function renderCard(target: ReceivingItem, { canOpenDoc = false }: { canOpenDoc?
     onCorrectReceipt: vi.fn(),
     onFillStock: vi.fn(),
     onSkipPending: vi.fn(),
+    onPackPending: vi.fn(),
   }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(

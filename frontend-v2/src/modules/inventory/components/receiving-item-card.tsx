@@ -36,6 +36,8 @@ interface ReceivingItemCardProps {
   /** *Ghi vào sổ kho* phần ĐMH đã nhận mà sổ kho chưa có (`stock_gap_qty` > 0). */
   onFillStock: (delivery: ReceivingDelivery) => void
   onSkipPending: (pending: ReceivingPendingDelta) => void
+  /** *Chọn quy cách* cho dòng chờ thiếu quy cách (`needs_pack`), chỉ khi lần giao ghi được (máy chủ 9961460a3). */
+  onPackPending: (pending: ReceivingPendingDelta, delivery: ReceivingDelivery) => void
 }
 
 /**
@@ -122,6 +124,7 @@ export function ReceivingItemCard({
   onCorrectReceipt,
   onFillStock,
   onSkipPending,
+  onPackPending,
 }: ReceivingItemCardProps) {
   const [openIds, setOpenIds] = useState<Set<number>>(() => new Set())
   const tableBoxRef = useRef<HTMLDivElement>(null)
@@ -333,7 +336,14 @@ export function ReceivingItemCard({
                             />
                           )}
                           {delivery.pending.length > 0 && (
-                            <PendingList pending={delivery.pending} unit={delivery.po_unit} canSkip={canSkip} onSkip={onSkipPending} />
+                            <PendingList
+                              pending={delivery.pending}
+                              unit={delivery.po_unit}
+                              canSkip={canSkip}
+                              onSkip={onSkipPending}
+                              canPack={delivery.can_write}
+                              onPack={(row) => onPackPending(row, delivery)}
+                            />
                           )}
                           {delivery.receipts.length === 0 && delivery.pending.length === 0 && (
                             <p className="text-sm text-muted-foreground">Lần giao này chưa có lần nhận nào.</p>
@@ -579,11 +589,15 @@ function PendingList({
   unit,
   canSkip,
   onSkip,
+  canPack,
+  onPack,
 }: {
   pending: ReceivingPendingDelta[]
   unit: string
   canSkip: boolean
   onSkip: (row: ReceivingPendingDelta) => void
+  canPack: boolean
+  onPack: (row: ReceivingPendingDelta) => void
 }) {
   return (
     <div className="space-y-1">
@@ -595,8 +609,19 @@ function PendingList({
             <span>{labelOf(RECEIPT_DELTA_CAUSE, String(row.cause))}</span>
             {row.warehouse_code && <span className="text-muted-foreground">Kho {row.warehouse_code}</span>}
             {row.error && <span className="text-destructive">{row.error}</span>}
+            {canPack && row.needs_pack && (
+              <Button type="button" size="sm" className="ml-auto" onClick={() => onPack(row)}>
+                Chọn quy cách
+              </Button>
+            )}
             {canSkip && (
-              <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={() => onSkip(row)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className={canPack && row.needs_pack ? undefined : 'ml-auto'}
+                onClick={() => onSkip(row)}
+              >
                 Bỏ qua
               </Button>
             )}

@@ -117,5 +117,10 @@ export function useReceivingMutations() {
     mutationFn: ({ rowId, reason }: { rowId: number; reason: string }) => receivingApi.skipDelta(rowId, reason),
     onSuccess: () => void refreshAll(),
   })
-  return { record, cancel, correct, fillStock, updateDelivery, removeDelivery, retrySync, skipDelta }
+  //  Chọn quy cách: máy chủ ghi sổ kho và xóa dòng chờ; lỗi (bấm lần hai, đơn khóa) cũng nạp lại để thấy số mới.
+  const packDelta = useMutation({
+    mutationFn: ({ rowId, entryFactor }: { rowId: number; entryFactor: number }) => receivingApi.packDelta(rowId, entryFactor),
+    onSettled: () => void refreshAll(),
+  })
+  return { record, cancel, correct, fillStock, updateDelivery, removeDelivery, retrySync, skipDelta, packDelta }
 }
