@@ -12,6 +12,8 @@ phần D, E. Phần G và H chạy chiều 25/12 trên bản 40e7e04d9 (mục cu
 - Lỗi nhỏ: 6 (bảng cuối).
 - Phần G, H (40e7e04d9): **không lỗi chặn**. Đạt G1–G6, H1–H3, H5; H4 đạt một nửa (có câu dự phòng, chưa có nút Tải báo cáo vì
   8616449ca chưa lên dev). Lỗi nhỏ thêm L8-7, L8-8.
+- Phần I, kiểm lại (250f53ac8): **không lỗi chặn**. I1, H4, G2 đạt; I2–I5 không kiểm được vì ĐMH thử FB2 ghi kho tổng DEGOCANTHO (không bật sổ);
+  H6 chờ eabf7068d. Lỗi nhỏ L8-9, câu hỏi Q-I2.
 
 ## Phần A, B, C, F
 
@@ -97,3 +99,35 @@ T11 của phần E coi như đã kiểm qua H4 (cùng câu). Phần I chờ lư�
 |---|---|---|
 | L8-7 | Agent 3 | D2 (c=64): câu hỏi lại số lượng kèm dòng *Đã ghi nhận: ... Dòng 1: CAN0002 · 1 · lô DEMO-AI04*, tức đang hỏi số lượng mà dòng ghi nhận đã điền sẵn 1, dễ hiểu lầm |
 | L8-8 | Agent 2 | Màn Phiếu kho ở 1440: chữ gợi ý ô tìm bị cắt ở *...chứng từ gốc, mã hà*, người dùng không thấy chữ *ghi chú*. Đã sửa eabf7068d (bỏ cụm *chứng từ gốc* khỏi chữ gợi ý), kiểm lại ở phiếu H6 lượt dựng sau |
+
+## Phần I và kiểm lại H4, G2, H6 (dev ERP và agent-hub 250f53ac8, 25/12 chiều)
+
+Bản có f41d10c21 + 30dbc7bed, 8616449ca + 58599cecb, 79add8bc1; chưa có eabf7068d. Hai người kiểm song song, tab riêng, đã đóng.
+
+| Mã | Kết quả | Đọc trên màn |
+|---|---|---|
+| I1 | Đạt | /inventory/receiving/2415 (FB1), Ghi lần nhận 50 Chai, Xác nhận một lần: hộp không đóng, khung đỏ *Mã DEMO-FB-01 chưa có đơn vị tồn và máy không tự điền: Chai là đơn vị đóng gói, có thể là đơn vị mua. Kiểm lại Kho đếm theo gì. Lần nhận này chưa được lưu: vào Kho › Mã chưa có đơn vị chọn đơn vị tồn cho mã, rồi ghi lại lần nhận.* POST receipts 400; FB1 vẫn đã nhận 0 |
+| I2 | Không kiểm được (dữ liệu thử) | Màn đơn mua 2416 (FB2), Thêm lần giao, SL nhận 20, Lưu đơn: PATCH 200, *Đã lưu đơn mua hàng*. Số nhận 20 đã lưu. Nhưng **không có phần chờ sang sổ**: `stock_sync.pending` rỗng, sổ kho 0, nhãn *Lệch*. Đọc DB dev (chỉ đọc): kho của dòng và lần giao là DEGOCANTHO (id 62), `is_group = 1`, `uses_stock_ledger = 0`, tức kho tổng. `receipt_delta._capture` cố ý bỏ qua kho tổng (*số nhận không vào sổ kho sản xuất*), có từ 7b8a734ab, không phải lỗi mới. ĐMH thử phải ghi kho thường đang bật sổ (một ngăn của Dego Cần Thơ) |
+| I3 | Không kiểm được | Dừng trước Ghi đơn vị: không có phần chờ thì không kiểm được tự sang sổ, ghi rồi lại mất dữ liệu chạy lại (DEMO-FB-01 có đơn vị) |
+| I4 | Không cần | Bản có f41d10c21; nút Thử ghi lại không hiện (`show_retry: false`) |
+| I5 | Không kiểm được | Tìm `DEMO-DMH-FB2` ở Phiếu kho: *Không có phiếu kho nào khớp bộ lọc.* (đúng với lúc chưa chạy I3) |
+| I6 | Không kiểm được | Theo phiếu |
+| H4 (L8-3) | Đạt | c=66: *Em đã xuất xong báo cáo Nhập xuất tồn theo kỳ (KB03) cho kho Dego Cần Thơ từ ngày 01/12/2026 đến 25/12/2026 với 40 dòng dữ liệu...*, dòng tên tệp `bao-cao-kho-kb03-25122026.xlsx`, nút **Tải báo cáo**. Mạng: công cụ `export_stock_report`, rows 40, tệp id 457, 11.026 byte. Tải lại trang: nút còn. Không tải tệp |
+| G2 (79add8bc1) | Đạt | KB05 gõ `%`, `_`: *Không có dòng nào khớp bộ lọc.*; `demo-t22`: đúng một dòng NAP0029, tồn 2.500 |
+| H6 (L8-8) | Chưa có bản sửa | Chữ gợi ý vẫn *Tìm số phiếu, hóa đơn, chứng từ gốc, mã hà...* (ô 270px, chữ khoảng 351px) |
+
+Agent 2 soát riêng năm chỗ trên cùng bản, chỉ đọc, đều đạt: ô Ngày hóa đơn (PN00092), nút lọc *Chưa có số hóa đơn*, ô *Lô sắp hết hạn*
+(2, khớp KB05 `expiring_days=30`), phiếu máy sinh PN00025 chỉ mở hai ô hóa đơn, màn Mã chưa có đơn vị.
+
+Dữ liệu lượt này để lại trên dev: DEMO-DMH-FB2 (id 2416) có lần giao 1 (delivery 2104) nhận 20 Chai, đơn sang *Đã nhận*, sổ kho 0, nhãn
+Lệch. FB1 không lưu gì. Chưa ghi đơn vị cho DEMO-FB-01.
+
+Để chạy lại I2–I5 cần một ĐMH thử mới, kho là **kho thường đang bật sổ** (không phải DEGOCANTHO kho tổng), mã chưa có đơn vị tồn, ĐMH
+ghi Chai.
+
+### Lỗi nhỏ và câu hỏi thêm
+
+| # | Chủ | Nội dung |
+|---|---|---|
+| L8-9 | Agent 2 | Màn đơn mua FB2 trước khi lưu: chân bảng dòng hàng ghi *Đã nhận: 64.800 đ* trong khi tiến độ giao 0/20; có vẻ lấy tổng tiền đặt thay vì tiền đã nhận. Cần xem lại |
+| Q-I2 | Agent 5, A1 | ĐMH ghi kho tổng (DEGOCANTHO) mà Thu mua gõ số nhận thì số đó không bao giờ vào sổ, màn Nhận hàng hiện *Lệch* mà không có nút gỡ. Đúng thiết kế từ 7b8a734ab, nhưng đơn thật có ghi kho tổng không, và có cần câu báo chỉ cách (đổi kho của lần giao sang kho thường) không |
