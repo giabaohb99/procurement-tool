@@ -293,39 +293,67 @@ def test_duong_dong_bo_theo_dmh_cau_bao_ket_bang_thu_ghi_lai_so_kho(env, unit_na
         stock_line_for(env.db, env.nhan, unit_name, Decimal("10"), 0, "DMH-MAU")
     message = str(err.value)
     assert f"Mã {env.nhan.code} chưa có đơn vị tồn" in message and "Số nhận trên đơn đã lưu" in message
-    assert "bấm Thử ghi lại sổ kho ở màn Nhận hàng" in message and "Lần nhận này chưa được lưu" not in message
+    assert "máy tự sang sổ phần chờ" in message and "Lần nhận này chưa được lưu" not in message
 
 
-def test_chon_don_vi_xong_phan_cho_sang_so_kho_khi_bam_thu_ghi_lai(env, client_as):  # noqa: F811
-    """A1 25/12: thu mua gõ số nhận trên ĐMH mà mã chưa có đơn vị thì số trên đơn lưu, phần sổ kho nằm chờ kèm câu báo. Chọn đơn vị
-    ở màn Mã chưa có đơn vị KHÔNG tự chạy lại; phần chờ sang sổ kho khi bấm Thử ghi lại sổ kho (hoặc lần lưu đơn, lần nhận kế),
-    số nhận trên đơn giữ nguyên, không cộng hai lần."""
-    from app.core.stock_codes import ReceiptDeltaState, StockDocStatus
-    from app.modules.stock import unit_suggest
-    from app.modules.stock.model import StockDocLine
+def _pending_chai_po(env):
+    """ĐMH đơn vị Chai, mã chưa có đơn vị tồn; thu mua gõ số nhận 10: số trên đơn lưu, phần sổ kho nằm chờ kèm câu báo."""
+    from app.core.stock_codes import ReceiptDeltaState
     from test_dong_bo_dmh_sang_kho_cr810 import _auto_docs, _change, _sync
 
-    chai = _unit(env, "CHAI", "Chai")
     env.nhan.unit = ""
     env.db.commit()
     po, item, (d1,) = make_po(env, product=env.nhan, unit="Chai", qty=10, deliveries=((10, 0, None),))
     _change(env, po, d1, 10)
     errors = _sync(env, po)
     assert errors and "Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ" in errors[0]
+    assert "máy tự sang sổ phần chờ" in errors[0]
     (row,) = deltas(env, po)
     assert row.state == int(ReceiptDeltaState.PENDING) and row.error == errors[0] and len(row.error) < 500   # không bị cắt
     assert row.error.endswith("kẻo số nhận bị cộng hai lần.")
     assert received(env, d1) == Decimal("10") and _auto_docs(env, po) == []
+    return po, d1
+
+
+def test_ghi_don_vi_xong_may_tu_sang_so_phan_cho(env):
+    """A1 chốt 25/12: ghi đơn vị ở màn Mã chưa có đơn vị thì máy tự thử lại phần nhận đang chờ của mã đó; phần chờ thành phiếu,
+    số nhận trên đơn giữ nguyên (không cộng hai lần); câu kết quả nói rõ đã sang sổ."""
+    from app.core.stock_codes import ReceiptDeltaState, StockDocStatus
+    from app.modules.stock import unit_suggest
+    from app.modules.stock.model import StockDocLine
+    from test_dong_bo_dmh_sang_kho_cr810 import _auto_docs
+
+    chai = _unit(env, "CHAI", "Chai")
+    po, d1 = _pending_chai_po(env)
     out = unit_suggest.apply(env.db, 1, [(env.nhan.id, chai.id)], unit_suggest.Viewer(can_po=False, can_supplier=False))
-    env.db.commit()
-    assert out["written"] == 1 and _auto_docs(env, po) == []                 # chọn đơn vị: chưa tự sang sổ kho
-    res = client_as(keeper_env(env)).post(f"/api/goods-receipt/purchase-orders/{po.id}/stock-sync")
-    assert res.status_code == 200, res.text
-    assert res.json()["data"]["pending_count"] == 0 and res.json()["data"]["errors"] == []
+    assert out["written"] == 1 and out["receipt_sync"] == {"posted": 1, "pending": 0, "reason": ""}
+    assert out["message"] == "Đã ghi đơn vị cho 1 mã. 1 lần nhận đang chờ đã sang sổ kho."
     (doc,) = _auto_docs(env, po)
     (line,) = env.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all()
     assert int(doc.status) == int(StockDocStatus.POSTED) and Decimal(str(line.qty)) == Decimal("10")
     assert received(env, d1) == Decimal("10")                                # không cộng hai lần
+    assert [r.state for r in deltas(env, po)] == [int(ReceiptDeltaState.DONE)]
+
+
+def test_ghi_don_vi_xong_phan_cho_con_vuong_ly_do_khac_thi_giu_don_vi_va_bao_ly_do(env, client_as):  # noqa: F811
+    """Ghi đơn vị khác đơn vị ĐMH mà chưa có quy cách đổi: đơn vị vẫn ghi, phần chờ giữ lại kèm lỗi mới, câu kết quả nêu lý do.
+    Có quy cách rồi thì nút Thử ghi lại sổ kho (dự phòng) vẫn chạy được."""
+    from app.core.stock_codes import ReceiptDeltaState
+    from app.modules.stock import unit_suggest
+    from test_dong_bo_dmh_sang_kho_cr810 import _auto_docs
+
+    _unit(env, "CHAI", "Chai")
+    thung = _unit(env, "THUNG", "Thùng")
+    po, d1 = _pending_chai_po(env)
+    out = unit_suggest.apply(env.db, 1, [(env.nhan.id, thung.id)], unit_suggest.Viewer(can_po=False, can_supplier=False))
+    env.db.refresh(env.nhan)
+    assert out["written"] == 1 and env.nhan.stock_unit_id == thung.id        # lỗi đồng bộ không làm mất đơn vị vừa ghi
+    assert (out["receipt_sync"]["posted"], out["receipt_sync"]["pending"]) == (0, 1)
+    (row,) = deltas(env, po)
+    assert row.state == int(ReceiptDeltaState.PENDING) and row.error and out["receipt_sync"]["reason"] == row.error
+    assert "chưa có đơn vị tồn" not in row.error                             # lỗi mới, không còn lỗi thiếu đơn vị
+    assert out["message"].startswith("Đã ghi đơn vị cho 1 mã. 1 lần nhận còn chờ: ")
+    assert _auto_docs(env, po) == [] and received(env, d1) == Decimal("10")
 
 
 # ── Việc B (A1 chốt 25/12): chỉ tự điền khi màn Mã chưa có đơn vị cũng chọn sẵn đúng một đơn vị ──────────────────
