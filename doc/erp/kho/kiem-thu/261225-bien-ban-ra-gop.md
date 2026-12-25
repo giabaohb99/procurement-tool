@@ -244,3 +244,10 @@ Agent 4 đọc `warehouse_rules.deactivate_error` / `_incoming_transfer` / `deac
   cùng giao dịch với việc tắt kho; nhập CSV không có chạy thử nên việc tắt ngăn ngay trong bước kiểm dòng không để lại trạng thái lửng.
   `update_site` nay có thêm điều kiện phiếu chuyển đang tới.
 - Nhỏ: ngăn tắt theo không ghi `updated_by` (đường cũ cũng không ghi). Không chặn.
+
+## 11. Rà sau khi đẩy: df3936f87 Việc C theo A1 chốt (Agent 5)
+
+Hai điểm nhỏ của mục 8 đã xử lý: danh sách `--recount` chỉ còn số âm; dòng có mã mà hai cột tồn đều 0 được đọc để đếm *bỏ qua vì số 0*;
+dòng in BỐN SỐ cộng đúng tổng (nạp được + không nạp vì đơn vị + lý do khác + số âm + số 0 = số dòng tồn đọc được). Bù danh mục kho chỉ tính
+kho có số khác 0; tra mã và giá chỉ cho dòng số dương. Chạy lại `test_kho_ton_ban_dau.py` và `test_kho_seri_cum_9_cr810.py`: 25 đạt. **Đạt.**
+Nhỏ: dòng số 0 có ghi seri thì seri bị bỏ lặng lẽ; hiếm, không chặn.

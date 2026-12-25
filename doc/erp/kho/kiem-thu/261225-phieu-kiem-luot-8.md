@@ -12,7 +12,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế. **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
+| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế; 0.5 sửa mong đợi F3 theo mã (Agent 6 báo) và ghi chú 20 ký tự. **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
 | Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810. Phần D cần bản có 3c686e4ac (T4) ở cả ERP lẫn agent-hub; phần E cần ec05b730f + 6b849c5b5, migration asoffer810 (ERP) và agent0018 (dịch vụ AI); phần F cần 549875858. Dev lượt bốn của A1 chưa dựng thì các phần đó *Không kiểm được*. Ghi mã bản ERP và agent-hub trước khi chạy |
 | Tài khoản | NSU209 |
 | Dữ liệu (A1 tạo) | Mã CPT0234, đơn vị đặt Thùng. Nhà A Thành Phát: DEMO-DMH-QC00 đã nhận 10 Thùng bằng phiếu nhập mua (PN00063); DEMO-DMH-QC01 chưa nhận. Nhà B Cẩm Hùng: DEMO-DMH-QCB1 (id 2413), một dòng CPT0234 đặt 5 Thùng, kho DEGOCANTHO, chưa nhận |
@@ -74,8 +74,8 @@ mua ghi **Chai** (nhóm đóng gói), hoặc ghi hai đơn vị khác nhau. Lư�
 | Mã | Làm gì | Mong đợi |
 |---|---|---|
 | F1 | Kho › Mã chưa có đơn vị, tìm hai mã. CHỈ NHÌN | F-a: đúng một đơn vị chọn sẵn, không cảnh báo. F-b: không đơn vị nào chọn sẵn (hoặc có cảnh báo) |
-| F2 | ĐMH của F-a › Ghi lần nhận, nhận đủ, ghi chú *[DEMO] kiểm việc B lượt 8* | Lần nhận lưu; phiếu nhập tự sinh có dòng theo đơn vị của F1. Màn Mã chưa có đơn vị không còn mã F-a |
-| F3 | ĐMH của F-b › Ghi lần nhận như F2 | Lần nhận ở ĐMH vẫn lưu, phần sổ kho **chờ**, câu báo nêu mã F-b, lý do (đơn vị đóng gói, hoặc nhiều đơn vị) và chỉ tới *Kho › Mã chưa có đơn vị*. Câu báo **không** nêu số đơn, tên nhà cung cấp. Mã F-b vẫn ở màn Mã chưa có đơn vị, không bị điền Chai |
+| F2 | ĐMH của F-a › Ghi lần nhận, nhận đủ, ghi chú *[DEMO] việc B lượt 8* (ô ghi ngắn tối đa 20 ký tự) | Lần nhận lưu; phiếu nhập tự sinh có dòng theo đơn vị của F1. Màn Mã chưa có đơn vị không còn mã F-a |
+| F3 | ĐMH của F-b › Ghi lần nhận như F2, bấm Xác nhận một lần | Màn Kho **chặn**: hộp không đóng, không có lần nhận, không có phiếu kho (400, đúng mã `receiving_service` nhánh `SyncError` và bài `test_dmh_ghi_chai_thuoc_nhom_dong_goi_nay_cung_luat_man_goi_y`). Câu báo nêu mã F-b, lý do đơn vị đóng gói, chỉ tới *Kho › Mã chưa có đơn vị*; **không** nêu số đơn, tên nhà cung cấp. Mã F-b vẫn ở màn Mã chưa có đơn vị, không bị điền Chai. (Bản 0.4 ghi nhầm *lần nhận vẫn lưu, sổ kho chờ*: đó là đường Thu mua gõ số đã nhận trên ĐMH, xem plan 261224-goi-y-don-vi-theo-dmh mục 2.3) |
 
 ## Phần G. Quản theo lô đợt 1: ô lọc Số lô và nút Xem mọi phiếu của lô (2b3684ce7 + 7785bde8a)
 
