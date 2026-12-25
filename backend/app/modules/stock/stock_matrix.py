@@ -553,7 +553,7 @@ def build_tree(viewer: Viewer) -> dict:
     db = viewer.db
     tree = load_tree(db)
     if tree.total is None:
-        raise HTTPException(500, "Chưa có dòng Kho tổng: chạy migration stock815")
+        raise HTTPException(500, "Hệ thống thiếu dòng Kho tổng; báo quản trị hệ thống")
     all_sub_ids = [s.id for subs in tree.subs_of.values() for s in subs]
     balances = _balance_rows(viewer, all_sub_ids)
     summary = _site_summary(viewer, tree, balances, _transits(viewer, tree))
@@ -909,7 +909,7 @@ def _total_rows(viewer: Viewer, params: dict, *, product_ids: set[int] | None = 
                 tree: WarehouseTree | None = None) -> tuple[list[dict], list[dict], WarehouseTree]:
     tree = tree or load_tree(viewer.db)
     if tree.total is None:
-        raise HTTPException(500, "Chưa có dòng Kho tổng: chạy migration stock815")
+        raise HTTPException(500, "Hệ thống thiếu dòng Kho tổng; báo quản trị hệ thống")
     accs, columns = _total_accs(viewer, tree, params, product_ids=product_ids)
     products = _products(viewer.db, {p for p, _ in accs})
     brands = _brands(viewer.db, {b for _, b in accs})

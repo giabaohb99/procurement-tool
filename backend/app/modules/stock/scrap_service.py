@@ -53,7 +53,7 @@ def create_draft(db: Session, data, actor_id: int) -> StockDoc:
     source, target = _source_and_target(db, data)
     reason_id = db.query(StockReason.id).filter(StockReason.code == REASON_SCRAP_TRANSFER).scalar()
     if not reason_id:
-        raise HTTPException(400, "Chưa có loại nhập xuất Chuyển chờ hủy; chạy seed loại nhập xuất")
+        raise HTTPException(400, "Hệ thống thiếu loại nhập xuất Chuyển chờ hủy; báo quản trị hệ thống")
     lines = []
     for no, line in enumerate(data.lines, start=1):
         if int(line.owner_type) != int(StockOwner.OWN):

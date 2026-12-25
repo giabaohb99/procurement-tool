@@ -316,6 +316,8 @@ def test_thuc_xuat_theo_don_vi_giao_dich(env):
     wrong = posting_service.post_stock_doc(env.db, send.id, CHECKER, acknowledged=True, actual_qty={line_id: (D("30"), None)})
     env.db.rollback()
     assert not wrong.posted                              # dòng có đơn vị giao dịch phải gửi entry_qty
+    text = " ".join(i.message for i in wrong.errors)
+    assert "màn hình đang là bản cũ, tải lại trang" in text and "entry_qty" not in text     # soát câu báo nhóm C mục 11
     result = posting_service.post_stock_doc(env.db, send.id, CHECKER, acknowledged=True, actual_qty={line_id: (None, D("3"))})
     assert result.posted, _messages(result)
     env.db.commit()

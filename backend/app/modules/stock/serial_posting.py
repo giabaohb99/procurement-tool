@@ -78,7 +78,7 @@ def prepare(db: Session, doc: StockDoc, lines: list[StockDocLine], actor_id: int
         #  T1: phiếu gửi hai bước không ghi seri. Lúc lưu đã bỏ rồi; còn sót là phiếu nháp lưu trước khi có luật này.
         if lock:
             delete_for_lines(db, [line.id for line, _ in links])
-        return SerialPlan(warnings=[_warn(42, "Phiếu chuyển giữa hai kho vật lý chưa ghi số seri: máy bỏ số seri của phiếu này")])
+        return SerialPlan(warnings=[_warn(42, "Phiếu gửi giữa hai kho vật lý không mang số seri: máy đã bỏ các số seri nhập ở phiếu này")])
     wanted: dict[int, dict[str, str]] = {}
     for line, link in links:
         wanted.setdefault(line.product_id, {}).setdefault(serial_key(link.serial_no), link.serial_no)

@@ -665,7 +665,7 @@ def _group_rows(db: Session, po_id: int, delivery_id: int, warehouse_code: str, 
 def _reason_id(db: Session, code: str) -> int:
     reason_id = db.query(StockReason.id).filter(StockReason.code == code).scalar()
     if not reason_id:
-        raise SyncError(f"Chưa có loại nhập xuất {code}")
+        raise SyncError(f"Hệ thống thiếu loại nhập xuất {code}; báo quản trị hệ thống")
     return reason_id
 
 

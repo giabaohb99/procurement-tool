@@ -35,7 +35,7 @@ _USER_SITE_TYPES = {int(t) for t in USER_SITE_TYPES}
 def _total(db: Session) -> Warehouse:
     total = db.query(Warehouse).filter(Warehouse.level == int(WarehouseLevel.TOTAL)).order_by(Warehouse.id).first()
     if total is None:
-        raise HTTPException(500, "Chưa có dòng Kho tổng: chạy migration stock815")
+        raise HTTPException(500, "Hệ thống thiếu dòng Kho tổng; báo quản trị hệ thống")
     return total
 
 

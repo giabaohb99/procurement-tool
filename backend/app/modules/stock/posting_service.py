@@ -20,7 +20,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.product_codes import StockCondition
-from app.core.stock_codes import PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType
+from app.core.stock_codes import STOCK_OWNER_LABELS, PoSyncMode, StockDocStatus, StockDocType, StockOwner, StockSourceType
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import Warehouse
 from app.modules.catalog.warehouse_rules import warehouse_labels
@@ -235,8 +235,9 @@ def _actual_qty_issues(db: Session, doc: StockDoc, lines: list[StockDocLine],
                 errors.append(Issue(37, BLOCK, f"Dòng {line.line_no}: số vào kho đã sửa tay, gửi Thực xuất theo đơn vị tồn",
                                     line.line_no))
                 continue
-            unit = "đơn vị giao dịch (entry_qty)" if by_entry else "đơn vị tồn (qty)"
-            errors.append(Issue(37, BLOCK, f"Dòng {line.line_no}: số thực xuất phải gửi theo {unit}", line.line_no))
+            #  Chỉ màn bản cũ gửi lệch kiểu số (nhóm C mục 11): không nêu tên trường, bảo tải lại trang.
+            errors.append(Issue(37, BLOCK, f"Dòng {line.line_no}: màn hình đang là bản cũ, tải lại trang rồi nhập lại ô Thực xuất",
+                                line.line_no))
             continue
         value, on_doc = (_dec(entry_qty), _dec(line.entry_qty)) if by_entry else (_dec(qty), _dec(line.qty))
         if value <= 0:
@@ -506,6 +507,13 @@ def _describe(key: BalanceKey, names: dict) -> str:
     text = f"mã {names['products'].get(key.product_id, key.product_id)}, {warehouse}, thương hiệu {brand}"
     if key.condition != int(StockCondition.NORMAL):
         text += f", tình trạng hàng {names['conditions'].get(key.condition, key.condition)}"
+    #  Soát câu báo nhóm C mục 13 (A1 chốt 25/12): tồn tách theo lô và chủ hàng; không nêu thì người dùng thấy kho có 100 mà câu
+    #  báo tồn 0, tưởng máy sai.
+    if key.lot_id:
+        text += f", lô {names.get('lots', {}).get(key.lot_id) or 'không rõ số'}"
+    if int(key.owner_type or 0) and int(key.owner_type) != int(StockOwner.OWN):
+        label = STOCK_OWNER_LABELS.get(StockOwner(int(key.owner_type)), "") or "không phải của mình"
+        text += f", hàng {label.lower()}"
     #  Tồn tính riêng từng công ty (A1 chốt 19/12): câu báo nêu công ty để người dùng không hiểu nhầm *kho có hàng mà báo 0*.
     company = names.get("companies", {}).get(key.company_id)
     return f"{text}, công ty {company}" if company else text
@@ -740,7 +748,9 @@ def _names(db: Session, keys: list[BalanceKey], ctx: DocContext) -> dict:
             if warehouse_ids else {})
     brand_ids = {k.brand_id for k in keys if k.brand_id}
     company_ids = {k.company_id for k in keys if k.company_id}
+    lot_ids = {k.lot_id for k in keys if k.lot_id}
     return {
+        "lots": dict(db.query(StockLot.id, StockLot.lot_no).filter(StockLot.id.in_(lot_ids)).all()) if lot_ids else {},
         "companies": dict(db.query(Company.id, Company.name).filter(Company.id.in_(company_ids)).all()) if company_ids else {},
         "products": {pid: p.code for pid, p in ctx.products.items()},
         "warehouses": warehouse_labels(db, warehouse_ids),     # L7: kho con kèm tên kho vật lý

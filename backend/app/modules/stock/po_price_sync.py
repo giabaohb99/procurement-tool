@@ -421,7 +421,7 @@ def _sync_doc(db: Session, doc_id: int, po_id: int, po_code: str, actor_id: int,
         return False
     reason_id = db.query(StockReason.id).filter(StockReason.code == REASON_VALUE).scalar()
     if not reason_id:
-        raise _WarehouseFailed(0, f"thiếu loại nhập xuất {REASON_VALUE}")     # 0: mọi kho
+        raise _WarehouseFailed(0, "hệ thống thiếu loại nhập xuất Điều chỉnh giá trị; báo quản trị hệ thống")     # 0: mọi kho
     for warehouse_id in sorted(by_warehouse):
         adjust = doc_service.create_doc(db, {
             "doc_type": int(StockDocType.ADJUSTMENT), "company_id": doc.company_id, "warehouse_id": warehouse_id,
@@ -518,13 +518,13 @@ def sync_po_prices(db: Session, po_id: int, actor_id: int) -> int:
                     if not is_lock_error(exc):
                         logger.exception("Cập nhật giá trị phiếu nhập %s theo ĐMH %s lỗi", doc_id, po_id)
                         _report_failure(db, po_id, po_code, actor_id, labels.get(doc_id, str(doc_id)), "mọi kho",
-                                        f"lỗi máy ({type(exc).__name__})")
+                                        "lỗi hệ thống (chi tiết ở nhật ký máy chủ); báo quản trị hệ thống")
                         break
                     retries = RETRIES
                 retries += 1
                 if retries >= RETRIES:
                     _report_failure(db, po_id, po_code, actor_id, labels.get(doc_id, str(doc_id)), "mọi kho",
-                                    "đang có người ghi kho cùng lúc, lần lưu đơn sau sẽ thử lại")
+                                    "đang có người ghi kho cùng lúc; bấm Lưu đơn lại để thử")
                     break
             except _WarehouseFailed as failed:
                 _report_failure(db, po_id, po_code, actor_id, labels.get(doc_id, str(doc_id)),
@@ -536,11 +536,11 @@ def sync_po_prices(db: Session, po_id: int, actor_id: int) -> int:
                 db.rollback()
                 if getattr(exc, "status_code", None) == 409:     # 1205 ở hàm xác nhận (L3-H1): báo như ghi cùng lúc
                     _report_failure(db, po_id, po_code, actor_id, labels.get(doc_id, str(doc_id)), "mọi kho",
-                                    "đang có người ghi kho cùng lúc, lần lưu đơn sau sẽ thử lại")
+                                    "đang có người ghi kho cùng lúc; bấm Lưu đơn lại để thử")
                     break
                 logger.exception("Cập nhật giá trị phiếu nhập %s theo ĐMH %s lỗi", doc_id, po_id)
                 _report_failure(db, po_id, po_code, actor_id, labels.get(doc_id, str(doc_id)), "mọi kho",
-                                f"lỗi máy ({type(exc).__name__})")
+                                "lỗi hệ thống (chi tiết ở nhật ký máy chủ); báo quản trị hệ thống")
                 break
     return written
 

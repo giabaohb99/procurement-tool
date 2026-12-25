@@ -999,7 +999,7 @@ def _create_receipt_doc(db: Session, po, item, delivery, warehouse: Warehouse, q
         lines.append(line)
     reason_id = db.query(StockReason.id).filter(StockReason.code == REASON_PURCHASE).scalar()
     if not reason_id:
-        raise po_receipt_sync.SyncError(f"Chưa có loại nhập xuất {REASON_PURCHASE}")
+        raise po_receipt_sync.SyncError(f"Hệ thống thiếu loại nhập xuất {REASON_PURCHASE}; báo quản trị hệ thống")
     partner_id = db.query(Supplier.id).filter(Supplier.code == po.supplier_code).scalar() if po.supplier_code else None
     data = {"doc_type": int(StockDocType.RECEIPT), "company_id": company_id, "warehouse_id": warehouse.id, "doc_date": when,
             "reason_id": reason_id, "partner_id": partner_id, "source_type": int(StockSourceType.PURCHASE_ORDER),

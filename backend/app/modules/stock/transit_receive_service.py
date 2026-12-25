@@ -51,7 +51,7 @@ def _fmt(value: Decimal) -> str:
 def _reason_id(db: Session, code: str) -> int:
     reason_id = db.query(StockReason.id).filter(StockReason.code == code).scalar()
     if not reason_id:
-        raise HTTPException(400, f"Chưa có loại nhập xuất {code}; chạy seed loại nhập xuất")
+        raise HTTPException(400, f"Hệ thống thiếu loại nhập xuất {code}; báo quản trị hệ thống")
     return reason_id
 
 

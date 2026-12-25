@@ -426,7 +426,7 @@ def internal_move(data: InternalMoveIn, db: Session = Depends(get_db), user=Depe
     reason_code = REASON_DEFECT_DONE if from_defect else REASON_TRANSFER
     reason_id = db.query(StockReason.id).filter(StockReason.code == reason_code).scalar()
     if not reason_id:
-        raise HTTPException(400, f"Chưa có loại nhập xuất {reason_code}; chạy seed loại nhập xuất")
+        raise HTTPException(400, f"Hệ thống thiếu loại nhập xuất {reason_code}; báo quản trị hệ thống")
     payload = {"doc_type": int(StockDocType.TRANSFER), "transfer_kind": int(TransferKind.INTERNAL), "company_id": data.company_id,
                "warehouse_id": data.from_sub_id, "to_warehouse_id": data.to_sub_id, "reason_id": reason_id,
                "doc_date": data.doc_date, "note": data.note, "lines": [line.model_dump() for line in data.lines]}
