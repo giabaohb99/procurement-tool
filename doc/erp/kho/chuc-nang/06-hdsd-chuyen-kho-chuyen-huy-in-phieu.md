@@ -187,7 +187,7 @@ Ba cách in:
   ô để trống.
 - Ô **Người lập**: tên người lập, không ghi giờ.
 - Ô **Người kiểm hàng** (phiếu chuyển lỗi / hủy): luôn trống để ký tay.
-- Ô **Bộ phận liên quan** (đề nghị xuất kho, xuất bán hàng nội bộ), ô **Người nhận hàng** (đề nghị chuyển kho, bộ hai tờ, xuất bán hàng nội bộ) và ô **Thủ kho** của mẫu xuất bán hàng nội bộ luôn để trống để ký tay.
+- Ô **Bộ phận liên quan** (đề nghị xuất kho, xuất bán hàng nội bộ) và ô **Người nhận hàng** (đề nghị chuyển kho, bộ hai tờ, xuất bán hàng nội bộ) luôn để trống để ký tay.
 
 ### 3.3. Bộ hai tờ của chuyến giữa hai kho
 
