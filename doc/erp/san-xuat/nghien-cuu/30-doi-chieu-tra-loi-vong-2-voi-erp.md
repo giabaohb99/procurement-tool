@@ -71,7 +71,7 @@ phẩm* là đề xuất của tài liệu này; câu trả lời chỉ nói *kh
 
 Tra ngược lô (B7) là việc lớn, chờ phân hệ đơn hàng gia công, không cần quyết bây giờ.
 
-Thiết kế để sẵn: [Quản theo lô, bản 0.2](../../kho/plans/261225-quan-theo-lo/plan.md). Bản đó viết theo C trước, B chỉ khác một chỗ (nhắc đổi thành chặn); chưa lập
+Thiết kế để sẵn: [Quản theo lô, bản 0.3](../../kho/plans/261225-quan-theo-lo/plan.md). Bản đó viết theo C trước, B chỉ khác một chỗ (nhắc đổi thành chặn); chưa lập
 trình khi chủ dự án chưa quyết mục này.
 
 ### 2.2. Nguyên liệu tồn theo Gram hay Kg (A7) — gấp nhất

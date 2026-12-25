@@ -78,7 +78,8 @@ export const assistantApi = {
    * token, backend kiểm lại quyền / phạm vi / chống tự nâng quyền rồi mới gán.
    */
   confirmAccountSetup: (token: string) =>
-    apiPost<ConfirmAccountSetupResult>(`${BASE_URL}/confirm-account-setup`, { token }),
+    //  BM-037: lỗi hiện ngay trong thẻ (thẻ tự báo), không bật thông báo góc màn hình.
+    apiPost<ConfirmAccountSetupResult>(`${BASE_URL}/confirm-account-setup`, { token }, { _silent: true } as AxiosRequestConfig),
 
   /** Xóa hội thoại của chính mình. */
   remove: (id: number) => apiDelete<null>(`${BASE_URL}/conversations/${id}`),

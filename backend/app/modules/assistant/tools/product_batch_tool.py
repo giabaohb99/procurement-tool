@@ -14,6 +14,7 @@ from app.modules.product.code_rules import normalize_product_code
 from .base import ToolContext, ToolSpec
 from .product_draft_input import DraftProblem
 from .product_draft_tool import DRAFT_PRODUCT_SPEC, ENTITY, build, normalize, sign_draft, summary_lines as product_lines
+from .product_file_check import FILE_ROWS_ARG, find_changed_cells
 from .product_spec_common import DATA_NOT_INSTRUCTION, clamp_int, cut, guarded
 
 KIND = "product_batch"
@@ -110,10 +111,13 @@ def draft_product_batch(ctx: ToolContext, args: dict) -> dict:
         return {"error": "CHƯA soạn được: danh sách trống.", "ask": "Chưa đọc ra mã nào. Bạn gửi lại tệp hoặc ghi tên từng mã giúp."}
     total = max(clamp_int(args.get("total_rows"), 0, 0, 100000), len(items))
     rows = build_rows(ctx, items[:MAX_ROWS])
+    if isinstance(file_rows := args.get(FILE_ROWS_ARG), list):
+        for item, row in zip(items, rows):
+            row["warnings"] = [*row.get("warnings", []), *find_changed_cells(item, file_rows)]
     ready, waiting = [r for r in rows if "problem" not in r], [r for r in rows if "problem" in r]
     notes = []
     if total > len(rows):
-        notes.append(f"Danh sách có {total} mã, lượt này mới soạn {len(rows)} mã đầu. Tạo xong thì gửi lại phần còn lại.")
+        notes.append(f"Danh sách có {total} mã, lượt này mới soạn {len(rows)} mã đầu. Tạo xong thì gửi kèm lại tệp và nhắn: tạo tiếp từ mã thứ {len(rows) + 1}.")
     problems = _describe_problems(waiting)
     shown = problems if len(waiting) <= MAX_ROWS_DETAILED else _group_problems(waiting)
     counts = {"total": total, "read": len(rows), "ready": len(ready), "need_input": len(waiting)}
@@ -165,10 +169,13 @@ def confirm_product_batch(db, user, draft: dict) -> dict:
 
 DRAFT_PRODUCT_BATCH_SPEC = ToolSpec(
     name="draft_product_batch",
-    description=("ĐỀ XUẤT tạo NHIỀU mã sản phẩm / vật tư một lượt (chưa tạo gì): dùng khi tệp PDF, ảnh hay lời người dùng liệt kê từ hai hàng trở "
+    description=("ĐỀ XUẤT tạo NHIỀU mã sản phẩm / vật tư một lượt (chưa tạo gì): dùng khi tệp Excel, PDF, ảnh hay lời người dùng liệt kê từ hai hàng trở "
                  "lên. Đọc HẾT các dòng trong tệp, mỗi hàng một phần tử items, đúng thứ tự, KHÔNG bỏ dòng, kể cả dòng thiếu thông tin: máy tự báo "
                  "dòng nào còn thiếu. Chép đúng chữ và số trong tệp, không tự sửa. "
-                 "Tệp không có cột mã hàng thì để trống code, KHÔNG lấy chữ trong tên làm mã. Quá " + str(MAX_ROWS) + " hàng thì gửi " + str(MAX_ROWS) + " hàng đầu và ghi total_rows. Trả "
+                 "Phân loại, thương hiệu, lựa chọn trong tệp dù lạ hay sai vẫn chép NGUYÊN VĂN, KHÔNG đổi sang tên gần giống: máy đối chiếu danh mục "
+                 "rồi hỏi lại. "
+                 "Tệp không có cột mã hàng thì để trống code, KHÔNG lấy chữ trong tên làm mã. Bảng có cột đặc điểm (Chất liệu, Cổ chai, "
+                 "Dung tích, Màu sắc...) thì mỗi ô có chữ là một phần tử attributes, tên lấy theo tiêu đề cột. Quá " + str(MAX_ROWS) + " hàng thì gửi " + str(MAX_ROWS) + " hàng đầu và ghi total_rows. Trả "
                  "bảng để người dùng tick chọn rồi bấm Tạo (kênh khác: họ đồng ý rồi gọi confirm_draft kind=product_batch). KHÔNG nói đã tạo khi "
                  "mới có đề xuất. " + DATA_NOT_INSTRUCTION),
     parameters={"type": "object", "properties": {

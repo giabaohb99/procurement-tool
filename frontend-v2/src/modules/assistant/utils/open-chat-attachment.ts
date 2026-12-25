@@ -1,6 +1,8 @@
 import { toast } from 'sonner'
 
-import { fetchBlobUrl } from '@/core/api'
+import { downloadFile, fetchBlobUrl } from '@/core/api'
+import type { AssistantAttachment } from '../types/assistant'
+import { isExcelFile } from './attachment-rules'
 
 /**
  * Mở XEM LẠI một tệp đã đính kèm chat trong tab mới (bấm chip trên bong bóng tin).
@@ -12,7 +14,16 @@ import { fetchBlobUrl } from '@/core/api'
  * ngữ cảnh cú bấm, trình chặn popup nuốt mất tab (Chrome chặn im lặng luôn).
  * Mở tab trắng ngay trong cú bấm, tải xong mới trỏ nó sang tệp.
  */
-export async function openChatAttachment(id: number): Promise<void> {
+export async function openChatAttachment({ id, filename, content_type }: AssistantAttachment): Promise<void> {
+  //  Trình duyệt không vẽ được Excel: tải về đúng tên, thay vì mở một tab trắng.
+  if (isExcelFile(filename, content_type)) {
+    try {
+      await downloadFile(`/api/assistant/uploads/${id}`, filename)
+    } catch {
+      toast.error('Không tải được tệp đính kèm')
+    }
+    return
+  }
   const win = window.open('', '_blank')
   try {
     const url = await fetchBlobUrl(`/api/assistant/uploads/${id}`)

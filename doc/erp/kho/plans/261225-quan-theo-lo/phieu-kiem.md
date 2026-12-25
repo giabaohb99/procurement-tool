@@ -1,6 +1,6 @@
 # Phiếu kiểm tay: quản theo lô
 
-Bản 0.1, 25/12/2026, Agent 6 viết theo [plan.md](plan.md) bản 0.2. **CHƯA chạy: tính năng chưa lập trình.** Chạy khi đợt 2 và đợt 3 đã lên dev.
+Bản 0.2, 25/12/2026, Agent 6 viết theo [plan.md](plan.md) bản 0.3. **CHƯA chạy: tính năng chưa lập trình.** Chạy khi đợt 2 và đợt 3 đã lên dev.
 
 ## Mục đích
 
@@ -33,6 +33,7 @@ Số lô của lượt này bắt đầu bằng **KT-**. Chạy đúng thứ t�
 | L5 | Thủ kho | Phiếu xuất cho sản xuất 150 Kg, không chọn lô | Máy lấy KT-02, không lấy KT-01, KT-03. **Không** xác nhận, xóa nháp |
 | L6 | Thủ kho | Phiếu xuất cho sản xuất 300 Kg, không chọn lô | Bị chặn vì thiếu 90 Kg; câu báo có nói còn **450** Kg ở lô chờ kiểm. Xóa nháp |
 | L7 | Thủ kho | Phiếu xuất mẫu thử 5 Kg, tự chọn KT-01, xác nhận | Hộp chọn lô xếp KT-01 cuối, có nhãn *Chờ kiểm*. Có cảnh báo, đọc rồi xác nhận được. Chờ kiểm **445** |
+| L7b | Thủ kho | Phiếu *Đổi lô, gộp lô* 10 Kg: (a) từ KT-01 sang KT-02; (b) sửa thành từ KT-01 sang số lô mới KT-04, chỉ **xem trước** | (a) bị chặn, câu báo nói KT-01 đang chờ kiểm. (b) xem trước ghi KT-04 sẽ chờ kiểm. Xóa nháp, số không đổi |
 | L8 | Thủ kho | Chuyển 100 Kg lô KT-01 từ Kho A sang Kho B, nhận đủ | Có cảnh báo lô chờ kiểm. Lúc đang đi, 100 Kg **không** được tính là *đang tới* ở KB06. Tới nơi: Kho A chờ kiểm 345, Kho B chờ kiểm 100 |
 | L9 | Lab | Mở chuông, vào *Chi tiết lô* KT-01. Ghi *Kết quả kiểm nghiệm*, đính một tệp | Ô số lô, ngày, nơi làm ra chỉ để đọc; không có nút *Đạt*, *Không đạt*; không thấy cột tiền ở KB05. Quản lý sản xuất có chuông |
 | L10 | Quản lý sản xuất 1 | Mở KT-03, bấm **Đạt** | Không phiếu nào được lập. Kho A: chờ kiểm **295**, dùng được **260** |

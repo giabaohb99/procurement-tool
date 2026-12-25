@@ -15,7 +15,7 @@ import {
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { NumberInput } from '@/shared/ui/number-input'
-import { QC_RESULT_MAX, QC_RESULT_SUGGESTIONS } from '../config/receiving-options'
+import { QC_FIELD_HINT, QC_RESULT_MAX, QC_RESULT_SUGGESTIONS } from '../config/receiving-options'
 import { useReceivingMutations } from '../hooks/use-receiving'
 import type { DeliveryPatchInput, ReceivingDelivery } from '../types/receiving'
 import { todayIso } from '../utils/receipt-form'
@@ -92,12 +92,12 @@ export function DeliveryQcDialog({ open, onOpenChange, delivery, editQuantity = 
       <DialogContent closeLabel="Đóng">
         <DialogHeader>
           <DialogTitle>
-            {editQuantity ? 'Sửa lần giao' : 'Kết quả kiểm lần giao'} {delivery.delivery_no}
+            {editQuantity ? 'Sửa lần giao' : 'Kiểm lúc giao, lần giao'} {delivery.delivery_no}
           </DialogTitle>
           <DialogDescription>
             {editQuantity
               ? 'Kho này chưa dùng sổ kho sản xuất nên sửa thẳng số nhận, ngày nhận của lần giao.'
-              : `Ghi ngắn kết quả kiểm khi nhận hàng, tối đa ${QC_RESULT_MAX} ký tự. Số nhận đi theo phiếu kho: ghi sai thì hủy lần nhận rồi ghi lại.`}
+              : `Ghi ngắn hàng có đủ số, bao bì có nguyên không, tối đa ${QC_RESULT_MAX} ký tự. Số nhận đi theo phiếu kho: ghi sai thì hủy lần nhận rồi ghi lại.`}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
@@ -114,7 +114,7 @@ export function DeliveryQcDialog({ open, onOpenChange, delivery, editQuantity = 
             </div>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="delivery-qc">Kết quả kiểm</Label>
+            <Label htmlFor="delivery-qc">Kiểm lúc giao</Label>
             <div className="flex flex-wrap items-center gap-2">
               {QC_RESULT_SUGGESTIONS.map((text) => (
                 <Button
@@ -135,6 +135,7 @@ export function DeliveryQcDialog({ open, onOpenChange, delivery, editQuantity = 
                 onChange={(event) => setQc(event.target.value)}
               />
             </div>
+            <p className="text-xs text-muted-foreground">{QC_FIELD_HINT}</p>
           </div>
           {showErrors && errors.length > 0 && (
             <ul

@@ -125,7 +125,7 @@ def confirm_account_setup_proposal(body: ConfirmUpdateIn,
 def upload_chat_attachment(file: UploadFile = File(...),
                            user=Depends(require("assistant", "read")),
                            db: Session = Depends(get_db)):
-    """Tải MỘT tệp đính kèm chat (CR-204): ảnh JPG/PNG/WebP <= 5MB hoặc PDF <= 10MB.
+    """Tải MỘT tệp đính kèm chat (CR-204): ảnh JPG/PNG/WebP <= 5MB, PDF <= 10MB hoặc Excel .xlsx <= 5MB.
 
     FE tải TRƯỚC khi gửi tin (khuôn tải-trước-gắn-sau) rồi truyền `attachment_ids` vào
     `/chat`. Loại tệp nhận diện theo magic bytes, không tin content-type client; tệp
@@ -141,6 +141,19 @@ def upload_chat_attachment(file: UploadFile = File(...),
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     return success(meta)
+
+
+@router.get("/product-template")
+def download_product_template(user=Depends(require("product", "create")), db: Session = Depends(get_db)):
+    """Tải tệp Excel mẫu để nhờ Trợ lý tạo nhiều mã sản phẩm (duoc-CR-905).
+
+    Quyền: `product.create`. Tệp dựng lại mỗi lần tải nên các ô chọn luôn theo danh mục, thuộc tính đang dùng.
+    """
+    from .excel_attachment import EXCEL_TYPE
+    from .product_template import FILENAME, build_product_template
+
+    return Response(content=build_product_template(db), media_type=EXCEL_TYPE,
+                    headers={"Content-Disposition": f'attachment; filename="{FILENAME}"'})
 
 
 @router.get("/uploads/{file_id}")

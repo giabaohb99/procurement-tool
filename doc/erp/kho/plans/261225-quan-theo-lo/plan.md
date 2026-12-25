@@ -2,7 +2,8 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.2 | 25/12/2026 | NSU209 (A1 Điều phối giao, Agent 6 viết) | **Nháp để sẵn.** Sửa theo [biên bản rà](bien-ban-ra.md) của Agent 4 (đạt có sửa, P1 đến P7). Chờ Agent 4 đọc lại phần đổi và chờ chủ dự án quyết mục 2.1 của [tài liệu 30](../../../san-xuat/nghien-cuu/30-doi-chieu-tra-loi-vong-2-voi-erp.md). Chưa giao lập trình | bao-CR-810 |
+| 0.3 | 25/12/2026 | NSU209 (A1 Điều phối giao, Agent 6 viết) | **Đợt 1 giao được** ([hợp đồng](hop-dong-dot-1.md)). Đợt 2, 3 là **nháp để sẵn**, chờ chủ dự án quyết mục 2.1 của [tài liệu 30](../../../san-xuat/nghien-cuu/30-doi-chieu-tra-loi-vong-2-voi-erp.md). Thêm Q1 đến Q3 của [biên bản rà](bien-ban-ra.md): đọc có khóa (6.2), luật 7 không trừ theo trạng thái lô (6.4), chặn gộp hai lô khác trạng thái (3.1) | bao-CR-810 |
+| 0.2 | 25/12/2026 | Như trên | Sửa P1 đến P7, bcf3af51f. Agent 4 đọc lại: đạt, thêm ba điểm nhỏ | bao-CR-810 |
 | 0.1 | 25/12/2026 | Như trên | Bản đầu, dfb04384d | bao-CR-810 |
 
 Bản 0.2 đổi so với 0.1: ô chọn trạng thái nằm ở **từng dòng lô** và chỉ có hiệu lực khi phiếu được xác nhận (3.1, 6.2); tách tên hai ô *kiểm* đang trùng
@@ -55,7 +56,7 @@ Chủ dự án đọc bảng này trước: đồng ý với bản thiết kế 
 | 21/12 số 2: máy không tự đặt số lô | Như cũ | Giữ |
 | 21/12 số 8: máy lấy lô có hạn dùng gần nhất | Như cũ, nhưng bỏ qua lô chờ kiểm và lô lỗi | **Đổi** |
 | 21/12 mục 11.1: phong tỏa lô xếp *để sau* | Làm ở đây, ở mức máy không tự lấy và có cảnh báo; chưa chặn hẳn | **Đổi** |
-| Cảnh báo, không chặn | Như cũ. Câu 9.2 phòng muốn **chặn** khi thiếu lô: để chủ dự án chọn ở mục 11 | Giữ |
+| Cảnh báo, không chặn | Như cũ, thêm **một** chỗ chặn: gộp hai lô khác trạng thái (3.1). Câu 9.2 phòng muốn **chặn** khi thiếu lô: để chủ dự án chọn ở mục 11 | Giữ, trừ gộp lô |
 
 Khác với lời phòng ở một điểm: câu 7.4 muốn đổi trạng thái là xong, *không cần lập phiếu điều chuyển kho*. Ở đây người dùng đúng là không lập phiếu nào,
 nhưng máy tự lập phiếu *Phát hiện lỗi* phía sau. Không có phiếu thì sổ kho và báo cáo Hàng lỗi, chờ hủy (KB15) không biết hàng đã thành lỗi từ ngày nào.
@@ -81,7 +82,8 @@ Số lô gõ vào **đã có từ lần nhận trước** thì ô *Trạng thái
 | Nhận thêm vào lô **đã kiểm đạt** | *Lô này đã kiểm đạt, hàng nhận thêm tính là dùng được.* |
 | Nhận thêm vào lô **đang Lỗi** | *Lô này đang Lỗi.* Máy chọn sẵn *Tình trạng* = Lỗi để hàng vào thẳng ngăn *Lỗi*. Lần nhận có cả lô khác thì nhắc tách lô này thành một lần nhận riêng |
 | Vài kiện vỡ, đổ lúc giao | Như hiện nay: chọn *Tình trạng* = Lỗi, hàng vào ngăn *Lỗi*, không đổi trạng thái của lô |
-| Gán số lô sau, bằng phiếu *Đổi lô, gộp lô* | Lô mới theo trạng thái của lô cũ. Hàng trước đó chưa có lô thì chọn như lúc nhận |
+| Gán số lô sau, bằng phiếu *Đổi lô, gộp lô* | Sang số lô **mới**: theo trạng thái của lô cũ; hàng trước đó chưa có lô thì chọn như lúc nhận |
+| Gộp hai lô **khác trạng thái** | **Chặn:** *Lô L-0512 đang chờ kiểm, lô L-1101 dùng được; quyết xong lô L-0512 rồi mới gộp.* Một lô chỉ có một trạng thái. Cho gộp thì hoặc hàng chưa kiểm lọt vào lô dùng được, hoặc gộp 10 Kg làm cả lô 500 Kg đang dùng quay về chờ kiểm. Hàng không có lô thì gộp vào lô nào cũng được, theo trạng thái lô đó |
 | Hủy lần nhận khi lô đã bị *Không đạt* | Máy chặn như cũ vì hàng đã sang ngăn *Lỗi*, câu báo kể số phiếu *Phát hiện lỗi*. Phải hủy phiếu đó trước, xem 3.3 |
 
 Phân biệt hai chuyện hay lẫn: **vài kiện hỏng** thì lập phiếu *Phát hiện lỗi* cho đúng số đó, phần còn lại của lô vẫn dùng được. **Cả lô không đạt** thì dùng
@@ -229,7 +231,10 @@ Hàm mới `lot_service.settle_new_lots(db, doc, lines)`, gọi trong `posting_s
 1. Khóa dòng lô, theo thứ tự id.
 2. Lô **đã có người bấm nút quyết** (`qc_at` có giá trị), hoặc **còn phiếu khác đang hiệu lực** từng đưa hàng vào: giữ nguyên trạng thái, bỏ qua lựa chọn trên dòng.
 3. Không thì đặt theo thứ tự: lựa chọn trên dòng; trống thì theo lô đi của phiếu *Đổi lô, gộp lô*; trống nữa thì theo mã (bật *Theo dõi lô* là Chờ kiểm, không bật là Dùng được).
-   Phiếu *Nhập tồn ban đầu* luôn là Dùng được. Một phiếu có hai dòng cùng lô mà chọn khác nhau thì lấy Chờ kiểm.
+   Phiếu *Nhập tồn ban đầu* luôn là Dùng được. Một phiếu nhập có hai dòng cùng lô mà chọn khác nhau thì lấy Chờ kiểm.
+
+Câu xét ở bước 2 phải là **đọc có khóa** (`with_for_update(read=True)`, như `posting_service.py:1074`). `_post_once` đã đọc nhiều lần trước đó, đọc thường thì MySQL trả ảnh chụp cũ: hai phiếu nhập cùng một
+lô mới xác nhận gần nhau, phiếu sau không thấy phiếu trước và đặt lại trạng thái. Dòng lô cũng đọc lại sau khóa bằng `populate_existing`.
 
 *Phiếu đang hiệu lực* là phiếu đã xác nhận, chưa hủy, không phải phiếu hủy. Xét vậy thay vì xét *lô đã có dòng sổ*, vì thủ kho chọn nhầm *Dùng được*, hủy lần nhận rồi nhận lại thì sổ vẫn
 còn dòng cũ; xét theo dòng sổ là lô kẹt ở trạng thái chọn nhầm.
@@ -267,7 +272,7 @@ mọi lô của lần nhận; không để số 4 xuống tới dòng phiếu, v
 | Tệp | Việc |
 |---|---|
 | `report_service.py:1179`, `_line_bucket` | Bản chép thứ hai của luật ngăn. Bỏ, gọi `balance_bucket` rồi đổi tên cột, để không còn hai bản phải sửa cùng lúc |
-| `report_service.py:1307`, `_value_moves_after` (KB16 *Tính đến ngày*) | Đang gom theo kho, công ty, tình trạng, chủ hàng. Nối ngoài bảng lô và gom thêm theo **trạng thái lô**; không cần gom theo từng lô vì ngăn chỉ phụ thuộc trạng thái. Thiếu bước này thì tồn hôm nay chia theo lô còn phần trừ ngược chia theo ngăn, cột của ngày cũ sai |
+| `report_service.py:1307`, `_value_moves_after` (KB16 *Tính đến ngày*) | Đang gom theo kho, công ty, tình trạng, chủ hàng. Nối ngoài bảng lô và gom thêm theo **trạng thái lô**; không cần gom theo từng lô vì ngăn chỉ phụ thuộc trạng thái. Dòng sổ không lô ra trạng thái trống: coi là Dùng được. Thiếu bước này thì tồn hôm nay chia theo lô còn phần trừ ngược chia theo ngăn, cột của ngày cũ sai |
 | `report_service.py:1191`, KB15 | Chọn dòng theo cột thay vì theo loại ngăn. Lô lỗi chưa dời ngăn: `kind_label` là *Lỗi* (đúng nhãn cũ, `report_overview.py:78-84` tra theo nhãn này, nhãn lạ là lỗi trang), cột *Ngăn* ghi tên ngăn thật, *Số ngày nằm* tính từ `qc_at` |
 | `report_service.py:819`, KB08 nơi gia công | Đang chia theo `condition`, đổi sang luật ngăn chung |
 | `report_service.py:580-622`, `:1365`, KB05 | Ô lọc *Chỉ lô không dùng được* thành *Trạng thái lô* ba lựa chọn; cột *Lô dùng được* thành *Trạng thái lô*. Thêm ô lọc *Số lô* |
@@ -285,6 +290,7 @@ mọi lô của lần nhận; không để số 4 xuống tới dòng phiếu, v
 | `lot_service.py`, `refresh_auto_lots` | Hôm nay chỉ chia lại khi lô thiếu hàng; thêm điều kiện lô máy chọn vừa bị giữ |
 | `posting_service.py:604` | Câu luật 7 kể thêm số đang ở lô chờ kiểm, lô lỗi |
 | `rules.py:333-338`, luật 14 | Tách `elif` thành hai câu riêng (quá hạn, trạng thái). Áp thêm cho phiếu **chuyển kho** thường và phiếu **điều chỉnh giảm**. Miễn khi ngăn đi là *Lỗi*, *Chờ hủy*, và cho loại *Phát hiện lỗi*, *Chuyển chờ hủy* |
+| `rules.py`, phiếu *Đổi lô, gộp lô* | Chặn khi lô đi và lô đến đã có hàng mà khác trạng thái, hoặc hai lô đi khác trạng thái cùng gộp vào một số lô mới. Xét sau khi khóa các lô |
 | `rules.py`, luật mới 44 | Nhắc thiếu số lô, ngày sản xuất, hạn dùng: phiếu nhập, mã bật *Theo dõi lô*; miễn phiếu hủy và phiếu nhập tồn ban đầu. Khai vào `RULE_TITLES` và bảng luật ở tệp 01 mục 7 |
 
 **Lô, Trợ lý, giao diện**
@@ -317,15 +323,16 @@ Từ lúc này máy hết tự lấy lô.
 
 **Bước 2, chỉ khi là Lỗi: dời hàng.** Với mỗi cặp công ty và ngăn còn hàng của lô, **một giao dịch**:
 
-1. Khóa dòng lô. Lô không còn là Lỗi (người khác vừa bấm *Kiểm lại đạt*) thì dừng.
+1. Khóa dòng lô, là **câu đầu tiên** của giao dịch, không đọc gì trước đó; vậy thì số đọc ở bước sau mới là số mới nhất. Lô không còn là Lỗi (người khác vừa bấm *Kiểm lại đạt*) thì dừng.
 2. Đọc số còn lại ở ngăn. Hết rồi thì bỏ qua, không lập phiếu.
 3. `create_doc` phiếu *Phát hiện lỗi* kiểu `TO_DEFECT`, ghi chú là lý do, rồi `post_stock_doc(..., acknowledged=True, enforce_maker_checker=False, retry=False)` **trong cùng giao dịch**, theo mẫu
-   `internal_move` (`controller.py:366`). Phiếu bị chặn thì lùi cả giao dịch: **không để lại nháp**, ghi lại lý do rồi làm cặp sau. Gặp kẹt khóa thì lập lại, tối đa `posting_service.RETRIES` lần.
+   `internal_move` (`controller.py:366`). Phiếu bị chặn thì lùi cả giao dịch: **không để lại nháp**, ghi lại lý do rồi làm cặp sau. Gặp kẹt khóa thì lùi trọn giao dịch rồi làm lại từ câu khóa lô, tối đa `posting_service.RETRIES` lần.
 4. Commit, khóa lô nhả.
 5. Sau commit gọi hàm chung `after_confirm`.
 
 Hai người bấm cùng lúc: người sau chờ ở câu khóa lô; tới lượt thì số còn lại đã là 0 nên không lập phiếu nào. Vì khóa giữ từ lúc đọc số còn lại tới lúc phiếu vào sổ nên không có khe hở ở giữa.
 
+- **Luật 7 vẫn so với số thật của lô ở ngăn, không trừ theo trạng thái lô.** Chỉ việc máy tự chọn lô (`_LotStock.take`) mới né. Trừ ở luật 7 thì chính phiếu dời hàng của lô đã Lỗi bị chặn vì không còn hàng.
 - **Ngăn nào được quét:** ngăn *Dùng được* và cả ngăn *Chờ kiểm* cũ nếu kho còn. Chỉ hàng của công ty; hàng giữ hộ thì kể trong hộp, không dời.
 - **`after_confirm`** tách từ `confirm_stock_doc` (`controller.py:597-616`): cập nhật đơn mua, mở phiên duyệt, ghi nhật ký, chuông. Đường xác nhận thường và đường này gọi chung một hàm, để phiếu lập
   ở đây cũng vào luồng duyệt như phiếu lập tay.
@@ -403,7 +410,7 @@ Cách bật và dữ liệu cũ:
 
 | Đợt | Nội dung | Cần chủ dự án gật |
 |---|---|---|
-| 1 | Ô lọc *Số lô* ở KB02, KB05; Trợ lý thôi bỏ số lô; đổi chữ *Kết quả kiểm* thành *Kiểm lúc giao* | Không, làm được ngay |
+| 1 | Ô lọc *Số lô* ở KB02, KB05; Trợ lý thôi bỏ số lô; đổi chữ *Kết quả kiểm* thành *Kiểm lúc giao* | Không, làm được ngay. A1 đồng ý tách ra giao trước 25/12/2026, xem [hợp đồng đợt 1](hop-dong-dot-1.md) |
 | 2 | Gộp ngăn cũ; cột trạng thái; máy né lô; *Đạt*, *Không đạt*, *Chuyển lô sang Lỗi*; cột *Chờ kiểm*; quyền, đính tệp, chuông | Có |
 | 3 | Ô *Theo dõi lô*, bật theo loại mã, nhắc thiếu lô, chọn sẵn *Chờ kiểm* lúc nhận | Có, và chỉ bật khi đã biết số lô lấy từ đâu |
 
@@ -419,11 +426,11 @@ Nếu chủ dự án chọn **phương án A** của tài liệu 30 (giữ như 
 - Hộp chọn lô (`order=expiry`) và máy cho cùng thứ tự, có đủ lô còn hạn, không hạn, hết hạn, chờ kiểm, lỗi.
 - Trả nhà cung cấp từ ngăn *Lỗi*: máy vẫn lấy được lô lỗi.
 - **Lô nhận trạng thái:** nháp chọn *Dùng được* rồi bỏ, nhận thật chọn *Chờ kiểm* thì ra Chờ kiểm; phiếu bị chặn không đổi trạng thái lô; hủy lần nhận rồi nhận lại thì theo lựa chọn mới; *Sửa số nhận* giữ
-  lựa chọn cũ; nhận tiếp lô đã đạt không kéo lô về chờ kiểm; một lần nhận hai lô hai trạng thái; *Đổi lô* từ lô chờ kiểm sang số lô mới thì lô mới cũng chờ kiểm; tồn đầu kỳ luôn dùng được; gửi
+  lựa chọn cũ; nhận tiếp lô đã đạt không kéo lô về chờ kiểm; một lần nhận hai lô hai trạng thái; *Đổi lô* từ lô chờ kiểm sang số lô mới thì lô mới cũng chờ kiểm; gộp lô chờ kiểm vào lô dùng được bị chặn; tồn đầu kỳ luôn dùng được; gửi
   `condition = 4` ra Chờ kiểm.
-- **Không đạt:** lô ở hai kho, một kho không có ngăn *Lỗi* thì một phiếu được lập, phần kia báo còn; phiếu bị chặn không để lại nháp; bấm lại không lập phiếu trùng; phiếu có phiên duyệt và nhật ký như
+- **Không đạt:** phiếu dời hàng vào sổ được khi lô đã là Lỗi; lô ở hai kho, một kho không có ngăn *Lỗi* thì một phiếu được lập, phần kia báo còn; phiếu bị chặn không để lại nháp; bấm lại không lập phiếu trùng; phiếu có phiên duyệt và nhật ký như
   phiếu lập tay; người khác hủy phiếu thì số quay về, người bấm tự hủy thì bị từ chối nhưng lập được *Xử lý xong*.
-- **Hai người bấm *Không đạt* cùng lúc chỉ ra một bộ phiếu**, và một người *Không đạt* trong khi người kia *Kiểm lại đạt*: chạy trên **MySQL hai phiên** như bài của T1 (2a3c49551). SQLite không có khóa
+- **Hai người bấm *Không đạt* cùng lúc chỉ ra một bộ phiếu**, một người *Không đạt* trong khi người kia *Kiểm lại đạt*, và hai phiếu nhập cùng một lô mới xác nhận gần nhau (phiếu sau giữ trạng thái của phiếu trước): chạy trên **MySQL hai phiên** như bài của T1 (2a3c49551). SQLite không có khóa
   dòng nên bài ở đó đạt cũng không nói lên gì.
 - Hủy lần nhận sau khi lô *Không đạt*: bị chặn, câu báo kể đúng số phiếu.
 - **Quyền:** Lab ghi được kết quả, sửa hạn dùng bị 403, bấm *Đạt* bị 403; người chỉ có một công ty không đổi được lô nằm ở hai công ty; tệp của lô không tải được khi không có `stock.read` ở công ty nào giữ lô;

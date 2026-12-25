@@ -1,5 +1,5 @@
 import { Check, Loader2, Minus, Plus, ShieldCheck, TriangleAlert, X } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { Button } from '@/shared/ui/button'
@@ -10,6 +10,7 @@ import type {
   AccountSetupProposal,
   ConfirmAccountSetupResult,
 } from '../types/assistant'
+import { ProposalError, toStockCardError, type StockCardError } from './stock-proposal-parts'
 
 interface AccountSetupProposalCardProps {
   proposal: AccountSetupProposal
@@ -32,6 +33,9 @@ function LineStatusIcon({ status }: { status: AccountSetupLine['status'] }) {
  * và ghi phạm vi khi CHÍNH NGƯỜI DÙNG bấm 'Xác nhận' ở đây. Token hết hạn sau 15 phút và
  * backend kiểm lại quyền / phạm vi / chống tự nâng quyền tại thời điểm bấm.
  * Mọi dòng "không đổi" thì không có nút xác nhận — tài khoản đã đúng bộ.
+ *
+ * BM-037: máy chủ trả lỗi (409 vai trò hay phạm vi đã đổi sau lúc đề xuất, 400 thẻ hết hạn) thì câu lỗi nằm trong thẻ và bỏ nút
+ * Xác nhận, giữ Mở phân quyền và Bỏ qua. Lỗi mạng thì giữ nút cho bấm lại.
  */
 export function AccountSetupProposalCard({
   proposal,
@@ -39,17 +43,25 @@ export function AccountSetupProposalCard({
   onNavigate,
 }: AccountSetupProposalCardProps) {
   const navigate = useNavigate()
+  //  Chặn bấm đúp ngay trong tick: `saving` là state nên chỉ đúng ở lần render sau.
+  const busy = useRef(false)
   const [saving, setSaving] = useState(false)
   const [done, setDone] = useState<ConfirmAccountSetupResult | null>(null)
+  const [error, setError] = useState<StockCardError | null>(null)
+  //  Máy chủ đã trả lời là lỗi (có mã HTTP): mã ký không dùng lại được, bỏ nút Xác nhận.
+  const dead = error?.status != null
 
   const handleConfirm = async () => {
+    if (busy.current) return
+    busy.current = true
     setSaving(true)
+    setError(null)
     try {
       setDone(await assistantApi.confirmAccountSetup(proposal.confirm_token))
-    } catch {
-      // Token hết hạn / mất quyền / bị chốt chống tự nâng quyền — tầng API đã toast lỗi,
-      // thẻ giữ nguyên để người dùng đọc lại đề xuất rồi tự bỏ qua.
+    } catch (err) {
+      setError(toStockCardError(err))
     } finally {
+      busy.current = false
       setSaving(false)
     }
   }
@@ -66,7 +78,9 @@ export function AccountSetupProposalCard({
         <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
           <Check className="size-4 shrink-0 text-success" />
           <span className="truncate">
-            Bộ tài khoản {done.target_label}: {what}. Vai trò hiện có: {done.roles.join(', ')}.
+            {done.already_done
+              ? `Tài khoản ${done.target_label} đã đúng như đề xuất, không ghi thêm.`
+              : `Bộ tài khoản ${done.target_label}: ${what}. Vai trò hiện có: ${done.roles.join(', ')}.`}
           </span>
         </p>
         <Button size="sm" variant="outline" className="shrink-0" onClick={() => openPermissions(done.url)}>
@@ -117,6 +131,8 @@ export function AccountSetupProposalCard({
         </ul>
       ) : null}
 
+      {error ? <ProposalError error={error} /> : null}
+
       <div className="mt-2 flex items-center justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" disabled={saving} onClick={onDismiss}>
           <X />
@@ -131,7 +147,7 @@ export function AccountSetupProposalCard({
         >
           Mở phân quyền
         </Button>
-        {nothingToChange ? null : (
+        {nothingToChange || dead ? null : (
           <Button type="button" size="sm" disabled={saving} onClick={() => void handleConfirm()}>
             {saving ? <Loader2 className="animate-spin" /> : <Check />}
             Xác nhận

@@ -76,3 +76,36 @@ Migration nằm ở `backend/migrations/versions`.
 
 Plan chưa có phiếu kiểm tay. Viết sau bản 0.2, gồm ít nhất: lô Chờ kiểm không được máy chọn khi xuất; Không đạt khi một phần đã xuất; hai
 người bấm Không đạt cùng lúc chỉ ra một bộ phiếu; hủy lần nhận sau khi lô Không đạt; KB16 tính đến một ngày trước khi đổi trạng thái.
+
+## Bản 0.2: đọc lại phần đổi (bcf3af51f), ĐẠT CÓ SỬA nhỏ, lập trình được sau khi thêm ba câu
+
+Agent 4 đọc phần đổi của plan (chưa đọc kỹ từng dòng phiếu kiểm L0 đến L18), đối chiếu thêm với mã ở `5624aab09`.
+
+| Điểm | Bản 0.2 | Kết quả |
+|---|---|---|
+| P1, P2 | `ensure_lots` không đổi; `settle_new_lots` đặt trạng thái trong `_post_once` lúc xác nhận, theo `lot_qc_status` của dòng; mọi lối tạo lô có dòng riêng trong bảng; `condition = 4` đổi ở máy chủ | Đạt, trừ điểm Q1 |
+| P3 | *Kiểm lúc giao* (`qc_result`) và *Kết quả kiểm nghiệm* (`lab_note`), hai ô không tự đổi nhau | Đạt |
+| P4 | KB16 gom thêm theo **trạng thái lô** thay vì `lot_id` | Đạt: ngăn chỉ phụ thuộc trạng thái lô (cùng kho, tình trạng, chủ hàng), nên gom theo trạng thái cho cùng kết quả mà ít nhóm hơn. Dòng sổ không lô (`lot_id` trống) nối ngoài ra trạng thái trống, phải coi là Dùng được |
+| P5 | Gộp ngăn Chờ kiểm cũ trước đợt 2; *Không đạt* quét cả ngăn đó | Đạt |
+| P6 | Bước 1 commit trước khi khóa; bước 2 mỗi cặp công ty và ngăn một giao dịch, khóa lô tới khi phiếu vào sổ, phiếu bị chặn thì lùi cả giao dịch; tách `after_confirm` | Đạt, thêm điểm Q2 |
+| P7 | `stock_lot` khai PUBLIC, phạm vi đo bằng `stock` qua `_check_lot_scope`; Lab ghi qua `PATCH /lots/{id}/lab` | Đạt. Khóa quyền mới nhớ khai đủ bảy sổ (skill them-entity-moi) |
+| 13 chỗ sót | Đã vào bảng 6.3 | Đạt |
+
+### Bốn điểm Agent 6 tự thêm
+
+| # | Điểm | Nhận xét |
+|---|---|---|
+| 1 | Đổi lô, gộp lô: lô mới theo lô đi | Đúng hướng, nhưng còn hở: xem Q3 |
+| 2 | Xét *còn phiếu đang hiệu lực* thay vì *có dòng sổ* | Đúng (ca hủy lần nhận rồi nhận lại). Nhưng câu đọc này đang chạy sau nhiều lần đọc thường: xem Q1 |
+| 3 | Thứ tự khóa phiếu, lô, dòng tồn, seri, ĐMH; phiếu xuất chạm khóa lô qua khóa ngoại sau dòng tồn | Đúng là ngược chiều với bước 2 và `settle_new_lots`; ca này hiếm, vòng làm lại đủ. Chấp nhận, miễn vòng làm lại ở bước 2 lùi trọn giao dịch rồi mới thử lại |
+| 4 | Máy né lô dời từ đợt 1 sang đợt 2 | Đúng, tránh lúc phiếu báo thiếu mà màn ghi đủ |
+
+### Phải thêm trước khi lập trình
+
+| # | Điểm | Đề nghị |
+|---|---|---|
+| Q1 | `settle_new_lots` khóa lô rồi xét *còn phiếu khác đang hiệu lực*. `_post_once` đã đọc nhiều lần trước đó nên, ở REPEATABLE READ, câu xét này đọc ảnh chụp cũ. Hai phiếu nhập cùng một lô mới xác nhận gần nhau: phiếu sau chờ khóa lô, tới lượt vẫn không thấy phiếu trước, nên đặt lại trạng thái theo lựa chọn của mình. Cùng loại T1 | Câu xét phiếu đang hiệu lực dùng đọc có khóa (`with_for_update(read=True)`), hoặc đặt dấu ngay trên dòng lô (đã khóa nên luôn đọc bản mới nhất) |
+| Q2 | Bước 2 lập phiếu chuyển hàng của lô **đã là Lỗi**. Nếu khi lập trình luật 7 hoặc phần kiểm tồn đổi sang trừ lô Lỗi khỏi số dùng được, chính phiếu dời hàng sẽ bị chặn vì *không còn hàng dùng được* | Ghi rõ: luật 7 vẫn so với số thật của lô ở ngăn, không trừ theo trạng thái lô; chỉ việc máy **tự chọn** lô (`_LotStock.take`) mới né. Thêm một bài kiểm: Không đạt dời được hàng khi lô đã Lỗi |
+| Q3 | Gộp lô **vào một lô đã có** (lô đích đã có phiếu hiệu lực, giữ trạng thái của nó) cho phép gộp lô Chờ kiểm vào lô Dùng được để lách cổng. Gộp hai lô đi khác trạng thái thì luật *lấy Chờ kiểm* chưa xét Lỗi | Lô đích lấy trạng thái **xấu nhất** trong các lô đi và chính nó (Lỗi, rồi Chờ kiểm, rồi Dùng được), hoặc chặn gộp lô khác trạng thái. Thêm vào phiếu kiểm |
+
+Nhỏ: mỗi giao dịch ở bước 2 phải bắt đầu bằng câu khóa lô, không đọc gì trước đó, thì phần đọc *số còn lại* mới là số mới nhất. Ghi một câu.

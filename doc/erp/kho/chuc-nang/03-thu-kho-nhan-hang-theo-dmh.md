@@ -257,7 +257,7 @@ Màn thủ kho ở `backend/app/modules/goods_receipt/` (`receiving_controller.p
 | `GET /api/goods-receipt/filter-options` | `goods_receipt.read` | Kho của tôi (kho được gán, gồm kho con, kho lỗi) và giá trị ô lọc kho (`warehouses`: mỗi kho vật lý một dòng `is_site`, có `warehouse_type` để chia nhóm, ngăn có trên đơn ở `subs`), công ty, thương hiệu lấy từ chính các đơn thấy được; không đòi `warehouse.read`, `company.read`, `product.read` (thêm khi lập trình) |
 | `POST /api/goods-receipt/purchase-orders/{po_id}/receipts` | `goods_receipt.write` | Ghi một lần nhận: `delivery_id` (trống là lần nhận mới), `po_item_id`, `warehouse_code`, `qty`, `receipt_date`, `qc_result` |
 | `POST /api/goods-receipt/receipts/{doc_id}/cancel` | `goods_receipt.write` | Hủy lần nhận: phiếu mã 1 hoặc 2 (8.1), kho mình; bắt buộc lý do |
-| `PATCH /api/goods-receipt/deliveries/{delivery_id}` | `goods_receipt.write` | Sửa kết quả kiểm. Kho chưa bật sổ: sửa cả số nhận, ngày nhận (kèm `base`, 7.3) |
+| `PATCH /api/goods-receipt/deliveries/{delivery_id}` | `goods_receipt.write` | Sửa kiểm lúc giao (trước 25/12 gọi là kết quả kiểm). Kho chưa bật sổ: sửa cả số nhận, ngày nhận (kèm `base`, 7.3) |
 | `DELETE /api/goods-receipt/deliveries/{delivery_id}` | `goods_receipt.write` | Xóa lần nhận ngoài kế hoạch còn trống |
 | `POST /api/goods-receipt/purchase-orders/{po_id}/stock-sync` | `goods_receipt.write` | Thử ghi lại: xác nhận phiếu nháp còn sót của màn này, chạy `sync_po` |
 | `POST /api/goods-receipt/receipt-deltas/{id}/skip` | `stock_doc.approve` | Bỏ qua một phần chờ, bắt buộc lý do; lọc phạm vi |

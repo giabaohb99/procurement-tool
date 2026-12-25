@@ -222,7 +222,7 @@ export function ReceivingItemCard({
               <TableHead className="text-right">Số lần nhận</TableHead>
               <TableHead>Nhận gần nhất</TableHead>
               <TableHead>Đối chiếu</TableHead>
-              <TableHead>Kết quả kiểm</TableHead>
+              <TableHead>Kiểm lúc giao</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -291,12 +291,12 @@ export function ReceivingItemCard({
                         <span>{delivery.qc_result ?? ''}</span>
                         {delivery.can_write && (
                           //  Bút chì chỉ sửa kết quả kiểm; chủ dự án từng hiểu là sửa số (A1 19/12). Sửa số ở *Các lần nhận*.
-                          <IconTooltip label="Sửa kết quả kiểm (không đổi số lượng)">
+                          <IconTooltip label="Sửa kiểm lúc giao (không đổi số lượng)">
                             <Button
                               type="button"
                               variant="ghost"
                               size="icon-sm"
-                              aria-label={`Sửa kết quả kiểm lần giao ${delivery.delivery_no}`}
+                              aria-label={`Sửa kiểm lúc giao lần giao ${delivery.delivery_no}`}
                               onClick={(event) => {
                                 event.stopPropagation()
                                 onEditQc(delivery)
