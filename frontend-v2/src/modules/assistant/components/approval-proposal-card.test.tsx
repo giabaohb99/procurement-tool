@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assistantApi } from '../api/assistant-api'
 import type { ApprovalProposal } from '../types/assistant'
+import { clearProposalResults } from '../utils/proposal-results'
 import { ApprovalProposalCard } from './approval-proposal-card'
 
 /**
@@ -60,9 +61,28 @@ function conflict() {
 
 beforeEach(() => {
   confirmMock.mockReset()
+  clearProposalResults()
 })
 
 describe('ApprovalProposalCard', () => {
+  it('a rebuilt card (bubble closed and reopened) shows the result, not the button again', async () => {
+    confirmMock.mockResolvedValue({ entity: 'vehicle_booking', entity_label: 'Phiếu đặt xe', code: 'DX00031', approved: true, updated_fields: [], url: '/hr/vehicle-bookings/31' })
+    const user = userEvent.setup()
+    build(approve)
+    await user.click(screen.getByRole('button', { name: /Xác nhận duyệt/ }))
+    expect(await screen.findByText(/Đã duyệt Phiếu đặt xe DX00031/)).toBeInTheDocument()
+
+    cleanup()
+    build(approve)
+    expect(screen.getByText(/Đã duyệt Phiếu đặt xe DX00031/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Xác nhận duyệt/ })).not.toBeInTheDocument()
+    expect(confirmMock).toHaveBeenCalledTimes(1)
+    //  Mã ký khác (đề xuất mới) thì thẻ mới, nút sáng.
+    cleanup()
+    build({ ...approve, confirm_token: 'tok-2' })
+    expect(screen.getByRole('button', { name: /Xác nhận duyệt/ })).toBeEnabled()
+  })
+
   it('shows the document summary and an approve button, saying nothing is approved yet', () => {
     build(approve)
 

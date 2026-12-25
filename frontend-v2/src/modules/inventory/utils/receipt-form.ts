@@ -339,7 +339,7 @@ export function qcResultLength(text: string): number {
  */
 export function qcResultError(text: string): string | null {
   const length = qcResultLength(text)
-  return length > QC_RESULT_MAX ? `Kết quả kiểm tối đa ${QC_RESULT_MAX} ký tự (đang ${length}); ghi ngắn lại` : null
+  return length > QC_RESULT_MAX ? `Kiểm lúc giao tối đa ${QC_RESULT_MAX} ký tự (đang ${length}); ghi ngắn lại` : null
 }
 
 /** Cảnh báo không chặn (mục 5.2): tổng nhận vượt SL đặt, dòng chưa đặt hàng. */

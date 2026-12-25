@@ -491,6 +491,14 @@ describe('serial cell on a doc line', () => {
     expect(update).toHaveBeenCalledWith({ serial_nos: ['SN-1', 'SN-2'], serials_changed: true, qty: 2 })
   })
 
+  it('keeps a typed Số thực when serials are saved (N23)', async () => {
+    const update = renderSerials({ ...issueLine, qty: 5 })
+    await userEvent.click(screen.getByRole('button', { name: 'Số seri dòng 1' }))
+    await userEvent.type(screen.getByLabelText('Quét mã vạch'), 'SN-1{Enter}SN-2{Enter}')
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu seri' }))
+    expect(update).toHaveBeenCalledWith({ serial_nos: ['SN-1', 'SN-2'], serials_changed: true })
+  })
+
   it('says how the machine picks lots for a line with serials, under the button and in the dialog (P1)', async () => {
     renderSerials({ ...issueLine, serial_nos: ['SN-1', 'SN-2'] })
     expect(screen.getByRole('button', { name: 'Số seri dòng 1' })).toHaveTextContent('2 seri')

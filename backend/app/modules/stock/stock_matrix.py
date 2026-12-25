@@ -210,28 +210,30 @@ def _incoming(viewer: Viewer, codes_by_column: dict[str, int] | None, product_co
             return {}
         query = query.filter(normalized(POItem.product_code).in_({normalize_code(c) for c in product_codes}))
     out: dict = defaultdict(Incoming)
-    parts: list[tuple] = []          # (cột, mã hàng, đơn vị ĐMH, số)
+    parts: list[tuple] = []          # (cột, mã hàng, đơn vị ĐMH, mã nhà cung cấp, số)
     if codes_by_column is None:
-        for pcode, unit, qty in (query.with_entities(POItem.product_code, POItem.unit, func.sum(POItem.qty_remaining))
-                                 .group_by(POItem.product_code, POItem.unit)):
-            parts.append((None, pcode, unit, _dec(qty)))
+        for pcode, unit, supplier, qty in (query.with_entities(POItem.product_code, POItem.unit, PurchaseOrder.supplier_code,
+                                                               func.sum(POItem.qty_remaining))
+                                           .group_by(POItem.product_code, POItem.unit, PurchaseOrder.supplier_code)):
+            parts.append((None, pcode, unit, supplier, _dec(qty)))
         return _in_stock_unit(viewer.db, parts, out)
     columns = {normalize_code(code): col for code, col in codes_by_column.items()}
     query = query.filter(delivers_to(set(columns)))
     deliveries = load_deliveries(viewer.db, query.with_entities(POItem.id))
-    for item_id, wcode, pcode, unit, qty in query.with_entities(POItem.id, POItem.warehouse_code, POItem.product_code, POItem.unit,
-                                                                POItem.qty_remaining):
+    for item_id, wcode, pcode, unit, supplier, qty in query.with_entities(POItem.id, POItem.warehouse_code, POItem.product_code,
+                                                                          POItem.unit, PurchaseOrder.supplier_code,
+                                                                          POItem.qty_remaining):
         for code, part in split_remaining(_dec(qty), wcode, deliveries.get(item_id, ())).items():
             if code in columns:
-                parts.append((columns[code], pcode, unit, part))
+                parts.append((columns[code], pcode, unit, supplier, part))
     return _in_stock_unit(viewer.db, parts, out)
 
 
 def _in_stock_unit(db: Session, parts: list[tuple], out: dict[tuple, Incoming]) -> dict[tuple, Incoming]:
-    factors = stock_factors(db, {(pcode, unit) for _, pcode, unit, _ in parts})
-    for col, pcode, unit, qty in parts:
+    factors = stock_factors(db, {(pcode, unit, supplier) for _, pcode, unit, supplier, _ in parts})
+    for col, pcode, unit, supplier, qty in parts:
         code = normalize_code(pcode)
-        out[(col, code)].add(qty, unit, factors[(code, normalize_code(unit))])
+        out[(col, code)].add(qty, unit, factors[(code, normalize_code(unit), (supplier or "").strip())])
     return out
 
 

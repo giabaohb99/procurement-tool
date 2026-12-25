@@ -221,13 +221,13 @@ describe('EmployeeWorkHistoryFormDialog', () => {
     await user.click(screen.getByRole('button', { name: /Mở tab mới/ }))
     await user.click(screen.getByRole('button', { name: /Tải về$/ }))
 
-    //  Đóng hộp Xem trước rồi hộp Tệp (trong ra ngoài) qua nút Close (X) của
+    //  Đóng hộp Xem trước rồi hộp Tệp (trong ra ngoài) qua nút X (Đóng hộp) của
     //  Radix — cả hai quản lý `open` bằng state nội bộ thật (`previewing`/
     //  `filesDialogOpen`) nên bấm Close THỰC SỰ đóng được (khác hộp Sửa ngoài
     //  cùng, cố ý giữ `open` tĩnh ở `renderDialog` cho mọi bài kiểm khác).
-    let closeButtons = screen.queryAllByRole('button', { name: /close/i })
+    let closeButtons = screen.queryAllByRole('button', { name: 'Đóng hộp' })
     await user.click(closeButtons[closeButtons.length - 1])
-    closeButtons = screen.queryAllByRole('button', { name: /close/i })
+    closeButtons = screen.queryAllByRole('button', { name: 'Đóng hộp' })
     await user.click(closeButtons[closeButtons.length - 1])
 
     expect(outerSubmit).not.toHaveBeenCalled()

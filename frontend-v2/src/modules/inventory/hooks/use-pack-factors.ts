@@ -11,10 +11,15 @@ const NO_UNITS: PackUnitOption[] = []
  * Đơn vị đếm và quy cách gợi ý của một mã (hợp đồng mục 6). `unitId` trống thì chỉ hỏi danh sách đơn vị. Chỉ gọi khi đã mở phần
  * *Nhập theo quy cách* (`enabled`).
  */
-export function usePackFactors(productId: number | null | undefined, unitId: number | null, enabled: boolean) {
+export function usePackFactors(
+  productId: number | null | undefined,
+  unitId: number | null,
+  enabled: boolean,
+  poItemId: number | null = null,
+) {
   const query = useQuery({
-    queryKey: queryKeys.inventory.packFactors(productId ?? 0, unitId ?? 0),
-    queryFn: () => packFactorApi.list(productId ?? 0, unitId),
+    queryKey: queryKeys.inventory.packFactors(productId ?? 0, unitId ?? 0, poItemId ?? 0),
+    queryFn: () => packFactorApi.list(productId ?? 0, unitId, poItemId),
     enabled: enabled && Boolean(productId),
     staleTime: 60_000,
     retry: false,

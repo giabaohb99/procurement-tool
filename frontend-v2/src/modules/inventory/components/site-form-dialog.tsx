@@ -161,6 +161,8 @@ function SiteFormBody({
    */
   const [savedSubs, setSavedSubs] = useState<SubWarehouse[]>(() => site?.subs ?? [])
   const [errors, setErrors] = useState<string[]>([])
+  //  Câu 400 của máy chủ về công ty (3b5145eaf: kho đã có công ty mà ngăn đã có phiếu thì không đổi, không bỏ được).
+  const [companyError, setCompanyError] = useState<string | null>(null)
   const saving = useRef(false)
   const save = useSaveWarehouseSite()
 
@@ -193,6 +195,7 @@ function SiteFormBody({
     if (saving.current) return
     const found = validate()
     setErrors(found)
+    setCompanyError(null)
     if (found.length > 0) return
     saving.current = true
     const subOps = isNew ? [] : diffSubWarehouses(savedSubs, subs)
@@ -218,6 +221,13 @@ function SiteFormBody({
     } catch (error) {
       //  N7: nêu ngay trong hộp phần nào chưa lưu được (thông báo chung ở góc màn vẫn hiện); hộp giữ nguyên để sửa tiếp.
       const message = extractErrorMessage(error)
+      const status = (error as { response?: { status?: number } } | null)?.response?.status
+      //  Lưu thông tin kho bị từ chối 400 trong lúc có đổi công ty: câu của máy chủ hiện ngay dưới ô Công ty.
+      if (!isNew && !siteDone && status === 400 && form.company_id !== (site.company_id ?? null)) {
+        setCompanyError(message)
+        setErrors([])
+        return
+      }
       const failed = subOps[opsDone]
       const row = failed && subs.find((draft) => draft.key === failed.key)
       setErrors([
@@ -317,9 +327,17 @@ function SiteFormBody({
         <RefSelectField
           id="site-company"
           label="Công ty"
-          hint="Các ngăn dùng công ty của kho này."
+          hint={
+            isNew
+              ? 'Các ngăn dùng công ty của kho này.'
+              : 'Các ngăn dùng công ty của kho này. Kho chưa có công ty thì gắn được bất cứ lúc nào; kho đã có công ty mà ngăn đã có phiếu thì không đổi, không bỏ được.'
+          }
           value={form.company_id ?? null}
-          onChange={(value) => set('company_id', value)}
+          onChange={(value) => {
+            setCompanyError(null)
+            set('company_id', value)
+          }}
+          error={companyError}
           options={companyOptions}
           currentLabel={site?.company_name}
           placeholder="Chọn công ty"

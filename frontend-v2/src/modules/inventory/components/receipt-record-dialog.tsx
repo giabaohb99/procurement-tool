@@ -25,7 +25,7 @@ import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { cn } from '@/shared/utils/cn'
 import { readReceiptFailure } from '../api/receiving-api'
-import { QC_RESULT_MAX, QC_RESULT_SUGGESTIONS } from '../config/receiving-options'
+import { QC_FIELD_HINT, QC_RESULT_MAX, QC_RESULT_SUGGESTIONS } from '../config/receiving-options'
 import { useItemReceiptRoute } from '../hooks/use-receipt-route'
 import { useReceivingLots, useReceivingMutations } from '../hooks/use-receiving'
 import type { ReceivingItem, ReceivingWarehouse } from '../types/receiving'
@@ -201,7 +201,7 @@ export function ReceiptRecordDialog({
   const packLocked = packAllowed && unit.needsFactor
   const packOn = packAllowed && (packLocked || pack !== null)
   const packDraft = pack ?? { ...emptyPackEntry({ id: null, name: unit.poUnit }), packQty: values.qty }
-  const packData = usePackEntry(item.product_id, packDraft, packOn)
+  const packData = usePackEntry(item.product_id, packDraft, packOn, item.id)
   //  Số ghi về đơn theo đơn vị của đơn (hợp đồng mục 2): đơn theo Thùng thì số kiện, đơn theo đơn vị tồn thì số vào kho.
   const poQty = packOn
     ? poQtyOfPack(packData.entry, packData.resolved.stockQty, unit.poUnit, unit.stockUnit, unit.autoFactor)
@@ -536,7 +536,7 @@ export function ReceiptRecordDialog({
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="receipt-qc">Kết quả kiểm</Label>
+            <Label htmlFor="receipt-qc">Kiểm lúc giao</Label>
             <div className="flex flex-wrap items-center gap-2">
               {QC_RESULT_SUGGESTIONS.map((text) => (
                 <Button
@@ -563,6 +563,7 @@ export function ReceiptRecordDialog({
             <p id="receipt-qc-count" className={cn('text-xs', qcError ? 'text-destructive' : 'text-muted-foreground')}>
               {qcError ?? `${qcResultLength(values.qcResult)}/${QC_RESULT_MAX} ký tự`}
             </p>
+            <p className="text-xs text-muted-foreground">{QC_FIELD_HINT}</p>
           </div>
 
           {warnings.length > 0 && (

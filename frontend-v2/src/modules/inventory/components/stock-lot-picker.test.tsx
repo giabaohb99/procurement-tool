@@ -93,20 +93,25 @@ describe('ô Lô của dòng phiếu (thiết kế lô 08 mục 3.2, 3.3)', () =
     expect(update).toHaveBeenCalledWith({ lot_id: 12, lot_no: 'B1015', lot_source: LOT_SOURCE.USER, exp_date: '2099-06-15' })
   })
 
-  it('trừ số các dòng khác của phiếu đã lấy cùng lô khỏi Còn (rà N22)', async () => {
+  it('trừ số các dòng khác của phiếu đã lấy cùng lô khỏi Còn (rà N22, T6)', async () => {
     const user = userEvent.setup()
     const line = emptyLine({ ...product, qty: 5 })
     const others = [
       emptyLine({ ...product, qty: 30, lot_id: 11 }),
+      //  Nhập theo đơn vị khác: 2 Thùng × 24 là 48 theo đơn vị tồn, không phải số 2 người gõ.
+      emptyLine({ ...product, qty: 0, lot_id: 12, entry_unit_id: 4, entry_qty: 2, entry_factor: 24 }),
+      //  Chưa chọn lô: máy chủ tự lấy lô hạn gần nhất, không trừ vào Không lô.
       emptyLine({ ...product, qty: 50, lot_id: null }),
+      //  Người chọn hẳn Không lô thì mới trừ vào Không lô.
+      emptyLine({ ...product, qty: 15, lot_id: null, lot_source: LOT_SOURCE.USER }),
       emptyLine({ product_id: 9, product_code: 'KHAC', product_name: 'Mã khác', qty: 7, lot_id: 11 }),
     ]
     renderLot(line, { docLines: [line, ...others] })
     await user.click(screen.getByRole('button', { name: 'Lô dòng 1' }))
     const options = await screen.findAllByRole('option')
     expect(options[0]).toHaveTextContent('Còn 90')
-    expect(options[1]).toHaveTextContent('Còn 300')
-    expect(options[2]).toHaveTextContent('Còn -10')
+    expect(options[1]).toHaveTextContent('Còn 252')
+    expect(options[2]).toHaveTextContent('Còn 25')
   })
 
   it('người thiếu quyền xem tồn: hộp chỉ gợi ý số lô, không hiện số còn', async () => {

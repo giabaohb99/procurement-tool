@@ -538,12 +538,14 @@ TREE["children"].extend([
 <li>Muốn đổi thì nhắn tiếp. Đúng rồi thì bấm <strong>Tạo mã</strong>, xong bấm <strong>Mở mã</strong> để thêm ảnh, tên pháp lý.</li>
 </ol>
 <p>Chưa bấm <strong>Tạo mã</strong> thì chưa có gì được tạo. Cần quyền tạo sản phẩm; có khai thuộc tính thì cần thêm quyền sửa.</p>
-<p><strong>Tạo nhiều mã từ một file:</strong> gửi kèm file PDF hoặc ảnh danh sách (bấm kẹp giấy), nhắn <em>tạo giúp các sản phẩm trong file này</em>. Trợ lý hiện một bảng: tick mã cần rồi bấm <strong>Tạo</strong>.</p>
+<p><strong>Tạo nhiều mã từ một file:</strong> gửi kèm file Excel, PDF hoặc ảnh danh sách (bấm kẹp giấy), nhắn <em>tạo giúp các sản phẩm trong file này</em>. Trợ lý hiện một bảng: tick mã cần rồi bấm <strong>Tạo</strong>.</p>
 <ul>
 <li>Dòng thiếu thông tin nằm lại trong bảng kèm câu hỏi, các dòng khác vẫn tạo được.</li>
 <li>Dòng có cảnh báo (trùng tên, trùng thuộc tính...) không được tick sẵn, xem lại rồi tự tick.</li>
 <li>Đối chiếu bảng với file trước khi bấm: ảnh mờ có thể đọc nhầm chữ, mà mã hàng thì không đổi được.</li>
-<li>Mỗi lượt tối đa 50 mã. Chưa đọc được file Excel, Word: xuất ra PDF rồi gửi. Nhắn tin sau mà cần file cũ thì gửi kèm lại.</li>
+<li>Gửi được file <strong>Excel</strong> (.xlsx). Muốn điền cho nhanh thì bấm <strong>tải file Excel mẫu</strong> ngay dưới ô chat (trên máy tính): mỗi hàng một sản phẩm, các cột có ô chọn sẵn. File .xls cũ thì lưu lại thành .xlsx.</li>
+<li>Dòng nào Trợ lý chép khác với file thì có cảnh báo <strong>File ghi…</strong> và không tick sẵn: xem lại rồi mới tick.</li>
+<li>Mỗi lượt tối đa 50 mã. Chưa đọc được file Word: xuất ra PDF rồi gửi. Nhắn tin sau mà cần file cũ thì gửi kèm lại.</li>
 </ul>
 <p>Các việc sau cũng nhờ được, cùng cách xem thẻ rồi bấm nút:</p>
 <ul>

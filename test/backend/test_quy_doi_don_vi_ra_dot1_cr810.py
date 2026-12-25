@@ -38,8 +38,10 @@ def _purchasing_sets(env, po, delivery, qty):
 
 
 
-def _box_receipt(env, factor):
-    return receipt(env, 0, line={"entry_unit_id": env.box, "entry_qty": "1", "entry_factor": str(factor)})
+def _box_receipt(env, factor, supplier=None):
+    """Phiếu nhập 1 Thùng × quy cách của nhà cung cấp `supplier` (mặc định nhà cung cấp của ĐMH mẫu)."""
+    return receipt(env, 0, line={"entry_unit_id": env.box, "entry_qty": "1", "entry_factor": str(factor)},
+                   partner_id=(supplier or env.supplier).id)
 
 
 def _viewer(env):
@@ -65,7 +67,7 @@ def test_v1_phieu_da_huy_khong_tinh(env):
     _box_receipt(env, 24)
     wrong = _box_receipt(env, 36)
     assert cancel(env, wrong).posted
-    assert po_receipt_sync.previous_factor(env.db, env.chai.id, env.box) == 24
+    assert po_receipt_sync.previous_factor(env.db, env.chai.id, env.box, env.supplier.id) == 24
 
 
 def test_v2_1_quy_cach_phieu_xuat_khong_doi_so_tu_sinh_va_dang_ve(env):
@@ -76,11 +78,76 @@ def test_v2_1_quy_cach_phieu_xuat_khong_doi_so_tu_sinh_va_dang_ve(env):
     _box_receipt(env, 24)
     out = make_doc(env, 2, "XUAT_KHAC", [{"entry_unit_id": env.box, "entry_qty": "10", "entry_factor": "36"}])
     assert post(env, out).posted
-    assert list(stock_factors(env.db, {(env.chai.code, "Thùng")}).values()) == [24]
+    assert list(stock_factors(env.db, {(env.chai.code, "Thùng", env.supplier.code)}).values()) == [24]
     before = balance(env, brand=None)[0]
     po, _, (d1,) = make_po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
     assert _purchasing_sets(env, po, d1, 2) == []
     assert balance(env, brand=None)[0] - before == 48
+
+
+# ── A1 chốt 25/12: quy cách nhớ theo nhà cung cấp ─────────────────────────────────────────────────────
+
+def _supplied_by(env, po, supplier) -> None:
+    po.supplier_code, po.supplier_name = supplier.code, supplier.name
+    env.db.commit()
+
+
+def test_thung_24_nha_a_roi_thung_20_nha_b_kho_cong_200(env, client_as):  # noqa: F811
+    """Nhà A giao thùng 24, nhà B giao thùng 20. Phiếu tự sinh, số ĐMH đang về, gợi ý hộp Ghi lần nhận của ĐMH nhà B không mượn 24
+    của nhà A: chưa có quy cách của nhà B thì không tự áp (báo thủ kho), có rồi thì theo 20, kho cộng 200 chứ không 240."""
+    from app.modules.stock import po_receipt_sync
+    from app.modules.stock.incoming_split import stock_factors
+    from app.modules.supplier.model import Supplier
+
+    nha_b = Supplier(code="NCCB", name="Nhà cung cấp B")
+    env.db.add(nha_b)
+    env.db.commit()
+    _box_receipt(env, 24)                                                    # nhà A (nhà cung cấp mẫu)
+    po, item, (d1,) = make_po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
+    _supplied_by(env, po, nha_b)
+    assert list(stock_factors(env.db, {(env.chai.code, "Thùng", nha_b.code)}).values()) == [None]
+    plan = client_as(keeper_env(env)).get(f"/api/goods-receipt/purchase-orders/{po.id}").json()["data"]["items"][0]["unit_plan"]
+    assert plan["suggested_factor"] is None
+    before = balance(env, brand=None)[0]
+    errors = _purchasing_sets(env, po, d1, 10)
+    assert errors and "nhà cung cấp" in errors[0], errors
+    assert balance(env, brand=None)[0] == before                             # không tự áp 24
+    _box_receipt(env, 20, nha_b)
+    assert po_receipt_sync.previous_factor(env.db, env.chai.id, env.box, nha_b.id) == 20
+    assert po_receipt_sync.previous_factor(env.db, env.chai.id, env.box, env.supplier.id) == 24
+    assert list(stock_factors(env.db, {(env.chai.code, "Thùng", nha_b.code)}).values()) == [20]
+    before = balance(env, brand=None)[0]
+    assert po_receipt_sync.sync_po(env.db, po.id, ACTOR) == []
+    assert balance(env, brand=None)[0] - before == 200
+
+
+def test_quy_cach_goi_y_theo_nha_cung_cap_cua_dong_dmh(env, client_as):  # noqa: F811
+    """`/pack-factors?po_item_id=`: quy cách nhà A chọn sẵn cho dòng ĐMH nhà A; với dòng ĐMH nhà B chỉ còn là gợi ý nhóm
+    `supplier_other` kèm tên nhà A (tên ẩn khi không có quyền xem nhà cung cấp), không chọn sẵn."""
+    from app.modules.supplier.model import Supplier
+
+    nha_b = Supplier(code="NCCB2", name="Nhà cung cấp B")
+    env.db.add(nha_b)
+    env.db.commit()
+    _box_receipt(env, 24)
+    _, item_a, _ = make_po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
+    po_b, item_b, _ = make_po(env, unit="Thùng", qty=20, deliveries=((20, 0, None),))
+    _supplied_by(env, po_b, nha_b)
+    keeper = keeper_env(env)
+    client = client_as(keeper)
+    url = "/api/stock/pack-factors"
+    got_a = client.get(url, params={"product_id": env.chai.id, "unit_id": env.box, "po_item_id": item_a.id}).json()["data"]
+    assert got_a["selected_factor"] == 24 and got_a["items"][0]["source"] == "product"
+    got_b = client.get(url, params={"product_id": env.chai.id, "unit_id": env.box, "po_item_id": item_b.id}).json()["data"]
+    assert got_b["selected_factor"] is None
+    other = next(i for i in got_b["items"] if i["factor"] == 24)
+    assert other["source"] == "supplier_other"
+    grant(env, keeper, "supplier", "all", ("read",))
+    again = client.get(url, params={"product_id": env.chai.id, "unit_id": env.box, "po_item_id": item_b.id}).json()["data"]
+    assert next(i for i in again["items"] if i["factor"] == 24)["supplier_name"] == env.supplier.name
+    plain = client.get(url, params={"product_id": env.chai.id, "unit_id": env.box}).json()["data"]
+    assert plain["selected_factor"] == 24                                    # không gửi dòng ĐMH: như cũ (phiếu kho lập tay)
+    assert client.get(url, params={"product_id": env.chai.id, "unit_id": env.box, "po_item_id": 999999}).status_code == 404
 
 
 # ── N-c: hệ số chỉ của dòng có đơn vị tồn đúng đơn vị tồn hiện nay ───────────────────────────────────
@@ -90,7 +157,7 @@ def test_n_c_ma_doi_don_vi_ton_thi_he_so_cu_bo(env):
     from app.modules.stock.incoming_split import stock_factors
 
     _box_receipt(env, 24)
-    assert list(stock_factors(env.db, {(env.chai.code, "Thùng")}).values()) == [24]
+    assert list(stock_factors(env.db, {(env.chai.code, "Thùng", env.supplier.code)}).values()) == [24]
     from app.modules.product.model import Product
 
     #  Đổi thẳng trong bảng: màn Mã hàng chặn đổi đơn vị tồn khi đã có tồn, nhưng dữ liệu cũ có thể đã đổi. Kho đọc đơn vị tồn theo
@@ -98,8 +165,8 @@ def test_n_c_ma_doi_don_vi_ton_thi_he_so_cu_bo(env):
     env.db.query(Product).filter(Product.id == env.chai.id).update({"stock_unit_id": env.units["Kg"].id},
                                                                    synchronize_session=False)
     env.db.commit()
-    assert list(stock_factors(env.db, {(env.chai.code, "Thùng")}).values()) == [None]
-    assert po_receipt_sync.previous_factor(env.db, env.chai.id, env.box) is None
+    assert list(stock_factors(env.db, {(env.chai.code, "Thùng", env.supplier.code)}).values()) == [None]
+    assert po_receipt_sync.previous_factor(env.db, env.chai.id, env.box, env.supplier.id) is None
 
 
 # ── V2: dòng đơn trống đơn vị là theo đơn vị tồn ─────────────────────────────────────────────────────

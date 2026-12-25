@@ -254,7 +254,9 @@ export interface StockDocLineFieldContext {
 
 /**
  * Số các dòng lấy ra KHÁC của cùng phiếu đã chọn theo từng lô (khóa `lot_id`, chuỗi rỗng là *Không lô*) của cùng mã: phiếu Nháp
- * chưa trừ tồn nên số còn máy chủ trả chưa tính các dòng này (rà Kho N22).
+ * chưa trừ tồn nên số còn máy chủ trả chưa tính các dòng này (rà Kho N22). Số tính theo đơn vị tồn (dòng nhập 2 Thùng × 24 là
+ * 48). Dòng chưa chọn lô không trừ vào đâu: máy chủ tự lấy lô hạn gần nhất lúc xác nhận; chỉ dòng người chọn hẳn *Không lô* mới
+ * trừ vào *Không lô* (rà gộp 25/12, T6).
  */
 export function lotQtyTakenElsewhere(
   lines: readonly StockDocLineDraft[] | undefined,
@@ -264,8 +266,9 @@ export function lotQtyTakenElsewhere(
   const taken = new Map<string, number>()
   for (const other of lines ?? []) {
     if (other.key === line.key || other.product_id !== line.product_id || !isOutboundLine(layout, other)) continue
+    if (other.lot_id === null && other.lot_source !== LOT_SOURCE.USER) continue
     const key = String(other.lot_id ?? '')
-    taken.set(key, (taken.get(key) ?? 0) + Math.abs(Number(other.qty) || 0))
+    taken.set(key, (taken.get(key) ?? 0) + Math.abs(effectiveQty(other) || 0))
   }
   return taken
 }
@@ -644,7 +647,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
     case 'entry_unit': {
       if (!ctx.entryOpen) {
         return editable ? (
-          <Button type="button" variant="link" size="sm" className={cn('h-auto px-0', noteText)} onClick={ctx.onOpenEntry}>
+          <Button type="button" variant="link" size="sm" className={cn('h-auto px-0 text-left whitespace-normal', noteText)} onClick={ctx.onOpenEntry}>
             <Repeat className="size-3.5" />
             Nhập theo đơn vị khác
           </Button>

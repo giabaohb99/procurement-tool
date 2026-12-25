@@ -414,15 +414,23 @@ def after_doc_saved(db: Session, po_ids, actor_id: int) -> None:
 
 # ── ĐMH → kho (mục 8.4, 8.5, 8.6) ────────────────────────────────────────────────────────────────────
 
-def previous_factor(db: Session, product_id: int, entry_unit_id: int) -> Decimal | None:
-    """Hệ số lần trước của mã với đơn vị giao dịch này: dòng phiếu ĐÃ XÁC NHẬN gần nhất, đơn vị tồn đúng đơn vị tồn hiện nay (biên bản
-    rà đợt 1 V1, N-c; cùng luật `incoming_split.stock_factors`)."""
+def previous_factor(db: Session, product_id: int, entry_unit_id: int, supplier_id: int | None) -> Decimal | None:
+    """Hệ số lần trước của mã với đơn vị giao dịch này, CÙNG nhà cung cấp của ĐMH: dòng phiếu nhập ĐÃ XÁC NHẬN gần nhất, đơn vị tồn
+    đúng đơn vị tồn hiện nay (biên bản rà đợt 1 V1, N-c; A1 chốt 25/12 thêm nhà cung cấp; cùng luật `incoming_split.stock_factors`)."""
     from app.modules.product.model import Product
 
     from .pack_spec import previous_factor as posted_previous_factor
 
     product = db.get(Product, product_id)
-    return posted_previous_factor(db, product, entry_unit_id) if product is not None else None
+    return posted_previous_factor(db, product, entry_unit_id, supplier_id) if product is not None else None
+
+
+def po_supplier_id(db: Session, supplier_code: str | None) -> int | None:
+    """Id nhà cung cấp theo mã ghi trên ĐMH (ĐMH lưu mã, phiếu kho lưu id)."""
+    from app.modules.supplier.model import Supplier
+
+    code = (supplier_code or "").strip()
+    return db.query(Supplier.id).filter(Supplier.code == code).scalar() if code else None
 
 
 # Đơn vị chứa hàng: ĐMH ghi các đơn vị này thì nhận hàng KHÔNG tự lấy làm đơn vị tồn của mã chưa có đơn vị, vì gần như không bao giờ
@@ -486,9 +494,9 @@ def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code
 
 
 def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id: int, po_code: str,
-                   factor: Decimal | None = None) -> dict:
+                   factor: Decimal | None = None, supplier_id: int | None = None) -> dict:
     """Dòng phiếu cho một số theo đơn vị ĐMH: trùng đơn vị tồn thì dùng thẳng, khác thì theo `factor` của chính lần giao, không có thì
-    hệ số chung (Kg với Gram), rồi hệ số lần trước của mã (mục 8.5)."""
+    hệ số chung (Kg với Gram), rồi hệ số lần trước của mã CÙNG nhà cung cấp `supplier_id` (mục 8.5; A1 chốt 25/12)."""
     stock_unit = ensure_stock_unit(db, product, po_unit, actor_id, po_code)
     if stock_unit is None:
         raise SyncError(f"Mã {product.code} chưa có đơn vị tính và đơn vị ĐMH ({po_unit or 'trống'}) không có trong danh mục "
@@ -499,10 +507,10 @@ def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id
     if po_unit_row is None:
         factor = None
     else:
-        factor = factor or common_factor(po_unit_row, stock_unit) or previous_factor(db, product.id, po_unit_row.id)
+        factor = factor or common_factor(po_unit_row, stock_unit) or previous_factor(db, product.id, po_unit_row.id, supplier_id)
     if factor is None:
-        raise SyncError(f"Chưa có hệ số {po_unit or 'đơn vị ĐMH'} sang {stock_unit.name} của mã {product.code}; thủ kho ghi một "
-                        "lần nhận có hệ số, hoặc kho lập phiếu không theo đơn rồi bấm Bỏ qua")
+        raise SyncError(f"Chưa có quy cách {po_unit or 'đơn vị ĐMH'} sang {stock_unit.name} của mã {product.code} từ nhà cung cấp "
+                        "này; thủ kho ghi một lần nhận có hệ số, hoặc kho lập phiếu không theo đơn rồi bấm Bỏ qua")
     return {"entry_unit_id": po_unit_row.id, "entry_qty": qty_po, "entry_factor": factor}
 
 
@@ -685,8 +693,6 @@ def _create_auto_doc(db: Session, po, delivery, item, warehouse, product, compan
     """Phiếu mã 3 (mục 8.6): nhập mua số tăng, hoặc điều chỉnh giảm theo đối chiếu. Một dòng, một lần giao, chưa có giá.
 
     Số giảm trừ theo quy cách thật của chính lần giao (`_delivery_stock`); giảm hết thì trừ đúng số đã vào kho, không nhân lại."""
-    from app.modules.supplier.model import Supplier
-
     from . import doc_service
 
     po_unit, all_stock = po_unit_of(item), None
@@ -695,7 +701,8 @@ def _create_auto_doc(db: Session, po, delivery, item, warehouse, product, compan
         if inside is not None:
             factor = (inside[1] / inside[0]).quantize(FACTOR_STEP, rounding=ROUND_HALF_UP)
             all_stock = inside[1] if inside[0] == qty_po else None
-    line = stock_line_for(db, product, po_unit, qty_po, actor_id, po.code, factor)
+    partner_id = po_supplier_id(db, po.supplier_code)
+    line = stock_line_for(db, product, po_unit, qty_po, actor_id, po.code, factor, partner_id)
     if decrease:
         line = {k: (-v if k in ("qty", "entry_qty") else v) for k, v in line.items()}
     brand_id = _brand_for(db, product, warehouse.id)
@@ -707,7 +714,6 @@ def _create_auto_doc(db: Session, po, delivery, item, warehouse, product, compan
     doc_date, date_note = _doc_date(db, warehouse.id, when)
     have = _dec(delivery.received_qty)
     before = have + qty_po if decrease else have - qty_po
-    partner_id = db.query(Supplier.id).filter(Supplier.code == po.supplier_code).scalar() if po.supplier_code else None
     data = {"doc_type": int(StockDocType.ADJUSTMENT if decrease else StockDocType.RECEIPT), "company_id": company_id,
             "warehouse_id": warehouse.id, "doc_date": doc_date,
             "reason_id": _reason_id(db, REASON_RECONCILE if decrease else REASON_PURCHASE),

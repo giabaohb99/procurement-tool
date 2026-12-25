@@ -1,4 +1,4 @@
-import { ArrowUp, FileText, Image as ImageIcon, Loader2, Paperclip, X } from 'lucide-react'
+import { ArrowUp, FileSpreadsheet, FileText, Image as ImageIcon, Loader2, Paperclip, X } from 'lucide-react'
 import {
   useEffect,
   useLayoutEffect,
@@ -11,9 +11,11 @@ import { toast } from 'sonner'
 
 import { cn } from '@/shared/utils/cn'
 import { assistantApi } from '../api/assistant-api'
+import { ProductTemplateLink } from './product-template-link'
 import type { AssistantAttachment } from '../types/assistant'
 import {
   ACCEPT_ATTACHMENTS,
+  isExcelFile,
   MAX_ATTACHMENTS,
   validateAttachment,
 } from '../utils/attachment-rules'
@@ -61,7 +63,7 @@ interface ChatComposerProps {
  *    duy nhất, thay vì một ô và một nút rời nhau.
  *  - **Viền sáng lên khi đang gõ** (`focus-within`) để biết con trỏ đang ở đâu.
  *
- * CR-204: thêm đính kèm ảnh/PDF — nút kẹp giấy, DÁN ảnh thẳng vào ô (Ctrl+V ảnh
+ * CR-204: thêm đính kèm ảnh/PDF (Excel từ duoc-CR-905) — nút kẹp giấy, DÁN ảnh thẳng vào ô (Ctrl+V ảnh
  * chụp màn hình là ca dùng chính), chip tệp có nút gỡ. Tệp tải lên ngay khi chọn,
  * gửi tin chỉ truyền id.
  */
@@ -186,6 +188,8 @@ export function ChatComposer({ disabled, busy, onSend, error }: ChatComposerProp
                 >
                   {!a.meta ? (
                     <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
+                  ) : isExcelFile(a.name, a.type) ? (
+                    <FileSpreadsheet className="size-3.5 shrink-0 text-muted-foreground" />
                   ) : a.type === 'application/pdf' ? (
                     <FileText className="size-3.5 shrink-0 text-muted-foreground" />
                   ) : (
@@ -239,8 +243,8 @@ export function ChatComposer({ disabled, busy, onSend, error }: ChatComposerProp
               type="button"
               onClick={() => fileInput.current?.click()}
               disabled={disabled || attachments.length >= MAX_ATTACHMENTS}
-              title="Đính kèm ảnh hoặc PDF"
-              aria-label="Đính kèm ảnh hoặc PDF"
+              title="Đính kèm ảnh, PDF hoặc Excel"
+              aria-label="Đính kèm ảnh, PDF hoặc Excel"
               className={cn(
                 'flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors',
                 'hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent',
@@ -279,10 +283,11 @@ export function ChatComposer({ disabled, busy, onSend, error }: ChatComposerProp
              không phải mẹo dùng. */}
         <p className="mt-2 text-center text-xs text-muted-foreground">
           <span className="max-md:hidden">
-            Enter để gửi · Shift+Enter xuống dòng · Đính kèm ảnh/PDF hoặc dán ảnh ·{' '}
+            Enter để gửi · Shift+Enter xuống dòng · Đính kèm ảnh, PDF, Excel ·{' '}
           </span>
           Câu trả lời chỉ mang tính đề xuất
         </p>
+        <ProductTemplateLink />
       </div>
     </div>
   )

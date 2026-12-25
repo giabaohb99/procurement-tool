@@ -91,7 +91,9 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 - **Nhờ Trợ lý AI tạo mã** (duoc-CR-902): nhắn mô tả mã, Trợ lý hỏi phần còn thiếu rồi hiện thẻ *Đề xuất tạo mã*; bấm **Tạo mã** mới tạo, **Mở mã** để làm tiếp. Cần quyền tạo sản phẩm,
   có thuộc tính thì thêm quyền sửa.
 - **Tạo nhiều mã từ một file** (duoc-CR-904): gửi PDF hoặc ảnh danh sách, Trợ lý hiện bảng, tick mã cần rồi bấm **Tạo**. Dòng thiếu thông tin nằm lại kèm câu hỏi; dòng có cảnh báo
-  không tick sẵn. Tối đa 50 mã một lượt; chưa đọc file Excel, Word.
+  không tick sẵn. Tối đa 50 mã một lượt; chưa đọc file Word.
+- **Gửi file Excel và file mẫu** (duoc-CR-905): nhận `.xlsx`; dưới ô chat có nút **tải file Excel mẫu** (cần quyền tạo sản phẩm, ẩn trên điện thoại), ô chọn lấy từ danh mục
+  đang dùng. Dòng AI chép khác file (mã, phân loại, đơn vị, thương hiệu, mã vạch) có cảnh báo *File ghi…* và không tick sẵn.
 - **Nhờ Trợ lý AI sửa mã, thêm danh mục** (duoc-CR-903): sửa ô, thuộc tính, gắn tên pháp lý (thẻ hiện cũ → mới, nút **Lưu thay đổi**); thêm nhà cung cấp, tên pháp lý, đơn vị tính,
   phân loại. Theo đúng quyền của từng màn; không ghi định mức, giấy tờ, hợp đồng.
 - **Ảnh sản phẩm** (bài *Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện*, duoc-CR-844, 845): khối trên cùng phần Thông tin của trang mã; tệp đính kèm entity `product`; JPG, PNG, WebP, 5 MB mỗi ảnh, 20 ảnh mỗi lượt; kéo để sắp xếp (`PATCH /api/attachments/reorder`), **Đặt làm đại diện**, gỡ có hỏi lại, bấm ảnh mở ảnh gốc ở thẻ mới; tự lưu; quản lý cần `product.write` hoặc `product.create`. Ảnh đứng đầu là ảnh đại diện (`thumbnail_url` / `thumbnail_link_id` của `GET /api/products`). Khác thẻ **Tệp đính kèm** (`product_artwork`, `product_certificate`).

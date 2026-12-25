@@ -130,9 +130,10 @@ pham_vi_thu_mua, pham_vi_luat_bat_bien); MySQL 66 đạt (bốn tệp đầu).
 | n1, n3, n4 | Agent 2 | Nhỏ | **Đã sửa 2dcab661a**, rà lại Đạt (số Chọn nhanh gắn bộ lọc; đổi hội thoại gọi `reset()`; ghi đơn vị làm mới khóa inventory và production) |
 | n2 | Agent 2 | Nhỏ | Gộp vào việc đổi Close toàn ứng dụng (Agent 2 đang làm) |
 | Ghi chú A2 | Agent 2 | Có từ trước | Đóng rồi mở lại bong bóng, thẻ duyệt vẫn còn trong trạng thái của bong bóng (có từ trước 71674ad42). A1 quyết có sửa riêng không |
-| T1 | Agent 3 | **Cần sửa** (thẻ có thể lập hai phiếu khi bấm đồng thời trên MySQL) | Đã gửi |
-| T2 | Agent 3 | **Cần sửa** (câu lỗi lộ tên công ty có tồn ở kho ngoài phạm vi) | Đã gửi |
-| T3, T4 | Agent 3 | Cần sửa | Đã gửi |
+| T1 | Agent 3 | **Cần sửa** (thẻ có thể lập hai phiếu khi bấm đồng thời trên MySQL) | **Đã sửa 2a3c49551**: `db.commit()` trước câu khóa ở `confirm_stock_draft`, bài MySQL hai phiên (mã cũ ra hai phiếu). Agent 4 đọc mã, đúng. Chưa lên dev; kiểm tay ở lượt 7 phần T |
+| T2 | Agent 3 | **Cần sửa** (câu lỗi lộ tên công ty có tồn ở kho ngoài phạm vi) | **Đã sửa 2a3c49551**: `_in_scope_somewhere` kiểm ngay sau khi tìm kho, trước `_company`; kho ngoài phạm vi trả đúng câu của kho không có. Agent 4 đọc mã, đúng |
+| T3 | Agent 3 | Cần sửa | **Đã sửa 2a3c49551**: tìm theo tên lọc phạm vi sau khi khớp tên, kho chưa gắn công ty xét từng công ty. Agent 4 đọc mã, đúng |
+| T4 | Agent 3 | Cần sửa | Đã gửi; Agent 3 làm sau plan 2, plan 3 |
 | T5, T6 | Agent 3 (giao diện, A1 có thể chuyển Agent 2) | Cần sửa | Đã gửi |
 | S1 | Agent 5 | Cần sửa nhẹ (lộ số ĐMH ngoài phạm vi, không lộ giá) | **Đã sửa db05fa83c**: số ĐMH lọc qua `apply_scope`, ngoài phạm vi chỉ hiện ngày. Agent 4 đọc mã, đúng. Agent 3 rà lại |
 | S2 | Agent 5 | Cần sửa nhẹ (hiệu năng prod) | **Đã sửa db05fa83c**: tập mã tới 300 thì lọc ở SQL, kết quả vẫn lọc lại bằng `_code_key`. Agent 3 rà lại |
@@ -158,3 +159,24 @@ Ghi chú, không chặn:
 - Mỗi lần seed chạy lại, mật khẩu và vai trò ba mã về đúng bản seed. Ai chỉnh tay trên dev sẽ mất (docstring đã ghi).
 - `add_keeper` tự commit từng dòng gán kho, nên lỗi giữa chừng có thể để lại một phần dòng gán. Chạy lại là đủ, chấp nhận cho seed demo.
 
+
+## 7. Rà sau khi đẩy: ba commit Agent 5 chiều 25/12
+
+Agent 4 rà thay Agent 3 (Agent 3 đang làm plan 2, plan 3), chỉ đọc mã, không chạy lại bài kiểm.
+
+| Commit | Kết quả |
+|---|---|
+| ad3f3e8c6 đường cũ `PATCH /api/warehouses` không đổi công ty, nơi gia công, loại của kho vật lý và ngăn | Đạt. Kho cũ chưa xếp vẫn đổi được; gửi `null` cho kho vật lý đang có công ty cũng bị coi là đổi và bị từ chối, đúng ý |
+| 47b071243 báo cáo bài kiểm cả bộ | Chỉ tài liệu, không rà |
+| c473d1f53 quy cách nhớ theo nhà cung cấp | Đạt có sửa nhỏ, hai điểm dưới |
+
+| # | Điểm | Đề nghị |
+|---|---|---|
+| R5-1 | `supplier_factors` và nhóm `product` khi `by_supplier` tính **mọi** phiếu nhập đã xác nhận có `partner_id`, kể cả nhập khác, nhập trả, hàng nơi gia công trả về (`pack_spec.py`, `posted_factor_query` + lọc `doc_type == RECEIPT`). Một phiếu nhập khác gõ sai quy cách sẽ tự áp vào lần nhận ĐMH sau của nhà cung cấp đó. Đây là chỗ Agent 5 tự nêu | Chỉ tính phiếu nhập có loại Nhập mua (`PURCHASE_REASONS`) hoặc nguồn ĐMH; các phiếu khác vẫn vào nhóm gợi ý, không tự áp |
+| R5-2 | `GET /pack-factors?po_item_id` không lọc phạm vi ĐMH: dòng ĐMH ngoài phạm vi trả 404 hay 200 tùy có tồn tại, và nhóm `supplier_other` loại đúng nhà cung cấp của đơn nên so hai lần gọi đoán được nhà cung cấp. Lộ ít, cùng loại S1 | Theo luật A1 chốt cho S1: ĐMH ngoài phạm vi (hoặc không tồn tại) thì coi như không biết nhà cung cấp, trả như ĐMH không có mã NCC, không 404 |
+
+ĐMH không có mã NCC thì không bao giờ tự áp quy cách: chấp nhận. Hộp vẫn liệt kê quy cách của các nhà khác để người nhận chọn tay.
+
+**8797593c8 + 773062d29** (dòng CSV *Ngừng* của danh mục kho qua cùng luật với nút sửa): đạt. `deactivate_error` dùng chung cho hai đường, kho vật
+lý xét từng ngăn. Nhỏ, có từ trước ở cả hai đường: hàng đang trên đường **tới** kho (phiếu chuyển đã xuất, chưa nhận) nằm ở kho Đang vận chuyển
+nên `has_stock_on_hand` không thấy, và phiếu đó không còn là nháp. Đề nghị thêm điều kiện *còn phiếu chuyển đang đi tới kho này*.

@@ -67,7 +67,7 @@ def test_store_upload_tu_choi_tep_rong_va_sai_loai(db, seed):
     user = db.get(User, seed.u_req_id)
     with pytest.raises(ValueError, match="Tệp rỗng"):
         attach.store_upload(db, user, "a.png", b"")
-    with pytest.raises(ValueError, match="JPG/PNG/WebP hoặc PDF"):
+    with pytest.raises(ValueError, match="JPG/PNG/WebP, PDF hoặc Excel"):
         attach.store_upload(db, user, "bang.xlsx", b"PK\x03\x04noi-dung-zip")
 
 

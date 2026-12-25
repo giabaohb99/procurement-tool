@@ -3,6 +3,7 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 25/12/2026 | Agent 6 (thiết kế, phiếu kiểm) | Nháp, chưa chạy; chờ Agent 4 đối chiếu và chia người | bao-CR-810 |
+| 0.2 | 25/12/2026 | Agent 6 | Ghi tình trạng điều kiện K1 đến K5 theo tin Điều phối trên dev 03447b55f; thêm sáu phiếu dữ liệu N4, N25. Chưa chạy | bao-CR-810 |
 
 ## 1. Mục đích
 
@@ -29,7 +30,7 @@ báo cáo KB03 phải là một số.
 - Tối đa hai Agent cùng lúc. Trình duyệt có trần chín tab: mỗi Agent một tab, thêm một tab khi xem bản in, xong thì đóng.
 - Đợt C, D không chạy khi phiếu 1, phiếu 3 còn đang ghi: số tồn đổi giữa chừng thì so sai. Lượt 7 ghi trên CAN0002, chạy cùng lúc được khi thiếu
   thời gian.
-- Hai lỗi giao diện nhỏ đã biết, đã báo Agent 2, gặp thì ghi *đã biết*: tiêu đề cột *Phân loại hàng* bị cắt chữ ở màn Mã chưa có đơn vị; nút *Nhập
+- Hai lỗi giao diện nhỏ Agent 2 đã sửa ở 10da76c27, có trong dev 03447b55f; còn gặp thì ghi là **lỗi**: tiêu đề cột *Phân loại hàng* bị cắt chữ ở màn Mã chưa có đơn vị; nút *Nhập
   theo đơn vị khác* tràn khỏi ô Quy cách ở phiếu nháp.
 
 ### Điều kiện trước khi chạy (Điều phối xác nhận)
@@ -38,12 +39,19 @@ báo cáo KB03 phải là một số.
 |---|---|---|
 | K1 | Dev đã dựng bản có các sửa giao diện mới nhất của Agent 2 (màn Mã chưa có đơn vị, nhãn Đóng). Ghi mã build vào đây | Tất cả |
 | K2 | DEMO-DMH-QC00 còn 10 Thùng CPT0234 và 1.000 Cái CHT0117 chưa nhận | Phiếu 1, 3 |
-| K3 | Kho Dego Cần Thơ và Kho Lab Dego đã gắn công ty DEGO HOLDING. Màn Danh mục kho hiện từ chối gắn công ty cho kho đã có phiếu; Agent 5 đang nới luật cho lần gắn đầu, dựng dev xong mới gắn được | Phiếu 3, 7, lượt 7 |
+| K3 | Kho Dego Cần Thơ và Kho Lab Dego đã gắn công ty DEGO HOLDING. Màn Danh mục kho cho gắn công ty lần đầu cả khi kho đã có phiếu (luật N3 mới) | Phiếu 3, 7, lượt 7 |
 | K4 | Báo cho Agent kiểm biết PN00071 (5 Cái HH00005 của công ty IDA ở Kho Lab Dego) **đã hủy hay chưa**. Điều phối hủy bằng DEGO0001; KHO_QL không có phạm vi công ty IDA nên không hủy được phiếu này | Phiếu 4, 5, 6 |
 | K5 | Ba tài khoản demo Kho đã sẵn sàng: **KHO_TK** (Thủ kho: lập, xác nhận, nhận hàng; không xem giá, không hủy, không xuất tệp), **KHO_QL** (Quản lý kho: xác nhận điều chỉnh, hủy phiếu người khác lập, xem giá), **KHO_KT** (Kế toán kho: xem giá, báo cáo, xuất tệp; không xác nhận, không hủy). Người lập không tự hủy được phiếu đã xác nhận, nên phải có tài khoản thứ hai thì mới dọn được dữ liệu thử | Phiếu 1, 3 |
 
-Tình trạng Điều phối báo ngày 25/12: PN00071 **chưa** hủy, hai kho **chưa** gắn công ty, ba tài khoản demo Kho **chưa** dùng được. Điều phối báo lại từng
-dòng khi xong.
+**Tình trạng Điều phối báo ngày 25/12, dev 03447b55f:**
+
+| # | Tình trạng |
+|---|---|
+| K1 | Đạt. Bản này chưa có chữ *Kiểm lúc giao* (fe831d3c3): ô ở hộp Ghi lần nhận còn ghi *Kết quả kiểm*, không phải lỗi |
+| K2 | Đạt. Điều phối đọc dev 25/12: CPT0234 đặt 20 Thùng, còn 10; CHT0117 đặt 2.000 Cái, còn 1.000 |
+| K3 | Đạt. Gắn qua màn, 14 ngăn chép theo, tồn không đổi |
+| K4 | PN00071 **chưa hủy**, sẽ hủy sau dòng Q3 của lượt 7. Trước lúc đó dòng tồn IDA còn 5 Cái HH00005. Không hủy khi phiếu 4, 5, 6 đang chạy |
+| K5 | Đạt. KHO_QL là người duyệt chặng 1 cùng NSU209 |
 
 **Phiếu 1 và 3 đã được Điều phối cho phép ghi thật** trên CHT0117 của DEMO-DMH-QC00, với điều kiện đủ K3 và K5. Agent 4 là người cho chạy. Chưa
 đủ thì chạy trước phiếu 2 và phiếu 7 (trừ dòng D1, D5).
@@ -73,6 +81,7 @@ Mở xem thì được; không bấm nút ghi, không gõ lại các số lô v�
 | PX00068 | NAP0029: lô DEMO-T21 7.000, lô DEMO-T22 1.000 | Chỉ xem |
 | PC00030, PC00031, PC00032, PX00033 | Gửi 1.000, nhận 950, lỗi 30, hao hụt 20 | Chỉ xem |
 | HH00005 | Kho Lab Dego: 7 Cái của DEGO (seri DEMO-IT004 đến 010), thêm 5 Cái của IDA nếu PN00071 chưa hủy | So số |
+| PN00084 đến PX00089 (sáu phiếu dữ liệu N4, N25, Kho Lab Dego) | Mã NAP0070 và HH00005, seri theo [tệp dữ liệu](261225-du-lieu-demo-can-tao.md) mục 2. Nhập bao nhiêu xuất bấy nhiêu nên tồn cuối không đổi, chỉ thêm dòng phiếu và seri *đã ra*. PX00089 bán nội bộ cho IDA, **không** sinh phiếu nhập phía IDA | Chỉ xem |
 
 Số thật khác số ở bảng này thì ghi lại cả hai và tìm phiếu làm đổi số (Chi tiết một mã › *Phiếu kho của mã này*). Có phiếu
 giải thích được thì vẫn Đạt.

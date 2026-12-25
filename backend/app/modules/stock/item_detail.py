@@ -324,10 +324,10 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
             paid[line.po_code] += Decimal(str(line.amount or 0))
     po_totals = {pid: Decimal(str(t or 0)) for pid, t in db.query(POItem.po_id, func.sum(POItem.base_amount))
                  .filter(POItem.po_id.in_(po_ids)).group_by(POItem.po_id)}
-    factors = stock_factors(db, {(product.code, item.unit) for item, _, _ in items})
+    factors = stock_factors(db, {(product.code, item.unit, po.supplier_code) for item, po, _ in items})
     out = []
     for item, po, _ in items:
-        factor = factors[(normalize_code(product.code), normalize_code(item.unit))]
+        factor = factors[(normalize_code(product.code), normalize_code(item.unit), (po.supplier_code or "").strip())]
         total = po_totals.get(po.id, ZERO)
         #  Màn kho ghi tiền bằng đồng: dòng ngoại tệ quy theo tỷ giá của dòng (rỗng thì của đơn), như `opening_import`.
         rate = Decimal(str(item.exchange_rate or po.exchange_rate or 1)) or Decimal("1")

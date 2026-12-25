@@ -71,9 +71,16 @@ beforeEach(() => {
 })
 
 describe('DeliveryQcDialog (bao-CR-810)', () => {
+  it('names the field Kiểm lúc giao and says it is not the Lab result (quản theo lô G1)', () => {
+    renderDialog()
+    expect(screen.getByLabelText('Kiểm lúc giao')).toBeInTheDocument()
+    expect(screen.getByText(/không phải kết quả kiểm nghiệm của Lab/)).toBeInTheDocument()
+    expect(screen.queryByText(/Kết quả kiểm/)).not.toBeInTheDocument()
+  })
+
   it('clearing the QC result sends an empty string with the load-time base, not a missing field', async () => {
     const onOpenChange = renderDialog()
-    await userEvent.clear(screen.getByLabelText('Kết quả kiểm'))
+    await userEvent.clear(screen.getByLabelText('Kiểm lúc giao'))
     await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
     expect(apiPatch).toHaveBeenCalledWith('/api/goods-receipt/deliveries/11', {
@@ -107,7 +114,7 @@ describe('DeliveryQcDialog (bao-CR-810)', () => {
   it('refuses a received date in the future before calling the server', async () => {
     renderDialog({ editQuantity: true, delivery: delivery({ received_date: '2026-12-20' }) })
     //  Ngày đang lưu đã ở tương lai (dữ liệu cũ): sửa ô khác cũng bị chặn để không gửi lên rồi ăn 400.
-    await userEvent.type(screen.getByLabelText('Kết quả kiểm'), 'x')
+    await userEvent.type(screen.getByLabelText('Kiểm lúc giao'), 'x')
     await userEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(await screen.findByText('Ngày nhận không được ở tương lai')).toBeInTheDocument()
     expect(apiPatch).not.toHaveBeenCalled()

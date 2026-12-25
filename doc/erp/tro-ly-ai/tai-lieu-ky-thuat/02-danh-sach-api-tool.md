@@ -132,6 +132,8 @@ truy vấn tổng hợp mới (thường là group-by / min-max).
 ### draft_product_batch — Đề xuất tạo nhiều mã một lượt [ĐÃ CODE 25/12/2026, duoc-CR-904]
 - Mục đích: gửi tệp PDF / ảnh danh sách rồi nhắn "tạo giúp các sản phẩm trong file này". Ra một bảng tick chọn; dòng thiếu nằm lại trong bảng kèm câu hỏi.
 - Quyền, cảnh báo như `draft_product`. Tối đa 50 mã một lượt. Hợp đồng ở `doc/agent-hub/06-cong-mcp.md` §3.7j. Tổng số công cụ sổ Trợ lý: **115**.
+- duoc-CR-905: tệp Excel (`.xlsx`) cũng dùng được. Trợ lý web gắn tham số ẩn `_file_rows` (các ô đọc thẳng từ tệp) để `product_file_check.py` so với bản AI chép; khác thì
+  thành cảnh báo của dòng. Tệp mẫu: `GET /api/assistant/product-template`, quyền `product.create`.
 
 ### draft_product_update, draft_supplier, draft_legal_name, draft_unit, draft_item_group — Ghi dữ liệu gốc bằng lời [ĐÃ CODE 25/12/2026, duoc-CR-903]
 - Mục đích: "mã NAP0012 đổi màu sang trắng", "gắn tên pháp lý X cho HH001", "thêm nhà cung cấp Y, mst ...", "thêm đơn vị Cuộn". Chỉ SOẠN đề xuất, xác nhận mới ghi.

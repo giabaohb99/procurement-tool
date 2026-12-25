@@ -684,7 +684,9 @@ export const queryKeys = {
     stockUnits: () => ['inventory', 'stock-units'] as const,
     //  Gợi ý quy cách đóng gói theo mã và đơn vị (quy đổi đơn vị đợt 2): nằm dưới `receivingAll` để ghi lần nhận xong quy cách
     //  mới có ngay trong danh sách.
-    packFactors: (productId: number, unitId: number) => ['inventory', 'receiving', 'pack-factors', productId, unitId] as const,
+    //  `poItemId` (0 khi không có): gợi ý theo nhà cung cấp của dòng ĐMH, thiếu khóa này thì mở đơn nhà B ngay sau nhà A thấy gợi ý của nhà A.
+    packFactors: (productId: number, unitId: number, poItemId = 0) =>
+      ['inventory', 'receiving', 'pack-factors', productId, unitId, poItemId] as const,
     /** Báo cáo kho: danh sách báo cáo (kèm ô lọc) và kết quả một báo cáo theo bộ lọc. */
     stockReports: () => ['inventory', 'stock-reports'] as const,
     stockReportOverview: () => ['inventory', 'stock-report-overview'] as const,

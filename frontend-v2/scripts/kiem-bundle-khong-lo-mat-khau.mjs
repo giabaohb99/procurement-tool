@@ -27,6 +27,43 @@ const CAM = [
   'DEMO_PURCHASER',
   'DEMO_ACCOUNTS',
   'Đổi tài khoản nhanh',
+  //  MỌI tên đăng nhập của `demo-accounts.ts`: nhiều nhóm có mật khẩu chính là mã (CR-414, Kho, Văn thư) hoặc mật khẩu
+  //  chung, và chính tên đăng nhập lọt ra cũng là dấu nhánh DEV không bị cắt. Viết thẳng từng dòng. Bài
+  //  `src/app/layouts/demo-accounts-bundle-guard.test.ts` đỏ khi có tên mới chưa vào đây. Trừ `admin` (chữ thường gặp trong
+  //  bản build, quét là báo nhầm), đã khai ở bài kiểm.
+  //  Quản trị
+  'DEGO0001',
+  'HDSD0001',
+  //  TK Đặt xe
+  'NSU204',
+  'NSU203',
+  'NSU172',
+  'NSU171',
+  'NSU056',
+  'NSU060',
+  'NSU058',
+  //  Tài khoản Test (Data)
+  'TESTREQ',
+  'DEMONV',
+  'DEMOTP',
+  'DEMOQL',
+  'DEMOAD',
+  'DEMOTP2',
+  'DEMOTP3',
+  //  Duyệt, Văn thư, Thu mua
+  'DEMO_STAFF',
+  'DEMO_MANAGER_PURCHASE',
+  //  CR-414 (bao-CR-414): mật khẩu chính là mã
+  'NM_YC',
+  'NM_TP',
+  'NM_MUA',
+  'NM_NV',
+  'TM_FULL',
+  'TM_QL',
+  'TM_AD',
+  'TM_NV',
+  'MKT_YC',
+  'MKT_TP',
   //  12 văn thư pháp nhân con — mật khẩu CHÍNH LÀ mã này, nên liệt kê đủ cả 12
   //  chứ không lấy mẫu vài cái. Đã có lần rút gọn danh sách bằng `.map()` trong
   //  `demo-accounts.ts` và cả 12 lọt vào bản build; chỉ có đếm đủ mới bắt được.

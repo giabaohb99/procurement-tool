@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.3 (soát mục 1.2, 1.3, 3 theo mã; bản 0.2 sửa theo ô chọn kho vật lý, plan 261219) |
+| Bản | 0.4 (thêm ô ký Bộ phận liên quan, Người nhận hàng theo câu trả lời vòng 2 phòng Sản xuất ý C4; bản 0.3 soát mục 1.2, 1.3, 3 theo mã; bản 0.2 sửa theo ô chọn kho vật lý, plan 261219) |
 | Ngày | 21/12/2026 |
 | Người viết | Agent 4 (A1 Điều phối giao) |
 | Trạng thái | Nháp, **chưa đưa lên Trung tâm trợ giúp**. Viết theo màn đang chạy ở local ngày 15/12; đã đối chiếu trên màn thật phần lập phiếu gửi, xác nhận xuất, hộp hủy, trang in (nháp, bản đi đường). Bản 0.2 sửa mục 1.1, 2 và câu hay hỏi theo mã đang chạy trên dev (`c65473e1a`, 19/12/2026); bản 0.3 đối chiếu mục 1.2, 1.3, 3 với mã (chưa bấm lại trên màn) |
@@ -187,10 +187,11 @@ Ba cách in:
   ô để trống.
 - Ô **Người lập**: tên người lập, không ghi giờ.
 - Ô **Người kiểm hàng** (phiếu chuyển lỗi / hủy): luôn trống để ký tay.
+- Ô **Bộ phận liên quan** (đề nghị xuất kho, xuất bán hàng nội bộ), ô **Người nhận hàng** (đề nghị chuyển kho, bộ hai tờ, xuất bán hàng nội bộ) và ô **Thủ kho** của mẫu xuất bán hàng nội bộ luôn để trống để ký tay.
 
 ### 3.3. Bộ hai tờ của chuyến giữa hai kho
 
-In từ phiếu gửi ra hai tờ: **Phiếu xuất kho** và **Phiếu nhập kho**, cùng năm ô ký theo cùng thứ tự.
+In từ phiếu gửi ra hai tờ: **Phiếu xuất kho** và **Phiếu nhập kho**, cùng sáu ô ký theo cùng thứ tự.
 
 - **Chưa nhận lần nào**: chân trang ghi *Bản đi đường, in lúc xuất kho; bản lưu là bản in sau khi nhận hàng*. Tờ nhập để trống cột
   nhận để ghi tay khi hàng tới. Bản này đi theo xe.

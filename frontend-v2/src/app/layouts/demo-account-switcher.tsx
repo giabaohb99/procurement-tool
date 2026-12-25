@@ -87,8 +87,8 @@ export function DemoAccountSwitcher() {
         </Button>
       </DropdownMenuTrigger>
 
-      {/*  Cao tối đa 70% màn hình rồi cuộn: danh sách có 22 tài khoản (12 pháp
-           nhân con), để tự do thì menu dài quá màn và mất mấy dòng cuối. */}
+      {/*  Cao tối đa 70% màn hình rồi cuộn: danh sách dài (gần năm chục tài khoản, riêng pháp nhân con
+           đã 12), để tự do thì menu dài quá màn và mất mấy dòng cuối. */}
       <DropdownMenuContent
         align="end"
         sideOffset={8}

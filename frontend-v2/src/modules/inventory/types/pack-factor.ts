@@ -5,9 +5,14 @@
 export interface PackFactorSuggestion {
   /** 1 đơn vị đếm bằng bao nhiêu đơn vị tồn. */
   factor: number
-  /** `product`: đã dùng cho chính mã này (gần nhất trước); `other`: mã khác cùng đơn vị tồn; `preset`: số cố định của Thùng. */
-  source: 'product' | 'other' | 'preset'
+  /**
+   * `product`: đã dùng cho chính mã này (gần nhất trước; có `po_item_id` thì chỉ của nhà cung cấp trên ĐMH); `supplier_other`: mã này
+   * đã dùng với nhà cung cấp khác, chỉ gợi ý, không chọn sẵn; `other`: mã khác cùng đơn vị tồn; `preset`: số cố định của Thùng.
+   */
+  source: 'product' | 'supplier_other' | 'other' | 'preset'
   used_count?: number
+  /** Tên nhà cung cấp của nhóm `supplier_other`; null khi người xem không có `supplier.read`. */
+  supplier_name?: string | null
 }
 
 /** Một đơn vị đếm chọn được (mọi đơn vị đang dùng trừ đơn vị tồn của mã, đóng gói trước). */

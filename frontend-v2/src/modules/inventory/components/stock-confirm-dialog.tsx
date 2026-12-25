@@ -54,7 +54,7 @@ interface StockConfirmDialogProps {
 export function StockConfirmDialog({ open, onOpenChange, ...props }: StockConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent closeLabel="Đóng hộp" className={cn(props.actualRows ? 'sm:max-w-3xl' : 'sm:max-w-2xl')}>
+      <DialogContent className={cn(props.actualRows ? 'sm:max-w-3xl' : 'sm:max-w-2xl')}>
         <ConfirmBody {...props} onClose={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>

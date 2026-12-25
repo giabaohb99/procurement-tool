@@ -17,6 +17,8 @@ interface RefSelectFieldProps {
   placeholder?: string
   readOnly?: boolean
   onSearchChange?: (keyword: string) => void
+  /** Câu lỗi của máy chủ cho riêng ô này, hiện ngay dưới ô (không chỉ ở thông báo góc màn). */
+  error?: string | null
 }
 
 /**
@@ -35,6 +37,7 @@ export function RefSelectField({
   placeholder = 'Chọn…',
   readOnly,
   onSearchChange,
+  error,
 }: RefSelectFieldProps) {
   const selected = value ? String(value) : ''
   const shown =
@@ -59,6 +62,11 @@ export function RefSelectField({
         />
       )}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {error && (
+        <p role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

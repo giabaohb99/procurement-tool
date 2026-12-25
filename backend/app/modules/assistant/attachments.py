@@ -1,4 +1,4 @@
-"""Tệp đính kèm chat Trợ lý AI (CR-204): nhận ảnh chụp màn hình / PDF để model phân tích.
+"""Tệp đính kèm chat Trợ lý AI (CR-204): nhận ảnh chụp màn hình / PDF / Excel (duoc-CR-905) để model phân tích.
 
 Khuôn lưu trữ giống `export_tool` (StoredFile + key `assistant-upload/`), nhưng chiều NGƯỢC
 lại: người dùng tải LÊN, nội dung được nhét vào lượt gọi model dạng block base64. Quyền là
@@ -16,6 +16,8 @@ from sqlalchemy.orm import Session
 from app.core.storage import dated_key, download_bytes, safe_name, upload_fileobj
 from app.modules.attachment.model import StoredFile
 
+from .excel_attachment import EXCEL_TYPE, build_excel_block, is_excel, read_excel_text
+
 KEY_CATEGORY = "assistant-upload"
 # Dấu nhận diện trong file_key khi kiểm quyền (dated_key sinh {env}/{category}/...).
 KEY_MARK = "/assistant-upload/"
@@ -28,13 +30,14 @@ SIZE_LIMITS: dict[str, int] = {
     "image/png": 5 * MB,
     "image/webp": 5 * MB,
     "application/pdf": 10 * MB,
+    EXCEL_TYPE: 5 * MB,
 }
 MAX_UPLOAD_BYTES = max(SIZE_LIMITS.values())
 MAX_FILES_PER_MESSAGE = 3
 
 
 def detect_type(data: bytes) -> str | None:
-    """Loại tệp theo magic bytes. Không thuộc 4 loại cho phép -> None."""
+    """Loại tệp theo magic bytes. Không thuộc 5 loại cho phép -> None."""
     if data.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -43,6 +46,8 @@ def detect_type(data: bytes) -> str | None:
         return "image/webp"
     if data.startswith(b"%PDF"):
         return "application/pdf"
+    if is_excel(data):
+        return EXCEL_TYPE
     return None
 
 
@@ -55,11 +60,15 @@ def store_upload(db: Session, user, filename: str, data: bytes) -> dict:
         raise ValueError("Tệp rỗng")
     ctype = detect_type(data)
     if ctype is None:
-        raise ValueError("Chỉ nhận ảnh JPG/PNG/WebP hoặc PDF")
+        if data.startswith(b"\xd0\xcf\x11\xe0"):       # .xls đời cũ, hoặc .xlsx đặt mật khẩu
+            raise ValueError("Tệp này là Excel đời cũ (.xls) hoặc có mật khẩu: lưu lại thành .xlsx không mật khẩu rồi gửi")
+        raise ValueError("Chỉ nhận ảnh JPG/PNG/WebP, PDF hoặc Excel (.xlsx)")
     limit = SIZE_LIMITS[ctype]
     if len(data) > limit:
-        kind = "PDF" if ctype == "application/pdf" else "Ảnh"
+        kind = {"application/pdf": "PDF", EXCEL_TYPE: "Excel"}.get(ctype, "Ảnh")
         raise ValueError(f"{kind} tối đa {limit // MB}MB — tệp này {len(data) / MB:.1f}MB")
+    if ctype == EXCEL_TYPE:
+        read_excel_text(safe_name(filename), data)      # đọc thử ngay: tệp hỏng thì báo lúc gắn, đừng đợi tới lúc hỏi
 
     #  Tạo bản ghi trước (flush lấy id) để đặt key theo cấu trúc chung của storage —
     #  giống hệt export_tool / _store_one của module attachment.
@@ -95,16 +104,16 @@ def build_blocks(files: list[StoredFile]) -> list[dict]:
 
     Hình dạng block: {type: "file", media_type, data_b64, filename} — Claude đổi thành
     image/document base64, Gemini đổi thành inline_data (xem provider/claude.py, gemini.py).
+    Tệp Excel thành khối CHỮ (`excel_attachment.py`): hãng nào cũng đọc được.
     """
-    return [
-        {
-            "type": "file",
-            "media_type": f.content_type or "application/octet-stream",
-            "data_b64": base64.b64encode(download_bytes(f.file_key)).decode("ascii"),
-            "filename": f.filename,
-        }
-        for f in files
-    ]
+    return [_build_block(f, download_bytes(f.file_key)) for f in files]
+
+
+def _build_block(file: StoredFile, data: bytes) -> dict:
+    if file.content_type == EXCEL_TYPE:
+        return build_excel_block(file.filename, data)
+    return {"type": "file", "media_type": file.content_type or "application/octet-stream",
+            "data_b64": base64.b64encode(data).decode("ascii"), "filename": file.filename}
 
 
 def meta_of(files: list[StoredFile]) -> list[dict]:

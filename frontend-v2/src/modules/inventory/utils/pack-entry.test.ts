@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  suggestionHint,
   emptyPackEntry,
   isPackOverridden,
   NO_PACK_FACTOR,
@@ -96,6 +97,23 @@ describe('pack entry', () => {
     expect(packFactorOptions(LAST_24_LIST, '24', 'Thùng', 'Chai').filter((o) => o.label.startsWith('Dùng'))).toHaveLength(0)
     //  Quy cách đang chọn không có trong gợi ý vẫn hiện để ô có nhãn.
     expect(packFactorOptions([], '', 'Thùng', 'Chai', 36)[0].label).toBe('1 Thùng = 36 Chai')
+  })
+
+  it('names the supplier of a pack size and says this supplier when receiving by PO (c473d1f53)', () => {
+    const list = [
+      { factor: 24, source: 'product' as const },
+      { factor: 12, source: 'supplier_other' as const, supplier_name: 'NCC A' },
+      { factor: 6, source: 'supplier_other' as const, supplier_name: null },
+      { factor: 10, source: 'supplier_other' as const, supplier_name: '  ' },
+    ]
+    expect(packFactorOptions(list, '', 'Thùng', 'Chai', null, true).slice(0, 4).map((o) => o.hint)).toEqual([
+      'lần trước của nhà cung cấp này',
+      'của NCC A',
+      'của nhà cung cấp khác',
+      'của nhà cung cấp khác',
+    ])
+    expect(suggestionHint({ factor: 24, source: 'product' })).toBe('lần trước của mã này')
+    expect(suggestionHint({ factor: 24, source: 'other' })).toBeUndefined()
   })
 
   it('writes the short or extra line of a saved line, nothing when it matches', () => {
