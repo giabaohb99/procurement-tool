@@ -28,6 +28,7 @@ log = logging.getLogger("app.agent_hub.erp")
 
 TIMEOUT = 30
 TOOL_TIMEOUT = 90
+ONCE_TIMEOUT_MESSAGE = ("Chưa nhận được kết quả từ ERP. Chờ khoảng 30 giây rồi gọi lại đúng bản nháp này, đừng soạn nháp mới.")
 #  Công cụ chạy NGAY trong dịch vụ AI (dữ liệu riêng từng người: sổ nhớ, thẻ, nhóm, họp, Google) — mọi tên khác chạy ở ERP.
 LOCAL_TOOL_MODULES = ("personal_tool", "group_tool", "meeting_tool", "google_tool", "brief_tool",
                       "research_tool")      # ai-CR-178: nghiên cứu sâu chạy ở dịch vụ AI, không đọc ERP
@@ -290,10 +291,21 @@ class _Local:
         return draft_create.create(db, user, kind, draft, **_src(source))
 
     @staticmethod
-    def submit_draft(db, user, kind: str, oid: int, source: int = 0) -> None:
+    def create_draft_once(db, user, kind: str, draft: dict, source: int = 0) -> dict:
+        """bao-CR-810: mỗi bản nháp một phiếu (cổng MCP). Trả `code`, `id`, `once_id`, `already_done`, `submitted`."""
+        from app.modules.assistant import once
+
+        return once.create_once(db, user, kind, draft, source=source)
+
+    @staticmethod
+    def submit_draft(db, user, kind: str, oid: int, source: int = 0, once_id: int = 0) -> None:
         from . import draft_create
 
         draft_create.submit(db, user, kind, oid, **_src(source))
+        if once_id:
+            from app.modules.assistant import once
+
+            once.mark_submitted(db, user, once_id)
 
     @staticmethod
     def created_details(db, kind: str, oid: int) -> list[str]:
@@ -723,11 +735,30 @@ class _Remote:
             raise DraftError(str(out["error"]))
         return str(out.get("code") or ""), int(out.get("id") or 0)
 
-    def submit_draft(self, db, user, kind: str, oid: int, source: int = 0) -> None:
+    def create_draft_once(self, db, user, kind: str, draft: dict, source: int = 0) -> dict:
         from .draft_create import DraftError
 
+        body = {"kind": kind, "draft": draft, "once": True, "source": int(source or 0)}
         try:
-            out = self._call("POST", "/draft/submit", user_id=_uid(user), body={"kind": kind, "id": int(oid)})
+            out = self._call("POST", "/draft/create", user_id=_uid(user), body=body)
+        except ErpError as e:
+            if "ReadTimeout" in str(e):
+                #  ERP có thể vẫn đang ghi: dặn gọi lại ĐÚNG bản nháp (chốt một lần trả phiếu đã lập), đừng soạn nháp mới.
+                raise DraftError(ONCE_TIMEOUT_MESSAGE) from None
+            raise DraftError(str(e)) from None
+        if out.get("error"):
+            raise DraftError(str(out["error"]))
+        #  ERP bản cũ bỏ qua `once`: chỉ có code / id, chạy như trước.
+        return {"code": str(out.get("code") or ""), "id": int(out.get("id") or 0), "once_id": int(out.get("once_id") or 0),
+                "already_done": bool(out.get("already_done")), "submitted": bool(out.get("submitted")),
+                "content_changed": bool(out.get("content_changed"))}
+
+    def submit_draft(self, db, user, kind: str, oid: int, source: int = 0, once_id: int = 0) -> None:
+        from .draft_create import DraftError
+
+        body = {"kind": kind, "id": int(oid), **({"once_id": int(once_id)} if once_id else {})}
+        try:
+            out = self._call("POST", "/draft/submit", user_id=_uid(user), body=body)
         except ErpError as e:
             raise DraftError(str(e)) from None
         if out.get("error"):
@@ -1041,8 +1072,15 @@ def create_draft(db, user, kind: str, draft: dict, source: int = 0) -> tuple[str
     return _impl().create_draft(db, user, kind, draft, source)
 
 
-def submit_draft(db, user, kind: str, oid: int, source: int = 0) -> None:
-    _impl().submit_draft(db, user, kind, oid, source)
+def create_draft_once(db, user, kind: str, draft: dict, source: int = 0) -> dict:
+    return _impl().create_draft_once(db, user, kind, draft, source)
+
+
+def submit_draft(db, user, kind: str, oid: int, source: int = 0, once_id: int = 0) -> None:
+    if once_id:
+        _impl().submit_draft(db, user, kind, oid, source, once_id)
+    else:
+        _impl().submit_draft(db, user, kind, oid, source)
 
 
 def my_drafts(db, user) -> list[dict]:

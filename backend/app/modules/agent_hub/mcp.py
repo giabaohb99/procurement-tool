@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import secrets
 import time
 from urllib.parse import urlsplit
 
@@ -136,7 +137,9 @@ CONFIRM_DRAFT_DEF = {
                     "dùng đã xem bản nháp và đồng ý. submit=true thì gửi duyệt ngay sau khi tạo (leave/survey/purchase/"
                     "vehicle_booking/leave_comp). Kết quả po_receipt / payment / survey có `attach_links` / `attach_url`: "
                     "đưa người dùng link đó để mở thẳng hộp đính tệp (hóa đơn, báo giá) trên web — họ vẫn đăng nhập như "
-                    "thường, tệp không gửi qua AI."),
+                    "thường, tệp không gửi qua AI. Gửi NGUYÊN `draft` do tool draft_* trả, kể cả `draft_id`: mỗi bản nháp "
+                    "chỉ lập một phiếu, gọi lại cùng bản nháp thì nhận đúng phiếu đã lập (`already_done`). Không rõ kết quả "
+                    "(lỗi mạng, hết giờ) thì gọi lại ĐÚNG bản nháp đó, đừng soạn nháp mới."),
     "inputSchema": {"type": "object", "properties": {
         "kind": {"type": "string", "enum": ["leave", "survey", "purchase", "ticket", "vehicle_booking", "seal_request",
                                             "leave_comp", "payment", "po_receipt", "supplier_quote", "stock_doc", "product",
@@ -244,6 +247,10 @@ def call_tool(db: Session, user, scope: int, name: str, args: dict) -> dict:
     if name in HIDDEN or (scope != mcp_keys.SCOPE_WRITE and is_write_tool(name)):
         return {"denied": True, "error": f"Công cụ '{name}' không mở cho khóa này."}
     result = _mark_paging(_absolute_downloads(erp.run_tool(db, user, name, args or {})))
+    if draft_create.kind_of(name) and isinstance(result, dict) and isinstance(result.get("draft"), dict):
+        #  bao-CR-810: mã riêng của bản nháp — confirm_draft gọi lại cùng mã thì trả phiếu đã lập, không lập thêm
+        #  (`assistant/once.py`). Đặt TRƯỚC nhánh draft_payment_request vì nhánh đó trả về sớm.
+        result["draft"]["draft_id"] = secrets.token_hex(8)
     if name == "draft_payment_request":
         return _payment_draft_note(result)
     if (name in ("draft_stock_doc", "draft_product", "draft_product_batch") or draft_create.kind_of(name) in draft_create.MASTER_KINDS) and isinstance(result, dict):
@@ -354,14 +361,52 @@ def _confirm_draft(db: Session, user, args: dict) -> dict:
     if submit and kind in draft_create.SUBMITTABLE:
         if missing := draft_create.missing_for_submit(kind, draft):
             return {"error": f"Chưa gửi duyệt được: {missing} Chưa tạo gì."}
+    from app.modules.assistant.change_model import ChangeSource
+
     from . import erp
 
+    source = int(ChangeSource.MCP)
     try:
-        code, oid = erp.create_draft(db, user, kind, draft)
-        if submit and kind in draft_create.SUBMITTABLE:
-            erp.submit_draft(db, user, kind, oid)
+        made = erp.create_draft_once(db, user, kind, draft, source=source)
     except draft_create.DraftError as e:
         return {"error": str(e)}
+    code, oid = made["code"], made["id"]
+    can_submit = submit and kind in draft_create.SUBMITTABLE
+    submit_error = ""
+    if can_submit and not made.get("submitted"):
+        #  Lần gọi lại sau một lần gửi duyệt hỏng: gửi duyệt ĐÚNG phiếu đã lập, không lập phiếu mới.
+        try:
+            erp.submit_draft(db, user, kind, oid, source=source, once_id=int(made.get("once_id") or 0))
+        except draft_create.DraftError as e:
+            submit_error = str(e)
+    out = _created(db, kind, code, oid, draft, submit, can_submit and not submit_error)
+    return _once_notes(out, kind, code, made, submit_error)
+
+
+def _once_notes(out: dict, kind: str, code: str, made: dict, submit_error: str) -> dict:
+    """bao-CR-810: câu của chốt một lần đặt lên đầu `note` — phiếu đã lập từ trước, nội dung gửi lại khác, gửi duyệt hỏng."""
+    from app.modules.assistant.once import CHANGED_NOTE
+
+    head = []
+    if made.get("already_done"):
+        out["already_done"] = True
+        written = kind in ("po_receipt", "supplier_quote")
+        head.append(f"Bản nháp này đã {'ghi vào' if written else 'lập'} {code} trước đó, không {'ghi' if written else 'lập'} "
+                    "thêm. Báo người dùng đúng phiếu này.")
+        if made.get("content_changed"):
+            head.append(CHANGED_NOTE)
+    if submit_error:
+        out["submitted"], out["submit_error"] = False, submit_error
+        head.append(f"Đã lập phiếu {code} ở Nháp nhưng chưa gửi duyệt được: {submit_error}")
+    if head:
+        out["note"] = " ".join(head + ([out["note"]] if out.get("note") else []))
+    return out
+
+
+def _created(db: Session, kind: str, code: str, oid: int, draft: dict, submit: bool, submitted: bool) -> dict:
+    """Kết quả trả ứng dụng AI sau khi tạo (hoặc lấy lại) phiếu từ bản nháp, theo từng loại."""
+    from . import erp
+
     if kind == "payment":
         return _payment_created(code, oid, asked_submit=submit)
     if kind == "po_receipt":
@@ -400,7 +445,7 @@ def _confirm_draft(db: Session, user, args: dict) -> dict:
         return {"ok": True, "code": code, "id": oid, "submitted": False, "details": erp.created_details(db, kind, oid),
                 "link": telegram.absolute_url(draft_create.DETAIL_PATHS[kind].format(id=oid)),
                 "note": "Báo người dùng mã vừa ghi + link. Có ô nào trong bản nháp mà details không khớp thì nói là chưa lưu được."}
-    out = {"ok": True, "code": code, "id": oid, "submitted": bool(submit and kind in draft_create.SUBMITTABLE),
+    out = {"ok": True, "code": code, "id": oid, "submitted": submitted,
            "details": erp.created_details(db, kind, oid),
            "link": draft_create.DETAIL_PATHS.get(kind, "").format(id=oid) if hasattr(draft_create, "DETAIL_PATHS") else ""}
     if kind in ATTACH_KINDS:            # ai-CR-240: link mở thẳng hộp đính tệp (báo giá…) của phiếu vừa tạo

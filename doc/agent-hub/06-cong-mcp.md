@@ -178,6 +178,19 @@ ngoài** + nhắc đọc tệp đính kèm bằng `read_skill_file`. Nhật ký 
   `kind="supplier_quote"` (ai-CR-238) ghi giá vào phiếu khảo sát (hoặc lập phiếu khảo sát Nháp gắn YCBG); kết quả có
   `code` (mã phiếu khảo sát), `details` (từng dòng SP: NCC, đơn giá trước VAT, VAT, ĐVT), `link` + `attach_url`
   tuyệt đối tới phiếu (người dùng tự đính tệp báo giá), `created` = có lập phiếu mới.
+- **Mỗi bản nháp một phiếu (bao-CR-810, 25/12/2026).** Kết quả của mọi tool soạn nháp qua cổng (`draft_create.KIND_BY_TOOL`) có
+  `draft.draft_id` (16 ký tự ngẫu nhiên); `confirm_draft` gửi nguyên `draft`. ERP (`assistant/once.py`) ghi dấu vào
+  `tab_assistant_once` (duy nhất theo người + dấu) TRƯỚC khi tạo phiếu. Dấu: có `draft_id` thì chỉ loại + mã (model viết lại JSON
+  vẫn cùng dấu), không có thì loại + nội dung đã chuẩn hóa (khóa xếp thứ tự, NFC, `5.0` thành `5`), hạn 15 phút. Gọi lại: dấu
+  *đã xong* thì trả đúng kết quả như lần đầu, thêm `already_done: true` và câu đầu `note` *Bản nháp này đã lập X trước đó, không
+  lập thêm* (nội dung khác thì thêm *Nội dung gửi lần này khác bản đã lập...*); *đang ghi* dưới 2 phút thì `error` dặn chờ rồi
+  gọi lại đúng bản nháp; *đã ghi một phần* (`DraftKept`: lần nhận hàng ghi được ĐMH đầu, kế hoạch công việc đã thành đề xuất chờ
+  duyệt) thì `error` *Bản nháp này đã xử lý trước đó* + câu đã báo; lỗi lạ thì `error` bảo kiểm trên web. Lỗi chắc chắn chưa lưu
+  (`DraftError`, kể cả lỗi kiểm dữ liệu khi dựng phiếu kho) thì gỡ dấu. `submit=true` gửi duyệt hỏng: vẫn `ok`, mã phiếu,
+  `submitted: false`, `submit_error`; gọi lại thì gửi duyệt đúng phiếu đó (đánh dấu theo `once_id`, chỉ dòng của chính người gọi).
+  Chế độ tách: cổng B `/draft/create` thêm `once: true` + `source` (kênh MCP vào sổ thay đổi), `/draft/submit` thêm `once_id`;
+  ERP quá 30 giây thì `error` *Chưa nhận được kết quả từ ERP... gọi lại đúng bản nháp này*. Bot và việc lấy từ biên bản họp vẫn
+  đi `create_draft` cũ. Celery `assistant.once_cleanup` 02:35 xóa dấu quá 90 ngày.
 - **Link mở thẳng hộp đính tệp (ai-CR-240).** Tệp không gửi qua AI nên kết quả trả link màn web kèm `attach=1`, dựng bằng
   hàm dùng chung `app.modules.assistant.tools.attach_link.build_attach_url(doc_kind, doc_id, open_upload=True, delivery=,
   line=, delivery_no=)` (`doc_kind`: `purchase_order` · `payment_request` · `survey` · `survey_request`; loại lạ / id sai trả
@@ -423,8 +436,8 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
   khóa dòng người dùng, tra dấu trong nhật ký thao tác (`assistant_proposal` · `create` · `nonce=`); chưa có thì ghi dấu cùng
   giao dịch với phiếu (route lỗi thì lùi cả hai). Bấm lại thì trả 200, đúng dạng lần đầu, thêm `already_done: true` và câu
   *Đề xuất này đã lập phiếu ... trước đó, không lập thêm*. Thẻ Xác nhận vào sổ: dòng nhật ký `approve` mang dấu; bấm lại cũng trả
-  `already_done`. Kênh MCP / bot (`confirm_draft`) không có mã ký nên chưa có chốt này: gọi lại cùng bản nháp ra phiếu Nháp thứ
-  hai (để đợt sau, sổ task `TRO-LY-XAC-NHAN-MOT-LAN-DE-SAU-2412`).
+  `already_done`. Kênh MCP (`confirm_draft`) chốt bằng bảng `tab_assistant_once` (mục 3.1, *Mỗi bản nháp một phiếu*); bot
+  Telegram có chốt riêng (ghi *đã dùng nháp* trước khi tạo phiếu).
 - Kiểm dev lượt 4: phiếu nhập / xuất không nói loại nhập xuất (`reason` trống) thì máy lấy *Nhập khác* (`NHAP_KHAC`) / *Xuất
   khác* (`XUAT_KHAC`), ghi `assumptions`; chuyển kho, kiểm kê vẫn hỏi. Câu `error` kèm `understood` (kho, dòng hàng, lô, ghi
   chú máy đã ghi nhận); lỗi cần người dùng trả lời (công ty, kho, loại nhập xuất, lô, dòng tồn) kèm thêm `ask` (câu hỏi cho

@@ -67,3 +67,18 @@ Hai lưu ý cho người lập trình, không cần sửa plan:
 - Bắt `ValidationError` ở nhánh phiếu kho chỉ đúng khi lỗi xảy ra lúc dựng `StockDocCreate`, trước khi lưu. Bài kiểm số 7 nên có một ca này.
 
 Thứ tự giữ như A1 đã chốt: Agent 3 lập trình sau khi BM-037 gộp erp-v2.
+
+## Rà mã 369889ab8 (Agent 3, 25/12): ĐẠT
+
+Agent 4 đọc `assistant/once.py`, phần đổi ở `agent_hub/mcp.py`, đăng ký việc dọn ở `core/celery_app.py`; chạy lại
+`test_mcp_confirm_draft_mot_lan_cr810.py` trên SQLite: 41 đạt, 1 bỏ qua (bài MySQL, Agent 3 đã chạy).
+
+- Đúng plan: ghi dấu rồi commit ngay; trùng khóa thì đọc lại sau khi đã hoàn tác (ảnh chụp mới, thấy dòng của lần gọi trước); bắt
+  `DraftKept` trước `DraftError`; lỗi khác giữ trạng thái 3; dấu có `draft_id` chỉ gồm loại và mã; `content_changed` khi gửi lại khác nội dung;
+  gửi duyệt theo `once_id` của chính người gọi; `ReadTimeout` có câu riêng; việc dọn 90 ngày chạy 02:35.
+- Giờ: `now_utc()` trả giờ UTC không múi, cùng kiểu cột `created_at`, nên phép trừ 2 phút không lỗi.
+
+Nhỏ, không chặn:
+
+- Phiếu kho đã lập rồi bị **hủy**: gọi lại trả `already_done` như phiếu còn hiệu lực, câu không nói *đã hủy*. Plan 3 có câu này cho thẻ
+  web; cổng MCP nên có cùng câu.

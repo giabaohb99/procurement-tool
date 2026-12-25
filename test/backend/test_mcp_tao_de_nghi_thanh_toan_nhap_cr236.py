@@ -106,8 +106,9 @@ def test_nhom_finance_tat_thi_chan(db, no, nguoi_lap):
 def test_cong_no_da_co_de_nghi_khac_xu_ly_nhu_web(db, no, nguoi_lap, mo_nhom_finance):
     """Form web không chặn lúc TẠO khi khoản nợ đã nằm ở phiếu khác (luật khớp công nợ bắt lúc gửi duyệt / duyệt) —
     cổng MCP đi đúng service đó nên cũng tạo được phiếu Nháp thứ hai."""
-    first = _call(db, nguoi_lap, {"kind": "payment", "draft": _draft(no)})
-    second = _call(db, nguoi_lap, {"kind": "payment", "draft": _draft(no)})
+    #  bao-CR-810: hai lần soạn nháp là hai bản nháp (hai `draft_id`); cùng một bản nháp thì chỉ ra một phiếu.
+    first = _call(db, nguoi_lap, {"kind": "payment", "draft": _draft(no, draft_id="nhap-mot")})
+    second = _call(db, nguoi_lap, {"kind": "payment", "draft": _draft(no, draft_id="nhap-hai")})
     assert first["ok"] is True and second["ok"] is True and first["id"] != second["id"]
     assert db.query(PaymentRequest).filter(PaymentRequest.status == "draft").count() == 2
 
