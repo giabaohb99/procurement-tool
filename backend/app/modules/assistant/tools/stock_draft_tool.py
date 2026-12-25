@@ -504,11 +504,9 @@ def _line(ctx: ToolContext, kind: str, line: dict, index: int, warnings: list[st
         if condition not in CONDITIONS:
             raise _Bad(f"Dòng {index}: tình trạng phải là 1 đến 4.")
         out["condition"] = condition
+    #  Lô tùy chọn cho MỌI mã (chủ dự án chốt 21/12), không xét `track_lot`. Chặn Trợ lý tự bịa số lô (kiểm dev lượt 2 B1) nay
+    #  nằm ở `_from_user_text`: phiếu nhập khác chỉ giữ số lô người dùng nói trong yêu cầu hiện tại (T4).
     lot_no = line.get("lot_no") or ""
-    if lot_no and kind == "receipt_other" and not product.track_lot:
-        #  Kiểm dev lượt 2 B1: mã không theo dõi lô mà thẻ vẫn nhận lô mới.
-        warnings.append(f"Dòng {index}: mã {product.code} không theo dõi lô, máy bỏ số lô {lot_no}.")
-        lot_no = ""
     lot_id = _lot(db, product, lot_no, kind, partner_id, line, warnings, new_lots)
     if lot_id:
         out["lot_id"] = lot_id
@@ -744,11 +742,17 @@ def _user_lots(user_text: str) -> list[str]:
     return out
 
 
-def _from_user_text(db, draft: dict, user_text: str, assumptions: list[str], warnings: list[str]) -> None:
+def _from_user_text(db, draft: dict, user_text: str, assumptions: list[str], warnings: list[str],
+                    request: str | None = None) -> None:
     """Kiểm dev lượt 4 L4-1, L4-2: model bỏ số lô ở lượt gọi sau câu hỏi lại, và hỏi loại nhập xuất khi người dùng đã nói. Máy
-    đối chiếu lời người dùng (Trợ lý chèn tham số ẩn) với bản nháp: một số lô mà phiếu một dòng chưa có lô thì điền vào (mã không
-    theo dõi lô thì bước soạn vẫn báo bỏ số lô); lô khác thì cảnh báo. Loại nhập xuất trống mà lời người dùng nêu đúng một loại
-    của loại phiếu thì lấy loại đó. Ghi vào `draft` để bước xác nhận dựng lại y hệt."""
+    đối chiếu lời người dùng (Trợ lý chèn tham số ẩn) với bản nháp: một số lô mà phiếu một dòng chưa có lô thì điền vào (mọi
+    mã, không xét cờ theo dõi lô); lô khác thì cảnh báo. Loại nhập xuất trống mà lời người dùng nêu đúng một loại
+    của loại phiếu thì lấy loại đó. Ghi vào `draft` để bước xác nhận dựng lại y hệt.
+
+    Rà gộp 25/12 T4: số lô chỉ đối chiếu với `request` (câu của yêu cầu hiện tại, `confirm_fields.request_text`), không với tin cũ:
+    hỏi tồn lô L2024 của SP01 rồi *xuất 3 cái SP02* thì không được gán L2024 cho SP02. Phiếu nhập khác (lô mới) chỉ giữ số lô người
+    dùng có nói trong yêu cầu này, để Trợ lý không tự bịa lô (thay cổng `track_lot` của kiểm dev lượt 2 B1). Không có `request`
+    (gọi cũ) thì coi cả `user_text` là yêu cầu hiện tại."""
     if not user_text:
         return
     from .confirm_fields import _fold, stated
@@ -761,7 +765,15 @@ def _from_user_text(db, draft: dict, user_text: str, assumptions: list[str], war
         draft.pop("company")
         assumptions.append(f"Bỏ công ty {company} vì người dùng chưa nói công ty; máy tự xác định theo kho.")
     lines = [ln for ln in draft.get("lines") or [] if isinstance(ln, dict)]
-    lots = _user_lots(user_text)
+    request = user_text if request is None else request
+    if draft.get("kind") == "receipt_other":
+        said_now = request.casefold()
+        for index, line in enumerate(lines, start=1):
+            lot_no = str(line.get("lot_no") or "")
+            if lot_no and lot_no.casefold() not in said_now:
+                line.pop("lot_no")
+                warnings.append(f"Dòng {index}: máy bỏ số lô {lot_no} vì người dùng chưa nói số lô này trong yêu cầu.")
+    lots = _user_lots(request)
     if len(lots) == 1 and len(lines) == 1 and not lines[0].get("lot_no") and draft.get("kind") in DOC_KINDS:
         lines[0]["lot_no"] = lots[0]
         assumptions.append(f"Dòng 1: lấy lô {lots[0]} theo lời người dùng.")
@@ -801,16 +813,17 @@ def ask_text(message: str) -> str:
 
 
 def _run_draft(ctx: ToolContext, args: dict) -> dict:
-    from .confirm_fields import USER_TEXT_ARG
+    from .confirm_fields import USER_REQUEST_ARG, USER_TEXT_ARG
     from .update_tool import _fernet
 
     if not ctx.can(ENTITY, "create"):
         return {"denied": True, "reason": "Bạn không có quyền lập phiếu kho."}
     user_text = str(args.get(USER_TEXT_ARG) or "")[:3000]
+    request = str(args[USER_REQUEST_ARG])[:3000] if isinstance(args.get(USER_REQUEST_ARG), str) else None
     draft = normalize(args)
     said_assumptions, said_warnings = [], []
     try:
-        _from_user_text(ctx.db, draft, user_text, said_assumptions, said_warnings)
+        _from_user_text(ctx.db, draft, user_text, said_assumptions, said_warnings, request)
         built = build(ctx, draft)
     except _Bad as error:
         _log.info("draft_stock_doc từ chối: kind=%s kho=%r lỗi=%s", draft.get("kind"), draft.get("warehouse_code"),

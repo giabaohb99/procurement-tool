@@ -1522,9 +1522,7 @@ def _with_user_text(name: str, args: dict, text: str, turns: list[dict]) -> dict
     làm y vậy."""
     from app.modules.assistant.tools import confirm_fields
 
-    if name not in confirm_fields.TOOLS_WITH_USER_TEXT:
-        return args
-    return {**args, confirm_fields.USER_TEXT_ARG: confirm_fields.recent_user_text(text, turns)}
+    return {**args, **confirm_fields.user_text_args(name, text, turns)}
 
 
 def _more_tools_result(args: dict, offered: set[str]) -> dict:

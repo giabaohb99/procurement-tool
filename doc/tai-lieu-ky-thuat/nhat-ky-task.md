@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## TRO-LY-KHO-T4-LO-YEU-CAU-HIEN-TAI-2512 | bao-CR-810 Trợ lý Kho: số lô chỉ lấy từ yêu cầu hiện tại, giữ lô cho mọi mã
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI, Kho
+
+Hai lỗi về số lô khi lập phiếu kho qua Trợ lý (rà gộp 25/12 mục T4, và điểm Agent 6 thấy khi đọc mã). Thứ nhất, máy đối chiếu số lô với sáu tin gần nhất của người dùng: hỏi tồn lô L2024 của một mã rồi nói *xuất 3 cái* mã khác thì máy gán nhầm L2024. Nay số lô chỉ đối chiếu với câu của yêu cầu hiện tại: câu vừa gõ, cộng các câu trước nếu ngay sau đó là câu hỏi lại của chính công cụ phiếu kho (người dùng đang trả lời câu hỏi đó). Tham số ẩn mới `_user_request` do Trợ lý web và bot chèn (`confirm_fields.user_text_args`). Thứ hai, phiếu nhập khác bỏ số lô của mọi mã không bật *theo dõi lô*, mà dev chưa mã nào bật nên phiếu lập qua Trợ lý luôn mất lô. Chủ dự án đã chốt 21/12 lô tùy chọn cho mọi mã, nên bỏ cổng này. Việc chặn Trợ lý tự bịa lô (kiểm dev lượt 2 B1) nay theo lời người dùng: phiếu nhập khác chỉ giữ số lô người dùng có nói trong yêu cầu hiện tại, lô khác bị bỏ kèm câu báo. Gọi qua cổng MCP (không có lời người dùng) thì giữ lô như bản nháp. Ảnh `tro-ly-the-lap-phieu.webp` của bài HDSD Kho còn câu cảnh báo cũ (bỏ số lô vì mã không theo dõi lô), cần chụp lại khi dev có bản này.
+
+Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/confirm_fields.py`, `backend/app/modules/assistant/service.py`, `backend/app/modules/agent_hub/core_v2.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py` (ba bài mới, hai bài cũ sửa theo luật mới).
+Commit: commit kế.
+
 ## TRO-LY-THE-CON-SAU-TAI-LAI-MAY-CHU-2512 | bao-CR-810 Trợ lý web: máy chủ giữ thẻ đề xuất để tải lại trang vẫn còn
 - status: xong
 - date: 2026-12-25
