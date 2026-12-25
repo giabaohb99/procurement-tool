@@ -236,7 +236,7 @@ PRODUCT_BOM_EXPLODE_SPEC = ToolSpec(
     parameters={"type": "object", "properties": {
         "product_code": {"type": "string", "maxLength": CODE_MAX_LEN, "description": "Mã sản phẩm (bản hiệu lực) — hoặc dùng bom_id."},
         "bom_id": {"type": "integer", "minimum": 1},
-        "qty": {"type": "number", "exclusiveMinimum": 0, "maximum": 1000000000, "description": "Số cần làm, theo đơn vị tồn của mã."},
+        "qty": {"type": "number", "minimum": 0, "maximum": 1000000000, "description": "Số cần làm, lớn hơn 0, theo đơn vị tồn của mã."},
         "levels": {"type": "integer", "minimum": 1, "maximum": 10, "description": "Số tầng (mặc định 1)."},
         "offset": {"type": "integer", "minimum": 0}}, "required": ["qty"]},
     handler=product_bom_explode,

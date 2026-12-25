@@ -16,10 +16,17 @@ const results = new Map<string, unknown>()
 const offers = new Map<number, UpdateOffer>()
 
 /**
- * Chỉ thẻ phiếu kho được dựng lại: hai thẻ này nhớ kết quả theo mã ký, máy chủ chốt dùng một lần. Thẻ duyệt, sửa phiếu, lập bộ
+ * Chỉ thẻ phiếu kho và thẻ dữ liệu gốc sản phẩm được dựng lại: các thẻ này nhớ kết quả theo mã ký, máy chủ chốt dùng một lần. Thẻ duyệt, sửa phiếu, lập bộ
  * tài khoản không nhớ kết quả, dựng lại thì nút sáng và bấm lần hai (lập bộ tài khoản còn ghi đè vai trò, sổ BM-037). R1 rà gộp 25/12.
  */
-const REBUILDABLE_KINDS = new Set(['stock_draft_proposal', 'stock_confirm_proposal'])
+const REBUILDABLE_KINDS = new Set([
+  'stock_draft_proposal',
+  'stock_confirm_proposal',
+  //  duoc-CR-902, 903, 904: cùng khuôn, nhớ kết quả theo mã ký và máy chủ chốt dùng một lần.
+  'product_draft_proposal',
+  'master_data_proposal',
+  'product_batch_proposal',
+])
 
 /**
  * Ghi thẻ của lượt vừa trả lời; `null` (lượt không có đề xuất, hoặc người dùng Bỏ qua) hay thẻ không dựng lại được thì gỡ. Trả lại

@@ -967,6 +967,12 @@ def confirm_update(db, user, token: str, source: int = 0) -> dict:
     if payload.get("a") == "stock_draft":       # bao-CR-810: thẻ Lập phiếu nháp — soạn lại từ đầu rồi tạo Nháp
         from .stock_draft_tool import confirm_stock_draft
         return confirm_stock_draft(db, user, payload.get("d") or {}, source=source, nonce=nonce)
+    if payload.get("a") == "product_draft":     # duoc-CR-902: thẻ Tạo mã — soạn lại từ đầu rồi tạo mã sản phẩm
+        from .product_draft_confirm import confirm_product_draft
+        return confirm_product_draft(db, user, payload.get("d") or {}, nonce=nonce)
+    if payload.get("a") == "master_draft":      # duoc-CR-903: sửa mã, tạo nhà cung cấp / tên pháp lý / đơn vị / phân loại
+        from .master_draft_tool import confirm_master_draft
+        return confirm_master_draft(db, user, str(payload.get("k") or ""), payload.get("d") or {}, nonce=nonce)
     if payload.get("a") == "stock_confirm":     # bao-CR-810: xác nhận phiếu kho Nháp — kiểm lại từ đầu ở đó
         from .stock_doc_tool import confirm_stock_confirm
         return confirm_stock_confirm(db, user, payload, source=source, nonce=nonce)

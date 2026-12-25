@@ -11,8 +11,8 @@ Nguồn, đọc ngày 25/12/2026, chỉ đọc:
 - Câu hỏi gốc: [`../chuc-nang/cau-hoi/04-cau-hoi-vong-2.md`](../chuc-nang/cau-hoi/04-cau-hoi-vong-2.md) bản 4.3 (73 câu). Trang đang
   dùng bản 4.2 (71 câu).
 
-Tài liệu này chỉ **ghi lại** câu trả lời: không diễn giải, không kết luận khớp hay lệch với ERP. Phần đối chiếu với ERP sẽ ghi thêm
-thành một mục riêng sau. Theo luật dữ liệu phòng Sản xuất: không ghi tên người (ghi chức danh), không ghi giá, không ghi tên khách.
+Tài liệu này chỉ **ghi lại** câu trả lời: không diễn giải, không kết luận khớp hay lệch với ERP. Phần đối chiếu với ERP ở
+[tài liệu 30](30-doi-chieu-tra-loi-vong-2-voi-erp.md). Theo luật dữ liệu phòng Sản xuất: không ghi tên người (ghi chức danh), không ghi giá, không ghi tên khách.
 Câu trả lời chép **nguyên văn**, xuống dòng trong câu trả lời ghi bằng dấu ngắt dòng trong ô; chỉ bỏ dòng trống ở đầu câu (2.4, 2.9, 9.1, 9.5). Tên tệp đính kèm không chép, chỉ ghi số tệp. Ngày là ngày lưu cuối của câu.
 
 ## Mục lục

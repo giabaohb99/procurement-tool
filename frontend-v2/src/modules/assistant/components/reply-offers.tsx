@@ -7,6 +7,8 @@ import type { DraftOffer, DraftTarget, FileOffer, UpdateOffer } from '../utils/r
 import { draftNavigation } from '../utils/reply-offers'
 import { AccountSetupProposalCard } from './account-setup-proposal-card'
 import { ApprovalProposalCard } from './approval-proposal-card'
+import { ProductBatchProposalCard } from './product-batch-proposal-card'
+import { ProductDraftProposalCard } from './product-draft-proposal-card'
 import { StockConfirmProposalCard } from './stock-confirm-proposal-card'
 import { StockDraftProposalCard } from './stock-draft-proposal-card'
 import { UpdateProposalCard } from './update-proposal-card'
@@ -77,6 +79,23 @@ export function ReplyOffers({
       ) : null}
       {showUpdate && update.proposal.kind === 'stock_draft_proposal' ? (
         <StockDraftProposalCard
+          key={update.proposal.confirm_token}
+          proposal={update.proposal}
+          onDismiss={() => onDismissUpdate?.()}
+          onNavigate={onNavigate}
+        />
+      ) : null}
+      {showUpdate &&
+      (update.proposal.kind === 'product_draft_proposal' || update.proposal.kind === 'master_data_proposal') ? (
+        <ProductDraftProposalCard
+          key={update.proposal.confirm_token}
+          proposal={update.proposal}
+          onDismiss={() => onDismissUpdate?.()}
+          onNavigate={onNavigate}
+        />
+      ) : null}
+      {showUpdate && update.proposal.kind === 'product_batch_proposal' ? (
+        <ProductBatchProposalCard
           key={update.proposal.confirm_token}
           proposal={update.proposal}
           onDismiss={() => onDismissUpdate?.()}

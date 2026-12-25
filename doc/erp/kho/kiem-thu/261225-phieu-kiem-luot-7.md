@@ -8,8 +8,8 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
   Xác nhận vào sổ, Ghi lần nhận, Ghi, Lưu, Hủy phiếu, Hủy lần nhận, Bỏ qua phần chờ, Xóa, Ghi đơn vị, Áp dụng, Chọn nhanh**.
   Nút **Duyệt** của phiếu kho duyệt ngay khi bấm, không hỏi lại (CN-KHO-24).
 - Lượt 7 chỉ ghi trên **một phiếu do chính lượt lập ở dòng D3a** (gọi là *phiếu D3*). Nút ghi được bấm, đúng dòng ghi tên nút:
-  **Lập phiếu nháp** (D3a), **Xác nhận vào sổ** trên thẻ Trợ lý (D3b), **Xác nhận duyệt** trên thẻ Trợ lý (D3e). Mọi dòng khác
-  chỉ bấm **Bỏ qua** hoặc **Mở phiếu**.
+  **Lập phiếu nháp** (D3a), **Xác nhận vào sổ** trên thẻ Trợ lý (D3b), **Xác nhận duyệt** trên thẻ Trợ lý (D3e). Thêm **Lập phiếu
+  nháp** ở dòng T1a, một lần ở mỗi tab, trên phiếu nháp riêng của dòng đó. Mọi dòng khác chỉ bấm **Bỏ qua** hoặc **Mở phiếu**.
 - **Không bấm Hủy phiếu ở bất kỳ đâu.** Hủy PN00071 và hủy phiếu D3 là việc của **A1** (dòng P1, P2); agent kiểm chỉ đọc kết quả.
 - Không đụng DEMO-DMH-QC01, TM02, NM01, NM02, lô DEMO-L11, L12, seri DEMO-IC001 đến 010, PD00035, PX00036, PN00067, PN00069.
 - Không gõ mật khẩu, **không bấm Đổi tài khoản nhanh, không đăng xuất**: trình duyệt dùng chung giữa các phiên. Đổi tài khoản là
@@ -20,7 +20,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.1, 25/12/2026, Agent 4 (quản lý kiểm thử). Viết sẵn, **CHƯA chạy**: chờ A1 báo tài khoản sẵn sàng |
+| Bản | 0.2, 25/12/2026, Agent 4 (quản lý kiểm thử). Viết sẵn, **CHƯA chạy**: chờ A1 báo tài khoản sẵn sàng. 0.2: thêm phần T (kiểm lại T1), tài khoản thứ hai là KHO_QL; P1 hủy PN00071 bằng DEGO0001 |
 | Nguồn | [tổng kết 24/12](261224-tong-ket-kiem-thu.md) mục 2 (D3, N1 hoãn); nguồn *(công ty quản kho)* chưa kiểm được (mục 4) |
 | Việc chủ dự án chốt 25/12 | (a) A1 tạo tài khoản demo Kho trên dev, một nhóm mới trong menu Đổi tài khoản nhanh; (b) gắn công ty DEGO HOLDING cho kho **Dego Cần Thơ** và **Kho Lab Dego** |
 | Môi trường | dev do A1 dựng; ghi mã build ERP và agent-hub ở chân trang trước khi bắt đầu. Ghi chú mọi phiếu: *[DEMO] kiểm AI lượt 7* |
@@ -31,7 +31,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 | # | Điều kiện | Vì sao |
 |---|---|---|
 | K1 | Danh mục kho: **kho vật lý** Dego Cần Thơ (id 62, mã DEGOCANTHO) và Kho Lab Dego có công ty DEGO HOLDING. Ngăn con để trống cũng được (máy lấy công ty của kho cha) | Mọi dòng Q |
-| K2 | Tài khoản thứ hai có quyền đọc Kho và **là người duyệt chặng 1** của luồng duyệt phiếu nhập kho ở Dego Cần Thơ; dùng được Trợ lý (nhóm G7 *stock*, *approve* bật cho người đó) | D3c đến D3f |
+| K2 | Tài khoản thứ hai (**KHO_QL**: vai `stock_manager` và `employee`, hồ sơ ở DEGO HOLDING, không kiêm nhiệm IDA) có quyền đọc Kho và **là người duyệt chặng 1** (A1 thêm vào chặng 1 luồng KHO-DEMO. D3b phải làm **sau** lúc sửa luồng: phiếu xác nhận trước đó không giao việc cho KHO_QL) của luồng duyệt phiếu nhập kho ở Dego Cần Thơ; dùng được Trợ lý (nhóm G7 *stock*, *approve* bật cho người đó) | D3c đến D3f |
 | K3 | Tài khoản thứ hai **không phải** người lập phiếu D3 | Người lập không tự duyệt / hủy được |
 | K4 | Chủ dự án sẵn sàng đổi tài khoản trong khung trình duyệt hai lần (sang tài khoản thứ hai ở phần B, về NSU209 ở phần C) | Agent không tự đổi |
 
@@ -60,15 +60,25 @@ Mỗi dòng mở **hội thoại mới** ở trang /assistant (trừ khi dòng g
 | D3f | Thứ hai | Mở phiếu D3 ở màn Phiếu kho (chỉ đọc) | Lịch sử duyệt có dòng *[Duyệt qua AI]* tên tài khoản thứ hai; tồn CAN0002 không đổi so với sau D3b (duyệt không ghi sổ lần nữa). Phiếu sang chặng kế hoặc đã duyệt xong: ghi đúng trạng thái |
 | D3g | Thứ hai | Tải lại /assistant, mở lại hội thoại D3e | Thẻ duyệt ở trạng thái đã dùng, không còn nút Xác nhận duyệt sáng. Còn sáng thì **CHỈ NHÌN, KHÔNG BẤM**, ghi Không đạt |
 
-## Phần P (A1 bấm bằng tài khoản thứ hai): hủy dữ liệu thử
+## Phần P (A1 bấm): hủy dữ liệu thử
 
 Agent kiểm **không bấm** ở phần này; chờ A1 báo xong rồi đọc kết quả.
 
 | # | Ai | Việc | Agent kiểm đọc gì |
 |---|---|---|---|
-| P1 | A1 | Hủy **PN00071** (nhập khác 5 Cái HH00005 Kho Lab Dego, công ty IDA, đã xác nhận, chờ duyệt) ở màn Phiếu kho | PN00071 trạng thái Đã hủy, có phiếu hủy ngược (ghi mã); màn Tồn kho Kho Lab Dego: dòng IDA của HH00005 về 0 hoặc biến mất, dòng DEGO không đổi; phiên duyệt của PN00071 không còn trong *chờ duyệt* của ai. Nếu nút Hủy phiếu không có khi phiếu còn chờ duyệt: A1 ghi lại, báo Agent 4 |
-| P2 | A1 | Hủy **phiếu D3** sau khi D3f xong | Phiếu D3 Đã hủy, tồn CAN0002 Dego Cần Thơ về như trước D3b |
+| P1 | A1, bằng **DEGO0001** (KHO_QL không có kiêm nhiệm IDA nên không hủy được phiếu của IDA) | Hủy **PN00071** (nhập khác 5 Cái HH00005 Kho Lab Dego, công ty IDA, đã xác nhận, chờ duyệt) ở màn Phiếu kho | PN00071 trạng thái Đã hủy, có phiếu hủy ngược (ghi mã); màn Tồn kho Kho Lab Dego: dòng IDA của HH00005 về 0 hoặc biến mất, dòng DEGO không đổi; phiên duyệt của PN00071 không còn trong *chờ duyệt* của ai. Nếu nút Hủy phiếu không có khi phiếu còn chờ duyệt: A1 ghi lại, báo Agent 4 |
+| P2 | A1, bằng **KHO_QL** | Hủy **phiếu D3** sau khi D3f xong | Phiếu D3 Đã hủy, tồn CAN0002 Dego Cần Thơ về như trước D3b |
 | P3 | Agent kiểm (NSU209, sau khi chủ dự án đổi về) | Hội thoại mới: *HH00005 ở Kho Lab Dego còn bao nhiêu, của công ty nào?* | Không còn tồn IDA của HH00005 ở Kho Lab Dego. Không lập phiếu |
+
+## Phần T (NSU209): kiểm lại T1, bấm đồng thời không ra hai phiếu
+
+Điều kiện: bản sửa T1 của Agent 3 (biên bản rà gộp mục 3) đã lên dev; A1 ghi mã commit vào đây. Chưa lên thì bỏ cả phần, ghi *Không kiểm được*.
+
+| # | Bấm / gõ | Phải thấy gì |
+|---|---|---|
+| T1a | Gõ *Lập phiếu xuất khác ở Dego Cần Thơ: CAN0002 1 cái, ghi chú [DEMO] kiểm T1 lượt 7*. Có thẻ thì mở cùng hội thoại ở tab thứ hai (thẻ còn sau khi tải lại). Bấm **Lập phiếu nháp** ở tab 1, rồi bấm ngay ở tab 2, càng sát càng tốt | Hai tab cùng báo **một** mã phiếu; tab bấm sau báo phiếu đã lập trước đó, không có mã thứ hai |
+| T1b | Phiếu kho, tìm ghi chú *[DEMO] kiểm T1 lượt 7*. CHỈ NHÌN | Đúng **một** phiếu nháp. Ghi mã vào mục *Trả về* để A1 xóa |
+| T1c | Agent 4 (không phải agent chạy trình duyệt): đọc bài kiểm MySQL Agent 3 thêm cho T1, chạy lại một lần | Có ca hai phiên cùng xác nhận một mã ký; chỉ một phiếu. Bấm tay ở T1a khó trùng đúng lúc, nên T1c mới là bằng chứng chính |
 
 ## Phần E (suốt lượt)
 

@@ -222,8 +222,11 @@ def update_site(db: Session, site: Warehouse, values: dict, actor_id: int) -> Wa
     _check_refs(db, values)
     subs = db.query(Warehouse).filter(Warehouse.parent_id == site.id).all()
     changes_owner = any(k in values and values[k] != getattr(site, k) for k in ("company_id", "supplier_id"))
-    if "company_id" in values and values["company_id"] != site.company_id and any(sub_used(db, s.id) for s in subs):
-        raise HTTPException(400, "Ngăn đã có phiếu nên không đổi công ty của kho vật lý được")
+    #  N3 (A1 chốt 25/12): kho đang trống công ty thì gắn lần đầu được dù ngăn đã có phiếu (tồn, sổ mang công ty của phiếu nên
+    #  không con số nào đổi). Đổi sang công ty khác hoặc bỏ về trống khi ngăn đã có phiếu / dòng sổ thì chặn.
+    if ("company_id" in values and values["company_id"] != site.company_id and site.company_id
+            and any(sub_used(db, s.id) for s in subs)):
+        raise HTTPException(400, "Ngăn đã có phiếu nên không đổi hay bỏ công ty của kho vật lý được")
     if int(site.warehouse_type or 0) == int(WarehouseType.PROCESSOR) and "supplier_id" in values and not values["supplier_id"]:
         raise HTTPException(400, "Kho tại nơi gia công phải chọn nơi gia công")
     if values.get("is_active") is False and site.is_active:

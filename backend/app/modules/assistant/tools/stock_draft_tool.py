@@ -843,7 +843,7 @@ def _body(resp) -> tuple[int, dict]:
 PROPOSAL_ENTITY = "assistant_proposal"     # dòng nhật ký đánh dấu thẻ Trợ lý web đã dùng (rà gộp 24/12 R1)
 
 
-def _used_proposal(db, nonce: str):
+def find_used_proposal(db, nonce: str):
     from app.modules.audit.model import AuditLog
 
     return (db.query(AuditLog).filter(AuditLog.entity == PROPOSAL_ENTITY, AuditLog.action == "create",
@@ -902,7 +902,7 @@ def confirm_stock_draft(db, user, draft: dict, source: int = 0, nonce: str = "")
         #  lần một. Commit trước (lúc này chưa ghi gì, lô mới đã tự commit) để câu tra dấu sau khóa mở ảnh chụp mới.
         db.commit()
         db.query(User.id).filter(User.id == user.id).with_for_update().first()
-        if (used := _used_proposal(db, nonce)) is not None:
+        if (used := find_used_proposal(db, nonce)) is not None:
             db.rollback()
             return _already_created(db, user, used)
         marker = audit_record(db, user.id, PROPOSAL_ENTITY, 0, "create", f"Lập phiếu kho qua thẻ Trợ lý web nonce={nonce}",

@@ -65,6 +65,12 @@ GROUPS: tuple[ToolGroup, ...] = (
     #  duoc-CR-821: dữ liệu gốc sản phẩm không phải công thức — đổi mã nhà cung cấp, tình trạng pháp lý. Tắt mặc định.
     ToolGroup("product_master", "Dữ liệu gốc sản phẩm: thuộc tính, đổi mã nhà cung cấp, tình trạng pháp lý", False, frozenset({
         "supplier_item_resolve", "product_legal_status", "product_attributes"})),
+    #  duoc-CR-902: TẠO mã sản phẩm — nhóm RIÊNG, tắt mặc định: bật nhóm đọc "product_master" không được mở luôn quyền tạo mã.
+    ToolGroup("product_write", "Tạo, sửa mã sản phẩm, vật tư (khóa được ghi, có xác nhận)", False, frozenset({
+        "draft_product", "draft_product_batch", "draft_product_update"})),
+    #  duoc-CR-903: tạo dữ liệu gốc còn lại của phần Sản xuất, tách khỏi nhóm sản phẩm, tắt mặc định.
+    ToolGroup("master_write", "Tạo nhà cung cấp, tên pháp lý, đơn vị tính, phân loại (khóa được ghi, có xác nhận)", False, frozenset({
+        "draft_supplier", "draft_legal_name", "draft_unit", "draft_item_group"})),
     ToolGroup("finance", "Công nợ và thanh toán", False, frozenset({
         "payable_lookup", "payment_request_read", "draft_payment_request"})),
     ToolGroup("document", "Văn thư", False, frozenset({"document_read", "document_search", "approval_flow_lookup"})),

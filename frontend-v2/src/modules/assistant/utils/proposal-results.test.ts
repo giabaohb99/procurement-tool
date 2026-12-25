@@ -45,7 +45,13 @@ describe('proposal results', () => {
   })
 
   //  R1 rà gộp 25/12: thẻ duyệt, sửa phiếu, lập bộ tài khoản không nhớ kết quả; dựng lại là nút sáng và bấm được lần hai.
-  it('only remembers stock cards; other cards still show live but are not rebuilt', () => {
+  it.each(['product_draft_proposal', 'master_data_proposal', 'product_batch_proposal'])('rebuilds the one-time %s card', (kind) => {
+    const card = { conversationId: 16, proposal: { ...proposal, kind } } as unknown as UpdateOffer
+    rememberConversationOffer(16, card)
+    expect(recallConversationOffer(16)).toBe(card)
+  })
+
+  it('only remembers one-time cards; other cards still show live but are not rebuilt', () => {
     const approval = { conversationId: 15, proposal: { ...proposal, kind: 'approval_proposal' } } as unknown as UpdateOffer
     expect(rememberConversationOffer(15, offer)).toBe(offer)
     expect(rememberConversationOffer(15, approval)).toBe(approval)

@@ -135,6 +135,7 @@ beforeEach(() => {
           { source: 'po', doc_no: 'PO00850', date: '2026-12-03', unit: 'Cái', qty: 120, supplier_name: 'NCC A' },
           { source: 'misa', doc_no: null, date: '2025-10-15', unit: 'Bộ', qty: 5, supplier_name: null },
         ],
+        hidden_purchases: 3,
       })
     return Promise.resolve(LIST)
   })
@@ -362,6 +363,7 @@ describe('UnitSuggestionPage', () => {
     expect(await within(dialog).findByText('PO00850')).toBeInTheDocument()
     expect(within(dialog).getByText('NCC A')).toBeInTheDocument()
     expect(within(dialog).getByText('Sổ Misa')).toBeInTheDocument()
+    expect(within(dialog).getByText('3 lần mua khác ngoài phạm vi xem của bạn.')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Đơn vị chọn cho HH00456' })).toBeInTheDocument()
   })
 

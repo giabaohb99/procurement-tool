@@ -226,7 +226,10 @@ def test_moi_tool_deu_phai_duoc_phan_loai(db, monkeypatch):
     #  106 = + `propose_stock_confirm` (bao-CR-810 — xác nhận phiếu kho Nháp, đề xuất + mã ký).
     #  107 = + `draft_stock_doc` (bao-CR-810 — lập phiếu kho Nháp qua đề xuất, không ghi sổ).
     #  108 = + `product_attributes` (duoc-CR-899 — thuộc tính sản phẩm, chỉ đọc).
-    assert len(thuc_te) == 108, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
+    #  109 = + `draft_product` (duoc-CR-902 — đề xuất tạo mã sản phẩm, xác nhận mới tạo).
+    #  114 = + `draft_product_update`, `draft_supplier`, `draft_legal_name`, `draft_unit`, `draft_item_group` (duoc-CR-903 — đề xuất).
+    #  115 = + `draft_product_batch` (duoc-CR-904 — đề xuất tạo nhiều mã một lượt).
+    assert len(thuc_te) == 115, f"số tool đổi ({len(thuc_te)}) — cập nhật tài liệu 02 và 04 kèm theo"
     da_khai = set(TOOL_GHI) | set(TOOL_CHUNG_TU) | set(TOOL_DANH_MUC) | set(TOOL_KHONG_PHAM_VI)
 
     thieu = sorted(thuc_te - da_khai)

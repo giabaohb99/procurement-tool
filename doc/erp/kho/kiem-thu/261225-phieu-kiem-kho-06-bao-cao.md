@@ -13,7 +13,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 - Không hủy, không xóa phiếu nào, kể cả phiếu lượt này lập. Ghi mã phiếu vào mục *Trả về* để Điều phối dọn.
 - Không gõ mật khẩu, không bấm *Đổi tài khoản nhanh*, không đăng xuất. Không đụng tab không do mình mở.
 - Hộp thoại mở ra để xem thì đóng bằng nút **X** hoặc **Đóng**.
-- **Nút ghi được bấm ở phiếu này:** **Xuất Excel** ở R12, tải đúng **một** tệp và chỉ khi Điều phối đã cho phép tải; chưa có phép thì ghi *Không kiểm được*. **Không bấm Ghim**: ghim lưu theo tài khoản dùng chung.
+- **Nút ghi được bấm ở phiếu này:** **Không tải tệp về máy.** Nút **Xuất Excel** chỉ bấm một lần ở R12 và chỉ đọc phản hồi mạng; khung trình duyệt hỏi lưu tệp thì bấm hủy. **Không bấm Ghim**: ghim lưu theo tài khoản dùng chung.
 
 ## Mục đích
 
@@ -37,7 +37,7 @@ bảng có dòng khác giá trị đó, thì tính Không đạt và ghi tên ô
 |---|---|---|---|
 | R1 | Tổng quan | Đọc bốn ô số, ba biểu đồ; bấm từng ô và từng biểu đồ, mỗi lần quay lại | *Mã đang tồn* có số; *Cần đặt thêm* mở KB06, *Lỗi và chờ hủy* mở KB15, *Phiếu 90 ngày* mở KB14; ba biểu đồ mở KB16, KB03, KB15. Biểu đồ là cột hoặc đường |
 | R2 | Ô chọn mẫu | Gõ *misa*; gõ *hết hạn* | *misa* ra KB03, KB14; *hết hạn* ra KB05 |
-| R3 | KB03 | Kỳ 01/12/2026 đến hôm nay, Mã hàng THC0004; đổi *Một dòng là* qua bốn cách | Từng dòng: Đầu kỳ + Nhập mua + Nhập khác - Xuất cho sản xuất - Xuất khác + Chuyển đến - Chuyển đi + Điều chỉnh = Cuối kỳ. *Trong đó hao hụt* đã nằm trong Xuất khác, đừng trừ thêm lần nữa. Tổng cuối kỳ **3.650** ở cả bốn cách xem. Cách xem theo kho có dòng *Đang vận chuyển* với hao hụt **20** (lỗi cũ N15: 20 thùng không hiện ở đâu) |
+| R3 | KB03 | Kỳ 01/12/2026 đến hôm nay, Mã hàng THC0004; đổi *Một dòng là* qua bốn cách | Từng dòng: Đầu kỳ + Nhập mua + Nhập khác - Xuất cho sản xuất - Xuất khác + Chuyển đến - Chuyển đi + Điều chỉnh = Cuối kỳ. *Trong đó hao hụt* đã nằm trong Xuất khác, đừng trừ thêm lần nữa. Tổng cuối kỳ **3.650** ở cả bốn cách xem. Cách xem theo kho có dòng *Đang vận chuyển* với hao hụt **20** (lỗi cũ N15: 20 thùng không hiện ở đâu). Đặt *Theo mã* hoặc *Mã Misa* thì chuyển giữa hai kho tự trừ nhau, Chuyển đến và Chuyển đi có thể bằng 0: không phải lỗi |
 | R4 | KB02 | Cùng kỳ, mã CHT0117; rồi lọc thêm Loại phiếu, Tình trạng hàng, Số phiếu | Có đủ mọi phiếu phiếu 1 và 3 đã xác nhận; **không** có phiếu kiểm kê nháp |
 | R5 | KB14 | Cùng kỳ, Công ty DEGO HOLDING; bật rồi tắt *Hiện cả chuyển trong cùng kho vật lý* | Bật thì số dòng bằng hoặc nhiều hơn. Không có phiếu nháp |
 | R6 | KB16 | Tính đến hôm nay | Tổng bằng tổng các kho; từng kho bằng tổng các ngăn. So giá trị với ô *Giá trị tồn* của Kho tổng: lệch thì phải đúng bằng cột Chờ hủy (KB16 gồm Chờ hủy, Kho tổng thì không) |
@@ -46,7 +46,7 @@ bảng có dòng khác giá trị đó, thì tính Không đạt và ghi tên ô
 | R9 | KB06, KB07 | KB06: bỏ tick *Chỉ dòng cần đặt thêm*. KB07: đổi *Nhóm* | KB06 mở vào là đang tick; bỏ tick thì nhiều dòng hơn hoặc bằng. KB07 chia nhóm theo số ngày, tổng các nhóm bằng tổng tồn |
 | R10 | KB08, KB12 | KB08: đổi *Chủ hàng*, *Cách xem*. KB12: đi hết các *Loại lệch* | Trống thì có câu giải thích. KB12 có dòng nào thì mở được ĐMH và phiếu của dòng đó |
 | R11 | KB13 | Mở khi chưa chọn kho; chọn Kho tổng, mã THC0004; tick *Chỉ hàng đang đi đường* | Chưa chọn thì có câu bảo chọn kho, không báo lỗi. Chọn xong tồn cuối **3.650**, phần chuyển nội bộ không làm đổi tổng |
-| R12 | KB03 | **Xuất Excel** với bộ lọc ở R3 (đọc điều kiện ở khối CẤM BẤM) | Tệp có tên báo cáo, kỳ và bộ lọc ở đầu; số dòng và dòng tổng bằng trên màn |
+| R12 | KB03 | **Xuất Excel** một lần với bộ lọc ở R3, rồi đọc phản hồi mạng của lần bấm đó; không lưu, không mở tệp | Mã trả về **200**, kiểu tệp là bảng tính (*spreadsheetml*), kích thước khác 0; màn không báo lỗi. Ghi lại ba số đó. Nội dung tệp không kiểm ở phiếu này, chủ dự án mở tệp nếu cần |
 
 ## So số giữa các màn
 

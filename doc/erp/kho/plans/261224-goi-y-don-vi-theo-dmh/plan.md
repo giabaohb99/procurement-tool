@@ -288,7 +288,7 @@ Tệp mới `stock/unit_suggest.py` (tính gợi ý) và `stock/unit_suggest_con
 |---|---|---|
 | `GET /api/stock/unit-suggestions` | `product` write hoặc `stock` read | Danh sách có phân trang. Lọc `q`, `item_group`, `kind` (`one` / `many` / `packaging` / `none`), `unit_id` (đơn vị gợi ý), `include_inactive`, `page_size` từ 1 tới 200 (bảng chung của ERP có 10 / 20 / 50 / 100, mặc định 50). Kèm dòng đếm ở đầu màn |
 | `GET /api/stock/unit-suggestions/quick-pick` | như trên | Chọn nhanh: tối đa 500 id mã kiểu một đơn vị, không cảnh báo, theo bộ lọc; kèm tổng số mã khớp |
-| `GET /api/stock/unit-suggestions/{product_id}` | như trên | Popup: đủ cột + 20 lần mua gần nhất. Số ĐMH theo `purchase_order` read, tên NCC theo `supplier` read |
+| `GET /api/stock/unit-suggestions/{product_id}` | như trên | Popup: đủ cột + 20 lần mua gần nhất. Lần mua từ ĐMH ngoài phạm vi `purchase_order` read chỉ được đếm ở `hidden_purchases`, không trả chi tiết (chốt 25/12/2026, ab5613183); tên NCC theo `supplier` read |
 | `GET /api/stock/unit-suggestions/export` | như trên | Tệp Excel theo bộ lọc: mã, tên, đơn vị gợi ý, lý do; không giá. Lý do theo cùng luật quyền như popup |
 | `POST /api/stock/unit-suggestions/import` | `product` import | Đọc tệp, trả bảng xem trước. **Không ghi** |
 | `POST /api/stock/unit-suggestions/apply` | `product` write | `{items: [{product_id, unit_id}]}`, tối đa 500. Trả `{written, skipped: [{code, reason}], remaining}` (`remaining` là dòng đếm mới theo bộ lọc) |

@@ -817,7 +817,7 @@ khác *Hàng ở kho con Hủy chỉ chuyển trong cùng kho hoặc xuất hủ
 | Không gợi ý được mã kho con | *Không gợi ý được mã kho con cho <mã kho>; nhập mã* |
 | Nơi gia công thiếu nhà cung cấp | *Kho tại nơi gia công phải chọn nơi gia công* |
 | Sửa, xóa kho hệ thống | *Kho hệ thống do máy tạo: không sửa, không xóa* |
-| Đổi công ty khi kho con đã có phiếu | *Kho con đã có phiếu nên không đổi công ty của kho vật lý được* |
+| Đổi sang công ty khác, hoặc bỏ về trống, khi kho con đã có phiếu (kho đang trống công ty thì gắn lần đầu được) | *Ngăn đã có phiếu nên không đổi hay bỏ công ty của kho vật lý được* |
 | Đổi mã, đổi loại, xóa kho con đã có phiếu | *Kho con đã có phiếu nên không đổi mã được* · *Kho con đã có phiếu nên không đổi loại được; tạo kho con mới rồi chuyển hàng bằng phiếu* · *Kho con đã có phiếu nên không xóa được; chỉ ngừng dùng* |
 | Ngừng dùng khi còn hàng, còn nháp | *Kho con còn hàng nên chưa ngưng dùng được* · *Kho con còn phiếu kho nháp; xác nhận hoặc xóa phiếu nháp trước khi ngưng dùng* · *Kho con <mã> còn hàng nên chưa ngưng dùng kho vật lý được* |
 | Kho cũ chưa xếp | *Kho con này chưa xếp vào kho vật lý nào (kho cũ chờ chuyển dữ liệu)* |

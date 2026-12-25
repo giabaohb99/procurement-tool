@@ -1650,6 +1650,53 @@ Tài liệu phân hệ Kho được sửa cho khớp bản đang chạy trên de
 Mã nguồn: `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `02-yeu-cau-phi-chuc-nang.md`, `06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md`, `doc/erp/kho/tai-lieu-ky-thuat/06-thiet-ke-phan-mem.md`, `doc/erp/kho/plans/261219-o-chon-kho-theo-kho-vat-ly/plan.md`, `doc/erp/kho/README.md`
 Kiểm: `kiem_tai_lieu.py` 0 lỗi mới.
 
+## duoc-CR-904-ai-tao-nhieu-ma-tu-file | Trợ lý AI: tạo nhiều mã sản phẩm từ một file
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Người dùng gửi file PDF hoặc ảnh danh sách sản phẩm cho Trợ lý thì có một bảng đủ các mã. Tick mã cần rồi bấm một lần là tạo hết, tối đa 50 mã một lượt.
+
+Dòng thiếu thông tin nằm lại trong bảng kèm câu hỏi, không cản các dòng khác. Dòng có cảnh báo trùng thì không tick sẵn. Mất mạng giữa chừng thì phần đã tạo vẫn giữ, bấm lại không ra mã trùng.
+
+Khi thử với AI thật thì phát hiện file 50 mã bị cắt giữa chừng và trả về câu trống, đã nới giới hạn trả lời. Trợ lý chưa đọc được file Excel và Word.
+
+Mã nguồn: `product_batch_tool.py`, `product-batch-proposal-card.tsx`, `product-batch-row-item.tsx`, `use-product-batch-confirm.ts`
+
+## duoc-CR-903-ai-ghi-du-lieu-goc-san-xuat | Trợ lý AI: sửa mã sản phẩm, thêm nhà cung cấp và danh mục bằng lời nói
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Người dùng nhắn cho Trợ lý để sửa một mã sản phẩm có sẵn, gắn tên pháp lý cho mã, hoặc thêm nhà cung cấp, tên pháp lý, đơn vị tính, phân loại hàng. Trợ lý hiện thẻ đề xuất, bấm nút thì mới ghi.
+
+Khi sửa mã, thẻ ghi rõ giá trị cũ và giá trị mới. Nếu người khác vừa sửa mã đó thì hệ thống dừng lại, không ghi đè. Tài khoản ngân hàng của nhà cung cấp không nhận qua Trợ lý.
+
+Định mức, giấy tờ pháp lý và hợp đồng vẫn phải làm ở màn của từng phần.
+
+Khi thử với AI thật thì phát hiện các câu hỏi về định mức hoặc pháp lý bị Gemini từ chối do một khai báo sai có từ trước, đã vá và thêm bài canh.
+
+Mã nguồn: `master_draft_kinds.py`, `master_draft_tool.py`, `product_update_draft.py`, `legal_name_draft.py`, `product-draft-proposal-card.tsx`
+
+## duoc-CR-902-ai-tao-ma-san-pham | Trợ lý AI: tạo mã sản phẩm bằng lời nói
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Người dùng nhắn cho Trợ lý một câu mô tả, ví dụ tạo mã nắp HDPE cổ 43 màu trắng, là có thẻ đề xuất đủ mã, tên, phân loại, đơn vị và thuộc tính. Bấm Tạo mã thì mã mới được tạo; bấm hai lần cũng chỉ ra một mã.
+
+Thiếu thông tin thì Trợ lý hỏi lại, không tự bịa. Loại mã, đơn vị và số mã kế tiếp được suy từ các mã cùng nhóm và ghi rõ trên thẻ. Trùng mã thì chặn, trùng tên hoặc trùng bộ thuộc tính thì cảnh báo.
+
+Ứng dụng AI bên ngoài cũng tạo được qua cổng MCP, nhưng nhóm công cụ này tắt sẵn, quản trị phải bật.
+
+Mã nguồn: `product_draft_input.py`, `product_draft_tool.py`, `product_draft_confirm.py`, `product-draft-proposal-card.tsx`
+
 ## duoc-CR-901-the-phap-ly-noi-ro-nhieu-ho-so | Sản xuất: thẻ Pháp lý nói rõ một tên có nhiều hồ sơ
 
 - status: xong
@@ -27124,3 +27171,16 @@ Kiểm: máy chủ 1123 đạt, 2 xfail; giao diện 1246 đạt; typecheck 0; e
 - Đạt: thay đổi ở khung giao diện dùng chung không thấy ảnh hưởng màn Kho.
 Mã nguồn: doc/erp/kho/kiem-thu/261221-ra-ma-lo-cum-a-b.md
 Kiểm: máy chủ 493 đạt; giao diện 2874 đạt; typecheck 0; eslint 0 lỗi.
+
+## bao-CR-822-tai-khoan-demo-kho | Kho: bộ tài khoản demo trên dev (thủ kho, quản lý kho, kế toán kho)
+- status: done
+- date: 25/12/2026
+- pic: NSU209
+- tag: Kho
+**Bối cảnh:** lượt kiểm và buổi demo Kho cần một tài khoản thứ hai khác người lập phiếu (luật người xác nhận phải khác người lập). Trước đó trên dev chưa tài khoản nào giữ vai Kho.
+- Menu Đổi tài khoản nhanh có thêm nhóm Kho: KHO_TK thủ kho, KHO_QL quản lý kho, KHO_KT kế toán kho.
+- KHO_TK được giao ba kho Dego Cần Thơ, Kho Lab Dego, Kho nhà máy Dego Organic; không xem giá, không hủy phiếu.
+- KHO_QL xác nhận phiếu điều chỉnh và hủy phiếu người khác lập, xem giá; KHO_KT xem giá và báo cáo, không xác nhận.
+- Tệp seed chạy lại không sinh thêm bản ghi và tự từ chối trên hệ thật; chỉ dùng cho dev và local.
+Mã nguồn: backend/app/seed_tai_khoan_kho.py, frontend-v2/src/app/layouts/demo-accounts.ts
+Kiểm: máy chủ 18 đạt (tệp mới 8, vai thủ kho 10); giao diện 4 đạt; bản build không khai cờ dev không chứa mã nào của nhóm Kho.
