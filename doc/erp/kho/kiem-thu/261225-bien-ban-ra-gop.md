@@ -159,3 +159,20 @@ Ghi chú, không chặn:
 - Mỗi lần seed chạy lại, mật khẩu và vai trò ba mã về đúng bản seed. Ai chỉnh tay trên dev sẽ mất (docstring đã ghi).
 - `add_keeper` tự commit từng dòng gán kho, nên lỗi giữa chừng có thể để lại một phần dòng gán. Chạy lại là đủ, chấp nhận cho seed demo.
 
+
+## 7. Rà sau khi đẩy: ba commit Agent 5 chiều 25/12
+
+Agent 4 rà thay Agent 3 (Agent 3 đang làm plan 2, plan 3), chỉ đọc mã, không chạy lại bài kiểm.
+
+| Commit | Kết quả |
+|---|---|
+| ad3f3e8c6 đường cũ `PATCH /api/warehouses` không đổi công ty, nơi gia công, loại của kho vật lý và ngăn | Đạt. Kho cũ chưa xếp vẫn đổi được; gửi `null` cho kho vật lý đang có công ty cũng bị coi là đổi và bị từ chối, đúng ý |
+| 47b071243 báo cáo bài kiểm cả bộ | Chỉ tài liệu, không rà |
+| c473d1f53 quy cách nhớ theo nhà cung cấp | Đạt có sửa nhỏ, hai điểm dưới |
+
+| # | Điểm | Đề nghị |
+|---|---|---|
+| R5-1 | `supplier_factors` và nhóm `product` khi `by_supplier` tính **mọi** phiếu nhập đã xác nhận có `partner_id`, kể cả nhập khác, nhập trả, hàng nơi gia công trả về (`pack_spec.py`, `posted_factor_query` + lọc `doc_type == RECEIPT`). Một phiếu nhập khác gõ sai quy cách sẽ tự áp vào lần nhận ĐMH sau của nhà cung cấp đó. Đây là chỗ Agent 5 tự nêu | Chỉ tính phiếu nhập có loại Nhập mua (`PURCHASE_REASONS`) hoặc nguồn ĐMH; các phiếu khác vẫn vào nhóm gợi ý, không tự áp |
+| R5-2 | `GET /pack-factors?po_item_id` không lọc phạm vi ĐMH: dòng ĐMH ngoài phạm vi trả 404 hay 200 tùy có tồn tại, và nhóm `supplier_other` loại đúng nhà cung cấp của đơn nên so hai lần gọi đoán được nhà cung cấp. Lộ ít, cùng loại S1 | Theo luật A1 chốt cho S1: ĐMH ngoài phạm vi (hoặc không tồn tại) thì coi như không biết nhà cung cấp, trả như ĐMH không có mã NCC, không 404 |
+
+ĐMH không có mã NCC thì không bao giờ tự áp quy cách: chấp nhận. Hộp vẫn liệt kê quy cách của các nhà khác để người nhận chọn tay.
