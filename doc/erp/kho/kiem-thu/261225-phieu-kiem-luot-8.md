@@ -12,7 +12,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế; 0.5 sửa mong đợi F3 theo mã (Agent 6 báo) và ghi chú 20 ký tự; 0.6 thêm phần H soát lại lỗi nhỏ lượt 8; 0.7 thêm phần I (câu báo việc B theo hai đường ghi, 09f6b18be); 0.8 phần I tách theo bản có hay chưa có f41d10c21 (tự sang sổ sau Ghi đơn vị); 0.9 thêm H6 (L8-8) và phần J (Trợ lý ghi lần nhận khi sổ kho chưa ghi, 7acbe8ddb); 0.10 thêm phần K (câu báo nhóm B, C kiểm tay); 0.11 thêm phần L (nút Chọn quy cách, DEMO-DMH-QCB2). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
+| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế; 0.5 sửa mong đợi F3 theo mã (Agent 6 báo) và ghi chú 20 ký tự; 0.6 thêm phần H soát lại lỗi nhỏ lượt 8; 0.7 thêm phần I (câu báo việc B theo hai đường ghi, 09f6b18be); 0.8 phần I tách theo bản có hay chưa có f41d10c21 (tự sang sổ sau Ghi đơn vị); 0.9 thêm H6 (L8-8) và phần J (Trợ lý ghi lần nhận khi sổ kho chưa ghi, 7acbe8ddb); 0.10 thêm phần K (câu báo nhóm B, C kiểm tay); 0.11 thêm phần L (nút Chọn quy cách, DEMO-DMH-QCB2); 0.12 thêm phần M (đơn ghi kho vật lý, nhãn Lệch, Không đủ tồn). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
 | Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810. Phần D cần bản có 3c686e4ac (T4) ở cả ERP lẫn agent-hub; phần E cần ec05b730f + 6b849c5b5, migration asoffer810 (ERP) và agent0018 (dịch vụ AI); phần F cần 549875858. Dev lượt bốn của A1 chưa dựng thì các phần đó *Không kiểm được*. Ghi mã bản ERP và agent-hub trước khi chạy |
 | Tài khoản | NSU209 |
 | Dữ liệu (A1 tạo) | Mã CPT0234, đơn vị đặt Thùng. Nhà A Thành Phát: DEMO-DMH-QC00 đã nhận 10 Thùng bằng phiếu nhập mua (PN00063); DEMO-DMH-QC01 chưa nhận. Nhà B Cẩm Hùng: DEMO-DMH-QCB1 (id 2413), một dòng CPT0234 đặt 5 Thùng, kho DEGOCANTHO, chưa nhận |
@@ -163,6 +163,19 @@ trên QCB2: gõ số đã nhận 5 rồi Lưu một lần; Chọn quy cách mộ
 | L4 | Bấm Chọn quy cách lần hai (nếu nút còn), hoặc thao tác lại trên dòng đã ghi | 400 *Dòng này không còn chờ chọn quy cách; tải lại màn để xem số mới*; không có phiếu thứ hai |
 | L5 | Tài khoản ngoài phạm vi kho | *Theo bài tự động* (`test_chon_quy_cach_*`): không đổi tài khoản |
 | L6 | Màn đơn mua 2419, sửa số nhận lần giao lên 10 (hoặc thêm lần giao 5), Lưu một lần | Máy tự dùng hệ số 24 vừa nhớ: không còn dòng chờ, sổ kho thêm 120 Cái, tổng 240; Đã nhận trên ĐMH 10 |
+
+## Phần M. Đơn ghi kho vật lý (Q-I2), nhãn Lệch (L8-11), câu Không đủ tồn (L8-12), Nhân bản đơn (L8-9)
+
+Máy chủ 2a2c4b744 + ea9814193 (Agent 5, A1 duyệt). Chạy khi dev có hai commit này. Thao tác ghi chỉ làm khi A1 cho phép rõ từng cái.
+
+| Mã | Làm gì | Mong đợi |
+|---|---|---|
+| M1 | Chỉ đọc màn Nhận hàng DEMO-DMH-FB2 (2416) | Nút **Ghi vào sổ kho** (`stock_gap_qty` 20). Rê chuột nhãn Lệch: *Đơn đã nhận nhiều hơn sổ kho 20 ..., phần này chưa vào sổ kho: bấm Ghi vào sổ kho để ghi bù* |
+| M2 | (Cần A1 cho phép) bấm Ghi vào sổ kho 20 trên FB2 một lần | Sổ kho ngăn Dùng được của DEGOCANTHO +20 (một phiếu); Đã nhận ĐMH vẫn 20; hết Lệch |
+| M3 | (Cần A1 cho phép, đơn ghi kho vật lý A1 chỉ định) Thu mua gõ số nhận trên đơn, Lưu một lần | Hàng vào ngăn Dùng được, không dòng chờ. Giảm số (nếu A1 cho) thì sổ trừ ở đúng ngăn |
+| M4 | Chỉ đọc PX00094 (nháp K1): bấm Xác nhận lại để đọc câu (cần A1 cho, máy chặn, không ghi sổ) | *... của CÔNG TY TNHH DEGO HOLDING: tồn 7, cần 1.012; kho còn 5 của công ty khác (...), tồn tính riêng từng công ty*; không lặp chữ *công ty* |
+| M5 | Chỉ đọc một đơn DEMO có sẵn đã được nhân bản (nếu có); không tự bấm Nhân bản | Bản sao hiện *Đã nhận: 0 đ*. Không có bản sao thì *Theo bài tự động* |
+| M6 | Kho vật lý chưa có ngăn Dùng được / lần giao ghi Kho tổng | *Theo bài tự động* (`test_dmh_ghi_kho_vat_ly_cr810.py`, 7 bài): không sửa danh mục để tạo ca |
 
 ## Trả về
 
