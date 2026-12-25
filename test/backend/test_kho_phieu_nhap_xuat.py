@@ -180,6 +180,8 @@ def test_nhap_mua_vuot_lan_giao_khac_don_vi_chi_canh_bao_va_kho_con_cua_kho_ghi_
     assert _received(env, delivery) == D("0")
     (row,) = deltas(env, po)
     assert int(row.direction) == 2 and row.error.startswith("Đơn vị phiếu")
+    assert "Thu mua sửa số nhận trên đơn cho đúng" in row.error                    # nhóm B mục 6: nói ai làm gì
+    assert any("bấm Bỏ qua ở dòng chờ" in w.message for w in result.warnings if w.rule == 12)
 
 
 def test_nt23_nt95_tra_nha_cung_cap_theo_lan_giao_roi_nhap_lai(env):

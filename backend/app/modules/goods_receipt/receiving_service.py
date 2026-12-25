@@ -964,7 +964,7 @@ def _create_receipt_doc(db: Session, po, item, delivery, warehouse: Warehouse, q
         raise po_receipt_sync.SyncError(f"Không tìm thấy mã {item.product_code} trong danh mục mã hàng")
     company_id = int(po.company_id or 0) or int(warehouse.company_id or 0)
     if not company_id:
-        raise po_receipt_sync.SyncError("Đơn chưa có công ty")
+        raise po_receipt_sync.SyncError(po_receipt_sync.NO_COMPANY)
     if pack is not None:
         #  Theo quy cách: `parts` theo số vào kho, số kiện chia theo tỷ lệ, dòng cuối lấy phần dư (N15). Gửi kèm cờ sửa tay để
         #  phiếu giữ đúng số vào kho từng dòng thay vì nhân lại.
@@ -972,13 +972,15 @@ def _create_receipt_doc(db: Session, po, item, delivery, warehouse: Warehouse, q
     elif factor is not None:
         unit_row = _po_unit_row(db, po_unit)
         if unit_row is None:
-            raise po_receipt_sync.SyncError(f"Đơn vị ĐMH ({po_unit or 'trống'}) không có trong danh mục đơn vị")
+            raise po_receipt_sync.SyncError(f"Đơn vị trên ĐMH ({po_unit or 'trống'}) không có trong danh mục đơn vị: nhờ người quản "
+                                            "lý danh mục Đơn vị tính thêm, rồi ghi lại lần nhận")
         po_receipt_sync.ensure_stock_unit(db, product, po_unit, actor_id, po.code)
         base = {"entry_unit_id": unit_row.id, "entry_factor": factor}
     else:
         if po_receipt_sync.ensure_stock_unit(db, product, po_unit, actor_id, po.code) is None:
-            raise po_receipt_sync.SyncError(f"Mã {product.code} chưa có đơn vị tính và đơn vị ĐMH ({po_unit or 'trống'}) không "
-                                            "có trong danh mục đơn vị")
+            from app.modules.stock.unit_suggest import RETRY_RECORD
+
+            raise po_receipt_sync.SyncError(po_receipt_sync.missing_unit_catalog_message(product.code, po_unit, RETRY_RECORD))
         base = {}
     base.update({"product_id": product.id, "brand_id": po_receipt_sync._brand_for(db, product, warehouse.id), "condition": 1,
                  "source_line_id": delivery.id})

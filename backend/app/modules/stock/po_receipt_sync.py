@@ -39,6 +39,29 @@ REASON_RECONCILE = "DC_DOI_CHIEU"
 MAX_ROUNDS = 10
 GENERIC_ERROR = "Lỗi hệ thống khi ghi sổ kho, báo quản trị"
 UNIT_ERROR_PREFIX = "Đơn vị phiếu"
+#  Câu báo dòng chờ nói rõ ai làm gì (soát câu báo nhóm B, A1 chốt 25/12). Người bấm Bỏ qua: người có quyền duyệt phiếu kho.
+SKIP_TAIL = "người có quyền duyệt phiếu kho bấm Bỏ qua ở dòng chờ này kèm lý do"
+GONE_DELIVERY = f"Lần giao đã bị xóa nên phần chờ này không ghi được nữa: {SKIP_TAIL}"
+GONE_PO = f"Đơn đã bị xóa nên phần chờ này không ghi được nữa: {SKIP_TAIL}"
+PO_NOT_APPROVED = "Đơn chưa duyệt: máy tự ghi ở lần đồng bộ sau khi đơn được duyệt (hoặc bấm Thử ghi lại sổ kho)"
+NO_COMPANY = "Đơn chưa có công ty và kho không gắn công ty: Thu mua chọn công ty cho đơn, rồi bấm Thử ghi lại sổ kho"
+UNFINISHED = "Chưa ghi xong vào sổ kho, bấm Thử ghi lại sổ kho"
+
+
+def unit_mismatch_message(doc_unit: str, po_unit: str) -> str:
+    return (f"{UNIT_ERROR_PREFIX} kho ({doc_unit}) khác đơn vị trên đơn ({po_unit or 'chưa ghi'}) nên máy không tự cộng vào số "
+            f"nhận của đơn: Thu mua sửa số nhận trên đơn cho đúng, rồi {SKIP_TAIL}. Bấm Thử ghi lại sổ kho không giải quyết được")
+
+
+def short_received_message(have: Decimal, minus: Decimal) -> str:
+    return (f"Phiếu kho trừ {_fmt(minus)} nhưng số nhận trên đơn chỉ còn {_fmt(have)}: Thu mua kiểm lại số nhận của lần giao; "
+            f"đúng thì {SKIP_TAIL}")
+
+
+def missing_unit_catalog_message(code: str, po_unit: str, retry: str) -> str:
+    """Mã chưa có đơn vị tồn và đơn vị ĐMH không có trong danh mục (nhóm B mục 5): cùng đuôi việc phải làm theo đường ghi."""
+    return (f"Mã {code} chưa có đơn vị tồn và đơn vị trên ĐMH ({po_unit or 'trống'}) không có trong danh mục đơn vị (thiếu đơn vị "
+            f"thì nhờ người quản lý danh mục Đơn vị tính thêm). {retry}")
 #  Đơn ở các trạng thái này thì số nhận có hiệu lực: chiều kho → ĐMH ghi ngay, chiều ĐMH → kho bắt phần chênh (`receipt_delta`).
 #  Đơn đã hủy cũng tính: hàng đã về thì số nhận và sổ kho vẫn phải đúng.
 WRITABLE_PO_STATUSES = ("approved", "partial", "received", "processing", "completed", "cancelled")
@@ -356,24 +379,23 @@ def apply_doc_to_po(db: Session, doc: StockDoc, lines: list[StockDocLine], actor
         item = items.get(delivery.po_item_id) if delivery else None
         origin = origins.get(line.ref_line_id) if is_reversal else None
         if delivery is None or item is None or po.is_deleted or delivery.po_id != po.id:
-            _add_stock_pending(db, doc, line.source_line_id, delivery, item, sign * _dec(line.qty), "Lần giao đã bị xóa",
+            _add_stock_pending(db, doc, line.source_line_id, delivery, item, sign * _dec(line.qty), GONE_DELIVERY,
                                actor_id, po.id, warehouse)
             continue
         po_unit = po_unit_of(item)
         qty = line_qty_in_po_unit(line, origin, po_unit, units)
         if qty is None:
-            message = (f"{UNIT_ERROR_PREFIX} ({_unit_label(line, origin, units)}) khác đơn vị ĐMH "
-                       f"({po_unit or 'chưa ghi'})")
+            message = unit_mismatch_message(_unit_label(line, origin, units), po_unit)
             _add_stock_pending(db, doc, delivery.id, delivery, item, sign * _dec(line.qty), message, actor_id, po.id, warehouse)
             continue
         signed = sign * qty
         if (po.status or "") not in WRITABLE_PO_STATUSES:
-            _add_stock_pending(db, doc, delivery.id, delivery, item, signed, "Đơn chưa duyệt", actor_id, po.id, warehouse)
+            _add_stock_pending(db, doc, delivery.id, delivery, item, signed, PO_NOT_APPROVED, actor_id, po.id, warehouse)
             continue
         have = _dec(delivery.received_qty)
         if have + signed < 0:
             _add_stock_pending(db, doc, delivery.id, delivery, item, signed,
-                               f"Số nhận chỉ còn {_fmt(have)}, phiếu trừ {_fmt(-signed)}", actor_id, po.id, warehouse)
+                               short_received_message(have, -signed), actor_id, po.id, warehouse)
             continue
         _apply_to_delivery(db, delivery, item, signed, doc.doc_date, warehouse,
                            is_receipt=(reason_code == REASON_PURCHASE and not is_reversal))
@@ -516,8 +538,7 @@ def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id
     #  Đường đồng bộ theo số nhận trên ĐMH: số đã lưu trên đơn, người dùng bấm Thử ghi lại sổ kho chứ không ghi lại lần nhận.
     stock_unit = ensure_stock_unit(db, product, po_unit, actor_id, po_code, RETRY_SYNC)
     if stock_unit is None:
-        raise SyncError(f"Mã {product.code} chưa có đơn vị tính và đơn vị ĐMH ({po_unit or 'trống'}) không có trong danh mục "
-                        "đơn vị")
+        raise SyncError(missing_unit_catalog_message(product.code, po_unit, RETRY_SYNC))
     if in_stock_unit(po_unit, stock_unit.name):
         return {"qty": qty_po}
     po_unit_row = unit_by_name(db, po_unit) if po_unit else None
@@ -682,10 +703,20 @@ def _load_group_context(db: Session, po_id: int, delivery_id: int, warehouse_cod
     item = db.query(POItem).filter(POItem.id == delivery.po_item_id).first() if delivery else None
     from .warehouse_tree import resolve_active_sub
 
-    warehouse = db.query(Warehouse).filter(Warehouse.code == warehouse_code).first() if warehouse_code else None
-    warehouse = resolve_active_sub(db, warehouse)
-    if warehouse is None or not warehouse.uses_stock_ledger or warehouse.is_group:
-        raise SyncError("Kho đã tắt sổ")
+    from app.modules.catalog.warehouse_rules import warehouse_label as _label
+
+    found = db.query(Warehouse).filter(Warehouse.code == warehouse_code).first() if warehouse_code else None
+    warehouse = resolve_active_sub(db, found)
+    #  "Kho đã tắt sổ" cũ gộp ba ca; tách để câu đúng ca và nói ai làm gì (nhóm B mục 7, A1 chốt 25/12).
+    if warehouse is None:
+        raise SyncError(f"Không tìm thấy kho {warehouse_code or '(trống)'} của lần giao: Thu mua sửa kho của lần giao trên đơn, "
+                        f"hoặc {SKIP_TAIL}")
+    if warehouse.is_group:
+        raise SyncError(f"Kho {_label(db, warehouse)} là kho tổng, không ghi sổ thẳng vào được: Thu mua chọn một kho con cho lần "
+                        "giao trên đơn, rồi bấm Thử ghi lại sổ kho")
+    if not warehouse.uses_stock_ledger:
+        raise SyncError(f"Kho {_label(db, warehouse)} đã tắt sổ kho: người quản lý kho bật lại sổ ở màn Kho rồi bấm Thử ghi lại sổ "
+                        f"kho, hoặc {SKIP_TAIL}")
     if incoming:
         from app.modules.catalog.warehouse_rules import warehouse_label
 
@@ -695,17 +726,17 @@ def _load_group_context(db: Session, po_id: int, delivery_id: int, warehouse_cod
         if block:
             raise SyncError(purchase_receipt_message(block, warehouse_label(db, warehouse)))
     if po is None:
-        raise SyncError("Đơn đã bị xóa")
+        raise SyncError(GONE_PO)
     if delivery is None or item is None:
         if not allow_gone:
-            raise SyncError("Lần giao đã bị xóa")
+            raise SyncError(GONE_DELIVERY)
         delivery, item = _gone_delivery(db, rows[0], warehouse)
     product = db.query(Product).filter(Product.code == item.product_code).first()
     if product is None:
         raise SyncError(f"Không tìm thấy mã {item.product_code} trong danh mục mã hàng")
     company_id = int(po.company_id or 0) or int(warehouse.company_id or 0)
     if not company_id:
-        raise SyncError("Đơn chưa có công ty")
+        raise SyncError(NO_COMPANY)
     return po, delivery, item, warehouse, product, company_id
 
 
@@ -909,7 +940,7 @@ def apply_po_deltas(db: Session, po_id: int, actor_id: int) -> list[str]:
             else:
                 db.commit()
                 if _group_rows(db, po_id, delivery_id, warehouse_code, lock=False):
-                    raise SyncError("Đồng bộ chưa xong sau 10 bước, bấm Thử ghi lại")
+                    raise SyncError(UNFINISHED)
         except SyncError as exc:
             errors.append(str(exc))
             _write_group_error(db, po_id, delivery_id, warehouse_code, str(exc), actor_id)
@@ -958,11 +989,11 @@ def retry_stock_rows(db: Session, po_id: int, actor_id: int) -> bool:
             item = db.query(POItem).filter(POItem.id == delivery.po_item_id).first() if delivery else None
             qty = _dec(row.qty_delta)
             if po is None or po.is_deleted or delivery is None or item is None:
-                row.error = "Lần giao đã bị xóa"
+                row.error = GONE_DELIVERY
             elif (po.status or "") not in WRITABLE_PO_STATUSES:
-                row.error = "Đơn chưa duyệt"
+                row.error = PO_NOT_APPROVED
             elif _dec(delivery.received_qty) + qty < 0:
-                row.error = f"Số nhận chỉ còn {_fmt(_dec(delivery.received_qty))}, phiếu trừ {_fmt(-qty)}"
+                row.error = short_received_message(_dec(delivery.received_qty), -qty)
             else:
                 warehouse = db.query(Warehouse).filter(Warehouse.code == row.warehouse_code).first()
                 _apply_to_delivery(db, delivery, item, qty, row.receipt_date, warehouse, is_receipt=_is_purchase_doc(db, row))
