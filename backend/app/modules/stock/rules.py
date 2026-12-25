@@ -466,8 +466,9 @@ def _check_po_linked(db: Session, ctx: DocContext, first_line: dict[int, StockDo
         qty = sum((line_qty_in_po_unit(ln, None, po_unit, units) or Decimal("0")) for ln in ctx.lines
                   if ln.source_line_id == delivery_id)
         if any(line_qty_in_po_unit(ln, None, po_unit, units) is None for ln in ctx.lines if ln.source_line_id == delivery_id):
-            out.append(_warn(12, f"Mã {code}: đơn vị phiếu khác đơn vị ĐMH ({po_unit or 'chưa ghi'}); số nhận trên đơn chờ xử lý "
-                                 "tay", n))
+            out.append(_warn(12, f"Mã {code}: đơn vị phiếu khác đơn vị ĐMH ({po_unit or 'chưa ghi'}) nên máy không tự cộng vào số "
+                                 "nhận của đơn; xác nhận xong, Thu mua sửa số nhận trên đơn cho đúng rồi người có quyền duyệt "
+                                 "phiếu kho bấm Bỏ qua ở dòng chờ", n))
             qty = None
         if is_purchase:
             total = item_received.get(item.id, Decimal("0")) + (qty or Decimal("0"))

@@ -49,7 +49,7 @@ def test_don_chua_duyet_van_xac_nhan_cho_ghi_toi_khi_duyet(env):
     assert post(env, _purchase(env, po, d1, 60)).posted
     assert received(env, d1) == D("0")
     (row,) = deltas(env, po)
-    assert int(row.direction) == 2 and row.error == "Đơn chưa duyệt"
+    assert int(row.direction) == 2 and row.error.startswith("Đơn chưa duyệt: máy tự ghi")
     po.status = "approved"
     env.db.commit()
     po_receipt_sync.sync_po(env.db, po.id, 1)
@@ -64,7 +64,7 @@ def test_so_nhan_se_am_phieu_van_xac_nhan_co_dong_cho(env):
     assert post(env, doc).posted
     assert received(env, d1) == D("0")
     (row,) = deltas(env, po)
-    assert row.error == "Số nhận chỉ còn 0, phiếu trừ 10"
+    assert row.error.startswith("Phiếu kho trừ 10 nhưng số nhận trên đơn chỉ còn 0: Thu mua kiểm lại")
 
 
 def test_luat_26_khong_canh_bao_khi_cung_kho_tong(env):
