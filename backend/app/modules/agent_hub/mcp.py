@@ -393,6 +393,8 @@ def _once_notes(out: dict, kind: str, code: str, made: dict, submit_error: str) 
         written = kind in ("po_receipt", "supplier_quote")
         head.append(f"Bản nháp này đã {'ghi vào' if written else 'lập'} {code} trước đó, không {'ghi' if written else 'lập'} "
                     "thêm. Báo người dùng đúng phiếu này.")
+        if made.get("cancelled"):
+            head.append(f"Phiếu {code} nay đã hủy; cần phiếu mới thì soạn bản nháp mới.")
         if made.get("content_changed"):
             head.append(CHANGED_NOTE)
     if submit_error:

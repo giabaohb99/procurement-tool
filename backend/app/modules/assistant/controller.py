@@ -222,8 +222,32 @@ def get_conversation(conv_id: int, user=Depends(require("assistant", "read")),
     if conv is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy hội thoại")
     data = convo.serialize_conversation(conv)
-    data["messages"] = [convo.serialize_message(m) for m in convo.get_messages(db, conv_id)]
+    messages = convo.get_messages(db, conv_id)
+    #  bao-CR-810: chỉ tin cuối mang `offers` (thẻ đề xuất / nút tải) — giao diện chỉ dùng tin cuối.
+    data["messages"] = [convo.serialize_message(m, with_offers=i == len(messages) - 1) for i, m in enumerate(messages)]
     return success(data)
+
+
+@router.delete("/messages/{message_id}/offers")
+def drop_message_offers(message_id: int, user=Depends(require("assistant", "read")),
+                        db: Session = Depends(get_db)):
+    """bao-CR-810: người dùng bấm Bỏ qua trên thẻ — bỏ thẻ đề xuất của tin, giữ nút Tải báo cáo. Chỉ tin trong hội thoại của mình.
+    Đi qua proxy sang dịch vụ AI như các đường hội thoại khác (tin nhắn nằm ở DB `agent_hub` khi tách)."""
+    _guard()
+    if not convo.drop_proposal(db, user, message_id):
+        raise HTTPException(status_code=404, detail="Không tìm thấy tin nhắn")
+    return success(None, message="Đã bỏ qua đề xuất")
+
+
+@router.post("/proposal-status")
+def get_proposal_status(body: ConfirmUpdateIn, user=Depends(require("assistant", "read")),
+                        db: Session = Depends(get_db)):
+    """bao-CR-810: tình trạng của thẻ đề xuất lấy lại sau khi tải trang — `open` / `used` / `changed` / `expired`. CHỈ ĐỌC, chỉ
+    để hiện cho đúng; bấm nút vẫn đi đường xác nhận và kiểm lại từ đầu. POST để mã ký không nằm trên đường dẫn. Chạy ở ERP."""
+    _guard()
+    from .tools.update_tool import proposal_status
+
+    return success(proposal_status(db, user, body.token))
 
 
 @router.delete("/conversations/{conv_id}")
@@ -359,6 +383,7 @@ def rag_reindex(mode: str = "all", user=Depends(require("help_article", "write")
 ERP_LOCAL_PATHS = {"/api/assistant/uploads", "/api/assistant/uploads/{file_id}", "/api/assistant/files/{file_id}/download",
                    "/api/assistant/files/dl/{token}",
                    "/api/assistant/rag/index-status", "/api/assistant/rag/reindex",
-                   "/api/assistant/confirm-update", "/api/assistant/confirm-account-setup"}
+                   "/api/assistant/confirm-update", "/api/assistant/confirm-account-setup",
+                   "/api/assistant/proposal-status"}
 erp_local_router = APIRouter(tags=["assistant"])
 erp_local_router.routes.extend(r for r in router.routes if getattr(r, "path", "") in ERP_LOCAL_PATHS)

@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 0.1 | 25/12/2026 | NSU209 (Agent 6 viết) | Chờ Agent khác rà với mã nguồn, chưa lập trình | bao-CR-810 |
 | 0.2 | 25/12/2026 | NSU209 (Agent 6 sửa) | Sửa theo [biên bản rà](bien-ban-ra.md), chờ Agent 4 đọc lại phần đổi. Mục 2, 4, 6, 8, 9 | bao-CR-810 |
+| 0.3 | 25/12/2026 | NSU209 (Agent 3 làm) | Phần máy chủ 4.1 - 4.3 đã làm ở erp-v2, bài kiểm 1 - 7. Lệch nhỏ so với bản viết: migration ERP nối sau `asonce810` (không còn `attrsec895`), chuỗi agent là `agent0018`; khoảng giờ tìm dấu nới thêm một phút mỗi đầu cho lệch đồng hồ; hai loại thẻ *Tạo mã* và *sửa danh mục gốc* (duoc-CR-902/903) cũng trả `used` khi có dấu. Mục 4.4 chờ Agent 2 | bao-CR-810 |
 
 Cỡ việc: **lớn** (thêm cột ở hai cơ sở dữ liệu, thêm hai đường API). Mã đọc tại `60f150fed`.
 

@@ -843,12 +843,18 @@ def _body(resp) -> tuple[int, dict]:
 PROPOSAL_ENTITY = "assistant_proposal"     # dòng nhật ký đánh dấu thẻ Trợ lý web đã dùng (rà gộp 24/12 R1)
 
 
-def find_used_proposal(db, nonce: str):
+def find_used_proposal(db, nonce: str, user_id: int = 0, window: tuple | None = None):
+    """Dấu *thẻ đã dùng*. `user_id` + `window` (bao-CR-810, hỏi tình trạng thẻ): chỉ đọc dấu của chính người đó trong khoảng giờ
+    mã ký còn bấm được, không quét cả nhật ký."""
     from app.modules.audit.model import AuditLog
 
-    return (db.query(AuditLog).filter(AuditLog.entity == PROPOSAL_ENTITY, AuditLog.action == "create",
-                                      AuditLog.message.like(f"%nonce={nonce}%"))
-            .order_by(AuditLog.id).first())
+    q = db.query(AuditLog).filter(AuditLog.entity == PROPOSAL_ENTITY, AuditLog.action == "create",
+                                  AuditLog.message.like(f"%nonce={nonce}%"))
+    if user_id:
+        q = q.filter(AuditLog.created_by == int(user_id))
+    if window is not None:
+        q = q.filter(AuditLog.created_at >= window[0], AuditLog.created_at <= window[1])
+    return q.order_by(AuditLog.id).first()
 
 
 def _already_created(db, user, used) -> dict:
@@ -863,6 +869,22 @@ def _already_created(db, user, used) -> dict:
             "confirm_block": rules.maker_checker_confirm_error(db, doc, user.id), "save_warnings": [], "note": CREATED_NOTE,
             "updated_fields": ["Đã lập phiếu Nháp qua AI"], "already_done": True,
             "message": f"Đề xuất này đã lập phiếu {doc.code} trước đó, không lập thêm."}
+
+
+def used_status(db, user, used) -> dict:
+    """bao-CR-810, hỏi tình trạng thẻ Lập phiếu nháp đã dùng: `used` kèm kết quả lần bấm đầu; phiếu đã hủy thì nói thêm; phiếu
+    đã bị xóa thì `changed`."""
+    from app.core.stock_codes import StockDocStatus
+    from app.modules.stock.model import StockDoc
+
+    try:
+        result = _already_created(db, user, used)
+    except HTTPException:
+        return {"state": "changed", "message": "Phiếu lập từ đề xuất này không còn.", "result": None}
+    doc = db.get(StockDoc, int(result["id"]))
+    if doc is not None and int(doc.status or 0) == int(StockDocStatus.CANCELLED):
+        result["message"] = f"Đề xuất này đã lập phiếu {doc.code} trước đó; phiếu nay đã hủy."
+    return {"state": "used", "message": result["message"], "result": result}
 
 
 def confirm_stock_draft(db, user, draft: dict, source: int = 0, nonce: str = "") -> dict:

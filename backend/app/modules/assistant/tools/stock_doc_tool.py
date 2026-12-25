@@ -279,6 +279,13 @@ def _confirmed_by(db, doc_id: int, nonce: str):
                                          AuditLog.message.like(f"%nonce={nonce}%")).first())
 
 
+def confirmed_result(doc) -> dict:
+    """Kết quả *mã ký này đã xác nhận phiếu trước đó* — chung cho bấm lại và hỏi tình trạng thẻ (bao-CR-810)."""
+    return {"entity": ENTITY, "entity_label": LABEL, "id": doc.id, "code": doc_number(doc), "posted": True,
+            "updated_fields": [f"Đã xác nhận vào sổ {AI_MARK}"], "url": URL.format(id=doc.id), "already_done": True,
+            "message": f"Đề xuất này đã xác nhận {LABEL} {doc_number(doc)} vào sổ trước đó, không ghi thêm."}
+
+
 def confirm_stock_confirm(db, user, payload: dict, source: int = 0, nonce: str = "") -> dict:
     """Xác nhận phiếu SAU KHI người dùng đồng ý: kiểm lại từ đầu, so dấu xem trước, rồi gọi ĐÚNG route `confirm_stock_doc`.
 
@@ -294,9 +301,7 @@ def confirm_stock_confirm(db, user, payload: dict, source: int = 0, nonce: str =
     doc_id = int(payload.get("id") or 0)
     doc = db.get(StockDoc, doc_id) if doc_id else None
     if nonce and doc is not None and _confirmed_by(db, doc_id, nonce) is not None:
-        return {"entity": ENTITY, "entity_label": LABEL, "id": doc.id, "code": doc_number(doc), "posted": True,
-                "updated_fields": [f"Đã xác nhận vào sổ {AI_MARK}"], "url": URL.format(id=doc.id), "already_done": True,
-                "message": f"Đề xuất này đã xác nhận {LABEL} {doc_number(doc)} vào sổ trước đó, không ghi thêm."}
+        return confirmed_result(doc)
     ok, why = _confirmable(db, user, doc)
     if not ok:
         raise HTTPException(403 if why else 404, why or _not_found(doc_id))

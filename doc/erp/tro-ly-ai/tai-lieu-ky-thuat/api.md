@@ -138,6 +138,8 @@ Mã backend: `assistant`, `agent_hub`, `ai_skill`, `ai_plan`, `ai_usage`, `agent
 | GET | `/api/assistant/conversations` | Danh sách hội thoại của chính người dùng (mới trước). | `assistant.read` |  | tự dò: v2 `assistant` |
 | GET | `/api/assistant/conversations/{conv_id}` | Chi tiết hội thoại + toàn bộ tin (chỉ chủ hội thoại xem được). | `assistant.read` |  | tự dò: v2 `assistant` |
 | DELETE | `/api/assistant/conversations/{conv_id}` | Xóa hội thoại của chính mình. | `assistant.read` |  | tự dò: v2 `assistant` |
+| DELETE | `/api/assistant/messages/{message_id}/offers` | bao-CR-810: Bỏ qua thẻ đề xuất của một tin (giữ nút Tải báo cáo). Chỉ tin trong hội thoại của mình, không thì 404. Khi tách: chuyển tiếp sang dịch vụ AI. | `assistant.read` |  | tự dò: v2 `assistant` |
+| POST | `/api/assistant/proposal-status` | bao-CR-810: tình trạng thẻ đề xuất lấy lại sau khi tải trang, thân `{token}`, trả `{state: open/used/changed/expired, message, result}`. CHỈ ĐỌC. Khi tách: chạy ở ERP (`ERP_LOCAL_PATHS`). | `assistant.read` |  | tự dò: v2 `assistant` |
 | GET | `/api/assistant/files/dl/{token}` | ai-CR-207: tải tệp báo cáo bằng đường ký HMAC dùng MỘT lần, 15 phút, KHÔNG cần đăng nhập — cho ứng dụng AI ngoài (Claude Desktop qua cổng MCP) không có JWT web. | công khai |  |  |
 | GET | `/api/assistant/files/{file_id}/download` | Tải file báo cáo do tool `export_report_file` sinh ra — CHỈ chủ file tải được. | `assistant.read` |  | tự dò: cổng MCP |
 | GET | `/api/assistant/providers` | Danh sách nhà cung cấp + model mặc định + đã cấu hình key chưa. | `assistant.read` |  | tự dò: v2 `assistant` |

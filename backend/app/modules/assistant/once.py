@@ -132,6 +132,17 @@ def _doc_gone(db, kind: str, oid: int) -> bool:
     return doc is None or bool(getattr(doc, "is_deleted", 0))
 
 
+def _doc_cancelled(db, kind: str, oid: int) -> bool:
+    """Phiếu kho lập từ bản nháp đã bị hủy (rà mã plan 2, Agent 4 25/12): gọi lại vẫn trả phiếu cũ nhưng phải nói đã hủy."""
+    if kind != "stock_doc" or not oid:
+        return False
+    from app.core.stock_codes import StockDocStatus
+    from app.modules.stock.model import StockDoc
+
+    doc = db.get(StockDoc, int(oid))
+    return doc is not None and int(doc.status or 0) == int(StockDocStatus.CANCELLED)
+
+
 def _existing(db, user_id: int, key: str, content_hash: str, kind: str) -> dict:
     row = db.query(AssistantOnce).filter(AssistantOnce.user_id == user_id, AssistantOnce.once_key == key).first()
     if row is None:                     # dòng vừa bị gỡ (lần trước lỗi chắc chắn) giữa hai câu: coi như đang ghi, gọi lại sẽ lập
@@ -142,7 +153,8 @@ def _existing(db, user_id: int, key: str, content_hash: str, kind: str) -> dict:
         if _doc_gone(db, kind, int(row.entity_id or 0)):
             raise draft_create.DraftError(f"Phiếu {code} lập từ bản nháp này đã bị xóa. Cần phiếu mới thì soạn lại bản nháp.")
         return {"code": row.doc_code or "", "id": int(row.entity_id or 0), "once_id": int(row.id), "already_done": True,
-                "submitted": bool(row.submitted), "content_changed": row.content_hash != content_hash}
+                "submitted": bool(row.submitted), "content_changed": row.content_hash != content_hash,
+                "cancelled": _doc_cancelled(db, kind, int(row.entity_id or 0))}
     if state == OnceState.PARTIAL:
         raise draft_create.DraftError(f"Bản nháp này đã xử lý trước đó. {row.message or ''}".strip())
     if state == OnceState.WRITING and row.created_at and now_utc() - row.created_at < STALE_WRITING:
