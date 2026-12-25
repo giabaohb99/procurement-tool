@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
-import { Truck } from 'lucide-react'
+import { FileWarning, Truck } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
 import { useAuthStore } from '@/core/auth/auth-store'
@@ -111,6 +111,8 @@ export function StockDocTable({
   const [createdBy, setCreatedBy] = useUrlParamState(`${paramPrefix}created_by`, ALL)
   const [dateFrom] = useUrlParamState(`${paramPrefix}date_from`, '')
   const [dateTo] = useUrlParamState(`${paramPrefix}date_to`, '')
+  const [noInvoiceParam, setNoInvoiceParam] = useUrlParamState(`${paramPrefix}no_invoice`, '')
+  const noInvoice = noInvoiceParam === '1'
   const setUrlParams = useSetUrlParams()
   const clearUrlParams = useClearUrlParams()
   const { sortBy, sortDir, handleSortChange } = useUrlSort(paramPrefix)
@@ -142,6 +144,7 @@ export function StockDocTable({
     dateFrom,
     dateTo,
     q: debouncedValue,
+    noInvoice,
   }
   const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir])
   const params: ListParams = {
@@ -163,7 +166,8 @@ export function StockDocTable({
     Boolean(debouncedValue) ||
     [docType, transferKind, destSiteId, reasonId, userWarehouse, companyId, partnerId, createdBy].some((v) => v !== ALL) ||
     status !== OPEN_STATUSES ||
-    Boolean(dateFrom || dateTo)
+    Boolean(dateFrom || dateTo) ||
+    noInvoice
 
   const columns = useMemo<DataTableColumn<StockDoc>[]>(() => {
     return [
@@ -438,6 +442,18 @@ export function StockDocTable({
         //  Một lượt ghi URL cho cả hai đầu — gọi hai setter liền nhau thì lần sau đè mất lần trước.
         onChange={(from, to) => setUrlParams({ [`${paramPrefix}date_from`]: from || null, [`${paramPrefix}date_to`]: to || null })}
       />
+
+      {/*  Đối chiếu vòng 2 mục B5: kế toán tìm phiếu nhập mua đã xác nhận mà hóa đơn chưa về để điền sau. */}
+      <Button
+        type="button"
+        variant={noInvoice ? 'secondary' : 'outline'}
+        aria-pressed={noInvoice}
+        className="h-9 w-full text-xs md:w-auto"
+        onClick={() => setNoInvoiceParam(noInvoice ? '' : '1')}
+      >
+        <FileWarning className="size-4" />
+        Chưa có số hóa đơn
+      </Button>
     </>
   )
 
@@ -452,6 +468,7 @@ export function StockDocTable({
     partnerId !== ALL,
     createdBy !== ALL,
     Boolean(dateFrom || dateTo),
+    noInvoice,
   ].filter(Boolean).length
 
   const emptyMessage =
@@ -526,6 +543,7 @@ export function StockDocTable({
                     'created_by',
                     'date_from',
                     'date_to',
+                    'no_invoice',
                   ].map((key) => paramPrefix + key),
                 )
               }

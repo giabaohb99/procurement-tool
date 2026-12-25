@@ -111,6 +111,7 @@ export function emptyHeader(docType: number, today: string): StockDocHeaderDraft
     source_id: 0,
     source_code: '',
     invoice_no: '',
+    invoice_date: '',
     ext_order_code: '',
     sales_order_code: '',
     cost_note: '',
@@ -141,6 +142,7 @@ export function headerFromDoc(doc: StockDoc): StockDocHeaderDraft {
     source_id: doc.source_id ?? 0,
     source_code: doc.source_code ?? '',
     invoice_no: doc.invoice_no ?? '',
+    invoice_date: (doc.invoice_date ?? '').slice(0, 10),
     ext_order_code: doc.ext_order_code ?? '',
     sales_order_code: doc.sales_order_code ?? '',
     cost_note: doc.cost_note ?? '',
@@ -310,6 +312,7 @@ export const POSTED_EDITABLE_FIELDS = [
   'note',
   'print_note',
   'invoice_no',
+  'invoice_date',
   'ext_order_code',
   'sales_order_code',
   'cost_note',
@@ -340,7 +343,10 @@ export function buildDocPayload(
   withPrices = true,
 ): Record<string, unknown> {
   if (posted) {
-    return Object.fromEntries(POSTED_EDITABLE_FIELDS.map((field) => [field, header[field]]))
+    //  Ngày hóa đơn trống gửi null (máy chủ hiểu là xóa trắng); chuỗi rỗng là 422.
+    return Object.fromEntries(
+      POSTED_EDITABLE_FIELDS.map((field) => [field, field === 'invoice_date' ? header.invoice_date || null : header[field]]),
+    )
   }
   const transfer = isTransferDoc(header.doc_type)
   const withCost = withPrices && typesUnitCost(header.doc_type)
@@ -361,6 +367,7 @@ export function buildDocPayload(
     ...(header.source_type ? { source_type: header.source_type, source_id: header.source_id } : {}),
     source_code: header.source_code,
     invoice_no: header.invoice_no,
+    invoice_date: header.invoice_date || null,
     ext_order_code: header.ext_order_code,
     sales_order_code: header.sales_order_code,
     cost_note: header.cost_note,

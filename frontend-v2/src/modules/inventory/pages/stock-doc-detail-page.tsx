@@ -1280,6 +1280,20 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
             {show('invoice_no') && (
               <TextField label="Số hóa đơn" field="invoice_no" maxLength={255} header={header} editable={fieldEditable('invoice_no')} onChange={patchHeader} />
             )}
+            {/*  Đối chiếu vòng 2 mục B5: hóa đơn về sau thì điền, sửa được cả khi phiếu đã xác nhận; ngày phiếu không đổi. */}
+            {show('invoice_no') && (
+              <FieldBox label="Ngày hóa đơn">
+                {fieldEditable('invoice_date') ? (
+                  <DatePicker
+                    value={header.invoice_date}
+                    onChange={(v) => patchHeader({ invoice_date: v })}
+                    placeholder="Chưa có"
+                  />
+                ) : (
+                  <ReadOnlyValue>{header.invoice_date ? formatDate(header.invoice_date) : null}</ReadOnlyValue>
+                )}
+              </FieldBox>
+            )}
             {show('ext_order_code') && (
               <TextField label="Mã đơn kế toán" field="ext_order_code" maxLength={50} header={header} editable={fieldEditable('ext_order_code')} onChange={patchHeader} />
             )}
