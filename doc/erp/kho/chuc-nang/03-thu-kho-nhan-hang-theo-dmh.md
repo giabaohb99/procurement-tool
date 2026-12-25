@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.8 |
+| Bản | 0.9 |
 | Ngày | 25/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp; chủ dự án đã chốt các điểm ở mục 13.1; điểm thiết kế tự quyết ở mục 13.2; phần máy chủ đã lập trình (bao-CR-810, điểm tự quyết khi lập trình ở mục 13.3) |
@@ -13,6 +13,9 @@ Từ ngữ của sổ kho xem [giải thích từ ngữ](../tai-lieu-ky-thuat/00
 
 **Bản 0.2, 0.3** chốt phạm vi theo kho được giao, lần nhận ngoài kế hoạch, cắt giá, không gọi đồng bộ trong vòng nhập liệu.
 **Bản 0.4** đổi lõi sang đồng bộ hai chiều theo phần chênh, thêm kho thường và kho lỗi ở mỗi nơi gia công.
+
+**Bản 0.9** (25/12/2026): máy chỉ tự điền đơn vị tồn khi màn *Mã chưa có đơn vị* cũng chọn sẵn đúng một đơn vị (mục 8.5; plan
+[261224](../plans/261224-goi-y-don-vi-theo-dmh/plan.md) mục 2.3).
 
 **Bản 0.8** (25/12/2026): hệ số lần trước nhớ theo từng nhà cung cấp, không mượn của nhà khác (mục 8.5; plan [261223](../plans/261223-quy-doi-don-vi-tinh/plan.md) mục 5.3).
 
@@ -501,7 +504,7 @@ thì đơn đủ. Thu mua gõ đã nhận 300 thì kho cũng cộng 300 Cái.
 
 **Đổi từ đơn vị dòng đơn sang đơn vị tồn**, theo thứ tự:
 
-1. Trùng đơn vị, hoặc mã chưa có đơn vị tồn: dùng thẳng.
+1. Trùng đơn vị, hoặc mã chưa có đơn vị tồn mà máy điền được (xem dưới): dùng thẳng.
 2. Hai đơn vị cùng nhóm đo lường (Kg với Gram, Lít với ML): máy tự đổi theo hệ số chung ở danh mục Đơn vị (`auto_factor`), không hỏi.
    Hộp chỉ ghi *Sổ kho ghi 5.000 Gram*.
 3. Còn lại (dòng đơn đặt theo Thùng, mã tồn theo Chai): hộp hỏi **hệ số** (*1 thùng = 24 chai*), bắt buộc, chọn sẵn hệ số lần trước của
@@ -510,12 +513,14 @@ thì đơn đủ. Thu mua gõ đã nhận 300 thì kho cũng cộng 300 Cái.
 Dòng phiếu ở ca 2, 3: `entry_unit_id` = đơn vị dòng đơn, `entry_qty` = số gõ, `entry_factor` = hệ số, `qty = entry_qty × entry_factor`.
 Giá: `amount` = `entry_qty` × giá ĐMH quy VND (khớp công nợ), `unit_cost` = giá đó chia hệ số.
 
-- **Mã chưa có đơn vị tồn:** máy điền đơn vị dòng đơn vào mã khi tên đó có trong danh mục đơn vị (đường máy, không cần `product.write`,
-  ghi nhật ký *Máy điền đơn vị từ ĐMH PO00045*); không khớp danh mục thì dòng chờ báo lỗi. Không chặn. Chỉ điền khi mã đang trống,
-  không bao giờ ghi đè. Từ 24/12/2026: đơn vị dòng đơn là đơn vị chứa hàng (Thùng, Bao, Kiện, Pallet, Lốc) thì KHÔNG điền, lần nhận báo
-  *Mã X chưa có đơn vị tồn; ĐMH ghi Thùng là đơn vị đóng gói nên máy không tự điền. Vào Kho › Mã chưa có đơn vị để chọn đơn vị tồn
-  rồi ghi lại lần nhận*, người nhận không có quyền ghi Sản phẩm thì thêm *nhờ người khai mã chọn đơn vị* (plan
-  [gợi ý đơn vị](../plans/261224-goi-y-don-vi-theo-dmh/plan.md) mục 2.3). Chai, Hộp, Gói, Xô, Can... vẫn điền.
+- **Mã chưa có đơn vị tồn** (luật từ 25/12/2026, Việc B): máy chỉ điền khi màn *Mã chưa có đơn vị* cũng chọn sẵn đúng một đơn vị cho mã, tức
+  mọi lần mua ghi cùng một đơn vị có trong danh mục và không có cảnh báo. Ví dụ 5 lần đều mua theo *Cái* thì máy điền *Cái*, ghi nhật ký
+  *Máy điền đơn vị từ ĐMH PO00045*, không cần `product.write`. Không bao giờ ghi đè đơn vị đã có.
+  - Máy **không** điền khi: đơn vị thuộc nhóm đóng gói (Thùng, Bao, Kiện, Pallet, Lốc và cả Chai, Hộp, Gói, Lon, Túi, Bịch, Cuộn, Xô, Can); mã
+    từng mua theo nhiều đơn vị khác nhau; hoặc mã có cặp mã NCC khai quy cách. Câu báo nêu mã, lý do và chỗ bấm: *Kho › Mã chưa có đơn vị*.
+  - Thủ kho bấm **Ghi lần nhận** ở ca đó: máy từ chối, không lưu gì; chọn đơn vị xong ghi lại. Thu mua gõ số nhận trên ĐMH: số trên đơn vẫn
+    lưu, phần sổ kho chờ; chọn đơn vị xong bấm **Thử ghi lại sổ kho**.
+  - Bảng ví dụ đủ ca và lý do đổi: plan [gợi ý đơn vị](../plans/261224-goi-y-don-vi-theo-dmh/plan.md) mục 2.3.
 - **Số còn chờ của một lần giao** (`purchase_order.base_service.open_delivery_qtys`, trả ra ở `remaining_qty`): lần giao cùng đơn vị dòng
   thì SL gửi trừ SL nhận. Lần giao gửi theo Kiện, Chuyến thì là phần còn lại của cả dòng, khi lần đó chưa nhận gì hoặc là lần cuối
   thuộc loại này. Trạng thái *Giao thiếu*, hẹn giao gần nhất, lọc trễ hẹn và số điền sẵn đều lấy số này.

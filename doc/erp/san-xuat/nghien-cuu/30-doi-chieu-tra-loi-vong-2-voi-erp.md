@@ -84,8 +84,9 @@ trình khi chủ dự án chưa quyết mục này.
 - **A (đề nghị): đổi sang Kg hoặc Lít** trước lần nhận đầu tiên và trước khi nạp tồn. Sổ kho, Misa, Drive ra cùng một số: 25 Kg là 25, không phải 25.000.
 - **B: giữ Gram**, máy tự đổi khi nhận. Không phải sửa danh mục, nhưng mọi báo cáo tồn ra Gram và so với Misa phải chia 1.000.
 
-Điều cần cẩn thận: mã chưa có đơn vị mà nhận theo đơn mua hàng thì máy tự lấy đơn vị trên đơn (`stock/po_receipt_sync.py`, hàm `ensure_stock_unit`), nên lần
-nhận đầu tiên quyết định luôn đơn vị của mã.
+Điều cần cẩn thận: mã chưa có đơn vị mà mọi lần mua đều ghi cùng một đơn vị đo như Kg thì lúc nhận theo đơn mua hàng máy tự điền đơn vị đó
+(`stock/po_receipt_sync.py`, hàm `ensure_stock_unit`), nên lần nhận đầu tiên quyết định luôn đơn vị của mã. Từ 25/12/2026, mã mua theo đơn vị đóng gói
+(Chai, Can, Bao...) hoặc nhiều đơn vị khác nhau thì máy không tự điền nữa, phải có người chọn.
 
 **Lưu ý nếu chọn A: phiếu kho giữ ba số lẻ**, nên tồn theo Kg chỉ ghi được tới 0,001 Kg, tức 1 gram. Ví dụ cân 0,4 gram hoạt chất thì sổ theo Kg ghi 0,000,
 coi như không xuất; cân 12,5 gram thì ghi 0,013 Kg, lệch nửa gram. Mã nào cần cân dưới 1 gram (thường là hoạt chất dùng liều rất nhỏ, mẫu của Lab) thì **giữ
