@@ -243,6 +243,23 @@ def test_nt22_xuat_ban_noi_bo_luu_gia_ban_tien_so_kho_theo_gia_von(env):
     assert (D(str(line.sale_price)), D(str(line.sale_amount)), D(str(line.unit_cost))) == (D("2200"), D("88000"), D("2000"))
 
 
+def test_nt22b_xuat_ban_thieu_don_gia_ban_canh_bao_neu_dong_khong_chan(env):
+    """Luật 44 (đối chiếu vòng 2 mục C2): dòng trống *Đơn giá bán* chỉ cảnh báo, câu nêu số dòng và mã; đọc cảnh báo rồi vẫn xác
+    nhận được. Dòng có giá không bị nhắc; phiếu xuất khác không có luật này."""
+    receipt(env, 100, 2000)
+    doc = make_doc(env, 2, "XUAT_BAN_NB", [{"qty": "3", "sale_price": "2200"}, {"qty": "4"}],
+                   counter_company_id=env.company_b.id)
+    result = post(env, doc, ack=False)
+    sale = [w for w in result.warnings if w.rule == 44]
+    assert not result.posted and not result.errors and [(w.line_no, w.message) for w in sale] == [
+        (2, f"Dòng 2, mã {env.chai.code}: chưa có đơn giá bán; phiếu in ra để trống giá của dòng này")]
+    assert post(env, doc).posted
+    gc = make_doc(env, 2, "XUAT_BAN_GC", [{"qty": "1"}], counter_company_id=env.company_b.id)
+    assert [w.line_no for w in post(env, gc, ack=False).warnings if w.rule == 44] == [1]
+    other = make_doc(env, 2, "XUAT_KHAC", [{"qty": "1"}])
+    assert not [w for w in post(env, other, ack=False).warnings if w.rule == 44]
+
+
 def test_nt24_xuat_thuong_hieu_het_hang_khong_tu_lay_cua_thuong_hieu_khac(env):
     receipt(env, 500, 1000, line={"brand_id": env.aba.id})
     doc, result = issue(env, 10)                                  # thương hiệu IDA đang 0
