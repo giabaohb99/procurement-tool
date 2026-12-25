@@ -77,6 +77,18 @@ describe('buildDocPayload', () => {
     expect(payload.note).toBe('ghi')
   })
 
+  it('sends the invoice date after posting, and null (not an empty string) once it is cleared (đối chiếu vòng 2 mục B5)', () => {
+    expect(buildDocPayload({ ...header, invoice_date: '2026-12-20' }, [], true).invoice_date).toBe('2026-12-20')
+    //  Chuỗi rỗng là 422 ở máy chủ; null là xóa trắng.
+    expect(buildDocPayload({ ...header, invoice_date: '' }, [], true).invoice_date).toBeNull()
+    expect(buildDocPayload({ ...header, invoice_date: '' }, [line({ qty: 1 })], false).invoice_date).toBeNull()
+    expect(buildDocPayload({ ...header, invoice_date: '2026-12-20' }, [line({ qty: 1 })], false).invoice_date).toBe('2026-12-20')
+  })
+
+  it('starts a new doc with an empty invoice date box', () => {
+    expect(emptyHeader(RECEIPT, '2026-12-11').invoice_date).toBe('')
+  })
+
   it('drops blank lines the user added but never filled', () => {
     const payload = buildDocPayload(header, [line({ qty: 2 }), emptyLine()], false)
     expect(payload.lines).toHaveLength(1)
