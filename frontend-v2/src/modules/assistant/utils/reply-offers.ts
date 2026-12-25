@@ -106,6 +106,16 @@ const PROPOSAL_TOOLS = new Set([
   //  bao-CR-810: phiếu kho Nháp và xác nhận phiếu kho vào sổ.
   'draft_stock_doc',
   'propose_stock_confirm',
+  //  duoc-CR-902: tạo mã sản phẩm.
+  'draft_product',
+  //  duoc-CR-904: tạo nhiều mã một lượt.
+  'draft_product_batch',
+  //  duoc-CR-903: sửa mã; tạo nhà cung cấp, tên pháp lý, đơn vị tính, phân loại.
+  'draft_product_update',
+  'draft_supplier',
+  'draft_legal_name',
+  'draft_unit',
+  'draft_item_group',
 ])
 
 /**

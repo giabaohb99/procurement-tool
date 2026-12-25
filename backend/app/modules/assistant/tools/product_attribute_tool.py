@@ -61,7 +61,7 @@ def _view_product(ctx: ToolContext, args: dict) -> dict:
     code = cut(args.get("product_code"), NAME_MAX_LEN)
     if not code:
         return {"error": "Thiếu mã hàng (product_code)."}
-    product = _scoped_products(ctx).filter(Product.code == code).first()
+    product = scoped_products(ctx).filter(Product.code == code).first()
     if product is None:
         return {"error": NOT_FOUND}
     filled, blank = [], []
@@ -75,11 +75,11 @@ def _view_product(ctx: ToolContext, args: dict) -> dict:
             "note": "blank_text là các ô của phân loại này mà mã chưa khai; nói là chưa khai, không đoán giá trị."}
 
 
-def _scoped_products(ctx: ToolContext):
+def scoped_products(ctx: ToolContext):
     return apply_scope(ctx.db.query(Product), Product, "product", ctx.user, ctx.profile, "read")
 
 
-def _load_value_texts(db: Session, attributes: list[dict], product_ids: list[int]) -> dict[int, list[str]]:
+def load_value_texts(db: Session, attributes: list[dict], product_ids: list[int]) -> dict[int, list[str]]:
     """`Tên: giá trị` của từng mã trong trang bằng hai câu truy vấn, theo thứ tự của từ điển."""
     if not product_ids:
         return {}
@@ -114,7 +114,7 @@ def _view_find(ctx: ToolContext, args: dict) -> dict:
         if isinstance(condition, dict):
             return condition
         conditions.append(condition)
-    query = apply_attribute_filters(ctx.db, _scoped_products(ctx), conditions)
+    query = apply_attribute_filters(ctx.db, scoped_products(ctx), conditions)
     if group_name:
         groups = [{"id": g.id, "name": g.name} for g in ctx.db.query(ItemGroup).order_by(ItemGroup.name)]
         hits = match_names(groups, group_name, "name")
@@ -124,7 +124,7 @@ def _view_find(ctx: ToolContext, args: dict) -> dict:
         query = query.filter(or_(Product.item_group_id.in_([g["id"] for g in hits]), Product.item_group == group_name))
     offset, total = clamp_int(args.get("offset"), 0, 0, 100_000), query.count()
     rows = query.order_by(Product.code, Product.id).offset(offset).limit(PAGE).all()
-    texts = _load_value_texts(ctx.db, attributes, [p.id for p in rows])
+    texts = load_value_texts(ctx.db, attributes, [p.id for p in rows])
     picked = {i for c in conditions for i in c.option_ids}
     out = {"matched_options_text": [f"{a['name']}: {o['label']}" for a in attributes for o in a["options"] if o["id"] in picked][:MAX_NAMES],
            "total": total, "offset": offset, "returned": len(rows), "has_more": offset + len(rows) < total,

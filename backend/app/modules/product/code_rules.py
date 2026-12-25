@@ -60,10 +60,12 @@ def pick_next_code(codes: Iterable[str], taken: set[str]) -> str | None:
     return None
 
 
-def suggest_product_code(db: Session, item_group: str = "", item_role: int | None = None) -> dict:
+def suggest_product_code(db: Session, item_group: str = "", item_role: int | None = None,
+                         reserved: Iterable[str] = ()) -> dict:
     """Gợi ý mã kế tiếp: theo phân loại (chữ) nếu có, không thì theo loại mã 1 đến 5. Trả `{code, prefix, basis}`.
 
     `basis` là `item_group` / `item_role` / None. Mã gợi ý chưa giữ chỗ: hai người cùng mở thì người lưu sau bị báo trùng.
+    `reserved` là các mã đã cấp cho dòng khác trong cùng một lô chưa lưu, cũng phải nhảy qua.
     """
     empty = {"code": None, "prefix": None, "basis": None}
     group = (item_group or "").strip()
@@ -79,6 +81,6 @@ def suggest_product_code(db: Session, item_group: str = "", item_role: int | Non
     if first is None:
         return empty
     prefix = _PREFIX_NUMBER_RE.fullmatch(first).group(1)
-    taken = {(code or "").upper() for (code,) in db.query(Product.code).filter(Product.code.like(f"{prefix}%")).all()}
+    taken = {(code or "").upper() for (code,) in db.query(Product.code).filter(Product.code.like(f"{prefix}%")).all()} | {c.upper() for c in reserved}
     code = pick_next_code(codes, taken)
     return {"code": code, "prefix": prefix, "basis": basis} if code else empty

@@ -463,6 +463,59 @@ Hai việc GHI qua đề xuất có mã ký (Fernet, 15 phút, đúng người n
 - Thẻ trên Trợ lý web: Agent 2 làm thẻ *Lập phiếu nháp* và *Xác nhận vào sổ* theo hợp đồng ở plan `261223-cong-cu-ai-kho` mục
   15.1. Kết quả hai thẻ có khóa `message`; `POST /api/assistant/confirm-update` trả câu đó thay câu chung *Đã sửa phiếu ...*.
 
+### 3.7h Tạo mã sản phẩm bằng lời (duoc-CR-902, 25/12/2026)
+
+| Tool | Nhóm G7 | `confirm_draft` kind | Ghi bằng |
+|---|---|---|---|
+| `draft_product` | `product_write` (tắt mặc định) | `product` | `product.service.create_product`, thuộc tính qua `save_product_values` (cùng luật với trang *Thêm sản phẩm*) |
+
+- Tham số (nói bằng TÊN): `name` bắt buộc; `code?`, `role?` (`vat_tu_bao_bi`, `nguyen_lieu`, `ban_thanh_pham`, `thanh_pham`, `phi_dich_vu`), `item_group?`, `unit?`,
+  `brand?`, `trade_name?`, `for_product?` (mã thành phẩm), `barcode?`, `specs?`, `attributes?` (tối đa 30: `attribute`, `value`). Mỗi lượt một mã, nhiều mã xem §3.7j.
+- Quyền: `product.create`; có thuộc tính thì thêm `product.write`. Kiểm lại lúc xác nhận.
+- Máy tự suy và ghi vào `assumptions`: loại mã, đơn vị (khi từ 80% mã cùng nhóm giống nhau), mã kế tiếp của nhóm. Phân loại chưa có mã nào thì nhìn cả họ
+  theo chữ đầu (*Nắp Hdpe* theo *Nắp*). Phân loại NL luôn là Nguyên liệu.
+- Hỏi lại (`error` + `ask`, không có `draft`) khi: thiếu tên, loại mã, phân loại của bao bì, thuộc tính bắt buộc; tên danh mục không có hoặc khớp nhiều dòng; mã
+  hoặc mã vạch đã có; số đọc được hai kiểu (*1.000 ml*). Không tự thêm danh mục hay lựa chọn mới.
+- `warnings` (không chặn): trùng tên, trùng bộ thuộc tính, thiếu đơn vị tính.
+- Trợ lý web có thêm `proposal` (`kind = "product_draft_proposal"`, mã ký `a = product_draft`, 15 phút, dùng một lần); cổng MCP bỏ `proposal`. Bước xác nhận dựng lại từ
+  `draft`. Mã đã tạo mà thuộc tính lưu hỏng thì giữ mã, báo ở `save_warnings` (web) hoặc thấy qua `details` (MCP).
+- Không làm: gắn tên pháp lý, ảnh, định mức; sửa mã có sẵn ở §3.7i. Tệp mã: `assistant/tools/product_draft_input.py`, `product_draft_tool.py`, `product_draft_confirm.py`.
+
+### 3.7i Sửa mã sản phẩm, tạo dữ liệu gốc bằng lời (duoc-CR-903, 25/12/2026)
+
+| Tool | Nhóm G7 (đều tắt mặc định) | `confirm_draft` kind | Quyền | Ghi bằng |
+|---|---|---|---|---|
+| `draft_product_update` | `product_write` | `product_update` | `product.write`; chỉ gắn tên pháp lý thì `legal_name.write` | `update_product`, `save_product_values`, `link_products` |
+| `draft_supplier` | `master_write` | `supplier` | `supplier.create` | `supplier.service.create_supplier` |
+| `draft_legal_name` | `master_write` | `legal_name` | `legal_name.create` | `name_service.create_name` |
+| `draft_unit` | `master_write` | `unit` | `unit.create` | route tạo của `/api/units` |
+| `draft_item_group` | `master_write` | `item_group` | `item_group.create` | route tạo của `/api/item-groups` |
+
+- Cùng khuôn §3.7h: soạn không ghi, thiếu hay không khớp danh mục thì trả `ask`, xác nhận dựng lại từ đầu và kiểm lại quyền, một thẻ web ghi một lần.
+- Sửa mã: chỉ điền hoặc đổi ô được nói tới, thẻ hiện *cũ → mới*. `draft.before` là giá trị cũ đã cho xem; lúc xác nhận mà dữ liệu khác thì dừng, không đè lên phần
+  người khác vừa sửa. Không xóa trắng ô, không đổi mã, không đổi trạng thái.
+- Nhà cung cấp: trùng tên, trùng mã số thuế thì cảnh báo; tài khoản ngân hàng KHÔNG nhận qua AI. Tên pháp lý, đơn vị, phân loại trùng tên (bỏ dấu) thì chặn.
+- Trợ lý web nhận `proposal` `kind = "master_data_proposal"` (mã ký `a = master_draft`, `k` là loại); cổng MCP bỏ `proposal`.
+- **Định mức không có công cụ ghi**: công thức chỉ đi qua cửa đọc `product_bom_tool.py`. Pháp lý có đúng một cửa ghi `legal_name_draft.py` (tạo tên, gắn tên cho
+  mã), không đụng hồ sơ và giấy tờ. Hai luật này canh bằng `test_ai_cua_dinh_muc_cr821.py`.
+- Tệp mã: `assistant/tools/master_draft_kinds.py`, `master_draft_tool.py`, `product_update_draft.py`, `legal_name_draft.py`.
+
+### 3.7j Tạo nhiều mã sản phẩm một lượt (duoc-CR-904, 25/12/2026)
+
+| Tool | Nhóm G7 | `confirm_draft` kind | Ghi bằng |
+|---|---|---|---|
+| `draft_product_batch` | `product_write` (tắt mặc định) | `product_batch` | `confirm_product_draft` cho từng mã (§3.7h) |
+
+- Dùng khi tệp PDF, ảnh hay lời nhắn liệt kê từ hai hàng. Tham số: `items` (tối đa 50, mỗi phần tử cùng khuôn `draft_product`), `total_rows` (số hàng đếm được; nhiều
+  hơn số dòng đã soạn thì nêu ở `notes`).
+- Mỗi dòng kiểm riêng. Dòng thiếu hay không khớp vào `need_input`, không chặn các dòng khác; `draft.items` chỉ gồm dòng đã đủ. Mã gợi ý nối tiếp nhau trong lô và nhảy qua
+  mã gõ tay ở dòng khác. Trùng mã, trùng mã vạch trong lô thì chặn dòng sau; trùng tên thì cảnh báo; mã giống một chữ trong tên hàng thì cảnh báo.
+- `confirm_draft`: kiểm đủ mọi dòng trước, còn dòng hỏng thì không tạo mã nào; `code` là danh sách mã đã tạo. Gọi lại cùng nháp thì dừng vì mã đã có. Muốn bỏ mã nào thì bỏ
+  phần tử đó khỏi `items`.
+- Trợ lý web nhận `proposal` `kind = "product_batch_proposal"`, mỗi dòng trong `rows` có mã ký riêng (`a = product_draft`); thẻ gửi lần lượt các dòng được tick. Dòng có cảnh
+  báo không tick sẵn. Trần trả lời của lượt có công cụ này nâng lên 8.192 token (50 mã đo thật khoảng 4.500).
+- Tệp mã: `assistant/tools/product_batch_tool.py`; giao diện `product-batch-proposal-card.tsx`, `use-product-batch-confirm.ts`.
+
 ### 3.8 Luật lương qua cổng MCP (duoc-CR-757, 13/11/2026)
 
 Cổng MCP **không bao giờ** là cuộc trò chuyện riêng (hội thoại nằm ở máy chủ của ứng dụng AI bên ngoài và có thể được chia

@@ -58,6 +58,9 @@ from .skill_tool import SKILL_SPECS
 from .capability_tool import CAPABILITY_SPECS
 from .packaging_cost_tool import PACKAGING_COST_SPECS
 from .product_attribute_tool import PRODUCT_ATTRIBUTE_SPECS
+from .product_batch_tool import DRAFT_PRODUCT_BATCH_SPEC
+from .product_draft_tool import DRAFT_PRODUCT_SPEC
+from .master_draft_tool import MASTER_DRAFT_SPECS
 from .product_bom_tool import PRODUCT_BOM_SPECS
 from .product_master_tool import PRODUCT_MASTER_SPECS
 from .stock_doc_tool import STOCK_DOC_SPECS
@@ -122,6 +125,9 @@ def _active_specs() -> list:
                            *PACKAGING_COST_SPECS,  # duoc-CR-784: tác động giá bao bì, tra giá VTBB, chi phí bao bì sản phẩm
                            *PRODUCT_BOM_SPECS,    # duoc-CR-821: định mức (thẻ, bung lượng) — chỉ chat riêng / MCP nhóm bật
                            *PRODUCT_ATTRIBUTE_SPECS,  # duoc-CR-899: thuộc tính, tìm mã theo thuộc tính, mẫu
+                           DRAFT_PRODUCT_SPEC,    # duoc-CR-902: đề xuất tạo mã sản phẩm (confirm_draft kind product)
+                           DRAFT_PRODUCT_BATCH_SPEC,  # duoc-CR-904: đề xuất tạo nhiều mã một lượt (kind product_batch)
+                           *MASTER_DRAFT_SPECS,   # duoc-CR-903: sửa mã; tạo nhà cung cấp, tên pháp lý, đơn vị, phân loại
                            *PRODUCT_MASTER_SPECS,  # duoc-CR-821: đổi mã nhà cung cấp, tình trạng pháp lý
                            *STOCK_SPECS,          # bao-CR-810: tra seri, chi tiết một mã trong kho (chỉ đọc)
                            *STOCK_DOC_SPECS,      # bao-CR-810: xác nhận phiếu kho Nháp (đề xuất + mã ký)

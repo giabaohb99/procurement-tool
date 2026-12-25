@@ -24,7 +24,11 @@ TOOLS_WITH_USER_TEXT = frozenset({"draft_leave_request", "draft_purchase_request
                                   "draft_work_task", "draft_work_plan", "draft_vehicle_booking",
                                   "draft_seal_request", "draft_leave_comp_request",
                                   #  bao-CR-810 kiểm dev lượt 4 L4-1: đối chiếu số lô, loại nhập xuất người dùng nói với tham số.
-                                  "draft_stock_doc"})
+                                  "draft_stock_doc",
+                                  #  duoc-CR-902: nêu ra mã vạch, thuộc tính mà lời người dùng không có.
+                                  "draft_product",
+                                  #  duoc-CR-903: mã số thuế, điện thoại, mã vạch.
+                                  "draft_product_update", "draft_supplier"})
 USER_TEXT_MAX = 3000
 
 ASKED_PARAM = {
