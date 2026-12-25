@@ -1807,6 +1807,30 @@ Các màn khác tự nhẹ hơn ở phần ghi tệp, nhưng vẫn nạp hết d
 
 Mã nguồn: `core/export_xlsx.py`, `core/export_stream.py`, `export_log/xlsx_log.py`, `product/export_service.py`, `test_xuat_excel_ghi_dan_cr908.py`
 
+## van-hanh-sua-lich-su-mua-bao0014 | Sửa số lượng và đơn giá Bao PE BAO0014 trong lịch sử mua hàng trên hệ thật
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Dòng dữ liệu cũ ngày 20/05/2026 của Bao Bì Lộc Phát được sửa số lượng từ 200 thành 312 và đơn giá từ 2.000 thành 1.282 đồng. VAT giữ 8%, thành tiền còn 431.982,72 đồng. Dòng chép sang sổ giá được sửa theo. Đã sao lưu hai dòng trước khi sửa và ghi nhật ký ở mã hàng.
+
+## duoc-CR-909-tich-chon-san-pham | Danh sách sản phẩm: tích chọn nhiều mã để xuất Excel, in tem, đổi trạng thái, xóa
+
+- status: xong
+- date: 2026-12-25
+- pic: NSU231
+- tag: Được
+
+Danh sách Sản phẩm và Vật tư có thêm ô tích ở đầu mỗi dòng và ô chọn cả trang. Tích xong thì dưới bảng hiện thanh cho biết đã chọn bao nhiêu mã, kèm nút In tem, Xuất Excel, Đổi trạng thái, Xóa và Bỏ chọn. Các nút chỉ làm với đúng các mã đã tích, không theo bộ lọc.
+
+Sang trang khác hay đổi bộ lọc thì lựa chọn vẫn giữ, nên gom được mã ở nhiều trang. In tem tối đa 30 mã một lần, đổi trạng thái và xóa tối đa 500 mã. Điện thoại chưa có ô tích.
+
+Đổi sang Tạm ngưng hoặc Ngưng phải ghi lý do, lý do vào lịch sử từng mã. Khi xóa, hệ thống kiểm trước rồi mới hỏi: mã nào đang có chứng từ thì giữ lại và nêu rõ vướng gì, các mã còn lại vẫn xóa được.
+
+Mã nguồn: `shared/crud/use-crud-selection.ts`, `shared/crud/crud-selection-bar.tsx`, `production/components/product-selection-actions.tsx`, `product/controller.py`, `product/bulk_controller.py`, `product/references.py`, `test_san_pham_xuat_excel_cr907.py`, `test_san_pham_hang_loat_cr909.py`
+
 ## van-hanh-sua-gia-po01567 | Sửa đơn giá và VAT một dòng của đơn mua hàng PO01567 trên prod
 
 - status: xong

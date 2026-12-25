@@ -177,3 +177,16 @@ class ProductStatusChange(BaseModel):
     design_status: ProductDesignStatus | None = None
     legal_status: ProductLegalStatus | None = None
     note: Str500 = ""
+
+
+class ProductBulkIds(BaseModel):
+    """Các mã đã tick ở danh sách (duoc-CR-909)."""
+
+    ids: list[int] = Field(min_length=1, max_length=500)
+
+
+class ProductBulkStatusChange(ProductBulkIds):
+    """Thân của `POST /api/products/bulk/status`: đổi trạng thái sử dụng của nhiều mã, một ghi chú dùng chung."""
+
+    biz_status: ProductBizStatus
+    note: Str500 = ""

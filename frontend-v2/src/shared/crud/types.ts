@@ -214,6 +214,13 @@ export interface CrudToolbarContext {
   listParams: Record<string, unknown>
 }
 
+/** Các dòng đang tick ở danh sách: giữ nguyên khi sang trang khác hay đổi bộ lọc, chỉ mất khi bỏ chọn hoặc rời màn. */
+export interface CrudSelectionContext extends CrudToolbarContext {
+  selectedIds: number[]
+  /** Đặt lại các dòng đang tick, vd xóa xong chỉ giữ những dòng không xóa được. */
+  replace: (ids: number[]) => void
+}
+
 export interface CrudConfig<T> {
   /** Khóa phân quyền — khớp ENTITIES trong backend (vd 'warehouse', 'unit'). */
   entity: PermissionEntity
@@ -447,6 +454,11 @@ export interface CrudConfig<T> {
    * `renderToolbarExtra` không tới được tay người dùng. Nhận cùng `ctx` như `renderToolbarExtra`. Dựng nút cỡ 32px (duoc-CR-824).
    */
   renderMobileToolbarExtra?: (ctx: CrudToolbarContext) => ReactNode
+  /**
+   * Khai thì danh sách có cột ô tick (khóa bản ghi phải là SỐ) và, khi đã tick ít nhất một dòng, thanh thao tác ở đáy bảng
+   * (duoc-CR-909). Khung tự lo số đếm và nút bỏ chọn, hàm này chỉ dựng các nút hành động. Khổ thẻ điện thoại không có ô tick.
+   */
+  renderSelectionActions?: (ctx: CrudSelectionContext) => ReactNode
   /**
    * Ẩn khối "Hoạt động" (dòng thời gian nhật ký) ở trang chi tiết khi màn đã có tab riêng cho lịch sử thay đổi (duoc-CR-824).
    * Mặc định false = vẫn hiện như mọi danh mục khác.

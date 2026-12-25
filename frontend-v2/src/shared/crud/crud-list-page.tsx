@@ -29,10 +29,12 @@ import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { cn } from '@/shared/utils/cn'
 import { CrudFormDialog } from './crud-form-dialog'
+import { CrudSelectionBar } from './crud-selection-bar'
 import { CrudMobileAddButton, CrudMobileToolbar } from './crud-mobile-toolbar'
 import { resolveSort } from './resolve-sort'
 import type { CrudConfig, CrudOption, CrudRecord } from './types'
 import { useCrudList, useCrudSourceOptions } from './use-crud'
+import { useCrudSelection } from './use-crud-selection'
 
 interface CrudListPageProps<T> {
   config: CrudConfig<T>
@@ -184,6 +186,10 @@ function CrudListContent<T extends CrudRecord>({
   const { data, isLoading, isError, isFetching } = useCrudList<T>(config.apiPath, params, {
     staleTime: config.listStaleTime,
   })
+  const selection = useCrudSelection(config, data?.items)
+  //  Xóa hết trang cuối (duoc-CR-909) thì lùi về trang cuối còn lại, không đứng ở trang trống.
+  const lastPage = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize))
+  if (data && !isFetching && page > lastPage) setPage(lastPage)
   useSearchTelemetry(debouncedValue, data?.total, isFetching) // duoc-CR-641
 
   const handleRowClick = (row: T) => {
@@ -356,7 +362,7 @@ function CrudListContent<T extends CrudRecord>({
         <Card className="flex min-h-0 w-full min-w-0 flex-1 flex-col p-3 md:p-4">
         <DataTable
           fillHeight
-          columns={config.columns}
+          columns={selection.columns}
           rows={data?.items}
           getRowId={(row: T) => String(row[idKey])}
           isLoading={isLoading}
@@ -489,6 +495,11 @@ function CrudListContent<T extends CrudRecord>({
             </>
           }
         />
+        {config.renderSelectionActions && selection.selectedIds.length > 0 && (
+          <CrudSelectionBar count={selection.selectedIds.length} unitLabel={config.unitLabel} onClear={selection.clear}>
+            {config.renderSelectionActions({ ...toolbarCtx, selectedIds: selection.selectedIds, replace: selection.replace })}
+          </CrudSelectionBar>
+        )}
         </Card>
       </div>
 

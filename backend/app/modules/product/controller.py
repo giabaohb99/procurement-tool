@@ -6,6 +6,7 @@ from app.core.auth import get_perm_profile, require
 from app.core.crud import commit_or_conflict
 from app.core.base_controller import apply_filters, apply_sort_from_request, pagination
 from app.core.database import get_db
+from app.core.export_xlsx import parse_ids
 from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped
 
@@ -16,6 +17,7 @@ from .list_include import INCLUDE_MAX_LENGTH, apply_has_active_bom_filter, attac
 from .list_filters import apply_product_list_filters
 from .item_role_filter import apply_default_item_role_filter, build_search_condition, validate_item_role_params
 from .model import Product
+from .references import describe_references, load_reference_counts
 from .schema import (ProductCodeCheckOut, ProductCodeSuggestionOut, ProductCreateRequest, ProductOut,
                      ProductScanOut, ProductUpdate)
 
@@ -77,6 +79,7 @@ def export_products_xlsx(
     request: Request,
     search: str = Query("", description="Như danh sách"),
     has_active_bom: bool | None = Query(None, description="Như danh sách"),
+    ids: str = Query("", max_length=8000, description="Mã đã tick, vd 12,15; có thì chỉ xuất các mã này, bỏ qua bộ lọc"),
     db: Session = Depends(get_db),
     user=Depends(require("product", "export")),
 ):
@@ -84,13 +87,20 @@ def export_products_xlsx(
 
     Quyền `product.export`; phạm vi theo hành động `export`. Tối đa 30.000 dòng (quá thì 400, hãy thu hẹp bộ lọc). Cột *Pháp lý*
     chỉ có khi người xuất có `legal_name.read`. Không gửi `item_role` thì chỉ loại mã 0, 1, 2 như danh sách. Ghi `tab_export_log`.
+    `ids` là các mã người dùng tick: chỉ xuất đúng các mã đó (đủ loại mã), vẫn qua phạm vi quyền (duoc-CR-909).
     Đang có 2 lượt xuất lớn khác chạy thì 429, chờ ít giây rồi bấm lại (duoc-CR-908).
     """
     validate_item_role_params(request)
-    query = apply_has_active_bom_filter(_filtered_query(db, request), has_active_bom)
-    query = apply_default_item_role_filter(query, request)
+    if ids.strip():
+        id_list = parse_ids(ids)
+        if not id_list:      # toàn chữ lạ: không được âm thầm xuất cả danh mục
+            raise HTTPException(400, "Danh sách mã đã chọn không hợp lệ")
+        query = db.query(Product).filter(Product.id.in_(id_list))
+    else:
+        query = apply_has_active_bom_filter(_filtered_query(db, request), has_active_bom)
+        query = apply_default_item_role_filter(query, request)
     query = apply_scope(query, Product, "product", user, get_perm_profile(db, user), "export")
-    if search.strip():
+    if search.strip() and not ids.strip():
         query = query.filter(build_search_condition(search))
     query = apply_sort_from_request(query, Product, request)
     filters = {k: v for k, v in request.query_params.items() if k not in ("page", "page_size")}
@@ -210,8 +220,10 @@ def bulk_delete_products(ids: str, db: Session = Depends(get_db), user=Depends(r
                        Product, "product", user, get_perm_profile(db, user), "delete").all()
     if not rows:
         raise HTTPException(403, "Ngoài phạm vi được phép xóa")
+    refs_by_id = load_reference_counts(db, [obj.id for obj in rows])     # duoc-CR-909: đếm cả lô, số truy vấn cố định
     for obj in rows:
-        service.ensure_deletable(db, obj)
+        if refs_by_id.get(obj.id):
+            raise HTTPException(400, describe_references(obj.code, refs_by_id[obj.id]))
     deleted_ids = [obj.id for obj in rows]
     for obj in rows:
         service.delete_product_links(db, obj)        # duoc-CR-809: dây ảnh đi theo mã

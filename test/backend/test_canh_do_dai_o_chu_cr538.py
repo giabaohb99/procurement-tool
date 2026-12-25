@@ -249,6 +249,8 @@ NO_TARGET = {
     "legal_name.LegalCheckRequest",       # chỉ id mã (tối đa 200) + id công ty / nơi làm + cờ detail; kiểm pháp lý không ghi bảng nào
     #  duoc-CR-809: đổi trạng thái mã sản phẩm — ba số thuộc bộ mã + `note` (Str500) chỉ ghép vào `tab_audit_log.message`, không vào cột chữ nào.
     "product.ProductStatusChange",
+    #  duoc-CR-909: thao tác hàng loạt — danh sách id (tối đa 500), số trạng thái và `note` (Str500) chỉ ghép vào nhật ký như trên.
+    "product.ProductBulkIds", "product.ProductBulkStatusChange",
     #  duoc-CR-811: bộ ô theo phân loại chỉ mang danh sách id tính chất (tối đa 100 ở schema), không có cột chữ.
     "product_attribute.GroupAttributeSet",
     #  duoc-CR-811 (đợt B): giá trị tính chất của mã. `value` là trường đa hình (chữ / số / có-không) nên không trùng tên cột

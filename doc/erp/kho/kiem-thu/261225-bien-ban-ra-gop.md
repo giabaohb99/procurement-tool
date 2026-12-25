@@ -342,3 +342,17 @@ Chưa kiểm trên dev: chờ giao diện Agent 2 và A1 cho phép ghi trên DEM
 - Nhật ký ĐMH chỉ ghi khi dòng thành DONE, có hệ số và mã.
 - Ghi nhận (không phải lỗi): hệ số người dùng chọn áp cho cả nhóm (lần giao, kho) ở vòng đó. Nhóm thường chỉ có một dòng tăng, nên
   chấp nhận được.
+
+## 18. Rà sau khi đẩy: 2a2c4b744 + ea9814193, đơn ghi kho vật lý, nhãn Lệch, Không đủ tồn, Nhân bản đơn (Agent 5)
+
+Kết luận: **ĐẠT** phần máy chủ. Bài kiểm `test_dmh_ghi_kho_vat_ly_cr810.py`, `test_ton_rieng_cong_ty_cr810.py`, nhóm B, đồng bộ hai chiều,
+ghi lần nhận: 54 đạt. Chưa kiểm trên dev (phiếu lượt 8 phần M).
+
+- `receipt_delta._stock_targets` thay `_ledger_warehouse_codes`: mã kho vật lý trên ĐMH dẫn về ngăn Dùng được qua
+  `warehouse_tree.po_stock_bin` (cùng luật đường thủ kho), cả chiều giảm (lấy mã cũ rồi dẫn). Kho tổng và kho vật lý thiếu ngăn vẫn ghi
+  dòng chờ để bước đồng bộ báo cách gỡ, không còn im lặng. Kho chưa bật sổ, kho nhóm kiểu cũ: giữ như cũ.
+- `po_receipt_sync` tách ba câu: kho vật lý thiếu ngăn Dùng được, Kho tổng, kho nhóm kiểu cũ; mỗi câu nói ai làm gì. `_kho` tránh lặp
+  *Kho Kho tổng*.
+- `stock_gap_qty` tính theo ngăn đã dẫn, nên đơn nhận trước bản sửa (FB2) gỡ được bằng nút Ghi vào sổ kho.
+- Ghi nhận cho lượt prod (không phải lỗi): đơn thật đang ghi mã kho vật lý mà đã nhận trước bản này sẽ hiện Lệch kèm nút ghi bù. A1
+  đếm dev có 0 dòng đơn thật ghi kho vật lý; nên đếm lại trên prod trước khi lên.

@@ -6,6 +6,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
+import { productStatusApi } from '../api/product-status-api'
 import type { Product } from '../types/product'
 import { getProductBizLabel, getProductBizStatus, getProductBizTone } from '../utils/product-biz-status'
 import { ProductBizStatusDialog } from './product-biz-status-dialog'
@@ -28,7 +29,15 @@ export function ProductBizStatusControl({ product, formDirty = false }: { produc
         <Button type="button" variant="link" size="sm" className="h-6 px-0 text-xs" onClick={openDialog}>Đổi trạng thái</Button>
       )}
       {open && (
-        <ProductBizStatusDialog productId={product.id} productCode={product.code} current={getProductBizStatus(product)} onClose={() => setOpen(false)} />
+        <ProductBizStatusDialog
+          subject={`Mã ${product.code}`}
+          current={getProductBizStatus(product)}
+          change={async (status, note) => {
+            await productStatusApi.changeBizStatus(product.id, status, note)
+            return 'Đã đổi trạng thái'
+          }}
+          onClose={() => setOpen(false)}
+        />
       )}
     </span>
   )

@@ -13,41 +13,42 @@ import { Label } from '@/shared/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/shared/ui/radio-group'
 import { RequiredMark } from '@/shared/ui/required-mark'
 import { Textarea } from '@/shared/ui/textarea'
-import { productStatusApi } from '../api/product-status-api'
 import { PRODUCT_BIZ_STATUS_MEANING } from '../utils/product-biz-status'
 
 interface ProductBizStatusDialogProps {
-  productId: number
-  productCode: string
-  current: number
+  /** Đang đổi mã nào, vd *Mã SP9* hay *3 sản phẩm đã chọn*. */
+  subject: string
+  /** Trạng thái hiện tại; đổi nhiều mã cùng lúc thì bỏ trống và người dùng phải tự chọn. */
+  current?: number
+  /** Gửi lên máy chủ, trả câu báo thành công. */
+  change: (status: number, note: string) => Promise<string>
   onClose: () => void
 }
 
 /**
- * Hộp *Đổi trạng thái* của một mã (duoc-CR-881), thay công tắc bật / tắt ở biểu mẫu vốn không chọn được *Tạm ngưng*. Gửi riêng qua
- * `POST /api/products/{id}/status` nên có ghi chú trong nhật ký; máy chủ cũng đòi lý do khi rời khỏi *Đang dùng*.
+ * Hộp *Đổi trạng thái* của một mã (duoc-CR-881) hoặc nhiều mã đã tick (duoc-CR-909), thay công tắc bật / tắt ở biểu mẫu vốn không chọn được *Tạm ngưng*. Gửi qua đường
+ * đổi trạng thái riêng nên có ghi chú trong nhật ký; máy chủ cũng đòi lý do khi rời khỏi *Đang dùng*.
  */
-export function ProductBizStatusDialog({ productId, productCode, current, onClose }: ProductBizStatusDialogProps) {
+export function ProductBizStatusDialog({ subject, current, change: sendChange, onClose }: ProductBizStatusDialogProps) {
   const once = useSingleFlight()
   const queryClient = useQueryClient()
-  const [status, setStatus] = useState(current)
+  const [status, setStatus] = useState<number | undefined>(current)
   const [note, setNote] = useState('')
   const change = useMutation({
-    mutationFn: () => productStatusApi.changeBizStatus(productId, status, note.trim()),
+    mutationFn: (next: number) => sendChange(next, note.trim()),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: getCrudRootKey('/api/products') })
       void queryClient.invalidateQueries({ queryKey: queryKeys.production.allProductHistory })
     },
   })
   const needsNote = status !== PRODUCT_BIZ_STATUS_CODE.IN_USE
-  const canSubmit = status !== current && (!needsNote || note.trim() !== '')
+  const canSubmit = status !== undefined && status !== current && (!needsNote || note.trim() !== '')
 
   const submit = () =>
     once(async () => {
-      if (!canSubmit) return
+      if (status === undefined || !canSubmit) return
       try {
-        await change.mutateAsync()
-        toast.success('Đã đổi trạng thái')
+        toast.success(await change.mutateAsync(status))
         onClose()
       } catch (error) {
         toast.error(extractErrorMessage(error))
@@ -59,9 +60,9 @@ export function ProductBizStatusDialog({ productId, productCode, current, onClos
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Đổi trạng thái</DialogTitle>
-          <DialogDescription>Mã {productCode}. Lần đổi được ghi vào lịch sử.</DialogDescription>
+          <DialogDescription>{subject}. Lần đổi được ghi vào lịch sử.</DialogDescription>
         </DialogHeader>
-        <RadioGroup value={String(status)} onValueChange={(value) => setStatus(Number(value))} aria-label="Trạng thái" className="gap-2">
+        <RadioGroup value={status === undefined ? '' : String(status)} onValueChange={(value) => setStatus(Number(value))} aria-label="Trạng thái" className="gap-2">
           {PRODUCT_BIZ_STATUS.map((option) => (
             <Label
               key={option.value}

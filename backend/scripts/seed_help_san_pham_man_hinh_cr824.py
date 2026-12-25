@@ -504,7 +504,7 @@ TREE["children"].extend([
         {
             "title": DS_SP,
             "icon": "table",
-            "summary": "Lọc theo loại mã, định mức; cột Ảnh, Định mức và Pháp lý; thẻ trên điện thoại; Xuất Excel; trang Thêm sản phẩm: chọn Loại mã, luật đặt mã, báo mã trùng; tồn kho, lô và hạn dùng trên trang mã",
+            "summary": "Lọc theo loại mã, định mức; cột Ảnh, Định mức và Pháp lý; thẻ trên điện thoại; Xuất Excel; tích chọn nhiều mã để in tem, đổi trạng thái, xóa; trang Thêm sản phẩm: chọn Loại mã, luật đặt mã, báo mã trùng; tồn kho, lô và hạn dùng trên trang mã",
             "content": f"""<h2>Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm</h2>
 <p>Màn <strong>Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư</strong> hiện đủ <strong>sáu loại mã</strong>, kể cả thành phẩm và bán thành phẩm (trước đây bị giấu). Bấm một dòng để mở trang chi tiết của mã.</p>
 
@@ -519,6 +519,12 @@ TREE["children"].extend([
 
 <h2>2. Xuất Excel</h2>
 <p>Nút <strong>Xuất Excel</strong> (cần quyền xuất sản phẩm) tải tệp đúng <strong>bộ lọc và thứ tự đang xem</strong>, tối đa 30.000 dòng, đủ loại mã; cột <strong>Pháp lý</strong> trong tệp chỉ có khi bạn xem được tên pháp lý. Cùng kiểu nút này có ở màn <strong>Định mức</strong> ({ref(DS_DM, "bài màn Định mức")}) và màn <strong>Mã nhà cung cấp</strong> ({ref(CR820_MA_NCC, "bài màn Mã nhà cung cấp")}): đó là ba nút Xuất Excel của phần Sản phẩm (danh sách mã, danh sách bản định mức, danh sách cặp mã nhà cung cấp); màn <strong>Tên pháp lý</strong> có nút Xuất Excel riêng. Quá 5.000 dòng thì hệ thống báo nguyên câu, hãy lọc hẹp lại. Điện thoại: nút gọn thành biểu tượng.</p>
+<p><strong>Chỉ lấy vài mã:</strong> tích ô ở đầu dòng (hoặc ô ở tiêu đề để chọn cả trang). Thanh <strong>Đã chọn … sản phẩm</strong> hiện dưới bảng, có <strong>Xuất Excel</strong> và <strong>In tem</strong> cho đúng các mã đã tích, cùng nút <strong>Bỏ chọn</strong>. Sang trang khác hay đổi bộ lọc thì các mã đã tích vẫn giữ, nên gom được mã ở nhiều trang. In tem tối đa 30 mã một lần. Ô tích chỉ có trên máy tính và máy tính bảng.</p>
+<p>Thanh này còn có hai nút, mỗi lần tối đa 500 mã:</p>
+<ul>
+<li><strong>Đổi trạng thái</strong> (cần quyền sửa sản phẩm): chọn <em>Đang dùng</em>, <em>Tạm ngưng</em> hoặc <em>Ngưng</em> cho mọi mã đã tích. Hai trạng thái sau phải ghi <strong>Lý do</strong>, lý do ghi vào lịch sử từng mã.</li>
+<li><strong>Xóa</strong> (cần quyền xóa sản phẩm): hệ thống kiểm trước rồi hỏi lại, nêu rõ mã nào xóa được và mã nào phải giữ vì đang có chứng từ. Ví dụ tích 20 mã, 3 mã đã có đơn mua hàng thì chỉ xóa 17. Ba mã giữ lại vẫn được tích để bạn chuyển sang <em>Ngưng</em>. Xóa rồi không lấy lại được.</li>
+</ul>
 
 <h2>3. Thêm sản phẩm</h2>
 <p>Bấm <strong>Thêm sản phẩm</strong> (trên điện thoại là nút <strong>Thêm</strong>, cần quyền tạo sản phẩm). Hệ thống mở <strong>trang riêng</strong> tên <strong>Thêm sản phẩm</strong> (không còn là hộp nổi), nên có chỗ cho ảnh và các ô chia theo nhóm. Trên cùng là khối <strong>Ảnh sản phẩm</strong>, bên dưới là các ô theo thứ tự: <strong>Loại mã</strong> (bắt buộc), <strong>Phân loại hàng</strong>, <strong>Mã hàng</strong> (định danh duy nhất, không sửa được sau khi tạo), <strong>Tên hàng</strong>, <strong>Thương hiệu</strong>, <strong>Đơn vị tính</strong>, <strong>Mã vạch</strong>, <strong>Thông số kỹ thuật</strong>. Dưới cùng là thẻ riêng <strong>Thuộc tính</strong>, mỗi nhóm ô (ví dụ <strong>Đặc điểm</strong>, <strong>Kích thước</strong>) là một khung nhỏ, đầu khung ghi số ô đã điền. Các ô ít dùng nằm trong nhóm <strong>Thông tin thêm</strong>, bấm vào tiêu đề để mở: <strong>Tên thương mại</strong>, <strong>Tên trên hóa đơn</strong>, <strong>Tên pháp lý</strong>, <strong>Số ngày hạn dùng</strong> (để trống nếu hàng không có hạn; khi ghi lần nhận, máy tự tính hạn dùng của lô = ngày sản xuất + số ngày này), <strong>Dùng cho thành phẩm (mã)</strong> và <strong>(tên)</strong>. Mã mới tự ở trạng thái <strong>Đang dùng</strong>.</p>
@@ -824,6 +830,8 @@ TREE["children"].extend([
 <tr><td>Hai nhãn pháp lý của một mã khác nhau</td><td>Một nhãn máy tính từ giấy tờ, một nhãn người đặt tay.</td><td>Xem {ref(PL_TAB, "bài tab Pháp lý")}; đổi nhãn tay bằng nút <strong>Đánh dấu</strong> hoặc <strong>Đổi</strong> ở ô <strong>Người phụ trách tự đánh dấu</strong>.</td></tr>
 <tr><td><strong>Xuất Excel</strong> báo quá số dòng</td><td>Kết quả lọc nhiều hơn 5.000 dòng (danh sách sản phẩm: 30.000 dòng).</td><td>Lọc hẹp lại rồi xuất.</td></tr>
 <tr><td><strong>Xuất Excel</strong> báo đang có người khác xuất dữ liệu lớn</td><td>Danh sách sản phẩm chỉ cho 2 lượt xuất chạy cùng lúc.</td><td>Chờ ít giây rồi bấm lại.</td></tr>
+<tr><td>Bấm <strong>Xóa</strong> các mã đã tích, hộp báo <strong>Giữ lại … mã đang được dùng</strong></td><td>Mã đã có chứng từ, tồn kho, định mức hoặc hồ sơ pháp lý; hộp ghi rõ vướng gì.</td><td>Các mã còn lại vẫn xóa được. Mã giữ lại thì bấm <strong>Đổi trạng thái</strong>, chọn <em>Ngưng</em>.</td></tr>
+<tr><td>Không bấm được <strong>Đổi trạng thái</strong> trong hộp đổi trạng thái</td><td>Chưa chọn trạng thái, hoặc chọn <em>Tạm ngưng</em> / <em>Ngưng</em> mà chưa ghi lý do.</td><td>Chọn trạng thái và ghi <strong>Lý do</strong>.</td></tr>
 <tr><td>Không thấy nút <strong>Xuất Excel</strong></td><td>Thiếu quyền xuất của màn đó (xuất định mức, xuất sản phẩm...).</td><td>Nhờ quản trị cấp quyền.</td></tr>
 <tr><td>Tạo mã xong báo <em>Hãy kiểm tra và tải lại các ảnh còn thiếu</em></td><td>Mã đã tạo nhưng một số ảnh chờ chưa tải lên được.</td><td>Mở trang mã, tải lại ảnh còn thiếu ({ref(ANH_SP, "bài ảnh sản phẩm")}).</td></tr>
 <tr><td>Báo lỗi 403, <em>không có quyền</em></td><td>Việc bạn bấm cần quyền mà tài khoản chưa có (hoặc quyền vừa bị rút).</td><td>Đăng nhập lại; nhờ quản trị gán quyền.</td></tr>

@@ -162,6 +162,7 @@ from app.modules.product_history.controller import router as product_history_rou
 from app.modules.allowed_processor.controller import router as allowed_processor_router  # duoc-CR-816
 from app.modules.bom.print_export_controller import router as bom_print_export_router  # duoc-CR-816
 from app.modules.product.section_summary_controller import router as product_section_summary_router  # duoc-CR-897
+from app.modules.product.bulk_controller import router as product_bulk_router  # duoc-CR-909
 from app.modules.product.status_controller import router as product_status_router  # duoc-CR-809
 from app.modules.purchase_history.controller import router as purchase_history_router
 from app.modules.product_price.quote_limit_controller import quote_router as product_price_quote_router  # duoc-CR-784
@@ -434,6 +435,7 @@ app.include_router(dossier_router)
 app.include_router(supplier_router)
 app.include_router(product_router)
 app.include_router(product_section_summary_router)  # duoc-CR-897: GET /api/products/{id}/section-summary
+app.include_router(product_bulk_router)  # duoc-CR-909: /bulk/*, phải đứng trước /{id}/status
 app.include_router(product_status_router)  # duoc-CR-809: POST /api/products/{id}/status
 app.include_router(product_brand_router)    # duoc-CR-809: /api/product-brands
 app.include_router(product_attribute_router)   # duoc-CR-811: /api/attributes, /api/item-groups/{id}/attributes
