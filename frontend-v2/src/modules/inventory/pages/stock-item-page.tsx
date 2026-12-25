@@ -42,6 +42,7 @@ import {
 } from '../components/stock-matrix-cells'
 import { SubKindBadge } from '../components/sub-kind-badge'
 import { SUB_KIND, subKindStyle } from '../config/sub-warehouse-kind-style'
+import { useBrandOptions } from '../hooks/use-brand-options'
 import { useProductBrands, useStockCompanies, useStockWarehouses } from '../hooks/use-stock-catalog'
 import { useStockItem } from '../hooks/use-stock-matrix'
 import type {
@@ -122,16 +123,8 @@ export function StockItemPage() {
     productCode,
     movesPage > 1 ? { ...params, page: movesPage } : params,
   )
-  //  Tên thương hiệu: danh mục Sản phẩm (cần quyền xem Sản phẩm) cộng tên đi kèm các dòng tồn, để thủ kho chỉ có quyền Kho vẫn
-  //  thấy tên (rà N2). Thương hiệu đang chọn mà không có ở cả hai (đã ẩn) vẫn phải hiện trên ô.
-  const brandOptions = useMemo(() => {
-    const byId = new Map<number, string>()
-    for (const b of brands?.items ?? []) byId.set(b.id, b.name)
-    for (const r of data?.subs ?? []) {
-      if (r.brand_id && r.brand_name && !byId.has(r.brand_id)) byId.set(r.brand_id, r.brand_name)
-    }
-    return [...byId].map(([id, name]) => ({ id, name }))
-  }, [brands, data?.subs])
+  //  Tên thương hiệu: danh mục Sản phẩm cộng tên đã gặp ở các dòng tồn của mã này (rà N2, rà gộp 25/12 n13).
+  const brandOptions = useBrandOptions(productCode, brands?.items, data?.subs)
   const brandUnlisted =
     brandFilter !== undefined && brandFilter > 0 && !brandOptions.some((b) => b.id === brandFilter)
   const { data: warehouses } = useStockWarehouses({ enabled: can('warehouse', 'read') })

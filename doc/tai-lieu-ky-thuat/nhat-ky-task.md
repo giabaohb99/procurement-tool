@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## TRO-LY-KHO-N10-N13-2512 | bao-CR-810 Kho: bốn điểm nhỏ n10 đến n13 của biên bản rà gộp 25/12
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI, Kho
+
+Bốn điểm nhỏ của `doc/erp/kho/kiem-thu/261225-bien-ban-ra-gop.md`. n10: bài kiểm chế độ tách tự dựng app nên đổi thứ tự router trong `main.py` vẫn xanh; thêm bài nạp `app.main` thật ở chế độ erp (tiến trình riêng) và đòi mọi đường giữ lại ở ERP khớp router của ERP trước router chuyển tiếp, đường Bỏ qua thẻ thì đi chuyển tiếp. n11: thẻ lập phiếu kho ghi luôn thương hiệu, tình trạng (và lô của phiếu kiểm kê) máy tự chọn vào bản nháp trong mã ký, nên lúc bấm dòng tồn trên thẻ đã về 0 thì phiếu vẫn đúng thương hiệu trên thẻ thay vì lặng lẽ lấy dòng khác; phiếu kiểm kê cho công ty chưa có tồn sổ giữ đúng công ty người dùng nói, kèm câu số đếm sẽ thành tồn của công ty đó; mã công ty hai chữ người dùng nói (so nguyên chữ, phân biệt hoa thường) không bị bỏ nữa. n12: câu hỏi gộp (hỏi tồn và lập phiếu) mà Trợ lý dừng ở thẻ thì thêm câu nhắc phần hỏi khác chưa được trả lời, hỏi lại riêng; chỉ gọi công cụ khác để tìm mã thì không nhắc. n13: ô Thương hiệu ở màn chi tiết mã nhớ mọi tên đã gặp của mã đó, chọn thương hiệu A xong vẫn đổi sang B được; tách thành hook `use-brand-options` có bài kiểm (kèm bài cho N2: thủ kho không có quyền Sản phẩm vẫn thấy tên).
+
+Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/service.py`, `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `frontend-v2/src/modules/inventory/hooks/use-brand-options.ts`, `frontend-v2/src/modules/inventory/hooks/use-brand-options.test.tsx`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_nut_xac_nhan_che_do_tach_cr810.py`.
+Commit: commit kế.
+
 ## TRO-LY-KHO-T4-LO-YEU-CAU-HIEN-TAI-2512 | bao-CR-810 Trợ lý Kho: số lô chỉ lấy từ yêu cầu hiện tại, giữ lô cho mọi mã
 - status: xong
 - date: 2026-12-25
@@ -187,6 +198,14 @@ Phòng Sản xuất trả lời xong 71 câu vòng 2 trên trang hỏi đáp t�
 
 Mã nguồn: `doc/erp/san-xuat/nghien-cuu/29-tra-loi-vong-2-2412.md`, `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md`, `doc/erp/san-xuat/README.md`.
 Commit: commit kế.
+
+## KHO-PLAN-PROD-08-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.8 (35 migration, migration dịch vụ AI chạy trước)
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Kho, Trợ lý AI
+
+Kế hoạch lên prod Kho (`261221-len-prod-kho-cr810/plan.md`) lên bản 0.8: chuỗi ERP thêm `asonce810` (dấu xác nhận một lần của cổng MCP) và `asoffer810` (thẻ đề xuất còn sau khi tải lại), tổng 35 migration tới `asoffer810`; chuỗi dịch vụ AI thêm `agent0018`. Bước 5b đổi thứ tự: chạy migration dịch vụ AI trước rồi mới bật mã mới, vì mã mới ghi cột `offers` mỗi câu trả lời (script dựng dev hiện làm ngược, đã báo Điều phối). Sửa chữ hai chỗ đi trước thực tế: B2b gắn công ty cho hai kho nhà máy chưa làm được trên dev (luật N3 chặn kho đã có phiếu), thêm ràng buộc prod gắn công ty trước phiếu hay dòng sổ đầu tiên; mục 6.3 nhóm tài khoản demo mới đẩy mã, chưa seed trên dev, tệp seed tự từ chối ở prod. Thêm ba điểm chờ kiểm trước khi nạp dữ liệu thật (cột đơn vị của script nạp tồn, tự điền đơn vị khi nhận ĐMH, quy cách theo nhà cung cấp), mỗi điểm đã có mã sửa. Chỉ là tài liệu.
 
 ## KHO-PLAN-PROD-07-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.7 và ba bảng trạng thái chức năng theo dev 25/12
 - status: xong

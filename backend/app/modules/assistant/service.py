@@ -302,6 +302,25 @@ MASTER_DRAFT_TOOLS = frozenset({"draft_product_update", "draft_supplier", "draft
 CARD_DRAFT_TOOLS = frozenset({STOCK_DRAFT_TOOL, PRODUCT_DRAFT_TOOL, PRODUCT_BATCH_TOOL}) | MASTER_DRAFT_TOOLS
 
 
+#  Rà gộp 25/12 n12: có thẻ thì Trợ lý dừng ngay và câu chat do máy viết, nên câu hỏi gộp (hỏi tồn và lập phiếu) mất phần trả lời
+#  tồn. Chưa trả lời được phần đó trong cùng lượt (muốn trả lời phải để model viết tiếp, mà model hay nói *đã lập*), nên nói rõ.
+OTHER_PART_NOTE = "Câu của bạn còn phần hỏi khác chưa được trả lời ở lượt này. Xem thẻ xong, bạn hỏi lại riêng phần đó."
+
+
+_QUESTION_WORDS = ("bao nhieu", "con khong", "co khong", "may cai", "the nao", "o dau", "khi nao", "la gi")
+
+
+def _with_other_part_note(text: str, tool_calls, message: str) -> str:
+    """Thêm câu nhắc khi lượt có thẻ mà người dùng còn hỏi (dấu hỏi, *bao nhiêu*, *còn không*...) và Trợ lý đã gọi công cụ khác
+    để tra: phần trả lời đó không hiện ra. Chỉ gọi công cụ khác để tìm mã trước khi soạn thì không nhắc."""
+    from app.modules.assistant.glossary import fold
+
+    others = [c for c in tool_calls or [] if isinstance(c, dict) and c.get("name") not in CARD_DRAFT_TOOLS]
+    said = fold(message or "")
+    asked = "?" in (message or "") or any(w in said for w in _QUESTION_WORDS)
+    return f"{text}\n\n{OTHER_PART_NOTE}" if others and asked else text
+
+
 def _stock_draft_text(last: dict | None, text: str) -> str:
     """Câu trả lời của Trợ lý web sau lượt gọi `draft_stock_doc` CUỐI: có thẻ thì câu cố định (chưa có phiếu, bấm nút); công cụ
     báo thiếu thì giữ câu hỏi lại của model và nối điều máy đã ghi nhận để lượt sau không rơi số lô, ghi chú (L4-1)."""
@@ -539,7 +558,7 @@ def ask(
         write_text = (_product_draft_text if card_draft["tool"] == PRODUCT_DRAFT_TOOL
                       else _product_batch_text if card_draft["tool"] == PRODUCT_BATCH_TOOL
                       else _master_draft_text if card_draft["tool"] in MASTER_DRAFT_TOOLS else _stock_draft_text)
-        text = write_text(card_draft["last"], text)
+        text = _with_other_part_note(write_text(card_draft["last"], text), result.tool_calls, message)
     if attachments and not stop_on_draft and not (text or "").strip():
         text = "Chưa làm được gì: nội dung quá dài nên bị cắt giữa chừng. Bạn gửi lại, chia mỗi lượt khoảng 20 dòng giúp."
     return {
