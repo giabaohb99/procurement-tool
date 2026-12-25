@@ -1219,6 +1219,8 @@ TREE["children"].extend([
 
 <h2>Dùng qua ChatGPT, Claude (cổng MCP)</h2>
 <p>Nếu bạn nối ChatGPT hay Claude với ERP bằng khóa riêng, các việc trên dùng được khi quản trị đã bật nhóm <strong>Kho</strong> (tra seri, chi tiết một mã) và <strong>Kho ghi</strong> (lập phiếu Nháp, xác nhận) ở <strong>Kho skill AI › Cấu hình</strong>. Hai nhóm này <strong>tắt sẵn</strong>. Ở ứng dụng ngoài không có nút bấm: AI đưa bản xem trước, bạn trả lời đồng ý rõ ràng thì mới tạo phiếu Nháp hay xác nhận. Khóa chỉ đọc không lập, không xác nhận được phiếu.</p>
+<p><strong>Ghi lần nhận hàng theo ĐMH:</strong> gửi ảnh phiếu giao hàng của nhà cung cấp cho ChatGPT hay Claude, AI đề xuất chia vào đơn nào, bạn đồng ý thì mới ghi. Cần quyền sửa đơn mua hàng và quản trị bật nhóm <strong>Ghi nhận hàng vào đơn mua hàng theo phiếu xuất kho NCC</strong> (cũng tắt sẵn). Trợ lý trên web chỉ đề xuất, chưa có nút ghi.</p>
+<p>Kho đã bật sổ mà phần sang sổ kho chưa ghi được thì AI báo đủ hai nửa: lần nhận <strong>đã ghi</strong> ở ĐMH; phần sổ kho <strong>chưa ghi</strong>, kèm lý do, việc phải làm và đường dẫn màn Nhận hàng của đơn. Lúc đó làm theo lý do, <strong>đừng ghi lại lần nhận</strong>: đơn đã nhận 10, ghi lại là thành 20.</p>
 
 <h2>Gặp câu này thì làm gì</h2>
 <table>
@@ -1228,6 +1230,7 @@ TREE["children"].extend([
 <tr><td>Danh sách rỗng, <em>chưa được giao kho</em></td><td>Bạn chỉ được xem kho của mình mà chưa được giao kho nào</td><td>Nhờ quản lý kho giao kho cho bạn, không phải hết hàng</td></tr>
 <tr><td>Mã chưa có đơn vị tồn</td><td>Mã chưa có đơn vị Kho đếm</td><td>Điền đơn vị trước: {ref(DON_VI, "bài điền đơn vị")}</td></tr>
 <tr><td>Đơn vị giao dịch chưa có quy cách</td><td>Bạn nói theo thùng mà mã chưa khai 1 thùng bằng bao nhiêu</td><td>Nói số theo đơn vị kho, hoặc khai quy cách ở dòng phiếu trên web</td></tr>
+<tr><td><em>Đã ghi lần nhận ở ĐMH …, nhưng phần sang sổ kho CHƯA ghi …</em></td><td>Số nhận trên đơn đã lưu, tồn kho chưa tăng</td><td><strong>Không ghi lại lần nhận.</strong> Mã chưa có đơn vị: chọn ở <strong>Kho ▸ Mã chưa có đơn vị</strong>, máy tự sang sổ ({ref(DON_VI, "bài điền đơn vị")}). Thiếu quy cách của nhà cung cấp đó: Thu mua đưa số nhận về như cũ, rồi thủ kho ghi lần nhận kèm quy cách ({ref(NHAN, "bài nhận hàng")})</td></tr>
 <tr><td>Thẻ báo lỗi khi bấm</td><td>Thẻ quá 15 phút, hoặc phiếu, tồn đã đổi</td><td>Hỏi lại Trợ lý để có thẻ mới</td></tr>
 <tr><td>Quá số dòng, quá số seri qua AI</td><td>Phiếu lớn quá giới hạn của Trợ lý</td><td>Lập phiếu trên màn web ({ref(LAP, "bài lập phiếu")})</td></tr>
 </tbody>
