@@ -113,6 +113,7 @@ export function AssistantWidget() {
     setDraftOffer(null)
     setFileOffer(null)
     setUpdateOffer(null)
+    sendMessage.reset() //  câu lỗi gửi của hội thoại trước không theo sang hội thoại mới (n3 rà gộp 25/12)
   }
 
   const handleSend = async (message: string, attachments?: AssistantAttachment[]) => {

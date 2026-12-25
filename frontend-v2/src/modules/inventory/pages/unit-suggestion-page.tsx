@@ -134,13 +134,16 @@ export function UnitSuggestionPage() {
   const [result, setResult] = useState<UnitApplyResult | null>(null)
   //  Chọn nhanh bị cắt ở 500 mã: nhớ tổng số khớp bộ lọc để hộp xác nhận nói rõ *500 trong 2.691 mã* (plan mục 3.5, rà M2).
   //  `warned`: mã một đơn vị có cảnh báo đóng gói, dòng đếm có tính nhưng Chọn nhanh bỏ qua (kiểm dev A5: lọc Can đếm 6, chọn 5).
-  const [quickInfo, setQuickInfo] = useState<{ total: number; warned: number } | null>(null)
+  //  Gắn với bộ lọc lúc chọn nhanh: đổi bộ lọc thì số cũ không còn đúng, hộp xác nhận không nói nữa (n1 rà gộp 25/12).
+  const [quickState, setQuickInfo] = useState<{ total: number; warned: number; filterKey: string } | null>(null)
   const quickPick = useUnitQuickPick()
   const apply = useUnitApply()
   //  `disabled={isPending}` không chặn bấm đúp (bẫy biểu mẫu duoc-CR-317): giữ cờ bằng ref.
   const busy = useRef(false)
 
   const filtering = Boolean(filters.q || filters.item_group || filters.kind || filters.unit_id || filters.include_inactive)
+  const filterKey = JSON.stringify(filters)
+  const quickInfo = quickState?.filterKey === filterKey ? quickState : null
 
   const runApply = async (items: UnitApplyItem[]) => {
     if (busy.current || items.length === 0) return
@@ -188,7 +191,14 @@ export function UnitSuggestionPage() {
     try {
       const picked = await quickPick.mutateAsync(filters)
       setPick((state) => addQuickPick(state, picked.items))
-      setQuickInfo({ total: picked.total, warned: Math.max(0, (data?.summary.one ?? 0) - picked.total) })
+      //  Dòng đếm `summary.one` không theo ô Kiểu dòng; lọc Nhiều đơn vị / Có cảnh báo / Chưa mua thì Chọn nhanh vốn không lấy
+      //  mã nào, không có gì là *bị bỏ vì cảnh báo* (R2 rà gộp 25/12).
+      const countsWarned = !filters.kind || filters.kind === 'one'
+      setQuickInfo({
+        total: picked.total,
+        warned: countsWarned ? Math.max(0, (data?.summary.one ?? 0) - picked.total) : 0,
+        filterKey,
+      })
       if (picked.items.length === 0) toast.info('Không có mã một đơn vị nào để chọn nhanh theo bộ lọc này.')
       else
         toast.success(

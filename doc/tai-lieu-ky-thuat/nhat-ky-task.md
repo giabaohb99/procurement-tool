@@ -113,6 +113,19 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## KHO-PLAN-PROD-07-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.7 và ba bảng trạng thái chức năng theo dev 25/12
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Kho
+
+Soát kế hoạch lên prod Kho (`261221-len-prod-kho-cr810/plan.md`) lên bản 0.7 theo erp-v2 ngày 25/12: 33 migration mới tới đầu `attrsec895` (nhóm thuộc tính của phần Sản xuất, có xếp nhóm cho thuộc tính chuẩn đang có); thêm các nhóm thay đổi sau 24/12 (Trợ lý kho lấy công ty theo tồn, thẻ lập và xác nhận phiếu kho dùng một lần, danh mục cẩm nang theo số dòng, ba commit dọn bài kiểm đỏ); ghi trần câu hỏi Trợ lý trên prod giữ nguyên (dev 500 là cài đặt của DB dev); thêm bước B2b gắn công ty DEGO HOLDING cho kho vật lý Dego Cần Thơ và Kho Lab Dego sau khi xếp kho ba cấp; thêm mục không mang lên prod cho nhóm tài khoản demo Kho; sửa số bản ghi phát hành thành 2.35.0. Chỉ là tài liệu, chưa chạy gì trên prod: chờ chủ dự án gọi plan và chọn ngày giờ.
+
+Cùng ngày cập nhật ba bảng trạng thái chức năng theo dev `3ee449b55`: Kho 01 (CN-KHO-31 Trợ lý Kho và CN-KHO-32 đơn vị tồn theo id lên Có), Sản xuất 11 (dòng Tổng đếm thêm SX-SP-57 Nhóm thuộc tính), Sản xuất 12 (không dòng nào đổi trạng thái).
+
+Mã nguồn: `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`, `doc/erp/kho/chuc-nang/01-yeu-cau-chuc-nang.md`, `doc/erp/san-xuat/chuc-nang/11-san-pham.md`, `doc/erp/san-xuat/chuc-nang/12-kho.md`.
+Commit: `aa52cc940` (ba bảng), commit kế (plan prod).
+
 ## ANH-HDSD-TRO-LY-KHO-2412 | bao-CR-810 kho: năm ảnh cho bài HDSD Trợ lý AI Kho, sửa lưu ý mỗi thẻ chỉ lập một phiếu
 - status: xong
 - date: 2026-12-24
