@@ -83,11 +83,30 @@ def validate_warehouse(db: Session, obj: Warehouse | None, values: dict) -> None
     #  G2-2 bản rà vòng 2: kho con thật (cấp 2 có cha) mang loại địa điểm của kho vật lý; đổi ở `/api/stock/sites`.
     if changes_type and int(obj.level if obj.level is not None else WarehouseLevel.SUB) == int(WarehouseLevel.SUB) and obj.parent_id:
         raise HTTPException(400, "Ngăn mang loại địa điểm của kho vật lý; đổi loại ở màn Danh sách kho mới")
-    if "is_active" in values and not is_active and obj.is_active:
-        if has_stock_on_hand(db, obj.id):
-            raise HTTPException(400, "Kho còn hàng trên sổ kho sản xuất nên chưa ngưng dùng được")
-        if has_draft_docs(db, obj.id):
-            raise HTTPException(400, "Kho còn phiếu kho nháp; xác nhận hoặc xóa phiếu nháp trước khi ngưng dùng")
+    if "is_active" in values and not is_active and obj.is_active and (why := deactivate_error(db, obj)):
+        raise HTTPException(400, why)
+
+
+def deactivate_error(db: Session, obj: Warehouse) -> str | None:
+    """Lý do chưa ngưng dùng được một kho: còn hàng, còn phiếu kho nháp. MỘT luật cho nút sửa và dòng CSV *Ngừng* (A1 chốt 25/12).
+    Kho vật lý xét từng ngăn bên dưới (hàng và phiếu nằm ở ngăn), như `warehouse_admin.update_site`."""
+    if int(obj.level if obj.level is not None else WarehouseLevel.SUB) == int(WarehouseLevel.SITE):
+        for sub in db.query(Warehouse).filter(Warehouse.parent_id == obj.id).order_by(Warehouse.sort_order, Warehouse.id):
+            if has_stock_on_hand(db, sub.id):
+                return f"Ngăn {sub.code} còn hàng nên chưa ngưng dùng kho vật lý được"
+            if has_draft_docs(db, sub.id):
+                return f"Ngăn {sub.code} còn phiếu nháp; xác nhận hoặc xóa trước khi ngưng dùng"
+    if has_stock_on_hand(db, obj.id):
+        return "Kho còn hàng trên sổ kho sản xuất nên chưa ngưng dùng được"
+    if has_draft_docs(db, obj.id):
+        return "Kho còn phiếu kho nháp; xác nhận hoặc xóa phiếu nháp trước khi ngưng dùng"
+    return None
+
+
+def validate_warehouse_deactivate(db: Session, existing: Warehouse) -> str | None:
+    """Dòng CSV *Hành động = Ngừng* trên kho đang dùng: cùng luật nút sửa, báo lỗi dòng thay vì tắt thẳng."""
+    why = deactivate_error(db, existing)
+    return f"{existing.code}: {why}" if why else None
 
 
 OWNER_FIELDS = ("company_id", "supplier_id", "warehouse_type")

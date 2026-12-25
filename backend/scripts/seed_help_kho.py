@@ -510,7 +510,7 @@ TREE["children"].extend([
 <li>Bấm <strong>In / Lưu PDF</strong>.</li>
 </ol>
 <p>Phiếu nháp in được, có chữ <em>NHÁP</em>; cột số thực để trống cho thủ kho ghi tay khi bốc. Phiếu nhận, phiếu hao hụt của một chuyến có nút <strong>In cả bộ của chuyến</strong>. Phiếu ghi nhận nội bộ không in.</p>
-<p>Ô ký của kế toán, trưởng bộ phận chỉ in tên khi phiếu đã duyệt xong; chưa có luồng duyệt thì để trống để ký tay.</p>
+<p>Ô ký của kế toán, trưởng bộ phận chỉ in tên khi phiếu đã duyệt xong; chưa có luồng duyệt thì để trống để ký tay. Ô <strong>Bộ phận liên quan</strong> (đề nghị xuất kho, xuất bán hàng nội bộ), ô <strong>Người nhận hàng</strong> (đề nghị chuyển kho, bộ hai tờ, xuất bán hàng nội bộ) và ô <strong>Thủ kho</strong> của mẫu xuất bán hàng nội bộ luôn để trống để ký tay.</p>
 {BACK}""",
     },
     {

@@ -198,7 +198,8 @@ def test_bo_hai_to_ban_di_duong_roi_ban_luu_o_thu_kho_la_nguoi_bam(penv, client_
     assert before["doc"]["copy_kind"] == 2 and before["value_toggle"]["default_on"] is False
     assert all(s["footer_line"].startswith("Bản đi đường") for s in before["sheets"])
     issue, receipt = before["sheets"]
-    assert [c["key"] for c in issue["signature_cells"]] == ["maker", "keeper_out", "keeper_in", "accountant", "head"]
+    assert [c["key"] for c in issue["signature_cells"]] == ["maker", "keeper_out", "keeper_in", "receiver_blank", "accountant",
+                                                             "head"]
     assert _cells(issue)["keeper_out"]["name"] == "thukho_nm" and _cells(issue)["keeper_out"]["signed_at"]
     assert _cells(issue)["keeper_in"]["name"] == "" and _cells(issue)["maker"]["signed_at"] is None
     assert receipt["date_line"].startswith("Ngày nhận") and receipt["lines"][0]["usable_qty"] is None
@@ -354,6 +355,36 @@ def test_mau_5_kho_nhan_lay_tu_phieu_nhap_mua_noi_bo_tro_ve(penv, client_as):  #
                         company_id=env.company_b.id, source_type=7, source_id=sale.id)
     assert post(env, purchase).posted
     assert _print(boss, sale.id)["sheets"][0]["to_label"] == "Kho thương mại"   # plan 261216: ngăn Dùng được in bằng tên kho vật lý
+
+
+def test_o_ky_bo_phan_lien_quan_nguoi_nhan_hang_c4(penv, client_as):  # noqa: F811
+    """Câu trả lời vòng 2 phòng Sản xuất ý C4: ô mới để trống ký tay, không đọc dữ liệu nào."""
+    env = penv
+    _stock(env, 10, 10)
+    nm1 = env.nms["NM1"].id
+    boss = client_as(_boss(env))
+    issue = make_doc(env, 2, "XUAT_KHAC", [{"qty": "1"}], warehouse_id=nm1, receiver_name="Anh Tư")
+    sale = make_doc(env, 2, "XUAT_BAN_NB", [{"qty": "1", "sale_price": "15"}], warehouse_id=nm1,
+                    counter_company_id=env.company_b.id)
+    move = make_doc(env, 3, "CHUYEN_TH", [{"qty": "1", "to_brand_id": env.aba.id}], warehouse_id=nm1, to_warehouse_id=nm1)
+    for doc in (issue, sale, move):
+        assert post(env, doc).posted
+
+    def roles(doc, template):
+        sheet = _print(boss, doc.id, template=template)["sheets"][0]
+        return [c["role"] for c in sheet["signature_cells"]], _cells(sheet)
+
+    got, cells = roles(issue, 1)
+    assert got == ["Người lập phiếu", "Người nhận hàng", "Thủ kho", "Bộ phận liên quan", "Trưởng bộ phận"]
+    assert cells["related_dept"]["name"] == "" and cells["receiver"]["name"] == "Anh Tư"
+    got, cells = roles(move, 3)
+    assert got == ["Trưởng bộ phận", "Người lập phiếu", "Thủ kho xuất", "Thủ kho nhập", "Người nhận hàng", "Kế toán"]
+    assert cells["receiver_blank"] == {"key": "receiver_blank", "role": "Người nhận hàng", "name": "", "signature": "",
+                                       "signed_at": None}
+    got, cells = roles(sale, 5)
+    assert got == ["Người duyệt", "Bộ phận liên quan", "Người lập", "Thủ kho", "Người nhận hàng"]
+    #  Thủ kho của mẫu 5 để trống dù phiếu đã có người bấm xác nhận.
+    assert all(cells[k]["name"] == "" and cells[k]["signed_at"] is None for k in ("related_dept", "keeper", "receiver_blank"))
 
 
 # ── Lượt soát 15/12 (Agent 5 bấm trên máy chủ, rà độc lập phần in) ────────────────────────────────────────────────

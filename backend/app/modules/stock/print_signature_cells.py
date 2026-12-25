@@ -29,6 +29,9 @@ RECEIVER = "receiver"          # Người nhận hàng (mẫu 1): chữ trên ph
 DELIVERER = "deliverer"        # Người giao hàng (mẫu 2): chữ trên phiếu
 INSPECTOR = "inspector"        # Người kiểm hàng (mẫu 7): luôn trống, ký tay
 CONFIRMER = "confirmer"        # Người xác nhận (mẫu 8)
+#  Câu trả lời vòng 2 của phòng Sản xuất (ý C4, nghiên cứu 30): ô để trống ký tay, không đọc dữ liệu nào.
+RELATED_DEPT = "related_dept"  # Bộ phận liên quan (mẫu 1, mẫu 5)
+RECEIVER_BLANK = "receiver_blank"  # Người nhận hàng để trống (mẫu 3, mẫu 5, bộ hai tờ); mẫu 1 dùng RECEIVER có chữ trên phiếu
 
 
 def cell(key: str, role: str, name: str = "", signature: str = "", signed_at: datetime | None = None) -> dict:

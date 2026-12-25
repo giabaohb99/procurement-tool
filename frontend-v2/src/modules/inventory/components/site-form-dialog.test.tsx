@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -162,6 +162,27 @@ describe('SiteFormDialog (screen 4)', () => {
     renderDialog(SLIM_CT)
     expect(screen.queryByRole('button', { name: /Xóa kho$/ })).toBeNull()
     expect(screen.getByRole('switch', { name: 'Đang dùng' })).toBeInTheDocument()
+  })
+
+  it('shows the server 400 about the company right under the Công ty field, with the new rule as hint (3b5145eaf)', async () => {
+    apiPatch.mockRejectedValue(Object.assign(new Error('400'), { response: { status: 400 } }))
+    const { user } = renderDialog({ ...SLIM_CT, company_id: 4, company_name: 'Dego Organic', subs: [] })
+    const field = screen.getByText('Công ty', { selector: 'label' }).parentElement as HTMLElement
+    expect(within(field).getByText(/Kho chưa có công ty thì gắn được bất cứ lúc nào/)).toBeInTheDocument()
+    await user.click(within(field).getByRole('button', { name: 'Xóa lựa chọn' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await within(field).findByRole('alert')).toHaveTextContent('lỗi')
+    //  Không khóa ô phía giao diện (giao diện không biết kho đã có phiếu hay chưa): hộp vẫn sửa, vẫn lưu lại được.
+    expect(screen.getByRole('button', { name: 'Lưu' })).toBeEnabled()
+  })
+
+  it('a 400 without a company change stays in the dialog error list, not under the company field', async () => {
+    apiPatch.mockRejectedValue(Object.assign(new Error('400'), { response: { status: 400 } }))
+    const { user } = renderDialog({ ...SLIM_CT, company_id: 4, company_name: 'Dego Organic', subs: [] })
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await screen.findByText('Chưa lưu được thông tin kho: lỗi')).toBeInTheDocument()
+    const field = screen.getByText('Công ty', { selector: 'label' }).parentElement as HTMLElement
+    expect(within(field).queryByRole('alert')).toBeNull()
   })
 
   it('lets an old site with no sub yet save its information', async () => {
