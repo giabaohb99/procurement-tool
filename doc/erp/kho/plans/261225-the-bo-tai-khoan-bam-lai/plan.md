@@ -3,6 +3,7 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 25/12/2026 | NSU209 (Agent 6 viết) | Chờ Agent khác rà với mã nguồn, chưa lập trình | bao-CR-810, BM-037 |
+| 0.2 | 25/12/2026 | NSU209 (Agent 3 lập trình) | Rà ĐẠT CÓ SỬA ([bien-ban-ra.md](bien-ban-ra.md)); máy chủ đã làm theo năm điểm rà, giao diện chờ Agent 2 | bao-CR-810, BM-037 |
 
 Cỡ việc: ít dòng mã, **không có bảng hay cột mới**, nhưng đụng phân quyền nên đi theo luật việc lớn: rà xong mới lập trình. Mã đọc tại
 `60f150fed`.
@@ -105,10 +106,11 @@ cả hai. Khi vá xong, sửa mô tả trong sổ lỗi cho đúng.
 | Người khác bấm Lưu trên màn Phân quyền đúng lúc máy đang ghi, cách nhau vài phần nghìn giây | Màn Phân quyền không khóa dòng tài khoản nên khe này còn. Rất hẹp, chấp nhận; cả hai lần ghi đều có nhật ký thao tác |
 | Đổi tên phòng ban làm dấu lệch dù phạm vi không đổi | Báo 409, nhờ đề xuất lại. Không ghi sai |
 | Hệ thống tự cấp vai trò theo chức vụ xen giữa | Cũng là thay đổi thật, chặn là đúng |
+| Hàm ghi của màn Phân quyền (`assign_roles`, `set_user_scope`) tự commit, nên khóa dòng tài khoản chỉ che bước kiểm, không che cả lúc ghi | Hai lần bấm sát nhau có thể ra 409 thay vì *đã đúng*. Không ghi sai: lần hai luôn so dấu với dữ liệu thật trước khi ghi |
 
 ## 7. Quay lui
 
-Đưa mã về bản trước. Không có dữ liệu phải hoàn lại. Thẻ phát ra ở bản mới vẫn bấm được ở bản cũ, vì bản cũ bỏ qua hai trường thêm.
+Đưa mã về bản trước. Không có dữ liệu phải hoàn lại. Thẻ phát ra ở bản mới vẫn bấm được ở bản cũ, vì bản cũ bỏ qua hai trường thêm; nhưng như thế thẻ quay về hành vi ghi đè của bản cũ (lỗi BM-037 mở lại).
 
 ## 8. Bài kiểm tự động
 

@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## BM037-THE-BO-TAI-KHOAN-2512 | bao-CR-810 Trợ lý: thẻ lập bộ tài khoản không ghi đè vai trò người khác vừa đổi (BM-037)
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI, Bảo mật
+
+Thẻ **Lập bộ tài khoản** của Trợ lý web từng ghi đè vai trò và phạm vi mà quản trị khác đổi trên màn Phân quyền giữa lúc Trợ lý đề xuất và lúc bấm **Xác nhận**, kể cả lần bấm đầu; bấm lại thẻ cũ trong 15 phút cũng ghi đè. Nay mã ký của thẻ mang một dấu trạng thái của tài khoản (vai trò đang có và phạm vi của các vai trò được yêu cầu) tính lúc đề xuất. Lúc bấm, máy khóa dòng tài khoản rồi so lại: khớp thì ghi; lệch nhưng tài khoản đã đúng như đề xuất thì báo **đã đúng như đề xuất, không ghi thêm**; lệch mà còn phải ghi thì báo 409 **Vai trò hoặc phạm vi của tài khoản này đã đổi sau lúc đề xuất. Chưa ghi gì.** và không ghi gì. Thẻ phát ở bản cũ (không có dấu) ra 400, nhờ đề xuất lại. Phép so *còn phải ghi gì* dùng chung cho đường ghi và bước kiểm nên không lệch nhau. Tám bài kiểm mới (thêm / gỡ vai trò, đổi phạm vi vai trò trong và ngoài đề xuất, bấm hai lần, bấm thẻ cũ sau khi người khác đổi, mã ký thiếu dấu, phạm vi khác thứ tự) chạy xanh ở SQLite và MySQL. Phần giao diện (câu lỗi nằm trong thẻ, ẩn nút Xác nhận khi 409) giao Agent 2.
+
+Mã nguồn: `backend/app/modules/assistant/tools/account_setup_tool.py`, `backend/app/modules/assistant/controller.py`, `test/backend/test_assistant_account_setup_tool.py`, `doc/erp/kho/plans/261225-the-bo-tai-khoan-bam-lai/plan.md`, `doc/tai-lieu-ky-thuat/van-hanh/so-ghi-nhan-loi-bao-mat.md`.
+Commit: commit kế.
+
 ## SX-TRA-LOI-VONG2-2512 | Sản xuất: ghi lại câu trả lời vòng 2 của phòng Sản xuất (71/71)
 - status: xong
 - date: 2026-12-25

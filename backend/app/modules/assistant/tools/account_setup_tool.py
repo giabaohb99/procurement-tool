@@ -25,6 +25,7 @@ Quyền: chạy dưới danh tính người hỏi, đòi `user.write` (cửa ghi
 Quản trị hệ thống được miễn L1 (bao-CR-523) nhưng tool TỪ CHỐI HẲN việc bỏ vai trò Quản trị
 của chính người hỏi (màn Phân quyền thì cho, sau một hộp xác nhận) — xem `_block_admin_removal`.
 """
+import hashlib
 import json
 
 from cryptography.fernet import InvalidToken
@@ -296,6 +297,9 @@ def _run_propose(ctx: ToolContext, args: dict) -> dict:
     if get_scoped(ctx.db, User, "user", target.id, ctx.user, ctx.profile, "write") is None:
         return _denied(f"Tài khoản của {emp.full_name} nằm ngoài phạm vi tài khoản bạn được sửa.")
 
+    #  BM-037: dấu trạng thái tính TRƯỚC `final_ids` và phạm vi mới: dữ liệu đổi giữa hai bước thì dấu lệch (an toàn).
+    requested_ids = [role.id for role in requested]
+    state_sig = _account_sig(ctx.db, target.id, requested_ids)
     final_ids, role_lines = _plan_roles(ctx.db, target, requested, replace)
     try:
         privilege_escalation.block_role_escalation(ctx.db, ctx.user, final_ids)
@@ -317,7 +321,7 @@ def _run_propose(ctx: ToolContext, args: dict) -> dict:
     lines = role_lines + scope_lines
     changed = sum(1 for line in lines if line["status"] != "không đổi")
     payload = {"k": PROPOSAL_KIND, "u": ctx.user.id, "t": target.id,
-               "roles": final_ids, "scopes": scopes}
+               "roles": final_ids, "scopes": scopes, "s": state_sig, "req": requested_ids}
     token = _fernet().encrypt(json.dumps(payload, ensure_ascii=False).encode()).decode()
     return {
         "status": "ready",
@@ -348,6 +352,41 @@ PROPOSE_ACCOUNT_SETUP_SPEC = ToolSpec(
 
 
 # ── Bước 2: người bấm Xác nhận ────────────────────────────────────────────────────────────
+
+STATE_CHANGED = ("Vai trò hoặc phạm vi của tài khoản này đã đổi sau lúc đề xuất. Chưa ghi gì. Mở phân quyền để xem, rồi "
+                 "nhờ Trợ lý đề xuất lại.")
+
+
+def _norm_scope(scope: dict) -> dict:
+    """Phạm vi so được: mỗi danh sách sắp xếp (thứ tự dòng đọc ra không cố định). Dùng chung cho dấu và cho phép so của đường ghi."""
+    return {key: sorted(values, key=str) for key, values in scope.items()}
+
+
+def _account_sig(db, target_id: int, role_ids) -> str:
+    """BM-037: dấu trạng thái của tài khoản đích = vai trò đang có + phạm vi của các vai trò ĐƯỢC YÊU CẦU (thẻ chỉ ghi phạm vi
+    của các vai trò này). Đổi một trong hai thì dấu lệch. Phạm vi đọc theo `get_user_scope` (tên phòng): đổi tên phòng cũng
+    làm lệch dấu, chấp nhận (plan mục 6)."""
+    scopes = {str(rid): _norm_scope(user_service.get_user_scope(db, target_id, rid)) for rid in sorted(set(role_ids))}
+    raw = json.dumps({"roles": sorted(set(user_service._role_ids(db, target_id))), "scopes": scopes},
+                     ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(raw.encode()).hexdigest()[:24]
+
+
+def _pending_writes(db, target_id: int, payload: dict) -> list[tuple[int | None, ScopeUpdate | None]]:
+    """Việc còn phải ghi để tài khoản thành đúng đề xuất: `(None, None)` là gán vai trò, `(id vai trò, phạm vi)` là đặt phạm vi.
+    Rỗng là tài khoản đã đúng như đề xuất. Đường ghi và bước *đã đúng* (BM-037) dùng CHUNG hàm này để hai phép so không lệch nhau."""
+    final_ids = [int(r) for r in payload.get("roles") or []]
+    out: list[tuple[int | None, ScopeUpdate | None]] = []
+    if sorted(set(user_service._role_ids(db, target_id))) != sorted(set(final_ids)):
+        out.append((None, None))
+    for role_id_text, scope in (payload.get("scopes") or {}).items():
+        role_id = int(role_id_text)
+        if role_id not in final_ids:
+            continue
+        data = ScopeUpdate(**scope)
+        if _norm_scope(user_service.get_user_scope(db, target_id, role_id)) != _norm_scope(data.model_dump()):
+            out.append((role_id, data))
+    return out
 
 def _account_snapshot(db, target_id: int, role_ids: list[int]) -> dict:
     """Ảnh vai trò + phạm vi của một tài khoản để ghi sổ thay đổi (ai-CR-182)."""
@@ -383,19 +422,26 @@ def confirm_account_setup(db, user, token: str, source: int = 0) -> dict:
     privilege_escalation.block_role_escalation(db, user, final_ids)
     _block_admin_removal(db, user, target_id, final_ids)
 
+    #  BM-037: khóa dòng tài khoản đích, tính dấu, so dấu, rồi mới ghi. `assign_roles` / `set_user_scope` tự commit nên khóa chỉ
+    #  che bước kiểm: hai lần bấm sát nhau có thể ra 409 thay vì *đã đúng*, nhưng không ghi sai (biên bản rà điểm 1).
+    if not payload.get("s"):
+        raise HTTPException(400, "Đề xuất đã hết hạn hoặc không hợp lệ — nhờ trợ lý đề xuất lại.")
+    db.query(User.id).filter(User.id == target_id).with_for_update().first()
+    pending = _pending_writes(db, target_id, payload)
+    if _account_sig(db, target_id, payload.get("req") or []) != payload["s"]:
+        if pending:
+            db.rollback()
+            raise HTTPException(409, STATE_CHANGED)
+        return {"target_label": user_service.user_label(db, target_id), "roles": user_service._role_names(db, final_ids),
+                "updated": [], "already_done": True, "url": USER_PERMISSION_URL.format(user_id=target_id)}
+
     old_ids = user_service._role_ids(db, target_id)
     before = _account_snapshot(db, target_id, old_ids)
     updated = []
-    if old_ids != sorted(final_ids):
-        user_service.assign_roles(db, target_id, RoleAssign(role_ids=final_ids), user.id)
-        updated.append("vai trò")
-
-    for role_id_text, scope in (payload.get("scopes") or {}).items():
-        role_id = int(role_id_text)
-        if role_id not in final_ids:
-            continue
-        data = ScopeUpdate(**scope)
-        if user_service.get_user_scope(db, target_id, role_id) == data.model_dump():
+    for role_id, data in pending:
+        if role_id is None:
+            user_service.assign_roles(db, target_id, RoleAssign(role_ids=final_ids), user.id)
+            updated.append("vai trò")
             continue
         user_service.set_user_scope(db, target_id, role_id, data, user.id)
         role_name = (user_service._role_names(db, [role_id]) or [f"#{role_id}"])[0]
