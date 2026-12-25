@@ -17,6 +17,7 @@ phần D, E. Phần G và H chạy chiều 25/12 trên bản 40e7e04d9 (mục cu
 - Chạy lại I2–I5 trên FB3 (kho thường): **đạt hết**, máy tự sang sổ sau Ghi đơn vị (PN00093, khung xanh). Phần J đạt theo bài tự
   động, kiểm tay qua MCP để sau. Lỗi nhỏ L8-10.
 - Bản ad3dcb35a: H6 đạt; câu báo nhóm A, B, C đạt theo bài tự động (44 đạt), chưa kiểm tay vì cần ghi để tạo lỗi.
+- Phần K: K1 đạt (PX00094 để lại Nháp); K2 câu nhãn Lệch còn tối nghĩa, không chỉ cách gỡ (L8-11); L8-12 câu Không đủ tồn.
 
 ## Phần A, B, C, F
 
@@ -167,3 +168,19 @@ Agent 4 tự kiểm, chỉ đọc. Hạn mức nhúng hết trong ngày: không 
 |---|---|---|
 | H6 (L8-8) | Đạt | Phiếu kho ở 1440: chữ gợi ý *Tìm số phiếu, hóa đơn, mã hàng, ghi chú…* đọc đủ (chữ 193px trong ô 270px; ảnh phóng to thấy hết đến *ghi chú…*). Gõ chứng từ gốc `DEMO-DMH-FB3`: *Tổng 1 phiếu*, PN00093 |
 | Câu báo nhóm A (e993f70c1), B (f7165b23d), C (5ca1284c6) | Đạt theo bài tự động; chưa kiểm tay | Các câu chỉ hiện khi có lỗi thật (phần chờ lỗi, không đủ tồn, thiếu loại nhập xuất...), muốn thấy trên màn phải ghi để tạo lỗi, lượt này không được ghi. Đọc DB dev (chỉ đọc): cả dev chỉ có 2 dòng `tab_po_receipt_delta`, không dòng nào đang chờ, nên không có màn sẵn để soi câu mới. Bài kiểm `test_cau_bao_kho_nhom_a/b/c`, `test_nhan_hang_ghi_lan_nhan`, `test_dong_bo_kho_sang_dmh` (SQLite, local): 44 đạt. Câu I1, I2 ở trên là câu nhóm A/B đã thấy thật trên màn (bản 250f53ac8) |
+
+## Phần K: câu báo nhóm B, C kiểm tay (dev ad3dcb35a, A1 cho phép 25/12)
+
+| Mã | Kết quả | Đọc trên màn |
+|---|---|---|
+| K1 | Đạt | PX00094 (Xuất khác nháp, Kho Lab Dego, HH00005 1.012 Cái, ghi chú *[DEMO] kiểm câu báo lượt 8 phần K*), Xác nhận một lần: hộp *Chưa xác nhận được phiếu*, *Sửa các lỗi dưới đây rồi xác nhận lại. Phiếu vẫn là nháp, tồn chưa đổi.*, câu *Dòng 1: Không đủ tồn: mã HH00005, Kho Lab Dego (ngăn Dùng được), thương hiệu DEGO, công ty CÔNG TY TNHH DEGO HOLDING: tồn 7, cần 1.012*. `POST /api/stock/docs/94/preview` 200, `posted: false`, luật 7 chặn. Phiếu vẫn Nháp. Dòng không lô và hàng của mình, nên ý *nêu lô, nêu chủ hàng* chưa thấy trên màn (bài tự động đã phủ) |
+| K2 | Không đạt (câu chữ) | /inventory/receiving/2416 (FB2): *Sổ kho 0*, nhãn đỏ **Lệch**, rê chuột: *ĐMH đã nhận khác sổ kho cộng phần chờ, trước bật sổ và đã bỏ qua*. Ô Đã nhận rê chuột: *Đã nhận bên Thu mua, chưa có phiếu nhập kho cho lần giao này*. Không có câu nào nói kho tổng / kho vật lý, không chỉ cách gỡ |
+
+PX00094 để lại ở Nháp, không xóa (xóa dữ liệu cần chủ dự án gật); nhờ A1 dọn.
+
+### Câu còn tối nghĩa, đã gửi Agent 5 và A1
+
+| # | Chỗ | Nguyên văn | Vì sao |
+|---|---|---|---|
+| L8-11 | Nhãn Lệch, màn Nhận hàng | *ĐMH đã nhận khác sổ kho cộng phần chờ, trước bật sổ và đã bỏ qua* | Công thức nội bộ; không nói lệch bao nhiêu, vì sao (lần giao ghi kho tổng nên không vào sổ), người dùng làm gì (đổi kho lần giao sang ngăn). Đi cùng Q-I2 |
+| L8-12 | Câu Không đủ tồn | *... công ty CÔNG TY TNHH DEGO HOLDING: tồn 7, cần 1.012* | Lặp chữ *công ty*; không nói nên làm gì (giảm số xuất, xem tồn). Màn Tồn kho ghi HH00005 ở ngăn này 12 Cái mà câu ghi tồn 7: cần Agent 5 xem 5 Cái kia nằm đâu (lô, tình trạng, chủ hàng hay phần giữ chỗ) và câu có nên nói ra không |
