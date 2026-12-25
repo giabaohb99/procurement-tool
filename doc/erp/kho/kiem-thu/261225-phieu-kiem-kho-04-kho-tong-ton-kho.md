@@ -17,7 +17,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 ## Mục đích
 
-Quản lý trả lời được *còn bao nhiêu, ở đâu, của công ty nào* trong một phút. Chạy trước **phiếu 1 và 3**.
+Quản lý trả lời được *còn bao nhiêu, ở đâu, của công ty nào* trong một phút. Chạy sau **phiếu 1 và 3**.
 
 ## Thông tin lượt
 

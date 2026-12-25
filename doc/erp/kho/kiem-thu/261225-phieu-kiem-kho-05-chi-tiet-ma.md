@@ -17,7 +17,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 ## Mục đích
 
-Một mã đi đâu, vào từ phiếu nào, còn ở kho nào: xem một chỗ là đủ. Mở từ Kho › Tồn kho bằng cách bấm mã. Chạy trước **phiếu 1 và 3**.
+Một mã đi đâu, vào từ phiếu nào, còn ở kho nào: xem một chỗ là đủ. Mở từ Kho › Tồn kho bằng cách bấm mã. Chạy sau **phiếu 1 và 3**.
 
 ## Thông tin lượt
 

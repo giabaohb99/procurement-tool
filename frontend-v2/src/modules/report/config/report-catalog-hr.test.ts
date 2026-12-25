@@ -78,7 +78,8 @@ describe('HR_REPORT_CATALOG — đợt 4', () => {
     }
   })
 
-  it('every wave-4 page loads a component', async () => {
+  //  Nạp trang thật: lượt biên dịch đầu khi chạy cả bộ vượt 5 giây mặc định.
+  it('every wave-4 page loads a component', { timeout: 120_000 }, async () => {
     for (const { key } of WAVE_4) {
       const entry = HR_REPORT_CATALOG.find((r) => r.key === key)
       expect(typeof (await entry?.load())).toBe('function')
@@ -122,7 +123,7 @@ describe('HR_REPORT_CATALOG — khóa 30 (duoc-CR-717)', () => {
 
   //  Nạp động cả cây trang báo cáo (recharts…) mất 3-6 giây khi chạy chung thư mục — trần 5 giây mặc
   //  định từng làm bài này (và bài "đợt 4" bên trên) đỏ chập chờn khi máy bận.
-  it('loads the page component', { timeout: 20_000 }, async () => {
+  it('loads the page component', { timeout: 120_000 }, async () => {
     expect(typeof (await entry?.load())).toBe('function')
   })
 })

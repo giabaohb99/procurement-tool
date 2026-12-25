@@ -338,3 +338,117 @@ def test_confirm_with_deleted_role_is_400(db, world):
 
 def test_tool_is_registered_in_active_specs(db):
     assert "propose_account_setup" in {s.name for s in T._active_specs()}
+
+
+# ── BM-037: thẻ chỉ ghi khi tài khoản còn đúng như lúc đề xuất (plan 261225-the-bo-tai-khoan-bam-lai) ──
+
+def _changes(db, target_id):
+    from app.modules.assistant.change_model import AssistantChange
+    return db.query(AssistantChange).filter(AssistantChange.entity == "account_setup",
+                                            AssistantChange.entity_id == target_id).count()
+
+
+def _token_payload(token):
+    return json.loads(_fernet().decrypt(token.encode()))
+
+
+def test_bm037_someone_adds_role_between_propose_and_confirm_is_409(db, world):
+    """Quản trị 2 thêm vai trò trên màn Phân quyền trong lúc thẻ còn hạn: bấm thẻ cũ là 409, vai trò kia còn nguyên."""
+    actor, target, roles = world["actor"], world["target"], world["roles"]
+    out = _propose(db, actor, {"employee": "TESTREQ", "role_codes": ["pur_staff"]})
+    db.add(UserRole(user_id=target.id, role_id=roles["employee"].id))
+    db.commit()
+    with pytest.raises(HTTPException) as e:
+        confirm_account_setup(db, actor, out["proposal"]["confirm_token"])
+    assert e.value.status_code == 409
+    assert "đã đổi sau lúc đề xuất" in e.value.detail
+    assert user_service._role_ids(db, target.id) == [roles["employee"].id]
+    assert _changes(db, target.id) == 0
+
+
+def test_bm037_someone_removes_role_between_is_409_and_role_not_regranted(db, world):
+    actor, target, roles = world["actor"], world["target"], world["roles"]
+    db.add(UserRole(user_id=target.id, role_id=roles["employee"].id))
+    db.commit()
+    out = _propose(db, actor, {"employee": "TESTREQ", "role_codes": ["pur_staff"]})
+    db.query(UserRole).filter(UserRole.user_id == target.id).delete()
+    db.commit()
+    with pytest.raises(HTTPException) as e:
+        confirm_account_setup(db, actor, out["proposal"]["confirm_token"])
+    assert e.value.status_code == 409
+    assert user_service._role_ids(db, target.id) == []
+
+
+def test_bm037_scope_of_requested_role_changed_between_is_409(db, world, seed):
+    actor, target, roles = world["actor"], world["target"], world["roles"]
+    out = _propose(db, actor, _setup_args())
+    user_service.set_user_scope(db, target.id, roles["pur_staff"].id, ScopeUpdate(companies=[seed.company_id]), actor.id)
+    with pytest.raises(HTTPException) as e:
+        confirm_account_setup(db, actor, out["proposal"]["confirm_token"])
+    assert e.value.status_code == 409
+    assert user_service._role_ids(db, target.id) == []
+    assert user_service.get_user_scope(db, target.id, roles["pur_staff"].id)["companies"] == [seed.company_id]
+
+
+def test_bm037_scope_of_other_role_changed_still_writes_and_keeps_it(db, world, seed):
+    """Phạm vi của vai trò KHÔNG nằm trong đề xuất đổi xen giữa: thẻ không ghi phạm vi đó nên vẫn ghi được, phạm vi kia còn nguyên."""
+    actor, target, roles = world["actor"], world["target"], world["roles"]
+    out = _propose(db, actor, {"employee": "TESTREQ", "role_codes": ["pur_staff"]})
+    user_service.set_user_scope(db, target.id, roles["pur_manager"].id, ScopeUpdate(companies=[seed.company_id]), actor.id)
+    result = confirm_account_setup(db, actor, out["proposal"]["confirm_token"])
+    assert result["updated"] == ["vai trò"]
+    assert user_service._role_ids(db, target.id) == [roles["pur_staff"].id]
+    assert user_service.get_user_scope(db, target.id, roles["pur_manager"].id)["companies"] == [seed.company_id]
+
+
+def test_bm037_confirm_twice_second_is_already_done(db, world):
+    """Bấm hai lần liên tiếp (tuần tự): lần hai 200, already_done, không ghi, sổ thay đổi chỉ một dòng."""
+    actor, target = world["actor"], world["target"]
+    token = _propose(db, actor, _setup_args())["proposal"]["confirm_token"]
+    first = confirm_account_setup(db, actor, token)
+    assert first["updated"] and not first.get("already_done")
+    role_rows = db.query(UserRole.id).filter(UserRole.user_id == target.id).all()
+    scope_rows = db.query(UserScope.id).filter(UserScope.user_id == target.id).all()
+    second = confirm_account_setup(db, actor, token)
+    assert second["updated"] == [] and second["already_done"] is True
+    assert second["target_label"] == first["target_label"]
+    assert db.query(UserRole.id).filter(UserRole.user_id == target.id).all() == role_rows
+    assert db.query(UserScope.id).filter(UserScope.user_id == target.id).all() == scope_rows
+    assert _changes(db, target.id) == 1
+
+
+def test_bm037_confirm_then_someone_changes_then_old_card_is_409(db, world):
+    actor, target, roles = world["actor"], world["target"], world["roles"]
+    token = _propose(db, actor, {"employee": "TESTREQ", "role_codes": ["pur_staff"]})["proposal"]["confirm_token"]
+    confirm_account_setup(db, actor, token)
+    db.add(UserRole(user_id=target.id, role_id=roles["employee"].id))
+    db.commit()
+    with pytest.raises(HTTPException) as e:
+        confirm_account_setup(db, actor, token)
+    assert e.value.status_code == 409
+    assert user_service._role_ids(db, target.id) == sorted([roles["employee"].id, roles["pur_staff"].id])
+    assert _changes(db, target.id) == 1
+
+
+def test_bm037_token_without_state_sig_is_400(db, world):
+    """Thẻ phát trước bản vá (không có `s`) không ghi được nữa."""
+    actor, target, roles = world["actor"], world["target"], world["roles"]
+    payload = {"k": PROPOSAL_KIND, "u": actor.id, "t": target.id, "roles": [roles["pur_staff"].id], "scopes": {}}
+    token = _fernet().encrypt(json.dumps(payload).encode()).decode()
+    with pytest.raises(HTTPException) as e:
+        confirm_account_setup(db, actor, token)
+    assert e.value.status_code == 400
+    assert user_service._role_ids(db, target.id) == []
+
+
+def test_bm037_state_sig_ignores_scope_row_order(db, world, seed):
+    """Dòng phạm vi đọc ra khác thứ tự (ghi lại theo thứ tự khác) thì dấu không đổi: thẻ vẫn ghi được."""
+    from app.modules.assistant.tools.account_setup_tool import _account_sig
+    actor, target, roles = world["actor"], world["target"], world["roles"]
+    rid = roles["pur_staff"].id
+    user_service.set_user_scope(db, target.id, rid, ScopeUpdate(companies=[seed.company_id, 999999]), actor.id)
+    before = _account_sig(db, target.id, [rid])
+    user_service.set_user_scope(db, target.id, rid, ScopeUpdate(companies=[999999, seed.company_id]), actor.id)
+    assert _account_sig(db, target.id, [rid]) == before
+    payload = _token_payload(_propose(db, actor, {"employee": "TESTREQ", "role_codes": ["pur_staff"]})["proposal"]["confirm_token"])
+    assert payload["s"] and payload["req"] == [rid]

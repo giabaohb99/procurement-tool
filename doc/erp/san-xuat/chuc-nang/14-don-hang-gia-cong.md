@@ -2,11 +2,22 @@
 
 | | |
 |---|---|
-| Bản | 0.3 |
-| Ngày | 14/12/2026 |
+| Bản | 0.4 (cập nhật theo trả lời vòng 2) |
+| Ngày | 25/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | — |
+
+## Cập nhật theo trả lời vòng 2 (bản 0.4, 25/12/2026)
+
+Phòng Sản xuất trả lời xong vòng 2 ngày 24/12/2026 ([nguyên văn](../nghien-cuu/29-tra-loi-vong-2-2412.md), [đối chiếu với ERP](../nghien-cuu/30-doi-chieu-tra-loi-vong-2-voi-erp.md)). Bảng này chỉ ghi các ý **không trái**
+quyết định cũ; các ý trái quyết định cũ nằm ở mục *Chờ chủ dự án quyết* của bản đối chiếu, tài liệu này chưa đổi theo. Chỗ nào mục này nói
+khác thân tài liệu thì **theo mục này**.
+
+| Câu | Phần được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| 8.1, 8.2 | SX-DH-28 | Đơn hoàn thành thì dòng xuất vật tư chuyển từ *Xuất tạm* sang *Xuất sản xuất* (bỏ tên *Xuất hoàn thành*); đơn hủy thì *Hủy - không xuất* | Theo tệp 12 SX-KHO-17, SX-KHO-20 |
+| 8.3, 8.4 | Lượng gửi và lượng trừ | Lượng gửi không cộng % hao hụt; tồn trừ theo từng lần thực nhận thành phẩm × định mức | Theo tệp 11 mục 4.9, tệp 12 SX-KHO-18 |
 
 ## Cập nhật theo bộ Chọn hướng và sheet quy trình sửa 18/12 (21/12/2026)
 
@@ -451,7 +462,7 @@ do, luồng duyệt, nhật ký thao tác, thông báo).
 | SX-DH-25 | Đề nghị nhập kho thành phẩm và hóa đơn | Lập từ lần có hàng: số mới, số mẫu, cấu thành nội bộ và thuế; gửi QLDL; cờ *chưa lấy hóa đơn* đến khi QLDL ghi số hóa đơn. | P.NHẬP KHO TP; QT4 bước 4.1, 4.2 | **Chưa** | Cao |
 | SX-DH-26 | Lịch nhận hàng và danh sách nhận | Danh sách hàng cần nhận theo nơi gia công, tài xế, biển số, giờ nhận; số thùng và lẻ; gửi Kho và nơi gia công; Kho ký nhận. KCS ở tệp 12 §3.8. | DS NHẬN HÀNG; BC GỬI KHO | **Chưa** | Trung bình |
 | SX-DH-27 | Mẫu Lab của đơn | Đề nghị xuất mẫu (QLSX duyệt), ngày gửi, ngày Lab phản hồi, kết quả (ngoại dạng, màu, trọng lượng, thể tích, hàm lượng); hạn trả; không đạt thì mở sự cố. | ĐIỀU PHỐI (AL–AN); QT4 bước 6.0 | **Chưa** | Trung bình |
-| SX-DH-28 | Hoàn thành đơn | Điều kiện: nhận đủ (hoặc đã hủy phần còn), Lab đạt, có hóa đơn; khóa sửa; xuất vật tư chuyển *Xuất hoàn thành* ở Kho. | QT4 bước 6.0, 7.0 | **Một phần** — nút Hoàn thành của đơn mua hàng. | Cao |
+| SX-DH-28 | Hoàn thành đơn | Điều kiện: nhận đủ (hoặc đã hủy phần còn), Lab đạt, có hóa đơn; khóa sửa; dòng xuất vật tư ở Kho chuyển từ *Xuất tạm* sang *Xuất sản xuất*. | QT4 bước 6.0, 7.0 | **Một phần** — nút Hoàn thành của đơn mua hàng. | Cao |
 
 ### 6.5 Nhóm E — Hủy, xử lý lại, tạm ngưng
 

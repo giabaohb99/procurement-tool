@@ -12,6 +12,8 @@ import type { EmployeeWorkHistory } from '../types/employee-work-history'
 import { EmployeeWorkHistoryFormDialog } from './employee-work-history-form-dialog'
 
 const TODAY = toDateInputValue(new Date())
+//  Dòng hiệu lực muộn hơn hôm nay: tính theo ngày chạy, ngày cố định 2026-12-01 đã làm bài đỏ từ tháng 12/2026.
+const LATER = toDateInputValue(new Date(Date.now() + 30 * 86_400_000))
 
 vi.mock('@/core/authorization/use-permission', () => ({
   usePermission: () => ({ can: () => true, canAny: () => true }),
@@ -282,7 +284,7 @@ describe('EmployeeWorkHistoryFormDialog', () => {
       id: 99,
       employee_id: 1,
       event_type: 3,
-      from_date: '2026-12-01',
+      from_date: LATER,
       to_date: null,
       company_id: 10,
       company_name: 'DEGO',

@@ -13,11 +13,11 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 - Không hủy, không xóa phiếu nào, kể cả phiếu lượt này lập. Ghi mã phiếu vào mục *Trả về* để Điều phối dọn.
 - Không gõ mật khẩu, không bấm *Đổi tài khoản nhanh*, không đăng xuất. Không đụng tab không do mình mở.
 - Hộp thoại mở ra để xem thì đóng bằng nút **X** hoặc **Đóng**.
-- **Nút ghi được bấm ở phiếu này:** **Lưu và kiểm tồn, Lưu nháp, Xác nhận xuất, Xác nhận, Đồng ý xác nhận, Nhận hàng, Xác nhận nhận hàng, Lấy tồn sổ của kho**, chỉ trên phiếu do chính lượt này lập. Phiếu kiểm kê ở phần 3 **để Nháp**, không xác nhận. Mọi phiếu ghi chú *[DEMO] kiểm toàn Kho*.
+- **Nút ghi được bấm ở phiếu này:** **Lưu và kiểm tồn, Lưu nháp, Xác nhận xuất, Xác nhận, Đồng ý xác nhận, Nhận hàng, Xác nhận nhận hàng, Lấy tồn sổ của kho**, chỉ trên phiếu do chính lượt này lập. Phiếu kiểm kê ở phần 3 **để Nháp**, không xác nhận. Mọi phiếu ghi chú *[DEMO] kiểm toàn Kho lượt N*. Nút *Lưu và kiểm tồn* đổi tên thành **Kiểm tồn** khi phiếu không có gì chưa lưu: cùng một nút.
 
 ## Mục đích
 
-Hàng đi từ kho này sang kho kia, hư và mất dọc đường, xuất cho sản xuất, rồi kiểm kê: sổ phải đúng sau **từng** việc. Chạy trước **phiếu 1** (cần 480 Cái CHT0117 vừa nhận và hai số A, L).
+Hàng đi từ kho này sang kho kia, hư và mất dọc đường, xuất cho sản xuất, rồi kiểm kê: sổ phải đúng sau **từng** việc. Chạy sau **phiếu 1** (cần 480 Cái CHT0117 vừa nhận và hai số A, L).
 
 ## Thông tin lượt
 
@@ -51,8 +51,8 @@ Hàng đi từ kho này sang kho kia, hư và mất dọc đường, xuất cho 
 
 | # | Bấm / gõ | Phải thấy gì |
 |---|---|---|
-| C10 | **Tạo phiếu** › *Phiếu điều chỉnh*, loại *Điều chỉnh theo kiểm kê*, Công ty *DEGO HOLDING*, Kho *Kho Lab Dego*; **Lưu nháp**; **Lấy tồn sổ của kho** | Có câu nhắc người khác người lập phải xác nhận. Máy thêm dòng cho hàng dùng được đang có; dòng CHT0117 Tồn sổ **L + 70**; mọi ô Số đếm trống, ghi *Chưa đếm* |
-| C11 | Bật **Ẩn tồn sổ**, gõ Số đếm CHT0117 bằng tồn sổ trừ **2**; tắt **Ẩn tồn sổ**; **Lưu nháp** | Lúc bật không nhìn thấy tồn sổ ở đâu trong bảng. Tắt ra: Số chênh **-2**. Các dòng khác vẫn *Chưa đếm*. Tải lại trang: số đếm còn nguyên. **Không xác nhận phiếu này** |
+| C10 | **Tạo phiếu** › *Phiếu điều chỉnh*, loại *Điều chỉnh theo kiểm kê*, Công ty *DEGO HOLDING*, Kho *Kho Lab Dego*, Ghi chú *[DEMO] kiểm toàn Kho lượt N* (Kho Lab còn PD00035 để dành cho demo, ghi chú để khỏi nhầm hai phiếu); **Lưu nháp**; **Lấy tồn sổ của kho** | Có câu nhắc người khác người lập phải xác nhận. Máy thêm dòng cho hàng dùng được đang có; dòng CHT0117 Tồn sổ **L + 70**; mọi ô Số đếm trống, ghi *Chưa đếm* |
+| C11 | Bật **Ẩn tồn sổ**, gõ Số đếm CHT0117 bằng tồn sổ trừ **2**; tắt **Ẩn tồn sổ**; **Lưu nháp** | Lúc bật không nhìn thấy tồn sổ ở đâu trong bảng. Tắt ra: Số chênh **-2**. Các dòng khác vẫn *Chưa đếm*. Tải lại trang: số đếm còn nguyên. Không gõ gì vào dòng có lô, seri để dành (HH00005). **Không xác nhận phiếu này** |
 
 ## Bề rộng
 
@@ -65,5 +65,5 @@ Hàng đi từ kho này sang kho kia, hư và mất dọc đường, xuất cho 
 
 1. Bảng kết quả: mã dòng, **Đạt / Không đạt / Không kiểm được**, chữ và số thật đọc trên màn.
 2. Mỗi dòng Không đạt: nguyên văn chữ trên màn, đường dẫn trang, ảnh; có lỗi gọi máy chủ thì ghi đường gọi, mã lỗi, giờ máy.
-3. Mã mọi phiếu lập ra (PC gửi, ba phiếu lúc nhận, PX, PD nháp) để Điều phối dọn; điền số thật vào bảng *Chuỗi số* ở phiếu tổng.
+3. Mã mọi phiếu lập ra (PC gửi, ba phiếu lúc nhận, PX, PD nháp) để Điều phối dọn; **phiếu kiểm kê nháp ở C10 phải hủy trước buổi demo**, kẻo lẫn với PD00035; điền số thật vào bảng *Chuỗi số* ở phiếu tổng.
 4. Chỗ khó hiểu với người dùng dù chạy đúng: ghi riêng, không tính Không đạt.

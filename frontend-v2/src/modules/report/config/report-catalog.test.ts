@@ -13,12 +13,14 @@ import { REPORT_CATALOG } from './report-catalog'
  * THỰC SỰ gác mục đó: mục không khai `entity` (vd "Văn bản" — cố ý, xem
  * `modules/document/routes.tsx`) thì chỉ còn khóa của PHÂN HỆ gác.
  */
-function flattenSourceNav(): (ModuleNavItem & { gate?: string })[] {
+function flattenSourceNav(): (ModuleNavItem & { gates: (string | undefined)[] })[] {
   return allModules
     .filter((m) => m.id !== 'report')
     .flatMap((m) => {
-      const walk = (items: ModuleNavItem[]): (ModuleNavItem & { gate?: string })[] =>
-        items.flatMap((i) => [{ ...i, gate: i.entity ?? m.entity }, ...walk(i.children ?? [])])
+      //  Mục mở cho NHIỀU khóa (`entities`, vd Chi tiết YC mua hàng: `report` HOẶC `purchase_request`,
+      //  bao-CR-739) thì khóa của báo cáo chỉ cần nằm trong số đó.
+      const walk = (items: ModuleNavItem[]): (ModuleNavItem & { gates: (string | undefined)[] })[] =>
+        items.flatMap((i) => [{ ...i, gates: i.entity ? [i.entity] : i.entities ?? [m.entity] }, ...walk(i.children ?? [])])
       return walk(m.nav)
     })
 }
@@ -48,9 +50,9 @@ describe('REPORT_CATALOG', () => {
       //  "Đơn nghỉ phép" khai `leave_request`) — lấy mục khai khóa RIÊNG, nó mới
       //  là khóa gác thật của trang đó.
       const matches = sourceNav.filter((i) => i.path === r.sourcePath && !i.crossModule)
-      const src = matches.find((i) => i.entity) ?? matches[0]
+      const src = matches.find((i) => i.entity || i.entities) ?? matches[0]
       expect(src, `thiếu mục menu gốc cho ${r.sourcePath}`).toBeDefined()
-      expect(src?.gate).toBe(SOURCE_GATE_EXCEPTIONS[r.key] ?? r.entity)
+      expect(src?.gates).toContain(SOURCE_GATE_EXCEPTIONS[r.key] ?? r.entity)
     }
   })
 
@@ -70,7 +72,7 @@ describe('REPORT_CATALOG', () => {
 
   it('every loader resolves to a real component', async () => {
     for (const r of REPORT_CATALOG) expect(typeof (await r.load())).toBe('function')
-  })
+  }, 120_000) //  Nạp hết mọi trang báo cáo: lượt biên dịch đầu (chạy cả bộ, máy chậm) vượt 5 giây mặc định.
 
   //  Khóa `ReportKey` sinh từ backend (`REPORT_KEY` trong `statuses.ts`) phải
   //  khớp 1-1 với `key` khai trong danh mục FE — thiếu/thừa một khóa ở bên nào

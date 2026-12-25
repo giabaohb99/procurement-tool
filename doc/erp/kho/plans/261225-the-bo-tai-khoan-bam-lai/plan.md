@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 0.1 | 25/12/2026 | NSU209 (Agent 6 viết) | Chờ Agent khác rà với mã nguồn, chưa lập trình | bao-CR-810, BM-037 |
 | 0.2 | 25/12/2026 | NSU209 (Agent 6 sửa) | Đã rà, đạt có sửa ([biên bản](bien-ban-ra.md)); Agent 3 đang lập trình. Sửa mục 4.3, 6, 7 | bao-CR-810, BM-037 |
+| 0.3 | 25/12/2026 | NSU209 (Agent 3 lập trình) | Rà ĐẠT CÓ SỬA ([bien-ban-ra.md](bien-ban-ra.md)); máy chủ đã làm theo năm điểm rà, giao diện chờ Agent 2 | bao-CR-810, BM-037 |
 
 Cỡ việc: ít dòng mã, **không có bảng hay cột mới**, nhưng đụng phân quyền nên đi theo luật việc lớn: rà xong mới lập trình. Mã đọc tại
 `60f150fed`.

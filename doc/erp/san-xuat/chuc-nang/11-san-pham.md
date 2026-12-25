@@ -2,11 +2,22 @@
 
 | | |
 |---|---|
-| Bản | 0.9 (25/12: soát theo dev `erp-v2` 3ee449b55; dòng Tổng đếm lại kèm SX-SP-57 Nhóm thuộc tính (duoc-CR-895, có bảng `tab_attribute_section` trên mã); không đổi chữ các dòng của bên Sản phẩm). 0.8 (24/12: soát lại theo dev `erp-v2` 19af4a18b phần Kho kiểm được; SX-SP-09 ghi ô sửa mức tối thiểu đã gác; dòng Tổng đếm lại kèm SX-SP-55, 56). 0.7: theo dev 72aa8ba1a |
+| Bản | 1.0 (25/12: cập nhật theo trả lời vòng 2). 0.9 (25/12: soát theo dev `erp-v2` 3ee449b55; dòng Tổng đếm lại kèm SX-SP-57 Nhóm thuộc tính (duoc-CR-895, có bảng `tab_attribute_section` trên mã); không đổi chữ các dòng của bên Sản phẩm). 0.8 (24/12: soát lại theo dev `erp-v2` 19af4a18b phần Kho kiểm được; SX-SP-09 ghi ô sửa mức tối thiểu đã gác; dòng Tổng đếm lại kèm SX-SP-55, 56). 0.7: theo dev 72aa8ba1a |
 | Ngày | 25/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | duoc-CR-809..825, 853, 874 (Sản phẩm, định mức); bao-CR-810 (quy tắc mã, Kho) |
+
+## Cập nhật theo trả lời vòng 2 (bản 1.0, 25/12/2026)
+
+Phòng Sản xuất trả lời xong vòng 2 ngày 24/12/2026 ([nguyên văn](../nghien-cuu/29-tra-loi-vong-2-2412.md), [đối chiếu với ERP](../nghien-cuu/30-doi-chieu-tra-loi-vong-2-voi-erp.md)). Bảng này chỉ ghi các ý **không trái**
+quyết định cũ; các ý trái quyết định cũ nằm ở mục *Chờ chủ dự án quyết* của bản đối chiếu, tài liệu này chưa đổi theo. Chỗ nào mục này nói
+khác thân tài liệu thì **theo mục này**.
+
+| Câu | Phần được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| 1.7, 1.8 | Mục 4.1 quy tắc phụ 2, SX-SP-10 | Không tạo mã hậu tố mới; mỗi hàng hóa một mã. Mã hậu tố cũ giữ để tra | Cách đặt mã cho nhãn thứ hai của cùng một hàng hóa: câu trả lời chưa nói tới, hỏi lại khi khai mã mới trên ERP |
+| 8.3, 4.4 | Mục 4.9, mục 3.5, 4.3 | Lượng vật tư và ruột gửi nơi gia công = số thành phẩm cần làm × định mức, **không** cộng % hao hụt. Hao hụt theo dõi riêng, tính vào chi phí của thương hiệu | Chưa sửa mã: hàm bung định mức vẫn nhân % hao hụt **khi dòng định mức có ghi**; để trống thì không cộng. Báo bên Sản phẩm về ô *% hao hụt* trên phiếu định mức |
 
 ## Cập nhật theo trả lời sửa 11–12/12 (bản 0.6, 14/12/2026)
 
@@ -173,7 +184,7 @@ Nguồn: *QUY TRÌNH SẢN XUẤT › 2. QT KHAI BÁO SX* (bước 3) và các s
 Quy tắc phụ:
 
 1. **Mã đơn vị xuất hóa đơn** trong tên HH: I = IDA Global, II = Agricare, IV = ABA, V = DEGO Holding, VI = Bamboo, VII = Nông nghiệp DEGO, VIII = Dr Xanh, IX = N2SBio. Không có III.
-2. **Mã ăn theo mã HH**: nhãn, nhãn dán thùng, hộp riêng, BTPCT lấy 4 số cuối của mã HH. Một HH có thể có nhiều nhãn nên có hậu tố `.1`, `.2` (vd `NHD0013.1`).
+2. **Mã ăn theo mã HH**: nhãn, nhãn dán thùng, hộp riêng, BTPCT lấy 4 số cuối của mã HH. Sổ cũ có hậu tố `.1`, `.2` khi một HH có nhiều nhãn (vd `NHD0013.1`). **Từ vòng 2 (câu 1.7): không tạo mã hậu tố mới**, mã cũ chỉ để tra; nhãn thứ hai của cùng HH đặt mã thế nào thì chưa có câu trả lời.
 3. **Mã màu 2 ký tự** dùng trong mã BĐM BTP: ĐỎ = `ĐO`, TRẮNG = `TR`, HỒNG = `HO`, CAM = `CA`, VÀNG = `VA`, TÍM = `TI`, XANH DƯƠNG = `XD`, XANH LÁ = `XL`, ĐEN = `ĐE`.
 4. **Viết tắt tên pháp lý** dùng trong mã BĐM BTP: chữ cái đầu hoặc mã rút gọn có số, vd *CHITIN 3.6* = `CT3.6`, *CREEK 2.1* = `CR2.1`, *ABASBA* = `ABB`, *ASUPERGRAS* = `ASPG`.
 5. **ĐVT** viết hoa chữ đầu, chọn từ danh mục: Cái, Bộ, Kg, Lít, Ml, Gram, Cuộn, Bịch, Can, Thùng, Lon, Bao, Xô, Chai, Gói, Pallet, Lô, M2.
@@ -302,7 +313,8 @@ Các sổ đang dùng **bốn công thức khác nhau** cho số thành phẩm c
 | Hợp đồng gia công | thêm khuyến mãi bằng hàng (ví dụ 10 %) |
 
 Đề xuất **một công thức**: số thành phẩm cần làm = số Kinh doanh đặt + khuyến mãi bằng hàng + mẫu Lab + dư phòng; số vật tư gửi
-= số thành phẩm cần làm × định mức × (1 + % hao hụt của nơi gia công cho nhóm vật tư đó). Vật tư đếm cái **làm tròn lên** số
+= số thành phẩm cần làm × định mức, **không cộng % hao hụt** của nơi gia công (vòng 2 câu 8.3; ví dụ 1.000 chai thành phẩm, định mức 1
+nắp mỗi chai thì gửi 1.000 nắp, không gửi 1.020). Vật tư đếm cái **làm tròn lên** số
 nguyên (sổ đang để số lẻ, ví dụ 5,05 thùng). Mỗi số hạng là một ô riêng trên đơn để đối chiếu sau. Dư phòng là số cố định hay
 theo %: vòng 3. Phần xuất kho dùng công thức này ở tệp 12 SX-KHO-15, SX-KHO-16.
 
@@ -607,7 +619,7 @@ Quy ước: *Đầu vào* là thứ người dùng nhập hoặc hệ thống l�
 
 **SX-SP-10 Sinh mã tự động**
 - Đầu vào: loại mã; với chai: chất liệu + hình dạng; với thùng: thương hiệu; với xô: màu; với nhãn / NDT / hộp riêng / BTPCT: mã HH.
-- Đầu ra: mã gợi ý = tiền tố + số kế tiếp 4 chữ số, hoặc tiền tố + 4 số cuối mã HH (+ hậu tố `.1`, `.2` nếu đã có).
+- Đầu ra: mã gợi ý = tiền tố + số kế tiếp 4 chữ số, hoặc tiền tố + 4 số cuối mã HH. Mã đó đã có thì báo trùng để người khai chọn, không tự thêm hậu tố `.1`, `.2` (vòng 2 câu 1.7).
 - Ràng buộc: người dùng được sửa mã gợi ý nhưng phải đúng mẫu của loại; số chạy riêng theo tiền tố.
 
 **SX-SP-11 Sinh tên theo mẫu**
@@ -792,7 +804,7 @@ Quy ước: *Đầu vào* là thứ người dùng nhập hoặc hệ thống l�
 **SX-SP-42 Bung BĐM cho lệnh sản xuất và xuất kho**
 - Đầu vào: mã BĐM TP (đúng phiên bản), số thành phẩm theo công thức mục 4.9 (số KD đặt + khuyến mãi bằng hàng + mẫu Lab + dư phòng, mỗi số một ô), NCC GC.
 - Đầu ra: danh sách dòng `Tổng cần = Số thành phẩm × Số lượng trên 1 TP`, tách CTY / NCC; số thùng = số thành phẩm / quy cách thùng.
-- Ghi chú: BĐM **không có cột hao hụt**; hao hụt cho phép nằm ở chính sách NCC (SX-SP-51), theo **NCC × thương hiệu × nhóm VTBB** (khối 2 sheet *THÔNG TIN* của sổ VTBB). Vật tư đếm cái làm tròn lên số nguyên. Lệnh sản xuất và phiếu xuất kho là của phần Đơn hàng gia công và Kho.
+- Ghi chú: BĐM **không có cột hao hụt**; hao hụt cho phép nằm ở chính sách NCC (SX-SP-51), theo **NCC × thương hiệu × nhóm VTBB** (khối 2 sheet *THÔNG TIN* của sổ VTBB). % này chỉ để so khi quyết toán và đối chiếu, không cộng vào lượng gửi (vòng 2 câu 8.3). Vật tư đếm cái làm tròn lên số nguyên. Lệnh sản xuất và phiếu xuất kho là của phần Đơn hàng gia công và Kho.
 
 ### 7.5 Nhóm E — Tiêu chí đánh giá, khảo sát, sổ phụ
 
@@ -1034,7 +1046,8 @@ Vòng 1 (gửi 30/11/2026) phòng Sản xuất đã trả lời 200/201 câu; t�
   hay đổi theo phiên bản định mức. Thiết kế đơn vị ở
   [`mat-hang/03`](../../mat-hang/tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md) mục 5b.
 - §3.5, §4.3: hao hụt có ba chỗ: mỗi dòng định mức có *định mức chuẩn*, *% hao hụt*, *định mức gồm hao hụt*; hao hụt BTP là
-  tham số theo dạng (bảng có *từ ngày*, *đến ngày*); bảng giá vốn dùng 2 % chung cho vật tư.
+  tham số theo dạng (bảng có *từ ngày*, *đến ngày*); bảng giá vốn dùng 2 % chung cho vật tư. Vòng 2 (câu 4.4, 8.3): định mức VTBB chưa
+  gồm hao hụt, và lượng gửi nơi gia công tính theo *định mức chuẩn*, không theo *định mức gồm hao hụt*.
 - Mã BTPM dự kiến bỏ năm 2027: chưa rõ mã cũ chuyển thành gì. Ví dụ mẫu khai BTPM vẫn ghi mã `BTPR0001`; checklist bàn giao
   dùng mã `NL0045` sai quy tắc NLT / NLNK / NA.
 

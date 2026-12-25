@@ -89,6 +89,13 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   { username: 'MKT_YC', password: 'MKT_YC', label: 'Nhân sự phòng thường (MKT_YC)', group: 'CR-414 · Thu mua', hint: 'phòng Hành chính' },
   { username: 'MKT_TP', password: 'MKT_TP', label: 'Trưởng phòng thường (MKT_TP)', group: 'CR-414 · Thu mua', hint: 'phòng Hành chính' },
 
+  // Kho (bao-CR-822) — do `seed_tai_khoan_kho.py` tạo, mật khẩu theo quy ước của nhóm CR-414.
+  //  Mỗi tài khoản một vai mẫu của Kho. KHO_QL là "tài khoản thứ hai" của kịch bản demo: luật
+  //  người xác nhận phải khác người lập. Viết thẳng từng dòng, không rút gọn bằng `.map()`.
+  { username: 'KHO_TK', password: 'KHO_TK', label: 'Thủ kho (KHO_TK)', group: 'Kho', hint: 'lập và xác nhận ở kho mình, không xem giá' },
+  { username: 'KHO_QL', password: 'KHO_QL', label: 'Quản lý kho (KHO_QL)', group: 'Kho', hint: 'xác nhận điều chỉnh, hủy phiếu, xem giá' },
+  { username: 'KHO_KT', password: 'KHO_KT', label: 'Kế toán kho (KHO_KT)', group: 'Kho', hint: 'xem giá, báo cáo; không xác nhận' },
+
   // Văn thư ở TỪNG pháp nhân con — do `seed_van_thu_phap_nhan_con.py` tạo
   { username: 'VTAGRIPLANT', password: 'VTAGRIPLANT', label: 'Văn thư AGRIPLANT', group: 'Pháp nhân con' },
   { username: 'VTSAM', password: 'VTSAM', label: 'Văn thư SAM', group: 'Pháp nhân con' },
