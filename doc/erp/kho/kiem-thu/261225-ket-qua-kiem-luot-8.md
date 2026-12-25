@@ -18,6 +18,7 @@ phần D, E. Phần G và H chạy chiều 25/12 trên bản 40e7e04d9 (mục cu
   động, kiểm tay qua MCP để sau. Lỗi nhỏ L8-10.
 - Bản ad3dcb35a: H6 đạt; câu báo nhóm A, B, C đạt theo bài tự động (44 đạt), chưa kiểm tay vì cần ghi để tạo lỗi.
 - Phần K: K1 đạt (PX00094 để lại Nháp); K2 câu nhãn Lệch còn tối nghĩa, không chỉ cách gỡ (L8-11); L8-12 câu Không đủ tồn.
+- Bản 80388713a: phần L đạt (L1, L3, L6; L2 một phần; L4, L5 theo bài tự động); xuất Excel theo lô và đến ngày đạt.
 
 ## Phần A, B, C, F
 
@@ -184,3 +185,19 @@ PX00094 để lại ở Nháp, không xóa (xóa dữ liệu cần chủ dự á
 |---|---|---|---|
 | L8-11 | Nhãn Lệch, màn Nhận hàng | *ĐMH đã nhận khác sổ kho cộng phần chờ, trước bật sổ và đã bỏ qua* | Công thức nội bộ; không nói lệch bao nhiêu, vì sao (lần giao ghi kho tổng nên không vào sổ), người dùng làm gì (đổi kho lần giao sang ngăn). Đi cùng Q-I2 |
 | L8-12 | Câu Không đủ tồn | *... công ty CÔNG TY TNHH DEGO HOLDING: tồn 7, cần 1.012* | Lặp chữ *công ty*; không nói nên làm gì (giảm số xuất, xem tồn). Màn Tồn kho ghi HH00005 ở ngăn này 12 Cái mà câu ghi tồn 7: cần Agent 5 xem 5 Cái kia nằm đâu (lô, tình trạng, chủ hàng hay phần giữ chỗ) và câu có nên nói ra không |
+
+## Phần L (nút Chọn quy cách) và xuất Excel theo lô (dev ERP và agent-hub 80388713a, 25/12 14:40)
+
+| Mã | Kết quả | Đọc trên màn |
+|---|---|---|
+| L1 | Đạt | QCB2 (2419), thêm lần giao kho *Dego Cần Thơ* (ngăn id 5), nhận 5, Lưu đơn: PATCH 200, dòng chờ id 3 `needs_pack` true. Màn Nhận hàng: *Sổ kho 0 · Chờ ghi 5*, câu *Số nhận trên đơn đã lưu nhưng chưa biết 1 Thùng bằng bao nhiêu Cái của mã CPT0234 với nhà cung cấp này, nên chưa sang sổ kho: bấm Chọn quy cách trên dòng chờ ở màn Nhận hàng của đơn. Không ghi thêm lần nhận, kẻo số nhận bị cộng hai lần*, nút **Chọn quy cách** |
+| L2 | Đạt một phần | Hộp *Chọn quy cách: CPT0234* nói rõ số trên đơn giữ nguyên. Gợi ý *1 Thùng = 200 Cái* kèm tên nhà khác (Thành Phát), rồi 100, 20, 30, 40, 50. Cẩm Hùng chưa có hệ số nên chưa thấy được ý *cùng nhà lên trước* |
+| L3 | Đạt | Gõ 24, **Ghi vào sổ kho**: POST `/receipt-deltas/3/pack` 200 *Đã ghi vào sổ kho*, `doc_id` 95, `pending_count` 0. PN00095 *5 Thùng × 24, vào kho 120 Cái*, Từ ĐMH, Đã xác nhận. Dòng chờ mất, Đã nhận vẫn 5 |
+| L4 | Không kiểm được qua màn | Nút mất sau L3 (đúng). Gọi lại POST bằng fetch trần: 401 (ứng dụng gửi token ở header). Không sinh phiếu thứ hai. Ý *bấm hai lần ra 400* theo bài tự động |
+| L5 | Theo bài tự động | `test_chon_quy_cach_*` |
+| L6 | Đạt | Thêm lần giao 2 nhận 5, Lưu đơn: tự sinh PN00096 120 Cái (`entry_factor` 24), không dòng chờ, Đã nhận 10, sổ tổng 240 Cái |
+| X1 (R2) | Đạt, lệch nhỏ | c=67 *Xuất Excel tồn lô DEMO-T22*: `export_stock_report` KB05 `lot_no` DEMO-T22, rows 1, có nút Tải báo cáo. Câu trả lời không nói số dòng (model bỏ, `note` có dặn) |
+| X2 (R4) | Đạt | c=68 *... đến ngày 20/12/2026*: KB03 `date_to` 2026-12-20, 31 dòng, câu *từ ngày 01/12/2026 đến ngày 20/12/2026* |
+
+Dữ liệu để lại: QCB2 hai lần giao (2106, 2107), đơn *Đã nhận*; PN00095, PN00096 (120 Cái mỗi phiếu, Đã xác nhận); quy cách nhớ CPT0234
+nhà Cẩm Hùng 1 Thùng = 24 Cái. Hội thoại Trợ lý c=67, c=68 (tệp id riêng của người hỏi, không tải).
