@@ -12,7 +12,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới). **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
+| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế. **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
 | Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810. Phần D cần bản có 3c686e4ac (T4) ở cả ERP lẫn agent-hub; phần E cần ec05b730f + 6b849c5b5, migration asoffer810 (ERP) và agent0018 (dịch vụ AI); phần F cần 549875858. Dev lượt bốn của A1 chưa dựng thì các phần đó *Không kiểm được*. Ghi mã bản ERP và agent-hub trước khi chạy |
 | Tài khoản | NSU209 |
 | Dữ liệu (A1 tạo) | Mã CPT0234, đơn vị đặt Thùng. Nhà A Thành Phát: DEMO-DMH-QC00 đã nhận 10 Thùng bằng phiếu nhập mua (PN00063); DEMO-DMH-QC01 chưa nhận. Nhà B Cẩm Hùng: DEMO-DMH-QCB1 (id 2413), một dòng CPT0234 đặt 5 Thùng, kho DEGOCANTHO, chưa nhận |
@@ -76,6 +76,20 @@ mua ghi **Chai** (nhóm đóng gói), hoặc ghi hai đơn vị khác nhau. Lư�
 | F1 | Kho › Mã chưa có đơn vị, tìm hai mã. CHỈ NHÌN | F-a: đúng một đơn vị chọn sẵn, không cảnh báo. F-b: không đơn vị nào chọn sẵn (hoặc có cảnh báo) |
 | F2 | ĐMH của F-a › Ghi lần nhận, nhận đủ, ghi chú *[DEMO] kiểm việc B lượt 8* | Lần nhận lưu; phiếu nhập tự sinh có dòng theo đơn vị của F1. Màn Mã chưa có đơn vị không còn mã F-a |
 | F3 | ĐMH của F-b › Ghi lần nhận như F2 | Lần nhận ở ĐMH vẫn lưu, phần sổ kho **chờ**, câu báo nêu mã F-b, lý do (đơn vị đóng gói, hoặc nhiều đơn vị) và chỉ tới *Kho › Mã chưa có đơn vị*. Câu báo **không** nêu số đơn, tên nhà cung cấp. Mã F-b vẫn ở màn Mã chưa có đơn vị, không bị điền Chai |
+
+## Phần G. Quản theo lô đợt 1: ô lọc Số lô và nút Xem mọi phiếu của lô (2b3684ce7 + 7785bde8a)
+
+Chỉ chạy khi dev đã dựng bản có hai commit trên (lượt dựng **sau** lượt 8 phần A đến F). Bản đang chạy lượt 8 chưa có thì cả phần *Không
+kiểm được*. Phần này CHỈ ĐỌC: lô DEMO-T22 của NAP0029 chỉ mở xem, không sửa lô, không bấm Lưu trong hộp Chi tiết lô.
+
+| Mã | Làm gì | Mong đợi |
+|---|---|---|
+| G1 | Báo cáo kho › KB05 *Tồn theo lô và hạn dùng*, ô *Số lô* (đứng sau Mã hàng) gõ `demo-t22` (chữ thường) | Chỉ còn dòng lô DEMO-T22 (khớp không phân biệt hoa thường). Bật *Gồm hàng không lô*: vẫn không có dòng *Không lô* |
+| G2 | KB05, ô *Số lô* gõ `%` rồi gõ `_` | Không ra mọi lô: `%`, `_` là chữ thường, nên chỉ lô có đúng ký tự đó (thường là không có dòng nào) |
+| G3 | KB05, bấm dòng lô DEMO-T22 mở hộp *Chi tiết lô*. CHỈ NHÌN | Có nút **Xem mọi phiếu của lô** |
+| G4 | Bấm **Xem mọi phiếu của lô** | Mở Sổ giao dịch (KB02) với ba ô điền sẵn: Mã hàng NAP0029, Số lô DEMO-T22, Từ ngày là ngày phiếu đầu của lô (không phải đầu tháng). Có đủ các phiếu của lô; cột *Tồn sau giao dịch* cộng dồn theo riêng lô này |
+| G5 | KB02, xóa Số lô rồi gõ lại `DEMO-T2` (thiếu một ký tự) | Khớp một phần: ra cả DEMO-T22 và các lô khác bắt đầu bằng DEMO-T2 của mã nếu có. Ghi lại danh sách lô thấy được (biên bản rà lô, điểm nhỏ khớp một phần) |
+| G6 | KB02 và KB05 có Số lô, bấm Xuất Excel: CHỈ NHÌN nút, **không tải tệp** | Nút có mặt; không tải |
 
 ## Trả về
 
