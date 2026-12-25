@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.2 |
-| Ngày | 21/12/2026 (bản 0.1: 17/12/2026) |
+| Bản | 0.3 (chỉ sửa câu *Không đủ tồn* theo khuôn mới; các phần khác theo bản 21/12) |
+| Ngày | 25/12/2026 (bản 0.2: 21/12/2026; bản 0.1: 17/12/2026) |
 | Người viết | A1 Điều phối (bản 0.1); Agent 5 (bản 0.2) |
 | Trạng thái | Nháp. Viết theo bản đang chạy trên dev c65473e1a (19/12/2026). Đã chuyển thành bài Trung tâm trợ giúp ở [09](09-huong-dan-su-dung-kho.md) (`seed_help_kho.py`) |
 | CR liên quan | bao-CR-810 |
@@ -107,8 +107,8 @@ Không nhập thẳng vào **Chờ hủy** được: hàng muốn hủy đi bằ
   Ô **Lấy từ** cho biết lấy hàng ở ngăn nào: loại đã gắn ngăn thì chỉ xem (*Xuất sản xuất theo đơn* luôn lấy *Dùng được*), loại để
   trống thì chọn (*Xuất trả nhà cung cấp* chọn *Dùng được* hoặc *Lỗi*). **Một phiếu một ngăn**: trả cả hàng tốt và hàng lỗi là hai
   phiếu. Cột Tình trạng hàng ở dòng chỉ xem. Không ghi giá: máy lấy giá bình quân lúc xuất.
-- **Xác nhận:** hộp xác nhận có cột **Thực xuất** để sửa khi bốc thiếu. Thiếu tồn thì máy báo *Không đủ tồn: mã ..., công ty ...:
-  tồn 0, cần 322; Công ty B đang có 240 ở kho này (tồn tính riêng từng công ty)*: hàng ở kho là của công ty khác, sửa ô Công ty của
+- **Xác nhận:** hộp xác nhận có cột **Thực xuất** để sửa khi bốc thiếu. Thiếu tồn thì máy báo *Không đủ tồn: mã ..., của Công ty A:
+  tồn 0, cần 322; kho còn 240 của công ty khác (Công ty B), tồn tính riêng từng công ty*: hàng ở kho là của công ty khác, sửa ô Công ty của
   phiếu.
 - **Chuyển giữa hai kho vật lý** (ví dụ Kho Nhà máy A sang Kho B): bốn bước, lập phiếu, kho đi **Xác nhận xuất**, hàng nằm ở
   *Đang vận chuyển*, kho đến **Nhận hàng**. Xem [09 mục 7](09-huong-dan-su-dung-kho.md) và [bài 06 mục 1](06-hdsd-chuyen-kho-chuyen-huy-in-phieu.md).

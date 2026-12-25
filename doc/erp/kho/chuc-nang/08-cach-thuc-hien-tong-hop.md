@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.2 |
-| Ngày | 21/12/2026 (bản 0.1: 17/12/2026) |
+| Bản | 0.3 (chỉ sửa câu *Không đủ tồn* theo khuôn mới; các phần khác theo bản 21/12) |
+| Ngày | 25/12/2026 (bản 0.2: 21/12/2026; bản 0.1: 17/12/2026) |
 | Người viết | A1 Điều phối (bản 0.1); Agent 5 (bản 0.2) |
 | Trạng thái | Nháp. Theo bản đang chạy trên dev c65473e1a (19/12/2026). Bài cho người dùng trên Trung tâm trợ giúp ở [09](09-huong-dan-su-dung-kho.md) |
 | CR liên quan | bao-CR-810 |
@@ -174,8 +174,8 @@ phiếu cho ngăn Lỗi), xác nhận cùng lúc. Hủy một phiếu trong nhó
 7. **Đồng ý xác nhận**.
 
 **Kết quả:** tồn giảm; phiếu có số chính thức. Dòng nào vượt tồn thì hộp đổi thành *Chưa xác nhận được phiếu* với câu
-*Không đủ tồn: mã ..., công ty ...: tồn 0, cần 322; Dego Holding đang có 240 ở kho này (tồn tính riêng từng công ty)*. Hàng ở kho là
-của công ty khác: sửa ô **Công ty** của phiếu. Người không được xem tồn công ty kia chỉ thấy *... đang có hàng ở kho này*.
+*Không đủ tồn: mã ..., của Công ty A: tồn 0, cần 322; kho còn 240 của công ty khác (Công ty B), tồn tính riêng từng công ty*. Hàng ở kho là
+của công ty khác: sửa ô **Công ty** của phiếu. Người không được xem tồn công ty kia chỉ thấy *kho còn hàng của công ty khác (Công ty B)*.
 
 ### B4. Chuyển hàng giữa hai kho vật lý
 

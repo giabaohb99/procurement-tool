@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 1.1 |
+| Bản | 1.2 |
 | Ngày | 25/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Nháp; chủ dự án đã chốt các điểm ở mục 13.1; điểm thiết kế tự quyết ở mục 13.2; phần máy chủ đã lập trình (bao-CR-810, điểm tự quyết khi lập trình ở mục 13.3) |
@@ -13,6 +13,9 @@ Từ ngữ của sổ kho xem [giải thích từ ngữ](../tai-lieu-ky-thuat/00
 
 **Bản 0.2, 0.3** chốt phạm vi theo kho được giao, lần nhận ngoài kế hoạch, cắt giá, không gọi đồng bộ trong vòng nhập liệu.
 **Bản 0.4** đổi lõi sang đồng bộ hai chiều theo phần chênh, thêm kho thường và kho lỗi ở mỗi nơi gia công.
+
+**Bản 1.2** (25/12/2026): ĐMH ghi kho vật lý thì phần chênh vào ngăn Dùng được của kho đó; Kho tổng, kho vật lý thiếu ngăn thì vào dòng chờ
+(mục 8.6 ca 7, mục 8.8, mục 13.3 điểm g; 2a2c4b744).
 
 **Bản 1.1** (25/12/2026): dòng chờ thiếu quy cách có nút *Chọn quy cách* (mục 8.5; 9961460a3).
 
@@ -571,7 +574,7 @@ Ca biên:
 | 4 | Hủy phiếu mã 3 bị chặn vì tồn âm | Lỗi, dòng chờ; kho xử lý rồi *Thử ghi lại* hoặc *Bỏ qua* |
 | 5 | Lần giao bị xóa | Phần chênh âm như ca thường. Lần giao còn phiếu kho mã 1, 2 thì không cho xóa (7.2) |
 | 6 | Kho bật sổ sau khi lần giao đã nhận | Số cũ không vào sổ (đã nằm trong tồn ban đầu, tệp 04); chỉ phần chênh về sau |
-| 7 | Kho tắt sổ, hoặc thành kho tổng, khi còn dòng chờ | Dòng chờ báo một trong ba câu. Không tìm thấy kho: Thu mua sửa kho của lần giao, hoặc người có quyền duyệt phiếu kho bấm *Bỏ qua* kèm lý do. Kho là kho tổng: Thu mua chọn một kho con rồi *Thử ghi lại sổ kho*. Kho đã tắt sổ: người quản lý kho bật lại sổ rồi *Thử ghi lại sổ kho*, hoặc người có quyền duyệt phiếu kho bấm *Bỏ qua* kèm lý do |
+| 7 | Kho tắt sổ, hoặc thành kho tổng, khi còn dòng chờ | Dòng chờ nói rõ cách gỡ. Không tìm thấy kho: Thu mua sửa kho của lần giao, hoặc người có quyền duyệt phiếu kho bấm *Bỏ qua* kèm lý do. Kho tổng: Thu mua đổi kho của lần giao sang một kho vật lý hoặc một ngăn rồi *Thử ghi lại sổ kho*. Kho vật lý chưa có ngăn Dùng được: người quản lý kho thêm ngăn ở Danh mục kho rồi *Thử ghi lại sổ kho*. Kho đã tắt sổ: người quản lý kho bật lại sổ rồi *Thử ghi lại sổ kho*, hoặc người có quyền duyệt phiếu kho bấm *Bỏ qua* kèm lý do |
 | 8 | Đơn hoặc dòng bị hủy sau khi nhận | Sổ giữ nguyên |
 | 9 | Phiếu kho lập khi đơn chưa duyệt hoặc dòng chưa đặt hàng | Xác nhận được; đơn chưa duyệt thì phần ĐMH chờ tới lúc duyệt |
 | 10 | Kho xác nhận +60 và thu mua lưu +10 cùng lúc | Khóa xếp hàng hai việc; 7.3 cộng phần thu mua sửa; ĐMH 70, sổ 70 |
@@ -605,7 +608,8 @@ lúc đó. Không thêm cột mới.
 
 Màn chi tiết thủ kho và tab lần giao hiện ba số mỗi lần giao: **ĐMH đã nhận**; **Sổ kho** (Nhập mua trừ Trả nhà cung cấp đã xác nhận
 trỏ lần giao, cộng điều chỉnh mã 3, mọi kho, đổi về đơn vị ĐMH); **Chờ ghi** (tổng phần chờ hai chiều); kèm dòng nhỏ **Trước bật sổ** (tổng dòng lý do 6) và **Đã bỏ qua** (dòng bỏ qua khác).
-Nhãn *Lệch* chỉ hiện khi ĐMH đã nhận khác Sổ kho + Chờ ghi + Trước bật sổ + Đã bỏ qua.
+Nhãn *Lệch* chỉ hiện khi ĐMH đã nhận khác Sổ kho + Chờ ghi + Trước bật sổ + Đã bỏ qua. Rê chuột lên nhãn thấy câu máy ghép (`mismatch_hint`): lệch bao nhiêu, vì sao, làm gì. Đơn ghi kho
+vật lý đã nhận trước 2a2c4b744 còn *Lệch* thì bấm *Ghi vào sổ kho* để ghi bù vào ngăn Dùng được.
 
 Đợt sau: KB12 (`report_service.build_po_gap`) liệt kê lần giao *Lệch* theo ba số trên.
 
@@ -739,7 +743,7 @@ Chốt ngày 12/12/2026.
 | # | Điểm | Chọn |
 |---|---|---|
 | f | Dòng ĐMH có đơn vị trống | Coi như khác đơn vị tồn: phần chênh để chờ, không tự đoán hệ số |
-| g | Lần giao có kho hiệu lực không phải kho bật sổ (kho cũ, kho tổng, mã kho không có) | `capture` bỏ qua, không ghi phần chờ (không có sổ để ghi) |
+| g | Lần giao có kho hiệu lực không phải ngăn bật sổ | Kho chưa bật sổ, kho nhóm kiểu cũ, mã kho không có: `capture` bỏ qua. Từ 25/12/2026 (2a2c4b744): kho vật lý thì ghi vào ngăn Dùng được của nó; kho vật lý chưa có ngăn đó, hoặc Kho tổng, thì vẫn ghi phần chờ để báo cách gỡ |
 | h | Phiếu kho cũ `po_sync_mode = 0` trỏ lần giao | Giữ nguyên luật 12, 24, 26 cũ; báo cáo KB12 vẫn theo cách tính cũ cho phiếu mã 0. Với phiếu mã 1: trả nhà cung cấp vượt số đã nhận của lần giao chỉ cảnh báo (luật 24); luật 7 tồn không âm vẫn chặn |
 | i | ĐMH trả số đối chiếu với sổ kho | Thêm khóa riêng `stock_sync` (theo id lần giao) ở dữ liệu ra của ĐMH, không trộn vào từng lần giao; lần giao thêm `created_source`, `created_source_label` |
 | j | Hoàn tác lô nhập liệu ĐMH khi lần giao đã có phiếu kho mã 1, 2 đã xác nhận | Chặn hoàn tác, nêu số phiếu (cùng tinh thần điểm b). `_revert_po` cũ vẫn gọi `delete_po` (chỉ cho đơn nháp / bị từ chối, có commit giữa chừng): không đổi trong đợt này |

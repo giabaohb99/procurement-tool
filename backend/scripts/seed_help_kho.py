@@ -263,6 +263,8 @@ TREE["children"].extend([
 <tr><td><em>Số nhận trên đơn đã lưu nhưng chưa biết 1 Thùng bằng bao nhiêu Chai của mã … với nhà cung cấp này, nên chưa sang sổ kho …</em> (ở mục <strong>Phần chờ ghi sang bên kia</strong>)</td><td>Thu mua đã ghi số nhận theo Thùng trên đơn, mà kho chưa nhận mã này theo Thùng của nhà cung cấp đó lần nào, nên máy không biết một thùng có bao nhiêu</td><td>Mở màn Nhận hàng của đơn, ở dòng chờ bấm <strong>Chọn quy cách</strong>, chọn gợi ý hoặc gõ 1 Thùng bằng bao nhiêu Chai rồi bấm <strong>Ghi vào sổ kho</strong>. Ví dụ đơn ghi 10 Thùng, chọn 1 Thùng = 24 Chai: kho cộng 240 Chai, số đã nhận trên đơn vẫn là 10. Máy nhớ số này cho nhà cung cấp đó, lần sau tự đổi. <strong>Đừng ghi thêm lần nhận</strong>: đơn đang ghi 10 Thùng, ghi thêm 10 là thành 20. Chưa thấy nút thì nhờ Thu mua đưa số nhận của lần giao về như cũ, rồi thủ kho ghi lần nhận kèm quy cách</td></tr>
 <tr><td><em>Mã … chưa có đơn vị tồn … Lần nhận này chưa được lưu …</em></td><td>Thủ kho bấm Ghi lần nhận cho mã chưa có đơn vị Kho đếm, mà máy chưa chắc chọn đơn vị nào: đơn ghi Chai, Hộp, Thùng... (có thể chỉ là cách mua), hoặc các lần mua ghi nhiều đơn vị khác nhau</td><td>Vào <strong>Kho ▸ Mã chưa có đơn vị</strong> chọn đơn vị tồn cho mã (hoặc nhờ người khai mã), xem {ref(DON_VI, "bài điền đơn vị")}, rồi ghi lại lần nhận</td></tr>
 <tr><td><em>Mã … chưa có đơn vị tồn … Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ …</em></td><td>Thu mua đã gõ số nhận trên đơn. Số trên đơn đã lưu, tồn kho chưa tăng</td><td>Chọn đơn vị ở <strong>Kho ▸ Mã chưa có đơn vị</strong> rồi bấm <strong>Ghi đơn vị</strong>: máy tự ghi phần đang chờ vào sổ kho. <strong>Không ghi lại lần nhận</strong>: đơn đã nhận 10, ghi thêm 10 nữa là thành 20</td></tr>
+<tr><td><em>Kho … là kho vật lý chưa có ngăn Dùng được đang dùng, máy không biết xếp hàng vào ngăn nào …</em> (ở mục <strong>Phần chờ ghi sang bên kia</strong>)</td><td>Đơn ghi một kho vật lý chưa có ngăn Dùng được. Số trên đơn đã lưu, tồn kho chưa tăng</td><td>Người quản lý kho thêm ngăn Dùng được ở màn <strong>Danh mục kho</strong>, rồi bấm <strong>Thử ghi lại sổ kho</strong>. Không ghi lại lần nhận</td></tr>
+<tr><td><em>Kho tổng là Kho tổng (chỉ cộng số, không giữ hàng) …</em> (ở mục <strong>Phần chờ ghi sang bên kia</strong>)</td><td>Lần giao trên đơn ghi Kho tổng, mà Kho tổng chỉ cộng số của các kho</td><td>Thu mua đổi kho của lần giao trên đơn sang một kho vật lý hoặc một ngăn, rồi bấm <strong>Thử ghi lại sổ kho</strong></td></tr>
 <tr><td><em>Đơn đặt theo Thùng: đếm theo Thùng, số vào kho sửa được</em></td><td>Đơn đặt theo đơn vị đóng gói mà đếm theo đơn vị khác</td><td>Đếm theo đúng đơn vị trên đơn; lệch thì sửa ô <strong>Số vào kho</strong></td></tr>
 <tr><td><em>Không quy cách: gõ tổng số vào kho</em></td><td>Chọn <em>Không có quy cách</em> mà chưa gõ tổng</td><td>Gõ tổng vào <strong>Số vào kho</strong></td></tr>
 <tr><td>Ghi sai số đã lưu</td><td></td><td>Bấm <strong>Sửa số nhận</strong>, xem {ref(SUA_NHAN, "bài sửa số nhận")}</td></tr>
@@ -291,13 +293,14 @@ TREE["children"].extend([
 <p>Bấm <strong>Hủy lần nhận</strong>, ghi <strong>Lý do hủy</strong>, bấm <strong>Hủy lần nhận</strong>. Máy lập phiếu hủy ngược lại và trừ số nhận trên đơn mua hàng.</p>
 
 <h2>Ghi phần lệch vào sổ kho</h2>
-<p>Cột <strong>Đối chiếu</strong> có nhãn đỏ <strong>Lệch</strong> khi đơn mua hàng ghi đã nhận nhiều hơn sổ kho. Ví dụ đơn ghi đã nhận 1.000, sổ kho mới có 800.</p>
+<p>Cột <strong>Đối chiếu</strong> có nhãn đỏ <strong>Lệch</strong> khi đơn mua hàng ghi đã nhận nhiều hơn sổ kho. Ví dụ đơn ghi đã nhận 1.000, sổ kho mới có 800. Rê chuột lên nhãn để đọc lệch bao nhiêu, vì sao và phải làm gì, ví dụ <em>Đơn đã nhận nhiều hơn sổ kho 200 Cái, phần này chưa vào sổ kho: bấm Ghi vào sổ kho để ghi bù</em>. Chưa ghi bù được thì câu nêu lý do, ví dụ kho chưa bật sổ kho hoặc mã không quản tồn. Sổ kho nhiều hơn đơn thì cũng hiện <em>Lệch</em>: xem lại các lần nhận, lần nào thừa thì hủy.</p>
 <ol>
 <li>Bấm dòng lần giao đó, bấm <strong>Ghi vào sổ kho 200 cái</strong>.</li>
 <li>Ô <strong>Số ghi vào sổ kho</strong> điền sẵn phần lệch (200), sửa nhỏ hơn được, không vượt.</li>
 <li>Bấm <strong>Ghi vào sổ kho</strong>. Máy lập phiếu nhập cho phần còn thiếu; số đã nhận trên đơn giữ nguyên.</li>
 </ol>
 <p>Số đã nhận trên đơn sai thì nhờ Thu mua sửa đơn trước, đừng ghi vào sổ kho.</p>
+<p>Đơn ghi <strong>kho vật lý</strong> (không ghi ngăn) thì số Thu mua gõ trên đơn vào ngăn <strong>Dùng được</strong> của kho đó; Thu mua giảm số thì trừ ở đúng ngăn ấy. Ví dụ đơn ghi Kho Nhà máy A, đã nhận 20: ngăn Dùng được của Kho Nhà máy A cộng 20. Đơn đã nhận từ trước mà còn nhãn <strong>Lệch</strong> thì bấm <strong>Ghi vào sổ kho</strong> ở lần giao để ghi bù.</p>
 
 <h2>Sửa kiểm lúc giao</h2>
 <p>Bấm bút chì ở cột <strong>Kiểm lúc giao</strong> (chú thích <em>Sửa kiểm lúc giao (không đổi số lượng)</em>), chọn <em>Đạt</em>, <em>Thiếu</em>, <em>Lỗi</em> hoặc ghi ngắn, bấm <strong>Lưu</strong>. Việc này không đổi số lượng.</p>
@@ -403,14 +406,14 @@ TREE["children"].extend([
 
 <h2>Khi máy báo không đủ tồn</h2>
 <p>Hộp đổi thành <strong>Chưa xác nhận được phiếu</strong>, phiếu vẫn là nháp. Câu báo có dạng:</p>
-<p><em>Dòng 2: Không đủ tồn: mã NAP-01, Kho Nhà máy A, thương hiệu DEGO, công ty Công ty A: tồn 0, cần 322; Công ty B đang có 240 ở kho này (tồn tính riêng từng công ty)</em></p>
+<p><em>Dòng 2: Không đủ tồn: mã NAP-01, Kho Nhà máy A, thương hiệu DEGO, của Công ty A: tồn 0, cần 322; kho còn 240 của công ty khác (Công ty B), tồn tính riêng từng công ty</em></p>
 <p>Nghĩa là: <strong>tồn tính riêng từng công ty</strong>. Hàng đang nằm ở kho, nhưng là hàng của công ty khác. Cách xử lý:</p>
 <ul>
 <li>Phiếu chọn nhầm công ty: sửa ô <strong>Công ty</strong> của phiếu.</li>
 <li>Đúng là cần lấy hàng của công ty kia: làm thủ tục bán hoặc chuyển giữa hai công ty trước, không xuất thẳng.</li>
 </ul>
 <p>Câu báo có thêm <em>, lô L001</em> thì chỉ lô đó thiếu, lô khác của mã có thể vẫn còn: đổi ở ô <strong>Lô</strong> của dòng. Có thêm <em>, hàng của nơi gia công</em> hoặc <em>, hàng của khách</em> thì máy đang xét phần hàng giữ hộ, không tính chung với hàng của mình.</p>
-<p>Bạn không được xem tồn của công ty kia thì câu chỉ ghi <em>Công ty B đang có hàng ở kho này (tồn tính riêng từng công ty)</em>, không ghi số. Không công ty nào khác có hàng thì câu dừng ở <em>tồn 0, cần 322</em>: kho thật sự thiếu.</p>
+<p>Bạn không được xem tồn của công ty kia thì câu chỉ ghi <em>kho còn hàng của công ty khác (Công ty B), tồn tính riêng từng công ty</em>, không ghi số. Không công ty nào khác có hàng thì câu dừng ở <em>tồn 0, cần 322</em>: kho thật sự thiếu.</p>
 
 <h2>Người xác nhận phải khác người lập</h2>
 <p>Khi quản trị bật ô <strong>Kho sản xuất: người xác nhận phải khác người lập</strong> (bật sẵn), phiếu điều chỉnh, phiếu xuất hủy và phiếu chuyển vào ngăn Chờ hủy phải do người khác người lập xác nhận; hủy phiếu đã xác nhận cũng vậy (<em>Người hủy phiếu phải khác người lập phiếu</em>). Ví dụ quản lý kho lập phiếu xuất hủy thì thủ kho bấm xác nhận. Người lập mở phiếu của mình thì nút <strong>Xác nhận</strong> (hay <strong>Hủy phiếu</strong>) hiện mờ, kèm câu <em>Người lập không tự xác nhận phiếu điều chỉnh; nhờ người khác có quyền xác nhận</em> ở đầu phiếu.</p>
@@ -862,7 +865,7 @@ TREE["children"].extend([
 <thead><tr><th>Hiện tượng</th><th>Nghĩa là</th><th>Làm gì</th></tr></thead>
 <tbody>
 <tr><td>Lập phiếu rồi mà tồn không đổi</td><td>Phiếu còn <em>Nháp</em></td><td>Mở phiếu bấm <strong>Xác nhận</strong></td></tr>
-<tr><td><em>Không đủ tồn: …; Công ty B đang có … ở kho này (tồn tính riêng từng công ty)</em></td><td>Hàng ở kho là của công ty khác</td><td>Sửa ô Công ty của phiếu, xem {ref(XAC_NHAN, "bài xác nhận")}</td></tr>
+<tr><td><em>Không đủ tồn: …; kho còn … của công ty khác (Công ty B), tồn tính riêng từng công ty</em></td><td>Hàng ở kho là của công ty khác</td><td>Sửa ô Công ty của phiếu, xem {ref(XAC_NHAN, "bài xác nhận")}</td></tr>
 <tr><td><em>Chưa được giao kho nào. Liên hệ quản lý kho để được giao.</em></td><td>Chưa được gán vào kho</td><td>Quản trị gán ở {ref(THIET_LAP, "Danh mục kho")}</td></tr>
 <tr><td><em>Kho … chưa có ngăn …; thêm ở Danh mục kho.</em></td><td>Loại nhập xuất cần một ngăn kho chưa bật</td><td>Quản lý kho bật ngăn, hoặc chọn loại khác</td></tr>
 <tr><td><em>Phiếu chuyển lỗi / hủy phải ghi lý do (ô Ghi chú)</em></td><td>Phiếu vào hoặc ra ngăn Lỗi, Chờ hủy</td><td>Ghi lý do ở ô Ghi chú</td></tr>

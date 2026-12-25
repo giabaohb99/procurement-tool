@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Bản | 0.6 (cập nhật theo `erp-v2` ngày 25/12/2026: thêm CN-KHO-33 Quét mã; bổ sung CN-KHO-11, 14, 27, 29, 31, 32). 0.5 (cập nhật theo dev `erp-v2` 3ee449b55: CN-KHO-31 qua sáu lượt kiểm trên dev, CN-KHO-32 đã lên dev đủ máy chủ và màn). 0.4 (cập nhật cột Trạng thái theo dev `erp-v2` 19af4a18b; CN-KHO-28 có đủ hai đợt; thêm CN-KHO-30, 31, 32; ghi ba việc chủ dự án gác). 0.3: cập nhật theo dev 72aa8ba1a; thêm CN-KHO-28, 29. 0.2: thêm CN-KHO-20..27 theo bản dev c65473e1a |
+| Bản | 0.7 (25/12/2026: câu *Không đủ tồn* khuôn mới ở CN-KHO-23, đơn ghi kho vật lý ở CN-KHO-25). 0.6 (cập nhật theo `erp-v2` ngày 25/12/2026: thêm CN-KHO-33 Quét mã; bổ sung CN-KHO-11, 14, 27, 29, 31, 32). 0.5 (cập nhật theo dev `erp-v2` 3ee449b55: CN-KHO-31 qua sáu lượt kiểm trên dev, CN-KHO-32 đã lên dev đủ máy chủ và màn). 0.4 (cập nhật cột Trạng thái theo dev `erp-v2` 19af4a18b; CN-KHO-28 có đủ hai đợt; thêm CN-KHO-30, 31, 32; ghi ba việc chủ dự án gác). 0.3: cập nhật theo dev 72aa8ba1a; thêm CN-KHO-28, 29. 0.2: thêm CN-KHO-20..27 theo bản dev c65473e1a |
 | Ngày | 25/12/2026 |
 | Người phụ trách | chủ dự án và các agent |
 | Trạng thái | Nháp |
@@ -194,9 +194,9 @@ phiếu nhập do thủ kho lập ở [Nhận hàng](../../nhan-hang/chuc-nang/0
 - **Mục đích:** một kho chứa hàng của nhiều công ty; mỗi công ty có tồn riêng. Người lập phiếu cần biết vì sao báo thiếu dù
   kho đang có hàng.
 - **Ví dụ:** phiếu của công ty A xuất 8 chai, công ty A còn 5, công ty B có 240 cùng kho. Máy báo *Không đủ tồn: mã ..., kho
-  ..., công ty A: tồn 5, cần 8; Công ty B đang có 240 ở kho này (tồn tính riêng từng công ty)*.
+  ..., của Công ty A: tồn 5, cần 8; kho còn 240 của công ty khác (Công ty B), tồn tính riêng từng công ty*.
 - **Luật nghiệp vụ:** con số của công ty kia chỉ hiện khi người bấm được xem tồn đúng công ty đó ở kho đó; không thì chỉ ghi
-  *Công ty B đang có hàng ở kho này*. Màn chi tiết mã tách dòng ngăn theo công ty (cột *Công ty*); ô *Vào gần nhất* cũng theo công ty.
+  *kho còn hàng của công ty khác (Công ty B)*. Màn chi tiết mã tách dòng ngăn theo công ty (cột *Công ty*); ô *Vào gần nhất* cũng theo công ty.
 
 ### CN-KHO-24 — Duyệt phiếu kho một lần bấm
 
@@ -210,7 +210,9 @@ phiếu nhập do thủ kho lập ở [Nhận hàng](../../nhan-hang/chuc-nang/0
   102. Vượt hay thiếu kế hoạch chỉ cảnh báo. Hiện cùng điều kiện với nút *Hủy lần nhận*.
 - **Ghi vào sổ kho:** lần giao có nhãn *Lệch* là ĐMH đã ghi nhận mà sổ kho chưa có (thường là số Thu mua ghi trước khi có sổ kho).
   Nút điền sẵn phần lệch, sửa được nhưng không vượt. Ví dụ ĐMH nhận 300, sổ kho có 250: nút ghi *Ghi vào sổ kho 50*. Máy sinh
-  phiếu nhập *Từ ĐMH*, không cộng ngược vào ĐMH.
+  phiếu nhập *Từ ĐMH*, không cộng ngược vào ĐMH. Rê chuột lên nhãn *Lệch* thấy lệch bao nhiêu, vì sao, làm gì.
+- **Đơn ghi kho vật lý:** số nhận Thu mua gõ trên đơn vào ngăn Dùng được của kho đó. Kho chưa có ngăn này, hoặc lần giao ghi Kho tổng,
+  thì phần đó nằm chờ kèm câu chỉ cách gỡ.
 - Bấm số phiếu ở *Các lần nhận* mở thẳng phiếu kho (cần `stock_doc.read`). Nút **Nhật ký** của từng lần giao cho biết ai ghi nhận,
   hủy, sửa kết quả kiểm, sửa số nhận, lúc nào.
 
