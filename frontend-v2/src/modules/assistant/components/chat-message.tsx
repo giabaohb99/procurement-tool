@@ -1,8 +1,9 @@
-import { Check, Copy, FileText, Image as ImageIcon } from 'lucide-react'
+import { Check, Copy, FileSpreadsheet, FileText, Image as ImageIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { cn } from '@/shared/utils/cn'
 import type { AssistantAttachment } from '../types/assistant'
+import { isExcelFile } from '../utils/attachment-rules'
 import { openChatAttachment } from '../utils/open-chat-attachment'
 import { useTypewriter } from '../hooks/use-typewriter'
 import { AssistantAvatar } from './assistant-avatar'
@@ -46,14 +47,16 @@ export function ChatMessage({ role, content, attachments, typing = false }: Chat
                 <button
                   key={a.id}
                   type="button"
-                  onClick={() => void openChatAttachment(a.id)}
+                  onClick={() => void openChatAttachment(a)}
                   title={`Mở tệp ${a.filename}`}
                   className={cn(
                     'inline-flex max-w-52 items-center gap-1.5 rounded-lg bg-background/60 px-2 py-1 text-xs',
                     'hover:bg-background hover:underline',
                   )}
                 >
-                  {a.content_type === 'application/pdf' ? (
+                  {isExcelFile(a.filename, a.content_type) ? (
+                    <FileSpreadsheet className="size-3.5 shrink-0" />
+                  ) : a.content_type === 'application/pdf' ? (
                     <FileText className="size-3.5 shrink-0" />
                   ) : (
                     <ImageIcon className="size-3.5 shrink-0" />

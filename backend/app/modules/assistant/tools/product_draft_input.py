@@ -29,6 +29,8 @@ GUESS_MIN_SHARE = 0.8
 #  *1.000 ml* đọc được hai kiểu (một nghìn, hoặc một): hỏi lại, đừng lưu nhầm một nghìn lần.
 AMBIGUOUS_THOUSANDS = re.compile(r"^\s*[1-9]\d{0,2}(\.\d{3})+(?!\d)")
 
+HEADER_WITH_UNIT = re.compile(r"^\s*(.+?)\s*\(([^()]+)\)\s*$")
+
 
 class DraftProblem(Exception):
     """Chưa soạn được; nội dung là câu tiếng Việt đọc thẳng cho người dùng."""
@@ -142,8 +144,20 @@ def _choice_input(attr: dict, wanted: str) -> tuple[AttributeValueInput, str]:
     return AttributeValueInput(attribute_id=attr["id"], option_id=hits[0]["id"]), hits[0]["label"]
 
 
+def _split_unit_from_header(attributes: list[dict], entry: dict) -> dict:
+    """Tiêu đề cột kèm đơn vị, *Trọng lượng (Kg)*: tách đơn vị ra khỏi tên. Ô ghi sẵn đơn vị thì theo ô (duoc-CR-905)."""
+    name = cut(entry.get("attribute"), NAME_MAX_LEN)
+    hit = HEADER_WITH_UNIT.match(name)
+    if hit is None or match_names(attributes, name, "name"):
+        return entry
+    number = NUMBER_WITH_UNIT.match(cut(entry.get("value"), NAME_MAX_LEN))
+    has_unit = bool(cut(entry.get("unit"), NAME_MAX_LEN) or (number and number.group(2).strip()))
+    return {**entry, "attribute": hit.group(1)} | ({} if has_unit else {"unit": hit.group(2).strip()})
+
+
 def build_attribute_value(db: Session, attributes: list[dict], entry: dict) -> tuple[AttributeValueInput, dict]:
     """Một thuộc tính nói bằng tên thành phần tử lưu được, kèm bản `{attribute, value}` đã chuẩn tên để soạn lại ra đúng kết quả cũ."""
+    entry = _split_unit_from_header(attributes, entry)
     attr = pick_one(attributes, cut(entry.get("attribute"), NAME_MAX_LEN), "thuộc tính")
     value = cut(entry.get("value"), NAME_MAX_LEN)
     if not value:

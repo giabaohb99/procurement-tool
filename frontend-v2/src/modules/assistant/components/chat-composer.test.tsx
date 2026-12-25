@@ -1,14 +1,21 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { assistantApi } from '../api/assistant-api'
+import { usePermission } from '@/core/authorization/use-permission'
 import { ChatComposer } from './chat-composer'
 
 //  Chặn gọi API thật: tải tệp lên mock ở tầng api của module (không mock axios).
 vi.mock('../api/assistant-api', () => ({
   assistantApi: { uploadAttachment: vi.fn() },
 }))
+
+vi.mock('@/core/authorization/use-permission', () => ({ usePermission: vi.fn() }))
+
+function allowProductCreate(allowed: boolean) {
+  vi.mocked(usePermission).mockReturnValue({ can: () => allowed } as unknown as ReturnType<typeof usePermission>)
+}
 
 const uploadMock = vi.mocked(assistantApi.uploadAttachment)
 
@@ -25,6 +32,7 @@ const pngMeta = { id: 7, filename: 'man-hinh.png', content_type: 'image/png', si
 
 beforeEach(() => {
   uploadMock.mockReset()
+  allowProductCreate(false)
 })
 
 describe('ChatComposer', () => {
@@ -126,14 +134,14 @@ describe('ChatComposer', () => {
     //  người dùng kéo-thả / chọn "All files".
     const nguoi = userEvent.setup({ applyAccept: false })
     const { onSend } = build()
-    const xlsx = new File(['x'], 'bang.xlsx', {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    const docx = new File(['x'], 'bang.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     })
 
-    await nguoi.upload(screen.getByLabelText('Chọn tệp đính kèm'), xlsx)
+    await nguoi.upload(screen.getByLabelText('Chọn tệp đính kèm'), docx)
 
     expect(uploadMock).not.toHaveBeenCalled()
-    expect(screen.queryByText('bang.xlsx')).not.toBeInTheDocument()
+    expect(screen.queryByText('bang.docx')).not.toBeInTheDocument()
     expect(onSend).not.toHaveBeenCalled()
   })
 
@@ -189,5 +197,14 @@ describe('ChatComposer', () => {
 
     await nguoi.type(o, 'tồn kho mã NAP0029{Enter}')
     await waitFor(() => expect(o).toHaveValue('tồn kho mã NAP0029'))
+  })
+
+  it('offers the Excel template only to people who may create products', () => {
+    build()
+    expect(screen.queryByRole('button', { name: 'tải file Excel mẫu' })).not.toBeInTheDocument()
+    cleanup()
+    allowProductCreate(true)
+    build()
+    expect(screen.getByRole('button', { name: 'tải file Excel mẫu' })).toBeInTheDocument()
   })
 })
