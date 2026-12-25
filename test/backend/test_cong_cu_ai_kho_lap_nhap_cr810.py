@@ -634,3 +634,53 @@ def test_t4_nhap_khac_giu_lo_nguoi_dung_noi_bat_ke_co_theo_doi_lo_bo_lo_tu_tin_c
                      **cf.user_text_args("draft_stock_doc", "nhập khác 2 chai vào NM1", hist))
     assert "lot_no" not in dropped["draft"]["lines"][0]
     assert any("bỏ số lô LOT-77" in w for w in dropped["warnings"]), dropped
+
+
+# ---------------------------------------------------------------- rà gộp 25/12 n11
+
+
+def test_n11_thuong_hieu_may_chon_ghi_vao_ban_nhap_bam_luc_ton_doi_khong_doi_thuong_hieu(env, world):  # noqa: F811
+    """Thẻ lấy thương hiệu IDA theo dòng tồn duy nhất. Trước lúc bấm dòng IDA về 0, còn đúng một dòng chưa có thương hiệu: phiếu
+    vẫn ra đúng thương hiệu trên thẻ (trước đây lặng lẽ lấy dòng kia)."""
+    from app.modules.stock.model import StockBalance, StockDocLine
+
+    issue = _draft(env, world["maker"], lines=[{"product_code": env.chai.code, "qty": 3}])
+    assert issue["draft"]["lines"][0]["brand_code"] == env.ida.code, issue
+    for row in env.db.query(StockBalance).filter(StockBalance.brand_id == env.ida.id).all():
+        row.qty = Decimal(0)
+    env.db.commit()
+    _balance(env, 5)
+    done = confirm_update(env.db, world["maker"], issue["proposal"]["confirm_token"])
+    assert env.db.query(StockDocLine).filter(StockDocLine.doc_id == done["id"]).one().brand_id == env.ida.id
+
+
+def test_n11_kiem_ke_cong_ty_chua_co_ton_so_giu_dung_cong_ty(env, world):  # noqa: F811
+    out = _draft(env, world["boss"], kind="adjustment", reason="Điều chỉnh theo kiểm kê", company=env.company_b.code,
+                 lines=[{"product_code": env.chai.code, "counted_qty": 2, "brand_code": "none"}])
+    assert "error" not in out, out
+    assert out["draft"].get("company") == env.company_b.code
+    assert any("chưa có tồn sổ" in a and "thành tồn của công ty này" in a for a in out["assumptions"]), out
+
+
+def test_n11_ma_cong_ty_hai_chu_nguoi_dung_noi_thi_khong_bo(env, world):  # noqa: F811
+    from app.modules.assistant.tools.confirm_fields import USER_TEXT_ARG
+
+    env.company_b.code = "AB"
+    env.db.commit()
+    said = _draft(env, world["boss"], kind="adjustment", reason="Điều chỉnh theo kiểm kê", company="AB",
+                  lines=[{"product_code": env.chai.code, "counted_qty": 2, "brand_code": "none"}],
+                  **{USER_TEXT_ARG: "kiểm kê NM1 bên AB: chai đếm được 2"})
+    assert not any(a.startswith("Bỏ công ty") for a in said["assumptions"]), said
+    lower = _draft(env, world["boss"], kind="adjustment", reason="Điều chỉnh theo kiểm kê", company="AB",
+                   lines=[{"product_code": env.chai.code, "counted_qty": 2, "brand_code": "none"}],
+                   **{USER_TEXT_ARG: "kiểm kê NM1: ab chai đếm được 2"})
+    assert any(a.startswith("Bỏ công ty AB") for a in lower["assumptions"]), lower
+
+
+def test_n12_cau_hoi_gop_co_the_thi_nhac_phan_hoi_khac_chua_tra_loi():
+    from app.modules.assistant.service import OTHER_PART_NOTE, _with_other_part_note
+
+    card = [{"name": "stock_balance"}, {"name": "draft_stock_doc"}]
+    assert _with_other_part_note("Thẻ.", card, "chai ở NM1 còn bao nhiêu? xuất 3 cái") == f"Thẻ.\n\n{OTHER_PART_NOTE}"
+    assert _with_other_part_note("Thẻ.", card, "xuất 3 cái chai ở NM1") == "Thẻ."            # tra để soạn, không phải câu hỏi
+    assert _with_other_part_note("Thẻ.", card[1:], "còn bao nhiêu, xuất 3 cái") == "Thẻ."     # không tra gì khác
