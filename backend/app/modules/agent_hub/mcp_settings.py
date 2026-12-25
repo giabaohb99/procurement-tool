@@ -113,7 +113,8 @@ GROUPS: tuple[ToolGroup, ...] = (
     ToolGroup("approve", "Duyệt phiếu qua AI: đặt xe, phòng họp, nghỉ phép, nghỉ bù, phiếu kho (khóa được ghi, có xác nhận)", False,
               frozenset({"propose_approval"})),
     ToolGroup("research", "Nghiên cứu sâu nhiều nguồn (tốn phí công ty)", False, frozenset({"deep_research"})),
-    ToolGroup("export", "Xuất tệp Excel / Word mẫu công ty", False, frozenset({"export_report_file", "export_excel_file"})),
+    ToolGroup("export", "Xuất tệp Excel / Word mẫu công ty", False, frozenset({"export_report_file", "export_excel_file",
+                                                                                    "export_stock_report"})),
     #  bao-CR-634 (K9): quản trị bằng lời — bật sẵn vì đã gác kép (khóa được ghi + quyền ai_skill / ai_mcp_key_admin).
     #  bao-CR-703: thêm background_jobs (CHỈ ĐỌC sổ việc chạy ngầm, gác setting.read trong tool).
     ToolGroup("admin", "Quản trị bằng lời: Kho skill, khóa AI, sổ việc chạy ngầm (đúng quyền)", True, frozenset({

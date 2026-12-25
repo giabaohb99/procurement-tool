@@ -135,6 +135,12 @@ truy vấn tổng hợp mới (thường là group-by / min-max).
 - duoc-CR-905: tệp Excel (`.xlsx`) cũng dùng được. Trợ lý web gắn tham số ẩn `_file_rows` (các ô đọc thẳng từ tệp) để `product_file_check.py` so với bản AI chép; khác thì
   thành cảnh báo của dòng. Tệp mẫu: `GET /api/assistant/product-template`, quyền `product.create`.
 
+### export_stock_report — Xuất Excel một báo cáo Kho [ĐÃ CODE 25/12/2026, bao-CR-810]
+- Mục đích: *Xuất Excel tồn kho Dego Cần Thơ*. Model chỉ gửi mã báo cáo (`KB03`, `KB05`, `KB06`, `KB08`, `KB16`) và bộ lọc gõ bằng mã / tên;
+  máy gọi đúng route `GET /api/stock/reports/{code}/export` nên quyền `stock.export`, phạm vi, che cột tiền là của màn Báo cáo kho.
+- Tên trùng thì trả `ask`; kho ngoài phạm vi xem trả cùng câu với kho không có. Tệp là StoredFile của người hỏi, nút *Tải báo cáo*.
+- Thiết kế: `doc/erp/kho/plans/261225-tro-ly-xuat-bao-cao-kho/plan.md`. Tổng số công cụ sổ Trợ lý: **116**.
+
 ### draft_product_update, draft_supplier, draft_legal_name, draft_unit, draft_item_group — Ghi dữ liệu gốc bằng lời [ĐÃ CODE 25/12/2026, duoc-CR-903]
 - Mục đích: "mã NAP0012 đổi màu sang trắng", "gắn tên pháp lý X cho HH001", "thêm nhà cung cấp Y, mst ...", "thêm đơn vị Cuộn". Chỉ SOẠN đề xuất, xác nhận mới ghi.
 - Quyền: theo đúng quyền sửa / tạo của từng màn, kiểm lại lúc xác nhận. Nhóm MCP `product_write` (sửa mã) và `master_write` (bốn công cụ tạo), tắt mặc định.

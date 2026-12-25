@@ -252,7 +252,7 @@ ca, cộng ca chạy lại không đổi và ca token hết hạn / sai chủ / 
 
 ### Phần Sản phẩm: định mức, mã nhà cung cấp, pháp lý (`product_bom_tool.py`, `product_master_tool.py`, duoc-CR-821, 14/12/2026)
 
-Năm tool đọc (sổ Trợ lý nay **115** tool; bảng 36 tool ở trên là mốc cũ). Phạm vi dữ liệu: `bom`, `legal_name`, `product`, `supplier` đều
+Năm tool đọc (sổ Trợ lý nay **116** tool; bảng 36 tool ở trên là mốc cũ). Phạm vi dữ liệu: `bom`, `legal_name`, `product`, `supplier` đều
 khai PUBLIC (không có lọc theo dòng), nên cửa gác là **khóa đọc**, kiểm TRƯỚC khi tra mã.
 
 | Tool | Điều kiện |
@@ -266,6 +266,8 @@ khai PUBLIC (không có lọc theo dòng), nên cửa gác là **khóa đọc**,
 Tool GHI của phần này: `draft_product` (duoc-CR-902): `product.create`, có thuộc tính thì thêm `product.write`; soạn không ghi gì, xác nhận kiểm lại từ đầu, một
 thẻ tạo đúng một mã (dấu `assistant_proposal` trong nhật ký thao tác). Nhóm MCP `product_write` tắt mặc định.
 duoc-CR-904 thêm `draft_product_batch` (nhiều mã một lượt, tối đa 50): cùng quyền, mỗi dòng một mã ký dùng một lần.
+bao-CR-810 thêm `export_stock_report` (Excel một báo cáo Kho): gọi đúng route `/api/stock/reports/{code}/export` (`stock.export`, phạm vi
+`stock`, che tiền theo `stock_value.read`); tệp gác bằng quyền SỞ HỮU như `export_excel_file`; nhóm MCP `export`, tắt mặc định.
 duoc-CR-903 thêm `draft_product_update` (`product.write`, chỉ gắn tên pháp lý thì `legal_name.write`), `draft_supplier`, `draft_legal_name`, `draft_unit`, `draft_item_group`
 (quyền tạo của từng danh mục), cùng khuôn xác nhận; bốn công cụ tạo ở nhóm MCP `master_write`, tắt mặc định. Tài khoản ngân hàng của nhà cung cấp không nhận qua AI. Định mức
 vẫn không có đường ghi; pháp lý chỉ có một cửa ghi `legal_name_draft.py`, bài canh khóa đúng các tên được nhập.

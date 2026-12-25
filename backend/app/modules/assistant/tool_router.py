@@ -151,7 +151,8 @@ GROUPS: tuple[tuple[str, frozenset[str], str], ...] = (
     #  ai-CR-178 (phase 23.1): nghiên cứu sâu nhiều nguồn, chạy nền, kết quả về chat riêng.
     ("research", frozenset({"deep_research"}),
      r"nghien cuu (sau|ky|ki|chi tiet|toan dien|day du|nhieu nguon)|bao cao nghien cuu|deep research"),
-    ("export", frozenset({"export_excel_file", "export_report_file"}),
+    #  bao-CR-810: export_stock_report (Excel báo cáo Kho, máy tự lấy số) đi cùng nhóm xuất tệp.
+    ("export", frozenset({"export_excel_file", "export_report_file", "export_stock_report"}),
      r"xuat|excel|\bword\b|bao cao|tai ve|\bfile\b|\btep\b"),
     ("glossary", frozenset({"propose_glossary_term"}), r"thuat ngu|goi la|nghia la|viet tat"),
     ("analytics", frozenset({"analytics_query", "dataset_query"}), r"thong ke|tong hop|bao nhieu|\btop\b|so sanh|xu huong"),

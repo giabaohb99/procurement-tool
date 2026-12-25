@@ -1401,6 +1401,8 @@ E2_CUA_GAC_CUA_TUNG_TOOL = {
     # (d) không tra thêm dữ liệu nào
     "export_report_file": "dựng tệp từ kết quả tool khác (đã qua apply_scope)",
     "export_excel_file": "cùng lý do export_report_file",
+    "export_stock_report": ("gọi đúng route GET /api/stock/reports/{code}/export (require stock.export, phạm vi stock, che "
+                            "tiền theo stock_value); kho ngoài phạm vi xem trả cùng câu với kho không có (bao-CR-810)"),
     "search_docs": "bài Trung tâm HDSD — nội dung mọi người đăng nhập đều đọc được",
     "glossary_lookup": "từ điển thuật ngữ nội bộ dùng chung (tab_setting) — không đọc bản ghi nghiệp vụ (ai-CR-078)",
 }
