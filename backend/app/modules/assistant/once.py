@@ -173,6 +173,7 @@ def create_once(db, user, kind: str, draft: dict, source: int = 0) -> dict:
     row_id = _claim(db, user_id, key, content_hash, kind)
     if row_id is None:
         return _existing(db, user_id, key, content_hash, kind)
+    db.info.pop(draft_create.NOTES_KEY, None)       # không mang câu của lần ghi trước trong cùng phiên
     try:
         code, oid = draft_create.create(db, user, kind, clean, source=source)
     except draft_create.DraftKept as e:         # lớp con: phải đứng TRƯỚC DraftError
@@ -188,8 +189,10 @@ def create_once(db, user, kind: str, draft: dict, source: int = 0) -> dict:
         log.exception("confirm_draft %s: lỗi chưa rõ, giữ dấu #%s", kind, row_id)
         _keep(db, row_id, OnceState.UNCLEAR)
         raise draft_create.DraftError(UNCLEAR_MESSAGE) from None
+    notes = db.info.pop(draft_create.NOTES_KEY, None)
     _keep(db, row_id, OnceState.DONE, code, oid)
-    return {"code": code, "id": oid, "once_id": row_id, "already_done": False, "submitted": False}
+    return {"code": code, "id": oid, "once_id": row_id, "already_done": False, "submitted": False,
+            **({"notes": list(notes)} if notes else {})}
 
 
 def mark_submitted(db, user, once_id: int) -> None:

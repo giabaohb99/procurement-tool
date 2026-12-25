@@ -354,6 +354,11 @@ def log_change(db: Session, user, kind: str, oid: int, code: str, action, summar
         logging.getLogger("app.agent_hub").exception("agent_hub: ghi sổ thay đổi hỏng (%s #%s)", kind, oid)
 
 
+#  Câu báo thêm của lần ghi (bao-CR-810: lần nhận đã lưu ở ĐMH mà sổ kho chưa ghi) — `confirm_receipt` đặt vào `db.info`, chốt một
+#  lần (`once.create_once`, cùng tiến trình ERP) lấy ra trả cổng MCP dưới khóa `notes`.
+NOTES_KEY = "draft_notes"
+
+
 def create(db: Session, user, kind: str, draft: dict, source: int = 0) -> tuple[str, int]:
     """Tạo thật; trả (mã phiếu, id). Ném DraftError với câu đọc được khi không tạo được.
     `source` (ai-CR-182): kênh người dùng xác nhận — chỉ để ghi sổ thay đổi."""

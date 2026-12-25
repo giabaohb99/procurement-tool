@@ -397,6 +397,10 @@ def _once_notes(out: dict, kind: str, code: str, made: dict, submit_error: str) 
             head.append(f"Phiếu {code} nay đã hủy; cần phiếu mới thì soạn bản nháp mới.")
         if made.get("content_changed"):
             head.append(CHANGED_NOTE)
+    if made.get("notes"):
+        #  bao-CR-810: lần nhận đã lưu ở ĐMH nhưng sổ kho chưa ghi — câu đủ hai nửa nằm ở `stock_pending`.
+        out["stock_pending"] = list(made["notes"])
+        head.append("Phần sang sổ kho CHƯA ghi (xem stock_pending): báo người dùng đúng các câu đó; KHÔNG bảo ghi lại lần nhận.")
     if submit_error:
         out["submitted"], out["submit_error"] = False, submit_error
         head.append(f"Đã lập phiếu {code} ở Nháp nhưng chưa gửi duyệt được: {submit_error}")

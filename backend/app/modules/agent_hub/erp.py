@@ -751,7 +751,8 @@ class _Remote:
         #  ERP bản cũ bỏ qua `once`: chỉ có code / id, chạy như trước.
         return {"code": str(out.get("code") or ""), "id": int(out.get("id") or 0), "once_id": int(out.get("once_id") or 0),
                 "already_done": bool(out.get("already_done")), "submitted": bool(out.get("submitted")),
-                "content_changed": bool(out.get("content_changed")), "cancelled": bool(out.get("cancelled"))}
+                "content_changed": bool(out.get("content_changed")), "cancelled": bool(out.get("cancelled")),
+                **({"notes": [str(x) for x in out["notes"]]} if out.get("notes") else {})}
 
     def submit_draft(self, db, user, kind: str, oid: int, source: int = 0, once_id: int = 0) -> None:
         from .draft_create import DraftError
