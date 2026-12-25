@@ -312,3 +312,18 @@ Chạy lại `test_cong_cu_ai_kho_lap_nhap_cr810.py` + `test_assistant_gon_luot_
 (c) ô *Lô sắp hết hạn* thêm câu *báo cáo hiện N dòng vì một lô có thể nằm ở nhiều kho* khi số dòng khác số lô. (d) `--prepare` liệt kê
 *mã kế toán không điền* (không ghi đè). ad2602470: phiếu nhập máy sinh theo ĐMH đã xác nhận chỉ mở số và ngày hóa đơn, ô khác 400; khớp lọc
 *Chưa có số hóa đơn* (lọc này đã gồm phiếu nhập theo ĐMH).
+
+## 16. Rà sau khi đẩy: 09f6b18be và f41d10c21, câu báo việc B và tự sang sổ sau Ghi đơn vị (Agent 5)
+
+Chạy lại `test_nhan_hang_ghi_lan_nhan_cr810.py`: 24 đạt. Kết luận: **đạt**, hai điểm nhỏ.
+
+- 09f6b18be: câu theo đường ghi nói rõ đã lưu gì (thủ kho: *chưa được lưu*; thu mua: *số trên đơn đã lưu, chỉ phần sang sổ chờ*, cấm ghi
+  lại). Lý do cắt ở 180 ký tự để phần việc phải làm ở cuối câu không bị cắt khi dòng chờ giữ 500 ký tự.
+- f41d10c21: `apply_units` ghi xong gọi `retry_pending_receipts` cho đúng các mã vừa ghi, từng đơn qua `sync_po` (tự commit, nuốt lỗi), nên đơn
+  lỗi không làm mất đơn vị vừa ghi; phần còn chờ giữ lý do mới, câu kết quả nêu số đã sang sổ, số còn chờ và lý do đầu.
+
+Điểm nhỏ:
+
+1. `posted` = số dòng không còn ở trạng thái Chờ, nên dòng bị `sync_po` chuyển sang *Bỏ qua* cũng được đếm là *đã sang sổ kho*.
+2. Phiếu nhập tự sinh lúc này mang người bấm Ghi đơn vị (thường là người khai mã, không phải thủ kho) làm người lập. Đúng với đường đồng bộ
+   hiện có, nhưng người đó có thể không có quyền Kho; ghi lại để A1 biết khi soát nhật ký.
