@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## TRO-LY-KHO-L8-3-4-5-2512 | bao-CR-810 Trợ lý Kho: ba lỗi nhỏ lượt kiểm 8 (câu trống, tự đặt số lượng, lộ cờ track_lot)
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI, Kho
+
+Ba lỗi nhỏ của `doc/erp/kho/kiem-thu/261225-ket-qua-kiem-luot-8.md`. L8-3: model yếu tra dữ liệu xong trả câu trống (*Xuất Excel tồn kho Dego Cần Thơ*), màn hiện bong bóng rỗng; nay Trợ lý web thay câu trống bằng câu dự phòng nói rõ chưa trả lời được và cách hỏi lại. L8-4: người dùng không nói số lượng thì model tự đặt 1 và có lần tự thêm hạn dùng; nay số lượng (hoặc số đếm của phiếu kiểm kê) phải có trong yêu cầu hiện tại, không có thì thẻ hỏi lại (số dính trong mã hàng, số lô không tính; người dùng nói *hết, toàn bộ, tất cả* thì để model lấy số tồn), còn ngày sản xuất, hạn dùng người dùng không nói thì máy bỏ và báo. L8-5: kết quả công cụ tồn kho và đọc sản phẩm không còn khóa `track_lot`, chỉ còn nhãn lời thường *Mã theo dõi lô / Mã không theo dõi lô*. Kèm ý nhỏ của Agent 4 khi rà n12: chỉ tìm mã hàng hay nhà cung cấp trước khi soạn thì không thêm câu nhắc phần hỏi khác.
+
+Mã nguồn: `backend/app/modules/assistant/service.py`, `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/stock_tool.py`, `backend/app/modules/assistant/tools/erp_read_tool.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_assistant_gon_luot_cr183.py`.
+Commit: commit kế.
+
 ## TRO-LY-KHO-N10-N13-2512 | bao-CR-810 Kho: bốn điểm nhỏ n10 đến n13 của biên bản rà gộp 25/12
 - status: xong
 - date: 2026-12-25
@@ -122,7 +133,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 Bốn điểm nhỏ của `doc/erp/kho/kiem-thu/261225-bien-ban-ra-gop.md`. n10: bài kiểm chế độ tách tự dựng app nên đổi thứ tự router trong `main.py` vẫn xanh; thêm bài nạp `app.main` thật ở chế độ erp (tiến trình riêng) và đòi mọi đường giữ lại ở ERP khớp router của ERP trước router chuyển tiếp, đường Bỏ qua thẻ thì đi chuyển tiếp. n11: thẻ lập phiếu kho ghi luôn thương hiệu, tình trạng (và lô của phiếu kiểm kê) máy tự chọn vào bản nháp trong mã ký, nên lúc bấm dòng tồn trên thẻ đã về 0 thì phiếu vẫn đúng thương hiệu trên thẻ thay vì lặng lẽ lấy dòng khác; phiếu kiểm kê cho công ty chưa có tồn sổ giữ đúng công ty người dùng nói, kèm câu số đếm sẽ thành tồn của công ty đó; mã công ty hai chữ người dùng nói (so nguyên chữ, phân biệt hoa thường) không bị bỏ nữa. n12: câu hỏi gộp (hỏi tồn và lập phiếu) mà Trợ lý dừng ở thẻ thì thêm câu nhắc phần hỏi khác chưa được trả lời, hỏi lại riêng; chỉ gọi công cụ khác để tìm mã thì không nhắc. n13: ô Thương hiệu ở màn chi tiết mã nhớ mọi tên đã gặp của mã đó, chọn thương hiệu A xong vẫn đổi sang B được; tách thành hook `use-brand-options` có bài kiểm (kèm bài cho N2: thủ kho không có quyền Sản phẩm vẫn thấy tên).
 
 Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/service.py`, `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `frontend-v2/src/modules/inventory/hooks/use-brand-options.ts`, `frontend-v2/src/modules/inventory/hooks/use-brand-options.test.tsx`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_nut_xac_nhan_che_do_tach_cr810.py`.
-Commit: commit kế.
+Commit: ae8f8ef1c.
 
 ## TRO-LY-KHO-T4-LO-YEU-CAU-HIEN-TAI-2512 | bao-CR-810 Trợ lý Kho: số lô chỉ lấy từ yêu cầu hiện tại, giữ lô cho mọi mã
 - status: xong

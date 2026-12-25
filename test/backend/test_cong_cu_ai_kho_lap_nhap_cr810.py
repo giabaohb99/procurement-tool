@@ -185,11 +185,11 @@ def test_lo_va_loai_nhap_xuat_theo_loi_nguoi_dung_khi_model_bo_sot(env, world): 
     assert "Loại nhập xuất: Nhập khác theo lời người dùng." in out["assumptions"]
     assert not any("bỏ số lô" in w for w in out["warnings"]), out["warnings"]
     assert out["draft"]["lines"][0]["lot_no"] == "DEMO-AI03" and out["draft"]["reason"] == "Nhập khác"
-    two = _draft(env, world["maker"], reason="", **{USER_TEXT_ARG: "xuất hủy hai dòng, lô A1 và lô B2"},
+    two = _draft(env, world["maker"], reason="", **{USER_TEXT_ARG: "xuất hủy hai dòng mỗi dòng 1 cái, lô A1 và lô B2"},
                  lines=[{"product_code": env.chai.code, "qty": 1}, {"product_code": env.chai.code, "qty": 1}])
     assert any("lô A1, B2 mà đề xuất chưa có" in w for w in two.get("warnings", [])), two
     assert "Loại nhập xuất: Xuất hủy" in two["summary_lines"], two
-    plain = _draft(env, world["maker"], **{USER_TEXT_ARG: "xuất 1 chai lô hàng mới"})
+    plain = _draft(env, world["maker"], **{USER_TEXT_ARG: "xuất 3 chai lô hàng mới"})
     assert not any("Người dùng có nói lô" in w for w in plain["warnings"]), plain        # *lô hàng* không phải số lô
 
 
@@ -581,11 +581,50 @@ def test_phieu_xuat_cong_ty_model_tu_gui_bi_bo_va_cong_ty_khong_co_ton_thi_hoi(e
     assert "Công ty: Công ty IDA (lấy theo tồn ở kho)" in mcp["summary_lines"], mcp     # kênh không có lời người dùng (MCP)
     _balance(env, 2, company=env.company_b, brand=env.aba, product=env.nhan)
     _balance(env, 2, company=env.company, brand=env.ida, product=env.nhan)
-    two = _draft(env, world["maker"], company=env.company_b.code, **{USER_TEXT_ARG: f"xuất nhẫn, công ty {env.company_b.code}"},
+    two = _draft(env, world["maker"], company=env.company_b.code, **{USER_TEXT_ARG: f"xuất 1 chai, 1 nhẫn, công ty {env.company_b.code}"},
                  lines=[{"product_code": env.chai.code, "qty": 1}, {"product_code": env.nhan.code, "qty": 1}])
     assert "error" not in two, two                     # ABA có tồn một mã trên phiếu: giữ công ty người dùng nói
     assert "1 Cái" in understood({"kind": "issue", "lines": [{"product_code": "A", "entry_qty": 1, "entry_unit": "Cái"}]})
     assert "Dòng 1: A · 1" in understood({"kind": "issue", "lines": [{"product_code": "A", "entry_qty": 1}]})
+
+
+def test_l84_thieu_so_luong_thi_hoi_khong_tu_dat_1_va_bo_han_dung_tu_them(env, world):  # noqa: F811
+    """Kiểm dev lượt 8 L8-4: *CAN0002, lô DEMO-AI04* không nói số lượng, model tự đặt 1 Cái; lần sau còn tự thêm HSD 25/12/2027.
+    Số lượng phải có trong yêu cầu hiện tại, không có thì hỏi; số dính trong mã (*CAN0002*, *AI04*) không tính. NSX / HSD người dùng
+    không nói thì máy bỏ và báo."""
+    from app.modules.assistant.tools.confirm_fields import USER_REQUEST_ARG, USER_TEXT_ARG
+
+    said = f"Lập phiếu nhập khác vào NM1: {env.chai.code}, lô DEMO-AI04"
+    line = {"product_code": env.chai.code, "qty": 1, "brand_code": env.ida.code, "lot_no": "DEMO-AI04",
+            "exp_date": "2027-12-25"}
+    out = _draft(env, world["boss"], kind="receipt_other", reason="", **{USER_TEXT_ARG: said, USER_REQUEST_ARG: said}, lines=[dict(line)])
+    assert "draft" not in out and "Cho biết số lượng cần ghi" in out.get("ask", ""), out
+    ok = _draft(env, world["boss"], kind="receipt_other", reason="", **{USER_TEXT_ARG: said, USER_REQUEST_ARG: f"{said}\nmột cái"},
+                lines=[dict(line)])
+    assert "draft" in ok, ok
+    assert ok["draft"]["lines"][0]["qty"] == 1 and "exp_date" not in ok["draft"]["lines"][0], ok
+    assert "Dòng 1: máy bỏ hạn dùng 2027-12-25 vì người dùng chưa nói ngày này trong yêu cầu." in ok["warnings"], ok
+    kept = _draft(env, world["boss"], kind="receipt_other", reason="", **{USER_TEXT_ARG: said,
+                  USER_REQUEST_ARG: f"{said}, số lượng 1, HSD 25/12/2027"}, lines=[dict(line)])
+    assert kept["draft"]["lines"][0]["exp_date"] == "2027-12-25" and not kept["warnings"], kept
+    count = _draft(env, world["boss"], kind="adjustment", reason="Điều chỉnh theo kiểm kê",
+                   **{USER_TEXT_ARG: "kiểm kê chai ở NM1", USER_REQUEST_ARG: "kiểm kê chai ở NM1"},
+                   lines=[{"product_code": env.chai.code, "counted_qty": 18, "brand_code": env.ida.code}])
+    assert "Cho biết số đếm thực tế cần ghi" in count.get("ask", ""), count
+    every = _draft(env, world["maker"], **{USER_TEXT_ARG: "xuất hết chai ở NM1", USER_REQUEST_ARG: "xuất hết chai ở NM1"},
+                   lines=[{"product_code": env.chai.code, "qty": 1}])
+    assert "draft" in every, every                       # *hết*: model lấy số tồn, không hỏi lại
+
+
+def test_l85_ket_qua_ton_kho_khong_con_khoa_track_lot(env, world):  # noqa: F811
+    """Kiểm dev lượt 8 L8-5: câu trả lời tồn kho lộ *(track_lot: false)*; kết quả công cụ chỉ còn nhãn lời thường."""
+    from app.modules.assistant.tools.base import ToolContext
+    from app.modules.assistant.tools.erp_read_tool import _product_deco
+    from app.modules.assistant.tools.stock_tool import _product_info
+
+    info = _product_info(ToolContext(db=env.db, user=world["boss"]), env.chai, {})
+    assert "track_lot" not in info and info["lot_tracking_label"] in ("Mã theo dõi lô", "Mã không theo dõi lô"), info
+    assert _product_deco({"code": "A", "track_lot": False}) == {"code": "A", "lot_tracking_label": "Mã không theo dõi lô"}
 
 
 # ---------------------------------------------------------------- rà gộp 25/12 T4: số lô chỉ từ yêu cầu hiện tại
@@ -684,3 +723,5 @@ def test_n12_cau_hoi_gop_co_the_thi_nhac_phan_hoi_khac_chua_tra_loi():
     assert _with_other_part_note("Thẻ.", card, "chai ở NM1 còn bao nhiêu? xuất 3 cái") == f"Thẻ.\n\n{OTHER_PART_NOTE}"
     assert _with_other_part_note("Thẻ.", card, "xuất 3 cái chai ở NM1") == "Thẻ."            # tra để soạn, không phải câu hỏi
     assert _with_other_part_note("Thẻ.", card[1:], "còn bao nhiêu, xuất 3 cái") == "Thẻ."     # không tra gì khác
+    found = [{"name": "product_search"}, {"name": "draft_stock_doc"}]
+    assert _with_other_part_note("Thẻ.", found, "Lập phiếu xuất CAN0002 1 cái được không?") == "Thẻ."  # chỉ tìm mã trước khi soạn

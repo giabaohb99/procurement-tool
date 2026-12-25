@@ -83,6 +83,13 @@ def _po_deco(item: dict) -> dict:
     return item
 
 
+def _product_deco(item: dict) -> dict:
+    """Lượt 8 L8-5: cờ `track_lot` thành nhãn lời thường, không để model chép tên khóa kỹ thuật vào câu trả lời."""
+    if "track_lot" in item:
+        item["lot_tracking_label"] = "Mã theo dõi lô" if item.pop("track_lot") else "Mã không theo dõi lô"
+    return item
+
+
 def _contract_deco(item: dict) -> dict:
     if "status" in item and "status_label" not in item:
         item["status_label"] = CONTRACT_STATUS.labels.get(item["status"], item["status"])
@@ -225,7 +232,8 @@ RESOURCES: dict[str, Resource] = {r.key: r for r in (
                      "legal_status_label", "is_stock_item", "track_lot", "shelf_life_days"),
              filters=("search", "item_group", "unit", "is_active", "item_role", "brand_id"),
              list_route=_route("product.controller", "list_products"),
-             detail=_route_detail("product.controller", "get_product", "pid"), detail_url="/production/products/{id}"),
+             detail=_route_detail("product.controller", "get_product", "pid"), detail_url="/production/products/{id}",
+             decorate=_product_deco),
     Resource("contract", "Hợp đồng", "contract", "/production/contracts",
              fields=("id", "code", "title", "party_type_label", "party_code", "party_name", "contract_type_label",
                      "start_date", "end_date", "signed", "status", "status_label", "expiry_label", "company_id"),
