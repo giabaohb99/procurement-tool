@@ -210,6 +210,17 @@ Phòng Sản xuất trả lời xong 71 câu vòng 2 trên trang hỏi đáp t�
 Mã nguồn: `doc/erp/san-xuat/nghien-cuu/29-tra-loi-vong-2-2412.md`, `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md`, `doc/erp/san-xuat/README.md`.
 Commit: commit kế.
 
+## TRO-LY-XUAT-BAO-CAO-KHO-RA-2512 | bao-CR-810 Trợ lý xuất Excel báo cáo Kho: sửa bốn điểm rà R1–R4 và lỗi L8-7
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI, Kho
+
+Sửa bốn điểm nhỏ Agent 4 nêu khi rà công cụ xuất Excel báo cáo Kho. R1: nhiều mã hàng hay nhà cung cấp cùng khớp tên thì câu hỏi lại nêu đúng số khớp (trước bị cắt ở 6). R2: thêm tham số số lô (KB05) và phân loại hàng (máy đổi chữ gõ ra đúng một phân loại đang có, trùng nhiều thì hỏi lại), để câu *xuất Excel lô DEMO-T22* không ra cả báo cáo. R3: chỉ dựng báo cáo một lần, số dòng đọc từ vùng lọc của tệp route vừa dựng. R4: KB03 chỉ nói đến ngày thì câu giả định ghi đúng *từ đầu tháng này tới ngày đó*. Kèm lỗi L8-7 của lượt kiểm 8: Trợ lý đang hỏi số lượng mà dòng *Đã ghi nhận* nối sau còn ghi số 1 do model tự đặt; nay dòng chưa nói số lượng chỉ còn mã và lô. Bốn bài kiểm mới, đỏ cả bốn với mã cũ.
+
+Mã nguồn: `backend/app/modules/assistant/tools/stock_export_tool.py`, `backend/app/modules/assistant/tools/stock_draft_tool.py`, `test/backend/test_tro_ly_xuat_bao_cao_kho_cr810.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `doc/agent-hub/06-cong-mcp.md`, `doc/erp/kho/plans/261225-tro-ly-xuat-bao-cao-kho/plan.md`.
+Commit: commit kế.
+
 ## TRO-LY-NHAN-HANG-SO-KHO-CHO-2512 | bao-CR-810 Trợ lý ghi lần nhận: báo rõ khi phần sổ kho chưa ghi
 - status: xong
 - date: 2026-12-25
