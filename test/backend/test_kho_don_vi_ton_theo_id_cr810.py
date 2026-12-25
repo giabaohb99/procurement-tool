@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import text
 
 from kho_factory import MAKER, build_stock_env, make_doc, receipt
+from nhan_hang_factory import make_po
 
 
 @pytest.fixture
@@ -67,6 +68,7 @@ def test_tu_dien_don_vi_tu_dmh_gan_id(env):
     from app.modules.stock.po_receipt_sync import ensure_stock_unit
 
     _raw_update(env, unit="", stock_unit_id=None)
+    make_po(env, unit=env.unit.name)               # Việc B: máy chỉ điền khi các lần mua cho đúng một đơn vị
     product = env.db.merge(env.chai)
     unit = ensure_stock_unit(env.db, product, env.unit.name, MAKER, "DMH-THU")
     env.db.commit()
@@ -211,5 +213,6 @@ def test_dien_don_vi_tu_dmh_so_theo_khoa_chuan_khong_theo_collation(env):
     stray = env.unit.name[0] + "\u0301" + env.unit.name[1:]
     assert unit_by_name(env.db, stray).id == env.unit.id
     _raw_update(env, unit="", stock_unit_id=None)
+    make_po(env, unit=env.unit.name.upper())
     unit = ensure_stock_unit(env.db, env.db.merge(env.chai), env.unit.name.upper(), MAKER, "DMH-HOA")
     assert unit is not None and unit.id == env.unit.id

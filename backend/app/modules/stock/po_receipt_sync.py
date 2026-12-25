@@ -461,12 +461,23 @@ def unit_by_name(db: Session, name: str) -> Unit | None:
     return next((u for u in db.query(Unit).order_by(Unit.id) if unit_key(u.name) == key), None)
 
 
+def _unit_screen_hint(db: Session, actor_id: int) -> str:
+    """Lời nhắc thêm khi người bấm không có quyền ghi ở màn Mã chưa có đơn vị (`product.write`)."""
+    from app.core.auth import user_has_permission
+    from app.modules.user.model import User
+
+    actor = db.get(User, actor_id) if actor_id else None
+    return "" if actor is not None and user_has_permission(db, actor, "product", "write") else CONTAINER_UNIT_HINT
+
+
 def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code: str) -> Unit | None:
     """Mã chưa có id đơn vị tồn: điền đơn vị ĐMH khi tên đó có trong danh mục (ghi nhật ký). Trả đơn vị tồn.
 
     Không đè id đã có. Mã có chữ đơn vị mà chưa có id (chữ không khớp danh mục) thì id thắng: bộ đồng bộ Sản phẩm chép tên
     chuẩn đè lên chữ cũ. Đơn vị ĐMH là đơn vị chứa hàng (`CONTAINER_UNITS`) thì không điền, báo `SyncError` để người dùng chọn
-    ở màn Mã chưa có đơn vị."""
+    ở màn Mã chưa có đơn vị. Việc B (A1 chốt 25/12): chỉ điền khi `unit_suggest.receipt_auto_unit` cho đúng một đơn vị không cảnh
+    báo (cùng luật chọn sẵn của màn đó), không thì `SyncError` nêu mã, lý do, chỗ bấm. Lần nhận ở ĐMH vẫn lưu; chỉ phần ghi sổ
+    kho chờ, như ca Thùng."""
     from app.core.audit import record
 
     from .doc_service import resolve_stock_unit
@@ -480,13 +491,13 @@ def ensure_stock_unit(db: Session, product, po_unit: str, actor_id: int, po_code
     from app.modules.catalog.name_key import normalize_name_key
 
     if normalize_name_key(unit.name) in {normalize_name_key(n) for n in CONTAINER_UNITS}:
-        from app.core.auth import user_has_permission
-        from app.modules.user.model import User
+        raise SyncError(container_unit_message(product.code, unit.name), hint=_unit_screen_hint(db, actor_id))
+    from .unit_suggest import receipt_auto_unit
 
-        actor = db.get(User, actor_id) if actor_id else None
-        can_pick = actor is not None and user_has_permission(db, actor, "product", "write")
-        raise SyncError(container_unit_message(product.code, unit.name), hint="" if can_pick else CONTAINER_UNIT_HINT)
-    product.stock_unit_id = unit.id                                    # gán id; bộ đồng bộ Sản phẩm chép tên chuẩn vào chữ
+    unit, why = receipt_auto_unit(db, product)     # Việc B: chỉ điền khi màn Mã chưa có đơn vị cũng chọn sẵn đúng một đơn vị
+    if unit is None:
+        raise SyncError(why, hint=_unit_screen_hint(db, actor_id))
+    product.stock_unit_id = unit.id                                   # gán id; bộ đồng bộ Sản phẩm chép tên chuẩn vào chữ
     product.updated_by = actor_id
     db.flush()
     record(db, actor_id, "product", product.id, "update", f"Máy điền đơn vị từ ĐMH {po_code}: {unit.name}", commit=False)
