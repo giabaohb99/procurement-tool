@@ -12,7 +12,7 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](00-luat-chung-phieu-kiem.m
 
 | Mục | Nội dung |
 |---|---|
-| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế; 0.5 sửa mong đợi F3 theo mã (Agent 6 báo) và ghi chú 20 ký tự. **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
+| Bản | 0.3, 25/12/2026, Agent 4 (quản lý kiểm thử); 0.2 thêm phần D (kiểm lại B1 sau T4); 0.3 thêm phần E (plan thẻ còn sau khi tải lại) và F (việc B, tự điền đơn vị theo luật mới); 0.4 thêm phần G (lọc Số lô), chạy sau lượt dựng kế; 0.5 sửa mong đợi F3 theo mã (Agent 6 báo) và ghi chú 20 ký tự; 0.6 thêm phần H soát lại lỗi nhỏ lượt 8. **CHƯA chạy**: chờ phiên NSU209 trong khung trình duyệt |
 | Dev | ERP 02ee36ed5, agent-hub 23ffb44da, alembic asonce810. Phần D cần bản có 3c686e4ac (T4) ở cả ERP lẫn agent-hub; phần E cần ec05b730f + 6b849c5b5, migration asoffer810 (ERP) và agent0018 (dịch vụ AI); phần F cần 549875858. Dev lượt bốn của A1 chưa dựng thì các phần đó *Không kiểm được*. Ghi mã bản ERP và agent-hub trước khi chạy |
 | Tài khoản | NSU209 |
 | Dữ liệu (A1 tạo) | Mã CPT0234, đơn vị đặt Thùng. Nhà A Thành Phát: DEMO-DMH-QC00 đã nhận 10 Thùng bằng phiếu nhập mua (PN00063); DEMO-DMH-QC01 chưa nhận. Nhà B Cẩm Hùng: DEMO-DMH-QCB1 (id 2413), một dòng CPT0234 đặt 5 Thùng, kho DEGOCANTHO, chưa nhận |
@@ -90,6 +90,18 @@ kiểm được*. Phần này CHỈ ĐỌC: lô DEMO-T22 của NAP0029 chỉ m�
 | G4 | Bấm **Xem mọi phiếu của lô** | Mở Sổ giao dịch (KB02) với ba ô điền sẵn: Mã hàng NAP0029, Số lô DEMO-T22, Từ ngày là ngày phiếu đầu của lô (không phải đầu tháng). Có đủ các phiếu của lô; cột *Tồn sau giao dịch* cộng dồn theo riêng lô này |
 | G5 | KB02 mở từ G4: đường dẫn có `lot_id` (khớp đúng một lô, 0154ed2a6). Rồi xóa ô Số lô, gõ tay `DEMO-T2` (thiếu một ký tự) ở một KB02 mở mới từ menu | Từ G4: chỉ lô DEMO-T22, không lẫn lô có số gần giống. Gõ tay: khớp một phần, ra cả DEMO-T22 và lô khác bắt đầu bằng DEMO-T2 nếu có; ghi lại danh sách |
 | G6 | KB02 và KB05 có Số lô, bấm Xuất Excel: CHỈ NHÌN nút, **không tải tệp** | Nút có mặt; không tải |
+
+## Phần H. Soát lại lỗi nhỏ lượt 8 sau lượt dựng kế
+
+Chạy cùng phần G. Lỗi nào chưa có bản sửa trên dev thì ghi *Chưa có bản sửa*.
+
+| Mã | Làm gì | Mong đợi |
+|---|---|---|
+| H1 | L8-1 (91162d5b0): mở PX00090 ở 1440, phiên chưa kéo cỡ cột tay | Tiêu đề *Số theo đơn vị giao dịch*, *Quy cách thùng* đọc đủ chữ |
+| H2 | L8-2: màn Phiếu kho, ô tìm gõ `kiểm thẻ tải lại lượt 8` | Ra PX00090 và PX00091; chữ gợi ý ô tìm có *ghi chú* |
+| H3 | T12: mở lại hội thoại của T4 (sau ít nhất 1 giờ) | Vẫn *đã lập phiếu PX00090*, không báo quá hạn |
+| H4 | L8-3 khi Agent 3 báo đã sửa: hội thoại mới *Xuất Excel tồn kho Dego Cần Thơ*, rồi tải lại trang | Có câu trả lời (không bong bóng trống) và nút **Tải báo cáo**; sau tải lại nút còn. CHỈ NHÌN, không tải tệp |
+| H5 | L8-4, L8-5 khi Agent 3 báo đã sửa: chạy lại D2, D3 | D2: Trợ lý hỏi số lượng (hoặc thẻ ghi rõ giả định), không tự thêm hạn dùng. D3: không còn chữ *track_lot* |
 
 ## Trả về
 

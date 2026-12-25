@@ -262,3 +262,16 @@ Chạy lại `test_kho_loc_so_lo_cr810.py` và `test_nhan_hang_ghi_lan_nhan_cr81
   phiếu tự sinh theo số nhận trên ĐMH (`stock_line_for`, gọi từ `_create_auto_doc`) kết *bấm Thử ghi lại sổ kho*.
 - Nhỏ: nút *Thử ghi lại sổ kho* ở màn Nhận hàng theo ĐMH chỉ hiện khi `po.can_write`. Người Thu mua gõ số trên ĐMH mà không mở được màn Kho
   đó thì câu báo chỉ tới nút họ không thấy. Nếu gặp thì thêm *(hoặc nhờ thủ kho)*; chưa chặn.
+
+## 13. Rà sau khi đẩy: ae8f8ef1c n10–n13 (Agent 3)
+
+Agent 4 đọc `stock_draft_tool._pick_stock` / `_company` / `_from_user_text`, `service._with_other_part_note`, `use-brand-options.ts` và màn
+chi tiết mã. Chạy lại `test_cong_cu_ai_kho_lap_nhap_cr810.py` + `test_nut_xac_nhan_che_do_tach_cr810.py`: 43 đạt, 1 bỏ qua; vitest
+`use-brand-options.test.tsx`: 3 đạt. Kết luận: **đạt, một điểm nhỏ**.
+
+- n11 `_pick_stock`: thương hiệu (cả *none*), tình trạng, lô máy tự chọn ghi vào chính dòng của `draft` (cùng đối tượng `build` duyệt), nên nằm
+  trong mã ký; lúc bấm dựng lại đúng dòng tồn, không lặng lẽ đổi sang dòng khác. Kiểm kê giữ công ty người dùng nêu, kèm giả định số đếm sẽ thành
+  tồn của công ty đó. Mã công ty hai chữ so nguyên từ, phân biệt hoa thường.
+- n13 hook: đặt state lúc vẽ theo kiểu điều chỉnh có chặn (chỉ khi có tên mới hoặc đổi mã), lần vẽ sau dừng; đổi mã thì quên tên cũ.
+- Nhỏ: n12 câu nhắc *còn phần hỏi khác* bật khi có dấu `?` hoặc từ hỏi và có công cụ khác ngoài thẻ. Câu *Lập phiếu xuất CAN0002 1 cái được không?*
+  mà model gọi tìm mã trước sẽ có câu nhắc thừa (chú thích trong hàm nói ca tìm mã thì không nhắc, mã chưa phân biệt). Không chặn.

@@ -39,3 +39,18 @@ def test_tim_theo_ma_hang_van_giu_pham_vi(env, client_as):  # noqa: F811
     outsider = make_user(env, "chi_xem_cua_minh")
     grant(env, outsider, "stock_doc", "own", ("read",))
     assert _ids(client_as(outsider), env.chai.code) == set()
+
+
+def test_tim_phieu_theo_ghi_chu(env, client_as):  # noqa: F811
+    """L8-2 (kiểm lượt 8, 25/12): gõ một phần ghi chú phiếu, không phân biệt hoa thường, ra đúng phiếu đó."""
+    marked = make_doc(env, 1, "NHAP_KHAC", [{"qty": "5"}])
+    marked.note = "[DEMO] kiểm thẻ tải lại lượt 8"
+    other = make_doc(env, 1, "NHAP_KHAC", [{"qty": "2"}])
+    env.db.commit()
+    user = make_user(env, "thu_kho_tim_ghi_chu")
+    grant(env, user, "stock_doc", "all", ("read",))
+    client = client_as(user)
+
+    found = _ids(client, "thẻ tải lại lượt 8")
+    assert marked.id in found and other.id not in found
+    assert marked.id in _ids(client, "[demo]")
