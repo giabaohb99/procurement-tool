@@ -30,6 +30,13 @@ TOOLS_WITH_USER_TEXT = frozenset({"draft_leave_request", "draft_purchase_request
                                   #  duoc-CR-903: mã số thuế, điện thoại, mã vạch.
                                   "draft_product_update", "draft_supplier"})
 USER_TEXT_MAX = 3000
+#  Rà gộp 25/12 T4: tool đọc riêng câu của YÊU CẦU HIỆN TẠI (số lô chỉ lấy từ đây, không từ tin cũ của người dùng).
+USER_REQUEST_ARG = "_user_request"
+TOOLS_WITH_USER_REQUEST = frozenset({"draft_stock_doc"})
+#  Câu mở đầu của Trợ lý web khi `draft_stock_doc` hỏi lại (`assistant.service._stock_draft_text`): người dùng trả lời câu hỏi
+#  này thì tin trước đó vẫn thuộc cùng một yêu cầu.
+STOCK_ASK_HEAD = "Chưa lập được đề xuất, chưa có phiếu nào."
+_REQUEST_ASKS_MAX = 3
 
 ASKED_PARAM = {
     "type": "array", "items": {"type": "string"},
@@ -87,6 +94,33 @@ def need(items: list[dict]) -> dict:
                  "điền thay họ. Họ trả lời xong thì gọi lại tool với đủ thông tin; ý nào họ bảo bỏ qua thì đưa tên ô vào "
                  f"`{ASKED_ARG}`."),
     }
+
+
+def user_text_args(name: str, message, history) -> dict:
+    """Tham số ẩn chèn cho tool soạn nháp (model không thấy, không điền được). Dùng chung cho Trợ lý web và bot."""
+    if name not in TOOLS_WITH_USER_TEXT:
+        return {}
+    text = message if isinstance(message, str) else ""
+    out = {USER_TEXT_ARG: recent_user_text(text, history)}
+    if name in TOOLS_WITH_USER_REQUEST:
+        out[USER_REQUEST_ARG] = request_text(text, history)
+    return out
+
+
+def request_text(message: str, history: list | None) -> str:
+    """Câu của yêu cầu hiện tại: câu vừa gõ, cộng các câu trước mà ngay sau là câu hỏi lại của chính công cụ phiếu kho
+    (người dùng đang trả lời câu hỏi đó). Câu hỏi, câu yêu cầu khác ở tin cũ không tính (T4)."""
+    parts = [str(message or "")]
+    turns = [h for h in history or [] if isinstance(h, dict)]
+    i = len(turns) - 1
+    while i >= 1 and len(parts) <= _REQUEST_ASKS_MAX:
+        reply, asked = turns[i], turns[i - 1]
+        if (reply.get("role") != "assistant" or asked.get("role") != "user"
+                or not str(reply.get("content") or "").startswith(STOCK_ASK_HEAD)):
+            break
+        parts.insert(0, str(asked.get("content") or ""))
+        i -= 2
+    return "\n".join(parts)[-USER_TEXT_MAX:]
 
 
 def recent_user_text(message: str, history: list | None) -> str:
