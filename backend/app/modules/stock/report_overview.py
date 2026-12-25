@@ -96,7 +96,10 @@ def build_overview(ctx) -> dict:
              {**tile("reorder", "Cần đặt thêm", len(reorder), tone="warning" if reorder else None,
                      hint=f"{empty} dòng đã hết hàng dùng được" if empty else None), "report": "KB06"},
              {**tile("expiring_lots", "Lô sắp hết hạn", len(expiring_lots), tone="warning" if expiring_lots else None,
-                     hint=f"trong {EXPIRING_SOON_DAYS} ngày tới" + (f", {len(expired_lots)} lô đã hết hạn" if expired_lots else ""),
+                     hint=f"trong {EXPIRING_SOON_DAYS} ngày tới" + (f", {len(expired_lots)} lô đã hết hạn" if expired_lots else "")
+                     #  Ô đếm LÔ; KB05 liệt kê lô × kho × nhãn, một lô ở nhiều kho thành nhiều dòng (Agent 4 rà mục 14 điểm c).
+                     + (f"; báo cáo hiện {len(expiring)} dòng vì một lô có thể nằm ở nhiều kho" if len(expiring) != len(expiring_lots)
+                        else ""),
                      filter={"expiring_days": EXPIRING_SOON_DAYS}), "report": "KB05"},
              {**(tile("defect_scrap", "Lỗi và chờ hủy", sum((_num(r.get("value")) for r in bad), ZERO), "money",
                       hint=f"{bad_codes} mã") if money else tile("defect_scrap", "Mã lỗi và chờ hủy", bad_codes)),
