@@ -362,13 +362,22 @@ def test_o_ky_bo_phan_lien_quan_nguoi_nhan_hang_c4(penv, client_as):  # noqa: F8
     env = penv
     _stock(env, 10, 10)
     nm1 = env.nms["NM1"].id
-    boss = client_as(_boss(env))
+    boss_user = _boss(env)
+    boss = client_as(boss_user)
     issue = make_doc(env, 2, "XUAT_KHAC", [{"qty": "1"}], warehouse_id=nm1, receiver_name="Anh Tư")
     sale = make_doc(env, 2, "XUAT_BAN_NB", [{"qty": "1", "sale_price": "15"}], warehouse_id=nm1,
                     counter_company_id=env.company_b.id)
     move = make_doc(env, 3, "CHUYEN_TH", [{"qty": "1", "to_brand_id": env.aba.id}], warehouse_id=nm1, to_warehouse_id=nm1)
     for doc in (issue, sale, move):
         assert post(env, doc).posted
+    #  Hàm `post` của bài kiểm không ghi người bấm: gán tay để xem ô Thủ kho mẫu 5 in người bấm.
+    from datetime import datetime
+
+    from app.modules.stock.model import StockDoc
+
+    row = env.db.get(StockDoc, sale.id)
+    row.posted_by, row.posted_at = boss_user.id, row.posted_at or datetime(2026, 12, 25, 9, 0)
+    env.db.commit()
 
     def roles(doc, template):
         sheet = _print(boss, doc.id, template=template)["sheets"][0]
@@ -383,8 +392,9 @@ def test_o_ky_bo_phan_lien_quan_nguoi_nhan_hang_c4(penv, client_as):  # noqa: F8
                                        "signed_at": None}
     got, cells = roles(sale, 5)
     assert got == ["Người duyệt", "Bộ phận liên quan", "Người lập", "Thủ kho", "Người nhận hàng"]
-    #  Thủ kho của mẫu 5 để trống dù phiếu đã có người bấm xác nhận.
-    assert all(cells[k]["name"] == "" and cells[k]["signed_at"] is None for k in ("related_dept", "keeper", "receiver_blank"))
+    assert all(cells[k]["name"] == "" and cells[k]["signed_at"] is None for k in ("related_dept", "receiver_blank"))
+    #  Thủ kho của mẫu 5 in người bấm xác nhận như các mẫu khác (A1 25/12).
+    assert cells["keeper"]["name"] != "" and cells["keeper"]["signed_at"] is not None
 
 
 # ── Lượt soát 15/12 (Agent 5 bấm trên máy chủ, rà độc lập phần in) ────────────────────────────────────────────────

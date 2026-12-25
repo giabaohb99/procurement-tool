@@ -445,7 +445,7 @@ Thủ kho không hủy được phiếu đã xác nhận; quản lý kho làm, x
 
 Phiếu nháp in được, có chữ *NHÁP*; cột số thực để trống cho thủ kho ghi tay khi bốc. Phiếu nhận, phiếu hao hụt của một chuyến có nút **In cả bộ của chuyến**. Phiếu ghi nhận nội bộ không in.
 
-Ô ký của kế toán, trưởng bộ phận chỉ in tên khi phiếu đã duyệt xong; chưa có luồng duyệt thì để trống để ký tay. Ô **Bộ phận liên quan** (đề nghị xuất kho, xuất bán hàng nội bộ), ô **Người nhận hàng** (đề nghị chuyển kho, bộ hai tờ, xuất bán hàng nội bộ) và ô **Thủ kho** của mẫu xuất bán hàng nội bộ luôn để trống để ký tay.
+Ô ký của kế toán, trưởng bộ phận chỉ in tên khi phiếu đã duyệt xong; chưa có luồng duyệt thì để trống để ký tay. Ô **Bộ phận liên quan** (đề nghị xuất kho, xuất bán hàng nội bộ) và ô **Người nhận hàng** (đề nghị chuyển kho, bộ hai tờ, xuất bán hàng nội bộ) luôn để trống để ký tay.
 
 ## 10. Kho — Sửa sai: xóa nháp, hủy phiếu, kiểm kê
 

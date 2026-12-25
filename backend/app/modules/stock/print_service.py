@@ -455,9 +455,9 @@ def _single_cells(db: Session, template: int, doc: StockDoc, send: StockDoc | No
                 sig.review_cell(db, signers, sig.ACCOUNTANT, "TP/BP liên quan"),
                 sig.review_cell(db, signers, sig.HEAD, "TP/BP đề xuất"), sig.maker_cell(db, doc)]
     if template == T.INTERNAL_SALE:
-        #  C4: ba ô mới để trống ký tay (kể cả Thủ kho), không đọc người bấm như mẫu khác.
+        #  C4: Bộ phận liên quan, Người nhận hàng để trống ký tay; Thủ kho in người bấm như các mẫu khác (A1 25/12).
         return [sig.review_cell(db, signers, sig.APPROVER, "Người duyệt"), sig.cell(sig.RELATED_DEPT, "Bộ phận liên quan"),
-                sig.maker_cell(db, doc), sig.cell(sig.KEEPER, "Thủ kho"), sig.cell(sig.RECEIVER_BLANK, "Người nhận hàng")]
+                sig.maker_cell(db, doc), keeper, sig.cell(sig.RECEIVER_BLANK, "Người nhận hàng")]
     if template == T.SCRAP_TRANSFER:
         return [sig.maker_cell(db, doc), keeper, sig.cell(sig.INSPECTOR, "Người kiểm hàng"),
                 sig.review_cell(db, signers, sig.HEAD, "Trưởng bộ phận")]
