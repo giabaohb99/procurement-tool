@@ -227,6 +227,5 @@ def test_product_export_needs_export_permission_and_row_limit(listing, world, cl
     assert _grant(world, client_as, product=("read",)).get("/api/products/export").status_code == 403
     c = _grant(world, client_as, product=("read", "export"))
     assert c.get("/api/products/export", params={"item_role": "x"}).status_code == 422
-    import app.core.export_xlsx as xl
-    monkeypatch.setattr(xl, "MAX_ROWS", 1)
+    monkeypatch.setattr("app.modules.product.export_service.MAX_PRODUCT_ROWS", 1)   # trần riêng của sản phẩm (duoc-CR-907)
     assert c.get("/api/products/export", params=ROLES).status_code == 400
