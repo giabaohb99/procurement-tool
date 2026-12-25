@@ -9,7 +9,7 @@ Trạng thái kế hoạch: **chờ chủ dự án duyệt**. Chưa agent nào �
 
 Bản này thay phần tương ứng của [kế hoạch luồng đầu cuối 09/12](../261209-luong-dau-cuoi-yeu-cau-san-xuat/plan.md) và là căn cứ để viết lại [tài liệu 14 Đơn hàng gia công](../../chuc-nang/14-don-hang-gia-cong.md). Hai tài liệu đó mô tả một bản ghi duy nhất, một đơn một mã hàng; hướng mới tách hai chứng từ và một đơn nhiều sản phẩm.
 
-**Bản mẫu màn hình:** [ban-mau-man-hinh.html](ban-mau-man-hinh.html). Mở bằng trình duyệt, một tệp, không cần máy chủ. Có đủ các màn ở mục 12, dữ liệu thử phủ đủ 18 trạng thái đơn và mọi trạng thái yêu cầu, đổi vai để xem đúng phần mỗi người thấy, thao tác được (lập yêu cầu, duyệt, lên đơn, tách đơn, ghi ngày mốc, lập phiếu kho, đổi trạng thái tay). Bản mẫu là căn cứ để thiết kế màn hình ở cổng 1; chỗ nào bản mẫu khác văn bản này thì báo A1.
+**Bản mẫu màn hình:** [ban-mau-man-hinh.html](ban-mau-man-hinh.html). Mở bằng trình duyệt, một tệp, không cần máy chủ. Dựng theo đúng khung ERP v2 (thanh bên của phân hệ Sản xuất, đường dẫn, trang danh sách có ô tìm, lọc nhanh và bảng; trang chi tiết là các thẻ xếp dọc như Đơn mua hàng: Thông tin chung, Sản phẩm, Lịch sử phê duyệt, Nhập kho, Vật tư đã xuất, Công nợ, Chứng từ, Trao đổi, Lịch sử thao tác), màu và cỡ chữ lấy từ `frontend-v2/src/index.css`. Có đủ các màn ở mục 12, dữ liệu thử phủ đủ 18 trạng thái đơn và mọi trạng thái yêu cầu, đổi vai để xem đúng phần mỗi người thấy, thao tác được (lập yêu cầu, duyệt, lên đơn, tách đơn, ghi ngày mốc, lập phiếu kho, đổi trạng thái tay). Bản mẫu là căn cứ để thiết kế màn hình ở cổng 1; chỗ nào bản mẫu khác văn bản này thì báo A1.
 
 ## Mục lục
 
