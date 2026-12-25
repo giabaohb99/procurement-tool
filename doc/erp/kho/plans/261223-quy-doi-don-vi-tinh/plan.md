@@ -164,9 +164,9 @@ Tiền và công nợ tính theo số nhận trên đơn như đang làm, không
   thêm*, ghi riêng *và 10 Thùng chưa quy đổi*. Vẫn đặt hàng được bình thường.
 - Thu mua ghi số nhận thẳng trên đơn thì máy tự lập phiếu nhập, cũng chỉ dùng quy cách của chính nhà cung cấp đó. Chưa có thì không tự áp số của
   nhà khác, phần đó nằm chờ và báo *... chưa biết 1 Thùng bằng bao nhiêu Chai của mã ... với nhà cung cấp này, nên chưa sang sổ kho*. Cách
-  chính: bấm *Chọn quy cách* trên dòng chờ ở màn Nhận hàng của đơn, chọn 1 Thùng = 24 Chai rồi lưu; gợi ý của chính nhà cung cấp lên trước,
+  chính: bấm *Chọn quy cách* trên dòng chờ ở màn Nhận hàng của đơn, chọn 1 Thùng = 24 Chai rồi bấm *Ghi vào sổ kho*; gợi ý của chính nhà cung cấp lên trước,
   của nhà khác chỉ để tham khảo, kèm tên. Hàng vào sổ đúng một lần, số đã nhận trên đơn giữ nguyên, hệ số thành quy cách của nhà cung cấp đó
-  (máy chủ 9961460a3; giao diện Agent 2 đang làm). Dự phòng: Thu mua đưa số nhận về như cũ, rồi thủ kho ghi lần nhận kèm quy cách.
+  (máy chủ 9961460a3; giao diện a5c43552b). Dự phòng: Thu mua đưa số nhận về như cũ, rồi thủ kho ghi lần nhận kèm quy cách.
 - Chia phần còn về theo kho: SL gửi chỉ dùng khi đơn vị vận chuyển trùng đơn vị dòng. Khác đơn vị thì lần giao đó nhận hết phần còn
   lại sau khi trừ các lần giao tính được; nhiều lần giao như vậy thì thuộc kho của lần giao đầu tiên chưa nhận gì.
 
