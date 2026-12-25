@@ -146,3 +146,51 @@ def test_cong_cu_khai_du_cho(db):
     assert groups == ["export"] and "export_stock_report" in TOOL_SUB
     assert "export" in tool_router.groups_for("Xuất Excel tồn kho Dego Cần Thơ")
     assert "export_excel_file" in service.WIDE_CALL_TOOLS
+
+
+# ── Agent 4 rà 25/12 (bien-ban-ra.md): R1 đếm đủ mã trùng, R2 số lô và phân loại hàng, R3 dựng báo cáo một lần, R4 câu kỳ ──
+
+def test_r1_dem_du_ma_trung_va_r4_cau_ky_khi_chi_co_den_ngay(db, world, client_as, stored):
+    from app.modules.product.model import Product
+
+    _seed(db, world)
+    _client(world, client_as)
+    user = world.actor("a1").user
+    db.add_all([Product(code=f"CHT91{i:02d}", name=f"Chai thử cỡ {i}", unit="Cái") for i in range(8)])
+    db.commit()
+    assert "Có 9 mã hàng" in _run(user, db, report="KB03", product_code="Chai thử")["ask"]
+    out = _run(user, db, report="KB03", date_to=str(days_ago(1)))
+    assert out["assumptions"] == [f"Người dùng chưa nói ngày bắt đầu: lấy từ đầu tháng này tới {days_ago(1)}."], out
+
+
+def test_r2_so_lo_va_phan_loai_hang(db, world, client_as, stored):
+    from app.modules.product.model import Product
+
+    env = _seed(db, world)
+    _client(world, client_as)
+    user = world.actor("a1").user
+    env.chai.item_group = "Chai nhựa"
+    db.add(Product(code="CHT9003", name="Chai thủy tinh", unit="Cái", item_group="Chai thủy tinh"))
+    db.commit()
+    lot = _run(user, db, report="KB05", lot_no="DEMO-T22")
+    assert lot["status"] == "created" and "lot_no" not in lot["note"], lot
+    assert any("DEMO-T22" in line for line in lot["filters"]), lot["filters"]
+    group = _run(user, db, report="KB03", date_from=str(days_ago(10)), item_group="chai nhua")
+    assert group["status"] == "created" and group["rows"] == 2, group
+    assert any("Chai nhựa" in line for line in group["filters"]), group["filters"]
+    assert "Có 2 phân loại hàng" in _run(user, db, report="KB03", item_group="chai")["ask"]
+    assert "item_group" in _run(user, db, report="KB08", item_group="Chai nhựa")["note"]     # KB08 không có ô này
+
+
+def test_r3_dung_bao_cao_mot_lan_so_dong_lay_tu_tep(db, world, client_as, stored, monkeypatch):
+    from app.modules.stock import report_controller
+
+    _seed(db, world)
+    _client(world, client_as)
+
+    def twice(*_args, **_kwargs):
+        raise AssertionError("không được dựng báo cáo lần hai chỉ để lấy tổng")
+
+    monkeypatch.setattr(report_controller, "get_stock_report", twice)
+    out = _run(world.actor("a1").user, db, report="KB03", date_from=str(days_ago(10)))
+    assert out["status"] == "created" and out["rows"] == 2, out

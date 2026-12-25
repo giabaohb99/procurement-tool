@@ -3,8 +3,8 @@ cáo Kho.
 
 Gốc rễ lượt kiểm 8 L8-3: `export_excel_file` bắt model chép từng dòng số liệu ra tham số, tồn cả một kho chạm trần chữ đầu ra
 nên lời gọi bị cắt, công cụ không chạy, câu trả lời rỗng. Công cụ này chỉ nhận MÃ báo cáo và bộ lọc gõ bằng mã / tên; máy đổi
-tên ra id rồi gọi CHÍNH hai route của màn Báo cáo kho trong tiến trình (`route_call`): `GET /api/stock/reports/{code}` để biết
-số dòng, `GET /api/stock/reports/{code}/export` để dựng tệp. Quyền (`stock.export`), phạm vi pháp nhân, che cột tiền khi
+tên ra id rồi gọi CHÍNH route xuất của màn Báo cáo kho trong tiến trình (`route_call`): `GET /api/stock/reports/{code}/export`;
+số dòng đọc từ tệp vừa dựng (`_row_count`). Quyền (`stock.export`), phạm vi pháp nhân, che cột tiền khi
 thiếu `stock_value.read`, khối chữ đầu tệp, dòng Tổng, nhật ký đều là của route, không viết lại. Tệp lưu như tệp của
 `export_excel_file`: StoredFile của NGƯỜI HỎI, chỉ người đó tải được.
 """
@@ -24,8 +24,8 @@ XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 NOT_FOUND = "Không thấy {what} {text!r} trong phạm vi kho bạn được xem."
 #  Tham số công cụ → kiểu ô lọc của báo cáo (`report_service.Filter.type` / khóa). Một tham số chỉ áp cho báo cáo có ô đó.
 _BY_TYPE = {"warehouse": ("warehouse", "warehouse_group"), "company": ("company",), "product_code": ("product",),
-            "brand": ("brand",), "supplier": ("supplier",)}
-_BY_KEY = ("date_from", "date_to", "expiring_days", "expired", "include_no_lot", "only_need", "group_by")
+            "brand": ("brand",), "supplier": ("supplier",), "item_group": ("item_group",)}
+_BY_KEY = ("date_from", "date_to", "lot_no", "expiring_days", "expired", "include_no_lot", "only_need", "group_by")
 
 
 class _Ask(Exception):
@@ -101,7 +101,7 @@ def _product_id(ctx: ToolContext, text: str) -> int:
         return int(exact[0].id)
     key = _plain(text)
     rows = ctx.db.query(Product).filter(Product.is_active.is_(True)).order_by(Product.id).all() if len(key) >= 3 else []
-    return _one([p for p in rows if key in _plain(p.name)][:6], "mã hàng", text, lambda p: f"{p.code} {p.name}")
+    return _one([p for p in rows if key in _plain(p.name)], "mã hàng", text, lambda p: f"{p.code} {p.name}")
 
 
 def _brand_id(ctx: ToolContext, text: str) -> int:
@@ -126,12 +126,28 @@ def _supplier_id(ctx: ToolContext, text: str) -> int:
     key = _plain(text)
     rows = ctx.db.query(Supplier).order_by(Supplier.id).all() if len(key) >= 3 else []
     see = ctx.can("supplier")
-    return _one([s for s in rows if key in _plain(s.name)][:6], "nhà cung cấp, nơi gia công", text,
+    return _one([s for s in rows if key in _plain(s.name)], "nhà cung cấp, nơi gia công", text,
                 (lambda s: f"{s.code} {s.name}") if see else (lambda s: s.code or "?"))
 
 
+def _item_group(ctx: ToolContext, text: str) -> str:
+    """Phân loại hàng: báo cáo lọc bằng ĐÚNG chữ `Product.item_group`, nên đổi chữ người dùng gõ ra đúng một giá trị đang có."""
+    from app.modules.product.model import Product
+
+    from .stock_draft_tool import _plain
+
+    values = sorted({g for (g,) in ctx.db.query(Product.item_group).distinct() if g})
+    key = _plain(text)
+    same = [g for g in values if _plain(g) == key] or [g for g in values if key and key in _plain(g)]
+    if len(same) == 1:
+        return same[0]
+    pool = same or values
+    raise _Ask(f"{'Có ' + str(len(same)) + ' phân loại hàng khớp' if same else 'Không thấy phân loại hàng'} {text!r}"
+               f"{' (' + ', '.join(pool[:8]) + ')' if pool else ''}. Cho biết đúng phân loại.")
+
+
 _RESOLVERS = {"warehouse": _warehouse_id, "company": _company_id, "product_code": _product_id, "brand": _brand_id,
-              "supplier": _supplier_id}
+              "supplier": _supplier_id, "item_group": _item_group}
 
 
 def _text(value) -> str:
@@ -172,7 +188,9 @@ def build_query(ctx: ToolContext, report, args: dict) -> tuple[dict, list[str], 
         else:
             query[key] = _text(value)
     if report.code == "KB03" and "date_from" not in query:
-        assumptions.append("Người dùng chưa nói kỳ: lấy từ đầu tháng này tới hôm nay (cột cuối kỳ là tồn hiện tại).")
+        assumptions.append(f"Người dùng chưa nói ngày bắt đầu: lấy từ đầu tháng này tới {query['date_to']}."
+                           if "date_to" in query else
+                           "Người dùng chưa nói kỳ: lấy từ đầu tháng này tới hôm nay (cột cuối kỳ là tồn hiện tại).")
     return query, assumptions, ignored
 
 
@@ -186,6 +204,22 @@ def _export_bytes(ctx: ToolContext, code: str, query: dict) -> tuple[bytes, str]
     disposition = resp.headers.get("content-disposition", "")
     name = disposition.split('filename="', 1)[-1].rstrip('"') if 'filename="' in disposition else f"bao-cao-kho-{code.lower()}.xlsx"
     return bytes(resp.body), name
+
+
+def _row_count(body: bytes) -> int | None:
+    """Số dòng dữ liệu của tệp route vừa dựng, đọc từ vùng lọc tự động (`write_xlsx` đặt từ dòng tiêu đề tới dòng dữ liệu cuối,
+    không gồm dòng Tổng) để khỏi dựng báo cáo lần hai chỉ để lấy tổng. Không đọc được thì None."""
+    import re
+    import zipfile
+    from io import BytesIO
+
+    try:
+        with zipfile.ZipFile(BytesIO(body)) as book:
+            name = next(n for n in book.namelist() if n.startswith("xl/worksheets/sheet"))
+            found = re.search(rb'<autoFilter ref="[A-Z]+(\d+):[A-Z]+(\d+)"', book.read(name))
+    except (zipfile.BadZipFile, StopIteration, KeyError):
+        return None
+    return int(found.group(2)) - int(found.group(1)) if found else None
 
 
 def _header(ctx: ToolContext, report, query: dict) -> list[str]:
@@ -217,12 +251,14 @@ def export_stock_report(ctx: ToolContext, args: dict) -> dict:
     except _Ask as ask:
         return {"error": f"CHƯA xuất tệp. {ask}", "ask": str(ask)}
     try:
-        data = call_route(_route("get_stock_report"), ctx.db, ctx.user, {**query, "code": code, "page": 1, "page_size": 1})
         body, filename = _export_bytes(ctx, code, query)
+        total = _row_count(body)
+        if total is None:
+            data = call_route(_route("get_stock_report"), ctx.db, ctx.user, {**query, "code": code, "page": 1, "page_size": 1})
+            total = int(data.get("total") or 0)
     except HTTPException as error:
         #  Ô bắt buộc trống, ngày sai, quá trần dòng của tệp xuất: câu của route, nói lại cho người dùng (lọc hẹp lại).
         return {"error": f"CHƯA xuất tệp: {error.detail}", "screen": screen}
-    total = int(data.get("total") or 0)
     screen = f"{screen}?{urlencode(query)}" if query else screen
     out = _store_report_file(ctx, body, filename.rsplit(".", 1)[0], ".xlsx", XLSX_MIME, total)
     out.update({"kind": KIND, "report": code, "title": report.title, "rows": total, "filters": _header(ctx, report, query),
@@ -246,6 +282,8 @@ _PARAMS = {"type": "object", "properties": {
     "product_code": {"type": "string", "maxLength": TEXT_MAX, "description": "Mã hàng (hoặc một phần tên hàng)."},
     "brand": {"type": "string", "maxLength": TEXT_MAX, "description": "Mã hoặc tên thương hiệu; none là hàng chưa có thương hiệu."},
     "supplier": {"type": "string", "maxLength": TEXT_MAX, "description": "KB06, KB08: mã hoặc tên nhà cung cấp, nơi gia công."},
+    "item_group": {"type": "string", "maxLength": TEXT_MAX, "description": "KB03, KB05, KB06, KB16: phân loại hàng (Nguyên liệu...)."},
+    "lot_no": {"type": "string", "maxLength": 50, "description": "KB05: số lô người dùng nói (xuất Excel lô DEMO-T22)."},
     "date_from": {"type": "string", "description": "KB03: từ ngày YYYY-MM-DD; trống là đầu tháng này."},
     "date_to": {"type": "string", "description": "KB03: đến ngày; KB16: tính đến ngày. YYYY-MM-DD, trống là hôm nay."},
     "expiring_days": {"type": "integer", "minimum": 0, "maximum": 3650, "description": "KB05: lô hết hạn trong số ngày tới."},
