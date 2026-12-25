@@ -261,6 +261,7 @@ TREE["children"].extend([
 <tr><td><em>… chưa có ngăn Lỗi …; thêm ở màn Danh mục kho hoặc chọn tình trạng hàng khác</em></td><td>Kho chưa có ngăn Lỗi</td><td>Nhờ quản lý kho thêm ngăn, xem {ref(THIET_LAP, "bài thiết lập")}</td></tr>
 <tr><td><em>Phiếu nháp … nằm lại; sửa chỗ vướng rồi bấm Thử ghi lại sổ kho ở đầu màn</em></td><td>Phiếu nhập chưa xác nhận được (ví dụ thiếu quy cách)</td><td>Sửa chỗ vướng rồi bấm <strong>Thử ghi lại sổ kho</strong>; đừng ghi lại lần nhận</td></tr>
 <tr><td><em>Chưa có quy cách Thùng sang Chai của mã … từ nhà cung cấp này</em> (ở mục <strong>Phần chờ ghi sang bên kia</strong>)</td><td>Thu mua đã ghi số nhận theo Thùng trên đơn, mà kho chưa nhận mã này theo Thùng của nhà cung cấp đó lần nào, nên máy không biết một thùng có bao nhiêu</td><td>Nhờ Thu mua đưa số đã nhận trên đơn về như cũ, rồi thủ kho bấm <strong>Ghi lần nhận</strong> và chọn quy cách. Từ lần sau máy tự đổi</td></tr>
+<tr><td><em>Mã … chưa có đơn vị tồn … máy không tự điền …</em></td><td>Mã chưa có đơn vị Kho đếm, mà máy chưa chắc chọn đơn vị nào: đơn ghi Chai, Hộp, Thùng... (có thể chỉ là cách mua), hoặc các lần mua ghi nhiều đơn vị khác nhau. Bấm Ghi lần nhận mà gặp câu này thì lần nhận <strong>chưa được lưu</strong></td><td>Vào <strong>Kho ▸ Mã chưa có đơn vị</strong> chọn đơn vị (hoặc nhờ người khai mã), xem {ref(DON_VI, "bài điền đơn vị")}, rồi ghi lại lần nhận. Câu này nằm ở mục <strong>Phần chờ ghi sang bên kia</strong> thì số nhận đã có trên đơn: chọn đơn vị xong bấm <strong>Thử ghi lại sổ kho</strong>, đừng ghi thêm lần nhận</td></tr>
 <tr><td><em>Đơn đặt theo Thùng: đếm theo Thùng, số vào kho sửa được</em></td><td>Đơn đặt theo đơn vị đóng gói mà đếm theo đơn vị khác</td><td>Đếm theo đúng đơn vị trên đơn; lệch thì sửa ô <strong>Số vào kho</strong></td></tr>
 <tr><td><em>Không quy cách: gõ tổng số vào kho</em></td><td>Chọn <em>Không có quy cách</em> mà chưa gõ tổng</td><td>Gõ tổng vào <strong>Số vào kho</strong></td></tr>
 <tr><td>Ghi sai số đã lưu</td><td></td><td>Bấm <strong>Sửa số nhận</strong>, xem {ref(SUA_NHAN, "bài sửa số nhận")}</td></tr>
@@ -1030,8 +1031,8 @@ TREE["children"].extend([
         "icon": "scale",
         "summary": "Màn Mã chưa có đơn vị: đọc gợi ý theo các lần đã mua, chọn đơn vị, Chọn nhanh, Điền cho các dòng đã tick, Ghi đơn vị, xuất và nhập Excel",
         "content": f"""<h2>Vì sao phải điền đơn vị?</h2>
-<p>Kho chỉ lập phiếu được cho mã đã có <strong>đơn vị tồn</strong>, tức đơn vị Kho đếm hàng. Ví dụ nắp chai NAP-01 đếm theo <em>Cái</em>, bột BTP-01 đếm theo <em>Kg</em>. Mã chưa có đơn vị thì không nhận hàng, không xuất được.</p>
-<p>Màn <strong>Kho ▸ Mã chưa có đơn vị</strong> liệt kê các mã đó. Với mỗi mã, máy đọc các lần đã mua (dòng ĐMH, lịch sử mua cũ, sổ Misa) rồi gợi ý một đơn vị kèm lý do. <strong>Máy không tự ghi.</strong> Bạn xem, sửa nếu cần, tick rồi bấm <strong>Ghi đơn vị</strong>.</p>
+<p>Kho chỉ lập phiếu được cho mã đã có <strong>đơn vị tồn</strong>, tức đơn vị Kho đếm hàng. Ví dụ nắp chai NAP-01 đếm theo <em>Cái</em>, bột BTP-01 đếm theo <em>Kg</em>. Mã chưa có đơn vị thì không xuất được, và nhiều trường hợp không nhận hàng được.</p>
+<p>Màn <strong>Kho ▸ Mã chưa có đơn vị</strong> liệt kê các mã đó. Với mỗi mã, máy đọc các lần đã mua (dòng ĐMH, lịch sử mua cũ, sổ Misa) rồi gợi ý một đơn vị kèm lý do. <strong>Màn này không tự ghi.</strong> Bạn xem, sửa nếu cần, tick rồi bấm <strong>Ghi đơn vị</strong>.</p>
 <p>Ai thấy màn: người có quyền sửa Sản phẩm, hoặc người có quyền xem Kho. Nút <strong>Ghi đơn vị</strong> cần quyền sửa Sản phẩm; nút <strong>Nhập Excel</strong> cần quyền nhập Sản phẩm. Lần mua theo ĐMH chỉ hiện chi tiết (số đơn, ngày, số lượng) khi ĐMH đó nằm trong phạm vi xem của bạn; ngoài phạm vi thì chỉ được đếm số lần. Tên nhà cung cấp cần thêm quyền xem nhà cung cấp.</p>
 {figure("don-vi-man-chinh.webp", "Màn Mã chưa có đơn vị, lọc Kiểu dòng: Một đơn vị. Dòng đầu cho biết còn bao nhiêu mã phải điền; cột Đơn vị chọn đã điền sẵn đơn vị gợi ý")}
 
@@ -1054,7 +1055,7 @@ TREE["children"].extend([
 <tbody>
 <tr><td><strong>Một đơn vị</strong></td><td>Mọi lần mua cùng một đơn vị: điền sẵn đơn vị đó vào ô Đơn vị chọn</td><td>Xem nhanh, tick rồi ghi. Dùng <strong>Chọn nhanh các mã một đơn vị</strong> cho nhiều mã một lúc</td></tr>
 <tr><td><strong>Nhiều đơn vị</strong></td><td>Các lần mua ghi khác nhau: không chọn sẵn, chỉ liệt kê</td><td>Hỏi Kho đếm theo gì rồi tự chọn. Ví dụ CAN0005 mua 21 lần theo Cái, 1 lần theo Bộ: thường chọn Cái</td></tr>
-<tr><td><strong>Có cảnh báo đóng gói</strong></td><td>Đơn vị đã mua có thể là đơn vị đóng gói (Bịch, Thùng): không chọn sẵn, hiện cảnh báo</td><td>Kiểm lại Kho đếm theo gì. Ví dụ mua theo Bịch nhưng Kho đếm theo Kg thì chọn Kg</td></tr>
+<tr><td><strong>Có cảnh báo đóng gói</strong></td><td>Đơn vị đã mua có thể là đơn vị đóng gói (Chai, Hộp, Bịch, Thùng): không chọn sẵn, hiện cảnh báo</td><td>Kiểm lại Kho đếm theo gì. Ví dụ mua theo Bịch nhưng Kho đếm theo Kg thì chọn Kg</td></tr>
 <tr><td><strong>Chưa mua lần nào</strong></td><td>Không có căn cứ, ghi <em>Chưa mua lần nào trên hệ thống</em></td><td>Tự chọn nếu biết, hoặc để sau</td></tr>
 </tbody>
 </table>
@@ -1071,6 +1072,16 @@ TREE["children"].extend([
 {figure("don-vi-tick-va-ghi.webp", "Đã chọn Cái cho CAN0005, dòng tự được tick; thanh trên ghi Đã chọn 1 mã và nút Ghi đơn vị sáng lên")}
 <p>Ghi xong, máy báo <em>Đã ghi N mã</em> và liệt kê các mã bỏ qua kèm lý do (ví dụ mã vừa được người khác điền). Mã đã ghi rời khỏi danh sách, dòng đếm ở đầu màn giảm theo.</p>
 <p><strong>Lưu ý:</strong> sau khi ghi, mã nào đã có tồn kho thì không đổi đơn vị được nữa. Chưa chắc thì để dòng đó lại, hỏi Kho trước.</p>
+
+<h2>Nhận hàng khi mã chưa có đơn vị</h2>
+<p>Lúc nhận hàng theo ĐMH, máy tự điền đơn vị tồn <strong>chỉ khi</strong> màn này cũng điền sẵn được: mọi lần mua ghi cùng một đơn vị và không có cảnh báo. Ví dụ NAP-01 mua 5 lần đều ghi <em>Cái</em> thì nhận hàng xong mã có luôn đơn vị <em>Cái</em>.</p>
+<p>Các trường hợp còn lại máy báo và chờ người chọn:</p>
+<ul>
+<li>Đơn vị mua là đơn vị đóng gói: Thùng, Bao, Kiện, Chai, Hộp, Gói, Lon, Can... Ví dụ mua 10 <em>Hộp</em> nhưng Kho có thể đếm theo <em>Cái</em>.</li>
+<li>Các lần mua ghi nhiều đơn vị khác nhau, ví dụ khi thì <em>Cái</em>, khi thì <em>Bộ</em>.</li>
+<li>Mã nhà cung cấp có khai quy cách, ví dụ 1 Cái = 12 đơn vị tồn.</li>
+</ul>
+<p>Muốn khỏi vướng lúc hàng về thì chọn đơn vị cho các mã sắp nhận trước ở màn này. Đã vướng rồi thì xem bảng lỗi ở {ref(NHAN, "bài nhận hàng")}.</p>
 
 <h2>Làm bằng Excel</h2>
 <ol>

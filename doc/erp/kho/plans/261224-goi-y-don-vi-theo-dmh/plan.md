@@ -6,7 +6,8 @@
 | 0.2 | 24/12/2026 | NSU209 (Agent 5) | Sửa theo biên bản rà [ra-plan.md](ra-plan.md) của Agent 4: P1 quyền (mục 3.1, 7), P2 tập mã (mục 3.0, 4.1, 6.2), P3 ghi từng mã bằng savepoint (mục 6.2), P4 quyền Excel (mục 7), P5 bỏ dấu hiệu 3 (mục 5), S1-S5, bài 13-18 (mục 8). Thay bằng 0.3 | bao-CR-810, duoc-CR-809 |
 | 0.3 | 24/12/2026 | NSU209 (Agent 5, A1 chốt) | A1 chốt: gác `stock` read cộng `product` read (mục 3.1); số ĐMH / NCC theo `purchase_order` read; xuất theo quyền xem; số prod (mục 2.2); điền nhanh theo nhóm (mục 3.5); `ensure_stock_unit` để sau (mục 9). Thay bằng 0.4 | bao-CR-810, duoc-CR-809 |
 | 0.4 | 24/12/2026 | NSU209 (Agent 5, A1 chốt lại) | A1 sửa lại quyền: theo đúng bản 0.2, xem khi có `product` write HOẶC `stock` read; số ĐMH theo `purchase_order` read, tên NCC theo `supplier` read (mục 3.1, 7). `item_group` là tên nhóm như các màn Kho khác (mục 7). Đang lập trình máy chủ | bao-CR-810, duoc-CR-809 |
-| 0.5 | 24/12/2026 | NSU209 (Agent 5, A1 giao) | Máy chủ đã lập trình (a40bb0e17, xếp dòng ba1436613). Làm việc gác mục 9 câu 2: nhận hàng theo ĐMH không tự điền đơn vị chứa hàng (Thùng, Bao, Kiện, Pallet, Lốc), báo người dùng chọn ở màn này (mục 2.3) | bao-CR-810, duoc-CR-809 |
+| 0.5 | 24/12/2026 | NSU209 (Agent 5, A1 giao) | Máy chủ đã lập trình (a40bb0e17, xếp dòng ba1436613). Làm việc gác mục 9 câu 2: nhận hàng theo ĐMH không tự điền đơn vị chứa hàng (Thùng, Bao, Kiện, Pallet, Lốc), báo người dùng chọn ở màn này (mục 2.3). Thay bằng 0.6 | bao-CR-810, duoc-CR-809 |
+| 0.6 | 25/12/2026 | NSU209 (Agent 6 viết theo mã Agent 5, A1 chốt) | Việc B (549875858): lúc nhận hàng máy chỉ tự điền khi màn này cũng chọn sẵn đúng một đơn vị; thay phương án A của bản 0.5 (mục 2.3, bài 19-23 mục 8, mục 9 câu 2 và 4) | bao-CR-810, duoc-CR-809 |
 
 ## 1. Mục đích
 
@@ -64,17 +65,45 @@ bằng cách điền nhanh theo nhóm (mục 3.5).
 
 ### 2.3 Hệ thống hôm nay đã tự điền đơn vị ở một chỗ
 
-Khi nhận hàng theo ĐMH, hàm `stock/po_receipt_sync.py::ensure_stock_unit` thấy mã chưa có đơn vị thì **tự lấy đơn vị trên
+**Lúc viết bản 0.1:** khi nhận hàng theo ĐMH, hàm `stock/po_receipt_sync.py::ensure_stock_unit` thấy mã chưa có đơn vị thì **tự lấy đơn vị trên
 dòng ĐMH** (nếu tên đó có trong danh mục), ghi vào Sản phẩm và để nhật ký *Máy điền đơn vị từ ĐMH ...*. Chỗ này đúng khi ĐMH ghi
 *Cái*, nhưng sai khi ĐMH ghi đơn vị mua là *Thùng* mà Kho đếm theo *Chai* (mục 5). Màn gợi ý giúp người dùng chốt đơn vị **trước**
 khi hàng về, nên ít mã phải đi qua đường tự điền này. Có nên đổi hàm này không: xem mục 9, câu 2.
 
-**Đã đổi (bản 0.5):** ĐMH ghi đơn vị chứa hàng (`CONTAINER_UNITS`: Thùng, Bao, Kiện, Pallet, Lốc, so bằng khóa tên chuẩn) thì máy KHÔNG
+**Luật đang chạy (bản 0.6, Việc B, 549875858):** máy chỉ tự điền khi màn *Mã chưa có đơn vị* cũng chọn sẵn đúng một đơn vị cho mã đó, tức
+mọi lần mua ghi cùng một đơn vị, đơn vị có trong danh mục, không có cảnh báo nào của mục 5. Hai nơi dùng chung một hàm
+(`unit_suggest.receipt_auto_unit`, đọc kết quả `build_rows`), nên không lệch nhau. Tự điền thì vẫn ghi nhật ký *Máy điền đơn vị từ ĐMH ...*.
+
+| Mã chưa có đơn vị, các lần mua (kể cả đơn đang nhận) | Lúc nhận hàng |
+|---|---|
+| 5 lần đều ghi *Cái* | Máy điền *Cái*, ghi sổ kho luôn |
+| Đơn đang nhận ghi *Thùng* (hoặc Bao, Kiện, Pallet, Lốc) | Không điền. Câu báo như bản 0.5: *ĐMH ghi Thùng là đơn vị đóng gói nên máy không tự điền* |
+| 3 lần đều ghi *Chai* (Hộp, Gói, Lon, Túi, Bịch, Cuộn, Xô, Can cũng vậy) | Không điền. Lý do: *Chai là đơn vị đóng gói, có thể là đơn vị mua. Kiểm lại Kho đếm theo gì.* |
+| 4 lần ghi *Cái*, 1 lần ghi *Hộp* | Không điền. Lý do: *các lần mua ghi nhiều đơn vị khác nhau (Cái, Hộp).* |
+| Đều ghi *Cái*, nhưng một cặp mã NCC khai 1 Cái = 12 đơn vị tồn | Không điền. Lý do nêu quy cách đó, không nêu mã NCC |
+
+Câu báo đủ: *Mã X chưa có đơn vị tồn và máy không tự điền: <lý do> Vào Kho › Mã chưa có đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận*.
+Người không có quyền `product` write thấy thêm *(bạn chưa có quyền ghi ở màn đó: nhờ người khai mã chọn đơn vị)*. Câu báo không nêu số
+đơn, tên nhà cung cấp.
+
+Khi máy không điền, kết quả tùy đường ghi:
+
+- **Thủ kho bấm Ghi lần nhận:** máy từ chối (400), không lưu gì. Chọn đơn vị cho mã xong thì ghi lại.
+- **Thu mua gõ số đã nhận trên ĐMH:** số trên đơn vẫn lưu, chỉ phần sổ kho nằm chờ kèm câu báo. Chọn đơn vị xong thì bấm **Thử ghi lại
+  sổ kho** ở trang nhận hàng của đơn; không ghi thêm lần nhận, vì số đã có trên đơn. Câu báo hiện dùng chung chữ *rồi ghi lại lần nhận*
+  nên ở đường này dễ làm người dùng ghi trùng: đề nghị đổi đuôi câu thành *rồi bấm Thử ghi lại sổ kho* (chờ Agent 5).
+
+Vì sao đổi: đơn vị tồn ghi sai thì sau khi có phiếu kho không sửa được nữa. Màn gợi ý đã coi *Chai* là chưa chắc, mà lúc nhận hàng máy lại tự
+điền *Chai* thì hai nơi nói ngược nhau. Giá phải trả: mã đóng gói mua lần đầu phải có người chọn đơn vị trước khi vào sổ. Trên prod
+ngày 24/12 (mục 2.2) số mã có lịch sử mua rơi vào ca này ít: 31 mã nhiều đơn vị, 2 mã một đơn vị nhóm đóng gói; chưa đếm mã có cặp mã NCC
+khai quy cách. 3.693 mã chưa có nguồn nào thì tùy đơn vị trên đơn đầu tiên.
+
+**Bản 0.5 (đã thay, giữ để tra):** ĐMH ghi đơn vị chứa hàng (`CONTAINER_UNITS`: Thùng, Bao, Kiện, Pallet, Lốc, so bằng khóa tên chuẩn) thì máy KHÔNG
 tự điền; lần nhận báo *Mã X chưa có đơn vị tồn; ĐMH ghi Thùng là đơn vị đóng gói nên máy không tự điền. Vào Kho › Mã chưa có
 đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận*; người nhận không có `product` write (hoặc đường máy đồng bộ) thì câu thêm
 *(bạn chưa có quyền ghi ở màn đó: nhờ người khai mã chọn đơn vị)*. A1 chốt phương án A: không chặn theo cả nhóm *Đóng gói*
-của danh mục (nhóm đó trên dev có Chai, Hộp, Gói, Lon, Cuộn, Túi, Bịch, Xô, Can, thường chính là đơn vị tồn); các đơn vị này vẫn
-tự điền như cũ, nhật ký *Máy điền đơn vị từ ĐMH* giữ. Danh sách nằm ở một hằng số có chú thích, thêm bớt một chỗ.
+của danh mục (nhóm đó trên dev có Chai, Hộp, Gói, Lon, Cuộn, Túi, Bịch, Xô, Can, thường chính là đơn vị tồn); lúc đó các đơn vị này vẫn
+tự điền, nhật ký *Máy điền đơn vị từ ĐMH* giữ. Danh sách nằm ở một hằng số có chú thích, thêm bớt một chỗ.
 
 ## 3. Người dùng và màn hình
 
@@ -328,6 +357,14 @@ Tệp `test/backend/test_kho_goi_y_don_vi_cr810.py`, chạy cả SQLite và MySQ
 17. Ghi 3 mã, 1 mã lỗi (đơn vị chọn vừa bị xóa khỏi danh mục): 2 mã còn lại vẫn ghi, mã lỗi có lý do.
 18. Chọn nhanh theo bộ lọc trả tối đa 500 id, bỏ dòng có cảnh báo, kèm tổng số mã khớp.
 
+Việc B (bản 0.6), ở `test/backend/test_nhan_hang_ghi_lan_nhan_cr810.py`:
+
+19. ĐMH ghi *Chai* (nhóm đóng gói), thủ kho ghi lần nhận: 400, câu báo có lý do và tên màn, mã vẫn trống đơn vị, không có phiếu kho.
+20. Mã mua theo *Hộp* và *Cái*: không tự điền, lý do nêu cả hai đơn vị, có lời nhắc *nhờ người khai mã* khi không có quyền ghi.
+21. Mua đều *Cái* nhưng cặp mã NCC khai 1 Cái = 12: không tự điền, câu báo không lộ mã NCC.
+22. Một đơn vị, không cảnh báo: vẫn tự điền, có đúng một dòng nhật ký.
+23. *Thùng* và các đơn vị chứa hàng khác: giữ câu báo của bản 0.5.
+
 Giao diện: bài vitest cho nút *Chọn nhanh* (bỏ dòng cảnh báo), dòng thiếu đơn vị chọn, và *nhập Excel không gọi apply*.
 
 ## 9. Câu cần A1 chốt
@@ -337,10 +374,11 @@ Mỗi câu có sẵn cách mặc định. A1 không trả lời thì làm theo m
 1. **Số prod.** Xong, A1 chạy 24/12 (bảng 2.2).
 2. **Hàm tự điền khi nhận hàng (`ensure_stock_unit`).** A1 chốt: **không đổi trong plan này**. Việc để sau: thôi tự điền khi đơn vị
    ĐMH thuộc nhóm đóng gói, dòng nhận báo *Mã X chưa có đơn vị; chọn ở màn Mã chưa có đơn vị*. Prod hôm nay có 2 mã một đơn vị
-   thuộc nhóm đóng gói (so theo tên), nên rủi ro nhỏ. **Đã làm ở bản 0.5**, chỉ với đơn vị chứa hàng (mục 2.3).
+   thuộc nhóm đóng gói (so theo tên), nên rủi ro nhỏ. Bản 0.5 làm với đơn vị chứa hàng;
+   **bản 0.6 (Việc B, A1 chốt 25/12)** làm trọn: theo đúng luật chọn sẵn của màn này (mục 2.3).
 3. **Người làm giao diện.** A1 chốt Agent 2, theo hợp đồng mục 7, sau khi Agent 4 rà plan đạt.
 4. **Chai, Hộp, Bịch đang thuộc nhóm đóng gói.** Thành phẩm đếm theo Chai sẽ dính cảnh báo và bị loại khỏi Chọn nhanh. Mặc định:
-   giữ cảnh báo như mục 5. Khi có số prod (mục 2.2), nếu nhiều mã một đơn vị rơi vào nhóm này thì đổi thành chỉ cảnh báo khi có
+   giữ cảnh báo như mục 5. Từ bản 0.6 cảnh báo này cũng làm máy thôi tự điền lúc nhận hàng, nên đổi mặc định ở đây là đổi cả hai nơi. Khi có số prod (mục 2.2), nếu nhiều mã một đơn vị rơi vào nhóm này thì đổi thành chỉ cảnh báo khi có
    thêm dấu hiệu 2 (cặp mã NCC khai quy cách).
 
 ## 10. Đưa lên prod
