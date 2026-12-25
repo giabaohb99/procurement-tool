@@ -77,7 +77,7 @@ def _box_doc(env, factor="24", qty=None, doc_type=1, reason="NHAP_KHAC", product
         body["product_id"] = product.id
     if qty is not None:
         body.update(qty=str(qty), qty_overridden=True)
-    return make_doc(env, doc_type, reason, [body])
+    return make_doc(env, doc_type, reason, [body], partner_id=env.supplier.id)   # quy cách nhớ theo nhà cung cấp (A1 chốt 25/12)
 
 
 def _q(value):

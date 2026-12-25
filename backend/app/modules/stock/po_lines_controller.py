@@ -29,14 +29,14 @@ _HIDDEN_PO_STATUSES = ("draft", "rejected", "cancelled")
 
 
 def _plan_lookup(db: Session):
-    """`unit_plan` (đơn vị ĐMH so với đơn vị tồn, hệ số gợi ý) cùng cách tính như màn thủ kho, nhớ theo (mã hàng, đơn vị ĐMH) trong
-    một lần gọi để không truy vấn lặp."""
+    """`unit_plan` (đơn vị ĐMH so với đơn vị tồn, hệ số gợi ý) cùng cách tính như màn thủ kho, nhớ theo (ĐMH, mã hàng, đơn vị ĐMH)
+    trong một lần gọi để không truy vấn lặp. Có ĐMH trong khóa vì hệ số gợi ý theo nhà cung cấp của đơn (A1 chốt 25/12)."""
     from app.modules.goods_receipt.receiving_service import unit_plan
 
     plans: dict = {}
 
     def plan_of(item: POItem, po_unit: str) -> dict:
-        key = (item.product_code, (po_unit or "").strip().lower())
+        key = (item.po_id, item.product_code, (po_unit or "").strip().lower())
         if key not in plans:
             plans[key] = unit_plan(db, item, po_unit or "")
         return plans[key]
