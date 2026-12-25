@@ -307,3 +307,8 @@ Chạy lại `test_cong_cu_ai_kho_lap_nhap_cr810.py` + `test_assistant_gon_luot_
 1. *het* (bỏ dấu) khớp cả *hết hạn*: câu có *hết hạn* thì bỏ qua bước kiểm số lượng.
 2. Người dùng nói *2 thùng* mà model gửi thẳng `qty = 48` (không `entry_qty`) thì 48 không có trong lời, máy hỏi lại số lượng thừa.
 3. Hạn dùng nói kiểu *12/2027* hay *hạn 2 năm* không ra ngày đủ, nên bị bỏ kèm câu báo; người dùng phải gõ đủ ngày.
+
+**Đã sửa (548f6c6eb), kèm ad2602470:** Agent 4 đọc mã, chạy lại bốn tệp bài kiểm hóa đơn, tổng quan, nạp tồn, rút gọn kho con: 56 đạt. Đạt.
+(c) ô *Lô sắp hết hạn* thêm câu *báo cáo hiện N dòng vì một lô có thể nằm ở nhiều kho* khi số dòng khác số lô. (d) `--prepare` liệt kê
+*mã kế toán không điền* (không ghi đè). ad2602470: phiếu nhập máy sinh theo ĐMH đã xác nhận chỉ mở số và ngày hóa đơn, ô khác 400; khớp lọc
+*Chưa có số hóa đơn* (lọc này đã gồm phiếu nhập theo ĐMH).
