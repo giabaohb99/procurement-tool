@@ -100,7 +100,21 @@ def deactivate_error(db: Session, obj: Warehouse) -> str | None:
         return "Kho còn hàng trên sổ kho sản xuất nên chưa ngưng dùng được"
     if has_draft_docs(db, obj.id):
         return "Kho còn phiếu kho nháp; xác nhận hoặc xóa phiếu nháp trước khi ngưng dùng"
+    if (code := _incoming_transfer(db, obj)):
+        return f"Còn phiếu chuyển {code} đang trên đường tới kho này; nhận xong hoặc hủy phiếu trước khi ngưng dùng"
     return None
+
+
+def _incoming_transfer(db: Session, obj: Warehouse) -> str | None:
+    """Số phiếu gửi còn hàng trên đường tới kho này (hoặc ngăn của kho vật lý này). Hàng đó nằm ở kho Đang vận chuyển nên
+    `has_stock_on_hand` không thấy, phiếu cũng không còn nháp (rà Agent 4, 25/12)."""
+    from app.modules.stock.transit_service import in_transit_send_ids
+
+    _, StockDoc, _ = _stock_models()
+    ids = [obj.id] + [i for (i,) in db.query(Warehouse.id).filter(Warehouse.parent_id == obj.id)]
+    row = (db.query(StockDoc.doc_no, StockDoc.code)
+           .filter(StockDoc.id.in_(in_transit_send_ids(db)), StockDoc.dest_warehouse_id.in_(ids)).first())
+    return (row[0] or row[1]) if row else None
 
 
 def validate_warehouse_deactivate(db: Session, existing: Warehouse) -> str | None:
