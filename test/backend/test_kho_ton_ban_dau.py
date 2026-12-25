@@ -60,13 +60,14 @@ def test_dong_khong_nap_so_luong_am_ma_chua_co_ma_chua_co_don_vi(env):
     assert not plan.docs
     assert [r for _, r in plan.errors] == ["mã KHONGCO1 chưa có trên ERP",
                                            "mã CHUADVT1 chưa có đơn vị tồn; chọn đơn vị ở màn Sản phẩm"]
-    #  Việc C c1: số âm, số 0 không vào danh sách lỗi mà vào danh sách cần kiểm kê lại, giữ số trên tệp.
-    assert [(r.source, r.qty) for r in plan.recount] == [("TỒN KHO dòng 5", D("-4")), ("TỒN KHO dòng 5", D("0"))]
-    assert plan.unit_errors == 1
+    #  Việc C (A1 chốt 25/12): chỉ số âm vào danh sách kiểm kê lại, giữ số trên tệp; số 0 chỉ đếm *bỏ qua vì số 0*.
+    assert [(r.source, r.qty) for r in plan.recount] == [("TỒN KHO dòng 5", D("-4"))]
+    assert plan.zero_rows == 1 and plan.unit_errors == 1
     summary = plan.summary()
-    assert summary["Dòng cần kiểm kê lại (số âm hoặc 0)"] == 2 and summary["Dòng không nạp vì đơn vị"] == 1
+    assert summary["Dòng số âm cần kiểm kê lại"] == 1 and summary["Dòng bỏ qua vì số 0"] == 1
+    assert summary["Dòng không nạp vì đơn vị"] == 1
     assert summary["Dòng không nạp vì lý do khác (kho, mã, công ty, lô, seri)"] == 1         # KHONGCO1
-    assert summary["Dòng nạp được"] + len(plan.errors) + len(plan.recount) == len(rows)
+    assert summary["Dòng nạp được"] + len(plan.errors) + len(plan.recount) + plan.zero_rows == len(rows)
 
 
 def test_gia_goi_y_lay_gia_mua_gan_nhat_da_quy_doi_ty_gia_cua_dong(env):

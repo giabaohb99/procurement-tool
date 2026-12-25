@@ -13,7 +13,8 @@ Chạy TRONG container api. Mặc định CHẠY THỬ (không ghi gì); `--appl
     ... thêm --apply để ghi
 
 Cột *Đơn vị* (tùy chọn): số theo đơn vị khác đơn vị tồn thì đổi theo hệ số chung hoặc quy cách đã có; số âm hoặc 0 không nạp mà
-ra danh sách cần kiểm kê lại (`--recount`). Chạy thử in BA SỐ: nạp được, không nạp vì đơn vị, cần kiểm kê lại.
+số âm không nạp mà ra danh sách số âm cần kiểm kê lại (`--recount`); số 0 bỏ qua, chỉ đếm. Chạy thử in BỐN SỐ cộng đúng tổng
+dòng tồn của tệp: nạp được, không nạp vì đơn vị, số âm cần kiểm kê lại, bỏ qua vì số 0 (thêm dòng không nạp vì lý do khác nếu có).
 
 `--prepare`: bù danh mục kho theo sheet DATA MỚI (mã kho kế toán, loại kho, tạo các kho con của nhà máy DEGO) và bật sổ kho
 sản xuất cho các kho có dòng tồn. Tệp nguồn có dữ liệu thật: để NGOÀI repo. Trên bản đang chạy thật phải được chủ dự án duyệt.
@@ -128,12 +129,18 @@ def read_stock(wb) -> list[OpeningRow]:
                "exp_date": _date(cells[c_exp]) if c_exp is not None and c_exp < len(cells) else None}
         serial_text, serial_error = _serial_cell(cells[c_serial]) if c_serial is not None and c_serial < len(cells) else ("", "")
         unit = _text(cells[c_unit]) if c_unit is not None and c_unit < len(cells) else ""
+        written = False
         for col, condition in ((c_ok, StockCondition.NORMAL), (c_bad, StockCondition.DEFECT)):
             qty = _number(cells[col]) if col < len(cells) else Decimal("0")
             if qty != 0:
+                written = True
                 out.append(OpeningRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, qty, int(condition), aged,
                                       serial_text=serial_text, serial_error=serial_error, unit=unit, **lot))
                 serial_text = ""      # dòng có cả tồn tốt và tồn lỗi: seri tính cho phần ghi trước, không ghi hai lần
+        if not written:
+            #  Việc C (A1 chốt 25/12): dòng có mã mà cả hai cột tồn bằng 0 vẫn đưa vào để đếm *bỏ qua vì số 0*.
+            out.append(OpeningRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, Decimal("0"),
+                                  int(StockCondition.NORMAL), aged, unit=unit, **lot))
         if c_min is not None and c_min < len(cells) and _number(cells[c_min]) > 0:
             LEVEL_ROWS.append(LevelRow(f"{STOCK_SHEET} dòng {offset}", warehouse, brand, code, _number(cells[c_min]),
                                        _number(cells[c_moq]) if c_moq is not None and c_moq < len(cells) else Decimal("0")))
@@ -163,7 +170,7 @@ def main() -> int:
     ap.add_argument("--prepare", action="store_true", help="bù danh mục kho và bật sổ kho sản xuất cho kho có tồn")
     ap.add_argument("--no-price", action="store_true", help="không gợi ý giá từ đơn mua hàng")
     ap.add_argument("--report", default="", help="ghi dòng không nạp được ra tệp TSV")
-    ap.add_argument("--recount", default="", help="ghi dòng số âm hoặc 0 (cần kiểm kê lại) ra tệp TSV, kèm số trên tệp")
+    ap.add_argument("--recount", default="", help="ghi dòng số âm (cần kiểm kê lại) ra tệp TSV, kèm số trên tệp")
     ap.add_argument("--levels", action="store_true", help="nạp mức tồn tối thiểu và lượng đặt tối thiểu (cột Min, MOQ)")
     ap.add_argument("--only-levels", action="store_true", help="chỉ nạp mức tối thiểu, không đụng phiếu tồn ban đầu")
     ap.add_argument("--apply", action="store_true", help="ghi thật (mặc định chỉ chạy thử)")
@@ -187,19 +194,20 @@ def main() -> int:
         default_company = company_id(args.default_company) if args.default_company else None
         brand_companies = {k: company_id(v) for k, v in _pairs(args.brand_company, "--brand-company").items()}
         print("GHI THẬT" if args.apply else "CHẠY THỬ (không ghi)")
-        print(f"  Danh mục kho trên tệp: {len(catalog)} dòng; dòng tồn khác 0: {len(rows)}; ngày chốt: {as_of:%d/%m/%Y}")
+        print(f"  Danh mục kho trên tệp: {len(catalog)} dòng; dòng tồn: {len(rows)}; ngày chốt: {as_of:%d/%m/%Y}")
         if args.prepare:
-            report = prepare_warehouses(db, catalog, {r.warehouse for r in rows}, aliases=aliases)
+            report = prepare_warehouses(db, catalog, {r.warehouse for r in rows if r.qty != 0}, aliases=aliases)
             for key, value in report.items():
                 print(f"  Kho, {key}: {value}")
         plan = plan_opening(db, rows, default_company_id=default_company, aliases=aliases, brand_companies=brand_companies,
                             suggest_price=not args.no_price)
         for key, value in plan.summary().items():
             print(f"  {key}: {value}")
-        #  Việc C: các con số chủ dự án cần đọc trước khi ghi thật; bốn số cộng lại bằng số dòng tồn đọc được (rà Agent 4 mục 8).
-        print(f"  BA SỐ: nạp được {sum(len(v) for v in plan.docs.values())} · không nạp vì đơn vị {plan.unit_errors} · "
-              f"cần kiểm kê lại {len(plan.recount)} · (thêm: không nạp vì lý do khác {len(plan.errors) - plan.unit_errors}; "
-              f"tổng {len(rows)} dòng)")
+        #  Việc C: các con số chủ dự án cần đọc trước khi ghi thật; cộng lại bằng tổng dòng tồn đọc được (A1 chốt 25/12).
+        other = len(plan.errors) - plan.unit_errors
+        print(f"  BỐN SỐ: nạp được {sum(len(v) for v in plan.docs.values())} · không nạp vì đơn vị {plan.unit_errors} · "
+              f"số âm cần kiểm kê lại {len(plan.recount)} · bỏ qua vì số 0 {plan.zero_rows}"
+              + (f" · (thêm: không nạp vì lý do khác {other})" if other else "") + f" · tổng {len(rows)} dòng")
         reasons: dict[str, int] = {}
         for _, reason in plan.errors:
             short = reason.split("\"")[0].split(" mã ")[0]
@@ -218,7 +226,7 @@ def main() -> int:
                 for r in plan.recount:
                     state = "lỗi" if r.condition == int(StockCondition.DEFECT) else "dùng được"
                     f.write(f"{r.source}\t{r.warehouse}\t{r.brand}\t{r.product_code}\t{r.qty.normalize():f}\t{r.unit}\t{state}\n")
-            print(f"  Danh sách cần kiểm kê lại: {args.recount}")
+            print(f"  Danh sách số âm cần kiểm kê lại: {args.recount}")
         if args.only_levels:
             args.levels = True
         if args.levels:
