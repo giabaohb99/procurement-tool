@@ -4,12 +4,15 @@ import { useSearchParams } from 'react-router-dom'
 import { appConfig } from '@/core/config/app-config'
 import { LEGAL_BIZ_STATUS, LEGAL_CATEGORY, LEGAL_RELATION } from '@/shared/constants/statuses'
 import { useSetUrlParams } from '@/shared/hooks/use-url-param-state'
+import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import type { AllowedProcessorParams, AllowedProcessorSortKey } from '../types/allowed-processor'
 
-/** Tên tham số trên đường dẫn của màn *Nơi được phép*; đổi lọc là về trang 1. */
-export const ALLOWED_KEYS = { processor: 'processor', legalName: 'legal_name', relation: 'relation', nameType: 'name_type', status: 'status', page: 'page', size: 'size' } as const
+/** Tên tham số trên đường dẫn của màn *Nơi gia công được phép*; đổi lọc là về trang 1. */
+export const ALLOWED_KEYS = { q: 'q', processor: 'processor', legalName: 'legal_name', relation: 'relation', nameType: 'name_type', status: 'status', page: 'page', size: 'size' } as const
 export const ALL = 'all'
+/** Trần từ khóa của máy chủ; dài hơn thì cắt, khỏi ăn 422. */
+const MAX_KEYWORD = 100
 const SORT_KEYS: readonly AllowedProcessorSortKey[] = ['processor_name', 'legal_name', 'record_no']
 
 const positiveInt = (raw: string | null, fallback: number) => (/^\d+$/.test(raw ?? '') && Number(raw) >= 1 ? Number(raw) : fallback)
@@ -20,6 +23,8 @@ export function useAllowedProcessorFilters() {
   const [searchParams] = useSearchParams()
   const setUrl = useSetUrlParams()
   const sort = useUrlSort()
+  const search = useUrlSearchParam(ALLOWED_KEYS.q)
+  const q = search.debouncedValue.trim().slice(0, MAX_KEYWORD)
   const get = (key: string) => searchParams.get(key)
 
   const values = useMemo(() => ({
@@ -38,11 +43,14 @@ export function useAllowedProcessorFilters() {
   const num = (v: string) => (v === ALL ? undefined : Number(v))
 
   const params: AllowedProcessorParams = {
+    ...(q ? { q } : {}),
     processor_id: num(values.processor), legal_name_id: num(values.legalName), relation_type: num(values.relation),
     name_type: num(values.nameType), biz_status: num(values.status), sort_by: sortBy, sort_dir: sortDir, page, page_size: pageSize,
   }
-  const activeCount = Object.values(values).filter((v) => v !== ALL).length
+  const activeCount = Object.values(values).filter((v) => v !== ALL).length + (q ? 1 : 0)
   const setFilter = (patch: Record<string, string | null>) => setUrl({ ...patch, [ALLOWED_KEYS.page]: null })
-  const clearAll = () => setUrl(Object.fromEntries(Object.values(ALLOWED_KEYS).map((k) => [k, null])))
-  return { values, params, page, pageSize, sortBy, sortDir, sort, activeCount, setFilter, setUrl, clearAll }
+  //  Gõ tìm là về trang 1.
+  const setKeyword = (v: string) => { search.setValue(v); if (page !== 1) setUrl({ [ALLOWED_KEYS.page]: null }) }
+  const clearAll = () => { search.setValue(''); setUrl(Object.fromEntries(Object.values(ALLOWED_KEYS).map((k) => [k, null]))) }
+  return { values, params, page, pageSize, sortBy, sortDir, sort, activeCount, keyword: search.value, setKeyword, setFilter, setUrl, clearAll }
 }

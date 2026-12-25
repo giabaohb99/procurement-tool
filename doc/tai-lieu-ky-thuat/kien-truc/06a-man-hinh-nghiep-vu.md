@@ -81,7 +81,7 @@ Mục menu và entity/entities kiểm quyền:
 | Chi tiết Hợp đồng | `/production/contracts/:id` | `contract-detail-page.tsx` | Dùng `CrudDetailPage` với `CONTRACT_CRUD_CONFIG`. Gọi `/api/contracts/{id}`. Cột phải `ContractDetailRelated` (thời hạn, đối tác, tệp đính kèm `ContractFilesCard`, lịch sử); không chia tab. Màu badge tình trạng hạn theo mã tiếng Anh `expired/expiring_soon/valid` (B-02) — không dùng chuỗi tiếng Việt tránh mất màu khi sửa nhãn. |
 | Tên pháp lý | `/production/legal-names` | `legal-name-list-page.tsx` | Hai tab: danh sách tên (`LegalNameListTable`) và giấy sắp hết hạn (`LegalExpiringTable`, gọi `/api/legal-documents/expiring`). Bộ lọc trên URL; điện thoại là thẻ `legal-list-cards.tsx` (duoc-CR-865). |
 | Chi tiết Tên pháp lý | `/production/legal-names/:id` | `legal-name-detail-page.tsx` | Hồ sơ, các bên, phạm vi, giấy tờ, mã đang gắn, lịch sử. `?doc=<id>#record-<id>` cuộn tới hồ sơ và tô giấy (duoc-CR-861 đến 864). |
-| Nơi được phép | `/production/allowed-processors` | `allowed-processor-page.tsx` | Chỉ tra cứu, gom theo nơi gia công hoặc tên pháp lý. Quyền `bom.read` hoặc `legal_name.read` (duoc-CR-866). |
+| Nơi gia công được phép | `/production/allowed-processors` | `allowed-processor-page.tsx` | Chỉ tra cứu, gom theo nơi gia công hoặc tên pháp lý. Quyền `bom.read` hoặc `legal_name.read` (duoc-CR-866). |
 | Hạn giấy tờ nơi gia công | `/production/processor-documents` | `processor-documents-page.tsx` | Gọi `/api/processor-documents/due`; bộ lọc và trang trên URL. Máy tính có dải số đếm `ProcessorDueCounts`, điện thoại ghi số trong ô Tình trạng và bày thẻ `ProcessorDueCard`; khối `ProcessorLegalDueCard` khi có `legal_name.read` (duoc-CR-871). |
 
 ---

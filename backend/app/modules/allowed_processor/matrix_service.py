@@ -6,7 +6,7 @@ truy vấn con tương quan: số truy vấn cố định (một câu đếm, m�
 """
 from datetime import date
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import legal_codes as lc
@@ -32,7 +32,7 @@ def list_processor_options(db: Session, q: str, limit: int) -> list[dict]:
 
 def list_allowed_matrix(db: Session, *, processor_id: int | None, legal_name_id: int | None, relation_type: int | None,
                         name_type: int | None, biz_status: int | None, page: int, page_size: int, sort_by: str | None,
-                        sort_dir: str, today: date | None = None, warn_days: int = DEFAULT_WARN_DAYS) -> dict:
+                        sort_dir: str, q: str = "", today: date | None = None, warn_days: int = DEFAULT_WARN_DAYS) -> dict:
     """Một trang ma trận. `unrestricted_records` (hồ sơ của tên đang lọc không có dòng phạm vi nơi gia công) chỉ có khi lọc theo tên."""
     day, warn_until = today_and_warn_until(warn_days, today)
     D = LegalDocument
@@ -44,6 +44,10 @@ def list_allowed_matrix(db: Session, *, processor_id: int | None, legal_name_id:
                        (LegalRecord.biz_status, biz_status)):
         if value is not None:
             conds.append(col == value)
+    key = q.strip()
+    if key:
+        conds.append(or_(*(col.contains(key, autoescape=True) for col in
+                           (Supplier.code, Supplier.name, LegalName.code, LegalName.name, LegalRecordScope.note))))
     base = (select(LegalRecordScope.id).select_from(LegalRecordScope)
             .join(LegalRecord, LegalRecord.id == LegalRecordScope.legal_record_id)
             .join(LegalName, LegalName.id == LegalRecord.legal_name_id)

@@ -14,7 +14,7 @@ interface AllowedProcessorCardProps {
 }
 
 /**
- * Một dòng của màn *Nơi được phép* ở khổ điện thoại (duoc-CR-866). Dòng đầu nhóm có dải tên nhóm nền xám (nơi gia công, hoặc tên pháp lý khi
+ * Một dòng của màn *Nơi gia công được phép* ở khổ điện thoại (duoc-CR-866). Dòng đầu nhóm có dải tên nhóm nền xám (nơi gia công, hoặc tên pháp lý khi
  * xem theo tên); các dòng sau cùng nhóm không lặp lại tên đó. Chạm cả dòng là mở đúng hồ sơ, khỏi phải nhắm vào con số nhỏ.
  */
 export function AllowedProcessorCard({ row, by, canOpen }: AllowedProcessorCardProps) {

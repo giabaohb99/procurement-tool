@@ -73,7 +73,7 @@ export const productionModule: ErpModule = {
     },
     {
       //  duoc-CR-824 (đợt 2b, B12): tra cứu chỉ đọc; vào được khi có một trong hai quyền (khớp cổng `require_any` của máy chủ).
-      label: 'Nơi được phép',
+      label: 'Nơi gia công được phép',
       path: appRoutes.production.allowedProcessors,
       icon: MapPinCheck,
       entities: ['bom', 'legal_name'],

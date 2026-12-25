@@ -26,6 +26,8 @@ export function useLegalMutations() {
       queryClient.invalidateQueries({ queryKey: queryKeys.production.allLegal }),
       queryClient.invalidateQueries({ queryKey: queryKeys.production.allProductHistory }),
       queryClient.invalidateQueries({ queryKey: queryKeys.production.legalExpiring() }),
+      //  Màn *Nơi gia công được phép* đọc phạm vi hồ sơ (duoc-CR-910); lấy hai mức đầu của khóa để trúng mọi bộ lọc.
+      queryClient.invalidateQueries({ queryKey: queryKeys.production.allowedProcessors().slice(0, 2) }),
       queryClient.invalidateQueries({ queryKey: getCrudRootKey('/api/products') }),
     ])
   const options = <V, R>(fn: (v: V) => Promise<R>) => ({ mutationFn: fn, onSuccess: () => void refresh() })

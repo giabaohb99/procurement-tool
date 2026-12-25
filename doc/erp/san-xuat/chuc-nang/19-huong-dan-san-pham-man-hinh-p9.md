@@ -26,7 +26,7 @@
 | So hai bản | `/production/boms/compare` | `bom.read` |
 | Phiếu in | `/print/production/boms/:id`, mở ở tab mới | `bom.print` |
 | **Tên pháp lý** | Sản xuất ▸ Danh mục ▸ Tên pháp lý, `/production/legal-names` | `legal_name.read` |
-| **Nơi được phép** | Sản xuất ▸ Danh mục ▸ Nơi được phép, `/production/allowed-processors` | `bom.read` hoặc `legal_name.read` |
+| **Nơi gia công được phép** | Sản xuất ▸ Danh mục ▸ Nơi gia công được phép, `/production/allowed-processors` | `bom.read` hoặc `legal_name.read` |
 | **Mã nhà cung cấp** | Sản xuất ▸ Danh mục ▸ Mã nhà cung cấp, `/production/supplier-codes` (đường cũ `/pending` chuyển hướng) | `bom.read` hoặc `supplier.read` (nút duyệt: `product.approve`) |
 | Tab **Định mức**, **Dùng trong sản phẩm** | trang một mã | `bom.read` |
 | Tab **Pháp lý** | trang một mã | `legal_name.read` |
@@ -73,7 +73,7 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 - **Tab Lịch sử mua hàng** (duoc-CR-897; trang mã và trang nhà cung cấp): ô tìm, lọc **Ngày đặt**, **Nhà cung cấp** (trang nhà cung cấp là **Sản phẩm**), **Công ty**, **Nguồn** (*Có đơn mua hàng* / *Nhập từ Excel*); mọi cột trừ ID bấm tiêu đề để xếp. Ô chọn chỉ có giá trị từng xuất hiện trong lịch sử đó, kèm số lần mua. Thiếu quyền xem nhà cung cấp thì không có cột, ô lọc nhà cung cấp.
 - **Hai nhãn pháp lý khác nguồn** (bài *Tab Pháp lý và tab Tệp đính kèm trên trang mã*, quyết 18; anh Được chốt giữ cả hai ở duoc-CR-829): câu kết luận đầu thẻ (máy tính, *Giấy tờ còn hạn*…) suy ra từ tên pháp lý và giấy còn hạn, tự đổi; ô **Người phụ trách tự đánh dấu** là ô tay, đổi bằng nút **Đánh dấu** / **Đổi** (ghi chú bắt buộc khi chuyển sang trạng thái xấu hơn, có nhật ký). Danh sách mã có cột **Pháp lý** (nhãn máy) và bộ lọc theo nhãn tay; lọc theo nhãn tay có thể bỏ sót mã có giấy hết hạn.
 - **Tab Pháp lý** trên mã: **Gắn tên** / **Đổi tên khác** / **Bỏ tên** (ô chọn tên nạp sẵn mọi tên đang dùng); bảng giấy tờ của hồ sơ dùng để kết luận kèm tên công ty; các hồ sơ khác gập lại, nêu giấy hết hạn hoặc thiếu ngày; hồ sơ không dùng cho mã này chỉ ghi dành cho ai (*Chỉ dùng cho mã …*), không bày nhãn hạn (duoc-CR-896); đầu mục **Hồ sơ giấy tờ (số hồ sơ)** có nút **Thêm hồ sơ**, hồ sơ dùng để kết luận mang nhãn *Máy đang dựa vào* khi có nhiều hồ sơ (duoc-CR-901). **Tab Tệp đính kèm**: hai thẻ **Tệp thiết kế (file in, bản duyệt mẫu)** và **Tệp chứng nhận**.
-- **Nơi được phép** (bài *Nơi được phép: nơi gia công nào làm tên pháp lý nào*): chỉ tra cứu; nút **Nơi gia công** / **Tên pháp lý** đổi cách xem; lọc **Nơi gia công**, **Tên pháp lý**, **Quan hệ**, **Loại tên**, **Hiện trạng hồ sơ**; cột **Hồ sơ số**, **Quan hệ**, **Tình trạng hạn**, **Ghi chú**; khối *Hồ sơ không giới hạn nơi làm* khi lọc một tên. Điện thoại: hai ô **Nơi gia công**, **Tên pháp lý** luôn hiện, ba ô kia trong tờ *Bộ lọc*, danh sách gom theo nhóm (duoc-CR-866).
+- **Nơi gia công được phép** (bài *Nơi gia công được phép: nơi nào làm tên pháp lý nào*): không chặn việc nào; bấm dòng mở khung hồ sơ (xem, sửa theo quyền), nút **Thêm** (`legal_name.write`) ghi một dòng vào *Phạm vi áp dụng* của hồ sơ đã chọn (duoc-CR-910); hai tab **Nơi gia công** / **Tên pháp lý** đổi cách xem; ô tìm khớp mã, tên nơi gia công, tên pháp lý, ghi chú (duoc-CR-910); lọc **Nơi gia công**, **Tên pháp lý**, **Quan hệ**, **Loại tên**, **Hiện trạng hồ sơ**; cột **Hồ sơ số**, **Quan hệ**, **Giấy tờ**, **Ghi chú**; khối *Hồ sơ không giới hạn nơi làm* khi lọc một tên. Điện thoại: ô tìm và hai ô **Nơi gia công**, **Tên pháp lý** luôn hiện, ba ô kia trong tờ *Bộ lọc*, danh sách gom theo nhóm (duoc-CR-866).
 
 ## 5b. Đơn vị tính và Phân loại hàng (bài *Đơn vị tính và Phân loại hàng: xem, sửa và ngày quy định*)
 
@@ -99,7 +99,7 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
   phân loại. Theo đúng quyền của từng màn; không ghi định mức, giấy tờ, hợp đồng.
 - **Ảnh sản phẩm** (bài *Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện*, duoc-CR-844, 845): khối trên cùng phần Thông tin của trang mã; tệp đính kèm entity `product`; JPG, PNG, WebP, 5 MB mỗi ảnh, 20 ảnh mỗi lượt; kéo để sắp xếp (`PATCH /api/attachments/reorder`), **Đặt làm đại diện**, gỡ có hỏi lại, bấm ảnh mở ảnh gốc ở thẻ mới; tự lưu; quản lý cần `product.write` hoặc `product.create`. Ảnh đứng đầu là ảnh đại diện (`thumbnail_url` / `thumbnail_link_id` của `GET /api/products`). Khác thẻ **Tệp đính kèm** (`product_artwork`, `product_certificate`).
 - **Nối với Kho** (duoc-CR-854): nhãn tồn và hạn ở đầu trang mã, cột **Hạn dùng** ở tab Tồn kho, nút **Xem chi tiết ở Kho**. Đủ luật tính, hợp đồng dữ liệu với Kho và việc chưa làm ở [`20`](20-trang-ma-noi-kho.md).
-- Điện thoại: danh sách là **thẻ** (CR-833), các tab bảng của trang mã (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng là thẻ (CR-834); thẻ Định mức, so hai bản, Nơi được phép, Dùng trong sản phẩm làm gọn ở CR-838.
+- Điện thoại: danh sách là **thẻ** (CR-833), các tab bảng của trang mã (Lịch sử mua hàng, Tồn kho, Mã nhà cung cấp, Định mức, Pháp lý) cũng là thẻ (CR-834); thẻ Định mức, so hai bản, Nơi gia công được phép, Dùng trong sản phẩm làm gọn ở CR-838.
 
 ### 6.1. Trang chi tiết nhà cung cấp (bài *Trang chi tiết nhà cung cấp: hợp đồng, công nợ, đánh giá và khảo sát*, duoc-CR-858)
 

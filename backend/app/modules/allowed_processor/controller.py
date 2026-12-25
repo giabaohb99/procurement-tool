@@ -32,6 +32,7 @@ def processor_options(q: str = Query("", max_length=100, description="Khớp mã
 
 @router.get("/api/allowed-processors")
 def allowed_processors(
+    q: str = Query("", max_length=100, description="Tìm mã, tên nơi gia công; mã, tên pháp lý; ghi chú"),
     processor_id: int | None = Query(None, ge=1, description="Chỉ một nơi gia công"),
     legal_name_id: int | None = Query(None, ge=1, description="Chỉ một tên pháp lý (kèm nhóm hồ sơ không giới hạn nơi làm)"),
     relation_type: int | None = Query(None, ge=0, le=100, description="Loại quan hệ của nơi gia công với hồ sơ"),
@@ -44,11 +45,12 @@ def allowed_processors(
 ):
     """Ma trận B12: nơi gia công nào được làm tên pháp lý nào, theo hồ sơ đang dùng (số hồ sơ, quan hệ, tình trạng hạn, ghi chú).
 
-    Quyền `bom.read` hoặc `legal_name.read`. Xếp tại máy chủ (ô trống xuống cuối, khóa phụ id); khóa xếp lạ là 422. Lọc theo tên pháp lý
+    Quyền `bom.read` hoặc `legal_name.read`. Xếp tại máy chủ (ô trống xuống cuối, khóa phụ id); khóa xếp lạ là 422. `q` tìm một
+    phần chữ trong nơi gia công, tên pháp lý, ghi chú, cộng dồn với các ô lọc. Lọc theo tên pháp lý
     thì trả thêm `unrestricted_records`: hồ sơ của tên đó không giới hạn nơi làm. Chỉ thông tin, không chặn việc nào.
     """
     if sort_by is not None and sort_by not in SORT_KEYS:
         raise HTTPException(422, f"sort_by không hợp lệ, chọn một trong: {', '.join(SORT_KEYS)}")
-    return success(list_allowed_matrix(db, processor_id=processor_id, legal_name_id=legal_name_id, relation_type=relation_type,
+    return success(list_allowed_matrix(db, q=q, processor_id=processor_id, legal_name_id=legal_name_id, relation_type=relation_type,
                                        name_type=name_type, biz_status=biz_status, page=page, page_size=page_size,
                                        sort_by=sort_by, sort_dir=sort_dir, warn_days=read_legal_warn_days()))
