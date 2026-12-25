@@ -5,6 +5,13 @@ export interface ScannedProduct {
   code: string
   name: string
   matched_by: 'code' | 'barcode'
+  biz_status: number
+  biz_status_label: string
+  thumbnail_url?: string
+  thumbnail_link_id?: number | null
+  barcode?: string
+  specs?: string
+  shelf_life_days?: number | null
 }
 
 /** Mã hàng ứng với chuỗi vừa quét (khớp đúng mã hàng hoặc mã vạch); không có thì `null`. */

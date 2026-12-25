@@ -31,4 +31,9 @@ export const stockLotApi = {
       },
       ...SILENT,
     }),
+  /** Mọi dòng tồn còn hàng của một mã ở mọi kho, lô gần hết hạn trước (màn Quét mã). */
+  listProductLots: (productId: number) =>
+    apiGet<PaginatedResult<StockBalance>>('/api/stock/balances', {
+      params: { product_id: productId, has_stock: 1, order: 'expiry', page: 1, page_size: LOT_PICK_LIMIT }, ...SILENT,
+    }),
 }

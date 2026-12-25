@@ -89,6 +89,13 @@ class ProductScanOut(BaseModel):
     code: str
     name: str
     matched_by: str
+    biz_status: int
+    biz_status_label: str
+    thumbnail_url: str = ""
+    thumbnail_link_id: int | None = None
+    barcode: str = ""
+    specs: str = ""
+    shelf_life_days: int | None = None
 
 
 class ProductUpdate(BaseModel):

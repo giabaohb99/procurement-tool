@@ -8,6 +8,7 @@ import {
   PackageCheck,
   PackageSearch,
   Ruler,
+  ScanLine,
   Warehouse,
 } from 'lucide-react'
 
@@ -77,6 +78,14 @@ export const inventoryModule: ErpModule = {
       entity: 'stock',
       //  Đường cũ `/inventory/serials` (màn Số seri gỡ 24/12/2026) chỉ chuyển đi, nằm dưới mục này.
       matchPaths: [appRoutes.inventory.stockItems, appRoutes.inventory.stockSerials],
+      group: 'Tồn kho',
+    },
+    {
+      //  duoc-CR-906: quét QR, mã vạch hay số seri để xem nhanh tồn của một mã, dùng khi đi kiểm kho bằng điện thoại.
+      label: 'Quét mã',
+      path: appRoutes.inventory.stockScan,
+      icon: ScanLine,
+      entity: 'stock',
       group: 'Tồn kho',
     },
     {
@@ -229,6 +238,12 @@ export const inventoryModule: ErpModule = {
       path: `${appRoutes.inventory.stockItems}/:productCode`,
       lazy: async () => ({
         Component: (await import('./pages/stock-item-page')).StockItemPage,
+      }),
+    },
+    {
+      path: appRoutes.inventory.stockScan,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-scan-page')).StockScanPage,
       }),
     },
     {

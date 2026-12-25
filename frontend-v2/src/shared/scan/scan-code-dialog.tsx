@@ -1,13 +1,11 @@
-import { Camera, ScanLine } from 'lucide-react'
+import { Camera } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { useIsMobile } from '@/shared/hooks/use-mobile'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { Input } from '@/shared/ui/input'
 import { CameraCodeScanner } from './camera-code-scanner'
-
-const MAX_LENGTH = 200
+import { ScanCodeInput } from './scan-code-input'
 
 interface ScanCodeDialogProps {
   title: string
@@ -26,14 +24,6 @@ interface ScanCodeDialogProps {
 export function ScanCodeDialog({ title, description, submitLabel, onScan, onClose, children }: ScanCodeDialogProps) {
   const isMobile = useIsMobile()
   const [isCameraOn, setCameraOn] = useState(isMobile)
-  const [typed, setTyped] = useState('')
-  const submit = () => {
-    const value = typed.trim()
-    if (!value) return
-    onScan(value)
-    //  Xóa ô để quét cái tiếp theo, không dính vào chuỗi cũ.
-    setTyped('')
-  }
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -43,20 +33,7 @@ export function ScanCodeDialog({ title, description, submitLabel, onScan, onClos
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {isCameraOn && <CameraCodeScanner onDetect={onScan} />}
-        <div className="flex gap-2">
-          <div className="relative min-w-0 flex-1">
-            <ScanLine aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input aria-label="Mã vừa quét hoặc gõ tay" className="pl-8" autoComplete="off" maxLength={MAX_LENGTH} value={typed}
-              placeholder={isMobile ? 'Hoặc gõ mã' : 'Quét bằng máy quét, hoặc gõ mã'} onChange={(event) => setTyped(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter') return
-                //  Hộp có thể nằm trong một biểu mẫu: Enter của máy quét không được lưu biểu mẫu đó.
-                event.preventDefault()
-                submit()
-              }} />
-          </div>
-          <Button type="button" disabled={!typed.trim()} onClick={submit}>{submitLabel}</Button>
-        </div>
+        <ScanCodeInput submitLabel={submitLabel} onScan={onScan} />
         {!isCameraOn && <Button type="button" variant="outline" onClick={() => setCameraOn(true)}><Camera />Quét bằng camera</Button>}
         {children}
       </DialogContent>

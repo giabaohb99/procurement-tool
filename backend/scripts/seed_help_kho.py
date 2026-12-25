@@ -583,6 +583,20 @@ TREE["children"].extend([
 <p>Ô <strong>Xem theo</strong> có năm cách: <strong>Theo mã</strong> (mỗi mã một dòng, cột Dùng được, Lỗi, Đang vận chuyển, Kho cảng, Kho tổng, Giá bình quân, Giá trị...), <strong>Theo kho</strong> (mỗi mã mỗi kho mỗi ngăn một dòng), <strong>Chỉ Lỗi</strong>, <strong>Chỉ Chờ hủy</strong>, <strong>Chỉ Giữ hộ</strong>.</p>
 <p><strong>Chuyển hủy nhiều dòng:</strong> ở các cách xem theo kho, bấm <strong>Chọn để chuyển hủy</strong>. Tick các dòng của cùng một kho, một ngăn và một công ty; thanh trên ghi <em>Đã chọn 3 dòng · Kho Nhà máy A › Lỗi · Công ty A</em>. Bấm <strong>Chuyển hủy</strong>, hộp <strong>Lập phiếu chuyển hủy</strong>: kiểm <strong>Số chuyển hủy</strong> (mặc định hết tồn của dòng), ghi <strong>Lý do</strong>, bấm <strong>Lập phiếu</strong>. Máy lập phiếu nháp và mở luôn; bấm <strong>Lưu và xác nhận</strong>. Không chọn được: hàng giữ hộ, hàng ở kho hệ thống, hàng đã ở Chờ hủy, dòng tồn 0 (rê chuột vào ô mờ để xem lý do). Kho chưa bật ngăn Chờ hủy thì nút mờ.</p>
 
+<h2>Màn Quét mã</h2>
+<p>Vào <strong>Kho ▸ Quét mã</strong>, hoặc bấm <strong>Quét mã</strong> ở đầu màn <strong>Tồn kho</strong>. Cần quyền xem tồn kho và quyền xem sản phẩm.</p>
+<ol>
+<li>Bấm nút lớn <strong>Bấm để quét</strong> để bật máy ảnh, đưa mã QR hoặc mã vạch vào giữa khung. Trên máy tính, bấm cò máy quét cầm tay, hoặc gõ mã rồi bấm <strong>Xem</strong>. Tem rách không quét được thì trên điện thoại bấm <strong>Gõ mã bằng tay</strong>.</li>
+<li>Quét trúng thì hiện ngay: ảnh, mã, tên, phân loại, thương hiệu, quy cách, mã vạch (ô nào chưa khai thì không hiện); <strong>Tổng tồn</strong> kèm <strong>Dùng được</strong>, <strong>Chờ kiểm</strong>, <strong>Lỗi</strong>, <strong>Đang vận chuyển</strong>, <strong>Đơn mua đang về</strong>, <strong>Mức tối thiểu</strong>; khối <strong>Đang nằm ở</strong> ghi từng kho, từng ngăn, thương hiệu, công ty và lần nhập gần nhất; khối <strong>Lô và hạn dùng</strong> nếu hàng có lô; ba lần nhập xuất gần nhất trong tháng, ghi rõ nhập hay xuất bao nhiêu và tồn kho sau lần đó. Bấm vào dòng nhập xuất hoặc số phiếu để mở phiếu kho, bấm Quay lại thì kết quả quét vẫn còn.</li>
+<li>Bấm <strong>Xem toàn bộ</strong> để mở {ref(MOT_MA, "Chi tiết một mã")}, hoặc bấm vào tên hàng ở đầu thẻ để mở trang sản phẩm. Trên điện thoại bấm <strong>Quét tiếp</strong> để quét tiếp.</li>
+</ol>
+<ul>
+<li>Nhận mã hàng, mã vạch nhà sản xuất đã khai ở trang sản phẩm, và số seri.</li>
+<li>Mã không có trong hệ thống thì máy báo rõ, kèm lại đúng mã vừa quét.</li>
+<li><strong>Vừa quét</strong> giữ mười mã gần nhất, bấm để xem lại; đóng trình duyệt là hết.</li>
+<li>Màn này chỉ để xem, chưa ghi số đếm vào phiếu kiểm kê.</li>
+</ul>
+
 <h2>Tìm theo số seri</h2>
 <p>Ô tìm của <strong>Tồn kho</strong> và <strong>Kho tổng</strong> (<em>Tìm mã, tên hàng, số seri...</em>) nhận cả số seri. Đặt con trỏ vào ô rồi quét tem bằng máy quét, hoặc gõ đúng số seri. Không phân biệt chữ hoa, chữ thường.</p>
 <ul>

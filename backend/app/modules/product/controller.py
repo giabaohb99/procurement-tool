@@ -65,16 +65,7 @@ def list_products(
     rows = [ProductOut.model_validate(i).model_dump() for i in items]
     attach_includes(db, user, rows, include_keys)
     # Gắn thumbnail_url = ảnh sort_order nhỏ nhất mỗi SP (batch 1 query/trang, không N+1)
-    from app.modules.attachment.model import FileLink, StoredFile
-    ids = [r["id"] for r in rows]
-    thumb: dict[int, tuple[str, int]] = {}
-    if ids:
-        q = (db.query(FileLink.entity_id, StoredFile.url, FileLink.id)
-             .join(StoredFile, StoredFile.id == FileLink.file_id)
-             .filter(FileLink.entity == "product", FileLink.entity_id.in_(ids))
-             .order_by(FileLink.entity_id, FileLink.sort_order.asc(), FileLink.id.desc()))
-        for eid, url, link_id in q:
-            thumb.setdefault(eid, (url, link_id))   # dòng đầu mỗi SP = ảnh sort_order nhỏ nhất
+    thumb = service.load_thumbnails(db, [r["id"] for r in rows])
     for r in rows:
         r["thumbnail_url"], r["thumbnail_link_id"] = thumb.get(r["id"], ("", None))
     return success({"total": total, "items": rows})
@@ -91,8 +82,9 @@ def export_products_xlsx(
 ):
     """Xuất Excel danh mục Sản phẩm theo đúng bộ lọc và thứ tự của danh sách (kể cả `item_role`, `has_active_bom`).
 
-    Quyền `product.export`; phạm vi theo hành động `export`. Tối đa 5.000 dòng (quá thì 400, hãy thu hẹp bộ lọc). Cột *Pháp lý*
+    Quyền `product.export`; phạm vi theo hành động `export`. Tối đa 30.000 dòng (quá thì 400, hãy thu hẹp bộ lọc). Cột *Pháp lý*
     chỉ có khi người xuất có `legal_name.read`. Không gửi `item_role` thì chỉ loại mã 0, 1, 2 như danh sách. Ghi `tab_export_log`.
+    Đang có 2 lượt xuất lớn khác chạy thì 429, chờ ít giây rồi bấm lại (duoc-CR-908).
     """
     validate_item_role_params(request)
     query = apply_has_active_bom_filter(_filtered_query(db, request), has_active_bom)
@@ -155,7 +147,11 @@ def scan_product(
     if found is None:
         return success(None)
     product, matched_by = found
-    return success(ProductScanOut(id=product.id, code=product.code, name=product.name, matched_by=matched_by).model_dump())
+    thumbnail_url, thumbnail_link_id = service.load_thumbnails(db, [product.id]).get(product.id, ("", None))
+    return success(ProductScanOut(
+        id=product.id, code=product.code, name=product.name, matched_by=matched_by, biz_status=product.biz_status,
+        biz_status_label=product.biz_status_label, thumbnail_url=thumbnail_url, thumbnail_link_id=thumbnail_link_id,
+        barcode=product.barcode or "", specs=product.specs, shelf_life_days=product.shelf_life_days).model_dump())
 
 
 @router.get("/{pid}")

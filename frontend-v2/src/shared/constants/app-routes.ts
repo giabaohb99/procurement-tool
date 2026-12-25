@@ -63,6 +63,8 @@ export const appRoutes = {
     totalStock: '/inventory/total',
     stockLookup: '/inventory/lookup',
     stockItems: '/inventory/items',
+    /** Quét QR hay mã vạch xem nhanh tồn kho (duoc-CR-906); `?q=` là chuỗi vừa quét. */
+    stockScan: '/inventory/scan',
     /** Đường cũ của màn Số seri (gỡ 24/12/2026): chỉ còn để chuyển link cũ sang chi tiết mã hoặc Tồn kho. */
     stockSerials: '/inventory/serials',
     /** Mã chưa có đơn vị tồn (plan 261224 gợi ý đơn vị): xem gợi ý theo các lần mua, chọn rồi Ghi. */
