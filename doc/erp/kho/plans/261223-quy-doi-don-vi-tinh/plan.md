@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Bản | 0.4 (23/12: chủ dự án duyệt bản mẫu và cách ghi đơn; 0.3: sửa theo [bản rà độc lập](ra-doc-lap.md); 0.2: thủ kho chọn quy cách lúc nhận hàng, bỏ bảng quy đổi theo mã) |
-| Ngày | 23/12/2026 |
+| Bản | 0.5 (25/12: máy nhớ quy cách riêng theo từng nhà cung cấp, mục 5.3 và 5.6; 0.4 23/12: chủ dự án duyệt bản mẫu và cách ghi đơn; 0.3: sửa theo [bản rà độc lập](ra-doc-lap.md); 0.2: thủ kho chọn quy cách lúc nhận hàng, bỏ bảng quy đổi theo mã) |
+| Ngày | 25/12/2026 |
 | Người phụ trách | NSU209 (A1 Điều phối) |
 | Trạng thái | Đã chốt |
 | Trạng thái kế hoạch | đang làm |
@@ -118,13 +118,22 @@ Phiếu kho lập tay, mục *Nhập theo đơn vị khác*, dùng cùng ô *Quy
 
 ### 5.3. Danh sách quy cách lấy từ đâu
 
-Không có bảng riêng. Lọc theo đơn vị vừa chọn, xếp theo thứ tự:
+Không có bảng riêng. Lọc theo đơn vị vừa chọn. Từ bản 0.5, hộp Ghi lần nhận nhớ quy cách **theo từng nhà cung cấp**, vì cùng một mã mà mỗi nhà
+đóng thùng một kiểu. Ví dụ nhà A giao thùng 24, nhà B giao thùng 20: nhận 10 thùng của nhà B mà máy lấy 24 của nhà A thì kho cộng 240 Chai, trong khi
+hàng thật chỉ có 200.
+
+Hộp Ghi lần nhận xếp theo thứ tự:
 
 | Thứ tự | Nguồn | Ghi chú |
 |---|---|---|
-| 1 | Quy cách đã dùng cho **chính mã này**, lần gần nhất trước | Chọn sẵn quy cách lần trước |
-| 2 | Quy cách đã dùng cho mã khác có cùng đơn vị tồn, dùng nhiều trước | Chỉ tính phiếu đã xác nhận, để số gõ nhầm rồi bỏ không vào danh sách |
-| 3 | Với đơn vị Thùng: các số đang có ở *Định mức bao bì* (40, 20, 30, 50, 100) | Để ngày đầu danh sách không trống |
+| 1 | Quy cách đã dùng cho **chính mã này với nhà cung cấp trên đơn**, lần gần nhất trước | Chọn sẵn quy cách lần trước |
+| 2 | Quy cách của chính mã này với **nhà cung cấp khác** | Chỉ gợi ý, ghi rõ của nhà nào, **không chọn sẵn**. Người không có quyền xem nhà cung cấp thì không thấy tên |
+| 3 | Quy cách đã dùng cho mã khác có cùng đơn vị tồn, dùng nhiều trước | Chỉ tính phiếu đã xác nhận, để số gõ nhầm rồi bỏ không vào danh sách |
+| 4 | Với đơn vị Thùng: các số đang có ở *Định mức bao bì* (40, 20, 30, 50, 100) | Để ngày đầu danh sách không trống |
+
+- Lần đầu nhận hàng của một nhà cung cấp thì không có số nào chọn sẵn, thủ kho gõ hoặc chọn. Từ lần sau máy nhớ riêng cho nhà đó.
+- Đơn không ghi nhà cung cấp thì không chọn sẵn.
+- Phiếu kho lập tay và Trợ lý không đi từ đơn mua nên giữ luật cũ: chọn sẵn quy cách gần nhất của mã, không phân biệt nhà cung cấp.
 
 ### 5.4. Lưu gì
 
@@ -149,8 +158,10 @@ Tiền và công nợ tính theo số nhận trên đơn như đang làm, không
 
 - Dòng đặt theo đơn vị tồn: cộng thẳng (892 trên 1.118 dòng trên prod đặt theo Cái).
 - Đặt theo Kg, Gram: nhân hệ số chung.
-- Đặt theo Thùng, Cuộn, Hộp: nhân quy cách lần nhận trước của **chính mã đó**. Chưa từng nhận thì không cộng, không trừ vào *Cần đặt
+- Đặt theo Thùng, Cuộn, Hộp: nhân quy cách lần nhận trước của **chính mã đó, cùng nhà cung cấp trên đơn**. Chưa từng nhận của nhà đó thì không cộng, không trừ vào *Cần đặt
   thêm*, ghi riêng *và 10 Thùng chưa quy đổi*. Vẫn đặt hàng được bình thường.
+- Thu mua ghi số nhận thẳng trên đơn thì máy tự lập phiếu nhập, cũng chỉ dùng quy cách của chính nhà cung cấp đó. Chưa có thì không tự áp số của
+  nhà khác, phần đó nằm chờ và báo *Chưa có quy cách Thùng sang Chai của mã ... từ nhà cung cấp này*.
 - Chia phần còn về theo kho: SL gửi chỉ dùng khi đơn vị vận chuyển trùng đơn vị dòng. Khác đơn vị thì lần giao đó nhận hết phần còn
   lại sau khi trừ các lần giao tính được; nhiều lần giao như vậy thì thuộc kho của lần giao đầu tiên chưa nhận gì.
 
@@ -166,7 +177,7 @@ hai đơn vị.
 | 1 | Đặt 5 Kg, mã tồn theo Gram | Đang về 5.000 Gram; nhận 5 Kg vào kho 5.000 Gram, không hỏi quy cách |
 | 2 | Đặt 480 Chai, nhận 10 Thùng, chọn 24 | Kho cộng 240 Chai, đơn còn 240 Chai |
 | 3 | Ca 2 nhưng sửa 240 thành 238 | Kho cộng 238, đơn còn 242; mở lại phiếu vẫn thấy 10 Thùng, quy cách 24, số 238 |
-| 4 | Nhận lần hai cùng mã, chọn Thùng | Quy cách 24 chọn sẵn |
+| 4 | Nhận lần hai cùng mã, **cùng nhà cung cấp**, chọn Thùng | Quy cách 24 chọn sẵn |
 | 5 | Chọn Thùng, gõ quy cách mới 36 | Dùng được ngay; xác nhận xong, mã khác chọn Thùng cũng thấy 36 |
 | 6 | Chọn Cuộn | Không thấy quy cách của Thùng |
 | 7 | Đặt 300 Cái, lần giao ghi 3 Kiện | Hộp hỏi theo Cái, điền sẵn 300; nhận 300 thì đơn đủ |
@@ -175,6 +186,10 @@ hai đơn vị.
 | 10 | Hủy phiếu nhận của ca 3 | Kho trừ đúng 238, đơn trở lại còn 480 Chai |
 | 11 | Vật tư không quy cách, đặt 2.000 Cái, nhận 3 Kiện, để trống quy cách, gõ 2.150 | Kho cộng 2.150 Cái, đơn nhận dư 150 (cảnh báo như hiện nay); danh sách quy cách của Kiện không có thêm số nào |
 | 12 | Dòng 2.000 Cái kho A, lần giao 12 Kiện về kho B, chưa nhận | Còn về 2.000 Cái ở kho B, 0 ở kho A |
+| 13 | Nhà A đã giao thùng 24. Lần đầu nhận 10 Thùng của nhà B | Không số nào chọn sẵn; 24 có trong danh sách, ghi của nhà A. Gõ 20: kho cộng 200 Chai |
+| 14 | Sau ca 13, nhận tiếp của nhà B rồi của nhà A | Đơn nhà B chọn sẵn 20, đơn nhà A chọn sẵn 24 |
+| 15 | Nhà A và nhà B **đều** đã giao thùng 24, nhận tiếp của nhà B | Quy cách 24 chọn sẵn, tính là của nhà B |
+| 16 | Nhà A đã giao thùng 24, nhà B chưa giao lần nào; đơn nhà B đặt 10 Thùng | Đang về ghi *và 10 Thùng chưa quy đổi*, không tính thành 240 Chai |
 
 ## 7. Chia đợt
 
@@ -190,6 +205,7 @@ hai đơn vị.
 
 | Ngày | Điều chốt | Nguồn |
 |---|---|---|
+| 25/12/2026 | Quy cách lần trước nhớ theo từng nhà cung cấp; của nhà khác chỉ gợi ý, không tự áp. Không đổi điều chốt 23/12: vẫn không khai hệ số trước, vẫn chọn lúc nhận | Điều phối (cách làm); Agent 5 lập trình máy chủ c473d1f53 |
 | 23/12/2026 | Mặc định nhập thẳng theo Chai, Cái; có nút để nhập theo quy cách. Bản mẫu được duyệt | Chủ dự án |
 | 23/12/2026 | Đơn đặt 20 Thùng, nhận 10 Thùng thiếu 2 chai: đơn và phiếu nhập ghi đủ 10 Thùng, kho cộng 238 Chai, phiếu ghi rõ thiếu 2 | Chủ dự án |
 | 23/12/2026 | Không khai hệ số trước cho từng mã. Thủ kho gõ số thùng, chọn quy cách trong danh sách lọc theo đơn vị, máy tự nhân; số ra sửa được | Chủ dự án |

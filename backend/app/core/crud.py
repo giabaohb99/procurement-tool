@@ -97,6 +97,7 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
                      scoped=True, enrich_out=None, virtual_fields=(), after_create=None,
                      conflict_message=None, conflict_status=400,
                      validate_import_row=None, reference_entity=None, api_label=None, plain_code=False,
+                     validate_import_deactivate=None,
                      read_cache_group=None):
     """Ba chốt chặn riêng của từng danh mục, đều tùy chọn.
 
@@ -125,6 +126,8 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
     - `validate_import_row(db, existing, data) -> str | None` (duoc-CR-809) — chốt kiểm TỪNG dòng của CSV chung (cả dòng sửa lẫn dòng
       tạo, trừ dòng hành động "xóa"), vì đường nhập này không đi qua `before_create` / `before_update`. Trả câu lỗi thì bỏ dòng đó,
       đếm riêng và ghi câu vào thông điệp, không dừng cả tệp. `existing` là dòng khớp trong DB (hoặc `None`), `data` là cột -> chữ.
+    - `validate_import_deactivate(db, existing) -> str | None` (bao-CR-810) — chốt riêng cho dòng CSV *Ngừng* trên bản ghi đang
+      dùng (đường này tắt thẳng, không qua `before_update`). Trả câu lỗi thì bỏ dòng, như `validate_import_row`.
     - `reference_entity` (duoc-CR-809) — khóa sổ chặn xóa (`reference_guard`) khi khác `entity`: danh mục mượn khóa quyền của
       danh mục khác (thương hiệu hàng hóa gác bằng `product`) mà bộ đếm chỗ dùng đăng ký dưới tên riêng.
     - `api_label` (duoc-CR-809) — nhãn ghép vào câu mô tả API trên `/api/docs`, khi nhãn của `entity` không đúng danh mục này.
@@ -350,6 +353,11 @@ def make_crud_router(prefix, entity, Model, CreateSchema, UpdateSchema, OutSchem
 
                 if validate_import_row and action not in ["xóa", "delete"]:
                     err = validate_import_row(db, existing, data)
+                    if err:
+                        rejected.append(err)
+                        continue
+                if validate_import_deactivate and existing is not None and action == "ngừng" and existing.is_active:
+                    err = validate_import_deactivate(db, existing)
                     if err:
                         rejected.append(err)
                         continue
