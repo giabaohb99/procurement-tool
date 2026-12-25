@@ -122,7 +122,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 Ba lỗi nhỏ của `doc/erp/kho/kiem-thu/261225-ket-qua-kiem-luot-8.md`. L8-3: model yếu tra dữ liệu xong trả câu trống (*Xuất Excel tồn kho Dego Cần Thơ*), màn hiện bong bóng rỗng; nay Trợ lý web thay câu trống bằng câu dự phòng nói rõ chưa trả lời được và cách hỏi lại. L8-4: người dùng không nói số lượng thì model tự đặt 1 và có lần tự thêm hạn dùng; nay số lượng (hoặc số đếm của phiếu kiểm kê) phải có trong yêu cầu hiện tại, không có thì thẻ hỏi lại (số dính trong mã hàng, số lô không tính; người dùng nói *hết, toàn bộ, tất cả* thì để model lấy số tồn), còn ngày sản xuất, hạn dùng người dùng không nói thì máy bỏ và báo. L8-5: kết quả công cụ tồn kho và đọc sản phẩm không còn khóa `track_lot`, chỉ còn nhãn lời thường *Mã theo dõi lô / Mã không theo dõi lô*. Kèm ý nhỏ của Agent 4 khi rà n12: chỉ tìm mã hàng hay nhà cung cấp trước khi soạn thì không thêm câu nhắc phần hỏi khác.
 
 Mã nguồn: `backend/app/modules/assistant/service.py`, `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/stock_tool.py`, `backend/app/modules/assistant/tools/erp_read_tool.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_assistant_gon_luot_cr183.py`.
-Commit: commit kế.
+Commit: 5cf344496.
 
 ## TRO-LY-KHO-N10-N13-2512 | bao-CR-810 Kho: bốn điểm nhỏ n10 đến n13 của biên bản rà gộp 25/12
 - status: xong
@@ -210,6 +210,17 @@ Phòng Sản xuất trả lời xong 71 câu vòng 2 trên trang hỏi đáp t�
 Mã nguồn: `doc/erp/san-xuat/nghien-cuu/29-tra-loi-vong-2-2412.md`, `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md`, `doc/erp/san-xuat/README.md`.
 Commit: commit kế.
 
+## KHO-PLAN-PROD-10-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.10 (36 migration tới stock829) và hai ý nhỏ khi rà L8-4
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Kho, Trợ lý AI
+
+Kế hoạch lên prod Kho lên bản 0.10, chỉ sửa chữ: chuỗi ERP thêm `stock829` (Ngày hóa đơn trên phiếu kho, nối sau `asoffer810`), tổng 36 migration, các chỗ kiểm `alembic current` đổi theo; mục 6.2 thêm hai commit trước khi nạp dữ liệu thật: `df3936f87` (danh sách kiểm kê lại chỉ gồm dòng số âm) và `9aad0e0c5` (script nạp tồn không tạo lại ngăn VTBB_DEGO, không biến Dego Cần Thơ thành kho tổng). Kèm hai ý nhỏ Agent 4 nêu khi rà L8-4: câu có *hết hạn* không còn làm máy bỏ qua bước kiểm số lượng (chỉ *hết, toàn bộ, tất cả* mới bỏ qua), và hạn dùng người dùng nói dạng tháng/năm (*HSD 12/2027*) được giữ khi ngày model điền nằm trong tháng đó.
+
+Mã nguồn: `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`, `backend/app/modules/assistant/tools/stock_draft_tool.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`.
+Commit: commit kế.
+
 ## KHO-PLAN-PROD-09-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.9 (B2b và mục 6.3 theo đúng dev)
 - status: xong
 - date: 2026-12-25
@@ -219,7 +230,7 @@ Commit: commit kế.
 Kế hoạch lên prod Kho (`261221-len-prod-kho-cr810/plan.md`) lên bản 0.9, chỉ sửa chữ cho khớp dev: bước B2b ghi dev đã gắn công ty DEGO HOLDING cho hai kho Dego Cần Thơ và Kho Lab Dego qua màn, sau khi nới luật N3 cho ca gắn lần đầu (`3b5145eaf`); ràng buộc cho prod giữ nguyên. Mục 6.3 ghi bộ tài khoản demo Kho đã seed trên dev sáng 25/12, prod vẫn không chạy.
 
 Mã nguồn: `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`.
-Commit: commit kế.
+Commit: 19210d45b.
 
 ## KHO-PLAN-PROD-08-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.8 (35 migration, migration dịch vụ AI chạy trước)
 - status: xong
