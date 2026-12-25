@@ -180,3 +180,7 @@ Agent 4 rà thay Agent 3 (Agent 3 đang làm plan 2, plan 3), chỉ đọc mã, 
 **8797593c8 + 773062d29** (dòng CSV *Ngừng* của danh mục kho qua cùng luật với nút sửa): đạt. `deactivate_error` dùng chung cho hai đường, kho vật
 lý xét từng ngăn. Nhỏ, có từ trước ở cả hai đường: hàng đang trên đường **tới** kho (phiếu chuyển đã xuất, chưa nhận) nằm ở kho Đang vận chuyển
 nên `has_stock_on_hand` không thấy, và phiếu đó không còn là nháp. Đề nghị thêm điều kiện *còn phiếu chuyển đang đi tới kho này*.
+
+**R5-1, R5-2 đã sửa ở b3a10ab1c**, Agent 4 đọc mã: đạt. Chỉ phiếu nguồn ĐMH hoặc loại Nhập mua được tự áp (`purchase_receipt_clause`).
+ĐMH ngoài phạm vi (màn thủ kho mục 4.2, hoặc `purchase_order.read`) hay không có thì trả như ĐMH không nhà cung cấp; lúc đó nhóm
+`supplier_other` không loại nhà nào, nên không còn đoán được nhà cung cấp của đơn. Kèm sửa lỗi Agent 6 báo (hai nhà cùng thùng 24 thì 24 được chọn sẵn).
