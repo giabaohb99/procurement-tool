@@ -257,9 +257,10 @@ def _in_scope_somewhere(db, user, warehouse) -> bool:
     return any(scope_guard.is_warehouse_allowed(db, user, c, warehouse.id, "create") for c in companies)
 
 
-def _find_warehouse(db, user, code: str, what: str, in_scope: bool = True):
+def _find_warehouse(db, user, code: str, what: str, in_scope: bool = True, allow=None):
     """Kho theo mã; không có thì theo tên hoặc mã liên kết, không phân biệt hoa thường (kiểm dev 24/12 B4: người dùng gọi
-    kho bằng tên *Cần Thơ*). Tìm theo tên chỉ xét kho trong phạm vi lập phiếu (`in_scope`); nhiều kho cùng tên thì hỏi lại."""
+    kho bằng tên *Cần Thơ*). Tìm theo tên chỉ xét kho trong phạm vi lập phiếu (`in_scope`); nhiều kho cùng tên thì hỏi lại.
+    `allow(kho)` thay luật phạm vi lập phiếu bằng luật của nơi gọi (công cụ xuất báo cáo kho xét phạm vi xem)."""
     from app.modules.catalog.model import Warehouse
 
     if not code:
@@ -279,6 +280,8 @@ def _find_warehouse(db, user, code: str, what: str, in_scope: bool = True):
 
     def allowed(rows):
         #  Lọc phạm vi SAU khi khớp tên: chỉ xét vài kho khớp, không xét cả danh mục kho với từng công ty.
+        if allow is not None:
+            return [w for w in rows if allow(w)]
         return [w for w in rows if not in_scope or _in_scope_somewhere(db, user, w)]
 
     found = allowed([w for w in active if _same(code, w.name, *(w.alias or "").split(","))])

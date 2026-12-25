@@ -368,7 +368,9 @@ def copy_doc(db: Session, source: StockDoc, actor_id: int) -> StockDoc:
     mode = int(source.po_sync_mode or 0)
     if mode in (int(PoSyncMode.RECEIVING), int(PoSyncMode.FROM_PO)):
         #  bao-CR-810: phiếu của màn thủ kho, phiếu tự sinh từ ĐMH mang giá ĐMH; chép ra là lộ giá và cộng ĐMH lần hai.
-        raise HTTPException(400, "Phiếu do màn thủ kho lập hoặc tự sinh từ ĐMH không sao chép được; ghi lần nhận mới")
+        raise HTTPException(400, "Phiếu gắn với lần nhận của ĐMH nên không sao chép được. Sửa số thì bấm Sửa số nhận ở màn Nhận hàng "
+                                 "(phiếu máy sinh theo đơn: Thu mua sửa số nhận trên ĐMH); chỉ ghi lần nhận mới khi hàng thật sự "
+                                 "về thêm")
     if int(source.transfer_kind or 0) == int(TransferKind.RECEIVE) or is_receive_made(db, source):
         #  phase-02 mục 5.4: phiếu nhận, phiếu hao hụt do nút *Nhận hàng* lập trỏ đúng dòng gửi; chép ra là nhận hai lần.
         raise HTTPException(400, "Phiếu nhận, phiếu hao hụt của chuyến hàng không sao chép được; bấm Nhận hàng ở phiếu gửi")

@@ -208,9 +208,10 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
         query = query.filter(StockBalance.qty > 0)
     keyword = (request.query_params.get("q") or "").strip()
     if keyword:
-        like = f"%{keyword}%"
-        matched = db.query(Product.id).filter(or_(Product.code.like(like), Product.name.like(like)))
-        query = query.filter(or_(StockBalance.product_code.like(like), StockBalance.product_id.in_(matched)))
+        from .search_text import contains, contains_any
+
+        matched = db.query(Product.id).filter(contains_any(keyword, Product.code, Product.name))
+        query = query.filter(or_(contains(StockBalance.product_code, keyword), StockBalance.product_id.in_(matched)))
     total = query.count()
     sort_by = (request.query_params.get("sort_by") or "").strip()
     can_value = user_has_permission(db, user, VALUE_ENTITY, "read")

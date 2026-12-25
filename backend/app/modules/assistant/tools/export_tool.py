@@ -292,8 +292,9 @@ _XLSX_DESC = (
     "tính', 'xuất dữ liệu dạng bảng'. Đổ số liệu THẬT đã tra cứu trong hội thoại vào rows — "
     "không bịa; ô SỐ (tiền, số lượng, đơn giá) điền số trần '40555800', KHÔNG kèm 'đ' hay dấu "
     "ngăn nghìn để Excel cộng/lọc được. Người dùng muốn báo cáo Word trình bày văn bản thì dùng "
-    "export_report_file. Sau khi gọi, báo người dùng bấm nút 'Tải báo cáo' ngay dưới câu trả "
-    "lời để lưu file về máy."
+    "export_report_file. Báo cáo Kho (tồn kho, nhập xuất tồn, lô hạn dùng, cần đặt thêm, nơi gia "
+    "công, giá trị tồn) thì dùng export_stock_report, đừng chép số liệu vào đây. Sau khi gọi, báo "
+    "người dùng bấm nút 'Tải báo cáo' ngay dưới câu trả lời để lưu file về máy."
 )
 
 _NUM_RE = re.compile(r"^-?\d+(\.\d+)?$")

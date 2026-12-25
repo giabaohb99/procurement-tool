@@ -321,16 +321,17 @@ def list_stock_docs(request: Request, pg: dict = Depends(pagination), db: Sessio
         query = query.filter(StockDoc.doc_date <= date_to)
     keyword = (params.get("q") or "").strip()
     if keyword:
-        like = f"%{keyword}%"
         from app.modules.product.model import Product
 
+        from .search_text import contains, contains_any
+
         #  U4 (Agent 3 đánh giá bộ lọc 21/12): thủ kho hỏi *phiếu nháp nào có mã X* nên ô tìm nhận thêm mã hoặc tên hàng ở dòng phiếu.
-        product_ids = db.query(Product.id).filter(or_(Product.code.like(like), Product.name.like(like)))
+        product_ids = db.query(Product.id).filter(contains_any(keyword, Product.code, Product.name))
         line_doc_ids = db.query(StockDocLine.doc_id).filter(
-            or_(StockDocLine.product_code.like(like), StockDocLine.product_id.in_(product_ids)))
+            or_(contains(StockDocLine.product_code, keyword), StockDocLine.product_id.in_(product_ids)))
         #  L8-2 (kiểm lượt 8, 25/12): ghi chú phiếu cũng tìm được, người dùng hay đánh dấu phiếu bằng ghi chú.
-        query = query.filter(or_(StockDoc.code.like(like), StockDoc.doc_no.like(like), StockDoc.source_code.like(like),
-                                 StockDoc.invoice_no.like(like), StockDoc.note.like(like),
+        query = query.filter(or_(contains_any(keyword, StockDoc.code, StockDoc.doc_no, StockDoc.source_code, StockDoc.invoice_no,
+                                              StockDoc.note),
                                  StockDoc.id.in_(line_doc_ids)))
     total = query.count()
     default_order = [StockDoc.doc_date.desc(), StockDoc.id.desc()]

@@ -54,3 +54,25 @@ def test_tim_phieu_theo_ghi_chu(env, client_as):  # noqa: F811
     found = _ids(client, "thẻ tải lại lượt 8")
     assert marked.id in found and other.id not in found
     assert marked.id in _ids(client, "[demo]")
+
+
+def test_o_tim_kho_go_gach_duoi_va_phan_tram_khop_dung_ky_tu(env, client_as):  # noqa: F811
+    """A1 chốt 25/12: `_` và `%` người dùng gõ là chữ thường, không phải ký tự đại diện của LIKE (hàm chung `search_text`)."""
+    from app.modules.stock.search_text import escape_like
+
+    under = make_doc(env, 1, "NHAP_KHAC", [{"qty": "5"}])
+    under.note = "lô A_1 về sớm"
+    percent = make_doc(env, 1, "NHAP_KHAC", [{"qty": "2"}])
+    percent.note = "giảm 5% do móp"
+    plain = make_doc(env, 1, "NHAP_KHAC", [{"qty": "3"}])
+    plain.note = "lô AB1, giảm 50 do móp"
+    env.db.commit()
+    user = make_user(env, "thu_kho_tim_ky_tu")
+    grant(env, user, "stock_doc", "all", ("read",))
+    client = client_as(user)
+
+    assert _ids(client, "A_1") >= {under.id} and plain.id not in _ids(client, "A_1")       # `_` không khớp mọi ký tự
+    assert _ids(client, "5%") >= {percent.id} and plain.id not in _ids(client, "5%")       # `%` không khớp mọi chuỗi
+    assert under.id not in _ids(client, "_") or plain.id not in _ids(client, "_")
+    assert plain.id not in _ids(client, "%")
+    assert escape_like("a\\b%_") == "a\\\\b\\%\\_"

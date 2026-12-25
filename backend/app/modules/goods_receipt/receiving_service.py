@@ -1088,18 +1088,18 @@ def correct_receipt(db: Session, user, doc_id: int, qty, reason: str, lots=None,
     lines = (db.query(StockDocLine).filter(StockDocLine.doc_id == doc_id)
              .order_by(StockDocLine.line_no, StockDocLine.id).all())
     if not lines or not lines[0].source_line_id or any(ln.source_line_id != lines[0].source_line_id for ln in lines):
-        raise HTTPException(400, "Phiếu này có dòng không trỏ cùng một lần giao: sửa ở màn phiếu kho")
+        raise HTTPException(400, "Phiếu này có dòng không trỏ cùng một lần giao nên không sửa số ở đây được: hủy phiếu ở màn Phiếu kho rồi ghi lần nhận mới")
     line = lines[0]
     delivery = db.query(PODelivery).filter(PODelivery.id == line.source_line_id).first()
     item = db.query(POItem).filter(POItem.id == delivery.po_item_id).first() if delivery else None
     warehouse = db.query(Warehouse).filter(Warehouse.id == doc.warehouse_id).first()
     if delivery is None or item is None or warehouse is None:
-        raise HTTPException(400, "Lần giao của phiếu này không còn: sửa ở màn phiếu kho")
+        raise HTTPException(400, "Lần giao của phiếu này không còn nên không sửa số ở đây được: hủy phiếu ở màn Phiếu kho")
     po_unit = po_receipt_sync.po_unit_of(item)
     units = po_receipt_sync._units_by_id(db, {u for ln in lines for u in (ln.unit_id, ln.entry_unit_id)})
     olds = {ln.id: po_receipt_sync.line_qty_in_po_unit(ln, None, po_unit, units) for ln in lines}
     if any(v is None for v in olds.values()):
-        raise HTTPException(400, "Không đổi được số của phiếu sang đơn vị ĐMH: sửa ở màn phiếu kho")
+        raise HTTPException(400, "Không đổi được số của phiếu sang đơn vị ĐMH nên không sửa số ở đây được: hủy phiếu ở màn Phiếu kho rồi ghi lần nhận mới")
     pack = pack or {}
     #  Hộp bản cũ (không gửi entry_unit_id) chỉ giữ quy cách khi phiếu cũ đếm theo đúng đơn vị ĐMH (10 Thùng của đơn Thùng). Phiếu
     #  cũ ghi theo đơn vị khác (3 Kiện × 100 của đơn 300 Cái, lỗi trước đợt 1) thì ghi lại kiểu nhập thẳng như đợt 1.
@@ -1352,7 +1352,8 @@ def update_delivery(db: Session, user, delivery_id: int, data) -> dict:
         non_stock = bool(find_non_stock_codes(db, {item.product_code or ""}))     # mã không quản tồn: sửa như kho chưa bật sổ
         if has_docs or (warehouse is not None and warehouse.uses_stock_ledger and not warehouse.is_group and not non_stock):
             db.rollback()
-            raise HTTPException(400, "Kho đã bật sổ: sửa số nhận bằng cách hủy lần nhận rồi ghi lại")
+            raise HTTPException(400, ("Kho đã bật sổ: không sửa số nhận ở đây. Bấm Sửa số nhận ở lần nhận đó; lần nhận máy sinh theo đơn thì Thu mua "
+                                     "sửa số nhận trên ĐMH"))
         if values.get("received_date") is not None:
             if values["received_date"] > vn_today():
                 db.rollback()

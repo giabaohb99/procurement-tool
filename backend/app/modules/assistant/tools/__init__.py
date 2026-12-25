@@ -65,6 +65,7 @@ from .product_bom_tool import PRODUCT_BOM_SPECS
 from .product_master_tool import PRODUCT_MASTER_SPECS
 from .stock_doc_tool import STOCK_DOC_SPECS
 from .stock_draft_tool import STOCK_DRAFT_SPECS
+from .stock_export_tool import EXPORT_STOCK_REPORT_SPEC
 from .stock_tool import STOCK_SPECS
 
 log = logging.getLogger("app.assistant.tools")
@@ -81,6 +82,7 @@ def _active_specs() -> list:
     specs = list(SPECS) + [DRAFT_SURVEY_REQUEST_SPEC, DRAFT_PURCHASE_REQUEST_SPEC,
                            DRAFT_LEAVE_REQUEST_SPEC, EXPORT_REPORT_FILE_SPEC,
                            EXPORT_EXCEL_FILE_SPEC,
+                           EXPORT_STOCK_REPORT_SPEC,   # bao-CR-810: Excel báo cáo Kho qua đúng route của màn Báo cáo kho
                            APPROVAL_FLOW_LOOKUP_SPEC, MY_DOCUMENTS_SPEC,
                            DOCUMENT_SEARCH_SPEC, DOCUMENT_READ_SPEC,
                            MY_APPROVAL_TASKS_SPEC, MY_REQUESTS_STATUS_SPEC,
