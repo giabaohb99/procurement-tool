@@ -37,6 +37,13 @@ báo cáo KB03 phải là một số.
 | K2 | DEMO-DMH-QC00 còn 10 Thùng CPT0234 và 1.000 Cái CHT0117 chưa nhận | Phiếu 1, 3 |
 | K3 | Kho Dego Cần Thơ và Kho Lab Dego đã gắn công ty DEGO HOLDING | Phiếu 3, 7 |
 | K4 | Báo cho Agent kiểm biết PN00071 (5 Cái HH00005 của công ty IDA ở Kho Lab Dego) **đã hủy hay chưa** | Phiếu 4, 5, 6 |
+| K5 | Hai tài khoản demo Kho đã sẵn sàng. Người lập không tự hủy được phiếu đã xác nhận, nên phải có tài khoản thứ hai thì mới dọn được dữ liệu thử | Phiếu 1, 3 |
+
+Tình trạng Điều phối báo ngày 25/12: PN00071 **chưa** hủy, hai kho **chưa** gắn công ty, tài khoản demo Kho **chưa** tạo. Điều phối báo lại từng
+dòng khi xong.
+
+**Phiếu 1 và 3 đã được Điều phối cho phép ghi thật** trên CHT0117 của DEMO-DMH-QC00, với điều kiện đủ K3 và K5. Agent 4 là người cho chạy. Chưa
+đủ thì chạy trước phiếu 2 và phiếu 7 (trừ dòng D1, D5).
 
 Thiếu K2: đừng lấy đơn khác thay. Báo Điều phối tạo thêm một ĐMH giống QC00.
 

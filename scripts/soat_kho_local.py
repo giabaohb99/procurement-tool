@@ -210,6 +210,8 @@ class Auditor:
 
     def record(self, path: str, width: int, state: str) -> Check:
         check = Check(path, width, state)
+        if getattr(self, "off_target", ""):
+            check.issues.append(("trang", self.off_target))
         try:
             for kind, msg in self.page.evaluate(LAYOUT_JS):
                 check.issues.append((kind, msg))
@@ -233,14 +235,31 @@ class Auditor:
         print(f"  [{mark}] {width} {path} · {state}" + ("" if check.ok else f" · {len(check.issues)} điểm"), flush=True)
         return check
 
+    def _at(self, path: str) -> bool:
+        """Đã tới đúng màn: đường dẫn khớp và khung phân hệ Kho (menu bên) đã vẽ. 25/12: pushState không chuyển màn, ứng
+        dụng đứng ở trang chọn phân hệ mà bộ soát vẫn đo và báo Đạt; không kiểm thì 38 trạng thái Đạt là đo nhầm trang chủ."""
+        return bool(self.page.evaluate(
+            """p => location.pathname === p.split('?')[0]
+                 && document.querySelectorAll('a[href^="/inventory/"]:not(main a)').length > 0""", path))
+
     def goto(self, path: str):
         """Đổi đường ngay trong ứng dụng (pushState + popstate, router tự vẽ lại): tải lại cả trang ở bản Vite dev mất
-        vài giây mỗi lần. Chưa vào ứng dụng thì tải trang thường."""
+        vài giây mỗi lần. Không tới được màn (hoặc chưa vào ứng dụng) thì tải trang thường. Vẫn không tới thì đánh dấu để
+        `record` ghi lỗi `trang`."""
+        self.off_target = ""
+        reached = False
         if self.page.url.startswith(self.base) and "/login" not in self.page.url:
             self.page.evaluate("p => { history.pushState(null, '', p); dispatchEvent(new PopStateEvent('popstate')) }",
                                path)
-            self.page.wait_for_timeout(150)
-        else:
+            try:
+                self.page.wait_for_function(
+                    """p => location.pathname === p.split('?')[0]
+                         && document.querySelectorAll('a[href^="/inventory/"]:not(main a)').length > 0""",
+                    arg=path, timeout=3000)
+                reached = True
+            except Exception:
+                reached = False
+        if not reached:
             self.page.goto(self.base + path, wait_until="domcontentloaded")
         try:      # lần đầu mở một phân hệ, Vite còn dịch mã: chờ trang có chữ rồi mới đo
             self.page.wait_for_function(
@@ -248,6 +267,8 @@ class Auditor:
         except Exception:
             pass
         self._settle()
+        if not self._at(path):
+            self.off_target = f"Không tới được màn {path} (đang ở {self.page.url.replace(self.base, '') or '/'})"
 
     # ── đăng nhập ──
     def login(self, user: str, password: str):
