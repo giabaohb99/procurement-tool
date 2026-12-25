@@ -1950,3 +1950,39 @@ describe('StockDocDetailPage, loại nhập xuất quyết định ngăn (plan 2
     expect(apiPatch.mock.calls[0][1]).toMatchObject({ source_sub_kind: 1, to_warehouse_id: null, dest_warehouse_id: null })
   })
 })
+
+//  Máy chủ ad2602470: phiếu nhập máy sinh theo ĐMH chỉ còn sửa được Số hóa đơn, Ngày hóa đơn.
+describe('StockDocDetailPage, auto receipt from a purchase order: invoice fields only', () => {
+  const autoReceipt = (over: Partial<StockDoc> = {}) =>
+    draftDoc({ status: 2, doc_type: 1, doc_no: 'PN00120', is_auto: true, source_type: 1, source_id: 385, source_code: 'PO00385', ...over })
+
+  it('lets the invoice number be typed, keeps every other field locked, and sends only the two invoice fields', async () => {
+    mockDoc(autoReceipt())
+    apiPatch.mockImplementation(() => Promise.resolve(autoReceipt({ invoice_no: 'HD-0099' })))
+    renderPage()
+    const invoice = await screen.findByLabelText('Số hóa đơn')
+    expect(screen.getByText(/Chỉ sửa được Số hóa đơn và Ngày hóa đơn/)).toBeInTheDocument()
+    //  Ô chữ khác (ghi chú, mã đơn) chỉ đọc: không có ô gõ.
+    expect(screen.queryByLabelText('Ghi chú')).not.toBeInstanceOf(HTMLTextAreaElement)
+    expect(screen.queryByLabelText('Mã đơn kế toán')).not.toBeInstanceOf(HTMLInputElement)
+    fireEvent.change(invoice, { target: { value: 'HD-0099' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }))
+    await waitFor(() => expect(apiPatch).toHaveBeenCalledTimes(1))
+    expect(apiPatch.mock.calls[0][1]).toEqual({ invoice_no: 'HD-0099', invoice_date: null })
+  })
+
+  it('keeps a reversal of the auto receipt fully locked', async () => {
+    mockDoc(autoReceipt({ reverses_doc_id: 118 }))
+    renderPage()
+    expect(await screen.findByText(/muốn đổi thì đổi ở chứng từ gốc/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Số hóa đơn')).not.toBeInstanceOf(HTMLInputElement)
+    expect(screen.queryByRole('button', { name: 'Lưu thay đổi' })).not.toBeInTheDocument()
+  })
+
+  it('keeps an auto doc from another source fully locked', async () => {
+    mockDoc(autoReceipt({ source_type: 5 }))
+    renderPage()
+    expect(await screen.findByText(/muốn đổi thì đổi ở chứng từ gốc/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Số hóa đơn')).not.toBeInstanceOf(HTMLInputElement)
+  })
+})
