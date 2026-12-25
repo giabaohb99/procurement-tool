@@ -758,9 +758,10 @@ def _user_lots(user_text: str) -> list[str]:
 
 _NUMBER = re.compile(r"(?<![\w.,])\d+(?:[.,]\d+)*(?![\w])")
 _NUMBER_WORDS = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "tu": 4, "nam": 5, "sau": 6, "bay": 7, "tam": 8, "chin": 9, "muoi": 10}
-_ALL_WORDS = re.compile(r"(?<!\w)(?:het|toan bo|tat ca)(?!\w)")
+_ALL_WORDS = re.compile(r"(?<!\w)(?:het(?! han)|toan bo|tat ca)(?!\w)")     # rà Agent 4: *hết hạn* không phải *xuất hết*
 _DATE_DMY = re.compile(r"(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?!\d)")
 _DATE_YMD = re.compile(r"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)")
+_DATE_MY = re.compile(r"(?<![\d/.-])(\d{1,2})[/.-](\d{4})(?!\d)")
 
 
 def _user_numbers(folded: str) -> set[Decimal]:
@@ -778,7 +779,9 @@ def _user_numbers(folded: str) -> set[Decimal]:
 def _user_dates(text: str) -> set[str]:
     """Ngày người dùng gõ (*25/12/2027*, *2027-12-25*) dạng YYYY-MM-DD để so với `mfg_date` / `exp_date` model gửi."""
     found = [(y, m, d) for d, m, y in _DATE_DMY.findall(text)] + _DATE_YMD.findall(text)
-    return {f"{int(y):04d}-{int(m):02d}-{int(d):02d}" for y, m, d in found}
+    #  Rà Agent 4: *HSD 12/2027* chỉ có tháng, năm; ngày model điền trong đúng tháng đó thì coi là người dùng đã nói.
+    months = {f"{int(y):04d}-{int(m):02d}" for m, y in _DATE_MY.findall(text)}
+    return {f"{int(y):04d}-{int(m):02d}-{int(d):02d}" for y, m, d in found} | months
 
 
 def _check_stated_numbers(draft: dict, request: str, warnings: list[str]) -> None:
@@ -793,7 +796,7 @@ def _check_stated_numbers(draft: dict, request: str, warnings: list[str]) -> Non
     for index, line in enumerate((ln for ln in draft.get("lines") or [] if isinstance(ln, dict)), start=1):
         for key, label in (("mfg_date", "ngày sản xuất"), ("exp_date", "hạn dùng")):
             value = str(line.get(key) or "")
-            if value and value not in dates:
+            if value and value not in dates and value[:7] not in dates:
                 line.pop(key)
                 warnings.append(f"Dòng {index}: máy bỏ {label} {value} vì người dùng chưa nói ngày này trong yêu cầu.")
         if numbers is None:

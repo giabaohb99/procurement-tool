@@ -440,16 +440,16 @@ def po_supplier_id(db: Session, supplier_code: str | None) -> int | None:
 CONTAINER_UNITS = ("Thùng", "Bao", "Kiện", "Pallet", "Lốc")
 
 
-CONTAINER_UNIT_HINT = " (bạn chưa có quyền ghi ở màn đó: nhờ người khai mã chọn đơn vị)"
+CONTAINER_UNIT_HINT = " Bạn chưa có quyền ghi ở màn Mã chưa có đơn vị: nhờ người khai mã chọn đơn vị."
 
 
 def container_unit_message(code: str, unit_name: str, retry: str = "") -> str:
     """Câu báo trung tính khi ĐMH ghi đơn vị chứa hàng; lời nhắc theo quyền người bấm là `CONTAINER_UNIT_HINT`. `retry`: đuôi
     câu theo đường ghi (`unit_suggest.RETRY_RECORD` / `RETRY_SYNC`), trống là ghi lại lần nhận."""
-    from .unit_suggest import AUTO_UNIT_SCREEN, RETRY_RECORD
+    from .unit_suggest import RETRY_RECORD
 
     return (f"Mã {code} chưa có đơn vị tồn; ĐMH ghi {unit_name} là đơn vị đóng gói nên máy không tự điền. "
-            f"{AUTO_UNIT_SCREEN}{retry or RETRY_RECORD}")
+            f"{retry or RETRY_RECORD}")
 
 
 def unit_by_name(db: Session, name: str) -> Unit | None:

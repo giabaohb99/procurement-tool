@@ -445,9 +445,12 @@ def prepare_warehouses(db: Session, catalog: list[tuple[str, str, str]], used: s
     - Kho nhà máy DEGO chia theo loại hàng (`VTBB_DEGO`...) KHÔNG tạo (đối chiếu vòng 2 mục C1, plan 261216): tên chưa có trỏ về
       kho `factory_group` qua `factory_aliases`, báo ở mục *về kho nhà máy*. Nơi gọi truyền cùng bản gộp đó cho `plan_opening`.
     - Kho hàng lỗi riêng (`XL_...`) không tạo: lỗi là ngăn Lỗi của kho vật lý.
+    - Mã kế toán khác mã kho vật lý đang mang (thường do nhiều tên `*_DEGO` về một kho) không ghi đè, liệt kê ở mục
+      *mã kế toán không điền*.
     - Kho nào được dòng tồn nhắc tới (`used`) thì bật sổ kho sản xuất.
     """
-    report = {"điền mã kế toán": 0, "điền loại kho": 0, "về kho nhà máy": [], "bật sổ kho sản xuất": [], "không khớp": []}
+    report = {"điền mã kế toán": 0, "điền loại kho": 0, "về kho nhà máy": [], "mã kế toán không điền": [], "bật sổ kho sản xuất": [],
+              "không khớp": []}
     merged = factory_aliases(db, catalog, aliases, factory_group)
     report["về kho nhà máy"] = sorted(set(merged) - set(aliases or {}))
     index = WarehouseIndex(db, merged)
@@ -465,6 +468,10 @@ def prepare_warehouses(db: Session, catalog: list[tuple[str, str, str]], used: s
         if misa_code and not (misa_target.misa_code or "").strip():
             misa_target.misa_code = misa_code[:50]
             report["điền mã kế toán"] += 1
+        elif misa_code and misa_code[:50].strip() != (misa_target.misa_code or "").strip():
+            #  Nhiều tên `*_DEGO` cùng về một kho vật lý: chỉ mã đầu tiên được điền, mã sau báo ra để phòng chọn (Agent 4 mục 14 d).
+            report["mã kế toán không điền"].append(
+                f"{abbr} (mã {misa_code}): kho {warehouse_label(db, misa_target)} đã mang mã {misa_target.misa_code}")
         if not int(warehouse.warehouse_type or 0):
             kind = _warehouse_type_of(definition)
             if kind:

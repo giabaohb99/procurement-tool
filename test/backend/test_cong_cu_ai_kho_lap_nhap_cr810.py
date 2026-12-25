@@ -614,6 +614,12 @@ def test_l84_thieu_so_luong_thi_hoi_khong_tu_dat_1_va_bo_han_dung_tu_them(env, w
     every = _draft(env, world["maker"], **{USER_TEXT_ARG: "xuất hết chai ở NM1", USER_REQUEST_ARG: "xuất hết chai ở NM1"},
                    lines=[{"product_code": env.chai.code, "qty": 1}])
     assert "draft" in every, every                       # *hết*: model lấy số tồn, không hỏi lại
+    expired = _draft(env, world["maker"], **{USER_TEXT_ARG: "x", USER_REQUEST_ARG: "xuất hủy chai hết hạn ở NM1"},
+                     lines=[{"product_code": env.chai.code, "qty": 1}])
+    assert "Cho biết số lượng cần ghi" in expired.get("ask", ""), expired       # *hết hạn* không phải *xuất hết*
+    month = _draft(env, world["boss"], kind="receipt_other", reason="", **{USER_TEXT_ARG: said,
+                   USER_REQUEST_ARG: f"{said}, số lượng 1, HSD 12/2027"}, lines=[dict(line)])
+    assert month["draft"]["lines"][0]["exp_date"] == "2027-12-25" and not month["warnings"], month
 
 
 def test_l85_ket_qua_ton_kho_khong_con_khoa_track_lot(env, world):  # noqa: F811

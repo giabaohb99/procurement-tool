@@ -306,11 +306,14 @@ def build_rows(db: Session, viewer: Viewer, products: list, *, with_purchases: b
     return rows
 
 
-AUTO_UNIT_SCREEN = "Vào Kho › Mã chưa có đơn vị để chọn đơn vị tồn rồi "
-#  Đuôi câu theo đường ghi (Agent 6 rà 25/12): thủ kho bấm Ghi lần nhận thì không lưu gì, ghi lại lần nhận là đúng; thu mua gõ
-#  số nhận trên ĐMH thì số đã lưu, ghi lại lần nhận sẽ thành nhận hai lần, phải bấm Thử ghi lại sổ kho.
-RETRY_RECORD = "ghi lại lần nhận"
-RETRY_SYNC = "bấm Thử ghi lại sổ kho"
+#  Đuôi câu theo đường ghi (Agent 6 rà, A1 chốt 25/12). Thủ kho bấm Ghi lần nhận: chưa lưu gì, chọn đơn vị xong ghi lại là đúng.
+#  Thu mua gõ số nhận trên ĐMH: số trên đơn ĐÃ lưu, chỉ phần sang sổ kho chờ; ghi lại lần nhận sẽ cộng hai lần. Phần chờ sang sổ
+#  khi bấm Thử ghi lại sổ kho ở màn Nhận hàng, hoặc ở lần lưu đơn, lần nhận kế của chính đơn đó (`sync_po`).
+UNIT_SCREEN = "Kho › Mã chưa có đơn vị"
+WHY_MAX = 180
+RETRY_RECORD = f"Lần nhận này chưa được lưu: vào {UNIT_SCREEN} chọn đơn vị tồn cho mã, rồi ghi lại lần nhận."
+RETRY_SYNC = (f"Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ: vào {UNIT_SCREEN} chọn đơn vị tồn cho mã, rồi bấm "
+              "Thử ghi lại sổ kho ở màn Nhận hàng của đơn (hoặc nhờ thủ kho). Không ghi lại lần nhận, kẻo số nhận bị cộng hai lần.")
 
 
 def receipt_auto_unit(db: Session, product, retry: str = RETRY_RECORD) -> tuple[Unit | None, str | None]:
@@ -331,7 +334,9 @@ def receipt_auto_unit(db: Session, product, retry: str = RETRY_RECORD) -> tuple[
         why = "chưa có lần mua nào ghi đơn vị có trong danh mục."
     else:
         why = f"đơn vị {names} trên các lần mua chưa có trong danh mục đơn vị."
-    return None, f"Mã {product.code} chưa có đơn vị tồn và máy không tự điền: {why} {AUTO_UNIT_SCREEN}{retry}"
+    if len(why) > WHY_MAX:
+        why = why[:WHY_MAX - 3] + "..."     # dòng chờ giữ 500 ký tự: phần việc phải làm ở cuối câu không được bị cắt
+    return None, f"Mã {product.code} chưa có đơn vị tồn và máy không tự điền: {why} {retry}"
 
 
 def _supplier_names(db: Session, codes: set[str]) -> dict[str, str]:

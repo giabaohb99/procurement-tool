@@ -495,7 +495,8 @@ def update_stock_doc(doc_id: int, data: StockDocUpdate, db: Session = Depends(ge
     """Sửa phiếu kho nháp; chỉ ghi các ô gửi lên, `lines` gửi lên là thay cả bộ dòng.
 
     Quyền `stock_doc.write` trong phạm vi. Phiếu đã xác nhận chỉ nhận các ô chữ (ghi chú, số hóa đơn, mã đơn, tài xế, số xe,
-    người nhận, người giao, địa chỉ giao); đổi ô khác, phiếu đã hủy, hoặc phiếu do hệ thống sinh ngầm: 400.
+    người nhận, người giao, địa chỉ giao); phiếu nhập máy sinh theo ĐMH đã xác nhận chỉ nhận số và ngày hóa đơn; đổi ô khác,
+    phiếu đã hủy, hoặc phiếu máy sinh khác: 400.
     """
     doc = _load(db, doc_id, user, "write")
     values = data.model_dump(exclude_unset=True)
