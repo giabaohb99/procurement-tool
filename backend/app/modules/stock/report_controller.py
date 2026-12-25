@@ -282,7 +282,8 @@ def list_stock_balances(request: Request, pg: dict = Depends(pagination), db: Se
 
 # ── Báo cáo kho (KB02, KB03, KB05..KB08, KB12..KB14): một đường xem, một đường xuất Excel ──────────────
 
-_INT_FILTERS = {"warehouse", "warehouse_group", "brand", "product", "company", "supplier", "reason", "number", "doc_type", "condition"}
+_INT_FILTERS = {"warehouse", "warehouse_group", "brand", "product", "company", "supplier", "reason", "number", "doc_type", "condition",
+                "lot"}
 _EXPORT_KINDS = {"qty": "qty", "money": "money", "price": "price", "int": "int", "days": "int", "date": "date",
                  "percent": "percent", "bool": "bool"}
 
@@ -485,6 +486,8 @@ def _export_header(report, request: Request, db: Session, user) -> list[str]:
             text = _DOC_TYPE_LABELS.get(value, str(value))
         elif f.type == "condition":
             text = _CONDITION_LABELS.get(value, str(value))
+        elif f.type == "lot":
+            text = (db.query(StockLot.lot_no).filter(StockLot.id == value).scalar()) or _gone_label(value)
         else:
             text = str(value)
         label = f.label.split(" (", 1)[0]

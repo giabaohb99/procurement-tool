@@ -116,3 +116,26 @@ def test_ban_xuat_excel_cung_so_dong_va_ghi_o_loc_so_lo(env, lots, world, client
         assert sum(1 for row in cells if "L-0512" in row) == len(shown) > 0
         assert any(any(isinstance(c, str) and "Số lô" in c and "0512" in c for c in row) for row in cells) or any(
             "Số lô" in row and "0512" in row for row in cells), cells[:8]
+
+
+def test_kb02_lot_id_khop_dung_mot_lo_o_so_lo_van_khop_mot_phan(env, lots, world, client_as):  # noqa: F811
+    """Siết KB02 (A1 25/12): tham số ẩn `lot_id` khớp đúng một lô cho nút G2; ô *Số lô* gõ tay vẫn khớp một phần."""
+    l05 = _lot(env, "L-05")
+    receipt(env, 6, 1000, line={"lot_id": l05.id}, doc_date=date(2026, 12, 6))
+    client = _client(world, client_as)
+    kb02 = next(r for r in client.get("/api/stock/reports").json()["data"]["items"] if r["code"] == "KB02")
+    assert "lot_id" not in [f["key"] for f in kb02["filters"]]               # không lên khung lọc
+    period = {"date_from": "2026-12-01", "date_to": "2026-12-31"}
+    typed = _report(client, "KB02", lot_no="L-05", **period)["items"]
+    assert sorted(r["lot_no"] for r in typed) == ["L-05", "L-0512"]           # gõ tay: khớp một phần
+    rows = _report(client, "KB02", lot_id=l05.id, **period)["items"]
+    assert [(r["lot_no"], D(str(r["qty"])), D(str(r["balance_after"]))) for r in rows] == [("L-05", D(6), D(6))]
+    rows = _report(client, "KB02", lot_id=lots["L-0512"].id, lot_no="L-05", **period)["items"]
+    assert [(r["lot_no"], D(str(r["qty"]))) for r in rows] == [("L-0512", D(-80))]   # hai ô cùng có: thỏa cả hai
+    assert client.get("/api/stock/reports/KB02", params={"lot_id": "abc", **period}).status_code == 400
+    res = client.get("/api/stock/reports/KB02/export", params={"lot_id": l05.id, **period})
+    assert res.status_code == 200, res.text
+    import openpyxl
+
+    cells = [c for row in openpyxl.load_workbook(BytesIO(res.content)).active.iter_rows(values_only=True) for c in row if c]
+    assert any(isinstance(c, str) and "Lô: L-05" in c for c in cells), cells[:8]
