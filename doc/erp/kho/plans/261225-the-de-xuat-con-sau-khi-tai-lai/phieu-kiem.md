@@ -27,8 +27,8 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](../../kiem-thu/00-luat-chu
 
 ## Các dòng kiểm
 
-Câu gõ dùng chung, gọi là **câu P**: *Lập phiếu xuất khác ở Dego Cần Thơ: CAN0002 1 cái, ghi chú [DEMO] kiểm thẻ tải lại lượt N*. Trợ lý hỏi lại
-công ty thì trả lời *DEGO HOLDING*.
+Câu gõ dùng chung, gọi là **câu P**: *Lập phiếu xuất khác ở Dego Cần Thơ: CAN0002 1 cái, ghi chú [DEMO] kiểm thẻ tải lại lượt N*. Dego Cần Thơ
+đã gắn công ty thì Trợ lý lấy công ty quản kho, không hỏi; còn hỏi thì trả lời *DEGO HOLDING* và ghi lại.
 
 | # | Bấm gì | Phải thấy gì |
 |---|---|---|

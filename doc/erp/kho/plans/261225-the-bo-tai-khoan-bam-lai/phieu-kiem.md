@@ -18,8 +18,8 @@ Luật đầy đủ ở [00-luat-chung-phieu-kiem.md](../../kiem-thu/00-luat-chu
 | Môi trường | dev, tài khoản có quyền phân quyền |
 | Bề rộng | 1440 x 900; riêng P1, P3 xem thêm ở 1024 x 768 |
 
-**Điều kiện trước khi chạy (A1):** có TK thử gắn hồ sơ nhân sự, đang chỉ có vai trò **Nhân viên**, không ai dùng thật. A1 ghi lại vai trò và
-phạm vi ban đầu để trả về sau lượt. Chưa có TK thử thì cả phiếu ghi *Không kiểm được*.
+**Điều kiện trước khi chạy (A1):** TK thử là **TESTREQ** (có sẵn trên dev), gắn hồ sơ nhân sự, đang chỉ có vai trò **Nhân viên**, không ai dùng thật. A1 ghi lại vai trò và
+phạm vi ban đầu để trả về sau lượt. TESTREQ không đúng như vậy thì cả phiếu ghi *Không kiểm được*.
 
 ## Các dòng kiểm
 

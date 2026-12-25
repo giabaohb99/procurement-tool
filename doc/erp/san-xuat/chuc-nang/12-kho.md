@@ -2,11 +2,26 @@
 
 | | |
 |---|---|
-| Bản | 0.9 (25/12: soát theo dev `erp-v2` 3ee449b55; không dòng nào đổi trạng thái: Trợ lý AI lập phiếu kho, đơn vị tồn theo id và màn *Mã chưa có đơn vị* không có dòng riêng ở bảng này). 0.8 (cập nhật cột *ERP đã có* theo dev `erp-v2` 19af4a18b, ghi việc chủ dự án gác; ghi ý tưởng để sau ở SX-KHO-34, 35, 38 đến 42). 0.7: theo dev 72aa8ba1a |
+| Bản | 1.0 (25/12: cập nhật theo trả lời vòng 2). 0.9 (25/12: soát theo dev `erp-v2` 3ee449b55; không dòng nào đổi trạng thái: Trợ lý AI lập phiếu kho, đơn vị tồn theo id và màn *Mã chưa có đơn vị* không có dòng riêng ở bảng này). 0.8 (cập nhật cột *ERP đã có* theo dev `erp-v2` 19af4a18b, ghi việc chủ dự án gác; ghi ý tưởng để sau ở SX-KHO-34, 35, 38 đến 42). 0.7: theo dev 72aa8ba1a |
 | Ngày | 25/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp |
 | CR liên quan | bao-CR-810 (cột *ERP đã có*) |
+
+## Cập nhật theo trả lời vòng 2 (bản 1.0, 25/12/2026)
+
+Phòng Sản xuất trả lời xong vòng 2 ngày 24/12/2026 ([nguyên văn](../nghien-cuu/29-tra-loi-vong-2-2412.md), [đối chiếu với ERP](../nghien-cuu/30-doi-chieu-tra-loi-vong-2-voi-erp.md)). Bảng này chỉ ghi các ý **không trái**
+quyết định cũ; các ý trái quyết định cũ nằm ở mục *Chờ chủ dự án quyết* của bản đối chiếu, tài liệu này chưa đổi theo. Chỗ nào mục này nói
+khác thân tài liệu thì **theo mục này**.
+
+| Câu | Phần được cập nhật | Nay theo | Việc kế |
+|---|---|---|---|
+| 8.1, 8.2, 8.4 | SX-KHO-17, 18, 20 | Bốn trạng thái xuất theo đơn: *Chưa xuất*, *Xuất tạm*, *Xuất sản xuất*, *Hủy - không xuất*. Dòng ở *Xuất tạm* cho tới khi **đơn hoàn thành** mới sang *Xuất sản xuất*; còn **tồn trừ theo từng lần thực nhận thành phẩm** × định mức | Chưa lập trình (Phase 4). Câu 8.2 ghi chữ *Xuất hoàn thành*, không có trong bốn trạng thái ở câu 8.1: hiểu là *Xuất sản xuất*, nói lại với phòng khi trình màn |
+| 8.3 | SX-KHO-15, 16 | Lượng gửi không cộng % hao hụt (tệp 11 mục 4.9) | — |
+| 8.5 | SX-KHO-19 | Xuất vượt tồn: **chặn cứng**, đã chốt | ERP đã làm |
+| 10.1, 10.3, 10.4 | SX-KHO-39 | Mốc so là ngày nơi gia công gửi số; so theo mã, kho, thương hiệu, số lô tới mức chi tiết nhất mà số họ gửi có; lệch trong ngưỡng hợp đồng thì không cần biên bản | Để sau, chưa thiết kế |
+| 10.5, 10.6 | SX-KHO-40 | Ba nguồn khác số thì soát chứng từ gốc trước, không mặc định sửa nguồn nào; phần lệch ghi bằng phiếu điều chỉnh tăng hoặc giảm | Để sau |
+| 10.2, 10.7 | SX-KHO-42, 44 | Phòng đề xuất ký biên bản trước ngày 10 tháng sau. Khóa riêng từng nơi gia công ngay khi hai bên khớp, không chờ cả tháng | Để sau |
 
 ## Cập nhật theo sheet quy trình sửa 18/12 (21/12/2026)
 
@@ -491,10 +506,10 @@ Cột **ERP đã có** đối chiếu ngày 25/12/2026 với bản đang chạy 
 | SX-KHO-14 | Duyệt đủ vật tư cho đơn TP | ĐP VTBB, ĐP NL/BTP trả trạng thái, ngày đủ nội bộ, ngày đủ thuế, mã BĐM | 3.4, 3.5; khối *Duyệt VTBB trả về ĐP* | Chưa — cần đơn hàng gia công | Cao — điều kiện gửi đơn NCC |
 | SX-KHO-15 | Xuất VTBB theo đơn TP và BĐM | Nhập mã đơn + mã BĐM, hệ thống bung dòng và tính số cần xuất | 3.4; XUẤT KHO VTBB SX | Một phần — phiếu xuất loại *Xuất sản xuất theo đơn* có, gõ số đơn ở Chứng từ gốc; chưa bung dòng theo BĐM | Cao |
 | SX-KHO-16 | Xuất BTP theo đơn TP | Quy đổi quy cách × số lượng × tỷ trọng ra kg / lít | 3.5; 6.1 Xuất kho theo ĐH TP | Chưa | Cao |
-| SX-KHO-17 | Xuất tạm và giữ hàng cho đơn | Đơn duyệt thì giữ; có TP thì chuyển thực tế từng lần; đơn xong thì hoàn thành | 3.4, 3.5; cột *đang xuất tạm* | Chưa — dòng phiếu có cột giữ chỗ để sẵn, chưa có bảng và luồng giữ hàng | Cao — lõi của *tồn có thể sản xuất* |
+| SX-KHO-17 | Xuất tạm và giữ hàng cho đơn | Đơn duyệt thì giữ (*Xuất tạm*); mỗi lần nhận thành phẩm thì trừ tồn phần tương ứng; đơn hoàn thành thì dòng sang *Xuất sản xuất* | 3.4, 3.5; cột *đang xuất tạm* | Chưa — dòng phiếu có cột giữ chỗ để sẵn, chưa có bảng và luồng giữ hàng | Cao — lõi của *tồn có thể sản xuất* |
 | SX-KHO-18 | Ghi nhận xuất theo lần NCC có thành phẩm | Tối đa 3 lần (nên không giới hạn): ngày, số TP, tự tính VTBB / BTP đã dùng | 2.6; 3.4 bước 6 | Chưa | Cao |
 | SX-KHO-19 | Cảnh báo và chặn xuất âm kho | Báo khi số xuất vượt tồn; liệt kê dòng gây âm | Cột *Cảnh báo xuất âm kho*; TỒN KHO cột Cảnh báo | Có — xác nhận phiếu báo *Không đủ tồn* và chặn, nêu dòng thiếu và công ty khác đang có hàng (HDSD 09 mục 6; CN-KHO-23) | Cao |
-| SX-KHO-20 | Hủy đơn và hoàn giữ hàng | Đơn hủy thì số giữ về 0, tồn có thể sản xuất tăng lại | Phân loại *Hủy đơn* | Chưa — chờ SX-KHO-17 | Trung bình |
+| SX-KHO-20 | Hủy đơn và hoàn giữ hàng | Đơn hủy thì số giữ về 0, tồn có thể sản xuất tăng lại; dòng sang *Hủy - không xuất* | Phân loại *Hủy đơn* trên sổ | Chưa — chờ SX-KHO-17 | Trung bình |
 | SX-KHO-21 | Xuất ngoài sản xuất | Mẫu thử, cho tặng, xuất khác, xuất bán; có lý do, người nhận, ảnh phiếu | 3.6; XUẤT KHO VTBB NGOÀI SX; 6. Xuất kho ngoài SX | Có — loại *Xuất mẫu thử*, *Xuất cho tặng*, *Xuất khác*; người nhận, ghi chú, tệp đính kèm (HDSD 09 mục 4) | Cao |
 | SX-KHO-22 | Chuyển kho | Một phiếu sinh xuất ở kho đi và nhập ở kho đến; SL yêu cầu, SL thực; tài xế, xe; trạng thái vận chuyển | 3.7; phiếu 6 | Có — chuyển hai bước qua kho Đang vận chuyển; số yêu cầu, số thực; tài xế, số xe; trạng thái chuyến (HDSD 09 mục 7) | Cao |
 | SX-KHO-23 | Xuất bán nội bộ và yêu cầu xuất hóa đơn | Chuyển quyền sở hữu giữa thương hiệu / pháp nhân, có đơn giá, thành tiền | 3.7 bước 5, 7; phiếu 2, 3 | Một phần — loại *Xuất bán nội bộ*, ô Công ty mua, đơn giá bán, mẫu in phiếu xuất bán hàng nội bộ; chưa có yêu cầu xuất hóa đơn | Trung bình — phụ thuộc quyết định hai sổ |
@@ -513,12 +528,12 @@ Cột **ERP đã có** đối chiếu ngày 25/12/2026 với bản đang chạy 
 | SX-KHO-36 | Cảnh báo tồn | Tồn âm; không giao dịch quá n ngày; dưới Min; dưới MOQ; sắp hết hạn | TỒN KHO cột X, AA; 8.1 cột AM, AN | Một phần — chặn tồn âm, cột Đủ / thiếu theo mức tối thiểu, KB05 hạn dùng, KB07 ngày không xuất; chưa báo chủ động qua chuông | Trung bình |
 | SX-KHO-37 | Tồn thành phẩm tại NCC GC | Tồn TP theo NCC × mã × NSX; số ngày tồn; HSD còn lại | BC tồn kho tại NCC GC | Một phần — KB08 Tồn tại nơi gia công theo nơi, thương hiệu, mã; chưa có số ngày tồn và HSD còn lại riêng cho thành phẩm | Trung bình |
 | SX-KHO-38 | Nạp số liệu tồn NCC GC gửi | Dán / nhập tệp theo mẫu từng NCC; tự đổi mã NCC sang mã DEGO | DỮ LIỆU NCC; Tồn kho từ NCC GC | Chưa — màn đồng bộ dữ liệu kho đã gác 23/12/2026 | Cao |
-| SX-KHO-39 | Đối chiếu tự động với NCC GC | So giao dịch và tồn theo mã + kho; dung sai theo % hao hụt; kết luận | ĐỐI CHIẾU NCC; tệp 7 (4 nhóm) | Chưa | Cao — rủi ro tiền hàng lớn nhất |
+| SX-KHO-39 | Đối chiếu tự động với NCC GC | So tồn theo mã, kho, thương hiệu, số lô (tới mức chi tiết nhất mà số nơi gia công gửi có) tại ngày họ gửi số; dung sai theo % hao hụt hợp đồng; kết luận | ĐỐI CHIẾU NCC; tệp 7 (4 nhóm) | Chưa | Cao — rủi ro tiền hàng lớn nhất |
 | SX-KHO-40 | Lịch sử đối chiếu và xử lý chênh lệch | Lưu từng kỳ; hướng điều chỉnh, nguyên nhân, trạng thái xử lý | LỊCH SỬ ĐỐI CHIẾU | Chưa | Cao |
 | SX-KHO-41 | So sánh các lần NCC gửi | Lần gần nhất so lần trước; khác thì cảnh báo | ĐỐI CHIẾU CÁC LẦN | Chưa | Thấp |
 | SX-KHO-42 | Biên bản xác nhận tồn và giải trình chênh lệch | In biên bản hai bên ký; đính bản ký | QT8 mục G; QT9 mục H | Chưa | Trung bình |
 | SX-KHO-43 | Phí lưu kho và hao hụt NCC tính | Ghi phía mình, ghi phía NCC, đối chiếu, hạn thanh toán | Tệp 7 (3 sheet) | Một phần — KB07 ước tính chi phí lưu kho phía mình; chưa ghi phía NCC, chưa đối chiếu; công nợ `payable` chỉ sinh từ ĐMH | Trung bình |
-| SX-KHO-44 | Chốt kỳ kho | Lưu ảnh tồn cuối tháng, chặn sửa giao dịch kỳ đã chốt | TỒN KHO (ghi chú lưu tệp cuối tháng) | Một phần — bảng `tab_stock_period` và luật chặn ghi vào tháng đã chốt có; màn chốt sổ chủ dự án đã gác (HDSD 09 mục 14) | Trung bình |
+| SX-KHO-44 | Chốt kỳ kho | Khóa riêng từng nơi gia công ngay khi hai bên khớp; lưu ảnh tồn, chặn sửa giao dịch kỳ đã chốt | TỒN KHO (ghi chú lưu tệp cuối tháng) | Một phần — bảng `tab_stock_period` và luật chặn ghi vào tháng đã chốt có; màn chốt sổ chủ dự án đã gác (HDSD 09 mục 14) | Trung bình |
 | SX-KHO-45 | Báo cáo xuất nhập tồn theo kỳ | Tháng, quý, tùy chọn; theo loại hàng, thương hiệu, kho, NCC; so cùng kỳ | BC VTBB › BÁO CÁO THÁNG, QUÝ, TỔNG HỢP TÙY CHỌN | Một phần — KB03 theo khoảng ngày, theo kho, thương hiệu, mã kho Misa; chưa so cùng kỳ | Trung bình |
 | SX-KHO-46 | Tuổi tồn, tồn lâu, tồn chết | Số ngày tồn, nhóm tuổi, nhóm luân chuyển, top tồn lâu | BC VTBB › XNT VTBB, DASHBOARD | Có — KB07 Tuổi tồn và chi phí lưu kho: số ngày từ lần nhập, lần xuất cuối, nhóm tuổi | Trung bình |
 | SX-KHO-47 | Đề xuất đặt hàng theo Min, MOQ | Danh sách mã dưới Min kèm số đề xuất; tạo YCMH nháp | BC VTBB › XNT VTBB | Một phần — KB06 Cần đặt thêm tính số đề xuất sau hàng đang tới và ĐMH đang về; chưa tạo YCMH nháp | Trung bình |
@@ -691,7 +706,7 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 
 - **Đầu vào:** đơn TP đã duyệt đủ vật tư.
 - **Đầu ra:** lượng giữ theo đơn; tồn có thể sản xuất giảm; tồn thực tế chưa đổi.
-- **Quy tắc:** vòng đời dòng xuất theo đơn: *Chưa xuất* (đang chờ, thiếu) → *Xuất SX tạm* (đã giữ, chưa chốt số) → *Xuất sản xuất* (đã trừ thực tế theo từng lần có TP) → *Xuất hoàn thành* (đơn xong) hoặc *Hủy đơn*. Cân đối: `Còn thiếu = Tồn − Xuất tạm − Đơn chờ xuất`; âm nghĩa là thiếu hàng.
+- **Quy tắc:** bốn trạng thái (vòng 2 câu 8.1, 8.2, 8.4): *Chưa xuất* (đang chờ, thiếu) → *Xuất tạm* (đã giữ cho đơn) → *Xuất sản xuất* (đơn hoàn thành), hoặc *Hủy - không xuất* (đơn hủy). **Tồn không chờ trạng thái**: mỗi lần nhận thành phẩm thì trừ ngay thực nhận × định mức, dòng vẫn ở *Xuất tạm* và hiện hai số *đã trừ*, *còn giữ*. Ví dụ đơn 1.000 chai: duyệt đơn giữ 1.000; nhận lần một 600 thì tồn trừ 600, còn giữ 400; nhận lần hai 390 rồi đơn hoàn thành thì trừ thêm 390, nhả 10 còn giữ, dòng sang *Xuất sản xuất*. Cân đối: `Còn thiếu = Tồn − Xuất tạm − Đơn chờ xuất`; âm nghĩa là thiếu hàng.
 - **Trường chính:** đơn, mã, kho, thương hiệu, số giữ, số đã trừ thực tế, số còn giữ, trạng thái.
 - **Ràng buộc:** không giữ quá tồn có thể sản xuất, trừ khi người duyệt chấp nhận *đơn chờ xuất*.
 - **Liên kết:** SX-KHO-14, 18, 20, 29.
@@ -700,7 +715,7 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 
 - **Đầu vào:** đơn TP; từng lần: ngày TP sẵn kho tại NCC, số TP.
 - **Đầu ra:** tự sinh dòng xuất thực tế VTBB và BTP của lần đó; giảm số giữ.
-- **Quy tắc:** thời điểm ghi xuất nội bộ = ngày NCC có TP. Tổng TP đã sản xuất = tổng các lần. So với số đặt NCC: nhỏ hơn thì *chưa sản xuất hết*, bằng thì *đủ*, lớn hơn thì *vượt đơn*.
+- **Quy tắc:** lượng trừ = số thành phẩm **thực nhận** × định mức, không lấy số NCC báo (vòng 2 câu 8.4). Thời điểm ghi xuất nội bộ = ngày NCC có TP. Tổng TP đã sản xuất = tổng các lần. So với số đặt NCC: nhỏ hơn thì *chưa sản xuất hết*, bằng thì *đủ*, lớn hơn thì *vượt đơn*.
 - **Ràng buộc:** sổ hiện giới hạn 3 lần; ERP nên cho số lần tùy ý. Phiếu xuất phải có ngày không sau ngày LSX.
 - **Liên kết:** SX-KHO-13 (nhập TP), SX-KHO-25 (dùng thực tế vượt định mức là hao hụt).
 
@@ -709,13 +724,13 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 - **Đầu vào:** mọi phiếu xuất, chuyển, giữ hàng.
 - **Đầu ra:** thông báo ngay trên phiếu; danh sách khóa tồn đang âm kèm giao dịch cuối và phiếu gốc.
 - **Quy tắc:** kiểm trên đúng khóa kho + thương hiệu + mã và đúng nhóm tồn. Sổ hiện tại chỉ **cảnh báo** (tô đỏ, ghi *Tồn âm* với số thực tế, tạm, lỗi) và chỉ cách dò: xem sheet giao dịch cuối, ngày giao dịch cuối rồi sửa.
-- **Ràng buộc:** cần chốt chặn cứng hay chỉ cảnh báo (câu hỏi 6). Đề xuất: chặn cứng với xuất thực tế; cho phép âm có lý do với giữ hàng.
+- **Ràng buộc:** xuất thực tế vượt tồn thì **chặn cứng**, đã chốt (vòng 1 và vòng 2 câu 8.5: tìm nguyên nhân thiếu trước, không xuất vượt tồn trên hệ thống); ERP đang chặn đúng vậy. Với giữ hàng, đề xuất cho phép giữ vượt có lý do (*đơn chờ xuất*).
 - **Liên kết:** SX-KHO-29, 36.
 
 ### SX-KHO-20 — Hủy đơn và hoàn giữ hàng
 
 - **Đầu vào:** đơn TP bị KD hủy, hoặc giảm số lượng.
-- **Đầu ra:** số giữ về 0 hoặc giảm theo; dòng chuyển trạng thái *Hủy đơn*.
+- **Đầu ra:** số giữ về 0 hoặc giảm theo; dòng chuyển trạng thái *Hủy - không xuất*.
 - **Quy tắc:** phần đã trừ thực tế không hoàn tự động; phần BTP đã phối dư ở lại tồn (có ghi chú đơn gốc).
 - **Ràng buộc:** hủy sau khi NCC đã sản xuất một phần phải ghi rõ số đã làm.
 - **Liên kết:** Đơn hàng gia công.
@@ -894,7 +909,9 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 
 - **Đầu vào:** bản ghi kỳ của NCC; sổ tồn và sổ giao dịch của mình tại ngày báo cáo; dung sai.
 - **Đầu ra:** từng dòng: giao dịch theo NCC (G), theo hệ thống (H), lệch số lượng, tồn theo NCC (J), tồn theo hệ thống (K), lệch tồn, kết luận; bảng tổng hợp bốn nhóm VTBB, BTP, TP, hàng lỗi.
-- **Quy tắc:** `Lệch số lượng = H − G`; `Lệch tồn = K − J` (dương là sổ mình nhiều hơn NCC báo). Kết luận: *Khớp* (lệch trong dung sai); *Lệch*; *Không tìm thấy Mã + Kho*; *Thiếu Kho*. Dung sai = % hao hụt cho phép của NCC.
+- **Quy tắc:** `Lệch số lượng = H − G`; `Lệch tồn = K − J` (dương là sổ mình nhiều hơn NCC báo). Kết luận: *Khớp* (lệch trong dung sai); *Lệch*; *Không tìm thấy Mã + Kho*; *Thiếu Kho*. Dung sai = % hao hụt cho phép trong hợp đồng với NCC: lệch trong ngưỡng thì **không cần biên bản**, vượt ngưỡng thì lập *Biên bản kiểm tra và giải trình* (vòng 2 câu 10.4).
+- **Mốc so (vòng 2 câu 10.1):** tồn của mình tại **ngày NCC gửi số**, không phải ngày cuối tháng.
+- **Khóa so co giãn (vòng 2 câu 10.3):** so theo mã, kho, thương hiệu, số lô, nhưng chỉ tới mức chi tiết nhất mà số NCC gửi có. Ví dụ họ chỉ gửi mã và số lượng thì cộng mọi thương hiệu, mọi lô của mã đó ở kho của họ rồi mới so; họ gửi kèm số lô thì so từng lô.
 - **Ràng buộc:** so với **tồn thực tế** (không gồm phần giữ cho đơn); chỉ tính trên đúng kho của NCC đó; mã có ở sổ mình mà NCC không báo cũng phải hiện ra.
 - **Liên kết:** SX-KHO-25, 40, 42.
 - **Ý tưởng để sau (24/12/2026, chưa duyệt):** theo hướng bot / cổng MCP ghi ở SX-KHO-38.
@@ -903,7 +920,7 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 
 - **Đầu vào:** kết quả kỳ; hướng điều chỉnh với NCC GC; nguyên nhân, ghi chú; trạng thái xử lý chênh lệch; người xử lý, hạn.
 - **Đầu ra:** hồ sơ theo kỳ; danh sách chênh lệch còn mở.
-- **Quy tắc:** mỗi dòng lệch phải đóng bằng một trong: sửa sổ mình (phiếu điều chỉnh), NCC sửa sổ, ghi hao hụt, NCC bồi thường.
+- **Quy tắc:** mỗi dòng lệch phải đóng bằng một trong: sửa sổ mình (phiếu điều chỉnh tăng hoặc giảm), NCC sửa sổ, ghi hao hụt, NCC bồi thường. Drive, Misa nội bộ, Misa thuế ra ba số khác nhau thì soát chứng từ gốc và tìm nguyên nhân trước, không mặc định sửa nguồn nào (vòng 2 câu 10.5, 10.6).
 - **Ràng buộc:** nguồn ghi rõ phần này *chưa theo dõi xử lý sau đối chiếu* — là khoảng trống cần ERP lấp.
 - **Liên kết:** SX-KHO-25, đánh giá định kỳ NCC GC (tiêu chí đối chiếu tồn).
 - **Rà soát 07/12:** sheet đối chiếu của QLDL (tệp 7) không có công thức, đối chiếu tay; cột *Dư cuối* chưa có định nghĩa (vòng 3).
@@ -938,9 +955,9 @@ Tổng: 55 tính năng; 30 ưu tiên Cao, 20 Trung bình, 5 Thấp. Trên ERP (d
 
 ### SX-KHO-44 — Chốt kỳ kho
 
-- **Đầu vào:** ngày chốt (cuối tháng).
+- **Đầu vào:** nơi gia công (kho của họ) và ngày chốt.
 - **Đầu ra:** ảnh chụp tồn cuối kỳ theo khóa; kỳ bị khóa.
-- **Quy tắc:** nguồn chỉ ghi *cuối tháng có thể lưu tệp tồn kho để đối chiếu về sau*; trên ERP nên thành thao tác chốt kỳ: lưu số, chặn thêm / sửa giao dịch có ngày trong kỳ đã chốt, mở lại phải có quyền.
+- **Quy tắc:** khóa **riêng từng nơi gia công** ngay khi hai bên khớp số, không chờ các nơi khác (vòng 2 câu 10.7); ví dụ nơi A khớp ngày 05 thì khóa kho nơi A ngày 05, nơi B còn lệch vẫn mở. Nguồn cũ chỉ ghi *cuối tháng có thể lưu tệp tồn kho để đối chiếu về sau*; trên ERP là thao tác chốt kỳ: lưu số, chặn thêm / sửa giao dịch có ngày trong kỳ đã chốt, mở lại phải có quyền.
 - **Liên kết:** SX-KHO-07, 31, 42.
 
 ### SX-KHO-45 — Báo cáo xuất nhập tồn theo kỳ
@@ -1277,10 +1294,10 @@ Thứ tự phase đã được chủ dự án duyệt ngày 26/11/2026 ([lộ tr
 | Min, MOQ và đề xuất đặt | Khai tồn an toàn và số đặt tối thiểu theo mã + kho; hệ đề xuất số cần đặt và chuyển thành yêu cầu mua hàng sang Thu mua | SX-KHO-05, 36, 47 | 2 |
 | NL / BTP theo lô | Nhập theo số lô, ngày sản xuất, hạn sử dụng, kết quả Lab; nhập tạm chờ kiểm duyệt; tồn chi tiết theo lô | SX-KHO-09, 10, 30 | 4 |
 | Phối BTP | Lệnh phối: xuất nguyên liệu theo BĐM BTP, nhập BTP sau phối | SX-KHO-11 | 4 |
-| Xuất cho sản xuất theo đơn | Đơn duyệt thì giữ hàng (xuất tạm); mỗi lần NCC có thành phẩm thì trừ tồn thực tế = định mức x số thành phẩm; kiểm đủ vật tư cho đơn; hủy đơn thì hoàn giữ hàng | SX-KHO-14 … 20 | 4 |
+| Xuất cho sản xuất theo đơn | Đơn duyệt thì giữ hàng (xuất tạm); mỗi lần thực nhận thành phẩm thì trừ tồn thực tế = định mức x số thực nhận, không cộng hao hụt; đơn hoàn thành thì dòng sang *Xuất sản xuất*; kiểm đủ vật tư cho đơn; hủy đơn thì hoàn giữ hàng (*Hủy - không xuất*) | SX-KHO-14 … 20 | 4 |
 | Thành phẩm | Nhập thành phẩm từ NCC, chuyển về kho, trả hàng, tồn thành phẩm tại NCC | SX-KHO-13, 37 | 4 (cùng phase 5) |
 | Hàng lỗi và hao hụt | Chuyển sang kho lỗi theo trạng thái (nghi lỗi, chờ phương án, chờ xử lý lại), xuất hủy, ghi hao hụt, đưa vào chi phí | SX-KHO-24, 25, 26 | 4 |
-| Đối chiếu tồn với NCC gia công | Nạp tệp tồn NCC gửi, hệ tự so theo mã + kho với dung sai hao hụt, lưu lịch sử chênh lệch và cách xử lý, in biên bản | SX-KHO-04, 38 … 42 | 4 |
+| Đối chiếu tồn với NCC gia công | Nạp tệp tồn NCC gửi, hệ tự so theo mã + kho (thêm thương hiệu, số lô nếu số họ gửi có) với dung sai hao hụt, lưu lịch sử chênh lệch và cách xử lý, in biên bản | SX-KHO-04, 38 … 42 | 4 |
 | Kỳ kho | Chốt kỳ, tồn theo kỳ, phí lưu kho và hao hụt NCC tính | SX-KHO-32, 43, 44 | 4 |
 | Phiếu in | Phiếu đề nghị nhập, xuất, chuyển, xuất bán nội bộ, đưa vào chi phí | SX-KHO-23, 28 | 2 (mẫu cơ bản), 4 |
 | Hai góc nhìn tồn, tồn thuế | Tồn BTP theo Sản xuất và theo Kinh doanh; tồn nội bộ và tồn thuế | SX-KHO-34, 35 | sau (chờ chốt) |
