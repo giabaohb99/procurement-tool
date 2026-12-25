@@ -107,6 +107,12 @@ export interface UnitApplyResult {
   written: number
   skipped: { code: string; reason: string }[]
   remaining: UnitSuggestionSummary
+  /**
+   * Ghi đơn vị xong máy tự sang sổ phần nhận đang chờ của các mã vừa ghi (máy chủ f41d10c21). Máy chủ cũ chưa trả thì vắng.
+   */
+  receipt_sync?: { posted: number; pending: number; reason?: string | null }
+  /** Câu kết quả máy chủ dựng sẵn, gồm số mã đã ghi và phần nhận đã sang sổ / còn chờ. */
+  message?: string
 }
 
 export type UnitImportStatus = 'ready' | 'has_unit' | 'not_found' | 'unit_unknown' | 'empty'
