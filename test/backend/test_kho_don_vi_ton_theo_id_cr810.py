@@ -206,6 +206,9 @@ def test_dien_don_vi_tu_dmh_so_theo_khoa_chuan_khong_theo_collation(env):
     assert unit_by_name(env.db, env.unit.name.upper()).id == env.unit.id      # chữ hoa có dấu vẫn khớp trên SQLite
     assert unit_by_name(env.db, f"  {env.unit.name}  ").id == env.unit.id
     assert unit_by_name(env.db, "") is None
+    #  Rà chéo 25/12 n6: dấu rời U+0301 (dữ liệu cũ) khớp như màn Gợi ý đơn vị (unit_key), không thành đơn vị khác.
+    stray = env.unit.name[0] + "\u0301" + env.unit.name[1:]
+    assert unit_by_name(env.db, stray).id == env.unit.id
     _raw_update(env, unit="", stock_unit_id=None)
     unit = ensure_stock_unit(env.db, env.db.merge(env.chai), env.unit.name.upper(), MAKER, "DMH-HOA")
     assert unit is not None and unit.id == env.unit.id

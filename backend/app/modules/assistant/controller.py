@@ -115,6 +115,8 @@ def confirm_account_setup_proposal(body: ConfirmUpdateIn,
 
     with ai_channel_scope(AI_CHANNEL_WEB):           # ai-CR-230
         result = confirm_account_setup(db, user, body.token, source=int(ChangeSource.WEB))
+    if result.get("already_done"):               # BM-037: bấm lại thẻ đã ghi, tài khoản vẫn đúng như đề xuất
+        return success(result, message=f"Tài khoản {result['target_label']} đã đúng như đề xuất, không ghi thêm.")
     what = ", ".join(result["updated"]) if result["updated"] else "không có gì đổi"
     return success(result, message=f"Bộ tài khoản {result['target_label']}: {what}")
 
