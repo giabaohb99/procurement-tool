@@ -1,8 +1,10 @@
 """Trang tổng quan của màn Báo cáo kho khi chưa chọn báo cáo (bao-CR-810, plan
-`doc/erp/kho/plans/261219-bieu-do-va-bao-cao-kho/plan.md` mục 4.1): bốn ô số và ba biểu đồ, cùng phạm vi kho với các báo cáo.
+`doc/erp/kho/plans/261219-bieu-do-va-bao-cao-kho/plan.md` mục 4.1): năm ô số và ba biểu đồ, cùng phạm vi kho với các báo cáo.
 
 Ô và hình tiền chỉ có khi người xem giữ `stock_value.read`; không có thì hình đếm số mã, số dòng. Mỗi ô, mỗi hình kèm `report` để
 giao diện mở báo cáo chi tiết tương ứng.
+
+Ô *Lô sắp hết hạn* (25/12/2026, đối chiếu vòng 2 mục B11) đứng sau ô *Cần đặt thêm*, kèm `filter` để mở KB05 lọc sẵn 30 ngày.
 """
 from collections import defaultdict
 from dataclasses import replace
@@ -17,6 +19,9 @@ from .model import StockDoc, StockLedger
 from .report_charts import ZERO, _num, tile
 
 FLOW_DAYS = 90
+#  Ô *Lô sắp hết hạn* (đối chiếu vòng 2 mục B11): cùng luật KB05 với ô *Hết hạn trong số ngày tới* = 30, gồm cả lô đã quá hạn
+#  còn hàng. 30 ngày khớp mốc chữ cam của cột Hạn dùng ở giao diện (`EXPIRY_SOON_DAYS`).
+EXPIRING_SOON_DAYS = 30
 
 
 def _doc_weeks(ctx) -> tuple[list[dict], int, int]:
@@ -48,7 +53,7 @@ def _doc_weeks(ctx) -> tuple[list[dict], int, int]:
 
 
 def build_overview(ctx) -> dict:
-    from .report_service import DEFECT_SCRAP_KINDS, _line_bucket, _stock_lines, build_defect_scrap, build_reorder
+    from .report_service import DEFECT_SCRAP_KINDS, _line_bucket, _stock_lines, build_defect_scrap, build_lots, build_reorder
 
     money = ctx.can_value
     _, lines = _stock_lines(ctx)
@@ -83,10 +88,16 @@ def build_overview(ctx) -> dict:
             "values": defaultdict(lambda: ZERO)})
         item["values"][key_of[r["kind_label"]]] += _num(r.get("value")) if money else 1
     weeks, docs_in, docs_out = _doc_weeks(ctx)
+    expiring = build_lots(replace(ctx, params={"expiring_days": EXPIRING_SOON_DAYS})).rows
+    expiring_lots = {r["lot_id"] for r in expiring}
+    expired_lots = {r["lot_id"] for r in expiring if r["days_left"] is not None and r["days_left"] < 0}
 
     tiles = [tile("items_in_stock", "Mã đang tồn", len(codes), hint=f"ở {len(by_site)} kho vật lý"),
              {**tile("reorder", "Cần đặt thêm", len(reorder), tone="warning" if reorder else None,
                      hint=f"{empty} dòng đã hết hàng dùng được" if empty else None), "report": "KB06"},
+             {**tile("expiring_lots", "Lô sắp hết hạn", len(expiring_lots), tone="warning" if expiring_lots else None,
+                     hint=f"trong {EXPIRING_SOON_DAYS} ngày tới" + (f", {len(expired_lots)} lô đã hết hạn" if expired_lots else ""),
+                     filter={"expiring_days": EXPIRING_SOON_DAYS}), "report": "KB05"},
              {**(tile("defect_scrap", "Lỗi và chờ hủy", sum((_num(r.get("value")) for r in bad), ZERO), "money",
                       hint=f"{bad_codes} mã") if money else tile("defect_scrap", "Mã lỗi và chờ hủy", bad_codes)),
               "report": "KB15"},
