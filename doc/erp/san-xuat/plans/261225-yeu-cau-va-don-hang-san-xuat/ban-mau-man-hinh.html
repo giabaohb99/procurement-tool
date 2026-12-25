@@ -211,7 +211,7 @@ ol.st{margin:4px 0 0;padding-left:18px}ol.st li{margin-bottom:4px}
 <div id="app"></div><div id="modal"></div><div id="toast"></div>
 <script>
 'use strict';
-const TODAY='2026-12-25', KEY='sxdh_ban_mau_v5';
+const TODAY='2026-12-25', KEY='sxdh_ban_mau_v6';
 const P={'HH-A':{n:'Sản phẩm A 100g',u:'Gói',b:100,cat:'Nhóm hàng 1',legal:'Tên pháp lý A',lead:35,hsd:24},'HH-B':{n:'Sản phẩm B 250ml',u:'Chai',b:24,cat:'Nhóm hàng 2',legal:'Tên pháp lý B',lead:30,hsd:24},'HH-C':{n:'Sản phẩm C 500g',u:'Gói',b:20,cat:'Nhóm hàng 1',legal:'Tên pháp lý C',lead:35,hsd:36},'HH-D':{n:'Sản phẩm D 30 viên',u:'Hộp',b:48,cat:'Nhóm hàng 3',legal:'Tên pháp lý D',lead:40,hsd:24},'HH-E':{n:'Sản phẩm E 1kg',u:'Túi',b:10,cat:'Nhóm hàng 1',legal:'Tên pháp lý E',lead:35,hsd:36},'HH-F':{n:'Sản phẩm F 50ml',u:'Chai',b:60,cat:'Nhóm hàng 2',legal:'Tên pháp lý F',lead:30,hsd:24}};
 const PROCS=['Nơi gia công 1','Nơi gia công 2','Nơi gia công 3'], COS=['Công ty A','Công ty B'], BRS=['Thương hiệu X','Thương hiệu Y'];
 const ROLES=[{k:'kd',n:'Kinh doanh',u:'Nhân viên kinh doanh 1'},{k:'tpkd',n:'Trưởng phòng Kinh doanh',u:'Trưởng phòng Kinh doanh'},{k:'cv',n:'Chuyên viên Sản xuất',u:'Chuyên viên Sản xuất 1'},{k:'ql',n:'Quản lý sản xuất',u:'Quản lý sản xuất'},{k:'pl',n:'Pháp lý',u:'Nhân sự Pháp lý 1'},{k:'nl',n:'Nguyên liệu, BTP',u:'Điều phối nguyên liệu 1'},{k:'vt',n:'Vật tư bao bì',u:'Điều phối vật tư 1'},{k:'gv',n:'Giá vốn',u:'Nhân sự Giá vốn 1'},{k:'sc',n:'Sự cố',u:'Nhân sự Sự cố 1'},{k:'dl',n:'QLDL',u:'Nhân sự QLDL 1'}];
@@ -224,25 +224,25 @@ const MT={NTP:{n:'Nhập thành phẩm',p:'PN'},MAU:{n:'Nhập mẫu',p:'PN'},DU
 const FT=['Đơn gửi nơi gia công','Hóa đơn','Biên bản giao nhận','Phiếu nhập kho','Mockup','Khác'];
 const PCOLS=[['ma','Mã sản phẩm'],['ten','Tên sản phẩm'],['tenpl','Tên pháp lý'],['ct','Công thức'],['mau','Màu BTP'],['dvt','ĐVT'],['qc','Quy cách thùng'],['thung','Số lượng (thùng)'],['sl','Số lượng thành phẩm, kể cả mẫu'],['ngay','Ngày yêu cầu sẵn kho'],['gc','Ghi chú'],['ctnb','Cấu thành nội bộ'],['ctt','Cấu thành thuế'],['chai','VTBB: Chai/Xô/Can'],['nap','VTBB: Nắp'],['nhan','VTBB: Nhãn/Túi'],['ndt','VTBB: NDT'],['thungvt','VTBB: Thùng']];
 const ST=[
-{k:'huy',n:'Hủy đơn',c:'red',rule:'Không tự đặt. Chọn tay, chỉ Quản lý sản xuất chọn được.',src:'Tay'},
-{k:'tamngung',n:'Tạm ngưng',c:'amber',rule:'Không tự đặt. Chọn tay.',src:'Tay'},
-{k:'kiemnhan',n:'Kiểm tra nhãn',c:'amber',rule:'Không tự đặt. Chọn tay.',src:'Tay'},
-{k:'chokybb',n:'Chờ Ký BB nhãn',c:'amber',rule:'Không tự đặt. Chọn tay.',src:'Tay'},
-{k:'tple',n:'TP lẻ tồn kho NCC',c:'violet',rule:'Không tự đặt. Chọn tay.',src:'Tay'},
-{k:'hoanthanh',n:'Hoàn thành',c:'green',rule:'Người dùng bấm Đóng đơn (nhận đủ, hoặc nhận thiếu có lý do).',src:'Sheet họp 07/10'},
-{k:'chopa',n:'Chờ phương án',c:'amber',rule:'Có lần nhập mà kết quả Lab không đạt, chưa ghi phương án xử lý.',src:'Đoán'},
-{k:'chokq',n:'Đã lấy hàng, chờ kq test ngoại dạng',c:'blue',rule:'Đã nhận hàng về, đã gửi mẫu Lab, chưa có kết quả.',src:'Đoán'},
-{k:'dudk',n:'Đủ điều kiện giao hàng',c:'green',rule:'Mọi dòng nhận về đủ số đặt, Lab đạt (nếu có gửi mẫu), đủ hóa đơn.',src:'Đoán'},
-{k:'chohd',n:'Chờ lấy hoá đơn',c:'amber',rule:'Đã nhận về đủ nhưng số có hóa đơn còn ít hơn số đã nhận.',src:'Đoán'},
-{k:'dangnhan',n:'Đang nhận hàng',c:'blue',rule:'Đã nhận về một phần.',src:'Sheet'},
-{k:'sankho',n:'Hàng sẵn kho',c:'blue',rule:'Nơi gia công đã làm đủ số gửi, chưa nhận về.',src:'Đoán'},
-{k:'dodang',n:'Thành phẩm dở dang',c:'blue',rule:'Nơi gia công đã làm một phần.',src:'Đoán'},
-{k:'colich',n:'Đã có lịch SX',c:'blue',rule:'Có Ngày dự kiến NCC có hàng.',src:'Sheet họp 07/10'},
-{k:'chonl',n:'Chờ nhập kho NL/BTP',c:'amber',rule:'Đã gửi đơn, có dòng mà khối Nguyên liệu còn Mua, Chuyển kho hoặc Chờ phối BTP, và chưa có Ngày NCC xác nhận đủ NVL.',src:'Đoán'},
-{k:'chualich',n:'Chưa có lịch SX',c:'blue',rule:'Có Ngày gửi đơn NCC, chưa có ngày dự kiến có hàng.',src:'Sheet họp 07/10'},
-{k:'bosungpl',n:'Bổ sung Pháp lý',c:'amber',rule:'Chưa gửi đơn và khối Pháp lý của một dòng là Chưa đủ TT duyệt.',src:'Sheet'},
-{k:'chuagui',n:'Chưa gửi đơn',c:'gray',rule:'Chưa có Ngày gửi đơn NCC. Kèm chữ phụ: nháp, đang duyệt n/7, đủ duyệt, bị trả lại.',src:'Chủ dự án chốt 25/12'}];
-const MANUAL=['huy','tamngung','kiemnhan','chokybb','tple'];
+{k:'huy',n:'Hủy đơn',c:'red',rule:'Chọn tay, chỉ Quản lý sản xuất chọn được.',src:'Tay'},
+{k:'tamngung',n:'Tạm ngưng',c:'amber',rule:'Chọn tay.',src:'Tay'},
+{k:'kiemnhan',n:'Kiểm tra nhãn',c:'amber',rule:'Chọn tay.',src:'Tay'},
+{k:'chokybb',n:'Chờ Ký BB nhãn',c:'amber',rule:'Chọn tay.',src:'Tay'},
+{k:'tple',n:'TP lẻ tồn kho NCC',c:'violet',rule:'Chọn tay.',src:'Tay'},
+{k:'chonl',n:'Chờ nhập kho NL/BTP',c:'amber',rule:'Chọn tay. Gợi ý khi làm tự động: đã gửi đơn, nguyên liệu của một dòng còn Mua, Chuyển kho hoặc Chờ phối BTP, chưa có Ngày NCC xác nhận đủ NVL.',src:'Tay, tự động để sau'},
+{k:'dodang',n:'Thành phẩm dở dang',c:'blue',rule:'Chọn tay. Gợi ý khi làm tự động: nơi gia công đã làm một phần.',src:'Tay, tự động để sau'},
+{k:'sankho',n:'Hàng sẵn kho',c:'blue',rule:'Chọn tay. Gợi ý khi làm tự động: nơi gia công đã làm đủ số gửi, chưa nhận về.',src:'Tay, tự động để sau'},
+{k:'chokq',n:'Đã lấy hàng, chờ kq test ngoại dạng',c:'blue',rule:'Chọn tay. Gợi ý khi làm tự động: đã nhận hàng về, đã gửi mẫu Lab, chưa có kết quả.',src:'Tay, tự động để sau'},
+{k:'chopa',n:'Chờ phương án',c:'amber',rule:'Chọn tay. Gợi ý khi làm tự động: có lần nhập mà kết quả Lab không đạt, chưa ghi phương án.',src:'Tay, tự động để sau'},
+{k:'chohd',n:'Chờ lấy hoá đơn',c:'amber',rule:'Chọn tay. Gợi ý khi làm tự động: đã nhận về đủ nhưng số có hóa đơn còn ít hơn số đã nhận.',src:'Tay, tự động để sau'},
+{k:'dudk',n:'Đủ điều kiện giao hàng',c:'green',rule:'Chọn tay. Gợi ý khi làm tự động: nhận về đủ số đặt, Lab đạt nếu có gửi mẫu.',src:'Tay, tự động để sau'},
+{k:'hoanthanh',n:'Hoàn thành',c:'green',rule:'Máy đặt khi người dùng bấm Đóng đơn (nhận đủ, hoặc nhận thiếu có lý do).',src:'Sheet họp 07/10'},
+{k:'dangnhan',n:'Đang nhận hàng',c:'blue',rule:'Máy đặt khi đã có hàng nhận về mà chưa đóng đơn.',src:'Sheet'},
+{k:'colich',n:'Đã có lịch SX',c:'blue',rule:'Máy đặt khi có Ngày dự kiến NCC có hàng.',src:'Sheet họp 07/10'},
+{k:'chualich',n:'Chưa có lịch SX',c:'blue',rule:'Máy đặt khi có Ngày gửi đơn NCC, chưa có ngày dự kiến có hàng.',src:'Sheet họp 07/10'},
+{k:'bosungpl',n:'Bổ sung Pháp lý',c:'amber',rule:'Máy đặt khi chưa gửi đơn và Pháp lý để một dòng ở Chưa đủ TT duyệt.',src:'Sheet'},
+{k:'chuagui',n:'Chưa gửi đơn',c:'gray',rule:'Máy đặt khi chưa có Ngày gửi đơn NCC. Kèm chữ phụ: nháp, đang duyệt n/7, đủ duyệt, bị trả lại.',src:'Chủ dự án chốt 25/12'}];
+const MANUAL=ST.filter(x=>x.src.indexOf('Tay')===0).map(x=>x.k);
 const RST={nhap:['Nháp','gray'],choduyet:['Chờ duyệt','amber'],choln:['Đã duyệt, chờ lên đơn','blue'],dangth:['Đang thực hiện','blue'],hoanthanh:['Hoàn thành','green'],tralai:['Bị trả lại','amber'],huy:['Đã hủy','red']};
 
 /* ---------- dữ liệu mẫu ---------- */
@@ -286,18 +286,18 @@ function seed(){
   o=O(32,'2026-12-02',PROCS[0],[['y12-2','HH-B',720,0,0,{pl:{st:'Chưa đủ TT duyệt',gc:'Thiếu hồ sơ công bố'}}]],{appr:aDang([],'')});o.log=[{at:'2026-12-02',by:CV,t:'Đơn tạo do tách dòng HH-B từ ĐHSX-0031'},{at:'2026-12-02',by:CV,t:'Gửi duyệt'}];
   o=O(33,'2026-12-03',PROCS[1],[['y13-1','HH-C',2000]],{dates:D('2026-12-04','2026-12-05','2026-12-12'),closed:true});
   o.moves=[M('PN00121','NTP','2026-12-12','d33-1',2000,'L1212-02',{inv:'0001240',invDate:'2026-12-12',lab:lab('2026-12-12','2026-12-13','dat')}),M('PC00046','CK','2026-12-14','d33-1',2000,'L1212-02')];o.log.push({at:'2026-12-15',by:CV,t:'Đóng đơn'});
-  o=O(34,'2026-12-03',PROCS[1],[['y13-2','HH-D',960]],{dates:D('2026-12-05','2026-12-06','2026-12-15')});
+  o=O(34,'2026-12-03',PROCS[1],[['y13-2','HH-D',960]],{dates:D('2026-12-05','2026-12-06','2026-12-15'),manual:{st:'dudk',reason:'Nhận đủ, Lab đạt, đủ hóa đơn',by:CV,at:'2026-12-17'}});
   o.moves=[M('PN00122','NTP','2026-12-15','d34-1',960,'L1512-01',{inv:'0001251',invDate:'2026-12-15',lab:lab('2026-12-15','2026-12-16','dat')}),M('PC00047','CK','2026-12-17','d34-1',960,'L1512-01')];
-  o=O(35,'2026-12-05',PROCS[2],[['y14-1','HH-E',400]],{dates:D('2026-12-07','2026-12-08','2026-12-16')});
+  o=O(35,'2026-12-05',PROCS[2],[['y14-1','HH-E',400]],{dates:D('2026-12-07','2026-12-08','2026-12-16'),manual:{st:'chohd',reason:'Đã nhận đủ hàng, nơi gia công chưa xuất hóa đơn',by:CV,at:'2026-12-18'}});
   o.moves=[M('PN00123','NTP','2026-12-16','d35-1',400,'L1612-01'),M('PC00048','CK','2026-12-18','d35-1',400,'L1612-01')];
-  o=O(36,'2026-12-05',PROCS[2],[['y14-2','HH-F',3000]],{dates:D('2026-12-07','2026-12-08','2026-12-17')});
+  o=O(36,'2026-12-05',PROCS[2],[['y14-2','HH-F',3000]],{dates:D('2026-12-07','2026-12-08','2026-12-17'),manual:{st:'chopa',reason:'Lab báo không đạt, chờ phương án xử lý',by:CV,at:'2026-12-19'}});
   o.moves=[M('PN00124','NTP','2026-12-17','d36-1',3000,'L1712-01',{inv:'0001260',invDate:'2026-12-17',lab:lab('2026-12-17','2026-12-19','khongdat')}),M('PC00049','CK','2026-12-18','d36-1',1500,'L1712-01')];
-  o=O(37,'2026-12-08',PROCS[0],[['y15-1','HH-A',2000]],{dates:D('2026-12-10','2026-12-11','2026-12-20')});
+  o=O(37,'2026-12-08',PROCS[0],[['y15-1','HH-A',2000]],{dates:D('2026-12-10','2026-12-11','2026-12-20'),manual:{st:'chokq',reason:'Đã lấy hàng về, mẫu đang ở Lab',by:CV,at:'2026-12-22'}});
   o.moves=[M('PN00125','NTP','2026-12-20','d37-1',2000,'L2012-01',{inv:'0001270',invDate:'2026-12-20',lab:lab('2026-12-20')}),M('PC00050','CK','2026-12-22','d37-1',2000,'L2012-01')];
-  o=O(38,'2026-12-08',PROCS[1],[['y15-2','HH-C',600]],{dates:D('2026-12-10','2026-12-11','2026-12-21')});o.moves=[M('PN00126','NTP','2026-12-21','d38-1',600,'L2112-01')];
-  o=O(39,'2026-12-10',PROCS[0],[['y16-1','HH-B',1200]],{dates:D('2026-12-12','2026-12-13','2026-12-24')});o.moves=[M('PN00127','NTP','2026-12-23','d39-1',500,'L2312-01')];
+  o=O(38,'2026-12-08',PROCS[1],[['y15-2','HH-C',600]],{dates:D('2026-12-10','2026-12-11','2026-12-21'),manual:{st:'sankho',reason:'Nơi gia công báo đã làm đủ, chờ xe',by:CV,at:'2026-12-21'}});o.moves=[M('PN00126','NTP','2026-12-21','d38-1',600,'L2112-01')];
+  o=O(39,'2026-12-10',PROCS[0],[['y16-1','HH-B',1200]],{dates:D('2026-12-12','2026-12-13','2026-12-24'),manual:{st:'dodang',reason:'Nơi gia công làm được một phần',by:CV,at:'2026-12-23'}});o.moves=[M('PN00127','NTP','2026-12-23','d39-1',500,'L2312-01')];
   O(40,'2026-12-10',PROCS[2],[['y16-2','HH-D',480]],{dates:D('2026-12-12','2026-12-14','2026-12-28')});
-  O(41,'2026-12-12',PROCS[1],[['y17-1','HH-E',600,0,0,{nl:{st:'Mua',gc:''}}]],{dates:D('2026-12-14')});
+  O(41,'2026-12-12',PROCS[1],[['y17-1','HH-E',600,0,0,{nl:{st:'Mua',gc:''}}]],{dates:D('2026-12-14'),manual:{st:'chonl',reason:'Chờ nguyên liệu mua về tới nơi gia công',by:CV,at:'2026-12-15'}});
   O(42,'2026-12-12',PROCS[0],[['y17-2','HH-F',1200]],{dates:D('2026-12-15')});
   O(43,'2026-12-15',PROCS[0],[['y18-1','HH-A',3000]]);
   O(44,'2026-12-21',PROCS[1],[['y18-2','HH-C',300,0,0,{gv:{st:'Chờ duyệt'},sc:{st:'Chờ duyệt'},dl:{st:'Chờ duyệt'},ql:{st:'Chờ duyệt'}}]],{appr:aDang(['pl','nl','vt'],'2026-12-22')});
@@ -339,19 +339,10 @@ function nums(o,l){const mv=o.moves.filter(m=>m.line===l.id&&!m.cancelled);const
   return{order:l.qty,sample:l.sample||0,sent,made,recv,inv,tra,remain:sent-made};}
 function totals(o){const t={order:0,sample:0,sent:0,made:0,recv:0,inv:0};o.lines.forEach(l=>{const n=nums(o,l);for(const k in t)t[k]+=n[k];});return t;}
 function autoSt(o){
+  /* Chủ dự án chốt 25/12: chỉ tự đặt các trạng thái đã chắc luật; các trạng thái còn lại đổi tay, đủ thông tin sẽ cho tự động sau */
   if(o.closed)return'hoanthanh';
-  const L=o.lines.map(l=>nums(o,l)),t=totals(o),mv=o.moves.filter(m=>!m.cancelled);
-  const labs=mv.filter(m=>m.lab&&m.lab.sent);
-  if(mv.some(m=>m.lab&&m.lab.res==='khongdat'&&!m.lab.done))return'chopa';
-  if(t.recv>0&&labs.some(m=>!m.lab.res))return'chokq';
-  const full=L.length>0&&L.every(x=>x.recv>=x.order);
-  if(full&&t.inv>=t.recv)return'dudk';
-  if(full)return'chohd';
-  if(t.recv>0)return'dangnhan';
-  if(t.made>0&&L.every(x=>x.made>=x.sent))return'sankho';
-  if(t.made>0)return'dodang';
+  if(totals(o).recv>0)return'dangnhan';
   if(o.dates.exp)return'colich';
-  if(o.dates.sent&&!o.dates.nvl&&o.lines.some(l=>['Mua','Chuyển kho','Chờ phối BTP'].includes(l.bl.nl.st)))return'chonl';
   if(o.dates.sent)return'chualich';
   if(o.lines.some(l=>l.bl.pl.st==='Chưa đủ TT duyệt'))return'bosungpl';
   return'chuagui';
@@ -444,7 +435,7 @@ function layout(body,cur,crumb){
    ${grp('Danh mục')}${[['users','Nhà cung cấp'],['box','Sản phẩm & Vật tư'],['tag','Mã nhà cung cấp'],['layers','Định mức'],['file','Tên pháp lý'],['check','Nơi được phép'],['tag','Đơn vị tính'],['layers','Phân loại hàng'],['list','Thuộc tính sản phẩm'],['file','Hợp đồng'],['clock','Hạn giấy tờ nơi gia công']].map(inert).join('')}
    ${set?grp('Thiết lập',cur==='mauin')+it('#/mauin','sheet','Mẫu in nơi gia công',cur==='mauin'):''}
    ${grp('Chỉ có ở bản mẫu',['home','duyet','trangthai'].includes(cur))}${it('#/','home','Hướng dẫn thử',cur==='home')}${it('#/duyet','inbox','Việc cần duyệt',cur==='duyet',nt)}${it('#/trangthai','list','Trạng thái và luật',cur==='trangthai')}
-  </nav><div class="ver"><i></i>Bản mẫu màn hình 0.7</div></aside>
+  </nav><div class="ver"><i></i>Bản mẫu màn hình 0.8</div></aside>
   <div class="inset"><header class="top noprint"><button class="ghost" data-a="side" title="Thu, mở thanh bên">${ic('panel')}</button><span class="sepv"></span><div class="crumb">${cr}</div>
    <button class="ghost ib" data-a="go" data-to="#/duyet" title="Việc cần duyệt" style="width:36px;height:36px">${ic('bell')}${nt?`<span class="dn">${nt}</span>`:''}</button>
    <div class="usr"><span class="ava">${esc(ini)}</span><div><div class="nm">${esc(role.u)}</div><div class="sb">${esc(role.n)}</div></div></div></header>
@@ -464,14 +455,14 @@ function render(){
   const s2=$('.scroll');if(s2)s2.scrollTop=keep;
   if(fid){const el=document.getElementById(fid);if(el){el.focus();try{el.setSelectionRange(pos,pos);}catch(e){}}}
 }
-const flowHtml=()=>{const main=['chuagui','chualich','colich','dodang','sankho','dangnhan','chokq','chohd','dudk','hoanthanh'];const b=k=>bd(sti(k).n,sti(k).c);
-  return`<div class="flow">${main.map(b).join('<span class="ar">→</span>')}</div><div class="row sm" style="margin-top:10px"><span class="mut">Rẽ nhánh khi vướng:</span>${['bosungpl','chonl','chopa'].map(b).join(' ')}<span class="mut" style="margin-left:10px">Chỉ đặt tay:</span>${MANUAL.map(b).join(' ')}</div>`;};
+const flowHtml=()=>{const b=k=>bd(sti(k).n,sti(k).c);
+  return`<div class="row" style="margin-bottom:8px"><span class="mut sm" style="width:92px">Máy tự đặt:</span><div class="flow">${['chuagui','chualich','colich','dangnhan','hoanthanh'].map(b).join('<span class="ar">→</span>')}<span class="mut sm" style="margin-left:8px">vướng pháp lý:</span>${b('bosungpl')}</div></div><div class="row" style="align-items:flex-start"><span class="mut sm" style="width:92px;padding-top:2px">Đổi tay:</span><div class="flow" style="flex:1">${MANUAL.map(b).join(' ')}</div></div>`;};
 
 /* ---------- Hướng dẫn thử ---------- */
 function vHome(){
   const find=k=>S.orders.filter(o=>st(o)===k),kd=isKD();
   return`<div class="page"><div class="ph"><div class="desc">Bản mẫu dựng theo khung ERP v2 để xem trước hai chứng từ mới của phân hệ Sản xuất. Đổi vai ở dải vàng trên cùng để xem đúng phần mỗi người thấy. Các mục Danh mục ở thanh bên là màn đã có trên ERP, ở đây chỉ để đúng chỗ.</div></div>
-  <div class="card pad"><h2>Đường đi của một đơn hàng</h2>${flowHtml()}</div>
+  <div class="card pad"><h2>Trạng thái của đơn hàng: máy tự đặt và đổi tay</h2>${flowHtml()}</div>
   <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr));margin-bottom:16px">
    <div class="card pad" style="margin:0"><h2>Vai Kinh doanh</h2><ol class="st"><li>Mở <a href="#/yc">Yêu cầu sản xuất</a>, bấm <b>Thêm</b>, thêm hai dòng, <b>Gửi duyệt</b>.</li><li>Đổi vai <b>Trưởng phòng Kinh doanh</b>, vào <a href="#/duyet">Việc cần duyệt</a> để duyệt.</li><li>Mở <a href="#/yc/y12">YCSX-00012</a> xem tiến độ từng dòng, thẻ Đơn hàng sản xuất liên kết (hai đơn dưới một yêu cầu), thẻ Nhập kho.</li></ol></div>
    <div class="card pad" style="margin:0"><h2>Vai Chuyên viên Sản xuất</h2><ol class="st"><li><a href="#/dh">Đơn hàng sản xuất</a>, thẻ <b>Chờ lên đơn</b>: tick dòng, <b>Lên đơn</b>.</li><li>Mở <a href="#/dh/d50">ĐHSX-0050</a> (hai dòng): thử <b>Tách đơn</b>, <b>Gửi duyệt</b>.</li><li>Mở <a href="#/dh/d43">ĐHSX-0043</a> (đủ duyệt): nhập <b>Ngày gửi đơn NCC</b>, rồi ngày dự kiến có hàng, xem trạng thái tự đổi.</li><li>Mở <a href="#/dh/d39">ĐHSX-0039</a>: bấm <b>nút cây viết</b> ở dòng sản phẩm, thêm <b>Nhập thành phẩm</b> rồi <b>Nhận về kho</b>, gõ số lượng vào ô như Excel, bấm <b>Lưu</b> rồi <b>Xác nhận</b> để máy tạo phiếu kho.</li></ol></div>
@@ -507,8 +498,8 @@ function vReq(id){
   if(role==='cv'&&r.base==='daduyet'&&ps.some(x=>x.p.remain>0))btn.push(`<button class="pri" data-a="rToOrder" data-id="${id}">${ic('plus')}Lên đơn</button>`);
   const mv=[];S.orders.forEach(o=>o.lines.forEach(x=>{if(!r.lines.some(l=>l.id===x.rl))return;o.moves.filter(m=>m.line===x.id&&!m.cancelled).forEach(m=>mv.push({o,x,m}));}));mv.sort((a,b)=>a.m.date.localeCompare(b.m.date));
   const info=`${r.reason&&(k==='tralai'||k==='huy')?`<div class="note" style="margin-bottom:12px">${k==='tralai'?'Lý do trả lại':'Lý do hủy'}: ${esc(r.reason)}</div>`:''}<div class="fg">${fi('Số yêu cầu',r.code)}${fi('Ngày lập',d2(r.date))}${fi('Công ty',esc(r.co))}${fi('Thương hiệu',esc(r.br))}${fi('Người lập',esc(r.by))}${fi('Duyệt',r.base==='daduyet'?'Trưởng phòng đã duyệt':r.base==='choduyet'?'Chờ Trưởng phòng Kinh doanh':r.base==='tralai'?'Bị trả lại':r.base==='huy'?'Đã hủy':'Chưa gửi')}${fi('Ghi chú',esc(r.note),{full:1})}</div>`;
-  const lines=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span style="font-weight:600">Danh sách sản phẩm (${r.lines.length} dòng)</span>${TB}</div>${tw(`<table class="tbl"><tr><th style="width:44px">No.</th><th>Mã hàng</th><th>Tên sản phẩm</th><th>Phân loại</th><th>ĐVT</th><th>Loại</th><th class="num">SL (thùng)</th><th class="num">SL (chai, gói)</th><th>Ngày yêu cầu sẵn kho</th><th>NCC đề xuất</th><th class="num">Đã lên đơn</th><th class="num">NCC đã làm</th><th style="width:160px">Đã nhận về</th><th style="width:76px">Thao tác</th></tr>
-   ${ps.map(({l,p},i)=>`<tr data-a="rLine" data-id="${l.id}"><td>${i+1}</td><td><b>${l.p}</b></td><td>${esc(P[l.p].n)}<div class="sub">${esc(P[l.p].legal)}</div></td><td>${esc(P[l.p].cat)}</td><td>${P[l.p].u}</td><td>${esc(l.kind||'Mới')}</td><td class="num">${l.box}</td><td class="num">${fmt(p.need)}</td><td>${d2(l.need)}</td><td>${esc(l.wish)}</td><td class="num">${fmt(p.ordered)}</td><td class="num">${fmt(p.made)}</td><td>${fmt(p.recv)}/${fmt(p.need)}${bar(p.recv,p.need)}</td><td style="text-align:center"><button class="ghost" data-a="rLine" data-id="${l.id}" title="Chi tiết dòng">${ic('pen')}</button></td></tr>`).join('')}</table>`)}
+  const lines=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span style="font-weight:600">Danh sách sản phẩm (${r.lines.length} dòng)</span>${TB}</div>${tw(`<table class="tbl"><tr><th style="width:44px">No.</th><th>Mã hàng</th><th>Tên sản phẩm</th><th>Phân loại</th><th>ĐVT</th><th class="num">SL (thùng)</th><th class="num">SL (chai, gói)</th><th>Ngày yêu cầu sẵn kho</th><th>NCC đề xuất</th><th class="num">Đã lên đơn</th><th class="num">NCC đã làm</th><th style="width:160px">Đã nhận về</th><th style="width:76px">Thao tác</th></tr>
+   ${ps.map(({l,p},i)=>`<tr data-a="rLine" data-id="${l.id}"><td>${i+1}</td><td><b>${l.p}</b></td><td>${esc(P[l.p].n)}<div class="sub">${esc(P[l.p].legal)}</div></td><td>${esc(P[l.p].cat)}</td><td>${P[l.p].u}</td><td class="num">${l.box}</td><td class="num">${fmt(p.need)}</td><td>${d2(l.need)}</td><td>${esc(l.wish)}</td><td class="num">${fmt(p.ordered)}</td><td class="num">${fmt(p.made)}</td><td>${fmt(p.recv)}/${fmt(p.need)}${bar(p.recv,p.need)}</td><td style="text-align:center"><button class="ghost" data-a="rLine" data-id="${l.id}" title="Chi tiết dòng">${ic('pen')}</button></td></tr>`).join('')}</table>`)}
   <p class="mut sm" style="margin:8px 0 0">Ba cột số cuối là tổng trên mọi đơn hàng sản xuất của dòng; đơn đã hủy không tính. Đơn nào đang làm dòng nào xem ở thẻ Đơn hàng sản xuất liên kết bên dưới.</p>`;
   const lk=[];S.orders.forEach(o=>{const k=st(o);o.lines.forEach(x=>{const rl=r.lines.find(l=>l.id===x.rl);if(rl)lk.push({o,x,k,n:nums(o,x)});});});lk.sort((a,b)=>a.o.code.localeCompare(b.o.code));
   const nlk=[...new Set(lk.map(y=>y.o.id))].length;
@@ -521,8 +512,8 @@ function vReq(id){
   ${card('y1','Thông tin chung',info)}${card('y2','Sản phẩm yêu cầu và tiến độ',lines)}${card('y7','Đơn hàng sản xuất liên kết',linked,{cnt:nlk+' đơn'})}${card('y3','Nhập kho',mvh,{cnt:mv.length+' phiếu'})}${card('y4','Lịch sử phê duyệt',trail,{icon:'shield'})}${card('y5','Trao đổi',chat(r,'yc'))}${card('y6','Lịch sử thao tác',logHtml(r.log))}</div>`;
 }
 /* Trường của dòng yêu cầu lấy theo các cột Kinh doanh lên đơn của sheet ĐIỀU PHỐI */
-const RLD={kind:'Mới',bdm:'',vtkhac:'',nvlkhach:'',dtnhan:'',dtbtp:'',nhan:'Chưa duyệt',ksvt:'Chưa khảo sát',gia:''};
-const RLF=[['kind','Loại yêu cầu',['Mới','Xử lý']],['bdm','Mã BDM BTP (Kinh doanh chọn)'],['nhan','Trạng thái NCC duyệt nhãn',['Chưa duyệt','Đã duyệt']],['ksvt','Khảo sát VTBB',['Chưa khảo sát','Đã khảo sát']],['dtnhan','Đã dự trù nhãn, mã yêu cầu'],['dtbtp','Đã dự trù BTP, mã yêu cầu'],['vtkhac','Vật tư khác (ngoài chai, túi, nhãn, thùng, NDT)'],['nvlkhach','NVL khách mang qua (ghi rõ chi tiết)'],['gia','Giá bán chai/gói, giá thấp nhất theo CSBH']];
+const RLD={bdm:'',vtkhac:'',nvlkhach:'',dtnhan:'',dtbtp:'',nhan:'Chưa duyệt',ksvt:'Chưa khảo sát',gia:''};
+const RLF=[['bdm','Mã BDM BTP (Kinh doanh chọn)'],['nhan','Trạng thái NCC duyệt nhãn',['Chưa duyệt','Đã duyệt']],['ksvt','Khảo sát VTBB',['Chưa khảo sát','Đã khảo sát']],['dtnhan','Đã dự trù nhãn, mã yêu cầu'],['dtbtp','Đã dự trù BTP, mã yêu cầu'],['vtkhac','Vật tư khác (ngoài chai, túi, nhãn, thùng, NDT)'],['nvlkhach','NVL khách mang qua (ghi rõ chi tiết)'],['gia','Giá bán chai/gói, giá thấp nhất theo CSBH (chỉ ghi nhận)']];
 const newRL=p=>Object.assign({p,box:10,need:'2027-01-20',wish:PROCS[0],note:''},RLD);
 /* thanh công cụ của bảng dòng, đúng ba nút của ERP */
 const TB=`<div class="row"><button class="sm" data-a="colsBtn">${ic('cols')}Bảng rút gọn</button><button class="sm" data-a="colsBtn">Vừa nội dung</button><button class="sm" data-a="colsBtn">${ic('cols')}Cột</button></div>`;
@@ -535,16 +526,16 @@ function vReqEdit(id){
   const f=UI.form;
   const info=`<div class="fg">${fi('Số yêu cầu',r?r.code:'— (phiếu nháp)')}${fi('Ngày lập',d2(r?r.date:TODAY))}${fi('Công ty <span style="color:var(--des)">*</span>',`<select id="rf_co" style="width:100%">${opt(COS,f.co)}</select>`,{raw:1})}${fi('Thương hiệu <span style="color:var(--des)">*</span>',`<select id="rf_br" style="width:100%">${opt(BRS,f.br)}</select>`,{raw:1})}${fi('Người lập',esc(r?r.by:me()))}${fi('Người duyệt','Trưởng phòng Kinh doanh')}${fi('Ghi chú',`<textarea id="rf_note" rows="2">${esc(f.note)}</textarea>`,{raw:1,full:1})}</div>`;
   const lines=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span style="font-weight:600">Danh sách sản phẩm (${f.lines.length} dòng)</span>${TB}</div>
-  ${tw(`<table class="tbl"><tr><th style="width:44px">No.</th><th>Mã hàng <span style="color:var(--des)">*</span></th><th>Tên sản phẩm</th><th>Phân loại</th><th>ĐVT</th><th>Loại</th><th>SL (thùng) <span style="color:var(--des)">*</span></th><th class="num">SL (chai, gói)</th><th>Ngày yêu cầu sẵn kho <span style="color:var(--des)">*</span></th><th>NCC đề xuất</th><th>Thao tác</th></tr>
-  ${f.lines.map((l,i)=>{const p=P[l.p];return`<tr><td>${i+1}</td><td><select id="rf_p${i}" data-c="rfProd">${opt(Object.keys(P),l.p)}</select></td><td>${esc(p.n)}<div class="sub">${esc(p.legal)}</div></td><td>${esc(p.cat)}</td><td>${p.u}</td><td><select id="rf_kind${i}">${opt(['Mới','Xử lý'],l.kind||'Mới')}</select></td><td><input type="number" min="1" id="rf_b${i}" data-c="rfProd" value="${l.box}" style="width:90px"></td><td class="num">${fmt(l.box*p.b)}</td><td>${dateBox(`id="rf_n${i}"`,l.need,'132px')}</td><td><select id="rf_w${i}">${opt(PROCS,l.wish)}</select></td><td><div class="row" style="flex-wrap:nowrap;gap:4px"><button class="ghost" data-a="rfPop" data-i="${i}" title="Chi tiết dòng">${ic('pen')}</button>${f.lines.length>1?`<button class="ghost" style="color:var(--des)" data-a="rfDel" data-i="${i}" title="Xóa dòng">${ic('x')}</button>`:''}</div></td></tr>`;}).join('')}</table>`)}
-  <p class="mut sm" style="margin:8px 0 0">Bảng chỉ hiện các ô chính. Nút cây viết ở cột Thao tác mở đủ mọi ô của dòng: mã BDM BTP, dự trù nhãn, dự trù BTP, vật tư khác, NVL khách mang qua, NCC duyệt nhãn, khảo sát VTBB, giá bán, yêu cầu khác.</p>`;
+  ${tw(`<table class="tbl"><tr><th style="width:44px">No.</th><th>Mã hàng <span style="color:var(--des)">*</span></th><th>Tên sản phẩm</th><th>Phân loại</th><th>ĐVT</th><th>SL (thùng) <span style="color:var(--des)">*</span></th><th class="num">SL (chai, gói)</th><th>Ngày yêu cầu sẵn kho <span style="color:var(--des)">*</span></th><th>NCC đề xuất</th><th>Thao tác</th></tr>
+  ${f.lines.map((l,i)=>{const p=P[l.p];return`<tr><td>${i+1}</td><td><select id="rf_p${i}" data-c="rfProd">${opt(Object.keys(P),l.p)}</select></td><td>${esc(p.n)}<div class="sub">${esc(p.legal)}</div></td><td>${esc(p.cat)}</td><td>${p.u}</td><td><input type="number" min="1" id="rf_b${i}" data-c="rfProd" value="${l.box}" style="width:90px"></td><td class="num">${fmt(l.box*p.b)}</td><td>${dateBox(`id="rf_n${i}"`,l.need,'132px')}</td><td><select id="rf_w${i}">${opt(PROCS,l.wish)}</select></td><td><div class="row" style="flex-wrap:nowrap;gap:4px"><button class="ghost" data-a="rfPop" data-i="${i}" title="Chi tiết dòng">${ic('pen')}</button>${f.lines.length>1?`<button class="ghost" style="color:var(--des)" data-a="rfDel" data-i="${i}" title="Xóa dòng">${ic('x')}</button>`:''}</div></td></tr>`;}).join('')}</table>`)}
+  <p class="mut sm" style="margin:8px 0 0">Bảng chỉ hiện các ô chính. Nút cây viết ở cột Thao tác mở đủ mọi ô của dòng: mã BDM BTP, dự trù nhãn, dự trù BTP, vật tư khác, NVL khách mang qua, NCC duyệt nhãn, khảo sát VTBB, giá bán (chỉ ghi nhận, máy không kiểm), yêu cầu khác.</p>`;
   return`<div class="page dt"><div class="dh2"><button class="icon out" data-a="rfCancel" title="Về danh sách yêu cầu sản xuất">${ic('back')}</button><h1>${r?'Sửa '+r.code:'Tạo Yêu cầu sản xuất mới'}</h1><div class="acts"><button class="pri" data-a="rfSave">${ic('check')}Lưu</button><button class="out" data-a="rfSave" data-send="1">${ic('send')}Gửi duyệt</button><button class="out" data-a="rfCancel">${ic('x')}Hủy</button></div></div>
   ${card('f1','Thông tin chung',info)}${card('f2','Danh sách Sản phẩm Yêu cầu',lines,{right:`<button class="sm" data-a="rfAdd">${ic('plus')}Thêm SP</button>`})}</div>`;
 }
-function rfRead(){const f=UI.form;if(!f||!$('#rf_co'))return;f.co=$('#rf_co').value;f.br=$('#rf_br').value;f.note=$('#rf_note').value;f.lines.forEach((l,i)=>{if(!$('#rf_p'+i))return;l.p=$('#rf_p'+i).value;l.box=Math.max(1,+$('#rf_b'+i).value||1);l.need=pd($('#rf_n'+i).value)||'';l.wish=$('#rf_w'+i).value;l.kind=$('#rf_kind'+i).value;});}
+function rfRead(){const f=UI.form;if(!f||!$('#rf_co'))return;f.co=$('#rf_co').value;f.br=$('#rf_br').value;f.note=$('#rf_note').value;f.lines.forEach((l,i)=>{if(!$('#rf_p'+i))return;l.p=$('#rf_p'+i).value;l.box=Math.max(1,+$('#rf_b'+i).value||1);l.need=pd($('#rf_n'+i).value)||'';l.wish=$('#rf_w'+i).value;});}
 function rfPop(i){const l=UI.form.lines[i],p=P[l.p];
-  modal('Dòng '+(i+1)+': '+p.n,`<div class="fg">${fi('Mã hàng',l.p)}${fi('Phân loại',esc(p.cat))}${fi('Tên hàng',esc(p.n),{full:1})}${fi('Tên pháp lý',esc(p.legal))}${fi('ĐVT',p.u)}${fi('Quy cách thùng',p.b+' '+p.u.toLowerCase()+' một thùng')}${fi('Số ngày sản xuất',p.lead+' ngày')}${fi('SL thành phẩm (thùng)',String(l.box))}${fi('SL thành phẩm (chai, gói)',fmt(l.box*p.b))}${fi('Ngày yêu cầu sẵn kho NCC',d2(l.need))}${fi('NCC đề xuất, mong muốn',esc(l.wish))}${fi('Loại yêu cầu',esc(l.kind||'Mới'))}
-  ${RLF.filter(x=>x[0]!=='kind').map(x=>fi(x[1],x[2]?`<select id="rp_${x[0]}" style="width:100%">${opt(x[2],l[x[0]]||x[2][0])}</select>`:`<input type="text" id="rp_${x[0]}" value="${esc(l[x[0]]||'')}">`,{raw:1})).join('')}${fi('Yêu cầu khác',`<textarea id="rp_note" rows="2">${esc(l.note)}</textarea>`,{raw:1,full:1})}</div>`,`<button data-a="close">Đóng</button><button class="pri" data-a="rfPopOk" data-i="${i}">Ghi vào dòng</button>`,true,'SL '+l.box+' thùng · '+fmt(l.box*p.b)+' '+p.u.toLowerCase()+' · Các ô xám lấy từ bảng và danh mục Sản phẩm');}
+  modal('Dòng '+(i+1)+': '+p.n,`<div class="fg">${fi('Mã hàng',l.p)}${fi('Phân loại',esc(p.cat))}${fi('Tên hàng',esc(p.n),{full:1})}${fi('Tên pháp lý',esc(p.legal))}${fi('ĐVT',p.u)}${fi('Quy cách thùng',p.b+' '+p.u.toLowerCase()+' một thùng')}${fi('Số ngày sản xuất',p.lead+' ngày')}${fi('SL thành phẩm (thùng)',String(l.box))}${fi('SL thành phẩm (chai, gói)',fmt(l.box*p.b))}${fi('Ngày yêu cầu sẵn kho NCC',d2(l.need))}${fi('NCC đề xuất, mong muốn',esc(l.wish))}
+  ${RLF.map(x=>fi(x[1],x[2]?`<select id="rp_${x[0]}" style="width:100%">${opt(x[2],l[x[0]]||x[2][0])}</select>`:`<input type="text" id="rp_${x[0]}" value="${esc(l[x[0]]||'')}">`,{raw:1})).join('')}${fi('Yêu cầu khác',`<textarea id="rp_note" rows="2">${esc(l.note)}</textarea>`,{raw:1,full:1})}</div>`,`<button data-a="close">Đóng</button><button class="pri" data-a="rfPopOk" data-i="${i}">Ghi vào dòng</button>`,true,'SL '+l.box+' thùng · '+fmt(l.box*p.b)+' '+p.u.toLowerCase()+' · Các ô xám lấy từ bảng và danh mục Sản phẩm');}
 /* Trang tạo Đơn hàng sản xuất: lên đơn từ dòng yêu cầu, hoặc đơn không từ yêu cầu */
 function vOrdNew(){
   if(S.role!=='cv')return'<div class="page"><div class="card pad">Chỉ Chuyên viên Sản xuất lên đơn. Đổi vai ở dải vàng trên cùng.</div></div>';
@@ -656,7 +647,7 @@ function lineModal(o,l){
   const W=UI.lw,n=nums(o,l),role=S.role,x=l.rl&&rline(l.rl),dead=st(o)==='huy',p=P[l.p],cv=role==='cv',idx=o.lines.indexOf(l)+1,ed=cv&&!dead,canS=(cv||role==='sc')&&!dead;
   const lb=n.made===0?'':n.remain>0?bd('Chưa SX hết','gray'):n.remain===0?bd('SX đủ','green'):bd('SX vượt','violet');
   const secA=`<div class="fg">${fi('Mã hàng',l.p)}${fi('Phân loại',esc(p.cat))}${fi('Tên hàng',esc(p.n),{full:1})}${fi('Tên pháp lý',esc(p.legal))}${fi('ĐVT',p.u)}${fi('Quy cách thùng',p.b+' '+p.u.toLowerCase()+' một thùng')}${fi('SL thành phẩm (thùng)',fmt(Math.ceil(l.qty/p.b)))}
-   ${fi('Từ yêu cầu',x?x.r.code:'Không từ yêu cầu nào')}${fi('Loại yêu cầu',x?esc(x.l.kind||'Mới'):'')}${fi('Ngày yêu cầu sẵn kho NCC',x?d2(x.l.need):'')}${fi('Yêu cầu khác',x?esc(x.l.note):'')}
+   ${fi('Từ yêu cầu',x?x.r.code:'Không từ yêu cầu nào')}${fi('Ngày yêu cầu sẵn kho NCC',x?d2(x.l.need):'')}${fi('Yêu cầu khác',x?esc(x.l.note):'')}
    ${fi('SL đặt (chai, gói)',ed?`<input type="number" min="1" id="ln_qty" data-c="lw" data-r="q" data-f="qty" value="${W.qty}">`:fmt(l.qty),{raw:ed,hint:ed?'Sửa được kể cả sau khi đã gửi nơi gia công, không phải duyệt lại; máy ghi nhật ký.':''})}${fi('SL mẫu Lab (chai, gói)',canS?`<input type="number" min="0" id="ln_sample" data-c="lw" data-r="q" data-f="sample" value="${W.sample}">`:fmt(n.sample),{raw:canS})}
    ${fi('SL gửi NCC',fmt(n.sent))}${fi('SL NCC thực sản xuất',fmt(n.made))}${fi('SL xuất HĐ NCC',fmt(n.inv))}${fi('SL đã nhận về',fmt(n.recv))}${fi('SL còn lại chưa sản xuất',fmt(n.remain)+' '+lb)}${fi('SL đã nhận HĐ, chưa nhận về',fmt(Math.max(0,n.inv-n.recv)))}</div>`;
   const TY=Object.keys(MT).map(k=>[k,MT[k].n]),LR=[['','(chưa có)'],['dat','Đạt'],['khongdat','Không đạt']],LD=[['','Chưa có'],['1','Đã có phương án']];
@@ -739,9 +730,9 @@ function vTpl(){
   <div class="card pad">${tw(`<table class="tbl"><tr><th>Nơi gia công</th><th>Mẫu đang dùng</th><th>Loại</th><th>Số cột trong bảng sản phẩm</th></tr>${PROCS.map(p=>{const t=S.tpl[p];return`<tr data-a="tplEdit" data-p="${esc(p)}"><td><span class="code">${esc(p)}</span></td><td>${t?esc(t.file):'Mẫu mặc định'}</td><td>${t?bd('Mẫu riêng','blue'):bd('Mặc định','gray')}</td><td>${t?t.cols.length:PCOLS.length} cột</td></tr>`;}).join('')}</table>`)}${pager(PROCS.length,'nơi gia công')}</div></div>`;
 }
 function vStatus(){
-  return`<div class="page"><div class="ph"><div class="desc">Máy xét từ trên xuống, gặp dòng đúng đầu tiên thì dừng. Người dùng đổi tay được mọi lúc kèm lý do; khi đã đổi tay máy không tự đè cho tới khi bấm Trả về tự động. Dòng ghi Đoán sẽ sửa theo logic chủ dự án cung cấp.</div></div>
-  <div class="card pad"><h2>Đường đi thường gặp</h2>${flowHtml()}</div>
-  <div class="card pad"><h2>18 trạng thái của Đơn hàng sản xuất</h2>${tw(`<table class="tbl"><tr><th style="width:40px">#</th><th>Trạng thái</th><th>Máy tự đặt khi</th><th>Nguồn luật</th><th>Đơn mẫu</th></tr>${ST.map((s,i)=>`<tr><td>${i+1}</td><td>${bd(s.n,s.c)}</td><td>${esc(s.rule)}</td><td>${s.src==='Đoán'?bd('Đoán','amber'):esc(s.src)}</td><td>${S.orders.filter(o=>st(o)===s.k).map(o=>isKD()?o.code:`<a class="code" href="#/dh/${o.id}">${o.code}</a>`).join(', ')}</td></tr>`).join('')}</table>`)}</div>
+  return`<div class="page"><div class="ph"><div class="desc">Máy chỉ tự đặt sáu trạng thái đã chắc luật (sáu dòng cuối bảng, xét từ trên xuống). Mười hai trạng thái còn lại người dùng đổi tay kèm lý do; bảy trạng thái ghi Tay, tự động để sau sẽ cho máy tự đặt khi có đủ thông tin. Khi đã đổi tay máy không tự đè cho tới khi bấm Trả về tự động.</div></div>
+  <div class="card pad"><h2>Trạng thái nào máy tự đặt, trạng thái nào đổi tay</h2>${flowHtml()}</div>
+  <div class="card pad"><h2>18 trạng thái của Đơn hàng sản xuất</h2>${tw(`<table class="tbl"><tr><th style="width:40px">#</th><th>Trạng thái</th><th>Máy tự đặt khi</th><th>Nguồn luật</th><th>Đơn mẫu</th></tr>${ST.map((s,i)=>`<tr><td>${i+1}</td><td>${bd(s.n,s.c)}</td><td>${esc(s.rule)}</td><td>${s.src==='Tay, tự động để sau'?bd(s.src,'amber'):esc(s.src)}</td><td>${S.orders.filter(o=>st(o)===s.k).map(o=>isKD()?o.code:`<a class="code" href="#/dh/${o.id}">${o.code}</a>`).join(', ')}</td></tr>`).join('')}</table>`)}</div>
   <div class="card pad"><h2>Trạng thái của Yêu cầu sản xuất</h2>${tw(`<table class="tbl"><tr><th style="width:260px">Trạng thái</th><th>Vào khi</th></tr>
   <tr><td>${bd('Nháp','gray')}</td><td>Kinh doanh đang lập</td></tr><tr><td>${bd('Chờ duyệt','amber')}</td><td>Đã gửi duyệt, chờ Trưởng phòng Kinh doanh</td></tr><tr><td>${bd('Đã duyệt, chờ lên đơn','blue')}</td><td>Duyệt xong, chưa dòng nào lên đơn</td></tr><tr><td>${bd('Đang thực hiện','blue')}</td><td>Có ít nhất một dòng đã lên đơn</td></tr><tr><td>${bd('Hoàn thành','green')}</td><td>Mọi dòng đã nhận về đủ, hoặc các đơn liên quan đã đóng</td></tr><tr><td>${bd('Bị trả lại','amber')} ${bd('Đã hủy','red')}</td><td>Người duyệt trả lại; Kinh doanh hủy khi chưa lên đơn</td></tr></table>`)}</div>
   <div class="card pad"><h2>Cảnh báo trễ</h2>Số ngày tính từ ngày lập đơn tới Ngày gửi đơn NCC (chưa gửi thì tính tới hôm nay). Quá 3 ngày ghi ${bd('Lưu ý','amber')}, quá 5 ngày ghi ${bd('Trễ đơn','red')}. Hai ngưỡng để ở cấu hình.</div></div>`;
