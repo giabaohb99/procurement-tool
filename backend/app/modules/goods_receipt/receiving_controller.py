@@ -124,7 +124,7 @@ def correct_receipt(doc_id: int, data: CorrectIn, db: Session = Depends(get_db),
 def update_delivery(delivery_id: int, data: DeliveryPatch, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
     """Sửa kết quả kiểm của lần giao; kho chưa bật sổ thì sửa cả số nhận, ngày nhận (gửi kèm `base` là số gốc lúc tải màn).
 
-    Kho đã bật sổ mà gửi số nhận: 400 (hủy lần nhận rồi ghi lại). Số đang lưu đã đổi khác số gốc: cộng phần người sửa, `warnings`.
+    Kho đã bật sổ mà gửi số nhận: 400 (bấm Sửa số nhận ở lần nhận đó). Số đang lưu đã đổi khác số gốc: cộng phần người sửa, `warnings`.
     """
     result = service.update_delivery(db, user, delivery_id, data)
     return success(result, "Đã lưu" + (". " + ". ".join(result["warnings"]) if result["warnings"] else ""))

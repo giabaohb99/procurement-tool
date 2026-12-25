@@ -333,6 +333,8 @@ def test_ghi_don_vi_xong_may_tu_sang_so_phan_cho(env):
     assert int(doc.status) == int(StockDocStatus.POSTED) and Decimal(str(line.qty)) == Decimal("10")
     assert received(env, d1) == Decimal("10")                                # không cộng hai lần
     assert [r.state for r in deltas(env, po)] == [int(ReceiptDeltaState.DONE)]
+    env.db.refresh(doc)
+    assert not doc.created_by                                                 # máy lập: người lập trống (A1 chốt 25/12)
 
 
 def test_ghi_don_vi_xong_phan_cho_con_vuong_ly_do_khac_thi_giu_don_vi_va_bao_ly_do(env, client_as):  # noqa: F811
@@ -445,3 +447,35 @@ def test_xo_khong_nam_trong_danh_sach_van_tu_dien(env):
     env.db.commit()
     make_po(env, product=env.nhan, unit="Xô")
     assert ensure_stock_unit(env.db, env.nhan, "Xô", 1, "DMH-XO").id == xo.id
+
+
+def test_dong_cho_thieu_quy_cach_dua_so_ve_roi_thu_kho_ghi_kem_quy_cach_dung_mot_lan(env, client_as):  # noqa: F811
+    """Nhóm A mục 1 (A1 chốt 25/12): thu mua gõ 10 Thùng trên ĐMH, mã tồn theo Chai, chưa có quy cách Thùng sang Chai với nhà cung
+    cấp này: số trên đơn lưu, phần sổ kho chờ kèm câu báo KHÔNG bảo ghi thêm lần nhận. Làm đúng câu báo: thu mua đưa số về như cũ,
+    thủ kho ghi lần nhận 10 Thùng × 24: sổ kho vào đúng 240 Chai một lần, số nhận trên đơn là 10, không còn dòng chờ."""
+    from app.core.stock_codes import ReceiptDeltaState, StockDocStatus
+    from app.modules.stock.model import StockDoc, StockDocLine
+    from test_dong_bo_dmh_sang_kho_cr810 import _auto_docs, _change, _sync
+
+    chai, thung = _unit(env, "CHAI", "Chai"), _unit(env, "THUNG", "Thùng")
+    env.nhan.stock_unit_id = chai.id
+    env.db.commit()
+    po, item, (d1,) = make_po(env, product=env.nhan, unit="Thùng", qty=10, deliveries=((10, 0, None),))
+    _change(env, po, d1, 10)
+    errors = _sync(env, po)
+    assert errors and errors[0].startswith("Số nhận trên đơn đã lưu nhưng chưa biết 1 Thùng bằng bao nhiêu Chai")
+    assert "ghi một lần nhận có hệ số" not in errors[0] and "Không ghi thêm lần nhận" in errors[0]
+    assert _auto_docs(env, po) == [] and received(env, d1) == Decimal("10")
+    _change(env, po, d1, 0)                                                   # thu mua đưa số về như cũ
+    _sync(env, po)
+    assert [r for r in deltas(env, po) if r.state == int(ReceiptDeltaState.PENDING)] == []
+    res = client_as(keeper_env(env)).post(f"/api/goods-receipt/purchase-orders/{po.id}/receipts", json={
+        "po_item_id": item.id, "delivery_id": d1.id, "warehouse_code": "HL", "qty": "10",
+        "entry_unit_id": thung.id, "entry_qty": "10", "entry_factor": "24"})
+    assert res.status_code == 200, res.text
+    env.db.expire_all()
+    docs = env.db.query(StockDoc).filter(StockDoc.source_id == po.id, StockDoc.status == int(StockDocStatus.POSTED),
+                                         StockDoc.reverses_doc_id.is_(None)).all()
+    qty = sum(Decimal(str(ln.qty)) for d in docs for ln in env.db.query(StockDocLine).filter(StockDocLine.doc_id == d.id))
+    assert qty == Decimal("240") and received(env, d1) == Decimal("10")
+    assert [r for r in deltas(env, po) if r.state == int(ReceiptDeltaState.PENDING)] == []

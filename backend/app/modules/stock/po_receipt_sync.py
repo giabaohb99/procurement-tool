@@ -526,8 +526,12 @@ def stock_line_for(db: Session, product, po_unit: str, qty_po: Decimal, actor_id
     else:
         factor = factor or common_factor(po_unit_row, stock_unit) or previous_factor(db, product.id, po_unit_row.id, supplier_id)
     if factor is None:
-        raise SyncError(f"Chưa có quy cách {po_unit or 'đơn vị ĐMH'} sang {stock_unit.name} của mã {product.code} từ nhà cung cấp "
-                        "này; thủ kho ghi một lần nhận có hệ số, hoặc kho lập phiếu không theo đơn rồi bấm Bỏ qua")
+        #  Nhóm A mục 1 (A1 chốt 25/12): số đã nằm trên đơn, ghi thêm lần nhận là cộng hai lần. Sửa số nhận không áp được vì phần
+        #  chờ chưa có phiếu kho nào để sửa; đường đúng là đưa số về rồi thủ kho ghi lần nhận kèm quy cách.
+        raise SyncError(f"Số nhận trên đơn đã lưu nhưng chưa biết 1 {po_unit or 'đơn vị ĐMH'} bằng bao nhiêu {stock_unit.name} của mã "
+                        f"{product.code} với nhà cung cấp này, nên chưa sang sổ kho. Cách làm: Thu mua đưa số nhận của lần giao về như "
+                        "cũ, rồi thủ kho ghi lần nhận kèm quy cách ở màn Nhận hàng. Không ghi thêm lần nhận khi chưa đưa số về, kẻo số "
+                        "nhận bị cộng hai lần")
     return {"entry_unit_id": po_unit_row.id, "entry_qty": qty_po, "entry_factor": factor}
 
 

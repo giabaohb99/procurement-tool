@@ -178,4 +178,5 @@ def test_sua_ket_qua_kiem_va_kho_chua_bat_so_sua_so_nhan_theo_base(env, client_a
     assign_keeper(env, env.kho, keeper_hl.id)
     res = client_as(keeper_hl).patch(f"/api/goods-receipt/deliveries/{d2.id}", json={"received_qty": 5})
     assert res.status_code == 400
+    assert "Bấm Sửa số nhận ở lần nhận đó" in res.text and "hủy lần nhận rồi ghi lại" not in res.text   # nhóm A mục 3
     assert client_as(keeper_hl).patch(f"/api/goods-receipt/deliveries/{d2.id}", json={"qc_result": "Đạt"}).status_code == 200
