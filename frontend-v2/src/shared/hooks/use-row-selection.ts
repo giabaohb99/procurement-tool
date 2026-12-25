@@ -35,5 +35,8 @@ export function useRowSelection() {
 
   const clear = useCallback(() => setSelectedIds(new Set()), [])
 
-  return { selectedIds, toggleRow, toggleAllOnPage, clear }
+  /** Đặt lại đúng tập này, vd sau khi xóa thì chỉ giữ các dòng không xóa được. */
+  const replace = useCallback((ids: number[]) => setSelectedIds(new Set(ids)), [])
+
+  return { selectedIds, toggleRow, toggleAllOnPage, clear, replace }
 }

@@ -1,4 +1,5 @@
 from fastapi import HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.audit import record
@@ -6,6 +7,7 @@ from app.core.crud import commit_or_conflict
 
 from .code_rules import find_product_by_code
 from .model import Product
+from .references import describe_references, list_reference_columns
 from .schema import ProductCreate, ProductUpdate
 
 # Tham số TRẦN do `apply_filters` lo (chữ -> LIKE, `is_*` -> bool). Cột số + `item_group` do `list_filters.py` lo (duoc-CR-823).
@@ -83,71 +85,20 @@ def update_product(db: Session, pid: int, data: ProductUpdate, user_id: int) -> 
 
 
 def count_references(db: Session, code: str) -> list[tuple[str, int]]:
-    """ai-CR-169: số chứng từ đang trỏ tới sản phẩm theo chuỗi `product_code`.
-
-    `tab_product` là bảng SKU, không có FK nào trỏ vào — 7 bảng nối bằng chuỗi mã (xem
-    `doc/erp/mat-hang/tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md`). ⚠️ KHÔNG lọc theo phạm vi dữ liệu,
-    cố ý: chốt toàn vẹn phải đếm hết.
-    """
-    from app.modules.goods_receipt.model import GoodsReceipt
-    from app.modules.inventory.model import Inventory, InventoryMove
-    from app.modules.purchase_history.model import PurchaseHistory
-    from app.modules.purchase_order.model import POItem
-    from app.modules.purchase_request.model import PurchaseRequestItem
-    from app.modules.survey_request.model import SurveyRequestOption
-
+    """ai-CR-169: số chứng từ đang trỏ tới một mã. Bảng nào được đếm khai ở `references.list_reference_columns`."""
     if not code:
         return []
-    checks = [
-        ("dòng yêu cầu mua hàng", db.query(PurchaseRequestItem).filter(PurchaseRequestItem.product_code == code)),
-        ("dòng đơn mua hàng", db.query(POItem).filter(POItem.product_code == code)),
-        ("phiếu nhập kho", db.query(GoodsReceipt).filter(GoodsReceipt.product_code == code)),
-        ("dòng tồn kho", db.query(Inventory).filter(Inventory.product_code == code)),
-        ("phát sinh kho", db.query(InventoryMove).filter(InventoryMove.product_code == code)),
-        ("lịch sử mua hàng", db.query(PurchaseHistory).filter(PurchaseHistory.product_code == code)),
-        ("phương án yêu cầu báo giá",
-         db.query(SurveyRequestOption).filter(SurveyRequestOption.system_product_code == code)),
-    ]
-    #  bao-CR-810: Kho sản xuất trỏ sản phẩm bằng id có khóa ngoài thật; bảng nào cũng chép `product_code` nên đếm theo mã.
-    from app.modules.stock.model import StockBalance, StockDocLine, StockLevel, StockLot
-
-    checks += [
-        ("dòng phiếu kho sản xuất", db.query(StockDocLine).filter(StockDocLine.product_code == code)),
-        ("dòng tồn kho sản xuất", db.query(StockBalance).filter(StockBalance.product_code == code)),
-        ("lô hàng", db.query(StockLot).filter(StockLot.product_code == code)),
-        ("mức tồn tối thiểu", db.query(StockLevel).filter(StockLevel.product_code == code)),
-    ]
-    #  duoc-CR-812: hồ sơ pháp lý trỏ mã bằng id có khóa ngoài thật (phạm vi theo mã).
-    from app.modules.legal_name.model import LegalRecordScope
-
     product_id = db.query(Product.id).filter(Product.code == code).scalar()
-    if product_id:
-        checks.append(("phạm vi hồ sơ pháp lý",
-                       db.query(LegalRecordScope).filter(LegalRecordScope.product_id == product_id)))
-        #  duoc-CR-814: định mức trỏ mã bằng id có khóa ngoài thật, MỌI trạng thái kể cả nháp (mã được làm ra, thành phần, mã cùng ruột).
-        from app.modules.bom.model import Bom, BomLine
-
-        checks += [
-            ("bản định mức", db.query(Bom).filter(Bom.product_id == product_id)),
-            ("dòng định mức", db.query(BomLine).filter(BomLine.component_id == product_id)),
-            ("dòng định mức cùng ruột", db.query(BomLine).filter(BomLine.same_as_product_id == product_id)),
-        ]
-        #  duoc-CR-815: cặp mã nhà cung cấp trỏ mã bằng id có khóa ngoài thật, MỌI trạng thái (xóa cặp trước rồi mới xóa mã).
-        from app.modules.product_supplier_code.model import ProductSupplierCode
-
-        checks.append(("cặp mã nhà cung cấp", db.query(ProductSupplierCode).filter(ProductSupplierCode.product_id == product_id)))
-    return [(label, n) for label, q in checks if (n := q.count())]
+    keys = {"code": code, "id": product_id}
+    return [(label, n) for label, column, kind in list_reference_columns() if keys[kind]
+            and (n := db.query(func.count()).filter(column == keys[kind]).scalar())]
 
 
 def ensure_deletable(db: Session, obj: Product) -> None:
     """Còn chứng từ tham chiếu thì KHÔNG xóa — chỉ có thể bỏ tick "Đang dùng" (`is_active`)."""
     refs = count_references(db, obj.code)
     if refs:
-        total = sum(n for _, n in refs)
-        detail = ", ".join(f"{n} {label}" for label, n in refs)
-        raise HTTPException(
-            400, f"Sản phẩm \"{obj.code}\" đang được dùng ở {total} chứng từ ({detail}), "
-                 "chỉ có thể ngưng dùng (bỏ tick \"Đang dùng\") chứ không xóa được.")
+        raise HTTPException(400, describe_references(obj.code, refs))
 
 
 def delete_product_links(db: Session, obj: Product) -> int:

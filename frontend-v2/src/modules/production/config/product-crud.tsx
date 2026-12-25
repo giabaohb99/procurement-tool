@@ -11,6 +11,7 @@ import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
 import { formatDateTime } from '@/shared/utils/format-date'
 import { ProductExportButton } from '../components/product-export-button'
+import { ProductSelectionActions } from '../components/product-selection-actions'
 import { PRODUCT_LIST_EXTRA_COLUMNS } from './product-list-extra-columns'
 import { ProductListCard } from '../components/product-list-card'
 import { PRODUCT_TABS } from './product-detail-tabs'
@@ -57,6 +58,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   hideActivity: true,
   renderToolbarExtra: (ctx) => <><ProductScanButton /><ProductExportButton ctx={ctx} /></>,
   renderMobileToolbarExtra: (ctx) => <><ProductScanButton compact /><ProductExportButton ctx={ctx} compact /></>,
+  renderSelectionActions: (ctx) => <ProductSelectionActions ctx={ctx} />,
   searchParam: 'search',
   searchPlaceholder: 'Tìm mã, tên…',
   //  duoc-CR-823: danh sách ít đổi, nhiều người mở; ghi xong vẫn làm mới ngay (invalidate bỏ qua staleTime).
@@ -147,7 +149,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     {
       key: 'name',
       header: 'Tên hàng',
-      width: 210,
+      width: 190,
       sortable: true,
       wrap: true,
       hideable: false,
@@ -160,7 +162,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     {
       key: 'item_role',
       header: 'Loại mã',
-      width: 140,
+      width: 122,
       sortable: true,
       wrap: true,
       //  duoc-CR-882: phân loại hàng đi kèm dưới loại mã cho bảng vừa màn 13 inch; cột *Phân loại hàng* riêng (xếp được) ẩn sẵn.
@@ -182,7 +184,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
     {
       key: 'unit',
       header: 'ĐVT',
-      width: 78,
+      width: 74,
       sortable: true,
       cell: (p) => p.unit || '—',
     },
