@@ -102,6 +102,8 @@ import { filterKeeperWarehouses, goesInTwoSteps, pickDestinationWarehouses, site
 import {
   INTERNAL_SALE_REASON_CODES,
   POSTED_EDITABLE_FIELDS,
+  AUTO_PO_RECEIPT_EDITABLE_FIELDS,
+  isAutoPoReceipt,
   SALE_REASON_CODES,
   buildDocPayload,
   displayDocNo,
@@ -337,7 +339,10 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const isAuto = Boolean(doc?.is_auto)
   const typeLabel = labelOf(STOCK_DOC_TYPE, String(docType))
   const canSaveDraft = !isAuto && isDraft && (doc ? can('stock_doc', 'write') : can('stock_doc', 'create'))
-  const canEditPostedText = !isAuto && isPosted && can('stock_doc', 'write')
+  //  Phiếu nhập máy sinh theo ĐMH: chỉ còn số và ngày hóa đơn sửa được (máy chủ ad2602470); phiếu máy sinh khác khóa hết.
+  const invoiceOnly = isAutoPoReceipt(doc) && can('stock_doc', 'write')
+  const postedFields = invoiceOnly ? AUTO_PO_RECEIPT_EDITABLE_FIELDS : POSTED_EDITABLE_FIELDS
+  const canEditPostedText = (!isAuto || invoiceOnly) && isPosted && can('stock_doc', 'write')
   const canConfirm = !!doc && isDraft && !isAuto && can('stock_doc', 'approve')
   const sendDoc = isSendDoc(doc)
   //  Phiếu máy lập không hủy ở đây (máy chủ chặn, `can_cancel` false): đổi ở chứng từ gốc.
@@ -354,7 +359,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   const canManageFiles = !!doc && can('stock_doc', 'write')
 
   const fieldEditable = (field: keyof StockDocHeaderDraft) =>
-    canSaveDraft || (canEditPostedText && (POSTED_EDITABLE_FIELDS as readonly string[]).includes(field))
+    canSaveDraft || (canEditPostedText && (postedFields as readonly string[]).includes(field))
 
   const patchHeader = (patch: Partial<StockDocHeaderDraft>) => {
     setHeader((current) => ({ ...current, ...patch }))
@@ -582,7 +587,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       const saved = await save.mutateAsync({
         id: doc?.id ?? null,
         //  T1: phiếu đổi sang chuyển hai bước thì xóa seri đã lưu ở dòng, không để seri nằm mãi ở Đang vận chuyển.
-        payload: buildDocPayload(payloadHeader, serialsOff ? withoutSerials(lines) : lines, !isDraft, !hideMoney),
+        payload: buildDocPayload(payloadHeader, serialsOff ? withoutSerials(lines) : lines, !isDraft, !hideMoney, postedFields),
       })
       queryClient.setQueryData(queryKeys.inventory.stockDoc(saved.id), saved)
       //  Nạp lại từ phiếu máy chủ trả: dòng mới nhận id (lần lưu sau là sửa, không thêm trùng), số quy đổi đúng như đã ghi.
@@ -1073,7 +1078,11 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
 
       {(confirmBlock || cancelBlock) && <Notice tone="info">{confirmBlock ?? cancelBlock}.</Notice>}
       {isAuto && (
-        <Notice tone="info">Phiếu do hệ thống sinh từ chứng từ khác; muốn đổi thì đổi ở chứng từ gốc.</Notice>
+        <Notice tone="info">
+          {invoiceOnly
+            ? 'Phiếu do hệ thống sinh theo ĐMH: số lượng, giá đổi ở ĐMH. Chỉ sửa được Số hóa đơn và Ngày hóa đơn; sửa xong bấm Lưu thay đổi.'
+            : 'Phiếu do hệ thống sinh từ chứng từ khác; muốn đổi thì đổi ở chứng từ gốc.'}
+        </Notice>
       )}
       {canSaveDraft && !canReadWarehouses && (
         <Notice tone="warning">
@@ -1092,9 +1101,9 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         <Card className="gap-4 p-4">
           {/*  Soát dev 21/12 lỗi 4-1: phiếu đã xác nhận vẫn còn vài ô chữ sửa được (`POSTED_EDITABLE_FIELDS`, máy chủ cho): nói rõ để
                người xem không tưởng phiếu còn là nháp. */}
-          {canEditPostedText && (
+          {canEditPostedText && !invoiceOnly && (
             <p className="text-xs text-muted-foreground">
-              Phiếu đã xác nhận: số lượng, giá không đổi được nữa. Vẫn sửa được ghi chú, số hóa đơn, mã đơn, người giao, người nhận, địa
+              Phiếu đã xác nhận: số lượng, giá không đổi được nữa. Vẫn sửa được ghi chú, số và ngày hóa đơn, mã đơn, người giao, người nhận, địa
               chỉ giao, tài xế, số xe; sửa xong bấm Lưu thay đổi.
             </p>
           )}
