@@ -788,8 +788,9 @@ def receive_transit_doc(doc_id: int, data: TransitReceiveIn, background_tasks: B
     if result.has_shortage:
         notify_service.notify_transit_shortage(db, doc_id, user, result.summary, background_tasks)
     send = db.get(StockDoc, doc_id)
+    show_value = _can_see_value(db, user, doc_id)
     payload = {"docs": [{"id": i, "doc_no": n, "doc_type": t, "transfer_kind": k} for i, n, t, k in created],
-               "warnings": [i.as_dict(show_value=_can_see_value(db, user, doc_id)) for i in result.warnings],   # D18: câu có tiền
+               "warnings": [i.as_dict(show_value=show_value) for i in result.warnings],   # D18: câu có tiền
                "send": transit_service.transit_block(db, send, user)}
     return success(payload, "Đã nhận hàng")
 
