@@ -210,6 +210,17 @@ Phòng Sản xuất trả lời xong 71 câu vòng 2 trên trang hỏi đáp t�
 Mã nguồn: `doc/erp/san-xuat/nghien-cuu/29-tra-loi-vong-2-2412.md`, `doc/erp/san-xuat/chuc-nang/cau-hoi/README.md`, `doc/erp/san-xuat/README.md`.
 Commit: commit kế.
 
+## KHO-PLAN-PROD-09-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.9 (B2b và mục 6.3 theo đúng dev)
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Kho
+
+Kế hoạch lên prod Kho (`261221-len-prod-kho-cr810/plan.md`) lên bản 0.9, chỉ sửa chữ cho khớp dev: bước B2b ghi dev đã gắn công ty DEGO HOLDING cho hai kho Dego Cần Thơ và Kho Lab Dego qua màn, sau khi nới luật N3 cho ca gắn lần đầu (`3b5145eaf`); ràng buộc cho prod giữ nguyên. Mục 6.3 ghi bộ tài khoản demo Kho đã seed trên dev sáng 25/12, prod vẫn không chạy.
+
+Mã nguồn: `doc/erp/kho/plans/261221-len-prod-kho-cr810/plan.md`.
+Commit: commit kế.
+
 ## KHO-PLAN-PROD-08-2512 | bao-CR-810 kho: kế hoạch lên prod bản 0.8 (35 migration, migration dịch vụ AI chạy trước)
 - status: xong
 - date: 2026-12-25
