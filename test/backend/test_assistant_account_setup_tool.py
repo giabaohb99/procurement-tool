@@ -452,3 +452,39 @@ def test_bm037_state_sig_ignores_scope_row_order(db, world, seed):
     assert _account_sig(db, target.id, [rid]) == before
     payload = _token_payload(_propose(db, actor, {"employee": "TESTREQ", "role_codes": ["pur_staff"]})["proposal"]["confirm_token"])
     assert payload["s"] and payload["req"] == [rid]
+
+
+@pytest.mark.skipif(__import__("os").environ.get("CR810_MYSQL") != "1", reason="bài MySQL: đặt CR810_MYSQL=1 (kèm plugin on_mysql)")
+def test_bm037_role_changed_after_checks_before_lock_is_409_mysql(db, world, monkeypatch):
+    """Rà mã BM-037 25/12 (cùng loại T1): MySQL REPEATABLE READ. Phiên hai thêm vai trò SAU khi phiên một đã đọc quyền / phạm vi và
+    TRƯỚC câu khóa. Đọc sau khóa phải thấy vai trò mới (commit trước câu khóa), ra 409 và không gỡ vai trò đó."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+
+    from app.modules.assistant.tools import account_setup_tool as tool
+
+    bind = db.get_bind()
+    if bind.dialect.name != "mysql":
+        pytest.skip("chỉ có nghĩa trên MySQL")
+    actor, target, roles = world["actor"], world["target"], world["roles"]
+    out = _propose(db, actor, {"employee": "TESTREQ", "role_codes": ["pur_staff"]})
+    db.commit()
+    engine = create_engine(bind.url.render_as_string(hide_password=False), pool_size=1)
+    real = tool._block_admin_removal
+
+    def checks_then_someone_edits(*args, **kwargs):
+        real(*args, **kwargs)
+        with sessionmaker(bind=engine)() as other:
+            other.add(UserRole(user_id=target.id, role_id=roles["employee"].id))
+            other.commit()
+
+    monkeypatch.setattr(tool, "_block_admin_removal", checks_then_someone_edits)
+    try:
+        with pytest.raises(HTTPException) as e:
+            confirm_account_setup(db, actor, out["proposal"]["confirm_token"])
+    finally:
+        engine.dispose()
+    assert e.value.status_code == 409
+    db.commit()
+    assert user_service._role_ids(db, target.id) == [roles["employee"].id]
+

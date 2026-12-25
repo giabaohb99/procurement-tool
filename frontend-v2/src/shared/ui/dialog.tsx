@@ -52,11 +52,11 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
-  closeLabel = 'Close',
+  closeLabel = 'Đóng hộp',
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
-  /** Chữ đọc cho nút X (máy đọc màn hình). Mặc định giữ `Close` vì bài kiểm nhiều màn đang tìm nút `Đóng` riêng của hộp. */
+  /** Chữ đọc cho nút X (máy đọc màn hình). Mặc định `Đóng hộp`, không trùng nút `Đóng` ở chân của nhiều hộp. */
   closeLabel?: string
 }) {
   return (
@@ -139,7 +139,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">Close</Button>
+          <Button variant="outline">Đóng</Button>
         </DialogPrimitive.Close>
       )}
     </div>

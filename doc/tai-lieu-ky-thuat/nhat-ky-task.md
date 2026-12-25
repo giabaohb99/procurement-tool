@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## TRO-LY-KHO-RA-GOP-T1-T3-2512 | bao-CR-810 Trợ lý Kho: bấm thẻ đồng thời không ra hai phiếu, kiểm phạm vi kho trước khi đoán công ty
+- status: xong
+- date: 2026-12-25
+- pic: NSU209
+- tag: Trợ lý AI, Kho
+
+Sửa ba điểm của biên bản rà gộp 25/12 (mục 3) cho các công cụ AI Kho. **T1**: MySQL chạy mức cô lập REPEATABLE READ; lần bấm thẻ **Lập phiếu nháp** thứ hai đã đọc dữ liệu từ bước dựng phiếu, nên sau khi chờ khóa vẫn tra dấu *đã dùng* theo ảnh chụp cũ, không thấy dấu của lần một và lập phiếu thứ hai. Nay máy kết thúc giao dịch đọc trước khi lấy khóa (lúc đó chưa ghi gì) để câu tra dấu đọc dữ liệu mới nhất. Cùng lỗi ở thẻ **Lập bộ tài khoản** (BM-037, rà mã 25/12): đọc vai trò sau khóa vẫn thấy số cũ, quản trị sửa vai trò đúng lúc đó thì thẻ ghi đè; sửa cùng cách. **T2**: kho ngoài phạm vi từng đi qua bước đoán công ty trước bước kiểm phạm vi, nên câu hỏi lại lộ tên kho và công ty đang có tồn (xuất), gợi ý công ty (nhập), hoặc công ty có tồn khi gửi công ty khác; nay kiểm phạm vi kho trước, ba ca đều trả đúng câu của kho không có. **T3**: tìm kho theo tên lọc phạm vi theo công ty quản kho, kho chưa gắn công ty bị bỏ sót nên thủ kho phạm vi theo công ty gõ tên nhận **Không thấy kho**; nay kho chưa gắn công ty xét từng công ty, và chỉ xét các kho khớp tên. Bài kiểm mới: hai bài MySQL (đỏ ở mã cũ), T2 ba ca, T3 thủ kho có dòng gán ghi rõ công ty (đỏ ở mã cũ).
+
+Mã nguồn: `backend/app/modules/assistant/tools/stock_draft_tool.py`, `backend/app/modules/assistant/tools/account_setup_tool.py`, `test/backend/test_cong_cu_ai_kho_lap_nhap_cr810.py`, `test/backend/test_assistant_account_setup_tool.py`.
+Commit: commit kế.
+
 ## BM037-THE-BO-TAI-KHOAN-2512 | bao-CR-810 Trợ lý: thẻ lập bộ tài khoản không ghi đè vai trò người khác vừa đổi (BM-037)
 - status: xong
 - date: 2026-12-25

@@ -426,6 +426,9 @@ def confirm_account_setup(db, user, token: str, source: int = 0) -> dict:
     #  che bước kiểm: hai lần bấm sát nhau có thể ra 409 thay vì *đã đúng*, nhưng không ghi sai (biên bản rà điểm 1).
     if not payload.get("s"):
         raise HTTPException(400, "Đề xuất đã hết hạn hoặc không hợp lệ — nhờ trợ lý đề xuất lại.")
+    #  MySQL chạy REPEATABLE READ: các bước kiểm ở trên đã mở ảnh chụp, đọc sau khóa vẫn thấy số cũ. Commit trước (chưa ghi gì)
+    #  để `_pending_writes` / `_account_sig` sau khóa đọc dữ liệu mới nhất (rà mã BM-037 25/12, cùng loại T1).
+    db.commit()
     db.query(User.id).filter(User.id == target_id).with_for_update().first()
     pending = _pending_writes(db, target_id, payload)
     if _account_sig(db, target_id, payload.get("req") or []) != payload["s"]:

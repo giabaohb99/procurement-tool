@@ -262,7 +262,7 @@ export function UnitSuggestionPage() {
           </div>
         ),
       },
-      { key: 'item_group', header: 'Phân loại hàng', width: 110, wrap: true, cell: (row) => row.item_group || '' },
+      { key: 'item_group', header: 'Phân loại hàng', width: 150, wrap: true, cell: (row) => row.item_group || '' },
       {
         key: 'suggestion',
         header: 'Đơn vị gợi ý',
