@@ -295,6 +295,11 @@ def _extra_system(tool_on: bool, caller: str | None, profile: str | None = None,
 
 
 STOCK_DRAFT_TOOL = "draft_stock_doc"
+PRODUCT_DRAFT_TOOL = "draft_product"
+PRODUCT_BATCH_TOOL = "draft_product_batch"
+#  Có thẻ đề xuất (hoặc công cụ cần hỏi lại) là Trợ lý web DỪNG và máy viết câu trả lời, model không kịp nói *đã tạo xong*.
+MASTER_DRAFT_TOOLS = frozenset({"draft_product_update", "draft_supplier", "draft_legal_name", "draft_unit", "draft_item_group"})
+CARD_DRAFT_TOOLS = frozenset({STOCK_DRAFT_TOOL, PRODUCT_DRAFT_TOOL, PRODUCT_BATCH_TOOL}) | MASTER_DRAFT_TOOLS
 
 
 def _stock_draft_text(last: dict | None, text: str) -> str:
@@ -313,6 +318,37 @@ def _stock_draft_text(last: dict | None, text: str) -> str:
         return f"Chưa lập được đề xuất, chưa có phiếu nào. {last['ask']}{noted}"
     if last.get("error") and last.get("understood"):
         return f"{(text or '').rstrip()}\n\nĐã ghi nhận: {last['understood']}."
+    return text
+
+
+def _product_draft_text(last: dict, text: str) -> str:
+    """Câu trả lời của Trợ lý web sau lượt gọi `draft_product` CUỐI (duoc-CR-902), cùng lý do với `_stock_draft_text`."""
+    if isinstance(last.get("proposal"), dict):
+        return "Đây là đề xuất, CHƯA có mã nào được tạo. Bạn xem lại trên thẻ bên dưới rồi bấm Tạo mã. Muốn đổi gì cứ nhắn tiếp."
+    if last.get("ask"):
+        noted = f"\n\nĐã ghi nhận: {last['understood']}." if last.get("understood") else ""
+        return f"Chưa tạo mã nào. {last['ask']}{noted}"
+    return text
+
+
+def _product_batch_text(last: dict, text: str) -> str:
+    """Như `_product_draft_text`, cho nhiều mã một lượt (duoc-CR-904). Kể các dòng còn thiếu kèm phần đã đọc, vì tin sau không còn thấy tệp."""
+    if isinstance(last.get("proposal"), dict):
+        counts = last.get("counts") or {}
+        head = (f"Đọc được {counts.get('read')} mã, {counts.get('ready')} mã sẵn sàng. CHƯA tạo mã nào: bạn xem bảng bên dưới, tick các mã cần "
+                "rồi bấm Tạo.")
+        lines = last.get("answer_lines") or []
+        return head + ("\n\n" + "\n".join(f"- {line}" for line in lines) if lines else "")
+    return f"Chưa tạo mã nào. {last['ask']}" if last.get("ask") else text
+
+
+def _master_draft_text(last: dict, text: str) -> str:
+    """Như `_product_draft_text`, cho các công cụ dữ liệu gốc còn lại (duoc-CR-903)."""
+    if isinstance(proposal := last.get("proposal"), dict):
+        return f"Đây là đề xuất, CHƯA ghi gì. Bạn xem lại trên thẻ bên dưới rồi bấm {proposal.get('confirm_label')}. Muốn đổi gì cứ nhắn tiếp."
+    if last.get("ask"):
+        noted = f"\n\nĐã ghi nhận: {last['understood']}." if last.get("understood") else ""
+        return f"Chưa ghi gì. {last['ask']}{noted}"
     return text
 
 
@@ -430,21 +466,24 @@ def ask(
 
         stop_when = (lambda name, result: bool(draft_create.kind_of(name)) and isinstance(result, dict)
                      and isinstance(result.get("draft"), dict))
-    stock_draft: dict = {}
+    card_draft: dict = {}
     if not stop_on_draft:
         #  Kiểm dev lượt 3, 4 (K1a, B1, R2): Trợ lý web nói *đã soạn xong / đã lập* khi mới có thẻ đề xuất phiếu kho. Lời dặn
         #  không đủ, nên có thẻ là DỪNG và máy viết câu cố định (`_stock_draft_text`).
-        stop_when = (lambda name, result: name == STOCK_DRAFT_TOOL and isinstance(result, dict)
+        stop_when = (lambda name, result: name in CARD_DRAFT_TOOLS and isinstance(result, dict)
                      and (isinstance(result.get("proposal"), dict) or bool(result.get("ask"))))
 
     def run_tool(name, args):
         out = erp.run_tool(db, user, name, _with_user_text(name, args, message, history))
-        if name == STOCK_DRAFT_TOOL and isinstance(out, dict):
-            stock_draft["last"] = out
+        if name in CARD_DRAFT_TOOLS and isinstance(out, dict):
+            card_draft.update(tool=name, last=out)
         return out
 
     if tool_on:
         tool_defs = all_defs if routed is None else [d for d in all_defs if d.name in routed]
+        if any(d.name == PRODUCT_BATCH_TOOL for d in tool_defs):
+            #  duoc-CR-904: lời gọi công cụ cũng tính vào trần chữ. Đo thật: 50 mã hết khoảng 4.200 token, trần 1536 cắt giữa chừng và ra câu trống.
+            common["max_tokens"] = max(common["max_tokens"], ROUTING["document"]["max_tokens"])
         offered = len(tool_defs)       # ai-CR-160 (16.1): đo số khai báo công cụ gửi kèm mỗi câu
         #  ai-CR-183: một dòng đo kích thước lời nhắc — để biết lượt này gửi gì, nặng ở đâu.
         import logging as _logging
@@ -483,7 +522,14 @@ def ask(
 
         groups.record_answers(db, user, message, result.tool_calls, result.text)
 
-    text = _stock_draft_text(stock_draft.get("last"), result.text) if not stop_on_draft else result.text
+    text = result.text
+    if card_draft and not stop_on_draft:
+        write_text = (_product_draft_text if card_draft["tool"] == PRODUCT_DRAFT_TOOL
+                      else _product_batch_text if card_draft["tool"] == PRODUCT_BATCH_TOOL
+                      else _master_draft_text if card_draft["tool"] in MASTER_DRAFT_TOOLS else _stock_draft_text)
+        text = write_text(card_draft["last"], text)
+    if attachments and not stop_on_draft and not (text or "").strip():
+        text = "Chưa làm được gì: nội dung quá dài nên bị cắt giữa chừng. Bạn gửi lại, chia mỗi lượt khoảng 20 dòng giúp."
     return {
         "text": text,
         "provider": result.provider,

@@ -53,6 +53,17 @@ GROUPS: tuple[tuple[str, frozenset[str], str], ...] = (
     ("product_attribute", frozenset({"product_attributes", "product_search"}),
      r"thuoc tinh|chat lieu|dung tich|\bco (chai|nap)\b|\b(chai|nap)\b.{0,25}\bco \d|mau sac|\bganty\b|\b(hdpe|pet)\b"
      r"|\b\d+([.,]\d+)? ?(ml|lit)\b|mau (dien san|co san|san pham)"),
+    #  duoc-CR-902: tạo mã sản phẩm bằng lời. Kèm hai công cụ đọc để tra mã đã có và tên thuộc tính.
+    ("product_create", frozenset({"draft_product", "draft_product_batch", "product_attributes", "product_search"}),
+     r"(tao|them|lap|mo|khai|dang ky)( giup| ho| cho)?( \w+)?( \w+)? (ma|san pham|sp|vat tu|vtbb|mat hang|nguyen lieu|thanh pham"
+     r"|bao bi|chai|nap|nhan (chai|thung|dan)|thung carton)\b|\b(ma|san pham|sp|vat tu) moi\b"),
+    #  duoc-CR-903: sửa mã đã có; tạo nhà cung cấp, tên pháp lý, đơn vị, phân loại.
+    ("product_update", frozenset({"draft_product_update", "product_attributes", "product_search"}),
+     r"\b(sua|doi|cap nhat|chinh|gan|bo sung|dien|ghi|khai)\b.{0,50}\b(ma|san pham|sp|vat tu|ten hang|thuoc tinh|chat lieu|co chai|mau|dung tich"
+     r"|phan loai|thuong hieu|ten phap ly|thong so|don vi|quy cach)\b"),
+    ("master_create", frozenset({"draft_supplier", "draft_legal_name", "draft_unit", "draft_item_group", "supplier_search"}),
+     r"\b(tao|them|lap|mo|khai|dang ky|nhap)\b.{0,30}\b(ncc|nha cung cap|noi gia cong|nha may|nha xe|ben van chuyen|don vi|dvt|ten phap ly"
+     r"|phan loai|nhom hang|loai hang)\b"),
     ("make_purchase", frozenset({"draft_purchase_request", "draft_survey_request"}),
      r"(len|tao|lap|soan|lam)( giup| giup anh| giup em)? (phieu|ycmh|ycbg|yeu cau|don)|can mua|dat mua|xin mua"
      r"|de xuat mua|phieu bao gia"),

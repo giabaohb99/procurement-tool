@@ -123,7 +123,10 @@ CONFIRM_DRAFT_DEF = {
                     "xuất kho NCC (draft của draft_po_receipt; thêm / điền lần giao, có thể nhiều ĐMH một lượt); "
                     "supplier_quote = nhập báo giá NCC vào phiếu khảo sát đang mở (draft của draft_supplier_quote; sửa / "
                     "thêm dòng giá, hoặc lập phiếu khảo sát Nháp gắn YCBG); stock_doc = phiếu kho "
-                    "Nháp (draft của draft_stock_doc; chỉ lập Nháp, tồn chưa đổi); skill / "
+                    "Nháp (draft của draft_stock_doc; chỉ lập Nháp, tồn chưa đổi); product = tạo mã sản phẩm "
+                    "(draft của draft_product; mã không đổi được sau khi tạo); product_batch = tạo nhiều mã một lượt "
+                    "(draft của draft_product_batch; muốn bỏ bớt mã nào thì bỏ phần tử đó khỏi items); product_update = sửa mã sản phẩm; supplier / legal_name / "
+                    "unit / item_group = tạo nhà cung cấp, tên pháp lý, đơn vị tính, phân loại (draft của draft_* cùng tên); skill / "
                     "skill_publish / skill_access / key_issue / "
                     "key_revoke = quản trị Kho skill và khóa AI, lấy `kind` từ kết quả draft_*; update / delete = sửa / xóa phiếu, "
                     "`draft` là đúng đối tượng `proposal` do propose_document_update / propose_document_delete trả về; approval = "
@@ -136,7 +139,9 @@ CONFIRM_DRAFT_DEF = {
                     "thường, tệp không gửi qua AI."),
     "inputSchema": {"type": "object", "properties": {
         "kind": {"type": "string", "enum": ["leave", "survey", "purchase", "ticket", "vehicle_booking", "seal_request",
-                                            "leave_comp", "payment", "po_receipt", "supplier_quote", "stock_doc",
+                                            "leave_comp", "payment", "po_receipt", "supplier_quote", "stock_doc", "product",
+                                            "product_batch",
+                                            *sorted(draft_create.MASTER_KINDS),
                                             "update", "delete",
                                             "approval", "stock_confirm",
                                             *mcp_admin.KIND_TOOL]},
@@ -241,8 +246,8 @@ def call_tool(db: Session, user, scope: int, name: str, args: dict) -> dict:
     result = _mark_paging(_absolute_downloads(erp.run_tool(db, user, name, args or {})))
     if name == "draft_payment_request":
         return _payment_draft_note(result)
-    if name == "draft_stock_doc" and isinstance(result, dict):
-        result.pop("proposal", None)    # thẻ Lập phiếu nháp chỉ cho Trợ lý web; cổng MCP đi confirm_draft kind stock_doc
+    if (name in ("draft_stock_doc", "draft_product", "draft_product_batch") or draft_create.kind_of(name) in draft_create.MASTER_KINDS) and isinstance(result, dict):
+        result.pop("proposal", None)    # thẻ có nút chỉ cho Trợ lý web; cổng MCP đi confirm_draft (stock_doc, product)
     return _proposal_note(result) if name in PROPOSAL_TOOLS else result
 
 
@@ -324,6 +329,10 @@ _GROUP_GATED_KINDS = {"vehicle_booking": "draft_vehicle_booking", "seal_request"
                       "leave_comp": "draft_leave_comp_request", "po_receipt": "draft_po_receipt",
                       "payment": "draft_payment_request",       # ai-CR-236: nhóm "Công nợ và thanh toán"
                       "supplier_quote": "draft_supplier_quote",  # ai-CR-238: nhóm "Nhập báo giá NCC"
+                      "product_batch": "draft_product_batch",   # duoc-CR-904
+                      "product": "draft_product",                # duoc-CR-902: nhóm "Tạo mã sản phẩm"
+                      "product_update": "draft_product_update", "supplier": "draft_supplier",   # duoc-CR-903
+                      "legal_name": "draft_legal_name", "unit": "draft_unit", "item_group": "draft_item_group",
                       "stock_doc": "draft_stock_doc"}            # bao-CR-810: nhóm "Kho ghi"
 
 
@@ -380,6 +389,17 @@ def _confirm_draft(db: Session, user, args: dict) -> dict:
                 "details": erp.created_details(db, kind, oid),
                 "link": telegram.absolute_url(draft_create.DETAIL_PATHS[kind].format(id=oid)),
                 "note": "Báo người dùng số phiếu + link. " + CREATED_NOTE + " Không bao giờ nói đã nhập / đã xuất."}
+    if kind == "product_batch":                                                # duoc-CR-904: `code` là danh sách mã đã tạo
+        from . import telegram
+
+        return {"ok": True, "code": code, "submitted": False, "link": telegram.absolute_url(draft_create.DETAIL_PATHS[kind]),
+                "note": "Đã tạo đủ các mã trong `code`. Báo người dùng danh sách mã + link."}
+    if kind == "product" or kind in draft_create.MASTER_KINDS:               # duoc-CR-902, 903
+        from . import telegram
+
+        return {"ok": True, "code": code, "id": oid, "submitted": False, "details": erp.created_details(db, kind, oid),
+                "link": telegram.absolute_url(draft_create.DETAIL_PATHS[kind].format(id=oid)),
+                "note": "Báo người dùng mã vừa ghi + link. Có ô nào trong bản nháp mà details không khớp thì nói là chưa lưu được."}
     out = {"ok": True, "code": code, "id": oid, "submitted": bool(submit and kind in draft_create.SUBMITTABLE),
            "details": erp.created_details(db, kind, oid),
            "link": draft_create.DETAIL_PATHS.get(kind, "").format(id=oid) if hasattr(draft_create, "DETAIL_PATHS") else ""}

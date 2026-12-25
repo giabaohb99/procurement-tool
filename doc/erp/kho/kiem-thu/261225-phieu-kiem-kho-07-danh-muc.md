@@ -54,7 +54,7 @@ Người thiết lập nhìn là biết kho nào, ngăn nào, loại phiếu nà
 |---|---|---|
 | D11 | Đọc câu tóm tắt đầu màn | *Còn … mã chưa có đơn vị: … có gợi ý một đơn vị, … nhiều đơn vị, … chưa mua lần nào*; ba số sau cộng lại bằng số đầu |
 | D12 | *Kiểu dòng* qua bốn giá trị; một *Phân loại hàng*; một *Đơn vị gợi ý*; ô *Tìm mã hoặc tên hàng…* | Số dòng ở *Một đơn vị*, *Nhiều đơn vị*, *Chưa mua lần nào* bằng ba số của D11 khi không lọc gì khác. Các lần còn lại mười dòng đầu đúng điều kiện |
-| D13 | Bấm một dòng *Nhiều đơn vị*, đọc hộp, đóng | Có lý do gợi ý và bảng *Các lần mua gần nhất* (số chứng từ, ngày, đơn vị, số lượng); đơn vị gợi ý khớp với bảng đó |
+| D13 | Bấm một dòng *Nhiều đơn vị*, đọc hộp, đóng | Có lý do gợi ý và bảng *Các lần mua gần nhất* (số chứng từ, ngày, đơn vị, số lượng); đơn vị gợi ý khớp với bảng đó. Dưới bảng có câu *N lần mua khác ngoài phạm vi xem của bạn* thì không phải lỗi: các lần đó vẫn tính vào gợi ý, nên lúc này không so được khớp hoàn toàn |
 | D14 | Đọc các nút Xuất Excel, Nhập Excel, Chọn nhanh, Áp dụng, Ghi đơn vị. **CHỈ NHÌN**, riêng **Nhập Excel** mở hộp rồi đóng | *Ghi đơn vị* mờ khi chưa chọn mã nào. Hộp *Nhập Excel đơn vị* ghi rõ nhập xong **chưa ghi gì** |
 
 ## Bề rộng

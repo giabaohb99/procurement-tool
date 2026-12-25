@@ -980,7 +980,7 @@ Kho chỉ lập phiếu được cho mã đã có **đơn vị tồn**, tức đ
 
 Màn **Kho ▸ Mã chưa có đơn vị** liệt kê các mã đó. Với mỗi mã, máy đọc các lần đã mua (dòng ĐMH, lịch sử mua cũ, sổ Misa) rồi gợi ý một đơn vị kèm lý do. **Máy không tự ghi.** Bạn xem, sửa nếu cần, tick rồi bấm **Ghi đơn vị**.
 
-Ai thấy màn: người có quyền sửa Sản phẩm, hoặc người có quyền xem Kho. Nút **Ghi đơn vị** cần quyền sửa Sản phẩm; nút **Nhập Excel** cần quyền nhập Sản phẩm. Số ĐMH và tên nhà cung cấp chỉ hiện khi bạn có quyền xem đơn mua hàng và nhà cung cấp.
+Ai thấy màn: người có quyền sửa Sản phẩm, hoặc người có quyền xem Kho. Nút **Ghi đơn vị** cần quyền sửa Sản phẩm; nút **Nhập Excel** cần quyền nhập Sản phẩm. Lần mua theo ĐMH chỉ hiện chi tiết (số đơn, ngày, số lượng) khi ĐMH đó nằm trong phạm vi xem của bạn; ngoài phạm vi thì chỉ được đếm số lần. Tên nhà cung cấp cần thêm quyền xem nhà cung cấp.
 
 ![Màn Mã chưa có đơn vị, lọc Kiểu dòng: Một đơn vị. Dòng đầu cho biết còn bao nhiêu mã phải điền; cột Đơn vị chọn đã điền sẵn đơn vị gợi ý](../du-lieu/261224-goi-y-don-vi/don-vi-man-chinh.png)
 
@@ -989,10 +989,10 @@ Ai thấy màn: người có quyền sửa Sản phẩm, hoặc người có quy
 | Cột | Nghĩa | Ví dụ |
 |---|---|---|
 | **Đơn vị gợi ý** | Đơn vị đã dùng khi mua mã này; nhiều đơn vị thì kèm số lần | *Cái*, hoặc *Cái (21 lần) · Bộ (1 lần)* |
-| **Lý do** | Căn cứ của gợi ý: mấy lần mua, lần gần nhất ở đâu, ngày nào. Có cảnh báo đóng gói thì hiện chữ màu cam bên dưới | *4 lần mua đều ghi Cái; gần nhất lịch sử mua cũ 05/05/2025* |
+| **Lý do** | Căn cứ của gợi ý: mấy lần mua, lần gần nhất ở đâu, ngày nào. Có cảnh báo đóng gói thì hiện chữ màu cam bên dưới | *4 lần mua đều ghi Cái; gần nhất lịch sử mua cũ 05/05/2025*. Có đơn bạn không được xem thì kèm *(trong đó 2 lần ngoài phạm vi xem của bạn)* |
 | **Đơn vị chọn** | Đơn vị sẽ ghi khi bạn bấm Ghi đơn vị. Bấm vào ô để chọn hoặc đổi | *Cái* |
 
-Bấm vào một dòng (ngoài ô tick và ô Đơn vị chọn) để mở hộp chi tiết: đủ các cột và bảng **Các lần mua gần nhất** với nguồn, số chứng từ, ngày, đơn vị, số lượng, nhà cung cấp.
+Bấm vào một dòng (ngoài ô tick và ô Đơn vị chọn) để mở hộp chi tiết: đủ các cột và bảng **Các lần mua gần nhất** với nguồn, số chứng từ, ngày, đơn vị, số lượng, nhà cung cấp. Bảng chỉ liệt kê các lần bạn được xem; phần còn lại ghi một câu bên dưới, ví dụ *2 lần mua khác ngoài phạm vi xem của bạn.* Gợi ý vẫn tính đủ mọi lần mua.
 
 ![Hộp chi tiết mã CAN0023: hai lần mua, một lần ghi Bộ, một lần ghi Cái. Tên nhà cung cấp đã che trong ảnh](../du-lieu/261224-goi-y-don-vi/don-vi-popup-dong.png)
 

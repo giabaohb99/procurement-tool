@@ -209,6 +209,10 @@ TOOL_SUB: dict[str, Sub] = {
     "draft_vehicle_booking": Sub.WRITE_OTHER, "draft_seal_request": Sub.WRITE_OTHER,   # kh-AI2-6
     "propose_approval": Sub.WRITE_OTHER,   # kh-AI2-7
     "propose_stock_confirm": Sub.WRITE_OTHER,   # bao-CR-810: xác nhận phiếu kho Nháp
+    "draft_product": Sub.WRITE_OTHER,           # duoc-CR-902: tạo mã sản phẩm
+    "draft_product_batch": Sub.WRITE_OTHER,     # duoc-CR-904: tạo nhiều mã một lượt
+    "draft_product_update": Sub.WRITE_OTHER, "draft_supplier": Sub.WRITE_OTHER, "draft_legal_name": Sub.WRITE_OTHER,   # duoc-CR-903
+    "draft_unit": Sub.WRITE_OTHER, "draft_item_group": Sub.WRITE_OTHER,
     "draft_stock_doc": Sub.WRITE_OTHER,         # bao-CR-810: lập phiếu kho Nháp
     "po_open_lines": Sub.LOOKUP_PURCHASE, "draft_po_receipt": Sub.WRITE_OTHER,   # bao-CR-740
     "draft_supplier_quote": Sub.WRITE_OTHER,   # ai-CR-238: nhập báo giá NCC vào phiếu khảo sát

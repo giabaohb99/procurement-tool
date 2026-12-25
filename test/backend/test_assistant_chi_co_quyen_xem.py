@@ -209,6 +209,15 @@ TOOL_GHI = {
                                                  "lines": [{"product_code": "SP1", "unit_price": 1000}]}),
     #  bao-CR-810 — chỉ đề xuất xác nhận phiếu kho Nháp; ghi sổ thật khi xác nhận token, qua route confirm_stock_doc.
     "propose_stock_confirm": ("stock_doc", "approve", {"code": "PN00001"}),
+    #  duoc-CR-902 — chỉ đề xuất; tạo mã thật khi xác nhận, qua service của trang Thêm sản phẩm (kiểm lại quyền tạo).
+    "draft_product": ("product", "create", {"name": "Nắp DEMO", "role": "phi_dich_vu", "code": "DV1"}),
+    "draft_product_batch": ("product", "create", {"items": [{"name": "Phí DEMO", "role": "phi_dich_vu", "code": "DV2"}], "total_rows": 1}),
+    #  duoc-CR-903 — chỉ đề xuất; ghi thật khi xác nhận, qua service / route của từng màn (kiểm lại quyền).
+    "draft_product_update": ("product", "write", {"code": "SP1", "name": "Tên DEMO"}),
+    "draft_supplier": ("supplier", "create", {"name": "NCC DEMO"}),
+    "draft_legal_name": ("legal_name", "create", {"name": "Tên DEMO"}),
+    "draft_unit": ("unit", "create", {"name": "Đơn vị DEMO"}),
+    "draft_item_group": ("item_group", "create", {"name": "Phân loại DEMO"}),
     "draft_stock_doc": ("stock_doc", "create", {"kind": "issue", "warehouse_code": "K1", "reason": "Xuất khác", "lines": [{"product_code": "SP1", "qty": 1}]}),
 }
 

@@ -18,7 +18,7 @@ MIN_ATTRIBUTES = 3
 MAX_RESULTS = 5
 
 
-def _load_targets(db: Session, items) -> list[tuple[Attribute, dict]]:
+def load_targets(db: Session, items) -> list[tuple[Attribute, dict]]:
     """Đổi giá trị vừa nhập về đúng dạng lưu (số về đơn vị gốc), cùng luật với lúc lưu; sai kiểu là 400."""
     attrs = {a.id: a for a in db.query(Attribute).filter(Attribute.id.in_([i.attribute_id for i in items]))}
     missing = sorted({i.attribute_id for i in items} - set(attrs))
@@ -50,7 +50,7 @@ def find_similar(db: Session, base_query, data: SimilarProductsQuery) -> list[di
     items = [i for i in data.items if not is_clear(i)]
     if len(items) < MIN_ATTRIBUTES or not data.item_group.strip():
         return []
-    q = base_query.filter(Product.item_group == data.item_group.strip(), *[_match(db, attr, target) for attr, target in _load_targets(db, items)])
+    q = base_query.filter(Product.item_group == data.item_group.strip(), *[_match(db, attr, target) for attr, target in load_targets(db, items)])
     #  Nhãn, hộp cùng cỡ của hai thương hiệu hay hai thành phẩm là hai mã khác nhau.
     if data.brand_id:
         q = q.filter(Product.brand_id == data.brand_id)
