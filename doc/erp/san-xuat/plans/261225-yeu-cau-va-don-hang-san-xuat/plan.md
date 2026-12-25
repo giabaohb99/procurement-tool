@@ -204,7 +204,7 @@ Việc mở rộng:
 
 ### 6.4 Thông tin từng bộ phận ghi khi duyệt
 
-Theo sheet *DUYỆT ĐƠN HÀNG*, mỗi bộ phận không chỉ bấm duyệt mà còn ghi thông tin cho từng sản phẩm. Trên ERP, mỗi dòng đơn có bảy khối, mỗi khối chỉ bộ phận đó sửa được:
+Theo sheet *DUYỆT ĐƠN HÀNG*, mỗi bộ phận không chỉ bấm duyệt mà còn ghi thông tin cho từng sản phẩm. Trên ERP, mỗi dòng đơn có bảy khối, mỗi khối chỉ bộ phận đó sửa được. Bảy khối **không nằm trong popup chi tiết dòng** và không thành cột của bảng sản phẩm (chủ dự án chốt 25/12: đã có *Lịch sử phê duyệt*). Mỗi bộ phận ghi phần của mình trong khung mở từ ô bộ phận ở thẻ *Lịch sử phê duyệt*: khung liệt kê từng sản phẩm của đơn kèm các ô của bộ phận; nút *Duyệt* mở chính khung này để ghi rồi *Lưu và duyệt* một lần; bộ phận đã duyệt thì phần của bộ phận khóa, người khác chỉ xem:
 
 | Khối | Ghi theo từng dòng | Giá trị trạng thái khối |
 |---|---|---|
@@ -296,7 +296,7 @@ Hai khóa quyền mới: yêu cầu sản xuất, đơn hàng sản xuất. Đơ
 2. **Yêu cầu sản xuất, chi tiết**: thông tin chung; bảng dòng kèm cột tiến độ (đã lên đơn, đã sản xuất, đã nhận về), các đơn liên quan, thời gian dự kiến có hàng, cột *Thao tác* có nút *Chi tiết* mở popup đủ mọi ô của dòng; thẻ *Nhập kho*; duyệt; tệp; bình luận. **Tạo và sửa là một trang riêng** như *Tạo Yêu cầu mua hàng* (thẻ *Thông tin chung*, thẻ *Danh sách Sản phẩm Yêu cầu* có nút *Thêm SP*, nút *Lưu*, *Gửi duyệt*, *Hủy* ở đầu trang), không dùng hộp thoại.
 3. **Đơn hàng sản xuất, danh sách**: lọc trạng thái bằng ô chọn (không bày dãy thẻ 18 trạng thái), thẻ *Chờ lên đơn*; lọc theo nơi gia công, người phụ trách, cảnh báo; cột trạng thái, cảnh báo, các ngày mốc, số đặt, đã sản xuất, đã nhận về; xuất Excel.
 4. **Đơn hàng sản xuất, chi tiết**: thông tin chung và các ngày mốc; bảng sản phẩm theo khuôn thẻ *Dòng hàng* của Đơn mua hàng, cột *Hành động* có nút *Chi tiết & nhập kho (n lần)*; bảng duyệt bảy bộ phận (ai, lúc nào, đang chờ ai); thẻ *Nhập kho* chỉ gom để xem; thẻ *Vật tư đã xuất*; công nợ; tệp; bình luận; nhật ký. Nút *Tách đơn*, *In*, *Đổi trạng thái*.
-   - **Popup dòng** dựng theo khuôn *Chi tiết & giao hàng* của Đơn mua hàng: đầu popup ghi số đặt, đã sản xuất, đã nhận về, còn lại; phần trên là mọi ô của dòng (ô nào sửa được thì là ô nhập, còn lại là ô khóa), số đặt và số mẫu Lab sửa ở đây; phần *Nhập kho nhiều lần* có các nút thêm *Nhập thành phẩm*, *Nhập mẫu*, *Nhập dư*, *Nhận về kho*, *Trả hàng*, bấm là mở một dòng mới ngay trong bảng để gõ số lượng, số lô, ngày sản xuất, hóa đơn, xác nhận thì máy lập phiếu kho và cộng số cho dòng; phần cuối là thông tin bảy bộ phận ghi cho sản phẩm đó. Không có cột *Bảy bộ phận* trong bảng sản phẩm.
+   - **Popup dòng** dựng theo khuôn *Chi tiết & giao hàng* của Đơn mua hàng: đầu popup ghi số đặt, đã sản xuất, đã nhận về, còn lại; phần trên là mọi ô của dòng (ô nào sửa được thì là ô nhập, còn lại là ô khóa), số đặt và số mẫu Lab sửa ở đây; phần *Nhập kho nhiều lần* có các nút thêm *Nhập thành phẩm*, *Nhập mẫu*, *Nhập dư*, *Nhận về kho*, *Trả hàng*, bấm là mở một dòng mới ngay trong bảng để gõ số lượng, số lô, ngày sản xuất, hóa đơn, xác nhận thì máy lập phiếu kho và cộng số cho dòng. Popup dòng không chứa thông tin bảy bộ phận, bảng sản phẩm không có cột *Bảy bộ phận*; phần đó nằm ở thẻ *Lịch sử phê duyệt* (mục 6.4).
    - **Thẻ mặc định thu gọn**: chỉ *Thông tin chung*, *Sản phẩm* và *Lịch sử phê duyệt* (khi đơn đang duyệt hoặc bị trả lại) mở sẵn. Các thẻ còn lại thu gọn, bấm mở mới gọi API của thẻ đó, để mở trang chi tiết không phải gọi quá nhiều API một lúc. Số đếm trên đầu thẻ lấy từ gói dữ liệu chính.
 5. **Trang tạo đơn**: từ thẻ *Chờ lên đơn* tick dòng yêu cầu rồi bấm *Lên đơn*, máy mở trang *Tạo Đơn hàng sản xuất mới* điền sẵn các dòng; chọn nơi gia công, chỉnh số đặt và số mẫu Lab từng dòng, bỏ bớt dòng, rồi *Lưu*. Đơn không từ yêu cầu cũng tạo ở trang này.
 6. **Hộp Tách đơn**: tick dòng, chọn đơn đích.
@@ -368,6 +368,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 12. Popup chi tiết dòng làm như Đơn mua hàng v2: nhập kho ngay trong popup và sinh phiếu kho.
 13. Thẻ *Công nợ nơi gia công* hiện thêm yêu cầu thanh toán, số nợ, đã trả hay chưa.
 14. Các thẻ không cần ngay mặc định thu gọn, để trang chi tiết không gọi quá nhiều API một lúc.
+15. Thông tin các bộ phận duyệt không để trong popup chi tiết dòng; ghi ở ngoài, tại thẻ *Lịch sử phê duyệt*.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
