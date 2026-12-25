@@ -64,3 +64,43 @@ Agent 4 đọc phần đổi của plan và phiếu kiểm, không rà lại t�
 Thêm so với biên bản: xóa `offers` của tin trước khi ghi tin mới. Hợp lý, giảm thời gian mã ký nằm trong DB.
 
 Thứ tự: Agent 3 làm phần máy chủ sau confirm_draft một lần; Agent 2 làm mục 4.4 song song được, trừ dòng thêm thẻ lập bộ tài khoản (chờ BM-037).
+
+## Rà mã phần máy chủ ec05b730f (Agent 3, 25/12): ĐẠT
+
+Agent 4 đọc phần đổi ở `update_tool.py`, `account_setup_tool.py`, `conversation.py`, `controller.py`, hai migration; chạy lại
+`test_the_de_xuat_con_sau_tai_lai_cr810.py` trên SQLite: 12 đạt, 1 bỏ qua (bài MySQL phiên +07:00, Agent 3 đã chạy và thử bỏ `FROM_UNIXTIME` thì đỏ).
+
+- Thứ tự kiểm đúng plan: giải mã không xét hạn, rồi *đã dùng*, rồi *quá hạn*, rồi so dấu. Mã người khác 403.
+- Múi giờ: `tab_audit_log.created_at` lấy `now()` của MySQL (`base_model.py:15`), cùng múi phiên với `FROM_UNIXTIME` lúc đọc, nên so trong
+  SQL là đúng. Nới mỗi đầu 60 giây hợp lý.
+- Thẻ lập bộ tài khoản rẽ nhánh theo khóa `k` trước; *đã đúng như đề xuất* dùng chung `_pending_writes` với đường ghi (BM-037).
+- `offers` chỉ lưu `proposal` và `file`, bỏ `download_once_path`; xóa `offers` của tin trước trong cùng giao dịch; `message_id` đọc sau commit
+  nên có id thật; chỉ tin cuối mang `offers` khi mở hội thoại; Bỏ qua chỉ bỏ `proposal`, giữ `file`, kiểm đúng chủ hội thoại.
+- `/api/assistant/proposal-status` nằm trong `ERP_LOCAL_PATHS`; `DELETE .../offers` đi proxy như các đường hội thoại. Hai migration
+  `asoffer810` (nối `asonce810`) và `agent0018` (nối `agent0017`), cột MEDIUMTEXT đủ cho trần 200.000 ký tự.
+
+Không có điểm phải sửa. Phần giao diện (Agent 2) rà khi có commit.
+
+## Rà mã phần giao diện 68bd6a375 + a20225323 (Agent 2, 25/12): ĐẠT, một điểm nhỏ
+
+Agent 4 đọc `restored-proposal-gate.tsx`, `reply-offers.ts(x)`, `proposal-results.ts`, `use-assistant.ts` (`useDismissOffer`), phần nối ở
+`assistant-widget.tsx` và `assistant-page.tsx`, thẻ lập bộ tài khoản; chạy lại vitest `src/modules/assistant`: 17 tệp, 150 bài đạt.
+
+- Thẻ lượt sống vẫn ưu tiên (`updateOffer ?? restoredOffers.update`); thẻ lấy lại chỉ từ tin cuối, chỉ loại trong `REBUILDABLE_KINDS`, gắn
+  `restored`. Tệp báo cáo của tin cuối luôn giữ.
+- Cửa hỏi `proposal-status` một lần (`retry: false`, `staleTime: Infinity`, khóa theo mã ký): đang hỏi chỉ tóm tắt, không nút; `open` dựng thẻ;
+  `used` có `url` thì ghi kết quả theo mã ký rồi dựng thẻ, thẻ tự vẽ đã xong; còn lại (`changed`, `expired`, `used` không đường) chỉ tóm tắt,
+  câu máy chủ, Mở phiếu nếu có đường, Bỏ qua. Hỏi lỗi: thẻ phiếu có nút (máy chủ kiểm lại khi bấm), thẻ lập bộ tài khoản không nút. Đúng mục 4.4.
+- Thẻ nhiều mã không qua cửa, dựng thẳng: mỗi dòng có mã ký riêng, máy chủ chốt dùng một lần theo dòng, nên bấm lại sau tải trang chỉ nhận
+  *đã làm*. Chấp nhận được.
+- Bỏ qua: gỡ `proposal` của đúng tin trong bộ nhớ đệm, giữ `file`, gọi `DELETE .../offers` im lặng, nuốt lỗi; không có `message_id` thì lấy
+  tin cuối đã nạp. Không nháy lại thẻ khi hội thoại nạp lại.
+- Bỏ bộ nhớ thẻ theo hội thoại (`rememberConversationOffer`) là đúng: nay máy chủ giữ thẻ, hai nguồn sẽ lệch nhau.
+- a20225323: thẻ lập bộ tài khoản nhớ kết quả theo mã ký giống thẻ phiếu kho; thêm vào `REBUILDABLE_KINDS` sau BM-037 và bản sửa đọc sau khóa
+  2a3c49551, đúng thứ tự đã chốt.
+
+Điểm nhỏ (không chặn): cửa gọi `rememberProposalResult` ngay trong lúc vẽ. Ghi cùng một giá trị nên vô hại, nhưng là việc phụ trong render
+(React chế độ chặt vẽ hai lần). Nếu có dịp sửa: truyền kết quả xuống thẻ qua prop, hoặc ghi trong `useQuery` `select` / sau khi có dữ liệu.
+
+Còn lại: phiếu kiểm plan 3 chạy sau khi A1 dựng dev có cả ERP lẫn agent-hub mang ec05b730f và 6b849c5b5 (migration `asoffer810`,
+`agent0018`).

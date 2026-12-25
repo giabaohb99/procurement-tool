@@ -184,3 +184,8 @@ nên `has_stock_on_hand` không thấy, và phiếu đó không còn là nháp. 
 **R5-1, R5-2 đã sửa ở b3a10ab1c**, Agent 4 đọc mã: đạt. Chỉ phiếu nguồn ĐMH hoặc loại Nhập mua được tự áp (`purchase_receipt_clause`).
 ĐMH ngoài phạm vi (màn thủ kho mục 4.2, hoặc `purchase_order.read`) hay không có thì trả như ĐMH không nhà cung cấp; lúc đó nhóm
 `supplier_other` không loại nhà nào, nên không còn đoán được nhà cung cấp của đơn. Kèm sửa lỗi Agent 6 báo (hai nhà cùng thùng 24 thì 24 được chọn sẵn).
+
+**549875858 Việc B** (nhận hàng chỉ tự điền đơn vị tồn khi màn Mã chưa có đơn vị chọn sẵn đúng một đơn vị): đạt. `receipt_auto_unit` gọi
+đúng `build_rows` của màn đó, nên một luật cho hai nơi; người xem dựng với `can_po=False, can_supplier=False` nên câu báo không lộ số đơn, mã
+NCC; cảnh báo vẫn có mặt bất kể quyền, nên kết quả chọn sẵn không đổi theo người bấm. Chạy lại `test_nhan_hang_ghi_lan_nhan_cr810.py` và
+`test_kho_don_vi_ton_theo_id_cr810.py`: 32 đạt. Việc Chai, Hộp (nhóm đóng gói) không còn tự điền chờ A1 quyết; không phải lỗi mã.

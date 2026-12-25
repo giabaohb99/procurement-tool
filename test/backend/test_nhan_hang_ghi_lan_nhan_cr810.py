@@ -262,16 +262,72 @@ def test_buoc_lap_phieu_loi_bat_ngo_cung_go_lan_giao_rong(env, client_as, monkey
     assert [d.id for d in env.db.query(PODelivery).filter(PODelivery.po_item_id == item.id)] == [d1.id]
 
 
-def test_dmh_ghi_chai_thuoc_nhom_dong_goi_van_tu_dien(env, client_as):  # noqa: F811
-    """Chai, Hộp, Gói thuộc nhóm đóng gói trong danh mục nhưng thường chính là đơn vị tồn: vẫn tự điền."""
-    chai = _unit(env, "CHAI", "Chai")
+def test_dmh_ghi_chai_thuoc_nhom_dong_goi_nay_cung_luat_man_goi_y(env, client_as):  # noqa: F811
+    """Việc B (A1 chốt 25/12, thay luật 24/12): Chai thuộc nhóm đóng gói nên màn Mã chưa có đơn vị cảnh báo, không chọn sẵn;
+    lúc nhận hàng máy cũng không tự điền mà báo về màn đó. Một luật cho hai nơi."""
+    _unit(env, "CHAI", "Chai")
     env.nhan.unit = ""
     env.db.commit()
     po, item, (d1,) = make_po(env, product=env.nhan, unit="Chai")
     res = _post_receipt(client_as(keeper_env(env)), po, item, delivery_id=d1.id, qty="10")
-    assert res.status_code == 200, res.text
+    assert res.status_code == 400, res.text
+    detail = res.json()["error"]["message"]
+    assert f"Mã {env.nhan.code} chưa có đơn vị tồn và máy không tự điền" in detail and "Chai là đơn vị đóng gói" in detail
+    assert "Mã chưa có đơn vị" in detail
     env.db.expire_all()
-    assert (env.nhan.stock_unit_id, env.nhan.unit) == (chai.id, "Chai")
+    assert env.nhan.stock_unit_id is None and not _docs(env, po)
+
+
+# ── Việc B (A1 chốt 25/12): chỉ tự điền khi màn Mã chưa có đơn vị cũng chọn sẵn đúng một đơn vị ──────────────────
+
+def test_viec_b_mua_hai_don_vi_khac_nhau_thi_khong_tu_dien(env):
+    from app.modules.stock.po_receipt_sync import SyncError, ensure_stock_unit
+    from app.modules.stock.unit_suggest import Viewer, build_rows
+
+    _unit(env, "HOP", "Hộp", category=1)
+    env.nhan.unit = ""
+    env.db.commit()
+    make_po(env, product=env.nhan, unit="Hộp")
+    make_po(env, product=env.nhan, unit="Cái")
+    row = build_rows(env.db, Viewer(can_po=False, can_supplier=False), [env.nhan])[0]
+    assert row["kind"] == "many" and row["suggested_unit_id"] is None
+    with pytest.raises(SyncError) as err:
+        ensure_stock_unit(env.db, env.nhan, "Cái", 0, "DMH-2DV")
+    assert "nhiều đơn vị khác nhau" in str(err.value) and "Hộp" in str(err.value) and "Cái" in str(err.value)
+    assert "Mã chưa có đơn vị" in str(err.value) and "nhờ người khai mã" in err.value.hint
+    assert env.nhan.stock_unit_id is None
+
+
+def test_viec_b_cap_ma_ncc_khai_quy_cach_thi_khong_tu_dien(env):
+    """Mua đều bằng Cái nhưng một cặp mã NCC khai 1 Cái = 12 đơn vị tồn: màn gợi ý cảnh báo, nhận hàng cũng không tự điền."""
+    from app.modules.catalog.model import Unit
+    from app.modules.product_supplier_code.model import ProductSupplierCode
+    from app.modules.stock.po_receipt_sync import SyncError, ensure_stock_unit
+
+    cai = env.db.query(Unit).filter(Unit.name == "Cái").first()
+    env.nhan.unit = ""
+    env.db.add(ProductSupplierCode(product_id=env.nhan.id, supplier_id=env.supplier.id, supplier_item_code="NCC-12",
+                                   supplier_unit_id=cai.id, conversion_factor=Decimal("12")))
+    env.db.commit()
+    make_po(env, product=env.nhan, unit="Cái")
+    with pytest.raises(SyncError) as err:
+        ensure_stock_unit(env.db, env.nhan, "Cái", 0, "DMH-NCC")
+    assert "1 Cái = 12 đơn vị tồn" in str(err.value) and "NCC-12" not in str(err.value)   # không lộ mã NCC
+    assert env.nhan.stock_unit_id is None
+
+
+def test_viec_b_mot_don_vi_khong_canh_bao_thi_van_tu_dien_va_ghi_nhat_ky(env):
+    from app.modules.audit.model import AuditLog
+    from app.modules.catalog.model import Unit
+    from app.modules.stock.po_receipt_sync import ensure_stock_unit
+
+    cai = env.db.query(Unit).filter(Unit.name == "Cái").first()
+    env.nhan.unit = ""
+    env.db.commit()
+    make_po(env, product=env.nhan, unit="Cái")
+    assert ensure_stock_unit(env.db, env.nhan, "Cái", 1, "DMH-CAI").id == cai.id
+    assert env.nhan.stock_unit_id == cai.id
+    assert env.db.query(AuditLog).filter(AuditLog.entity == "product", AuditLog.entity_id == env.nhan.id).count() == 1
 
 
 def test_ma_da_co_don_vi_thi_dmh_ghi_thung_khong_dung_toi(env):
@@ -306,7 +362,8 @@ def test_nguoi_co_quyen_khai_ma_khong_bi_nhac_nho_nguoi_khac_va_loc_cung_chan(en
 def test_xo_khong_nam_trong_danh_sach_van_tu_dien(env):
     from app.modules.stock.po_receipt_sync import ensure_stock_unit
 
-    xo = _unit(env, "XO", "Xô")
+    xo = _unit(env, "XO", "Xô", category=1)      # Xô không thuộc nhóm đóng gói ở danh mục này (Việc B: nhóm đóng gói thì cảnh báo)
     env.nhan.unit = ""
     env.db.commit()
+    make_po(env, product=env.nhan, unit="Xô")
     assert ensure_stock_unit(env.db, env.nhan, "Xô", 1, "DMH-XO").id == xo.id

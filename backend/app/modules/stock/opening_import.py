@@ -9,7 +9,12 @@ mỗi kho + công ty một phiếu; **không tự xác nhận**, người phụ 
 - Thương hiệu trống thì lấy thương hiệu của mã, mã chưa có thì **DEGO** (chủ dự án chốt 11/12/2026; cùng hàm với mọi lối nhập:
   `receipt_brand.resolve_receipt_brand`, bản rà D18/D19 vòng 3 C4). Thương hiệu chưa có trong danh mục thì khai thêm khi `prepare`.
 - Công ty: công ty mặc định của thương hiệu, không có thì công ty mặc định của tệp.
-- Giá: giá mua gần nhất chưa VAT trên đơn mua hàng (đã quy đổi tỷ giá); không có thì 0 (hàm xác nhận phiếu cảnh báo).
+- Đơn vị (Việc C, A1 chốt 25/12): cột *Đơn vị* tùy chọn. Trống hoặc trùng đơn vị tồn thì số dùng thẳng; khác thì đổi theo hệ số
+  chung (Kg ra Gram) hoặc quy cách đã có của mã (phiếu nhập đã xác nhận), dòng phiếu giữ số kiện + quy cách; không đổi được thì
+  dòng vào danh sách không nạp kèm lý do.
+- Giá: giá mua gần nhất chưa VAT trên đơn mua hàng (đã quy đổi tỷ giá), chỉ dòng đơn ghi đúng đơn vị tồn, không thì dòng đổi được
+  theo hệ số chung (chia hệ số); không có thì *chưa có giá* (hàm xác nhận phiếu cảnh báo).
+- Số âm hoặc bằng 0 không nạp; ra danh sách riêng *cần kiểm kê lại* kèm số trên tệp (`OpeningPlan.recount`).
 - Dòng không nạp được thì ghi vào danh sách lỗi kèm lý do, không dừng cả tệp.
 """
 import re
@@ -52,6 +57,7 @@ class OpeningRow:
     exp_date: date | None = None
     serial_text: str = ""        # cột *Số seri*: tách như chữ dán ở hộp nhập seri, nhận cả dải `A..B`
     serial_error: str = ""       # ô *Số seri* đọc không ra số đúng: cả dòng vào danh sách không nạp được
+    unit: str = ""               # cột *Đơn vị* (Việc C): trống là số theo đơn vị tồn
 
 
 @dataclass
@@ -60,11 +66,15 @@ class OpeningPlan:
     errors: list[tuple[str, str]] = field(default_factory=list)              # (chỗ trong tệp, lý do)
     new_brands: dict[str, str] = field(default_factory=dict)                 # mã -> tên thương hiệu sẽ khai
     price_sources: dict[str, int] = field(default_factory=dict)              # nguồn giá -> số dòng
+    unit_errors: int = 0                                                      # trong `errors`: số dòng vướng đơn vị
+    recount: list[OpeningRow] = field(default_factory=list)                  # số âm hoặc 0: cần kiểm kê lại, không nạp
 
     def summary(self) -> dict:
         return {
             "Phiếu nháp sẽ tạo (kho + công ty)": len(self.docs),
             "Dòng nạp được": sum(len(v) for v in self.docs.values()),
+            "Dòng không nạp vì đơn vị": self.unit_errors,
+            "Dòng cần kiểm kê lại (số âm hoặc 0)": len(self.recount),
             "Dòng không nạp được": len(self.errors),
             "Thương hiệu sẽ khai thêm": dict(self.new_brands),
             "Nguồn giá": dict(self.price_sources),
@@ -110,23 +120,81 @@ class WarehouseIndex:
         return self._by_key.get(fold(raw)), defect
 
 
-def last_purchase_prices(db: Session, codes: set[str]) -> dict[str, Decimal]:
-    """Giá mua gần nhất chưa VAT (đã nhân tỷ giá) của từng mã trên đơn mua hàng chưa hủy, theo ngày đặt rồi id dòng."""
+PRICE_DIRECT = "giá mua gần nhất"
+PRICE_CONVERTED = "giá mua đổi theo hệ số chung"
+PRICE_NONE = "chưa có giá"
+
+
+class _UnitBook:
+    """Danh mục đơn vị đọc một lần: tìm theo tên (khóa `unit_suggest.unit_key`, như lúc nhận hàng) và theo id."""
+
+    def __init__(self, db: Session):
+        from app.modules.catalog.model import Unit
+
+        from .unit_suggest import unit_key
+
+        self._key = unit_key
+        self.by_id: dict[int, Unit] = {}
+        self._by_name: dict[str, Unit] = {}
+        for unit in db.query(Unit).order_by(Unit.id):
+            self.by_id[unit.id] = unit
+            self._by_name.setdefault(unit_key(unit.name), unit)
+
+    def find(self, name: str | None):
+        return self._by_name.get(self._key(name)) if (name or "").strip() else None
+
+
+def last_purchase_prices(db: Session, products: dict[str, Product], units: _UnitBook | None = None
+                         ) -> dict[str, tuple[Decimal, str]]:
+    """Giá mua gần nhất chưa VAT (đã nhân tỷ giá) theo ĐƠN VỊ TỒN của từng mã, trên đơn mua hàng chưa hủy, theo ngày đặt rồi id dòng
+    (Việc C b): chỉ dòng ghi đúng đơn vị tồn (dòng trống đơn vị coi như đơn vị tồn); dòng đơn vị khác mà có hệ số chung thì chia hệ
+    số; dòng đơn vị đóng gói (Thùng) bỏ, vì quy cách mỗi lần một khác. Trả mã -> (giá, nguồn giá)."""
     from app.modules.purchase_order.model import POItem, PurchaseOrder
 
-    if not codes:
+    from .po_receipt_sync import common_factor, in_stock_unit
+
+    if not products:
         return {}
-    rows = (db.query(POItem.product_code, POItem.price, POItem.exchange_rate, PurchaseOrder.exchange_rate)
+    units = units or _UnitBook(db)
+    rows = (db.query(POItem.product_code, POItem.price, POItem.exchange_rate, PurchaseOrder.exchange_rate, POItem.unit)
             .join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
-            .filter(POItem.product_code.in_(codes), POItem.price > 0, PurchaseOrder.status.notin_(("draft", "cancelled")))
+            .filter(POItem.product_code.in_(set(products)), POItem.price > 0,
+                    PurchaseOrder.status.notin_(("draft", "cancelled")))
             .order_by(PurchaseOrder.order_date.desc(), POItem.id.desc()).all())
-    prices: dict[str, Decimal] = {}
-    for code, price, line_rate, po_rate in rows:
-        if code in prices:
+    prices: dict[str, tuple[Decimal, str]] = {}
+    for code, price, line_rate, po_rate, po_unit in rows:
+        product = products.get(code)
+        if code in prices or product is None:
             continue
+        stock_unit = units.by_id.get(product.stock_unit_id) if product.stock_unit_id else None
         rate = Decimal(str(line_rate or po_rate or 1)) or Decimal("1")
-        prices[code] = (Decimal(str(price)) * rate).quantize(Decimal("0.0001"))
+        amount = Decimal(str(price)) * rate
+        if stock_unit is None or in_stock_unit(po_unit, stock_unit.name):
+            prices[code] = (amount.quantize(Decimal("0.0001")), PRICE_DIRECT)
+        elif (factor := common_factor(units.find(po_unit), stock_unit)):
+            prices[code] = ((amount / factor).quantize(Decimal("0.0001")), PRICE_CONVERTED)
     return prices
+
+
+def _stock_qty(db: Session, product: Product, row: OpeningRow, units: _UnitBook) -> tuple[dict | None, str]:
+    """Số theo đơn vị tồn của một dòng tồn (Việc C a). Trả (phần dòng phiếu, lý do không nạp). Đơn vị trống hoặc trùng đơn vị tồn:
+    {"qty"}; khác: số kiện + quy cách theo hệ số chung, không có thì quy cách gần nhất của mã (`pack_spec.latest_factors`)."""
+    from . import pack_spec
+    from .po_receipt_sync import common_factor, in_stock_unit
+
+    stock_unit = units.by_id.get(product.stock_unit_id)
+    if stock_unit is None or in_stock_unit(row.unit, stock_unit.name):
+        return {"qty": row.qty}, ""
+    unit = units.find(row.unit)
+    if unit is None:
+        return None, f"đơn vị \"{row.unit}\" không có trong danh mục đơn vị"
+    factor = common_factor(unit, stock_unit) or pack_spec.latest_factors(db, {(product.id, unit.id): stock_unit.id}).get(
+        (product.id, unit.id))
+    if not factor:
+        return None, (f"mã {product.code}: đơn vị trên tệp {unit.name} khác đơn vị tồn {stock_unit.name} mà chưa có hệ số chung hay "
+                      f"quy cách đã dùng; đổi số trên tệp sang {stock_unit.name} rồi nạp lại")
+    return {"qty": (row.qty * factor).quantize(pack_spec.QTY_STEP), "entry_unit_id": unit.id, "entry_qty": row.qty,
+            "entry_factor": factor}, ""
 
 
 def route_opening_warehouse(db: Session, warehouse: Warehouse, defect: bool) -> tuple[Warehouse, str]:
@@ -154,13 +222,14 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
         brands.setdefault(fold(b.code), b)
         brands.setdefault(fold(b.name), b)
     products = {p.code: p for p in db.query(Product).filter(Product.code.in_({r.product_code for r in rows})).all()}
-    prices = last_purchase_prices(db, set(products)) if suggest_price else {}
+    units = _UnitBook(db)
+    prices = last_purchase_prices(db, products, units) if suggest_price else {}
     brand_companies = {brand_code_of(k): v for k, v in (brand_companies or {}).items()}
     default_id = next((b.id for b in brand_by_id.values() if b.code.upper() == DEFAULT_BRAND_CODE), None)
 
     for row in rows:
         if row.qty <= 0:
-            plan.errors.append((row.source, "số lượng âm hoặc bằng 0" if row.qty < 0 else "số lượng bằng 0"))
+            plan.recount.append(row)          # Việc C c1: không nạp, ra danh sách cần kiểm kê lại kèm số trên tệp
             continue
         warehouse, defect = index.find(row.warehouse)
         if warehouse is None:
@@ -183,6 +252,12 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
             continue
         if product.stock_unit_id is None:                              # đơn vị tồn theo id, như lúc ghi sổ (plan 261224)
             plan.errors.append((row.source, doc_service.missing_unit_message(row.product_code)))
+            plan.unit_errors += 1
+            continue
+        amount, unit_error = _stock_qty(db, product, row, units)
+        if unit_error:
+            plan.errors.append((row.source, unit_error))
+            plan.unit_errors += 1
             continue
         brand_text = (row.brand or "").strip()
         if not brand_text:
@@ -210,13 +285,12 @@ def plan_opening(db: Session, rows: list[OpeningRow], *, default_company_id: int
         except ValueError as exc:
             plan.errors.append((row.source, str(exc)))
             continue
-        price = prices.get(product.code)
-        plan.price_sources["giá mua gần nhất" if price else "chưa có giá"] = \
-            plan.price_sources.get("giá mua gần nhất" if price else "chưa có giá", 0) + 1
+        price, price_source = prices.get(product.code, (None, PRICE_NONE))
+        plan.price_sources[price_source] = plan.price_sources.get(price_source, 0) + 1
         condition = int(StockCondition.DEFECT) if defect else int(row.condition)
         plan.docs.setdefault((warehouse.id, company_id), []).append({
             "product_id": product.id, "brand_key": brand_key, "brand_id": brand.id if brand else None,
-            "condition": condition, "qty": row.qty, "unit_cost": price, "aged_from": row.aged_from,
+            "condition": condition, **amount, "unit_cost": price, "aged_from": row.aged_from,
             "note": f"Nạp từ {row.source}"[:255],
             #  Lô chỉ tạo ở `apply_opening`: chạy thử không ghi gì (08 bảng mục 9).
             "lot": {"lot_no": lot_no, "mfg_date": row.mfg_date, "exp_date": row.exp_date} if lot_no else None,
@@ -312,6 +386,7 @@ def apply_opening(db: Session, plan: OpeningPlan, *, as_of: date, actor_id: int 
                 "reason_id": reason.id, "doc_date": as_of, "note": "Tồn ban đầu nạp bằng script",
                 "lines": [{"product_id": ln["product_id"], "brand_id": ln["brand_id"] or brand_ids.get(ln["brand_key"]),
                            "condition": ln["condition"], "qty": ln["qty"], "unit_cost": ln["unit_cost"],
+                           **{k: ln[k] for k in ("entry_unit_id", "entry_qty", "entry_factor") if k in ln},
                            "aged_from": ln["aged_from"], "note": ln["note"], "lot_id": lot_ids.get(id(ln)),
                            "serial_nos": ln["serial_nos"]}
                           for ln in chunk]}, actor_id)

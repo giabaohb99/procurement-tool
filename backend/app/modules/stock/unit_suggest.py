@@ -306,6 +306,30 @@ def build_rows(db: Session, viewer: Viewer, products: list, *, with_purchases: b
     return rows
 
 
+AUTO_UNIT_SCREEN = "Vào Kho › Mã chưa có đơn vị để chọn đơn vị tồn rồi ghi lại lần nhận"
+
+
+def receipt_auto_unit(db: Session, product) -> tuple[Unit | None, str | None]:
+    """Việc B (A1 chốt 25/12): lúc nhận hàng, máy chỉ tự điền đơn vị tồn cho mã chưa có đơn vị khi màn *Mã chưa có đơn vị* cũng
+    chọn sẵn đúng một đơn vị (`build_rows`: kind *one*, không cảnh báo). Một luật cho hai nơi, không viết luật thứ hai. Trả
+    (đơn vị, None) khi được điền; (None, câu báo nêu mã, lý do, chỗ bấm) khi không. Câu báo không nêu số đơn, nhà cung cấp."""
+    row = build_rows(db, Viewer(can_po=False, can_supplier=False), [product])[0]
+    if row["suggested_unit_id"]:
+        unit = db.query(Unit).filter(Unit.id == row["suggested_unit_id"]).first()
+        if unit is not None:
+            return unit, None
+    names = ", ".join(o["name"] for o in row["options"])
+    if row["kind"] == "many":
+        why = f"các lần mua ghi nhiều đơn vị khác nhau ({names})."
+    elif row["warnings"]:
+        why = row["warnings"][0]
+    elif row["kind"] == "none":
+        why = "chưa có lần mua nào ghi đơn vị có trong danh mục."
+    else:
+        why = f"đơn vị {names} trên các lần mua chưa có trong danh mục đơn vị."
+    return None, f"Mã {product.code} chưa có đơn vị tồn và máy không tự điền: {why} {AUTO_UNIT_SCREEN}"
+
+
 def _supplier_names(db: Session, codes: set[str]) -> dict[str, str]:
     from app.modules.supplier.model import Supplier
 

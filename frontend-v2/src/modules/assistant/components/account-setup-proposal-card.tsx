@@ -10,6 +10,7 @@ import type {
   AccountSetupProposal,
   ConfirmAccountSetupResult,
 } from '../types/assistant'
+import { recallProposalResult, rememberProposalResult } from '../utils/proposal-results'
 import { ProposalError, toStockCardError, type StockCardError } from './stock-proposal-parts'
 
 interface AccountSetupProposalCardProps {
@@ -46,7 +47,8 @@ export function AccountSetupProposalCard({
   //  Chặn bấm đúp ngay trong tick: `saving` là state nên chỉ đúng ở lần render sau.
   const busy = useRef(false)
   const [saving, setSaving] = useState(false)
-  const [done, setDone] = useState<ConfirmAccountSetupResult | null>(null)
+  //  Nhớ kết quả theo mã ký: thẻ dựng lại (đóng mở bong bóng, lấy lại sau khi tải trang mà máy chủ trả `used`) hiện ngay đã xong.
+  const [done, setDone] = useState(() => recallProposalResult<ConfirmAccountSetupResult>(proposal.confirm_token))
   const [error, setError] = useState<StockCardError | null>(null)
   //  Máy chủ đã trả lời là lỗi (có mã HTTP): mã ký không dùng lại được, bỏ nút Xác nhận.
   const dead = error?.status != null
@@ -57,7 +59,7 @@ export function AccountSetupProposalCard({
     setSaving(true)
     setError(null)
     try {
-      setDone(await assistantApi.confirmAccountSetup(proposal.confirm_token))
+      setDone(rememberProposalResult(proposal.confirm_token, await assistantApi.confirmAccountSetup(proposal.confirm_token)))
     } catch (err) {
       setError(toStockCardError(err))
     } finally {

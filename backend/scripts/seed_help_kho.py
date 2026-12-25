@@ -1149,6 +1149,16 @@ TREE["children"].extend([
 {figure("tro-ly-the-duyet.webp", "Thẻ đề xuất duyệt phiếu PN00069 (chặng 2): chỉ ghi khi bấm Xác nhận duyệt. Tên người đã che")}
 <p><strong>Duyệt khác xác nhận.</strong> Xác nhận là ghi phiếu vào sổ, tồn đổi. Duyệt là ý kiến của người duyệt <em>sau khi</em> phiếu đã vào sổ: duyệt hay từ chối đều <strong>không đổi tồn</strong>. Phiếu bị từ chối vẫn nằm trong sổ tới khi người lập hủy hoặc lập phiếu điều chỉnh. Phiếu nhận hàng của một chuyến chuyển kho dùng phiên duyệt của phiếu gửi: Trợ lý tự đổi sang phiếu gửi và nói rõ.</p>
 
+<h2>Tải lại trang, thẻ vẫn còn</h2>
+<p>Lỡ tải lại trang (F5), đóng trình duyệt rồi mở lại, hay mở hội thoại ở máy khác thì thẻ của câu trả lời <strong>cuối cùng</strong> vẫn hiện lại. Thẻ cho biết đề xuất đang thế nào:</p>
+<ul>
+<li><strong>Chưa bấm, còn trong 15 phút:</strong> thẻ như cũ, bấm được.</li>
+<li><strong>Đã bấm rồi:</strong> nút không sáng lại. Thẻ báo việc đã làm, ví dụ <em>đã lập phiếu PX00090 trước đó</em>, kèm nút <strong>Mở phiếu</strong>; phiếu đó bị hủy sau này thì thẻ nói thêm <em>phiếu nay đã hủy</em>.</li>
+<li><strong>Quá 15 phút, hoặc phiếu đã đổi từ lúc đề xuất:</strong> thẻ chỉ còn phần tóm tắt và một câu giải thích, không còn nút làm. Nhắn Trợ lý để có thẻ mới.</li>
+<li>Đã bấm <strong>Bỏ qua</strong> thì thẻ không hiện lại. Nút <strong>Tải báo cáo</strong> (Trợ lý xuất Word, Excel) vẫn còn.</li>
+</ul>
+<p>Hỏi thêm một câu khác thì thẻ cũ không còn, vì thẻ chỉ đi với câu trả lời cuối cùng. Các nút mở biểu mẫu điền sẵn (<em>Tạo yêu cầu báo giá</em>, <em>Tạo yêu cầu mua hàng</em>, <em>Tạo đơn nghỉ phép</em>, <em>Tạo đề nghị thanh toán</em>) <strong>chưa</strong> giữ được sau khi tải lại trang: nhắn Trợ lý soạn lại.</p>
+
 <h2>Dùng qua ChatGPT, Claude (cổng MCP)</h2>
 <p>Nếu bạn nối ChatGPT hay Claude với ERP bằng khóa riêng, các việc trên dùng được khi quản trị đã bật nhóm <strong>Kho</strong> (tra seri, chi tiết một mã) và <strong>Kho ghi</strong> (lập phiếu Nháp, xác nhận) ở <strong>Kho skill AI › Cấu hình</strong>. Hai nhóm này <strong>tắt sẵn</strong>. Ở ứng dụng ngoài không có nút bấm: AI đưa bản xem trước, bạn trả lời đồng ý rõ ràng thì mới tạo phiếu Nháp hay xác nhận. Khóa chỉ đọc không lập, không xác nhận được phiếu.</p>
 
