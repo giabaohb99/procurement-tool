@@ -157,6 +157,8 @@ export interface ConfirmAccountSetupResult {
   roles: string[]
   updated: string[]
   url: string
+  /** BM-037: tài khoản đã đúng như đề xuất (bấm lần hai, mở lại thẻ cũ), máy không ghi thêm; `updated` rỗng. */
+  already_done?: boolean
 }
 
 /**
