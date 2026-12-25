@@ -262,7 +262,7 @@ TREE["children"].extend([
 <tr><td><em>Phiếu nháp … nằm lại; sửa chỗ vướng rồi bấm Thử ghi lại sổ kho ở đầu màn</em></td><td>Phiếu nhập chưa xác nhận được (ví dụ thiếu quy cách)</td><td>Sửa chỗ vướng rồi bấm <strong>Thử ghi lại sổ kho</strong>; đừng ghi lại lần nhận</td></tr>
 <tr><td><em>Chưa có quy cách Thùng sang Chai của mã … từ nhà cung cấp này</em> (ở mục <strong>Phần chờ ghi sang bên kia</strong>)</td><td>Thu mua đã ghi số nhận theo Thùng trên đơn, mà kho chưa nhận mã này theo Thùng của nhà cung cấp đó lần nào, nên máy không biết một thùng có bao nhiêu</td><td>Nhờ Thu mua đưa số đã nhận trên đơn về như cũ, rồi thủ kho bấm <strong>Ghi lần nhận</strong> và chọn quy cách. Từ lần sau máy tự đổi</td></tr>
 <tr><td><em>Mã … chưa có đơn vị tồn … Lần nhận này chưa được lưu …</em></td><td>Thủ kho bấm Ghi lần nhận cho mã chưa có đơn vị Kho đếm, mà máy chưa chắc chọn đơn vị nào: đơn ghi Chai, Hộp, Thùng... (có thể chỉ là cách mua), hoặc các lần mua ghi nhiều đơn vị khác nhau</td><td>Vào <strong>Kho ▸ Mã chưa có đơn vị</strong> chọn đơn vị tồn cho mã (hoặc nhờ người khai mã), xem {ref(DON_VI, "bài điền đơn vị")}, rồi ghi lại lần nhận</td></tr>
-<tr><td><em>Mã … chưa có đơn vị tồn … Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ …</em></td><td>Thu mua đã gõ số nhận trên đơn. Số trên đơn đã lưu, tồn kho chưa tăng</td><td>Chọn đơn vị ở <strong>Kho ▸ Mã chưa có đơn vị</strong>, rồi bấm <strong>Thử ghi lại sổ kho</strong> ở màn Nhận hàng của đơn (hoặc nhờ thủ kho). <strong>Không ghi lại lần nhận</strong>: đơn đã nhận 10, ghi thêm 10 nữa là thành 20</td></tr>
+<tr><td><em>Mã … chưa có đơn vị tồn … Số nhận trên đơn đã lưu, chỉ phần sang sổ kho đang chờ …</em></td><td>Thu mua đã gõ số nhận trên đơn. Số trên đơn đã lưu, tồn kho chưa tăng</td><td>Chọn đơn vị ở <strong>Kho ▸ Mã chưa có đơn vị</strong> rồi bấm <strong>Ghi đơn vị</strong>: máy tự ghi phần đang chờ vào sổ kho. <strong>Không ghi lại lần nhận</strong>: đơn đã nhận 10, ghi thêm 10 nữa là thành 20</td></tr>
 <tr><td><em>Đơn đặt theo Thùng: đếm theo Thùng, số vào kho sửa được</em></td><td>Đơn đặt theo đơn vị đóng gói mà đếm theo đơn vị khác</td><td>Đếm theo đúng đơn vị trên đơn; lệch thì sửa ô <strong>Số vào kho</strong></td></tr>
 <tr><td><em>Không quy cách: gõ tổng số vào kho</em></td><td>Chọn <em>Không có quy cách</em> mà chưa gõ tổng</td><td>Gõ tổng vào <strong>Số vào kho</strong></td></tr>
 <tr><td>Ghi sai số đã lưu</td><td></td><td>Bấm <strong>Sửa số nhận</strong>, xem {ref(SUA_NHAN, "bài sửa số nhận")}</td></tr>
@@ -350,7 +350,7 @@ TREE["children"].extend([
 <li><strong>Phiếu xuất:</strong> thêm <strong>Khoản mục chi phí</strong> và <strong>Công ty mua</strong> (chỉ loại xuất bán nội bộ). Ô Khoản mục chi phí chỉ hiện ở loại có bật <em>Hỏi khoản mục chi phí</em> (nạp sẵn: <em>Xuất đưa vào chi phí</em>, <em>Xuất hao hụt, đổ bỏ</em>, <em>Xuất hủy</em>, và phiếu điều chỉnh <em>Thiếu hụt khi đối chiếu</em>); ví dụ <em>Xuất sản xuất theo đơn</em> không có ô này. Phiếu cũ đã ghi chữ ở ô này thì ô vẫn hiện.</li>
 <li><strong>Mọi phiếu:</strong> Nhân sự yêu cầu, Ghi chú, Ghi chú in trên phiếu.</li>
 </ul>
-<p>Phiếu đã xác nhận vẫn sửa được ghi chú, số hóa đơn, ngày hóa đơn, mã đơn, khoản mục chi phí và thông tin giao nhận (nút <strong>Lưu thay đổi</strong>); số lượng thì không. Hóa đơn về sau ngày nhận hàng thì mở phiếu nhập, điền <strong>Số hóa đơn</strong> và <strong>Ngày hóa đơn</strong> rồi bấm <strong>Lưu thay đổi</strong>; ngày phiếu giữ nguyên.</p>
+<p>Phiếu đã xác nhận vẫn sửa được ghi chú, số hóa đơn, ngày hóa đơn, mã đơn, khoản mục chi phí và thông tin giao nhận (nút <strong>Lưu thay đổi</strong>); số lượng thì không. Hóa đơn về sau ngày nhận hàng thì mở phiếu nhập, điền <strong>Số hóa đơn</strong> và <strong>Ngày hóa đơn</strong> rồi bấm <strong>Lưu thay đổi</strong>; ngày phiếu giữ nguyên. Phiếu nhập do hệ thống sinh theo ĐMH cũng điền được hai ô này, các ô khác vẫn khóa (số lượng, giá đổi ở ĐMH).</p>
 <p>Tìm phiếu nhập mua đã xác nhận mà chưa có số hóa đơn: ở danh sách phiếu kho bấm nút <strong>Chưa có số hóa đơn</strong> (bấm lại để bỏ lọc). Phiếu đã hủy và phiếu nháp không hiện trong lọc này.</p>
 <p>Muốn lập phiếu giống một phiếu cũ: mở phiếu cũ, bấm <strong>Sao chép</strong>, máy tạo phiếu nháp mới.</p>
 {BACK}""",
@@ -1072,8 +1072,8 @@ TREE["children"].extend([
 </ol>
 {figure("don-vi-o-chon.webp", "Ô Đơn vị chọn của CAN0005: Cái và Bộ (hai đơn vị đã mua) đứng đầu, dưới là danh mục đơn vị")}
 {figure("don-vi-tick-va-ghi.webp", "Đã chọn Cái cho CAN0005, dòng tự được tick; thanh trên ghi Đã chọn 1 mã và nút Ghi đơn vị sáng lên")}
-<p>Ghi xong, máy báo <em>Đã ghi N mã</em> và liệt kê các mã bỏ qua kèm lý do (ví dụ mã vừa được người khác điền). Mã đã ghi rời khỏi danh sách, dòng đếm ở đầu màn giảm theo.</p>
-<p><strong>Lưu ý:</strong> sau khi ghi, mã nào đã có tồn kho thì không đổi đơn vị được nữa. Chưa chắc thì để dòng đó lại, hỏi Kho trước.</p>
+<p>Ghi xong, máy báo một câu như <em>Đã ghi đơn vị cho 3 mã. 2 lần nhận đang chờ đã sang sổ kho.</em> Còn lần nhận chưa sang sổ được thì câu có thêm <em>1 lần nhận còn chờ:</em> kèm lý do và khung báo chuyển màu vàng: xử lý theo lý do đó rồi lần nhận sẽ sang sổ. Máy cũng liệt kê các mã bỏ qua kèm lý do (ví dụ mã vừa được người khác điền). Mã đã ghi rời khỏi danh sách, dòng đếm ở đầu màn giảm theo.</p>
+<p><strong>Lưu ý:</strong> sau khi ghi, mã nào đã có tồn kho thì không đổi đơn vị được nữa. Mã đang có lần nhận chờ thì máy ghi sổ kho ngay lúc đó, nên hãy chắc đơn vị trước khi bấm. Chưa chắc thì để dòng đó lại, hỏi Kho trước.</p>
 
 <h2>Nhận hàng khi mã chưa có đơn vị</h2>
 <p>Lúc nhận hàng theo ĐMH, máy tự điền đơn vị tồn <strong>chỉ khi</strong> màn này cũng điền sẵn được: mọi lần mua ghi cùng một đơn vị và không có cảnh báo. Ví dụ NAP-01 mua 5 lần đều ghi <em>Cái</em> thì nhận hàng xong mã có luôn đơn vị <em>Cái</em>.</p>
@@ -1084,7 +1084,7 @@ TREE["children"].extend([
 <li>Mã nhà cung cấp có khai quy cách, ví dụ 1 Cái = 12 đơn vị tồn.</li>
 </ul>
 <p>Muốn khỏi vướng lúc hàng về thì chọn đơn vị cho các mã sắp nhận trước ở màn này. Đã vướng rồi thì xem bảng lỗi ở {ref(NHAN, "bài nhận hàng")}.</p>
-<p>Nếu Thu mua đã gõ số nhận trên đơn từ trước thì chọn đơn vị xong máy <strong>chưa tự</strong> ghi phần đang chờ vào sổ kho: bấm <strong>Thử ghi lại sổ kho</strong> ở màn Nhận hàng của đơn. Không bấm thì phần đó sang sổ ở lần lưu đơn hoặc lần nhận kế của chính đơn đó.</p>
+<p>Nếu Thu mua đã gõ số nhận trên đơn từ trước thì bấm <strong>Ghi đơn vị</strong> xong, máy <strong>tự</strong> ghi phần đang chờ của mã đó vào sổ kho. Phần nào còn vướng thì vẫn chờ, ví dụ đơn ghi Chai mà bạn chọn Cái, máy chưa biết một Chai là mấy Cái. Mở màn Nhận hàng của đơn, đọc lý do ở mục <strong>Phần chờ ghi sang bên kia</strong> rồi làm theo dòng tương ứng trong bảng lỗi đó. Đơn vị bạn vừa chọn vẫn được giữ.</p>
 
 <h2>Làm bằng Excel</h2>
 <ol>

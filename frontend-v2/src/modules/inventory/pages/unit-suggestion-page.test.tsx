@@ -230,6 +230,45 @@ describe('UnitSuggestionPage', () => {
     expect(screen.getByText('Đã chọn 0 mã')).toBeInTheDocument()
   })
 
+  it('shows the server sentence about receipts moved to the stock book, in warning colours while some still wait (f41d10c21)', async () => {
+    const reply = (posted: number, pending: number, message: string) =>
+      apiPost.mockImplementation(() =>
+        Promise.resolve({
+          written: 1,
+          skipped: [],
+          remaining: { missing: 6414, one: 0, many: 25, packaging: 3, none: 3690 },
+          receipt_sync: { posted, pending, reason: pending ? 'kho chưa bật sổ' : null },
+          message,
+        }),
+      )
+    const user = userEvent.setup()
+    reply(1, 1, 'Đã ghi đơn vị cho 1 mã. 1 lần nhận đang chờ đã sang sổ kho. 1 lần nhận còn chờ: kho chưa bật sổ')
+    renderPage()
+    await user.click(await screen.findByRole('checkbox', { name: 'Chọn HH00123' }))
+    await user.click(screen.getByRole('button', { name: 'Ghi đơn vị' }))
+    const box = await screen.findByText(/1 lần nhận còn chờ: kho chưa bật sổ/)
+    expect(box.closest('[role="status"]')).toHaveClass('border-amber-500/50')
+    expect(screen.queryByText(/Đã ghi 1 mã\./)).not.toBeInTheDocument()
+  })
+
+  it('stays green when every waiting receipt went to the stock book', async () => {
+    apiPost.mockImplementation(() =>
+      Promise.resolve({
+        written: 1,
+        skipped: [],
+        remaining: { missing: 6414, one: 0, many: 25, packaging: 3, none: 3690 },
+        receipt_sync: { posted: 1, pending: 0, reason: null },
+        message: 'Đã ghi đơn vị cho 1 mã. 1 lần nhận đang chờ đã sang sổ kho.',
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('checkbox', { name: 'Chọn HH00123' }))
+    await user.click(screen.getByRole('button', { name: 'Ghi đơn vị' }))
+    const box = await screen.findByText(/1 lần nhận đang chờ đã sang sổ kho\./)
+    expect(box.closest('[role="status"]')).toHaveClass('border-emerald-500/40')
+  })
+
   it('cancelling the confirm sends nothing', async () => {
     confirmMock.mockResolvedValue(false)
     const user = userEvent.setup()

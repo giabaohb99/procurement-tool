@@ -297,6 +297,7 @@ def test_tong_quan_o_lo_sap_het_han_cung_luat_kb05(env, client_as):  # noqa: F81
     assert keys.index("expiring_lots") == keys.index("reorder") + 1
     expiring = data["tiles"][keys.index("expiring_lots")]
     assert (expiring["value"], expiring["hint"], expiring["tone"], expiring["report"], expiring["filter"]) == (
-        2, "trong 30 ngày tới, 1 lô đã hết hạn", "warning", "KB05", {"expiring_days": 30})
+        2, "trong 30 ngày tới, 1 lô đã hết hạn; báo cáo hiện 3 dòng vì một lô có thể nằm ở nhiều kho", "warning", "KB05", {"expiring_days": 30})
     rows = _report(client_as(env.viewer), "KB05", expiring_days=30)["items"]
     assert {r["lot_id"] for r in rows} == {near.id, gone.id}                      # cùng số với báo cáo khi bấm mở
+    assert len(rows) == 3                                                         # khớp số dòng trong gợi ý

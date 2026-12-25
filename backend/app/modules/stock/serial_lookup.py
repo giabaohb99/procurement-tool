@@ -18,6 +18,7 @@ from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
 from .model import StockDoc, StockDocLine, StockLot, StockSerial, StockSerialLine
+from .search_text import escape_like
 from .serial_service import MAX_SERIAL_LEN, normalize_serial, serial_key
 from .warehouse_tree import load_tree
 
@@ -43,8 +44,7 @@ def _map(db: Session, key, value, ids) -> dict:
     return dict(db.query(key, value).filter(key.in_(ids)).all()) if ids else {}
 
 
-def _escape_like(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+_escape_like = escape_like      # tên cũ, các tệp seri còn gọi
 
 
 def list_serials(db: Session, user, *, page: int, page_size: int, q: str = "", warehouse_id: int | None = None,

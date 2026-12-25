@@ -21,6 +21,7 @@ import { PageHeader } from '@/shared/ui/page-header'
 import { SearchField } from '@/shared/ui/search-field'
 import { SearchSelect } from '@/shared/ui/search-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { cn } from '@/shared/utils/cn'
 import { unitSuggestionApi } from '../api/unit-suggestion-api'
 import { UnitImportDialog } from '../components/unit-import-dialog'
 import { UnitPickCell, type UnitChoice } from '../components/unit-pick-cell'
@@ -504,11 +505,19 @@ export function UnitSuggestionPage() {
 
 /** Kết quả một lần ghi (plan mục 3.5 bước 4, 5). */
 function ApplyResult({ result, onClose }: { result: UnitApplyResult; onClose: () => void }) {
+  //  Còn lần nhận chưa sang sổ được (máy chủ f41d10c21): tô vàng, người dùng cần biết việc chưa xong hẳn.
+  const pending = (result.receipt_sync?.pending ?? 0) > 0
   return (
-    <div className="rounded-md border border-emerald-500/40 bg-emerald-500/5 p-3 text-sm" role="status">
+    <div
+      className={cn(
+        'rounded-md border p-3 text-sm',
+        pending ? 'border-amber-500/50 bg-amber-500/10' : 'border-emerald-500/40 bg-emerald-500/5',
+      )}
+      role="status"
+    >
       <div className="flex items-start justify-between gap-2">
         <p>
-          Đã ghi {nf(result.written)} mã.
+          {result.message?.trim() || `Đã ghi ${nf(result.written)} mã.`}
           {result.remaining.one > 0 && ` Còn ${nf(result.remaining.one)} mã một đơn vị theo bộ lọc này.`}
         </p>
         <Button type="button" size="sm" variant="ghost" className="h-7" onClick={onClose}>

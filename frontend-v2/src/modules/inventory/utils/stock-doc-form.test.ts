@@ -4,6 +4,8 @@ import { STOCK_CONDITION_CODE, STOCK_DOC_TYPE_CODE } from '@/shared/constants/st
 import type { StockDocLine, StockDocLineDraft } from '../types/stock-doc'
 import {
   POSTED_EDITABLE_FIELDS,
+  AUTO_PO_RECEIPT_EDITABLE_FIELDS,
+  isAutoPoReceipt,
   buildDocPayload,
   countDiff,
   displayDocNo,
@@ -83,6 +85,11 @@ describe('buildDocPayload', () => {
     expect(buildDocPayload({ ...header, invoice_date: '' }, [], true).invoice_date).toBeNull()
     expect(buildDocPayload({ ...header, invoice_date: '' }, [line({ qty: 1 })], false).invoice_date).toBeNull()
     expect(buildDocPayload({ ...header, invoice_date: '2026-12-20' }, [line({ qty: 1 })], false).invoice_date).toBe('2026-12-20')
+  })
+
+  it('sends only the invoice fields for an auto receipt from a purchase order (máy chủ ad2602470)', () => {
+    const payload = buildDocPayload({ ...header, invoice_no: 'HD-1', invoice_date: '' }, [line({ qty: 1 })], true, true, AUTO_PO_RECEIPT_EDITABLE_FIELDS)
+    expect(payload).toEqual({ invoice_no: 'HD-1', invoice_date: null })
   })
 
   it('starts a new doc with an empty invoice date box', () => {
@@ -482,5 +489,19 @@ describe('lines entered by pack size', () => {
     expect(bale.entry_factor).toBeNull()
     expect(effectiveQty(bale)).toBe(2150)
     expect(lineFromDoc({ ...base, qty: '5' } as StockDocLine).entry_factor).toBe(1)
+  })
+})
+
+describe('isAutoPoReceipt', () => {
+  const doc = { is_auto: true, source_type: 1, doc_type: 1, status: 2, reverses_doc_id: null }
+  it('is true only for a posted auto receipt from a purchase order that is not a reversal', () => {
+    expect(isAutoPoReceipt(doc)).toBe(true)
+    expect(isAutoPoReceipt({ ...doc, is_auto: false })).toBe(false)
+    expect(isAutoPoReceipt({ ...doc, source_type: 5 })).toBe(false)
+    expect(isAutoPoReceipt({ ...doc, doc_type: 4 })).toBe(false)
+    expect(isAutoPoReceipt({ ...doc, status: 1 })).toBe(false)
+    expect(isAutoPoReceipt({ ...doc, status: 3 })).toBe(false)
+    expect(isAutoPoReceipt({ ...doc, reverses_doc_id: 9 })).toBe(false)
+    expect(isAutoPoReceipt(null)).toBe(false)
   })
 })

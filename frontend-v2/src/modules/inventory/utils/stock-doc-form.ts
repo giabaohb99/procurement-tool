@@ -1,4 +1,10 @@
-import { STOCK_CONDITION_CODE, STOCK_DOC_STATUS_CODE, STOCK_DOC_TYPE_CODE, STOCK_OWNER_CODE } from '@/shared/constants/statuses'
+import {
+  STOCK_CONDITION_CODE,
+  STOCK_DOC_STATUS_CODE,
+  STOCK_DOC_TYPE_CODE,
+  STOCK_OWNER_CODE,
+  STOCK_SOURCE_TYPE_CODE,
+} from '@/shared/constants/statuses'
 import { formatNumberVn, parseNumberVn } from '@/shared/ui/number-input'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
@@ -323,6 +329,26 @@ export const POSTED_EDITABLE_FIELDS = [
   'delivery_address',
 ] as const satisfies readonly (keyof StockDocHeaderDraft)[]
 
+/**
+ * Phiếu nhập máy sinh theo ĐMH chỉ sửa được hai ô này (máy chủ ad2602470): hóa đơn về sau thì kế toán điền thẳng trên phiếu.
+ * Gửi kèm ô khác là máy chủ trả 400; số lượng, giá đổi ở ĐMH.
+ */
+export const AUTO_PO_RECEIPT_EDITABLE_FIELDS = ['invoice_no', 'invoice_date'] as const satisfies readonly (keyof StockDocHeaderDraft)[]
+
+/** Phiếu nhập máy sinh theo ĐMH, đã xác nhận, không phải phiếu hủy — loại phiếu máy sinh duy nhất còn sửa được số và ngày hóa đơn. */
+export function isAutoPoReceipt(
+  doc: Pick<StockDoc, 'is_auto' | 'source_type' | 'doc_type' | 'status' | 'reverses_doc_id'> | null | undefined,
+): boolean {
+  return (
+    !!doc &&
+    Boolean(doc.is_auto) &&
+    doc.source_type === STOCK_SOURCE_TYPE_CODE.PURCHASE_ORDER &&
+    doc.doc_type === STOCK_DOC_TYPE_CODE.RECEIPT &&
+    doc.status === STOCK_DOC_STATUS_CODE.POSTED &&
+    !doc.reverses_doc_id
+  )
+}
+
 export function isDraft(doc: Pick<StockDoc, 'status'> | null | undefined): boolean {
   return !doc || doc.status === STOCK_DOC_STATUS_CODE.DRAFT
 }
@@ -341,11 +367,13 @@ export function buildDocPayload(
   posted: boolean,
   /** D18: người thiếu quyền xem giá không gửi ô tiền nào; máy chủ giữ hoặc tự điền giá. */
   withPrices = true,
+  /** Ô gửi khi phiếu đã xác nhận; phiếu nhập máy sinh theo ĐMH chỉ có `AUTO_PO_RECEIPT_EDITABLE_FIELDS`. */
+  postedFields: readonly (typeof POSTED_EDITABLE_FIELDS)[number][] = POSTED_EDITABLE_FIELDS,
 ): Record<string, unknown> {
   if (posted) {
     //  Ngày hóa đơn trống gửi null (máy chủ hiểu là xóa trắng); chuỗi rỗng là 422.
     return Object.fromEntries(
-      POSTED_EDITABLE_FIELDS.map((field) => [field, field === 'invoice_date' ? header.invoice_date || null : header[field]]),
+      postedFields.map((field) => [field, field === 'invoice_date' ? header.invoice_date || null : header[field]]),
     )
   }
   const transfer = isTransferDoc(header.doc_type)

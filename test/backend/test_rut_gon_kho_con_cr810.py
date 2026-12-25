@@ -180,7 +180,7 @@ def test_nap_ton_khong_tao_kho_con_theo_loai_hang_ten_cu_ve_dung_kho_vat_ly(env)
     from app.modules.catalog.model import Warehouse
     from app.modules.stock.opening_import import OpeningRow, factory_aliases, plan_opening, prepare_warehouses
 
-    catalog = [("VTBB_DEGO", "KHO TM CT", "Kho VTBB của nhà máy Dego Cần Thơ"), ("NL_DEGO", "", "Kho NL"),
+    catalog = [("VTBB_DEGO", "KHO TM CT", "Kho VTBB của nhà máy Dego Cần Thơ"), ("NL_DEGO", "KHO NL CT", "Kho NL"),
                ("XL_VTBB_DEGO", "", "Kho lỗi"), ("TP_DEGO", "", "Kho TP")]
     before = env.db.query(Warehouse).count()
     report = prepare_warehouses(env.db, catalog, {"VTBB_DEGO"}, aliases={"TP_DEGO": "NM"}, factory_group="Kho thương mại")
@@ -189,6 +189,10 @@ def test_nap_ton_khong_tao_kho_con_theo_loai_hang_ten_cu_ve_dung_kho_vat_ly(env)
     assert report["về kho nhà máy"] == ["NL_DEGO", "VTBB_DEGO"] and report["không khớp"] == []
     env.db.expire_all()
     assert _w(env, "TM").misa_code == "KHO TM CT"
+    #  NL_DEGO về cùng kho vật lý nhưng mang mã khác: không ghi đè, báo ra để phòng chọn (Agent 4 mục 14 điểm d).
+    assert len(report["mã kế toán không điền"]) == 1
+    assert report["mã kế toán không điền"][0].startswith("NL_DEGO (mã KHO NL CT): kho ")
+    assert report["mã kế toán không điền"][0].endswith("đã mang mã KHO TM CT")
     aliases = factory_aliases(env.db, catalog, {"TP_DEGO": "NM"}, "Kho thương mại")
     assert aliases == {"TP_DEGO": "NM", "VTBB_DEGO": "Kho thương mại", "NL_DEGO": "Kho thương mại"}
     for w in env.db.query(Warehouse).filter(Warehouse.parent_id == env.tm["id"]):
