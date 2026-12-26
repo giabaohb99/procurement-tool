@@ -11,7 +11,7 @@ export function RequestListCard({ request }: { request: ProductionRequestListIte
         <RequestStatusBadge status={request.status} label={request.status_label} />
       </div>
       <p>
-        {request.company_name} · {request.brand_name}
+        {[request.company_name, request.brand_name].filter(Boolean).join(' · ')}
       </p>
       <p>{request.product_codes.join(', ')}</p>
       <p className="text-xs text-muted-foreground">

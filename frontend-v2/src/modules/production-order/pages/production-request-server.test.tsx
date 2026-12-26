@@ -6,6 +6,8 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 const { toast } = vi.hoisted(() => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() } }))
 vi.mock('sonner', () => ({ toast }))
+//  Bài kiểm trang chạy trên kho mẫu, không theo công tắc chung.
+vi.mock('../api/data-source', () => ({ isMock: () => true }))
 vi.mock('@/core/authorization/use-permission', () => ({
   usePermission: () => ({ can: () => true, canAccess: () => true }),
 }))
@@ -77,4 +79,22 @@ it('lưu và gửi mà chưa khai luồng: chỉ báo đã lưu', async () => {
   await user.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
   await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Đã lưu YCSX00024'))
   expect(toast.warning).toHaveBeenCalledWith(NO_FLOW.message)
+})
+
+it('sửa rồi gửi duyệt: phiếu hết sửa được ngay khi tải lại, vẫn phải về trang chi tiết', async () => {
+  const request = await productionRequestApi.detail(24)
+  const sent = { ...request, status: 20 as const, actions: { ...request.actions, can_edit: false, can_submit: false } }
+  const detail = vi.spyOn(productionRequestApi, 'detail').mockResolvedValue(request)
+  vi.spyOn(productionRequestApi, 'save').mockImplementation(() => {
+    detail.mockResolvedValue(sent)
+    return Promise.resolve(sent)
+  })
+  //  Danh mục về chậm hơn phiếu, như máy chủ thật: phiếu mới đã có trong khi lệnh lưu còn chờ làm mới xong.
+  vi.spyOn(productionRequestApi, 'options').mockImplementation(
+    () => new Promise((resolve) => setTimeout(() => resolve([]), 50)),
+  )
+  const user = openPage(routes.requestEdit(24))
+  await user.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
+  expect(await screen.findByText('Lịch sử phê duyệt')).toBeInTheDocument()
+  expect(screen.queryByText(`Không sửa được ${request.code}`)).not.toBeInTheDocument()
 })

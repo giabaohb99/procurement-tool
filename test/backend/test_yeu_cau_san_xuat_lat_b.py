@@ -311,3 +311,23 @@ def test_phan_tram_tinh_tren_so_con_hieu_luc_va_danh_muc_nguoi_lap(sx):
     assert request_row(sx.db, rid).received_pct == Decimal("100.00")
     c = sx.client_as(sx.world.actor("a1"))
     assert data(c.get(f"{REQ_URL}/meta/requesters")) == [{"id": sx.world.emp["a1"], "name": "Nhân sự a1"}]
+
+
+def test_gui_duyet_bat_buoc_thuong_hieu_nhap_thi_khong(sx):
+    """Plan điều 33: nháp được thiếu thương hiệu; gửi duyệt (lưu kèm submit hoặc POST /submit) báo theo ô brand_id."""
+    c = sx.client_as(sales(sx.world, "a1"))
+    body = request_body(sx.world, sx.cat)
+    body["brand_id"] = None
+    rid = data(c.post(REQ_URL, json=body))["id"]
+    assert field_errors(c.post(f"{REQ_URL}/{rid}/submit")) == ["brand_id"]
+    body["submit"] = True
+    assert field_errors(c.put(f"{REQ_URL}/{rid}", json=body)) == ["brand_id"]
+
+
+def test_nhap_nhan_quy_cach_0_gui_duyet_thi_doi(sx):
+    """Điều 31: nháp được thiếu quy cách thùng (mã chưa có quy cách); gửi duyệt báo theo ô."""
+    c = sx.client_as(sales(sx.world, "a1"))
+    body = request_body(sx.world, sx.cat, lines=[{"product_id": sx.cat.p1.id, "qty_carton": "5", "pack_size": 0,
+                                                  "need_date": date.today().isoformat()}])
+    rid = data(c.post(REQ_URL, json=body))["id"]
+    assert field_errors(c.post(f"{REQ_URL}/{rid}/submit")) == ["lines[1].pack_size"]

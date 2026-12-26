@@ -16,6 +16,8 @@ import { isMock } from './data-source'
 import * as mock from './production-request-mock'
 
 const URL = '/api/production-requests'
+/** Loại mã *Thành phẩm* (`ItemRole.FINISHED` ở máy chủ). */
+const FINISHED_ITEM_ROLE = 4
 
 export type RequestOptionKind = 'company' | 'brand' | 'processor' | 'requester'
 
@@ -23,7 +25,8 @@ const OPTION_SOURCE: Record<RequestOptionKind, { url: string; params?: Record<st
   company: { url: '/api/companies', params: { is_active: true } },
   brand: { url: '/api/product-brands' },
   processor: { url: '/api/suppliers', params: { is_processor: true, is_active: true } },
-  requester: { url: '/api/employees', params: { is_active: true } },
+  //  Danh mục nhân sự trả 403 với vai Kinh doanh, nên lấy đúng những người đã lập yêu cầu.
+  requester: { url: `${URL}/meta/requesters` },
 }
 
 export interface RequestDecision {
@@ -96,16 +99,19 @@ export const productionRequestApi = {
   options: async (kind: RequestOptionKind): Promise<RequestOption[]> => {
     if (isMock('request')) return mock.listOptions(kind)
     const { url, params } = OPTION_SOURCE[kind]
-    const rows = await apiGet<PaginatedResult<RequestOption & { full_name?: string }>>(url, {
+    //  Danh mục thì phân trang, còn `meta/requesters` trả thẳng một mảng.
+    const data = await apiGet<PaginatedResult<RequestOption> | RequestOption[]>(url, {
       params: { page: 1, page_size: 500, ...params },
     })
-    return rows.items.map((row) => ({ id: row.id, code: row.code, name: row.name ?? row.full_name ?? '' }))
+    const rows = Array.isArray(data) ? data : data.items
+    return rows.map(({ id, code, name }) => ({ id, code, name }))
   },
 
   products: async (keyword: string): Promise<RequestProductOption[]> => {
     if (isMock('request')) return mock.searchProducts(keyword)
+    //  Không gửi `item_role` thì máy chủ chỉ trả mã của Thu mua (bao bì, nguyên liệu), không có thành phẩm.
     const rows = await apiGet<{ items: ProductRow[] }>('/api/products', {
-      params: { page: 1, page_size: 30, search: keyword, is_active: true, with_total: false },
+      params: { page: 1, page_size: 30, search: keyword, is_active: true, with_total: false, item_role: FINISHED_ITEM_ROLE },
     })
     return rows.items.map((row) => ({
       id: row.id,
