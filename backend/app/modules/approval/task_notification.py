@@ -49,6 +49,7 @@ ENTITY_LABELS = {
     #  bao-CR-810 phase-02 mục 12: phiếu kho duyệt sau khi xác nhận.
     "stock_doc": "Phiếu kho",
     "production_request": "Yêu cầu sản xuất",
+    "production_order": "Đơn hàng sản xuất",
 }
 
 #  Đường dẫn trong thư. Văn bản ghi thẳng đường của app v2; mấy loại còn lại ghi
@@ -83,6 +84,7 @@ ENTITY_LINKS = {
     "stock_doc": "/inventory/docs/{id}",
     #  Sản xuất chỉ có ở app v2 — ghi thẳng đường v2.
     "production_request": "/production/requests/{id}",
+    "production_order": "/production/orders/{id}",
 }
 
 

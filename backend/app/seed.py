@@ -47,6 +47,7 @@ from app.seed_data.document_phase1 import (ALL_DOC_TYPES, DOC_TYPE_LINK_RULES,
 from app.modules.notification.model import Notification, EmailLog  # noqa: F401
 from app.modules.report_access.seed_defaults import ensure_report_access_defaults
 from app.modules.labor_contract.variable_seed import ensure_system_variables
+from app.modules.production.dept_seed import ensure_production_depts
 from app.modules.stock.reason_seed import ensure_stock_reasons
 
 
@@ -1940,6 +1941,10 @@ def run():
         db.commit()
         if n_stock_reasons:
             print(f"Nạp {n_stock_reasons} loại nhập xuất của Kho sản xuất.")
+        n_production_depts = ensure_production_depts(db)   # Đơn hàng sản xuất: bảy bộ phận duyệt và các ô, chỉ chèn thêm
+        db.commit()
+        if n_production_depts:
+            print(f"Nạp {n_production_depts} bộ phận và ô ghi của Đơn hàng sản xuất.")
         if ensure_default_product_brand(db):   # bao-CR-810 N13: thương hiệu DEGO cho mã chưa có thương hiệu
             db.commit()
             print("Thêm thương hiệu hàng hóa DEGO.")

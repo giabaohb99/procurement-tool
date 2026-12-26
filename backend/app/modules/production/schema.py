@@ -39,3 +39,61 @@ class RequestIn(BaseModel):
 
 class ReasonIn(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
+
+
+class OrderLineIn(BaseModel):
+    """Một dòng đơn ở trang tạo / sửa (mục 6.3). `request_line_id` trống là dòng không từ yêu cầu."""
+
+    id: int | None = None
+    request_line_id: int | None = None
+    product_id: int
+    qty_ordered: Decimal = Field(ge=0, max_digits=18, decimal_places=3)
+    qty_sample: Decimal = Field(Decimal("0"), ge=0, max_digits=18, decimal_places=3)
+    pack_size: int | None = Field(None, ge=1, le=1_000_000)
+    note: str = Field("", max_length=500)
+
+
+class OrderIn(BaseModel):
+    company_id: int
+    processor_id: int
+    order_date: date
+    note: str = Field("", max_length=500)
+    lines: list[OrderLineIn] = Field(default_factory=list, max_length=200)
+
+
+class OrderPatchIn(BaseModel):
+    """Sửa nhanh đầu đơn (mục 6.5). Ô không gửi là giữ nguyên."""
+
+    owner_id: int | None = None
+    order_date: date | None = None
+    plan_change_note: str | None = Field(None, max_length=1000)
+    processor_note: str | None = Field(None, max_length=500)
+    note: str | None = Field(None, max_length=500)
+
+
+class OrderDatesIn(BaseModel):
+    """Ba ngày mốc (mục 6.5). Gửi `null` là xóa; ô không gửi là giữ nguyên (xét `model_fields_set`)."""
+
+    sent_date: date | None = None
+    material_ready_date: date | None = None
+    expected_date: date | None = None
+
+
+class OrderLinePatchIn(BaseModel):
+    qty_ordered: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=3)
+    qty_sample: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=3)
+    note: str | None = Field(None, max_length=500)
+
+
+class OrderStatusIn(BaseModel):
+    status: int
+    reason: str = Field(min_length=1, max_length=500)
+
+
+class OrderCloseIn(BaseModel):
+    reason: str = Field("", max_length=500)
+
+
+class OrderSplitIn(BaseModel):
+    line_ids: list[int] = Field(min_length=1, max_length=200)
+    target_order_id: int | None = None

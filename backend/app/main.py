@@ -65,6 +65,7 @@ from app.modules.goods_receipt.receiving_controller import router as goods_recei
 from app.modules.stock.report_controller import router as stock_report_router
 from app.modules.stock.warehouse_controller import router as stock_warehouse_router
 from app.modules.stock.unit_suggest_controller import router as stock_unit_suggest_router
+from app.modules.production.order_controller import router as production_order_router
 from app.modules.production.request_controller import router as production_request_router
 from app.modules.payable.controller import router as payable_router
 from app.modules.payment_request.controller import router as payment_request_router
@@ -251,6 +252,7 @@ from app.modules.seal_request import approval_bridge as _seal_request_bridge  # 
 #  bao-CR-810 phase-02 mục 12: phiếu kho duyệt sau khi xác nhận (khai hook, hàm đọc, chặn trả lại).
 from app.modules.stock import approval_bridge as _stock_doc_bridge  # noqa: F401
 from app.modules.production import request_approval_bridge as _production_request_bridge  # noqa: F401
+from app.modules.production import order_approval_bridge as _production_order_bridge  # noqa: F401
 
 def build_docs_urls(enabled: bool) -> dict:
     """Đường trang tài liệu API: mở dưới `/api/` khi bật cờ (local + dev), tắt hẳn khi không (prod).
@@ -529,6 +531,7 @@ app.include_router(goods_receiving_router)   # bao-CR-810: thủ kho nhận hàn
 app.include_router(stock_report_router)   # bao-CR-810: loại nhập xuất, tồn kho
 app.include_router(stock_warehouse_router)   # bao-CR-810 phần A: cây kho ba cấp, bảng tồn kho vật lý, Kho tổng
 app.include_router(production_request_router)   # Yêu cầu sản xuất (hop-dong-api.md mục 5)
+app.include_router(production_order_router)   # Đơn hàng sản xuất (hop-dong-api.md mục 6)
 app.include_router(stock_unit_suggest_router)   # bao-CR-810: màn Mã chưa có đơn vị, gợi ý đơn vị tồn theo lần mua
 app.include_router(payable_router)
 app.include_router(payment_request_router)

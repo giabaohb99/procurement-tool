@@ -8,7 +8,7 @@ Luật số (plan mục 15 điều 18, 19, 20):
   đơn một dòng nối nên tỷ lệ là 1).
 - Đơn đã hủy: số đã nhận về **vẫn tính**; số đã lên đơn của nó chỉ còn bằng phần đã nhận, phần chưa nhận quay lại chờ lên đơn.
 - Số còn chờ lên đơn = `qty - qty_ordered - qty_skipped`.
-- Phần trăm đã nhận về của yêu cầu = trung bình phần trăm từng dòng, mỗi dòng chặn 100 (plan điều 28).
+- Phần trăm đã nhận về của yêu cầu = trung bình phần trăm từng dòng trên số còn hiệu lực, mỗi dòng chặn 100 (điều 28).
 - Yêu cầu *Hoàn thành* khi mọi dòng xong (plan mục 5.2): không còn số chờ lên đơn (lên hết hoặc phần còn lại đã bỏ) và mọi
   đơn chứa dòng đã đóng hoặc đã hủy.
 """
@@ -24,6 +24,7 @@ from app.core.production_codes import (CLOSED_ORDER_STATUSES, ProductionOrderSta
 from .model import ProductionOrder, ProductionOrderLine, ProductionOrderLineRequest, ProductionRequest, ProductionRequestLine
 
 ZERO = Decimal("0")
+QTY_STEP = Decimal("0.001")
 #  Trạng thái đơn làm yêu cầu *đang vướng*, và bit tương ứng.
 BLOCKING_ORDER_STATUSES = {
     ProductionOrderStatus.PAUSED: RequestBlockedFlag.PAUSED,
@@ -37,13 +38,19 @@ AUTO_REQUEST_STATUSES = {ProductionRequestStatus.APPROVED, ProductionRequestStat
 
 def waiting_qty(line: ProductionRequestLine) -> Decimal:
     """Số còn chờ lên đơn của dòng yêu cầu, không âm."""
-    return max((line.qty or ZERO) - (line.qty_ordered or ZERO) - (line.qty_skipped or ZERO), ZERO)
+    #  Ba số lẻ như mọi ô số lượng (số 0 không ra "0").
+    return max((line.qty or ZERO) - (line.qty_ordered or ZERO) - (line.qty_skipped or ZERO), ZERO).quantize(QTY_STEP)
 
 
 def received_pct(lines: list[ProductionRequestLine]) -> Decimal:
     """Plan điều 28: trung bình phần trăm đã nhận về của từng dòng, mỗi dòng chặn trên ở 100; không cộng số lượng các dòng
-    vì khác đơn vị. Dòng số lượng 0 không tính. Ví dụ dòng 5.000 nhận đủ, dòng 1.000 chưa nhận: 50,00."""
-    pcts = [min((ln.qty_received or ZERO) * 100 / ln.qty, Decimal("100")) for ln in lines if (ln.qty or ZERO) > 0]
+    vì khác đơn vị. Mẫu số là số còn hiệu lực (`qty - qty_skipped`, A1 chốt); dòng bỏ hết hoặc số lượng 0 không tính.
+    Ví dụ dòng 5.000 nhận đủ, dòng 1.000 chưa nhận: 50,00. Dòng cần 5.000, bỏ 2.000, nhận 3.000: 100,00."""
+    pcts = []
+    for ln in lines:
+        effective = (ln.qty or ZERO) - (ln.qty_skipped or ZERO)
+        if effective > 0:
+            pcts.append(min((ln.qty_received or ZERO) * 100 / effective, Decimal("100")))
     if not pcts:
         return ZERO
     return (sum(pcts, ZERO) / len(pcts)).quantize(Decimal("0.01"))

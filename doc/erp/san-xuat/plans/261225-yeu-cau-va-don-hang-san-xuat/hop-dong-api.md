@@ -215,7 +215,7 @@ Vào của lập và sửa:
 
 Đi qua đường chung của Luồng phê duyệt (luồng một bước, chế độ cũ). Cầu nối của yêu cầu: đủ duyệt thì `status` sang 30 *Đã duyệt, chờ lên đơn* và các dòng mở ra ở thẻ *Chờ lên đơn*; trả lại thì sang 60 kèm `decision_reason`. Yêu cầu không có trạng thái *bị từ chối* riêng: người duyệt bấm *Từ chối* thì yêu cầu cũng sang 60 kèm lý do, nhật ký ghi hành động `reject` (trả lại ghi `return`); người lập sửa rồi gửi lại, hoặc hủy. Rút lại khi đang chờ duyệt thì về 10 *Nháp*.
 
-Phần trăm đã nhận về của yêu cầu (`received_pct`) là trung bình phần trăm từng dòng, mỗi dòng chặn 100 (plan điều 28). Lập yêu cầu cần tài khoản đã gắn hồ sơ nhân sự có phòng ban; chưa gắn thì trả 400 theo ô `requester_id`.
+Phần trăm đã nhận về của yêu cầu (`received_pct`) là trung bình phần trăm từng dòng trên số còn hiệu lực (`qty - qty_skipped`; dòng bỏ hết không tính), mỗi dòng chặn 100 (plan điều 28). Ô lọc *Người lập* đọc `GET /api/production-requests/meta/requesters` trả `[{id, name}]` những người đã lập yêu cầu trong phạm vi người xem. Lập yêu cầu cần tài khoản đã gắn hồ sơ nhân sự có phòng ban; chưa gắn thì trả 400 theo ô `requester_id`.
 
 ### 5.7 Danh mục cho trang lập
 
@@ -294,6 +294,8 @@ Trả `suggested_processor_id`, `suggested_processor_name` (nơi mong muốn c�
 - Ra kèm `approval_reset: true|false` để màn báo *Đổi nơi gia công hoặc công ty: bảy bộ phận sẽ duyệt lại từ đầu*.
 - Đơn không từ yêu cầu thêm được nhiều dòng: mọi dòng `request_line_id` trống, `product_id` chọn tự do (A1 chốt). Hai dòng cùng mã trong một đơn: cảnh báo, không chặn.
 
+Bản 0.3 (lát c phần một, đã có ở máy chủ): `POST` trả `warnings` mã `over_request`, `processor_mismatch`, `company_mismatch`, `duplicate_product`; lỗi theo ô như mục 2. Dòng có `pack_size` tùy chọn (trống thì lấy của dòng yêu cầu). Dòng yêu cầu chỉ lên một dòng trong một đơn, mã hàng phải đúng mã của dòng yêu cầu. `approval_reset` đã trả; cờ *không giữ kết quả* cho lần gửi sau nối vào bộ máy khi bản G1 lên.
+
 ### 6.4 Gói chính của trang chi tiết (M7 thẻ 1 và 2)
 
 `GET /api/production-orders/{id}`
@@ -342,7 +344,7 @@ Luật: chỉ khi đơn gốc chưa gửi nơi gia công; không chuyển hết 
 | `POST /api/production-orders/{id}/status` | `{"status": 130, "reason": "Nơi gia công báo chờ kiểm nhãn"}` (130 là *Kiểm tra nhãn*, bảng mã ở thiết kế dữ liệu mục 4.3). Lý do bắt buộc. Ra như mục 6.5 |
 | `POST /api/production-orders/{id}/status/auto` | Bỏ đặt tay, máy tính lại ngay. Ra như mục 6.5 |
 
-Mỗi lần đổi ghi một dòng `tab_production_status_log`. Chọn *Hủy đơn* cần `production_order.cancel`; đơn đã có lần nhập vào sổ thì cảnh báo, không chặn. Đơn đang *Hủy đơn* thì chỉ người có `production_order.cancel` đổi trạng thái hoặc trả về tự động (plan 0.7, A1 chốt 4).
+Mỗi lần đổi ghi một dòng `tab_production_status_log`. *Hoàn thành* không chọn tay (đi qua *Đóng đơn*), gửi lên thì 400 theo ô `status`; `meta/statuses` trả thêm `selectable`. Hủy đơn đã có lần nhập vào sổ trả `warnings` mã `has_receipts`. Chọn *Hủy đơn* cần `production_order.cancel`; đơn đã có lần nhập vào sổ thì cảnh báo, không chặn. Đơn đang *Hủy đơn* thì chỉ người có `production_order.cancel` đổi trạng thái hoặc trả về tự động (plan 0.7, A1 chốt 4).
 
 ### 6.8 Đóng đơn, mở lại
 

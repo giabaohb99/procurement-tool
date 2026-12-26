@@ -102,7 +102,7 @@ Có thêm khuôn xóa mềm.
 | `department_id` | id tới `tab_department` | có | Phòng của người lập, cột phạm vi `dept_id` |
 | `status` | số nhỏ | có | Bảy giá trị: 10 nháp, 20 chờ duyệt, 30 đã duyệt chờ lên đơn, 40 đang thực hiện, 50 hoàn thành, 60 bị trả lại, 70 đã hủy. 30, 40, 50 do máy chuyển (mục 6) |
 | `blocked_mask` | số nhỏ | có | Máy tính: các trạng thái đang vướng của đơn liên kết, cộng bit: 1 Tạm ngưng, 2 Bổ sung Pháp lý, 4 Chờ phương án. 0 là không vướng. Ví dụ 3 là có đơn Tạm ngưng và có đơn Bổ sung Pháp lý |
-| `received_pct` | số 5,2 | có | Máy tính: trung bình phần trăm đã nhận về của từng dòng, mỗi dòng chặn 100; không cộng số lượng các dòng vì khác đơn vị (plan điều 28). Ví dụ dòng 5.000 nhận đủ, dòng 1.000 chưa nhận: 50,00 |
+| `received_pct` | số 5,2 | có | Máy tính: trung bình phần trăm đã nhận về của từng dòng trên số còn hiệu lực (`qty - qty_skipped`; dòng bỏ hết không tính), mỗi dòng chặn 100; không cộng số lượng các dòng vì khác đơn vị (plan điều 28). Ví dụ dòng 5.000 nhận đủ, dòng 1.000 chưa nhận: 50,00 |
 | `approved_at` | ngày giờ | không | Lúc được duyệt |
 | `note` | chữ 500 | có | Ghi chú |
 | `decision_reason` | chữ 500 | có | Lý do trả lại hoặc hủy |
