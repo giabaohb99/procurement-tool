@@ -131,7 +131,7 @@ Menu trong nhóm mới *Đơn hàng*, đứng trên nhóm *Danh mục*:
 | Yêu cầu sản xuất | `entity: 'production_request'` | |
 | Đơn hàng sản xuất | `entity: 'production_order'` | Kinh doanh không có quyền này nên không thấy mục, đúng bản mẫu |
 | Tiến độ sản xuất | `entities: ['production_request', 'production_order']` | |
-| Mẫu in nơi gia công (nhóm *Thiết lập*, lát 2) | `entity: 'production_order', manage: true` | |
+| Mẫu in nơi gia công (nhóm *Thiết lập*, lát 2) | khóa và thao tác theo hợp đồng của Agent 5 (thiết kế mẫu in ghi *write*) | |
 
 Trang con không lên menu (`/new`, `/:id`, `/:id/edit`) khai thêm mục `hidden: true` để giữ chốt quyền khi gõ thẳng đường dẫn. Mục *Yêu cầu sản xuất* đặt `end: true` cùng `matchPaths` để không sáng nhầm.
 
@@ -449,14 +449,16 @@ Dựng tệp in là việc của Agent 3 (G6). Màn chỉ có ba phần:
 
 - **Nút *In* trên M7:**
   - Mở hộp xem trước gồm tên mẫu đang dùng (*Mẫu đang dùng cho … Đổi ở màn Mẫu in nơi gia công.*), đầu đơn, bảng sản phẩm theo cột của mẫu, hai ô ký.
-  - Nút *Tải tệp Excel* gọi đường của G6. Nút *In* in hộp xem trước.
+  - Hộp xem trước đọc một đường dữ liệu xem trước của G6 (tên mẫu, khóa đầu đơn, cột và dòng theo mẫu đang dùng). Mẫu riêng vẽ tự do thì hộp chỉ hiện bảng sản phẩm kèm câu *Bố cục thật theo tệp mẫu*.
+  - Nút *Tải tệp Excel* gọi đường tải tệp của G6. Nút *In* in hộp xem trước. Nếu A1 chọn phương án A ở câu Q3 của thiết kế mẫu in, chân hộp có thêm nút *Tải bộ gửi nơi gia công*.
   - Cột bảng lấy theo plan mục 18.5.
 - **Nút *Danh sách nhận hàng* ở thẻ Nhập kho:**
-  - Mở trang in `/print/production/orders/:id/picking-list`, ngoài khung, theo khuôn các trang in sẵn có (`purchase-order-print-page.tsx`).
+  - Mở trang in `/print/production/orders/:id/picking-list`, ngoài khung, theo khuôn các trang in sẵn có (`purchase-order-print-page.tsx`). Trang đọc dữ liệu dạng JSON của G6, không đọc tệp Excel.
   - Cột: STT, Mã HH, Tên sản phẩm, Tên pháp lý, ĐVT, Số lượng thùng, Số lượng lẻ chai gói, Tổng thành phẩm, Ngày sản xuất, Ghi chú.
 - **Màn *Mẫu in nơi gia công* (lát 2):**
-  - Bảng: Nơi gia công, Mẫu đang dùng, Loại (*Mẫu riêng* / *Mặc định*), Số cột trong bảng sản phẩm.
-  - Bấm dòng mở hộp: tải tệp mẫu lên, tick cột hiện trong bảng sản phẩm (18 cột), nút *Dùng mẫu mặc định*, *Bỏ qua*, *Ghi mẫu riêng*.
+  - Bảng liệt kê mọi nơi gia công, kể cả nơi chưa có mẫu riêng. Cột: Nơi gia công, Mẫu đang dùng, Loại (*Mẫu riêng* / *Mặc định*), Số cột trong bảng sản phẩm, Trạng thái kiểm.
+  - Bấm dòng mở hộp thoại như bản mẫu. Bản mẫu có ô tick 18 cột; thiết kế mẫu in của Agent 3 cho cột do khóa trong tệp quyết định, nên ô tick thành phần chỉ xem *Cột trong bảng sản phẩm*. Đây là chỗ khác bản mẫu, chờ A1 chấp nhận.
+  - Hộp còn có: tải tệp mẫu lên, kết quả kiểm theo từng ô, bảng tra khóa thu gọn được, chọn đơn thật để xem trước. Nút: *Dùng mẫu mặc định*, *Kiểm lại*, *Xem trước*, *Bỏ qua*, *Ghi mẫu riêng* (tắt khi lần kiểm cuối còn lỗi).
 
 ### M12. Hộp thoại
 
