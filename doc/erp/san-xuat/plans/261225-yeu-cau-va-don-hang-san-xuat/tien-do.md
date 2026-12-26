@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 10:45.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 10:55.
 
 ## 1. Nhìn nhanh
 
@@ -15,7 +15,7 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 | **Đơn hàng sản xuất** tới bước gửi nơi gia công | Xong phần một (lập, sửa, lên đơn, tách, trạng thái). Còn khung bộ phận ghi và in mẫu | Xong danh sách, thẻ Chờ lên đơn, trang tạo và sửa, trang chi tiết (dữ liệu mẫu). Đang làm các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại; còn popup dòng và khung bộ phận ghi | Màn danh sách và Chờ lên đơn rà đạt. API phần một: **ba lỗi chặn** (lập đơn vượt phạm vi công ty; hủy đơn đang duyệt làm đơn kẹt; nút Đóng đơn hiện khi chưa nhận gì), Agent 5 sửa | Chưa |
 | **Nhập kho** (lần nhập sinh phiếu kho, số dồn về đơn và yêu cầu) | Chưa bắt đầu | Chưa bắt đầu | Chưa | Chưa |
 | **Tiến độ sản xuất**, bản in danh sách hàng cần nhận, công nợ nơi gia công | Chưa bắt đầu | Xong màn Tiến độ (dữ liệu mẫu) | Chưa | Chưa |
-| **Kiểm thử** | Phiếu kiểm bản 0.13; kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ chạy được khoảng 95%, có vài bài đỏ chưa có danh sách | | | |
+| **Kiểm thử** | Phiếu kiểm bản 0.13; kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ của tám loại chứng từ đã chạy xong làm mốc: **không có bài đỏ có sẵn** (các bài đỏ lúc chạy đều do môi trường thử thiếu Redis, chạy lại đủ môi trường thì đạt hết) | | | |
 
 ## 2. Ai đang làm gì
 
@@ -25,7 +25,7 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 | Agent 3 (máy chủ) | Duyệt nhiều nhánh | Hàm đồng bộ lần nhập sang phiếu kho; in đơn cơ bản |
 | Agent 2 (màn hình) | Các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại đơn | Popup dòng đơn (phần sửa số đặt), khung bộ phận ghi; rồi chuyển các màn Đơn hàng sang máy chủ thật |
 | Agent 6 (màn hình) | Chuyển bốn màn Yêu cầu sang máy chủ thật | Nối màn Tiến độ khi có API |
-| Agent 4 (kiểm thử) | Chạy nốt bộ bài kiểm duyệt cũ | Rà trang tạo và sửa đơn, API Đơn hàng |
+| Agent 4 (kiểm thử) | Rà trang tạo và sửa đơn, trang chi tiết đơn | Kiểm lại bản sửa API Đơn hàng; thử ráp thật các màn Đơn hàng |
 
 ## 3. Mốc kế tiếp
 
