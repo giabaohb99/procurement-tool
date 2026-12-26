@@ -8,7 +8,7 @@ export interface ApprovalBranchCell {
   key: string
   name: string
   stage: number
-  /** 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại, 5 từ chối. */
+  /** 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại, 5 từ chối, 6 giữ kết quả lần gửi trước, 7 kẹt. */
   state: number
   by_name: string
   at: string | null
@@ -21,6 +21,8 @@ const STATE: Record<number, { label: string; tone: StatusTone }> = {
   3: { label: 'Đã duyệt', tone: 'done' },
   4: { label: 'Trả lại', tone: 'returned' },
   5: { label: 'Từ chối', tone: 'danger' },
+  6: { label: 'Giữ kết quả', tone: 'done' },
+  7: { label: 'Kẹt, không ra người duyệt', tone: 'danger' },
 }
 
 interface ApprovalBranchesGridProps {
@@ -42,7 +44,7 @@ export function ApprovalBranchesGrid({ branches, hint, onOpenInfo }: ApprovalBra
       <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {branches.map((branch) => {
           const state = STATE[branch.state] ?? STATE[1]
-          const signed = branch.state >= 3 && branch.at
+          const signed = (branch.state === 3 || branch.state === 6) && branch.at
           return (
             <li key={branch.key} className="min-w-0 rounded-md border bg-card px-3 py-2 text-sm" aria-label={branch.name}>
               <div className="flex items-start justify-between gap-2">

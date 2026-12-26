@@ -27,7 +27,7 @@ export function approvalStateBadge(order: Pick<ProductionOrderDetail, 'approval_
 /** Mốc duyệt của dữ liệu mẫu, dựng từ các nhánh vì kho mẫu không giữ dòng thời gian duyệt. */
 function mockEvents(branches: OrderApprovalBranch[] | null | undefined): MockApprovalEvent[] {
   return (branches ?? [])
-    .filter((branch) => branch.state >= 3)
+    .filter((branch) => branch.state >= 3 && branch.state <= 5)
     .map((branch) => ({
       at: branch.at,
       by_name: branch.by_name,
