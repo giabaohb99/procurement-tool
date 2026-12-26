@@ -9,6 +9,9 @@ import { MockApiError, matchesQuery, mockDelay, mockNotFound, paginate, qty, sor
 import type { MockOrder, MockRequest, MockRequestLine } from '../mock/mock-types'
 import type { PageResult } from '../types/common'
 import type {
+  DeptActionResult,
+  DeptInfo,
+  DeptRowInput,
   OrderApprovalBranch,
   OrderDatesPatch,
   OrderHeaderPatch,
@@ -27,6 +30,7 @@ import type {
   WaitingLineParams,
 } from '../types/production-order'
 import { isMock } from './data-source'
+import { mockApproveDept, mockDecideDept, mockGetDept, mockSaveDept } from './production-dept-mock'
 import {
   mockGetOrder,
   mockCloseOrder,
@@ -181,6 +185,34 @@ export async function closeProductionOrder(id: number, reason: string): Promise<
 export async function reopenProductionOrder(id: number): Promise<OrderMutationResult> {
   if (isMock('order')) return mockReopenOrder(id)
   return apiPost<OrderMutationResult>(`${BASE}/${id}/reopen`, {})
+}
+
+/** Khung ghi của một bộ phận (mục 6.9): ô dựng theo định nghĩa trả về. */
+export async function getDeptInfo(id: number, deptCode: string): Promise<DeptInfo> {
+  if (isMock('order')) return mockGetDept(id, deptCode)
+  return apiGet<DeptInfo>(`${BASE}/${id}/depts/${deptCode}`)
+}
+
+export async function saveDeptInfo(id: number, deptCode: string, rows: DeptRowInput[]): Promise<DeptActionResult> {
+  if (isMock('order')) return mockSaveDept(id, deptCode, rows)
+  return apiPut<DeptActionResult>(`${BASE}/${id}/depts/${deptCode}`, { rows })
+}
+
+/** Lưu rồi duyệt nhánh trong cùng giao dịch; dòng chưa đạt thì máy chủ cảnh báo, vẫn duyệt. */
+export async function approveDept(
+  id: number,
+  deptCode: string,
+  rows: DeptRowInput[],
+  comment: string,
+): Promise<DeptActionResult> {
+  if (isMock('order')) return mockApproveDept(id, deptCode, rows, comment)
+  return apiPost<DeptActionResult>(`${BASE}/${id}/depts/${deptCode}/approve`, { rows, comment })
+}
+
+/** Trả lại để sửa, hoặc từ chối cả đơn; lý do bắt buộc. */
+export async function decideDept(id: number, deptCode: string, kind: 'return' | 'reject', reason: string): Promise<DeptActionResult> {
+  if (isMock('order')) return mockDecideDept(id, deptCode, kind, reason)
+  return apiPost<DeptActionResult>(`${BASE}/${id}/depts/${deptCode}/${kind}`, { reason })
 }
 
 /* ---------- dữ liệu mẫu ---------- */

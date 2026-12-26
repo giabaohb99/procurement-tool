@@ -3,14 +3,19 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
+import { useAuth } from '@/core/auth/use-auth'
 import { useEntityApproval } from '@/modules/approval/hooks/use-approvals'
 import { queryKeys } from '@/shared/constants/query-keys'
 
 import {
   getOrderPrefill,
   getProductionOrder,
+  approveDept,
   closeProductionOrder,
+  decideDept,
+  getDeptInfo,
   listOrderBranches,
+  saveDeptInfo,
   listOrderStatuses,
   listSplitTargets,
   patchOrderDates,
@@ -32,6 +37,8 @@ import { MockApiError } from '../mock/mock-util'
 import { branchesFromStages } from '../utils/approval-branches'
 import type {
   ApprovalStage,
+  DeptActionResult,
+  DeptRowInput,
   OrderApprovalBranch,
   OrderDatesPatch,
   OrderHeaderPatch,
@@ -150,9 +157,10 @@ export function useOrderBranches(id: number): { data: OrderApprovalBranch[] | nu
     enabled: mock,
   })
   const real = useEntityApproval(ORDER_ENTITY, mock ? undefined : id)
+  const { user } = useAuth()
   if (mock) return { data: mockQuery.data }
   if (!real.data) return { data: real.isLoading ? undefined : null }
-  return { data: branchesFromStages((real.data as { stages?: ApprovalStage[] }).stages) }
+  return { data: branchesFromStages((real.data as { stages?: ApprovalStage[] }).stages, user?.employee_id) }
 }
 
 /** Báo kết quả chung của mọi thao tác ghi trên trang chi tiết: trạng thái vừa đổi và cảnh báo không chặn. */
@@ -241,4 +249,46 @@ export function useSplitTargets(id: number, enabled: boolean) {
     queryFn: () => listSplitTargets(id),
     enabled,
   })
+}
+
+/** Khung ghi của một bộ phận; chỉ gọi khi hộp mở (mỗi lần mở một đường đọc, thiết kế M9). */
+export function useDeptInfo(id: number, deptCode: string | null) {
+  return useQuery({
+    queryKey: queryKeys.productionOrder.card(id, `dept-${deptCode ?? ''}`),
+    queryFn: () => getDeptInfo(id, deptCode as string),
+    enabled: Boolean(deptCode),
+  })
+}
+
+/** Lưu, duyệt, trả lại, từ chối phần của một bộ phận; xong thì làm mới đơn, lưới nhánh và thẻ duyệt chung. */
+export function useDeptMutations(id: number) {
+  const queryClient = useQueryClient()
+  const invalidate = useInvalidateWaiting()
+  const done = (message: string) => (result: DeptActionResult) => {
+    toast.success(message)
+    result.warnings?.forEach((warning) => toast.warning(warning.message))
+    return Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: queryKeys.approval.all })])
+  }
+  const onError = (error: unknown) => {
+    if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
+  }
+  return {
+    save: useMutation({
+      mutationFn: ({ code, rows }: { code: string; rows: DeptRowInput[] }) => saveDeptInfo(id, code, rows),
+      onSuccess: done('Đã lưu thông tin bộ phận'),
+      onError,
+    }),
+    approve: useMutation({
+      mutationFn: ({ code, rows, comment }: { code: string; rows: DeptRowInput[]; comment: string }) =>
+        approveDept(id, code, rows, comment),
+      onSuccess: done('Đã lưu và duyệt'),
+      onError,
+    }),
+    decide: useMutation({
+      mutationFn: ({ code, kind, reason }: { code: string; kind: 'return' | 'reject'; reason: string }) =>
+        decideDept(id, code, kind, reason),
+      onSuccess: (result, { kind }) => done(kind === 'return' ? 'Đã trả lại đơn' : 'Đã từ chối đơn')(result),
+      onError,
+    }),
+  }
 }

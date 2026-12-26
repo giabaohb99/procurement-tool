@@ -12,7 +12,11 @@ vi.mock('@/core/api', () => api)
 import { DATA_SOURCE } from './data-source'
 import { listCompanies } from './lookup-api'
 import {
+  approveDept,
   closeProductionOrder,
+  decideDept,
+  getDeptInfo,
+  saveDeptInfo,
   exportProductionOrders,
   listOrderStatuses,
   listSplitTargets,
@@ -100,6 +104,20 @@ describe('production-order-api gọi máy chủ', () => {
     expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/close', { reason: '' })
     await reopenProductionOrder(31)
     expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/reopen', {})
+  })
+
+  it('khung ghi bộ phận M9 (mục 6.9)', async () => {
+    await getDeptInfo(31, 'NVL')
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/31/depts/NVL')
+    const rows = [{ order_line_id: 52, state: 1, ready_date_internal: '2027-01-05', ready_date_tax: null, values: { formula: 'CT-01' } }]
+    await saveDeptInfo(31, 'NVL', rows)
+    expect(api.apiPut).toHaveBeenLastCalledWith('/api/production-orders/31/depts/NVL', { rows })
+    await approveDept(31, 'NVL', rows, 'Đủ')
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/depts/NVL/approve', { rows, comment: 'Đủ' })
+    await decideDept(31, 'NVL', 'return', 'Thiếu')
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/depts/NVL/return', { reason: 'Thiếu' })
+    await decideDept(31, 'NVL', 'reject', 'Sai')
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/depts/NVL/reject', { reason: 'Sai' })
   })
 
   it('ô công ty đọc danh sách công ty theo phạm vi lập đơn (điều 34)', async () => {
