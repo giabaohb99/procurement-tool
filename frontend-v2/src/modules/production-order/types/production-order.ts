@@ -262,14 +262,14 @@ export interface OrderDatesPatch {
 
 /**
  * Một nhánh duyệt của lưới bảy bộ phận: 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại, 5 từ chối,
- * 6 giữ kết quả lần gửi trước, 7 kẹt (không ra người duyệt hoặc đã hủy).
+ * 6 giữ kết quả lần gửi trước, 7 kẹt (không ra người duyệt), 8 đã dừng (phiên duyệt bị hủy).
  */
 export interface OrderApprovalBranch {
   dept_code: string
   dept_name: string
   /** Chặng 1 (Pháp lý) hoặc 2 (sáu bộ phận cùng lúc). */
   stage: number
-  state: 1 | 2 | 3 | 4 | 5 | 6 | 7
+  state: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
   by_name: string
   at: string | null
   comment: string
@@ -386,4 +386,38 @@ export interface OrderLinePackage extends OrderDetailLine {
   can_edit_receipts: boolean
   can_edit_qty: boolean
   can_edit_sample: boolean
+}
+
+/* ---------- In đơn, Danh sách hàng cần nhận (thiết kế mẫu in mục 9, máy chủ Agent 3) ---------- */
+
+export interface OrderPrintPreview {
+  template_name: string
+  is_custom: boolean
+  draft: boolean
+  /** *BẢN NHÁP - chưa đủ duyệt* hoặc rỗng. */
+  banner: string
+  header: { key: string; label: string; value: string }[]
+  columns: { key: string; label: string }[]
+  /** Chuỗi đã định dạng sẵn để hiện, khóa theo `columns[].key`. */
+  rows: Record<string, string>[]
+  totals: { so_thung: string; so_thanh_pham: string }
+}
+
+export interface ReceivingListItem {
+  stt: number
+  product_code: string
+  product_name: string
+  legal_name: string
+  unit_name: string
+  cartons: number | string
+  loose: number | string
+  total: number | string
+  latest_mfg_date: string | null
+  note: string
+}
+
+export interface ReceivingList {
+  header: { so_don: string; noi_gia_cong: string; ngay_in: string; bien_so: string; tai_xe: string }
+  columns: { key: string; label: string }[]
+  items: ReceivingListItem[]
 }

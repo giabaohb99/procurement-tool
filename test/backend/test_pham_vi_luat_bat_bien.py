@@ -221,6 +221,10 @@ def test_bb3_khong_entity_nao_vua_public_vua_co_cot():
 #  Giá trị của bài kiểm này KHÔNG nằm ở 40 dòng đang có, mà ở dòng thứ 41: ai
 #  thêm controller mới buộc phải trả lời "màn này có phải lọc phạm vi không".
 BB4_CONTROLLER_MIEN_TRU = {
+    "production/progress_controller.py": "Agent 3, màn Tiến độ sản xuất (hop-dong-api 7.4): lọc phạm vi ở "
+                                          "`progress_query.scope_filter` bằng `scope_condition` của `production_order` (phạm vi đơn) "
+                                          "và `production_request` (Kinh doanh: dòng nối với yêu cầu trong phạm vi), hợp hai phần; "
+                                          "không có khóa nào thì 403 ở controller.",
     "processor_check/license_controller.py": "bao-CR-818: giấy phép nơi gia công — `supplier_license` và `supplier` đều PUBLIC, gác bằng quyền "
                                               "`supplier_license.*`. Hai đường hợp đồng của phòng Sản xuất lọc phạm vi ĐỌC hợp đồng bằng "
                                               "`apply_scope` ở `contract_flag_service` (ngoài phạm vi là 404; *mark* lọc ngay trong câu UPDATE).",

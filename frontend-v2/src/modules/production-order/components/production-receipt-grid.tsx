@@ -20,8 +20,8 @@ import {
   isCancelledRow,
   isInactiveRow,
   receiptQtyId,
+  ROW_ERROR_FIELDS,
   sumReceipts,
-  type ReceiptErrorField,
   type ReceiptErrors,
   type ReceiptField,
   type ReceiptFields,
@@ -86,6 +86,7 @@ const LAB_RESOLVED = ['Chưa có', 'Đã có phương án']
 
 function ledgerState(row: ReceiptRow): { text: string; tone: StatusTone } {
   if (row.removed) return { text: 'Sẽ hủy phiếu', tone: 'danger' }
+  if (row.restored) return { text: 'Sẽ thôi bỏ', tone: 'pending' }
   if (!row.saved) return { text: 'Chưa tạo phiếu', tone: 'pending' }
   if (row.change === 'stock') return { text: 'Có sửa, chờ cập nhật', tone: 'pending' }
   if (row.change === 'info') return { text: 'Có sửa, chưa lưu', tone: 'pending' }
@@ -131,8 +132,8 @@ export function ProductionReceiptGrid({
 
   const renderCell = (key: string, row: ReceiptRow, index: number): ReactNode => {
     const position = index + 1
-    const editable = canEdit && !isInactiveRow(row)
-    const withError = (field: ReceiptErrorField, control: ReactNode) => (
+    const editable = canEdit && !isInactiveRow(row) && !isCancelledRow(row)
+    const withError = (field: ReceiptField, control: ReactNode) => (
       <div className="space-y-1 text-left">
         {control}
         {errors[row.key]?.[field] && (
@@ -194,9 +195,9 @@ export function ProductionReceiptGrid({
           <span className="text-muted-foreground">chưa có</span>
         )
       case 'from_warehouse':
-        return withError('from_warehouse_id', row.saved?.from_warehouse_label ?? (from && warehouses[from]?.label))
+        return row.saved?.from_warehouse_label ?? (from && warehouses[from]?.label)
       case 'to_warehouse':
-        return withError('to_warehouse_id', row.saved?.to_warehouse_label ?? warehouses[to]?.label)
+        return row.saved?.to_warehouse_label ?? warehouses[to]?.label
       case 'qty':
         if (!editable) return <span className="tabular-nums">{formatQty(row.qty)}</span>
         return withError(
@@ -241,14 +242,30 @@ export function ProductionReceiptGrid({
           />
         )
       case 'state':
-        return <LedgerCell row={row} canRetry={canEdit} retryingId={retryingId} onRetry={onRetry} />
+        return (
+          <div className="space-y-1">
+            <LedgerCell row={row} canRetry={canEdit} retryingId={retryingId} onRetry={onRetry} />
+            {ROW_ERROR_FIELDS.map(
+              (field) =>
+                errors[row.key]?.[field] && (
+                  <p key={field} data-receipt-error className="text-xs whitespace-normal text-destructive">
+                    {errors[row.key][field]}
+                  </p>
+                ),
+            )}
+          </div>
+        )
       case 'actions':
-        if (!canEdit || isCancelledRow(row)) return null
-        return row.removed ? (
-          <Button type="button" variant="outline" size="sm" className="h-7 px-2" aria-label={`Bỏ hủy lần ${position}`} onClick={() => onToggleRemove(row)}>
-            Bỏ hủy
-          </Button>
-        ) : (
+        if (!canEdit) return null
+        if (row.removed || isCancelledRow(row)) {
+          const text = row.removed ? 'Bỏ hủy' : row.restored ? 'Vẫn bỏ' : 'Thôi bỏ'
+          return (
+            <Button type="button" variant="outline" size="sm" className="h-7 px-2" aria-label={`${text} lần ${position}`} onClick={() => onToggleRemove(row)}>
+              {text}
+            </Button>
+          )
+        }
+        return (
           <Button
             type="button"
             variant="ghost"
@@ -291,7 +308,7 @@ export function ProductionReceiptGrid({
         <Total label="Đã sản xuất" value={totals.produced} />
         <Total label="Có hóa đơn" value={totals.invoiced} />
         <Total label="Đã nhận về" value={totals.received} />
-        <Total label="Còn ở nơi gia công" value={totals.atProcessor} />
+        <Total label="Còn ở kho nơi gia công (kể cả mẫu)" value={totals.atProcessor} />
         {totals.atProcessor < 0 && <p className="w-full text-warning">Đang ghi nhận về nhiều hơn số đã sản xuất.</p>}
       </dl>
       <p className="text-xs text-muted-foreground">
@@ -371,7 +388,7 @@ function LedgerCell({
       {stuck && Number(saved.posted_qty) !== Number(saved.qty) && (
         <p className="text-xs whitespace-normal text-muted-foreground">Trong sổ đang là {formatQty(saved.posted_qty)}</p>
       )}
-      {stuck && canRetry && !row.removed && row.change === 'none' && (
+      {stuck && canRetry && !row.removed && !row.restored && row.change === 'none' && (
         <Button
           type="button"
           variant="outline"

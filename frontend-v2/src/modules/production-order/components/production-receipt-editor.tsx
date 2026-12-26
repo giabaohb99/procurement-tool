@@ -1,3 +1,4 @@
+import type { AxiosError } from 'axios'
 import { Check, Loader2 } from 'lucide-react'
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { flushSync } from 'react-dom'
@@ -6,7 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { isReceiptOffline } from '../api/production-receipt-api'
-import { useLineReceipts, useReceiptMutations } from '../hooks/use-production-receipts'
+import { useLineReceipts, useReceiptMutations, useReceiptOrderNotice } from '../hooks/use-production-receipts'
 import type { ReceiptKind, ReceiptWarehouses } from '../types/production-receipt'
 import { formatQty } from '../utils/format-qty'
 import { readFieldErrors } from '../utils/order-line-draft'
@@ -75,11 +76,14 @@ export function ProductionReceiptEditor({
 }: ProductionReceiptEditorProps) {
   const offline = isReceiptOffline()
   const { data, isLoading, isError } = useLineReceipts(orderId, lineId)
-  const { save, saveQty, retry } = useReceiptMutations(orderId, lineId)
+  const { save, saveQty, retry, refresh } = useReceiptMutations(orderId, lineId)
+  const orderNotice = useReceiptOrderNotice(orderId)
   const [draft, setDraft] = useState(EMPTY_RECEIPT_DRAFT)
   const [errors, setErrors] = useState<Record<string, ReceiptErrors>>({})
   const [invalidDates, setInvalidDates] = useState<ReadonlySet<string>>(new Set())
   const [asking, setAsking] = useState(false)
+  /** Lưu mà máy chủ lỗi giữa chừng: lần nhập có thể đã vào rồi, bấm lưu lại là thành phiếu đôi. */
+  const [maybeSaved, setMaybeSaved] = useState(false)
   const nextKeyRef = useRef(0)
   //  `disabled` chưa kịp đổi giữa hai cú bấm đúp. Lưu xong mà đóng hộp thì giữ nguyên cờ: hộp còn nằm đó một nhịp để
   //  chạy hiệu ứng, bấm trúng lúc ấy là tạo phiếu lần hai.
@@ -89,7 +93,7 @@ export function ProductionReceiptEditor({
   const warehouses = data?.warehouses ?? NO_WAREHOUSES
   const rows = buildReceiptRows(data?.receipts ?? [], draft)
   const changes = countReceiptChanges(rows)
-  const receiptChanged = changes.created + changes.updated + changes.infoOnly + changes.cancelled > 0
+  const receiptChanged = changes.created + changes.updated + changes.infoOnly + changes.cancelled + changes.restored > 0
   const qtyChanged = qtyOrdered.from !== qtyOrdered.to || qtySample.from !== qtySample.to
   const pending = save.isPending || saveQty.isPending
 
@@ -175,6 +179,7 @@ export function ProductionReceiptEditor({
         await saveQty.mutateAsync({ ...(ordered && { qty_ordered: ordered }), ...(sample && { qty_sample: sample }) })
         return onClose()
       }
+      setMaybeSaved(false)
       const { summary } = await save.mutateAsync(toReceiptSaveInput(rows, warehouses, { ordered, sample }))
       if (summary.failed === 0) return onClose()
       //  Lần nhập đã lưu hết, chỉ là chưa vào sổ: nháp xong việc, ở lại để xem lỗi và bấm Làm lại.
@@ -186,6 +191,11 @@ export function ProductionReceiptEditor({
       busyRef.current = false
       //  Câu lỗi chung đã được báo; ở đây chỉ tô đỏ đúng ô máy chủ chỉ ra và giữ nguyên chữ đã gõ.
       showErrors(parseReceiptErrors(readFieldErrors(error), rows))
+      const status = (error as AxiosError).response?.status
+      if (receiptChanged && !(status && status < 500)) {
+        setMaybeSaved(true)
+        void refresh()
+      }
     }
   }
 
@@ -203,6 +213,17 @@ export function ProductionReceiptEditor({
         </p>
       ) : (
         <div className="space-y-2">
+          {maybeSaved && (
+            <p role="alert" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+              Máy chủ lỗi giữa chừng, lần nhập vừa ghi có thể đã được lưu. Xem lại bảng: dòng nào đã có thì xóa dòng mới
+              trùng với nó rồi hãy lưu tiếp.
+            </p>
+          )}
+          {editable && orderNotice && (
+            <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+              {orderNotice}. Vẫn ghi được lần nhập.
+            </p>
+          )}
           {editable && !(warehouses.processor && warehouses.company) && (
             <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
               {warehouses.processor ? 'Công ty' : 'Nơi gia công'} chưa có kho bật sổ nên chưa ghi được lần nhập đi qua kho đó.
@@ -267,7 +288,7 @@ function ConfirmPanel({
   onDiscard: () => void
   onConfirm: () => void
 }) {
-  const { created, updated, infoOnly, cancelled, blank } = changes
+  const { created, updated, infoOnly, cancelled, restored, blank } = changes
   const touchesStock = created + updated + cancelled > 0
   const title = touchesStock ? 'Xác nhận tạo và cập nhật phiếu kho?' : canSave ? 'Lưu thay đổi của dòng?' : 'Đóng mà không lưu?'
   return (
@@ -291,6 +312,7 @@ function ConfirmPanel({
               {cancelled} lần nhập bị bỏ: máy <b>hủy {cancelled} phiếu kho</b>
             </li>
           )}
+          {restored > 0 && <li>{restored} lần nhập thôi bỏ: giữ lại phiếu kho đang có</li>}
           {infoOnly > 0 && <li>{infoOnly} lần nhập chỉ sửa hóa đơn, Lab, xe hoặc ghi chú: không lập lại phiếu kho</li>}
           {qtyOrdered.from !== qtyOrdered.to && (
             <li>

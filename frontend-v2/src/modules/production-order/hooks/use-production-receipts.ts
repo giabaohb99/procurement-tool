@@ -3,17 +3,39 @@ import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
+import { isMock } from '../api/data-source'
 import { isReceiptOffline, productionReceiptApi, type LineQtyInput } from '../api/production-receipt-api'
+import { APPROVAL_STATE } from '../config/order-status'
 import { MockApiError } from '../mock/mock-util'
+import type { ProductionOrderDetail } from '../types/production-order'
 import type { ReceiptSaveInput, ReceiptSaveResult, StatusChanged } from '../types/production-receipt'
 
-/** Các lần nhập của một dòng đơn, cho bảng trong popup dòng. */
+/**
+ * Các lần nhập của một dòng đơn, cho bảng trong popup dòng. Máy chủ trả cả dòng lẫn lần nhập ở một đường (mục 7.1), nên
+ * dùng chung khóa với `useOrderLine` của nửa trên popup: mở popup chỉ gọi một lần.
+ */
 export function useLineReceipts(orderId: number, lineId: number) {
   return useQuery({
-    queryKey: queryKeys.productionOrder.card(orderId, `line-receipts-${lineId}`),
+    queryKey: isMock('receipt')
+      ? queryKeys.productionOrder.card(orderId, `line-receipts-${lineId}`)
+      : queryKeys.productionOrder.line(orderId, lineId),
     queryFn: () => productionReceiptApi.ofLine(orderId, lineId),
     enabled: !isReceiptOffline(),
   })
+}
+
+/**
+ * Câu nhắc khi ghi lần nhập cho đơn chưa đủ điều kiện (plan điều 46), chỉ nhắc, không chặn. Đọc gói đơn trang chi tiết đã
+ * tải sẵn trong bộ nhớ đệm, không gọi thêm: mở popup vẫn chỉ gọi một đường.
+ */
+export function useReceiptOrderNotice(orderId: number): string {
+  const { data: order } = useQuery<ProductionOrderDetail>({
+    queryKey: queryKeys.productionOrder.detail(orderId),
+    enabled: false,
+  })
+  if (!order) return ''
+  if (order.approval_state !== APPROVAL_STATE.APPROVED) return 'Đơn chưa đủ duyệt'
+  return order.sent_date ? '' : 'Đơn chưa có ngày gửi đơn'
 }
 
 /** Mọi lần nhập của đơn, cho thẻ *Nhập kho* của trang chi tiết. */
@@ -63,6 +85,7 @@ export function useReceiptMutations(orderId: number, lineId: number) {
     if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
   }
   return {
+    refresh,
     save: useMutation({
       mutationFn: (input: ReceiptSaveInput) => productionReceiptApi.save(orderId, lineId, input),
       onSuccess: (result) => {

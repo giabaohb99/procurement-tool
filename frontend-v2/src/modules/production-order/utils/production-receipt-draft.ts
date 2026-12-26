@@ -38,6 +38,8 @@ export type ReceiptField = keyof ReceiptFields
 export interface ReceiptDraft {
   edits: Record<number, Partial<ReceiptFields>>
   removed: number[]
+  /** Lần đã bỏ từ trước mà phiếu kho chưa hủy được, nay người dùng thôi bỏ. */
+  restored: number[]
   added: ({ key: string } & ReceiptFields)[]
 }
 
@@ -47,16 +49,19 @@ export interface ReceiptRow extends ReceiptFields {
   saved: ProductionReceipt | null
   /** Người dùng đánh dấu bỏ trong lượt này, chưa lưu. */
   removed: boolean
+  /** Người dùng thôi bỏ trong lượt này, chưa lưu. */
+  restored: boolean
   /** `stock`: có đổi ô đụng sổ kho; `info`: chỉ đổi hóa đơn, Lab, xe, ghi chú. */
   change: 'none' | 'info' | 'stock'
 }
 
-/** Kho do máy điền theo loại, nhưng máy chủ vẫn báo lỗi ở ô kho khi chưa có kho bật sổ. */
-export type ReceiptErrorField = ReceiptField | 'from_warehouse_id' | 'to_warehouse_id'
+/** Lỗi không thuộc ô gõ nào (kho do máy điền, hạn dùng máy tính, không bỏ được dòng) hiện ở cột *Sổ kho*, cột luôn mở. */
+export const ROW_ERROR_FIELDS = ['row', 'kind', 'from_warehouse_id', 'to_warehouse_id', 'exp_date'] as const
+export type ReceiptErrorField = ReceiptField | (typeof ROW_ERROR_FIELDS)[number]
 
 export type ReceiptErrors = Partial<Record<ReceiptErrorField, string>>
 
-export const EMPTY_RECEIPT_DRAFT: ReceiptDraft = { edits: {}, removed: [], added: [] }
+export const EMPTY_RECEIPT_DRAFT: ReceiptDraft = { edits: {}, removed: [], restored: [], added: [] }
 
 /** Đổi các ô này thì phiếu kho phải lập thêm hoặc lập lại (thiết kế dữ liệu mục 7). */
 const STOCK_FIELDS: ReadonlySet<ReceiptField> = new Set(['doc_date', 'qty', 'lot_no', 'mfg_date'])
@@ -95,14 +100,14 @@ function changedFields(row: ReceiptRow): ReceiptField[] {
   return (Object.keys(before) as ReceiptField[]).filter((field) => before[field] !== row[field])
 }
 
-/** Lần nhập đã bỏ từ trước mà phiếu kho chưa hủy xong: còn phải hiện để bấm *Làm lại*, nhưng không sửa được. */
+/** Lần nhập đã bỏ từ trước mà phiếu kho chưa hủy xong: còn hiện để bấm *Làm lại* hoặc *Thôi bỏ*, không sửa được. */
 export function isCancelledRow(row: ReceiptRow): boolean {
   return row.saved?.is_cancelled ?? false
 }
 
 /** Dòng không còn tính vào số lượng: đã bỏ, hoặc vừa đánh dấu bỏ. */
 export function isInactiveRow(row: ReceiptRow): boolean {
-  return row.removed || isCancelledRow(row)
+  return row.removed || (isCancelledRow(row) && !row.restored)
 }
 
 /** Dòng của bảng: các lần nhập đã lưu (trừ lần đã bỏ và gỡ xong khỏi sổ) rồi tới dòng mới. */
@@ -116,13 +121,14 @@ export function buildReceiptRows(receipts: ProductionReceipt[], draft: ReceiptDr
         key: String(receipt.id),
         saved: receipt,
         removed: draft.removed.includes(receipt.id),
+        restored: draft.restored.includes(receipt.id),
         change: 'none',
       }
       const changed = changedFields(row)
       if (changed.length > 0) row.change = changed.some((field) => STOCK_FIELDS.has(field)) ? 'stock' : 'info'
       return row
     })
-  const added = draft.added.map((fields): ReceiptRow => ({ ...fields, saved: null, removed: false, change: 'none' }))
+  const added = draft.added.map((fields): ReceiptRow => ({ ...fields, saved: null, removed: false, restored: false, change: 'none' }))
   return [...saved, ...added]
 }
 
@@ -136,14 +142,15 @@ export function patchReceipt(draft: ReceiptDraft, row: ReceiptRow, patch: Partia
   return { ...draft, edits: { ...draft.edits, [id]: { ...draft.edits[id], ...next } } }
 }
 
-/** Dòng mới thì xóa; dòng đã lưu thì đánh dấu bỏ, bấm lại là thôi bỏ. */
+const toggleId = (ids: number[], id: number) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id])
+
+/** Dòng mới thì xóa; dòng đã lưu thì đánh dấu bỏ, bấm lại là như cũ; dòng đã bỏ từ trước thì đánh dấu thôi bỏ. */
 export function toggleRemoveReceipt(draft: ReceiptDraft, row: ReceiptRow): ReceiptDraft {
   if (!row.saved) return { ...draft, added: draft.added.filter((item) => item.key !== row.key) }
   const { id } = row.saved
-  return {
-    ...draft,
-    removed: row.removed ? draft.removed.filter((item) => item !== id) : [...draft.removed, id],
-  }
+  return isCancelledRow(row)
+    ? { ...draft, restored: toggleId(draft.restored, id) }
+    : { ...draft, removed: toggleId(draft.removed, id) }
 }
 
 /** Thêm một dòng điền sẵn theo loại (bản mẫu 1.1, hàm lwAdd). */
@@ -182,6 +189,7 @@ export interface ReceiptChanges {
   /** Chỉ đổi hóa đơn, Lab, xe, ghi chú: không lập lại phiếu kho. */
   infoOnly: number
   cancelled: number
+  restored: number
   /** Dòng mới chưa có số lượng, sẽ bị bỏ qua. */
   blank: number
 }
@@ -193,6 +201,7 @@ export function countReceiptChanges(rows: ReceiptRow[]): ReceiptChanges {
     updated: count((row) => !row.removed && row.change === 'stock'),
     infoOnly: count((row) => !row.removed && row.change === 'info'),
     cancelled: count((row) => row.removed),
+    restored: count((row) => row.restored),
     blank: count((row) => !row.saved && row.qty <= 0),
   }
 }
@@ -238,7 +247,7 @@ export function toReceiptSaveInput(
     qty_ordered: qty.ordered,
     qty_sample: qty.sample,
     create: createdRows(rows).map((row) => {
-      const { key: _key, saved: _saved, removed: _removed, change: _change, ...fields } = row
+      const { key: _key, saved: _saved, removed: _removed, restored: _restored, change: _change, ...fields } = row
       const { from, to } = RECEIPT_KINDS[row.kind]
       return {
         ...toInput<ReceiptInput>(row, Object.keys(fields) as ReceiptField[]),
@@ -251,17 +260,25 @@ export function toReceiptSaveInput(
       ...toInput<Partial<ReceiptInput>>(row, changedFields(row)),
     })),
     cancel: rows.filter((row) => row.removed).map((row) => row.saved!.id),
+    restore: rows.filter((row) => row.restored).map((row) => row.saved!.id),
   }
 }
 
-/** Lỗi máy chủ `create[0].doc_date`, `update[1].qty` về đúng dòng của bảng; số trong ngoặc đếm từ 0 (hợp đồng 7.2). */
+/** Lỗi máy chủ `create[0].doc_date`, `update[1].qty`, `cancel[0]` về đúng dòng của bảng; số trong ngoặc đếm từ 0 (hợp đồng 7.2). */
 export function parseReceiptErrors(errors: ApiFieldError[], rows: ReceiptRow[]): Record<string, ReceiptErrors> {
-  const groups = { create: createdRows(rows), update: updatedRows(rows) }
+  const groups = {
+    create: createdRows(rows),
+    update: updatedRows(rows),
+    cancel: rows.filter((row) => row.removed),
+    restore: rows.filter((row) => row.restored),
+  }
   const found: Record<string, ReceiptErrors> = {}
   for (const { field, message } of errors) {
-    const match = /^(create|update)\[(\d+)\]\.(\w+)$/.exec(field)
+    const match = /^(create|update|cancel|restore)\[(\d+)\](?:\.(\w+))?$/.exec(field)
     const row = match && groups[match[1] as keyof typeof groups][Number(match[2])]
-    if (row) found[row.key] = { ...found[row.key], [match[3]]: message }
+    //  `update[0].id` là lần nhập không còn: lỗi của cả dòng, không phải của một ô.
+    const target = !match?.[3] || match[3] === 'id' ? 'row' : match[3]
+    if (row) found[row.key] = { ...found[row.key], [target]: message }
   }
   return found
 }
@@ -275,13 +292,16 @@ export interface ReceiptTotals {
   atProcessor: number
 }
 
-/** Số một dòng góp vào tổng. Lần đã bỏ mà phiếu kho chưa hủy được thì hàng vẫn còn trong sổ. */
+/**
+ * Số một dòng góp vào tổng. Dòng không đụng tới thì lấy số trong sổ kho, để khớp số trên đơn: lần ghi sổ lỗi chưa vào sổ,
+ * còn lần đã bỏ mà phiếu kho chưa hủy được thì hàng vẫn ở đó. Dòng đang sửa thì lấy số đang gõ.
+ */
 function countedQty(row: ReceiptRow): number {
-  if (row.saved?.is_cancelled) return Number(row.saved.posted_qty)
-  return row.removed ? 0 : row.qty
+  if (row.removed) return 0
+  return row.saved && row.change !== 'stock' ? Number(row.saved.posted_qty) : row.qty
 }
 
-/** Dòng tổng của bảng, tính theo số đang gõ. */
+/** Dòng tổng của bảng (plan điều 43: theo sổ kho, kể cả hàng mẫu), cộng thêm phần đang gõ. */
 export function sumReceipts(rows: ReceiptRow[]): ReceiptTotals {
   const sum = (test: (row: ReceiptRow) => boolean) =>
     rows.reduce((total, row) => (test(row) ? total + countedQty(row) : total), 0)

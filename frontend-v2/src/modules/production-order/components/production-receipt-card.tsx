@@ -1,4 +1,5 @@
 import { PackageCheck } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { Badge } from '@/shared/ui/badge'
@@ -68,12 +69,23 @@ interface ProductionReceiptCardProps {
   orderId: number
   /** Mở popup dòng của đúng dòng sản phẩm; chưa truyền thì bấm dòng không làm gì. */
   onOpenLine?: (lineId: number) => void
+  /** Nút riêng ở đầu thẻ, ví dụ *Danh sách nhận hàng*. */
+  actions?: ReactNode
 }
 
 /** Thẻ 4 *Nhập kho* của chi tiết đơn (M7): mọi lần nhập của các dòng, chỉ xem. Ghi và sửa trong popup dòng. */
-export function ProductionReceiptCard({ orderId, onOpenLine }: ProductionReceiptCardProps) {
+export function ProductionReceiptCard({ orderId, onOpenLine, actions }: ProductionReceiptCardProps) {
   return (
-    <LazyCard title="Nhập kho" icon={PackageCheck} actions={<ReceiptCount orderId={orderId} />}>
+    <LazyCard
+      title="Nhập kho"
+      icon={PackageCheck}
+      actions={
+        <>
+          <ReceiptCount orderId={orderId} />
+          {actions}
+        </>
+      }
+    >
       {() => (isReceiptOffline() ? <CardEmpty>Phần nhập kho chưa nối máy chủ.</CardEmpty> : <ReceiptTable orderId={orderId} onOpenLine={onOpenLine} />)}
     </LazyCard>
   )

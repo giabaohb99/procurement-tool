@@ -113,6 +113,18 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## SX-TIEN-DO-SAN-XUAT-2612 | Đơn hàng sản xuất: API màn Tiến độ sản xuất (T37)
+- status: xong
+- date: 2026-12-26
+- pic: NSU209
+- tag: Sản xuất
+
+Màn Tiến độ sản xuất có máy chủ hoàn chỉnh: mỗi lần nhập của mỗi dòng đơn một dòng, dòng đơn chưa nhập vẫn có một dòng; tìm theo số đơn, số yêu cầu, nơi gia công, mã hoặc tên sản phẩm, số phiếu kho; lọc công ty, nơi gia công, tiến độ, tình trạng nhận, theo ngày đơn hoặc ngày phiếu; sắp theo mọi cột; phân trang ở máy chủ, một trang hai câu truy vấn; xuất Excel đúng tập đang lọc và thứ tự đang sắp, 27 cột đúng tên trên màn. Kinh doanh xem được tiến độ các dòng thuộc yêu cầu trong phạm vi của mình (trước đó bị chặn). Bản đầu do bên Đơn hàng viết; khi nhận lại khu này đã sửa phạm vi Kinh doanh, bỏ hai bảng tạm gom cả bảng liên kết và bảng tệp ở mỗi trang (chậm khi dữ liệu lớn), xuất Excel đếm trước rồi mới đọc.
+
+Mã nguồn: `backend/app/modules/production/progress_query.py`, `backend/app/modules/production/progress_controller.py`, `test/backend/test_tien_do_san_xuat_t37.py`, `test/backend/test_don_hang_san_xuat_lat_c.py` (một dòng: Kinh doanh xem được), `test/backend/test_pham_vi_luat_bat_bien.py` (một dòng miễn trừ có lý do), hợp đồng API mục 7.4.
+Commit: commit kế.
+Deploy: chưa.
+
 ## SX-IN-DON-CO-BAN-2612 | Đơn hàng sản xuất: in đơn gửi nơi gia công và Danh sách hàng cần nhận (bản cơ bản)
 - status: xong
 - date: 2026-12-26
@@ -121,7 +133,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 Đơn hàng sản xuất in được ra tệp Excel theo mẫu mặc định 18 cột của sheet gửi đơn nơi gia công: đầu đơn (số đơn, ngày, nơi gia công, công ty, thương hiệu, người phụ trách, ghi chú nơi gia công), mỗi dòng đơn một hàng với số thùng ghi dạng thùng và lẻ, số thành phẩm kể cả mẫu là ô số thật, ngày yêu cầu sẵn kho lấy từ dòng yêu cầu, công thức và màu bán thành phẩm từ khối Nguyên liệu, hai cột cấu thành ghép từ khối Nguyên liệu và Vật tư bao bì, năm cột vật tư bao bì từ ô bộ phận Vật tư bao bì ghi (chưa ghi thì trống); hàng tổng, hai ô ký, khổ ngang. Bản in không có đơn giá nào. Đơn chưa đủ duyệt vẫn in được nhưng có dải BẢN NHÁP. Có đường dữ liệu cho hộp xem trước, dựng cùng bộ khóa với tệp nên hai nơi không lệch.
 
-Bản in Danh sách hàng hóa cần nhận: mỗi dòng đơn còn hàng ở kho nơi gia công một dòng, 10 cột như bản mẫu (số thùng, số lẻ, tổng, ngày sản xuất mới nhất), có bản dữ liệu cho trang in và tệp Excel.
+Bản in Danh sách hàng hóa cần nhận: mỗi dòng đơn còn hàng ở kho nơi gia công một dòng, 10 cột như bản mẫu (số thùng, số lẻ, tổng, ngày sản xuất mới nhất), có bản dữ liệu cho trang in và tệp Excel. Sau rà của bên kiểm thử: số cần nhận không tính hàng nhập mẫu (chỉ thành phẩm và dư, trừ phần đã nhận về), đầu tờ, cột STT, nhãn cột và hai ô ký đúng bản mẫu, ô số không còn dấu chấm thừa, bản in đơn chỉ còn bốn câu truy vấn.
 
 Mã nguồn: `backend/app/modules/production/print_service.py`, `backend/app/modules/production/print_controller.py`, `backend/app/main.py` (thêm đăng ký đường), `test/backend/test_in_don_hang_san_xuat_g6.py`, thiết kế mẫu in bản 0.4.
 Commit: commit kế.
@@ -134,6 +146,8 @@ Deploy: chưa; A1 dựng dev khi đủ nghiệp vụ.
 - tag: Sản xuất
 
 Mỗi lần nhập kho của một dòng đơn hàng sản xuất nay tự sinh phiếu kho và xác nhận ngay, mỗi lần nhập một giao dịch riêng. Máy so lần nhập với các phiếu còn hiệu lực của nó: lần nhập mới thì lập phiếu, chỉ tăng số thì lập phiếu chênh, giảm số hay đổi loại, kho, ngày, lô thì hủy phiếu cũ rồi lập lại, bỏ lần nhập thì hủy hết; chỉ đổi số hoặc ngày hóa đơn thì chép sang phiếu, không lập lại. Năm loại lần nhập ra đúng loại phiếu (nhập thành phẩm, nhập mẫu, nhập dư là phiếu nhập ở kho nơi gia công; nhận về kho và trả hàng là phiếu chuyển giữa kho nơi gia công và kho công ty). Lỗi của phần Kho (tháng đã chốt, không đủ tồn vì hàng đã chuyển đi...) không làm mất số người dùng vừa gõ: lần nhập ghi sổ lỗi kèm câu báo, số trên đơn giữ số cũ, bấm làm lại được. Hai lượt làm lại cùng lúc chỉ ra một phiếu. Sau khi ghi sổ, số đã sản xuất, đã nhận, trạng thái đơn và yêu cầu được tính lại trong cùng giao dịch.
+
+Sửa sau đo của bên kiểm thử (26/12): hai người lưu lần nhập cùng lúc, kể cả hai đơn khác nhau, từng bị khóa chéo cơ sở dữ liệu và trả lỗi 500 trong khi lần nhập đã lưu (bấm lưu lại thành trùng). Nay bỏ câu khóa đọc gây khóa chéo, và khi đụng giao dịch khác thì tự thử lại vài lần rồi mới ghi sổ lỗi để bấm làm lại, không còn lỗi 500; có bài chạy trên MySQL thật (bản cũ đỏ cả bốn lượt).
 
 Phần Kho thêm mã nguồn phiếu Đơn hàng sản xuất; phiếu tự sinh từ đơn được dùng loại Nhập mẫu dù loại đó ngưng dùng ở ô chọn (phiếu lập tay vẫn bị chặn); ba loại nhập thành phẩm, nhập mẫu, nhập dư vào danh sách khóa đổi ngăn.
 

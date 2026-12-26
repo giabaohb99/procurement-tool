@@ -8,7 +8,7 @@ const STATE: Record<ApprovalBranchState, OrderApprovalBranch['state']> = {
   rejected: 5,
   kept: 6,
   blocked: 7,
-  cancelled: 7,
+  cancelled: 8,
 }
 
 /** Mã việc của người đã ký nhánh: 3 đã duyệt, 7 giữ kết quả lần gửi trước. */

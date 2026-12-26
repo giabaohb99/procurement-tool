@@ -20,6 +20,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { RequestFormLinesTable } from '../components/request-form-lines-table'
 import { LockedInfoField, RequestReasonBanner } from '../components/request-info-card'
+import { RequestLoadError } from '../components/request-load-error'
 import { RequestLineDialog } from '../components/request-line-dialog'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import {
@@ -48,7 +49,7 @@ export function ProductionRequestFormPage() {
   const { can } = usePermission()
   const id = idParam && /^\d+$/.test(idParam) ? Number(idParam) : null
   const isNew = idParam === undefined
-  const { data: request, isLoading } = useProductionRequest(id)
+  const { data: request, isLoading, error, refetch } = useProductionRequest(id)
   //  Đã mở để sửa thì giữ biểu mẫu tới khi rời trang: gửi duyệt xong máy chủ trả can_edit = false TRƯỚC khi kịp chuyển trang.
   const [openedId, setOpenedId] = useState<number | null>(null)
   if (request?.actions.can_edit && openedId !== request.id) setOpenedId(request.id)
@@ -71,23 +72,18 @@ export function ProductionRequestFormPage() {
       </PageContainer>
     )
   }
-  if (!request || (!request.actions.can_edit && openedId !== request.id)) {
+  if (!request) return <RequestLoadError error={error} onRetry={() => void refetch()} />
+  if (!request.actions.can_edit && openedId !== request.id) {
     return (
       <ErrorState
-        title={request ? `Không sửa được ${request.code}` : 'Không tìm thấy yêu cầu sản xuất'}
-        description={
-          request
-            ? 'Chỉ sửa được yêu cầu còn nháp hoặc bị trả lại, và khi bạn có quyền sửa.'
-            : 'Yêu cầu có thể đã bị xóa hoặc nằm ngoài phạm vi dữ liệu của bạn.'
-        }
+        title={`Không sửa được ${request.code}`}
+        description="Chỉ sửa được yêu cầu còn nháp hoặc bị trả lại, và khi bạn có quyền sửa."
       >
         <Button
           variant="outline"
-          onClick={() =>
-            navigate(request ? appRoutes.production.requestDetail(request.id) : appRoutes.production.requests)
-          }
+          onClick={() => navigate(appRoutes.production.requestDetail(request.id))}
         >
-          {request ? 'Về trang chi tiết' : 'Về danh sách yêu cầu'}
+          Về trang chi tiết
         </Button>
       </ErrorState>
     )

@@ -22,11 +22,14 @@ khác thì ghi theo đơn vị giao dịch với hệ số chung ở danh mục 
 (`pack_size` lớn hơn 1); vẫn không có thì báo lỗi, không đoán. Lô: tìm hoặc tạo theo (mã, nơi gia công, số lô).
 """
 import logging
+import random
+import time
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.core.production_codes import ProductionReceiptKind, ProductionReceiptState
@@ -64,6 +67,15 @@ class _SyncFail(Exception):
     """Lỗi nghiệp vụ: câu báo người dùng, ghi vào `sync_error`."""
 
 
+class _Busy(Exception):
+    """Đụng giao dịch khác (khóa chéo, chờ khóa quá hạn, hai người cùng tạo một dòng tồn): lùi rồi tự thử lại."""
+
+
+BUSY_MESSAGE = "Kho đang có người cùng ghi sổ đúng dòng tồn này: bấm làm lại"
+ATTEMPTS = 4
+_LOCK_ERRORS = (1205, 1213)   # chờ khóa quá hạn, khóa chéo
+
+
 @dataclass(frozen=True)
 class _Plan:
     """Phiếu mà lần nhập CẦN có: khóa so với phiếu đang hiệu lực và dữ liệu để lập."""
@@ -97,14 +109,29 @@ def sync_receipt(db: Session, receipt_id: int, actor_user_id: int) -> SyncResult
     receipt = db.get(ProductionReceipt, receipt_id)
     if receipt is None:
         return SyncResult(receipt_id, int(ProductionReceiptState.FAILED), ZERO, None, "", "Không tìm thấy lần nhập")
-    try:
-        return _sync(db, receipt, actor_user_id)
-    except _SyncFail as fail:
-        return _record_failure(db, receipt_id, str(fail), actor_user_id)
-    except HTTPException as exc:
-        if exc.status_code >= 500:
-            raise
-        return _record_failure(db, receipt_id, _http_message(exc), actor_user_id)
+    for attempt in range(ATTEMPTS):
+        try:
+            return _sync(db, receipt, actor_user_id)
+        except _SyncFail as fail:
+            return _record_failure(db, receipt_id, str(fail), actor_user_id)
+        except (_Busy, OperationalError, HTTPException) as exc:
+            if isinstance(exc, OperationalError) and not _is_lock_error(exc):
+                raise
+            if isinstance(exc, HTTPException):
+                if exc.status_code >= 500:
+                    raise
+                if exc.status_code != 409:
+                    return _record_failure(db, receipt_id, _http_message(exc), actor_user_id)
+            #  Đụng giao dịch khác: lùi, chờ một chút rồi làm lại từ đầu (đọc lại lần nhập). Hết lượt thì ghi lỗi để bấm
+            #  làm lại, KHÔNG để lọt 500: lần nhập đã lưu ở bước 1, lỗi 500 làm người dùng lưu lại thành hai lần nhập.
+            db.rollback()
+            if attempt == ATTEMPTS - 1:
+                return _record_failure(db, receipt_id, BUSY_MESSAGE, actor_user_id)
+            time.sleep(random.uniform(0.05, 0.2) * (attempt + 1))
+            receipt = db.get(ProductionReceipt, receipt_id)
+            if receipt is None:
+                return SyncResult(receipt_id, int(ProductionReceiptState.FAILED), ZERO, None, "", "Không tìm thấy lần nhập")
+    raise AssertionError("không tới được đây")
 
 
 def _sync(db: Session, receipt, actor_id: int) -> SyncResult:
@@ -253,7 +280,7 @@ def _post(posting_service, db: Session, doc, actor_id: int) -> None:
         result = posting_service.post_stock_doc(db, doc.id, actor_id, acknowledged=True, enforce_maker_checker=False,
                                                 may_backdate=True, retry=False)
     except ConcurrentWrite:
-        raise _SyncFail("Kho đang có người cùng ghi sổ đúng dòng tồn này: bấm làm lại") from None
+        raise _Busy() from None
     if not result.posted:
         raise _SyncFail(_issue_message(result.errors, "Phiếu kho chưa xác nhận được"))
 
@@ -285,10 +312,10 @@ def _live_docs(db: Session, receipt_id: int) -> list[tuple]:
                      StockDoc.status == int(StockDocStatus.POSTED), StockDoc.reverses_doc_id.is_(None),
                      StockDocLine.source_line_id == receipt_id)
              .order_by(StockDoc.id, StockDocLine.line_no).populate_existing())
-    if db.bind is not None and db.bind.dialect.name in ("mysql", "postgresql"):
-        #  Đọc KHÓA (chia sẻ): sau khi chờ khóa dòng lần nhập, câu đọc thường ở REPEATABLE READ vẫn thấy ảnh chụp đầu giao
-        #  dịch — lượt làm lại thứ hai không thấy phiếu lượt đầu vừa lập và lập trùng. Câu khóa đọc bản đã commit mới nhất.
-        query = query.with_for_update(read=True)
+    #  KHÔNG khóa đọc ở đây (Agent 6 đo 26/12): lần nhập mới chưa có phiếu thì `LOCK IN SHARE MODE` giữ khóa khoảng trống ở
+    #  cuối index `source_line_id`; hai giao dịch cùng giữ rồi cùng chèn dòng phiếu là khóa chéo (1213), kể cả hai đơn khác
+    #  nhau. Đọc thường là đủ: câu đầu tiên của giao dịch là khóa dòng lần nhập (`_lock_receipt`, ngay sau `commit`), MySQL
+    #  chụp ảnh ở câu đọc thường đầu tiên SAU đó nên vẫn thấy phiếu mà lượt làm lại trước đã commit.
     rows = query.all()
     by_doc: dict[int, list] = {}
     docs: dict[int, object] = {}
@@ -366,6 +393,11 @@ def _issue_message(errors, fallback: str) -> str:
         return fallback
     logger.warning("Ghi sổ lần nhập sản xuất lỗi: %s", errors[0].message)
     return getattr(errors[0], "public_message", "") or errors[0].message
+
+
+def _is_lock_error(exc: OperationalError) -> bool:
+    code = getattr(getattr(exc, "orig", None), "args", (None,))[0]
+    return code in _LOCK_ERRORS
 
 
 def _http_message(exc: HTTPException) -> str:

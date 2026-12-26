@@ -33,52 +33,53 @@ HEADER_FIELDS: tuple[tuple[str, str], ...] = (
     ("thuong_hieu", "Thương hiệu"),
     ("nguoi_phu_trach", "Người phụ trách"),
     ("ghi_chu_ncc", "Ghi chú NCC"),
-    ("tong_thung", "Tổng thùng"),
+    ("tong_thung", "Tổng số thùng chẵn"),
     ("tong_thanh_pham", "Tổng thành phẩm kể cả mẫu"),
 )
 
-#  18 cột của sheet GỬI ĐƠN NCC (plan mục 18.5), đúng thứ tự.
+#  Cột STT rồi 18 cột của sheet GỬI ĐƠN NCC (plan mục 18.5), nhãn đúng bản mẫu đã duyệt (`PCOLS`, Agent 4 rà 26/12).
 LINE_COLUMNS: tuple[Col, ...] = (
+    Col("stt", "STT", "int", width=6),
     Col("ma_san_pham", "Mã sản phẩm", width=14),
     Col("ten_san_pham", "Tên sản phẩm", width=30),
     Col("ten_phap_ly", "Tên pháp lý", width=30),
     Col("cong_thuc", "Công thức", width=18),
-    Col("mau_btp", "Màu bán thành phẩm", width=16),
+    Col("mau_btp", "Màu BTP", width=16),
     Col("dvt", "ĐVT", width=8),
     Col("quy_cach_thung", "Quy cách thùng", "int", width=10),
-    Col("so_thung", "Số lượng thùng", width=18),
-    Col("so_thanh_pham", "Số lượng thành phẩm kể cả mẫu", "qty", width=14),
+    Col("so_thung", "Số lượng (thùng)", width=18),
+    Col("so_thanh_pham", "Số lượng thành phẩm, kể cả mẫu", "qty", width=14),
     Col("ngay_san_kho", "Ngày yêu cầu sẵn kho", "date", width=13),
     Col("ghi_chu", "Ghi chú", width=24),
     Col("cau_thanh_noi_bo", "Cấu thành nội bộ", width=30),
     Col("cau_thanh_thue", "Cấu thành thuế", width=30),
-    Col("vtbb_chai", "Chai hoặc xô hoặc can", width=18),
-    Col("vtbb_nap", "Nắp", width=16),
-    Col("vtbb_nhan", "Nhãn hoặc túi", width=18),
-    Col("vtbb_ndt", "NDT", width=14),
-    Col("vtbb_thung", "Thùng", width=16),
+    Col("vtbb_chai", "VTBB: Chai/Xô/Can", width=18),
+    Col("vtbb_nap", "VTBB: Nắp", width=16),
+    Col("vtbb_nhan", "VTBB: Nhãn/Túi", width=18),
+    Col("vtbb_ndt", "VTBB: NDT", width=14),
+    Col("vtbb_thung", "VTBB: Thùng", width=16),
 )
 
 #  Cột vật tư bao bì -> khóa ô của bộ phận VTBB (`dept_seed.SYSTEM_FIELDS["VTBB"]`, tệp của Agent 5).
 PACKAGING_FIELDS = {"vtbb_chai": "pkg_bottle", "vtbb_nap": "pkg_cap", "vtbb_nhan": "pkg_label", "vtbb_ndt": "pkg_ndt",
                     "vtbb_thung": "pkg_carton"}
-#  Hai cột cấu thành ghép từ các ô cấu thành của khối Nguyên liệu và khối Vật tư bao bì.
+#  Hai cột cấu thành theo bản mẫu: *Bên mình: a, b; Khách hàng: c; NCC: d*, mỗi bên ghép giá trị của khối Nguyên liệu và
+#  khối Vật tư bao bì.
 _COMPOSITION_PARTS = {
-    "cau_thanh_noi_bo": (("comp_internal_own", "bên mình"), ("comp_internal_customer", "khách hàng"),
-                         ("comp_internal_processor", "nơi gia công")),
-    "cau_thanh_thue": (("comp_tax_own", "bên mình"), ("comp_tax_processor", "nơi gia công")),
+    "cau_thanh_noi_bo": (("comp_internal_own", "Bên mình"), ("comp_internal_customer", "Khách hàng"),
+                         ("comp_internal_processor", "NCC")),
+    "cau_thanh_thue": (("comp_tax_own", "Bên mình"), ("comp_tax_processor", "NCC")),
 }
-_DEPT_LABELS = {"NVL": "NVL", "VTBB": "VTBB"}
 
 #  10 cột của bản in Danh sách hàng cần nhận (plan mục 18.6, bản mẫu).
 RECEIVING_COLUMNS: tuple[Col, ...] = (
     Col("stt", "STT", "int", width=6),
-    Col("product_code", "Mã hàng", width=14),
+    Col("product_code", "Mã HH", width=14),
     Col("product_name", "Tên sản phẩm", width=30),
     Col("legal_name", "Tên pháp lý", width=30),
     Col("unit_name", "ĐVT", width=8),
     Col("cartons", "Số lượng thùng", "qty", width=12),
-    Col("loose", "Số lượng lẻ", "qty", width=12),
+    Col("loose", "Số lượng lẻ chai, gói", "qty", width=12),
     Col("total", "Tổng thành phẩm", "qty", width=14),
     Col("latest_mfg_date", "Ngày sản xuất", "date", width=13),
     Col("note", "Ghi chú", width=24),
@@ -90,20 +91,14 @@ RECEIVING_COLUMNS: tuple[Col, ...] = (
 def build_print_context(db: Session, order) -> dict:
     """Dữ liệu in của một đơn: `draft`, `header` (khóa đầu đơn đã định dạng), `columns`, `rows` (giá trị thô cho ô Excel)
     và `rows_text` (chuỗi để hiện). Số truy vấn cố định, không truy vấn trong vòng lặp dòng."""
-    from .model import ProductionOrderLine
-
-    lines = (db.query(ProductionOrderLine).filter(ProductionOrderLine.order_id == order.id)
-             .order_by(ProductionOrderLine.line_no, ProductionOrderLine.id).all())
-    products = _products(db, {ln.product_id for ln in lines})
-    units = _unit_names(db, {ln.unit_id for ln in lines} | {p.stock_unit_id for p in products.values()})
-    dept_data = _dept_data(db, [ln.id for ln in lines], ("NVL", "VTBB"))
-    need_dates = _need_dates(db, [ln.id for ln in lines])
-    names = _header_names(db, order, lines)
+    lines = _order_lines(db, order.id)
+    dept_data = _dept_data(db, [ln.id for ln, _names in lines], ("NVL", "VTBB"))
+    need_dates = _need_dates(db, [ln.id for ln, _names in lines])
+    names = _header_names(db, order, {names["brand_name"] for _ln, names in lines if names["brand_name"]})
 
     rows, total_cartons, total_qty = [], 0, ZERO
-    for ln in lines:
-        product = products.get(ln.product_id)
-        unit_name = units.get(ln.unit_id) or (units.get(product.stock_unit_id) if product else "") or ""
+    for index, (ln, info) in enumerate(lines, start=1):
+        unit_name = info["unit_name"]
         send_qty = _dec(ln.qty_ordered) + _dec(ln.qty_sample)
         pack = int(ln.pack_size or 0)
         cartons, loose = divmod(send_qty, pack) if pack > 0 else (ZERO, send_qty)
@@ -111,13 +106,14 @@ def build_print_context(db: Session, order) -> dict:
         total_qty += send_qty
         nvl, vtbb = dept_data.get((ln.id, "NVL"), {}), dept_data.get((ln.id, "VTBB"), {})
         row = {
-            "ma_san_pham": ln.product_code or (product.code if product else ""),
-            "ten_san_pham": product.name if product else "",
-            "ten_phap_ly": (product.legal_name or "") if product else "",
+            "stt": index,
+            "ma_san_pham": ln.product_code or info["product_code"],
+            "ten_san_pham": info["product_name"],
+            "ten_phap_ly": info["legal_name"],
             "cong_thuc": _text(nvl.get("formula")),
             "mau_btp": _text(nvl.get("semi_color")),
             "dvt": unit_name,
-            "quy_cach_thung": pack or None,
+            "quy_cach_thung": pack,
             "so_thung": _carton_text(int(cartons), loose, unit_name) if pack > 0 else "",
             "so_thung_chan": int(cartons),
             "so_le": loose,
@@ -166,46 +162,57 @@ def print_preview(db: Session, order) -> dict:
 def print_xlsx(db: Session, order) -> tuple[bytes, str]:
     """Tệp Excel đơn gửi nơi gia công theo mẫu mặc định. Trả (nội dung, tên tệp)."""
     ctx = build_print_context(db, order)
-    header_lines = ([DRAFT_BANNER] if ctx["draft"] else []) + ["ĐƠN ĐẶT GIA CÔNG"] + [
-        f"{label}: {ctx['header'][key]}" for key, label in HEADER_FIELDS if key not in ("tong_thung", "tong_thanh_pham")]
+    head = ctx["header"]
+    header_lines = ([DRAFT_BANNER] if ctx["draft"] else []) + [
+        "ĐƠN ĐẶT HÀNG GIA CÔNG",
+        f"Số: {head['so_don']} · Ngày: {head['ngay_gui'] or _fmt_date(vn_today())}",
+        f"Kính gửi: {head['noi_gia_cong']}",
+    ] + [f"{label}: {head[key]}" for key, label in HEADER_FIELDS
+         if key in ("ngay_don", "cong_ty", "thuong_hieu", "nguoi_phu_trach", "ghi_chu_ncc")]
     rows = [dict(row) for row in ctx["rows"]]
     content = _finish_workbook(
         LINE_COLUMNS, rows, "Đơn gửi NCC", header_lines,
-        total_row={"ma_san_pham": "Tổng", "so_thung": f"{ctx['totals']['so_thung_chan']} thùng",
+        total_row={"ma_san_pham": "Tổng", "so_thung": f"{ctx['totals']['so_thung_chan']} thùng chẵn",
                    "so_thanh_pham": ctx["totals"]["so_thanh_pham"]},
-        sign_labels=("Người lập", "Xác nhận của nơi gia công"))
+        sign_labels=("Bên đặt hàng", "Nơi gia công xác nhận"))
     return content, f"{order.code or order.id}-don-gui-ncc"
 
 
 # ── Danh sách hàng cần nhận ───────────────────────────────────────────────────────────────────────────
 
 def receiving_list(db: Session, order) -> dict:
-    """Dòng đơn còn hàng ở kho nơi gia công (hop-dong-api 7.5): số còn = đã làm − đã nhận về (đã trừ phần trả hàng)."""
-    from .model import ProductionOrderLine, ProductionReceipt
+    """Dòng đơn còn hàng ở kho nơi gia công (phiếu T33, bản mẫu `oPick`): số cần nhận = nhập thành phẩm + nhập dư − nhận về
+    + trả hàng, theo số đã vào sổ của các lần nhập chưa bỏ. **Không tính nhập mẫu** (mẫu đi Lab, không về kho công ty).
+    Ngày sản xuất: mới nhất của lần nhập thành phẩm hoặc nhập dư."""
+    from .model import ProductionReceipt
 
-    lines = (db.query(ProductionOrderLine).filter(ProductionOrderLine.order_id == order.id)
-             .order_by(ProductionOrderLine.line_no, ProductionOrderLine.id).all())
-    products = _products(db, {ln.product_id for ln in lines})
-    units = _unit_names(db, {ln.unit_id for ln in lines} | {p.stock_unit_id for p in products.values()})
-    latest = dict(db.query(ProductionReceipt.order_line_id, func.max(ProductionReceipt.mfg_date))
-                  .filter(ProductionReceipt.order_id == order.id, ProductionReceipt.is_cancelled.is_(False),
-                          ProductionReceipt.kind.in_((1, 2, 3)), ProductionReceipt.posted_qty > 0)
-                  .group_by(ProductionReceipt.order_line_id).all())
-    names = _header_names(db, order, [])
+    lines = _order_lines(db, order.id)
+    sums: dict[int, Decimal] = {}
+    latest: dict[int, date] = {}
+    sign = {1: 1, 3: 1, 4: -1, 5: 1}
+    for line_id, kind, qty, mfg in (
+            db.query(ProductionReceipt.order_line_id, ProductionReceipt.kind, func.sum(ProductionReceipt.posted_qty),
+                     func.max(ProductionReceipt.mfg_date))
+            .filter(ProductionReceipt.order_id == order.id, ProductionReceipt.is_cancelled.is_(False),
+                    ProductionReceipt.kind.in_(tuple(sign)))
+            .group_by(ProductionReceipt.order_line_id, ProductionReceipt.kind).all()):
+        sums[line_id] = sums.get(line_id, ZERO) + sign[int(kind)] * _dec(qty)
+        if int(kind) in (1, 3) and _dec(qty) > 0 and mfg and (line_id not in latest or mfg > latest[line_id]):
+            latest[line_id] = mfg
+    names = _header_names(db, order, set())
     items = []
-    for ln in lines:
-        remaining = _dec(ln.qty_produced) - _dec(ln.qty_received)
+    for ln, info in lines:
+        remaining = sums.get(ln.id, ZERO)
         if remaining <= 0:
             continue
-        product = products.get(ln.product_id)
         pack = int(ln.pack_size or 0)
         cartons, loose = divmod(remaining, pack) if pack > 0 else (ZERO, remaining)
         items.append({
             "stt": len(items) + 1,
-            "product_code": ln.product_code or (product.code if product else ""),
-            "product_name": product.name if product else "",
-            "legal_name": (product.legal_name or "") if product else "",
-            "unit_name": units.get(ln.unit_id) or (units.get(product.stock_unit_id) if product else "") or "",
+            "product_code": ln.product_code or info["product_code"],
+            "product_name": info["product_name"],
+            "legal_name": info["legal_name"],
+            "unit_name": info["unit_name"],
             "cartons": cartons, "loose": loose, "total": remaining,
             "latest_mfg_date": latest.get(ln.id),
             "note": "",
@@ -250,7 +257,7 @@ def _finish_workbook(columns, rows, sheet_title: str, header_lines: list[str], *
     from openpyxl.styles import Font
 
     raw = BytesIO()
-    write_xlsx(raw, list(columns), rows, sheet_title, header_lines=header_lines)
+    write_xlsx(raw, list(columns), rows, sheet_title, header_lines=header_lines, tidy_numbers=True)
     raw.seek(0)
     wb = load_workbook(raw)
     ws = wb.active
@@ -276,18 +283,28 @@ def _finish_workbook(columns, rows, sheet_title: str, header_lines: list[str], *
     return out.getvalue()
 
 
-def _products(db: Session, ids: set) -> dict:
-    from app.modules.product.model import Product
+def _order_lines(db: Session, order_id: int) -> list[tuple]:
+    """Các dòng đơn kèm tên (mã, tên, tên pháp lý của sản phẩm; đơn vị của dòng, không có thì đơn vị tồn; thương hiệu) —
+    MỘT câu nối trái theo khóa chính."""
+    from sqlalchemy.orm import aliased
 
-    ids = {i for i in ids if i}
-    return {p.id: p for p in db.query(Product).filter(Product.id.in_(ids))} if ids else {}
-
-
-def _unit_names(db: Session, ids: set) -> dict:
     from app.modules.catalog.model import Unit
+    from app.modules.product.model import Product, ProductBrand
 
-    ids = {i for i in ids if i}
-    return dict(db.query(Unit.id, Unit.name).filter(Unit.id.in_(ids)).all()) if ids else {}
+    from .model import ProductionOrderLine
+
+    line_unit, stock_unit = aliased(Unit), aliased(Unit)
+    rows = (db.query(ProductionOrderLine, Product.code, Product.name, Product.legal_name, line_unit.name,
+                     stock_unit.name, ProductBrand.name)
+            .outerjoin(Product, Product.id == ProductionOrderLine.product_id)
+            .outerjoin(line_unit, line_unit.id == ProductionOrderLine.unit_id)
+            .outerjoin(stock_unit, stock_unit.id == Product.stock_unit_id)
+            .outerjoin(ProductBrand, ProductBrand.id == ProductionOrderLine.brand_id)
+            .filter(ProductionOrderLine.order_id == order_id)
+            .order_by(ProductionOrderLine.line_no, ProductionOrderLine.id).all())
+    return [(ln, {"product_code": code or "", "product_name": name or "", "legal_name": legal or "",
+                  "unit_name": unit or stock or "", "brand_name": brand or ""})
+            for ln, code, name, legal, unit, stock, brand in rows]
 
 
 def _dept_data(db: Session, line_ids: list[int], codes: tuple[str, ...]) -> dict:
@@ -314,30 +331,32 @@ def _need_dates(db: Session, line_ids: list[int]) -> dict:
                 .group_by(ProductionOrderLineRequest.order_line_id).all())
 
 
-def _header_names(db: Session, order, lines: list) -> dict:
+def _header_names(db: Session, order, brands: set[str]) -> dict:
+    """Tên nơi gia công, công ty, người phụ trách — MỘT câu nối trái từ đơn."""
     from app.modules.company.model import Company
     from app.modules.employee.model import Employee
-    from app.modules.product.model import ProductBrand
     from app.modules.supplier.model import Supplier
 
-    processor = db.query(Supplier.name).filter(Supplier.id == order.processor_id).scalar() if order.processor_id else ""
-    company = db.query(Company.name).filter(Company.id == order.company_id).scalar() if order.company_id else ""
-    owner = (db.query(Employee.full_name).filter(Employee.id == order.owner_id).scalar()
-             if getattr(order, "owner_id", None) else "")
-    brand_ids = sorted({ln.brand_id for ln in lines if ln.brand_id})
-    brands = ([name for (name,) in db.query(ProductBrand.name).filter(ProductBrand.id.in_(brand_ids))
-               .order_by(ProductBrand.name)] if brand_ids else [])
-    return {"processor": processor or "", "company": company or "", "owner": owner or "", "brands": ", ".join(brands)}
+    from .model import ProductionOrder
+
+    row = (db.query(Supplier.name, Company.name, Employee.full_name)
+           .select_from(ProductionOrder)
+           .outerjoin(Supplier, Supplier.id == ProductionOrder.processor_id)
+           .outerjoin(Company, Company.id == ProductionOrder.company_id)
+           .outerjoin(Employee, Employee.id == ProductionOrder.owner_id)
+           .filter(ProductionOrder.id == order.id).first()) or ("", "", "")
+    return {"processor": row[0] or "", "company": row[1] or "", "owner": row[2] or "",
+            "brands": ", ".join(sorted(brands))}
 
 
 def _composition(blocks: dict, parts: tuple) -> str:
-    """Ghép các ô cấu thành của hai khối: *NVL: bên mình X; nơi gia công Y | VTBB: bên mình Z*. Ô trống thì bỏ."""
+    """Bản mẫu: *Bên mình: a, b; Khách hàng: c; NCC: d* — mỗi bên ghép giá trị của khối NVL rồi VTBB; bên trống thì bỏ."""
     out = []
-    for code, data in blocks.items():
-        bits = [f"{label} {_text(data.get(key))}" for key, label in parts if _text(data.get(key))]
-        if bits:
-            out.append(f"{_DEPT_LABELS[code]}: " + "; ".join(bits))
-    return " | ".join(out)
+    for key, label in parts:
+        values = [_text(data.get(key)) for data in blocks.values() if _text(data.get(key))]
+        if values:
+            out.append(f"{label}: {', '.join(values)}")
+    return "; ".join(out)
 
 
 def _carton_text(cartons: int, loose: Decimal, unit_name: str) -> str:
