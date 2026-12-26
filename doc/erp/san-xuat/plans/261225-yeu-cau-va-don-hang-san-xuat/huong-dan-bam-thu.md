@@ -25,12 +25,12 @@ Viết cho chủ dự án tự bấm. Số ở cột *Phải thấy* lấy từ 
 | A1 | SX_KD | YCSX00008 | *Bị trả lại*, có lý do trả lại | |
 | A2 | SX_KD | YCSX00015 | Dòng SXDEMO01 cần 6.000, đã lên đơn 5.000 ở hai đơn: DHSX00004 (3.000) và DHSX00010 (2.000) | |
 | A3 | SX_KD | YCSX00018 | *Hoàn thành*; cần 240, đã nhận 240 | |
-| A4 | SX_CV | YCSX00011 | Dòng SXDEMO04 đã bỏ 384, có lý do; dòng SXDEMO03 còn chờ 500 | |
+| A4 | SX_CV | YCSX00011 | Dòng SXDEMO04 ghi *đã bỏ 384* dưới cột Đã lên đơn, lý do xem ở thẻ *Lịch sử thao tác*; dòng SXDEMO03 còn chờ 500 | |
 | A5 | SX_CV | DHSX00003 | Lưới bảy bộ phận: *Đang duyệt 4/7*; còn chờ Sự cố, QLDL, Quản lý sản xuất | |
-| A6 | SX_CV | DHSX00004 | *Đủ duyệt 7/7*. Bấm *In*: xem trước hai dòng SXDEMO01 đặt 3.000 (mẫu 20) và SXDEMO02 đặt 960; tải được tệp Excel | |
+| A6 | SX_CV | DHSX00004 | *Đủ duyệt 7/7*. Bấm *In*: xem trước hai dòng, SXDEMO01 **3.020** kể cả 20 mẫu (30 thùng 20 chai) và SXDEMO02 960 (40 thùng), tổng 70 thùng, 3.980 thành phẩm; tải được tệp Excel | |
 | A7 | SX_CV | DHSX00007 | Pháp lý, Nguyên liệu, Vật tư bao bì ghi *Giữ kết quả* | |
 | A8 | SX_CV | DHSX00012, DHSX00013 | *Lưu ý* và *Trễ đơn* | |
-| A9 | SX_CV | DHSX00014 | Đặt 6.000 trong khi yêu cầu chỉ 5.000; ô Kiểm tra NCC ghi *Sai NCC* | |
+| A9 | SX_CV | DHSX00014 | Bảng Sản phẩm đặt 6.000; bấm số yêu cầu ở ô *Từ yêu cầu* thì dòng SXDEMO01 chỉ cần 5.000; ô Kiểm tra NCC ghi *Sai NCC* | |
 | A10 | SX_CV | DHSX00028, bấm cây viết ở dòng 1 | Sáu lần nhập. Đặt 5.000, mẫu 20, đã sản xuất 4.574, có hóa đơn 3.000, đã nhận về 1.900 (nhận 2.000, trả lại 100). Lần 1 Lab đạt, lần 4 Lab không đạt | |
 | A11 | SX_CV | DHSX00028, thẻ Nhập kho, nút *Danh sách nhận hàng* | Dòng 1 cần nhận **2.654**, không tính 20 gói mẫu; dòng 2 cần nhận 450 | |
 | A12 | SX_QL | DHSX00027 | *Tạm ngưng*, dải ghi ai đặt tay và lý do, có nút *Trả về tự động* | |
@@ -49,7 +49,7 @@ Tạo chứng từ mới, không đụng dữ liệu mẫu. Công ty chọn DEGO
 | B3 | SX_TPKD | Trang cá nhân, *Việc cần làm*, mở yêu cầu, duyệt | Link mở đúng yêu cầu; duyệt xong thành *Đã duyệt, chờ lên đơn* | |
 | B4 | SX_CV | Đơn hàng sản xuất, thẻ *Chờ lên đơn*, tick dòng, *Lên đơn*, chọn nơi gia công, lưu | Số đặt điền sẵn 1.000; yêu cầu chuyển *Đang thực hiện* | |
 | B5 | SX_CV | *Gửi duyệt* | Chỉ Pháp lý có việc | |
-| B6 | SX_PL | Duyệt | *Đang duyệt 1/7*; sáu bộ phận có việc cùng lúc | |
+| B6 | SX_PL | Thẻ Lịch sử phê duyệt, ô Pháp lý, *Duyệt*: mở hộp thông tin Pháp lý, bấm *Lưu và duyệt*; còn ô trống thì bấm *Vẫn duyệt* | *Đang duyệt 1/7*; sáu bộ phận có việc cùng lúc | |
 | B7 | SX_NL, SX_VT, SX_GV, SX_SC, SX_DL, SX_QL | Ghi vài ô rồi *Lưu và duyệt* | Còn ô trống thì hỏi *Vẫn duyệt?*; người cuối duyệt xong thành *Đủ duyệt 7/7* | |
 | B8 | SX_CV | Ghi *Ngày gửi đơn NCC*, rồi *Ngày dự kiến NCC có hàng* | Trạng thái tự chuyển *Chưa có lịch SX*, rồi *Đã có lịch SX* | |
 | B9 | SX_CV | Popup dòng: thêm *Nhập thành phẩm* 600, đóng popup, xác nhận | Hỏi một lần trước khi tạo phiếu kho; đơn *Đang nhận hàng*; đã sản xuất 600 | |
