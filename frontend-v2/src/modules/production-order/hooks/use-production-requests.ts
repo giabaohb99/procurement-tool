@@ -1,0 +1,118 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+
+import { extractErrorMessage } from '@/core/api'
+import { queryKeys } from '@/shared/constants/query-keys'
+import { productionRequestApi, type RequestDecision, type RequestOptionKind } from '../api/production-request-api'
+import { MockApiError } from '../mock/mock-util'
+import type { ProductionRequestInput, ProductionRequestListParams } from '../types/production-request'
+
+const keys = queryKeys.productionRequest
+/** Gập thẻ rồi mở lại trong 30 giây không gọi lại máy chủ. */
+const CARD_STALE_TIME = 30_000
+const CATALOG_STALE_TIME = 5 * 60_000
+
+export function useProductionRequests(params: ProductionRequestListParams) {
+  return useQuery({
+    queryKey: keys.list(params),
+    queryFn: () => productionRequestApi.list(params),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useProductionRequest(id: number | null) {
+  return useQuery({
+    queryKey: keys.detail(id ?? 0),
+    queryFn: () => productionRequestApi.detail(id as number),
+    enabled: id !== null,
+  })
+}
+
+/** Thẻ *Đơn hàng sản xuất liên kết*. Khóa nằm dưới `detail(id)` nên thao tác trên yêu cầu làm mới luôn thẻ. */
+export function useRequestOrders(id: number) {
+  return useQuery({
+    queryKey: [...keys.detail(id), 'orders'],
+    queryFn: () => productionRequestApi.orders(id),
+    staleTime: CARD_STALE_TIME,
+  })
+}
+
+export function useRequestReceipts(id: number) {
+  return useQuery({
+    queryKey: [...keys.detail(id), 'receipts'],
+    queryFn: () => productionRequestApi.receipts(id),
+    staleTime: CARD_STALE_TIME,
+  })
+}
+
+export function useRequestOptions(kind: RequestOptionKind) {
+  return useQuery({
+    queryKey: [...keys.all, 'options', kind],
+    queryFn: () => productionRequestApi.options(kind),
+    staleTime: CATALOG_STALE_TIME,
+  })
+}
+
+export function useRequestProducts(keyword: string) {
+  return useQuery({
+    queryKey: [...keys.all, 'products', keyword],
+    queryFn: () => productionRequestApi.products(keyword),
+    placeholderData: keepPreviousData,
+    staleTime: CATALOG_STALE_TIME,
+  })
+}
+
+export function useApproverPreview(companyId: number | null) {
+  return useQuery({
+    queryKey: [...keys.all, 'approver', companyId],
+    queryFn: () => productionRequestApi.approverPreview(companyId as number),
+    enabled: companyId !== null,
+    staleTime: CATALOG_STALE_TIME,
+  })
+}
+
+/** Bốn thao tác ghi của yêu cầu; việc nào xong cũng làm mới danh sách, chi tiết và khối duyệt chung. */
+export function useProductionRequestMutations() {
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: keys.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.approval.all }),
+    ])
+  //  Lỗi máy chủ của thao tác ghi đã có thông báo tự động ở `httpClient`; chỉ lỗi của dữ liệu mẫu phải tự báo.
+  const onError = (error: unknown) => {
+    if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
+  }
+  const done = (message: string) => () => {
+    toast.success(message)
+    return refresh()
+  }
+
+  return {
+    save: useMutation({
+      mutationFn: ({ id, input }: { id: number | null; input: ProductionRequestInput }) =>
+        productionRequestApi.save(id, input),
+      onSuccess: (request, { input }) => {
+        toast.success(input.submit ? `Đã lưu và gửi duyệt ${request.code}` : `Đã lưu ${request.code}`)
+        request.warnings?.forEach((warning) => toast.warning(warning.message))
+        return refresh()
+      },
+      onError,
+    }),
+    submit: useMutation({
+      mutationFn: (id: number) => productionRequestApi.submit(id),
+      onSuccess: done('Đã gửi duyệt'),
+      onError,
+    }),
+    cancel: useMutation({
+      mutationFn: ({ id, reason }: { id: number; reason: string }) => productionRequestApi.cancel(id, reason),
+      onSuccess: done('Đã hủy yêu cầu'),
+      onError,
+    }),
+    decide: useMutation({
+      mutationFn: (decision: RequestDecision) => productionRequestApi.decide(decision),
+      onSuccess: (_result, { kind }) => done(kind === 'approve' ? 'Đã duyệt yêu cầu' : 'Đã trả lại yêu cầu')(),
+      onError,
+    }),
+  }
+}

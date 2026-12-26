@@ -29,6 +29,8 @@ export interface MockRequestLine {
   need_date: string
   wish_processor_id: number | null
   note: string
+  /** *Bỏ phần còn lại* (plan mục 15 điều 19): số bỏ, lý do, ai bỏ, lúc nào. Hoàn lại thì về null. */
+  skip?: { qty: number; reason: string; by_name: string; at: string } | null
 }
 
 export interface MockRequest {

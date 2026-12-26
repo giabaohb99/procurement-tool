@@ -288,9 +288,9 @@ Thẻ *Công nợ nơi gia công* trên đơn hiện bốn số: phải trả, �
 
 | | Kinh doanh | Chuyên viên Sản xuất | Quản lý sản xuất |
 |---|---|---|---|
-| Yêu cầu của mình và của phòng mình | Lập, sửa, xem | Xem | Xem |
+| Yêu cầu của mình và của phòng mình | Lập; sửa nháp của mình; xem của phòng. Trưởng phòng sửa được nháp của người trong phòng | Xem | Xem |
 | Tiến độ, số lượng, ngày mốc, danh sách nhập kho | Xem | Xem | Xem |
-| Đơn hàng sản xuất | Chỉ phần tiến độ hiện trên yêu cầu | Lập, sửa, tách, in | Xem, duyệt, đổi trạng thái, hủy |
+| Đơn hàng sản xuất | Chỉ phần tiến độ hiện trên yêu cầu | Lập, sửa, tách, in, ghi lần nhập | Làm được mọi việc của Chuyên viên, thêm: duyệt, hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ |
 | Khối thông tin bảy bộ phận, cấu thành | Không | Bộ phận nào sửa khối đó, xem các khối khác | Xem hết |
 | Đơn giá gia công, công nợ | Không | Theo quyền riêng | Xem |
 | Phiếu kho của đơn | Không mở được | Lập và xác nhận (giai đoạn này) | Xem, duyệt |
@@ -416,6 +416,10 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 24. Hai ngưỡng cảnh báo trễ (3 và 5 ngày) để ở một hằng số cấu hình trong mã, giai đoạn này chưa có màn sửa.
 25. Năm cột vật tư bao bì của mẫu in lấy từ ô bộ phận Vật tư bao bì ghi khi duyệt; chưa ghi thì để trống.
 26. Xóa *Ngày gửi đơn NCC* khi còn *Ngày dự kiến* thì màn nhắc xóa *Ngày dự kiến* trước, không chặn.
+27. Quy cách thùng trên dòng gõ được, điền sẵn từ danh mục nếu mã có quy cách.
+28. Phần trăm tiến độ của một chứng từ nhiều dòng là trung bình phần trăm từng dòng, mỗi dòng chặn trên ở 100; không cộng số lượng các dòng vì khác đơn vị. Ví dụ: dòng 5.000 nhận đủ, dòng 1.000 chưa nhận thì ra 50%.
+29. Hai màn danh sách giữ cột ô chọn dòng như bản mẫu, dùng để **xuất Excel các dòng đã chọn**; không chọn dòng nào thì xuất theo bộ lọc đang đặt. (Sáng 26/12 A1 từng chốt bỏ cột này vì chưa có việc dùng; đổi lại khi màn danh sách đơn có xuất theo dòng chọn.)
+30. Quản lý sản xuất làm được mọi việc của Chuyên viên Sản xuất trên đơn (lập, sửa, tách, gửi duyệt, ghi lần nhập), cộng các việc riêng của Quản lý: duyệt, hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ. Lý do: Chuyên viên vắng thì việc không bị kẹt, và không phải thêm một loại quyền riêng chỉ cho đổi trạng thái.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 

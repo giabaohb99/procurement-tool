@@ -1,0 +1,256 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
+vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn(), warning: vi.fn(), info: vi.fn() } }))
+
+const denied = new Set<string>()
+vi.mock('@/core/authorization/use-permission', () => ({
+  usePermission: () => ({ can: (_entity: string, action: string) => !denied.has(action), canAccess: () => true }),
+}))
+
+import { appRoutes } from '@/shared/constants/app-routes'
+import * as mockApi from '../api/production-request-mock'
+import { getMockDb, resetMockDb } from '../mock/mock-db'
+import { ProductionRequestDetailPage } from './production-request-detail-page'
+import { ProductionRequestFormPage } from './production-request-form-page'
+import { ProductionRequestListPage } from './production-request-list-page'
+
+const routes = appRoutes.production
+
+function openPage(url: string) {
+  const router = createMemoryRouter(
+    [
+      { path: routes.requests, element: <ProductionRequestListPage /> },
+      { path: routes.requestNew, element: <ProductionRequestFormPage /> },
+      { path: `${routes.requests}/:id/edit`, element: <ProductionRequestFormPage /> },
+      { path: `${routes.requests}/:id`, element: <ProductionRequestDetailPage /> },
+      { path: '*', element: <p>trang khác</p> },
+    ],
+    { initialEntries: [url] },
+  )
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return { router, user: userEvent.setup() }
+}
+
+const stored = (id: number) => getMockDb().requests.find((row) => row.id === id)!
+
+beforeEach(() => {
+  resetMockDb()
+  denied.clear()
+  toastError.mockClear()
+  localStorage.clear()
+})
+
+describe('M1 danh sách Yêu cầu sản xuất', () => {
+  it('đủ cột đúng thứ tự, bấm dòng mở chi tiết', async () => {
+    const { router, user } = openPage(routes.requests)
+    await screen.findByText('YCSX00028')
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent?.trim())
+    expect(headers.filter(Boolean)).toEqual([
+      'Số yêu cầu', 'Ngày lập', 'Công ty', 'Thương hiệu', 'Sản phẩm', 'Đã nhận về', 'Trạng thái', 'Đang vướng', 'Người lập',
+    ])
+    await user.click(screen.getByText('YCSX00023').closest('tr')!.querySelectorAll('td')[2])
+    expect(router.state.location.pathname).toBe(routes.requestDetail(23))
+  })
+
+  it('lọc theo đường dẫn; không khớp gì thì hiện câu rỗng', async () => {
+    openPage(`${routes.requests}?status=20`)
+    await screen.findByText('YCSX00023')
+    expect(screen.queryByText('YCSX00024')).not.toBeInTheDocument()
+  })
+
+  it('không có yêu cầu nào khớp', async () => {
+    openPage(`${routes.requests}?q=khongcogi`)
+    expect(await screen.findByText('Không có yêu cầu nào khớp.')).toBeInTheDocument()
+  })
+
+  it('nút Đang vướng chỉ để lại yêu cầu có nhãn vướng', async () => {
+    const { router, user } = openPage(routes.requests)
+    await screen.findByText('YCSX00028')
+    await user.click(screen.getAllByRole('button', { name: 'Đang vướng' })[0])
+    await waitFor(() => expect(screen.queryByText('YCSX00028')).not.toBeInTheDocument())
+    expect(router.state.location.search).toContain('blocked=1')
+  })
+
+  it('không có quyền lập thì không thấy nút Thêm', async () => {
+    denied.add('create')
+    openPage(routes.requests)
+    await screen.findByText('YCSX00028')
+    expect(screen.queryByRole('button', { name: 'Thêm' })).not.toBeInTheDocument()
+  })
+
+  it('số đếm của từng trạng thái không đổi khi đang lọc trạng thái', async () => {
+    const all = await mockApi.listRequests({ page: 1, page_size: 100 })
+    const drafts = await mockApi.listRequests({ page: 1, page_size: 100, status: '10' })
+    expect(drafts.items.map((row) => row.code)).toEqual(['YCSX00024'])
+    expect(drafts.status_counts).toEqual(all.status_counts)
+  })
+})
+
+describe('M2 chi tiết Yêu cầu sản xuất', () => {
+  it('bảy thẻ đúng thứ tự, đơn liên kết và nhập kho tải riêng', async () => {
+    openPage(routes.requestDetail(12))
+    await screen.findByRole('heading', { name: 'YCSX00012' })
+    await screen.findAllByText(/^DHSX/)
+    const titles = [...document.querySelectorAll('[data-slot=card-title]')].map((node) => node.textContent)
+    expect(titles).toEqual([
+      'Thông tin chung',
+      'Sản phẩm yêu cầu và tiến độ',
+      'Đơn hàng sản xuất liên kết',
+      'Nhập kho',
+      'Lịch sử phê duyệt',
+      'Trao đổi',
+      'Lịch sử thao tác',
+    ])
+  })
+
+  it('yêu cầu chờ duyệt: bấm Duyệt thì sang chờ lên đơn và hiện nút Lên đơn', async () => {
+    const { user } = openPage(routes.requestDetail(23))
+    await user.dblClick(await screen.findByRole('button', { name: 'Duyệt' }))
+    expect(await screen.findByRole('button', { name: 'Lên đơn' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Duyệt' })).not.toBeInTheDocument()
+    expect(screen.getByText('Đã duyệt, chờ lên đơn')).toBeInTheDocument()
+  })
+
+  it('trả lại phải ghi lý do, lý do hiện ở thẻ Thông tin chung', async () => {
+    const { user } = openPage(routes.requestDetail(23))
+    await user.click(await screen.findByRole('button', { name: 'Trả lại' }))
+    const dialog = await screen.findByRole('dialog')
+    const confirm = within(dialog).getByRole('button', { name: 'Trả lại' })
+    expect(confirm).toBeDisabled()
+    await user.type(within(dialog).getByRole('textbox'), 'Thiếu ngày')
+    await user.click(confirm)
+    expect(await screen.findByText('Lý do trả lại:')).toBeInTheDocument()
+    expect(stored(23).reason).toBe('Thiếu ngày')
+  })
+
+  it('nút cây viết mở popup chỉ xem, đủ bốn số tiến độ, không có nút ghi', async () => {
+    const { user } = openPage(routes.requestDetail(12))
+    await user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+    for (const label of ['Đã lên đơn', 'NCC đã làm', 'Đã nhận về', 'Còn chờ lên đơn', 'NVL khách mang qua (ghi rõ chi tiết)']) {
+      expect(within(dialog).getByText(label)).toBeInTheDocument()
+    }
+    expect(within(dialog).queryByRole('button', { name: 'Ghi vào dòng' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('mã không có thật thì báo không tìm thấy', async () => {
+    openPage(routes.requestDetail(9999))
+    expect(await screen.findByText('Không tìm thấy yêu cầu sản xuất')).toBeInTheDocument()
+  })
+
+  it('đơn đã hủy vẫn tính số đã nhận về, phần chưa nhận quay lại chờ lên đơn', async () => {
+    const db = getMockDb()
+    const line = stored(28).lines[0]
+    const [order] = db.orders.filter((row) => row.receipts.length > 0)
+    db.orders = [
+      {
+        ...order,
+        closed: false,
+        manual: { status: 180, reason: 'Dừng', by_name: '', at: '2026-12-26' },
+        lines: [{ ...order.lines[0], request_line_id: line.id, qty_ordered: 500 }],
+        receipts: [{ ...order.receipts[0], order_line_id: order.lines[0].id, kind: 4, qty: 200, is_cancelled: false }],
+      },
+    ]
+    const [detail] = (await mockApi.getRequest(28)).lines
+    //  Yêu cầu 10 thùng x 60 = 600; đơn 500 đã hủy, về 200: còn chờ 400.
+    expect([detail.qty_received, detail.qty_ordered, detail.qty_remaining].map(Number)).toEqual([200, 200, 400])
+  })
+})
+
+describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
+  it('bỏ trống mà bấm Lưu: báo đúng ô thiếu, không gửi gì', async () => {
+    const before = getMockDb().requests.length
+    const { user } = openPage(routes.requestNew)
+    await user.click(await screen.findByRole('button', { name: 'Lưu' }))
+    for (const message of ['Chọn mã hàng', 'Số thùng phải lớn hơn 0', 'Mỗi dòng cần ngày cần hàng']) {
+      expect(await screen.findByText(message, { selector: 'p' })).toBeInTheDocument()
+    }
+    expect(screen.getByText('Chọn công ty', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByText('Chọn thương hiệu', { selector: 'p' })).toBeInTheDocument()
+    expect(getMockDb().requests).toHaveLength(before)
+  })
+
+  it('lập đủ rồi Gửi duyệt: gõ ngày thiếu năm, bấm đúp chỉ ra một yêu cầu, sang trang chi tiết không bị hỏi', async () => {
+    const before = getMockDb().requests.length
+    const { router, user } = openPage(routes.requestNew)
+    const pick = async (name: string, option: RegExp) => {
+      await user.click(await screen.findByRole('button', { name }).catch(() => screen.getByRole('combobox', { name })))
+      await user.click(await screen.findByText(option))
+    }
+    await pick('Công ty', /^Công ty A$/)
+    await pick('Thương hiệu', /^Thương hiệu X$/)
+    await pick('Mã hàng dòng 1', /^HH-A$/)
+    const cartons = screen.getByRole('textbox', { name: 'Số thùng dòng 1' })
+    await user.clear(cartons)
+    await user.type(cartons, '50')
+    expect(await screen.findByText('5.000')).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'Ngày yêu cầu sẵn kho dòng 1' }), '20/1')
+    await user.tab()
+    await user.dblClick(screen.getByRole('button', { name: 'Gửi duyệt' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.requestDetail(29)))
+    expect(getMockDb().requests).toHaveLength(before + 1)
+    expect(stored(29)).toMatchObject({ code: 'YCSX00029', base_status: 20, company_id: 1, brand_name: 'Thương hiệu X' })
+    expect(stored(29).lines[0]).toMatchObject({ product_id: 1, box_qty: 50 })
+    expect(stored(29).lines[0].need_date).toMatch(/-01-20$/)
+    expect(screen.queryByText('Rời trang khi chưa lưu')).not.toBeInTheDocument()
+  })
+
+  it('popup dòng: ghi vào dòng rồi lưu thì ô phụ còn nguyên; đóng popup thì bỏ', async () => {
+    const { router, user } = openPage(routes.requestEdit(24))
+    await user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 2' }))
+    let dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Yêu cầu khác'), 'Bỏ đi')
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Chi tiết dòng 2' }))
+    dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByLabelText('Yêu cầu khác')).toHaveValue('')
+    await user.type(within(dialog).getByLabelText('Yêu cầu khác'), 'Dán tem phụ')
+    await user.click(within(dialog).getByRole('button', { name: 'Ghi vào dòng' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.requestDetail(24)))
+    expect(stored(24).lines.map((line) => [line.id, line.note])).toEqual([[2401, ''], [2402, 'Dán tem phụ']])
+  })
+
+  it('nút xóa dòng chỉ có khi còn hơn một dòng; xóa dòng đầu không làm lệch dòng sau', async () => {
+    const { user } = openPage(routes.requestEdit(24))
+    await user.click(await screen.findByRole('button', { name: 'Xóa dòng 1' }))
+    expect(screen.queryByRole('button', { name: /^Xóa dòng/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Hàng hóa E')).toBeInTheDocument()
+  })
+
+  it('ngày gõ sai thì không cho lưu', async () => {
+    const { router, user } = openPage(routes.requestEdit(24))
+    const date = await screen.findByRole('textbox', { name: 'Ngày yêu cầu sẵn kho dòng 1' })
+    await user.clear(date)
+    await user.type(date, '31/02')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await screen.findByText('Ngày không hợp lệ')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe(routes.requestEdit(24))
+  })
+
+  it('yêu cầu đã duyệt thì không mở được trang sửa', async () => {
+    openPage(routes.requestEdit(12))
+    expect(await screen.findByText('Không sửa được YCSX00012')).toBeInTheDocument()
+  })
+
+  it('rời trang khi đang gõ dở thì hỏi', async () => {
+    const { user } = openPage(routes.requestNew)
+    await user.type(await screen.findByLabelText('Ghi chú'), 'a')
+    await user.click(screen.getByRole('button', { name: 'Hủy' }))
+    //  Hộp hỏi dựng ở khung ứng dụng nên không có ở đây: chỉ cần trang chưa bị rời.
+    expect(screen.getByLabelText('Ghi chú')).toHaveValue('a')
+  })
+})
