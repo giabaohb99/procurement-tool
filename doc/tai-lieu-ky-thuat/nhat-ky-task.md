@@ -125,6 +125,10 @@ Mọi chứng từ đi qua đúng hàm nghiệp vụ, người thao tác là tà
 
 Kiểm: chạy trọn trên MySQL tạm (sau migration, seed chung, gói dựng dev) hai lần, lần hai không thêm dòng nào, bảng tra giống hệt; bài kiểm SQLite dựng đủ ca và chạy lại không nhân đôi.
 
+Đợt 2 (26/12, theo đối chiếu phiếu kiểm 0.25 của bên kiểm thử): thêm 14 yêu cầu và 33 đơn, mỗi ca một nguồn yêu cầu riêng để số trên yêu cầu không bị đơn khác đè lên. Các ca mới: tiến độ yêu cầu có dòng nhận vượt, dòng bỏ hết; dòng còn đơn đang mở để bấm Bỏ phần còn lại (hai bản); một dòng ba đơn (một đơn hủy khi chưa nhận); mọi đơn hủy thì yêu cầu về chờ lên đơn; đơn hai dòng bộ phận đã ghi phần từng dòng (thêm bản đã tách); đơn duyệt 6/7; đơn đặt tay đã có hàng nhận về; biên cảnh báo 3 và 5 ngày, đơn gửi trễ ở hai nơi, đơn Hủy và Hoàn thành không báo; hai đơn để bấm Đóng; công nợ ở hai nơi gia công thuế 0% và 8% với đủ năm loại lần nhập, hai lần nhập chung hóa đơn trong một yêu cầu thanh toán đã gửi duyệt; hai đơn hai dòng bị trả lại; đơn có dòng còn hàng ở nơi gia công; hủy khi đã nhận về; đóng thiếu và đóng thiếu rồi mở lại; đặt vượt; ngày rải sang tháng trước, năm trước và thương hiệu thứ hai. Bảng tra ghi số chứng từ thay cho mã ca. Ca phòng Kinh doanh B dùng trưởng phòng mới SX_TPKD2.
+
+Phát hiện khi dựng đợt 2: bỏ một lần nhập có khoản nằm trong yêu cầu thanh toán gộp theo số hóa đơn thì khoản bị xóa thay vì giữ số và nhắc; đã báo bên Công nợ, seed in ca này ở danh sách chưa dựng được tới khi sửa.
+
 Mã nguồn: `backend/app/seed_san_xuat_mau.py`, `test/backend/test_seed_san_xuat_mau.py`, `doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/du-lieu-mau-dev.md` (cách chạy và bảng tra).
 Commit: commit kế.
 Deploy: chưa; dev do Điều phối dựng, chạy `python -m app.seed_san_xuat_mau` sau `python -m app.seed_san_xuat_dev`.
