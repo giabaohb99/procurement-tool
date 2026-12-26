@@ -149,7 +149,11 @@ export function toOrderLineInput(line: OrderLineDraft): OrderSaveLineInput {
   }
 }
 
-/** Lỗi theo ô của máy chủ (`lines[1].qty_ordered`) đổi về lỗi theo thứ tự dòng; lỗi đầu đơn trả riêng. */
+/**
+ * Lỗi theo ô của máy chủ đổi về lỗi theo chỉ số mảng dòng; lỗi đầu đơn trả riêng. Máy chủ đếm dòng TỪ 1
+ * (`lines[1]` là dòng đầu, order_service.py `enumerate(start=1)`), nên trừ 1. Lỗi ở `request_line_id` (dòng yêu cầu
+ * ngoài phạm vi, không còn) tô ở ô mã hàng vì dòng từ yêu cầu không có ô riêng cho nó.
+ */
 export function parseOrderErrors(errors: ApiFieldError[]): {
   lines: Record<number, OrderLineErrors>
   header: Partial<Record<'company_id' | 'processor_id', string>>
@@ -159,10 +163,10 @@ export function parseOrderErrors(errors: ApiFieldError[]): {
   for (const { field, message } of errors) {
     const match = /^lines\[(\d+)\]\.(\w+)$/.exec(field)
     if (match) {
-      const key = match[2] as OrderLineField
-      if (key === 'product_id' || key === 'qty_ordered' || key === 'qty_sample') {
-        lines[Number(match[1])] = { ...lines[Number(match[1])], [key]: message }
-      }
+      const index = Number(match[1]) - 1
+      const key: OrderLineField | null =
+        match[2] === 'request_line_id' ? 'product_id' : (['product_id', 'qty_ordered', 'qty_sample'] as const).find((k) => k === match[2]) ?? null
+      if (index >= 0 && key) lines[index] = { ...lines[index], [key]: message }
     } else if (field === 'company_id' || field === 'processor_id') {
       header[field] = message
     }

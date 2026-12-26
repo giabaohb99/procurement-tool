@@ -85,8 +85,18 @@ function FormSkeleton() {
 
 function NewFromLines({ lineIds }: { lineIds: number[] }) {
   const navigate = useNavigate()
-  const { data: prefill, isLoading } = useOrderPrefill(lineIds)
+  const { data: prefill, isLoading, isError, refetch } = useOrderPrefill(lineIds)
   if (lineIds.length > 0 && isLoading) return <FormSkeleton />
+  //  Lỗi mạng hay máy chủ không phải "chưa chọn dòng": báo đúng và cho thử lại.
+  if (isError) {
+    return (
+      <ErrorState title="Không tải được các dòng yêu cầu" description="Kiểm tra kết nối rồi thử lại.">
+        <Button variant="outline" onClick={() => void refetch()}>
+          Thử lại
+        </Button>
+      </ErrorState>
+    )
+  }
   if (!prefill?.lines.length) {
     return (
       <ErrorState
@@ -272,20 +282,20 @@ function OrderForm({ order, prefill }: { order: ProductionOrderDetail | null; pr
         title={order ? `Sửa ${order.code}` : 'Tạo Đơn hàng sản xuất mới'}
         actions={[
           {
+            key: 'cancel',
+            node: (
+              <Button variant="outline" disabled={busy} onClick={() => navigate(backTo)}>
+                Hủy
+              </Button>
+            ),
+          },
+          {
             key: 'save',
             primary: true,
             node: (
               <Button disabled={busy} onClick={() => void handleSave()}>
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
                 Lưu
-              </Button>
-            ),
-          },
-          {
-            key: 'cancel',
-            node: (
-              <Button variant="outline" disabled={busy} onClick={() => navigate(backTo)}>
-                Hủy
               </Button>
             ),
           },

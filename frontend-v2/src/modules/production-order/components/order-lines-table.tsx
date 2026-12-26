@@ -34,9 +34,9 @@ const ACTION_COLUMN: LinesTableColumn = {
 }
 
 const PRODUCE_LABEL: Record<OrderDetailLine['produce_label'], { text: string; className: string }> = {
-  under: { text: 'Chưa đủ', className: 'text-muted-foreground' },
-  exact: { text: 'Đủ', className: 'text-emerald-700 dark:text-emerald-400' },
-  over: { text: 'Làm dư', className: 'text-amber-700 dark:text-amber-400' },
+  under: { text: 'Chưa SX hết', className: 'text-muted-foreground' },
+  exact: { text: 'SX đủ', className: 'text-emerald-700 dark:text-emerald-400' },
+  over: { text: 'SX vượt', className: 'text-amber-700 dark:text-amber-400' },
 }
 
 const NUMBER_KEYS = new Set(['qty_ordered', 'qty_sample', 'qty_sent', 'qty_produced', 'qty_invoiced'])

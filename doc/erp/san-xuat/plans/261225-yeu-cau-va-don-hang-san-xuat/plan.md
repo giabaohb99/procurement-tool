@@ -435,6 +435,8 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 35. Đơn tách ra: phần các bộ phận đã ghi được chép sang đơn mới nhưng **mở khóa**, vì đơn mới duyệt lại từ đầu.
 36. Hai việc làm cùng lúc ráp phần duyệt nhiều nhánh, chưa làm trước: bộ phận Sự cố sửa số mẫu trên dòng đơn; báo cho các bộ phận đã duyệt khi số đặt bị sửa lúc đơn đang duyệt (điều 21).
 37. Thiếu lý do ở mọi thao tác bắt lý do (bỏ phần còn lại, đổi trạng thái, đóng đơn nhận thiếu, hủy) thì báo lỗi ngay tại ô lý do; lý do toàn khoảng trắng coi như thiếu.
+38. Hai ô *Ngày NCC xác nhận đủ NVL* và *Ngày dự kiến NCC có hàng* ghi được cả khi chưa có *Ngày gửi đơn NCC*: màn nhắc *chưa có ngày gửi đơn*, vẫn lưu. Ô *Ngày gửi đơn NCC* vẫn chỉ mở khi đơn đủ duyệt (giả định 7). Lý do: theo luật nhắc, không chặn; người dùng có khi biết lịch của nơi gia công trước khi ghi ngày gửi.
+39. Mọi chỗ so với *hôm nay* (ngày lập, ngày đơn, ngày gửi, cảnh báo trễ) lấy theo giờ Việt Nam, không theo giờ máy chủ.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
