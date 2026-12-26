@@ -1,0 +1,79 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const api = vi.hoisted(() => ({
+  apiGet: vi.fn(async () => ({})),
+  apiPost: vi.fn(async () => ({})),
+  apiPut: vi.fn(async () => ({})),
+  apiPatch: vi.fn(async () => ({})),
+  downloadFile: vi.fn(async () => undefined),
+}))
+vi.mock('@/core/api', () => api)
+
+import { DATA_SOURCE } from './data-source'
+import {
+  exportProductionOrders,
+  getOrderPrefill,
+  getProductionOrder,
+  listOrderBranches,
+  listProductionOrders,
+  listWaitingLines,
+  patchOrderDates,
+  patchProductionOrder,
+  restoreRemaining,
+  saveProductionOrder,
+  skipRemaining,
+  submitProductionOrder,
+} from './production-order-api'
+
+const saved = { ...DATA_SOURCE }
+beforeEach(() => {
+  DATA_SOURCE.order = 'api'
+  Object.values(api).forEach((fn) => fn.mockClear())
+})
+afterEach(() => Object.assign(DATA_SOURCE, saved))
+
+/** Nhánh máy chủ của M5, M6, M7: đúng đường và tham số của order_controller.py (hợp đồng mục 6.1 tới 6.5). */
+describe('production-order-api gọi máy chủ', () => {
+  it('danh sách: nhiều trạng thái gửi dạng chuỗi phẩy; Chờ lên đơn, bỏ, hoàn lại', async () => {
+    await listProductionOrders({ status: [10, 20], my_approval: 1, page: 2 })
+    expect(api.apiGet).toHaveBeenCalledWith('/api/production-orders', { params: { my_approval: 1, page: 2, status: '10,20' } })
+    await listProductionOrders({})
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders', { params: { status: undefined } })
+    await listWaitingLines({ skipped: 1, q: 'HH' })
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/waiting-lines', { params: { skipped: 1, q: 'HH' } })
+    await skipRemaining(1201, 'Khách đổi ý')
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/waiting-lines/1201/skip', { reason: 'Khách đổi ý' })
+    await restoreRemaining(1201)
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/waiting-lines/1201/restore', {})
+  })
+
+  it('xuất Excel theo bộ lọc hoặc các dòng đã chọn', async () => {
+    await exportProductionOrders({ status: [30], ids: [31, 32] })
+    expect(api.downloadFile).toHaveBeenCalledWith('/api/production-orders/export', 'don-hang-san-xuat.xlsx', {
+      status: '30',
+      ids: '31,32',
+    })
+  })
+
+  it('trang tạo, sửa: điền sẵn, tạo, sửa cả đơn', async () => {
+    await getOrderPrefill([11, 12])
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/prefill', { params: { request_line_ids: '11,12' } })
+    const input = { company_id: 1, processor_id: 2, order_date: '2026-12-26', note: '', lines: [] }
+    await saveProductionOrder(null, input)
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders', input)
+    await saveProductionOrder(31, input)
+    expect(api.apiPut).toHaveBeenLastCalledWith('/api/production-orders/31', input)
+  })
+
+  it('chi tiết: gói chính, sửa nhanh, ngày mốc, gửi duyệt; lưới bộ phận chờ G1 nên trả null', async () => {
+    await getProductionOrder(31)
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/31')
+    await patchProductionOrder(31, { note: 'x' })
+    expect(api.apiPatch).toHaveBeenLastCalledWith('/api/production-orders/31', { note: 'x' })
+    await patchOrderDates(31, { sent_date: null })
+    expect(api.apiPatch).toHaveBeenLastCalledWith('/api/production-orders/31/dates', { sent_date: null })
+    await submitProductionOrder(31)
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/submit', {})
+    expect(await listOrderBranches(31)).toBeNull()
+  })
+})
