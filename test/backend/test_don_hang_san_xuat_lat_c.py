@@ -807,3 +807,29 @@ def test_dieu_41_dong_thieu_tra_phan_thieu_ve_cho_mo_lai_thi_tinh_lai(sx):
     out = data(sx.client_as(manager(sx.world, "a3")).post(f"{ORDER_URL}/{oid}/reopen"))
     assert [w["code"] for w in out["warnings"]] == ["over_request"], "1.600 đã lên đơn khác: nhắc, không chặn"
     assert lines_of(sx.db, rid)[0].qty_ordered == Decimal("3700")
+
+
+def test_phap_ly_luu_chua_du_tt_thi_bo_sung_phap_ly(sx):
+    """Rà ráp lượt hai của Agent 6: lưu khối Pháp lý ở *Chưa đủ TT duyệt* thì đơn sang *Bổ sung Pháp lý* ngay; sửa lại thì về."""
+    ensure_production_depts(sx.db)
+    sx.db.commit()
+    people = _parallel_order_flow(sx)
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    a2 = sx.client_as(sx.world.actor("a2"))
+    data(a2.post(f"{ORDER_URL}/{oid}/submit"))
+    line_id = data(a2.get(f"{ORDER_URL}/{oid}"))["lines"][0]["id"]
+    #  Người duyệt Pháp lý trong luồng mẫu là nhân sự không tài khoản; đổi sang a3 để gọi API.
+    from app.modules.approval.instance_model import ApprovalTask
+
+    sx.db.query(ApprovalTask).filter(ApprovalTask.assignee_employee_id == people["PHAP_LY"]).update(
+        {ApprovalTask.assignee_employee_id: sx.world.emp["a3"]}, synchronize_session=False)
+    sx.db.commit()
+    legal = sx.client_as(manager(sx.world, "a3"))
+    body = {"rows": [{"order_line_id": line_id, "state": int(DeptCommonState.NOT_ENOUGH), "values": {}}]}
+    out = data(legal.put(f"{ORDER_URL}/{oid}/depts/PHAP_LY", json=body))
+    assert out["rows"][0]["state"] == int(DeptCommonState.NOT_ENOUGH)
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["status"] == ProductionOrderStatus.LEGAL_SUPPLEMENT
+    body["rows"][0]["state"] = int(DeptCommonState.OK)
+    data(legal.put(f"{ORDER_URL}/{oid}/depts/PHAP_LY", json=body))
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["status"] == ProductionOrderStatus.NOT_SENT

@@ -140,6 +140,9 @@ def save_rows(db: Session, order: ProductionOrder, dept: ProductionDept, rows: l
         raise HTTPException(409, "Phần này đã duyệt nên đã khóa")
     if order.closed_at is not None or order.status == 180:
         raise HTTPException(409, "Đơn đã đóng hoặc đã hủy")
+    #  Khóa dòng đơn trước khi đọc phần đã ghi: hai lượt lưu cùng lúc (hai tab, hai người cùng nhóm) đi lần lượt, lượt sau
+    #  thấy dòng lượt trước vừa chèn (rà ráp của Agent 6). SQLite bỏ qua FOR UPDATE.
+    db.query(ProductionOrder.id).filter(ProductionOrder.id == order.id).with_for_update().first()
     fields = {f.field_key: f for f in _fields(db, dept)}
     labels = DEPT_STATE_LABELS_BY_SET.get(ProductionDeptStateSet(dept.state_set), {})
     states = {int(k) for k in labels}
@@ -196,6 +199,11 @@ def save_rows(db: Session, order: ProductionOrder, dept: ProductionDept, rows: l
         info.ready_date_tax = dates["ready_date_tax"]
         info.updated_by = actor
     db.flush()
+    #  Pháp lý để dòng ở *Chưa đủ TT duyệt* thì đơn chưa gửi sang *Bổ sung Pháp lý*, đổi lại thì về như cũ (plan mục 5.1);
+    #  cờ đang vướng của yêu cầu đi theo (hàm tính lại yêu cầu chạy trong `refresh_order`).
+    from .order_status import refresh_order
+
+    refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user) or None)
     return warnings
 
 

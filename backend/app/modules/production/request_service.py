@@ -116,6 +116,35 @@ def _save_lines(db: Session, req: ProductionRequest, data: RequestIn, products: 
         _apply_line(line, item, products.get(item.product_id))
 
 
+def allowed_companies(db: Session, user, req: ProductionRequest | None = None) -> list[dict]:
+    """Công ty người lập ghi yêu cầu vào được (plan điều 42). Hai điều cùng lúc: nằm trong phạm vi `create` của khóa (hàm
+    chung với đơn, điều 34), và là công ty của chính hồ sơ người lập (công ty chính, công ty kiêm nhiệm) vì phạm vi phòng của
+    trưởng phòng và người cùng phòng lọc theo các công ty đó. Người có phạm vi toàn bộ thì mọi công ty trong phạm vi.
+    Vai Kinh doanh phạm vi *của mình* không ràng công ty nên điều thứ hai là chốt chặn thật của ca này."""
+    from app.core.auth import get_perm_profile
+    from app.core.scoping import _own_companies, has_global_scope
+
+    from .common import companies_in_scope
+
+    profile = get_perm_profile(db, user)
+    if req is None:
+        #  Lập mới: phòng, người lập là của chính người đang lập.
+        employee = employee_of_user(db, user)
+        action = "create"
+        fixed = {"department_id": (employee.department_id if employee else 0) or 0,
+                 "requester_id": employee.id if employee else 0}
+    else:
+        #  Sửa: giữ phòng, người lập, người tạo của yêu cầu (trưởng phòng sửa nháp của nhân viên, phiếu Q25).
+        action = "write"
+        fixed = {"department_id": req.department_id or 0, "requester_id": req.requester_id or 0,
+                 "created_by": req.created_by or 0}
+    rows = companies_in_scope(db, user, profile, ProductionRequest, ENTITY, action, fixed)
+    own = set(_own_companies(profile))
+    if has_global_scope(profile, ENTITY, action) or not own:
+        return rows
+    return [r for r in rows if r["id"] in own]
+
+
 def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, user) -> tuple[ProductionRequest, list]:
     """Lập (`req` là None) hoặc sửa. `submit` thì gửi duyệt ngay sau khi lưu. Trả (yêu cầu, cảnh báo)."""
     actor = getattr(user, "id", 0) or 0
@@ -143,6 +172,9 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
     db.flush()
     if creating:
         req.code = f"YCSX{req.id:05d}"
+    if data.company_id not in {c["id"] for c in allowed_companies(db, user, None if creating else req)}:
+        #  Plan điều 42: công ty ngoài phạm vi thì sau khi lưu chính người lập, trưởng phòng và người cùng phòng không còn thấy.
+        raise FieldErrors([{"field": "company_id", "message": "Công ty nằm ngoài phạm vi dữ liệu của bạn"}])
     _save_lines(db, req, data, products, actor)
     db.flush()
     if creating:

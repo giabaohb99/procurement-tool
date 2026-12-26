@@ -60,7 +60,14 @@ SYSTEM_FIELDS: dict[str, tuple[tuple, ...]] = {
         ("formula", "Công thức", F.TEXT),
         ("semi_color", "Màu bán thành phẩm", F.TEXT),
     ) + _COMPOSITION + _NOTE,
-    "VTBB": _BOM_CODES + _COMPOSITION + _NOTE,
+    #  Năm ô vật tư cho mẫu in gửi nơi gia công (plan điều 25); khóa do bộ điền mẫu in của Agent 3 đọc, không đổi tên.
+    "VTBB": _BOM_CODES + _COMPOSITION + (
+        ("pkg_bottle", "Chai, xô, can", F.TEXT),
+        ("pkg_cap", "Nắp", F.TEXT),
+        ("pkg_label", "Nhãn, túi", F.TEXT),
+        ("pkg_ndt", "NDT", F.TEXT),
+        ("pkg_carton", "Thùng", F.TEXT),
+    ) + _NOTE,
     "GIA_VON": _NOTE,
     "SU_CO": (("related_incident", "Sự cố có liên quan", F.TEXT),) + _NOTE,
     "QLDL": (
