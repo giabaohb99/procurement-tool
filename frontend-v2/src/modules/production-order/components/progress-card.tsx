@@ -15,7 +15,9 @@ export function ProgressCard({ row }: { row: ProductionProgressRow }) {
         <span className="font-semibold">
           {row.product_code} · {row.product_name}
         </span>
-        <OrderStatusBadge status={row.status} label={row.status_label} />
+        <span className="shrink-0">
+          <OrderStatusBadge status={row.status} label={row.status_label} />
+        </span>
       </div>
       <p className="text-xs text-muted-foreground">
         {row.order_code} · {row.processor_name} · {formatDate(row.order_date)}
