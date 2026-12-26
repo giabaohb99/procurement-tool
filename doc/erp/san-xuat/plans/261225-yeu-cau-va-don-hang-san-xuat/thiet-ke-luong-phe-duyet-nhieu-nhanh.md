@@ -3,6 +3,7 @@
 | Bản | Ngày | Người viết | Người rà | Trạng thái |
 |---|---|---|---|---|
 | 0.1 | 26/12/2026 | Agent 3 | Agent 5 | Nháp cổng 1, chưa lập trình. Viết sau khi đọc mã `backend/app/modules/approval/` tại commit 376d042b6 |
+| 0.2 | 26/12/2026 | Agent 3 | Agent 5 (song song) | A1 chốt Q1 A, Q2 A, Q3 A kèm hàm đăng ký danh sách mã nhánh theo loại chứng từ (mục 3.9). Bắt đầu lập trình; rà chạy song song, không chặn |
 
 Tài liệu cha: [plan.md](plan.md) mục 6.2, 6.3, 6.4 và [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md) gói G1, phiếu T12, T13, T14. Thiết kế dữ liệu của hai chứng từ: [thiet-ke-du-lieu.md](thiet-ke-du-lieu.md).
 
@@ -137,6 +138,8 @@ Nhánh là bước nhận bản sao thì ghi dấu vết như hiện nay và tí
 ### 3.9 Mã nhánh
 
 `branch_key` bị máy đánh lại `n1..nk` mỗi khi thêm nhánh hay đổi thứ tự, nên không dùng để nối với bộ phận. Thêm cột `branch_code` trên bước: chữ do người khai luồng gõ (ví dụ `GIA_VON`), không bắt buộc, không đổi khi đổi thứ tự, không trùng nhau trong cùng một chặng khi có giá trị. Đơn hàng sản xuất dùng nó để nối nhánh với `tab_production_dept.code` ([thiet-ke-du-lieu.md](thiet-ke-du-lieu.md) mục 4.8).
+
+**Danh sách mã nhánh theo loại chứng từ (A1 chốt Q3 ngày 26/12).** Bộ máy dùng chung không đọc bảng của Sản xuất. Mỗi loại chứng từ được đăng ký một hàm cung cấp danh sách mã nhánh, cùng kiểu `register_subject`: `entity_hooks.register_branch_codes(entity, fn)`, `fn(db) -> [{"code": ..., "label": ...}]`. Màn khai luồng gọi `GET /api/approval-flows/branch-codes?entity=`: loại có đăng ký thì ô *Mã nhánh* là ô chọn, không có thì gõ tay. Máy chủ kiểm mã khi lưu bước: loại có đăng ký thì mã phải nằm trong danh sách. Sản xuất đăng ký hàm trả mã từ `tab_production_dept` đang dùng.
 
 ## 4. Người duyệt: một người đích danh hoặc một nhóm
 
@@ -346,6 +349,8 @@ Bài kiểm chạy trên SQLite và MySQL tạm (B7, B9, B17 bắt buộc có tr
 | Nhóm lớn sinh nhiều việc, nhiều thư | Giữ như đặt xe; Agent 4 đo ca nhóm lớn |
 
 Câu hỏi (em nghiêng phương án A):
+
+A1 đã chốt ngày 26/12/2026: Q1 **A**, Q2 **A**, Q3 **A** kèm hàm đăng ký danh sách mã nhánh (mục 3.9).
 
 - **Q1.** Gửi lại sau khi trả lại có giữ kết quả của **cả chặng 1 Pháp lý** không? A: giữ, đúng câu plan *chỉ nhánh đã trả lại và các nhánh chưa duyệt phải duyệt*. B: Pháp lý luôn duyệt lại vì nội dung đã sửa.
 - **Q2.** Luồng bật cờ giữ kết quả có cho *Trả về một bước phía trước* không? A: ẩn, chỉ trả về người lập (đúng plan 6.2, đỡ một ca chéo phức tạp). B: cho, và bước được trả về cùng các bước sau duyệt lại hết.
