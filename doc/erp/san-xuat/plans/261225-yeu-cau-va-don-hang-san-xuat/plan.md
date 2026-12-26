@@ -441,6 +441,8 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 41. Đóng đơn khi nhận thiếu: phần thiếu **quay lại *Chờ lên đơn*** của yêu cầu, giống luật hủy đơn (điều 20). Ví dụ: đặt 2.100, nhận 500, đóng đơn thì 1.600 quay lại chờ lên đơn; muốn đặt nơi khác thì lên đơn mới, không cần nữa thì bấm *Bỏ phần còn lại*. Hộp Đóng đơn ghi rõ câu này. Lý do: không mất dấu số thiếu, và yêu cầu chỉ Hoàn thành khi phần thiếu đã được đặt lại hoặc đã bỏ có lý do.
 42. Ô *Công ty* của trang lập yêu cầu chỉ cho chọn công ty nằm trong phạm vi dữ liệu của người lập (như điều 34 của đơn), máy chủ cũng kiểm. Lý do: phạm vi *phòng* của ERP gồm cả công ty, nên yêu cầu lập cho công ty ngoài phạm vi thì trưởng phòng và chính phòng đó không còn thấy sau khi duyệt. Ai cần lập cho nhiều công ty thì được cấp phạm vi các công ty đó.
 43. Bản in *Danh sách hàng cần nhận*: số cần nhận của một dòng bằng nhập thành phẩm cộng nhập dư trừ đã nhận về, **không tính hàng mẫu** (đúng bản mẫu đã duyệt). Ngày sản xuất trên bản in cũng không lấy từ lần nhập mẫu. Lý do: mẫu đi thẳng sang Lab, không nằm ở kho nơi gia công chờ nhận. Ví dụ: nhập thành phẩm 3.000, mẫu 20, đã nhận về 3.000 thì dòng đó không còn gì cần nhận.
+44. Phiếu kho tự sinh từ lần nhập của đơn không sửa, không hủy được trên màn Phiếu kho (không có nút). Muốn đổi thì sửa hoặc bỏ lần nhập trong popup dòng đơn, máy tự cập nhật hoặc hủy phiếu kho. Lý do: một chỗ sửa duy nhất, số trên đơn và sổ kho không lệch nhau.
+45. Bộ phận Sự cố sửa số mẫu của dòng đơn qua đúng một ô số mẫu (không có quyền ghi lần nhập); màn dùng đường sửa dòng riêng cho việc này.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
