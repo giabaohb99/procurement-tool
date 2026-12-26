@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 0.1 | 26/12/2026 | Agent 3 | Agent 2 | Bản phác cổng 1 (gói G6), chưa lập trình. Viết sau khi đọc `app/core/export_xlsx.py`, `app/modules/attachment/controller.py` (chuỗi chứng từ, tệp nén), `app/core/document_types.py`, `app/modules/labor_contract/docx_engine.py` tại commit 247f1ccff |
 | 0.2 | 26/12/2026 | Agent 3 | Agent 2 | Sửa theo 10 điểm rà của Agent 2 (so với bản mẫu và `thiet-ke-man-hinh.md` mục M11): tên và chỗ đặt nút theo bản mẫu, hộp xem trước trước khi in, hai đường dữ liệu JSON cho xem trước và trang in, màn cấu hình liệt kê mọi nơi gia công và mở hộp thoại, tệp vật tư bao bì đính ở thẻ Chứng từ có ô chọn dòng, bảng quyền theo thao tác; thêm ba câu hỏi Q5 tới Q7 về chỗ khác bản mẫu |
+| 0.3 | 26/12/2026 | Agent 3 | Không thêm vòng rà (A1) | A1 chốt Q1 tới Q4 theo ý chủ dự án: **chỉ làm bản cơ bản**. Giai đoạn này chỉ có mẫu mặc định 18 cột và bản in Danh sách hàng cần nhận; mẫu riêng, tải lên, xem trước mẫu, tệp nén cả bộ, nút tải bộ gửi nơi gia công để lát 2 |
 
 Tài liệu cha: [plan.md](plan.md) mục 9, 12 (màn 7, 9), 18.5, 18.6. Dữ liệu: [thiet-ke-du-lieu.md](thiet-ke-du-lieu.md). Duyệt: [thiet-ke-luong-phe-duyet-nhieu-nhanh.md](thiet-ke-luong-phe-duyet-nhieu-nhanh.md).
 
@@ -24,6 +25,8 @@ Tài liệu cha: [plan.md](plan.md) mục 9, 12 (màn 7, 9), 18.5, 18.6. Dữ li
 ---
 
 ## 1. Mục đích
+
+**Phạm vi đã chốt (A1, 26/12/2026):** chỉ làm **bản cơ bản**: mục 3, 4, 5 (chỉ ghi tên tệp), 7. Mục 6 (mẫu riêng) và mục 8 (tệp nén cả bộ) giữ lại làm thiết kế cho lát 2, chưa lập trình. Câu Q1 tới Q4 đã chốt ở mục 11; Q5 tới Q7 chưa chốt, làm theo phương án A cho tới khi A1 nói khác.
 
 Phòng Sản xuất hôm nay chép tay các dòng đơn sang sheet *GỬI ĐƠN NCC* rồi gửi nơi gia công, và lập *DS NHẬN HÀNG* khi cho xe đi lấy hàng. Trên ERP, hai tờ đó phải ra **từ chính dữ liệu của đơn** bằng một nút, không gõ lại.
 
@@ -80,7 +83,7 @@ Khóa dòng (lặp mỗi dòng đơn), đúng 18 cột của plan mục 18.5:
 | 5 | `mau_btp` | Màu bán thành phẩm | Khối Nguyên liệu |
 | 6 | `dvt` | ĐVT | Đơn vị tồn của mã |
 | 7 | `quy_cach_thung` | Quy cách thùng | Số đơn vị một thùng |
-| 8 | `so_thung` | Số lượng thùng | Số gửi chia quy cách, làm tròn lên |
+| 8 | `so_thung` | Số lượng thùng | Số thùng chẵn và số lẻ: `divmod(số gửi, quy cách)`, in dạng *50 thùng 20 gói* (Q1 chốt B). Hai khóa phụ `so_thung_chan`, `so_le` cho ô số |
 | 9 | `so_thanh_pham` | Số lượng thành phẩm kể cả mẫu | Số đặt cộng số mẫu Lab (plan mục 7.1 *Số gửi nơi gia công*) |
 | 10 | `ngay_san_kho` | Ngày yêu cầu sẵn kho | Dòng yêu cầu |
 | 11 | `ghi_chu` | Ghi chú | Dòng đơn |
@@ -88,7 +91,7 @@ Khóa dòng (lặp mỗi dòng đơn), đúng 18 cột của plan mục 18.5:
 | 13 | `cau_thanh_thue` | Cấu thành thuế | Như trên |
 | 14 tới 18 | `vtbb_chai`, `vtbb_nap`, `vtbb_nhan`, `vtbb_ndt`, `vtbb_thung` | Chai hoặc xô hoặc can; Nắp; Nhãn hoặc túi; NDT; Thùng | Mục 5 |
 
-Ví dụ ô 8 và 9 của mã A: số đặt 5.000, mẫu 20, số gửi 5.020, quy cách 100, số thùng 51 (50,2 làm tròn lên). Cách làm tròn chốt ở câu Q1.
+Ví dụ ô 8 và 9 của mã A: số đặt 5.000, mẫu 20, số gửi 5.020, quy cách 100, ô 8 ghi *50 thùng 20 gói*, ô 9 ghi 5.020.
 
 **Không có khóa nào về giá.** Đơn giá gia công, giá vốn, giá bán thấp nhất không đi vào bản in gửi nơi gia công. Bài kiểm khẳng định danh sách khóa không chứa chữ *gia*, *gia_von*, *don_gia* (mục 10, P3).
 
@@ -125,7 +128,7 @@ Hiệu năng: đơn 50 dòng ra tệp dưới 1 giây, không quá 6 truy vấn.
 
 Trên sheet, năm cột này là link Drive tới tệp thiết kế. Nơi gia công không có tài khoản ERP, nên link tới ERP vô dụng với họ.
 
-Đề xuất (câu Q3, em nghiêng A):
+Đã chốt Q3 chọn **B**: giai đoạn này chỉ ghi tên tệp; nút tải bộ gửi nơi gia công (phương án A dưới đây) để lát 2.
 
 - Tệp thiết kế đính vào **dòng đơn** (entity `production_order_line`) với năm loại tệp mới thêm vào `DOCUMENT_TYPES`. Mã chỉ dùng bên trong; ô chọn loại hiện nhãn đọc được:
 
@@ -288,7 +291,7 @@ Luật:
 | `GET /api/production-orders/{id}/receiving-list?format=json` | 1 | JSON cho trang in *Danh sách nhận hàng*: đầu tờ và các dòng theo mục 7 |
 | `GET /api/production-orders/{id}/receiving-list` | 1 | Tệp Excel cùng nội dung (nút phụ) |
 | `GET /api/production-orders/{id}/files` | 1 | Tệp của đơn gộp tệp của các dòng, mỗi tệp kèm `order_line_id`, `product_code` (mục 5). Đường cụ thể theo hợp đồng API của Agent 5 |
-| `GET /api/production-orders/{id}/supplier-pack` | 1 hoặc 2 theo Q3 | Tệp nén bản in và tệp thiết kế vật tư bao bì |
+| `GET /api/production-orders/{id}/supplier-pack` | 2 | Tệp nén bản in và tệp thiết kế vật tư bao bì |
 | `GET /api/production-orders/{id}/bundle` | 2 | Tệp nén cả bộ hồ sơ |
 | `GET /api/production-print-templates` | 2 | Mỗi nơi gia công một dòng (nối trái từ danh sách nơi gia công), lọc theo loại mẫu, ô tìm, phân trang |
 | `POST /api/production-print-templates` | 2 | Tải lên mẫu mới, trả kết quả kiểm |
@@ -323,7 +326,7 @@ Mọi đường tải đều kiểm phạm vi đọc của đơn như trang chi 
 
 ## 11. Câu hỏi cho A1
 
-Em nghiêng phương án A ở mọi câu.
+Q1 tới Q4 A1 đã chốt ngày 26/12/2026: Q1 **B**, Q2 **A**, Q3 **B**, Q4 **A**. Q5 tới Q7 chưa chốt, làm theo A.
 
 - **Q1.** Số thùng khi số gửi không chia hết quy cách: A làm tròn lên (5.020 gói, 100 gói một thùng ra 51 thùng) / B ghi thùng và lẻ (50 thùng 20 gói).
 - **Q2.** Đơn chưa đủ duyệt: A in được nhưng có chữ *BẢN NHÁP* / B khóa nút *In*.
