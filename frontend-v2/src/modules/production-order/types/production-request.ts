@@ -173,14 +173,15 @@ export interface ProductionRequestLineInput extends RequestLineExtras {
   product_id: number
   qty_carton: string
   pack_size: number
-  need_date: string
+  /** Lưu nháp được để trống (plan điều 31); gửi duyệt thì máy chủ đòi. */
+  need_date: string | null
   wish_processor_id: number | null
   min_sale_price: string | null
 }
 
 export interface ProductionRequestInput {
   company_id: number
-  brand_id: number
+  brand_id: number | null
   request_date: string
   note: string
   /** `true`: lưu rồi gửi duyệt trong cùng một lượt. */

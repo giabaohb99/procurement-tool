@@ -115,7 +115,8 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
   )
   const [requestDate] = useState(() => request?.request_date ?? todayIso())
   const [dirty, setDirty] = useState(false)
-  const [showHeaderErrors, setShowHeaderErrors] = useState(false)
+  /** Lần bấm gần nhất: Lưu nháp chỉ đòi công ty, Gửi duyệt đòi thêm thương hiệu. */
+  const [checked, setChecked] = useState<'draft' | 'submit' | null>(null)
   const [lineErrors, setLineErrors] = useState<Record<number, RequestLineErrors>>({})
   const [invalidDateKeys, setInvalidDateKeys] = useState<ReadonlySet<string>>(new Set())
   const [openLineIndex, setOpenLineIndex] = useState<number | null>(null)
@@ -167,15 +168,15 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
     if (busyRef.current) return
     const errors: Record<number, RequestLineErrors> = {}
     lines.forEach((line, index) => {
-      const found = validateRequestLine(line)
+      const found = validateRequestLine(line, submit)
       if (invalidDateKeys.has(line.key)) found.need_date = 'Ngày không hợp lệ'
       if (Object.keys(found).length > 0) errors[index] = found
     })
     const { companyId, brandId } = header
     const hasLineErrors = Object.keys(errors).length > 0
-    setShowHeaderErrors(true)
+    setChecked(submit ? 'submit' : 'draft')
     if (hasLineErrors) showLineErrors(errors)
-    if (!companyId || !brandId || hasLineErrors) {
+    if (!companyId || (submit && !brandId) || hasLineErrors) {
       toast.error('Còn ô bắt buộc chưa điền đúng, xem các ô báo đỏ')
       return
     }
@@ -253,14 +254,14 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
               label="Công ty"
               options={withCurrent(companies, request?.company_id, request?.company_name)}
               value={header.companyId}
-              showError={showHeaderErrors}
+              showError={checked !== null}
               onChange={(companyId) => patchHeader({ companyId })}
             />
             <RequiredSelect
               label="Thương hiệu"
               options={withCurrent(brands, request?.brand_id, request?.brand_name)}
               value={header.brandId}
-              showError={showHeaderErrors}
+              showError={checked === 'submit'}
               onChange={(brandId) => patchHeader({ brandId })}
             />
             <LockedInfoField label="Người lập">{request?.requester_name ?? user?.full_name}</LockedInfoField>

@@ -40,10 +40,17 @@ describe('dòng yêu cầu đang gõ', () => {
 
   it('báo đủ mọi ô thiếu trong một lượt; đủ rồi thì không còn lỗi', () => {
     const empty = emptyRequestLine()
-    expect(Object.keys(validateRequestLine(empty)).sort()).toEqual(['need_date', 'product_id', 'qty_carton'])
+    expect(Object.keys(validateRequestLine(empty, true)).sort()).toEqual(['need_date', 'product_id', 'qty_carton'])
     const filled = { ...applyProduct(empty, product), qty_carton: 1, need_date: '2027-01-20' }
-    expect(validateRequestLine(filled)).toEqual({})
-    expect(validateRequestLine({ ...filled, pack_size: 0 })).toHaveProperty('pack_size')
+    expect(validateRequestLine(filled, true)).toEqual({})
+    expect(validateRequestLine({ ...filled, pack_size: 0 }, true)).toHaveProperty('pack_size')
+  })
+
+  it('lưu nháp được thiếu số thùng và ngày; ngày trống gửi null, không gửi chuỗi rỗng', () => {
+    const draft = applyProduct(emptyRequestLine(), product)
+    expect(validateRequestLine(draft, false)).toEqual({})
+    expect(Object.keys(validateRequestLine(emptyRequestLine(), false))).toEqual(['product_id'])
+    expect(toRequestLineInput(draft).need_date).toBeNull()
   })
 
   it('không ghi giá thì gửi null, không gửi 0', () => {

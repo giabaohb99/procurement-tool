@@ -169,7 +169,7 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     lead_days: leadDays(request.request_date, line.need_date),
     qty_carton: qty(line.box_qty),
     qty: qty(progress.qty),
-    need_date: line.need_date,
+    need_date: line.need_date || null,
     wish_processor_id: line.wish_processor_id,
     wish_processor_name: mockName(getMockDb().processors, line.wish_processor_id),
     qty_ordered: qty(progress.qty_ordered),
@@ -327,13 +327,21 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
     //  Mã dòng mới theo cùng luật dữ liệu gốc (số yêu cầu x 100 + thứ tự), trùng thì lấy số kế tiếp.
     const wanted = requestId * 100 + index + 1
     const newId = usedIds.includes(wanted) ? (nextLineId += 1) : wanted
-    return { ...line, id: lineId ?? newId, line_no: index + 1, box_qty: Number(qty_carton) }
+    return { ...line, need_date: line.need_date ?? '', id: lineId ?? newId, line_no: index + 1, box_qty: Number(qty_carton) }
   })
   if (input.submit) submitTo(request)
   return toDetail(request)
 }
 
 function submitTo(request: MockRequest) {
+  const errors = request.lines.flatMap((line) => [
+    ...(line.box_qty > 0 ? [] : [{ field: `lines[${line.line_no}].qty_carton`, message: `Dòng ${line.line_no}: chưa có số thùng` }]),
+    ...(line.need_date ? [] : [{ field: `lines[${line.line_no}].need_date`, message: `Dòng ${line.line_no}: chưa có ngày yêu cầu sẵn kho` }]),
+  ])
+  if (errors.length > 0) {
+    const more = errors.length > 1 ? ` (và ${errors.length - 1} lỗi khác)` : ''
+    throw new MockApiError(errors[0].message + more, 400, errors)
+  }
   request.base_status = REQUEST_STATUS.PENDING
   request.reason = ''
 }
