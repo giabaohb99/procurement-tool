@@ -45,10 +45,10 @@ export function useRequestReceipts(id: number) {
   })
 }
 
-export function useRequestOptions(kind: RequestOptionKind) {
+export function useRequestOptions(kind: RequestOptionKind, requestId?: number) {
   return useQuery({
-    queryKey: [...keys.all, 'options', kind],
-    queryFn: () => productionRequestApi.options(kind),
+    queryKey: [...keys.all, 'options', kind, requestId ?? null],
+    queryFn: () => productionRequestApi.options(kind, requestId),
     staleTime: CATALOG_STALE_TIME,
   })
 }

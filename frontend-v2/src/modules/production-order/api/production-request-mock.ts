@@ -378,7 +378,7 @@ export async function listOptions(kind: RequestOptionKind): Promise<RequestOptio
   const db = getMockDb()
   if (kind === 'brand') return brandOptions()
   if (kind === 'requester') return db.users.filter((user) => db.requests.some((row) => row.owner_id === user.id))
-  return kind === 'company' ? db.companies : db.processors
+  return kind === 'company' || kind === 'own_company' ? db.companies : db.processors
 }
 
 export async function searchProducts(keyword: string): Promise<RequestProductOption[]> {
