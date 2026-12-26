@@ -415,7 +415,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 23. Ô *Giá bán thấp nhất*: không cho số âm (luật đầu vào chung của ô tiền); ngoài ra không kiểm gì.
 24. Hai ngưỡng cảnh báo trễ (3 và 5 ngày) để ở một hằng số cấu hình trong mã, giai đoạn này chưa có màn sửa.
 25. Năm cột vật tư bao bì của mẫu in lấy từ ô bộ phận Vật tư bao bì ghi khi duyệt; chưa ghi thì để trống.
-26. Xóa *Ngày gửi đơn NCC* khi còn *Ngày dự kiến* thì màn nhắc xóa *Ngày dự kiến* trước, không chặn.
+26. Xóa *Ngày gửi đơn NCC* khi còn *Ngày dự kiến* thì màn hỏi, có ba lựa chọn: *Xóa cả hai*, *Chỉ xóa ngày gửi*, *Thôi*. Không chặn; chọn *Chỉ xóa ngày gửi* thì đơn ở tình trạng của điều 38 (có ngày dự kiến, chưa có ngày gửi, màn nhắc).
 27. Quy cách thùng trên dòng gõ được, điền sẵn từ danh mục nếu mã có quy cách.
 28. Phần trăm tiến độ của một chứng từ nhiều dòng là trung bình phần trăm từng dòng, mỗi dòng chặn trên ở 100; không cộng số lượng các dòng vì khác đơn vị. Ví dụ: dòng 5.000 nhận đủ, dòng 1.000 chưa nhận thì ra 50%. Phần trăm của một dòng tính trên **số còn hiệu lực** (số cần trừ phần đã bỏ); dòng đã bỏ hết thì không tính vào trung bình. Ví dụ: cần 5.000, bỏ 2.000, nhận 3.000 thì dòng đó 100%. Màn hiện số nguyên, máy chủ trả số lẻ.
 29. Hai màn danh sách giữ cột ô chọn dòng như bản mẫu, dùng để **xuất Excel các dòng đã chọn**; không chọn dòng nào thì xuất theo bộ lọc đang đặt. (Sáng 26/12 A1 từng chốt bỏ cột này vì chưa có việc dùng; đổi lại khi màn danh sách đơn có xuất theo dòng chọn.)
@@ -439,6 +439,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 39. Mọi chỗ so với *hôm nay* (ngày lập, ngày đơn, ngày gửi, cảnh báo trễ) lấy theo giờ Việt Nam, không theo giờ máy chủ.
 40. Bộ phận bấm *Lưu và duyệt* khi còn ô chưa ghi: màn hỏi trước *Còn ô chưa ghi, vẫn duyệt?* rồi mới gửi, vì duyệt xong thì khối bị khóa. Màn tự kiểm ô trống theo danh sách ô máy chủ trả; máy chủ không chặn, vẫn trả câu nhắc sau khi duyệt.
 41. Đóng đơn khi nhận thiếu: phần thiếu **quay lại *Chờ lên đơn*** của yêu cầu, giống luật hủy đơn (điều 20). Ví dụ: đặt 2.100, nhận 500, đóng đơn thì 1.600 quay lại chờ lên đơn; muốn đặt nơi khác thì lên đơn mới, không cần nữa thì bấm *Bỏ phần còn lại*. Hộp Đóng đơn ghi rõ câu này. Lý do: không mất dấu số thiếu, và yêu cầu chỉ Hoàn thành khi phần thiếu đã được đặt lại hoặc đã bỏ có lý do.
+42. Ô *Công ty* của trang lập yêu cầu chỉ cho chọn công ty nằm trong phạm vi dữ liệu của người lập (như điều 34 của đơn), máy chủ cũng kiểm. Lý do: phạm vi *phòng* của ERP gồm cả công ty, nên yêu cầu lập cho công ty ngoài phạm vi thì trưởng phòng và chính phòng đó không còn thấy sau khi duyệt. Ai cần lập cho nhiều công ty thì được cấp phạm vi các công ty đó.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 

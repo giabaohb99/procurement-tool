@@ -1,0 +1,271 @@
+"""Lát d — đồng bộ lần nhập của đơn hàng sản xuất sang phiếu kho (`production/receipt_sync.py`, hop-dong-api 7.2b).
+
+Dựng thẳng đơn, dòng, lần nhập (giao dịch 1 của Agent 5) rồi gọi `sync_receipt` như nút *Xác nhận* / *Làm lại*. Dữ liệu giả.
+"""
+from datetime import timedelta
+from decimal import Decimal
+
+import pytest
+
+from app.core.production_codes import ProductionReceiptState
+from app.core.stock_codes import StockDocStatus, StockDocType, StockSourceType, SubWarehouseKind, WarehouseType
+
+D = Decimal
+ACTOR = 1
+
+
+@pytest.fixture()
+def w(db):
+    return build_world(db)
+
+
+def build_world(db):
+    """Đơn một dòng của nơi gia công NGC, hai kho vật lý (NGC, CTY) có ngăn Dùng được. Dùng lại ở bài đua MySQL."""
+    from types import SimpleNamespace
+
+    from kho_factory import build_stock_env, today
+    from test_kho_ba_cap_cr810 import _system
+
+    from app.modules.catalog.model import Warehouse
+    from app.modules.production.model import ProductionOrder, ProductionOrderLine
+    from app.modules.stock import warehouse_admin
+
+    env = build_stock_env(db)
+    _system(db)
+    env.supplier.is_processor = True
+    env.chai.stock_unit_id = env.unit.id
+    db.commit()
+    usable = {}
+    for code, wtype, extra in (("NGC", WarehouseType.PROCESSOR, {"supplier_id": env.supplier.id}),
+                               ("CTY", WarehouseType.COMPANY if hasattr(WarehouseType, "COMPANY") else 1, {})):
+        site = warehouse_admin.create_site(db, {"code": code, "name": f"Kho {code}", "warehouse_type": int(wtype),
+                                                "company_id": env.company.id, **extra}, ACTOR)
+        db.commit()
+        usable[code] = (db.query(Warehouse).filter(Warehouse.parent_id == site.id,
+                                                   Warehouse.sub_kind == int(SubWarehouseKind.USABLE)).one().id)
+    order = ProductionOrder(company_id=env.company.id, processor_id=env.supplier.id, order_date=today())
+    db.add(order)
+    db.flush()
+    order.code = f"DHSX{order.id:05d}"
+    line = ProductionOrderLine(order_id=order.id, line_no=1, product_id=env.chai.id, product_code=env.chai.code,
+                               brand_id=env.ida.id, unit_id=env.unit.id, pack_size=1, qty_ordered=D("5000"))
+    db.add(line)
+    db.commit()
+    return SimpleNamespace(env=env, db=db, ngc=usable["NGC"], cty=usable["CTY"], order=order, line=line, today=today())
+
+
+def _receipt(w, kind=1, qty="3000", no=1, **kw):
+    from app.modules.production.model import ProductionReceipt
+
+    to_wh = {1: w.ngc, 2: w.ngc, 3: w.ngc, 4: w.cty, 5: w.ngc}[kind]
+    from_wh = {4: w.ngc, 5: w.cty}.get(kind)
+    row = ProductionReceipt(order_id=w.order.id, order_line_id=w.line.id, receipt_no=no, kind=kind,
+                            doc_date=kw.pop("doc_date", w.today), qty=D(qty), to_warehouse_id=kw.pop("to", to_wh),
+                            from_warehouse_id=kw.pop("frm", from_wh), state=int(ProductionReceiptState.PENDING), **kw)
+    w.db.add(row)
+    w.db.commit()
+    return row
+
+
+def _sync(w, receipt):
+    from app.modules.production.receipt_sync import sync_receipt
+
+    return sync_receipt(w.db, receipt.id, ACTOR)
+
+
+def _edit(w, receipt, **values):
+    for key, value in values.items():
+        setattr(receipt, key, value)
+    receipt.state = int(ProductionReceiptState.PENDING)
+    w.db.commit()
+
+
+def _docs(w, receipt, status=StockDocStatus.POSTED):
+    from app.modules.stock.model import StockDoc, StockDocLine
+
+    return (w.db.query(StockDoc).join(StockDocLine, StockDocLine.doc_id == StockDoc.id)
+            .filter(StockDoc.source_type == int(StockSourceType.PRODUCTION_ORDER), StockDoc.status == int(status),
+                    StockDoc.reverses_doc_id.is_(None), StockDocLine.source_line_id == receipt.id)
+            .order_by(StockDoc.id).all())
+
+
+def _line(w):
+    w.db.expire_all()
+    return w.line
+
+
+def test_lan_nhap_moi_lap_phieu_nhap_va_cong_so_dong_don(w):
+    receipt = _receipt(w)
+    result = _sync(w, receipt)
+
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    assert result.posted_qty == D("3000") and result.stock_doc_code
+    (doc,) = _docs(w, receipt)
+    assert doc.doc_type == int(StockDocType.RECEIPT) and doc.is_auto and doc.source_id == w.order.id
+    assert doc.source_code == w.order.code and doc.company_id == w.env.company.id
+    assert _line(w).qty_produced == D("3000")
+    assert result.stock_doc_id == doc.id
+
+
+def test_chay_lai_khong_lap_them_phieu(w):
+    receipt = _receipt(w)
+    _sync(w, receipt)
+    _edit(w, receipt)
+    _sync(w, receipt)
+    assert len(_docs(w, receipt)) == 1
+
+
+def test_tang_so_lap_phieu_chenh(w):
+    receipt = _receipt(w)
+    _sync(w, receipt)
+    _edit(w, receipt, qty=D("3500"))
+    result = _sync(w, receipt)
+
+    docs = _docs(w, receipt)
+    assert result.posted_qty == D("3500") and len(docs) == 2
+    assert result.stock_doc_id == docs[-1].id
+    assert _line(w).qty_produced == D("3500")
+
+
+def test_giam_so_huy_het_roi_lap_lai(w):
+    receipt = _receipt(w)
+    _sync(w, receipt)
+    _edit(w, receipt, qty=D("3500"))
+    _sync(w, receipt)
+    _edit(w, receipt, qty=D("2000"))
+    result = _sync(w, receipt)
+
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    assert len(_docs(w, receipt)) == 1 and len(_docs(w, receipt, StockDocStatus.CANCELLED)) == 2
+    assert _line(w).qty_produced == D("2000")
+
+
+def test_doi_ngay_huy_roi_lap_lai(w):
+    receipt = _receipt(w, doc_date=w.today - timedelta(days=2))
+    _sync(w, receipt)
+    _edit(w, receipt, doc_date=w.today - timedelta(days=1))
+    _sync(w, receipt)
+    (doc,) = _docs(w, receipt)
+    assert doc.doc_date == w.today - timedelta(days=1)
+
+
+def test_chi_doi_hoa_don_chep_sang_phieu_khong_lap_lai(w):
+    receipt = _receipt(w)
+    _sync(w, receipt)
+    _edit(w, receipt, invoice_no="HD-01", invoice_date=w.today)
+    _sync(w, receipt)
+    (doc,) = _docs(w, receipt)
+    assert doc.invoice_no == "HD-01" and doc.invoice_date == w.today
+    assert _line(w).qty_invoiced == D("3000")
+
+
+def test_bo_lan_nhap_huy_phieu_trang_thai_3(w):
+    receipt = _receipt(w)
+    _sync(w, receipt)
+    _edit(w, receipt, is_cancelled=True)
+    result = _sync(w, receipt)
+
+    assert result.state == int(ProductionReceiptState.REMOVED) and result.posted_qty == 0
+    assert not _docs(w, receipt)
+    assert _line(w).qty_produced == 0
+
+
+def test_nhan_ve_kho_cong_ty_la_phieu_chuyen(w):
+    _sync(w, _receipt(w))
+    home = _receipt(w, kind=4, qty="1000", no=2)
+    result = _sync(w, home)
+
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    (doc,) = _docs(w, home)
+    assert doc.doc_type == int(StockDocType.TRANSFER)
+    assert _line(w).qty_received == D("1000")
+
+
+def test_huy_bi_chan_vi_hang_da_di_thi_ghi_loi_giu_so_cu(w):
+    first = _receipt(w)
+    _sync(w, first)
+    _sync(w, _receipt(w, kind=4, qty="3000", no=2))
+    _edit(w, first, qty=D("2000"))
+    result = _sync(w, first)
+
+    assert result.state == int(ProductionReceiptState.FAILED) and result.sync_error
+    assert result.posted_qty == D("3000"), "số trên đơn giữ số cũ"
+    assert len(_docs(w, first)) == 1 and not _docs(w, first, StockDocStatus.DRAFT)
+    assert _line(w).qty_produced == D("3000")
+
+
+def test_thieu_kho_thi_ghi_loi(w):
+    receipt = _receipt(w, to=None)
+    result = _sync(w, receipt)
+    assert result.state == int(ProductionReceiptState.FAILED) and "kho" in result.sync_error
+    w.db.expire_all()
+    assert receipt.state == int(ProductionReceiptState.FAILED) and receipt.sync_error == result.sync_error
+
+
+def test_don_vi_dong_don_khac_don_vi_ton_theo_quy_cach(w):
+    w.line.unit_id, w.line.pack_size = w.env.roll.id, 5
+    w.db.commit()
+    receipt = _receipt(w, qty="20")
+    result = _sync(w, receipt)
+
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    from app.modules.stock.model import StockDocLine
+    (doc,) = _docs(w, receipt)
+    ln = w.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).one()
+    assert ln.qty == D("100") and ln.entry_qty == D("20")
+    assert result.posted_qty == D("20")
+
+
+def test_ma_theo_lo_tao_lo_theo_noi_gia_cong(w):
+    from app.modules.stock.model import StockDocLine, StockLot
+
+    w.env.chai.track_lot = True
+    w.db.commit()
+    missing = _sync(w, _receipt(w))
+    assert missing.state == int(ProductionReceiptState.FAILED) and "số lô" in missing.sync_error
+
+    receipt = _receipt(w, no=2, lot_no="L2612", mfg_date=w.today)
+    result = _sync(w, receipt)
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    lot = w.db.query(StockLot).filter(StockLot.lot_no == "L2612").one()
+    assert lot.supplier_id == w.env.supplier.id
+    (doc,) = _docs(w, receipt)
+    assert w.db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).one().lot_id == lot.id
+
+
+def test_khong_tim_thay_lan_nhap(w):
+    from app.modules.production.receipt_sync import sync_receipt
+
+    result = sync_receipt(w.db, 999999, ACTOR)
+    assert result.state == int(ProductionReceiptState.FAILED) and result.sync_error
+
+
+def test_nhap_mau_tu_sinh_qua_duoc_luat_loai_ngung_dung(w):
+    """A1 chốt A 26/12: phiếu tự sinh nguồn 8 dùng được *Nhập mẫu* dù loại đó ngưng dùng ở ô chọn."""
+    from app.modules.stock.model import StockReason
+
+    reason = w.db.query(StockReason).filter(StockReason.code == "NHAP_MAU").one()
+    reason.is_active = False
+    w.db.commit()
+    receipt = _receipt(w, kind=2, qty="10")
+    result = _sync(w, receipt)
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    assert _line(w).qty_produced == D("10")
+
+
+def test_phieu_lap_tay_nhap_mau_van_bi_chan(w):
+    """Chiều ngược: phiếu lập tay (không `is_auto`) loại *Nhập mẫu* đang ngưng dùng vẫn bị chặn."""
+    from app.modules.stock import doc_service, posting_service
+    from app.modules.stock.model import StockReason
+
+    reason = w.db.query(StockReason).filter(StockReason.code == "NHAP_MAU").one()
+    reason.is_active = False
+    w.db.commit()
+    doc = doc_service.create_doc(w.db, {
+        "doc_type": int(StockDocType.RECEIPT), "company_id": w.env.company.id, "warehouse_id": w.ngc,
+        "reason_id": reason.id, "source_type": int(StockSourceType.PRODUCTION_ORDER), "source_id": w.order.id,
+        "lines": [{"product_id": w.env.chai.id, "brand_id": w.env.ida.id, "qty": D("5")}]}, ACTOR)
+    w.db.commit()
+    result = posting_service.post_stock_doc(w.db, doc.id, ACTOR, acknowledged=True, enforce_maker_checker=False)
+    assert not result.posted
+    assert any("ngưng dùng" in issue.message for issue in result.errors)

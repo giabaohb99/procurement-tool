@@ -1,13 +1,51 @@
-"""Đồng bộ một lần nhập của đơn hàng sản xuất sang phiếu kho (lát d; thiết kế dữ liệu mục 7; hop-dong-api mục 7.5).
+"""Đồng bộ một lần nhập của đơn hàng sản xuất sang phiếu kho (lát d; thiết kế dữ liệu mục 7; hop-dong-api mục 7.2b).
 
-TỆP CỦA AGENT 3 (bảng chia khu của A1): Agent 3 viết thân hàm; Agent 5 giữ chữ ký và gọi qua chữ ký này. Ngoài tệp này
-Agent 3 không sửa tệp nào trong mô-đun sản xuất. Bản hiện tại là HÀM GIỮ CHỖ: không đụng sổ kho, chỉ trả về tình trạng
-đang có của lần nhập, để mã lát d của Agent 5 chạy được trong lúc chờ.
+TỆP CỦA AGENT 3 (bảng chia khu của A1): Agent 5 giữ chữ ký `sync_receipt` / `SyncResult` và gọi qua chữ ký này. Tệp chỉ GỌI
+hàm có sẵn của phần Kho (`doc_service.create_doc`, `posting_service.post_stock_doc` / `cancel_stock_doc`,
+`lot_service.ensure_lots`), không sửa mã Kho.
+
+Cách so (lần nhập là nơi DUY NHẤT đổi được phiếu của nó — phiếu `is_auto` không hủy được ở màn phiếu kho):
+
+* Phiếu đang hiệu lực của lần nhập = phiếu nguồn 8 đã xác nhận, chưa bị hủy, không phải phiếu đảo, có dòng
+  `source_line_id` = id lần nhập. Số đã vào sổ (`posted_qty`) = tổng số theo đơn vị của dòng đơn trên các dòng đó.
+* Khóa phiếu = (loại phiếu, loại nhập xuất, kho, kho nhận, ngày, mã, lô). Lần nhập khác khóa của phiếu đang hiệu lực, hoặc
+  số giảm, thì hủy mọi phiếu đó (sinh phiếu đảo) rồi lập một phiếu theo số mới. Cùng khóa mà số tăng thì lập phiếu chênh.
+  Cùng khóa cùng số thì chỉ chép số / ngày hóa đơn (hai ô in) sang các phiếu đó.
+* Lần nhập đã bỏ, hoặc số 0: hủy mọi phiếu đang hiệu lực; bỏ thì `state` 3, số 0 thì `state` 2 với `posted_qty` 0.
+
+Thứ tự trong MỘT giao dịch: lập phiếu nháp mới (Kho đòi `create_doc` là lần ghi đầu của giao dịch), hủy phiếu cũ, xác nhận
+phiếu mới, ghi bốn cột của lần nhập, gọi `order_status.apply_receipt_totals`, commit. Kho lùi cả giao dịch khi hủy hay xác
+nhận lỗi, nên hoặc đủ cả, hoặc không gì đổi; khi đó mở giao dịch mới chỉ ghi `state` 4 và câu lỗi.
+
+Đơn vị: số của lần nhập theo đơn vị của dòng đơn. Trùng đơn vị tồn của mã (hoặc dòng đơn để trống đơn vị) thì ghi thẳng;
+khác thì ghi theo đơn vị giao dịch với hệ số chung ở danh mục Đơn vị (Kg với Gram), không có thì theo quy cách của dòng đơn
+(`pack_size` lớn hơn 1); vẫn không có thì báo lỗi, không đoán. Lô: tìm hoặc tạo theo (mã, nơi gia công, số lô).
 """
+import logging
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
+
+from app.core.production_codes import ProductionReceiptKind, ProductionReceiptState
+from app.core.stock_codes import StockDocStatus, StockDocType, StockSourceType
+
+logger = logging.getLogger(__name__)
+
+ZERO = Decimal("0")
+ERROR_MAX = 500
+
+#  Loại lần nhập -> (loại phiếu, mã loại nhập xuất, kho của phiếu lấy từ ô nào, kho nhận lấy từ ô nào).
+KIND_PLAN = {
+    int(ProductionReceiptKind.FINISHED): (StockDocType.RECEIPT, "NHAP_TP", "to_warehouse_id", None),
+    int(ProductionReceiptKind.SAMPLE): (StockDocType.RECEIPT, "NHAP_MAU", "to_warehouse_id", None),
+    int(ProductionReceiptKind.SURPLUS): (StockDocType.RECEIPT, "NHAP_DU", "to_warehouse_id", None),
+    int(ProductionReceiptKind.BRING_HOME): (StockDocType.TRANSFER, "CHUYEN_KHO", "from_warehouse_id", "to_warehouse_id"),
+    int(ProductionReceiptKind.RETURN): (StockDocType.TRANSFER, "CHUYEN_KHO", "from_warehouse_id", "to_warehouse_id"),
+}
+KIND_LABELS = {1: "nhập thành phẩm", 2: "nhập mẫu", 3: "nhập dư", 4: "nhận về kho", 5: "trả hàng"}
 
 
 @dataclass(frozen=True)
@@ -22,25 +60,322 @@ class SyncResult:
     sync_error: str            # rỗng khi không lỗi; câu tiếng Việt cho người dùng, tối đa 500 ký tự
 
 
+class _SyncFail(Exception):
+    """Lỗi nghiệp vụ: câu báo người dùng, ghi vào `sync_error`."""
+
+
+@dataclass(frozen=True)
+class _Plan:
+    """Phiếu mà lần nhập CẦN có: khóa so với phiếu đang hiệu lực và dữ liệu để lập."""
+
+    doc_type: int
+    reason_id: int
+    warehouse_id: int
+    to_warehouse_id: int | None
+    doc_date: date
+    product_id: int
+    lot_id: int | None
+
+    @property
+    def key(self) -> tuple:
+        return (self.doc_type, self.reason_id, self.warehouse_id, self.to_warehouse_id or None, self.doc_date,
+                self.product_id, self.lot_id or None)
+
+
 def sync_receipt(db: Session, receipt_id: int, actor_user_id: int) -> SyncResult:
     """Đưa sổ kho khớp với một lần nhập. Mỗi lần gọi là MỘT giao dịch riêng: hàm tự commit khi xong, tự rollback khi lỗi.
 
     Nơi gọi (Agent 5, `POST .../receipts` và nút làm lại) đã commit giao dịch 1 trước khi gọi, gọi lần lượt từng lần nhập
     có `state` 1 hoặc 4, không bọc nhiều lần gọi trong một giao dịch.
 
-    Việc hàm làm (bảng ở thiết kế mục 7): lập phiếu, lập phiếu chênh, hoặc hủy rồi lập lại; lần nhập đã bỏ thì hủy phiếu và
-    đặt `state` 3. Phiếu: `source_type` 8, `source_id` id đơn, dòng phiếu `source_line_id` id lần nhập, `is_auto` đúng.
-    Trong cùng giao dịch: ghi `posted_qty`, `stock_doc_id`, `state`, `sync_error` của lần nhập, rồi gọi
-    `order_status.apply_receipt_totals(db, [receipt.order_line_id])` (chuỗi tính lại của Agent 5), rồi commit.
-
     Lỗi nghiệp vụ (kho chưa bật sổ, tháng đã chốt, không đủ tồn...) KHÔNG ném ra: rollback, mở giao dịch mới chỉ ghi
     `state` 4 và `sync_error`, rồi trả kết quả. Chỉ lỗi lập trình mới được ném.
     """
     from .model import ProductionReceipt
 
+    db.commit()                      # nơi gọi đã commit; chắc chắn không cuốn theo gì của nó khi Kho lùi giao dịch
     receipt = db.get(ProductionReceipt, receipt_id)
     if receipt is None:
-        return SyncResult(receipt_id, 4, Decimal("0"), None, "", "Không tìm thấy lần nhập")
-    #  GIỮ CHỖ: chưa lập phiếu kho; trả nguyên tình trạng hiện có.
-    return SyncResult(receipt.id, receipt.state, receipt.posted_qty or Decimal("0"), receipt.stock_doc_id, "",
-                      receipt.sync_error or "")
+        return SyncResult(receipt_id, int(ProductionReceiptState.FAILED), ZERO, None, "", "Không tìm thấy lần nhập")
+    try:
+        return _sync(db, receipt, actor_user_id)
+    except _SyncFail as fail:
+        return _record_failure(db, receipt_id, str(fail), actor_user_id)
+    except HTTPException as exc:
+        if exc.status_code >= 500:
+            raise
+        return _record_failure(db, receipt_id, _http_message(exc), actor_user_id)
+
+
+def _sync(db: Session, receipt, actor_id: int) -> SyncResult:
+    from app.modules.stock import posting_service
+
+    from .model import ProductionOrder, ProductionOrderLine
+
+    order = db.get(ProductionOrder, receipt.order_id)
+    line = db.get(ProductionOrderLine, receipt.order_line_id)
+    if order is None or line is None:
+        raise _SyncFail("Không tìm thấy đơn hoặc dòng đơn của lần nhập")
+
+    removing = bool(receipt.is_cancelled) or _dec(receipt.qty) <= 0
+    plan = None if removing else _plan_for(db, receipt, order, line, actor_id)   # có thể commit (tạo lô) — trước mọi lần ghi
+    receipt_id = receipt.id
+
+    #  Khóa dòng lần nhập là câu ĐẦU TIÊN của giao dịch ghi sổ: MySQL REPEATABLE READ chụp ảnh ở câu đọc thường đầu tiên,
+    #  nên mọi câu đọc sau khi chờ khóa (kể cả trong hàm Kho) thấy phiếu mà lượt làm lại chạy song song vừa lập.
+    db.commit()
+    receipt = _lock_receipt(db, receipt_id)
+    live = _live_docs(db, receipt.id)
+    posted = sum((qty for _doc, qty in live), ZERO)
+    reason = f"Đơn {order.code or order.id} lần nhập {receipt.receipt_no}"
+
+    if removing:
+        for doc, _qty in live:
+            _cancel(posting_service, db, doc, actor_id, f"{reason}: {'bỏ lần nhập' if receipt.is_cancelled else 'số về 0'}")
+        state = ProductionReceiptState.REMOVED if receipt.is_cancelled else ProductionReceiptState.POSTED
+        return _finish(db, receipt, state, ZERO, None, actor_id)
+
+    qty = _dec(receipt.qty)
+    same_key = bool(live) and all(_doc_key(db, doc) == plan.key for doc, _q in live)
+    if same_key and qty == posted:
+        for doc, _q in live:
+            _copy_invoice(doc, receipt, actor_id)
+        return _finish(db, receipt, ProductionReceiptState.POSTED, posted, live[-1][0], actor_id)
+
+    if same_key and qty > posted:
+        new_doc = _create(db, plan, receipt, order, line, qty - posted, actor_id)
+        _post(posting_service, db, new_doc, actor_id)
+        return _finish(db, receipt, ProductionReceiptState.POSTED, qty, new_doc, actor_id)
+
+    #  Số giảm, hoặc đổi loại / kho / ngày / lô: lập phiếu mới (nháp) TRƯỚC, hủy hết phiếu cũ, rồi mới xác nhận phiếu mới.
+    new_doc = _create(db, plan, receipt, order, line, qty, actor_id)
+    for doc, _q in live:
+        _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập")
+    _post(posting_service, db, new_doc, actor_id)
+    return _finish(db, receipt, ProductionReceiptState.POSTED, qty, new_doc, actor_id)
+
+
+# ── Dựng phiếu ───────────────────────────────────────────────────────────────────────────────────────────
+
+def _plan_for(db: Session, receipt, order, line, actor_id: int) -> _Plan:
+    from app.modules.product.model import Product
+    from app.modules.stock.model import StockReason
+
+    shape = KIND_PLAN.get(int(receipt.kind or 0))
+    if shape is None:
+        raise _SyncFail(f"Loại lần nhập {receipt.kind} chưa ghi được sổ kho")
+    doc_type, reason_code, wh_field, to_field = shape
+    label = KIND_LABELS.get(int(receipt.kind), "lần nhập")
+    warehouse_id = getattr(receipt, wh_field) or None
+    to_warehouse_id = getattr(receipt, to_field) or None if to_field else None
+    if not warehouse_id or (to_field and not to_warehouse_id):
+        raise _SyncFail(f"Lần {label} chưa có đủ kho"
+                        + (" xuất và kho nhận" if to_field else " nhận")
+                        + ": nơi gia công chưa có kho bật sổ hoặc chưa chọn kho")
+    if to_field and int(warehouse_id) == int(to_warehouse_id):
+        raise _SyncFail(f"Lần {label}: kho xuất và kho nhận trùng nhau")
+    reason = db.query(StockReason).filter(StockReason.code == reason_code).first()
+    if reason is None:
+        raise _SyncFail(f"Danh mục chưa có loại nhập xuất {reason_code}")
+    product = db.get(Product, line.product_id)
+    if product is None:
+        raise _SyncFail(f"Không tìm thấy mã {line.product_code} trong danh mục mã hàng")
+    lot_id = _lot_id(db, product, order.processor_id, receipt, actor_id)
+    return _Plan(int(doc_type), reason.id, int(warehouse_id), int(to_warehouse_id) if to_warehouse_id else None,
+                 receipt.doc_date, product.id, lot_id)
+
+
+def _lot_id(db: Session, product, processor_id: int, receipt, actor_id: int) -> int | None:
+    """Lô của dòng phiếu. Mã theo lô mà lần nhập trống số lô thì báo lỗi; mã không theo lô thì bỏ qua số lô (nếu có)."""
+    from app.modules.stock import lot_service
+
+    lot_no = lot_service.normalize_lot_no(receipt.lot_no)
+    if not lot_no:
+        if getattr(product, "track_lot", False):
+            raise _SyncFail(f"Mã {product.code} quản theo lô: lần nhập phải có số lô")
+        return None
+    if not getattr(product, "track_lot", False):
+        return None
+    lots = lot_service.ensure_lots(db, product, processor_id or None,
+                                   [{"lot_no": lot_no, "mfg_date": receipt.mfg_date, "exp_date": receipt.exp_date}],
+                                   actor_id)
+    return lots[0].id
+
+
+def _unit_fields(db: Session, product, line, qty: Decimal) -> dict:
+    """Số của dòng phiếu theo đơn vị tồn của mã (xem docstring tệp)."""
+    from app.modules.catalog.model import Unit
+    from app.modules.stock.po_receipt_sync import common_factor
+
+    stock_unit_id = getattr(product, "stock_unit_id", None)
+    if not stock_unit_id:
+        raise _SyncFail(f"Mã {product.code} chưa có đơn vị tồn kho: chọn ở màn Mã chưa có đơn vị rồi làm lại")
+    if not line.unit_id or int(line.unit_id) == int(stock_unit_id):
+        return {"qty": qty}
+    order_unit, stock_unit = db.get(Unit, line.unit_id), db.get(Unit, stock_unit_id)
+    factor = common_factor(order_unit, stock_unit)
+    if factor is None and int(line.pack_size or 0) > 1:
+        factor = Decimal(int(line.pack_size))
+    if factor is None:
+        raise _SyncFail(f"Chưa biết 1 {getattr(order_unit, 'name', 'đơn vị của dòng đơn')} bằng bao nhiêu "
+                        f"{getattr(stock_unit, 'name', 'đơn vị tồn')} của mã {product.code}: ghi quy cách trên dòng đơn "
+                        "rồi làm lại")
+    return {"entry_unit_id": int(line.unit_id), "entry_qty": qty, "entry_factor": factor}
+
+
+def _create(db: Session, plan: _Plan, receipt, order, line, qty: Decimal, actor_id: int):
+    from app.modules.product.model import Product
+    from app.modules.stock import doc_service
+    from app.modules.stock.receipt_brand import resolve_receipt_brand
+
+    product = db.get(Product, plan.product_id)
+    brand_id = line.brand_id or resolve_receipt_brand(db, product)
+    stock_line = {**_unit_fields(db, product, line, qty), "product_id": product.id, "product_code": product.code or "",
+                  "brand_id": brand_id, "condition": 1, "lot_id": plan.lot_id, "source_line_id": receipt.id}
+    data = {"doc_type": plan.doc_type, "company_id": order.company_id, "warehouse_id": plan.warehouse_id,
+            "doc_date": plan.doc_date, "reason_id": plan.reason_id,
+            "source_type": int(StockSourceType.PRODUCTION_ORDER), "source_id": order.id,
+            "source_code": (order.code or "")[:50], "is_auto": True, "po_sync_mode": 0,
+            "invoice_no": (receipt.invoice_no or "")[:255], "invoice_date": receipt.invoice_date,
+            "note": f"Tự sinh từ đơn {order.code or order.id} dòng {line.line_no} lần nhập {receipt.receipt_no}"[:500],
+            "lines": [stock_line]}
+    if plan.doc_type == int(StockDocType.RECEIPT):
+        data["partner_id"] = order.processor_id or None
+    if plan.to_warehouse_id:
+        data["to_warehouse_id"] = plan.to_warehouse_id
+    return doc_service.create_doc(db, data, actor_id)
+
+
+def _post(posting_service, db: Session, doc, actor_id: int) -> None:
+    from app.modules.stock.posting_service import ConcurrentWrite
+
+    try:
+        result = posting_service.post_stock_doc(db, doc.id, actor_id, acknowledged=True, enforce_maker_checker=False,
+                                                may_backdate=True, retry=False)
+    except ConcurrentWrite:
+        raise _SyncFail("Kho đang có người cùng ghi sổ đúng dòng tồn này: bấm làm lại") from None
+    if not result.posted:
+        raise _SyncFail(_issue_message(result.errors, "Phiếu kho chưa xác nhận được"))
+
+
+def _cancel(posting_service, db: Session, doc, actor_id: int, reason: str) -> None:
+    result = posting_service.cancel_stock_doc(db, doc.id, actor_id, reason[:500], allow_auto=True)
+    if not result.posted:
+        raise _SyncFail(_issue_message(result.errors, f"Không hủy được phiếu kho {doc.doc_no or doc.code}"))
+
+
+def _copy_invoice(doc, receipt, actor_id: int) -> None:
+    """Hai ô hóa đơn là chữ để in, sửa được sau xác nhận (thiết kế mục 7): chép thẳng, không lập lại phiếu."""
+    invoice_no = (receipt.invoice_no or "")[:255]
+    if (doc.invoice_no or "") != invoice_no or doc.invoice_date != receipt.invoice_date:
+        doc.invoice_no, doc.invoice_date, doc.updated_by = invoice_no, receipt.invoice_date, actor_id
+
+
+# ── Đọc phiếu đang hiệu lực ────────────────────────────────────────────────────────────────────────────
+
+def _live_docs(db: Session, receipt_id: int) -> list[tuple]:
+    """(phiếu, số theo đơn vị dòng đơn) của các phiếu nguồn 8 còn hiệu lực có dòng trỏ lần nhập này, cũ trước mới sau.
+
+    `source_line_id` của phiếu theo Đơn mua hàng là id lần giao, trùng dãy số, nên luôn kèm `source_type` 8 của đầu phiếu."""
+    from app.modules.stock.model import StockDoc, StockDocLine
+
+    query = (db.query(StockDoc, StockDocLine)
+             .join(StockDocLine, StockDocLine.doc_id == StockDoc.id)
+             .filter(StockDoc.source_type == int(StockSourceType.PRODUCTION_ORDER),
+                     StockDoc.status == int(StockDocStatus.POSTED), StockDoc.reverses_doc_id.is_(None),
+                     StockDocLine.source_line_id == receipt_id)
+             .order_by(StockDoc.id, StockDocLine.line_no).populate_existing())
+    if db.bind is not None and db.bind.dialect.name in ("mysql", "postgresql"):
+        #  Đọc KHÓA (chia sẻ): sau khi chờ khóa dòng lần nhập, câu đọc thường ở REPEATABLE READ vẫn thấy ảnh chụp đầu giao
+        #  dịch — lượt làm lại thứ hai không thấy phiếu lượt đầu vừa lập và lập trùng. Câu khóa đọc bản đã commit mới nhất.
+        query = query.with_for_update(read=True)
+    rows = query.all()
+    by_doc: dict[int, list] = {}
+    docs: dict[int, object] = {}
+    for doc, ln in rows:
+        docs[doc.id] = doc
+        qty = _dec(ln.entry_qty) if ln.entry_unit_id and ln.entry_qty is not None else _dec(ln.qty)
+        by_doc.setdefault(doc.id, []).append(abs(qty))
+    return [(docs[doc_id], sum(parts, ZERO)) for doc_id, parts in by_doc.items()]
+
+
+def _doc_key(db: Session, doc) -> tuple:
+    from app.modules.stock.model import StockDocLine
+
+    first = (db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).order_by(StockDocLine.line_no).first())
+    #  Phiếu chuyển lấy dòng tồn ở NGĂN của kho vật lý: so theo kho đã lập, không theo ngăn máy chọn.
+    return (int(doc.doc_type), int(doc.reason_id or 0), int(doc.warehouse_id or 0), doc.to_warehouse_id or None,
+            doc.doc_date, int(first.product_id) if first else 0, (first.lot_id or None) if first else None)
+
+
+# ── Kết thúc ──────────────────────────────────────────────────────────────────────────────────────────
+
+def _lock_receipt(db: Session, receipt_id: int):
+    """Khóa dòng lần nhập tới hết giao dịch: hai lượt làm lại cùng lúc không lập hai phiếu (SQLite ghi tuần tự sẵn)."""
+    from .model import ProductionReceipt
+
+    query = db.query(ProductionReceipt).filter(ProductionReceipt.id == receipt_id).populate_existing()
+    if db.bind is not None and db.bind.dialect.name in ("mysql", "postgresql"):
+        query = query.with_for_update()
+    return query.one()
+
+
+def _finish(db: Session, receipt, state, posted: Decimal, doc, actor_id: int) -> SyncResult:
+    from . import order_status
+
+    receipt.state = int(state)
+    receipt.posted_qty = posted
+    receipt.stock_doc_id = doc.id if doc is not None else None
+    receipt.sync_error = ""
+    if hasattr(receipt, "updated_by"):
+        receipt.updated_by = actor_id
+    db.flush()
+    order_status.apply_receipt_totals(db, [receipt.order_line_id])
+    db.commit()
+    code = (doc.doc_no or doc.code or "") if doc is not None else ""
+    return SyncResult(receipt.id, int(state), posted, receipt.stock_doc_id, code, "")
+
+
+def _record_failure(db: Session, receipt_id: int, message: str, actor_id: int) -> SyncResult:
+    """Lùi giao dịch đang dở rồi ghi lỗi trong giao dịch MỚI. Số trên đơn giữ nguyên (`posted_qty` không đổi)."""
+    from .model import ProductionReceipt
+
+    db.rollback()
+    message = (message or "Ghi sổ kho lỗi").strip()[:ERROR_MAX]
+    receipt = db.get(ProductionReceipt, receipt_id)
+    if receipt is None:
+        return SyncResult(receipt_id, int(ProductionReceiptState.FAILED), ZERO, None, "", message)
+    receipt.state = int(ProductionReceiptState.FAILED)
+    receipt.sync_error = message
+    if hasattr(receipt, "updated_by"):
+        receipt.updated_by = actor_id
+    db.commit()
+    logger.info("Lần nhập %s ghi sổ kho lỗi: %s", receipt_id, message)
+    code = ""
+    if receipt.stock_doc_id:
+        from app.modules.stock.model import StockDoc
+
+        doc = db.get(StockDoc, receipt.stock_doc_id)
+        code = (doc.doc_no or doc.code or "") if doc is not None else ""
+    return SyncResult(receipt.id, receipt.state, _dec(receipt.posted_qty), receipt.stock_doc_id, code, message)
+
+
+def _issue_message(errors, fallback: str) -> str:
+    """Câu lỗi không kèm số tồn (người xem đơn chưa chắc được xem tồn kho đó), như đồng bộ Đơn mua hàng."""
+    if not errors:
+        return fallback
+    logger.warning("Ghi sổ lần nhập sản xuất lỗi: %s", errors[0].message)
+    return getattr(errors[0], "public_message", "") or errors[0].message
+
+
+def _http_message(exc: HTTPException) -> str:
+    detail = exc.detail
+    if isinstance(detail, str):
+        return detail
+    if isinstance(detail, dict):
+        return str(detail.get("message") or detail.get("detail") or "Ghi sổ kho lỗi")
+    return "Ghi sổ kho lỗi"
+
+
+def _dec(value) -> Decimal:
+    return Decimal(str(value)) if value is not None else ZERO
