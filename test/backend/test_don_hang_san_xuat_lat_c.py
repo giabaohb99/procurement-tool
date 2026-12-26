@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from app.core.production_codes import (DeptCommonState, ProductionApprovalState, ProductionOrderStatus,
                                        ProductionRequestStatus)
-from app.modules.production import order_approval_bridge as order_bridge
+from app.modules.production import order_approval_bridge as order_bridge  # noqa: F401  (nạp cầu nối để đăng ký hook)
 from app.modules.production import request_approval_bridge as request_bridge
 from app.modules.production.dept_seed import SYSTEM_FIELDS, ensure_production_depts
 from app.modules.production.model import (ProductionDept, ProductionOrder, ProductionOrderDeptInfo,
@@ -48,7 +48,10 @@ def _order(sx, oid: int) -> ProductionOrder:
 
 
 def _approve_order(sx, oid: int) -> None:
-    order_bridge._on_approved(sx.db, oid, _Instance())
+    """Đặt thẳng đơn đủ duyệt (phần chạy qua bộ máy thật ở bài duyệt nhiều nhánh)."""
+    order = _order(sx, oid)
+    order.approval_state = int(ProductionApprovalState.APPROVED)
+    sx.db.commit()
 
 
 def test_cho_len_don_dien_san_lap_don_va_tinh_lai_yeu_cau(sx):
@@ -587,3 +590,93 @@ def test_cong_so_lan_nhap_vao_dong_don_va_yeu_cau(sx):
     order = _order(sx, oid)
     assert order.status == ProductionOrderStatus.RECEIVING and order.last_receipt_date == today
     assert lines_of(sx.db, rid)[0].qty_received == Decimal("2400")
+
+
+def _parallel_order_flow(sx):
+    """Như cấu hình thật: chặng 1 Pháp lý, chặng 2 hai bộ phận chạy cùng lúc. Người duyệt đích danh trong thế giới mẫu."""
+    from app.modules.approval.flow_model import APPROVER_EMPLOYEE, BRANCH_ALL, SKIP_NONE, ApprovalFlow, ApprovalNode
+    from app.modules.approval.flow_model import ApprovalSwitch
+
+    flow = ApprovalFlow(entity="production_order", code="SX-DH", name="Duyệt đơn", is_active=True,
+                        keep_approved_on_resubmit=True)
+    sx.db.add(flow)
+    sx.db.flush()
+    people = {"PHAP_LY": sx.world.emp["khongtk"], "NVL": sx.world.emp["b1"], "VTBB": sx.world.emp["khongphong"]}
+    for seq, code, key, mode in ((1, "PHAP_LY", "", 0), (2, "NVL", "n1", BRANCH_ALL), (2, "VTBB", "n2", BRANCH_ALL)):
+        sx.db.add(ApprovalNode(flow_id=flow.id, seq=seq, branch_key=key, name=code, approver_kind=APPROVER_EMPLOYEE,
+                               approver_ref=str(people[code]), skip_duplicate=SKIP_NONE, branch_mode=mode,
+                               branch_code=code))
+    sx.db.add(ApprovalSwitch(entity="production_order", is_enabled=True))
+    sx.db.commit()
+    return people
+
+
+def test_duyet_nhieu_nhanh_khoa_phan_bo_phan_va_dem_nhanh(sx):
+    """Cầu nối G1: mỗi nhánh đủ duyệt khóa phần bộ phận đó, đếm số nhánh; đủ ba nhánh thì đơn đủ duyệt."""
+    from app.modules.approval import action_service, instance_service
+    from app.modules.approval.entity_hooks import branch_codes
+
+    ensure_production_depts(sx.db)
+    sx.db.commit()
+    assert [b["code"] for b in branch_codes(sx.db, "production_order")][:3] == ["PHAP_LY", "NVL", "VTBB"]
+    people = _parallel_order_flow(sx)
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    line = sx.db.query(ProductionOrderLine).filter_by(order_id=oid).one()
+    depts = {d.code: d.id for d in sx.db.query(ProductionDept)}
+    for code in ("PHAP_LY", "NVL", "VTBB"):
+        sx.db.add(ProductionOrderDeptInfo(order_line_id=line.id, dept_id=depts[code], state=1))
+    sx.db.commit()
+    out = data(sx.client_as(sx.world.actor("a2")).post(f"{ORDER_URL}/{oid}/submit"))
+    assert out["approval_state"] == ProductionApprovalState.APPROVING
+    assert (out["approval_done"], out["approval_total"]) == (0, 3)
+
+    codes = {dept_id: code for code, dept_id in depts.items()}
+
+    def locked() -> set[str]:
+        sx.db.expire_all()
+        return {codes[info.dept_id] for info in sx.db.query(ProductionOrderDeptInfo).filter_by(order_line_id=line.id)
+                if info.locked_at}
+
+    instance = instance_service.running_instance(sx.db, "production_order", oid)
+    action_service.approve(sx.db, instance, people["PHAP_LY"], 1, {}, branch_code="PHAP_LY")
+    sx.db.commit()
+    assert locked() == {"PHAP_LY"} and _order(sx, oid).approval_done == 1
+    action_service.approve(sx.db, instance, people["NVL"], 1, {}, branch_code="NVL")
+    sx.db.commit()
+    assert locked() == {"PHAP_LY", "NVL"} and _order(sx, oid).approval_done == 2
+    action_service.approve(sx.db, instance, people["VTBB"], 1, {}, branch_code="VTBB")
+    sx.db.commit()
+    order = _order(sx, oid)
+    assert order.approval_state == ProductionApprovalState.APPROVED and order.approval_done == 3
+    assert locked() == {"PHAP_LY", "NVL", "VTBB"}
+
+
+def test_doi_noi_gia_cong_sau_tra_lai_thi_lan_gui_sau_duyet_lai_tu_dau(sx, monkeypatch):
+    from app.modules.approval import instance_service
+
+    _parallel_order_flow(sx)
+    other = Supplier(code="NGC04", name="Nơi gia công bốn", is_processor=True, is_active=True)
+    sx.db.add(other)
+    sx.db.commit()
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    order = _order(sx, oid)
+    order.approval_state = int(ProductionApprovalState.RETURNED)
+    sx.db.commit()
+    c = sx.client_as(sx.world.actor("a2"))
+    line_id = data(c.get(f"{ORDER_URL}/{oid}"))["lines"][0]["id"]
+    body = _order_body(sx, [], processor=other.id, lines=[
+        {"id": line_id, "request_line_id": lid, "product_id": sx.cat.p1.id, "qty_ordered": "5000"}])
+    assert data(c.put(f"{ORDER_URL}/{oid}", json=body))["approval_reset"] is True
+    assert _order(sx, oid).approval_restart is True
+    seen = {}
+    real_start = instance_service.start
+
+    def spy(*args, **kwargs):
+        seen["restart"] = kwargs.get("restart_approvals")
+        return real_start(*args, **kwargs)
+
+    monkeypatch.setattr(instance_service, "start", spy)
+    data(c.post(f"{ORDER_URL}/{oid}/submit"))
+    assert seen["restart"] is True and _order(sx, oid).approval_restart is False

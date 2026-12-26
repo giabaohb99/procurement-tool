@@ -260,6 +260,7 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) 
     dropped = _save_lines(db, order, data.lines, products, req_lines, requests, actor)
     if approval_reset:
         _unlock_dept_infos(db, order.id)
+        order.approval_restart = True
     if not order_in_scope(db, user, order, "create" if creating else "write"):
         raise FieldErrors([{"field": "company_id", "message": "Công ty của đơn nằm ngoài phạm vi dữ liệu của bạn"}])
     refresh_order(db, order, actor_user=actor, actor_employee=employee_id,

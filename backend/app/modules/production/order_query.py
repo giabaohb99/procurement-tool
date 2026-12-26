@@ -7,7 +7,7 @@ không nối từng dòng.
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import and_, exists, func, or_, select
+from sqlalchemy import and_, exists, func, or_
 from sqlalchemy.orm import Session, aliased
 
 from app.core.production_codes import (AUTO_ORDER_STATUSES, CLOSED_ORDER_STATUSES, PRODUCTION_ORDER_STATUS_LABELS,
@@ -24,17 +24,6 @@ from .recompute import waiting_qty
 ZERO = Decimal("0")
 SORTABLE = {"code": ProductionOrder.code, "order_date": ProductionOrder.order_date,
             "sent_date": ProductionOrder.sent_date, "expected_date": ProductionOrder.expected_date}
-
-
-def _my_approval_ids(employee_id: int):
-    """Câu con: id các đơn có việc duyệt đang treo của người xem, phiên còn mở (index `assignee_employee_id, status`)."""
-    from app.modules.approval.instance_model import (INSTANCE_OPEN_STATUSES, TASK_PENDING, ApprovalInstance,
-                                                     ApprovalTask)
-
-    return (select(ApprovalInstance.entity_id)
-            .join(ApprovalTask, ApprovalTask.instance_id == ApprovalInstance.id)
-            .where(ApprovalInstance.entity == "production_order", ApprovalInstance.status.in_(INSTANCE_OPEN_STATUSES),
-                   ApprovalTask.assignee_employee_id == employee_id, ApprovalTask.status == TASK_PENDING))
 
 
 def _warning_filter(kind: str, today: date):
@@ -83,7 +72,9 @@ def apply_filters(query, *, q: str = "", processor_id: int | None = None, warnin
     if manual:
         query = query.filter(ProductionOrder.status_mode == int(StatusChangeMode.MANUAL))
     if my_approval_employee is not None:
-        query = query.filter(ProductionOrder.id.in_(_my_approval_ids(my_approval_employee or 0)))
+        from app.modules.approval.steps_service import filter_pending_for_me
+
+        query = filter_pending_for_me(query, ProductionOrder, "production_order", my_approval_employee or 0)
     return query
 
 
