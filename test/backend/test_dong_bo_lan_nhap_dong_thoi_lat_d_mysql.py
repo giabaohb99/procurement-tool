@@ -77,3 +77,59 @@ def test_hai_luot_lam_lai_cung_luc_chi_mot_phieu(mysql, round_no):
         receipt = db.get(ProductionReceipt, receipt_id)
         assert len(_docs(SimpleNamespace(db=db), receipt)) == 1
         assert receipt.posted_qty == Decimal("3000")
+
+
+@pytest.mark.parametrize("round_no", range(4))
+def test_hai_don_khac_nhau_luu_cung_luc_khong_khoa_cheo(mysql, round_no):
+    """Agent 6 đo 26/12: hai lần nhập MỚI của hai đơn khác nhau ghi sổ cùng lúc từng khóa chéo 1213 (lọt ra 500, lần nhập
+    kẹt state 1). Phải: không lỗi, cả hai khớp sổ, mỗi lần nhập đúng một phiếu."""
+    from test_dong_bo_lan_nhap_san_xuat_lat_d import _docs, _receipt, build_world
+
+    from app.core.production_codes import ProductionReceiptState
+    from app.modules.production.model import ProductionOrder, ProductionOrderLine, ProductionReceipt
+    from app.modules.production.receipt_sync import sync_receipt
+
+    with mysql() as db:
+        world = build_world(db)
+        other = ProductionOrder(company_id=world.order.company_id, processor_id=world.order.processor_id,
+                                order_date=world.today)
+        db.add(other)
+        db.flush()
+        other.code = f"DHSX{other.id:05d}"
+        line2 = ProductionOrderLine(order_id=other.id, line_no=1, product_id=world.line.product_id,
+                                    product_code=world.line.product_code, brand_id=world.line.brand_id,
+                                    unit_id=world.line.unit_id, pack_size=1, qty_ordered=Decimal("5000"))
+        db.add(line2)
+        db.commit()
+        first = _receipt(world).id
+        second = ProductionReceipt(order_id=other.id, order_line_id=line2.id, receipt_no=1, kind=1,
+                                   doc_date=world.today, qty=Decimal("700"), to_warehouse_id=world.ngc,
+                                   state=int(ProductionReceiptState.PENDING))
+        db.add(second)
+        db.commit()
+        ids = [first, second.id]
+
+    barrier = threading.Barrier(2)
+    results, errors = {}, []
+
+    def run(receipt_id):
+        with mysql() as db:
+            try:
+                barrier.wait(timeout=10)
+                results[receipt_id] = sync_receipt(db, receipt_id, 1)
+            except Exception as error:  # noqa: BLE001
+                errors.append(repr(error))
+
+    threads = [threading.Thread(target=run, args=(rid,)) for rid in ids]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=90)
+
+    assert not errors, errors
+    assert all(r.state == int(ProductionReceiptState.POSTED) for r in results.values()), results
+    with mysql() as db:
+        from types import SimpleNamespace
+
+        for rid in ids:
+            assert len(_docs(SimpleNamespace(db=db), db.get(ProductionReceipt, rid))) == 1

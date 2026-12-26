@@ -181,7 +181,14 @@ def list_progress(db: Session, user, profile: dict, filters: dict, page_info: di
     query = apply_filters(query, columns, **filters)
     total = _count(query)
     rows = _sorted(query, columns, sort).offset(page_info["offset"]).limit(page_info["limit"]).all()
-    return {"total": total, "items": [_row_out(row) for row in rows]}
+    #  Kinh doanh không có `production_order.read`: không trả id đơn, để màn hiện số đơn dạng chữ thay vì liên kết dẫn tới 403
+    #  (Agent 6 thử 26/12).
+    can_open = bool(profile["perms_union"].get("production_order", {}).get("read"))
+    items = [_row_out(row) for row in rows]
+    if not can_open:
+        for item in items:
+            item["order_id"] = None
+    return {"total": total, "items": items}
 
 
 def export_rows(db: Session, user, profile: dict, filters: dict, sort: tuple[str, str], limit: int) -> list[dict]:
