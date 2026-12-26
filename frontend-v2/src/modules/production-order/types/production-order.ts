@@ -438,7 +438,7 @@ export interface PayableEntry {
   stock_doc_code: string
   product_code: string
   qty: string
-  unit_price: string
+  unit_price: string | null
   amount: string
   vat: string
   total: string
@@ -451,7 +451,8 @@ export interface PayableRequest {
   code: string
   date: string
   amount: string
-  status: number
+  /** Mã trạng thái của phiếu Tài chính: draft, submitted, approved, paid... */
+  status: string
   status_label: string
   creator_name: string
   note: string
