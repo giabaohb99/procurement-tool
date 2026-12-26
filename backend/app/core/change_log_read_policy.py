@@ -29,6 +29,7 @@ _BOM_READ: Gate = (("bom", "read"),)
 _SUPPLIER_CODE_READ: Gate = (("bom", "read"), ("supplier", "read"))
 _LEGAL_READ: Gate = (("legal_name", "read"),)
 _STOCK_VALUE_READ: Gate = (("stock_value", "read"),)   # bao-CR-810 D18: tiền phiếu kho
+_PRODUCTION_PRICE_READ: Gate = (("production_price", "read"),)   # đơn giá gia công, tiền phải trả của đơn sản xuất
 
 #  Bảng -> (cổng, tập cột bị che). Đúng tám cột P4 đã che lúc ghi và `tab_bom.density`.
 READ_GATED_COLUMNS: dict[str, tuple[Gate, frozenset[str]]] = {
@@ -37,6 +38,9 @@ READ_GATED_COLUMNS: dict[str, tuple[Gate, frozenset[str]]] = {
     "tab_bom": (_BOM_READ, frozenset({"density"})),
     "tab_stock_doc_line": (_STOCK_VALUE_READ, frozenset({"unit_cost", "amount", "expense_amount", "sale_price", "sale_amount"})),
     "tab_stock_doc": (_STOCK_VALUE_READ, frozenset({"extra_cost"})),
+    #  Plan Sản xuất mục 11: người thiếu `production_price.read` không thấy số tiền ở bất kỳ đâu (rà của Agent 2, A1).
+    "tab_production_order_line": (_PRODUCTION_PRICE_READ, frozenset({"unit_price"})),
+    "tab_production_order": (_PRODUCTION_PRICE_READ, frozenset({"amount_payable", "amount_paid"})),
 }
 
 #  Bảng mà thiếu cổng thì BỎ cả dòng thay đổi (mã bên nhà cung cấp, tên nhà cung cấp nằm trong giá trị).
@@ -51,6 +55,13 @@ READ_GATED_ACTIONS: dict[str, tuple[Gate, str]] = {
 }
 
 
+#  Đầu câu -> (cổng, câu chung): dòng hành động thường (`update`) mà câu mang số tiền. Áp cả dòng đã ghi trước đây vì che lúc ĐỌC.
+#  Đầu câu đủ riêng để không trúng phân hệ khác (`payable_service.set_price` ghi đúng khuôn này).
+READ_GATED_MESSAGE_PREFIXES: dict[str, tuple[Gate, str]] = {
+    "Đơn giá gia công dòng ": (_PRODUCTION_PRICE_READ, "Sửa đơn giá gia công (không đủ quyền xem số tiền)"),
+}
+
+
 def _all_pairs() -> frozenset[Pair]:
     pairs: set[Pair] = set()
     for gate, _cols in READ_GATED_COLUMNS.values():
@@ -58,6 +69,8 @@ def _all_pairs() -> frozenset[Pair]:
     for gate in READ_GATED_TABLES.values():
         pairs.update(gate)
     for gate, _msg in READ_GATED_ACTIONS.values():
+        pairs.update(gate)
+    for gate, _msg in READ_GATED_MESSAGE_PREFIXES.values():
         pairs.update(gate)
     return frozenset(pairs)
 
@@ -89,9 +102,17 @@ def _passes(gate: Gate, gates: frozenset[Pair]) -> bool:
 def audit_message_for_viewer(action: str | None, message: str | None, gates: frozenset[Pair]) -> str:
     """Câu hành động đã che theo người xem: câu gốc, hoặc câu chung khi thiếu cổng. Không phụ thuộc tên khóa."""
     rule = READ_GATED_ACTIONS.get(action or "")
-    if rule is None or _passes(rule[0], gates):
-        return message or ""
-    return rule[1]
+    if rule is not None and not _passes(rule[0], gates):
+        return rule[1]
+    for prefix, (gate, generic) in READ_GATED_MESSAGE_PREFIXES.items():
+        if (message or "").startswith(prefix) and not _passes(gate, gates):
+            return generic
+    return message or ""
+
+
+def blocked_message_prefixes(gates: frozenset[Pair]) -> list[str]:
+    """Đầu câu mà người này KHÔNG được đọc (loại khỏi ô tìm theo nội dung câu, như `blocked_actions`)."""
+    return [p for p, (gate, _m) in READ_GATED_MESSAGE_PREFIXES.items() if not _passes(gate, gates)]
 
 
 def blocked_actions(gates: frozenset[Pair]) -> set[str]:

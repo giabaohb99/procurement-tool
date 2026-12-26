@@ -1,0 +1,40 @@
+"""Lộ đơn giá gia công ở thẻ Lịch sử thao tác (rà của Agent 2, A1): người thiếu `production_price.read` không thấy số tiền ở
+nhật ký của đơn, kể cả dòng đã ghi trước đây (che lúc đọc); vẫn thấy ai sửa lúc nào. Người có quyền thấy đủ."""
+from app.core import change_log_read_policy as pol
+from app.modules.audit.model import AuditLog
+from hdld_factory import client_as  # noqa: F401
+from san_xuat_factory import coordinator, data, sx  # noqa: F401
+from test_don_hang_san_xuat_lat_c import _approved_request, _create_order
+
+PRICE_LINE = "Đơn giá gia công dòng 1 (SP1): (trống) -> 1000"
+
+
+def test_nguoi_thieu_quyen_don_gia_khong_thay_so_tien_o_nhat_ky_don(sx):
+    _rid, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    #  Dòng nhật ký kiểu cũ đã nằm trong bảng (ghi trước bản sửa): phải che lúc đọc.
+    sx.db.add(AuditLog(entity="production_order", entity_id=oid, action="update", message=PRICE_LINE, created_by=0))
+    sx.db.commit()
+    cv = coordinator(sx.world, "a2")                       # SX_CV: không có production_price
+    cv2 = coordinator(sx.world, "a3")
+    sx.world.grant("a3", "production_price", "company", actions=("read", "write"))   # SX_CV2
+    params = {"entity": "production_order", "entity_id": oid}
+
+    hidden = data(sx.client_as(cv).get("/api/audit-logs", params=params))
+    row = next(r for r in hidden if r["message"].startswith("Sửa đơn giá gia công"))
+    assert "1000" not in row["message"] and row["by"] is not None and row["at"]
+    assert not any("1000" in (r["message"] or "") for r in hidden)
+    assert data(sx.client_as(cv).get("/api/audit-logs", params={**params, "search": "1000"})) == []
+
+    shown = data(sx.client_as(cv2).get("/api/audit-logs", params=params))
+    assert any(r["message"] == PRICE_LINE for r in shown), "người có production_price.read thấy đủ"
+
+
+def test_dong_thay_doi_don_gia_bi_che_gia_tri_khi_thieu_quyen():
+    row = {"table_name": "tab_production_order_line", "op": 2, "field": "unit_price", "before_value": None,
+           "after_value": "1000.0000", "snapshot_json": None, "is_masked": False}
+    out = pol.mask_change_row(dict(row), frozenset())
+    assert out["after_value"] is None and out["is_masked"]
+    assert pol.mask_change_row(dict(row), frozenset({("production_price", "read")}))["after_value"] == "1000.0000"
+    assert pol.audit_message_for_viewer("update", "Sửa đơn: ghi chú", frozenset()) == "Sửa đơn: ghi chú", \
+        "câu khác không bị đụng"

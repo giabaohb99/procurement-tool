@@ -5,7 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.core.action_catalog import ACTION_LABELS, label_of_action
 from app.core.audit import resolve_actors
-from app.core.change_log_read_policy import audit_message_for_viewer, blocked_actions, viewer_gates
+from app.core.change_log_read_policy import (audit_message_for_viewer, blocked_actions, blocked_message_prefixes,
+                                             viewer_gates)
 from app.core.auth import get_current_user, get_perm_profile, user_has_permission
 from app.core.database import get_db
 from app.core.entity_models import model_of
@@ -235,10 +236,12 @@ def list_logs(
         k = f"%{search.strip()}%"
         #  duoc-CR-816: câu của hành động bị gác không được dò qua ô tìm (tìm "A-001" ra dòng = lộ mã bên họ).
         blocked = blocked_actions(gates)
+        msg_cond = AuditLog.message.like(k)
         if blocked:
-            q = q.filter(or_(and_(AuditLog.message.like(k), AuditLog.action.notin_(blocked)), AuditLog.entity.like(k)))
-        else:
-            q = q.filter(or_(AuditLog.message.like(k), AuditLog.entity.like(k)))
+            msg_cond = and_(msg_cond, AuditLog.action.notin_(blocked))
+        for prefix in blocked_message_prefixes(gates):   # câu mang số tiền của đơn sản xuất (che lúc đọc)
+            msg_cond = and_(msg_cond, AuditLog.message.notlike(f"{prefix}%"))
+        q = q.filter(or_(msg_cond, AuditLog.entity.like(k)))
 
     if from_date:
         try:

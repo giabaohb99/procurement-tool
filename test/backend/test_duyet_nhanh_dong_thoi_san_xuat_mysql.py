@@ -87,9 +87,7 @@ def test_hai_nguoi_cung_nhanh_bam_duyet_cung_luc(mysql, round_no):  # noqa: F811
     assert not errors, errors
     assert len(wins) == 1, (wins, refused)
     assert len(refused) == 1, refused
-    #  Mong muốn (Agent 4): 409 "Nhánh này vừa có người duyệt". Hiện lượt thua gặp 403 "không đang giữ việc" vì câu kiểm
-    #  người giữ việc đứng trước câu kiểm nhánh đã khóa; đã báo bên Đơn hàng, sửa xong thì siết thành chỉ nhận 409.
-    assert refused[0].startswith(("409", "403")), refused
+    assert refused[0].startswith("409") and "vừa có người duyệt" in refused[0], refused
     with mysql() as db:
         order = db.get(ProductionOrder, order_id)
         assert order.approval_done == before + 1, "số nhánh đã duyệt tăng đúng 1"
