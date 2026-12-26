@@ -17,7 +17,7 @@ if not (BACKEND / "app").exists():
 # ── Khai đủ sổ (them-entity-moi) ────────────────────────────────────────────────
 def test_bom_entity_is_declared_in_every_register():
     from app.seed import STD_ROLES, _SYS_ENTITIES
-    assert "bom" in ENTITIES and ENTITY_LABELS["bom"] and len(ENTITIES) == 99 == len(SCOPE_FIELDS)  # 99 từ bao-CR-810 phase-02 (`stock_scrap`)
+    assert "bom" in ENTITIES and ENTITY_LABELS["bom"] and len(ENTITIES) == 102 == len(SCOPE_FIELDS)  # 102 từ Yêu cầu / Đơn hàng sản xuất (ba khóa production_*)
     assert SCOPE_FIELDS["bom"] is PUBLIC
     assert model_of("bom") is None                                    # PUBLIC: KHÔNG khai entity_models.py
     assert "bom" in _SYS_ENTITIES and "bom" not in STD_ROLES["pur_manager"]["perms"]

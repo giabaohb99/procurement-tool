@@ -868,8 +868,9 @@ STD_ROLES["mfg_manager"] = {"name": "Sản xuất — Quản lý sản xuất", 
     "legal_name": (["read", "print", "export"], "all"),
     #  Yêu cầu và Đơn hàng sản xuất (plan mục 11): xem hết, duyệt nhánh, đổi trạng thái, hủy và mở lại đơn, thấy đơn giá.
     "production_request": (["read", "print", "export"], "all"),
-    #  Không `create` / `write`: Quản lý không lập, sửa, tách, gửi duyệt đơn, không ghi lần nhập (phiếu kiểm Q22).
-    "production_order": (["read", "approve", "cancel", "print", "export"], "all"),
+    #  Plan điều 30: Quản lý làm được mọi việc của Chuyên viên (lập, sửa, tách, gửi duyệt, ghi lần nhập, bỏ phần còn lại),
+    #  cộng `cancel` riêng: Hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ, đổi trạng thái trên đơn đã hủy.
+    "production_order": (["read", "create", "write", "approve", "cancel", "print", "export"], "all"),
     "production_price": (["read", "write"], "all"),
 }}
 STD_ROLES["mfg_bom_editor"] = {"name": "Sản xuất — Lập định mức và khai mã", "perms": {
