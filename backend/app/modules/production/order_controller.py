@@ -420,8 +420,8 @@ def close_order(oid: int, data: OrderCloseIn, db: Session = Depends(get_db), use
 @router.post("/{oid}/reopen")
 def reopen_order(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "cancel"))):
     order = _scoped(db, oid, user, "cancel")
-    changed = order_service.reopen_order(db, order, user)
-    return success(_short(db, order, user, changed), f"Đã mở lại đơn {order.code}")
+    changed, warnings = order_service.reopen_order(db, order, user)
+    return success(_short(db, order, user, changed, warnings), f"Đã mở lại đơn {order.code}")
 
 
 # ── khung ghi của bộ phận (mục 6.9) ──────────────────────────────────────────

@@ -352,8 +352,8 @@ Mỗi lần đổi ghi một dòng `tab_production_status_log`. *Hoàn thành* k
 
 | Đường | Luật |
 |---|---|
-| `POST /api/production-orders/{id}/close` | `{"reason": ""}`. `fully_received` sai thì lý do bắt buộc. Bỏ chế độ đặt tay, trạng thái sang *Hoàn thành*. Ba số đã sản xuất, có hóa đơn, đã nhận về của một dòng chưa khớp nhau thì trả `warnings` `numbers_mismatch`, vẫn đóng (plan 0.7, A1 chốt 3 và 6). Quyền `write` |
-| `POST /api/production-orders/{id}/reopen` | Chỉ Quản lý sản xuất (`cancel`). Trạng thái tính lại |
+| `POST /api/production-orders/{id}/close` (plan điều 41: đóng khi nhận thiếu thì phần chưa nhận quay lại *Chờ lên đơn* của yêu cầu, như hủy đơn; ví dụ đặt 2.100, nhận 500, đóng: 1.600 quay lại chờ) | `{"reason": ""}`. `fully_received` sai thì lý do bắt buộc. Bỏ chế độ đặt tay, trạng thái sang *Hoàn thành*. Ba số đã sản xuất, có hóa đơn, đã nhận về của một dòng chưa khớp nhau thì trả `warnings` `numbers_mismatch`, vẫn đóng (plan 0.7, A1 chốt 3 và 6). Quyền `write` |
+| `POST /api/production-orders/{id}/reopen` | Chỉ Quản lý sản xuất (`cancel`). Trạng thái tính lại. Phần thiếu lại tính là đã lên đơn; dòng yêu cầu lúc đó đã lên nơi khác thì trả `warnings` mã `over_request`, không chặn (plan điều 41) |
 
 ### 6.9 Khung ghi của bộ phận (M9)
 

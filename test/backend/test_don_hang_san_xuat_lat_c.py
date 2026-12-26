@@ -786,3 +786,24 @@ def test_ra_rap_agent6_tach_trung_dong_va_nhac_vuot(sx):
     data(c.post(ORDER_URL, json=_order_body(sx, [lid], "4900")))
     out = data(a3.post(f"{ORDER_URL}/{target}/status/auto"))
     assert [w["code"] for w in out["warnings"]] == ["over_request"]
+
+
+def test_dieu_41_dong_thieu_tra_phan_thieu_ve_cho_mo_lai_thi_tinh_lai(sx):
+    """Đặt 2.100, nhận 500, đóng: 1.600 quay lại chờ. Mở lại: lại tính đã lên 2.100; đã lên nơi khác thì nhắc vượt."""
+    lines = [{"product_id": sx.cat.p1.id, "qty_carton": "21", "pack_size": 100}]
+    rid, (lid,) = _approved_request(sx, lines=lines)
+    oid = _create_order(sx, [lid], "2100")["id"]
+    _receive(sx, oid, "500")
+    from app.modules.production.order_status import refresh_order
+
+    refresh_order(sx.db, _order(sx, oid))
+    sx.db.commit()
+    c = sx.client_as(sx.world.actor("a2"))
+    data(c.post(f"{ORDER_URL}/{oid}/close", json={"reason": "Nơi gia công chỉ làm được 500"}))
+    line = lines_of(sx.db, rid)[0]
+    assert line.qty_ordered == Decimal("500") and line.is_open, "1.600 quay lại Chờ lên đơn"
+    assert data(c.get(f"{ORDER_URL}/waiting-lines"))["items"][0]["qty_remaining"] == "1600.000"
+    data(c.post(ORDER_URL, json=_order_body(sx, [lid], "1600")))
+    out = data(sx.client_as(manager(sx.world, "a3")).post(f"{ORDER_URL}/{oid}/reopen"))
+    assert [w["code"] for w in out["warnings"]] == ["over_request"], "1.600 đã lên đơn khác: nhắc, không chặn"
+    assert lines_of(sx.db, rid)[0].qty_ordered == Decimal("3700")

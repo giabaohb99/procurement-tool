@@ -804,7 +804,8 @@ def close_order(db: Session, order: ProductionOrder, reason: str, user) -> tuple
     return changed, warnings
 
 
-def reopen_order(db: Session, order: ProductionOrder, user) -> dict | None:
+def reopen_order(db: Session, order: ProductionOrder, user) -> tuple[dict | None, list[dict]]:
+    """Mở lại đơn đã đóng: phần thiếu lại tính là đã lên đơn (điều 41); dòng yêu cầu đã lên nơi khác thì nhắc vượt."""
     actor = _actor(user)
     if order.closed_at is None:
         raise HTTPException(409, "Đơn chưa đóng")
@@ -815,8 +816,9 @@ def reopen_order(db: Session, order: ProductionOrder, user) -> dict | None:
     order.updated_by = actor
     changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
     record(db, actor, ENTITY, order.id, "update", "Mở lại đơn", doc_code=order.code or "", commit=False)
+    warnings = over_ordered_warnings(db, order)
     db.commit()
-    return changed
+    return changed, warnings
 
 
 # ── bỏ phần còn lại của dòng yêu cầu ─────────────────────────────────────────
