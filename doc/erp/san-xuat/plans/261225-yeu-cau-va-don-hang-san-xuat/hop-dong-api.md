@@ -71,11 +71,11 @@ Ba khóa mới, khai đủ bảy sổ theo hướng dẫn thêm khóa quyền c�
 | `production_order` | read, create, write, approve, cancel, export, print | Chuyên viên, Quản lý sản xuất, bảy bộ phận duyệt (chỉ xem) |
 | `production_price` | read, write | Đơn giá gia công, thẻ công nợ. Giống khóa xem giá trị kho |
 
-Bản 0.2 (theo phiếu kiểm Q10, Q22, Q26):
+Bản 0.2 (theo phiếu kiểm Q10, Q22, Q26, Q27 và plan điều 30):
 
-- `production_order.write`: lập, sửa, tách, gửi duyệt đơn, ghi lần nhập. Vai Chuyên viên có; Quản lý sản xuất **không** có.
+- `production_order.create` / `write`: lập, sửa, tách, gửi duyệt đơn, ghi lần nhập; `create` còn mở thẻ *Chờ lên đơn*. Chuyên viên và Quản lý sản xuất đều có (plan điều 30: Quản lý làm được mọi việc của Chuyên viên).
 - `production_order.approve`: đổi trạng thái tay, *Trả về tự động*, *Bỏ phần còn lại*. Chuyên viên và Quản lý đều có. Duyệt của bảy bộ phận đi theo nhánh trên Luồng phê duyệt, không theo khóa này.
-- `production_order.cancel`: chọn *Hủy đơn*, *Mở lại đơn*, hoàn lại phần đã bỏ. Chỉ Quản lý.
+- `production_order.cancel`: chọn *Hủy đơn*, *Mở lại đơn* đã đóng, hoàn lại phần đã bỏ, đổi trạng thái hoặc trả về tự động trên đơn đang *Hủy đơn*. Chỉ Quản lý.
 - Yêu cầu (plan điều 22): vai `mfg_sales` phạm vi *của mình* (lập, sửa, hủy), gán kèm `mfg_sales_team` phạm vi phòng (chỉ xem); `mfg_sales_head` phạm vi phòng có sửa, hủy, duyệt.
 
 ### 3.2 Phạm vi
