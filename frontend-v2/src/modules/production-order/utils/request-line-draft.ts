@@ -117,12 +117,12 @@ export function leadDays(requestDate: string, needDate: string): number | null {
   return Number.isNaN(from) || Number.isNaN(to) ? null : Math.round((to - from) / 86_400_000)
 }
 
-/** Lưu nháp chỉ chặn thứ máy chủ không lưu được (mã hàng, quy cách); số thùng và ngày chỉ đòi khi gửi duyệt (plan điều 31). */
+/** Lưu nháp chỉ đòi mã hàng; quy cách, số thùng và ngày chỉ đòi khi gửi duyệt (plan điều 31). */
 export function validateRequestLine(line: RequestLineDraft, forSubmit: boolean): RequestLineErrors {
   const errors: RequestLineErrors = {}
   if (!line.product_id) errors.product_id = 'Chọn mã hàng'
   if (forSubmit && line.qty_carton <= 0) errors.qty_carton = 'Số thùng phải lớn hơn 0'
-  if (line.product_id && line.pack_size <= 0) errors.pack_size = 'Chưa có quy cách thùng, bấm nút cây viết để ghi'
+  if (forSubmit && line.product_id && line.pack_size <= 0) errors.pack_size = 'Chưa có quy cách thùng, bấm nút cây viết để ghi'
   if (forSubmit && !line.need_date) errors.need_date = 'Mỗi dòng cần ngày cần hàng'
   return errors
 }
