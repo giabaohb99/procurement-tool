@@ -78,7 +78,7 @@ export function OrderPrintSheet({ data, orderCode }: { data: OrderPrintPreview; 
           </tfoot>
         </table>
       </div>
-      <div className="grid grid-cols-2 gap-6 pt-6 text-center">
+      <div className="grid grid-cols-2 gap-6 pt-6 text-center [break-inside:avoid] [break-before:avoid]">
         <div>
           Bên đặt hàng
           <p className="text-xs text-muted-foreground">(ký, ghi rõ họ tên)</p>

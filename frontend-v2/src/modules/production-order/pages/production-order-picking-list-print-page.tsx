@@ -164,7 +164,7 @@ export function ProductionOrderPickingListPrintPage() {
             </tbody>
           </table>
         </div>
-        <div className="mt-8 grid grid-cols-2 gap-6 text-center text-sm">
+        <div className="mt-8 grid grid-cols-2 gap-6 text-center text-sm [break-inside:avoid] [break-before:avoid]">
           <div>
             Người giao
             <p className="text-xs text-slate-600">(ký, ghi rõ họ tên)</p>
