@@ -104,8 +104,9 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
     <FormCard title="Thông tin chung" icon={FileText}>
       <OrderBanners order={order} onStatusAuto={order.actions.can_change_status ? onStatusAuto : undefined} />
       <ClearSentDialog open={askClearSent} onAnswer={answerClearSent} />
-      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-        <LockedInfoField label="Mã đơn">{order.code}</LockedInfoField>
+      {/*  Hai cột như bản mẫu 1.1 (M7 thẻ 1). */}
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        <LockedInfoField label="Mã đơn hàng sản xuất">{order.code}</LockedInfoField>
         <LockedInfoField label="Từ yêu cầu">
           {order.requests.length === 0
             ? 'Không từ yêu cầu'
@@ -143,14 +144,19 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
             isManual={order.status_mode === 2}
             approval={order}
           />
+          <span className="ml-1.5 text-xs text-muted-foreground">· {order.status_mode === 2 ? 'đặt tay' : 'tự động'}</span>
         </LockedInfoField>
         <LockedInfoField label="Cảnh báo">
-          <span className="inline-flex items-center gap-2">
-            <OrderWarningBadge warning={order.warning} />
-            <span className="text-xs text-muted-foreground">{warningDays(order)}</span>
-          </span>
+          {order.warning ? (
+            <span className="inline-flex items-center gap-2">
+              <OrderWarningBadge warning={order.warning} />
+              <span className="text-xs text-muted-foreground">{warningDays(order)}</span>
+            </span>
+          ) : (
+            'Không'
+          )}
         </LockedInfoField>
-        <LockedInfoField label="Số ngày gửi đơn hàng NCC">{order.sent_date ? order.delay_days : ''}</LockedInfoField>
+        <LockedInfoField label="Số ngày gửi đơn hàng NCC">{order.sent_date ? `${order.delay_days} ngày` : ''}</LockedInfoField>
         <LockedInfoField label="Kiểm tra NCC">
           {order.processor_check === 'match' ? 'Đúng NCC' : order.processor_check === 'mismatch' ? 'Sai NCC' : ''}
         </LockedInfoField>
@@ -159,7 +165,7 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
           {order.material_ready_all_date ? formatDate(order.material_ready_all_date) : 'Chưa đủ'}
         </LockedInfoField>
         <LockedInfoField label="Ngày NCC sản xuất (nhập kho ngày cuối)">{formatDate(order.last_receipt_date)}</LockedInfoField>
-        <LockedInfoField label="SL đã nhận hóa đơn chưa nhận về">
+        <LockedInfoField label="SL đã nhận hóa đơn, chưa nhận về">
           {formatQty(order.qty_invoiced_not_received_total)}
         </LockedInfoField>
         <TextField
@@ -170,7 +176,7 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
         />
         <TextField field="processor_note" label="Ghi chú NCC" order={order} onPatch={onPatch} />
         {/*  Ghi chú của đơn chỉ sửa ở trang sửa cả đơn (M7-06 chỉ mở hai ô trên). */}
-        <LockedInfoField label="Ghi chú" className="min-w-0 sm:col-span-2 lg:col-span-3" multiline>
+        <LockedInfoField label="Ghi chú" className="min-w-0 sm:col-span-2" multiline>
           {order.note}
         </LockedInfoField>
       </div>
@@ -271,13 +277,13 @@ function TextField({
   const id = `order-${field}`
   if (!order.actions.can_edit_texts) {
     return (
-      <LockedInfoField label={label} className="min-w-0 sm:col-span-2 lg:col-span-3" multiline>
+      <LockedInfoField label={label} className="min-w-0" multiline>
         {saved}
       </LockedInfoField>
     )
   }
   return (
-    <div className="min-w-0 sm:col-span-2 lg:col-span-3">
+    <div className="min-w-0">
       <Label htmlFor={id} className="mb-1.5">
         {label}
       </Label>

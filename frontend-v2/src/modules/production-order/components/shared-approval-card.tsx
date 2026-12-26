@@ -30,6 +30,8 @@ interface SharedApprovalCardProps extends SharedCardTarget {
   mockEvents?: MockApprovalEvent[]
   /** Phần vẽ trên dòng lịch sử, ví dụ lưới bảy bộ phận của đơn (M7). */
   extra?: ReactNode
+  /** Huy hiệu ở đầu thẻ, cạnh tiêu đề (ví dụ *Đủ duyệt 7/7* của đơn). */
+  badge?: ReactNode
   /** Hiện cả chặng chưa tới lượt khi phiên đang chạy (tốn thêm một lượt gọi). Yêu cầu bật; đơn bảy bộ phận đã có lưới nên để tắt. */
   showUpcoming?: boolean
 }
@@ -39,10 +41,20 @@ interface SharedApprovalCardProps extends SharedCardTarget {
  * (hợp đồng mục 4) rồi vẽ `ApprovalTrailCard` của hệ; chưa gửi duyệt thì báo chưa có. Dữ liệu mẫu: trang tự đưa
  * các mốc vào `mockEvents`.
  */
-export function SharedApprovalCard({ entity, entityId, area, mockEvents = [], extra, showUpcoming = false }: SharedApprovalCardProps) {
-  if (!isMock(area)) return <RealApproval entity={entity} entityId={entityId} extra={extra} showUpcoming={showUpcoming} />
+export function SharedApprovalCard({
+  entity,
+  entityId,
+  area,
+  mockEvents = [],
+  extra,
+  badge,
+  showUpcoming = false,
+}: SharedApprovalCardProps) {
+  if (!isMock(area)) {
+    return <RealApproval entity={entity} entityId={entityId} extra={extra} badge={badge} showUpcoming={showUpcoming} />
+  }
   return (
-    <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck}>
+    <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck} actions={badge}>
       {() => (
         <div className="space-y-3">
           {extra}
@@ -57,11 +69,13 @@ function RealApproval({
   entity,
   entityId,
   extra,
+  badge,
   showUpcoming,
 }: {
   entity: string
   entityId: number
   extra?: ReactNode
+  badge?: ReactNode
   showUpcoming: boolean
 }) {
   const { data, isLoading } = useEntityApproval(entity, entityId)
@@ -69,7 +83,7 @@ function RealApproval({
     if (!extra) return <ApprovalTrailCard instanceId={data.id} showUpcoming={showUpcoming} />
     //  Có phần vẽ thêm (lưới bảy bộ phận, plan 6.4): đặt cả hai trong MỘT thẻ, dòng thời gian bỏ khung và đầu thẻ riêng.
     return (
-      <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck}>
+      <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck} actions={badge}>
         {() => (
           <div className="space-y-3">
             {extra}
@@ -85,7 +99,7 @@ function RealApproval({
     )
   }
   return (
-    <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck}>
+    <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck} actions={badge}>
       {() => (isLoading ? <CardBodySkeleton rows={2} /> : <div className="space-y-3">{extra}<CardEmpty>Chưa gửi duyệt.</CardEmpty></div>)}
     </LazyCard>
   )

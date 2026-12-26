@@ -167,7 +167,7 @@ export function OrderFormLinesTable({
         storageKey="production-order-form-lines"
         rowKey={(line) => line.key}
         renderCell={renderCell}
-        title={`Sản phẩm (${lines.length} dòng)`}
+        title={`Danh sách sản phẩm (${lines.length} dòng)`}
         actions={actions}
         emptyMessage="Chưa có sản phẩm nào."
       />

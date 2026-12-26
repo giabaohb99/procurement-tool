@@ -353,12 +353,13 @@ function OrderForm({
               Đổi nơi gia công hoặc công ty: lần gửi duyệt sau bảy bộ phận sẽ duyệt lại từ đầu.
             </div>
           )}
-          <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-            <LockedInfoField label="Mã đơn">{order?.code ?? '— (đơn nháp)'}</LockedInfoField>
+          {/*  Hai cột, thứ tự ô như bản mẫu 1.1 (M6). */}
+          <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+            <LockedInfoField label="Mã đơn hàng sản xuất">{order?.code ?? '— (đơn nháp)'}</LockedInfoField>
             <LockedInfoField label="Ngày đơn">{formatDate(orderDate)}</LockedInfoField>
-            <LockedInfoField label="Người phụ trách">{order?.owner_name ?? user?.full_name}</LockedInfoField>
             <RequiredSelect
               label="Công ty"
+              hint={prefill ? 'Điền sẵn theo yêu cầu, sửa được.' : undefined}
               options={companyOptions}
               value={header.companyId}
               error={headerErrors.company_id ?? (showHeaderErrors && !header.companyId ? 'Chọn công ty' : '')}
@@ -372,7 +373,8 @@ function OrderForm({
               error={headerErrors.processor_id ?? (showHeaderErrors && !header.processorId ? 'Chọn nơi gia công' : '')}
               onChange={(processorId) => patchHeader({ processorId })}
             />
-            <div className="min-w-0 sm:col-span-2 lg:col-span-3">
+            <LockedInfoField label="Người phụ trách">{order?.owner_name ?? user?.full_name}</LockedInfoField>
+            <div className="min-w-0 sm:col-span-2">
               <Label htmlFor="order-note" className="mb-1.5">
                 Ghi chú
               </Label>

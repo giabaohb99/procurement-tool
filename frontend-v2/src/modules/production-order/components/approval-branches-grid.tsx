@@ -31,6 +31,8 @@ const STATE: Record<number, { label: string; tone: StatusTone }> = {
 
 interface ApprovalBranchesGridProps {
   branches: ApprovalBranchCell[]
+  /** Tiêu đề nhỏ ở đầu lưới, ví dụ *Bảy bộ phận*. */
+  title?: string
   /** Dòng giải thích ở đầu lưới. */
   hint?: string
   /** Mở khung thông tin của bộ phận (M9); `approving` khi mở từ nút Duyệt. Không truyền thì không có dòng chữ mở. */
@@ -44,22 +46,21 @@ interface ApprovalBranchesGridProps {
  * hoặc chặng đang chờ, ý kiến, dòng chữ mở khung ghi; ô của nhánh người xem đến lượt có Duyệt, Trả lại, Từ chối
  * (Duyệt mở khung ghi ở chế độ duyệt, không duyệt thẳng). Vẽ phía trên dòng thời gian duyệt.
  */
-export function ApprovalBranchesGrid({ branches, hint, onOpenInfo, onDecide }: ApprovalBranchesGridProps) {
+export function ApprovalBranchesGrid({ branches, title, hint, onOpenInfo, onDecide }: ApprovalBranchesGridProps) {
   return (
     <div className="space-y-2">
+      {title && <h3 className="text-sm font-semibold">{title}</h3>}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
         {branches.map((branch) => {
           const state = STATE[branch.state] ?? STATE[1]
           const signed = (branch.state === 3 || branch.state === 6) && branch.at
           return (
             <li key={branch.key} className="min-w-0 rounded-md border bg-card px-3 py-2 text-sm" aria-label={branch.name}>
-              <div className="flex items-start justify-between gap-2">
-                <span className="font-medium">{branch.name}</span>
-                <Badge variant="outline" className={cn('shrink-0 border-transparent', TONE_CLASS[state.tone])}>
-                  {state.label}
-                </Badge>
-              </div>
+              <span className="block font-medium">{branch.name}</span>
+              <Badge variant="outline" className={cn('mt-1 border-transparent', TONE_CLASS[state.tone])}>
+                {state.label}
+              </Badge>
               <p className="mt-1 text-xs text-muted-foreground">
                 {signed
                   ? `${branch.by_name}, ${formatDate(branch.at)}`
