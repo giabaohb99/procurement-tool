@@ -213,7 +213,9 @@ Vào của lập và sửa:
 
 ### 5.6 Duyệt, trả lại của yêu cầu
 
-Đi qua đường chung của Luồng phê duyệt (luồng một bước, chế độ cũ). Cầu nối của yêu cầu: đủ duyệt thì `status` sang 30 *Đã duyệt, chờ lên đơn* và các dòng mở ra ở thẻ *Chờ lên đơn*; trả lại thì sang 60 kèm `decision_reason`.
+Đi qua đường chung của Luồng phê duyệt (luồng một bước, chế độ cũ). Cầu nối của yêu cầu: đủ duyệt thì `status` sang 30 *Đã duyệt, chờ lên đơn* và các dòng mở ra ở thẻ *Chờ lên đơn*; trả lại thì sang 60 kèm `decision_reason`. Yêu cầu không có trạng thái *bị từ chối* riêng: người duyệt bấm *Từ chối* thì yêu cầu cũng sang 60 kèm lý do, nhật ký ghi hành động `reject` (trả lại ghi `return`); người lập sửa rồi gửi lại, hoặc hủy. Rút lại khi đang chờ duyệt thì về 10 *Nháp*.
+
+Phần trăm đã nhận về của yêu cầu (`received_pct`) là trung bình phần trăm từng dòng, mỗi dòng chặn 100 (plan điều 28). Lập yêu cầu cần tài khoản đã gắn hồ sơ nhân sự có phòng ban; chưa gắn thì trả 400 theo ô `requester_id`.
 
 ### 5.7 Danh mục cho trang lập
 

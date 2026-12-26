@@ -82,10 +82,6 @@ def list_requests(db: Session, base, filters: dict, statuses: list[int], page: d
 
 
 def _list_items(db: Session, rows: list[ProductionRequest]) -> list[dict]:
-    from app.modules.company.model import Company
-    from app.modules.employee.model import Employee
-    from app.modules.product.model import ProductBrand
-
     ids = [r.id for r in rows]
     codes: dict[int, list[str]] = {}
     if ids:
@@ -93,19 +89,36 @@ def _list_items(db: Session, rows: list[ProductionRequest]) -> list[dict]:
                           .filter(ProductionRequestLine.request_id.in_(ids))
                           .order_by(ProductionRequestLine.request_id, ProductionRequestLine.line_no)):
             codes.setdefault(rid, []).append(code)
-    companies = name_map(db, Company, (r.company_id for r in rows))
-    brands = name_map(db, ProductBrand, (r.brand_id for r in rows))
-    people = name_map(db, Employee, (r.requester_id for r in rows), "full_name")
+    names = _head_names(db, ids)
     return [{
         "id": r.id, "code": r.code, "request_date": r.request_date,
-        "company_id": r.company_id, "company_name": companies.get(r.company_id, ""),
-        "brand_id": r.brand_id, "brand_name": brands.get(r.brand_id, "") if r.brand_id else "",
+        "company_id": r.company_id, "company_name": names.get(r.id, {}).get("company_name", ""),
+        "brand_id": r.brand_id, "brand_name": names.get(r.id, {}).get("brand_name", ""),
         "product_codes": codes.get(r.id, []),
         "received_pct": dec(r.received_pct) if r.status in _PCT_STATUSES else None,
         "status": r.status, "status_label": status_label(r.status),
         "blocked_statuses": blocked_statuses(r.blocked_mask),
-        "requester_id": r.requester_id, "requester_name": people.get(r.requester_id, "") if r.requester_id else "",
+        "requester_id": r.requester_id, "requester_name": names.get(r.id, {}).get("requester_name", ""),
     } for r in rows]
+
+
+def _head_names(db: Session, request_ids: list[int]) -> dict[int, dict]:
+    """Một câu lấy tên công ty, thương hiệu, người lập, phòng của nhiều yêu cầu (nối trái theo khóa chính)."""
+    from app.modules.company.model import Company
+    from app.modules.department.model import Department
+    from app.modules.employee.model import Employee
+    from app.modules.product.model import ProductBrand
+
+    if not request_ids:
+        return {}
+    rows = (db.query(ProductionRequest.id, Company.name, ProductBrand.name, Employee.full_name, Department.name)
+            .outerjoin(Company, Company.id == ProductionRequest.company_id)
+            .outerjoin(ProductBrand, ProductBrand.id == ProductionRequest.brand_id)
+            .outerjoin(Employee, Employee.id == ProductionRequest.requester_id)
+            .outerjoin(Department, Department.id == ProductionRequest.department_id)
+            .filter(ProductionRequest.id.in_(request_ids)))
+    return {rid: {"company_name": c or "", "brand_name": b or "", "requester_name": e or "", "department_name": d or ""}
+            for rid, c, b, e, d in rows}
 
 
 def export_rows(db: Session, base, filters: dict, statuses: list[int], ids: list[int]) -> list[dict]:
@@ -149,13 +162,11 @@ def _line_order_statuses(db: Session, line_ids: list[int]) -> dict[int, list[int
     return out
 
 
-def detail(db: Session, req: ProductionRequest, actions: dict) -> dict:
-    """Gói chính của trang chi tiết (M2) gồm mọi ô của popup dòng (M4)."""
+def detail(db: Session, req: ProductionRequest, build_actions) -> dict:
+    """Gói chính của trang chi tiết (M2) gồm mọi ô của popup dòng (M4). `build_actions(lines)` dựng khối nút từ các dòng
+    đã đọc, để không đọc lại dòng."""
     from app.modules.catalog.model import Unit
-    from app.modules.company.model import Company
-    from app.modules.department.model import Department
-    from app.modules.employee.model import Employee
-    from app.modules.product.model import Product, ProductBrand
+    from app.modules.product.model import Product
     from app.modules.supplier.model import Supplier
 
     lines = (db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == req.id)
@@ -188,22 +199,19 @@ def detail(db: Session, req: ProductionRequest, actions: dict) -> dict:
             "customer_material_note": ln.customer_material_note, "min_sale_price": dec(ln.min_sale_price),
             "note": ln.note,
         })
-    company = db.get(Company, req.company_id)
-    brand = db.get(ProductBrand, req.brand_id) if req.brand_id else None
-    requester = db.get(Employee, req.requester_id) if req.requester_id else None
-    department = db.get(Department, req.department_id) if req.department_id else None
+    names = _head_names(db, [req.id]).get(req.id, {})
     return {
         "id": req.id, "code": req.code, "request_date": req.request_date,
-        "company_id": req.company_id, "company_name": company.name if company else "",
-        "brand_id": req.brand_id, "brand_name": brand.name if brand else "",
-        "requester_id": req.requester_id, "requester_name": requester.full_name if requester else "",
-        "department_id": req.department_id, "department_name": department.name if department else "",
+        "company_id": req.company_id, "company_name": names.get("company_name", ""),
+        "brand_id": req.brand_id, "brand_name": names.get("brand_name", ""),
+        "requester_id": req.requester_id, "requester_name": names.get("requester_name", ""),
+        "department_id": req.department_id, "department_name": names.get("department_name", ""),
         "status": req.status, "status_label": status_label(req.status),
         "approval_text": approval_text(db, req), "approved_at": req.approved_at,
         "note": req.note, "decision_reason": req.decision_reason,
         "received_pct": dec(req.received_pct) if req.status in _PCT_STATUSES else None,
         "blocked_statuses": blocked_statuses(req.blocked_mask),
-        "lines": out_lines, "actions": actions,
+        "lines": out_lines, "actions": build_actions(lines),
     }
 
 

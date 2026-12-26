@@ -14,6 +14,7 @@ from app.core.production_codes import ProductionRequestStatus
 from . import request_approval_bridge as bridge
 from .common import FieldErrors, employee_of_user
 from .model import ProductionOrderLineRequest, ProductionRequest, ProductionRequestLine
+from .recompute import recompute_requests
 from .schema import RequestIn, RequestLineIn
 
 ENTITY = "production_request"
@@ -119,10 +120,14 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
         raise FieldErrors(errors)
     creating = req is None
     if creating:
+        #  Thiết kế 4.1: người lập và phòng bắt buộc (phạm vi phòng, trưởng phòng duyệt đều dựa vào phòng).
         employee = employee_of_user(db, user)
+        if employee is None or not employee.department_id:
+            raise FieldErrors([{"field": "requester_id",
+                                "message": "Tài khoản chưa gắn hồ sơ nhân sự có phòng ban nên chưa lập được yêu cầu. "
+                                           "Nhờ Nhân sự gắn hồ sơ rồi lập lại"}])
         req = ProductionRequest(created_by=actor, status=int(ProductionRequestStatus.DRAFT),
-                                requester_id=employee.id if employee else None,
-                                department_id=(employee.department_id or None) if employee else None)
+                                requester_id=employee.id, department_id=employee.department_id)
         db.add(req)
     req.company_id = data.company_id
     req.brand_id = data.brand_id or None
@@ -180,20 +185,25 @@ def submit_request(db: Session, req: ProductionRequest, user) -> list[dict]:
     return []
 
 
+def nothing_ordered(lines: list[ProductionRequestLine]) -> bool:
+    """Điều kiện hủy dùng chung cho nút (`can_cancel`) và máy chủ: không dòng nào còn số đã lên đơn. Đơn đã hủy mà chưa nhận
+    gì thì số đã lên đơn của nó về 0 (hàm tính lại), nên hủy hết đơn là hủy được yêu cầu."""
+    return all((ln.qty_ordered or 0) <= 0 for ln in lines)
+
+
 def cancel_request(db: Session, req: ProductionRequest, reason: str, user) -> None:
     """Hủy khi chưa dòng nào lên đơn. Đang chờ duyệt thì rút luôn phiên duyệt."""
     actor = getattr(user, "id", 0) or 0
     if req.status not in CANCELLABLE_STATUSES:
         raise HTTPException(409, "Yêu cầu này không hủy được nữa")
-    line_ids = [r[0] for r in db.query(ProductionRequestLine.id).filter(ProductionRequestLine.request_id == req.id)]
-    if _ordered_line_ids(db, line_ids):
+    lines = db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == req.id).all()
+    if not nothing_ordered(lines):
         raise HTTPException(409, "Yêu cầu đã có dòng lên đơn nên không hủy được. Hủy đơn trước, hoặc dùng Bỏ phần "
                                  "còn lại cho số chưa lên đơn")
     bridge.withdraw_if_running(db, req, actor, reason)
     req.status = int(ProductionRequestStatus.CANCELLED)
     req.decision_reason = reason.strip()[:500]
     req.updated_by = actor
-    for ln in db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == req.id):
-        ln.is_open = False
+    recompute_requests(db, [req.id])   # cột máy tính (`is_open`) chỉ hàm tính lại ghi
     record(db, actor, ENTITY, req.id, "cancel", reason.strip(), doc_code=req.code or "", commit=False)
     db.commit()
