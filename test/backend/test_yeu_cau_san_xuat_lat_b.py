@@ -331,3 +331,14 @@ def test_nhap_nhan_quy_cach_0_gui_duyet_thi_doi(sx):
                                                   "need_date": date.today().isoformat()}])
     rid = data(c.post(REQ_URL, json=body))["id"]
     assert field_errors(c.post(f"{REQ_URL}/{rid}/submit")) == ["lines[1].pack_size"]
+
+
+def test_trao_doi_tren_yeu_cau_theo_pham_vi(sx):
+    """Thẻ Trao đổi: bình luận được trên yêu cầu trong phạm vi; ngoài phạm vi không đọc được."""
+    rid = _create(sx)["id"]
+    c = sx.client_as(sx.world.actor("a1"))
+    assert c.post("/api/comments", json={"entity": "production_request", "entity_id": rid,
+                                         "body": "Nhờ trưởng phòng xem"}).status_code < 300
+    assert c.get("/api/comments", params={"entity": "production_request", "entity_id": rid}).status_code == 200
+    b1 = sx.client_as(sales(sx.world, "b1"))
+    assert b1.get("/api/comments", params={"entity": "production_request", "entity_id": rid}).status_code in (403, 404)

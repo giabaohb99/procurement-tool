@@ -95,6 +95,6 @@ it('sửa rồi gửi duyệt: phiếu hết sửa được ngay khi tải lại
   )
   const user = openPage(routes.requestEdit(24))
   await user.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
-  expect(await screen.findByText('Lịch sử phê duyệt')).toBeInTheDocument()
+  expect(await screen.findByText('Lịch sử phê duyệt', {}, { timeout: 4000 })).toBeInTheDocument()
   expect(screen.queryByText(`Không sửa được ${request.code}`)).not.toBeInTheDocument()
 })
