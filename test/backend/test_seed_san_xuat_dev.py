@@ -46,8 +46,13 @@ def test_chay_hai_lan_khong_nhan_doi_va_ghi_lai_quyen_vai_cu(db, world, capsys):
     assert untouched.scope == "own" and not untouched.can_write, "vai không phải mfg_* giữ nguyên"
     assert db.query(User).filter(User.email.startswith("sx_", autoescape=True)).count() == len(dev.ACCOUNTS)
     assert db.query(ApprovalFlow).filter_by(entity="production_request").count() == 1
-    assert db.query(ApprovalNode).count() == 1
+    order_flow = db.query(ApprovalFlow).filter_by(entity="production_order").one()
+    nodes = db.query(ApprovalNode).filter_by(flow_id=order_flow.id).order_by(ApprovalNode.seq, ApprovalNode.id).all()
+    assert [(n.seq, n.branch_code) for n in nodes] == [(1, "PHAP_LY"), (2, "NVL"), (2, "VTBB"), (2, "GIA_VON"),
+                                                       (2, "SU_CO"), (2, "QLDL"), (2, "QLSX")]
+    assert db.query(ApprovalNode).count() == 1 + 7, "chạy hai lần vẫn một bộ luồng"
     assert db.query(ApprovalSwitch).filter_by(entity="production_request").one().is_enabled
+    assert db.query(ApprovalSwitch).filter_by(entity="production_order").one().is_enabled
     assert db.query(Product).filter(Product.code.startswith("SXDEMO")).count() == len(dev.DEMO_PRODUCTS)
     db.expire_all()
     assert db.get(Supplier, holder.id).is_processor and not db.get(Supplier, plain.id).is_processor

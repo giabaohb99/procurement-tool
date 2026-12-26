@@ -592,8 +592,8 @@ def test_cong_so_lan_nhap_vao_dong_don_va_yeu_cau(sx):
     assert lines_of(sx.db, rid)[0].qty_received == Decimal("2400")
 
 
-def _parallel_order_flow(sx):
-    """Như cấu hình thật: chặng 1 Pháp lý, chặng 2 hai bộ phận chạy cùng lúc. Người duyệt đích danh trong thế giới mẫu."""
+def _parallel_order_flow(sx, with_incident: bool = False):
+    """Như cấu hình thật: chặng 1 Pháp lý, chặng 2 các bộ phận chạy cùng lúc. Người duyệt đích danh trong thế giới mẫu."""
     from app.modules.approval.flow_model import APPROVER_EMPLOYEE, BRANCH_ALL, SKIP_NONE, ApprovalFlow, ApprovalNode
     from app.modules.approval.flow_model import ApprovalSwitch
 
@@ -601,8 +601,12 @@ def _parallel_order_flow(sx):
                         keep_approved_on_resubmit=True)
     sx.db.add(flow)
     sx.db.flush()
-    people = {"PHAP_LY": sx.world.emp["khongtk"], "NVL": sx.world.emp["b1"], "VTBB": sx.world.emp["khongphong"]}
-    for seq, code, key, mode in ((1, "PHAP_LY", "", 0), (2, "NVL", "n1", BRANCH_ALL), (2, "VTBB", "n2", BRANCH_ALL)):
+    people = {"PHAP_LY": sx.world.emp["khongtk"], "NVL": sx.world.emp["b1"], "VTBB": sx.world.emp["khongphong"],
+              "SU_CO": sx.world.emp["khongcty"]}
+    steps = [(1, "PHAP_LY", "", 0), (2, "NVL", "n1", BRANCH_ALL), (2, "VTBB", "n2", BRANCH_ALL)]
+    if with_incident:
+        steps.append((2, "SU_CO", "n3", BRANCH_ALL))
+    for seq, code, key, mode in steps:
         sx.db.add(ApprovalNode(flow_id=flow.id, seq=seq, branch_key=key, name=code, approver_kind=APPROVER_EMPLOYEE,
                                approver_ref=str(people[code]), skip_duplicate=SKIP_NONE, branch_mode=mode,
                                branch_code=code))
@@ -680,3 +684,36 @@ def test_doi_noi_gia_cong_sau_tra_lai_thi_lan_gui_sau_duyet_lai_tu_dau(sx, monke
     monkeypatch.setattr(instance_service, "start", spy)
     data(c.post(f"{ORDER_URL}/{oid}/submit"))
     assert seen["restart"] is True and _order(sx, oid).approval_restart is False
+
+
+def test_su_co_sua_so_mau_va_bao_nguoi_da_duyet_khi_doi_so_dat(sx):
+    """Điều 36: người đang duyệt nhánh Sự cố chỉ sửa được số mẫu; đổi số đặt lúc đang duyệt thì báo người đã duyệt."""
+    from app.modules.approval import action_service, instance_service
+    from app.modules.notification.model import Notification
+
+    people = _parallel_order_flow(sx, with_incident=True)
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    a2 = sx.client_as(sx.world.actor("a2"))
+    data(a2.post(f"{ORDER_URL}/{oid}/submit"))
+    instance = instance_service.running_instance(sx.db, "production_order", oid)
+    action_service.approve(sx.db, instance, people["PHAP_LY"], 1, {}, branch_code="PHAP_LY")
+    action_service.approve(sx.db, instance, people["NVL"], 1, {}, branch_code="NVL")
+    sx.db.commit()
+    line_id = data(a2.get(f"{ORDER_URL}/{oid}"))["lines"][0]["id"]
+
+    sx.world.grant("khongcty", "production_order", "own", actions=("read",))
+    incident = sx.client_as(sx.world.actor("khongcty"))
+    out = data(incident.patch(f"{ORDER_URL}/{oid}/lines/{line_id}", json={"qty_sample": "30"}))
+    assert out["lines"][0]["qty_sample"] == "30.000"
+    assert incident.patch(f"{ORDER_URL}/{oid}/lines/{line_id}", json={"qty_ordered": "1"}).status_code == 403
+    sx.world.grant("khongphong", "production_order", "own", actions=("read",))
+    other = sx.client_as(sx.world.actor("khongphong"))
+    assert other.patch(f"{ORDER_URL}/{oid}/lines/{line_id}", json={"qty_sample": "1"}).status_code == 403
+
+    before = sx.db.query(Notification).count()
+    data(a2.patch(f"{ORDER_URL}/{oid}/lines/{line_id}", json={"qty_ordered": "4500"}))
+    notes = sx.db.query(Notification).order_by(Notification.id).all()[before:]
+    approved_users = {sx.world.user_id("b1")}   # Pháp lý (khongtk) không có tài khoản
+    assert {n.user_id for n in notes} == approved_users
+    assert "4500" in notes[0].body and notes[0].link == f"/production/orders/{oid}"

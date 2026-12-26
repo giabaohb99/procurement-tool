@@ -418,12 +418,22 @@ def patch_dates(db: Session, order: ProductionOrder, data: OrderDatesIn, user) -
     return changed, warnings
 
 
+#  Plan điều 36: người đang giữ việc duyệt nhánh Sự cố sửa được số mẫu Lab dù không có quyền ghi đơn.
+INCIDENT_BRANCH = "SU_CO"
+
+
 def patch_line(db: Session, order: ProductionOrder, line: ProductionOrderLine, data: OrderLinePatchIn,
-               user) -> dict | None:
-    """Sửa số đặt, số mẫu, ghi chú của dòng ở mọi bước, không phải duyệt lại, có nhật ký (plan mục 15, câu 10)."""
+               user, *, can_write: bool = True, branch_codes: list[str] | None = None) -> dict | None:
+    """Sửa số đặt, số mẫu, ghi chú của dòng ở mọi bước, không phải duyệt lại, có nhật ký (plan mục 15, câu 10).
+
+    Không có quyền ghi đơn mà đang giữ việc duyệt nhánh Sự cố thì chỉ sửa được số mẫu (điều 36). Sửa số đặt lúc đơn đang
+    duyệt thì báo những người đã duyệt (điều 21, 36)."""
     actor = _actor(user)
     ensure_open(order)
     fields = data.model_fields_set
+    if not can_write:
+        if INCIDENT_BRANCH not in (branch_codes or []) or not fields <= {"qty_sample"}:
+            raise HTTPException(403, "Bạn chỉ sửa được số mẫu Lab khi đang duyệt phần Sự cố của đơn")
     if "qty_ordered" in fields and (data.qty_ordered is None or data.qty_ordered <= 0):
         raise FieldErrors([{"field": "qty_ordered", "message": "Số đặt phải lớn hơn 0"}])
     changes = []
@@ -439,11 +449,32 @@ def patch_line(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         line.note = data.note or ""
     line.updated_by = actor
     changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
-    record(db, actor, ENTITY, order.id, "update",
-           f"Sửa dòng {line.line_no} ({line.product_code}): " + ("; ".join(changes) or "ghi chú"),
-           doc_code=order.code or "", commit=False)
+    summary = f"Sửa dòng {line.line_no} ({line.product_code}): " + ("; ".join(changes) or "ghi chú")
+    record(db, actor, ENTITY, order.id, "update", summary, doc_code=order.code or "", commit=False)
+    if "qty_ordered" in fields and changes and order.approval_state == int(ProductionApprovalState.APPROVING):
+        notify_approved(db, order, f"Đơn {order.code}: {summary}", actor)
     db.commit()
     return changed
+
+
+def notify_approved(db: Session, order: ProductionOrder, body: str, actor: int) -> int:
+    """Báo những người đã duyệt (hoặc được giữ kết quả) trong phiên đang chạy của đơn. Trả số thông báo đã ghi."""
+    from app.modules.approval.instance_model import TASK_APPROVED, TASK_KEPT, ApprovalTask
+    from app.modules.notification.model import Notification
+    from app.modules.user.model import User
+
+    instance = bridge.running_instance(db, order.id)
+    if instance is None:
+        return 0
+    employee_ids = {r[0] for r in db.query(ApprovalTask.assignee_employee_id)
+                    .filter(ApprovalTask.instance_id == instance.id,
+                            ApprovalTask.status.in_((TASK_APPROVED, TASK_KEPT)))}
+    users = db.query(User.id).filter(User.employee_id.in_(employee_ids), User.is_active.is_(True)).all() \
+        if employee_ids else []
+    for (user_id,) in users:
+        db.add(Notification(user_id=user_id, title="Đơn hàng sản xuất đổi số đặt khi đang duyệt", body=body,
+                            link=f"/production/orders/{order.id}", created_by=actor))
+    return len(users)
 
 
 def add_line(db: Session, order: ProductionOrder, item: OrderLineIn, user) -> tuple[list, dict | None]:

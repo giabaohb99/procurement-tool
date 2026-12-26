@@ -8,8 +8,9 @@ Một lần chạy làm sáu việc, chạy lại không nhân đôi:
       sẵn `mfg_manager`, `mfg_legal`, `mfg_sales_head`... từ seed cũ nên dòng `production_*` cũ giữ nguyên quyền cũ.
       Bước này xóa rồi ghi lại toàn bộ ma trận của ĐÚNG các vai đó; vai khác không chạm.
   (b) 14 tài khoản thử (bảng ở phiếu kiểm mục 4) cùng bốn phòng DEMO; Kinh doanh gán `mfg_sales` + `mfg_sales_team`.
-  (c) Luồng duyệt một bước cho `production_request`: trưởng bộ phận của người lập (plan giả định 3); bật bộ máy cho loại
-      này. Luồng của `production_order` để tới khi bộ máy nhiều nhánh (G1) lên.
+  (c) Luồng duyệt một bước cho `production_request`: trưởng bộ phận của người lập (plan giả định 3). Luồng `production_order`
+      hai chặng (plan mục 6.2): chặng 1 Pháp lý, chặng 2 sáu bộ phận chạy cùng lúc, mỗi nhánh giao theo vai, một người
+      trong vai ký là xong, giữ kết quả khi gửi lại. Bật bộ máy cho cả hai loại. Luồng đã có (cùng mã) thì giữ nguyên.
   (d) Đánh dấu `is_processor` cho các nhà cung cấp đang gắn kho (`tab_warehouse.supplier_id`).
   (e) Năm mã thành phẩm DEMO, tên chung.
   (f) In bảng quyền các vai `mfg_*` để đối chiếu (chỉ đọc). Chạy riêng phần này: thêm `--chi-in`.
@@ -70,6 +71,18 @@ DEPARTMENT_HEADS = {"SXDEMO_KDA": "SX_TPKD"}
 
 FLOW_ENTITY = "production_request"
 FLOW_CODE = "SX_YC_TRUONG_PHONG"
+ORDER_FLOW_ENTITY = "production_order"
+ORDER_FLOW_CODE = "SX_DH_BAY_BO_PHAN"
+#  (chặng, mã nhánh = mã bộ phận, tên, vai duyệt)
+ORDER_FLOW_STEPS = (
+    (1, "PHAP_LY", "Pháp lý", "mfg_legal"),
+    (2, "NVL", "Nguyên liệu và bán thành phẩm", "mfg_dept_material"),
+    (2, "VTBB", "Vật tư bao bì", "mfg_dept_packaging"),
+    (2, "GIA_VON", "Giá vốn", "mfg_dept_costing"),
+    (2, "SU_CO", "Sự cố", "mfg_dept_incident"),
+    (2, "QLDL", "QLDL", "mfg_dept_qldl"),
+    (2, "QLSX", "Quản lý sản xuất", "mfg_manager"),
+)
 DEMO_PRODUCTS = tuple((f"SXDEMO{i:02d}", f"Thành phẩm DEMO {i:02d}") for i in range(1, 6))
 
 
@@ -195,6 +208,37 @@ def ensure_request_flow(db) -> str:
     return message
 
 
+def ensure_order_flow(db) -> str:
+    """(c) Luồng Đơn hàng sản xuất hai chặng, chặng 2 chạy mọi nhánh cùng lúc. Đã có luồng cùng mã thì không đụng."""
+    from app.modules.approval.flow_model import (APPROVER_ROLE, BRANCH_ALL, MULTI_ANY, NO_APPROVER_BLOCK, NODE_APPROVAL,
+                                                 ROLE_APPROVE, ApprovalFlow, ApprovalNode, ApprovalSwitch)
+
+    message = "đã có, giữ nguyên"
+    if db.query(ApprovalFlow).filter(ApprovalFlow.entity == ORDER_FLOW_ENTITY,
+                                     ApprovalFlow.code == ORDER_FLOW_CODE).first() is None:
+        flow = ApprovalFlow(entity=ORDER_FLOW_ENTITY, code=ORDER_FLOW_CODE, name="Duyệt đơn hàng sản xuất",
+                            description="Chặng 1 Pháp lý; chặng 2 sáu bộ phận chạy cùng lúc (plan mục 6.2).",
+                            condition=json.dumps([]), priority=0, is_active=True, keep_approved_on_resubmit=True,
+                            created_by=ACTOR, updated_by=ACTOR)
+        db.add(flow)
+        db.flush()
+        for index, (seq, code, name, role_code) in enumerate(ORDER_FLOW_STEPS):
+            parallel = seq == 2
+            db.add(ApprovalNode(flow_id=flow.id, seq=seq, branch_key=f"b{index}" if parallel else "", name=name,
+                                node_kind=NODE_APPROVAL, flow_role=ROLE_APPROVE, approver_kind=APPROVER_ROLE,
+                                approver_ref=role_code, multi_mode=MULTI_ANY, sla_hours=24,
+                                on_no_approver=NO_APPROVER_BLOCK, branch_mode=BRANCH_ALL if parallel else 0,
+                                branch_code=code, created_by=ACTOR, updated_by=ACTOR))
+        message = f"vừa khai (id {flow.id})"
+    switch = db.query(ApprovalSwitch).filter(ApprovalSwitch.entity == ORDER_FLOW_ENTITY).first()
+    if switch is None:
+        db.add(ApprovalSwitch(entity=ORDER_FLOW_ENTITY, is_enabled=True, created_by=ACTOR, updated_by=ACTOR))
+    else:
+        switch.is_enabled = True
+    db.commit()
+    return message
+
+
 def mark_processors(db) -> list[str]:
     """(d) Nhà cung cấp đang gắn kho thì là nơi gia công."""
     from app.modules.catalog.model import Warehouse
@@ -256,7 +300,8 @@ def run(db, password: str | None = None) -> None:
     created = seed_accounts(db, password, departments)
     how = "mật khẩu chung từ biến môi trường" if password else "mật khẩu bằng mã đăng nhập"
     print(f"(b) {len(ACCOUNTS)} tài khoản thử ({how}), tạo mới {created} hồ sơ; trưởng phòng KD A là SX_TPKD")
-    print(f"(c) Luồng duyệt yêu cầu sản xuất {ensure_request_flow(db)}; bộ máy đã bật cho {FLOW_ENTITY}")
+    print(f"(c) Luồng duyệt yêu cầu sản xuất {ensure_request_flow(db)}; luồng đơn hàng sản xuất {ensure_order_flow(db)}; "
+          "bộ máy đã bật cho cả hai")
     processors = mark_processors(db)
     print(f"(d) Đánh dấu nơi gia công {len(processors)} nhà cung cấp: {', '.join(processors) or '(không có)'}")
     print(f"(e) Thêm {ensure_demo_products(db)} mã thành phẩm DEMO (SXDEMO01..05)")

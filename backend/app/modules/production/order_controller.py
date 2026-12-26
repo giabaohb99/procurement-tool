@@ -315,10 +315,19 @@ def patch_dates(oid: int, data: OrderDatesIn, db: Session = Depends(get_db), use
 
 @router.patch("/{oid}/lines/{line_id}")
 def patch_line(oid: int, line_id: int, data: OrderLinePatchIn, db: Session = Depends(get_db),
-               user=Depends(require(ENTITY, "write"))):
-    order = _scoped(db, oid, user, "write")
+               user=Depends(require(ENTITY, "read"))):
+    """Người có quyền ghi đơn sửa mọi ô; người đang duyệt nhánh Sự cố chỉ sửa số mẫu (plan điều 36)."""
+    from app.modules.approval.steps_service import my_branch_codes
+
+    order = _readable(db, oid, user)
+    can_write = _can(db, order, user, "write")
+    employee = employee_of_user(db, user)
+    codes = [] if can_write else my_branch_codes(db, ENTITY, order.id, employee.id if employee else 0)
+    if not can_write and order_service.INCIDENT_BRANCH not in codes:
+        raise HTTPException(403, "Bạn không có quyền sửa dòng của đơn này")
     try:
-        changed = order_service.patch_line(db, order, _line_of(db, order, line_id), data, user)
+        changed = order_service.patch_line(db, order, _line_of(db, order, line_id), data, user,
+                                           can_write=can_write, branch_codes=codes)
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
