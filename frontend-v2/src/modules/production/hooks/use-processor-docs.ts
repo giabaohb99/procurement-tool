@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 
 import { queryKeys } from '@/shared/constants/query-keys'
 import { getCrudRootKey } from '@/shared/crud'
-import { processorApi, type DueParams, type ProcessingFlagsInput } from '../api/processor-api'
+import { processorApi, type DueParams, type LegalDueParams, type ProcessingFlagsInput } from '../api/processor-api'
 import type { SupplierLicenseInput } from '../types/processor'
 
 /**
@@ -52,10 +52,7 @@ export function useProcessorDue(params: DueParams, enabled = true) {
   })
 }
 
-export function useLegalExpiring(
-  params: { within_days?: number; processor_id?: number; brand_id?: number; q?: string; size?: number },
-  enabled: boolean,
-) {
+export function useLegalExpiring(params: LegalDueParams, enabled: boolean) {
   return useQuery({
     placeholderData: keepPreviousData,
     queryKey: queryKeys.production.legalExpiring(params),

@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { DocumentAttachmentsCard } from '@/modules/procurement/components/document-attachments-card'
+import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { ReasonConfirmDialog } from '@/shared/ui/reason-confirm-dialog'
@@ -11,18 +13,10 @@ import { useLicenseMutations } from '../hooks/use-processor-docs'
 import type { SupplierLicense } from '../types/processor'
 import { PROCESSOR_STATE_TONE } from '../utils/expiry-display'
 import { MarkRenewingDialog } from './contract-processing-actions'
+import { DetailSheetRow } from './detail-sheet-row'
 import { DaysLeftCell, ToneBadge } from './expiry-cells'
 import type { LicenseFormMode } from '../utils/license-form'
 import { LicenseFormDialog } from './license-form-dialog'
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[9rem_1fr] gap-2 py-1.5 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 break-words">{children || <span className="text-muted-foreground">Chưa ghi</span>}</dd>
-    </div>
-  )
-}
 
 /**
  * Khung *Chi tiết giấy phép* bên phải (bao-CR-818, phase-02 mục 3.3): đủ thông tin, tệp quét, và các nút ở chân khung.
@@ -33,10 +27,13 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 export function LicenseDetailSheet({
   license,
   supplierId,
+  supplierName,
   onClose,
 }: {
   license: SupplierLicense
   supplierId: number
+  /** Truyền khi khung mở ngoài trang nhà cung cấp: hiện tên nơi gia công kèm đường sang trang đó. */
+  supplierName?: string
   onClose: () => void
 }) {
   const { can } = usePermission()
@@ -62,7 +59,15 @@ export function LicenseDetailSheet({
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
         <SheetHeader>
           <SheetTitle>Chi tiết giấy phép</SheetTitle>
-          <SheetDescription>{license.display_name}</SheetDescription>
+          <SheetDescription>
+            {license.display_name}
+            {supplierName && (
+              <>
+                {' của '}
+                <Link to={`${appRoutes.production.supplierDetail(supplierId)}?tab=licenses`} className="text-primary hover:underline">{supplierName}</Link>
+              </>
+            )}
+          </SheetDescription>
         </SheetHeader>
 
         <div className="space-y-4 px-4">
@@ -80,16 +85,16 @@ export function LicenseDetailSheet({
           </div>
 
           <dl className="divide-y">
-            <Row label="Loại giấy">{license.license_type_label}</Row>
-            {license.license_name && <Row label="Tên giấy">{license.license_name}</Row>}
-            <Row label="Số giấy">{license.license_no}</Row>
-            <Row label="Nơi cấp">{license.issuer}</Row>
-            <Row label="Ngày cấp">{formatDate(license.issued_date ?? '')}</Row>
-            <Row label="Ngày hết hạn">
+            <DetailSheetRow label="Loại giấy">{license.license_type_label}</DetailSheetRow>
+            {license.license_name && <DetailSheetRow label="Tên giấy">{license.license_name}</DetailSheetRow>}
+            <DetailSheetRow label="Số giấy">{license.license_no}</DetailSheetRow>
+            <DetailSheetRow label="Nơi cấp">{license.issuer}</DetailSheetRow>
+            <DetailSheetRow label="Ngày cấp">{formatDate(license.issued_date ?? '')}</DetailSheetRow>
+            <DetailSheetRow label="Ngày hết hạn">
               {license.is_perpetual ? 'Không thời hạn' : formatDate(license.valid_to ?? '')}
-            </Row>
-            {license.is_renewing && <Row label="Ghi chú gia hạn">{license.renewal_note || 'Đang gia hạn'}</Row>}
-            <Row label="Ghi chú">{license.note}</Row>
+            </DetailSheetRow>
+            {license.is_renewing && <DetailSheetRow label="Ghi chú gia hạn">{license.renewal_note || 'Đang gia hạn'}</DetailSheetRow>}
+            <DetailSheetRow label="Ghi chú">{license.note}</DetailSheetRow>
           </dl>
 
           <DocumentAttachmentsCard entity="supplier_license" entityId={license.id} canManage={editable} />

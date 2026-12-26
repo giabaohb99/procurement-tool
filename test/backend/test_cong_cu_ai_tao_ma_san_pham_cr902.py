@@ -109,6 +109,8 @@ def test_code_taken_between_drafting_and_confirming_is_refused_and_can_not_overw
     ({"for_product": "KHONGCO"}, "Không có mã thành phẩm"),
     ({"name": "x" * 300}, "dài quá 255"),
     ({"code": "C" * 60}, "dài quá 50"),
+    ({"code": "NẮP01"}, "chữ không dấu"),
+    ({"item_group": "", "role": "thanh_pham", "code": "HH1"}, "đơn vị tính"),
     ({"attributes": [{"attribute": "Cổ chai", "value": "99"}]}, "không có lựa chọn"),
     ({"attributes": [{"attribute": "Trọng lượng riêng", "value": "1"}]}, "Danh mục không có thuộc tính"),
     ({"attributes": [{"attribute": "Dung tích", "value": "1.000 ml"}]}, "đọc được hai kiểu"),
@@ -141,7 +143,7 @@ def test_group_without_any_clue_asks_for_role_and_code(shop):
     assert "loại mã" in _draft(shop, item_group="Xốp")["ask"]
     for n, code in enumerate(("AA1", "BB2", "C-3", "DD4")):
         add_product(shop.db, code, f"Xốp {n}", item_role=1, item_group="Xốp")
-    assert "Mã hàng là gì" in _draft(shop, item_group="Xốp")["ask"]
+    assert "Mã hàng là gì" in _draft(shop, item_group="Xốp", unit="Cái")["ask"]
 
 
 def test_required_boxes_of_the_group_must_be_given(shop):
@@ -153,19 +155,18 @@ def test_required_boxes_of_the_group_must_be_given(shop):
 
 def test_material_group_is_always_a_material(shop):
     add_group(shop.db, "NL NK")
-    out = _draft(shop, item_group="NL NK", role="vat_tu_bao_bi", code="NK0001")
+    out = _draft(shop, item_group="NL NK", role="vat_tu_bao_bi", code="NK0001", unit="Cái")
     assert out["draft"]["role"] == "nguyen_lieu"
     assert shop.db.get(Product, _confirm(shop, out)["id"]).item_role == 2
 
 
-def test_warns_about_same_name_same_attributes_and_missing_unit(shop):
+def test_warns_about_same_name_and_same_attributes(shop):
     add_brand(shop.db, "ABA", "ABA")
     first = _confirm(shop, _draft(shop, attributes=ATTRS))
     warnings = " | ".join(_draft(shop, attributes=ATTRS)["warnings"])
     assert "cùng tên" in warnings and first["code"] in warnings
     other_name = " | ".join(_draft(shop, name="Tên khác hẳn", attributes=ATTRS)["warnings"])
     assert "trùng các thuộc tính" in other_name and first["code"] in other_name
-    assert "Chưa có đơn vị tính" in " ".join(_draft(shop, item_group="", role="thanh_pham", code="HH1")["warnings"])
 
 
 def test_barcode_already_used_is_refused_at_the_draft(shop):

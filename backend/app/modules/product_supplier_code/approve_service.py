@@ -18,6 +18,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import supplier_code_codes as sc
+from app.core.product_codes import STOCK_CONDITION_SET
 from app.core.crud import commit_or_conflict, flush_or_conflict
 from app.core.row_locking import lock_rows
 from app.modules.product.model import Product
@@ -67,7 +68,7 @@ def approve_pairs(db: Session, ids: list[int], user_id: int, allowed: set[int] |
         by_id = {r.id: r for r in locked if allowed is None or r.id in allowed}
         errors = [f"Không có cặp mã id {i}" for i in unique_ids if i not in by_id]
         batch = [by_id[i] for i in unique_ids if i in by_id]
-        errors += [f"Cặp id {r.id} đã ngưng dùng, mở lại rồi mới duyệt" for r in batch if r.status == sc.SupplierCodeStatus.STOPPED]
+        stopped = [r for r in batch if r.status == sc.SupplierCodeStatus.STOPPED]
         pending = [r for r in batch if r.status == sc.SupplierCodeStatus.PENDING]
         skipped = [r.id for r in batch if r.status == sc.SupplierCodeStatus.APPROVED]
         approved_map: dict[tuple, list[Pair]] = defaultdict(list)
@@ -75,6 +76,11 @@ def approve_pairs(db: Session, ids: list[int], user_id: int, allowed: set[int] |
             if r.status == sc.SupplierCodeStatus.APPROVED and r.supplier_item_code:
                 approved_map[(r.supplier_id, normalize_item_code(r.supplier_item_code), r.stock_condition)].append(r)
         names = {s.id: s.code for s in db.execute(select(Supplier).where(Supplier.id.in_({r.supplier_id for r in pending}))).scalars()} if pending else {}
+        #  Câu lỗi gọi cặp bằng mã bên họ và mã của mình: màn không hiện id nên ghi id thì người duyệt không biết dòng nào (duoc-CR-917).
+        code_ids = {r.product_id for r in stopped} | {r.product_id for r in pending} | {a.product_id for rows in approved_map.values() for a in rows}
+        codes_of = dict(db.execute(select(Product.id, Product.code).where(Product.id.in_(code_ids))).tuples().all()) if code_ids else {}
+        errors += [f"Mã bên họ {r.supplier_item_code or '(trống)'} của mã {codes_of.get(r.product_id, r.product_id)} đã ngưng dùng, mở lại rồi mới duyệt"
+                   for r in stopped]
         in_batch: dict[tuple, Pair] = {}
         for r in pending:
             key = (r.supplier_id, normalize_item_code(r.supplier_item_code), r.stock_condition)
@@ -82,13 +88,14 @@ def approve_pairs(db: Session, ids: list[int], user_id: int, allowed: set[int] |
                 continue                                    # mã rỗng không dùng để đổi ngược: duyệt được, không đụng ai
             holder = next((a for a in approved_map.get(key, []) if a.product_id != r.product_id), None)
             if holder is not None:
-                prod_code = db.execute(select(Product.code).where(Product.id == holder.product_id)).scalar() or holder.product_id
-                errors.append(f"Mã bên họ {r.supplier_item_code} của {names.get(r.supplier_id, r.supplier_id)} (tình trạng "
-                              f"{r.stock_condition}) đã trỏ mã {prod_code} (cặp id {holder.id}); ngưng cặp đó trước (cặp id {r.id})")
+                errors.append(f"Mã bên họ {r.supplier_item_code} của {names.get(r.supplier_id, r.supplier_id)} "
+                              f"({STOCK_CONDITION_SET.label_of(str(r.stock_condition))}) đang dùng cho mã {codes_of.get(holder.product_id, holder.product_id)}, "
+                              f"ngưng cặp đó trước rồi mới duyệt cho mã {codes_of.get(r.product_id, r.product_id)}")
                 continue
             other = in_batch.get(key)
             if other is not None and other.product_id != r.product_id:
-                errors.append(f"Hai cặp trong lô (id {other.id} và {r.id}) cùng mã bên họ {r.supplier_item_code} nhưng khác mã")
+                errors.append(f"Mã bên họ {r.supplier_item_code} của {names.get(r.supplier_id, r.supplier_id)} đang chọn cho cả hai mã "
+                              f"{codes_of.get(other.product_id, other.product_id)} và {codes_of.get(r.product_id, r.product_id)}, chỉ duyệt được một")
             in_batch.setdefault(key, r)
         if errors:
             _fail(errors)

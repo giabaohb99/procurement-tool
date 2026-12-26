@@ -7,7 +7,7 @@ import type * as ReactQuery from '@tanstack/react-query'
 import type * as Router from 'react-router-dom'
 
 import type { DueItem } from '../types/processor'
-import { describeDueDocument, dueRowTarget, kindOptions, legalRowTarget, withoutProcessorContractDocs, withStateCounts } from '../utils/processor-documents'
+import { buildLegalDueParams, describeDueDocument, kindOptions, legalRowTarget, withStateCounts } from '../utils/processor-documents'
 import { ProcessorDocumentsPage } from './processor-documents-page'
 
 const state = vi.hoisted(() => ({
@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   legalParams: [] as Record<string, unknown>[],
   warnDays: 90 as number | undefined,
   dueError: false,
+  items: [] as unknown[],
   navigate: vi.fn(),
 }))
 
@@ -53,13 +54,18 @@ const licenseRow: DueItem = {
   link: '',
 }
 
+vi.mock('../components/due-license-sheet', () => ({ DueLicenseSheet: ({ row }: { row: DueItem }) => <div role="dialog">Khung giấy {row.id}</div> }))
+vi.mock('../components/due-contract-sheet', () => ({
+  DueContractSheet: ({ row, backTo }: { row: DueItem; backTo: string }) => <div role="dialog">Khung hợp đồng {row.id} {backTo}</div>,
+}))
+vi.mock('@/modules/procurement/components/document-attachments-card', () => ({ DocumentAttachmentsCard: () => null }))
 vi.mock('../hooks/use-processor-docs', () => ({
   useProcessorDue: (params: Record<string, unknown>) => {
     state.dueCalls.push(params)
     return {
       data: {
         total: 1,
-        items: [licenseRow],
+        items: state.items,
         counts: { soon: 2, missing_date: 1, renewing: 0, expired: 4 },
         warn_days: state.warnDays,
       },
@@ -73,9 +79,9 @@ vi.mock('../hooks/use-processor-docs', () => ({
     state.legalParams.push(p)
     return {
       data: {
-        total: 2,
+        total: 1,
+        counts: { soon: 1, missing_date: 3, renewing: 0, expired: 9 },
         items: [
-          { id: 1, doc_type: 7, doc_type_label: 'Hợp đồng với nơi gia công', legal_name: 'Phân bón X', record_no: 'R1', state: 2, state_label: 'Sắp hết hạn' },
           { id: 2, doc_type: 3, doc_type_label: 'Quyết định công nhận', legal_name: 'Phân bón Y', record_no: 'R2', state: 5, state_label: 'Hết hạn' },
         ],
       },
@@ -104,6 +110,7 @@ describe('ProcessorDocumentsPage', () => {
     state.legalParams = []
     state.warnDays = 90
     state.dueError = false
+    state.items = [licenseRow]
     state.navigate = vi.fn()
   })
 
@@ -132,12 +139,13 @@ describe('ProcessorDocumentsPage', () => {
   })
 
   it('reads filters and page from the URL, and keeps them in the way back (N2)', () => {
+    state.items = [{ ...licenseRow, kind: 'contract', id: 41 }]
     renderPage('/production/processor-documents?state=expired&kind=license&page=2')
-    expect(state.dueCalls[0]).toMatchObject({ state: 'expired', kind: 'license', page: 2 })
+    expect(state.dueCalls.at(-1)).toMatchObject({ state: 'expired', kind: 'license', page: 2 })
     fireEvent.click(screen.getByText('GPMT-9'))
-    expect(state.navigate).toHaveBeenCalledWith(expect.any(String), {
-      state: { backTo: '/production/processor-documents?state=expired&kind=license&page=2' },
-    })
+    //  Hợp đồng cũng mở khung tại chỗ như giấy phép, không dòng thì nhảy trang dòng thì mở khung.
+    expect(screen.getByRole('dialog')).toHaveTextContent('Khung hợp đồng 41 /production/processor-documents?state=expired&kind=license&page=2')
+    expect(state.navigate).not.toHaveBeenCalled()
   })
 
   it('changing a filter goes back to page 1 (N2)', () => {
@@ -160,10 +168,11 @@ describe('ProcessorDocumentsPage', () => {
     expect(state.legalParams.at(-1)).toMatchObject({ within_days: 30 })
   })
 
-  it('legal group follows the processor picked above and has its own search and brand', () => {
+  it('legal list keeps the shared processor filter and has its own brand and paper type', () => {
     state.perms = new Set(['legal_name.read', 'supplier.read', 'product.read'])
-    renderPage('/production/processor-documents?supplier=5&q=HD&lq=so-7&lbrand=3')
-    expect(state.legalParams.at(-1)).toMatchObject({ processor_id: 5, brand_id: 3, q: 'so-7' })
+    renderPage('/production/processor-documents?view=legal&supplier=5&q=so-7&brand=3&dtype=2&state=valid')
+    //  `valid` không có ở danh sách pháp lý nên bị bỏ, vẫn xin đủ bốn tình trạng.
+    expect(state.legalParams.at(-1)).toMatchObject({ processor_id: 5, brand_id: 3, doc_type: 2, q: 'so-7', state: ['expired', 'soon', 'renewing', 'missing_date'] })
     expect(screen.getByLabelText('Thương hiệu')).toBeInTheDocument()
   })
 
@@ -187,26 +196,48 @@ describe('ProcessorDocumentsPage', () => {
     expect(state.dueCalls.at(-1)?.state).toBeUndefined()
   })
 
-  it('opens the license detail straight from a license row and remembers the way back', () => {
+  it('opens the license detail in place, without leaving the page (duoc-CR-917)', () => {
     renderPage()
     fireEvent.click(screen.getByText('GPMT-9'))
-    expect(state.navigate).toHaveBeenCalledWith('/production/suppliers/3?tab=licenses&license=21', {
-      state: { backTo: '/production/processor-documents' },
-    })
+    expect(screen.getByRole('dialog')).toHaveTextContent('Khung giấy 21')
+    expect(state.navigate).not.toHaveBeenCalled()
   })
 
-  it('hides the product legal group without legal_name.read', () => {
-    renderPage()
-    expect(screen.queryByText('Giấy pháp lý sản phẩm')).toBeNull()
+  it('opens a product legal paper in place, with a link to its record (duoc-CR-917)', () => {
+    state.perms.add('legal_name.read')
+    renderPage('/production/processor-documents?view=legal')
+    fireEvent.click(screen.getByText('Phân bón Y'))
+    expect(screen.getByRole('dialog')).toHaveTextContent('Quyết định công nhận của Phân bón Y')
+    expect(screen.getByRole('link', { name: 'Mở hồ sơ pháp lý' })).toBeInTheDocument()
+    expect(state.navigate).not.toHaveBeenCalled()
+  })
+
+  it('hides the legal list without legal_name.read, even from a shared link', () => {
+    renderPage('/production/processor-documents?view=legal')
+    expect(screen.queryByRole('group', { name: 'Danh sách đang xem' })).toBeNull()
+    expect(screen.getByText('GPMT-9')).toBeInTheDocument()
     expect(state.legalEnabled.every((e) => e === false)).toBe(true)
   })
 
-  it('shows the product legal group without type-7 papers', () => {
+  it('shows one list at a time, with the attention count on each button', () => {
     state.perms.add('legal_name.read')
-    renderPage()
-    expect(screen.getByText('Giấy pháp lý sản phẩm')).toBeInTheDocument()
+    renderPage('/production/processor-documents?state=expired&page=2&within=30')
+    expect(screen.getAllByRole('table')).toHaveLength(1)
+    expect(screen.queryByText('Phân bón Y')).toBeNull()
+    expect(screen.getByRole('radio', { name: 'Giấy của nơi gia công 7' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Giấy pháp lý sản phẩm 13' }))
+    expect(screen.getAllByRole('table')).toHaveLength(1)
     expect(screen.getByText('Phân bón Y')).toBeInTheDocument()
-    expect(screen.queryByText('Phân bón X')).toBeNull()
+    expect(screen.queryByText('GPMT-9')).toBeNull()
+    //  Bộ lọc riêng và trang của danh sách cũ bị bỏ, mốc nhắc giữ lại.
+    expect(state.legalParams.at(-1)).toMatchObject({ within_days: 30, page: 1, state: ['expired', 'soon', 'renewing', 'missing_date'] })
+  })
+
+  it('count tiles filter the legal list too', () => {
+    state.perms.add('legal_name.read')
+    renderPage('/production/processor-documents?view=legal')
+    fireEvent.click(screen.getByRole('button', { name: 'Đã hết hạn: 9' }))
+    expect(state.legalParams.at(-1)).toMatchObject({ state: ['expired'], page: 1 })
   })
 })
 
@@ -220,11 +251,7 @@ describe('kindOptions (N6)', () => {
   })
 })
 
-describe('dueRowTarget / withoutProcessorContractDocs', () => {
-  it('sends contract rows to the contract detail', () => {
-    expect(dueRowTarget({ ...licenseRow, kind: 'contract', id: 41 })).toBe('/production/contracts/41')
-  })
-
+describe('due list helpers', () => {
   it('opens the exact legal paper inside its record', () => {
     const row = { id: 9, legal_record_id: 4, legal_name_id: 2 } as Parameters<typeof legalRowTarget>[0]
     expect(legalRowTarget(row)).toBe('/production/legal-names/2?doc=9#record-4')
@@ -243,8 +270,10 @@ describe('dueRowTarget / withoutProcessorContractDocs', () => {
     expect(withStateCounts(options)).toEqual(options)
   })
 
-  it('drops only doc_type 7', () => {
-    const rows = [{ doc_type: 7 }, { doc_type: 1 }] as Parameters<typeof withoutProcessorContractDocs>[0]
-    expect(withoutProcessorContractDocs(rows)).toHaveLength(1)
+  it('asks for all four states and leaves out type-7 papers', () => {
+    expect(buildLegalDueParams(90, 5)).toEqual({
+      within_days: 90, processor_id: 5, state: ['expired', 'soon', 'renewing', 'missing_date'], exclude_doc_type: 7, with_counts: true,
+    })
+    expect(buildLegalDueParams(90, undefined, 'soon').state).toEqual(['soon'])
   })
 })

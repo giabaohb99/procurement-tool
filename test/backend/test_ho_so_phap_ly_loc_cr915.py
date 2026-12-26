@@ -177,3 +177,21 @@ def test_expiring_filters_by_processor_brand_and_text(data):
     assert get(c, url, q="x")["total"] == 2                                                 # một ký tự: bỏ qua
     for bad in ({"processor_id": 0}, {"brand_id": "abc"}, {"q": "x" * 101}):
         assert c.get(url, params=bad).status_code == 422
+
+
+def test_expiring_counts_and_excluded_doc_type(data):
+    """duoc-CR-917: màn Hạn giấy tờ xin kèm số đếm; số đếm theo đúng bộ lọc nhưng không đổi theo ô tình trạng."""
+    c, db, url = data["c"], data["db"], "/api/legal-documents/expiring"
+    r1 = db.get(LegalRecord, data["r1"])
+    doc(db, r1, 10)
+    doc(db, r1, None)
+    doc(db, r1, -5, doc_type=7)
+    assert "counts" not in get(c, url)                                                      # không xin thì thân trả giữ nguyên
+    every = {"state": ["soon", "expired", "renewing", "missing_date"], "with_counts": True, "within_days": 90}
+    assert get(c, url, **every)["counts"] == {"soon": 1, "expired": 2, "renewing": 0, "missing_date": 1}
+    got = get(c, url, **every, exclude_doc_type=7)
+    assert got["counts"] == {"soon": 1, "expired": 1, "renewing": 0, "missing_date": 1}
+    assert got["total"] == 3 and all(i["doc_type"] != 7 for i in got["items"])
+    only = get(c, url, state="soon", with_counts=True, within_days=90, exclude_doc_type=7)
+    assert only["total"] == 1 and only["counts"] == got["counts"]
+    assert get(c, url, with_counts=True, processor_id=data["maker"].id + 999)["counts"] == {"soon": 0, "expired": 0, "renewing": 0, "missing_date": 0}

@@ -6,7 +6,7 @@ truy vấn con tương quan: số truy vấn cố định (một câu đếm, m�
 """
 from datetime import date
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import String, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import legal_codes as lc
@@ -20,12 +20,21 @@ MAX_PAGE_SIZE = 200
 MAX_UNRESTRICTED = 200
 
 
+def _fold_d(expr):
+    """Đổi *đ* thành *d* trong SQL: MySQL tự bỏ qua dấu nhưng coi *đ* là chữ khác hẳn, nên gõ `dai tam` không ra *Đại Tâm*."""
+    return func.replace(func.replace(expr, "đ", "d", type_=String), "Đ", "D", type_=String)
+
+
+def _fold_key(text: str) -> str:
+    return text.strip().replace("đ", "d").replace("Đ", "D")
+
+
 def list_processor_options(db: Session, q: str, limit: int) -> list[dict]:
     """`[{id, code, name}]` của nhà cung cấp là nơi gia công đang dùng; `q` khớp mã (đầu chuỗi) hoặc tên."""
     stmt = select(Supplier.id, Supplier.code, Supplier.name).where(Supplier.is_processor.is_(True), Supplier.is_active.is_(True))
-    key = q.strip()
+    key = _fold_key(q)
     if key:
-        stmt = stmt.where(Supplier.code.startswith(key, autoescape=True) | Supplier.name.contains(key, autoescape=True))
+        stmt = stmt.where(_fold_d(Supplier.code).startswith(key, autoescape=True) | _fold_d(Supplier.name).contains(key, autoescape=True))
     return [{"id": r.id, "code": r.code, "name": r.name}
             for r in db.execute(stmt.order_by(Supplier.name, Supplier.id).limit(limit))]
 
@@ -44,9 +53,9 @@ def list_allowed_matrix(db: Session, *, processor_id: int | None, legal_name_id:
                        (LegalRecord.biz_status, biz_status)):
         if value is not None:
             conds.append(col == value)
-    key = q.strip()
+    key = _fold_key(q)
     if key:
-        conds.append(or_(*(col.contains(key, autoescape=True) for col in
+        conds.append(or_(*(_fold_d(col).contains(key, autoescape=True) for col in
                            (Supplier.code, Supplier.name, LegalName.code, LegalName.name, LegalRecordScope.note))))
     base = (select(LegalRecordScope.id).select_from(LegalRecordScope)
             .join(LegalRecord, LegalRecord.id == LegalRecordScope.legal_record_id)
@@ -58,7 +67,7 @@ def list_allowed_matrix(db: Session, *, processor_id: int | None, legal_name_id:
     stmt = (select(LegalRecordScope.id.label("scope_id"), Supplier.id.label("processor_id"), Supplier.code.label("processor_code"),
                    Supplier.name.label("processor_name"), LegalName.id.label("legal_name_id"), LegalName.code.label("legal_name_code"),
                    LegalName.name.label("legal_name"), LegalRecord.id.label("record_id"), LegalRecord.record_no,
-                   LegalRecordScope.relation_type, LegalRecordScope.note, func.coalesce(state, 0).label("expiry_state"))
+                   LegalRecord.biz_status, LegalRecordScope.relation_type, LegalRecordScope.note, func.coalesce(state, 0).label("expiry_state"))
             .select_from(LegalRecordScope)
             .join(LegalRecord, LegalRecord.id == LegalRecordScope.legal_record_id)
             .join(LegalName, LegalName.id == LegalRecord.legal_name_id)
@@ -69,6 +78,7 @@ def list_allowed_matrix(db: Session, *, processor_id: int | None, legal_name_id:
               "legal_name": r.legal_name, "record_id": r.record_id, "record_no": r.record_no,
               "relation_type": r.relation_type, "relation_label": lc.LEGAL_RELATION_SET.label_of(str(r.relation_type)),
               "expiry_state": int(r.expiry_state), "expiry_label": lc.LEGAL_EXPIRY_STATE_SET.label_of(str(int(r.expiry_state))),
+              "biz_status": r.biz_status, "biz_status_label": lc.LEGAL_BIZ_STATUS_SET.label_of(str(r.biz_status)),
               "note": r.note} for r in db.execute(stmt)]
     out = {"total": int(total), "items": items}
     if legal_name_id is not None:

@@ -36,6 +36,8 @@ def list_expiring_legal_documents(
     processor_id: int | None = Query(None, ge=1, le=MAX_ID, description="Giấy ghi nơi gia công này, hoặc hồ sơ có nơi này trong phạm vi"),
     brand_id: int | None = Query(None, ge=1, le=MAX_ID, description="Hồ sơ có thương hiệu này trong phạm vi"),
     q: str = Query("", max_length=100, description="Tìm tên, mã tên, hoạt chất, số giấy; dưới 2 ký tự bỏ qua"),
+    exclude_doc_type: int | None = Query(None, description="Bỏ một loại giấy khỏi danh sách và số đếm"),
+    with_counts: bool = Query(False, description="Trả thêm `counts`: số giấy theo từng tình trạng, không kể lọc `state`"),
     page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db), user=Depends(require("legal_name", "read")),
 ):
@@ -43,13 +45,13 @@ def list_expiring_legal_documents(
 
     Quyền `legal_name.read`. Chỉ giấy và hồ sơ đang dùng; xếp ngày hết hạn tăng dần (ô trống cuối). Số mã bị ảnh hưởng không tính
     mã còn một hồ sơ khác còn hạn. Lọc theo nơi gia công, thương hiệu chỉ lấy hồ sơ
-    ghi đích danh (hồ sơ không giới hạn không hiện). Năm truy vấn cố định; tham số sai là 422.
+    ghi đích danh (hồ sơ không giới hạn không hiện). Năm truy vấn cố định (thêm một khi `with_counts`); tham số sai là 422.
     """
     profile = get_perm_profile(db, user)
     data = expiry_service.list_expiring(
         db, lambda q: apply_scope(q, LegalDocument, "legal_name", user, profile, "read"),
         within_days or read_legal_warn_days(), state, doc_type, only_in_business, page, size,
-        processor_id=processor_id, brand_id=brand_id, q=q)
+        processor_id=processor_id, brand_id=brand_id, q=q, exclude_doc_type=exclude_doc_type, with_counts=with_counts)
     return success(data)
 
 

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { appRoutes } from '@/shared/constants/app-routes'
 import type { AllowedProcessorSortKey } from '../types/allowed-processor'
 import type { AllowedRow } from '../utils/allowed-processor-rows'
-import { ExpiryStateBadge } from './legal-state-badge'
+import { ExpiryStateBadge, LegalStoppedBadge } from './legal-state-badge'
 
 interface AllowedProcessorCardProps {
   row: AllowedRow
@@ -24,7 +24,7 @@ export function AllowedProcessorCard({ row, by, canOpen }: AllowedProcessorCardP
       <span className="min-w-0 flex-1 space-y-1">
         <span className="flex items-start gap-2">
           <span className="min-w-0 flex-1 text-sm leading-snug font-medium break-words text-foreground">{byLegal ? row.processor_name : row.legal_name}</span>
-          <span className="shrink-0"><ExpiryStateBadge state={row.expiry_state} label={row.expiry_label} /></span>
+          <span className="flex shrink-0 flex-col items-end gap-1"><ExpiryStateBadge state={row.expiry_state} label={row.expiry_label} /><LegalStoppedBadge status={row.biz_status} label={row.biz_status_label} /></span>
         </span>
         <span className="block text-xs text-muted-foreground">{[`Hồ sơ số ${row.record_no}`, row.relation_label].filter(Boolean).join(' · ')}</span>
         {row.note && <span className="line-clamp-2 text-xs break-words text-muted-foreground">{row.note}</span>}

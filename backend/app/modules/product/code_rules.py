@@ -2,7 +2,8 @@
 
 Ba việc, đều chỉ cho mã TẠO MỚI qua `POST /api/products` (mã cũ trong DB không đổi, `product_code` là hạt của cả hệ):
 1. Chuẩn hóa: bỏ mọi khoảng trắng (đầu, cuối, giữa) rồi viết hoa — `nap 0190 ` thành `NAP0190`. Không cấm gạch ngang: mã hàng
-   đến từ phần mềm kế toán, nhiều mã cũ có gạch (`code_format.py` cố ý không áp cho sản phẩm).
+   đến từ phần mềm kế toán, nhiều mã cũ có gạch (`code_format.py` cố ý không áp cho sản phẩm). duoc-CR-917: chỉ nhận chữ không dấu,
+   số và bốn dấu `.` `-` `_` `/` (đủ mọi mã đang có); emoji, chữ có dấu, dấu nháy, ký tự điều khiển bị chặn.
 2. Tìm mã đã có (so bằng, MySQL `utf8mb4_unicode_ci` không phân biệt hoa thường) để báo trùng kèm mã, tên, id.
 3. Gợi ý mã kế tiếp theo TIỀN TỐ CHỮ trội của các mã cùng phân loại (hoặc cùng loại mã): Nắp Hdpe có `NAP0001..NAP0189` thì
    gợi ý `NAP0190`. Không suy ra được (ít mẫu, tiền tố lẫn lộn) thì trả None, không bịa.
@@ -18,6 +19,8 @@ from app.core.product_codes import ItemRole
 from .model import Product
 
 _WHITESPACE_RE = re.compile(r"\s+")
+_PRODUCT_CODE_RE = re.compile(r"[A-Z0-9][A-Z0-9._/-]*")
+PRODUCT_CODE_MESSAGE = "Mã hàng chỉ gồm chữ không dấu, số và các dấu . - _ / (bắt đầu bằng chữ hoặc số)"
 #  Mã đúng khuôn để gợi ý: chữ cái liền rồi chữ số liền (`NAP0189`, `VT12`). Mã có gạch, có hậu tố chữ thì không tính.
 _PREFIX_NUMBER_RE = re.compile(r"([A-Z]+)(\d+)")
 SUGGEST_MIN_SAMPLES = 3          # ít hơn ba mã đúng khuôn thì chưa đủ căn cứ
@@ -28,6 +31,11 @@ _SUGGEST_MAX_TRIES = 200         # số lần nhảy qua mã đã có trước k
 def normalize_product_code(text: str | None) -> str:
     """Bỏ mọi khoảng trắng (kể cả ở giữa) và viết hoa. Chuỗi rỗng vẫn trả rỗng; nơi gọi tự báo bắt buộc."""
     return _WHITESPACE_RE.sub("", text or "").upper()
+
+
+def is_valid_product_code(code: str) -> bool:
+    """Mã đã chuẩn hóa có đúng bộ ký tự cho phép không (duoc-CR-917). Chỉ dùng cho mã TẠO MỚI."""
+    return bool(_PRODUCT_CODE_RE.fullmatch(code or ""))
 
 
 def find_product_by_code(db: Session, code: str) -> Product | None:

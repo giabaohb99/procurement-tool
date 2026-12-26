@@ -132,6 +132,9 @@ describe('diffBomHeader', () => {
   it('lists only the fields that differ, with formatted numbers', () => {
     const changes = diffBomHeader(head({ carton_qty: 24, note: 'a' }), head({ carton_qty: 30, note: 'a' }))
     expect(changes).toEqual([{ field: 'carton_qty', label: 'Quy cách thùng', before: '24', after: '30' }])
+    //  Quy cách 0 là chưa khai, ngày hiện kiểu Việt Nam (duoc-CR-917).
+    const more = diffBomHeader(head({ carton_qty: 0, valid_from: null }), head({ carton_qty: 12, valid_from: '2026-12-01' }))
+    expect(more.map((c) => [c.before, c.after])).toEqual([['', '12'], ['', '01/12/2026']])
   })
 
   it('treats a missing processor as in-house and flags a change to a named one', () => {

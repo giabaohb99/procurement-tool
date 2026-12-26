@@ -75,10 +75,12 @@ hợp đồng thường vẫn 30 ngày.
 - Loại giấy và công ty ký ghi ở dòng nhỏ dưới số giấy, không còn là cột riêng.
 - Bộ lọc: **Loại** (chỉ có lựa chọn của phần người xem đọc được), **Nơi gia công** (cần `supplier.read`), **Công ty ký** (cần
   `company.read`), ô tìm, **Mốc nhắc** (mặc định theo cấu hình, hoặc 30, 60, 90, 180 ngày). Bộ lọc và trang giữ trên đường dẫn.
-- Bấm dòng: hợp đồng mở chi tiết hợp đồng, giấy phép mở thẳng khung chi tiết giấy.
-- Bảng **Giấy pháp lý sản phẩm** cho người có `legal_name.read`, cùng mốc nhắc, bỏ giấy loại 7 (quyết 18). Bày sẵn 10
-  dòng (điện thoại 5), còn lại sau nút **Xem tất cả**; bấm dòng mở đúng giấy trong hồ sơ. Chưa phân trang.
-  Ô **Nơi gia công** của bảng chính lọc cả bảng này; bảng có thêm ô tìm và ô **Thương hiệu** (cần `product.read`) (duoc-CR-915).
+- Bấm dòng nào cũng mở khung chi tiết ngay tại màn; khung hợp đồng có nút **Mở trang hợp đồng** để sửa đủ các ô.
+- Mỗi lúc chỉ bày một danh sách (duoc-CR-917). Người có `legal_name.read` thấy hai nút đầu màn, mỗi nút ghi số giấy cần chú ý:
+  **Giấy của nơi gia công** và **Giấy pháp lý sản phẩm**. Hai danh sách cùng cách dùng: bốn số đếm, ô tìm, hàng lọc, phân trang.
+  Đổi danh sách thì giữ ô **Nơi gia công** và **Mốc nhắc**, bỏ các bộ lọc còn lại. Đang xem danh sách nào ghi ở `view=legal` trên đường dẫn.
+- Danh sách **Giấy pháp lý sản phẩm** bỏ giấy loại 7 (quyết 18), tính cả giấy thiếu ngày hết hạn; lọc thêm được theo **Loại giấy** và
+  **Thương hiệu** (cần `product.read`). Bấm dòng mở khung chi tiết, có nút **Mở hồ sơ pháp lý**.
 - Chuông nhắc cho người đọc được giấy tờ đó; bấm mở đúng hợp đồng hoặc giấy; hợp đồng gia công đã hủy không nhắc.
 
 ## 5. Nhập hợp đồng gia công và giấy phép từ Excel

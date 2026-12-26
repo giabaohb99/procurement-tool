@@ -30,8 +30,8 @@ export function LoginPage() {
 
   function goAfterLogin() {
     // Quay lại đúng trang người dùng định vào trước khi bị chặn.
-    const from = (location.state as { from?: Location } | null)?.from?.pathname
-    navigate(from ?? appRoutes.launcher, { replace: true })
+    const from = (location.state as { from?: Location } | null)?.from
+    navigate(from ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}` : appRoutes.launcher, { replace: true })
   }
 
   async function onSubmit(values: LoginFormValues) {

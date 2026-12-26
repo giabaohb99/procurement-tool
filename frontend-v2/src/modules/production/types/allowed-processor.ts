@@ -17,6 +17,9 @@ export interface AllowedProcessorRow {
   /** Mã `LEGAL_EXPIRY_STATE`: tình trạng XẤU NHẤT của các giấy đang dùng trong hồ sơ. */
   expiry_state: number
   expiry_label: string
+  /** Mã `LEGAL_BIZ_STATUS`: hiện trạng của hồ sơ, vd hồ sơ đã ngưng sử dụng dù giấy còn hạn. */
+  biz_status: number
+  biz_status_label: string
   note: string
 }
 
