@@ -1,4 +1,4 @@
-from sqlalchemy import BigInteger, Numeric, String
+from sqlalchemy import BigInteger, Index, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.base_model import Base, AuditMixin
@@ -10,9 +10,12 @@ class Payable(Base, AuditMixin):
     source_type: goods = nợ NCC bán hàng ; shipping = nợ đơn vị vận chuyển ;
                  import_cost = nợ một dòng chi phí thu mua (bao-CR-319 P5, mở cho mọi loại đơn bao-CR-453,
                  ref_type = "import_cost", ref_id = id dòng `tab_po_cost`).
+                 production = nợ nơi gia công của một lần nhập đơn hàng sản xuất (ref_type = "production_receipt",
+                 ref_id = id lần nhập; `production/payable_service.py`).
     """
 
     __tablename__ = "tab_payable"
+    __table_args__ = (Index("ix_tab_payable_source_ref", "source_type", "ref_type", "ref_id"),)   # migration sxdh835
 
     company_id: Mapped[int] = mapped_column(BigInteger, default=0, index=True)
     # bao-CR-414 GĐ4 — phòng XỬ LÝ đơn hàng lúc khoản nợ sinh ra. Từ bao-CR-484 (đại ca

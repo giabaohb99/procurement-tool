@@ -23,7 +23,7 @@ ENTITY = "payment_request"
 
 # Loại công nợ một phiếu gom: hàng · vận chuyển · chi phí thu mua (bao-CR-319 P5).
 # Mỗi phiếu chỉ MỘT loại × MỘT nhà cung cấp — `create_requests` tự tách theo cặp đó.
-SOURCE_TYPES = ("goods", "shipping", "import_cost")
+SOURCE_TYPES = ("goods", "shipping", "import_cost", "production")   # production: gia công (Đơn hàng sản xuất)
 
 # CR-035 — hình thức thanh toán. Mặc định 'transfer' để phiếu cũ giữ nguyên bản in (có chuyển khoản).
 PAYMENT_METHODS = ("transfer", "cash")
@@ -628,7 +628,7 @@ def check_submit(db: Session, req: PaymentRequest) -> None:
             problems.append(f"{label}: chưa có Số hóa đơn")
             continue
         pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no)
-        if not pays and req.source_type == "import_cost" and ln.payable_id:
+        if not pays and req.source_type in ("import_cost", "production") and ln.payable_id:
             # bao-CR-319 P5: khoản chi phí thường sinh nợ TRƯỚC khi có số hóa đơn (tờ khai,
             # hóa đơn cước về sau), người lập gõ số HĐ ngay trên phiếu → khớp theo đúng khoản
             # nợ mà dòng phiếu trỏ tới. Lúc chi tiền `set_status` cũng lùi về payable_id như vậy.

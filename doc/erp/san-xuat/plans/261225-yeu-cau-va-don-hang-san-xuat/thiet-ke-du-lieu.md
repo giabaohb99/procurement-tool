@@ -23,7 +23,7 @@ Tài liệu này đi cùng [plan](plan.md), [bản mẫu màn hình](ban-mau-man
 11. [Bảy điểm đã rà với mã](#11-bảy-điểm-đã-rà-với-mã)
 12. [Đổi gì so với bản 0.1](#12-đổi-gì-so-với-bản-01)
 13. [Câu còn mở](#13-câu-còn-mở)
-14. [Đợt sau: Công nợ nơi gia công](#14-đợt-sau-công-nợ-nơi-gia-công-đề-xuất-chưa-lập-trình)
+14. [Công nợ nơi gia công](#14-công-nợ-nơi-gia-công-đã-lập-trình-2612-plan-điều-25-49)
 
 ---
 
@@ -613,11 +613,11 @@ Thêm index trên bảng lớn đang chạy (nhất là nhật ký thao tác) kh
 2. Nơi gia công có nhiều kho vật lý: máy gợi ý kho đầu tiên đang bật sổ, người dùng đổi ở ô kho trong popup. Nếu phòng muốn mỗi nơi gia công một kho mặc định thì thêm một cột ở bảng nhà cung cấp, không đổi bảng của đơn.
 3. Chủ dự án xem cấu trúc này có đúng ý *tổng quát, mở rộng được* không, nhất là cụm bộ phận (mục 4.8, 4.9) và bảng nối (mục 4.5).
 
-## 14. Đợt sau: Công nợ nơi gia công (đề xuất, CHƯA lập trình)
+## 14. Công nợ nơi gia công (đã lập trình 26/12, plan điều 25, 49)
 
 Viết sẵn theo plan mục 10 và điều 23 để khi chủ dự án mở phần này thì làm ngay. Đã đối chiếu với mã `payable/service.py` (`upsert`), `payment_request/service.py` (`SOURCE_TYPES`) ngày 26/12.
 
-**Nguồn tiền.** Dòng đơn đã có cột `unit_price` (đơn giá gia công, cho trống) và khóa quyền `production_price`. Thuế suất theo **nơi gia công** (plan điều 49, chủ dự án chốt chiều 26/12): một cột `processing_vat_rate` (số 5,2, cho trống là không tính thuế) trên hồ sơ nhà cung cấp `tab_supplier`; chỗ lấy thuế suất gom về MỘT hàm `processing_vat_rate(db, order)` vì hướng này là tạm, đổi sau chỉ sửa một chỗ.
+**Nguồn tiền.** Dòng đơn đã có cột `unit_price` (đơn giá gia công, cho trống) và khóa quyền `production_price`. Thuế suất theo **nơi gia công** (plan điều 49, chủ dự án chốt chiều 26/12): dùng cột `vat` CÓ SẴN của `tab_supplier` (tỉ lệ, mặc định 0.08; số lớn hơn 1 coi là phần trăm), không thêm cột; chỗ lấy thuế suất gom về MỘT hàm `payable_service.vat_rate_of(db, order)` vì hướng này là tạm. Khoản đã sinh giữ thuế suất lúc sinh (tỉ lệ thuế / tiền đã ghi).
 
 **Sinh khoản phải trả.** Mỗi lần nhập loại 1, 2, 3 (nhập thành phẩm, nhập mẫu, nhập dư, điều 23) có `posted_qty` > 0 và dòng có đơn giá thì một khoản phải trả, gọi `payable.upsert` (đã làm sẵn kiểu *chạy lại không nhân đôi* theo `source_type`, `ref_type`, `ref_id`):
 
@@ -639,7 +639,7 @@ Gọi ở một hàm `sync_payables(db, order_line_ids)` đặt ngay sau `apply_
 
 **Bốn số trên thẻ.** Phải trả = cộng `total` các khoản của đơn; đã đề nghị = cộng dòng yêu cầu thanh toán chưa hủy trỏ vào các khoản đó; đã trả = cộng `paid_amount`; còn nợ = phải trả trừ đã trả. Hai cột có sẵn `amount_payable`, `amount_paid` trên đơn cộng sẵn để lọc *còn nợ* ở danh sách; hai số giữa tính lúc đọc.
 
-**Migration** (nối sau head lúc làm, hiện `sxdh834`): cột `processing_vat_rate` trên `tab_supplier` (bảng dùng chung, chỉ thêm cột, báo chủ khu Thu mua); index ghép `ix_tab_payable_source_ref` (`source_type`, `ref_type`, `ref_id`) cho câu tìm của `upsert`. Không thêm bảng.
+**Migration** `sxdh835`: chỉ index ghép `ix_tab_payable_source_ref` (`source_type`, `ref_type`, `ref_id`) cho câu tìm của `upsert`. Không thêm cột, không thêm bảng.
 
 Hai câu trước đây còn mở đã chốt ở plan điều 49: thuế suất theo nơi gia công; khoản phải trả thuộc công ty của đơn và phòng của người phụ trách đơn.
 

@@ -25,7 +25,7 @@ from app.modules.user.model import User
 from .model import PaymentRequest, PaymentRequestLine
 
 #  Thứ tự CHỮ của nhãn ở giao diện: Chi phí nhập khẩu < Hàng hóa < Thanh toán nghỉ phép < Vận chuyển.
-SOURCE_TYPE_ORDER = ["import_cost", "goods", "leave_encashment", "shipping"]
+SOURCE_TYPE_ORDER = ["import_cost", "goods", "leave_encashment", "shipping", "production"]
 #  Chuyển khoản < Tiền mặt.
 PAYMENT_METHOD_ORDER = ["transfer", "cash"]
 #  Vòng đời phiếu; `cancelled` (Đã từ chối) là nhánh phụ nên đứng cuối.

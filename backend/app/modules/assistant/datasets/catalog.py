@@ -83,7 +83,8 @@ def _purchase() -> Dataset:
 
 # ── Công nợ phải trả — tab_payable ────────────────────────────────────────────────────────────────────────────────
 #  apply_scope(Payable, "payable") — cùng phạm vi màn Công nợ và tool payable_lookup (pháp nhân / phòng xử lý / người lập).
-PAYABLE_SOURCE_LABELS = {"goods": "Hàng hóa", "shipping": "Vận chuyển", "import_cost": "Chi phí thu mua"}
+PAYABLE_SOURCE_LABELS = {"goods": "Hàng hóa", "shipping": "Vận chuyển", "import_cost": "Chi phí thu mua",
+                         "production": "Gia công"}
 
 
 def _payable() -> Dataset:

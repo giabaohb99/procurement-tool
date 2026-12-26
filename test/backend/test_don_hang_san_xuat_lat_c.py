@@ -936,3 +936,20 @@ def test_chua_co_kho_bat_so_van_luu_lan_nhap_ghi_so_loi(sx):
                       json={"create": [{"kind": 1, "doc_date": date.today().isoformat(), "qty": "100"}]}))
     assert out["summary"] == {"created": 0, "updated": 0, "cancelled": 0, "failed": 1}
     assert out["receipts"][0]["state"] == ProductionReceiptState.FAILED and out["receipts"][0]["sync_error"]
+
+
+def test_the_cong_no_can_khoa_gia_va_sua_don_gia(sx):
+    """Hợp đồng 8.1: thẻ Công nợ và sửa đơn giá cần `production_price`; Chuyên viên không có khóa giá thì 403."""
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    a2 = sx.client_as(sx.world.actor("a2"))
+    line_id = data(a2.get(f"{ORDER_URL}/{oid}"))["lines"][0]["id"]
+    assert a2.get(f"{ORDER_URL}/{oid}/payables").status_code == 403
+    assert a2.patch(f"{ORDER_URL}/{oid}/lines/{line_id}/price", json={"unit_price": "1000"}).status_code == 403
+    sx.world.grant("a2", "production_price", "company", actions=("read", "write"))
+    out = data(a2.patch(f"{ORDER_URL}/{oid}/lines/{line_id}/price", json={"unit_price": "1000"}))
+    assert out["warnings"] == []
+    card = data(a2.get(f"{ORDER_URL}/{oid}/payables"))
+    assert card["lines"][0]["unit_price"] == "1000.0000" and card["entries"] == [] and card["payable"] == "0"
+    pre = data(a2.get(f"{ORDER_URL}/{oid}/payment-request-prefill"))
+    assert pre["source_type"] == "production" and pre["payable_ids"] == []

@@ -27,7 +27,7 @@ from .model import Payable
 NEEDS_INVOICE_JOIN = frozenset({"invoice_date"})
 
 #  Hạng của Loại nợ theo THỨ TỰ CHỮ giao diện hiện: Chi phí nhập khẩu < Hàng hóa < Vận chuyển.
-_SOURCE_RANK = {"import_cost": 1, "goods": 2, "shipping": 3}
+_SOURCE_RANK = {"import_cost": 1, "goods": 2, "shipping": 3, "production": 4}
 #  Hạng Trạng thái theo vòng đời: chờ thanh toán -> một phần -> đã thanh toán.
 _STATUS_RANK = {service.ST_UNPAID: 1, service.ST_PARTIAL: 2, service.ST_PAID: 3}
 

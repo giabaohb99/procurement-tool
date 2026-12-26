@@ -194,6 +194,10 @@ def apply_receipt_totals(db: Session, order_line_ids) -> None:
     for order in db.query(ProductionOrder).filter(ProductionOrder.id.in_(order_ids)):
         order.last_receipt_date = last_date.get(order.id)
         refresh_order(db, order)
+    #  Công nợ nơi gia công (plan điều 25, 49): khoản phải trả đi theo `posted_qty` của lần nhập.
+    from .payable_service import sync_payables
+
+    sync_payables(db, ids)
 
 
 def settle_line_totals(db: Session, order_line_ids) -> None:

@@ -22,7 +22,7 @@ from .common import FieldErrors, employee_of_user, page_params, parse_int_list, 
 from .model import ProductionOrder, ProductionOrderLine, ProductionRequest, ProductionRequestLine
 from .order_approval_bridge import ENTITY, order_for_approver
 from .schema import (DeptApproveIn, DeptSaveIn, OrderCloseIn, OrderDatesIn, OrderIn, OrderLineIn, OrderLinePatchIn,
-                     OrderPatchIn, OrderSplitIn, OrderStatusIn, ReasonIn, ReceiptBatchIn)
+                     OrderPatchIn, OrderSplitIn, OrderStatusIn, PriceIn, ReasonIn, ReceiptBatchIn)
 
 #  Trần xuất một lần, cùng mức với Tiến độ sản xuất (hợp đồng 7.6, đo của Agent 3).
 EXPORT_LIMIT = 10_000
@@ -558,3 +558,32 @@ def retry_receipt(oid: int, receipt_id: int, db: Session = Depends(get_db), user
 @router.get("/{oid}/receipts")
 def get_order_receipts(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
     return success(receipt_service.order_receipts(db, _readable(db, oid, user)))
+
+
+# ── công nợ nơi gia công (mục 8.1) ───────────────────────────────────────────
+#  Đơn giá và tiền chỉ người có `production_price` thấy (plan mục 11); đơn vẫn qua phạm vi xem của khóa đơn.
+
+
+@router.get("/{oid}/payables")
+def get_payables(oid: int, db: Session = Depends(get_db), user=Depends(require("production_price", "read"))):
+    from . import payable_service
+
+    return success(payable_service.card(db, _readable(db, oid, user)))
+
+
+@router.get("/{oid}/payment-request-prefill")
+def payment_request_prefill(oid: int, db: Session = Depends(get_db),
+                            user=Depends(require("production_price", "read"))):
+    from . import payable_service
+
+    return success(payable_service.prefill(db, _readable(db, oid, user)))
+
+
+@router.patch("/{oid}/lines/{line_id}/price")
+def set_line_price(oid: int, line_id: int, data: PriceIn, db: Session = Depends(get_db),
+                   user=Depends(require("production_price", "write"))):
+    from . import payable_service
+
+    order = _readable(db, oid, user)
+    warnings = payable_service.set_price(db, order, _line_of(db, order, line_id), data.unit_price, user)
+    return success({"warnings": warnings}, "Đã lưu đơn giá gia công")

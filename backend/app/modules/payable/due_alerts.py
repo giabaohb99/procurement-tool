@@ -27,7 +27,7 @@ LEVEL_WARN = "warn"
 WARN_DAYS = 3
 
 #  Luồng nợ không phải hàng của NCC thì ghi kèm cho khỏi nhầm với nợ hàng của cùng đơn.
-_SOURCE_SUFFIX = {"shipping": " (vận chuyển)", "import_cost": " (chi phí)"}
+_SOURCE_SUFFIX = {"shipping": " (vận chuyển)", "import_cost": " (chi phí)", "production": " (gia công)"}
 
 
 @dataclass

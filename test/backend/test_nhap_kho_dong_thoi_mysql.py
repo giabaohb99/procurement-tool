@@ -53,6 +53,9 @@ def test_nhieu_nguoi_cung_them_lan_nhap_mot_dong(mysql, people):
 
     with mysql() as db:
         world = build_world(db)
+        world.env.supplier.vat = 0
+        world.line.unit_price = Decimal("1000")   # công nợ nơi gia công đi cùng (plan điều 25, 49)
+        db.commit()
         order_id, line_id, today = world.order.id, world.line.id, world.today.isoformat()
 
     barrier = threading.Barrier(people)
@@ -88,3 +91,7 @@ def test_nhieu_nguoi_cung_them_lan_nhap_mot_dong(mysql, people):
             StockBalance.product_id == line.product_id).scalar()
         assert line.qty_produced == Decimal(1000 * people) == Decimal(in_ledger), "số trên đơn bằng tổng sổ kho"
         assert db.get(ProductionOrder, order_id).qty_produced_total == Decimal(1000 * people)
+        from app.modules.payable.model import Payable
+
+        payables = db.query(Payable).filter(Payable.source_type == "production").all()
+        assert len(payables) == people and sum(float(p.total) for p in payables) == 1000 * 1000 * people
