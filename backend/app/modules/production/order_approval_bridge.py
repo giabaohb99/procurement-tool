@@ -54,7 +54,7 @@ def withdraw_if_running(db: Session, order: ProductionOrder, actor: int, reason:
     if instance is not None:
         _cancel_pending_tasks(db, instance, None, actor)
         instance.status = INSTANCE_WITHDRAWN
-        instance.finished_at = datetime.now()
+        instance.finished_at = datetime.utcnow()
         instance.finish_reason = reason
         instance.updated_by = actor
     #  Rút thẳng ở đây không đi qua hook `on_withdrawn`, nên tự đưa đơn về *chưa gửi duyệt* (không thì đơn kẹt ở đang duyệt).
@@ -75,7 +75,7 @@ def _on_approved(db: Session, order_id: int, instance) -> None:
         return
     order.approval_state = int(ProductionApprovalState.APPROVED)
     order.approval_done = order.approval_total
-    order.approved_at = datetime.now()
+    order.approved_at = datetime.utcnow()
     order.updated_by = instance.updated_by or 0
     db.commit()
     record(db, instance.updated_by or 0, ENTITY, order_id, "approve", "Đơn đã đủ duyệt", doc_code=order.code or "")

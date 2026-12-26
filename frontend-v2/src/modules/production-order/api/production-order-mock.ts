@@ -84,7 +84,10 @@ export async function mockPrefill(requestLineIds: number[]): Promise<OrderPrefil
 
 /* ---------- gói chính ---------- */
 
-/** Khối thao tác như `_actions` của máy chủ (order_controller.py); người xem mẫu là Chuyên viên có mọi quyền ghi. */
+/**
+ * Khối thao tác như `_actions` của máy chủ (order_controller.py). Người xem mẫu là Chuyên viên (plan điều 30: create,
+ * write, approve; KHÔNG cancel), nên không hủy, không mở lại đơn. Đóng đơn chỉ khi đã có hàng nhận về (T27).
+ */
 function orderActions(order: MockOrder): OrderActions {
   const status = effectiveOrderStatus(order)
   const closed = order.closed || status === ORDER_STATUS.CANCELLED
@@ -97,18 +100,19 @@ function orderActions(order: MockOrder): OrderActions {
         ? 'Đơn chỉ có một dòng'
         : ''
   const approver = order.approval_state === 2 && order.branches.some((b) => b.state === 2)
+  const hasReceived = order.lines.some((line) => lineQuantities(order, line).qty_received > 0)
   return {
     can_edit: editWhole,
     can_submit: editWhole && order.lines.length > 0,
-    can_cancel: !closed,
+    can_cancel: false,
     can_approve: approver,
     can_return: approver,
     can_split: !splitReason,
     split_disabled_reason: splitReason,
-    can_close: !closed,
-    can_reopen: order.closed,
+    can_close: !closed && hasReceived,
+    can_reopen: false,
     can_change_status: !order.closed,
-    can_set_cancelled: !closed,
+    can_set_cancelled: false,
     can_edit_sent_date: !closed && order.approval_state === 3,
     can_edit_dates: !closed,
     can_edit_texts: true,
@@ -230,12 +234,12 @@ function validate(input: OrderSaveInput): ApiFieldError[] {
   if (!db.processors.some((p) => p.id === input.processor_id)) errors.push({ field: 'processor_id', message: 'Chọn nơi gia công' })
   if (input.lines.length === 0) errors.push({ field: 'lines', message: 'Đơn cần ít nhất một dòng sản phẩm' })
   input.lines.forEach((line, index) => {
-    if (!db.products.some((p) => p.id === line.product_id)) errors.push({ field: `lines[${index}].product_id`, message: 'Chọn mã hàng' })
+    if (!db.products.some((p) => p.id === line.product_id)) errors.push({ field: `lines[${index + 1}].product_id`, message: 'Chọn mã hàng' })
     if (line.request_line_id != null && !findRequestLine(line.request_line_id)) {
-      errors.push({ field: `lines[${index}].request_line_id`, message: 'Dòng yêu cầu không còn' })
+      errors.push({ field: `lines[${index + 1}].request_line_id`, message: 'Dòng yêu cầu không còn' })
     }
-    if (!(Number(line.qty_ordered) > 0)) errors.push({ field: `lines[${index}].qty_ordered`, message: 'Số đặt phải lớn hơn 0' })
-    if (Number(line.qty_sample) < 0) errors.push({ field: `lines[${index}].qty_sample`, message: 'Số mẫu không được âm' })
+    if (!(Number(line.qty_ordered) > 0)) errors.push({ field: `lines[${index + 1}].qty_ordered`, message: 'Số đặt phải lớn hơn 0' })
+    if (Number(line.qty_sample) < 0) errors.push({ field: `lines[${index + 1}].qty_sample`, message: 'Số mẫu không được âm' })
   })
   return errors
 }
@@ -336,7 +340,7 @@ export async function mockSaveOrder(id: number | null, input: OrderSaveInput): P
   }
   const keptIds = new Set(input.lines.map((line) => line.id).filter((lineId): lineId is number => lineId != null))
   const unknown = input.lines.findIndex((line) => line.id != null && !order.lines.some((l) => l.id === line.id))
-  if (unknown >= 0) fail([{ field: `lines[${unknown}].id`, message: 'Dòng này không thuộc đơn' }])
+  if (unknown >= 0) fail([{ field: `lines[${unknown + 1}].id`, message: 'Dòng này không thuộc đơn' }])
   const blocked = order.lines.find(
     (line) => !keptIds.has(line.id) && order.receipts.some((r) => r.order_line_id === line.id && !r.is_cancelled),
   )

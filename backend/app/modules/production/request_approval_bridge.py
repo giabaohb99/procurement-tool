@@ -53,7 +53,7 @@ def withdraw_if_running(db: Session, req: ProductionRequest, actor: int, reason:
         return
     _cancel_pending_tasks(db, instance, None, actor)
     instance.status = INSTANCE_WITHDRAWN
-    instance.finished_at = datetime.now()
+    instance.finished_at = datetime.utcnow()
     instance.finish_reason = reason
     instance.updated_by = actor
 
@@ -71,7 +71,7 @@ def _on_approved(db: Session, req_id: int, instance) -> None:
     if req is None:
         return
     req.status = int(ProductionRequestStatus.APPROVED)
-    req.approved_at = datetime.now()
+    req.approved_at = datetime.utcnow()
     req.decision_reason = ""
     req.updated_by = instance.updated_by or 0
     recompute_requests(db, [req.id])

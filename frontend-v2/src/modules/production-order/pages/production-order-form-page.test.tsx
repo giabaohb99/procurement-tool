@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type * as OrderApi from '../api/production-order-api'
+
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toasts }))
 vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: vi.fn(async () => true) }))
@@ -12,6 +14,14 @@ const state = vi.hoisted(() => ({ perms: new Set<string>() }))
 vi.mock('@/core/authorization/use-permission', () => ({
   usePermission: () => ({ can: (e: string, a: string) => state.perms.has(`${e}.${a}`), canAccess: () => true }),
 }))
+
+const apiSpy = vi.hoisted(() => ({ save: vi.fn(), prefill: vi.fn() }))
+vi.mock('../api/production-order-api', async (importOriginal) => {
+  const original = await importOriginal<typeof OrderApi>()
+  apiSpy.save.mockImplementation(original.saveProductionOrder)
+  apiSpy.prefill.mockImplementation(original.getOrderPrefill)
+  return { ...original, saveProductionOrder: apiSpy.save, getOrderPrefill: apiSpy.prefill }
+})
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
@@ -139,5 +149,41 @@ describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', (
     expect(table).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Bỏ dòng 1' })).toBeDisabled()
     expect(within(document.body).getByRole('button', { name: 'Bỏ dòng 2' })).toBeEnabled()
+  })
+
+  it('lỗi theo ô của máy chủ (dòng đếm từ 1) tô đúng dòng, lỗi phạm vi dòng yêu cầu hiện ở ô mã hàng', async () => {
+    const serverError = {
+      response: {
+        status: 400,
+        data: {
+          error: {
+            code: 'validation_error',
+            message: 'Dòng 1: số đặt phải lớn hơn 0 (và 1 lỗi khác)',
+            details: {
+              errors: [
+                { field: 'lines[1].qty_ordered', message: 'Dòng 1: số đặt phải lớn hơn 0' },
+                { field: 'lines[2].request_line_id', message: 'Dòng 2: dòng yêu cầu ngoài phạm vi của bạn' },
+              ],
+            },
+          },
+        },
+      },
+    }
+    apiSpy.save.mockRejectedValueOnce(serverError)
+    openPage(routes.orderNewFromLines([2201, 2202]))
+    fireEvent.click(await screen.findByRole('button', { name: 'Lưu' }))
+    const first = await screen.findByText('Dòng 1: số đặt phải lớn hơn 0')
+    expect(first.closest('tr')).toContainElement(screen.getByRole('textbox', { name: 'Số đặt dòng 1' }))
+    const second = screen.getByText('Dòng 2: dòng yêu cầu ngoài phạm vi của bạn')
+    expect(second.closest('tr')).toContainElement(screen.getByRole('textbox', { name: 'Số đặt dòng 2' }))
+  })
+
+  it('lỗi mạng khi điền sẵn: báo không tải được và cho thử lại, không báo nhầm chưa chọn dòng', async () => {
+    apiSpy.prefill.mockRejectedValueOnce(new Error('Network Error'))
+    openPage(routes.orderNewFromLines([2201]))
+    expect(await screen.findByText('Không tải được các dòng yêu cầu')).toBeInTheDocument()
+    expect(screen.queryByText('Chưa chọn dòng nào để lên đơn')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
+    expect(await screen.findByText('Tạo Đơn hàng sản xuất mới')).toBeInTheDocument()
   })
 })

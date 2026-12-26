@@ -181,7 +181,7 @@ def test_doi_trang_thai_tay_huy_chi_quan_ly_tra_ve_tu_dong(sx):
     a2 = sx.client_as(sx.world.actor("a2"))
     out = data(a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 130, "reason": "Nơi gia công báo chờ kiểm nhãn"}))
     assert out["status"] == 130 and out["status_mode"] == 2 and out["auto_status"] == ProductionOrderStatus.NOT_SENT
-    assert a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 130, "reason": ""}).status_code == 422
+    assert field_errors(a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 130, "reason": ""})) == ["reason"]
     assert field_errors(a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 170, "reason": "x"})) == ["status"]
     assert a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 180, "reason": "Hủy"}).status_code == 403
     a3 = sx.client_as(manager(sx.world, "a3"))
@@ -255,7 +255,7 @@ def test_bo_phan_con_lai_va_hoan_lai(sx):
     rid, (lid,) = _approved_request(sx)
     _create_order(sx, [lid], "4000")
     a2 = sx.client_as(sx.world.actor("a2"))
-    assert a2.post(f"{ORDER_URL}/waiting-lines/{lid}/skip", json={"reason": ""}).status_code == 422
+    assert field_errors(a2.post(f"{ORDER_URL}/waiting-lines/{lid}/skip", json={"reason": ""})) == ["reason"]
     data(a2.post(f"{ORDER_URL}/waiting-lines/{lid}/skip", json={"reason": "Kinh doanh chỉ cần 4.000"}))
     line = lines_of(sx.db, rid)[0]
     assert line.qty_skipped == Decimal("1000") and not line.is_open
@@ -345,6 +345,10 @@ def test_lap_va_sua_ngoai_pham_vi_bi_chan_khong_lo_so(sx):
     free["company_id"] = sx.world.co["A"]
     assert field_errors(b1.put(f"{ORDER_URL}/{own}", json=free)) == ["company_id"]
     assert _order(sx, own).company_id == sx.world.co["B"]
+    res = b1.post(f"{ORDER_URL}/{own}/lines", json={"request_line_id": lid, "product_id": sx.cat.p1.id,
+                                                   "qty_ordered": "1000"})
+    assert field_errors(res) == ["lines[2].request_line_id"], "thêm dòng lẻ cũng kiểm phạm vi (Q28)"
+    assert lines_of(sx.db, rid)[0].qty_ordered == 0
 
 
 def test_huy_don_dang_duyet_tra_ve_chua_gui_duyet(sx):
@@ -398,7 +402,7 @@ def test_chuyen_vien_khong_doi_trang_thai_don_da_huy(sx):
                                                      json={"status": 180, "reason": "Hủy"}))
     a2 = sx.client_as(sx.world.actor("a2"))
     assert a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 130, "reason": "Mở lại"}).status_code == 403
-    assert a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 130, "reason": "   "}).status_code == 422
+    assert a3_reason_blank(sx, oid) == ["reason"]
 
 
 def test_dat_tay_roi_ghi_ngay_may_khong_de_va_dong_don_khi_dat_tay(sx):
@@ -415,13 +419,39 @@ def test_dat_tay_roi_ghi_ngay_may_khong_de_va_dong_don_khi_dat_tay(sx):
     assert out["manual_by_name"] == "", "đóng đơn xóa người đặt tay"
 
 
-def test_ngay_du_kien_chi_khi_da_co_ngay_gui(sx):
+def test_ngay_du_kien_khi_chua_gui_thi_nhac_khong_chan(sx):
+    """Điều 26: chưa có ngày gửi mà ghi ngày dự kiến thì nhắc, vẫn lưu."""
     _, (lid,) = _approved_request(sx)
     oid = _create_order(sx, [lid])["id"]
     c = sx.client_as(sx.world.actor("a2"))
     later = (date.today() + timedelta(days=10)).isoformat()
-    assert field_errors(c.patch(f"{ORDER_URL}/{oid}/dates", json={"expected_date": later})) == ["expected_date"]
-    assert data(c.get(f"{ORDER_URL}/{oid}"))["actions"]["can_edit_dates"] is False
+    out = data(c.patch(f"{ORDER_URL}/{oid}/dates", json={"expected_date": later}))
+    assert [w["code"] for w in out["warnings"]] == ["no_sent_date"] and out["expected_date"] == later
+
+
+def test_tach_don_mo_khoa_phan_bo_phan_ghi(sx):
+    """Điều 35: dòng chuyển sang đơn mới mang theo phần bộ phận đã ghi nhưng mở khóa."""
+    from datetime import datetime
+
+    ensure_production_depts(sx.db)
+    sx.db.commit()
+    two = [{"product_id": sx.cat.p1.id, "qty_carton": "50", "pack_size": 100},
+           {"product_id": sx.cat.p2.id, "qty_carton": "10", "pack_size": 100}]
+    _, (l1, l2) = _approved_request(sx, lines=two)
+    body = _order_body(sx, [], lines=[
+        {"request_line_id": l1, "product_id": sx.cat.p1.id, "qty_ordered": "5000"},
+        {"request_line_id": l2, "product_id": sx.cat.p2.id, "qty_ordered": "1000"}])
+    c = sx.client_as(coordinator(sx.world, "a2"))
+    oid = data(c.post(ORDER_URL, json=body))["id"]
+    moving = data(c.get(f"{ORDER_URL}/{oid}"))["lines"][1]["id"]
+    nvl = sx.db.query(ProductionDept).filter_by(code="NVL").one()
+    sx.db.add(ProductionOrderDeptInfo(order_line_id=moving, dept_id=nvl.id, state=1, locked_at=datetime.now(),
+                                      data={"formula": "CT-01"}))
+    sx.db.commit()
+    data(c.post(f"{ORDER_URL}/{oid}/split", json={"line_ids": [moving]}))
+    sx.db.expire_all()
+    info = sx.db.query(ProductionOrderDeptInfo).filter_by(order_line_id=moving).one()
+    assert info.locked_at is None and info.data == {"formula": "CT-01"}
 
 
 def test_sua_them_bo_dong_le(sx):
@@ -480,3 +510,53 @@ def test_so_cau_chi_tiet_don_dat_tay_va_dien_san(sx):
                                                             params={"request_line_ids": f"{l1},{l2}"})))
     assert n_detail <= 8, n_detail
     assert n_prefill <= 4, n_prefill
+
+
+def a3_reason_blank(sx, oid: int) -> list[str]:
+    """Lý do toàn khoảng trắng coi như thiếu (điều 37), xét bằng tài khoản có quyền đổi trạng thái đơn đã hủy."""
+    return field_errors(sx.client_as(sx.world.actor("a3")).post(f"{ORDER_URL}/{oid}/status",
+                                                                json={"status": 130, "reason": "   "}))
+
+
+def test_t43_may_chu_18_gio_utc_lap_don_ngay_hom_sau(sx, monkeypatch):
+    """Phiếu T43: máy chủ 18:00 UTC ngày D (01:00 giờ VN ngày D+1): lập yêu cầu và lập đơn ngày D+1 lưu được; cảnh báo trễ
+    tính theo D+1."""
+    from datetime import datetime as real_datetime
+    from datetime import time
+
+    from app.core import vn_time
+
+    utc_evening = real_datetime.combine(date.today(), time(18, 0))
+
+    class _Clock(real_datetime):
+        @classmethod
+        def utcnow(cls):
+            return utc_evening
+
+    monkeypatch.setattr(vn_time, "datetime", _Clock)
+    d1 = date.today() + timedelta(days=1)
+    c = sx.client_as(sales(sx.world, "a1"))
+    body = request_body(sx.world, sx.cat)
+    body["request_date"] = d1.isoformat()
+    rid = data(c.post(REQ_URL, json=body))["id"]
+    request_bridge._on_approved(sx.db, rid, _Instance())
+    lid = lines_of(sx.db, rid)[0].id
+    order_body = _order_body(sx, [lid])
+    order_body["order_date"] = d1.isoformat()
+    a2 = sx.client_as(coordinator(sx.world, "a2"))
+    oid = data(a2.post(ORDER_URL, json=order_body))["id"]
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["delay_days"] == 0, "đơn lập hôm nay theo lịch VN"
+    order = _order(sx, oid)
+    order.order_date = d1 - timedelta(days=4)
+    sx.db.commit()
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["warning"] == "notice", "4 ngày tính tới D+1"
+    assert [r["id"] for r in data(a2.get(ORDER_URL, params={"warning": "notice"}))["items"]] == [oid]
+
+
+def test_danh_muc_cong_ty_lap_don_theo_pham_vi(sx):
+    """Điều 34: ô Công ty chỉ hiện công ty người xem lập đơn được, khớp với điều kiện máy chủ kiểm khi lưu."""
+    a2 = sx.client_as(coordinator(sx.world, "a2"))
+    assert [c["id"] for c in data(a2.get(f"{ORDER_URL}/meta/companies"))] == [sx.world.co["A"]]
+    a3 = sx.client_as(manager(sx.world, "a3"))
+    assert {c["id"] for c in data(a3.get(f"{ORDER_URL}/meta/companies"))} >= {sx.world.co["A"], sx.world.co["B"]}
+    assert sx.client_as(sx.world.actor("a1")).get(f"{ORDER_URL}/meta/companies").status_code == 403

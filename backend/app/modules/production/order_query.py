@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, aliased
 
 from app.core.production_codes import (AUTO_ORDER_STATUSES, CLOSED_ORDER_STATUSES, PRODUCTION_ORDER_STATUS_LABELS,
                                        ProductionApprovalState, ProductionOrderStatus, StatusChangeMode)
+from app.core.vn_time import vn_today
 
 from .common import dec, name_map, order_by
 from .model import (ProductionOrder, ProductionOrderLine, ProductionOrderLineRequest, ProductionRequest,
@@ -76,7 +77,7 @@ def apply_filters(query, *, q: str = "", processor_id: int | None = None, warnin
     if date_to:
         query = query.filter(ProductionOrder.order_date <= date_to)
     if warning in ("notice", "late"):
-        query = query.filter(_warning_filter(warning, date.today()))
+        query = query.filter(_warning_filter(warning, vn_today()))
     if approving:
         query = query.filter(ProductionOrder.approval_state == int(ProductionApprovalState.APPROVING))
     if manual:
@@ -120,7 +121,7 @@ def list_items(db: Session, rows: list[ProductionOrder]) -> list[dict]:
                  .outerjoin(Supplier, Supplier.id == ProductionOrder.processor_id)
                  .outerjoin(Employee, Employee.id == ProductionOrder.owner_id)
                  .filter(ProductionOrder.id.in_(ids))}
-    today = date.today()
+    today = vn_today()
     return [{
         "id": o.id, "code": o.code, "legacy_code": o.legacy_code, "order_date": o.order_date,
         "company_id": o.company_id, "processor_id": o.processor_id,
@@ -354,7 +355,7 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
         requests.setdefault(link[1], link[2])
     wish_set = {v[3] for v in links.values() if v[3]}
     auto = int(auto_status(facts_of(db, order)))
-    today = date.today()
+    today = vn_today()
     return {
         "id": order.id, "code": order.code, "legacy_code": order.legacy_code,
         "company_id": order.company_id, "company_name": head[0] or "",
@@ -429,3 +430,28 @@ def split_targets(db: Session, query) -> list[dict]:
                           .order_by(ProductionOrderLine.order_id, ProductionOrderLine.line_no)):
             codes.setdefault(oid, []).append(code)
     return [{"id": o.id, "code": o.code, "product_codes": codes.get(o.id, [])} for o in orders]
+
+
+def creatable_companies(db: Session, user, profile: dict) -> list[dict]:
+    """Công ty người xem lập đơn được: đúng điều kiện phạm vi `production_order.create` mà hàm lưu đơn kiểm (plan điều 34),
+    viết lại trên bảng công ty: cột công ty của đơn thay bằng id công ty, cột người lập thay bằng chính người xem."""
+    from sqlalchemy import literal
+    from sqlalchemy.sql import visitors
+
+    from app.core.scoping import scope_condition
+    from app.modules.company.model import Company
+
+    query = db.query(Company.id, Company.name).filter(Company.is_active.is_(True))
+    cond = scope_condition(ProductionOrder, "production_order", user, profile, "create")
+    if cond is not None:
+        table = ProductionOrder.__table__
+        swap = {"company_id": Company.__table__.c.id, "created_by": literal(getattr(user, "id", 0) or 0)}
+
+        def _replace(el):
+            #  Điều kiện mang bản cột đã gắn chú thích của ORM, nên so theo bảng và tên cột, không theo đối tượng.
+            if getattr(el, "table", None) is table and getattr(el, "key", None) in swap:
+                return swap[el.key]
+            return None
+
+        query = query.filter(visitors.replacement_traverse(cond, {}, _replace))
+    return [{"id": i, "name": n or ""} for i, n in query.order_by(Company.name)]

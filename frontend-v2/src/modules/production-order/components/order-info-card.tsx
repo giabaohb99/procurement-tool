@@ -24,7 +24,7 @@ interface OrderInfoCardProps {
 }
 
 type DateKey = keyof OrderDatesPatch
-type TextKey = 'plan_change_note' | 'processor_note' | 'note'
+type TextKey = 'plan_change_note' | 'processor_note'
 
 /** Câu cảnh báo kèm số ngày: đã gửi thì *gửi sau n ngày*, chưa gửi thì *đã n ngày chưa gửi*. */
 function warningDays(order: ProductionOrderDetail): string {
@@ -33,7 +33,7 @@ function warningDays(order: ProductionOrderDetail): string {
 }
 
 /**
- * Thẻ 1 *Thông tin chung* của chi tiết đơn (M7). Ba ngày mốc và ba ô chữ lưu ngay khi rời ô, không có nút Lưu
+ * Thẻ 1 *Thông tin chung* của chi tiết đơn (M7). Ba ngày mốc và hai ô chữ lưu ngay khi rời ô, không có nút Lưu
  * chung. Ô nào máy chủ không cho sửa (`actions`) thì khóa, kèm câu giải thích khi nào mở.
  */
 export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardProps) {
@@ -41,35 +41,44 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
   const { actions } = order
   const canOpenRequest = can(PRODUCTION_ENTITY.request, 'read')
 
+  //  Lưu ngày hỏng hay người dùng bấm Thôi ở hộp hỏi: dựng lại ô để chữ vừa gõ trở về ngày đang lưu.
+  const [resetKey, setResetKey] = useState(0)
+  const revert = () => setResetKey((value) => value + 1)
+
   const saveDate = async (key: DateKey, value: string) => {
     const next = value || null
-    //  Xóa ngày gửi khi còn ngày dự kiến: hỏi có xóa cả ngày dự kiến không; không chặn (A1 chốt).
+    //  Plan điều 26: xóa ngày gửi khi còn ngày dự kiến thì nhắc xóa ngày dự kiến trước, không chặn. Đồng ý thì xóa
+    //  cả hai trong một lần lưu; Thôi hoặc Esc thì không đổi gì.
     if (key === 'sent_date' && !next && order.expected_date) {
       const both = await confirm({
         title: 'Xóa ngày gửi đơn NCC',
-        message:
-          'Đơn còn Ngày dự kiến NCC có hàng. Không còn ngày gửi thì ngày dự kiến thường cũng không còn đúng. Xóa luôn ngày dự kiến?',
+        message: 'Đơn còn Ngày dự kiến NCC có hàng. Cần xóa ngày dự kiến trước. Xóa luôn ngày dự kiến cùng ngày gửi?',
         confirmLabel: 'Xóa cả hai',
-        cancelLabel: 'Chỉ xóa ngày gửi',
+        cancelLabel: 'Thôi',
       })
-      await onPatchDates(both ? { sent_date: null, expected_date: null } : { sent_date: null })
+      if (!both) return revert()
+      await onPatchDates({ sent_date: null, expected_date: null })
       return
     }
     await onPatchDates({ [key]: next })
   }
 
-  const dateField = (key: DateKey, label: string, editable: boolean, lockedHint: string) => (
+  const dateField = (key: DateKey, label: string, editable: boolean, lockedHint: string, reminder = '') => (
     <div className="min-w-0">
       <Label className="mb-1.5" htmlFor={`order-${key}`}>
         {label}
       </Label>
       {editable ? (
-        <DateCellInput
-          id={`order-${key}`}
-          aria-label={label}
-          value={order[key] ?? ''}
-          onChange={(value) => void saveDate(key, value).catch(() => undefined)}
-        />
+        <>
+          <DateCellInput
+            key={`${key}-${resetKey}`}
+            id={`order-${key}`}
+            aria-label={label}
+            value={order[key] ?? ''}
+            onChange={(value) => void saveDate(key, value).catch(revert)}
+          />
+          {reminder && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{reminder}</p>}
+        </>
       ) : (
         <>
           <ReadOnlyValue>{formatDate(order[key])}</ReadOnlyValue>
@@ -79,9 +88,11 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
     </div>
   )
 
+  //  Gợi ý khi nào ô mở chỉ có nghĩa với người sửa được ngày (máy chủ đã xét quyền, đơn đóng, đơn hủy).
   const canDates = Boolean(actions.can_edit_dates)
-  const sentHint = order.closed ? '' : 'Mở khi đơn đủ duyệt'
-  const afterSentHint = order.closed ? '' : order.sent_date ? '' : 'Ghi sau khi có ngày gửi đơn'
+  const sentHint = canDates && !actions.can_edit_sent_date ? 'Mở khi đơn đủ duyệt' : ''
+  //  Plan điều 38: hai ngày sau ghi được cả khi chưa có ngày gửi, màn chỉ nhắc.
+  const afterSentReminder = order.sent_date ? '' : 'Chưa có ngày gửi đơn'
 
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
@@ -109,8 +120,8 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
         <LockedInfoField label="Người phụ trách">{order.owner_name}</LockedInfoField>
         <LockedInfoField label="Ngày đơn">{formatDate(order.order_date)}</LockedInfoField>
         {dateField('sent_date', 'Ngày gửi đơn NCC', Boolean(actions.can_edit_sent_date), sentHint)}
-        {dateField('material_ready_date', 'Ngày NCC xác nhận đủ NVL', canDates && !!order.sent_date, afterSentHint)}
-        {dateField('expected_date', 'Ngày dự kiến NCC có hàng', canDates && !!order.sent_date, afterSentHint)}
+        {dateField('material_ready_date', 'Ngày NCC xác nhận đủ NVL', canDates, '', afterSentReminder)}
+        {dateField('expected_date', 'Ngày dự kiến NCC có hàng', canDates, '', afterSentReminder)}
         <LockedInfoField label="Trạng thái">
           <OrderStatusBadge
             status={order.status}
@@ -144,7 +155,10 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
           onPatch={onPatch}
         />
         <TextField field="processor_note" label="Ghi chú NCC" order={order} onPatch={onPatch} />
-        <TextField field="note" label="Ghi chú" order={order} onPatch={onPatch} />
+        {/*  Ghi chú của đơn chỉ sửa ở trang sửa cả đơn (M7-06 chỉ mở hai ô trên). */}
+        <LockedInfoField label="Ghi chú" className="min-w-0 sm:col-span-2 lg:col-span-3" multiline>
+          {order.note}
+        </LockedInfoField>
       </div>
     </FormCard>
   )
@@ -161,7 +175,7 @@ function OrderBanners({ order }: { order: ProductionOrderDetail }) {
             Trạng thái đang đặt tay: <span className="font-medium">{order.status_label}</span>
             {order.manual_reason && `. Lý do: ${order.manual_reason}`}
             {order.manual_by_name && ` (${order.manual_by_name}${order.manual_at ? `, ${formatDate(order.manual_at)}` : ''})`}.
-            Máy tính ra: {order.auto_status_label}.
+            Luật tự động lúc này cho ra: {order.auto_status_label}.
           </span>
         </div>
       )}
@@ -169,7 +183,7 @@ function OrderBanners({ order }: { order: ProductionOrderDetail }) {
         <div className="mb-3 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
           <span>
-            Đơn đã đóng khi chưa nhận đủ hàng{order.close_reason && `. Lý do: ${order.close_reason}`}.
+            Đóng đơn khi nhận thiếu.{order.close_reason && ` Lý do: ${order.close_reason}`}
           </span>
         </div>
       )}

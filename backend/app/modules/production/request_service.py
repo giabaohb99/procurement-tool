@@ -2,7 +2,6 @@
 
 Controller đã gác quyền và phạm vi; ở đây chỉ luật nghiệp vụ. Lỗi kiểm dữ liệu gom hết rồi trả một lần (`FieldErrors`).
 """
-from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException
@@ -10,9 +9,10 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import record
 from app.core.production_codes import ProductionRequestStatus
+from app.core.vn_time import vn_today
 
 from . import request_approval_bridge as bridge
-from .common import FieldErrors, employee_of_user
+from .common import FieldErrors, employee_of_user, require_reason
 from .model import ProductionOrderLineRequest, ProductionRequest, ProductionRequestLine
 from .recompute import recompute_requests
 from .schema import RequestIn, RequestLineIn
@@ -40,7 +40,7 @@ def _validate(db: Session, data: RequestIn, for_submit: bool) -> tuple[list[dict
         errors.append({"field": "company_id", "message": "Chưa chọn công ty"})
     if data.brand_id and db.get(ProductBrand, data.brand_id) is None:
         errors.append({"field": "brand_id", "message": "Thương hiệu không có trong danh mục"})
-    if data.request_date > date.today():
+    if data.request_date > vn_today():
         errors.append({"field": "request_date", "message": "Ngày lập không được sau hôm nay"})
     if not data.lines:
         errors.append({"field": "lines", "message": "Yêu cầu chưa có sản phẩm nào"})
@@ -204,6 +204,7 @@ def nothing_ordered(lines: list[ProductionRequestLine]) -> bool:
 def cancel_request(db: Session, req: ProductionRequest, reason: str, user) -> None:
     """Hủy khi chưa dòng nào lên đơn. Đang chờ duyệt thì rút luôn phiên duyệt."""
     actor = getattr(user, "id", 0) or 0
+    reason = require_reason(reason)
     if req.status not in CANCELLABLE_STATUSES:
         raise HTTPException(409, "Yêu cầu này không hủy được nữa")
     lines = db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == req.id).all()
