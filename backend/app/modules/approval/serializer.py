@@ -18,11 +18,65 @@ from .instance_model import (ACTION_LABELS, INSTANCE_STATUS_LABELS,
                              ApprovalInstance, ApprovalTask)
 
 
+_NAMES_KEY = "approval_employee_names"
+
+
 def _name_of(db: Session, employee_id: int | None) -> str:
     if not employee_id:
         return ""
+    cached = db.info.get(_NAMES_KEY, {}).get(int(employee_id))
+    if cached is not None:
+        return cached
     employee = db.get(Employee, employee_id)
     return employee.full_name if employee else f"Nhân sự #{employee_id}"
+
+
+def preload_employees(db: Session, employee_ids) -> dict[int, str]:
+    """Nạp MỘT câu mọi nhân sự cần tên vào phiên; `_name_of` / `db.get` sau đó lấy từ bộ nhớ phiên, không truy vấn từng người
+    (đo H06 trên dữ liệu lớn 27/12: thẻ Lịch sử phê duyệt 30 câu vì tra tên từng việc, từng dòng dấu vết)."""
+    ids = {int(i) for i in employee_ids if i}
+    if not ids:
+        return {}
+    names = dict(db.query(Employee.id, Employee.full_name).filter(Employee.id.in_(ids)).all())
+    #  Cất vào `db.info` (sống theo phiên của MỘT yêu cầu): bộ nhớ đối tượng của SQLAlchemy chỉ giữ tham chiếu yếu nên nạp đối
+    #  tượng rồi bỏ đi thì `db.get` vẫn truy vấn lại. Người không còn hồ sơ thì giữ câu cũ "Nhân sự #id".
+    cache = db.info.setdefault(_NAMES_KEY, {})
+    cache.update({i: names.get(i) or f"Nhân sự #{i}" for i in ids})
+    return names
+
+
+def _details_with_names(db: Session, instance: ApprovalInstance) -> tuple[list, list, dict[int, str]]:
+    """Việc và dấu vết của phiên, tên người nối sẵn trong HAI câu (không câu tên riêng; đo H06: ngưỡng 4 câu cho cả thẻ, một
+    câu là kiểm quyền đọc chứng từ). Tên cất vào `db.info` cho `_name_of`; người chưa có tên (trình phiếu không qua dấu vết)
+    thì `_name_of` tự tra như cũ."""
+    from sqlalchemy.orm import aliased
+
+    actor, behalf = aliased(Employee), aliased(Employee)
+    task_rows = (db.query(ApprovalTask, Employee.full_name)
+                 .outerjoin(Employee, Employee.id == ApprovalTask.assignee_employee_id)
+                 .filter(ApprovalTask.instance_id == instance.id)
+                 .order_by(ApprovalTask.node_seq.asc(), ApprovalTask.order_no.asc(), ApprovalTask.id.asc()).all())
+    action_rows = (db.query(ApprovalAction, actor.full_name, behalf.full_name)
+                   .outerjoin(actor, actor.id == ApprovalAction.actor_employee_id)
+                   .outerjoin(behalf, behalf.id == ApprovalAction.on_behalf_of_id)
+                   .filter(ApprovalAction.instance_id == instance.id).order_by(ApprovalAction.id.asc()).all())
+    names: dict[int, str] = {}
+    for task, name in task_rows:
+        if task.assignee_employee_id and name:
+            names[int(task.assignee_employee_id)] = name
+    for action, actor_name, behalf_name in action_rows:
+        if action.actor_employee_id and actor_name:
+            names[int(action.actor_employee_id)] = actor_name
+        if action.on_behalf_of_id and behalf_name:
+            names[int(action.on_behalf_of_id)] = behalf_name
+    db.info.setdefault(_NAMES_KEY, {}).update(names)
+    return [t for t, _ in task_rows], [a for a, _, _ in action_rows], names
+
+
+def preload_instance_names(db: Session, instance: ApprovalInstance, tasks, actions) -> dict[int, str]:
+    return preload_employees(db, [instance.started_by_employee_id]
+                             + [t.assignee_employee_id for t in tasks]
+                             + [x for a in actions for x in (a.actor_employee_id, a.on_behalf_of_id)])
 
 
 def count_running_instances(db: Session, flow_id: int) -> int:
@@ -142,6 +196,9 @@ def approver_names(db: Session, node) -> str:
 
 
 def instance_out(db: Session, instance: ApprovalInstance, with_details: bool = False) -> dict:
+    if with_details:
+        #  Nạp việc, dấu vết và MỌI tên một lượt trước khi dựng gì (kể cả `started_by_name` ngay dưới).
+        tasks, actions, names = _details_with_names(db, instance)
     data = {
         "id": instance.id,
         "entity": instance.entity,
@@ -164,8 +221,8 @@ def instance_out(db: Session, instance: ApprovalInstance, with_details: bool = F
         "finish_reason": instance.finish_reason,
     }
     if with_details:
-        data["tasks"] = [task_out(db, row) for row in instance_service_tasks(db, instance.id)]
-        data["actions"] = [action_out(db, row) for row in actions_of(db, instance.id)]
+        data["tasks"] = [task_out(db, row) for row in tasks]
+        data["actions"] = [action_out(db, row) for row in actions]
         data["steps"] = [
             {"seq": node.seq, "name": node.name, "branch_key": node.branch_key,
              "branch_mode": flow_service.branch_mode_of(node), "branch_code": flow_service.branch_code_of(node)}
@@ -175,7 +232,7 @@ def instance_out(db: Session, instance: ApprovalInstance, with_details: bool = F
         #  `stages[].branches[].state`.
         from . import steps_service
 
-        data["stages"] = steps_service.stages_of_instance(db, instance)
+        data["stages"] = steps_service.stages_of_instance(db, instance, tasks=tasks, names=names)
         data["previous_instance_id"] = instance.previous_instance_id
     return data
 
