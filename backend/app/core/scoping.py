@@ -1158,7 +1158,8 @@ def _grant_scope_condition(model, entity: str, user, profile: dict, action: str 
         dept_add = _dept_include_cond(model, entity, scopeconf, profile)
         base = or_(rc, dept_add) if (rc is not None and dept_add is not None) else rc
         ec = _explicit_cond(model, entity, scopeconf, profile)   # thu hẹp: company include + mọi loại trừ
-        parts = [c for c in (base, ec) if c is not None]
+        sc = _source_limit_cond(model, entity, g)                # vai giới hạn theo nguồn (plan Sản xuất điều 52)
+        parts = [c for c in (base, ec, sc) if c is not None]
         if not parts:
             return None           # grant này thấy tất cả → không lọc
         conds.append(and_(*parts))
@@ -1171,6 +1172,34 @@ def _grant_scope_condition(model, entity: str, user, profile: dict, action: str 
         #  vẫn theo công ty chính như cũ.
         return or_(*conds, model.company_id == 0)
     return or_(*conds)
+
+
+def _source_limit_cond(model, entity: str, grant: dict):
+    """Điều kiện nguồn của grant thuộc vai trong `ROLE_SOURCE_LIMITS`, `None` nếu không giới hạn."""
+    from app.core.permissions import ROLE_SOURCE_LIMITS
+
+    sources = ROLE_SOURCE_LIMITS.get(grant.get("role_code") or "", {}).get(entity)
+    col = getattr(model, "source_type", None)
+    if not sources or col is None:
+        return None
+    return col.in_(sources)
+
+
+def allowed_sources(profile: dict, entity: str, action: str) -> set[str] | None:
+    """Các nguồn người dùng được làm `action` trên `entity`: `None` là không giới hạn (có ít nhất một grant không giới hạn
+    nguồn), tập rỗng là không grant nào cấp. Dùng cho đường không đi qua phạm vi dòng (lập mới, ghi nhận đã chi)."""
+    from app.core.permissions import ROLE_SOURCE_LIMITS
+
+    out: set[str] = set()
+    for g in profile.get("grants", []):
+        p = g["perms"].get(entity)
+        if not p or not p.get(action):
+            continue
+        sources = ROLE_SOURCE_LIMITS.get(g.get("role_code") or "", {}).get(entity)
+        if not sources:
+            return None
+        out.update(sources)
+    return out
 
 
 def not_deleted_cond(model):

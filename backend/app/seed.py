@@ -873,6 +873,10 @@ STD_ROLES["mfg_manager"] = {"name": "Sản xuất — Quản lý sản xuất", 
     #  cộng `cancel` riêng: Hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ, đổi trạng thái trên đơn đã hủy.
     "production_order": (["read", "create", "write", "approve", "cancel", "print", "export"], "all"),
     "production_price": (["read", "write"], "all"),
+    #  Plan điều 52: duyệt yêu cầu thanh toán cho nơi gia công như Quản lý thu mua; CHỈ nguồn `production`
+    #  (`permissions.ROLE_SOURCE_LIMITS`), không thấy công nợ mua hàng. Ghi nhận đã chi vẫn ở Tài chính (chặn ở dịch vụ).
+    "payable": (["read", "export"], "all"),
+    "payment_request": (["read", "create", "write", "approve", "print", "export"], "all"),
 }}
 STD_ROLES["mfg_bom_editor"] = {"name": "Sản xuất — Lập định mức và khai mã", "perms": {
     **_CATALOG_READ,
@@ -912,6 +916,9 @@ STD_ROLES["mfg_coordinator"] = {"name": "Sản xuất — Chuyên viên lên đ�
     "production_request": (["read", "print", "export"], "company"),
     #  `approve` của đơn = đổi trạng thái tay, trả về tự động, bỏ phần còn lại; Hủy đơn, mở lại, hoàn lại là `cancel`.
     "production_order": (["read", "create", "write", "approve", "print", "export"], "company"),
+    #  Plan điều 52: lập yêu cầu thanh toán cho nơi gia công như nhân viên thu mua; CHỈ nguồn `production`.
+    "payable": (["read"], "company"),
+    "payment_request": (["read", "create", "write", "print", "export"], "company"),
 }}
 #  Gán KÈM vai Chuyên viên cho người được xem và sửa đơn giá gia công.
 STD_ROLES["mfg_price"] = {"name": "Sản xuất — Đơn giá gia công", "perms": {

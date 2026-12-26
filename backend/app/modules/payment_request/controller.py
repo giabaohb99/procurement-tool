@@ -266,6 +266,7 @@ def create_(data: PRequestCreate, db: Session = Depends(get_db),
     # kéo được nợ của pháp nhân khác vào phiếu dù màn Công nợ không hiển thị khoản đó.
     """Tạo YCTT từ các dòng công nợ trong phạm vi được xem."""
     service.ensure_payables_in_scope(db, user, [ln.payable_id for ln in data.lines])
+    service.ensure_source_allowed(db, user, data.source_type, "create")   # plan Sản xuất điều 52
     reqs = service.create_requests(db, data, user.id)
     return success([_out(db, r) for r in reqs],
                    f"Đã tạo {len(reqs)} phiếu yêu cầu thanh toán", 201)
@@ -383,7 +384,8 @@ def reject_(rid: int, data: dict, background_tasks: BackgroundTasks, db: Session
 def pay_(rid: int, background_tasks: BackgroundTasks, db: Session = Depends(get_db),
          user=Depends(require("payment_request", "write"))):
     """Ghi nhận đã chi cho YCTT đã duyệt và báo người liên quan."""
-    _scoped(db, rid, user, "write")
+    req = _scoped(db, rid, user, "write")
+    service.ensure_source_allowed(db, user, req.source_type, "pay")   # plan Sản xuất điều 52: chi vẫn ở Tài chính
     r = service.set_status(db, rid, "paid", user.id)
     _notify_pay(db, background_tasks, r, "pay_paid")
     return success(_out(db, r), "Đã ghi nhận chi")
@@ -397,7 +399,8 @@ def refund_(rid: int, data: dict, db: Session = Depends(get_db),
     Body: {amount, note} — amount bỏ trống/0 nghĩa là hoàn toàn bộ phần còn treo."""
     amount = float(data.get("amount") or 0)
     note = (data.get("note") or "").strip()
-    _scoped(db, rid, user, "write")
+    req = _scoped(db, rid, user, "write")
+    service.ensure_source_allowed(db, user, req.source_type, "pay")   # hoàn tiền đi cùng ghi nhận chi
     taken = service.record_refund(db, rid, amount, note, user.id)
     return success(_out(db, service.get_request(db, rid)),
                    f"Đã ghi nhận NCC hoàn {taken:,.0f} đ")

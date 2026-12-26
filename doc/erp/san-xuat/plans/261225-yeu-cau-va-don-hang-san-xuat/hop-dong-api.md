@@ -466,6 +466,8 @@ Ra:
 
 `POST /api/production-orders/{id}/receipts/{receipt_id}/retry` làm lại bước 2 cho một lần nhập *vào sổ lỗi* hoặc *chưa vào sổ*. Ra một phần tử như `receipts[]` ở trên. Ngưỡng 300 ms.
 
+Lượt lớn (plan điều 53, đã có ở máy chủ): lượt lưu có tới 3 lần nhập cần ghi sổ (thêm, sửa ô kho, bỏ, thôi bỏ) thì ghi sổ ngay như trên. Nhiều hơn 3 thì máy chỉ làm bước 1 (lưu tất cả ở *chờ ghi sổ*, `state` 1), KHÔNG ghi sổ trong lượt, và trả thêm `pending_ids` (id các lần chờ, ĐÚNG thứ tự phải ghi sổ để tồn không âm giữa chừng) cùng `summary.pending`. Màn gọi `retry` lần lượt từng id trong `pending_ids`, hiện *Đang ghi sổ k/n* và nút *Ghi sổ tiếp* khi người dùng dừng giữa chừng; `retry` nhận cả lần *chờ ghi sổ*, mỗi lần trả `warnings` công nợ nếu có. Số trên dòng đơn, đơn, yêu cầu chỉ tính lần đã khớp sổ (`posted_qty`). Lượt nhỏ trả `pending_ids` rỗng. `GET .../lines/{line_id}` (7.1) cũng trả `pending_ids` (các lần đang chờ ghi sổ, đúng thứ tự ghi) để mở lại popup giữa chừng thì *Ghi sổ tiếp* chạy tiếp. Ngưỡng: bước lưu 500 ms, mỗi lần ghi sổ 250 ms, số câu mỗi lần ghi sổ không tăng theo số lần nhập đã có của dòng (công nợ chỉ ghi lại khoản đổi số).
+
 ### 7.2b Hàm đồng bộ lần nhập sang phiếu kho (giữa Agent 5 và Agent 3)
 
 Tệp `backend/app/modules/production/receipt_sync.py`, Agent 3 viết thân; Agent 5 gọi. Chữ ký:
@@ -559,6 +561,8 @@ Luật khoản (bản 0.3, rà của Agent 4 và Agent 3):
 
 - Tiền = `posted_qty` × đơn giá, kể cả lần đã bỏ mà phiếu kho chưa gỡ được. Lần gỡ xong khỏi sổ hoặc dòng xóa đơn giá: khoản chưa có tiền trả, chưa nằm trong yêu cầu thanh toán thì GỠ hẳn (như luồng goods). Khoản đã có tiền trả hoặc yêu cầu thanh toán thì giữ nguyên số và trả cảnh báo `payable_has_payment` (có ở `PATCH .../price`, ở `POST .../receipts/batch` trong `warnings`, ở `POST .../receipts/{id}/retry` trong `warnings`).
 - Đã đề nghị: một dòng yêu cầu thanh toán gom nhiều khoản cùng (số đơn, số hóa đơn), nên khoản nào khớp dòng theo luật lúc chi của Tài chính đều tính là đã đề nghị (`not_requested` false, không vào `payable_ids` điền sẵn). `requested` cộng số tiền của từng dòng yêu cầu đang chạy (nháp, chờ duyệt, đã duyệt, đã chi) một lần.
+- Thẻ (`GET .../payables`, plan điều 50, 51): `entries[]` thêm `kept` (khoản giữ số vì đã có đề nghị hoặc đã trả, số đang ghi khác số tính theo lần nhập) và `expected_amount` (số tính theo `posted_qty` × đơn giá); `warnings[]` có `payable_kept` khi có khoản như vậy; `can_create_payment_request` true khi người xem có `payment_request.create` và phạm vi công nợ phủ ít nhất một khoản của đơn (nút *Tạo yêu cầu thanh toán* chỉ hiện khi true).
+- Ai lập, duyệt (plan điều 52): Chuyên viên Sản xuất lập, Quản lý sản xuất duyệt yêu cầu thanh toán nguồn `production`, như Thu mua; hai vai chỉ thấy công nợ và yêu cầu thanh toán của nguồn `production` (`permissions.ROLE_SOURCE_LIMITS`, AND vào phạm vi của grant); ghi nhận đã chi và hoàn tiền vẫn ở Tài chính (403 với người chỉ có vai giới hạn nguồn).
 - Tài chính chi tiền thì `amount_paid` của đơn cộng lại ngay. Đổi người phụ trách, công ty hoặc nơi gia công của đơn thì khoản đi theo (phòng, công ty, nơi gia công). Cảnh báo đến hạn gom theo số đơn sản xuất.
 
 Hộp *Tạo yêu cầu thanh toán* mở trang của Tài chính với dữ liệu điền sẵn, không lập thẳng trong hộp: duyệt và chi vẫn ở phần Tài chính (plan mục 10).

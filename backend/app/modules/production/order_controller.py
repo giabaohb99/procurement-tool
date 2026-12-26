@@ -568,7 +568,10 @@ def get_order_receipts(oid: int, db: Session = Depends(get_db), user=Depends(req
 def get_payables(oid: int, db: Session = Depends(get_db), user=Depends(require("production_price", "read"))):
     from . import payable_service
 
-    return success(payable_service.card(db, _readable(db, oid, user)))
+    order = _readable(db, oid, user)
+    data = payable_service.card(db, order)
+    data["can_create_payment_request"] = payable_service.can_create_request(db, order, user)
+    return success(data)
 
 
 @router.get("/{oid}/payment-request-prefill")

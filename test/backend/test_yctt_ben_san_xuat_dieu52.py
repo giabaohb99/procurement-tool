@@ -1,0 +1,96 @@
+"""Plan Sản xuất điều 52: bên Sản xuất lập và duyệt yêu cầu thanh toán cho nơi gia công như Thu mua, CHỈ nguồn `production`.
+
+Chuyên viên (`mfg_coordinator`) lập được, Quản lý sản xuất (`mfg_manager`) duyệt được; Kinh doanh và các bộ phận duyệt không
+lập được; bên Sản xuất không thấy công nợ mua hàng; ghi nhận đã chi vẫn ở Tài chính. Vai thật lấy từ `STD_ROLES`."""
+import pytest
+from app.core.auth import get_perm_profile, perm_cache_clear, user_has_permission
+from app.core.scoping import apply_scope
+from app.modules.payable.model import Payable
+from app.modules.payment_request import service as pr_service
+from app.modules.payment_request.model import PaymentRequest
+from app.modules.role.model import Role
+from app.modules.user.model import UserRole
+from app.seed import STD_ROLES, resync_role_perms
+from fastapi import HTTPException
+from scope_factory import build_world
+
+
+def _give(db, world, key: str, *codes: str):
+    user = world.actor(key).user
+    for code in codes:
+        role = db.query(Role).filter(Role.code == code).first()
+        if role is None:
+            role = Role(code=code, name=STD_ROLES[code]["name"])
+            db.add(role)
+            db.flush()
+            resync_role_perms(db, code, STD_ROLES[code]["perms"])
+        db.add(UserRole(user_id=user.id, role_id=role.id))
+    db.commit()
+    perm_cache_clear(user.id)
+    return user
+
+
+def _setup(db):
+    world = build_world(db)
+    co = world.co["A"]
+    goods = Payable(source_type="goods", ref_type="delivery", ref_id=1, company_id=co, supplier_code="NCC1",
+                    amount=100, total=100, remaining=100)
+    prod = Payable(source_type="production", ref_type="production_receipt", ref_id=2, company_id=co,
+                   supplier_code="GC1", amount=200, total=200, remaining=200)
+    db.add_all([goods, prod])
+    db.flush()
+    pr_goods = PaymentRequest(code="YC-G", source_type="goods", company_id=co, status="submitted", total=100)
+    pr_prod = PaymentRequest(code="YC-P", source_type="production", company_id=co, status="submitted", total=200)
+    db.add_all([pr_goods, pr_prod])
+    db.commit()
+    return world, goods, prod, pr_goods, pr_prod
+
+
+def _sees(db, user, model, entity, action="read"):
+    q = apply_scope(db.query(model.id), model, entity, user, get_perm_profile(db, user), action)
+    return {row.id for row in q.all()}
+
+
+def test_chuyen_vien_lap_duoc_chi_nguon_gia_cong_khong_thay_cong_no_mua_hang(db):
+    world, goods, prod, pr_goods, pr_prod = _setup(db)
+    cv = _give(db, world, "a1", "mfg_coordinator")
+    assert user_has_permission(db, cv, "payment_request", "create")
+    assert _sees(db, cv, Payable, "payable") == {prod.id}, "không thấy công nợ mua hàng"
+    assert _sees(db, cv, PaymentRequest, "payment_request") == {pr_prod.id}
+    pr_service.ensure_payables_in_scope(db, cv, [prod.id])
+    with pytest.raises(HTTPException) as exc:
+        pr_service.ensure_payables_in_scope(db, cv, [goods.id])
+    assert exc.value.status_code == 403
+    pr_service.ensure_source_allowed(db, cv, "production", "create")
+    with pytest.raises(HTTPException):
+        pr_service.ensure_source_allowed(db, cv, "goods", "create")
+    with pytest.raises(HTTPException):
+        pr_service.ensure_source_allowed(db, cv, "production", "pay")   # chi vẫn ở Tài chính
+
+
+def test_quan_ly_san_xuat_duyet_duoc_yeu_cau_gia_cong_khong_duyet_duoc_cua_thu_mua(db):
+    world, _goods, _prod, pr_goods, pr_prod = _setup(db)
+    ql = _give(db, world, "a2", "mfg_manager")
+    assert user_has_permission(db, ql, "payment_request", "approve")
+    assert _sees(db, ql, PaymentRequest, "payment_request", "approve") == {pr_prod.id}
+    assert pr_goods.id not in _sees(db, ql, PaymentRequest, "payment_request")
+    with pytest.raises(HTTPException):
+        pr_service.ensure_source_allowed(db, ql, "production", "pay")
+
+
+def test_kinh_doanh_va_bo_phan_duyet_khong_lap_duoc(db):
+    world, *_ = _setup(db)
+    for key, codes in (("a1", ("mfg_sales", "mfg_sales_team")), ("a2", ("mfg_sales_head",)),
+                       ("a3", ("mfg_legal", "mfg_dept_material", "mfg_dept_costing"))):
+        user = _give(db, world, key, *codes)
+        assert not user_has_permission(db, user, "payment_request", "create"), codes
+        assert not user_has_permission(db, user, "payable", "read"), codes
+
+
+def test_vai_thu_mua_va_vai_san_xuat_cung_nguoi_thi_khong_bi_gioi_han(db):
+    """Người vừa là nhân viên thu mua vừa là Chuyên viên sản xuất: vai không giới hạn thắng, Thu mua không đổi hành vi."""
+    world, goods, prod, pr_goods, pr_prod = _setup(db)
+    both = _give(db, world, "a1", "mfg_coordinator", "pur_staff")
+    assert _sees(db, both, Payable, "payable") == {goods.id, prod.id}
+    pr_service.ensure_source_allowed(db, both, "goods", "create")
+    pr_service.ensure_source_allowed(db, both, "goods", "pay")

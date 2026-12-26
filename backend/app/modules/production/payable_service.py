@@ -75,9 +75,10 @@ def sync_payables(db: Session, order_line_ids) -> list[dict]:
         amount = (posted * price) if price is not None else ZERO
         if current is None and amount <= 0:
             continue   # chưa có đơn giá hoặc chưa vào sổ: chưa sinh khoản
-        has_payment = current is not None and (float(current.paid_amount or 0) > 0
-                                               or bool(pay_service.payment_block_reason(db, current)))
-        if current is not None and abs(float(current.amount or 0) - _money(amount)) > 0.005 and has_payment:
+        #  Chỉ hỏi tiền trả / yêu cầu thanh toán khi số thật sự đổi (`and` dừng sớm): dòng có trăm lần nhập không đọc trăm lần
+        #  `tab_payment_request_line` mỗi lượt (đo H15 của Agent 3).
+        if (current is not None and abs(float(current.amount or 0) - _money(amount)) > 0.005
+                and (float(current.paid_amount or 0) > 0 or _has_request(db, current))):
             #  Thiết kế dữ liệu mục 14: khoản đã có tiền trả hoặc yêu cầu thanh toán thì GIỮ NGUYÊN số và nhắc (không để
             #  công nợ âm, không đổi số Tài chính đang chi); Tài chính xử lý rồi tính lại bằng sửa đơn giá hoặc lần nhập.
             warnings.append({"code": "payable_has_payment", "field": "",
@@ -114,6 +115,24 @@ def sync_payables(db: Session, order_line_ids) -> list[dict]:
     for oid in touched_orders:
         _order_totals(db, orders[oid])
     return warnings
+
+
+def _has_request(db: Session, p) -> bool:
+    """Khoản đã nằm trong yêu cầu thanh toán còn hiệu lực chưa, theo ĐÚNG luật lúc chi (`payables_of_line`): dòng yêu cầu khớp
+    (nơi gia công, nguồn, số đơn, số hóa đơn) hoặc trỏ thẳng `payable_id`. `payable.payment_block_reason` chỉ đếm `payable_id`
+    nên bỏ sót khoản thứ hai của một hóa đơn gom (ca DH63 của Agent 3); hàm chung đó giữ nguyên cho luồng goods."""
+    from sqlalchemy import and_, or_
+
+    from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
+
+    by_invoice = (and_(PaymentRequest.supplier_code == p.supplier_code, PaymentRequestLine.po_code == (p.po_code or ""),
+                       PaymentRequestLine.invoice_no == p.invoice_no)
+                  if (p.invoice_no or "").strip() and p.supplier_code else None)
+    match = PaymentRequestLine.payable_id == p.id if by_invoice is None else or_(PaymentRequestLine.payable_id == p.id,
+                                                                                 by_invoice)
+    return db.query(PaymentRequestLine.id).join(PaymentRequest, PaymentRequest.id == PaymentRequestLine.request_id).filter(
+        PaymentRequest.is_deleted.is_(False), PaymentRequest.source_type == SOURCE,
+        PaymentRequest.status.in_(ACTIVE_REQUEST_STATUSES), match).first() is not None
 
 
 def _same(current, values: dict) -> bool:
@@ -171,9 +190,16 @@ def card(db: Session, order: ProductionOrder) -> dict:
     payable_ids = [p.id for p, _, _ in rows]
     requests, requested_ids, requested = _requests_of(db, order, payable_ids)
     entries = []
+    kept_any = False
     for p, receipt, doc_code in rows:
         line = line_by_id.get(receipt.order_line_id)
         remaining = float(p.total or 0) - float(p.paid_amount or 0)
+        #  Plan điều 50: khoản đã có đề nghị hoặc đã trả thì giữ số khi lần nhập bị bỏ hoặc đơn giá đổi; cờ báo số đang ghi
+        #  khác số tính theo lần nhập để người dùng xử lý với Tài chính.
+        price = line.unit_price if line is not None else None
+        expected = _money((receipt.posted_qty or ZERO) * price) if price is not None else 0.0
+        kept = abs(float(p.amount or 0) - expected) > 0.005
+        kept_any = kept_any or kept
         entries.append({
             "payable_id": p.id, "date": receipt.doc_date, "stock_doc_code": doc_code or "",
             "product_code": line.product_code if line else "", "qty": dec(receipt.posted_qty),
@@ -181,6 +207,7 @@ def card(db: Session, order: ProductionOrder) -> dict:
             "amount": dec(Decimal(str(p.amount or 0))), "vat": dec(Decimal(str(p.vat or 0))),
             "total": dec(Decimal(str(p.total or 0))),
             "not_requested": remaining > 0.005 and p.id not in requested_ids,
+            "kept": kept, "expected_amount": dec(Decimal(str(expected))),
         })
     payable = sum(float(p.total or 0) for p, _, _ in rows)
     paid = sum(float(p.paid_amount or 0) for p, _, _ in rows)
@@ -192,6 +219,9 @@ def card(db: Session, order: ProductionOrder) -> dict:
                    "unit_price": dec(ln.unit_price) if ln.unit_price is not None else None} for ln in lines],
         "entries": entries, "entries_total": dec(Decimal(str(round(payable, 2)))),
         "payment_requests": requests,
+        "warnings": ([{"code": "payable_kept",
+                       "message": "Có khoản đã đề nghị hoặc đã trả vượt số phải trả theo lần nhập; xử lý với Tài chính"}]
+                     if kept_any else []),
     }
 
 
@@ -280,3 +310,21 @@ def set_price(db: Session, order: ProductionOrder, line: ProductionOrderLine, un
            f"{unit_price if unit_price is not None else '(trống)'}", doc_code=order.code or "", commit=False)
     db.commit()
     return warnings
+
+
+def can_create_request(db: Session, order: ProductionOrder, user) -> bool:
+    """Plan điều 51: nút *Tạo yêu cầu thanh toán* chỉ cho người có `payment_request.create` và phạm vi công nợ phủ ít nhất một
+    khoản của đơn. Một câu."""
+    from app.core.auth import get_perm_profile, user_has_permission
+    from app.core.scoping import scope_condition
+    from app.modules.payable.model import Payable
+
+    if not user_has_permission(db, user, "payment_request", "create"):
+        return False
+    receipt_ids = db.query(ProductionReceipt.id).filter(ProductionReceipt.order_id == order.id)
+    query = db.query(Payable.id).filter(Payable.source_type == SOURCE, Payable.ref_type == REF_TYPE,
+                                        Payable.ref_id.in_(receipt_ids))
+    cond = scope_condition(Payable, "payable", user, get_perm_profile(db, user), "read")
+    if cond is not None:
+        query = query.filter(cond)
+    return query.first() is not None

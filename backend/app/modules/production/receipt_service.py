@@ -176,8 +176,11 @@ def line_base(db: Session, order: ProductionOrder, line_id: int) -> tuple[Produc
 def line_popup(db: Session, order: ProductionOrder, base_line: dict, actions: dict) -> dict:
     """Gói popup dòng đơn (M8): dòng, kho điền sẵn, quyền, mọi lần nhập kể cả đã bỏ."""
     receipts, labels, extra = receipts_with_names(db, ProductionReceipt.order_line_id == base_line["id"])
+    #  Plan điều 53: mở lại popup giữa chừng thì *Ghi sổ tiếp* chạy các lần chờ ghi sổ theo đúng thứ tự này (không thêm câu).
+    pending = [r for r in receipts if r.state == int(ProductionReceiptState.PENDING)]
     return {**base_line, "warehouses": default_warehouses(db, order), **actions,
-            "receipts": [receipt_out(r, labels, extra["codes"]) for r in receipts]}
+            "receipts": [receipt_out(r, labels, extra["codes"]) for r in receipts],
+            "pending_ids": [r.id for r in sorted(pending, key=lambda r: (_sync_rank(r), pending.index(r)))]}
 
 
 # ── lưu một lượt (7.2) ──────────────────────────────────────────────────────
@@ -253,7 +256,10 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     #  hàm đồng bộ đang giữ khóa lần nhập và chờ khóa dòng).
     order_id, line_id = order.id, line.id
     db.commit()
-    db.query(ProductionOrderLine.id).filter(ProductionOrderLine.id == line_id).with_for_update().first()
+    locked = db.query(ProductionOrderLine.id).filter(ProductionOrderLine.id == line_id).with_for_update().first()
+    if locked is None:
+        #  Người khác vừa sửa đơn bỏ dòng này (rà kb14 của Agent 6): báo rõ thay vì 500.
+        raise HTTPException(409, "Dòng đơn không còn, tải lại đơn")
     order = db.get(ProductionOrder, order_id)
     #  Kiểm lại sau khóa: đóng đơn, hủy đơn khóa dòng trước đầu đơn (`lock_order_tree`), nên lượt này chờ họ xong rồi thấy
     #  đơn đã đóng (rà NL05 của Agent 4: trước đây lần nhập lọt vào đơn đã đóng).
@@ -353,9 +359,18 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
            + (f"; {'; '.join(qty_changes)}" if qty_changes else ""), doc_code=order.code or "", commit=False)
     db.commit()   # hết bước 1; từ đây mỗi lần nhập một giao dịch riêng
 
-    results = [_sync_one(db, rid, actor) for rid in _sync_order(db, list(dict.fromkeys(touched)), shrinking)]
+    ordered = _sync_order(db, list(dict.fromkeys(touched)), shrinking)
+    pending_ids: list[int] = []
+    if len(ordered) > SYNC_NOW_LIMIT:
+        #  Plan điều 53: lượt lớn chỉ lưu (bước 1), không ghi sổ trong lượt; màn gọi `retry` lần lượt theo `pending_ids`
+        #  (đúng thứ tự ghi sổ) và hiện *Đang ghi sổ k/n*. Số trên đơn chỉ tính lần đã khớp sổ (`posted_qty`).
+        pending_ids = ordered
+        results = _pending_results(db, ordered)
+        ordered = []
+    else:
+        results = [_sync_one(db, rid, actor) for rid in ordered]
     payable_warnings: list[dict] = []
-    if results:
+    if ordered:
         from .order_status import settle_line_totals
 
         payable_warnings = settle_line_totals(db, [line_id])
@@ -376,6 +391,7 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     return {
         "warnings": warnings,
         "receipts": results,
+        "pending_ids": pending_ids,
         "line": {"qty_ordered": dec(line.qty_ordered), "qty_sample": dec(line.qty_sample),
                  "qty_produced": dec(line.qty_produced), "qty_invoiced": dec(line.qty_invoiced),
                  "qty_received": dec(line.qty_received), "qty_returned": dec(line.qty_returned),
@@ -385,11 +401,24 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         #  Lần ghi sổ lỗi chỉ đếm ở `failed`, không đếm ở tạo, sửa, bỏ.
         "summary": {"created": sum(1 for r in created if r.id not in failed),
                     "updated": sum(1 for i in updated_ids if i not in failed),
-                    "cancelled": sum(1 for i in data.cancel if i not in failed), "failed": len(failed)},
+                    "cancelled": sum(1 for i in data.cancel if i not in failed), "failed": len(failed),
+                    "pending": len(pending_ids)},
     }
 
 
 _MOVE_KINDS = (int(ProductionReceiptKind.BRING_HOME), int(ProductionReceiptKind.RETURN))
+SYNC_NOW_LIMIT = 3   # plan điều 53: lượt lưu tới 3 lần nhập cần ghi sổ thì ghi ngay, nhiều hơn thì để màn ghi lần lượt
+
+
+def _pending_results(db: Session, receipt_ids: list[int]) -> list[dict]:
+    """Gói `receipts` cho lượt chưa ghi sổ: cùng khuôn `_sync_one`, tình trạng *chờ ghi sổ*. Một câu."""
+    from app.modules.stock.model import StockDoc
+
+    rows = {r.id: (r, code) for r, code in db.query(ProductionReceipt, StockDoc.code)
+            .outerjoin(StockDoc, StockDoc.id == ProductionReceipt.stock_doc_id)
+            .filter(ProductionReceipt.id.in_(receipt_ids or [0]))}
+    return [{"id": rid, "state": int(ProductionReceiptState.PENDING), "posted_qty": dec(rows[rid][0].posted_qty),
+             "stock_doc_code": rows[rid][1] or "", "sync_error": ""} for rid in receipt_ids if rid in rows]
 
 
 def _sync_order(db: Session, receipt_ids: list[int], shrinking: set[int] | None = None) -> list[int]:
@@ -400,14 +429,17 @@ def _sync_order(db: Session, receipt_ids: list[int], shrinking: set[int] | None 
 
     def rank(rid: int) -> int:
         row = rows.get(rid)
-        if row is None:
-            return 4
-        move = row.kind in _MOVE_KINDS
-        if row.is_cancelled or rid in shrinking:
-            return 0 if move else 3
-        return 2 if move else 1
+        return 4 if row is None else _sync_rank(row, rid in shrinking)
 
     return sorted(receipt_ids, key=lambda rid: (rank(rid), receipt_ids.index(rid)))
+
+
+def _sync_rank(row: ProductionReceipt, shrinking: bool = False) -> int:
+    """Nhóm thứ tự ghi sổ của một lần nhập (xem `_sync_order`)."""
+    move = row.kind in _MOVE_KINDS
+    if row.is_cancelled or shrinking:
+        return 0 if move else 3
+    return 2 if move else 1
 
 
 def _sync_one(db: Session, receipt_id: int, actor: int) -> dict:

@@ -934,7 +934,7 @@ def test_chua_co_kho_bat_so_van_luu_lan_nhap_ghi_so_loi(sx):
     line_id = data(c.get(f"{ORDER_URL}/{oid}"))["lines"][0]["id"]
     out = data(c.post(f"{ORDER_URL}/{oid}/lines/{line_id}/receipts",
                       json={"create": [{"kind": 1, "doc_date": date.today().isoformat(), "qty": "100"}]}))
-    assert out["summary"] == {"created": 0, "updated": 0, "cancelled": 0, "failed": 1}
+    assert out["summary"] == {"created": 0, "updated": 0, "cancelled": 0, "failed": 1, "pending": 0}
     assert out["receipts"][0]["state"] == ProductionReceiptState.FAILED and out["receipts"][0]["sync_error"]
 
 
