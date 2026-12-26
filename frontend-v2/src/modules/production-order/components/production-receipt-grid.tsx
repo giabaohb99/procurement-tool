@@ -99,7 +99,7 @@ interface ProductionReceiptGridProps {
   rows: ReceiptRow[]
   canEdit: boolean
   warehouses: ReceiptWarehouses
-  shelfLifeMonths: number | null
+  shelfLifeDays: number | null
   packSize: number
   errors: Record<string, ReceiptErrors>
   /** Lần nhập đang ghi lại sổ. */
@@ -117,7 +117,7 @@ export function ProductionReceiptGrid({
   rows,
   canEdit,
   warehouses,
-  shelfLifeMonths,
+  shelfLifeDays,
   packSize,
   errors,
   retryingId,
@@ -213,9 +213,9 @@ export function ProductionReceiptGrid({
       case 'cartons':
         return <span className="tabular-nums">{cartonText(row.qty, packSize)}</span>
       case 'exp_date':
-        return formatIsoDate(expiryOf(row, shelfLifeMonths))
+        return formatIsoDate(expiryOf(row, shelfLifeDays))
       case 'days_left': {
-        const expiry = expiryOf(row, shelfLifeMonths)
+        const expiry = expiryOf(row, shelfLifeDays)
         if (!expiry) return null
         const days = daysBetween(today, expiry)
         return <span className={cn('tabular-nums', days < 0 && 'text-destructive')}>{formatQty(days)}</span>
