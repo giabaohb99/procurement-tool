@@ -56,7 +56,7 @@ Tạo chứng từ mới, không đụng dữ liệu mẫu. Công ty chọn DEGO
 | B3 | SX_TPKD | Trang cá nhân, *Việc cần làm*, mở yêu cầu, duyệt | Link mở đúng yêu cầu; duyệt xong thành *Đã duyệt, chờ lên đơn* | |
 | B4 | SX_CV | Đơn hàng sản xuất, thẻ *Chờ lên đơn*, tick dòng, *Lên đơn*, chọn nơi gia công, lưu | Số đặt điền sẵn 1.000; yêu cầu chuyển *Đang thực hiện* | |
 | B5 | SX_CV | *Gửi duyệt* | Chỉ Pháp lý có việc | |
-| B6 | SX_PL | Duyệt | *Đang duyệt 1/7*; sáu bộ phận có việc cùng lúc | |
+| B6 | SX_PL | Thẻ Lịch sử phê duyệt, ô Pháp lý, *Duyệt*: mở hộp thông tin Pháp lý, bấm *Lưu và duyệt*; còn ô trống thì bấm *Vẫn duyệt* | *Đang duyệt 1/7*; sáu bộ phận có việc cùng lúc | |
 | B7 | SX_NL, SX_VT, SX_GV, SX_SC, SX_DL, SX_QL | Ghi vài ô rồi *Lưu và duyệt* | Còn ô trống thì hỏi *Vẫn duyệt?*; người cuối duyệt xong thành *Đủ duyệt 7/7* | |
 | B8 | SX_CV | Ghi *Ngày gửi đơn NCC*, rồi *Ngày dự kiến NCC có hàng* | Trạng thái tự chuyển *Chưa có lịch SX*, rồi *Đã có lịch SX* | |
 | B9 | SX_CV | Popup dòng: thêm *Nhập thành phẩm* 600, đóng popup, xác nhận | Hỏi một lần trước khi tạo phiếu kho; đã sản xuất 600; trạng thái đơn **vẫn** *Đã có lịch SX* (chỉ khi có hàng nhận về mới sang *Đang nhận hàng*, xem B10) | |
