@@ -187,10 +187,12 @@ function announce(result: OrderMutationResult, success?: string) {
 export function useOrderMutations(id: number) {
   const queryClient = useQueryClient()
   const invalidate = useInvalidateWaiting()
+  //  Gửi duyệt, hủy, đổi trạng thái đều có thể đổi phiên duyệt: làm mới cả bộ đệm duyệt chung (lưới bảy bộ phận và
+  //  thẻ Lịch sử phê duyệt), Agent 6 ráp lượt hai.
   const settle = (result: OrderMutationResult, success?: string) => {
     queryClient.setQueryData(queryKeys.productionOrder.detail(id), result)
     announce(result, success)
-    return invalidate()
+    return Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: queryKeys.approval.all })])
   }
   const onError = (error: unknown) => {
     if (error instanceof MockApiError) toast.error(extractErrorMessage(error))

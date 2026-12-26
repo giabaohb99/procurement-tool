@@ -120,17 +120,6 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
                 </Button>
               ),
             },
-            actions.can_submit && {
-              key: 'submit',
-              primary: true,
-              group: 'utility',
-              node: (
-                <Button disabled={submit.isPending} onClick={() => void run(() => submit.mutateAsync())}>
-                  {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-                  {order.approval_state === APPROVAL_STATE.NOT_SUBMITTED ? 'Gửi duyệt' : 'Gửi duyệt lại'}
-                </Button>
-              ),
-            },
             Boolean(actions.can_split || actions.split_disabled_reason) && {
               key: 'split',
               group: 'utility',
@@ -173,6 +162,16 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
                 </Button>
               ),
             },
+            actions.can_submit && {
+              key: 'submit',
+              primary: true,
+              node: (
+                <Button disabled={submit.isPending} onClick={() => void run(() => submit.mutateAsync())}>
+                  {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                  {order.approval_state === APPROVAL_STATE.NOT_SUBMITTED ? 'Gửi duyệt' : 'Gửi duyệt lại'}
+                </Button>
+              ),
+            },
           ]}
         />
 
@@ -180,6 +179,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
         <div className="space-y-4">
           <OrderInfoCard
             order={order}
+            onStatusAuto={() => run(() => statusAuto.mutateAsync())}
             onPatch={(value) => patch.mutateAsync(value)}
             onPatchDates={(value) => patchDates.mutateAsync(value)}
           />

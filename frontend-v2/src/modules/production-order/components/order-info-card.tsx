@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
+import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { FormCard } from '@/shared/ui/form-card'
 import { Label } from '@/shared/ui/label'
@@ -23,6 +24,8 @@ interface OrderInfoCardProps {
   order: ProductionOrderDetail
   onPatch: (patch: OrderHeaderPatch) => Promise<unknown>
   onPatchDates: (patch: OrderDatesPatch) => Promise<unknown>
+  /** Nút *Trả về tự động* ngay trong dải đặt tay (M7-05). */
+  onStatusAuto?: () => Promise<unknown>
 }
 
 type DateKey = keyof OrderDatesPatch
@@ -38,7 +41,7 @@ function warningDays(order: ProductionOrderDetail): string {
  * Thẻ 1 *Thông tin chung* của chi tiết đơn (M7). Ba ngày mốc và hai ô chữ lưu ngay khi rời ô, không có nút Lưu
  * chung. Ô nào máy chủ không cho sửa (`actions`) thì khóa, kèm câu giải thích khi nào mở.
  */
-export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardProps) {
+export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: OrderInfoCardProps) {
   const { can } = usePermission()
   const { actions } = order
   const canOpenRequest = can(PRODUCTION_ENTITY.request, 'read')
@@ -98,7 +101,7 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
 
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
-      <OrderBanners order={order} />
+      <OrderBanners order={order} onStatusAuto={order.actions.can_change_status ? onStatusAuto : undefined} />
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
         <LockedInfoField label="Mã đơn">{order.code}</LockedInfoField>
         <LockedInfoField label="Từ yêu cầu">
@@ -174,7 +177,7 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
 }
 
 /** Dải *đặt tay* và dải *đóng khi chưa nhận đủ* ở đầu thẻ. */
-function OrderBanners({ order }: { order: ProductionOrderDetail }) {
+function OrderBanners({ order, onStatusAuto }: { order: ProductionOrderDetail; onStatusAuto?: () => Promise<unknown> }) {
   return (
     <>
       {order.status_mode === 2 && !order.closed && (
@@ -186,6 +189,11 @@ function OrderBanners({ order }: { order: ProductionOrderDetail }) {
             {order.manual_by_name && ` (${order.manual_by_name}${order.manual_at ? `, ${formatDate(order.manual_at)}` : ''})`}.
             Luật tự động lúc này cho ra: {order.auto_status_label}.
           </span>
+          {onStatusAuto && (
+            <Button type="button" size="sm" variant="outline" className="ml-auto h-7 shrink-0" onClick={() => void onStatusAuto()}>
+              Trả về tự động
+            </Button>
+          )}
         </div>
       )}
       {order.closed && !order.fully_received && (

@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
+import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { createSelectionColumn, DataTable, type DataTableColumn } from '@/shared/data-table'
@@ -21,6 +22,7 @@ import { cn } from '@/shared/utils/cn'
 
 import { exportProductionOrders } from '../api/production-order-api'
 import { ORDER_STATUS_DEFS } from '../config/order-status'
+import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOwnerOptions, useProcessorOptions, useProductionOrderList } from '../hooks/use-production-orders'
 import type { ProductionOrderListItem, ProductionOrderListParams } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
@@ -96,6 +98,8 @@ export function OrderListTable() {
   const { sortBy, sortDir, handleSortChange } = useUrlSort()
   const once = useSingleFlight()
   const selection = useRowSelection()
+  const { can } = usePermission()
+  const canExport = can(PRODUCTION_ENTITY.order, 'export')
   const [moreOpen, setMoreOpen] = useState(false)
   const page = positiveInt(searchParams.get(P.page), 1)
   const pageSize = Math.min(200, positiveInt(searchParams.get(P.size), appConfig.defaultPageSize))
@@ -120,7 +124,10 @@ export function OrderListTable() {
 
   const columns = useMemo<DataTableColumn<ProductionOrderListItem>[]>(
     () => [
-      createSelectionColumn<ProductionOrderListItem>({
+      //  Ô chọn chỉ để xuất các đơn đã chọn (plan điều 29): không có quyền xuất thì không có cột này.
+      ...(canExport
+        ? [
+            createSelectionColumn<ProductionOrderListItem>({
         getRowId: (r) => r.id,
         selectedIds: selection.selectedIds,
         onToggleRow: selection.toggleRow,
@@ -128,7 +135,9 @@ export function OrderListTable() {
         allOnPageSelected,
         someOnPageSelected,
         getRowLabel: (r) => r.code,
-      }),
+            }),
+          ]
+        : []),
       { key: 'code', header: 'Số đơn', width: 120, sortable: true, hideable: false, cell: (r) => <span className="font-medium">{r.code}</span> },
       { key: 'order_date', header: 'Ngày đơn', width: 105, sortable: true, cell: (r) => dateCell(r.order_date) },
       { key: 'processor_name', header: 'Nơi gia công', width: 160, cell: (r) => <span className="truncate" title={r.processor_name}>{r.processor_name}</span> },
@@ -147,7 +156,7 @@ export function OrderListTable() {
       { key: 'qty_received_total', header: 'Đã nhận', width: 95, align: 'right', headerAlign: 'right', cell: (r) => qtyCell(r.qty_received_total) },
       { key: 'owner_name', header: 'Người phụ trách', width: 170, cell: (r) => <span className="truncate">{r.owner_name}</span> },
     ],
-    [selection, idsOnPage, allOnPageSelected, someOnPageSelected],
+    [canExport, selection, idsOnPage, allOnPageSelected, someOnPageSelected],
   )
 
   const clearFilters = () => {
@@ -267,10 +276,12 @@ export function OrderListTable() {
         </>
       }
       toolbarEnd={
+        canExport && (
         <Button type="button" size="sm" variant="outline" className="h-9" onClick={() => void exportExcel()}>
           <Download className="size-4" />
           {selection.selectedIds.size ? `Xuất Excel (${selection.selectedIds.size} đơn)` : 'Xuất Excel'}
         </Button>
+        )
       }
       columns={columns}
       rows={rows}
