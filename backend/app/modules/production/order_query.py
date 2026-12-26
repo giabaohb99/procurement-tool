@@ -80,7 +80,10 @@ def apply_filters(query, *, q: str = "", processor_id: int | None = None, warnin
 
 def list_orders(db: Session, base, filters: dict, statuses: list[int], page: dict, sort: tuple[str, str],
                 waiting_base) -> dict:
-    query = apply_filters(base, **filters)
+    #  MySQL chọn nhầm chỉ mục một cột `is_deleted` (gần như mọi dòng 0) cho câu đếm và câu trang, quét 50.000 dòng; bỏ qua nó
+    #  thì dùng chỉ mục nơi gia công / công ty (EXPLAIN H02 của Agent 3: 98 -> 50 ms, 132 -> 48 ms). Chỉ mục do sxdh830 tạo.
+    query = apply_filters(base, **filters).with_hint(ProductionOrder, "IGNORE INDEX (ix_tab_production_order_is_deleted)",
+                                                     "mysql")
     counts = (query.with_entities(ProductionOrder.status, func.count(ProductionOrder.id))
               .group_by(ProductionOrder.status).all())
     #  Không lọc trạng thái thì tổng là cộng các nhóm vừa đếm (bỏ một câu); có lọc thì đếm thẳng, không bọc bảng tạm
