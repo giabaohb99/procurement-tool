@@ -346,8 +346,8 @@ export function useOrderPayables(id: number) {
 export function usePatchLinePrice(id: number) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ lineId, unit_price, vat_rate }: { lineId: number; unit_price: string | null; vat_rate: string | null }) =>
-      patchLinePrice(id, lineId, { unit_price, vat_rate }),
+    mutationFn: ({ lineId, unit_price }: { lineId: number; unit_price: string | null }) =>
+      patchLinePrice(id, lineId, { unit_price }),
     onSuccess: (result) => {
       toast.success('Đã lưu đơn giá')
       showWarnings(result.warnings)

@@ -33,7 +33,8 @@ const REQUEST_TONE: Record<number, string> = { 3: TONE_CLASS.progress, 4: TONE_C
 
 /**
  * Thẻ 6 *Công nợ nơi gia công* của chi tiết đơn (bản mẫu 1.1, hợp đồng 8.1, plan điều 25, 49). Chỉ vẽ cho người có
- * `production_price.read` (trang gác). Bốn ô số, dải giải thích, ô đơn giá và thuế suất từng dòng (lưu khi rời ô), bảng
+ * `production_price.read` (trang gác). Bốn ô số, dải giải thích, ô đơn giá từng dòng (lưu khi rời ô), thuế suất của nơi
+ * gia công chỉ xem (plan điều 49 bản 4626ed3e9), bảng
  * khoản phải trả theo phiếu nhập có dòng Tổng, bảng yêu cầu thanh toán cùng nút *Tạo yêu cầu thanh toán* mở phiếu của
  * phần Tài chính điền sẵn các khoản còn chưa đề nghị (duyệt và chi vẫn ở Tài chính).
  */
@@ -70,13 +71,19 @@ function PayablesBody({ orderId, canEditPrice }: OrderPayablesCardProps) {
       </div>
       <p className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
         Dòng nào có đơn giá gia công thì mỗi phiếu nhập thành phẩm, mẫu, dư sinh một khoản phải trả bằng số nhập nhân đơn
-        giá, cộng thuế theo thuế suất của dòng. Không có đơn giá thì chưa sinh gì; ghi đơn giá sau thì máy tính lại cho các
-        lần nhập đã có.
+        giá, cộng thuế theo thuế suất của nơi gia công. Không có đơn giá thì chưa sinh gì; ghi đơn giá sau thì máy tính lại
+        cho các lần nhập đã có.
       </p>
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
         {data.lines.map((line) => (
           <LinePrice key={line.order_line_id} orderId={orderId} line={line} editable={canEditPrice} />
         ))}
+        <div className="min-w-0">
+          <Label className="mb-1.5">Thuế suất của nơi gia công</Label>
+          <ReadOnlyValue>
+            {data.vat_rate == null ? <span className="text-muted-foreground">Không tính thuế</span> : `${formatQty(data.vat_rate)}%`}
+          </ReadOnlyValue>
+        </div>
       </div>
       <EntriesTable data={data} />
       <RequestsTable data={data} />
@@ -102,72 +109,43 @@ function toDecimal(text: string): string | null {
 
 function LinePrice({ orderId, line, editable }: { orderId: number; line: PayableLine; editable: boolean }) {
   const patch = usePatchLinePrice(orderId)
-  const shownPrice = line.unit_price == null ? '' : formatUnitPrice(line.unit_price)
-  const shownRate = line.vat_rate == null ? '' : formatQty(line.vat_rate)
-  const [price, setPrice] = useState(shownPrice)
-  const [rate, setRate] = useState(shownRate)
+  const shown = line.unit_price == null ? '' : formatUnitPrice(line.unit_price)
+  const [price, setPrice] = useState(shown)
   const [error, setError] = useState('')
 
   const save = () => {
     const unit_price = toDecimal(price)
-    const vat_rate = toDecimal(rate)
-    if (unit_price === 'NaN' || vat_rate === 'NaN') return setError('Gõ số, ví dụ 1.250 hoặc 8')
-    if (unit_price === toDecimal(shownPrice) && vat_rate === toDecimal(shownRate)) return
+    if (unit_price === 'NaN') return setError('Gõ số, ví dụ 1.250')
+    if (unit_price === toDecimal(shown)) return
     setError('')
-    patch.mutate(
-      { lineId: line.order_line_id, unit_price, vat_rate },
-      { onError: () => setError('Chưa lưu được, số vẫn giữ trong ô') },
-    )
+    patch.mutate({ lineId: line.order_line_id, unit_price }, { onError: () => setError('Chưa lưu được, số vẫn giữ trong ô') })
   }
 
-  const priceLabel = `Đơn giá gia công ${line.product_code} (đ, không bắt buộc)`
-  const rateLabel = `Thuế suất ${line.product_code} (%)`
+  const label = `Đơn giá gia công ${line.product_code} (đ, không bắt buộc)`
   if (!editable) {
     return (
-      <>
-        <div className="min-w-0">
-          <Label className="mb-1.5">{priceLabel}</Label>
-          <ReadOnlyValue>{shownPrice || <span className="text-muted-foreground">(chưa có)</span>}</ReadOnlyValue>
-        </div>
-        <div className="min-w-0">
-          <Label className="mb-1.5">{rateLabel}</Label>
-          <ReadOnlyValue>{shownRate || <span className="text-muted-foreground">Không tính thuế</span>}</ReadOnlyValue>
-        </div>
-      </>
+      <div className="min-w-0">
+        <Label className="mb-1.5">{label}</Label>
+        <ReadOnlyValue>{shown || <span className="text-muted-foreground">(chưa có)</span>}</ReadOnlyValue>
+      </div>
     )
   }
   return (
-    <>
-      <div className="min-w-0">
-        <Label className="mb-1.5" htmlFor={`price-${line.order_line_id}`}>
-          {priceLabel}
-        </Label>
-        <Input
-          id={`price-${line.order_line_id}`}
-          inputMode="decimal"
-          value={price}
-          aria-invalid={Boolean(error)}
-          className={cn('tabular-nums', error && 'border-destructive')}
-          onChange={(event) => setPrice(event.target.value)}
-          onBlur={save}
-        />
-        {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
-      </div>
-      <div className="min-w-0">
-        <Label className="mb-1.5" htmlFor={`vat-${line.order_line_id}`}>
-          {rateLabel}
-        </Label>
-        <Input
-          id={`vat-${line.order_line_id}`}
-          inputMode="decimal"
-          placeholder="Trống là không tính thuế"
-          value={rate}
-          className="tabular-nums"
-          onChange={(event) => setRate(event.target.value)}
-          onBlur={save}
-        />
-      </div>
-    </>
+    <div className="min-w-0">
+      <Label className="mb-1.5" htmlFor={`price-${line.order_line_id}`}>
+        {label}
+      </Label>
+      <Input
+        id={`price-${line.order_line_id}`}
+        inputMode="decimal"
+        value={price}
+        aria-invalid={Boolean(error)}
+        className={cn('tabular-nums', error && 'border-destructive')}
+        onChange={(event) => setPrice(event.target.value)}
+        onBlur={save}
+      />
+      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+    </div>
   )
 }
 
@@ -184,14 +162,15 @@ function EntriesTable({ data }: { data: OrderPayables }) {
               <th className="px-3 py-2">Mã hàng</th>
               <th className="px-3 py-2 text-right">Số nhập</th>
               <th className="px-3 py-2 text-right">Đơn giá</th>
-              <th className="px-3 py-2 text-right">Thành tiền</th>
+              <th className="px-3 py-2 text-right">Trước thuế</th>
               <th className="px-3 py-2 text-right">Thuế</th>
+              <th className="px-3 py-2 text-right">Thành tiền</th>
             </tr>
           </thead>
           <tbody>
             {data.entries.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3 py-3 text-center text-muted-foreground">
+                <td colSpan={8} className="px-3 py-3 text-center text-muted-foreground">
                   Chưa có khoản phải trả: cần lần nhập đã vào sổ và dòng có đơn giá.
                 </td>
               </tr>
@@ -205,6 +184,7 @@ function EntriesTable({ data }: { data: OrderPayables }) {
                   <td className="px-3 py-2 text-right tabular-nums">{formatUnitPrice(entry.unit_price)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatMoney(entry.amount)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{Number(entry.vat) ? formatMoney(entry.vat) : <span>—</span>}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{formatMoney(entry.total)}</td>
                 </tr>
               ))
             )}
@@ -212,7 +192,7 @@ function EntriesTable({ data }: { data: OrderPayables }) {
           {data.entries.length > 0 && (
             <tfoot>
               <tr className="border-t font-semibold">
-                <td colSpan={6} className="px-3 py-2">
+                <td colSpan={7} className="px-3 py-2">
                   Tổng
                 </td>
                 <td className="px-3 py-2 text-right tabular-nums">{vnd(data.entries_total)}</td>
