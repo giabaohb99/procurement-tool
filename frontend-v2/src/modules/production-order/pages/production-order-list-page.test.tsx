@@ -46,6 +46,12 @@ describe('M5 Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     expect(await screen.findByTestId('where')).toHaveTextContent('/production/orders/50')
   })
 
+  it('ở thẻ Chờ lên đơn không còn nút Lên đơn đầu trang (chỉ nút của bảng)', async () => {
+    renderPage('/production/orders?view=waiting')
+    await screen.findByText('HH-E')
+    expect(screen.getAllByRole('button', { name: /^Lên đơn/ })).toHaveLength(1)
+  })
+
   it('không có quyền lên đơn: không thẻ Chờ lên đơn, không nút tạo', async () => {
     state.perms = new Set(['production_order.read'])
     renderPage('/production/orders?view=waiting')

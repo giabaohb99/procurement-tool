@@ -26,7 +26,7 @@ describe('Trang tạo, sửa đơn (dữ liệu mẫu, mục 6.3)', () => {
     expect((await getOrderPrefill([999999])).lines).toEqual([])
   })
 
-  it('tạo đơn: mã DHSX + id 5 chữ số, cảnh báo vượt số mà vẫn lưu, số còn chờ của yêu cầu về 0', async () => {
+  it('tạo đơn: mã DHSX + id 5 chữ số, cảnh báo vượt số mà vẫn lưu, điền sẵn trả số thô âm 100', async () => {
     const [line] = (await getOrderPrefill([2701])).lines
     const remaining = Number(line.qty_remaining)
     const saved = await saveProductionOrder(null, {
@@ -41,7 +41,7 @@ describe('Trang tạo, sửa đơn (dữ liệu mẫu, mục 6.3)', () => {
     const detail = await getProductionOrder(53)
     expect(detail).toMatchObject({ status: 10, approval_state: 1, requests: [{ code: 'YCSX00027' }] })
     expect(detail.actions).toMatchObject({ can_edit: true, can_submit: true, split_disabled_reason: 'Đơn chỉ có một dòng' })
-    expect(Number((await getOrderPrefill([2701])).lines[0].qty_remaining)).toBe(0)
+    expect(Number((await getOrderPrefill([2701])).lines[0].qty_remaining)).toBe(-100)
   })
 
   it('khác công ty, khác nơi đề xuất, mã trùng: cảnh báo, không chặn', async () => {

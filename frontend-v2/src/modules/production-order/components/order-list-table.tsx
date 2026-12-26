@@ -177,7 +177,7 @@ export function OrderListTable() {
       onResetFilters={clearFilters}
       toolbar={
         <>
-          <SearchField value={search.value} onChange={onSearchChange} placeholder="Tìm số đơn, mã hàng, nơi gia công…" className="w-full md:max-w-sm md:flex-1 md:basis-60" />
+          <SearchField value={search.value} onChange={onSearchChange} placeholder="Tìm số đơn, mã hàng, nơi gia công…" className="w-full basis-full md:max-w-sm md:flex-1 md:basis-60" />
           {QUICK_CHIPS.map((chip) => {
             const on = searchParams.get(chip.key) === '1'
             return (
