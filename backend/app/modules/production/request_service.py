@@ -22,6 +22,8 @@ EDITABLE_STATUSES = (ProductionRequestStatus.DRAFT, ProductionRequestStatus.RETU
 #  Hủy được khi chưa dòng nào lên đơn; yêu cầu đã xong hoặc đã hủy thì thôi.
 CANCELLABLE_STATUSES = (ProductionRequestStatus.DRAFT, ProductionRequestStatus.PENDING, ProductionRequestStatus.RETURNED,
                         ProductionRequestStatus.APPROVED)
+#  Plan điều 33: thương hiệu bắt buộc khi gửi duyệt (nháp được thiếu) vì phiếu kho của đơn cần thương hiệu ở từng dòng.
+BRAND_REQUIRED = "Chưa chọn thương hiệu"
 LINE_FIELDS = ("product_id", "pack_size", "need_date", "wish_processor_id", "request_kind", "bdm_btp_code",
                "label_plan_ref", "semi_plan_ref", "other_material_note", "customer_material_note", "label_approval",
                "packaging_survey", "min_sale_price", "note")
@@ -42,6 +44,8 @@ def _validate(db: Session, data: RequestIn, for_submit: bool) -> tuple[list[dict
         errors.append({"field": "request_date", "message": "Ngày lập không được sau hôm nay"})
     if not data.lines:
         errors.append({"field": "lines", "message": "Yêu cầu chưa có sản phẩm nào"})
+    if for_submit and not data.brand_id:
+        errors.append({"field": "brand_id", "message": BRAND_REQUIRED})
     product_ids = {ln.product_id for ln in data.lines}
     products = {p.id: p for p in db.query(Product).filter(Product.id.in_(product_ids))} if product_ids else {}
     processor_ids = {ln.wish_processor_id for ln in data.lines if ln.wish_processor_id}
@@ -57,6 +61,8 @@ def _validate(db: Session, data: RequestIn, for_submit: bool) -> tuple[list[dict
         if for_submit:
             if ln.qty_carton <= 0:
                 errors.append({"field": f"{prefix}.qty_carton", "message": f"Dòng {i}: chưa có số thùng"})
+            if ln.pack_size < 1:
+                errors.append({"field": f"{prefix}.pack_size", "message": f"Dòng {i}: chưa có quy cách thùng"})
             if ln.need_date is None:
                 errors.append({"field": f"{prefix}.need_date", "message": f"Dòng {i}: chưa có ngày yêu cầu sẵn kho"})
     return errors, products
@@ -158,12 +164,16 @@ def submit_request(db: Session, req: ProductionRequest, user) -> list[dict]:
         raise HTTPException(409, "Chỉ gửi duyệt được yêu cầu nháp hoặc bị trả lại")
     lines = db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == req.id).all()
     errors = []
+    if not req.brand_id:
+        errors.append({"field": "brand_id", "message": BRAND_REQUIRED})
     if not lines:
         errors.append({"field": "lines", "message": "Yêu cầu chưa có sản phẩm nào"})
     for ln in lines:
         prefix = f"lines[{ln.line_no}]"
         if (ln.qty_carton or 0) <= 0:
             errors.append({"field": f"{prefix}.qty_carton", "message": f"Dòng {ln.line_no}: chưa có số thùng"})
+        if (ln.pack_size or 0) < 1:
+            errors.append({"field": f"{prefix}.pack_size", "message": f"Dòng {ln.line_no}: chưa có quy cách thùng"})
         if ln.need_date is None:
             errors.append({"field": f"{prefix}.need_date",
                            "message": f"Dòng {ln.line_no}: chưa có ngày yêu cầu sẵn kho"})
