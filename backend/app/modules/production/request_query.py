@@ -10,8 +10,7 @@ from sqlalchemy import exists, func, or_
 from sqlalchemy.orm import Session
 
 from app.core.production_codes import (PRODUCTION_ORDER_STATUS_LABELS, PRODUCTION_RECEIPT_KIND_LABELS,
-                                       PRODUCTION_REQUEST_STATUS_LABELS, ProductionReceiptState,
-                                       ProductionRequestStatus)
+                                       PRODUCTION_REQUEST_STATUS_LABELS, ProductionRequestStatus)
 from app.core.vn_time import vn_today
 
 from .common import dec, name_map, order_by
@@ -287,9 +286,9 @@ def linked_receipts(db: Session, req: ProductionRequest, can_open_order: bool) -
     rows = (db.query(ProductionReceipt, ProductionOrderLine.product_code, ProductionOrder.code)
             .join(ProductionOrderLine, ProductionOrderLine.id == ProductionReceipt.order_line_id)
             .join(ProductionOrder, ProductionOrder.id == ProductionReceipt.order_id)
-            .filter(ProductionReceipt.order_line_id.in_(order_line_ids),
-                    ProductionReceipt.state == int(ProductionReceiptState.POSTED),
-                    ProductionReceipt.is_cancelled.is_(False), ProductionOrder.is_deleted.is_(False))
+            #  Lần nhập đang có số trong sổ kho (kể cả lần đã bỏ mà phiếu chưa gỡ được).
+            .filter(ProductionReceipt.order_line_id.in_(order_line_ids), ProductionReceipt.posted_qty > 0,
+                    ProductionOrder.is_deleted.is_(False))
             .order_by(ProductionReceipt.doc_date.desc(), ProductionReceipt.id.desc()).all())
     doc_codes = name_map(db, StockDoc, (r.stock_doc_id for r, _, _ in rows), "code")
     warehouse_ids = {r.to_warehouse_id for r, _, _ in rows if r.to_warehouse_id}
@@ -329,14 +328,20 @@ def meta_requesters(db: Session, base) -> list[dict]:
 def suggested_pack_sizes(db: Session, product_ids: list[int]) -> list[dict]:
     """Quy cách thùng gợi ý cho từng mã (hợp đồng 5.7, plan điều 27): quy cách của dòng phiếu kho đã xác nhận gần nhất có ghi
     quy cách (cùng bộ lọc với phần Kho, `pack_spec.posted_factor_query`). Mã chưa có thì 0, người dùng tự gõ."""
-    from app.modules.stock.model import StockDocLine
+    from app.core.stock_codes import StockDocType
+    from app.modules.product.model import Product
+    from app.modules.stock.model import StockDoc, StockDocLine
     from app.modules.stock.pack_spec import posted_factor_query
 
     ids = sorted({int(i) for i in product_ids if i})[:200]
     if not ids:
         return []
+    #  Cùng luật `pack_spec.latest_factors` của Kho (rà Agent 4): chỉ phiếu NHẬP đã xác nhận, chỉ dòng đúng đơn vị tồn hiện
+    #  nay của mã (mã đổi đơn vị tồn thì quy cách cũ bỏ), lấy dòng mới nhất.
     newest = (posted_factor_query(db)
-              .filter(StockDocLine.product_id.in_(ids), StockDocLine.pack_size > 0)
+              .join(Product, Product.id == StockDocLine.product_id)
+              .filter(StockDoc.doc_type == int(StockDocType.RECEIPT), StockDocLine.product_id.in_(ids),
+                      StockDocLine.pack_size > 0, StockDocLine.unit_id == Product.stock_unit_id)
               .with_entities(func.max(StockDocLine.id)).group_by(StockDocLine.product_id))
     sizes = dict(db.query(StockDocLine.product_id, StockDocLine.pack_size).filter(StockDocLine.id.in_(newest)).all())
     return [{"product_id": pid, "pack_size": int(sizes.get(pid) or 0)} for pid in ids]

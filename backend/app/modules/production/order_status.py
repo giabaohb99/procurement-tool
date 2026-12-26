@@ -157,13 +157,19 @@ def apply_receipt_totals(db: Session, order_line_ids) -> None:
     if not ids:
         return
     db.flush()
-    lines = db.query(ProductionOrderLine).filter(ProductionOrderLine.id.in_(ids)).all()
+    #  Khóa dòng đơn: hai lượt cộng cùng một dòng đi lần lượt. KHÔNG khóa các lần nhập (hàm đồng bộ đang giữ khóa lần nhập
+    #  của nó và chờ khóa dòng này: khóa ngược chiều là khóa chéo). Gọi làm câu ĐẦU của một giao dịch mới thì câu đọc sau
+    #  thấy mọi lần nhập đã ghi xong (MySQL REPEATABLE READ chụp ảnh ở câu đọc thường đầu tiên); xem `settle_line_totals`.
+    lines = (db.query(ProductionOrderLine).filter(ProductionOrderLine.id.in_(ids))
+             .order_by(ProductionOrderLine.id).with_for_update().all())
     sums = {ln.id: {"produced": ZERO, "invoiced": ZERO, "received": ZERO, "returned": ZERO} for ln in lines}
     last_date: dict[int, object] = {}
     for line_id, order_id, kind, qty, invoice_no, doc_date in (
             db.query(ProductionReceipt.order_line_id, ProductionReceipt.order_id, ProductionReceipt.kind,
                      ProductionReceipt.posted_qty, ProductionReceipt.invoice_no, ProductionReceipt.doc_date)
-            .filter(ProductionReceipt.order_line_id.in_(ids), ProductionReceipt.is_cancelled.is_(False))):
+            #  Cộng `posted_qty` của MỌI lần nhập, kể cả lần đã bỏ mà phiếu chưa gỡ được (còn trong sổ kho); lần gỡ xong
+            #  có `posted_qty` 0 nên tự ra ngoài (thiết kế 4.6, rà ráp của Agent 6).
+            .filter(ProductionReceipt.order_line_id.in_(ids))):
         bucket = sums.get(line_id)
         if bucket is None:
             continue
@@ -188,3 +194,11 @@ def apply_receipt_totals(db: Session, order_line_ids) -> None:
     for order in db.query(ProductionOrder).filter(ProductionOrder.id.in_(order_ids)):
         order.last_receipt_date = last_date.get(order.id)
         refresh_order(db, order)
+
+
+def settle_line_totals(db: Session, order_line_ids) -> None:
+    """Cộng lại số của dòng đơn trong một giao dịch MỚI và commit (rà ráp lượt ba của Agent 6). Hàm đồng bộ cộng trong giao
+    dịch của nó, có thể không thấy lần nhập người khác vừa ghi; lượt chốt này chạy sau cùng nên người xong sau cùng ra đúng số."""
+    db.commit()
+    apply_receipt_totals(db, order_line_ids)
+    db.commit()

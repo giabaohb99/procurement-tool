@@ -151,6 +151,10 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
     if req is not None and req.status not in EDITABLE_STATUSES:
         raise HTTPException(409, "Chỉ sửa được yêu cầu nháp hoặc bị trả lại")
     errors, products = _validate(db, data, for_submit=data.submit)
+    #  Plan điều 42, cùng lượt với các lỗi khác (hợp đồng mục 2: trả hết lỗi một lần).
+    if not any(e["field"] == "company_id" for e in errors) and data.company_id not in {
+            c["id"] for c in allowed_companies(db, user, req)}:
+        errors.append({"field": "company_id", "message": "Công ty nằm ngoài phạm vi dữ liệu của bạn"})
     if errors:
         raise FieldErrors(errors)
     creating = req is None
@@ -172,9 +176,6 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
     db.flush()
     if creating:
         req.code = f"YCSX{req.id:05d}"
-    if data.company_id not in {c["id"] for c in allowed_companies(db, user, None if creating else req)}:
-        #  Plan điều 42: công ty ngoài phạm vi thì sau khi lưu chính người lập, trưởng phòng và người cùng phòng không còn thấy.
-        raise FieldErrors([{"field": "company_id", "message": "Công ty nằm ngoài phạm vi dữ liệu của bạn"}])
     _save_lines(db, req, data, products, actor)
     db.flush()
     if creating:

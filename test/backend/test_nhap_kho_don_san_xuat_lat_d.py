@@ -112,6 +112,10 @@ def test_thu_tu_ghi_so_va_thoi_bo_khi_khong_go_duoc(db):
     finished = next(r for r in db.query(ProductionReceipt) if r.kind == 1)
     out = _batch(w, cancel=[finished.id])
     assert out["summary"]["failed"] == 1, "hàng đã chuyển về kho nên chưa gỡ được phiếu nhập"
+    assert out["line"]["qty_produced"] == "3500.000", "phiếu còn trong sổ thì số đã sản xuất vẫn tính 3.500"
+    out = _batch(w, create=[{"kind": 1, "doc_date": today, "qty": "480"}])
+    assert out["line"]["qty_produced"] == "3980.000", "rà ráp Agent 6: không tụt về 480"
+    _batch(w, cancel=[out["receipts"][0]["id"]])
     out = _batch(w, restore=[finished.id])
     db.expire_all()
     row = db.get(ProductionReceipt, finished.id)
@@ -120,3 +124,21 @@ def test_thu_tu_ghi_so_va_thoi_bo_khi_khong_go_duoc(db):
     moving = next(r for r in db.query(ProductionReceipt) if r.kind == 4)
     out = _batch(w, cancel=[finished.id, moving.id])
     assert out["summary"] == {"created": 0, "updated": 0, "cancelled": 2, "failed": 0}, "bỏ nhận về trước rồi bỏ nhập"
+
+
+def test_ra_cheo_agent3_giam_nhan_ve_ghi_truoc_va_so_0_khi_sua(db):
+    """Sửa giảm cả thành phẩm lẫn nhận về trong một lượt (thành phẩm gửi trước) vẫn qua; sửa số về 0 báo theo ô."""
+    w = build_world(db)
+    today = w.today.isoformat()
+    _batch(w, create=[{"kind": 1, "doc_date": today, "qty": "3000"}, {"kind": 4, "doc_date": today, "qty": "2500"}])
+    finished = next(r for r in db.query(ProductionReceipt) if r.kind == 1)
+    moving = next(r for r in db.query(ProductionReceipt) if r.kind == 4)
+    out = _batch(w, update=[{"id": finished.id, "qty": "2000"}, {"id": moving.id, "qty": "1500"}])
+    assert [r["id"] for r in out["receipts"]] == [moving.id, finished.id], "nhận về sửa giảm ghi sổ trước"
+    assert out["receipts"][0]["state"] == int(ProductionReceiptState.POSTED)
+    assert out["line"]["qty_received"] == "1500.000"
+    #  Giảm lần nhập thành phẩm khi đã có hàng chuyển đi: receipt_sync hủy phiếu cũ rồi lập lại nên tồn âm giữa chừng
+    #  (đã báo Agent 3); số đã sản xuất giữ số cũ cho tới khi sửa.
+    with pytest.raises(FieldErrors) as err:
+        _batch(w, update=[{"id": finished.id, "qty": "0"}])
+    assert [e["field"] for e in err.value.errors] == ["update[0].qty"]
