@@ -280,7 +280,7 @@ Lát 2, ghi nhận được nhưng không bắt buộc:
 
 ## 10. Công nợ mức cơ bản
 
-Lát 2. Dòng đơn có ô đơn giá gia công (không bắt buộc). Khi phiếu nhập thành phẩm của dòng có đơn giá được xác nhận, máy ghi một khoản phải trả cho nơi gia công bằng số nhập nhân đơn giá, dùng lại sổ phải trả và yêu cầu thanh toán của Thu mua với một loại nguồn mới. Không có đơn giá thì không sinh gì.
+Lát 2. Dòng đơn có ô đơn giá gia công (không bắt buộc). Khi phiếu nhập của dòng có đơn giá được xác nhận (nhập thành phẩm, nhập mẫu, nhập dư đều tính), máy ghi một khoản phải trả cho nơi gia công bằng số nhập nhân đơn giá, dùng lại sổ phải trả và yêu cầu thanh toán của Thu mua với một loại nguồn mới. Không có đơn giá thì không sinh gì.
 
 Thẻ *Công nợ nơi gia công* trên đơn hiện bốn số: phải trả, đã đề nghị thanh toán, đã trả, còn nợ; bên dưới là khoản phải trả theo từng phiếu nhập và danh sách **yêu cầu thanh toán** của đơn (số phiếu, ngày, số tiền, trạng thái chờ duyệt, đã duyệt chờ chi, đã chi). Nút *Tạo yêu cầu thanh toán* mở phiếu của phần Tài chính điền sẵn nơi gia công và đơn. Duyệt và chi vẫn làm ở phần Tài chính; thẻ này chỉ đọc để biết đơn đã được trả chưa.
 
@@ -357,7 +357,7 @@ Khi viết thiết kế dữ liệu phải đếm dữ liệu thật: số đơn
 
 **Cổng 3.** Agent 4 rà mã và kiểm trên dev theo phiếu kiểm của ba vai. Chỉ A1 dựng dev, và chỉ dựng khi xong trọn một nghiệp vụ.
 
-Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm kiểm lại các luồng cũ; (b) Yêu cầu sản xuất; (c) Đơn hàng sản xuất tới bước gửi nơi gia công; (d) nhập kho và tiến độ; (e) lát 2.
+Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm kiểm lại các luồng cũ; (b) Yêu cầu sản xuất; (c) Đơn hàng sản xuất tới bước gửi nơi gia công; (d) nhập kho và tiến độ; (e) lát 2; (f) chuyển đơn đang làm dở từ sheet (công cụ nạp, chạy thử trước, chạy lại được; làm sau khi (c) và (d) có API).
 
 ## 15. Điều đã chốt, điều giả định, câu còn mở
 
@@ -385,6 +385,8 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 20. *Giá bán thấp nhất theo CSBH* có một ô trên dòng yêu cầu, chỉ để ghi nhận: không kiểm, không ràng buộc.
 21. Trạng thái: chỉ tự động các trạng thái đã đủ thông tin (sáu trạng thái ở mục 5.1); còn lại đổi tay, đủ thông tin thì cho tự động sau.
 22. Ô *Mới* hoặc *Xử lý* giữ lại trên dòng yêu cầu, tạm là ô chữ; sau này đổi kiểu.
+23. Hàng mẫu và hàng dư **có tính tiền gia công** (chốt 26/12): khoản phải trả sinh từ cả ba loại nhập thành phẩm, nhập mẫu, nhập dư.
+24. Đơn đang làm dở trên sheet **phải chuyển sang ERP**, làm luôn trong đợt này (chốt 26/12). Thiết kế ở [thiet-ke-chuyen-don-tu-sheet.md](thiet-ke-chuyen-don-tu-sheet.md).
 
 **A1 chốt ngày 26/12 từ các điểm agent nêu khi rà (bản mẫu 1.0 đã sửa theo); chủ dự án thấy sai thì sửa**
 
@@ -431,8 +433,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 
 1. Ai thuộc bộ phận nào trong bảy bộ phận duyệt (cần lúc cấu hình luồng).
 2. Nhân sự kho thật nhận phần nào khi chủ dự án chốt với bộ phận kho.
-3. Đơn đang làm dở trên sheet có chuyển sang ERP không, hay chỉ đơn mới; nếu chuyển thì mã cũ ghi vào đâu. Chờ chủ dự án.
-4. Hàng mẫu, hàng dư có tính tiền gia công không (thuộc phần công nợ, làm ở đợt sau). Chờ chủ dự án.
+3. Chuyển đơn từ sheet: tệp sheet thật lấy ở đâu; chỉ đơn dở hay cả đơn đã xong; tồn ở nơi gia công đi theo tồn đầu của Kho hay lần nhập cũ sinh phiếu; công ty của đơn cũ. Chờ chủ dự án (bốn câu ở mục 12 của thiết kế chuyển đơn).
 
 ## 16. Rủi ro
 
