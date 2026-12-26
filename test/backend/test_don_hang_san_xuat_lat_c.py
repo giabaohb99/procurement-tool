@@ -516,3 +516,38 @@ def a3_reason_blank(sx, oid: int) -> list[str]:
     """Lý do toàn khoảng trắng coi như thiếu (điều 37), xét bằng tài khoản có quyền đổi trạng thái đơn đã hủy."""
     return field_errors(sx.client_as(sx.world.actor("a3")).post(f"{ORDER_URL}/{oid}/status",
                                                                 json={"status": 130, "reason": "   "}))
+
+
+def test_t43_may_chu_18_gio_utc_lap_don_ngay_hom_sau(sx, monkeypatch):
+    """Phiếu T43: máy chủ 18:00 UTC ngày D (01:00 giờ VN ngày D+1): lập yêu cầu và lập đơn ngày D+1 lưu được; cảnh báo trễ
+    tính theo D+1."""
+    from datetime import datetime as real_datetime
+    from datetime import time
+
+    from app.core import vn_time
+
+    utc_evening = real_datetime.combine(date.today(), time(18, 0))
+
+    class _Clock(real_datetime):
+        @classmethod
+        def utcnow(cls):
+            return utc_evening
+
+    monkeypatch.setattr(vn_time, "datetime", _Clock)
+    d1 = date.today() + timedelta(days=1)
+    c = sx.client_as(sales(sx.world, "a1"))
+    body = request_body(sx.world, sx.cat)
+    body["request_date"] = d1.isoformat()
+    rid = data(c.post(REQ_URL, json=body))["id"]
+    request_bridge._on_approved(sx.db, rid, _Instance())
+    lid = lines_of(sx.db, rid)[0].id
+    order_body = _order_body(sx, [lid])
+    order_body["order_date"] = d1.isoformat()
+    a2 = sx.client_as(coordinator(sx.world, "a2"))
+    oid = data(a2.post(ORDER_URL, json=order_body))["id"]
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["delay_days"] == 0, "đơn lập hôm nay theo lịch VN"
+    order = _order(sx, oid)
+    order.order_date = d1 - timedelta(days=4)
+    sx.db.commit()
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["warning"] == "notice", "4 ngày tính tới D+1"
+    assert [r["id"] for r in data(a2.get(ORDER_URL, params={"warning": "notice"}))["items"]] == [oid]
