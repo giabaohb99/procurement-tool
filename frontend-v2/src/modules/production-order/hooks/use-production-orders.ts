@@ -36,6 +36,7 @@ import {
 } from '../api/production-order-api'
 import { isMock } from '../api/data-source'
 import { listCompanies, listOrderOwners, listProcessors } from '../api/lookup-api'
+import { getOrderPayables, patchLinePrice } from '../api/production-payable-api'
 import { MockApiError } from '../mock/mock-util'
 import { branchesFromStages } from '../utils/approval-branches'
 import type {
@@ -331,5 +332,29 @@ export function useReceivingList(id: number) {
     queryKey: queryKeys.productionOrder.card(id, 'receiving-list'),
     queryFn: () => getReceivingList(id),
     enabled: id > 0,
+  })
+}
+
+/** Thẻ Công nợ nơi gia công; chỉ gọi khi thẻ mở và người xem có quyền đơn giá. */
+export function useOrderPayables(id: number) {
+  return useQuery({
+    queryKey: queryKeys.productionOrder.card(id, 'payables'),
+    queryFn: () => getOrderPayables(id),
+  })
+}
+
+export function usePatchLinePrice(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ lineId, unit_price, vat_rate }: { lineId: number; unit_price: string | null; vat_rate: string | null }) =>
+      patchLinePrice(id, lineId, { unit_price, vat_rate }),
+    onSuccess: (result) => {
+      toast.success('Đã lưu đơn giá')
+      showWarnings(result.warnings)
+      return queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.card(id, 'payables') })
+    },
+    onError: (error) => {
+      if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
+    },
   })
 }

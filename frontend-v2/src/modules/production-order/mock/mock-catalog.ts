@@ -13,7 +13,7 @@ export const MOCK_ME_ID = 2
  * Quyền của người xem dữ liệu mẫu. Mặc định là Chuyên viên (plan điều 30: không có `cancel`); bài kiểm bật
  * `canCancel` để thử luồng của Quản lý sản xuất (Hủy đơn, Mở lại, Hoàn lại).
  */
-export const MOCK_VIEWER = { canCancel: false }
+export const MOCK_VIEWER = { canCancel: false, canPrice: true }
 
 export const MOCK_PRODUCTS: MockProduct[] = [
   { id: 1, code: 'HH-A', name: 'Hàng hóa A', legal_name: 'Tên pháp lý A', unit_name: 'Gói', pack_size: 100, shelf_life_months: 24, brand_name: 'Thương hiệu X', category_name: 'Thành phẩm' },

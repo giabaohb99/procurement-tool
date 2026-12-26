@@ -447,7 +447,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 46. Ghi lần nhập trên đơn chưa đủ duyệt hoặc chưa có ngày gửi đơn: vẫn cho ghi, bảng nhập kho hiện câu nhắc vàng (*Đơn chưa đủ duyệt* hoặc *Đơn chưa có ngày gửi đơn*). Không chặn.
 47. Lần nhập loại *Nhận về kho* là chuyển hàng từ kho nơi gia công về kho công ty và **hoàn tất ngay**: hàng vào tồn kho công ty cùng lúc ghi lần nhập, không dừng ở *Đang vận chuyển*. Lý do: người dùng ghi lần nhận khi hàng đã về tới kho. Ví dụ: nhận về 2.000 thì kho nơi gia công giảm 2.000, kho công ty tăng 2.000.
 48. Xuất Excel của ba màn danh sách đi theo khuôn xuất chung của ERP; đọc theo lô và chạy nền cho tệp trên 10.000 dòng để đợt sau.
-49. Công nợ nơi gia công, hai điểm A1 tạm chốt để làm được ngay, chờ chủ dự án xác nhận: thuế suất ghi theo từng dòng đơn, để trống thì không tính thuế; khoản phải trả thuộc phòng của người phụ trách đơn. Đơn giá gia công không bắt buộc: dòng chưa có đơn giá thì chưa sinh khoản phải trả, ghi đơn giá sau thì máy tính lại cho các lần nhập đã có.
+49. Công nợ nơi gia công, chủ dự án chốt chiều 26/12: **thuế suất lấy theo nơi gia công** (một ô thuế suất gia công trên hồ sơ nơi gia công; để trống thì không tính thuế). Hướng này là tạm, có thể đổi sau, nên chỗ lấy thuế suất gom về một hàm duy nhất. **Khoản phải trả thuộc công ty đứng tên hóa đơn, tức công ty của đơn, và thuộc phòng của người phụ trách đơn.** Đơn giá gia công không bắt buộc: dòng chưa có đơn giá thì chưa sinh khoản phải trả, ghi đơn giá sau thì máy tính lại cho các lần nhập đã có.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 

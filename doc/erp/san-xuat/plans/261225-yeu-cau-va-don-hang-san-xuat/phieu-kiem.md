@@ -719,28 +719,30 @@ Một kịch bản Python chạy trong ảnh api, gọi đường API **ngay tro
 
 | Mã | Đường gọi | Tham số đo | Ngưỡng thời gian | Ngưỡng số câu | Lần chậm thứ hai (ms) | Số câu (trừ nền) | Kết quả |
 |---|---|---|---|---|---|---|---|
-| H01 | Danh sách yêu cầu | trang 20, lọc công ty và trạng thái, trang 1, 50, 500 | 300 ms | 6, không tăng theo số dòng | | | |
-| H02 | Danh sách đơn | trang 20, lọc nơi gia công, trạng thái, cảnh báo | 300 ms | 6, không tăng theo số dòng | | | |
-| H03 | Thẻ Chờ lên đơn | trang 20, lọc công ty | 300 ms | 6 | | | |
-| H04 | Gói chính trang chi tiết yêu cầu | yêu cầu 5 dòng và yêu cầu 50 dòng | 200 ms | 8 | | | |
-| H05 | Gói chính trang chi tiết đơn | đơn 3 dòng và đơn 50 dòng | 200 ms | 8 | | | |
-| H06 | Thẻ Lịch sử phê duyệt của đơn | đơn đủ 7 nhánh | 200 ms | 4 | | | |
-| H07 | Thẻ Nhập kho của đơn | đơn có 200 lần nhập | 200 ms | 4 | | | |
-| H08 | Thẻ Vật tư đã xuất | đơn có 30 phiếu xuất | 200 ms | 4 | | | |
-| H09 | Thẻ Công nợ | đơn có 50 khoản phải trả | 200 ms | 4 | | | |
-| H10 | Thẻ Chứng từ | đơn có 30 tệp | 200 ms | 4 | | | |
-| H11 | Thẻ Trao đổi | 100 trao đổi | 200 ms | 4 | | | |
-| H12 | Thẻ Lịch sử thao tác | 500 dòng nhật ký | 200 ms | 4 | | | |
-| H13 | Thẻ Đơn liên kết, thẻ Nhập kho của yêu cầu | yêu cầu có 10 đơn | 200 ms | 4 | | | |
-| H14 | Mở popup dòng đơn | dòng có 50 lần nhập | 200 ms | 5 (hai câu đầu là gác quyền và phạm vi; điều kiện 4.4 sửa 26/12) | | | |
-| H15 | Lưu popup dòng | 5, 10, 20 lần nhập mới | 800 ms với 20 lần | không tăng theo bình phương | | | |
-| H16 | Tiến độ sản xuất | trang 20, lọc công ty, nơi, khoảng ngày, sắp theo ngày phiếu; trang 1, 50, 500 | 400 ms | 6 | | | |
-| H17 | Xuất Excel danh sách đơn | 10.000 dòng | 15 giây | | | | |
-| H18 | Xuất Excel Tiến độ | 10.000 dòng | 15 giây | | | | |
+| H01 | Danh sách yêu cầu | trang 20, lọc công ty và trạng thái, trang 1, 50, 500 | 300 ms | 6, không tăng theo số dòng | 62 | 6 (3 sau nền) | Đạt |
+| H02 | Danh sách đơn | trang 20, lọc nơi gia công, trạng thái, cảnh báo | 300 ms | 6, không tăng theo số dòng | 649 | 7 (4 sau nền) | Trượt thời gian: câu đếm Chờ lên đơn quét 50.000 yêu cầu (210 ms), câu đếm tổng bọc bảng tạm (100 ms); đã gửi Agent 5 |
+| H03 | Thẻ Chờ lên đơn | trang 20, lọc công ty | 300 ms | 6 | 177 | 3 | Đạt |
+| H04 | Gói chính trang chi tiết yêu cầu | yêu cầu 5 dòng và yêu cầu 50 dòng | 200 ms | 8 | 47 | 11 (8 sau nền) | Đạt sau khi trừ nền |
+| H05 | Gói chính trang chi tiết đơn | đơn 3 dòng và đơn 50 dòng | 200 ms | 8 | 61 | 8 (5 sau nền) | Đạt |
+| H06 | Thẻ Lịch sử phê duyệt của đơn | đơn đủ 7 nhánh | 200 ms | 4 |  |  | Chưa đo: bộ sinh chưa có phiên duyệt nhiều nhánh |
+| H07 | Thẻ Nhập kho của đơn | đơn có 200 lần nhập | 200 ms | 4 | 83 | 3 | Đạt |
+| H08 | Thẻ Vật tư đã xuất | đơn có 30 phiếu xuất | 200 ms | 4 |  |  | Chưa có đường (lát e) |
+| H09 | Thẻ Công nợ | đơn có 50 khoản phải trả | 200 ms | 4 |  |  | Chưa có đường (lát e) |
+| H10 | Thẻ Chứng từ | đơn có 30 tệp | 200 ms | 4 |  |  | Chưa đo (đường chung, kịch bản chưa có) |
+| H11 | Thẻ Trao đổi | 100 trao đổi | 200 ms | 4 |  |  | Chưa đo (đường chung, kịch bản chưa có) |
+| H12 | Thẻ Lịch sử thao tác | 500 dòng nhật ký | 200 ms | 4 |  |  | Chưa đo (đường chung, kịch bản chưa có) |
+| H13 | Thẻ Đơn liên kết, thẻ Nhập kho của yêu cầu | yêu cầu có 10 đơn | 200 ms | 4 | 61 (đơn liên kết); 511 (nhập kho, trung vị 90) | 4; 4 | Đơn liên kết đạt; Nhập kho vượt ở lần chậm (câu chính 9 ms theo EXPLAIN, đỉnh lẻ lúc bộ đệm lạnh), đo lại khi lên dev |
+| H14 | Mở popup dòng đơn | dòng có 50 lần nhập | 200 ms | 5 (hai câu đầu là gác quyền và phạm vi; điều kiện 4.4 sửa 26/12) | 58 | 6 (3 sau nền) | Đạt |
+| H15 | Lưu popup dòng | 5, 10, 20 lần nhập mới | 800 ms với 20 lần | không tăng theo bình phương | 679 (20 lần) | 5 lần 147, 10 lần 222, 20 lần 422 câu (×1,9) | Đạt |
+| H16 | Tiến độ sản xuất | trang 20, lọc công ty, nơi, khoảng ngày, sắp theo ngày phiếu; trang 1, 50, 500 | 400 ms | 6 | 384 (thêm hai chỉ mục đề nghị: 214) | 3 | Đạt; đề nghị Agent 5 thêm chỉ mục (processor_id, company_id, is_deleted) ở đơn và (order_line_id, is_cancelled, doc_date) ở lần nhập |
+| H17 | Xuất Excel danh sách đơn | 10.000 dòng | 15 giây | | 458 (đơn 20 ngày, dưới trần) |  | Chưa đo được 10.000 dòng: xuất đơn đang theo trần chung 5.000 dòng (trái hợp đồng 7.6); đã gửi Agent 5 |
+| H18 | Xuất Excel Tiến độ | 10.000 dòng | 15 giây | | 4.136 (khoảng 9.000 dòng) |  | Đạt |
 
 **Nợ để đợt sau (plan điều 48):** hợp đồng 7.6 đòi xuất Excel đọc theo lô 2.000 dòng và chạy nền khi trên 10.000 dòng. Cả ba đường xuất (yêu cầu, đơn, Tiến độ) đang theo khuôn `check_row_limit` chung của repo: đọc hết rồi chặn khi quá trần. Đợt này chỉ đo H17, H18 ở 10.000 dòng; việc đọc theo lô và chạy nền làm cùng khuôn chung ở đợt sau.
 
 Kèm bảng: mã commit, ngày đo, cấu hình máy thử (lõi, bộ nhớ, giới hạn bộ nhớ của container), số dòng thật của từng bảng lúc đo.
+
+**Đo lần 1 (Agent 3, 26/12/2026):** commit erp-v2 2b2dcb1a4; MySQL 8.4 riêng (container `a3-sx-lon`, trần RAM 1 GB, `innodb_buffer_pool_size` 512 MB, mạng riêng), ứng dụng một tiến trình trong ảnh `kho-kiem:local` (trần 3 GB) gọi trong tiến trình bằng `TestClient`; máy Docker 8 lõi, 10 GB. Dữ liệu sinh bằng `sinh_du_lieu_lon_san_xuat.py` (bản trước sửa 8d923f8bb, nên `received_pct` và số cộng sẵn của dòng yêu cầu chưa điền, không ảnh hưởng các đường đo), nạp 6 phút 45 giây: yêu cầu 50.000, dòng yêu cầu 147.255, đơn 100.000, dòng đơn 296.621, mối nối 266.529, lần nhập 1.028.080, nhật ký trạng thái 400.000, phần bộ phận 2.076.347, phiếu kho và dòng phiếu 977.628. Số câu: kịch bản trừ nền đo bằng `/api/health` (0 câu, không xác thực); nền thật của một người đã đăng nhập là 3 câu (đọc tài khoản, ảnh đại diện, ghi nhật ký yêu cầu), cột số câu ghi cả hai số. Lần chậm H16 trước khi sửa là 1.005 ms (mã của Agent 3 đã gộp thành một lượt khóa). Bảng đủ: `D:/tmp/c9/g1/do2.md` trên máy đo.
 
 Các ngưỡng là A1 đề nghị; nếu quy định hiệu năng chung của ERP chặt hơn thì theo quy định chung (điều kiện 4.4).
 
