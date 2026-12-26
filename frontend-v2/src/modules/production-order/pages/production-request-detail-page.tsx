@@ -8,7 +8,6 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
 import { CardCollapseScope } from '@/shared/ui/card-collapse'
 import { DetailPageHeader } from '@/shared/ui/detail-page-header'
-import { ErrorState } from '@/shared/ui/error-state'
 import { FormCard } from '@/shared/ui/form-card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
@@ -19,6 +18,7 @@ import { RequestInfoCard } from '../components/request-info-card'
 import { RequestLineDialog } from '../components/request-line-dialog'
 import { RequestLinesTable } from '../components/request-lines-table'
 import { RequestLinkedOrdersCard } from '../components/request-linked-orders-card'
+import { RequestLoadError } from '../components/request-load-error'
 import { RequestReceiptsCard } from '../components/request-receipts-card'
 import { BlockedBadges, RequestStatusBadge } from '../components/request-status-badge'
 import { WAITING_URL_KEYS } from '../components/waiting-lines-table'
@@ -37,9 +37,8 @@ const REASON_DIALOG = {
 /** M2. Chi tiết Yêu cầu sản xuất: bảy thẻ xếp dọc, hai thẻ đơn liên kết và nhập kho tải riêng. */
 export function ProductionRequestDetailPage() {
   const { id: idParam } = useParams()
-  const navigate = useNavigate()
   const id = idParam && /^\d+$/.test(idParam) ? Number(idParam) : null
-  const { data: request, isLoading, error } = useProductionRequest(id)
+  const { data: request, isLoading, error, refetch } = useProductionRequest(id)
   //  Duyệt xong có thể ra ngoài phạm vi xem: lần tải lại trả 404 mà dữ liệu cũ vẫn còn trong bộ nhớ đệm.
   const isGone = (error as AxiosError | null)?.response?.status === 404
 
@@ -52,16 +51,7 @@ export function ProductionRequestDetailPage() {
     )
   }
   if (!request || isGone) {
-    return (
-      <ErrorState
-        title="Không tìm thấy yêu cầu sản xuất"
-        description="Yêu cầu có thể đã bị xóa hoặc nằm ngoài phạm vi dữ liệu của bạn."
-      >
-        <Button variant="outline" onClick={() => navigate(appRoutes.production.requests)}>
-          Về danh sách yêu cầu
-        </Button>
-      </ErrorState>
-    )
+    return <RequestLoadError error={error} onRetry={() => void refetch()} />
   }
   return <RequestDetail key={request.id} request={request} />
 }

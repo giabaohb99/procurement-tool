@@ -89,7 +89,7 @@ export function ProductionReceiptEditor({
   const warehouses = data?.warehouses ?? NO_WAREHOUSES
   const rows = buildReceiptRows(data?.receipts ?? [], draft)
   const changes = countReceiptChanges(rows)
-  const receiptChanged = changes.created + changes.updated + changes.infoOnly + changes.cancelled > 0
+  const receiptChanged = changes.created + changes.updated + changes.infoOnly + changes.cancelled + changes.restored > 0
   const qtyChanged = qtyOrdered.from !== qtyOrdered.to || qtySample.from !== qtySample.to
   const pending = save.isPending || saveQty.isPending
 
@@ -267,7 +267,7 @@ function ConfirmPanel({
   onDiscard: () => void
   onConfirm: () => void
 }) {
-  const { created, updated, infoOnly, cancelled, blank } = changes
+  const { created, updated, infoOnly, cancelled, restored, blank } = changes
   const touchesStock = created + updated + cancelled > 0
   const title = touchesStock ? 'Xác nhận tạo và cập nhật phiếu kho?' : canSave ? 'Lưu thay đổi của dòng?' : 'Đóng mà không lưu?'
   return (
@@ -291,6 +291,7 @@ function ConfirmPanel({
               {cancelled} lần nhập bị bỏ: máy <b>hủy {cancelled} phiếu kho</b>
             </li>
           )}
+          {restored > 0 && <li>{restored} lần nhập thôi bỏ: giữ lại phiếu kho đang có</li>}
           {infoOnly > 0 && <li>{infoOnly} lần nhập chỉ sửa hóa đơn, Lab, xe hoặc ghi chú: không lập lại phiếu kho</li>}
           {qtyOrdered.from !== qtyOrdered.to && (
             <li>

@@ -208,6 +208,12 @@ export async function mockSaveReceipts(orderId: number, lineId: number, input: R
     post(stored, 'cancelled')
     writeLog(order, `Bỏ lần nhập ${stored.code}`)
   }
+  for (const id of input.restore) {
+    const stored = order.receipts.find((receipt) => receipt.id === id) as StoredReceipt
+    stored.is_cancelled = false
+    syncStock(stored)
+    writeLog(order, `Thôi bỏ lần nhập ${stored.code}`)
+  }
   const after = effectiveOrderStatus(order)
   return {
     summary,
@@ -226,6 +232,7 @@ export async function mockSaveLineQty(
     create: [],
     update: [],
     cancel: [],
+    restore: [],
   })
 }
 

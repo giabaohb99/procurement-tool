@@ -97,6 +97,17 @@ it('chưa khai luồng duyệt: báo cảnh báo, không báo đã gửi duyệt
   expect(toast.success).not.toHaveBeenCalled()
 })
 
+it('máy chủ lỗi: báo không tải được, bấm Thử lại thì mở ra, không nói đã bị xóa', async () => {
+  const request = await productionRequestApi.detail(23)
+  const detail = vi.spyOn(productionRequestApi, 'detail').mockRejectedValue({ response: { status: 502 } })
+  const user = openPage(routes.requestDetail(23))
+  expect(await screen.findByText('Không tải được yêu cầu sản xuất')).toBeInTheDocument()
+  expect(screen.queryByText(/bị xóa/)).not.toBeInTheDocument()
+  detail.mockResolvedValue(request)
+  await user.click(screen.getByRole('button', { name: 'Thử lại' }))
+  expect(await screen.findByText('Sản phẩm yêu cầu và tiến độ')).toBeInTheDocument()
+})
+
 it('duyệt xong mà yêu cầu ra ngoài phạm vi xem: báo không tìm thấy, không giữ trang cũ', async () => {
   const request = await productionRequestApi.detail(23)
   const detail = vi.spyOn(productionRequestApi, 'detail').mockResolvedValue(request)

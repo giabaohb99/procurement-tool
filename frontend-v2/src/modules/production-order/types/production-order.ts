@@ -375,3 +375,15 @@ export interface DeptRowInput {
 export interface DeptActionResult {
   warnings?: { code: string; message: string }[]
 }
+
+/* ---------- Popup dòng đơn M8 (mục 7.1, phần của dòng) ---------- */
+
+/** Gói popup dòng: mọi ô của dòng ở gói chính, thêm phần yêu cầu và quyền. Phần lần nhập do bảng Nhập kho tự đọc. */
+export interface OrderLinePackage extends OrderDetailLine {
+  need_date: string | null
+  request_note: string
+  shelf_life_months: number | null
+  can_edit_receipts: boolean
+  can_edit_qty: boolean
+  can_edit_sample: boolean
+}

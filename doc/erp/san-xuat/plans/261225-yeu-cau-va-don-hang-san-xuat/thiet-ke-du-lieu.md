@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 0.1 | 25/12/2026 | NSU209 (A1 Điều phối) | Nháp để chủ dự án xem; Agent 5 rà với mã rồi mới khóa | Cấp số khi bắt đầu lập trình |
 | 0.2 | 26/12/2026 | Agent 5 | Rà với mã erp-v2 376d042b6, trả lời bảy điểm ở mục 11, chờ Agent 3 rà. Những gì đổi so với 0.1 và vì sao: mục 12 | Cấp số khi bắt đầu lập trình |
+| 0.3 | 26/12/2026 | Agent 5 | Khớp mã đã lập trình (erp-v2, migration tới `sxdh832`) và plan mục 15 điều 18 tới 42: bốn cột *Bỏ phần còn lại* trên dòng yêu cầu (điều 19), `legacy_code` và `approval_restart` trên đơn (điều 14), đơn đã đóng tính như đơn hủy (điều 41), luật trạng thái yêu cầu theo plan 5.2, 39 ô bộ phận nạp sẵn kèm năm ô vật tư cho mẫu in (điều 25), bảng duyệt đã có cột nhánh (G1) | |
 
 Tài liệu này đi cùng [plan](plan.md), [bản mẫu màn hình](ban-mau-man-hinh.html), [điều kiện xong](dieu-kien-nghiem-thu.md) và [hợp đồng API](hop-dong-api.md).
 
@@ -131,10 +132,14 @@ Có thêm khuôn xóa mềm.
 | `packaging_survey` | số nhỏ | có | Khảo sát VTBB: 0 chưa, 1 đã khảo sát |
 | `min_sale_price` | đơn giá | không | Giá bán thấp nhất theo CSBH. **Chỉ ghi nhận**, không kiểm, không ràng buộc |
 | `note` | chữ 500 | có | Yêu cầu khác |
-| `qty_ordered` | số lượng | có | Máy cộng: đã lên đơn (bỏ đơn đã hủy) |
+| `qty_ordered` | số lượng | có | Máy cộng: đã lên đơn. Đơn đã hủy hoặc đã đóng chỉ tính phần đã nhận về, phần chưa nhận quay lại chờ (plan điều 20, 41). Ví dụ đặt 2.100, nhận 500, đóng: 500 |
 | `qty_produced` | số lượng | có | Máy cộng: nơi gia công đã làm |
 | `qty_received` | số lượng | có | Máy cộng: đã nhận về (trừ phần trả lại) |
-| `is_open` | đúng sai | có | Máy tính: yêu cầu đã duyệt và còn số chưa lên đơn (cho thẻ *Chờ lên đơn*) |
+| `qty_skipped` | số lượng | có | *Bỏ phần còn lại* (plan điều 19): số đã bỏ, bằng số còn chờ lúc bấm. Chuyên viên và Quản lý bỏ; chỉ Quản lý hoàn lại (đưa về 0) |
+| `skip_reason` | chữ 500 | có | Lý do bỏ (bắt buộc khi bỏ) |
+| `skipped_by` | id tới `tab_employee` | không | Người bỏ |
+| `skipped_at` | ngày giờ | không | Lúc bỏ (UTC như quy ước phần Kho) |
+| `is_open` | đúng sai | có | Máy tính: yêu cầu đã duyệt hoặc đang thực hiện và còn số chờ lên đơn (`qty - qty_ordered - qty_skipped` > 0), cho thẻ *Chờ lên đơn* |
 | `extra` | JSON | không | Chỗ để thêm ô chỉ ghi nhận sau này mà chưa cần sửa bảng. Ô nào cần lọc hay sắp xếp thì không để ở đây |
 
 ### 4.3 `tab_production_order`: đơn hàng sản xuất
@@ -167,6 +172,8 @@ Có thêm khuôn xóa mềm.
 | `processor_note` | chữ 500 | có | Ghi chú nơi gia công |
 | `note` | chữ 500 | có | Ghi chú của đơn |
 | `split_from_id` | id tới chính bảng này | không | Đơn gốc, khi đơn này sinh ra do tách |
+| `legacy_code` | chữ 50, có index | có | Số đơn cũ trên sheet; ô tìm danh sách tìm cả cột này. Thêm ở `sxdh831`; việc chuyển đơn từ sheet đã gác (plan điều 24), cột để nguyên |
+| `approval_restart` | đúng sai | có | Lần gửi duyệt kế tiếp duyệt lại từ đầu: bật khi đổi nơi gia công hoặc công ty của đơn đã từng gửi duyệt, tắt khi gửi (`restart_approvals` của G1, plan điều 14). Thêm ở `sxdh832` |
 | `line_count` | số nhỏ | có | Máy cộng: số dòng |
 | `qty_ordered_total`, `qty_produced_total`, `qty_received_total` | số lượng | có | Máy cộng, cho ba cột số ở danh sách |
 | `amount_payable`, `amount_paid` | tiền | có | Máy cộng (lát 2), cho thẻ công nợ và lọc còn nợ về sau |
@@ -294,7 +301,7 @@ Có bảng riêng thay vì chỉ dựa vào nhật ký thao tác chung, vì sau 
 | `sort_order` | số nhỏ | có | Thứ tự |
 | `is_active` | đúng sai | có | Còn dùng |
 
-Duy nhất theo cặp (`dept_id`, `field_key`). Bảy bộ phận và khoảng 35 ô ở plan mục 6.4 nạp sẵn bằng hàm *chỉ chèn thêm* chạy lúc khởi động, như danh mục loại nhập xuất (`stock/reason_seed.py`): ô đã có thì không ghi đè, để quản trị sửa nhãn trên prod không bị mất.
+Duy nhất theo cặp (`dept_id`, `field_key`). Bảy bộ phận và 39 ô ở plan mục 6.4 (khai ở `production/dept_seed.py`, gồm năm ô vật tư `pkg_*` của khối Vật tư bao bì cho mẫu in, plan điều 25) nạp sẵn bằng hàm *chỉ chèn thêm* chạy lúc khởi động, như danh mục loại nhập xuất (`stock/reason_seed.py`): ô đã có thì không ghi đè, để quản trị sửa nhãn trên prod không bị mất.
 
 ### 4.9 `tab_production_order_dept_info`: phần một bộ phận ghi cho một dòng đơn
 
@@ -351,10 +358,10 @@ Trạng thái yêu cầu do máy chuyển:
 
 | Từ | Sang | Khi |
 |---|---|---|
-| 30 Đã duyệt, chờ lên đơn | 40 Đang thực hiện | Có ít nhất một dòng nối tới đơn chưa hủy |
-| 40 | 30 | Mọi đơn liên quan bị hủy hoặc dòng bị gỡ |
-| 40 | 50 Hoàn thành | Mọi dòng đã nhận về đủ số yêu cầu, hoặc mọi đơn liên quan đã đóng |
-| 50 | 40 | Mở lại đơn, hoặc hủy lần nhập làm số nhận về tụt dưới số yêu cầu |
+| 30 Đã duyệt, chờ lên đơn | 40 Đang thực hiện | Có ít nhất một dòng nối tới đơn chưa hủy, chưa đóng, hoặc đã có số nhận về |
+| 40 | 30 | Mọi đơn liên quan bị hủy chưa nhận gì, hoặc dòng bị gỡ |
+| 30, 40 | 50 Hoàn thành | Mọi dòng xong (plan 5.2): không còn số chờ lên đơn (lên hết hoặc phần còn lại đã bỏ) và mọi đơn chứa dòng đã đóng hoặc đã hủy |
+| 50 | 40 | Mở lại đơn, hoàn lại phần đã bỏ, hoặc đóng đơn thiếu làm dòng còn số chờ lên đơn (điều 41) |
 
 Một dòng yêu cầu: số đặt lấy theo `qty` của bảng nối, số đã làm và đã nhận lấy theo dòng đơn (giai đoạn này một dòng đơn một dòng nối). Ví dụ dòng yêu cầu 5.000 gói nằm ở hai đơn 3.000 và 2.000 (do tách): `qty_ordered` 5.000; đơn đầu đã nhận 3.000, đơn sau 500: `qty_received` 3.500.
 

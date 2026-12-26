@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
+| 0.3 | 26/12/2026 | Agent 5 | Khớp mã đã lập trình (lát b, c, d phía Agent 5) và plan mục 15 điều 18 tới 42. Thêm đường: `production-requests/meta/companies`, `/meta/requesters`, `/meta/pack-sizes`; `production-orders/meta/companies`, `/meta/processors`, `/meta/owners`; khung ghi bộ phận; lần nhập kho có `restore`; Tiến độ sản xuất. Ghi rõ: lỗi thiếu lý do 400 theo ô `reason` (điều 37), công ty trong phạm vi (điều 34, 42), đóng thiếu trả phần thiếu về chờ (điều 41), hai ô ngày khi chưa gửi chỉ nhắc (điều 38), ngày theo giờ Việt Nam (điều 39), hàm đồng bộ lần nhập (7.2b). In (6.10, 7.5) do Agent 3 làm theo thiết kế mẫu in | |
 | 0.2 | 26/12/2026 | Agent 5 | Lát b đã lập trình. Thêm: lỗi theo ô nằm ở `error.details.errors`; nhận `sort_by`/`sort_dir`; nghĩa ba việc `write`, `approve`, `cancel` của đơn (mục 3.1); cảnh báo `no_flow`; Bỏ phần còn lại, danh mục gọn, `ids` khi xuất, tìm theo `legacy_code` (mục 6.1, 6.2; đề xuất của Agent 2) | |
 | 0.1 | 26/12/2026 | Agent 5 | Nháp cổng 1, chờ Agent 3 rà. Dựng từ danh sách dữ liệu từng màn của Agent 2 (đọc từ bản mẫu màn hình) và [thiết kế dữ liệu 0.2](thiet-ke-du-lieu.md) | Cấp số khi bắt đầu lập trình |
 
@@ -457,7 +458,7 @@ Ra:
 ```
 
 - Câu hỏi *tạo n, cập nhật m, hủy k phiếu* màn tự đếm trước khi gửi. `summary` là kết quả thật sau khi lưu.
-- Đã có ở máy chủ (bản 0.3): chỉ số trong ô lỗi đếm từ 0 (`create[0].doc_date`, `update[1].kind`, `cancel[0]`). Kho xuất, kho nhận trống thì máy điền theo bảng 7.1 (chưa có kho bật sổ thì lỗi theo ô). Có ngày sản xuất mà không gửi `exp_date` thì máy tính theo hạn dùng của mã. Không đổi loại của lần nhập đã lưu (lỗi theo ô `update[i].kind`). Chỉ đổi ô Lab, biển số, tài xế, ghi chú thì không gọi đồng bộ sổ kho (`receipts` không có lần đó). `summary`: lần ghi sổ lỗi chỉ đếm ở `failed`.
+- Đã có ở máy chủ (bản 0.3): chỉ số trong ô lỗi đếm từ 0 (`create[0].doc_date`, `update[1].kind`, `cancel[0]`). Kho xuất, kho nhận trống thì máy điền theo bảng 7.1 (chưa có kho bật sổ thì lỗi theo ô). Có ngày sản xuất mà không gửi `exp_date` thì máy tính theo hạn dùng của mã. Không đổi loại của lần nhập đã lưu (lỗi theo ô `update[i].kind`). Chỉ đổi ô Lab, biển số, tài xế, ghi chú thì không gọi đồng bộ sổ kho (`receipts` không có lần đó). `summary`: lần ghi sổ lỗi chỉ đếm ở `failed`. Thân nhận thêm `restore: [id]` (*Thôi bỏ*): lần đã bỏ mà phiếu chưa gỡ được (`state` 1 hoặc 4) trở lại như chưa bỏ; lần đã gỡ xong (`state` 3) không thôi bỏ được (lỗi ô `restore[i]`). Thứ tự ghi sổ trong một lượt: bỏ lần nhận về, trả hàng trước; rồi lần nhập loại 1, 2, 3; rồi nhận về, trả hàng; bỏ lần nhập sau cùng, để tồn không âm giữa chừng.
 - Ngày của lần nhập không được sau hôm nay (luật phiếu kho số 9): kiểm ở bước 1, báo theo ô.
 - Sửa riêng số hóa đơn, ngày hóa đơn, ô Lab, biển số, tài xế, ghi chú không lập lại phiếu kho.
 - Quyền `production_order.write`.
@@ -601,8 +602,11 @@ Thẻ tệp lấy danh mục này qua đường danh mục loại tệp chung th
 | b | `GET /production-requests/{id}/receipts` | M2 | 200 ms | 4 |
 | b | `POST`, `PUT /production-requests`, `/submit`, `/cancel` | M3 | 300 ms | không đặt |
 | b | `GET /production-requests/meta/approver-preview` | M3 | 200 ms | 4 |
+| b | `GET /production-requests/meta/companies`, `/meta/requesters`, `/meta/pack-sizes` | M1, M3, M4 | 200 ms | 4 |
 | c | `GET /production-orders` | M5 | 300 ms | 6 |
 | c | `GET /production-orders/waiting-lines` | M5 | 300 ms | 6 |
+| c | `POST /production-orders/waiting-lines/{id}/skip`, `/restore` | M5 | 300 ms | không đặt |
+| c | `GET /production-orders/meta/companies`, `/meta/processors`, `/meta/owners` | M5, M6 | 200 ms | 4 |
 | c | `GET /production-orders/prefill` | M6 | 200 ms | 4 |
 | c | `POST /production-orders`, `PUT /production-orders/{id}` | M6 | 400 ms | không đặt |
 | c | `GET /production-orders/{id}` | M7 | 200 ms | 8 |
@@ -612,13 +616,13 @@ Thẻ tệp lấy danh mục này qua đường danh mục loại tệp chung th
 | c | `POST /close`, `/reopen` | M12 | 300 ms | không đặt |
 | c | `GET /depts/{dept_code}` | M9 | 200 ms | 4 |
 | c | `PUT /depts/{dept_code}`, `/approve`, `/return`, `/reject` | M9 | 400 ms | không đặt |
-| c | `GET /production-orders/{id}/print` | M11 | 3 s | không đặt |
+| c | `GET /production-orders/{id}/print` (Agent 3, G6) | M11 | 3 s | không đặt |
 | d | `GET /production-orders/{id}/lines/{line_id}` | M8 | 200 ms | 4 |
 | d | `POST .../lines/{line_id}/receipts` | M8 | 800 ms cho 20 lần nhập | không đặt |
 | d | `POST .../receipts/{receipt_id}/retry` | M8 | 300 ms | không đặt |
 | d | `GET /production-orders/{id}/receipts` | M7 | 200 ms | 4 |
 | d | `GET /production-progress`, `/export` | M10 | 400 ms; 15 s | 6 |
-| d | `GET /production-orders/{id}/receiving-list` | M11 | 1 s | 4 |
+| d | `GET /production-orders/{id}/receiving-list` (Agent 3, G6) | M11 | 1 s | 4 |
 | e | `GET /payables`, `PATCH /price`, `GET /payment-request-prefill` | M7, M12 | 200 ms | 4 |
 | e | `GET /materials`, `/issue-request-prefill` | M7 | 200 ms | 4 |
 | e | Mẫu in, bộ hồ sơ | M11 | do G6 đặt | |

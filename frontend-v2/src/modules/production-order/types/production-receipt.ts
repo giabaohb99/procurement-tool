@@ -85,6 +85,8 @@ export interface ReceiptSaveInput {
   /** Chỉ gửi ô có đổi. */
   update: ({ id: number } & Partial<ReceiptInput>)[]
   cancel: number[]
+  /** Thôi bỏ lần nhập đã bỏ mà phiếu kho chưa hủy được (`state` 1 hoặc 4). */
+  restore: number[]
 }
 
 export interface StatusChanged {
