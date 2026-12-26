@@ -5,7 +5,7 @@ import { FormCard } from '@/shared/ui/form-card'
 import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { formatDate } from '@/shared/utils/format-date'
-import { REQUEST_STATUS } from '../config/request-status'
+import { REQUEST_STATUS, requestStatusDef } from '../config/request-status'
 import type { ProductionRequestDetail } from '../types/production-request'
 
 /** Ô khóa có nhãn, dùng chung cho thẻ *Thông tin chung* của trang chi tiết và trang tạo, sửa. */
@@ -40,9 +40,17 @@ export function RequestReasonBanner({ status, reason }: { status: number; reason
   )
 }
 
+/** Máy chủ chỉ có câu cho yêu cầu đang chờ duyệt; các trạng thái khác suy ra từ trạng thái của yêu cầu. */
+function approvalSummary({ approval_text, approved_at, status }: ProductionRequestDetail): string {
+  if (approval_text) return approval_text
+  if (status === REQUEST_STATUS.DRAFT) return 'Chưa gửi duyệt'
+  if (status === REQUEST_STATUS.RETURNED || status === REQUEST_STATUS.CANCELLED) return requestStatusDef(status).label
+  return approved_at ? 'Đã duyệt' : ''
+}
+
 /** Thẻ *Thông tin chung* của trang chi tiết: chỉ xem. */
 export function RequestInfoCard({ request }: { request: ProductionRequestDetail }) {
-  const approval = [request.approval_text, request.approved_at && formatDate(request.approved_at)]
+  const approval = [approvalSummary(request), request.approved_at && formatDate(request.approved_at)]
     .filter(Boolean)
     .join(', ')
   return (

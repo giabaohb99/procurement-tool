@@ -72,13 +72,18 @@ function producedOf(lineId: number): number {
   }, 0)
 }
 
-/** Trung bình phần trăm của các dòng, mỗi dòng tối đa 100. Chưa duyệt thì chưa có số. */
+/**
+ * Trung bình phần trăm của các dòng, mỗi dòng tối đa 100 (plan điều 28); dòng có phần đã bỏ thì tính theo số còn hiệu
+ * lực, dòng bỏ hết không tính. Chưa duyệt thì chưa có số.
+ */
 function receivedPercent(request: MockRequest): number | null {
   if (request.base_status !== REQUEST_STATUS.WAITING_ORDER || request.lines.length === 0) return null
-  const percents = request.lines.map((line) => {
+  const percents = request.lines.flatMap((line) => {
     const progress = requestLineProgress(getMockDb(), line)
-    return progress.qty > 0 ? Math.min(100, (progress.qty_received / progress.qty) * 100) : 0
+    const target = progress.qty - progress.qty_skipped
+    return target > 0 ? [Math.min(100, (progress.qty_received / target) * 100)] : []
   })
+  if (percents.length === 0) return 0
   return Math.round(percents.reduce((sum, value) => sum + value, 0) / percents.length)
 }
 
@@ -164,12 +169,13 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     lead_days: leadDays(request.request_date, line.need_date),
     qty_carton: qty(line.box_qty),
     qty: qty(progress.qty),
-    need_date: line.need_date,
+    need_date: line.need_date || null,
     wish_processor_id: line.wish_processor_id,
     wish_processor_name: mockName(getMockDb().processors, line.wish_processor_id),
     qty_ordered: qty(progress.qty_ordered),
     qty_produced: qty(producedOf(line.id)),
     qty_received: qty(progress.qty_received),
+    qty_skipped: qty(progress.qty_skipped),
     qty_remaining: qty(progress.qty_remaining),
     blocked_statuses: blocked,
     request_kind: line.request_kind ?? 'Mới',
@@ -321,20 +327,30 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
     //  Mã dòng mới theo cùng luật dữ liệu gốc (số yêu cầu x 100 + thứ tự), trùng thì lấy số kế tiếp.
     const wanted = requestId * 100 + index + 1
     const newId = usedIds.includes(wanted) ? (nextLineId += 1) : wanted
-    return { ...line, id: lineId ?? newId, line_no: index + 1, box_qty: Number(qty_carton) }
+    return { ...line, need_date: line.need_date ?? '', id: lineId ?? newId, line_no: index + 1, box_qty: Number(qty_carton) }
   })
   if (input.submit) submitTo(request)
   return toDetail(request)
 }
 
 function submitTo(request: MockRequest) {
+  const errors = request.lines.flatMap((line) => [
+    ...(line.box_qty > 0 ? [] : [{ field: `lines[${line.line_no}].qty_carton`, message: `Dòng ${line.line_no}: chưa có số thùng` }]),
+    ...(line.need_date ? [] : [{ field: `lines[${line.line_no}].need_date`, message: `Dòng ${line.line_no}: chưa có ngày yêu cầu sẵn kho` }]),
+  ])
+  if (errors.length > 0) {
+    const more = errors.length > 1 ? ` (và ${errors.length - 1} lỗi khác)` : ''
+    throw new MockApiError(errors[0].message + more, 400, errors)
+  }
   request.base_status = REQUEST_STATUS.PENDING
   request.reason = ''
 }
 
-export async function submitRequest(id: number): Promise<void> {
+export async function submitRequest(id: number): Promise<ProductionRequestDetail> {
   await mockDelay()
-  submitTo(findRequest(id))
+  const request = findRequest(id)
+  submitTo(request)
+  return toDetail(request)
 }
 
 export async function cancelRequest(id: number, reason: string): Promise<void> {

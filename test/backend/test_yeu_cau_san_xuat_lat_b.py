@@ -178,6 +178,8 @@ def test_huy_chan_khi_da_len_don_va_khong_xoa_dong_da_len_don(sx):
     assert c.post(f"{REQ_URL}/{rid}/cancel", json={"reason": ""}).status_code == 422
     line = lines_of(sx.db, rid)[0]
     add_order_for(sx.db, line, processor_id=sx.cat.ngc.id, company_id=sx.world.co["A"])
+    recompute_requests(sx.db, [rid])
+    sx.db.commit()
     assert c.post(f"{REQ_URL}/{rid}/cancel", json={"reason": "Không cần nữa"}).status_code == 409
     body = request_body(sx.world, sx.cat, lines=[{"product_id": sx.cat.p2.id, "qty_carton": "1", "pack_size": 1}])
     fields = field_errors(c.put(f"{REQ_URL}/{rid}", json=body))
@@ -228,3 +230,62 @@ def test_truong_phong_sua_nhap_cua_phong_minh_khong_sua_phong_khac(sx):
     body["note"] = "Trưởng phòng sửa"
     assert data(sx.client_as(sx.world.actor("a2")).put(f"{REQ_URL}/{rid}", json=body))["note"] == "Trưởng phòng sửa"
     assert sx.client_as(sx.world.actor("a3")).put(f"{REQ_URL}/{rid}", json=body).status_code == 404
+
+
+def test_phan_tram_da_nhan_la_trung_binh_tung_dong(sx):
+    """Plan điều 28: dòng 5.000 nhận đủ, dòng 1.000 chưa nhận ra 50,00 (không cộng số lượng: 83,33 là sai)."""
+    two = [{"product_id": sx.cat.p1.id, "qty_carton": "50", "pack_size": 100},
+           {"product_id": sx.cat.p2.id, "qty_carton": "10", "pack_size": 100}]
+    rid = _create(sx, lines=two)["id"]
+    _approve(sx, rid)
+    big, small = lines_of(sx.db, rid)
+    add_order_for(sx.db, big, processor_id=sx.cat.ngc.id, company_id=sx.world.co["A"], received=Decimal("5000"))
+    add_order_for(sx.db, small, processor_id=sx.cat.ngc.id, company_id=sx.world.co["A"])
+    recompute_requests(sx.db, [rid])
+    sx.db.commit()
+    assert request_row(sx.db, rid).received_pct == Decimal("50.00")
+
+
+def test_huy_het_don_chua_nhan_gi_thi_huy_duoc_yeu_cau(sx):
+    """Phiếu kiểm T04: nút Hủy và máy chủ dùng chung một điều kiện (số đã lên đơn)."""
+    rid = _create(sx)["id"]
+    _approve(sx, rid)
+    add_order_for(sx.db, lines_of(sx.db, rid)[0], status=ProductionOrderStatus.CANCELLED,
+                  processor_id=sx.cat.ngc.id, company_id=sx.world.co["A"])
+    recompute_requests(sx.db, [rid])
+    sx.db.commit()
+    c = sx.client_as(sx.world.actor("a1"))
+    assert data(c.get(f"{REQ_URL}/{rid}"))["actions"]["can_cancel"] is True
+    out = data(c.post(f"{REQ_URL}/{rid}/cancel", json={"reason": "Không làm nữa"}))
+    assert out["status"] == ProductionRequestStatus.CANCELLED
+    assert not lines_of(sx.db, rid)[0].is_open
+
+
+def test_cung_cong_ty_khac_phong_khong_thay(sx):
+    """Phiếu kiểm Q03."""
+    rid = _create(sx, "a1")["id"]
+    a3 = sx.client_as(sales(sx.world, "a3"))
+    assert a3.get(f"{REQ_URL}/{rid}").status_code == 404
+    assert data(a3.get(REQ_URL))["items"] == []
+
+
+def test_tai_khoan_chua_co_phong_khong_lap_duoc(sx):
+    c = sx.client_as(sales(sx.world, "khongphong"))
+    assert field_errors(c.post(REQ_URL, json=request_body(sx.world, sx.cat))) == ["requester_id"]
+
+
+def test_so_cau_doc_danh_sach_va_chi_tiet_trong_nguong(sx):
+    """Hợp đồng mục 5.1 (6 câu) và 5.2 (8 câu), không tăng theo số dòng."""
+    from san_pham_p5_api_cr815 import selects_during
+
+    lines = [{"product_id": sx.cat.p1.id if i % 2 else sx.cat.p2.id, "qty_carton": "1", "pack_size": 10}
+             for i in range(6)]
+    rid = _create(sx, lines=lines)["id"]
+    for _ in range(3):
+        _create(sx)
+    c = sx.client_as(sx.world.actor("a1"))
+    c.get(REQ_URL)   # nạp sẵn bộ nhớ quyền như lúc người dùng đã mở màn
+    _, n_list = selects_during(sx.db, lambda: data(c.get(REQ_URL)))
+    _, n_detail = selects_during(sx.db, lambda: data(c.get(f"{REQ_URL}/{rid}")))
+    assert n_list <= 6, n_list
+    assert n_detail <= 8, n_detail

@@ -117,12 +117,13 @@ export function leadDays(requestDate: string, needDate: string): number | null {
   return Number.isNaN(from) || Number.isNaN(to) ? null : Math.round((to - from) / 86_400_000)
 }
 
-export function validateRequestLine(line: RequestLineDraft): RequestLineErrors {
+/** Lưu nháp chỉ chặn thứ máy chủ không lưu được (mã hàng, quy cách); số thùng và ngày chỉ đòi khi gửi duyệt (plan điều 31). */
+export function validateRequestLine(line: RequestLineDraft, forSubmit: boolean): RequestLineErrors {
   const errors: RequestLineErrors = {}
   if (!line.product_id) errors.product_id = 'Chọn mã hàng'
-  if (line.qty_carton <= 0) errors.qty_carton = 'Số thùng phải lớn hơn 0'
+  if (forSubmit && line.qty_carton <= 0) errors.qty_carton = 'Số thùng phải lớn hơn 0'
   if (line.product_id && line.pack_size <= 0) errors.pack_size = 'Chưa có quy cách thùng, bấm nút cây viết để ghi'
-  if (!line.need_date) errors.need_date = 'Mỗi dòng cần ngày cần hàng'
+  if (forSubmit && !line.need_date) errors.need_date = 'Mỗi dòng cần ngày cần hàng'
   return errors
 }
 
@@ -132,7 +133,7 @@ export function toRequestLineInput(line: RequestLineDraft): ProductionRequestLin
     product_id: line.product_id ?? 0,
     qty_carton: String(line.qty_carton),
     pack_size: line.pack_size,
-    need_date: line.need_date,
+    need_date: line.need_date || null,
     wish_processor_id: line.wish_processor_id,
     request_kind: line.request_kind.trim(),
     bdm_btp_code: line.bdm_btp_code.trim(),
@@ -148,7 +149,8 @@ export function toRequestLineInput(line: RequestLineDraft): ProductionRequestLin
 }
 
 /**
- * Gắn lỗi máy chủ trả theo ô (`lines[1].need_date`) vào đúng dòng, đúng ô. Lỗi của trường không có ô trên màn thì bỏ qua ở đây,
+ * Gắn lỗi máy chủ trả theo ô vào đúng dòng, đúng ô. Máy chủ đếm dòng từ 1: `lines[1].need_date` là dòng đầu, kết quả ở
+ * đây theo vị trí trong mảng nên dòng đầu là 0. Lỗi của trường không có ô trên màn thì bỏ qua ở đây,
  * câu lỗi chung vẫn hiện bằng thông báo.
  */
 export function parseLineErrors(errors: { field: string; message: string }[]): Record<number, RequestLineErrors> {
@@ -158,7 +160,7 @@ export function parseLineErrors(errors: { field: string; message: string }[]): R
     const match = /^lines\[(\d+)\]\.(\w+)$/.exec(field)
     const name = known.find((item) => item === match?.[2])
     if (!match || !name) continue
-    const index = Number(match[1])
+    const index = Number(match[1]) - 1
     result[index] = { ...result[index], [name]: message }
   }
   return result

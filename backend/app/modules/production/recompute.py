@@ -8,6 +8,7 @@ Luật số (plan mục 15 điều 18, 19, 20):
   đơn một dòng nối nên tỷ lệ là 1).
 - Đơn đã hủy: số đã nhận về **vẫn tính**; số đã lên đơn của nó chỉ còn bằng phần đã nhận, phần chưa nhận quay lại chờ lên đơn.
 - Số còn chờ lên đơn = `qty - qty_ordered - qty_skipped`.
+- Phần trăm đã nhận về của yêu cầu = trung bình phần trăm từng dòng, mỗi dòng chặn 100 (plan điều 28).
 - Yêu cầu *Hoàn thành* khi mọi dòng xong (plan mục 5.2): không còn số chờ lên đơn (lên hết hoặc phần còn lại đã bỏ) và mọi
   đơn chứa dòng đã đóng hoặc đã hủy.
 """
@@ -37,6 +38,15 @@ AUTO_REQUEST_STATUSES = {ProductionRequestStatus.APPROVED, ProductionRequestStat
 def waiting_qty(line: ProductionRequestLine) -> Decimal:
     """Số còn chờ lên đơn của dòng yêu cầu, không âm."""
     return max((line.qty or ZERO) - (line.qty_ordered or ZERO) - (line.qty_skipped or ZERO), ZERO)
+
+
+def received_pct(lines: list[ProductionRequestLine]) -> Decimal:
+    """Plan điều 28: trung bình phần trăm đã nhận về của từng dòng, mỗi dòng chặn trên ở 100; không cộng số lượng các dòng
+    vì khác đơn vị. Dòng số lượng 0 không tính. Ví dụ dòng 5.000 nhận đủ, dòng 1.000 chưa nhận: 50,00."""
+    pcts = [min((ln.qty_received or ZERO) * 100 / ln.qty, Decimal("100")) for ln in lines if (ln.qty or ZERO) > 0]
+    if not pcts:
+        return ZERO
+    return (sum(pcts, ZERO) / len(pcts)).quantize(Decimal("0.01"))
 
 
 def _share(link_qty: Decimal, line_qty: Decimal) -> Decimal:
@@ -97,14 +107,11 @@ def recompute_requests(db: Session, request_ids: Iterable[int]) -> None:
     for rid, req in requests.items():
         req_lines = by_request.get(rid, [])
         open_status = req.status in (ProductionRequestStatus.APPROVED, ProductionRequestStatus.IN_PROGRESS)
-        total_qty = sum((ln.qty or ZERO for ln in req_lines), ZERO)
-        total_received = sum((ln.qty_received or ZERO for ln in req_lines), ZERO)
         mask = 0
         for ln in req_lines:
             mask |= line_mask.get(ln.id, 0)
         req.blocked_mask = mask
-        req.received_pct = (min(total_received * 100 / total_qty, Decimal("100")).quantize(Decimal("0.01"))
-                            if total_qty > 0 else ZERO)
+        req.received_pct = received_pct(req_lines)
         if req.status in AUTO_REQUEST_STATUSES:
             done = bool(req_lines) and all(waiting_qty(ln) <= 0 and not line_open_order.get(ln.id)
                                            for ln in req_lines)

@@ -74,7 +74,7 @@ def test_approve_needs_product_approve_and_admin_has_everything(fk_db, world, cl
 
 def test_no_new_permission_key_was_added():
     """Quyết 1: dùng khóa có sẵn, bài đếm khóa vẫn 99 và không có khóa `product_supplier_code`."""
-    assert "product_supplier_code" not in ENTITIES and len(ENTITIES) == 99 == len(SCOPE_FIELDS)  # 99 từ bao-CR-810 phase-02 (`stock_scrap`)
+    assert "product_supplier_code" not in ENTITIES and len(ENTITIES) == 102 == len(SCOPE_FIELDS)  # 102 từ Yêu cầu / Đơn hàng sản xuất (ba khóa production_*)
 
 
 def test_every_controller_file_calls_apply_scope_or_get_scoped_itself():

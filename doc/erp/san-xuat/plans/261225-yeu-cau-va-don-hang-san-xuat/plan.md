@@ -417,7 +417,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 25. Năm cột vật tư bao bì của mẫu in lấy từ ô bộ phận Vật tư bao bì ghi khi duyệt; chưa ghi thì để trống.
 26. Xóa *Ngày gửi đơn NCC* khi còn *Ngày dự kiến* thì màn nhắc xóa *Ngày dự kiến* trước, không chặn.
 27. Quy cách thùng trên dòng gõ được, điền sẵn từ danh mục nếu mã có quy cách.
-28. Phần trăm tiến độ của một chứng từ nhiều dòng là trung bình phần trăm từng dòng, mỗi dòng chặn trên ở 100; không cộng số lượng các dòng vì khác đơn vị. Ví dụ: dòng 5.000 nhận đủ, dòng 1.000 chưa nhận thì ra 50%.
+28. Phần trăm tiến độ của một chứng từ nhiều dòng là trung bình phần trăm từng dòng, mỗi dòng chặn trên ở 100; không cộng số lượng các dòng vì khác đơn vị. Ví dụ: dòng 5.000 nhận đủ, dòng 1.000 chưa nhận thì ra 50%. Phần trăm của một dòng tính trên **số còn hiệu lực** (số cần trừ phần đã bỏ); dòng đã bỏ hết thì không tính vào trung bình. Ví dụ: cần 5.000, bỏ 2.000, nhận 3.000 thì dòng đó 100%. Màn hiện số nguyên, máy chủ trả số lẻ.
 29. Hai màn danh sách giữ cột ô chọn dòng như bản mẫu, dùng để **xuất Excel các dòng đã chọn**; không chọn dòng nào thì xuất theo bộ lọc đang đặt. (Sáng 26/12 A1 từng chốt bỏ cột này vì chưa có việc dùng; đổi lại khi màn danh sách đơn có xuất theo dòng chọn.)
 30. Quản lý sản xuất làm được mọi việc của Chuyên viên Sản xuất trên đơn (lập, sửa, tách, gửi duyệt, ghi lần nhập), cộng các việc riêng của Quản lý: duyệt, hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ. Lý do: Chuyên viên vắng thì việc không bị kẹt, và không phải thêm một loại quyền riêng chỉ cho đổi trạng thái.
     Bảng quyền trên khóa `production_order` (một nguồn duy nhất cho seed, hợp đồng API và phiếu kiểm):
@@ -428,6 +428,9 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     | create, write | Lập, sửa, tách, gửi duyệt, ghi lần nhập | có | có |
     | approve | Đổi trạng thái tay, bỏ phần còn lại | có | có |
     | cancel | Hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ, đổi trạng thái trên đơn đã hủy | không | có |
+31. Lưu nháp yêu cầu được thiếu ô bắt buộc (ví dụ ngày cần hàng); máy chỉ kiểm đủ lúc *Gửi duyệt*. Lý do: người dùng lưu dở được rồi làm tiếp.
+32. Yêu cầu sản xuất chỉ có một bước duyệt nên *Từ chối* xử lý như *Trả lại*: yêu cầu về *Bị trả lại*, người lập sửa rồi gửi lại.
+33. Thương hiệu của yêu cầu bắt buộc khi *Gửi duyệt* (nháp được thiếu, theo điều 31); máy chủ kiểm, không chỉ màn hình. Lý do: phiếu kho của đơn cần thương hiệu ở từng dòng.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
