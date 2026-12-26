@@ -42,7 +42,7 @@ export function ApprovalTrailUpcomingEvent({ stages, showRail }: ApprovalTrailUp
             <li key={stage.seq} className="text-sm leading-5 break-words text-muted-foreground">
               <span className="font-medium text-foreground">{approverText(stage)}</span>
               <span aria-hidden="true"> · </span>
-              <span>Chặng {stage.seq}</span>
+              <span>{`Chặng ${stage.seq}`}</span>
               {stage.name && `: ${stage.name}`}
               {stage.approvers.length === 0 && stage.unresolved_reason && (
                 <p className="text-xs text-destructive">{stage.unresolved_reason}</p>
