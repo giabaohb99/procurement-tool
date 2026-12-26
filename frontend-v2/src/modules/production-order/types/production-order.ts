@@ -438,12 +438,12 @@ export interface PayableEntry {
   stock_doc_code: string
   product_code: string
   qty: string
-  unit_price: string
+  unit_price: string | null
   amount: string
   vat: string
   total: string
-  /** Phần chưa đưa vào yêu cầu thanh toán nào; lớn hơn 0 thì còn lập phiếu được. */
-  not_requested: string
+  /** Khoản còn nợ và chưa có yêu cầu thanh toán nào đang sống trỏ vào: còn lập phiếu được. */
+  not_requested: boolean
 }
 
 export interface PayableRequest {
@@ -451,7 +451,8 @@ export interface PayableRequest {
   code: string
   date: string
   amount: string
-  status: number
+  /** Mã trạng thái của phiếu Tài chính: draft, submitted, approved, paid... */
+  status: string
   status_label: string
   creator_name: string
   note: string
