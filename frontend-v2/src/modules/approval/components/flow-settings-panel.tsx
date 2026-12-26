@@ -46,6 +46,7 @@ export function FlowSettingsPanel({
     priority: flow?.priority ?? 0,
     condition: flow?.condition ?? '',
     company_id: flow?.company_id ?? null,
+    keep_approved_on_resubmit: flow?.keep_approved_on_resubmit ?? false,
   }))
 
   function set<K extends keyof ApprovalFlow>(khoa: K, gia_tri: ApprovalFlow[K]) {
@@ -220,6 +221,23 @@ export function FlowSettingsPanel({
             id="flow-active"
             checked={form.is_active ?? true}
             onCheckedChange={(bat) => set('is_active', bat)}
+          />
+        </div>
+
+        <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-3">
+          <div className="space-y-0.5">
+            <Label htmlFor="flow-keep-approved" className="cursor-pointer text-xs font-semibold">
+              Gửi lại thì giữ nhánh đã duyệt
+            </Label>
+            <p className="text-[11px] text-muted-foreground">
+              Phiếu bị trả lại rồi gửi lại: nhánh đã đủ duyệt không phải ký lại. Bật thì chỉ trả lại được cho người
+              nộp.
+            </p>
+          </div>
+          <Switch
+            id="flow-keep-approved"
+            checked={form.keep_approved_on_resubmit ?? false}
+            onCheckedChange={(bat) => set('keep_approved_on_resubmit', bat)}
           />
         </div>
       </div>

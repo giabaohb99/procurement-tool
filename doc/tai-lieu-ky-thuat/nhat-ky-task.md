@@ -113,8 +113,24 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## SX-DUYET-NHIEU-NHANH-MA-2612 | Yêu cầu và Đơn hàng sản xuất: lập trình Luồng phê duyệt chạy nhiều nhánh cùng lúc (gói G1)
+- status: xong
+- date: 2026-12-26
+- pic: NSU209
+- tag: Sản xuất
+
+Bộ máy phê duyệt dùng chung nay có hai cách chạy cho một chặng nhiều nhánh: chọn một nhánh theo điều kiện (mặc định, mọi luồng đang có giữ nguyên) và chạy mọi nhánh cùng lúc. Ở cách mới, mỗi nhánh mở việc ngay, tự xét đủ theo cách của nhánh, nhánh đủ thì hủy việc thừa của riêng nhánh đó, chặng xong khi mọi nhánh đang chạy đều xong; nhánh không ra người thì phiếu kẹt kèm tên nhánh và gỡ được bằng sửa người duyệt. Mọi việc duyệt mang mã bước và mã nhánh; duyệt, từ chối, trả lại nhận mã nhánh để một người ở hai nhánh chiếm đúng việc. Luồng bật cờ giữ kết quả thì gửi lại sau khi bị trả lại chỉ mở việc cho nhánh chưa xong, nhánh đã xong hiện Giữ kết quả lần trước. Hai người ký hai nhánh cuối cùng lúc được xếp hàng bằng khóa dòng phiên (bài chạy trên MySQL thật, bỏ khóa thì đỏ).
+
+Thẻ lịch sử và danh sách nhận thêm khối nhánh (trạng thái từng nhánh, số nhánh đã xong, câu tóm tắt theo nhánh). Màn khai luồng có ô cách chạy của chặng, ô mã nhánh (ô chọn khi loại chứng từ đăng ký danh sách mã), công tắc giữ kết quả khi gửi lại. Việc chờ duyệt của Yêu cầu và Đơn hàng sản xuất ở Trang chủ mở thẳng chứng từ (loại cũ giữ đường cũ); có hàm lọc Chờ tôi duyệt theo bộ máy cho danh sách đơn. Chứng từ được yêu cầu duyệt lại từ đầu khi gửi lại bằng tham số restart_approvals. Sửa kèm một lỗi cũ của phần sửa luồng khi phiếu đang chạy: đổi thứ tự chặng rồi sửa người duyệt thì việc bị giao nhầm chặng; nay bản chụp giữ chặng cũ của bước.
+
+Bảy cột mới (migration apbranch26 nối sau prdaily916), mặc định bằng cách cũ, chạy lên, xuống, lên lại trên MySQL đúng. Bài kiểm mới 40 bài (gồm bài canh cách cũ cho cả tám loại chứng từ đang dùng bộ máy) và B19 trên MySQL; bộ bài kiểm duyệt cũ chạy không sửa.
+
+Mã nguồn: `backend/app/modules/approval/` (flow_model, instance_model, flow_service, instance_service, action_service, entity_hooks, flow_sync_service, steps_service, serializer, preview_service, flow_controller, instance_controller), `backend/migrations/versions/apbranch26_duyet_nhieu_nhanh.py`, `test/backend/test_duyet_nhieu_nhanh_g1.py`, `test/backend/test_duyet_nhieu_nhanh_dong_thoi_g1_mysql.py`, `frontend-v2/src/modules/approval/` (types, api, hooks, approval-node-advanced, approval-node-form, flow-canvas, flow-settings-panel), `frontend-v2/src/shared/constants/query-keys.ts`, tài liệu thiết kế G1 bản 0.3.
+Commit: commit kế.
+Deploy: chưa; A1 dựng dev khi đủ nghiệp vụ.
+
 ## SX-DUYET-NHIEU-NHANH-THIET-KE-2612 | Yêu cầu và Đơn hàng sản xuất: thiết kế Luồng phê duyệt chạy nhiều nhánh cùng lúc (gói G1, cổng 1)
-- status: dang-lam
+- status: xong
 - date: 2026-12-26
 - pic: NSU209
 - tag: Sản xuất

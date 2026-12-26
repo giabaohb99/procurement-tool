@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from . import delegation_service, entity_hooks, flow_service, instance_service
+from .flow_model import BRANCH_ALL
 from .instance_model import (ACTION_APPROVE, ACTION_COMMENT, ACTION_REASSIGN,
                              ACTION_REJECT, ACTION_RETURN, ACTION_WITHDRAW,
                              INSTANCE_OPEN_STATUSES, INSTANCE_REJECTED,
@@ -32,15 +33,27 @@ def _require_reason(reason: str, action: str) -> str:
     return reason
 
 
+def _lock_if_parallel(db: Session, instance: ApprovalInstance) -> None:
+    """G1 (rà Agent 5 L1): luồng có chặng chạy cùng lúc thì mọi lượt bấm khóa dòng phiên trước, để hai người
+    ký hai nhánh cuối không cùng thấy nhánh kia còn chờ. Luồng cũ không đổi gì."""
+    if flow_service.has_parallel_stage(instance.flow_snapshot):
+        instance_service.lock_instance(db, instance)
+        _ensure_open(instance)
+
+
 def pending_task_of(db: Session, instance: ApprovalInstance,
-                      actor_employee_id: int) -> tuple[ApprovalTask, int | None]:
+                      actor_employee_id: int,
+                      branch_code: str | None = None) -> tuple[ApprovalTask, int | None]:
     """Việc mà người này được phép bấm, kèm id ủy quyền nếu bấm thay.
 
     Tìm việc của chính mình TRƯỚC: đang có ủy quyền không có nghĩa là mất quyền
     xử lý việc của bản thân.
+
+    `branch_code` (G1): một người có việc ở hai nhánh thì màn gửi mã nhánh để chiếm đúng việc đó.
     """
     waiting = [row for row in instance_service.tasks_of_instance(db, instance.id)
-                if row.status == TASK_PENDING]
+                if row.status == TASK_PENDING
+                and (not branch_code or (row.branch_code or "") == branch_code)]
 
     mine = next((row for row in waiting
                      if row.assignee_employee_id == actor_employee_id), None)
@@ -103,11 +116,13 @@ def claim_task(db: Session, task: ApprovalTask, new_status: int, actor: int) -> 
 
 
 def approve(db: Session, instance: ApprovalInstance, actor_employee_id: int,
-          actor: int, subject: dict, comment: str = "") -> ApprovalInstance:
+          actor: int, subject: dict, comment: str = "",
+          branch_code: str | None = None) -> ApprovalInstance:
     _ensure_open(instance)
     #  duoc-CR-713: chốt cuối cho việc đã mở cho người nghỉ TRƯỚC khi bật "Chặn tự duyệt đơn nghỉ".
     ensure_not_self_approval(instance.entity, actor_employee_id, instance.started_by_employee_id)
-    task, delegation_id = pending_task_of(db, instance, actor_employee_id)
+    _lock_if_parallel(db, instance)
+    task, delegation_id = pending_task_of(db, instance, actor_employee_id, branch_code)
 
     claim_task(db, task, TASK_APPROVED, actor)
     #  ⚠️ Đặt TRƯỚC khi đi tiếp, không phải sau. Duyệt nốt bước cuối thì
@@ -124,12 +139,16 @@ def approve(db: Session, instance: ApprovalInstance, actor_employee_id: int,
         #  Bấm thay thì ghi CẢ HAI danh tính — bản in cần câu "ông B duyệt thay
         #  ông A theo ủy quyền số 12". Ghi một người là mất dấu trách nhiệm.
         on_behalf_of_id=task.assignee_employee_id if delegation_id else None,
-        delegation_id=delegation_id,
+        delegation_id=delegation_id, node_id=task.node_id,
     )
 
-    node = flow_service.step_of_stage(instance.flow_snapshot, task.node_seq, subject)
-    if node is not None and instance_service.stage_done(db, instance, node):
+    node = flow_service.node_of_task(instance.flow_snapshot, task, subject)
+    if node is not None and flow_service.stage_mode(instance.flow_snapshot, task.node_seq) == BRANCH_ALL:
+        _approve_in_parallel_stage(db, instance, node, subject, actor)
+    elif node is not None and instance_service.stage_done(db, instance, node):
         _cancel_pending_tasks(db, instance, task.node_seq, actor)
+        if flow_service.keeps_approved(instance.flow_snapshot):
+            instance_service.mark_branch_done(db, instance, node)
         instance_service.advance(db, instance, subject)
     elif node is not None:
         instance_service.open_next_task_in_step(db, instance, node)
@@ -139,12 +158,27 @@ def approve(db: Session, instance: ApprovalInstance, actor_employee_id: int,
     return instance
 
 
+def _approve_in_parallel_stage(db: Session, instance: ApprovalInstance, node, subject: dict,
+                               actor: int) -> None:
+    """Chữ ký ở chặng chạy cùng lúc: chỉ nhánh của việc này được xét. Nhánh đủ thì hủy việc còn treo CỦA NHÁNH
+    (nhánh khác giữ nguyên), ghi dấu nhánh xong, rồi mới xét cả chặng."""
+    rows = instance_service.fresh_tasks(db, instance.id)
+    if not instance_service.branch_done(db, instance, node, rows):
+        instance_service.open_next_task_in_step(db, instance, node)
+        return
+    _cancel_pending_tasks(db, instance, node.seq, actor, node_id=node.id)
+    instance_service.mark_branch_done(db, instance, node)
+    if instance_service.stage_done(db, instance, node):
+        instance_service.advance(db, instance, subject)
+
+
 def reject(db: Session, instance: ApprovalInstance, actor_employee_id: int,
-            actor: int, reason: str) -> ApprovalInstance:
+            actor: int, reason: str, branch_code: str | None = None) -> ApprovalInstance:
     """I10 — từ chối: phiếu dừng hẳn, phải làm phiếu mới."""
     _ensure_open(instance)
     reason = _require_reason(reason, "từ chối")
-    task, delegation_id = pending_task_of(db, instance, actor_employee_id)
+    _lock_if_parallel(db, instance)
+    task, delegation_id = pending_task_of(db, instance, actor_employee_id, branch_code)
 
     claim_task(db, task, TASK_REJECTED, actor)
 
@@ -153,7 +187,7 @@ def reject(db: Session, instance: ApprovalInstance, actor_employee_id: int,
         node_name=task.node_name, comment=reason, task_id=task.id,
         actor_employee_id=actor_employee_id,
         on_behalf_of_id=task.assignee_employee_id if delegation_id else None,
-        delegation_id=delegation_id,
+        delegation_id=delegation_id, node_id=task.node_id,
     )
 
     _cancel_pending_tasks(db, instance, None, actor)
@@ -170,7 +204,8 @@ def reject(db: Session, instance: ApprovalInstance, actor_employee_id: int,
 
 def send_back(db: Session, instance: ApprovalInstance, actor_employee_id: int,
             actor: int, reason: str, subject: dict,
-            to_step: int | None = None) -> ApprovalInstance:
+            to_step: int | None = None,
+            branch_code: str | None = None) -> ApprovalInstance:
     """I09 — trả lại: về người nộp, hoặc về đúng một bước phía trước.
 
     Khác từ chối ở chỗ phiếu **còn sống**: sửa xong gửi lại được. Trả về một
@@ -182,7 +217,8 @@ def send_back(db: Session, instance: ApprovalInstance, actor_employee_id: int,
     if blocked:
         raise HTTPException(400, blocked)
     reason = _require_reason(reason, "trả lại")
-    task, delegation_id = pending_task_of(db, instance, actor_employee_id)
+    _lock_if_parallel(db, instance)
+    task, delegation_id = pending_task_of(db, instance, actor_employee_id, branch_code)
 
     #  KIỂM TRƯỚC KHI SỬA. Bản cũ chiếm việc, ghi dấu vết, hủy việc còn treo rồi
     #  mới xét `ve_buoc` — hỏng ở đó thì việc của người bấm đã mang trạng thái
@@ -190,6 +226,10 @@ def send_back(db: Session, instance: ApprovalInstance, actor_employee_id: int,
     #  vào một tầng khác để giữ đúng dữ liệu của tầng này là để ngỏ: chỉ cần
     #  chỗ nào phía trên lỡ `commit` là việc biến mất thật, phiếu kẹt không ai
     #  bấm được nữa.
+    if to_step is not None and flow_service.keeps_approved(instance.flow_snapshot):
+        #  G1 Q2 (A1 chốt 26/12): luồng giữ kết quả chỉ trả về người nộp. Trả về một chặng giữa chừng thì
+        #  nhánh đã ký ở chặng đó bị xóa kết quả, trái với lời hứa của cờ.
+        raise HTTPException(400, "Luồng này giữ kết quả các nhánh đã duyệt nên chỉ trả lại được cho người nộp")
     if to_step is not None:
         stage = flow_service.stages(instance.flow_snapshot)
         if to_step not in stage or to_step >= task.node_seq:
@@ -205,7 +245,7 @@ def send_back(db: Session, instance: ApprovalInstance, actor_employee_id: int,
         node_name=task.node_name, comment=reason, task_id=task.id,
         actor_employee_id=actor_employee_id,
         on_behalf_of_id=task.assignee_employee_id if delegation_id else None,
-        delegation_id=delegation_id,
+        delegation_id=delegation_id, node_id=task.node_id,
     )
     _cancel_pending_tasks(db, instance, None, actor)
 
@@ -234,6 +274,7 @@ def withdraw(db: Session, instance: ApprovalInstance, actor_employee_id: int,
     """
     _ensure_open(instance)
     reason = _require_reason(reason, "rút lại")
+    _lock_if_parallel(db, instance)
 
     #  ⚠️ Phiếu KHÔNG ghi người trình thì cấm luôn, đừng bỏ qua câu kiểm. Câu cũ
     #  là `if instance.started_by_employee_id and … != actor`, nên cột để trống
@@ -450,7 +491,7 @@ def bulk_handover(db: Session, from_employee_id: int, to_employee_id: int,
 # ── Dọn việc ────────────────────────────────────────────────────────────────
 
 def _cancel_pending_tasks(db: Session, instance: ApprovalInstance,
-                       node_seq: int | None, actor: int) -> None:
+                       node_seq: int | None, actor: int, node_id: int | None = None) -> None:
     """Việc còn treo mà phiếu đã đi tiếp thì phải hủy, không để nằm lại.
 
     Bỏ sót là màn "Việc của tôi" hiện việc của một phiếu đã xong — người dùng
@@ -462,6 +503,9 @@ def _cancel_pending_tasks(db: Session, instance: ApprovalInstance,
     )
     if node_seq is not None:
         query = query.filter(ApprovalTask.node_seq == node_seq)
+    if node_id is not None:
+        #  G1: nhánh đủ duyệt chỉ hủy việc của nhánh đó; nhánh khác cùng chặng vẫn chờ.
+        query = query.filter(ApprovalTask.node_id == node_id)
     for row in query.all():
         row.status = TASK_CANCELLED
         row.updated_by = actor

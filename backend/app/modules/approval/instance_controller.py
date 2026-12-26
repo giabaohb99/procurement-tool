@@ -57,12 +57,15 @@ class ActionIn(BaseModel):
     #  Bối cảnh phiếu để tính điều kiện rẽ nhánh của bước kế. Module chứng từ
     #  gửi lên; bộ máy duyệt cố ý không biết đọc bảng của chứng từ.
     subject: dict = {}
+    #  G1: một người có việc ở hai nhánh cùng chặng thì màn gửi mã nhánh để chiếm đúng việc.
+    branch_code: str | None = Field(None, max_length=50)
 
 
 class ReasonIn(BaseModel):
     reason: str = Field("", max_length=MAX_REASON_LEN)
     subject: dict = {}
     to_seq: int | None = None
+    branch_code: str | None = Field(None, max_length=50)
 
 
 class ReassignIn(BaseModel):
@@ -279,7 +282,8 @@ def approve(instance_id: int, data: ActionIn, db: Session = Depends(get_db),
     def run():
         instance = _load(db, instance_id)
         return action_service.approve(db, instance, _employee_id(user), user.id,
-                                    _context(db, instance, data.subject), data.comment)
+                                    _context(db, instance, data.subject), data.comment,
+                                    branch_code=data.branch_code)
 
     return success(serializer.instance_out(db, run_with_contention_retry(db, run)), "Đã duyệt")
 
@@ -288,7 +292,8 @@ def approve(instance_id: int, data: ActionIn, db: Session = Depends(get_db),
 def reject(instance_id: int, data: ReasonIn, db: Session = Depends(get_db),
            user=Depends(get_current_user)):
     instance = run_with_contention_retry(db, lambda: action_service.reject(
-        db, _load(db, instance_id), _employee_id(user), user.id, data.reason))
+        db, _load(db, instance_id), _employee_id(user), user.id, data.reason,
+        branch_code=data.branch_code))
     return success(serializer.instance_out(db, instance), "Đã từ chối")
 
 
@@ -299,7 +304,7 @@ def return_(instance_id: int, data: ReasonIn, db: Session = Depends(get_db),
         instance = _load(db, instance_id)
         return action_service.send_back(db, instance, _employee_id(user), user.id,
                                       data.reason, _context(db, instance, data.subject),
-                                      data.to_seq)
+                                      data.to_seq, branch_code=data.branch_code)
 
     return success(serializer.instance_out(db, run_with_contention_retry(db, run)), "Đã trả lại")
 

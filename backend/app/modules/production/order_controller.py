@@ -237,6 +237,12 @@ def meta_processors(q: str = Query(""), db: Session = Depends(get_db), user=Depe
     return success(order_query.meta_processors(db, q))
 
 
+@router.get("/meta/companies")
+def meta_companies(db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
+    """Ô Công ty ở trang tạo, sửa đơn: chỉ công ty người xem lập đơn được."""
+    return success(order_query.creatable_companies(db, user, get_perm_profile(db, user)))
+
+
 @router.get("/meta/owners")
 def meta_owners(db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
     return success(order_query.meta_owners(db, _base(db, user)))

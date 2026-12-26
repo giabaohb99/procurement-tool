@@ -105,7 +105,17 @@ export interface ApprovalOptions {
   on_no_approver: ApprovalOption[]
   /** Loại chứng từ dùng được cách "Người có quyền duyệt" (duoc-CR-680). Backend cũ chưa gửi → coi như rỗng. */
   permission_approver_entities?: string[]
+  /** G1 — cách chạy các nhánh của một chặng: 0 chọn một nhánh theo điều kiện, 1 chạy mọi nhánh cùng lúc. */
+  branch_modes?: ApprovalOption[]
 }
+
+/** Mã nhánh loại chứng từ đăng ký — `GET /api/approval-flows/branch-codes`. Rỗng = gõ tay. */
+export interface ApprovalBranchCode {
+  code: string
+  label: string
+}
+
+export const BRANCH_MODE = { pickOne: 0, all: 1 } as const
 
 export interface ApprovalNode {
   id: number
@@ -134,6 +144,11 @@ export interface ApprovalNode {
   fallback_name: string
   on_no_approver: number
   on_no_approver_label: string
+  /** G1 — cách chạy của CẢ chặng (mọi bước cùng `seq` mang cùng giá trị). Backend cũ chưa gửi → coi như 0. */
+  branch_mode?: number
+  branch_mode_label?: string
+  /** G1 — mã nhánh ổn định, chứng từ nối nhánh với bộ phận bằng mã này. */
+  branch_code?: string
 }
 
 export interface ApprovalFlow {
@@ -160,6 +175,8 @@ export interface ApprovalFlow {
    * chỉ một trong số đó được chọn, các luồng còn lại nằm im. Rỗng = không trùng.
    */
   duplicate_default_warning: string
+  /** G1 — gửi lại sau khi bị trả lại thì giữ kết quả các nhánh đã duyệt. */
+  keep_approved_on_resubmit?: boolean
   nodes?: ApprovalNode[]
 }
 

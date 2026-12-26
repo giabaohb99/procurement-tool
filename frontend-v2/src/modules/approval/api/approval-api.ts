@@ -1,5 +1,6 @@
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/core/api'
 import type {
+  ApprovalBranchCode,
   ApprovalFlow,
   ApprovalInstance,
   ApprovalNode,
@@ -28,6 +29,9 @@ export const approvalFlowApi = {
   /** Ai đang giữ quyền Duyệt trên khóa `entity` (cách chọn "Người có quyền duyệt"). */
   permissionApprovers: (entity: string) =>
     apiGet<PermissionApprover[]>(`${FLOW_URL}/permission-approvers`, { params: { entity } }),
+  /** G1 — mã nhánh loại chứng từ đăng ký; rỗng thì ô Mã nhánh để gõ tay. */
+  branchCodes: (entity: string) =>
+    apiGet<ApprovalBranchCode[]>(`${FLOW_URL}/branch-codes`, { params: { entity } }),
   list: (entity?: string) =>
     apiGet<Paged<ApprovalFlow>>(FLOW_URL, { params: entity ? { entity } : undefined }),
   getById: (id: number) => apiGet<ApprovalFlow>(`${FLOW_URL}/${id}`),

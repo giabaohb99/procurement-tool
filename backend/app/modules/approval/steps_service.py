@@ -17,18 +17,19 @@ bảng việc cho biết phiếu THỰC SỰ đã đi qua đâu và ai đã cầ
 nhau ngay khi có ủy quyền, chuyển người xử lý, hoặc luồng bị sửa giữa chừng —
 và người xem cần thứ THỰC SỰ đã xảy ra.
 """
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.employee.model import Employee
 
-from .flow_model import NODE_APPROVAL, NODE_CC
+from .flow_model import BRANCH_ALL, BRANCH_PICK_ONE, NODE_APPROVAL, NODE_CC
 from .instance_model import (INSTANCE_APPROVED, INSTANCE_BLOCKED,
                              INSTANCE_OPEN_STATUSES, INSTANCE_REJECTED,
                              INSTANCE_RETURNED, INSTANCE_RUNNING,
                              INSTANCE_STATUS_LABELS, INSTANCE_WITHDRAWN,
-                             TASK_APPROVED, TASK_CANCELLED, TASK_PENDING,
-                             TASK_REJECTED, TASK_SKIPPED_DUPLICATE, TASK_WAITING,
-                             ApprovalInstance, ApprovalTask)
+                             TASK_APPROVED, TASK_CANCELLED, TASK_KEPT,
+                             TASK_PENDING, TASK_REJECTED, TASK_SKIPPED_DUPLICATE,
+                             TASK_WAITING, ApprovalInstance, ApprovalTask)
 
 _OPEN_STATUSES = INSTANCE_OPEN_STATUSES
 
@@ -47,6 +48,12 @@ STEP_CANCELLED = "cancelled"  # phiếu bị rút nên chặng không còn nghĩ
 #  ngắn hơn và vẫn duyệt xong. Vẽ chung một màu là người xem đọc một phiếu
 #  hoàn chỉnh thành phiếu bị rút.
 STEP_SKIPPED = "skipped"
+#  G1 — nhánh được GIỮ kết quả của lần gửi trước (luồng bật cờ giữ kết quả). Khác "done" để màn chứng từ
+#  khóa phần của nhánh mà vẫn nói rõ chữ ký là của lần trước (rà Agent 5 L9).
+STEP_KEPT = "kept"
+
+#  Việc đã chốt theo hướng THUẬN ở một chặng / nhánh.
+_FAVOR_STATUSES = {TASK_APPROVED, TASK_SKIPPED_DUPLICATE, TASK_KEPT}
 
 
 def steps_of_entities(db: Session, entity: str, entity_ids: list[int]) -> dict[int, dict]:
@@ -112,6 +119,16 @@ def summaries_of_entities(db: Session, entity: str, entity_ids: list[int]) -> di
     }
 
 
+def stages_of_instance(db: Session, instance: ApprovalInstance) -> list[dict]:
+    """Các chặng (kèm `branches`) của MỘT phiên — cho `serializer.instance_out(with_details=True)`, để màn chi
+    tiết và màn danh sách đọc cùng một khối (G1 mục 8)."""
+    tasks = (db.query(ApprovalTask).filter(ApprovalTask.instance_id == instance.id)
+             .order_by(ApprovalTask.node_seq.asc(), ApprovalTask.order_no.asc(), ApprovalTask.id.asc())
+             .all())
+    names = _names_of(db, {t.assignee_employee_id for t in tasks})
+    return _instance_steps(instance, tasks, names)["steps"]
+
+
 def _names_of(db: Session, employee_ids: set[int]) -> dict[int, str]:
     ids = {i for i in employee_ids if i}
     if not ids:
@@ -135,11 +152,22 @@ def _instance_steps(instance: ApprovalInstance, tasks: list[ApprovalTask],
     #  (`flow_snapshot`), không phải từ bảng `tab_approval_node` đang sống: phiếu
     #  chạy theo bản chụp của nó, và quản trị sửa luồng giữa chừng thì bảng sống
     #  đã khác. Bản chụp có sẵn trong bản ghi phiên nên không tốn truy vấn nào.
-    planned = _planned_steps(instance)
+    from . import flow_service
+
+    nodes = [node for node in flow_service.steps(instance.flow_snapshot)
+             if getattr(node, "node_kind", NODE_APPROVAL) != NODE_CC]
+    planned = _planned_steps(instance, nodes)
     all_seqs = sorted(set(grouped) | set(planned))
 
-    steps = [_one_step(seq, grouped.get(seq, []), planned.get(seq), instance, names)
-             for seq in all_seqs]
+    steps = []
+    for seq in all_seqs:
+        step = _one_step(seq, grouped.get(seq, []), planned.get(seq), instance, names)
+        same_stage = [node for node in nodes if node.seq == seq]
+        if len(same_stage) > 1 and any(flow_service.branch_mode_of(node) == BRANCH_ALL for node in same_stage):
+            _parallel_step(step, same_stage, grouped.get(seq, []), instance, names)
+        else:
+            _single_branch(step, grouped.get(seq, []))
+        steps.append(step)
     current = next((s for s in steps if s["state"] == STEP_CURRENT), None)
 
     return {
@@ -156,7 +184,7 @@ def _instance_steps(instance: ApprovalInstance, tasks: list[ApprovalTask],
     }
 
 
-def _planned_steps(instance: ApprovalInstance) -> dict[int, str]:
+def _planned_steps(instance: ApprovalInstance, nodes: list | None = None) -> dict[int, str]:
     """Tên từng chặng theo bản chụp luồng. Khóa = `seq`.
 
     Bỏ **bước nhận bản sao** (`NODE_CC`): nó không chặn luồng và không sinh việc
@@ -166,15 +194,102 @@ def _planned_steps(instance: ApprovalInstance) -> dict[int, str]:
     Nhiều bước cùng `seq` là các NHÁNH song song — chặng chưa mở thì chưa biết
     nhánh nào được chọn, lấy tên nhánh đầu làm nhãn tạm. Sai nhãn ở chặng chưa
     tới còn đỡ hơn giấu hẳn chặng đó đi.
+
+    G1: chặng *chạy mọi nhánh cùng lúc* mang tên "n nhánh cùng lúc" — không có nhánh nào "được chọn".
     """
     from . import flow_service
 
+    if nodes is None:
+        nodes = [node for node in flow_service.steps(instance.flow_snapshot)
+                 if getattr(node, "node_kind", NODE_APPROVAL) != NODE_CC]
     planned: dict[int, str] = {}
-    for node in flow_service.steps(instance.flow_snapshot):
-        if getattr(node, "node_kind", NODE_APPROVAL) == NODE_CC:
-            continue
+    for node in nodes:
         planned.setdefault(node.seq, node.name or "")
+    for seq in planned:
+        same_stage = [node for node in nodes if node.seq == seq]
+        if len(same_stage) > 1 and any(flow_service.branch_mode_of(node) == BRANCH_ALL for node in same_stage):
+            planned[seq] = f"{len(same_stage)} nhánh cùng lúc"
     return planned
+
+
+def _assignees(group: list[ApprovalTask], names: dict[int, str]) -> list[dict]:
+    return [{"employee_id": t.assignee_employee_id,
+             "name": names.get(t.assignee_employee_id, ""),
+             "status": t.status,
+             "decided_at": t.decided_at}
+            for t in group]
+
+
+def _single_branch(step: dict, group: list[ApprovalTask]) -> None:
+    """Chặng cách cũ: `branches` một phần tử chép từ chính chặng, các khóa cũ giữ nguyên."""
+    node_id = next((t.node_id for t in group if t.node_id), None)
+    code = next((t.branch_code for t in group if t.branch_code), "")
+    state = step["state"]
+    if group and {t.status for t in group if t.status != TASK_CANCELLED} == {TASK_KEPT}:
+        state = STEP_KEPT
+    step["mode"] = BRANCH_PICK_ONE
+    step["branches"] = [{"node_id": node_id, "branch_code": code, "name": step["name"],
+                         "state": state, "assignees": step["assignees"]}]
+    done = 1 if state in (STEP_DONE, STEP_KEPT) else 0
+    step["done_branches"] = done
+    step["total_branches"] = 1
+
+
+def _branch_state(rows: list[ApprovalTask], instance: ApprovalInstance) -> str:
+    live = {t.status for t in rows if t.status != TASK_CANCELLED}
+    if TASK_REJECTED in live:
+        return STEP_REJECTED
+    if TASK_PENDING in live:
+        return STEP_CURRENT
+    if live and live == {TASK_KEPT}:
+        return STEP_KEPT
+    if live and live <= _FAVOR_STATUSES:
+        return STEP_DONE
+    if TASK_WAITING in live:
+        return STEP_TODO
+    if instance.status == INSTANCE_RETURNED:
+        return STEP_RETURNED
+    return STEP_CANCELLED if instance.status not in _OPEN_STATUSES else STEP_TODO
+
+
+def _parallel_step(step: dict, same_stage: list, group: list[ApprovalTask],
+                   instance: ApprovalInstance, names: dict[int, str]) -> None:
+    """G1 — chặng chạy cùng lúc: một phần tử `branches` cho mỗi nhánh ĐANG CHẠY (rà Agent 5 L3).
+
+    Chặng chưa mở: mọi nhánh trong bản chụp, trạng thái *chưa tới*. Chặng đã mở: nhánh có việc, cộng nhánh
+    kẹt (phiên KẸT ở chặng này và tên nhánh có trong lý do kẹt). Nhánh có điều kiện không khớp thì không hiện.
+    """
+    from . import flow_service
+
+    opened = bool(group)
+    branches = []
+    for node in same_stage:
+        rows = [t for t in group if t.node_id == node.id]
+        if rows:
+            state = _branch_state(rows, instance)
+        elif not opened:
+            state = STEP_TODO if instance.status in _OPEN_STATUSES else STEP_SKIPPED
+        elif (instance.status == INSTANCE_BLOCKED and instance.current_seq == node.seq
+              and node.name and node.name in (instance.finish_reason or "")):
+            state = "blocked"
+        else:
+            continue
+        branches.append({"node_id": node.id, "branch_code": flow_service.branch_code_of(node),
+                         "name": node.name or "", "state": state, "assignees": _assignees(rows, names)})
+
+    done = sum(1 for b in branches if b["state"] in (STEP_DONE, STEP_KEPT))
+    step["mode"] = BRANCH_ALL
+    step["name"] = f"{len(same_stage)} nhánh cùng lúc"
+    step["branches"] = branches
+    step["done_branches"] = done
+    step["total_branches"] = len(branches)
+    states = {b["state"] for b in branches}
+    if STEP_REJECTED in states:
+        step["state"] = STEP_REJECTED
+    elif STEP_CURRENT in states or "blocked" in states:
+        step["state"] = STEP_CURRENT
+    elif branches and done == len(branches):
+        step["state"] = STEP_DONE
 
 
 def _one_step(seq: int, group: list[ApprovalTask], planned_name: str | None,
@@ -201,7 +316,7 @@ def _one_step(seq: int, group: list[ApprovalTask], planned_name: str | None,
         state = STEP_REJECTED
     elif TASK_PENDING in statuses:
         state = STEP_CURRENT
-    elif statuses <= {TASK_APPROVED, TASK_SKIPPED_DUPLICATE}:
+    elif statuses <= _FAVOR_STATUSES:
         state = STEP_DONE
     elif TASK_WAITING in statuses:
         state = STEP_TODO
@@ -238,13 +353,7 @@ def _one_step(seq: int, group: list[ApprovalTask], planned_name: str | None,
         #  duyệt là chuyện thường (bất kỳ ai trong nhóm, hoặc đủ số phiếu).
         #  Chặng chưa mở thì RỖNG — chưa ai được giao, và đoán trước tên người
         #  duyệt là nói sai ngay khi có ủy quyền hoặc chuyển người xử lý.
-        "assignees": [
-            {"employee_id": t.assignee_employee_id,
-             "name": names.get(t.assignee_employee_id, ""),
-             "status": t.status,
-             "decided_at": t.decided_at}
-            for t in group
-        ],
+        "assignees": _assignees(group, names),
     }
 
 
@@ -277,6 +386,10 @@ def _summary(instance: ApprovalInstance, steps: list[dict], current: dict | None
         #  Kẹt KHÔNG được đọc thành "đang chờ": không có ai để chờ cả, phải có
         #  người vào khai lại luồng thì phiếu mới nhúc nhích.
         return "Kẹt — chưa tìm được người duyệt"
+    if instance.status == INSTANCE_RUNNING and current and current.get("mode") == BRANCH_ALL:
+        #  G1: chặng 11 người ở sáu nhánh mà kể hết tên thì câu tóm tắt vô dụng — nói số nhánh đã xong.
+        return (f"Đang ở chặng {current['seq']}/{total} · "
+                f"{current['done_branches']}/{current['total_branches']} nhánh đã duyệt")
     if instance.status == INSTANCE_RUNNING and current:
         #  ⚠️ Chỉ người CÒN GIỮ việc. `assignees` mang MỌI việc của chặng, kể cả
         #  việc đã hủy khi luồng bị sửa hoặc khi chuyển người xử lý — liệt kê tất
@@ -349,3 +462,41 @@ def has_pending_task(db: Session, entity: str, entity_id: int, employee_id: int)
                 ApprovalTask.status == TASK_PENDING)
         .exists()
     ).scalar()
+
+
+def filter_pending_for_me(query, model, entity: str, employee_id: int):
+    """Ô lọc *Chờ tôi duyệt* cho danh sách chứng từ chạy bằng bộ máy duyệt (G1, plan sản xuất mục 15 điều 14).
+
+    Chồng lên câu truy vấn danh sách đã lọc phạm vi XEM: chỉ giữ chứng từ mà `employee_id` đang giữ một việc
+    CÒN TREO trên phiên còn mở — cùng điều kiện với `has_pending_task`, viết thành một câu con để không truy vấn
+    từng dòng. Chặng chạy cùng lúc thì người ở bất kỳ nhánh nào còn chờ đều thấy phiếu. Không gắn nhân sự thì rỗng.
+    """
+    from sqlalchemy import false
+
+    if not employee_id:
+        return query.filter(false())
+    pending_ids = (
+        select(ApprovalInstance.entity_id)
+        .join(ApprovalTask, ApprovalTask.instance_id == ApprovalInstance.id)
+        .where(ApprovalInstance.entity == entity,
+               ApprovalInstance.status.in_(INSTANCE_OPEN_STATUSES),
+               ApprovalTask.assignee_employee_id == employee_id,
+               ApprovalTask.status == TASK_PENDING)
+    )
+    return query.filter(model.id.in_(pending_ids))
+
+
+def my_branch_codes(db: Session, entity: str, entity_id: int, employee_id: int) -> list[str]:
+    """Mã nhánh mà `employee_id` đang giữ việc CÒN TREO trên phiên còn mở của chứng từ (G1, hợp đồng API Sản xuất
+    mục 4: khung ghi của bộ phận quyết `can_edit` theo danh sách này). Không gắn nhân sự thì rỗng."""
+    if not employee_id or not entity_id:
+        return []
+    rows = (db.query(ApprovalTask.branch_code)
+            .join(ApprovalInstance, ApprovalInstance.id == ApprovalTask.instance_id)
+            .filter(ApprovalInstance.entity == entity,
+                    ApprovalInstance.entity_id == entity_id,
+                    ApprovalInstance.status.in_(INSTANCE_OPEN_STATUSES),
+                    ApprovalTask.assignee_employee_id == employee_id,
+                    ApprovalTask.status == TASK_PENDING)
+            .distinct().all())
+    return sorted(code for (code,) in rows if code)

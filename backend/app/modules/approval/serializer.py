@@ -10,7 +10,7 @@ from app.modules.employee.model import Employee
 
 from . import flow_service
 from .delegation_model import Delegation
-from .flow_model import (APPROVER_KIND_LABELS, MULTI_MODE_LABELS,
+from .flow_model import (APPROVER_KIND_LABELS, BRANCH_MODE_LABELS, MULTI_MODE_LABELS,
                          NODE_KIND_LABELS, NO_APPROVER_LABELS, ROLE_LABELS,
                          SKIP_MODE_LABELS, ApprovalFlow, ApprovalNode)
 from .instance_model import (ACTION_LABELS, INSTANCE_STATUS_LABELS,
@@ -49,6 +49,7 @@ def flow_out(db: Session, flow: ApprovalFlow, with_steps: bool = False) -> dict:
         "company_name": company.name if company else "",
         "priority": flow.priority,
         "condition": flow.condition,
+        "keep_approved_on_resubmit": bool(flow.keep_approved_on_resubmit),
         "node_count": len(flow_service.nodes_of(db, flow.id)),
         #  bao-CR-579: luồng này đang có bao nhiêu phiếu CHƯA xong. Trả lời câu
         #  "sửa luồng này thì đụng tới ai" — phiếu đang chạy giữ bản chụp riêng nên
@@ -90,6 +91,9 @@ def node_out(db: Session, node: ApprovalNode) -> dict:
         "fallback_name": _name_of(db, node.fallback_employee_id),
         "on_no_approver": node.on_no_approver,
         "on_no_approver_label": NO_APPROVER_LABELS.get(node.on_no_approver, ""),
+        "branch_mode": node.branch_mode or 0,
+        "branch_mode_label": BRANCH_MODE_LABELS.get(node.branch_mode or 0, ""),
+        "branch_code": node.branch_code or "",
     }
 
 
@@ -163,9 +167,16 @@ def instance_out(db: Session, instance: ApprovalInstance, with_details: bool = F
         data["tasks"] = [task_out(db, row) for row in instance_service_tasks(db, instance.id)]
         data["actions"] = [action_out(db, row) for row in actions_of(db, instance.id)]
         data["steps"] = [
-            {"seq": node.seq, "name": node.name, "branch_key": node.branch_key}
+            {"seq": node.seq, "name": node.name, "branch_key": node.branch_key,
+             "branch_mode": flow_service.branch_mode_of(node), "branch_code": flow_service.branch_code_of(node)}
             for node in flow_service.steps(instance.flow_snapshot)
         ]
+        #  G1 mục 8: cùng khối chặng / nhánh với `/steps` (một hàm dựng), màn chứng từ khóa phần dữ liệu theo
+        #  `stages[].branches[].state`.
+        from . import steps_service
+
+        data["stages"] = steps_service.stages_of_instance(db, instance)
+        data["previous_instance_id"] = instance.previous_instance_id
     return data
 
 
@@ -197,6 +208,8 @@ def task_out(db: Session, task: ApprovalTask) -> dict:
         "status_label": TASK_STATUS_LABELS.get(task.status, ""),
         "due_at": task.due_at,
         "decided_at": task.decided_at,
+        "node_id": task.node_id,
+        "branch_code": task.branch_code or "",
     }
 
 

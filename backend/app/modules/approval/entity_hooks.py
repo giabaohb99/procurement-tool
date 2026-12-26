@@ -29,7 +29,8 @@ _HOOKS: dict[str, dict[str, Callable]] = {}
 def register(entity: str, *, on_approved: Callable | None = None,
              on_rejected: Callable | None = None,
              on_returned: Callable | None = None,
-             on_withdrawn: Callable | None = None) -> None:
+             on_withdrawn: Callable | None = None,
+             on_branch_approved: Callable | None = None) -> None:
     """Khai hàm chạy khi phiên duyệt của loại chứng từ này kết thúc.
 
     Mỗi hàm nhận `(db, entity_id, instance)`.
@@ -40,13 +41,53 @@ def register(entity: str, *, on_approved: Callable | None = None,
     BƯỚC thì mở lại — vì chốt chặn chỉ khóa khi phiên còn ĐANG CHẠY. Đã dựng
     được ca thật: văn bản lên có hiệu lực, cấp số, trong khi phiên duyệt ghi
     "Đã rút" và không ai ký bước nào.
+
+    `on_branch_approved` (G1, 26/12/2026) nhận `(db, entity_id, instance, branch_code)`: một nhánh vừa đủ duyệt
+    (hoặc được giữ kết quả lần gửi trước) — chứng từ khóa phần dữ liệu của nhánh đó. Không phải kết cục: phiên
+    vẫn chạy.
     """
     _HOOKS[entity] = {
         "approved": on_approved,
         "rejected": on_rejected,
         "returned": on_returned,
         "withdrawn": on_withdrawn,
+        "branch": on_branch_approved,
     }
+
+
+def fire_branch(db: Session, instance, branch_code: str) -> None:
+    """Báo chứng từ một nhánh vừa đủ duyệt. Nuốt lỗi như `fire` (chữ ký vừa đặt không được mất), riêng
+    `HookVeto` thì cuộn lại và ném tiếp. Lỗi chỉ ghi log: phiên chưa kết thúc nên không ghi đè `finish_reason`."""
+    hook_fn = (_HOOKS.get(instance.entity) or {}).get("branch")
+    if hook_fn is None:
+        return
+    try:
+        hook_fn(db, instance.entity_id, instance, branch_code or "")
+    except HookVeto:
+        db.rollback()
+        raise
+    except Exception as error:   # noqa: BLE001 — xem `fire`
+        import logging
+
+        logging.getLogger(__name__).exception(
+            "Phiên duyệt %s: nhánh %s đã đủ duyệt nhưng %s #%s không ghi nhận được: %s",
+            instance.id, branch_code, instance.entity, instance.entity_id, error,
+        )
+
+
+#  entity → hàm (db) -> [{"code", "label"}]: mã nhánh chứng từ hiểu (G1 Q3). Không khai = ô mã nhánh để trống.
+_BRANCH_CODES: dict[str, Callable] = {}
+
+
+def register_branch_codes(entity: str, fn: Callable) -> None:
+    _BRANCH_CODES[entity] = fn
+
+
+def branch_codes(db: Session, entity: str) -> list[dict]:
+    fn = _BRANCH_CODES.get(entity)
+    if fn is None:
+        return []
+    return [{"code": str(row["code"]), "label": str(row.get("label") or row["code"])} for row in fn(db)]
 
 
 def fire(db: Session, instance, outcome: str) -> None:
