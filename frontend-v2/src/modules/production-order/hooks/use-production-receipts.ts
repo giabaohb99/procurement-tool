@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
@@ -9,7 +10,13 @@ import { APPROVAL_STATE } from '../config/order-status'
 import { MockApiError } from '../mock/mock-util'
 import type { ProductionOrderDetail } from '../types/production-order'
 import { showWarnings } from './use-production-orders'
-import type { ReceiptSaveInput, ReceiptSaveResult, StatusChanged } from '../types/production-receipt'
+import type { ApiWarning } from '../types/common'
+import type { OrderLineReceipts, ReceiptSaveInput, ReceiptSaveResult, StatusChanged } from '../types/production-receipt'
+
+const lineReceiptsKey = (orderId: number, lineId: number) =>
+  isMock('receipt')
+    ? queryKeys.productionOrder.card(orderId, `line-receipts-${lineId}`)
+    : queryKeys.productionOrder.line(orderId, lineId)
 
 /**
  * Các lần nhập của một dòng đơn, cho bảng trong popup dòng. Máy chủ trả cả dòng lẫn lần nhập ở một đường (mục 7.1), nên
@@ -17,9 +24,7 @@ import type { ReceiptSaveInput, ReceiptSaveResult, StatusChanged } from '../type
  */
 export function useLineReceipts(orderId: number, lineId: number) {
   return useQuery({
-    queryKey: isMock('receipt')
-      ? queryKeys.productionOrder.card(orderId, `line-receipts-${lineId}`)
-      : queryKeys.productionOrder.line(orderId, lineId),
+    queryKey: lineReceiptsKey(orderId, lineId),
     queryFn: () => productionReceiptApi.ofLine(orderId, lineId),
     enabled: !isReceiptOffline(),
   })
@@ -56,13 +61,15 @@ function announceStatus(changed: StatusChanged | null | undefined) {
 }
 
 /** Ví dụ: *Đã lưu: tạo 1 phiếu kho, sửa 2 lần nhập.* Số sửa gồm cả lần chỉ đổi Lab, ghi chú nên không gọi là phiếu kho. */
-function announceSaved({ summary, status_changed, warnings }: ReceiptSaveResult) {
+function announceSaved({ receipts, summary, status_changed, warnings }: ReceiptSaveResult) {
+  const waiting = receipts.filter((receipt) => receipt.state === 1).length
   const parts = [
     summary.created > 0 && `tạo ${summary.created} phiếu kho`,
     summary.updated > 0 && `sửa ${summary.updated} lần nhập`,
     summary.cancelled > 0 && `hủy ${summary.cancelled} phiếu kho`,
   ].filter(Boolean)
-  toast.success(parts.length > 0 ? `Đã lưu: ${parts.join(', ')}.` : 'Đã lưu.')
+  if (waiting > 0) toast.success(`Đã lưu ${waiting} lần nhập, đang ghi sổ kho lần lượt.`)
+  else toast.success(parts.length > 0 ? `Đã lưu: ${parts.join(', ')}.` : 'Đã lưu.')
   if (summary.failed > 0) {
     toast.warning(`${summary.failed} lần nhập đã lưu nhưng chưa vào được sổ kho. Xem cột Sổ kho rồi bấm Làm lại.`)
   }
@@ -119,4 +126,65 @@ export function useReceiptMutations(orderId: number, lineId: number) {
       onError,
     }),
   }
+}
+
+export interface PostingProgress {
+  done: number
+  total: number
+  /** Lần nhập đang ghi. */
+  currentId: number
+}
+
+/**
+ * Ghi sổ kho lần lượt cho các lần nhập đang chờ (plan điều 53): mỗi lần một lượt gọi, dòng nào xong thì đổi ngay trên bảng.
+ * Lần nào ghi lỗi thì lỗi nằm ở dòng đó và đi tiếp; máy chủ không trả lời thì dừng, phần còn lại vẫn chờ ghi sổ. Đóng popup
+ * thì dừng sau lần đang ghi.
+ */
+export function usePostingQueue(orderId: number, lineId: number, refresh: () => Promise<unknown>) {
+  const queryClient = useQueryClient()
+  const [progress, setProgress] = useState<PostingProgress | null>(null)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
+
+  /** Trả `true` khi mọi lần đều đã khớp sổ. */
+  const run = async (ids: number[]): Promise<boolean> => {
+    let failed = 0
+    let done = 0
+    const warnings: ApiWarning[] = []
+    try {
+      for (const currentId of ids) {
+        if (!mountedRef.current) break
+        setProgress({ done, total: ids.length, currentId })
+        const { warnings: more = [], ...result } = await productionReceiptApi.retry(orderId, currentId)
+        if (result.state === 4) failed += 1
+        warnings.push(...more)
+        done += 1
+        queryClient.setQueryData<OrderLineReceipts>(
+          lineReceiptsKey(orderId, lineId),
+          (line) =>
+            line && {
+              ...line,
+              receipts: line.receipts.map((receipt) => (receipt.id === result.id ? { ...receipt, ...result } : receipt)),
+            },
+        )
+      }
+    } catch (error) {
+      if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
+    }
+    //  Số trên đơn chỉ tính lần đã khớp sổ, nên làm mới cả đơn sau khi dừng, kể cả dừng giữa chừng.
+    await refresh()
+    setProgress(null)
+    //  Nhiều lần nhập thường dính cùng một câu nhắc: mỗi câu báo một lần.
+    showWarnings([...new Map(warnings.map((warning) => [warning.message, warning])).values()])
+    if (failed > 0) toast.warning(`${failed} lần nhập chưa vào được sổ kho. Xem cột Sổ kho rồi bấm Làm lại.`)
+    else if (done === ids.length) toast.success(`Đã ghi sổ kho ${done} lần nhập`)
+    return failed === 0 && done === ids.length
+  }
+
+  return { progress, run }
 }

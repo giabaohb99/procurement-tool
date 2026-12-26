@@ -84,13 +84,14 @@ const TEXT_FIELDS: Record<TextField, { label: string; maxLength: number }> = {
 const LAB_RESULTS = ['(chưa có)', 'Đạt', 'Không đạt']
 const LAB_RESOLVED = ['Chưa có', 'Đã có phương án']
 
-function ledgerState(row: ReceiptRow): { text: string; tone: StatusTone } {
+function ledgerState(row: ReceiptRow, posting: boolean): { text: string; tone: StatusTone } {
   if (row.removed) return { text: 'Sẽ hủy phiếu', tone: 'danger' }
   if (row.restored) return { text: 'Sẽ thôi bỏ', tone: 'pending' }
   if (!row.saved) return { text: 'Chưa tạo phiếu', tone: 'pending' }
   if (row.change === 'stock') return { text: 'Có sửa, chờ cập nhật', tone: 'pending' }
   if (row.change === 'info') return { text: 'Có sửa, chưa lưu', tone: 'pending' }
   if (row.saved.state === 4) return { text: isCancelledRow(row) ? 'Chưa hủy được phiếu' : 'Vào sổ lỗi', tone: 'danger' }
+  if (row.saved.state === 1 && posting) return { text: 'Đang ghi sổ', tone: 'progress' }
   if (row.saved.state === 1) return { text: 'Chờ vào sổ', tone: 'pending' }
   return { text: 'Đã vào sổ', tone: 'done' }
 }
@@ -314,7 +315,7 @@ export function ProductionReceiptGrid({
       <p className="text-xs text-muted-foreground">
         {canEdit
           ? 'Gõ thẳng vào ô như trên Excel. Kho, số thùng, hạn sử dụng máy tự tính. Đang gõ thì chưa có phiếu kho nào được tạo; lúc đóng hộp máy mới hỏi để tạo hoặc cập nhật phiếu kho.'
-          : 'Bạn chỉ xem được các lần nhập kho của dòng này.'}
+          : retryingId === null && 'Bạn chỉ xem được các lần nhập kho của dòng này.'}
       </p>
     </div>
   )
@@ -375,7 +376,7 @@ function LedgerCell({
   retryingId: number | null
   onRetry: (receiptId: number) => void
 }) {
-  const state = ledgerState(row)
+  const state = ledgerState(row, row.saved !== null && retryingId === row.saved.id)
   const { saved } = row
   const stuck = saved !== null && (saved.state === 1 || saved.state === 4)
   return (
