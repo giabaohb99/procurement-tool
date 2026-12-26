@@ -18,6 +18,11 @@ export function useSameCore(params: ProductReportParams) {
   return useQuery({ queryKey: queryKeys.production.productReport('same-core', toKey(params)), queryFn: () => productReportApi.listSameCore(params), ...COMMON })
 }
 
+/** Số theo ngày, máy ghi mỗi đêm nên giữ lâu trong đệm. */
+export function useProductReportTrend(report: ProductIssueReport, role?: number) {
+  return useQuery({ queryKey: queryKeys.production.productReportTrend(report, role ?? null), queryFn: () => productReportApi.getTrend(report, role), ...COMMON, staleTime: 10 * 60 * 1000 })
+}
+
 /** Ô chọn thương hiệu; chung khóa đệm với ô thương hiệu của hồ sơ pháp lý nên không nạp lại. */
 export function useReportBrandOptions(): SearchSelectOption[] {
   const { data } = useQuery({

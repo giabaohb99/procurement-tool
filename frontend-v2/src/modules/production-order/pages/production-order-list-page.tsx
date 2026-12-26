@@ -16,6 +16,7 @@ import { OrderListTable } from '../components/order-list-table'
 import { WaitingLinesTable } from '../components/waiting-lines-table'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useProductionOrderList } from '../hooks/use-production-orders'
+import { MockDataBanner } from '../components/mock-data-banner'
 
 const VIEW_LIST = 'list'
 const VIEW_WAITING = 'waiting'
@@ -57,6 +58,7 @@ export function ProductionOrderListPage() {
           )
         }
       />
+      <MockDataBanner areas={['order']} />
       <Tabs value={activeView} onValueChange={setView}>
         <ScrollableTabsList value={activeView} className="mb-2">
           <TabsTrigger value={VIEW_LIST} className={TAB_TRIGGER_UNDERLINE}>

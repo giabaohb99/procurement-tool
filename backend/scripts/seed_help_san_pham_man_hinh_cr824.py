@@ -934,6 +934,7 @@ Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: h�
             "content": f"""<h2>Báo cáo sản phẩm</h2>
 <p>Mở <strong>Sản xuất ▸ Báo cáo sản phẩm</strong>. Mục này nằm ngay dưới <strong>Tổng quan</strong>. Ô <strong>Đang xem</strong> trên cùng chọn một trong ba báo cáo, báo cáo nào bạn chưa có quyền thì không hiện.</p>
 <p>Mỗi báo cáo xem từ trên xuống: <strong>dải ô số</strong> (bao nhiêu mã đã đủ, còn thiếu), <strong>biểu đồ</strong>, rồi <strong>danh sách</strong>. Biểu đồ cho biết thiếu gì nhiều nhất, bộ phận nào xử lý, mỗi mã vướng mấy điều. <strong>Bấm một cột</strong> thì danh sách chỉ còn các mã đó, bấm lại để bỏ. Một mã thiếu nhiều điều được đếm ở nhiều cột, nên cộng các cột lại sẽ lớn hơn số mã.</p>
+<p>Đường <strong>Số mã còn thiếu theo ngày</strong> (hoặc <strong>Số mã cần sửa theo ngày</strong>) cho biết việc bổ sung dữ liệu có tiến triển không, kèm câu như <em>Giảm 120 mã so với ngày 26/12</em>. Máy ghi số lúc 5 giờ sáng mỗi ngày, giữ đường 90 ngày gần nhất; phải có từ hai ngày mới hiện đường. Đường đổi theo ô <strong>Loại mã</strong>, không theo ô tìm và ô <strong>Thương hiệu</strong>. Người chưa có quyền xem định mức hoặc tên pháp lý thì không thấy đường này.</p>
 <table>
 <thead><tr><th>Báo cáo</th><th>Trả lời câu hỏi</th><th>Quyền cần có</th></tr></thead>
 <tbody>
