@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 10:20.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 10:30.
 
 ## 1. Nhìn nhanh
 
@@ -12,7 +12,7 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 |---|---|---|---|---|
 | **Duyệt nhiều nhánh** (Pháp lý trước, sáu bộ phận cùng lúc) | Agent 3 đang làm ở máy, chưa đẩy | Không có màn riêng | Thiết kế đã rà, còn hai điểm phải sửa | Chưa |
 | **Yêu cầu sản xuất** (danh sách, chi tiết, tạo và sửa, popup dòng) | Xong. Còn hai sửa nhỏ (điều 28 bổ sung, điều 33) | Xong bốn màn, đang chuyển sang máy chủ thật | Rà đạt; thử ráp thật 27 lượt gọi khớp | Chờ gói dựng dev của Agent 5 |
-| **Đơn hàng sản xuất** tới bước gửi nơi gia công | Xong phần một (lập, sửa, lên đơn, tách, trạng thái). Còn khung bộ phận ghi và in mẫu | Xong danh sách, thẻ Chờ lên đơn, trang tạo và sửa (dữ liệu mẫu). Đang làm trang chi tiết | Màn danh sách và Chờ lên đơn rà đạt. API phần một: **ba lỗi chặn** (lập đơn vượt phạm vi công ty; hủy đơn đang duyệt làm đơn kẹt; nút Đóng đơn hiện khi chưa nhận gì), Agent 5 sửa | Chưa |
+| **Đơn hàng sản xuất** tới bước gửi nơi gia công | Xong phần một (lập, sửa, lên đơn, tách, trạng thái). Còn khung bộ phận ghi và in mẫu | Xong danh sách, thẻ Chờ lên đơn, trang tạo và sửa, trang chi tiết (dữ liệu mẫu). Đang làm các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại; còn popup dòng và khung bộ phận ghi | Màn danh sách và Chờ lên đơn rà đạt. API phần một: **ba lỗi chặn** (lập đơn vượt phạm vi công ty; hủy đơn đang duyệt làm đơn kẹt; nút Đóng đơn hiện khi chưa nhận gì), Agent 5 sửa | Chưa |
 | **Nhập kho** (lần nhập sinh phiếu kho, số dồn về đơn và yêu cầu) | Chưa bắt đầu | Chưa bắt đầu | Chưa | Chưa |
 | **Tiến độ sản xuất**, bản in danh sách hàng cần nhận, công nợ nơi gia công | Chưa bắt đầu | Xong màn Tiến độ (dữ liệu mẫu) | Chưa | Chưa |
 | **Kiểm thử** | Phiếu kiểm bản 0.13; kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ chạy được khoảng 95%, có vài bài đỏ chưa có danh sách | | | |
@@ -23,7 +23,7 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 |---|---|---|
 | Agent 5 (máy chủ) | Gói dựng dev: quyền các vai sản xuất, 14 tài khoản thử, luồng duyệt yêu cầu, nơi gia công và mã thành phẩm mẫu | Hai sửa nhỏ của Yêu cầu; khung bộ phận ghi; in mẫu |
 | Agent 3 (máy chủ) | Duyệt nhiều nhánh | Hàm đồng bộ lần nhập sang phiếu kho; in đơn cơ bản |
-| Agent 2 (màn hình) | Trang chi tiết Đơn hàng | Popup dòng đơn, hộp bộ phận ghi, hộp đổi trạng thái |
+| Agent 2 (màn hình) | Các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại đơn | Popup dòng đơn (phần sửa số đặt), khung bộ phận ghi; rồi chuyển các màn Đơn hàng sang máy chủ thật |
 | Agent 6 (màn hình) | Chuyển bốn màn Yêu cầu sang máy chủ thật | Nối màn Tiến độ khi có API |
 | Agent 4 (kiểm thử) | Chạy nốt bộ bài kiểm duyệt cũ | Rà trang tạo và sửa đơn, API Đơn hàng |
 
