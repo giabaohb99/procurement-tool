@@ -1,14 +1,14 @@
 # Bảng tra dữ liệu thử trên dev: Yêu cầu và Đơn hàng sản xuất
 
-Bảng này để chủ dự án cầm mà kiểm trên dev. Số chứng từ là số thật trên dev sau lượt nạp ngày 26/12/2026 (bản dev 1bbdbd506, gồm cả dữ liệu đợt 2). Cách tạo bộ dữ liệu và danh sách ca gốc ở [du-lieu-mau-dev.md](du-lieu-mau-dev.md).
+Bảng này để chủ dự án cầm mà kiểm trên dev. Số chứng từ là số thật trên dev sau lượt nạp ngày 26/12/2026 (bản dev de5cccdc6, gồm ba đợt dữ liệu). Cách tạo bộ dữ liệu và danh sách ca gốc ở [du-lieu-mau-dev.md](du-lieu-mau-dev.md).
 
 **Cách dùng.** Đăng nhập dev, mở menu đổi tài khoản nhanh, nhóm Sản xuất, chọn tài khoản ở cột thứ ba (mật khẩu bằng chính mã). Vào Sản xuất, mục Yêu cầu sản xuất hoặc Đơn hàng sản xuất, tìm theo số chứng từ. Mọi chứng từ thử có chữ DEMO trong ghi chú và thuộc công ty DEGO Holding.
 
 **Chưa có trên dev:** ca lần nhập ghi sổ lỗi (để thấy nút làm lại), vì trên dev nơi gia công nào cũng đã có kho bật sổ.
 
-**Ca đang kẹt:** YCSX00014 của phòng Kinh doanh B được gửi lúc phòng chưa có trưởng phòng. Nay đã có tài khoản SX_TPKD2 nhưng phiếu cũ không tự hết kẹt; yêu cầu phòng B gửi mới thì SX_TPKD2 duyệt được.
+**Ca chưa có người duyệt, dùng để thử nút Rút lại:** YCSX00014 của phòng Kinh doanh B, gửi lúc phòng chưa có trưởng phòng. Rút lại rồi gửi lại thì SX_TPKD2 có việc.
 
-**Lỗi đang sửa:** DHSX00059, bỏ một lần nhập đã nằm trong yêu cầu thanh toán thì khoản của nó bị xóa thay vì giữ số kèm cảnh báo.
+**Chứng từ bỏ qua:** DHSX00059 và YCTT00200 là bản hỏng cũ, có nhãn LOI, đã thay bằng DHSX00081 và YCTT00201. Các chứng từ ghi chú *DXTEST A4* (DHSX00068 tới DHSX00080, YCSX00037 tới YCSX00046) là phiếu thử lúc kiểm, không phải ca mẫu.
 
 | Số chứng từ | Ca minh họa | Tài khoản nên mở |
 |---|---|---|
@@ -27,7 +27,7 @@ Bảng này để chủ dự án cầm mà kiểm trên dev. Số chứng từ l
 | YCSX00018 | Yêu cầu đã duyệt, nguồn đơn đã đóng, yêu cầu hoàn thành | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
 | YCSX00019 | Yêu cầu đã duyệt, nguồn đơn có dòng vướng (Tạm ngưng, Bổ sung Pháp lý) | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
 | YCSX00020 | Yêu cầu đã duyệt, nguồn các đơn trạng thái tay | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
-| YCSX00021 | Yêu cầu đã duyệt, nguồn các đơn trạng thái tay (tiếp) | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
+| YCSX00021 | Yêu cầu đã duyệt, nguồn các đơn trạng thái tay (tiếp); đang vướng Chờ phương án qua DHSX00021 | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
 | YCSX00022 | Yêu cầu đã duyệt, nguồn đơn cảnh báo, đổi nơi gia công | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
 | YCSX00023 | Yêu cầu của phòng B đã được Trưởng phòng B duyệt (Kinh doanh A không thấy) | SX_KD2 / SX_TPKD2 |
 | YCSX00024 | Yêu cầu của phòng B chờ Trưởng phòng B duyệt (không hiện ở hộp của Trưởng phòng A) | SX_TPKD2 (hộp Chờ tôi duyệt) |
@@ -88,7 +88,7 @@ Bảng này để chủ dự án cầm mà kiểm trên dev. Số chứng từ l
 | DHSX00056 | Đơn để bấm Đóng: đã nhận về đủ 1.000, chưa nhận mẫu 20 | SX_CV |
 | DHSX00057 | Đơn để bấm Đóng khi nhận thiếu: đã nhận về 600 trên 1.000 | SX_CV |
 | DHSX00058 | Công nợ, nơi gia công thuế 0%: giá 1.000; nhập TP 3.000, mẫu 20, dư 60 (đã SX 3.080 trên 3.020), nhận về 3.000, trả hàng 100 (nhận về và trả hàng không sinh khoản) | SX_CV2 (thẻ Công nợ) |
-| DHSX00059 | Công nợ, nơi gia công thuế 8%: giá 1.000; hai lần nhập TP 2.000 và 1.000 chung một số hóa đơn, nằm trong một yêu cầu thanh toán đã gửi duyệt; mẫu 20, dư 60; bỏ lần nhập 1.000 đã đề nghị nên khoản giữ số và có cảnh báo; nhận về 2.000, trả hàng 100 | SX_CV2 (thẻ Công nợ) |
+| DHSX00081 | Công nợ, nơi gia công thuế 8%: giá 1.000; hai lần nhập TP 2.000 và 1.000 chung một số hóa đơn, nằm trong một yêu cầu thanh toán đã gửi duyệt; mẫu 20, dư 60; bỏ lần nhập 1.000 đã đề nghị nên khoản giữ số và có cảnh báo; nhận về 2.000, trả hàng 100 | SX_CV2 (thẻ Công nợ) |
 | DHSX00060 | Đơn hai dòng bị Giá vốn trả lại; Pháp lý, NVL, VTBB đã duyệt (ca T38 a) | SX_CV |
 | DHSX00061 | Đơn hai dòng bị Giá vốn trả lại; Pháp lý, NVL, VTBB đã duyệt (ca T38 b) | SX_CV |
 | DHSX00062 | Đơn hai dòng: dòng 1 đã nhận về hết (còn ở nơi gia công 0), dòng 2 còn 300 ở nơi gia công | SX_CV (Danh sách hàng cần nhận) |
@@ -99,4 +99,9 @@ Bảng này để chủ dự án cầm mà kiểm trên dev. Số chứng từ l
 | YCSX00035 | Yêu cầu đã duyệt, ngày lập lùi 45 ngày, thương hiệu thứ hai (lọc ngày, lọc thương hiệu) | SX_KD |
 | YCSX00036 | Yêu cầu đã duyệt, ngày lập năm trước (lọc ngày ngoài khoảng) | SX_KD |
 | DHSX00067 | Đơn nháp ngày lùi 45 ngày (lọc theo ngày đơn) | SX_CV |
-| YCTT00200 | Yêu cầu thanh toán nguồn Gia công đã gửi duyệt, hai lần nhập chung hóa đơn của đơn DHSX00059 | SX_CV2 / Tài chính |
+| YCTT00201 | Yêu cầu thanh toán nguồn Gia công đã gửi duyệt, hai lần nhập chung hóa đơn của đơn DHSX00081 | SX_CV2 / Tài chính |
+| YCSX00047 | Yêu cầu nháp của SX_KD: SX_KD3 cùng phòng A thấy mà không sửa được | SX_KD3 |
+| YCSX00048 | Yêu cầu SX_KD3 đã gửi: SX_KD cùng phòng thấy, Trưởng phòng A duyệt | SX_KD / SX_TPKD |
+| YCSX00049 | Yêu cầu của công ty 2 (SX_KDC đã gửi): người công ty 1 không thấy; phòng KD công ty 2 chưa có trưởng phòng nên phiên duyệt kẹt | SX_KDC / SX_CVC |
+| DHSX00082 | Đơn nháp của công ty 2 (SX_CVC lập): SX_CV công ty 1 không thấy | SX_CVC / SX_QLC |
+| DHSX00083 | Đơn của công ty 2 đã gửi duyệt (không nhập kho: công ty 2 chưa có kho bật sổ) | SX_CVC / SX_QLC |

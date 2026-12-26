@@ -1,6 +1,6 @@
 # Hướng dẫn bấm thử trên dev: Yêu cầu và Đơn hàng sản xuất
 
-Viết cho chủ dự án tự bấm. Số ở cột *Phải thấy* lấy từ dữ liệu thật trên dev ngày 26/12/2026 (bản dev 1bbdbd506). Tra mọi ca khác ở [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md).
+Viết cho chủ dự án tự bấm. Số ở cột *Phải thấy* lấy từ dữ liệu thật trên dev ngày 26/12/2026 (bản dev de5cccdc6). Tra mọi ca khác ở [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md).
 
 ## Mục lục
 
@@ -8,8 +8,9 @@ Viết cho chủ dự án tự bấm. Số ở cột *Phải thấy* lấy từ 
 2. [Phần A: chỉ xem](#2-phần-a-chỉ-xem)
 3. [Phần B: đi trọn một luồng](#3-phần-b-đi-trọn-một-luồng)
 4. [Phần C: thử quyền](#4-phần-c-thử-quyền)
-5. [Chưa thử được, đừng tính là lỗi](#5-chưa-thử-được-đừng-tính-là-lỗi)
-6. [Báo lỗi thế nào](#6-báo-lỗi-thế-nào)
+5. [Phần D: thanh toán cho nơi gia công](#5-phần-d-thanh-toán-cho-nơi-gia-công)
+6. [Chưa thử được, đừng tính là lỗi](#6-chưa-thử-được-đừng-tính-là-lỗi)
+7. [Báo lỗi thế nào](#7-báo-lỗi-thế-nào)
 
 ## 1. Trước khi bấm
 
@@ -44,6 +45,7 @@ Viết cho chủ dự án tự bấm. Số ở cột *Phải thấy* lấy từ 
 | A20 | SX_KD | YCSX00032 | Đơn 1.000 đóng khi mới nhận 800: bấm cây viết của dòng, ô *Còn chờ lên đơn* là **200** | |
 | A21 | SX_CV | DHSX00062, nút *Danh sách nhận hàng* | Chỉ có dòng SXDEMO03, cần nhận **300**; dòng SXDEMO01 đã nhận hết nên không in | |
 | A22 | SX_CV2 | DHSX00058, thẻ *Công nợ nơi gia công* | Nơi gia công thuế 0% (ô thuế suất ghi *Không tính thuế*): ba khoản 3.000.000, 20.000, 60.000 đ, phải trả **3.080.000 đ**; nhận về và trả hàng không sinh khoản | |
+| A23 | SX_CV2 | DHSX00081, thẻ *Công nợ nơi gia công* | Hai lần nhập chung số hóa đơn, đã đề nghị thanh toán. Lần nhập 1.000 đã bỏ nhưng khoản **1.080.000 đ** vẫn giữ (nền vàng, *giữ số*), đầu thẻ có câu nhắc | |
 
 ## 3. Phần B: đi trọn một luồng
 
@@ -73,20 +75,37 @@ Tạo chứng từ mới, không đụng dữ liệu mẫu. Công ty chọn DEGO
 | C1 | SX_KD2 (phòng B) | Mở danh sách yêu cầu | Không có yêu cầu nào của phòng A, ví dụ YCSX00008 | |
 | C2 | SX_KD | Nhìn menu Sản xuất | Không có mục *Đơn hàng sản xuất* | |
 | C3 | SX_NONE | Màn chọn phân hệ | Ô *Sản xuất* mờ, không vào được nên không có ba màn này | |
-| C4 | SX_CV | Mở DHSX00033 | Không thấy đơn giá và thẻ Công nợ (riêng thẻ *Lịch sử thao tác* còn lộ đơn giá, đang sửa, xem mục 5) | |
+| C4 | SX_CV | Mở DHSX00033 | Không thấy ô và cột đơn giá; thẻ *Lịch sử thao tác* chỉ ghi *Sửa đơn giá gia công (không đủ quyền xem số tiền)*. Mở bằng SX_CV2 thì thấy đủ | |
 | C5 | SX_CV | Mở *Đổi trạng thái* của một đơn | Không chọn được *Hủy đơn*; SX_QL thì chọn được | |
 | C6 | SX_TPKD, rồi SX_TPKD2 | Trang cá nhân, *Việc cần làm* | YCSX00024 của phòng B chỉ hiện ở SX_TPKD2, không hiện ở SX_TPKD | |
+| C7 | SX_KD2, rồi SX_TPKD2 | SX_KD2 mở YCSX00014 (đang ghi *Chưa có người duyệt*), bấm *Rút lại*, ghi lý do, rồi *Gửi duyệt* lại | Rút xong về nháp; gửi lại thì SX_TPKD2 có việc chờ duyệt | |
+| C8 | SX_KD3 (cùng phòng với SX_KD) | Mở YCSX00047 | Thấy yêu cầu nháp của SX_KD nhưng không có nút *Sửa* | |
+| C9 | SX_CV, rồi SX_CVC (công ty 2) | Tìm DHSX00082 | SX_CV không thấy; SX_CVC thấy | |
 
-## 5. Chưa thử được, đừng tính là lỗi
+## 5. Phần D: thanh toán cho nơi gia công
 
-- **Bên Sản xuất lập yêu cầu thanh toán** từ thẻ Công nợ: quyền đang làm.
-- **Bỏ một lần nhập đã nằm trong yêu cầu thanh toán:** máy nay giữ nguyên số tiền và nhắc kiểm lại với Tài chính. Riêng DHSX00059 bỏ lần nhập trước khi sửa nên khoản đó đã mất, không dùng để thử ca này.
-- **YCSX00014** vẫn kẹt ở chờ duyệt vì gửi lúc phòng B chưa có trưởng phòng. Thử ca phòng B bằng YCSX00024 (bài C6).
+Làm sau Phần A, vì các bước này đổi số ở thẻ Công nợ của DHSX00033. Trước khi làm: đăng xuất rồi đăng nhập lại SX_CV và SX_QL, trình duyệt còn nhớ quyền cũ.
+
+| Bước | Tài khoản | Làm | Phải thấy | Đạt |
+|---|---|---|---|---|
+| D1 | SX_CV | Phân hệ *Tài chính*, *Công nợ phải trả* | Chỉ có khoản loại *Gia công*, không có công nợ mua hàng, ô tổng cũng không gồm nợ mua hàng | |
+| D2 | SX_CV | Tìm DHSX00033, tick khoản có số hóa đơn HD-DEMO-30, bấm *Tạo đề nghị thanh toán* | Phiếu điền sẵn nơi gia công, loại Gia công, số tiền **648.000 đ**. Hai khoản hàng mẫu và hàng dư chưa có số hóa đơn nên không tick được | |
+| D3 | SX_CV | *Tạo phiếu*, rồi *Gửi duyệt* | Phiếu *Chờ duyệt* | |
+| D4 | SX_QL | Mở phiếu, *Duyệt* | *Đã duyệt* | |
+| D5 | SX_QL | Mở DHSX00033, thẻ *Công nợ nơi gia công* | *Đã đề nghị thanh toán* **648.000 đ**; phiếu nằm trong bảng yêu cầu thanh toán; khoản đó không mời lập lần hai | |
+
+Số hóa đơn phải ghi ở lần nhập của đơn. Gõ số hóa đơn trong phiếu thanh toán thì không chép ngược về đơn.
+
+## 6. Chưa thử được, đừng tính là lỗi
+
+- **SX_CV không thấy thẻ Công nợ có số tiền trên đơn**, chỉ có câu chỉ sang phân hệ Tài chính: đang chờ chủ dự án quyết Chuyên viên có được thấy tiền không.
+- **Nút *Ghi nhận chi* và *Hoàn tiền*** trên phiếu thanh toán vẫn hiện với SX_CV, SX_QL, bấm thì bị từ chối. Đang sửa.
+- **Ô *Tổng nợ NCC*** ở màn Công nợ phải trả của SX_CV gộp nợ gia công của mọi công ty. Không gồm nợ mua hàng.
+- **DHSX00059** là bản hỏng cũ, bỏ qua; ca giữ số xem bài A23.
 - **DHSX00030** (đóng đơn nhận thiếu) không thấy phần thiếu quay lại, vì dòng yêu cầu bị đơn mẫu khác đặt chồng. Xem bài A20 thay cho ca này.
-- **Đơn giá lộ ở thẻ Lịch sử thao tác** (DHSX00033, tài khoản SX_CV): dòng *Đơn giá gia công ... -> 1000*. Đang sửa.
 - **Giảm số một lần *Nhận về kho* sau khi đã có *Trả hàng*:** máy báo không đủ tồn và giữ số cũ. Số không sai, để sửa sau. Tạm thời bỏ lần trả hàng, sửa số nhận về, rồi ghi lại lần trả hàng.
 - **Lần nhập ghi sổ lỗi:** dev chưa có ca này.
 
-## 6. Báo lỗi thế nào
+## 7. Báo lỗi thế nào
 
 Gửi A1 ba thứ: mã bài (ví dụ A10), số chứng từ, và màn đang ra gì. Kèm ảnh chụp thì càng nhanh.
