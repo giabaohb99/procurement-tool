@@ -420,6 +420,14 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 28. Phần trăm tiến độ của một chứng từ nhiều dòng là trung bình phần trăm từng dòng, mỗi dòng chặn trên ở 100; không cộng số lượng các dòng vì khác đơn vị. Ví dụ: dòng 5.000 nhận đủ, dòng 1.000 chưa nhận thì ra 50%.
 29. Hai màn danh sách giữ cột ô chọn dòng như bản mẫu, dùng để **xuất Excel các dòng đã chọn**; không chọn dòng nào thì xuất theo bộ lọc đang đặt. (Sáng 26/12 A1 từng chốt bỏ cột này vì chưa có việc dùng; đổi lại khi màn danh sách đơn có xuất theo dòng chọn.)
 30. Quản lý sản xuất làm được mọi việc của Chuyên viên Sản xuất trên đơn (lập, sửa, tách, gửi duyệt, ghi lần nhập), cộng các việc riêng của Quản lý: duyệt, hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ. Lý do: Chuyên viên vắng thì việc không bị kẹt, và không phải thêm một loại quyền riêng chỉ cho đổi trạng thái.
+    Bảng quyền trên khóa `production_order` (một nguồn duy nhất cho seed, hợp đồng API và phiếu kiểm):
+
+    | Việc quyền | Dùng cho | Chuyên viên | Quản lý |
+    |---|---|---|---|
+    | read, print, export | Xem, in, xuất Excel | có | có |
+    | create, write | Lập, sửa, tách, gửi duyệt, ghi lần nhập | có | có |
+    | approve | Đổi trạng thái tay, bỏ phần còn lại | có | có |
+    | cancel | Hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ, đổi trạng thái trên đơn đã hủy | không | có |
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
