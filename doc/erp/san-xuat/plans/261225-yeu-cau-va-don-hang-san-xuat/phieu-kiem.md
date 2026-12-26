@@ -5,6 +5,7 @@
 | 0.1 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Nháp, chờ Agent 6 rà | Cấp số khi bắt đầu lập trình |
 | 0.2 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa theo rà của Agent 6: chia popup dòng đơn giữa lát c và d (chờ A1 chốt); cách thử cảnh báo trễ; cách chấm phiếu kho khi sửa lần nhập; thêm tài khoản Chuyên viên có khóa đơn giá; tách hai popup dòng yêu cầu; bổ sung điểm so ở M5, M7, M8, M9, M12; thêm ca ở T01–T33 và bốn dòng quyền | Cấp số khi bắt đầu lập trình |
 | 0.3 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan 0.7 và bản mẫu 1.0: đóng đơn bỏ đặt tay; đơn hủy chỉ Quản lý đổi; nhắc ba số khi đóng; ô Công ty trên đơn; nút Sửa đơn (thêm T38 đề nghị); cột HSD còn lại; hộp Đổi trạng thái hai nhóm; luật Số ngày sản xuất, Kiểm tra NCC, Ngày đủ NVL; đủ tám loại chứng từ dùng bộ máy duyệt; việc duyệt mở từ Trang cá nhân | Cấp số khi bắt đầu lập trình |
+| 0.10 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 30: Quản lý sản xuất làm được mọi việc của Chuyên viên cộng bốn việc riêng (Q22 đổi, thêm Q27); người cùng phòng chỉ xem nháp, chặn ở dịch vụ (Q24); trưởng phòng có quyền sửa (Q25); Quản lý thấy thẻ Chờ lên đơn (M5-06) | Cấp số khi bắt đầu lập trình |
 | 0.9 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | A1 đổi lại điều 29: hai danh sách giữ cột ô chọn dòng để xuất Excel các dòng đã chọn; không chọn thì xuất theo bộ lọc (M1-03, M5-05, mục 8.5) | Cấp số khi bắt đầu lập trình |
 | 0.8 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo ba điều A1 chốt: quy cách thùng ở popup dòng gõ được; phần trăm Đã nhận về là trung bình phần trăm từng dòng, mỗi dòng chặn trên 100; danh sách yêu cầu và danh sách đơn không có cột ô chọn dòng. Số âm ở ô giá bán: ô số chung bỏ dấu trừ là đạt | Cấp số khi bắt đầu lập trình |
 | 0.7 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 23 mới (chốt 26/12): hàng mẫu, hàng dư có tính tiền gia công, sửa T36; bài kiểm quyền A06 đủ Q01–Q26 | Cấp số khi bắt đầu lập trình |
@@ -98,7 +99,7 @@ Bản mẫu có mười vai. Trên dev cần thêm các tài khoản để kiể
 | SX_TPKD | Trưởng phòng Kinh doanh phòng A | Duyệt, trả lại yêu cầu; sửa nháp của nhân viên phòng A (Q25) |
 | SX_CV | Chuyên viên Sản xuất, **không** có khóa đơn giá gia công | Lên đơn, tách, in, nhập kho; Q19 |
 | SX_CV2 | Chuyên viên Sản xuất **có** khóa đơn giá gia công | T36 |
-| SX_QL | Quản lý sản xuất | Duyệt nhánh Quản lý sản xuất, đổi trạng thái, hủy, mở lại đơn |
+| SX_QL | Quản lý sản xuất | Mọi việc của Chuyên viên (plan điều 30) cộng bốn việc riêng: hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ, đổi trạng thái trên đơn đã hủy; duyệt nhánh Quản lý sản xuất |
 | SX_PL | Pháp lý | Chặng 1 |
 | SX_NL, SX_NL2 | Nguyên liệu và bán thành phẩm, hai người cùng nhóm | Duyệt theo nhóm: một người ký là xong, ghi đúng tên người ký |
 | SX_VT | Vật tư bao bì | Chặng 2 |
@@ -191,7 +192,7 @@ M4 có hai popup: popup **sửa** mở từ trang tạo và sửa (M3), popup **
 | M5-03 | Hàng lọc thẻ Danh sách đơn | Ô tìm *Tìm số đơn, mã hàng, nơi gia công...*; nút bật *Đang duyệt*, *Đặt tay*, *Chờ tôi duyệt*; ô chọn *Tất cả trạng thái* (18 mục kèm số đếm); *Tất cả nơi gia công*; *Tất cả cảnh báo* (Lưu ý, Trễ đơn) | | |
 | M5-04 | Không dãy thẻ trạng thái | Lọc trạng thái bằng ô chọn, không bày 18 nút | | |
 | M5-05 | Cột thẻ Danh sách đơn | Ô chọn dòng (giữ như bản mẫu, plan điều 29 bản đổi lại), Số đơn, Ngày đơn, Nơi gia công, Sản phẩm, Trạng thái (kèm chữ phụ *nháp*, *đang duyệt n/7*, *đủ duyệt*, *bị trả lại*, *bị từ chối*; chữ phụ hết khi đơn đã có ngày gửi; thêm *tay* khi đặt tay), Cảnh báo, Gửi NCC, Dự kiến có hàng, Đặt, Đã SX, Đã nhận, Người phụ trách | | |
-| M5-06 | Thẻ Chờ lên đơn | Câu hướng dẫn; nút *Lên đơn (n dòng)* chỉ sáng khi đã tick. Theo hợp đồng API 6.2 thẻ chỉ hiện cho người có quyền lập đơn, nên vai khác không thấy thẻ (bản mẫu ghi *Chỉ Chuyên viên Sản xuất lên đơn*: khác có chủ ý). Riêng Quản lý sản xuất vẫn phải tới được chỗ *Hoàn lại* (T39, Q26) | | |
+| M5-06 | Thẻ Chờ lên đơn | Câu hướng dẫn; nút *Lên đơn (n dòng)* chỉ sáng khi đã tick. Theo hợp đồng API 6.2 thẻ chỉ hiện cho người có quyền lập đơn, nên vai khác không thấy thẻ (bản mẫu ghi *Chỉ Chuyên viên Sản xuất lên đơn*: khác có chủ ý). Quản lý sản xuất có quyền lập đơn (plan điều 30) nên thấy thẻ và nút *Hoàn lại* (T39, Q26) | | |
 | M5-07 | Cột thẻ Chờ lên đơn | Ô tick, Yêu cầu (liên kết), Mã hàng, Tên hàng, Số yêu cầu, Đã lên đơn, Còn chờ (đậm), Ngày cần hàng, Nơi gia công mong muốn | | |
 | M5-07b | Nút *Bỏ phần còn lại* trên từng dòng (plan điều 19, **bản mẫu chưa có**) | Chuyên viên và Quản lý thấy nút; vai khác không thấy. Bấm mở hộp có ô lý do bắt buộc, để trống thì báo *Cần ghi lý do*. Dòng đã bỏ không còn ở thẻ; Quản lý có cách hoàn lại. Chỗ đặt nút và chỗ hoàn lại theo thiết kế màn của Agent 2, không chấm lệch với bản mẫu | | |
 | M5-08 | Bấm dòng đơn | Mở chi tiết đơn; không cột thao tác | | |
@@ -796,10 +797,11 @@ Theo plan mục 11. Mỗi dòng kiểm ở **API** (gọi thẳng đường API 
 | Q19 | SX_CV không có khóa đơn giá | Gọi chi tiết đơn, thẻ Công nợ | Trường đơn giá **không có** trong dữ liệu trả về (không phải chỉ để trống); thẻ Công nợ bị từ chối | e | | |
 | Q20 | SX_QL | Thẻ Công nợ, đơn giá | Được xem | e | | |
 | Q21 | SX_CV | Mở lại (gửi duyệt lại) đơn bị từ chối | Được | c | | |
-| Q22 | SX_QL | Lập, tách, gửi duyệt đơn; ghi lần nhập | Bị từ chối (Quản lý chỉ xem, duyệt, đổi trạng thái, hủy) | c, d | | |
+| Q22 | SX_QL | Lập, sửa, tách, gửi duyệt đơn; ghi lần nhập; bỏ phần còn lại | Được (plan điều 30: Quản lý làm được mọi việc của Chuyên viên) | c, d | | |
+| Q27 | SX_CV | Bốn việc riêng của Quản lý: hủy đơn; mở lại đơn đã đóng; hoàn lại phần đã bỏ; đổi trạng thái hoặc Trả về tự động trên đơn đã hủy | Cả bốn bị từ chối ở API, nút không hiện (plan điều 30; nối Q10, T20, T27, T39) | c, d | | |
 | Q23 | SX_SC | Sửa SL mẫu Lab; sửa SL đặt | Mẫu Lab được; SL đặt bị từ chối | c | | |
-| Q24 | SX_KD | Sửa nháp yêu cầu của người cùng phòng | Chỉ xem; gọi sửa bị từ chối (plan điều 22) | b | | |
-| Q25 | SX_TPKD | Sửa nháp yêu cầu của nhân viên phòng A; của phòng B | Phòng A được, phòng B bị từ chối. Dùng cơ chế phạm vi dữ liệu sẵn có của ERP, không có luật riêng (plan điều 22) | b | | |
+| Q24 | SX_KD | Sửa nháp yêu cầu của người cùng phòng | Chỉ xem; gọi sửa bị từ chối (plan điều 22, 30a). Vai có quyền sửa theo phạm vi phòng nên chặn này nằm ở dịch vụ: kiểm cả khi gọi thẳng API | b | | |
+| Q25 | SX_TPKD | Sửa nháp yêu cầu của nhân viên phòng A; của phòng B | Phòng A được, phòng B bị từ chối. Dùng cơ chế phạm vi dữ liệu sẵn có của ERP, không có luật riêng (plan điều 22, 30b: vai trưởng phòng có quyền sửa) | b | | |
 | Q26 | SX_CV, SX_QL, SX_KD | Bỏ phần còn lại; hoàn lại phần đã bỏ | Bỏ: Chuyên viên và Quản lý được, Kinh doanh bị từ chối. Hoàn lại: chỉ Quản lý (T39) | c | | |
 
 Hai khóa quyền mới và khóa đơn giá phải khai đủ các sổ đăng ký theo hướng dẫn thêm khóa quyền của repo; bài kiểm canh đồng bộ khóa quyền giữa máy chủ và giao diện phải xanh.
@@ -871,7 +873,7 @@ Các chứng từ này cần chủ dự án đăng nhập đúng vai người g�
 | A03 | Lệnh tính lại toàn bộ | Chạy trên dữ liệu thử, so với số đang lưu: trùng | | |
 | A04 | Duyệt nhiều nhánh | Đủ nhánh mới xong chặng; trả lại; từ chối; duyệt theo nhóm; rút phiếu; tranh chấp | | |
 | A05 | Tách đơn | Dòng mang theo phần bộ phận ghi; phiên duyệt đơn gốc còn nguyên; đơn mới duyệt từ đầu; yêu cầu tính cả hai đơn | | |
-| A06 | Quyền | Mọi dòng Q01–Q26 | | |
+| A06 | Quyền | Mọi dòng Q01–Q27 | | |
 | A07 | Màn hình | Mỗi màn M1–M12 có bài dựng được và các thao tác chính | | |
 | A08 | Đầu vào | Số âm, số 0, chuỗi quá dài, ngày sai, bấm đúp Lưu, hai người cùng sửa một dòng | | |
 | A09 | Cả bộ | Cả bộ kiểm máy chủ và cả bộ kiểm giao diện xanh; ghi số bài, số đỏ (phải bằng không), thời gian | | |
