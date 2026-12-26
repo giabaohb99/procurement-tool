@@ -416,6 +416,9 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 24. Hai ngưỡng cảnh báo trễ (3 và 5 ngày) để ở một hằng số cấu hình trong mã, giai đoạn này chưa có màn sửa.
 25. Năm cột vật tư bao bì của mẫu in lấy từ ô bộ phận Vật tư bao bì ghi khi duyệt; chưa ghi thì để trống.
 26. Xóa *Ngày gửi đơn NCC* khi còn *Ngày dự kiến* thì màn nhắc xóa *Ngày dự kiến* trước, không chặn.
+27. Quy cách thùng trên dòng gõ được, điền sẵn từ danh mục nếu mã có quy cách.
+28. Phần trăm tiến độ của một chứng từ nhiều dòng là trung bình phần trăm từng dòng, mỗi dòng chặn trên ở 100; không cộng số lượng các dòng vì khác đơn vị. Ví dụ: dòng 5.000 nhận đủ, dòng 1.000 chưa nhận thì ra 50%.
+29. Hai màn danh sách không có cột ô chọn dòng cho tới khi có thao tác hàng loạt (bản mẫu có cột này nhưng chưa có việc nào dùng).
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
