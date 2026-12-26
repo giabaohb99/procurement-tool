@@ -10,6 +10,7 @@ vi.mock('sonner', () => ({ toast }))
 const source = vi.hoisted(() => ({ orderMock: true }))
 vi.mock('../api/data-source', () => ({ isMock: (area: string) => area !== 'order' || source.orderMock }))
 
+import { queryKeys } from '@/shared/constants/query-keys'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
 import { productionReceiptApi } from '../api/production-receipt-api'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
@@ -57,10 +58,11 @@ function Popup({
   )
 }
 
-function open(ui = <Popup />) {
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>,
-  )
+/** `order` là gói đơn trang chi tiết đã tải sẵn, phần bảng nhập kho cần đọc. */
+function open(ui = <Popup />, order?: { approval_state: number; sent_date: string | null }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  if (order) client.setQueryData(queryKeys.productionOrder.detail(ORDER_ID), order)
+  render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
   return userEvent.setup()
 }
 
@@ -204,6 +206,23 @@ describe('bảng Nhập kho nhiều lần', () => {
     await waitFor(() => expect(ofLine).toHaveBeenCalledTimes(2))
     expect(screen.getByLabelText('Số lượng lần 3')).toHaveValue('5')
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [{ approval_state: 2, sent_date: null }, 'Đơn chưa đủ duyệt. Vẫn ghi được lần nhập.'],
+    [{ approval_state: 3, sent_date: null }, 'Đơn chưa có ngày gửi đơn. Vẫn ghi được lần nhập.'],
+    [{ approval_state: 3, sent_date: '2026-12-20' }, null],
+  ])('nhắc theo tình trạng đơn, không chặn ghi (plan điều 46): %o', async (order, notice) => {
+    open(<Popup />, order)
+    expect(await screen.findByRole('button', { name: 'Nhập thành phẩm' })).toBeEnabled()
+    if (notice) expect(screen.getByText(notice)).toBeInTheDocument()
+    else expect(screen.queryByText(/Vẫn ghi được lần nhập/)).not.toBeInTheDocument()
+  })
+
+  it('người chỉ xem thì không nhắc tình trạng đơn', async () => {
+    open(<Popup canEdit={false} />, { approval_state: 1, sent_date: null })
+    await screen.findByText('Bạn chỉ xem được các lần nhập kho của dòng này.')
+    expect(screen.queryByText(/chưa đủ duyệt/)).not.toBeInTheDocument()
   })
 
   it('nơi gia công chưa có kho bật sổ: nhắc trước, máy chủ từ chối thì báo ở ô kho', async () => {

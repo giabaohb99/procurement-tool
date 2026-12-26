@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { isReceiptOffline } from '../api/production-receipt-api'
-import { useLineReceipts, useReceiptMutations } from '../hooks/use-production-receipts'
+import { useLineReceipts, useReceiptMutations, useReceiptOrderNotice } from '../hooks/use-production-receipts'
 import type { ReceiptKind, ReceiptWarehouses } from '../types/production-receipt'
 import { formatQty } from '../utils/format-qty'
 import { readFieldErrors } from '../utils/order-line-draft'
@@ -77,6 +77,7 @@ export function ProductionReceiptEditor({
   const offline = isReceiptOffline()
   const { data, isLoading, isError } = useLineReceipts(orderId, lineId)
   const { save, saveQty, retry, refresh } = useReceiptMutations(orderId, lineId)
+  const orderNotice = useReceiptOrderNotice(orderId)
   const [draft, setDraft] = useState(EMPTY_RECEIPT_DRAFT)
   const [errors, setErrors] = useState<Record<string, ReceiptErrors>>({})
   const [invalidDates, setInvalidDates] = useState<ReadonlySet<string>>(new Set())
@@ -216,6 +217,11 @@ export function ProductionReceiptEditor({
             <p role="alert" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
               Máy chủ lỗi giữa chừng, lần nhập vừa ghi có thể đã được lưu. Xem lại bảng: dòng nào đã có thì xóa dòng mới
               trùng với nó rồi hãy lưu tiếp.
+            </p>
+          )}
+          {editable && orderNotice && (
+            <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+              {orderNotice}. Vẫn ghi được lần nhập.
             </p>
           )}
           {editable && !(warehouses.processor && warehouses.company) && (
