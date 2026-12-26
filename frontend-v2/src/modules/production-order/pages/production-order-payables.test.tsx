@@ -71,11 +71,15 @@ describe('Thẻ Công nợ nơi gia công (plan điều 25, 49; dữ liệu mẫ
     expect(await within(body).findByText('Còn nợ 1.600.000 đ')).toBeInTheDocument()
   })
 
-  it('thuế suất của dòng cộng vào khoản phải trả', async () => {
-    getMockDb().orders.find((o) => o.id === 31)!.lines[0].vat_rate = 8
+  it('thuế suất theo nơi gia công (chỉ xem) cộng vào khoản phải trả', async () => {
+    const { MOCK_PROCESSOR_VAT } = await import('../api/production-payable-mock')
+    MOCK_PROCESSOR_VAT[1] = 8
     openPage(31)
     const body = await card()
     expect(await within(body).findByText('Còn nợ 1.240.000 đ')).toBeInTheDocument()
+    expect(within(body).getByText('8%')).toBeInTheDocument()
+    expect(within(body).queryByLabelText(/Thuế suất/)).toBeNull()
+    MOCK_PROCESSOR_VAT[1] = null
   })
 
   it('không có quyền đơn giá: không có thẻ Công nợ', async () => {

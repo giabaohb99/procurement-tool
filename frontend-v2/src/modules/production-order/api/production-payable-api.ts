@@ -12,11 +12,11 @@ export async function getOrderPayables(id: number): Promise<OrderPayables> {
   return apiGet<OrderPayables>(`${BASE}/${id}/payables`)
 }
 
-/** Ghi đơn giá gia công và thuế suất của một dòng; máy chủ tính lại khoản phải trả của các lần nhập đã có (điều 49). */
+/** Ghi đơn giá gia công của một dòng; máy chủ tính lại khoản phải trả của các lần nhập đã có (điều 49). */
 export async function patchLinePrice(
   id: number,
   lineId: number,
-  input: { unit_price: string | null; vat_rate: string | null },
+  input: { unit_price: string | null },
 ): Promise<{ warnings?: { code: string; message: string }[] }> {
   if (isMock('payable')) return mockPatchLinePrice(id, lineId, input)
   return apiPatch(`${BASE}/${id}/lines/${lineId}/price`, input)

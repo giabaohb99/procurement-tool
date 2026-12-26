@@ -429,8 +429,6 @@ export interface PayableLine {
   product_code: string
   /** Đơn giá gia công; `null` là chưa có (không sinh khoản phải trả). */
   unit_price: string | null
-  /** Thuế suất phần trăm; `null` là không tính thuế. */
-  vat_rate: string | null
 }
 
 /** Một khoản phải trả, sinh từ một lần nhập thành phẩm, mẫu hoặc dư đã vào sổ. */
@@ -460,6 +458,8 @@ export interface PayableRequest {
 }
 
 export interface OrderPayables {
+  /** Thuế suất (%) của nơi gia công (plan điều 49, chủ dự án chốt); `null` là không tính thuế. Chỉ xem. */
+  vat_rate: string | null
   payable: string
   requested: string
   paid: string

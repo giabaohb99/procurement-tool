@@ -63,9 +63,8 @@ export interface MockOrderLine {
   qty_ordered: number
   qty_sample: number
   note: string
-  /** Đơn giá gia công và thuế suất (%) của dòng; trống là chưa có (plan điều 49). */
+  /** Đơn giá gia công của dòng; trống là chưa có (plan điều 49). Thuế suất theo nơi gia công. */
   unit_price?: number | null
-  vat_rate?: number | null
   /** Khóa phòng: pl, nl, vt, gv, sc, dl, ql. */
   depts: Record<string, MockDeptBlock>
 }
