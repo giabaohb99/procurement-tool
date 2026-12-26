@@ -293,6 +293,7 @@ Thẻ *Công nợ nơi gia công* trên đơn hiện bốn số: phải trả, �
 | Đơn hàng sản xuất | Chỉ phần tiến độ hiện trên yêu cầu | Lập, sửa, tách, in, ghi lần nhập | Làm được mọi việc của Chuyên viên, thêm: duyệt, hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ |
 | Khối thông tin bảy bộ phận, cấu thành | Không | Bộ phận nào sửa khối đó, xem các khối khác | Xem hết |
 | Đơn giá gia công, công nợ | Không | Theo quyền riêng | Xem |
+| Yêu cầu thanh toán cho nơi gia công (điều 52) | Không | Lập, sửa, in, xuất; trong công ty của mình | Thêm duyệt; mọi công ty. Cả hai chỉ thấy nguồn Gia công, không thấy công nợ mua hàng; ghi nhận đã chi vẫn ở Tài chính |
 | Phiếu kho của đơn | Không mở được | Lập và xác nhận (giai đoạn này) | Xem, duyệt |
 
 Hai khóa quyền mới: yêu cầu sản xuất, đơn hàng sản xuất. Đơn giá gia công đi theo một khóa riêng giống quyền xem giá trị kho. Vai trò mẫu thêm cho năm bộ phận chưa có (Điều phối nguyên liệu, Điều phối vật tư bao bì, Giá vốn, Sự cố, QLDL) và một vai Kinh doanh lập yêu cầu; vai Pháp lý và Quản lý sản xuất đã có.
