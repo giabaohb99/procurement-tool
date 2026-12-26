@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
-import { confirm } from '@/shared/ui/confirm-dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { FormCard } from '@/shared/ui/form-card'
 import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
@@ -50,22 +50,23 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
   const [resetKey, setResetKey] = useState(0)
   const revert = () => setResetKey((value) => value + 1)
 
+  //  Plan điều 26 (bản c408081e7): xóa ngày gửi khi còn ngày dự kiến thì hỏi BA lựa chọn, không chặn.
+  const [askClearSent, setAskClearSent] = useState(false)
+
   const saveDate = async (key: DateKey, value: string) => {
     const next = value || null
-    //  Plan điều 26: xóa ngày gửi khi còn ngày dự kiến thì nhắc xóa ngày dự kiến trước, không chặn. Đồng ý thì xóa
-    //  cả hai trong một lần lưu; Thôi hoặc Esc thì không đổi gì.
     if (key === 'sent_date' && !next && order.expected_date) {
-      const both = await confirm({
-        title: 'Xóa ngày gửi đơn NCC',
-        message: 'Đơn còn Ngày dự kiến NCC có hàng. Cần xóa ngày dự kiến trước. Xóa luôn ngày dự kiến cùng ngày gửi?',
-        confirmLabel: 'Xóa cả hai',
-        cancelLabel: 'Thôi',
-      })
-      if (!both) return revert()
-      await onPatchDates({ sent_date: null, expected_date: null })
+      setAskClearSent(true)
       return
     }
     await onPatchDates({ [key]: next })
+  }
+
+  const answerClearSent = (choice: 'both' | 'sent' | null) => {
+    setAskClearSent(false)
+    if (!choice) return revert()
+    const patch: OrderDatesPatch = choice === 'both' ? { sent_date: null, expected_date: null } : { sent_date: null }
+    void onPatchDates(patch).catch(revert)
   }
 
   const dateField = (key: DateKey, label: string, editable: boolean, lockedHint: string, reminder = '') => (
@@ -102,6 +103,7 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
       <OrderBanners order={order} onStatusAuto={order.actions.can_change_status ? onStatusAuto : undefined} />
+      <ClearSentDialog open={askClearSent} onAnswer={answerClearSent} />
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
         <LockedInfoField label="Mã đơn">{order.code}</LockedInfoField>
         <LockedInfoField label="Từ yêu cầu">
@@ -173,6 +175,36 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
         </LockedInfoField>
       </div>
     </FormCard>
+  )
+}
+
+/**
+ * Hộp hỏi khi xóa Ngày gửi đơn NCC còn Ngày dự kiến (plan điều 26): Xóa cả hai, Chỉ xóa ngày gửi (ngày dự kiến giữ,
+ * màn nhắc chưa có ngày gửi đơn theo điều 38), Thôi. Esc hay bấm ra ngoài như Thôi.
+ */
+function ClearSentDialog({ open, onAnswer }: { open: boolean; onAnswer: (choice: 'both' | 'sent' | null) => void }) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onAnswer(null)}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Xóa ngày gửi đơn NCC</DialogTitle>
+          <DialogDescription>
+            Đơn còn Ngày dự kiến NCC có hàng. Nên xóa ngày dự kiến trước; muốn giữ thì chọn Chỉ xóa ngày gửi.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => onAnswer(null)}>
+            Thôi
+          </Button>
+          <Button type="button" variant="outline" onClick={() => onAnswer('sent')}>
+            Chỉ xóa ngày gửi
+          </Button>
+          <Button type="button" onClick={() => onAnswer('both')}>
+            Xóa cả hai
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

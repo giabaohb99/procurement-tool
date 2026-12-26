@@ -49,7 +49,7 @@ export function DeptInfoDialog({ orderId, deptCode, approving, onClose }: DeptIn
   }
   return (
     <Dialog open={deptCode !== null} onOpenChange={(open) => !open && void requestClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{data?.dept_name ?? 'Thông tin bộ phận'}</DialogTitle>
           <DialogDescription>{data ? subtitle(data) : 'Đang tải...'}</DialogDescription>

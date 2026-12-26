@@ -100,21 +100,31 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     await waitFor(() => expect(screen.queryByText('Chưa có ngày gửi đơn')).toBeNull())
   })
 
-  it('xóa ngày gửi khi còn ngày dự kiến: hỏi, chọn xóa cả hai thì cả hai về trống', async () => {
+  it('điều 26: xóa ngày gửi khi còn ngày dự kiến hỏi ba lựa chọn; Xóa cả hai thì cả hai về trống', async () => {
     openPage(40)
     await screen.findByRole('heading', { name: 'DHSX00040' })
     typeDate('Ngày gửi đơn NCC', '')
+    fireEvent.click(await screen.findByRole('button', { name: 'Xóa cả hai' }))
     await waitFor(() => expect(order(40).sent_date).toBeNull())
-    expect(confirmMock).toHaveBeenCalledTimes(1)
     expect(order(40).expected_date).toBeNull()
   })
 
-  it('xóa ngày gửi rồi bấm Thôi ở hộp hỏi: không đổi gì, ô trở về ngày đang lưu', async () => {
-    confirmMock.mockResolvedValueOnce(false)
+  it('điều 26: Chỉ xóa ngày gửi giữ ngày dự kiến, ô dự kiến vẫn mở và nhắc chưa có ngày gửi', async () => {
     openPage(40)
     await screen.findByRole('heading', { name: 'DHSX00040' })
     typeDate('Ngày gửi đơn NCC', '')
-    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1))
+    fireEvent.click(await screen.findByRole('button', { name: 'Chỉ xóa ngày gửi' }))
+    await waitFor(() => expect(order(40).sent_date).toBeNull())
+    expect(order(40).expected_date).toBe('2026-12-28')
+    expect(await screen.findByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' })).toHaveValue('28/12/2026')
+    expect(screen.getAllByText('Chưa có ngày gửi đơn').length).toBeGreaterThan(0)
+  })
+
+  it('điều 26: Thôi thì không đổi gì, ô trở về ngày đang lưu', async () => {
+    openPage(40)
+    await screen.findByRole('heading', { name: 'DHSX00040' })
+    typeDate('Ngày gửi đơn NCC', '')
+    fireEvent.click(await screen.findByRole('button', { name: 'Thôi' }))
     expect(order(40).sent_date).toBe('2026-12-12')
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ngày gửi đơn NCC' })).toHaveValue('12/12/2026'))
   })
