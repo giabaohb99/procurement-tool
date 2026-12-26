@@ -324,6 +324,10 @@ def test_document_date_rules(fk_db, world, client_as):  # noqa: F811
     r = add_record(fk_db, n.id)
     url = f"/api/legal-records/{r.id}/documents"
     assert "trước ngày" in _err(c.post(url, json={"doc_type": 2, "valid_from": "2026-05-01", "valid_to": "2026-04-01"}))
+    # duoc-CR-914 (L8): hết hạn trước ngày cấp cũng 400, đúng ngày cấp thì được
+    assert "trước ngày cấp" in _err(c.post(url, json={"doc_type": 2, "issued_date": "2026-05-01", "valid_to": "2026-04-30"}))
+    same = _ok(c.post(url, json={"doc_type": 2, "issued_date": "2026-05-01", "valid_to": "2026-05-01"}), 201)
+    assert "trước ngày cấp" in _err(c.patch(f"/api/legal-documents/{same['id']}", json={"issued_date": "2026-06-01"}))
     perpetual = _ok(c.post(url, json={"doc_type": 2, "is_perpetual": True}), 201)
     assert perpetual["valid_to"] is None and perpetual["is_perpetual"] is True
     assert _err(c.post(url, json={"doc_type": 2, "valid_to": "2026-13-01"}), 422)
@@ -336,6 +340,15 @@ def test_document_date_rules(fk_db, world, client_as):  # noqa: F811
     assert "trước ngày" in _err(c.patch(f"/api/legal-documents/{doc['id']}", json={"valid_from": "2028-01-01"}))
     assert _ok(c.patch(f"/api/legal-documents/{doc['id']}", json={"valid_to": None}))["valid_to"] is None
     assert _ok(c.patch(f"/api/legal-documents/{doc['id']}", json={"is_renewing": True, "renewal_note": "Đang ký"}))["is_renewing"]
+
+
+def test_old_document_with_wrong_dates_can_still_edit_other_fields(fk_db, world, client_as):  # noqa: F811
+    from datetime import date
+    c = legal_client(world, client_as)
+    rec = add_record(fk_db, add_name(fk_db).id)
+    old = add_doc(fk_db, rec.id, 2, issued_date=date(2026, 5, 1), valid_to=date(2026, 4, 1))
+    assert _ok(c.patch(f"/api/legal-documents/{old.id}", json={"note": "xin lại bản gốc"}))["note"] == "xin lại bản gốc"
+    assert "trước ngày cấp" in _err(c.patch(f"/api/legal-documents/{old.id}", json={"valid_to": "2026-04-02"}))
 
 
 def test_document_renewal_deactivates_old_in_same_transaction(fk_db, world, client_as):  # noqa: F811

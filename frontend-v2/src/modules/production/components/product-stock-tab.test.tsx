@@ -37,11 +37,11 @@ const row = (patch: Record<string, unknown> = {}) => ({
   ...patch,
 })
 
-function renderTab() {
+function renderTab(tracksStock?: boolean) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <ProductStockTab productId={7} productCode="CPT 0075/A" />
+        <ProductStockTab productId={7} productCode="CPT 0075/A" tracksStock={tracksStock} />
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -65,6 +65,15 @@ describe('ProductStockTab', () => {
     renderTab()
     expect(screen.getByText('Bạn chưa được cấp quyền xem tồn kho.')).toBeInTheDocument()
     expect(state.calls[0].enabled).toBe(false)
+  })
+
+  it('says the code is not stock tracked instead of showing an empty table, but still shows leftover rows', () => {
+    const { unmount } = renderTab(false)
+    expect(screen.queryByText(/không quản tồn kho/)).not.toBeInTheDocument()
+    unmount()
+    state.query = { data: { items: [], total: 0 }, isLoading: false, isError: false }
+    renderTab(false)
+    expect(screen.getByText(/không quản tồn kho/)).toBeInTheDocument()
   })
 
   it('shows rows, shared brand wording and the total; hides the value column without stock_value.read', () => {

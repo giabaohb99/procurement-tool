@@ -11,6 +11,8 @@ interface DecimalTextInputProps {
   onChange: (value: string | null) => void
   /** Số lẻ tối đa của cột: 6 lượng, 4 tỷ trọng / lượng gốc, 2 hao hụt. */
   maxDecimals: number
+  /** Ô LƯỢNG: `1.000` là một nghìn (xem `parseDecimalInput`). Tỷ trọng, hao hụt để mặc định: dấu chấm là thập phân. */
+  groupThousands?: boolean
   /**
    * Báo ô đang chứa chữ SAI (`true`) hay đã hợp lệ / bị gỡ khỏi màn (`false`). Ô sai KHÔNG gọi `onChange` nên bản nháp của cha vẫn giữ số cũ:
    * nếu cha không biết ô đang sai thì Lưu sẽ gửi số cũ và báo thành công (rà mã đợt 1b, B1). Gỡ ô khỏi màn cũng báo `false`.
@@ -24,13 +26,14 @@ interface DecimalTextInputProps {
 }
 
 /**
- * Ô nhập số thập phân dạng chuỗi của định mức (duoc-CR-824): giữ nguyên chữ người gõ, nhận `,` và `.`, trần số lẻ theo cột, trống là
+ * Ô nhập số thập phân dạng chuỗi của định mức (duoc-CR-824): giữ nguyên chữ người gõ, nhận `,` và `.` (ô lượng hiểu `1.000` là một nghìn), trần số lẻ theo cột, trống là
  * `null` và `0` là `'0'`. Khác `NumberInput` (coi 0 là trống, đi qua `Number`). Enter không làm gì (không gửi biểu mẫu cha).
  */
 export function DecimalTextInput({
   value,
   onChange,
   maxDecimals,
+  groupThousands = false,
   onInvalidChange,
   disabled,
   placeholder,
@@ -54,7 +57,7 @@ export function DecimalTextInput({
   //  Giá trị cha đổi từ bên ngoài (mở bản khác, hoàn tác) mà khác điều đang gõ thì ô theo giá trị cha; không đè lúc người gõ dở `1,`.
   if (value !== seen) {
     setSeen(value)
-    const typed = parseDecimalInput(text, maxDecimals)
+    const typed = parseDecimalInput(text, maxDecimals, groupThousands)
     if (typed.error !== undefined || typed.value !== value) {
       setText(formatDecimalInput(value))
       setError(null)
@@ -63,7 +66,7 @@ export function DecimalTextInput({
 
   const handleChange = (next: string) => {
     setText(next)
-    const parsed = parseDecimalInput(next, maxDecimals)
+    const parsed = parseDecimalInput(next, maxDecimals, groupThousands)
     if (parsed.error !== undefined) {
       setError(parsed.error)
       return
@@ -91,8 +94,8 @@ export function DecimalTextInput({
         }}
       />
       {error ? <span className="text-xs text-destructive">{error}</span> : null}
-      {!error && maxDecimals >= 3 && looksLikeThousandsSeparator(text) ? (
-        <span className="text-xs text-warning">Dấu chấm là dấu thập phân: {text} là {formatDecimalInput(parseDecimalInput(text, maxDecimals).value ?? null)}, không phải một nghìn.</span>
+      {!error && groupThousands && looksLikeThousandsSeparator(text) ? (
+        <span className="text-xs text-warning">Hiểu là {text.trim().replace('.', '')}. Muốn số lẻ thì gõ {text.trim().replace('.', ',')}</span>
       ) : null}
     </div>
   )

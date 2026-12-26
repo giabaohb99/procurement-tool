@@ -23,7 +23,8 @@ ITEM_KEYS = {
     "doc_type", "doc_type_label", "doc_no", "valid_from", "valid_to", "is_renewing", "renewal_note",
     "state", "state_label", "days_left", "affected_products",
 }
-QUERY_PARAMS = {"within_days", "state", "doc_type", "only_in_business", "page", "size"}
+# duoc-CR-915 THÊM ba bộ lọc tùy chọn (nơi gia công, thương hiệu, chữ tìm); sáu tham số cũ và mọi khóa trả về giữ nguyên.
+QUERY_PARAMS = {"within_days", "state", "doc_type", "only_in_business", "page", "size", "processor_id", "brand_id", "q"}
 
 
 def test_route_path_and_query_params_are_pinned():

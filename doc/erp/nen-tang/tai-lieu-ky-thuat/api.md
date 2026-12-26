@@ -63,7 +63,7 @@ Mã backend: `approval`, `notification`, `comment`, `ticket`, `attachment`, `imp
 | GET | `/api/attachments/{link_id}/download` | Tải 1 file (ép attachment, đúng tên gốc). | đăng nhập |  | tự dò: v2 `document`, v2 `dossier`, v2 `hr`, v2 `procurement`, v2 `production`, v2 `work`, v2 dùng chung |
 | GET | `/api/attachments/{link_id}/preview` | XEM TẠI CHỖ tệp WORD (và .md/.html) — chuyển sang HTML rồi trả về. | đăng nhập |  | tự dò: v2 `document` |
 | GET | `/api/attachments/{link_id}/view` | XEM TẠI CHỖ — trả `inline` để nhúng thẳng vào trang, không ép tải về. | đăng nhập |  | tự dò: v2 `document`, v2 `dossier`, v2 `hr`, v2 `procurement`, v2 dùng chung |
-| GET | `/api/audit-logs` | list logs | đăng nhập |  | tự dò: v2 `document`, v2 `system`, v2 `work`, v2 dùng chung |
+| GET | `/api/audit-logs` | Nhật ký thao tác, mới nhất trước. | đăng nhập |  | tự dò: v2 `document`, v2 `system`, v2 `work`, v2 dùng chung |
 | POST | `/api/auth/avatar` | update avatar | đăng nhập |  | tự dò: v2 dùng chung |
 | POST | `/api/auth/change-password` | Người dùng tự đổi mật khẩu (đang đăng nhập). | đăng nhập |  | tự dò: v2 dùng chung |
 | POST | `/api/auth/forgot-password` | forgot password | công khai |  | tự dò: v2 dùng chung |
@@ -288,10 +288,16 @@ Chưa có.
 
 ## 4. Bộ lọc danh sách
 
-Chưa có.
+`GET /api/audit-logs` với `entity__in` (duoc-CR-915): nhiều đối tượng cách nhau dấu phẩy, tối đa 20 đối tượng và 500 ký tự.
+
+- Mỗi đối tượng qua đúng luật quyền như khi hỏi riêng bằng `entity`. Đối tượng không được xem thì bị bỏ khỏi kết quả; không xem được đối tượng nào thì 403.
+- Gửi kèm `entity` hoặc `entity_id`, danh sách rỗng, quá 20 đối tượng: 422.
+- Phần che câu (mã nhà cung cấp, hồ sơ pháp lý, công thức) giữ như cũ.
+- Người gọi: màn *Nhật ký sản phẩm* của phân hệ Sản xuất.
 
 ## 5. Thay đổi gần đây
 
 | Ngày | CR | Đổi gì (thêm / sửa / bỏ đường) |
 |---|---|---|
 | 03/11/2026 | bao-CR-712 | Dựng bản đầu từ mã |
+| 26/12/2026 | duoc-CR-915 | `GET /api/audit-logs` thêm tham số `entity__in` (mục 4) |

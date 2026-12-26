@@ -12,9 +12,9 @@ const LOOK: Partial<Record<StatusTone, { icon: LucideIcon; className: string }>>
 }
 const NEUTRAL = { icon: CircleHelp, className: 'text-muted-foreground' }
 
-/** Câu trả lời ở đầu tab Pháp lý: biểu tượng, một câu to (còn hạn, sắp hết, đã hết…) và một câu nêu đúng giấy nào, ngày nào. */
-export function ProductLegalVerdict({ display, title, detail }: { display: number | null; title: string; detail: string }) {
-  const { icon: Icon, className } = LOOK[productLegalTone(display)] ?? NEUTRAL
+/** Câu trả lời ở đầu tab Pháp lý: biểu tượng, một câu to (còn hạn, sắp hết, đã hết…) và một câu nêu đúng giấy nào, ngày nào. `isMissing` = thiếu tên phải bổ sung. */
+export function ProductLegalVerdict({ display, title, detail, isMissing = false }: { display: number | null; title: string; detail: string; isMissing?: boolean }) {
+  const { icon: Icon, className } = LOOK[isMissing ? 'pending' : productLegalTone(display)] ?? NEUTRAL
   return (
     <div className="flex items-start gap-3">
       <Icon className={cn('mt-0.5 size-6 shrink-0', className)} aria-hidden="true" />

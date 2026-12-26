@@ -76,10 +76,33 @@ describe('số 0 đầu (rà mã N2)', () => {
   })
 })
 
+describe('parseDecimalInput with groupThousands (duoc-CR-914)', () => {
+  it('reads Vietnamese thousand groups as thousands', () => {
+    expect(parseDecimalInput('1.000', 6, true)).toEqual({ value: '1000' })
+    expect(parseDecimalInput(' 12.500 ', 4, true)).toEqual({ value: '12500' })
+    expect(parseDecimalInput('1.234.567', 6, true)).toEqual({ value: '1234567' })
+    expect(parseDecimalInput('1.234,5', 6, true)).toEqual({ value: '1234.5' })
+  })
+  it('still reads real fractions as fractions', () => {
+    expect(parseDecimalInput('0.125', 6, true)).toEqual({ value: '0.125' })
+    expect(parseDecimalInput('1.5', 6, true)).toEqual({ value: '1.5' })
+    expect(parseDecimalInput('1,000', 6, true)).toEqual({ value: '1' })
+    expect(parseDecimalInput('1.2345', 6, true)).toEqual({ value: '1.2345' })
+  })
+  it('rejects broken groups instead of guessing', () => {
+    expect(parseDecimalInput('1.000.00', 6, true).error).toBeTruthy()
+    expect(parseDecimalInput('1.000,5,5', 6, true).error).toBeTruthy()
+  })
+  it('keeps the dot as a decimal point for density boxes', () => {
+    expect(parseDecimalInput('1.085', 4)).toEqual({ value: '1.085' })
+  })
+})
+
 describe('looksLikeThousandsSeparator (rà mã N3)', () => {
   it('đúng một dấu chấm và ba chữ số sau nó', () => {
     expect(looksLikeThousandsSeparator('1.000')).toBe(true)
     expect(looksLikeThousandsSeparator('12.500')).toBe(true)
+    expect(looksLikeThousandsSeparator('0.125')).toBe(false)
     expect(looksLikeThousandsSeparator('1.50')).toBe(false)
     expect(looksLikeThousandsSeparator('1,000')).toBe(false)
     expect(looksLikeThousandsSeparator('1.234.567')).toBe(false)

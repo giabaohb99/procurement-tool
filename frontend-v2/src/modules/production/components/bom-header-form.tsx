@@ -95,7 +95,7 @@ export function BomHeaderForm({ bom, header, onChange, onInvalid, options, disab
         <Field label="Quy cách thùng"><PackQtyInput label="Quy cách thùng" pack="thùng" unitName={unitName} value={header.carton_qty} disabled={disabled} onChange={(v) => onChange({ carton_qty: v })} /></Field>
         <Field label="Quy cách hộp"><PackQtyInput label="Quy cách hộp" pack="hộp" unitName={unitName} value={header.box_qty} disabled={disabled} onChange={(v) => onChange({ box_qty: v })} /></Field>
         <Field label="Lượng gốc">
-          <DecimalTextInput aria-label="Lượng gốc" onInvalidChange={(b) => onInvalid('header:base_qty', b)} value={header.base_qty} maxDecimals={DECIMAL_PLACES.baseQty} disabled={disabled} onChange={(v) => onChange({ base_qty: v })} />
+          <DecimalTextInput aria-label="Lượng gốc" onInvalidChange={(b) => onInvalid('header:base_qty', b)} value={header.base_qty} maxDecimals={DECIMAL_PLACES.baseQty} groupThousands disabled={disabled} onChange={(v) => onChange({ base_qty: v })} />
         </Field>
         <Field label="Đơn vị gốc">
           {options.canUnits ? (

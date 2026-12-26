@@ -2,16 +2,16 @@
 
 | | |
 |---|---|
-| Bản | 0.3 |
-| Ngày | 22/12/2026 (bản 0.1: 16/12/2026; 0.2: 19/12/2026) |
+| Bản | 0.4 |
+| Ngày | 26/12/2026 (bản 0.1: 16/12/2026; 0.2: 19/12/2026; 0.3: 22/12/2026) |
 | Người phụ trách | anh Được (NSU231) |
 | Trạng thái | Nháp (viết theo mã giao diện ở trạng thái commit nhánh `feature-product` ngày 16/12/2026; chưa soát bằng mắt trên dev vì nhánh chưa gộp lên dev; CR-839 về nút chính và thanh phân đoạn trang bản đang chạy nên tài liệu không tả kích thước) |
-| CR liên quan | duoc-CR-841 (bài hướng dẫn và tài liệu); duoc-CR-852 (trang Thêm sản phẩm, bài Ảnh sản phẩm); duoc-CR-853 (đổi nhãn tab Thuộc định mức thành Dùng trong sản phẩm); duoc-CR-854 (trang mã nối với Kho: chip tồn, lô, hạn dùng); duoc-CR-858 (trang chi tiết nhà cung cấp); màn do duoc-CR-824 (P9, đợt 1a đến 3b) và các đợt giao diện duoc-CR-826 đến 840 |
+| CR liên quan | duoc-CR-841 (bài hướng dẫn và tài liệu); duoc-CR-852 (trang Thêm sản phẩm, bài Ảnh sản phẩm); duoc-CR-853 (đổi nhãn tab Thuộc định mức thành Dùng trong sản phẩm); duoc-CR-854 (trang mã nối với Kho: chip tồn, lô, hạn dùng); duoc-CR-858 (trang chi tiết nhà cung cấp); duoc-CR-915 (bổ sung chức năng còn thiếu của P1 đến P9); màn do duoc-CR-824 (P9, đợt 1a đến 3b) và các đợt giao diện duoc-CR-826 đến 840 |
 
 | Mục | Nội dung |
 |---|---|
 | Giao diện | `frontend-v2/src/modules/production`: `pages/bom-detail-page.tsx`, `bom-list-page.tsx`, `bom-compare-page.tsx`, `bom-print-page.tsx`, `legal-name-list-page.tsx`, `legal-name-detail-page.tsx`, `allowed-processor-page.tsx`, `supplier-code-list-page.tsx`; `components/bom-*.tsx`, `legal-*.tsx`, `product-legal-tab.tsx`, `product-files-tab.tsx`, `export-excel-button.tsx`, `product-images.tsx`, `product-thumbnail.tsx`; `pages/product-create-page.tsx`; `config/product-detail-tabs.tsx`, `product-crud.tsx` |
-| Bài Help Center | Thẻ **Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu** (`backend/scripts/seed_help_san_pham_man_hinh_cr824.py`, 17 bài con). Cây của duoc-CR-820 (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`) được sửa cho khớp màn mới, xem [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) |
+| Bài Help Center | Thẻ **Hướng dẫn sử dụng Sản phẩm: lập định mức, tên pháp lý và tra cứu** (`backend/scripts/seed_help_san_pham_man_hinh_cr824.py`, 22 bài con). Cây của duoc-CR-820 (`seed_help_san_pham_dinh_muc_ma_ncc_cr820.py`) được sửa cho khớp màn mới, xem [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) |
 | Hợp đồng kỹ thuật | [`../tai-lieu-ky-thuat/api.md`](../tai-lieu-ky-thuat/api.md) mục *Định mức*, *Tên pháp lý*, *Cặp mã nhà cung cấp*, *Sản phẩm* |
 | Nguồn thiết kế | [`../plans/261215-san-pham-p9-man-hinh-duoc-cr-824/plan.md`](../plans/261215-san-pham-p9-man-hinh-duoc-cr-824/plan.md) và `phase-01` đến `phase-06` |
 
@@ -28,6 +28,10 @@
 | **Tên pháp lý** | Sản xuất ▸ Danh mục ▸ Tên pháp lý, `/production/legal-names` | `legal_name.read` |
 | **Nơi gia công được phép** | Sản xuất ▸ Danh mục ▸ Nơi gia công được phép, `/production/allowed-processors` | `bom.read` hoặc `legal_name.read` |
 | **Mã nhà cung cấp** | Sản xuất ▸ Danh mục ▸ Mã nhà cung cấp, `/production/supplier-codes` (đường cũ `/pending` chuyển hướng) | `bom.read` hoặc `supplier.read` (nút duyệt: `product.approve`) |
+| **Tra theo thuộc tính** | Sản xuất ▸ Danh mục ▸ Tra theo thuộc tính, `/production/product-finder` | `product.read`; gõ đặc điểm hoặc chọn thẻ phân loại |
+| **Thương hiệu hàng hóa** | Sản xuất ▸ Danh mục ▸ Thương hiệu hàng hóa, `/production/product-brands` | `product.read` |
+| **Báo cáo sản phẩm** | Sản xuất ▸ Báo cáo sản phẩm (ngay dưới Tổng quan; ô **Đang xem** chọn báo cáo), `/production/product-reports` (`?view=readiness`, `cleanup`, `same-core`) | hai báo cáo đầu `product.read`, báo cáo cùng ruột `bom.read` |
+| **Nhật ký sản phẩm** | Sản xuất ▸ Danh mục ▸ Nhật ký sản phẩm, `/production/product-logs` | một trong `product.read`, `bom.read`, `legal_name.read`; mỗi đối tượng lọc theo quyền riêng |
 | Tab **Định mức**, **Dùng trong sản phẩm** | trang một mã | `bom.read` |
 | Tab **Pháp lý** | trang một mã | `legal_name.read` |
 | Tab **Tệp đính kèm** | trang một mã | xem được mã; tải lên và xóa: `product.write` |
@@ -67,7 +71,8 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 ## 5. Pháp lý
 
 - **Tên pháp lý** (bài *Tên pháp lý: hồ sơ, giấy tờ và gia hạn*): danh sách (cột **Tên pháp lý** kèm mã ở dòng nhỏ, **Loại**, **Hoạt chất**, **Hồ sơ**, **Mã đang gắn**, **Trạng thái**; điện thoại là thẻ; ô tìm *Tìm mã, tên, hoạt chất…*; **Xuất Excel**; **Thêm tên**); trang một tên (**Sửa**, **Ngưng** / **Dùng lại**, **Xóa**; tab **Hồ sơ**, **Mã đang gắn** với **Gắn thêm mã**, **Lịch sử**); hồ sơ (**Thêm hồ sơ**, **Sửa hồ sơ**, **Sửa các bên**, **Sửa phạm vi**, phạm vi rỗng là *Không giới hạn*); giấy tờ (**Thêm giấy**, **Bản quét**, **Sửa**, **Gia hạn**, **Hiện giấy đã ngưng** chỉ khi hồ sơ có giấy đã ngưng). Điện thoại: **Sửa**, **Ngưng**, **Xóa** của tên nằm trong menu ba chấm (duoc-CR-861 đến 865). **Gia hạn hai bước:** hộp **Gia hạn giấy** với nút **Lưu giấy mới, ngưng giấy cũ** (giấy mới tạo và giấy cũ ngưng cùng một giao dịch), rồi hộp **Bản quét của giấy mới**; cần cả quyền tạo và sửa.
-- **Giấy sắp hết hạn** (bài *Giấy pháp lý sắp hết hạn*): tab thứ hai của màn Tên pháp lý; **Trong số ngày**, **Loại giấy**, **Chỉ hồ sơ đang kinh doanh**, dải **Tình trạng** (**Sắp hết hạn**, **Hết hạn**, **Đang gia hạn**, **Thiếu ngày**); bấm dòng mở đúng hồ sơ và tô giấy đó. Màn **Hạn giấy tờ nơi gia công** là màn khác, xem [`16`](16-hop-dong-giay-phep-noi-gia-cong.md) mục 4.
+- **Theo hồ sơ** (bài *Tên pháp lý: hồ sơ, giấy tờ và gia hạn*, duoc-CR-915): mục thứ hai của ô chọn cách xem ở màn Tên pháp lý, `?view=records`, mỗi hồ sơ một dòng, bấm dòng mở đúng hồ sơ. Ba ô luôn hiện **Tình trạng hạn**, **Loại**, **Hiện trạng**; sau **Thêm bộ lọc** có **Hình thức sở hữu**, **Nguồn hàng**, **Vai của bên**, **Tên bên**, **Thương hiệu**, **Công ty trong phạm vi**, **Nơi gia công**, **Công ty nhận hóa đơn**. Lọc theo thương hiệu, công ty, nơi gia công chỉ ra hồ sơ **ghi đích danh**, hồ sơ áp cho mọi mã không hiện. Bốn cột ẩn sẵn. **Xuất Excel** (`legal_name.export`) theo tab đang xem, tối đa 5.000 dòng.
+- **Giấy sắp hết hạn** (bài *Giấy pháp lý sắp hết hạn*): mục thứ ba của ô chọn cách xem; ô tìm, **Nơi gia công**, **Thương hiệu** (duoc-CR-915; ô nơi gia công khớp cả nơi ghi ngay trên giấy); **Trong số ngày**, **Loại giấy**, **Chỉ hồ sơ đang kinh doanh**, dải **Tình trạng** (**Sắp hết hạn**, **Hết hạn**, **Đang gia hạn**, **Thiếu ngày**); bấm dòng mở đúng hồ sơ và tô giấy đó. Màn **Hạn giấy tờ nơi gia công** là màn khác, xem [`16`](16-hop-dong-giay-phep-noi-gia-cong.md) mục 4.
 - **Trang mã có sáu tab** (duoc-CR-897): **Thông tin**, **Định mức**, **Dùng trong sản phẩm**, **Tồn kho**, **Lịch sử mua hàng**, **Lịch sử thay đổi**. Tab Thông tin gồm năm thẻ gập: **Thông tin chung** và **Thuộc tính** (mở sẵn, chung nút **Lưu**; thẻ Thuộc tính tách riêng ở duoc-CR-898, mỗi nhóm một khung nhỏ, nhãn nằm ngang với ô), **Mã nhà cung cấp** (có ô tìm, bộ lọc và **Lọc thêm**), **Pháp lý**, **Tệp đính kèm**; thẻ đóng ghi số tóm tắt, máy nhớ thẻ mỗi người đã mở. Link cũ `?tab=legal`, `?tab=files`, `?tab=supplier-codes` mở đúng thẻ. Rời trang khi chưa lưu thì hỏi lại.
 - **Tab Định mức là bảng các bản** (duoc-CR-897): bấm dòng mở trang bản `/production/boms/:id`, tích hai bản để so; có ô tìm (một phần mã định mức, nơi làm) và đủ cột, bộ lọc (kể cả **Lọc thêm**), **Xuất Excel** như màn Định mức; mã và tên sản phẩm ẩn sẵn. Mở tab không ghi dấu xem công thức, mở trang bản mới ghi.
 - **Tab Lịch sử mua hàng** (duoc-CR-897; trang mã và trang nhà cung cấp): ô tìm, lọc **Ngày đặt**, **Nhà cung cấp** (trang nhà cung cấp là **Sản phẩm**), **Công ty**, **Nguồn** (*Có đơn mua hàng* / *Nhập từ Excel*); mọi cột trừ ID bấm tiêu đề để xếp. Ô chọn chỉ có giá trị từng xuất hiện trong lịch sử đó, kèm số lần mua. Thiếu quyền xem nhà cung cấp thì không có cột, ô lọc nhà cung cấp.
@@ -75,11 +80,34 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 - **Tab Pháp lý** trên mã: **Gắn tên** / **Đổi tên khác** / **Bỏ tên** (ô chọn tên nạp sẵn mọi tên đang dùng); bảng giấy tờ của hồ sơ dùng để kết luận kèm tên công ty; các hồ sơ khác gập lại, nêu giấy hết hạn hoặc thiếu ngày; hồ sơ không dùng cho mã này chỉ ghi dành cho ai (*Chỉ dùng cho mã …*), không bày nhãn hạn (duoc-CR-896); đầu mục **Hồ sơ giấy tờ (số hồ sơ)** có nút **Thêm hồ sơ**, hồ sơ dùng để kết luận mang nhãn *Máy đang dựa vào* khi có nhiều hồ sơ (duoc-CR-901). **Tab Tệp đính kèm**: hai thẻ **Tệp thiết kế (file in, bản duyệt mẫu)** và **Tệp chứng nhận**.
 - **Nơi gia công được phép** (bài *Nơi gia công được phép: nơi nào làm tên pháp lý nào*): không chặn việc nào; bấm dòng mở khung hồ sơ (xem, sửa theo quyền), nút **Thêm** (`legal_name.write`) ghi một dòng vào *Phạm vi áp dụng* của hồ sơ đã chọn (duoc-CR-910); hai tab **Nơi gia công** / **Tên pháp lý** đổi cách xem; ô tìm khớp mã, tên nơi gia công, tên pháp lý, ghi chú (duoc-CR-910); lọc **Nơi gia công**, **Tên pháp lý**, **Quan hệ**, **Loại tên**, **Hiện trạng hồ sơ**; cột **Hồ sơ số**, **Quan hệ**, **Giấy tờ**, **Ghi chú**; khối *Hồ sơ không giới hạn nơi làm* khi lọc một tên. Điện thoại: ô tìm và hai ô **Nơi gia công**, **Tên pháp lý** luôn hiện, ba ô kia trong tờ *Bộ lọc*, danh sách gom theo nhóm (duoc-CR-866).
 
-## 5b. Đơn vị tính và Phân loại hàng (bài *Đơn vị tính và Phân loại hàng: xem, sửa và ngày quy định*)
+## 5b. Đơn vị tính, Phân loại hàng và Thương hiệu (bài *Đơn vị tính, Phân loại hàng và Thương hiệu: xem, sửa và quy đổi*)
 
-- **Đơn vị tính** (`unit.read`, duoc-CR-867 và 868): cột **Nhóm**, **Quy đổi**; lọc theo nhóm và trạng thái; trang chi tiết có khối quy đổi cùng nhóm. Nhóm và hệ số quy đổi **chỉ xem**, chưa có ô nhập. Mã không sửa được sau khi tạo.
+- **Đơn vị tính** (`unit.read`, duoc-CR-867 và 868): cột **Nhóm**, **Quy đổi**; lọc theo nhóm và trạng thái; trang chi tiết có khối quy đổi cùng nhóm. Mã không sửa được sau khi tạo.
+- **Khai quy đổi** (duoc-CR-915): ô **Nhóm**, **Hệ số quy đổi**, công tắc **Là đơn vị gốc**, **Chỉ nhập số nguyên**. Hệ số và đơn vị gốc chỉ hiện với nhóm khối lượng, thể tích, chiều dài, diện tích; là gốc thì hệ số gửi `1`. Hệ số tối đa 10 số lẻ, `1.000` hiểu là một nghìn, dưới ô có câu đối chiếu (*1 Kg = 1.000 Gram*). Nhóm đã có gốc thì công tắc gốc khóa và nêu tên gốc. Đơn vị đã có chỗ dùng thì máy chủ không cho đổi nhóm, hệ số, bỏ gốc. Ô ký hiệu (`symbol`) chưa có trên màn.
 - **Phân loại hàng** (`item_group.read`, duoc-CR-869): hai mốc ngày quy định (sẵn hàng, không sẵn), **Ngày áp dụng**, **Ghi chú**; trang chi tiết bày sáu sản phẩm đầu của phân loại kèm **Xem tất cả** (cần `product.read`). Mã và tên không sửa được sau khi tạo.
-- Tắt **Trạng thái hoạt động** thì ẩn khỏi ô chọn, dữ liệu cũ giữ nguyên.
+- **Thương hiệu hàng hóa** (`product.read`, duoc-CR-915): **Mã thương hiệu** (không sửa sau khi tạo), **Tên thương hiệu**, **Bộ phận đặt hàng** (lấy từ danh mục của Thu mua, thiếu `brand.read` thì chỉ thấy mã), **Công ty mặc định** (dùng khi nạp tồn ban đầu, thiếu `company.read` thì chỉ thấy tên), **Trạng thái hoạt động**. Trang chi tiết có khối **Sản phẩm mang thương hiệu này**. Thương hiệu đang gắn ở sản phẩm, phiếu kho hoặc hồ sơ pháp lý thì không xóa được. Ô chọn thương hiệu ở biểu mẫu sản phẩm còn hiện cả thương hiệu đã ngừng.
+- Tắt **Trạng thái hoạt động** thì đơn vị tính, phân loại ẩn khỏi ô chọn, dữ liệu cũ giữ nguyên.
+
+## 5c. Nhật ký sản phẩm (bài *Nhật ký sản phẩm: ai đã đổi gì ở mã, định mức và danh mục*, duoc-CR-915)
+
+- Dùng `GET /api/audit-logs?entity__in=...` với chín đối tượng: sản phẩm, định mức, tên pháp lý, thương hiệu, thuộc tính, mẫu thuộc tính, nhóm thuộc tính, phân loại hàng, đơn vị tính. Hồ sơ và giấy tờ pháp lý ghi dưới tên pháp lý; cặp mã nhà cung cấp ghi dưới sản phẩm.
+- Ô **Tìm trong nội dung**, **Mọi đối tượng** (chỉ bày thứ người xem có quyền), **Mọi hành động**, khoảng ngày; bộ lọc giữ trên địa chỉ trang. Bấm dòng xem đủ nội dung và nút **Mở trang ...** (dòng xóa không có nút). Lượt **Xem công thức** chỉ hiện khi chọn đúng hành động đó.
+- Che câu như Nhật ký hệ thống (duoc-CR-816). Hai màn dùng chung một bảng nên Nhật ký hệ thống cũng có thẻ điện thoại.
+
+## 5d. Tra theo thuộc tính (bài *Tra theo thuộc tính: tìm mã theo cổ chai, dung tích, chất liệu*, duoc-CR-915)
+
+- Ô gõ tự do trên cùng: *nắp cổ 28 đỏ*, *nhãn 0,5 lít*, *thùng 48x40* ra mã của mọi phân loại; khớp thuộc tính đã khai, phân loại hoặc chữ trong mã và tên, mã khớp thuộc tính đứng trước. Trong một phân loại, ô tìm hiểu câu gõ y như vậy.
+- Dưới ô gõ là các phân loại dạng thẻ (số mã, thuộc tính lọc được, số mã đã khai); phân loại chưa có mã nằm sau nút ở cuối. Bấm một thẻ thì hiện ô lọc của phân loại đó, **Tất cả phân loại** để quay lại: ô chọn lấy nhiều giá trị, ô số có **Từ**, **Đến** kèm đơn vị (0,5 Lít tính như 500 ML), ô có hoặc không có thêm **Chưa ghi**. Mã phải khớp mọi ô. Thuộc tính kiểu chữ chỉ là cột.
+- Thêm ô tìm, thương hiệu (có *Dùng chung (không gắn thương hiệu)*), trạng thái sử dụng. Xếp theo mã, hoặc theo thuộc tính số đang lọc. Bộ lọc nằm trên địa chỉ trang; đổi phân loại thì ô lọc thuộc tính bị xóa.
+- Thấy mọi loại mã của phân loại, trong phạm vi của người xem. Đường đọc: `GET /api/product-attributes/search-groups`, `GET /api/product-attributes/search`.
+
+## 5e. Báo cáo sản phẩm (bài *Báo cáo sản phẩm: mã chưa đủ điều kiện, dữ liệu chưa sạch, các mã cùng ruột*, duoc-CR-915)
+
+- Bố cục như trang chi tiết một mã tồn kho: hàng lọc có ô **Đang xem** chọn báo cáo, dải ô số, mỗi biểu đồ một thẻ, rồi danh sách. Lọc áp cho cả ô số, biểu đồ và danh sách; riêng bấm cột chỉ lọc danh sách.
+- **Chưa đủ điều kiện lên đơn** (B09, mười điều) và **Dữ liệu chưa sạch** (B16, bảy điều) dùng chung một màn: cột của biểu đồ **Còn thiếu gì** và **Bộ phận xử lý** cũng là bộ lọc (chọn nhiều là *một trong*), ô tìm, **Loại mã** (báo cáo đầu mặc định thành phẩm, chỉ có thành phẩm và bán thành phẩm), **Thương hiệu**. Bấm một điều trong dòng mở chỗ sửa: bản định mức, tên pháp lý, đơn vị hoặc trang mã. Mỗi điều ghi bộ phận xử lý: Quản lý dữ liệu, Pháp lý, Thiết kế.
+- **Các mã cùng ruột** (B07): mỗi dòng một định mức đang hiệu lực có ruột, ô **Cùng ruột với mã…** nhận mã hàng hoặc mã ruột; ruột chưa có mã gom theo *cùng ruột với*. Lượng chưa cộng hao hụt. Bấm dòng mở bản định mức.
+- Thiếu `bom.read` hoặc `legal_name.read` thì điều lấy từ đó không có trong số đếm lẫn trong dòng. **Xuất Excel** cần `product.export` (tối đa 30.000 dòng), báo cáo cùng ruột cần `bom.export` (5.000 dòng); tệp có mỗi điều một cột đánh dấu.
+- Danh sách điều khai ở `backend/app/modules/product_report/issue_catalog.py`; đổi nhãn ở đó thì sửa cả bài trong seed.
 
 ## 6. Danh sách Sản phẩm và Vật tư (bài *Danh sách Sản phẩm và Vật tư: lọc, thẻ trên điện thoại, Xuất Excel và Thêm sản phẩm*)
 
@@ -89,6 +117,8 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 - **Xuất Excel** (`product.export`): `GET /api/products/export`, đúng lọc và thứ tự, tối đa 30.000 dòng, tối đa 2 lượt chạy cùng lúc. Ba nút Xuất Excel của đợt 3b: danh sách mã, danh sách bản định mức, danh sách cặp mã nhà cung cấp; mỗi nút chỉ hiện khi đủ quyền, bấm đúp tải một lần, lỗi quá 5.000 dòng báo nguyên câu máy chủ, điện thoại gọn thành biểu tượng.
 - Cột **Ảnh** đầu bảng (ảnh đại diện, chưa có ảnh thì biểu tượng mờ; bấm mở trang mã), thẻ điện thoại cũng có ảnh bên trái (duoc-CR-845).
 - **Thêm sản phẩm** là **trang riêng** `/production/products/new` (`pages/product-create-page.tsx`, duoc-CR-846; nhà cung cấp và hợp đồng cũng thành trang riêng ở duoc-CR-842, 843): khối **Ảnh sản phẩm** trên cùng (ảnh xếp hàng chờ, tải lên sau khi tạo mã, giữ thứ tự), rồi **Mã hàng** (không sửa sau khi tạo), **Tên hàng**, **Tên trên hóa đơn**, **Tên pháp lý**, **Phân loại**, **Đơn vị tính**, **Mã HH (thành phẩm)**, **Tên Sản phẩm (HH)**, **Thông số kỹ thuật**; bấm **Tạo sản phẩm**, xong chuyển sang trang mã vừa tạo. Tạo xong mà ảnh lỗi thì báo cảnh báo, mã vẫn giữ. Các ô chọn **Phân loại**, **Đơn vị tính** có ô tìm (gõ không dấu cũng khớp, CR-831). Hai ô HH giữ nguyên theo kế hoạch của anh Bảo, không bắt buộc, gõ tay (CR-832). Mã mới luôn ở **Đang dùng**; đổi sang **Tạm ngưng** hoặc **Ngưng** bằng nút **Đổi trạng thái** ở đầu trang mã (duoc-CR-881).
+- **Trạng thái thiết kế** (duoc-CR-915): nhãn **Thiết kế: ...** và nút **Đổi thiết kế** ở đầu trang mã, mã chưa có thì nút **Đặt trạng thái thiết kế** (chỉ ở mã chưa phân loại, vật tư bao bì, thành phẩm). Bảy giá trị; **Cần in lại** và **Bỏ** bắt buộc ghi lý do; cần `product.write`. Chỉ để theo dõi, không chặn đơn; chưa đổi được nhiều mã cùng lúc.
+- **Có quản tồn kho** (duoc-CR-915): công tắc trong nhóm **Thông tin thêm**, mặc định bật, ẩn với mã phí, dịch vụ. Mã còn tồn thì máy chủ không cho tắt.
 - **Nhờ Trợ lý AI tạo mã** (duoc-CR-902): nhắn mô tả mã, Trợ lý hỏi phần còn thiếu rồi hiện thẻ *Đề xuất tạo mã*; bấm **Tạo mã** mới tạo, **Mở mã** để làm tiếp. Cần quyền tạo sản phẩm,
   có thuộc tính thì thêm quyền sửa.
 - **Tạo nhiều mã từ một file** (duoc-CR-904): gửi PDF hoặc ảnh danh sách, Trợ lý hiện bảng, tick mã cần rồi bấm **Tạo**. Dòng thiếu thông tin nằm lại kèm câu hỏi; dòng có cảnh báo
@@ -107,6 +137,7 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 - **Công nợ & Đánh giá**: một khung hai phần thay tám ô số (`supplier-payables-summary.tsx`). Công nợ tính trên cả sổ nợ; đánh giá tính trên toàn bộ lịch sử giao hàng; giao trễ trên 30% có cảnh báo. Tải lỗi ghi *Không tải được số công nợ*, không hiện số 0. Chưa có khoản nào thì ẩn bảng.
 - **Khảo sát của NCC**: hai nhóm **Nhà cung cấp (N)** và **Sản phẩm (N)** dùng chung bộ lọc; cả hai rỗng thì chỉ hiện một câu.
 - Điện thoại: ba tab Hợp đồng, Công nợ, Khảo sát là thẻ (`supplier-contract-card.tsx`, `payable-card.tsx`, `supplier-survey-cards.tsx`), không khung lồng khung.
+- **Nhà máy nội bộ** (duoc-CR-915): công tắc cạnh **Nơi gia công** ở phần Thông tin và trang Thêm nhà cung cấp. Bật thì nhà cung cấp ẩn khỏi ô chọn khi lập Đơn mua hàng và Yêu cầu thanh toán.
 - Trợ lý AI và cổng MCP: `erp_read` có thêm `resource=supplier_survey` (lọc `supplier_code` hoặc `tax_code`, `kind`, `line_approve`), cùng quyền và phạm vi với tab.
 
 ## 7. Quyết định đã chốt (ghi để bài không nói ngược)
@@ -120,10 +151,9 @@ Thanh phân đoạn của trang bản (**Thông tin**, **Dòng thành phần**, 
 
 ## 8. Chưa có (không hứa trong bài)
 
-- Menu **Nhật ký Sản phẩm** riêng: màn nhật ký chỉ lọc một đối tượng một lần; cần backend nhiều đối tượng. Đã làm: màn Nhật ký thao tác hiểu thêm ba loại đối tượng (định mức, tên pháp lý, giấy tờ pháp lý).
-- Lọc danh sách Tên pháp lý theo bên, phạm vi, công ty nhận hóa đơn (chờ BE-3), thu hẹp ô lọc **Gia hạn** theo nơi gia công, tìm theo thương hiệu (chờ BE-4).
 - Tra ngược nhiều tầng một lượt (hôm nay tra từng tầng bằng **Tra tiếp**); đường cho người thường tự xem số đo thời gian xem công thức của mình.
 - Nhãn **Làm tại** / **Làm trong nhà** đã thống nhất toàn module (CR-824 đợt 2b); các bài cũ đã sửa theo.
+- Báo thiếu điều kiện ngay lúc chọn mã ở yêu cầu sản xuất: chưa có hàm gọi cho một mã, làm cùng giai đoạn yêu cầu sản xuất.
 
 ## 9. Việc chờ đối chiếu
 

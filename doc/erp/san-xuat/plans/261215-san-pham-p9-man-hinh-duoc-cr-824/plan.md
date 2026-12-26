@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | 0.3 | 16/12/2026 | anh Được (NSU231) | Mã xong các đợt 1a đến 3b ở nhánh `feature-product` (chưa deploy); còn nghiệm thu tay, HDSD lên dev, và các câu hỏi mở ở mục 13 | duoc-CR-824-san-pham-p9-man-hinh; HDSD và tài liệu: duoc-CR-841 |
 
-Trạng thái kế hoạch: **đang làm** (phần mã xong 16/12/2026: đợt 1a, 1b, 1c, 2a, 2b, 3a, 3b; các đợt giao diện CR-826 đến 840 đã làm lại tab Định mức, thẻ trên điện thoại, khối Quy đổi đơn vị; CR-839 đang chạy). Còn lại: bài hướng dẫn đã viết ở local (duoc-CR-841), **chưa seed lên dev**; ca nghiệm thu tay 06-R3 đến R8 và B1 đến B6 chưa chạy; BE-3, BE-4 chưa giao; menu Nhật ký Sản phẩm cần backend nhiều đối tượng; nhãn *Làm tại* / *Làm trong nhà* đã thống nhất; `product-crud.tsx` còn 309 dòng (nên tách). Trước đó anh Được nói ngày 15/12/2026 *plan xong code luôn*: miễn bản phác HTML cho CR này (quyết 16), thay bằng mốc duyệt ảnh sau khung đợt 1a.
+Trạng thái kế hoạch: **đang làm** (phần mã xong 16/12/2026: đợt 1a, 1b, 1c, 2a, 2b, 3a, 3b; các đợt giao diện CR-826 đến 840 đã làm lại tab Định mức, thẻ trên điện thoại, khối Quy đổi đơn vị; CR-839 đang chạy). Còn lại: bài hướng dẫn đã viết ở local (duoc-CR-841), **chưa seed lên dev**; ca nghiệm thu tay 06-R3 đến R8 và B1 đến B6 chưa chạy; BE-3, BE-4 và menu Nhật ký sản phẩm đã làm ở duoc-CR-915 (local, chưa lên dev); nhãn *Làm tại* / *Làm trong nhà* đã thống nhất; `product-crud.tsx` còn 309 dòng (nên tách). Trước đó anh Được nói ngày 15/12/2026 *plan xong code luôn*: miễn bản phác HTML cho CR này (quyết 16), thay bằng mốc duyệt ảnh sau khung đợt 1a.
 *plan xong code luôn*: miễn bản phác HTML cho CR này (quyết 16), thay bằng mốc duyệt ảnh sau khung đợt 1a.
 
 Căn cứ: [02 báo cáo và bộ lọc](../../san-pham/02-bao-cao-va-bo-loc.md) B04 đến B13, B15; [api.md](../../tai-lieu-ky-thuat/api.md); việc *để P9* ở phase 02 của
@@ -34,7 +34,7 @@ muc*, sheet *PHÁP LÝ SẢN PHẨM (TỪ 30.10.25)* không tắt được. P9 l
 
 **Ngoài P9 này** (đề xuất CR riêng, quyết 14): B02, B03 trên dòng yêu cầu sản xuất, B07, B09, B14, B16; màn từ điển tính chất và khối ô tính chất trên
 mã (P2); danh mục Thương hiệu, năm cột Đơn vị tính, hộp đổi trạng thái kinh doanh và thiết kế của mã, cờ nhà máy riêng (P1). Riêng đổi **trạng thái pháp lý** của
-mã đã đưa vào 1c (điểm 11 của lượt rà).
+mã đã đưa vào 1c (điểm 11 của lượt rà). Đã làm sau đó ở duoc-CR-915 (local): B02, B07, B09, B16 và phần P1; còn B03, B14.
 
 ## 3. Thứ tự, ước lượng, xong khi
 
@@ -57,8 +57,8 @@ Anh Được cho phép làm **backend nhỏ cần cho P9** trong CR-824: chỉ *
 | **BE-9** | API pháp lý trả thêm tên: phạm vi (`brand_name`, `company_name`, `supplier_name`, `product_code`, `product_name`), bên (`company_name`, `supplier_name`), giấy (`supplier_name`) | **Đợt 1c** | Có (1a) | 0,5 ngày |
 | BE-10 | Dòng định mức trả thêm `same_as_product_code`, `same_as_product_name`, `component_bom_code` | 1b (không chặn: thiếu thì ô hiện số id) | Có (1a) | 0,25 ngày |
 | BE-1 | `GET /api/products` thêm `include=bom,legal`: `has_active_bom`, `legal_display` + nhãn (chỉ khi có `legal_name.read`), lọc `has_active_bom` (**xong 3a**) | Đợt 3 phần D1 (tạm dùng `legal_status_label`) | Có (3a) | 1 ngày |
-| BE-3 | `GET /api/legal-records` một dòng một hồ sơ, đủ lọc B10, `/export` | Không (1c làm danh sách theo tên) | Chưa giao | 1 ngày |
-| BE-4 | `/api/legal-documents/expiring` thêm `processor_id`, `brand_id`, `q`, `exclude_doc_type` (chỉ thêm; hợp đồng 18 khóa giữ, bài cr819) | Không | Chưa giao | 0,5 ngày |
+| BE-3 | `GET /api/legal-records` một dòng một hồ sơ, đủ lọc B10, `/export` | Không (1c làm danh sách theo tên) | Đã làm ở duoc-CR-915 | 1 ngày |
+| BE-4 | `/api/legal-documents/expiring` thêm `processor_id`, `brand_id`, `q`, `exclude_doc_type` (chỉ thêm; hợp đồng 18 khóa giữ, bài cr819) | Không | Đã làm ở duoc-CR-915, trừ `exclude_doc_type` | 0,5 ngày |
 | BE-5 | `GET /api/boms` thêm bốn lọc B05 (`item_role`, `has_unnamed_lines`, `is_revision`, `updated_from`/`updated_to`; **xong 2a**); `GET /api/boms/export` (**xong 3a**) | Đợt 2 (ô lọc nâng cao), đợt 3 (xuất) | Lọc: có (2a) | 1 ngày |
 | BE-6 | `GET /api/product-supplier-codes/export` (`bom.export` hoặc `supplier.export`) (**xong 3a**) | Đợt 3 | Có (3a) | 0,25 ngày |
 | BE-7 | Xuất danh mục Sản phẩm nhận bộ lọc kể cả `item_role`: đường mới `GET /api/products/export` (khối `product` ở `export_log/registry.py` vẫn ghim 0, 1, 2 cho màn Xuất dữ liệu chung) (**xong 3a**) | Đợt 3 | Có (3a) | 0,5 ngày |
@@ -82,7 +82,7 @@ FastAPI gửi `Decimal` thành **số JSON** (`0.1`, `1e-07`, `1000000000000.0`)
 | 8 | Trang bản, trang so, trang in gắn **đo thời lượng** (CR-818); cờ *có dòng công thức* lấy từ **dòng của máy chủ**, không từ bản nháp đang gõ; trang so mở hai phiên | Ba trang bày công thức; dòng nháp bật tắt đo là phiên thừa | Bỏ ở trang in nếu phòng thấy thừa |
 | 9 | B06 là tab *Dùng ở đâu*, một tầng, nút *Tra tiếp* | Backend một tầng | Có đường nhiều tầng thì thay vòng *Tra tiếp* |
 | 10 | B08 so phía giao diện từ hai lượt chi tiết; lượng so **theo số đã chuẩn hóa 6 số lẻ** | P6 chốt; máy chủ gửi số | Backend làm đường so thì bỏ `utils/bom-diff.ts` |
-| 11 | B10 đợt 1c là danh sách **theo tên**; dòng theo hồ sơ đủ lọc chờ BE-3 | Nhập liệu không cần lọc theo bên | Khi BE-3 xong thêm chế độ *Theo hồ sơ* |
+| 11 | B10 đợt 1c là danh sách **theo tên**; dòng theo hồ sơ đủ lọc chờ BE-3 | Nhập liệu không cần lọc theo bên | Khi BE-3 xong thêm chế độ *Theo hồ sơ* (đã thêm ở duoc-CR-915) |
 | 12 | B11 là **tab thứ hai** của màn Tên pháp lý (đủ phân trang, hàm gọi API riêng ở `legal-api.ts`); **không** sửa tệp nào của anh Bảo (`processor-documents-page.tsx`, `processor-api.ts`) | Anh Bảo chưa đồng ý (B6) | Anh Bảo gật: phase nhỏ riêng, mục *Phối hợp* ở dưới |
 | 13 | Ô chữ *Tên pháp lý* trên biểu mẫu mã ẩn khi mã đã gắn tên (`showWhen`) | Backend chép lại chữ theo id | Khung CRUD có `readonlyWhen` thì đổi sang ô chỉ xem |
 | 14 | Mục *Ngoài P9 này* tách CR riêng | Cần yêu cầu sản xuất, P7b hoặc đường backend mới; không chặn sheet nào | Nhận vào P9: thêm phase 07 (khoảng 6 ngày) |

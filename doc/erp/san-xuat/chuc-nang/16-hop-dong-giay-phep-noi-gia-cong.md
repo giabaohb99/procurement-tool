@@ -78,6 +78,7 @@ hợp đồng thường vẫn 30 ngày.
 - Bấm dòng: hợp đồng mở chi tiết hợp đồng, giấy phép mở thẳng khung chi tiết giấy.
 - Bảng **Giấy pháp lý sản phẩm** cho người có `legal_name.read`, cùng mốc nhắc, bỏ giấy loại 7 (quyết 18). Bày sẵn 10
   dòng (điện thoại 5), còn lại sau nút **Xem tất cả**; bấm dòng mở đúng giấy trong hồ sơ. Chưa phân trang.
+  Ô **Nơi gia công** của bảng chính lọc cả bảng này; bảng có thêm ô tìm và ô **Thương hiệu** (cần `product.read`) (duoc-CR-915).
 - Chuông nhắc cho người đọc được giấy tờ đó; bấm mở đúng hợp đồng hoặc giấy; hợp đồng gia công đã hủy không nhắc.
 
 ## 5. Nhập hợp đồng gia công và giấy phép từ Excel

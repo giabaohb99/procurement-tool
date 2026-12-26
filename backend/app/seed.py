@@ -887,6 +887,8 @@ STD_ROLES["mfg_legal"] = {"name": "Sản xuất — Pháp lý", "perms": {
     #  Bộ phận Pháp lý duyệt chặng 1 của đơn: xem đơn và yêu cầu; ghi khối của mình theo nhánh duyệt, không theo khóa.
     "production_request": (["read"], "all"),
     "production_order": (["read"], "all"),
+    #  duoc-CR-914: xem màn *Hạn giấy tờ nơi gia công*. DB đã có vai này thì migration `legallic914` chèn dòng quyền.
+    "supplier_license": (["read"], "all"),
 }}
 #  Yêu cầu và Đơn hàng sản xuất (plan mục 11, hop-dong-api.md mục 3.1). KHÔNG gán ai. Kinh doanh không có `production_order`:
 #  phần tiến độ của đơn hiện trên yêu cầu đọc ở máy chủ, không qua quyền đơn. Bộ phận ghi khối của mình theo nhánh duyệt
@@ -1006,7 +1008,7 @@ ROLE_DESCRIPTIONS = {
     "ai_skill_editor": "Biên tập skill AI cho phòng mình: soạn, xuất bản, gán quyền đọc bộ của phòng; phát khóa AI hộ phòng mình.",
     "mfg_manager": "Quản lý sản xuất: toàn quyền định mức (kể cả duyệt, in, xuất), khai mã sản phẩm, xem tên pháp lý.",
     "mfg_bom_editor": "Lập định mức và khai mã sản phẩm: tạo, sửa, in, xuất định mức; chỉ xem tên pháp lý.",
-    "mfg_legal": "Pháp lý sản xuất: lập và sửa tên pháp lý, hồ sơ, giấy tờ; xem và in định mức; đổi trạng thái pháp lý của mã.",
+    "mfg_legal": "Pháp lý sản xuất: lập và sửa tên pháp lý, hồ sơ, giấy tờ; xem hạn giấy phép nơi gia công, xem và in định mức; đổi trạng thái pháp lý của mã.",
     "mfg_bom_viewer": "Xem định mức: chỉ đọc và in định mức, không xuất tệp; dành cho giá vốn, kế toán, phòng lab.",
     "processing_contract_owner": "Sửa hợp đồng gia công do chính mình lập; gán kèm vai trò Kho sản xuất.",
     "stock_keeper": "Thủ kho một hay vài kho được gán: lập, xác nhận xuất, nhận hàng, in phiếu ở kho mình; không xem tiền, "

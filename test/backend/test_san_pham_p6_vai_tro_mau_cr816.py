@@ -51,6 +51,12 @@ def test_catalog_reads_and_three_tail_loops_reach_the_new_roles(code):
         assert perms[entity][0] == ["read"]
 
 
+def test_legal_role_can_open_processor_license_due_page():
+    """duoc-CR-914: chỉ xem; ba vai còn lại không có khóa giấy phép nơi gia công."""
+    assert seed.STD_ROLES["mfg_legal"]["perms"]["supplier_license"] == (["read"], "all")
+    assert not any("supplier_license" in seed.STD_ROLES[c]["perms"] for c in MFG if c != "mfg_legal")
+
+
 def test_viewer_has_no_bom_export_and_every_role_has_description():
     assert "export" not in seed.STD_ROLES["mfg_bom_viewer"]["perms"]["bom"][0]
     for code in MFG:

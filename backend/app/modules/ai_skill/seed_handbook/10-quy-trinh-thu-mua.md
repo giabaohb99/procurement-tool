@@ -253,12 +253,20 @@ Hỏi về sản phẩm thì dùng công cụ, **không tự nhẩm từ trí nh
   hiện ở cột *Ảnh* của danh sách. `product_search` trả `image_count` (số ảnh của mã): hỏi *mã nào chưa có ảnh* thì nói số đó, **không**
   tự gửi ảnh hay đường dẫn ảnh (công cụ không trả). Ảnh khác thẻ *Tệp đính kèm* (tệp thiết kế, tệp chứng nhận). Bước chi tiết: HDSD bài
   *Ảnh sản phẩm: tải lên, sắp xếp và chọn ảnh đại diện* (search_docs).
+- Tra cứu và soát danh mục (từ 26/12/2026, đều ở ***Sản xuất › Danh mục***; Trợ lý chỉ đường, không có công cụ đọc các màn này):
+  - ***Tra theo thuộc tính***: gõ đặc điểm như *nắp cổ 28 đỏ* là ra mã, hoặc chọn phân loại hàng rồi lọc theo cổ chai, dung tích, chất liệu (nhiều lựa chọn, khoảng số).
+  - ***Báo cáo sản phẩm*** (ngay dưới *Tổng quan*, biểu đồ kèm danh sách): ô *Đang xem* chọn *Chưa đủ điều kiện lên đơn* (mã còn thiếu định mức, pháp lý, thiết kế...), *Dữ liệu chưa sạch*, *Các mã cùng ruột*
+    (gom đơn phối một mẻ). Bấm từng điều để tới chỗ sửa.
+  - ***Tên pháp lý***, ô chọn cách xem *Theo hồ sơ*: tìm hồ sơ theo bên cho dùng tên, tình trạng hạn, công ty nhận hóa đơn.
+  - ***Nhật ký sản phẩm***: ai đã tạo, sửa, đổi trạng thái mã, định mức, tên pháp lý, danh mục; chỉ thấy phần mình có quyền xem.
+  - ***Thương hiệu hàng hóa***: thêm, sửa thương hiệu và *Công ty mặc định*. ***Đơn vị tính***: khai nhóm và hệ số quy đổi.
+  - Đổi trạng thái thiết kế của một mã: nút ***Đổi thiết kế*** ở trang mã.
 - Trang mã có sáu tab: *Thông tin*, *Định mức* (bảng các bản, bấm dòng mở trang bản), *Dùng trong sản phẩm*, *Tồn kho*, *Lịch sử mua hàng*,
   *Lịch sử thay đổi*. *Mã nhà cung cấp*, *Pháp lý*, *Tệp đính kèm* là thẻ gập trong tab *Thông tin*, bấm tên thẻ để mở.
   Tab *Lịch sử mua hàng* lọc theo ngày đặt, nhà cung cấp, công ty, nguồn; bấm tiêu đề *Đơn giá* để thấy lần mua rẻ hay đắt nhất.
 - Trang mã nối với Kho (từ 22/12/2026): đầu trang có nhãn *Hạn dùng: N ngày* (ai xem được mã đều thấy) và, với người có quyền xem
   tồn kho, nhãn *Tồn dùng được: N* (hoặc *Hết hàng*), *Có lô sắp hết hạn* / *Có lô đã hết hạn*. Số tồn chỉ gồm kho người đó được giao
-  xem; chưa được giao kho nào thì không có nhãn tồn. Mã phí, dịch vụ và mã tắt *Hàng tồn kho* không ghi *Hết hàng*. Tab *Tồn kho* có thêm cột *Lô*, *Hạn dùng* khi mã có hàng theo lô, và nút
+  xem; chưa được giao kho nào thì không có nhãn tồn. Mã phí, dịch vụ và mã tắt *Có quản tồn kho* không ghi *Hết hàng*. Tab *Tồn kho* có thêm cột *Lô*, *Hạn dùng* khi mã có hàng theo lô, và nút
   ***Xem chi tiết ở Kho*** mở trang một mã của phần Kho. Cạnh tổng tồn có số *Đang về* (cần quyền xem đơn mua hàng): số còn chờ nhận,
   chưa nằm trong tổng tồn; phần *chưa quy đổi* là đặt theo đơn vị chưa biết quy cách, đừng cộng chung. Hỏi số tồn thì vẫn dùng công cụ đọc tồn kho, không đọc từ trí nhớ.
 - Trang một nhà cung cấp: ***Sản xuất › Danh mục › Nhà cung cấp***, bấm vào nhà cung cấp. Các tab: *Thông tin*, *Hợp đồng*, *Giấy phép*

@@ -1,6 +1,6 @@
 """bao-CR-810 — bản rà tích hợp Sản phẩm và Kho ngày 16/12/2026 (doc/erp/san-xuat/kiem-thu/261216-ra-tich-hop-san-pham-kho.md).
 
-N2: phiếu kho đọc trạng thái mã. Mã *phí, dịch vụ* và mã tắt *Hàng tồn kho* bị chặn ở mọi phiếu (luật 4); mã ngưng hoặc tạm
+N2: phiếu kho đọc trạng thái mã. Mã *phí, dịch vụ* và mã tắt *Có quản tồn kho* bị chặn ở mọi phiếu (luật 4); mã ngưng hoặc tạm
 ngưng chỉ cảnh báo khi nhập (luật 38); phiếu hủy không kiểm. Đường ĐMH -> kho bỏ qua mã không vào sổ.
 N1: mã đã có dòng sổ ở sổ kho mới thì không đổi được đơn vị tồn (luật 20); phiếu nháp không tính.
 """
@@ -105,7 +105,7 @@ def test_tat_hang_ton_kho_bi_chan_khi_ma_con_ton(env):
     env.chai.is_stock_item = False
     with pytest.raises(HTTPException) as exc:
         env.db.flush()
-    assert "còn tồn" in exc.value.detail and "Hàng tồn kho" in exc.value.detail
+    assert "còn tồn" in exc.value.detail and "Có quản tồn kho" in exc.value.detail
     env.db.rollback()
 
 

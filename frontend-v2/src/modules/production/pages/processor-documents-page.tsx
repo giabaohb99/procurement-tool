@@ -284,7 +284,7 @@ export function ProcessorDocumentsPage() {
         />
       </Card>
 
-      {canLegal && <ProcessorLegalDueCard withinDays={legalWithin} />}
+      {canLegal && <ProcessorLegalDueCard withinDays={legalWithin} processorId={params.supplier_id} />}
     </PageContainer>
   )
 }

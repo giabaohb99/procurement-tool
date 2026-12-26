@@ -236,7 +236,7 @@ TREE = {
 <tbody>
 <tr><td><strong>Nhà cung cấp</strong> (bắt buộc)</td><td>Chọn từ danh sách, gõ để tìm. Phải là nhà cung cấp đang dùng.</td></tr>
 <tr><td><strong>Tình trạng hàng</strong></td><td>Loại hàng mà cặp này áp dụng: <strong>Dùng được</strong> (phần lớn), <strong>Lỗi</strong>, <strong>Thu hồi</strong>. Mỗi tình trạng có cặp riêng, cùng một mã bên họ có thể trỏ khác nhau theo tình trạng.</td></tr>
-<tr><td><strong>Mã bên họ</strong></td><td>Mã nhà cung cấp ghi trên <strong>báo giá hoặc phiếu giao hàng của họ</strong>. Chép đúng từng ký tự; hệ thống so mã không phân biệt hoa thường, khoảng trắng và dấu.</td></tr>
+<tr><td><strong>Mã bên họ</strong> (bắt buộc)</td><td>Mã nhà cung cấp ghi trên <strong>báo giá hoặc phiếu giao hàng của họ</strong>. Chép đúng từng ký tự; hệ thống so mã không phân biệt hoa thường, khoảng trắng và dấu.</td></tr>
 <tr><td><strong>Tên bên họ</strong></td><td>Tên hàng họ ghi, để đối chiếu cho dễ.</td></tr>
 <tr><td><strong>Quy đổi đơn vị</strong></td><td>Xem ngay dưới.</td></tr>
 <tr><td><strong>Ghi chú</strong></td><td>Tối đa 500 ký tự.</td></tr>

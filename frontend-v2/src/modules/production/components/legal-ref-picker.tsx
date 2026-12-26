@@ -17,13 +17,15 @@ interface LegalRefPickerProps {
   disabled?: boolean
   /** Chữ gợi ý khi chưa chọn; bỏ trống là "Chọn…". */
   placeholder?: string
+  /** Ô lọc trên thanh công cụ dùng `default` (cao bằng các ô bên cạnh); trong hộp nhập là `sm`. */
+  size?: 'sm' | 'default'
 }
 
 /**
  * Ô chọn đối tượng của một dòng phạm vi: thương hiệu, công ty (danh mục nạp đủ), nơi gia công và mã (tra tại máy chủ khi gõ).
  * Luôn đưa giá trị ĐANG chọn vào danh sách, và chọn lại đúng giá trị đó là không đổi gì (rà mã 1b B2: trước đây chọn lại làm mất mã).
  */
-export function LegalRefPicker({ kind, value, currentLabel, onPick, ariaLabel, disabled, placeholder = 'Chọn…' }: LegalRefPickerProps) {
+export function LegalRefPicker({ kind, value, currentLabel, onPick, ariaLabel, disabled, placeholder = 'Chọn…', size = 'sm' }: LegalRefPickerProps) {
   const { can } = usePermission()
   const [keyword, setKeyword] = useState('')
   const refs = useLegalRefOptions(kind === 'brand' || kind === 'company')
@@ -59,8 +61,8 @@ export function LegalRefPicker({ kind, value, currentLabel, onPick, ariaLabel, d
       onSearchChange={kind === 'supplier' || kind === 'product' ? setKeyword : undefined}
       disabled={disabled || noPermission}
       clearable
-      wrap
-      size="sm"
+      wrap={size === 'sm'}
+      size={size}
       ariaLabel={ariaLabel}
       placeholder={placeholder}
       searchPlaceholder={kind === 'product' ? 'Gõ từ 2 ký tự của mã hoặc tên…' : 'Gõ để tìm…'}

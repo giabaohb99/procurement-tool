@@ -1,13 +1,15 @@
 import { appRoutes } from '@/shared/constants/app-routes'
-import { UNIT_CATEGORY } from '@/shared/constants/statuses'
+import { UNIT_CATEGORY, UNIT_CATEGORY_CODE } from '@/shared/constants/statuses'
 import { PLAIN_CODE_RULE, type CrudConfig } from '@/shared/crud'
 import { formatDateTime } from '@/shared/utils/format-date'
 import { ActiveStateBadge } from '../components/active-state-badge'
 import { ActiveSwitchField } from '../components/active-switch-field'
+import { UnitBaseField, UnitFactorField } from '../components/unit-conversion-fields'
 import { UnitDetailHero } from '../components/unit-detail-hero'
 import { UnitDetailRelated } from '../components/unit-detail-related'
 import { UnitListCard } from '../components/unit-list-card'
 import type { Unit } from '../types/unit'
+import { buildUnitPayload, isPhysicalCategory } from '../utils/unit-conversion-form'
 import { getUnitConversionText } from '../utils/unit-display'
 
 const UNIT_CATEGORY_OPTIONS = [...UNIT_CATEGORY.slice(1), UNIT_CATEGORY[0]].map((o) => ({ value: o.value, label: o.label }))
@@ -112,6 +114,7 @@ export const UNIT_CRUD_CONFIG: CrudConfig<Unit> = {
       },
     ],
   },
+  buildPayload: buildUnitPayload,
   formFields: [
     {
       name: 'code',
@@ -130,6 +133,39 @@ export const UNIT_CRUD_CONFIG: CrudConfig<Unit> = {
       required: true,
       placeholder: 'VD: Cái, Thùng, Kg, Mét',
       hint: 'Hiện ở ô chọn đơn vị trên chứng từ.',
+    },
+    //  duoc-CR-915: bốn ô quy đổi. Hệ số và gốc chỉ có nghĩa ở nhóm khối lượng, thể tích, chiều dài, diện tích; đơn vị gốc thì hệ số luôn là 1.
+    {
+      name: 'category',
+      label: 'Nhóm',
+      type: 'select',
+      defaultValue: UNIT_CATEGORY_CODE.UNCATEGORIZED,
+      options: UNIT_CATEGORY_OPTIONS,
+      hint: 'Chỉ các đơn vị cùng nhóm mới quy đổi được cho nhau.',
+    },
+    {
+      name: 'factor_to_base',
+      label: 'Hệ số quy đổi',
+      type: 'custom',
+      fitColumn: true,
+      defaultValue: null,
+      showWhen: (v) => isPhysicalCategory(v.category) && !v.is_base,
+      render: (ctx) => <UnitFactorField {...ctx} />,
+    },
+    {
+      name: 'is_base',
+      label: 'Là đơn vị gốc',
+      type: 'custom',
+      defaultValue: false,
+      showWhen: (v) => isPhysicalCategory(v.category),
+      render: (ctx) => <UnitBaseField {...ctx} />,
+    },
+    {
+      name: 'must_be_whole',
+      label: 'Chỉ nhập số nguyên',
+      type: 'custom',
+      defaultValue: false,
+      render: (ctx) => <ActiveSwitchField {...ctx} label="Chỉ nhập số nguyên" hint="Dùng cho thứ đếm nguyên cái như cái, chai, thùng." />,
     },
     {
       name: 'is_active',

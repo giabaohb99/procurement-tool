@@ -57,8 +57,12 @@ def apply_default_item_role_filter(query, request: Request | None = None):
     return query.filter(purchasing_item_role_condition())
 
 
+SEARCH_MAX_WORDS = 8   # quá số này thì phần còn lại tìm như một cụm, tránh dựng hàng trăm LIKE từ một chuỗi dán nhầm
+
+
 def build_search_condition(search: str):
-    """Điều kiện tìm chữ của danh sách sản phẩm: MỘT `LIKE` trên `search_text` (duoc-CR-823 bước 3).
+    """Điều kiện tìm chữ của danh sách sản phẩm: `LIKE` trên `search_text` (duoc-CR-823 bước 3), mỗi từ một điều
+    kiện (duoc-CR-914): gõ *nhãn decal* ra cả *Nhãn chai decal*, không cần các từ đứng liền nhau hay đúng thứ tự.
 
     `search_text` đã gộp mã, tên, tên thương mại, tên hóa đơn, mã HH, tên HH, bỏ dấu, chữ thường; hệ thống dựng ở bộ đồng
     bộ `before_flush` (mọi đường ghi bằng ORM) và migration `cr823stxt` đã dựng bù cho mã cũ. Một điều kiện thay cho năm:
@@ -66,12 +70,13 @@ def build_search_condition(search: str):
 
     Chữ chỉ có ký tự bị bỏ (rỗng sau khi bỏ dấu) thì rơi về `LIKE` trên bốn cột gốc.
     """
-    from sqlalchemy import or_
+    from sqlalchemy import and_, or_
 
     from .search_text import fold_search_keyword
 
     folded = fold_search_keyword(search.strip())
     if folded:
-        return Product.search_text.contains(folded, autoescape=True)
+        words = folded.split(maxsplit=SEARCH_MAX_WORDS - 1)
+        return and_(*(Product.search_text.contains(word, autoescape=True) for word in dict.fromkeys(words)))
     like = f"%{search.strip()}%"
     return or_(Product.code.like(like), Product.name.like(like), Product.hh_code.like(like), Product.hh_name.like(like))

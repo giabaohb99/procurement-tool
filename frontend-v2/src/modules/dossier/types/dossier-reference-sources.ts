@@ -1,3 +1,5 @@
+import { ITEM_ROLE } from '@/shared/constants/statuses'
+
 /**
  * DANH MỤC mà một ô "Chọn từ danh mục" được phép trỏ tới.
  *
@@ -26,6 +28,8 @@ export interface ReferenceSource {
    * phải `name`.
    */
   searchParam: string | null
+  /** Tham số CỐ ĐỊNH gửi kèm mọi lượt lấy danh sách, vd để tắt một bộ lọc mặc định của máy chủ. */
+  params?: Readonly<Record<string, string>>
 }
 
 /**
@@ -69,6 +73,9 @@ export const REFERENCE_SOURCES: Record<string, ReferenceSource> = {
     url: '/api/products',
     labelKey: 'name',
     searchParam: 'name',
+    //  duoc-CR-915: không gửi `item_role` thì máy chủ chỉ trả loại mã 0, 1, 2 (mặc định của Thu mua), nên bán thành phẩm,
+    //  thành phẩm và phí dịch vụ không chọn được vào hồ sơ mà không có gì báo.
+    params: { item_role: ITEM_ROLE.map((role) => role.value).join(',') },
   },
 }
 

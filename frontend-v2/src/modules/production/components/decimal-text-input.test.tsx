@@ -5,13 +5,14 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { DecimalTextInput } from './decimal-text-input'
 
-function Harness({ initial, places = 6, onChange }: { initial: string | null; places?: number; onChange: (v: string | null) => void }) {
+function Harness({ initial, places = 6, groupThousands, onChange }: { initial: string | null; places?: number; groupThousands?: boolean; onChange: (v: string | null) => void }) {
   const [value, setValue] = useState(initial)
   return (
     <DecimalTextInput
       aria-label="Lượng"
       value={value}
       maxDecimals={places}
+      groupThousands={groupThousands}
       onChange={(v) => {
         setValue(v)
         onChange(v)
@@ -68,17 +69,20 @@ describe('DecimalTextInput', () => {
     expect(submit).not.toHaveBeenCalled()
   })
 
-  it('gõ 1.000 ở ô cho thập phân thì nhắc dấu chấm là thập phân, vẫn nhận giá trị 1 (không cấm)', async () => {
+  it('quantity box reads 1.000 as one thousand and says so (duoc-CR-914)', async () => {
     const onChange = vi.fn()
-    render(<Harness initial={null} onChange={onChange} />)
+    render(<Harness initial={null} groupThousands onChange={onChange} />)
     await userEvent.type(screen.getByLabelText('Lượng'), '1.000')
-    expect(screen.getByText(/Dấu chấm là dấu thập phân: 1\.000 là 1, không phải một nghìn/)).toBeInTheDocument()
-    expect(onChange).toHaveBeenLastCalledWith('1')
+    expect(onChange).toHaveBeenLastCalledWith('1000')
+    expect(screen.getByLabelText('Lượng')).toHaveValue('1.000')
+    expect(screen.getByText('Hiểu là 1000. Muốn số lẻ thì gõ 1,000')).toBeInTheDocument()
   })
 
-  it('ô 2 số lẻ (hao hụt) không nhắc; 0.125 vẫn nhận ở ô lượng', async () => {
-    render(<Harness initial={null} places={2} onChange={() => undefined} />)
-    await userEvent.type(screen.getByLabelText('Lượng'), '1.000')
-    expect(screen.queryByText(/Dấu chấm là dấu thập phân/)).not.toBeInTheDocument()
+  it('density box keeps 1.085 as a fraction and shows no hint', async () => {
+    const onChange = vi.fn()
+    render(<Harness initial={null} places={4} onChange={onChange} />)
+    await userEvent.type(screen.getByLabelText('Lượng'), '1.085')
+    expect(onChange).toHaveBeenLastCalledWith('1.085')
+    expect(screen.queryByText(/Hiểu là/)).not.toBeInTheDocument()
   })
 })

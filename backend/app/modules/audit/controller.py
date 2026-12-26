@@ -14,6 +14,7 @@ from app.core.request_context import request_id_text
 from app.core.response import success
 from app.core.scoping import scope_condition
 
+from .entity_label_service import load_entity_labels
 from .model import AuditLog
 
 
@@ -150,6 +151,40 @@ def _guard(db: Session, user, entity: str | None, entity_id: int | None):
     return AuditLog.entity_id.in_(select(model.id).where(cond))
 
 
+MAX_ENTITIES = 20
+ENTITY_IN_MAX_LENGTH = 500
+
+
+def _parse_entities(raw: str) -> list[str]:
+    """Danh sách đối tượng cách nhau dấu phẩy, bỏ trùng, giữ thứ tự; toàn dấu phẩy hay quá trần là 422."""
+    names = list(dict.fromkeys(p.strip() for p in raw.split(",") if p.strip()))
+    if not names:
+        raise HTTPException(422, "Danh sách đối tượng nhật ký trống")
+    if len(names) > MAX_ENTITIES:
+        raise HTTPException(422, f"Tối đa {MAX_ENTITIES} đối tượng nhật ký một lượt")
+    return names
+
+
+def _guard_many(db: Session, user, entities: list[str]):
+    """Điều kiện lọc cho NHIỀU đối tượng (duoc-CR-915): mỗi đối tượng đi qua đúng `_guard` như khi hỏi riêng nó.
+
+    Đối tượng người này không được xem thì bị BỎ khỏi kết quả; không còn đối tượng nào thì 403. Phạm vi từng dòng của mỗi đối
+    tượng đi kèm đúng đối tượng đó, không áp lẫn sang nhau.
+    """
+    allowed = []
+    for name in entities:
+        try:
+            scope = _guard(db, user, name, None)
+        except HTTPException as err:
+            if err.status_code != 403:
+                raise
+            continue
+        allowed.append(AuditLog.entity == name if scope is None else and_(AuditLog.entity == name, scope))
+    if not allowed:
+        raise HTTPException(403, "Không có quyền xem nhật ký của các đối tượng này")
+    return or_(*allowed)
+
+
 @router.get("")
 def list_logs(
     entity: str | None = Query(None, description="Tên entity (vd product, contract). Bỏ trống = tất cả"),
@@ -163,10 +198,24 @@ def list_logs(
     page: int | None = Query(None, ge=1, description="Số trang (bỏ trống = trả về mảng đơn)"),
     page_size: int = Query(20, ge=1, le=500),
     limit: int = Query(100, ge=1, le=500),
+    entity__in: str = Query("", max_length=ENTITY_IN_MAX_LENGTH, description="Nhiều đối tượng cách nhau dấu phẩy, tối đa 20; đối tượng không được xem thì bị bỏ khỏi kết quả. Không dùng chung với `entity` / `entity_id`"),
     db: Session = Depends(get_db),
     user=Depends(get_current_user),
 ):
-    loc_pham_vi = _guard(db, user, entity, entity_id)
+    """Nhật ký thao tác, mới nhất trước.
+
+    Quyền: hỏi theo đối tượng thì cần quyền đọc đối tượng đó và chỉ thấy dòng trong phạm vi; xem toàn hệ (không nêu đối tượng)
+    cần `audit.read` hoặc `setting.read`. `entity__in` áp luật đó cho TỪNG đối tượng, không xem được đối tượng nào thì 403, và
+    mỗi dòng kèm `entity_label` (mã / tên bản ghi; rỗng khi đã xóa hoặc không được xem). Câu của hành động bị gác (mã nhà cung cấp, hồ sơ pháp lý) được che theo người xem.
+    """
+    #  Bài kiểm cũ gọi thẳng hàm này không truyền `entity__in` nên nhận đối tượng `Query`, không phải chuỗi.
+    is_multi = isinstance(entity__in, str) and bool(entity__in)
+    if is_multi:
+        if entity or entity_id is not None:
+            raise HTTPException(422, "Chỉ dùng một trong hai: một đối tượng hoặc danh sách đối tượng")
+        loc_pham_vi = _guard_many(db, user, _parse_entities(entity__in))
+    else:
+        loc_pham_vi = _guard(db, user, entity, entity_id)
     gates = viewer_gates(db, user)       # duoc-CR-816: một lần mỗi lượt
 
     q = db.query(AuditLog).filter(_archive_filter(db, user))
@@ -207,6 +256,8 @@ def list_logs(
 
     q = q.order_by(AuditLog.id.desc())
 
+    labels: dict = {}      # chỉ nạp khi hỏi nhiều đối tượng: thẻ lịch sử của MỘT bản ghi đã biết mình là ai
+
     def _format(l: AuditLog):
         by = resolve_actor(db, l.created_by)
         #  Chú thích VAI TRÒ sau tên: thao tác cổng-2 do Văn thư thực hiện thì hiện
@@ -217,6 +268,7 @@ def list_logs(
             "id": l.id,
             "entity": l.entity,
             "entity_id": l.entity_id,
+            "entity_label": labels.get((l.entity, l.entity_id), ""),
             "action": l.action,
             #  Qua hàm chứ không tra thẳng bảng: hàm còn nhận cả HỌ mã theo tiền
             #  tố (`tool:list_pr` → "Trợ lý AI gọi công cụ ‹list_pr›"), thứ mà
@@ -239,8 +291,12 @@ def list_logs(
     if page is not None:
         total = q.count()
         items = q.offset((page - 1) * page_size).limit(page_size).all()
+        if is_multi:
+            labels.update(load_entity_labels(db, user, items))
         return success({"total": total, "items": [_format(l) for l in items], "page": page, "page_size": page_size})
 
     # Nếu không truyền `page`: trả về mảng đơn cho các widget lịch sử chi tiết
     logs = q.limit(limit).all()
+    if is_multi:
+        labels.update(load_entity_labels(db, user, logs))
     return success([_format(l) for l in logs])
