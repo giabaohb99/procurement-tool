@@ -226,15 +226,15 @@ export function ProductionReceiptEditor({
           )}
           {editable && !(warehouses.processor && warehouses.company) && (
             <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
-              {warehouses.processor ? 'Công ty' : 'Nơi gia công'} chưa có kho bật sổ nên chưa ghi được lần nhập đi qua kho đó.
-              Nhờ quản lý kho bật sổ kho rồi ghi.
+              {warehouses.processor ? 'Công ty' : 'Nơi gia công'} chưa có kho bật sổ. Lần nhập vẫn lưu được nhưng chưa vào
+              được sổ kho; nhờ quản lý kho bật sổ rồi bấm Làm lại.
             </p>
           )}
           <ProductionReceiptGrid
             rows={rows}
             canEdit={editable}
             warehouses={warehouses}
-            shelfLifeMonths={data.shelf_life_months}
+            shelfLifeDays={data.shelf_life_days}
             packSize={packSize}
             errors={errors}
             retryingId={retry.isPending ? retry.variables : null}

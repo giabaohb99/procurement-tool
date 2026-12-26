@@ -18,7 +18,7 @@ import type {
   ReceiptState,
   ReceiptWarehouses,
 } from '../types/production-receipt'
-import { addMonths } from '../utils/production-receipt-draft'
+import { addDays } from '../utils/production-receipt-draft'
 import { todayIso } from '../utils/parse-typed-date'
 
 /** Các ô của lần nhập mà kho mẫu chung chưa khai; ghi kèm vào chính lần nhập đó. */
@@ -34,6 +34,9 @@ type StoredReceipt = MockReceipt & {
 /** Kho mẫu coi mọi tháng trước tháng này là đã chốt sổ, để thử được lần nhập ghi sổ lỗi. */
 const FIRST_OPEN_DAY = '2026-12-01'
 const LAB_CODES = ['', 'pass', 'fail'] as const
+
+/** Danh mục mẫu ghi hạn dùng theo tháng. */
+const shelfDays = (productId: number) => mockProduct(productId).shelf_life_months * 30
 
 function findOrder(orderId: number): MockOrder {
   const order = getMockDb().orders.find((item) => item.id === orderId)
@@ -64,7 +67,7 @@ function toReceipt(order: MockOrder, stored: StoredReceipt, index: number): Prod
     to_warehouse_label: warehouses[to]!.label,
     lot_no: stored.lot_no,
     mfg_date: stored.mfg_date,
-    exp_date: stored.mfg_date && addMonths(stored.mfg_date, mockProduct(line.product_id).shelf_life_months),
+    exp_date: stored.mfg_date && addDays(stored.mfg_date, shelfDays(line.product_id)),
     invoice_no: stored.invoice_no,
     invoice_date: stored.invoice_date,
     lab_request_code: stored.lab_request_code ?? '',
@@ -93,7 +96,7 @@ export async function mockGetLineReceipts(orderId: number, lineId: number): Prom
   if (!line) throw mockNotFound('dòng đơn')
   return {
     warehouses: warehousesOf(order),
-    shelf_life_months: mockProduct(line.product_id).shelf_life_months,
+    shelf_life_days: shelfDays(line.product_id),
     can_edit_receipts: !order.closed && effectiveOrderStatus(order) !== ORDER_STATUS.CANCELLED,
     receipts: receiptsOfLine(order, lineId).map((receipt, index) => toReceipt(order, receipt, index)),
   }

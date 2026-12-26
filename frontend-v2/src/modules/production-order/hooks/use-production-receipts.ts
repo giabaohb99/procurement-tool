@@ -8,6 +8,7 @@ import { isReceiptOffline, productionReceiptApi, type LineQtyInput } from '../ap
 import { APPROVAL_STATE } from '../config/order-status'
 import { MockApiError } from '../mock/mock-util'
 import type { ProductionOrderDetail } from '../types/production-order'
+import { showWarnings } from './use-production-orders'
 import type { ReceiptSaveInput, ReceiptSaveResult, StatusChanged } from '../types/production-receipt'
 
 /**
@@ -47,12 +48,15 @@ export function useOrderReceipts(orderId: number) {
   })
 }
 
+/** Hai câu này đã nằm sẵn trên bảng từ lúc mở (`useReceiptOrderNotice`), không báo lại sau khi lưu. */
+const SHOWN_ON_GRID = new Set(['order_not_approved', 'order_not_sent'])
+
 function announceStatus(changed: StatusChanged | null | undefined) {
   if (changed) toast.info(`Trạng thái đơn: ${changed.to_label}`)
 }
 
 /** Ví dụ: *Đã lưu: tạo 1 phiếu kho, sửa 2 lần nhập.* Số sửa gồm cả lần chỉ đổi Lab, ghi chú nên không gọi là phiếu kho. */
-function announceSaved({ summary, status_changed }: ReceiptSaveResult) {
+function announceSaved({ summary, status_changed, warnings }: ReceiptSaveResult) {
   const parts = [
     summary.created > 0 && `tạo ${summary.created} phiếu kho`,
     summary.updated > 0 && `sửa ${summary.updated} lần nhập`,
@@ -63,6 +67,7 @@ function announceSaved({ summary, status_changed }: ReceiptSaveResult) {
     toast.warning(`${summary.failed} lần nhập đã lưu nhưng chưa vào được sổ kho. Xem cột Sổ kho rồi bấm Làm lại.`)
   }
   announceStatus(status_changed)
+  showWarnings(warnings?.filter((warning) => !SHOWN_ON_GRID.has(warning.code)))
 }
 
 /**
@@ -108,6 +113,7 @@ export function useReceiptMutations(orderId: number, lineId: number) {
       onSuccess: (result) => {
         if (result.state === 4) toast.warning(`Vẫn chưa vào được sổ kho: ${result.sync_error}`)
         else toast.success('Đã ghi vào sổ kho')
+        showWarnings(result.warnings)
         return refresh()
       },
       onError,
