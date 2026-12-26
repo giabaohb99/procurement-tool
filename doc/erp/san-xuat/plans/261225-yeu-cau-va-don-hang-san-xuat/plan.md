@@ -398,6 +398,13 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 8. Luồng duyệt nhiều nhánh: gửi lại sau khi bị trả lại thì giữ kết quả các nhánh đã duyệt, kể cả Pháp lý; luồng bật chế độ này chỉ cho trả về người lập; mã nhánh do người khai luồng ghi, bộ máy duyệt cho từng loại chứng từ đăng ký một danh sách mã để chọn, không đọc thẳng bảng của Sản xuất.
 9. Ba cột công thức của sheet đã đọc: *Số ngày sản xuất* bằng ngày yêu cầu sẵn kho trừ ngày đơn; *Kiểm tra NCC* là nơi gia công thực tế so với nơi Kinh doanh đề xuất, ghi *Đúng NCC* hoặc *Sai NCC*; *Ngày đủ NVL* là ngày muộn hơn trong hai ngày đủ của Nguyên liệu và Vật tư bao bì, thiếu một trong hai thì ghi *Chưa đủ*.
 10. Bộ máy duyệt hiện có tám loại chứng từ đang dùng (văn bản, nghỉ phép, nghỉ bù, thanh toán phép, đặt phòng họp, duyệt dấu, phiếu kho, đặt xe); phần mở rộng phải kiểm lại đủ tám.
+11. Việc chờ duyệt của bảy bộ phận: ERP không có màn duyệt chung, việc gom ở Trang cá nhân. Link của việc phải mở đúng đơn sản xuất (hiện gắn cứng sang Văn bản), và danh sách đơn có nút lọc *Chờ tôi duyệt*.
+12. Sửa số đặt làm ở lát (c): lát (c) dựng phần trên của popup dòng, lát (d) thêm bảng nhập kho.
+13. Màn Tiến độ sản xuất và bản in Danh sách hàng cần nhận nghiệm thu ở lát (e).
+14. Đơn bị trả lại mà sửa **nơi gia công hoặc công ty** thì bảy bộ phận duyệt lại từ đầu; sửa thứ khác thì giữ kết quả các bộ phận đã duyệt. Lý do: bộ phận đã duyệt cho một nơi gia công khác.
+15. Đơn không từ yêu cầu thêm được nhiều dòng bằng nút *Thêm SP*.
+16. Gõ ngày thiếu năm thì máy lấy năm gần hôm nay nhất.
+17. Hộp hỏi khi đóng popup dòng: không có lần nhập nào đổi thì hỏi *Lưu thay đổi của dòng?*, không nhắc phiếu kho.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
