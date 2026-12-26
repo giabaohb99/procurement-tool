@@ -97,7 +97,7 @@ def _on_returned(db: Session, req_id: int, instance) -> None:
 
     reason = _back_to_requester(db, req_id, instance, "Bị trả lại")
     if reason is not None:
-        record(db, instance.updated_by or 0, ENTITY, req_id, "update", reason)
+        record(db, instance.updated_by or 0, ENTITY, req_id, "return", reason)
 
 
 def _on_rejected(db: Session, req_id: int, instance) -> None:
@@ -106,7 +106,7 @@ def _on_rejected(db: Session, req_id: int, instance) -> None:
 
     reason = _back_to_requester(db, req_id, instance, "Bị từ chối")
     if reason is not None:
-        record(db, instance.updated_by or 0, ENTITY, req_id, "cancel", reason)
+        record(db, instance.updated_by or 0, ENTITY, req_id, "reject", reason)
 
 
 def _on_withdrawn(db: Session, req_id: int, instance) -> None:

@@ -54,18 +54,16 @@ def _in_scope(db: Session, req: ProductionRequest, user, action: str) -> bool:
         db, ProductionRequest, ENTITY, req.id, user, get_perm_profile(db, user), action) is not None
 
 
-def _actions(db: Session, req: ProductionRequest, user) -> dict:
+def _actions(db: Session, req: ProductionRequest, user, lines: list[ProductionRequestLine]) -> dict:
+    """Nút trên trang chi tiết. Chỉ hỏi phạm vi (một câu mỗi lần) khi trạng thái cho phép việc đó."""
     from app.modules.approval.pending_reader import is_pending_approver
 
-    editable = req.status in request_service.EDITABLE_STATUSES
-    lines = db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == req.id).all()
-    nothing_ordered = all((ln.qty_ordered or 0) <= 0 for ln in lines)
     approver = req.status == ProductionRequestStatus.PENDING and is_pending_approver(db, ENTITY, req.id, user)
-    can_write = editable and _in_scope(db, req, user, "write")
+    can_write = req.status in request_service.EDITABLE_STATUSES and _in_scope(db, req, user, "write")
     return {
         "can_edit": can_write,
         "can_submit": can_write,
-        "can_cancel": (req.status in request_service.CANCELLABLE_STATUSES and nothing_ordered
+        "can_cancel": (req.status in request_service.CANCELLABLE_STATUSES and request_service.nothing_ordered(lines)
                        and _in_scope(db, req, user, "cancel")),
         "can_approve": approver,
         "can_return": approver,
@@ -75,7 +73,7 @@ def _actions(db: Session, req: ProductionRequest, user) -> dict:
 
 
 def _detail(db: Session, req: ProductionRequest, user, warnings: list | None = None) -> dict:
-    out = request_query.detail(db, req, _actions(db, req, user))
+    out = request_query.detail(db, req, lambda lines: _actions(db, req, user, lines))
     if warnings is not None:
         out["warnings"] = warnings
     return out
