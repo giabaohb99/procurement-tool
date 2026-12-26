@@ -64,6 +64,7 @@ function RequestReceiptsTable({ requestId }: { requestId: number }) {
         columns={COLUMNS}
         rows={data?.items}
         getRowId={(row) => `${row.stock_doc_code}-${row.order_code}-${row.product_code}-${row.lot_no}`}
+        idColumn={false}
         isLoading={isLoading}
         isError={isError}
         emptyMessage="Chưa có lần nhập kho nào."

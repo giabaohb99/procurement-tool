@@ -82,6 +82,7 @@ function RequestLinkedOrdersTable({ requestId }: { requestId: number }) {
         columns={COLUMNS}
         rows={data?.items}
         getRowId={(row) => `${row.order_code}-${row.request_line_id}`}
+        idColumn={false}
         isLoading={isLoading}
         isError={isError}
         emptyMessage="Chưa có đơn hàng sản xuất nào được lên từ yêu cầu này."
