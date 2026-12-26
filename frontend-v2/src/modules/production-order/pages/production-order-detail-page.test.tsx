@@ -17,6 +17,13 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { ProductionOrderDetailPage } from './production-order-detail-page'
 
+import { DATA_SOURCE } from '../api/data-source'
+
+//  Khu Đơn hàng đã nối máy chủ; bài này chạy trên kho mẫu nên đặt lại về dữ liệu mẫu (forceMockOrder).
+DATA_SOURCE.order = 'mock'
+DATA_SOURCE.approval = 'mock'
+
+
 const routes = appRoutes.production
 
 function openPage(id: number | string) {

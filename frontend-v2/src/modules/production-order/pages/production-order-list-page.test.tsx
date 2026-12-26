@@ -6,6 +6,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetMockDb } from '../mock/mock-db'
 import { ProductionOrderListPage } from './production-order-list-page'
 
+import { DATA_SOURCE } from '../api/data-source'
+
+//  Khu Đơn hàng đã nối máy chủ; bài này chạy trên kho mẫu nên đặt lại về dữ liệu mẫu (forceMockOrder).
+DATA_SOURCE.order = 'mock'
+DATA_SOURCE.approval = 'mock'
+
+
 const state = vi.hoisted(() => ({ perms: new Set<string>() }))
 
 vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: vi.fn(async () => true) }))

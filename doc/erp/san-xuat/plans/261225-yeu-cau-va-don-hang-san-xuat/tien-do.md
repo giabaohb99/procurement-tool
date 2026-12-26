@@ -2,17 +2,17 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 15:00.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 15:25.
 
 ## 1. Nhìn nhanh
 
-**Toàn bộ đợt này: `██████░░░░ 57%`**
+**Toàn bộ đợt này: `██████░░░░ 58%`**
 
 | Phần việc | Tỷ trọng | Máy chủ | Màn hình | Agent 4 rà | Trên dev | Tổng | Còn lại |
 |---|---|---|---|---|---|---|---|
 | **Duyệt nhiều nhánh** | 15% | 100% | 100% | 100% | 50% | `█████████░ 88%` | **Đã lên dev** (bản 8abfce60c). Bộ bài kiểm duyệt cũ 1.816 đạt, 0 đỏ. Còn Agent 4 bấm thật tám loại chứng từ cũ trên dev |
 | **Yêu cầu sản xuất** | 20% | 100% | 100% | 100% | 75% | `█████████░ 94%` | Agent 4 bấm thật trên dev: đạt gần hết. Còn một lỗi chặn đang sửa (ô Công ty chỉ được chọn trong phạm vi của người lập, điều 42) và phần chưa thử được vì chờ màn Đơn hàng. Bản sửa múi giờ đã lên dev |
-| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 90% | 85% | 70% | 0% | `██████░░░░ 61%` | Máy chủ: đã nối bộ máy duyệt bảy bộ phận và khung bộ phận ghi, đã lên dev; còn in mẫu. Màn hình còn: popup dòng (phần sửa số đặt), bật sang máy chủ thật. **Thử ráp lượt hai với máy chủ thật: luồng duyệt bảy bộ phận đi hết được.** Còn hai lỗi phải sửa trước khi bật (gửi duyệt xong màn không tự làm mới; Pháp lý chọn chưa đủ thì đơn không sang Bổ sung Pháp lý) |
+| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 90% | 90% | 75% | 0% | `██████░░░░ 64%` | Máy chủ: đã nối bộ máy duyệt bảy bộ phận và khung bộ phận ghi, đã lên dev; còn in mẫu. Màn hình còn: popup dòng (phần sửa số đặt). **Các màn Đơn hàng đã bật sang máy chủ thật** (d5eef9b2a); hai lỗi chặn đã sửa. Agent 6 kiểm lại bốn điểm trên bản đã bật rồi A1 dựng dev |
 | **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 50% | 0% | 0% | 0% | `█░░░░░░░░░ 12%` | Hàm sinh phiếu kho từ lần nhập đã đẩy (Agent 3). Còn API cho bảng nhập kho trong popup dòng (Agent 5) và màn hình: giao Agent 6 dựng bảng nhập kho song song |
 | **Tiến độ sản xuất và bản in danh sách hàng cần nhận** | 10% | 0% | 50% | 0% | 0% | `█░░░░░░░░░ 12%` | Màn Tiến độ xong bằng dữ liệu mẫu; chưa có máy chủ, chưa có bản in |
 
@@ -26,17 +26,17 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 | Agent | Đang làm | Việc kế |
 |---|---|---|
-| Agent 5 (máy chủ) | Sửa lỗi trạng thái Bổ sung Pháp lý; lỗi công ty của yêu cầu (điều 42) | API bảng nhập kho trong popup dòng; API màn Tiến độ |
+| Agent 5 (máy chủ) | API bảng nhập kho trong popup dòng | API màn Tiến độ |
 | Agent 3 (máy chủ) | In đơn theo mẫu mặc định và bản in danh sách hàng cần nhận (toàn bộ phần in) | Hết việc đã giao |
-| Agent 2 (màn hình) | Sửa lỗi màn không tự làm mới sau khi gửi duyệt | Bật các màn Đơn hàng sang máy chủ thật; popup dòng đơn (phần sửa số đặt) |
-| Agent 6 (màn hình) | Dựng bảng Nhập kho nhiều lần và các thẻ Nhập kho (dữ liệu mẫu) | Thử ráp lượt ba; nối màn Tiến độ khi có API |
+| Agent 2 (màn hình) | Popup dòng đơn (phần sửa số đặt), ghép bảng nhập kho của Agent 6 | Sửa lỗi từ lượt bấm thật trên dev |
+| Agent 6 (màn hình) | Kiểm lại bốn điểm của đơn trên bản đã bật máy chủ thật; dựng bảng Nhập kho nhiều lần | Thử ráp lượt ba; nối màn Tiến độ khi có API |
 | Agent 4 (kiểm thử) | Bấm thật các loại chứng từ cũ trên dev có phần duyệt nhiều nhánh (đang chờ chủ dự án đăng nhập lại phiên dev) | Rà mã phần duyệt nhiều nhánh, hàm sinh phiếu kho |
 
 ## 3. Mốc kế tiếp
 
 1. **Chủ dự án bấm thử phần Yêu cầu sản xuất trên dev.** Đăng nhập bằng tài khoản thử (mật khẩu bằng chính mã), ví dụ SX_KD lập yêu cầu, SX_TPKD duyệt. Nút Lên đơn còn tắt, các màn Đơn hàng và Tiến độ còn dữ liệu mẫu, có dải nhắc.
 2. Agent 4 rà phần duyệt nhiều nhánh (đã đẩy); Agent 5 nối Đơn hàng vào đó.
-3. Các màn Đơn hàng chuyển sang máy chủ thật, rồi dựng dev phần Đơn hàng sản xuất.
+3. Dựng dev phần Đơn hàng sản xuất (màn đã bật sang máy chủ thật, chờ Agent 6 kiểm lại bốn điểm).
 
 ## 4. Đang chờ chủ dự án
 

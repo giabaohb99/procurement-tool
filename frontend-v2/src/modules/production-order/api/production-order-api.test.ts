@@ -3,6 +3,13 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { resetMockDb } from '../mock/mock-db'
 import { listProductionOrders } from './production-order-api'
 
+import { DATA_SOURCE } from './data-source'
+
+//  Khu Đơn hàng đã nối máy chủ; bài này chạy trên kho mẫu nên đặt lại về dữ liệu mẫu (forceMockOrder).
+DATA_SOURCE.order = 'mock'
+DATA_SOURCE.approval = 'mock'
+
+
 beforeEach(() => resetMockDb())
 
 describe('listProductionOrders (dữ liệu mẫu)', () => {
