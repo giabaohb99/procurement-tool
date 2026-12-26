@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 10:55.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 11:05.
 
 ## 1. Nhìn nhanh
 
@@ -11,7 +11,7 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 | Phần việc | Máy chủ | Màn hình | Agent 4 rà | Trên dev |
 |---|---|---|---|---|
 | **Duyệt nhiều nhánh** (Pháp lý trước, sáu bộ phận cùng lúc) | Agent 3 đang làm ở máy, chưa đẩy | Không có màn riêng | Thiết kế đã rà, còn hai điểm phải sửa | Chưa |
-| **Yêu cầu sản xuất** (danh sách, chi tiết, tạo và sửa, popup dòng) | Xong, hai sửa nhỏ đã đẩy (chờ Agent 4 kiểm lại) | Xong bốn màn, **còn chờ Agent 6 bật công tắc sang máy chủ thật** | Rà đạt; thử ráp thật 27 lượt gọi khớp | Gói dựng dev đã có. Chờ công tắc của Agent 6 và chủ dự án chọn cách đặt mật khẩu 15 tài khoản thử |
+| **Yêu cầu sản xuất** (danh sách, chi tiết, tạo và sửa, popup dòng) | Xong, hai sửa nhỏ đã đẩy (chờ Agent 4 kiểm lại) | Xong bốn màn, **còn chờ Agent 6 bật công tắc sang máy chủ thật** | Rà đạt; thử ráp thật 27 lượt gọi khớp | Gói dựng dev đã có. Chờ công tắc của Agent 6 và Agent 5 sửa gói: mật khẩu tài khoản thử bằng chính mã đăng nhập (chủ dự án chốt) |
 | **Đơn hàng sản xuất** tới bước gửi nơi gia công | Xong phần một (lập, sửa, lên đơn, tách, trạng thái). Còn khung bộ phận ghi và in mẫu | Xong danh sách, thẻ Chờ lên đơn, trang tạo và sửa, trang chi tiết (dữ liệu mẫu). Đang làm các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại; còn popup dòng và khung bộ phận ghi | Màn danh sách và Chờ lên đơn rà đạt. API phần một: **ba lỗi chặn** (lập đơn vượt phạm vi công ty; hủy đơn đang duyệt làm đơn kẹt; nút Đóng đơn hiện khi chưa nhận gì), Agent 5 sửa | Chưa |
 | **Nhập kho** (lần nhập sinh phiếu kho, số dồn về đơn và yêu cầu) | Chưa bắt đầu | Chưa bắt đầu | Chưa | Chưa |
 | **Tiến độ sản xuất**, bản in danh sách hàng cần nhận, công nợ nơi gia công | Chưa bắt đầu | Xong màn Tiến độ (dữ liệu mẫu) | Chưa | Chưa |
@@ -29,13 +29,12 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 
 ## 3. Mốc kế tiếp
 
-1. **Dựng dev phần Yêu cầu sản xuất** để chủ dự án bấm thử. Còn thiếu: Agent 6 bật công tắc màn Yêu cầu sang máy chủ thật; chủ dự án chọn cách đặt mật khẩu cho 15 tài khoản thử.
+1. **Dựng dev phần Yêu cầu sản xuất** để chủ dự án bấm thử. Còn thiếu: Agent 6 bật công tắc màn Yêu cầu sang máy chủ thật; Agent 5 sửa gói dựng dev để mật khẩu tài khoản thử bằng mã đăng nhập.
 2. Agent 3 đẩy phần duyệt nhiều nhánh. Đây là chỗ dễ nghẽn nhất: nút Gửi duyệt đơn và trang chi tiết đơn phụ thuộc vào nó.
 3. Dựng dev phần Đơn hàng sản xuất.
 
 ## 4. Đang chờ chủ dự án
 
-- Chọn cách đặt mật khẩu cho 15 tài khoản thử trên dev (A1 không tự gõ mật khẩu).
 - Phiên Agent 3 và Agent 6 hiện nhãn chờ trả lời một hộp hỏi.
 - Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 37; thấy sai thì báo. Điều đáng xem nhất: điều 14 (đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại), 19 (nút Bỏ phần còn lại), 30 (Quản lý làm được mọi việc của Chuyên viên), 33 (thương hiệu bắt buộc khi gửi duyệt).
 
