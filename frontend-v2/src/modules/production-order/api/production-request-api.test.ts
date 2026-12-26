@@ -52,6 +52,15 @@ describe('productionRequestApi khi nối máy chủ', () => {
     expect(apiGet.mock.lastCall?.[0]).toBe('/api/production-requests/meta/requesters')
   })
 
+  it('ô Công ty của trang lập chỉ lấy công ty trong phạm vi người lập', async () => {
+    apiGet.mockResolvedValue([{ id: 1, name: 'Công ty A' }])
+    expect(await productionRequestApi.options('own_company')).toMatchObject([{ id: 1, name: 'Công ty A' }])
+    expect(apiGet.mock.lastCall?.[0]).toBe('/api/production-requests/meta/companies')
+    expect(apiGet.mock.lastCall?.[1].params).not.toHaveProperty('request_id')
+    await productionRequestApi.options('own_company', 24)
+    expect(apiGet.mock.lastCall?.[1].params).toMatchObject({ request_id: 24 })
+  })
+
   it('xuất Excel chỉ gửi ids khi có chọn dòng', async () => {
     await productionRequestApi.export({ status: '20' })
     expect(downloadFile.mock.lastCall?.[2]).toEqual({ status: '20' })

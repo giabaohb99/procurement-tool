@@ -63,6 +63,18 @@ it('lỗi máy chủ đếm dòng từ 1: lines[2] tô đúng dòng thứ hai', 
   expect(message.closest('tr')).toHaveTextContent('HH-E')
 })
 
+it('công ty ngoài phạm vi: báo ngay dưới ô Công ty, chữ đã gõ còn nguyên', async () => {
+  const message = 'Công ty nằm ngoài phạm vi của bạn'
+  vi.spyOn(productionRequestApi, 'save').mockRejectedValue({
+    response: { status: 400, data: { error: { code: 'validation_error', message, details: { errors: [{ field: 'company_id', message }] } } } },
+  })
+  const user = openPage(routes.requestEdit(24))
+  await user.type(await screen.findByLabelText('Ghi chú'), 'giữ chữ này')
+  await user.click(screen.getByRole('button', { name: 'Lưu' }))
+  expect(await screen.findByText(message)).toBeInTheDocument()
+  expect(screen.getByLabelText('Ghi chú')).toHaveDisplayValue(/giữ chữ này/)
+})
+
 it('chưa khai luồng duyệt: báo cảnh báo, không báo đã gửi duyệt', async () => {
   const request = await productionRequestApi.detail(24)
   vi.spyOn(productionRequestApi, 'submit').mockResolvedValue({ ...request, warnings: [NO_FLOW] })
