@@ -30,6 +30,8 @@ interface SharedApprovalCardProps extends SharedCardTarget {
   mockEvents?: MockApprovalEvent[]
   /** Phần vẽ trên dòng lịch sử, ví dụ lưới bảy bộ phận của đơn (M7). */
   extra?: ReactNode
+  /** Hiện cả chặng chưa tới lượt khi phiên đang chạy (tốn thêm một lượt gọi). Yêu cầu bật; đơn bảy bộ phận đã có lưới nên để tắt. */
+  showUpcoming?: boolean
 }
 
 /**
@@ -37,8 +39,8 @@ interface SharedApprovalCardProps extends SharedCardTarget {
  * (hợp đồng mục 4) rồi vẽ `ApprovalTrailCard` của hệ; chưa gửi duyệt thì báo chưa có. Dữ liệu mẫu: trang tự đưa
  * các mốc vào `mockEvents`.
  */
-export function SharedApprovalCard({ entity, entityId, area, mockEvents = [], extra }: SharedApprovalCardProps) {
-  if (!isMock(area)) return <RealApproval entity={entity} entityId={entityId} extra={extra} />
+export function SharedApprovalCard({ entity, entityId, area, mockEvents = [], extra, showUpcoming = false }: SharedApprovalCardProps) {
+  if (!isMock(area)) return <RealApproval entity={entity} entityId={entityId} extra={extra} showUpcoming={showUpcoming} />
   return (
     <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck}>
       {() => (
@@ -51,13 +53,23 @@ export function SharedApprovalCard({ entity, entityId, area, mockEvents = [], ex
   )
 }
 
-function RealApproval({ entity, entityId, extra }: { entity: string; entityId: number; extra?: ReactNode }) {
+function RealApproval({
+  entity,
+  entityId,
+  extra,
+  showUpcoming,
+}: {
+  entity: string
+  entityId: number
+  extra?: ReactNode
+  showUpcoming: boolean
+}) {
   const { data, isLoading } = useEntityApproval(entity, entityId)
   if (data?.id) {
     return (
       <div className="space-y-3">
         {extra}
-        <ApprovalTrailCard instanceId={data.id} />
+        <ApprovalTrailCard instanceId={data.id} showUpcoming={showUpcoming} />
       </div>
     )
   }

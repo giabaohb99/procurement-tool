@@ -6,6 +6,10 @@ import type { MockNamed, MockProduct } from './mock-types'
  */
 export const MOCK_TODAY = '2026-12-26'
 
+/** Người đang dùng trong dữ liệu mẫu: Chuyên viên Sản xuất 1 (user id 2). */
+export const MOCK_ME = 'Chuyên viên Sản xuất 1'
+export const MOCK_ME_ID = 2
+
 export const MOCK_PRODUCTS: MockProduct[] = [
   { id: 1, code: 'HH-A', name: 'Hàng hóa A', legal_name: 'Tên pháp lý A', unit_name: 'Gói', pack_size: 100, shelf_life_months: 24, brand_name: 'Thương hiệu X', category_name: 'Thành phẩm' },
   { id: 2, code: 'HH-B', name: 'Hàng hóa B', legal_name: 'Tên pháp lý B', unit_name: 'Chai', pack_size: 24, shelf_life_months: 36, brand_name: 'Thương hiệu X', category_name: 'Thành phẩm' },

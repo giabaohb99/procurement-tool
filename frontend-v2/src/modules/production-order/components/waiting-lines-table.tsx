@@ -22,6 +22,7 @@ import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useCompanyOptions, useProcessorOptions, useRestoreRemaining, useSkipRemaining, useWaitingLines } from '../hooks/use-production-orders'
 import type { WaitingLine } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
+import { parseLineIds } from '../utils/parse-line-ids'
 import { formatIsoDate } from '../utils/parse-typed-date'
 
 const ALL = 'all'
@@ -30,14 +31,6 @@ export const WAITING_URL_KEYS = { company: 'company', wish: 'wish', skipped: 'sk
 const P = WAITING_URL_KEYS
 
 const positiveInt = (raw: string | null, fallback: number) => (Number.isInteger(Number(raw)) && Number(raw) >= 1 ? Number(raw) : fallback)
-
-/** `lines=1201,1202` thành tập mã dòng; chữ lạ bị bỏ qua. */
-export function parseLineIds(raw: string | null): number[] {
-  return (raw ?? '')
-    .split(',')
-    .map((part) => Number(part.trim()))
-    .filter((n) => Number.isInteger(n) && n > 0)
-}
 
 /**
  * Thẻ *Chờ lên đơn* của M5 (hợp đồng 6.2): các dòng yêu cầu đã duyệt còn số chưa lên đơn. Tick dòng rồi bấm

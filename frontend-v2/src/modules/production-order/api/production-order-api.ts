@@ -1,14 +1,18 @@
-import { apiGet, apiPost, downloadFile } from '@/core/api'
+import { apiGet, apiPost, apiPut, downloadFile } from '@/core/api'
 
 import { orderStatusDef } from '../config/order-status'
 import { REQUEST_STATUS } from '../config/request-status'
-import { MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
+import { MOCK_ME, MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
 import { effectiveOrderStatus, lineQuantities, orderWarning, requestLineProgress } from '../mock/mock-calc'
 import { getMockDb } from '../mock/mock-db'
 import { MockApiError, matchesQuery, mockDelay, mockNotFound, paginate, qty, sortRows } from '../mock/mock-util'
 import type { MockOrder, MockRequest, MockRequestLine } from '../mock/mock-types'
 import type { PageResult } from '../types/common'
 import type {
+  OrderPrefill,
+  OrderSaveInput,
+  OrderSaveResult,
+  ProductionOrderDetail,
   ProductionOrderListItem,
   ProductionOrderListParams,
   ProductionOrderListResult,
@@ -16,11 +20,9 @@ import type {
   WaitingLineParams,
 } from '../types/production-order'
 import { isMock } from './data-source'
+import { mockGetOrder, mockPrefill, mockSaveOrder } from './production-order-mock'
 
 const BASE = '/api/production-orders'
-
-/** Người đang dùng trong dữ liệu mẫu (Chuyên viên Sản xuất 1). */
-const MOCK_ME = 'Chuyên viên Sản xuất 1'
 
 /**
  * Danh sách Đơn hàng sản xuất (hop-dong-api.md mục 6.1).
@@ -66,6 +68,24 @@ export async function exportProductionOrders(params: ProductionOrderListParams &
     status: status?.join(','),
     ids: ids?.length ? ids.join(',') : undefined,
   })
+}
+
+/** Điền sẵn trang tạo đơn theo các dòng yêu cầu đã tick (mục 6.3). Trang sửa cũng gọi để biết số còn chờ. */
+export async function getOrderPrefill(requestLineIds: number[]): Promise<OrderPrefill> {
+  if (isMock('order')) return mockPrefill(requestLineIds)
+  return apiGet<OrderPrefill>(`${BASE}/prefill`, { params: { request_line_ids: requestLineIds.join(',') } })
+}
+
+/** Gói chính của trang chi tiết (mục 6.4). */
+export async function getProductionOrder(id: number): Promise<ProductionOrderDetail> {
+  if (isMock('order')) return mockGetOrder(id)
+  return apiGet<ProductionOrderDetail>(`${BASE}/${id}`)
+}
+
+/** Tạo (`id` null) hoặc sửa cả đơn (mục 6.3). Cảnh báo không chặn đi kèm kết quả. */
+export async function saveProductionOrder(id: number | null, input: OrderSaveInput): Promise<OrderSaveResult> {
+  if (isMock('order')) return mockSaveOrder(id, input)
+  return id === null ? apiPost<OrderSaveResult>(BASE, input) : apiPut<OrderSaveResult>(`${BASE}/${id}`, input)
 }
 
 /* ---------- dữ liệu mẫu ---------- */
