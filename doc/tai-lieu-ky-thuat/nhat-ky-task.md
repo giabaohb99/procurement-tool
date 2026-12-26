@@ -121,6 +121,8 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 Màn Tiến độ sản xuất có máy chủ hoàn chỉnh: mỗi lần nhập của mỗi dòng đơn một dòng, dòng đơn chưa nhập vẫn có một dòng; tìm theo số đơn, số yêu cầu, nơi gia công, mã hoặc tên sản phẩm, số phiếu kho; lọc công ty, nơi gia công, tiến độ, tình trạng nhận, theo ngày đơn hoặc ngày phiếu; sắp theo mọi cột; phân trang ở máy chủ, một trang hai câu truy vấn; xuất Excel đúng tập đang lọc và thứ tự đang sắp, 27 cột đúng tên trên màn. Kinh doanh xem được tiến độ các dòng thuộc yêu cầu trong phạm vi của mình (trước đó bị chặn). Bản đầu do bên Đơn hàng viết; khi nhận lại khu này đã sửa phạm vi Kinh doanh, bỏ hai bảng tạm gom cả bảng liên kết và bảng tệp ở mỗi trang (chậm khi dữ liệu lớn), xuất Excel đếm trước rồi mới đọc.
 
+Sau đo dữ liệu lớn (1.028.080 lần nhập): trang Tiến độ đi một lượt lấy khóa đã sắp kèm tổng rồi lấy đủ cột cho 20 dòng; lần nhập đã bỏ mà phiếu kho chưa gỡ vẫn ra dòng; nhãn kết quả Lab không phụ thuộc ngày gửi; Kinh doanh không nhận id đơn.
+
 Mã nguồn: `backend/app/modules/production/progress_query.py`, `backend/app/modules/production/progress_controller.py`, `test/backend/test_tien_do_san_xuat_t37.py`, `test/backend/test_don_hang_san_xuat_lat_c.py` (một dòng: Kinh doanh xem được), `test/backend/test_pham_vi_luat_bat_bien.py` (một dòng miễn trừ có lý do), hợp đồng API mục 7.4.
 Commit: commit kế.
 Deploy: chưa.
@@ -148,6 +150,8 @@ Deploy: chưa; A1 dựng dev khi đủ nghiệp vụ.
 Mỗi lần nhập kho của một dòng đơn hàng sản xuất nay tự sinh phiếu kho và xác nhận ngay, mỗi lần nhập một giao dịch riêng. Máy so lần nhập với các phiếu còn hiệu lực của nó: lần nhập mới thì lập phiếu, chỉ tăng số thì lập phiếu chênh, giảm số hay đổi loại, kho, ngày, lô thì hủy phiếu cũ rồi lập lại, bỏ lần nhập thì hủy hết; chỉ đổi số hoặc ngày hóa đơn thì chép sang phiếu, không lập lại. Năm loại lần nhập ra đúng loại phiếu (nhập thành phẩm, nhập mẫu, nhập dư là phiếu nhập ở kho nơi gia công; nhận về kho và trả hàng là phiếu chuyển giữa kho nơi gia công và kho công ty). Lỗi của phần Kho (tháng đã chốt, không đủ tồn vì hàng đã chuyển đi...) không làm mất số người dùng vừa gõ: lần nhập ghi sổ lỗi kèm câu báo, số trên đơn giữ số cũ, bấm làm lại được. Hai lượt làm lại cùng lúc chỉ ra một phiếu. Sau khi ghi sổ, số đã sản xuất, đã nhận, trạng thái đơn và yêu cầu được tính lại trong cùng giao dịch.
 
 Sửa sau đo của bên kiểm thử (26/12): hai người lưu lần nhập cùng lúc, kể cả hai đơn khác nhau, từng bị khóa chéo cơ sở dữ liệu và trả lỗi 500 trong khi lần nhập đã lưu (bấm lưu lại thành trùng). Nay bỏ câu khóa đọc gây khóa chéo, và khi đụng giao dịch khác thì tự thử lại vài lần rồi mới ghi sổ lỗi để bấm làm lại, không còn lỗi 500; có bài chạy trên MySQL thật (bản cũ đỏ cả bốn lượt).
+
+Sửa sau ráp luồng trọn (26/12): nhận về kho và trả hàng giữa hai kho vật lý trước đây chỉ ra phiếu gửi nằm ở Đang vận chuyển nên hàng không tới kho công ty; nay nhận luôn trong cùng lượt theo đúng đường Nhận hàng của Kho, gỡ thì hủy phiếu nhận trước phiếu gửi. Giảm thành phẩm khi đã nhận về một phần không còn bị chặn giữa chừng (phiếu nhập mới xác nhận trước rồi mới hủy phiếu cũ). Khóa theo thứ tự chung dòng đơn rồi lần nhập.
 
 Phần Kho thêm mã nguồn phiếu Đơn hàng sản xuất; phiếu tự sinh từ đơn được dùng loại Nhập mẫu dù loại đó ngưng dùng ở ô chọn (phiếu lập tay vẫn bị chặn); ba loại nhập thành phẩm, nhập mẫu, nhập dư vào danh sách khóa đổi ngăn.
 
