@@ -34,15 +34,13 @@ def test_dung_du_ca_va_chay_lai_khong_nhan_doi(db, world):
     dev.run(db)
     first = mau.Seeder(db)
     first.run()
-    #  Ca DH63 đang báo lỗi nghiệp vụ thật: bỏ lần nhập có khoản nằm trong yêu cầu thanh toán gộp theo số hóa đơn thì khoản
-    #  bị xóa, không giữ số (payment_block_reason chỉ xét payable_id). Đã báo bên Công nợ 26/12; sửa xong thì bỏ lọc này.
-    assert [p for p in first.problems if not p.startswith("Ca DH63")] == [], first.problems
+    assert first.problems == [], first.problems
     before = _counts(db)
     assert before[0] >= 30 and before[1] >= 60 and before[2] > 0 and before[3] == 2
 
     again = mau.Seeder(db)
     again.run()
-    assert [p for p in again.problems if not p.startswith("Ca DH63")] == []
+    assert again.problems == []
     assert _counts(db) == before, "chạy lại bỏ qua ca đã có thẻ"
     assert [r[0] for r in again.rows] == [r[0] for r in first.rows], "bảng tra giữ nguyên số chứng từ"
     #  Mọi nhà cung cấp phải đọc được qua SupplierOut (vat là tỉ lệ < 1): A1 bắt 26/12 danh sách nơi gia công trả 500.
