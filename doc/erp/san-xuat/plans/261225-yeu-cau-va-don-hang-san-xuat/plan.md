@@ -444,6 +444,8 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 44. Phiếu kho tự sinh từ lần nhập của đơn không sửa, không hủy được trên màn Phiếu kho (không có nút). Muốn đổi thì sửa hoặc bỏ lần nhập trong popup dòng đơn, máy tự cập nhật hoặc hủy phiếu kho. Lý do: một chỗ sửa duy nhất, số trên đơn và sổ kho không lệch nhau.
 45. Bộ phận Sự cố sửa số mẫu của dòng đơn qua đúng một ô số mẫu (không có quyền ghi lần nhập); màn dùng đường sửa dòng riêng cho việc này.
 46. Ghi lần nhập trên đơn chưa đủ duyệt hoặc chưa có ngày gửi đơn: vẫn cho ghi, bảng nhập kho hiện câu nhắc vàng (*Đơn chưa đủ duyệt* hoặc *Đơn chưa có ngày gửi đơn*). Không chặn.
+47. Lần nhập loại *Nhận về kho* là chuyển hàng từ kho nơi gia công về kho công ty và **hoàn tất ngay**: hàng vào tồn kho công ty cùng lúc ghi lần nhập, không dừng ở *Đang vận chuyển*. Lý do: người dùng ghi lần nhận khi hàng đã về tới kho. Ví dụ: nhận về 2.000 thì kho nơi gia công giảm 2.000, kho công ty tăng 2.000.
+48. Xuất Excel của ba màn danh sách đi theo khuôn xuất chung của ERP; đọc theo lô và chạy nền cho tệp trên 10.000 dòng để đợt sau.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
