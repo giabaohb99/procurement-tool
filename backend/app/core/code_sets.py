@@ -33,5 +33,6 @@ from app.core import legal_codes  # noqa: F401  duoc-CR-812 (chín bộ mã phá
 from app.core import bom_codes  # noqa: F401  duoc-CR-814 (năm bộ mã định mức của Sản phẩm)
 from app.core import supplier_code_codes  # noqa: F401  duoc-CR-815 (bộ mã cặp mã nhà cung cấp của Sản phẩm)
 from app.core import supplier_license_codes  # noqa: F401  bao-CR-818 (loại giấy phép của nơi gia công)
+from app.core import production_codes  # noqa: F401  Yêu cầu sản xuất, Đơn hàng sản xuất
 
 __all__: list[str] = []

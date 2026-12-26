@@ -298,7 +298,10 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  #  bao-CR-810 phase-02 mục 11.5 (chủ dự án chốt 15/12/2026): hủy phiếu đã đưa hàng vào kho con Hủy là đưa hàng
                  #  chờ tiêu hủy trở lại dùng — chỉ quản lý kho. Lọt vào _PUR_MANAGER_PERMS là Quản lý thu mua tự hủy được
                  #  phiếu chuyển hủy toàn hệ (bản rà lượt 2 N-d). Vai `stock_manager` có sẵn, người khác tick tay.
-                 "stock_scrap"}
+                 "stock_scrap",
+                 #  Yêu cầu và Đơn hàng sản xuất: việc của Kinh doanh và phòng Sản xuất, Quản lý thu mua không tự nhận. Vai trò
+                 #  mẫu `mfg_*` bên dưới; `admin` đủ nhờ `ensure_admin_role`.
+                 "production_request", "production_order", "production_price"}
 _PUR_MANAGER_PERMS = {e: (_ALL_ACTIONS, "all") for e in ENTITIES if e not in _SYS_ENTITIES}
 
 STD_ROLES = {
@@ -863,6 +866,10 @@ STD_ROLES["mfg_manager"] = {"name": "Sản xuất — Quản lý sản xuất", 
     "product": (["read", "create", "write", "approve"], "all"),
     "bom": (["read", "create", "write", "delete", "approve", "print", "export"], "all"),
     "legal_name": (["read", "print", "export"], "all"),
+    #  Yêu cầu và Đơn hàng sản xuất (plan mục 11): xem hết, duyệt nhánh, đổi trạng thái, hủy và mở lại đơn, thấy đơn giá.
+    "production_request": (["read", "print", "export"], "all"),
+    "production_order": (["read", "write", "approve", "cancel", "print", "export"], "all"),
+    "production_price": (["read", "write"], "all"),
 }}
 STD_ROLES["mfg_bom_editor"] = {"name": "Sản xuất — Lập định mức và khai mã", "perms": {
     **_CATALOG_READ,
@@ -875,7 +882,37 @@ STD_ROLES["mfg_legal"] = {"name": "Sản xuất — Pháp lý", "perms": {
     "product": (["read"], "all"),
     "bom": (["read", "print"], "all"),
     "legal_name": (["read", "create", "write", "delete", "print", "export"], "all"),
+    #  Bộ phận Pháp lý duyệt chặng 1 của đơn: xem đơn và yêu cầu; ghi khối của mình theo nhánh duyệt, không theo khóa.
+    "production_request": (["read"], "all"),
+    "production_order": (["read"], "all"),
 }}
+#  Yêu cầu và Đơn hàng sản xuất (plan mục 11, hop-dong-api.md mục 3.1). KHÔNG gán ai. Kinh doanh không có `production_order`:
+#  phần tiến độ của đơn hiện trên yêu cầu đọc ở máy chủ, không qua quyền đơn. Bộ phận ghi khối của mình theo nhánh duyệt
+#  (người được khai ở bước duyệt), không theo khóa, nên năm vai bộ phận chỉ cần xem.
+STD_ROLES["mfg_sales"] = {"name": "Sản xuất — Kinh doanh lập yêu cầu", "perms": {
+    **_CATALOG_READ,
+    "production_request": (["read", "create", "write", "cancel", "print", "export"], "dept"),
+}}
+STD_ROLES["mfg_sales_head"] = {"name": "Sản xuất — Trưởng phòng Kinh doanh duyệt yêu cầu", "perms": {
+    **_CATALOG_READ,
+    "production_request": (["read", "approve", "print", "export"], "dept"),
+}}
+STD_ROLES["mfg_coordinator"] = {"name": "Sản xuất — Chuyên viên lên đơn", "perms": {
+    **_CATALOG_READ,
+    "production_request": (["read", "print", "export"], "company"),
+    "production_order": (["read", "create", "write", "print", "export"], "company"),
+}}
+#  Gán KÈM vai Chuyên viên cho người được xem và sửa đơn giá gia công.
+STD_ROLES["mfg_price"] = {"name": "Sản xuất — Đơn giá gia công", "perms": {
+    "production_price": (["read", "write"], "company"),
+}}
+for _code, _name in (("mfg_dept_material", "Điều phối nguyên liệu"), ("mfg_dept_packaging", "Điều phối vật tư bao bì"),
+                     ("mfg_dept_costing", "Giá vốn"), ("mfg_dept_incident", "Sự cố"), ("mfg_dept_qldl", "QLDL")):
+    STD_ROLES[_code] = {"name": f"Sản xuất — Bộ phận {_name}", "perms": {
+        **_CATALOG_READ,
+        "production_request": (["read"], "company"),
+        "production_order": (["read"], "company"),
+    }}
 STD_ROLES["mfg_bom_viewer"] = {"name": "Sản xuất — Xem định mức", "perms": {
     **_CATALOG_READ,
     "product": (["read"], "all"),

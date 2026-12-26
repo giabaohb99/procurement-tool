@@ -108,7 +108,7 @@ Mỗi thao tác có trên bản mẫu là một dòng. Mỗi dòng phải có: �
 | T19 | Đổi tay trạng thái kèm lý do; máy không đè; Trả về tự động | 1 |
 | T20 | Hủy đơn chỉ Quản lý sản xuất chọn được | 1 |
 | T21 | Cảnh báo Lưu ý quá 3 ngày, Trễ đơn quá 5 ngày; hai ngưỡng nằm ở cấu hình | 1 |
-| T22 | Sửa số đặt sau khi đã gửi nơi gia công, không duyệt lại, có nhật ký | 1 |
+| T22 | Sửa số đặt khi đơn đang duyệt hoặc đã gửi nơi gia công: không duyệt lại, có nhật ký, báo các bộ phận đã duyệt | 1 |
 | T23 | Popup dòng: thêm, sửa, bỏ lần nhập ngay trong bảng; mỗi cột đúng kiểu ô | 1 |
 | T24 | Đóng popup có thay đổi thì hỏi một lần; Xác nhận thì tạo, cập nhật, hủy phiếu kho đúng số đã báo | 1 |
 | T25 | Số trên dòng đơn tự cộng từ phiếu kho; tiến độ dồn về yêu cầu; hủy phiếu thì số lùi lại | 1 |

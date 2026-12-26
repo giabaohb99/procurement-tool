@@ -552,6 +552,125 @@ export const PRODUCT_LEGAL_STATUS: readonly StatusOption[] = [
   {"value": "2", "label": "Đủ", "sort_order": 2, "is_terminal": false, "is_exception": false},
 ]
 
+/** Tình trạng duyệt đơn hàng sản xuất */
+export const PRODUCTION_APPROVAL_STATE: readonly StatusOption[] = [
+  {"value": "1", "label": "Chưa gửi duyệt", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đang duyệt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Đủ duyệt", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Bị trả lại", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Bị từ chối", "sort_order": 5, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái khối bộ phận (bộ chung) */
+export const PRODUCTION_DEPT_COMMON_STATE: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa chọn", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Chờ duyệt", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Duyệt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Hủy", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Chưa đủ TT duyệt", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Kiểu ô bộ phận ghi */
+export const PRODUCTION_DEPT_FIELD_TYPE: readonly StatusOption[] = [
+  {"value": "1", "label": "Chữ", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Ngày", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Số", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Chọn", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái khối Nguyên liệu */
+export const PRODUCTION_DEPT_MATERIAL_STATE: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa chọn", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Đủ tồn", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Chuyển kho", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Mua", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Tồn NCC", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Chờ phối BTP", "sort_order": 5, "is_terminal": false, "is_exception": false},
+]
+
+/** Chặng duyệt của bộ phận */
+export const PRODUCTION_DEPT_STAGE: readonly StatusOption[] = [
+  {"value": "1", "label": "Duyệt trước", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Duyệt cùng lúc", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Bộ trạng thái khối của bộ phận */
+export const PRODUCTION_DEPT_STATE_SET: readonly StatusOption[] = [
+  {"value": "1", "label": "Bộ chung", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Bộ của Nguyên liệu", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Kết quả test mẫu Lab */
+export const PRODUCTION_LAB_RESULT: readonly StatusOption[] = [
+  {"value": "0", "label": "Chưa có", "sort_order": 0, "is_terminal": false, "is_exception": false},
+  {"value": "1", "label": "Đạt", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Không đạt", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái đơn hàng sản xuất */
+export const PRODUCTION_ORDER_STATUS: readonly StatusOption[] = [
+  {"value": "10", "label": "Chưa gửi đơn", "sort_order": 10, "is_terminal": false, "is_exception": false},
+  {"value": "20", "label": "Bổ sung Pháp lý", "sort_order": 20, "is_terminal": false, "is_exception": false},
+  {"value": "30", "label": "Chưa có lịch SX", "sort_order": 30, "is_terminal": false, "is_exception": false},
+  {"value": "40", "label": "Đã có lịch SX", "sort_order": 40, "is_terminal": false, "is_exception": false},
+  {"value": "50", "label": "Chờ nhập kho NL/BTP", "sort_order": 50, "is_terminal": false, "is_exception": false},
+  {"value": "60", "label": "Thành phẩm dở dang", "sort_order": 60, "is_terminal": false, "is_exception": false},
+  {"value": "70", "label": "Hàng sẵn kho", "sort_order": 70, "is_terminal": false, "is_exception": false},
+  {"value": "80", "label": "Đang nhận hàng", "sort_order": 80, "is_terminal": false, "is_exception": false},
+  {"value": "90", "label": "Đã lấy hàng, chờ kq test ngoại dạng", "sort_order": 90, "is_terminal": false, "is_exception": false},
+  {"value": "100", "label": "Chờ phương án", "sort_order": 100, "is_terminal": false, "is_exception": false},
+  {"value": "110", "label": "Chờ lấy hoá đơn", "sort_order": 110, "is_terminal": false, "is_exception": false},
+  {"value": "120", "label": "Đủ điều kiện giao hàng", "sort_order": 120, "is_terminal": false, "is_exception": false},
+  {"value": "130", "label": "Kiểm tra nhãn", "sort_order": 130, "is_terminal": false, "is_exception": false},
+  {"value": "140", "label": "Chờ Ký BB nhãn", "sort_order": 140, "is_terminal": false, "is_exception": false},
+  {"value": "150", "label": "TP lẻ tồn kho NCC", "sort_order": 150, "is_terminal": false, "is_exception": false},
+  {"value": "160", "label": "Tạm ngưng", "sort_order": 160, "is_terminal": false, "is_exception": false},
+  {"value": "170", "label": "Hoàn thành", "sort_order": 170, "is_terminal": true, "is_exception": false},
+  {"value": "180", "label": "Hủy đơn", "sort_order": 180, "is_terminal": true, "is_exception": false},
+]
+
+/** Loại lần nhập của đơn */
+export const PRODUCTION_RECEIPT_KIND: readonly StatusOption[] = [
+  {"value": "1", "label": "Nhập thành phẩm", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Nhập mẫu", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Nhập dư", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Nhận về kho", "sort_order": 4, "is_terminal": false, "is_exception": false},
+  {"value": "5", "label": "Trả hàng", "sort_order": 5, "is_terminal": false, "is_exception": false},
+]
+
+/** Tình trạng lần nhập với sổ kho */
+export const PRODUCTION_RECEIPT_STATE: readonly StatusOption[] = [
+  {"value": "1", "label": "Chờ ghi sổ", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Khớp sổ", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Đã gỡ khỏi sổ", "sort_order": 3, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Ghi sổ lỗi", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Yêu cầu đang vướng */
+export const PRODUCTION_REQUEST_BLOCKED: readonly StatusOption[] = [
+  {"value": "1", "label": "Tạm ngưng", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Bổ sung Pháp lý", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "4", "label": "Chờ phương án", "sort_order": 4, "is_terminal": false, "is_exception": false},
+]
+
+/** Trạng thái yêu cầu sản xuất */
+export const PRODUCTION_REQUEST_STATUS: readonly StatusOption[] = [
+  {"value": "10", "label": "Nháp", "sort_order": 10, "is_terminal": false, "is_exception": false},
+  {"value": "20", "label": "Chờ duyệt", "sort_order": 20, "is_terminal": false, "is_exception": false},
+  {"value": "30", "label": "Đã duyệt, chờ lên đơn", "sort_order": 30, "is_terminal": false, "is_exception": false},
+  {"value": "40", "label": "Đang thực hiện", "sort_order": 40, "is_terminal": false, "is_exception": false},
+  {"value": "50", "label": "Hoàn thành", "sort_order": 50, "is_terminal": true, "is_exception": false},
+  {"value": "60", "label": "Bị trả lại", "sort_order": 60, "is_terminal": false, "is_exception": false},
+  {"value": "70", "label": "Đã hủy", "sort_order": 70, "is_terminal": true, "is_exception": false},
+]
+
+/** Cách đặt trạng thái đơn */
+export const PRODUCTION_STATUS_MODE: readonly StatusOption[] = [
+  {"value": "1", "label": "Máy tự đặt", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Đặt tay", "sort_order": 2, "is_terminal": false, "is_exception": false},
+  {"value": "3", "label": "Trả về tự động", "sort_order": 3, "is_terminal": false, "is_exception": false},
+]
+
 /** Nguồn báo giá VTBB */
 export const QUOTE_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "1", "label": "Nhập tay", "sort_order": 1, "is_terminal": false, "is_exception": false},
@@ -1271,6 +1390,125 @@ export const PRODUCT_LEGAL_STATUS_CODE = {
   COMPLETE: 2,
 } as const
 
+/** Tình trạng duyệt đơn hàng sản xuất — khóa → mã gửi lên backend. */
+export const PRODUCTION_APPROVAL_STATE_CODE = {
+  NOT_SUBMITTED: 1,
+  APPROVING: 2,
+  APPROVED: 3,
+  RETURNED: 4,
+  REJECTED: 5,
+} as const
+
+/** Trạng thái khối bộ phận (bộ chung) — khóa → mã gửi lên backend. */
+export const PRODUCTION_DEPT_COMMON_STATE_CODE = {
+  UNSET: 0,
+  WAITING: 1,
+  OK: 2,
+  CANCELLED: 3,
+  NOT_ENOUGH: 4,
+} as const
+
+/** Kiểu ô bộ phận ghi — khóa → mã gửi lên backend. */
+export const PRODUCTION_DEPT_FIELD_TYPE_CODE = {
+  TEXT: 1,
+  DATE: 2,
+  NUMBER: 3,
+  SELECT: 4,
+} as const
+
+/** Trạng thái khối Nguyên liệu — khóa → mã gửi lên backend. */
+export const PRODUCTION_DEPT_MATERIAL_STATE_CODE = {
+  UNSET: 0,
+  IN_STOCK: 1,
+  TRANSFER: 2,
+  PURCHASE: 3,
+  AT_PROCESSOR: 4,
+  WAIT_BLEND: 5,
+} as const
+
+/** Chặng duyệt của bộ phận — khóa → mã gửi lên backend. */
+export const PRODUCTION_DEPT_STAGE_CODE = {
+  FIRST: 1,
+  PARALLEL: 2,
+} as const
+
+/** Bộ trạng thái khối của bộ phận — khóa → mã gửi lên backend. */
+export const PRODUCTION_DEPT_STATE_SET_CODE = {
+  COMMON: 1,
+  MATERIAL: 2,
+} as const
+
+/** Kết quả test mẫu Lab — khóa → mã gửi lên backend. */
+export const PRODUCTION_LAB_RESULT_CODE = {
+  NONE: 0,
+  PASSED: 1,
+  FAILED: 2,
+} as const
+
+/** Trạng thái đơn hàng sản xuất — khóa → mã gửi lên backend. */
+export const PRODUCTION_ORDER_STATUS_CODE = {
+  NOT_SENT: 10,
+  LEGAL_SUPPLEMENT: 20,
+  NO_SCHEDULE: 30,
+  SCHEDULED: 40,
+  WAIT_MATERIAL: 50,
+  WIP: 60,
+  READY_STOCK: 70,
+  RECEIVING: 80,
+  WAIT_TEST: 90,
+  WAIT_PLAN: 100,
+  WAIT_INVOICE: 110,
+  READY_DELIVERY: 120,
+  LABEL_CHECK: 130,
+  LABEL_SIGN: 140,
+  LEFTOVER_AT_PROCESSOR: 150,
+  PAUSED: 160,
+  COMPLETED: 170,
+  CANCELLED: 180,
+} as const
+
+/** Loại lần nhập của đơn — khóa → mã gửi lên backend. */
+export const PRODUCTION_RECEIPT_KIND_CODE = {
+  FINISHED: 1,
+  SAMPLE: 2,
+  SURPLUS: 3,
+  BRING_HOME: 4,
+  RETURN: 5,
+} as const
+
+/** Tình trạng lần nhập với sổ kho — khóa → mã gửi lên backend. */
+export const PRODUCTION_RECEIPT_STATE_CODE = {
+  PENDING: 1,
+  POSTED: 2,
+  REMOVED: 3,
+  FAILED: 4,
+} as const
+
+/** Yêu cầu đang vướng — khóa → mã gửi lên backend. */
+export const PRODUCTION_REQUEST_BLOCKED_CODE = {
+  PAUSED: 1,
+  LEGAL: 2,
+  WAIT_PLAN: 4,
+} as const
+
+/** Trạng thái yêu cầu sản xuất — khóa → mã gửi lên backend. */
+export const PRODUCTION_REQUEST_STATUS_CODE = {
+  DRAFT: 10,
+  PENDING: 20,
+  APPROVED: 30,
+  IN_PROGRESS: 40,
+  COMPLETED: 50,
+  RETURNED: 60,
+  CANCELLED: 70,
+} as const
+
+/** Cách đặt trạng thái đơn — khóa → mã gửi lên backend. */
+export const PRODUCTION_STATUS_MODE_CODE = {
+  AUTO: 1,
+  MANUAL: 2,
+  BACK_TO_AUTO: 3,
+} as const
+
 /** Nguồn báo giá VTBB — khóa → mã gửi lên backend. */
 export const QUOTE_SOURCE_TYPE_CODE = {
   MANUAL: 1,
@@ -1668,6 +1906,19 @@ export const STATUS_SETS = {
   product_design_status: PRODUCT_DESIGN_STATUS,
   product_legal_display: PRODUCT_LEGAL_DISPLAY,
   product_legal_status: PRODUCT_LEGAL_STATUS,
+  production_approval_state: PRODUCTION_APPROVAL_STATE,
+  production_dept_common_state: PRODUCTION_DEPT_COMMON_STATE,
+  production_dept_field_type: PRODUCTION_DEPT_FIELD_TYPE,
+  production_dept_material_state: PRODUCTION_DEPT_MATERIAL_STATE,
+  production_dept_stage: PRODUCTION_DEPT_STAGE,
+  production_dept_state_set: PRODUCTION_DEPT_STATE_SET,
+  production_lab_result: PRODUCTION_LAB_RESULT,
+  production_order_status: PRODUCTION_ORDER_STATUS,
+  production_receipt_kind: PRODUCTION_RECEIPT_KIND,
+  production_receipt_state: PRODUCTION_RECEIPT_STATE,
+  production_request_blocked: PRODUCTION_REQUEST_BLOCKED,
+  production_request_status: PRODUCTION_REQUEST_STATUS,
+  production_status_mode: PRODUCTION_STATUS_MODE,
   quote_source_type: QUOTE_SOURCE_TYPE,
   receipt_delta_cause: RECEIPT_DELTA_CAUSE,
   receipt_delta_direction: RECEIPT_DELTA_DIRECTION,

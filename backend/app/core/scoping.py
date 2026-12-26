@@ -404,6 +404,11 @@ SCOPE_FIELDS = {
     #  bao-CR-818: giấy phép của nơi gia công — hồ sơ của nhà cung cấp, mà nhà cung cấp là PUBLIC; không có pháp nhân để lọc dòng.
     #  Giấu bằng QUYỀN `supplier_license.read`.
     "supplier_license": PUBLIC,
+    #  Yêu cầu và Đơn hàng sản xuất (hop-dong-api.md mục 3.2). Yêu cầu lọc như Yêu cầu mua hàng: công ty, phòng của người lập,
+    #  người lập. Đơn lọc theo công ty của đơn và người lập. Đơn giá đo trên đơn, theo công ty (như `stock_value`).
+    "production_request": {"company": "company_id", "dept_id": "department_id", "owner": "created_by"},
+    "production_order":   {"company": "company_id", "owner": "created_by"},
+    "production_price":   {"company": "company_id"},
 }
 
 #  duoc-CR-757 (N1): entity mà ô "Phòng ban được xem" phải AND thêm công ty HIỆN TẠI của người xem, vì id phòng có thể dùng

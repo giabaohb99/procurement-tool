@@ -112,6 +112,10 @@ ENTITY_MODEL_PATHS = {
     "stock": ("app.modules.stock.model", "StockBalance"),
     "stock_value": ("app.modules.stock.model", "StockBalance"),
     "stock_scrap": ("app.modules.stock.model", "StockDoc"),   # phase-02 mục 11.5
+    #  Yêu cầu và Đơn hàng sản xuất; đơn giá gia công đo trên đơn.
+    "production_request": ("app.modules.production.model", "ProductionRequest"),
+    "production_order": ("app.modules.production.model", "ProductionOrder"),
+    "production_price": ("app.modules.production.model", "ProductionOrder"),
 }
 
 
