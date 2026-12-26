@@ -113,6 +113,7 @@ export const productionRequestApi = {
     const rows = await apiGet<{ items: ProductRow[] }>('/api/products', {
       params: { page: 1, page_size: 30, search: keyword, is_active: true, with_total: false, item_role: FINISHED_ITEM_ROLE },
     })
+    const packSizes = await suggestPackSizes(rows.items.map((row) => row.id))
     return rows.items.map((row) => ({
       id: row.id,
       code: row.code,
@@ -120,12 +121,24 @@ export const productionRequestApi = {
       legal_name: row.legal_name ?? '',
       category_name: row.item_group ?? '',
       unit_name: row.unit ?? '',
-      pack_size: row.pack_size ?? 0,
+      pack_size: packSizes.get(row.id) ?? 0,
     }))
   },
 }
 
-/** Dòng của đường tìm sản phẩm chung. `legal_name`, `pack_size` chờ máy chủ thêm (hợp đồng API mục 5.7). */
+/**
+ * Quy cách thùng gần nhất của từng mã theo phiếu kho, để điền sẵn khi chọn mã; mã chưa có thì 0. Chỉ là gợi ý nên
+ * đường này lỗi vẫn phải chọn được mã.
+ */
+async function suggestPackSizes(productIds: number[]): Promise<Map<number, number>> {
+  if (productIds.length === 0) return new Map()
+  const rows = await apiGet<{ product_id: number; pack_size: number }[]>(`${URL}/meta/pack-sizes`, {
+    params: { product_ids: productIds.join(',') },
+  }).catch(() => [])
+  return new Map(rows.map((row) => [row.product_id, row.pack_size]))
+}
+
+/** Dòng của đường tìm sản phẩm chung. */
 interface ProductRow {
   id: number
   code: string
@@ -133,5 +146,4 @@ interface ProductRow {
   item_group?: string
   unit?: string
   legal_name?: string
-  pack_size?: number
 }
