@@ -10,6 +10,7 @@ import type {
   OrderApprovalBranch,
   OrderDatesPatch,
   OrderHeaderPatch,
+  OrderLinePackage,
   OrderMutationResult,
   OrderDetailLine,
   OrderPrefill,
@@ -625,4 +626,24 @@ export async function mockReopenOrder(id: number): Promise<OrderMutationResult> 
   order.close_reason = ''
   log(order, 'Mở lại đơn')
   return mutationResult(order, before)
+}
+
+/* ---------- popup dòng (mục 7.1, phần của dòng) ---------- */
+
+export async function mockGetOrderLine(orderId: number, lineId: number): Promise<OrderLinePackage> {
+  await mockDelay()
+  const order = findOrder(orderId)
+  const line = order.lines.find((item) => item.id === lineId)
+  if (!line) throw mockNotFound('dòng đơn')
+  const source = line.request_line_id ? findRequestLine(line.request_line_id) : null
+  const open = !order.closed && effectiveOrderStatus(order) !== ORDER_STATUS.CANCELLED
+  return {
+    ...toDetailLine(order, line),
+    need_date: source?.line.need_date ?? null,
+    request_note: source?.line.note ?? '',
+    shelf_life_months: mockProduct(line.product_id).shelf_life_months || null,
+    can_edit_receipts: open,
+    can_edit_qty: open,
+    can_edit_sample: open,
+  }
 }

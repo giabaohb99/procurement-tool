@@ -15,6 +15,7 @@ import type {
   OrderApprovalBranch,
   OrderDatesPatch,
   OrderHeaderPatch,
+  OrderLinePackage,
   OrderMutationResult,
   OrderPrefill,
   OrderSaveInput,
@@ -33,6 +34,7 @@ import { isMock } from './data-source'
 import { mockApproveDept, mockDecideDept, mockGetDept, mockSaveDept } from './production-dept-mock'
 import {
   mockGetOrder,
+  mockGetOrderLine,
   mockCloseOrder,
   mockOrderBranches,
   mockOrderStatuses,
@@ -213,6 +215,12 @@ export async function approveDept(
 export async function decideDept(id: number, deptCode: string, kind: 'return' | 'reject', reason: string): Promise<DeptActionResult> {
   if (isMock('order')) return mockDecideDept(id, deptCode, kind, reason)
   return apiPost<DeptActionResult>(`${BASE}/${id}/depts/${deptCode}/${kind}`, { reason })
+}
+
+/** Phần của dòng trong gói popup (mục 7.1): ô khóa, quyền sửa số đặt, số mẫu. */
+export async function getOrderLine(id: number, lineId: number): Promise<OrderLinePackage> {
+  if (isMock('order')) return mockGetOrderLine(id, lineId)
+  return apiGet<OrderLinePackage>(`${BASE}/${id}/lines/${lineId}`)
 }
 
 /* ---------- dữ liệu mẫu ---------- */
