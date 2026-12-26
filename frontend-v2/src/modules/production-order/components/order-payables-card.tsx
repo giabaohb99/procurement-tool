@@ -17,6 +17,7 @@ import { formatMoney, formatUnitPrice } from '@/shared/utils/format-money'
 import { isMock } from '../api/data-source'
 import { useOrderPayables, usePatchLinePrice } from '../hooks/use-production-orders'
 import type { OrderPayables, PayableLine } from '../types/production-order'
+import { isNotFound } from '../utils/api-error'
 import { formatQty } from '../utils/format-qty'
 import { CardBodySkeleton, CardEmpty, LazyCard } from './lazy-card'
 
@@ -66,8 +67,12 @@ function RemainingBadge({ orderId }: { orderId: number }) {
 }
 
 function PayablesBody({ orderId, canSeePrice, canEditPrice }: OrderPayablesCardProps) {
-  const { data, isLoading } = useOrderPayables(orderId)
+  const { data, isLoading, error } = useOrderPayables(orderId)
   if (isLoading) return <CardBodySkeleton rows={4} />
+  //  Người chỉ có quyền lập yêu cầu thanh toán (plan 52) khi máy chủ chưa mở đường cho họ: chỉ dẫn sang Tài chính, không báo lỗi.
+  if (!data && !canSeePrice && isNotFound(error)) {
+    return <CardEmpty>Lập yêu cầu thanh toán cho đơn này ở màn Yêu cầu thanh toán của phân hệ Tài chính.</CardEmpty>
+  }
   if (!data) return <CardEmpty>Không tải được công nợ của đơn.</CardEmpty>
   return (
     <div className="space-y-4">
