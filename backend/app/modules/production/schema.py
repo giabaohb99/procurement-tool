@@ -6,7 +6,7 @@ service để trả lỗi theo ô (`lines[1].need_date`).
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
 
 
 class RequestLineIn(BaseModel):
@@ -37,18 +37,10 @@ class RequestIn(BaseModel):
     lines: list[RequestLineIn] = Field(default_factory=list, max_length=200)
 
 
-def _not_blank(value: str) -> str:
-    """Lý do toàn khoảng trắng coi như chưa ghi (422 như thiếu lý do)."""
-    value = (value or "").strip()
-    if not value:
-        raise ValueError("Chưa ghi lý do")
-    return value
-
-
 class ReasonIn(BaseModel):
-    reason: str = Field(min_length=1, max_length=500)
+    """Lý do bắt buộc kiểm ở service, trả 400 theo ô `reason` (plan điều 37); toàn khoảng trắng coi như thiếu."""
 
-    _strip_reason = field_validator("reason")(_not_blank)
+    reason: str = Field("", max_length=500)
 
 
 class OrderLineIn(BaseModel):
@@ -97,9 +89,7 @@ class OrderLinePatchIn(BaseModel):
 
 class OrderStatusIn(BaseModel):
     status: int
-    reason: str = Field(min_length=1, max_length=500)
-
-    _strip_reason = field_validator("reason")(_not_blank)
+    reason: str = Field("", max_length=500)
 
 
 class OrderCloseIn(BaseModel):

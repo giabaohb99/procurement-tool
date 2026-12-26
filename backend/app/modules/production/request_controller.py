@@ -182,6 +182,10 @@ def submit_request(rid: int, db: Session = Depends(get_db), user=Depends(require
 @router.post("/{rid}/cancel")
 def cancel_request(rid: int, data: ReasonIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "cancel"))):
     req = _scoped(db, rid, user, "cancel")
-    request_service.cancel_request(db, req, data.reason, user)
+    try:
+        request_service.cancel_request(db, req, data.reason, user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
     db.refresh(req)
     return success(_detail(db, req, user), f"Đã hủy yêu cầu {req.code}")

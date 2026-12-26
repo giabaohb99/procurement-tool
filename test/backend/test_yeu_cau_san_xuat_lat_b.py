@@ -178,7 +178,7 @@ def test_huy_chan_khi_da_len_don_va_khong_xoa_dong_da_len_don(sx):
     out = _create(sx)
     rid = out["id"]
     c = sx.client_as(sx.world.actor("a1"))
-    assert c.post(f"{REQ_URL}/{rid}/cancel", json={"reason": ""}).status_code == 422
+    assert field_errors(c.post(f"{REQ_URL}/{rid}/cancel", json={"reason": "   "})) == ["reason"], "điều 37"
     line = lines_of(sx.db, rid)[0]
     add_order_for(sx.db, line, processor_id=sx.cat.ngc.id, company_id=sx.world.co["A"])
     recompute_requests(sx.db, [rid])

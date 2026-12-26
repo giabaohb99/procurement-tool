@@ -12,7 +12,7 @@ from app.core.audit import record
 from app.core.production_codes import ProductionRequestStatus
 
 from . import request_approval_bridge as bridge
-from .common import FieldErrors, employee_of_user
+from .common import FieldErrors, employee_of_user, require_reason
 from .model import ProductionOrderLineRequest, ProductionRequest, ProductionRequestLine
 from .recompute import recompute_requests
 from .schema import RequestIn, RequestLineIn
@@ -204,6 +204,7 @@ def nothing_ordered(lines: list[ProductionRequestLine]) -> bool:
 def cancel_request(db: Session, req: ProductionRequest, reason: str, user) -> None:
     """Hủy khi chưa dòng nào lên đơn. Đang chờ duyệt thì rút luôn phiên duyệt."""
     actor = getattr(user, "id", 0) or 0
+    reason = require_reason(reason)
     if req.status not in CANCELLABLE_STATUSES:
         raise HTTPException(409, "Yêu cầu này không hủy được nữa")
     lines = db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == req.id).all()
