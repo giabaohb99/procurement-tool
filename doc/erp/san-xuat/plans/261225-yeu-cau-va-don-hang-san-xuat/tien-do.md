@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, 17:34. (Các giờ ghi ở bản trước của tệp này là A1 ước lượng sai, không xem đồng hồ; nay đã sửa theo giờ thật của các lượt dựng.)
+**Cập nhật gần nhất:** 26/12/2026, 17:42, chốt ngày. (Các giờ ghi ở bản trước của tệp này là A1 ước lượng sai, không xem đồng hồ; nay đã sửa theo giờ thật của các lượt dựng.)
 
 ## 1. Nhìn nhanh
 
@@ -22,36 +22,40 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 **Mở thêm trưa 26/12, tính riêng: Công nợ nơi gia công `█████████░ 90%`.** Đã lên dev trọn vòng: khoản phải trả, lập yêu cầu thanh toán, Quản lý sản xuất duyệt, giữ số khi bỏ lần nhập. Bên Sản xuất không thấy công nợ mua hàng (Agent 4 rà mã, Agent 6 đo 82 phép gọi). Còn: nút *Ghi nhận chi* hiện thừa; giới hạn nguồn gắn vào vai trước khi lên prod (plan điều 55). Không cộng vào số của đợt.
 
-**Tốc độ trên dữ liệu lớn** (Agent 3 đo hai lượt: 50.000 yêu cầu, 100.000 đơn, hơn một triệu lần nhập): danh sách yêu cầu, chi tiết đơn, popup dòng, thẻ duyệt, tệp, thẻ Công nợ, Tiến độ đều trong ngưỡng. Còn vượt: danh sách đơn 401 ms; lưu 20 lần nhập 3,6 giây (đổi cách làm theo điều 53); hai đường dùng chung của cả ERP là Trao đổi (15 câu truy vấn) và Lịch sử thao tác (300 câu, 341 ms), Agent 3 sửa.
+**Tốc độ trên dữ liệu lớn** (Agent 3 đo hai lượt: 50.000 yêu cầu, 100.000 đơn, hơn một triệu lần nhập): danh sách yêu cầu, chi tiết đơn, popup dòng, thẻ duyệt, tệp, thẻ Công nợ, Tiến độ đều trong ngưỡng. Còn vượt một chỗ: danh sách đơn 311 ms (ngưỡng 300), Agent 5 sửa ngày 27/12. Lưu 20 lần nhập đã đổi cách làm theo điều 53: lưu xong ngay, rồi ghi sổ từng lần, mỗi lần khoảng 216 ms. Trao đổi và Lịch sử thao tác đã sửa xong.
 
 **Dữ liệu thử nhiều ca: đã có trên dev.** 31 yêu cầu, 67 đơn, 2 yêu cầu thanh toán (hai đợt), tạo qua đúng hàm nghiệp vụ (Agent 3). Bảng tra chứng từ nào minh họa ca nào, mở bằng tài khoản nào: [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md). Hướng dẫn bấm thử cho chủ dự án: [huong-dan-bam-thu.md](huong-dan-bam-thu.md). Agent 6 đã bấm trọn trên máy chủ tạm: 40 trên 41 bài đạt, còn bài C4 (lộ đơn giá).
 
 **Đợt sau, không tính vào số trên: 0%.** Mẫu in riêng theo nơi gia công, tải bộ hồ sơ, phiếu xuất vật tư từ đơn, chuyển đơn dở từ sheet.
 
-## 2. Ai đang làm gì
+## 2. Ai làm gì ngày 27/12
 
-| Agent | Đang làm | Việc kế |
-|---|---|---|
-| Agent 5 (máy chủ) | Quyền lập và duyệt yêu cầu thanh toán cho bên Sản xuất (điều 52) | Lưu trước ghi sổ sau (điều 53); danh sách đơn còn chậm; bài kiểm nhiều luồng còn thiếu |
-| Agent 3 (máy chủ) | Sửa hai đường chung chậm (Trao đổi, Lịch sử thao tác) | Bổ sung ca trưởng phòng B vào bộ dữ liệu thử |
-| Agent 2 (màn hình) | Bật thẻ Công nợ sang máy chủ thật; soát màn trên máy chủ tạm ở hai khổ (chờ chủ dự án cho phép đăng nhập tài khoản thử trong phiên của nó) | Sửa chỗ lệch |
-| Agent 6 (màn hình) | Đo lại kịch bản nhiều người ghi cùng lúc và ca Nhận về; bấm nút In và trang in | Hết việc đã giao |
-| Agent 4 (kiểm thử) | Bấm thật các loại chứng từ cũ trên dev có phần duyệt nhiều nhánh (đang chờ chủ dự án đăng nhập lại phiên dev) | Rà mã phần duyệt nhiều nhánh, hàm sinh phiếu kho |
+Cuối ngày 26/12 mọi agent đã dừng, không còn việc dở dang chưa đẩy.
+
+| Agent | Việc ngày 27/12 |
+|---|---|
+| Agent 5 (máy chủ) | Danh sách đơn về dưới 300 ms; cờ cho nút *Ghi nhận chi* và *Ghi sổ tiếp*; giới hạn nguồn gắn vào vai (điều 55); lỗi BM-039; bài kiểm nhiều người cùng lúc còn thiếu |
+| Agent 3 (máy chủ) | Lỗi nhẹ: giảm số *Nhận về* khi đã có *Trả hàng* thì báo thiếu tồn |
+| Agent 2 (màn hình) | Ẩn nút *Ghi nhận chi*, *Hoàn tiền* theo cờ máy chủ (điều 56) |
+| Agent 6 (màn hình) | Chờ góp ý của chủ dự án sau khi bấm thử |
+| Agent 4 (kiểm thử) | Bấm thật trên dev, gồm ba loại chứng từ cũ: nghỉ phép, đặt xe, phiếu kho |
 
 ## 3. Mốc kế tiếp
 
-1. **Chủ dự án kiểm trên dev bằng bảng tra dữ liệu thử** (bản 72cd2fa4b): mở [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md), đi từng ca.
-2. Agent 5 và Agent 3 sửa hai lỗi nhiều người cùng lúc mới (luật khóa chung), làm lưu trước ghi sổ sau (điều 53), quyền lập và duyệt yêu cầu thanh toán cho bên Sản xuất (điều 52), danh sách đơn còn chậm.
-3. Agent 4 bấm thật trên dev theo phiếu kiểm (cần đăng nhập trong khung trình duyệt của phiên Agent 4).
-4. Dựng dev lượt cuối khi mục 2 xong, rồi nghiệm thu theo điều kiện xong.
+1. **Chủ dự án bấm thử trên dev** (bản de5cccdc6) theo [huong-dan-bam-thu.md](huong-dan-bam-thu.md), tra chứng từ ở [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md).
+2. Agent 4 bấm thật trên dev theo phiếu kiểm.
+3. Sửa góp ý cùng các việc ở mục 2, dựng dev một lượt, rồi nghiệm thu theo điều kiện xong.
+4. Lên prod: chưa có ngày. A1 lập kế hoạch riêng khi chủ dự án yêu cầu.
 
 ## 4. Đang chờ chủ dự án
 
-- Đăng nhập lại khung trình duyệt dev trong phiên Agent 4 (đang ở trang đăng nhập).
-- Trả lời phiên Agent 2: cho phép đăng nhập tài khoản thử SX_* trên máy chủ tạm của nó để soát màn.
-- Bấm thử phần Yêu cầu sản xuất trên dev và báo chỗ chưa đúng ý.
-- Phiên Agent 3 và Agent 6 hiện nhãn chờ trả lời một hộp hỏi.
-- Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 53; thấy sai thì báo. Điều đáng xem nhất: điều 14 (đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại), 19 (nút Bỏ phần còn lại), 30 (Quản lý làm được mọi việc của Chuyên viên), 33 (thương hiệu bắt buộc khi gửi duyệt).
+1. Lỗi BM-038 (sửa yêu cầu thanh toán không kiểm phạm vi khoản nợ) đang có trên prod. Có đưa bản vá lên sớm thành một đợt nhỏ riêng không? A1 nghiêng về có.
+2. Chuyên viên Sản xuất có được thấy số tiền công nợ gia công ở đơn không? Hiện chưa thấy, phải lập yêu cầu thanh toán từ phân hệ Tài chính.
+3. Ô *Giá bán thấp nhất theo CSBH* trên yêu cầu: ai xem được yêu cầu cũng thấy. Giữ vậy hay chỉ Kinh doanh thấy?
+4. Thuế suất nơi gia công đang dùng chung ô thuế của nhà cung cấp. Có tách ô riêng không?
+5. Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 56. Đáng xem nhất: 14, 19, 30, 33.
+6. Đăng nhập khung trình duyệt dev trong phiên Agent 4.
+7. Có ai trong văn phòng đang thử phần Sản xuất trên dev không? Từ khoảng 15:20 tới 17:41 ngày 26/12 một máy khác cùng mạng văn phòng đăng nhập các tài khoản thử SX_* và tạo 13 đơn, 14 yêu cầu ghi chú *DXTEST*. Phiên bản phần mềm của máy đó khác máy đang chạy các agent của dự án, nên không phải các agent này. Dữ liệu còn nguyên, chưa xóa.
 
 ## 5. Chỗ màn hình cố ý khác bản mẫu đã duyệt
 
@@ -68,7 +72,7 @@ Agent 2 đã đối chiếu các màn Đơn hàng với bản mẫu 1.1 và sử
 | Hộp xóa ngày gửi | Không có | Hỏi ba lựa chọn | Plan điều 26 |
 | Bộ phận duyệt khi còn ô trống | Không hỏi | Hỏi *Vẫn duyệt?* | Plan điều 40 |
 | Câu nhắc vàng và lỗi tại ô | Không có | Có, không chặn | Plan điều 37, 38, 46 |
-| Thẻ Vật tư đã xuất, thẻ Công nợ, nút Tải bộ hồ sơ, mẫu in riêng theo nơi gia công | Có trên bản mẫu | **Chưa có** | Xếp ở đợt sau |
+| Thẻ Vật tư đã xuất, nút Tải bộ hồ sơ, mẫu in riêng theo nơi gia công | Có trên bản mẫu | **Chưa có** | Xếp ở đợt sau |
 
 ## 6. Việc đã gác
 

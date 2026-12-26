@@ -8,7 +8,7 @@ Bảng này để chủ dự án cầm mà kiểm trên dev. Số chứng từ l
 
 **Ca chưa có người duyệt, dùng để thử nút Rút lại:** YCSX00014 của phòng Kinh doanh B, gửi lúc phòng chưa có trưởng phòng. Rút lại rồi gửi lại thì SX_TPKD2 có việc.
 
-**Chứng từ bỏ qua:** DHSX00059 và YCTT00200 là bản hỏng cũ, có nhãn LOI, đã thay bằng DHSX00081 và YCTT00201. Các chứng từ ghi chú *DXTEST A4* (DHSX00068 tới DHSX00080, YCSX00037 tới YCSX00046) là phiếu thử lúc kiểm, không phải ca mẫu.
+**Chứng từ bỏ qua:** DHSX00059 và YCTT00200 là bản hỏng cũ, có nhãn LOI, đã thay bằng DHSX00081 và YCTT00201. Các chứng từ ghi chú *DXTEST* (DHSX00068 tới DHSX00080, YCSX00037 tới YCSX00046, YCSX00050 tới YCSX00053) do một máy khác trong mạng văn phòng tạo khi thử, không phải ca mẫu; gặp số lớn hơn mà có ghi chú này thì cũng bỏ qua.
 
 | Số chứng từ | Ca minh họa | Tài khoản nên mở |
 |---|---|---|
