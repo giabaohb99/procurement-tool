@@ -439,6 +439,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 39. Mọi chỗ so với *hôm nay* (ngày lập, ngày đơn, ngày gửi, cảnh báo trễ) lấy theo giờ Việt Nam, không theo giờ máy chủ.
 40. Bộ phận bấm *Lưu và duyệt* khi còn ô chưa ghi: màn hỏi trước *Còn ô chưa ghi, vẫn duyệt?* rồi mới gửi, vì duyệt xong thì khối bị khóa. Màn tự kiểm ô trống theo danh sách ô máy chủ trả; máy chủ không chặn, vẫn trả câu nhắc sau khi duyệt.
 41. Đóng đơn khi nhận thiếu: phần thiếu **quay lại *Chờ lên đơn*** của yêu cầu, giống luật hủy đơn (điều 20). Ví dụ: đặt 2.100, nhận 500, đóng đơn thì 1.600 quay lại chờ lên đơn; muốn đặt nơi khác thì lên đơn mới, không cần nữa thì bấm *Bỏ phần còn lại*. Hộp Đóng đơn ghi rõ câu này. Lý do: không mất dấu số thiếu, và yêu cầu chỉ Hoàn thành khi phần thiếu đã được đặt lại hoặc đã bỏ có lý do.
+42. Ô *Công ty* của trang lập yêu cầu chỉ cho chọn công ty nằm trong phạm vi dữ liệu của người lập (như điều 34 của đơn), máy chủ cũng kiểm. Lý do: phạm vi *phòng* của ERP gồm cả công ty, nên yêu cầu lập cho công ty ngoài phạm vi thì trưởng phòng và chính phòng đó không còn thấy sau khi duyệt. Ai cần lập cho nhiều công ty thì được cấp phạm vi các công ty đó.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
