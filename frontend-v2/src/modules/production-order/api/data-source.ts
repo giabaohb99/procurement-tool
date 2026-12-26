@@ -6,16 +6,17 @@
  * qua `@/core/api` đúng đường của `hop-dong-api.md`. Máy chủ xong khu nào thì đổi khu đó sang
  * `'api'` ở đây, rồi xóa hàm mẫu tương ứng.
  *
- * Bài kiểm của màn KHÔNG dựa vào bảng này: chúng mock `@/core/api` hoặc gọi thẳng kho mẫu.
+ * Bài kiểm chạy trên kho mẫu thì tự đặt lại khu cần dùng về `'mock'` ở đầu tệp (xem `pages/*.test.tsx`), vì các
+ * khu đã sang `'api'` mà bài kiểm không có máy chủ.
  */
 export type DataSourceArea = 'request' | 'order' | 'receipt' | 'progress' | 'approval'
 
 export const DATA_SOURCE: Record<DataSourceArea, 'mock' | 'api'> = {
   request: 'api',
-  order: 'mock',
+  order: 'api',
   receipt: 'mock',
   progress: 'mock',
-  approval: 'mock',
+  approval: 'api',
 }
 
 export function isMock(area: DataSourceArea): boolean {
