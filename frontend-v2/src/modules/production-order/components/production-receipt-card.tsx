@@ -17,7 +17,7 @@ const COLUMNS: DataTableColumn<OrderReceipt>[] = [
   {
     key: 'stock_doc_code',
     header: 'Số phiếu',
-    width: 170,
+    width: 220,
     hideable: false,
     wrap: true,
     cell: (row) => (
@@ -28,7 +28,8 @@ const COLUMNS: DataTableColumn<OrderReceipt>[] = [
           <span className="text-muted-foreground">chưa có</span>
         )}
         {(row.state === 1 || row.state === 4) && (
-          <p className="text-xs text-destructive">{row.sync_error || 'Chưa vào sổ kho'}</p>
+          //  `inline-block` để vạch gạch ngang của lần đã bỏ không kẻ qua câu lỗi.
+          <p className="inline-block text-xs text-destructive">{row.sync_error || 'Chưa vào sổ kho'}</p>
         )}
       </div>
     ),
@@ -92,6 +93,7 @@ function ReceiptTable({ orderId, onOpenLine }: ProductionReceiptCardProps) {
         columns={COLUMNS}
         rows={data?.items}
         getRowId={(row) => row.id}
+        idColumn={false}
         isLoading={isLoading}
         isError={isError}
         emptyMessage="Chưa có lần nhập kho nào."

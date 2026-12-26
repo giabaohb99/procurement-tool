@@ -205,8 +205,8 @@ export function ProductionReceiptEditor({
         <div className="space-y-2">
           {editable && !(warehouses.processor && warehouses.company) && (
             <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
-              {warehouses.processor ? 'Công ty' : 'Nơi gia công'} chưa có kho bật sổ. Lần nhập vẫn lưu được nhưng chưa vào
-              được sổ kho.
+              {warehouses.processor ? 'Công ty' : 'Nơi gia công'} chưa có kho bật sổ nên chưa ghi được lần nhập đi qua kho đó.
+              Nhờ quản lý kho bật sổ kho rồi ghi.
             </p>
           )}
           <ProductionReceiptGrid

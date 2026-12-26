@@ -24,6 +24,7 @@ const NO_FLOW = { code: 'no_flow', message: 'Chưa khai luồng duyệt cho Yêu
 function openPage(url: string) {
   const router = createMemoryRouter(
     [
+      { path: routes.requestNew, element: <ProductionRequestFormPage /> },
       { path: `${routes.requests}/:id/edit`, element: <ProductionRequestFormPage /> },
       { path: `${routes.requests}/:id`, element: <ProductionRequestDetailPage /> },
     ],
@@ -61,6 +62,18 @@ it('lỗi máy chủ đếm dòng từ 1: lines[2] tô đúng dòng thứ hai', 
   await user.click(await screen.findByRole('button', { name: 'Lưu' }))
   const message = await screen.findByText('Dòng 2: mã hàng không có trong danh mục')
   expect(message.closest('tr')).toHaveTextContent('HH-E')
+})
+
+it('người lập chỉ thuộc một công ty thì chọn sẵn, không đòi chọn nữa', async () => {
+  vi.spyOn(productionRequestApi, 'options').mockImplementation((kind) =>
+    Promise.resolve(kind === 'own_company' ? [{ id: 2, name: 'Công ty B' }] : []),
+  )
+  const user = openPage(routes.requestNew)
+  await waitFor(() => expect(screen.getByLabelText('Công ty')).toHaveTextContent('Công ty B'))
+  await user.click(screen.getByRole('button', { name: 'Lưu' }))
+  //  Dòng hàng còn trống nên vẫn có lỗi, nhưng không phải ở ô Công ty.
+  expect(toast.error).toHaveBeenCalled()
+  expect(screen.queryByText('Chọn công ty', { selector: 'p' })).not.toBeInTheDocument()
 })
 
 it('công ty ngoài phạm vi: báo ngay dưới ô Công ty, chữ đã gõ còn nguyên', async () => {

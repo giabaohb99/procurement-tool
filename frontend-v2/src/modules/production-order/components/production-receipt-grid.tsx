@@ -21,6 +21,7 @@ import {
   isInactiveRow,
   receiptQtyId,
   sumReceipts,
+  type ReceiptErrorField,
   type ReceiptErrors,
   type ReceiptField,
   type ReceiptFields,
@@ -34,25 +35,25 @@ const COLUMNS: LinesTableColumn[] = (
     { key: 'kind', header: 'Loại', width: 165, hideable: false, defaultPinned: true },
     { key: 'doc_date', header: 'Ngày *', width: 165, control: 'date', hideable: false },
     { key: 'stock_doc_code', header: 'Số phiếu', width: 105 },
-    { key: 'from_warehouse', header: 'Kho xuất', width: 150 },
-    { key: 'to_warehouse', header: 'Kho nhận', width: 150 },
+    { key: 'from_warehouse', header: 'Kho xuất', width: 150, compactHidden: true },
+    { key: 'to_warehouse', header: 'Kho nhận', width: 150, compactHidden: true },
     { key: 'qty', header: 'SL (chai, gói) *', width: 125, align: 'right', hideable: false },
-    { key: 'cartons', header: 'SL (thùng)', width: 105, align: 'right' },
+    { key: 'cartons', header: 'SL (thùng)', width: 105, align: 'right', compactHidden: true },
     { key: 'lot_no', header: 'Mã lô', width: 130 },
     { key: 'mfg_date', header: 'Ngày sản xuất', width: 165, control: 'date' },
-    { key: 'exp_date', header: 'Hạn sử dụng', width: 110 },
-    { key: 'days_left', header: 'HSD còn lại (ngày)', width: 105, align: 'right' },
+    { key: 'exp_date', header: 'Hạn sử dụng', width: 110, compactHidden: true },
+    { key: 'days_left', header: 'HSD còn lại (ngày)', width: 105, align: 'right', compactHidden: true },
     { key: 'invoice_no', header: 'Số hóa đơn', width: 130 },
     { key: 'invoice_date', header: 'Ngày hóa đơn', width: 165, control: 'date' },
-    { key: 'lab_request_code', header: 'Mã yêu cầu test Lab', width: 135 },
-    { key: 'lab_sent_date', header: 'Ngày gửi mẫu Lab', width: 165, control: 'date' },
-    { key: 'lab_reply_date', header: 'Ngày Lab phản hồi', width: 165, control: 'date' },
+    { key: 'lab_request_code', header: 'Mã yêu cầu test Lab', width: 135, compactHidden: true },
+    { key: 'lab_sent_date', header: 'Ngày gửi mẫu Lab', width: 165, control: 'date', compactHidden: true },
+    { key: 'lab_reply_date', header: 'Ngày Lab phản hồi', width: 165, control: 'date', compactHidden: true },
     { key: 'lab_result', header: 'Kết quả Lab', width: 130 },
-    { key: 'lab_resolved', header: 'Phương án khi không đạt', width: 165 },
-    { key: 'vehicle_no', header: 'Biển số', width: 120 },
-    { key: 'driver_name', header: 'Tài xế', width: 130 },
+    { key: 'lab_resolved', header: 'Phương án khi không đạt', width: 165, compactHidden: true },
+    { key: 'vehicle_no', header: 'Biển số', width: 120, compactHidden: true },
+    { key: 'driver_name', header: 'Tài xế', width: 130, compactHidden: true },
     { key: 'note', header: 'Ghi chú', width: 180 },
-    { key: 'state', header: 'Sổ kho', width: 190, hideable: false },
+    { key: 'state', header: 'Sổ kho', width: 260, hideable: false },
     { key: 'actions', header: 'Thao tác', width: 88, align: 'center', hideable: false },
   ] satisfies LinesTableColumn[]
 ).map((column) => ({ ...column, sortable: false }))
@@ -131,7 +132,7 @@ export function ProductionReceiptGrid({
   const renderCell = (key: string, row: ReceiptRow, index: number): ReactNode => {
     const position = index + 1
     const editable = canEdit && !isInactiveRow(row)
-    const withError = (field: ReceiptField, control: ReactNode) => (
+    const withError = (field: ReceiptErrorField, control: ReactNode) => (
       <div className="space-y-1 text-left">
         {control}
         {errors[row.key]?.[field] && (
@@ -193,9 +194,9 @@ export function ProductionReceiptGrid({
           <span className="text-muted-foreground">chưa có</span>
         )
       case 'from_warehouse':
-        return row.saved?.from_warehouse_label ?? (from && warehouses[from]?.label)
+        return withError('from_warehouse_id', row.saved?.from_warehouse_label ?? (from && warehouses[from]?.label))
       case 'to_warehouse':
-        return row.saved?.to_warehouse_label ?? warehouses[to]?.label
+        return withError('to_warehouse_id', row.saved?.to_warehouse_label ?? warehouses[to]?.label)
       case 'qty':
         if (!editable) return <span className="tabular-nums">{formatQty(row.qty)}</span>
         return withError(
@@ -361,7 +362,8 @@ function LedgerCell({
   const { saved } = row
   const stuck = saved !== null && (saved.state === 1 || saved.state === 4)
   return (
-    <div className="space-y-1 no-underline">
+    //  `inline-block` để vạch gạch ngang của dòng đã bỏ không kẻ qua câu lỗi.
+    <div className="inline-block space-y-1">
       <Badge variant="outline" className={cn('border-transparent', TONE_CLASS[state.tone])}>
         {state.text}
       </Badge>

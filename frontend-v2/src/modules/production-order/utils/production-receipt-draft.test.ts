@@ -102,13 +102,13 @@ describe('nháp bảng nhập kho', () => {
     ).toEqual({ n2: { lot_no: 'a' }, '2': { qty: 'b' } })
   })
 
-  it('lần nhập đã bỏ: gỡ xong thì ẩn, hủy phiếu lỗi thì còn hiện nhưng không tính vào tổng', () => {
+  it('lần nhập đã bỏ: gỡ xong thì ẩn, hủy phiếu lỗi thì còn hiện và tính theo số còn trong sổ', () => {
     const rows = buildReceiptRows(
-      [saved(1), saved(2, { is_cancelled: true, state: 3 }), saved(3, { is_cancelled: true, state: 4 }), saved(4, { kind: 4, qty: '3500.000' }), saved(5, { kind: 5, qty: '100.000' })],
+      [saved(1), saved(2, { is_cancelled: true, state: 3 }), saved(3, { is_cancelled: true, state: 4, posted_qty: '200.000' }), saved(4, { kind: 4, qty: '3500.000' }), saved(5, { kind: 5, qty: '100.000' })],
       EMPTY_RECEIPT_DRAFT,
     )
     expect(rows.map((row) => row.key)).toEqual(['1', '3', '4', '5'])
-    expect(sumReceipts(rows)).toEqual({ produced: 3000, invoiced: 0, received: 3400, atProcessor: -400 })
+    expect(sumReceipts(rows)).toEqual({ produced: 3200, invoiced: 0, received: 3400, atProcessor: -200 })
   })
 
   it('Lab đổi sang đạt thì bỏ dấu đã có phương án', () => {
