@@ -43,7 +43,7 @@ Bản 0.1 do A1 dựng ngày 25/12/2026. Bản 0.2 do Agent 5 rà từng cột v
 | Cột nối là id có khóa ngoài thật; chưa có thì để trống (`NULL`, không phải 0); chép thêm `product_code` | Mọi cột `_id` trỏ bảng khác đều có khóa ngoài, kể cả id nhân sự (mục 11, điểm 1) |
 | Quan hệ chưa chắc là một-nhiều thì làm bảng nối nhiều-nhiều ngay | Dòng đơn nối dòng yêu cầu qua một bảng nối |
 | Số lượng `DECIMAL(18,3)`, đơn giá `DECIMAL(18,4)`, tiền `DECIMAL(18,2)`, ngày là kiểu ngày | Giữ nguyên |
-| Kiểm pháp lý chỉ cảnh báo, không chặn | Không có ràng buộc dữ liệu nào chặn nghiệp vụ. Riêng *một đơn một công ty* là luật cấu trúc (tồn kho tính theo công ty), không phải kiểm pháp lý |
+| Kiểm pháp lý chỉ cảnh báo, không chặn | Không có ràng buộc dữ liệu nào chặn nghiệp vụ. Dòng thuộc yêu cầu của công ty khác công ty của đơn cũng chỉ nhắc (plan 0.7, A1 chốt 1) |
 | Một sổ kho; phiếu đã xác nhận không sửa, hủy bằng phiếu đảo; mỗi phiếu kho trỏ chứng từ gốc | Phiếu kho của đơn trỏ về đơn, dòng phiếu trỏ về lần nhập; đổi số thì lập phiếu chênh hoặc hủy rồi lập lại (mục 7) |
 
 **Ba điều làm thêm để đạt yêu cầu của chủ dự án:**
@@ -144,7 +144,7 @@ Có thêm khuôn xóa mềm.
 | Cột | Kiểu | Bắt buộc | Ý nghĩa |
 |---|---|---|---|
 | `code` | chữ 30, duy nhất | có | Số đơn `DHSX` + id, ví dụ `DHSX00031` |
-| `company_id` | id tới `tab_company` | có | Công ty của đơn. Mọi dòng phải thuộc yêu cầu của cùng công ty, vì phiếu kho và tồn tính theo công ty |
+| `company_id` | id tới `tab_company` | có | Công ty của đơn, điền sẵn theo yêu cầu, sửa được. Phiếu kho của đơn ghi theo công ty này (tồn tính theo công ty). Dòng thuộc yêu cầu của công ty khác thì nhắc, không chặn |
 | `processor_id` | id tới `tab_supplier` | có | Nơi gia công thực tế, cả đơn một nơi |
 | `order_date` | ngày | có | Ngày đơn |
 | `owner_id` | id nhân sự | có | Người phụ trách |
@@ -191,7 +191,7 @@ Mã 18 trạng thái, cách nhau 10 để chen thêm được. Thứ tự mã l�
 | 140 | Chờ Ký BB nhãn | tay |
 | 150 | TP lẻ tồn kho NCC | tay |
 | 160 | Tạm ngưng | tay |
-| 170 | Hoàn thành | có (bấm *Đóng đơn*) |
+| 170 | Hoàn thành | có (bấm *Đóng đơn*; đóng đơn bỏ luôn chế độ đặt tay) |
 | 180 | Hủy đơn | tay, chỉ Quản lý sản xuất |
 
 ### 4.4 `tab_production_order_line`: sản phẩm trong đơn
@@ -579,7 +579,7 @@ Thêm index trên bảng lớn đang chạy (nhất là nhật ký thao tác) kh
 | Phòng (4.1) | *id phòng* | Khóa ngoài tới `tab_department` | Luật khóa ngoài thật |
 | Duyệt của đơn (4.3) | Chỉ `approval_state` | Thêm `approval_done`, `approval_total` | Danh sách hiện *đang duyệt 3/7* mà không đọc bảng duyệt mỗi dòng |
 | Mã 18 trạng thái (4.3) | Chỉ ghi *cách nhau 10* | Bảng mã đủ 18 | Để bảng mã, bài kiểm và giao diện dùng chung một bộ số |
-| Một đơn một công ty (4.3) | Không nói | Ghi rõ luật | Phiếu kho và tồn tính theo công ty |
+| Công ty của đơn (4.3) | Không nói | Phiếu kho ghi theo công ty của đơn; dòng khác công ty chỉ nhắc | Tồn tính theo công ty; theo plan 0.7, A1 chốt 1 |
 | Thương hiệu trên dòng đơn (4.4) | Không có | `brand_id` | Dòng phiếu kho bắt buộc có thương hiệu sở hữu; đơn gom được nhiều thương hiệu |
 | Lần nhập (4.6) | `state` 4 giá trị, `stock_doc_id` là phiếu hiện hành | Thêm `is_cancelled`, `posted_qty`; `state` đổi nghĩa; `stock_doc_id` là phiếu mới nhất; `invoice_no` dài 255 | Một lần nhập có nhiều phiếu (phiếu chênh); bỏ lần nhập có thể hủy phiếu không được; ô hóa đơn khớp độ dài trên phiếu kho |
 | Nạp sẵn bộ phận (4.8) | *Dữ liệu khởi tạo* | Hàm chỉ chèn thêm, như danh mục loại nhập xuất | Không đè nhãn quản trị đã sửa trên prod |

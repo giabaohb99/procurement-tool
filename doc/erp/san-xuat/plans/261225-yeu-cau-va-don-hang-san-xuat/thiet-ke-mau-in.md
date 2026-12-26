@@ -3,6 +3,7 @@
 | Bản | Ngày | Người viết | Người rà | Trạng thái |
 |---|---|---|---|---|
 | 0.1 | 26/12/2026 | Agent 3 | Agent 2 | Bản phác cổng 1 (gói G6), chưa lập trình. Viết sau khi đọc `app/core/export_xlsx.py`, `app/modules/attachment/controller.py` (chuỗi chứng từ, tệp nén), `app/core/document_types.py`, `app/modules/labor_contract/docx_engine.py` tại commit 247f1ccff |
+| 0.2 | 26/12/2026 | Agent 3 | Agent 2 | Sửa theo 10 điểm rà của Agent 2 (so với bản mẫu và `thiet-ke-man-hinh.md` mục M11): tên và chỗ đặt nút theo bản mẫu, hộp xem trước trước khi in, hai đường dữ liệu JSON cho xem trước và trang in, màn cấu hình liệt kê mọi nơi gia công và mở hộp thoại, tệp vật tư bao bì đính ở thẻ Chứng từ có ô chọn dòng, bảng quyền theo thao tác; thêm ba câu hỏi Q5 tới Q7 về chỗ khác bản mẫu |
 
 Tài liệu cha: [plan.md](plan.md) mục 9, 12 (màn 7, 9), 18.5, 18.6. Dữ liệu: [thiet-ke-du-lieu.md](thiet-ke-du-lieu.md). Duyệt: [thiet-ke-luong-phe-duyet-nhieu-nhanh.md](thiet-ke-luong-phe-duyet-nhieu-nhanh.md).
 
@@ -26,7 +27,7 @@ Tài liệu cha: [plan.md](plan.md) mục 9, 12 (màn 7, 9), 18.5, 18.6. Dữ li
 
 Phòng Sản xuất hôm nay chép tay các dòng đơn sang sheet *GỬI ĐƠN NCC* rồi gửi nơi gia công, và lập *DS NHẬN HÀNG* khi cho xe đi lấy hàng. Trên ERP, hai tờ đó phải ra **từ chính dữ liệu của đơn** bằng một nút, không gõ lại.
 
-Ví dụ: đơn DHSX-0001 gửi nơi gia công X, hai dòng: mã A 50 thùng, mã B 30 thùng, mỗi thùng 100 gói, mã A có 20 gói mẫu Lab. Bấm *In đơn* ra tệp `DHSX-0001-don-gui-ncc.xlsx`: đầu đơn, bảng hai dòng 18 cột, ô *số lượng thành phẩm kể cả mẫu* của mã A là 5.020, của mã B là 3.000.
+Ví dụ: đơn DHSX-0001 gửi nơi gia công X, hai dòng: mã A 50 thùng, mã B 30 thùng, mỗi thùng 100 gói, mã A có 20 gói mẫu Lab. Bấm *In*, xem trước, rồi *Tải tệp Excel* ra tệp `DHSX-0001-don-gui-ncc.xlsx`: đầu đơn, bảng hai dòng 18 cột, ô *số lượng thành phẩm kể cả mẫu* của mã A là 5.020, của mã B là 3.000.
 
 Ba việc, ba mức:
 
@@ -105,7 +106,18 @@ Dựng bằng mã, không lưu tệp mẫu. Bố cục một sheet tên *Đơn g
 
 Chiều rộng cột, xuống dòng trong ô dùng như `export_xlsx`. Khổ giấy ngang A4, lặp hàng tiêu đề khi in (`print_title_rows`).
 
-Nút *In đơn* có ở mọi trạng thái của đơn. Đơn chưa đủ duyệt vẫn in được nhưng ô trên cùng ghi *BẢN NHÁP - chưa đủ duyệt* để không gửi nhầm (câu Q2).
+### 4.1 Nút *In* và hộp xem trước (theo bản mẫu)
+
+Nút tên *In*, ở đầu trang chi tiết đơn, cạnh *Tách đơn*. Bấm *In* **không** tải tệp ngay mà mở hộp xem trước:
+
+- Dòng đầu: *Mẫu đang dùng cho {nơi gia công}: {tên mẫu}* (mẫu mặc định thì ghi *Mẫu mặc định*).
+- Đầu đơn, bảng sản phẩm theo cột của mẫu đang dùng, hai ô ký.
+- Mẫu riêng có bố cục tự do: hộp chỉ hiện bảng sản phẩm theo khóa dòng của mẫu, kèm câu *Bố cục thật theo tệp mẫu*.
+- Chân hộp: *Tải tệp Excel*, *Tải bộ gửi nơi gia công* (nếu Q3 chọn A, mục 5), *In* (in hộp xem trước bằng trình duyệt).
+
+Hộp đọc đường JSON `GET /api/production-orders/{id}/print-preview` (mục 9), dựng từ **cùng** `build_print_context` và bộ khóa như tệp Excel, để hộp và tệp không lệch nhau.
+
+Nút *In* có ở mọi trạng thái của đơn. Đơn chưa đủ duyệt vẫn in được nhưng ô trên cùng ghi *BẢN NHÁP - chưa đủ duyệt* để không gửi nhầm (câu Q2); hộp xem trước hiện cùng dải chữ đó.
 
 Hiệu năng: đơn 50 dòng ra tệp dưới 1 giây, không quá 6 truy vấn.
 
@@ -115,9 +127,20 @@ Trên sheet, năm cột này là link Drive tới tệp thiết kế. Nơi gia c
 
 Đề xuất (câu Q3, em nghiêng A):
 
-- Tệp thiết kế đính vào **dòng đơn** (entity `production_order_line`) với năm loại tệp mới: `vtbb_chai`, `vtbb_nap`, `vtbb_nhan`, `vtbb_ndt`, `vtbb_thung`, thêm vào `DOCUMENT_TYPES`.
-- Ô trên bản in ghi **tên tệp** (nhiều tệp cách nhau dấu chấm phẩy); chưa có tệp thì ghi *Chưa có*.
-- **A.** Thêm nút *Tải bộ gửi nơi gia công*: một tệp nén gồm bản in Excel và các tệp thiết kế của các dòng, thư mục theo mã sản phẩm. Người dùng gửi một tệp duy nhất cho nơi gia công, tên tệp trên bản in khớp tên trong tệp nén.
+- Tệp thiết kế đính vào **dòng đơn** (entity `production_order_line`) với năm loại tệp mới thêm vào `DOCUMENT_TYPES`. Mã chỉ dùng bên trong; ô chọn loại hiện nhãn đọc được:
+
+| Mã | Nhãn trên màn |
+|---|---|
+| `vtbb_chai` | Thiết kế chai, xô, can |
+| `vtbb_nap` | Thiết kế nắp |
+| `vtbb_nhan` | Thiết kế nhãn, túi |
+| `vtbb_ndt` | Thiết kế NDT |
+| `vtbb_thung` | Thiết kế thùng |
+
+- **Chỗ đính tệp:** không thêm khu đính tệp vào popup dòng (popup dòng là hợp đồng màn hình đã duyệt). Ở thẻ *Chứng từ & Tài liệu đính kèm* của đơn, khi người dùng chọn một trong năm loại trên, hộp tải lên hiện thêm ô bắt buộc *Dòng sản phẩm*; máy chủ lưu tệp với entity `production_order_line` và id dòng. Bảng tệp của thẻ thêm cột *Dòng* (mã hàng).
+- Đường đọc tệp của đơn trả **gộp** tệp của đơn và tệp của mọi dòng thuộc đơn, mỗi tệp kèm `order_line_id` và `product_code` (rỗng với tệp của đơn). Một truy vấn cho các dòng, không truy vấn theo từng dòng.
+- Ô trên bản in ghi **tên tệp** (nhiều tệp cách nhau dấu chấm phẩy); chưa có tệp thì ghi *Chưa có*. Đơn có tệp loại Mockup ở mức đơn mà dòng không có tệp riêng thì ô ghi *Theo tệp đính kèm*, như bản mẫu.
+- **A.** Thêm nút *Tải bộ gửi nơi gia công* ở **chân hộp xem trước *In*** (cạnh *Tải tệp Excel*, không thêm vào cụm nút đầu trang): một tệp nén gồm bản in Excel và các tệp thiết kế của các dòng, thư mục theo mã sản phẩm. Người dùng gửi một tệp duy nhất cho nơi gia công, tên tệp trên bản in khớp tên trong tệp nén. Bản mẫu không có nút này, nên chọn A là chấp nhận một chỗ khác bản mẫu.
 - **B.** Chỉ ghi tên tệp, người dùng tự gửi kèm.
 
 Ví dụ mã A có nhãn `A-nhan-v3.pdf` và thùng `A-thung.pdf`: ô *Nhãn hoặc túi* ghi `A-nhan-v3.pdf`, ô *Thùng* ghi `A-thung.pdf`; tệp nén có `DHSX-0001-don-gui-ncc.xlsx` và thư mục `A/` chứa hai tệp đó.
@@ -169,21 +192,52 @@ Mẫu chỉ bật được khi lần kiểm cuối không có lỗi.
 
 ### 6.4 Cách máy điền
 
-`render(order_id, template) -> (bytes, tên tệp, media_type)`. Chỗ gọi (nút *In đơn*) không biết là mẫu mặc định hay mẫu riêng, không biết định dạng: định dạng nào có bộ dựng riêng đăng ký theo `format` (`xlsx` bây giờ; `docx` sau này dùng lại máy Word của hợp đồng lao động). Đây là ý *thêm định dạng khác mà không đổi chỗ gọi* của plan mục 9.
+`render(order_id, template) -> (bytes, tên tệp, media_type)`. Chỗ gọi (nút *In*, nút *Tải tệp Excel*) không biết là mẫu mặc định hay mẫu riêng, không biết định dạng: định dạng nào có bộ dựng riêng đăng ký theo `format` (`xlsx` bây giờ; `docx` sau này dùng lại máy Word của hợp đồng lao động). Đây là ý *thêm định dạng khác mà không đổi chỗ gọi* của plan mục 9.
 
 Rủi ro đã biết: `openpyxl.insert_rows` không tự dời ô gộp, định dạng có điều kiện, vùng in. Bộ dựng tự dời ba thứ đó và có bài kiểm với một mẫu có đủ ba (mục 10, P8).
 
-### 6.5 Màn cấu hình (plan mục 12 màn 7)
+### 6.5 Màn cấu hình (plan mục 12 màn 7, bản mẫu, `thiet-ke-man-hinh.md` mục M11)
 
-Danh sách mẫu theo nơi gia công: nơi gia công, loại, tên mẫu, trạng thái kiểm, đang dùng, người sửa cuối. Bấm dòng mở chi tiết: tải tệp gốc, tải lên bản mới, *Kiểm lại*, *Xem trước với đơn thử*, *Xem trước với một đơn thật* (chọn đơn của nơi gia công đó), bật hoặc tắt. Bảng tra khóa (mục 3) hiện ngay trên màn để người làm mẫu chép. Quyền: khóa quyền đơn hàng sản xuất, thao tác *write*.
+**Danh sách** theo khung v2 (tiêu đề trang có dòng mô tả, bảng dữ liệu, bấm dòng mở chi tiết, không cột thao tác). Liệt kê **mọi nơi gia công**, kể cả nơi chưa có mẫu riêng:
+
+| Cột | Giá trị |
+|---|---|
+| Nơi gia công | Tên |
+| Mẫu đang dùng | Tên mẫu riêng, hoặc *Mẫu mặc định* |
+| Loại | *Mẫu riêng* / *Mặc định* |
+| Số cột trong bảng sản phẩm | Số khóa dòng của mẫu (mặc định là 18) |
+| Trạng thái kiểm | *Đạt*, *Có lỗi*, trống với mẫu mặc định |
+
+Đầu danh sách có ô tìm và ô lọc *Loại mẫu* (mặc định *Đơn gửi nơi gia công*; chọn *Danh sách hàng cần nhận* để xem mẫu loại 2), để mỗi nơi gia công vẫn một dòng. Người sửa cuối để ở chi tiết. Máy chủ nối trái từ danh sách nơi gia công sang `tab_production_print_template` theo loại đang lọc, phân trang ở máy chủ.
+
+**Chi tiết** là **hộp thoại** như bản mẫu, không mở trang:
+
+- Ô tệp mẫu (tải tệp gốc, tải lên bản mới).
+- Phần chỉ xem *Cột trong bảng sản phẩm*: đọc từ kết quả kiểm (các khóa `{{#...}}` tìm thấy trong tệp). Thay cho ô tick 18 cột của bản mẫu, vì cột của mẫu riêng do tệp quyết định (câu Q6).
+- Kết quả kiểm hiện thành danh sách lỗi theo ô (*Ô D12: {{don_gia}} không có*).
+- Bảng tra khóa (mục 3) trong phần thu gọn được, mỗi khóa có nút chép.
+- *Xem trước với một đơn thật*: ô chọn có tìm, chỉ liệt kê đơn của nơi gia công đó.
+- Chân hộp: *Dùng mẫu mặc định*, *Kiểm lại*, *Xem trước*, *Bỏ qua*, *Ghi mẫu riêng*. *Ghi mẫu riêng* tắt khi lần kiểm cuối còn lỗi.
+
+**Quyền.** Một khóa quyền duy nhất do Agent 5 chốt trong hợp đồng API (đề xuất `production_order`). Thao tác cần:
+
+| Việc | Thao tác |
+|---|---|
+| Thấy menu *Mẫu in nơi gia công*, xem danh sách, xem trước, tải tệp gốc | `read` |
+| Tải lên mẫu, kiểm lại, ghi mẫu riêng, dùng mẫu mặc định, bật tắt | `manage` nếu hợp đồng API có thao tác này cho khóa đó, không thì `write` |
+| *In*, *Danh sách nhận hàng*, *Tải bộ hồ sơ (.zip)* | `read` trên đơn, trong phạm vi |
 
 ## 7. Bản in Danh sách hàng hóa cần nhận
 
 Plan mục 12 màn 9 và 18.6. Lập từ một đơn: hàng **còn ở kho nơi gia công**, chưa nhận về.
 
+**Chỗ đặt (theo bản mẫu):** nút *Danh sách nhận hàng* ở góc phải tiêu đề thẻ *Nhập kho* của trang chi tiết đơn. Bấm mở một trang in ngoài khung (`/print/production/orders/:id/picking-list`, như các trang in đang có) có nút *In*. Trang đọc `GET /api/production-orders/{id}/receiving-list?format=json`; tệp Excel (cùng đường, không có `format`) là nút phụ trên trang in.
+
 | Cột | Cách tính |
 |---|---|
+| STT | Thứ tự |
 | Mã hàng, tên sản phẩm, tên pháp lý, ĐVT | Danh mục |
+| Số lô | Lô đã nhập tại kho nơi gia công (cột thêm so với bản mẫu, câu Q5) |
 | Ngày sản xuất | Của từng lô đã nhập tại kho nơi gia công |
 | Số lượng thùng, số lượng lẻ | `divmod(số còn, quy cách thùng)` |
 | Tổng thành phẩm | Số còn |
@@ -193,11 +247,13 @@ Plan mục 12 màn 9 và 18.6. Lập từ một đơn: hàng **còn ở kho nơi
 
 Ví dụ: mã A nhập tại nơi gia công 3.000 gói lô L1 ngày 02/01 và 2.020 gói lô L2 ngày 05/01, đã nhận về 3.000 gói lô L1. Bản in có một dòng: mã A, lô L2, ngày sản xuất 05/01/2027, 20 thùng 20 gói, tổng 2.020.
 
+**Khác bản mẫu:** bản mẫu in mỗi dòng đơn một dòng, ngày sản xuất là ngày mới nhất, 10 cột. Tách theo lô thêm cột *Số lô* và có thể nhiều dòng hơn, nhưng thủ kho đối chiếu được từng lô khi nhận và ngày sản xuất không bị gộp sai khi một dòng có hai lô khác ngày (ví dụ trên, nếu chưa nhận lô L1 thì bản mẫu chỉ ghi ngày 05/01 cho cả 5.020 gói). Cần A1 chấp nhận (câu Q5).
+
 Đầu tờ: số đơn, nơi gia công, ngày in, biển số xe và tài xế để trống. Dựng bằng cùng bộ dựng và bộ khóa (thêm khóa `so_lo`, `ngay_san_xuat`, `so_le`), nên lát 2 cũng có mẫu riêng được (loại 2).
 
 ## 8. Xuất cả bộ hồ sơ của đơn (lát 2)
 
-Nút *Tải cả bộ hồ sơ (.zip)* trên trang chi tiết đơn. Theo plan mục 9: tệp của đơn, của các yêu cầu liên quan, của các phiếu kho gắn với đơn, chia thư mục theo nguồn.
+Nút *Tải bộ hồ sơ (.zip)* ở góc phải tiêu đề thẻ *Chứng từ & Tài liệu đính kèm*, cạnh *Upload chứng từ* (theo bản mẫu). Bản mẫu hiện nút ngay; lát 1 chưa có đường máy chủ thì giao diện ẩn nút. Lúc chờ, giao diện hiện *Đang chuẩn bị bộ hồ sơ...* và báo đúng câu lỗi 413 của máy chủ. Theo plan mục 9: tệp của đơn, của các yêu cầu liên quan, của các phiếu kho gắn với đơn, chia thư mục theo nguồn.
 
 Thư mục trong tệp nén (ví dụ DHSX-0001):
 
@@ -227,11 +283,14 @@ Luật:
 
 | Phương thức, đường | Lát | Trả |
 |---|---|---|
+| `GET /api/production-orders/{id}/print-preview` | 1 | JSON cho hộp xem trước *In*: `template_name`, `is_custom`, `draft` (chưa đủ duyệt), `header` (khóa đầu đơn đã định dạng), `columns` `[{key, label}]` theo mẫu đang dùng, `rows` |
 | `GET /api/production-orders/{id}/print` | 1 | Tệp Excel đơn gửi nơi gia công (mẫu riêng nếu có, không thì mặc định). Tham số `template=default` để ép mẫu mặc định |
-| `GET /api/production-orders/{id}/receiving-list` | 1 | Tệp Excel Danh sách hàng hóa cần nhận |
+| `GET /api/production-orders/{id}/receiving-list?format=json` | 1 | JSON cho trang in *Danh sách nhận hàng*: đầu tờ và các dòng theo mục 7 |
+| `GET /api/production-orders/{id}/receiving-list` | 1 | Tệp Excel cùng nội dung (nút phụ) |
+| `GET /api/production-orders/{id}/files` | 1 | Tệp của đơn gộp tệp của các dòng, mỗi tệp kèm `order_line_id`, `product_code` (mục 5). Đường cụ thể theo hợp đồng API của Agent 5 |
 | `GET /api/production-orders/{id}/supplier-pack` | 1 hoặc 2 theo Q3 | Tệp nén bản in và tệp thiết kế vật tư bao bì |
 | `GET /api/production-orders/{id}/bundle` | 2 | Tệp nén cả bộ hồ sơ |
-| `GET /api/production-print-templates` | 2 | Danh sách mẫu, lọc theo nơi gia công, loại |
+| `GET /api/production-print-templates` | 2 | Mỗi nơi gia công một dòng (nối trái từ danh sách nơi gia công), lọc theo loại mẫu, ô tìm, phân trang |
 | `POST /api/production-print-templates` | 2 | Tải lên mẫu mới, trả kết quả kiểm |
 | `GET /api/production-print-templates/{id}` | 2 | Chi tiết mẫu và kết quả kiểm |
 | `POST /api/production-print-templates/{id}/check` | 2 | Kiểm lại |
@@ -256,6 +315,10 @@ Mọi đường tải đều kiểm phạm vi đọc của đơn như trang chi 
 | P9 | Nơi gia công không có mẫu riêng | Ra mẫu mặc định |
 | P10 | Tệp nén: tên tệp `../../x.pdf`, hai tệp trùng tên, một tệp đọc lỗi | Tên làm sạch, tệp thứ hai có hậu tố, tệp lỗi ghi trong `_DANH-SACH.txt` |
 | P11 | Người không có quyền phiếu kho tải cả bộ | Không có thư mục phiếu kho; `_DANH-SACH.txt` ghi nhóm bị bỏ |
+| P13 | `print-preview` và tệp Excel của cùng đơn | Cùng cột, cùng giá trị từng ô |
+| P14 | Tải tệp loại *Thiết kế nhãn, túi* không chọn dòng / chọn dòng của đơn khác | 400 / 404 |
+| P15 | Đường tệp của đơn có 50 dòng, mỗi dòng 2 tệp | Gộp đủ, mỗi tệp có `product_code`; số truy vấn không tăng theo số dòng |
+| P16 | Danh sách mẫu khi 200 nơi gia công, 3 có mẫu riêng | Trang 1 đủ 20 dòng, 3 dòng *Mẫu riêng*, còn lại *Mặc định* |
 | P12 | Chuỗi chứng từ đơn mua sau khi tách hàm ghi tệp nén | Bài kiểm cũ xanh không sửa: `test_bao_mat_tai_tep.py`, `test_pham_vi_dinh_kem_b08.py`, `test_nhat_ky_lop_may_cr312.py` |
 
 ## 11. Câu hỏi cho A1
@@ -263,6 +326,9 @@ Mọi đường tải đều kiểm phạm vi đọc của đơn như trang chi 
 Em nghiêng phương án A ở mọi câu.
 
 - **Q1.** Số thùng khi số gửi không chia hết quy cách: A làm tròn lên (5.020 gói, 100 gói một thùng ra 51 thùng) / B ghi thùng và lẻ (50 thùng 20 gói).
-- **Q2.** Đơn chưa đủ duyệt: A in được nhưng có chữ *BẢN NHÁP* / B khóa nút *In đơn*.
-- **Q3.** Năm cột vật tư bao bì: A ghi tên tệp và có nút tải bộ gửi nơi gia công (tệp nén) ngay lát 1 / B chỉ ghi tên tệp.
+- **Q2.** Đơn chưa đủ duyệt: A in được nhưng có chữ *BẢN NHÁP* / B khóa nút *In*.
+- **Q3.** Năm cột vật tư bao bì: A ghi tên tệp và có nút *Tải bộ gửi nơi gia công* (tệp nén) ở chân hộp xem trước *In* ngay lát 1, là một chỗ khác bản mẫu / B chỉ ghi tên tệp, không thêm nút.
 - **Q4.** Mẫu riêng chỉ chỗ điền bằng: A khóa gõ trong ô `{{so_don}}` (dễ cho nhân viên văn phòng) / B tên ô của Excel như câu chữ plan mục 9.
+- **Q5.** Danh sách nhận hàng: A tách theo lô, thêm cột *Số lô* (khác bản mẫu, mục 7) / B mỗi dòng đơn một dòng, ngày sản xuất mới nhất, đúng 10 cột của bản mẫu.
+- **Q6.** Hộp cấu hình mẫu: A bỏ ô tick 18 cột của bản mẫu, thay bằng phần chỉ xem *Cột trong bảng sản phẩm* đọc từ tệp mẫu (mục 6.5) / B giữ ô tick, máy chỉ điền cột được tick (mẫu riêng phải có đủ khóa của mọi cột tick).
+- **Q7.** Loại tệp *Mockup* ở mức đơn: A giữ cho tệp chung không theo dòng, bản in ghi *Theo tệp đính kèm* khi dòng không có tệp riêng / B bỏ, mọi thiết kế đính theo dòng.
