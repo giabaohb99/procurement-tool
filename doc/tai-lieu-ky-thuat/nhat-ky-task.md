@@ -121,8 +121,10 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 Bản nháp thiết kế mở rộng Luồng phê duyệt cho Đơn hàng sản xuất: mỗi chặng có thêm chế độ chạy mọi nhánh cùng lúc (mặc định vẫn chọn một nhánh như cũ), mỗi nhánh tự xét đủ theo cách của nhánh, việc duyệt mang mã nhánh để chứng từ hiện được bộ phận nào đã duyệt, ai ký, lúc nào; gửi lại sau khi bị trả lại thì giữ kết quả các nhánh đã duyệt nếu luồng bật cờ. Tài liệu ghi hiện trạng đọc trong mã, năm cột mới có mặc định bằng cách cũ, thay đổi theo từng tệp, dữ liệu cho thẻ Lịch sử phê duyệt, màn thiết kế luồng, cách khai hai loại chứng từ mới, danh sách bài kiểm giữ luồng cũ và 18 bài mới, ba câu hỏi chờ A1. Chưa lập trình; chờ Agent 5 rà.
 
-Mã nguồn: `doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/thiet-ke-luong-phe-duyet-nhieu-nhanh.md`.
-Commit: commit kế.
+Thêm bản phác gói G6: mẫu in đơn gửi nơi gia công theo 18 cột (mẫu mặc định dựng bằng mã, không có khóa nào về giá), bộ khóa dữ liệu dùng chung cho mọi bản in, mẫu riêng theo nơi gia công (khóa gõ trong ô, một hàng lặp, kiểm mẫu khi tải lên), bản in Danh sách hàng hóa cần nhận lấy số từ hàm tiến độ dòng, tệp nén cả bộ hồ sơ có tệp danh sách ghi rõ tệp lỗi và nhóm bị bỏ vì thiếu quyền; bốn câu hỏi chờ A1.
+
+Mã nguồn: `doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/thiet-ke-luong-phe-duyet-nhieu-nhanh.md`, `doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/thiet-ke-mau-in.md`.
+Commit: 247f1ccff (G1), commit kế (G6).
 
 ## TRO-LY-KHO-L8-3-4-5-2512 | bao-CR-810 Trợ lý Kho: ba lỗi nhỏ lượt kiểm 8 (câu trống, tự đặt số lượng, lộ cờ track_lot)
 - status: xong
