@@ -3,14 +3,13 @@ import { useNavigate } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
-import { Badge } from '@/shared/ui/badge'
 import { FormCard } from '@/shared/ui/form-card'
-import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
-import { ORDER_STATUS, approvalSubLabel, orderStatusDef } from '../config/order-status'
+import { ORDER_STATUS, approvalSubLabel } from '../config/order-status'
 import { useRequestOrders } from '../hooks/use-production-requests'
 import type { RequestLinkedOrder } from '../types/production-request'
+import { OrderStateBadge, OrderWarningBadge } from './progress-badges'
 
 const quantity = (value: string) => <span className="tabular-nums">{formatQuantity(value)}</span>
 
@@ -45,9 +44,7 @@ const COLUMNS: DataTableColumn<RequestLinkedOrder>[] = [
       const sub = row.status === ORDER_STATUS.NOT_SENT ? approvalSubLabel(row) : row.is_manual ? 'đặt tay' : ''
       return (
         <span className="flex flex-wrap items-center gap-1">
-          <Badge variant="outline" className={TONE_CLASS[orderStatusDef(row.status).tone]}>
-            {row.status_label}
-          </Badge>
+          <OrderStateBadge status={row.status} label={row.status_label} />
           {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
         </span>
       )
@@ -57,12 +54,7 @@ const COLUMNS: DataTableColumn<RequestLinkedOrder>[] = [
     key: 'warning',
     header: 'Cảnh báo',
     width: 95,
-    cell: (row) =>
-      row.warning && (
-        <Badge variant="outline" className={row.warning === 'late' ? TONE_CLASS.danger : TONE_CLASS.pending}>
-          {row.warning === 'late' ? 'Trễ đơn' : 'Lưu ý'}
-        </Badge>
-      ),
+    cell: (row) => row.warning && <OrderWarningBadge warning={row.warning} />,
   },
   { key: 'sent_date', header: 'Ngày gửi NCC', width: 110, cell: (row) => formatDate(row.sent_date) },
   { key: 'expected_date', header: 'Dự kiến có hàng', width: 125, cell: (row) => formatDate(row.expected_date) },

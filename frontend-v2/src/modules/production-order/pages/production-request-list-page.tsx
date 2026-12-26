@@ -1,5 +1,5 @@
 import { Download, Plus, TriangleAlert } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -9,9 +9,8 @@ import { appConfig } from '@/core/config/app-config'
 import { UI_ACTION_CODE } from '@/core/telemetry/ui-event-codes'
 import { trackUiAction } from '@/core/telemetry/track-ui-action'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { createSelectionColumn, DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
+import { DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
-import { useRowSelection } from '@/shared/hooks/use-row-selection'
 import { useScrolled } from '@/shared/hooks/use-scrolled'
 import { useClearUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { useUrlRangeParam } from '@/shared/hooks/use-url-range-param'
@@ -40,7 +39,7 @@ import type { ProductionRequestListItem, ProductionRequestListParams, RequestOpt
 const ALL = 'all'
 const FILTER_PARAMS = ['status', 'company_id', 'brand_id', 'requester_id', 'date_from', 'date_to', 'blocked']
 
-const DATA_COLUMNS: DataTableColumn<ProductionRequestListItem>[] = [
+const COLUMNS: DataTableColumn<ProductionRequestListItem>[] = [
   {
     key: 'code',
     header: 'Số yêu cầu',
@@ -102,7 +101,6 @@ export function ProductionRequestListPage() {
   const [sortBy, sortDir, setSort] = useUrlRangeParam('sort_by', 'sort_dir')
   const clearUrlParams = useClearUrlParams()
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
-  const { selectedIds, toggleRow, toggleAllOnPage } = useRowSelection()
   const stickyRef = useRef<HTMLDivElement>(null)
   const scrolled = useScrolled(stickyRef)
 
@@ -123,24 +121,6 @@ export function ProductionRequestListPage() {
   }
   const [page, setPage] = usePageResetOnFilterChange([filters])
   const { data, isLoading, isError } = useProductionRequests({ page, page_size: pageSize, ...filters })
-
-  const pageIds = useMemo(() => (data?.items ?? []).map((row) => row.id), [data])
-  const columns = useMemo<DataTableColumn<ProductionRequestListItem>[]>(() => {
-    const selectedOnPage = pageIds.filter((id) => selectedIds.has(id)).length
-    const allOnPageSelected = pageIds.length > 0 && selectedOnPage === pageIds.length
-    return [
-      createSelectionColumn<ProductionRequestListItem>({
-        getRowId: (row) => row.id,
-        selectedIds,
-        onToggleRow: toggleRow,
-        onToggleAllOnPage: () => toggleAllOnPage(pageIds),
-        allOnPageSelected,
-        someOnPageSelected: selectedOnPage > 0 && !allOnPageSelected,
-        getRowLabel: (row) => row.code,
-      }),
-      ...DATA_COLUMNS,
-    ]
-  }, [pageIds, selectedIds, toggleRow, toggleAllOnPage])
 
   const handleExport = async () => {
     trackUiAction(UI_ACTION_CODE.EXPORT_EXCEL)
@@ -256,7 +236,7 @@ export function ProductionRequestListPage() {
         <DataTable
           fillHeight
           idColumn={false}
-          columns={columns}
+          columns={COLUMNS}
           rows={data?.items}
           getRowId={(row) => row.id}
           isLoading={isLoading}
