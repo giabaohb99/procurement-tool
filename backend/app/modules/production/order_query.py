@@ -104,7 +104,9 @@ def list_items(db: Session, rows: list[ProductionOrder]) -> list[dict]:
         for oid, code in (db.query(ProductionOrderLine.order_id, ProductionOrderLine.product_code)
                           .filter(ProductionOrderLine.order_id.in_(ids))
                           .order_by(ProductionOrderLine.order_id, ProductionOrderLine.line_no)):
-            codes.setdefault(oid, []).append(code)
+            bucket = codes.setdefault(oid, [])
+            if code not in bucket:   # đơn có hai dòng cùng mã thì hiện một lần
+                bucket.append(code)
     names: dict[int, tuple[str, str]] = {}
     if ids:
         names = {oid: (p or "", e or "") for oid, p, e in
@@ -253,7 +255,9 @@ def prefill(db: Session, request_lines: list[ProductionRequestLine]) -> dict:
             "product_id": ln.product_id, "product_code": ln.product_code, "product_name": product_name or "",
             "legal_name": legal_name or "", "unit_name": unit_name or "", "pack_size": ln.pack_size,
             "brand_name": brand_name or "", "wish_processor_name": wish_name or "",
-            "qty_remaining": dec(waiting_qty(ln)),
+            #  Số thô, KHÔNG chặn dưới ở 0: trang sửa đơn cộng lại phần đơn đang sửa giữ thì ra đúng số còn được lên, kể cả
+            #  khi đơn đã đặt vượt (âm cộng với phần của đơn).
+            "qty_remaining": dec(((ln.qty or 0) - (ln.qty_ordered or 0) - (ln.qty_skipped or 0))),
         })
     first = names.get(request_lines[0].id, ("", None, "", "", "", "", "", ""))
     return {
@@ -419,7 +423,9 @@ def split_targets(db: Session, query) -> list[dict]:
         for oid, code in (db.query(ProductionOrderLine.order_id, ProductionOrderLine.product_code)
                           .filter(ProductionOrderLine.order_id.in_([o.id for o in orders]))
                           .order_by(ProductionOrderLine.order_id, ProductionOrderLine.line_no)):
-            codes.setdefault(oid, []).append(code)
+            bucket = codes.setdefault(oid, [])
+            if code not in bucket:   # đơn có hai dòng cùng mã thì hiện một lần
+                bucket.append(code)
     return [{"id": o.id, "code": o.code, "product_codes": codes.get(o.id, [])} for o in orders]
 
 

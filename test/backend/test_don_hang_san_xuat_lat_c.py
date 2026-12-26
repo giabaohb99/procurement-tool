@@ -716,7 +716,7 @@ def test_su_co_sua_so_mau_va_bao_nguoi_da_duyet_khi_doi_so_dat(sx):
     notes = sx.db.query(Notification).order_by(Notification.id).all()[before:]
     approved_users = {sx.world.user_id("b1")}   # Pháp lý (khongtk) không có tài khoản
     assert {n.user_id for n in notes} == approved_users
-    assert "4500" in notes[0].body and notes[0].link == f"/production/orders/{oid}"
+    assert "5.000 -> 4.500" in notes[0].body and notes[0].link == f"/production/orders/{oid}"
 
 
 def test_khung_ghi_bo_phan_luu_kiem_kieu_duyet_thi_khoa(sx):
@@ -756,3 +756,33 @@ def test_khung_ghi_bo_phan_luu_kiem_kieu_duyet_thi_khoa(sx):
     view = data(a2.get(f"{ORDER_URL}/{oid}/depts/NVL"))
     assert view["locked"] is True and view["approved_by_name"] == "Nhân sự b1" and view["can_edit"] is False
     assert _order(sx, oid).approval_done == 2
+
+
+def test_ra_rap_agent6_tach_trung_dong_va_nhac_vuot(sx):
+    """Rà ráp của Agent 6: tách sang đơn đã có cùng dòng yêu cầu bị từ chối theo ô; sửa đơn đặt vượt vẫn nhắc;
+    khôi phục đơn đã hủy mà dòng đã lên đơn khác thì nhắc vượt; mã hàng danh sách không lặp."""
+    rid, (lid,) = _approved_request(sx)   # 5.000
+    c = sx.client_as(coordinator(sx.world, "a2"))
+    target = data(c.post(ORDER_URL, json=_order_body(sx, [lid], "500")))["id"]
+    src = data(c.post(ORDER_URL, json=_order_body(sx, [], lines=[
+        {"request_line_id": lid, "product_id": sx.cat.p1.id, "qty_ordered": "100"},
+        {"request_line_id": None, "product_id": sx.cat.p1.id, "qty_ordered": "5"}])))["id"]
+    moving = data(c.get(f"{ORDER_URL}/{src}"))["lines"][0]["id"]
+    res = c.post(f"{ORDER_URL}/{src}/split", json={"line_ids": [moving], "target_order_id": target})
+    assert field_errors(res) == ["target_order_id"]
+    assert data(c.get(ORDER_URL, params={"q": f"DHSX{src:05d}"}))["items"][0]["product_codes"] == ["SXA01"]
+
+    line = data(c.get(f"{ORDER_URL}/{target}"))["lines"][0]
+    body = _order_body(sx, [], lines=[{"id": line["id"], "request_line_id": lid, "product_id": sx.cat.p1.id,
+                                       "qty_ordered": "5500"}])
+    out = data(c.put(f"{ORDER_URL}/{target}", json=body))
+    assert [w["code"] for w in out["warnings"]] == ["over_request"]
+    out = data(c.put(f"{ORDER_URL}/{target}", json=body))
+    assert [w["code"] for w in out["warnings"]] == ["over_request"], "đã đặt vượt rồi sửa lại vẫn nhắc"
+    assert out["warnings"][0]["message"] == "Dòng 1: đặt 5.500, còn chờ 4.900"
+
+    a3 = sx.client_as(manager(sx.world, "a3"))
+    data(a3.post(f"{ORDER_URL}/{target}/status", json={"status": 180, "reason": "Hủy"}))
+    data(c.post(ORDER_URL, json=_order_body(sx, [lid], "4900")))
+    out = data(a3.post(f"{ORDER_URL}/{target}/status/auto"))
+    assert [w["code"] for w in out["warnings"]] == ["over_request"]

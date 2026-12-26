@@ -377,7 +377,11 @@ def split_order(oid: int, data: OrderSplitIn, db: Session = Depends(get_db), use
     order = _scoped(db, oid, user, "write")
     if data.target_order_id:
         _scoped(db, data.target_order_id, user, "write")
-    target = order_service.split_order(db, order, data.line_ids, data.target_order_id, user)
+    try:
+        target = order_service.split_order(db, order, data.line_ids, data.target_order_id, user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
     return success({"target_order_id": target.id, "target_order_code": target.code},
                    f"Đã chuyển dòng sang đơn {target.code}")
 
@@ -398,8 +402,8 @@ def set_status(oid: int, data: OrderStatusIn, db: Session = Depends(get_db),
 @router.post("/{oid}/status/auto")
 def status_back_to_auto(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "approve"))):
     order = _scoped(db, oid, user, "approve")
-    changed = order_service.back_to_auto(db, order, user, _can(db, order, user, "cancel"))
-    return success(_short(db, order, user, changed), "Đã trả về tự động")
+    changed, warnings = order_service.back_to_auto(db, order, user, _can(db, order, user, "cancel"))
+    return success(_short(db, order, user, changed, warnings), "Đã trả về tự động")
 
 
 @router.post("/{oid}/close")
