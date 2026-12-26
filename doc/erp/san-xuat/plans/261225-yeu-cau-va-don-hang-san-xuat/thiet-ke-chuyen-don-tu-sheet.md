@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người viết | Người rà | Trạng thái |
 |---|---|---|---|---|
-| 0.1 | 26/12/2026 | A1 | Agent 5 (dữ liệu), Agent 4 (kiểm) | Bản phác, chưa lập trình. Viết sau khi chủ dự án chốt ngày 26/12: đơn đang làm dở trên sheet phải chuyển sang ERP, làm luôn trong đợt này |
+| 0.1 | 26/12/2026 | A1 | Chưa rà | **Tạm gác.** Chủ dự án nói ngày 26/12: phần đồng bộ từ sheet làm sau, đợt này bỏ qua. Bản phác giữ lại để dùng khi mở việc; chưa ai lập trình, chưa thêm cột nào vì việc này |
 
 Tài liệu cha: [plan.md](plan.md) mục 14 (lát f), 15, 18. Dữ liệu: [thiet-ke-du-lieu.md](thiet-ke-du-lieu.md). API: [hop-dong-api.md](hop-dong-api.md).
 
@@ -151,11 +151,11 @@ Tệp sheet thật có tên khách, giá bán và tên người. Tệp không đ
 
 ## 11. Thứ tự làm và thế nào là xong
 
-Lát (f), làm sau khi lát (c) và (d) có API, vì công cụ gọi hàm của hai chứng từ và của lần nhập.
+Việc để sau, không thuộc đợt này. Khi mở lại thì làm sau khi phần Đơn hàng và nhập kho đã chạy, vì công cụ gọi hàm của hai chứng từ và của lần nhập.
 
 | Việc | Ai |
 |---|---|
-| Cột giữ mã cũ, khóa cũ, cờ lần nhập chỉ ghi nhận (thêm ngay ở migration đầu) | Agent 5 |
+| Cột giữ mã cũ, khóa cũ, cờ lần nhập chỉ ghi nhận (một migration nhỏ lúc mở việc) | Agent 5 |
 | Công cụ nạp và báo cáo chạy thử | Agent 5, sau lát (d) |
 | Tệp giả cùng cấu trúc cột, bài kiểm, kiểm chạy lại không nhân đôi | Agent 4 |
 | Màn hình: hiện mã cũ cạnh số chứng từ, nhãn *từ sheet* ở lần nhập, dòng *Đã duyệt trên sheet điều phối* | Agent 2 (đơn), Agent 6 (yêu cầu) |

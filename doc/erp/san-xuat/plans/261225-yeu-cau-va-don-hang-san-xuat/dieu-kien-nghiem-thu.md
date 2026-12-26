@@ -127,7 +127,6 @@ Mỗi thao tác có trên bản mẫu là một dòng. Mỗi dòng phải có: �
 | T38 | Sửa đơn khi còn nháp, bị trả lại, bị từ chối; đổi nơi gia công hoặc công ty thì duyệt lại từ đầu | 1 |
 | T39 | Bỏ phần còn lại của dòng ở thẻ Chờ lên đơn, kèm lý do; Quản lý sản xuất hoàn lại được | 1 |
 | T40 | Hủy đơn đã có hàng về: số đã nhận vẫn tính vào tiến độ yêu cầu | 1 |
-| T41 | Chuyển đơn dở từ sheet: chạy thử ra báo cáo, chạy lại không nhân đôi, lần nhập cũ không sinh phiếu kho, chứng từ đã sửa trên ERP không bị đè | 1 |
 
 **Đạt khi:** mọi dòng của lát đang làm đều có đủ ba thứ (API, bài kiểm, lần bấm thật). Dòng nào chưa làm thì ghi rõ để sang đợt nào, không lặng lẽ bỏ.
 
@@ -223,7 +222,7 @@ Danh sách index nằm ở [thiết kế dữ liệu](thiet-ke-du-lieu.md), mỗ
 | Nhóm điều kiện | Người làm tự kiểm | Người kiểm độc lập | Bằng chứng |
 |---|---|---|---|
 | 4.1 Màn hình | Agent 2 | Agent 4, Agent 6 rà chéo | Bảng 12 màn, mỗi màn ghi Khớp hoặc danh sách chỗ khác; ảnh chụp cạnh nhau |
-| 4.2 Tính năng | Agent 5, Agent 2 | Agent 4 | Bảng 41 thao tác có tên bài kiểm và kết quả bấm thật |
+| 4.2 Tính năng | Agent 5, Agent 2 | Agent 4 | Bảng 40 thao tác có tên bài kiểm và kết quả bấm thật |
 | 4.3 Trường | Agent 5 | Agent 4 | Bảng trường: cột dữ liệu, trường API, ô màn hình |
 | 4.4 Hiệu năng | Agent 5 | Agent 4 | Bảng số đo, số câu truy vấn |
 | 4.5 Lọc, xuất | Agent 5, Agent 2 | Agent 4 | Từng ô lọc một dòng kết quả; tệp Excel mẫu |
