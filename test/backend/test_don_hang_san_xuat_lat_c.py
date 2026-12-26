@@ -871,6 +871,8 @@ def test_tien_do_san_xuat_mot_dong_moi_lan_nhap_va_dong_chua_nhap(sx):
     assert data(c.get(url, params={"sort": "warning"}))["total"] == 3
     res = c.get(f"{url}/export")
     assert res.status_code == 200 and res.content[:2] == b"PK"
-    assert sx.client_as(sx.world.actor("a1")).get(url).status_code == 403
+    #  Plan mục 11 (A1 nhắc 26/12): Kinh doanh xem được tiến độ của yêu cầu trong phạm vi mình, không xem đơn của người khác.
+    assert {r["order_line_id"] for r in data(sx.client_as(sx.world.actor("a1")).get(url))["items"]} == {
+        first["id"], second["id"]}
     b1 = sx.client_as(coordinator(sx.world, "b1"))
     assert data(b1.get(url))["total"] == 0
