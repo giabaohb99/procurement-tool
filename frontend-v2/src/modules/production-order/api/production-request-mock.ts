@@ -1,6 +1,6 @@
 import { ORDER_STATUS, orderStatusDef } from '../config/order-status'
 import { REQUEST_STATUS, requestStatusDef } from '../config/request-status'
-import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses } from '../mock/mock-calc'
+import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestStatus } from '../mock/mock-calc'
 import { MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
 import { getMockDb } from '../mock/mock-db'
 import type { MockRequest, MockRequestLine } from '../mock/mock-types'
@@ -63,57 +63,28 @@ function orderPartsOf(lineId: number) {
   )
 }
 
-/**
- * Bốn số tiến độ của một dòng. Đơn đã hủy chỉ tính số đã nhận về (plan mục 15 điều 20): đơn 5.000 về 3.000
- * rồi hủy thì đã lên đơn 3.000, đã nhận 3.000, còn chờ 2.000.
- */
-function lineProgress(line: StoredLine) {
-  const total = line.box_qty * packSizeOf(line)
-  let ordered = 0
-  let produced = 0
-  let received = 0
-  for (const { order, line: orderLine } of orderPartsOf(line.id)) {
-    const sums = lineQuantities(order, orderLine)
+/** Số nơi gia công đã làm cho một dòng yêu cầu. Đơn đã hủy chỉ tính phần đã nhận về, như số đã lên đơn. */
+function producedOf(lineId: number): number {
+  return orderPartsOf(lineId).reduce((total, { order, line }) => {
+    const sums = lineQuantities(order, line)
     const cancelled = effectiveOrderStatus(order) === ORDER_STATUS.CANCELLED
-    ordered += cancelled ? sums.qty_received : orderLine.qty_ordered
-    produced += cancelled ? sums.qty_received : sums.qty_produced
-    received += sums.qty_received
-  }
-  return { total, ordered, produced, received, remaining: Math.max(0, total - ordered) }
+    return total + (cancelled ? sums.qty_received : sums.qty_produced)
+  }, 0)
 }
 
 /** Trung bình phần trăm của các dòng, mỗi dòng tối đa 100. Chưa duyệt thì chưa có số. */
 function receivedPercent(request: MockRequest): number | null {
   if (request.base_status !== REQUEST_STATUS.WAITING_ORDER || request.lines.length === 0) return null
   const percents = request.lines.map((line) => {
-    const { total, received } = lineProgress(line)
-    return total > 0 ? Math.min(100, (received / total) * 100) : 0
+    const progress = requestLineProgress(getMockDb(), line)
+    return progress.qty > 0 ? Math.min(100, (progress.qty_received / progress.qty) * 100) : 0
   })
   return Math.round(percents.reduce((sum, value) => sum + value, 0) / percents.length)
 }
 
-const CLOSED_STATUSES: number[] = [ORDER_STATUS.COMPLETED, ORDER_STATUS.CANCELLED]
-
-/**
- * Trạng thái sau khi duyệt (plan mục 5.2). *Hoàn thành* khi mọi dòng hết số chờ lên đơn và mọi đơn chứa dòng đã
- * đóng hoặc đã hủy: nhận đủ hàng mà đơn còn mở thì vẫn *Đang thực hiện*.
- */
-function statusOf(request: MockRequest): number {
-  if (request.base_status !== REQUEST_STATUS.WAITING_ORDER) return request.base_status
-  const done = request.lines.every(
-    (line) =>
-      lineProgress(line).remaining === 0 &&
-      orderPartsOf(line.id).every(({ order }) => CLOSED_STATUSES.includes(effectiveOrderStatus(order))),
-  )
-  if (done) return REQUEST_STATUS.COMPLETED
-  return request.lines.some((line) => lineProgress(line).ordered > 0)
-    ? REQUEST_STATUS.IN_PROGRESS
-    : REQUEST_STATUS.WAITING_ORDER
-}
-
 function toListItem(request: MockRequest): ProductionRequestListItem {
   const db = getMockDb()
-  const status = statusOf(request)
+  const status = requestStatus(db, request)
   return {
     id: request.id,
     code: request.code,
@@ -177,7 +148,7 @@ export async function exportRequests(): Promise<void> {
 
 function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
   const product = mockProduct(line.product_id)
-  const progress = lineProgress(line)
+  const progress = requestLineProgress(getMockDb(), line)
   const blocked = requestBlockedStatuses(getMockDb(), { ...request, lines: [line] })
   return {
     id: line.id,
@@ -192,14 +163,14 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     pack_size: packSizeOf(line),
     lead_days: leadDays(request.request_date, line.need_date),
     qty_carton: qty(line.box_qty),
-    qty: qty(progress.total),
+    qty: qty(progress.qty),
     need_date: line.need_date,
     wish_processor_id: line.wish_processor_id,
     wish_processor_name: mockName(getMockDb().processors, line.wish_processor_id),
-    qty_ordered: qty(progress.ordered),
-    qty_produced: qty(progress.produced),
-    qty_received: qty(progress.received),
-    qty_remaining: qty(progress.remaining),
+    qty_ordered: qty(progress.qty_ordered),
+    qty_produced: qty(producedOf(line.id)),
+    qty_received: qty(progress.qty_received),
+    qty_remaining: qty(progress.qty_remaining),
     blocked_statuses: blocked,
     request_kind: line.request_kind ?? 'Mới',
     bdm_btp_code: line.bdm_btp_code ?? '',

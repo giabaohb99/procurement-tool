@@ -1,5 +1,5 @@
 import { Download, Plus, TriangleAlert } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -9,8 +9,10 @@ import { appConfig } from '@/core/config/app-config'
 import { UI_ACTION_CODE } from '@/core/telemetry/ui-event-codes'
 import { trackUiAction } from '@/core/telemetry/track-ui-action'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
+import { createSelectionColumn, DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
+import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
+import { useRowSelection } from '@/shared/hooks/use-row-selection'
 import { useScrolled } from '@/shared/hooks/use-scrolled'
 import { useClearUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
 import { useUrlRangeParam } from '@/shared/hooks/use-url-range-param'
@@ -39,7 +41,7 @@ import type { ProductionRequestListItem, ProductionRequestListParams, RequestOpt
 const ALL = 'all'
 const FILTER_PARAMS = ['status', 'company_id', 'brand_id', 'requester_id', 'date_from', 'date_to', 'blocked']
 
-const COLUMNS: DataTableColumn<ProductionRequestListItem>[] = [
+const DATA_COLUMNS: DataTableColumn<ProductionRequestListItem>[] = [
   {
     key: 'code',
     header: 'Số yêu cầu',
@@ -101,6 +103,7 @@ export function ProductionRequestListPage() {
   const [sortBy, sortDir, setSort] = useUrlRangeParam('sort_by', 'sort_dir')
   const clearUrlParams = useClearUrlParams()
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
+  const { selectedIds, toggleRow, toggleAllOnPage, clear: clearSelection } = useRowSelection()
   const stickyRef = useRef<HTMLDivElement>(null)
   const scrolled = useScrolled(stickyRef)
 
@@ -120,12 +123,34 @@ export function ProductionRequestListPage() {
     ...(sortBy && { sort: sortBy, order: sortDir === 'desc' ? ('desc' as const) : ('asc' as const) }),
   }
   const [page, setPage] = usePageResetOnFilterChange([filters])
+  //  Ô chọn dòng dùng để xuất Excel các dòng đã chọn (plan điều 29). Sang trang khác vẫn giữ; đổi bộ lọc thì bỏ,
+  //  kẻo tệp có cả dòng không còn trong danh sách đang xem.
+  const filtersChanged = useHasChanged(JSON.stringify(filters))
+  if (filtersChanged && selectedIds.size > 0) clearSelection()
   const { data, isLoading, isError } = useProductionRequests({ page, page_size: pageSize, ...filters })
+
+  const pageIds = useMemo(() => (data?.items ?? []).map((row) => row.id), [data])
+  const columns = useMemo<DataTableColumn<ProductionRequestListItem>[]>(() => {
+    const selectedOnPage = pageIds.filter((id) => selectedIds.has(id)).length
+    const allOnPageSelected = pageIds.length > 0 && selectedOnPage === pageIds.length
+    return [
+      createSelectionColumn<ProductionRequestListItem>({
+        getRowId: (row) => row.id,
+        selectedIds,
+        onToggleRow: toggleRow,
+        onToggleAllOnPage: () => toggleAllOnPage(pageIds),
+        allOnPageSelected,
+        someOnPageSelected: selectedOnPage > 0 && !allOnPageSelected,
+        getRowLabel: (row) => row.code,
+      }),
+      ...DATA_COLUMNS,
+    ]
+  }, [pageIds, selectedIds, toggleRow, toggleAllOnPage])
 
   const handleExport = async () => {
     trackUiAction(UI_ACTION_CODE.EXPORT_EXCEL)
     try {
-      await productionRequestApi.export(filters)
+      await productionRequestApi.export(filters, [...selectedIds])
     } catch (error) {
       toast.error(extractErrorMessage(error))
     }
@@ -214,9 +239,18 @@ export function ProductionRequestListPage() {
         actions={
           <div className="flex items-center gap-2">
             {can(PRODUCTION_ENTITY.request, 'export') && (
-              <Button variant="outline" className="max-md:flex-1" onClick={() => void handleExport()}>
+              <Button
+                variant="outline"
+                className="max-md:flex-1"
+                title={
+                  selectedIds.size > 0
+                    ? `Xuất ${selectedIds.size} yêu cầu đã chọn ra Excel`
+                    : 'Xuất toàn bộ kết quả đang lọc ra Excel'
+                }
+                onClick={() => void handleExport()}
+              >
                 <Download className="size-4" />
-                Xuất Excel
+                Xuất Excel{selectedIds.size > 0 && ` (${selectedIds.size})`}
               </Button>
             )}
             {can(PRODUCTION_ENTITY.request, 'create') && (
@@ -236,7 +270,7 @@ export function ProductionRequestListPage() {
         <DataTable
           fillHeight
           idColumn={false}
-          columns={COLUMNS}
+          columns={columns}
           rows={data?.items}
           getRowId={(row) => row.id}
           isLoading={isLoading}

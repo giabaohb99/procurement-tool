@@ -6,10 +6,9 @@ import { DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
 import { FormCard } from '@/shared/ui/form-card'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
-import { ORDER_STATUS, approvalSubLabel } from '../config/order-status'
 import { useRequestOrders } from '../hooks/use-production-requests'
 import type { RequestLinkedOrder } from '../types/production-request'
-import { OrderStateBadge, OrderWarningBadge } from './progress-badges'
+import { OrderStatusBadge, OrderWarningBadge } from './order-status-badge'
 
 const quantity = (value: string) => <span className="tabular-nums">{formatQuantity(value)}</span>
 
@@ -40,21 +39,15 @@ const COLUMNS: DataTableColumn<RequestLinkedOrder>[] = [
     header: 'Trạng thái',
     width: 200,
     wrap: true,
-    cell: (row) => {
-      const sub = row.status === ORDER_STATUS.NOT_SENT ? approvalSubLabel(row) : row.is_manual ? 'đặt tay' : ''
-      return (
-        <span className="flex flex-wrap items-center gap-1">
-          <OrderStateBadge status={row.status} label={row.status_label} />
-          {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
-        </span>
-      )
-    },
+    cell: (row) => (
+      <OrderStatusBadge status={row.status} label={row.status_label} isManual={row.is_manual} approval={row} />
+    ),
   },
   {
     key: 'warning',
     header: 'Cảnh báo',
     width: 95,
-    cell: (row) => row.warning && <OrderWarningBadge warning={row.warning} />,
+    cell: (row) => <OrderWarningBadge warning={row.warning} />,
   },
   { key: 'sent_date', header: 'Ngày gửi NCC', width: 110, cell: (row) => formatDate(row.sent_date) },
   { key: 'expected_date', header: 'Dự kiến có hàng', width: 125, cell: (row) => formatDate(row.expected_date) },

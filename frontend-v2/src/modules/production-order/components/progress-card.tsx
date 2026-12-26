@@ -1,7 +1,8 @@
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
 import type { ProductionProgressRow } from '../types/production-progress'
-import { LabResultBadge, OrderStateBadge, OrderWarningBadge, ReceiveStateBadge } from './progress-badges'
+import { OrderStatusBadge, OrderWarningBadge } from './order-status-badge'
+import { LabResultBadge, ReceiveStateBadge } from './progress-badges'
 
 /**
  * Một dòng tiến độ ở khổ điện thoại, thay cho hàng 27 cột. Tên hàng lên đầu vì nhiều dòng liền nhau cùng
@@ -14,7 +15,7 @@ export function ProgressCard({ row }: { row: ProductionProgressRow }) {
         <span className="font-semibold">
           {row.product_code} · {row.product_name}
         </span>
-        <OrderStateBadge status={row.status} label={row.status_label} />
+        <OrderStatusBadge status={row.status} label={row.status_label} />
       </div>
       <p className="text-xs text-muted-foreground">
         {row.order_code} · {row.processor_name} · {formatDate(row.order_date)}
@@ -24,7 +25,7 @@ export function ProgressCard({ row }: { row: ProductionProgressRow }) {
         <span className="text-xs tabular-nums text-muted-foreground">
           Nhận {formatQuantity(row.line_qty_received) || '0'}/{formatQuantity(row.qty_ordered)} {row.unit_name}
         </span>
-        {row.warning && <OrderWarningBadge warning={row.warning} />}
+        <OrderWarningBadge warning={row.warning} />
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {row.stock_doc_code ? (

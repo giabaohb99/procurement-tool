@@ -13,6 +13,7 @@ vi.mock('@/core/authorization/use-permission', () => ({
 }))
 
 import { appRoutes } from '@/shared/constants/app-routes'
+import { productionRequestApi } from '../api/production-request-api'
 import * as mockApi from '../api/production-request-mock'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { ProductionRequestDetailPage } from './production-request-detail-page'
@@ -252,6 +253,33 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     await user.click(screen.getByRole('button', { name: 'Hủy' }))
     //  Hộp hỏi dựng ở khung ứng dụng nên không có ở đây: chỉ cần trang chưa bị rời.
     expect(screen.getByLabelText('Ghi chú')).toHaveValue('a')
+  })
+})
+
+describe('xuất Excel các yêu cầu đã chọn (plan điều 29)', () => {
+  const tick = (code: string) => screen.getByRole('checkbox', { name: new RegExp(code) })
+
+  it('giữ dòng chọn khi sang trang, bỏ khi đổi bộ lọc', async () => {
+    const template = getMockDb().requests[0]
+    getMockDb().requests.push(
+      ...Array.from({ length: 10 }, (_, index) => ({ ...template, id: 100 + index, code: `YCSX00${100 + index}` })),
+    )
+    const exported = vi.spyOn(productionRequestApi, 'export').mockResolvedValue(undefined)
+    const { user, router } = openPage(routes.requests)
+    await screen.findByText('YCSX00109')
+    await user.click(screen.getByRole('button', { name: 'Xuất Excel' }))
+    expect(exported).toHaveBeenLastCalledWith({}, [])
+
+    await user.click(tick('YCSX00109'))
+    await user.click(tick('YCSX00108'))
+    await user.click(screen.getByRole('button', { name: 'Trang sau' }))
+    await user.click(await screen.findByRole('checkbox', { name: /YCSX00012/ }))
+    await user.click(screen.getByRole('button', { name: 'Xuất Excel (3)' }))
+    expect(exported).toHaveBeenLastCalledWith({}, [109, 108, 12])
+
+    await router.navigate(`${routes.requests}?status=20`)
+    expect(await screen.findByRole('button', { name: 'Xuất Excel' })).toBeInTheDocument()
+    exported.mockRestore()
   })
 })
 

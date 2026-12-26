@@ -1,6 +1,5 @@
 import { Badge } from '@/shared/ui/badge'
 import { TONE_CLASS, type StatusTone } from '@/shared/ui/status-tone'
-import { orderStatusDef } from '../config/order-status'
 import { RECEIVE_STATE_DEFS } from '../config/receive-state'
 import type { ProductionProgressRow, ReceiveState } from '../types/production-progress'
 
@@ -9,20 +8,6 @@ function ToneBadge({ tone, label }: { tone: StatusTone; label: string }) {
     <Badge variant="outline" className={TONE_CLASS[tone]}>
       {label}
     </Badge>
-  )
-}
-
-/** Trạng thái đơn, chữ lấy của máy chủ, màu lấy ở bảng 18 trạng thái. */
-export function OrderStateBadge({ status, label }: { status: number; label: string }) {
-  return <ToneBadge tone={orderStatusDef(status).tone} label={label} />
-}
-
-/** *Trễ đơn* hoặc *Lưu ý*: gửi đơn cho nơi gia công chậm so với ngày lập đơn. */
-export function OrderWarningBadge({ warning }: { warning: 'late' | 'notice' }) {
-  return warning === 'late' ? (
-    <ToneBadge tone="danger" label="Trễ đơn" />
-  ) : (
-    <ToneBadge tone="pending" label="Lưu ý" />
   )
 }
 

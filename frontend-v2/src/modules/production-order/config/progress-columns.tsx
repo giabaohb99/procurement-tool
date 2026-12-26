@@ -3,13 +3,8 @@ import { PRODUCTION_RECEIPT_KIND } from '@/shared/constants/statuses'
 import { RowLink, type DataTableColumn } from '@/shared/data-table'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
-import {
-  FileCountBadge,
-  LabResultBadge,
-  OrderStateBadge,
-  OrderWarningBadge,
-  ReceiveStateBadge,
-} from '../components/progress-badges'
+import { OrderStatusBadge, OrderWarningBadge } from '../components/order-status-badge'
+import { FileCountBadge, LabResultBadge, ReceiveStateBadge } from '../components/progress-badges'
 import type { ProductionProgressRow, ProductionProgressSortKey } from '../types/production-progress'
 
 type Column = DataTableColumn<ProductionProgressRow> & { key: ProductionProgressSortKey }
@@ -94,7 +89,7 @@ export const PROGRESS_COLUMNS: Column[] = [
     header: 'Tiến độ',
     width: 230,
     sortable: true,
-    cell: (row) => <OrderStateBadge status={row.status} label={row.status_label} />,
+    cell: (row) => <OrderStatusBadge status={row.status} label={row.status_label} />,
   },
   date('sent_date', 'Ngày gửi NCC', 135),
   date('expected_date', 'Dự kiến có hàng', 150),
@@ -132,7 +127,7 @@ export const PROGRESS_COLUMNS: Column[] = [
     header: 'Cảnh báo',
     width: 115,
     sortable: true,
-    cell: (row) => row.warning && <OrderWarningBadge warning={row.warning} />,
+    cell: (row) => <OrderWarningBadge warning={row.warning} />,
   },
   {
     key: 'file_count',
