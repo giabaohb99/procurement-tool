@@ -743,6 +743,27 @@ Một kịch bản Python chạy trong ảnh api, gọi đường API **ngay tro
 
 Kèm bảng: mã commit, ngày đo, cấu hình máy thử (lõi, bộ nhớ, giới hạn bộ nhớ của container), số dòng thật của từng bảng lúc đo.
 
+**Đo lần 2 (Agent 3, 27/12/2026, commit erp-v2 c6c315d7f, migration sxdh835, cùng máy và bộ dữ liệu; kịch bản đo đã trừ nền đúng; máy Docker đang có tải từ container khác nên số dao động, mỗi dòng vượt đã đo lại riêng):**
+
+| Mã | Lần chậm thứ hai (ms) | Số câu (trừ nền) | Kết quả |
+|---|---|---|---|
+| H01 | 95 (lần đo đủ bộ 304 lúc máy tải) | 5 | Đạt |
+| H02 | 401 (lần 1: 649) | 6 | Trượt, đã đỡ sau sửa của Agent 5 |
+| H03 | 209 | 2 | Đạt |
+| H04 | 59 | 10 | Trượt số câu (ngưỡng 8) |
+| H05 | 53 | 7 | Đạt |
+| H06 | 54 | 4 | Đạt (Agent 3 sửa: thẻ duyệt từ 30 câu xuống 4, kịch bản `scripts/do_them_san_xuat.py` dựng phiên duyệt bảy nhánh) |
+| H07 | 112 | 2 | Đạt |
+| H09 | 57 | 4 | Đạt |
+| H10 | 45 | 4 | Đạt (30 tệp) |
+| H11 | 58 | 15 | Trượt số câu: đường chung `/api/comments` tra theo từng trao đổi (100 trao đổi) |
+| H12 | 341 | 300 | Trượt: đường chung `/api/audit-logs` tra theo từng dòng (500 dòng) |
+| H13 | 90; 128 | 3; 3 | Đạt |
+| H14 | 88 | 5 | Đạt |
+| H15 | 3.609 (20 lần), 981 (5 lần) | 560 / 1.161 / 2.533 câu (5/10/20 lần, ×2,18) | Trượt thời gian. Lần đo 1 và lần đầu lượt này đi đường LỖI (sản phẩm DEMO của bộ sinh chưa có đơn vị tồn kho nên ghi sổ dừng sớm); gán đơn vị tồn cho sản phẩm DEMO rồi đo mới ra đường ghi sổ thật. Một lần nhập: 253 ms, 117 câu, trong đó 38 câu `tab_payable` (`sync_payables` ghi lại mọi lần nhập của dòng). Thiết kế dữ liệu mục 10: vượt 800 ms thì bước 2 chạy nền |
+| H16 | 286 | 2 | Đạt (có hai chỉ mục sxdh834) |
+| H17, H18 | | | Bộ lọc của kịch bản vẫn quá 10.000 dòng trên bộ dữ liệu này (30.282, 32.146 dòng); lần 1 đo H18 ở khoảng 9.000 dòng: 4,1 giây |
+
 **Đo lần 1 (Agent 3, 26/12/2026):** commit erp-v2 2b2dcb1a4; MySQL 8.4 riêng (container `a3-sx-lon`, trần RAM 1 GB, `innodb_buffer_pool_size` 512 MB, mạng riêng), ứng dụng một tiến trình trong ảnh `kho-kiem:local` (trần 3 GB) gọi trong tiến trình bằng `TestClient`; máy Docker 8 lõi, 10 GB. Dữ liệu sinh bằng `sinh_du_lieu_lon_san_xuat.py` (bản trước sửa 8d923f8bb, nên `received_pct` và số cộng sẵn của dòng yêu cầu chưa điền, không ảnh hưởng các đường đo), nạp 6 phút 45 giây: yêu cầu 50.000, dòng yêu cầu 147.255, đơn 100.000, dòng đơn 296.621, mối nối 266.529, lần nhập 1.028.080, nhật ký trạng thái 400.000, phần bộ phận 2.076.347, phiếu kho và dòng phiếu 977.628. Số câu: kịch bản trừ nền đo bằng `/api/health` (0 câu, không xác thực); nền thật của một người đã đăng nhập là 3 câu (đọc tài khoản, ảnh đại diện, ghi nhật ký yêu cầu), cột số câu ghi cả hai số. Lần chậm H16 trước khi sửa là 1.005 ms (mã của Agent 3 đã gộp thành một lượt khóa). Bảng đủ: `D:/tmp/c9/g1/do2.md` trên máy đo.
 
 Các ngưỡng là A1 đề nghị; nếu quy định hiệu năng chung của ERP chặt hơn thì theo quy định chung (điều kiện 4.4).
