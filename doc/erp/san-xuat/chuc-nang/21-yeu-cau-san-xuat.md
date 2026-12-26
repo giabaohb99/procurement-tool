@@ -2,9 +2,10 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.1 | 26/12/2026 | NSU209 | Nháp, chờ Agent 4 rà. Màn hình chưa lập trình | Cấp số khi bắt đầu lập trình |
+| 0.2 | 26/12/2026 | NSU209 | Nháp, chờ Agent 4 rà. Sửa cách tính *Số ngày sản xuất* theo plan 0.7 | Cấp số khi bắt đầu lập trình |
+| 0.1 | 26/12/2026 | NSU209 | Viết lần đầu. Màn hình chưa lập trình | |
 
-Tài liệu đi cặp với [`14` Đơn hàng sản xuất](14-don-hang-gia-cong.md). Tên nút, tên ô, tên thẻ lấy đúng theo [bản mẫu màn hình](../plans/261225-yeu-cau-va-don-hang-san-xuat/ban-mau-man-hinh.html) chủ dự án duyệt ngày 25/12/2026. Lý do và các điều đã chốt nằm ở [plan](../plans/261225-yeu-cau-va-don-hang-san-xuat/plan.md).
+Tài liệu đi cặp với [`14` Đơn hàng sản xuất](14-don-hang-gia-cong.md). Tên nút, tên ô, tên thẻ lấy đúng theo [bản mẫu màn hình](../plans/261225-yeu-cau-va-don-hang-san-xuat/ban-mau-man-hinh.html) chủ dự án duyệt ngày 25/12/2026, bản 1.0 A1 chỉnh ngày 26/12/2026. Lý do và các điều đã chốt nằm ở [plan](../plans/261225-yeu-cau-va-don-hang-san-xuat/plan.md).
 
 ## Mục lục
 
@@ -145,7 +146,9 @@ Bảng ngoài chỉ hiện các ô chính. Bấm **nút cây viết** để ghi 
 | Giá bán chai/gói, giá thấp nhất theo CSBH | Số | **Chỉ ghi nhận**, máy không so, không chặn |
 | Yêu cầu khác | Chữ | Được đưa sang cột *Ghi chú* của bản in đơn gửi nơi gia công |
 
-Các ô khóa (Mã hàng, Phân loại, Tên hàng, Tên pháp lý, ĐVT, Quy cách thùng, Số ngày sản xuất) lấy từ danh mục Sản phẩm. Thấy sai thì sửa ở danh mục, không sửa ở đây.
+Các ô khóa (Mã hàng, Phân loại, Tên hàng, Tên pháp lý, ĐVT, Quy cách thùng) lấy từ danh mục Sản phẩm. Thấy sai thì sửa ở danh mục, không sửa ở đây.
+
+*Số ngày sản xuất* máy tính: ngày yêu cầu sẵn kho trừ ngày lập yêu cầu. Ví dụ lập 02/01, cần sẵn kho 06/02 thì ghi 35 ngày.
 
 ### 6.4 Sửa lại
 
@@ -248,7 +251,6 @@ Tài liệu đang viết theo bản mẫu; chốt khác thì sửa đúng mục 
 
 | # | Điểm | Đang viết theo | Mục |
 |---|---|---|---|
-| 1 | *Số ngày sản xuất* lấy theo mã hàng hay theo nơi gia công (trên sheet là công thức chưa đọc) | Theo mã hàng | 6.3 |
-| 2 | *Loại yêu cầu* là ô chữ tạm; đổi kiểu khi làm phần xử lý lại | Ô chữ, mặc định *Mới* | 6.3 |
-| 3 | Bản mẫu không có ô đính tệp trên yêu cầu; plan mục 12 có nhắc *tệp* | Chưa có thẻ tệp | 8 |
-| 4 | Danh sách trên plan có lọc theo thương hiệu, người lập, ngày; bản mẫu chỉ có trạng thái, công ty, *Đang vướng* | Theo bản mẫu | 5 |
+| 1 | *Loại yêu cầu* là ô chữ tạm; đổi kiểu khi làm phần xử lý lại | Ô chữ, mặc định *Mới* | 6.3 |
+| 2 | Bản mẫu không có ô đính tệp trên yêu cầu; plan mục 12 có nhắc *tệp* | Chưa có thẻ tệp | 8 |
+| 3 | Danh sách trên plan có lọc theo thương hiệu, người lập, ngày; bản mẫu chỉ có trạng thái, công ty, *Đang vướng* | Theo bản mẫu | 5 |
