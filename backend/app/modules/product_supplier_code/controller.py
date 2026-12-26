@@ -38,7 +38,7 @@ def list_product_supplier_codes(
     supplier_id: int | None = Query(None, description="Chỉ cặp của nhà cung cấp này"),
     product_id: int | None = Query(None, description="Chỉ cặp của mã này"),
     supplier_item_code: str = Query("", max_length=100, description="Mã bên họ: đúng hay đầu mã; dưới 2 ký tự bỏ qua"),
-    q: str = Query("", max_length=100, description="Tìm theo đầu mã hay tên của mình; dưới 2 ký tự bỏ qua"),
+    q: str = Query("", max_length=100, description="Tìm trong mã và tên của mình như màn Sản phẩm, không cần dấu; dưới 2 ký tự bỏ qua"),
     stock_condition: list[int] | None = Query(None, max_length=3, description="Tình trạng hàng (1 thường, 2 lỗi, 3 thu hồi), nhiều giá trị"),
     status: list[int] | None = Query(None, max_length=3, description="Trạng thái (1 chờ duyệt, 2 đã duyệt, 3 ngưng), nhiều giá trị"),
     sort_by: str | None = Query(None, description="supplier_code (mặc định), supplier_item_code, supplier_item_name, product_code, "

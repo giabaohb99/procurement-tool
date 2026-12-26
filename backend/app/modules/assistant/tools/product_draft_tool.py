@@ -129,6 +129,8 @@ def _validate(fields: dict) -> ProductCreateRequest:
         first = error.errors()[0]
         label = FIELD_LABELS.get(str((first.get("loc") or ("",))[0]), "Dữ liệu")
         limit = (first.get("ctx") or {}).get("max_length")
+        if first.get("type") == "value_error":           # câu của chính schema (mã có ký tự lạ...)
+            raise DraftProblem(str(first["ctx"]["error"])) from None
         raise DraftProblem(f"{label} dài quá {limit} ký tự, bạn rút gọn lại." if limit else f"{label} chưa hợp lệ.") from None
 
 
@@ -153,7 +155,10 @@ def build(ctx: ToolContext, draft: dict, reserved: frozenset[str] = frozenset())
     unit_name = unit.name if unit else ""
     if not unit_name and group is not None and (guess := guess_from_group(ctx.db, group["name"], Product.unit)):
         unit_name = str(guess)
+        find_active_unit(ctx.db, unit_name)
         assumptions.append(f"Đơn vị {unit_name}: theo các mã cùng nhóm {get_group_family(group['name'])}")
+    if not unit_name:               # duoc-CR-917: kho và đơn mua cần ô này, thiếu thì hỏi chứ không tạo
+        raise DraftProblem("Còn thiếu đơn vị tính (ví dụ Cái, Kg, Chai).")
     code = _pick_code(ctx, draft, group, role, assumptions, reserved)
     barcode = normalize_barcode(draft["barcode"]) or ""
     if barcode and (owner := ctx.db.query(Product).filter((Product.barcode == barcode) | (Product.code == barcode)).first()):
@@ -170,8 +175,6 @@ def build(ctx: ToolContext, draft: dict, reserved: frozenset[str] = frozenset())
     fields |= {"hh_code": finished.code, "hh_name": finished.name} if finished else {}
     data = _validate({k: v for k, v in fields.items() if v != ""})
     warnings = _find_duplicates(ctx, data, items)
-    if not unit_name:
-        warnings.append("Chưa có đơn vị tính: kho và đơn mua cần ô này")
     frozen = {**draft, "code": data.code, "role": next(k for k, r in ROLE_NAMES.items() if r == role), "item_group": data.item_group,
               "unit": unit_name, "brand": brand["name"] if brand else "", "barcode": barcode,
               "for_product": finished.code if finished else "", "attributes": attributes}

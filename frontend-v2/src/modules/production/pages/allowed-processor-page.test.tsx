@@ -18,7 +18,7 @@ vi.mock('../hooks/use-allowed-processors', async (orig) => ({
 
 const row = (id: number, patch: Record<string, unknown> = {}) => ({
   scope_id: id, processor_id: 5, processor_code: 'GC5', processor_name: 'Nơi A', legal_name_id: 10 + id, legal_name_code: `T${id}`, legal_name: `Tên ${id}`,
-  record_id: id, record_no: `HS-${id}`, relation_type: 1, relation_label: 'Sở hữu', expiry_state: 1, expiry_label: 'Còn hạn', note: '', ...patch,
+  record_id: id, record_no: `HS-${id}`, relation_type: 1, relation_label: 'Sở hữu', expiry_state: 1, expiry_label: 'Còn hạn', biz_status: 1, biz_status_label: 'Đang kinh doanh', note: '', ...patch,
 })
 
 function Where() {

@@ -326,7 +326,7 @@ TREE["children"].extend([
 
 <h2>Đọc trang so</h2>
 <ol>
-<li>Đầu trang ghi rõ <strong>Bản cũ</strong> và <strong>Bản mới</strong> (mã, số bản, trạng thái, mã và tên sản phẩm). Hai bản phải khác nhau.</li>
+<li>Đầu trang ghi rõ <strong>Bản cũ</strong> và <strong>Bản mới</strong> (mã, số bản, trạng thái, mã và tên sản phẩm). Hai bản phải khác nhau. Hai bản của hai mã sản phẩm khác nhau thì ghi <strong>Bản thứ nhất</strong>, <strong>Bản thứ hai</strong> kèm câu nhắc.</li>
 <li>Khung tóm tắt, ví dụ <em>2 dòng thêm, 1 dòng bỏ, 3 dòng đổi, 10 dòng giữ nguyên</em>, kèm dòng <em>Ô đã đổi: lượng (2), hao hụt % (1)</em>. Hai bản giống hệt thì ghi <em>Hai bản giống hệt nhau, không có dòng nào khác</em>.</li>
 <li>Nếu <strong>đầu phiếu</strong> khác nhau (nơi làm, thùng, tỷ trọng, ghi chú...) thì liệt kê ngay dưới tóm tắt.</li>
 <li>Bảng dòng có cột <strong>Thay đổi</strong> với bốn nhãn: <strong>Thêm</strong> (dòng chỉ có ở bản mới, tô xanh), <strong>Bỏ</strong> (chỉ có ở bản cũ, tô đỏ), <strong>Đổi</strong> (có ở cả hai nhưng khác ô nào đó, tô vàng; ô đổi hiện giá trị cũ gạch ngang rồi giá trị mới) và <strong>Giống</strong>.</li>
@@ -359,7 +359,8 @@ TREE["children"].extend([
 
 <h2>Điều cần biết</h2>
 <ul>
-<li>Khổ A4 dọc; chọn <strong>Mọi tầng</strong> thì phiếu in ngang cho vừa bảng. Tiêu đề bảng lặp lại khi sang trang.</li>
+<li>Khổ A4 dọc; chọn <strong>Mọi tầng</strong> thì phiếu in ngang cho vừa bảng. Tiêu đề bảng lặp lại khi sang trang. Không dòng nào có ghi chú thì phiếu bỏ cột <strong>Ghi chú</strong>.</li>
+<li>Câu nhắc cuối phiếu, ví dụ thiếu đơn vị tồn, ghi rõ mã thành phần nào khi in mọi tầng.</li>
 <li>Dòng tên pháp lý trên phiếu chỉ hiện nếu người in có quyền xem tên pháp lý; không có thì dòng đó được ẩn.</li>
 <li>Mở phiếu in cũng là xem công thức nên được ghi lượt xem, nhưng trên giấy không có dòng thông báo ({ref(AI_XEM, "bài ghi lượt xem")}).</li>
 <li>Nút <strong>In</strong> không hiện nghĩa là tài khoản chưa có quyền in định mức, xem {ref(CR820_QUYEN, "bài quyền")}.</li>
@@ -535,7 +536,7 @@ Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: h�
 <li>Chọn cách xem: tab <strong>Nơi gia công</strong> (nhóm theo nơi) hoặc tab <strong>Tên pháp lý</strong> (nhóm theo tên; chỉ có với người xem được tên pháp lý).</li>
 <li>Tìm nhanh: gõ một phần tên hoặc mã nơi gia công, tên pháp lý, hay chữ trong ghi chú vào ô <strong>Tìm nơi gia công, tên pháp lý, ghi chú…</strong>.</li>
 <li>Lọc: ô <strong>Nơi gia công</strong> (gõ mã hoặc tên), ô <strong>Tên pháp lý</strong>, <strong>Quan hệ</strong>, <strong>Loại tên</strong>, <strong>Hiện trạng hồ sơ</strong>. Nút <strong>Xóa lọc</strong> bỏ hết. Trên điện thoại ô tìm và hai ô <strong>Nơi gia công</strong>, <strong>Tên pháp lý</strong> luôn hiện, ba ô còn lại nằm sau nút hình phễu, danh sách gom theo nhóm và chạm một dòng là mở hồ sơ.</li>
-<li>Đọc bảng: <strong>Nơi gia công</strong>, <strong>Tên pháp lý</strong>, <strong>Hồ sơ số</strong> (bấm để mở hồ sơ), <strong>Quan hệ</strong>, <strong>Giấy tờ</strong> (còn hạn, sắp hết hạn, hết hạn; lấy theo giấy có tình trạng xấu nhất trong hồ sơ), <strong>Ghi chú</strong>.</li>
+<li>Đọc bảng: <strong>Nơi gia công</strong>, <strong>Tên pháp lý</strong>, <strong>Hồ sơ số</strong> (bấm để mở hồ sơ), <strong>Quan hệ</strong>, <strong>Giấy tờ</strong> (còn hạn, sắp hết hạn, hết hạn; lấy theo giấy có tình trạng xấu nhất trong hồ sơ; hồ sơ đã ngưng thì có thêm nhãn <em>Ngưng kinh doanh</em> hoặc <em>Ngưng sử dụng</em>), <strong>Ghi chú</strong>.</li>
 </ol>
 <p>Ví dụ: dòng của nơi gia công A ghi tên <em>Thuốc X 20SL</em>, <strong>Giấy tờ</strong> là <em>Còn hạn</em> nghĩa là giao A làm được. Nếu là <em>Hết hạn</em> thì nên gia hạn giấy trước khi giao.</p>
 <p>Khi lọc theo một tên, nếu có hồ sơ <strong>không giới hạn nơi làm</strong> thì màn hiện khối <em>Hồ sơ không giới hạn nơi làm</em>: các hồ sơ đó chưa ghi nơi gia công nào nên nơi nào cũng làm được; bấm <strong>Hồ sơ số N</strong> để mở.</p>
@@ -573,7 +574,7 @@ Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: h�
 </ul>
 
 <h2>3. Thêm sản phẩm</h2>
-<p>Bấm <strong>Thêm sản phẩm</strong> (trên điện thoại là nút <strong>Thêm</strong>, cần quyền tạo sản phẩm). Hệ thống mở <strong>trang riêng</strong> tên <strong>Thêm sản phẩm</strong> (không còn là hộp nổi), nên có chỗ cho ảnh và các ô chia theo nhóm. Trên cùng là khối <strong>Ảnh sản phẩm</strong>, bên dưới là các ô theo thứ tự: <strong>Loại mã</strong> (bắt buộc), <strong>Phân loại hàng</strong>, <strong>Mã hàng</strong> (định danh duy nhất, không sửa được sau khi tạo), <strong>Tên hàng</strong>, <strong>Thương hiệu</strong>, <strong>Đơn vị tính</strong>, <strong>Mã vạch</strong>, <strong>Thông số kỹ thuật</strong>. Dưới cùng là thẻ riêng <strong>Thuộc tính</strong>, mỗi nhóm ô (ví dụ <strong>Đặc điểm</strong>, <strong>Kích thước</strong>) là một khung nhỏ, đầu khung ghi số ô đã điền. Các ô ít dùng nằm trong nhóm <strong>Thông tin thêm</strong>, bấm vào tiêu đề để mở: <strong>Tên thương mại</strong>, <strong>Tên trên hóa đơn</strong>, <strong>Tên pháp lý</strong>, <strong>Số ngày hạn dùng</strong> (để trống nếu hàng không có hạn; khi ghi lần nhận, máy tự tính hạn dùng của lô = ngày sản xuất + số ngày này), <strong>Dùng cho thành phẩm (mã)</strong> và <strong>(tên)</strong>. Mã mới tự ở trạng thái <strong>Đang dùng</strong>.</p>
+<p>Bấm <strong>Thêm sản phẩm</strong> (trên điện thoại là nút <strong>Thêm</strong>, cần quyền tạo sản phẩm). Hệ thống mở <strong>trang riêng</strong> tên <strong>Thêm sản phẩm</strong> (không còn là hộp nổi), nên có chỗ cho ảnh và các ô chia theo nhóm. Trên cùng là khối <strong>Ảnh sản phẩm</strong>, bên dưới là các ô theo thứ tự: <strong>Loại mã</strong> (bắt buộc), <strong>Phân loại hàng</strong>, <strong>Mã hàng</strong> (định danh duy nhất, không sửa được sau khi tạo), <strong>Tên hàng</strong>, <strong>Thương hiệu</strong>, <strong>Đơn vị tính</strong> (bắt buộc), <strong>Mã vạch</strong>, <strong>Thông số kỹ thuật</strong>. Dưới cùng là thẻ riêng <strong>Thuộc tính</strong>, mỗi nhóm ô (ví dụ <strong>Đặc điểm</strong>, <strong>Kích thước</strong>) là một khung nhỏ, đầu khung ghi số ô đã điền. Các ô ít dùng nằm trong nhóm <strong>Thông tin thêm</strong>, bấm vào tiêu đề để mở: <strong>Tên thương mại</strong>, <strong>Tên trên hóa đơn</strong>, <strong>Tên pháp lý</strong>, <strong>Số ngày hạn dùng</strong> (để trống nếu hàng không có hạn; khi ghi lần nhận, máy tự tính hạn dùng của lô = ngày sản xuất + số ngày này), <strong>Dùng cho thành phẩm (mã)</strong> và <strong>(tên)</strong>. Mã mới tự ở trạng thái <strong>Đang dùng</strong>.</p>
 
 <h3>Tạo nhanh từ mã có sẵn</h3>
 <ol>
@@ -655,15 +656,16 @@ Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: h�
 <h3>Luật đặt mã hàng</h3>
 <ul>
 <li>Mã tự viết HOA và tự bỏ mọi khoảng trắng (đầu, cuối, giữa) ngay khi gõ hay dán: gõ <em>nap 0191</em> thành <strong>NAP0191</strong>. Máy chủ chuẩn hóa thêm một lần nữa khi lưu.</li>
-<li>Tối đa 50 ký tự.</li>
+<li>Tối đa 50 ký tự, chỉ gồm chữ không dấu, số và các dấu <code>.</code> <code>-</code> <code>_</code> <code>/</code>. Gõ ký tự khác (chữ có dấu, dấu nháy, biểu tượng) thì báo ngay dưới ô. Mã cũ không bị ảnh hưởng.</li>
 <li>Khi đã chọn Loại mã hoặc Phân loại hàng mà các mã cùng nhóm có chung một tiền tố (ví dụ NAP0001, NAP0002...), dưới ô hiện <em>Gợi ý mã kế tiếp</em>; bấm <strong>Dùng mã này</strong> để điền. Nhóm không có tiền tố chung thì không có gợi ý, tự đặt mã.</li>
 <li>Bấm <strong>Tạo sản phẩm</strong> thì hệ thống hỏi lại <em>Mã hàng không sửa được sau khi tạo. Tạo mã ...?</em>. Bấm <strong>Tạo mã</strong> để tạo, <strong>Xem lại</strong> để quay lại sửa.</li>
 </ul>
 
-<h3>Hai câu báo lỗi khi tạo mã</h3>
+<h3>Các câu báo lỗi khi tạo mã</h3>
 <ul>
 <li><em>Mã ... đã có: tên hàng</em> (hiện ngay dưới ô Mã hàng khi rời ô hoặc khi bấm tạo): mã này đã có trong hệ thống. Bấm <strong>Mở mã này</strong> để mở mã cũ (thẻ mới) và dùng lại, hoặc đặt mã khác.</li>
 <li><em>Ô "Loại mã" bắt buộc nhập</em> hoặc <em>Ô "Mã hàng" tối đa 50 ký tự</em>: chưa chọn Loại mã, hoặc mã quá dài; sửa đúng ô đó rồi bấm lại.</li>
+<li><em>Đơn vị tính là bắt buộc</em>: chọn đơn vị rồi bấm lại. Mã cũ chưa có đơn vị vẫn sửa được các ô khác.</li>
 </ul>
 <p>Nếu hiện <em>Máy chủ đang bận hoặc đang khởi động lại, chờ ít giây rồi bấm lại</em> thì máy chủ đang khởi động lại; chữ đã gõ vẫn còn trên màn, chờ ít giây rồi bấm lại.</p>
 <ol>

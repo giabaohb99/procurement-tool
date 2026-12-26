@@ -2,7 +2,7 @@
 import pytest
 
 from hdld_factory import client_as  # noqa: F401
-from san_pham_p1_factory_cr809 import add_product, fk_db  # noqa: F401
+from san_pham_p1_factory_cr809 import add_product, add_unit, fk_db  # noqa: F401
 
 URL = "/api/products"
 
@@ -49,7 +49,8 @@ def test_barcode_belongs_to_one_code_only(client, fk_db):  # noqa: F811
 
 
 def test_many_codes_without_barcode_and_clearing(client, fk_db):  # noqa: F811
-    rows = [client.post(URL, json={"code": f"C{i}", "name": "x", "item_role": 1, "barcode": ""}).json()["data"] for i in range(2)]
+    add_unit(fk_db, "Cái")
+    rows = [client.post(URL, json={"code": f"C{i}", "name": "x", "item_role": 1, "unit": "Cái", "barcode": ""}).json()["data"] for i in range(2)]
     assert [r["barcode"] for r in rows] == [None, None]
     pid = rows[0]["id"]
     client.patch(f"{URL}/{pid}", json={"barcode": "222"})

@@ -129,7 +129,13 @@ function LinePrice({ orderId, line, editable }: { orderId: number; line: Payable
     if (unit_price === 'NaN') return setError('Gõ số, ví dụ 1.250')
     if (unit_price === toDecimal(shown)) return
     setError('')
-    patch.mutate({ lineId: line.order_line_id, unit_price }, { onError: () => setError('Chưa lưu được, số vẫn giữ trong ô') })
+    patch.mutate(
+      { lineId: line.order_line_id, unit_price },
+      {
+        onSuccess: () => setPrice(unit_price ? formatUnitPrice(unit_price) : ''),
+        onError: () => setError('Chưa lưu được, số vẫn giữ trong ô'),
+      },
+    )
   }
 
   const label = `Đơn giá gia công ${line.product_code} (đ, không bắt buộc)`

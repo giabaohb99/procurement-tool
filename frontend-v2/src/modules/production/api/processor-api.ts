@@ -16,6 +16,20 @@ export type ProcessingFlagsInput = {
   end_date?: string
 }
 
+/** Tham số giấy pháp lý trên màn hạn (`GET /api/legal-documents/expiring`). */
+export type LegalDueParams = {
+  within_days?: number
+  state?: string[]
+  doc_type?: number
+  exclude_doc_type?: number
+  processor_id?: number
+  brand_id?: number
+  q?: string
+  with_counts?: boolean
+  page?: number
+  size?: number
+}
+
 /** Tham số màn hạn (`GET /api/processor-documents/due`). */
 export type DueParams = {
   q?: string
@@ -68,6 +82,6 @@ export const processorApi = {
 
   listDue: (params: DueParams) => apiGet<DueResult>('/api/processor-documents/due', { params }),
 
-  listLegalExpiring: (params: { within_days?: number; processor_id?: number; brand_id?: number; q?: string; page?: number; size?: number }) =>
+  listLegalExpiring: (params: LegalDueParams) =>
     apiGet<LegalExpiringResult>('/api/legal-documents/expiring', { params }),
 }

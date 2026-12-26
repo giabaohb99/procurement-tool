@@ -71,6 +71,8 @@ export function BomComparePage() {
   const [hideSame, setHideSame] = useState(false)
   const rows = useMemo(() => (diff ? (hideSame ? diff.rows.filter((r) => r.kind !== 'same') : diff.rows) : []), [diff, hideSame])
 
+  const sameProduct = a?.product_id === b?.product_id
+
   let body
   if (!valid) body = <p className="py-6 text-center text-sm text-muted-foreground">Chọn hai bản khác nhau ở màn Định mức rồi bấm So hai bản.</p>
   else if (!can('bom', 'read')) body = <p className="py-6 text-center text-sm text-muted-foreground">Bạn chưa được cấp quyền xem định mức.</p>
@@ -86,9 +88,14 @@ export function BomComparePage() {
     body = (
       <div className="space-y-3">
         <div className="flex flex-col gap-2 md:flex-row md:items-stretch">
-          <Side title="Bản cũ" bom={a} />
-          <Side title="Bản mới" bom={b} />
+          <Side title={sameProduct ? 'Bản cũ' : 'Bản thứ nhất'} bom={a} />
+          <Side title={sameProduct ? 'Bản mới' : 'Bản thứ hai'} bom={b} />
         </div>
+        {!sameProduct && (
+          <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
+            Hai bản này của hai mã sản phẩm khác nhau, nên dòng thêm và dòng bỏ là khác nhau giữa hai mã, không phải thay đổi theo thời gian.
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="button" size="sm" variant="outline" onClick={() => void navigate(appRoutes.production.bomCompareOf(bId, aId), { replace: true })}>
             <ArrowLeftRight className="size-4" /> Đổi chiều

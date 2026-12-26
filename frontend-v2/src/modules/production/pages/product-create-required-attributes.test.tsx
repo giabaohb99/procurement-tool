@@ -27,6 +27,7 @@ beforeEach(() => {
   vi.mocked(apiGet).mockImplementation(async (url: string, config?: unknown) => {
     const params = (config as { params?: Record<string, unknown> } | undefined)?.params ?? {}
     if (url === '/api/item-groups') return { items: [{ id: 5, name: 'Nắp Hdpe' }] }
+    if (url === '/api/units') return { items: [{ name: 'Cái' }] }
     if (url === '/api/attributes') return { items: params.item_group_id ? [{ ...MATERIAL, is_required: true }, COLOR] : [MATERIAL, COLOR] }
     if (url === '/api/products/code-suggestion') return { code: 'NAP1', prefix: 'NAP', basis: 'item_group' }
     if (url === '/api/products/code-check') return { code: params.code, exists: false, product_id: null, product_code: '', product_name: '' }
@@ -58,6 +59,8 @@ it('blocks create while a required attribute is empty and counts the filled boxe
   await openWithGroup(user)
   await user.type(screen.getByLabelText(/Mã hàng/), 'NAP9')
   await user.type(screen.getByLabelText(/Tên hàng/), 'Nắp')
+  await user.click(screen.getByText('Chọn ĐVT'))
+  await user.click(await screen.findByText('Cái'))
   await user.click(screen.getByRole('button', { name: 'Tạo sản phẩm' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Còn thiếu ô bắt buộc: Chất liệu')
   expect(screen.queryByRole('button', { name: 'Tạo mã' })).toBeNull()

@@ -8,6 +8,16 @@ export function normalizeProductCode(text: string | null | undefined): string {
   return (text ?? '').replace(/\s+/g, '').toUpperCase()
 }
 
+/** duoc-CR-917: chữ không dấu, số và `. - _ /`; cùng luật với `is_valid_product_code` ở máy chủ. */
+const PRODUCT_CODE_PATTERN = /^[A-Z0-9][A-Z0-9._/-]*$/
+
+/** Câu báo mã có ký tự không được dùng; ô trống hoặc mã đúng thì chuỗi rỗng. */
+export function getProductCodeFormatError(code: string): string {
+  return code && !PRODUCT_CODE_PATTERN.test(code)
+    ? 'Mã hàng chỉ gồm chữ không dấu, số và các dấu . - _ / (bắt đầu bằng chữ hoặc số)'
+    : ''
+}
+
 /** Trần độ dài của mã hàng, khớp `String(50)` của `tab_product.code`. */
 export const PRODUCT_CODE_MAX_LENGTH = 50
 

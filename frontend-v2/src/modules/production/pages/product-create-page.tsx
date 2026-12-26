@@ -30,6 +30,8 @@ type DraftImage = { id: number; filename: string; file: File; url: string }
  */
 const CREATE_FORM_FIELDS: CrudFormField[] = resolveFormFields(PRODUCT_CRUD_CONFIG.formFields, {}).map((field) => {
   if (field.name === 'item_role') return { ...field, options: ITEM_ROLE_CREATE_OPTIONS }
+  //  duoc-CR-917: mã mới phải có đơn vị tính; trang chi tiết không ép để mã cũ thiếu đơn vị vẫn sửa được ô khác.
+  if (field.name === 'unit') return { ...field, required: true }
   if (field.name === 'name') {
     return {
       ...field, type: 'custom', fitColumn: true, defaultValue: '',

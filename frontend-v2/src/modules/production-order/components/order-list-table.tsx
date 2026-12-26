@@ -143,7 +143,12 @@ export function OrderListTable() {
       { key: 'code', header: 'Số đơn', width: 110, sortable: true, hideable: false, cell: (r) => <span className="font-medium">{r.code}</span> },
       { key: 'order_date', header: 'Ngày đơn', width: 104, sortable: true, cell: (r) => dateCell(r.order_date) },
       { key: 'processor_name', header: 'Nơi gia công', width: 110, wrap: true, cell: (r) => <span title={r.processor_name}>{r.processor_name}</span> },
-      { key: 'product_codes', header: 'Sản phẩm', width: 95, wrap: true, cell: (r) => <span title={r.product_codes.join(', ')}>{r.product_codes.join(', ')}</span> },
+      { key: 'product_codes', header: 'Sản phẩm', width: 95, wrap: true, cell: (r) => (
+        //  Mỗi mã một dòng: xuống dòng giữa chừng không để dấu phẩy đứng đầu dòng.
+        <span className="flex flex-col" title={r.product_codes.join(', ')}>
+          {r.product_codes.map((code) => <span key={code}>{code}</span>)}
+        </span>
+      ) },
       {
         key: 'status',
         header: 'Trạng thái',

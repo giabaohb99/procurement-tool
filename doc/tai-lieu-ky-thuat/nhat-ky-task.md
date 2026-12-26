@@ -1913,6 +1913,25 @@ Mã nguồn: `core/export_xlsx.py`, `core/export_stream.py`, `export_log/xlsx_lo
 
 Dòng dữ liệu cũ ngày 20/05/2026 của Bao Bì Lộc Phát được sửa số lượng từ 200 thành 312 và đơn giá từ 2.000 thành 1.282 đồng. VAT giữ 8%, thành tiền còn 431.982,72 đồng. Dòng chép sang sổ giá được sửa theo. Đã sao lưu hai dòng trước khi sửa và ghi nhật ký ở mã hàng.
 
+## duoc-CR-917-luat-tao-ma-san-pham | Siết luật khi tạo mã sản phẩm mới
+
+- status: xong
+- date: 2026-12-26
+- pic: NSU231
+- tag: Được
+
+Test lại 10 tình huống từng bị lỗi của phần Sản phẩm: năm tình huống đạt, ba tình huống phải sửa, hai tình huống là dữ liệu còn thiếu. Ba chỗ phải sửa đã làm xong.
+
+Mã hàng mới chỉ nhận chữ không dấu, số và các dấu chấm, gạch ngang, gạch dưới, gạch chéo; gõ ký tự khác thì báo ngay dưới ô. Tạo mã phải chọn đơn vị tính, nhờ Trợ lý AI tạo mà thiếu đơn vị thì Trợ lý hỏi lại. Mã có nhiều định mức mặc định thì thẻ mã nói rõ cần chọn nơi gia công. Mã cũ không bị ảnh hưởng.
+
+Bấm thử tiếp màn Định mức gồm so hai bản, in phiếu và nơi gia công được phép: số liệu đều đúng, sửa thêm vài chỗ khó đọc. Phiếu in và tệp Excel mọi tầng nay có tên thành phần chứ không chỉ mã, câu nhắc ghi rõ mã nào. So hai mã khác nhau thì có câu nhắc. Danh sách nơi gia công được phép hiện thêm nhãn khi hồ sơ đã ngưng, gõ không dấu cũng tìm ra tên có chữ đ.
+
+Màn Hạn giấy tờ nơi gia công: bấm hợp đồng, giấy phép hay giấy pháp lý sản phẩm thì khung chi tiết đều mở ngay tại chỗ, không còn dòng thì nhảy trang dòng thì mở khung. Cần sửa đầy đủ thì trong khung có nút mở trang riêng. Màn này trước có hai bảng chồng nhau, nay mỗi lúc chỉ bày một bảng, chọn bằng hai nút có ghi số giấy cần chú ý; danh sách giấy pháp lý có số đếm, phân trang và hiện cả giấy chưa ghi ngày hết hạn mà trước đây bị giấu. Đăng nhập lại thì quay về đúng trang đang mở, giữ cả bộ lọc.
+
+Bấm thử danh sách sản phẩm, duyệt mã nhà cung cấp và xuất Excel bằng 13 tài khoản mẫu: không ai làm được việc ngoài quyền, tệp Excel khớp danh sách. Sửa thêm ba chỗ: ô tìm ở màn Mã nhà cung cấp tìm được chữ nằm giữa tên và không cần dấu, câu báo trùng khi duyệt nêu rõ mã hàng nào, và cột Pháp lý được ẩn với người không có quyền xem pháp lý.
+
+Mã nguồn: `product/code_rules.py`, `product/schema.py`, `product/service.py`, `bom/pick.py`, `product_draft_tool.py`, `product-code-field.tsx`, `product-create-page.tsx`, `print_export_service.py`, `matrix_service.py`, `bom-print-table.tsx`, `bom-diff.ts`, `due-license-sheet.tsx`, `due-contract-sheet.tsx`, `due-legal-document-sheet.tsx`, `login-page.tsx`
+
 ## duoc-CR-916-duong-theo-ngay-bao-cao-san-pham | Biểu đồ đường số mã còn thiếu theo ngày
 
 - status: xong

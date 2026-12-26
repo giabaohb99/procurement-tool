@@ -5,6 +5,7 @@
  * *Nguyên liệu* cùng mã) ghép theo thứ tự xuất hiện: dòng thứ k của bản cũ ghép với dòng thứ k của bản mới. Đổi mã thành phần
  * là một dòng *Bỏ* cộng một dòng *Thêm* (khác khóa ghép). Số so qua `decimalEquals` (chuỗi chuẩn hóa 6 số lẻ) nên `1` và `1.000000` là một.
  */
+import { formatDate } from '@/shared/utils/format-date'
 import { formatDecimal } from './decimal-format'
 import { decimalEquals } from './decimal-text'
 import type { BomLine, BomSummary, Decimal } from '../types/bom'
@@ -141,27 +142,30 @@ export function diffBomLines(before: readonly BomLine[], after: readonly BomLine
 }
 
 const money = (v: Decimal): string => formatDecimal(v) ?? ''
+/** Quy cách 0 nghĩa là chưa khai, để trống thay vì hiện số 0. */
+const packing = (v: Decimal): string => (Number(v) > 0 ? money(v) : '')
+const day = (v: string | null | undefined): string => (orBlank(v) ? formatDate(orBlank(v)) : '')
 const orBlank = (s: string | null | undefined): string => (s ?? '').trim()
 
 /** Những ô đầu phiếu khác nhau giữa hai bản (chỉ ô khác); ô giống nhau không có trong kết quả. */
 export function diffBomHeader(a: BomSummary, b: BomSummary): HeaderChange[] {
   const out: HeaderChange[] = []
-  const num = (field: string, label: string, x: Decimal, y: Decimal) => {
-    if (!decimalEquals(textOf(x), textOf(y))) out.push({ field, label, before: money(x), after: money(y) })
+  const num = (field: string, label: string, x: Decimal, y: Decimal, show = money) => {
+    if (!decimalEquals(textOf(x), textOf(y))) out.push({ field, label, before: show(x), after: show(y) })
   }
   const text = (field: string, label: string, x: string, y: string) => {
     if (x !== y) out.push({ field, label, before: x, after: y })
   }
-  num('carton_qty', 'Quy cách thùng', a.carton_qty, b.carton_qty)
-  num('box_qty', 'Quy cách hộp', a.box_qty, b.box_qty)
+  num('carton_qty', 'Quy cách thùng', a.carton_qty, b.carton_qty, packing)
+  num('box_qty', 'Quy cách hộp', a.box_qty, b.box_qty, packing)
   num('base_qty', 'Lượng gốc', a.base_qty, b.base_qty)
   text('base_unit', 'Đơn vị gốc', orBlank(a.base_unit_name), orBlank(b.base_unit_name))
   num('density', 'Tỷ trọng', a.density, b.density)
   text('processor', 'Làm tại', orBlank(a.processor_name) || 'Làm trong nhà', orBlank(b.processor_name) || 'Làm trong nhà')
   text('purpose', 'Dùng cho', orBlank(a.purpose_label), orBlank(b.purpose_label))
   text('company', 'Công ty', orBlank(a.company_name), orBlank(b.company_name))
-  text('valid_from', 'Hiệu lực từ', orBlank(a.valid_from), orBlank(b.valid_from))
-  text('valid_to', 'Hiệu lực đến', orBlank(a.valid_to), orBlank(b.valid_to))
+  text('valid_from', 'Hiệu lực từ', day(a.valid_from), day(b.valid_from))
+  text('valid_to', 'Hiệu lực đến', day(a.valid_to), day(b.valid_to))
   text('note', 'Ghi chú', normalizeNote(a.note ?? ''), normalizeNote(b.note ?? ''))
   return out
 }

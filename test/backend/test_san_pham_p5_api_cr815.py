@@ -168,6 +168,7 @@ def test_list_filters_sort_blank_last_and_unknown_422(api):
     assert items(supplier_item_code="B%") == [] or [i["supplier_item_code"] for i in items(supplier_item_code="B%")] == ["B_9%"]
     assert len(items(supplier_item_code="%%")) == 0                                                    # "%%" không còn khớp mọi dòng
     assert {i["product_code"] for i in items(q="CHT")} == {"CHT9001"}
+    assert {i["product_code"] for i in items(q="HT9")} == {"CHT9001"}          # chữ nằm giữa mã cũng ra (duoc-CR-917)
     assert {i["stock_condition"] for i in items(stock_condition=[2, 3])} == {2}
     assert {i["status"] for i in items(status=[2])} == {APPROVED} and len(items(status=[1, 2, 3])) == 5
     assert c.get(BASE, params={"status": [1, 2, 3, 1]}).status_code == 422
