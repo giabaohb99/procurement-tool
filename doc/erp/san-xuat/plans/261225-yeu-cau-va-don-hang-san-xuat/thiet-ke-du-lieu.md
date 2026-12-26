@@ -23,6 +23,7 @@ Tài liệu này đi cùng [plan](plan.md), [bản mẫu màn hình](ban-mau-man
 11. [Bảy điểm đã rà với mã](#11-bảy-điểm-đã-rà-với-mã)
 12. [Đổi gì so với bản 0.1](#12-đổi-gì-so-với-bản-01)
 13. [Câu còn mở](#13-câu-còn-mở)
+14. [Đợt sau: Công nợ nơi gia công](#14-đợt-sau-công-nợ-nơi-gia-công-đề-xuất-chưa-lập-trình)
 
 ---
 
@@ -611,3 +612,33 @@ Thêm index trên bảng lớn đang chạy (nhất là nhật ký thao tác) kh
 1. *Trả hàng* (loại 5): hàng của mình quay lại kho nơi gia công (phiếu chuyển, bản này chọn) hay trả đứt cho nơi gia công (phiếu xuất). Hỏi phòng Sản xuất qua A1.
 2. Nơi gia công có nhiều kho vật lý: máy gợi ý kho đầu tiên đang bật sổ, người dùng đổi ở ô kho trong popup. Nếu phòng muốn mỗi nơi gia công một kho mặc định thì thêm một cột ở bảng nhà cung cấp, không đổi bảng của đơn.
 3. Chủ dự án xem cấu trúc này có đúng ý *tổng quát, mở rộng được* không, nhất là cụm bộ phận (mục 4.8, 4.9) và bảng nối (mục 4.5).
+
+## 14. Đợt sau: Công nợ nơi gia công (đề xuất, CHƯA lập trình)
+
+Viết sẵn theo plan mục 10 và điều 23 để khi chủ dự án mở phần này thì làm ngay. Đã đối chiếu với mã `payable/service.py` (`upsert`), `payment_request/service.py` (`SOURCE_TYPES`) ngày 26/12.
+
+**Nguồn tiền.** Dòng đơn đã có cột `unit_price` (đơn giá gia công, cho trống) và khóa quyền `production_price`. Thêm một cột `vat_rate` (số 5,2, cho trống) trên `tab_production_order_line` vì sổ phải trả tách tiền trước thuế và thuế.
+
+**Sinh khoản phải trả.** Mỗi lần nhập loại 1, 2, 3 (nhập thành phẩm, nhập mẫu, nhập dư, điều 23) có `posted_qty` > 0 và dòng có đơn giá thì một khoản phải trả, gọi `payable.upsert` (đã làm sẵn kiểu *chạy lại không nhân đôi* theo `source_type`, `ref_type`, `ref_id`):
+
+| Ô của `tab_payable` | Giá trị |
+|---|---|
+| `source_type` | `production` (giá trị mới, chữ 20) |
+| `ref_type`, `ref_id` | `production_receipt`, id lần nhập |
+| `company_id` | công ty của đơn |
+| `supplier_code`, `supplier_name` | nơi gia công của đơn |
+| `po_id`, `po_code` | 0, số đơn hàng sản xuất (cột `po_code` dùng làm số chứng từ gốc để tìm) |
+| `invoice_no`, `incur_date` | số hóa đơn, ngày của lần nhập |
+| `amount`, `vat` | `posted_qty` × `unit_price`; nhân `vat_rate` nếu có |
+| `due_date` | để trống, hàm tự tính theo số ngày công nợ của nơi gia công |
+
+Gọi ở một hàm `sync_payables(db, order_line_ids)` đặt ngay sau `apply_receipt_totals` trong cùng chuỗi tính lại (mục 6), và khi sửa đơn giá hay thuế suất của dòng (`PATCH .../price`, quyền `production_price.write`). Lần nhập bị gỡ khỏi sổ (`posted_qty` 0) thì khoản về 0; khoản đã có tiền trả hoặc đã có yêu cầu thanh toán thì giữ, nhắc người dùng (luật `payment_block_reason` có sẵn). Đơn hủy: phần đã nhận vẫn phải trả nên khoản giữ nguyên.
+
+**Yêu cầu thanh toán.** Thêm `production` vào `SOURCE_TYPES`; phiếu ghi `source_type` = `production`, `source_ref_id` = id đơn (đã có index `source_type, source_ref_id`). Đường điền sẵn `GET /api/production-orders/{id}/payment-request-prefill` trả nơi gia công, các khoản còn nợ của đơn; duyệt và chi làm ở phần Tài chính như cũ.
+
+**Bốn số trên thẻ.** Phải trả = cộng `total` các khoản của đơn; đã đề nghị = cộng dòng yêu cầu thanh toán chưa hủy trỏ vào các khoản đó; đã trả = cộng `paid_amount`; còn nợ = phải trả trừ đã trả. Hai cột có sẵn `amount_payable`, `amount_paid` trên đơn cộng sẵn để lọc *còn nợ* ở danh sách; hai số giữa tính lúc đọc.
+
+**Migration** `sxdh833` (nối sau head lúc làm): cột `vat_rate` trên dòng đơn; index ghép `ix_tab_payable_source_ref` (`source_type`, `ref_type`, `ref_id`) cho câu tìm của `upsert`. Không thêm bảng.
+
+**Câu còn mở cho chủ dự án:** thuế suất gia công lấy theo dòng hay theo nơi gia công; khoản phải trả thuộc phòng nào (cột `department_id` của sổ phải trả đang là phòng xử lý đơn mua, đề xuất để phòng của người phụ trách đơn).
+

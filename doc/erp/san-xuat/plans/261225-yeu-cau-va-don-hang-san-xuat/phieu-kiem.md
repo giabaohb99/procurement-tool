@@ -5,6 +5,7 @@
 | 0.1 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Nháp, chờ Agent 6 rà | Cấp số khi bắt đầu lập trình |
 | 0.2 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa theo rà của Agent 6: chia popup dòng đơn giữa lát c và d (chờ A1 chốt); cách thử cảnh báo trễ; cách chấm phiếu kho khi sửa lần nhập; thêm tài khoản Chuyên viên có khóa đơn giá; tách hai popup dòng yêu cầu; bổ sung điểm so ở M5, M7, M8, M9, M12; thêm ca ở T01–T33 và bốn dòng quyền | Cấp số khi bắt đầu lập trình |
 | 0.3 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan 0.7 và bản mẫu 1.0: đóng đơn bỏ đặt tay; đơn hủy chỉ Quản lý đổi; nhắc ba số khi đóng; ô Công ty trên đơn; nút Sửa đơn (thêm T38 đề nghị); cột HSD còn lại; hộp Đổi trạng thái hai nhóm; luật Số ngày sản xuất, Kiểm tra NCC, Ngày đủ NVL; đủ tám loại chứng từ dùng bộ máy duyệt; việc duyệt mở từ Trang cá nhân | Cấp số khi bắt đầu lập trình |
+| 0.21 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo điều kiện 4.2, 4.4 và plan điều 47, 48: thêm mục 6.3 nhiều người cùng lúc (NL01–NL06, MySQL thật); T44 tồn từng kho sau mỗi loại lần nhập; H14 ngưỡng 5 câu; ghi nợ xuất theo lô | Cấp số khi bắt đầu lập trình |
 | 0.20 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | M8-15 theo câu màn đang dùng; ô tổng Còn ở kho nơi gia công (kể cả mẫu) theo plan điều 43 | Cấp số khi bắt đầu lập trình |
 | 0.19 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 44, 45: T25 bỏ lần nhập thì phiếu kho tự hủy, phiếu tự sinh không sửa hủy trên màn Phiếu kho; Q23 Sự cố sửa số mẫu qua PATCH /lines | Cấp số khi bắt đầu lập trình |
 | 0.18 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 26 bản ghi rõ: M7-07 hộp xóa ngày gửi có ba lựa chọn | Cấp số khi bắt đầu lập trình |
@@ -373,6 +374,7 @@ Cột *Cách bấm* là kịch bản ngắn; số trong ví dụ lấy theo ví 
 | T40 | Hủy đơn đã có hàng về | d | SX_QL, SX_KD | Đơn 5.000 của dòng A đã nhận về 3.000. Quản lý hủy đơn: máy nhắc đơn đã có hàng về, không chặn; hủy xong yêu cầu ghi Đã nhận về 3.000, dòng A còn chờ lên đơn 2.000 ở thẻ Chờ lên đơn. Phiếu kho của 3.000 không bị hủy theo | | | |
 | T42 | Thiếu lý do ở mọi thao tác bắt lý do (plan điều 37) | c, d | SX_CV, SX_QL | Lần lượt: Bỏ phần còn lại, Đổi trạng thái, Đóng đơn nhận thiếu, Hủy đơn; mỗi việc thử để trống lý do rồi thử lý do chỉ gồm dấu cách. Mong đợi: cả hai lần đều báo lỗi ngay ô lý do (API trả 400 theo ô `reason`, không phải 422), không đổi gì trên đơn và dòng | | | |
 | T43 | Ngày hôm nay theo giờ Việt Nam (máy chủ chạy UTC) | b, c | SX_KD, SX_CV | **Bài tự động** cố định giờ máy chủ ở 18:00 UTC ngày D (tức 01:00 giờ Việt Nam ngày D+1): lập yêu cầu và lập đơn với ngày lập / ngày đơn D+1 phải lưu được, không báo *không được sau hôm nay*; cảnh báo trễ và số ngày trễ tính theo ngày D+1. Mọi chỗ lấy ngày hôm nay trong phân hệ Sản xuất dùng `vn_today()`, không dùng `date.today()` | | | |
+| T44 | Tồn từng kho sau mỗi loại lần nhập (plan điều 47) | d | SX_CV | Đơn của DEGO Holding, một dòng. Lần lượt ghi: nhập thành phẩm 3.000, nhập mẫu 20, nhập dư 60, nhận về 2.000, trả hàng 100. Sau MỖI lần lưu, mở màn Tồn kho đối chiếu: kho nơi gia công tăng đúng ở ba loại nhập, giảm khi nhận về, tăng lại khi trả hàng; kho công ty tăng ngay khi ghi nhận về (chuyển kho hoàn tất ngay, không dừng ở *Đang vận chuyển*), giảm khi trả hàng. Số trên dòng đơn, đơn và yêu cầu khớp sổ kho sau từng bước | | | |
 | T22b | Sửa số đặt khi đơn đang duyệt (plan điều 21) | c | SX_CV, SX_VT | Đơn 3/7 bộ phận đã duyệt; Chuyên viên sửa SL đặt dòng A trong popup: lưu được, **không** duyệt lại, ba nhánh đã duyệt giữ nguyên; Lịch sử thao tác ghi số cũ, số mới; ba bộ phận đã duyệt nhận thông báo. Phần thông báo làm khi ráp duyệt nhiều nhánh (plan điều 36), lát c chưa có, kiểm sau | | | |
 
 ### 6.2 Lát a: các điểm của luồng duyệt nhiều nhánh
@@ -393,6 +395,21 @@ Lát a không có thao tác màn hình mới cho người dùng, nên dùng các
 | L10 | Tranh chấp | Hai người hai nhánh bấm duyệt cùng một giây: cả hai lượt được ghi, chặng xong đúng một lần | | |
 | L11 | Mở đúng chứng từ từ việc và thông báo | Bấm việc ở tab *Việc cần làm* và bấm thông báo của chứng từ thử mở đúng chứng từ đó, không sang Văn bản (hiện link ở tab này gắn cứng sang Văn bản) | | |
 | L12 | Gửi lại sau trả lại | Giữ kết quả mọi nhánh đã duyệt, kể cả chặng đầu; luồng bật chế độ chạy cùng lúc chỉ cho trả về người lập (plan 0.7 điểm 8). Ngoại lệ của chứng từ: Đơn hàng sản xuất đổi nơi gia công hoặc công ty thì bắt đầu lại từ đầu; bộ máy phải có cách để chứng từ yêu cầu duyệt lại từ đầu khi gửi lại | | |
+
+### 6.3 Nhiều người cùng lúc (điều kiện 4.2, thêm 26/12)
+
+Mọi đường ghi phải có **bài kiểm nhiều luồng chạy trên MySQL thật** (không SQLite), hai đến bốn người ghi cùng một chứng từ hoặc cùng một dòng trong cùng lúc. Mong đợi chung: không lập trùng phiếu kho, không lập trùng đơn hay dòng, số trên dòng đơn, đơn và yêu cầu khớp sổ kho sau khi mọi luồng xong, luồng thua nhận lỗi rõ (409 hoặc 400) chứ không 500, không khóa chéo treo (lỗi 1213 phải được thử lại hoặc báo rõ).
+
+| Mã | Đường ghi | Ca nhiều luồng | Kết quả |
+|---|---|---|---|
+| NL01 | Lên đơn từ dòng yêu cầu | Hai Chuyên viên cùng lên đơn từ một dòng còn chờ 1.000, mỗi người đặt 1.000 | |
+| NL02 | Tách đơn | Hai người cùng tách một dòng của cùng một đơn | |
+| NL03 | Duyệt | Hai nhánh cuối ký cùng lúc (B19 của G1); hai người cùng nhánh bấm duyệt cùng lúc | |
+| NL04 | Bỏ phần còn lại / hoàn lại | Một người bỏ phần còn lại trong lúc người khác lên đơn từ chính dòng đó | |
+| NL05 | Đóng đơn / mở lại | Đóng đơn trong lúc người khác lưu lần nhập của đơn đó | |
+| NL06 | Lưu lần nhập | Bốn người cùng lưu lần nhập cho một dòng (bài của Agent 5); hai người cùng sửa một lần nhập | |
+
+Khi rà mã mỗi đường ghi, người rà đòi bài tương ứng ở bảng này; thiếu thì ghi vào phần lỗi của bản rà.
 
 ## 7. Trường (điều kiện 4.3)
 
@@ -715,11 +732,13 @@ Một kịch bản Python chạy trong ảnh api, gọi đường API **ngay tro
 | H11 | Thẻ Trao đổi | 100 trao đổi | 200 ms | 4 | | | |
 | H12 | Thẻ Lịch sử thao tác | 500 dòng nhật ký | 200 ms | 4 | | | |
 | H13 | Thẻ Đơn liên kết, thẻ Nhập kho của yêu cầu | yêu cầu có 10 đơn | 200 ms | 4 | | | |
-| H14 | Mở popup dòng đơn | dòng có 50 lần nhập | 200 ms | 4 | | | |
+| H14 | Mở popup dòng đơn | dòng có 50 lần nhập | 200 ms | 5 (hai câu đầu là gác quyền và phạm vi; điều kiện 4.4 sửa 26/12) | | | |
 | H15 | Lưu popup dòng | 5, 10, 20 lần nhập mới | 800 ms với 20 lần | không tăng theo bình phương | | | |
 | H16 | Tiến độ sản xuất | trang 20, lọc công ty, nơi, khoảng ngày, sắp theo ngày phiếu; trang 1, 50, 500 | 400 ms | 6 | | | |
 | H17 | Xuất Excel danh sách đơn | 10.000 dòng | 15 giây | | | | |
 | H18 | Xuất Excel Tiến độ | 10.000 dòng | 15 giây | | | | |
+
+**Nợ để đợt sau (plan điều 48):** hợp đồng 7.6 đòi xuất Excel đọc theo lô 2.000 dòng và chạy nền khi trên 10.000 dòng. Cả ba đường xuất (yêu cầu, đơn, Tiến độ) đang theo khuôn `check_row_limit` chung của repo: đọc hết rồi chặn khi quá trần. Đợt này chỉ đo H17, H18 ở 10.000 dòng; việc đọc theo lô và chạy nền làm cùng khuôn chung ở đợt sau.
 
 Kèm bảng: mã commit, ngày đo, cấu hình máy thử (lõi, bộ nhớ, giới hạn bộ nhớ của container), số dòng thật của từng bảng lúc đo.
 

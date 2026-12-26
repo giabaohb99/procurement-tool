@@ -130,6 +130,8 @@ Mỗi thao tác có trên bản mẫu là một dòng. Mỗi dòng phải có: �
 
 **Đạt khi:** mọi dòng của lát đang làm đều có đủ ba thứ (API, bài kiểm, lần bấm thật). Dòng nào chưa làm thì ghi rõ để sang đợt nào, không lặng lẽ bỏ.
 
+**Nhiều người cùng lúc.** Mọi đường ghi (lưu lần nhập, lên đơn, tách đơn, duyệt, bỏ phần còn lại, đóng đơn) phải có bài kiểm nhiều luồng trên MySQL thật: nhiều lượt cùng lúc trên cùng một dòng và trên các đơn khác nhau, không lượt nào trả lỗi máy chủ, không sinh trùng chứng từ, số cộng sẵn bằng số tính lại từ gốc, tồn kho khớp. Thêm ngày 26/12 sau khi lượt thử ráp tìm ra lỗi lập trùng phiếu kho và số trên đơn thiếu so với sổ kho khi hai người lưu cùng lúc.
+
 ### 4.3 Đủ trường
 
 Nguồn đối chiếu là plan mục 18 (danh sách trường lấy từ sheet của phòng) và cột *Trên ERP* của nó.
@@ -146,7 +148,7 @@ Nguồn đối chiếu là plan mục 18 (danh sách trường lấy từ sheet 
 | Thẻ Chờ lên đơn | không quá 300 ms | không quá 6 |
 | Gói chính của trang chi tiết (Thông tin chung và Sản phẩm) | không quá 200 ms | không quá 8 |
 | Mỗi thẻ tải riêng (duyệt, nhập kho, vật tư, công nợ, tệp, trao đổi, lịch sử) | không quá 200 ms | không quá 4 |
-| Mở popup dòng | không quá 200 ms | không quá 4 |
+| Mở popup dòng | không quá 200 ms | không quá 5 (hai câu là gác quyền và phạm vi của khung chung) |
 | Lưu popup dòng với 20 lần nhập | không quá 800 ms | không tăng theo bình phương số dòng |
 | Tiến độ sản xuất (trang 20 dòng, có lọc và sắp xếp) | không quá 400 ms | không quá 6 |
 | Xuất Excel 10.000 dòng | không quá 15 giây; nhiều hơn thì chạy nền | |
