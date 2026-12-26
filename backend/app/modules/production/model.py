@@ -8,7 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (JSON, BigInteger, Boolean, Date, DateTime, ForeignKey, Index, Integer, Numeric, SmallInteger,
-                        String, UniqueConstraint)
+                        String, UniqueConstraint, text)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.base_model import AuditMixin, Base, SoftDeleteMixin
@@ -123,6 +123,8 @@ class ProductionOrder(Base, AuditMixin, SoftDeleteMixin):
     approval_done: Mapped[int] = mapped_column(SmallInteger, default=0)
     approval_total: Mapped[int] = mapped_column(SmallInteger, default=0)
     approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    #  Lần gửi duyệt kế tiếp duyệt lại từ đầu (đã đổi nơi gia công hoặc công ty sau khi bị trả lại / từ chối).
+    approval_restart: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("0"))
     status: Mapped[int] = mapped_column(SmallInteger, default=int(ProductionOrderStatus.NOT_SENT))
     status_mode: Mapped[int] = mapped_column(SmallInteger, default=int(StatusChangeMode.AUTO))
     status_reason: Mapped[str] = mapped_column(String(500), default="")

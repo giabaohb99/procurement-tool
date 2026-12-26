@@ -2,20 +2,25 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 12:35.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 12:50.
 
 ## 1. Nhìn nhanh
 
-Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là Agent 4 đã rà và không còn lỗi chặn; *Dữ liệu mẫu* là màn chạy được nhưng chưa nối máy chủ.
+**Toàn bộ đợt này: `████░░░░░░ 42%`**
 
-| Phần việc | Máy chủ | Màn hình | Agent 4 rà | Trên dev |
-|---|---|---|---|---|
-| **Duyệt nhiều nhánh** (Pháp lý trước, sáu bộ phận cùng lúc) | **Xong, đã đẩy** (ff3319188). Agent 3 báo 1.345 bài duyệt cũ đạt, 43 bài mới đạt | Có ô khai cách chạy và mã nhánh ở màn khai luồng | Agent 4 chạy lại bộ 1.860 bài của mốc sáng và rà | Chưa. Chỉ lên dev sau khi Agent 4 rà đạt, vì chạm tám loại chứng từ đang dùng |
-| **Yêu cầu sản xuất** (danh sách, chi tiết, tạo và sửa, popup dòng) | Xong, hai sửa nhỏ đã đẩy (chờ Agent 4 kiểm lại) | Xong bốn màn, **đã nối máy chủ thật**; Agent 6 đã bấm thử ba vai trên máy chủ tạm ở máy | Rà đạt; thử ráp thật 27 lượt gọi khớp | **Đã lên dev** (bản 390bdee57), 15 tài khoản thử đã có; Agent 4 đang bấm thật theo phiếu kiểm |
-| **Đơn hàng sản xuất** tới bước gửi nơi gia công | Xong phần một (lập, sửa, lên đơn, tách, trạng thái). Ba lỗi chặn, lỗ phạm vi công ty, múi giờ đã sửa. Còn khung bộ phận ghi và in mẫu | Xong danh sách, thẻ Chờ lên đơn, trang tạo và sửa, trang chi tiết, các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại (dữ liệu mẫu, phần gọi máy chủ đã viết sẵn). Còn popup dòng, khung bộ phận ghi, lưới bảy bộ phận đọc nhánh thật | Màn danh sách và Chờ lên đơn rà đạt. API phần một: sau sửa **rà đạt** (55 bài, tám đường ghi đều chặn vượt phạm vi công ty). Trang tạo, sửa và chi tiết đơn: lỗi chặn đã sửa, chưa kiểm lại. **Agent 6 đang thử ráp các màn Đơn hàng với máy chủ thật** (rà chéo, vì Agent 4 dồn việc) | Chưa |
-| **Nhập kho** (lần nhập sinh phiếu kho, số dồn về đơn và yêu cầu) | Chưa bắt đầu | Chưa bắt đầu | Chưa | Chưa |
-| **Tiến độ sản xuất**, bản in danh sách hàng cần nhận, công nợ nơi gia công | Chưa bắt đầu | Xong màn Tiến độ (dữ liệu mẫu) | Chưa | Chưa |
-| **Kiểm thử** | Phiếu kiểm bản 0.13; kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ của tám loại chứng từ đã chạy xong làm mốc: **không có bài đỏ có sẵn** (các bài đỏ lúc chạy đều do môi trường thử thiếu Redis, chạy lại đủ môi trường thì đạt hết) | | | |
+| Phần việc | Tỷ trọng | Máy chủ | Màn hình | Agent 4 rà | Trên dev | Tổng | Còn lại |
+|---|---|---|---|---|---|---|---|
+| **Duyệt nhiều nhánh** | 15% | 100% | 100% | 0% | 0% | `█████░░░░░ 50%` | Mã đã đẩy (Agent 3). Chờ Agent 4 chạy lại 1.860 bài kiểm duyệt cũ rồi mới lên dev, vì chạm tám loại chứng từ đang dùng |
+| **Yêu cầu sản xuất** | 20% | 100% | 100% | 100% | 50% | `█████████░ 88%` | Đã lên dev từ 11:35. Còn Agent 4 và chủ dự án bấm thật; bản sửa múi giờ chưa lên dev |
+| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 60% | 75% | 40% | 0% | `████░░░░░░ 44%` | Máy chủ còn: nối vào bộ máy duyệt bảy bộ phận, khung bộ phận ghi, in mẫu. Màn hình còn: popup dòng, khung bộ phận ghi, bật sang máy chủ thật. Agent 6 đang thử ráp |
+| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 10% | 0% | 0% | 0% | `░░░░░░░░░░ 2%` | Đã chốt chữ ký hàm, Agent 3 bắt đầu viết. Màn hình chưa bắt đầu |
+| **Tiến độ sản xuất và bản in danh sách hàng cần nhận** | 10% | 0% | 50% | 0% | 0% | `█░░░░░░░░░ 12%` | Màn Tiến độ xong bằng dữ liệu mẫu; chưa có máy chủ, chưa có bản in |
+
+**Cách tính.** Mỗi phần việc đi qua bốn bước, mỗi bước một phần tư: máy chủ xong, màn hình xong, Agent 4 rà không còn lỗi chặn, lên dev và bấm thật đạt. Bước làm dở là số A1 ước lượng theo các hạng mục đã xong so với còn lại ở cột *Còn lại*, không phải số đo chính xác. Số tổng của cả đợt là trung bình có tỷ trọng; tỷ trọng theo khối lượng việc A1 ước lượng. Con số chỉ lên 100% khi đã bấm thật trên dev, nên mã đẩy xong mà chưa rà, chưa lên dev thì mới được một nửa.
+
+**Chuẩn bị kiểm thử: đủ.** Phiếu kiểm đã có (hơn 130 mục so màn với bản mẫu, hơn 40 thao tác, 28 ca quyền); kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ của tám loại chứng từ đã có mốc: không có bài đỏ có sẵn.
+
+**Đợt sau, không tính vào số trên: 0%.** Công nợ nơi gia công, mẫu in riêng theo nơi gia công, tải bộ hồ sơ, phiếu xuất vật tư từ đơn, chuyển đơn dở từ sheet.
 
 ## 2. Ai đang làm gì
 
