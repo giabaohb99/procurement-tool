@@ -334,7 +334,7 @@ NO_TARGET = {
     "doc_catalog.DocumentFolderSetIn", "doc_catalog.FolderLinkIn", "doc_catalog.FolderUnlinkIn",
     "doc_catalog.FolderMoveIn", "doc_catalog.FolderReorderIn", "doc_catalog.FolderReorderItem",
     "work.SectionMove", "work.TaskMove", "work.AssigneesIn", "work.MemberIn", "work.TransferIn",
-    "approval.ReorderIn", "coffee_point.ResetExecuteIn", "coffee_point.SyncRunIn",
+    "approval.ReorderIn", "approval.StageModeIn", "coffee_point.ResetExecuteIn", "coffee_point.SyncRunIn",
     "document.PreviewApprovalIn", "attachment.ReorderIn", "forum.ReactionIn", "assistant.ConfirmUpdateIn",
     "role.RoleOrder", "employee.EmployeeContactsIn",
     "employee.EmployeeFamiliesIn", "employee.SelfContactsIn", "user.ActiveUpdate", "user.RoleAssign",
