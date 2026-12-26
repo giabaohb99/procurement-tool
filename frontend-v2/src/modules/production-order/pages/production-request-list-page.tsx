@@ -109,8 +109,7 @@ export function ProductionRequestListPage() {
 
   const { data: companies } = useRequestOptions('company')
   const { data: brands } = useRequestOptions('brand')
-  //  Vai Kinh doanh không đọc được danh mục nhân sự (403): bỏ hẳn ô lọc, không để ô rỗng.
-  const { data: requesters, isError: requesterDenied } = useRequestOptions('requester')
+  const { data: requesters } = useRequestOptions('requester')
 
   const filters: ProductionRequestListParams = {
     ...(debouncedValue && { q: debouncedValue }),
@@ -208,11 +207,9 @@ export function ProductionRequestListPage() {
       <QuickFilterField label="Thương hiệu">
         {optionSelect('thương hiệu', brands, brandId, setBrandId)}
       </QuickFilterField>
-      {!requesterDenied && (
-        <QuickFilterField label="Người lập">
-          {optionSelect('người lập', requesters, requesterId, setRequesterId)}
-        </QuickFilterField>
-      )}
+      <QuickFilterField label="Người lập">
+        {optionSelect('người lập', requesters, requesterId, setRequesterId)}
+      </QuickFilterField>
       <QuickFilterField label="Ngày lập">
         <DateRangePicker
           from={dateFrom}

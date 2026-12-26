@@ -24,7 +24,7 @@ export function RequestActivityCards({ request }: { request: ProductionRequestDe
   const target = { entity: REQUEST_ENTITY, entityId: request.id, area: 'request' } as const
   return (
     <>
-      <SharedApprovalCard {...target} mockEvents={mockApprovalEvents(request)} />
+      <SharedApprovalCard {...target} showUpcoming mockEvents={mockApprovalEvents(request)} />
       <SharedCommentsCard {...target} />
       <SharedAuditCard
         {...target}

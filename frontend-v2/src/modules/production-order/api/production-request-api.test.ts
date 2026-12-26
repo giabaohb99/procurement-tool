@@ -31,6 +31,12 @@ describe('productionRequestApi khi nối máy chủ', () => {
     expect(product).toMatchObject({ id: 5, category_name: 'Thuốc', unit_name: 'Chai', legal_name: '', pack_size: 0 })
   })
 
+  it('ô lọc Người lập đọc được mảng trả thẳng, không phân trang', async () => {
+    apiGet.mockResolvedValue([{ id: 7, name: 'Nhân viên 1' }])
+    expect(await productionRequestApi.options('requester')).toMatchObject([{ id: 7, name: 'Nhân viên 1' }])
+    expect(apiGet.mock.lastCall?.[0]).toBe('/api/production-requests/meta/requesters')
+  })
+
   it('xuất Excel chỉ gửi ids khi có chọn dòng', async () => {
     await productionRequestApi.export({ status: '20' })
     expect(downloadFile.mock.lastCall?.[2]).toEqual({ status: '20' })
