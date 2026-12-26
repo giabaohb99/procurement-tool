@@ -113,6 +113,20 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## ERP-NHAT-KY-TRAO-DOI-NHANH-2612 | Dùng chung: Lịch sử thao tác và Trao đổi đọc ít câu hơn (đo H11, H12)
+- status: dang-lam
+- date: 2026-12-26
+- pic: NSU209
+- tag: Hiệu năng
+
+Thẻ Lịch sử thao tác ở mọi màn chi tiết (đường `/api/audit-logs`) trước đây tra tên người thao tác từng dòng, mỗi dòng ba câu (tài khoản, ảnh đại diện, nhân sự): 100 dòng ra 300 câu, 408 ms trên bộ dữ liệu lớn của Sản xuất. Nay tên của cả trang lấy bằng một câu, cùng luật đặt tên như cũ (Hệ thống, tên nhân sự, email, User #id); dữ liệu trả về không đổi. Đo lại: 1 câu ngoài phần nền, 18 ms.
+
+Kiểm: bài mới so tên từng ca với hàm cũ và canh số câu không tăng theo số dòng; 21 tệp bài kiểm cũ có đụng nhật ký thao tác chạy lại đạt.
+
+Mã nguồn: `backend/app/core/audit.py` (thêm `resolve_actors`), `backend/app/modules/audit/controller.py`, `test/backend/test_nhat_ky_ten_nguoi_mot_cau_h12.py`.
+Commit: commit kế.
+Deploy: chưa.
+
 ## SX-DU-LIEU-MAU-DEV-2612 | Yêu cầu và Đơn hàng sản xuất: dữ liệu thử nhiều ca cho dev
 - status: xong
 - date: 2026-12-26
