@@ -18,7 +18,7 @@ from app.core.production_codes import (ProductionApprovalState, ProductionOrderS
 from app.core.vn_time import vn_today
 
 from . import order_approval_bridge as bridge
-from .common import FieldErrors, employee_of_user, lock_fresh, require_reason
+from .common import FieldErrors, employee_of_user, lock_fresh, lock_order_tree, require_reason
 from .model import (ProductionOrder, ProductionOrderDeptInfo, ProductionOrderLine, ProductionOrderLineRequest,
                     ProductionReceipt, ProductionRequest, ProductionRequestLine)
 from .order_status import auto_status, facts_of, refresh_order, status_label, write_log
@@ -257,7 +257,7 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) 
     #  và câu nhắc vượt số tính trên bản mới nhất (điều kiện xong mục kiểm nhiều người cùng lúc).
     order_id = order.id if order is not None else None
     if order_id:
-        lock_fresh(db, ProductionOrder, [order_id])
+        lock_order_tree(db, [order_id])   # dòng đơn rồi đầu đơn, cùng chiều ghi sổ lần nhập
         db.query(ProductionRequestLine.id).filter(
             ProductionRequestLine.id.in_(sorted({ln.request_line_id for ln in data.lines if ln.request_line_id}) or [0])
         ).order_by(ProductionRequestLine.id).with_for_update().all()
@@ -673,7 +673,7 @@ def split_order(db: Session, order: ProductionOrder, line_ids: list[int], target
     actor = _actor(user)
     employee_id = _employee_id(db, user)
     order_id = order.id
-    lock_fresh(db, ProductionOrder, [order_id, target_id])   # hai người cùng tách một đơn đi lần lượt
+    lock_order_tree(db, [order_id, target_id])   # hai người cùng tách một đơn đi lần lượt; dòng trước đầu đơn
     order = db.get(ProductionOrder, order_id)
     lines = _lines(db, order.id)
     reason = split_disabled_reason(order, len(lines))
@@ -745,6 +745,9 @@ def set_status(db: Session, order: ProductionOrder, status: int, reason: str, us
     actor = _actor(user)
     employee_id = _employee_id(db, user)
     reason = require_reason(reason)
+    order_id = order.id
+    lock_order_tree(db, [order_id])   # hủy đơn trong lúc người khác lưu lần nhập: lượt lưu chờ rồi thấy đơn đã hủy
+    order = db.get(ProductionOrder, order_id)
     try:
         target = ProductionOrderStatus(status)
     except ValueError:
@@ -824,7 +827,7 @@ def can_close(order: ProductionOrder, lines: list[ProductionOrderLine]) -> bool:
 
 def close_order(db: Session, order: ProductionOrder, reason: str, user) -> tuple[dict | None, list[dict]]:
     order_id = order.id
-    lock_fresh(db, ProductionOrder, [order_id])   # hai người cùng bấm thì người sau thấy bản người trước
+    lock_order_tree(db, [order_id])   # hai người cùng bấm thì người sau thấy bản người trước; dòng trước đầu đơn
     order = db.get(ProductionOrder, order_id)
     actor = _actor(user)
     ensure_open(order)
@@ -856,7 +859,7 @@ def close_order(db: Session, order: ProductionOrder, reason: str, user) -> tuple
 def reopen_order(db: Session, order: ProductionOrder, user) -> tuple[dict | None, list[dict]]:
     """Mở lại đơn đã đóng: phần thiếu lại tính là đã lên đơn (điều 41); dòng yêu cầu đã lên nơi khác thì nhắc vượt."""
     order_id = order.id
-    lock_fresh(db, ProductionOrder, [order_id])   # hai người cùng bấm thì người sau thấy bản người trước
+    lock_order_tree(db, [order_id])   # hai người cùng bấm thì người sau thấy bản người trước; dòng trước đầu đơn
     order = db.get(ProductionOrder, order_id)
     actor = _actor(user)
     if order.closed_at is None:
