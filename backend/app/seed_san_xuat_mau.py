@@ -44,6 +44,7 @@ class Seeder:
         self.today = vn_today()
         self.rows: list[tuple[str, str, str, str]] = []   # (số chứng từ, ca, tài khoản nên mở, ghi chú)
         self.problems: list[str] = []
+        self.notes: list[str] = []        # điều cần biết nhưng không phải ca hỏng (thiếu tài khoản tùy chọn...)
         self.codes: dict[str, str] = {}   # mã ca -> số chứng từ, để bảng tra ghi số thay cho mã ca
 
     # ── người dùng, thẻ, tìm lại ────────────────────────────────────────────────────────────────────────────────
@@ -54,6 +55,11 @@ class Seeder:
         if user is None:
             raise SystemExit(f"Thiếu tài khoản {code}: chạy python -m app.seed_san_xuat_dev trước")
         return user
+
+    def has_user(self, code: str) -> bool:
+        from app.modules.user.model import User
+
+        return self.db.query(User.id).filter(User.email == f"{code.lower()}@dego.test").first() is not None
 
     def emp(self, code: str) -> int:
         return int(self.user(code).employee_id or 0)
@@ -129,6 +135,7 @@ class Seeder:
             db.add(second)
             db.commit()
         self.brand2_id = second.id
+        self._fix_demo_vat()
         self.processors = self._processors(9)
         self.company_site = self._company_site()
         #  Bốn nơi gia công đầu dùng cho các ca nhập kho: phải có kho vật lý bật sổ.
@@ -137,7 +144,18 @@ class Seeder:
         #  Nơi gia công cuối KHÔNG có kho bật sổ (nếu đúng vậy) để có một lần nhập ghi sổ lỗi.
         self.no_wh_processor = next((s for s in reversed(self.processors) if self._usable_of(s) is None), None)
         #  Ca công nợ T36: hai nơi gia công DEMO riêng, thuế suất 0% và 8% (cột `vat` của nhà cung cấp, plan điều 49).
-        self.vat0, self.vat8 = self._vat_processor("SXDEMO-NGCT0", 0), self._vat_processor("SXDEMO-NGCT8", 8)
+        self.vat0, self.vat8 = self._vat_processor("SXDEMO-NGCT0", 0), self._vat_processor("SXDEMO-NGCT8", 0.08)
+
+    def _fix_demo_vat(self) -> None:
+        """Bản cũ của seed ghi `vat` = 8 (phần trăm) cho nơi gia công DEMO, làm SupplierOut lỗi và danh sách nhà cung cấp
+        trả 500. Chữa về tỉ lệ (8 -> 0.08); chỉ đụng nhà cung cấp mã SXDEMO."""
+        from app.modules.supplier.model import Supplier
+
+        bad = (self.db.query(Supplier).filter(Supplier.code.like("SXDEMO%"), Supplier.vat >= 1).all())
+        for supplier in bad:
+            supplier.vat = float(supplier.vat) / 100
+        if bad:
+            self.db.commit()
 
     def _processors(self, n: int) -> list:
         from app.modules.supplier.model import Supplier
@@ -155,20 +173,22 @@ class Seeder:
                 if existing not in rows:
                     rows.append(existing)
                 continue
-            supplier = Supplier(code=code, name=f"Nơi gia công DEMO {i:02d}", is_processor=True, is_active=True, vat=8)
+            supplier = Supplier(code=code, name=f"Nơi gia công DEMO {i:02d}", is_processor=True, is_active=True,
+                                vat=0.08)
             db.add(supplier)
             db.flush()
             rows.append(supplier)
         db.commit()
         return rows[:n]
 
-    def _vat_processor(self, code: str, vat: int):
+    def _vat_processor(self, code: str, vat: float):
+        """`vat` của nhà cung cấp là TỈ LỆ (0.08 = 8%), schema SupplierOut đòi nhỏ hơn 1."""
         from app.modules.supplier.model import Supplier
 
         supplier = self.db.query(Supplier).filter(Supplier.code == code).first()
         if supplier is None:
-            supplier = Supplier(code=code, name=f"Nơi gia công DEMO thuế {vat}%", is_processor=True, is_active=True,
-                                vat=vat)
+            supplier = Supplier(code=code, name=f"Nơi gia công DEMO thuế {round(vat * 100)}%", is_processor=True,
+                                is_active=True, vat=vat)
             self.db.add(supplier)
             self.db.commit()
         self._processor_site(supplier)
@@ -221,7 +241,7 @@ class Seeder:
 
     # ── yêu cầu ─────────────────────────────────────────────────────────────────────────────────────────────
     def request(self, key: str, who: str, lines: list[tuple], text: str, *, submit: bool = True, brand: bool = True,
-                days_ago: int = 10, brand_id: int | None = None):
+                days_ago: int = 10, brand_id: int | None = None, company_id: int = COMPANY_ID):
         """lines: [(mã SXDEMO, số thùng, quy cách, nơi gia công đề xuất (chỉ số trong self.processors) hoặc None)]."""
         from app.modules.production import request_service
         from app.modules.production.schema import RequestIn, RequestLineIn
@@ -231,7 +251,7 @@ class Seeder:
                                    wish_processor_id=self.processors[proc].id if proc is not None else None,
                                    request_kind="Mới")
                      for i, (code, cartons, pack, proc) in enumerate(lines)]
-        data = RequestIn(company_id=COMPANY_ID, brand_id=(brand_id or self.brand_id) if brand else None,
+        data = RequestIn(company_id=company_id, brand_id=(brand_id or self.brand_id) if brand else None,
                          request_date=self.today - timedelta(days=days_ago), note=self.note(key, text), submit=False,
                          lines=req_lines)
         req, _ = request_service.save_request(self.db, None, data, self.user(who))
@@ -277,13 +297,14 @@ class Seeder:
                 .order_by(ProductionRequestLine.line_no).all())
 
     # ── đơn ─────────────────────────────────────────────────────────────────────────────────────────────────
-    def order(self, key: str, proc: int, lines: list[tuple], text: str, *, days_ago: int = 0, who: str = "SX_CV"):
+    def order(self, key: str, proc: int, lines: list[tuple], text: str, *, days_ago: int = 0, who: str = "SX_CV",
+              company_id: int = COMPANY_ID):
         """lines: [(dòng yêu cầu hoặc None, mã SXDEMO, số đặt, số mẫu, quy cách hoặc None)]."""
         from app.modules.production import order_service
         from app.modules.production.schema import OrderIn, OrderLineIn
 
         supplier = self.processors[proc] if isinstance(proc, int) else proc
-        data = OrderIn(company_id=COMPANY_ID, processor_id=supplier.id,
+        data = OrderIn(company_id=company_id, processor_id=supplier.id,
                        order_date=self.today - timedelta(days=days_ago), note=self.note(key, text),
                        lines=[OrderLineIn(request_line_id=rl.id if rl is not None else None,
                                           product_id=self.products[code].id, qty_ordered=D(str(qty)),
@@ -399,6 +420,7 @@ class Seeder:
         self.receipt_cases()
         self.payable_cases()
         self.round2_cases()
+        self.round3_cases()
 
 
 def _skip(seeder: Seeder, key: str, kind: str = "order"):
@@ -1087,6 +1109,44 @@ def round2_cases(self: Seeder) -> None:
                      "SX_CV2 / Tài chính")
 
 
+def round3_cases(self: Seeder) -> None:
+    """Đợt 3: người Kinh doanh thứ hai cùng phòng A (Q02, Q24) và chứng từ của công ty 2 (Q16, Q28, Q29). Cần tài khoản
+    SX_KD3, SX_KDC, SX_CVC, SX_QLC của gói dựng dev; thiếu thì ghi vào danh sách ca chưa dựng, không dừng."""
+    from app.modules.employee.model import Employee
+
+    once_req = partial(self.once, self.find_request)
+    once = partial(self.once, self.find_order)
+    missing = [c for c in ("SX_KD3", "SX_KDC", "SX_CVC", "SX_QLC") if not self.has_user(c)]
+    if missing:
+        self.notes.append(f"Đợt 3 (công ty 2, SX_KD3) chưa dựng: thiếu tài khoản {', '.join(missing)}; chạy "
+                          "python -m app.seed_san_xuat_dev bản mới rồi chạy lại seed này")
+        return
+    once_req("YC40", "Yêu cầu nháp của SX_KD: SX_KD3 cùng phòng A thấy mà không sửa được", "SX_KD3",
+             lambda: self.request("YC40", "SX_KD", [("SXDEMO02", 5, 24, None)], "nháp của SX_KD", submit=False))
+    once_req("YC41", "Yêu cầu SX_KD3 đã gửi: SX_KD cùng phòng thấy, Trưởng phòng A duyệt", "SX_KD / SX_TPKD",
+             lambda: self.request("YC41", "SX_KD3", [("SXDEMO03", 10, 20, None)], "SX_KD3 đã gửi"))
+
+    company2 = self.db.query(Employee.company_id).filter(Employee.id == self.emp("SX_CVC")).scalar()
+    if not company2 or company2 == COMPANY_ID:
+        self.notes.append("Đợt 3: dev chỉ có một công ty, bỏ các ca công ty 2")
+        return
+    once_req("YC42", "Yêu cầu của công ty 2 (SX_KDC đã gửi): người công ty 1 không thấy; phòng KD công ty 2 chưa có "
+             "trưởng phòng nên phiên duyệt kẹt", "SX_KDC / SX_CVC",
+             lambda: self.request("YC42", "SX_KDC", [("SXDEMO01", 10, 100, None)], "công ty 2 đã gửi",
+                                  company_id=company2))
+    once("DH80", "Đơn nháp của công ty 2 (SX_CVC lập): SX_CV công ty 1 không thấy", "SX_CVC / SX_QLC",
+         lambda: self.order("DH80", 1, [(None, "SXDEMO02", 240, 0, 24)], "công ty 2 nháp", who="SX_CVC",
+                            company_id=company2)[0])
+
+    def company2_sent():
+        order = self.order("DH81", 1, [(None, "SXDEMO04", 96, 0, 48)], "công ty 2 đã gửi duyệt", who="SX_CVC",
+                           company_id=company2)[0]
+        self.submit(order, who="SX_CVC")
+        return order
+    once("DH81", "Đơn của công ty 2 đã gửi duyệt (không nhập kho: công ty 2 chưa có kho bật sổ)", "SX_CVC / SX_QLC",
+         company2_sent)
+
+
 def _payment_request(self: Seeder, order, tag: str = "TT31", submit: bool = False) -> None:
     from app.modules.payment_request import service as pr_service
     from app.modules.payment_request.schema import LineIn, PRequestCreate
@@ -1126,6 +1186,7 @@ Seeder.receipt_cases = receipt_cases
 Seeder.payable_cases = payable_cases
 Seeder._payment_request = _payment_request
 Seeder.round2_cases = round2_cases
+Seeder.round3_cases = round3_cases
 Seeder._receipt_ids = _receipt_ids
 
 
@@ -1162,6 +1223,8 @@ def main(argv: list[str]) -> int:
     finally:
         db.close()
     print(table)
+    for note in seeder.notes:
+        print(f"Ghi chú: {note}")
     if seeder.problems:
         print("\nCa chưa dựng được:")
         for p in seeder.problems:

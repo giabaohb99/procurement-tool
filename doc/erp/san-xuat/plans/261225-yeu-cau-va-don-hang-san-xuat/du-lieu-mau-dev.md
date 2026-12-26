@@ -4,6 +4,7 @@
 |---|---|---|
 | 0.1 | 26/12/2026 | Bản đầu: 17 yêu cầu, 35 đơn, 1 yêu cầu thanh toán; chạy thử trọn trên MySQL tạm hai lần, lần hai không thêm dòng nào |
 | 0.2 | 26/12/2026 | Đợt 2 theo đối chiếu phiếu kiểm 0.25 của bên kiểm thử: thêm 14 yêu cầu, 33 đơn, 1 yêu cầu thanh toán đã gửi duyệt; mỗi ca một nguồn yêu cầu riêng; bảng tra ghi số chứng từ thay mã ca; phòng Kinh doanh B có trưởng phòng SX_TPKD2. Dev đã nạp đợt 1 thì chạy lại chỉ thêm ca mới |
+| 0.3 | 26/12/2026 | Thuế suất nơi gia công DEMO ghi tỉ lệ 0.08 (bản trước ghi 8 làm danh sách nhà cung cấp lỗi 500), chạy lại tự chữa; đợt 3: SX_KD3 cùng phòng A và chứng từ công ty 2 (YC40, YC41, YC42, DH80, DH81), cần tài khoản SX_KD3, SX_KDC, SX_CVC, SX_QLC của gói dựng dev, thiếu thì chỉ in ghi chú |
 
 ## Cách chạy
 
@@ -132,8 +133,9 @@ lệch, xem bảng máy in ra cuối lượt chạy.
 - **DHSX00060** (ca công nợ thuế 8%): bỏ lần nhập 1.000 đã nằm trong yêu cầu thanh toán gộp theo số hóa đơn. Hiện khoản
   của lần nhập đó bị xóa, không giữ số và không có cảnh báo. Đây là lỗi đã báo bên Công nợ ngày 26/12. Sửa xong, chạy lại
   ca này trên cơ sở dữ liệu mới để thấy cảnh báo. Lúc chạy, seed in dòng **Ca DH63** ở danh sách ca chưa dựng được.
-- Chưa có (chờ tài khoản hoặc chờ mã): chứng từ của công ty 2 và SX_KD3 cùng phòng A (Q02, Q16, Q24, Q28, Q29); hạn dùng
-  của mã (M8-05, 06); lần nhập Chờ ghi sổ (M8-17 đến 20); định mức và phiếu xuất vật tư (M7-14, T35); tệp đính kèm (T34);
+- Đợt 3 (Q02, Q16, Q24, Q28, Q29) nằm cuối bảng máy in khi gói dựng dev đã có SX_KD3, SX_CVC, SX_QLC. Yêu cầu của công
+  ty 2 kẹt duyệt vì phòng Kinh doanh công ty 2 chưa có trưởng phòng.
+- Chưa có (chờ mã): hạn dùng của mã (M8-05, 06); lần nhập Chờ ghi sổ (M8-17 đến 20); định mức và phiếu xuất vật tư (M7-14, T35); tệp đính kèm (T34);
   khoản đã trả một phần.
 - Đơn từ **DHSX00017** tới **DHSX00027** đặt trạng thái tay bởi SX_QL. Màn đơn hiện nhãn trạng thái tay, nút **Trả về tự
   động** đưa về trạng thái máy tính.
