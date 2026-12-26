@@ -211,7 +211,7 @@ function RequestsTable({ data }: { data: OrderPayables }) {
   const { can } = usePermission()
   const canCreate = can('payment_request', 'create')
   const canOpen = can('payment_request', 'read')
-  const open = data.entries.filter((entry) => Number(entry.not_requested) > 0)
+  const open = data.entries.filter((entry) => entry.not_requested === true)
 
   //  Trang tạo của Tài chính nhận `?payables=` (như màn Công nợ phải trả); duyệt và chi làm ở đó (plan mục 10).
   const createRequest = () => {

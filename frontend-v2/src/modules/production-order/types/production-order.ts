@@ -442,8 +442,8 @@ export interface PayableEntry {
   amount: string
   vat: string
   total: string
-  /** Phần chưa đưa vào yêu cầu thanh toán nào; lớn hơn 0 thì còn lập phiếu được. */
-  not_requested: string
+  /** Khoản còn nợ và chưa có yêu cầu thanh toán nào đang sống trỏ vào: còn lập phiếu được. */
+  not_requested: boolean
 }
 
 export interface PayableRequest {

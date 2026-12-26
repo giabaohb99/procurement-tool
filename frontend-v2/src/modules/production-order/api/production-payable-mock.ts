@@ -48,7 +48,7 @@ export async function mockGetPayables(orderId: number): Promise<OrderPayables> {
       amount: money(amount),
       vat: money(vat),
       total: money(total),
-      not_requested: money(total - covered),
+      not_requested: total - covered > 0,
     })
   }
   const payable = entries.reduce((acc, entry) => acc + Number(entry.total), 0)
