@@ -70,11 +70,11 @@ def test_hai_nguoi_cung_nhanh_bam_duyet_cung_luc(mysql, round_no):  # noqa: F811
             except HTTPException as exc:
                 db.rollback()
                 (refused if exc.status_code in (403, 409) else errors).append(f"{exc.status_code} {exc.detail}")
-            except IntegrityError:
-                #  Lượt thua chèn trùng phần bộ phận lượt thắng vừa ghi. Đường API `approve_dept` bắt lỗi này, lùi cả giao
-                #  dịch và trả 409 "Phần này vừa được lưu ở nơi khác": coi như bị từ chối, không có gì của lượt thua ghi xuống.
+            except IntegrityError as exc:
+                #  Từ bản khóa cây đơn ở đầu `save_rows` (Agent 5, 26/12), lượt thua phải gặp 409 nhánh đã duyệt, không
+                #  còn chèn trùng phần bộ phận.
                 db.rollback()
-                refused.append("409 trùng phần bộ phận (API trả 409)")
+                errors.append(f"chèn trùng thay vì 409: {exc!r}"[:300])
             except Exception as exc:  # noqa: BLE001
                 errors.append(repr(exc))
 
@@ -87,6 +87,9 @@ def test_hai_nguoi_cung_nhanh_bam_duyet_cung_luc(mysql, round_no):  # noqa: F811
     assert not errors, errors
     assert len(wins) == 1, (wins, refused)
     assert len(refused) == 1, refused
+    #  Mong muốn (Agent 4): 409 "Nhánh này vừa có người duyệt". Hiện lượt thua gặp 403 "không đang giữ việc" vì câu kiểm
+    #  người giữ việc đứng trước câu kiểm nhánh đã khóa; đã báo bên Đơn hàng, sửa xong thì siết thành chỉ nhận 409.
+    assert refused[0].startswith(("409", "403")), refused
     with mysql() as db:
         order = db.get(ProductionOrder, order_id)
         assert order.approval_done == before + 1, "số nhánh đã duyệt tăng đúng 1"

@@ -4,10 +4,12 @@ import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from
 import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 
+import { usePermission } from '@/core/authorization/use-permission'
 import { Button } from '@/shared/ui/button'
 import { Progress } from '@/shared/ui/progress'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { isReceiptOffline } from '../api/production-receipt-api'
+import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import {
   useLineReceipts,
   usePostingQueue,
@@ -82,6 +84,7 @@ export function ProductionReceiptEditor({
   onClose,
 }: ProductionReceiptEditorProps) {
   const offline = isReceiptOffline()
+  const { can } = usePermission()
   const { data, isLoading, isError } = useLineReceipts(orderId, lineId)
   const { save, saveQty, retry, refresh } = useReceiptMutations(orderId, lineId)
   const posting = usePostingQueue(orderId, lineId, refresh)
@@ -98,6 +101,9 @@ export function ProductionReceiptEditor({
   const busyRef = useRef(false)
 
   const editable = canEdit && (data?.can_edit_receipts ?? false)
+  //  Đơn đóng hay hủy khi còn lần chờ ghi sổ thì bảng khóa, nhưng hàng đã nhập vẫn phải vào sổ: máy chủ nhận `retry` với
+  //  người có quyền sửa đơn, bất kể trạng thái đơn.
+  const canPost = editable || can(PRODUCTION_ENTITY.order, 'write')
   const warehouses = data?.warehouses ?? NO_WAREHOUSES
   const rows = buildReceiptRows(data?.receipts ?? [], draft)
   const changes = countReceiptChanges(rows)
@@ -250,7 +256,7 @@ export function ProductionReceiptEditor({
               <Progress value={(posting.progress.done / posting.progress.total) * 100} className="h-1.5" />
             </div>
           ) : (
-            editable &&
+            canPost &&
             waitingIds.length > 0 && (
               <div className="flex flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
                 <span>Còn {waitingIds.length} lần nhập chờ ghi sổ; số trên đơn chưa tính các lần này.</span>
@@ -264,6 +270,7 @@ export function ProductionReceiptEditor({
             rows={rows}
             //  Đang ghi sổ thì khóa bảng: sửa một lần vừa gửi đi ghi là không biết sổ ăn theo số nào.
             canEdit={editable && posting.progress === null}
+            canRetry={canPost && posting.progress === null}
             warehouses={warehouses}
             shelfLifeDays={data.shelf_life_days}
             packSize={packSize}
