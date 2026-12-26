@@ -72,6 +72,10 @@ FIELD_LABELS: dict[str, str] = {
     "system_product_code": "Mã sản phẩm hệ thống", "tax_code": "Mã số thuế", "unit": "ĐVT",
     "uom": "ĐVT", "volume_range": "Khoảng sản lượng", "warehouse": "Kho", "warehouse_address": "Địa chỉ kho",
     "warehouse_code": "Mã kho",
+    #  Yêu cầu và Đơn hàng sản xuất.
+    "processor_note": "Ghi chú của nơi gia công", "plan_change_note": "Ghi chú đổi kế hoạch",
+    "qty_ordered": "Số đặt", "qty_sample": "Số mẫu Lab", "qty_carton": "Số thùng", "pack_size": "Quy cách thùng",
+    "sent_date": "Ngày gửi đơn NCC", "material_ready_date": "Ngày đủ NVL", "min_sale_price": "Giá bán thấp nhất",
 }
 
 #  Nhóm mã lỗi Pydantic v2 → một kiểu câu.

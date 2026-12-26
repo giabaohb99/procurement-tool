@@ -2,18 +2,18 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 12:50.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 13:35.
 
 ## 1. Nhìn nhanh
 
-**Toàn bộ đợt này: `████░░░░░░ 42%`**
+**Toàn bộ đợt này: `█████░░░░░ 50%`**
 
 | Phần việc | Tỷ trọng | Máy chủ | Màn hình | Agent 4 rà | Trên dev | Tổng | Còn lại |
 |---|---|---|---|---|---|---|---|
-| **Duyệt nhiều nhánh** | 15% | 100% | 100% | 0% | 0% | `█████░░░░░ 50%` | Mã đã đẩy (Agent 3). Chờ Agent 4 chạy lại 1.860 bài kiểm duyệt cũ rồi mới lên dev, vì chạm tám loại chứng từ đang dùng |
+| **Duyệt nhiều nhánh** | 15% | 100% | 100% | 100% | 0% | `████████░░ 75%` | Agent 4 chạy lại bộ bài kiểm duyệt cũ trên mã mới: 1.816 đạt, 0 đỏ, không bài cũ nào đổi kết quả. Sắp lên dev (chờ Agent 4 tới chỗ dừng) |
 | **Yêu cầu sản xuất** | 20% | 100% | 100% | 100% | 50% | `█████████░ 88%` | Đã lên dev từ 11:35. Còn Agent 4 và chủ dự án bấm thật; bản sửa múi giờ chưa lên dev |
-| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 60% | 75% | 40% | 0% | `████░░░░░░ 44%` | Máy chủ còn: nối vào bộ máy duyệt bảy bộ phận, khung bộ phận ghi, in mẫu. Màn hình còn: popup dòng, khung bộ phận ghi, bật sang máy chủ thật. Agent 6 đang thử ráp |
-| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 10% | 0% | 0% | 0% | `░░░░░░░░░░ 2%` | Đã chốt chữ ký hàm, Agent 3 bắt đầu viết. Màn hình chưa bắt đầu |
+| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 90% | 85% | 50% | 0% | `██████░░░░ 56%` | Máy chủ: đã nối bộ máy duyệt bảy bộ phận và khung bộ phận ghi; còn in mẫu và ba lỗi từ lượt thử ráp. Màn hình còn: popup dòng (phần sửa số đặt), bật sang máy chủ thật. Agent 6 thử ráp xong: luồng chính ba vai chạy đúng, còn ba lỗi phải sửa trước khi bật |
+| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 15% | 0% | 0% | 0% | `░░░░░░░░░░ 4%` | Đã chốt chữ ký hàm, Agent 3 bắt đầu viết. Màn hình chưa bắt đầu |
 | **Tiến độ sản xuất và bản in danh sách hàng cần nhận** | 10% | 0% | 50% | 0% | 0% | `█░░░░░░░░░ 12%` | Màn Tiến độ xong bằng dữ liệu mẫu; chưa có máy chủ, chưa có bản in |
 
 **Cách tính.** Mỗi phần việc đi qua bốn bước, mỗi bước một phần tư: máy chủ xong, màn hình xong, Agent 4 rà không còn lỗi chặn, lên dev và bấm thật đạt. Bước làm dở là số A1 ước lượng theo các hạng mục đã xong so với còn lại ở cột *Còn lại*, không phải số đo chính xác. Số tổng của cả đợt là trung bình có tỷ trọng; tỷ trọng theo khối lượng việc A1 ước lượng. Con số chỉ lên 100% khi đã bấm thật trên dev, nên mã đẩy xong mà chưa rà, chưa lên dev thì mới được một nửa.
@@ -26,11 +26,11 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 | Agent | Đang làm | Việc kế |
 |---|---|---|
-| Agent 5 (máy chủ) | Nối Đơn hàng vào bộ máy duyệt nhiều nhánh; khung bộ phận ghi; chữ ký hàm nhập kho cho Agent 3 | Luồng bảy bộ phận trong dữ liệu thử của dev; in mẫu |
-| Agent 3 (máy chủ) | Chờ chữ ký hàm từ Agent 5 để viết hàm đồng bộ lần nhập sang phiếu kho | In đơn cơ bản |
-| Agent 2 (màn hình) | Lưới bảy bộ phận đọc nhánh thật; khung bộ phận ghi | Popup dòng đơn (phần sửa số đặt); bật các màn Đơn hàng sang máy chủ thật khi Agent 6 thử ráp đạt |
-| Agent 6 (màn hình) | Thử ráp các màn Đơn hàng của Agent 2 với máy chủ thật (rà chéo) | Nối màn Tiến độ khi có API |
-| Agent 4 (kiểm thử) | Bấm thật phần Yêu cầu trên dev; chạy lại 1.860 bài duyệt trên mã có phần duyệt nhiều nhánh | Rà phần duyệt nhiều nhánh; rà các hộp của đơn |
+| Agent 5 (máy chủ) | Sửa lỗi từ lượt thử ráp (tách dòng sang đơn đã có dòng đó; đóng thiếu trả phần thiếu về chờ lên đơn) | In đơn mẫu mặc định; nối nhập kho khi Agent 3 viết xong |
+| Agent 3 (máy chủ) | Viết hàm đồng bộ lần nhập sang phiếu kho; sửa một bài canh đang đỏ do phần duyệt nhiều nhánh | In đơn cơ bản |
+| Agent 2 (màn hình) | Sửa hai lỗi từ lượt thử ráp; popup dòng đơn (phần sửa số đặt) | Bật các màn Đơn hàng sang máy chủ thật |
+| Agent 6 (màn hình) | Thử ráp lượt hai: gửi duyệt bảy bộ phận, khung bộ phận ghi | Nối màn Tiến độ khi có API |
+| Agent 4 (kiểm thử) | Bấm thật phần Yêu cầu trên dev (đã thấy một lỗi phạm vi, đang kiểm thêm) | Bấm thật phần duyệt nhiều nhánh trên tám loại chứng từ cũ; rà các hộp của đơn |
 
 ## 3. Mốc kế tiếp
 
@@ -42,7 +42,7 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 - Bấm thử phần Yêu cầu sản xuất trên dev và báo chỗ chưa đúng ý.
 - Phiên Agent 3 và Agent 6 hiện nhãn chờ trả lời một hộp hỏi.
-- Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 39; thấy sai thì báo. Điều đáng xem nhất: điều 14 (đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại), 19 (nút Bỏ phần còn lại), 30 (Quản lý làm được mọi việc của Chuyên viên), 33 (thương hiệu bắt buộc khi gửi duyệt).
+- Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 41; thấy sai thì báo. Điều đáng xem nhất: điều 14 (đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại), 19 (nút Bỏ phần còn lại), 30 (Quản lý làm được mọi việc của Chuyên viên), 33 (thương hiệu bắt buộc khi gửi duyệt).
 
 ## 5. Việc đã gác
 

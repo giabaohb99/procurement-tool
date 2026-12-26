@@ -437,6 +437,8 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 37. Thiếu lý do ở mọi thao tác bắt lý do (bỏ phần còn lại, đổi trạng thái, đóng đơn nhận thiếu, hủy) thì báo lỗi ngay tại ô lý do; lý do toàn khoảng trắng coi như thiếu.
 38. Hai ô *Ngày NCC xác nhận đủ NVL* và *Ngày dự kiến NCC có hàng* ghi được cả khi chưa có *Ngày gửi đơn NCC*: màn nhắc *chưa có ngày gửi đơn*, vẫn lưu. Ô *Ngày gửi đơn NCC* vẫn chỉ mở khi đơn đủ duyệt (giả định 7). Lý do: theo luật nhắc, không chặn; người dùng có khi biết lịch của nơi gia công trước khi ghi ngày gửi.
 39. Mọi chỗ so với *hôm nay* (ngày lập, ngày đơn, ngày gửi, cảnh báo trễ) lấy theo giờ Việt Nam, không theo giờ máy chủ.
+40. Bộ phận bấm *Lưu và duyệt* khi còn ô chưa ghi: màn hỏi trước *Còn ô chưa ghi, vẫn duyệt?* rồi mới gửi, vì duyệt xong thì khối bị khóa. Màn tự kiểm ô trống theo danh sách ô máy chủ trả; máy chủ không chặn, vẫn trả câu nhắc sau khi duyệt.
+41. Đóng đơn khi nhận thiếu: phần thiếu **quay lại *Chờ lên đơn*** của yêu cầu, giống luật hủy đơn (điều 20). Ví dụ: đặt 2.100, nhận 500, đóng đơn thì 1.600 quay lại chờ lên đơn; muốn đặt nơi khác thì lên đơn mới, không cần nữa thì bấm *Bỏ phần còn lại*. Hộp Đóng đơn ghi rõ câu này. Lý do: không mất dấu số thiếu, và yêu cầu chỉ Hoàn thành khi phần thiếu đã được đặt lại hoặc đã bỏ có lý do.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 

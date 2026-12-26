@@ -243,6 +243,8 @@ TARGETS.update({
 NO_TARGET = {
     #  Đơn hàng sản xuất: ba ngày mốc và danh sách id dòng khi tách đơn, không có cột chữ.
     "production.OrderDatesIn", "production.OrderSplitIn",
+    #  Khung ghi bộ phận: `values` là JSON (chữ trần 500 kiểm ở service theo kiểu ô); lời duyệt ghi vào bộ máy duyệt.
+    "production.DeptRowIn", "production.DeptSaveIn", "production.DeptApproveIn",
     #  bao-CR-810 màn Mã chưa có đơn vị (`stock/unit_suggest_controller.py`): chỉ mang id mã và id đơn vị (tối đa 500 dòng ở schema).
     "stock.ApplyIn", "stock.ApplyItem",
     #  bao-CR-810 phần A: lớp TRẢ RA của các màn kho (`stock/warehouse_schema.py`), tên không theo đuôi READ_SUFFIXES; không ghi bảng.
@@ -334,7 +336,7 @@ NO_TARGET = {
     "doc_catalog.DocumentFolderSetIn", "doc_catalog.FolderLinkIn", "doc_catalog.FolderUnlinkIn",
     "doc_catalog.FolderMoveIn", "doc_catalog.FolderReorderIn", "doc_catalog.FolderReorderItem",
     "work.SectionMove", "work.TaskMove", "work.AssigneesIn", "work.MemberIn", "work.TransferIn",
-    "approval.ReorderIn", "coffee_point.ResetExecuteIn", "coffee_point.SyncRunIn",
+    "approval.ReorderIn", "approval.StageModeIn", "coffee_point.ResetExecuteIn", "coffee_point.SyncRunIn",
     "document.PreviewApprovalIn", "attachment.ReorderIn", "forum.ReactionIn", "assistant.ConfirmUpdateIn",
     "role.RoleOrder", "employee.EmployeeContactsIn",
     "employee.EmployeeFamiliesIn", "employee.SelfContactsIn", "user.ActiveUpdate", "user.RoleAssign",
