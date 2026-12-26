@@ -508,17 +508,18 @@ def get_line_popup(oid: int, line_id: int, db: Session = Depends(get_db), user=D
     from app.modules.approval.steps_service import my_branch_codes
 
     order = _readable(db, oid, user)
-    line = _line_of(db, order, line_id)
+    found = receipt_service.line_base(db, order, line_id)
+    if found is None:
+        raise HTTPException(404, "Không tìm thấy dòng đơn")
     can_write = _can(db, order, user, "write")
     is_open = not order_service.is_closed(order)
-    employee = employee_of_user(db, user)
-    incident = (not can_write and order_service.INCIDENT_BRANCH in my_branch_codes(
-        db, ENTITY, order.id, employee.id if employee else 0))
-    detail = order_query.detail(db, order, lambda lines: {})
-    base = next((ln for ln in detail["lines"] if ln["id"] == line.id), {})
+    incident = False
+    if not can_write:
+        employee = employee_of_user(db, user)
+        incident = order_service.INCIDENT_BRANCH in my_branch_codes(db, ENTITY, order.id, employee.id if employee else 0)
     actions = {"can_edit_receipts": can_write and is_open, "can_edit_qty": can_write and is_open,
                "can_edit_sample": is_open and (can_write or incident)}
-    return success(receipt_service.line_popup(db, order, line, actions, base))
+    return success(receipt_service.line_popup(db, order, found[1], actions))
 
 
 @router.post("/{oid}/lines/{line_id}/receipts")

@@ -10,13 +10,13 @@ Hai bước (thiết kế dữ liệu mục 7):
 from decimal import Decimal
 
 from fastapi import HTTPException
-from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, func
+from sqlalchemy.orm import Session, aliased
 
 from app.core.production_codes import (PRODUCTION_RECEIPT_KIND_LABELS, ProductionReceiptKind, ProductionReceiptState)
 from app.core.vn_time import vn_today
 
-from .common import FieldErrors, dec, name_map
+from .common import FieldErrors, dec
 from .model import ProductionOrder, ProductionOrderLine, ProductionOrderLineRequest, ProductionReceipt
 from .order_status import status_label
 from .schema import ReceiptBatchIn, ReceiptFields
@@ -49,47 +49,29 @@ def kind_label(kind: int) -> str:
 # ── kho mặc định ────────────────────────────────────────────────────────────
 
 
-def _usable_sub(db: Session, **site_filters):
-    """Ngăn *Dùng được* đầu tiên của kho vật lý bật sổ thỏa điều kiện."""
-    from app.core.stock_codes import SubWarehouseKind, WarehouseLevel
-    from app.modules.catalog.model import Warehouse
-
-    site_ids = (db.query(Warehouse.id).filter(Warehouse.level == int(WarehouseLevel.SITE),
-                                              Warehouse.is_active.is_(True), *site_filters.values())
-                .order_by(Warehouse.sort_order, Warehouse.id))
-    return (db.query(Warehouse).filter(Warehouse.parent_id.in_(site_ids),
-                                       Warehouse.sub_kind == int(SubWarehouseKind.USABLE),
-                                       Warehouse.is_active.is_(True), Warehouse.uses_stock_ledger.is_(True))
-            .order_by(Warehouse.parent_id, Warehouse.sort_order, Warehouse.id).first())
-
-
 def default_warehouses(db: Session, order: ProductionOrder) -> dict:
-    """Hai kho điền sẵn (hợp đồng 7.1): ngăn Dùng được của kho nơi gia công, của kho công ty. `None` khi chưa có kho bật sổ."""
-    from app.core.stock_codes import WarehouseType
+    """Hai kho điền sẵn (hợp đồng 7.1): ngăn Dùng được, bật sổ, của kho vật lý nơi gia công (`supplier_id` = nơi gia công
+    của đơn) và của kho vật lý công ty (công ty của đơn). Một câu cho cả hai. `None` khi chưa có kho bật sổ."""
+    from sqlalchemy import and_, or_
+
+    from app.core.stock_codes import SubWarehouseKind, WarehouseLevel, WarehouseType
     from app.modules.catalog.model import Warehouse
 
-    processor = _usable_sub(db, kind=Warehouse.warehouse_type == int(WarehouseType.PROCESSOR),
-                            owner=Warehouse.supplier_id == order.processor_id)
-    company = _usable_sub(db, kind=Warehouse.warehouse_type == int(WarehouseType.COMPANY),
-                          owner=Warehouse.company_id == order.company_id)
-    labels = warehouse_labels(db, [w.id for w in (processor, company) if w is not None])
-    return {"processor": {"id": processor.id, "label": labels.get(processor.id, "")} if processor else None,
-            "company": {"id": company.id, "label": labels.get(company.id, "")} if company else None}
-
-
-def warehouse_labels(db: Session, ids) -> dict[int, str]:
-    """Nhãn kho dạng *kho vật lý / ngăn*."""
-    from app.modules.catalog.model import Warehouse
-
-    wanted = {int(i) for i in ids if i}
-    if not wanted:
-        return {}
-    rows = db.query(Warehouse.id, Warehouse.name, Warehouse.parent_id).filter(Warehouse.id.in_(wanted)).all()
-    parents = name_map(db, Warehouse, (r[2] for r in rows))
-    return {i: (f"{parents[p]} / {n}" if p in parents else n) for i, n, p in rows}
-
-
-# ── popup dòng (7.1) ────────────────────────────────────────────────────────
+    site = aliased(Warehouse)
+    is_processor = and_(site.warehouse_type == int(WarehouseType.PROCESSOR), site.supplier_id == order.processor_id)
+    is_company = and_(site.warehouse_type == int(WarehouseType.COMPANY), site.company_id == order.company_id)
+    rows = (db.query(Warehouse.id, Warehouse.name, site.name, site.warehouse_type)
+            .join(site, site.id == Warehouse.parent_id)
+            .filter(site.level == int(WarehouseLevel.SITE), site.is_active.is_(True), or_(is_processor, is_company),
+                    Warehouse.sub_kind == int(SubWarehouseKind.USABLE), Warehouse.is_active.is_(True),
+                    Warehouse.uses_stock_ledger.is_(True))
+            .order_by(site.sort_order, site.id, Warehouse.sort_order, Warehouse.id).all())
+    out = {"processor": None, "company": None}
+    for wid, name, site_name, wtype in rows:
+        slot = "processor" if wtype == int(WarehouseType.PROCESSOR) else "company"
+        if out[slot] is None:
+            out[slot] = {"id": wid, "label": f"{site_name} / {name}"}
+    return out
 
 
 def receipt_out(r: ProductionReceipt, labels: dict, doc_codes: dict) -> dict:
@@ -108,36 +90,94 @@ def receipt_out(r: ProductionReceipt, labels: dict, doc_codes: dict) -> dict:
     }
 
 
-def _doc_codes(db: Session, receipts) -> dict[int, str]:
+def receipts_with_names(db: Session, *filters, order_by_cols=None) -> tuple[list, dict, dict]:
+    """Lần nhập kèm nhãn kho (vật lý / ngăn) và số phiếu kho trong MỘT câu. Trả (các lần nhập, nhãn kho, số phiếu)."""
+    from app.modules.catalog.model import Warehouse
     from app.modules.stock.model import StockDoc
 
-    return name_map(db, StockDoc, (r.stock_doc_id for r in receipts), "code")
+    src, src_site, dst, dst_site = (aliased(Warehouse) for _ in range(4))
+    query = (db.query(ProductionReceipt, src.name, src_site.name, dst.name, dst_site.name, StockDoc.code,
+                      ProductionOrderLine.product_code)
+             .join(ProductionOrderLine, ProductionOrderLine.id == ProductionReceipt.order_line_id)
+             .outerjoin(src, src.id == ProductionReceipt.from_warehouse_id)
+             .outerjoin(src_site, src_site.id == src.parent_id)
+             .outerjoin(dst, dst.id == ProductionReceipt.to_warehouse_id)
+             .outerjoin(dst_site, dst_site.id == dst.parent_id)
+             .outerjoin(StockDoc, StockDoc.id == ProductionReceipt.stock_doc_id)
+             .filter(*filters))
+    rows = query.order_by(*(order_by_cols or [ProductionReceipt.receipt_no, ProductionReceipt.id])).all()
+    labels, codes, products = {}, {}, {}
+
+    def label(name, site_name):
+        return f"{site_name} / {name}" if site_name else (name or "")
+
+    receipts = []
+    for r, src_name, src_site_name, dst_name, dst_site_name, doc_code, product_code in rows:
+        receipts.append(r)
+        if r.from_warehouse_id:
+            labels[r.from_warehouse_id] = label(src_name, src_site_name)
+        if r.to_warehouse_id:
+            labels[r.to_warehouse_id] = label(dst_name, dst_site_name)
+        if r.stock_doc_id:
+            codes[r.stock_doc_id] = doc_code or ""
+        products[r.id] = product_code
+    return receipts, labels, {"codes": codes, "products": products}
 
 
-def line_popup(db: Session, order: ProductionOrder, line: ProductionOrderLine, actions: dict, base_line: dict) -> dict:
-    """Gói popup dòng đơn (M8): mọi ô của dòng ở gói chính, thêm phần yêu cầu, hạn dùng, kho điền sẵn, quyền, các lần nhập."""
-    from app.modules.product.model import Product
+def line_base(db: Session, order: ProductionOrder, line_id: int) -> tuple[ProductionOrderLine, dict] | None:
+    """Dòng đơn kèm mọi tên và phần yêu cầu nối tới, MỘT câu (thay cho dựng cả gói chính của đơn)."""
+    from app.modules.catalog.model import Unit
+    from app.modules.product.model import Product, ProductBrand
+    from app.modules.supplier.model import Supplier
 
     from .model import ProductionRequest, ProductionRequestLine
 
-    link = (db.query(ProductionRequest.code, ProductionRequestLine.need_date, ProductionRequestLine.note)
-            .join(ProductionRequestLine, ProductionRequestLine.request_id == ProductionRequest.id)
-            .join(ProductionOrderLineRequest, ProductionOrderLineRequest.request_line_id == ProductionRequestLine.id)
-            .filter(ProductionOrderLineRequest.order_line_id == line.id).first())
-    shelf_days = db.query(Product.shelf_life_days).filter(Product.id == line.product_id).scalar()
-    receipts = (db.query(ProductionReceipt).filter(ProductionReceipt.order_line_id == line.id)
-                .order_by(ProductionReceipt.receipt_no, ProductionReceipt.id).all())
-    labels = warehouse_labels(db, [w for r in receipts for w in (r.from_warehouse_id, r.to_warehouse_id)])
-    doc_codes = _doc_codes(db, receipts)
-    return {
-        **base_line,
-        "request_code": link[0] if link else base_line.get("request_code", ""),
-        "need_date": link[1] if link else None, "request_note": link[2] if link else "",
-        "shelf_life_months": round(shelf_days / 30) if shelf_days else None,
-        "warehouses": default_warehouses(db, order),
-        **actions,
-        "receipts": [receipt_out(r, labels, doc_codes) for r in receipts],
+    row = (db.query(ProductionOrderLine, Product.name, Product.legal_name, Product.item_group, Product.shelf_life_days,
+                    Unit.name, ProductBrand.name, ProductionRequestLine.id, ProductionRequest.code,
+                    ProductionRequestLine.need_date, ProductionRequestLine.note, Supplier.name,
+                    func.count(ProductionReceipt.id))
+           .outerjoin(Product, Product.id == ProductionOrderLine.product_id)
+           .outerjoin(Unit, Unit.id == ProductionOrderLine.unit_id)
+           .outerjoin(ProductBrand, ProductBrand.id == ProductionOrderLine.brand_id)
+           .outerjoin(ProductionOrderLineRequest, ProductionOrderLineRequest.order_line_id == ProductionOrderLine.id)
+           .outerjoin(ProductionRequestLine, ProductionRequestLine.id == ProductionOrderLineRequest.request_line_id)
+           .outerjoin(ProductionRequest, ProductionRequest.id == ProductionRequestLine.request_id)
+           .outerjoin(Supplier, Supplier.id == ProductionRequestLine.wish_processor_id)
+           .outerjoin(ProductionReceipt, and_(ProductionReceipt.order_line_id == ProductionOrderLine.id,
+                                              ProductionReceipt.is_cancelled.is_(False)))
+           .filter(ProductionOrderLine.id == line_id, ProductionOrderLine.order_id == order.id)
+           .group_by(ProductionOrderLine.id, Product.name, Product.legal_name, Product.item_group,
+                     Product.shelf_life_days, Unit.name, ProductBrand.name, ProductionRequestLine.id,
+                     ProductionRequest.code, ProductionRequestLine.need_date, ProductionRequestLine.note, Supplier.name)
+           .first())
+    if row is None:
+        return None
+    (ln, product_name, legal_name, item_group, shelf_days, unit_name, brand_name, rl_id, request_code, need_date,
+     request_note, wish_name, receipt_count) = row
+    from .order_query import produce_label
+
+    sent = (ln.qty_ordered or ZERO) + (ln.qty_sample or ZERO)
+    return ln, {
+        "id": ln.id, "line_no": ln.line_no, "product_id": ln.product_id, "product_code": ln.product_code,
+        "product_name": product_name or "", "legal_name": legal_name or "", "category_name": item_group or "",
+        "unit_name": unit_name or "", "pack_size": ln.pack_size, "brand_name": brand_name or "",
+        "qty_ordered": dec(ln.qty_ordered), "qty_sample": dec(ln.qty_sample), "qty_sent": dec(sent),
+        "qty_produced": dec(ln.qty_produced), "qty_invoiced": dec(ln.qty_invoiced),
+        "qty_received": dec(ln.qty_received), "qty_returned": dec(ln.qty_returned),
+        "qty_remaining": dec(sent - (ln.qty_produced or ZERO)), "produce_label": produce_label(ln),
+        "receipt_count": int(receipt_count or 0), "note": ln.note, "request_line_id": rl_id,
+        "request_code": request_code or "", "wish_processor_name": wish_name or "",
+        "need_date": need_date, "request_note": request_note or "",
+        #  Màn tính hạn dùng theo ngày cho khớp máy chủ (rà Agent 4: tính theo tháng lệch vài ngày).
+        "shelf_life_days": shelf_days, "shelf_life_months": round(shelf_days / 30) if shelf_days else None,
     }
+
+
+def line_popup(db: Session, order: ProductionOrder, base_line: dict, actions: dict) -> dict:
+    """Gói popup dòng đơn (M8): dòng, kho điền sẵn, quyền, mọi lần nhập kể cả đã bỏ."""
+    receipts, labels, extra = receipts_with_names(db, ProductionReceipt.order_line_id == base_line["id"])
+    return {**base_line, "warehouses": default_warehouses(db, order), **actions,
+            "receipts": [receipt_out(r, labels, extra["codes"]) for r in receipts]}
 
 
 # ── lưu một lượt (7.2) ──────────────────────────────────────────────────────
@@ -151,6 +191,12 @@ def _validate_one(item: ReceiptFields, prefix: str, label: str, current: Product
     sent = item.model_fields_set if current is not None else set(ALL_FIELDS) | {"kind", "doc_date", "qty"}
     values = {name: getattr(item, name) for name in ALL_FIELDS if name in sent}
     errors = []
+    if current is not None:
+        #  Ô bắt buộc gửi null khi sửa: báo theo ô, không ghi None vào cột không cho trống (rà Agent 4).
+        for name in ("kind", "doc_date", "qty", "lab_result", "lab_resolved"):
+            if name in values and values[name] is None:
+                errors.append({"field": f"{prefix}.{name}", "message": f"{label}: ô này không để trống được"})
+                values.pop(name)
     if current is not None and "kind" in values and values["kind"] != current.kind:
         errors.append({"field": f"{prefix}.kind", "message": f"{label}: không đổi loại của lần nhập đã lưu; bỏ lần này "
                                                             "rồi thêm lần mới"})
@@ -173,8 +219,9 @@ def _validate_one(item: ReceiptFields, prefix: str, label: str, current: Product
     elif doc_date > vn_today():
         errors.append({"field": f"{prefix}.doc_date", "message": f"{label}: ngày không được sau hôm nay"})
     qty = merged("qty")
-    if current is None and (qty is None or qty <= 0):
-        errors.append({"field": f"{prefix}.qty", "message": f"{label}: số lượng phải lớn hơn 0"})
+    if (current is None or "qty" in values) and (qty is None or qty <= 0):
+        message = "số lượng phải lớn hơn 0" if current is None else "số lượng phải lớn hơn 0; không nhập nữa thì bấm Bỏ"
+        errors.append({"field": f"{prefix}.qty", "message": f"{label}: {message}"})
     mfg, exp = merged("mfg_date"), merged("exp_date")
     if mfg and exp and exp < mfg:
         errors.append({"field": f"{prefix}.exp_date", "message": f"{label}: hạn dùng phải sau ngày sản xuất"})
@@ -184,14 +231,10 @@ def _validate_one(item: ReceiptFields, prefix: str, label: str, current: Product
             if slot is None:
                 values[name] = None
                 continue
-            if merged(name) is None:
-                default = defaults.get(slot)
-                if default is None:
-                    errors.append({"field": f"{prefix}.{name}",
-                                   "message": f"{label}: chưa có kho {'nơi gia công' if slot == 'processor' else 'công ty'} "
-                                              "bật sổ kho để điền sẵn, chọn kho"})
-                else:
-                    values[name] = default["id"]
+            if merged(name) is None and defaults.get(slot) is not None:
+                values[name] = defaults[slot]["id"]
+            #  Chưa có kho bật sổ để điền sẵn thì vẫn LƯU lần nhập; bước ghi sổ báo lỗi kèm câu giải thích, dựng kho xong bấm
+            #  Làm lại (thiết kế dữ liệu mục 8 dòng *Kho tại nơi gia công*, rà chéo Agent 3).
     return values, errors
 
 
@@ -205,6 +248,14 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     actor = getattr(user, "id", 0) or 0
     ensure_open(order)
     before = order.status
+    #  Mở giao dịch mới và khóa dòng đơn làm câu đầu: hai người thêm lần nhập cùng lúc đi lần lượt, câu đọc sau khóa thấy bản
+    #  người trước vừa lưu nên số lần không trùng (rà ráp lượt ba của Agent 6). Không khóa các lần nhập (tránh khóa chéo với
+    #  hàm đồng bộ đang giữ khóa lần nhập và chờ khóa dòng).
+    order_id, line_id = order.id, line.id
+    db.commit()
+    db.query(ProductionOrderLine.id).filter(ProductionOrderLine.id == line_id).with_for_update().first()
+    order = db.get(ProductionOrder, order_id)
+    line = db.get(ProductionOrderLine, line_id)
     existing = {r.id: r for r in db.query(ProductionReceipt).filter(ProductionReceipt.order_line_id == line.id)}
     defaults = default_warehouses(db, order)
     from app.modules.product.model import Product
@@ -249,7 +300,9 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         db.add(row)
         created.append(row)
     updated_ids: list[int] = []
+    shrinking: set[int] = set()   # lần nhận về, trả hàng bị sửa giảm: ghi sổ trước cùng nhóm gỡ
     for current, values in staged_update:
+        old_qty = current.qty
         stock_change = any(name in values and getattr(current, name) != values[name] for name in STOCK_FIELDS)
         for name, value in values.items():
             setattr(current, name, value if value is not None or name not in TEXT_FIELDS else "")
@@ -257,6 +310,9 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         if stock_change:
             current.state = int(ProductionReceiptState.PENDING)
             touched.append(current.id)
+            if current.kind in _MOVE_KINDS and "qty" in values and values["qty"] is not None and old_qty is not None \
+                    and values["qty"] < old_qty:
+                shrinking.add(current.id)
         updated_ids.append(current.id)
     for rid in data.cancel:
         current = existing[rid]
@@ -283,13 +339,22 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     touched = [r.id for r in created] + touched
     if qty_changes:
         refresh_order(db, order, actor_user=actor)
+        if data.qty_ordered is not None and order.approval_state == 2:
+            from .order_service import notify_approved
+
+            notify_approved(db, order, f"Đơn {order.code}: dòng {line.line_no} ({line.product_code}) "
+                                       f"{'; '.join(qty_changes)}", actor)
     record(db, actor, ENTITY, order.id, "update",
            f"Nhập kho dòng {line.line_no} ({line.product_code}): thêm {len(created)}, sửa {len(updated_ids)}, "
            f"bỏ {len(data.cancel)}, thôi bỏ {len(data.restore)}"
            + (f"; {'; '.join(qty_changes)}" if qty_changes else ""), doc_code=order.code or "", commit=False)
     db.commit()   # hết bước 1; từ đây mỗi lần nhập một giao dịch riêng
 
-    results = [_sync_one(db, rid, actor) for rid in _sync_order(db, list(dict.fromkeys(touched)))]
+    results = [_sync_one(db, rid, actor) for rid in _sync_order(db, list(dict.fromkeys(touched)), shrinking)]
+    if results:
+        from .order_status import settle_line_totals
+
+        settle_line_totals(db, [line_id])
     failed = {r["id"] for r in results if r["state"] == int(ProductionReceiptState.FAILED)}
     db.expire_all()
     line = db.get(ProductionOrderLine, line.id)
@@ -315,9 +380,10 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
 _MOVE_KINDS = (int(ProductionReceiptKind.BRING_HOME), int(ProductionReceiptKind.RETURN))
 
 
-def _sync_order(db: Session, receipt_ids: list[int]) -> list[int]:
-    """Thứ tự ghi sổ trong một lượt để tồn không âm giữa chừng (rà ráp của Agent 6): bỏ lần nhận về, trả hàng trước; rồi lần
-    nhập (1, 2, 3); rồi nhận về, trả hàng; bỏ lần nhập sau cùng. Trong cùng nhóm giữ thứ tự gửi lên."""
+def _sync_order(db: Session, receipt_ids: list[int], shrinking: set[int] | None = None) -> list[int]:
+    """Thứ tự ghi sổ trong một lượt để tồn không âm giữa chừng (rà ráp của Agent 6, Agent 3): bỏ hoặc sửa giảm lần nhận về,
+    trả hàng trước; rồi lần nhập (1, 2, 3); rồi nhận về, trả hàng; bỏ lần nhập sau cùng. Trong cùng nhóm giữ thứ tự gửi lên."""
+    shrinking = shrinking or set()
     rows = {r.id: r for r in db.query(ProductionReceipt).filter(ProductionReceipt.id.in_(receipt_ids or [0]))}
 
     def rank(rid: int) -> int:
@@ -325,7 +391,7 @@ def _sync_order(db: Session, receipt_ids: list[int]) -> list[int]:
         if row is None:
             return 4
         move = row.kind in _MOVE_KINDS
-        if row.is_cancelled:
+        if row.is_cancelled or rid in shrinking:
             return 0 if move else 3
         return 2 if move else 1
 
@@ -344,34 +410,34 @@ def retry(db: Session, order: ProductionOrder, receipt: ProductionReceipt, user)
     """Làm lại bước 2 cho một lần nhập *ghi sổ lỗi* hoặc *chờ ghi sổ*."""
     if receipt.state not in (int(ProductionReceiptState.PENDING), int(ProductionReceiptState.FAILED)):
         raise HTTPException(409, "Lần nhập đã khớp sổ, không cần làm lại")
+    from .order_status import settle_line_totals
+
+    line_id = receipt.order_line_id
     db.commit()
-    return _sync_one(db, receipt.id, getattr(user, "id", 0) or 0)
+    out = _sync_one(db, receipt.id, getattr(user, "id", 0) or 0)
+    settle_line_totals(db, [line_id])
+    return out
 
 
 # ── thẻ Nhập kho của đơn (7.3) ──────────────────────────────────────────────
 
 
 def order_receipts(db: Session, order: ProductionOrder) -> dict:
-    rows = (db.query(ProductionReceipt, ProductionOrderLine.product_code)
-            .join(ProductionOrderLine, ProductionOrderLine.id == ProductionReceipt.order_line_id)
-            .filter(ProductionReceipt.order_id == order.id)
-            .order_by(ProductionReceipt.doc_date.desc(), ProductionReceipt.id.desc()).all())
-    labels = warehouse_labels(db, [w for r, _ in rows for w in (r.from_warehouse_id, r.to_warehouse_id)])
-    doc_codes = _doc_codes(db, [r for r, _ in rows])
+    receipts, labels, extra = receipts_with_names(
+        db, ProductionReceipt.order_id == order.id,
+        order_by_cols=[ProductionReceipt.doc_date.desc(), ProductionReceipt.id.desc()])
     items = []
-    for r, product_code in rows:
+    for r in receipts:
         if r.from_warehouse_id and r.to_warehouse_id:
             where = f"{labels.get(r.from_warehouse_id, '')} -> {labels.get(r.to_warehouse_id, '')}"
         else:
             where = labels.get(r.to_warehouse_id, "") if r.to_warehouse_id else ""
         items.append({
             "id": r.id, "order_line_id": r.order_line_id, "doc_date": r.doc_date,
-            "stock_doc_code": doc_codes.get(r.stock_doc_id, ""), "kind": r.kind, "kind_label": kind_label(r.kind),
-            "warehouse_label": where, "product_code": product_code, "qty": dec(r.qty), "posted_qty": dec(r.posted_qty),
-            "lot_no": r.lot_no, "lab_sent_date": r.lab_sent_date, "lab_result": r.lab_result,
-            "lab_resolved": r.lab_resolved, "invoice_no": r.invoice_no, "is_cancelled": r.is_cancelled,
-            "state": r.state, "sync_error": r.sync_error,
+            "stock_doc_code": extra["codes"].get(r.stock_doc_id, ""), "kind": r.kind, "kind_label": kind_label(r.kind),
+            "warehouse_label": where, "product_code": extra["products"].get(r.id, ""), "qty": dec(r.qty),
+            "posted_qty": dec(r.posted_qty), "lot_no": r.lot_no, "lab_sent_date": r.lab_sent_date,
+            "lab_result": r.lab_result, "lab_resolved": r.lab_resolved, "invoice_no": r.invoice_no,
+            "is_cancelled": r.is_cancelled, "state": r.state, "sync_error": r.sync_error,
         })
-    active = (db.query(func.count(ProductionReceipt.id))
-              .filter(ProductionReceipt.order_id == order.id, ProductionReceipt.is_cancelled.is_(False)).scalar())
-    return {"active_count": active or 0, "items": items}
+    return {"active_count": sum(1 for r in receipts if not r.is_cancelled), "items": items}

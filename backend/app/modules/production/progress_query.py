@@ -57,8 +57,10 @@ def build_query(db: Session, base, filters: dict):
                       owner.full_name, Product.name, Unit.name, ProductBrand.name, link.c.request_id, link.c.code,
                       StockDoc.code, func.coalesce(files.c.n, 0))
              .join(ProductionOrderLine, ProductionOrderLine.order_id == ProductionOrder.id)
+             #  Lần nhập chưa bỏ, và lần đã bỏ mà phiếu chưa gỡ được (hàng còn trong sổ kho).
              .outerjoin(ProductionReceipt, and_(ProductionReceipt.order_line_id == ProductionOrderLine.id,
-                                                ProductionReceipt.is_cancelled.is_(False)))
+                                                or_(ProductionReceipt.is_cancelled.is_(False),
+                                                    ProductionReceipt.posted_qty > 0)))
              .outerjoin(Company, Company.id == ProductionOrder.company_id)
              .outerjoin(Supplier, Supplier.id == ProductionOrder.processor_id)
              .outerjoin(owner, owner.id == ProductionOrder.owner_id)
@@ -157,13 +159,17 @@ def export_rows(db: Session, base, filters: dict) -> list[dict]:
     today = vn_today()
     rows = query.order_by(ProductionOrder.order_date.desc(), ProductionOrder.id.desc(), ProductionOrderLine.line_no,
                           ProductionReceipt.id).all()
+    numeric = ("qty_ordered", "receipt_qty", "line_qty_produced", "line_qty_received")
     out = []
     for r in rows:
         item = _row(r, today)
+        for key in numeric:   # Excel cộng được: số, không phải chữ
+            item[key] = Decimal(item[key]) if item[key] is not None else None
         item["warning_label"] = {"notice": "Lưu ý", "late": "Trễ đơn"}.get(item["warning"], "")
         item["receive_state_label"] = {"none": "Chưa nhận", "partial": "Nhận một phần", "full": "Đã nhận đủ"}[
             item["receive_state"]]
-        item["lab_result_label"] = {0: "Chờ kết quả", 1: "Đạt", 2: "Không đạt"}.get(item["lab_result"], "") \
-            if item["lab_sent_date"] else ""
+        lab = item["lab_result"] or 0
+        item["lab_result_label"] = ({1: "Đạt", 2: "Không đạt"}.get(lab, "") if lab
+                                    else ("Chờ kết quả" if item["lab_sent_date"] else ""))
         out.append(item)
     return out

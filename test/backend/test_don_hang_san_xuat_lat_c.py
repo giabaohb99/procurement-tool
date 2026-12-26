@@ -578,8 +578,8 @@ def test_cong_so_lan_nhap_vao_dong_don_va_yeu_cau(sx):
             (1, "999", "", True)]
     for no, (kind, qty, invoice, cancelled) in enumerate(rows, start=1):
         sx.db.add(ProductionReceipt(order_id=oid, order_line_id=line.id, receipt_no=no, kind=kind, doc_date=today,
-                                    qty=Decimal(qty), posted_qty=Decimal(qty), invoice_no=invoice,
-                                    is_cancelled=cancelled, state=2))
+                                    qty=Decimal(qty), posted_qty=Decimal(0) if cancelled else Decimal(qty),
+                                    invoice_no=invoice, is_cancelled=cancelled, state=3 if cancelled else 2))
     sx.db.commit()
     apply_receipt_totals(sx.db, [line.id])
     sx.db.commit()
@@ -851,8 +851,9 @@ def test_tien_do_san_xuat_mot_dong_moi_lan_nhap_va_dong_chua_nhap(sx):
     today = date.today()
     for no, (kind, qty, cancelled) in enumerate([(1, "3000", False), (4, "999", True), (4, "2000", False)], start=1):
         sx.db.add(ProductionReceipt(order_id=oid, order_line_id=first["id"], receipt_no=no, kind=kind, doc_date=today,
-                                    qty=Decimal(qty), posted_qty=Decimal(qty), lab_sent_date=today if no == 1 else None,
-                                    is_cancelled=cancelled, state=2))
+                                    qty=Decimal(qty), posted_qty=Decimal(0) if cancelled else Decimal(qty),
+                                    lab_sent_date=today if no == 1 else None, is_cancelled=cancelled,
+                                    state=3 if cancelled else 2))
     line = sx.db.get(ProductionOrderLine, first["id"])
     line.qty_received = Decimal("2000")
     sx.db.commit()
@@ -874,3 +875,62 @@ def test_tien_do_san_xuat_mot_dong_moi_lan_nhap_va_dong_chua_nhap(sx):
     assert sx.client_as(sx.world.actor("a1")).get(url).status_code == 403
     b1 = sx.client_as(coordinator(sx.world, "b1"))
     assert data(b1.get(url))["total"] == 0
+
+
+def test_ra_lat_d_so_cau_popup_va_the_null_va_bao_khi_sua_so_dat(sx):
+    """Rà lát d của Agent 4: popup dòng và thẻ Nhập kho trong ngân sách câu; sửa lần nhập gửi null ô bắt buộc báo theo ô;
+    sửa số đặt ở popup lúc đang duyệt cũng báo người đã duyệt."""
+    from app.modules.approval import action_service, instance_service
+    from app.modules.notification.model import Notification
+    from app.modules.production.model import ProductionReceipt
+
+    people = _parallel_order_flow(sx)
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    c = sx.client_as(sx.world.actor("a2"))
+    line_id = data(c.get(f"{ORDER_URL}/{oid}"))["lines"][0]["id"]
+    for no in (1, 2, 3):
+        sx.db.add(ProductionReceipt(order_id=oid, order_line_id=line_id, receipt_no=no, kind=1, doc_date=date.today(),
+                                    qty=Decimal("10"), posted_qty=Decimal("10"), state=2))
+    sx.db.commit()
+    c.get(f"{ORDER_URL}/{oid}")
+    popup, n_popup = selects_during(sx.db, lambda: data(c.get(f"{ORDER_URL}/{oid}/lines/{line_id}")))
+    card, n_card = selects_during(sx.db, lambda: data(c.get(f"{ORDER_URL}/{oid}/receipts")))
+    assert len(popup["receipts"]) == 3 and card["active_count"] == 3
+    assert n_popup <= 5, n_popup   # phạm vi xem, quyền ghi, dòng, lần nhập, kho điền sẵn
+    assert n_card <= 4, n_card
+
+    rid = popup["receipts"][0]["id"]
+    res = c.post(f"{ORDER_URL}/{oid}/lines/{line_id}/receipts", json={"update": [{"id": rid, "qty": None}]})
+    assert "update[0].qty" in field_errors(res), "null ở ô bắt buộc: 400 theo ô, không 500"
+
+    data(c.post(f"{ORDER_URL}/{oid}/submit"))
+    instance = instance_service.running_instance(sx.db, "production_order", oid)
+    action_service.approve(sx.db, instance, people["PHAP_LY"], 1, {}, branch_code="PHAP_LY")
+    action_service.approve(sx.db, instance, people["NVL"], 1, {}, branch_code="NVL")
+    sx.db.commit()
+    before = sx.db.query(Notification).count()
+    data(c.post(f"{ORDER_URL}/{oid}/lines/{line_id}/receipts", json={"qty_ordered": "4000"}))
+    notes = sx.db.query(Notification).order_by(Notification.id).all()[before:]
+    assert {n.user_id for n in notes} == {sx.world.user_id("b1")}, "người duyệt NVL có tài khoản được báo"
+
+
+def test_dieu_42_loi_cong_ty_cung_luot_voi_loi_dong(sx):
+    c = sx.client_as(sales(sx.world, "a1"))
+    body = request_body(sx.world, sx.cat, company="B", submit=True,
+                        lines=[{"product_id": sx.cat.p1.id, "qty_carton": "0", "pack_size": 1}])
+    assert set(field_errors(c.post(REQ_URL, json=body))) >= {"company_id", "lines[1].qty_carton"}
+
+
+def test_chua_co_kho_bat_so_van_luu_lan_nhap_ghi_so_loi(sx):
+    """Rà chéo Agent 3: nơi gia công chưa có kho bật sổ thì lần nhập vẫn lưu, ghi sổ lỗi kèm câu; dựng kho xong bấm Làm lại."""
+    from app.core.production_codes import ProductionReceiptState
+
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    c = sx.client_as(sx.world.actor("a2"))
+    line_id = data(c.get(f"{ORDER_URL}/{oid}"))["lines"][0]["id"]
+    out = data(c.post(f"{ORDER_URL}/{oid}/lines/{line_id}/receipts",
+                      json={"create": [{"kind": 1, "doc_date": date.today().isoformat(), "qty": "100"}]}))
+    assert out["summary"] == {"created": 0, "updated": 0, "cancelled": 0, "failed": 1}
+    assert out["receipts"][0]["state"] == ProductionReceiptState.FAILED and out["receipts"][0]["sync_error"]
