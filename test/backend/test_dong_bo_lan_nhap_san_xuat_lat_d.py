@@ -181,6 +181,52 @@ def test_nhan_ve_kho_cong_ty_la_phieu_chuyen(w):
     assert _line(w).qty_received == D("1000")
 
 
+def _on_hand(w, warehouse_id):
+    from sqlalchemy import func
+
+    from app.modules.stock.model import StockBalance
+
+    w.db.expire_all()
+    return (w.db.query(func.coalesce(func.sum(StockBalance.qty), 0))
+            .filter(StockBalance.warehouse_id == warehouse_id, StockBalance.product_id == w.env.chai.id).scalar())
+
+
+def test_nhan_ve_hang_toi_ngan_kho_cong_ty_tra_hang_ve_lai(w):
+    """Agent 5 bắt 26/12: hai kho vật lý khác nhau thì Kho xếp phiếu gửi qua Đang vận chuyển; phải nhận luôn để tồn tới
+    ngăn kho công ty đúng số *đã nhận về* trên đơn. Trả hàng đi chiều ngược lại."""
+    _sync(w, _receipt(w))
+    home = _receipt(w, kind=4, qty="1000", no=2)
+    assert _sync(w, home).state == int(ProductionReceiptState.POSTED)
+    assert _on_hand(w, w.cty) == D("1000") and _on_hand(w, w.ngc) == D("2000")
+    back = _receipt(w, kind=5, qty="300", no=3)
+    assert _sync(w, back).state == int(ProductionReceiptState.POSTED)
+    assert _on_hand(w, w.cty) == D("700") and _on_hand(w, w.ngc) == D("2300")
+    assert _line(w).qty_received == D("700")
+    _edit(w, home, is_cancelled=True)
+    blocked = _sync(w, home)
+    assert blocked.state == int(ProductionReceiptState.FAILED) and "Không đủ tồn" in blocked.sync_error, \
+        "đã trả 300 thì kho công ty chỉ còn 700: gỡ lần nhận về 1.000 phải bị chặn, giữ số cũ"
+    _edit(w, back, is_cancelled=True)
+    assert _sync(w, back).state == int(ProductionReceiptState.REMOVED)
+    _edit(w, home, is_cancelled=True)
+    assert _sync(w, home).state == int(ProductionReceiptState.REMOVED), "gỡ phiếu gửi: hủy phiếu nhận trước"
+    assert _on_hand(w, w.cty) == 0 and _on_hand(w, w.ngc) == D("3000")
+
+
+def test_giam_thanh_pham_khi_da_nhan_ve_mot_phan_khong_am_giua_chung(w):
+    """Ví dụ của Agent 5: nhập 3.000, nhận về 2.500; giảm nhận về còn 1.500 rồi giảm thành phẩm còn 2.000."""
+    first = _receipt(w)
+    _sync(w, first)
+    home = _receipt(w, kind=4, qty="2500", no=2)
+    _sync(w, home)
+    _edit(w, home, qty=D("1500"))
+    assert _sync(w, home).state == int(ProductionReceiptState.POSTED)
+    _edit(w, first, qty=D("2000"))
+    result = _sync(w, first)
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    assert _on_hand(w, w.ngc) == D("500") and _on_hand(w, w.cty) == D("1500")
+
+
 def test_huy_bi_chan_vi_hang_da_di_thi_ghi_loi_giu_so_cu(w):
     first = _receipt(w)
     _sync(w, first)
