@@ -114,14 +114,15 @@ def _actions(db: Session, order: ProductionOrder, user, lines: list[ProductionOr
         "can_cancel": can_cancel_perm and not closed,
         "can_approve": approver, "can_return": approver,
         "can_split": can_write and not split_reason, "split_disabled_reason": split_reason,
-        "can_close": can_write and not closed,
+        "can_close": can_write and order_service.can_close(order, lines),
         "can_reopen": can_cancel_perm and order.closed_at is not None,
         "can_change_status": (can_approve_perm and order.closed_at is None
                               and (not cancelled or can_cancel_perm)),
         "can_set_cancelled": can_cancel_perm and not closed,
         "can_edit_sent_date": (can_write and not closed
                                and order.approval_state == int(ProductionApprovalState.APPROVED)),
-        "can_edit_dates": can_write and not closed,
+        #  Ngày đủ NVL và ngày dự kiến có hàng chỉ mở khi đã có ngày gửi đơn (phiếu M7-07).
+        "can_edit_dates": can_write and not closed and order.sent_date is not None,
         "can_edit_texts": can_write,
         "can_edit_price": user_has_permission(db, user, "production_price", "write"),
         "can_upload": can_write,
@@ -254,10 +255,37 @@ def prefill(request_line_ids: str = Query(...), db: Session = Depends(get_db),
 # ── một đơn ──────────────────────────────────────────────────────────────────
 
 
+def _check_write_scope(db: Session, user, data: OrderIn, order: ProductionOrder | None, action: str):
+    """Mọi dòng yêu cầu gửi lên phải nằm trong phạm vi lên đơn của người gọi (hoặc đã nối với chính đơn đang sửa); trả
+    hàm kiểm đơn sau khi ghi còn trong phạm vi `action` (công ty đích). Hợp đồng 3.2, phiếu Q16."""
+    from .model import ProductionOrderLineRequest
+
+    ids = {ln.request_line_id for ln in data.lines if ln.request_line_id}
+    allowed: set[int] = set()
+    if ids:
+        cond = scope_condition(ProductionRequest, ENTITY, user, get_perm_profile(db, user), "create")
+        query = (db.query(ProductionRequestLine.id)
+                 .join(ProductionRequest, ProductionRequest.id == ProductionRequestLine.request_id)
+                 .filter(ProductionRequestLine.id.in_(ids), ProductionRequest.is_deleted.is_(False)))
+        allowed = {r[0] for r in (query if cond is None else query.filter(cond))}
+        if order is not None:
+            allowed |= {r[0] for r in db.query(ProductionOrderLineRequest.request_line_id)
+                        .join(ProductionOrderLine, ProductionOrderLine.id == ProductionOrderLineRequest.order_line_id)
+                        .filter(ProductionOrderLine.order_id == order.id)}
+    errors = [{"field": f"lines[{i}].request_line_id",
+               "message": f"Dòng {i}: dòng yêu cầu không có hoặc nằm ngoài phạm vi dữ liệu của bạn"}
+              for i, ln in enumerate(data.lines, start=1) if ln.request_line_id and ln.request_line_id not in allowed]
+    if errors:
+        raise FieldErrors(errors)
+    profile = get_perm_profile(db, user)
+    return lambda saved: get_scoped(db, ProductionOrder, ENTITY, saved.id, user, profile, action) is not None
+
+
 @router.post("")
 def create_order(data: OrderIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
     try:
-        order, warnings, _ = order_service.save_order(db, None, data, user)
+        in_scope = _check_write_scope(db, user, data, None, "create")
+        order, warnings, _ = order_service.save_order(db, None, data, user, in_scope)
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
@@ -273,7 +301,8 @@ def get_order(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTI
 def update_order(oid: int, data: OrderIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
     order = _scoped(db, oid, user, "write")
     try:
-        order, warnings, reset = order_service.save_order(db, order, data, user)
+        in_scope = _check_write_scope(db, user, data, order, "write")
+        order, warnings, reset = order_service.save_order(db, order, data, user, in_scope)
     except FieldErrors as exc:
         db.rollback()
         return exc.response()

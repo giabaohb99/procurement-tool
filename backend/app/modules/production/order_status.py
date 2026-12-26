@@ -124,6 +124,7 @@ def refresh_order(db: Session, order: ProductionOrder, *, actor_user: int = 0, a
     order.qty_ordered_total = sum((ln.qty_ordered or ZERO for ln in lines), ZERO)
     order.qty_produced_total = sum((ln.qty_produced or ZERO for ln in lines), ZERO)
     order.qty_received_total = sum((ln.qty_received or ZERO for ln in lines), ZERO)
+    order.send_delay_days = (order.sent_date - order.order_date).days if order.sent_date and order.order_date else None
     changed = None
     if order.status_mode == int(StatusChangeMode.AUTO) and order.status != int(ProductionOrderStatus.CANCELLED):
         new_status = int(auto_status(facts_of(db, order)))

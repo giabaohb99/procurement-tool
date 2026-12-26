@@ -8,7 +8,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from sqlalchemy import and_, exists, func, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.core.production_codes import (AUTO_ORDER_STATUSES, CLOSED_ORDER_STATUSES, PRODUCTION_ORDER_STATUS_LABELS,
                                        ProductionApprovalState, ProductionOrderStatus, StatusChangeMode)
@@ -39,10 +39,10 @@ def _my_approval_ids(employee_id: int):
 def _warning_filter(kind: str, today: date):
     """`notice`, `late` như cảnh báo tính lúc đọc (`order_rules.order_warning`), viết thành điều kiện SQL."""
     low, high = (NOTICE_AFTER_DAYS, LATE_AFTER_DAYS) if kind == "notice" else (LATE_AFTER_DAYS, None)
-    unsent = [ProductionOrder.sent_date.is_(None),
-              ProductionOrder.status.notin_([int(s) for s in CLOSED_ORDER_STATUSES]),
+    open_status = ProductionOrder.status.notin_([int(s) for s in CLOSED_ORDER_STATUSES])
+    unsent = [ProductionOrder.sent_date.is_(None), open_status,
               ProductionOrder.order_date < today - timedelta(days=low)]
-    sent = [ProductionOrder.sent_date.isnot(None), ProductionOrder.send_delay_days > low]
+    sent = [ProductionOrder.sent_date.isnot(None), open_status, ProductionOrder.send_delay_days > low]
     if high is not None:
         unsent.append(ProductionOrder.order_date >= today - timedelta(days=high))
         sent.append(ProductionOrder.send_delay_days <= high)
@@ -188,6 +188,13 @@ def waiting_query(db: Session, *, company_ids_subquery=None, company_id: int | N
     return query
 
 
+def _need_date_then_id() -> list:
+    """Hợp đồng 6.2: ngày cần tăng (ô trống cuối), rồi id tăng."""
+    from app.core.sort_order import build_blank_last_order
+
+    return [*build_blank_last_order(ProductionRequestLine.need_date, "asc"), ProductionRequestLine.id.asc()]
+
+
 def waiting_lines(db: Session, query, page: dict, can_skip: bool, can_restore: bool) -> dict:
     from app.modules.company.model import Company
     from app.modules.employee.model import Employee
@@ -196,7 +203,7 @@ def waiting_lines(db: Session, query, page: dict, can_skip: bool, can_restore: b
 
     total = query.count()
     rows = (query.add_columns(ProductionRequest.code, ProductionRequest.company_id)
-            .order_by(*order_by(ProductionRequestLine.need_date, "asc", ProductionRequestLine.id))
+            .order_by(*_need_date_then_id())
             .offset(page["offset"]).limit(page["limit"]).all())
     lines = [r[0] for r in rows]
     products = name_map(db, Product, (ln.product_id for ln in lines))
@@ -222,7 +229,7 @@ def waiting_lines(db: Session, query, page: dict, can_skip: bool, can_restore: b
 
 
 def prefill(db: Session, request_lines: list[ProductionRequestLine]) -> dict:
-    """Điền sẵn trang tạo đơn từ các dòng đã chọn ở thẻ Chờ lên đơn, giữ đúng thứ tự gửi lên."""
+    """Điền sẵn trang tạo / sửa đơn từ các dòng đã chọn, giữ đúng thứ tự gửi lên. Tên lấy bằng một câu nối trái."""
     from app.modules.catalog.model import Unit
     from app.modules.company.model import Company
     from app.modules.product.model import Product, ProductBrand
@@ -231,37 +238,36 @@ def prefill(db: Session, request_lines: list[ProductionRequestLine]) -> dict:
     if not request_lines:
         return {"suggested_processor_id": None, "suggested_processor_name": "", "suggested_company_id": None,
                 "suggested_company_name": "", "lines": []}
-    requests = {r.id: r for r in db.query(ProductionRequest.id, ProductionRequest.code, ProductionRequest.company_id,
-                                          ProductionRequest.brand_id)
-                .filter(ProductionRequest.id.in_({ln.request_id for ln in request_lines}))}
-    products = {p.id: p for p in db.query(Product.id, Product.name, Product.legal_name, Product.stock_unit_id)
-                .filter(Product.id.in_({ln.product_id for ln in request_lines}))}
-    units = name_map(db, Unit, (ln.unit_id or (products[ln.product_id].stock_unit_id if ln.product_id in products
-                                               else None) for ln in request_lines))
-    brands = name_map(db, ProductBrand, (r.brand_id for r in requests.values()))
-    processors = name_map(db, Supplier, (ln.wish_processor_id for ln in request_lines))
-    companies = name_map(db, Company, (r.company_id for r in requests.values()))
-    first = request_lines[0]
-    first_req = requests.get(first.request_id)
+    line_unit = aliased(Unit)
+    product_unit = aliased(Unit)
+    rows = (db.query(ProductionRequestLine.id, ProductionRequest.code, ProductionRequest.company_id, Company.name,
+                     Product.name, Product.legal_name, func.coalesce(line_unit.name, product_unit.name),
+                     ProductBrand.name, Supplier.name)
+            .join(ProductionRequest, ProductionRequest.id == ProductionRequestLine.request_id)
+            .outerjoin(Company, Company.id == ProductionRequest.company_id)
+            .outerjoin(Product, Product.id == ProductionRequestLine.product_id)
+            .outerjoin(line_unit, line_unit.id == ProductionRequestLine.unit_id)
+            .outerjoin(product_unit, product_unit.id == Product.stock_unit_id)
+            .outerjoin(ProductBrand, ProductBrand.id == ProductionRequest.brand_id)
+            .outerjoin(Supplier, Supplier.id == ProductionRequestLine.wish_processor_id)
+            .filter(ProductionRequestLine.id.in_([ln.id for ln in request_lines])))
+    names = {r[0]: r[1:] for r in rows}
     out_lines = []
     for ln in request_lines:
-        req = requests.get(ln.request_id)
-        product = products.get(ln.product_id)
-        unit_id = ln.unit_id or (product.stock_unit_id if product else None)
+        code, company_id, _company, product_name, legal_name, unit_name, brand_name, wish_name = names.get(
+            ln.id, ("", None, "", "", "", "", "", ""))
         out_lines.append({
-            "request_line_id": ln.id, "request_code": req.code if req else "",
-            "company_id": req.company_id if req else None, "product_id": ln.product_id,
-            "product_code": ln.product_code, "product_name": product.name if product else "",
-            "legal_name": product.legal_name if product else "", "unit_name": units.get(unit_id, "") if unit_id else "",
-            "pack_size": ln.pack_size, "brand_name": brands.get(req.brand_id, "") if req and req.brand_id else "",
-            "wish_processor_name": processors.get(ln.wish_processor_id, "") if ln.wish_processor_id else "",
+            "request_line_id": ln.id, "request_code": code or "", "company_id": company_id,
+            "product_id": ln.product_id, "product_code": ln.product_code, "product_name": product_name or "",
+            "legal_name": legal_name or "", "unit_name": unit_name or "", "pack_size": ln.pack_size,
+            "brand_name": brand_name or "", "wish_processor_name": wish_name or "",
             "qty_remaining": dec(waiting_qty(ln)),
         })
+    first = names.get(request_lines[0].id, ("", None, "", "", "", "", "", ""))
     return {
-        "suggested_processor_id": first.wish_processor_id,
-        "suggested_processor_name": processors.get(first.wish_processor_id, "") if first.wish_processor_id else "",
-        "suggested_company_id": first_req.company_id if first_req else None,
-        "suggested_company_name": companies.get(first_req.company_id, "") if first_req else "",
+        "suggested_processor_id": request_lines[0].wish_processor_id,
+        "suggested_processor_name": first[7] or "",
+        "suggested_company_id": first[1], "suggested_company_name": first[2] or "",
         "lines": out_lines,
     }
 
@@ -315,14 +321,17 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
                               .filter(ProductionReceipt.order_line_id.in_(line_ids),
                                       ProductionReceipt.is_cancelled.is_(False))
                               .group_by(ProductionReceipt.order_line_id).all())
-    head = (db.query(Company.name, Supplier.name, Employee.full_name)
+    #  Tên công ty, nơi gia công, người phụ trách, người đặt tay, số đơn gốc: một câu nối trái.
+    setter = aliased(Employee)
+    parent = aliased(ProductionOrder)
+    head = (db.query(Company.name, Supplier.name, Employee.full_name, setter.full_name, parent.code)
             .select_from(ProductionOrder)
             .outerjoin(Company, Company.id == ProductionOrder.company_id)
             .outerjoin(Supplier, Supplier.id == ProductionOrder.processor_id)
             .outerjoin(Employee, Employee.id == ProductionOrder.owner_id)
-            .filter(ProductionOrder.id == order.id).first()) or ("", "", "")
-    manual_by = db.get(Employee, order.status_set_by) if order.status_set_by else None
-    split_from = db.get(ProductionOrder, order.split_from_id) if order.split_from_id else None
+            .outerjoin(setter, setter.id == ProductionOrder.status_set_by)
+            .outerjoin(parent, parent.id == ProductionOrder.split_from_id)
+            .filter(ProductionOrder.id == order.id).first()) or ("", "", "", "", "")
     out_lines = []
     for ln in lines:
         product_name, legal_name, category_name, unit_name, brand_name = names.get(ln.id, ("",) * 5)
@@ -355,10 +364,10 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
         "order_date": order.order_date, "sent_date": order.sent_date,
         "material_ready_date": order.material_ready_date, "expected_date": order.expected_date,
         "plan_change_note": order.plan_change_note, "processor_note": order.processor_note, "note": order.note,
-        "split_from": {"id": split_from.id, "code": split_from.code} if split_from else None,
+        "split_from": {"id": order.split_from_id, "code": head[4] or ""} if order.split_from_id else None,
         "status": order.status, "status_label": status_label(order.status), "status_mode": order.status_mode,
         "auto_status": auto, "auto_status_label": status_label(auto),
-        "manual_by_name": manual_by.full_name if manual_by else "",
+        "manual_by_name": (head[3] or "") if order.status_mode == int(StatusChangeMode.MANUAL) else "",
         "manual_at": order.status_set_at if order.status_mode == int(StatusChangeMode.MANUAL) else None,
         "manual_reason": order.status_reason, "closed": order.closed_at is not None, "close_reason": order.close_reason,
         "fully_received": bool(lines) and all((ln.qty_received or ZERO) >= (ln.qty_ordered or ZERO) for ln in lines),

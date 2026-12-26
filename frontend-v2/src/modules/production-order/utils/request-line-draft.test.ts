@@ -44,6 +44,7 @@ describe('dòng yêu cầu đang gõ', () => {
     const filled = { ...applyProduct(empty, product), qty_carton: 1, need_date: '2027-01-20' }
     expect(validateRequestLine(filled, true)).toEqual({})
     expect(validateRequestLine({ ...filled, pack_size: 0 }, true)).toHaveProperty('pack_size')
+    expect(validateRequestLine({ ...filled, pack_size: 0 }, false)).toEqual({})
   })
 
   it('lưu nháp được thiếu số thùng và ngày; ngày trống gửi null, không gửi chuỗi rỗng', () => {

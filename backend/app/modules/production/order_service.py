@@ -192,8 +192,12 @@ def _request_ids_of_lines(db: Session, request_line_ids: set[int]) -> list[int]:
             .filter(ProductionRequestLine.id.in_(request_line_ids))]
 
 
-def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) -> tuple[ProductionOrder, list, bool]:
-    """Lập (`order` là None) hoặc sửa cả đơn. Trả (đơn, cảnh báo, `approval_reset`)."""
+def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user,
+               in_scope=None) -> tuple[ProductionOrder, list, bool]:
+    """Lập (`order` là None) hoặc sửa cả đơn. Trả (đơn, cảnh báo, `approval_reset`).
+
+    `in_scope(order) -> bool` do controller đưa vào: sau khi ghi (chưa commit) đơn phải còn nằm trong phạm vi ghi của người
+    gọi, không thì báo lỗi theo ô `company_id` và controller lùi giao dịch (hợp đồng 3.2, phiếu Q16)."""
     actor = _actor(user)
     employee_id = _employee_id(db, user)
     if order is not None and not can_edit_whole(order):
@@ -210,20 +214,22 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) 
                                 approval_state=int(ProductionApprovalState.NOT_SUBMITTED))
         db.add(order)
     else:
-        approval_reset = (order.processor_id != data.processor_id or order.company_id != data.company_id)
+        #  Chỉ có nghĩa với đơn đã từng gửi duyệt (bị trả lại hoặc bị từ chối); đơn chưa gửi thì chưa có gì để duyệt lại.
+        approval_reset = (order.approval_state != int(ProductionApprovalState.NOT_SUBMITTED)
+                          and (order.processor_id != data.processor_id or order.company_id != data.company_id))
     order.company_id = data.company_id
     order.processor_id = data.processor_id
     order.order_date = data.order_date
     order.note = data.note
     order.updated_by = actor
-    if order.sent_date is not None:
-        order.send_delay_days = (order.sent_date - order.order_date).days
     db.flush()
     if creating:
         order.code = f"DHSX{order.id:05d}"
     dropped = _save_lines(db, order, data.lines, products, req_lines, requests, actor)
     if approval_reset:
         _unlock_dept_infos(db, order.id)
+    if in_scope is not None and not in_scope(order):
+        raise FieldErrors([{"field": "company_id", "message": "Công ty của đơn nằm ngoài phạm vi dữ liệu của bạn"}])
     refresh_order(db, order, actor_user=actor, actor_employee=employee_id,
                   extra_request_ids=_request_ids_of_lines(db, dropped))
     if creating:
@@ -339,8 +345,6 @@ def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user) -
             if name in ("plan_change_note", "processor_note", "note"):
                 value = value or ""
             setattr(order, name, value)
-    if "order_date" in fields and order.sent_date is not None:
-        order.send_delay_days = (order.sent_date - order.order_date).days
     order.updated_by = actor
     changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
     record(db, actor, ENTITY, order.id, "update", "Sửa thông tin đơn: " + ", ".join(sorted(fields)),
@@ -362,12 +366,15 @@ def patch_dates(db: Session, order: ProductionOrder, data: OrderDatesIn, user) -
             errors.append({"field": "sent_date", "message": "Ngày gửi đơn không được sau hôm nay"})
         elif data.sent_date < order.order_date:
             errors.append({"field": "sent_date", "message": "Ngày gửi đơn không được trước ngày đơn"})
+    sent_after = data.sent_date if "sent_date" in fields else order.sent_date
+    for name in ("material_ready_date", "expected_date"):
+        if name in fields and getattr(data, name) is not None and sent_after is None:
+            errors.append({"field": name, "message": "Ghi ngày gửi đơn trước rồi mới ghi được ngày này"})
     if errors:
         raise FieldErrors(errors)
     for name in ("sent_date", "material_ready_date", "expected_date"):
         if name in fields:
             setattr(order, name, getattr(data, name))
-    order.send_delay_days = (order.sent_date - order.order_date).days if order.sent_date else None
     order.updated_by = actor
     changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
     record(db, actor, ENTITY, order.id, "update", "Sửa ngày mốc: " + ", ".join(sorted(fields)),
@@ -479,7 +486,6 @@ def submit_order(db: Session, order: ProductionOrder, user) -> list[dict]:
         raise FieldErrors(errors)
     previous = order.approval_state
     order.approval_state = int(ProductionApprovalState.APPROVING)
-    order.approval_done = 0
     order.updated_by = actor
     db.flush()
     if not bridge.submit_for_approval(db, order, actor):
@@ -646,10 +652,17 @@ def fully_received(lines: list[ProductionOrderLine]) -> bool:
     return bool(lines) and all((ln.qty_received or ZERO) >= (ln.qty_ordered or ZERO) for ln in lines)
 
 
+def can_close(order: ProductionOrder, lines: list[ProductionOrderLine]) -> bool:
+    """Đóng đơn khi đã nhận về ít nhất một phần; đơn chưa nhận gì hoặc đã hủy thì không (phiếu M7-01b, T27)."""
+    return not is_closed(order) and any((ln.qty_received or ZERO) > 0 for ln in lines)
+
+
 def close_order(db: Session, order: ProductionOrder, reason: str, user) -> tuple[dict | None, list[dict]]:
     actor = _actor(user)
     ensure_open(order)
     lines = _lines(db, order.id)
+    if not can_close(order, lines):
+        raise HTTPException(409, "Đơn chưa nhận về hàng nào. Không làm nữa thì Quản lý sản xuất chọn Hủy đơn")
     full = fully_received(lines)
     if not full and not (reason or "").strip():
         raise FieldErrors([{"field": "reason", "message": "Đơn chưa nhận về đủ nên phải ghi lý do đóng"}])
@@ -663,6 +676,7 @@ def close_order(db: Session, order: ProductionOrder, reason: str, user) -> tuple
     order.close_reason = (reason or "").strip()[:500]
     order.status_mode = int(StatusChangeMode.AUTO)
     order.status_reason = ""
+    order.status_set_by = None
     order.updated_by = actor
     changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
     record(db, actor, ENTITY, order.id, "update", "Đóng đơn" + (f": {order.close_reason}" if order.close_reason else ""),
@@ -678,6 +692,7 @@ def reopen_order(db: Session, order: ProductionOrder, user) -> dict | None:
     order.closed_at = None
     order.close_reason = ""
     order.status_mode = int(StatusChangeMode.AUTO)
+    order.status_set_by = None
     order.updated_by = actor
     changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
     record(db, actor, ENTITY, order.id, "update", "Mở lại đơn", doc_code=order.code or "", commit=False)

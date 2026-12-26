@@ -51,13 +51,15 @@ def withdraw_if_running(db: Session, order: ProductionOrder, actor: int, reason:
     from app.modules.approval.instance_model import INSTANCE_WITHDRAWN
 
     instance = running_instance(db, order.id)
-    if instance is None:
-        return
-    _cancel_pending_tasks(db, instance, None, actor)
-    instance.status = INSTANCE_WITHDRAWN
-    instance.finished_at = datetime.now()
-    instance.finish_reason = reason
-    instance.updated_by = actor
+    if instance is not None:
+        _cancel_pending_tasks(db, instance, None, actor)
+        instance.status = INSTANCE_WITHDRAWN
+        instance.finished_at = datetime.now()
+        instance.finish_reason = reason
+        instance.updated_by = actor
+    #  Rút thẳng ở đây không đi qua hook `on_withdrawn`, nên tự đưa đơn về *chưa gửi duyệt* (không thì đơn kẹt ở đang duyệt).
+    if order.approval_state == int(ProductionApprovalState.APPROVING):
+        order.approval_state = int(ProductionApprovalState.NOT_SUBMITTED)
 
 
 def _load(db: Session, order_id: int) -> ProductionOrder | None:

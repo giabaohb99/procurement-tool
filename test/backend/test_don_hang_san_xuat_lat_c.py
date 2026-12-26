@@ -147,6 +147,9 @@ def test_sua_ca_don_doi_noi_gia_cong_thi_duyet_lai_bo_dong_tra_ve_cho(sx):
     sx.db.add(other)
     sx.db.commit()
     keep = detail["lines"][0]
+    order = _order(sx, out["id"])
+    order.approval_state = int(ProductionApprovalState.RETURNED)   # đã gửi duyệt và bị trả lại
+    sx.db.commit()
     body = _order_body(sx, [], processor=other.id, lines=[
         {"id": keep["id"], "request_line_id": l1, "product_id": sx.cat.p1.id, "qty_ordered": "5000"}])
     saved = data(c.put(f"{ORDER_URL}/{out['id']}", json=body))
@@ -191,16 +194,28 @@ def test_doi_trang_thai_tay_huy_chi_quan_ly_tra_ve_tu_dong(sx):
     assert out["status"] == ProductionOrderStatus.NOT_SENT and out["status_mode"] == 1
 
 
+def _receive(sx, oid: int, qty: str) -> None:
+    line = sx.db.query(ProductionOrderLine).filter_by(order_id=oid).first()
+    line.qty_received = Decimal(qty)
+    line.qty_produced = Decimal(qty)
+    line.qty_invoiced = Decimal(qty)
+    sx.db.commit()
+
+
 def test_dong_don_thieu_phai_co_ly_do_mo_lai_chi_quan_ly(sx):
     rid, (lid,) = _approved_request(sx)
     oid = _create_order(sx, [lid])["id"]
     a2 = sx.client_as(sx.world.actor("a2"))
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["actions"]["can_close"] is False, "chưa nhận gì thì không có nút"
+    assert a2.post(f"{ORDER_URL}/{oid}/close", json={"reason": "x"}).status_code == 409
+    _receive(sx, oid, "3000")
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["actions"]["can_close"] is True
     assert field_errors(a2.post(f"{ORDER_URL}/{oid}/close", json={"reason": ""})) == ["reason"]
     out = data(a2.post(f"{ORDER_URL}/{oid}/close", json={"reason": "Nơi gia công ngừng làm"}))
-    assert out["status"] == ProductionOrderStatus.COMPLETED and out["closed"] is True
+    assert out["status"] == ProductionOrderStatus.COMPLETED and out["closed"] is True and out["warning"] is None
     assert a2.post(f"{ORDER_URL}/{oid}/reopen").status_code == 403
     out = data(sx.client_as(manager(sx.world, "a3")).post(f"{ORDER_URL}/{oid}/reopen"))
-    assert out["status"] == ProductionOrderStatus.NOT_SENT and out["closed"] is False
+    assert out["status"] == ProductionOrderStatus.RECEIVING and out["closed"] is False
 
 
 def test_dong_don_so_lech_thi_canh_bao_van_dong(sx):
@@ -311,3 +326,157 @@ def test_so_cau_doc_danh_sach_va_chi_tiet_trong_nguong(sx):
     _, n_detail = selects_during(sx.db, lambda: data(c.get(f"{ORDER_URL}/{oid}")))
     assert n_list <= 6, n_list
     assert n_detail <= 8, n_detail
+
+
+
+def test_lap_va_sua_ngoai_pham_vi_bi_chan_khong_lo_so(sx):
+    """Rà lát c điểm chặn 1: Chuyên viên công ty B không lập đơn cho công ty A, không dùng dòng yêu cầu của A."""
+    rid, (lid,) = _approved_request(sx)
+    b1 = sx.client_as(coordinator(sx.world, "b1"))
+    res = b1.post(ORDER_URL, json=_order_body(sx, [lid], "6000"))
+    assert field_errors(res) == ["lines[1].request_line_id"]
+    assert "5.000" not in res.text and "YCSX" not in res.text, "không lộ số chờ hay mã yêu cầu"
+    assert lines_of(sx.db, rid)[0].qty_ordered == 0
+    free = _order_body(sx, [], lines=[{"request_line_id": None, "product_id": sx.cat.p1.id, "qty_ordered": "5"}])
+    assert field_errors(b1.post(ORDER_URL, json=free)) == ["company_id"], "công ty A ngoài phạm vi của b1"
+    assert sx.db.query(ProductionOrder).count() == 0
+    free["company_id"] = sx.world.co["B"]
+    own = data(b1.post(ORDER_URL, json=free))["id"]
+    free["company_id"] = sx.world.co["A"]
+    assert field_errors(b1.put(f"{ORDER_URL}/{own}", json=free)) == ["company_id"]
+    assert _order(sx, own).company_id == sx.world.co["B"]
+
+
+def test_huy_don_dang_duyet_tra_ve_chua_gui_duyet(sx):
+    """Rà lát c điểm chặn 2: hủy đơn đang duyệt thì đơn không kẹt ở *đang duyệt*."""
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    order = _order(sx, oid)
+    order.approval_state = int(ProductionApprovalState.APPROVING)
+    sx.db.commit()
+    a3 = sx.client_as(manager(sx.world, "a3"))
+    data(a3.post(f"{ORDER_URL}/{oid}/status", json={"status": 180, "reason": "Khách hủy"}))
+    out = data(a3.post(f"{ORDER_URL}/{oid}/status/auto"))
+    assert out["approval_state"] == ProductionApprovalState.NOT_SUBMITTED
+    assert out["actions"]["can_edit"] and out["actions"]["can_submit"]
+    assert data(a3.get(ORDER_URL, params={"approving": 1}))["items"] == []
+
+
+def test_bien_canh_bao_tre_3_4_5_6_ngay(sx):
+    from app.modules.production.order_rules import order_warning
+
+    class _O:
+        status = int(ProductionOrderStatus.NOT_SENT)
+        sent_date = None
+        send_delay_days = None
+
+    today = date.today()
+    expected = {3: None, 4: "notice", 5: "notice", 6: "late"}
+    for days, want in expected.items():
+        order = _O()
+        order.order_date = today - timedelta(days=days)
+        assert order_warning(order, today) == want, days
+    order.status = int(ProductionOrderStatus.CANCELLED)
+    assert order_warning(order, today) is None, "đơn hủy không cảnh báo"
+
+
+def test_sua_ca_don_khi_dang_hoac_du_duyet_bi_chan(sx):
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    c = sx.client_as(sx.world.actor("a2"))
+    for state in (ProductionApprovalState.APPROVING, ProductionApprovalState.APPROVED):
+        order = _order(sx, oid)
+        order.approval_state = int(state)
+        sx.db.commit()
+        assert c.put(f"{ORDER_URL}/{oid}", json=_order_body(sx, [lid])).status_code == 409
+
+
+def test_chuyen_vien_khong_doi_trang_thai_don_da_huy(sx):
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    data(sx.client_as(manager(sx.world, "a3")).post(f"{ORDER_URL}/{oid}/status",
+                                                     json={"status": 180, "reason": "Hủy"}))
+    a2 = sx.client_as(sx.world.actor("a2"))
+    assert a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 130, "reason": "Mở lại"}).status_code == 403
+    assert a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 130, "reason": "   "}).status_code == 422
+
+
+def test_dat_tay_roi_ghi_ngay_may_khong_de_va_dong_don_khi_dat_tay(sx):
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    _approve_order(sx, oid)
+    c = sx.client_as(sx.world.actor("a2"))
+    data(c.post(f"{ORDER_URL}/{oid}/status", json={"status": 160, "reason": "Nơi gia công tạm dừng"}))
+    out = data(c.patch(f"{ORDER_URL}/{oid}/dates", json={"sent_date": date.today().isoformat()}))
+    assert out["status"] == 160 and out["auto_status"] == ProductionOrderStatus.NO_SCHEDULE
+    _receive(sx, oid, "5000")
+    out = data(c.post(f"{ORDER_URL}/{oid}/close", json={"reason": ""}))
+    assert out["status"] == ProductionOrderStatus.COMPLETED and out["status_mode"] == 1
+    assert out["manual_by_name"] == "", "đóng đơn xóa người đặt tay"
+
+
+def test_ngay_du_kien_chi_khi_da_co_ngay_gui(sx):
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    c = sx.client_as(sx.world.actor("a2"))
+    later = (date.today() + timedelta(days=10)).isoformat()
+    assert field_errors(c.patch(f"{ORDER_URL}/{oid}/dates", json={"expected_date": later})) == ["expected_date"]
+    assert data(c.get(f"{ORDER_URL}/{oid}"))["actions"]["can_edit_dates"] is False
+
+
+def test_sua_them_bo_dong_le(sx):
+    two = [{"product_id": sx.cat.p1.id, "qty_carton": "50", "pack_size": 100},
+           {"product_id": sx.cat.p2.id, "qty_carton": "10", "pack_size": 100}]
+    rid, (l1, l2) = _approved_request(sx, lines=two)
+    oid = _create_order(sx, [l1], "5000")["id"]
+    c = sx.client_as(sx.world.actor("a2"))
+    out = data(c.post(f"{ORDER_URL}/{oid}/lines",
+                      json={"request_line_id": l2, "product_id": sx.cat.p2.id, "qty_ordered": "1000"}))
+    assert [ln["product_code"] for ln in out["lines"]] == ["SXA01", "SXA02"]
+    second = out["lines"][1]["id"]
+    out = data(c.patch(f"{ORDER_URL}/{oid}/lines/{second}", json={"qty_ordered": "800"}))
+    assert out["lines"][1]["qty_ordered"] == "800.000" and lines_of(sx.db, rid)[1].qty_ordered == Decimal("800")
+    out = data(c.delete(f"{ORDER_URL}/{oid}/lines/{second}"))
+    assert len(out["lines"]) == 1 and lines_of(sx.db, rid)[1].qty_ordered == 0
+    first = out["lines"][0]["id"]
+    assert c.delete(f"{ORDER_URL}/{oid}/lines/{first}").status_code == 400, "đơn phải còn một dòng"
+
+
+def test_tach_sang_don_dich_co_san(sx):
+    two = [{"product_id": sx.cat.p1.id, "qty_carton": "50", "pack_size": 100},
+           {"product_id": sx.cat.p2.id, "qty_carton": "10", "pack_size": 100}]
+    _, (l1, l2) = _approved_request(sx, lines=two)
+    body = _order_body(sx, [], lines=[
+        {"request_line_id": l1, "product_id": sx.cat.p1.id, "qty_ordered": "5000"},
+        {"request_line_id": l2, "product_id": sx.cat.p2.id, "qty_ordered": "1000"}])
+    c = sx.client_as(coordinator(sx.world, "a2"))
+    oid = data(c.post(ORDER_URL, json=body))["id"]
+    target = data(c.post(ORDER_URL, json=_order_body(sx, [], lines=[
+        {"request_line_id": None, "product_id": sx.cat.p1.id, "qty_ordered": "10"}])))["id"]
+    assert [t["id"] for t in data(c.get(f"{ORDER_URL}/{oid}/split-targets"))] == [target]
+    moving = data(c.get(f"{ORDER_URL}/{oid}"))["lines"][1]["id"]
+    out = data(c.post(f"{ORDER_URL}/{oid}/split", json={"line_ids": [moving], "target_order_id": target}))
+    assert out["target_order_id"] == target
+    lines = data(c.get(f"{ORDER_URL}/{target}"))["lines"]
+    assert [(ln["line_no"], ln["product_code"]) for ln in lines] == [(1, "SXA01"), (2, "SXA02")]
+
+
+def test_so_cau_chi_tiet_don_dat_tay_va_dien_san(sx):
+    """Đơn đặt tay, tách từ đơn khác: vẫn trong 8 câu; điền sẵn trong 4 câu (hợp đồng 6.3)."""
+    two = [{"product_id": sx.cat.p1.id, "qty_carton": "50", "pack_size": 100},
+           {"product_id": sx.cat.p2.id, "qty_carton": "10", "pack_size": 100}]
+    _, (l1, l2) = _approved_request(sx, lines=two)
+    body = _order_body(sx, [], lines=[
+        {"request_line_id": l1, "product_id": sx.cat.p1.id, "qty_ordered": "5000"},
+        {"request_line_id": l2, "product_id": sx.cat.p2.id, "qty_ordered": "1000"}])
+    c = sx.client_as(coordinator(sx.world, "a2"))
+    oid = data(c.post(ORDER_URL, json=body))["id"]
+    moving = data(c.get(f"{ORDER_URL}/{oid}"))["lines"][1]["id"]
+    target = data(c.post(f"{ORDER_URL}/{oid}/split", json={"line_ids": [moving]}))["target_order_id"]
+    data(c.post(f"{ORDER_URL}/{target}/status", json={"status": 130, "reason": "Kiểm nhãn"}))
+    c.get(ORDER_URL)
+    _, n_detail = selects_during(sx.db, lambda: data(c.get(f"{ORDER_URL}/{target}")))
+    _, n_prefill = selects_during(sx.db, lambda: data(c.get(f"{ORDER_URL}/prefill",
+                                                            params={"request_line_ids": f"{l1},{l2}"})))
+    assert n_detail <= 8, n_detail
+    assert n_prefill <= 4, n_prefill

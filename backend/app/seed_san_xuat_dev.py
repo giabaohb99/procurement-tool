@@ -99,6 +99,9 @@ def _companies(db) -> dict[str, int]:
 
     other = (db.query(Company.id).filter(Company.id != COMPANY_ONE_ID, Company.is_active.is_(True))
              .order_by(Company.id).first())
+    if other is None:
+        print("  CẢNH BÁO: chỉ có một công ty đang dùng, SX_KDC sẽ cùng công ty với mọi người. Các ca kiểm khác công ty "
+              "(Q16, Q28) không còn ý nghĩa cho tới khi có công ty thứ hai.")
     return {"1": COMPANY_ONE_ID, "2": other[0] if other else COMPANY_ONE_ID}
 
 
