@@ -100,6 +100,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   //  mã (chủ dự án chốt 26/12). Vai theo bảng ở phiếu kiểm mục 4; sửa dòng nào thì đối chiếu lại tệp seed. Viết thẳng
   //  từng dòng, không rút gọn bằng `.map()`.
   { username: 'SX_KD', password: 'SX_KD', label: 'Kinh doanh A (SX_KD)', group: 'Sản xuất', hint: 'lập yêu cầu, xem của mình; phòng KD A công ty 1' },
+  { username: 'SX_KD3', password: 'SX_KD3', label: 'Kinh doanh A thứ hai (SX_KD3)', group: 'Sản xuất', hint: 'lập yêu cầu; cùng phòng KD A với SX_KD' },
   { username: 'SX_KD2', password: 'SX_KD2', label: 'Kinh doanh B (SX_KD2)', group: 'Sản xuất', hint: 'lập yêu cầu; phòng KD B công ty 1' },
   { username: 'SX_KDC', password: 'SX_KDC', label: 'Kinh doanh công ty 2 (SX_KDC)', group: 'Sản xuất', hint: 'lập yêu cầu; công ty thứ hai' },
   { username: 'SX_TPKD', password: 'SX_TPKD', label: 'Trưởng phòng Kinh doanh A (SX_TPKD)', group: 'Sản xuất', hint: 'duyệt yêu cầu phòng KD A' },
@@ -107,6 +108,8 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   { username: 'SX_CV', password: 'SX_CV', label: 'Chuyên viên Sản xuất (SX_CV)', group: 'Sản xuất', hint: 'lên đơn, sửa đơn, gửi duyệt, ghi nhập kho' },
   { username: 'SX_CV2', password: 'SX_CV2', label: 'Chuyên viên có đơn giá (SX_CV2)', group: 'Sản xuất', hint: 'như SX_CV, thêm xem và sửa đơn giá' },
   { username: 'SX_QL', password: 'SX_QL', label: 'Quản lý sản xuất (SX_QL)', group: 'Sản xuất', hint: 'như Chuyên viên, thêm hủy đơn, mở lại, hoàn lại' },
+  { username: 'SX_CVC', password: 'SX_CVC', label: 'Chuyên viên Sản xuất công ty 2 (SX_CVC)', group: 'Sản xuất', hint: 'như SX_CV, phạm vi công ty thứ hai' },
+  { username: 'SX_QLC', password: 'SX_QLC', label: 'Quản lý sản xuất công ty 2 (SX_QLC)', group: 'Sản xuất', hint: 'như SX_QL, phạm vi công ty thứ hai' },
   { username: 'SX_PL', password: 'SX_PL', label: 'Pháp lý (SX_PL)', group: 'Sản xuất', hint: 'bộ phận duyệt chặng 1' },
   { username: 'SX_NL', password: 'SX_NL', label: 'Nguyên liệu, BTP một (SX_NL)', group: 'Sản xuất', hint: 'bộ phận duyệt chặng 2' },
   { username: 'SX_NL2', password: 'SX_NL2', label: 'Nguyên liệu, BTP hai (SX_NL2)', group: 'Sản xuất', hint: 'bộ phận duyệt chặng 2, người thứ hai' },

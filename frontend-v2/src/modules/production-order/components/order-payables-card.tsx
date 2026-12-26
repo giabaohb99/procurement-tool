@@ -69,6 +69,15 @@ function PayablesBody({ orderId, canEditPrice }: OrderPayablesCardProps) {
   if (!data) return <CardEmpty>Không tải được công nợ của đơn.</CardEmpty>
   return (
     <div className="space-y-4">
+      {(data.warnings ?? []).map((warning) => (
+        <p
+          key={warning.code}
+          role="status"
+          className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+        >
+          {warning.message}
+        </p>
+      ))}
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <Tile label="Phải trả nơi gia công" value={vnd(data.payable)} />
         <Tile label="Đã đề nghị thanh toán" value={vnd(data.requested)} />
@@ -193,8 +202,19 @@ function EntriesTable({ data }: { data: OrderPayables }) {
               </tr>
             ) : (
               data.entries.map((entry) => (
-                <tr key={entry.payable_id} className="border-t">
-                  <td className="px-3 py-2">{formatDate(entry.date)}</td>
+                <tr
+                  key={entry.payable_id}
+                  className={cn('border-t', entry.kept && 'bg-amber-50 dark:bg-amber-950/40')}
+                  title={
+                    entry.kept
+                      ? `Giữ số vì đã có đề nghị hoặc đã trả; theo lần nhập hiện tại trước thuế là ${formatMoney(entry.expected_amount ?? '0')}`
+                      : undefined
+                  }
+                >
+                  <td className="px-3 py-2">
+                    {formatDate(entry.date)}
+                    {entry.kept && <span className="ml-1 text-xs font-medium text-amber-800 dark:text-amber-300">(giữ số)</span>}
+                  </td>
                   <td className="px-3 py-2">{entry.stock_doc_code}</td>
                   <td className="px-3 py-2">{entry.product_code}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatQty(entry.qty)}</td>
@@ -225,7 +245,8 @@ function EntriesTable({ data }: { data: OrderPayables }) {
 function RequestsTable({ data }: { data: OrderPayables }) {
   const navigate = useNavigate()
   const { can } = usePermission()
-  const canCreate = can('payment_request', 'create')
+  //  Máy chủ mới trả cờ riêng (quyền + phạm vi công nợ phủ đơn, plan 51, 52); máy chủ cũ thì đoán theo quyền.
+  const canCreate = data.can_create_payment_request ?? can('payment_request', 'create')
   const canOpen = can('payment_request', 'read')
   const open = data.entries.filter((entry) => entry.not_requested === true)
 
