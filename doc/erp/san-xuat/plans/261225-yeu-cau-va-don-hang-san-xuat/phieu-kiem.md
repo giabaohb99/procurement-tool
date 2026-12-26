@@ -5,6 +5,7 @@
 | 0.1 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Nháp, chờ Agent 6 rà | Cấp số khi bắt đầu lập trình |
 | 0.2 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa theo rà của Agent 6: chia popup dòng đơn giữa lát c và d (chờ A1 chốt); cách thử cảnh báo trễ; cách chấm phiếu kho khi sửa lần nhập; thêm tài khoản Chuyên viên có khóa đơn giá; tách hai popup dòng yêu cầu; bổ sung điểm so ở M5, M7, M8, M9, M12; thêm ca ở T01–T33 và bốn dòng quyền | Cấp số khi bắt đầu lập trình |
 | 0.3 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan 0.7 và bản mẫu 1.0: đóng đơn bỏ đặt tay; đơn hủy chỉ Quản lý đổi; nhắc ba số khi đóng; ô Công ty trên đơn; nút Sửa đơn (thêm T38 đề nghị); cột HSD còn lại; hộp Đổi trạng thái hai nhóm; luật Số ngày sản xuất, Kiểm tra NCC, Ngày đủ NVL; đủ tám loại chứng từ dùng bộ máy duyệt; việc duyệt mở từ Trang cá nhân | Cấp số khi bắt đầu lập trình |
+| 0.27 | 27/12/2026 | Agent 4 (Quản lý kiểm thử) | Bảng tài khoản thêm SX_KD3, SX_TPKD2, SX_CVC, SX_QLC (seed 8545df924); H11 ngưỡng 12 câu | Cấp số khi bắt đầu lập trình |
 | 0.26 | 27/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 54: thêm T45 Rút lại khi chưa ai duyệt (năm ca, có ca thật YCSX00014) | Cấp số khi bắt đầu lập trình |
 | 0.25 | 27/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 53 và điều kiện 4.4: tách H15 thành H15a, H15b, H15c; thêm M8-17 đến M8-20 ghi sổ lần lượt | Cấp số khi bắt đầu lập trình |
 | 0.24 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 52: thêm Q30–Q34 yêu cầu thanh toán nguồn Gia công (ai lập, ai duyệt, không chạm nguồn mua hàng, Thu mua không đổi) | Cấp số khi bắt đầu lập trình |
@@ -111,11 +112,15 @@ Bản mẫu có mười vai. Trên dev cần thêm các tài khoản để kiể
 |---|---|---|
 | SX_KD | Kinh doanh, phòng A, công ty 1 | Lập yêu cầu; không vào được đơn và phiếu kho |
 | SX_KD2 | Kinh doanh, phòng B, công ty 1 | Không thấy yêu cầu của phòng A |
+| SX_KD3 | Kinh doanh thứ hai của phòng A, công ty 1 (vai lập của mình + vai xem cả phòng) | Thấy nháp của SX_KD nhưng không sửa được (Q02, Q24) |
 | SX_KDC | Kinh doanh, công ty 2 | Dữ liệu khác công ty không lọt |
 | SX_TPKD | Trưởng phòng Kinh doanh phòng A | Duyệt, trả lại yêu cầu; sửa nháp của nhân viên phòng A (Q25) |
+| SX_TPKD2 | Trưởng phòng Kinh doanh phòng B | Duyệt yêu cầu phòng B; không duyệt được yêu cầu phòng A (Q05); ca T45 e |
 | SX_CV | Chuyên viên Sản xuất, **không** có khóa đơn giá gia công | Lên đơn, tách, in, nhập kho; Q19 |
 | SX_CV2 | Chuyên viên Sản xuất **có** khóa đơn giá gia công | T36 |
 | SX_QL | Quản lý sản xuất | Mọi việc của Chuyên viên (plan điều 30) cộng bốn việc riêng: hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ, đổi trạng thái trên đơn đã hủy; duyệt nhánh Quản lý sản xuất |
+| SX_CVC | Chuyên viên Sản xuất công ty 2 (phòng SX công ty 2) | Phạm vi công ty: không thấy, không ghi được đơn và dòng yêu cầu của công ty 1 (Q16, Q28, Q29) |
+| SX_QLC | Quản lý sản xuất công ty 2 | Như SX_QL nhưng trong công ty 2; hoàn lại phần đã bỏ của công ty 1 bị từ chối (Q28) |
 | SX_PL | Pháp lý | Chặng 1 |
 | SX_NL, SX_NL2 | Nguyên liệu và bán thành phẩm, hai người cùng nhóm | Duyệt theo nhóm: một người ký là xong, ghi đúng tên người ký |
 | SX_VT | Vật tư bao bì | Chặng 2 |
@@ -739,7 +744,7 @@ Một kịch bản Python chạy trong ảnh api, gọi đường API **ngay tro
 | H08 | Thẻ Vật tư đã xuất | đơn có 30 phiếu xuất | 200 ms | 4 |  |  | Chưa có đường (lát e) |
 | H09 | Thẻ Công nợ | đơn có 50 khoản phải trả | 200 ms | 4 |  |  | Chưa có đường (lát e) |
 | H10 | Thẻ Chứng từ | đơn có 30 tệp | 200 ms | 4 |  |  | Chưa đo (đường chung, kịch bản chưa có) |
-| H11 | Thẻ Trao đổi | 100 trao đổi | 200 ms | 4 |  |  | Chưa đo (đường chung, kịch bản chưa có) |
+| H11 | Thẻ Trao đổi | 100 trao đổi | 200 ms | 12, không tăng theo số dòng (điều kiện 4.4 sửa 27/12) |  |  | Đường chung đã gộp câu ở 47f67a321 |
 | H12 | Thẻ Lịch sử thao tác | 500 dòng nhật ký | 200 ms | 4 |  |  | Chưa đo (đường chung, kịch bản chưa có) |
 | H13 | Thẻ Đơn liên kết, thẻ Nhập kho của yêu cầu | yêu cầu có 10 đơn | 200 ms | 4 | 61 (đơn liên kết); 511 (nhập kho, trung vị 90) | 4; 4 | Đơn liên kết đạt; Nhập kho vượt ở lần chậm (câu chính 9 ms theo EXPLAIN, đỉnh lẻ lúc bộ đệm lạnh), đo lại khi lên dev |
 | H14 | Mở popup dòng đơn | dòng có 50 lần nhập | 200 ms | 5 (hai câu đầu là gác quyền và phạm vi; điều kiện 4.4 sửa 26/12) | 58 | 6 (3 sau nền) | Đạt |
