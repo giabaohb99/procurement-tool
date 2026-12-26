@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { isMock } from '../api/data-source'
+import { getProductionOrder } from '../api/production-order-api'
 import { isReceiptOffline, productionReceiptApi, type LineQtyInput } from '../api/production-receipt-api'
 import { APPROVAL_STATE } from '../config/order-status'
 import { MockApiError } from '../mock/mock-util'
@@ -37,6 +38,7 @@ export function useLineReceipts(orderId: number, lineId: number) {
 export function useReceiptOrderNotice(orderId: number): string {
   const { data: order } = useQuery<ProductionOrderDetail>({
     queryKey: queryKeys.productionOrder.detail(orderId),
+    queryFn: () => getProductionOrder(orderId),
     enabled: false,
   })
   if (!order) return ''
