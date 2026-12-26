@@ -18,12 +18,21 @@ import { ProductionReceiptEditor, type ProductionReceiptEditorHandle, type QtyCh
 
 const ORDER_ID = 31
 const LINE_ID = 3101
+const NO_SAMPLE: QtyChange = { from: 0, to: 0 }
 const SAME: QtyChange = { from: 5000, to: 5000 }
 const onClose = vi.fn()
 const storedReceipts = () => getMockDb().orders.find((order) => order.id === ORDER_ID)!.receipts
 
 /** Popup như Agent 2 sẽ ghép: mọi đường đóng đều qua `requestClose`. */
-function Popup({ canEdit = true, qtyOrdered = SAME }: { canEdit?: boolean; qtyOrdered?: QtyChange }) {
+function Popup({
+  canEdit = true,
+  qtyOrdered = SAME,
+  qtySample = NO_SAMPLE,
+}: {
+  canEdit?: boolean
+  qtyOrdered?: QtyChange
+  qtySample?: QtyChange
+}) {
   const editorRef = useRef<ProductionReceiptEditorHandle>(null)
   return (
     <Dialog open onOpenChange={() => editorRef.current?.requestClose()}>
@@ -37,7 +46,7 @@ function Popup({ canEdit = true, qtyOrdered = SAME }: { canEdit?: boolean; qtyOr
           packSize={100}
           canEdit={canEdit}
           qtyOrdered={qtyOrdered}
-          qtySample={{ from: 0, to: 0 }}
+          qtySample={qtySample}
           onClose={onClose}
         />
         <button type="button" onClick={() => editorRef.current?.requestClose()}>
@@ -223,6 +232,18 @@ describe('bảng Nhập kho nhiều lần', () => {
     expect(screen.queryByRole('button', { name: 'Nhập thành phẩm' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('bộ phận Sự cố chỉ sửa số mẫu: đi đường sửa dòng, không gửi lượt lưu lần nhập (plan điều 45)', async () => {
+    const save = vi.spyOn(productionReceiptApi, 'save')
+    const saveQty = vi.spyOn(productionReceiptApi, 'saveQty')
+    const user = open(<Popup canEdit={false} qtySample={{ from: 0, to: 20 }} />)
+    await screen.findByText('Bạn chỉ xem được các lần nhập kho của dòng này.')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(saveQty).toHaveBeenCalledWith(ORDER_ID, LINE_ID, { qty_sample: '20' })
+    expect(save).not.toHaveBeenCalled()
   })
 
   it('đơn đã nối máy chủ mà nhập kho chưa: báo chưa nối, không đọc kho mẫu, vẫn lưu được số đặt', async () => {
