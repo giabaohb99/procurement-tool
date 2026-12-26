@@ -113,6 +113,20 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## SX-IN-DON-CO-BAN-2612 | Đơn hàng sản xuất: in đơn gửi nơi gia công và Danh sách hàng cần nhận (bản cơ bản)
+- status: xong
+- date: 2026-12-26
+- pic: NSU209
+- tag: Sản xuất
+
+Đơn hàng sản xuất in được ra tệp Excel theo mẫu mặc định 18 cột của sheet gửi đơn nơi gia công: đầu đơn (số đơn, ngày, nơi gia công, công ty, thương hiệu, người phụ trách, ghi chú nơi gia công), mỗi dòng đơn một hàng với số thùng ghi dạng thùng và lẻ, số thành phẩm kể cả mẫu là ô số thật, ngày yêu cầu sẵn kho lấy từ dòng yêu cầu, công thức và màu bán thành phẩm từ khối Nguyên liệu, hai cột cấu thành ghép từ khối Nguyên liệu và Vật tư bao bì, năm cột vật tư bao bì từ ô bộ phận Vật tư bao bì ghi (chưa ghi thì trống); hàng tổng, hai ô ký, khổ ngang. Bản in không có đơn giá nào. Đơn chưa đủ duyệt vẫn in được nhưng có dải BẢN NHÁP. Có đường dữ liệu cho hộp xem trước, dựng cùng bộ khóa với tệp nên hai nơi không lệch.
+
+Bản in Danh sách hàng hóa cần nhận: mỗi dòng đơn còn hàng ở kho nơi gia công một dòng, 10 cột như bản mẫu (số thùng, số lẻ, tổng, ngày sản xuất mới nhất), có bản dữ liệu cho trang in và tệp Excel.
+
+Mã nguồn: `backend/app/modules/production/print_service.py`, `backend/app/modules/production/print_controller.py`, `backend/app/main.py` (thêm đăng ký đường), `test/backend/test_in_don_hang_san_xuat_g6.py`, thiết kế mẫu in bản 0.4.
+Commit: commit kế.
+Deploy: chưa; A1 dựng dev khi đủ nghiệp vụ.
+
 ## SX-DONG-BO-LAN-NHAP-2612 | Đơn hàng sản xuất: đồng bộ lần nhập sang phiếu kho (lát d)
 - status: xong
 - date: 2026-12-26

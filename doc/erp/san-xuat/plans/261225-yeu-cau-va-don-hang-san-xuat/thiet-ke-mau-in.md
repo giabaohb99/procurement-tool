@@ -5,6 +5,7 @@
 | 0.1 | 26/12/2026 | Agent 3 | Agent 2 | Bản phác cổng 1 (gói G6), chưa lập trình. Viết sau khi đọc `app/core/export_xlsx.py`, `app/modules/attachment/controller.py` (chuỗi chứng từ, tệp nén), `app/core/document_types.py`, `app/modules/labor_contract/docx_engine.py` tại commit 247f1ccff |
 | 0.2 | 26/12/2026 | Agent 3 | Agent 2 | Sửa theo 10 điểm rà của Agent 2 (so với bản mẫu và `thiet-ke-man-hinh.md` mục M11): tên và chỗ đặt nút theo bản mẫu, hộp xem trước trước khi in, hai đường dữ liệu JSON cho xem trước và trang in, màn cấu hình liệt kê mọi nơi gia công và mở hộp thoại, tệp vật tư bao bì đính ở thẻ Chứng từ có ô chọn dòng, bảng quyền theo thao tác; thêm ba câu hỏi Q5 tới Q7 về chỗ khác bản mẫu |
 | 0.3 | 26/12/2026 | Agent 3 | Không thêm vòng rà (A1) | A1 chốt Q1 tới Q4 theo ý chủ dự án: **chỉ làm bản cơ bản**. Giai đoạn này chỉ có mẫu mặc định 18 cột và bản in Danh sách hàng cần nhận; mẫu riêng, tải lên, xem trước mẫu, tệp nén cả bộ, nút tải bộ gửi nơi gia công để lát 2 |
+| 0.4 | 26/12/2026 | Agent 3 | Agent 4 (kiểm) | Đã lập trình bản cơ bản. A1 chốt Q5 **B**, Q6 **A** (hộp cấu hình là việc lát 2), Q7 **A**; toàn bộ phần in thuộc Agent 3. Năm cột vật tư bao bì đổi theo plan điều 25: lấy từ ô bộ phận Vật tư bao bì ghi khi duyệt (mục 5, thay cho cách ghi tên tệp). Danh sách hàng cần nhận mỗi dòng đơn một dòng, 10 cột (mục 7) |
 
 Tài liệu cha: [plan.md](plan.md) mục 9, 12 (màn 7, 9), 18.5, 18.6. Dữ liệu: [thiet-ke-du-lieu.md](thiet-ke-du-lieu.md). Duyệt: [thiet-ke-luong-phe-duyet-nhieu-nhanh.md](thiet-ke-luong-phe-duyet-nhieu-nhanh.md).
 
@@ -125,6 +126,8 @@ Nút *In* có ở mọi trạng thái của đơn. Đơn chưa đủ duyệt v�
 Hiệu năng: đơn 50 dòng ra tệp dưới 1 giây, không quá 6 truy vấn.
 
 ## 5. Năm cột vật tư bao bì
+
+**Bản 0.4 (đã lập trình, plan điều 25):** năm cột lấy từ năm ô chữ của bộ phận Vật tư bao bì ghi trên dòng đơn khi duyệt: `pkg_bottle` (Chai, xô, can), `pkg_cap` (Nắp), `pkg_label` (Nhãn, túi), `pkg_ndt` (NDT), `pkg_carton` (Thùng); chưa ghi thì để trống. Năm ô do Agent 5 thêm vào `dept_seed.py` (khối VTBB). Phần dưới đây (tệp thiết kế đính theo dòng, nút tải bộ) giữ làm thiết kế cho lát 2.
 
 Trên sheet, năm cột này là link Drive tới tệp thiết kế. Nơi gia công không có tài khoản ERP, nên link tới ERP vô dụng với họ.
 
@@ -250,7 +253,9 @@ Plan mục 12 màn 9 và 18.6. Lập từ một đơn: hàng **còn ở kho nơi
 
 Ví dụ: mã A nhập tại nơi gia công 3.000 gói lô L1 ngày 02/01 và 2.020 gói lô L2 ngày 05/01, đã nhận về 3.000 gói lô L1. Bản in có một dòng: mã A, lô L2, ngày sản xuất 05/01/2027, 20 thùng 20 gói, tổng 2.020.
 
-**Khác bản mẫu:** bản mẫu in mỗi dòng đơn một dòng, ngày sản xuất là ngày mới nhất, 10 cột. Tách theo lô thêm cột *Số lô* và có thể nhiều dòng hơn, nhưng thủ kho đối chiếu được từng lô khi nhận và ngày sản xuất không bị gộp sai khi một dòng có hai lô khác ngày (ví dụ trên, nếu chưa nhận lô L1 thì bản mẫu chỉ ghi ngày 05/01 cho cả 5.020 gói). Cần A1 chấp nhận (câu Q5).
+**Bản 0.4 (đã lập trình, A1 chốt Q5 B):** đúng bản mẫu, mỗi dòng đơn một dòng, 10 cột: STT, mã hàng, tên sản phẩm, tên pháp lý, ĐVT, số lượng thùng, số lượng lẻ, tổng thành phẩm, ngày sản xuất, ghi chú. Số còn = số đã làm − số đã nhận về (số đã nhận về của dòng đơn đã trừ phần trả hàng), chỉ in dòng còn lớn hơn 0; ngày sản xuất là ngày mới nhất của các lần nhập loại 1 tới 3 chưa bỏ, đã vào sổ. Bảng tách theo lô ở trên để sau.
+
+**Khác bản mẫu (phương án A, không làm):** bản mẫu in mỗi dòng đơn một dòng, ngày sản xuất là ngày mới nhất, 10 cột. Tách theo lô thêm cột *Số lô* và có thể nhiều dòng hơn, nhưng thủ kho đối chiếu được từng lô khi nhận và ngày sản xuất không bị gộp sai khi một dòng có hai lô khác ngày (ví dụ trên, nếu chưa nhận lô L1 thì bản mẫu chỉ ghi ngày 05/01 cho cả 5.020 gói). Cần A1 chấp nhận (câu Q5).
 
 Đầu tờ: số đơn, nơi gia công, ngày in, biển số xe và tài xế để trống. Dựng bằng cùng bộ dựng và bộ khóa (thêm khóa `so_lo`, `ngay_san_xuat`, `so_le`), nên lát 2 cũng có mẫu riêng được (loại 2).
 
@@ -282,7 +287,16 @@ Luật:
 
 ## 9. API
 
-Đường dẫn chốt theo hợp đồng API của Agent 5; tên dưới đây là đề xuất.
+**Bản 0.4, đã có ở máy chủ** (tệp `production/print_service.py`, `production/print_controller.py`; quyền `production_order.print`; phạm vi đọc như trang chi tiết đơn, kể cả người đang được giao duyệt):
+
+| Đường | Trả |
+|---|---|
+| `GET /api/production-orders/{id}/print-preview` | `template_name` (*Mẫu mặc định*), `is_custom` (false), `draft`, `banner` (*BẢN NHÁP - chưa đủ duyệt* hoặc rỗng), `header[] {key, label, value}`, `columns[] {key, label}` 18 cột, `rows[]` (chuỗi đã định dạng để hiện), `totals {so_thung, so_thanh_pham}` |
+| `GET /api/production-orders/{id}/print?format=xlsx` | Tệp Excel `DHSX…-don-gui-ncc`: dải bản nháp (nếu chưa đủ duyệt), đầu đơn, bảng 18 cột (ô số, ô ngày thật), hàng tổng, hai ô ký, khổ ngang, lặp hàng tiêu đề khi in |
+| `GET /api/production-orders/{id}/receiving-list?format=json` | `header {so_don, noi_gia_cong, ngay_in, bien_so, tai_xe}`, `columns[]` 10 cột, `items[] {stt, product_code, product_name, legal_name, unit_name, cartons, loose, total, latest_mfg_date, note}` |
+| `GET /api/production-orders/{id}/receiving-list` | Tệp Excel cùng nội dung, hai ô ký Người giao, Người nhận |
+
+Bảng dưới là thiết kế ban đầu (gồm phần lát 2).
 
 | Phương thức, đường | Lát | Trả |
 |---|---|---|
