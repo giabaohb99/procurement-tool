@@ -166,8 +166,10 @@ def _check_header(ctx: DocContext) -> list[Issue]:
         out.append(_block(2, "Phiếu chưa chọn loại nhập xuất"))
     elif int(ctx.reason.doc_type) != int(doc.doc_type):
         out.append(_block(2, f"Loại nhập xuất \"{ctx.reason.name}\" không dùng cho loại phiếu này"))
-    elif not ctx.reason.is_active and not ctx.is_reversal and not _is_from_po(doc):
+    elif not ctx.reason.is_active and not ctx.is_reversal and not _is_from_po(doc) and not _is_from_production(doc):
         #  bao-CR-810: phiếu tự sinh từ ĐMH (mã 3) được miễn, để loại *Điều chỉnh theo đối chiếu* vẫn ẩn khỏi ô chọn.
+        #  Phiếu tự sinh từ lần nhập đơn hàng sản xuất (nguồn 8) cũng miễn: *Nhập mẫu* ngưng dùng ở ô chọn (thiết kế dữ liệu
+        #  Sản xuất mục 11 điểm 6, A1 chốt 26/12).
         out.append(_block(2, f"Loại nhập xuất \"{ctx.reason.name}\" đang ngưng dùng"))
     if doc.doc_date > vn_today():
         out.append(_block(9, "Ngày của phiếu không được ở tương lai"))
@@ -386,6 +388,11 @@ def _posted_qty_by_delivery(db: Session, delivery_ids: set[int], reason_code: st
     for delivery_id, qty in rows:
         totals[delivery_id] = totals.get(delivery_id, Decimal("0")) + Decimal(qty or 0)
     return totals
+
+
+def _is_from_production(doc: StockDoc) -> bool:
+    """Phiếu máy sinh từ lần nhập của đơn hàng sản xuất (`production/receipt_sync.py`): `is_auto`, nguồn 8."""
+    return bool(doc.is_auto) and int(doc.source_type or 0) == int(StockSourceType.PRODUCTION_ORDER)
 
 
 def _is_from_po(doc: StockDoc) -> bool:
