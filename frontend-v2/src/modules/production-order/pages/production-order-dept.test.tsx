@@ -79,13 +79,29 @@ describe('M9 khung ghi của bộ phận và nút duyệt ở lưới (dữ li�
   it('Nguyên liệu có hai cột ngày đủ và bộ trạng thái riêng; bộ phận đã duyệt thì khóa, chỉ có Đóng', async () => {
     const user = openPage(43)
     await screen.findByRole('heading', { name: 'DHSX00043' })
-    await user.click(within(await cell('Nguyên liệu, BTP')).getByRole('button', { name: 'Thông tin bộ phận đã ghi' }))
+    await user.click(within(await cell('Nguyên liệu, BTP')).getByRole('button', { name: 'Xem thông tin bộ phận' }))
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByText(/Đã duyệt nên khóa/)).toBeInTheDocument()
     expect(within(dialog).getByText('Ngày đủ (nội bộ)')).toBeInTheDocument()
     expect(within(dialog).getByText('Đủ tồn')).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: 'Lưu' })).toBeNull()
     expect(within(dialog).getByRole('button', { name: 'Đóng' })).toBeInTheDocument()
+  })
+
+  it('đã gõ rồi bấm Đóng thì hỏi; Ghi tiếp giữ hộp, Đóng không lưu thì đóng và không ghi gì', async () => {
+    submitted50()
+    const user = openPage(50)
+    await screen.findByRole('heading', { name: 'DHSX00050' })
+    await user.click(within(await cell('Pháp lý')).getByRole('button', { name: 'Ghi thông tin của bộ phận' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(await within(dialog).findByRole('textbox', { name: 'Dòng hóa đơn dòng 1' }), 'Dòng 1')
+    confirmMock.mockResolvedValueOnce(false)
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    expect(confirmMock).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(order(50).lines[0].depts.pl.fields.invoice_line).toBeUndefined()
   })
 
   it('Trả lại: lý do trống báo tại ô; có lý do thì đơn bị trả lại', async () => {

@@ -262,12 +262,14 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) 
     warnings = _warnings(data, products, req_lines, requests, own_links)
     creating = order is None
     approval_reset = False
+    head_changes = ""
     if creating:
         order = ProductionOrder(created_by=actor, owner_id=employee_id, status=int(ProductionOrderStatus.NOT_SENT),
                                 status_mode=int(StatusChangeMode.AUTO),
                                 approval_state=int(ProductionApprovalState.NOT_SUBMITTED))
         db.add(order)
     else:
+        head_changes = _head_change_text(db, order, data)
         #  Chỉ có nghĩa với đơn đã từng gửi duyệt (bị trả lại hoặc bị từ chối); đơn chưa gửi thì chưa có gì để duyệt lại.
         approval_reset = (order.approval_state != int(ProductionApprovalState.NOT_SUBMITTED)
                           and (order.processor_id != data.processor_id or order.company_id != data.company_id))
@@ -283,6 +285,7 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) 
     if approval_reset:
         _unlock_dept_infos(db, order.id)
         order.approval_restart = True
+        head_changes += ", duyệt lại từ đầu"
     if not order_in_scope(db, user, order, "create" if creating else "write"):
         raise FieldErrors([{"field": "company_id", "message": "Công ty của đơn nằm ngoài phạm vi dữ liệu của bạn"}])
     refresh_order(db, order, actor_user=actor, actor_employee=employee_id,
@@ -290,10 +293,28 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) 
     if creating:
         record(db, actor, ENTITY, order.id, "create", "Lập đơn", doc_code=order.code or "", commit=False)
     else:
-        record(db, actor, ENTITY, order.id, "update", "Sửa đơn", doc_code=order.code or "", commit=False)
+        record(db, actor, ENTITY, order.id, "update", "Sửa đơn" + head_changes, doc_code=order.code or "",
+               commit=False)
     db.commit()
     db.refresh(order)
     return order, warnings, approval_reset
+
+
+def _head_change_text(db: Session, order: ProductionOrder, data: OrderIn) -> str:
+    """Nhật ký sửa đơn ghi rõ đổi nơi gia công, công ty (việc làm đơn phải duyệt lại từ đầu)."""
+    from app.modules.company.model import Company
+    from app.modules.supplier.model import Supplier
+
+    parts = []
+    if order.processor_id != data.processor_id:
+        names = dict(db.query(Supplier.id, Supplier.name).filter(
+            Supplier.id.in_([order.processor_id, data.processor_id])).all())
+        parts.append(f"nơi gia công {names.get(order.processor_id, '')} -> {names.get(data.processor_id, '')}")
+    if order.company_id != data.company_id:
+        names = dict(db.query(Company.id, Company.name).filter(
+            Company.id.in_([order.company_id, data.company_id])).all())
+        parts.append(f"công ty {names.get(order.company_id, '')} -> {names.get(data.company_id, '')}")
+    return (": " + "; ".join(parts)) if parts else ""
 
 
 def _save_lines(db: Session, order: ProductionOrder, items: list[OrderLineIn], products: dict, req_lines: dict,
