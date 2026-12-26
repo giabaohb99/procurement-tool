@@ -14,6 +14,7 @@ import {
   closeProductionOrder,
   decideDept,
   getDeptInfo,
+  getOrderLine,
   listOrderBranches,
   saveDeptInfo,
   listOrderStatuses,
@@ -303,4 +304,13 @@ export function useDeptMutations(id: number) {
       onError,
     }),
   }
+}
+
+/** Phần của dòng trong popup dòng đơn; chỉ gọi khi popup mở. */
+export function useOrderLine(id: number, lineId: number | null) {
+  return useQuery({
+    queryKey: queryKeys.productionOrder.line(id, lineId ?? 0),
+    queryFn: () => getOrderLine(id, lineId as number),
+    enabled: lineId !== null,
+  })
 }
