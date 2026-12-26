@@ -110,6 +110,7 @@ class ProductionOrder(Base, AuditMixin, SoftDeleteMixin):
         Index("ix_tab_production_order_sent", "sent_date", "order_date"),
         Index("ix_tab_production_order_send_delay", "send_delay_days"),
         Index("ix_tab_production_order_expected", "expected_date"),
+        Index("ix_tab_production_order_processor_company", "processor_id", "company_id", "is_deleted"),   # sxdh834
     )
 
     code: Mapped[str | None] = mapped_column(String(30), unique=True, nullable=True)   # DHSX + id 5 chữ số
@@ -192,6 +193,9 @@ class ProductionReceipt(Base, AuditMixin):
     __tablename__ = "tab_production_receipt"
     __table_args__ = (
         Index("ix_tab_production_receipt_line", "order_line_id", "receipt_no"),
+        #  Chốt chặn cuối cho số lần nhập khi nhiều người cùng thêm (mã cấp số lúc giữ khóa dòng đơn), migration sxdh833.
+        UniqueConstraint("order_line_id", "receipt_no", name="uq_tab_production_receipt_line_no"),
+        Index("ix_tab_production_receipt_line_cancel_date", "order_line_id", "is_cancelled", "doc_date"),   # sxdh834
         Index("ix_tab_production_receipt_order", "order_id", "doc_date"),
     )
 

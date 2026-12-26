@@ -617,7 +617,7 @@ Thêm index trên bảng lớn đang chạy (nhất là nhật ký thao tác) kh
 
 Viết sẵn theo plan mục 10 và điều 23 để khi chủ dự án mở phần này thì làm ngay. Đã đối chiếu với mã `payable/service.py` (`upsert`), `payment_request/service.py` (`SOURCE_TYPES`) ngày 26/12.
 
-**Nguồn tiền.** Dòng đơn đã có cột `unit_price` (đơn giá gia công, cho trống) và khóa quyền `production_price`. Thêm một cột `vat_rate` (số 5,2, cho trống) trên `tab_production_order_line` vì sổ phải trả tách tiền trước thuế và thuế.
+**Nguồn tiền.** Dòng đơn đã có cột `unit_price` (đơn giá gia công, cho trống) và khóa quyền `production_price`. Thuế suất theo **nơi gia công** (plan điều 49, chủ dự án chốt chiều 26/12): một cột `processing_vat_rate` (số 5,2, cho trống là không tính thuế) trên hồ sơ nhà cung cấp `tab_supplier`; chỗ lấy thuế suất gom về MỘT hàm `processing_vat_rate(db, order)` vì hướng này là tạm, đổi sau chỉ sửa một chỗ.
 
 **Sinh khoản phải trả.** Mỗi lần nhập loại 1, 2, 3 (nhập thành phẩm, nhập mẫu, nhập dư, điều 23) có `posted_qty` > 0 và dòng có đơn giá thì một khoản phải trả, gọi `payable.upsert` (đã làm sẵn kiểu *chạy lại không nhân đôi* theo `source_type`, `ref_type`, `ref_id`):
 
@@ -625,20 +625,21 @@ Viết sẵn theo plan mục 10 và điều 23 để khi chủ dự án mở ph�
 |---|---|
 | `source_type` | `production` (giá trị mới, chữ 20) |
 | `ref_type`, `ref_id` | `production_receipt`, id lần nhập |
-| `company_id` | công ty của đơn |
+| `company_id` | công ty của đơn (công ty đứng tên hóa đơn, điều 49) |
+| `department_id` | phòng của người phụ trách đơn (điều 49) |
 | `supplier_code`, `supplier_name` | nơi gia công của đơn |
 | `po_id`, `po_code` | 0, số đơn hàng sản xuất (cột `po_code` dùng làm số chứng từ gốc để tìm) |
 | `invoice_no`, `incur_date` | số hóa đơn, ngày của lần nhập |
-| `amount`, `vat` | `posted_qty` × `unit_price`; nhân `vat_rate` nếu có |
+| `amount`, `vat` | `posted_qty` × `unit_price`; thuế = tiền × thuế suất của nơi gia công nếu có |
 | `due_date` | để trống, hàm tự tính theo số ngày công nợ của nơi gia công |
 
-Gọi ở một hàm `sync_payables(db, order_line_ids)` đặt ngay sau `apply_receipt_totals` trong cùng chuỗi tính lại (mục 6), và khi sửa đơn giá hay thuế suất của dòng (`PATCH .../price`, quyền `production_price.write`). Lần nhập bị gỡ khỏi sổ (`posted_qty` 0) thì khoản về 0; khoản đã có tiền trả hoặc đã có yêu cầu thanh toán thì giữ, nhắc người dùng (luật `payment_block_reason` có sẵn). Đơn hủy: phần đã nhận vẫn phải trả nên khoản giữ nguyên.
+Gọi ở một hàm `sync_payables(db, order_line_ids)` đặt ngay sau `apply_receipt_totals` trong cùng chuỗi tính lại (mục 6), và khi sửa đơn giá của dòng (`PATCH .../price`, quyền `production_price.write`): dòng chưa có đơn giá thì chưa sinh khoản, ghi đơn giá sau thì máy tính lại cho các lần nhập đã có (điều 49). Lần nhập bị gỡ khỏi sổ (`posted_qty` 0) thì khoản về 0; khoản đã có tiền trả hoặc đã có yêu cầu thanh toán thì giữ, nhắc người dùng (luật `payment_block_reason` có sẵn). Đơn hủy: phần đã nhận vẫn phải trả nên khoản giữ nguyên.
 
 **Yêu cầu thanh toán.** Thêm `production` vào `SOURCE_TYPES`; phiếu ghi `source_type` = `production`, `source_ref_id` = id đơn (đã có index `source_type, source_ref_id`). Đường điền sẵn `GET /api/production-orders/{id}/payment-request-prefill` trả nơi gia công, các khoản còn nợ của đơn; duyệt và chi làm ở phần Tài chính như cũ.
 
 **Bốn số trên thẻ.** Phải trả = cộng `total` các khoản của đơn; đã đề nghị = cộng dòng yêu cầu thanh toán chưa hủy trỏ vào các khoản đó; đã trả = cộng `paid_amount`; còn nợ = phải trả trừ đã trả. Hai cột có sẵn `amount_payable`, `amount_paid` trên đơn cộng sẵn để lọc *còn nợ* ở danh sách; hai số giữa tính lúc đọc.
 
-**Migration** `sxdh833` (nối sau head lúc làm): cột `vat_rate` trên dòng đơn; index ghép `ix_tab_payable_source_ref` (`source_type`, `ref_type`, `ref_id`) cho câu tìm của `upsert`. Không thêm bảng.
+**Migration** (nối sau head lúc làm, hiện `sxdh834`): cột `processing_vat_rate` trên `tab_supplier` (bảng dùng chung, chỉ thêm cột, báo chủ khu Thu mua); index ghép `ix_tab_payable_source_ref` (`source_type`, `ref_type`, `ref_id`) cho câu tìm của `upsert`. Không thêm bảng.
 
-**Câu còn mở cho chủ dự án:** thuế suất gia công lấy theo dòng hay theo nơi gia công; khoản phải trả thuộc phòng nào (cột `department_id` của sổ phải trả đang là phòng xử lý đơn mua, đề xuất để phòng của người phụ trách đơn).
+Hai câu trước đây còn mở đã chốt ở plan điều 49: thuế suất theo nơi gia công; khoản phải trả thuộc công ty của đơn và phòng của người phụ trách đơn.
 

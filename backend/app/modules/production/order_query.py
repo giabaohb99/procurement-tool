@@ -83,15 +83,20 @@ def list_orders(db: Session, base, filters: dict, statuses: list[int], page: dic
     query = apply_filters(base, **filters)
     counts = (query.with_entities(ProductionOrder.status, func.count(ProductionOrder.id))
               .group_by(ProductionOrder.status).all())
+    #  Không lọc trạng thái thì tổng là cộng các nhóm vừa đếm (bỏ một câu); có lọc thì đếm thẳng, không bọc bảng tạm
+    #  (đo của Agent 3 trên bộ dữ liệu lớn: H02).
     if statuses:
         query = query.filter(ProductionOrder.status.in_(statuses))
-    total = query.count()
+        total = query.with_entities(func.count(ProductionOrder.id)).scalar() or 0
+    else:
+        total = sum(n for _, n in counts)
     key, direction = sort
     column = SORTABLE.get(key, ProductionOrder.order_date)
     rows = (query.order_by(*order_by(column, direction if key in SORTABLE else "desc", ProductionOrder.id))
             .offset(page["offset"]).limit(page["limit"]).all())
     return {"total": total, "items": list_items(db, rows), "status_counts": {str(s): n for s, n in counts},
-            "waiting_line_count": waiting_base.count() if waiting_base is not None else 0}
+            "waiting_line_count": (waiting_base.with_entities(func.count(ProductionRequestLine.id)).scalar() or 0)
+            if waiting_base is not None else 0}
 
 
 def list_items(db: Session, rows: list[ProductionOrder]) -> list[dict]:
@@ -163,7 +168,9 @@ def export_rows(db: Session, base, filters: dict, statuses: list[int], ids: list
 def waiting_query(db: Session, *, company_ids_subquery=None, company_id: int | None = None,
                   wish_processor_id: int | None = None, q: str = "", skipped: bool = False):
     """Dòng yêu cầu đang chờ lên đơn (`is_open`), hoặc với `skipped` là các dòng đã bỏ phần còn lại để hoàn lại."""
-    query = (db.query(ProductionRequestLine)
+    #  Đi từ dòng yêu cầu theo chỉ mục `is_open, need_date` rồi tra yêu cầu theo khóa chính; MySQL tự chọn quét cả bảng yêu
+    #  cầu nên ép thứ tự nối (đo của Agent 3: đếm 200 ms trên 50.000 yêu cầu).
+    query = (db.query(ProductionRequestLine).prefix_with("STRAIGHT_JOIN", dialect="mysql")
              .join(ProductionRequest, ProductionRequest.id == ProductionRequestLine.request_id)
              .filter(ProductionRequest.is_deleted.is_(False)))
     if skipped:
@@ -195,7 +202,7 @@ def waiting_lines(db: Session, query, page: dict, can_skip: bool, can_restore: b
     from app.modules.product.model import Product
     from app.modules.supplier.model import Supplier
 
-    total = query.count()
+    total = query.with_entities(func.count(ProductionRequestLine.id)).scalar() or 0
     rows = (query.add_columns(ProductionRequest.code, ProductionRequest.company_id)
             .order_by(*_need_date_then_id())
             .offset(page["offset"]).limit(page["limit"]).all())

@@ -111,3 +111,13 @@ def companies_in_scope(db: Session, user, profile: dict, model, entity: str, act
 
         query = query.filter(visitors.replacement_traverse(cond, {}, _replace))
     return [{"id": i, "name": n or ""} for i, n in query.order_by(Company.name)]
+
+
+def lock_fresh(db: Session, model, ids) -> None:
+    """Khóa các dòng `ids` của `model` làm câu ĐẦU của một giao dịch mới (commit giao dịch đang có trước, nơi gọi chưa ghi
+    gì). Hai người làm cùng một chứng từ thì đi lần lượt, và câu đọc sau khóa thấy bản người trước vừa lưu (MySQL REPEATABLE
+    READ chụp ảnh ở câu đọc thường đầu tiên). Khóa theo id tăng dần để hai nơi khóa nhiều dòng không khóa chéo nhau."""
+    wanted = sorted({int(i) for i in ids if i})
+    db.commit()
+    if wanted:
+        db.query(model.id).filter(model.id.in_(wanted)).order_by(model.id).with_for_update().all()

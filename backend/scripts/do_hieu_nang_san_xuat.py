@@ -114,12 +114,14 @@ def cases(f: dict) -> list[dict]:
         {"code": "H13a", "path": "/api/production-requests/{id}/orders", "ids": [f["req_many_orders"]], "ms": 200, "q": 4},
         {"code": "H13b", "path": "/api/production-requests/{id}/receipts", "ids": [f["req_many_orders"]], "ms": 200, "q": 4},
         {"code": "H14", "path": "/api/production-orders/{id}/lines/{line}",
-         "ids": [(f.get("line50_order"), f["line50"])], "ms": 200, "q": 4},
+         "ids": [(f.get("line50_order"), f["line50"])], "ms": 200, "q": 5},   # điều kiện 4.4 sửa 26/12: 5 câu
         {"code": "H16", "path": "/api/production-progress", "params": progress, "ms": 400, "q": 6, "list": True},
-        {"code": "H17", "path": "/api/production-orders/export", "params": [{"company_id": c}], "ms": 15000, "q": None,
-         "runs": 2},
-        {"code": "H18", "path": "/api/production-progress/export", "params": [{"company_id": c, "processor_id": p}],
+        #  Xuất có trần 10.000 dòng (khuôn check_row_limit, plan điều 48): lọc hẹp để ra gần 10.000 dòng, quá trần thì 400.
+        {"code": "H17", "path": "/api/production-orders/export", "params": [{"company_id": c, "processor_id": p}],
          "ms": 15000, "q": None, "runs": 2},
+        {"code": "H18", "path": "/api/production-progress/export",
+         "params": [{"company_id": c, "date_field": "doc_date", "date_from": (today - timedelta(days=45)).isoformat(),
+                     "date_to": today.isoformat()}], "ms": 15000, "q": None, "runs": 2},
     ]
 
 
@@ -265,7 +267,12 @@ def main() -> int:
         return 2
     app.dependency_overrides[get_current_user] = lambda: db.get(User, user.id)
     client = TestClient(app)
-    _, _, base = timed(client, engine, "get", "/api/health")
+    #  Số câu nền của người đã đăng nhập (đọc tài khoản, ảnh đại diện, ghi nhật ký yêu cầu): đo bằng một đường đã xác
+    #  thực mà không đọc bảng nghiệp vụ, lấy lần gọi thứ ba (hai lần đầu còn nạp bộ nhớ đệm). /api/health không xác thực
+    #  nên ra 0 câu, làm số báo ra gồm cả câu nền (Agent 3 góp ý 26/12).
+    for _ in range(2):
+        timed(client, engine, "get", "/api/production-orders/meta/statuses")
+    _, _, base = timed(client, engine, "get", "/api/production-orders/meta/statuses")
     base_q = base.n
     f = find_fixtures(db)
     want = {x.strip() for x in args.chi.split(",") if x.strip()}

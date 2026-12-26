@@ -537,7 +537,9 @@ Câu đọc bắt đầu từ bảng đơn (lọc theo index), nối xuống dò
 
 ### 7.6 Xuất Excel
 
-Ba đường xuất (yêu cầu, đơn, tiến độ) đọc theo lô 2.000 dòng, không tải hết vào bộ nhớ. Tới 10.000 dòng thì trả tệp ngay, xong trong 15 giây. Quá 10.000 dòng thì trả `{"job_id": "..."}` và chạy nền bằng bộ việc nền có sẵn; người dùng nhận chuông khi tệp xong. Quyền `export` của khóa tương ứng.
+Ba đường xuất (yêu cầu, đơn, tiến độ) theo khuôn xuất chung của repo (plan điều 48, A1 chốt 26/12): đếm trước, quá trần dòng của `check_row_limit` thì trả lỗi kèm câu gợi ý lọc hẹp lại; trong trần thì trả tệp ngay. Không đọc theo lô, không chạy nền ở đợt này. Quyền `export` của khóa tương ứng (Tiến độ: `export` của đơn hoặc của yêu cầu, xem tệp của Agent 3).
+
+Ghi chú bản 0.3 cho lát d: phiếu kho sinh từ lần nhập (nguồn 8) chỉ đổi qua lần nhập ở popup dòng đơn; màn Phiếu kho không có nút sửa, hủy cho phiếu này, gọi thẳng đường sửa hay hủy của phần Kho cũng trả 400 *Phiếu do hệ thống sinh từ chứng từ khác* (plan điều 44, có bài kiểm). Ghi lần nhập trên đơn chưa đủ duyệt hoặc chưa có ngày gửi vẫn được; `POST .../receipts` trả `warnings` mã `order_not_approved`, `order_not_sent` để màn nhắc (điều 46). Nhận về kho hoàn tất ngay, hàng vào tồn kho công ty cùng lượt (điều 47, phần hàm đồng bộ của Agent 3 đang sửa). Nhiều người cùng ghi một dòng: máy khóa dòng đơn và đi lần lượt; số lần nhập duy nhất trong dòng (ràng buộc ở `sxdh833`), đụng thì 409.
 
 ## 8. Lát e: Lát 2
 
@@ -554,6 +556,8 @@ Quyền đọc thẻ: `production_price.read`. Người không có quyền này 
 Ví dụ: lần nhập 3.000 gói, đơn giá 1.250: khoản phải trả 3.750.000. Đã có yêu cầu thanh toán 2.000.000 đã chi: `paid` 2.000.000, `remaining` 1.750.000.
 
 Hộp *Tạo yêu cầu thanh toán* mở trang của Tài chính với dữ liệu điền sẵn, không lập thẳng trong hộp: duyệt và chi vẫn ở phần Tài chính (plan mục 10).
+
+Tên trường màn đã dựng (Agent 2, dữ liệu mẫu 526b2f396), máy chủ giữ đúng các tên này khi làm: `entries[]` thêm `payable_id` (id thật của `tab_payable`, để mở trang tạo yêu cầu thanh toán của Tài chính `/finance/payment-requests/new?payables=<id,...>` như màn Công nợ phải trả, không cần đường điền sẵn riêng), `vat`, `total`, `not_requested` (khoản còn lập yêu cầu được). Tiền dạng chuỗi số. Theo plan điều 49, thuế suất lấy theo nơi gia công nên `lines[]` KHÔNG có `vat_rate`; đầu thẻ trả một ô `vat_rate` chỉ đọc của nơi gia công. `PATCH /api/production-orders/{id}/lines/{line_id}/price` nhận `{unit_price}` (null là xóa), quyền `production_price.write`, trả `{warnings}`: máy tính lại khoản của các lần nhập đã có, khoản đã có yêu cầu thanh toán thì nhắc. Phần máy chủ chưa lập trình, chờ chủ dự án mở (thiết kế dữ liệu mục 14).
 
 ### 8.2 Vật tư đã xuất (M7 thẻ 5)
 
