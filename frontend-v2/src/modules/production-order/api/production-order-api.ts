@@ -45,7 +45,9 @@ const BASE = '/api/production-orders'
  */
 export async function listProductionOrders(params: ProductionOrderListParams = {}): Promise<ProductionOrderListResult> {
   if (isMock('order')) return mockListOrders(params)
-  return apiGet<ProductionOrderListResult>(BASE, { params })
+  //  Máy chủ nhận nhiều trạng thái dạng `status=10,20` (parse_int_list), không phải mảng.
+  const { status, ...rest } = params
+  return apiGet<ProductionOrderListResult>(BASE, { params: { ...rest, status: status?.length ? status.join(',') : undefined } })
 }
 
 /** Thẻ Chờ lên đơn (mục 6.2). */
