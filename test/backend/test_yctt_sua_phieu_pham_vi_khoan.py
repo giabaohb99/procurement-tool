@@ -1,0 +1,58 @@
+"""Sửa yêu cầu thanh toán (PATCH) không gắn được khoản công nợ ngoài phạm vi người sửa được xem — lỗ có từ trước, đường lập
+mới đã hỏi `ensure_payables_in_scope` (bao-CR-274) mà đường sửa thì chưa (rà của Agent 4, Agent 6, 26/12).
+
+Khoản MỚI thêm vào dòng phải nằm trong phạm vi `payable`; khoản đã nằm sẵn trên phiếu thì giữ, kể cả khi người sửa không còn
+thấy nó, để phiếu cũ vẫn sửa được ghi chú."""
+import pytest
+from fastapi import HTTPException
+
+from app.modules.payable.model import Payable
+from app.modules.payment_request import controller as prc
+from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
+from app.modules.payment_request.schema import LineIn, PRequestUpdate
+from scope_factory import build_world
+
+
+def _setup(db):
+    world = build_world(db)
+    a, b = world.co["A"], world.co["B"]
+    pay_a = Payable(source_type="goods", ref_type="delivery", ref_id=1, company_id=a, supplier_code="NCC1",
+                    po_code="PO1", invoice_no="HD1", amount=100, total=100, remaining=100)
+    pay_b = Payable(source_type="goods", ref_type="delivery", ref_id=2, company_id=b, supplier_code="NCC1",
+                    po_code="PO2", invoice_no="HD2", amount=200, total=200, remaining=200)
+    db.add_all([pay_a, pay_b])
+    db.flush()
+    req = PaymentRequest(code="YC-B", source_type="goods", supplier_code="NCC1", company_id=b, status="draft", total=200)
+    db.add(req)
+    db.flush()
+    db.add(PaymentRequestLine(request_id=req.id, payable_id=pay_b.id, po_code="PO2", invoice_no="HD2", amount=200))
+    db.commit()
+    #  Nhân viên thu mua công ty B: xem công nợ và lập, sửa yêu cầu thanh toán trong công ty mình.
+    world.grant("b1", "payable", "company", actions=("read",))
+    world.grant("b1", "payment_request", "company", actions=("read", "create", "write"))
+    return world, pay_a, pay_b, req
+
+
+def _line(p) -> LineIn:
+    return LineIn(payable_id=p.id, po_code=p.po_code, invoice_no=p.invoice_no, amount=float(p.total))
+
+
+def test_nhan_vien_cong_ty_b_gan_khoan_cong_ty_a_bi_tu_choi(db):
+    world, pay_a, pay_b, req = _setup(db)
+    user = world.actor("b1").user
+    with pytest.raises(HTTPException) as exc:
+        prc.update_(req.id, PRequestUpdate(lines=[_line(pay_b), _line(pay_a)]), db, user)
+    assert exc.value.status_code == 403
+    assert [ln.payable_id for ln in db.query(PaymentRequestLine).filter_by(request_id=req.id)] == [pay_b.id]
+
+
+def test_khoan_da_nam_san_tren_phieu_van_sua_ghi_chu_duoc(db):
+    """Phiếu cũ đang trỏ khoản người sửa không còn thấy (đổi phạm vi sau khi lập): sửa ghi chú, gửi lại đúng dòng cũ vẫn lưu."""
+    world, pay_a, _pay_b, req = _setup(db)
+    line = db.query(PaymentRequestLine).filter_by(request_id=req.id).one()
+    line.payable_id, line.po_code, line.invoice_no = pay_a.id, pay_a.po_code, pay_a.invoice_no
+    db.commit()
+    user = world.actor("b1").user
+    prc.update_(req.id, PRequestUpdate(note="Sửa ghi chú", lines=[_line(pay_a)]), db, user)
+    db.expire_all()
+    assert db.get(PaymentRequest, req.id).note == "Sửa ghi chú"
