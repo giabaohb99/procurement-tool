@@ -111,7 +111,10 @@ def test_sap_xep_moi_cot_va_phan_trang_khong_lap(sx):
 def test_kinh_doanh_chi_thay_dong_thuoc_yeu_cau_cua_minh(sx):
     mine, _l = _order_with(sx)                      # a1 lập yêu cầu trong _approved_request
     c_sales = sx.client_as(sales(sx.world, "a1"))
-    assert [r["order_code"] for r in data(c_sales.get(URL))["items"]] == [mine.code]
+    rows = data(c_sales.get(URL))["items"]
+    assert [r["order_code"] for r in rows] == [mine.code]
+    assert rows[0]["order_id"] is None, "Kinh doanh không mở được đơn: không trả id để màn khỏi hiện liên kết"
+    assert data(sx.client_as(coordinator(sx.world, "a2")).get(URL))["items"][0]["order_id"] == mine.id
 
     sx.world.grant("a3", "production_request", "own", actions=("read",))
     other = sx.client_as(sx.world.actor("a3"))

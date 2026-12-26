@@ -414,6 +414,12 @@ def gen_orders(ld: Loader, rng: random.Random, base: dict, req: dict, args) -> d
                 rid = ld.take_ids(T_RCPT, 1)[0]
                 kind = weighted(rng, RCPT_KIND_WEIGHTS)
                 qty = Decimal(rng.randint(1, 200) * 10)
+                if kind == 5:
+                    #  Trả hàng không vượt số đã nhận về ròng của dòng; chưa nhận gì thì đổi thành nhận về.
+                    if sums["r"] <= 0:
+                        kind = 4
+                    else:
+                        qty = min(qty, sums["r"])
                 cancelled = rng.random() < 0.03
                 errored = not cancelled and rng.random() < 0.02
                 state = 3 if cancelled else 4 if errored else 2
@@ -525,13 +531,13 @@ def update_request_sums(ld: Loader, req: dict, ords: dict, args) -> None:
     t0 = time.time()
     line_info, req_sum = req["line_info"], ords["req_sum"]
     t_line, t_req = ld.md.tables[T_REQ_LINE], ld.md.tables[T_REQ]
-    #  Phần trăm đã nhận của yêu cầu: trung bình phần trăm từng dòng, mỗi dòng chặn trên 100 (A1 chốt 26/12).
+    #  Phần trăm đã nhận của yêu cầu: trung bình phần trăm từng dòng, mỗi dòng chặn trong 0..100 (A1 chốt 26/12).
     line_rows, req_pcts = [], defaultdict(list)
     for lid, li in line_info.items():
         s = req_sum.get(lid, [Decimal("0")] * 3)
         is_open = li["status"] in (30, 40) and s[0] < li["qty"]
         line_rows.append({"b_id": lid, "b_o": s[0], "b_p": s[1], "b_r": s[2], "b_open": is_open})
-        req_pcts[li["req"]].append(min(Decimal("100"), s[2] * 100 / li["qty"]) if li["qty"] else Decimal("0"))
+        req_pcts[li["req"]].append(max(Decimal("0"), min(Decimal("100"), s[2] * 100 / li["qty"])) if li["qty"] else Decimal("0"))
     req_rows = [{"b_id": rid, "b_pct": (sum(p) / len(p)).quantize(Decimal("0.01")),
                  "b_mask": ords["req_blocked"].get(rid, 0)} for rid, p in req_pcts.items()]
     if ld.dry:
