@@ -31,7 +31,8 @@ export function lineQuantities(order: MockOrder, line: MockOrderLine): LineQuant
     qty_sent: qtySent,
     qty_produced: produced,
     qty_invoiced: sum([1, 2, 3], true),
-    qty_received: Math.max(0, sum([4]) - returned),
+    //  Nhận về trừ trả hàng, không kẹp về 0 (thiết kế dữ liệu mục 7), để khớp số máy chủ.
+    qty_received: sum([4]) - returned,
     qty_returned: returned,
     qty_remaining: qtySent - produced,
     receipt_count: rows.length,
@@ -72,32 +73,54 @@ export function requestLineQty(line: MockRequestLine): number {
   return line.box_qty * mockProduct(line.product_id).pack_size
 }
 
-function liveOrderLines(state: MockState, requestLineId: number) {
+function orderLinesOf(state: MockState, requestLineId: number) {
   return state.orders.flatMap((order) =>
-    effectiveOrderStatus(order) === ORDER_STATUS.CANCELLED
-      ? []
-      : order.lines.filter((line) => line.request_line_id === requestLineId).map((line) => ({ order, line })),
+    order.lines.filter((line) => line.request_line_id === requestLineId).map((line) => ({ order, line, cancelled: effectiveOrderStatus(order) === ORDER_STATUS.CANCELLED })),
   )
 }
 
-/** Đã lên đơn, đã nhận của một dòng yêu cầu (bỏ đơn đã hủy). */
+/**
+ * Đã lên đơn, đã bỏ, còn chờ, đã nhận của một dòng yêu cầu. Đơn đã hủy (plan mục 15 điều 20): số đã nhận về VẪN
+ * tính, và tính luôn là đã lên đơn; phần chưa nhận quay lại chờ lên đơn. Ví dụ đơn 5.000 về 3.000 rồi hủy: đã
+ * nhận 3.000, chờ lên đơn 2.000.
+ */
 export function requestLineProgress(state: MockState, line: MockRequestLine) {
-  const parts = liveOrderLines(state, line.id)
+  const parts = orderLinesOf(state, line.id)
   const qty = requestLineQty(line)
-  const ordered = parts.reduce((total, p) => total + p.line.qty_ordered, 0)
-  const received = parts.reduce((total, p) => total + lineQuantities(p.order, p.line).qty_received, 0)
-  return { qty, qty_ordered: ordered, qty_remaining: Math.max(0, qty - ordered), qty_received: received, orders: parts.map((p) => p.order) }
+  let ordered = 0
+  let received = 0
+  for (const part of parts) {
+    const got = lineQuantities(part.order, part.line).qty_received
+    received += got
+    ordered += part.cancelled ? got : part.line.qty_ordered
+  }
+  const skipped = line.skip?.qty ?? 0
+  return {
+    qty,
+    qty_ordered: ordered,
+    qty_skipped: skipped,
+    qty_remaining: Math.max(0, qty - ordered - skipped),
+    qty_received: received,
+    orders: parts.map((p) => p.order),
+  }
 }
 
-/** Trạng thái Yêu cầu (hợp đồng API mục 5.1): sau khi duyệt, máy tính 30 / 40 / 50 theo đơn. */
+/**
+ * Trạng thái Yêu cầu (hợp đồng API mục 5.1, plan mục 5.2 và mục 15 điều 18): sau khi duyệt máy tính 30 / 40 / 50.
+ * Một dòng xong khi không còn số chờ lên đơn (đã lên hết hoặc phần còn lại đã bỏ) VÀ mọi đơn chứa dòng đã đóng
+ * hoặc hủy. Yêu cầu Hoàn thành khi mọi dòng xong; dòng A đơn đã đóng mà dòng B chưa lên đơn thì vẫn Đang thực hiện.
+ */
 export function requestStatus(state: MockState, request: MockRequest): number {
   if (request.base_status !== REQUEST_STATUS.WAITING_ORDER) return request.base_status
   const progress = request.lines.map((line) => requestLineProgress(state, line))
-  const allReceived = progress.every((p) => p.qty_received >= p.qty)
-  const orders = progress.flatMap((p) => p.orders)
-  const allDone = orders.length > 0 && orders.every((o) => effectiveOrderStatus(o) === ORDER_STATUS.COMPLETED)
-  if (allReceived || allDone) return REQUEST_STATUS.COMPLETED
-  if (progress.some((p) => p.qty_ordered > 0)) return REQUEST_STATUS.IN_PROGRESS
+  const lineDone = (p: (typeof progress)[number]) =>
+    p.qty_remaining === 0 &&
+    p.orders.every((o) => {
+      const status = effectiveOrderStatus(o)
+      return status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED
+    })
+  if (progress.every(lineDone)) return REQUEST_STATUS.COMPLETED
+  if (progress.some((p) => p.qty_ordered > 0 || p.qty_skipped > 0)) return REQUEST_STATUS.IN_PROGRESS
   return REQUEST_STATUS.WAITING_ORDER
 }
 
@@ -105,7 +128,8 @@ export function requestStatus(state: MockState, request: MockRequest): number {
 export function requestBlockedStatuses(state: MockState, request: MockRequest): number[] {
   const codes = new Set<number>()
   for (const line of request.lines) {
-    for (const { order } of liveOrderLines(state, line.id)) {
+    for (const { order, cancelled } of orderLinesOf(state, line.id)) {
+      if (cancelled) continue
       const status = effectiveOrderStatus(order)
       if (BLOCKING_ORDER_STATUSES.includes(status)) codes.add(status)
     }

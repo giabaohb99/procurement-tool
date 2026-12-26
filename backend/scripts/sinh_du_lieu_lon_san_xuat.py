@@ -525,16 +525,15 @@ def update_request_sums(ld: Loader, req: dict, ords: dict, args) -> None:
     t0 = time.time()
     line_info, req_sum = req["line_info"], ords["req_sum"]
     t_line, t_req = ld.md.tables[T_REQ_LINE], ld.md.tables[T_REQ]
-    line_rows, req_tot = [], defaultdict(lambda: [Decimal("0"), Decimal("0"), False])
+    #  Phần trăm đã nhận của yêu cầu: trung bình phần trăm từng dòng, mỗi dòng chặn trên 100 (A1 chốt 26/12).
+    line_rows, req_pcts = [], defaultdict(list)
     for lid, li in line_info.items():
         s = req_sum.get(lid, [Decimal("0")] * 3)
         is_open = li["status"] in (30, 40) and s[0] < li["qty"]
         line_rows.append({"b_id": lid, "b_o": s[0], "b_p": s[1], "b_r": s[2], "b_open": is_open})
-        t = req_tot[li["req"]]
-        t[0] += li["qty"]
-        t[1] += s[2]
-    req_rows = [{"b_id": rid, "b_pct": (min(Decimal("100"), (v[1] * 100 / v[0])).quantize(Decimal("0.01")) if v[0] else Decimal("0")),
-                 "b_mask": ords["req_blocked"].get(rid, 0)} for rid, v in req_tot.items()]
+        req_pcts[li["req"]].append(min(Decimal("100"), s[2] * 100 / li["qty"]) if li["qty"] else Decimal("0"))
+    req_rows = [{"b_id": rid, "b_pct": (sum(p) / len(p)).quantize(Decimal("0.01")),
+                 "b_mask": ords["req_blocked"].get(rid, 0)} for rid, p in req_pcts.items()]
     if ld.dry:
         return
     from sqlalchemy import bindparam

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ORDER_STATUS_DEFS } from '../config/order-status'
 import { MOCK_TODAY } from './mock-catalog'
-import { autoOrderStatus, effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestStatus } from './mock-calc'
+import { autoOrderStatus, effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestStatus } from './mock-calc'
 import { getMockDb, resetMockDb } from './mock-db'
 
 const order = (code: string) => {
@@ -56,10 +56,37 @@ describe('dữ liệu mẫu Đơn hàng sản xuất', () => {
   it('trạng thái yêu cầu tính theo đơn', () => {
     const db = getMockDb()
     expect(requestStatus(db, request('YCSX00012'))).toBe(40)
-    expect(requestStatus(db, request('YCSX00013'))).toBe(50)
+    //  YCSX00013: đơn 33 đã đóng, đơn 34 chưa đóng (Đủ điều kiện giao hàng) nên chưa xong.
+    expect(requestStatus(db, request('YCSX00013'))).toBe(40)
     expect(requestStatus(db, request('YCSX00022'))).toBe(30)
     expect(requestStatus(db, request('YCSX00024'))).toBe(10)
     expect(requestStatus(db, request('YCSX00025'))).toBe(60)
+  })
+
+  it('yêu cầu Hoàn thành khi mọi dòng hết số chờ và mọi đơn đã đóng hoặc hủy (plan 15 điều 18)', () => {
+    const db = getMockDb()
+    order('DHSX00034').closed = true
+    expect(requestStatus(db, request('YCSX00013'))).toBe(50)
+    //  Dòng A đơn đã đóng, dòng B chưa lên đơn: vẫn Đang thực hiện.
+    db.orders = db.orders.filter((o) => o.code !== 'DHSX00034')
+    expect(requestStatus(db, request('YCSX00013'))).toBe(40)
+  })
+
+  it('đơn hủy đã có hàng về: số đã nhận vẫn tính, phần chưa nhận quay lại chờ lên đơn (điều 20)', () => {
+    const db = getMockDb()
+    const o36 = order('DHSX00036')
+    o36.manual = { status: 180, reason: 'thử', by_name: 'Quản lý sản xuất', at: '2026-12-26' }
+    const line = request('YCSX00014').lines[1]
+    expect(requestLineProgress(db, line)).toMatchObject({ qty: 3000, qty_ordered: 1500, qty_received: 1500, qty_remaining: 1500 })
+  })
+
+  it('bỏ phần còn lại làm dòng hết số chờ', () => {
+    const db = getMockDb()
+    const line = request('YCSX00022').lines[0]
+    expect(requestLineProgress(db, line).qty_remaining).toBe(500)
+    line.skip = { qty: 500, reason: 'thử', by_name: 'Chuyên viên Sản xuất 1', at: '2026-12-26' }
+    expect(requestLineProgress(db, line)).toMatchObject({ qty_remaining: 0, qty_skipped: 500 })
+    expect(requestStatus(db, request('YCSX00022'))).toBe(40)
   })
 
   it('yêu cầu có đơn Tạm ngưng hiện Đang vướng; đơn đã hủy không tính', () => {
