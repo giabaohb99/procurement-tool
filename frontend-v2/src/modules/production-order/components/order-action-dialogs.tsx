@@ -264,6 +264,20 @@ interface CloseDialogProps {
   onClose: (reason: string) => Promise<unknown>
 }
 
+/**
+ * Plan điều 41: đóng đơn nhận thiếu thì phần thiếu của dòng từ yêu cầu quay lại thẻ Chờ lên đơn. Hộp nói rõ số đó và
+ * cách bỏ hẳn (Bỏ phần còn lại).
+ */
+export function closeShortText(order: ProductionOrderDetail): string {
+  const back = order.lines
+    .filter((line) => line.request_line_id != null)
+    .reduce((total, line) => total + Math.max(0, Number(line.qty_ordered) - Number(line.qty_received)), 0)
+  const head = 'Đơn chưa nhận đủ số đặt. Đóng thì trạng thái sang Hoàn thành và bỏ chế độ đặt tay.'
+  return back > 0
+    ? `${head} ${formatQty(back)} chưa nhận sẽ quay lại Chờ lên đơn; không cần nữa thì bấm Bỏ phần còn lại ở thẻ đó.`
+    : head
+}
+
 /** M12 *Đóng đơn* khi nhận thiếu: hỏi lý do (bắt buộc). Nhận đủ thì trang đóng luôn, không mở hộp này. */
 export function CloseShortDialog({ order, open, pending, onOpenChange, onClose }: CloseDialogProps) {
   const [error, setError] = useState('')
@@ -275,7 +289,7 @@ export function CloseShortDialog({ order, open, pending, onOpenChange, onClose }
         onOpenChange(next)
       }}
       title={`Đóng đơn ${order.code} khi nhận thiếu`}
-      description="Đơn chưa nhận đủ số đặt. Đóng thì trạng thái sang Hoàn thành và bỏ chế độ đặt tay."
+      description={closeShortText(order)}
       label="Lý do đóng đơn"
       confirmText="Ghi"
       cancelText="Bỏ qua"

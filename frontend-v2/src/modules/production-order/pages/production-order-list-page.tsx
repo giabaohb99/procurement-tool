@@ -50,10 +50,13 @@ export function ProductionOrderListPage() {
                 <Plus className="size-4" />
                 Đơn không từ yêu cầu
               </Button>
-              <Button type="button" size="sm" onClick={() => setView(VIEW_WAITING)}>
-                <Plus className="size-4" />
-                Lên đơn
-              </Button>
+              {/*  Ở thẻ Chờ lên đơn đã có nút Lên đơn (n dòng) của bảng; nút đầu trang chỉ để chuyển sang thẻ đó. */}
+              {activeView !== VIEW_WAITING && (
+                <Button type="button" size="sm" onClick={() => setView(VIEW_WAITING)}>
+                  <Plus className="size-4" />
+                  Lên đơn
+                </Button>
+              )}
             </>
           )
         }

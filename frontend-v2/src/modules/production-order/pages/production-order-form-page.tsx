@@ -86,6 +86,13 @@ function FormSkeleton() {
 function NewFromLines({ lineIds }: { lineIds: number[] }) {
   const navigate = useNavigate()
   const { data: prefill, isLoading, isError, refetch } = useOrderPrefill(lineIds)
+  //  Đã mở biểu mẫu thì giữ tới khi rời trang: lưu xong bộ đệm điền sẵn tải lại (số còn chờ về 0), không được gỡ
+  //  biểu mẫu trước khi nó kịp chuyển sang chi tiết.
+  const [opened, setOpened] = useState<{ prefill: OrderPrefill; dropped: number } | null>(null)
+  if (opened) {
+    const notice = opened.dropped > 0 ? `Đã bỏ ${opened.dropped} dòng không còn số chờ lên đơn.` : undefined
+    return <OrderForm order={null} prefill={opened.prefill} notice={notice} />
+  }
   if (lineIds.length > 0 && isLoading) return <FormSkeleton />
   //  Lỗi mạng hay máy chủ không phải "chưa chọn dòng": báo đúng và cho thử lại.
   if (isError) {
@@ -97,10 +104,12 @@ function NewFromLines({ lineIds }: { lineIds: number[] }) {
       </ErrorState>
     )
   }
-  if (!prefill?.lines.length) {
+  //  Dòng đã hết số chờ (đường dẫn cũ, bấm Quay lại sau khi tạo đơn) thì bỏ khỏi đơn mới.
+  const open = prefill ? { ...prefill, lines: prefill.lines.filter((line) => Number(line.qty_remaining) > 0) } : null
+  if (!open?.lines.length) {
     return (
       <ErrorState
-        title="Chưa chọn dòng nào để lên đơn"
+        title={prefill?.lines.length ? 'Các dòng đã chọn không còn số chờ lên đơn' : 'Chưa chọn dòng nào để lên đơn'}
         description="Vào thẻ Chờ lên đơn, tick các dòng yêu cầu cần đặt rồi bấm Lên đơn. Muốn đặt hàng không theo yêu cầu thì dùng nút Đơn không từ yêu cầu."
       >
         <Button variant="outline" onClick={() => navigate(appRoutes.production.ordersWaiting)}>
@@ -109,7 +118,8 @@ function NewFromLines({ lineIds }: { lineIds: number[] }) {
       </ErrorState>
     )
   }
-  return <OrderForm key={lineIds.join(',')} order={null} prefill={prefill} />
+  setOpened({ prefill: open, dropped: (prefill?.lines.length ?? 0) - open.lines.length })
+  return <FormSkeleton />
 }
 
 function EditOrder({ id }: { id: number | null }) {
@@ -122,9 +132,16 @@ function EditOrder({ id }: { id: number | null }) {
   //  Số còn chờ và công ty của từng dòng yêu cầu lấy từ đường điền sẵn, như lúc tạo đơn.
   const { data: prefill, isLoading: prefillLoading } = useOrderPrefill(requestLineIds, Boolean(order?.actions.can_edit))
 
+  //  Như trang tạo: đã mở biểu mẫu thì giữ. Lưu xong đơn tải lại, bỏ dòng thì khóa điền sẵn đổi và đang tải lại;
+  //  gỡ biểu mẫu lúc đó là mất bước chuyển sang chi tiết (Agent 6 ráp thử).
+  const [opened, setOpened] = useState<{ order: ProductionOrderDetail; prefill: OrderPrefill | null } | null>(null)
+  if (opened) return <OrderForm order={opened.order} prefill={opened.prefill} />
   if (isLoading || (requestLineIds.length > 0 && order?.actions.can_edit && prefillLoading)) return <FormSkeleton />
-  if (!order?.actions.can_edit) {
-    return (
+  if (order?.actions.can_edit) {
+    setOpened({ order, prefill: prefill ?? null })
+    return <FormSkeleton />
+  }
+  return (
       <ErrorState
         title={order ? `Không sửa được ${order.code}` : 'Không tìm thấy đơn hàng sản xuất'}
         description={
@@ -141,8 +158,6 @@ function EditOrder({ id }: { id: number | null }) {
         </Button>
       </ErrorState>
     )
-  }
-  return <OrderForm key={order.id} order={order} prefill={prefill ?? null} />
 }
 
 interface HeaderDraft {
@@ -160,7 +175,16 @@ function initialLines(order: ProductionOrderDetail | null, prefill: OrderPrefill
   return prefill ? prefill.lines.map(fromPrefillLine) : [emptyFreeLine()]
 }
 
-function OrderForm({ order, prefill }: { order: ProductionOrderDetail | null; prefill: OrderPrefill | null }) {
+function OrderForm({
+  order,
+  prefill,
+  notice,
+}: {
+  order: ProductionOrderDetail | null
+  prefill: OrderPrefill | null
+  /** Câu báo ở đầu biểu mẫu, ví dụ đã bỏ dòng hết số chờ. */
+  notice?: string
+}) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const save = useSaveProductionOrder()
@@ -176,7 +200,7 @@ function OrderForm({ order, prefill }: { order: ProductionOrderDetail | null; pr
   const [orderDate] = useState(() => order?.order_date ?? todayIso())
   const [dirty, setDirty] = useState(false)
   const [showHeaderErrors, setShowHeaderErrors] = useState(false)
-  const [headerErrors, setHeaderErrors] = useState<Partial<Record<'company_id' | 'processor_id', string>>>({})
+  const [headerErrors, setHeaderErrors] = useState<Partial<Record<'company_id' | 'processor_id' | 'note', string>>>({})
   const [lineErrors, setLineErrors] = useState<Record<number, OrderLineErrors>>({})
   const [savedId, setSavedId] = useState<number | null>(null)
   const formRef = useRef<HTMLDivElement>(null)
@@ -303,6 +327,11 @@ function OrderForm({ order, prefill }: { order: ProductionOrderDetail | null; pr
       />
 
       <MockDataBanner areas={['order']} />
+      {notice && (
+        <p role="status" className="mb-3 rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
+          {notice}
+        </p>
+      )}
       <div ref={formRef} className="space-y-4">
         <FormCard title="Thông tin chung" icon={FileText}>
           {approvalWillReset && (
@@ -340,10 +369,13 @@ function OrderForm({ order, prefill }: { order: ProductionOrderDetail | null; pr
               <Textarea
                 id="order-note"
                 rows={2}
-                maxLength={1000}
+                maxLength={500}
                 value={header.note}
+                aria-invalid={Boolean(headerErrors.note)}
+                className={cn(headerErrors.note && 'border-destructive')}
                 onChange={(event) => patchHeader({ note: event.target.value })}
               />
+              {headerErrors.note && <p className="mt-1 text-xs text-destructive">{headerErrors.note}</p>}
             </div>
           </div>
         </FormCard>

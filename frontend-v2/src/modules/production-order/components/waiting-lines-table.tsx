@@ -16,6 +16,7 @@ import { confirm } from '@/shared/ui/confirm-dialog'
 import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { cn } from '@/shared/utils/cn'
+import { formatDate } from '@/shared/utils/format-date'
 
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { ReasonDialog } from './reason-dialog'
@@ -146,7 +147,7 @@ export function WaitingLinesTable() {
           cell: (r) => (
             <span className="truncate">
               {r.skipped_by_name}
-              {r.skipped_at ? <span className="text-muted-foreground"> · {formatIsoDate(r.skipped_at)}</span> : null}
+              {r.skipped_at ? <span className="text-muted-foreground"> · {formatDate(r.skipped_at)}</span> : null}
             </span>
           ),
         },

@@ -6,7 +6,8 @@ nhập vào sổ (lát d) đều gọi `recompute_requests` với id các yêu c
 Luật số (plan mục 15 điều 18, 19, 20):
 - Phần của một dòng đơn dành cho dòng yêu cầu chia theo `qty` của bảng nối trên số đặt của dòng đơn (giai đoạn này một dòng
   đơn một dòng nối nên tỷ lệ là 1).
-- Đơn đã hủy: số đã nhận về **vẫn tính**; số đã lên đơn của nó chỉ còn bằng phần đã nhận, phần chưa nhận quay lại chờ lên đơn.
+- Đơn đã hủy hoặc đã đóng (điều 20, 41): số đã nhận về **vẫn tính**; số đã lên đơn của nó chỉ còn bằng phần đã nhận, phần
+  chưa nhận quay lại chờ lên đơn. Ví dụ đặt 2.100, nhận 500, đóng: 1.600 quay lại chờ.
 - Số còn chờ lên đơn = `qty - qty_ordered - qty_skipped`.
 - Phần trăm đã nhận về của yêu cầu = trung bình phần trăm từng dòng trên số còn hiệu lực, mỗi dòng chặn 100 (điều 28).
 - Yêu cầu *Hoàn thành* khi mọi dòng xong (plan mục 5.2): không còn số chờ lên đơn (lên hết hoặc phần còn lại đã bỏ) và mọi
@@ -89,7 +90,8 @@ def recompute_requests(db: Session, request_ids: Iterable[int]) -> None:
         bucket = sums[request_line_id]
         bucket["produced"] += (line_produced or ZERO) * share
         bucket["received"] += received
-        if order_status == ProductionOrderStatus.CANCELLED:
+        if order_status in CLOSED_ORDER_STATUSES:
+            #  Đơn đã hủy hoặc đã đóng (điều 20, 41): chỉ phần đã nhận về còn tính là đã lên đơn, phần thiếu quay lại chờ.
             bucket["ordered"] += min(received, link_qty or ZERO)
         else:
             bucket["ordered"] += link_qty or ZERO

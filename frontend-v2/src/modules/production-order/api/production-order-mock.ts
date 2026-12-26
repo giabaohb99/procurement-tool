@@ -50,6 +50,11 @@ function vn(n: number): string {
 
 /* ---------- điền sẵn ---------- */
 
+function rawRemaining(db: ReturnType<typeof getMockDb>, line: MockRequestLine): number {
+  const progress = requestLineProgress(db, line)
+  return progress.qty - progress.qty_ordered - progress.qty_skipped
+}
+
 export async function mockPrefill(requestLineIds: number[]): Promise<OrderPrefill> {
   await mockDelay()
   const db = getMockDb()
@@ -73,7 +78,8 @@ export async function mockPrefill(requestLineIds: number[]): Promise<OrderPrefil
       pack_size: line.pack_size ?? product.pack_size,
       brand_name: request.brand_name,
       wish_processor_name: mockName(db.processors, line.wish_processor_id),
-      qty_remaining: qty(requestLineProgress(db, line).qty_remaining),
+      //  Số thô như máy chủ (06c1b8191): cần - đã lên đơn - đã bỏ, âm khi đơn đã đặt vượt.
+      qty_remaining: qty(rawRemaining(db, line)),
     })
   }
   return {
@@ -406,9 +412,10 @@ export async function mockPatchOrder(id: number, patch: OrderHeaderPatch): Promi
   await mockDelay()
   const order = findOrder(id)
   const before = effectiveOrderStatus(order)
+  const max = { plan_change_note: 1000, processor_note: 500, note: 500 } as const
   for (const key of ['plan_change_note', 'processor_note', 'note'] as const) {
     if (patch[key] === undefined) continue
-    if (patch[key]!.length > 2000) fail([{ field: key, message: 'Tối đa 2.000 ký tự' }])
+    if (patch[key]!.length > max[key]) fail([{ field: key, message: `Tối đa ${max[key].toLocaleString('vi-VN')} ký tự` }])
     order[key] = patch[key]
     log(order, `Sửa ${TEXT_LABEL[key]}`)
   }

@@ -75,6 +75,10 @@ describe('order-line-draft', () => {
       receipt_count: 2,
     })
     expect(fromDetailLine(detail).qty_available).toBeNull()
+    //  Đã đặt vượt: yêu cầu 600, đơn đặt 700, điền sẵn trả số thô -100 nên đặt được 600 và vẫn nhắc vượt.
+    const over = fromDetailLine({ ...detail, qty_ordered: '700.000' }, { ...prefillLine, qty_remaining: '-100.000' })
+    expect(over.qty_available).toBe(600)
+    expect(orderLineHints(over, { ...ctx, lines: [over] })).toContain('Đặt 700, yêu cầu còn chờ 600')
   })
 
   it('kiểm ô bắt buộc: mã hàng, số đặt lớn hơn 0, số mẫu không âm', () => {

@@ -108,6 +108,16 @@ export function useOwnerOptions() {
   return useQuery({ queryKey: ['production-order', 'lookup', 'owners'], queryFn: listOrderOwners, staleTime: LOOKUP_STALE })
 }
 
+/**
+ * Cảnh báo không chặn của máy chủ: cùng một mã thì gộp thành một thông báo (đơn bốn dòng lệch nơi gia công không ra
+ * bốn thông báo, Agent 6 ráp thử).
+ */
+export function showWarnings(warnings: { code: string; message: string }[] | undefined) {
+  const groups = new Map<string, string[]>()
+  for (const warning of warnings ?? []) groups.set(warning.code, [...(groups.get(warning.code) ?? []), warning.message])
+  for (const messages of groups.values()) toast.warning(messages.join('; '))
+}
+
 /** Điền sẵn theo dòng yêu cầu; rỗng thì không gọi. */
 export function useOrderPrefill(requestLineIds: number[], enabled = true) {
   return useQuery({
@@ -135,7 +145,7 @@ export function useSaveProductionOrder() {
     mutationFn: ({ id, input }: { id: number | null; input: OrderSaveInput }) => saveProductionOrder(id, input),
     onSuccess: (result, { id }) => {
       toast.success(id === null ? `Đã tạo đơn ${result.code}` : `Đã lưu đơn ${result.code}`)
-      result.warnings?.forEach((warning) => toast.warning(warning.message))
+      showWarnings(result.warnings)
       if (result.approval_reset) toast.info('Đã đổi nơi gia công hoặc công ty: lần gửi duyệt sau bảy bộ phận duyệt lại từ đầu')
       return invalidate()
     },
@@ -167,7 +177,7 @@ export function useOrderBranches(id: number): { data: OrderApprovalBranch[] | nu
 function announce(result: OrderMutationResult, success?: string) {
   if (success) toast.success(success)
   if (result.status_changed) toast.info(`Trạng thái đơn: ${result.status_changed.to_label}`)
-  result.warnings?.forEach((warning) => toast.warning(warning.message))
+  showWarnings(result.warnings)
 }
 
 /**
@@ -266,7 +276,7 @@ export function useDeptMutations(id: number) {
   const invalidate = useInvalidateWaiting()
   const done = (message: string) => (result: DeptActionResult) => {
     toast.success(message)
-    result.warnings?.forEach((warning) => toast.warning(warning.message))
+    showWarnings(result.warnings)
     return Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: queryKeys.approval.all })])
   }
   const onError = (error: unknown) => {
