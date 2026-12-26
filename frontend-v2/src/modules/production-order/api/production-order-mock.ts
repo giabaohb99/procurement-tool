@@ -565,6 +565,7 @@ export async function mockSetStatus(id: number, status: number, reason: string):
   const errors: ApiFieldError[] = []
   if (status === ORDER_STATUS.COMPLETED) errors.push({ field: 'status', message: 'Hoàn thành đi qua nút Đóng đơn' })
   if (!reason.trim()) errors.push({ field: 'reason', message: 'Cần ghi lý do' })
+  if (reason.length > 500) errors.push({ field: 'reason', message: 'Lý do tối đa 500 ký tự' })
   if (errors.length) fail(errors)
   if (status === ORDER_STATUS.CANCELLED && !actions.can_set_cancelled) {
     throw new MockApiError('Chỉ Quản lý sản xuất hủy được đơn', 403)
@@ -599,6 +600,7 @@ export async function mockCloseOrder(id: number, reason: string): Promise<OrderM
   if (!detail.fully_received && !reason.trim()) {
     fail([{ field: 'reason', message: 'Đơn chưa nhận đủ số đặt: cần ghi lý do đóng đơn' }])
   }
+  if (reason.length > 500) fail([{ field: 'reason', message: 'Lý do tối đa 500 ký tự' }])
   const before = effectiveOrderStatus(order)
   order.closed = true
   order.close_reason = reason.trim()

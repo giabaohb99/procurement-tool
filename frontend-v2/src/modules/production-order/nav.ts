@@ -30,7 +30,8 @@ export const productionOrderNav: ModuleNavItem[] = [
     label: 'Tiến độ sản xuất',
     path: appRoutes.production.progress,
     icon: Activity,
-    entity: PRODUCTION_ENTITY.order,
+    //  Kinh doanh xem Tiến độ qua production_request (chỉ dòng thuộc yêu cầu trong phạm vi, máy chủ 6e176fc8a).
+    entities: [PRODUCTION_ENTITY.order, PRODUCTION_ENTITY.request],
     group: 'Đơn hàng',
   },
 ]
