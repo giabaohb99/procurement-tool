@@ -34,7 +34,7 @@ interface RequestLineDialogProps {
   /** Số tiến độ của dòng đã lưu; chỉ truyền ở trang chi tiết. */
   progress?: { requestCode: string } & Pick<
     ProductionRequestLine,
-    'qty_ordered' | 'qty_produced' | 'qty_received' | 'qty_remaining'
+    'qty_ordered' | 'qty_produced' | 'qty_received' | 'qty_remaining' | 'qty_skipped'
   >
 }
 
@@ -112,6 +112,7 @@ export function RequestLineDialog({
                 <NumberInput
                   id="request-line-pack-size"
                   value={draft.pack_size}
+                  decimals={false}
                   onChange={(value) => patch({ pack_size: value })}
                 />
               </div>
@@ -179,6 +180,9 @@ export function RequestLineDialog({
                 <LockedField label="NCC đã làm">{formatQuantity(progress.qty_produced)}</LockedField>
                 <LockedField label="Đã nhận về">{formatQuantity(progress.qty_received)}</LockedField>
                 <LockedField label="Còn chờ lên đơn">{formatQuantity(progress.qty_remaining)}</LockedField>
+                {Number(progress.qty_skipped) > 0 && (
+                  <LockedField label="Đã bỏ, không lên đơn">{formatQuantity(progress.qty_skipped)}</LockedField>
+                )}
               </>
             )}
           </div>

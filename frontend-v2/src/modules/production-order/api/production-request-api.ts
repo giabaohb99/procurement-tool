@@ -1,5 +1,6 @@
 import { apiGet, apiPost, apiPut, downloadFile } from '@/core/api'
 import { approvalApi } from '@/modules/approval/api/approval-api'
+import type { ApprovalPreviewResult } from '@/modules/document/types/approval-preview'
 import type { PaginatedResult } from '@/shared/types/api'
 import type {
   ProductionRequestDetail,
@@ -33,10 +34,17 @@ export interface RequestDecision {
   instanceId?: number
 }
 
+/** Máy chủ trả phần trăm dạng chuỗi (`"33.33"`); màn hiện số tròn. */
+function readPercent<T extends { received_pct: number | null }>(row: T): T {
+  return { ...row, received_pct: row.received_pct === null ? null : Math.round(Number(row.received_pct)) }
+}
+
 /** Yêu cầu sản xuất, `hop-dong-api.md` mục 5. */
 export const productionRequestApi = {
   list: (params: ProductionRequestListParams) =>
-    isMock('request') ? mock.listRequests(params) : apiGet<ProductionRequestList>(URL, { params }),
+    isMock('request')
+      ? mock.listRequests(params)
+      : apiGet<ProductionRequestList>(URL, { params }).then((page) => ({ ...page, items: page.items.map(readPercent) })),
 
   /** Có `ids` thì tệp chỉ gồm các yêu cầu đã chọn, không thì theo bộ lọc. */
   export: (params: ProductionRequestListParams, ids: number[] = []) =>
@@ -45,7 +53,7 @@ export const productionRequestApi = {
       : downloadFile(`${URL}/export`, 'yeu-cau-san-xuat.xlsx', { ...params, ...(ids.length > 0 && { ids: ids.join(',') }) }),
 
   detail: (id: number) =>
-    isMock('request') ? mock.getRequest(id) : apiGet<ProductionRequestDetail>(`${URL}/${id}`),
+    isMock('request') ? mock.getRequest(id) : apiGet<ProductionRequestDetail>(`${URL}/${id}`).then(readPercent),
 
   orders: (id: number) =>
     isMock('request') ? mock.getRequestOrders(id) : apiGet<RequestLinkedOrders>(`${URL}/${id}/orders`),
@@ -61,7 +69,7 @@ export const productionRequestApi = {
   },
 
   submit: (id: number) =>
-    isMock('request') ? mock.submitRequest(id) : apiPost<unknown>(`${URL}/${id}/submit`, {}),
+    isMock('request') ? mock.submitRequest(id) : apiPost<ProductionRequestDetail>(`${URL}/${id}/submit`, {}),
 
   cancel: (id: number, reason: string) =>
     isMock('request') ? mock.cancelRequest(id, reason) : apiPost<unknown>(`${URL}/${id}/cancel`, { reason }),
@@ -73,10 +81,17 @@ export const productionRequestApi = {
   },
 
   /** Tên người hoặc nhóm sẽ duyệt, cho ô *Người duyệt* trước khi gửi. */
-  approverPreview: (companyId: number) =>
-    isMock('request')
-      ? mock.previewApprover()
-      : apiGet<{ name: string }>(`${URL}/meta/approver-preview`, { params: { company_id: companyId } }),
+  approverPreview: async (companyId: number): Promise<{ name: string }> => {
+    if (isMock('request')) return mock.previewApprover()
+    const flow = await apiGet<ApprovalPreviewResult>(`${URL}/meta/approver-preview`, {
+      params: { company_id: companyId },
+    })
+    if (flow.mode !== 'flow') return { name: 'Chưa khai luồng duyệt' }
+    const names = flow.steps.map(
+      (step) => step.approvers.map((person) => person.name).join(' hoặc ') || step.unresolved_reason || step.name,
+    )
+    return { name: names.join(', rồi ') }
+  },
 
   options: async (kind: RequestOptionKind): Promise<RequestOption[]> => {
     if (isMock('request')) return mock.listOptions(kind)

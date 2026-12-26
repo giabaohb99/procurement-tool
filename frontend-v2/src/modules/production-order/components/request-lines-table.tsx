@@ -44,6 +44,15 @@ export function RequestLinesTable({ lines, onOpenLine }: RequestLinesTableProps)
         return <RequestProductName name={line.product_name} legalName={line.legal_name} />
       case 'need_date':
         return formatDate(line.need_date)
+      case 'qty_ordered':
+        return (
+          <div className="tabular-nums">
+            {formatQuantity(line.qty_ordered)}
+            {Number(line.qty_skipped) > 0 && (
+              <p className="text-xs whitespace-nowrap text-muted-foreground">đã bỏ {formatQuantity(line.qty_skipped)}</p>
+            )}
+          </div>
+        )
       case 'qty_received':
         return <ReceivedProgress received={line.qty_received} total={line.qty} />
       case 'actions':

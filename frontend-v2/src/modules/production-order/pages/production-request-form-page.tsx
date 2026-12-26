@@ -318,10 +318,13 @@ function withCurrent(options: RequestOption[], id: number | null | undefined, na
   return !id || options.some((option) => option.id === id) ? options : [{ id, name }, ...options]
 }
 
-/** Lỗi theo ô trong phản hồi của máy chủ: `errors: [{ field: "lines[1].need_date", message }]`. */
+/** Lỗi theo ô: máy chủ đặt ở `error.details.errors`, dữ liệu mẫu đặt ở `errors`. */
 function readFieldErrors(error: unknown): { field: string; message: string }[] {
-  const data = (error as { response?: { data?: { errors?: unknown } } })?.response?.data
-  return Array.isArray(data?.errors) ? data.errors : []
+  const data = (
+    error as { response?: { data?: { errors?: unknown; error?: { details?: { errors?: unknown } | null } } } }
+  )?.response?.data
+  const errors = data?.error?.details?.errors ?? data?.errors
+  return Array.isArray(errors) ? errors : []
 }
 
 function RequiredSelect({

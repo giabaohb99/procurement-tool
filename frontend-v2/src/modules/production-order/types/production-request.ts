@@ -77,7 +77,9 @@ export interface ProductionRequestLine extends RequestLineExtras {
   qty_ordered: string
   qty_produced: string
   qty_received: string
-  /** Số chưa lên đơn. */
+  /** Phần còn lại đã bỏ, không lên đơn nữa (plan mục 15 điều 19). */
+  qty_skipped: string
+  /** Số còn chờ lên đơn, đã trừ phần bỏ. */
   qty_remaining: string
   blocked_statuses: number[]
   min_sale_price: string | null
@@ -114,7 +116,7 @@ export interface ProductionRequestDetail {
   blocked_statuses: number[]
   actions: ProductionRequestActions
   lines: ProductionRequestLine[]
-  /** Nhắc không chặn, chỉ có ở kết quả lưu. */
+  /** Nhắc không chặn, chỉ có ở kết quả lưu và gửi duyệt. `no_flow`: chưa khai luồng duyệt nên chưa gửi được. */
   warnings?: { code: string; message: string }[]
 }
 
