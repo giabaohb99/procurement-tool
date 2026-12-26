@@ -38,10 +38,11 @@ export const productionRequestApi = {
   list: (params: ProductionRequestListParams) =>
     isMock('request') ? mock.listRequests(params) : apiGet<ProductionRequestList>(URL, { params }),
 
-  export: (params: ProductionRequestListParams) =>
+  /** Có `ids` thì tệp chỉ gồm các yêu cầu đã chọn, không thì theo bộ lọc. */
+  export: (params: ProductionRequestListParams, ids: number[] = []) =>
     isMock('request')
       ? mock.exportRequests()
-      : downloadFile(`${URL}/export`, 'yeu-cau-san-xuat.xlsx', params),
+      : downloadFile(`${URL}/export`, 'yeu-cau-san-xuat.xlsx', { ...params, ...(ids.length > 0 && { ids: ids.join(',') }) }),
 
   detail: (id: number) =>
     isMock('request') ? mock.getRequest(id) : apiGet<ProductionRequestDetail>(`${URL}/${id}`),

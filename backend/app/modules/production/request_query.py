@@ -1,0 +1,308 @@
+"""Đọc Yêu cầu sản xuất: danh sách, gói chính, thẻ Đơn liên kết, thẻ Nhập kho, xuất Excel (hop-dong-api.md mục 5.1–5.4).
+
+Mọi truy vấn nhận `base` đã qua `apply_scope` từ controller. Tên đi kèm id lấy theo lô (một câu cho mỗi bảng tên), không nối
+từng dòng. Kinh doanh không có quyền đơn: hai thẻ của đơn bỏ `order_id` và trả `can_open_order: false` (mục 3.4).
+"""
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy import exists, func, or_
+from sqlalchemy.orm import Session
+
+from app.core.production_codes import (PRODUCTION_ORDER_STATUS_LABELS, PRODUCTION_RECEIPT_KIND_LABELS,
+                                       PRODUCTION_REQUEST_STATUS_LABELS, ProductionReceiptState,
+                                       ProductionRequestStatus)
+
+from .common import dec, name_map, order_by
+from .model import (ProductionOrder, ProductionOrderLine, ProductionOrderLineRequest, ProductionReceipt,
+                    ProductionRequest, ProductionRequestLine)
+from .recompute import BLOCKING_ORDER_STATUSES, waiting_qty
+
+SORTABLE = {"code": ProductionRequest.code, "request_date": ProductionRequest.request_date,
+            "status": ProductionRequest.status}
+#  Yêu cầu chưa duyệt thì phần trăm đã nhận về không có nghĩa.
+_PCT_STATUSES = (ProductionRequestStatus.APPROVED, ProductionRequestStatus.IN_PROGRESS,
+                 ProductionRequestStatus.COMPLETED)
+
+
+def status_label(value: int) -> str:
+    try:
+        return PRODUCTION_REQUEST_STATUS_LABELS[ProductionRequestStatus(value)]
+    except ValueError:
+        return ""
+
+
+def blocked_statuses(mask: int) -> list[int]:
+    """Bit `blocked_mask` -> mã trạng thái đơn đang vướng, ví dụ 3 -> [160, 20]."""
+    return [int(status) for status, flag in BLOCKING_ORDER_STATUSES.items() if (mask or 0) & int(flag)]
+
+
+def apply_filters(query, *, q: str = "", statuses: list[int] | None = None, company_id: int | None = None,
+                  brand_id: int | None = None, requester_id: int | None = None, date_from: date | None = None,
+                  date_to: date | None = None, blocked: bool = False):
+    """Bộ lọc danh sách, trừ ô trạng thái (để đếm theo trạng thái dùng lại được)."""
+    text = (q or "").strip()
+    if text:
+        from app.modules.company.model import Company
+
+        like = f"{text}%"
+        has_product = exists().where(ProductionRequestLine.request_id == ProductionRequest.id,
+                                     ProductionRequestLine.product_code.like(like))
+        company_match = exists().where(Company.id == ProductionRequest.company_id,
+                                       or_(Company.name.like(f"%{text}%"), Company.short_name.like(f"%{text}%")))
+        query = query.filter(or_(ProductionRequest.code.like(like), has_product, company_match))
+    if company_id:
+        query = query.filter(ProductionRequest.company_id == company_id)
+    if brand_id:
+        query = query.filter(ProductionRequest.brand_id == brand_id)
+    if requester_id:
+        query = query.filter(ProductionRequest.requester_id == requester_id)
+    if date_from:
+        query = query.filter(ProductionRequest.request_date >= date_from)
+    if date_to:
+        query = query.filter(ProductionRequest.request_date <= date_to)
+    if blocked:
+        query = query.filter(ProductionRequest.blocked_mask > 0)
+    return query
+
+
+def list_requests(db: Session, base, filters: dict, statuses: list[int], page: dict, sort: tuple[str, str]) -> dict:
+    query = apply_filters(base, **filters)
+    counts_rows = (query.with_entities(ProductionRequest.status, func.count(ProductionRequest.id))
+                   .group_by(ProductionRequest.status).all())
+    status_counts = {str(s): n for s, n in counts_rows}
+    if statuses:
+        query = query.filter(ProductionRequest.status.in_(statuses))
+    total = query.count()
+    key, direction = sort
+    column = SORTABLE.get(key, ProductionRequest.request_date)
+    rows = query.order_by(*order_by(column, direction if key in SORTABLE else "desc", ProductionRequest.id)) \
+        .offset(page["offset"]).limit(page["limit"]).all()
+    return {"total": total, "items": _list_items(db, rows), "status_counts": status_counts}
+
+
+def _list_items(db: Session, rows: list[ProductionRequest]) -> list[dict]:
+    from app.modules.company.model import Company
+    from app.modules.employee.model import Employee
+    from app.modules.product.model import ProductBrand
+
+    ids = [r.id for r in rows]
+    codes: dict[int, list[str]] = {}
+    if ids:
+        for rid, code in (db.query(ProductionRequestLine.request_id, ProductionRequestLine.product_code)
+                          .filter(ProductionRequestLine.request_id.in_(ids))
+                          .order_by(ProductionRequestLine.request_id, ProductionRequestLine.line_no)):
+            codes.setdefault(rid, []).append(code)
+    companies = name_map(db, Company, (r.company_id for r in rows))
+    brands = name_map(db, ProductBrand, (r.brand_id for r in rows))
+    people = name_map(db, Employee, (r.requester_id for r in rows), "full_name")
+    return [{
+        "id": r.id, "code": r.code, "request_date": r.request_date,
+        "company_id": r.company_id, "company_name": companies.get(r.company_id, ""),
+        "brand_id": r.brand_id, "brand_name": brands.get(r.brand_id, "") if r.brand_id else "",
+        "product_codes": codes.get(r.id, []),
+        "received_pct": dec(r.received_pct) if r.status in _PCT_STATUSES else None,
+        "status": r.status, "status_label": status_label(r.status),
+        "blocked_statuses": blocked_statuses(r.blocked_mask),
+        "requester_id": r.requester_id, "requester_name": people.get(r.requester_id, "") if r.requester_id else "",
+    } for r in rows]
+
+
+def export_rows(db: Session, base, filters: dict, statuses: list[int], ids: list[int]) -> list[dict]:
+    """Một dòng Excel cho mỗi dòng sản phẩm, kèm cột của yêu cầu."""
+    query = apply_filters(base, **filters)
+    if statuses:
+        query = query.filter(ProductionRequest.status.in_(statuses))
+    if ids:
+        query = query.filter(ProductionRequest.id.in_(ids))
+    requests = query.order_by(ProductionRequest.request_date.desc(), ProductionRequest.id.desc()).all()
+    heads = {item["id"]: item for item in _list_items(db, requests)}
+    if not heads:
+        return []
+    from app.modules.supplier.model import Supplier
+
+    lines = (db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id.in_(list(heads)))
+             .order_by(ProductionRequestLine.request_id.desc(), ProductionRequestLine.line_no).all())
+    processors = name_map(db, Supplier, (ln.wish_processor_id for ln in lines))
+    out = []
+    for ln in lines:
+        head = heads[ln.request_id]
+        out.append({**head, "product_code": ln.product_code, "pack_size": ln.pack_size, "qty_carton": ln.qty_carton,
+                    "qty": ln.qty, "need_date": ln.need_date,
+                    "wish_processor_name": processors.get(ln.wish_processor_id, "") if ln.wish_processor_id else "",
+                    "qty_ordered": ln.qty_ordered, "qty_received": ln.qty_received,
+                    "received_pct": head["received_pct"] and Decimal(head["received_pct"])})
+    return out
+
+
+def _line_order_statuses(db: Session, line_ids: list[int]) -> dict[int, list[int]]:
+    """Trạng thái các đơn còn sống nối tới từng dòng yêu cầu."""
+    out: dict[int, list[int]] = {}
+    if not line_ids:
+        return out
+    rows = (db.query(ProductionOrderLineRequest.request_line_id, ProductionOrder.status)
+            .join(ProductionOrderLine, ProductionOrderLine.id == ProductionOrderLineRequest.order_line_id)
+            .join(ProductionOrder, ProductionOrder.id == ProductionOrderLine.order_id)
+            .filter(ProductionOrderLineRequest.request_line_id.in_(line_ids), ProductionOrder.is_deleted.is_(False)))
+    for lid, status in rows:
+        out.setdefault(lid, []).append(status)
+    return out
+
+
+def detail(db: Session, req: ProductionRequest, actions: dict) -> dict:
+    """Gói chính của trang chi tiết (M2) gồm mọi ô của popup dòng (M4)."""
+    from app.modules.catalog.model import Unit
+    from app.modules.company.model import Company
+    from app.modules.department.model import Department
+    from app.modules.employee.model import Employee
+    from app.modules.product.model import Product, ProductBrand
+    from app.modules.supplier.model import Supplier
+
+    lines = (db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == req.id)
+             .order_by(ProductionRequestLine.line_no).all())
+    products = {p.id: p for p in db.query(Product.id, Product.name, Product.legal_name, Product.item_group)
+                .filter(Product.id.in_({ln.product_id for ln in lines}))} if lines else {}
+    units = name_map(db, Unit, (ln.unit_id for ln in lines))
+    processors = name_map(db, Supplier, (ln.wish_processor_id for ln in lines))
+    order_statuses = _line_order_statuses(db, [ln.id for ln in lines])
+    blocking = {int(s) for s in BLOCKING_ORDER_STATUSES}
+    out_lines = []
+    for ln in lines:
+        product = products.get(ln.product_id)
+        lead_days = (ln.need_date - req.request_date).days if ln.need_date and req.request_date else None
+        out_lines.append({
+            "id": ln.id, "line_no": ln.line_no, "product_id": ln.product_id, "product_code": ln.product_code,
+            "product_name": product.name if product else "", "legal_name": product.legal_name if product else "",
+            "category_name": product.item_group if product else "",
+            "unit_id": ln.unit_id, "unit_name": units.get(ln.unit_id, "") if ln.unit_id else "",
+            "pack_size": ln.pack_size, "lead_days": lead_days, "qty_carton": dec(ln.qty_carton), "qty": dec(ln.qty),
+            "need_date": ln.need_date, "wish_processor_id": ln.wish_processor_id,
+            "wish_processor_name": processors.get(ln.wish_processor_id, "") if ln.wish_processor_id else "",
+            "qty_ordered": dec(ln.qty_ordered), "qty_produced": dec(ln.qty_produced),
+            "qty_received": dec(ln.qty_received), "qty_skipped": dec(ln.qty_skipped),
+            "qty_remaining": dec(waiting_qty(ln)),
+            "blocked_statuses": sorted({s for s in order_statuses.get(ln.id, []) if s in blocking}),
+            "request_kind": ln.request_kind, "bdm_btp_code": ln.bdm_btp_code, "label_approval": ln.label_approval,
+            "packaging_survey": ln.packaging_survey, "label_plan_ref": ln.label_plan_ref,
+            "semi_plan_ref": ln.semi_plan_ref, "other_material_note": ln.other_material_note,
+            "customer_material_note": ln.customer_material_note, "min_sale_price": dec(ln.min_sale_price),
+            "note": ln.note,
+        })
+    company = db.get(Company, req.company_id)
+    brand = db.get(ProductBrand, req.brand_id) if req.brand_id else None
+    requester = db.get(Employee, req.requester_id) if req.requester_id else None
+    department = db.get(Department, req.department_id) if req.department_id else None
+    return {
+        "id": req.id, "code": req.code, "request_date": req.request_date,
+        "company_id": req.company_id, "company_name": company.name if company else "",
+        "brand_id": req.brand_id, "brand_name": brand.name if brand else "",
+        "requester_id": req.requester_id, "requester_name": requester.full_name if requester else "",
+        "department_id": req.department_id, "department_name": department.name if department else "",
+        "status": req.status, "status_label": status_label(req.status),
+        "approval_text": approval_text(db, req), "approved_at": req.approved_at,
+        "note": req.note, "decision_reason": req.decision_reason,
+        "received_pct": dec(req.received_pct) if req.status in _PCT_STATUSES else None,
+        "blocked_statuses": blocked_statuses(req.blocked_mask),
+        "lines": out_lines, "actions": actions,
+    }
+
+
+def approval_text(db: Session, req: ProductionRequest) -> str:
+    """Chữ *Chờ ...* khi đang chờ duyệt: tên bước đang mở của phiên duyệt."""
+    if req.status != ProductionRequestStatus.PENDING:
+        return ""
+    from app.modules.approval.instance_model import ApprovalTask
+    from app.modules.approval.instance_service import running_instance
+
+    instance = running_instance(db, "production_request", req.id)
+    if instance is None:
+        return "Chờ duyệt"
+    names = sorted({t.node_name for t in db.query(ApprovalTask)
+                    .filter(ApprovalTask.instance_id == instance.id, ApprovalTask.node_seq == instance.current_seq)
+                    if t.node_name})
+    return "Chờ " + ", ".join(names) if names else "Chờ duyệt"
+
+
+def _order_warning(order: ProductionOrder, today: date) -> str | None:
+    from .order_rules import order_warning
+
+    return order_warning(order, today)
+
+
+def linked_orders(db: Session, req: ProductionRequest, can_open_order: bool) -> dict:
+    """Thẻ Đơn hàng sản xuất liên kết: một dòng cho mỗi dòng đơn trỏ tới yêu cầu; số là phần dành cho dòng yêu cầu."""
+    from app.core.production_codes import ProductionOrderStatus
+    from app.modules.supplier.model import Supplier
+
+    from .recompute import _share
+
+    rows = (db.query(ProductionOrderLineRequest, ProductionOrderLine, ProductionOrder,
+                     ProductionRequestLine.product_code)
+            .join(ProductionOrderLine, ProductionOrderLine.id == ProductionOrderLineRequest.order_line_id)
+            .join(ProductionOrder, ProductionOrder.id == ProductionOrderLine.order_id)
+            .join(ProductionRequestLine, ProductionRequestLine.id == ProductionOrderLineRequest.request_line_id)
+            .filter(ProductionRequestLine.request_id == req.id, ProductionOrder.is_deleted.is_(False))
+            .order_by(ProductionOrder.order_date.desc(), ProductionOrder.id.desc(), ProductionOrderLine.line_no)
+            .all())
+    processors = name_map(db, Supplier, (o.processor_id for _, _, o, _ in rows))
+    today = date.today()
+    items = []
+    for link, line, order, product_code in rows:
+        share = _share(link.qty, line.qty_ordered)
+        item = {
+            "order_code": order.code, "order_date": order.order_date,
+            "processor_name": processors.get(order.processor_id, ""), "request_line_id": link.request_line_id,
+            "product_code": product_code, "status": order.status,
+            "status_label": PRODUCTION_ORDER_STATUS_LABELS.get(ProductionOrderStatus(order.status), ""),
+            "approval_state": order.approval_state, "approval_done": order.approval_done,
+            "approval_total": order.approval_total, "is_manual": order.status_mode == 2,
+            "warning": _order_warning(order, today), "sent_date": order.sent_date, "expected_date": order.expected_date,
+            "qty_ordered": dec(link.qty), "qty_produced": dec((line.qty_produced or 0) * share),
+            "qty_received": dec((line.qty_received or 0) * share),
+        }
+        if can_open_order:
+            item["order_id"] = order.id
+        items.append(item)
+    return {"order_count": len({o.id for _, _, o, _ in rows}), "can_open_order": can_open_order, "items": items}
+
+
+def linked_receipts(db: Session, req: ProductionRequest, can_open_order: bool) -> dict:
+    """Thẻ Nhập kho của yêu cầu: lần nhập đã vào sổ (khớp sổ, chưa bỏ) của mọi dòng đơn nối tới yêu cầu, mới nhất trước."""
+    from app.modules.catalog.model import Warehouse
+    from app.modules.stock.model import StockDoc
+
+    order_line_ids = (db.query(ProductionOrderLineRequest.order_line_id)
+                      .join(ProductionRequestLine,
+                            ProductionRequestLine.id == ProductionOrderLineRequest.request_line_id)
+                      .filter(ProductionRequestLine.request_id == req.id))
+    rows = (db.query(ProductionReceipt, ProductionOrderLine.product_code, ProductionOrder.code)
+            .join(ProductionOrderLine, ProductionOrderLine.id == ProductionReceipt.order_line_id)
+            .join(ProductionOrder, ProductionOrder.id == ProductionReceipt.order_id)
+            .filter(ProductionReceipt.order_line_id.in_(order_line_ids),
+                    ProductionReceipt.state == int(ProductionReceiptState.POSTED),
+                    ProductionReceipt.is_cancelled.is_(False), ProductionOrder.is_deleted.is_(False))
+            .order_by(ProductionReceipt.doc_date.desc(), ProductionReceipt.id.desc()).all())
+    doc_codes = name_map(db, StockDoc, (r.stock_doc_id for r, _, _ in rows), "code")
+    warehouse_ids = {r.to_warehouse_id for r, _, _ in rows if r.to_warehouse_id}
+    warehouses = {w.id: w for w in db.query(Warehouse.id, Warehouse.name, Warehouse.parent_id)
+                  .filter(Warehouse.id.in_(warehouse_ids))} if warehouse_ids else {}
+    parents = name_map(db, Warehouse, (w.parent_id for w in warehouses.values()))
+    items = []
+    for receipt, product_code, order_code in rows:
+        wh = warehouses.get(receipt.to_warehouse_id)
+        label = ""
+        if wh is not None:
+            label = f"{parents[wh.parent_id]} / {wh.name}" if wh.parent_id in parents else wh.name
+        from app.core.production_codes import ProductionReceiptKind
+
+        item = {
+            "doc_date": receipt.doc_date, "stock_doc_code": doc_codes.get(receipt.stock_doc_id, ""),
+            "kind": receipt.kind, "kind_label": PRODUCTION_RECEIPT_KIND_LABELS.get(ProductionReceiptKind(receipt.kind), ""),
+            "product_code": product_code, "qty": dec(receipt.posted_qty), "lot_no": receipt.lot_no,
+            "warehouse_label": label, "order_code": order_code,
+        }
+        if can_open_order:
+            item["order_id"] = receipt.order_id
+        items.append(item)
+    return {"doc_count": len({r.stock_doc_id for r, _, _ in rows if r.stock_doc_id}), "can_open_order": can_open_order,
+            "items": items}

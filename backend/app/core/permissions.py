@@ -232,7 +232,9 @@ ENTITIES = [
     # Yêu cầu sản xuất và Đơn hàng sản xuất (doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/hop-dong-api.md mục 3).
     # `production_request`: Kinh doanh lập yêu cầu; `approve` = Trưởng phòng duyệt, trả lại.
     "production_request",
-    # `production_order`: đơn hàng gửi nơi gia công; `write` gồm đổi trạng thái tay; `cancel` = chọn Hủy đơn, Mở lại đơn.
+    # `production_order`: đơn hàng gửi nơi gia công. `write` = lập, sửa, tách, gửi duyệt, ghi lần nhập; `approve` = đổi trạng
+    # thái tay, trả về tự động, bỏ phần còn lại; `cancel` = Hủy đơn, Mở lại đơn, hoàn lại phần đã bỏ. Duyệt của bảy bộ phận đi
+    # theo nhánh trên Luồng phê duyệt, không theo khóa.
     "production_order",
     # `production_price`: được thấy và sửa đơn giá gia công, công nợ của đơn. Giống `stock_value`.
     "production_price",

@@ -1,6 +1,6 @@
-import { orderStatusDef } from '../config/order-status'
+import { ORDER_STATUS, orderStatusDef } from '../config/order-status'
 import { REQUEST_STATUS, requestStatusDef } from '../config/request-status'
-import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestStatus } from '../mock/mock-calc'
+import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestStatus } from '../mock/mock-calc'
 import { MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
 import { getMockDb } from '../mock/mock-db'
 import type { MockRequest, MockRequestLine } from '../mock/mock-types'
@@ -27,6 +27,9 @@ import type { RequestOptionKind } from './production-request-api'
  */
 type StoredLine = MockRequestLine &
   Partial<Omit<RequestLineExtras, 'note'>> & { pack_size?: number; min_sale_price?: string | null }
+
+/** Yêu cầu mẫu gốc không có ngày duyệt; duyệt trên màn thì ghi thêm vào đây. */
+type StoredRequest = MockRequest & { approved_at?: string }
 
 const APPROVER = 'Trưởng phòng Kinh doanh'
 const CURRENT_USER_ID = 1
@@ -60,45 +63,28 @@ function orderPartsOf(lineId: number) {
   )
 }
 
-/**
- * Bốn số tiến độ của một dòng. Đơn đã hủy chỉ tính số đã nhận về (plan mục 15 điều 20): đơn 5.000 về 3.000
- * rồi hủy thì đã lên đơn 3.000, đã nhận 3.000, còn chờ 2.000.
- */
-function lineProgress(line: StoredLine) {
-  const total = line.box_qty * packSizeOf(line)
-  let ordered = 0
-  let produced = 0
-  let received = 0
-  for (const { order, line: orderLine } of orderPartsOf(line.id)) {
-    const sums = lineQuantities(order, orderLine)
-    const cancelled = orderStatusDef(effectiveOrderStatus(order)).managerOnly
-    ordered += cancelled ? sums.qty_received : orderLine.qty_ordered
-    produced += cancelled ? sums.qty_received : sums.qty_produced
-    received += sums.qty_received
-  }
-  return { total, ordered, produced, received, remaining: Math.max(0, total - ordered) }
+/** Số nơi gia công đã làm cho một dòng yêu cầu. Đơn đã hủy chỉ tính phần đã nhận về, như số đã lên đơn. */
+function producedOf(lineId: number): number {
+  return orderPartsOf(lineId).reduce((total, { order, line }) => {
+    const sums = lineQuantities(order, line)
+    const cancelled = effectiveOrderStatus(order) === ORDER_STATUS.CANCELLED
+    return total + (cancelled ? sums.qty_received : sums.qty_produced)
+  }, 0)
 }
 
 /** Trung bình phần trăm của các dòng, mỗi dòng tối đa 100. Chưa duyệt thì chưa có số. */
 function receivedPercent(request: MockRequest): number | null {
   if (request.base_status !== REQUEST_STATUS.WAITING_ORDER || request.lines.length === 0) return null
   const percents = request.lines.map((line) => {
-    const { total, received } = lineProgress(line)
-    return total > 0 ? Math.min(100, (received / total) * 100) : 0
+    const progress = requestLineProgress(getMockDb(), line)
+    return progress.qty > 0 ? Math.min(100, (progress.qty_received / progress.qty) * 100) : 0
   })
   return Math.round(percents.reduce((sum, value) => sum + value, 0) / percents.length)
 }
 
-/** Còn dòng chờ lên đơn thì chưa *Hoàn thành* (plan mục 15 điều 18). */
-function statusOf(request: MockRequest): number {
-  const status = requestStatus(getMockDb(), request)
-  const waiting = request.lines.some((line) => lineProgress(line).remaining > 0)
-  return status === REQUEST_STATUS.COMPLETED && waiting ? REQUEST_STATUS.IN_PROGRESS : status
-}
-
 function toListItem(request: MockRequest): ProductionRequestListItem {
   const db = getMockDb()
-  const status = statusOf(request)
+  const status = requestStatus(db, request)
   return {
     id: request.id,
     code: request.code,
@@ -162,7 +148,7 @@ export async function exportRequests(): Promise<void> {
 
 function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
   const product = mockProduct(line.product_id)
-  const progress = lineProgress(line)
+  const progress = requestLineProgress(getMockDb(), line)
   const blocked = requestBlockedStatuses(getMockDb(), { ...request, lines: [line] })
   return {
     id: line.id,
@@ -177,14 +163,14 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     pack_size: packSizeOf(line),
     lead_days: leadDays(request.request_date, line.need_date),
     qty_carton: qty(line.box_qty),
-    qty: qty(progress.total),
+    qty: qty(progress.qty),
     need_date: line.need_date,
     wish_processor_id: line.wish_processor_id,
     wish_processor_name: mockName(getMockDb().processors, line.wish_processor_id),
-    qty_ordered: qty(progress.ordered),
-    qty_produced: qty(progress.produced),
-    qty_received: qty(progress.received),
-    qty_remaining: qty(progress.remaining),
+    qty_ordered: qty(progress.qty_ordered),
+    qty_produced: qty(producedOf(line.id)),
+    qty_received: qty(progress.qty_received),
+    qty_remaining: qty(progress.qty_remaining),
     blocked_statuses: blocked,
     request_kind: line.request_kind ?? 'Mới',
     bdm_btp_code: line.bdm_btp_code ?? '',
@@ -197,6 +183,12 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     min_sale_price: line.min_sale_price ?? null,
     note: line.note,
   }
+}
+
+function approvalText(status: number, approved: boolean): string {
+  if (approved) return `${APPROVER} đã duyệt`
+  if (status === REQUEST_STATUS.PENDING) return `Chờ ${APPROVER}`
+  return status === REQUEST_STATUS.DRAFT ? 'Chưa gửi duyệt.' : requestStatusDef(status).label
 }
 
 function toDetail(request: MockRequest): ProductionRequestDetail {
@@ -219,8 +211,8 @@ function toDetail(request: MockRequest): ProductionRequestDetail {
     department_name: 'Kinh doanh',
     status,
     status_label: item.status_label,
-    approval_text: approved ? `${APPROVER} đã duyệt` : pending ? `Chờ ${APPROVER}` : 'Chưa gửi duyệt.',
-    approved_at: approved ? request.request_date : null,
+    approval_text: approvalText(status, approved),
+    approved_at: approved ? ((request as StoredRequest).approved_at ?? request.request_date) : null,
     note: request.note,
     decision_reason: request.reason,
     received_pct: item.received_pct,
@@ -355,7 +347,7 @@ export async function decideRequest(id: number, kind: 'approve' | 'return', text
   Object.assign(
     findRequest(id),
     kind === 'approve'
-      ? { base_status: REQUEST_STATUS.WAITING_ORDER, reason: '' }
+      ? { base_status: REQUEST_STATUS.WAITING_ORDER, reason: '', approved_at: MOCK_TODAY }
       : { base_status: REQUEST_STATUS.RETURNED, reason: text },
   )
 }
