@@ -7,8 +7,8 @@ hành vi của `goods`, `shipping`, `import_cost`.
 - Tiền trước thuế = `posted_qty` × đơn giá; thuế theo thuế suất của NƠI GIA CÔNG (điều 49, tạm): mọi chỗ lấy thuế suất đi qua
   `vat_rate_of`. Khoản đã có thì giữ thuế suất lúc sinh khoản (tỉ lệ thuế / tiền đã ghi), để đổi thuế suất trên hồ sơ nơi gia
   công không làm đổi khoản cũ.
-- Lần nhập gỡ khỏi sổ (`posted_qty` 0) hoặc dòng xóa đơn giá thì khoản về 0; khoản đã có tiền trả hoặc đã có yêu cầu thanh toán
-  thì vẫn về 0 nhưng nhắc.
+- Lần nhập gỡ khỏi sổ (`posted_qty` 0) hoặc dòng xóa đơn giá thì GỠ khoản (như `payable.remove` của luồng goods); khoản đã có
+  tiền trả hoặc đã có yêu cầu thanh toán thì giữ nguyên số và nhắc (cảnh báo trả về cả luồng nhập kho lẫn sửa đơn giá).
 - Khoản thuộc công ty của đơn và phòng của người phụ trách đơn (điều 49).
 """
 from decimal import Decimal
@@ -61,6 +61,7 @@ def sync_payables(db: Session, order_line_ids) -> list[dict]:
         ProductionOrder.id.in_({ln.order_id for ln in lines.values()}))}
     warnings: list[dict] = []
     touched_orders = set()
+    heads: dict[int, tuple] = {}
     for receipt in receipts:
         line = lines.get(receipt.order_line_id)
         order = orders.get(line.order_id) if line else None
@@ -69,45 +70,79 @@ def sync_payables(db: Session, order_line_ids) -> list[dict]:
         current = existing.get(receipt.id)
         price = line.unit_price
         posted = receipt.posted_qty or ZERO
-        amount = (posted * price) if (price is not None and not receipt.is_cancelled) else ZERO
+        #  Theo `posted_qty`, kể cả lần đã bỏ mà phiếu chưa gỡ được (hàng còn trong sổ kho); gỡ xong thì `posted_qty` 0
+        #  (rà chéo của Agent 3, cùng luật với `apply_receipt_totals`).
+        amount = (posted * price) if price is not None else ZERO
         if current is None and amount <= 0:
             continue   # chưa có đơn giá hoặc chưa vào sổ: chưa sinh khoản
+        has_payment = current is not None and (float(current.paid_amount or 0) > 0
+                                               or bool(pay_service.payment_block_reason(db, current)))
+        if current is not None and abs(float(current.amount or 0) - _money(amount)) > 0.005 and has_payment:
+            #  Thiết kế dữ liệu mục 14: khoản đã có tiền trả hoặc yêu cầu thanh toán thì GIỮ NGUYÊN số và nhắc (không để
+            #  công nợ âm, không đổi số Tài chính đang chi); Tài chính xử lý rồi tính lại bằng sửa đơn giá hoặc lần nhập.
+            warnings.append({"code": "payable_has_payment", "field": "",
+                             "message": f"Khoản của lần nhập {receipt.receipt_no} ({line.product_code}) đã có thanh "
+                                        "toán hoặc yêu cầu thanh toán nên giữ nguyên số; kiểm lại với Tài chính"})
+            touched_orders.add(order.id)
+            continue
+        if current is not None and amount <= 0:
+            #  Lần nhập gỡ khỏi sổ hoặc dòng xóa đơn giá, khoản chưa có gì: gỡ hẳn như luồng goods (`payable.remove`).
+            db.delete(current)
+            db.flush()
+            touched_orders.add(order.id)
+            continue
         if current is not None and float(current.amount or 0) > 0:
             rate = Decimal(str(current.vat or 0)) / Decimal(str(current.amount))
         else:
             rate = vat_rate_of(db, order)
-        if current is not None and abs(float(current.amount or 0) - _money(amount)) > 0.005 and (
-                float(current.paid_amount or 0) > 0 or pay_service.payment_block_reason(db, current)):
-            warnings.append({"code": "payable_has_payment",
-                             "message": f"Khoản của lần nhập {receipt.receipt_no} ({line.product_code}) đã có thanh "
-                                        "toán hoặc yêu cầu thanh toán; số tiền đã đổi, kiểm lại với Tài chính"})
-        supplier = db.get(Supplier, order.processor_id)
-        owner = db.get(Employee, order.owner_id) if order.owner_id else None
+        if order.id not in heads:   # một đơn một nơi gia công, một người phụ trách: đọc một lần (rà của Agent 3)
+            supplier = db.get(Supplier, order.processor_id)
+            owner = db.get(Employee, order.owner_id) if order.owner_id else None
+            heads[order.id] = (supplier, (owner.department_id if owner else 0) or 0)
+        supplier, department_id = heads[order.id]
+        values = {"company_id": order.company_id, "supplier_code": supplier.code if supplier else "",
+                  "supplier_name": supplier.name if supplier else "", "po_code": order.code or "",
+                  "invoice_no": (receipt.invoice_no or "")[:50],
+                  "incur_date": receipt.doc_date.isoformat() if receipt.doc_date else "",
+                  "amount": _money(amount), "vat": _money(amount * rate), "department_id": department_id}
+        if current is not None and _same(current, values):
+            continue   # không đổi gì: bỏ qua, khỏi đọc lại khoản (dòng có trăm lần nhập, rà đo H15 của Agent 3)
         pay_service.upsert(
-            db, source_type=SOURCE, ref_type=REF_TYPE, ref_id=receipt.id, company_id=order.company_id,
-            supplier_code=supplier.code if supplier else "", supplier_name=supplier.name if supplier else "",
-            po_id=0, po_code=order.code or "", invoice_no=(receipt.invoice_no or "")[:50],
-            incur_date=receipt.doc_date.isoformat() if receipt.doc_date else "",
-            amount=_money(amount), vat=_money(amount * rate),
-            due_days=pay_service.debt_days(supplier.payment_terms if supplier else ""), user_id=0,
-            department_id=(owner.department_id if owner else 0) or 0)
+            db, source_type=SOURCE, ref_type=REF_TYPE, ref_id=receipt.id, po_id=0,
+            due_days=pay_service.debt_days(supplier.payment_terms if supplier else ""), user_id=0, **values)
         touched_orders.add(order.id)
     for oid in touched_orders:
         _order_totals(db, orders[oid])
     return warnings
 
 
+def _same(current, values: dict) -> bool:
+    for key, value in values.items():
+        old = getattr(current, key)
+        if isinstance(value, float):
+            if abs(float(old or 0) - value) > 0.005:
+                return False
+        elif (old or type(value)()) != value:
+            return False
+    return True
+
+
 def _order_totals(db: Session, order: ProductionOrder) -> None:
-    """Hai cột cộng sẵn của đơn (lọc *còn nợ* ở danh sách): phải trả, đã trả."""
+    """Hai cột cộng sẵn của đơn (lọc *còn nợ* ở danh sách): phải trả, đã trả.
+
+    Nhiều người ghi sổ trên HAI dòng của cùng một đơn (rà chéo của Agent 3): khóa đơn trước rồi cộng bằng câu đọc có khóa
+    (FOR SHARE) để thấy khoản lượt kia vừa commit, không lấy ảnh chụp cũ của giao dịch. Thứ tự khóa: dòng đơn, lần nhập, phiếu
+    kho, rồi đơn (như `refresh_order` vốn ghi đơn), cuối cùng khoản phải trả."""
     from sqlalchemy import func
 
     from app.modules.payable.model import Payable
 
     db.flush()
+    db.query(ProductionOrder.id).filter(ProductionOrder.id == order.id).with_for_update().all()
     receipt_ids = db.query(ProductionReceipt.id).filter(ProductionReceipt.order_id == order.id)
     total, paid = (db.query(func.coalesce(func.sum(Payable.total), 0), func.coalesce(func.sum(Payable.paid_amount), 0))
                    .filter(Payable.source_type == SOURCE, Payable.ref_type == REF_TYPE,
-                           Payable.ref_id.in_(receipt_ids)).one())
+                           Payable.ref_id.in_(receipt_ids)).with_for_update(read=True).one())
     order.amount_payable = Decimal(str(total))
     order.amount_paid = Decimal(str(paid))
 
@@ -120,10 +155,7 @@ ACTIVE_REQUEST_STATUSES = ("draft", "submitted", "approved", "paid")
 
 def card(db: Session, order: ProductionOrder) -> dict:
     from app.modules.payable.model import Payable
-    from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
-    from app.modules.payment_request.service import STATUS_LABELS
     from app.modules.stock.model import StockDoc
-    from app.modules.user.model import User
 
     from .common import dec
 
@@ -137,24 +169,7 @@ def card(db: Session, order: ProductionOrder) -> dict:
                     ProductionReceipt.order_id == order.id)
             .order_by(ProductionReceipt.doc_date, ProductionReceipt.id).all())
     payable_ids = [p.id for p, _, _ in rows]
-    requests = []
-    requested_by_payable: dict[int, float] = {}
-    if payable_ids:
-        pr_rows = (db.query(PaymentRequest, PaymentRequestLine.payable_id, PaymentRequestLine.amount, User.email)
-                   .join(PaymentRequestLine, PaymentRequestLine.request_id == PaymentRequest.id)
-                   .outerjoin(User, User.id == PaymentRequest.created_by)
-                   .filter(PaymentRequestLine.payable_id.in_(payable_ids), PaymentRequest.is_deleted.is_(False))
-                   .order_by(PaymentRequest.id).all())
-        seen = {}
-        for req, payable_id, amount, creator in pr_rows:
-            if req.status in ACTIVE_REQUEST_STATUSES:
-                requested_by_payable[payable_id] = requested_by_payable.get(payable_id, 0) + float(amount or 0)
-            if req.id not in seen:
-                seen[req.id] = {"id": req.id, "code": req.code, "date": req.request_date,
-                                "amount": dec(Decimal(str(req.total or 0))), "status": req.status,
-                                "status_label": STATUS_LABELS.get(req.status, req.status),
-                                "creator_name": creator or "", "note": req.note or ""}
-        requests = list(seen.values())
+    requests, requested_ids, requested = _requests_of(db, order, payable_ids)
     entries = []
     for p, receipt, doc_code in rows:
         line = line_by_id.get(receipt.order_line_id)
@@ -165,11 +180,10 @@ def card(db: Session, order: ProductionOrder) -> dict:
             "unit_price": dec(line.unit_price) if line and line.unit_price is not None else None,
             "amount": dec(Decimal(str(p.amount or 0))), "vat": dec(Decimal(str(p.vat or 0))),
             "total": dec(Decimal(str(p.total or 0))),
-            "not_requested": remaining > 0.005 and requested_by_payable.get(p.id, 0) <= 0.005,
+            "not_requested": remaining > 0.005 and p.id not in requested_ids,
         })
     payable = sum(float(p.total or 0) for p, _, _ in rows)
     paid = sum(float(p.paid_amount or 0) for p, _, _ in rows)
-    requested = sum(requested_by_payable.values())
     return {
         "vat_rate": dec(vat_rate_of(db, order)),
         "payable": dec(Decimal(str(round(payable, 2)))), "requested": dec(Decimal(str(round(requested, 2)))),
@@ -179,6 +193,66 @@ def card(db: Session, order: ProductionOrder) -> dict:
         "entries": entries, "entries_total": dec(Decimal(str(round(payable, 2)))),
         "payment_requests": requests,
     }
+
+
+def _requests_of(db: Session, order: ProductionOrder, payable_ids: list[int]) -> tuple[list[dict], set[int], float]:
+    """Yêu cầu thanh toán của đơn, các khoản đã được đề nghị, tổng đã đề nghị. Một dòng yêu cầu gom NHIỀU khoản cùng (số
+    đơn, số hóa đơn) mà chỉ mang `payable_id` của khoản đầu (`payment_request.create_requests`), nên khoản nào được dòng
+    phủ tính theo đúng luật lúc chi (`payables_of_line`: khớp số đơn và số hóa đơn, không khớp thì lùi về `payable_id`).
+    Rà của Agent 4: không vậy thì thẻ mời lập yêu cầu lần hai cho cùng hóa đơn."""
+    from sqlalchemy import or_
+
+    from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
+    from app.modules.payment_request.service import STATUS_LABELS, payables_of_line
+    from app.modules.user.model import User
+
+    from .common import dec
+
+    if not payable_ids:
+        return [], set(), 0.0
+    rows = (db.query(PaymentRequest, PaymentRequestLine, User.email)
+            .join(PaymentRequestLine, PaymentRequestLine.request_id == PaymentRequest.id)
+            .outerjoin(User, User.id == PaymentRequest.created_by)
+            .filter(PaymentRequest.is_deleted.is_(False), PaymentRequest.source_type == SOURCE,
+                    or_(PaymentRequestLine.po_code == (order.code or ""), PaymentRequestLine.payable_id.in_(payable_ids)))
+            .order_by(PaymentRequest.id, PaymentRequestLine.id).all())
+    mine = set(payable_ids)
+    seen: dict[int, dict] = {}
+    requested_ids: set[int] = set()
+    requested = 0.0
+    for req, ln, creator in rows:
+        covered = {p.id for p in payables_of_line(db, req, ln)} & mine
+        if not covered:
+            continue
+        if req.status in ACTIVE_REQUEST_STATUSES:
+            requested_ids |= covered
+            requested += float(ln.amount or 0)
+        if req.id not in seen:
+            seen[req.id] = {"id": req.id, "code": req.code, "date": req.request_date,
+                            "amount": dec(Decimal(str(req.total or 0))), "status": req.status,
+                            "status_label": STATUS_LABELS.get(req.status, req.status),
+                            "creator_name": creator or "", "note": req.note or ""}
+    return list(seen.values()), requested_ids, requested
+
+
+def refresh_orders_of_payables(db: Session, payable_ids) -> None:
+    """Cộng lại hai cột tiền của các đơn có khoản trong `payable_ids` (gọi khi Tài chính chi tiền, rà của Agent 4)."""
+    from app.modules.payable.model import Payable
+
+    ids = [int(i) for i in payable_ids if i]
+    if not ids:
+        return
+    receipt_ids = [r[0] for r in db.query(Payable.ref_id).filter(
+        Payable.id.in_(ids), Payable.source_type == SOURCE, Payable.ref_type == REF_TYPE)]
+    order_ids = {r[0] for r in db.query(ProductionReceipt.order_id).filter(ProductionReceipt.id.in_(receipt_ids or [0]))}
+    for order in db.query(ProductionOrder).filter(ProductionOrder.id.in_(order_ids or [0])):
+        _order_totals(db, order)
+
+
+def resync_order(db: Session, order: ProductionOrder) -> list[dict]:
+    """Đổi người phụ trách hoặc công ty của đơn thì các khoản đã sinh đi theo (phòng, công ty). Không commit."""
+    line_ids = [r[0] for r in db.query(ProductionOrderLine.id).filter(ProductionOrderLine.order_id == order.id)]
+    return sync_payables(db, line_ids)
 
 
 def prefill(db: Session, order: ProductionOrder) -> dict:

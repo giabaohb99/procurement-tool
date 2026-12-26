@@ -690,6 +690,7 @@ def set_status(db: Session, rid: int, status: str, user_id: int, reason: str = "
     if status == "submitted":
         check_submit(db, req)
     affected_po_ids: set[int] = set()
+    production_payable_ids: set[int] = set()   # công nợ gia công: cộng lại hai cột tiền của đơn sản xuất sau khi chi
     # CR-260 — phần cấn trừ tiền treo ghi trên dòng phiếu THỰC THI đúng lúc DUYỆT
     # (trước đó chỉ là ý định, nháp sửa/xóa vô hại). Soát fail thì raise ngay tại
     # đây -> chưa commit gì, phiếu vẫn ở Chờ duyệt.
@@ -718,6 +719,8 @@ def set_status(db: Session, rid: int, status: str, user_id: int, reason: str = "
             def _pay(p, amt):
                 p.paid_amount = round(float(p.paid_amount or 0) + amt, 2)
                 recalc_status(p)
+                if p.source_type == "production":
+                    production_payable_ids.add(p.id)
                 if p.source_type == "goods" and p.ref_type == "delivery":
                     from app.modules.purchase_order.model import PODelivery
                     d = db.get(PODelivery, p.ref_id)
@@ -750,6 +753,9 @@ def set_status(db: Session, rid: int, status: str, user_id: int, reason: str = "
             # bấm tay). Phiếu trả trước chi SAU khi đã nhận hàng thì khớp nợ bình thường ở
             # trên -> allocated = đủ, không sinh treo ảo.
             ln.allocated_amount = round(float(ln.amount or 0) - rem_to_pay, 2)
+        if production_payable_ids:
+            from app.modules.production.payable_service import refresh_orders_of_payables
+            refresh_orders_of_payables(db, production_payable_ids)
     db.commit()
     record(db, user_id, ENTITY, rid, status, reason)
     if offset_applied > 0.01:

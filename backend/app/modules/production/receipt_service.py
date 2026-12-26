@@ -351,10 +351,11 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     db.commit()   # hết bước 1; từ đây mỗi lần nhập một giao dịch riêng
 
     results = [_sync_one(db, rid, actor) for rid in _sync_order(db, list(dict.fromkeys(touched)), shrinking)]
+    payable_warnings: list[dict] = []
     if results:
         from .order_status import settle_line_totals
 
-        settle_line_totals(db, [line_id])
+        payable_warnings = settle_line_totals(db, [line_id])
     failed = {r["id"] for r in results if r["state"] == int(ProductionReceiptState.FAILED)}
     db.expire_all()
     line = db.get(ProductionOrderLine, line.id)
@@ -368,6 +369,7 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         warnings.append({"code": "order_not_approved", "message": "Đơn chưa đủ duyệt mà đã ghi lần nhập"})
     if created and order.sent_date is None:
         warnings.append({"code": "order_not_sent", "message": "Đơn chưa có ngày gửi đơn NCC mà đã ghi lần nhập"})
+    warnings.extend(payable_warnings)   # công nợ: khoản đã có tiền trả hoặc yêu cầu thanh toán thì giữ số và nhắc
     return {
         "warnings": warnings,
         "receipts": results,
@@ -422,7 +424,7 @@ def retry(db: Session, order: ProductionOrder, receipt: ProductionReceipt, user)
     line_id = receipt.order_line_id
     db.commit()
     out = _sync_one(db, receipt.id, getattr(user, "id", 0) or 0)
-    settle_line_totals(db, [line_id])
+    out["warnings"] = settle_line_totals(db, [line_id])
     return out
 
 

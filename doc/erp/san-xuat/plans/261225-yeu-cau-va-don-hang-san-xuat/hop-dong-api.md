@@ -548,12 +548,18 @@ Ghi chú bản 0.3 cho lát d: phiếu kho sinh từ lần nhập (nguồn 8) ch
 | Đường | Vào, ra |
 |---|---|
 | `GET /api/production-orders/{id}/payables` | `payable`, `requested`, `paid`, `remaining`; `lines[]` (`order_line_id`, `product_code`, `unit_price`); `entries[]` khoản phải trả theo lần nhập (`date`, `stock_doc_code`, `product_code`, `qty`, `unit_price`, `amount`) kèm `entries_total`; `payment_requests[]` (`id`, `code`, `date`, `amount`, `status`, `status_label`, `creator_name`, `note`) |
-| `PATCH /api/production-orders/{id}/lines/{line_id}/price` | `{"unit_price": "1250.0000"}`. Quyền `production_price.write`. Không sinh lại khoản phải trả cũ; chỉ áp cho lần nhập xác nhận sau, và cảnh báo nếu đã có khoản theo giá cũ |
-| `GET /api/production-orders/{id}/payment-request-prefill` | `supplier_id`, `supplier_name`, `payable`, `requested`, `not_requested`, `source_ref` để mở trang tạo Yêu cầu thanh toán của Tài chính điền sẵn |
+| `PATCH /api/production-orders/{id}/lines/{line_id}/price` | `{"unit_price": "1250.0000"}` (null là xóa). Quyền `production_price.write`. Tính lại khoản của MỌI lần nhập đã có của dòng; trả `{warnings}` (xem luật bên dưới) |
+| `GET /api/production-orders/{id}/payment-request-prefill` | `source_type` (`production`), `source_ref_id`, `company_id`, `supplier_code`, `supplier_name`, `payable_ids` (khoản còn nợ chưa nằm trong yêu cầu thanh toán nào đang chạy) để mở trang tạo Yêu cầu thanh toán của Tài chính điền sẵn |
 
 Quyền đọc thẻ: `production_price.read`. Người không có quyền này gọi gói chính vẫn được, nhưng không có `unit_price` ở bất kỳ đâu. Ngưỡng 200 ms, 4 câu.
 
 Ví dụ: lần nhập 3.000 gói, đơn giá 1.250: khoản phải trả 3.750.000. Đã có yêu cầu thanh toán 2.000.000 đã chi: `paid` 2.000.000, `remaining` 1.750.000.
+
+Luật khoản (bản 0.3, rà của Agent 4 và Agent 3):
+
+- Tiền = `posted_qty` × đơn giá, kể cả lần đã bỏ mà phiếu kho chưa gỡ được. Lần gỡ xong khỏi sổ hoặc dòng xóa đơn giá: khoản chưa có tiền trả, chưa nằm trong yêu cầu thanh toán thì GỠ hẳn (như luồng goods). Khoản đã có tiền trả hoặc yêu cầu thanh toán thì giữ nguyên số và trả cảnh báo `payable_has_payment` (có ở `PATCH .../price`, ở `POST .../receipts/batch` trong `warnings`, ở `POST .../receipts/{id}/retry` trong `warnings`).
+- Đã đề nghị: một dòng yêu cầu thanh toán gom nhiều khoản cùng (số đơn, số hóa đơn), nên khoản nào khớp dòng theo luật lúc chi của Tài chính đều tính là đã đề nghị (`not_requested` false, không vào `payable_ids` điền sẵn). `requested` cộng số tiền của từng dòng yêu cầu đang chạy (nháp, chờ duyệt, đã duyệt, đã chi) một lần.
+- Tài chính chi tiền thì `amount_paid` của đơn cộng lại ngay. Đổi người phụ trách, công ty hoặc nơi gia công của đơn thì khoản đi theo (phòng, công ty, nơi gia công). Cảnh báo đến hạn gom theo số đơn sản xuất.
 
 Hộp *Tạo yêu cầu thanh toán* mở trang của Tài chính với dữ liệu điền sẵn, không lập thẳng trong hộp: duyệt và chi vẫn ở phần Tài chính (plan mục 10).
 

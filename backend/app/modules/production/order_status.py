@@ -143,19 +143,19 @@ _BRING_HOME_KIND = 4             # nhận về kho công ty
 _RETURN_KIND = 5                 # trả hàng về kho nơi gia công
 
 
-def apply_receipt_totals(db: Session, order_line_ids) -> None:
+def apply_receipt_totals(db: Session, order_line_ids) -> list[dict]:
     """Chuỗi tính lại sau khi lần nhập vào sổ (thiết kế mục 6): cộng `posted_qty` của các lần nhập chưa bỏ vào bốn số của dòng
     đơn, ghi ngày nhập gần nhất của đơn, rồi `refresh_order` (số của đơn, trạng thái tự động, yêu cầu). Không commit.
 
     Hàm đồng bộ lần nhập (`receipt_sync.py`) gọi hàm này trong cùng giao dịch, sau khi đã ghi `posted_qty` và `state`.
     `qty_produced` = loại 1, 2, 3; `qty_invoiced` = loại 1, 2, 3 có số hóa đơn; `qty_received` = loại 4 trừ loại 5;
-    `qty_returned` = loại 5.
+    `qty_returned` = loại 5. Trả cảnh báo công nợ (`payable_has_payment`) để luồng nhập kho báo người dùng.
     """
     from .model import ProductionReceipt
 
     ids = sorted({int(i) for i in order_line_ids if i})
     if not ids:
-        return
+        return []
     db.flush()
     #  Khóa dòng đơn: hai lượt cộng cùng một dòng đi lần lượt. KHÔNG khóa các lần nhập (hàm đồng bộ đang giữ khóa lần nhập
     #  của nó và chờ khóa dòng này: khóa ngược chiều là khóa chéo). Gọi làm câu ĐẦU của một giao dịch mới thì câu đọc sau
@@ -163,10 +163,9 @@ def apply_receipt_totals(db: Session, order_line_ids) -> None:
     lines = (db.query(ProductionOrderLine).filter(ProductionOrderLine.id.in_(ids))
              .order_by(ProductionOrderLine.id).with_for_update().all())
     sums = {ln.id: {"produced": ZERO, "invoiced": ZERO, "received": ZERO, "returned": ZERO} for ln in lines}
-    last_date: dict[int, object] = {}
-    for line_id, order_id, kind, qty, invoice_no, doc_date in (
-            db.query(ProductionReceipt.order_line_id, ProductionReceipt.order_id, ProductionReceipt.kind,
-                     ProductionReceipt.posted_qty, ProductionReceipt.invoice_no, ProductionReceipt.doc_date)
+    for line_id, kind, qty, invoice_no in (
+            db.query(ProductionReceipt.order_line_id, ProductionReceipt.kind,
+                     ProductionReceipt.posted_qty, ProductionReceipt.invoice_no)
             #  Cộng `posted_qty` của MỌI lần nhập, kể cả lần đã bỏ mà phiếu chưa gỡ được (còn trong sổ kho); lần gỡ xong
             #  có `posted_qty` 0 nên tự ra ngoài (thiết kế 4.6, rà ráp của Agent 6).
             .filter(ProductionReceipt.order_line_id.in_(ids))):
@@ -183,26 +182,31 @@ def apply_receipt_totals(db: Session, order_line_ids) -> None:
         elif kind == _RETURN_KIND:
             bucket["received"] -= qty
             bucket["returned"] += qty
-        if qty > 0 and doc_date and (order_id not in last_date or doc_date > last_date[order_id]):
-            last_date[order_id] = doc_date
     order_ids = set()
     for ln in lines:
         bucket = sums[ln.id]
         ln.qty_produced, ln.qty_invoiced = bucket["produced"], bucket["invoiced"]
         ln.qty_received, ln.qty_returned = bucket["received"], bucket["returned"]
         order_ids.add(ln.order_id)
+    #  Ngày nhập gần nhất tính trên MỌI dòng của đơn, không chỉ các dòng lượt này (lượt một dòng không kéo lùi ngày của đơn).
+    from sqlalchemy import func
+
+    last_date = dict(db.query(ProductionReceipt.order_id, func.max(ProductionReceipt.doc_date))
+                     .filter(ProductionReceipt.order_id.in_(order_ids or [0]), ProductionReceipt.posted_qty > 0)
+                     .group_by(ProductionReceipt.order_id).all())
     for order in db.query(ProductionOrder).filter(ProductionOrder.id.in_(order_ids)):
         order.last_receipt_date = last_date.get(order.id)
         refresh_order(db, order)
     #  Công nợ nơi gia công (plan điều 25, 49): khoản phải trả đi theo `posted_qty` của lần nhập.
     from .payable_service import sync_payables
 
-    sync_payables(db, ids)
+    return sync_payables(db, ids)
 
 
-def settle_line_totals(db: Session, order_line_ids) -> None:
+def settle_line_totals(db: Session, order_line_ids) -> list[dict]:
     """Cộng lại số của dòng đơn trong một giao dịch MỚI và commit (rà ráp lượt ba của Agent 6). Hàm đồng bộ cộng trong giao
     dịch của nó, có thể không thấy lần nhập người khác vừa ghi; lượt chốt này chạy sau cùng nên người xong sau cùng ra đúng số."""
     db.commit()
-    apply_receipt_totals(db, order_line_ids)
+    warnings = apply_receipt_totals(db, order_line_ids)
     db.commit()
+    return warnings

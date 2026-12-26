@@ -102,7 +102,9 @@ def group_due_payables(payables, today: date | None = None, warn_days: int = WAR
             level = LEVEL_WARN
         else:
             continue
-        gk = (level, int(p.po_id or 0), p.source_type or "", p.supplier_code or "")
+        #  Công nợ gia công không có ĐMH (po_id 0): gom theo số đơn sản xuất để mỗi đơn một nhóm.
+        po_key = (p.po_code or "") if p.source_type == "production" else int(p.po_id or 0)
+        gk = (level, po_key, p.source_type or "", p.supplier_code or "")
         g = groups.get(gk)
         if g is None:
             g = groups[gk] = PayableAlertGroup(

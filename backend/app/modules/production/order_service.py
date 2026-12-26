@@ -281,6 +281,7 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) 
         db.add(order)
     else:
         head_changes = _head_change_text(db, order, data)
+        payee_changed = order.processor_id != data.processor_id or order.company_id != data.company_id
         #  Chỉ có nghĩa với đơn đã từng gửi duyệt (bị trả lại hoặc bị từ chối); đơn chưa gửi thì chưa có gì để duyệt lại.
         approval_reset = (order.approval_state != int(ProductionApprovalState.NOT_SUBMITTED)
                           and (order.processor_id != data.processor_id or order.company_id != data.company_id))
@@ -299,6 +300,11 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) 
         head_changes += ", duyệt lại từ đầu"
     if not order_in_scope(db, user, order, "create" if creating else "write"):
         raise FieldErrors([{"field": "company_id", "message": "Công ty của đơn nằm ngoài phạm vi dữ liệu của bạn"}])
+    if not creating and payee_changed:
+        #  Công nợ gia công đi theo công ty và nơi gia công của đơn (rà của Agent 4).
+        from .payable_service import resync_order
+
+        warnings.extend(resync_order(db, order))
     refresh_order(db, order, actor_user=actor, actor_employee=employee_id,
                   extra_request_ids=_request_ids_of_lines(db, dropped))
     if creating:
@@ -433,6 +439,11 @@ def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user) -
                 value = value or ""
             setattr(order, name, value)
     order.updated_by = actor
+    if "owner_id" in fields:
+        #  Khoản phải trả thuộc phòng của người phụ trách đơn (điều 49): đổi người là khoản đi theo.
+        from .payable_service import resync_order
+
+        resync_order(db, order)
     changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
     record(db, actor, ENTITY, order.id, "update",
            "Sửa thông tin đơn: " + ", ".join(HEAD_LABELS.get(f, f) for f in sorted(fields)),
