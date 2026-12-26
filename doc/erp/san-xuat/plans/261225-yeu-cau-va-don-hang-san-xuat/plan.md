@@ -175,7 +175,7 @@ Ghi chú:
 | Chờ duyệt | Đã gửi duyệt |
 | Đã duyệt, chờ lên đơn | Duyệt xong, chưa dòng nào lên đơn |
 | Đang thực hiện | Có ít nhất một dòng đã lên đơn |
-| Hoàn thành | Mọi dòng đã nhận về đủ, hoặc các đơn liên quan đã đóng |
+| Hoàn thành | Mọi dòng đều xong. Một dòng xong khi: không còn số chờ lên đơn (đã lên đơn hết, hoặc phần còn lại đã bỏ), và mọi đơn chứa dòng đó đã đóng hoặc đã hủy. Dòng còn số chờ lên đơn thì yêu cầu chưa Hoàn thành |
 | Bị trả lại, Đã hủy | Người duyệt trả lại; Kinh doanh hủy khi chưa lên đơn |
 
 Tiến độ từng dòng yêu cầu là **tổng trên mọi đơn** có dòng trỏ tới nó: số đã lên đơn, số nơi gia công đã làm, số đã nhận về. Dòng nào còn đơn đang *Tạm ngưng*, *Bổ sung Pháp lý*, *Chờ phương án* thì hiện nhãn đó cạnh dòng để Kinh doanh biết lý do chậm.
@@ -405,6 +405,15 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 15. Đơn không từ yêu cầu thêm được nhiều dòng bằng nút *Thêm SP*.
 16. Gõ ngày thiếu năm thì máy lấy năm gần hôm nay nhất.
 17. Hộp hỏi khi đóng popup dòng: không có lần nhập nào đổi thì hỏi *Lưu thay đổi của dòng?*, không nhắc phiếu kho.
+18. Yêu cầu còn dòng chờ lên đơn thì chưa *Hoàn thành* (xem mục 5.2). Ví dụ: yêu cầu có mã A đã đóng đơn, mã B chưa lên đơn thì yêu cầu vẫn *Đang thực hiện*.
+19. Thẻ *Chờ lên đơn* có nút **Bỏ phần còn lại** trên từng dòng: Chuyên viên Sản xuất hoặc Quản lý sản xuất bấm, bắt buộc ghi lý do, có nhật ký, Quản lý sản xuất hoàn lại được. Ví dụ: yêu cầu duyệt 5.000, Kinh doanh chỉ còn cần 4.000, đơn đặt 4.000 thì 1.000 còn lại được bỏ để yêu cầu đóng được. Đây là nút mới, bản mẫu đã duyệt chưa có.
+20. Hủy đơn đã có hàng nhận về: nhắc, không chặn; số đã nhận về của đơn hủy **vẫn tính** vào tiến độ yêu cầu, chỉ phần chưa nhận quay lại *Chờ lên đơn*. Ví dụ: đơn 5.000 đã về 3.000 rồi hủy thì yêu cầu ghi đã nhận 3.000, chờ lên đơn 2.000.
+21. Sửa số đặt khi đơn đang duyệt: không duyệt lại, ghi lịch sử, báo cho các bộ phận đã duyệt (cùng tinh thần điều đã chốt cho đơn đã gửi).
+22. Yêu cầu nháp: người lập sửa; người cùng phòng chỉ xem; trưởng phòng sửa được theo phạm vi dữ liệu phòng. Dùng cơ chế phạm vi dữ liệu sẵn có của ERP, không viết luật riêng.
+23. Ô *Giá bán thấp nhất*: không cho số âm (luật đầu vào chung của ô tiền); ngoài ra không kiểm gì.
+24. Hai ngưỡng cảnh báo trễ (3 và 5 ngày) để ở một hằng số cấu hình trong mã, giai đoạn này chưa có màn sửa.
+25. Năm cột vật tư bao bì của mẫu in lấy từ ô bộ phận Vật tư bao bì ghi khi duyệt; chưa ghi thì để trống.
+26. Xóa *Ngày gửi đơn NCC* khi còn *Ngày dự kiến* thì màn nhắc xóa *Ngày dự kiến* trước, không chặn.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
@@ -423,6 +432,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 1. Ai thuộc bộ phận nào trong bảy bộ phận duyệt (cần lúc cấu hình luồng).
 2. Nhân sự kho thật nhận phần nào khi chủ dự án chốt với bộ phận kho.
 3. Đơn đang làm dở trên sheet có chuyển sang ERP không, hay chỉ đơn mới; nếu chuyển thì mã cũ ghi vào đâu. Chờ chủ dự án.
+4. Hàng mẫu, hàng dư có tính tiền gia công không (thuộc phần công nợ, làm ở đợt sau). Chờ chủ dự án.
 
 ## 16. Rủi ro
 

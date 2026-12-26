@@ -109,10 +109,10 @@ Phần bộ máy dùng chung do Agent 3 thiết kế (gói G1). Ở đây chỉ 
 | Cần | Cách đáp |
 |---|---|
 | Khai hai loại chứng từ | `production_request` (luồng một bước, chế độ cũ), `production_order` (chặng 1 Pháp lý; chặng 2 sáu nhánh chạy cùng lúc) |
-| Tên nhánh trên việc duyệt | Bằng đúng `tab_production_dept.code` (`legal`, `material`, `packaging`, `cost`, `incident`, `qldl`, `prod_manager`) để khung ghi của bộ phận (M9) biết việc duyệt nào là của bộ phận nào |
+| Mã nhánh trên việc duyệt | `branch_code` trên bước và trên việc duyệt bằng đúng `tab_production_dept.code` (`PHAP_LY`, `NVL`, `VTBB`, `GIA_VON`, `SU_CO`, `QLDL`, `QLSX`). Sản xuất đăng ký danh sách mã cho bộ máy để màn khai luồng chọn (plan 0.7, A1 chốt 8). Khung ghi của bộ phận (M9) dùng mã này trong đường dẫn: `/depts/NVL` |
 | Bộ phận nào người xem thuộc về | Bộ máy trả danh sách mã nhánh mà người xem là người duyệt được (đích danh hoặc theo vai trò) cho một phiên duyệt. Khung ghi dùng danh sách này để quyết `can_edit` |
-| Gọi lại khi đổi | Khi một nhánh duyệt, trả lại, từ chối, hoặc cả phiên đủ duyệt, bộ máy gọi cầu nối của chứng từ trong cùng giao dịch. Cầu nối cập nhật `approval_state`, `approval_done`, `approval_total`, `approved_at`, khóa phần ghi của bộ phận (`locked_at`), rồi tính lại trạng thái đơn |
-| Lịch sử phê duyệt | Thẻ *Lịch sử phê duyệt* đọc đường chung của bộ máy theo loại và id chứng từ, trả thêm tên nhánh cho từng việc |
+| Gọi lại khi đổi | Khi một nhánh xong (`on_branch_approved`), phiên trả lại, từ chối, rút, hoặc đủ duyệt, bộ máy gọi cầu nối của chứng từ trong cùng giao dịch. Cầu nối cập nhật `approval_state` (đủ duyệt 3, trả lại 4, từ chối 5, rút về 1), `approval_done`, `approval_total`, `approved_at`, khóa hoặc mở phần ghi của bộ phận theo luật ở thiết kế dữ liệu mục 4.9, rồi tính lại trạng thái đơn |
+| Lịch sử phê duyệt | Thẻ *Lịch sử phê duyệt* đọc đường chung `GET /api/approvals/of/production_order/{id}` của bộ máy; khóa `stages[].branches[]` (thiết kế G1 mục 8) cho bảng *bộ phận, trạng thái, người ký, lúc ký*. Màn ghép `branches[].branch_code` với `dept_code` của khung ghi |
 | Việc cần duyệt | Màn duyệt chung hiện hai loại chứng từ mới với số, tên nơi gia công hoặc công ty, người lập |
 
 Ba đường riêng của đơn đi qua bộ máy (chi tiết ở mục 6.9): *Lưu và duyệt* của bộ phận, *Trả lại*, *Từ chối*. Lát a lên dev một mình được: chưa có chứng từ sản xuất thì bộ máy chạy luồng cũ y như trước.
@@ -229,7 +229,7 @@ Gốc đường: `/api/production-orders`.
 
 | | |
 |---|---|
-| Vào | `q` (số đơn, mã hàng, tên nơi gia công), `status` (một hoặc nhiều trong 18 mã), `processor_id`, `warning` (`notice`, `late`), `owner_id`, `date_from`, `date_to` (theo ngày đơn), `approving=1` (đang duyệt), `manual=1` (đặt tay), `page`, `page_size`, `sort` (`code`, `order_date`, `sent_date`, `expected_date`), `order` |
+| Vào | `q` (số đơn, mã hàng, tên nơi gia công), `status` (một hoặc nhiều trong 18 mã), `processor_id`, `warning` (`notice`, `late`), `owner_id`, `date_from`, `date_to` (theo ngày đơn), `approving=1` (đang duyệt), `manual=1` (đặt tay), `my_approval=1` (*Chờ tôi duyệt*: đơn có việc duyệt đang chờ người xem, như lọc *Duyệt của tôi* của Đơn mua hàng; đọc `tab_approval_task` theo index `assignee_employee_id, status` rồi lọc `entity_id`), `page`, `page_size`, `sort` (`code`, `order_date`, `sent_date`, `expected_date`), `order` |
 | Ra | `total`, `items[]`, `status_counts` (như mục 5.1), `waiting_line_count` (số dòng yêu cầu đang chờ lên đơn, cho số trên thẻ *Chờ lên đơn*) |
 | Một dòng | `id`, `code`, `order_date`, `processor_id`, `processor_name`, `product_codes`, `status`, `status_label`, `approval_state`, `approval_done`, `approval_total`, `is_manual`, `warning`, `sent_date`, `expected_date`, `qty_ordered_total`, `qty_produced_total`, `qty_received_total`, `owner_id`, `owner_name` |
 | Quyền | `production_order.read`, lọc theo phạm vi |
@@ -272,6 +272,10 @@ Trả `suggested_processor_id`, `suggested_processor_name` (nơi mong muốn c�
 - Ra: `id`, `code`, `warnings`. Quyền `production_order.create`. Ngưỡng 400 ms cho đơn 20 dòng.
 
 `PUT /api/production-orders/{id}` nhận đúng thân như trên, kèm `id` ở dòng đã có. Dùng cho nút *Sửa* khi đơn còn nháp, bị trả lại hoặc bị từ chối (plan 0.7, A1 chốt 2): đổi công ty, nơi gia công, ghi chú, số lượng, thêm và bỏ dòng. Dòng không gửi lên là bỏ; dòng đã có lần nhập vào sổ thì không bỏ được. Quyền `write`.
+
+- Đổi `processor_id` hoặc `company_id` thì lần gửi duyệt sau **duyệt lại từ đầu** cả bảy bộ phận: máy bỏ cờ giữ kết quả cho lần gửi đó và mở khóa mọi phần bộ phận ghi. Sửa thứ khác thì giữ kết quả các nhánh đã duyệt (plan mục 15, A1 chốt 11).
+- Ra kèm `approval_reset: true|false` để màn báo *Đổi nơi gia công hoặc công ty: bảy bộ phận sẽ duyệt lại từ đầu*.
+- Đơn không từ yêu cầu thêm được nhiều dòng: mọi dòng `request_line_id` trống, `product_id` chọn tự do (A1 chốt). Hai dòng cùng mã trong một đơn: cảnh báo, không chặn.
 
 ### 6.4 Gói chính của trang chi tiết (M7 thẻ 1 và 2)
 
@@ -362,7 +366,7 @@ Hai ngày đủ không nằm trong `fields` mà là hai cột cố định `read
 Ví dụ một phần kết quả của khối Nguyên liệu:
 
 ```json
-{"dept_code": "material", "has_ready_dates": true, "locked": false, "can_edit": true,
+{"dept_code": "NVL", "has_ready_dates": true, "locked": false, "can_edit": true,
  "state_options": [{"value": 1, "label": "Đủ tồn"}, {"value": 3, "label": "Mua"}],
  "fields": [{"field_key": "formula", "label": "Công thức", "data_type": 1, "options": null}],
  "rows": [{"order_line_id": 52, "product_code": "A01", "state": 3, "ready_date_internal": "2027-01-05",

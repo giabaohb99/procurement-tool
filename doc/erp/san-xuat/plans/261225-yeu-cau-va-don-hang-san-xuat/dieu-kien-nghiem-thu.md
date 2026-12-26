@@ -91,7 +91,7 @@ Mỗi thao tác có trên bản mẫu là một dòng. Mỗi dòng phải có: �
 | T02 | Sửa yêu cầu khi còn nháp hoặc bị trả lại | 1 |
 | T03 | Gửi duyệt; Trưởng phòng duyệt hoặc trả lại kèm lý do | 1 |
 | T04 | Hủy yêu cầu khi chưa lên đơn, kèm lý do | 1 |
-| T05 | Xem tiến độ từng dòng: tổng trên mọi đơn, bỏ đơn đã hủy | 1 |
+| T05 | Xem tiến độ từng dòng: tổng trên mọi đơn; đơn đã hủy chỉ tính số đã nhận về | 1 |
 | T06 | Thẻ Đơn hàng sản xuất liên kết và thẻ Nhập kho trên yêu cầu | 1 |
 | T07 | Kinh doanh không mở được màn đơn hàng và phiếu kho | 1 |
 | T08 | Thẻ Chờ lên đơn: dòng đã duyệt còn số chưa lên đơn | 1 |
@@ -124,6 +124,9 @@ Mỗi thao tác có trên bản mẫu là một dòng. Mỗi dòng phải có: �
 | T35 | Lập phiếu yêu cầu xuất kho từ đơn; thẻ Vật tư đã xuất | 2 |
 | T36 | Công nợ nơi gia công: đơn giá, phải trả theo phiếu nhập, yêu cầu thanh toán, đã trả, còn nợ | 2 |
 | T37 | Màn Tiến độ sản xuất: lọc, sắp xếp, phân trang, xuất Excel | 2 |
+| T38 | Sửa đơn khi còn nháp, bị trả lại, bị từ chối; đổi nơi gia công hoặc công ty thì duyệt lại từ đầu | 1 |
+| T39 | Bỏ phần còn lại của dòng ở thẻ Chờ lên đơn, kèm lý do; Quản lý sản xuất hoàn lại được | 1 |
+| T40 | Hủy đơn đã có hàng về: số đã nhận vẫn tính vào tiến độ yêu cầu | 1 |
 
 **Đạt khi:** mọi dòng của lát đang làm đều có đủ ba thứ (API, bài kiểm, lần bấm thật). Dòng nào chưa làm thì ghi rõ để sang đợt nào, không lặng lẽ bỏ.
 
@@ -219,7 +222,7 @@ Danh sách index nằm ở [thiết kế dữ liệu](thiet-ke-du-lieu.md), mỗ
 | Nhóm điều kiện | Người làm tự kiểm | Người kiểm độc lập | Bằng chứng |
 |---|---|---|---|
 | 4.1 Màn hình | Agent 2 | Agent 4, Agent 6 rà chéo | Bảng 12 màn, mỗi màn ghi Khớp hoặc danh sách chỗ khác; ảnh chụp cạnh nhau |
-| 4.2 Tính năng | Agent 5, Agent 2 | Agent 4 | Bảng 37 thao tác có tên bài kiểm và kết quả bấm thật |
+| 4.2 Tính năng | Agent 5, Agent 2 | Agent 4 | Bảng 40 thao tác có tên bài kiểm và kết quả bấm thật |
 | 4.3 Trường | Agent 5 | Agent 4 | Bảng trường: cột dữ liệu, trường API, ô màn hình |
 | 4.4 Hiệu năng | Agent 5 | Agent 4 | Bảng số đo, số câu truy vấn |
 | 4.5 Lọc, xuất | Agent 5, Agent 2 | Agent 4 | Từng ô lọc một dòng kết quả; tệp Excel mẫu |
