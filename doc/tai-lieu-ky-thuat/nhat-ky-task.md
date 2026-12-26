@@ -113,6 +113,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## SX-DU-LIEU-MAU-DEV-2612 | Yêu cầu và Đơn hàng sản xuất: dữ liệu thử nhiều ca cho dev
+- status: xong
+- date: 2026-12-26
+- pic: NSU209
+- tag: Sản xuất
+
+Có gói dữ liệu thử nhiều ca để kiểm Yêu cầu và Đơn hàng sản xuất trên dev: 17 yêu cầu (nháp thiếu ô, chờ duyệt, trả lại, từ chối, đã duyệt, bỏ phần còn lại, hủy, phòng Kinh doanh B), 35 đơn (đủ trạng thái duyệt bảy bộ phận, giữ nhánh đã duyệt khi gửi lại, duyệt lại từ đầu khi đổi nơi gia công, Bổ sung Pháp lý, cảnh báo Lưu ý và Trễ đơn, đặt vượt số yêu cầu, tách đơn, mười một trạng thái đặt tay, đang nhận hàng đủ năm loại lần nhập, đóng nhận đủ, đóng nhận thiếu, hủy khi đã có hàng, hủy rồi mở lại, ghi sổ lỗi, công nợ đơn giá trước và sau) và một yêu cầu thanh toán nguồn Gia công.
+
+Mọi chứng từ đi qua đúng hàm nghiệp vụ, người thao tác là tài khoản SX_* theo vai, nên số cộng sẵn, phiên duyệt, phiếu kho và khoản phải trả đều thật. Mỗi ca mang chữ DEMO và thẻ ca; chạy lại bỏ qua ca đã có; ca hỏng giữa chừng được đổi thẻ để lần sau dựng lại trọn ca. Từ chối chạy ở prod. Cuối lượt in bảng tra số chứng từ, ca minh họa, tài khoản nên mở.
+
+Kiểm: chạy trọn trên MySQL tạm (sau migration, seed chung, gói dựng dev) hai lần, lần hai không thêm dòng nào, bảng tra giống hệt; bài kiểm SQLite dựng đủ ca và chạy lại không nhân đôi.
+
+Mã nguồn: `backend/app/seed_san_xuat_mau.py`, `test/backend/test_seed_san_xuat_mau.py`, `doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/du-lieu-mau-dev.md` (cách chạy và bảng tra).
+Commit: commit kế.
+Deploy: chưa; dev do Điều phối dựng, chạy `python -m app.seed_san_xuat_mau` sau `python -m app.seed_san_xuat_dev`.
+
 ## SX-TIEN-DO-SAN-XUAT-2612 | Đơn hàng sản xuất: API màn Tiến độ sản xuất (T37)
 - status: xong
 - date: 2026-12-26
