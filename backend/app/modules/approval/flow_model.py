@@ -27,6 +27,16 @@ ROLE_LABELS = {
     ROLE_APPROVE: "Phê duyệt",
 }
 
+# ── Các nhánh của một chặng chạy thế nào (G1 Sản xuất, 26/12/2026) ─────────
+#  Ghi GIỐNG NHAU trên mọi bước cùng `seq`. Mặc định 0 = cách cũ: luồng đang có không đổi.
+BRANCH_PICK_ONE = 0  # chọn một nhánh theo điều kiện, không khớp thì nhánh mặc định
+BRANCH_ALL = 1       # mở việc cho mọi nhánh (khớp điều kiện) cùng lúc, đủ mọi nhánh mới xong chặng
+
+BRANCH_MODE_LABELS = {
+    BRANCH_PICK_ONE: "Chọn một nhánh theo điều kiện",
+    BRANCH_ALL: "Chạy mọi nhánh cùng lúc",
+}
+
 # ── Bước làm gì (I15) ───────────────────────────────────────────────────────
 NODE_APPROVAL = 1  # phải bấm duyệt mới đi tiếp
 NODE_CC = 2        # chỉ nhận thông báo, KHÔNG chặn luồng
@@ -159,6 +169,9 @@ class ApprovalFlow(Base, AuditMixin):
     priority: Mapped[int] = mapped_column(Integer, default=0)
     #  Điều kiện chọn luồng, cùng cú pháp với `ApprovalNode.condition`.
     condition: Mapped[str] = mapped_column(Text, default="")
+    #  G1: gửi lại sau khi bị TRẢ LẠI thì nhánh đã duyệt ở lần trước giữ kết quả (`TASK_KEPT`), chỉ nhánh
+    #  đã trả lại và nhánh chưa xong phải duyệt. Mặc định tắt = cách cũ (duyệt lại từ đầu).
+    keep_approved_on_resubmit: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
 
 class ApprovalNode(Base, AuditMixin):
@@ -175,6 +188,11 @@ class ApprovalNode(Base, AuditMixin):
     seq: Mapped[int] = mapped_column(Integer, default=1)
     branch_key: Mapped[str] = mapped_column(String(50), default="")
     name: Mapped[str] = mapped_column(String(200), default="")
+    #  G1: cách chạy các nhánh của chặng (`BRANCH_*`). Chặng một bước thì hai cách như nhau.
+    branch_mode: Mapped[int] = mapped_column(SmallInteger, default=BRANCH_PICK_ONE, server_default="0")
+    #  G1: mã nhánh ỔN ĐỊNH do người khai đặt (vd `GIA_VON`), không đổi khi đổi thứ tự — khác `branch_key`
+    #  bị đánh lại `n1..nk`. Chứng từ dùng nó để biết nhánh là bộ phận nào. Rỗng = không khai.
+    branch_code: Mapped[str] = mapped_column(String(50), default="", server_default="")
 
     node_kind: Mapped[int] = mapped_column(SmallInteger, default=NODE_APPROVAL)
     flow_role: Mapped[int] = mapped_column(SmallInteger, default=ROLE_APPROVE)

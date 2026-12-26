@@ -5,7 +5,8 @@ from types import SimpleNamespace
 from sqlalchemy.orm import Session
 
 from . import condition_service
-from .flow_model import ApprovalFlow, ApprovalNode, ApprovalSwitch
+from .flow_model import (BRANCH_ALL, BRANCH_PICK_ONE, ApprovalFlow, ApprovalNode,
+                         ApprovalSwitch)
 
 #  Các cột của bước được chép vào bản chụp. Khai tường minh chứ không dùng
 #  `__dict__`: bản chụp là dữ liệu sống nhiều năm, thêm cột mới vào bảng không
@@ -15,7 +16,19 @@ NODE_FIELDS = (
     "approver_kind", "approver_ref", "multi_mode", "quorum_percent",
     "condition", "is_default_branch", "skip_duplicate", "sla_hours",
     "fallback_employee_id", "on_no_approver",
+    #  G1 (26/12/2026). Bản chụp CŨ không có hai khóa này — mọi chỗ đọc phải qua `getattr(..., mặc định)`,
+    #  xem `branch_mode_of` / `branch_code_of`.
+    "branch_mode", "branch_code",
 )
+
+
+def branch_mode_of(node) -> int:
+    """Cách chạy nhánh của một bước — bước trong bản chụp cũ không có khóa thì là cách cũ."""
+    return int(getattr(node, "branch_mode", BRANCH_PICK_ONE) or BRANCH_PICK_ONE)
+
+
+def branch_code_of(node) -> str:
+    return getattr(node, "branch_code", "") or ""
 
 
 def is_enabled(db: Session, entity: str) -> bool:
@@ -60,6 +73,9 @@ def add_step(db: Session, flow_id: int, values: dict, actor: int,
     if is_branch:
         same_stage = [node for node in existing if node.seq == seq]
         branch_key = _renumber_branches(db, same_stage, actor)
+        if same_stage:
+            #  G1: nhánh mới theo cách chạy của chặng nó vào — chặng chỉ có MỘT cách chạy.
+            values = {**values, "branch_mode": same_stage[0].branch_mode}
     else:
         _shift_down_one_seq(db, [node for node in existing if node.seq >= seq], actor)
         branch_key = ""
@@ -210,6 +226,8 @@ def snapshot(db: Session, flow: ApprovalFlow) -> str:
         "code": flow.code,
         "name": flow.name,
         "version_no": flow.version_no,
+        #  G1: chụp cùng luồng để phiếu đang chạy không đổi luật giữ kết quả khi người khai bật / tắt cờ.
+        "keep_approved_on_resubmit": bool(flow.keep_approved_on_resubmit),
         "nodes": [
             {field: getattr(node, field) for field in NODE_FIELDS}
             for node in nodes_of(db, flow.id)
@@ -254,6 +272,49 @@ def step_of_stage(raw_snapshot: str, seq: int, subject: dict) -> SimpleNamespace
             return node
 
     return next((node for node in same_stage if node.is_default_branch), None)
+
+
+def stage_mode(raw_snapshot: str, seq: int) -> int:
+    """Cách chạy các nhánh của chặng `seq` (G1). Chặng MỘT bước luôn là cách cũ: hai cách như nhau,
+    và chặng một bước của luồng cũ phải đi đúng đường mã cũ."""
+    same_stage = [node for node in steps(raw_snapshot) if node.seq == seq]
+    if len(same_stage) > 1 and any(branch_mode_of(node) == BRANCH_ALL for node in same_stage):
+        return BRANCH_ALL
+    return BRANCH_PICK_ONE
+
+
+def branches_of_stage(raw_snapshot: str, seq: int, subject: dict) -> list[SimpleNamespace]:
+    """Các bước CHẠY ở chặng `seq` (G1).
+
+    Cách cũ: đúng kết quả của `step_of_stage` (một phần tử, hoặc rỗng = kẹt). Chạy cùng lúc: mọi nhánh
+    không khai điều kiện, cộng nhánh có điều kiện mà khớp; ô *nhánh mặc định* không có nghĩa ở cách này.
+    """
+    if stage_mode(raw_snapshot, seq) != BRANCH_ALL:
+        node = step_of_stage(raw_snapshot, seq, subject)
+        return [node] if node is not None else []
+    return [node for node in steps(raw_snapshot) if node.seq == seq
+            and (not (node.condition or "").strip()
+                 or condition_service.matches(node.condition or "", subject))]
+
+
+def has_parallel_stage(raw_snapshot: str) -> bool:
+    return any(stage_mode(raw_snapshot, seq) == BRANCH_ALL for seq in stages(raw_snapshot))
+
+
+def node_by_id(raw_snapshot: str, node_id: int | None) -> SimpleNamespace | None:
+    if not node_id:
+        return None
+    return next((node for node in steps(raw_snapshot) if node.id == node_id), None)
+
+
+def node_of_task(raw_snapshot: str, task, subject: dict) -> SimpleNamespace | None:
+    """Bước của một việc: theo `node_id` (việc mở từ G1), không có thì theo chặng như cũ."""
+    return (node_by_id(raw_snapshot, getattr(task, "node_id", None))
+            or step_of_stage(raw_snapshot, task.node_seq, subject))
+
+
+def keeps_approved(raw_snapshot: str) -> bool:
+    return bool(doc_snapshot(raw_snapshot).get("keep_approved_on_resubmit"))
 
 
 def stages(raw_snapshot: str) -> list[int]:

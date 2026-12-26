@@ -42,6 +42,9 @@ TASK_REJECTED = 4
 #  một là bản in nói dối rằng có thêm một người đã xem xét.
 TASK_SKIPPED_DUPLICATE = 5
 TASK_CANCELLED = 6  # phiếu bị rút / bị trả lại nên việc không còn nghĩa
+#  G1: nhánh đã duyệt ở lần gửi trước, giữ kết quả khi gửi lại sau Trả lại (`keep_approved_on_resubmit`).
+#  Trạng thái RIÊNG như `TASK_SKIPPED_DUPLICATE`: phiên mới không có ai ký lại, bản in phải nói đúng thế.
+TASK_KEPT = 7
 
 TASK_STATUS_LABELS = {
     TASK_WAITING: "Chưa tới lượt",
@@ -50,6 +53,7 @@ TASK_STATUS_LABELS = {
     TASK_REJECTED: "Từ chối",
     TASK_SKIPPED_DUPLICATE: "Tự qua vì trùng người duyệt",
     TASK_CANCELLED: "Đã hủy",
+    TASK_KEPT: "Giữ kết quả lần trước",
 }
 
 TASK_OPEN_STATUSES = (TASK_WAITING, TASK_PENDING)
@@ -65,6 +69,10 @@ ACTION_REASSIGN = 7   # đổi người xử lý (nghỉ việc, bàn giao)
 ACTION_COMMENT = 8
 ACTION_ESCALATE = 9   # quá hạn, đẩy lên cấp trên
 ACTION_FINISH = 10
+ACTION_KEEP = 11      # G1: giữ kết quả duyệt của lần gửi trước
+#  G1: một nhánh (hoặc chặng một bước của luồng bật giữ kết quả) vừa đủ duyệt. Là DẤU để lần gửi lại sau Trả
+#  lại biết bước nào đã xong — việc đã hủy không phân biệt được *hủy vì nhánh xong* với *hủy vì bị trả lại*.
+ACTION_BRANCH_DONE = 12
 
 ACTION_LABELS = {
     ACTION_START: "Bắt đầu trình duyệt",
@@ -77,6 +85,8 @@ ACTION_LABELS = {
     ACTION_COMMENT: "Ý kiến",
     ACTION_ESCALATE: "Quá hạn — đẩy lên cấp trên",
     ACTION_FINISH: "Kết thúc",
+    ACTION_KEEP: "Giữ kết quả duyệt của lần gửi trước",
+    ACTION_BRANCH_DONE: "Nhánh đã đủ duyệt",
 }
 
 #  Ba hành động BẮT BUỘC nhập lý do (I09/I10/I11). Không có lý do thì người nộp
@@ -144,6 +154,9 @@ class ApprovalInstance(Base, AuditMixin):
     #  Lý do của hành động kết thúc phiếu — hiện ngay trên phiếu, không bắt
     #  người ta mở nhật ký ra tìm.
     finish_reason: Mapped[str] = mapped_column(String(1000), default="")
+    #  G1: phiên bị TRẢ LẠI ngay trước đó của cùng chứng từ, cùng luồng, khi luồng bật giữ kết quả. Ghi một lần
+    #  lúc `start`, mọi chặng sau đọc lại — không tra "phiên mới nhất" ở mỗi chặng (rà Agent 5 L8).
+    previous_instance_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
 
 class ApprovalTask(Base, AuditMixin):
@@ -167,6 +180,9 @@ class ApprovalTask(Base, AuditMixin):
 
     assignee_employee_id: Mapped[int] = mapped_column(BigInteger)
     status: Mapped[int] = mapped_column(SmallInteger, default=TASK_WAITING)
+    #  G1: id bước trong BẢN CHỤP của phiên (ổn định suốt đời phiên) + mã nhánh chép từ bước. Việc cũ: NULL / rỗng.
+    node_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    branch_code: Mapped[str] = mapped_column(String(50), default="", server_default="")
 
     due_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -190,6 +206,8 @@ class ApprovalAction(Base, AuditMixin):
     task_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     node_seq: Mapped[int] = mapped_column(Integer, default=0)
     node_name: Mapped[str] = mapped_column(String(200), default="")
+    #  G1: bước (id trong bản chụp) của dòng dấu vết, khi có. Dòng cũ: NULL.
+    node_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     action: Mapped[int] = mapped_column(SmallInteger, default=ACTION_APPROVE)
     #  Người thật sự bấm nút.

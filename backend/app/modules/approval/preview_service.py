@@ -24,7 +24,7 @@ from app.modules.employee.model import Employee
 
 from . import approver_resolver, flow_service, instance_service, serializer
 from .flow_model import (APPROVER_DIRECT_MANAGER, APPROVER_FIELD, APPROVER_LEVEL_UP, APPROVER_PERMISSION,
-                         APPROVER_ROLE,
+                         APPROVER_ROLE, BRANCH_ALL,
                          NODE_CC, NO_APPROVER_FALLBACK, SKIP_ADJACENT,
                          SKIP_ANY_BEFORE, MULTI_MODE_LABELS, NODE_KIND_LABELS)
 from .self_approval_policy import strict_self_exclusion
@@ -93,6 +93,36 @@ def walk_stages(db: Session, entity: str, raw_snapshot: str, seqs: list[int], su
     approved_any_stage = set(approved_any_stage)
 
     for seq in seqs:
+        if flow_service.stage_mode(raw_snapshot, seq) == BRANCH_ALL:
+            #  G1: chặng chạy cùng lúc — liệt kê MỖI nhánh khớp một dòng (cùng `seq`), người đã duyệt tính gộp
+            #  cả chặng cho chặng sau.
+            covered: set[int] = set()
+            branches = flow_service.branches_of_stage(raw_snapshot, seq, subject)
+            if not branches:
+                steps.append({
+                    "seq": seq, "name": f"Chặng {seq}", "rule_label": "",
+                    "approvers": [], "fallback_used": False, "pending_field": "", "note": "",
+                    "unresolved_reason": "Không nhánh nào khớp điều kiện — phiếu sẽ DỪNG ở chặng này.",
+                })
+            for branch in branches:
+                if branch.node_kind == NODE_CC:
+                    cc.append({
+                        "seq": branch.seq, "name": branch.name or NODE_KIND_LABELS.get(branch.node_kind, ""),
+                        "rule_label": _rule_label(db, branch),
+                        "approvers": _approver_profiles(
+                            db, approver_resolver.resolve(db, branch, subject, submitter_employee_id)),
+                    })
+                    continue
+                step = _stage_step(db, branch, subject, submitter_employee_id,
+                                   approved_prev_stage, approved_any_stage,
+                                   strict=strict_self_exclusion(entity))
+                step["branch_code"] = flow_service.branch_code_of(branch)
+                steps.append(step)
+                covered |= {row["employee_id"] for row in step["approvers"]}
+            approved_prev_stage = covered
+            approved_any_stage |= covered
+            continue
+
         node = flow_service.step_of_stage(raw_snapshot, seq, subject)
 
         if node is None:

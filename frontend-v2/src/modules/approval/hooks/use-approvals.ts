@@ -55,6 +55,14 @@ export function usePermissionApprovers(entity: string, enabled: boolean) {
   })
 }
 
+export function useApprovalBranchCodes(entity: string) {
+  return useQuery({
+    queryKey: queryKeys.approval.branchCodes(entity),
+    queryFn: () => approvalFlowApi.branchCodes(entity),
+    enabled: Boolean(entity),
+  })
+}
+
 export function useApprovalFlows(entity?: string) {
   return useQuery({
     queryKey: queryKeys.approval.flows(entity ?? ''),

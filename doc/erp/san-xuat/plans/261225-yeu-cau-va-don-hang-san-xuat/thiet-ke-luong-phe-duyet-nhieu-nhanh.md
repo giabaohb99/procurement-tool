@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 0.1 | 26/12/2026 | Agent 3 | Agent 5 | Nháp cổng 1, chưa lập trình. Viết sau khi đọc mã `backend/app/modules/approval/` tại commit 376d042b6 |
 | 0.2 | 26/12/2026 | Agent 3 | Agent 5 (song song) | A1 chốt Q1 A, Q2 A, Q3 A kèm hàm đăng ký danh sách mã nhánh theo loại chứng từ (mục 3.9). Bắt đầu lập trình; rà chạy song song, không chặn |
+| 0.3 | 26/12/2026 | Agent 3 | Agent 5 | Đã lập trình. Chữ ký đăng ký chứng từ ở mục 10.1, có tham số duyệt lại từ đầu `restart_approvals` (A1 giao 26/12). Nhận mười điểm rà L1–L10 của Agent 5: khóa dòng phiên (3.4), định nghĩa nhánh đang chạy (3.4), `branch_code` cho cả trả lại và từ chối (3.7), mã `PHAP_LY` (3.2), giữ kết quả theo `previous_instance_id` và dấu nhánh xong (5.1), bảy cột (6), trạng thái nhánh `kept` (8), bài B19 trên MySQL (11.2) |
 
 Tài liệu cha: [plan.md](plan.md) mục 6.2, 6.3, 6.4 và [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md) gói G1, phiếu T12, T13, T14. Thiết kế dữ liệu của hai chứng từ: [thiet-ke-du-lieu.md](thiet-ke-du-lieu.md).
 
@@ -84,7 +85,9 @@ Chặng chỉ có một bước thì hai chế độ chạy như nhau. Mọi lu�
 
 `open_stage` lấy **mọi nhánh** của chặng (hàm mới `flow_service.branches_of_stage`), rồi với từng nhánh làm đúng những gì nó đang làm cho một bước: tìm người duyệt, bỏ người nộp (I08), tách người trùng chặng trước (I06), mở việc, báo chuông và thư. Mỗi việc mang thêm `node_id` (id của bước trong bản chụp) và `branch_code` (mã nhánh, mục 3.9).
 
-Ví dụ: chặng 2 của DHSX-0001 sinh 11 việc, mỗi việc ghi `node_name` là tên bộ phận, `branch_code` là mã bộ phận (`NVL`, `VTBB`, `GIA_VON`, `SU_CO`, `QLDL`, `QLSX`).
+Ví dụ: chặng 2 của DHSX-0001 sinh 11 việc, mỗi việc ghi `node_name` là tên bộ phận, `branch_code` là mã bộ phận (`NVL`, `VTBB`, `GIA_VON`, `SU_CO`, `QLDL`, `QLSX`). Bước Pháp lý ở chặng 1 mang mã `PHAP_LY`. Mã viết hoa, trùng `tab_production_dept.code` của [thiet-ke-du-lieu.md](thiet-ke-du-lieu.md).
+
+**Mọi chỗ tạo việc đều ghi `node_id`, `branch_code`** (rà L2): mở việc thường, việc tự qua vì trùng người, việc giao người dự phòng, việc dựng lại khi sửa luồng, việc *Giữ kết quả lần trước*. Người kế của nhánh *lần lượt* chỉ mở trong đúng nhánh (lọc `node_id`).
 
 ### 3.3 Nhánh xong
 
@@ -107,6 +110,10 @@ Chặng chạy cùng lúc xong khi **mọi nhánh đang chạy** đều xong. Kh
 
 Ví dụ: 09:20 Giá vốn xong (1/6), 10:05 Sự cố người thứ nhất ký (vẫn 1/6, Sự cố cần 2/2), 10:30 Sự cố người thứ hai ký (2/6), ... nhánh thứ sáu ký lúc 15:10 thì phiếu kết thúc.
 
+**Nhánh đang chạy** (rà L3) = nhánh đã có việc trong phiên này. Không tính lại điều kiện bằng bối cảnh mới lúc xét chặng xong: chứng từ sửa giữa chừng không được làm nảy thêm hay rơi mất một nhánh. Phiên *kẹt* nghĩa là còn nhánh chưa có người, nên chặng chưa xong.
+
+**Hai người ký hai nhánh cuối cùng lúc** (rà L1). Ở REPEATABLE READ của MySQL, mỗi giao dịch đọc ảnh chụp đầu giao dịch nên cả hai đều thấy nhánh kia còn chờ và phiếu treo dù đủ chữ ký. Luồng có chặng chạy cùng lúc thì duyệt, từ chối, trả lại, rút đều khóa dòng phiên (`SELECT ... FOR UPDATE`) trước khi xét, và đọc việc bằng câu khóa dòng. Luồng cũ không khóa thêm. Bài B19 chạy trên MySQL thật; bỏ khóa thì bài đỏ.
+
 ### 3.5 Điều kiện trên nhánh
 
 Ở chế độ 1, điều kiện của nhánh nghĩa là *nhánh này có chạy với phiếu này không*: nhánh không khai điều kiện luôn chạy; nhánh có điều kiện chỉ chạy khi khớp. Ô *nhánh mặc định* không có nghĩa ở chế độ 1 và màn hình ẩn nó.
@@ -127,7 +134,7 @@ Ca mọi người của một nhánh đều đã ký ở chặng 1 và nhánh b�
 
 Ví dụ: một người thuộc cả nhóm QLDL và nhóm Quản lý sản xuất. Người đó có hai việc. Một lần bấm *Duyệt* chỉ chiếm một việc, để dấu vết nói đúng người đó đã duyệt phần nào.
 
-- API duyệt nhận thêm `branch_code` (không bắt buộc). Có thì chiếm việc của đúng nhánh đó; không có thì chiếm việc chờ đầu tiên theo thứ tự nhánh, như `pending_task_of` hiện nay.
+- API duyệt, từ chối, trả lại nhận thêm `branch_code` (không bắt buộc, rà L5). Có thì chiếm việc của đúng nhánh đó, không có việc ở nhánh đó thì 403; không có mã thì chiếm việc chờ đầu tiên theo thứ tự nhánh, như `pending_task_of` hiện nay.
 - Màn Đơn hàng sản xuất luôn gửi `branch_code` vì nút *Duyệt* mở từ ô bộ phận (plan mục 6.4).
 - Màn *Việc của tôi* đã hiện mỗi việc một dòng với `node_name`, nên người đó thấy hai dòng *QLDL* và *Quản lý sản xuất*.
 
@@ -171,14 +178,16 @@ Kiểm thêm khi lập trình: nhóm 30 người theo vai trò sinh 30 việc v�
 
 Plan mục 6.2: *sửa xong gửi lại, chỉ nhánh đã trả lại và các nhánh chưa duyệt phải duyệt*.
 
-Thêm cờ trên luồng `keep_approved_on_resubmit` (mặc định tắt, luồng cũ không đổi). Khi bật, lúc `start` một phiên mới cho chứng từ mà **phiên mới nhất trước đó** của chính chứng từ đó ở trạng thái *Trả lại* và cùng `flow_id`:
+Thêm cờ trên luồng `keep_approved_on_resubmit` (mặc định tắt, luồng cũ không đổi). Khi bật, lúc `start` một phiên mới cho chứng từ mà **phiên mới nhất trước đó** của chính chứng từ đó ở trạng thái *Trả lại* và cùng `flow_id`, phiên mới ghi `previous_instance_id` = id phiên đó (rà L8). Việc giữ kết quả làm ở `open_stage`, lúc mở từng chặng, theo cột này:
 
-1. Với mỗi bước của bản chụp mới, tìm bước cùng `id` trong bản chụp cũ. Nhánh nào ở phiên cũ **đã xong** (theo mục 3.3) thì phiên mới tạo cho nhánh đó các việc trạng thái mới **Giữ kết quả lần trước** (mã 7), chép `assignee_employee_id` và `decided_at` của việc đã ký, ghi một dòng dấu vết *Giữ kết quả duyệt của lần gửi trước*.
+1. Mỗi bước được mở, tìm ở phiên cũ **dấu nhánh xong** của đúng bước đó (`ApprovalAction.node_id` = id bước, hành động *Nhánh đã đủ duyệt* mã 12 hoặc *Giữ kết quả* mã 11). Có dấu thì phiên mới tạo cho bước đó các việc trạng thái mới **Giữ kết quả lần trước** (mã 7), chép `assignee_employee_id`, `decided_at`, thứ tự của việc đã ký ở phiên cũ, ghi một dòng dấu vết *Giữ kết quả duyệt của lần gửi trước* và gọi `on_branch_approved` cho nhánh đó. Chỉ nhìn việc thì không đủ: việc bị hủy vì phiếu bị trả lại trông y như việc bị hủy vì nhánh đã có người ký.
 2. Nhánh đã trả lại và nhánh chưa xong mở việc mới như thường.
 3. Bước không tìm thấy trong bản chụp cũ (luồng đã sửa cấu trúc) thì duyệt lại, không đoán.
 4. Chặng mọi nhánh đều giữ kết quả thì chặng xong ngay và đi tiếp, giống chặng tự qua vì trùng người.
 
-`stage_done` và hàm xét nhánh tính *Giữ kết quả lần trước* là phiếu thuận như *Tự qua vì trùng người*. Bản in dấu vết hiện nó thành chữ riêng, không ghi là *Đã duyệt* trong phiên mới (cùng lý do `TASK_SKIPPED_DUPLICATE` là trạng thái riêng).
+Dấu nhánh xong được ghi mỗi khi một nhánh đủ duyệt ở luồng bật cờ, kể cả chặng một bước (chặng xong là nhánh duy nhất của nó xong). Luồng tắt cờ ở chặng chọn một nhánh không ghi dấu nào, dấu vết y như cũ.
+
+`stage_done`, hàm xét nhánh và phép tìm người đã duyệt phía trước (`_previously_approved`, dùng cho *bỏ qua khi trùng người*) tính *Giữ kết quả lần trước* là phiếu thuận như *Tự qua vì trùng người*. Bản in dấu vết hiện nó thành chữ riêng, không ghi là *Đã duyệt* trong phiên mới (cùng lý do `TASK_SKIPPED_DUPLICATE` là trạng thái riêng).
 
 Ví dụ: DHSX-0001 lần gửi đầu, Pháp lý ký, chặng 2 có Giá vốn, Sự cố, Vật tư bao bì, NVL đã xong; QLDL bấm *Trả lại* kèm lý do *sai mã chính sách giá*. Đơn về người lập, sửa, gửi lại. Phiên mới: chặng 1 Pháp lý giữ kết quả, chặng 2 bốn nhánh giữ kết quả, chỉ mở việc cho QLDL và Quản lý sản xuất. Thẻ Lịch sử phê duyệt hiện bốn bộ phận *Giữ kết quả lần trước · tên người ký · ngày ký lần trước*.
 
@@ -195,14 +204,16 @@ Một migration, chỉ thêm cột khi thiếu, mọi cột có giá trị mặc
 | `tab_approval_flow` | `keep_approved_on_resubmit` | BOOLEAN NOT NULL | 0 | Mục 5.1 |
 | `tab_approval_task` | `node_id` | BIGINT NULL | NULL | Id bước trong bản chụp. Việc cũ để NULL |
 | `tab_approval_task` | `branch_code` | VARCHAR(50) NOT NULL | '' | Chép từ bước lúc mở việc, để lọc và hiện mà không đọc bản chụp |
+| `tab_approval_action` | `node_id` | BIGINT NULL | NULL | Bước của dòng dấu vết. Dấu *nhánh đã đủ duyệt* dựa vào đây (mục 5.1) |
+| `tab_approval_instance` | `previous_instance_id` | BIGINT NULL | NULL | Phiên bị trả lại mà phiên này giữ kết quả (mục 5.1, rà L8) |
 
-Trạng thái việc mới: `TASK_KEPT = 7` *Giữ kết quả lần trước*, thêm vào `TASK_STATUS_LABELS`, không vào `TASK_OPEN_STATUSES`. Hành động mới: `ACTION_KEEP = 11` *Giữ kết quả duyệt của lần gửi trước*, thêm vào `ACTION_LABELS` và bảng nhãn hành động ở giao diện.
+Bảy cột, migration `apbranch26` (nối sau `sxdh831` của Agent 5). Trạng thái việc mới: `TASK_KEPT = 7` *Giữ kết quả lần trước*, thêm vào `TASK_STATUS_LABELS`, không vào `TASK_OPEN_STATUSES`. Hành động mới: `ACTION_KEEP = 11` *Giữ kết quả duyệt của lần gửi trước*, `ACTION_BRANCH_DONE = 12` *Nhánh đã đủ duyệt*, thêm vào `ACTION_LABELS`.
 
 Chỉ mục: không thêm. Việc của một phiên chỉ vài chục dòng, lọc nhánh làm trong bộ nhớ sau khi đã đọc theo `ix_approval_task_instance (instance_id, node_seq)`.
 
 **Bản chụp luồng.** Thêm `branch_mode`, `branch_code` vào `flow_service.NODE_FIELDS` và `keep_approved_on_resubmit` vào phần đầu bản chụp. Bản chụp cũ không có các khóa này, nên mọi chỗ đọc bản chụp phải dùng `getattr(node, "branch_mode", 0)`, `getattr(node, "branch_code", "")`; `SimpleNamespace` không tự có giá trị mặc định. Đây là chỗ dễ vỡ nhất với phiếu đang chạy lúc lên bản, có bài kiểm riêng (mục 11.2, B10).
 
-**Vá bản chụp khi sửa người duyệt** (`flow_sync_service._patch_snapshot`): hiện đang chép đè **cả** bước, kể cả `seq` và `branch_key`. Ở chế độ mới phải giữ `seq`, `branch_key`, `branch_mode` của bản chụp cũ, chỉ thay phần người duyệt, tên, hạn; nếu không, đổi thứ tự trên màn rồi sửa người duyệt sẽ dời một nhánh của phiếu đang chạy sang chặng khác.
+**Vá bản chụp khi sửa người duyệt** (`flow_sync_service._patch_snapshot`): trước đây chép đè **cả** bước, kể cả `seq` và `branch_key`. Nay giữ `seq`, `branch_key`, `branch_mode`, `branch_code` của bản chụp cũ, chỉ thay phần người duyệt, tên, hạn; phần dựng lại việc cũng đọc bước trong bản chụp đã vá chứ không đọc bước đang sống. Lỗi cũ dựng lại được bằng bài B17d: đổi thứ tự hai chặng trên màn rồi sửa người duyệt của bước bị kéo lên thì việc chặng 1 của phiếu đang chạy bị giao cho người của chặng 2. Lỗi này có cả ở luồng cũ, nay đã sửa luôn.
 
 Kiểm trước khi đẩy: `alembic heads` chỉ một đầu; chạy migration hai lần không lỗi.
 
@@ -257,6 +268,8 @@ Một chặng:
 }
 ```
 
+`state` của nhánh (rà L9): `todo` chưa tới, `current` đang chờ, `done` đủ duyệt, `kept` giữ kết quả lần gửi trước (mọi việc còn hiệu lực đều mã 7), `rejected`, `returned`, `cancelled`, `blocked` (phiên kẹt vì nhánh này không ra người). Màn chứng từ khóa phần dữ liệu của nhánh khi `state` là `done` hoặc `kept`. Chặng chưa mở liệt kê mọi nhánh trong bản chụp với `todo`; chặng đã mở chỉ liệt kê nhánh đang chạy (mục 3.4) cộng nhánh kẹt. `instance_out(with_details=True)` trả thêm `previous_instance_id`.
+
 Từ đó màn dựng bảng *bộ phận · trạng thái · người ký · lúc ký*: nhánh xong lấy việc có trạng thái 3 hoặc 7; nhánh đang chờ liệt kê người còn việc trạng thái 2. Câu tóm tắt ở danh sách: *Đang ở chặng 2/2 · 1/6 nhánh đã duyệt*. Tên trong ví dụ là tên giả.
 
 Hiệu năng: không thêm truy vấn nào. Phần nhánh tính từ bản chụp (đã có trong dòng phiên) và danh sách việc (hai đường đều đã đọc); `steps_of_entities` vẫn ba truy vấn cho cả trang. Đạt điều kiện *mỗi thẻ tải riêng không quá 200 ms, không quá 4 truy vấn* của [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md).
@@ -265,13 +278,16 @@ Hiệu năng: không thêm truy vấn nào. Phần nhánh tính từ bản chụ
 
 Màn `frontend-v2/src/modules/approval/pages/approval-flow-designer-page.tsx` và khung vẽ `flow-canvas`:
 
-1. Chặng có từ hai nhánh trở lên hiện ô chọn ở đầu chặng: *Chọn một nhánh theo điều kiện* / *Chạy mọi nhánh cùng lúc*. Đổi là gọi endpoint đổi chế độ chặng.
-2. Chế độ *Chạy mọi nhánh cùng lúc*: ẩn ô *Nhánh mặc định* và cảnh báo *thiếu nhánh mặc định* (`flow-canvas.tsx` dòng 98); nhãn ô điều kiện đổi thành *Chỉ chạy nhánh này khi*.
-3. Hộp sửa bước có thêm ô *Mã nhánh* (chữ, không bắt buộc, gợi ý *dùng khi chứng từ cần biết nhánh là bộ phận nào*).
-4. Đầu màn luồng có ô đánh dấu *Gửi lại sau khi bị trả lại thì giữ kết quả các nhánh đã duyệt* (cờ mục 5.1).
+Bản đã làm ở G1 (lát đầu, đủ để khai luồng Đơn hàng sản xuất):
+
+1. Phần *Tùy chỉnh thêm* của hộp sửa bước có ô *Cách chạy các nhánh của chặng này* (đổi ở một bước là máy chủ ghi cho cả chặng). Endpoint `PUT /api/approval-flows/{id}/stages/{seq}/mode` có sẵn cho ô chọn ở đầu chặng nếu Agent 2 muốn đưa lên khung vẽ sau.
+2. Chế độ *Chạy mọi nhánh cùng lúc*: ẩn ô *Nhánh mặc định*; khung vẽ không cảnh báo *thiếu nhánh mặc định* và ghi *n nhánh chạy cùng lúc* ở đầu chặng.
+3. Ô *Mã nhánh*: loại chứng từ có đăng ký danh sách mã thì là ô chọn, không thì gõ tay.
+4. Bảng cài đặt luồng có công tắc *Gửi lại thì giữ nhánh đã duyệt* (cờ mục 5.1).
+5. Màn cũ không gửi ba ô mới thì máy chủ giữ giá trị đang có (ô để `None` trong `NodeIn`, `FlowIn`).
 5. Thẻ lịch sử phê duyệt dùng chung (`document-approval-tab` và các thẻ của từng phân hệ) không phải sửa cho luồng cũ; chỉ Đơn hàng sản xuất đọc `branches`.
 
-Bài kiểm vitest: chặng một nhánh không hiện ô chế độ; chặng hai nhánh hiện ô; chế độ 1 ẩn ô nhánh mặc định và không cảnh báo thiếu nhánh mặc định.
+Bài kiểm vitest `approval-node-advanced.test.tsx`: ô mã nhánh gõ tay khi không đăng ký, ô chọn khi có đăng ký; chế độ 1 ẩn ô nhánh mặc định.
 
 ## 10. Khai hai loại chứng từ mới
 
@@ -280,10 +296,11 @@ Mỗi loại `production_request`, `production_order` cần đủ các chỗ sau
 | Chỗ | Khai gì | Ghi chú |
 |---|---|---|
 | `app/modules/production_*/approval_bridge.py` | `entity_hooks.register(ENTITY, on_approved=..., on_rejected=..., on_returned=..., on_withdrawn=..., on_branch_approved=...)` | Đủ bốn kết cục. `on_branch_approved` chỉ đơn hàng dùng |
-| Cùng tệp | `entity_hooks.register_subject(ENTITY, fn)` | Bối cảnh: `company_id`, `dept_id` của người lập, `has_incident`, tổng số dòng. Dùng cho điều kiện nhánh và khi sửa luồng |
+| Cùng tệp | `entity_hooks.register_subject(ENTITY, fn)` | Bối cảnh đơn hàng: `company_id`, `processor_id`, `has_incident`, `line_count`; yêu cầu: `company_id`, `department_id` (rà L10). Dùng cho điều kiện nhánh và khi sửa luồng |
+| Cùng tệp | `entity_hooks.register_branch_codes(ENTITY, fn)` | Danh sách mã nhánh từ `tab_production_dept` đang dùng (mục 3.9). Chỉ đơn hàng |
 | Cùng tệp | `entity_hooks.register_reader(ENTITY, fn)` | Ai đọc được chứng từ. Người đang có việc chờ đọc được (`steps_service.has_pending_task`) |
 | `app/main.py` | `from app.modules.production_order import approval_bridge as _production_order_bridge  # noqa: F401` và tương tự cho yêu cầu | Không import thì hook không đăng ký |
-| `approval/task_notification.py` | `ENTITY_LABELS`: *Yêu cầu sản xuất*, *Đơn hàng sản xuất*. `ENTITY_LINKS`: đường v2 của trang chi tiết | Đường dẫn chốt theo hợp đồng API của Agent 5 |
+| `approval/task_notification.py` | `ENTITY_LABELS`: *Yêu cầu sản xuất*, *Đơn hàng sản xuất*. `ENTITY_LINKS`: đường v2 của trang chi tiết | Đường dẫn chốt với Agent 2 (thiết kế màn), dự kiến `/san-xuat/don-hang/{id}` và `/san-xuat/yeu-cau/{id}` (rà L10) |
 | `frontend-v2/src/modules/approval/helpers/entity-link.ts` | Nhãn và đường dẫn, cùng bài kiểm `entity-link.test.ts` | Hai bên phải khớp |
 | `approval/report_service.APPROVAL_REPORT_SOURCES` | Hai nguồn, dùng `_scoped_ids(Model, entity)` | Để báo cáo Phê duyệt đếm được |
 | `approval/permission_approvers._MODELS` | Chỉ thêm khi dùng cách chọn *Người có quyền duyệt* | Phải xác nhận nghĩa phạm vi Phòng ban, Công ty của bảng mới trước |
@@ -291,7 +308,21 @@ Mỗi loại `production_request`, `production_order` cần đủ các chỗ sau
 | Dữ liệu khởi tạo luồng | Luồng mặc định Yêu cầu sản xuất một bước *Trưởng bộ phận người nộp*; luồng Đơn hàng sản xuất hai chặng như ví dụ mục 1, chặng 2 chế độ 1, `branch_code` trùng `tab_production_dept.code`, cờ giữ kết quả bật | Người duyệt thật điền khi chủ dự án chốt câu mở số 1 của plan |
 | Khóa quyền | `production_request`, `production_order` theo skill *them-entity-moi* | Thuộc gói của Agent 5 |
 
-Hook `approved` của đơn hàng đặt `approval_state = 3` (đủ duyệt) và tính lại trạng thái đơn; `returned` đặt 4 và mở sửa; `rejected` đặt 5 và đưa về người lập; `withdrawn` về nháp. Chi tiết trạng thái thuộc thiết kế của Agent 5.
+Hook `approved` của đơn hàng đặt `approval_state = 3` (đủ duyệt) và tính lại trạng thái đơn; `returned` đặt 4 và mở sửa; `rejected` đặt 5 và đưa về người lập; `withdrawn` đặt 1 (rà L9). Khóa phần bộ phận Agent 5 tính từ `stages[].branches[].state` (`done` hoặc `kept`) hoặc ghi ngay trong `on_branch_approved`. Chi tiết trạng thái thuộc thiết kế của Agent 5.
+
+### 10.1 Chữ ký phần đăng ký chứng từ (chốt cho cầu nối của Agent 5)
+
+Cầu nối của hai chứng từ (tệp thuộc Agent 5) gọi đúng các hàm dưới, không gọi hàm nội bộ nào khác của bộ máy.
+
+| Hàm | Chữ ký | Ghi chú |
+|---|---|---|
+| Đăng ký kết cục và nhánh | `entity_hooks.register(entity, *, on_approved=None, on_rejected=None, on_returned=None, on_withdrawn=None, on_branch_approved=None)` | Bốn kết cục nhận `(db, entity_id, instance)`. `on_branch_approved` nhận `(db, entity_id, instance, branch_code: str)`, gọi khi một nhánh đủ duyệt **hoặc** được giữ kết quả lần gửi trước; phiên vẫn chạy. Lỗi thường bị nuốt và ghi log (chữ ký không mất); muốn chặn thì ném `entity_hooks.HookVeto` trước khi đổi gì của chứng từ |
+| Danh sách mã nhánh | `entity_hooks.register_branch_codes(entity, fn)`, `fn(db) -> list[{"code": str, "label": str}]` | Màn khai luồng đọc qua `GET /api/approval-flows/branch-codes?entity=`; máy chủ từ chối mã không có trong danh sách (422) |
+| Bối cảnh, quyền đọc | `register_subject(entity, fn)`, `register_reader(entity, fn)` | Không đổi so với các loại đang có |
+| Gửi duyệt | `instance_service.start(db, entity, entity_id, subject, submitter_employee_id, actor, entity_code="", entity_title="", *, company_flow_only=False, restart_approvals=False)` | Trả `None` khi chưa có luồng nào áp (hoặc công tắc tắt) |
+| Duyệt lại từ đầu khi gửi lại | tham số `restart_approvals=True` của `start` | Mặc định `False`: luồng bật cờ thì giữ nhánh đã duyệt. Chứng từ tự quyết lúc gửi lại, ví dụ đơn sản xuất truyền `True` khi người sửa đổi nơi gia công hoặc công ty so với lần gửi trước. Luồng tắt cờ thì tham số không có tác dụng |
+| Duyệt, từ chối, trả lại từ màn chứng từ | `POST /api/approvals/{id}/approve` · `/reject` · `/return`, thân có thêm `branch_code` (không bắt buộc) | Màn đơn gửi `branch_code` của ô bộ phận đang bấm |
+| Đọc trạng thái nhánh | `GET /api/approvals/of/{entity}/{entity_id}` → `stages[].branches[] {node_id, branch_code, name, state, assignees}`; `GET /api/approvals/steps` cùng khối | `state` mục 8; khóa phần bộ phận khi `done` hoặc `kept` |
 
 ## 11. Bài kiểm
 
@@ -311,44 +342,49 @@ Chạy **không sửa** các bài sau, trước và sau thay đổi, trên SQLit
 | `room_booking` | `test_dat_phong_hop_duyet.py` |
 | `document` | `test_van_ban_qua_bo_may_duyet.py`, `test_van_ban_tra_ve_va_tu_choi.py`, `test_stress_luong_van_ban_dau_cuoi.py`, `test_van_ban_xem_truoc_nguoi_duyet.py` |
 
-Thêm một bài canh mới `test_luong_cu_giu_nguyen_khi_co_nhanh_song_song.py`: với mỗi loại chứng từ trên, dựng luồng hai chặng, chặng 2 hai nhánh có điều kiện ở chế độ 0, chạy hết vòng và so **từng dòng** việc và dấu vết (trạng thái, `node_seq`, người, thứ tự hành động) với kết quả chụp từ mã trước khi sửa. Kết quả mẫu chụp một lần trên commit gốc và lưu cạnh bài kiểm.
+Bài canh cách cũ nằm trong `test/backend/test_duyet_nhieu_nhanh_g1.py`, chạy cho **cả tám** loại chứng từ (A1 yêu cầu 26/12): luồng hai chặng, chặng 2 hai nhánh chọn một theo điều kiện cộng nhánh mặc định, chạy hết vòng; kiểm đúng một nhánh mở, việc mới có `node_id`, phiếu *Đã duyệt*, hook `approved` một lần, không có dấu *nhánh đã đủ duyệt*. Bài B10 cùng tệp chạy phiếu có bản chụp cũ (xóa ba khóa mới, việc `node_id` NULL) cho tám loại.
 
 ### 11.2 Bài mới cho chế độ chạy cùng lúc
 
-| Mã | Ca | Kỳ vọng |
-|---|---|---|
-| B1 | Chặng 2 sáu nhánh, Pháp lý ký | 11 việc mở cùng lúc, đúng `branch_code`, mỗi người một chuông |
-| B2 | Một người nhóm Giá vốn ký | Nhánh Giá vốn xong, hai việc cùng nhóm hủy, việc các nhánh khác còn nguyên, phiếu vẫn chạy |
-| B3 | Sự cố cần cả hai, một người ký | Nhánh chưa xong |
-| B4 | Đủ sáu nhánh | Phiếu *Đã duyệt*, hook `approved` gọi đúng một lần |
-| B5 | Nhánh có điều kiện không khớp | Nhánh không mở, chặng xong khi đủ các nhánh còn lại |
-| B6 | Không nhánh nào khớp | Phiếu kẹt, lý do có số chặng |
-| B7 | Một nhánh không ra người, không dự phòng | Phiếu kẹt có tên nhánh; nhánh khác vẫn ký được; sửa người duyệt nhánh đó thì phiếu chạy lại và chỉ việc nhánh đó được dựng |
-| B8 | Một người ở hai nhánh, duyệt có `branch_code` | Chỉ việc đúng nhánh được chiếm |
-| B9 | Nhấp đúp *Duyệt* ở nhánh cuối | Một dòng *Duyệt*, một dòng *Kết thúc*, 409 cho lượt hai (giữ luật `claim_task`) |
-| B10 | Phiếu chạy theo bản chụp cũ không có `branch_mode` | Chạy như chế độ 0, không lỗi |
-| B11 | Trả lại khi 4/6 xong, gửi lại, cờ bật | Phiên mới: Pháp lý và bốn nhánh *Giữ kết quả lần trước*, hai nhánh mở việc |
-| B12 | Như B11 nhưng cờ tắt | Duyệt lại từ đầu |
-| B13 | Từ chối rồi gửi lại, cờ bật | Duyệt lại từ đầu |
-| B14 | Gửi lại sau khi luồng đổi cấu trúc | Bước không còn trong bản chụp cũ thì duyệt lại |
-| B15 | Hook `on_branch_approved` | Gọi một lần mỗi nhánh với đúng `branch_code`; hook lỗi không làm mất chữ ký |
-| B16 | Đọc thẻ lịch sử phiếu 6 nhánh | `branches` đủ sáu, đúng trạng thái; không quá 4 truy vấn |
-| B17 | Đổi thứ tự bước trên màn rồi sửa người duyệt của một nhánh khi phiếu đang chạy | Bản chụp của phiếu giữ `seq` cũ của nhánh |
-| B18 | Rút khi chưa ai duyệt / khi một nhánh đã duyệt | Được / bị chặn như cũ |
+Tệp `test/backend/test_duyet_nhieu_nhanh_g1.py` (SQLite, và chạy lại trên MySQL tạm bằng plugin) và `test_duyet_nhieu_nhanh_dong_thoi_g1_mysql.py` (MySQL thật, hai luồng):
 
-Bài kiểm chạy trên SQLite và MySQL tạm (B7, B9, B17 bắt buộc có trên MySQL vì có khóa hàng).
+| Bài | Ca | Kỳ vọng |
+|---|---|---|
+| b1 | Pháp lý ký, chặng 2 ba nhánh | Mọi nhánh mở việc cùng lúc, đúng `branch_code`, có `node_id` |
+| b2 | Ký đủ từng nhánh | Phiếu chỉ *Đã duyệt* khi nhánh cuối xong; hook `approved` một lần, hook nhánh mỗi nhánh một lần |
+| b3 | Nhóm *một người là đủ*, một người ký | Việc còn lại của nhóm hủy, nhánh khác còn nguyên |
+| b4 | Hai nhánh *lần lượt* | Ký người đầu nhánh A chỉ mở người kế nhánh A |
+| b5 | Nhánh có điều kiện không khớp | Không mở, chặng xong khi đủ nhánh còn lại |
+| b6 | Nhánh không ra người | Kẹt, lý do có tên nhánh; nhánh khác vẫn ký; sửa người duyệt nhánh đó thì chạy lại và duyệt xong |
+| b6b | Nhánh không ra người, có người dự phòng | Việc của người dự phòng mang mã nhánh |
+| b7 | Nhánh nhận bản sao | Không chặn chặng |
+| b8 | Một người ở hai nhánh, duyệt có `branch_code` | Chỉ việc đúng nhánh được chiếm; lần hai 403 |
+| b9 | Từ chối ở một nhánh | Phiếu *Từ chối*, không còn việc chờ |
+| b10 | Bản chụp cũ | Như mục 11.1 |
+| b11 | Trả lại khi Pháp lý và một nhánh đã xong, gửi lại, cờ bật | `previous_instance_id` đúng; Pháp lý và nhánh đã xong *Giữ kết quả*, hai dấu vết mã 11, hook nhánh gọi; `branches[].state` = `kept`; ký nốt thì xong |
+| b12 | Như b11, cờ tắt | Duyệt lại từ đầu |
+| b13 | Cờ bật, trả về chặng giữa | 400 |
+| b14 | Từ chối rồi gửi lại, cờ bật | Duyệt lại từ đầu |
+| b14b | Chặng một bước trong luồng bật cờ | Được giữ khi gửi lại |
+| b15 | Hook nhánh ném lỗi | Chữ ký vẫn còn |
+| b16 | Khối chặng / nhánh cho màn hình | Tên *3 nhánh cùng lúc*, đếm nhánh xong, câu tóm tắt, `stages` trong bản chi tiết |
+| b17, b17b, b17c | Khai luồng | Mã nhánh không trùng trong chặng, theo danh sách đăng ký; màn cũ không gửi ô mới thì giữ giá trị; đổi chế độ cả chặng |
+| b17d | Đổi thứ tự rồi sửa người duyệt khi phiếu đang chạy | Bản chụp giữ chặng cũ, việc không bị giao nhầm chặng |
+| b18, b18b | Sửa người duyệt một nhánh; nhánh *tất cả phải duyệt* | Chỉ dựng lại việc của nhánh đó, nhánh đã xong không mở lại; đủ mọi người mới xong |
+| B19 | Hai người ký hai nhánh cuối cùng lúc (MySQL thật, ba lượt) | *Đã duyệt* đúng một lần, hook một lần. Bỏ khóa thì đỏ |
 
 ## 12. Rủi ro và câu hỏi cho A1
 
 | Rủi ro | Cách giảm |
 |---|---|
-| Đường cũ đổi hành vi | Chế độ 0 giữ nguyên thân hàm cũ; bài canh so từng dòng với kết quả trước khi sửa; lên dev riêng lượt (a) và Agent 4 bấm thật từng loại |
+| Đường cũ đổi hành vi | Chế độ 0 giữ nguyên đường mã cũ; bài canh tám loại chứng từ (mục 11.1); mọi bài cũ chạy không sửa; lên dev riêng lượt (a) và Agent 4 bấm thật từng loại |
 | Phiếu đang chạy lúc lên bản | Bản chụp cũ đọc bằng `getattr` có mặc định (B10); việc cũ `node_id` NULL đi đường cũ |
-| Nhánh rỗng bị tính là xong | Luật 3.3 và bài B7 |
-| Sửa luồng giữa chừng dời nhánh | `_patch_snapshot` giữ `seq`, `branch_key` (B17) |
+| Nhánh rỗng bị tính là xong | Luật 3.3 và bài b6 |
+| Sửa luồng giữa chừng dời nhánh | `_patch_snapshot` giữ `seq`, `branch_key`, `branch_mode`, `branch_code`; dựng lại việc theo bản chụp (b17d) |
+| Hai nhánh cuối ký cùng lúc treo phiếu | Khóa dòng phiên ở luồng có chặng chạy cùng lúc (mục 3.4, B19) |
 | Nhóm lớn sinh nhiều việc, nhiều thư | Giữ như đặt xe; Agent 4 đo ca nhóm lớn |
 
-Câu hỏi (em nghiêng phương án A):
+Câu hỏi (người viết nghiêng phương án A):
 
 A1 đã chốt ngày 26/12/2026: Q1 **A**, Q2 **A**, Q3 **A** kèm hàm đăng ký danh sách mã nhánh (mục 3.9).
 

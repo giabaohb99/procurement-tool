@@ -19,7 +19,8 @@ from app.core.scoping import (apply_scope, get_perm_profile, get_scoped,
 
 from . import entity_hooks, flow_service, flow_sync_service, permission_approvers, serializer
 from . import references  # noqa: F401  — ai-CR-191: đăng ký chỗ tham chiếu của luồng duyệt
-from .flow_model import (APPROVER_KIND_LABELS, APPROVER_PERMISSION, MULTI_MODE_LABELS,
+from .flow_model import (APPROVER_KIND_LABELS, APPROVER_PERMISSION, BRANCH_MODE_LABELS,
+                         MULTI_MODE_LABELS,
                          NODE_KIND_LABELS, NO_APPROVER_CHOICES,
                          NO_APPROVER_LABELS, ROLE_LABELS,
                          SKIP_MODE_LABELS, ApprovalFlow, ApprovalNode,
@@ -62,6 +63,14 @@ class FlowIn(BaseModel):
     company_id: int | None = None
     priority: int = 0
     condition: str = ""
+    #  G1: None = giữ giá trị đang có (màn cũ không gửi ô này thì lưu luồng không tắt cờ).
+    keep_approved_on_resubmit: bool | None = None
+
+    def values(self) -> dict:
+        values = self.model_dump()
+        if values["keep_approved_on_resubmit"] is None:
+            values.pop("keep_approved_on_resubmit")
+        return values
 
 
 class NodeIn(BaseModel):
@@ -92,6 +101,14 @@ class NodeIn(BaseModel):
     on_no_approver: Annotated[int, AfterValidator(_in_labels(
         {code: NO_APPROVER_LABELS[code] for code in NO_APPROVER_CHOICES},
         "Không tìm được người duyệt thì"))] = 3
+    #  G1 — None = giữ giá trị đang có: màn khai luồng cũ PATCH bước không gửi hai ô này, không được xóa mất.
+    branch_mode: Annotated[int | None, AfterValidator(
+        lambda value: value if value is None else _in_labels(BRANCH_MODE_LABELS, "Cách chạy nhánh")(value))] = None
+    branch_code: Str50 | None = None
+
+
+class StageModeIn(BaseModel):
+    branch_mode: Annotated[int, AfterValidator(_in_labels(BRANCH_MODE_LABELS, "Cách chạy nhánh"))]
 
 
 class SwitchIn(BaseModel):
@@ -118,7 +135,15 @@ def options(user=Depends(require("approval_flow", "read"))):
                            for code in NO_APPROVER_CHOICES],
         #  Loại chứng từ dùng được cách "Người có quyền duyệt" — giao diện ẩn lựa chọn đó ở luồng khác.
         "permission_approver_entities": list(permission_approvers.SUPPORTED_ENTITIES),
+        "branch_modes": options_of(BRANCH_MODE_LABELS),
     })
+
+
+@router.get("/branch-codes")
+def branch_codes_of(entity: str, db: Session = Depends(get_db),
+                    user=Depends(require("approval_flow", "read"))):
+    """Mã nhánh loại chứng từ này hiểu (G1 Q3). Rỗng = loại chưa đăng ký, ô *Mã nhánh* để gõ tay."""
+    return success(entity_hooks.branch_codes(db, entity))
 
 
 @router.get("/permission-approvers")
@@ -139,7 +164,33 @@ def _node_values(flow: ApprovalFlow, data: "NodeIn") -> dict:
     if values["approver_kind"] == APPROVER_PERMISSION:
         _block_unsupported_permission_kind(flow.entity)
         values["approver_ref"] = flow.entity
+    for field in ("branch_mode", "branch_code"):
+        if values[field] is None:
+            values.pop(field)
     return values
+
+
+def _checked_node_values(db: Session, flow: ApprovalFlow, data: "NodeIn", node_id: int | None = None) -> dict:
+    """`_node_values` cộng kiểm mã nhánh (G1) — dùng ở đường lưu bước."""
+    values = _node_values(flow, data)
+    if "branch_code" in values:
+        values["branch_code"] = _checked_branch_code(db, flow, values["seq"], values["branch_code"], node_id)
+    return values
+
+
+def _checked_branch_code(db: Session, flow: ApprovalFlow, seq: int, code: str, node_id: int | None) -> str:
+    """G1 mục 3.9: mã nhánh không trùng trong cùng chặng; loại chứng từ có đăng ký danh sách mã thì mã phải
+    nằm trong danh sách (chứng từ nối nhánh với bộ phận của nó bằng mã này, gõ sai là nhánh không khóa được gì)."""
+    code = (code or "").strip()
+    if not code:
+        return ""
+    allowed = {row["code"] for row in entity_hooks.branch_codes(db, flow.entity)}
+    if allowed and code not in allowed:
+        raise HTTPException(422, f"Mã nhánh \"{code}\" không có trong danh sách của loại chứng từ này")
+    for other in flow_service.nodes_of(db, flow.id):
+        if other.id != node_id and other.seq == seq and (other.branch_code or "") == code:
+            raise HTTPException(422, f"Mã nhánh \"{code}\" đã dùng cho bước \"{other.name}\" cùng chặng")
+    return code
 
 
 def _block_unsupported_permission_kind(entity: str) -> None:
@@ -230,7 +281,7 @@ def create_flow(data: FlowIn, db: Session = Depends(get_db),
     #  chạy về tay người khai. Không giả chữ ký của ai, chỉ đổi chỗ cần chữ ký.
     _block_scope_on_declare(db, user, data.company_id, "create")
 
-    flow = ApprovalFlow(**data.model_dump(), created_by=user.id, updated_by=user.id)
+    flow = ApprovalFlow(**data.values(), created_by=user.id, updated_by=user.id)
     db.add(flow)
     db.commit()
     db.refresh(flow)
@@ -259,7 +310,7 @@ def update_flow(flow_id: int, data: FlowIn, db: Session = Depends(get_db),
         _block_scope_on_declare(db, user, data.company_id, "write")
     if data.entity != flow.entity:
         _resync_permission_steps(db, flow, data.entity)
-    for label, value in data.model_dump().items():
+    for label, value in data.values().items():
         setattr(flow, label, value)
     _new_version(db, flow, user.id)
     warning = flow_service.default_overlap_warning(db, flow)
@@ -288,7 +339,7 @@ def add_node(flow_id: int, data: NodeIn, as_branch: bool = False,
     """Thêm một bước. `as_branch=true` = nhánh song song của chặng đó, mặc định
     là chèn hẳn một chặng mới tại vị trí `seq`."""
     flow = _load(db, flow_id, user, "write")
-    node = flow_service.add_step(db, flow.id, _node_values(flow, data), user.id,
+    node = flow_service.add_step(db, flow.id, _checked_node_values(db, flow, data), user.id,
                                   is_branch=as_branch)
     _new_version(db, flow, user.id)
     db.refresh(node)
@@ -302,8 +353,12 @@ def update_node(flow_id: int, node_id: int, data: NodeIn, db: Session = Depends(
     node = db.get(ApprovalNode, node_id)
     if node is None or node.flow_id != flow.id:
         raise HTTPException(404, "Không tìm thấy bước này")
-    for label, value in _node_values(flow, data).items():
+    values = _checked_node_values(db, flow, data, node.id)
+    for label, value in values.items():
         setattr(node, label, value)
+    if "branch_mode" in values:
+        #  Chặng chỉ có MỘT cách chạy: đổi ở một bước là đổi cả chặng.
+        _set_stage_mode(db, flow, node.seq, values["branch_mode"], user.id)
     db.flush()
 
     #  CR-114 — phiếu ĐANG CHẠY bám theo người duyệt vừa sửa. Trước đây chúng
@@ -321,6 +376,27 @@ def update_node(flow_id: int, node_id: int, data: NodeIn, db: Session = Depends(
         f"Đã lưu bước và cập nhật {updated_count} phiếu đang chạy" if updated_count
         else "Đã lưu bước",
     )
+
+
+def _set_stage_mode(db: Session, flow: ApprovalFlow, seq: int, mode: int, actor: int) -> int:
+    steps = [node for node in flow_service.nodes_of(db, flow.id) if node.seq == seq]
+    for node in steps:
+        node.branch_mode = mode
+        node.updated_by = actor
+    return len(steps)
+
+
+@router.put("/{flow_id}/stages/{seq}/mode")
+def set_stage_mode(flow_id: int, seq: int, data: StageModeIn, db: Session = Depends(get_db),
+                   user=Depends(require("approval_flow", "write"))):
+    """G1 — đổi cách chạy nhánh của cả chặng `seq`: chọn một nhánh theo điều kiện (cách cũ) hay chạy mọi
+    nhánh cùng lúc. Phiếu đang chạy giữ cách của bản chụp, chỉ phiếu gửi sau mới theo cách mới."""
+    flow = _load(db, flow_id, user, "write")
+    if not _set_stage_mode(db, flow, seq, data.branch_mode, user.id):
+        raise HTTPException(404, "Không tìm thấy chặng này")
+    db.flush()
+    _new_version(db, flow, user.id)
+    return success(serializer.flow_out(db, flow, with_steps=True), "Đã đổi cách chạy của chặng")
 
 
 class ReorderIn(BaseModel):
@@ -360,6 +436,13 @@ def reorder_nodes(flow_id: int, data: ReorderIn, db: Session = Depends(get_db),
             #  vào giá trị cũ — kéo một bước từ chặng khác sang là trùng ngay.
             node.branch_key = "" if len(stage_node_ids) == 1 else f"n{branch + 1}"
             node.updated_by = user.id
+        #  G1: bước kéo sang chặng khác nhận cách chạy của chặng đó (bước đầu chặng); mã nhánh không trùng.
+        stage_nodes = [by_id[node_id] for node_id in stage_node_ids]
+        codes = [node.branch_code for node in stage_nodes if node.branch_code]
+        if len(codes) != len(set(codes)):
+            raise HTTPException(422, f"Chặng {position} có hai bước cùng mã nhánh — đổi mã trước khi gộp")
+        for node in stage_nodes[1:]:
+            node.branch_mode = stage_nodes[0].branch_mode
     db.flush()
 
     _new_version(db, flow, user.id)

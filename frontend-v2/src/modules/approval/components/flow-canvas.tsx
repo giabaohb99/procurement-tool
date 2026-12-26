@@ -17,7 +17,7 @@ import { AlertTriangle, FileInput, Flag, GitBranch, Plus } from 'lucide-react'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/utils/cn'
-import type { ApprovalNode } from '../types/approval'
+import { BRANCH_MODE, type ApprovalNode } from '../types/approval'
 import { FlowNodeCard } from './flow-node-card'
 
 interface FlowCanvasProps {
@@ -95,7 +95,11 @@ export function FlowCanvas({
           {theoChang.map((cungChang, index) => {
             const seq = cacChang[index]
             const hasBranch = cungChang.length > 1
-            const missingDefault = hasBranch && !cungChang.some((node) => node.is_default_branch)
+            //  G1: chặng chạy mọi nhánh cùng lúc thì không có "nhánh mặc định" — không cảnh báo thiếu.
+            const runsAll =
+              hasBranch && cungChang.some((node) => node.branch_mode === BRANCH_MODE.all)
+            const missingDefault =
+              hasBranch && !runsAll && !cungChang.some((node) => node.is_default_branch)
 
             return (
               <div key={seq} className="flex w-full flex-col items-center">
@@ -105,7 +109,10 @@ export function FlowCanvas({
                   <div className="mb-1.5 flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-muted-foreground">
                       Chặng {index + 1}
-                      {hasBranch && ` · ${cungChang.length} nhánh, chỉ một nhánh chạy`}
+                      {hasBranch &&
+                        (runsAll
+                          ? ` · ${cungChang.length} nhánh chạy cùng lúc`
+                          : ` · ${cungChang.length} nhánh, chỉ một nhánh chạy`)}
                     </span>
                     <Button
                       type="button"
@@ -123,8 +130,8 @@ export function FlowCanvas({
                     <p className="mb-1.5 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
                       <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-700" />
                       <span>
-                        Chặng rẽ nhánh mà <b>chưa có nhánh mặc định</b> — phiếu không khớp
-                        điều kiện nào sẽ kẹt và biến mất khỏi mọi danh sách.
+                        Chặng rẽ nhánh mà <b>chưa có nhánh mặc định</b> — phiếu không khớp điều kiện
+                        nào sẽ kẹt và biến mất khỏi mọi danh sách.
                       </span>
                     </p>
                   )}
@@ -156,7 +163,13 @@ export function FlowCanvas({
 }
 
 /** Mốc đầu và mốc cuối — để người đọc biết sơ đồ chạy theo chiều nào. */
-function StartMarker({ icon: Icon, label }: { icon: React.ComponentType<{ className?: string }>; label: string }) {
+function StartMarker({
+  icon: Icon,
+  label,
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+}) {
   return (
     <Badge variant="outline" className="gap-1.5 bg-muted/50 py-1 font-normal">
       <Icon className="size-3.5" />

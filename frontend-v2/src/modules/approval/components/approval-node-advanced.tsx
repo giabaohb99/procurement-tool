@@ -3,14 +3,15 @@ import { Checkbox } from '@/shared/ui/checkbox'
 import { EmployeeMultiSelect } from '@/shared/ui/employee-multi-select'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+import { useApprovalBranchCodes } from '../hooks/use-approvals'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui/select'
-import { NODE_KIND, ON_NO_APPROVER, type ApprovalNode, type ApprovalOptions } from '../types/approval'
+  BRANCH_MODE,
+  NODE_KIND,
+  ON_NO_APPROVER,
+  type ApprovalNode,
+  type ApprovalOptions,
+} from '../types/approval'
 import { NodeConditionBuilder } from './node-condition-builder'
 
 interface ApprovalNodeAdvancedProps {
@@ -40,6 +41,7 @@ export function ApprovalNodeAdvanced({
   function pickBook(khoa: keyof ApprovalNode) {
     return (value: string) => onChange(khoa, Number(value) as never)
   }
+  const { data: branchCodes = [] } = useApprovalBranchCodes(entity)
 
   return (
     <div className="space-y-4 rounded-lg border bg-muted/30 p-3">
@@ -125,8 +127,8 @@ export function ApprovalNodeAdvanced({
         </Select>
         {/*  Nói thẳng vì sao thiếu lựa chọn mà người dùng có thể đang tìm. */}
         <p className="text-xs text-muted-foreground">
-          Cố ý <b>không có</b> lựa chọn <strong>tự động duyệt qua</strong>: với văn bản, nó tạo ra văn
-          bản có hiệu lực mà không ai chịu trách nhiệm.
+          Cố ý <b>không có</b> lựa chọn <strong>tự động duyệt qua</strong>: với văn bản, nó tạo ra
+          văn bản có hiệu lực mà không ai chịu trách nhiệm.
         </p>
       </div>
 
@@ -144,6 +146,62 @@ export function ApprovalNodeAdvanced({
         </div>
       )}
 
+      <div className="space-y-2">
+        <Label>Cách chạy các nhánh của chặng này</Label>
+        <Select
+          value={form.branch_mode === undefined ? '' : String(form.branch_mode)}
+          onValueChange={pickBook('branch_mode')}
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Theo chặng (mặc định: chọn một nhánh)" />
+          </SelectTrigger>
+          <SelectContent>
+            {(options?.branch_modes ?? []).map((item) => (
+              <SelectItem key={item.value} value={String(item.value)}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          Áp cho <b>mọi bước cùng chặng</b>. Chạy cùng lúc: mỗi nhánh mở việc ngay, chặng xong khi
+          mọi nhánh đủ duyệt (ví dụ sáu bộ phận cùng duyệt một đơn hàng). Chặng chỉ có một bước thì
+          không có tác dụng.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <Label>Mã nhánh</Label>
+        {branchCodes.length ? (
+          <Select
+            value={form.branch_code || '__none'}
+            onValueChange={(value) => onChange('branch_code', value === '__none' ? '' : value)}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none">Không gắn mã</SelectItem>
+              {branchCodes.map((item) => (
+                <SelectItem key={item.code} value={item.code}>
+                  {item.label} ({item.code})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <Input
+            maxLength={50}
+            placeholder="VD: GIA_VON"
+            value={form.branch_code ?? ''}
+            onChange={(event) => onChange('branch_code', event.target.value.trim())}
+          />
+        )}
+        <p className="text-xs text-muted-foreground">
+          Chứng từ dùng mã này để biết nhánh nào là bộ phận nào. Không trùng trong cùng chặng.
+        </p>
+      </div>
+
       <NodeConditionBuilder
         value={form.condition ?? ''}
         onChange={(condition) => onChange('condition', condition)}
@@ -151,21 +209,23 @@ export function ApprovalNodeAdvanced({
         employees={employees}
       />
 
-      <div className="flex items-start gap-3">
-        <Checkbox
-          id="node-default-branch"
-          className="mt-0.5"
-          checked={form.is_default_branch ?? false}
-          onCheckedChange={(checked) => onChange('is_default_branch', checked === true)}
-        />
-        <div className="space-y-1">
-          <Label htmlFor="node-default-branch">Là nhánh mặc định của chặng này</Label>
-          <p className="text-xs text-muted-foreground">
-            Phiếu không khớp nhánh nào sẽ rơi vào đây. Chặng có rẽ nhánh mà thiếu nhánh
-            mặc định thì <b>phiếu bị kẹt</b> và biến mất khỏi mọi danh sách.
-          </p>
+      {form.branch_mode !== BRANCH_MODE.all && (
+        <div className="flex items-start gap-3">
+          <Checkbox
+            id="node-default-branch"
+            className="mt-0.5"
+            checked={form.is_default_branch ?? false}
+            onCheckedChange={(checked) => onChange('is_default_branch', checked === true)}
+          />
+          <div className="space-y-1">
+            <Label htmlFor="node-default-branch">Là nhánh mặc định của chặng này</Label>
+            <p className="text-xs text-muted-foreground">
+              Phiếu không khớp nhánh nào sẽ rơi vào đây. Chặng có rẽ nhánh mà thiếu nhánh mặc định
+              thì <b>phiếu bị kẹt</b> và biến mất khỏi mọi danh sách.
+            </p>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

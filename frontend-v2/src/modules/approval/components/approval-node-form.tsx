@@ -93,6 +93,9 @@ export function ApprovalNodeForm({
     sla_hours: node?.sla_hours ?? 0,
     on_no_approver: node?.on_no_approver ?? 3,
     fallback_employee_id: node?.fallback_employee_id ?? null,
+    //  G1: bước mới để trống cách chạy — máy chủ cho nhánh mới theo cách của chặng nó vào.
+    branch_mode: node?.branch_mode,
+    branch_code: node?.branch_code ?? '',
   }))
 
   function setField<K extends keyof ApprovalNode>(key: K, value: ApprovalNode[K]) {
