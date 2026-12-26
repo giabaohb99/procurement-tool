@@ -2,6 +2,7 @@ import type { PurchaseHistoryRow } from '@/modules/procurement/api/purchase-requ
 import type { DataTableColumn } from '@/shared/data-table'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
+import { formatReceivedQty } from '../utils/purchase-history-received'
 import { PurchaseHistoryPoCell } from '../components/purchase-history-po-cell'
 
 /**
@@ -65,6 +66,14 @@ export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { 
       width: 110,
       align: 'right',
       cell: (r) => <span className="font-medium tabular-nums">{Number(r.qty_order || 0).toLocaleString('vi-VN')}</span>,
+    },
+    {
+      //  Thành tiền của đơn mua tính theo SL đã NHẬN (duoc-CR-914), nên phải có cột này mới nhân ra khớp. Nằm trong `extra` nên không xếp được.
+      key: 'qty_received',
+      header: 'SL nhận',
+      width: 110,
+      align: 'right',
+      cell: (r) => <span className="tabular-nums">{formatReceivedQty(r) ?? '—'}</span>,
     },
     {
       key: 'price',

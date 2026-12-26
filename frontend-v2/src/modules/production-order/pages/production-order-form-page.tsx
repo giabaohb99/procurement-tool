@@ -19,6 +19,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import type { LookupOption } from '../api/lookup-api'
+import { MockDataBanner } from '../components/mock-data-banner'
 import { OrderFormLinesTable } from '../components/order-form-lines-table'
 import { LockedInfoField } from '../components/request-info-card'
 import { parseLineIds } from '../utils/parse-line-ids'
@@ -291,6 +292,7 @@ function OrderForm({ order, prefill }: { order: ProductionOrderDetail | null; pr
         ]}
       />
 
+      <MockDataBanner areas={['order']} />
       <div ref={formRef} className="space-y-4">
         <FormCard title="Thông tin chung" icon={FileText}>
           {approvalWillReset && (

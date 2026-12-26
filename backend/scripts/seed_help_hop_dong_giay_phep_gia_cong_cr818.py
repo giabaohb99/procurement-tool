@@ -167,7 +167,7 @@ TREE = {
 <li>Ô <strong>Mốc nhắc</strong>: mặc định theo cấu hình (90 ngày, số đang dùng ghi ở số đếm <strong>Sắp hết hạn</strong>); chọn 30, 60, 90 hay 180 ngày để xem xa hơn hoặc gần hơn.</li>
 <li>Bấm một dòng: hợp đồng mở chi tiết hợp đồng, giấy phép mở thẳng khung chi tiết giấy. Quay lại thì bộ lọc và trang vẫn giữ nguyên.</li>
 </ul>
-<p>Người đọc được hồ sơ pháp lý sản phẩm thấy thêm bảng <strong>Giấy pháp lý sản phẩm</strong> bên dưới, cùng mốc nhắc; bấm một dòng để mở đúng giấy đó trong hồ sơ, bấm <strong>Xem tất cả</strong> để bày hết. Bảng này bỏ giấy <em>Hợp đồng với nơi gia công</em> vì hạn hợp đồng đã ở bảng trên.</p>
+<p>Người đọc được hồ sơ pháp lý sản phẩm thấy thêm bảng <strong>Giấy pháp lý sản phẩm</strong> bên dưới, cùng mốc nhắc; bấm một dòng để mở đúng giấy đó trong hồ sơ, bấm <strong>Xem tất cả</strong> để bày hết. Ô <strong>Nơi gia công</strong> ở trên lọc cả bảng này; bảng có thêm ô tìm theo tên pháp lý, số giấy và ô <strong>Thương hiệu</strong>. Bảng này bỏ giấy <em>Hợp đồng với nơi gia công</em> vì hạn hợp đồng đã ở bảng trên.</p>
 {DECISION_18}
 <h2>Chuông nhắc</h2>
 <p>Hợp đồng gia công và giấy phép sắp hết hạn, đã hết hạn hiện trên chuông cho người đọc được giấy tờ đó. Bấm vào chuông mở đúng hợp đồng hoặc giấy. Hợp đồng gia công đã hủy không nhắc.</p>""",

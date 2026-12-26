@@ -7,6 +7,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
+from sqlalchemy import event
 
 from app.core.production_codes import ProductionOrderStatus
 from app.modules.product.model import Product, ProductBrand
@@ -86,6 +87,36 @@ def lines_of(db, request_id: int) -> list[ProductionRequestLine]:
 def request_row(db, request_id: int) -> ProductionRequest:
     db.expire_all()
     return db.get(ProductionRequest, request_id)
+
+
+COORDINATOR_ACTIONS = ("read", "create", "write", "approve", "print", "export")
+
+
+def coordinator(world, key: str):
+    """Chuyên viên Sản xuất theo vai mẫu `mfg_coordinator`: đơn phạm vi công ty, không có `cancel`."""
+    world.grant(key, "production_order", "company", actions=COORDINATOR_ACTIONS)
+    world.grant(key, "production_request", "company", actions=("read", "print", "export"))
+    return world.actor(key)
+
+
+def manager(world, key: str):
+    """Quản lý sản xuất (plan điều 30): mọi việc của Chuyên viên cộng `cancel`."""
+    world.grant(key, "production_order", "all", actions=(*COORDINATOR_ACTIONS, "cancel"))
+    world.grant(key, "production_request", "all", actions=("read", "print", "export"))
+    return world.actor(key)
+
+
+def selects_during(db, fn):
+    """Chạy `fn`, trả (kết quả, số câu SELECT)."""
+    seen = []
+    engine = db.get_bind()
+    listener = lambda conn, cur, stmt, *a: seen.append(stmt)   # noqa: E731
+    event.listen(engine, "before_cursor_execute", listener)
+    try:
+        out = fn()
+    finally:
+        event.remove(engine, "before_cursor_execute", listener)
+    return out, len([s for s in seen if s.lstrip().upper().startswith("SELECT")])
 
 
 @pytest.fixture

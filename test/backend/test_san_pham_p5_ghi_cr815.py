@@ -48,11 +48,29 @@ def test_duplicate_after_normalizing_is_400(w, dup):
     assert "đã có" in fails(ws.create_pair, w.db, body(w, dup), USER)
 
 
-def test_d_and_d_stroke_are_two_codes_and_empty_code_allowed_once(w):
+def test_d_and_d_stroke_are_two_codes(w):
     ws.create_pair(w.db, body(w, "D-1"), USER)
     ws.create_pair(w.db, body(w, "Đ-1"), USER)
-    ws.create_pair(w.db, body(w, ""), USER)
-    fails(ws.create_pair, w.db, body(w, "  "), USER)
+
+
+@pytest.mark.parametrize("code", ["", "   ", "\u200b"])
+def test_blank_supplier_code_is_refused_on_create_and_on_clearing(w, code):
+    """duoc-CR-914 (L6): gồm cả mã chỉ có ký tự vô hình; thiếu hẳn khóa cũng bị chặn."""
+    assert "không được để trống" in fails(ws.create_pair, w.db, body(w, code), USER)
+    no_key = body(w)
+    del no_key["supplier_item_code"]
+    assert "không được để trống" in fails(ws.create_pair, w.db, no_key, USER)
+    pid = ws.create_pair(w.db, body(w), USER).pair.id
+    assert "không được để trống" in fails(ws.update_pair, w.db, pid, {"supplier_item_code": code}, USER)
+
+
+def test_old_pair_without_code_can_still_edit_other_fields(w):
+    row = Pair(product_id=w.p.cht.id, supplier_id=w.s.a.id, supplier_item_code="", status=int(PENDING), stock_condition=1)
+    w.db.add(row)
+    w.db.commit()
+    done = ws.update_pair(w.db, row.id, {"supplier_item_code": "", "note": "đợi họ gửi mã"}, USER)
+    assert done.pair.note == "đợi họ gửi mã"
+    assert ws.update_pair(w.db, row.id, {"supplier_item_code": "A-9"}, USER).pair.supplier_item_code == "A-9"
 
 
 def test_create_validation(w):
@@ -102,7 +120,7 @@ def test_auto_factor_rounds_to_zero_is_400(w):
     w.p.nlt.stock_unit_id = huge.id
     w.db.commit()
     assert "chọn đơn vị khác" in fails(ws.create_pair, w.db, {"product_id": w.p.nlt.id, "supplier_id": w.s.a.id,
-                                                                "supplier_unit_id": w.u.gram.id}, USER)
+                                                                "supplier_item_code": "A-1", "supplier_unit_id": w.u.gram.id}, USER)
 
 
 @pytest.mark.parametrize("bad", [0, -1, "0.0000001", "NaN", "Infinity", "1000000000000", "abc", True])

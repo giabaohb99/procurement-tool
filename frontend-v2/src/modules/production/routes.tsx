@@ -1,4 +1,4 @@
-import { CalendarClock, ClipboardCheck, Factory, FileText, Layers, LayoutDashboard, MapPinCheck, Package, Ruler, Scale, SlidersHorizontal, Users } from 'lucide-react'
+import { CalendarClock, ClipboardCheck, ClipboardList, Factory, FileText, History, Layers, LayoutDashboard, MapPinCheck, Package, Ruler, Scale, SearchCheck, SlidersHorizontal, Tag, Users } from 'lucide-react'
 
 import { Navigate } from 'react-router-dom'
 
@@ -32,6 +32,14 @@ export const productionModule: ErpModule = {
       // cùng luật với Thu mua, xem procurement/routes.tsx.
       entities: ['supplier', 'product', 'unit', 'item_group', 'contract', 'supplier_license', 'bom', 'legal_name'],
     },
+    {
+      //  duoc-CR-915 (B07, B09, B16): mục này là cái GÁC `/production/product-reports`. Từng tab gác thêm trong trang và ở máy chủ.
+      //  Đứng ngay dưới *Tổng quan*, ngoài nhóm Danh mục, để vào phân hệ là thấy (người chủ chốt 26/12/2026).
+      label: 'Báo cáo sản phẩm',
+      path: appRoutes.production.productReports,
+      icon: ClipboardList,
+      entities: ['product', 'bom'],
+    },
     //  Yêu cầu / Đơn hàng / Tiến độ sản xuất (thư mục production-order, plan 261225): nhóm menu *Đơn hàng*.
     ...productionOrderNav,
     {
@@ -45,6 +53,14 @@ export const productionModule: ErpModule = {
       label: 'Sản phẩm & Vật tư',
       path: appRoutes.production.products,
       icon: Package,
+      entity: 'product',
+      group: 'Danh mục',
+    },
+    {
+      //  duoc-CR-915 (B02): mục này là cái GÁC `/production/product-finder` (gác điều hướng mặc định mở).
+      label: 'Tra theo thuộc tính',
+      path: appRoutes.production.productFinder,
+      icon: SearchCheck,
       entity: 'product',
       group: 'Danh mục',
     },
@@ -98,6 +114,14 @@ export const productionModule: ErpModule = {
       group: 'Danh mục',
     },
     {
+      //  duoc-CR-915: mục này là cái GÁC `/production/product-brands` và `/:id`. Khác danh mục Bộ phận đặt hàng của Thu mua.
+      label: 'Thương hiệu hàng hóa',
+      path: appRoutes.production.productBrands,
+      icon: Tag,
+      entity: 'product',
+      group: 'Danh mục',
+    },
+    {
       //  duoc-CR-886: mục này là cái GÁC `/production/attributes` và `/:id`. Sửa từ điển cần thêm `product.approve` (gác ở từng nút).
       label: 'Thuộc tính sản phẩm',
       path: appRoutes.production.attributes,
@@ -120,10 +144,30 @@ export const productionModule: ErpModule = {
       entities: ['supplier_license', 'contract'],
       group: 'Danh mục',
     },
+    {
+      //  duoc-CR-915 (B15): mục này là cái GÁC `/production/product-logs`, đứng cuối nhóm. Máy chủ trả dòng của đối tượng nào người xem đọc được.
+      label: 'Nhật ký sản phẩm',
+      path: appRoutes.production.productLogs,
+      icon: History,
+      entities: ['product', 'bom', 'legal_name'],
+      group: 'Danh mục',
+    },
   ],
 
   routes: [
     ...productionOrderRoutes,
+    {
+      path: appRoutes.production.productReports,
+      lazy: async () => ({
+        Component: (await import('./pages/product-report-page')).ProductReportPage,
+      }),
+    },
+    {
+      path: appRoutes.production.productLogs,
+      lazy: async () => ({
+        Component: (await import('./pages/product-log-page')).ProductLogPage,
+      }),
+    },
     {
       path: appRoutes.production.root,
       lazy: async () => ({
@@ -153,6 +197,12 @@ export const productionModule: ErpModule = {
       path: appRoutes.production.products,
       lazy: async () => ({
         Component: (await import('./pages/product-list-page')).ProductListPage,
+      }),
+    },
+    {
+      path: appRoutes.production.productFinder,
+      lazy: async () => ({
+        Component: (await import('./pages/product-finder-page')).ProductFinderPage,
       }),
     },
     {
@@ -237,6 +287,18 @@ export const productionModule: ErpModule = {
       path: `${appRoutes.production.itemGroups}/:id`,
       lazy: async () => ({
         Component: (await import('./pages/item-group-detail-page')).ItemGroupDetailPage,
+      }),
+    },
+    {
+      path: appRoutes.production.productBrands,
+      lazy: async () => ({
+        Component: (await import('./pages/product-brand-list-page')).ProductBrandListPage,
+      }),
+    },
+    {
+      path: `${appRoutes.production.productBrands}/:id`,
+      lazy: async () => ({
+        Component: (await import('./pages/product-brand-detail-page')).ProductBrandDetailPage,
       }),
     },
     {

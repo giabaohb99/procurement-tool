@@ -34,11 +34,12 @@ export function LegalDocumentFormDialog({ record, document, onCreated, onClose }
 
   const submit = () =>
     once(async () => {
-      const problem = validateDocumentForm(form)
+      const patch = document ? buildDocumentPatch(document, form) : null
+      const checkDates = !patch || 'issued_date' in patch || 'valid_from' in patch || 'valid_to' in patch
+      const problem = validateDocumentForm(form, { checkDates })
       if (problem) return void toast.error(problem)
       try {
-        if (document) {
-          const patch = buildDocumentPatch(document, form)
+        if (document && patch) {
           if (Object.keys(patch).length > 0) await updateDocument.mutateAsync({ id: document.id, body: patch })
           toast.success('Đã cập nhật giấy')
           return onClose()

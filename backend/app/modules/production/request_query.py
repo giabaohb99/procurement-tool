@@ -314,3 +314,12 @@ def linked_receipts(db: Session, req: ProductionRequest, can_open_order: bool) -
         items.append(item)
     return {"doc_count": len({r.stock_doc_id for r, _, _ in rows if r.stock_doc_id}), "can_open_order": can_open_order,
             "items": items}
+
+
+def meta_requesters(db: Session, base) -> list[dict]:
+    """Người lập các yêu cầu trong phạm vi người xem, xếp theo tên."""
+    from app.modules.employee.model import Employee
+
+    ids = base.with_entities(ProductionRequest.requester_id).filter(ProductionRequest.requester_id.isnot(None)).distinct()
+    rows = db.query(Employee.id, Employee.full_name).filter(Employee.id.in_(ids)).order_by(Employee.full_name)
+    return [{"id": i, "name": n or ""} for i, n in rows]

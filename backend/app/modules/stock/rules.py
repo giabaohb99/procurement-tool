@@ -298,7 +298,7 @@ def _check_lines(db: Session, ctx: DocContext) -> list[Issue]:
             if int(product.item_role or 0) == int(ItemRole.FEE_SERVICE):
                 out.append(_block(4, f"Mã {code} là phí, dịch vụ: không vào sổ kho", n))
             elif not product.is_stock_item:
-                out.append(_block(4, f"Mã {code} không quản tồn (đã tắt ô *Hàng tồn kho* ở màn Sản phẩm)", n))
+                out.append(_block(4, f"Mã {code} không quản tồn (đã tắt ô *Có quản tồn kho* ở màn Sản phẩm)", n))
             elif doc_type == int(StockDocType.RECEIPT):
                 status = int(product.biz_status or ProductBizStatus.IN_USE)
                 if status == int(ProductBizStatus.STOPPED):

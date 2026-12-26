@@ -115,7 +115,7 @@ def _ids_with_auto_docs(db: Session, delivery_ids: set[int]) -> set[int]:
 
 
 def find_non_stock_codes(db: Session, codes: set[str]) -> set[str]:
-    """Mã (viết thường) không vào sổ kho: loại *phí, dịch vụ* hoặc đã tắt *Hàng tồn kho* (luật 4, bản rà tích hợp N2)."""
+    """Mã (viết thường) không vào sổ kho: loại *phí, dịch vụ* hoặc đã tắt *Có quản tồn kho* (luật 4, bản rà tích hợp N2)."""
     from sqlalchemy import or_
 
     from app.core.product_codes import ItemRole

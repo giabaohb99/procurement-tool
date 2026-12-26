@@ -12,6 +12,7 @@ from app.core.scoping import apply_scope, get_scoped
 from . import document_service, expiry_service
 from .legal_state import read_legal_warn_days
 from .model import LegalDocument, LegalRecord
+from .record_filters import MAX_ID
 from .schema_record import LegalDocumentCreate, LegalDocumentUpdate
 from .serializer import serialize_document
 
@@ -32,18 +33,23 @@ def list_expiring_legal_documents(
         None, description="Lọc tình trạng (lặp được); bỏ trống = sắp hết hạn, đang gia hạn, hết hạn"),
     doc_type: int | None = Query(None, description="Lọc theo loại giấy"),
     only_in_business: bool = Query(True, description="Chỉ hồ sơ đang kinh doanh; false để xem cả hồ sơ ngưng"),
+    processor_id: int | None = Query(None, ge=1, le=MAX_ID, description="Giấy ghi nơi gia công này, hoặc hồ sơ có nơi này trong phạm vi"),
+    brand_id: int | None = Query(None, ge=1, le=MAX_ID, description="Hồ sơ có thương hiệu này trong phạm vi"),
+    q: str = Query("", max_length=100, description="Tìm tên, mã tên, hoạt chất, số giấy; dưới 2 ký tự bỏ qua"),
     page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db), user=Depends(require("legal_name", "read")),
 ):
     """Danh sách giấy pháp lý sắp hết hạn, đã hết hạn hoặc đang gia hạn, kèm số mã bị ảnh hưởng.
 
     Quyền `legal_name.read`. Chỉ giấy và hồ sơ đang dùng; xếp ngày hết hạn tăng dần (ô trống cuối). Số mã bị ảnh hưởng không tính
-    mã còn một hồ sơ khác còn hạn. Ba truy vấn cố định; tham số sai là 422.
+    mã còn một hồ sơ khác còn hạn. Lọc theo nơi gia công, thương hiệu chỉ lấy hồ sơ
+    ghi đích danh (hồ sơ không giới hạn không hiện). Năm truy vấn cố định; tham số sai là 422.
     """
     profile = get_perm_profile(db, user)
     data = expiry_service.list_expiring(
         db, lambda q: apply_scope(q, LegalDocument, "legal_name", user, profile, "read"),
-        within_days or read_legal_warn_days(), state, doc_type, only_in_business, page, size)
+        within_days or read_legal_warn_days(), state, doc_type, only_in_business, page, size,
+        processor_id=processor_id, brand_id=brand_id, q=q)
     return success(data)
 
 

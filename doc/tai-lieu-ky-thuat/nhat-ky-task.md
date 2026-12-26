@@ -1829,6 +1829,68 @@ Mã nguồn: `core/export_xlsx.py`, `core/export_stream.py`, `export_log/xlsx_lo
 
 Dòng dữ liệu cũ ngày 20/05/2026 của Bao Bì Lộc Phát được sửa số lượng từ 200 thành 312 và đơn giá từ 2.000 thành 1.282 đồng. VAT giữ 8%, thành tiền còn 431.982,72 đồng. Dòng chép sang sổ giá được sửa theo. Đã sao lưu hai dòng trước khi sửa và ghi nhật ký ở mã hàng.
 
+## duoc-CR-916-duong-theo-ngay-bao-cao-san-pham | Biểu đồ đường số mã còn thiếu theo ngày
+
+- status: xong
+- date: 2026-12-26
+- pic: NSU231
+- tag: Được
+
+Màn Báo cáo sản phẩm có thêm biểu đồ đường cho biết số mã còn thiếu tăng hay giảm theo từng ngày, để nhìn vào biết việc bổ sung dữ liệu có tiến triển không. Trên đường có câu tóm tắt, ví dụ giảm 120 mã so với ngày 26/12.
+
+Mỗi ngày lúc 5 giờ sáng máy tự đếm và ghi lại một lần. Trước đây hệ thống không lưu số cũ, nên đường chỉ bắt đầu từ ngày bản này được dựng.
+
+Mã nguồn: `product_report/daily_service.py`, `product_report/tasks.py`, `product_report/model.py`, migration `prdaily916`, `product-report-trend-card.tsx`
+
+## duoc-CR-915-bo-sung-chuc-nang-san-pham | Bổ sung các chức năng còn thiếu của phần Sản phẩm
+
+- status: xong
+- date: 2026-12-26
+- pic: NSU231
+- tag: Được
+
+Rà lại chín phần của kế hoạch Sản phẩm thì thấy một số việc máy chủ đã làm được nhưng màn chưa có, hoặc ghi để lại rồi không ai làm. Đợt này làm bù.
+
+Trang mã có nút đổi trạng thái thiết kế và công tắc Có quản tồn kho. Phân hệ Sản xuất có thêm màn Thương hiệu hàng hóa và màn Nhật ký sản phẩm để tra ai đã đổi gì. Đơn vị tính khai được nhóm và hệ số quy đổi ngay trên màn. Nhà cung cấp đánh dấu được là nhà máy nội bộ. Ô chọn sản phẩm bên Hồ sơ nay thấy cả thành phẩm.
+
+Có thêm màn Tra theo thuộc tính: gõ đặc điểm như nắp cổ 28 đỏ là ra mã, hoặc bấm thẻ phân loại hàng rồi lọc mã theo đặc điểm, ví dụ chai cổ 45, dung tích từ 450 đến 500 ML.
+
+Màn Tên pháp lý có thêm cách xem theo hồ sơ, lọc được theo bên cho dùng tên, phạm vi, công ty nhận hóa đơn và tình trạng hạn. Danh sách giấy sắp hết hạn lọc được theo nơi gia công và thương hiệu.
+
+Có thêm màn Báo cáo sản phẩm gồm ba phần: mã nào còn thiếu gì trước khi lên đơn, dữ liệu nào khai thiếu hoặc khai lệch, những mã nào dùng chung một ruột để gom đơn. Mỗi báo cáo có dải ô số và biểu đồ ở trên, bấm một cột là danh sách bên dưới lọc theo. Bấm vào từng điều là tới đúng chỗ sửa, và xuất được ra Excel. Mục này nằm ngay dưới Tổng quan để vào là thấy.
+
+Bài hướng dẫn sử dụng và cẩm nang của Trợ lý AI đã viết theo các màn mới.
+
+Mã nguồn: `product-design-status-control.tsx`, `product-brand-crud.tsx`, `brand_controller.py`, `unit-conversion-fields.tsx`, `unit-conversion-form.ts`, `supplier-crud.tsx`, `product-crud.tsx`, `dossier-reference-sources.ts`, `product-log-page.tsx`, `audit/controller.py`, `product-finder-page.tsx`, `finder_controller.py`, `legal-record-list-table.tsx`, `record_list_service.py`, `record_filters.py`, `product-report-page.tsx`, `product_report/controller.py`, `issue_catalog.py`, `product-report-layout.tsx`, `kpi-tiles.tsx`
+
+## duoc-CR-914-sua-loi-chay-thu-san-pham | Sửa sáu lỗi còn lại của đợt chạy thử phần Sản phẩm
+
+- status: xong
+- date: 2026-12-26
+- pic: NSU231
+- tag: Được
+
+Đợt chạy thử giữa tháng 12 còn sáu lỗi chưa ai sửa. Nay ô lượng của định mức hiểu 1.000 là một nghìn, giống bên Kho, và ghi rõ dưới ô đang hiểu là bao nhiêu. Ô tỷ trọng vẫn đọc 1.085 là số lẻ.
+
+Thêm cặp mã nhà cung cấp phải có mã bên họ. Giấy pháp lý không nhận ngày hết hạn trước ngày cấp. Dữ liệu cũ đang thiếu hoặc sai vẫn sửa được các ô khác.
+
+Lịch sử mua hàng có thêm cột số lượng nhận, để thấy thành tiền được tính từ đâu. Ô tìm sản phẩm ra kết quả khi gõ hai từ không đứng liền nhau. Vai Pháp lý mở được màn Hạn giấy tờ nơi gia công.
+
+Mã nguồn: `decimal-text.ts`, `decimal-text-input.tsx`, `bom-print-options.ts`, `write_rules.py`, `write_service.py`, `document_service.py`, `item_role_filter.py`, `purchase-history-columns.tsx`, `seed.py`, migration `legallic914`
+
+## duoc-CR-913-phap-ly-theo-loai-hang | Phần Pháp lý trên trang mã hiện theo loại hàng
+
+- status: xong
+- date: 2026-12-26
+- pic: NSU231
+- tag: Được
+
+Trước đây mọi mã đều hiện phần Pháp lý giống nhau, nên người xem không hiểu vì sao cái nắp hay cái nhãn cũng có tên pháp lý. Nay mỗi loại hàng nói đúng cách nó dùng tên: thành phẩm chưa gắn tên thì nhắc cần bổ sung, nhãn ghi in tên nào, ruột ghi làm theo tên nào.
+
+Nắp, chai trơn, thùng trơn và nguyên liệu không cần tên pháp lý nên phần này được ẩn. Mã nào đã lỡ gắn tên thì vẫn hiện để xem và gỡ. Dữ liệu giữ nguyên, không chặn thao tác nào.
+
+Mã nguồn: `product-legal-usage.ts`, `product-legal-tab.tsx`, `product-legal-verdict.tsx`, `product-section-summary.tsx`, `product-detail-tabs.tsx`, `seed_help_san_pham_man_hinh_cr824.py`
+
 ## duoc-CR-912-the-ho-so-phap-ly-de-hieu | Thẻ hồ sơ pháp lý: chia ba phần rõ nghĩa, gộp ba ô của một bên thành một ô
 
 - status: xong

@@ -91,6 +91,7 @@ Tất cả trả 400 với câu tiếng Việt trong `error.message` (duoc-CR-80
 | `PATCH`, CSV, Excel của `/api/item-groups` | Đổi tên phân loại NL, hoặc đặt tên khác thành NL |
 | `DELETE /api/units`, `/api/item-groups`, `/api/product-brands` | Còn mã trỏ tới (bộ đếm nói rõ chỗ dùng; lỗi khóa ngoài lọt bộ đếm cũng trả 400, không 500) |
 | `DELETE /api/products/{pid}`, `DELETE /api/products?ids=`, dòng *xóa* của CSV và Excel, hoàn tác lô Excel | Mã còn chứng từ (tồn, phát sinh kho, YCMH, ĐMH, nhập kho, lịch sử mua, báo giá): 400 nêu chỗ dùng. Xóa được thì dây ảnh và giá trị tính chất đi theo. CSV chỉ hạ mã còn chứng từ xuống *ngưng*; hoàn tác lô từ chối CẢ LƯỢT khi một mã do lô tạo nay đã có chứng từ |
+| `POST`, `PATCH /api/product-brands` | `default_company_id` trỏ công ty không có thật, kể cả `0`: *Công ty mặc định không tồn tại* (duoc-CR-915). Khi sửa: gửi `null` là bỏ trống lại, không gửi là giữ nguyên |
 | `PATCH /api/products/{pid}/attributes` | Sai kiểu (chữ cho tính chất số...); lựa chọn của tính chất khác hoặc đã ngưng; đơn vị khác nhóm đo lường, thiếu hệ số quy đổi, hoặc gửi đơn vị cho số đếm; số sau khi đổi về đơn vị gốc từ 10^14 trở lên (*vượt giới hạn*); đặt giá trị cho tính chất đã ngưng (chỉ xóa được); quá 60 tính chất có giá trị mỗi mã. Thân sai hình dạng (không đúng một trong `value` / `option_id` / `clear`, số âm hoặc quá 10^9, chữ quá 500 ký tự, trùng tính chất, quá 60 phần tử): 422. Số lưu theo đơn vị gốc của tính chất, làm tròn 4 số lẻ nửa lên; `input_number` hiện lại ở đơn vị người đã nhập. Hoàn tác lô Excel đã xóa mã dựng lại mã mới thì giá trị tính chất đã xóa KHÔNG phục hồi (cùng tình trạng dây ảnh) |
 
 Ghi chú phạm vi `POST /api/products/{pid}/status`: gác `product.write` kể cả `legal_status` (chốt 11/12/2026, P6 tách khóa riêng). PATCH cũ KHÔNG nhận `biz_status`, `design_status`, `legal_status`; riêng `is_active` vẫn đồng bộ `biz_status`.
@@ -114,6 +115,8 @@ phân loại*. Ô Loại mã bắt buộc chỉ nằm ở giao diện v2.
 
 **Bộ nhớ đệm đọc danh mục (duoc-CR-823).** `GET /api/units`, `/api/item-groups`, `/api/product-brands`, `/api/attributes`, `/api/suppliers` đệm trong Redis theo khóa có phiên bản (`core/catalog_read_cache.py`), TTL 60 giây; mọi ghi vào bảng của nhóm tăng phiên bản sau commit. Không Redis thì không đệm máy chủ. Quyền vẫn kiểm trước khi vào đệm (403 vẫn là 403); không đệm thẻ, chi tiết bản, bung lượng, where-used, lịch sử, thống kê xem công thức, nơi được phép.
 
+`default_company_name` của `/api/product-brands` lấy bằng một truy vấn cho cả trang, nên người thiếu `company.read` vẫn đọc được tên. Danh sách này nằm trong bộ đệm ở trên: đổi tên công ty thì tên hiện chậm tối đa 60 giây.
+
 `GET /api/suppliers`: tham số `is_internal` (`true` / `false`) và `is_processor`; không gửi là không lọc. Giao diện v2 gửi `is_internal=false` ở ô chọn nhà cung cấp của đơn mua hàng và YCTT trắng.
 
 ## 5. Thay đổi gần đây
@@ -124,3 +127,4 @@ phân loại*. Ô Loại mã bắt buộc chỉ nằm ở giao diện v2.
 | 11/12/2026 | duoc-CR-809 | Thêm `POST /api/products/{pid}/status` và năm đường `/api/product-brands`; thêm luật đơn vị, bộ đồng bộ cột mã (mục 3) |
 | 11/12/2026 | duoc-CR-811 | Thêm mười đường từ điển tính chất, lựa chọn, bộ ô (đợt A) và `GET`, `PATCH /api/products/{pid}/attributes` (đợt B); xóa mã xóa luôn giá trị tính chất; lệnh soát `scripts/scan_orphan_attribute_values.py` |
 | 14/12/2026 | duoc-CR-823 | `GET /api/products` và xuất CSV: mở lọc số chính xác (`brand_id`, `item_group_id`, `legal_name_id`, `biz_status`, `design_status`, `legal_status`, `item_role` nhiều giá trị), sai kiểu 422, `item_group` khớp bằng, `search` một điều kiện, thêm `with_total`; đệm đọc danh mục có phiên bản |
+| 26/12/2026 | duoc-CR-915 | `/api/product-brands` nhận và trả thêm `default_company_id` (trống là `null`), trả thêm `default_company_name`; không thêm đường |

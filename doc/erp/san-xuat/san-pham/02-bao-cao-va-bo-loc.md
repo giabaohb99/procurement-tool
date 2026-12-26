@@ -340,12 +340,16 @@ Báo cáo nào đã có màn ở P9 của duoc-CR-824 (nhánh `feature-product`,
 | Báo cáo | Trạng thái | Màn / ghi chú |
 |---|---|---|
 | B01 Danh sách mã | **Xong** (đợt 1a, 3a, 3b) | Sản xuất ▸ Danh mục ▸ Sản phẩm & Vật tư: đủ sáu loại mã, cột **Có định mức**, **Pháp lý**, lọc **Định mức**, Xuất Excel đúng bộ lọc (`include=bom,legal`, `has_active_bom`, `GET /api/products/export`) |
-| B02, B03, B07, B09, B14, B16 | **Chưa làm** | Ngoài P9 (cần yêu cầu sản xuất, P7b hoặc đường backend mới) |
+| B02 Tra vật tư theo tính chất | **Xong ở local** (duoc-CR-915) | Màn **Tra theo thuộc tính** (Sản xuất ▸ Danh mục) |
+| B03, B14 | **Chưa làm** | Ngoài P9 (cần yêu cầu sản xuất hoặc P7b) |
+| B07 Các mã cùng ruột | **Xong ở local** (duoc-CR-915) | Màn **Báo cáo sản phẩm** (Sản xuất, dưới Tổng quan; có biểu đồ, bấm cột để lọc), ô **Đang xem** chọn **Các mã cùng ruột**; tìm, chọn mã, xếp, **Xuất Excel** tối đa 5.000 dòng |
+| B09 Mã chưa đủ điều kiện lên đơn | **Xong phần báo cáo ở local** (duoc-CR-915) | Tab **Chưa đủ điều kiện lên đơn**. Khác thiết kế: tên pháp lý, giấy tờ, thiết kế chỉ xét thành phẩm; mã đã ngừng không vào báo cáo; trên màn các điều gom ở cột **Cần sửa**, mỗi điều một cột đánh dấu chỉ có trong Excel; điều cần quyền định mức hoặc pháp lý mà người xem thiếu thì không hiện. Hàm gọi lại cho **một mã** lúc chọn ở yêu cầu sản xuất chưa làm, để giai đoạn sau |
+| B16 Dữ liệu chưa sạch | **Xong ở local** (duoc-CR-915) | Tab **Dữ liệu chưa sạch**. Khác thiết kế: *Chưa có phân loại hàng* bỏ qua thành phẩm và phí, dịch vụ; giá trị thuộc tính mồ côi không thành dòng mà chỉ hiện một câu đếm, vì không thuộc mã nào |
 | B04 Phiếu định mức | **Xong** (đợt 2b) | Nút **In** ở trang bản; phiếu không có giá; câu 4 mục 7 làm theo đặc tả mặc định, chờ phòng xác nhận |
 | B05 Danh sách định mức | **Xong** (đợt 2a, 3a, 3b) | Màn **Định mức**: bốn lọc nâng cao, xếp tại máy chủ, **Xuất Excel** |
 | B06 Vật tư dùng ở đâu | **Xong** (đợt 2a) | Tab **Dùng trong sản phẩm**, một tầng, **Tra tiếp** |
 | B08 Lịch sử phiên bản định mức | **Xong phần so hai bản** (đợt 2b) | Trang **So hai bản định mức**; lịch sử thay đổi của bản đã có ở P6 |
-| B10, B11 Tên pháp lý, giấy sắp hết hạn | **Xong theo tên** (đợt 1c) | Dòng theo hồ sơ và lọc theo bên, phạm vi chờ BE-3; lọc thêm của giấy sắp hết hạn chờ BE-4 (chưa giao) |
+| B10, B11 Tên pháp lý, giấy sắp hết hạn | **Xong** (đợt 1c; phần còn lại xong ở local, duoc-CR-915) | Màn **Tên pháp lý**, ô chọn cách xem: theo tên, **Theo hồ sơ**, **Giấy sắp hết hạn** |
 | B12 Nơi được phép | **Xong** (đợt 2b) | Màn **Nơi gia công được phép** (trước là *Nơi được phép*), chỉ tra cứu |
 | B13 Tra ngược mã nhà cung cấp | **Xong** (đợt 3a, 3b) | Màn **Mã nhà cung cấp** gộp màn Duyệt, **Xuất Excel** |
-| B15 Nhật ký xem và sửa | **Xong một phần** (đợt 3b) | Màn Nhật ký thao tác hiểu thêm định mức, tên pháp lý, giấy tờ pháp lý; **chưa có** menu Nhật ký Sản phẩm riêng vì màn nhật ký chỉ lọc một đối tượng một lần (cần backend nhiều đối tượng) |
+| B15 Nhật ký xem và sửa | **Xong ở local** (đợt 3b, duoc-CR-915) | Màn **Nhật ký sản phẩm** (Sản xuất ▸ Danh mục), lọc theo đối tượng, hành động, ngày, chữ trong nội dung; chưa có ô lọc theo người làm và chưa bày nhật ký xuất tệp |

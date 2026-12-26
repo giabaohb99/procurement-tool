@@ -45,9 +45,9 @@ Kiểm khi làm:
 | Cần | Chỗ | Hạn |
 |---|---|---|
 | Ô chọn mã của Kho v2 truyền `item_role__in` (mọi mã có quản tồn) | `frontend-v2/src/modules/inventory/api/inventory-catalog-api.ts` (`listProducts`, khoảng dòng 50) | Khi Kho K1 làm ô chọn, hoặc trước P7 |
-| Ô tham chiếu Sản phẩm của Hồ sơ truyền tham số để thấy mọi loại như hiện nay | `frontend-v2/src/modules/dossier/types/dossier-reference-sources.ts` (khóa `product`, khoảng dòng 64 đến 70) | **Trước P7** (khi nạp khoảng 11.800 mã hàng loại 4) |
+| Ô tham chiếu Sản phẩm của Hồ sơ truyền tham số để thấy mọi loại như hiện nay | `frontend-v2/src/modules/dossier/types/dossier-reference-sources.ts` (khóa `product`, khoảng dòng 64 đến 70) | **Trước P7** (khi nạp khoảng 11.800 mã hàng loại 4). Đã làm ở duoc-CR-915 |
 | Màn Tồn kho v1 nạp 2.000 mã để tra tên: mã loại 3 đến 5 sẽ mất tên | `frontend/src/pages/Inventory.tsx` (khoảng dòng 103), giao diện đóng băng: chỉ sửa lỗi | Trước P7; sửa nhỏ một tham số hoặc chấp nhận vì tồn kho cũ không có mã hàng |
-| Hộp đổi trạng thái gọi `POST /api/products/{id}/status`, bắt ghi chú khi xấu hơn | Màn Sản phẩm của Sản xuất | P9 |
-| Danh mục Thương hiệu hàng hóa (`/api/product-brands`) | | P9 |
-| Năm cột mới của Đơn vị tính (nhóm, ký hiệu, hệ số, gốc, số nguyên) | Màn Đơn vị tính v2 | P9 |
-| Hai cờ nơi gia công, nhà máy riêng trên màn Nhà cung cấp | | P9 |
+| Hộp đổi trạng thái gọi `POST /api/products/{id}/status`, bắt ghi chú khi xấu hơn | Màn Sản phẩm của Sản xuất | Đã làm: trạng thái sử dụng ở duoc-CR-881, thiết kế ở duoc-CR-915 |
+| Danh mục Thương hiệu hàng hóa (`/api/product-brands`) | `/production/product-brands` | Đã làm ở duoc-CR-915 |
+| Năm cột mới của Đơn vị tính (nhóm, ký hiệu, hệ số, gốc, số nguyên) | Màn Đơn vị tính v2 | Đã làm ở duoc-CR-915, trừ ô ký hiệu |
+| Hai cờ nơi gia công, nhà máy riêng trên màn Nhà cung cấp | Màn Nhà cung cấp v2 | Đã làm: nơi gia công ở bao-CR-818, nhà máy nội bộ ở duoc-CR-915 |

@@ -30,7 +30,9 @@ def get_document(db: Session, document_id: int) -> LegalDocument:
     return obj
 
 
-def _check_dates(valid_from, valid_to) -> None:
+def _check_dates(issued_date, valid_from, valid_to) -> None:
+    if issued_date and valid_to and valid_to < issued_date:      # duoc-CR-914
+        raise HTTPException(400, "Ngày hết hạn không được trước ngày cấp")
     if valid_from and valid_to and valid_to < valid_from:
         raise HTTPException(400, "Ngày hết hạn không được trước ngày bắt đầu hiệu lực")
 
@@ -58,7 +60,7 @@ def _label(doc: LegalDocument) -> str:
 def create_document(db: Session, record_id: int, data: LegalDocumentCreate, user_id: int) -> LegalDocument:
     rec = lock_row(db, LegalRecord, record_id, RECORD_NOT_FOUND)
     _check_type(data.doc_type)
-    _check_dates(data.valid_from, data.valid_to)
+    _check_dates(data.issued_date, data.valid_from, data.valid_to)
     _check_supplier(db, data.supplier_id)
     sent = data.model_dump(exclude={"replaces_id"}, exclude_none=True)
     obj = LegalDocument(legal_record_id=record_id, created_by=user_id, updated_by=user_id, is_active=True, **sent)
@@ -95,7 +97,9 @@ def update_document(db: Session, document_id: int, data: LegalDocumentUpdate, us
             _check_supplier(db, value)
         setattr(obj, key, value)
         changed.append(key)
-    _check_dates(obj.valid_from, obj.valid_to)
+    #  Giấy cũ đang sai ngày: sửa ghi chú, số giấy vẫn được; chỉ kiểm khi chính các ngày đổi.
+    if {"issued_date", "valid_from", "valid_to"} & set(changed):
+        _check_dates(obj.issued_date, obj.valid_from, obj.valid_to)
     if not changed:
         db.rollback()
         return obj

@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { queryKeys } from '@/shared/constants/query-keys'
 import { legalApi, listLegalDocumentsExpiring } from '../api/legal-api'
-import type { LegalExpiringParams, LegalNameListParams } from '../types/legal'
+import type { LegalExpiringParams, LegalNameListParams, LegalRecordListParams } from '../types/legal'
 
 const ONE_MINUTE = 60 * 1000
 
@@ -15,6 +15,17 @@ export function useLegalNameList(params: LegalNameListParams, enabled = true) {
     staleTime: ONE_MINUTE,
     refetchOnWindowFocus: false,
     enabled,
+  })
+}
+
+/** Danh sách theo hồ sơ (B10): lọc, xếp, phân trang tại máy chủ. */
+export function useLegalRecordList(params: LegalRecordListParams) {
+  return useQuery({
+    queryKey: queryKeys.production.legalRecords(params),
+    queryFn: () => legalApi.listRecords(params),
+    placeholderData: keepPreviousData,
+    staleTime: ONE_MINUTE,
+    refetchOnWindowFocus: false,
   })
 }
 

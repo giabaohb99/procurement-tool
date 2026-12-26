@@ -4,7 +4,7 @@ import { Boxes, CalendarClock, Hash, Tag } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { ProductImages } from '../components/product-images'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { ITEM_ROLE, PRODUCT_BIZ_STATUS, PRODUCT_DESIGN_STATUS, PRODUCT_LEGAL_STATUS } from '@/shared/constants/statuses'
+import { ITEM_ROLE, ITEM_ROLE_CODE, PRODUCT_BIZ_STATUS, PRODUCT_DESIGN_STATUS, PRODUCT_LEGAL_STATUS } from '@/shared/constants/statuses'
 import type { CrudConfig } from '@/shared/crud'
 import { Badge } from '@/shared/ui/badge'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
@@ -24,6 +24,7 @@ import { ProductLabelButton } from '../components/product-label-button'
 import { ProductScanButton } from '../components/product-scan-button'
 import { ProductCodeField } from '../components/product-code-field'
 import { ProductBizStatusControl } from '../components/product-biz-status-control'
+import { ProductDesignStatusControl } from '../components/product-design-status-control'
 import { ProductStockChips } from '../components/product-stock-chips'
 import { ProductAttributeFields } from '../components/product-attribute-fields'
 import { ProductItemGroupField } from '../components/product-item-group-field'
@@ -118,6 +119,7 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
   chipsSuffix: (p, { formDirty }) => (
     <>
       <ProductBizStatusControl product={p} formDirty={formDirty} />
+      <ProductDesignStatusControl product={p} formDirty={formDirty} />
       <ProductStockChips productId={p.id} tracksStock={isStockTracked(p)} />
     </>
   ),
@@ -402,6 +404,17 @@ export const PRODUCT_CRUD_CONFIG: CrudConfig<Product> = {
       placeholder: 'Tên thành phẩm…',
       showWhen: (v) => String(v.item_role ?? '') !== FINISHED_ITEM_ROLE,
       hint: 'Không bắt buộc. Hai ô Dùng cho thành phẩm đi theo dòng hàng khi chọn mã này trong Đơn mua hàng.',
+    },
+    //  duoc-CR-915: phí, dịch vụ không bao giờ vào sổ kho (máy chủ xét theo loại mã) nên ô này vô nghĩa, ẩn đi; giá trị cũ vẫn gửi nguyên.
+    //  Mã còn tồn thì máy chủ không cho tắt và trả câu lỗi nêu rõ số dòng kho còn tồn.
+    {
+      name: 'is_stock_item',
+      section: EXTRA_SECTION,
+      label: 'Có quản tồn kho',
+      type: 'switch',
+      defaultValue: true,
+      showWhen: (v) => String(v.item_role ?? '') !== String(ITEM_ROLE_CODE.FEE_SERVICE),
+      hint: 'Tắt thì mã này không nhập, xuất kho được nữa. Còn tồn thì phải xuất hoặc điều chỉnh hết trước khi tắt.',
     },
     //  duoc-CR-886: ô thuộc tính theo phân loại đang chọn. Dữ liệu đi đường API riêng (`saveLinked`), `buildPayload` bỏ khỏi thân gửi.
     {

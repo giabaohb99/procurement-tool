@@ -29,6 +29,9 @@ def test_lap_nhap_cap_so_tinh_so_le_va_ghi_nguoi_lap(sx):
     assert out["status"] == ProductionRequestStatus.DRAFT and out["status_label"] == "Nháp"
     line = out["lines"][0]
     assert line["qty"] == "5000.000" and line["qty_remaining"] == "5000.000"
+    assert data(sx.client_as(sx.world.actor("a1")).put(f"{REQ_URL}/{out['id']}", json=request_body(
+        sx.world, sx.cat, lines=[{"product_id": sx.cat.p1.id, "qty_carton": "0", "pack_size": 1}])))[
+        "lines"][0]["qty_remaining"] == "0.000", "số 0 cũng ba số lẻ như mọi ô số lượng"
     assert line["lead_days"] == 25 and line["product_name"] == "Thành phẩm A01"
     assert line["legal_name"] == "Tên pháp lý A01" and line["wish_processor_name"] == "Nơi gia công một"
     assert out["requester_name"] == "Nhân sự a1" and out["department_name"] == "Phòng Kế toán"
@@ -125,7 +128,7 @@ def test_duyet_mo_cho_len_don_roi_tinh_lai_theo_don(sx):
     sx.db.commit()
     req, line = request_row(sx.db, rid), lines_of(sx.db, rid)[0]
     assert req.status == ProductionRequestStatus.COMPLETED and not line.is_open
-    assert req.received_pct == Decimal("80.00")
+    assert req.received_pct == Decimal("100.00"), "4.000 nhận trên 4.000 còn hiệu lực (đã bỏ 1.000)"
 
 
 def test_don_huy_van_tinh_so_da_nhan_phan_chua_nhan_quay_lai_cho(sx):
@@ -276,7 +279,7 @@ def test_tai_khoan_chua_co_phong_khong_lap_duoc(sx):
 
 def test_so_cau_doc_danh_sach_va_chi_tiet_trong_nguong(sx):
     """Hợp đồng mục 5.1 (6 câu) và 5.2 (8 câu), không tăng theo số dòng."""
-    from san_pham_p5_api_cr815 import selects_during
+    from san_xuat_factory import selects_during
 
     lines = [{"product_id": sx.cat.p1.id if i % 2 else sx.cat.p2.id, "qty_carton": "1", "pack_size": 10}
              for i in range(6)]
@@ -289,3 +292,22 @@ def test_so_cau_doc_danh_sach_va_chi_tiet_trong_nguong(sx):
     _, n_detail = selects_during(sx.db, lambda: data(c.get(f"{REQ_URL}/{rid}")))
     assert n_list <= 6, n_list
     assert n_detail <= 8, n_detail
+
+
+def test_phan_tram_tinh_tren_so_con_hieu_luc_va_danh_muc_nguoi_lap(sx):
+    """Cần 5.000, bỏ 2.000, nhận 3.000 thì 100,00 (A1 chốt); dòng bỏ hết không tính vào trung bình."""
+    two = [{"product_id": sx.cat.p1.id, "qty_carton": "50", "pack_size": 100},
+           {"product_id": sx.cat.p2.id, "qty_carton": "10", "pack_size": 100}]
+    rid = _create(sx, lines=two)["id"]
+    _approve(sx, rid)
+    big, small = lines_of(sx.db, rid)
+    add_order_for(sx.db, big, qty=Decimal(3000), processor_id=sx.cat.ngc.id, company_id=sx.world.co["A"],
+                  received=Decimal(3000))
+    big, small = lines_of(sx.db, rid)
+    big.qty_skipped = Decimal(2000)
+    small.qty_skipped = small.qty
+    recompute_requests(sx.db, [rid])
+    sx.db.commit()
+    assert request_row(sx.db, rid).received_pct == Decimal("100.00")
+    c = sx.client_as(sx.world.actor("a1"))
+    assert data(c.get(f"{REQ_URL}/meta/requesters")) == [{"id": sx.world.emp["a1"], "name": "Nhân sự a1"}]

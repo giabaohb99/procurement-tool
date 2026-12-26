@@ -171,7 +171,7 @@ def _check_unit_change_allowed(session: Session, prod: Product, old_id, new_id) 
 
 
 def _check_stock_flag_change_allowed(session: Session, prod: Product) -> None:
-    """Luật 4 của Kho (bản rà tích hợp ngày 16/12/2026): mã còn tồn trong sổ kho thì không tắt *Hàng tồn kho* và không đổi
+    """Luật 4 của Kho (bản rà tích hợp ngày 16/12/2026): mã còn tồn trong sổ kho thì không tắt *Có quản tồn kho* và không đổi
     sang loại *phí, dịch vụ* được. Nếu cho đổi, phần tồn còn lại không xuất, chuyển, kiểm kê hay điều chỉnh được nữa, vì luật 4
     chặn mọi phiếu của mã không vào sổ kho."""
     turned_off = _changed(prod, "is_stock_item") and prod.is_stock_item is False
@@ -186,7 +186,7 @@ def _check_stock_flag_change_allowed(session: Session, prod: Product) -> None:
     left = session.execute(select(func.count(StockBalance.id)).where(StockBalance.product_id == prod.id,
                                                                     StockBalance.qty != 0)).scalar() or 0
     if left:
-        what = "tắt ô Hàng tồn kho" if turned_off else "đổi sang loại phí, dịch vụ"
+        what = "tắt ô Có quản tồn kho" if turned_off else "đổi sang loại phí, dịch vụ"
         raise HTTPException(400, f"Mã {prod.code} còn tồn ở {left} dòng sổ kho; xuất hoặc điều chỉnh hết tồn trước khi {what}")
 
 

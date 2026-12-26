@@ -16,6 +16,8 @@ import type {
   LegalPartyItem,
   LegalRecord,
   LegalRecordInput,
+  LegalRecordListItem,
+  LegalRecordListParams,
   LegalRecordPatch,
   LegalScopeItem,
 } from '../types/legal'
@@ -37,6 +39,11 @@ export const legalApi = {
   exportXlsx: (params: Omit<LegalNameListParams, 'page' | 'page_size'>) =>
     downloadFile('/api/legal-names/export', 'ten-phap-ly.xlsx', params),
 
+  /** Danh sách theo hồ sơ (B10): một dòng một hồ sơ. */
+  listRecords: (params: LegalRecordListParams) =>
+    apiGet<{ total: number; items: LegalRecordListItem[] }>('/api/legal-records', { params }),
+  exportRecordsXlsx: (params: Omit<LegalRecordListParams, 'page' | 'page_size'>) =>
+    downloadFile('/api/legal-records/export', 'ho-so-phap-ly.xlsx', params),
   createRecord: (nameId: number, body: LegalRecordInput) => apiPost<LegalRecord>(`/api/legal-names/${nameId}/records`, body, SILENT),
   updateRecord: (rid: number, body: LegalRecordPatch) => apiPatch<LegalRecord>(`/api/legal-records/${rid}`, body, SILENT),
   removeRecord: (rid: number) => apiDelete<void>(`/api/legal-records/${rid}`, SILENT),
@@ -65,7 +72,7 @@ export const legalApi = {
 
 /**
  * Tab *Giấy sắp hết hạn* (B11). Hàm RIÊNG của màn Tên pháp lý: không đụng `processor-api.ts` của màn *Hạn giấy tờ nơi gia công*.
- * Hợp đồng đường API đã ghim bằng bài kiểm CR-819 (18 khóa), không thêm tham số. `state` lặp thành `state=soon&state=expired`.
+ * Hợp đồng đường API đã ghim bằng bài kiểm CR-819 (18 khóa); CR-915 thêm ba bộ lọc `processor_id`, `brand_id`, `q`. `state` lặp thành `state=soon&state=expired`.
  */
 export function listLegalDocumentsExpiring(params: LegalExpiringParams) {
   return apiGet<LegalExpiringPage>('/api/legal-documents/expiring', { params })

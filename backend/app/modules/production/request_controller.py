@@ -124,6 +124,12 @@ def approver_preview(company_id: int, department_id: int | None = None, db: Sess
     return success(preview_flow(db, ENTITY, subject, employee.id if employee else None))
 
 
+@router.get("/meta/requesters")
+def meta_requesters(db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
+    """Ô lọc *Người lập*: những người đã lập yêu cầu trong phạm vi người xem (Kinh doanh không có quyền đọc nhân sự)."""
+    return success(request_query.meta_requesters(db, _base(db, user)))
+
+
 @router.get("/{rid}")
 def get_request(rid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
     return success(_detail(db, _readable(db, rid, user), user))

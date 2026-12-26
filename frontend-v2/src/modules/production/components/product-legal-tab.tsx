@@ -16,6 +16,7 @@ import type { LegalRecord } from '../types/legal'
 import type { Product } from '../types/product'
 import { todayInVietnam } from '../utils/legal-validity'
 import { summarizeProductLegal } from '../utils/product-legal-summary'
+import { describeLegalUsage } from '../utils/product-legal-usage'
 import { LegalNamePickerDialog } from './legal-name-picker-dialog'
 import { LegalRecordFormDialog } from './legal-record-form-dialog'
 import { ProductLegalRecordList } from './product-legal-record-list'
@@ -52,6 +53,7 @@ export function ProductLegalTab({ product, formDirty = false }: { product: Produ
   const legalName = useLegalName(product.legal_name_id ?? null, can('legal_name', 'read'))
   const [dialog, setDialog] = useState<Dialog>(null)
   const nameId = product.legal_name_id ?? null
+  const usage = describeLegalUsage(product)
   const label = `${product.code} · ${product.name}`
 
   //  Đổi pháp lý xong thì bản ghi nạp lại và biểu mẫu Thông tin đặt về bản mới: đang sửa dở sẽ mất chữ, nên nhắc lưu trước.
@@ -81,12 +83,12 @@ export function ProductLegalTab({ product, formDirty = false }: { product: Produ
   const scopesByRecord = new Map((legalName.data?.records ?? []).map((r) => [r.id, r.scopes]))
   const sharedCount = legalName.data?.product_count ?? 0
   const legalStatus = product.legal_status ?? 0
-  //  Mã có tên pháp lý mà còn *Không áp dụng* nghĩa là chưa ai đánh dấu, không phải đã xét và thấy không cần.
-  const isUnmarked = legalStatus === PRODUCT_LEGAL_STATUS_CODE.NOT_APPLICABLE && Boolean(nameId)
+  //  Mã có tên pháp lý (hoặc thành phẩm đang thiếu tên) mà còn *Không áp dụng* nghĩa là chưa ai đánh dấu, không phải đã xét và thấy không cần.
+  const isUnmarked = legalStatus === PRODUCT_LEGAL_STATUS_CODE.NOT_APPLICABLE && (Boolean(nameId) || usage.isMissing)
   const statusLabel = product.legal_status_label || labelOf(PRODUCT_LEGAL_STATUS, legalStatus)
 
   const renderVerdict = () => {
-    if (!nameId) return <ProductLegalVerdict display={null} title="Chưa gắn tên pháp lý" detail={`Gắn tên đăng ký của sản phẩm thì máy mới theo dõi được hạn giấy tờ.${product.legal_name ? ` Chữ đang ghi trên mã: ${product.legal_name}.` : ''}`} />
+    if (!nameId) return <ProductLegalVerdict display={null} isMissing={usage.isMissing} title={usage.emptyTitle} detail={`${usage.emptyDetail}${product.legal_name ? ` Chữ đang ghi trên mã: ${product.legal_name}.` : ''}`} />
     if (check.isLoading) return <ProductLegalVerdictSkeleton />
     if (check.isError) return <p className="text-sm text-destructive">Không kiểm được, thử tải lại</p>
     if (!result || !summary) return <p className="text-sm text-muted-foreground">Chưa có dữ liệu</p>
@@ -98,7 +100,7 @@ export function ProductLegalTab({ product, formDirty = false }: { product: Produ
       {renderVerdict()}
       <dl className="grid gap-x-8 gap-y-3 border-t pt-4 text-sm md:grid-cols-2">
         <div className="min-w-0 space-y-1">
-          <dt className="text-xs text-muted-foreground">Tên đăng ký trên giấy tờ</dt>
+          <dt className="text-xs text-muted-foreground">{usage.nameLabel}</dt>
           <dd className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {nameId ? (
               <Link to={appRoutes.production.legalNameDetail(nameId)} className="font-medium text-primary [overflow-wrap:anywhere] hover:underline">
@@ -116,7 +118,7 @@ export function ProductLegalTab({ product, formDirty = false }: { product: Produ
           </dd>
           {nameId && (
             <dd className="text-xs text-muted-foreground">
-              Mỗi mã chỉ gắn một tên.{sharedCount > 1 && ` Tên này đang dùng chung cho ${formatQuantity(sharedCount)} mã.`}
+              {usage.isNeeded ? 'Mỗi mã chỉ gắn một tên.' : 'Loại hàng này thường không cần tên pháp lý. Gắn nhầm thì bấm Bỏ tên.'}{sharedCount > 1 && ` Tên này đang dùng chung cho ${formatQuantity(sharedCount)} mã.`}
             </dd>
           )}
         </div>

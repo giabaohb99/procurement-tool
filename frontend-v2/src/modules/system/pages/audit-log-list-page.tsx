@@ -1,6 +1,5 @@
-import { ExternalLink, Eye, RotateCw, Search, User } from 'lucide-react'
+import { RotateCw, Search } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
 
 import { appConfig } from '@/core/config/app-config'
 import {
@@ -8,39 +7,17 @@ import {
   FilterProvider,
   useFilterQuery,
 } from '@/shared/conditional-filter'
-import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
-import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
-import { formatDateTime } from '@/shared/utils/format-date'
 
-import type { SystemAuditLogItem } from '../api/audit-log-api'
-import { ENTITY_LABELS, ENTITY_ROUTES } from '../config/audit-log-entity-meta'
+import { AuditLogTable } from '../components/audit-log-table'
 import { AUDIT_LOG_FILTER_FIELDS } from '../config/audit-log-filter-fields'
 import { useAuditLogs } from '../hooks/use-audit-logs'
-
-const ACTION_TONES: Record<string, string> = {
-  create: 'border-emerald-500 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40',
-  update: 'border-blue-500 text-blue-600 bg-blue-50 dark:bg-blue-950/40',
-  delete: 'border-rose-500 text-rose-600 bg-rose-50 dark:bg-rose-950/40',
-  submitted: 'border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/40',
-  approved: 'border-emerald-500 text-emerald-600 bg-emerald-50 dark:bg-emerald-950/40',
-  rejected: 'border-rose-500 text-rose-600 bg-rose-50 dark:bg-rose-950/40',
-  paid: 'border-teal-500 text-teal-600 bg-teal-50 dark:bg-teal-950/40',
-  cancelled: 'border-slate-400 text-slate-600 bg-slate-100 dark:bg-slate-800',
-}
 
 export function AuditLogListPage() {
   return (
@@ -51,10 +28,8 @@ export function AuditLogListPage() {
 }
 
 function AuditLogListContent() {
-  const navigate = useNavigate()
   const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam()
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
-  const [selectedLog, setSelectedLog] = useState<SystemAuditLogItem | null>(null)
 
   const { queryParams, queryKey } = useFilterQuery()
   const [page, setPage] = usePageResetOnFilterChange([queryKey, debouncedValue])
@@ -84,98 +59,8 @@ function AuditLogListContent() {
 
   const { data, isLoading, isError, refetch } = useAuditLogs(params)
 
-  const columns: DataTableColumn<SystemAuditLogItem>[] = [
-    {
-      key: 'id',
-      header: '#',
-      width: 60,
-      hideable: false,
-      cell: (r) => <span className="text-xs text-muted-foreground font-mono">#{r.id}</span>,
-    },
-    {
-      key: 'at',
-      header: 'Thời gian',
-      width: 160,
-      cell: (r) => (
-        <span className="font-medium text-foreground">
-          {formatDateTime(r.at) || '—'}
-        </span>
-      ),
-    },
-    {
-      key: 'by',
-      header: 'Người thực hiện',
-      width: 170,
-      cell: (r) => (
-        <div className="flex items-center gap-1.5 font-medium text-foreground">
-          <User className="size-3.5 text-muted-foreground shrink-0" />
-          <span>{r.by || 'Hệ thống'}</span>
-        </div>
-      ),
-    },
-    {
-      key: 'action',
-      header: 'Hành động',
-      width: 120,
-      cell: (r) => (
-        <Badge
-          variant="outline"
-          className={ACTION_TONES[r.action] || 'border-slate-300 text-slate-600 bg-slate-50'}
-        >
-          {r.action_label || r.action}
-        </Badge>
-      ),
-    },
-    {
-      key: 'entity',
-      header: 'Đối tượng',
-      width: 170,
-      cell: (r) => (
-        <div className="flex items-center gap-1">
-          <Badge variant="secondary" className="font-mono text-[11px]">
-            {ENTITY_LABELS[r.entity] || r.entity}
-          </Badge>
-          {r.entity_id > 0 && (
-            <span className="text-xs text-muted-foreground font-mono">#{r.entity_id}</span>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'message',
-      header: 'Chi tiết thao tác / Thông điệp',
-      width: 300,
-      wrap: true,
-      cell: (r) => r.message || '—',
-    },
-    {
-      key: 'actions',
-      header: 'Chi tiết',
-      width: 80,
-      hideable: false,
-      cell: (r) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0"
-          title="Xem chi tiết nhật ký"
-          onClick={(e) => {
-            e.stopPropagation()
-            setSelectedLog(r)
-          }}
-        >
-          <Eye className="size-4 text-primary" />
-        </Button>
-      ),
-    },
-  ]
-
-  const entityTargetUrl = selectedLog && ENTITY_ROUTES[selectedLog.entity]
-    ? ENTITY_ROUTES[selectedLog.entity](selectedLog.entity_id)
-    : null
-
   return (
-    <PageContainer fill>
+    <PageContainer fill className="max-md:h-auto">
       <PageHeader
         title="Nhật ký hệ thống"
         description="Theo dõi toàn bộ lịch sử thao tác (thêm, sửa, xóa, duyệt...) trên toàn hệ thống"
@@ -192,25 +77,16 @@ function AuditLogListContent() {
       />
 
       <Card className="flex min-h-0 flex-1 flex-col p-4">
-        <DataTable
-          fillHeight
-          columns={columns}
-          rows={data?.items}
-          getRowId={(r) => String(r.id)}
+        <AuditLogTable
+          data={data}
           isLoading={isLoading}
           isError={isError}
-          onRefresh={() => refetch()}
-          onRowClick={(r) => setSelectedLog(r)}
-          emptyMessage="Không tìm thấy nhật ký thao tác nào."
+          onRefresh={() => void refetch()}
+          page={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
           storageKey="system.audit_logs"
-          pagination={{
-            page,
-            pageSize,
-            total: data?.total ?? 0,
-            onPageChange: setPage,
-            onPageSizeChange: setPageSize,
-            unitLabel: 'nhật ký',
-          }}
           toolbar={
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative w-64 max-w-sm">
@@ -228,88 +104,6 @@ function AuditLogListContent() {
           }
         />
       </Card>
-
-      {/* Popup / Dialog Xem Chi Tiết Log */}
-      <Dialog open={!!selectedLog} onOpenChange={(open) => !open && setSelectedLog(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <div className="flex items-center justify-between gap-2 pr-6">
-              <DialogTitle className="flex items-center gap-2 text-lg">
-                <span>Chi tiết nhật ký thao tác</span>
-                <span className="font-mono text-sm text-muted-foreground">#{selectedLog?.id}</span>
-              </DialogTitle>
-              {selectedLog && (
-                <Badge
-                  variant="outline"
-                  className={ACTION_TONES[selectedLog.action] || 'border-slate-300 text-slate-600 bg-slate-50'}
-                >
-                  {selectedLog.action_label || selectedLog.action}
-                </Badge>
-              )}
-            </div>
-            <DialogDescription>
-              Lịch sử ghi nhận thao tác của người dùng trên hệ thống
-            </DialogDescription>
-          </DialogHeader>
-
-          {selectedLog && (
-            <div className="space-y-4 py-2 text-sm">
-              <div className="grid grid-cols-2 gap-4 rounded-lg border bg-muted/30 p-3">
-                <div>
-                  <span className="text-xs text-muted-foreground">Thời gian ghi nhận</span>
-                  <p className="font-medium text-foreground">{formatDateTime(selectedLog.at) || '—'}</p>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground">Người thực hiện</span>
-                  <p className="font-medium text-foreground flex items-center gap-1.5">
-                    <User className="size-3.5 text-muted-foreground" />
-                    {selectedLog.by || 'Hệ thống'}
-                    {selectedLog.by_id && (
-                      <span className="text-xs text-muted-foreground font-mono">(#{selectedLog.by_id})</span>
-                    )}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground">Đối tượng (Entity)</span>
-                  <p className="font-medium text-foreground">
-                    {ENTITY_LABELS[selectedLog.entity] || selectedLog.entity}{' '}
-                    {selectedLog.entity_id > 0 && (
-                      <span className="font-mono text-muted-foreground">#{selectedLog.entity_id}</span>
-                    )}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground">Loại hành động</span>
-                  <p className="font-medium text-foreground">{selectedLog.action_label} ({selectedLog.action})</p>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="font-medium text-foreground">Nội dung chi tiết thao tác / Thông điệp:</span>
-                <div className="max-h-60 overflow-y-auto rounded-md border bg-slate-950 p-3 font-mono text-xs text-slate-100 dark:bg-slate-900">
-                  <pre className="whitespace-pre-wrap break-words">{selectedLog.message || '— Không có thông điệp phụ —'}</pre>
-                </div>
-              </div>
-
-              {entityTargetUrl && (
-                <div className="flex justify-end pt-2">
-                  <Button
-                    variant="outline"
-                    className="gap-2"
-                    onClick={() => {
-                      setSelectedLog(null)
-                      navigate(entityTargetUrl)
-                    }}
-                  >
-                    <ExternalLink className="size-4" />
-                    Mở trang {ENTITY_LABELS[selectedLog.entity] || selectedLog.entity} #{selectedLog.entity_id}
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </PageContainer>
   )
 }

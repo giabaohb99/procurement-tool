@@ -18,7 +18,7 @@ là một quyết định khác hẳn, phải rà từng loại trước.
 from sqlalchemy.orm import Session
 
 #: Loại chứng từ áp luật "đang được giao duyệt thì đọc được".
-APPROVER_READABLE = frozenset({"vehicle_booking", "seal_request", "production_request"})
+APPROVER_READABLE = frozenset({"vehicle_booking", "seal_request", "production_request", "production_order"})
 
 
 def is_pending_approver(db: Session, entity: str, entity_id: int | None, user) -> bool:

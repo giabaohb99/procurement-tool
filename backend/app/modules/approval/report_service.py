@@ -32,7 +32,7 @@ from app.modules.leave.encashment_model import LeaveEncashment
 from app.modules.leave.request_model import LeaveRequest
 from app.modules.meeting_room.model import RoomBooking
 from app.modules.seal_request.model import SealRequest
-from app.modules.production.model import ProductionRequest
+from app.modules.production.model import ProductionOrder, ProductionRequest
 from app.modules.vehicle_booking.model import VehicleBooking
 
 from . import report_fan_groups, report_grouped_fetch, report_step_metrics
@@ -73,6 +73,7 @@ APPROVAL_REPORT_SOURCES = {
     "leave_encashment": _scoped_ids(LeaveEncashment, "leave_encashment"),
     "room_booking": _scoped_ids(RoomBooking, "room_booking"),
     "production_request": _scoped_ids(ProductionRequest, "production_request"),
+    "production_order": _scoped_ids(ProductionOrder, "production_order"),
 }
 
 def allowed_source_entities(db: Session, user) -> list[str]:

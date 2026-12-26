@@ -93,6 +93,11 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
 
   const save = (v: ProductSupplierCodeFormValues) =>
     once(async () => {
+      //  Cặp cũ đang trống mã thì cho sửa ô khác; thêm mới hay xóa trắng mã đang có thì chặn (cùng câu với máy chủ).
+      if (!v.supplier_item_code && (!pair || pair.supplier_item_code)) {
+        form.setError('supplier_item_code', { message: 'Mã bên họ không được để trống' }, { shouldFocus: true })
+        return
+      }
       try {
         if (!pair) {
           if (!v.supplier_id) return form.setError('supplier_id', { message: 'Chọn nhà cung cấp' })
@@ -153,8 +158,8 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
           )} />
         )}
       </Field>
-      <Field label="Mã bên họ" hint="Mã nhà cung cấp ghi trên báo giá hoặc phiếu giao hàng của họ." error={form.formState.errors.supplier_item_code?.message}>
-        {stopped ? <ReadOnlyValue>{pair?.supplier_item_code}</ReadOnlyValue> : <Input maxLength={100} {...form.register('supplier_item_code')} />}
+      <Field label="Mã bên họ" required={!stopped} hint="Mã nhà cung cấp ghi trên báo giá hoặc phiếu giao hàng của họ." error={form.formState.errors.supplier_item_code?.message}>
+        {stopped ? <ReadOnlyValue>{pair?.supplier_item_code}</ReadOnlyValue> : <Input aria-label="Mã bên họ" maxLength={100} {...form.register('supplier_item_code')} />}
       </Field>
       <Field label="Tên bên họ" hint="Tên hàng họ ghi, để đối chiếu cho dễ." error={form.formState.errors.supplier_item_name?.message}>
         <Input maxLength={255} {...form.register('supplier_item_name')} />
