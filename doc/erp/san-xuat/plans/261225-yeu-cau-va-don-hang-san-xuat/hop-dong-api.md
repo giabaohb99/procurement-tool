@@ -1,0 +1,561 @@
+# Yêu cầu và Đơn hàng sản xuất: hợp đồng API
+
+| Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
+|---|---|---|---|---|
+| 0.1 | 26/12/2026 | Agent 5 | Nháp cổng 1, chờ Agent 3 rà. Dựng từ danh sách dữ liệu từng màn của Agent 2 (đọc từ bản mẫu màn hình) và [thiết kế dữ liệu 0.2](thiet-ke-du-lieu.md) | Cấp số khi bắt đầu lập trình |
+
+Tài liệu này đi cùng [plan](plan.md), [bản mẫu màn hình](ban-mau-man-hinh.html), [thiết kế dữ liệu](thiet-ke-du-lieu.md) và [điều kiện xong](dieu-kien-nghiem-thu.md). Màn hình (Agent 2) đặt tên trường theo tài liệu này; chỗ nào màn cần mà ở đây thiếu thì báo Agent 5, không tự thêm.
+
+## Mục lục
+
+1. [Mục đích](#1-mục-đích)
+2. [Luật chung cho mọi đường gọi](#2-luật-chung-cho-mọi-đường-gọi)
+3. [Quyền và phạm vi](#3-quyền-và-phạm-vi)
+4. [Lát a: Luồng phê duyệt nhiều nhánh](#4-lát-a-luồng-phê-duyệt-nhiều-nhánh)
+5. [Lát b: Yêu cầu sản xuất](#5-lát-b-yêu-cầu-sản-xuất)
+6. [Lát c: Đơn hàng sản xuất tới bước gửi nơi gia công](#6-lát-c-đơn-hàng-sản-xuất-tới-bước-gửi-nơi-gia-công)
+7. [Lát d: Nhập kho và tiến độ](#7-lát-d-nhập-kho-và-tiến-độ)
+8. [Lát e: Lát 2](#8-lát-e-lát-2)
+9. [Bảng tổng hợp đường gọi và ngưỡng](#9-bảng-tổng-hợp-đường-gọi-và-ngưỡng)
+10. [Câu còn mở](#10-câu-còn-mở)
+
+---
+
+## 1. Mục đích
+
+Liệt kê đủ mọi đường gọi mà mười hai màn M1 tới M12 ở [điều kiện xong mục 4.1](dieu-kien-nghiem-thu.md) cần: vào gì, ra gì, ai được gọi, lọc và sắp xếp theo gì, nhanh tới đâu. Chia theo năm lát làm và lên dev (plan mục 14): mỗi lát lên dev được một mình, lát sau chỉ thêm đường, không đổi đường của lát trước.
+
+Đọc nhanh một đường gọi:
+
+```text
+GET /api/production-requests?status=20&company_id=3&page=1
+→ 200 {"success": true, "data": {"total": 41, "items": [...], "status_counts": {...}}, "message": ""}
+```
+
+## 2. Luật chung cho mọi đường gọi
+
+Theo luật API của ERP (`.claude/rules/chung-dat-ten-va-quy-uoc.md`), không đặt luật riêng.
+
+| Luật | Cụ thể |
+|---|---|
+| Đường | Danh từ số nhiều, gạch nối: `/api/production-requests`, `/api/production-orders`. Việc không phải sửa dữ liệu thường (gửi duyệt, tách đơn, đóng đơn) là `POST .../{id}/<việc>` |
+| Phong bì | Mọi kết quả bọc `success(data, message)`. Lỗi trả mã 400, 403, 404, 409 kèm câu tiếng Việt người dùng đọc được |
+| Lỗi theo ô | Lỗi kiểm dữ liệu trả `errors: [{"field": "lines[1].need_date", "message": "Chưa có ngày cần hàng"}]` để màn tô đúng ô. Một lần trả hết lỗi, không dừng ở lỗi đầu |
+| Cảnh báo không chặn | Trả `warnings: [{"code": "...", "message": "..."}]` kèm dữ liệu đã lưu. Kiểm pháp lý, vượt số yêu cầu, bộ phận còn dòng chưa đạt đều là cảnh báo |
+| Phân trang | `page` (từ 1), `page_size` mặc định 20, **trần 200** (dùng một hàm phân trang riêng; hàm `pagination` chung đang cho tới 5.000). Trả `total` và `items` |
+| Sắp xếp | `sort=<trường>&order=asc|desc`, sắp ở máy chủ. Ô trống luôn nằm cuối dù chiều nào; hai dòng bằng nhau thì sắp tiếp theo `id` giảm dần để trang sau không lặp dòng |
+| Trạng thái | Trả mã số kèm nhãn: `status`, `status_label`. Màu do giao diện giữ. Bảng mã nằm ở `status_catalog.py` và sinh ra TypeScript bằng `gen_status_ts.py` |
+| Ngày | Chuỗi ISO: ngày `2026-12-26`, ngày giờ `2026-12-26T08:30:00`. Ngày trống là `null` |
+| Số | Số lượng, tiền trả dạng chuỗi số thập phân như các phân hệ khác (`"3000.000"`), để không mất số lẻ |
+| Tên đi kèm id | Người, công ty, nơi gia công, kho, sản phẩm trả kèm tên (`processor_id` và `processor_name`), màn không phải tra thêm |
+| Khối thao tác | Gói chính của mỗi trang chi tiết trả `actions` do máy chủ tính (mục 3.3). Màn chỉ ẩn hiện nút theo khối này, không tự suy luật |
+| Đếm câu truy vấn | Ngưỡng *số câu truy vấn* ở từng đường đo bằng bài kiểm đếm câu SQL, như bài kiểm hiệu năng của danh mục Sản phẩm. Ngưỡng thời gian đo trên dữ liệu thử 100.000 đơn |
+
+Ví dụ phong bì khi lưu có cảnh báo:
+
+```json
+{"success": true, "message": "Đã lưu đơn DHSX00031",
+ "data": {"id": 31, "warnings": [{"code": "over_request", "message": "Mã A: đặt 6.000, yêu cầu còn chờ 5.000"}]}}
+```
+
+## 3. Quyền và phạm vi
+
+### 3.1 Khóa quyền
+
+Ba khóa mới, khai đủ bảy sổ theo hướng dẫn thêm khóa quyền của repo.
+
+| Khóa | Hành động dùng | Ai thường có |
+|---|---|---|
+| `production_request` | read, create, write, cancel, approve, export, print | Kinh doanh lập; Sản xuất xem |
+| `production_order` | read, create, write, cancel, approve, export, print | Chuyên viên, Quản lý sản xuất, bảy bộ phận duyệt |
+| `production_price` | read, write | Đơn giá gia công, thẻ công nợ. Giống khóa xem giá trị kho |
+
+Đổi trạng thái tay và *Trả về tự động* dùng `production_order.write`. Chọn *Hủy đơn*, *Mở lại đơn* dùng `production_order.cancel` (vai Quản lý sản xuất).
+
+### 3.2 Phạm vi
+
+| Khóa | Cột phạm vi (`SCOPE_FIELDS`) |
+|---|---|
+| `production_request` | `company`: `company_id`; `dept_id`: `department_id`; `owner`: `created_by`. Giống Yêu cầu mua hàng |
+| `production_order` | `company`: `company_id`; `owner`: `created_by` |
+
+Lấy một bản ghi theo id luôn qua `get_scoped`. Người không có quyền xem công ty nào thì không thấy đơn, yêu cầu, lần nhập của công ty đó ở bất kỳ đường nào, kể cả danh sách *Chờ lên đơn* và màn Tiến độ.
+
+### 3.3 Khối thao tác
+
+Gói chính của trang chi tiết trả:
+
+```json
+"actions": {
+  "can_edit": true, "can_submit": false, "can_cancel": false, "can_approve": false, "can_return": false,
+  "can_split": true, "split_disabled_reason": "",
+  "can_close": false, "can_reopen": false,
+  "can_change_status": true, "can_set_cancelled": false,
+  "can_edit_sent_date": true, "can_edit_dates": true, "can_edit_texts": true,
+  "can_edit_price": false, "can_upload": true, "can_create_order": false
+}
+```
+
+Trường nào không áp cho chứng từ đó thì không trả (yêu cầu không có `can_split`). Lý do khóa nút trả ở trường `<tên>_disabled_reason` khi màn cần hiện câu giải thích.
+
+### 3.4 Kinh doanh và dữ liệu của đơn
+
+Kinh doanh có `production_request.read` nhưng không có `production_order.read`. Mọi chỗ yêu cầu hiện dữ liệu của đơn (thẻ đơn liên kết, thẻ nhập kho, nhãn đang vướng) đọc thẳng từ bảng đơn ở máy chủ, không qua quyền đơn, nhưng **bỏ `order_id` và `stock_doc_id`** khỏi kết quả và trả `can_open_order: false`. Gọi thẳng đường của đơn hay của phiếu kho thì nhận 403.
+
+## 4. Lát a: Luồng phê duyệt nhiều nhánh
+
+Phần bộ máy dùng chung do Agent 3 thiết kế (gói G1). Ở đây chỉ ghi những gì hai chứng từ cần từ bộ máy, để hai bên khớp.
+
+| Cần | Cách đáp |
+|---|---|
+| Khai hai loại chứng từ | `production_request` (luồng một bước, chế độ cũ), `production_order` (chặng 1 Pháp lý; chặng 2 sáu nhánh chạy cùng lúc) |
+| Tên nhánh trên việc duyệt | Bằng đúng `tab_production_dept.code` (`legal`, `material`, `packaging`, `cost`, `incident`, `qldl`, `prod_manager`) để khung ghi của bộ phận (M9) biết việc duyệt nào là của bộ phận nào |
+| Bộ phận nào người xem thuộc về | Bộ máy trả danh sách mã nhánh mà người xem là người duyệt được (đích danh hoặc theo vai trò) cho một phiên duyệt. Khung ghi dùng danh sách này để quyết `can_edit` |
+| Gọi lại khi đổi | Khi một nhánh duyệt, trả lại, từ chối, hoặc cả phiên đủ duyệt, bộ máy gọi cầu nối của chứng từ trong cùng giao dịch. Cầu nối cập nhật `approval_state`, `approval_done`, `approval_total`, `approved_at`, khóa phần ghi của bộ phận (`locked_at`), rồi tính lại trạng thái đơn |
+| Lịch sử phê duyệt | Thẻ *Lịch sử phê duyệt* đọc đường chung của bộ máy theo loại và id chứng từ, trả thêm tên nhánh cho từng việc |
+| Việc cần duyệt | Màn duyệt chung hiện hai loại chứng từ mới với số, tên nơi gia công hoặc công ty, người lập |
+
+Ba đường riêng của đơn đi qua bộ máy (chi tiết ở mục 6.9): *Lưu và duyệt* của bộ phận, *Trả lại*, *Từ chối*. Lát a lên dev một mình được: chưa có chứng từ sản xuất thì bộ máy chạy luồng cũ y như trước.
+
+## 5. Lát b: Yêu cầu sản xuất
+
+Gốc đường: `/api/production-requests`.
+
+### 5.1 Danh sách (M1)
+
+`GET /api/production-requests`
+
+| | |
+|---|---|
+| Vào | `q` (số yêu cầu, mã hoặc tên hàng, tên công ty), `status` (một hoặc nhiều mã, cách nhau dấu phẩy), `company_id`, `brand_id`, `requester_id`, `date_from`, `date_to` (theo ngày lập), `blocked=1`, `page`, `page_size`, `sort` (`code`, `request_date`, `status`), `order` |
+| Ra | `total`, `items[]`, `status_counts` |
+| Một dòng | `id`, `code`, `request_date`, `company_id`, `company_name`, `brand_id`, `brand_name`, `product_codes` (mảng mã hàng của các dòng), `received_pct` (chỉ có nghĩa từ khi đã duyệt; trước đó `null`), `status`, `status_label`, `blocked_statuses` (mảng mã trạng thái đơn đang vướng), `requester_id`, `requester_name` |
+| `status_counts` | Số yêu cầu theo từng trạng thái **với cùng bộ lọc trừ chính ô trạng thái**, ví dụ `{"10": 2, "20": 3, "40": 17}`. Màn hiện *Chờ duyệt (3)* trong ô chọn |
+| Quyền | `production_request.read`, lọc theo phạm vi |
+| Ngưỡng | 300 ms, tối đa 6 câu truy vấn (đếm, trang, đếm theo trạng thái, mã hàng của các dòng trong trang, tên) |
+| Index dùng | `company_id, status, request_date`; `requester_id, request_date`; `department_id, request_date`; `company_id, blocked_mask`; `brand_id` |
+
+Tìm `q` theo mã hàng là một điều kiện có dòng trỏ mã đó (`EXISTS` trên bảng dòng, index `product_code`). Ví dụ `q=A01` trả các yêu cầu có số bắt đầu bằng A01 hoặc có dòng mã A01.
+
+`GET /api/production-requests/export` nhận đúng bộ lọc trên, trả tệp Excel đủ cột của danh sách kèm từng dòng sản phẩm. Ngưỡng ở mục 7.6.
+
+### 5.2 Gói chính của trang chi tiết (M2, M4)
+
+`GET /api/production-requests/{id}`
+
+| | |
+|---|---|
+| Ra: đầu | `id`, `code`, `request_date`, `company_id`, `company_name`, `brand_id`, `brand_name`, `requester_id`, `requester_name`, `department_name`, `status`, `status_label`, `approval_text` (ví dụ *Chờ Trưởng phòng Kinh doanh*), `approved_at`, `note`, `decision_reason`, `received_pct`, `blocked_statuses`, `actions` |
+| Ra: `lines[]` | `id`, `line_no`, `product_id`, `product_code`, `product_name`, `legal_name`, `category_name`, `unit_id`, `unit_name`, `pack_size`, `lead_days`, `qty_carton`, `qty`, `need_date`, `wish_processor_id`, `wish_processor_name`, `qty_ordered`, `qty_produced`, `qty_received`, `qty_remaining` (số chưa lên đơn), `blocked_statuses`, và **mọi ô của popup dòng**: `request_kind`, `bdm_btp_code`, `label_approval`, `packaging_survey`, `label_plan_ref`, `semi_plan_ref`, `other_material_note`, `customer_material_note`, `min_sale_price`, `note` |
+| Quyền | `production_request.read`, `get_scoped` |
+| Ngưỡng | 200 ms, tối đa 8 câu |
+
+Popup dòng (M4) lấy dữ liệu từ gói này, không gọi thêm. `actions` gồm `can_edit`, `can_submit`, `can_cancel`, `can_approve`, `can_return`, `can_create_order` (chuyên viên có `production_order.create` và còn dòng chưa lên hết).
+
+`lead_days` (*Số ngày sản xuất*) trả `null` ở lát b: nguồn số liệu còn mở (plan mục 15, câu 3).
+
+### 5.3 Thẻ Đơn hàng sản xuất liên kết
+
+`GET /api/production-requests/{id}/orders`
+
+| | |
+|---|---|
+| Ra | `order_count` (số đơn khác nhau, cho chữ *n đơn*), `can_open_order` (người xem có `production_order.read` hay không), `items[]` một dòng cho mỗi dòng đơn trỏ tới yêu cầu |
+| Một dòng | `order_id` (bỏ khi người xem không mở được đơn), `order_code`, `order_date`, `processor_name`, `request_line_id`, `product_code`, `status`, `status_label`, `approval_state`, `approval_done`, `approval_total`, `is_manual`, `warning` (`null`, `notice`, `late`), `sent_date`, `expected_date`, `qty_ordered`, `qty_produced`, `qty_received` |
+| Quyền | `production_request.read`; xem mục 3.4 |
+| Ngưỡng | 200 ms, tối đa 4 câu |
+
+Số của dòng là phần của dòng đơn dành cho dòng yêu cầu này (cột `qty` của bảng nối), không phải cả dòng đơn.
+
+### 5.4 Thẻ Nhập kho của yêu cầu
+
+`GET /api/production-requests/{id}/receipts`
+
+| | |
+|---|---|
+| Ra | `doc_count`, `can_open_order`, `items[]`: các lần nhập **đã vào sổ** (`state` 2, chưa bỏ) của mọi dòng đơn nối tới yêu cầu, mới nhất trước |
+| Một dòng | `doc_date`, `stock_doc_code`, `kind`, `kind_label`, `product_code`, `qty`, `lot_no`, `warehouse_label` (kho nhận, ví dụ *Kho nơi gia công X / Dùng được*), `order_code`, `order_id` (bỏ khi không mở được đơn) |
+| Quyền | `production_request.read`; xem mục 3.4 |
+| Ngưỡng | 200 ms, tối đa 4 câu |
+
+### 5.5 Lập, sửa, gửi duyệt (M3)
+
+| Đường | Việc |
+|---|---|
+| `POST /api/production-requests` | Lập nháp. Quyền `create` |
+| `PUT /api/production-requests/{id}` | Sửa khi nháp hoặc bị trả lại. Quyền `write`, `get_scoped` |
+| `POST /api/production-requests/{id}/submit` | Gửi duyệt. Quyền `write` |
+| `POST /api/production-requests/{id}/cancel` | Hủy khi chưa dòng nào lên đơn, kèm `reason`. Quyền `cancel` |
+
+Vào của lập và sửa:
+
+```json
+{"company_id": 3, "brand_id": 7, "request_date": "2026-12-26", "note": "", "submit": false,
+ "lines": [
+   {"id": null, "product_id": 120, "qty_carton": "50", "pack_size": 100, "need_date": "2027-01-20",
+    "wish_processor_id": 15, "request_kind": "Mới", "bdm_btp_code": "", "label_approval": 0, "packaging_survey": 0,
+    "label_plan_ref": "", "semi_plan_ref": "", "other_material_note": "", "customer_material_note": "",
+    "min_sale_price": null, "note": ""}
+ ]}
+```
+
+- `qty` máy tính bằng `qty_carton` nhân `pack_size`: 50 thùng, 100 gói một thùng, ra 5.000 gói.
+- Dòng có `id` là sửa, `id` trống là thêm, dòng cũ không gửi lên là xóa. Chỉ được xóa dòng chưa lên đơn.
+- `submit: true` là lưu rồi gửi duyệt trong cùng giao dịch.
+- Ra: gói chính như mục 5.2, kèm `warnings`.
+- Ngưỡng: 300 ms cho yêu cầu 20 dòng.
+
+### 5.6 Duyệt, trả lại của yêu cầu
+
+Đi qua đường chung của Luồng phê duyệt (luồng một bước, chế độ cũ). Cầu nối của yêu cầu: đủ duyệt thì `status` sang 30 *Đã duyệt, chờ lên đơn* và các dòng mở ra ở thẻ *Chờ lên đơn*; trả lại thì sang 60 kèm `decision_reason`.
+
+### 5.7 Danh mục cho trang lập
+
+| Đường | Ra | Ghi chú |
+|---|---|---|
+| `GET /api/production-requests/meta/approver-preview?company_id=&department_id=` | Tên người hoặc nhóm sẽ nhận việc duyệt bước đầu | Ô *Người duyệt* trước khi gửi. Như đường xem trước người duyệt của Đơn mua hàng |
+| `GET /api/products?...` (đường có sẵn) | `product_code`, tên, tên pháp lý, phân loại, đơn vị | Dùng lại đường tìm sản phẩm của danh mục; nếu thiếu tên pháp lý thì thêm trường, không lập đường mới |
+| `GET /api/suppliers?is_processor=1` (đường có sẵn) | Nơi gia công | Lọc nhà cung cấp có cờ gia công |
+
+`pack_size` gợi ý: lấy quy cách thùng gần nhất của mã (bảng quy cách của phần Kho). Người dùng sửa được; số trên dòng là số chép lại lúc lập.
+
+## 6. Lát c: Đơn hàng sản xuất tới bước gửi nơi gia công
+
+Gốc đường: `/api/production-orders`.
+
+### 6.1 Danh sách đơn (M5, thẻ Danh sách đơn)
+
+`GET /api/production-orders`
+
+| | |
+|---|---|
+| Vào | `q` (số đơn, mã hàng, tên nơi gia công), `status` (một hoặc nhiều trong 18 mã), `processor_id`, `warning` (`notice`, `late`), `owner_id`, `date_from`, `date_to` (theo ngày đơn), `approving=1` (đang duyệt), `manual=1` (đặt tay), `page`, `page_size`, `sort` (`code`, `order_date`, `sent_date`, `expected_date`), `order` |
+| Ra | `total`, `items[]`, `status_counts` (như mục 5.1), `waiting_line_count` (số dòng yêu cầu đang chờ lên đơn, cho số trên thẻ *Chờ lên đơn*) |
+| Một dòng | `id`, `code`, `order_date`, `processor_id`, `processor_name`, `product_codes`, `status`, `status_label`, `approval_state`, `approval_done`, `approval_total`, `is_manual`, `warning`, `sent_date`, `expected_date`, `qty_ordered_total`, `qty_produced_total`, `qty_received_total`, `owner_id`, `owner_name` |
+| Quyền | `production_order.read`, lọc theo phạm vi |
+| Ngưỡng | 300 ms, tối đa 6 câu |
+
+Cảnh báo tính lúc đọc từ hai ngưỡng ở cấu hình (mặc định 3 và 5 ngày). Ví dụ: đơn lập ngày 18/12, hôm nay 26/12, chưa gửi: 8 ngày, quá 5, ra `late`. Đơn lập 18/12 gửi 20/12: 2 ngày, không cảnh báo. Lọc `warning=late` là: (chưa gửi và ngày đơn trước hôm nay quá 5 ngày) hoặc (đã gửi và `send_delay_days` lớn hơn 5).
+
+`GET /api/production-orders/export` nhận cùng bộ lọc, trả tệp Excel một dòng mỗi dòng đơn.
+
+### 6.2 Thẻ Chờ lên đơn (M5)
+
+`GET /api/production-orders/waiting-lines`
+
+| | |
+|---|---|
+| Vào | `company_id`, `wish_processor_id`, `q` (mã hàng), `page`, `page_size`; sắp theo `need_date` tăng, rồi `id` |
+| Một dòng | `request_line_id`, `request_id`, `request_code`, `product_id`, `product_code`, `product_name`, `qty`, `qty_ordered`, `qty_remaining`, `need_date`, `wish_processor_id`, `wish_processor_name`, `company_id`, `company_name` |
+| Quyền | `production_order.create` (thẻ chỉ hiện cho người lên đơn được), phạm vi công ty theo `production_order` |
+| Ngưỡng | 300 ms, tối đa 6 câu |
+| Index dùng | `is_open, need_date` trên dòng yêu cầu |
+
+### 6.3 Trang tạo đơn (M6)
+
+`GET /api/production-orders/prefill?request_line_ids=11,12,40`
+
+Trả `suggested_processor_id`, `suggested_processor_name` (nơi mong muốn của dòng đầu), `company_id`, và mỗi dòng: `request_line_id`, `request_code`, `product_id`, `product_code`, `product_name`, `legal_name`, `unit_name`, `pack_size`, `wish_processor_name`, `qty_remaining`. Dòng thuộc hai công ty khác nhau thì trả lỗi 400 *Các dòng phải cùng một công ty* (một đơn một công ty vì tồn kho tính theo công ty). Ngưỡng 200 ms, 4 câu.
+
+`POST /api/production-orders`
+
+```json
+{"company_id": 3, "processor_id": 15, "order_date": "2026-12-26", "note": "",
+ "lines": [{"request_line_id": 11, "product_id": 120, "qty_ordered": "5000", "qty_sample": "20"},
+           {"request_line_id": null, "product_id": 131, "qty_ordered": "300", "qty_sample": "0"}]}
+```
+
+- Dòng có `request_line_id` thì máy tạo dòng nối với `qty` bằng `qty_ordered`; trống là dòng không từ yêu cầu.
+- Đặt vượt số còn chờ: cảnh báo `over_request`, vẫn lưu. Ví dụ dòng yêu cầu 5.000, đã lên đơn 4.000, đơn này đặt 2.000: cảnh báo *đặt 2.000, còn chờ 1.000*.
+- Nơi gia công khác nơi Kinh doanh mong muốn: cảnh báo, vẫn lưu.
+- Ra: `id`, `code`, `warnings`. Quyền `production_order.create`. Ngưỡng 400 ms cho đơn 20 dòng.
+
+### 6.4 Gói chính của trang chi tiết (M7 thẻ 1 và 2)
+
+`GET /api/production-orders/{id}`
+
+| | |
+|---|---|
+| Ra: đầu | `id`, `code`, `company_id`, `company_name`, `requests` (mảng `{id, code}`), `processor_id`, `processor_name`, `owner_id`, `owner_name`, `order_date`, `sent_date`, `material_ready_date`, `expected_date`, `plan_change_note`, `processor_note`, `note`, `split_from` (`{id, code}` hoặc `null`) |
+| Ra: trạng thái | `status`, `status_label`, `status_mode` (1 máy, 2 tay), `auto_status`, `auto_status_label` (luật tự động lúc này cho ra gì), `manual_by_name`, `manual_at`, `manual_reason`, `closed`, `close_reason`, `fully_received` |
+| Ra: duyệt | `approval_state`, `approval_done`, `approval_total`, `approved_at` |
+| Ra: số máy tính | `warning`, `delay_days`, `material_ready_all_date` (ngày muộn nhất trong các ngày đủ của khối Nguyên liệu và khối Vật tư bao bì; `null` khi còn dòng chưa có ngày), `last_receipt_date`, `qty_invoiced_not_received_total` |
+| Ra: `lines[]` | `id`, `line_no`, `product_id`, `product_code`, `product_name`, `legal_name`, `category_name`, `unit_name`, `pack_size`, `brand_name`, `qty_ordered`, `qty_sample`, `qty_sent`, `qty_produced`, `qty_invoiced`, `qty_received`, `qty_returned`, `qty_remaining`, `produce_label` (`under`, `exact`, `over`), `receipt_count`, `request_line_id`, `request_code`, `wish_processor_name` |
+| Ra | `actions` (mục 3.3) |
+| Quyền | `production_order.read`, `get_scoped` |
+| Ngưỡng | 200 ms, tối đa 8 câu |
+
+Số tính lúc đọc, ví dụ dòng đặt 5.000, mẫu 20, đã làm 3.000: `qty_sent` 5.020, `qty_remaining` 2.020, `produce_label` `under`. Ô *Kiểm tra NCC* màn tự so `processor_name` với `wish_processor_name` từng dòng.
+
+### 6.5 Sửa đầu đơn, ngày mốc, số đặt
+
+| Đường | Vào | Luật |
+|---|---|---|
+| `PATCH /api/production-orders/{id}` | Một hoặc nhiều trong: `owner_id`, `processor_id`, `order_date`, `plan_change_note`, `processor_note`, `note` | Đổi nơi gia công chỉ khi chưa gửi duyệt. Quyền `write` |
+| `PATCH /api/production-orders/{id}/dates` | `sent_date`, `material_ready_date`, `expected_date` (gửi `null` để xóa) | `sent_date` chỉ nhận khi đơn đủ duyệt (`can_edit_sent_date`). Ghi ngày gửi thì máy tính `send_delay_days`. Lưu xong tính lại trạng thái |
+| `PATCH /api/production-orders/{id}/lines/{line_id}` | `qty_ordered`, `qty_sample`, `note` | Sửa được cả sau khi gửi, không phải duyệt lại, có nhật ký (plan mục 15, câu 10). Bộ phận Sự cố sửa được `qty_sample` |
+| `POST /api/production-orders/{id}/lines` và `DELETE .../lines/{line_id}` | Như một dòng ở mục 6.3 | Chỉ khi chưa gửi duyệt hoặc bị trả lại |
+| `POST /api/production-orders/{id}/submit` | không | Gửi duyệt cả đơn. Quyền `write` |
+
+Ra của ba đường đầu: gói chính rút gọn gồm đầu, trạng thái, `actions`, `status_changed` (`{from_label, to_label}` hoặc `null`) để màn báo *Trạng thái đơn: Đã có lịch SX*. Ngưỡng 300 ms.
+
+Ví dụ: đơn *Chưa gửi đơn, đủ duyệt*; ghi `sent_date` 26/12 thì trạng thái sang *Chưa có lịch SX*; ghi thêm `expected_date` 10/01 thì sang *Đã có lịch SX*.
+
+### 6.6 Tách đơn (M12)
+
+| Đường | Vào, ra |
+|---|---|
+| `GET /api/production-orders/{id}/split-targets` | Đơn đích hợp lệ: cùng công ty, cùng nơi gia công, chưa gửi, chưa gửi duyệt, chưa hủy. Mỗi đơn `id`, `code`, `product_codes` |
+| `POST /api/production-orders/{id}/split` | `{"line_ids": [52], "target_order_id": null}`. Trống là đơn mới. Ra `target_order_id`, `target_order_code` |
+
+Luật: chỉ khi đơn gốc chưa gửi nơi gia công; không chuyển hết mọi dòng (400 *Phải giữ lại ít nhất một dòng ở đơn gốc*); dòng chuyển mang theo dòng nối yêu cầu và phần các bộ phận đã ghi; đơn gốc giữ phiên duyệt; đơn mới có `split_from_id` và duyệt lại từ đầu; nhật ký hai đơn ghi dòng nào đi đâu. Quyền `write`. Ngưỡng 400 ms.
+
+### 6.7 Đổi trạng thái tay, trả về tự động (M12)
+
+| Đường | Vào, ra |
+|---|---|
+| `GET /api/production-orders/meta/statuses` | 18 trạng thái: `code`, `label`, `auto` (máy tự đặt được), `manual` (chọn tay được), `manager_only` (chỉ Quản lý sản xuất: *Hủy đơn*). Đọc một lần, màn giữ lại |
+| `POST /api/production-orders/{id}/status` | `{"status": 130, "reason": "Nơi gia công báo chờ kiểm nhãn"}` (130 là *Kiểm tra nhãn*, bảng mã ở thiết kế dữ liệu mục 4.3). Lý do bắt buộc. Ra như mục 6.5 |
+| `POST /api/production-orders/{id}/status/auto` | Bỏ đặt tay, máy tính lại ngay. Ra như mục 6.5 |
+
+Mỗi lần đổi ghi một dòng `tab_production_status_log`. Chọn *Hủy đơn* cần `production_order.cancel`; đơn đã có lần nhập vào sổ thì cảnh báo, không chặn.
+
+### 6.8 Đóng đơn, mở lại
+
+| Đường | Luật |
+|---|---|
+| `POST /api/production-orders/{id}/close` | `{"reason": ""}`. `fully_received` sai thì lý do bắt buộc. Trạng thái sang *Hoàn thành*. Quyền `write` |
+| `POST /api/production-orders/{id}/reopen` | Chỉ Quản lý sản xuất (`cancel`). Trạng thái tính lại |
+
+### 6.9 Khung ghi của bộ phận (M9)
+
+`GET /api/production-orders/{id}/depts/{dept_code}`
+
+| | |
+|---|---|
+| Ra | `dept_code`, `dept_name`, `stage`, `fields[]` (`field_key`, `label`, `data_type`, `options`), `state_options[]`, `locked`, `can_edit`, `approved_by_name`, `approved_at`, `rows[]` |
+| Một dòng | `order_line_id`, `product_code`, `product_name`, `qty_ordered`, `unit_name`, `state`, `ready_date_internal`, `ready_date_tax`, `values` (khóa theo `field_key`), và `qty_sample` khi là bộ phận Sự cố |
+| Quyền | `production_order.read` để xem; `can_edit` đúng khi người xem là người duyệt được của nhánh này và phần chưa khóa |
+| Ngưỡng | 200 ms, tối đa 4 câu |
+
+| Đường | Việc |
+|---|---|
+| `PUT /api/production-orders/{id}/depts/{dept_code}` | `{"rows": [{"order_line_id": 52, "state": 1, "ready_date_internal": "2027-01-05", "values": {"formula": "CT-01"}}]}`. Lưu, chưa duyệt |
+| `POST /api/production-orders/{id}/depts/{dept_code}/approve` | Như trên kèm `comment`. Lưu rồi duyệt nhánh trong cùng giao dịch. Còn dòng chưa ở trạng thái đạt của khối thì trả `warnings`, vẫn duyệt |
+| `POST /api/production-orders/{id}/depts/{dept_code}/return` | `{"reason": ""}`. Trả lại để sửa; lý do bắt buộc |
+| `POST /api/production-orders/{id}/depts/{dept_code}/reject` | `{"reason": ""}`. Từ chối cả đơn |
+
+Định nghĩa ô lấy từ `tab_production_dept_field` (thiết kế dữ liệu mục 4.8), **màn dựng khung theo đúng định nghĩa, không viết cứng ô**:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `field_key` | Khóa không đổi, cũng là khóa trong `values` |
+| `label` | Nhãn hiện trên màn |
+| `data_type` | 1 chữ, 2 ngày, 3 số, 4 chọn |
+| `options` | Mảng `{value, label}` khi là ô chọn; `null` khi không |
+
+Hai ngày đủ không nằm trong `fields` mà là hai cột cố định `ready_date_internal`, `ready_date_tax`; trả thêm `has_ready_dates` (đúng ở khối Nguyên liệu và khối Vật tư bao bì) để màn biết có hiện hai cột này không. `state_options` là mảng `{value, label}` của bộ trạng thái khối (`state_set`).
+
+Ví dụ một phần kết quả của khối Nguyên liệu:
+
+```json
+{"dept_code": "material", "has_ready_dates": true, "locked": false, "can_edit": true,
+ "state_options": [{"value": 1, "label": "Đủ tồn"}, {"value": 3, "label": "Mua"}],
+ "fields": [{"field_key": "formula", "label": "Công thức", "data_type": 1, "options": null}],
+ "rows": [{"order_line_id": 52, "product_code": "A01", "state": 3, "ready_date_internal": "2027-01-05",
+           "ready_date_tax": null, "values": {"formula": "CT-01"}}]}
+```
+
+Ngưỡng ghi: 400 ms cho đơn 20 dòng. Giá trị của ô kiểm theo `data_type` (ngày phải là ngày, chọn phải nằm trong `options`); ô lạ không có trong khai báo thì bỏ qua và trả cảnh báo.
+
+### 6.10 In đơn (M11, mẫu mặc định)
+
+`GET /api/production-orders/{id}/print?format=xlsx` trả tệp Excel theo mẫu mặc định (plan mục 18.5). Quyền `production_order.print`. Bộ điền mẫu thuộc gói G6 của Agent 3; đường này chỉ gọi bộ điền với dữ liệu gói chính và phần các bộ phận ghi.
+
+## 7. Lát d: Nhập kho và tiến độ
+
+### 7.1 Popup dòng đơn (M8)
+
+`GET /api/production-orders/{id}/lines/{line_id}`
+
+| | |
+|---|---|
+| Ra: dòng | Mọi trường của dòng ở mục 6.4, thêm `request_code`, `need_date`, `request_note`, `shelf_life_months` (hạn dùng của mã, để màn tính sẵn hạn khi gõ ngày sản xuất) |
+| Ra: kho | `warehouses`: `{"processor": {"id", "label"}, "company": {"id", "label"}}`, ngăn *Dùng được* của kho nơi gia công và của kho công ty mặc định. Màn điền sẵn kho xuất, kho nhận theo loại; `null` khi nơi gia công chưa có kho bật sổ |
+| Ra: quyền | `can_edit_receipts`, `can_edit_qty`, `can_edit_sample` |
+| Ra: `receipts[]` | `id`, `receipt_no`, `kind`, `doc_date`, `qty`, `from_warehouse_id`, `from_warehouse_label`, `to_warehouse_id`, `to_warehouse_label`, `lot_no`, `mfg_date`, `exp_date`, `invoice_no`, `invoice_date`, `lab_request_code`, `lab_sent_date`, `lab_reply_date`, `lab_result`, `lab_resolved`, `vehicle_no`, `driver_name`, `note`, `is_cancelled`, `state` (1 chờ ghi sổ, 2 khớp sổ, 3 đã gỡ khỏi sổ, 4 ghi sổ lỗi), `posted_qty`, `stock_doc_code`, `sync_error`. Gồm cả lần nhập đã bỏ |
+| Quyền | `production_order.read` |
+| Ngưỡng | 200 ms, tối đa 4 câu |
+
+Kho theo loại:
+
+| `kind` | Loại nhập xuất | Kho xuất | Kho nhận |
+|---|---|---|---|
+| 1 Nhập thành phẩm | `NHAP_TP` | không | Kho nơi gia công |
+| 2 Nhập mẫu | `NHAP_MAU` | không | Kho nơi gia công |
+| 3 Nhập dư | `NHAP_DU` | không | Kho nơi gia công |
+| 4 Nhận về kho | `CHUYEN_KHO` | Kho nơi gia công | Kho công ty |
+| 5 Trả hàng | `CHUYEN_KHO` | Kho công ty | Kho nơi gia công |
+
+Lý do chọn loại ở [thiết kế dữ liệu mục 11, điểm 6](thiet-ke-du-lieu.md).
+
+### 7.2 Lưu các lần nhập một lượt (M8)
+
+`POST /api/production-orders/{id}/lines/{line_id}/receipts`
+
+```json
+{"qty_ordered": null, "qty_sample": null,
+ "create": [{"kind": 1, "doc_date": "2026-12-26", "qty": "3000", "lot_no": "L2612", "mfg_date": "2026-12-24",
+             "to_warehouse_id": 88, "invoice_no": "", "lab_request_code": "", "note": ""}],
+ "update": [{"id": 905, "qty": "3500"}],
+ "cancel": [906]}
+```
+
+Máy làm theo hai bước (lý do ở thiết kế dữ liệu mục 7):
+
+1. Một giao dịch: kiểm hết dữ liệu, ghi các lần nhập (thêm, sửa, hủy mềm) và số đặt, số mẫu nếu có. Lỗi kiểm là trả 400 kèm `errors` theo ô (`create[0].doc_date`), không ghi gì.
+2. Với mỗi lần nhập có thay đổi đụng sổ kho: lập, lập thêm phần chênh, hoặc hủy rồi lập lại phiếu kho, **mỗi lần nhập một giao dịch riêng**. Lỗi ở một lần nhập không làm lùi các lần khác; lần đó ở trạng thái *vào sổ lỗi* kèm `sync_error`.
+
+Ra:
+
+```json
+{"receipts": [{"id": 905, "state": 2, "stock_doc_code": "PN00412", "sync_error": ""},
+              {"id": 907, "state": 4, "stock_doc_code": "", "sync_error": "Tháng 12 của kho đã chốt"}],
+ "line": {"qty_produced": "3500.000", "qty_received": "0.000", "qty_remaining": "1520.000", "produce_label": "under"},
+ "status_changed": {"from_label": "Đã có lịch SX", "to_label": "Đang nhận hàng"},
+ "summary": {"created": 1, "updated": 1, "cancelled": 1, "failed": 1}}
+```
+
+- Câu hỏi *tạo n, cập nhật m, hủy k phiếu* màn tự đếm trước khi gửi. `summary` là kết quả thật sau khi lưu.
+- Ngày của lần nhập không được sau hôm nay (luật phiếu kho số 9): kiểm ở bước 1, báo theo ô.
+- Sửa riêng số hóa đơn, ngày hóa đơn, ô Lab, biển số, tài xế, ghi chú không lập lại phiếu kho.
+- Quyền `production_order.write`.
+- Ngưỡng: 800 ms cho 20 lần nhập.
+
+`POST /api/production-orders/{id}/receipts/{receipt_id}/retry` làm lại bước 2 cho một lần nhập *vào sổ lỗi* hoặc *chưa vào sổ*. Ra một phần tử như `receipts[]` ở trên. Ngưỡng 300 ms.
+
+### 7.3 Thẻ Nhập kho của đơn (M7 thẻ 4)
+
+`GET /api/production-orders/{id}/receipts`
+
+| | |
+|---|---|
+| Ra | `active_count` (số lần nhập chưa hủy), `items[]` mọi lần nhập của các dòng, kể cả đã hủy (màn gạch ngang) |
+| Một dòng | `id`, `order_line_id`, `doc_date`, `stock_doc_code`, `kind`, `kind_label`, `warehouse_label`, `product_code`, `qty`, `posted_qty`, `lot_no`, `lab_sent_date`, `lab_result`, `lab_resolved`, `invoice_no`, `is_cancelled`, `state`, `sync_error` |
+| Quyền | `production_order.read` |
+| Ngưỡng | 200 ms, tối đa 4 câu |
+
+### 7.4 Màn Tiến độ sản xuất (M10)
+
+`GET /api/production-progress`
+
+| | |
+|---|---|
+| Một dòng | Một lần nhập chưa hủy; dòng đơn chưa có lần nhập nào vẫn ra một dòng (các cột của lần nhập để trống) |
+| Cột | `order_id`, `order_code`, `request_id`, `request_code`, `company_name`, `brand_name`, `processor_name`, `owner_name`, `order_date`, `product_code`, `product_name`, `unit_name`, `qty_ordered`, `status`, `status_label`, `sent_date`, `expected_date`, `receipt_id`, `receipt_kind`, `stock_doc_code`, `doc_date`, `receipt_qty`, `lot_no`, `lab_result`, `invoice_no`, `invoice_date`, `line_qty_produced`, `line_qty_received`, `receive_state` (`none`, `partial`, `full`), `warning`, `file_count` |
+| Vào | `q` (số đơn, số yêu cầu, nơi gia công, mã hoặc tên sản phẩm, số phiếu), `company_id`, `processor_id`, `status`, `receive_state`, `date_field` (`order_date` hoặc `doc_date`), `date_from`, `date_to`, `page`, `page_size`, `sort` (mọi cột), `order` |
+| Quyền | `production_order.read`, phạm vi công ty |
+| Ngưỡng | 400 ms, tối đa 6 câu |
+
+Câu đọc bắt đầu từ bảng đơn (lọc theo index), nối xuống dòng đơn rồi nối trái sang lần nhập. Sắp theo cột của lần nhập thì dòng không có lần nhập nằm cuối. Nếu trang sâu chậm thì chuyển sang phân trang theo mốc, không đổi tên trường.
+
+`GET /api/production-progress/export` cùng bộ lọc, đủ 27 cột.
+
+### 7.5 Danh sách hàng cần nhận (M11, bản in)
+
+`GET /api/production-orders/{id}/receiving-list?format=xlsx` (thêm `format=json` để màn xem trước). Mỗi dòng: `product_code`, `product_name`, `legal_name`, `unit_name`, `cartons`, `loose`, `total`, `latest_mfg_date`. Chỉ lấy dòng còn hàng ở kho nơi gia công: số đã làm trừ số đã nhận về cộng số trả lại. Ví dụ đã làm 3.020, đã nhận về 2.000, quy cách 100: còn 1.020, ra 10 thùng và 20 lẻ.
+
+### 7.6 Xuất Excel
+
+Ba đường xuất (yêu cầu, đơn, tiến độ) đọc theo lô 2.000 dòng, không tải hết vào bộ nhớ. Tới 10.000 dòng thì trả tệp ngay, xong trong 15 giây. Quá 10.000 dòng thì trả `{"job_id": "..."}` và chạy nền bằng bộ việc nền có sẵn; người dùng nhận chuông khi tệp xong. Quyền `export` của khóa tương ứng.
+
+## 8. Lát e: Lát 2
+
+### 8.1 Đơn giá và công nợ (M7 thẻ 6)
+
+| Đường | Vào, ra |
+|---|---|
+| `GET /api/production-orders/{id}/payables` | `payable`, `requested`, `paid`, `remaining`; `lines[]` (`order_line_id`, `product_code`, `unit_price`); `entries[]` khoản phải trả theo lần nhập (`date`, `stock_doc_code`, `product_code`, `qty`, `unit_price`, `amount`) kèm `entries_total`; `payment_requests[]` (`id`, `code`, `date`, `amount`, `status`, `status_label`, `creator_name`, `note`) |
+| `PATCH /api/production-orders/{id}/lines/{line_id}/price` | `{"unit_price": "1250.0000"}`. Quyền `production_price.write`. Không sinh lại khoản phải trả cũ; chỉ áp cho lần nhập xác nhận sau, và cảnh báo nếu đã có khoản theo giá cũ |
+| `GET /api/production-orders/{id}/payment-request-prefill` | `supplier_id`, `supplier_name`, `payable`, `requested`, `not_requested`, `source_ref` để mở trang tạo Yêu cầu thanh toán của Tài chính điền sẵn |
+
+Quyền đọc thẻ: `production_price.read`. Người không có quyền này gọi gói chính vẫn được, nhưng không có `unit_price` ở bất kỳ đâu. Ngưỡng 200 ms, 4 câu.
+
+Ví dụ: lần nhập 3.000 gói, đơn giá 1.250: khoản phải trả 3.750.000. Đã có yêu cầu thanh toán 2.000.000 đã chi: `paid` 2.000.000, `remaining` 1.750.000.
+
+Hộp *Tạo yêu cầu thanh toán* mở trang của Tài chính với dữ liệu điền sẵn, không lập thẳng trong hộp: duyệt và chi vẫn ở phần Tài chính (plan mục 10).
+
+### 8.2 Vật tư đã xuất (M7 thẻ 5)
+
+`GET /api/production-orders/{id}/materials`: các dòng phiếu kho đã xác nhận có chứng từ gốc là đơn này, trừ phiếu nhập của chính các lần nhập. Mỗi dòng `group` (`packaging`, `material`, `semi`), `item_code`, `item_name`, `qty`, `unit_name`, `warehouse_name`, `stock_doc_code`. Không có phiếu nào thì `items` rỗng. Ngưỡng 200 ms, 4 câu.
+
+`GET /api/production-orders/{id}/issue-request-prefill`: vật tư theo định mức của các dòng, để mở trang phiếu đề nghị xuất kho điền sẵn. Mã chưa có định mức thì không có dòng.
+
+### 8.3 Mẫu in theo nơi gia công, bộ hồ sơ
+
+Thuộc gói G6 (Agent 3 thiết kế, Agent 2 rà). Đường dự kiến, để màn biết chỗ gọi:
+
+| Đường | Việc |
+|---|---|
+| `GET /api/production-print-templates` | Danh sách: `processor_id`, `processor_name`, `template_file`, `is_custom`, `column_count` |
+| `PUT /api/production-print-templates/{processor_id}` | Tải mẫu lên, chọn cột trong 18 khóa cột |
+| `DELETE /api/production-print-templates/{processor_id}` | Về mẫu mặc định |
+| `GET /api/production-orders/{id}/dossier.zip` | Tải bộ hồ sơ |
+
+### 8.4 Tệp, trao đổi, lịch sử thao tác
+
+Dùng đường chung theo loại chứng từ, khai thêm hai loại `production_request`, `production_order` ở sổ tệp, sổ trao đổi, phạm vi tệp. Ngưỡng mỗi thẻ 200 ms, 4 câu; ba bảng dùng chung cần index ghép ở thiết kế dữ liệu mục 11, điểm 7.
+
+Danh mục loại tệp (cột `doc_type` của `tab_file_link`), khai cùng chỗ với loại tệp của các chứng từ khác:
+
+| Chứng từ | `doc_type` | Nhãn |
+|---|---|---|
+| `production_order` | `processor_order` | Đơn gửi nơi gia công |
+| | `invoice` | Hóa đơn |
+| | `handover` | Biên bản giao nhận |
+| | `stock_receipt` | Phiếu nhập kho |
+| | `mockup` | Mockup |
+| | `other` | Khác |
+| `production_request` | `mockup` | Mockup |
+| | `other` | Khác |
+
+Thẻ tệp lấy danh mục này qua đường danh mục loại tệp chung theo `entity`; lát b đã cần cho yêu cầu, lát c cho đơn.
+
+## 9. Bảng tổng hợp đường gọi và ngưỡng
+
+| Lát | Đường | Màn | Ngưỡng | Câu tối đa |
+|---|---|---|---|---|
+| b | `GET /production-requests` | M1 | 300 ms | 6 |
+| b | `GET /production-requests/export` | M1 | 15 s tới 10.000 dòng | theo lô |
+| b | `GET /production-requests/{id}` | M2, M4 | 200 ms | 8 |
+| b | `GET /production-requests/{id}/orders` | M2 | 200 ms | 4 |
+| b | `GET /production-requests/{id}/receipts` | M2 | 200 ms | 4 |
+| b | `POST`, `PUT /production-requests`, `/submit`, `/cancel` | M3 | 300 ms | không đặt |
+| b | `GET /production-requests/meta/approver-preview` | M3 | 200 ms | 4 |
+| c | `GET /production-orders` | M5 | 300 ms | 6 |
+| c | `GET /production-orders/waiting-lines` | M5 | 300 ms | 6 |
+| c | `GET /production-orders/prefill` | M6 | 200 ms | 4 |
+| c | `POST /production-orders` | M6 | 400 ms | không đặt |
+| c | `GET /production-orders/{id}` | M7 | 200 ms | 8 |
+| c | `PATCH /production-orders/{id}`, `/dates`, `/lines/{line_id}` | M7, M8 | 300 ms | không đặt |
+| c | `GET /production-orders/{id}/split-targets`, `POST /split` | M12 | 200 ms, 400 ms | 4 |
+| c | `GET /meta/statuses`, `POST /status`, `/status/auto` | M12 | 300 ms | không đặt |
+| c | `POST /close`, `/reopen` | M12 | 300 ms | không đặt |
+| c | `GET /depts/{dept_code}` | M9 | 200 ms | 4 |
+| c | `PUT /depts/{dept_code}`, `/approve`, `/return`, `/reject` | M9 | 400 ms | không đặt |
+| c | `GET /production-orders/{id}/print` | M11 | 3 s | không đặt |
+| d | `GET /production-orders/{id}/lines/{line_id}` | M8 | 200 ms | 4 |
+| d | `POST .../lines/{line_id}/receipts` | M8 | 800 ms cho 20 lần nhập | không đặt |
+| d | `POST .../receipts/{receipt_id}/retry` | M8 | 300 ms | không đặt |
+| d | `GET /production-orders/{id}/receipts` | M7 | 200 ms | 4 |
+| d | `GET /production-progress`, `/export` | M10 | 400 ms; 15 s | 6 |
+| d | `GET /production-orders/{id}/receiving-list` | M11 | 1 s | 4 |
+| e | `GET /payables`, `PATCH /price`, `GET /payment-request-prefill` | M7, M12 | 200 ms | 4 |
+| e | `GET /materials`, `/issue-request-prefill` | M7 | 200 ms | 4 |
+| e | Mẫu in, bộ hồ sơ | M11 | do G6 đặt | |
+
+## 10. Câu còn mở
+
+1. *Số ngày sản xuất* (`lead_days`): lấy theo mã hàng hay theo nơi gia công. Lát b trả `null` (plan mục 15, câu 3).
+2. Kho công ty mặc định khi *Nhận về kho*: lấy kho công ty đầu tiên bật sổ của công ty đơn, hay để người dùng chọn ở popup. Bản này trả một kho gợi ý và cho sửa ô kho nhận.
+3. Trả hàng (`kind` 5) đang hiểu là hàng của mình quay lại kho nơi gia công (phiếu chuyển). Nếu phòng hiểu là trả đứt cho nơi gia công (hàng ra khỏi sở hữu) thì đổi sang phiếu xuất; hợp đồng không đổi tên trường.
