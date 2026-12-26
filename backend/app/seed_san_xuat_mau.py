@@ -400,6 +400,14 @@ class Seeder:
         data = ReceiptBatchIn(create=[ReceiptFields(**item) for item in create],
                               update=[ReceiptUpdateIn(**item) for item in update], cancel=list(cancel))
         out = receipt_service.save_batch(self.db, order, line, data, self.user("SX_CV"))
+        #  Plan điều 53: lượt hơn 3 lần nhập chỉ lưu ở chờ ghi sổ; ghi sổ lần lượt như màn gọi Làm lại, đúng thứ tự máy trả.
+        from app.modules.production.model import ProductionOrder, ProductionReceipt
+
+        for rid in out.get("pending_ids", []):
+            self.db.expire_all()
+            done = receipt_service.retry(self.db, self.db.get(ProductionOrder, order.id),
+                                         self.db.get(ProductionReceipt, rid), self.user("SX_CV"))
+            out.setdefault("warnings", []).extend(done.get("warnings") or [])
         self.db.refresh(order)
         return out
 
