@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 18:15.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 18:35.
 
 ## 1. Nhìn nhanh
 
@@ -20,7 +20,9 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 **Chuẩn bị kiểm thử: đủ.** Phiếu kiểm đã có (hơn 130 mục so màn với bản mẫu, hơn 40 thao tác, 28 ca quyền); kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ của tám loại chứng từ đã có mốc: không có bài đỏ có sẵn.
 
-**Đợt sau, không tính vào số trên: 0%.** Công nợ nơi gia công, mẫu in riêng theo nơi gia công, tải bộ hồ sơ, phiếu xuất vật tư từ đơn, chuyển đơn dở từ sheet.
+**Mở thêm chiều 26/12, tính riêng: Công nợ nơi gia công `░░░░░░░░░░ 5%`.** Đã có thiết kế; máy chủ giao Agent 5, thẻ Công nợ trên đơn giao Agent 2. Không cộng vào số của đợt để con số ở trên không bị tụt.
+
+**Đợt sau, không tính vào số trên: 0%.** Mẫu in riêng theo nơi gia công, tải bộ hồ sơ, phiếu xuất vật tư từ đơn, chuyển đơn dở từ sheet.
 
 ## 2. Ai đang làm gì
 
