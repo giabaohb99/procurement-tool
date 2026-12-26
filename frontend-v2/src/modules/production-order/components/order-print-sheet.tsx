@@ -7,6 +7,17 @@ export function headerValue(data: OrderPrintPreview, key: string): string {
   return data.header.find((item) => item.key === key)?.value ?? ''
 }
 
+/**
+ * Bề rộng gợi ý của vài cột (bảng tự co giãn, ô đầu bảng có width là bề rộng tối thiểu). Tên sản phẩm, tên pháp lý cần
+ * rộng, không thì mỗi dòng cao bốn hàng chữ, tốn trang khi in; năm cột VTBB co lại. Cột khác để trình duyệt tự chia.
+ */
+function columnWidth(key: string): string | undefined {
+  if (key === 'ten_san_pham') return '30mm'
+  if (key === 'ten_phap_ly') return '24mm'
+  if (key.startsWith('vtbb_')) return '16mm'
+  return undefined
+}
+
 function otherHeader(data: OrderPrintPreview) {
   return data.header.filter((item) => !SHOWN_KEYS.has(item.key) && item.value)
 }
@@ -51,7 +62,12 @@ export function OrderPrintSheet({ data, orderCode }: { data: OrderPrintPreview; 
           <thead>
             <tr>
               {data.columns.map((column) => (
-                <th key={column.key} className="border px-2 py-1 text-left font-semibold">
+                <th
+                  key={column.key}
+                  data-col={column.key}
+                  style={{ width: columnWidth(column.key) }}
+                  className="border px-2 py-1 text-left font-semibold"
+                >
                   {column.label}
                 </th>
               ))}
@@ -61,7 +77,7 @@ export function OrderPrintSheet({ data, orderCode }: { data: OrderPrintPreview; 
             {data.rows.map((row, index) => (
               <tr key={index}>
                 {data.columns.map((column) => (
-                  <td key={column.key} className="border px-2 py-1 align-top whitespace-pre-line">
+                  <td key={column.key} data-col={column.key} className="border px-2 py-1 align-top whitespace-pre-line">
                     {row[column.key] ?? ''}
                   </td>
                 ))}
