@@ -11,7 +11,8 @@ Cách đo (phiếu kiểm 9.2, 9.3):
 - Mỗi dòng: gọi khởi động 2 lần, rồi 20 lần đổi tham số trong cùng nhóm; lấy lần chậm thứ hai (lần 19 trên 20).
 - Đếm câu SQL bằng sự kiện ``before_cursor_execute`` của engine ứng dụng; trừ số câu nền đo bằng một đường rỗng.
 - Danh sách: so số câu giữa trang 20 và trang 200 dòng, phải bằng nhau.
-- Lưu popup (H15): 5, 10, 20 lần nhập mới; số câu của 20 không quá 2,2 lần số câu của 10.
+- Lưu popup (plan điều 53): H15a ba lượt 3 lần nhập (ghi sổ ngay), H15b một lượt 20 lần (chỉ lưu, chờ ghi sổ), H15c ghi
+  sổ từng lần chờ qua đường làm lại; tự báo *đường lỗi* khi lần nhập không khớp sổ hoặc số phiếu kho khác số lần nhập.
 
 Đường nào trả 404 hoặc 405 (chưa có ở commit đo) thì ghi *chưa có đường*, không tính là trượt.
 
@@ -205,33 +206,91 @@ def run_case(client, engine, case: dict, base_q: int) -> dict:
     return out
 
 
-def run_h15(client, engine, f: dict, base_q: int) -> dict:
-    """Lưu popup với 5, 10, 20 lần nhập mới vào một dòng đơn còn mở. Ghi dữ liệu vào sx_lon (bộ thử, dọn sau)."""
-    out = {"code": "H15", "path": "POST /api/production-orders/{id}/lines/{line_id}/receipts", "ms_limit": 800,
-           "q_limit": "không tăng theo bình phương"}
+def _new_receipts(f: dict, n: int, tag: str) -> list[dict]:
+    stamp = time.strftime("%H%M%S")
+    return [{"kind": 1, "doc_date": date.today().isoformat(), "qty": "10", "lot_no": f"DEMO-{tag}-{stamp}-{k}",
+             "to_warehouse_id": f["proc_wh"], "invoice_no": "", "lab_request_code": "", "note": "DEMO đo"}
+            for k in range(n)]
+
+
+def _wrong_path(receipts: list[dict], want_state: int) -> str:
+    """Tự báo đo nhầm đường (bài học lượt đo 1: mã DEMO thiếu đơn vị tồn nên ghi sổ dừng sớm mà vẫn trả 200)."""
+    bad = [r for r in receipts if r.get("state") != want_state]
+    if bad:
+        return f"đường lỗi: {len(bad)}/{len(receipts)} lần nhập state {bad[0].get('state')} {bad[0].get('sync_error', '')[:80]}"
+    if want_state == 2:
+        codes = {r.get("stock_doc_code") for r in receipts if r.get("stock_doc_code")}
+        if len(codes) != len(receipts):
+            return f"đường lỗi: {len(receipts)} lần nhập mà chỉ {len(codes)} phiếu kho"
+    return ""
+
+
+def run_h15(client, engine, f: dict, base_q: int) -> list[dict]:
+    """Plan điều 53 (phiếu kiểm 0.25): H15a lưu 3 lần nhập (ghi sổ ngay, 800 ms); H15b lưu 20 lần (chỉ lưu ở chờ ghi sổ,
+    500 ms); H15c ghi sổ từng lần qua đường làm lại (250 ms mỗi lần). Ghi dữ liệu vào sx_lon (bộ thử, dọn sau).
+    Mỗi dòng tự kiểm đúng đường: H15a và H15c mỗi lần nhập phải khớp sổ và có phiếu kho riêng; H15b phải ở chờ ghi sổ."""
+    path_a = "POST /api/production-orders/{id}/lines/{line_id}/receipts"
+    rows = {code: {"code": code, "path": path, "ms_limit": lim, "q_limit": ql} for code, path, lim, ql in (
+        ("H15a", path_a + " (3 lần)", 800, "không tăng theo số lần đã có"),
+        ("H15b", path_a + " (20 lần)", 500, "không tăng theo bình phương"),
+        ("H15c", "POST /api/production-orders/{id}/receipts/{rid}/retry", 250, "không tăng theo số lần đã có"))}
     if not (f.get("open_line") and f.get("proc_wh")):
-        out["result"] = "không có dòng đơn mở trong dữ liệu"
-        return out
-    path = f"/api/production-orders/{f['open_line_order']}/lines/{f['open_line']}/receipts"
-    res = {}
-    for n in (5, 10, 20):
-        body = {"qty_ordered": None, "qty_sample": None, "update": [], "cancel": [],
-                "create": [{"kind": 1, "doc_date": date.today().isoformat(), "qty": "10", "lot_no": f"DEMO-H15-{n}-{k}",
-                            "to_warehouse_id": f["proc_wh"], "invoice_no": "", "lab_request_code": "", "note": "DEMO đo"}
-                           for k in range(n)]}
-        r, ms, cnt = timed(client, engine, "post", path, json=body)
-        if r.status_code in (404, 405):
-            out["result"] = "chưa có đường"
-            return out
+        for r in rows.values():
+            r["result"] = "không có dòng đơn mở trong dữ liệu"
+        return list(rows.values())
+    order_id, line_id = f["open_line_order"], f["open_line"]
+    save = f"/api/production-orders/{order_id}/lines/{line_id}/receipts"
+    body = {"qty_ordered": None, "qty_sample": None, "update": [], "cancel": []}
+
+    # H15a: ba lượt liên tiếp, mỗi lượt 3 lần nhập mới (dòng dày thêm sau mỗi lượt).
+    a, problem = [], ""
+    for k in range(3):
+        r, ms, cnt = timed(client, engine, "post", save, json={**body, "create": _new_receipts(f, 3, f"H15a{k}")})
         if r.status_code >= 400:
-            out["result"] = f"lỗi {r.status_code}: {r.text[:200]}"
-            return out
-        res[n] = (round(ms, 1), cnt.n - base_q)
-    out["detail"] = ", ".join(f"{n} lần: {v[0]} ms, {v[1]} câu" for n, v in res.items())
-    out["ms"], out["q"] = res[20]
-    ok = res[20][0] <= 800 and res[20][1] <= 2.2 * res[10][1]
-    out["result"] = "Đạt" if ok else "Trượt"
-    return out
+            problem = f"lỗi {r.status_code}: {r.text[:200]}"
+            break
+        problem = _wrong_path(r.json()["data"]["receipts"], 2)
+        if problem:
+            break
+        a.append((round(ms, 1), cnt.n - base_q))
+    ra = rows["H15a"]
+    if problem:
+        ra["result"] = problem
+    else:
+        ra["ms"], ra["q"] = second_slowest([x[0] for x in a]), a[-1][1]
+        ra["detail"] = ", ".join(f"lượt {i + 1}: {ms} ms, {q} câu" for i, (ms, q) in enumerate(a))
+        ra["result"] = "Đạt" if ra["ms"] <= 800 and a[-1][1] <= a[0][1] + 2 else "Trượt"
+
+    # H15b: một lượt 20 lần nhập, máy chủ chỉ lưu (chờ ghi sổ).
+    rb, rc = rows["H15b"], rows["H15c"]
+    r, ms, cnt = timed(client, engine, "post", save, json={**body, "create": _new_receipts(f, 20, "H15b")})
+    if r.status_code >= 400:
+        rb["result"] = rc["result"] = f"lỗi {r.status_code}: {r.text[:200]}"
+        return list(rows.values())
+    data = r.json()["data"]
+    pending = data.get("pending_ids") or [x["id"] for x in data["receipts"] if x.get("state") == 1]
+    if not pending:
+        rb["result"] = rc["result"] = "máy chủ chưa có điều 53 (lượt 20 lần vẫn ghi sổ ngay)"
+        return list(rows.values())
+    problem = _wrong_path(data["receipts"], 1)
+    rb["ms"], rb["q"], rb["detail"] = round(ms, 1), cnt.n - base_q, f"{len(pending)} lần chờ ghi sổ"
+    rb["result"] = problem or ("Đạt" if ms <= 500 and len(pending) == 20 else "Trượt")
+
+    # H15c: ghi sổ lần lượt từng lần chờ, đúng thứ tự máy trả.
+    c, done = [], []
+    for rid in pending:
+        r, ms, cnt = timed(client, engine, "post", f"/api/production-orders/{order_id}/receipts/{rid}/retry")
+        if r.status_code >= 400:
+            rc["result"] = f"lỗi {r.status_code} ở lần {rid}: {r.text[:200]}"
+            return list(rows.values())
+        done.append(r.json()["data"])
+        c.append((ms, cnt.n - base_q))
+    problem = _wrong_path(done, 2)
+    qs = [q for _, q in c]
+    rc["ms"], rc["ms_median"], rc["q"] = round(second_slowest([m for m, _ in c]), 1), round(statistics.median([m for m, _ in c]), 1), max(qs)
+    rc["detail"] = f"{len(c)} lần; câu lần đầu {qs[0]}, lần cuối {qs[-1]}"
+    rc["result"] = problem or ("Đạt" if rc["ms"] <= 250 and qs[-1] <= qs[0] + 2 else "Trượt")
+    return list(rows.values())
 
 
 def table_counts(db) -> str:
@@ -299,8 +358,8 @@ def main() -> int:
         print(f"  {case['code']} {case['path']} ...", flush=True)
         results.append(run_case(client, engine, case, base_q))
         print(f"    {results[-1].get('result')} {results[-1].get('ms', '')} ms, {results[-1].get('q', '')} câu")
-    if not args.bo_h15 and (not want or "H15" in want):
-        results.append(run_h15(client, engine, f, base_q))
+    if not args.bo_h15 and (not want or want & {"H15", "H15a", "H15b", "H15c"}):
+        results.extend(run_h15(client, engine, f, base_q))
     results.sort(key=lambda r: r["code"])
 
     lines = [f"Mã commit: {git_commit(args.commit)}  ", f"Ngày đo: {date.today():%d/%m/%Y}  ",
