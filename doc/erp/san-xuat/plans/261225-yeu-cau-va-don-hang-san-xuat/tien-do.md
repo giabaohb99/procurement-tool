@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 10:00.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 10:20.
 
 ## 1. Nhìn nhanh
 
@@ -12,7 +12,7 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 |---|---|---|---|---|
 | **Duyệt nhiều nhánh** (Pháp lý trước, sáu bộ phận cùng lúc) | Agent 3 đang làm ở máy, chưa đẩy | Không có màn riêng | Thiết kế đã rà, còn hai điểm phải sửa | Chưa |
 | **Yêu cầu sản xuất** (danh sách, chi tiết, tạo và sửa, popup dòng) | Xong. Còn hai sửa nhỏ (điều 28 bổ sung, điều 33) | Xong bốn màn, đang chuyển sang máy chủ thật | Rà đạt; thử ráp thật 27 lượt gọi khớp | Chờ gói dựng dev của Agent 5 |
-| **Đơn hàng sản xuất** tới bước gửi nơi gia công | Xong phần một (lập, sửa, lên đơn, tách, trạng thái). Còn khung bộ phận ghi và in mẫu | Xong danh sách, thẻ Chờ lên đơn, trang tạo và sửa (dữ liệu mẫu). Đang làm trang chi tiết | Danh sách và Chờ lên đơn rà đạt; phần còn lại chưa rà | Chưa |
+| **Đơn hàng sản xuất** tới bước gửi nơi gia công | Xong phần một (lập, sửa, lên đơn, tách, trạng thái). Còn khung bộ phận ghi và in mẫu | Xong danh sách, thẻ Chờ lên đơn, trang tạo và sửa (dữ liệu mẫu). Đang làm trang chi tiết | Màn danh sách và Chờ lên đơn rà đạt. API phần một: **ba lỗi chặn** (lập đơn vượt phạm vi công ty; hủy đơn đang duyệt làm đơn kẹt; nút Đóng đơn hiện khi chưa nhận gì), Agent 5 sửa | Chưa |
 | **Nhập kho** (lần nhập sinh phiếu kho, số dồn về đơn và yêu cầu) | Chưa bắt đầu | Chưa bắt đầu | Chưa | Chưa |
 | **Tiến độ sản xuất**, bản in danh sách hàng cần nhận, công nợ nơi gia công | Chưa bắt đầu | Xong màn Tiến độ (dữ liệu mẫu) | Chưa | Chưa |
 | **Kiểm thử** | Phiếu kiểm bản 0.13; kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ chạy được khoảng 95%, có vài bài đỏ chưa có danh sách | | | |
@@ -36,7 +36,7 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 ## 4. Đang chờ chủ dự án
 
 - Phiên Agent 3 và Agent 6 hiện nhãn chờ trả lời một hộp hỏi.
-- Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 33; thấy sai thì báo. Điều đáng xem nhất: điều 14 (đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại), 19 (nút Bỏ phần còn lại), 30 (Quản lý làm được mọi việc của Chuyên viên), 33 (thương hiệu bắt buộc khi gửi duyệt).
+- Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 37; thấy sai thì báo. Điều đáng xem nhất: điều 14 (đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại), 19 (nút Bỏ phần còn lại), 30 (Quản lý làm được mọi việc của Chuyên viên), 33 (thương hiệu bắt buộc khi gửi duyệt).
 
 ## 5. Việc đã gác
 
