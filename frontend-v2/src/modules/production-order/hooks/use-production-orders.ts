@@ -8,6 +8,10 @@ import { queryKeys } from '@/shared/constants/query-keys'
 import {
   getOrderPrefill,
   getProductionOrder,
+  listOrderBranches,
+  patchOrderDates,
+  patchProductionOrder,
+  submitProductionOrder,
   listProductionOrders,
   listWaitingLines,
   restoreRemaining,
@@ -16,7 +20,14 @@ import {
 } from '../api/production-order-api'
 import { listCompanies, listOrderOwners, listProcessors } from '../api/lookup-api'
 import { MockApiError } from '../mock/mock-util'
-import type { OrderSaveInput, ProductionOrderListParams, WaitingLineParams } from '../types/production-order'
+import type {
+  OrderDatesPatch,
+  OrderHeaderPatch,
+  OrderMutationResult,
+  OrderSaveInput,
+  ProductionOrderListParams,
+  WaitingLineParams,
+} from '../types/production-order'
 
 export function useProductionOrderList(params: ProductionOrderListParams) {
   return useQuery({
@@ -110,4 +121,52 @@ export function useSaveProductionOrder() {
       if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
     },
   })
+}
+
+export function useOrderBranches(id: number) {
+  return useQuery({
+    queryKey: queryKeys.productionOrder.card(id, 'branches'),
+    queryFn: () => listOrderBranches(id),
+  })
+}
+
+/** Báo kết quả chung của mọi thao tác ghi trên trang chi tiết: trạng thái vừa đổi và cảnh báo không chặn. */
+function announce(result: OrderMutationResult, success?: string) {
+  if (success) toast.success(success)
+  if (result.status_changed) toast.info(`Trạng thái đơn: ${result.status_changed.to_label}`)
+  result.warnings?.forEach((warning) => toast.warning(warning.message))
+}
+
+/**
+ * Thao tác ghi của trang chi tiết (mục 6.5). Gói trả về là gói chính đầy đủ nên đặt thẳng vào bộ đệm của
+ * trang, rồi làm mới danh sách, thẻ con và phía Yêu cầu (số đã lên đơn, trạng thái vướng).
+ */
+export function useOrderMutations(id: number) {
+  const queryClient = useQueryClient()
+  const invalidate = useInvalidateWaiting()
+  const settle = (result: OrderMutationResult, success?: string) => {
+    queryClient.setQueryData(queryKeys.productionOrder.detail(id), result)
+    announce(result, success)
+    return invalidate()
+  }
+  const onError = (error: unknown) => {
+    if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
+  }
+  return {
+    patch: useMutation({
+      mutationFn: (patch: OrderHeaderPatch) => patchProductionOrder(id, patch),
+      onSuccess: (result) => settle(result, 'Đã lưu'),
+      onError,
+    }),
+    patchDates: useMutation({
+      mutationFn: (patch: OrderDatesPatch) => patchOrderDates(id, patch),
+      onSuccess: (result) => settle(result, 'Đã lưu ngày'),
+      onError,
+    }),
+    submit: useMutation({
+      mutationFn: () => submitProductionOrder(id),
+      onSuccess: (result) => settle(result, `Đã gửi duyệt ${result.code}`),
+      onError,
+    }),
+  }
 }

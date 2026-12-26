@@ -96,7 +96,7 @@ Có thêm khuôn xóa mềm.
 |---|---|---|---|
 | `code` | chữ 30, duy nhất | có | Số yêu cầu `YCSX` + id 5 chữ số, ví dụ `YCSX00012`. Cấp sau khi ghi lần đầu, như Đơn mua hàng (mục 11, điểm 5) |
 | `company_id` | id tới `tab_company` | có | Công ty của yêu cầu |
-| `brand_id` | id tới `tab_product_brand` | không | Thương hiệu |
+| `brand_id` | id tới `tab_product_brand` | không | Thương hiệu. Nháp được trống; gửi duyệt bắt buộc, máy chủ kiểm (plan điều 33) |
 | `request_date` | ngày | có | Ngày lập |
 | `requester_id` | id nhân sự | có | Người lập |
 | `department_id` | id tới `tab_department` | có | Phòng của người lập, cột phạm vi `dept_id` |

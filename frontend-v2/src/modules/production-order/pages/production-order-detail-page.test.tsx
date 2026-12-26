@@ -1,0 +1,125 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() }))
+vi.mock('sonner', () => ({ toast: toasts }))
+const confirmMock = vi.hoisted(() => vi.fn(async () => true))
+vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: confirmMock }))
+
+const state = vi.hoisted(() => ({ perms: new Set<string>() }))
+vi.mock('@/core/authorization/use-permission', () => ({
+  usePermission: () => ({ can: (e: string, a: string) => state.perms.has(`${e}.${a}`), canAccess: () => true }),
+}))
+
+import { appRoutes } from '@/shared/constants/app-routes'
+import { getMockDb, resetMockDb } from '../mock/mock-db'
+import { ProductionOrderDetailPage } from './production-order-detail-page'
+
+const routes = appRoutes.production
+
+function openPage(id: number | string) {
+  const router = createMemoryRouter(
+    [
+      { path: `${routes.orders}/:id`, element: <ProductionOrderDetailPage /> },
+      { path: '*', element: <p>trang khác</p> },
+    ],
+    { initialEntries: [routes.orderDetail(id)] },
+  )
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return router
+}
+
+const order = (id: number) => getMockDb().orders.find((row) => row.id === id)!
+
+/** Gõ ngày vào ô ngày gõ được rồi rời ô. */
+function typeDate(label: string, text: string) {
+  const input = screen.getByRole('textbox', { name: label })
+  fireEvent.focus(input)
+  fireEvent.change(input, { target: { value: text } })
+  fireEvent.blur(input)
+}
+
+beforeEach(() => {
+  resetMockDb()
+  localStorage.clear()
+  Object.values(toasts).forEach((fn) => fn.mockClear())
+  confirmMock.mockClear()
+  state.perms = new Set(['production_order.read', 'production_order.write', 'production_request.read'])
+})
+
+describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
+  it('đơn nháp: đầu trang, liên kết yêu cầu, ngày gửi khóa, nút Sửa sang trang sửa', async () => {
+    const router = openPage(50)
+    expect(await screen.findByRole('heading', { name: 'DHSX00050' })).toBeInTheDocument()
+    expect(screen.getAllByText('nháp').length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: 'YCSX00027' })).toHaveAttribute('href', routes.requestDetail(27))
+    expect(screen.getByText('Mở khi đơn đủ duyệt')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: 'Ngày gửi đơn NCC' })).toBeNull()
+    expect(screen.getByRole('note')).toHaveTextContent('dữ liệu mẫu')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sửa' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderEdit(50)))
+  })
+
+  it('Gửi duyệt: Pháp lý chờ duyệt, nút Gửi duyệt mất, lưới hiện Đang duyệt 0/7', async () => {
+    openPage(50)
+    fireEvent.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
+    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith('Đã gửi duyệt DHSX00050'))
+    expect(order(50).approval_state).toBe(2)
+    expect(order(50).branches.find((b) => b.dept === 'pl')?.state).toBe(2)
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Gửi duyệt/ })).toBeNull())
+    expect(await screen.findByText('Đang duyệt 0/7')).toBeInTheDocument()
+    const legal = screen.getByRole('listitem', { name: 'Pháp lý' })
+    expect(within(legal).getByText('Chờ duyệt')).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: 'Giá vốn' })).getByText('Chưa tới lượt')).toBeInTheDocument()
+  })
+
+  it('đơn đủ duyệt chưa gửi: ghi ngày gửi thì trạng thái sang Chưa có lịch SX, ô ngày dự kiến mở', async () => {
+    openPage(43)
+    expect(await screen.findByRole('heading', { name: 'DHSX00043' })).toBeInTheDocument()
+    expect(screen.getByText('Đủ duyệt 7/7')).toBeInTheDocument()
+    expect(screen.getAllByText('Ghi sau khi có ngày gửi đơn')).toHaveLength(2)
+    typeDate('Ngày gửi đơn NCC', '26/12/2026')
+    await waitFor(() => expect(toasts.info).toHaveBeenCalledWith('Trạng thái đơn: Chưa có lịch SX'))
+    expect(order(43).sent_date).toBe('2026-12-26')
+    expect(await screen.findByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' })).toBeInTheDocument()
+  })
+
+  it('xóa ngày gửi khi còn ngày dự kiến: hỏi, chọn xóa cả hai thì cả hai về trống', async () => {
+    openPage(40)
+    await screen.findByRole('heading', { name: 'DHSX00040' })
+    typeDate('Ngày gửi đơn NCC', '')
+    await waitFor(() => expect(order(40).sent_date).toBeNull())
+    expect(confirmMock).toHaveBeenCalledTimes(1)
+    expect(order(40).expected_date).toBeNull()
+  })
+
+  it('ô chữ lưu khi rời ô và chỉ khi đã đổi', async () => {
+    openPage(43)
+    const box = await screen.findByRole('textbox', { name: 'Ghi chú NCC' })
+    fireEvent.blur(box)
+    expect(toasts.success).not.toHaveBeenCalled()
+    fireEvent.change(box, { target: { value: 'NCC báo thiếu chai, lùi 3 ngày' } })
+    fireEvent.blur(box)
+    await waitFor(() => expect(order(43).processor_note).toBe('NCC báo thiếu chai, lùi 3 ngày'))
+    expect(toasts.success).toHaveBeenCalledWith('Đã lưu')
+  })
+
+  it('đơn đặt tay có dải đặt tay kèm lý do; ô chữ hiện chữ đã lưu', async () => {
+    getMockDb().orders.find((o) => o.id === 47)!.plan_change_note = 'Lùi lịch'
+    openPage(47)
+    expect(await screen.findByText(/Trạng thái đang đặt tay/)).toHaveTextContent('Đang soát lại nội dung nhãn')
+    expect(screen.getByDisplayValue('Lùi lịch')).toBeInTheDocument()
+  })
+
+  it('mã đơn không có: báo không tìm thấy', async () => {
+    openPage(999)
+    expect(await screen.findByText('Không tìm thấy đơn hàng sản xuất')).toBeInTheDocument()
+  })
+})
