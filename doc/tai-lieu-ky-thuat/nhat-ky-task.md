@@ -125,6 +125,10 @@ Mọi chứng từ đi qua đúng hàm nghiệp vụ, người thao tác là tà
 
 Kiểm: chạy trọn trên MySQL tạm (sau migration, seed chung, gói dựng dev) hai lần, lần hai không thêm dòng nào, bảng tra giống hệt; bài kiểm SQLite dựng đủ ca và chạy lại không nhân đôi.
 
+Đợt 2 (26/12, theo đối chiếu phiếu kiểm 0.25 của bên kiểm thử): thêm 14 yêu cầu và 33 đơn, mỗi ca một nguồn yêu cầu riêng để số trên yêu cầu không bị đơn khác đè lên. Các ca mới: tiến độ yêu cầu có dòng nhận vượt, dòng bỏ hết; dòng còn đơn đang mở để bấm Bỏ phần còn lại (hai bản); một dòng ba đơn (một đơn hủy khi chưa nhận); mọi đơn hủy thì yêu cầu về chờ lên đơn; đơn hai dòng bộ phận đã ghi phần từng dòng (thêm bản đã tách); đơn duyệt 6/7; đơn đặt tay đã có hàng nhận về; biên cảnh báo 3 và 5 ngày, đơn gửi trễ ở hai nơi, đơn Hủy và Hoàn thành không báo; hai đơn để bấm Đóng; công nợ ở hai nơi gia công thuế 0% và 8% với đủ năm loại lần nhập, hai lần nhập chung hóa đơn trong một yêu cầu thanh toán đã gửi duyệt; hai đơn hai dòng bị trả lại; đơn có dòng còn hàng ở nơi gia công; hủy khi đã nhận về; đóng thiếu và đóng thiếu rồi mở lại; đặt vượt; ngày rải sang tháng trước, năm trước và thương hiệu thứ hai. Bảng tra ghi số chứng từ thay cho mã ca. Ca phòng Kinh doanh B dùng trưởng phòng mới SX_TPKD2.
+
+Phát hiện khi dựng đợt 2: bỏ một lần nhập có khoản nằm trong yêu cầu thanh toán gộp theo số hóa đơn thì khoản bị xóa thay vì giữ số và nhắc; đã báo bên Công nợ, seed in ca này ở danh sách chưa dựng được tới khi sửa.
+
 Mã nguồn: `backend/app/seed_san_xuat_mau.py`, `test/backend/test_seed_san_xuat_mau.py`, `doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/du-lieu-mau-dev.md` (cách chạy và bảng tra).
 Commit: commit kế.
 Deploy: chưa; dev do Điều phối dựng, chạy `python -m app.seed_san_xuat_mau` sau `python -m app.seed_san_xuat_dev`.
@@ -188,6 +192,8 @@ Bộ máy phê duyệt dùng chung nay có hai cách chạy cho một chặng nh
 Thẻ lịch sử và danh sách nhận thêm khối nhánh (trạng thái từng nhánh, số nhánh đã xong, câu tóm tắt theo nhánh). Màn khai luồng có ô cách chạy của chặng, ô mã nhánh (ô chọn khi loại chứng từ đăng ký danh sách mã), công tắc giữ kết quả khi gửi lại. Việc chờ duyệt của Yêu cầu và Đơn hàng sản xuất ở Trang chủ mở thẳng chứng từ (loại cũ giữ đường cũ); có hàm lọc Chờ tôi duyệt theo bộ máy cho danh sách đơn. Chứng từ được yêu cầu duyệt lại từ đầu khi gửi lại bằng tham số restart_approvals. Sửa kèm một lỗi cũ của phần sửa luồng khi phiếu đang chạy: đổi thứ tự chặng rồi sửa người duyệt thì việc bị giao nhầm chặng; nay bản chụp giữ chặng cũ của bước.
 
 Bảy cột mới (migration apbranch26 nối sau prdaily916), mặc định bằng cách cũ, chạy lên, xuống, lên lại trên MySQL đúng. Bài kiểm mới 40 bài (gồm bài canh cách cũ cho cả tám loại chứng từ đang dùng bộ máy) và B19 trên MySQL; bộ bài kiểm duyệt cũ chạy không sửa.
+
+Thêm sau rà của bên kiểm thử (26/12): bài MySQL hai người cùng nhánh Nguyên liệu (một người là đủ) bấm Duyệt đơn hàng sản xuất cùng lúc qua đúng cầu nối đơn hàng: một người thắng, người kia bị từ chối (đường API trả 409), nhánh chỉ ghi một lần duyệt, số nhánh đã duyệt của đơn tăng đúng 1; chạy ba lượt đều đạt (`test/backend/test_duyet_nhanh_dong_thoi_san_xuat_mysql.py`).
 
 Mã nguồn: `backend/app/modules/approval/` (flow_model, instance_model, flow_service, instance_service, action_service, entity_hooks, flow_sync_service, steps_service, serializer, preview_service, flow_controller, instance_controller), `backend/migrations/versions/apbranch26_duyet_nhieu_nhanh.py`, `test/backend/test_duyet_nhieu_nhanh_g1.py`, `test/backend/test_duyet_nhieu_nhanh_dong_thoi_g1_mysql.py`, `frontend-v2/src/modules/approval/` (types, api, hooks, approval-node-advanced, approval-node-form, flow-canvas, flow-settings-panel), `frontend-v2/src/shared/constants/query-keys.ts`, tài liệu thiết kế G1 bản 0.3.
 Commit: commit kế.

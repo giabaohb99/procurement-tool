@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ProductionReceipt } from '../types/production-receipt'
 import {
-  addMonths,
+  addDays,
   addReceipt,
   buildReceiptRows,
   countReceiptChanges,
@@ -143,12 +143,11 @@ describe('nháp bảng nhập kho', () => {
     expect(buildReceiptRows(RECEIPTS, draft)[0].lab_resolved).toBe(false)
   })
 
-  it('hạn sử dụng: giữ hạn đã lưu, đổi ngày sản xuất thì tính lại, cuối tháng không tràn', () => {
-    expect(addMonths('2026-08-31', 6)).toBe('2027-02-28')
-    expect(addMonths('2026-12-17', 24)).toBe('2028-12-17')
+  it('hạn sử dụng: giữ hạn đã lưu, đổi ngày sản xuất thì tính lại theo ngày như máy chủ', () => {
+    expect(addDays('2026-12-20', 730)).toBe('2028-12-19')
     const [row] = buildReceiptRows(RECEIPTS, EMPTY_RECEIPT_DRAFT)
-    expect(expiryOf(row, 12)).toBe('2028-12-17')
-    expect(expiryOf({ ...row, mfg_date: '2026-01-10' }, 12)).toBe('2027-01-10')
+    expect(expiryOf(row, 365)).toBe('2028-12-17')
+    expect(expiryOf({ ...row, mfg_date: '2026-01-10' }, 365)).toBe('2027-01-10')
     expect(expiryOf({ ...row, mfg_date: '2026-01-10' }, null)).toBe('')
   })
 })

@@ -225,6 +225,23 @@ describe('bảng Nhập kho nhiều lần', () => {
     expect(screen.queryByText(/chưa đủ duyệt/)).not.toBeInTheDocument()
   })
 
+  it('khoản phải trả đã có thanh toán mà số đổi thì nhắc; câu đã nằm trên bảng thì không báo lại', async () => {
+    vi.spyOn(productionReceiptApi, 'save').mockResolvedValue({
+      status_changed: null,
+      summary: { created: 0, updated: 1, cancelled: 0, failed: 0 },
+      warnings: [
+        { code: 'order_not_approved', message: 'Đơn chưa đủ duyệt mà đã ghi lần nhập' },
+        { code: 'payable_has_payment', message: 'Khoản phải trả đã có thanh toán' },
+      ],
+    })
+    const user = open()
+    await user.type(await screen.findByLabelText('Ghi chú lần 1'), 'x')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(toast.warning.mock.calls).toEqual([['Khoản phải trả đã có thanh toán']])
+  })
+
   it('nơi gia công chưa có kho bật sổ: nhắc trước, máy chủ từ chối thì báo ở ô kho', async () => {
     const line = await productionReceiptApi.ofLine(ORDER_ID, LINE_ID)
     vi.spyOn(productionReceiptApi, 'ofLine').mockResolvedValue({ ...line, warehouses: { ...line.warehouses, processor: null } })
