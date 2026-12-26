@@ -139,10 +139,12 @@ def save_rows(db: Session, order: ProductionOrder, dept: ProductionDept, rows: l
     order_id = order.id
     lock_order_tree(db, [order_id])
     order = db.get(ProductionOrder, order_id)
-    if dept.code not in my_codes(db, order, user):
-        raise HTTPException(403, "Bạn không đang giữ việc duyệt phần này của đơn")
+    #  Kiểm nhánh đã khóa TRƯỚC việc mình giữ: người thắng duyệt xong thì việc của người kia đã hủy, nên phải ra 409 đúng nghĩa
+    #  chứ không phải 403 (bài MySQL của Agent 3).
     if branch_info(db, order, dept.code)["locked"]:
         raise HTTPException(409, "Nhánh này vừa có người duyệt, tải lại để xem")
+    if dept.code not in my_codes(db, order, user):
+        raise HTTPException(403, "Bạn không đang giữ việc duyệt phần này của đơn")
     if order.closed_at is not None or order.status == 180:
         raise HTTPException(409, "Đơn đã đóng hoặc đã hủy")
     fields = {f.field_key: f for f in _fields(db, dept)}
