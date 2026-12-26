@@ -147,6 +147,8 @@ Kiểm: chạy trọn trên MySQL tạm (sau migration, seed chung, gói dựng 
 
 Sửa 26/12 chiều: nơi gia công DEMO từng ghi thuế suất 8 (phần trăm) trong khi cột này là tỉ lệ, làm danh sách nhà cung cấp trả lỗi 500 trên dev; nay ghi 0.08 và chạy lại thì tự chữa các bản ghi DEMO đã lỡ ghi; bài kiểm canh mọi nhà cung cấp đọc được qua lược đồ trả về. Thêm đợt 3: yêu cầu nháp của Kinh doanh A để người cùng phòng thấy mà không sửa được, yêu cầu của người Kinh doanh thứ hai cùng phòng, yêu cầu và hai đơn của công ty 2 (chưa có tài khoản thì chỉ in ghi chú, không tính là ca hỏng).
 
+Chạy trên dữ liệu giống dev (26/12, 16:55): nạp bằng mã 1bbdbd506 (ca DH63 hỏng như trên dev), nâng mã lên bản mới rồi chạy lại hai lần. Chứng từ cũ giữ nguyên số; ca DH63 bản cũ được nhận ra (lần nhập đã bỏ mà mất khoản phải trả), đổi thẻ hỏng rồi dựng lại đúng (khoản giữ số); thêm ca công ty 2 và SX_KD3; lần chạy thứ hai không thêm dòng nào; mã thoát 0. Ca ghi sổ lỗi không dựng được trên dev (nơi gia công nào cũng có kho bật sổ) nay chỉ in ghi chú.
+
 Phát hiện khi dựng đợt 2: bỏ một lần nhập có khoản nằm trong yêu cầu thanh toán gộp theo số hóa đơn thì khoản bị xóa thay vì giữ số và nhắc; đã báo bên Công nợ, seed in ca này ở danh sách chưa dựng được tới khi sửa.
 
 Mã nguồn: `backend/app/seed_san_xuat_mau.py`, `test/backend/test_seed_san_xuat_mau.py`, `doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/du-lieu-mau-dev.md` (cách chạy và bảng tra).

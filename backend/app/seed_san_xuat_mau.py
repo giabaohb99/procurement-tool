@@ -769,7 +769,7 @@ def receipt_cases(self: Seeder) -> None:
         once("DH25", "Lần nhập ghi sổ lỗi (nơi gia công chưa có kho bật sổ): thấy nút Làm lại", "SX_CV (popup dòng)",
              failed)
     else:
-        self.problems.append("Ca DH25 (ghi sổ lỗi): mọi nơi gia công đều có kho bật sổ, bỏ qua")
+        self.notes.append("Ca DH25 (ghi sổ lỗi) chưa dựng: mọi nơi gia công đều có kho bật sổ")
 
 
 def payable_cases(self: Seeder) -> None:
@@ -1038,6 +1038,7 @@ def round2_cases(self: Seeder) -> None:
             self.receipts(order, line, create=[self.rcpt(5, 100, 5, note="trả lại 100 do móp")])
             return order
         return build
+    _drop_stale_dh63(self)
     once("DH62", "Công nợ, nơi gia công thuế 0%: giá 1.000; nhập TP 3.000, mẫu 20, dư 60 (đã SX 3.080 trên 3.020), "
          "nhận về 3.000, trả hàng 100 (nhận về và trả hàng không sinh khoản)", "SX_CV2 (thẻ Công nợ)",
          payable_case("DH62", self.vat0, False))
@@ -1154,6 +1155,23 @@ def round3_cases(self: Seeder) -> None:
     once("DH81", "Đơn của công ty 2 đã gửi duyệt (không nhập kho: công ty 2 chưa có kho bật sổ)", "SX_CVC / SX_QLC",
          company2_sent)
 
+
+
+def _drop_stale_dh63(self: Seeder) -> None:
+    """Ca DH63 nạp bằng bản trước 8545df924 (dev lượt bảy): bỏ lần nhập đã đề nghị thanh toán thì khoản bị xóa. Nhận ra
+    bằng lần nhập thành phẩm đã bỏ mà không còn khoản phải trả; gặp thì đổi thẻ sang SXMAU-LOI để lần này dựng lại ca."""
+    from app.modules.payable.model import Payable
+    from app.modules.production.model import ProductionReceipt
+
+    order = self.find_order("DH63")
+    if order is None:
+        return
+    gone = [r.id for r in self.db.query(ProductionReceipt).filter(
+        ProductionReceipt.order_id == order.id, ProductionReceipt.kind == 1, ProductionReceipt.is_cancelled.is_(True))
+        if not self.db.query(Payable.id).filter(Payable.ref_id == r.id, Payable.source_type == "production").first()]
+    if gone:
+        self.notes.append("Ca DH63 bản cũ (khoản bị xóa khi bỏ lần nhập) đã đổi thẻ SXMAU-LOI và dựng lại"
+                          + self._retag_broken("DH63"))
 
 def _payment_request(self: Seeder, order, tag: str = "TT31", submit: bool = False) -> None:
     from app.modules.payment_request import service as pr_service
