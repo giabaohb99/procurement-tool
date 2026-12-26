@@ -99,6 +99,8 @@ function ledgerState(row: ReceiptRow, posting: boolean): { text: string; tone: S
 interface ProductionReceiptGridProps {
   rows: ReceiptRow[]
   canEdit: boolean
+  /** Bấm *Làm lại* được cả khi bảng khóa vì đơn đã đóng hay hủy. */
+  canRetry: boolean
   warehouses: ReceiptWarehouses
   shelfLifeDays: number | null
   packSize: number
@@ -117,6 +119,7 @@ interface ProductionReceiptGridProps {
 export function ProductionReceiptGrid({
   rows,
   canEdit,
+  canRetry,
   warehouses,
   shelfLifeDays,
   packSize,
@@ -245,7 +248,7 @@ export function ProductionReceiptGrid({
       case 'state':
         return (
           <div className="space-y-1">
-            <LedgerCell row={row} canRetry={canEdit} retryingId={retryingId} onRetry={onRetry} />
+            <LedgerCell row={row} canRetry={canRetry} retryingId={retryingId} onRetry={onRetry} />
             {ROW_ERROR_FIELDS.map(
               (field) =>
                 errors[row.key]?.[field] && (

@@ -54,7 +54,7 @@ Tạo chứng từ mới, không đụng dữ liệu mẫu. Công ty chọn DEGO
 | B1 | SX_KD | Tạo yêu cầu: mã SXDEMO01, 10 thùng, chọn *Ngày yêu cầu sẵn kho*; bấm nút cây viết của dòng để ghi *Quy cách thùng* 100; để trống thương hiệu rồi *Gửi duyệt* | Ô *Thương hiệu* báo đỏ *Chọn thương hiệu*, chưa gửi (quên ngày thì ô ngày cũng báo đỏ) | |
 | B2 | SX_KD | Điền đủ, *Gửi duyệt* | Chờ duyệt; số cần là 1.000 | |
 | B3 | SX_TPKD | Trang cá nhân, *Việc cần làm*, mở yêu cầu, duyệt | Link mở đúng yêu cầu; duyệt xong thành *Đã duyệt, chờ lên đơn* | |
-| B4 | SX_CV | Đơn hàng sản xuất, thẻ *Chờ lên đơn*, gõ SXDEMO01 vào ô tìm (dòng mới có thể nằm ở trang 2), tick đúng dòng của yêu cầu vừa tạo, *Lên đơn (1 dòng)*, chọn nơi gia công, lưu | Số đặt điền sẵn 1.000; yêu cầu chuyển *Đang thực hiện* | |
+| B4 | SX_CV | Đơn hàng sản xuất, thẻ *Chờ lên đơn*, gõ số yêu cầu vừa tạo vào ô tìm (dòng mới có thể nằm ở trang 2), tick dòng đó, *Lên đơn (1 dòng)*, chọn nơi gia công, lưu | Số đặt điền sẵn 1.000; yêu cầu chuyển *Đang thực hiện* | |
 | B5 | SX_CV | *Gửi duyệt* | Chỉ Pháp lý có việc | |
 | B6 | SX_PL | Thẻ Lịch sử phê duyệt, ô Pháp lý, *Duyệt*: mở hộp thông tin Pháp lý, bấm *Lưu và duyệt*; còn ô trống thì bấm *Vẫn duyệt* | *Đang duyệt 1/7*; sáu bộ phận có việc cùng lúc | |
 | B7 | SX_NL, SX_VT, SX_GV, SX_SC, SX_DL, SX_QL | Ghi vài ô rồi *Lưu và duyệt* | Còn ô trống thì hỏi *Vẫn duyệt?*. Không chọn ô *Trạng thái của bộ phận* thì máy nhắc *Còn dòng chưa ở trạng thái đạt của khối*, vẫn duyệt được; người cuối duyệt xong thành *Đủ duyệt 7/7* | |
@@ -64,6 +64,7 @@ Tạo chứng từ mới, không đụng dữ liệu mẫu. Công ty chọn DEGO
 | B11 | SX_CV | Sửa lần nhập 600 thành 700 | Đã sản xuất 700; vẫn chỉ một lần nhập thành phẩm | |
 | B12 | SX_CV | *Đóng đơn*, ghi lý do nhận thiếu | Hộp *Đóng đơn ... khi nhận thiếu*, ghi ô *Lý do đóng đơn*. Đơn *Hoàn thành*; **600** (1.000 trừ 400 đã nhận) quay lại *Chờ lên đơn*. Máy có thể báo thêm *Số đã sản xuất, có hóa đơn, đã nhận về chưa khớp nhau ở: SXDEMO01*: đó là nhắc bình thường vì ba số lệch nhau, không phải lỗi | |
 | B13 | SX_CV | Thẻ *Chờ lên đơn*, *Bỏ phần còn lại*, ghi lý do | Yêu cầu thành *Hoàn thành* | |
+| B14 | SX_CV | Bài này dùng đơn mẫu: mở DHSX00011, bấm cây viết ở dòng 1, thêm *Nhập thành phẩm* 5 lần, mỗi lần 10, rồi *Lưu*, *Xác nhận* | Từ 4 lần trở lên máy ghi sổ lần lượt: hộp hiện *Đang ghi sổ 1/5* chạy tới 5/5 rồi tự đóng, khoảng vài giây; đã sản xuất tăng 50. Đóng hộp giữa chừng thì không mất gì: mở lại dòng thấy *Còn ... lần nhập chờ ghi sổ*, bấm *Ghi sổ tiếp* | |
 
 ## 4. Phần C: thử quyền
 
@@ -79,12 +80,11 @@ Tạo chứng từ mới, không đụng dữ liệu mẫu. Công ty chọn DEGO
 ## 5. Chưa thử được, đừng tính là lỗi
 
 - **Bên Sản xuất lập yêu cầu thanh toán** từ thẻ Công nợ: quyền đang làm.
-- **Lưu nhiều lần nhập một lượt** phải chờ vài giây, chưa hiện tiến độ ghi sổ.
-- **Bỏ một lần nhập đã nằm trong yêu cầu thanh toán** (DHSX00059): khoản đang bị xóa, đúng ra phải giữ số và hiện cảnh báo. Đang sửa.
+- **Bỏ một lần nhập đã nằm trong yêu cầu thanh toán:** máy nay giữ nguyên số tiền và nhắc kiểm lại với Tài chính. Riêng DHSX00059 bỏ lần nhập trước khi sửa nên khoản đó đã mất, không dùng để thử ca này.
 - **YCSX00014** vẫn kẹt ở chờ duyệt vì gửi lúc phòng B chưa có trưởng phòng. Thử ca phòng B bằng YCSX00024 (bài C6).
 - **DHSX00030** (đóng đơn nhận thiếu) không thấy phần thiếu quay lại, vì dòng yêu cầu bị đơn mẫu khác đặt chồng. Xem bài A20 thay cho ca này.
 - **Đơn giá lộ ở thẻ Lịch sử thao tác** (DHSX00033, tài khoản SX_CV): dòng *Đơn giá gia công ... -> 1000*. Đang sửa.
-- **Gõ số yêu cầu vào ô tìm của thẻ Chờ lên đơn** (ví dụ YCSX00032) không ra dòng nào. Đang sửa; trong lúc chờ thì gõ mã hàng.
+- **Giảm số một lần *Nhận về kho* sau khi đã có *Trả hàng*:** máy báo không đủ tồn và giữ số cũ. Số không sai, để sửa sau. Tạm thời bỏ lần trả hàng, sửa số nhận về, rồi ghi lại lần trả hàng.
 - **Lần nhập ghi sổ lỗi:** dev chưa có ca này.
 
 ## 6. Báo lỗi thế nào

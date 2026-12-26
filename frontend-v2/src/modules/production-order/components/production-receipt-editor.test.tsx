@@ -9,6 +9,8 @@ vi.mock('sonner', () => ({ toast }))
 //  Bài kiểm chạy trên kho mẫu, không theo công tắc chung.
 const source = vi.hoisted(() => ({ orderMock: true }))
 vi.mock('../api/data-source', () => ({ isMock: (area: string) => area !== 'order' || source.orderMock }))
+const permission = vi.hoisted(() => ({ write: true }))
+vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: () => permission.write }) }))
 
 import { queryKeys } from '@/shared/constants/query-keys'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
@@ -71,6 +73,7 @@ const total = (label: string) => within(screen.getByLabelText('Tổng các lần
 
 beforeEach(() => {
   resetMockDb()
+  permission.write = true
   localStorage.clear()
   vi.restoreAllMocks()
   vi.clearAllMocks()
@@ -286,6 +289,26 @@ describe('bảng Nhập kho nhiều lần', () => {
     await waitFor(() => expect(screen.queryByText(/chờ ghi sổ/)).not.toBeInTheDocument())
     expect(retry).toHaveBeenCalledTimes(5)
     expect(screen.getAllByText('Đã vào sổ')).toHaveLength(6)
+  })
+
+  it('đơn đã đóng mà còn lần chờ ghi sổ: bảng khóa nhưng người sửa được đơn vẫn bấm Ghi sổ tiếp', async () => {
+    const line = await productionReceiptApi.ofLine(ORDER_ID, LINE_ID)
+    const waiting = { ...line.receipts[0], state: 1 as const }
+    vi.spyOn(productionReceiptApi, 'ofLine').mockResolvedValue({ ...line, can_edit_receipts: false, receipts: [waiting, line.receipts[1]] })
+    const retry = vi.spyOn(productionReceiptApi, 'retry').mockResolvedValue({ ...waiting, state: 2 as const })
+    const user = open(<Popup canEdit={false} />)
+    await user.click(await screen.findByRole('button', { name: 'Ghi sổ tiếp' }))
+    await waitFor(() => expect(retry).toHaveBeenCalledWith(ORDER_ID, waiting.id))
+    expect(screen.queryByRole('button', { name: 'Nhập thành phẩm' })).not.toBeInTheDocument()
+  })
+
+  it('người chỉ xem đơn thì không có nút Ghi sổ tiếp, Làm lại', async () => {
+    permission.write = false
+    const line = await productionReceiptApi.ofLine(ORDER_ID, LINE_ID)
+    vi.spyOn(productionReceiptApi, 'ofLine').mockResolvedValue({ ...line, can_edit_receipts: false, receipts: [{ ...line.receipts[0], state: 1 as const }] })
+    open(<Popup canEdit={false} />)
+    await screen.findByText('Bạn chỉ xem được các lần nhập kho của dòng này.')
+    expect(screen.queryByRole('button', { name: /Ghi sổ tiếp|Làm lại/ })).not.toBeInTheDocument()
   })
 
   it('một lần ghi sổ lỗi thì các lần sau vẫn ghi, hộp ở lại chỉ đúng dòng lỗi', async () => {
