@@ -1,10 +1,22 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { toast } from 'sonner'
+
+import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
 
-import { listProductionOrders, listWaitingLines, restoreRemaining, skipRemaining } from '../api/production-order-api'
+import {
+  getOrderPrefill,
+  getProductionOrder,
+  listProductionOrders,
+  listWaitingLines,
+  restoreRemaining,
+  saveProductionOrder,
+  skipRemaining,
+} from '../api/production-order-api'
 import { listCompanies, listOrderOwners, listProcessors } from '../api/lookup-api'
-import type { ProductionOrderListParams, WaitingLineParams } from '../types/production-order'
+import { MockApiError } from '../mock/mock-util'
+import type { OrderSaveInput, ProductionOrderListParams, WaitingLineParams } from '../types/production-order'
 
 export function useProductionOrderList(params: ProductionOrderListParams) {
   return useQuery({
@@ -61,4 +73,41 @@ export function useCompanyOptions() {
 
 export function useOwnerOptions() {
   return useQuery({ queryKey: ['production-order', 'lookup', 'owners'], queryFn: listOrderOwners, staleTime: LOOKUP_STALE })
+}
+
+/** Điền sẵn theo dòng yêu cầu; rỗng thì không gọi. */
+export function useOrderPrefill(requestLineIds: number[], enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.productionOrder.prefill(requestLineIds),
+    queryFn: () => getOrderPrefill(requestLineIds),
+    enabled: enabled && requestLineIds.length > 0,
+  })
+}
+
+export function useProductionOrder(id: number | null) {
+  return useQuery({
+    queryKey: queryKeys.productionOrder.detail(id ?? 0),
+    queryFn: () => getProductionOrder(id as number),
+    enabled: id !== null,
+  })
+}
+
+/**
+ * Lưu cả đơn. Báo thành công, cảnh báo vàng của máy chủ, và câu duyệt lại từ đầu ở đây để trang chỉ lo
+ * chuyển sang chi tiết. Lỗi máy chủ đã có thông báo tự động ở `httpClient`; lỗi dữ liệu mẫu phải tự báo.
+ */
+export function useSaveProductionOrder() {
+  const invalidate = useInvalidateWaiting()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number | null; input: OrderSaveInput }) => saveProductionOrder(id, input),
+    onSuccess: (result, { id }) => {
+      toast.success(id === null ? `Đã tạo đơn ${result.code}` : `Đã lưu đơn ${result.code}`)
+      result.warnings?.forEach((warning) => toast.warning(warning.message))
+      if (result.approval_reset) toast.info('Đã đổi nơi gia công hoặc công ty: lần gửi duyệt sau bảy bộ phận duyệt lại từ đầu')
+      return invalidate()
+    },
+    onError: (error) => {
+      if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
+    },
+  })
 }

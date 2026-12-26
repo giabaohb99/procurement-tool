@@ -1,0 +1,143 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() }))
+vi.mock('sonner', () => ({ toast: toasts }))
+vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: vi.fn(async () => true) }))
+
+const state = vi.hoisted(() => ({ perms: new Set<string>() }))
+vi.mock('@/core/authorization/use-permission', () => ({
+  usePermission: () => ({ can: (e: string, a: string) => state.perms.has(`${e}.${a}`), canAccess: () => true }),
+}))
+
+import { appRoutes } from '@/shared/constants/app-routes'
+import { getMockDb, resetMockDb } from '../mock/mock-db'
+import { ProductionOrderFormPage } from './production-order-form-page'
+
+const routes = appRoutes.production
+
+function openPage(url: string) {
+  const router = createMemoryRouter(
+    [
+      { path: routes.orderNew, element: <ProductionOrderFormPage /> },
+      { path: `${routes.orders}/:id/edit`, element: <ProductionOrderFormPage /> },
+      { path: '*', element: <p>trang khác</p> },
+    ],
+    { initialEntries: [url] },
+  )
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  return { router, user: userEvent.setup() }
+}
+
+const order = (id: number) => getMockDb().orders.find((row) => row.id === id)!
+
+beforeEach(() => {
+  resetMockDb()
+  Object.values(toasts).forEach((fn) => fn.mockClear())
+  state.perms = new Set(['production_order.read', 'production_order.create', 'production_order.write'])
+})
+
+describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', () => {
+  it('lên đơn từ hai dòng yêu cầu: điền sẵn nơi gia công, số đặt; đặt vượt thì nhắc vàng, lưu rồi sang chi tiết', async () => {
+    const { router } = openPage(routes.orderNewFromLines([2201, 2202]))
+    expect(await screen.findByText('Tạo Đơn hàng sản xuất mới')).toBeInTheDocument()
+    expect(screen.getAllByText('YCSX00022')).toHaveLength(2)
+    expect(screen.getByText('— (đơn nháp)')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Thêm SP/ })).toBeNull()
+    expect(screen.getByRole('combobox', { name: 'Nơi gia công' })).not.toHaveTextContent('Chọn nơi gia công')
+
+    const qty = screen.getByRole('textbox', { name: 'Số đặt dòng 1' })
+    fireEvent.focus(qty)
+    fireEvent.change(qty, { target: { value: '999999' } })
+    fireEvent.blur(qty)
+    expect(await screen.findByText(/^Đặt 999\.999, yêu cầu còn chờ/)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderDetail(53)))
+    expect(toasts.success).toHaveBeenCalledWith('Đã tạo đơn DHSX00053')
+    expect(toasts.warning).toHaveBeenCalledWith(expect.stringMatching(/^HH-C: đặt 999\.999, còn chờ/))
+    expect(order(53).lines.map((line) => [line.request_line_id, line.qty_ordered])).toEqual([
+      [2201, 999999],
+      [2202, 720],
+    ])
+  })
+
+  it('bỏ một dòng trước khi lưu; còn một dòng thì không còn nút bỏ', async () => {
+    openPage(routes.orderNewFromLines([2201, 2202]))
+    fireEvent.click(await screen.findByRole('button', { name: 'Bỏ dòng 2' }))
+    expect(screen.getAllByText('YCSX00022')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /Bỏ dòng/ })).toBeNull()
+  })
+
+  it('đường dẫn không còn dòng nào: hướng dẫn quay về thẻ Chờ lên đơn', async () => {
+    const { router } = openPage(`${routes.orderNew}?lines=999999`)
+    expect(await screen.findByText('Chưa chọn dòng nào để lên đơn')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Về thẻ Chờ lên đơn' }))
+    await waitFor(() => expect(router.state.location.search).toBe('?view=waiting'))
+  })
+
+  it('đơn không từ yêu cầu: có Thêm SP, cột Từ yêu cầu ghi không; lưu khi thiếu ô thì báo đỏ, không tạo đơn', async () => {
+    openPage(routes.orderNew)
+    fireEvent.click(await screen.findByRole('button', { name: /Thêm SP/ }))
+    expect(screen.getAllByText('không')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(toasts.error).toHaveBeenCalledWith('Còn ô bắt buộc chưa điền đúng, xem các ô báo đỏ')
+    const errorText = (text: string) => screen.getAllByText(text).filter((el) => el.tagName === 'P')
+    expect(errorText('Chọn công ty')).toHaveLength(1)
+    expect(errorText('Chọn nơi gia công')).toHaveLength(1)
+    expect(errorText('Chọn mã hàng')).toHaveLength(2)
+    expect(getMockDb().orders).toHaveLength(22)
+  })
+
+  it('không có quyền tạo đơn thì không vào được trang tạo', async () => {
+    state.perms = new Set(['production_order.read'])
+    openPage(routes.orderNewFromLines([2701]))
+    expect(await screen.findByText('Không có quyền lập đơn')).toBeInTheDocument()
+  })
+
+  it('sửa đơn bị trả lại: đổi nơi gia công hiện câu duyệt lại từ đầu, lưu xong báo và đưa nhánh về chưa duyệt', async () => {
+    order(50).approval_state = 4
+    const { router, user } = openPage(routes.orderEdit(50))
+    expect(await screen.findByText('Sửa DHSX00050')).toBeInTheDocument()
+    expect(screen.queryByText(/bảy bộ phận sẽ duyệt lại từ đầu/)).toBeNull()
+
+    await user.click(screen.getByRole('combobox', { name: 'Nơi gia công' }))
+    await user.click(await screen.findByRole('button', { name: /Nơi gia công 3/ }))
+    expect(screen.getByRole('status')).toHaveTextContent('bảy bộ phận sẽ duyệt lại từ đầu')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderDetail(50)))
+    expect(toasts.info).toHaveBeenCalledWith(expect.stringMatching(/duyệt lại từ đầu/))
+    expect(order(50).processor_id).toBe(3)
+  })
+
+  it('đơn tự do đang sửa vẫn có Thêm SP; đơn đã duyệt thì không sửa cả đơn', async () => {
+    openPage(routes.orderEdit(52))
+    expect(await screen.findByText('Sửa DHSX00052')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Thêm SP/ })).toBeInTheDocument()
+  })
+
+  it('đơn đã duyệt: báo không sửa được, chỉ nút về chi tiết', async () => {
+    openPage(routes.orderEdit(31))
+    expect(await screen.findByText('Không sửa được DHSX00031')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lưu' })).toBeNull()
+  })
+
+  it('dòng đã có lần nhập: nút bỏ dòng bị khóa', async () => {
+    const target = order(31)
+    target.approval_state = 4
+    target.lines.push({ ...target.lines[0], id: 3102, line_no: 2, request_line_id: null, product_id: 2 })
+    openPage(routes.orderEdit(31))
+    const table = await screen.findByText('Sản phẩm (2 dòng)')
+    expect(table).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Bỏ dòng 1' })).toBeDisabled()
+    expect(within(document.body).getByRole('button', { name: 'Bỏ dòng 2' })).toBeEnabled()
+  })
+})
