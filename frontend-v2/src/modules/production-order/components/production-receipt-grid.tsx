@@ -86,6 +86,7 @@ const LAB_RESOLVED = ['Chưa có', 'Đã có phương án']
 
 function ledgerState(row: ReceiptRow): { text: string; tone: StatusTone } {
   if (row.removed) return { text: 'Sẽ hủy phiếu', tone: 'danger' }
+  if (row.restored) return { text: 'Sẽ thôi bỏ', tone: 'pending' }
   if (!row.saved) return { text: 'Chưa tạo phiếu', tone: 'pending' }
   if (row.change === 'stock') return { text: 'Có sửa, chờ cập nhật', tone: 'pending' }
   if (row.change === 'info') return { text: 'Có sửa, chưa lưu', tone: 'pending' }
@@ -131,7 +132,7 @@ export function ProductionReceiptGrid({
 
   const renderCell = (key: string, row: ReceiptRow, index: number): ReactNode => {
     const position = index + 1
-    const editable = canEdit && !isInactiveRow(row)
+    const editable = canEdit && !isInactiveRow(row) && !isCancelledRow(row)
     const withError = (field: ReceiptErrorField, control: ReactNode) => (
       <div className="space-y-1 text-left">
         {control}
@@ -243,12 +244,16 @@ export function ProductionReceiptGrid({
       case 'state':
         return <LedgerCell row={row} canRetry={canEdit} retryingId={retryingId} onRetry={onRetry} />
       case 'actions':
-        if (!canEdit || isCancelledRow(row)) return null
-        return row.removed ? (
-          <Button type="button" variant="outline" size="sm" className="h-7 px-2" aria-label={`Bỏ hủy lần ${position}`} onClick={() => onToggleRemove(row)}>
-            Bỏ hủy
-          </Button>
-        ) : (
+        if (!canEdit) return null
+        if (row.removed || isCancelledRow(row)) {
+          const text = row.removed ? 'Bỏ hủy' : row.restored ? 'Vẫn bỏ' : 'Thôi bỏ'
+          return (
+            <Button type="button" variant="outline" size="sm" className="h-7 px-2" aria-label={`${text} lần ${position}`} onClick={() => onToggleRemove(row)}>
+              {text}
+            </Button>
+          )
+        }
+        return (
           <Button
             type="button"
             variant="ghost"
@@ -371,7 +376,7 @@ function LedgerCell({
       {stuck && Number(saved.posted_qty) !== Number(saved.qty) && (
         <p className="text-xs whitespace-normal text-muted-foreground">Trong sổ đang là {formatQty(saved.posted_qty)}</p>
       )}
-      {stuck && canRetry && !row.removed && row.change === 'none' && (
+      {stuck && canRetry && !row.removed && !row.restored && row.change === 'none' && (
         <Button
           type="button"
           variant="outline"

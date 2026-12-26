@@ -8,6 +8,7 @@ import {
   countReceiptChanges,
   EMPTY_RECEIPT_DRAFT,
   expiryOf,
+  isInactiveRow,
   parseReceiptErrors,
   patchReceipt,
   sumReceipts,
@@ -109,6 +110,16 @@ describe('nháp bảng nhập kho', () => {
     )
     expect(rows.map((row) => row.key)).toEqual(['1', '3', '4', '5'])
     expect(sumReceipts(rows)).toEqual({ produced: 3200, invoiced: 0, received: 3400, atProcessor: -200 })
+  })
+
+  it('thôi bỏ lần đã bỏ mà phiếu chưa hủy được: tính lại đủ số, gửi restore, bấm lại là vẫn bỏ', () => {
+    const receipts = [saved(1, { is_cancelled: true, state: 4, posted_qty: '3000.000' })]
+    const draft = toggleRemoveReceipt(EMPTY_RECEIPT_DRAFT, buildReceiptRows(receipts, EMPTY_RECEIPT_DRAFT)[0])
+    const rows = buildReceiptRows(receipts, draft)
+    expect(isInactiveRow(rows[0])).toBe(false)
+    expect(countReceiptChanges(rows)).toMatchObject({ restored: 1, cancelled: 0 })
+    expect(toReceiptSaveInput(rows, WAREHOUSES, NO_QTY)).toMatchObject({ update: [], cancel: [], restore: [1] })
+    expect(toggleRemoveReceipt(draft, rows[0]).restored).toEqual([])
   })
 
   it('Lab đổi sang đạt thì bỏ dấu đã có phương án', () => {
