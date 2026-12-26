@@ -28,8 +28,14 @@ interface OrderPayablesCardProps {
 
 const vnd = (value: string | number) => `${formatMoney(value)} đ`
 
-/** Màu trạng thái yêu cầu thanh toán: 4 đã chi xanh, 5 đã hủy đỏ, còn lại đang chờ. */
-const REQUEST_TONE: Record<number, string> = { 3: TONE_CLASS.progress, 4: TONE_CLASS.done, 5: TONE_CLASS.danger }
+/** Màu trạng thái yêu cầu thanh toán theo mã máy chủ (draft, submitted, approved, paid...); mã lạ là đang chờ. */
+const REQUEST_TONE: Record<string, string> = {
+  draft: TONE_CLASS.neutral,
+  approved: TONE_CLASS.progress,
+  paid: TONE_CLASS.done,
+  rejected: TONE_CLASS.danger,
+  cancelled: TONE_CLASS.danger,
+}
 
 /**
  * Thẻ 6 *Công nợ nơi gia công* của chi tiết đơn (bản mẫu 1.1, hợp đồng 8.1, plan điều 25, 49). Chỉ vẽ cho người có
@@ -82,7 +88,11 @@ function PayablesBody({ orderId, canEditPrice }: OrderPayablesCardProps) {
           <Label className="mb-1.5">Thuế suất của nơi gia công</Label>
           <ReadOnlyValue>
             {/*  Máy chủ trả tỉ lệ ('0.08'); màn ghi phần trăm. */}
-            {data.vat_rate == null ? <span className="text-muted-foreground">Không tính thuế</span> : `${formatQty(Number(data.vat_rate) * 100)}%`}
+            {!Number(data.vat_rate) ? (
+              <span className="text-muted-foreground">Không tính thuế</span>
+            ) : (
+              `${formatQty(Number(data.vat_rate) * 100)}%`
+            )}
           </ReadOnlyValue>
         </div>
       </div>
@@ -182,7 +192,7 @@ function EntriesTable({ data }: { data: OrderPayables }) {
                   <td className="px-3 py-2">{entry.stock_doc_code}</td>
                   <td className="px-3 py-2">{entry.product_code}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatQty(entry.qty)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatUnitPrice(entry.unit_price)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{entry.unit_price == null ? <span>—</span> : formatUnitPrice(entry.unit_price)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatMoney(entry.amount)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{Number(entry.vat) ? formatMoney(entry.vat) : <span>—</span>}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatMoney(entry.total)}</td>

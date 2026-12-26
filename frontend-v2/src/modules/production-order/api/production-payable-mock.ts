@@ -8,7 +8,13 @@ import type { OrderPayables, PayableEntry } from '../types/production-order'
  * Dữ liệu mẫu thẻ Công nợ nơi gia công (hợp đồng 8.1, thiết kế dữ liệu mục 14). Một khoản phải trả cho mỗi lần nhập
  * thành phẩm, mẫu, dư (loại 1, 2, 3) chưa bỏ, khi dòng có đơn giá; tiền = số nhập × đơn giá, thuế theo thuế suất dòng.
  */
-const STATUS_LABEL: Record<number, string> = { 1: 'Nháp', 2: 'Chờ duyệt', 3: 'Đã duyệt', 4: 'Đã chi', 5: 'Đã hủy' }
+const STATUS: Record<number, { code: string; label: string }> = {
+  1: { code: 'draft', label: 'Nháp' },
+  2: { code: 'submitted', label: 'Chờ duyệt' },
+  3: { code: 'approved', label: 'Đã duyệt' },
+  4: { code: 'paid', label: 'Đã chi' },
+  5: { code: 'cancelled', label: 'Đã hủy' },
+}
 const PAYABLE_KINDS = new Set([1, 2, 3])
 
 /** Thuế suất theo nơi gia công (plan điều 49 bản 4626ed3e9); bài kiểm đổi được. Trống là không tính thuế. */
@@ -72,8 +78,8 @@ export async function mockGetPayables(orderId: number): Promise<OrderPayables> {
       code: request.code,
       date: request.date,
       amount: money(request.amount),
-      status: request.status,
-      status_label: STATUS_LABEL[request.status] ?? '',
+      status: STATUS[request.status]?.code ?? '',
+      status_label: STATUS[request.status]?.label ?? '',
       creator_name: request.creator_name,
       note: request.note,
     })),
