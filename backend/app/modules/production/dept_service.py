@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.production_codes import (DEPT_STATE_LABELS_BY_SET, DeptCommonState, DeptFieldType, DeptMaterialState,
                                        ProductionDeptStateSet)
 
-from .common import FieldErrors, dec, employee_of_user, name_map, require_reason
+from .common import FieldErrors, dec, employee_of_user, lock_order_tree, name_map, require_reason
 from .dept_seed import DEPT_WITH_SAMPLE_QTY, DEPTS_WITH_READY_DATES
 from .model import ProductionDept, ProductionDeptField, ProductionOrder, ProductionOrderDeptInfo, ProductionOrderLine
 
@@ -134,15 +134,17 @@ def _check_value(field: ProductionDeptField, value, where: str) -> tuple[object,
 
 def save_rows(db: Session, order: ProductionOrder, dept: ProductionDept, rows: list[dict], user) -> list[dict]:
     """Lưu phần của bộ phận cho các dòng gửi lên (chưa duyệt, chưa commit). Lỗi gom hết trả một lần; ô lạ bỏ qua kèm cảnh báo."""
+    #  Khóa theo chiều chung (dòng đơn rồi đầu đơn) làm câu ĐẦU giao dịch mới, rồi mới kiểm: hai người cùng nhánh bấm Lưu /
+    #  Duyệt cùng lúc thì lượt sau chờ, thấy nhánh đã khóa và nhận câu báo rõ (rà của Agent 3, Agent 6). SQLite bỏ qua khóa.
+    order_id = order.id
+    lock_order_tree(db, [order_id])
+    order = db.get(ProductionOrder, order_id)
     if dept.code not in my_codes(db, order, user):
         raise HTTPException(403, "Bạn không đang giữ việc duyệt phần này của đơn")
     if branch_info(db, order, dept.code)["locked"]:
-        raise HTTPException(409, "Phần này đã duyệt nên đã khóa")
+        raise HTTPException(409, "Nhánh này vừa có người duyệt, tải lại để xem")
     if order.closed_at is not None or order.status == 180:
         raise HTTPException(409, "Đơn đã đóng hoặc đã hủy")
-    #  Khóa dòng đơn trước khi đọc phần đã ghi: hai lượt lưu cùng lúc (hai tab, hai người cùng nhóm) đi lần lượt, lượt sau
-    #  thấy dòng lượt trước vừa chèn (rà ráp của Agent 6). SQLite bỏ qua FOR UPDATE.
-    db.query(ProductionOrder.id).filter(ProductionOrder.id == order.id).with_for_update().first()
     fields = {f.field_key: f for f in _fields(db, dept)}
     labels = DEPT_STATE_LABELS_BY_SET.get(ProductionDeptStateSet(dept.state_set), {})
     states = {int(k) for k in labels}

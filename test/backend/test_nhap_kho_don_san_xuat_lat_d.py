@@ -29,7 +29,7 @@ def test_luu_mot_luot_lap_phieu_kho_dien_san_kho_va_tinh_lai(db):
     today = w.today.isoformat()
     out = _batch(w, create=[{"kind": 1, "doc_date": today, "qty": "3000"},
                             {"kind": 4, "doc_date": today, "qty": "1000"}])
-    assert out["summary"] == {"created": 2, "updated": 0, "cancelled": 0, "failed": 0}, out
+    assert out["summary"] == {"created": 2, "updated": 0, "cancelled": 0, "failed": 0, "pending": 0}, out
     assert [r["state"] for r in out["receipts"]] == [int(ProductionReceiptState.POSTED)] * 2
     assert all(r["stock_doc_code"] for r in out["receipts"])
     assert out["line"]["qty_produced"] == "3000.000" and out["line"]["qty_received"] == "1000.000"
@@ -123,7 +123,7 @@ def test_thu_tu_ghi_so_va_thoi_bo_khi_khong_go_duoc(db):
     assert out["line"]["qty_produced"] == "3500.000"
     moving = next(r for r in db.query(ProductionReceipt) if r.kind == 4)
     out = _batch(w, cancel=[finished.id, moving.id])
-    assert out["summary"] == {"created": 0, "updated": 0, "cancelled": 2, "failed": 0}, "bỏ nhận về trước rồi bỏ nhập"
+    assert out["summary"] == {"created": 0, "updated": 0, "cancelled": 2, "failed": 0, "pending": 0}, "bỏ nhận về trước rồi bỏ nhập"
 
 
 def test_ra_cheo_agent3_giam_nhan_ve_ghi_truoc_va_so_0_khi_sua(db):
@@ -163,3 +163,28 @@ def test_dieu_44_phieu_tu_sinh_khong_sua_khong_huy_o_man_kho_va_dieu_46_nhac(db)
     with pytest.raises(HTTPException) as err:
         posting_service.cancel_stock_doc(db, doc.id, 1, "hủy tay")
     assert err.value.status_code == 400 and "chứng từ gốc" in str(err.value.detail)
+
+
+def test_dieu53_luot_tren_ba_lan_chi_luu_cho_ghi_so_roi_ghi_lan_luot_qua_retry(db):
+    """Plan điều 53: tới 3 lần nhập ghi sổ ngay; nhiều hơn thì lưu ở *chờ ghi sổ*, trả `pending_ids`, màn gọi `retry` lần lượt.
+    Số trên dòng chỉ tính lần đã khớp sổ."""
+    w = build_world(db)
+    today = w.today.isoformat()
+    three = _batch(w, create=[{"kind": 1, "doc_date": today, "qty": "10"} for _ in range(3)])
+    assert three["pending_ids"] == [] and three["summary"]["pending"] == 0
+    assert [r["state"] for r in three["receipts"]] == [int(ProductionReceiptState.POSTED)] * 3
+    out = _batch(w, create=[{"kind": 1, "doc_date": today, "qty": "100"} for _ in range(4)])
+    assert len(out["pending_ids"]) == 4 and out["summary"]["pending"] == 4
+    assert [r["state"] for r in out["receipts"]] == [int(ProductionReceiptState.PENDING)] * 4
+    assert out["line"]["qty_produced"] == "30.000", "lần chờ ghi sổ chưa tính vào số của dòng"
+    db.expire_all()
+    order = db.get(ProductionOrder, w.order.id)
+    popup = receipt_service.line_popup(db, order, receipt_service.line_base(db, order, w.line.id)[1], {})
+    assert popup["pending_ids"] == out["pending_ids"], "mở lại popup thì Ghi sổ tiếp theo đúng thứ tự"
+    for done, rid in enumerate(out["pending_ids"], start=1):
+        db.expire_all()
+        order = db.get(ProductionOrder, w.order.id)
+        res = receipt_service.retry(db, order, db.get(ProductionReceipt, rid), USER)
+        assert res["state"] == int(ProductionReceiptState.POSTED), res
+        db.expire_all()
+        assert db.get(ProductionOrderLine, w.line.id).qty_produced == D("30") + 100 * done

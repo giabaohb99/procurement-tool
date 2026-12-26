@@ -246,6 +246,14 @@ ENTITIES = [
 #  này (test_dong_bo_giao_dien_v2.py). Không liên quan tới ENTITY `import` của phân hệ Quản lý import.
 ACTIONS = ["read", "create", "write", "delete", "approve", "cancel", "print", "export", "import"]
 
+#  Vai chỉ được thấy, lập, duyệt chứng từ của MỘT số nguồn (`source_type`) trên các entity dùng chung nhiều nguồn (plan Sản
+#  xuất điều 52, 26/12): bên Sản xuất lập và duyệt yêu cầu thanh toán, xem công nợ của nguồn `production`, KHÔNG thấy công nợ
+#  mua hàng của Thu mua. `core/scoping` AND điều kiện nguồn vào grant của các vai này; vai khác không đổi.
+ROLE_SOURCE_LIMITS: dict[str, dict[str, tuple[str, ...]]] = {
+    code: {"payable": ("production",), "payment_request": ("production",)}
+    for code in ("mfg_coordinator", "mfg_manager")
+}
+
 # Nhãn tiếng Việt để hiển thị ở màn cấu hình phân quyền
 ENTITY_LABELS = {
     "company": "Công ty (pháp nhân)",

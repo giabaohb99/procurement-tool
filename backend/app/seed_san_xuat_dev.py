@@ -2,12 +2,13 @@
 
 Một lần chạy làm sáu việc, chạy lại không nhân đôi:
 
-  (a) GHI LẠI quyền của các vai `mfg_*` có khóa Sản xuất (`production_*`) đúng theo `STD_ROLES` của bản seed hiện tại.
+  (a) GHI LẠI quyền của các vai `mfg_*` có khóa Sản xuất (`production_*`) đúng theo `STD_ROLES` của bản seed hiện tại, gồm cả
+      `payable`, `payment_request` của Chuyên viên và Quản lý sản xuất (plan điều 52, chỉ nguồn `production`).
       Vì sao cần: `seed_standard_roles` chỉ nạp quyền cho vai VỪA TẠO; với vai đã có, kể cả khi bật `SEED_FORCE_SYNC`,
       nó chỉ THÊM dòng cho khóa vai đó chưa có (`if entity in existing: continue`), không bao giờ sửa dòng đã có. Dev có
       sẵn `mfg_manager`, `mfg_legal`, `mfg_sales_head`... từ seed cũ nên dòng `production_*` cũ giữ nguyên quyền cũ.
       Bước này xóa rồi ghi lại toàn bộ ma trận của ĐÚNG các vai đó; vai khác không chạm.
-  (b) 14 tài khoản thử (bảng ở phiếu kiểm mục 4) cùng bốn phòng DEMO; Kinh doanh gán `mfg_sales` + `mfg_sales_team`.
+  (b) 19 tài khoản thử (bảng ở phiếu kiểm mục 4) cùng năm phòng DEMO; Kinh doanh gán `mfg_sales` + `mfg_sales_team`.
   (c) Luồng duyệt một bước cho `production_request`: trưởng bộ phận của người lập (plan giả định 3). Luồng `production_order`
       hai chặng (plan mục 6.2): chặng 1 Pháp lý, chặng 2 sáu bộ phận chạy cùng lúc, mỗi nhánh giao theo vai, một người
       trong vai ký là xong, giữ kết quả khi gửi lại. Bật bộ máy cho cả hai loại. Luồng đã có (cùng mã) thì giữ nguyên.
@@ -17,7 +18,7 @@ Một lần chạy làm sáu việc, chạy lại không nhân đôi:
 
 Mật khẩu (chủ dự án chốt 26/12, chỉ để demo): mỗi tài khoản thử có mật khẩu bằng chính mã đăng nhập của nó (SX_KD -> SX_KD),
 đặt thẳng giá trị băm như các seed tài khoản demo khác. Đặt biến môi trường `SX_DEMO_PASSWORD` thì dùng một mật khẩu chung
-thay thế (tùy chọn). Chạy lại thì đặt lại mật khẩu cho đúng 15 tài khoản này, không chạm tài khoản khác. Hàm tự từ chối khi
+thay thế (tùy chọn). Chạy lại thì đặt lại mật khẩu cho đúng các tài khoản này, không chạm tài khoản khác. Hàm tự từ chối khi
 `APP_ENV` là prod.
 
 Chạy trên dev (A1):
@@ -27,6 +28,8 @@ Chạy trên dev (A1):
 import json
 import os
 import sys
+
+from sqlalchemy import or_
 
 from app.core.auth import hash_password, perm_cache_clear
 from app.core.config import settings
@@ -46,18 +49,22 @@ DEPARTMENTS = (
     ("SXDEMO_KDB", "SX Demo Kinh doanh B", "1"),
     ("SXDEMO_KDC", "SX Demo Kinh doanh công ty 2", "2"),
     ("SXDEMO_SX", "SX Demo Sản xuất", "1"),
+    ("SXDEMO_SXC", "SX Demo Sản xuất công ty 2", "2"),
 )
 SALES = ("mfg_sales", "mfg_sales_team")
 #  (mã, họ tên, mã phòng DEMO, các vai)
 ACCOUNTS = (
     ("SX_KD", "Kinh doanh A (Demo SX)", "SXDEMO_KDA", SALES),
     ("SX_KD2", "Kinh doanh B (Demo SX)", "SXDEMO_KDB", SALES),
+    ("SX_KD3", "Kinh doanh A thứ hai (Demo SX)", "SXDEMO_KDA", SALES),
     ("SX_KDC", "Kinh doanh công ty 2 (Demo SX)", "SXDEMO_KDC", SALES),
     ("SX_TPKD", "Trưởng phòng Kinh doanh A (Demo SX)", "SXDEMO_KDA", ("mfg_sales_head",)),
     ("SX_TPKD2", "Trưởng phòng Kinh doanh B (Demo SX)", "SXDEMO_KDB", ("mfg_sales_head",)),
     ("SX_CV", "Chuyên viên Sản xuất (Demo SX)", "SXDEMO_SX", ("mfg_coordinator",)),
     ("SX_CV2", "Chuyên viên có đơn giá (Demo SX)", "SXDEMO_SX", ("mfg_coordinator", "mfg_price")),
     ("SX_QL", "Quản lý sản xuất (Demo SX)", "SXDEMO_SX", ("mfg_manager",)),
+    ("SX_CVC", "Chuyên viên Sản xuất công ty 2 (Demo SX)", "SXDEMO_SXC", ("mfg_coordinator",)),
+    ("SX_QLC", "Quản lý sản xuất công ty 2 (Demo SX)", "SXDEMO_SXC", ("mfg_manager",)),
     ("SX_PL", "Pháp lý (Demo SX)", "SXDEMO_SX", ("mfg_legal",)),
     ("SX_NL", "Nguyên liệu một (Demo SX)", "SXDEMO_SX", ("mfg_dept_material",)),
     ("SX_NL2", "Nguyên liệu hai (Demo SX)", "SXDEMO_SX", ("mfg_dept_material",)),
@@ -85,6 +92,8 @@ ORDER_FLOW_STEPS = (
     (2, "QLSX", "Quản lý sản xuất", "mfg_manager"),
 )
 DEMO_PRODUCTS = tuple((f"SXDEMO{i:02d}", f"Thành phẩm DEMO {i:02d}") for i in range(1, 6))
+#  Hạn dùng (ngày) của vài mã DEMO để thử tự tính hạn khi nhập kho (phiếu M8-05, 06). Chỉ ghi khi mã chưa có hạn dùng.
+DEMO_SHELF_LIFE = {"SXDEMO01": 730, "SXDEMO02": 365}
 
 
 def production_role_codes() -> list[str]:
@@ -139,7 +148,7 @@ def ensure_departments(db) -> dict[str, int]:
 
 
 def seed_accounts(db, password: str | None, departments: dict[str, int]) -> int:
-    """(b) Tạo / đồng bộ 14 tài khoản. Chạy lại đưa vai và phòng về đúng bảng (chỉnh tay trên màn sẽ mất)."""
+    """(b) Tạo / đồng bộ các tài khoản thử. Chạy lại đưa vai và phòng về đúng bảng (chỉnh tay trên màn sẽ mất)."""
     from app.modules.department.model import Department
 
     created = 0
@@ -271,6 +280,10 @@ def ensure_demo_products(db) -> int:
                        stock_unit_id=unit.id if unit else None, unit=unit.name if unit else "", is_active=True,
                        created_by=ACTOR, updated_by=ACTOR))
         added += 1
+    db.flush()
+    for product in db.query(Product).filter(Product.code.in_(list(DEMO_SHELF_LIFE))):
+        if not product.shelf_life_days:
+            product.shelf_life_days = DEMO_SHELF_LIFE[product.code]
     db.commit()
     return added
 
@@ -282,7 +295,8 @@ def print_role_matrix(db) -> None:
     rows = (db.query(Role.code, Permission.entity, Permission.scope, Permission)
             .join(Permission, Permission.role_id == Role.id)
             .filter(Role.code.startswith("mfg_", autoescape=True),
-                    Permission.entity.startswith("production_", autoescape=True))
+                    or_(Permission.entity.startswith("production_", autoescape=True),
+                        Permission.entity.in_(("payable", "payment_request"))))
             .order_by(Role.code, Permission.entity).all())
     print(f"{'vai':22} {'khóa':20} {'phạm vi':10} hành động")
     for code, entity, scope, perm in rows:

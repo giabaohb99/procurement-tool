@@ -11,7 +11,8 @@ from app.modules.production import order_approval_bridge as order_bridge  # noqa
 from app.modules.production import request_approval_bridge as request_bridge
 from app.modules.production.dept_seed import SYSTEM_FIELDS, ensure_production_depts
 from app.modules.production.model import (ProductionDept, ProductionOrder, ProductionOrderDeptInfo,
-                                          ProductionOrderLine, ProductionOrderLineRequest, ProductionStatusLog)
+                                          ProductionOrderLine, ProductionOrderLineRequest, ProductionRequest,
+                                          ProductionStatusLog)
 from app.modules.supplier.model import Supplier
 from san_xuat_factory import (ORDER_URL, REQ_URL, client_as, coordinator, data, field_errors, lines_of,  # noqa: F401
                               manager, request_body, request_row, sales, selects_during, sx)
@@ -61,6 +62,9 @@ def test_cho_len_don_dien_san_lap_don_va_tinh_lai_yeu_cau(sx):
     assert [r["request_line_id"] for r in waiting["items"]] == [lid]
     assert waiting["items"][0]["qty_remaining"] == "5000.000" and waiting["items"][0]["can_skip"] is True
     assert waiting["items"][0]["can_restore"] is False, "Chuyên viên không có quyền hoàn lại"
+    code = sx.db.get(ProductionRequest, rid).code
+    assert [r["request_line_id"] for r in data(c.get(f"{ORDER_URL}/waiting-lines", params={"q": code}))["items"]] == [lid]
+    assert data(c.get(f"{ORDER_URL}/waiting-lines", params={"q": "KHONGCO%"}))["items"] == []
     pre = data(c.get(f"{ORDER_URL}/prefill", params={"request_line_ids": str(lid)}))
     assert pre["suggested_processor_id"] == sx.cat.ngc.id and pre["lines"][0]["pack_size"] == 100
     out = data(c.post(ORDER_URL, json=_order_body(sx, [lid], "4000")))
@@ -934,7 +938,7 @@ def test_chua_co_kho_bat_so_van_luu_lan_nhap_ghi_so_loi(sx):
     line_id = data(c.get(f"{ORDER_URL}/{oid}"))["lines"][0]["id"]
     out = data(c.post(f"{ORDER_URL}/{oid}/lines/{line_id}/receipts",
                       json={"create": [{"kind": 1, "doc_date": date.today().isoformat(), "qty": "100"}]}))
-    assert out["summary"] == {"created": 0, "updated": 0, "cancelled": 0, "failed": 1}
+    assert out["summary"] == {"created": 0, "updated": 0, "cancelled": 0, "failed": 1, "pending": 0}
     assert out["receipts"][0]["state"] == ProductionReceiptState.FAILED and out["receipts"][0]["sync_error"]
 
 

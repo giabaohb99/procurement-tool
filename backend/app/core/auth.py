@@ -184,7 +184,12 @@ def get_perm_profile(db: Session, user) -> dict:
     from app.modules.role.model import Permission
     from app.modules.user.model import UserRole, UserScope, User
 
-    role_ids = [ur.role_id for ur in db.query(UserRole).filter(UserRole.user_id == user.id).all()]
+    from app.modules.role.model import Role
+    #  Mã vai đi kèm (plan Sản xuất điều 52: vai giới hạn theo nguồn, `ROLE_SOURCE_LIMITS`) trong CÙNG câu, không thêm truy vấn.
+    role_rows = (db.query(UserRole.role_id, Role.code).outerjoin(Role, Role.id == UserRole.role_id)
+                 .filter(UserRole.user_id == user.id).all())
+    role_ids = [rid for rid, _code in role_rows]
+    role_codes = {rid: code or "" for rid, code in role_rows}
 
     # Quyền theo từng vai trò
     role_perms: dict = {}
@@ -226,7 +231,7 @@ def get_perm_profile(db: Session, user) -> dict:
             if name:
                 b[kind].setdefault("department_name", []).append(name)
 
-    grants = [{"role_id": rid, "perms": role_perms.get(rid, {}),
+    grants = [{"role_id": rid, "role_code": role_codes.get(rid, ""), "perms": role_perms.get(rid, {}),
                "scope": scope_by_role.get(rid, {"inc": {}, "exc": {}})} for rid in role_ids]
 
     perms_union: dict = {}

@@ -117,6 +117,9 @@ def test_khoan_da_co_yeu_cau_thanh_toan_thi_giu_so_va_nhac_o_luong_nhap_kho(db):
     assert any(x["code"] == "payable_has_payment" for x in out["warnings"]), out["warnings"]
     (kept,) = _payables(db)
     assert float(kept.total) == 1000.0, "khoản đã có yêu cầu thanh toán thì giữ nguyên số"
+    card = payable_service.card(db, db.get(ProductionOrder, w.order.id))
+    assert card["entries"][0]["kept"] and card["entries"][0]["expected_amount"] == "0.0"
+    assert [x["code"] for x in card["warnings"]] == ["payable_kept"], "thẻ báo đã đề nghị vượt số phải trả (điều 50)"
 
 
 def test_tai_chinh_chi_tien_thi_don_cap_nhat_da_tra(db):
@@ -140,3 +143,21 @@ def test_canh_bao_den_han_gom_theo_so_don_san_xuat():
             for i, code in ((1, "DHSX00001"), (2, "DHSX00002"), (3, "DHSX00002"))]
     groups = group_due_payables(rows)
     assert sorted((g.po_code, len(g.ids)) for g in groups) == [("DHSX00001", 1), ("DHSX00002", 2)]
+
+
+def test_dh63_bo_lan_thu_hai_cua_hoa_don_gom_thi_giu_khoan_va_nhac(db):
+    """Ca DH63 (Agent 3): yêu cầu thanh toán gom hai lần nhập chung số hóa đơn, dòng chỉ mang khoản đầu. Bỏ lần thứ hai thì
+    khoản của nó vẫn nằm trong yêu cầu (theo luật lúc chi) nên phải giữ và nhắc, không xóa."""
+    w = build_world(db)
+    w.env.supplier.vat = 0
+    w.line.unit_price = D("100")
+    db.commit()
+    today = w.today.isoformat()
+    _batch(w, create=[{"kind": 1, "doc_date": today, "qty": "20", "invoice_no": "HD1"},
+                      {"kind": 1, "doc_date": today, "qty": "10", "invoice_no": "HD1"}])
+    rows = _payables(db)
+    _request(db, db.get(ProductionOrder, w.order.id), rows)
+    second = db.get(ProductionReceipt, rows[1].ref_id)
+    out = _batch(w, cancel=[second.id])
+    assert any(x["code"] == "payable_has_payment" for x in out["warnings"]), out["warnings"]
+    assert [float(p.total) for p in _payables(db)] == [2000.0, 1000.0], "khoản trong hóa đơn gom không bị xóa"

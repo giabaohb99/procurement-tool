@@ -247,6 +247,19 @@ def ensure_payables_in_scope(db: Session, user, ids) -> None:
                                  "không đưa vào phiếu được")
 
 
+def ensure_source_allowed(db: Session, user, source_type: str, action: str) -> None:
+    """Plan Sản xuất điều 52: vai giới hạn theo nguồn (`ROLE_SOURCE_LIMITS`, bên Sản xuất) chỉ lập phiếu của nguồn mình, và
+    không ghi nhận đã chi (chi vẫn ở Tài chính). Người có ít nhất một vai không giới hạn nguồn thì không đổi gì."""
+    from app.core.scoping import allowed_sources
+
+    sources = allowed_sources(get_perm_profile(db, user), ENTITY, "write" if action == "pay" else action)
+    if sources is None:
+        return
+    if action == "pay" or source_type not in sources:
+        raise HTTPException(403, "Việc này ngoài phần được giao cho vai của bạn"
+                                 + (" (ghi nhận đã chi do Tài chính làm)" if action == "pay" else ""))
+
+
 def create_requests(db: Session, data: PRequestCreate, user_id: int) -> list[PaymentRequest]:
     """Tạo phiếu; các khoản nợ thuộc nhiều NCC hoặc nhiều CÔNG TY nhận hóa đơn -> tách
     mỗi cặp (NCC, công ty) 1 phiếu (bao-CR-274 — trước đây chỉ tách theo NCC, company_id
