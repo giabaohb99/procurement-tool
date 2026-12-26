@@ -15,6 +15,9 @@ import type {
   OrderMutationResult,
   OrderPrefill,
   OrderSaveInput,
+  OrderStatusOption,
+  SplitResult,
+  SplitTarget,
   OrderSaveResult,
   ProductionOrderDetail,
   ProductionOrderListItem,
@@ -26,7 +29,14 @@ import type {
 import { isMock } from './data-source'
 import {
   mockGetOrder,
+  mockCloseOrder,
   mockOrderBranches,
+  mockOrderStatuses,
+  mockReopenOrder,
+  mockSetStatus,
+  mockSplitOrder,
+  mockSplitTargets,
+  mockStatusAuto,
   mockOrderLog,
   mockPatchDates,
   mockPatchOrder,
@@ -132,6 +142,45 @@ export async function listOrderBranches(id: number): Promise<OrderApprovalBranch
 /** Dòng nhật ký cho thẻ Lịch sử thao tác khi khu đơn còn dữ liệu mẫu; nối máy chủ thì thẻ tự đọc AuditTimeline. */
 export function orderMockAuditEntries(id: number): { at: string; by_name: string; text: string }[] {
   return isMock('order') ? mockOrderLog(id) : []
+}
+
+/** Đơn đích hợp lệ để tách sang (mục 6.6). */
+export async function listSplitTargets(id: number): Promise<SplitTarget[]> {
+  if (isMock('order')) return mockSplitTargets(id)
+  return apiGet<SplitTarget[]>(`${BASE}/${id}/split-targets`)
+}
+
+/** Tách các dòng sang đơn mới (`targetId` null) hoặc đơn nháp cùng nơi gia công. */
+export async function splitProductionOrder(id: number, lineIds: number[], targetId: number | null): Promise<SplitResult> {
+  if (isMock('order')) return mockSplitOrder(id, lineIds, targetId)
+  return apiPost<SplitResult>(`${BASE}/${id}/split`, { line_ids: lineIds, target_order_id: targetId })
+}
+
+/** 18 trạng thái kèm nhóm, cờ chỉ Quản lý, cờ chọn được (mục 6.7). */
+export async function listOrderStatuses(): Promise<OrderStatusOption[]> {
+  if (isMock('order')) return mockOrderStatuses()
+  return apiGet<OrderStatusOption[]>(`${BASE}/meta/statuses`)
+}
+
+export async function setOrderStatus(id: number, status: number, reason: string): Promise<OrderMutationResult> {
+  if (isMock('order')) return mockSetStatus(id, status, reason)
+  return apiPost<OrderMutationResult>(`${BASE}/${id}/status`, { status, reason })
+}
+
+export async function resetOrderStatusAuto(id: number): Promise<OrderMutationResult> {
+  if (isMock('order')) return mockStatusAuto(id)
+  return apiPost<OrderMutationResult>(`${BASE}/${id}/status/auto`, {})
+}
+
+/** Đóng đơn (mục 6.8); chưa nhận đủ thì lý do bắt buộc. */
+export async function closeProductionOrder(id: number, reason: string): Promise<OrderMutationResult> {
+  if (isMock('order')) return mockCloseOrder(id, reason)
+  return apiPost<OrderMutationResult>(`${BASE}/${id}/close`, { reason })
+}
+
+export async function reopenProductionOrder(id: number): Promise<OrderMutationResult> {
+  if (isMock('order')) return mockReopenOrder(id)
+  return apiPost<OrderMutationResult>(`${BASE}/${id}/reopen`, {})
 }
 
 /* ---------- dữ liệu mẫu ---------- */

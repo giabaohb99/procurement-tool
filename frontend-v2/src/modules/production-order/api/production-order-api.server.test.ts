@@ -10,8 +10,16 @@ const api = vi.hoisted(() => ({
 vi.mock('@/core/api', () => api)
 
 import { DATA_SOURCE } from './data-source'
+import { listCompanies } from './lookup-api'
 import {
+  closeProductionOrder,
   exportProductionOrders,
+  listOrderStatuses,
+  listSplitTargets,
+  reopenProductionOrder,
+  resetOrderStatusAuto,
+  setOrderStatus,
+  splitProductionOrder,
   getOrderPrefill,
   getProductionOrder,
   listOrderBranches,
@@ -75,5 +83,27 @@ describe('production-order-api gọi máy chủ', () => {
     await submitProductionOrder(31)
     expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/submit', {})
     expect(await listOrderBranches(31)).toBeNull()
+  })
+
+  it('hộp thoại M12: tách, trạng thái, đóng, mở lại (mục 6.6 tới 6.8)', async () => {
+    await listSplitTargets(31)
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/31/split-targets')
+    await splitProductionOrder(31, [3101], null)
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/split', { line_ids: [3101], target_order_id: null })
+    await listOrderStatuses()
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/meta/statuses')
+    await setOrderStatus(31, 130, 'Chờ kiểm nhãn')
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/status', { status: 130, reason: 'Chờ kiểm nhãn' })
+    await resetOrderStatusAuto(31)
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/status/auto', {})
+    await closeProductionOrder(31, '')
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/close', { reason: '' })
+    await reopenProductionOrder(31)
+    expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/reopen', {})
+  })
+
+  it('ô công ty đọc danh sách công ty theo phạm vi lập đơn (điều 34)', async () => {
+    await listCompanies()
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/meta/companies')
   })
 })

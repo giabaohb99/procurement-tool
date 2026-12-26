@@ -1,9 +1,10 @@
-import { Boxes, Loader2, Pencil, Send } from 'lucide-react'
-import { useRef } from 'react'
+import { Boxes, Loader2, Lock, Pencil, PenLine, Send, Split, Undo2 } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { CardCollapseScope } from '@/shared/ui/card-collapse'
 import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { ErrorState } from '@/shared/ui/error-state'
@@ -11,6 +12,7 @@ import { FormCard } from '@/shared/ui/form-card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { MockDataBanner } from '../components/mock-data-banner'
+import { ChangeStatusDialog, CloseShortDialog, SplitOrderDialog } from '../components/order-action-dialogs'
 import { OrderApprovalCard, OrderTrailingCards } from '../components/order-activity-cards'
 import { OrderInfoCard } from '../components/order-info-card'
 import { OrderLinesTable } from '../components/order-lines-table'
@@ -20,9 +22,9 @@ import { useOrderMutations, useProductionOrder } from '../hooks/use-production-o
 import type { ProductionOrderDetail } from '../types/production-order'
 
 /**
- * M7. Chi tiết Đơn hàng sản xuất (thiết kế màn hình M7, hợp đồng API mục 6.4, 6.5). Lát c gồm đầu trang và
- * các thẻ Thông tin chung, Sản phẩm, Lịch sử phê duyệt, Tệp, Trao đổi, Lịch sử thao tác. Thẻ Nhập kho (lát d),
- * Vật tư đã xuất và Công nợ (lát e) thêm sau.
+ * M7. Chi tiết Đơn hàng sản xuất (thiết kế màn hình M7, hợp đồng API mục 6.4 tới 6.8). Lát c gồm đầu trang cùng
+ * hộp thoại M12 (Tách đơn, Đổi trạng thái, Đóng / Mở lại đơn) và các thẻ Thông tin chung, Sản phẩm, Lịch sử phê duyệt,
+ * Tệp, Trao đổi, Lịch sử thao tác. Nút In (M11), thẻ Nhập kho (lát d), Vật tư đã xuất và Công nợ (lát e) thêm sau.
  */
 export function ProductionOrderDetailPage() {
   const { id: idParam } = useParams()
@@ -55,7 +57,8 @@ export function ProductionOrderDetailPage() {
 
 function OrderDetail({ order }: { order: ProductionOrderDetail }) {
   const navigate = useNavigate()
-  const { patch, patchDates, submit } = useOrderMutations(order.id)
+  const { patch, patchDates, submit, split, setStatus, statusAuto, close, reopen } = useOrderMutations(order.id)
+  const [dialog, setDialog] = useState<'split' | 'status' | 'close' | null>(null)
   //  Một cờ cho mọi thao tác ghi: `disabled` chưa kịp đổi giữa hai cú bấm đúp.
   const busyRef = useRef(false)
   const { actions } = order
@@ -70,6 +73,22 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
     } finally {
       busyRef.current = false
     }
+  }
+
+  /** Nhận đủ thì đóng luôn kèm thông báo; nhận thiếu thì hỏi lý do (thiết kế màn hình M12). */
+  const closeOrder = async () => {
+    if (!order.fully_received) return setDialog('close')
+    await run(() => close.mutateAsync(''))
+  }
+
+  const reopenOrder = async () => {
+    const ok = await confirm({
+      title: `Mở lại đơn ${order.code}`,
+      message: 'Đơn mở lại thì trạng thái tính lại theo luật tự động.',
+      confirmLabel: 'Mở lại đơn',
+      cancelLabel: 'Bỏ qua',
+    })
+    if (ok) await run(() => reopen.mutateAsync())
   }
 
   return (
@@ -93,6 +112,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
           actions={[
             actions.can_edit && {
               key: 'edit',
+              group: 'utility',
               node: (
                 <Button variant="outline" onClick={() => navigate(appRoutes.production.orderEdit(order.id))}>
                   <Pencil className="size-4" />
@@ -103,10 +123,53 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             actions.can_submit && {
               key: 'submit',
               primary: true,
+              group: 'utility',
               node: (
                 <Button disabled={submit.isPending} onClick={() => void run(() => submit.mutateAsync())}>
                   {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
                   {order.approval_state === APPROVAL_STATE.NOT_SUBMITTED ? 'Gửi duyệt' : 'Gửi duyệt lại'}
+                </Button>
+              ),
+            },
+            Boolean(actions.can_split || actions.split_disabled_reason) && {
+              key: 'split',
+              group: 'utility',
+              node: (
+                //  Nút tắt vẫn hiện để người dùng thấy lý do khi rê chuột (thiết kế màn hình M7).
+                <span title={actions.split_disabled_reason || undefined}>
+                  <Button variant="outline" disabled={!actions.can_split} onClick={() => setDialog('split')}>
+                    <Split className="size-4" />
+                    Tách đơn
+                  </Button>
+                </span>
+              ),
+            },
+            actions.can_close && {
+              key: 'close',
+              group: 'utility',
+              node: (
+                <Button variant="outline" disabled={close.isPending} onClick={() => void closeOrder()}>
+                  <Lock className="size-4" />
+                  Đóng đơn
+                </Button>
+              ),
+            },
+            actions.can_reopen && {
+              key: 'reopen',
+              group: 'utility',
+              node: (
+                <Button variant="outline" disabled={reopen.isPending} onClick={() => void reopenOrder()}>
+                  <Undo2 className="size-4" />
+                  Mở lại đơn
+                </Button>
+              ),
+            },
+            actions.can_change_status && {
+              key: 'status',
+              node: (
+                <Button variant="outline" onClick={() => setDialog('status')}>
+                  <PenLine className="size-4" />
+                  Đổi trạng thái
                 </Button>
               ),
             },
@@ -132,6 +195,33 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
           <OrderApprovalCard order={order} />
           <OrderTrailingCards order={order} />
         </div>
+
+        <SplitOrderDialog
+          order={order}
+          open={dialog === 'split'}
+          pending={split.isPending}
+          onOpenChange={(open) => setDialog(open ? 'split' : null)}
+          onSplit={async (lineIds, targetId) => {
+            const result = await split.mutateAsync({ lineIds, targetId })
+            setDialog(null)
+            navigate(appRoutes.production.orderDetail(result.target_order_id))
+          }}
+        />
+        <ChangeStatusDialog
+          order={order}
+          open={dialog === 'status'}
+          pending={setStatus.isPending || statusAuto.isPending}
+          onOpenChange={(open) => setDialog(open ? 'status' : null)}
+          onSave={(status, reason) => setStatus.mutateAsync({ status, reason })}
+          onAuto={() => statusAuto.mutateAsync()}
+        />
+        <CloseShortDialog
+          order={order}
+          open={dialog === 'close'}
+          pending={close.isPending}
+          onOpenChange={(open) => setDialog(open ? 'close' : null)}
+          onClose={(reason) => close.mutateAsync(reason)}
+        />
       </PageContainer>
     </CardCollapseScope>
   )

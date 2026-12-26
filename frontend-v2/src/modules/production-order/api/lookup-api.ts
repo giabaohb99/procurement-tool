@@ -8,10 +8,6 @@ export interface LookupOption {
   name: string
 }
 
-interface Paged<T> {
-  items: T[]
-}
-
 /**
  * Danh sách chọn của bộ lọc và form: nơi gia công, công ty, người phụ trách. Agent 5 chốt hai đường gọn
  * `meta/processors` (NCC có cờ nơi gia công còn dùng) và `meta/owners` (người đang phụ trách đơn).
@@ -22,10 +18,13 @@ export async function listProcessors(): Promise<LookupOption[]> {
   return data.map(({ id, name }) => ({ id, name }))
 }
 
+/**
+ * Công ty người xem lập đơn được (phạm vi `production_order.create`, plan điều 34): đúng điều kiện máy chủ kiểm khi lưu,
+ * nên ô chọn không đưa ra công ty mà lưu sẽ bị chặn.
+ */
 export async function listCompanies(): Promise<LookupOption[]> {
   if (isMock('order')) return getMockDb().companies
-  const data = await apiGet<Paged<{ id: number; name: string }>>('/api/companies', { params: { page: 1, page_size: 200 } })
-  return data.items.map(({ id, name }) => ({ id, name }))
+  return apiGet<LookupOption[]>('/api/production-orders/meta/companies')
 }
 
 /** Người đang phụ trách đơn, cho bộ lọc danh sách. */

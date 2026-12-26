@@ -109,6 +109,11 @@ export interface OrderHintContext {
   companyId: number | null
   companyName: string
   processorName: string
+  /**
+   * Công ty người xem lập đơn được (plan điều 34). Câu nhắc khác công ty chỉ hiện khi công ty của dòng yêu cầu cũng
+   * nằm trong đây; chưa có danh sách thì không lọc.
+   */
+  allowedCompanyIds?: ReadonlySet<number>
   /** Tất cả dòng của đơn, để nhắc mã trùng và cộng số đặt của nhiều dòng cùng một dòng yêu cầu. */
   lines: OrderLineDraft[]
 }
@@ -127,7 +132,12 @@ export function orderLineHints(line: OrderLineDraft, ctx: OrderHintContext): str
       hints.push(`Đặt ${formatQty(ordered)}, yêu cầu còn chờ ${formatQty(Math.max(0, line.qty_available))}`)
     }
   }
-  if (ctx.companyId && line.request_company_id && line.request_company_id !== ctx.companyId) {
+  if (
+    ctx.companyId &&
+    line.request_company_id &&
+    line.request_company_id !== ctx.companyId &&
+    (!ctx.allowedCompanyIds || ctx.allowedCompanyIds.has(line.request_company_id))
+  ) {
     hints.push(`Yêu cầu thuộc công ty khác ${ctx.companyName || 'công ty của đơn'}`)
   }
   if (ctx.processorName && line.wish_processor_name && line.wish_processor_name !== ctx.processorName) {

@@ -271,3 +271,27 @@ export interface OrderApprovalBranch {
   at: string | null
   comment: string
 }
+
+/* ---------- Hộp thoại M12 (mục 6.6 tới 6.8) ---------- */
+
+export interface SplitTarget {
+  id: number
+  code: string
+  product_codes: string[]
+}
+
+export interface SplitResult {
+  target_order_id: number
+  target_order_code: string
+}
+
+/** Một mục của `meta/statuses`. */
+export interface OrderStatusOption {
+  code: number
+  label: string
+  /** `manual` nhóm đổi tay (đứng trước), `auto` nhóm máy thường tự đặt. */
+  group: 'manual' | 'auto'
+  manager_only: boolean
+  /** Hoàn thành không chọn tay (đi qua Đóng đơn). */
+  selectable: boolean
+}

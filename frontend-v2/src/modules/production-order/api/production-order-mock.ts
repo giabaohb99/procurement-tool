@@ -1,5 +1,5 @@
-import { orderStatusDef, ORDER_STATUS } from '../config/order-status'
-import { MOCK_DEPTS, MOCK_ME, MOCK_ME_ID, MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
+import { ORDER_STATUS_DEFS, orderStatusDef, ORDER_STATUS } from '../config/order-status'
+import { MOCK_DEPTS, MOCK_ME, MOCK_ME_ID, MOCK_TODAY, MOCK_VIEWER, mockName, mockProduct } from '../mock/mock-catalog'
 import { autoOrderStatus, effectiveOrderStatus, lineQuantities, orderWarning, requestLineProgress } from '../mock/mock-calc'
 import { getMockDb } from '../mock/mock-db'
 import type { MockDeptBlock, MockOrder, MockOrderLine, MockRequest, MockRequestLine } from '../mock/mock-types'
@@ -16,7 +16,10 @@ import type {
   OrderPrefillLine,
   OrderSaveInput,
   OrderSaveResult,
+  OrderStatusOption,
   ProductionOrderDetail,
+  SplitResult,
+  SplitTarget,
 } from '../types/production-order'
 
 /**
@@ -104,15 +107,15 @@ function orderActions(order: MockOrder): OrderActions {
   return {
     can_edit: editWhole,
     can_submit: editWhole && order.lines.length > 0,
-    can_cancel: false,
+    can_cancel: MOCK_VIEWER.canCancel && !closed,
     can_approve: approver,
     can_return: approver,
     can_split: !splitReason,
     split_disabled_reason: splitReason,
     can_close: !closed && hasReceived,
-    can_reopen: false,
-    can_change_status: !order.closed,
-    can_set_cancelled: false,
+    can_reopen: MOCK_VIEWER.canCancel && order.closed,
+    can_change_status: !order.closed && (status !== ORDER_STATUS.CANCELLED || MOCK_VIEWER.canCancel),
+    can_set_cancelled: MOCK_VIEWER.canCancel && !closed,
     can_edit_sent_date: !closed && order.approval_state === 3,
     can_edit_dates: !closed,
     can_edit_texts: true,
@@ -468,4 +471,149 @@ export function mockOrderBranches(id: number): OrderApprovalBranch[] {
 /** Nhật ký thao tác của đơn cho thẻ Lịch sử thao tác ở chế độ dữ liệu mẫu, mới nhất trước. */
 export function mockOrderLog(id: number): { at: string; by_name: string; text: string }[] {
   return [...findOrder(id).log].reverse()
+}
+
+/* ---------- tách đơn, đổi trạng thái, đóng, mở lại (mục 6.6 tới 6.8) ---------- */
+
+export async function mockSplitTargets(id: number): Promise<SplitTarget[]> {
+  await mockDelay()
+  const order = findOrder(id)
+  return getMockDb()
+    .orders.filter(
+      (o) =>
+        o.id !== order.id &&
+        o.company_id === order.company_id &&
+        o.processor_id === order.processor_id &&
+        !o.sent_date &&
+        o.approval_state === 1 &&
+        !o.closed &&
+        effectiveOrderStatus(o) !== ORDER_STATUS.CANCELLED,
+    )
+    .map((o) => ({ id: o.id, code: o.code, product_codes: [...new Set(o.lines.map((l) => mockProduct(l.product_id).code))] }))
+}
+
+export async function mockSplitOrder(id: number, lineIds: number[], targetId: number | null): Promise<SplitResult> {
+  await mockDelay()
+  const db = getMockDb()
+  const order = findOrder(id)
+  if (order.sent_date) throw new MockApiError('Đơn đã gửi nơi gia công nên không tách được', 409)
+  const moving = order.lines.filter((line) => lineIds.includes(line.id))
+  if (moving.length === 0) fail([{ field: 'line_ids', message: 'Chọn ít nhất một dòng để tách' }])
+  if (moving.length === order.lines.length) fail([{ field: 'line_ids', message: 'Phải giữ lại ít nhất một dòng ở đơn gốc' }])
+  let target: MockOrder
+  if (targetId != null) {
+    const found = (await mockSplitTargets(id)).some((t) => t.id === targetId)
+    if (!found) fail([{ field: 'target_order_id', message: 'Đơn đích không hợp lệ' }])
+    target = findOrder(targetId)
+  } else {
+    const code = nextCode('dh', 'DHSX', 5)
+    target = {
+      ...order,
+      id: db.seq.dh,
+      code,
+      order_date: MOCK_TODAY,
+      branches: MOCK_DEPTS.map((d) => ({ dept: d.key, state: 1, by_name: '', at: null, note: '' })),
+      approval_state: 1,
+      manual: null,
+      split_from_id: order.id,
+      lines: [],
+      receipts: [],
+      log: [],
+    }
+    db.orders.push(target)
+  }
+  let nextLineId = Math.max(target.id * 100, ...target.lines.map((l) => l.id)) + 1
+  const codes = moving.map((line) => mockProduct(line.product_id).code).join(', ')
+  for (const line of moving) {
+    //  Phần bộ phận đã ghi chép sang nhưng mở khóa, vì đơn đích duyệt lại (plan điều 35).
+    target.lines.push({ ...line, id: nextLineId++, line_no: target.lines.length + 1 })
+  }
+  order.lines = order.lines.filter((line) => !lineIds.includes(line.id)).map((line, index) => ({ ...line, line_no: index + 1 }))
+  log(order, `Tách ${codes} sang ${target.code}`)
+  log(target, `Nhận ${codes} tách từ ${order.code}`)
+  return { target_order_id: target.id, target_order_code: target.code }
+}
+
+export function mockOrderStatuses(): OrderStatusOption[] {
+  const rows = ORDER_STATUS_DEFS.map((def) => ({
+    code: def.code,
+    label: def.label,
+    group: def.auto ? ('auto' as const) : ('manual' as const),
+    manager_only: Boolean(def.managerOnly),
+    selectable: def.code !== ORDER_STATUS.COMPLETED,
+  }))
+  return [...rows.filter((r) => r.group === 'manual'), ...rows.filter((r) => r.group === 'auto')]
+}
+
+export async function mockSetStatus(id: number, status: number, reason: string): Promise<OrderMutationResult> {
+  await mockDelay()
+  const order = findOrder(id)
+  const actions = orderActions(order)
+  if (!actions.can_change_status) throw new MockApiError('Bạn không đổi được trạng thái đơn này', 403)
+  const errors: ApiFieldError[] = []
+  if (status === ORDER_STATUS.COMPLETED) errors.push({ field: 'status', message: 'Hoàn thành đi qua nút Đóng đơn' })
+  if (!reason.trim()) errors.push({ field: 'reason', message: 'Cần ghi lý do' })
+  if (errors.length) fail(errors)
+  if (status === ORDER_STATUS.CANCELLED && !actions.can_set_cancelled) {
+    throw new MockApiError('Chỉ Quản lý sản xuất hủy được đơn', 403)
+  }
+  const before = effectiveOrderStatus(order)
+  order.manual = { status, reason: reason.trim(), by_name: MOCK_ME, at: MOCK_TODAY }
+  log(order, `Đổi trạng thái tay sang ${orderStatusDef(status).label}: ${reason.trim()}`)
+  const result = mutationResult(order, before)
+  if (status === ORDER_STATUS.CANCELLED && order.receipts.some((r) => !r.is_cancelled)) {
+    result.warnings = [
+      { code: 'has_receipts', message: 'Đơn đã có lần nhập vào sổ: số đã nhận vẫn tính cho yêu cầu (plan điều 20)' },
+    ]
+  }
+  return result
+}
+
+export async function mockStatusAuto(id: number): Promise<OrderMutationResult> {
+  await mockDelay()
+  const order = findOrder(id)
+  if (!orderActions(order).can_change_status) throw new MockApiError('Bạn không đổi được trạng thái đơn này', 403)
+  const before = effectiveOrderStatus(order)
+  order.manual = null
+  log(order, 'Trả về trạng thái tự động')
+  return mutationResult(order, before)
+}
+
+export async function mockCloseOrder(id: number, reason: string): Promise<OrderMutationResult> {
+  await mockDelay()
+  const order = findOrder(id)
+  if (!orderActions(order).can_close) throw new MockApiError('Đơn này không đóng được lúc này', 409)
+  const detail = toOrderDetail(order)
+  if (!detail.fully_received && !reason.trim()) {
+    fail([{ field: 'reason', message: 'Đơn chưa nhận đủ số đặt: cần ghi lý do đóng đơn' }])
+  }
+  const before = effectiveOrderStatus(order)
+  order.closed = true
+  order.close_reason = reason.trim()
+  order.manual = null
+  log(order, reason.trim() ? `Đóng đơn: ${reason.trim()}` : 'Đóng đơn')
+  const result = mutationResult(order, before)
+  const mismatch = detail.lines.filter(
+    (line) => !(line.qty_produced === line.qty_invoiced && line.qty_invoiced === line.qty_received),
+  )
+  if (mismatch.length) {
+    result.warnings = [
+      {
+        code: 'numbers_mismatch',
+        message: `Số đã sản xuất, có hóa đơn, đã nhận về chưa khớp ở ${mismatch.map((l) => l.product_code).join(', ')}`,
+      },
+    ]
+  }
+  return result
+}
+
+export async function mockReopenOrder(id: number): Promise<OrderMutationResult> {
+  await mockDelay()
+  const order = findOrder(id)
+  if (!orderActions(order).can_reopen) throw new MockApiError('Chỉ Quản lý sản xuất mở lại được đơn', 403)
+  const before = effectiveOrderStatus(order)
+  order.closed = false
+  order.close_reason = ''
+  log(order, 'Mở lại đơn')
+  return mutationResult(order, before)
 }
