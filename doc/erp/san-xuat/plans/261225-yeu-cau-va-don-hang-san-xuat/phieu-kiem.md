@@ -188,13 +188,13 @@ M4 có hai popup: popup **sửa** mở từ trang tạo và sửa (M3), popup **
 
 | Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
 |---|---|---|---|---|
-| M5-01 | Đầu trang | Dòng mô tả; nút *Xuất Excel*; với Chuyên viên thêm *Đơn không từ yêu cầu* và *Lên đơn*. Nút *Lên đơn* ở đầu trang chỉ chuyển sang thẻ Chờ lên đơn | | |
+| M5-01 | Đầu trang | Dòng mô tả; nút *Xuất Excel* nằm ở thanh công cụ của bảng như màn Đơn mua hàng (khác bản mẫu có chủ ý: nút xuất theo bộ lọc và dòng đã chọn của bảng); với Chuyên viên thêm *Đơn không từ yêu cầu* và *Lên đơn*. Nút *Lên đơn* ở đầu trang chỉ chuyển sang thẻ Chờ lên đơn | | |
 | M5-02 | Hai thẻ | *Danh sách đơn (n)*, *Chờ lên đơn (n)* | | |
 | M5-03 | Hàng lọc thẻ Danh sách đơn | Ô tìm *Tìm số đơn, mã hàng, nơi gia công...*; nút bật *Đang duyệt*, *Đặt tay*, *Chờ tôi duyệt*; ô chọn *Tất cả trạng thái* (18 mục kèm số đếm); *Tất cả nơi gia công*; *Tất cả cảnh báo* (Lưu ý, Trễ đơn) | | |
 | M5-04 | Không dãy thẻ trạng thái | Lọc trạng thái bằng ô chọn, không bày 18 nút | | |
 | M5-05 | Cột thẻ Danh sách đơn | Ô chọn dòng (giữ như bản mẫu, plan điều 29 bản đổi lại), Số đơn, Ngày đơn, Nơi gia công, Sản phẩm, Trạng thái (kèm chữ phụ *nháp*, *đang duyệt n/7*, *đủ duyệt*, *bị trả lại*, *bị từ chối*; chữ phụ hết khi đơn đã có ngày gửi; thêm *tay* khi đặt tay), Cảnh báo, Gửi NCC, Dự kiến có hàng, Đặt, Đã SX, Đã nhận, Người phụ trách | | |
-| M5-06 | Thẻ Chờ lên đơn | Câu hướng dẫn; nút *Lên đơn (n dòng)* chỉ sáng khi đã tick. Theo hợp đồng API 6.2 thẻ chỉ hiện cho người có quyền lập đơn, nên vai khác không thấy thẻ (bản mẫu ghi *Chỉ Chuyên viên Sản xuất lên đơn*: khác có chủ ý). Quản lý sản xuất có quyền lập đơn (plan điều 30) nên thấy thẻ và nút *Hoàn lại* (T39, Q26) | | |
-| M5-07 | Cột thẻ Chờ lên đơn | Ô tick, Yêu cầu (liên kết), Mã hàng, Tên hàng, Số yêu cầu, Đã lên đơn, Còn chờ (đậm), Ngày cần hàng, Nơi gia công mong muốn | | |
+| M5-06 | Thẻ Chờ lên đơn | Câu hướng dẫn; nút *Lên đơn (n dòng)* chỉ sáng khi đã tick. Thẻ hiện cho người có một trong ba quyền đơn: lập, duyệt (bỏ phần còn lại), hủy (hoàn lại); vai khác không thấy thẻ (bản mẫu ghi *Chỉ Chuyên viên Sản xuất lên đơn*: khác có chủ ý). Chỉ người có quyền lập thấy ô tick và nút *Lên đơn*. Hai nút trên dòng hiện theo `can_skip`, `can_restore` (T39, Q26) | | |
+| M5-07 | Cột thẻ Chờ lên đơn | Ô tick, Yêu cầu (liên kết), Mã hàng, Tên hàng, Công ty (thêm có chủ ý: lên đơn được dòng khác công ty, có cảnh báo), Số yêu cầu, Đã lên đơn, Còn chờ (đậm), Ngày cần hàng, Nơi gia công mong muốn | | |
 | M5-07b | Nút *Bỏ phần còn lại* trên từng dòng (plan điều 19, **bản mẫu chưa có**) | Chuyên viên và Quản lý thấy nút; vai khác không thấy. Bấm mở hộp có ô lý do bắt buộc, để trống thì báo *Cần ghi lý do*. Dòng đã bỏ không còn ở thẻ; Quản lý có cách hoàn lại. Chỗ đặt nút và chỗ hoàn lại theo thiết kế màn của Agent 2, không chấm lệch với bản mẫu | | |
 | M5-08 | Bấm dòng đơn | Mở chi tiết đơn; không cột thao tác | | |
 | M5-09 | Thành phần | Bảng dữ liệu chung, thanh thẻ chung | | |
