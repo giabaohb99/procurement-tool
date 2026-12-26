@@ -74,6 +74,8 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
   const busy = submit.isPending || cancel.isPending || decide.isPending
   const { id, actions } = request
   const canDecide = isMock('request') || Boolean(approval)
+  //  Khu đơn còn dữ liệu mẫu thì không có yêu cầu thật này; đổi công tắc `order` là nút tự bật.
+  const orderOffline = isMock('order')
   const openLine = openLineIndex === null ? undefined : request.lines[openLineIndex]
 
   /** Chạy một thao tác ghi, bỏ qua cú bấm thứ hai. Lỗi đã được hook báo nên ở đây chỉ dừng lại. */
@@ -172,6 +174,7 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
               primary: true,
               node: (
                 <Button
+                  disabled={orderOffline}
                   onClick={() =>
                     navigate(
                       `${appRoutes.production.ordersWaiting}&${WAITING_URL_KEYS.lines}=${request.lines
@@ -188,6 +191,12 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
             },
           ]}
         />
+
+        {actions.can_create_order && orderOffline && (
+          <p role="note" className="mb-3 text-sm text-muted-foreground">
+            Chưa lên đơn được: phần Đơn hàng sản xuất chưa nối máy chủ.
+          </p>
+        )}
 
         <div className="space-y-4">
           <RequestInfoCard request={request} />
