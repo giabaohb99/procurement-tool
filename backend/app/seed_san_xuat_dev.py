@@ -1,0 +1,274 @@
+"""GÓI DỰNG DEV phần Yêu cầu và Đơn hàng sản xuất (phiếu kiểm mục 4, A1 giao 26/12/2026). CHỈ LOCAL / DEV.
+
+Một lần chạy làm sáu việc, chạy lại không nhân đôi:
+
+  (a) GHI LẠI quyền của các vai `mfg_*` có khóa Sản xuất (`production_*`) đúng theo `STD_ROLES` của bản seed hiện tại.
+      Vì sao cần: `seed_standard_roles` chỉ nạp quyền cho vai VỪA TẠO; với vai đã có, kể cả khi bật `SEED_FORCE_SYNC`,
+      nó chỉ THÊM dòng cho khóa vai đó chưa có (`if entity in existing: continue`), không bao giờ sửa dòng đã có. Dev có
+      sẵn `mfg_manager`, `mfg_legal`, `mfg_sales_head`... từ seed cũ nên dòng `production_*` cũ giữ nguyên quyền cũ.
+      Bước này xóa rồi ghi lại toàn bộ ma trận của ĐÚNG các vai đó; vai khác không chạm.
+  (b) 14 tài khoản thử (bảng ở phiếu kiểm mục 4) cùng bốn phòng DEMO; Kinh doanh gán `mfg_sales` + `mfg_sales_team`.
+  (c) Luồng duyệt một bước cho `production_request`: trưởng bộ phận của người lập (plan giả định 3); bật bộ máy cho loại
+      này. Luồng của `production_order` để tới khi bộ máy nhiều nhánh (G1) lên.
+  (d) Đánh dấu `is_processor` cho các nhà cung cấp đang gắn kho (`tab_warehouse.supplier_id`).
+  (e) Năm mã thành phẩm DEMO, tên chung.
+  (f) In bảng quyền các vai `mfg_*` để đối chiếu (chỉ đọc). Chạy riêng phần này: thêm `--chi-in`.
+
+Mật khẩu tài khoản thử đọc từ biến môi trường `SX_DEMO_PASSWORD` lúc chạy, không nằm trong mã hay git. Thiếu biến thì
+dừng trước khi ghi gì. Hàm tự từ chối khi `APP_ENV` là prod.
+
+Chạy trên dev (A1):
+    docker exec -e SX_DEMO_PASSWORD=... <container api dev> python -m app.seed_san_xuat_dev
+    docker exec <container api dev> python -m app.seed_san_xuat_dev --chi-in
+"""
+import json
+import os
+import sys
+
+from app.core.auth import hash_password, perm_cache_clear
+from app.core.config import settings
+from app.core.product_codes import ItemRole
+from app.modules.employee.model import Employee
+from app.modules.role.model import Permission, Role
+from app.modules.user.model import User, UserRole, UserScope
+
+ACTOR = 1
+BLOCKED_ENVS = ("prod", "production")
+PASSWORD_ENV = "SX_DEMO_PASSWORD"
+COMPANY_ONE_ID = 1
+
+#  Phòng DEMO: mã, tên, khóa công ty ("1" công ty số 1, "2" công ty thứ hai đang dùng).
+DEPARTMENTS = (
+    ("SXDEMO_KDA", "SX Demo Kinh doanh A", "1"),
+    ("SXDEMO_KDB", "SX Demo Kinh doanh B", "1"),
+    ("SXDEMO_KDC", "SX Demo Kinh doanh công ty 2", "2"),
+    ("SXDEMO_SX", "SX Demo Sản xuất", "1"),
+)
+SALES = ("mfg_sales", "mfg_sales_team")
+#  (mã, họ tên, mã phòng DEMO, các vai)
+ACCOUNTS = (
+    ("SX_KD", "Kinh doanh A (Demo SX)", "SXDEMO_KDA", SALES),
+    ("SX_KD2", "Kinh doanh B (Demo SX)", "SXDEMO_KDB", SALES),
+    ("SX_KDC", "Kinh doanh công ty 2 (Demo SX)", "SXDEMO_KDC", SALES),
+    ("SX_TPKD", "Trưởng phòng Kinh doanh A (Demo SX)", "SXDEMO_KDA", ("mfg_sales_head",)),
+    ("SX_CV", "Chuyên viên Sản xuất (Demo SX)", "SXDEMO_SX", ("mfg_coordinator",)),
+    ("SX_CV2", "Chuyên viên có đơn giá (Demo SX)", "SXDEMO_SX", ("mfg_coordinator", "mfg_price")),
+    ("SX_QL", "Quản lý sản xuất (Demo SX)", "SXDEMO_SX", ("mfg_manager",)),
+    ("SX_PL", "Pháp lý (Demo SX)", "SXDEMO_SX", ("mfg_legal",)),
+    ("SX_NL", "Nguyên liệu một (Demo SX)", "SXDEMO_SX", ("mfg_dept_material",)),
+    ("SX_NL2", "Nguyên liệu hai (Demo SX)", "SXDEMO_SX", ("mfg_dept_material",)),
+    ("SX_VT", "Vật tư bao bì (Demo SX)", "SXDEMO_SX", ("mfg_dept_packaging",)),
+    ("SX_GV", "Giá vốn (Demo SX)", "SXDEMO_SX", ("mfg_dept_costing",)),
+    ("SX_SC", "Sự cố (Demo SX)", "SXDEMO_SX", ("mfg_dept_incident",)),
+    ("SX_DL", "QLDL (Demo SX)", "SXDEMO_SX", ("mfg_dept_qldl",)),
+    ("SX_NONE", "Không có quyền Sản xuất (Demo SX)", "SXDEMO_SX", ()),
+)
+#  Trưởng bộ phận của phòng DEMO (luồng duyệt yêu cầu chọn trưởng bộ phận của người lập).
+DEPARTMENT_HEADS = {"SXDEMO_KDA": "SX_TPKD"}
+
+FLOW_ENTITY = "production_request"
+FLOW_CODE = "SX_YC_TRUONG_PHONG"
+DEMO_PRODUCTS = tuple((f"SXDEMO{i:02d}", f"Thành phẩm DEMO {i:02d}") for i in range(1, 6))
+
+
+def production_role_codes() -> list[str]:
+    """Các vai `mfg_*` của bản seed có ít nhất một khóa Sản xuất."""
+    from app.seed import STD_ROLES
+
+    return [code for code, info in STD_ROLES.items()
+            if code.startswith("mfg_") and any(key.startswith("production_") for key in info["perms"])]
+
+
+def resync_production_roles(db) -> list[str]:
+    """(a) Tạo vai còn thiếu, rồi ghi lại toàn bộ ma trận quyền của từng vai theo `STD_ROLES`."""
+    from app.seed import STD_ROLES, resync_role_perms
+
+    done = []
+    for code in production_role_codes():
+        info = STD_ROLES[code]
+        if db.query(Role).filter(Role.code == code).first() is None:
+            db.add(Role(code=code, name=info["name"], created_by=ACTOR, updated_by=ACTOR))
+            db.flush()
+        resync_role_perms(db, code, info["perms"])   # tự commit
+        done.append(code)
+    return done
+
+
+def _companies(db) -> dict[str, int]:
+    from app.modules.company.model import Company
+
+    other = (db.query(Company.id).filter(Company.id != COMPANY_ONE_ID, Company.is_active.is_(True))
+             .order_by(Company.id).first())
+    return {"1": COMPANY_ONE_ID, "2": other[0] if other else COMPANY_ONE_ID}
+
+
+def ensure_departments(db) -> dict[str, int]:
+    from app.modules.department.model import Department
+
+    companies = _companies(db)
+    out = {}
+    for code, name, company_key in DEPARTMENTS:
+        dept = db.query(Department).filter(Department.code == code).first()
+        if dept is None:
+            dept = Department(code=code, name=name, company_id=companies[company_key], is_active=True,
+                              created_by=ACTOR, updated_by=ACTOR)
+            db.add(dept)
+            db.flush()
+        out[code] = dept.id
+    db.commit()
+    return out
+
+
+def seed_accounts(db, password: str, departments: dict[str, int]) -> int:
+    """(b) Tạo / đồng bộ 14 tài khoản. Chạy lại đưa vai và phòng về đúng bảng (chỉnh tay trên màn sẽ mất)."""
+    from app.modules.department.model import Department
+
+    created = 0
+    employees: dict[str, Employee] = {}
+    for code, full_name, dept_code, role_codes in ACCOUNTS:
+        dept = db.get(Department, departments[dept_code])
+        emp = db.query(Employee).filter(Employee.code == code).first()
+        if emp is None:
+            emp = Employee(code=code, full_name=full_name, company_id=dept.company_id, department_id=dept.id,
+                           position=full_name.split(" (")[0], status="official", is_active=True,
+                           created_by=ACTOR, updated_by=ACTOR)
+            db.add(emp)
+            db.flush()
+            created += 1
+        else:
+            emp.company_id, emp.department_id, emp.is_active = dept.company_id, dept.id, True
+        employees[code] = emp
+        email = f"{code.lower()}@dego.test"
+        user = (db.query(User).filter(User.employee_id == emp.id).first()
+                or db.query(User).filter(User.email == email).first())
+        if user is None:
+            user = User(email=email, employee_id=emp.id, is_active=True, password_hash=hash_password(password),
+                        created_by=ACTOR, updated_by=ACTOR)
+            db.add(user)
+            db.flush()
+        else:
+            user.password_hash, user.is_active, user.employee_id = hash_password(password), True, emp.id
+        db.query(UserRole).filter(UserRole.user_id == user.id).delete(synchronize_session=False)
+        for role_code in role_codes:
+            role = db.query(Role).filter(Role.code == role_code).first()
+            if role is None:
+                print(f"  {code}: chưa có vai \"{role_code}\", bỏ phần đó.")
+                continue
+            db.add(UserRole(user_id=user.id, role_id=role.id, created_by=ACTOR, updated_by=ACTOR))
+        db.query(UserScope).filter(UserScope.user_id == user.id).delete(synchronize_session=False)
+        db.flush()
+        perm_cache_clear(user.id)
+    for dept_code, head_code in DEPARTMENT_HEADS.items():
+        db.get(Department, departments[dept_code]).manager_id = employees[head_code].id
+    db.commit()
+    return created
+
+
+def ensure_request_flow(db) -> str:
+    """(c) Luồng một bước: trưởng bộ phận của người lập. Đã có luồng cùng mã thì không đụng (quản trị có thể đã sửa)."""
+    from app.modules.approval.flow_model import (APPROVER_DEPT_HEAD, MULTI_ANY, NO_APPROVER_BLOCK, NODE_APPROVAL,
+                                                 ROLE_APPROVE, ApprovalFlow, ApprovalNode, ApprovalSwitch)
+
+    message = "đã có, giữ nguyên"
+    if db.query(ApprovalFlow).filter(ApprovalFlow.entity == FLOW_ENTITY, ApprovalFlow.code == FLOW_CODE).first() is None:
+        flow = ApprovalFlow(entity=FLOW_ENTITY, code=FLOW_CODE, name="Duyệt yêu cầu sản xuất",
+                            description="Một bước: trưởng bộ phận của người lập duyệt (plan giả định 3).",
+                            condition=json.dumps([]), priority=0, is_active=True, created_by=ACTOR, updated_by=ACTOR)
+        db.add(flow)
+        db.flush()
+        db.add(ApprovalNode(flow_id=flow.id, seq=1, branch_key="", name="Trưởng phòng duyệt",
+                            node_kind=NODE_APPROVAL, flow_role=ROLE_APPROVE, approver_kind=APPROVER_DEPT_HEAD,
+                            approver_ref="", multi_mode=MULTI_ANY, sla_hours=24, on_no_approver=NO_APPROVER_BLOCK,
+                            created_by=ACTOR, updated_by=ACTOR))
+        message = f"vừa khai (id {flow.id})"
+    switch = db.query(ApprovalSwitch).filter(ApprovalSwitch.entity == FLOW_ENTITY).first()
+    if switch is None:
+        db.add(ApprovalSwitch(entity=FLOW_ENTITY, is_enabled=True, created_by=ACTOR, updated_by=ACTOR))
+    else:
+        switch.is_enabled = True
+    db.commit()
+    return message
+
+
+def mark_processors(db) -> list[str]:
+    """(d) Nhà cung cấp đang gắn kho thì là nơi gia công."""
+    from app.modules.catalog.model import Warehouse
+    from app.modules.supplier.model import Supplier
+
+    ids = {r[0] for r in db.query(Warehouse.supplier_id).filter(Warehouse.supplier_id.isnot(None)).distinct()}
+    rows = db.query(Supplier).filter(Supplier.id.in_(ids)).order_by(Supplier.code).all() if ids else []
+    for supplier in rows:
+        supplier.is_processor = True
+    db.commit()
+    return [s.code for s in rows]
+
+
+def ensure_demo_products(db) -> int:
+    """(e) Mã thành phẩm DEMO, đơn vị lấy đơn vị đang dùng đầu tiên trong nhóm thường gặp nếu có."""
+    from app.modules.catalog.model import Unit
+    from app.modules.product.model import Product
+
+    unit = None
+    for name in ("Chai", "Hộp", "Gói", "Cái"):
+        unit = db.query(Unit).filter(Unit.name == name, Unit.is_active.is_(True)).first()
+        if unit is not None:
+            break
+    added = 0
+    for code, name in DEMO_PRODUCTS:
+        if db.query(Product.id).filter(Product.code == code).first() is not None:
+            continue
+        db.add(Product(code=code, name=name, item_role=int(ItemRole.FINISHED), item_group="Thành phẩm",
+                       stock_unit_id=unit.id if unit else None, unit=unit.name if unit else "", is_active=True,
+                       created_by=ACTOR, updated_by=ACTOR))
+        added += 1
+    db.commit()
+    return added
+
+
+def print_role_matrix(db) -> None:
+    """(f) Bảng quyền các vai `mfg_*` trên khóa `production_*` (chỉ đọc)."""
+    flags = (("read", "can_read"), ("create", "can_create"), ("write", "can_write"), ("approve", "can_approve"),
+             ("cancel", "can_cancel"), ("print", "can_print"), ("export", "can_export"))
+    rows = (db.query(Role.code, Permission.entity, Permission.scope, Permission)
+            .join(Permission, Permission.role_id == Role.id)
+            .filter(Role.code.startswith("mfg_", autoescape=True),
+                    Permission.entity.startswith("production_", autoescape=True))
+            .order_by(Role.code, Permission.entity).all())
+    print(f"{'vai':22} {'khóa':20} {'phạm vi':10} hành động")
+    for code, entity, scope, perm in rows:
+        actions = ",".join(name for name, col in flags if getattr(perm, col))
+        print(f"{code:22} {entity:20} {scope:10} {actions}")
+
+
+def run(db, password: str) -> None:
+    env = str(settings.APP_ENV or "").strip().lower()
+    if env in BLOCKED_ENVS:
+        raise RuntimeError("TỪ CHỐI: gói dựng dev Sản xuất chỉ dành cho local / dev")
+    roles = resync_production_roles(db)
+    print(f"(a) Ghi lại quyền {len(roles)} vai: {', '.join(roles)}")
+    departments = ensure_departments(db)
+    created = seed_accounts(db, password, departments)
+    print(f"(b) {len(ACCOUNTS)} tài khoản thử, tạo mới {created} hồ sơ; trưởng phòng KD A là SX_TPKD")
+    print(f"(c) Luồng duyệt yêu cầu sản xuất {ensure_request_flow(db)}; bộ máy đã bật cho {FLOW_ENTITY}")
+    processors = mark_processors(db)
+    print(f"(d) Đánh dấu nơi gia công {len(processors)} nhà cung cấp: {', '.join(processors) or '(không có)'}")
+    print(f"(e) Thêm {ensure_demo_products(db)} mã thành phẩm DEMO (SXDEMO01..05)")
+    print("(f) Bảng quyền các vai mfg_* sau khi ghi:")
+    print_role_matrix(db)
+
+
+if __name__ == "__main__":
+    import app.core.all_models  # noqa: F401  — nạp đủ model kẻo quan hệ lỗi khi chạy lẻ
+    from app.core.database import SessionLocal
+
+    session = SessionLocal()
+    try:
+        if "--chi-in" in sys.argv:
+            print_role_matrix(session)
+        else:
+            secret = os.environ.get(PASSWORD_ENV, "")
+            if len(secret) < 8:
+                raise SystemExit(f"DỪNG: đặt biến môi trường {PASSWORD_ENV} (ít nhất 8 ký tự) rồi chạy lại.")
+            run(session, secret)
+    finally:
+        session.close()
