@@ -39,6 +39,9 @@ COMMENT_POLICY: dict[str, tuple[str, str, str]] = {
     # Phiếu kho sản xuất (bao-CR-810): trao đổi trên phiếu nhập / xuất / chuyển / điều chỉnh.
     # Phạm vi đi `apply_scope` của `stock_doc` (công ty + người lập). Route dạng v2.
     "stock_doc":        ("stock_doc",        "Phiếu kho",        "/inventory/docs"),
+    #  Yêu cầu và Đơn hàng sản xuất (hop-dong-api.md mục 8.4): phạm vi đi `apply_scope` của chính khóa. Route dạng v2.
+    "production_request": ("production_request", "Yêu cầu sản xuất", "/production/requests"),
+    "production_order":   ("production_order",   "Đơn hàng sản xuất", "/production/orders"),
 }
 
 
@@ -88,4 +91,10 @@ def doc_model(entity: str):
     if entity == "stock_doc":
         from app.modules.stock.model import StockDoc
         return StockDoc
+    if entity == "production_request":
+        from app.modules.production.model import ProductionRequest
+        return ProductionRequest
+    if entity == "production_order":
+        from app.modules.production.model import ProductionOrder
+        return ProductionOrder
     return None
