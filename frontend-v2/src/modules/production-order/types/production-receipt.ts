@@ -1,0 +1,128 @@
+/** Lần nhập kho của một dòng đơn (hop-dong-api.md mục 7.1 tới 7.3). */
+
+/** 1 Nhập thành phẩm, 2 Nhập mẫu, 3 Nhập dư, 4 Nhận về kho, 5 Trả hàng. */
+export type ReceiptKind = 1 | 2 | 3 | 4 | 5
+
+/** Tình trạng với sổ kho: 1 chờ ghi sổ, 2 khớp sổ, 3 đã gỡ khỏi sổ, 4 ghi sổ lỗi. */
+export type ReceiptState = 1 | 2 | 3 | 4
+
+/** 0 chưa có, 1 đạt, 2 không đạt. */
+export type LabResult = 0 | 1 | 2
+
+export interface ReceiptWarehouse {
+  id: number
+  label: string
+}
+
+/** `null` khi nơi gia công (hoặc công ty) chưa có kho bật sổ. */
+export interface ReceiptWarehouses {
+  processor: ReceiptWarehouse | null
+  company: ReceiptWarehouse | null
+}
+
+export interface ProductionReceipt {
+  id: number
+  receipt_no: number
+  kind: ReceiptKind
+  doc_date: string
+  qty: string
+  from_warehouse_label: string
+  to_warehouse_label: string
+  lot_no: string
+  mfg_date: string | null
+  exp_date: string | null
+  invoice_no: string
+  invoice_date: string | null
+  lab_request_code: string
+  lab_sent_date: string | null
+  lab_reply_date: string | null
+  lab_result: LabResult
+  lab_resolved: boolean
+  vehicle_no: string
+  driver_name: string
+  note: string
+  is_cancelled: boolean
+  state: ReceiptState
+  /** Số đang nằm trong sổ kho; khác `qty` khi lần sửa gần nhất chưa ghi được sổ. */
+  posted_qty: string
+  stock_doc_code: string
+  sync_error: string
+}
+
+/** Phần bảng nhập kho cần của gói dòng đơn (mục 7.1). */
+export interface OrderLineReceipts {
+  warehouses: ReceiptWarehouses
+  /** Hạn dùng của mã theo tháng, để tính sẵn hạn sử dụng; chưa khai thì `null`. */
+  shelf_life_months: number | null
+  can_edit_receipts: boolean
+  receipts: ProductionReceipt[]
+}
+
+/** Các ô người dùng gõ. Ngày trống là `null` (xóa). */
+export interface ReceiptInput {
+  kind: ReceiptKind
+  doc_date: string
+  qty: string
+  lot_no: string
+  mfg_date: string | null
+  invoice_no: string
+  invoice_date: string | null
+  lab_request_code: string
+  lab_sent_date: string | null
+  lab_reply_date: string | null
+  lab_result: LabResult
+  lab_resolved: boolean
+  vehicle_no: string
+  driver_name: string
+  note: string
+}
+
+export interface ReceiptSaveInput {
+  /** `null` là không đổi. */
+  qty_ordered: string | null
+  qty_sample: string | null
+  create: (ReceiptInput & { from_warehouse_id: number | null; to_warehouse_id: number | null })[]
+  /** Chỉ gửi ô có đổi. */
+  update: ({ id: number } & Partial<ReceiptInput>)[]
+  cancel: number[]
+}
+
+export interface StatusChanged {
+  from_label: string
+  to_label: string
+}
+
+export interface ReceiptSaveResult {
+  status_changed: StatusChanged | null
+  /** Số thật sau khi lưu. `failed` là số lần nhập đã lưu mà chưa vào được sổ kho. */
+  summary: { created: number; updated: number; cancelled: number; failed: number }
+}
+
+export type ReceiptRetryResult = Pick<ProductionReceipt, 'id' | 'state' | 'stock_doc_code' | 'sync_error'>
+
+/** Một dòng của thẻ Nhập kho trên trang chi tiết đơn (mục 7.3). */
+export interface OrderReceipt {
+  id: number
+  order_line_id: number
+  doc_date: string
+  stock_doc_code: string
+  kind: ReceiptKind
+  kind_label: string
+  warehouse_label: string
+  product_code: string
+  qty: string
+  posted_qty: string
+  lot_no: string
+  lab_sent_date: string | null
+  lab_result: LabResult
+  lab_resolved: boolean
+  invoice_no: string
+  is_cancelled: boolean
+  state: ReceiptState
+  sync_error: string
+}
+
+export interface OrderReceipts {
+  active_count: number
+  items: OrderReceipt[]
+}

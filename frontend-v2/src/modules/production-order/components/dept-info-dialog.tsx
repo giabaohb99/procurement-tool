@@ -32,8 +32,23 @@ interface DeptInfoDialogProps {
  */
 export function DeptInfoDialog({ orderId, deptCode, approving, onClose }: DeptInfoDialogProps) {
   const { data, isLoading } = useDeptInfo(orderId, deptCode)
+  //  Có sửa chưa lưu thì hỏi trước khi đóng (Đóng, Esc, bấm ra ngoài): khối Nguyên liệu hơn mười ô mỗi dòng.
+  const dirtyRef = useRef(false)
+  const requestClose = async () => {
+    if (dirtyRef.current) {
+      const leave = await confirm({
+        title: 'Đóng khung ghi',
+        message: 'Bạn có thay đổi chưa lưu. Đóng thì mất những thay đổi đó.',
+        confirmLabel: 'Đóng, không lưu',
+        cancelLabel: 'Ghi tiếp',
+      })
+      if (!leave) return
+    }
+    dirtyRef.current = false
+    onClose()
+  }
   return (
-    <Dialog open={deptCode !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={deptCode !== null} onOpenChange={(open) => !open && void requestClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{data?.dept_name ?? 'Thông tin bộ phận'}</DialogTitle>
@@ -42,7 +57,18 @@ export function DeptInfoDialog({ orderId, deptCode, approving, onClose }: DeptIn
         {isLoading || !data ? (
           <Skeleton className="h-48 w-full" />
         ) : (
-          <DeptForm key={`${data.dept_code}-${data.locked}`} orderId={orderId} info={data} approving={approving} onClose={onClose} />
+          <DeptForm
+            key={`${data.dept_code}-${data.locked}`}
+            orderId={orderId}
+            info={data}
+            approving={approving}
+            onDirty={() => (dirtyRef.current = true)}
+            onCancel={() => void requestClose()}
+            onDone={() => {
+              dirtyRef.current = false
+              onClose()
+            }}
+          />
         )}
       </DialogContent>
     </Dialog>
@@ -71,12 +97,16 @@ function DeptForm({
   orderId,
   info,
   approving,
-  onClose,
+  onDirty,
+  onCancel,
+  onDone,
 }: {
   orderId: number
   info: DeptInfo
   approving: boolean
-  onClose: () => void
+  onDirty: () => void
+  onCancel: () => void
+  onDone: () => void
 }) {
   const [rows, setRows] = useState<DeptRowInput[]>(() => toInputs(info))
   const [comment, setComment] = useState('')
@@ -85,19 +115,23 @@ function DeptForm({
   const editable = info.can_edit
   const pending = save.isPending || approve.isPending
 
-  const patchRow = (index: number, patch: Partial<DeptRowInput>) =>
+  const patchRow = (index: number, patch: Partial<DeptRowInput>) => {
+    onDirty()
     setRows((current) => current.map((row, position) => (position === index ? { ...row, ...patch } : row)))
-  const patchValue = (index: number, key: string, value: string | null) =>
+  }
+  const patchValue = (index: number, key: string, value: string | null) => {
+    onDirty()
     setRows((current) =>
       current.map((row, position) => (position === index ? { ...row, values: { ...row.values, [key]: value } } : row)),
     )
+  }
 
   const run = async (action: () => Promise<unknown>) => {
     if (busyRef.current) return
     busyRef.current = true
     try {
       await action()
-      onClose()
+      onDone()
     } catch {
       // Lỗi đã được hook hoặc httpClient báo; giữ hộp để sửa.
     } finally {
@@ -211,7 +245,7 @@ function DeptForm({
       )}
 
       <DialogFooter>
-        <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+        <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
           Đóng
         </Button>
         {editable && (

@@ -66,11 +66,22 @@ function RealApproval({
 }) {
   const { data, isLoading } = useEntityApproval(entity, entityId)
   if (data?.id) {
+    if (!extra) return <ApprovalTrailCard instanceId={data.id} showUpcoming={showUpcoming} />
+    //  Có phần vẽ thêm (lưới bảy bộ phận, plan 6.4): đặt cả hai trong MỘT thẻ, dòng thời gian bỏ khung và đầu thẻ riêng.
     return (
-      <div className="space-y-3">
-        {extra}
-        <ApprovalTrailCard instanceId={data.id} showUpcoming={showUpcoming} />
-      </div>
+      <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck}>
+        {() => (
+          <div className="space-y-3">
+            {extra}
+            <ApprovalTrailCard
+              instanceId={data.id}
+              showUpcoming={showUpcoming}
+              hidePrint
+              className="border-0 shadow-none [&>[data-slot=card-header]]:hidden"
+            />
+          </div>
+        )}
+      </LazyCard>
     )
   }
   return (
