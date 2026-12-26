@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
+import { useEntityApproval } from '@/modules/approval/hooks/use-approvals'
 import { queryKeys } from '@/shared/constants/query-keys'
 
 import {
@@ -25,9 +26,13 @@ import {
   saveProductionOrder,
   skipRemaining,
 } from '../api/production-order-api'
+import { isMock } from '../api/data-source'
 import { listCompanies, listOrderOwners, listProcessors } from '../api/lookup-api'
 import { MockApiError } from '../mock/mock-util'
+import { branchesFromStages } from '../utils/approval-branches'
 import type {
+  ApprovalStage,
+  OrderApprovalBranch,
   OrderDatesPatch,
   OrderHeaderPatch,
   OrderMutationResult,
@@ -78,6 +83,9 @@ export function useRestoreRemaining() {
     onSuccess: invalidate,
   })
 }
+
+/** Tên loại chứng từ ở bộ máy duyệt chung. */
+const ORDER_ENTITY = 'production_order'
 
 const LOOKUP_STALE = 5 * 60_000
 
@@ -130,11 +138,21 @@ export function useSaveProductionOrder() {
   })
 }
 
-export function useOrderBranches(id: number) {
-  return useQuery({
+/**
+ * Nhánh của lưới bảy bộ phận. Dữ liệu mẫu đọc kho mẫu; nối máy chủ thì đọc khối `stages[].branches[]` của phiên duyệt
+ * (`GET /api/approvals/of/production_order/{id}`, G1 mục 8), dùng chung bộ đệm với thẻ Lịch sử phê duyệt.
+ */
+export function useOrderBranches(id: number): { data: OrderApprovalBranch[] | null | undefined } {
+  const mock = isMock('order')
+  const mockQuery = useQuery({
     queryKey: queryKeys.productionOrder.card(id, 'branches'),
     queryFn: () => listOrderBranches(id),
+    enabled: mock,
   })
+  const real = useEntityApproval(ORDER_ENTITY, mock ? undefined : id)
+  if (mock) return { data: mockQuery.data }
+  if (!real.data) return { data: real.isLoading ? undefined : null }
+  return { data: branchesFromStages((real.data as { stages?: ApprovalStage[] }).stages) }
 }
 
 /** Báo kết quả chung của mọi thao tác ghi trên trang chi tiết: trạng thái vừa đổi và cảnh báo không chặn. */

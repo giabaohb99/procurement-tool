@@ -260,13 +260,16 @@ export interface OrderDatesPatch {
   expected_date?: string | null
 }
 
-/** Một nhánh duyệt của lưới bảy bộ phận: 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại, 5 từ chối. */
+/**
+ * Một nhánh duyệt của lưới bảy bộ phận: 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại, 5 từ chối,
+ * 6 giữ kết quả lần gửi trước, 7 kẹt (không ra người duyệt hoặc đã hủy).
+ */
 export interface OrderApprovalBranch {
   dept_code: string
   dept_name: string
   /** Chặng 1 (Pháp lý) hoặc 2 (sáu bộ phận cùng lúc). */
   stage: number
-  state: 1 | 2 | 3 | 4 | 5
+  state: 1 | 2 | 3 | 4 | 5 | 6 | 7
   by_name: string
   at: string | null
   comment: string
@@ -294,4 +297,27 @@ export interface OrderStatusOption {
   manager_only: boolean
   /** Hoàn thành không chọn tay (đi qua Đóng đơn). */
   selectable: boolean
+}
+
+/* ---------- Khối chặng / nhánh của luồng duyệt nhiều nhánh (G1, thiết kế luồng nhiều nhánh mục 8) ---------- */
+
+export type ApprovalBranchState = 'todo' | 'current' | 'done' | 'kept' | 'rejected' | 'returned' | 'cancelled' | 'blocked'
+
+export interface ApprovalStageBranch {
+  node_id: number
+  branch_code: string
+  name: string
+  state: ApprovalBranchState
+  /** status 2 đang chờ, 3 đã duyệt, 7 giữ kết quả; các mã khác không phải người ký. */
+  assignees: { employee_id: number; name: string; status: number; decided_at: string | null }[]
+}
+
+export interface ApprovalStage {
+  seq: number
+  name: string
+  mode: number
+  state: string
+  branches: ApprovalStageBranch[]
+  done_branches: number
+  total_branches: number
 }
