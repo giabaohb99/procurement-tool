@@ -80,15 +80,17 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     expect(within(screen.getByRole('listitem', { name: 'Giá vốn' })).getByText('Chưa tới lượt')).toBeInTheDocument()
   })
 
-  it('đơn đủ duyệt chưa gửi: ghi ngày gửi thì trạng thái sang Chưa có lịch SX, ô ngày dự kiến mở', async () => {
+  it('đơn đủ duyệt chưa gửi: hai ngày sau chỉ nhắc; ghi ngày gửi thì trạng thái sang Chưa có lịch SX', async () => {
     openPage(43)
     expect(await screen.findByRole('heading', { name: 'DHSX00043' })).toBeInTheDocument()
     expect(screen.getByText('Đủ duyệt 7/7')).toBeInTheDocument()
-    expect(screen.getAllByText('Ghi sau khi có ngày gửi đơn')).toHaveLength(2)
+    //  Plan điều 38: hai ngày sau ghi được trước ngày gửi, chỉ nhắc.
+    expect(screen.getAllByText('Chưa có ngày gửi đơn')).toHaveLength(2)
+    expect(screen.getByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' })).toBeInTheDocument()
     typeDate('Ngày gửi đơn NCC', '26/12/2026')
     await waitFor(() => expect(toasts.info).toHaveBeenCalledWith('Trạng thái đơn: Chưa có lịch SX'))
     expect(order(43).sent_date).toBe('2026-12-26')
-    expect(await screen.findByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Chưa có ngày gửi đơn')).toBeNull())
   })
 
   it('xóa ngày gửi khi còn ngày dự kiến: hỏi, chọn xóa cả hai thì cả hai về trống', async () => {

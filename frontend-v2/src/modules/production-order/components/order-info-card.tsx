@@ -63,19 +63,22 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
     await onPatchDates({ [key]: next })
   }
 
-  const dateField = (key: DateKey, label: string, editable: boolean, lockedHint: string) => (
+  const dateField = (key: DateKey, label: string, editable: boolean, lockedHint: string, reminder = '') => (
     <div className="min-w-0">
       <Label className="mb-1.5" htmlFor={`order-${key}`}>
         {label}
       </Label>
       {editable ? (
-        <DateCellInput
-          key={`${key}-${resetKey}`}
-          id={`order-${key}`}
-          aria-label={label}
-          value={order[key] ?? ''}
-          onChange={(value) => void saveDate(key, value).catch(revert)}
-        />
+        <>
+          <DateCellInput
+            key={`${key}-${resetKey}`}
+            id={`order-${key}`}
+            aria-label={label}
+            value={order[key] ?? ''}
+            onChange={(value) => void saveDate(key, value).catch(revert)}
+          />
+          {reminder && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{reminder}</p>}
+        </>
       ) : (
         <>
           <ReadOnlyValue>{formatDate(order[key])}</ReadOnlyValue>
@@ -88,9 +91,8 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
   //  Gợi ý khi nào ô mở chỉ có nghĩa với người sửa được ngày (máy chủ đã xét quyền, đơn đóng, đơn hủy).
   const canDates = Boolean(actions.can_edit_dates)
   const sentHint = canDates && !actions.can_edit_sent_date ? 'Mở khi đơn đủ duyệt' : ''
-  const afterSentHint = canDates && !order.sent_date ? 'Ghi sau khi có ngày gửi đơn' : ''
-  //  Hai ngày sau mở khi đã có ngày gửi; còn giá trị cũ thì vẫn mở để xóa được.
-  const afterSentEditable = (key: DateKey) => canDates && (!!order.sent_date || !!order[key])
+  //  Plan điều 38: hai ngày sau ghi được cả khi chưa có ngày gửi, màn chỉ nhắc.
+  const afterSentReminder = order.sent_date ? '' : 'Chưa có ngày gửi đơn'
 
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
@@ -118,8 +120,8 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
         <LockedInfoField label="Người phụ trách">{order.owner_name}</LockedInfoField>
         <LockedInfoField label="Ngày đơn">{formatDate(order.order_date)}</LockedInfoField>
         {dateField('sent_date', 'Ngày gửi đơn NCC', Boolean(actions.can_edit_sent_date), sentHint)}
-        {dateField('material_ready_date', 'Ngày NCC xác nhận đủ NVL', afterSentEditable('material_ready_date'), afterSentHint)}
-        {dateField('expected_date', 'Ngày dự kiến NCC có hàng', afterSentEditable('expected_date'), afterSentHint)}
+        {dateField('material_ready_date', 'Ngày NCC xác nhận đủ NVL', canDates, '', afterSentReminder)}
+        {dateField('expected_date', 'Ngày dự kiến NCC có hàng', canDates, '', afterSentReminder)}
         <LockedInfoField label="Trạng thái">
           <OrderStatusBadge
             status={order.status}
