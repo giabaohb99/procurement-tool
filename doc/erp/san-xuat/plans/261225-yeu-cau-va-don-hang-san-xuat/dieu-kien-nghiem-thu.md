@@ -206,7 +206,7 @@ Danh sách index nằm ở [thiết kế dữ liệu](thiet-ke-du-lieu.md), mỗ
 
 **Đạt khi:**
 
-- Mọi luồng duyệt đang có (phiếu kho, nghỉ phép, duyệt dấu, đặt xe) chạy y như trước khi mở rộng: bài kiểm cũ không sửa mà vẫn xanh, và Agent 4 bấm thật từng loại một lần trên dev.
+- Mọi luồng duyệt đang có, đủ tám loại chứng từ (văn bản, nghỉ phép, nghỉ bù, thanh toán phép, đặt phòng họp, duyệt dấu, phiếu kho, đặt xe), chạy y như trước khi mở rộng: bài kiểm cũ không sửa mà vẫn xanh, và Agent 4 bấm thật từng loại một lần trên dev.
 - Phiếu kho lập từ đơn sản xuất không làm đổi cách nhận hàng theo đơn mua hàng.
 - Phân hệ Sản xuất đang có (sản phẩm, định mức, nơi gia công) không đổi hành vi.
 
