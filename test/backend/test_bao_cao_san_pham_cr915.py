@@ -9,6 +9,8 @@ from sqlalchemy import event
 
 from app.core.vn_time import vn_today
 from app.modules.catalog.model import ItemGroup
+from app.modules.product_report.daily_service import record_day
+from app.modules.product_report.model import ProductReportDaily
 from app.modules.product_attribute.model import Attribute, AttributeOption, AttributeValue, ItemGroupAttribute
 from san_pham_p3_factory_cr812 import add_doc, add_name, add_record
 from san_pham_p4_api_cr814 import (CONTAINER, INTERMEDIATE, OTHER, RAW, USER, add_processor, add_units, bom_client, client_as, data,  # noqa: F401
@@ -219,3 +221,31 @@ def test_query_count_does_not_grow_with_the_number_of_codes(sample, db, world, c
         make_bom(db, hh, [line(None, 1, sample.u.cai, OTHER, component_text="x"), line(sample.core, 1, sample.u.lit, INTERMEDIATE)],
                  base_unit=sample.u.chai)
     assert count_warm() == before
+
+
+TREND = "/api/product-reports/trend"
+
+
+def test_daily_record_matches_the_screen_and_replaces_the_same_day(sample, db, world, client_as):  # noqa: F811
+    c = bom_client(world, client_as, extra=ALL_READ)
+    today = vn_today()
+    record_day(db, today - timedelta(days=1))
+    record_day(db, today)
+    assert record_day(db, today)["rows"] == 8                      # chạy lại trong ngày: thay số, không thêm dòng
+    assert db.query(ProductReportDaily).count() == 16
+    for report, url, params in (("readiness", READY, {"item_role": 4}), ("cleanup", CLEAN, {}), ("cleanup", CLEAN, {"item_role": 1})):
+        charts = data(c.get(url, params=params))["charts"]
+        trend = data(c.get(TREND, params={"report": report, **params}))
+        assert trend["available"] and [p["day"] for p in trend["points"]] == [(today - timedelta(days=1)).isoformat(), today.isoformat()]
+        assert trend["points"][-1] == {"day": today.isoformat(), "scanned": charts["scanned"], "affected": charts["affected"]}
+
+
+def test_trend_drops_old_days_and_is_hidden_without_full_read(sample, db, world, client_as):  # noqa: F811
+    record_day(db, vn_today() - timedelta(days=90))
+    record_day(db, vn_today() - timedelta(days=89))
+    c = bom_client(world, client_as, extra=(("product", ("read",)),))                # xem được định mức, không xem được pháp lý
+    assert data(c.get(TREND, params={"report": "readiness"})) == {"available": False, "points": []}
+    assert data(c.get(TREND, params={"report": "cleanup"}))["available"] is True
+    assert c.get(TREND, params={"report": "same-core"}).status_code == 422
+    c = bom_client(world, client_as, extra=ALL_READ)
+    assert len(data(c.get(TREND, params={"report": "readiness", "item_role": 4}))["points"]) == 1

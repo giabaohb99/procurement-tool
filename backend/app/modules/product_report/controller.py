@@ -2,6 +2,8 @@
 
 B07 gác `bom`; B09, B16 gác `product`, phần lấy từ định mức và giấy tờ pháp lý chỉ tính khi người xem có `bom.read`, `legal_name.read`.
 """
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
@@ -16,8 +18,10 @@ from app.modules.product.model import Product
 
 from . import same_core_service
 from .cleanup_service import count_orphan_values, scan_cleanup
+from .daily_service import list_daily
 from .issue_catalog import CLEANUP_ISSUES, READINESS_ISSUES, pick_issues, validate_wanted
 from .issue_engine import build_page, export_rows
+from .model import DailyReport
 from .readiness_service import ROLES, filter_orderable, scan_readiness
 
 router = APIRouter(prefix="/api/product-reports", tags=["product-report"])
@@ -115,6 +119,18 @@ def export_cleanup(issue: list[str] | None = _ISSUE, item_role: int | None = Que
     query, scan, wanted = _prepare_cleanup(db, user, "export", issue, item_role, brand_id, q)
     filters = {"issue": ",".join(sorted(wanted)), "item_role": item_role, "brand_id": brand_id, "q": q.strip()}
     return export_rows(db, user, query, scan, wanted, sort_by, sort_dir, "du-lieu-chua-sach", "Du lieu chua sach", filters)
+
+
+@router.get("/trend")
+def get_trend(report: Literal["readiness", "cleanup"] = Query(..., description="Báo cáo cần xem"),
+              item_role: int | None = Query(None, ge=0, le=5, description="Loại mã; trống là cộng mọi loại"),
+              db: Session = Depends(get_db), user=Depends(require("product", "read"))):
+    """Số mã còn vướng theo từng ngày, 90 ngày gần nhất, cho hai báo cáo B09 và B16.
+
+    Quyền `product.read`. Số do máy ghi mỗi đêm với đủ mọi điều và mọi thương hiệu, nên người thiếu `bom.read` (B09 thêm `legal_name.read`) hoặc
+    chỉ xem được định mức của vài công ty nhận `available: false` và danh sách trống.
+    """
+    return success(list_daily(db, DailyReport[report.upper()], item_role, _readable(db, user), _bom_conditions(db, user)))
 
 
 _CORE_SORT = Query(None, max_length=30, description="core_code (mặc định), code, name, brand_name, legal_name, qty_per_unit, carton_qty, processor_name")

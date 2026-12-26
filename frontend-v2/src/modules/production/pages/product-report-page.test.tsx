@@ -9,10 +9,10 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { productionModule } from '../routes'
 import { ProductReportPage } from './product-report-page'
 
-const state = vi.hoisted(() => ({ perms: new Set<string>(), issues: vi.fn(), core: vi.fn() }))
+const state = vi.hoisted(() => ({ perms: new Set<string>(), issues: vi.fn(), core: vi.fn(), trend: vi.fn() }))
 vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: (e: string, a: string) => state.perms.has(`${e}.${a}`) }) }))
 vi.mock('../api/product-report-api', () => ({
-  productReportApi: { listIssues: (...a: unknown[]) => state.issues(...a), listSameCore: (...a: unknown[]) => state.core(...a) },
+  productReportApi: { listIssues: (...a: unknown[]) => state.issues(...a), listSameCore: (...a: unknown[]) => state.core(...a), getTrend: (...a: unknown[]) => state.trend(...a) },
 }))
 vi.mock('../hooks/use-product-reports', async (orig) => ({ ...(await orig<object>()), useReportBrandOptions: () => [{ value: '2', label: 'IDA' }] }))
 
@@ -51,6 +51,7 @@ beforeEach(() => {
       { key: 'suspended', label: 'Đang tạm ngưng', department: 'Quản lý dữ liệu', count: 0 },
     ],
   })
+  state.trend.mockReset().mockResolvedValue({ available: true, points: [{ day: '2026-12-26', scanned: 1500, affected: 1420 }, { day: '2026-12-27', scanned: 1500, affected: 1300 }] })
   state.core.mockReset().mockResolvedValue({ total: 1, items: [coreRow], charts: { cores: 5, shared: 2, top: [{ core_id: 3, code: 'BTP3', name: 'Ruột ba', count: 4 }] } })
 })
 
@@ -77,6 +78,23 @@ describe('ProductReportPage (duoc-CR-915)', () => {
     expect(state.issues.mock.lastCall?.[1]).toMatchObject({ issue: ['bad_document'] })
     await userEvent.click(screen.getByRole('button', { name: /Pháp lý/, pressed: true }))
     expect(screen.getByTestId('where').textContent).not.toContain('issue=')
+  })
+
+  it('says at a glance whether the missing products are going down, for the role on screen', async () => {
+    renderPage()
+    expect(await screen.findByText('Giảm 120 mã so với ngày 26/12')).toBeInTheDocument()
+    expect(state.trend.mock.lastCall).toEqual(['readiness', 4])
+  })
+
+  it('explains the missing line on the first days and hides it from people without full access', async () => {
+    state.trend.mockResolvedValue({ available: true, points: [{ day: '2026-12-26', scanned: 1500, affected: 1420 }] })
+    const { unmount } = renderPage()
+    expect(await screen.findByText(/Đã ghi số ngày 26\/12/)).toBeInTheDocument()
+    unmount()
+    state.trend.mockResolvedValue({ available: false, points: [] })
+    renderPage()
+    await screen.findByRole('link', { name: 'Định mức có dòng chưa có mã' })
+    expect(screen.queryByRole('region', { name: 'Số mã còn thiếu theo ngày' })).toBeNull()
   })
 
   it('narrows the table to one core by clicking its bar', async () => {

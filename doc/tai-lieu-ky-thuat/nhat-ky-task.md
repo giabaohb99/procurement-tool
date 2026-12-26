@@ -1829,6 +1829,19 @@ Mã nguồn: `core/export_xlsx.py`, `core/export_stream.py`, `export_log/xlsx_lo
 
 Dòng dữ liệu cũ ngày 20/05/2026 của Bao Bì Lộc Phát được sửa số lượng từ 200 thành 312 và đơn giá từ 2.000 thành 1.282 đồng. VAT giữ 8%, thành tiền còn 431.982,72 đồng. Dòng chép sang sổ giá được sửa theo. Đã sao lưu hai dòng trước khi sửa và ghi nhật ký ở mã hàng.
 
+## duoc-CR-916-duong-theo-ngay-bao-cao-san-pham | Biểu đồ đường số mã còn thiếu theo ngày
+
+- status: xong
+- date: 2026-12-26
+- pic: NSU231
+- tag: Được
+
+Màn Báo cáo sản phẩm có thêm biểu đồ đường cho biết số mã còn thiếu tăng hay giảm theo từng ngày, để nhìn vào biết việc bổ sung dữ liệu có tiến triển không. Trên đường có câu tóm tắt, ví dụ giảm 120 mã so với ngày 26/12.
+
+Mỗi ngày lúc 5 giờ sáng máy tự đếm và ghi lại một lần. Trước đây hệ thống không lưu số cũ, nên đường chỉ bắt đầu từ ngày bản này được dựng.
+
+Mã nguồn: `product_report/daily_service.py`, `product_report/tasks.py`, `product_report/model.py`, migration `prdaily916`, `product-report-trend-card.tsx`
+
 ## duoc-CR-915-bo-sung-chuc-nang-san-pham | Bổ sung các chức năng còn thiếu của phần Sản phẩm
 
 - status: xong
