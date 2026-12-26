@@ -431,6 +431,10 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 31. Lưu nháp yêu cầu được thiếu ô bắt buộc (ví dụ ngày cần hàng); máy chỉ kiểm đủ lúc *Gửi duyệt*. Lý do: người dùng lưu dở được rồi làm tiếp.
 32. Yêu cầu sản xuất chỉ có một bước duyệt nên *Từ chối* xử lý như *Trả lại*: yêu cầu về *Bị trả lại*, người lập sửa rồi gửi lại.
 33. Thương hiệu của yêu cầu bắt buộc khi *Gửi duyệt* (nháp được thiếu, theo điều 31); máy chủ kiểm, không chỉ màn hình. Lý do: phiếu kho của đơn cần thương hiệu ở từng dòng.
+34. Lên đơn: người lập chỉ dùng được dòng yêu cầu và chọn được công ty nằm trong phạm vi dữ liệu của mình. Câu nhắc *khác công ty* (điều 1) chỉ áp dụng khi người đó có quyền ở cả hai công ty. Ví dụ: Chuyên viên của công ty B không lập được đơn cho công ty A bằng dòng yêu cầu của A.
+35. Đơn tách ra: phần các bộ phận đã ghi được chép sang đơn mới nhưng **mở khóa**, vì đơn mới duyệt lại từ đầu.
+36. Hai việc làm cùng lúc ráp phần duyệt nhiều nhánh, chưa làm trước: bộ phận Sự cố sửa số mẫu trên dòng đơn; báo cho các bộ phận đã duyệt khi số đặt bị sửa lúc đơn đang duyệt (điều 21).
+37. Thiếu lý do ở mọi thao tác bắt lý do (bỏ phần còn lại, đổi trạng thái, đóng đơn nhận thiếu, hủy) thì báo lỗi ngay tại ô lý do; lý do toàn khoảng trắng coi như thiếu.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 

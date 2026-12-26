@@ -7,6 +7,10 @@ import { MockApiError, mockDelay, mockNotFound, nextCode, qty } from '../mock/mo
 import type { ApiFieldError, ApiWarning } from '../types/common'
 import type {
   OrderActions,
+  OrderApprovalBranch,
+  OrderDatesPatch,
+  OrderHeaderPatch,
+  OrderMutationResult,
   OrderDetailLine,
   OrderPrefill,
   OrderPrefillLine,
@@ -80,26 +84,37 @@ export async function mockPrefill(requestLineIds: number[]): Promise<OrderPrefil
 
 /* ---------- gói chính ---------- */
 
+/** Khối thao tác như `_actions` của máy chủ (order_controller.py); người xem mẫu là Chuyên viên có mọi quyền ghi. */
 function orderActions(order: MockOrder): OrderActions {
   const status = effectiveOrderStatus(order)
-  const cancelled = status === ORDER_STATUS.CANCELLED
-  const open = !order.closed && !cancelled
-  const hasReceived = order.lines.some((line) => lineQuantities(order, line).qty_received > 0)
-  const splitReason = order.sent_date ? 'Đơn đã gửi nơi gia công' : order.lines.length < 2 ? 'Đơn chỉ có một dòng' : ''
+  const closed = order.closed || status === ORDER_STATUS.CANCELLED
+  const editWhole = !closed && EDITABLE_APPROVAL.includes(order.approval_state)
+  const splitReason = closed
+    ? 'Đơn đã đóng hoặc đã hủy'
+    : order.sent_date
+      ? 'Đơn đã gửi nơi gia công nên không tách được'
+      : order.lines.length < 2
+        ? 'Đơn chỉ có một dòng'
+        : ''
+  const approver = order.approval_state === 2 && order.branches.some((b) => b.state === 2)
   return {
-    can_edit: open && EDITABLE_APPROVAL.includes(order.approval_state),
-    can_submit: open && (order.approval_state === 1 || order.approval_state === 4),
-    can_split: open,
+    can_edit: editWhole,
+    can_submit: editWhole && order.lines.length > 0,
+    can_cancel: !closed,
+    can_approve: approver,
+    can_return: approver,
+    can_split: !splitReason,
     split_disabled_reason: splitReason,
-    can_close: open && hasReceived,
+    can_close: !closed,
     can_reopen: order.closed,
     can_change_status: !order.closed,
-    can_set_cancelled: !order.closed,
-    can_edit_sent_date: open && order.approval_state === 3,
-    can_edit_dates: open,
-    can_edit_texts: !order.closed,
+    can_set_cancelled: !closed,
+    can_edit_sent_date: !closed && order.approval_state === 3,
+    can_edit_dates: !closed,
+    can_edit_texts: true,
     can_edit_price: false,
     can_upload: true,
+    can_create_order: true,
   }
 }
 
@@ -130,6 +145,7 @@ function toDetailLine(order: MockOrder, line: MockOrderLine): OrderDetailLine {
     qty_remaining: qty(sums.qty_remaining),
     produce_label: produced < sums.qty_sent ? 'under' : produced === sums.qty_sent ? 'exact' : 'over',
     receipt_count: order.receipts.filter((r) => r.order_line_id === line.id && !r.is_cancelled).length,
+    note: line.note,
     request_line_id: line.request_line_id,
     request_code: source?.request.code ?? '',
     wish_processor_name: source ? mockName(db.processors, source.line.wish_processor_id) : '',
@@ -166,8 +182,8 @@ export function toOrderDetail(order: MockOrder): ProductionOrderDetail {
     sent_date: order.sent_date,
     material_ready_date: order.material_date,
     expected_date: order.expected_date,
-    plan_change_note: '',
-    processor_note: '',
+    plan_change_note: order.plan_change_note ?? '',
+    processor_note: order.processor_note ?? '',
     note: order.note,
     split_from: splitFrom ? { id: splitFrom.id, code: splitFrom.code } : null,
     status,
@@ -354,4 +370,98 @@ export async function mockSaveOrder(id: number | null, input: OrderSaveInput): P
     text: approvalReset ? 'Sửa đơn, đổi nơi gia công hoặc công ty: bảy bộ phận duyệt lại từ đầu' : 'Sửa đơn',
   })
   return { id: order.id, code: order.code, warnings: saveWarnings(order), approval_reset: approvalReset }
+}
+
+/* ---------- sửa nhanh, ngày mốc, gửi duyệt (mục 6.5) ---------- */
+
+function log(order: MockOrder, text: string) {
+  order.log.push({ at: `${MOCK_TODAY}T09:00:00`, by_name: MOCK_ME, text })
+}
+
+/** Gói chính sau khi ghi, kèm `status_changed` khi nhãn trạng thái đổi. */
+function mutationResult(order: MockOrder, before: number): OrderMutationResult {
+  const after = effectiveOrderStatus(order)
+  return {
+    ...toOrderDetail(order),
+    status_changed:
+      after === before ? null : { from_label: orderStatusDef(before).label, to_label: orderStatusDef(after).label },
+    warnings: [],
+  }
+}
+
+const TEXT_LABEL: Record<string, string> = {
+  plan_change_note: 'Diễn giải biến động kế hoạch',
+  processor_note: 'Ghi chú NCC',
+  note: 'Ghi chú',
+}
+
+export async function mockPatchOrder(id: number, patch: OrderHeaderPatch): Promise<OrderMutationResult> {
+  await mockDelay()
+  const order = findOrder(id)
+  const before = effectiveOrderStatus(order)
+  for (const key of ['plan_change_note', 'processor_note', 'note'] as const) {
+    if (patch[key] === undefined) continue
+    if (patch[key]!.length > 2000) fail([{ field: key, message: 'Tối đa 2.000 ký tự' }])
+    order[key] = patch[key]
+    log(order, `Sửa ${TEXT_LABEL[key]}`)
+  }
+  if (patch.owner_id !== undefined) order.owner_id = patch.owner_id
+  if (patch.order_date !== undefined) order.order_date = patch.order_date
+  return mutationResult(order, before)
+}
+
+export async function mockPatchDates(id: number, patch: OrderDatesPatch): Promise<OrderMutationResult> {
+  await mockDelay()
+  const order = findOrder(id)
+  const actions = orderActions(order)
+  if (patch.sent_date !== undefined && !actions.can_edit_sent_date) {
+    fail([{ field: 'sent_date', message: 'Ngày gửi đơn chỉ ghi được khi đơn đã đủ duyệt' }])
+  }
+  if (!actions.can_edit_dates) throw new MockApiError('Đơn đã đóng hoặc đã hủy, không sửa ngày được', 409)
+  const before = effectiveOrderStatus(order)
+  if (patch.sent_date !== undefined) order.sent_date = patch.sent_date
+  if (patch.material_ready_date !== undefined) order.material_date = patch.material_ready_date
+  if (patch.expected_date !== undefined) order.expected_date = patch.expected_date
+  log(order, 'Sửa ngày mốc')
+  return mutationResult(order, before)
+}
+
+/**
+ * Gửi duyệt: Pháp lý đi trước (chặng 1), Pháp lý đã duyệt thì sáu bộ phận cùng lúc. Nhánh đã duyệt giữ kết quả
+ * khi gửi lại (chỉ đổi nơi gia công, công ty mới đưa về chưa duyệt, ở bước lưu).
+ */
+export async function mockSubmitOrder(id: number): Promise<OrderMutationResult> {
+  await mockDelay()
+  const order = findOrder(id)
+  if (!orderActions(order).can_submit) throw new MockApiError('Đơn này không gửi duyệt được lúc này', 409)
+  const before = effectiveOrderStatus(order)
+  const legalDone = order.branches.some((b) => b.dept === 'pl' && b.state === 3)
+  order.branches = order.branches.map((b) =>
+    b.state === 3 ? b : { ...b, state: b.dept === 'pl' || legalDone ? 2 : 1, by_name: '', at: null, note: '' },
+  )
+  order.approval_state = order.branches.every((b) => b.state === 3) ? 3 : 2
+  log(order, order.approval_state === 3 ? 'Gửi duyệt lại, các bộ phận đã duyệt đủ' : 'Gửi duyệt')
+  return mutationResult(order, before)
+}
+
+/** Nhánh của lưới bảy bộ phận. Máy chủ chưa có (chờ G1 của Agent 3); dữ liệu mẫu đọc thẳng kho. */
+export function mockOrderBranches(id: number): OrderApprovalBranch[] {
+  const order = findOrder(id)
+  return MOCK_DEPTS.map((dept) => {
+    const branch = order.branches.find((b) => b.dept === dept.key)
+    return {
+      dept_code: dept.key,
+      dept_name: dept.name,
+      stage: dept.stage,
+      state: branch?.state ?? 1,
+      by_name: branch?.by_name ?? '',
+      at: branch?.at ?? null,
+      comment: branch?.note ?? '',
+    }
+  })
+}
+
+/** Nhật ký thao tác của đơn cho thẻ Lịch sử thao tác ở chế độ dữ liệu mẫu, mới nhất trước. */
+export function mockOrderLog(id: number): { at: string; by_name: string; text: string }[] {
+  return [...findOrder(id).log].reverse()
 }

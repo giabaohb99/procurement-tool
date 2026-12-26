@@ -13,7 +13,7 @@ class RequestLineIn(BaseModel):
     id: int | None = None
     product_id: int
     qty_carton: Decimal = Field(ge=0, max_digits=18, decimal_places=3)
-    pack_size: int = Field(ge=1, le=1_000_000)
+    pack_size: int = Field(ge=0, le=1_000_000)   # nháp được 0 (mã chưa có quy cách); gửi duyệt đòi từ 1
     need_date: date | None = None
     wish_processor_id: int | None = None
     request_kind: str = Field("", max_length=50)
