@@ -115,7 +115,7 @@ thu của phần đó đạt.
 |---|---|
 | [Tài liệu chức năng Sản phẩm](../chuc-nang/11-san-pham.md) | Nguồn nghiệp vụ: 54 tính năng SX-SP |
 | [Danh mục báo cáo trên Sheets](../chuc-nang/04-danh-muc-bao-cao.md) | Nguồn của tệp 02 |
-| [Luồng thật của đơn](../chuc-nang/14-don-hang-gia-cong.md), mục 12 | Dòng yêu cầu sản xuất cần gì từ mã |
+| [Luồng thật của đơn](../nghien-cuu/31-don-hang-gia-cong-ban-0-4.md), mục 12 | Dòng yêu cầu sản xuất cần gì từ mã |
 | [Sổ Quản lý nhãn mác](../nghien-cuu/21-so-quan-ly-nhan-mac-ida-group.md), [bản đồ sheet pháp lý](../nghien-cuu/ban-do-tep/33-phap-ly-san-pham-chung.md) | Cấu trúc tệp thật |
 | [Mô hình dữ liệu sản phẩm](../../mat-hang/tai-lieu-ky-thuat/mo-hinh-du-lieu-san-pham.md) | Luật nền của bảng sản phẩm |
 | Ba thiết kế cũ của Mặt hàng: [01](../../mat-hang/tai-lieu-ky-thuat/01-thuoc-tinh-theo-phan-loai.md), [02](../../mat-hang/tai-lieu-ky-thuat/02-thiet-ke-luu-san-pham-thuoc-tinh-bien-the.md), [03](../../mat-hang/tai-lieu-ky-thuat/03-thiet-ke-don-vi-va-he-so-quy-doi.md) | Nguồn của các phần *để sau*; chỗ khác nhau ghi ở mục 12 của tệp 01 |

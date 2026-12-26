@@ -25,7 +25,7 @@ Trạng thái kế hoạch: **chờ duyệt**.
 Trả lời một câu: **muốn một đơn đi trọn từ lúc Kinh doanh yêu cầu tới lúc hàng về kho, có hóa đơn và thanh toán xong, thì
 phần mềm cần những chức năng nào, cấu trúc dữ liệu ra sao, cần nạp dữ liệu gì, làm theo thứ tự nào.**
 
-Kế hoạch này bám **luồng đang chạy thật** (tệp 14 mục 12: tệp điều phối thành phẩm, bốn cổng duyệt) và để sẵn chỗ cho phần
+Kế hoạch này bám **luồng đang chạy thật** ([đơn hàng gia công bản 0.4](../../nghien-cuu/31-don-hang-gia-cong-ban-0-4.md) mục 12: tệp điều phối thành phẩm, bốn cổng duyệt) và để sẵn chỗ cho phần
 phòng Sản xuất muốn đi tới (Drive Giá vốn, Drive QLDL: bảy khối duyệt, lệnh sản xuất, công nợ). Chỉ lấy **lát mỏng nhất** của
 mỗi phần đủ cho luồng chạy; phần còn lại của tệp 11 đến 15 làm sau, không phải làm lại.
 
