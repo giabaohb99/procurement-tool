@@ -29,7 +29,7 @@ Viết cho chủ dự án tự bấm. Số ở cột *Phải thấy* lấy từ 
 | A5 | SX_CV | DHSX00003 | Lưới bảy bộ phận: *Đang duyệt 4/7*; còn chờ Sự cố, QLDL, Quản lý sản xuất | |
 | A6 | SX_CV | DHSX00004 | *Đủ duyệt 7/7*. Bấm *In*: xem trước hai dòng, cột *Số lượng thành phẩm, kể cả mẫu* ghi SXDEMO01 **3.020** (đặt 3.000 cộng mẫu 20) và SXDEMO02 960; tải được tệp Excel | |
 | A7 | SX_CV | DHSX00007 | Ô Pháp lý, *Nguyên liệu và bán thành phẩm*, Vật tư bao bì ghi *Giữ kết quả* | |
-| A8 | SX_CV | DHSX00012, DHSX00013 | *Lưu ý* và *Trễ đơn* | |
+| A8 | SX_CV | DHSX00012, DHSX00013 | Ô *Cảnh báo*: đơn đầu *Lưu ý*, đơn sau *Trễ đơn*, bên dưới có số ngày chưa gửi | |
 | A9 | SX_CV | DHSX00014 | Bảng *Sản phẩm*: *SL đặt* 6.000. Bấm link YCSX00017 ở ô *Từ yêu cầu*: dòng SXDEMO01 của yêu cầu cần 5.000. Ô *Kiểm tra NCC* ghi *Sai NCC* | |
 | A10 | SX_CV | DHSX00028, bấm cây viết ở dòng 1 | Sáu lần nhập. Đặt 5.000, mẫu 20, đã sản xuất 4.574, có hóa đơn 3.000, đã nhận về 1.900 (nhận 2.000, trả lại 100). Lần 1 Lab đạt, lần 4 Lab không đạt. Ba số đã sản xuất, có hóa đơn, đã nhận về xem ở dải tổng dưới bảng *Nhập kho nhiều lần (6 lần)* (ô phía trên popup có tên khác: *SL NCC thực sản xuất*, *SL xuất HĐ NCC*, *SL đã nhận về*) | |
 | A11 | SX_CV | DHSX00028, thẻ Nhập kho, nút *Danh sách nhận hàng* | Mở ra tab mới *Danh sách hàng hóa cần nhận*; cột *Tổng thành phẩm*: dòng 1 **2.654** (nhập thành phẩm 3.000 + 1.500, nhập dư 54, trừ nhận về 2.000, cộng trả hàng 100; không tính 20 gói mẫu); dòng 2 là 450 | |
@@ -37,13 +37,13 @@ Viết cho chủ dự án tự bấm. Số ở cột *Phải thấy* lấy từ 
 | A13 | SX_CV2 | DHSX00033, thẻ *Công nợ nơi gia công* | Bảng *Khoản phải trả theo phiếu nhập* có ba khoản, trước thuế 600.000 / 10.000 / 30.000 đ, thuế 48.000 / 800 / 2.400 đ; ô *Thuế suất của nơi gia công* 8%; ô *Phải trả nơi gia công* **691.200 đ** (thuế suất lấy theo hồ sơ nơi gia công trên dev; nếu nơi đó ghi thuế 0 thì ra 640.000 đ) | |
 | A14 | SX_CV2 | DHSX00034, thẻ *Công nợ nơi gia công* | 500 gói nhân 2.500 đ, cộng thuế 8%, phải trả **1.350.000 đ**; có yêu cầu thanh toán YCTT00199 còn nháp | |
 | A15 | SX_CV | Màn Tiến độ sản xuất, gõ DHSX00028 vào ô tìm *Tìm mã ĐHSX, YCSX...* | Mỗi lần nhập một dòng; số khớp bài A10; xuất được Excel | |
-| A16 | SX_KD | YCSX00025 | Đã nhận về **63%**: dòng một cần 5.000 nhận 6.000 tính 100%, dòng hai cần 4.000 nhận 1.000 là 25%, trung bình 62,5 | |
+| A16 | SX_KD | Danh sách Yêu cầu sản xuất, dòng YCSX00025, rồi mở ra | Cột *Đã nhận về* ở danh sách ghi **63%** (màn chi tiết chỉ ghi số từng dòng: 6.000/5.000 và 1.000/4.000). Cách tính: dòng một cần 5.000 nhận 6.000 tính 100%, dòng hai cần 4.000 nhận 1.000 là 25%, trung bình 62,5 | |
 | A17 | SX_CV | DHSX00048 | *Đang duyệt 6/7*, chỉ còn Quản lý sản xuất | |
-| A18 | SX_CV | DHSX00050, DHSX00051 | Đơn đầu (lùi 3 ngày) không báo, đơn sau (lùi 5 ngày) báo *Lưu ý*. Chỉ đúng trong ngày 26/12, sang ngày sau cả hai tăng một ngày | |
-| A19 | SX_KD | YCSX00031 | Đơn 5.000 bị hủy khi đã nhận về 3.000: yêu cầu vẫn ghi nhận 3.000, còn chờ lên đơn **2.000** | |
-| A20 | SX_KD | YCSX00032 | Đơn 1.000 đóng khi mới nhận 800: còn chờ lên đơn **200** | |
+| A18 | SX_CV | DHSX00050, DHSX00051 | Bấm ngày 26/12: đơn đầu (đã 3 ngày) không báo, đơn sau (đã 5 ngày) *Lưu ý*. Bấm ngày 27/12: đơn đầu (đã 4 ngày) *Lưu ý*, đơn sau (đã 6 ngày) *Trễ đơn* | |
+| A19 | SX_KD | YCSX00031 | Đơn 5.000 bị hủy khi đã nhận về 3.000: yêu cầu vẫn ghi nhận 3.000, bấm cây viết của dòng, ô *Còn chờ lên đơn* là **2.000** | |
+| A20 | SX_KD | YCSX00032 | Đơn 1.000 đóng khi mới nhận 800: bấm cây viết của dòng, ô *Còn chờ lên đơn* là **200** | |
 | A21 | SX_CV | DHSX00062, nút *Danh sách nhận hàng* | Chỉ có dòng SXDEMO03, cần nhận **300**; dòng SXDEMO01 đã nhận hết nên không in | |
-| A22 | SX_CV2 | DHSX00058, thẻ *Công nợ nơi gia công* | Nơi gia công thuế 0%: ba khoản 3.000.000, 20.000, 60.000 đ, phải trả **3.080.000 đ**; nhận về và trả hàng không sinh khoản | |
+| A22 | SX_CV2 | DHSX00058, thẻ *Công nợ nơi gia công* | Nơi gia công thuế 0% (ô thuế suất ghi *Không tính thuế*): ba khoản 3.000.000, 20.000, 60.000 đ, phải trả **3.080.000 đ**; nhận về và trả hàng không sinh khoản | |
 
 ## 3. Phần B: đi trọn một luồng
 
@@ -54,13 +54,13 @@ Tạo chứng từ mới, không đụng dữ liệu mẫu. Công ty chọn DEGO
 | B1 | SX_KD | Tạo yêu cầu: mã SXDEMO01, 10 thùng, chọn *Ngày yêu cầu sẵn kho*; bấm nút cây viết của dòng để ghi *Quy cách thùng* 100; để trống thương hiệu rồi *Gửi duyệt* | Ô *Thương hiệu* báo đỏ *Chọn thương hiệu*, chưa gửi (quên ngày thì ô ngày cũng báo đỏ) | |
 | B2 | SX_KD | Điền đủ, *Gửi duyệt* | Chờ duyệt; số cần là 1.000 | |
 | B3 | SX_TPKD | Trang cá nhân, *Việc cần làm*, mở yêu cầu, duyệt | Link mở đúng yêu cầu; duyệt xong thành *Đã duyệt, chờ lên đơn* | |
-| B4 | SX_CV | Đơn hàng sản xuất, thẻ *Chờ lên đơn*, tick dòng, *Lên đơn*, chọn nơi gia công, lưu | Số đặt điền sẵn 1.000; yêu cầu chuyển *Đang thực hiện* | |
+| B4 | SX_CV | Đơn hàng sản xuất, thẻ *Chờ lên đơn*, gõ SXDEMO01 vào ô tìm (dòng mới có thể nằm ở trang 2), tick đúng dòng của yêu cầu vừa tạo, *Lên đơn (1 dòng)*, chọn nơi gia công, lưu | Số đặt điền sẵn 1.000; yêu cầu chuyển *Đang thực hiện* | |
 | B5 | SX_CV | *Gửi duyệt* | Chỉ Pháp lý có việc | |
 | B6 | SX_PL | Thẻ Lịch sử phê duyệt, ô Pháp lý, *Duyệt*: mở hộp thông tin Pháp lý, bấm *Lưu và duyệt*; còn ô trống thì bấm *Vẫn duyệt* | *Đang duyệt 1/7*; sáu bộ phận có việc cùng lúc | |
-| B7 | SX_NL, SX_VT, SX_GV, SX_SC, SX_DL, SX_QL | Ghi vài ô rồi *Lưu và duyệt* | Còn ô trống thì hỏi *Vẫn duyệt?*; người cuối duyệt xong thành *Đủ duyệt 7/7* | |
+| B7 | SX_NL, SX_VT, SX_GV, SX_SC, SX_DL, SX_QL | Ghi vài ô rồi *Lưu và duyệt* | Còn ô trống thì hỏi *Vẫn duyệt?*. Không chọn ô *Trạng thái của bộ phận* thì máy nhắc *Còn dòng chưa ở trạng thái đạt của khối*, vẫn duyệt được; người cuối duyệt xong thành *Đủ duyệt 7/7* | |
 | B8 | SX_CV | Ghi *Ngày gửi đơn NCC*, rồi *Ngày dự kiến NCC có hàng* | Trạng thái tự chuyển *Chưa có lịch SX*, rồi *Đã có lịch SX* | |
 | B9 | SX_CV | Popup dòng: thêm *Nhập thành phẩm* 600, đóng popup, xác nhận | Hỏi một lần trước khi tạo phiếu kho; đã sản xuất 600; trạng thái đơn **vẫn** *Đã có lịch SX* (chỉ khi có hàng nhận về mới sang *Đang nhận hàng*, xem B10) | |
-| B10 | SX_CV | Thêm *Nhận về kho* 400 | Đã nhận về 400; đơn sang *Đang nhận hàng*; tồn kho công ty tăng 400 ngay (xem ở màn Tồn kho của phân hệ Kho, kho nhà của công ty; nhận về là chuyển kho hoàn tất ngay, plan điều 47) | |
+| B10 | SX_CV | Thêm *Nhận về kho* 400 | Đã nhận về 400; đơn sang *Đang nhận hàng*. Tồn kho công ty tăng 400 ngay: SX_CV không xem được tồn kho nên đổi sang KHO_QL, vào Kho, *Tồn kho*, gõ SXDEMO01, chọn *Theo kho*, xem dòng kho của công ty trước và sau khi bấm bước này | |
 | B11 | SX_CV | Sửa lần nhập 600 thành 700 | Đã sản xuất 700; vẫn chỉ một lần nhập thành phẩm | |
 | B12 | SX_CV | *Đóng đơn*, ghi lý do nhận thiếu | Hộp *Đóng đơn ... khi nhận thiếu*, ghi ô *Lý do đóng đơn*. Đơn *Hoàn thành*; **600** (1.000 trừ 400 đã nhận) quay lại *Chờ lên đơn*. Máy có thể báo thêm *Số đã sản xuất, có hóa đơn, đã nhận về chưa khớp nhau ở: SXDEMO01*: đó là nhắc bình thường vì ba số lệch nhau, không phải lỗi | |
 | B13 | SX_CV | Thẻ *Chờ lên đơn*, *Bỏ phần còn lại*, ghi lý do | Yêu cầu thành *Hoàn thành* | |
@@ -71,8 +71,8 @@ Tạo chứng từ mới, không đụng dữ liệu mẫu. Công ty chọn DEGO
 |---|---|---|---|---|
 | C1 | SX_KD2 (phòng B) | Mở danh sách yêu cầu | Không có yêu cầu nào của phòng A, ví dụ YCSX00008 | |
 | C2 | SX_KD | Nhìn menu Sản xuất | Không có mục *Đơn hàng sản xuất* | |
-| C3 | SX_NONE | Nhìn menu | Không có ba màn này | |
-| C4 | SX_CV | Mở DHSX00033 | Không thấy đơn giá và thẻ Công nợ | |
+| C3 | SX_NONE | Màn chọn phân hệ | Ô *Sản xuất* mờ, không vào được nên không có ba màn này | |
+| C4 | SX_CV | Mở DHSX00033 | Không thấy đơn giá và thẻ Công nợ (riêng thẻ *Lịch sử thao tác* còn lộ đơn giá, đang sửa, xem mục 5) | |
 | C5 | SX_CV | Mở *Đổi trạng thái* của một đơn | Không chọn được *Hủy đơn*; SX_QL thì chọn được | |
 | C6 | SX_TPKD, rồi SX_TPKD2 | Trang cá nhân, *Việc cần làm* | YCSX00024 của phòng B chỉ hiện ở SX_TPKD2, không hiện ở SX_TPKD | |
 
@@ -83,6 +83,8 @@ Tạo chứng từ mới, không đụng dữ liệu mẫu. Công ty chọn DEGO
 - **Bỏ một lần nhập đã nằm trong yêu cầu thanh toán** (DHSX00059): khoản đang bị xóa, đúng ra phải giữ số và hiện cảnh báo. Đang sửa.
 - **YCSX00014** vẫn kẹt ở chờ duyệt vì gửi lúc phòng B chưa có trưởng phòng. Thử ca phòng B bằng YCSX00024 (bài C6).
 - **DHSX00030** (đóng đơn nhận thiếu) không thấy phần thiếu quay lại, vì dòng yêu cầu bị đơn mẫu khác đặt chồng. Xem bài A20 thay cho ca này.
+- **Đơn giá lộ ở thẻ Lịch sử thao tác** (DHSX00033, tài khoản SX_CV): dòng *Đơn giá gia công ... -> 1000*. Đang sửa.
+- **Gõ số yêu cầu vào ô tìm của thẻ Chờ lên đơn** (ví dụ YCSX00032) không ra dòng nào. Đang sửa; trong lúc chờ thì gõ mã hàng.
 - **Lần nhập ghi sổ lỗi:** dev chưa có ca này.
 
 ## 6. Báo lỗi thế nào
