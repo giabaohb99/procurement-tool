@@ -1,0 +1,115 @@
+import { apiGet, apiPost, apiPut, downloadFile } from '@/core/api'
+import { approvalApi } from '@/modules/approval/api/approval-api'
+import type { PaginatedResult } from '@/shared/types/api'
+import type {
+  ProductionRequestDetail,
+  ProductionRequestInput,
+  ProductionRequestList,
+  ProductionRequestListParams,
+  RequestLinkedOrders,
+  RequestOption,
+  RequestProductOption,
+  RequestReceipts,
+} from '../types/production-request'
+import { isMock } from './data-source'
+import * as mock from './production-request-mock'
+
+const URL = '/api/production-requests'
+
+export type RequestOptionKind = 'company' | 'brand' | 'processor' | 'requester'
+
+const OPTION_SOURCE: Record<RequestOptionKind, { url: string; params?: Record<string, unknown> }> = {
+  company: { url: '/api/companies', params: { is_active: true } },
+  brand: { url: '/api/product-brands' },
+  processor: { url: '/api/suppliers', params: { is_processor: true, is_active: true } },
+  requester: { url: '/api/employees', params: { is_active: true } },
+}
+
+export interface RequestDecision {
+  id: number
+  kind: 'approve' | 'return'
+  text: string
+  /** Phiên của Luồng phê duyệt; dữ liệu mẫu không có phiên. */
+  instanceId?: number
+}
+
+/** Yêu cầu sản xuất, `hop-dong-api.md` mục 5. */
+export const productionRequestApi = {
+  list: (params: ProductionRequestListParams) =>
+    isMock('request') ? mock.listRequests(params) : apiGet<ProductionRequestList>(URL, { params }),
+
+  export: (params: ProductionRequestListParams) =>
+    isMock('request')
+      ? mock.exportRequests()
+      : downloadFile(`${URL}/export`, 'yeu-cau-san-xuat.xlsx', params),
+
+  detail: (id: number) =>
+    isMock('request') ? mock.getRequest(id) : apiGet<ProductionRequestDetail>(`${URL}/${id}`),
+
+  orders: (id: number) =>
+    isMock('request') ? mock.getRequestOrders(id) : apiGet<RequestLinkedOrders>(`${URL}/${id}/orders`),
+
+  receipts: (id: number) =>
+    isMock('request') ? mock.getRequestReceipts(id) : apiGet<RequestReceipts>(`${URL}/${id}/receipts`),
+
+  save: (id: number | null, input: ProductionRequestInput) => {
+    if (isMock('request')) return mock.saveRequest(id, input)
+    return id === null
+      ? apiPost<ProductionRequestDetail>(URL, input)
+      : apiPut<ProductionRequestDetail>(`${URL}/${id}`, input)
+  },
+
+  submit: (id: number) =>
+    isMock('request') ? mock.submitRequest(id) : apiPost<unknown>(`${URL}/${id}/submit`, {}),
+
+  cancel: (id: number, reason: string) =>
+    isMock('request') ? mock.cancelRequest(id, reason) : apiPost<unknown>(`${URL}/${id}/cancel`, { reason }),
+
+  /** Duyệt và trả lại đi qua Luồng phê duyệt chung, không có đường riêng của yêu cầu. */
+  decide: ({ id, kind, text, instanceId = 0 }: RequestDecision): Promise<unknown> => {
+    if (isMock('request')) return mock.decideRequest(id, kind, text)
+    return kind === 'approve' ? approvalApi.approve(instanceId, text) : approvalApi.return(instanceId, text)
+  },
+
+  /** Tên người hoặc nhóm sẽ duyệt, cho ô *Người duyệt* trước khi gửi. */
+  approverPreview: (companyId: number) =>
+    isMock('request')
+      ? mock.previewApprover()
+      : apiGet<{ name: string }>(`${URL}/meta/approver-preview`, { params: { company_id: companyId } }),
+
+  options: async (kind: RequestOptionKind): Promise<RequestOption[]> => {
+    if (isMock('request')) return mock.listOptions(kind)
+    const { url, params } = OPTION_SOURCE[kind]
+    const rows = await apiGet<PaginatedResult<RequestOption & { full_name?: string }>>(url, {
+      params: { page: 1, page_size: 500, ...params },
+    })
+    return rows.items.map((row) => ({ id: row.id, code: row.code, name: row.name ?? row.full_name ?? '' }))
+  },
+
+  products: async (keyword: string): Promise<RequestProductOption[]> => {
+    if (isMock('request')) return mock.searchProducts(keyword)
+    const rows = await apiGet<{ items: ProductRow[] }>('/api/products', {
+      params: { page: 1, page_size: 30, search: keyword, is_active: true, with_total: false },
+    })
+    return rows.items.map((row) => ({
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      legal_name: row.legal_name ?? '',
+      category_name: row.item_group ?? '',
+      unit_name: row.unit ?? '',
+      pack_size: row.pack_size ?? 0,
+    }))
+  },
+}
+
+/** Dòng của đường tìm sản phẩm chung. `legal_name`, `pack_size` chờ máy chủ thêm (hợp đồng API mục 5.7). */
+interface ProductRow {
+  id: number
+  code: string
+  name: string
+  item_group?: string
+  unit?: string
+  legal_name?: string
+  pack_size?: number
+}
