@@ -109,3 +109,21 @@ def test_vai_thu_mua_va_vai_san_xuat_cung_nguoi_thi_khong_bi_gioi_han(db):
     assert _sees(db, both, Payable, "payable") == {goods.id, prod.id}
     pr_service.ensure_source_allowed(db, both, "goods", "create")
     pr_service.ensure_source_allowed(db, both, "goods", "pay")
+
+
+def test_sua_phieu_khong_gan_duoc_khoan_mua_hang_va_tien_treo_nguon_khac_rong(db):
+    """Rà của Agent 4, A1: PATCH phiếu gia công gắn id khoản mua hàng bị chặn; /hanging nguồn khác trả rỗng."""
+    import json
+
+    from app.modules.payment_request import controller as prc
+    from app.modules.payment_request.schema import LineIn, PRequestUpdate
+
+    world, goods, prod, _pr_goods, pr_prod = _setup(db)
+    cv = _give(db, world, "a1", "mfg_coordinator")
+    pr_prod.status = "draft"
+    db.commit()
+    with pytest.raises(HTTPException) as exc:
+        prc.update_(pr_prod.id, PRequestUpdate(lines=[LineIn(payable_id=goods.id)]), db, cv)
+    assert exc.value.status_code == 403
+    out = json.loads(prc.get_hanging_("NCC1", "", 0, "goods", db, cv).body)
+    assert out["data"] == {"total": 0, "items": []}

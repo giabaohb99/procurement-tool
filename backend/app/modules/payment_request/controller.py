@@ -203,7 +203,12 @@ def get_hanging_(supplier_code: str, po_code: str = "", unlinked: int = 0,
     - `unlinked=1`      -> chỉ treo CẤP NCC không gắn đơn (nút cấn trừ ở màn Công nợ).
     - Không truyền gì   -> toàn bộ treo của NCC."""
     pc = (po_code or "").strip() or ("" if unlinked else None)
-    service.ensure_source_allowed(db, user, source_type, "read")   # plan Sản xuất điều 52: không xem treo nguồn khác
+    #  Plan Sản xuất điều 52: vai giới hạn nguồn xem treo của nguồn khác thì trả rỗng (A1 chốt); vai khác y như cũ.
+    from app.core.scoping import allowed_sources
+
+    sources = allowed_sources(get_perm_profile(db, user), "payment_request", "read")
+    if sources is not None and source_type not in sources:
+        return success({"total": 0, "items": []})
     return success(service.summarize_hanging(db, supplier_code.strip(), source_type, pc))
 
 
@@ -278,6 +283,12 @@ def update_(rid: int, data: PRequestUpdate, db: Session = Depends(get_db),
             user=Depends(require("payment_request", "write"))):
     """Sửa YCTT."""
     _scoped(db, rid, user, "write")
+    if data.lines:
+        #  Như đường lập: khoản MỚI gắn vào dòng phải nằm trong phạm vi `payable` người sửa được xem (rà Agent 4, Agent 6).
+        #  Khoản đã nằm sẵn trên phiếu không hỏi lại, để người sửa phiếu cũ không bị chặn oan.
+        old = {ln.payable_id for ln in service.lines_of(db, rid) if ln.payable_id}
+        service.ensure_payables_in_scope(db, user, [ln.payable_id for ln in data.lines
+                                                    if ln.payable_id and ln.payable_id not in old])
     return success(_out(db, service.update_request(db, rid, data, user.id)), "Đã cập nhật")
 
 

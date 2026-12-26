@@ -180,7 +180,14 @@ def line_popup(db: Session, order: ProductionOrder, base_line: dict, actions: di
     pending = [r for r in receipts if r.state == int(ProductionReceiptState.PENDING)]
     return {**base_line, "warehouses": default_warehouses(db, order), **actions,
             "receipts": [receipt_out(r, labels, extra["codes"]) for r in receipts],
-            "pending_ids": [r.id for r in sorted(pending, key=lambda r: (_sync_rank(r), pending.index(r)))]}
+            "pending_ids": [r.id for r in sorted(pending, key=lambda r: (_sync_rank(r, _shrinking(r)), pending.index(r)))]}
+
+
+def _shrinking(row: ProductionReceipt) -> bool:
+    """Lần nhận về / trả hàng chờ ghi sổ mà số mới nhỏ hơn số đang nằm trong sổ: xếp vào nhóm gỡ trước như `save_batch`
+    (rà của Agent 4), kẻo tồn âm tạm thời khi mở lại popup rồi *Ghi sổ tiếp*."""
+    return (row.kind in _MOVE_KINDS and row.posted_qty is not None and row.qty is not None
+            and row.posted_qty > row.qty)
 
 
 # ── lưu một lượt (7.2) ──────────────────────────────────────────────────────
