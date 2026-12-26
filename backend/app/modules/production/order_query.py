@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, aliased
 
 from app.core.production_codes import (AUTO_ORDER_STATUSES, CLOSED_ORDER_STATUSES, PRODUCTION_ORDER_STATUS_LABELS,
                                        ProductionApprovalState, ProductionOrderStatus, StatusChangeMode)
+from app.core.vn_time import vn_today
 
 from .common import dec, name_map, order_by
 from .model import (ProductionOrder, ProductionOrderLine, ProductionOrderLineRequest, ProductionRequest,
@@ -76,7 +77,7 @@ def apply_filters(query, *, q: str = "", processor_id: int | None = None, warnin
     if date_to:
         query = query.filter(ProductionOrder.order_date <= date_to)
     if warning in ("notice", "late"):
-        query = query.filter(_warning_filter(warning, date.today()))
+        query = query.filter(_warning_filter(warning, vn_today()))
     if approving:
         query = query.filter(ProductionOrder.approval_state == int(ProductionApprovalState.APPROVING))
     if manual:
@@ -120,7 +121,7 @@ def list_items(db: Session, rows: list[ProductionOrder]) -> list[dict]:
                  .outerjoin(Supplier, Supplier.id == ProductionOrder.processor_id)
                  .outerjoin(Employee, Employee.id == ProductionOrder.owner_id)
                  .filter(ProductionOrder.id.in_(ids))}
-    today = date.today()
+    today = vn_today()
     return [{
         "id": o.id, "code": o.code, "legacy_code": o.legacy_code, "order_date": o.order_date,
         "company_id": o.company_id, "processor_id": o.processor_id,
@@ -354,7 +355,7 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
         requests.setdefault(link[1], link[2])
     wish_set = {v[3] for v in links.values() if v[3]}
     auto = int(auto_status(facts_of(db, order)))
-    today = date.today()
+    today = vn_today()
     return {
         "id": order.id, "code": order.code, "legacy_code": order.legacy_code,
         "company_id": order.company_id, "company_name": head[0] or "",

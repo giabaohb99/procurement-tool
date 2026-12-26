@@ -6,7 +6,7 @@ không chặn lưu (`warnings`). Mọi thay đổi số hay trạng thái đi qu
 của yêu cầu chỉ có một chỗ ghi.
 """
 from collections import Counter
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
 
 from fastapi import HTTPException
@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.audit import record
 from app.core.production_codes import (ProductionApprovalState, ProductionOrderStatus, ProductionReceiptState,
                                        ProductionRequestStatus, StatusChangeMode)
+from app.core.vn_time import vn_today
 
 from . import order_approval_bridge as bridge
 from .common import FieldErrors, dec, employee_of_user, require_reason
@@ -91,7 +92,7 @@ def _validate(db: Session, data: OrderIn, order: ProductionOrder | None) -> tupl
     processor = db.get(Supplier, data.processor_id)
     if processor is None or not processor.is_processor or not processor.is_active:
         errors.append({"field": "processor_id", "message": "Nơi gia công không có trong danh mục nơi gia công đang dùng"})
-    if data.order_date > date.today():
+    if data.order_date > vn_today():
         errors.append({"field": "order_date", "message": "Ngày đơn không được sau hôm nay"})
     if not data.lines:
         errors.append({"field": "lines", "message": "Đơn chưa có sản phẩm nào"})
@@ -364,7 +365,7 @@ def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user) -
     if "order_date" in fields:
         if data.order_date is None:
             errors.append({"field": "order_date", "message": "Chưa có ngày đơn"})
-        elif data.order_date > date.today():
+        elif data.order_date > vn_today():
             errors.append({"field": "order_date", "message": "Ngày đơn không được sau hôm nay"})
         elif order.sent_date is not None and data.order_date > order.sent_date:
             errors.append({"field": "order_date", "message": "Ngày đơn không được sau ngày gửi đơn"})
@@ -394,7 +395,7 @@ def patch_dates(db: Session, order: ProductionOrder, data: OrderDatesIn, user) -
     if "sent_date" in fields and data.sent_date is not None:
         if order.approval_state != int(ProductionApprovalState.APPROVED):
             errors.append({"field": "sent_date", "message": "Đơn chưa đủ duyệt nên chưa ghi được ngày gửi đơn"})
-        elif data.sent_date > date.today():
+        elif data.sent_date > vn_today():
             errors.append({"field": "sent_date", "message": "Ngày gửi đơn không được sau hôm nay"})
         elif data.sent_date < order.order_date:
             errors.append({"field": "sent_date", "message": "Ngày gửi đơn không được trước ngày đơn"})
@@ -644,7 +645,7 @@ def set_status(db: Session, order: ProductionOrder, status: int, reason: str, us
     order.status_mode = int(StatusChangeMode.MANUAL)
     order.status_reason = reason.strip()[:500]
     order.status_set_by = employee_id
-    order.status_set_at = datetime.now()
+    order.status_set_at = datetime.utcnow()
     order.updated_by = actor
     if cancelling:
         bridge.withdraw_if_running(db, order, actor, reason)
@@ -674,7 +675,7 @@ def back_to_auto(db: Session, order: ProductionOrder, user, can_cancel: bool) ->
     order.status_mode = int(StatusChangeMode.AUTO)
     order.status_reason = ""
     order.status_set_by = None
-    order.status_set_at = datetime.now()
+    order.status_set_at = datetime.utcnow()
     order.updated_by = actor
     refresh_order(db, order, actor_user=actor, actor_employee=employee_id)
     record(db, actor, ENTITY, order.id, "update", f"Trả về tự động: {status_label(order.status)}",
@@ -710,7 +711,7 @@ def close_order(db: Session, order: ProductionOrder, reason: str, user) -> tuple
     if mismatch:
         warnings.append({"code": "numbers_mismatch",
                          "message": "Số đã sản xuất, có hóa đơn, đã nhận về chưa khớp nhau ở: " + ", ".join(mismatch)})
-    order.closed_at = datetime.now()
+    order.closed_at = datetime.utcnow()
     order.close_reason = (reason or "").strip()[:500]
     order.status_mode = int(StatusChangeMode.AUTO)
     order.status_reason = ""
@@ -754,7 +755,7 @@ def skip_request_line(db: Session, line: ProductionRequestLine, reason: str, use
     line.qty_skipped = (line.qty_skipped or ZERO) + waiting
     line.skip_reason = reason.strip()[:500]
     line.skipped_by = _employee_id(db, user)
-    line.skipped_at = datetime.now()
+    line.skipped_at = datetime.utcnow()
     line.updated_by = actor
     recompute_requests(db, [line.request_id])
     record(db, actor, "production_request", line.request_id, "update",

@@ -132,6 +132,6 @@ def refresh_order(db: Session, order: ProductionOrder, *, actor_user: int = 0, a
             changed = {"from_label": status_label(order.status), "to_label": status_label(new_status)}
             write_log(db, order, order.status, new_status, StatusChangeMode.AUTO, "", actor_user, actor_employee)
             order.status = new_status
-            order.status_set_at = datetime.now()
+            order.status_set_at = datetime.utcnow()
     recompute_requests(db, set(request_ids_of_order(db, order.id)) | set(extra_request_ids or []))
     return changed
