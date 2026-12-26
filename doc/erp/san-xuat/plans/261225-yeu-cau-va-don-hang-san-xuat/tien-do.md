@@ -2,17 +2,17 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 14:20.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 14:35.
 
 ## 1. Nhìn nhanh
 
-**Toàn bộ đợt này: `██████░░░░ 55%`**
+**Toàn bộ đợt này: `██████░░░░ 57%`**
 
 | Phần việc | Tỷ trọng | Máy chủ | Màn hình | Agent 4 rà | Trên dev | Tổng | Còn lại |
 |---|---|---|---|---|---|---|---|
 | **Duyệt nhiều nhánh** | 15% | 100% | 100% | 100% | 50% | `█████████░ 88%` | **Đã lên dev** (bản 8abfce60c). Bộ bài kiểm duyệt cũ 1.816 đạt, 0 đỏ. Còn Agent 4 bấm thật tám loại chứng từ cũ trên dev |
 | **Yêu cầu sản xuất** | 20% | 100% | 100% | 100% | 75% | `█████████░ 94%` | Agent 4 bấm thật trên dev: đạt gần hết. Còn một lỗi chặn đang sửa (ô Công ty chỉ được chọn trong phạm vi của người lập, điều 42) và phần chưa thử được vì chờ màn Đơn hàng. Bản sửa múi giờ đã lên dev |
-| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 90% | 85% | 50% | 0% | `██████░░░░ 56%` | Máy chủ: đã nối bộ máy duyệt bảy bộ phận và khung bộ phận ghi, đã lên dev; còn in mẫu. Màn hình còn: popup dòng (phần sửa số đặt), bật sang máy chủ thật. Ba lỗi từ lượt thử ráp đã có bản sửa; Agent 6 thử ráp lượt hai gồm luồng duyệt bảy bộ phận, đạt thì bật |
+| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 90% | 85% | 70% | 0% | `██████░░░░ 61%` | Máy chủ: đã nối bộ máy duyệt bảy bộ phận và khung bộ phận ghi, đã lên dev; còn in mẫu. Màn hình còn: popup dòng (phần sửa số đặt), bật sang máy chủ thật. **Thử ráp lượt hai với máy chủ thật: luồng duyệt bảy bộ phận đi hết được.** Còn hai lỗi phải sửa trước khi bật (gửi duyệt xong màn không tự làm mới; Pháp lý chọn chưa đủ thì đơn không sang Bổ sung Pháp lý) |
 | **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 50% | 0% | 0% | 0% | `█░░░░░░░░░ 12%` | Hàm sinh phiếu kho từ lần nhập đã đẩy (Agent 3). Còn API cho bảng nhập kho trong popup dòng (Agent 5) và màn hình (Agent 2) |
 | **Tiến độ sản xuất và bản in danh sách hàng cần nhận** | 10% | 0% | 50% | 0% | 0% | `█░░░░░░░░░ 12%` | Màn Tiến độ xong bằng dữ liệu mẫu; chưa có máy chủ, chưa có bản in |
 
@@ -26,10 +26,10 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 | Agent | Đang làm | Việc kế |
 |---|---|---|
-| Agent 5 (máy chủ) | Sửa lỗi công ty của yêu cầu (điều 42) | API bảng nhập kho trong popup dòng; API màn Tiến độ |
+| Agent 5 (máy chủ) | Sửa lỗi trạng thái Bổ sung Pháp lý; lỗi công ty của yêu cầu (điều 42) | API bảng nhập kho trong popup dòng; API màn Tiến độ |
 | Agent 3 (máy chủ) | In đơn theo mẫu mặc định và bản in danh sách hàng cần nhận (toàn bộ phần in) | Hết việc đã giao |
-| Agent 2 (màn hình) | Sửa hai lỗi từ lượt thử ráp; popup dòng đơn (phần sửa số đặt) | Bật các màn Đơn hàng sang máy chủ thật |
-| Agent 6 (màn hình) | Thử ráp lượt hai: gửi duyệt bảy bộ phận, khung bộ phận ghi | Nối màn Tiến độ khi có API |
+| Agent 2 (màn hình) | Sửa lỗi màn không tự làm mới sau khi gửi duyệt | Bật các màn Đơn hàng sang máy chủ thật; popup dòng đơn (phần sửa số đặt) |
+| Agent 6 (màn hình) | Sửa màn Yêu cầu: ô Công ty theo phạm vi (điều 42), điền sẵn quy cách thùng | Kiểm lại hai lỗi của đơn; nối màn Tiến độ khi có API |
 | Agent 4 (kiểm thử) | Bấm thật phần Yêu cầu trên dev (đã thấy một lỗi phạm vi, đang kiểm thêm) | Bấm thật phần duyệt nhiều nhánh trên tám loại chứng từ cũ; rà các hộp của đơn |
 
 ## 3. Mốc kế tiếp
