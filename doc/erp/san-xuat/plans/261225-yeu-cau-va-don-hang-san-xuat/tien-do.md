@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 19:05.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 19:40.
 
 ## 1. Nhìn nhanh
 
@@ -20,7 +20,7 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 **Chuẩn bị kiểm thử: đủ.** Phiếu kiểm đã có (hơn 130 mục so màn với bản mẫu, hơn 40 thao tác, 28 ca quyền); kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ của tám loại chứng từ đã có mốc: không có bài đỏ có sẵn.
 
-**Mở thêm chiều 26/12, tính riêng: Công nợ nơi gia công `██░░░░░░░░ 20%`.** Thiết kế đã có; thẻ Công nợ trên đơn đã dựng bằng dữ liệu mẫu (Agent 2); máy chủ Agent 5 làm sau phần tốc độ. Chủ dự án chốt: thuế suất theo nơi gia công, khoản phải trả thuộc công ty của đơn và phòng của người phụ trách đơn. Không cộng vào số của đợt.
+**Mở thêm chiều 26/12, tính riêng: Công nợ nơi gia công `█████░░░░░ 50%`.** Máy chủ đã đẩy (Agent 5): khoản phải trả sinh từ nhập thành phẩm, mẫu, dư; thuế suất theo nơi gia công; khoản thuộc công ty của đơn và phòng của người phụ trách đơn; ba nguồn nợ cũ của Thu mua không đổi, bộ bài kiểm công nợ hiện có chạy lại không bài nào đỏ. Thẻ Công nợ trên đơn đã dựng (Agent 2), chờ bật sang máy chủ thật. Chưa rà, chưa lên dev. Không cộng vào số của đợt.
 
 **Tốc độ trên dữ liệu lớn** (Agent 3 đo: 50.000 yêu cầu, 100.000 đơn, hơn một triệu lần nhập): các đường của yêu cầu, chi tiết đơn, popup dòng, lưu 20 lần nhập, Tiến độ đều trong ngưỡng. Riêng danh sách đơn 649 ms, vượt ngưỡng, Agent 5 đang sửa. Chưa đo: phần duyệt, tệp, trao đổi, lịch sử.
 
@@ -32,9 +32,9 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 | Agent | Đang làm | Việc kế |
 |---|---|---|
-| Agent 5 (máy chủ) | Sửa danh sách đơn chậm, thêm chỉ mục; bài kiểm nhiều người cùng lúc cho các đường ghi còn lại | Máy chủ công nợ nơi gia công |
+| Agent 5 (máy chủ) | Xong các việc đã giao (lỗi nhiều người cùng lúc, chỉ mục, công nợ) | Sửa lỗi từ các lượt rà |
 | Agent 3 (máy chủ) | Bộ dữ liệu thử nhiều ca cho dev, kèm bảng tra | Đo nốt phần chưa đo; rà chéo công nợ |
-| Agent 2 (màn hình) | Thẻ Công nợ nơi gia công (bỏ ô thuế suất từng dòng theo chốt mới); soát màn trên máy chủ thật ở hai khổ | Nối thẻ Công nợ vào máy chủ |
+| Agent 2 (màn hình) | Bật thẻ Công nợ sang máy chủ thật; soát màn trên máy chủ tạm ở hai khổ (chờ chủ dự án cho phép đăng nhập tài khoản thử trong phiên của nó) | Sửa chỗ lệch |
 | Agent 6 (màn hình) | Đo lại kịch bản nhiều người ghi cùng lúc và ca Nhận về; bấm nút In và trang in | Hết việc đã giao |
 | Agent 4 (kiểm thử) | Bấm thật các loại chứng từ cũ trên dev có phần duyệt nhiều nhánh (đang chờ chủ dự án đăng nhập lại phiên dev) | Rà mã phần duyệt nhiều nhánh, hàm sinh phiếu kho |
 
@@ -48,6 +48,7 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 ## 4. Đang chờ chủ dự án
 
 - Đăng nhập lại khung trình duyệt dev trong phiên Agent 4 (đang ở trang đăng nhập).
+- Trả lời phiên Agent 2: cho phép đăng nhập tài khoản thử SX_* trên máy chủ tạm của nó để soát màn.
 - Bấm thử phần Yêu cầu sản xuất trên dev và báo chỗ chưa đúng ý.
 - Phiên Agent 3 và Agent 6 hiện nhãn chờ trả lời một hộp hỏi.
 - Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 49; thấy sai thì báo. Điều đáng xem nhất: điều 14 (đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại), 19 (nút Bỏ phần còn lại), 30 (Quản lý làm được mọi việc của Chuyên viên), 33 (thương hiệu bắt buộc khi gửi duyệt).
