@@ -65,20 +65,30 @@ def test_p1_mau_mac_dinh_18_cot_dung_so_thung_va_thanh_pham(sx):
     c = sx.client_as(coordinator(sx.world, "a2"))
     ws = _sheet(c.get(f"{ORDER_URL}/{order.id}/print"))
 
-    head = _find_row(ws, "Mã sản phẩm")
-    labels = [ws.cell(row=head, column=i).value for i in range(1, 19)]
-    assert labels == [col.label for col in print_service.LINE_COLUMNS] and len(labels) == 18
-    row = {labels[i - 1]: ws.cell(row=head + 1, column=i).value for i in range(1, 19)}
-    assert row["Mã sản phẩm"] == "SXA01" and row["Tên pháp lý"] == "Tên pháp lý A01"
-    assert row["Số lượng thùng"].startswith("50 thùng 20"), "thùng và lẻ (A1 chốt Q1 B)"
-    assert row["Số lượng thành phẩm kể cả mẫu"] == 5020, "ô số là số thật"
+    head = _find_row(ws, "STT")
+    labels = [ws.cell(row=head, column=i).value for i in range(1, 20)]
+    assert labels == [col.label for col in print_service.LINE_COLUMNS] and len(labels) == 19, "STT + 18 cột"
+    assert labels[1:] == ["Mã sản phẩm", "Tên sản phẩm", "Tên pháp lý", "Công thức", "Màu BTP", "ĐVT", "Quy cách thùng",
+                          "Số lượng (thùng)", "Số lượng thành phẩm, kể cả mẫu", "Ngày yêu cầu sẵn kho", "Ghi chú",
+                          "Cấu thành nội bộ", "Cấu thành thuế", "VTBB: Chai/Xô/Can", "VTBB: Nắp", "VTBB: Nhãn/Túi",
+                          "VTBB: NDT", "VTBB: Thùng"], "nhãn đúng PCOLS của bản mẫu"
+    row = {labels[i - 1]: ws.cell(row=head + 1, column=i).value for i in range(1, 20)}
+    assert row["STT"] == 1 and row["Mã sản phẩm"] == "SXA01" and row["Tên pháp lý"] == "Tên pháp lý A01"
+    assert row["Số lượng (thùng)"].startswith("50 thùng 20"), "thùng và lẻ (A1 chốt Q1 B)"
+    assert row["Số lượng thành phẩm, kể cả mẫu"] == 5020, "ô số là số thật"
     assert row["Quy cách thùng"] == 100
-    assert row["Công thức"] == "CT-01" and row["Màu bán thành phẩm"] == "Xanh"
-    assert row["Cấu thành nội bộ"] == "NVL: bên mình 70%; nơi gia công 30% | VTBB: khách hàng Nắp"
-    assert row["Cấu thành thuế"] == "NVL: bên mình 100%"
-    assert row["Nhãn hoặc túi"] == "Nhãn A v3" and row["Thùng"] == "Thùng 5 lớp"
-    assert row["Chai hoặc xô hoặc can"] in ("", None), "VTBB chưa ghi thì để trống (plan điều 25)"
+    assert row["Công thức"] == "CT-01" and row["Màu BTP"] == "Xanh"
+    assert row["Cấu thành nội bộ"] == "Bên mình: 70%; Khách hàng: Nắp; NCC: 30%"
+    assert row["Cấu thành thuế"] == "Bên mình: 100%"
+    assert row["VTBB: Nhãn/Túi"] == "Nhãn A v3" and row["VTBB: Thùng"] == "Thùng 5 lớp"
+    assert row["VTBB: Chai/Xô/Can"] in ("", None), "VTBB chưa ghi thì để trống (plan điều 25)"
+    assert ws.cell(row=1, column=1).value == print_service.DRAFT_BANNER
+    assert ws.cell(row=2, column=1).value == "ĐƠN ĐẶT HÀNG GIA CÔNG"
+    assert ws.cell(row=4, column=1).value == "Kính gửi: Nơi gia công một"
+    texts = {ws.cell(row=r, column=c).value for r in range(1, ws.max_row + 1) for c in range(1, 20)}
+    assert {"Bên đặt hàng", "Nơi gia công xác nhận"} <= texts
     assert isinstance(row["Ngày yêu cầu sẵn kho"], date), "ngày cần của dòng yêu cầu, ô ngày thật"
+    assert ws.cell(row=head + 1, column=10).number_format != "General", "ô số có định dạng"
 
 
 def test_p3_khong_co_khoa_gia_va_khong_in_don_gia(sx):
@@ -130,11 +140,11 @@ def test_p13_xem_truoc_va_excel_cung_cot_cung_gia_tri(sx):
     c = sx.client_as(coordinator(sx.world, "a2"))
     pre = data(c.get(f"{ORDER_URL}/{order.id}{PREVIEW}"))
     ws = _sheet(c.get(f"{ORDER_URL}/{order.id}/print"))
-    head = _find_row(ws, "Mã sản phẩm")
-    assert [col["label"] for col in pre["columns"]] == [ws.cell(row=head, column=i).value for i in range(1, 19)]
+    head = _find_row(ws, "STT")
+    assert [col["label"] for col in pre["columns"]] == [ws.cell(row=head, column=i).value for i in range(1, 20)]
     first = pre["rows"][0]
     assert first["so_thanh_pham"] == "5.020" and first["vtbb_chai"] == "Chai 500ml"
-    assert first["ma_san_pham"] == ws.cell(row=head + 1, column=1).value
+    assert first["ma_san_pham"] == ws.cell(row=head + 1, column=2).value
     assert pre["template_name"] == "Mẫu mặc định" and pre["is_custom"] is False
     header = {h["key"]: h["value"] for h in pre["header"]}
     assert header["so_don"] == order.code and header["tong_thanh_pham"] == "5.020"
@@ -148,36 +158,77 @@ def test_p2_so_truy_van_khong_tang_theo_so_dong(sx):
                                       product_code=line.product_code, pack_size=100, qty_ordered=D("100")))
     sx.db.commit()
     ctx, many = selects_during(sx.db, lambda: print_service.build_print_context(sx.db, order))
-    assert len(ctx["rows"]) == 30 and many == one and many <= 10
+    assert len(ctx["rows"]) == 30 and many == one and many <= 6
+
+
+def _receipts(sx, order, line, plan):
+    """plan: [(loại, số đã vào sổ, ngày sản xuất)]."""
+    for no, (kind, qty, mfg) in enumerate(plan, start=1):
+        sx.db.add(ProductionReceipt(order_id=order.id, order_line_id=line.id, receipt_no=no, kind=kind,
+                                    doc_date=date.today(), qty=D(qty), posted_qty=D(qty), mfg_date=mfg, state=2))
+    sx.db.commit()
 
 
 def test_p6_danh_sach_hang_can_nhan(sx):
     order, line = _make_order(sx)
-    line.qty_produced, line.qty_received = D("5020"), D("3000")
-    for no, (kind, mfg) in enumerate(((1, date.today() - timedelta(days=5)), (1, date.today() - timedelta(days=2)),
-                                      (4, date.today())), start=1):
-        sx.db.add(ProductionReceipt(order_id=order.id, order_line_id=line.id, receipt_no=no, kind=kind,
-                                    doc_date=date.today(), qty=D("1"), posted_qty=D("1"), mfg_date=mfg, state=2))
-    sx.db.commit()
+    d5, d2 = date.today() - timedelta(days=5), date.today() - timedelta(days=2)
+    _receipts(sx, order, line, [(1, "3000", d5), (1, "2000", d2), (3, "20", d5), (2, "20", date.today()),
+                                (4, "3000", None), (5, "0", None)])
     c = sx.client_as(coordinator(sx.world, "a2"))
     out = data(c.get(f"{ORDER_URL}/{order.id}/receiving-list?format=json"))
     (item,) = out["items"]
-    assert item["cartons"] == "20" and item["loose"] == "20" and item["total"] == "2020"
-    assert item["latest_mfg_date"] == (date.today() - timedelta(days=2)).isoformat(), "ngày mới nhất của lần nhập loại 1-3"
+    assert item["total"] == "2020", "thành phẩm 5.000 + dư 20 − nhận về 3.000; mẫu 20 không tính"
+    assert item["cartons"] == "20" and item["loose"] == "20"
+    assert item["latest_mfg_date"] == d2.isoformat(), "ngày mới nhất của lần nhập thành phẩm hoặc dư, không lấy mẫu"
     assert [col["label"] for col in out["columns"]] == [col.label for col in print_service.RECEIVING_COLUMNS]
     assert len(out["columns"]) == 10 and out["header"]["so_don"] == order.code
+    assert out["columns"][1]["label"] == "Mã HH" and out["columns"][6]["label"] == "Số lượng lẻ chai, gói"
 
-    ws = _sheet(c.get(f"{ORDER_URL}/{order.id}/receiving-list"))
+    res = c.get(f"{ORDER_URL}/{order.id}/receiving-list")
+    ws = _sheet(res)
     head = _find_row(ws, "STT")
     assert ws.cell(row=head + 1, column=2).value == "SXA01" and ws.cell(row=head + 1, column=8).value == 2020
+    assert f"{order.code}-ds-nhan-hang" in res.headers["content-disposition"]
 
 
-def test_p6b_dong_da_nhan_het_khong_in(sx):
+def test_p6b_mau_va_tra_hang_dua_vao_so(sx):
+    """Ca Agent 4: thành phẩm 3.000, mẫu 20, nhận về 3.000 → không còn gì cần nhận. Trả về 500 thì cần nhận 500."""
     order, line = _make_order(sx)
-    line.qty_produced, line.qty_received = D("3000"), D("3000")
-    sx.db.commit()
+    _receipts(sx, order, line, [(1, "3000", None), (2, "20", None), (4, "3000", None)])
     c = sx.client_as(coordinator(sx.world, "a2"))
     assert data(c.get(f"{ORDER_URL}/{order.id}/receiving-list?format=json"))["items"] == []
+    sx.db.add(ProductionReceipt(order_id=order.id, order_line_id=line.id, receipt_no=9, kind=5, doc_date=date.today(),
+                                qty=D("500"), posted_qty=D("500"), state=2))
+    sx.db.commit()
+    (item,) = data(c.get(f"{ORDER_URL}/{order.id}/receiving-list?format=json"))["items"]
+    assert item["total"] == "500"
+
+
+def test_ba_duong_in_cung_luat_quyen_va_pham_vi(sx):
+    order, _line = _make_order(sx)
+    sx.world.grant("b1", "production_order", "own", actions=("read", "print"))
+    far = sx.client_as(sx.world.actor("b1"))
+    sx.world.grant("a3", "production_order", "company", actions=("read",))
+    no_print = sx.client_as(sx.world.actor("a3"))
+    for path in ("/print", PREVIEW, "/receiving-list", "/receiving-list?format=json"):
+        assert far.get(f"{ORDER_URL}/{order.id}{path}").status_code == 404, path
+        assert no_print.get(f"{ORDER_URL}/{order.id}{path}").status_code == 403, path
+    c = sx.client_as(coordinator(sx.world, "a2"))
+    assert c.get(f"{ORDER_URL}/{order.id}/print?format=pdf").status_code == 400
+    assert c.get(f"{ORDER_URL}/{order.id}/receiving-list?format=csv").status_code == 400
+    assert f"{order.code}-don-gui-ncc" in c.get(f"{ORDER_URL}/{order.id}/print").headers["content-disposition"]
+
+
+def test_quy_cach_bang_0_cung_gia_tri_hai_noi(sx):
+    order, line = _make_order(sx)
+    line.pack_size = 0
+    sx.db.commit()
+    c = sx.client_as(coordinator(sx.world, "a2"))
+    pre = data(c.get(f"{ORDER_URL}/{order.id}{PREVIEW}"))["rows"][0]
+    ws = _sheet(c.get(f"{ORDER_URL}/{order.id}/print"))
+    head = _find_row(ws, "STT")
+    assert pre["quy_cach_thung"] == "0" and ws.cell(row=head + 1, column=8).value == 0
+    assert pre["so_thung"] == "" and ws.cell(row=head + 1, column=9).value in ("", None)
 
 
 def test_dinh_dang_so_in():
