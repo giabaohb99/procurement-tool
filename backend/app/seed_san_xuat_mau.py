@@ -44,6 +44,7 @@ class Seeder:
         self.today = vn_today()
         self.rows: list[tuple[str, str, str, str]] = []   # (số chứng từ, ca, tài khoản nên mở, ghi chú)
         self.problems: list[str] = []
+        self.codes: dict[str, str] = {}   # mã ca -> số chứng từ, để bảng tra ghi số thay cho mã ca
 
     # ── người dùng, thẻ, tìm lại ────────────────────────────────────────────────────────────────────────────────
     def user(self, code: str):
@@ -84,6 +85,7 @@ class Seeder:
                 self.db.rollback()
                 self.problems.append(f"Ca {key} ({case}): {exc}" + self._retag_broken(key))
                 return None
+        self.codes[key] = doc.code
         self.add_row(doc.code, case, who_open)
         return doc
 
@@ -92,7 +94,9 @@ class Seeder:
 
         tag, broken = TAG.format(key), f"[SXMAU-LOI:{key}]"
         codes = []
-        for model in (ProductionRequest, ProductionOrder):
+        from app.modules.payment_request.model import PaymentRequest
+
+        for model in (ProductionRequest, ProductionOrder, PaymentRequest):
             for doc in self.db.query(model).filter(model.note.like(f"%{tag}%")).all():
                 doc.note = doc.note.replace(tag, broken)
                 codes.append(doc.code)
@@ -118,6 +122,13 @@ class Seeder:
         if brand is None:
             raise SystemExit("Chưa có thương hiệu nào")
         self.brand_id = brand.id
+        second = (db.query(ProductBrand).filter(ProductBrand.is_active.is_(True), ProductBrand.id != brand.id)
+                  .order_by(ProductBrand.id).first())
+        if second is None:
+            second = ProductBrand(code="SXDEMO-TH2", name="Thương hiệu DEMO 2", is_active=True)
+            db.add(second)
+            db.commit()
+        self.brand2_id = second.id
         self.processors = self._processors(9)
         self.company_site = self._company_site()
         #  Bốn nơi gia công đầu dùng cho các ca nhập kho: phải có kho vật lý bật sổ.
@@ -125,6 +136,8 @@ class Seeder:
             self._processor_site(supplier)
         #  Nơi gia công cuối KHÔNG có kho bật sổ (nếu đúng vậy) để có một lần nhập ghi sổ lỗi.
         self.no_wh_processor = next((s for s in reversed(self.processors) if self._usable_of(s) is None), None)
+        #  Ca công nợ T36: hai nơi gia công DEMO riêng, thuế suất 0% và 8% (cột `vat` của nhà cung cấp, plan điều 49).
+        self.vat0, self.vat8 = self._vat_processor("SXDEMO-NGCT0", 0), self._vat_processor("SXDEMO-NGCT8", 8)
 
     def _processors(self, n: int) -> list:
         from app.modules.supplier.model import Supplier
@@ -149,6 +162,18 @@ class Seeder:
         db.commit()
         return rows[:n]
 
+    def _vat_processor(self, code: str, vat: int):
+        from app.modules.supplier.model import Supplier
+
+        supplier = self.db.query(Supplier).filter(Supplier.code == code).first()
+        if supplier is None:
+            supplier = Supplier(code=code, name=f"Nơi gia công DEMO thuế {vat}%", is_processor=True, is_active=True,
+                                vat=vat)
+            self.db.add(supplier)
+            self.db.commit()
+        self._processor_site(supplier)
+        return supplier
+
     def _usable_of(self, supplier):
         from app.core.stock_codes import SubWarehouseKind, WarehouseLevel, WarehouseType
         from app.modules.catalog.model import Warehouse
@@ -168,7 +193,9 @@ class Seeder:
 
         if self._usable_of(supplier) is not None:
             return
-        code = f"SXDEMOK{supplier.id}"[:20]
+        #  Kho con mang mã kho cha cộng một ký tự (1, L, H, G): mã cha kết thúc bằng X để kho con của id 1 (SXDEMOK1X1)
+        #  không trùng kho cha của id 11 (SXDEMOK11X).
+        code = f"SXDEMOK{supplier.id}X"[:20]
         warehouse_admin.create_site(self.db, {"code": code, "name": f"Kho DEMO tại {supplier.name}"[:100],
                                               "warehouse_type": int(WarehouseType.PROCESSOR), "company_id": COMPANY_ID,
                                               "supplier_id": supplier.id}, 1)
@@ -194,7 +221,7 @@ class Seeder:
 
     # ── yêu cầu ─────────────────────────────────────────────────────────────────────────────────────────────
     def request(self, key: str, who: str, lines: list[tuple], text: str, *, submit: bool = True, brand: bool = True,
-                days_ago: int = 10):
+                days_ago: int = 10, brand_id: int | None = None):
         """lines: [(mã SXDEMO, số thùng, quy cách, nơi gia công đề xuất (chỉ số trong self.processors) hoặc None)]."""
         from app.modules.production import request_service
         from app.modules.production.schema import RequestIn, RequestLineIn
@@ -204,7 +231,7 @@ class Seeder:
                                    wish_processor_id=self.processors[proc].id if proc is not None else None,
                                    request_kind="Mới")
                      for i, (code, cartons, pack, proc) in enumerate(lines)]
-        data = RequestIn(company_id=COMPANY_ID, brand_id=self.brand_id if brand else None,
+        data = RequestIn(company_id=COMPANY_ID, brand_id=(brand_id or self.brand_id) if brand else None,
                          request_date=self.today - timedelta(days=days_ago), note=self.note(key, text), submit=False,
                          lines=req_lines)
         req, _ = request_service.save_request(self.db, None, data, self.user(who))
@@ -218,7 +245,7 @@ class Seeder:
 
         return running_instance(self.db, "production_request", req.id)
 
-    def approve_request(self, req) -> bool:
+    def approve_request(self, req, head_code: str = "SX_TPKD") -> bool:
         from app.modules.approval import action_service
         from app.modules.production.request_approval_bridge import entity_context
 
@@ -226,7 +253,7 @@ class Seeder:
         if instance is None or instance.status != 1:
             self.problems.append(f"Yêu cầu {req.code}: không có phiên duyệt đang chạy để duyệt (phòng chưa có trưởng?)")
             return False
-        head = self.user("SX_TPKD")
+        head = self.user(head_code)
         action_service.approve(self.db, instance, int(head.employee_id), head.id, entity_context(req), "DEMO duyệt")
         self.db.refresh(req)
         return True
@@ -255,7 +282,8 @@ class Seeder:
         from app.modules.production import order_service
         from app.modules.production.schema import OrderIn, OrderLineIn
 
-        data = OrderIn(company_id=COMPANY_ID, processor_id=self.processors[proc].id,
+        supplier = self.processors[proc] if isinstance(proc, int) else proc
+        data = OrderIn(company_id=COMPANY_ID, processor_id=supplier.id,
                        order_date=self.today - timedelta(days=days_ago), note=self.note(key, text),
                        lines=[OrderLineIn(request_line_id=rl.id if rl is not None else None,
                                           product_id=self.products[code].id, qty_ordered=D(str(qty)),
@@ -370,6 +398,7 @@ class Seeder:
         self.order_cases()
         self.receipt_cases()
         self.payable_cases()
+        self.round2_cases()
 
 
 def _skip(seeder: Seeder, key: str, kind: str = "order"):
@@ -430,7 +459,7 @@ def requests_cases(self: Seeder) -> None:
     once("YC07", "Yêu cầu đã hủy", "SX_KD", cancelled)
     once("YC08", "Yêu cầu của phòng Kinh doanh B (nháp)", "SX_KD2",
          lambda: self.request("YC08", "SX_KD2", [("SXDEMO02", 10, 24, None)], "phòng B nháp", submit=False))
-    once("YC09", "Yêu cầu của phòng B đã gửi (phòng B chưa có trưởng phòng: phiên duyệt kẹt, xem màn quản trị duyệt)",
+    once("YC09", "Yêu cầu của phòng B đã gửi (bản nạp trước khi có SX_TPKD2 thì phiên duyệt kẹt, xem màn quản trị duyệt)",
          "SX_KD2", lambda: self.request("YC09", "SX_KD2", [("SXDEMO03", 10, 20, None)], "phòng B đã gửi"))
     #  Yêu cầu làm nguồn cho các đơn (lên đơn ở order_cases).
     for key, text, lines in (
@@ -442,10 +471,21 @@ def requests_cases(self: Seeder) -> None:
             ("YC14", "nguồn đơn có dòng vướng (Tạm ngưng, Bổ sung Pháp lý)",
              [("SXDEMO04", 20, 48, 3), ("SXDEMO05", 20, 60, 3)]),
             ("YC15", "nguồn các đơn trạng thái tay", [(f"SXDEMO0{i % 5 + 1}", 100, 20, 4) for i in range(6)]),
-            ("YC16", "nguồn các đơn trạng thái tay (tiếp)", [(f"SXDEMO0{i % 5 + 1}", 100, 20, 5) for i in range(6)]),
+            ("YC16", "nguồn các đơn trạng thái tay (tiếp); đang vướng Chờ phương án qua DHT100", [(f"SXDEMO0{i % 5 + 1}", 100, 20, 5) for i in range(6)]),
             ("YC17", "nguồn đơn cảnh báo, đổi nơi gia công", [("SXDEMO01", 30, 100, 6), ("SXDEMO02", 30, 24, 6),
                                                             ("SXDEMO03", 30, 20, 6)])):
         once(key, f"Yêu cầu đã duyệt, {text}", "SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu)", approved(key, text, lines))
+
+    def approved_b():
+        req = self.request("YC18", "SX_KD2", [("SXDEMO05", 10, 60, None)], "phòng B đã duyệt")
+        if not self.approve_request(req, "SX_TPKD2"):
+            raise RuntimeError("phòng B chưa có phiên duyệt cho Trưởng phòng B")
+        return req
+    once("YC18", "Yêu cầu của phòng B đã được Trưởng phòng B duyệt (Kinh doanh A không thấy)", "SX_KD2 / SX_TPKD2",
+         approved_b)
+    once("YC19", "Yêu cầu của phòng B chờ Trưởng phòng B duyệt (không hiện ở hộp của Trưởng phòng A)",
+         "SX_TPKD2 (hộp Chờ tôi duyệt)",
+         lambda: self.request("YC19", "SX_KD2", [("SXDEMO04", 5, 48, None)], "phòng B chờ trưởng phòng B"))
 
 
 def order_cases(self: Seeder) -> None:
@@ -560,7 +600,8 @@ def order_cases(self: Seeder) -> None:
                                      "đặt vượt số yêu cầu, khác nơi gia công đề xuất")
         self.full_approve(order)
         return order
-    once("DH14", "Đơn đặt vượt số yêu cầu (6.000 trên 5.000) và nơi gia công khác nơi Kinh doanh đề xuất", "SX_CV", over)
+    once("DH14", "Đơn đặt vượt lúc lập (6.000 trên dòng 5.000) và nơi gia công khác nơi Kinh doanh đề xuất; dòng nguồn nay có đơn "
+         "khác đè lên, ca gọn xem DH69", "SX_CV", over)
 
     def split():
         from app.modules.production import order_service
@@ -662,7 +703,7 @@ def receipt_cases(self: Seeder) -> None:
                                   self.user("SX_CV"))
         self.db.refresh(order)
         return order
-    once("DH22", "Đơn đã đóng, nhận thiếu (phần thiếu về lại Chờ lên đơn)", "SX_CV", closed_short)
+    once("DH22", "Đơn đã đóng, nhận thiếu; dòng nguồn dùng chung nhiều đơn nên chờ lên đơn vẫn 0, ca gọn xem DH68", "SX_CV", closed_short)
 
     def cancel_with_goods():
         order = self.order("DH23", 1, [(rl("YC10", 1), "SXDEMO02", 480, 0, None)], "hủy khi đã có hàng về", days_ago=12)[0]
@@ -672,7 +713,7 @@ def receipt_cases(self: Seeder) -> None:
         self.receipts(order, line, create=[self.rcpt(1, 240, 3)])
         self.manual(order, int(S.CANCELLED), "khách hủy, phần đã làm giữ lại")
         return order
-    once("DH23", "Đơn hủy khi đã có hàng về (số đã nhập vẫn tính vào tiến độ)", "SX_QL", cancel_with_goods)
+    once("DH23", "Đơn hủy khi đã nhập thành phẩm 240 (chưa nhận về); ca đã nhận về rồi hủy xem DH67", "SX_QL", cancel_with_goods)
 
     def cancel_reopen():
         from app.modules.production import order_service
@@ -741,7 +782,312 @@ def payable_cases(self: Seeder) -> None:
         self.add_row(req.code, "Yêu cầu thanh toán nguồn Gia công của đơn DH31 (nháp)", "SX_CV2 / Tài chính")
 
 
-def _payment_request(self: Seeder, order) -> None:
+def round2_cases(self: Seeder) -> None:
+    """Đợt 2 (Agent 4 đối chiếu phiếu kiểm 0.25, 26/12): mỗi ca một nguồn yêu cầu RIÊNG để số trên yêu cầu không bị đơn
+    khác đè lên; đánh mã ca mới nên dev đã nạp đợt 1 chỉ thêm, không đụng ca cũ."""
+    from app.core.production_codes import DeptCommonState, ProductionOrderStatus as S
+    from app.modules.production import order_service, payable_service
+
+    once_req = partial(self.once, self.find_request)
+    once = partial(self.once, self.find_order)
+
+    def req(key, lines, text, **kw):
+        found = self.find_request(key)   # ca hỏng giữa chừng dựng lại thì dùng lại yêu cầu nguồn, không lập thêm
+        if found is None:
+            found = self.request(key, kw.pop("who", "SX_KD"), lines, text, **kw)
+            if not self.approve_request(found):
+                raise RuntimeError(f"yêu cầu {key} chưa duyệt được")
+        self.codes[key] = found.code
+        return found
+
+    def rl(key, i=0):
+        found = self.find_request(key)
+        if found is None:
+            raise RuntimeError(f"thiếu yêu cầu nguồn {key}")
+        return self.req_lines(found)[i]
+
+    def sent(key, proc, lines, text, days_ago=6, sent_ago=5, who="SX_CV"):
+        order = self.order(key, proc, lines, text, days_ago=days_ago, who=who)[0]
+        self.full_approve(order)
+        self.dates(order, sent=sent_ago)
+        return order
+
+    def take(order, line, made, home=0, days=3, **kw):
+        """Nhập thành phẩm rồi nhận về kho công ty (hai lượt lưu như người dùng: nhận về cần hàng đã vào sổ)."""
+        self.receipts(order, line, create=[self.rcpt(1, made, days, **kw)])
+        if home:
+            self.receipts(order, line, create=[self.rcpt(4, home, max(days - 1, 0))])
+
+    def close(order, reason):
+        order_service.close_order(self.db, order, f"DEMO: {reason}", self.user("SX_CV"))
+        self.db.refresh(order)
+
+    # M1-04: phần trăm tiến độ của yêu cầu, dòng nhận vượt tính 100, dòng bỏ hết không tính.
+    def progress_a():
+        req("YC20", [("SXDEMO01", 50, 100, 0), ("SXDEMO03", 200, 20, 0)], "tiến độ: dòng nhận vượt và dòng nhận ít")
+        order = sent("DH40", 0, [(rl("YC20", 0), "SXDEMO01", 6000, 0, None), (rl("YC20", 1), "SXDEMO03", 1000, 0, None)],
+                     "tiến độ: A đặt 6.000 trên 5.000, B đặt 1.000 trên 4.000")
+        first, second = self.lines(order)
+        take(order, first, 6000, 6000)
+        take(order, second, 1000, 1000)
+        return order
+    once("DH40", "Tiến độ yêu cầu YC20: dòng A cần 5.000 nhận về 6.000, dòng B cần 4.000 nhận về 1.000", "SX_KD",
+         progress_a)
+
+    def progress_b():
+        r = req("YC21", [("SXDEMO01", 50, 100, 0), ("SXDEMO05", 10, 60, 0)], "tiến độ: đơn đóng rồi bỏ phần còn lại")
+        order = sent("DH41", 0, [(rl("YC21", 0), "SXDEMO01", 3000, 0, None)], "tiến độ: nhận đủ 3.000 rồi đóng")
+        take(order, self.lines(order)[0], 3000, 3000)
+        close(order, "đã nhận đủ")
+        cv = self.user("SX_CV")
+        order_service.skip_request_line(self.db, self.req_lines(r)[0], "DEMO: khách không lấy 2.000 còn lại", cv)
+        order_service.skip_request_line(self.db, self.req_lines(r)[1], "DEMO: khách bỏ cả mã này", cv)
+        return order
+    once("DH41", "Tiến độ yêu cầu YC21: dòng 5.000 có đơn 3.000 nhận đủ đã đóng, bỏ 2.000 còn lại; dòng thứ hai bỏ hết",
+         "SX_KD", progress_b)
+
+    # M2-17, T39: dòng còn đơn đang mở để bấm Bỏ phần còn lại; dựng hai bản (một bản để thử Quản lý hoàn lại).
+    for n, (rk, ka, kb) in enumerate((("YC22", "DH42", "DH43"), ("YC23", "DH44", "DH45")), start=1):
+        def skip_case(rk=rk, ka=ka, kb=kb, n=n):
+            req(rk, [("SXDEMO01", 30, 100, 1), ("SXDEMO03", 250, 20, 1)], f"bỏ phần còn lại bản {n}")
+            closed = self.find_order(ka)
+            if closed is None:
+                closed = sent(ka, 1, [(rl(rk, 0), "SXDEMO01", 3000, 0, None)], f"dòng A nhận đủ đã đóng, bản {n}")
+                take(closed, self.lines(closed)[0], 3000, 3000)
+                close(closed, "nhận đủ")
+            self.codes[ka] = closed.code
+            order = sent(kb, 1, [(rl(rk, 1), "SXDEMO03", 4000, 0, None)], f"dòng B đơn 4.000 đang mở, bản {n}")
+            take(order, self.lines(order)[0], 4000, 4000)
+            return order
+        once(kb, f"Bỏ phần còn lại (bản {n}): yêu cầu {rk} dòng A 3.000 đã đóng đủ ({ka}); dòng B 5.000 có đơn này "
+                 "4.000 đã nhận về đủ, chưa đóng", "SX_CV (Bỏ phần còn lại), SX_QL (hoàn lại)", skip_case)
+
+    # T05: một dòng, hai đơn sống có lần nhập, một đơn hủy khi chưa nhận.
+    def three_orders():
+        req("YC24", [("SXDEMO01", 50, 100, 2)], "một dòng ba đơn")
+        a = sent("DH46", 2, [(rl("YC24"), "SXDEMO01", 3000, 0, None)], "đơn 3.000 của dòng ba đơn")
+        self.codes["DH46"] = a.code
+        take(a, self.lines(a)[0], 1000, 800)
+        if self.find_order("DH47") is not None:
+            raise RuntimeError("DH47 còn từ lượt hỏng trước: đổi thẻ rồi chạy lại")
+        b = sent("DH47", 2, [(rl("YC24"), "SXDEMO01", 2000, 0, None)], "đơn 2.000 của dòng ba đơn")
+        self.codes["DH47"] = b.code
+        take(b, self.lines(b)[0], 500, 500)
+        c = self.order("DH48", 2, [(rl("YC24"), "SXDEMO01", 1000, 0, None)], "đơn 1.000 hủy khi chưa nhận", days_ago=3)[0]
+        self.full_approve(c)
+        self.manual(c, int(S.CANCELLED), "khách giảm số")
+        self.codes["DH48"] = c.code
+        return a
+    once("DH46", "Một dòng yêu cầu YC24 (5.000) ba đơn: đơn này 3.000 nhập 1.000 nhận về 800; DH47 2.000 nhập 500 nhận "
+         "về 500; DH48 1.000 đủ duyệt rồi Quản lý hủy", "SX_KD (thẻ Đơn liên kết)", three_orders)
+    for key, case in (("DH47", "Đơn 2.000 của yêu cầu YC24 (nhập 500, nhận về 500)"),
+                      ("DH48", "Đơn 1.000 của yêu cầu YC24, Quản lý hủy khi chưa nhận")):
+        found = self.find_order(key)
+        if found is not None:
+            self.codes[key] = found.code
+            self.add_row(found.code, case, "SX_QL")
+
+    # T04 ý 3: mọi đơn của yêu cầu hủy khi chưa nhận thì yêu cầu về Đã duyệt chờ lên đơn.
+    def all_cancelled():
+        req("YC25", [("SXDEMO01", 10, 100, 2)], "đơn duy nhất bị hủy")
+        order = self.order("DH49", 2, [(rl("YC25"), "SXDEMO01", 1000, 0, None)], "hủy khi chưa nhận", days_ago=2)[0]
+        self.full_approve(order)
+        self.manual(order, int(S.CANCELLED), "nơi gia công từ chối nhận đơn")
+        return order
+    once("DH49", "Đơn duy nhất của yêu cầu YC25 bị hủy khi chưa nhận: yêu cầu về Đã duyệt, chờ lên đơn", "SX_KD / SX_CV",
+         all_cancelled)
+
+    # T16: đơn hai dòng, Pháp lý đã duyệt, NVL và VTBB đã ghi phần của cả hai dòng; một bản đã tách.
+    def dept_rows_two(key, split):
+        def build():
+            order = self.order(key, 1, [(None, "SXDEMO02", 480, 0, 24), (None, "SXDEMO04", 480, 0, 48)],
+                               "hai dòng, bộ phận đã ghi phần từng dòng")[0]
+            self.submit(order)
+            self.approve_depts(order, ("PHAP_LY",))
+            self.save_dept(order, "NVL", int(DeptCommonState.OK))
+            self.save_dept(order, "VTBB", int(DeptCommonState.OK))
+            if split:
+                order_service.split_order(self.db, order, [self.lines(order)[1].id], None, self.user("SX_CV"))
+                self.db.refresh(order)
+            return order
+        return build
+    once("DH50", "Đơn hai dòng đang duyệt: Pháp lý đã duyệt, NVL và VTBB đã ghi phần của cả hai dòng (chưa duyệt)",
+         "SX_NL / SX_VT", dept_rows_two("DH50", False))
+    split_parent = once("DH51", "Như trên nhưng dòng thứ hai đã tách sang đơn mới", "SX_CV", dept_rows_two("DH51", True))
+    if split_parent is not None:
+        from app.modules.production.model import ProductionOrder
+
+        for child in self.db.query(ProductionOrder).filter(ProductionOrder.split_from_id == split_parent.id).all():
+            self.add_row(child.code, "Đơn tách ra từ DH51 (dòng B, xem phần bộ phận của dòng này sau khi tách)", "SX_CV")
+
+    # T17, M5-05: đơn duyệt 6/7, chỉ còn QLSX.
+    def six_of_seven():
+        order = self.order("DH52", 1, [(None, "SXDEMO05", 600, 0, 60)], "duyệt sáu trên bảy")[0]
+        self.submit(order)
+        self.approve_depts(order, ("PHAP_LY", "NVL", "VTBB", "GIA_VON", "SU_CO", "QLDL"))
+        return order
+    once("DH52", "Đơn đang duyệt 6/7, chỉ còn Quản lý sản xuất", "SX_QL (Chờ tôi duyệt)", six_of_seven)
+
+    # T18: đơn đặt tay đã có hàng nhận về (nút Đóng hiện).
+    def manual_with_goods():
+        order = sent("DH53", 3, [(None, "SXDEMO01", 100, 0, 100)], "đặt tay, đã có hàng nhận về", days_ago=5, sent_ago=4)
+        self.manual(order, int(S.WIP), "đang sản xuất dở")
+        take(order, self.lines(order)[0], 100, 100)
+        return order
+    once("DH53", "Đơn đặt tay Thành phẩm dở dang mà đã nhập 100, nhận về 100 (có nút Đóng)", "SX_CV / SX_QL",
+         manual_with_goods)
+
+    # T21, F2-06, F2-11: biên cảnh báo, đơn gửi trễ ở hai nơi, đơn Hủy và Hoàn thành không báo.
+    def late_unsent(key, days):
+        def build():
+            order = self.order(key, 2, [(None, "SXDEMO03", 200, 0, 20)], f"đủ duyệt chưa gửi, ngày đơn lùi {days} ngày",
+                               days_ago=days)[0]
+            self.full_approve(order)
+            return order
+        return build
+    once("DH54", "Cảnh báo biên: đủ duyệt chưa gửi, ngày đơn lùi 3 ngày (không báo)", "SX_CV", late_unsent("DH54", 3))
+    once("DH55", "Cảnh báo biên: đủ duyệt chưa gửi, ngày đơn lùi 5 ngày (Lưu ý)", "SX_CV", late_unsent("DH55", 5))
+    once("DH56", "Đơn đã gửi trễ 5 ngày (ngày gửi sau ngày đơn 5 ngày), nơi gia công thứ hai", "SX_CV",
+         lambda: sent("DH56", 1, [(None, "SXDEMO02", 240, 0, 24)], "gửi trễ 5 ngày", days_ago=10, sent_ago=5))
+    once("DH57", "Đơn đã gửi trễ 7 ngày, nơi gia công thứ ba", "SX_CV",
+         lambda: sent("DH57", 2, [(None, "SXDEMO02", 240, 0, 24)], "gửi trễ 7 ngày", days_ago=12, sent_ago=5))
+
+    def cancelled_late():
+        order = self.order("DH58", 2, [(None, "SXDEMO04", 96, 0, 48)], "hủy khi chưa gửi, ngày đơn lùi 8 ngày",
+                           days_ago=8)[0]
+        self.full_approve(order)
+        self.manual(order, int(S.CANCELLED), "khách hủy trước khi gửi")
+        return order
+    once("DH58", "Đơn Đã hủy chưa gửi, ngày đơn lùi 8 ngày: không báo trễ", "SX_QL", cancelled_late)
+
+    def done_late():
+        order = sent("DH59", 3, [(None, "SXDEMO01", 500, 0, 100)], "gửi trễ 7 ngày rồi hoàn thành", days_ago=20,
+                     sent_ago=13)
+        take(order, self.lines(order)[0], 500, 500, days=8)
+        close(order, "nhận đủ")
+        return order
+    once("DH59", "Đơn Hoàn thành, ngày gửi trễ 7 ngày: không báo trễ", "SX_CV", done_late)
+
+    # T27: hai đơn để bấm Đóng.
+    def to_close(key, made, text):
+        def build():
+            order = sent(key, 0, [(None, "SXDEMO03", 1000, 20, 20)], text)
+            take(order, self.lines(order)[0], made, made)
+            return order
+        return build
+    once("DH60", "Đơn để bấm Đóng: đã nhận về đủ 1.000, chưa nhận mẫu 20", "SX_CV",
+         to_close("DH60", 1000, "nhận về đủ, chưa nhận mẫu"))
+    once("DH61", "Đơn để bấm Đóng khi nhận thiếu: đã nhận về 600 trên 1.000", "SX_CV",
+         to_close("DH61", 600, "nhận về thiếu"))
+
+    # T36, M7-08, M7-15: công nợ đúng số ca, hai nơi gia công thuế 0% và 8%.
+    def payable_case(key, supplier, shared_invoice):
+        def build():
+            order = self.order(key, supplier, [(None, "SXDEMO01", 3000, 20, 100)],
+                               f"công nợ, thuế {supplier.vat or 0}%", days_ago=12, who="SX_CV2")[0]
+            line = self.lines(order)[0]
+            payable_service.set_price(self.db, order, line, D("1000"), self.user("SX_CV2"))
+            self.full_approve(order)
+            self.dates(order, sent=11)
+            inv = f"HD-DEMO-{key}"
+            made = ([self.rcpt(1, 2000, 8, invoice_no=inv), self.rcpt(1, 1000, 7, invoice_no=inv)] if shared_invoice
+                    else [self.rcpt(1, 3000, 8, invoice_no=inv)])
+            self.receipts(order, line, create=made + [self.rcpt(2, 20, 7), self.rcpt(3, 60, 7)])
+            home = 3000
+            if shared_invoice:
+                #  Bỏ lần nhập TRƯỚC khi nhận về: nhận về hết rồi thì Kho chặn hủy phiếu nhập (hàng đã chuyển đi).
+                self.db.refresh(order)
+                self._payment_request(order, tag=key, submit=True)
+                second = self._receipt_ids(line)[1]
+                out = self.receipts(order, line, cancel=[second])
+                warned = [w for w in (out or {}).get("warnings", []) if w.get("code") == "payable_has_payment"]
+                if not warned:
+                    self.problems.append(f"Ca {key}: bỏ lần nhập đã đề nghị thanh toán mà không có cảnh báo giữ số")
+                home = 2000
+            self.receipts(order, line, create=[self.rcpt(4, home, 6)])
+            self.receipts(order, line, create=[self.rcpt(5, 100, 5, note="trả lại 100 do móp")])
+            return order
+        return build
+    once("DH62", "Công nợ, nơi gia công thuế 0%: giá 1.000; nhập TP 3.000, mẫu 20, dư 60 (đã SX 3.080 trên 3.020), "
+         "nhận về 3.000, trả hàng 100 (nhận về và trả hàng không sinh khoản)", "SX_CV2 (thẻ Công nợ)",
+         payable_case("DH62", self.vat0, False))
+    once("DH63", "Công nợ, nơi gia công thuế 8%: giá 1.000; hai lần nhập TP 2.000 và 1.000 chung một số hóa đơn, nằm "
+         "trong một yêu cầu thanh toán đã gửi duyệt; mẫu 20, dư 60; bỏ lần nhập 1.000 đã đề nghị nên khoản giữ số và có "
+         "cảnh báo; nhận về 2.000, trả hàng 100", "SX_CV2 (thẻ Công nợ)",
+         payable_case("DH63", self.vat8, True))
+
+    # T38 a, b: hai đơn hai dòng bị trả lại sau khi Pháp lý, NVL, VTBB đã duyệt.
+    for key, why in (("DH64", "a"), ("DH65", "b")):
+        def returned_two(key=key, why=why):
+            order = self.order(key, 1, [(None, "SXDEMO02", 240, 0, 24), (None, "SXDEMO05", 120, 0, 60)],
+                               f"hai dòng bị trả lại ({why})")[0]
+            self.submit(order)
+            self.approve_depts(order, ("PHAP_LY", "NVL", "VTBB"))
+            self.send_back_dept(order, "GIA_VON", f"DEMO: giá vốn dòng 2 chưa khớp ({why})")
+            return order
+        once(key, f"Đơn hai dòng bị Giá vốn trả lại; Pháp lý, NVL, VTBB đã duyệt (ca T38 {why})", "SX_CV", returned_two)
+
+    # T33, M11-06: một dòng nhận về hết, một dòng còn hàng ở kho nơi gia công.
+    def leftover():
+        order = sent("DH66", 0, [(None, "SXDEMO01", 500, 0, 100), (None, "SXDEMO03", 500, 0, 20)],
+                     "một dòng nhận về hết, một dòng còn ở nơi gia công")
+        first, second = self.lines(order)
+        take(order, first, 500, 500)
+        take(order, second, 500, 200)
+        return order
+    once("DH66", "Đơn hai dòng: dòng 1 đã nhận về hết (còn ở nơi gia công 0), dòng 2 còn 300 ở nơi gia công",
+         "SX_CV (Danh sách hàng cần nhận)", leftover)
+
+    # T40 (B1): đơn hủy khi đã nhận về một phần, dòng yêu cầu riêng nên thấy phần quay lại chờ lên đơn.
+    def cancel_received():
+        req("YC27", [("SXDEMO01", 50, 100, 0)], "nguồn đơn hủy khi đã nhận về")
+        order = sent("DH67", 0, [(rl("YC27"), "SXDEMO01", 5000, 0, None)], "hủy khi đã nhận về 3.000")
+        take(order, self.lines(order)[0], 3000, 3000)
+        self.manual(order, int(S.CANCELLED), "khách dừng, phần đã nhận về giữ lại")
+        return order
+    once("DH67", "Đơn 5.000 hủy khi đã nhận về 3.000: yêu cầu YC27 còn chờ lên đơn 2.000", "SX_QL / SX_KD",
+         cancel_received)
+
+    # B2: đóng thiếu với dòng yêu cầu riêng; thêm bản mở lại.
+    def closed_short(key, rk, reopen):
+        def build():
+            req(rk, [("SXDEMO03", 50, 20, 0)], "nguồn đơn đóng thiếu")
+            order = sent(key, 0, [(rl(rk), "SXDEMO03", 1000, 0, None)], "đóng khi nhận về 800")
+            take(order, self.lines(order)[0], 800, 800)
+            close(order, "nơi gia công thiếu nguyên liệu")
+            if reopen:
+                order_service.reopen_order(self.db, order, self.user("SX_QL"))
+                self.db.refresh(order)
+            return order
+        return build
+    once("DH68", "Đơn đóng thiếu (nhận về 800 trên 1.000): yêu cầu YC28 còn chờ lên đơn 200", "SX_CV / SX_KD",
+         closed_short("DH68", "YC28", False))
+    once("DH70", "Đơn đóng thiếu rồi Quản lý mở lại: 200 lại tính là đã lên đơn", "SX_QL", closed_short("DH70", "YC30", True))
+
+    # B3: đặt vượt và khác nơi Kinh doanh đề xuất, nguồn riêng.
+    def over_own():
+        req("YC29", [("SXDEMO01", 50, 100, 0)], "nguồn đơn đặt vượt")
+        return self.order("DH69", 3, [(rl("YC29"), "SXDEMO01", 6000, 0, None)],
+                          "đặt 6.000 trên 5.000, khác nơi đề xuất")[0]
+    once("DH69", "Đơn đặt 6.000 trên dòng yêu cầu YC29 cần 5.000, nơi gia công khác nơi Kinh doanh đề xuất", "SX_CV",
+         over_own)
+
+    # F*: ngày rải sang tháng trước và năm trước, thương hiệu thứ hai.
+    once_req("YC31", "Yêu cầu đã duyệt, ngày lập lùi 45 ngày, thương hiệu thứ hai (lọc ngày, lọc thương hiệu)", "SX_KD",
+             lambda: req("YC31", [("SXDEMO02", 10, 24, None)], "ngày lùi 45 ngày", days_ago=45, brand_id=self.brand2_id))
+    once_req("YC32", "Yêu cầu đã duyệt, ngày lập năm trước (lọc ngày ngoài khoảng)", "SX_KD",
+             lambda: req("YC32", [("SXDEMO04", 5, 48, None)], "ngày năm trước", days_ago=400))
+    once("DH71", "Đơn nháp ngày lùi 45 ngày (lọc theo ngày đơn)", "SX_CV",
+         lambda: self.order("DH71", 1, [(rl("YC31"), "SXDEMO02", 240, 0, None)], "ngày lùi 45 ngày", days_ago=45)[0])
+
+    from app.modules.payment_request.model import PaymentRequest
+
+    for r in self.db.query(PaymentRequest).filter(PaymentRequest.note.like(f"%{TAG.format('DH63')}%")).all():
+        self.add_row(r.code, "Yêu cầu thanh toán nguồn Gia công đã gửi duyệt, hai lần nhập chung hóa đơn của đơn DH63",
+                     "SX_CV2 / Tài chính")
+
+
+def _payment_request(self: Seeder, order, tag: str = "TT31", submit: bool = False) -> None:
     from app.modules.payment_request import service as pr_service
     from app.modules.payment_request.schema import LineIn, PRequestCreate
     from app.modules.production import payable_service
@@ -753,12 +1099,18 @@ def _payment_request(self: Seeder, order) -> None:
     from app.modules.payable.model import Payable
 
     payables = self.db.query(Payable).filter(Payable.id.in_(data["payable_ids"])).all()
-    body = PRequestCreate(request_date=self.today.isoformat(), note=self.note("TT31", "yêu cầu thanh toán gia công"),
+    if submit:   # gửi duyệt đòi mỗi dòng có số hóa đơn: chỉ đề nghị các khoản đã có hóa đơn
+        payables = [p for p in payables if p.invoice_no]
+    body = PRequestCreate(request_date=self.today.isoformat(), note=self.note(tag, "yêu cầu thanh toán gia công"),
                           supplier_code=data["supplier_code"], company_id=data["company_id"], source_type="production",
                           lines=[LineIn(payable_id=p.id, po_code=p.po_code or "", amount=float(p.total or 0))
                                  for p in payables])
-    pr_service.create_requests(self.db, body, self.user("SX_CV2").id)
+    created = pr_service.create_requests(self.db, body, self.user("SX_CV2").id)
     self.db.commit()
+    if submit:
+        for req in created:
+            pr_service.set_status(self.db, req.id, "submitted", self.user("SX_CV2").id)
+        self.db.commit()
 
 
 def _receipt_ids(self: Seeder, line) -> list[int]:
@@ -773,13 +1125,25 @@ Seeder.order_cases = order_cases
 Seeder.receipt_cases = receipt_cases
 Seeder.payable_cases = payable_cases
 Seeder._payment_request = _payment_request
+Seeder.round2_cases = round2_cases
 Seeder._receipt_ids = _receipt_ids
 
 
 def table_markdown(seeder: Seeder) -> str:
+    import re
+
+    def code_of(key: str) -> str:
+        if key not in seeder.codes:   # ca dựng ở lượt trước: tìm lại theo thẻ
+            doc = seeder.find_request(key) if key.startswith("YC") else seeder.find_order(key)
+            seeder.codes[key] = doc.code if doc is not None else key
+        return seeder.codes[key]
+
+    def codes(text: str) -> str:
+        return re.sub(r"\b(?:YC|DHT|DH)\d+\b", lambda m: code_of(m.group(0)), text)
+
     out = ["| Số chứng từ | Ca minh họa | Tài khoản nên mở |", "|---|---|---|"]
     for code, case, who, extra in seeder.rows:
-        out.append(f"| {code} | {case}{(' — ' + extra) if extra else ''} | {who} |")
+        out.append(f"| {code} | {codes(case)}{(' — ' + codes(extra)) if extra else ''} | {codes(who)} |")
     return "\n".join(out)
 
 

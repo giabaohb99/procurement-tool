@@ -59,13 +59,20 @@ def _affected_products(db: Session, record_ids: list[int], today: date, warn_unt
     return out
 
 
+def _count_by_state(base, state_expr) -> dict[str, int]:
+    """Số giấy của bốn tình trạng cần chú ý, cùng tên khóa với `counts` của `/api/processor-documents/due`."""
+    found = {int(state): n for state, n in base.order_by(None).with_entities(state_expr, func.count()).group_by(state_expr).all()}
+    return {key: found.get(int(code), 0) for key, code in STATE_FILTERS.items()}
+
+
 def list_expiring(db: Session, scope_filter: Callable, within_days: int, states: list[str] | None, doc_type: int | None,
                   only_in_business: bool, page: int, size: int, today: date | None = None, *, processor_id: int | None = None,
-                  brand_id: int | None = None, q: str = "") -> dict:
+                  brand_id: int | None = None, q: str = "", exclude_doc_type: int | None = None, with_counts: bool = False) -> dict:
     """Trang giấy pháp lý cần chú ý. `states` rỗng thì lấy sắp hết hạn, đang gia hạn, hết hạn (không lấy *thiếu ngày*).
 
     `processor_id`: giấy ghi chính nơi gia công đó, hoặc giấy của hồ sơ có nơi đó trong phạm vi; `brand_id`: hồ sơ có thương hiệu đó
     trong phạm vi. Hồ sơ không giới hạn KHÔNG tính là khớp. `q`: tên, mã tên, hoạt chất, số giấy (dưới 2 ký tự bỏ qua).
+    `with_counts`: thêm khóa `counts` = số giấy theo từng tình trạng của cùng bộ lọc, không kể ô tình trạng (thêm một truy vấn).
     """
     day, warn_until = today_and_warn_until(within_days, today)
     D, R, N = LegalDocument, LegalRecord, LegalName
@@ -73,11 +80,13 @@ def list_expiring(db: Session, scope_filter: Callable, within_days: int, states:
     wanted = tuple(int(STATE_FILTERS[s]) for s in states) if states else _DEFAULT_STATES
     base = (db.query(D, R.record_no, R.legal_name_id, R.biz_status, N.name, N.code, state_expr.label("state"))
             .join(R, R.id == D.legal_record_id).join(N, N.id == R.legal_name_id)
-            .filter(D.is_active.is_(True), R.is_active.is_(True), state_expr.in_(wanted)))
+            .filter(D.is_active.is_(True), R.is_active.is_(True)))
     if only_in_business:
         base = base.filter(R.biz_status == int(lc.LegalBizStatus.IN_BUSINESS))
     if doc_type is not None:
         base = base.filter(D.doc_type == doc_type)
+    if exclude_doc_type is not None:
+        base = base.filter(D.doc_type != exclude_doc_type)
     if processor_id is not None:
         base = base.filter(or_(D.supplier_id == processor_id, has_scope(LegalRecordScope.supplier_id, processor_id)))
     if brand_id is not None:
@@ -85,6 +94,8 @@ def list_expiring(db: Session, scope_filter: Callable, within_days: int, states:
     if len(q.strip()) >= MIN_SEARCH_CHARS:
         base = base.filter(or_(match_name_text(q), D.doc_no.contains(q.strip(), autoescape=True)))
     base = scope_filter(base)
+    counts = _count_by_state(base, state_expr) if with_counts else None
+    base = base.filter(state_expr.in_(wanted))
     total = base.order_by(None).count()
     order = with_stable_tiebreak(build_blank_last_order(D.valid_to, "asc"), D.id)
     rows = base.order_by(*order).offset((page - 1) * size).limit(size).all()
@@ -98,4 +109,5 @@ def list_expiring(db: Session, scope_filter: Callable, within_days: int, states:
               "days_left": (d.valid_to - day).days if d.valid_to else None,
               "affected_products": affected.get(d.legal_record_id, 0)}
              for d, record_no, name_id, biz, name, code, state in rows]
-    return {"total": total, "page": page, "size": size, "within_days": within_days, "items": items}
+    data = {"total": total, "page": page, "size": size, "within_days": within_days, "items": items}
+    return data if counts is None else {**data, "counts": counts}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildCreateCodeQuestion, duplicateCodeMessage, normalizeProductCode } from './product-code'
+import { buildCreateCodeQuestion, duplicateCodeMessage, getProductCodeFormatError, normalizeProductCode } from './product-code'
 
 describe('product code rules (bao-CR-810)', () => {
   it('upper-cases and strips every whitespace, keeping dashes of accounting codes', () => {
@@ -10,6 +10,15 @@ describe('product code rules (bao-CR-810)', () => {
     expect(normalizeProductCode('   ')).toBe('')
     expect(normalizeProductCode(null)).toBe('')
     expect(normalizeProductCode(undefined)).toBe('')
+  })
+
+  it('rejects characters no real code uses, and accepts every mark found in accounting codes', () => {
+    for (const code of ['', 'NAP0190', 'NTN0033.1', 'BTPR_KM00019', '10CR0027V3-810126/1290126-1']) {
+      expect(getProductCodeFormatError(code)).toBe('')
+    }
+    for (const code of ['TL10Đ05', 'NAP\u{1F600}', "A09';--", 'A\u0000X', '-A1', 'A,B']) {
+      expect(getProductCodeFormatError(code)).toContain('chữ không dấu')
+    }
   })
 
   it('says which code is taken and by what, and that a code is locked once created', () => {

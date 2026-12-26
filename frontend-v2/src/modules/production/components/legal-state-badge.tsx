@@ -1,3 +1,4 @@
+import { LEGAL_BIZ_STATUS_CODE } from '@/shared/constants/statuses'
 import { Badge } from '@/shared/ui/badge'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
@@ -63,6 +64,12 @@ export function LegalBizStatusBadge({ status, label }: { status: number | null |
       {label}
     </Badge>
   )
+}
+
+/** Chỉ hiện khi hồ sơ đã NGƯNG (kinh doanh hoặc sử dụng): đứng cạnh nhãn hạn giấy để *Còn hạn* không bị hiểu là còn làm được. */
+export function LegalStoppedBadge({ status, label }: { status: number; label: string }) {
+  if (status !== LEGAL_BIZ_STATUS_CODE.BUSINESS_STOPPED && status !== LEGAL_BIZ_STATUS_CODE.USE_STOPPED) return null
+  return <LegalBizStatusBadge status={status} label={label} />
 }
 
 /** Gạch mờ cho ô không có giá trị, thay cho việc lặp chữ *Chưa ghi* ở mọi ô. */

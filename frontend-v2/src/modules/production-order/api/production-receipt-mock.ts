@@ -12,13 +12,14 @@ import type {
   OrderReceipts,
   ProductionReceipt,
   ReceiptInput,
+  ReceiptPostResult,
   ReceiptRetryResult,
   ReceiptSaveInput,
   ReceiptSaveResult,
   ReceiptState,
   ReceiptWarehouses,
 } from '../types/production-receipt'
-import { addMonths } from '../utils/production-receipt-draft'
+import { addDays } from '../utils/production-receipt-draft'
 import { todayIso } from '../utils/parse-typed-date'
 
 /** Các ô của lần nhập mà kho mẫu chung chưa khai; ghi kèm vào chính lần nhập đó. */
@@ -34,6 +35,9 @@ type StoredReceipt = MockReceipt & {
 /** Kho mẫu coi mọi tháng trước tháng này là đã chốt sổ, để thử được lần nhập ghi sổ lỗi. */
 const FIRST_OPEN_DAY = '2026-12-01'
 const LAB_CODES = ['', 'pass', 'fail'] as const
+
+/** Danh mục mẫu ghi hạn dùng theo tháng. */
+const shelfDays = (productId: number) => mockProduct(productId).shelf_life_months * 30
 
 function findOrder(orderId: number): MockOrder {
   const order = getMockDb().orders.find((item) => item.id === orderId)
@@ -64,7 +68,7 @@ function toReceipt(order: MockOrder, stored: StoredReceipt, index: number): Prod
     to_warehouse_label: warehouses[to]!.label,
     lot_no: stored.lot_no,
     mfg_date: stored.mfg_date,
-    exp_date: stored.mfg_date && addMonths(stored.mfg_date, mockProduct(line.product_id).shelf_life_months),
+    exp_date: stored.mfg_date && addDays(stored.mfg_date, shelfDays(line.product_id)),
     invoice_no: stored.invoice_no,
     invoice_date: stored.invoice_date,
     lab_request_code: stored.lab_request_code ?? '',
@@ -93,7 +97,7 @@ export async function mockGetLineReceipts(orderId: number, lineId: number): Prom
   if (!line) throw mockNotFound('dòng đơn')
   return {
     warehouses: warehousesOf(order),
-    shelf_life_months: mockProduct(line.product_id).shelf_life_months,
+    shelf_life_days: shelfDays(line.product_id),
     can_edit_receipts: !order.closed && effectiveOrderStatus(order) !== ORDER_STATUS.CANCELLED,
     receipts: receiptsOfLine(order, lineId).map((receipt, index) => toReceipt(order, receipt, index)),
   }
@@ -141,6 +145,16 @@ function syncStock(stored: StoredReceipt): boolean {
   return true
 }
 
+function toPostResult(stored: StoredReceipt): ReceiptPostResult {
+  return {
+    id: stored.id,
+    state: stored.state ?? 2,
+    posted_qty: qty(stored.posted_qty ?? 0),
+    stock_doc_code: stored.code,
+    sync_error: stored.sync_error ?? '',
+  }
+}
+
 function writeLog(order: MockOrder, text: string): void {
   order.log.push({ at: todayIso(), by_name: MOCK_ME, text })
 }
@@ -162,8 +176,16 @@ export async function mockSaveReceipts(orderId: number, lineId: number, input: R
 
   const before = effectiveOrderStatus(order)
   const summary = { created: 0, updated: 0, cancelled: 0, failed: 0 }
+  const touched: StoredReceipt[] = []
+  //  Trên 3 lần thì chỉ lưu, để màn ghi sổ lần lượt (plan điều 53).
+  const deferred = input.create.length + input.update.length + input.cancel.length + input.restore.length > 3
   const post = (stored: StoredReceipt, done: 'created' | 'updated' | 'cancelled') => {
-    summary[syncStock(stored) ? done : 'failed'] += 1
+    touched.push(stored)
+    if (deferred) {
+      stored.state = 1
+      stored.posted_qty ??= 0
+    }
+    summary[deferred || syncStock(stored) ? done : 'failed'] += 1
   }
   if (input.qty_ordered !== null) line.qty_ordered = Number(input.qty_ordered)
   if (input.qty_sample !== null) line.qty_sample = Number(input.qty_sample)
@@ -216,6 +238,7 @@ export async function mockSaveReceipts(orderId: number, lineId: number, input: R
   }
   const after = effectiveOrderStatus(order)
   return {
+    receipts: touched.map(toPostResult),
     summary,
     status_changed: before === after ? null : { from_label: orderStatusDef(before).label, to_label: orderStatusDef(after).label },
   }
@@ -241,5 +264,5 @@ export async function mockRetryReceipt(orderId: number, receiptId: number): Prom
   const stored = findOrder(orderId).receipts.find((receipt) => receipt.id === receiptId) as StoredReceipt | undefined
   if (!stored) throw mockNotFound('lần nhập')
   syncStock(stored)
-  return { id: stored.id, state: stored.state!, stock_doc_code: stored.code, sync_error: stored.sync_error ?? '' }
+  return toPostResult(stored)
 }

@@ -106,7 +106,7 @@ export function ProductionOrderPickingListPrintPage() {
       </div>
       <article className="picking-sheet mx-auto max-w-[297mm] bg-white p-[10mm] shadow [@media_screen_and_(max-width:767px)]:p-3">
         <h1 className="mb-3 text-center text-lg font-bold uppercase">Danh sách hàng hóa cần nhận</h1>
-        <dl className="mb-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
+        <dl className="mb-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2 print:grid-cols-2 [&_dt]:whitespace-nowrap">
           <div className="flex gap-2">
             <dt>Số đơn:</dt>
             <dd className="font-semibold">{header.so_don}</dd>
@@ -117,7 +117,8 @@ export function ProductionOrderPickingListPrintPage() {
           </div>
           <div className="flex gap-2">
             <dt>Ngày in:</dt>
-            <dd>{formatDate(header.ngay_in)}</dd>
+            {/* Máy chủ trả sẵn dd/mm/yyyy; chuỗi ISO (bản mock cũ) mới cần định dạng. */}
+            <dd>{/^\d{4}-\d{2}-\d{2}/.test(header.ngay_in) ? formatDate(header.ngay_in) : header.ngay_in}</dd>
           </div>
           <div className="flex gap-2">
             <dt>Biển số xe:</dt>

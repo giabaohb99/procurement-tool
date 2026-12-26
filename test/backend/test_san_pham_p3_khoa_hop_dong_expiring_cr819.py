@@ -24,7 +24,9 @@ ITEM_KEYS = {
     "state", "state_label", "days_left", "affected_products",
 }
 # duoc-CR-915 THÊM ba bộ lọc tùy chọn (nơi gia công, thương hiệu, chữ tìm); sáu tham số cũ và mọi khóa trả về giữ nguyên.
-QUERY_PARAMS = {"within_days", "state", "doc_type", "only_in_business", "page", "size", "processor_id", "brand_id", "q"}
+# duoc-CR-917 THÊM hai tham số tùy chọn: bỏ một loại giấy, và xin kèm số đếm (chỉ khi xin thì thân trả mới có thêm khóa `counts`).
+QUERY_PARAMS = {"within_days", "state", "doc_type", "only_in_business", "page", "size", "processor_id", "brand_id", "q",
+                "exclude_doc_type", "with_counts"}
 
 
 def test_route_path_and_query_params_are_pinned():

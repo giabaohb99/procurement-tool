@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import record
 from app.core.crud import commit_or_conflict
+from app.modules.catalog.model import Unit
+from app.modules.catalog.name_key import normalize_name_key
 
 from .code_rules import find_product_by_code
 from .model import Product
@@ -57,6 +59,18 @@ class DuplicateProductCodeError(HTTPException):
     def __init__(self, existing: Product):
         super().__init__(400, f"Mã hàng {existing.code} đã có: {existing.name}. Mở mã đó để dùng lại, hoặc đặt mã khác.")
         self.existing = existing
+
+
+def ensure_stock_unit(db: Session, data: ProductCreate) -> None:
+    """Mã tạo tay phải có đơn vị tính nằm trong danh mục (duoc-CR-917). `stock_unit_id` lạ do `sync_rules` tự chặn."""
+    if data.stock_unit_id is not None:
+        return
+    text = data.unit.strip()
+    if not text:
+        raise HTTPException(400, "Đơn vị tính là bắt buộc")
+    key = normalize_name_key(text)          # cùng khóa so với `sync_rules`: *kg* khớp *Kg*
+    if not any(normalize_name_key(name) == key for (name,) in db.query(Unit.name)):
+        raise HTTPException(400, f'Danh mục không có đơn vị tính "{text}"')
 
 
 def create_product(db: Session, data: ProductCreate, user_id: int) -> Product:

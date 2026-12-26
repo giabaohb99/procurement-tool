@@ -1,3 +1,5 @@
+import type { ApiWarning } from './common'
+
 /** Lần nhập kho của một dòng đơn (hop-dong-api.md mục 7.1 tới 7.3). */
 
 /** 1 Nhập thành phẩm, 2 Nhập mẫu, 3 Nhập dư, 4 Nhận về kho, 5 Trả hàng. */
@@ -52,10 +54,12 @@ export interface ProductionReceipt {
 /** Phần bảng nhập kho cần của gói dòng đơn (mục 7.1). */
 export interface OrderLineReceipts {
   warehouses: ReceiptWarehouses
-  /** Hạn dùng của mã theo tháng, để tính sẵn hạn sử dụng; chưa khai thì `null`. */
-  shelf_life_months: number | null
+  /** Hạn dùng của mã theo ngày, để tính sẵn hạn sử dụng khớp máy chủ; chưa khai thì `null`. */
+  shelf_life_days: number | null
   can_edit_receipts: boolean
   receipts: ProductionReceipt[]
+  /** Các lần nhập chờ ghi sổ (`state` 1) theo đúng thứ tự cần ghi; chưa có thì màn tự xếp (`postingOrder`). */
+  pending_ids?: number[]
 }
 
 /** Các ô người dùng gõ. Ngày trống là `null` (xóa). */
@@ -95,12 +99,19 @@ export interface StatusChanged {
 }
 
 export interface ReceiptSaveResult {
+  /** Các lần nhập đụng sổ kho, theo thứ tự ghi sổ. Lượt lưu trên 3 lần thì trả `state` 1, màn ghi sổ lần lượt (plan điều 53). */
+  receipts: ReceiptPostResult[]
   status_changed: StatusChanged | null
   /** Số thật sau khi lưu. `failed` là số lần nhập đã lưu mà chưa vào được sổ kho. */
   summary: { created: number; updated: number; cancelled: number; failed: number }
+  /** Nhắc, không chặn: đơn chưa đủ duyệt, khoản phải trả đã có thanh toán mà số đổi. */
+  warnings?: ApiWarning[]
 }
 
-export type ReceiptRetryResult = Pick<ProductionReceipt, 'id' | 'state' | 'stock_doc_code' | 'sync_error'>
+/** Kết quả ghi sổ kho của một lần nhập. */
+export type ReceiptPostResult = Pick<ProductionReceipt, 'id' | 'state' | 'posted_qty' | 'stock_doc_code' | 'sync_error'>
+
+export type ReceiptRetryResult = ReceiptPostResult & { warnings?: ApiWarning[] }
 
 /** Một dòng của thẻ Nhập kho trên trang chi tiết đơn (mục 7.3). */
 export interface OrderReceipt {

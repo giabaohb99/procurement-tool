@@ -5,10 +5,10 @@ serializer. Xếp: ô trống xuống cuối cả hai chiều, khóa phụ `id` 
 3 ngưng chính là dòng đời). Khóa xếp lạ là 422 (không âm thầm bỏ qua như `apply_sort`). Mặc định: mã nhà cung cấp rồi mã bên họ.
 """
 from fastapi import HTTPException
-from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.sort_order import build_blank_last_order, with_stable_tiebreak
+from app.modules.product.item_role_filter import build_search_condition
 from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
@@ -51,7 +51,8 @@ def apply_filters(query, *, supplier_id=None, product_id=None, supplier_item_cod
         query = query.filter(Pair.supplier_item_code.like(_prefix(code), escape="\\"))
     text = (q or "").strip()
     if len(text) >= MIN_SEARCH_CHARS:
-        query = query.filter(or_(Product.code.like(_prefix(text), escape="\\"), Product.name.like(_prefix(text), escape="\\")))
+        #  Cùng cách tìm với màn Sản phẩm: chữ nằm giữa tên cũng ra, không cần dấu (duoc-CR-917; trước đây chỉ dò đầu mã, đầu tên).
+        query = query.filter(build_search_condition(text))
     if conditions:
         query = query.filter(Pair.stock_condition.in_(conditions))
     if statuses:

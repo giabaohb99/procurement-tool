@@ -5,9 +5,15 @@ import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
 
 import { Button } from '@/shared/ui/button'
+import { Progress } from '@/shared/ui/progress'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { isReceiptOffline } from '../api/production-receipt-api'
-import { useLineReceipts, useReceiptMutations, useReceiptOrderNotice } from '../hooks/use-production-receipts'
+import {
+  useLineReceipts,
+  usePostingQueue,
+  useReceiptMutations,
+  useReceiptOrderNotice,
+} from '../hooks/use-production-receipts'
 import type { ReceiptKind, ReceiptWarehouses } from '../types/production-receipt'
 import { formatQty } from '../utils/format-qty'
 import { readFieldErrors } from '../utils/order-line-draft'
@@ -19,6 +25,7 @@ import {
   EMPTY_RECEIPT_DRAFT,
   parseReceiptErrors,
   patchReceipt,
+  postingOrder,
   receiptQtyId,
   toggleRemoveReceipt,
   toReceiptSaveInput,
@@ -77,6 +84,7 @@ export function ProductionReceiptEditor({
   const offline = isReceiptOffline()
   const { data, isLoading, isError } = useLineReceipts(orderId, lineId)
   const { save, saveQty, retry, refresh } = useReceiptMutations(orderId, lineId)
+  const posting = usePostingQueue(orderId, lineId, refresh)
   const orderNotice = useReceiptOrderNotice(orderId)
   const [draft, setDraft] = useState(EMPTY_RECEIPT_DRAFT)
   const [errors, setErrors] = useState<Record<string, ReceiptErrors>>({})
@@ -96,6 +104,7 @@ export function ProductionReceiptEditor({
   const receiptChanged = changes.created + changes.updated + changes.infoOnly + changes.cancelled + changes.restored > 0
   const qtyChanged = qtyOrdered.from !== qtyOrdered.to || qtySample.from !== qtySample.to
   const pending = save.isPending || saveQty.isPending
+  const waitingIds = data?.pending_ids ?? postingOrder(data?.receipts ?? [])
 
   const clearErrors = (row: ReceiptRow) => setErrors(({ [row.key]: _fixed, ...rest }) => rest)
 
@@ -180,12 +189,14 @@ export function ProductionReceiptEditor({
         return onClose()
       }
       setMaybeSaved(false)
-      const { summary } = await save.mutateAsync(toReceiptSaveInput(rows, warehouses, { ordered, sample }))
-      if (summary.failed === 0) return onClose()
-      //  Lần nhập đã lưu hết, chỉ là chưa vào sổ: nháp xong việc, ở lại để xem lỗi và bấm Làm lại.
+      const { receipts, summary } = await save.mutateAsync(toReceiptSaveInput(rows, warehouses, { ordered, sample }))
+      const queue = receipts.filter((receipt) => receipt.state === 1).map((receipt) => receipt.id)
+      if (summary.failed === 0 && queue.length === 0) return onClose()
+      //  Lần nhập đã lưu hết, chỉ là chưa vào sổ: nháp xong việc, ở lại để ghi sổ tiếp hoặc xem lỗi và bấm Làm lại.
       setDraft(EMPTY_RECEIPT_DRAFT)
       setErrors({})
       setAsking(false)
+      if (queue.length > 0 && (await posting.run(queue)) && summary.failed === 0) return onClose()
       busyRef.current = false
     } catch (error) {
       busyRef.current = false
@@ -226,18 +237,38 @@ export function ProductionReceiptEditor({
           )}
           {editable && !(warehouses.processor && warehouses.company) && (
             <p role="note" className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
-              {warehouses.processor ? 'Công ty' : 'Nơi gia công'} chưa có kho bật sổ nên chưa ghi được lần nhập đi qua kho đó.
-              Nhờ quản lý kho bật sổ kho rồi ghi.
+              {warehouses.processor ? 'Công ty' : 'Nơi gia công'} chưa có kho bật sổ. Lần nhập vẫn lưu được nhưng chưa vào
+              được sổ kho; nhờ quản lý kho bật sổ rồi bấm Làm lại.
             </p>
+          )}
+          {posting.progress ? (
+            <div role="status" className="space-y-1.5 rounded-md border bg-muted/50 px-3 py-2 text-sm">
+              <p>
+                Đang ghi sổ {posting.progress.done + 1}/{posting.progress.total}. Đóng hộp thì các lần còn lại vẫn chờ ghi
+                sổ.
+              </p>
+              <Progress value={(posting.progress.done / posting.progress.total) * 100} className="h-1.5" />
+            </div>
+          ) : (
+            editable &&
+            waitingIds.length > 0 && (
+              <div className="flex flex-wrap items-center gap-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+                <span>Còn {waitingIds.length} lần nhập chờ ghi sổ; số trên đơn chưa tính các lần này.</span>
+                <Button type="button" size="sm" variant="outline" onClick={() => void posting.run(waitingIds)}>
+                  Ghi sổ tiếp
+                </Button>
+              </div>
+            )
           )}
           <ProductionReceiptGrid
             rows={rows}
-            canEdit={editable}
+            //  Đang ghi sổ thì khóa bảng: sửa một lần vừa gửi đi ghi là không biết sổ ăn theo số nào.
+            canEdit={editable && posting.progress === null}
             warehouses={warehouses}
-            shelfLifeMonths={data.shelf_life_months}
+            shelfLifeDays={data.shelf_life_days}
             packSize={packSize}
             errors={errors}
-            retryingId={retry.isPending ? retry.variables : null}
+            retryingId={posting.progress?.currentId ?? (retry.isPending ? retry.variables : null)}
             onPatch={patchRow}
             onToggleRemove={toggleRemove}
             onAdd={addRow}

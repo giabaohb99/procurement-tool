@@ -94,7 +94,7 @@ export function BomPrintPage() {
         </div>
         {data.warnings.length > 0 && (
           <ul className="mt-2 list-disc pl-5 text-xs">
-            {data.warnings.map((w, i) => <li key={`${w.code}-${i}`}>{w.message}</li>)}
+            {data.warnings.map((w, i) => <li key={`${w.code}-${i}`}>{'product_code' in w && w.product_code ? `${w.product_code}: ` : ''}{w.message}</li>)}
           </ul>
         )}
         <p className="mt-4 border-t pt-1 text-[9pt] text-slate-600">In lúc {printedAt}{user?.full_name ? `, người in: ${user.full_name}` : ''}</p>

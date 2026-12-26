@@ -9,7 +9,7 @@ import type { AllowedProcessorRow, AllowedProcessorSortKey } from '../types/allo
 import { markGroupStarts, type AllowedRow } from '../utils/allowed-processor-rows'
 import { AllowedProcessorCard } from './allowed-processor-card'
 import { AllowedProcessorRecordSheet } from './allowed-processor-record-sheet'
-import { ExpiryStateBadge } from './legal-state-badge'
+import { ExpiryStateBadge, LegalStoppedBadge } from './legal-state-badge'
 
 const dash = <span className="text-muted-foreground">—</span>
 
@@ -66,7 +66,7 @@ export function AllowedProcessorTable({ rows, by, sortDir, onSortChange, isLoadi
       ...lead,
       { key: 'record_no', header: 'Hồ sơ số', width: 105, sortable: true, cell: (r) => <RecordLink row={r} canOpen={canOpen} /> },
       { key: 'relation_label', header: 'Quan hệ', width: 95, cell: (r) => r.relation_label || dash },
-      { key: 'expiry_label', header: 'Giấy tờ', width: 170, cell: (r) => <ExpiryStateBadge state={r.expiry_state} label={r.expiry_label} /> },
+      { key: 'expiry_label', header: 'Giấy tờ', width: 170, cell: (r) => <span className="flex flex-wrap gap-1"><ExpiryStateBadge state={r.expiry_state} label={r.expiry_label} /><LegalStoppedBadge status={r.biz_status} label={r.biz_status_label} /></span> },
       { key: 'note', header: 'Ghi chú', width: 142, wrap: true, cell: (r) => r.note || dash },
     ]
   }, [by, canOpen])

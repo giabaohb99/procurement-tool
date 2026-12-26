@@ -30,7 +30,16 @@ const NOTE_MAX = 255
  * `formDirty` (rà cụm 2, G6): bấm nút làm chi tiết nạp lại và biểu mẫu `reset`, sửa dở trên biểu mẫu sẽ mất mà không hỏi; nên
  * tắt cả ba nút tới khi người dùng lưu hoặc bỏ sửa.
  */
-export function ContractProcessingActions({ contract, formDirty = false }: { contract: Contract; formDirty?: boolean }) {
+export function ContractProcessingActions({
+  contract,
+  formDirty = false,
+  withoutForm = false,
+}: {
+  contract: Contract
+  formDirty?: boolean
+  /** Đứng ở khung chi tiết không có biểu mẫu (màn Hạn giấy tờ): người sửa được hợp đồng cũng cần nút *Đánh dấu đang gia hạn*. */
+  withoutForm?: boolean
+}) {
   const { can } = usePermission()
   const flags = useContractFlags(contract.id)
   const [dialog, setDialog] = useState<'renewing' | 'renew' | null>(null)
@@ -51,7 +60,7 @@ export function ContractProcessingActions({ contract, formDirty = false }: { con
         </Button>
       )}
 
-      {!hasFormSwitches && isProcessing && contract.end_date && (
+      {(withoutForm || !hasFormSwitches) && isProcessing && contract.end_date && (
         <Button
           type="button"
           variant="outline"

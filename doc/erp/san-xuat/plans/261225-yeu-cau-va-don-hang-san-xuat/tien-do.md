@@ -2,29 +2,29 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 21:10.
+**Cập nhật gần nhất:** 26/12/2026, 15:34. (Các giờ ghi ở bản trước của tệp này là A1 ước lượng sai, không xem đồng hồ; nay đã sửa theo giờ thật của các lượt dựng.)
 
 ## 1. Nhìn nhanh
 
-**Toàn bộ đợt này: `████████░░ 83%`**
+**Toàn bộ đợt này: `█████████░ 86%`**
 
 | Phần việc | Tỷ trọng | Máy chủ | Màn hình | Agent 4 rà | Trên dev | Tổng | Còn lại |
 |---|---|---|---|---|---|---|---|
 | **Duyệt nhiều nhánh** | 15% | 100% | 100% | 100% | 50% | `█████████░ 88%` | **Đã lên dev** (bản 8abfce60c). Bộ bài kiểm duyệt cũ 1.816 đạt, 0 đỏ. Còn Agent 4 bấm thật tám loại chứng từ cũ trên dev |
 | **Yêu cầu sản xuất** | 20% | 100% | 100% | 100% | 75% | `█████████░ 94%` | Agent 4 bấm thật trên dev: đạt gần hết. Còn một lỗi chặn đang sửa (ô Công ty chỉ được chọn trong phạm vi của người lập, điều 42) và phần chưa thử được vì chờ màn Đơn hàng. Bản sửa múi giờ đã lên dev |
-| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 100% | 100% | 75% | 50% | `████████░░ 81%` | Đã lên dev, chạy máy chủ thật. Danh sách đơn còn 401 ms trên dữ liệu lớn (ngưỡng 300), Agent 5 sửa. Agent 2 soát lượt cuối so với bản mẫu. Còn Agent 4 và chủ dự án bấm thật |
-| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 100% | 100% | 50% | 50% | `████████░░ 75%` | Lỗi lập trùng phiếu, số trên đơn thiếu, *Nhận về kho* đã có bản sửa. **Agent 4 tìm thêm hai lỗi nhiều người cùng lúc:** tách hoặc sửa đơn lúc người khác đang ghi sổ thì báo lỗi máy chủ; đóng đơn lúc người khác đang lưu thì lần nhập lọt vào đơn đã đóng. Agent 5 và Agent 3 sửa theo một thứ tự khóa chung. Tốc độ: 20 lần nhập mất 3,6 giây, đổi sang lưu trước rồi ghi sổ lần lượt có hiện tiến độ (plan điều 53) |
+| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 100% | 100% | 85% | 50% | `████████░░ 84%` | Đã lên dev. Agent 2 đã soát đủ các màn trên máy chủ tạm ở khổ rộng và khổ điện thoại, sửa các chỗ lệch (bản sửa chưa lên dev). Danh sách đơn còn 401 ms trên dữ liệu lớn (ngưỡng 300). Còn bấm thật trên dev |
+| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 100% | 100% | 85% | 50% | `████████░░ 84%` | Các lỗi nhiều người cùng lúc đã sửa, **đã lên dev** (bản 1bbdbd506); Agent 6 đo lại độc lập trên MySQL thật: 24 lượt cùng lúc không lượt nào lỗi, số trên đơn khớp sổ kho. Còn: hiện tiến độ khi lưu nhiều lần nhập (plan điều 53), bấm thật trên dev |
 | **Tiến độ sản xuất và bản in danh sách hàng cần nhận** | 10% | 100% | 100% | 50% | 50% | `████████░░ 75%` | Màn Tiến độ đã lên dev chạy số thật. Nút In và trang in Danh sách hàng cần nhận đã đẩy, lên dev ở lượt kế. Còn rà và bấm thật |
 
 **Cách tính.** Mỗi phần việc đi qua bốn bước, mỗi bước một phần tư: máy chủ xong, màn hình xong, Agent 4 rà không còn lỗi chặn, lên dev và bấm thật đạt. Bước làm dở là số A1 ước lượng theo các hạng mục đã xong so với còn lại ở cột *Còn lại*, không phải số đo chính xác. Số tổng của cả đợt là trung bình có tỷ trọng; tỷ trọng theo khối lượng việc A1 ước lượng. Con số chỉ lên 100% khi đã bấm thật trên dev, nên mã đẩy xong mà chưa rà, chưa lên dev thì mới được một nửa.
 
 **Chuẩn bị kiểm thử: đủ.** Phiếu kiểm đã có (hơn 130 mục so màn với bản mẫu, hơn 40 thao tác, 28 ca quyền); kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ của tám loại chứng từ đã có mốc: không có bài đỏ có sẵn.
 
-**Mở thêm chiều 26/12, tính riêng: Công nợ nơi gia công `███████░░░ 70%`.** Máy chủ và thẻ Công nợ đã nối nhau và **đã lên dev** (bản 72cd2fa4b), kèm bản sửa hai lỗi Agent 4 bắt (dễ chi hai lần; khoản 0 đ và số âm). Còn: quyền lập và duyệt yêu cầu thanh toán cho bên Sản xuất (plan điều 52), Agent 4 kiểm lại, bấm thật. Không cộng vào số của đợt.
+**Mở thêm trưa 26/12, tính riêng: Công nợ nơi gia công `███████░░░ 70%`.** Máy chủ và thẻ Công nợ đã nối nhau và **đã lên dev** (bản 72cd2fa4b), kèm bản sửa hai lỗi Agent 4 bắt (dễ chi hai lần; khoản 0 đ và số âm). Còn: quyền lập và duyệt yêu cầu thanh toán cho bên Sản xuất (plan điều 52), Agent 4 kiểm lại, bấm thật. Không cộng vào số của đợt.
 
 **Tốc độ trên dữ liệu lớn** (Agent 3 đo hai lượt: 50.000 yêu cầu, 100.000 đơn, hơn một triệu lần nhập): danh sách yêu cầu, chi tiết đơn, popup dòng, thẻ duyệt, tệp, thẻ Công nợ, Tiến độ đều trong ngưỡng. Còn vượt: danh sách đơn 401 ms; lưu 20 lần nhập 3,6 giây (đổi cách làm theo điều 53); hai đường dùng chung của cả ERP là Trao đổi (15 câu truy vấn) và Lịch sử thao tác (300 câu, 341 ms), Agent 3 sửa.
 
-**Dữ liệu thử nhiều ca: đã có trên dev.** 17 yêu cầu, 34 đơn, 1 yêu cầu thanh toán, tạo qua đúng hàm nghiệp vụ (Agent 3). Bảng tra chứng từ nào minh họa ca nào, mở bằng tài khoản nào: [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md).
+**Dữ liệu thử nhiều ca: đã có trên dev.** 31 yêu cầu, 67 đơn, 2 yêu cầu thanh toán (hai đợt), tạo qua đúng hàm nghiệp vụ (Agent 3). Bảng tra chứng từ nào minh họa ca nào, mở bằng tài khoản nào: [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md). Hướng dẫn bấm thử cho chủ dự án: [huong-dan-bam-thu.md](huong-dan-bam-thu.md).
 
 **Đợt sau, không tính vào số trên: 0%.** Mẫu in riêng theo nơi gia công, tải bộ hồ sơ, phiếu xuất vật tư từ đơn, chuyển đơn dở từ sheet.
 
@@ -32,8 +32,8 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 | Agent | Đang làm | Việc kế |
 |---|---|---|
-| Agent 5 (máy chủ) | Hai lỗi nhiều người cùng lúc mới (thứ tự khóa chung) | Hai lỗi công nợ, quyền lập và duyệt yêu cầu thanh toán cho bên Sản xuất, lưu trước ghi sổ sau, danh sách đơn |
-| Agent 3 (máy chủ) | Bộ dữ liệu thử nhiều ca cho dev, kèm bảng tra; hàm sinh phiếu kho theo thứ tự khóa chung | Sửa hai đường chung chậm (Trao đổi, Lịch sử thao tác) |
+| Agent 5 (máy chủ) | Quyền lập và duyệt yêu cầu thanh toán cho bên Sản xuất (điều 52) | Lưu trước ghi sổ sau (điều 53); danh sách đơn còn chậm; bài kiểm nhiều luồng còn thiếu |
+| Agent 3 (máy chủ) | Sửa hai đường chung chậm (Trao đổi, Lịch sử thao tác) | Bổ sung ca trưởng phòng B vào bộ dữ liệu thử |
 | Agent 2 (màn hình) | Bật thẻ Công nợ sang máy chủ thật; soát màn trên máy chủ tạm ở hai khổ (chờ chủ dự án cho phép đăng nhập tài khoản thử trong phiên của nó) | Sửa chỗ lệch |
 | Agent 6 (màn hình) | Đo lại kịch bản nhiều người ghi cùng lúc và ca Nhận về; bấm nút In và trang in | Hết việc đã giao |
 | Agent 4 (kiểm thử) | Bấm thật các loại chứng từ cũ trên dev có phần duyệt nhiều nhánh (đang chờ chủ dự án đăng nhập lại phiên dev) | Rà mã phần duyệt nhiều nhánh, hàm sinh phiếu kho |
@@ -84,9 +84,10 @@ Agent 2 đã đối chiếu các màn Đơn hàng với bản mẫu 1.1 và sử
 | 26/12 | Khung giao diện chung; bảng dữ liệu và ba khóa quyền; bốn màn Yêu cầu; màn Tiến độ |
 | 26/12 | API Yêu cầu sản xuất, rà đạt, thử ráp thật khớp |
 | 26/12 | Màn danh sách đơn, thẻ Chờ lên đơn, trang tạo và sửa đơn; API Đơn hàng phần một |
-| 26/12 khoảng 21:00 | **Dựng dev lượt sáu** (bản 72cd2fa4b): nút In, công nợ nơi gia công, bản sửa nhập kho đợt đầu; nạp bộ dữ liệu thử nhiều ca |
-| 26/12 khoảng 17:10 | **Dựng dev lượt năm** (bản b1ecebd00): Nhập kho và Tiến độ chạy máy chủ thật; cả năm phần không còn dữ liệu mẫu |
-| 26/12 khoảng 16:45 | **Dựng dev lượt bốn** (bản 3808ada54): các màn Đơn hàng chạy trên máy chủ thật, sửa công ty của yêu cầu |
-| 26/12 khoảng 14:00 | **Dựng dev lượt ba** (bản 8abfce60c): phần duyệt nhiều nhánh, sửa múi giờ, máy chủ Đơn hàng có luồng duyệt bảy bộ phận |
-| 26/12 khoảng 12:15 | Phần duyệt nhiều nhánh của Agent 3 lên erp-v2 (chưa lên dev) |
-| 26/12 khoảng 11:35 | **Phần Yêu cầu sản xuất lên dev** (bản 390bdee57); 15 tài khoản thử, luồng duyệt một bước, 9 nơi gia công, 5 mã thành phẩm mẫu |
+| 26/12 15:33 | **Dựng dev lượt bảy** (bản 1bbdbd506): sửa lỗi nhiều người cùng lúc, các màn Đơn hàng sau lượt soát, dữ liệu thử đợt 2, tài khoản SX_TPKD2 |
+| 26/12 14:50 | **Dựng dev lượt sáu** (bản 72cd2fa4b): nút In, công nợ nơi gia công, bản sửa nhập kho đợt đầu; nạp bộ dữ liệu thử nhiều ca |
+| 26/12 12:40 | **Dựng dev lượt năm** (bản b1ecebd00): Nhập kho và Tiến độ chạy máy chủ thật; cả năm phần không còn dữ liệu mẫu |
+| 26/12 12:31 | **Dựng dev lượt bốn** (bản 3808ada54): các màn Đơn hàng chạy trên máy chủ thật, sửa công ty của yêu cầu |
+| 26/12 11:38 | **Dựng dev lượt ba** (bản 8abfce60c): phần duyệt nhiều nhánh, sửa múi giờ, máy chủ Đơn hàng có luồng duyệt bảy bộ phận |
+| 26/12 10:44 | Phần duyệt nhiều nhánh của Agent 3 lên erp-v2 (chưa lên dev) |
+| 26/12 10:26 | **Phần Yêu cầu sản xuất lên dev** (bản 390bdee57); 15 tài khoản thử, luồng duyệt một bước, 9 nơi gia công, 5 mã thành phẩm mẫu |

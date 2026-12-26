@@ -83,11 +83,12 @@ const CAM = [
   'KHO_TK',
   'KHO_QL',
   'KHO_KT',
-  //  Sản xuất (seed_san_xuat_dev.py): mật khẩu chính là mã, nên liệt kê đủ 15.
+  //  Sản xuất (seed_san_xuat_dev.py): mật khẩu chính là mã, nên liệt kê đủ 16.
   'SX_KD',
   'SX_KD2',
   'SX_KDC',
   'SX_TPKD',
+  'SX_TPKD2',
   'SX_CV',
   'SX_CV2',
   'SX_QL',

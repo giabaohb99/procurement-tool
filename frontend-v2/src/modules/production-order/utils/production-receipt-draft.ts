@@ -283,6 +283,21 @@ export function parseReceiptErrors(errors: ApiFieldError[], rows: ReceiptRow[]):
   return found
 }
 
+/**
+ * Thứ tự ghi sổ các lần nhập đang chờ, để tồn không âm giữa chừng: bỏ lần nhận về, trả hàng trước; rồi lần nhập; rồi nhận
+ * về, trả hàng; bỏ lần nhập sau cùng. Cùng luật với máy chủ, dùng khi máy chủ chưa trả sẵn `pending_ids`.
+ */
+export function postingOrder(receipts: ProductionReceipt[]): number[] {
+  const rank = ({ kind, is_cancelled }: ProductionReceipt) => {
+    if (is_cancelled) return isProducedKind(kind) ? 3 : 0
+    return isProducedKind(kind) ? 1 : 2
+  }
+  return receipts
+    .filter((receipt) => receipt.state === 1)
+    .sort((a, b) => rank(a) - rank(b))
+    .map((receipt) => receipt.id)
+}
+
 export interface ReceiptTotals {
   produced: number
   invoiced: number
@@ -315,20 +330,16 @@ export function sumReceipts(rows: ReceiptRow[]): ReceiptTotals {
   }
 }
 
-/** Cộng tháng vào ngày `yyyy-mm-dd`; ngày không có trong tháng đích thì lấy ngày cuối tháng (31/08 cộng 6 là 28/02). */
-export function addMonths(date: string, months: number): string {
-  const [year, month, day] = date.split('-').map(Number)
-  const lastDay = new Date(Date.UTC(year, month - 1 + months + 1, 0))
-  return new Date(Date.UTC(lastDay.getUTCFullYear(), lastDay.getUTCMonth(), Math.min(day, lastDay.getUTCDate())))
-    .toISOString()
-    .slice(0, 10)
+/** Cộng ngày vào ngày `yyyy-mm-dd`. */
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10)
 }
 
 /** Hạn sử dụng của một dòng: hạn đã lưu khi ngày sản xuất chưa đổi, không thì tính theo hạn dùng của mã. */
-export function expiryOf(row: ReceiptRow, shelfLifeMonths: number | null): string {
+export function expiryOf(row: ReceiptRow, shelfLifeDays: number | null): string {
   if (!row.mfg_date) return ''
   if (row.saved?.exp_date && row.saved.mfg_date === row.mfg_date) return row.saved.exp_date
-  return shelfLifeMonths ? addMonths(row.mfg_date, shelfLifeMonths) : ''
+  return shelfLifeDays ? addDays(row.mfg_date, shelfLifeDays) : ''
 }
 
 export function daysBetween(from: string, to: string): number {

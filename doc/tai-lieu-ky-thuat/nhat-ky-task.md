@@ -125,6 +125,10 @@ Mọi chứng từ đi qua đúng hàm nghiệp vụ, người thao tác là tà
 
 Kiểm: chạy trọn trên MySQL tạm (sau migration, seed chung, gói dựng dev) hai lần, lần hai không thêm dòng nào, bảng tra giống hệt; bài kiểm SQLite dựng đủ ca và chạy lại không nhân đôi.
 
+Đợt 2 (26/12, theo đối chiếu phiếu kiểm 0.25 của bên kiểm thử): thêm 14 yêu cầu và 33 đơn, mỗi ca một nguồn yêu cầu riêng để số trên yêu cầu không bị đơn khác đè lên. Các ca mới: tiến độ yêu cầu có dòng nhận vượt, dòng bỏ hết; dòng còn đơn đang mở để bấm Bỏ phần còn lại (hai bản); một dòng ba đơn (một đơn hủy khi chưa nhận); mọi đơn hủy thì yêu cầu về chờ lên đơn; đơn hai dòng bộ phận đã ghi phần từng dòng (thêm bản đã tách); đơn duyệt 6/7; đơn đặt tay đã có hàng nhận về; biên cảnh báo 3 và 5 ngày, đơn gửi trễ ở hai nơi, đơn Hủy và Hoàn thành không báo; hai đơn để bấm Đóng; công nợ ở hai nơi gia công thuế 0% và 8% với đủ năm loại lần nhập, hai lần nhập chung hóa đơn trong một yêu cầu thanh toán đã gửi duyệt; hai đơn hai dòng bị trả lại; đơn có dòng còn hàng ở nơi gia công; hủy khi đã nhận về; đóng thiếu và đóng thiếu rồi mở lại; đặt vượt; ngày rải sang tháng trước, năm trước và thương hiệu thứ hai. Bảng tra ghi số chứng từ thay cho mã ca. Ca phòng Kinh doanh B dùng trưởng phòng mới SX_TPKD2.
+
+Phát hiện khi dựng đợt 2: bỏ một lần nhập có khoản nằm trong yêu cầu thanh toán gộp theo số hóa đơn thì khoản bị xóa thay vì giữ số và nhắc; đã báo bên Công nợ, seed in ca này ở danh sách chưa dựng được tới khi sửa.
+
 Mã nguồn: `backend/app/seed_san_xuat_mau.py`, `test/backend/test_seed_san_xuat_mau.py`, `doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/du-lieu-mau-dev.md` (cách chạy và bảng tra).
 Commit: commit kế.
 Deploy: chưa; dev do Điều phối dựng, chạy `python -m app.seed_san_xuat_mau` sau `python -m app.seed_san_xuat_dev`.
@@ -188,6 +192,8 @@ Bộ máy phê duyệt dùng chung nay có hai cách chạy cho một chặng nh
 Thẻ lịch sử và danh sách nhận thêm khối nhánh (trạng thái từng nhánh, số nhánh đã xong, câu tóm tắt theo nhánh). Màn khai luồng có ô cách chạy của chặng, ô mã nhánh (ô chọn khi loại chứng từ đăng ký danh sách mã), công tắc giữ kết quả khi gửi lại. Việc chờ duyệt của Yêu cầu và Đơn hàng sản xuất ở Trang chủ mở thẳng chứng từ (loại cũ giữ đường cũ); có hàm lọc Chờ tôi duyệt theo bộ máy cho danh sách đơn. Chứng từ được yêu cầu duyệt lại từ đầu khi gửi lại bằng tham số restart_approvals. Sửa kèm một lỗi cũ của phần sửa luồng khi phiếu đang chạy: đổi thứ tự chặng rồi sửa người duyệt thì việc bị giao nhầm chặng; nay bản chụp giữ chặng cũ của bước.
 
 Bảy cột mới (migration apbranch26 nối sau prdaily916), mặc định bằng cách cũ, chạy lên, xuống, lên lại trên MySQL đúng. Bài kiểm mới 40 bài (gồm bài canh cách cũ cho cả tám loại chứng từ đang dùng bộ máy) và B19 trên MySQL; bộ bài kiểm duyệt cũ chạy không sửa.
+
+Thêm sau rà của bên kiểm thử (26/12): bài MySQL hai người cùng nhánh Nguyên liệu (một người là đủ) bấm Duyệt đơn hàng sản xuất cùng lúc qua đúng cầu nối đơn hàng: một người thắng, người kia bị từ chối (đường API trả 409), nhánh chỉ ghi một lần duyệt, số nhánh đã duyệt của đơn tăng đúng 1; chạy ba lượt đều đạt (`test/backend/test_duyet_nhanh_dong_thoi_san_xuat_mysql.py`).
 
 Mã nguồn: `backend/app/modules/approval/` (flow_model, instance_model, flow_service, instance_service, action_service, entity_hooks, flow_sync_service, steps_service, serializer, preview_service, flow_controller, instance_controller), `backend/migrations/versions/apbranch26_duyet_nhieu_nhanh.py`, `test/backend/test_duyet_nhieu_nhanh_g1.py`, `test/backend/test_duyet_nhieu_nhanh_dong_thoi_g1_mysql.py`, `frontend-v2/src/modules/approval/` (types, api, hooks, approval-node-advanced, approval-node-form, flow-canvas, flow-settings-panel), `frontend-v2/src/shared/constants/query-keys.ts`, tài liệu thiết kế G1 bản 0.3.
 Commit: commit kế.
@@ -1908,6 +1914,25 @@ Mã nguồn: `core/export_xlsx.py`, `core/export_stream.py`, `export_log/xlsx_lo
 - tag: Được
 
 Dòng dữ liệu cũ ngày 20/05/2026 của Bao Bì Lộc Phát được sửa số lượng từ 200 thành 312 và đơn giá từ 2.000 thành 1.282 đồng. VAT giữ 8%, thành tiền còn 431.982,72 đồng. Dòng chép sang sổ giá được sửa theo. Đã sao lưu hai dòng trước khi sửa và ghi nhật ký ở mã hàng.
+
+## duoc-CR-917-luat-tao-ma-san-pham | Siết luật khi tạo mã sản phẩm mới
+
+- status: xong
+- date: 2026-12-26
+- pic: NSU231
+- tag: Được
+
+Test lại 10 tình huống từng bị lỗi của phần Sản phẩm: năm tình huống đạt, ba tình huống phải sửa, hai tình huống là dữ liệu còn thiếu. Ba chỗ phải sửa đã làm xong.
+
+Mã hàng mới chỉ nhận chữ không dấu, số và các dấu chấm, gạch ngang, gạch dưới, gạch chéo; gõ ký tự khác thì báo ngay dưới ô. Tạo mã phải chọn đơn vị tính, nhờ Trợ lý AI tạo mà thiếu đơn vị thì Trợ lý hỏi lại. Mã có nhiều định mức mặc định thì thẻ mã nói rõ cần chọn nơi gia công. Mã cũ không bị ảnh hưởng.
+
+Bấm thử tiếp màn Định mức gồm so hai bản, in phiếu và nơi gia công được phép: số liệu đều đúng, sửa thêm vài chỗ khó đọc. Phiếu in và tệp Excel mọi tầng nay có tên thành phần chứ không chỉ mã, câu nhắc ghi rõ mã nào. So hai mã khác nhau thì có câu nhắc. Danh sách nơi gia công được phép hiện thêm nhãn khi hồ sơ đã ngưng, gõ không dấu cũng tìm ra tên có chữ đ.
+
+Màn Hạn giấy tờ nơi gia công: bấm hợp đồng, giấy phép hay giấy pháp lý sản phẩm thì khung chi tiết đều mở ngay tại chỗ, không còn dòng thì nhảy trang dòng thì mở khung. Cần sửa đầy đủ thì trong khung có nút mở trang riêng. Màn này trước có hai bảng chồng nhau, nay mỗi lúc chỉ bày một bảng, chọn bằng hai nút có ghi số giấy cần chú ý; danh sách giấy pháp lý có số đếm, phân trang và hiện cả giấy chưa ghi ngày hết hạn mà trước đây bị giấu. Đăng nhập lại thì quay về đúng trang đang mở, giữ cả bộ lọc.
+
+Bấm thử danh sách sản phẩm, duyệt mã nhà cung cấp và xuất Excel bằng 13 tài khoản mẫu: không ai làm được việc ngoài quyền, tệp Excel khớp danh sách. Sửa thêm ba chỗ: ô tìm ở màn Mã nhà cung cấp tìm được chữ nằm giữa tên và không cần dấu, câu báo trùng khi duyệt nêu rõ mã hàng nào, và cột Pháp lý được ẩn với người không có quyền xem pháp lý.
+
+Mã nguồn: `product/code_rules.py`, `product/schema.py`, `product/service.py`, `bom/pick.py`, `product_draft_tool.py`, `product-code-field.tsx`, `product-create-page.tsx`, `print_export_service.py`, `matrix_service.py`, `bom-print-table.tsx`, `bom-diff.ts`, `due-license-sheet.tsx`, `due-contract-sheet.tsx`, `due-legal-document-sheet.tsx`, `login-page.tsx`
 
 ## duoc-CR-916-duong-theo-ngay-bao-cao-san-pham | Biểu đồ đường số mã còn thiếu theo ngày
 

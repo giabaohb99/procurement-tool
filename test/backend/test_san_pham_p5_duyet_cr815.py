@@ -44,9 +44,11 @@ def test_second_pair_same_supplier_code_condition_other_product_is_refused_whole
 def test_two_conflicting_pairs_inside_one_batch_refused(w):
     a = add_pair(w.db, w.p.cht, w.s.a, "A-001")
     b = add_pair(w.db, w.p.nap, w.s.a, "A-001")
-    assert "cùng mã bên họ" in fails([a.id, b.id], db=w.db)
+    #  Nêu hai mã đang tranh nhau; màn không hiện id nên câu lỗi không được nói bằng id (duoc-CR-917).
+    text = fails([a.id, b.id], db=w.db)
+    assert "CHT9001" in text and "NAP9001" in text and "chỉ duyệt được một" in text and "id" not in text.split()
     assert ap.approve_pairs(w.db, [a.id], USER).approved == [a.id]       # từng cặp vẫn duyệt được cặp đầu
-    assert "đã trỏ" in fails([b.id], db=w.db)
+    assert "đang dùng cho mã CHT9001" in fails([b.id], db=w.db)
 
 
 def test_same_code_other_condition_or_other_supplier_ok_and_empty_code_ok(w):

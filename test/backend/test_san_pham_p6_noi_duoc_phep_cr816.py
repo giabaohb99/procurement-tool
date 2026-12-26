@@ -140,6 +140,7 @@ def test_allowed_matrix_is_403_for_plain_readers_and_lists_scope_rows_for_bom_or
         row = [i for i in body["items"] if i["processor_code"] == "NGC9001"][0]
         assert row["record_no"] == 1 and row["relation_label"] and row["note"] == "ghi chú A"
         assert row["expiry_state"] in (0, 1, 2, 3, 4, 5) and "expiry_label" in row
+        assert row["biz_status"] and row["biz_status_label"]
 
 
 def test_allowed_matrix_filters_and_unrestricted_group(matrix, world, client_as):  # noqa: F811
@@ -164,6 +165,17 @@ def test_allowed_matrix_keyword_search(matrix, world, client_as):  # noqa: F811
     assert get(q="   ")["total"] == 2 and get(q="%")["total"] == 0 and get(q="_")["total"] == 0
     assert get(q="pháp lý giả", processor_id=b.id)["total"] == 1 and get(q="9001", processor_id=b.id)["total"] == 0
     assert c.get("/api/allowed-processors", params={"q": "x" * 101}).status_code == 422
+
+
+def test_search_without_d_stroke_finds_vietnamese_names(matrix, world, client_as):  # noqa: F811
+    """duoc-CR-917: gõ *d* phải ra tên có *đ* và ngược lại, ở cả ma trận lẫn ô chọn nơi gia công."""
+    db, a, *_ = matrix
+    a.name = "Nơi gia công Đại giả"
+    db.commit()
+    c = _login(world, client_as, "a1", bom=("read",))
+    for key in ("Dại giả", "Đại giả"):
+        assert [i["processor_code"] for i in c.get("/api/allowed-processors", params={"q": key}).json()["data"]["items"]] == ["NGC9001"]
+        assert [i["code"] for i in c.get("/api/processors/options", params={"q": key}).json()["data"]] == ["NGC9001"]
 
 
 def test_allowed_matrix_sort_keys_both_directions_and_validation(matrix, world, client_as):  # noqa: F811

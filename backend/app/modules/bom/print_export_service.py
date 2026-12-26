@@ -9,10 +9,12 @@ import re
 from decimal import Decimal
 
 from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import bom_codes as bc
 from app.core.export_xlsx import Col
+from app.modules.product.model import Product
 
 from .explode import explode_bom
 from .formula_view_log import formula_bom_ids_from_lines
@@ -38,6 +40,13 @@ def _head(detail: dict) -> dict:
     return {k: v for k, v in detail.items() if k not in ("lines", "warnings")}
 
 
+def _load_component_names(db: Session, product_ids: set[int]) -> dict[int, str]:
+    """Tên các thành phần của kết quả bung (hàm bung chỉ trả mã, tên lấy một lượt ở đây cho phiếu in và Excel)."""
+    if not product_ids:
+        return {}
+    return {r.id: r.name or "" for r in db.execute(select(Product.id, Product.name).where(Product.id.in_(product_ids)))}
+
+
 def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal) -> dict:
     """`{mode, qty, bom, lines, warnings, formula_bom_ids, rows}`.
 
@@ -57,10 +66,11 @@ def build_bom_sheet(db: Session, bom: Bom, levels: str, qty: Decimal) -> dict:
         result = explode_bom(db, bom.id, qty, levels=None)
     except BomExplodeError as exc:
         raise HTTPException(400, str(exc)) from None
-    lines = [dataclasses.asdict(ln) for ln in result.lines]
+    names = _load_component_names(db, {ln.component_id for ln in result.lines if ln.component_id})
+    lines = [{**dataclasses.asdict(ln), "component_name": names.get(ln.component_id, "")} for ln in result.lines]
     rows = [{"level": ln["level"], "parent_code": ln["parent_product_code"], "component_code": ln["component_code"],
-             "component_name": ln["component_text"], "role_label": ", ".join(bc.BOM_LINE_ROLE_SET.label_of(str(r)) for r in ln["line_roles"]),
-             "qty": ln["qty"], "unit_name": ln["unit_name"], "supplied_by_label": bc.BOM_SUPPLIER_SET.label_of(str(ln["supplied_by"])),
+             "component_name": ln["component_name"] or ln["component_text"], "role_label": ", ".join(bc.BOM_LINE_ROLE_SET.label_of(str(r)) for r in ln["line_roles"]),
+             "qty": ln["qty"], "unit_name": ln["unit_name"], "supplied_by_label": bc.BOM_SUPPLIER_SET.label_of(str(ln["effective_supplied_by"])),
              "loss_pct": None, "note": ""} for ln in lines]
     ids = formula_bom_ids_from_lines((ln["parent_bom_id"], r) for ln in lines for r in ln["line_roles"])
     return {"mode": "all", "qty": qty, "bom": _head(detail), "lines": lines,
