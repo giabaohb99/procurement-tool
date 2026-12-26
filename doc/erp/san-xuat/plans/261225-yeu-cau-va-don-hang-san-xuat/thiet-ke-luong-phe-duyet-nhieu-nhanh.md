@@ -331,6 +331,9 @@ Cầu nối của hai chứng từ (tệp thuộc Agent 5) gọi đúng các hà
 
 ### 11.1 Luồng cũ chạy như trước
 
+**Đổi so với trước ở luồng cũ (Agent 4 kiểm riêng trên tám loại chứng từ).** G1 đổi đúng một hành vi của luồng đang chạy, là sửa lỗi: khi quản trị **đổi thứ tự chặng** trên màn khai luồng rồi **sửa người duyệt** của một bước trong lúc có phiếu đang chạy, trước đây bản chụp của phiếu bị chép đè cả `seq` nên việc của chặng phiếu đang đứng bị hủy và giao cho người của bước vừa kéo lên. Nay bản chụp giữ chặng cũ của bước (`seq`, `branch_key`, `branch_mode`, `branch_code`), chỉ người duyệt, tên, hạn bám theo. Ca kiểm: phiếu đang ở chặng 1, kéo bước chặng 2 lên đầu, sửa người duyệt bước đó, mở phiếu: chặng 1 vẫn chờ đúng người cũ, tới chặng 2 thì giao người mới (bài `b17d`). Mọi hành vi khác của luồng cũ giữ nguyên.
+
+
 Chạy **không sửa** các bài sau, trước và sau thay đổi, trên SQLite và trên MySQL tạm:
 
 | Loại chứng từ | Bài kiểm |
