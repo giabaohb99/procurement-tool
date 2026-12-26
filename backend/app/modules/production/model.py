@@ -86,6 +86,12 @@ class ProductionRequestLine(Base, AuditMixin):
     qty_ordered: Mapped[Decimal] = mapped_column(QTY, default=ZERO)
     qty_produced: Mapped[Decimal] = mapped_column(QTY, default=ZERO)
     qty_received: Mapped[Decimal] = mapped_column(QTY, default=ZERO)
+    #  Bỏ phần còn lại (plan mục 15 điều 19): số còn chờ lúc bấm, bắt buộc lý do; Quản lý sản xuất hoàn lại được (về 0).
+    #  Số còn chờ lên đơn = qty - qty_ordered - qty_skipped.
+    qty_skipped: Mapped[Decimal] = mapped_column(QTY, default=ZERO)
+    skip_reason: Mapped[str] = mapped_column(String(500), default="")
+    skipped_by: Mapped[int | None] = _fk("tab_employee.id", nullable=True)
+    skipped_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     is_open: Mapped[bool] = mapped_column(Boolean, default=False)
     extra: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
@@ -107,6 +113,8 @@ class ProductionOrder(Base, AuditMixin, SoftDeleteMixin):
     )
 
     code: Mapped[str | None] = mapped_column(String(30), unique=True, nullable=True)   # DHSX + id 5 chữ số
+    #  Số đơn cũ trên sheet điều phối, cho đơn chuyển từ sheet (lát f); ô tìm danh sách tìm cả cột này.
+    legacy_code: Mapped[str] = mapped_column(String(50), default="", index=True)
     company_id: Mapped[int] = _fk("tab_company.id")
     processor_id: Mapped[int] = _fk("tab_supplier.id")
     order_date: Mapped[date] = mapped_column(Date)

@@ -48,6 +48,7 @@ ENTITY_LABELS = {
     "seal_request": "Phiếu đóng dấu",
     #  bao-CR-810 phase-02 mục 12: phiếu kho duyệt sau khi xác nhận.
     "stock_doc": "Phiếu kho",
+    "production_request": "Yêu cầu sản xuất",
 }
 
 #  Đường dẫn trong thư. Văn bản ghi thẳng đường của app v2; mấy loại còn lại ghi
@@ -80,6 +81,8 @@ ENTITY_LINKS = {
     "seal_request": "/approval-seal/{id}",
     #  Kho chỉ có ở app v2 — ghi thẳng đường v2.
     "stock_doc": "/inventory/docs/{id}",
+    #  Sản xuất chỉ có ở app v2 — ghi thẳng đường v2.
+    "production_request": "/production/requests/{id}",
 }
 
 

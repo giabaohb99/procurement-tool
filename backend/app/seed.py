@@ -868,7 +868,8 @@ STD_ROLES["mfg_manager"] = {"name": "Sản xuất — Quản lý sản xuất", 
     "legal_name": (["read", "print", "export"], "all"),
     #  Yêu cầu và Đơn hàng sản xuất (plan mục 11): xem hết, duyệt nhánh, đổi trạng thái, hủy và mở lại đơn, thấy đơn giá.
     "production_request": (["read", "print", "export"], "all"),
-    "production_order": (["read", "write", "approve", "cancel", "print", "export"], "all"),
+    #  Không `create` / `write`: Quản lý không lập, sửa, tách, gửi duyệt đơn, không ghi lần nhập (phiếu kiểm Q22).
+    "production_order": (["read", "approve", "cancel", "print", "export"], "all"),
     "production_price": (["read", "write"], "all"),
 }}
 STD_ROLES["mfg_bom_editor"] = {"name": "Sản xuất — Lập định mức và khai mã", "perms": {
@@ -889,18 +890,24 @@ STD_ROLES["mfg_legal"] = {"name": "Sản xuất — Pháp lý", "perms": {
 #  Yêu cầu và Đơn hàng sản xuất (plan mục 11, hop-dong-api.md mục 3.1). KHÔNG gán ai. Kinh doanh không có `production_order`:
 #  phần tiến độ của đơn hiện trên yêu cầu đọc ở máy chủ, không qua quyền đơn. Bộ phận ghi khối của mình theo nhánh duyệt
 #  (người được khai ở bước duyệt), không theo khóa, nên năm vai bộ phận chỉ cần xem.
+#  Plan điều 22: người lập sửa nháp của mình, người cùng phòng chỉ xem, trưởng phòng sửa theo phạm vi phòng. Một dòng quyền chỉ
+#  mang một phạm vi cho mọi hành động, nên Kinh doanh gán HAI vai: `mfg_sales` (của mình) + `mfg_sales_team` (xem cả phòng).
 STD_ROLES["mfg_sales"] = {"name": "Sản xuất — Kinh doanh lập yêu cầu", "perms": {
     **_CATALOG_READ,
-    "production_request": (["read", "create", "write", "cancel", "print", "export"], "dept"),
+    "production_request": (["read", "create", "write", "cancel", "print", "export"], "own"),
+}}
+STD_ROLES["mfg_sales_team"] = {"name": "Sản xuất — Kinh doanh xem yêu cầu cả phòng", "perms": {
+    "production_request": (["read", "print", "export"], "dept"),
 }}
 STD_ROLES["mfg_sales_head"] = {"name": "Sản xuất — Trưởng phòng Kinh doanh duyệt yêu cầu", "perms": {
     **_CATALOG_READ,
-    "production_request": (["read", "approve", "print", "export"], "dept"),
+    "production_request": (["read", "create", "write", "approve", "cancel", "print", "export"], "dept"),
 }}
 STD_ROLES["mfg_coordinator"] = {"name": "Sản xuất — Chuyên viên lên đơn", "perms": {
     **_CATALOG_READ,
     "production_request": (["read", "print", "export"], "company"),
-    "production_order": (["read", "create", "write", "print", "export"], "company"),
+    #  `approve` của đơn = đổi trạng thái tay, trả về tự động, bỏ phần còn lại; Hủy đơn, mở lại, hoàn lại là `cancel`.
+    "production_order": (["read", "create", "write", "approve", "print", "export"], "company"),
 }}
 #  Gán KÈM vai Chuyên viên cho người được xem và sửa đơn giá gia công.
 STD_ROLES["mfg_price"] = {"name": "Sản xuất — Đơn giá gia công", "perms": {

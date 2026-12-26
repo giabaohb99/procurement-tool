@@ -16,7 +16,7 @@ class ProductionRequestStatus(IntEnum):
     PENDING = 20        # chờ duyệt
     APPROVED = 30       # đã duyệt, chờ lên đơn
     IN_PROGRESS = 40    # đang thực hiện: đã có đơn
-    COMPLETED = 50      # hoàn thành: mọi đơn liên kết đã xong và đủ số
+    COMPLETED = 50      # hoàn thành: mọi dòng hết số chờ lên đơn và mọi đơn chứa dòng đã đóng hoặc hủy (plan mục 5.2)
     RETURNED = 60       # bị trả lại
     CANCELLED = 70      # đã hủy
 
