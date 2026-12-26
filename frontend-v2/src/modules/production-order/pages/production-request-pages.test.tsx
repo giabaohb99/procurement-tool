@@ -8,6 +8,8 @@ const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn(), warning: vi.fn(), info: vi.fn() } }))
 
 const denied = new Set<string>()
+//  Bài kiểm trang chạy trên kho mẫu, không theo công tắc chung.
+vi.mock('../api/data-source', () => ({ isMock: () => true }))
 vi.mock('@/core/authorization/use-permission', () => ({
   usePermission: () => ({ can: (_entity: string, action: string) => !denied.has(action), canAccess: () => true }),
 }))

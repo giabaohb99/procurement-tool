@@ -29,6 +29,7 @@ import {
   useRequestOptions,
 } from '../hooks/use-production-requests'
 import type { ProductionRequestDetail, RequestOption } from '../types/production-request'
+import { readFieldErrors } from '../utils/order-line-draft'
 import { todayIso } from '../utils/parse-typed-date'
 import {
   emptyRequestLine,
@@ -48,6 +49,9 @@ export function ProductionRequestFormPage() {
   const id = idParam && /^\d+$/.test(idParam) ? Number(idParam) : null
   const isNew = idParam === undefined
   const { data: request, isLoading } = useProductionRequest(id)
+  //  Đã mở để sửa thì giữ biểu mẫu tới khi rời trang: gửi duyệt xong máy chủ trả can_edit = false TRƯỚC khi kịp chuyển trang.
+  const [openedId, setOpenedId] = useState<number | null>(null)
+  if (request?.actions.can_edit && openedId !== request.id) setOpenedId(request.id)
 
   if (isNew) {
     return can(PRODUCTION_ENTITY.request, 'create') ? (
@@ -67,7 +71,7 @@ export function ProductionRequestFormPage() {
       </PageContainer>
     )
   }
-  if (!request?.actions.can_edit) {
+  if (!request || (!request.actions.can_edit && openedId !== request.id)) {
     return (
       <ErrorState
         title={request ? `Không sửa được ${request.code}` : 'Không tìm thấy yêu cầu sản xuất'}
@@ -317,15 +321,6 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
 /** Giữ mục đang lưu trên yêu cầu dù danh mục không còn trả về (đã ngừng dùng), kẻo ô hiện số thay cho tên. */
 function withCurrent(options: RequestOption[], id: number | null | undefined, name = ''): RequestOption[] {
   return !id || options.some((option) => option.id === id) ? options : [{ id, name }, ...options]
-}
-
-/** Lỗi theo ô: máy chủ đặt ở `error.details.errors`, dữ liệu mẫu đặt ở `errors`. */
-function readFieldErrors(error: unknown): { field: string; message: string }[] {
-  const data = (
-    error as { response?: { data?: { errors?: unknown; error?: { details?: { errors?: unknown } | null } } } }
-  )?.response?.data
-  const errors = data?.error?.details?.errors ?? data?.errors
-  return Array.isArray(errors) ? errors : []
 }
 
 function RequiredSelect({

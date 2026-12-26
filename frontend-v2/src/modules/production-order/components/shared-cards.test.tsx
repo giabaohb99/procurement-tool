@@ -43,8 +43,8 @@ describe('thẻ chung (dữ liệu mẫu)', () => {
   it('Lịch sử thao tác và Lịch sử phê duyệt vẽ dòng trang đưa vào', () => {
     wrap(
       <>
-        <SharedAuditCard entity="production_request" entityId={12} area="request" mockEntries={[{ at: '2026-12-01', by_name: 'Nhân viên kinh doanh 1', text: 'Lập yêu cầu' }]} />
-        <SharedApprovalCard entity="production_request" entityId={12} area="request" mockEvents={[{ at: '2026-12-01', by_name: 'Trưởng phòng Kinh doanh', text: 'Duyệt yêu cầu', tone: 'ok' }]} />
+        <SharedAuditCard entity="production_request" entityId={12} area="order" mockEntries={[{ at: '2026-12-01', by_name: 'Nhân viên kinh doanh 1', text: 'Lập yêu cầu' }]} />
+        <SharedApprovalCard entity="production_request" entityId={12} area="order" mockEvents={[{ at: '2026-12-01', by_name: 'Trưởng phòng Kinh doanh', text: 'Duyệt yêu cầu', tone: 'ok' }]} />
       </>,
     )
     expect(screen.getByText('Lập yêu cầu')).toBeInTheDocument()

@@ -27,6 +27,7 @@ import { SearchSelect } from '@/shared/ui/search-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { STICKY_TOOLBAR_TOP } from '@/shared/ui/sticky-toolbar'
 import { productionProgressApi } from '../api/production-progress-api'
+import { MockDataBanner } from '../components/mock-data-banner'
 import { ProgressCard } from '../components/progress-card'
 import { ORDER_STATUS_DEFS } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
@@ -160,6 +161,7 @@ export function ProductionProgressPage() {
           )
         }
       />
+      <MockDataBanner areas={['progress']} />
       <Card
         ref={stickyRef}
         className="group flex min-h-0 flex-1 flex-col p-4"

@@ -24,6 +24,19 @@ describe('productionRequestApi khi nối máy chủ', () => {
     expect((await productionRequestApi.approverPreview(1)).name).toBe('Chưa khai luồng duyệt')
   })
 
+  it('ô chọn mã hàng đòi loại Thành phẩm, kẻo máy chủ chỉ trả mã của Thu mua', async () => {
+    apiGet.mockResolvedValue({ items: [{ id: 5, code: 'HH-A', name: 'A', item_group: 'Thuốc', unit: 'Chai' }] })
+    const [product] = await productionRequestApi.products('hh')
+    expect(apiGet.mock.lastCall?.[1].params).toMatchObject({ search: 'hh', item_role: 4, is_active: true })
+    expect(product).toMatchObject({ id: 5, category_name: 'Thuốc', unit_name: 'Chai', legal_name: '', pack_size: 0 })
+  })
+
+  it('ô lọc Người lập đọc được mảng trả thẳng, không phân trang', async () => {
+    apiGet.mockResolvedValue([{ id: 7, name: 'Nhân viên 1' }])
+    expect(await productionRequestApi.options('requester')).toMatchObject([{ id: 7, name: 'Nhân viên 1' }])
+    expect(apiGet.mock.lastCall?.[0]).toBe('/api/production-requests/meta/requesters')
+  })
+
   it('xuất Excel chỉ gửi ids khi có chọn dòng', async () => {
     await productionRequestApi.export({ status: '20' })
     expect(downloadFile.mock.lastCall?.[2]).toEqual({ status: '20' })
