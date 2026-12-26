@@ -9,7 +9,8 @@ vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn(), warning
 
 const denied = new Set<string>()
 //  Bài kiểm trang chạy trên kho mẫu, không theo công tắc chung.
-vi.mock('../api/data-source', () => ({ isMock: () => true }))
+const source = vi.hoisted(() => ({ orderMock: false }))
+vi.mock('../api/data-source', () => ({ isMock: (area: string) => area !== 'order' || source.orderMock }))
 vi.mock('@/core/authorization/use-permission', () => ({
   usePermission: () => ({ can: (_entity: string, action: string) => !denied.has(action), canAccess: () => true }),
 }))
@@ -314,6 +315,17 @@ it('Lên đơn mở thẻ Chờ lên đơn, đánh dấu sẵn các dòng còn c
   const { router, user } = openPage(routes.requestDetail(22))
   await user.click(await screen.findByRole('button', { name: 'Lên đơn' }))
   expect(router.state.location.search).toBe('?view=waiting&lines=2201,2202')
+})
+
+it('khu đơn còn dữ liệu mẫu thì nút Lên đơn tắt, kèm dòng nhắc', async () => {
+  source.orderMock = true
+  try {
+    openPage(routes.requestDetail(22))
+    expect(await screen.findByRole('button', { name: 'Lên đơn' })).toBeDisabled()
+    expect(screen.getByText(/phần Đơn hàng sản xuất chưa nối máy chủ/)).toBeInTheDocument()
+  } finally {
+    source.orderMock = false
+  }
 })
 
 describe('xuất Excel các yêu cầu đã chọn (plan điều 29)', () => {
