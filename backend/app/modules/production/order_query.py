@@ -185,7 +185,9 @@ def waiting_query(db: Session, *, company_ids_subquery=None, company_id: int | N
         query = query.filter(ProductionRequestLine.wish_processor_id == wish_processor_id)
     text = (q or "").strip()
     if text:
-        query = query.filter(ProductionRequestLine.product_code.like(f"{text}%"))
+        #  Ô tìm ghi *Tìm mã hàng, số yêu cầu*: khớp đầu mã hàng HOẶC đầu số yêu cầu (rà của Agent 6, bước B4 hướng dẫn).
+        query = query.filter(or_(ProductionRequestLine.product_code.startswith(text, autoescape=True),
+                                 ProductionRequest.code.startswith(text, autoescape=True)))
     return query
 
 

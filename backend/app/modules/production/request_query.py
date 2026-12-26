@@ -5,6 +5,7 @@ từng dòng. Kinh doanh không có quyền đơn: hai thẻ của đơn bỏ `o
 """
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 
 from sqlalchemy import exists, func, or_
 from sqlalchemy.orm import Session
@@ -169,17 +170,23 @@ def detail(db: Session, req: ProductionRequest, build_actions) -> dict:
     from app.modules.product.model import Product
     from app.modules.supplier.model import Supplier
 
-    lines = (db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == req.id)
-             .order_by(ProductionRequestLine.line_no).all())
-    products = {p.id: p for p in db.query(Product.id, Product.name, Product.legal_name, Product.item_group)
-                .filter(Product.id.in_({ln.product_id for ln in lines}))} if lines else {}
-    units = name_map(db, Unit, (ln.unit_id for ln in lines))
-    processors = name_map(db, Supplier, (ln.wish_processor_id for ln in lines))
+    #  Dòng kèm tên sản phẩm, đơn vị, nơi gia công đề xuất trong MỘT câu (nối trái theo khóa chính; đo H04 của Agent 3).
+    rows = (db.query(ProductionRequestLine, Product.name, Product.legal_name, Product.item_group, Unit.name,
+                     Supplier.name)
+            .outerjoin(Product, Product.id == ProductionRequestLine.product_id)
+            .outerjoin(Unit, Unit.id == ProductionRequestLine.unit_id)
+            .outerjoin(Supplier, Supplier.id == ProductionRequestLine.wish_processor_id)
+            .filter(ProductionRequestLine.request_id == req.id)
+            .order_by(ProductionRequestLine.line_no).all())
+    lines = [r[0] for r in rows]
+    products = {r[0].id: SimpleNamespace(name=r[1] or "", legal_name=r[2] or "", item_group=r[3] or "") for r in rows}
+    units = {r[0].unit_id: r[4] or "" for r in rows if r[0].unit_id}
+    processors = {r[0].wish_processor_id: r[5] or "" for r in rows if r[0].wish_processor_id}
     order_statuses = _line_order_statuses(db, [ln.id for ln in lines])
     blocking = {int(s) for s in BLOCKING_ORDER_STATUSES}
     out_lines = []
     for ln in lines:
-        product = products.get(ln.product_id)
+        product = products.get(ln.id)
         lead_days = (ln.need_date - req.request_date).days if ln.need_date and req.request_date else None
         out_lines.append({
             "id": ln.id, "line_no": ln.line_no, "product_id": ln.product_id, "product_code": ln.product_code,
