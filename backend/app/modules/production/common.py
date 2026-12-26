@@ -1,0 +1,75 @@
+"""Phần dùng chung của hai chứng từ Sản xuất: phân trang trần 200, lỗi theo ô, đổi số và tên (hop-dong-api.md mục 2)."""
+from decimal import Decimal
+from typing import Iterable
+
+from fastapi import Query
+from sqlalchemy.orm import Session
+
+from app.core.response import error
+
+MAX_PAGE_SIZE = 200
+
+
+def page_params(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=MAX_PAGE_SIZE)) -> dict:
+    """Phân trang riêng, trần 200 (hàm `pagination` chung cho tới 5.000)."""
+    return {"page": page, "page_size": page_size, "offset": (page - 1) * page_size, "limit": page_size}
+
+
+class FieldErrors(Exception):
+    """Lỗi kiểm dữ liệu theo ô. Một lần trả hết lỗi, không dừng ở lỗi đầu."""
+
+    def __init__(self, errors: list[dict]):
+        super().__init__(errors[0]["message"] if errors else "")
+        self.errors = errors
+
+    def response(self):
+        first = self.errors[0]["message"]
+        more = len(self.errors) - 1
+        message = f"{first} (và {more} lỗi khác)" if more > 0 else first
+        return error(message, code="validation_error", status_code=400, details={"errors": self.errors})
+
+
+def dec(value) -> str | None:
+    """Số lượng, tiền trả dạng chuỗi để không mất số lẻ."""
+    if value is None:
+        return None
+    return str(value if isinstance(value, Decimal) else Decimal(str(value)))
+
+
+def parse_int_list(raw: str | None) -> list[int]:
+    """`"10,20"` -> `[10, 20]`; bỏ phần không phải số."""
+    if not raw:
+        return []
+    return [int(p) for p in str(raw).split(",") if p.strip().lstrip("-").isdigit()]
+
+
+def sort_params(sort: str | None = Query(None), order: str | None = Query(None), sort_by: str | None = Query(None),
+                sort_dir: str | None = Query(None)) -> tuple[str, str]:
+    """Nhận cả `sort`/`order` (hợp đồng) lẫn `sort_by`/`sort_dir` (bảng dữ liệu chung của ERP v2)."""
+    key = (sort or sort_by or "").strip()
+    direction = (order or sort_dir or "desc").strip().lower()
+    return key, ("asc" if direction == "asc" else "desc")
+
+
+def order_by(column, direction: str, id_column) -> list:
+    """Sắp xếp: ô trống luôn cuối dù chiều nào; bằng nhau thì theo id giảm dần để trang sau không lặp dòng."""
+    from app.core.sort_order import build_blank_last_order, with_stable_tiebreak
+
+    return with_stable_tiebreak(build_blank_last_order(column, direction), id_column)
+
+
+def name_map(db: Session, model, ids: Iterable[int | None], attr: str = "name") -> dict[int, str]:
+    """Một câu lấy tên của nhiều id."""
+    wanted = {int(i) for i in ids if i}
+    if not wanted:
+        return {}
+    column = getattr(model, attr)
+    return {row[0]: row[1] or "" for row in db.query(model.id, column).filter(model.id.in_(wanted))}
+
+
+def employee_of_user(db: Session, user):
+    """Hồ sơ nhân sự gắn với tài khoản (cột chứng từ là id nhân sự). `None` khi tài khoản chưa gắn."""
+    from app.modules.employee.model import Employee
+
+    employee_id = getattr(user, "employee_id", 0) or 0
+    return db.get(Employee, employee_id) if employee_id else None
