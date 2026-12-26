@@ -100,6 +100,23 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     expect(order(40).expected_date).toBeNull()
   })
 
+  it('xóa ngày gửi rồi bấm Thôi ở hộp hỏi: không đổi gì, ô trở về ngày đang lưu', async () => {
+    confirmMock.mockResolvedValueOnce(false)
+    openPage(40)
+    await screen.findByRole('heading', { name: 'DHSX00040' })
+    typeDate('Ngày gửi đơn NCC', '')
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1))
+    expect(order(40).sent_date).toBe('2026-12-12')
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ngày gửi đơn NCC' })).toHaveValue('12/12/2026'))
+  })
+
+  it('Ghi chú của đơn là ô khóa; nhãn cột Còn lại theo bản mẫu', async () => {
+    openPage(43)
+    await screen.findByRole('heading', { name: 'DHSX00043' })
+    expect(screen.queryByRole('textbox', { name: 'Ghi chú' })).toBeNull()
+    expect(screen.getAllByText(/^(Chưa SX hết|SX đủ|SX vượt)$/).length).toBeGreaterThan(0)
+  })
+
   it('ô chữ lưu khi rời ô và chỉ khi đã đổi', async () => {
     openPage(43)
     const box = await screen.findByRole('textbox', { name: 'Ghi chú NCC' })

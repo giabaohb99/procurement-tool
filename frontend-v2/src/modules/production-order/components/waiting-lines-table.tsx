@@ -13,15 +13,16 @@ import { useSetUrlParams } from '@/shared/hooks/use-url-param-state'
 import { useUrlSearchParam } from '@/shared/hooks/use-url-search-param'
 import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
-import { ReasonConfirmDialog } from '@/shared/ui/reason-confirm-dialog'
 import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { cn } from '@/shared/utils/cn'
 
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
+import { ReasonDialog } from './reason-dialog'
 import { useCompanyOptions, useProcessorOptions, useRestoreRemaining, useSkipRemaining, useWaitingLines } from '../hooks/use-production-orders'
 import type { WaitingLine } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
+import { readFieldErrors } from '../utils/order-line-draft'
 import { parseLineIds } from '../utils/parse-line-ids'
 import { formatIsoDate } from '../utils/parse-typed-date'
 
@@ -48,6 +49,7 @@ export function WaitingLinesTable() {
   const skip = useSkipRemaining()
   const restore = useRestoreRemaining()
   const [skipping, setSkipping] = useState<WaitingLine | null>(null)
+  const [skipError, setSkipError] = useState('')
   const page = positiveInt(searchParams.get(P.page), 1)
   const pageSize = Math.min(200, positiveInt(searchParams.get(P.size), appConfig.defaultPageSize))
   const company = Number(searchParams.get(P.company)) || undefined
@@ -266,22 +268,28 @@ export function WaitingLinesTable() {
           unitLabel: 'dòng',
         }}
       />
-      <ReasonConfirmDialog
+      <ReasonDialog
         open={skipping != null}
-        onOpenChange={(open) => !open && setSkipping(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSkipping(null)
+            setSkipError('')
+          }
+        }}
         title="Bỏ phần còn lại của dòng?"
         description={
           skipping
             ? `${skipping.request_code} · ${skipping.product_code}: bỏ ${formatQty(skipping.qty_remaining)} còn chờ, dòng không còn chờ lên đơn và yêu cầu đóng được. Quản lý sản xuất hoàn lại được.`
             : undefined
         }
-        placeholder="Ví dụ: Kinh doanh chỉ còn cần 4.000"
         confirmText="Bỏ phần còn lại"
         maxLength={500}
         pending={skip.isPending}
+        error={skipError}
         onConfirm={(reason) => {
           if (!skipping) return
           const row = skipping
+          setSkipError('')
           skip.mutate(
             { requestLineId: row.request_line_id, reason },
             {
@@ -290,7 +298,12 @@ export function WaitingLinesTable() {
                 setSkipping(null)
                 if (selection.selectedIds.has(row.request_line_id)) selection.toggleRow(row.request_line_id)
               },
-              onError: (error) => toast.error(extractErrorMessage(error)),
+              onError: (error) => {
+                //  Lỗi ở ô lý do (plan điều 37) hiện ngay dưới ô; lỗi khác báo nổi.
+                const reasonError = readFieldErrors(error).find((item) => item.field === 'reason')
+                if (reasonError) setSkipError(reasonError.message)
+                else toast.error(extractErrorMessage(error))
+              },
             },
           )
         }}

@@ -89,17 +89,19 @@ describe('order-line-draft', () => {
     expect(toOrderLineInput({ ...fromPrefillLine(prefillLine), id: 9 }).id).toBe(9)
   })
 
-  it('đọc lỗi theo ô ở cả chỗ của máy chủ ERP lẫn của dữ liệu mẫu', () => {
+  it('đọc lỗi theo ô ở cả chỗ của máy chủ ERP lẫn của dữ liệu mẫu; dòng đếm từ 1', () => {
     const errors = [
-      { field: 'lines[1].qty_ordered', message: 'Số đặt phải lớn hơn 0' },
+      { field: 'lines[2].qty_ordered', message: 'Số đặt phải lớn hơn 0' },
       { field: 'processor_id', message: 'Chọn nơi gia công' },
-      { field: 'lines[0].need_date', message: 'bỏ qua' },
+      { field: 'lines[1].need_date', message: 'bỏ qua' },
+      { field: 'lines[1].request_line_id', message: 'Dòng yêu cầu ngoài phạm vi' },
+      { field: 'lines[0].qty_ordered', message: 'chỉ số 0 không có, bỏ qua' },
     ]
     expect(readFieldErrors({ response: { data: { error: { details: { errors } } } } })).toEqual(errors)
     expect(readFieldErrors({ response: { data: { errors } } })).toEqual(errors)
     expect(readFieldErrors(new Error('x'))).toEqual([])
     expect(parseOrderErrors(errors)).toEqual({
-      lines: { 1: { qty_ordered: 'Số đặt phải lớn hơn 0' } },
+      lines: { 0: { product_id: 'Dòng yêu cầu ngoài phạm vi' }, 1: { qty_ordered: 'Số đặt phải lớn hơn 0' } },
       header: { processor_id: 'Chọn nơi gia công' },
     })
   })

@@ -76,9 +76,9 @@ describe('Trang tạo, sửa đơn (dữ liệu mẫu, mục 6.3)', () => {
     expect(error.response.data.errors.map((e) => e.field)).toEqual([
       'company_id',
       'processor_id',
-      'lines[0].product_id',
-      'lines[0].qty_ordered',
-      'lines[0].qty_sample',
+      'lines[1].product_id',
+      'lines[1].qty_ordered',
+      'lines[1].qty_sample',
     ])
     expect(getMockDb().orders).toHaveLength(22)
   })

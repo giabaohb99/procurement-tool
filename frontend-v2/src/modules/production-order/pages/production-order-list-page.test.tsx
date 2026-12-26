@@ -87,7 +87,10 @@ describe('M5 Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bỏ phần còn lại' }))
     const dialog = await screen.findByRole('dialog')
     const confirmButton = within(dialog).getByRole('button', { name: 'Bỏ phần còn lại' })
-    expect(confirmButton).toBeDisabled()
+    //  Plan điều 37: lý do trống hay toàn khoảng trắng báo ngay tại ô, không gửi đi.
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: '   ' } })
+    fireEvent.click(confirmButton)
+    expect(within(dialog).getByText('Cần ghi lý do')).toBeInTheDocument()
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Kinh doanh không cần nữa' } })
     fireEvent.click(confirmButton)
     expect(await screen.findByText('Không có dòng nào khớp.')).toBeInTheDocument()
