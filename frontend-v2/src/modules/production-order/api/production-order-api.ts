@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut, downloadFile } from '@/core/api'
+import { apiGet, apiPatch, apiPost, apiPut, downloadFile } from '@/core/api'
 
 import { orderStatusDef } from '../config/order-status'
 import { REQUEST_STATUS } from '../config/request-status'
@@ -9,6 +9,10 @@ import { MockApiError, matchesQuery, mockDelay, mockNotFound, paginate, qty, sor
 import type { MockOrder, MockRequest, MockRequestLine } from '../mock/mock-types'
 import type { PageResult } from '../types/common'
 import type {
+  OrderApprovalBranch,
+  OrderDatesPatch,
+  OrderHeaderPatch,
+  OrderMutationResult,
   OrderPrefill,
   OrderSaveInput,
   OrderSaveResult,
@@ -20,7 +24,16 @@ import type {
   WaitingLineParams,
 } from '../types/production-order'
 import { isMock } from './data-source'
-import { mockGetOrder, mockPrefill, mockSaveOrder } from './production-order-mock'
+import {
+  mockGetOrder,
+  mockOrderBranches,
+  mockOrderLog,
+  mockPatchDates,
+  mockPatchOrder,
+  mockPrefill,
+  mockSaveOrder,
+  mockSubmitOrder,
+} from './production-order-mock'
 
 const BASE = '/api/production-orders'
 
@@ -86,6 +99,37 @@ export async function getProductionOrder(id: number): Promise<ProductionOrderDet
 export async function saveProductionOrder(id: number | null, input: OrderSaveInput): Promise<OrderSaveResult> {
   if (isMock('order')) return mockSaveOrder(id, input)
   return id === null ? apiPost<OrderSaveResult>(BASE, input) : apiPut<OrderSaveResult>(`${BASE}/${id}`, input)
+}
+
+/** Sửa nhanh ô chữ, người phụ trách, ngày đơn (mục 6.5). */
+export async function patchProductionOrder(id: number, patch: OrderHeaderPatch): Promise<OrderMutationResult> {
+  if (isMock('order')) return mockPatchOrder(id, patch)
+  return apiPatch<OrderMutationResult>(`${BASE}/${id}`, patch)
+}
+
+/** Ba ngày mốc; lưu xong máy tính lại trạng thái (mục 6.5). */
+export async function patchOrderDates(id: number, patch: OrderDatesPatch): Promise<OrderMutationResult> {
+  if (isMock('order')) return mockPatchDates(id, patch)
+  return apiPatch<OrderMutationResult>(`${BASE}/${id}/dates`, patch)
+}
+
+export async function submitProductionOrder(id: number): Promise<OrderMutationResult> {
+  if (isMock('order')) return mockSubmitOrder(id)
+  return apiPost<OrderMutationResult>(`${BASE}/${id}/submit`, {})
+}
+
+/**
+ * Nhánh duyệt của lưới bảy bộ phận. Máy chủ chưa trả (chờ G1 thêm tên nhánh vào đường duyệt chung):
+ * nhánh thật trả `null` để màn chỉ vẽ dòng thời gian duyệt.
+ */
+export async function listOrderBranches(id: number): Promise<OrderApprovalBranch[] | null> {
+  if (isMock('order')) return mockOrderBranches(id)
+  return null
+}
+
+/** Dòng nhật ký cho thẻ Lịch sử thao tác khi khu đơn còn dữ liệu mẫu; nối máy chủ thì thẻ tự đọc AuditTimeline. */
+export function orderMockAuditEntries(id: number): { at: string; by_name: string; text: string }[] {
+  return isMock('order') ? mockOrderLog(id) : []
 }
 
 /* ---------- dữ liệu mẫu ---------- */
