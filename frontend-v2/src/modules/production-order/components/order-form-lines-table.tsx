@@ -17,17 +17,18 @@ import {
 import { RequestProductName } from './request-product-name'
 import { RequestProductSelect } from './request-product-select'
 
+//  Bề rộng đủ để mười cột nằm gọn ở khổ 1440 như bản mẫu 1.1 (M6).
 const COLUMNS: LinesTableColumn[] = [
-  { key: 'line_no', header: 'No.', width: 48, align: 'center' },
-  { key: 'request_code', header: 'Từ yêu cầu', width: 110 },
-  { key: 'product_code', header: 'Mã hàng *', width: 150, minWidth: 130, hideable: false },
-  { key: 'product_name', header: 'Tên sản phẩm', width: 200, wrap: true },
-  { key: 'unit_name', header: 'ĐVT', width: 60, compactHidden: true },
-  { key: 'wish_processor_name', header: 'NCC Kinh doanh đề xuất', width: 160, wrap: true, compactHidden: true },
-  { key: 'qty_available', header: 'Còn chờ lên đơn', width: 120, align: 'right' },
-  { key: 'qty_ordered', header: 'SL đặt *', width: 150, minWidth: 130, hideable: false },
-  { key: 'qty_sample', header: 'SL mẫu Lab', width: 110 },
-  { key: 'actions', header: 'Thao tác', width: 72, align: 'center', hideable: false },
+  { key: 'line_no', header: 'No.', width: 44, align: 'center' },
+  { key: 'request_code', header: 'Từ yêu cầu', width: 100 },
+  { key: 'product_code', header: 'Mã hàng *', width: 140, minWidth: 120, hideable: false },
+  { key: 'product_name', header: 'Tên sản phẩm', width: 180, wrap: true },
+  { key: 'unit_name', header: 'ĐVT', width: 56, compactHidden: true },
+  { key: 'wish_processor_name', header: 'NCC Kinh doanh đề xuất', width: 150, wrap: true, compactHidden: true },
+  { key: 'qty_available', header: 'Còn chờ lên đơn', width: 110, align: 'right' },
+  { key: 'qty_ordered', header: 'SL đặt *', width: 130, minWidth: 120, hideable: false },
+  { key: 'qty_sample', header: 'SL mẫu Lab', width: 100 },
+  { key: 'actions', header: 'Thao tác', width: 64, align: 'center', hideable: false },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
 interface OrderFormLinesTableProps {

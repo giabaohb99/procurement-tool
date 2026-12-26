@@ -149,7 +149,8 @@ Nguồn đối chiếu là plan mục 18 (danh sách trường lấy từ sheet 
 | Gói chính của trang chi tiết (Thông tin chung và Sản phẩm) | không quá 200 ms | không quá 8 |
 | Mỗi thẻ tải riêng (duyệt, nhập kho, vật tư, công nợ, tệp, trao đổi, lịch sử) | không quá 200 ms | không quá 4 |
 | Mở popup dòng | không quá 200 ms | không quá 5 (hai câu là gác quyền và phạm vi của khung chung) |
-| Lưu popup dòng với 20 lần nhập | không quá 800 ms | không tăng theo bình phương số dòng |
+| Lưu popup dòng, tới 3 lần nhập (ghi sổ ngay) | không quá 800 ms | không tăng theo bình phương số dòng |
+| Lưu popup dòng với 20 lần nhập (plan điều 53) | bước lưu không quá 500 ms; ghi sổ mỗi lần nhập không quá 250 ms, có hiện tiến độ | số câu mỗi lần nhập không tăng theo số lần nhập đã có của dòng |
 | Tiến độ sản xuất (trang 20 dòng, có lọc và sắp xếp) | không quá 400 ms | không quá 6 |
 | Xuất Excel 10.000 dòng | không quá 15 giây; nhiều hơn thì chạy nền | |
 

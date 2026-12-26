@@ -438,12 +438,12 @@ export interface PayableEntry {
   stock_doc_code: string
   product_code: string
   qty: string
-  unit_price: string
+  unit_price: string | null
   amount: string
   vat: string
   total: string
-  /** Phần chưa đưa vào yêu cầu thanh toán nào; lớn hơn 0 thì còn lập phiếu được. */
-  not_requested: string
+  /** Khoản còn nợ và chưa có yêu cầu thanh toán nào đang sống trỏ vào: còn lập phiếu được. */
+  not_requested: boolean
 }
 
 export interface PayableRequest {
@@ -451,14 +451,15 @@ export interface PayableRequest {
   code: string
   date: string
   amount: string
-  status: number
+  /** Mã trạng thái của phiếu Tài chính: draft, submitted, approved, paid... */
+  status: string
   status_label: string
   creator_name: string
   note: string
 }
 
 export interface OrderPayables {
-  /** Thuế suất (%) của nơi gia công (plan điều 49, chủ dự án chốt); `null` là không tính thuế. Chỉ xem. */
+  /** Thuế suất của nơi gia công dạng tỉ lệ (`'0.08'` là 8%; plan điều 49); `null` là không tính thuế. Chỉ xem. */
   vat_rate: string | null
   payable: string
   requested: string

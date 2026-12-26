@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 19:05.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 20:30.
 
 ## 1. Nhìn nhanh
 
@@ -12,17 +12,17 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 |---|---|---|---|---|---|---|---|
 | **Duyệt nhiều nhánh** | 15% | 100% | 100% | 100% | 50% | `█████████░ 88%` | **Đã lên dev** (bản 8abfce60c). Bộ bài kiểm duyệt cũ 1.816 đạt, 0 đỏ. Còn Agent 4 bấm thật tám loại chứng từ cũ trên dev |
 | **Yêu cầu sản xuất** | 20% | 100% | 100% | 100% | 75% | `█████████░ 94%` | Agent 4 bấm thật trên dev: đạt gần hết. Còn một lỗi chặn đang sửa (ô Công ty chỉ được chọn trong phạm vi của người lập, điều 42) và phần chưa thử được vì chờ màn Đơn hàng. Bản sửa múi giờ đã lên dev |
-| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 100% | 100% | 75% | 50% | `████████░░ 81%` | Máy chủ: đủ, kể cả in đơn theo mẫu mặc định (Agent 3). Màn hình đủ; Agent 2 soát lượt cuối so với bản mẫu. **Đã lên dev** (bản 3808ada54), chạy trên máy chủ thật: lên đơn, sửa, tách, duyệt bảy bộ phận, đổi trạng thái, đóng và mở lại. Còn Agent 4 và chủ dự án bấm thật |
-| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 100% | 100% | 60% | 50% | `████████░░ 78%` | Hai lỗi nặng (lập trùng phiếu khi hai người lưu cùng lúc; *Nhận về kho* dừng ở Đang vận chuyển) và lỗi số trên đơn **đã có bản sửa**, bài kiểm nhiều luồng trên MySQL đạt. Chờ Agent 6 đo lại kịch bản cũ rồi dựng dev lượt sáu. Tốc độ đã đo: lưu 20 lần nhập 679 ms (ngưỡng 800) |
+| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 100% | 100% | 75% | 50% | `████████░░ 81%` | Đã lên dev, chạy máy chủ thật. Danh sách đơn còn 401 ms trên dữ liệu lớn (ngưỡng 300), Agent 5 sửa. Agent 2 soát lượt cuối so với bản mẫu. Còn Agent 4 và chủ dự án bấm thật |
+| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 100% | 100% | 50% | 50% | `████████░░ 75%` | Lỗi lập trùng phiếu, số trên đơn thiếu, *Nhận về kho* đã có bản sửa. **Agent 4 tìm thêm hai lỗi nhiều người cùng lúc:** tách hoặc sửa đơn lúc người khác đang ghi sổ thì báo lỗi máy chủ; đóng đơn lúc người khác đang lưu thì lần nhập lọt vào đơn đã đóng. Agent 5 và Agent 3 sửa theo một thứ tự khóa chung. Tốc độ: 20 lần nhập mất 3,6 giây, đổi sang lưu trước rồi ghi sổ lần lượt có hiện tiến độ (plan điều 53) |
 | **Tiến độ sản xuất và bản in danh sách hàng cần nhận** | 10% | 100% | 100% | 50% | 50% | `████████░░ 75%` | Màn Tiến độ đã lên dev chạy số thật. Nút In và trang in Danh sách hàng cần nhận đã đẩy, lên dev ở lượt kế. Còn rà và bấm thật |
 
 **Cách tính.** Mỗi phần việc đi qua bốn bước, mỗi bước một phần tư: máy chủ xong, màn hình xong, Agent 4 rà không còn lỗi chặn, lên dev và bấm thật đạt. Bước làm dở là số A1 ước lượng theo các hạng mục đã xong so với còn lại ở cột *Còn lại*, không phải số đo chính xác. Số tổng của cả đợt là trung bình có tỷ trọng; tỷ trọng theo khối lượng việc A1 ước lượng. Con số chỉ lên 100% khi đã bấm thật trên dev, nên mã đẩy xong mà chưa rà, chưa lên dev thì mới được một nửa.
 
 **Chuẩn bị kiểm thử: đủ.** Phiếu kiểm đã có (hơn 130 mục so màn với bản mẫu, hơn 40 thao tác, 28 ca quyền); kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ của tám loại chứng từ đã có mốc: không có bài đỏ có sẵn.
 
-**Mở thêm chiều 26/12, tính riêng: Công nợ nơi gia công `██░░░░░░░░ 20%`.** Thiết kế đã có; thẻ Công nợ trên đơn đã dựng bằng dữ liệu mẫu (Agent 2); máy chủ Agent 5 làm sau phần tốc độ. Chủ dự án chốt: thuế suất theo nơi gia công, khoản phải trả thuộc công ty của đơn và phòng của người phụ trách đơn. Không cộng vào số của đợt.
+**Mở thêm chiều 26/12, tính riêng: Công nợ nơi gia công `█████░░░░░ 50%`.** Máy chủ đã đẩy (Agent 5): khoản phải trả sinh từ nhập thành phẩm, mẫu, dư; thuế suất theo nơi gia công; khoản thuộc công ty của đơn và phòng của người phụ trách đơn; ba nguồn nợ cũ của Thu mua không đổi, bộ bài kiểm công nợ hiện có chạy lại không bài nào đỏ. Thẻ Công nợ trên đơn đã dựng (Agent 2), chờ bật sang máy chủ thật. Chưa rà, chưa lên dev. Không cộng vào số của đợt.
 
-**Tốc độ trên dữ liệu lớn** (Agent 3 đo: 50.000 yêu cầu, 100.000 đơn, hơn một triệu lần nhập): các đường của yêu cầu, chi tiết đơn, popup dòng, lưu 20 lần nhập, Tiến độ đều trong ngưỡng. Riêng danh sách đơn 649 ms, vượt ngưỡng, Agent 5 đang sửa. Chưa đo: phần duyệt, tệp, trao đổi, lịch sử.
+**Tốc độ trên dữ liệu lớn** (Agent 3 đo hai lượt: 50.000 yêu cầu, 100.000 đơn, hơn một triệu lần nhập): danh sách yêu cầu, chi tiết đơn, popup dòng, thẻ duyệt, tệp, thẻ Công nợ, Tiến độ đều trong ngưỡng. Còn vượt: danh sách đơn 401 ms; lưu 20 lần nhập 3,6 giây (đổi cách làm theo điều 53); hai đường dùng chung của cả ERP là Trao đổi (15 câu truy vấn) và Lịch sử thao tác (300 câu, 341 ms), Agent 3 sửa.
 
 **Dữ liệu thử nhiều ca trên dev** (chủ dự án dặn): Agent 3 đang viết bộ mẫu (khoảng 17 yêu cầu, 22 đơn, đủ 18 trạng thái, các ca duyệt, nhập kho, đóng, hủy) kèm bảng tra chứng từ nào minh họa ca nào. Chạy trên dev ở lượt dựng kế.
 
@@ -32,9 +32,9 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 | Agent | Đang làm | Việc kế |
 |---|---|---|
-| Agent 5 (máy chủ) | Sửa danh sách đơn chậm, thêm chỉ mục; bài kiểm nhiều người cùng lúc cho các đường ghi còn lại | Máy chủ công nợ nơi gia công |
-| Agent 3 (máy chủ) | Bộ dữ liệu thử nhiều ca cho dev, kèm bảng tra | Đo nốt phần chưa đo; rà chéo công nợ |
-| Agent 2 (màn hình) | Thẻ Công nợ nơi gia công (bỏ ô thuế suất từng dòng theo chốt mới); soát màn trên máy chủ thật ở hai khổ | Nối thẻ Công nợ vào máy chủ |
+| Agent 5 (máy chủ) | Hai lỗi nhiều người cùng lúc mới (thứ tự khóa chung) | Hai lỗi công nợ, quyền lập và duyệt yêu cầu thanh toán cho bên Sản xuất, lưu trước ghi sổ sau, danh sách đơn |
+| Agent 3 (máy chủ) | Bộ dữ liệu thử nhiều ca cho dev, kèm bảng tra; hàm sinh phiếu kho theo thứ tự khóa chung | Sửa hai đường chung chậm (Trao đổi, Lịch sử thao tác) |
+| Agent 2 (màn hình) | Bật thẻ Công nợ sang máy chủ thật; soát màn trên máy chủ tạm ở hai khổ (chờ chủ dự án cho phép đăng nhập tài khoản thử trong phiên của nó) | Sửa chỗ lệch |
 | Agent 6 (màn hình) | Đo lại kịch bản nhiều người ghi cùng lúc và ca Nhận về; bấm nút In và trang in | Hết việc đã giao |
 | Agent 4 (kiểm thử) | Bấm thật các loại chứng từ cũ trên dev có phần duyệt nhiều nhánh (đang chờ chủ dự án đăng nhập lại phiên dev) | Rà mã phần duyệt nhiều nhánh, hàm sinh phiếu kho |
 
@@ -48,9 +48,10 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 ## 4. Đang chờ chủ dự án
 
 - Đăng nhập lại khung trình duyệt dev trong phiên Agent 4 (đang ở trang đăng nhập).
+- Trả lời phiên Agent 2: cho phép đăng nhập tài khoản thử SX_* trên máy chủ tạm của nó để soát màn.
 - Bấm thử phần Yêu cầu sản xuất trên dev và báo chỗ chưa đúng ý.
 - Phiên Agent 3 và Agent 6 hiện nhãn chờ trả lời một hộp hỏi.
-- Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 49; thấy sai thì báo. Điều đáng xem nhất: điều 14 (đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại), 19 (nút Bỏ phần còn lại), 30 (Quản lý làm được mọi việc của Chuyên viên), 33 (thương hiệu bắt buộc khi gửi duyệt).
+- Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 53; thấy sai thì báo. Điều đáng xem nhất: điều 14 (đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại), 19 (nút Bỏ phần còn lại), 30 (Quản lý làm được mọi việc của Chuyên viên), 33 (thương hiệu bắt buộc khi gửi duyệt).
 
 ## 5. Chỗ màn hình cố ý khác bản mẫu đã duyệt
 

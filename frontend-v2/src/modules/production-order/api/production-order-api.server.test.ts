@@ -11,6 +11,7 @@ vi.mock('@/core/api', () => api)
 
 import { DATA_SOURCE } from './data-source'
 import { listCompanies } from './lookup-api'
+import { getOrderPayables, patchLinePrice } from './production-payable-api'
 import {
   approveDept,
   closeProductionOrder,
@@ -40,6 +41,7 @@ import {
 const saved = { ...DATA_SOURCE }
 beforeEach(() => {
   DATA_SOURCE.order = 'api'
+  DATA_SOURCE.payable = 'api'
   Object.values(api).forEach((fn) => fn.mockClear())
 })
 afterEach(() => Object.assign(DATA_SOURCE, saved))
@@ -118,6 +120,13 @@ describe('production-order-api gọi máy chủ', () => {
     expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/depts/NVL/return', { reason: 'Thiếu' })
     await decideDept(31, 'NVL', 'reject', 'Sai')
     expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/depts/NVL/reject', { reason: 'Sai' })
+  })
+
+  it('thẻ Công nợ (mục 8.1): gói công nợ, sửa đơn giá chỉ gửi unit_price', async () => {
+    await getOrderPayables(31)
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/31/payables')
+    await patchLinePrice(31, 3101, { unit_price: '1250' })
+    expect(api.apiPatch).toHaveBeenLastCalledWith('/api/production-orders/31/lines/3101/price', { unit_price: '1250' })
   })
 
   it('ô công ty đọc danh sách công ty theo phạm vi lập đơn (điều 34)', async () => {

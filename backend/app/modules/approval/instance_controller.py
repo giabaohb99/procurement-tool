@@ -247,12 +247,12 @@ def trail(instance_id: int, db: Session = Depends(get_db),
     backend để bản in trên web và bản xuất ra tệp không bao giờ lệch nhau.
     """
     instance = _load(db, instance_id, user)
+    actions, tasks = serializer.actions_of(db, instance.id), serializer.instance_service_tasks(db, instance.id)
+    serializer.preload_instance_names(db, instance, tasks, actions)   # một câu cho mọi tên, không tra từng dòng
     return success({
         "instance": serializer.instance_out(db, instance),
-        "lines": [serializer.action_out(db, row)
-                  for row in serializer.actions_of(db, instance.id)],
-        "tasks": [serializer.task_out(db, row)
-                  for row in serializer.instance_service_tasks(db, instance.id)],
+        "lines": [serializer.action_out(db, row) for row in actions],
+        "tasks": [serializer.task_out(db, row) for row in tasks],
     })
 
 

@@ -122,6 +122,8 @@ export function OrderListTable() {
   const allOnPageSelected = idsOnPage.length > 0 && idsOnPage.every((id) => selection.selectedIds.has(id))
   const someOnPageSelected = idsOnPage.some((id) => selection.selectedIds.has(id))
 
+  //  Bề rộng đủ đọc trọn số đơn, ngày và tiêu đề có nút sắp; cột chữ dài xuống dòng như bản mẫu 1.1. Khổ 1440 còn cuộn
+  //  ngang nhẹ ở hai cột cuối (khung bảng ERP có nút sắp, đệm rộng hơn bản mẫu).
   const columns = useMemo<DataTableColumn<ProductionOrderListItem>[]>(
     () => [
       //  Ô chọn chỉ để xuất các đơn đã chọn (plan điều 29): không có quyền xuất thì không có cột này.
@@ -138,23 +140,24 @@ export function OrderListTable() {
             }),
           ]
         : []),
-      { key: 'code', header: 'Số đơn', width: 120, sortable: true, hideable: false, cell: (r) => <span className="font-medium">{r.code}</span> },
-      { key: 'order_date', header: 'Ngày đơn', width: 105, sortable: true, cell: (r) => dateCell(r.order_date) },
-      { key: 'processor_name', header: 'Nơi gia công', width: 160, cell: (r) => <span className="truncate" title={r.processor_name}>{r.processor_name}</span> },
-      { key: 'product_codes', header: 'Sản phẩm', width: 150, cell: (r) => <span className="truncate" title={r.product_codes.join(', ')}>{r.product_codes.join(', ')}</span> },
+      { key: 'code', header: 'Số đơn', width: 110, sortable: true, hideable: false, cell: (r) => <span className="font-medium">{r.code}</span> },
+      { key: 'order_date', header: 'Ngày đơn', width: 104, sortable: true, cell: (r) => dateCell(r.order_date) },
+      { key: 'processor_name', header: 'Nơi gia công', width: 110, wrap: true, cell: (r) => <span title={r.processor_name}>{r.processor_name}</span> },
+      { key: 'product_codes', header: 'Sản phẩm', width: 95, wrap: true, cell: (r) => <span title={r.product_codes.join(', ')}>{r.product_codes.join(', ')}</span> },
       {
         key: 'status',
         header: 'Trạng thái',
-        width: 250,
+        width: 170,
+        wrap: true,
         cell: (r) => <OrderStatusBadge status={r.status} label={r.status_label} isManual={r.is_manual} approval={r} />,
       },
-      { key: 'warning', header: 'Cảnh báo', width: 95, cell: (r) => <OrderWarningBadge warning={r.warning} /> },
-      { key: 'sent_date', header: 'Gửi NCC', width: 105, sortable: true, cell: (r) => dateCell(r.sent_date) },
-      { key: 'expected_date', header: 'Dự kiến có hàng', width: 130, sortable: true, cell: (r) => dateCell(r.expected_date) },
-      { key: 'qty_ordered_total', header: 'Đặt', width: 95, align: 'right', headerAlign: 'right', cell: (r) => qtyCell(r.qty_ordered_total) },
-      { key: 'qty_produced_total', header: 'Đã SX', width: 95, align: 'right', headerAlign: 'right', cell: (r) => qtyCell(r.qty_produced_total) },
-      { key: 'qty_received_total', header: 'Đã nhận', width: 95, align: 'right', headerAlign: 'right', cell: (r) => qtyCell(r.qty_received_total) },
-      { key: 'owner_name', header: 'Người phụ trách', width: 170, cell: (r) => <span className="truncate">{r.owner_name}</span> },
+      { key: 'warning', header: 'Cảnh báo', width: 96, cell: (r) => <OrderWarningBadge warning={r.warning} /> },
+      { key: 'sent_date', header: 'Gửi NCC', width: 104, sortable: true, cell: (r) => dateCell(r.sent_date) },
+      { key: 'expected_date', header: 'Dự kiến có hàng', width: 110, wrap: true, sortable: true, cell: (r) => dateCell(r.expected_date) },
+      { key: 'qty_ordered_total', header: 'Đặt', width: 76, align: 'right', headerAlign: 'right', cell: (r) => qtyCell(r.qty_ordered_total) },
+      { key: 'qty_produced_total', header: 'Đã SX', width: 80, align: 'right', headerAlign: 'right', cell: (r) => qtyCell(r.qty_produced_total) },
+      { key: 'qty_received_total', header: 'Đã nhận', width: 88, align: 'right', headerAlign: 'right', cell: (r) => qtyCell(r.qty_received_total) },
+      { key: 'owner_name', header: 'Người phụ trách', width: 120, wrap: true, cell: (r) => <span>{r.owner_name}</span> },
     ],
     [canExport, selection, idsOnPage, allOnPageSelected, someOnPageSelected],
   )

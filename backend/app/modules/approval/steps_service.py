@@ -119,13 +119,16 @@ def summaries_of_entities(db: Session, entity: str, entity_ids: list[int]) -> di
     }
 
 
-def stages_of_instance(db: Session, instance: ApprovalInstance) -> list[dict]:
+def stages_of_instance(db: Session, instance: ApprovalInstance, *, tasks: list | None = None,
+                       names: dict | None = None) -> list[dict]:
     """Các chặng (kèm `branches`) của MỘT phiên — cho `serializer.instance_out(with_details=True)`, để màn chi
-    tiết và màn danh sách đọc cùng một khối (G1 mục 8)."""
-    tasks = (db.query(ApprovalTask).filter(ApprovalTask.instance_id == instance.id)
-             .order_by(ApprovalTask.node_seq.asc(), ApprovalTask.order_no.asc(), ApprovalTask.id.asc())
-             .all())
-    names = _names_of(db, {t.assignee_employee_id for t in tasks})
+    tiết và màn danh sách đọc cùng một khối (G1 mục 8). Nơi gọi đã có danh sách việc và tên thì truyền vào, khỏi đọc lại."""
+    if tasks is None:
+        tasks = (db.query(ApprovalTask).filter(ApprovalTask.instance_id == instance.id)
+                 .order_by(ApprovalTask.node_seq.asc(), ApprovalTask.order_no.asc(), ApprovalTask.id.asc())
+                 .all())
+    if names is None:
+        names = _names_of(db, {t.assignee_employee_id for t in tasks})
     return _instance_steps(instance, tasks, names)["steps"]
 
 

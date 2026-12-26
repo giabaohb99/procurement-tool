@@ -184,9 +184,13 @@ function DeptForm({
                 <div className="min-w-0">
                   <Label className="mb-1.5">Trạng thái của bộ phận cho dòng này</Label>
                   {editable ? (
-                    <Select value={String(draft.state)} onValueChange={(value) => patchRow(index, { state: Number(value) })}>
+                    <Select
+                      //  Mã 0 (chưa chọn) máy chủ không đưa vào state_options: để trống cho ô hiện chữ gợi ý.
+                      value={info.state_options.some((option) => option.value === draft.state) ? String(draft.state) : ''}
+                      onValueChange={(value) => patchRow(index, { state: Number(value) })}
+                    >
                       <SelectTrigger className="w-full" aria-label={`Trạng thái ${prefix}`}>
-                        <SelectValue />
+                        <SelectValue placeholder="Chọn trạng thái" />
                       </SelectTrigger>
                       <SelectContent>
                         {info.state_options.map((option) => (

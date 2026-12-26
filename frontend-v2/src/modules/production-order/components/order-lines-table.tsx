@@ -9,25 +9,26 @@ import { formatQty } from '../utils/format-qty'
 import { ReceivedProgress } from './received-progress'
 import { RequestProductName } from './request-product-name'
 
+//  Bề rộng đủ để 13 cột nằm gọn ở khổ 1440 như bản mẫu 1.1; bảng chỉ xem nên không có nút sắp (đỡ chỗ tiêu đề).
 const BASE_COLUMNS: LinesTableColumn[] = [
-  { key: 'line_no', header: '#', width: 44, align: 'center', sortable: false },
-  { key: 'product_code', header: 'Mã hàng', width: 110, hideable: false },
-  { key: 'product_name', header: 'Tên hàng', width: 200, wrap: true },
-  { key: 'category_name', header: 'Phân loại', width: 110, compactHidden: true },
-  { key: 'unit_name', header: 'ĐVT', width: 60, compactHidden: true },
-  { key: 'qty_ordered', header: 'SL đặt', width: 100, align: 'right' },
-  { key: 'qty_sample', header: 'Mẫu Lab', width: 90, align: 'right', compactHidden: true },
-  { key: 'qty_sent', header: 'Gửi NCC', width: 100, align: 'right' },
-  { key: 'qty_produced', header: 'Đã SX', width: 100, align: 'right' },
-  { key: 'qty_invoiced', header: 'Có hóa đơn', width: 100, align: 'right', compactHidden: true },
-  { key: 'qty_received', header: 'Tiến độ nhận', width: 140 },
-  { key: 'qty_remaining', header: 'Còn lại chưa SX', width: 130, align: 'right' },
-]
+  { key: 'line_no', header: '#', width: 36, align: 'center' },
+  { key: 'product_code', header: 'Mã hàng', width: 88, hideable: false },
+  { key: 'product_name', header: 'Tên hàng', width: 150, wrap: true },
+  { key: 'category_name', header: 'Phân loại', width: 88, wrap: true, compactHidden: true },
+  { key: 'unit_name', header: 'ĐVT', width: 50, compactHidden: true },
+  { key: 'qty_ordered', header: 'SL đặt', width: 76, align: 'right' },
+  { key: 'qty_sample', header: 'Mẫu Lab', width: 70, align: 'right', compactHidden: true },
+  { key: 'qty_sent', header: 'Gửi NCC', width: 76, align: 'right' },
+  { key: 'qty_produced', header: 'Đã SX', width: 70, align: 'right' },
+  { key: 'qty_invoiced', header: 'Có hóa đơn', width: 84, align: 'right', compactHidden: true },
+  { key: 'qty_received', header: 'Tiến độ nhận', width: 104 },
+  { key: 'qty_remaining', header: 'Còn lại chưa SX', width: 108, align: 'right' },
+].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
 const ACTION_COLUMN: LinesTableColumn = {
   key: 'actions',
   header: 'Hành động',
-  width: 84,
+  width: 60,
   align: 'center',
   hideable: false,
   sortable: false,
