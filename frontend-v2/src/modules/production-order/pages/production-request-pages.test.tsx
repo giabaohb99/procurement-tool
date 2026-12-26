@@ -256,6 +256,24 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
   })
 })
 
+describe('phần còn lại đã bỏ (plan điều 19)', () => {
+  it('hiện số đã bỏ dưới Đã lên đơn, phần trăm tính theo số còn hiệu lực', async () => {
+    const request = stored(12)
+    request.lines = request.lines.slice(0, 1)
+    getMockDb().orders.find((row) => row.code === 'DHSX00031')!.lines[0].qty_ordered = 3000
+    request.lines[0].skip = { qty: 2000, reason: 'Kinh doanh chỉ còn cần 3.000', by_name: '', at: '2026-12-26' }
+    openPage(routes.requestDetail(12))
+    expect(await screen.findByText('đã bỏ 2.000')).toBeInTheDocument()
+    expect((await mockApi.getRequest(12)).received_pct).toBe(100)
+  })
+})
+
+it('Lên đơn mở thẻ Chờ lên đơn, đánh dấu sẵn các dòng còn chờ', async () => {
+  const { router, user } = openPage(routes.requestDetail(22))
+  await user.click(await screen.findByRole('button', { name: 'Lên đơn' }))
+  expect(router.state.location.search).toBe('?view=waiting&lines=2201,2202')
+})
+
 describe('xuất Excel các yêu cầu đã chọn (plan điều 29)', () => {
   const tick = (code: string) => screen.getByRole('checkbox', { name: new RegExp(code) })
 

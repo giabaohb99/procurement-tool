@@ -423,7 +423,7 @@ Nút **Lập phiếu yêu cầu xuất kho**: mã có định mức thì máy đ
 
 ### 14.5 Công nợ nơi gia công
 
-Mức cơ bản: dòng nào có **Đơn giá gia công** thì mỗi lần *Nhập thành phẩm* sinh một khoản phải trả bằng số nhập nhân đơn giá. Hàng mẫu và hàng dư không tính tiền. Không ghi đơn giá thì không sinh gì.
+Mức cơ bản: dòng nào có **Đơn giá gia công** thì mỗi lần *Nhập thành phẩm*, *Nhập mẫu*, *Nhập dư* sinh một khoản phải trả bằng số nhập nhân đơn giá. Hàng mẫu và hàng dư **có tính tiền**: đơn giá minh họa 1.000 đ, nhập 3.000 gói thành phẩm, 2 gói mẫu, 60 gói dư thì phải trả 3.062.000 đ. Không ghi đơn giá thì không sinh gì.
 
 Thẻ hiện bốn số: **Phải trả nơi gia công**, **Đã đề nghị thanh toán**, **Đã trả**, **Còn nợ**. Ví dụ đơn giá minh họa 1.000 đ, đã nhập 3.000 gói, đã lập một yêu cầu thanh toán 2.000.000 đ và đã chi: phải trả 3.000.000 đ, đã đề nghị 2.000.000 đ, đã trả 2.000.000 đ, còn nợ 1.000.000 đ.
 
@@ -518,7 +518,7 @@ Tìm ra khi đi từng màn trên bản mẫu. Tài liệu đang viết theo c�
 |---|---|---|---|
 | 1 | Hủy đơn đã có hàng nhận về: số đã nhận còn tính cho yêu cầu không. Không tính thì dòng quay lại *Chờ lên đơn* đủ số cũ, dễ đặt trùng. Đề nghị: vẫn tính số đã nhận, chỉ trả phần chưa nhận | Plan: đơn hủy không tính | 11 |
 | 2 | Đơn **đang duyệt** mà sửa số đặt, ví dụ Pháp lý đã duyệt 5.000 rồi sửa thành 50.000: có phải duyệt lại không. Plan mới chốt cho đơn **đã gửi** | Không duyệt lại, có ghi lịch sử | 5.3 |
-| 3 | Hàng mẫu và hàng dư có tính tiền gia công không. Plan chỉ nói phiếu nhập thành phẩm | Không tính | 14.5 |
+| 3 | Hàng mẫu và hàng dư có tính tiền gia công không | Đã chốt 26/12/2026: có tính | 14.5 |
 | 4 | Đơn đang làm dở trên sheet có chuyển hết sang ERP không, và mã cũ ghi vào đâu | Chưa có ô mã cũ | 18 |
 | 5 | Ai thuộc bộ phận nào trong bảy bộ phận | Khai lúc cấu hình *Luồng phê duyệt* | 7.1 |
 

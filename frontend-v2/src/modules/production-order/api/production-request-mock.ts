@@ -72,13 +72,18 @@ function producedOf(lineId: number): number {
   }, 0)
 }
 
-/** Trung bình phần trăm của các dòng, mỗi dòng tối đa 100. Chưa duyệt thì chưa có số. */
+/**
+ * Trung bình phần trăm của các dòng, mỗi dòng tối đa 100 (plan điều 28); dòng có phần đã bỏ thì tính theo số còn hiệu
+ * lực, dòng bỏ hết không tính. Chưa duyệt thì chưa có số.
+ */
 function receivedPercent(request: MockRequest): number | null {
   if (request.base_status !== REQUEST_STATUS.WAITING_ORDER || request.lines.length === 0) return null
-  const percents = request.lines.map((line) => {
+  const percents = request.lines.flatMap((line) => {
     const progress = requestLineProgress(getMockDb(), line)
-    return progress.qty > 0 ? Math.min(100, (progress.qty_received / progress.qty) * 100) : 0
+    const target = progress.qty - progress.qty_skipped
+    return target > 0 ? [Math.min(100, (progress.qty_received / target) * 100)] : []
   })
+  if (percents.length === 0) return 0
   return Math.round(percents.reduce((sum, value) => sum + value, 0) / percents.length)
 }
 
@@ -170,6 +175,7 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     qty_ordered: qty(progress.qty_ordered),
     qty_produced: qty(producedOf(line.id)),
     qty_received: qty(progress.qty_received),
+    qty_skipped: qty(progress.qty_skipped),
     qty_remaining: qty(progress.qty_remaining),
     blocked_statuses: blocked,
     request_kind: line.request_kind ?? 'Mới',
@@ -332,9 +338,11 @@ function submitTo(request: MockRequest) {
   request.reason = ''
 }
 
-export async function submitRequest(id: number): Promise<void> {
+export async function submitRequest(id: number): Promise<ProductionRequestDetail> {
   await mockDelay()
-  submitTo(findRequest(id))
+  const request = findRequest(id)
+  submitTo(request)
+  return toDetail(request)
 }
 
 export async function cancelRequest(id: number, reason: string): Promise<void> {
