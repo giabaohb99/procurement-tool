@@ -248,7 +248,7 @@ def ensure_base(ld: Loader, rng: random.Random, args) -> dict:
     base["product_code"] = {i: f"DEMO-SX-SP-{n + 1:04d}" for n, i in enumerate(base["products"])}
     base["pack_size"] = {i: rng.choice([10, 12, 20, 24, 50, 100]) for i in base["products"]}
     ld.insert("tab_product", [{"id": i, "code": base["product_code"][i], "name": f"Thành phẩm DEMO {n + 1:04d}",
-                               "item_role": 4, "unit_id": unit_id, "brand_id": rng.choice(base["brands"]),
+                               "item_role": 4, "stock_unit_id": unit_id, "brand_id": rng.choice(base["brands"]),
                                "is_active": True} for n, i in enumerate(base["products"])])
     base["departments"] = list(ld.take_ids("tab_department", 20))
     ld.insert("tab_department", [{"id": i, "code": f"DEMO-SX-P{n + 1:02d}", "name": f"Phòng DEMO {n + 1:02d}",

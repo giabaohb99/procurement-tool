@@ -82,7 +82,21 @@ def find_fixtures(db) -> dict:
         f["open_line_order"] = pick(db, "SELECT order_id FROM tab_production_order_line WHERE id = :i", i=f["open_line"])
         f["proc_wh"] = pick(db, """SELECT w.id FROM tab_warehouse w JOIN tab_production_order o ON o.processor_id = w.supplier_id
             WHERE o.id = :o AND w.warehouse_type = 2 LIMIT 1""", o=f["open_line_order"])
+    #  Xuất có trần 10.000 dòng (plan điều 48): đếm trước rồi lùi khoảng ngày tới khi dưới 9.500 dòng, để H17/H18 đo
+    #  đường xuất thật thay vì nhận 400 (Agent 3 góp ý 26/12).
+    f["days_orders"] = export_window(db, """SELECT COUNT(*) FROM tab_production_order_line l
+        JOIN tab_production_order o ON o.id = l.order_id WHERE o.company_id = :c AND o.order_date >= :d""", f["company"])
+    f["days_receipts"] = export_window(db, """SELECT COUNT(*) FROM tab_production_receipt r
+        JOIN tab_production_order o ON o.id = r.order_id WHERE o.company_id = :c AND r.doc_date >= :d""", f["company"])
     return f
+
+
+def export_window(db, sql: str, company, limit: int = 9_500) -> int:
+    """Số ngày lớn nhất (lùi từ 730, chia đôi) mà câu đếm cho ra không quá ``limit`` dòng."""
+    days = 730
+    while days > 1 and (pick(db, sql, c=company, d=date.today() - timedelta(days=days)) or 0) > limit:
+        days //= 2
+    return days
 
 
 def cases(f: dict) -> list[dict]:
@@ -117,10 +131,12 @@ def cases(f: dict) -> list[dict]:
          "ids": [(f.get("line50_order"), f["line50"])], "ms": 200, "q": 5},   # điều kiện 4.4 sửa 26/12: 5 câu
         {"code": "H16", "path": "/api/production-progress", "params": progress, "ms": 400, "q": 6, "list": True},
         #  Xuất có trần 10.000 dòng (khuôn check_row_limit, plan điều 48): lọc hẹp để ra gần 10.000 dòng, quá trần thì 400.
-        {"code": "H17", "path": "/api/production-orders/export", "params": [{"company_id": c, "processor_id": p}],
-         "ms": 15000, "q": None, "runs": 2},
+        {"code": "H17", "path": "/api/production-orders/export",
+         "params": [{"company_id": c, "date_from": (today - timedelta(days=f["days_orders"])).isoformat(),
+                     "date_to": today.isoformat()}], "ms": 15000, "q": None, "runs": 2},
         {"code": "H18", "path": "/api/production-progress/export",
-         "params": [{"company_id": c, "date_field": "doc_date", "date_from": (today - timedelta(days=45)).isoformat(),
+         "params": [{"company_id": c, "date_field": "doc_date",
+                     "date_from": (today - timedelta(days=f["days_receipts"])).isoformat(),
                      "date_to": today.isoformat()}], "ms": 15000, "q": None, "runs": 2},
     ]
 
