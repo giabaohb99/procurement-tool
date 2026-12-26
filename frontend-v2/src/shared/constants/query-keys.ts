@@ -263,6 +263,28 @@ export const queryKeys = {
     legalCheck: (productId: number) => ['production', 'legal', 'check', productId] as const,
     legalRefOptions: (kind: 'brands' | 'companies' | 'processors') => ['production', 'legal', 'ref-options', kind] as const,
   },
+  /** Yêu cầu sản xuất (`/api/production-requests`, plan 261225). */
+  productionRequest: {
+    all: ['production-request'] as const,
+    list: (params?: Record<string, unknown>) => ['production-request', 'list', params ?? {}] as const,
+    detail: (id: number) => ['production-request', 'detail', id] as const,
+  },
+  /** Đơn hàng sản xuất (`/api/production-orders`); mỗi thẻ của trang chi tiết một khóa con dưới `detail(id)`. */
+  productionOrder: {
+    all: ['production-order'] as const,
+    list: (params?: Record<string, unknown>) => ['production-order', 'list', params ?? {}] as const,
+    waitingLines: (params?: Record<string, unknown>) => ['production-order', 'waiting-lines', params ?? {}] as const,
+    prefill: (lineIds: number[]) => ['production-order', 'prefill', lineIds] as const,
+    detail: (id: number) => ['production-order', 'detail', id] as const,
+    card: (id: number, card: string) => ['production-order', 'detail', id, card] as const,
+    line: (id: number, lineId: number) => ['production-order', 'detail', id, 'line', lineId] as const,
+    statuses: () => ['production-order', 'meta', 'statuses'] as const,
+  },
+  /** Tiến độ sản xuất (`/api/production-orders/progress`). */
+  productionProgress: {
+    all: ['production-progress'] as const,
+    list: (params?: Record<string, unknown>) => ['production-progress', 'list', params ?? {}] as const,
+  },
   hr: {
     all: ['hr'] as const,
     employees: (params?: Record<string, unknown>) => ['hr', 'employees', params ?? {}] as const,

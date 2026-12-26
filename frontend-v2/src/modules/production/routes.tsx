@@ -5,6 +5,8 @@ import { Navigate } from 'react-router-dom'
 import type { ErpModule } from '@/app/router/module-definition'
 import { appRoutes } from '@/shared/constants/app-routes'
 
+import { productionOrderNav, productionOrderRoutes } from '@/modules/production-order/nav'
+
 /**
  * Phân hệ SẢN XUẤT.
  *
@@ -30,6 +32,8 @@ export const productionModule: ErpModule = {
       // cùng luật với Thu mua, xem procurement/routes.tsx.
       entities: ['supplier', 'product', 'unit', 'item_group', 'contract', 'supplier_license', 'bom', 'legal_name'],
     },
+    //  Yêu cầu / Đơn hàng / Tiến độ sản xuất (thư mục production-order, plan 261225): nhóm menu *Đơn hàng*.
+    ...productionOrderNav,
     {
       label: 'Nhà cung cấp',
       path: appRoutes.production.suppliers,
@@ -119,6 +123,7 @@ export const productionModule: ErpModule = {
   ],
 
   routes: [
+    ...productionOrderRoutes,
     {
       path: appRoutes.production.root,
       lazy: async () => ({
