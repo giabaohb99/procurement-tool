@@ -55,7 +55,7 @@ export async function mockGetPayables(orderId: number): Promise<OrderPayables> {
   const requested = requests.reduce((acc, request) => acc + request.amount, 0)
   const paid = requests.filter((request) => request.status === 4).reduce((acc, request) => acc + request.amount, 0)
   return {
-    vat_rate: vatRate == null ? null : vatRate.toFixed(2),
+    vat_rate: vatRate == null ? null : (vatRate / 100).toFixed(4),
     payable: money(payable),
     requested: money(requested),
     paid: money(paid),

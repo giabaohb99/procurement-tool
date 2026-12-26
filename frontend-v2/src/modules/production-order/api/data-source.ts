@@ -17,8 +17,8 @@ export const DATA_SOURCE: Record<DataSourceArea, 'mock' | 'api'> = {
   receipt: 'api',
   progress: 'api',
   approval: 'api',
-  //  Công nợ nơi gia công (plan điều 25, 49): dựng màn bằng dữ liệu mẫu, chờ hợp đồng API của Agent 5.
-  payable: 'mock',
+  //  Công nợ nơi gia công (plan điều 25, 49): máy chủ Agent 5 dcc088a98.
+  payable: 'api',
 }
 
 export function isMock(area: DataSourceArea): boolean {

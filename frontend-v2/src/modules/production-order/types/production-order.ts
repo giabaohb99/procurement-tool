@@ -458,7 +458,7 @@ export interface PayableRequest {
 }
 
 export interface OrderPayables {
-  /** Thuế suất (%) của nơi gia công (plan điều 49, chủ dự án chốt); `null` là không tính thuế. Chỉ xem. */
+  /** Thuế suất của nơi gia công dạng tỉ lệ (`'0.08'` là 8%; plan điều 49); `null` là không tính thuế. Chỉ xem. */
   vat_rate: string | null
   payable: string
   requested: string

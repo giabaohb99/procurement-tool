@@ -81,7 +81,8 @@ function PayablesBody({ orderId, canEditPrice }: OrderPayablesCardProps) {
         <div className="min-w-0">
           <Label className="mb-1.5">Thuế suất của nơi gia công</Label>
           <ReadOnlyValue>
-            {data.vat_rate == null ? <span className="text-muted-foreground">Không tính thuế</span> : `${formatQty(data.vat_rate)}%`}
+            {/*  Máy chủ trả tỉ lệ ('0.08'); màn ghi phần trăm. */}
+            {data.vat_rate == null ? <span className="text-muted-foreground">Không tính thuế</span> : `${formatQty(Number(data.vat_rate) * 100)}%`}
           </ReadOnlyValue>
         </div>
       </div>

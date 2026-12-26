@@ -78,14 +78,16 @@ export interface PayableSummary extends PayableSummaryFigures {
 
 /**
  * `goods` = nợ NCC bán hàng · `shipping` = nợ đơn vị vận chuyển ·
- * `import_cost` = chi phí lô hàng nhập khẩu (bao-CR-319: hãng tàu, khai thuê, ngân sách nhà nước).
+ * `import_cost` = chi phí lô hàng nhập khẩu (bao-CR-319: hãng tàu, khai thuê, ngân sách nhà nước) ·
+ * `production` = tiền gia công của Đơn hàng sản xuất (plan 261225 điều 25, 49).
  */
-export type PayableSourceType = 'goods' | 'shipping' | 'import_cost'
+export type PayableSourceType = 'goods' | 'shipping' | 'import_cost' | 'production'
 
 export const PAYABLE_SOURCE_LABELS: Record<string, string> = {
   goods: 'Hàng hóa',
   shipping: 'Vận chuyển',
   import_cost: 'Chi phí nhập khẩu',
+  production: 'Gia công',
 }
 
 /**
