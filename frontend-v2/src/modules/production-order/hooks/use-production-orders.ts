@@ -15,6 +15,8 @@ import {
   decideDept,
   getDeptInfo,
   getOrderLine,
+  getOrderPrintPreview,
+  getReceivingList,
   listOrderBranches,
   saveDeptInfo,
   listOrderStatuses,
@@ -312,5 +314,22 @@ export function useOrderLine(id: number, lineId: number | null) {
     queryKey: queryKeys.productionOrder.line(id, lineId ?? 0),
     queryFn: () => getOrderLine(id, lineId as number),
     enabled: lineId !== null,
+  })
+}
+
+/** Hộp xem trước In: chỉ đọc khi hộp mở. */
+export function useOrderPrintPreview(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.productionOrder.card(id, 'print-preview'),
+    queryFn: () => getOrderPrintPreview(id),
+    enabled,
+  })
+}
+
+export function useReceivingList(id: number) {
+  return useQuery({
+    queryKey: queryKeys.productionOrder.card(id, 'receiving-list'),
+    queryFn: () => getReceivingList(id),
+    enabled: id > 0,
   })
 }
