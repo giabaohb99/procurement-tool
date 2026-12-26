@@ -12,6 +12,8 @@ import type {
   OrderHeaderPatch,
   OrderLinePackage,
   OrderMutationResult,
+  OrderPrintPreview,
+  ReceivingList,
   OrderDetailLine,
   OrderPrefill,
   OrderPrefillLine,
@@ -563,6 +565,7 @@ export async function mockSetStatus(id: number, status: number, reason: string):
   const errors: ApiFieldError[] = []
   if (status === ORDER_STATUS.COMPLETED) errors.push({ field: 'status', message: 'Hoàn thành đi qua nút Đóng đơn' })
   if (!reason.trim()) errors.push({ field: 'reason', message: 'Cần ghi lý do' })
+  if (reason.length > 500) errors.push({ field: 'reason', message: 'Lý do tối đa 500 ký tự' })
   if (errors.length) fail(errors)
   if (status === ORDER_STATUS.CANCELLED && !actions.can_set_cancelled) {
     throw new MockApiError('Chỉ Quản lý sản xuất hủy được đơn', 403)
@@ -597,6 +600,7 @@ export async function mockCloseOrder(id: number, reason: string): Promise<OrderM
   if (!detail.fully_received && !reason.trim()) {
     fail([{ field: 'reason', message: 'Đơn chưa nhận đủ số đặt: cần ghi lý do đóng đơn' }])
   }
+  if (reason.length > 500) fail([{ field: 'reason', message: 'Lý do tối đa 500 ký tự' }])
   const before = effectiveOrderStatus(order)
   order.closed = true
   order.close_reason = reason.trim()
@@ -645,5 +649,73 @@ export async function mockGetOrderLine(orderId: number, lineId: number): Promise
     can_edit_receipts: open,
     can_edit_qty: open,
     can_edit_sample: open,
+  }
+}
+
+/* ---------- in (dữ liệu mẫu gọn, chỉ để dựng màn; bản thật do máy chủ dựng) ---------- */
+
+export async function mockPrintPreview(orderId: number): Promise<OrderPrintPreview> {
+  await mockDelay()
+  const detail = toOrderDetail(findOrder(orderId))
+  const draft = detail.approval_state !== 3
+  return {
+    template_name: 'Mẫu mặc định',
+    is_custom: false,
+    draft,
+    banner: draft ? 'BẢN NHÁP - chưa đủ duyệt' : '',
+    header: [
+      { key: 'so_don', label: 'Số đơn', value: detail.code },
+      { key: 'noi_gia_cong', label: 'Nơi gia công', value: detail.processor_name },
+      { key: 'cong_ty', label: 'Công ty đặt', value: detail.company_name },
+    ],
+    columns: [
+      { key: 'stt', label: 'STT' },
+      { key: 'ma_san_pham', label: 'Mã sản phẩm' },
+      { key: 'ten_san_pham', label: 'Tên sản phẩm' },
+      { key: 'so_thanh_pham', label: 'Số lượng thành phẩm, kể cả mẫu' },
+    ],
+    rows: detail.lines.map((line, index) => ({
+      stt: String(index + 1),
+      ma_san_pham: line.product_code,
+      ten_san_pham: line.product_name,
+      so_thanh_pham: vn(Number(line.qty_sent)),
+    })),
+    totals: { so_thung: '', so_thanh_pham: vn(detail.lines.reduce((acc, line) => acc + Number(line.qty_sent), 0)) },
+  }
+}
+
+export async function mockReceivingList(orderId: number): Promise<ReceivingList> {
+  await mockDelay()
+  const detail = toOrderDetail(findOrder(orderId))
+  const items = detail.lines
+    .map((line) => ({ line, left: Number(line.qty_produced) - Number(line.qty_received) }))
+    .filter(({ left }) => left > 0)
+    .map(({ line, left }, index) => ({
+      stt: index + 1,
+      product_code: line.product_code,
+      product_name: line.product_name,
+      legal_name: line.legal_name,
+      unit_name: line.unit_name,
+      cartons: line.pack_size ? Math.floor(left / line.pack_size) : 0,
+      loose: line.pack_size ? left % line.pack_size : left,
+      total: left,
+      latest_mfg_date: null,
+      note: '',
+    }))
+  return {
+    header: { so_don: detail.code, noi_gia_cong: detail.processor_name, ngay_in: MOCK_TODAY, bien_so: '', tai_xe: '' },
+    columns: [
+      { key: 'stt', label: 'STT' },
+      { key: 'product_code', label: 'Mã HH' },
+      { key: 'product_name', label: 'Tên sản phẩm' },
+      { key: 'legal_name', label: 'Tên pháp lý' },
+      { key: 'unit_name', label: 'ĐVT' },
+      { key: 'cartons', label: 'Số lượng thùng' },
+      { key: 'loose', label: 'Số lượng lẻ chai, gói' },
+      { key: 'total', label: 'Tổng thành phẩm' },
+      { key: 'latest_mfg_date', label: 'Ngày sản xuất' },
+      { key: 'note', label: 'Ghi chú' },
+    ],
+    items,
   }
 }

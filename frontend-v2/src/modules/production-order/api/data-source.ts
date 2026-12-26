@@ -15,7 +15,7 @@ export const DATA_SOURCE: Record<DataSourceArea, 'mock' | 'api'> = {
   request: 'api',
   order: 'api',
   receipt: 'api',
-  progress: 'mock',
+  progress: 'api',
   approval: 'api',
 }
 

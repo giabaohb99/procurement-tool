@@ -61,6 +61,16 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
     expect(order(31).lines[0].qty_ordered).toBe(5000)
   })
 
+  it('SL đặt về 0 thì báo đỏ ngay tại ô', async () => {
+    openPage(31)
+    fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
+    const input = await within(await screen.findByRole('dialog')).findByRole('textbox', { name: 'SL đặt' })
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value: '0' } })
+    fireEvent.blur(input)
+    expect(await screen.findByText('Số đặt phải lớn hơn 0')).toBeInTheDocument()
+  })
+
   it('sửa số đặt rồi Lưu: bảng nhập kho hỏi một lần rồi lưu số đặt', async () => {
     openPage(31)
     fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))

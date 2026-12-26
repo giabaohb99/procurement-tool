@@ -165,6 +165,25 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     expect(screen.getByDisplayValue('Lùi lịch')).toBeInTheDocument()
   })
 
+  it('đơn đã đóng (không sửa được ngày): ô ngày khóa, không có gợi ý mở khi nào', async () => {
+    const closed = getMockDb().orders.find((o) => o.closed)!
+    openPage(closed.id)
+    await screen.findByRole('heading', { name: closed.code })
+    expect(screen.queryByRole('textbox', { name: 'Ngày gửi đơn NCC' })).toBeNull()
+    expect(screen.queryByText('Mở khi đơn đủ duyệt')).toBeNull()
+    expect(screen.queryByText('Chưa có ngày gửi đơn')).toBeNull()
+  })
+
+  it('lưu ngày bị máy chủ báo lỗi thì ô trở về ngày đang lưu', async () => {
+    openPage(40)
+    await screen.findByRole('heading', { name: 'DHSX00040' })
+    //  Đơn bị đóng ở nơi khác sau khi trang đã mở: máy chủ từ chối lưu ngày.
+    getMockDb().orders.find((o) => o.id === 40)!.closed = true
+    typeDate('Ngày dự kiến NCC có hàng', '30/12/2026')
+    await waitFor(() => expect(toasts.error).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' })).toHaveValue('28/12/2026'))
+  })
+
   it('mã đơn không có: báo không tìm thấy', async () => {
     openPage(999)
     expect(await screen.findByText('Không tìm thấy đơn hàng sản xuất')).toBeInTheDocument()

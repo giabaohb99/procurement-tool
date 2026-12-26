@@ -16,6 +16,8 @@ import type {
   OrderDatesPatch,
   OrderHeaderPatch,
   OrderLinePackage,
+  OrderPrintPreview,
+  ReceivingList,
   OrderMutationResult,
   OrderPrefill,
   OrderSaveInput,
@@ -35,6 +37,8 @@ import { mockApproveDept, mockDecideDept, mockGetDept, mockSaveDept } from './pr
 import {
   mockGetOrder,
   mockGetOrderLine,
+  mockPrintPreview,
+  mockReceivingList,
   mockCloseOrder,
   mockOrderBranches,
   mockOrderStatuses,
@@ -221,6 +225,29 @@ export async function decideDept(id: number, deptCode: string, kind: 'return' | 
 export async function getOrderLine(id: number, lineId: number): Promise<OrderLinePackage> {
   if (isMock('order')) return mockGetOrderLine(id, lineId)
   return apiGet<OrderLinePackage>(`${BASE}/${id}/lines/${lineId}`)
+}
+
+/** Dữ liệu cho hộp xem trước *In* (mẫu mặc định 18 cột, dải BẢN NHÁP khi chưa đủ duyệt). */
+export async function getOrderPrintPreview(id: number): Promise<OrderPrintPreview> {
+  if (isMock('order')) return mockPrintPreview(id)
+  return apiGet<OrderPrintPreview>(`${BASE}/${id}/print-preview`)
+}
+
+/** Tải tệp Excel đơn gửi nơi gia công. */
+export async function downloadOrderPrint(id: number, code: string): Promise<void> {
+  if (isMock('order')) throw new MockApiError('Tải tệp chạy được khi màn đã nối máy chủ. Đang xem dữ liệu mẫu.')
+  await downloadFile(`${BASE}/${id}/print`, `${code}-don-gui-ncc.xlsx`, { format: 'xlsx' })
+}
+
+/** Danh sách hàng cần nhận dạng JSON cho trang in; máy chủ tính số, màn không cộng lại. */
+export async function getReceivingList(id: number): Promise<ReceivingList> {
+  if (isMock('order')) return mockReceivingList(id)
+  return apiGet<ReceivingList>(`${BASE}/${id}/receiving-list`, { params: { format: 'json' } })
+}
+
+export async function downloadReceivingList(id: number, code: string): Promise<void> {
+  if (isMock('order')) throw new MockApiError('Tải tệp chạy được khi màn đã nối máy chủ. Đang xem dữ liệu mẫu.')
+  await downloadFile(`${BASE}/${id}/receiving-list`, `${code}-danh-sach-nhan-hang.xlsx`)
 }
 
 /* ---------- dữ liệu mẫu ---------- */

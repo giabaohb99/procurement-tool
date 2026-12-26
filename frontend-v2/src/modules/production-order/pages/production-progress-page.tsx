@@ -51,6 +51,8 @@ export function ProductionProgressPage() {
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const { can } = usePermission()
+  //  Kinh doanh không có khóa đơn nhưng xem được tiến độ của yêu cầu phòng mình; máy chủ nhận một trong hai khóa.
+  const canExport = can(PRODUCTION_ENTITY.order, 'export') || can(PRODUCTION_ENTITY.request, 'export')
   const { value: keyword, setValue: setKeyword, debouncedValue } = useUrlSearchParam()
   const [companyId, setCompanyId] = useUrlParamState('company_id', ALL)
   const [processorId, setProcessorId] = useUrlParamState('processor_id', ALL)
@@ -151,7 +153,7 @@ export function ProductionProgressPage() {
         }
         actionsClassName="max-md:[&>div]:w-full"
         actions={
-          can(PRODUCTION_ENTITY.order, 'export') && (
+          canExport && (
             <div className="flex items-center gap-2">
               <Button variant="outline" className="max-md:flex-1" onClick={() => void handleExport()}>
                 <Download className="size-4" />

@@ -627,6 +627,8 @@ export const appRoutes = {
     orderNewFromLines: (lineIds: (number | string)[] | string) => `/production/orders/new?lines=${[lineIds].flat().join(',')}`,
     orderDetail: (id: number | string) => `/production/orders/${id}`,
     orderEdit: (id: number | string) => `/production/orders/${id}/edit`,
+    /** Trang in Danh sách hàng cần nhận của một đơn (M11), đứng ngoài khung; cổng quyền ở `print-route-access.ts`. */
+    orderPickingListPrint: (id: number | string) => `/print/production/orders/${id}/picking-list`,
     progress: '/production/progress',
     /** Nhật ký sản phẩm (duoc-CR-915, B15): nhật ký nghiệp vụ của sản phẩm, định mức, tên pháp lý và danh mục liên quan. */
     productLogs: '/production/product-logs',
