@@ -2,17 +2,17 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, 15:10. (Các giờ ghi ở bản trước của tệp này là A1 ước lượng sai, không xem đồng hồ; nay đã sửa theo giờ thật của các lượt dựng.)
+**Cập nhật gần nhất:** 26/12/2026, 15:20. (Các giờ ghi ở bản trước của tệp này là A1 ước lượng sai, không xem đồng hồ; nay đã sửa theo giờ thật của các lượt dựng.)
 
 ## 1. Nhìn nhanh
 
-**Toàn bộ đợt này: `████████░░ 84%`**
+**Toàn bộ đợt này: `█████████░ 85%`**
 
 | Phần việc | Tỷ trọng | Máy chủ | Màn hình | Agent 4 rà | Trên dev | Tổng | Còn lại |
 |---|---|---|---|---|---|---|---|
 | **Duyệt nhiều nhánh** | 15% | 100% | 100% | 100% | 50% | `█████████░ 88%` | **Đã lên dev** (bản 8abfce60c). Bộ bài kiểm duyệt cũ 1.816 đạt, 0 đỏ. Còn Agent 4 bấm thật tám loại chứng từ cũ trên dev |
 | **Yêu cầu sản xuất** | 20% | 100% | 100% | 100% | 75% | `█████████░ 94%` | Agent 4 bấm thật trên dev: đạt gần hết. Còn một lỗi chặn đang sửa (ô Công ty chỉ được chọn trong phạm vi của người lập, điều 42) và phần chưa thử được vì chờ màn Đơn hàng. Bản sửa múi giờ đã lên dev |
-| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 100% | 100% | 75% | 50% | `████████░░ 81%` | Đã lên dev, chạy máy chủ thật. Danh sách đơn còn 401 ms trên dữ liệu lớn (ngưỡng 300), Agent 5 sửa. Agent 2 soát lượt cuối so với bản mẫu. Còn Agent 4 và chủ dự án bấm thật |
+| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 100% | 100% | 85% | 50% | `████████░░ 84%` | Đã lên dev. Agent 2 đã soát đủ các màn trên máy chủ tạm ở khổ rộng và khổ điện thoại, sửa các chỗ lệch (bản sửa chưa lên dev). Danh sách đơn còn 401 ms trên dữ liệu lớn (ngưỡng 300). Còn bấm thật trên dev |
 | **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 100% | 100% | 75% | 50% | `████████░░ 81%` | Năm lỗi nhiều người cùng lúc đã sửa, Agent 4 kiểm lại đạt (hai lỗi cuối chưa lên dev). Còn: lưu trước ghi sổ sau có hiện tiến độ (plan điều 53), vài bài kiểm nhiều luồng cho nhánh khó, bấm thật trên dev |
 | **Tiến độ sản xuất và bản in danh sách hàng cần nhận** | 10% | 100% | 100% | 50% | 50% | `████████░░ 75%` | Màn Tiến độ đã lên dev chạy số thật. Nút In và trang in Danh sách hàng cần nhận đã đẩy, lên dev ở lượt kế. Còn rà và bấm thật |
 
@@ -24,7 +24,7 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 **Tốc độ trên dữ liệu lớn** (Agent 3 đo hai lượt: 50.000 yêu cầu, 100.000 đơn, hơn một triệu lần nhập): danh sách yêu cầu, chi tiết đơn, popup dòng, thẻ duyệt, tệp, thẻ Công nợ, Tiến độ đều trong ngưỡng. Còn vượt: danh sách đơn 401 ms; lưu 20 lần nhập 3,6 giây (đổi cách làm theo điều 53); hai đường dùng chung của cả ERP là Trao đổi (15 câu truy vấn) và Lịch sử thao tác (300 câu, 341 ms), Agent 3 sửa.
 
-**Dữ liệu thử nhiều ca: đã có trên dev.** 17 yêu cầu, 34 đơn, 1 yêu cầu thanh toán, tạo qua đúng hàm nghiệp vụ (Agent 3). Bảng tra chứng từ nào minh họa ca nào, mở bằng tài khoản nào: [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md).
+**Dữ liệu thử nhiều ca: đã có trên dev.** 17 yêu cầu, 34 đơn, 1 yêu cầu thanh toán, tạo qua đúng hàm nghiệp vụ (Agent 3). Bảng tra chứng từ nào minh họa ca nào, mở bằng tài khoản nào: [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md). Hướng dẫn bấm thử cho chủ dự án: [huong-dan-bam-thu.md](huong-dan-bam-thu.md).
 
 **Đợt sau, không tính vào số trên: 0%.** Mẫu in riêng theo nơi gia công, tải bộ hồ sơ, phiếu xuất vật tư từ đơn, chuyển đơn dở từ sheet.
 
