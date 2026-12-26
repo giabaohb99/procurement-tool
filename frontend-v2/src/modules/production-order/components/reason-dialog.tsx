@@ -24,6 +24,8 @@ interface ReasonDialogProps {
   error?: string
   /** Phần thêm phía trên ô lý do: ô chọn trạng thái, danh sách dòng... */
   children?: ReactNode
+  /** Nút phụ đứng đầu hàng nút, ví dụ *Trả về tự động* của Đổi trạng thái. */
+  extraAction?: ReactNode
   onConfirm: (reason: string) => void
 }
 
@@ -59,6 +61,7 @@ function ReasonBody({
   pending = false,
   error,
   children,
+  extraAction,
   onConfirm,
 }: ReasonDialogProps) {
   const fieldId = useId()
@@ -99,6 +102,7 @@ function ReasonBody({
         {shownError && <p className="text-xs text-destructive">{shownError}</p>}
       </div>
       <DialogFooter>
+        {extraAction && <div className="mr-auto">{extraAction}</div>}
         <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
           {cancelText}
         </Button>

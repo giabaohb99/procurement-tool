@@ -8,8 +8,15 @@ import { queryKeys } from '@/shared/constants/query-keys'
 import {
   getOrderPrefill,
   getProductionOrder,
+  closeProductionOrder,
   listOrderBranches,
+  listOrderStatuses,
+  listSplitTargets,
   patchOrderDates,
+  reopenProductionOrder,
+  resetOrderStatusAuto,
+  setOrderStatus,
+  splitProductionOrder,
   patchProductionOrder,
   submitProductionOrder,
   listProductionOrders,
@@ -168,5 +175,52 @@ export function useOrderMutations(id: number) {
       onSuccess: (result) => settle(result, `Đã gửi duyệt ${result.code}`),
       onError,
     }),
+    split: useMutation({
+      mutationFn: ({ lineIds, targetId }: { lineIds: number[]; targetId: number | null }) =>
+        splitProductionOrder(id, lineIds, targetId),
+      onSuccess: (result) => {
+        toast.success(`Đã tách sang ${result.target_order_code}`)
+        return invalidate()
+      },
+      onError,
+    }),
+    setStatus: useMutation({
+      mutationFn: ({ status, reason }: { status: number; reason: string }) => setOrderStatus(id, status, reason),
+      onSuccess: (result) => settle(result, 'Đã đổi trạng thái'),
+      onError,
+    }),
+    statusAuto: useMutation({
+      mutationFn: () => resetOrderStatusAuto(id),
+      onSuccess: (result) => settle(result, 'Đã trả về trạng thái tự động'),
+      onError,
+    }),
+    close: useMutation({
+      mutationFn: (reason: string) => closeProductionOrder(id, reason),
+      onSuccess: (result) => settle(result, `Đã đóng đơn ${result.code}`),
+      onError,
+    }),
+    reopen: useMutation({
+      mutationFn: () => reopenProductionOrder(id),
+      onSuccess: (result) => settle(result, `Đã mở lại đơn ${result.code}`),
+      onError,
+    }),
   }
+}
+
+/** Bảng 18 trạng thái của máy chủ: đọc một lần, giữ suốt phiên. */
+export function useOrderStatuses(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.productionOrder.statuses(),
+    queryFn: listOrderStatuses,
+    staleTime: Infinity,
+    enabled,
+  })
+}
+
+export function useSplitTargets(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.productionOrder.card(id, 'split-targets'),
+    queryFn: () => listSplitTargets(id),
+    enabled,
+  })
 }

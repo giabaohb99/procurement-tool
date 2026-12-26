@@ -352,7 +352,12 @@ function OrderForm({ order, prefill }: { order: ProductionOrderDetail | null; pr
           <OrderFormLinesTable
             lines={lines}
             free={free}
-            hintContext={{ companyId: header.companyId, companyName, processorName }}
+            hintContext={{
+              companyId: header.companyId,
+              companyName,
+              processorName,
+              allowedCompanyIds: new Set(companies.map((company) => company.id)),
+            }}
             errors={lineErrors}
             onChangeLine={changeLine}
             onRemoveLine={removeLine}

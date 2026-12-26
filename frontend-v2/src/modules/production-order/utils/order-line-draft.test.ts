@@ -53,6 +53,13 @@ describe('order-line-draft', () => {
     ])
   })
 
+  it('điều 34: công ty của dòng không nằm trong danh sách công ty được lập thì không nhắc khác công ty', () => {
+    const line = fromPrefillLine(prefillLine)
+    const base = { companyId: 2, companyName: 'Công ty B', processorName: 'Nơi gia công 1', lines: [line] }
+    expect(orderLineHints(line, { ...base, allowedCompanyIds: new Set([2]) })).toEqual([])
+    expect(orderLineHints(line, { ...base, allowedCompanyIds: new Set([1, 2]) })).toEqual(['Yêu cầu thuộc công ty khác Công ty B'])
+  })
+
   it('dòng tự do không nhắc vượt số hay khác công ty', () => {
     const line = { ...emptyFreeLine(), product_id: 3, qty_ordered: 999_999 }
     expect(orderLineHints(line, { ...ctx, companyId: 2, lines: [line] })).toEqual([])
