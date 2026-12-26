@@ -6,6 +6,8 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 const { toast } = vi.hoisted(() => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() } }))
 vi.mock('sonner', () => ({ toast }))
+//  Bài kiểm trang chạy trên kho mẫu, không theo công tắc chung.
+vi.mock('../api/data-source', () => ({ isMock: () => true }))
 vi.mock('@/core/authorization/use-permission', () => ({
   usePermission: () => ({ can: () => true, canAccess: () => true }),
 }))

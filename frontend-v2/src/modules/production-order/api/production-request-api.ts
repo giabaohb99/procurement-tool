@@ -16,6 +16,8 @@ import { isMock } from './data-source'
 import * as mock from './production-request-mock'
 
 const URL = '/api/production-requests'
+/** Loại mã *Thành phẩm* (`ItemRole.FINISHED` ở máy chủ). */
+const FINISHED_ITEM_ROLE = 4
 
 export type RequestOptionKind = 'company' | 'brand' | 'processor' | 'requester'
 
@@ -104,8 +106,9 @@ export const productionRequestApi = {
 
   products: async (keyword: string): Promise<RequestProductOption[]> => {
     if (isMock('request')) return mock.searchProducts(keyword)
+    //  Không gửi `item_role` thì máy chủ chỉ trả mã của Thu mua (bao bì, nguyên liệu), không có thành phẩm.
     const rows = await apiGet<{ items: ProductRow[] }>('/api/products', {
-      params: { page: 1, page_size: 30, search: keyword, is_active: true, with_total: false },
+      params: { page: 1, page_size: 30, search: keyword, is_active: true, with_total: false, item_role: FINISHED_ITEM_ROLE },
     })
     return rows.items.map((row) => ({
       id: row.id,
