@@ -607,6 +607,20 @@ export const appRoutes = {
     contractDetail: (id: number | string) => `/production/contracts/${id}`,
     /** Hạn giấy tờ nơi gia công: hợp đồng gia công và giấy phép (bao-CR-818). */
     processorDocuments: '/production/processor-documents',
+    /** Yêu cầu sản xuất và Đơn hàng sản xuất (thư mục `modules/production-order`, plan 261225). */
+    requests: '/production/requests',
+    requestNew: '/production/requests/new',
+    requestDetail: (id: number | string) => `/production/requests/${id}`,
+    requestEdit: (id: number | string) => `/production/requests/${id}/edit`,
+    orders: '/production/orders',
+    /** Tab *Chờ lên đơn* của danh sách đơn. */
+    ordersWaiting: '/production/orders?view=waiting',
+    orderNew: '/production/orders/new',
+    /** Tạo đơn từ các dòng yêu cầu đã chọn (mã dòng yêu cầu, ngăn bằng dấu phẩy). */
+    orderNewFromLines: (lineIds: (number | string)[] | string) => `/production/orders/new?lines=${[lineIds].flat().join(',')}`,
+    orderDetail: (id: number | string) => `/production/orders/${id}`,
+    orderEdit: (id: number | string) => `/production/orders/${id}/edit`,
+    progress: '/production/progress',
   },
   hr: {
     root: '/hr',
