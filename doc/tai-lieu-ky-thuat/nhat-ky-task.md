@@ -193,6 +193,8 @@ Thẻ lịch sử và danh sách nhận thêm khối nhánh (trạng thái từn
 
 Bảy cột mới (migration apbranch26 nối sau prdaily916), mặc định bằng cách cũ, chạy lên, xuống, lên lại trên MySQL đúng. Bài kiểm mới 40 bài (gồm bài canh cách cũ cho cả tám loại chứng từ đang dùng bộ máy) và B19 trên MySQL; bộ bài kiểm duyệt cũ chạy không sửa.
 
+Thêm sau rà của bên kiểm thử (26/12): bài MySQL hai người cùng nhánh Nguyên liệu (một người là đủ) bấm Duyệt đơn hàng sản xuất cùng lúc qua đúng cầu nối đơn hàng: một người thắng, người kia bị từ chối (đường API trả 409), nhánh chỉ ghi một lần duyệt, số nhánh đã duyệt của đơn tăng đúng 1; chạy ba lượt đều đạt (`test/backend/test_duyet_nhanh_dong_thoi_san_xuat_mysql.py`).
+
 Mã nguồn: `backend/app/modules/approval/` (flow_model, instance_model, flow_service, instance_service, action_service, entity_hooks, flow_sync_service, steps_service, serializer, preview_service, flow_controller, instance_controller), `backend/migrations/versions/apbranch26_duyet_nhieu_nhanh.py`, `test/backend/test_duyet_nhieu_nhanh_g1.py`, `test/backend/test_duyet_nhieu_nhanh_dong_thoi_g1_mysql.py`, `frontend-v2/src/modules/approval/` (types, api, hooks, approval-node-advanced, approval-node-form, flow-canvas, flow-settings-panel), `frontend-v2/src/shared/constants/query-keys.ts`, tài liệu thiết kế G1 bản 0.3.
 Commit: commit kế.
 Deploy: chưa; A1 dựng dev khi đủ nghiệp vụ.

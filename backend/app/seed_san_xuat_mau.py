@@ -471,7 +471,7 @@ def requests_cases(self: Seeder) -> None:
             ("YC14", "nguồn đơn có dòng vướng (Tạm ngưng, Bổ sung Pháp lý)",
              [("SXDEMO04", 20, 48, 3), ("SXDEMO05", 20, 60, 3)]),
             ("YC15", "nguồn các đơn trạng thái tay", [(f"SXDEMO0{i % 5 + 1}", 100, 20, 4) for i in range(6)]),
-            ("YC16", "nguồn các đơn trạng thái tay (tiếp)", [(f"SXDEMO0{i % 5 + 1}", 100, 20, 5) for i in range(6)]),
+            ("YC16", "nguồn các đơn trạng thái tay (tiếp); đang vướng Chờ phương án qua DHT100", [(f"SXDEMO0{i % 5 + 1}", 100, 20, 5) for i in range(6)]),
             ("YC17", "nguồn đơn cảnh báo, đổi nơi gia công", [("SXDEMO01", 30, 100, 6), ("SXDEMO02", 30, 24, 6),
                                                             ("SXDEMO03", 30, 20, 6)])):
         once(key, f"Yêu cầu đã duyệt, {text}", "SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu)", approved(key, text, lines))
