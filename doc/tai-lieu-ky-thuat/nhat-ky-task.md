@@ -113,6 +113,20 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## SX-DONG-BO-LAN-NHAP-2612 | Đơn hàng sản xuất: đồng bộ lần nhập sang phiếu kho (lát d)
+- status: xong
+- date: 2026-12-26
+- pic: NSU209
+- tag: Sản xuất
+
+Mỗi lần nhập kho của một dòng đơn hàng sản xuất nay tự sinh phiếu kho và xác nhận ngay, mỗi lần nhập một giao dịch riêng. Máy so lần nhập với các phiếu còn hiệu lực của nó: lần nhập mới thì lập phiếu, chỉ tăng số thì lập phiếu chênh, giảm số hay đổi loại, kho, ngày, lô thì hủy phiếu cũ rồi lập lại, bỏ lần nhập thì hủy hết; chỉ đổi số hoặc ngày hóa đơn thì chép sang phiếu, không lập lại. Năm loại lần nhập ra đúng loại phiếu (nhập thành phẩm, nhập mẫu, nhập dư là phiếu nhập ở kho nơi gia công; nhận về kho và trả hàng là phiếu chuyển giữa kho nơi gia công và kho công ty). Lỗi của phần Kho (tháng đã chốt, không đủ tồn vì hàng đã chuyển đi...) không làm mất số người dùng vừa gõ: lần nhập ghi sổ lỗi kèm câu báo, số trên đơn giữ số cũ, bấm làm lại được. Hai lượt làm lại cùng lúc chỉ ra một phiếu. Sau khi ghi sổ, số đã sản xuất, đã nhận, trạng thái đơn và yêu cầu được tính lại trong cùng giao dịch.
+
+Phần Kho thêm mã nguồn phiếu Đơn hàng sản xuất; phiếu tự sinh từ đơn được dùng loại Nhập mẫu dù loại đó ngưng dùng ở ô chọn (phiếu lập tay vẫn bị chặn); ba loại nhập thành phẩm, nhập mẫu, nhập dư vào danh sách khóa đổi ngăn.
+
+Mã nguồn: `backend/app/modules/production/receipt_sync.py`, `backend/app/core/stock_codes.py`, `backend/app/modules/stock/rules.py`, `backend/app/modules/stock/reason_seed.py`, `test/backend/test_dong_bo_lan_nhap_san_xuat_lat_d.py`, `test/backend/test_dong_bo_lan_nhap_dong_thoi_lat_d_mysql.py`.
+Commit: commit kế.
+Deploy: chưa; A1 dựng dev khi đủ nghiệp vụ.
+
 ## SX-DUYET-NHIEU-NHANH-MA-2612 | Yêu cầu và Đơn hàng sản xuất: lập trình Luồng phê duyệt chạy nhiều nhánh cùng lúc (gói G1)
 - status: xong
 - date: 2026-12-26

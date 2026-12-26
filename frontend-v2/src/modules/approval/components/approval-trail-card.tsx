@@ -469,7 +469,7 @@ function ApprovalEvent({
           <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             {line.node_seq > 0 && (
               <Badge variant="outline" className="font-normal">
-                Chặng {line.node_seq}
+                {`Chặng ${line.node_seq}`}
               </Badge>
             )}
             {line.node_name}
@@ -583,7 +583,7 @@ function PendingEvent({ tasks, showRail }: { tasks: ApprovalTask[]; showRail: bo
                 {task.assignee_name || 'Chưa xác định người duyệt'}
               </span>
               <span aria-hidden="true"> · </span>
-              <span>Chặng {task.node_seq}</span>
+              <span>{`Chặng ${task.node_seq}`}</span>
               {task.node_name && `: ${task.node_name}`}
               <span aria-hidden="true"> · </span>
               {task.due_at ? (

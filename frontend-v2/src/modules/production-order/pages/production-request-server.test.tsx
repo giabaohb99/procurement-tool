@@ -72,6 +72,18 @@ it('chưa khai luồng duyệt: báo cảnh báo, không báo đã gửi duyệt
   expect(toast.success).not.toHaveBeenCalled()
 })
 
+it('duyệt xong mà yêu cầu ra ngoài phạm vi xem: báo không tìm thấy, không giữ trang cũ', async () => {
+  const request = await productionRequestApi.detail(23)
+  const detail = vi.spyOn(productionRequestApi, 'detail').mockResolvedValue(request)
+  vi.spyOn(productionRequestApi, 'decide').mockImplementation(() => {
+    detail.mockRejectedValue({ response: { status: 404 } })
+    return Promise.resolve({})
+  })
+  const user = openPage(routes.requestDetail(23))
+  await user.click(await screen.findByRole('button', { name: 'Duyệt' }))
+  expect(await screen.findByText('Không tìm thấy yêu cầu sản xuất')).toBeInTheDocument()
+})
+
 it('lưu và gửi mà chưa khai luồng: chỉ báo đã lưu', async () => {
   const request = await productionRequestApi.detail(24)
   vi.spyOn(productionRequestApi, 'save').mockResolvedValue({ ...request, warnings: [NO_FLOW] })

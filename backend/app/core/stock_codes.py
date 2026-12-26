@@ -123,6 +123,7 @@ class StockSourceType(IntEnum):
     INCIDENT = 5             # sự cố
     RECON = 6                # đối chiếu, kiểm kê
     STOCK_DOC = 7            # phiếu kho khác
+    PRODUCTION_ORDER = 8     # đơn hàng sản xuất (dòng phiếu trỏ lần nhập `tab_production_receipt`)
 
 
 class StockReportGroup(IntEnum):
@@ -282,6 +283,7 @@ STOCK_SOURCE_TYPE_LABELS = {
     StockSourceType.INCIDENT: "Sự cố",
     StockSourceType.RECON: "Đối chiếu, kiểm kê",
     StockSourceType.STOCK_DOC: "Phiếu kho khác",
+    StockSourceType.PRODUCTION_ORDER: "Đơn hàng sản xuất",
 }
 STOCK_REPORT_GROUP_LABELS = {
     StockReportGroup.OPENING: "Đầu kỳ",

@@ -1,3 +1,4 @@
+import type { AxiosError } from 'axios'
 import { Ban, Boxes, ClipboardPlus, Loader2, Pencil, Send, ThumbsUp, Undo2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -10,9 +11,9 @@ import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { ErrorState } from '@/shared/ui/error-state'
 import { FormCard } from '@/shared/ui/form-card'
 import { PageContainer } from '@/shared/ui/page-container'
-import { ReasonConfirmDialog } from '@/shared/ui/reason-confirm-dialog'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { isMock } from '../api/data-source'
+import { ReasonDialog } from '../components/reason-dialog'
 import { RequestActivityCards, REQUEST_ENTITY } from '../components/request-activity-cards'
 import { RequestInfoCard } from '../components/request-info-card'
 import { RequestLineDialog } from '../components/request-line-dialog'
@@ -38,7 +39,9 @@ export function ProductionRequestDetailPage() {
   const { id: idParam } = useParams()
   const navigate = useNavigate()
   const id = idParam && /^\d+$/.test(idParam) ? Number(idParam) : null
-  const { data: request, isLoading } = useProductionRequest(id)
+  const { data: request, isLoading, error } = useProductionRequest(id)
+  //  Duyệt xong có thể ra ngoài phạm vi xem: lần tải lại trả 404 mà dữ liệu cũ vẫn còn trong bộ nhớ đệm.
+  const isGone = (error as AxiosError | null)?.response?.status === 404
 
   if (isLoading) {
     return (
@@ -48,7 +51,7 @@ export function ProductionRequestDetailPage() {
       </PageContainer>
     )
   }
-  if (!request) {
+  if (!request || isGone) {
     return (
       <ErrorState
         title="Không tìm thấy yêu cầu sản xuất"
@@ -216,13 +219,11 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
           onClose={() => setOpenLineIndex(null)}
         />
         {reasonAction && (
-          <ReasonConfirmDialog
+          <ReasonDialog
             open
             onOpenChange={(open) => !open && setReasonAction(null)}
             {...REASON_DIALOG[reasonAction]}
-            cancelText="Đóng"
             destructive={reasonAction === 'cancel'}
-            maxLength={500}
             pending={busy}
             onConfirm={(reason) => void confirmReason(reason)}
           />

@@ -88,6 +88,7 @@ BIN_LOCKED_REASONS: frozenset[str] = frozenset({
     "XUAT_SX", "XUAT_TANG", "XUAT_MAU", "XUAT_CP", "XUAT_HAO", "XUAT_HUY", "XUAT_BAN_NB", "XUAT_BAN_GC", "XUAT_TRA",
     "CHUYEN_KHO", "CHUYEN_HUY", "KIEM_DAT", "PHAT_HIEN_LOI", "XU_LY_XONG",
     "DC_GIA_TRI", "DC_DOI_CHIEU",
+    "NHAP_TP", "NHAP_MAU", "NHAP_DU",   # phiếu máy sinh từ lần nhập đơn hàng sản xuất (`production/receipt_sync.py`)
 })
 
 
