@@ -1,0 +1,101 @@
+"""Lát d phía Agent 5: lưu một lượt các lần nhập (hợp đồng 7.2), làm lại, popup dòng, thẻ Nhập kho của đơn.
+
+Dùng thế giới của Agent 3 (`test_dong_bo_lan_nhap_san_xuat_lat_d.build_world`): một đơn, hai kho vật lý có ngăn Dùng được,
+nên đường đi qua hàm đồng bộ sổ kho thật."""
+from decimal import Decimal as D
+from types import SimpleNamespace
+
+import pytest
+
+from app.core.production_codes import ProductionOrderStatus, ProductionReceiptState
+from app.modules.production import receipt_service
+from app.modules.production.common import FieldErrors
+from app.modules.production.model import ProductionOrder, ProductionOrderLine, ProductionReceipt
+from app.modules.production.schema import ReceiptBatchIn
+from test_dong_bo_lan_nhap_san_xuat_lat_d import build_world
+
+USER = SimpleNamespace(id=1, employee_id=0)
+
+
+def _batch(w, **body):
+    w.db.expire_all()
+    order = w.db.get(ProductionOrder, w.order.id)
+    line = w.db.get(ProductionOrderLine, w.line.id)
+    return receipt_service.save_batch(w.db, order, line, ReceiptBatchIn(**body), USER)
+
+
+def test_luu_mot_luot_lap_phieu_kho_dien_san_kho_va_tinh_lai(db):
+    w = build_world(db)
+    today = w.today.isoformat()
+    out = _batch(w, create=[{"kind": 1, "doc_date": today, "qty": "3000"},
+                            {"kind": 4, "doc_date": today, "qty": "1000"}])
+    assert out["summary"] == {"created": 2, "updated": 0, "cancelled": 0, "failed": 0}, out
+    assert [r["state"] for r in out["receipts"]] == [int(ProductionReceiptState.POSTED)] * 2
+    assert all(r["stock_doc_code"] for r in out["receipts"])
+    assert out["line"]["qty_produced"] == "3000.000" and out["line"]["qty_received"] == "1000.000"
+    assert out["status_changed"]["to_label"] == "Đang nhận hàng"
+    rows = db.query(ProductionReceipt).order_by(ProductionReceipt.receipt_no).all()
+    assert (rows[0].to_warehouse_id, rows[1].from_warehouse_id, rows[1].to_warehouse_id) == (w.ngc, w.ngc, w.cty)
+
+    out = _batch(w, update=[{"id": rows[0].id, "qty": "3500"}], cancel=[rows[1].id])
+    assert out["summary"]["updated"] == 1 and out["summary"]["cancelled"] == 1
+    assert out["line"]["qty_produced"] == "3500.000" and out["line"]["qty_received"] == "0.000"
+    db.expire_all()
+    assert db.get(ProductionReceipt, rows[1].id).state == int(ProductionReceiptState.REMOVED)
+
+
+def test_loi_theo_o_khong_ghi_gi(db):
+    w = build_world(db)
+    tomorrow = (w.today.toordinal() + 1)
+    from datetime import date
+
+    with pytest.raises(FieldErrors) as err:
+        _batch(w, create=[{"kind": 1, "doc_date": date.fromordinal(tomorrow).isoformat(), "qty": "0"}])
+    assert {e["field"] for e in err.value.errors} == {"create[0].doc_date", "create[0].qty"}
+    assert db.query(ProductionReceipt).count() == 0
+
+
+def test_chi_sua_lab_khong_dung_so_kho_va_lam_lai(db):
+    w = build_world(db)
+    out = _batch(w, create=[{"kind": 1, "doc_date": w.today.isoformat(), "qty": "100"}])
+    rid = out["receipts"][0]["id"]
+    out = _batch(w, update=[{"id": rid, "lab_result": 1, "note": "Lab đạt"}])
+    assert out["receipts"] == [], "chỉ đổi ô Lab, ghi chú thì không gọi đồng bộ"
+    row = db.get(ProductionReceipt, rid)
+    row.state = int(ProductionReceiptState.FAILED)
+    db.commit()
+    order = db.get(ProductionOrder, w.order.id)
+    assert receipt_service.retry(db, order, row, USER)["state"] == int(ProductionReceiptState.POSTED)
+    with pytest.raises(Exception):
+        receipt_service.retry(db, order, db.get(ProductionReceipt, rid), USER)
+
+
+def test_the_nhap_kho_va_dong_don_theo_so_nhan_that(db):
+    from app.modules.production.order_service import close_order
+
+    w = build_world(db)
+    _batch(w, create=[{"kind": 1, "doc_date": w.today.isoformat(), "qty": "5000", "invoice_no": "HD-01"},
+                      {"kind": 4, "doc_date": w.today.isoformat(), "qty": "5000"}])
+    card = receipt_service.order_receipts(db, db.get(ProductionOrder, w.order.id))
+    assert card["active_count"] == 2 and card["items"][0]["stock_doc_code"]
+    assert " -> " in next(i["warehouse_label"] for i in card["items"] if i["kind"] == 4)
+    order = db.get(ProductionOrder, w.order.id)
+    changed, warnings = close_order(db, order, "", USER)
+    assert order.status == ProductionOrderStatus.COMPLETED and warnings == [], "nhận đủ theo phiếu kho thật"
+
+
+def test_khong_doi_loai_va_han_dung_tu_tinh(db):
+    from datetime import timedelta
+
+    w = build_world(db)
+    product = w.env.chai
+    product.shelf_life_days = 365
+    db.commit()
+    mfg = w.today - timedelta(days=10)
+    out = _batch(w, create=[{"kind": 1, "doc_date": w.today.isoformat(), "qty": "10", "mfg_date": mfg.isoformat(),
+                             "lot_no": "L01"}])
+    row = db.get(ProductionReceipt, out["receipts"][0]["id"])
+    assert row.exp_date == mfg + timedelta(days=365)
+    with pytest.raises(FieldErrors) as err:
+        _batch(w, update=[{"id": row.id, "kind": 2}])
+    assert [e["field"] for e in err.value.errors] == ["update[0].kind"]

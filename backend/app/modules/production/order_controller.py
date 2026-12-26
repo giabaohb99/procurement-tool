@@ -17,12 +17,12 @@ from app.core.production_codes import ProductionApprovalState, ProductionOrderSt
 from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
-from . import dept_service, order_query, order_service
+from . import dept_service, order_query, order_service, receipt_service
 from .common import FieldErrors, employee_of_user, page_params, parse_int_list, sort_params
 from .model import ProductionOrder, ProductionOrderLine, ProductionRequest, ProductionRequestLine
 from .order_approval_bridge import ENTITY, order_for_approver
 from .schema import (DeptApproveIn, DeptSaveIn, OrderCloseIn, OrderDatesIn, OrderIn, OrderLineIn, OrderLinePatchIn,
-                     OrderPatchIn, OrderSplitIn, OrderStatusIn, ReasonIn)
+                     OrderPatchIn, OrderSplitIn, OrderStatusIn, ReasonIn, ReceiptBatchIn)
 
 router = APIRouter(prefix="/api/production-orders", tags=["production_order"])
 
@@ -497,3 +497,57 @@ def reject_dept(oid: int, code: str, data: ReasonIn, db: Session = Depends(get_d
         db.rollback()
         return exc.response()
     return success({"id": order.id}, "Đã từ chối đơn")
+
+
+# ── lần nhập kho (mục 7.1–7.3) ───────────────────────────────────────────────
+
+
+@router.get("/{oid}/lines/{line_id}")
+def get_line_popup(oid: int, line_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
+    """Popup dòng đơn (M8): dòng, kho điền sẵn, quyền, mọi lần nhập kể cả đã bỏ."""
+    from app.modules.approval.steps_service import my_branch_codes
+
+    order = _readable(db, oid, user)
+    line = _line_of(db, order, line_id)
+    can_write = _can(db, order, user, "write")
+    is_open = not order_service.is_closed(order)
+    employee = employee_of_user(db, user)
+    incident = (not can_write and order_service.INCIDENT_BRANCH in my_branch_codes(
+        db, ENTITY, order.id, employee.id if employee else 0))
+    detail = order_query.detail(db, order, lambda lines: {})
+    base = next((ln for ln in detail["lines"] if ln["id"] == line.id), {})
+    actions = {"can_edit_receipts": can_write and is_open, "can_edit_qty": can_write and is_open,
+               "can_edit_sample": is_open and (can_write or incident)}
+    return success(receipt_service.line_popup(db, order, line, actions, base))
+
+
+@router.post("/{oid}/lines/{line_id}/receipts")
+def save_receipts(oid: int, line_id: int, data: ReceiptBatchIn, db: Session = Depends(get_db),
+                  user=Depends(require(ENTITY, "write"))):
+    """Lưu một lượt các lần nhập của dòng: kiểm và ghi trong một giao dịch, rồi đồng bộ sổ kho từng lần một."""
+    order = _scoped(db, oid, user, "write")
+    line = _line_of(db, order, line_id)
+    try:
+        out = receipt_service.save_batch(db, order, line, data, user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
+    failed = out["summary"]["failed"]
+    return success(out, f"Đã lưu; {failed} lần nhập ghi sổ lỗi" if failed else "Đã lưu các lần nhập")
+
+
+@router.post("/{oid}/receipts/{receipt_id}/retry")
+def retry_receipt(oid: int, receipt_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
+    from .model import ProductionReceipt
+
+    order = _scoped(db, oid, user, "write")
+    receipt = (db.query(ProductionReceipt)
+               .filter(ProductionReceipt.id == receipt_id, ProductionReceipt.order_id == order.id).first())
+    if receipt is None:
+        raise HTTPException(404, "Không tìm thấy lần nhập")
+    return success(receipt_service.retry(db, order, receipt, user), "Đã làm lại")
+
+
+@router.get("/{oid}/receipts")
+def get_order_receipts(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
+    return success(receipt_service.order_receipts(db, _readable(db, oid, user)))
