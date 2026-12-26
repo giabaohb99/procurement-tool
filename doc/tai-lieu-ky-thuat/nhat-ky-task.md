@@ -169,6 +169,8 @@ Sửa sau đo của bên kiểm thử (26/12): hai người lưu lần nhập c�
 
 Sửa sau ráp luồng trọn (26/12): nhận về kho và trả hàng giữa hai kho vật lý trước đây chỉ ra phiếu gửi nằm ở Đang vận chuyển nên hàng không tới kho công ty; nay nhận luôn trong cùng lượt theo đúng đường Nhận hàng của Kho, gỡ thì hủy phiếu nhận trước phiếu gửi. Giảm thành phẩm khi đã nhận về một phần không còn bị chặn giữa chừng (phiếu nhập mới xác nhận trước rồi mới hủy phiếu cũ). Khóa theo thứ tự chung dòng đơn rồi lần nhập.
 
+Sửa sau rà của bên kiểm thử (26/12, ca hai người cùng sửa một lần nhập): máy tính phiếu cần có từ bản lần nhập đọc trước khi khóa; nếu người khác đổi loại, kho, ngày, lô hay bỏ lần nhập đúng lúc đó thì phiếu có thể lập theo bản cũ. Nay sau khi khóa máy so lại các ô đó, lệch thì làm lại từ đầu với bản mới.
+
 Phần Kho thêm mã nguồn phiếu Đơn hàng sản xuất; phiếu tự sinh từ đơn được dùng loại Nhập mẫu dù loại đó ngưng dùng ở ô chọn (phiếu lập tay vẫn bị chặn); ba loại nhập thành phẩm, nhập mẫu, nhập dư vào danh sách khóa đổi ngăn.
 
 Mã nguồn: `backend/app/modules/production/receipt_sync.py`, `backend/app/core/stock_codes.py`, `backend/app/modules/stock/rules.py`, `backend/app/modules/stock/reason_seed.py`, `test/backend/test_dong_bo_lan_nhap_san_xuat_lat_d.py`, `test/backend/test_dong_bo_lan_nhap_dong_thoi_lat_d_mysql.py`.

@@ -140,6 +140,7 @@ def _sync(db: Session, receipt, actor_id: int) -> SyncResult:
         raise _SyncFail("Không tìm thấy đơn hoặc dòng đơn của lần nhập")
 
     removing = bool(receipt.is_cancelled) or _dec(receipt.qty) <= 0
+    seen = _plan_inputs(receipt)
     plan = None if removing else _plan_for(db, receipt, order, line, actor_id)   # có thể commit (tạo lô) — trước mọi lần ghi
     receipt_id, order_line_id = receipt.id, receipt.order_line_id
 
@@ -147,6 +148,10 @@ def _sync(db: Session, receipt, actor_id: int) -> SyncResult:
     #  nên mọi câu đọc sau khi chờ khóa (kể cả trong hàm Kho) thấy phiếu mà lượt làm lại chạy song song vừa lập.
     db.commit()
     receipt = _lock_receipt(db, receipt_id, order_line_id)
+    if _plan_inputs(receipt) != seen:
+        #  NL06 (Agent 4 rà 26/12): người khác sửa loại / kho / ngày / lô / bỏ lần nhập giữa lúc tính kế hoạch và lúc khóa.
+        #  Kế hoạch đã cũ: lùi rồi làm lại từ đầu với bản mới, không lập phiếu theo khóa cũ.
+        raise _Busy("lần nhập vừa được sửa")
     live = _live_docs(db, receipt.id)
     posted = sum((qty for _doc, qty in live), ZERO)
     reason = f"Đơn {order.code or order.id} lần nhập {receipt.receipt_no}"
@@ -394,6 +399,14 @@ def _same_key(db: Session, doc, plan: _Plan) -> bool:
 
 
 # ── Kết thúc ──────────────────────────────────────────────────────────────────────────────────────────
+
+def _plan_inputs(receipt) -> tuple:
+    """Các ô của lần nhập quyết định bỏ hay giữ và khóa phiếu cần có (`_plan_for`). Số lượng đọc lại sau khóa nên không
+    nằm ở đây, chỉ dấu của nó (về 0 là bỏ)."""
+    return (bool(receipt.is_cancelled), _dec(receipt.qty) <= 0, int(receipt.kind or 0), receipt.order_line_id,
+            receipt.from_warehouse_id, receipt.to_warehouse_id, receipt.doc_date, receipt.lot_no or "",
+            receipt.mfg_date, receipt.exp_date)
+
 
 def _lock_receipt(db: Session, receipt_id: int, order_line_id: int):
     """Khóa tới hết giao dịch theo THỨ TỰ CHUNG đã chốt với Agent 5 (A1 26/12): dòng đơn → lần nhập → phiếu kho, sổ tồn.
