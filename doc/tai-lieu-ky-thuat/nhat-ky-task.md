@@ -113,6 +113,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## SX-DUYET-NHIEU-NHANH-THIET-KE-2612 | Yêu cầu và Đơn hàng sản xuất: thiết kế Luồng phê duyệt chạy nhiều nhánh cùng lúc (gói G1, cổng 1)
+- status: dang-lam
+- date: 2026-12-26
+- pic: NSU209
+- tag: Sản xuất
+
+Bản nháp thiết kế mở rộng Luồng phê duyệt cho Đơn hàng sản xuất: mỗi chặng có thêm chế độ chạy mọi nhánh cùng lúc (mặc định vẫn chọn một nhánh như cũ), mỗi nhánh tự xét đủ theo cách của nhánh, việc duyệt mang mã nhánh để chứng từ hiện được bộ phận nào đã duyệt, ai ký, lúc nào; gửi lại sau khi bị trả lại thì giữ kết quả các nhánh đã duyệt nếu luồng bật cờ. Tài liệu ghi hiện trạng đọc trong mã, năm cột mới có mặc định bằng cách cũ, thay đổi theo từng tệp, dữ liệu cho thẻ Lịch sử phê duyệt, màn thiết kế luồng, cách khai hai loại chứng từ mới, danh sách bài kiểm giữ luồng cũ và 18 bài mới, ba câu hỏi chờ A1. Chưa lập trình; chờ Agent 5 rà.
+
+Mã nguồn: `doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/thiet-ke-luong-phe-duyet-nhieu-nhanh.md`.
+Commit: commit kế.
+
 ## TRO-LY-KHO-L8-3-4-5-2512 | bao-CR-810 Trợ lý Kho: ba lỗi nhỏ lượt kiểm 8 (câu trống, tự đặt số lượng, lộ cờ track_lot)
 - status: xong
 - date: 2026-12-25

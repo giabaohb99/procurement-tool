@@ -2,11 +2,17 @@
 
 | | |
 |---|---|
-| Bản | 0.7 |
-| Ngày | 14/12/2026 |
+| Bản | 0.8 |
+| Ngày | 26/12/2026 |
 | Người phụ trách | chưa giao |
 | Trạng thái | Nháp, chờ phòng Sản xuất chốt câu hỏi |
 | CR liên quan | — |
+
+## Cập nhật 26/12/2026 (bản 0.8)
+
+Phần Đơn hàng gia công (mục 4) đổi hướng: tách thành **hai chứng từ** [Yêu cầu sản xuất](21-yeu-cau-san-xuat.md) và
+[Đơn hàng sản xuất](14-don-hang-gia-cong.md), một đơn nhiều sản phẩm, một yêu cầu ra nhiều đơn. Bảng 37 dòng ở mục 4 giữ để tra;
+chỗ nào khác hai tài liệu trên thì **theo hai tài liệu trên**.
 
 ## Cập nhật theo trả lời sửa 11–12/12 (bản 0.7, 14/12/2026)
 
@@ -39,7 +45,7 @@ theo tệp Excel:
 | 1 | **Sản phẩm**: mã hàng, quy tắc, công thức BTP, định mức / BOM, tiêu chí đánh giá | [`11-san-pham.md`](11-san-pham.md) | SX-SP-01 … SX-SP-54 | Đã viết |
 | 2 | **Kho**: nhập, xuất, chuyển, kho tại NCC GC, tồn, đối chiếu NCC, trả nhà cung cấp, điều chỉnh, hàng nhập khẩu đi đường, kiểm kê năm, báo cáo | [`12-kho.md`](12-kho.md) | SX-KHO-01 … SX-KHO-55 | Đã viết |
 | 2a | **Giá**: bảng giá nơi gia công, biểu phí phối và đóng gói, nguồn giá, giá vốn hàng nhập khẩu, giá trị tồn VTBB và phí lưu kho, khảo sát và duyệt giá, giá BTP và TP, bảng giá Kinh doanh, phiếu duyệt giá TP và NL / BTP, chi phí sự cố, báo Kế toán | [`13-gia-von.md`](13-gia-von.md) | SX-GV-01 … SX-GV-38 | Đã viết (nháp 0.2, 07/12/2026) |
-| 3 | **Đơn hàng gia công**: lên đơn, duyệt bảy bộ phận, gửi nơi gia công, lệnh sản xuất, có hàng và nhận theo lần, mẫu Lab, hủy đơn, đơn xử lý lại, báo cáo điều phối | [`14-don-hang-gia-cong.md`](14-don-hang-gia-cong.md) | SX-DH-01 … SX-DH-37 | Đã viết (nháp 0.1, 08/12/2026) |
+| 3 | **Yêu cầu sản xuất và Đơn hàng sản xuất**: Kinh doanh lập yêu cầu và xem tiến độ; phòng Sản xuất lên đơn, bảy bộ phận duyệt, gửi nơi gia công, nhập kho nhiều lần, đóng và hủy đơn | [`21-yeu-cau-san-xuat.md`](21-yeu-cau-san-xuat.md), [`14-don-hang-gia-cong.md`](14-don-hang-gia-cong.md) | T01 … T37; mã cũ SX-DH-01 … SX-DH-37 | Nháp, viết lại 26/12/2026 |
 | 4 | **Sự cố sản xuất**: tiếp nhận, phân nhóm lỗi, yêu cầu bộ phận, phương án, hàng lỗi theo sự cố, yêu cầu xử lý lại, chi phí và bên chịu, đóng sự cố, báo cáo và bảng điểm nơi gia công | [`15-su-co.md`](15-su-co.md) | SX-SC-01 … SX-SC-36 | Đã viết (nháp 0.1, 08/12/2026) |
 | 5 | Các phần còn lại: NCC gia công, mua và khảo sát giá, công nợ, pháp lý, báo cáo | chưa viết | SX-NCC, SX-MH, SX-CN, SX-PL, SX-BC | Nguồn: tài liệu nghiên cứu số 15 (tổng hợp 13 quy trình) tới số 19 |
 
@@ -201,7 +207,7 @@ ERP đã có trọn: 0 · có một phần: 11 · chưa có: 44. Chi tiết ở
 ## 4. Đơn hàng gia công — 37 tính năng
 
 ERP đã có trọn: 0 · có một phần: 13 · chưa có: 24. Chi tiết ở
-[`14-don-hang-gia-cong.md`](14-don-hang-gia-cong.md) mục 6; trạng thái đơn ở mục 4.9, câu hỏi ở mục 10. Phần Đơn hàng chỉ
+[bản lưu 0.4](../nghien-cuu/31-don-hang-gia-cong-ban-0-4.md) mục 6; mã nào nay nằm ở đâu xem [`14`](14-don-hang-gia-cong.md) mục 18. Phần Đơn hàng chỉ
 trỏ sang Kho cho duyệt đủ vật tư, xuất theo đơn và BĐM, giữ hàng, trừ theo lần (SX-KHO-14 … 20).
 
 | Mã | Tính năng | Mô tả ngắn | ERP đã có | Ưu tiên | Phase |

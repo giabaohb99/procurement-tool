@@ -43,7 +43,7 @@ là bản mẫu và bản nháp; tệp này là bản đang dùng.
 
 ## Điểm cần biết
 
-- **ĐIỀU PHỐI có 112 cột có tiêu đề, dữ liệu tới cột DT (124).** Tài liệu [`14`](../../chuc-nang/14-don-hang-gia-cong.md) §12
+- **ĐIỀU PHỐI có 112 cột có tiêu đề, dữ liệu tới cột DT (124).** Tài liệu [đơn hàng gia công bản 0.4](../31-don-hang-gia-cong-ban-0-4.md) §12
   ghi *265 cột* cho cả ĐIỀU PHỐI và HOÀN THÀNH; bản 08/12 có dữ liệu tới DT (124) ở ĐIỀU PHỐI và tới ID (238) ở HOÀN
   THÀNH. Có thể 265 là bề rộng lưới sheet, gồm cả cột trống.
 - **Các khối của ĐIỀU PHỐI:** thông tin đơn (lấy từ drive quản lý sản xuất cũ), kế hoạch sản xuất, lịch nơi gia công, kế

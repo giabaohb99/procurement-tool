@@ -296,7 +296,7 @@ Chỉ sửa các ý không trái quyết định cũ. Mỗi tài liệu có bả
 | [`11-san-pham.md`](../chuc-nang/11-san-pham.md) | 1.0 | Không cộng hao hụt vào lượng gửi; không tạo mã hậu tố mới |
 | [`12-kho.md`](../chuc-nang/12-kho.md) | 1.0 | Bốn trạng thái xuất theo đơn; chặn cứng xuất vượt tồn; đối chiếu và khóa sổ theo từng nơi gia công |
 | [`13-gia-von.md`](../chuc-nang/13-gia-von.md) | 0.4 | Hao hụt khi phối, phí chở giữa hai nơi gia công ra khỏi giá bán thành phẩm |
-| [`14-don-hang-gia-cong.md`](../chuc-nang/14-don-hang-gia-cong.md) | 0.4 | Đơn hoàn thành thì dòng xuất sang *Xuất sản xuất* |
+| [`31-don-hang-gia-cong-ban-0-4.md`](31-don-hang-gia-cong-ban-0-4.md) | 0.4 | Đơn hoàn thành thì dòng xuất sang *Xuất sản xuất* |
 | [`san-pham/01-co-so-du-lieu.md`](../san-pham/01-co-so-du-lieu.md) | 1.6 | Chính sách hao hụt chỉ là ngưỡng so sánh; không đổi bảng, không đổi hàm |
 
 ## 7. Câu còn mở, phải hỏi lại phòng
