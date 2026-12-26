@@ -16,12 +16,12 @@ from app.core.production_codes import ProductionApprovalState, ProductionOrderSt
 from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
-from . import order_query, order_service
+from . import dept_service, order_query, order_service
 from .common import FieldErrors, employee_of_user, page_params, parse_int_list, sort_params
 from .model import ProductionOrder, ProductionOrderLine, ProductionRequest, ProductionRequestLine
 from .order_approval_bridge import ENTITY, order_for_approver
-from .schema import (OrderCloseIn, OrderDatesIn, OrderIn, OrderLineIn, OrderLinePatchIn, OrderPatchIn, OrderSplitIn,
-                     OrderStatusIn, ReasonIn)
+from .schema import (DeptApproveIn, DeptSaveIn, OrderCloseIn, OrderDatesIn, OrderIn, OrderLineIn, OrderLinePatchIn,
+                     OrderPatchIn, OrderSplitIn, OrderStatusIn, ReasonIn)
 
 router = APIRouter(prefix="/api/production-orders", tags=["production_order"])
 
@@ -377,7 +377,11 @@ def split_order(oid: int, data: OrderSplitIn, db: Session = Depends(get_db), use
     order = _scoped(db, oid, user, "write")
     if data.target_order_id:
         _scoped(db, data.target_order_id, user, "write")
-    target = order_service.split_order(db, order, data.line_ids, data.target_order_id, user)
+    try:
+        target = order_service.split_order(db, order, data.line_ids, data.target_order_id, user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
     return success({"target_order_id": target.id, "target_order_code": target.code},
                    f"Đã chuyển dòng sang đơn {target.code}")
 
@@ -398,8 +402,8 @@ def set_status(oid: int, data: OrderStatusIn, db: Session = Depends(get_db),
 @router.post("/{oid}/status/auto")
 def status_back_to_auto(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "approve"))):
     order = _scoped(db, oid, user, "approve")
-    changed = order_service.back_to_auto(db, order, user, _can(db, order, user, "cancel"))
-    return success(_short(db, order, user, changed), "Đã trả về tự động")
+    changed, warnings = order_service.back_to_auto(db, order, user, _can(db, order, user, "cancel"))
+    return success(_short(db, order, user, changed, warnings), "Đã trả về tự động")
 
 
 @router.post("/{oid}/close")
@@ -418,3 +422,70 @@ def reopen_order(oid: int, db: Session = Depends(get_db), user=Depends(require(E
     order = _scoped(db, oid, user, "cancel")
     changed = order_service.reopen_order(db, order, user)
     return success(_short(db, order, user, changed), f"Đã mở lại đơn {order.code}")
+
+
+# ── khung ghi của bộ phận (mục 6.9) ──────────────────────────────────────────
+#  Quyền: `production_order.read` để mở; sửa, duyệt, trả lại, từ chối theo việc duyệt đang giữ của nhánh (bảy bộ phận duyệt
+#  thường nằm ngoài phạm vi dữ liệu nên đọc qua đường lùi người duyệt).
+
+
+def _rows(data) -> list[dict]:
+    return [r.model_dump() for r in data.rows]
+
+
+@router.get("/{oid}/depts/{code}")
+def get_dept_frame(oid: int, code: str, db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
+    order = _readable(db, oid, user)
+    return success(dept_service.frame(db, order, dept_service.dept_or_404(db, code), user))
+
+
+@router.put("/{oid}/depts/{code}")
+def save_dept_frame(oid: int, code: str, data: DeptSaveIn, db: Session = Depends(get_db),
+                    user=Depends(require(ENTITY, "read"))):
+    order = _readable(db, oid, user)
+    dept = dept_service.dept_or_404(db, code)
+    try:
+        warnings = dept_service.save_rows(db, order, dept, _rows(data), user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
+    db.commit()
+    return success({**dept_service.frame(db, order, dept, user), "warnings": warnings}, "Đã lưu")
+
+
+@router.post("/{oid}/depts/{code}/approve")
+def approve_dept(oid: int, code: str, data: DeptApproveIn, db: Session = Depends(get_db),
+                 user=Depends(require(ENTITY, "read"))):
+    order = _readable(db, oid, user)
+    dept = dept_service.dept_or_404(db, code)
+    try:
+        warnings = dept_service.approve(db, order, dept, _rows(data), data.comment, user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
+    db.refresh(order)
+    return success({**dept_service.frame(db, order, dept, user), "warnings": warnings}, "Đã lưu và duyệt")
+
+
+@router.post("/{oid}/depts/{code}/return")
+def return_dept(oid: int, code: str, data: ReasonIn, db: Session = Depends(get_db),
+                user=Depends(require(ENTITY, "read"))):
+    order = _readable(db, oid, user)
+    try:
+        dept_service.send_back(db, order, dept_service.dept_or_404(db, code), data.reason, user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
+    return success({"id": order.id}, "Đã trả lại để sửa")
+
+
+@router.post("/{oid}/depts/{code}/reject")
+def reject_dept(oid: int, code: str, data: ReasonIn, db: Session = Depends(get_db),
+                user=Depends(require(ENTITY, "read"))):
+    order = _readable(db, oid, user)
+    try:
+        dept_service.reject(db, order, dept_service.dept_or_404(db, code), data.reason, user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
+    return success({"id": order.id}, "Đã từ chối đơn")
