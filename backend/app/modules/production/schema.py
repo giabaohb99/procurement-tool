@@ -155,3 +155,5 @@ class ReceiptBatchIn(BaseModel):
     create: list[ReceiptFields] = Field(default_factory=list, max_length=100)
     update: list[ReceiptUpdateIn] = Field(default_factory=list, max_length=100)
     cancel: list[int] = Field(default_factory=list, max_length=100)
+    #  Thôi bỏ: lần đã bỏ mà phiếu chưa gỡ được (state 1 hoặc 4) thì trả lại như chưa bỏ (rà ráp của Agent 6).
+    restore: list[int] = Field(default_factory=list, max_length=100)

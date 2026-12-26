@@ -15,16 +15,19 @@ import { MockDataBanner } from '../components/mock-data-banner'
 import { ChangeStatusDialog, CloseShortDialog, SplitOrderDialog } from '../components/order-action-dialogs'
 import { OrderApprovalCard, OrderTrailingCards } from '../components/order-activity-cards'
 import { OrderInfoCard } from '../components/order-info-card'
+import { OrderLineDialog } from '../components/order-line-dialog'
 import { OrderLinesTable } from '../components/order-lines-table'
 import { OrderStatusBadge, OrderWarningBadge } from '../components/order-status-badge'
+import { ProductionReceiptCard } from '../components/production-receipt-card'
 import { APPROVAL_STATE } from '../config/order-status'
 import { useOrderMutations, useProductionOrder } from '../hooks/use-production-orders'
 import type { ProductionOrderDetail } from '../types/production-order'
 
 /**
  * M7. Chi tiết Đơn hàng sản xuất (thiết kế màn hình M7, hợp đồng API mục 6.4 tới 6.8). Lát c gồm đầu trang cùng
- * hộp thoại M12 (Tách đơn, Đổi trạng thái, Đóng / Mở lại đơn) và các thẻ Thông tin chung, Sản phẩm, Lịch sử phê duyệt,
- * Tệp, Trao đổi, Lịch sử thao tác. Nút In (M11), thẻ Nhập kho (lát d), Vật tư đã xuất và Công nợ (lát e) thêm sau.
+ * hộp thoại M12 (Tách đơn, Đổi trạng thái, Đóng / Mở lại đơn), popup dòng M8 và các thẻ Thông tin chung, Sản phẩm,
+ * Lịch sử phê duyệt, Nhập kho (Agent 6), Tệp, Trao đổi, Lịch sử thao tác. Nút In (M11), Vật tư đã xuất và Công nợ
+ * (lát e) thêm sau.
  */
 export function ProductionOrderDetailPage() {
   const { id: idParam } = useParams()
@@ -59,6 +62,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
   const navigate = useNavigate()
   const { patch, patchDates, submit, split, setStatus, statusAuto, close, reopen } = useOrderMutations(order.id)
   const [dialog, setDialog] = useState<'split' | 'status' | 'close' | null>(null)
+  const [openLineId, setOpenLineId] = useState<number | null>(null)
   //  Một cờ cho mọi thao tác ghi: `disabled` chưa kịp đổi giữa hai cú bấm đúp.
   const busyRef = useRef(false)
   const { actions } = order
@@ -190,12 +194,14 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
                 nhật ký.
               </p>
             )}
-            <OrderLinesTable lines={order.lines} />
+            <OrderLinesTable lines={order.lines} onOpenLine={(line) => setOpenLineId(line.id)} />
           </FormCard>
           <OrderApprovalCard order={order} />
+          <ProductionReceiptCard orderId={order.id} onOpenLine={setOpenLineId} />
           <OrderTrailingCards order={order} />
         </div>
 
+        <OrderLineDialog orderId={order.id} orderCode={order.code} lineId={openLineId} onClose={() => setOpenLineId(null)} />
         <SplitOrderDialog
           order={order}
           open={dialog === 'split'}

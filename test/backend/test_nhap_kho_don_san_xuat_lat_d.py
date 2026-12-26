@@ -99,3 +99,24 @@ def test_khong_doi_loai_va_han_dung_tu_tinh(db):
     with pytest.raises(FieldErrors) as err:
         _batch(w, update=[{"id": row.id, "kind": 2}])
     assert [e["field"] for e in err.value.errors] == ["update[0].kind"]
+
+
+def test_thu_tu_ghi_so_va_thoi_bo_khi_khong_go_duoc(db):
+    """Rà ráp của Agent 6: gõ Nhận về trước Nhập thành phẩm vẫn qua (nhập ghi trước); bỏ lần nhập mà hàng đã chuyển về kho
+    thì ghi sổ lỗi, Thôi bỏ đưa lại như cũ."""
+    w = build_world(db)
+    today = w.today.isoformat()
+    out = _batch(w, create=[{"kind": 4, "doc_date": today, "qty": "1500"},
+                            {"kind": 1, "doc_date": today, "qty": "3500"}])
+    assert out["summary"]["failed"] == 0, out["receipts"]
+    finished = next(r for r in db.query(ProductionReceipt) if r.kind == 1)
+    out = _batch(w, cancel=[finished.id])
+    assert out["summary"]["failed"] == 1, "hàng đã chuyển về kho nên chưa gỡ được phiếu nhập"
+    out = _batch(w, restore=[finished.id])
+    db.expire_all()
+    row = db.get(ProductionReceipt, finished.id)
+    assert not row.is_cancelled and row.state == int(ProductionReceiptState.POSTED) and out["summary"]["failed"] == 0
+    assert out["line"]["qty_produced"] == "3500.000"
+    moving = next(r for r in db.query(ProductionReceipt) if r.kind == 4)
+    out = _batch(w, cancel=[finished.id, moving.id])
+    assert out["summary"] == {"created": 0, "updated": 0, "cancelled": 2, "failed": 0}, "bỏ nhận về trước rồi bỏ nhập"
