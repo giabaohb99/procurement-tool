@@ -177,6 +177,15 @@ export const router = createBrowserRouter([
             errorElement: <RouteErrorPage />,
           },
           {
+            //  Đơn đặt hàng gia công (M11): in nhiều trang, đầu bảng lặp lại mỗi trang.
+            path: appRoutes.production.orderPrint(':id'),
+            lazy: guardedPrintLazy(appRoutes.production.orderPrint(':id'), async () => {
+              const { ProductionOrderPrintPage } = await import('@/modules/production-order/pages/production-order-print-page')
+              return ProductionOrderPrintPage
+            }),
+            errorElement: <RouteErrorPage />,
+          },
+          {
             //  duoc-CR-889: tem QR / mã vạch của sản phẩm.
             path: appRoutes.production.productLabelPrint,
             lazy: guardedPrintLazy(appRoutes.production.productLabelPrint, async () => {

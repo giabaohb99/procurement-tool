@@ -1,10 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as OrderApi from '../api/production-order-api'
+
+//  Trang sửa đơn dựng nhiều thẻ; lúc cả bộ bài chạy song song máy tải nặng thì lần vẽ đầu có khi quá 1 giây mặc định
+//  của findBy (bài khóa nút Bỏ dòng từng đỏ như vậy). Nới thời gian chờ cho riêng tệp này.
+configure({ asyncUtilTimeout: 5000 })
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toasts }))

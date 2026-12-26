@@ -64,6 +64,10 @@ export const PRINT_ROUTE_ACCESS: Readonly<Record<string, PrintRouteAccess>> = {
     entity: 'production_order',
     action: 'print', // GET /api/production-orders/{id}/receiving-list?format=json
   },
+  [appRoutes.production.orderPrint(':id')]: {
+    entity: 'production_order',
+    action: 'print', // GET /api/production-orders/{id}/print-preview
+  },
   [appRoutes.production.productLabelPrint]: {
     entity: 'product',
     action: 'read', // GET /api/products/{id}: tem chỉ có mã và tên, thứ người xem đã thấy

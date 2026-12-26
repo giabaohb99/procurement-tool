@@ -113,6 +113,24 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## ERP-NHAT-KY-TRAO-DOI-NHANH-2612 | Dùng chung: Lịch sử thao tác và Trao đổi đọc ít câu hơn (đo H11, H12)
+- status: xong
+- date: 2026-12-26
+- pic: NSU209
+- tag: Hiệu năng
+
+Thẻ Lịch sử thao tác ở mọi màn chi tiết (đường `/api/audit-logs`) trước đây tra tên người thao tác từng dòng, mỗi dòng ba câu (tài khoản, ảnh đại diện, nhân sự): 100 dòng ra 300 câu, 408 ms trên bộ dữ liệu lớn của Sản xuất. Nay tên của cả trang lấy bằng một câu, cùng luật đặt tên như cũ (Hệ thống, tên nhân sự, email, User #id); dữ liệu trả về không đổi. Đo lại: 1 câu ngoài phần nền, 18 ms.
+
+Kiểm: bài mới so tên từng ca với hàm cũ và canh số câu không tăng theo số dòng; 21 tệp bài kiểm cũ có đụng nhật ký thao tác chạy lại đạt.
+
+Thẻ Trao đổi (đường `/api/comments`) không tra từng dòng bình luận, nhưng tên người viết thì tra nhân sự từng người: 10 bình luận của 10 người ra 25 câu. Nay tên lấy trong cùng câu nhân sự đã đọc, ba câu đếm (tổng, số gốc, số cũ hơn) gộp một, số thích và *mình đã thích* gộp một: 12 câu cố định, không tăng theo số người viết hay số dòng; dữ liệu trả về không đổi. 12 câu còn lại là kiểm quyền đọc phiếu, trang bình luận, nhắc tên, người viết, ảnh đại diện, tệp, phản hồi, thích, nhật ký yêu cầu.
+
+Kiểm: bài mới so tên, mã nhân sự, ba số đếm và thích với cách cũ, canh số câu không tăng theo số người viết; 13 tệp bài kiểm cũ có đụng bình luận và diễn đàn chạy lại đạt.
+
+Mã nguồn: `backend/app/core/audit.py` (thêm `resolve_actors`), `backend/app/modules/audit/controller.py`, `test/backend/test_nhat_ky_ten_nguoi_mot_cau_h12.py`; `backend/app/modules/comment/controller.py`, `backend/app/modules/comment/service.py` (thêm `count_summary`), `test/backend/test_binh_luan_doc_it_cau_h11.py`.
+Commit: de58547e6 (Lịch sử thao tác), commit kế (Trao đổi).
+Deploy: chưa.
+
 ## SX-DU-LIEU-MAU-DEV-2612 | Yêu cầu và Đơn hàng sản xuất: dữ liệu thử nhiều ca cho dev
 - status: xong
 - date: 2026-12-26
@@ -126,6 +144,8 @@ Mọi chứng từ đi qua đúng hàm nghiệp vụ, người thao tác là tà
 Kiểm: chạy trọn trên MySQL tạm (sau migration, seed chung, gói dựng dev) hai lần, lần hai không thêm dòng nào, bảng tra giống hệt; bài kiểm SQLite dựng đủ ca và chạy lại không nhân đôi.
 
 Đợt 2 (26/12, theo đối chiếu phiếu kiểm 0.25 của bên kiểm thử): thêm 14 yêu cầu và 33 đơn, mỗi ca một nguồn yêu cầu riêng để số trên yêu cầu không bị đơn khác đè lên. Các ca mới: tiến độ yêu cầu có dòng nhận vượt, dòng bỏ hết; dòng còn đơn đang mở để bấm Bỏ phần còn lại (hai bản); một dòng ba đơn (một đơn hủy khi chưa nhận); mọi đơn hủy thì yêu cầu về chờ lên đơn; đơn hai dòng bộ phận đã ghi phần từng dòng (thêm bản đã tách); đơn duyệt 6/7; đơn đặt tay đã có hàng nhận về; biên cảnh báo 3 và 5 ngày, đơn gửi trễ ở hai nơi, đơn Hủy và Hoàn thành không báo; hai đơn để bấm Đóng; công nợ ở hai nơi gia công thuế 0% và 8% với đủ năm loại lần nhập, hai lần nhập chung hóa đơn trong một yêu cầu thanh toán đã gửi duyệt; hai đơn hai dòng bị trả lại; đơn có dòng còn hàng ở nơi gia công; hủy khi đã nhận về; đóng thiếu và đóng thiếu rồi mở lại; đặt vượt; ngày rải sang tháng trước, năm trước và thương hiệu thứ hai. Bảng tra ghi số chứng từ thay cho mã ca. Ca phòng Kinh doanh B dùng trưởng phòng mới SX_TPKD2.
+
+Sửa 26/12 chiều: nơi gia công DEMO từng ghi thuế suất 8 (phần trăm) trong khi cột này là tỉ lệ, làm danh sách nhà cung cấp trả lỗi 500 trên dev; nay ghi 0.08 và chạy lại thì tự chữa các bản ghi DEMO đã lỡ ghi; bài kiểm canh mọi nhà cung cấp đọc được qua lược đồ trả về. Thêm đợt 3: yêu cầu nháp của Kinh doanh A để người cùng phòng thấy mà không sửa được, yêu cầu của người Kinh doanh thứ hai cùng phòng, yêu cầu và hai đơn của công ty 2 (chưa có tài khoản thì chỉ in ghi chú, không tính là ca hỏng).
 
 Phát hiện khi dựng đợt 2: bỏ một lần nhập có khoản nằm trong yêu cầu thanh toán gộp theo số hóa đơn thì khoản bị xóa thay vì giữ số và nhắc; đã báo bên Công nợ, seed in ca này ở danh sách chưa dựng được tới khi sửa.
 

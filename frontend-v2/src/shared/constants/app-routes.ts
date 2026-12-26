@@ -629,6 +629,8 @@ export const appRoutes = {
     orderEdit: (id: number | string) => `/production/orders/${id}/edit`,
     /** Trang in Danh sách hàng cần nhận của một đơn (M11), đứng ngoài khung; cổng quyền ở `print-route-access.ts`. */
     orderPickingListPrint: (id: number | string) => `/print/production/orders/${id}/picking-list`,
+    /** Trang in Đơn đặt hàng gia công (M11), đứng ngoài khung để in được nhiều trang. */
+    orderPrint: (id: number | string) => `/print/production/orders/${id}`,
     progress: '/production/progress',
     /** Nhật ký sản phẩm (duoc-CR-915, B15): nhật ký nghiệp vụ của sản phẩm, định mức, tên pháp lý và danh mục liên quan. */
     productLogs: '/production/product-logs',

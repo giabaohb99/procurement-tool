@@ -4,7 +4,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.action_catalog import ACTION_LABELS, label_of_action
-from app.core.audit import resolve_actor
+from app.core.audit import resolve_actors
 from app.core.change_log_read_policy import audit_message_for_viewer, blocked_actions, viewer_gates
 from app.core.auth import get_current_user, get_perm_profile, user_has_permission
 from app.core.database import get_db
@@ -257,9 +257,10 @@ def list_logs(
     q = q.order_by(AuditLog.id.desc())
 
     labels: dict = {}      # chỉ nạp khi hỏi nhiều đối tượng: thẻ lịch sử của MỘT bản ghi đã biết mình là ai
+    actors: dict = {}      # tên người thao tác của cả trang, một câu (đo H12: trước đây ba câu mỗi dòng)
 
     def _format(l: AuditLog):
-        by = resolve_actor(db, l.created_by)
+        by = actors[l.created_by or 0]
         #  Chú thích VAI TRÒ sau tên: thao tác cổng-2 do Văn thư thực hiện thì hiện
         #  "Tên (Văn thư)" — vai trò là chú thích của người, không nhét vào nội dung.
         if l.action in _CLERK_ROLE_ACTIONS:
@@ -291,12 +292,14 @@ def list_logs(
     if page is not None:
         total = q.count()
         items = q.offset((page - 1) * page_size).limit(page_size).all()
+        actors.update(resolve_actors(db, [l.created_by for l in items]))
         if is_multi:
             labels.update(load_entity_labels(db, user, items))
         return success({"total": total, "items": [_format(l) for l in items], "page": page, "page_size": page_size})
 
     # Nếu không truyền `page`: trả về mảng đơn cho các widget lịch sử chi tiết
     logs = q.limit(limit).all()
+    actors.update(resolve_actors(db, [l.created_by for l in logs]))
     if is_multi:
         labels.update(load_entity_labels(db, user, logs))
     return success([_format(l) for l in logs])

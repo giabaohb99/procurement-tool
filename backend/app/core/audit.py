@@ -115,6 +115,25 @@ def resolve_actor(db: Session, user_id: int) -> str:
     return emp.full_name if emp else (user.email or f"User #{user_id}")
 
 
+def resolve_actors(db: Session, user_ids) -> dict[int, str]:
+    """Tên người thao tác cho NHIỀU tài khoản trong một câu, cùng luật với `resolve_actor` (đo H12 phiếu kiểm Sản xuất 9.4:
+    nhật ký 100 dòng từng tra người từng dòng, 300 câu). Id không có trong kết quả thì gọi `resolve_actor` như cũ."""
+    from app.modules.employee.model import Employee
+    from app.modules.user.model import User
+
+    ids = {int(i) for i in user_ids if i}
+    names: dict[int, str] = {0: "Hệ thống"}
+    if not ids:
+        return names
+    rows = (db.query(User.id, User.email, User.employee_id, Employee.id, Employee.full_name)
+            .outerjoin(Employee, Employee.id == User.employee_id).filter(User.id.in_(ids)).all())
+    for uid, email, employee_id, found_employee, full_name in rows:
+        names[uid] = full_name if (employee_id and found_employee) else (email or f"User #{uid}")
+    for uid in ids - set(names):
+        names[uid] = f"User #{uid}"
+    return names
+
+
 def resolve_signature_by_employee(db: Session, employee_id: int) -> str:
     """URL ảnh chữ ký của một NHÂN SỰ (qua tài khoản đăng nhập gắn với nhân sự đó).
     Trả "" nếu nhân sự chưa có tài khoản hoặc tài khoản chưa tải chữ ký lên.

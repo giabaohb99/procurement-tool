@@ -14,21 +14,26 @@ router = APIRouter(prefix="/api/comments", tags=["comment"])
 def _authors(db: Session, ids: list[int]) -> dict:
     """Tên + ảnh + MÃ NHÂN SỰ của người viết — gom 2 query cho cả luồng, không hỏi từng dòng."""
     from app.modules.employee.model import Employee
-    from app.modules.notification.service import get_user_display_name
     from app.modules.user.model import User
     ids = [i for i in set(ids) if i]
     if not ids:
         return {}
     users = db.query(User).filter(User.id.in_(ids)).all()
     emp_ids = [u.employee_id for u in users if u.employee_id]
-    codes = {}
-    if emp_ids:
-        codes = {e.id: e.code or "" for e in
-                 db.query(Employee).filter(Employee.id.in_(emp_ids)).all()}
-    return {u.id: {"name": get_user_display_name(db, u),
+    #  Giữ nhân sự trong dict (tham chiếu mạnh) và tự đặt tên cùng luật `get_user_display_name`: trước đây hàm đó
+    #  tra nhân sự từng người, mà sổ đối tượng của phiên chỉ giữ tham chiếu YẾU nên mỗi người một câu (đo H11).
+    emps = {e.id: e for e in db.query(Employee).filter(Employee.id.in_(emp_ids)).all()} if emp_ids else {}
+
+    def name_of(u) -> str:
+        emp = emps.get(u.employee_id) if u.employee_id else None
+        if emp is not None and emp.full_name:
+            return emp.full_name
+        return u.email or f"Tài khoản #{u.id}"
+
+    return {u.id: {"name": name_of(u),
                    "avatar": getattr(u, "avatar", "") or "",
                    # Mã NV giúp phân biệt hai người trùng tên — chuyện thường gặp ở tên tiếng Việt
-                   "code": codes.get(u.employee_id or 0, "")}
+                   "code": (emps[u.employee_id].code or "") if u.employee_id in emps else ""}
             for u in users}
 
 
@@ -153,14 +158,11 @@ def list_comments(entity: str = Query(...), entity_id: int = Query(...),
     """
     service.resolve_doc(db, user, entity, entity_id)
     rows = service.list_roots(db, entity, entity_id, limit, before_id)
-    total_roots = service.count_roots(db, entity, entity_id)
     oldest = rows[0].id if rows else before_id
-    older = (db.query(Comment)
-             .filter(Comment.entity == entity, Comment.entity_id == entity_id,
-                     Comment.parent_id == 0, Comment.id < oldest).count()) if oldest else 0
+    total, total_roots, older = service.count_summary(db, entity, entity_id, oldest)
     return success({
         "items": _pack(db, rows, user, with_reply_count=True),
-        "total": service.count_all(db, entity, entity_id),   # cả gốc lẫn phản hồi — số cạnh tiêu đề
+        "total": total,   # cả gốc lẫn phản hồi — số cạnh tiêu đề
         "total_roots": total_roots,
         "older_count": older,        # còn bao nhiêu bình luận cũ hơn -> nhãn nút "Xem N ... trước"
         "oldest_id": oldest,         # con trỏ cho lần tải kế tiếp
