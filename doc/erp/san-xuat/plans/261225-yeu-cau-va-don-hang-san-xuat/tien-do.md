@@ -2,18 +2,18 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 21:10.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 21:40.
 
 ## 1. Nhìn nhanh
 
-**Toàn bộ đợt này: `████████░░ 83%`**
+**Toàn bộ đợt này: `████████░░ 84%`**
 
 | Phần việc | Tỷ trọng | Máy chủ | Màn hình | Agent 4 rà | Trên dev | Tổng | Còn lại |
 |---|---|---|---|---|---|---|---|
 | **Duyệt nhiều nhánh** | 15% | 100% | 100% | 100% | 50% | `█████████░ 88%` | **Đã lên dev** (bản 8abfce60c). Bộ bài kiểm duyệt cũ 1.816 đạt, 0 đỏ. Còn Agent 4 bấm thật tám loại chứng từ cũ trên dev |
 | **Yêu cầu sản xuất** | 20% | 100% | 100% | 100% | 75% | `█████████░ 94%` | Agent 4 bấm thật trên dev: đạt gần hết. Còn một lỗi chặn đang sửa (ô Công ty chỉ được chọn trong phạm vi của người lập, điều 42) và phần chưa thử được vì chờ màn Đơn hàng. Bản sửa múi giờ đã lên dev |
 | **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 100% | 100% | 75% | 50% | `████████░░ 81%` | Đã lên dev, chạy máy chủ thật. Danh sách đơn còn 401 ms trên dữ liệu lớn (ngưỡng 300), Agent 5 sửa. Agent 2 soát lượt cuối so với bản mẫu. Còn Agent 4 và chủ dự án bấm thật |
-| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 100% | 100% | 50% | 50% | `████████░░ 75%` | Lỗi lập trùng phiếu, số trên đơn thiếu, *Nhận về kho* đã có bản sửa. **Agent 4 tìm thêm hai lỗi nhiều người cùng lúc:** tách hoặc sửa đơn lúc người khác đang ghi sổ thì báo lỗi máy chủ; đóng đơn lúc người khác đang lưu thì lần nhập lọt vào đơn đã đóng. Agent 5 và Agent 3 sửa theo một thứ tự khóa chung. Tốc độ: 20 lần nhập mất 3,6 giây, đổi sang lưu trước rồi ghi sổ lần lượt có hiện tiến độ (plan điều 53) |
+| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 100% | 100% | 75% | 50% | `████████░░ 81%` | Năm lỗi nhiều người cùng lúc đã sửa, Agent 4 kiểm lại đạt (hai lỗi cuối chưa lên dev). Còn: lưu trước ghi sổ sau có hiện tiến độ (plan điều 53), vài bài kiểm nhiều luồng cho nhánh khó, bấm thật trên dev |
 | **Tiến độ sản xuất và bản in danh sách hàng cần nhận** | 10% | 100% | 100% | 50% | 50% | `████████░░ 75%` | Màn Tiến độ đã lên dev chạy số thật. Nút In và trang in Danh sách hàng cần nhận đã đẩy, lên dev ở lượt kế. Còn rà và bấm thật |
 
 **Cách tính.** Mỗi phần việc đi qua bốn bước, mỗi bước một phần tư: máy chủ xong, màn hình xong, Agent 4 rà không còn lỗi chặn, lên dev và bấm thật đạt. Bước làm dở là số A1 ước lượng theo các hạng mục đã xong so với còn lại ở cột *Còn lại*, không phải số đo chính xác. Số tổng của cả đợt là trung bình có tỷ trọng; tỷ trọng theo khối lượng việc A1 ước lượng. Con số chỉ lên 100% khi đã bấm thật trên dev, nên mã đẩy xong mà chưa rà, chưa lên dev thì mới được một nửa.
@@ -32,8 +32,8 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 | Agent | Đang làm | Việc kế |
 |---|---|---|
-| Agent 5 (máy chủ) | Hai lỗi nhiều người cùng lúc mới (thứ tự khóa chung) | Hai lỗi công nợ, quyền lập và duyệt yêu cầu thanh toán cho bên Sản xuất, lưu trước ghi sổ sau, danh sách đơn |
-| Agent 3 (máy chủ) | Bộ dữ liệu thử nhiều ca cho dev, kèm bảng tra; hàm sinh phiếu kho theo thứ tự khóa chung | Sửa hai đường chung chậm (Trao đổi, Lịch sử thao tác) |
+| Agent 5 (máy chủ) | Quyền lập và duyệt yêu cầu thanh toán cho bên Sản xuất (điều 52) | Lưu trước ghi sổ sau (điều 53); danh sách đơn còn chậm; bài kiểm nhiều luồng còn thiếu |
+| Agent 3 (máy chủ) | Sửa hai đường chung chậm (Trao đổi, Lịch sử thao tác) | Bổ sung ca trưởng phòng B vào bộ dữ liệu thử |
 | Agent 2 (màn hình) | Bật thẻ Công nợ sang máy chủ thật; soát màn trên máy chủ tạm ở hai khổ (chờ chủ dự án cho phép đăng nhập tài khoản thử trong phiên của nó) | Sửa chỗ lệch |
 | Agent 6 (màn hình) | Đo lại kịch bản nhiều người ghi cùng lúc và ca Nhận về; bấm nút In và trang in | Hết việc đã giao |
 | Agent 4 (kiểm thử) | Bấm thật các loại chứng từ cũ trên dev có phần duyệt nhiều nhánh (đang chờ chủ dự án đăng nhập lại phiên dev) | Rà mã phần duyệt nhiều nhánh, hàm sinh phiếu kho |
