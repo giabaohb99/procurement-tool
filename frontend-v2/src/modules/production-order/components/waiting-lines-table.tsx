@@ -131,10 +131,10 @@ export function WaitingLinesTable() {
           ),
       },
       { key: 'product_code', header: 'Mã hàng', width: 100, cell: (r) => <span className="font-medium">{r.product_code}</span> },
-      { key: 'product_name', header: 'Tên hàng', width: 200, cell: (r) => <span className="truncate" title={r.product_name}>{r.product_name}</span> },
-      { key: 'company_name', header: 'Công ty', width: 120, cell: (r) => r.company_name },
-      { key: 'qty', header: 'Số yêu cầu', width: 105, align: 'right', headerAlign: 'right', cell: (r) => <span className="tabular-nums">{formatQty(r.qty)}</span> },
-      { key: 'qty_ordered', header: 'Đã lên đơn', width: 105, align: 'right', headerAlign: 'right', cell: (r) => <span className="tabular-nums">{formatQty(r.qty_ordered)}</span> },
+      { key: 'product_name', header: 'Tên hàng', width: 170, wrap: true, cell: (r) => <span title={r.product_name}>{r.product_name}</span> },
+      { key: 'company_name', header: 'Công ty', width: 120, wrap: true, cell: (r) => r.company_name },
+      { key: 'qty', header: 'Số yêu cầu', width: 92, align: 'right', headerAlign: 'right', cell: (r) => <span className="tabular-nums">{formatQty(r.qty)}</span> },
+      { key: 'qty_ordered', header: 'Đã lên đơn', width: 92, align: 'right', headerAlign: 'right', cell: (r) => <span className="tabular-nums">{formatQty(r.qty_ordered)}</span> },
     )
     if (showSkipped) {
       list.push(
@@ -167,9 +167,9 @@ export function WaitingLinesTable() {
       )
     } else {
       list.push(
-        { key: 'qty_remaining', header: 'Còn chờ', width: 95, align: 'right', headerAlign: 'right', cell: (r) => <span className="font-semibold tabular-nums">{formatQty(r.qty_remaining)}</span> },
-        { key: 'need_date', header: 'Ngày cần hàng', width: 120, cell: (r) => <span className="tabular-nums">{formatIsoDate(r.need_date)}</span> },
-        { key: 'wish_processor_name', header: 'Nơi gia công mong muốn', width: 180, cell: (r) => r.wish_processor_name },
+        { key: 'qty_remaining', header: 'Còn chờ', width: 86, align: 'right', headerAlign: 'right', cell: (r) => <span className="font-semibold tabular-nums">{formatQty(r.qty_remaining)}</span> },
+        { key: 'need_date', header: 'Ngày cần hàng', width: 104, cell: (r) => <span className="tabular-nums">{formatIsoDate(r.need_date)}</span> },
+        { key: 'wish_processor_name', header: 'Nơi gia công mong muốn', width: 140, wrap: true, cell: (r) => r.wish_processor_name },
         {
           key: 'skip',
           header: '',
@@ -194,10 +194,6 @@ export function WaitingLinesTable() {
 
   return (
     <>
-      <p className="mb-2 text-sm text-muted-foreground">
-        Các dòng yêu cầu đã duyệt, còn số chưa lên đơn. Tick dòng rồi bấm Lên đơn; nhiều dòng cùng nơi gia công đi chung một
-        đơn.
-      </p>
       <DataTable
         toolbarClassName="gap-2"
         filtersActive={filtering}

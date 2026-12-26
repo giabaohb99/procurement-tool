@@ -111,6 +111,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
       message: 'Đơn mở lại thì trạng thái tính lại theo luật tự động.',
       confirmLabel: 'Mở lại đơn',
       cancelLabel: 'Bỏ qua',
+      tone: 'default',
     })
     if (ok) await run(() => reopen.mutateAsync())
   }

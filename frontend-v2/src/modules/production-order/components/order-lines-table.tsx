@@ -12,9 +12,9 @@ import { RequestProductName } from './request-product-name'
 //  Bề rộng đủ để 13 cột nằm gọn ở khổ 1440 như bản mẫu 1.1; bảng chỉ xem nên không có nút sắp (đỡ chỗ tiêu đề).
 const BASE_COLUMNS: LinesTableColumn[] = [
   { key: 'line_no', header: '#', width: 36, align: 'center' },
-  { key: 'product_code', header: 'Mã hàng', width: 88, hideable: false },
-  { key: 'product_name', header: 'Tên hàng', width: 150, wrap: true },
-  { key: 'category_name', header: 'Phân loại', width: 88, wrap: true, compactHidden: true },
+  { key: 'product_code', header: 'Mã hàng', width: 100, hideable: false },
+  { key: 'product_name', header: 'Tên hàng', width: 140, wrap: true },
+  { key: 'category_name', header: 'Phân loại', width: 80, wrap: true, compactHidden: true },
   { key: 'unit_name', header: 'ĐVT', width: 50, compactHidden: true },
   { key: 'qty_ordered', header: 'SL đặt', width: 76, align: 'right' },
   { key: 'qty_sample', header: 'Mẫu Lab', width: 70, align: 'right', compactHidden: true },
