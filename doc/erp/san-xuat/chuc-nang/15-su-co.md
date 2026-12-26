@@ -29,7 +29,8 @@ Ranh giới với các phần đã viết:
   kho Dr.Xanh thu hàng lỗi về, §2.1), loại giao dịch nhập lỗi, xuất xử lý hàng lỗi, xuất hao hụt / đổ bỏ (§2.4), tồn lỗi (§2.3),
   sổ chuyển hàng lỗi và trạng thái (§3.10, SX-KHO-26), hư hỏng và xuất hủy (SX-KHO-25), KCS khi nhận thành phẩm (§3.8). Tài liệu
   này **không viết lại** các mục đó; sự cố cấp mã sự cố, phương án và mã yêu cầu xử lý lại để Kho ghi.
-- **Đơn hàng** ([`14-don-hang-gia-cong.md`](14-don-hang-gia-cong.md)) nhận yêu cầu xử lý lại và chạy thành **đơn xử lý lại**
+- **Đơn hàng** ([`14-don-hang-gia-cong.md`](14-don-hang-gia-cong.md); mọi chỗ ghi *tệp 14 mục*, *câu*, *SX-DH* trong tài liệu này là theo
+  [bản lưu 0.4](../nghien-cuu/31-don-hang-gia-cong-ban-0-4.md)) nhận yêu cầu xử lý lại và chạy thành **đơn xử lý lại**
   (SX-DH-31, §4.8); đơn bị vướng vật tư lỗi hoặc pháp lý thì chuyển sang sự cố thay vì hủy (§4.7); khối *Sự cố* trong bảy khối
   duyệt đơn (SX-DH-10).
 - **Giá** ([`13-gia-von.md`](13-gia-von.md)) giữ cách tính chi phí sự cố, thiệt hại, giá vốn hàng xử lý lại, giá bán vật tư cho
