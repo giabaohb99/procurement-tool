@@ -66,6 +66,9 @@ def test_cho_len_don_dien_san_lap_don_va_tinh_lai_yeu_cau(sx):
     assert req.status == ProductionRequestStatus.IN_PROGRESS and line.qty_ordered == Decimal("4000")
     assert line.is_open, "còn 1.000 chờ lên đơn"
     assert data(c.get(ORDER_URL))["waiting_line_count"] == 1
+    data(c.post(ORDER_URL, json=_order_body(sx, [lid], "1000")))
+    pre = data(c.get(f"{ORDER_URL}/prefill", params={"request_line_ids": str(lid)}))
+    assert pre["lines"][0]["qty_remaining"] == "0.000", "trang sửa đơn hỏi đích danh: dòng hết số vẫn trả"
 
 
 def test_canh_bao_dat_vuot_khac_noi_gia_cong_trung_ma(sx):

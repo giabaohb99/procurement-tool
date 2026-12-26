@@ -272,7 +272,7 @@ Danh mục gọn cho bộ lọc và form: `GET /api/production-orders/meta/proce
 
 `GET /api/production-orders/prefill?request_line_ids=11,12,40`
 
-Trả `suggested_processor_id`, `suggested_processor_name` (nơi mong muốn của dòng đầu), `suggested_company_id`, `suggested_company_name` (công ty của yêu cầu đầu), và mỗi dòng: `request_line_id`, `request_code`, `company_id`, `product_id`, `product_code`, `product_name`, `legal_name`, `unit_name`, `pack_size`, `brand_name`, `wish_processor_name`, `qty_remaining`. Ngưỡng 200 ms, 4 câu.
+Trả `suggested_processor_id`, `suggested_processor_name` (nơi mong muốn của dòng đầu), `suggested_company_id`, `suggested_company_name` (công ty của yêu cầu đầu), và mỗi dòng: `request_line_id`, `request_code`, `company_id`, `product_id`, `product_code`, `product_name`, `legal_name`, `unit_name`, `pack_size`, `brand_name`, `wish_processor_name`, `qty_remaining`. Ngưỡng 200 ms, 4 câu. Hỏi đích danh nên trả cả dòng không còn số chờ; `qty_remaining` là số thô đã trừ mọi đơn kể cả đơn đang sửa (trang sửa đơn tự cộng lại phần dòng đó đang giữ).
 
 `POST /api/production-orders`
 

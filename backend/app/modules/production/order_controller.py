@@ -240,9 +240,14 @@ def meta_owners(db: Session = Depends(get_db), user=Depends(require(ENTITY, "rea
 @router.get("/prefill")
 def prefill(request_line_ids: str = Query(...), db: Session = Depends(get_db),
             user=Depends(require(ENTITY, "create"))):
+    """Hỏi đích danh theo id: trả cả dòng không còn số chờ (trang sửa đơn cần `qty_remaining` thô, đã trừ mọi đơn kể cả
+    đơn đang sửa, và `company_id`). Chỉ giữ dòng trong phạm vi công ty của khóa `create`."""
     ids = parse_int_list(request_line_ids)[:200]
-    base = _waiting_base(db, user)
-    found = {ln.id: ln for ln in base.filter(ProductionRequestLine.id.in_(ids))} if ids and base is not None else {}
+    cond = scope_condition(ProductionRequest, ENTITY, user, get_perm_profile(db, user), "create")
+    query = (db.query(ProductionRequestLine)
+             .join(ProductionRequest, ProductionRequest.id == ProductionRequestLine.request_id)
+             .filter(ProductionRequestLine.id.in_(ids or [0]), ProductionRequest.is_deleted.is_(False)))
+    found = {ln.id: ln for ln in (query if cond is None else query.filter(cond))}
     return success(order_query.prefill(db, [found[i] for i in ids if i in found]))
 
 
