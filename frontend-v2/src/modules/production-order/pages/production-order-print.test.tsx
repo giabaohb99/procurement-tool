@@ -14,6 +14,7 @@ import { DATA_SOURCE } from '../api/data-source'
 import { resetMockDb } from '../mock/mock-db'
 import { ProductionOrderDetailPage } from './production-order-detail-page'
 import { ProductionOrderPickingListPrintPage } from './production-order-picking-list-print-page'
+import { ProductionOrderPrintPage } from './production-order-print-page'
 
 //  Bài chạy trên kho mẫu.
 DATA_SOURCE.order = 'mock'
@@ -25,6 +26,7 @@ function open(path: string) {
     [
       { path: `${appRoutes.production.orders}/:id`, element: <ProductionOrderDetailPage /> },
       { path: appRoutes.production.orderPickingListPrint(':id'), element: <ProductionOrderPickingListPrintPage /> },
+      { path: appRoutes.production.orderPrint(':id'), element: <ProductionOrderPrintPage /> },
     ],
     { initialEntries: [path] },
   )
@@ -52,6 +54,30 @@ describe('M11 in đơn và Danh sách hàng cần nhận (dữ liệu mẫu)', (
     expect(within(dialog).getByRole('columnheader', { name: 'Mã sản phẩm' })).toBeInTheDocument()
     expect(within(dialog).getByText('Nơi gia công xác nhận')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: /Tải tệp Excel/ })).toBeEnabled()
+  })
+
+  it('nút In trong hộp mở trang in riêng ở tab mới (in từ trong hộp sẽ cắt trang)', async () => {
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(null)
+    open(appRoutes.production.orderDetail(43))
+    fireEvent.click(await screen.findByRole('button', { name: 'In' }))
+    const dialog = await screen.findByRole('dialog')
+    await within(dialog).findByText('Đơn đặt hàng gia công')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'In' }))
+    expect(openSpy).toHaveBeenCalledWith(appRoutes.production.orderPrint(43), '_blank', 'noopener')
+    openSpy.mockRestore()
+  })
+
+  it('trang in Đơn đặt hàng gia công: tờ đơn, đầu bảng trong thead, nút In / Lưu PDF', async () => {
+    open(appRoutes.production.orderPrint(43))
+    expect(await screen.findByText('Đơn đặt hàng gia công')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Mã sản phẩm' }).closest('thead')).not.toBeNull()
+    expect(screen.getByText('Nơi gia công xác nhận')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /In \/ Lưu PDF/ })).toBeInTheDocument()
+  })
+
+  it('trang in mã đơn sai: báo không mở được, không gọi máy chủ', async () => {
+    open(appRoutes.production.orderPrint('abc'))
+    expect(await screen.findByText('Không mở được bản in')).toBeInTheDocument()
   })
 
   it('đơn đủ duyệt: hộp xem trước không có dải BẢN NHÁP', async () => {

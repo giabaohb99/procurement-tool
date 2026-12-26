@@ -11,6 +11,7 @@ import {
   isInactiveRow,
   parseReceiptErrors,
   patchReceipt,
+  postingOrder,
   sumReceipts,
   toggleRemoveReceipt,
   toReceiptSaveInput,
@@ -136,6 +137,15 @@ describe('nháp bảng nhập kho', () => {
     expect(countReceiptChanges(rows)).toMatchObject({ restored: 1, cancelled: 0 })
     expect(toReceiptSaveInput(rows, WAREHOUSES, NO_QTY)).toMatchObject({ update: [], cancel: [], restore: [1] })
     expect(toggleRemoveReceipt(draft, rows[0]).restored).toEqual([])
+  })
+
+  it('thứ tự ghi sổ các lần đang chờ: bỏ nhận về, nhập, nhận về, bỏ lần nhập', () => {
+    const wait = { state: 1 as const }
+    const receipts = [
+      saved(1, { ...wait, kind: 4 }), saved(2, { ...wait, is_cancelled: true }), saved(3, wait), saved(4),
+      saved(5, { ...wait, kind: 5, is_cancelled: true }), saved(6, { ...wait, kind: 2 }),
+    ]
+    expect(postingOrder(receipts)).toEqual([5, 3, 6, 1, 2])
   })
 
   it('Lab đổi sang đạt thì bỏ dấu đã có phương án', () => {

@@ -283,6 +283,21 @@ export function parseReceiptErrors(errors: ApiFieldError[], rows: ReceiptRow[]):
   return found
 }
 
+/**
+ * Thứ tự ghi sổ các lần nhập đang chờ, để tồn không âm giữa chừng: bỏ lần nhận về, trả hàng trước; rồi lần nhập; rồi nhận
+ * về, trả hàng; bỏ lần nhập sau cùng. Cùng luật với máy chủ, dùng khi máy chủ chưa trả sẵn `pending_ids`.
+ */
+export function postingOrder(receipts: ProductionReceipt[]): number[] {
+  const rank = ({ kind, is_cancelled }: ProductionReceipt) => {
+    if (is_cancelled) return isProducedKind(kind) ? 3 : 0
+    return isProducedKind(kind) ? 1 : 2
+  }
+  return receipts
+    .filter((receipt) => receipt.state === 1)
+    .sort((a, b) => rank(a) - rank(b))
+    .map((receipt) => receipt.id)
+}
+
 export interface ReceiptTotals {
   produced: number
   invoiced: number

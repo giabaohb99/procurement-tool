@@ -227,6 +227,7 @@ describe('bảng Nhập kho nhiều lần', () => {
 
   it('khoản phải trả đã có thanh toán mà số đổi thì nhắc; câu đã nằm trên bảng thì không báo lại', async () => {
     vi.spyOn(productionReceiptApi, 'save').mockResolvedValue({
+      receipts: [],
       status_changed: null,
       summary: { created: 0, updated: 1, cancelled: 0, failed: 0 },
       warnings: [
@@ -240,6 +241,64 @@ describe('bảng Nhập kho nhiều lần', () => {
     await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
     expect(toast.warning.mock.calls).toEqual([['Khoản phải trả đã có thanh toán']])
+  })
+
+  /** Gõ bốn lần nhập mới rồi xác nhận: quá 3 lần nên máy chủ chỉ lưu, màn ghi sổ lần lượt. */
+  async function saveFour(user: ReturnType<typeof userEvent.setup>) {
+    await screen.findByText('Nhập kho nhiều lần (2 lần)')
+    for (const position of [3, 4, 5, 6]) {
+      await user.click(screen.getByRole('button', { name: 'Nhập thành phẩm' }))
+      await user.type(screen.getByLabelText(`Số lượng lần ${position}`), '10')
+    }
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+  }
+
+  it('lưu trên 3 lần: hiện Đang ghi sổ, khóa bảng, ghi lần lượt từng lần rồi mới đóng (plan điều 53)', async () => {
+    const real = productionReceiptApi.retry
+    let release = () => {}
+    const retry = vi.spyOn(productionReceiptApi, 'retry').mockImplementation(async (...args) => {
+      if (retry.mock.calls.length === 2) await new Promise<void>((resolve) => (release = resolve))
+      return real(...args)
+    })
+    const user = open()
+    await saveFour(user)
+    expect(await screen.findByText(/Đang ghi sổ 2\/4/)).toBeInTheDocument()
+    expect(screen.getByText('Đang ghi sổ')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nhập thành phẩm' })).not.toBeInTheDocument()
+    expect(retry).toHaveBeenCalledTimes(2)
+    release()
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(retry).toHaveBeenCalledTimes(4)
+    expect(storedReceipts().slice(2).every((row) => row.code !== '')).toBe(true)
+  })
+
+  it('máy chủ mất giữa chừng: dừng, hộp ở lại, bấm Ghi sổ tiếp thì ghi nốt phần còn chờ', async () => {
+    const real = productionReceiptApi.retry
+    const retry = vi.spyOn(productionReceiptApi, 'retry').mockImplementation((...args) =>
+      retry.mock.calls.length === 2 ? Promise.reject(new Error('mất mạng')) : real(...args),
+    )
+    const user = open()
+    await saveFour(user)
+    expect(await screen.findByText(/Còn 3 lần nhập chờ ghi sổ/)).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Ghi sổ tiếp' }))
+    await waitFor(() => expect(screen.queryByText(/chờ ghi sổ/)).not.toBeInTheDocument())
+    expect(retry).toHaveBeenCalledTimes(5)
+    expect(screen.getAllByText('Đã vào sổ')).toHaveLength(6)
+  })
+
+  it('một lần ghi sổ lỗi thì các lần sau vẫn ghi, hộp ở lại chỉ đúng dòng lỗi', async () => {
+    const real = productionReceiptApi.retry
+    const retry = vi.spyOn(productionReceiptApi, 'retry').mockImplementation(async (...args) => {
+      const result = await real(...args)
+      return retry.mock.calls.length === 1 ? { ...result, state: 4 as const, sync_error: 'Không đủ tồn' } : result
+    })
+    const user = open()
+    await saveFour(user)
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith('1 lần nhập chưa vào được sổ kho. Xem cột Sổ kho rồi bấm Làm lại.'))
+    expect(retry).toHaveBeenCalledTimes(4)
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('nơi gia công chưa có kho bật sổ: nhắc trước, máy chủ từ chối thì báo ở ô kho', async () => {
@@ -263,7 +322,7 @@ describe('bảng Nhập kho nhiều lần', () => {
     vi.spyOn(productionReceiptApi, 'ofLine').mockResolvedValue({ ...line, receipts: [stuck, line.receipts[1]] })
     const save = vi
       .spyOn(productionReceiptApi, 'save')
-      .mockResolvedValue({ status_changed: null, summary: { created: 0, updated: 0, cancelled: 0, failed: 0 } })
+      .mockResolvedValue({ receipts: [], status_changed: null, summary: { created: 0, updated: 0, cancelled: 0, failed: 0 } })
     const user = open()
     expect(await screen.findByText('Hàng của phiếu đã chuyển')).toBeInTheDocument()
     expect(total('Đã sản xuất')).toBe('3.000')
