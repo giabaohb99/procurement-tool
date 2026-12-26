@@ -54,6 +54,7 @@ ACCOUNTS = (
     ("SX_KD2", "Kinh doanh B (Demo SX)", "SXDEMO_KDB", SALES),
     ("SX_KDC", "Kinh doanh công ty 2 (Demo SX)", "SXDEMO_KDC", SALES),
     ("SX_TPKD", "Trưởng phòng Kinh doanh A (Demo SX)", "SXDEMO_KDA", ("mfg_sales_head",)),
+    ("SX_TPKD2", "Trưởng phòng Kinh doanh B (Demo SX)", "SXDEMO_KDB", ("mfg_sales_head",)),
     ("SX_CV", "Chuyên viên Sản xuất (Demo SX)", "SXDEMO_SX", ("mfg_coordinator",)),
     ("SX_CV2", "Chuyên viên có đơn giá (Demo SX)", "SXDEMO_SX", ("mfg_coordinator", "mfg_price")),
     ("SX_QL", "Quản lý sản xuất (Demo SX)", "SXDEMO_SX", ("mfg_manager",)),
@@ -67,7 +68,7 @@ ACCOUNTS = (
     ("SX_NONE", "Không có quyền Sản xuất (Demo SX)", "SXDEMO_SX", ()),
 )
 #  Trưởng bộ phận của phòng DEMO (luồng duyệt yêu cầu chọn trưởng bộ phận của người lập).
-DEPARTMENT_HEADS = {"SXDEMO_KDA": "SX_TPKD"}
+DEPARTMENT_HEADS = {"SXDEMO_KDA": "SX_TPKD", "SXDEMO_KDB": "SX_TPKD2"}
 
 FLOW_ENTITY = "production_request"
 FLOW_CODE = "SX_YC_TRUONG_PHONG"
@@ -299,7 +300,7 @@ def run(db, password: str | None = None) -> None:
     departments = ensure_departments(db)
     created = seed_accounts(db, password, departments)
     how = "mật khẩu chung từ biến môi trường" if password else "mật khẩu bằng mã đăng nhập"
-    print(f"(b) {len(ACCOUNTS)} tài khoản thử ({how}), tạo mới {created} hồ sơ; trưởng phòng KD A là SX_TPKD")
+    print(f"(b) {len(ACCOUNTS)} tài khoản thử ({how}), tạo mới {created} hồ sơ; trưởng phòng KD A là SX_TPKD, KD B là SX_TPKD2")
     print(f"(c) Luồng duyệt yêu cầu sản xuất {ensure_request_flow(db)}; luồng đơn hàng sản xuất {ensure_order_flow(db)}; "
           "bộ máy đã bật cho cả hai")
     processors = mark_processors(db)
