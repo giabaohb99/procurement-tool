@@ -765,7 +765,7 @@ Kèm bảng: mã commit, ngày đo, cấu hình máy thử (lõi, bộ nhớ, gi
 | Mã | Lần chậm thứ hai (ms) | Số câu (trừ nền) | Kết quả |
 |---|---|---|---|
 | H04 | 40 | 7 | Đạt (Agent 5 gộp tên vào câu dòng) |
-| H11 | 39 | 15 với một người viết; 12 sau sửa, cố định với 10 người viết | Đạt theo ngưỡng mới 12 câu (Agent 3 sửa c62d07362) |
+| H11 | 39 (đo trước sửa) | 12 sau sửa, như nhau khi 1 hay 10 người viết (trước sửa: 16 và 25) | Đạt theo ngưỡng mới 12 câu (Agent 3 sửa c62d07362) |
 | H12 | 18 | 1 | Đạt (Agent 3 sửa de58547e6; trước 300 câu, 408 ms) |
 | H15a | 506 (ba lượt: 639, 465, 506) | 344 / 343 / 343, không tăng | Đạt |
 | H15b | 126 | 73; đủ 20 lần ở chờ ghi sổ | Đạt |
