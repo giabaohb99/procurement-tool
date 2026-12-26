@@ -5,6 +5,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() } }))
+//  Bài kiểm trang chạy trên kho mẫu, không theo công tắc chung.
+vi.mock('../api/data-source', () => ({ isMock: () => true }))
 
 const denied = new Set<string>()
 vi.mock('@/core/authorization/use-permission', () => ({
@@ -147,6 +149,13 @@ describe('M10 màn Tiến độ sản xuất', () => {
     })
     openPage()
     expect((await screen.findAllByText('DHSX00031'))[0].closest('a')).toBeNull()
+  })
+
+  it('Xuất Excel mang đúng bộ lọc và thứ tự đang xem', async () => {
+    const exported = vi.spyOn(progressApi.productionProgressApi, 'export').mockResolvedValue(undefined)
+    const { user } = openPage('?receive_state=none&sort_by=order_code&sort_dir=asc')
+    await user.click(await screen.findByRole('button', { name: 'Xuất Excel' }))
+    expect(exported).toHaveBeenCalledWith({ receive_state: 'none', sort: 'order_code', order: 'asc' })
   })
 
   it('nút Xuất Excel theo quyền', async () => {

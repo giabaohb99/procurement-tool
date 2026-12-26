@@ -108,7 +108,12 @@ function LineBody({
             SL đặt
           </Label>
           {line.can_edit_qty ? (
-            <NumberInput id="line-qty-ordered" aria-label="SL đặt" value={qtyOrdered} onChange={setQtyOrdered} />
+            <>
+              <NumberInput id="line-qty-ordered" aria-label="SL đặt" value={qtyOrdered} onChange={setQtyOrdered} />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Sửa được kể cả sau khi đã gửi nơi gia công, không phải duyệt lại; máy ghi nhật ký.
+              </p>
+            </>
           ) : (
             <ReadOnlyValue>{formatQty(line.qty_ordered)}</ReadOnlyValue>
           )}
@@ -132,18 +137,14 @@ function LineBody({
         <LockedInfoField label="SL xuất HĐ NCC">{formatQty(line.qty_invoiced)}</LockedInfoField>
         <LockedInfoField label="SL đã nhận về">{formatQty(line.qty_received)}</LockedInfoField>
         <LockedInfoField label="SL còn lại chưa sản xuất">
-          {formatQty(line.qty_remaining)} <span className="text-xs text-muted-foreground">{PRODUCE_LABEL[line.produce_label]}</span>
+          {formatQty(line.qty_remaining)}
+          <span className="ml-2 text-xs text-muted-foreground">{PRODUCE_LABEL[line.produce_label]}</span>
         </LockedInfoField>
         <LockedInfoField label="SL đã nhận HĐ chưa nhận về">{formatQty(invoicedNotReceived)}</LockedInfoField>
         <LockedInfoField label="Yêu cầu khác" className="min-w-0 sm:col-span-2 lg:col-span-4" multiline>
           {line.request_note}
         </LockedInfoField>
       </div>
-      {line.can_edit_qty && (
-        <p className="text-xs text-muted-foreground">
-          Sửa được kể cả sau khi đã gửi nơi gia công, không phải duyệt lại; máy ghi nhật ký.
-        </p>
-      )}
 
       <ProductionReceiptEditor
         ref={editorRef}

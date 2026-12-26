@@ -3,14 +3,20 @@ import { toast } from 'sonner'
 
 import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
+import { isMock } from '../api/data-source'
 import { isReceiptOffline, productionReceiptApi, type LineQtyInput } from '../api/production-receipt-api'
 import { MockApiError } from '../mock/mock-util'
 import type { ReceiptSaveInput, ReceiptSaveResult, StatusChanged } from '../types/production-receipt'
 
-/** Các lần nhập của một dòng đơn, cho bảng trong popup dòng. */
+/**
+ * Các lần nhập của một dòng đơn, cho bảng trong popup dòng. Máy chủ trả cả dòng lẫn lần nhập ở một đường (mục 7.1), nên
+ * dùng chung khóa với `useOrderLine` của nửa trên popup: mở popup chỉ gọi một lần.
+ */
 export function useLineReceipts(orderId: number, lineId: number) {
   return useQuery({
-    queryKey: queryKeys.productionOrder.card(orderId, `line-receipts-${lineId}`),
+    queryKey: isMock('receipt')
+      ? queryKeys.productionOrder.card(orderId, `line-receipts-${lineId}`)
+      : queryKeys.productionOrder.line(orderId, lineId),
     queryFn: () => productionReceiptApi.ofLine(orderId, lineId),
     enabled: !isReceiptOffline(),
   })

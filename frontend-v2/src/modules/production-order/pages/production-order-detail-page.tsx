@@ -22,6 +22,7 @@ import { ProductionReceiptCard } from '../components/production-receipt-card'
 import { APPROVAL_STATE } from '../config/order-status'
 import { useOrderMutations, useProductionOrder } from '../hooks/use-production-orders'
 import type { ProductionOrderDetail } from '../types/production-order'
+import { isNotFound } from '../utils/api-error'
 
 /**
  * M7. Chi tiết Đơn hàng sản xuất (thiết kế màn hình M7, hợp đồng API mục 6.4 tới 6.8). Lát c gồm đầu trang cùng
@@ -33,7 +34,7 @@ export function ProductionOrderDetailPage() {
   const { id: idParam } = useParams()
   const navigate = useNavigate()
   const id = idParam && /^\d+$/.test(idParam) ? Number(idParam) : null
-  const { data: order, isLoading } = useProductionOrder(id)
+  const { data: order, isLoading, error, refetch } = useProductionOrder(id)
 
   if (isLoading) {
     return (
@@ -41,6 +42,16 @@ export function ProductionOrderDetailPage() {
         <Skeleton className="mb-4 h-14 w-full" />
         <Skeleton className="h-72 w-full" />
       </PageContainer>
+    )
+  }
+  //  Máy chủ lỗi hay đang khởi động lại (502) không phải "đơn đã bị xóa": báo đúng và cho thử lại (Agent 6 ráp thử).
+  if (!order && error && !isNotFound(error)) {
+    return (
+      <ErrorState title="Không tải được đơn hàng sản xuất" description="Máy chủ đang bận hoặc mất kết nối. Thử lại sau ít phút.">
+        <Button variant="outline" onClick={() => void refetch()}>
+          Thử lại
+        </Button>
+      </ErrorState>
     )
   }
   if (!order) {

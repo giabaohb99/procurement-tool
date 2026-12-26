@@ -9,7 +9,7 @@ export interface ApprovalBranchCell {
   key: string
   name: string
   stage: number
-  /** 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại, 5 từ chối, 6 giữ kết quả lần gửi trước, 7 kẹt. */
+  /** 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại, 5 từ chối, 6 giữ kết quả lần gửi trước, 7 kẹt, 8 đã dừng (phiên hủy). */
   state: number
   by_name: string
   at: string | null
@@ -26,6 +26,7 @@ const STATE: Record<number, { label: string; tone: StatusTone }> = {
   5: { label: 'Từ chối', tone: 'danger' },
   6: { label: 'Giữ kết quả', tone: 'done' },
   7: { label: 'Kẹt, không ra người duyệt', tone: 'danger' },
+  8: { label: 'Đã dừng', tone: 'neutral' },
 }
 
 interface ApprovalBranchesGridProps {
