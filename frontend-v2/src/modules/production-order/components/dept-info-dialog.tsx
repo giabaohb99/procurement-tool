@@ -18,6 +18,8 @@ import { DateCellInput } from './date-cell-input'
 
 interface DeptInfoDialogProps {
   orderId: number
+  /** Số đơn cho tiêu đề *Pháp lý: thông tin ghi cho DHSX…* như bản mẫu. */
+  orderCode?: string
   /** Mã bộ phận (mã nhánh); null là hộp đóng. */
   deptCode: string | null
   /** Mở từ nút *Duyệt* của lưới: có ô ý kiến và nút *Lưu và duyệt*. */
@@ -30,7 +32,7 @@ interface DeptInfoDialogProps {
  * nghĩa máy chủ trả (chữ, ngày, số, chọn), không viết cứng ô nào. Người của bộ phận, chưa duyệt: Lưu; mở từ Duyệt thêm
  * Lưu và duyệt; đã duyệt hoặc người khác: chỉ xem.
  */
-export function DeptInfoDialog({ orderId, deptCode, approving, onClose }: DeptInfoDialogProps) {
+export function DeptInfoDialog({ orderId, orderCode, deptCode, approving, onClose }: DeptInfoDialogProps) {
   const { data, isLoading } = useDeptInfo(orderId, deptCode)
   //  Có sửa chưa lưu thì hỏi trước khi đóng (Đóng, Esc, bấm ra ngoài): khối Nguyên liệu hơn mười ô mỗi dòng.
   const dirtyRef = useRef(false)
@@ -51,7 +53,9 @@ export function DeptInfoDialog({ orderId, deptCode, approving, onClose }: DeptIn
     <Dialog open={deptCode !== null} onOpenChange={(open) => !open && void requestClose()}>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{data?.dept_name ?? 'Thông tin bộ phận'}</DialogTitle>
+          <DialogTitle>
+            {data ? `${data.dept_name}: thông tin ghi cho ${orderCode ?? 'đơn'}` : 'Thông tin bộ phận'}
+          </DialogTitle>
           <DialogDescription>{data ? subtitle(data) : 'Đang tải...'}</DialogDescription>
         </DialogHeader>
         {isLoading || !data ? (
@@ -77,10 +81,15 @@ export function DeptInfoDialog({ orderId, deptCode, approving, onClose }: DeptIn
 
 function subtitle(info: DeptInfo): string {
   if (info.locked) {
-    const by = [info.approved_by_name, formatDate(info.approved_at)].filter(Boolean).join(', ')
-    return by ? `Đã duyệt nên khóa (${by})` : 'Đã duyệt nên khóa'
+    const by = [info.approved_at && `ngày ${formatDate(info.approved_at)}`, info.approved_by_name].filter(Boolean).join(', ')
+    return by ? `Đã duyệt ${by} · Đã duyệt nên khóa` : 'Đã duyệt nên khóa'
   }
   return info.can_edit ? 'Chỉ bộ phận này sửa được' : 'Chỉ xem'
+}
+
+/** Ô chỉ xem còn trống ghi *(chưa có)* như bản mẫu, để không lẫn với ô chưa tải. */
+function Empty() {
+  return <span className="text-muted-foreground">(chưa có)</span>
 }
 
 function toInputs(info: DeptInfo): DeptRowInput[] {
@@ -166,12 +175,12 @@ function DeptForm({
           return (
             <section key={row.order_line_id} className="rounded-md border p-3" aria-label={`Dòng ${index + 1}`}>
               <h3 className="mb-2 text-sm font-medium">
-                Dòng {index + 1}: {row.product_code}, {row.product_name}
-                <span className="ml-2 font-normal text-muted-foreground">
-                  Đặt {formatQty(row.qty_ordered)} {row.unit_name}
+                Dòng {index + 1}: {row.product_code} {row.product_name}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  SL đặt {formatQty(row.qty_ordered)} {row.unit_name.toLowerCase()}
                 </span>
               </h3>
-              <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="min-w-0">
                   <Label className="mb-1.5">Trạng thái của bộ phận cho dòng này</Label>
                   {editable ? (
@@ -188,7 +197,7 @@ function DeptForm({
                       </SelectContent>
                     </Select>
                   ) : (
-                    <ReadOnlyValue>{info.state_options.find((option) => option.value === row.state)?.label}</ReadOnlyValue>
+                    <ReadOnlyValue>{info.state_options.find((option) => option.value === row.state)?.label ?? <Empty />}</ReadOnlyValue>
                   )}
                 </div>
                 {row.qty_sample !== undefined && (
@@ -303,7 +312,7 @@ function DateField({
       {editable ? (
         <DateCellInput aria-label={ariaLabel} value={value ?? ''} onChange={(next) => onChange(next || null)} />
       ) : (
-        <ReadOnlyValue>{formatDate(value)}</ReadOnlyValue>
+        <ReadOnlyValue>{value ? formatDate(value) : <Empty />}</ReadOnlyValue>
       )}
     </div>
   )
@@ -332,7 +341,7 @@ function FieldInput({
     <div className="min-w-0">
       <Label className="mb-1.5">{field.label}</Label>
       {!editable ? (
-        <ReadOnlyValue>{shown}</ReadOnlyValue>
+        <ReadOnlyValue>{shown || <Empty />}</ReadOnlyValue>
       ) : field.data_type === 4 ? (
         <Select value={value ?? ''} onValueChange={(next) => onChange(next || null)}>
           <SelectTrigger className="w-full" aria-label={ariaLabel}>

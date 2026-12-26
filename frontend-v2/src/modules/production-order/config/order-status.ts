@@ -55,6 +55,21 @@ export const ORDER_STATUS_DEFS: OrderStatusDef[] = [
   { code: 180, label: 'Hủy đơn', tone: 'danger', auto: false, managerOnly: true },
 ]
 
+/**
+ * Thứ tự hiện trong ô chọn trạng thái (bộ lọc danh sách, hộp Đổi trạng thái), theo bản mẫu 1.1: nhóm đổi tay trước
+ * (Hủy đơn, Tạm ngưng, nhãn, kho, hóa đơn...), nhóm máy tự đặt sau, đi ngược tiến trình từ Hoàn thành về Chưa gửi đơn.
+ */
+export const ORDER_STATUS_MENU_ORDER: readonly number[] = [180, 160, 130, 140, 150, 50, 60, 70, 90, 100, 110, 120, 170, 80, 40, 30, 20, 10]
+
+/** Sắp một danh sách có `code` theo thứ tự ô chọn của bản mẫu; mã lạ đứng cuối. */
+export function byMenuOrder<T extends { code: number }>(rows: readonly T[]): T[] {
+  const rank = (code: number) => {
+    const index = ORDER_STATUS_MENU_ORDER.indexOf(code)
+    return index < 0 ? ORDER_STATUS_MENU_ORDER.length : index
+  }
+  return [...rows].sort((a, b) => rank(a.code) - rank(b.code))
+}
+
 const BY_CODE = new Map(ORDER_STATUS_DEFS.map((def) => [def.code, def]))
 
 export function orderStatusDef(code: number): OrderStatusDef {

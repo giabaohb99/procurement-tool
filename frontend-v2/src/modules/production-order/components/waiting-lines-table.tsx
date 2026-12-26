@@ -194,6 +194,10 @@ export function WaitingLinesTable() {
 
   return (
     <>
+      <p className="mb-2 text-sm text-muted-foreground">
+        Các dòng yêu cầu đã duyệt, còn số chưa lên đơn. Tick dòng rồi bấm Lên đơn; nhiều dòng cùng nơi gia công đi chung một
+        đơn.
+      </p>
       <DataTable
         toolbarClassName="gap-2"
         filtersActive={filtering}

@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/shared/utils/cn'
 
 import { exportProductionOrders } from '../api/production-order-api'
-import { ORDER_STATUS_DEFS } from '../config/order-status'
+import { byMenuOrder, ORDER_STATUS_DEFS } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOwnerOptions, useProcessorOptions, useProductionOrderList } from '../hooks/use-production-orders'
 import type { ProductionOrderListItem, ProductionOrderListParams } from '../types/production-order'
@@ -209,7 +209,7 @@ export function OrderListTable() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>Tất cả trạng thái</SelectItem>
-              {ORDER_STATUS_DEFS.map((def) => (
+              {byMenuOrder(ORDER_STATUS_DEFS).map((def) => (
                 <SelectItem key={def.code} value={String(def.code)}>
                   {def.label} ({counts[def.code] ?? 0})
                 </SelectItem>

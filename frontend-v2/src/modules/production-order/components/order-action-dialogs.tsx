@@ -6,7 +6,7 @@ import { Checkbox } from '@/shared/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/shared/ui/select'
-import { ORDER_STATUS } from '../config/order-status'
+import { byMenuOrder, ORDER_STATUS } from '../config/order-status'
 import { useOrderStatuses, useSplitTargets } from '../hooks/use-production-orders'
 import type { ProductionOrderDetail } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
@@ -185,9 +185,11 @@ export function ChangeStatusDialog({ order, open, pending, onOpenChange, onSave,
     }
   }
 
+  //  Thứ tự như bản mẫu 1.1 (đổi tay trước, máy tự đặt sau); nhãn nhóm giúp biết trạng thái nào máy tự đặt.
+  const sorted = byMenuOrder(statuses)
   const groups = [
-    { key: 'manual', label: 'Đổi tay', rows: statuses.filter((row) => row.group === 'manual') },
-    { key: 'auto', label: 'Máy thường tự đặt, chỉ chọn khi máy đặt sai', rows: statuses.filter((row) => row.group === 'auto') },
+    { key: 'manual', label: 'Đổi tay', rows: sorted.filter((row) => row.group === 'manual') },
+    { key: 'auto', label: 'Máy thường tự đặt, chỉ chọn khi máy đặt sai', rows: sorted.filter((row) => row.group === 'auto') },
   ]
 
   return (
@@ -221,7 +223,7 @@ export function ChangeStatusDialog({ order, open, pending, onOpenChange, onSave,
     >
       <div className="space-y-1.5">
         <Label>
-          Trạng thái mới <span className="text-destructive">*</span>
+          Trạng thái <span className="text-destructive">*</span>
         </Label>
         <Select value={status} onValueChange={(value) => (setStatus(value), setErrors({}))}>
           <SelectTrigger className="w-full" aria-label="Trạng thái mới" aria-invalid={Boolean(errors.status)}>
