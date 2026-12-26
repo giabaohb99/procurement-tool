@@ -55,6 +55,16 @@ describe('M5 Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     expect(screen.queryByRole('button', { name: /Đơn không từ yêu cầu/ })).toBeNull()
   })
 
+  it('Quản lý sản xuất (không create, có approve và cancel) vẫn thấy thẻ Chờ lên đơn nhưng không tick, không Lên đơn', async () => {
+    state.perms = new Set(['production_order.read', 'production_order.approve', 'production_order.cancel'])
+    renderPage('/production/orders?view=waiting&wq=YCSX00027')
+    expect(await screen.findByText('HH-E')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Chờ lên đơn/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Lên đơn/ })).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Đã bỏ phần còn lại' })).toBeInTheDocument()
+  })
+
   it('lọc Chờ tôi duyệt chỉ còn đơn đang có nhánh chờ duyệt', async () => {
     renderPage()
     await screen.findByText('DHSX00050')

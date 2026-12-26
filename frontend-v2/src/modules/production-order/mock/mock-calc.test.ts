@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { ORDER_STATUS_DEFS } from '../config/order-status'
 import { MOCK_TODAY } from './mock-catalog'
-import { autoOrderStatus, effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestStatus } from './mock-calc'
+import { autoOrderStatus, effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestLineQty, requestStatus } from './mock-calc'
 import { getMockDb, resetMockDb } from './mock-db'
 
 const order = (code: string) => {
@@ -78,6 +78,13 @@ describe('dữ liệu mẫu Đơn hàng sản xuất', () => {
     o36.manual = { status: 180, reason: 'thử', by_name: 'Quản lý sản xuất', at: '2026-12-26' }
     const line = request('YCSX00014').lines[1]
     expect(requestLineProgress(db, line)).toMatchObject({ qty: 3000, qty_ordered: 1500, qty_received: 1500, qty_remaining: 1500 })
+  })
+
+  it('quy cách gõ trên dòng thắng quy cách danh mục (điều 27)', () => {
+    const line = request('YCSX00012').lines[0]
+    expect(requestLineQty(line)).toBe(5000)
+    line.pack_size = 120
+    expect(requestLineQty(line)).toBe(6000)
   })
 
   it('bỏ phần còn lại làm dòng hết số chờ', () => {

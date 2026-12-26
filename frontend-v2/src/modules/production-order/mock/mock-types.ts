@@ -26,6 +26,8 @@ export interface MockRequestLine {
   product_id: number
   /** Số thùng; số thành phẩm = thùng x quy cách. */
   box_qty: number
+  /** Quy cách thùng gõ trên dòng (plan điều 27); trống thì lấy quy cách danh mục. */
+  pack_size?: number
   need_date: string
   wish_processor_id: number | null
   note: string
@@ -127,6 +129,29 @@ export interface MockOrder {
   log: { at: string; by_name: string; text: string }[]
 }
 
+/** Loại chứng từ cho thẻ chung (khớp tên khóa máy chủ). */
+export type MockEntity = 'production_request' | 'production_order'
+
+export interface MockComment {
+  id: number
+  entity: MockEntity
+  entity_id: number
+  by_name: string
+  at: string
+  body: string
+}
+
+export interface MockFile {
+  id: number
+  entity: MockEntity
+  entity_id: number
+  /** `doc_type` của hợp đồng mục 8.4: processor_order, invoice, handover, stock_receipt, mockup, other. */
+  doc_type: string
+  name: string
+  at: string
+  by_name: string
+}
+
 export interface MockState {
   products: MockProduct[]
   processors: MockNamed[]
@@ -134,6 +159,8 @@ export interface MockState {
   users: MockNamed[]
   requests: MockRequest[]
   orders: MockOrder[]
+  comments: MockComment[]
+  files: MockFile[]
   /** Số chạy để cấp mã mới: yc, dh, PN, PC, PX. */
   seq: Record<string, number>
 }

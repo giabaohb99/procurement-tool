@@ -13,6 +13,7 @@ vi.mock('@/core/authorization/use-permission', () => ({
 }))
 
 import { appRoutes } from '@/shared/constants/app-routes'
+import { productionRequestApi } from '../api/production-request-api'
 import * as mockApi from '../api/production-request-mock'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { ProductionRequestDetailPage } from './production-request-detail-page'
@@ -252,5 +253,93 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     await user.click(screen.getByRole('button', { name: 'Hủy' }))
     //  Hộp hỏi dựng ở khung ứng dụng nên không có ở đây: chỉ cần trang chưa bị rời.
     expect(screen.getByLabelText('Ghi chú')).toHaveValue('a')
+  })
+})
+
+describe('xuất Excel các yêu cầu đã chọn (plan điều 29)', () => {
+  const tick = (code: string) => screen.getByRole('checkbox', { name: new RegExp(code) })
+
+  it('giữ dòng chọn khi sang trang, bỏ khi đổi bộ lọc', async () => {
+    const template = getMockDb().requests[0]
+    getMockDb().requests.push(
+      ...Array.from({ length: 10 }, (_, index) => ({ ...template, id: 100 + index, code: `YCSX00${100 + index}` })),
+    )
+    const exported = vi.spyOn(productionRequestApi, 'export').mockResolvedValue(undefined)
+    const { user, router } = openPage(routes.requests)
+    await screen.findByText('YCSX00109')
+    await user.click(screen.getByRole('button', { name: 'Xuất Excel' }))
+    expect(exported).toHaveBeenLastCalledWith({}, [])
+
+    await user.click(tick('YCSX00109'))
+    await user.click(tick('YCSX00108'))
+    await user.click(screen.getByRole('button', { name: 'Trang sau' }))
+    await user.click(await screen.findByRole('checkbox', { name: /YCSX00012/ }))
+    await user.click(screen.getByRole('button', { name: 'Xuất Excel (3)' }))
+    expect(exported).toHaveBeenLastCalledWith({}, [109, 108, 12])
+
+    await router.navigate(`${routes.requests}?status=20`)
+    expect(await screen.findByRole('button', { name: 'Xuất Excel' })).toBeInTheDocument()
+    exported.mockRestore()
+  })
+})
+
+describe('trạng thái yêu cầu theo đơn (plan mục 5.2)', () => {
+  /** Yêu cầu 12 rút còn một dòng 5.000 gói, đơn DHSX00031 đặt 5.000 và đã nhận về 3.000. */
+  function singleLine() {
+    const request = stored(12)
+    request.lines = request.lines.slice(0, 1)
+    const order = getMockDb().orders.find((row) => row.code === 'DHSX00031')!
+    const back = order.receipts.find((row) => row.kind === 4)!
+    const cancel = () => {
+      order.manual = { status: 180, reason: 'Thử', by_name: '', at: '2026-12-26' }
+    }
+    return { order, back, cancel }
+  }
+
+  it('nhận đủ hàng mà đơn còn mở thì vẫn Đang thực hiện, đóng đơn mới Hoàn thành', async () => {
+    const { order, back } = singleLine()
+    back.qty = 5000
+    expect((await mockApi.getRequest(12)).status_label).toBe('Đang thực hiện')
+    order.closed = true
+    expect((await mockApi.getRequest(12)).status_label).toBe('Hoàn thành')
+  })
+
+  it('đơn 5.000 về 3.000 rồi hủy: Đang thực hiện, còn chờ 2.000, không hủy được yêu cầu', async () => {
+    const { cancel } = singleLine()
+    cancel()
+    const request = await mockApi.getRequest(12)
+    expect(request.status_label).toBe('Đang thực hiện')
+    expect(request.actions.can_cancel).toBe(false)
+    expect(request.lines[0]).toMatchObject({ qty_received: '3000.000', qty_remaining: '2000.000' })
+  })
+
+  it('đơn về đủ 5.000 rồi hủy thì Hoàn thành', async () => {
+    const { back, cancel } = singleLine()
+    back.qty = 5000
+    cancel()
+    expect((await mockApi.getRequest(12)).status_label).toBe('Hoàn thành')
+  })
+
+  it('đơn hủy khi chưa nhận gì thì quay về Đã duyệt, chờ lên đơn', async () => {
+    const { order, cancel } = singleLine()
+    order.receipts = []
+    cancel()
+    const request = await mockApi.getRequest(12)
+    expect(request.status_label).toBe('Đã duyệt, chờ lên đơn')
+    expect(request.actions.can_cancel).toBe(true)
+  })
+
+  it('đơn đã đóng nhưng yêu cầu còn số chờ lên đơn thì chưa Hoàn thành', async () => {
+    const { order } = singleLine()
+    order.closed = true
+    order.lines[0].qty_ordered = 4000
+    expect((await mockApi.getRequest(12)).status_label).toBe('Đang thực hiện')
+  })
+
+  it('ô Duyệt ghi đúng khi bị trả lại, đã hủy và vừa duyệt', async () => {
+    expect((await mockApi.getRequest(25)).approval_text).toBe('Bị trả lại')
+    expect((await mockApi.getRequest(26)).approval_text).toBe('Đã hủy')
+    await mockApi.decideRequest(23, 'approve', '')
+    expect((await mockApi.getRequest(23)).approved_at).toBe('2026-12-26')
   })
 })
