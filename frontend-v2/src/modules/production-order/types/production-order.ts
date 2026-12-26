@@ -149,6 +149,10 @@ export interface OrderSaveResult {
 export interface OrderActions {
   can_edit?: boolean
   can_submit?: boolean
+  can_cancel?: boolean
+  /** Người xem đang là người duyệt của một nhánh chờ. */
+  can_approve?: boolean
+  can_return?: boolean
   can_split?: boolean
   split_disabled_reason?: string
   can_close?: boolean
@@ -160,6 +164,7 @@ export interface OrderActions {
   can_edit_texts?: boolean
   can_edit_price?: boolean
   can_upload?: boolean
+  can_create_order?: boolean
 }
 
 export interface OrderDetailLine {
@@ -183,6 +188,7 @@ export interface OrderDetailLine {
   qty_remaining: string
   produce_label: 'under' | 'exact' | 'over'
   receipt_count: number
+  note?: string
   request_line_id: number | null
   request_code: string
   wish_processor_name: string
@@ -230,4 +236,38 @@ export interface ProductionOrderDetail {
   qty_invoiced_not_received_total: string
   lines: OrderDetailLine[]
   actions: OrderActions
+}
+
+/** Ra của PATCH, gửi duyệt, đổi trạng thái, đóng, mở lại: gói chính đầy đủ kèm trạng thái vừa đổi và cảnh báo. */
+export interface OrderMutationResult extends ProductionOrderDetail {
+  status_changed?: { from_label: string; to_label: string } | null
+  warnings?: { code: string; message: string }[]
+}
+
+/** Sửa nhanh từng ô (mục 6.5). */
+export interface OrderHeaderPatch {
+  owner_id?: number
+  order_date?: string
+  plan_change_note?: string
+  processor_note?: string
+  note?: string
+}
+
+/** Ba ngày mốc; gửi `null` để xóa. */
+export interface OrderDatesPatch {
+  sent_date?: string | null
+  material_ready_date?: string | null
+  expected_date?: string | null
+}
+
+/** Một nhánh duyệt của lưới bảy bộ phận: 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại, 5 từ chối. */
+export interface OrderApprovalBranch {
+  dept_code: string
+  dept_name: string
+  /** Chặng 1 (Pháp lý) hoặc 2 (sáu bộ phận cùng lúc). */
+  stage: number
+  state: 1 | 2 | 3 | 4 | 5
+  by_name: string
+  at: string | null
+  comment: string
 }

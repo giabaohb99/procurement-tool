@@ -114,6 +114,9 @@ export interface MockOrder {
   processor_id: number
   owner_id: number
   note: string
+  /** Diễn giải biến động kế hoạch sản xuất, ghi chú của nơi gia công (ô chữ thẻ Thông tin chung). */
+  plan_change_note?: string
+  processor_note?: string
   /** 1 chưa gửi duyệt, 2 đang duyệt, 3 đủ duyệt, 4 bị trả lại, 5 bị từ chối. */
   approval_state: number
   branches: MockApprovalBranch[]
