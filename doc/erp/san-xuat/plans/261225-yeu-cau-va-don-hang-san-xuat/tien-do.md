@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 12:20.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 12:35.
 
 ## 1. Nhìn nhanh
 
@@ -12,7 +12,7 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 |---|---|---|---|---|
 | **Duyệt nhiều nhánh** (Pháp lý trước, sáu bộ phận cùng lúc) | **Xong, đã đẩy** (ff3319188). Agent 3 báo 1.345 bài duyệt cũ đạt, 43 bài mới đạt | Có ô khai cách chạy và mã nhánh ở màn khai luồng | Agent 4 chạy lại bộ 1.860 bài của mốc sáng và rà | Chưa. Chỉ lên dev sau khi Agent 4 rà đạt, vì chạm tám loại chứng từ đang dùng |
 | **Yêu cầu sản xuất** (danh sách, chi tiết, tạo và sửa, popup dòng) | Xong, hai sửa nhỏ đã đẩy (chờ Agent 4 kiểm lại) | Xong bốn màn, **đã nối máy chủ thật**; Agent 6 đã bấm thử ba vai trên máy chủ tạm ở máy | Rà đạt; thử ráp thật 27 lượt gọi khớp | **Đã lên dev** (bản 390bdee57), 15 tài khoản thử đã có; Agent 4 đang bấm thật theo phiếu kiểm |
-| **Đơn hàng sản xuất** tới bước gửi nơi gia công | Xong phần một (lập, sửa, lên đơn, tách, trạng thái). Ba lỗi chặn, lỗ phạm vi công ty, múi giờ đã sửa. Còn khung bộ phận ghi và in mẫu | Xong danh sách, thẻ Chờ lên đơn, trang tạo và sửa, trang chi tiết (dữ liệu mẫu). Đang làm các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại; còn popup dòng và khung bộ phận ghi | Màn danh sách và Chờ lên đơn rà đạt. API phần một: sau sửa **rà đạt** (55 bài, tám đường ghi đều chặn vượt phạm vi công ty). Trang tạo, sửa và chi tiết đơn: một lỗi chặn (tô đỏ lệch dòng), Agent 2 sửa | Chưa |
+| **Đơn hàng sản xuất** tới bước gửi nơi gia công | Xong phần một (lập, sửa, lên đơn, tách, trạng thái). Ba lỗi chặn, lỗ phạm vi công ty, múi giờ đã sửa. Còn khung bộ phận ghi và in mẫu | Xong danh sách, thẻ Chờ lên đơn, trang tạo và sửa, trang chi tiết, các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại (dữ liệu mẫu, phần gọi máy chủ đã viết sẵn). Còn popup dòng, khung bộ phận ghi, lưới bảy bộ phận đọc nhánh thật | Màn danh sách và Chờ lên đơn rà đạt. API phần một: sau sửa **rà đạt** (55 bài, tám đường ghi đều chặn vượt phạm vi công ty). Trang tạo, sửa và chi tiết đơn: lỗi chặn đã sửa, chưa kiểm lại. **Agent 6 đang thử ráp các màn Đơn hàng với máy chủ thật** (rà chéo, vì Agent 4 dồn việc) | Chưa |
 | **Nhập kho** (lần nhập sinh phiếu kho, số dồn về đơn và yêu cầu) | Chưa bắt đầu | Chưa bắt đầu | Chưa | Chưa |
 | **Tiến độ sản xuất**, bản in danh sách hàng cần nhận, công nợ nơi gia công | Chưa bắt đầu | Xong màn Tiến độ (dữ liệu mẫu) | Chưa | Chưa |
 | **Kiểm thử** | Phiếu kiểm bản 0.13; kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ của tám loại chứng từ đã chạy xong làm mốc: **không có bài đỏ có sẵn** (các bài đỏ lúc chạy đều do môi trường thử thiếu Redis, chạy lại đủ môi trường thì đạt hết) | | | |
@@ -23,9 +23,9 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 |---|---|---|
 | Agent 5 (máy chủ) | Nối Đơn hàng vào bộ máy duyệt nhiều nhánh; khung bộ phận ghi; chữ ký hàm nhập kho cho Agent 3 | Luồng bảy bộ phận trong dữ liệu thử của dev; in mẫu |
 | Agent 3 (máy chủ) | Chờ chữ ký hàm từ Agent 5 để viết hàm đồng bộ lần nhập sang phiếu kho | In đơn cơ bản |
-| Agent 2 (màn hình) | Các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại đơn | Popup dòng đơn (phần sửa số đặt), khung bộ phận ghi; rồi chuyển các màn Đơn hàng sang máy chủ thật |
-| Agent 6 (màn hình) | Thử nốt các thẻ Đơn hàng liên kết, Nhập kho và phiếu nhiều dòng | Nối màn Tiến độ khi có API |
-| Agent 4 (kiểm thử) | Bấm thật phần Yêu cầu trên dev | Kiểm lại bản sửa API Đơn hàng; thử ráp thật các màn Đơn hàng |
+| Agent 2 (màn hình) | Lưới bảy bộ phận đọc nhánh thật; khung bộ phận ghi | Popup dòng đơn (phần sửa số đặt); bật các màn Đơn hàng sang máy chủ thật khi Agent 6 thử ráp đạt |
+| Agent 6 (màn hình) | Thử ráp các màn Đơn hàng của Agent 2 với máy chủ thật (rà chéo) | Nối màn Tiến độ khi có API |
+| Agent 4 (kiểm thử) | Bấm thật phần Yêu cầu trên dev; chạy lại 1.860 bài duyệt trên mã có phần duyệt nhiều nhánh | Rà phần duyệt nhiều nhánh; rà các hộp của đơn |
 
 ## 3. Mốc kế tiếp
 
