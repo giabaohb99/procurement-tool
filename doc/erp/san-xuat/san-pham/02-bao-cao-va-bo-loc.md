@@ -33,7 +33,7 @@ ra* của từng báo cáo.
 | [Tài liệu chức năng Sản phẩm](../chuc-nang/11-san-pham.md) | Tính năng tra cứu: SX-SP-01, 14, 16, 18, 34, 37, 39, 41, 52, 53 |
 | Tệp đang chạy *Quản lý nhãn mác IDA GROUP* ([kiểm kê sheet và cột](../nghien-cuu/21-so-quan-ly-nhan-mac-ida-group.md)) | Cách phòng đang lọc trên các sheet DANH SÁCH TỔNG, DM VTBB, DM CHAI, DM THÙNG, DM TÚINHÃN (bộ lọc của Sheets trên từng cột) |
 | Tệp đang chạy *Pháp lý sản phẩm (chung)* | Các cột cảnh báo hạn, hiện trạng kinh doanh, hình thức sở hữu |
-| [Luồng thật của đơn](../chuc-nang/14-don-hang-gia-cong.md) mục 12 | Dòng yêu cầu sản xuất cần kéo gì từ mã (thẻ sản phẩm) |
+| [Luồng thật của đơn](../nghien-cuu/31-don-hang-gia-cong-ban-0-4.md) mục 12 | Dòng yêu cầu sản xuất cần kéo gì từ mã (thẻ sản phẩm) |
 
 Tệp *Quản lý nhãn mác IDA GROUP* được kiểm kê ở tài liệu nghiên cứu 21 theo bản nhận 26/11/2026 (11.150 mã hàng); bản chép
 08/12/2026 đã lên khoảng 11.800 mã. Trước khi viết phần màn hình cần soát lại tài liệu 21 theo bản mới (mục 7).

@@ -8,6 +8,7 @@
 | 0.4 | 25/12/2026 | NSU209 (A1 Điều phối) | Nháp, chờ chủ dự án duyệt. Bảng nhập kho trong popup dòng gõ như Excel, đóng popup mới hỏi tạo hoặc cập nhật phiếu kho; thẻ trang chi tiết mặc định mở hết, tải riêng từng thẻ; nút hành động chỉ là cây viết; đơn liên kết của yêu cầu thành thẻ riêng; thông tin bộ phận ra khỏi popup dòng | Cấp số khi bắt đầu lập trình |
 | 0.5 | 25/12/2026 | NSU209 (A1 Điều phối) | **Bản mẫu màn hình đã được chủ dự án duyệt.** Chỉ sáu trạng thái đã chắc luật là máy tự đặt, mười hai trạng thái còn lại đổi tay; ô giá bán thấp nhất chỉ ghi nhận; ô Mới hoặc Xử lý chưa đưa lên form | Cấp số khi bắt đầu lập trình |
 | 0.6 | 25/12/2026 | NSU209 (A1 Điều phối) | Thêm hai tài liệu đi kèm: thiết kế dữ liệu, chia việc song song và điều kiện xong. Ô Mới hoặc Xử lý giữ lại, tạm là ô chữ | Cấp số khi bắt đầu lập trình |
+| 0.7 | 26/12/2026 | NSU209 (A1 Điều phối) | Đã giao cổng 1. A1 chốt các điểm agent nêu khi rà (mục 15), sửa bản mẫu lên 1.0; đổi phân công theo ý chủ dự án: màn hình dựng trước bằng dữ liệu mẫu, tài liệu chức năng để sau, mẫu in làm bản cơ bản | Cấp số khi bắt đầu lập trình |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -385,6 +386,19 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 21. Trạng thái: chỉ tự động các trạng thái đã đủ thông tin (sáu trạng thái ở mục 5.1); còn lại đổi tay, đủ thông tin thì cho tự động sau.
 22. Ô *Mới* hoặc *Xử lý* giữ lại trên dòng yêu cầu, tạm là ô chữ; sau này đổi kiểu.
 
+**A1 chốt ngày 26/12 từ các điểm agent nêu khi rà (bản mẫu 1.0 đã sửa theo); chủ dự án thấy sai thì sửa**
+
+1. Trang tạo đơn có ô *Công ty*, điền sẵn theo yêu cầu, sửa được; dòng thuộc yêu cầu của công ty khác thì nhắc, không chặn. Lý do: dữ liệu bắt buộc có công ty, đơn không từ yêu cầu thì không suy ra được.
+2. Đơn còn nháp, bị trả lại hoặc bị từ chối có nút *Sửa*, mở lại trang tạo đơn để đổi nơi gia công, công ty, ghi chú, số lượng, bỏ dòng.
+3. Bấm *Đóng đơn* thì bỏ chế độ đặt tay, đơn thành *Hoàn thành*.
+4. Đơn đã hủy thì chỉ Quản lý sản xuất đổi trạng thái hoặc trả về tự động.
+5. Hộp *Đổi trạng thái* giữ đủ 18 trạng thái, chia hai nhóm: nhóm đổi tay đứng trước, nhóm máy thường tự đặt đứng sau (chỉ chọn khi máy đặt sai).
+6. Lúc *Đóng đơn* máy nhắc nếu ba số đã sản xuất, có hóa đơn, đã nhận về chưa khớp; nhắc, không chặn.
+7. Thời gian đơn chờ ở từng bộ phận: để sau; dữ liệu đã có sẵn ở việc duyệt và nhật ký trạng thái.
+8. Luồng duyệt nhiều nhánh: gửi lại sau khi bị trả lại thì giữ kết quả các nhánh đã duyệt, kể cả Pháp lý; luồng bật chế độ này chỉ cho trả về người lập; mã nhánh do người khai luồng ghi, bộ máy duyệt cho từng loại chứng từ đăng ký một danh sách mã để chọn, không đọc thẳng bảng của Sản xuất.
+9. Ba cột công thức của sheet đã đọc: *Số ngày sản xuất* bằng ngày yêu cầu sẵn kho trừ ngày đơn; *Kiểm tra NCC* là nơi gia công thực tế so với nơi Kinh doanh đề xuất, ghi *Đúng NCC* hoặc *Sai NCC*; *Ngày đủ NVL* là ngày muộn hơn trong hai ngày đủ của Nguyên liệu và Vật tư bao bì, thiếu một trong hai thì ghi *Chưa đủ*.
+10. Bộ máy duyệt hiện có tám loại chứng từ đang dùng (văn bản, nghỉ phép, nghỉ bù, thanh toán phép, đặt phòng họp, duyệt dấu, phiếu kho, đặt xe); phần mở rộng phải kiểm lại đủ tám.
+
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
 1. Nhập kho của đơn đi qua phiếu kho; số trên đơn tự cộng theo phiếu kho.
@@ -401,7 +415,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 
 1. Ai thuộc bộ phận nào trong bảy bộ phận duyệt (cần lúc cấu hình luồng).
 2. Nhân sự kho thật nhận phần nào khi chủ dự án chốt với bộ phận kho.
-3. Hai cột công thức của sheet chưa đọc công thức: *Số ngày sản xuất* và *Kiểm tra NCC* (bản mẫu đang lấy theo mã hàng và so với nơi Kinh doanh đề xuất).
+3. Đơn đang làm dở trên sheet có chuyển sang ERP không, hay chỉ đơn mới; nếu chuyển thì mã cũ ghi vào đâu. Chờ chủ dự án.
 
 ## 16. Rủi ro
 

@@ -1,0 +1,254 @@
+# 21 — YÊU CẦU SẢN XUẤT: KINH DOANH ĐẶT HÀNG VÀ TỰ XEM TIẾN ĐỘ
+
+| Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
+|---|---|---|---|---|
+| 0.1 | 26/12/2026 | NSU209 | Nháp, chờ Agent 4 rà. Màn hình chưa lập trình | Cấp số khi bắt đầu lập trình |
+
+Tài liệu đi cặp với [`14` Đơn hàng sản xuất](14-don-hang-gia-cong.md). Tên nút, tên ô, tên thẻ lấy đúng theo [bản mẫu màn hình](../plans/261225-yeu-cau-va-don-hang-san-xuat/ban-mau-man-hinh.html) chủ dự án duyệt ngày 25/12/2026. Lý do và các điều đã chốt nằm ở [plan](../plans/261225-yeu-cau-va-don-hang-san-xuat/plan.md).
+
+## Mục lục
+
+1. [Phần này để làm gì](#1-phần-này-để-làm-gì)
+2. [Từ dùng trong tài liệu](#2-từ-dùng-trong-tài-liệu)
+3. [Ai làm gì](#3-ai-làm-gì)
+4. [Ví dụ đi trọn một yêu cầu](#4-ví-dụ-đi-trọn-một-yêu-cầu)
+5. [Danh sách Yêu cầu sản xuất](#5-danh-sách-yêu-cầu-sản-xuất)
+6. [Tạo và sửa yêu cầu](#6-tạo-và-sửa-yêu-cầu)
+7. [Gửi duyệt, duyệt, trả lại, hủy](#7-gửi-duyệt-duyệt-trả-lại-hủy)
+8. [Trang chi tiết: xem đơn tới đâu](#8-trang-chi-tiết-xem-đơn-tới-đâu)
+9. [Trạng thái của yêu cầu](#9-trạng-thái-của-yêu-cầu)
+10. [Cách tính các con số](#10-cách-tính-các-con-số)
+11. [Ai thấy gì](#11-ai-thấy-gì)
+12. [Danh sách tính năng](#12-danh-sách-tính-năng)
+13. [Điểm còn chờ chốt](#13-điểm-còn-chờ-chốt)
+
+---
+
+## 1. Phần này để làm gì
+
+Hôm nay Kinh doanh đặt hàng rồi phải hỏi phòng Sản xuất mới biết hàng tới đâu. Yêu cầu sản xuất giải việc đó:
+
+- Kinh doanh ghi mình cần mã gì, bao nhiêu thùng, ngày nào phải có hàng.
+- Trưởng phòng duyệt một lần.
+- Từ đó Kinh doanh **chỉ cần mở lại yêu cầu** là thấy: đã lên đơn nào, đơn đang ở đâu, nơi gia công làm được bao nhiêu, đã nhận về bao nhiêu.
+
+Yêu cầu sản xuất **không** gửi cho nơi gia công. Thứ gửi đi là [Đơn hàng sản xuất](14-don-hang-gia-cong.md), do Chuyên viên Sản xuất lập từ yêu cầu.
+
+## 2. Từ dùng trong tài liệu
+
+| Từ | Nghĩa |
+|---|---|
+| Yêu cầu sản xuất | Phiếu của Kinh doanh, số dạng *YCSX-00101*. Một yêu cầu có nhiều dòng, mỗi dòng một mã hàng |
+| Đơn hàng sản xuất | Đơn phòng Sản xuất gửi nơi gia công, số dạng *ĐHSX-0201* |
+| Nơi gia công, NCC | Nhà cung cấp nhận làm và đóng gói hàng. Trên màn hình viết tắt là *NCC* |
+| Lên đơn | Đưa dòng của yêu cầu vào một Đơn hàng sản xuất |
+| Sẵn kho | Hàng đã làm xong, đang nằm ở kho của nơi gia công |
+| Đã nhận về | Hàng đã chuyển từ kho nơi gia công về kho công ty |
+| Quy cách thùng | Một thùng có bao nhiêu gói hoặc chai |
+
+## 3. Ai làm gì
+
+| Vai | Làm gì với Yêu cầu sản xuất |
+|---|---|
+| **Kinh doanh** | Lập, sửa, gửi duyệt, hủy; xem tiến độ |
+| **Trưởng phòng Kinh doanh** | Duyệt hoặc trả lại kèm lý do |
+| **Chuyên viên Sản xuất** | Xem; bấm *Lên đơn* để đưa các dòng sang đơn hàng |
+| **Quản lý sản xuất và các bộ phận duyệt đơn** | Xem |
+
+Người duyệt đặt ở *Luồng phê duyệt*, mặc định một bước là trưởng phòng của người lập. Muốn thêm bước thì đổi cấu hình, không phải sửa phần mềm.
+
+## 4. Ví dụ đi trọn một yêu cầu
+
+Ví dụ này dùng chung với tài liệu 14. Mã hàng, số phiếu đều là số minh họa.
+
+> Kinh doanh cần **50 thùng mã A** và **30 thùng mã B**. Cả hai mã đều 100 gói một thùng, tức 5.000 gói A và 3.000 gói B.
+
+| Ngày | Ai | Việc | Kinh doanh thấy trên yêu cầu |
+|---|---|---|---|
+| 02/01 | Kinh doanh | Lập *YCSX-00101* hai dòng, bấm *Gửi duyệt* | *Chờ duyệt* |
+| 03/01 | Trưởng phòng | Bấm *Duyệt* | *Đã duyệt, chờ lên đơn* |
+| 04/01 | Chuyên viên | Lên đơn *ĐHSX-0201* gồm cả hai mã | *Đang thực hiện*. Đã lên đơn: A 5.000, B 3.000 |
+| 05/01 | Chuyên viên | Mã B thiếu hồ sơ pháp lý nên tách sang *ĐHSX-0202* | Thẻ đơn liên kết hiện **hai** đơn. Tổng đã lên đơn không đổi |
+| 18/01 | Chuyên viên | Nơi gia công làm xong 3.000 gói A và 2 gói mẫu | NCC đã làm: A 3.002 |
+| 20/01 | Chuyên viên | Xe chở 3.000 gói A về | Đã nhận về: A 3.000/5.000. Danh sách ghi 30% |
+| 27/01 | Chuyên viên | Nhận nốt 2.000 gói A | A 5.000/5.000. Danh sách ghi 50% |
+| 10/02 | Chuyên viên | Nhận đủ 3.000 gói B | B 3.000/3.000, 100%, trạng thái *Hoàn thành* |
+
+Từ ngày 03/01 trở đi Kinh doanh không phải làm gì thêm, cũng không phải hỏi ai.
+
+## 5. Danh sách Yêu cầu sản xuất
+
+Vào **Sản xuất**, chọn **Yêu cầu sản xuất**. Mỗi dòng là một yêu cầu; **bấm vào dòng để mở**, không có cột thao tác.
+
+**Nút ở đầu trang**
+
+| Nút | Ai thấy | Bấm thì |
+|---|---|---|
+| **Thêm** | Kinh doanh | Mở trang tạo yêu cầu |
+| **Xuất Excel** | Người xem được danh sách | Tải đúng các dòng đang lọc |
+
+**Hàng lọc**
+
+| Ô | Dùng để |
+|---|---|
+| *Tìm số yêu cầu, mã hàng, công ty...* | Gõ một phần chữ là lọc |
+| **Đang vướng** | Chỉ hiện yêu cầu có đơn đang *Tạm ngưng*, *Bổ sung Pháp lý* hoặc *Chờ phương án*. Nút này trả lời câu *đơn nào của tôi đang bị chậm* |
+| *Tất cả trạng thái* | Ô chọn; mỗi trạng thái kèm số phiếu |
+| *Tất cả công ty* | Lọc theo công ty |
+
+**Cột:** Số yêu cầu, Ngày lập, Công ty, Thương hiệu, Sản phẩm, Đã nhận về (phần trăm), Trạng thái, Đang vướng, Người lập.
+
+## 6. Tạo và sửa yêu cầu
+
+Bấm **Thêm** thì mở trang *Tạo Yêu cầu sản xuất mới*. Đây là cả một trang, không phải hộp nhỏ. Đầu trang có ba nút: **Lưu** (giữ nháp), **Gửi duyệt** (lưu rồi gửi luôn), **Hủy** (bỏ những gì vừa gõ, quay lại).
+
+### 6.1 Thẻ Thông tin chung
+
+| Ô | Bắt buộc | Ghi chú |
+|---|---|---|
+| Số yêu cầu | | Máy cấp khi lưu, không gõ |
+| Ngày lập | | Máy ghi |
+| Công ty | Có | Chọn |
+| Thương hiệu | Có | Chọn |
+| Người lập, Người duyệt | | Máy ghi |
+| Ghi chú | | Chữ tự do |
+
+### 6.2 Thẻ Danh sách Sản phẩm Yêu cầu
+
+Bấm **Thêm SP** để thêm một dòng.
+
+| Cột | Bắt buộc | Ghi chú |
+|---|---|---|
+| Mã hàng | Có | Chọn xong máy tự điền Tên sản phẩm, Phân loại, ĐVT |
+| SL (thùng) | Có | Kinh doanh gõ số **thùng** |
+| SL (chai, gói) | | Máy tính. Ví dụ 50 thùng x 100 gói = 5.000 |
+| Ngày yêu cầu sẵn kho | Có | Ngày hàng phải xong ở **kho nơi gia công**, chưa phải ngày hàng về công ty |
+| NCC đề xuất | | Nơi gia công Kinh doanh mong muốn. Chuyên viên có thể đặt nơi khác |
+| Thao tác | | Nút cây viết mở chi tiết dòng; nút dấu nhân xóa dòng. Còn một dòng thì không xóa được |
+
+Thiếu *Ngày yêu cầu sẵn kho* ở bất kỳ dòng nào thì máy không lưu và nhắc: *Mỗi dòng cần ngày cần hàng*.
+
+### 6.3 Chi tiết một dòng
+
+Bảng ngoài chỉ hiện các ô chính. Bấm **nút cây viết** để ghi các ô còn lại, xong bấm **Ghi vào dòng**; bấm **Đóng** thì bỏ những gì vừa gõ trong khung này. Sau đó vẫn phải bấm **Lưu** ở đầu trang.
+
+| Ô | Kiểu | Dùng để |
+|---|---|---|
+| Loại yêu cầu (Mới hoặc Xử lý) | Chữ, mặc định *Mới* | *Xử lý* là làm lại hàng bị sự cố |
+| Mã BDM BTP (Kinh doanh chọn) | Chữ | Mã bảng định mức bán thành phẩm muốn dùng |
+| Trạng thái NCC duyệt nhãn | Chọn: Chưa duyệt, Đã duyệt | Nơi gia công đã đồng ý nhãn chưa |
+| Khảo sát VTBB | Chọn: Chưa khảo sát, Đã khảo sát | Vật tư bao bì đã được khảo sát chưa |
+| Đã dự trù nhãn, mã yêu cầu | Chữ | Số phiếu đã dự trù nhãn |
+| Đã dự trù BTP, mã yêu cầu | Chữ | Số phiếu đã dự trù bán thành phẩm |
+| Vật tư khác | Chữ | Ngoài chai, túi, nhãn, thùng, NDT |
+| NVL khách mang qua | Chữ | Ghi rõ từng thứ |
+| Giá bán chai/gói, giá thấp nhất theo CSBH | Số | **Chỉ ghi nhận**, máy không so, không chặn |
+| Yêu cầu khác | Chữ | Được đưa sang cột *Ghi chú* của bản in đơn gửi nơi gia công |
+
+Các ô khóa (Mã hàng, Phân loại, Tên hàng, Tên pháp lý, ĐVT, Quy cách thùng, Số ngày sản xuất) lấy từ danh mục Sản phẩm. Thấy sai thì sửa ở danh mục, không sửa ở đây.
+
+### 6.4 Sửa lại
+
+Nút **Sửa** chỉ có khi yêu cầu còn *Nháp* hoặc *Bị trả lại*. Yêu cầu đang chờ duyệt muốn sửa thì nhờ Trưởng phòng bấm *Trả lại*.
+
+Yêu cầu đã duyệt thì không sửa. Cần thêm hàng: lập yêu cầu mới. Cần bớt hoặc đổi số: báo Chuyên viên Sản xuất chỉnh số đặt trên đơn.
+
+## 7. Gửi duyệt, duyệt, trả lại, hủy
+
+| Việc | Ai | Khi nào có nút | Kết quả |
+|---|---|---|---|
+| **Gửi duyệt** | Kinh doanh | Nháp, Bị trả lại | Sang *Chờ duyệt* |
+| **Duyệt** | Trưởng phòng | Chờ duyệt | Các dòng hiện ngay ở thẻ *Chờ lên đơn* của phòng Sản xuất |
+| **Trả lại** | Trưởng phòng | Chờ duyệt | Bắt buộc ghi lý do. Lý do hiện ở đầu thẻ *Thông tin chung*; Kinh doanh sửa rồi gửi lại |
+| **Hủy** | Kinh doanh | Nháp, Bị trả lại, Chờ duyệt, Đã duyệt chờ lên đơn | Bắt buộc ghi lý do. Phiếu vẫn còn để tra |
+
+Đã có đơn đang chạy thì Kinh doanh không tự hủy được, vì nơi gia công có thể đã làm. Lúc đó báo phòng Sản xuất; Quản lý sản xuất hủy đơn, khi mọi đơn đã hủy thì yêu cầu trở lại *Đã duyệt, chờ lên đơn* và nút *Hủy* hiện lại.
+
+## 8. Trang chi tiết: xem đơn tới đâu
+
+Trang có bảy thẻ xếp dọc, mở sẵn hết, bấm đầu thẻ để thu gọn. Mỗi thẻ tải riêng nên thẻ nào có dữ liệu trước thì hiện trước.
+
+| Thẻ | Trả lời câu hỏi |
+|---|---|
+| 1. **Thông tin chung** | Ai lập, công ty nào, đã duyệt chưa, vì sao bị trả lại |
+| 2. **Sản phẩm yêu cầu và tiến độ** | Từng mã đã lên đơn, đã làm, đã nhận về bao nhiêu |
+| 3. **Đơn hàng sản xuất liên kết** | Đơn nào đang làm, đang ở trạng thái gì, hẹn ngày nào có hàng |
+| 4. **Nhập kho** | Từng lần hàng vào kho: ngày, số phiếu, loại, mã, số lượng, số lô, kho, thuộc đơn nào |
+| 5. **Lịch sử phê duyệt** | Ai gửi, ai duyệt, đang chờ ai |
+| 6. **Trao đổi** | Hỏi đáp về yêu cầu này |
+| 7. **Lịch sử thao tác** | Ai sửa gì, lúc nào |
+
+**Thẻ 2** có ba cột số cuối là tổng trên **mọi** đơn của dòng đó, không tính đơn đã hủy. Bấm dòng hoặc nút cây viết để xem đủ mọi ô của dòng.
+
+**Thẻ 3** có các cột: Đơn hàng sản xuất, Ngày đơn, Nơi gia công, Mã hàng, Trạng thái, Cảnh báo, Ngày gửi NCC, Dự kiến có hàng, SL đặt, NCC đã làm, Đã nhận về. Một đơn có hai mã thì chiếm hai dòng. Muốn biết *bao giờ có hàng*, nhìn cột **Dự kiến có hàng**.
+
+Kinh doanh **xem** được số đơn, số phiếu kho nhưng **không mở** được hai màn đó. Chuyên viên Sản xuất bấm vào dòng thì sang đơn.
+
+Chuyên viên Sản xuất thấy thêm nút **Lên đơn** khi còn dòng chưa lên đơn hết: bấm thì sang thẻ *Chờ lên đơn* với các dòng của yêu cầu đã tick sẵn.
+
+## 9. Trạng thái của yêu cầu
+
+Ba trạng thái *Đã duyệt, chờ lên đơn*, *Đang thực hiện*, *Hoàn thành* do máy tự tính theo các đơn; không ai đổi tay.
+
+| Trạng thái | Nghĩa |
+|---|---|
+| Nháp | Kinh doanh đang lập |
+| Chờ duyệt | Đã gửi, chờ Trưởng phòng |
+| Đã duyệt, chờ lên đơn | Chưa dòng nào có đơn |
+| Đang thực hiện | Ít nhất một dòng đã lên đơn |
+| Hoàn thành | Dòng nào cũng đã nhận về đủ, **hoặc** mọi đơn của dòng đó đã hoàn thành |
+| Bị trả lại | Trưởng phòng trả về kèm lý do |
+| Đã hủy | Kinh doanh hủy kèm lý do |
+
+**Ví dụ hoàn thành khi thiếu.** Mã B cần 3.000 gói, nơi gia công chỉ làm được 2.900 và hai bên thống nhất dừng. Chuyên viên đóng đơn kèm lý do. Yêu cầu vẫn sang *Hoàn thành*, còn cột *Đã nhận về* ghi thật 2.900/3.000, để người xem biết là thiếu.
+
+## 10. Cách tính các con số
+
+| Số | Cách tính | Ví dụ mã A, ngày 20/01 |
+|---|---|---|
+| SL (chai, gói) | Số thùng x quy cách thùng | 50 x 100 = 5.000 |
+| Đã lên đơn | Cộng số đặt trên mọi đơn, bỏ đơn đã hủy | 5.000 |
+| NCC đã làm | Cộng số nơi gia công đã sản xuất | 3.002 (3.000 hàng và 2 mẫu Lab) |
+| Đã nhận về | Cộng số chuyển về kho công ty, trừ hàng trả lại | 3.000 |
+| Còn chờ lên đơn | SL yêu cầu trừ đã lên đơn, thấp nhất là 0 | 0 |
+| Phần trăm ở danh sách | Trung bình phần trăm của các dòng; mỗi dòng cao nhất 100% | A 60%, B 0%, ghi 30% |
+
+Phần trăm là trung bình theo **dòng**, không theo số gói. Yêu cầu có một dòng rất lớn và một dòng rất nhỏ thì nên mở ra xem từng dòng.
+
+Các số này máy cộng từ phiếu kho, không ai gõ tay. Phiếu kho bị hủy thì số tự lùi lại.
+
+## 11. Ai thấy gì
+
+| Phần | Kinh doanh, Trưởng phòng Kinh doanh | Phòng Sản xuất và các bộ phận duyệt đơn |
+|---|---|---|
+| Yêu cầu sản xuất | Của mình và của phòng mình | Xem |
+| Trạng thái, số lượng, ngày của đơn liên kết | Xem ngay trên yêu cầu | Xem, mở được đơn |
+| Danh sách nhập kho | Xem, không mở phiếu | Theo quyền Kho |
+| Thông tin bảy bộ phận duyệt đơn, cấu thành | Không thấy | Xem ở đơn |
+| Đơn giá gia công, công nợ nơi gia công | Không thấy | Theo quyền riêng |
+
+## 12. Danh sách tính năng
+
+Mã *T* là mã trong [điều kiện nghiệm thu](../plans/261225-yeu-cau-va-don-hang-san-xuat/dieu-kien-nghiem-thu.md#4-điều-kiện-xong). Tất cả thuộc lát 1.
+
+| Mã | Tính năng | Mục |
+|---|---|---|
+| T01 | Tạo yêu cầu nháp, thêm và xóa dòng, ghi chi tiết dòng | 6 |
+| T02 | Sửa khi còn nháp hoặc bị trả lại | 6.4 |
+| T03 | Gửi duyệt; Trưởng phòng duyệt hoặc trả lại kèm lý do | 7 |
+| T04 | Hủy khi chưa lên đơn, kèm lý do | 7 |
+| T05 | Tiến độ từng dòng trên mọi đơn, bỏ đơn đã hủy | 8, 10 |
+| T06 | Thẻ đơn liên kết, thẻ nhập kho | 8 |
+| T07 | Kinh doanh không mở được màn đơn hàng và phiếu kho | 8, 11 |
+| T28, T29, T31 | Trao đổi, lịch sử thao tác; lọc và xuất Excel; mỗi thẻ tải riêng | 5, 8 |
+
+## 13. Điểm còn chờ chốt
+
+Tài liệu đang viết theo bản mẫu; chốt khác thì sửa đúng mục ghi ở cột cuối.
+
+| # | Điểm | Đang viết theo | Mục |
+|---|---|---|---|
+| 1 | *Số ngày sản xuất* lấy theo mã hàng hay theo nơi gia công (trên sheet là công thức chưa đọc) | Theo mã hàng | 6.3 |
+| 2 | *Loại yêu cầu* là ô chữ tạm; đổi kiểu khi làm phần xử lý lại | Ô chữ, mặc định *Mới* | 6.3 |
+| 3 | Bản mẫu không có ô đính tệp trên yêu cầu; plan mục 12 có nhắc *tệp* | Chưa có thẻ tệp | 8 |
+| 4 | Danh sách trên plan có lọc theo thương hiệu, người lập, ngày; bản mẫu chỉ có trạng thái, công ty, *Đang vướng* | Theo bản mẫu | 5 |

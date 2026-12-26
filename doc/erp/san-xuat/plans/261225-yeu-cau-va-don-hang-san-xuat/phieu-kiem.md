@@ -1,0 +1,860 @@
+# Yêu cầu và Đơn hàng sản xuất: phiếu kiểm
+
+| Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
+|---|---|---|---|---|
+| 0.1 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Nháp, chờ Agent 6 rà | Cấp số khi bắt đầu lập trình |
+
+Phiếu này dựng từ [điều kiện xong](dieu-kien-nghiem-thu.md) mục 4, đọc cùng [plan](plan.md) bản 0.6, [bản mẫu màn hình](ban-mau-man-hinh.html) đã duyệt 25/12/2026 và [thiết kế dữ liệu](thiet-ke-du-lieu.md) bản 0.1.
+
+## Mục lục
+
+1. [Mục đích](#1-mục-đích)
+2. [Cách dùng phiếu](#2-cách-dùng-phiếu)
+3. [Năm lát nghiệm thu](#3-năm-lát-nghiệm-thu)
+4. [Vai và tài khoản thử](#4-vai-và-tài-khoản-thử)
+5. [Màn hình so với bản mẫu (điều kiện 4.1)](#5-màn-hình-so-với-bản-mẫu-điều-kiện-41)
+6. [Thao tác (điều kiện 4.2)](#6-thao-tác-điều-kiện-42)
+7. [Trường (điều kiện 4.3)](#7-trường-điều-kiện-43)
+8. [Lọc, sắp xếp, xuất Excel (điều kiện 4.5)](#8-lọc-sắp-xếp-xuất-excel-điều-kiện-45)
+9. [Đo hiệu năng (điều kiện 4.4)](#9-đo-hiệu-năng-điều-kiện-44)
+10. [Bộ dữ liệu thử lớn](#10-bộ-dữ-liệu-thử-lớn)
+11. [Quyền (điều kiện 4.7)](#11-quyền-điều-kiện-47)
+12. [Không làm hỏng cái đang chạy (điều kiện 4.9)](#12-không-làm-hỏng-cái-đang-chạy-điều-kiện-49)
+13. [Kiểm thử tự động (điều kiện 4.8)](#13-kiểm-thử-tự-động-điều-kiện-48)
+14. [Tài liệu, index và phần người khác kiểm](#14-tài-liệu-index-và-phần-người-khác-kiểm)
+15. [Ghi kết quả và báo lỗi](#15-ghi-kết-quả-và-báo-lỗi)
+16. [Điểm cần A1 chốt](#16-điểm-cần-a1-chốt)
+
+---
+
+## 1. Mục đích
+
+Một phiếu để mọi người kiểm cùng một thứ, theo cùng một cách, và ghi kết quả vào cùng một chỗ:
+
+- Người làm (Agent 2, 3, 5) điền phần của mình: đường API, tên bài kiểm, cột dữ liệu, ô màn hình.
+- Agent 4 kiểm độc lập và điền kết quả bấm thật trên dev.
+- A1 nhìn một bảng là biết lát nào đạt, dòng nào còn thiếu.
+
+Phiếu chỉ ghi **điểm phải kiểm và cách kiểm**. Lúc viết phiếu này chưa có mã, chưa có dữ liệu trên dev; các cột kết quả để trống chờ điền.
+
+## 2. Cách dùng phiếu
+
+**Ký hiệu cột Kết quả**
+
+| Ký hiệu | Nghĩa |
+|---|---|
+| Đạt | Đúng như cột *Theo bản mẫu* hoặc *Mong đợi* |
+| Lệch | Khác; ghi chỗ khác vào cột Ghi chú và mở một dòng lỗi ở mục 15 |
+| Lệch, A1 nhận | Khác có lý do, A1 đã chấp nhận (điều kiện 4.1 cho phép) |
+| Tự động | Chỉ kiểm bằng bài kiểm tự động, chưa bấm thật; ghi tên bài |
+| Chưa kiểm | Ghi lý do và đợt sẽ kiểm |
+
+**Luật khi bấm trên dev**
+
+- Theo [luật chung phiếu kiểm](../../../kho/kiem-thu/00-luat-chung-phieu-kiem.md): chỉ bấm các nút ghi dữ liệu (Lưu, Gửi duyệt, Duyệt, Trả lại, Từ chối, Xác nhận, Hủy, Xóa) trên chứng từ **do lượt kiểm tạo**. Chứng từ của người khác chỉ mở xem.
+- Dữ liệu lượt kiểm tạo có ghi chú bắt đầu bằng `DEMO-SX` để dễ nhận và dễ dọn. Không dùng tên khách, giá, tên người thật (plan mục 16).
+- Không chép dữ liệu của sheet phòng Sản xuất vào phiếu, ảnh chụp hay bài kiểm.
+- Người kiểm không sửa hộ (điều kiện mục 5). Thấy lệch thì ghi, người làm sửa, người kiểm kiểm lại đúng dòng đó.
+- Đăng nhập các vai trên dev do chủ dự án làm; người kiểm không gõ mật khẩu.
+
+**Bằng chứng**
+
+- Màn hình: ảnh chụp bản mẫu và màn thật cạnh nhau, lưu ở `kiem-thu/anh/` cùng thư mục với phiếu kết quả, tên tệp theo mã điểm (ví dụ `M2-03.png`).
+- Thao tác: số chứng từ tạo trên dev, kết quả nhìn thấy, tên bài kiểm.
+- Hiệu năng: bảng số đo ở mục 9.4.
+- Kết quả không ghi đè lên phiếu này. Mỗi lượt kiểm có một tệp kết quả riêng `ket-qua-lat-<a..e>.md` chép các bảng cần dùng và điền vào đó.
+
+## 3. Năm lát nghiệm thu
+
+Thứ tự lên dev theo điều kiện mục 3. Lát nào lên dev thì kiểm các dòng của lát đó; dòng của lát sau để *Chưa kiểm*.
+
+| Lát | Nội dung | Màn (mục 5) | Thao tác (mục 6) | Phần khác phải đạt |
+|---|---|---|---|---|
+| a | Luồng duyệt nhiều nhánh (G1) | Không có màn mới; chỉ màn thiết kế luồng có thêm ô *cách chạy các nhánh* | Không có mã T; dùng các điểm L01–L10 ở mục 6.2 | Mục 12 đủ, mục 13 phần duyệt nhiều nhánh |
+| b | Yêu cầu sản xuất | M1, M2, M3, M4 | T01–T07, T28 phần yêu cầu, T29 phần yêu cầu, T31 phần yêu cầu | Mục 7.1; mục 8.1; mục 9 các dòng của yêu cầu; mục 11 Q01–Q06 |
+| c | Đơn hàng tới bước gửi nơi gia công | M5, M6, M7 (trừ thẻ Nhập kho, Vật tư, Công nợ), M9, M12 (Tách đơn, Đổi trạng thái) | T08–T22, T28–T31 phần đơn | Mục 7.2, 7.3; mục 8.2, 8.3; mục 9; mục 11 Q07–Q16 |
+| d | Nhập kho và tiến độ | M7 thẻ Nhập kho, M8, M12 (Đóng đơn) | T23–T27; T05, T06 chạy lại với số thật | Mục 7.4; mục 9 hai dòng popup; mục 11 Q17–Q18; mục 12 dòng phiếu kho theo đơn mua |
+| e | Lát 2 | M7 thẻ Vật tư, Công nợ; M10; M11; M12 (Tạo yêu cầu thanh toán) | T32–T37 | Mục 7.5, 7.6; mục 8.4; mục 9 dòng Tiến độ, Xuất Excel; mục 11 Q19–Q20 |
+
+## 4. Vai và tài khoản thử
+
+Bản mẫu có mười vai. Trên dev cần thêm ba tài khoản để kiểm phạm vi và duyệt theo nhóm. Tài khoản do A1 xin chủ dự án tạo; người kiểm không tạo tài khoản.
+
+| Mã | Vai | Dùng để kiểm |
+|---|---|---|
+| SX_KD | Kinh doanh, phòng A, công ty 1 | Lập yêu cầu; không vào được đơn và phiếu kho |
+| SX_KD2 | Kinh doanh, phòng B, công ty 1 | Không thấy yêu cầu của phòng A |
+| SX_KDC | Kinh doanh, công ty 2 | Dữ liệu khác công ty không lọt |
+| SX_TPKD | Trưởng phòng Kinh doanh phòng A | Duyệt, trả lại yêu cầu |
+| SX_CV | Chuyên viên Sản xuất | Lên đơn, tách, in, nhập kho |
+| SX_QL | Quản lý sản xuất | Duyệt nhánh Quản lý sản xuất, đổi trạng thái, hủy, mở lại đơn |
+| SX_PL | Pháp lý | Chặng 1 |
+| SX_NL, SX_NL2 | Nguyên liệu và bán thành phẩm, hai người cùng nhóm | Duyệt theo nhóm: một người ký là xong, ghi đúng tên người ký |
+| SX_VT | Vật tư bao bì | Chặng 2 |
+| SX_GV | Giá vốn | Chặng 2 |
+| SX_SC | Sự cố | Chặng 2, sửa số mẫu Lab |
+| SX_DL | QLDL | Chặng 2 |
+| SX_NONE | Nhân sự không có quyền Sản xuất | Gọi thẳng API bị từ chối |
+
+## 5. Màn hình so với bản mẫu (điều kiện 4.1)
+
+Mỗi màn so năm thứ chung: thứ tự thẻ, danh sách và thứ tự cột, tên và chỗ đặt nút, kiểu từng ô (khóa, chữ, số, ngày, chọn), hành vi khi bấm. Bảng dưới tách năm thứ đó thành từng điểm, lấy đúng chữ trên bản mẫu.
+
+Không tính là lệch: dải vàng đổi vai, nhóm *Chỉ có ở bản mẫu*, nút *Duyệt thay mọi bộ phận còn lại*, ba nút đổi trạng thái phiếu thanh toán, việc bản mẫu xuất CSV thay cho Excel.
+
+Màn dùng đúng thành phần sẵn có của ERP v2 (bảng dữ liệu, thẻ, hộp thoại, ô ngày). Mỗi màn có thêm một điểm cuối *Thành phần*: ghi tên thành phần đã dùng.
+
+### 5.1 M1 Danh sách Yêu cầu sản xuất (lát b)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M1-01 | Đầu trang | Không có tiêu đề lớn; có dòng mô tả *Yêu cầu sản xuất do Kinh doanh lập...*; bên phải nút *Xuất Excel*, nút *Thêm* chỉ vai Kinh doanh thấy | | |
+| M1-02 | Hàng lọc, đúng thứ tự | Ô tìm *Tìm số yêu cầu, mã hàng, công ty...*; nút bật *Đang vướng*; ô chọn *Tất cả trạng thái* (mỗi mục kèm số đếm); ô chọn *Tất cả công ty*; các nút công cụ của bảng | | |
+| M1-03 | Cột bảng, đúng thứ tự | Ô chọn dòng, Số yêu cầu, Ngày lập, Công ty, Thương hiệu, Sản phẩm, Đã nhận về, Trạng thái, Đang vướng, Người lập | | |
+| M1-04 | Cột Đã nhận về | Phần trăm kèm thanh tiến độ, chỉ hiện khi yêu cầu đã duyệt | | |
+| M1-05 | Cột Đang vướng | Nhãn *Tạm ngưng*, *Bổ sung Pháp lý*, *Chờ phương án* lấy từ các đơn liên kết | | |
+| M1-06 | Bấm dòng | Mở trang chi tiết; không có cột thao tác | | |
+| M1-07 | Bảng rỗng | Một dòng *Không có yêu cầu nào khớp.* | | |
+| M1-08 | Phân trang | Dưới bảng có *Tổng n yêu cầu* và phân trang ở máy chủ | | |
+| M1-09 | Thành phần | Bảng dữ liệu chung của ERP v2 | | |
+
+Ô lọc thương hiệu, người lập, khoảng ngày và các cột sắp xếp kiểm ở mục 8.1.
+
+### 5.2 M2 Chi tiết Yêu cầu (lát b; thẻ Nhập kho chạy lại ở lát d)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M2-01 | Đầu trang | Nút quay lại, số yêu cầu làm tiêu đề, nhãn trạng thái, nhóm nút bên phải | | |
+| M2-02 | Nút theo vai và trạng thái | Kinh doanh: *Sửa*, *Gửi duyệt* khi Nháp hoặc Bị trả lại; *Hủy* khi Nháp, Bị trả lại, Chờ duyệt, Đã duyệt chờ lên đơn. Trưởng phòng: *Trả lại*, *Duyệt* khi Chờ duyệt. Chuyên viên: *Lên đơn* khi đã duyệt và còn số chờ | | |
+| M2-03 | Bảy thẻ, đúng thứ tự | Thông tin chung, Sản phẩm yêu cầu và tiến độ, Đơn hàng sản xuất liên kết, Nhập kho, Lịch sử phê duyệt, Trao đổi, Lịch sử thao tác | | |
+| M2-04 | Thẻ Thông tin chung | Số yêu cầu, Ngày lập, Công ty, Thương hiệu, Người lập, Duyệt, Ghi chú (cả dòng); có khung lý do khi bị trả lại hoặc đã hủy | | |
+| M2-05 | Thẻ Sản phẩm, thanh công cụ | Chữ *Danh sách sản phẩm (n dòng)*; ba nút *Bảng rút gọn*, *Vừa nội dung*, *Cột* | | |
+| M2-06 | Thẻ Sản phẩm, cột | No., Mã hàng, Tên sản phẩm (dòng phụ tên pháp lý), Phân loại, ĐVT, SL (thùng), SL (chai, gói), Ngày yêu cầu sẵn kho, NCC đề xuất, Đã lên đơn, NCC đã làm, Đã nhận về (số trên số cần, kèm thanh), Thao tác | | |
+| M2-07 | Cột Thao tác | Chỉ nút cây viết, không chữ; bấm mở popup dòng M4 | | |
+| M2-08 | Đơn liên kết | Không nằm trong dòng sản phẩm; nằm ở thẻ riêng | | |
+| M2-09 | Thẻ Đơn hàng sản xuất liên kết | Đếm *n đơn* trên đầu thẻ; cột Đơn hàng sản xuất, Ngày đơn, Nơi gia công, Mã hàng, Trạng thái, Cảnh báo, Ngày gửi NCC, Dự kiến có hàng, SL đặt, NCC đã làm, Đã nhận về | | |
+| M2-10 | Đơn liên kết khi vai Kinh doanh | Số đơn là chữ đậm, không phải liên kết; có dòng chú thích Kinh doanh không mở màn đơn | | |
+| M2-11 | Thẻ Nhập kho | Đếm *n phiếu*; cột Ngày, Số phiếu, Loại, Mã hàng, Số lượng, Số lô, Kho, Đơn hàng; vai Kinh doanh không mở được phiếu | | |
+| M2-12 | Thẻ Lịch sử phê duyệt | Có biểu tượng khiên; danh sách hoạt động gửi duyệt, duyệt, trả lại, hủy; dòng *Đang chờ phản hồi* khi Chờ duyệt | | |
+| M2-13 | Thẻ Trao đổi, Lịch sử thao tác | Khung viết trao đổi có nút *Gửi*; nhật ký theo thời gian | | |
+| M2-14 | Thẻ rỗng | Câu *Chưa có đơn hàng sản xuất nào...*, *Chưa có lần nhập kho nào.*, *Chưa gửi duyệt.* | | |
+| M2-15 | Thu gọn thẻ | Mỗi thẻ thu gọn và mở lại được | | |
+| M2-16 | Thành phần | Khuôn trang chi tiết dạng thẻ xếp dọc của ERP v2 | | |
+
+### 5.3 M3 Trang tạo và sửa Yêu cầu (lát b)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M3-01 | Kiểu màn | Một trang riêng, không phải hộp thoại; tiêu đề *Tạo Yêu cầu sản xuất mới* hoặc *Sửa <số yêu cầu>* | | |
+| M3-02 | Nút đầu trang, đúng thứ tự | *Lưu*, *Gửi duyệt*, *Hủy*; nút quay lại về danh sách | | |
+| M3-03 | Hai thẻ | *Thông tin chung*, *Danh sách Sản phẩm Yêu cầu* (nút *Thêm SP* ở đầu thẻ) | | |
+| M3-04 | Ô Thông tin chung | Số yêu cầu (khóa, ghi *phiếu nháp* khi mới), Ngày lập (khóa), Công ty (chọn, bắt buộc), Thương hiệu (chọn, bắt buộc), Người lập (khóa), Người duyệt (khóa), Ghi chú (chữ nhiều dòng) | | |
+| M3-05 | Cột bảng dòng | No., Mã hàng (chọn, bắt buộc), Tên sản phẩm, Phân loại, ĐVT, SL (thùng) (ô số, bắt buộc), SL (chai, gói) (máy tính), Ngày yêu cầu sẵn kho (ô ngày, bắt buộc), NCC đề xuất (chọn), Thao tác | | |
+| M3-06 | Thao tác dòng | Nút cây viết mở popup M4; nút xóa dòng chỉ hiện khi còn hơn một dòng | | |
+| M3-07 | SL (chai, gói) | Đổi số thùng thì số lẻ đổi ngay bằng số thùng nhân quy cách | | |
+| M3-08 | Ô ngày | Gõ dd/mm/yyyy hoặc bấm lịch | | |
+| M3-09 | Thiếu ô bắt buộc | Bấm Lưu báo đúng ô thiếu, không mất dữ liệu đã gõ | | |
+| M3-10 | Thành phần | Khuôn trang *Tạo Yêu cầu mua hàng* | | |
+
+### 5.4 M4 Popup dòng yêu cầu (lát b)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M4-01 | Tiêu đề và dòng phụ | *Dòng n: <tên hàng>*; dòng phụ ghi số thùng, số lẻ | | |
+| M4-02 | Ô khóa lấy từ danh mục | Mã hàng, Phân loại, Tên hàng, Tên pháp lý, ĐVT, Quy cách thùng, Số ngày sản xuất, SL thành phẩm (thùng), SL thành phẩm (chai, gói), Ngày yêu cầu sẵn kho NCC, NCC đề xuất, mong muốn | | |
+| M4-03 | Ô sửa được | Loại yêu cầu (Mới hoặc Xử lý) (chữ), Mã BDM BTP (chữ), Trạng thái NCC duyệt nhãn (chọn *Chưa duyệt*, *Đã duyệt*), Khảo sát VTBB (chọn *Chưa khảo sát*, *Đã khảo sát*), Đã dự trù nhãn mã yêu cầu (chữ), Đã dự trù BTP mã yêu cầu (chữ), Vật tư khác (chữ), NVL khách mang qua (chữ), Giá bán chai/gói thấp nhất theo CSBH (số, chỉ ghi nhận), Yêu cầu khác (chữ nhiều dòng) | | |
+| M4-04 | Đủ ô | Popup có đủ mọi ô của dòng dù bảng ngoài ít cột | | |
+| M4-05 | Nút | *Đóng*, *Ghi vào dòng* | | |
+| M4-06 | Giá bán | Gõ số âm, số 0, để trống đều lưu được; không có cảnh báo hay chặn | | |
+
+### 5.5 M5 Danh sách Đơn hàng sản xuất (lát c)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M5-01 | Đầu trang | Dòng mô tả; nút *Xuất Excel*; với Chuyên viên thêm *Đơn không từ yêu cầu* và *Lên đơn* | | |
+| M5-02 | Hai thẻ | *Danh sách đơn (n)*, *Chờ lên đơn (n)* | | |
+| M5-03 | Hàng lọc thẻ Danh sách đơn | Ô tìm *Tìm số đơn, mã hàng, nơi gia công...*; nút bật *Đang duyệt*, *Đặt tay*; ô chọn *Tất cả trạng thái* (18 mục kèm số đếm); *Tất cả nơi gia công*; *Tất cả cảnh báo* (Lưu ý, Trễ đơn) | | |
+| M5-04 | Không dãy thẻ trạng thái | Lọc trạng thái bằng ô chọn, không bày 18 nút | | |
+| M5-05 | Cột thẻ Danh sách đơn | Ô chọn dòng, Số đơn, Ngày đơn, Nơi gia công, Sản phẩm, Trạng thái (kèm chữ phụ *nháp*, *đang duyệt n/7*, *đủ duyệt*, *bị trả lại* và *tay* khi đặt tay), Cảnh báo, Gửi NCC, Dự kiến có hàng, Đặt, Đã SX, Đã nhận, Người phụ trách | | |
+| M5-06 | Thẻ Chờ lên đơn | Câu hướng dẫn; nút *Lên đơn (n dòng)* chỉ sáng khi đã tick; vai khác thấy *Chỉ Chuyên viên Sản xuất lên đơn* | | |
+| M5-07 | Cột thẻ Chờ lên đơn | Ô tick, Yêu cầu (liên kết), Mã hàng, Tên hàng, Số yêu cầu, Đã lên đơn, Còn chờ (đậm), Ngày cần hàng, Nơi gia công mong muốn | | |
+| M5-08 | Bấm dòng đơn | Mở chi tiết đơn; không cột thao tác | | |
+| M5-09 | Thành phần | Bảng dữ liệu chung, thanh thẻ chung | | |
+
+### 5.6 M6 Trang tạo Đơn hàng (lát c)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M6-01 | Kiểu màn | Một trang, tiêu đề *Tạo Đơn hàng sản xuất mới*; nút *Lưu*, *Hủy*, nút quay lại | | |
+| M6-02 | Thẻ Thông tin chung | Mã đơn (khóa, *đơn nháp*), Ngày đơn (khóa), Nơi gia công (chọn, bắt buộc, gợi ý *Cả đơn một nơi gia công thực tế*), Người phụ trách (khóa), Ghi chú | | |
+| M6-03 | Cột thẻ Sản phẩm | No., Từ yêu cầu, Mã hàng, Tên sản phẩm, ĐVT, NCC Kinh doanh đề xuất, Còn chờ lên đơn, SL đặt (ô số, bắt buộc), SL mẫu Lab (ô số), Thao tác (bỏ dòng) | | |
+| M6-04 | Điền sẵn | Các dòng đã tick ở Chờ lên đơn có sẵn, SL đặt bằng số còn chờ, nơi gia công lấy theo dòng đầu | | |
+| M6-05 | Đơn không từ yêu cầu | Cột Từ yêu cầu ghi *không*; Mã hàng là ô chọn | | |
+| M6-06 | Bỏ dòng | Nút bỏ chỉ hiện khi còn hơn một dòng | | |
+
+### 5.7 M7 Chi tiết Đơn hàng (lát c; thẻ Nhập kho lát d; thẻ Vật tư, Công nợ lát e)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M7-01 | Nút đầu trang | Chuyên viên: *Gửi duyệt* (nháp) hoặc *Gửi duyệt lại* (bị trả lại, bị từ chối), *Tách đơn*. Chuyên viên và Quản lý: *In*, *Đóng đơn* (khi đã có hàng nhận về), *Đổi trạng thái*. Quản lý: *Mở lại đơn* khi đơn đã đóng | | |
+| M7-02 | Chín thẻ, đúng thứ tự | Thông tin chung, Sản phẩm, Lịch sử phê duyệt, Nhập kho, Vật tư đã xuất, Công nợ nơi gia công, Chứng từ & Tài liệu đính kèm, Trao đổi, Lịch sử thao tác | | |
+| M7-03 | Mặc định mở | Mọi thẻ mở khi vào trang | | |
+| M7-04 | Tải riêng từng thẻ | Thẻ chưa có dữ liệu hiện khung đang tải tại chỗ của thẻ; trang không bị chặn; Thông tin chung và Sản phẩm hiện ngay | | |
+| M7-05 | Thông tin chung, dải đặt tay | Khi đặt tay: ai đặt, ngày, lý do, *Luật tự động lúc này cho ra ...*, nút *Trả về tự động* | | |
+| M7-06 | Thông tin chung, ô | Mã đơn, Từ yêu cầu (liên kết), Nơi gia công, Người phụ trách, Ngày đơn, Ngày gửi đơn NCC, Ngày NCC xác nhận đủ NVL, Ngày dự kiến NCC có hàng, Trạng thái, Cảnh báo, Số ngày gửi đơn hàng NCC, Kiểm tra NCC, Ngày nội bộ duyệt đủ điều kiện (7 bộ phận), Ngày đủ NVL (NL, VTBB) của NCC, Ngày NCC sản xuất (nhập kho ngày cuối), SL đã nhận hóa đơn chưa nhận về, Diễn giải biến động kế hoạch sản xuất, Ghi chú NCC, Ghi chú | | |
+| M7-07 | Kiểu ô ngày mốc | Ngày gửi đơn NCC là ô ngày chỉ khi đơn đủ duyệt, chưa đủ thì khóa kèm gợi ý *Mở khi đơn đủ duyệt*; hai ngày sau chỉ mở khi đã có ngày gửi | | |
+| M7-08 | Thẻ Sản phẩm, cột | #, Mã hàng, Tên hàng (dòng phụ tên pháp lý), Phân loại, ĐVT, SL đặt, Mẫu Lab, Gửi NCC, Đã SX, Có hóa đơn, Tiến độ nhận (số trên số đặt, kèm thanh), Còn lại chưa SX (kèm nhãn *Chưa SX hết*, *SX đủ*, *SX vượt*), Hành động | | |
+| M7-09 | Cột Hành động | Chỉ nút cây viết, không chữ; rê chuột hiện *Chi tiết & nhập kho (n lần)* | | |
+| M7-10 | Không cột Bảy bộ phận | Bảng sản phẩm không có cột nào của bảy bộ phận | | |
+| M7-11 | Dải đủ duyệt | Khi đủ duyệt có câu *Đơn đã đủ duyệt, nội dung đã ký. Số đặt vẫn sửa được...* | | |
+| M7-12 | Thẻ Lịch sử phê duyệt | Nhãn tình trạng trên đầu thẻ (*Chưa gửi duyệt*, *Đang duyệt n/7*, *Đủ duyệt 7/7*, *Bị trả lại*, *Bị từ chối*); bảy ô bộ phận, mỗi ô ghi tình trạng, ngày và người ký hoặc *Chặng 1*, *Chặng 2, cùng lúc*; dòng chữ xanh mở khung M9; nút *Duyệt*, *Trả lại*, *Từ chối* chỉ ở ô của vai đang chờ; danh sách Hoạt động | | |
+| M7-13 | Thẻ Nhập kho | Đếm *n phiếu*; nút *Danh sách nhận hàng*; cột Ngày, Số phiếu, Loại, Kho, Mã hàng, Số lượng, Số lô, Lab, Số hóa đơn; chỉ để xem, không nút lập phiếu | | |
+| M7-14 | Thẻ Vật tư đã xuất | Đếm *n dòng*; nút *Lập phiếu yêu cầu xuất kho*; cột Nhóm, Mã, Tên, Số lượng, Kho xuất, Số phiếu | | |
+| M7-15 | Thẻ Công nợ nơi gia công | Đầu thẻ *Còn nợ ... đ* hoặc *Chưa có*; bốn số phải trả, đã đề nghị, đã trả, còn nợ; bảng phải trả theo phiếu (Ngày, Phiếu nhập, Mã hàng, Số nhập, Đơn giá, Thành tiền); bảng yêu cầu thanh toán (Số phiếu, Ngày, Số tiền, Trạng thái, Người lập, Nội dung); nút *Tạo yêu cầu thanh toán* | | |
+| M7-16 | Thẻ Chứng từ | Đếm *n tệp*; nút *Upload chứng từ*, *Tải bộ hồ sơ (.zip)*; cột Mục, Tên tệp, Ngày, Người đính | | |
+| M7-17 | Không gọi lại | Thu gọn rồi mở lại một thẻ đã có dữ liệu không gọi lại API của thẻ đó (xem ở tab mạng) | | |
+
+### 5.8 M8 Popup dòng đơn (lát d)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M8-01 | Tiêu đề và dòng phụ | *Dòng n: <tên hàng>*; dòng phụ SL đặt, Đã SX, Đã nhận về, Còn lại chưa SX, số đơn | | |
+| M8-02 | Phần trên, ô khóa | Mã hàng, Phân loại, Tên hàng, Tên pháp lý, ĐVT, Quy cách thùng, SL thành phẩm (thùng), Từ yêu cầu, Ngày yêu cầu sẵn kho NCC, Yêu cầu khác, SL gửi NCC, SL NCC thực sản xuất, SL xuất HĐ NCC, SL đã nhận về, SL còn lại chưa sản xuất (kèm nhãn), SL đã nhận HĐ chưa nhận về | | |
+| M8-03 | Phần trên, ô sửa | SL đặt (chai, gói): ô số với Chuyên viên, gợi ý sửa sau khi gửi không duyệt lại. SL mẫu Lab: ô số với Chuyên viên và Sự cố | | |
+| M8-04 | Đầu bảng Nhập kho nhiều lần | Chữ *Nhập kho nhiều lần (n lần)*; năm nút thêm *Nhập thành phẩm*, *Nhập mẫu*, *Nhập dư*, *Nhận về kho*, *Trả hàng*; ba nút công cụ bảng | | |
+| M8-05 | Cột bảng, đúng thứ tự | Lần, Loại, Ngày, Số phiếu, Kho xuất, Kho nhận, SL (chai, gói), SL (thùng), Mã lô, Ngày sản xuất, Hạn sử dụng, Số hóa đơn, Ngày hóa đơn, Mã yêu cầu test Lab, Ngày gửi mẫu Lab, Ngày Lab phản hồi, Kết quả Lab, Phương án khi không đạt, Biển số, Tài xế, Ghi chú, Sổ kho, Thao tác | | |
+| M8-06 | Kiểu ô | Ngày: ô ngày gõ dd/mm/yyyy hoặc lịch. SL (chai, gói): ô số. Mã lô, Số hóa đơn, Mã yêu cầu test Lab, Biển số, Tài xế, Ghi chú: ô chữ. Loại (dòng mới), Kết quả Lab, Phương án khi không đạt: ô chọn. Kho xuất, Kho nhận, SL (thùng), Hạn sử dụng: máy tính, không gõ | | |
+| M8-07 | Gõ thẳng | Gõ vào ô như Excel, kể cả dòng đã có phiếu | | |
+| M8-08 | Đang gõ không tạo phiếu | Gõ xong chưa bấm Xác nhận thì không có phiếu kho nào mới trên màn Phiếu kho | | |
+| M8-09 | Hỏi một lần | Bấm *Lưu*, *Đóng* hoặc đóng popup khi có thay đổi: một khung *Xác nhận tạo và cập nhật phiếu kho?* liệt kê số lần nhập mới, có sửa, bị bỏ, số đặt đổi, số mẫu đổi, dòng trống bị bỏ qua; nút *Nhập tiếp*, *Đóng, không lưu*, *Xác nhận* | | |
+| M8-10 | Không thay đổi | Đóng popup không có thay đổi thì không hỏi | | |
+| M8-11 | Không xem phiếu | Bảng không có nút hay liên kết xem phiếu kho | | |
+| M8-12 | Không thông tin bộ phận | Popup không có ô nào của bảy bộ phận | | |
+| M8-13 | Cột Sổ kho | Nhãn tình trạng từng lần (đã vào sổ, chưa vào sổ, lỗi kèm lý do, đã hủy); dòng lỗi có nút làm lại | | |
+| M8-14 | Bỏ lần nhập | Nút x đánh dấu bỏ, nút *Bỏ hủy* trả lại | | |
+| M8-15 | Vai chỉ xem | Vai khác thấy bảng chỉ đọc và câu *vai đang xem chỉ đọc* | | |
+
+### 5.9 M9 Khung ghi của bộ phận (lát c)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M9-01 | Cách mở | Từ dòng chữ xanh dưới ô bộ phận ở thẻ Lịch sử phê duyệt; nút *Duyệt* của bộ phận mở chính khung này | | |
+| M9-02 | Tiêu đề | *<Bộ phận>: thông tin ghi cho <số đơn>*; dòng phụ ghi chặng hoặc ngày duyệt, người ký và *Chỉ bộ phận này sửa được*, *Đã duyệt nên khóa* hoặc *Chỉ xem* | | |
+| M9-03 | Nội dung | Mỗi sản phẩm một khối: dòng, mã, tên, SL đặt; ô *Trạng thái của bộ phận cho dòng này* (ô chọn với bộ phận đang duyệt); các ô của bộ phận theo bảng 7.3 | | |
+| M9-04 | Bộ giá trị trạng thái | Nguyên liệu: Đủ tồn, Chuyển kho, Mua, Tồn NCC, Chờ phối BTP. Sáu bộ phận khác: Chờ duyệt, Duyệt, Hủy, Chưa đủ TT duyệt | | |
+| M9-05 | Sự cố | Có thêm ô *Số lượng mẫu (chai, gói)* | | |
+| M9-06 | Nút | *Đóng*; *Lưu*; *Lưu và duyệt* khi mở từ nút Duyệt; ô *Ý kiến khi duyệt (không bắt buộc)* | | |
+| M9-07 | Đã duyệt thì khóa | Sau khi bộ phận duyệt, mọi ô của bộ phận đó thành ô khóa với cả chính bộ phận | | |
+| M9-08 | Nhắc không chặn | Bấm Lưu và duyệt khi còn dòng chưa ở trạng thái đạt: có nhắc, vẫn duyệt được | | |
+
+### 5.10 M10 Tiến độ sản xuất (lát e)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M10-01 | Khuôn | Giống màn *Tiến độ đơn mua hàng* của Thu mua | | |
+| M10-02 | Đầu trang | Dòng mô tả; nút *Xuất Excel* | | |
+| M10-03 | Hàng lọc | Ô tìm *Tìm mã ĐHSX, YCSX, nơi gia công, mã/tên SP, số phiếu*; *Tất cả công ty*; *Tất cả nơi gia công*; *Tất cả tiến độ*; *Tất cả tình trạng nhận* (Chưa nhận, Nhận một phần, Nhận đủ); *Theo ngày đơn* hoặc *Theo ngày phiếu*; Từ ngày, tới ngày; nút *Bộ lọc* | | |
+| M10-04 | Cột, đúng thứ tự | Mã ĐHSX, Mã YCSX, Công ty, Thương hiệu, Nơi gia công, Người phụ trách, Ngày đơn, Mã SP, Tên SP, ĐVT, SL đặt, Tiến độ, Ngày gửi NCC, Dự kiến có hàng, Loại phiếu, Số phiếu, Ngày phiếu, SL phiếu, Số lô, Kết quả Lab, Số HĐ, Ngày HĐ, Đã SX, Đã nhận về, Tình trạng nhận, Cảnh báo, Hồ sơ CT | | |
+| M10-05 | Mỗi dòng | Một lần nhập của một dòng đơn; dòng đơn chưa có lần nhập vẫn có một dòng | | |
+| M10-06 | Cột đứng yên | Cột Mã ĐHSX đứng yên khi cuộn ngang | | |
+| M10-07 | Sắp xếp | Bấm đầu cột nào cũng sắp được, có dấu sắp | | |
+| M10-08 | Không thừa | Không ô số tổng, không biểu đồ | | |
+| M10-09 | Phân trang | 20 dòng một trang, ở máy chủ | | |
+
+### 5.11 M11 Mẫu in (lát c cho bản in đơn mặc định; lát e cho mẫu riêng và danh sách nhận hàng)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M11-01 | Hộp In đơn | Câu mẫu đang dùng cho nơi gia công; đầu *ĐƠN ĐẶT HÀNG GIA CÔNG*, số, ngày, kính gửi; bảng STT và các cột; chỗ ký hai bên; nút *Tải tệp Excel*, *In* | | |
+| M11-02 | 18 cột mẫu mặc định | Mã sản phẩm, Tên sản phẩm, Tên pháp lý, Công thức, Màu BTP, ĐVT, Quy cách thùng, Số lượng (thùng), Số lượng thành phẩm kể cả mẫu, Ngày yêu cầu sẵn kho, Ghi chú, Cấu thành nội bộ, Cấu thành thuế, VTBB: Chai/Xô/Can, VTBB: Nắp, VTBB: Nhãn/Túi, VTBB: NDT, VTBB: Thùng | | |
+| M11-03 | Tệp Excel | Mở được bằng Excel, đủ 18 cột, đúng số dòng của đơn | | |
+| M11-04 | Màn Mẫu in nơi gia công | Bảng Nơi gia công, Mẫu đang dùng, Loại (*Mẫu riêng* hoặc *Mặc định*), Số cột trong bảng sản phẩm; bấm dòng để cấu hình | | |
+| M11-05 | Mẫu riêng | Đơn của nơi có mẫu riêng in theo mẫu riêng; nơi chưa có in theo mặc định | | |
+| M11-06 | Danh sách hàng hóa cần nhận | Đầu *DANH SÁCH HÀNG HÓA CẦN NHẬN*, đơn, nơi gia công, ngày; cột STT, Mã HH, Tên sản phẩm, Tên pháp lý, ĐVT, Số lượng thùng, Số lượng lẻ chai gói, Tổng thành phẩm, Ngày sản xuất, Ghi chú; nút *In* | | |
+
+### 5.12 M12 Các hộp thoại (lát c; Đóng đơn lát d; Tạo yêu cầu thanh toán lát e)
+
+| Mã | Điểm so | Theo bản mẫu | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| M12-01 | Tách đơn | Tiêu đề *Tách đơn <số>*; câu giải thích dòng mang theo thông tin, đơn gốc giữ phiên duyệt, đơn mới duyệt lại; bảng tick Mã hàng, Số đặt, Từ yêu cầu; ô *Chuyển sang* (*Đơn mới, cùng <nơi gia công>* hoặc một đơn nháp cùng nơi); nút *Bỏ qua*, *Tách* | | |
+| M12-02 | Tách đơn, chặn sai | Không tick dòng nào thì báo *Chọn ít nhất một dòng*; tick hết thì báo *Phải để lại ít nhất một dòng ở đơn gốc* | | |
+| M12-03 | Đổi trạng thái | Tiêu đề *Đổi trạng thái <số>*; câu *Luật tự động lúc này cho ra ...*; ô chọn 18 trạng thái (Hủy đơn ghi *chỉ Quản lý sản xuất* với vai khác); ô Lý do; nút *Trả về tự động* (khi đang đặt tay), *Bỏ qua*, *Ghi* | | |
+| M12-04 | Đổi trạng thái, thiếu lý do | Báo *Cần ghi lý do*, không ghi | | |
+| M12-05 | Đóng đơn | Nhận đủ thì đóng ngay; nhận thiếu mở hộp *Đóng đơn khi nhận thiếu* với ô lý do; nút *Bỏ qua*, *Ghi* | | |
+| M12-06 | Trả lại, Từ chối đơn | Hộp *Trả lại đơn để sửa*, *Từ chối đơn*, ô lý do | | |
+| M12-07 | Trả lại, Hủy yêu cầu | Hộp *Trả lại yêu cầu*, *Hủy yêu cầu*, ô lý do | | |
+| M12-08 | Tạo yêu cầu thanh toán | Tiêu đề *Tạo yêu cầu thanh toán cho <số>*; dòng phải trả, đã đề nghị, còn chưa đề nghị; ô Số tiền, Nội dung; nút *Bỏ qua*, *Lập phiếu*. Trên ERP thật nút này mở phiếu Yêu cầu thanh toán của phần Tài chính điền sẵn nơi gia công và đơn | | |
+
+## 6. Thao tác (điều kiện 4.2)
+
+### 6.1 Bảng 37 thao tác
+
+Mỗi dòng đạt khi đủ ba thứ: đường API, ít nhất một bài kiểm tự động, một lần bấm thật trên dev. Cột *Đường API* do Agent 5 điền theo hợp đồng API (gói G0); cột *Bài kiểm* do người làm điền (tên tệp và tên hàm); cột *Bấm thật* do Agent 4 điền (ngày, số chứng từ, kết quả).
+
+Cột *Cách bấm* là kịch bản ngắn; số trong ví dụ lấy theo ví dụ xuyên suốt của plan mục 3.
+
+| Mã | Thao tác | Lát | Vai bấm | Cách bấm và mong đợi | Đường API | Bài kiểm | Bấm thật |
+|---|---|---|---|---|---|---|---|
+| T01 | Tạo yêu cầu nháp, thêm và xóa dòng, ghi chi tiết dòng | b | SX_KD | Thêm, chọn công ty, thương hiệu, hai dòng A 50 thùng, B 30 thùng; thêm dòng thứ ba rồi xóa; mở popup dòng A ghi Mã BDM BTP và giá bán; Lưu. Mong đợi: yêu cầu Nháp, hai dòng, ô popup lưu lại đúng | | | |
+| T02 | Sửa yêu cầu khi Nháp hoặc Bị trả lại | b | SX_KD | Sửa số thùng dòng B thành 35; với yêu cầu Chờ duyệt thì không có nút Sửa và gọi API sửa bị từ chối | | | |
+| T03 | Gửi duyệt; Trưởng phòng duyệt hoặc trả lại kèm lý do | b | SX_KD, SX_TPKD | Gửi duyệt; Trưởng phòng trả lại có lý do; Kinh doanh sửa, gửi lại; Trưởng phòng duyệt. Mong đợi: trạng thái Chờ duyệt, Bị trả lại, Chờ duyệt, Đã duyệt chờ lên đơn; lý do hiện ở Thông tin chung | | | |
+| T04 | Hủy yêu cầu khi chưa lên đơn, kèm lý do | b | SX_KD | Hủy một yêu cầu Đã duyệt chưa lên đơn: được. Yêu cầu đã có dòng lên đơn: không có nút Hủy, API từ chối | | | |
+| T05 | Tiến độ từng dòng: tổng trên mọi đơn, bỏ đơn đã hủy | b, d | SX_KD | Dòng A có hai đơn 3.000 và 2.000, một đơn khác 1.000 bị hủy. Mong đợi Đã lên đơn 5.000; NCC đã làm và Đã nhận về chỉ cộng hai đơn còn sống | | | |
+| T06 | Thẻ Đơn liên kết và thẻ Nhập kho trên yêu cầu | b, d | SX_KD | Mở yêu cầu có hai đơn: thẻ Đơn liên kết có hai đơn; thẻ Nhập kho liệt kê phiếu của cả hai | | | |
+| T07 | Kinh doanh không mở được màn đơn hàng và phiếu kho | b | SX_KD | Gõ thẳng đường màn đơn và màn phiếu kho; menu không có mục Đơn hàng sản xuất. Mong đợi: bị chặn ở màn và ở API (mục 11) | | | |
+| T08 | Thẻ Chờ lên đơn | c | SX_CV | Yêu cầu đã duyệt dòng A 5.000 gói, đã lên 3.000: dòng A còn chờ 2.000; dòng đã lên đủ không hiện; yêu cầu chưa duyệt không hiện | | | |
+| T09 | Lên đơn từ nhiều dòng, chọn nơi gia công, chỉnh số | c | SX_CV | Tick A và B, Lên đơn, đổi nơi gia công, đặt A 2.000, mẫu Lab 20, Lưu. Mong đợi: một đơn hai dòng, mỗi dòng nối đúng dòng yêu cầu | | | |
+| T10 | Đặt vượt số còn chờ thì nhắc, không chặn | c | SX_CV | Đặt A 2.500 khi còn chờ 2.000: có nhắc, vẫn lưu | | | |
+| T11 | Lập đơn không từ yêu cầu | c | SX_CV | Đơn không từ yêu cầu, chọn mã, số; lưu được; dòng không nối yêu cầu nào | | | |
+| T12 | Gửi duyệt đơn: Pháp lý trước, sáu bộ phận cùng lúc | c | SX_CV, SX_PL | Gửi duyệt: chỉ Pháp lý có việc. Pháp lý duyệt: sáu bộ phận có việc cùng lúc, nhãn *Đang duyệt 1/7* | | | |
+| T13 | Bộ phận ghi theo từng sản phẩm rồi Lưu và duyệt; đã duyệt thì khóa | c | SX_NL | Mở khung từ nút Duyệt, ghi trạng thái từng dòng và các ô, Lưu và duyệt. Mong đợi: ô khóa; SX_VT mở khung Nguyên liệu chỉ xem | | | |
+| T14 | Trả lại để sửa; từ chối | c | SX_VT, SX_GV, SX_CV | Ba nhánh đã duyệt, Vật tư trả lại; Chuyên viên gửi lại: ba nhánh đã duyệt giữ nguyên, Vật tư và nhánh chưa duyệt phải duyệt. Ca khác: Giá vốn từ chối, gửi lại thì duyệt lại từ Pháp lý | | | |
+| T15 | Bộ phận khai theo nhóm | c | SX_NL, SX_NL2 | SX_NL2 duyệt nhánh Nguyên liệu: nhánh xong, ghi tên SX_NL2; SX_NL không còn việc của đơn này | | | |
+| T16 | Tách đơn | c | SX_CV | Đơn hai dòng, Pháp lý đã duyệt; tách dòng B sang đơn mới. Mong đợi: đơn gốc còn A, giữ lượt Pháp lý; đơn mới có B, chưa gửi duyệt, mang theo thông tin bộ phận của B; yêu cầu hiện cả hai đơn; nhật ký hai đơn ghi việc tách | | | |
+| T17 | Ô Ngày gửi đơn NCC chỉ mở khi đủ duyệt | c | SX_CV | Đơn đang duyệt 6/7: ô khóa và API từ chối ghi ngày. Đủ 7/7: ô mở | | | |
+| T18 | Sáu trạng thái máy tự đặt | c, d | SX_CV | Đi theo bảng plan mục 5.1: đủ duyệt thì *Chưa gửi đơn (đủ duyệt)*; ghi ngày gửi thì *Chưa có lịch SX*; ghi ngày dự kiến thì *Đã có lịch SX*; Pháp lý để một dòng *Chưa đủ TT duyệt* khi chưa gửi thì *Bổ sung Pháp lý*; có hàng nhận về thì *Đang nhận hàng*; Đóng đơn thì *Hoàn thành* | | | |
+| T19 | Đổi tay kèm lý do; máy không đè; Trả về tự động | c | SX_QL | Đổi tay sang *Kiểm tra nhãn*; ghi thêm ngày dự kiến: trạng thái vẫn *Kiểm tra nhãn*; Trả về tự động: về *Đã có lịch SX* | | | |
+| T20 | Hủy đơn chỉ Quản lý sản xuất | c | SX_CV, SX_QL | Chuyên viên chọn Hủy đơn: không được, API từ chối. Quản lý: được; đơn hủy không còn tính vào yêu cầu | | | |
+| T21 | Cảnh báo Lưu ý quá 3 ngày, Trễ đơn quá 5 ngày; ngưỡng ở cấu hình | c | SX_QL | Đơn lập 4 ngày trước chưa gửi: Lưu ý; 6 ngày: Trễ đơn; đổi ngưỡng trong cấu hình thì nhãn đổi theo, không sửa mã | | | |
+| T22 | Sửa số đặt sau khi gửi, không duyệt lại, có nhật ký | c | SX_CV | Đơn đã gửi, sửa số đặt dòng A trong popup: không quay lại duyệt; nhật ký ghi số cũ, số mới, người, lúc | | | |
+| T23 | Thêm, sửa, bỏ lần nhập trong bảng; đúng kiểu ô | d | SX_CV | Thêm Nhập thành phẩm 3.000, Nhận về kho 3.000; sửa lô; bỏ một dòng. Mỗi cột đúng kiểu ô theo M8-06 | | | |
+| T24 | Đóng popup có thay đổi thì hỏi; Xác nhận thì tạo, cập nhật, hủy phiếu kho | d | SX_CV | Khung hỏi ghi đúng số phiếu tạo, cập nhật, hủy; Xác nhận xong số phiếu kho thật khớp số đã báo | | | |
+| T25 | Số dòng đơn tự cộng từ phiếu kho; dồn về yêu cầu; hủy phiếu thì lùi | d | SX_CV | Sau T24: Đã SX 3.000, Đã nhận về 3.000 trên đơn và trên yêu cầu. Hủy phiếu nhận về trên màn Phiếu kho: Đã nhận về về 0 ở cả hai nơi | | | |
+| T26 | Ghi Lab và hóa đơn trên từng lần nhập | d | SX_CV | Ghi số hóa đơn, ngày hóa đơn, mã test Lab, ngày gửi, ngày phản hồi, kết quả Không đạt, phương án. Số Có hóa đơn của dòng tăng đúng | | | |
+| T27 | Đóng đơn; nhận thiếu kèm lý do; Quản lý mở lại | d | SX_CV, SX_QL | Nhận thiếu, Đóng đơn đòi lý do; trạng thái Hoàn thành; Quản lý Mở lại đơn: trạng thái tự tính lại | | | |
+| T28 | Đính tệp theo mục; trao đổi; lịch sử thao tác | b, c | SX_KD, SX_CV | Đính tệp mục Hóa đơn vào đơn; trao đổi trên yêu cầu và đơn; lịch sử ghi đủ | | | |
+| T29 | Lọc và xuất Excel ở hai danh sách | b, c | SX_KD, SX_CV | Theo mục 8 | | | |
+| T30 | In đơn ra Excel theo mẫu mặc định | c | SX_CV | Theo M11-01 đến M11-03 | | | |
+| T31 | Mỗi thẻ tải riêng, có khung đang tải | b, c | SX_CV | Theo M7-04 và M7-17; trên dev giả mạng chậm ở công cụ trình duyệt để thấy khung đang tải | | | |
+| T32 | Mẫu in riêng theo nơi gia công | e | SX_CV | Tải lên mẫu riêng cho một nơi; in đơn của nơi đó theo mẫu riêng | | | |
+| T33 | Bản in Danh sách hàng hóa cần nhận | e | SX_CV | Đơn có hàng ở kho nơi gia công chưa nhận về: bản in liệt kê đúng số thùng, số lẻ | | | |
+| T34 | Tải bộ hồ sơ của đơn | e | SX_CV | Tệp nén chia thư mục theo nguồn: đơn, yêu cầu, phiếu kho | | | |
+| T35 | Lập phiếu yêu cầu xuất kho từ đơn; thẻ Vật tư đã xuất | e | SX_CV | Mã có định mức: điền sẵn vật tư; không có định mức: tự thêm dòng; phiếu xuất gắn đơn hiện ở thẻ, gom ba nhóm | | | |
+| T36 | Công nợ nơi gia công | e | SX_CV, SX_QL | Dòng có đơn giá, nhập 3.000: phải trả bằng 3.000 nhân đơn giá; tạo yêu cầu thanh toán; bốn số đúng; không có đơn giá thì không sinh khoản | | | |
+| T37 | Màn Tiến độ sản xuất | e | SX_CV | Theo M10 và mục 8.4 | | | |
+
+### 6.2 Lát a: các điểm của luồng duyệt nhiều nhánh
+
+Lát a không có thao tác màn hình mới cho người dùng, nên dùng các điểm dưới thay cho mã T. Bấm thật dùng một luồng thử do lượt kiểm tạo trên màn cấu hình luồng, gắn cho một loại chứng từ thử, không sửa luồng đang chạy.
+
+| Mã | Điểm | Mong đợi | Bài kiểm | Bấm thật |
+|---|---|---|---|---|
+| L01 | Chặng mới có lựa chọn cách chạy các nhánh | Mặc định *Chọn một nhánh theo điều kiện*; luồng cũ sau migration đều ở mặc định | | |
+| L02 | Chế độ chạy cùng lúc | Mọi nhánh có việc cùng lúc khi tới chặng | | |
+| L03 | Đủ nhánh mới xong chặng | Năm trên sáu nhánh duyệt: chặng chưa xong | | |
+| L04 | Mỗi nhánh xét đủ theo cách của nhánh | Nhánh *một người đủ* và nhánh *tất cả* trong cùng chặng chạy đúng | | |
+| L05 | Việc duyệt mang tên nhánh | Màn duyệt chung và dữ liệu trả về có tên nhánh | | |
+| L06 | Nhóm theo vai trò trong từng nhánh | Như T15 | | |
+| L07 | Trả lại khi chạy cùng lúc | Như T14 phần trả lại | | |
+| L08 | Từ chối khi chạy cùng lúc | Như T14 phần từ chối | | |
+| L09 | Rút phiếu khi đang chạy cùng lúc | Mọi việc của các nhánh đóng lại, chứng từ về nháp | | |
+| L10 | Tranh chấp | Hai người hai nhánh bấm duyệt cùng một giây: cả hai lượt được ghi, chặng xong đúng một lần | | |
+
+## 7. Trường (điều kiện 4.3)
+
+Nguồn là plan mục 18 và mục 6.4. Mỗi trường phải chỉ ra được ba chỗ: cột dữ liệu, trường API, ô màn hình. Ô nào trống là chưa đạt.
+
+- Cột *Cột dữ liệu (thiết kế 0.1)* chép từ [thiết kế dữ liệu](thiet-ke-du-lieu.md) để người điền đỡ dò; Agent 5 sửa nếu khác sau khi rà, ghi tên cột thật vào cột *Cột dữ liệu thật*.
+- Cột *Nhãn trên bản mẫu* là chữ phải thấy trên màn; Agent 2 ghi chỗ đặt thật vào cột *Ô màn hình thật* (màn, thẻ, tên ô).
+- Trường máy tính lúc đọc không có cột dữ liệu; ghi *tính lúc đọc* và chỉ ra hàm tính.
+- Trường chỉ ghi nhận (giá bán thấp nhất, loại yêu cầu) vẫn phải lưu và hiện lại đúng: Agent 4 nhập một giá trị, mở lại, thấy đúng giá trị đó.
+
+### 7.1 Đầu và dòng Yêu cầu sản xuất (plan 18.1)
+
+| # | Trường | Cột dữ liệu (thiết kế 0.1) | Cột dữ liệu thật | Trường API | Nhãn trên bản mẫu | Ô màn hình thật | Kết quả |
+|---|---|---|---|---|---|---|---|
+| R01 | Số yêu cầu | `production_request.code` | | | Số yêu cầu | | |
+| R02 | Ngày lập | `production_request.request_date` | | | Ngày lập | | |
+| R03 | Công ty | `production_request.company_id` | | | Công ty | | |
+| R04 | Thương hiệu | `production_request.brand_id` | | | Thương hiệu | | |
+| R05 | Người lập | `production_request.requester_id` | | | Người lập | | |
+| R06 | Phòng của người lập | `production_request.department_id` | | | (không hiện, dùng cho phạm vi) | | |
+| R07 | Trạng thái yêu cầu | `production_request.status`, `progress` | | | nhãn trạng thái | | |
+| R08 | Đang vướng | `production_request.has_blocked_order` | | | Đang vướng | | |
+| R09 | Phần trăm đã nhận về | `production_request.received_pct` | | | Đã nhận về (danh sách) | | |
+| R10 | Ghi chú yêu cầu | `production_request.note` | | | Ghi chú | | |
+| R11 | Lý do trả lại, hủy | `production_request.decision_reason` | | | Lý do trả lại, Lý do hủy | | |
+| R12 | Mã hàng | `production_request_line.product_id`, `product_code` | | | Mã hàng | | |
+| R13 | Tên hàng | `tab_product`, chỉ xem | | | Tên sản phẩm, Tên hàng | | |
+| R14 | Phân loại | `tab_product`, chỉ xem | | | Phân loại | | |
+| R15 | Tên pháp lý | `tab_product`, chỉ xem | | | Tên pháp lý | | |
+| R16 | ĐVT | `production_request_line.unit_id` | | | ĐVT | | |
+| R17 | Quy cách thùng | `production_request_line.pack_size` | | | Quy cách thùng | | |
+| R18 | SL thành phẩm (thùng) | `production_request_line.qty_carton` | | | SL (thùng) | | |
+| R19 | SL thành phẩm (chai, gói) | `production_request_line.qty` | | | SL (chai, gói) | | |
+| R20 | Ngày yêu cầu sẵn kho NCC | `production_request_line.need_date` | | | Ngày yêu cầu sẵn kho | | |
+| R21 | NCC đề xuất, mong muốn | `production_request_line.wish_processor_id` | | | NCC đề xuất | | |
+| R22 | Mới hoặc Xử lý | `production_request_line.request_kind` | | | Loại yêu cầu (Mới hoặc Xử lý) | | |
+| R23 | Mã BDM BTP KD | `production_request_line.bdm_btp_code` | | | Mã BDM BTP (Kinh doanh chọn) | | |
+| R24 | Đã dự trù nhãn mã yc | `production_request_line.label_plan_ref` | | | Đã dự trù nhãn, mã yêu cầu | | |
+| R25 | Đã dự trù BTP mã yc | `production_request_line.semi_plan_ref` | | | Đã dự trù BTP, mã yêu cầu | | |
+| R26 | Vật tư khác | `production_request_line.other_material_note` | | | Vật tư khác | | |
+| R27 | NVL khách mang qua | `production_request_line.customer_material_note` | | | NVL khách mang qua | | |
+| R28 | Trạng thái NCC duyệt nhãn | `production_request_line.label_approval` | | | Trạng thái NCC duyệt nhãn | | |
+| R29 | Khảo sát VTBB | `production_request_line.packaging_survey` | | | Khảo sát VTBB | | |
+| R30 | Giá bán thấp nhất CSBH | `production_request_line.min_sale_price` | | | Giá bán chai/gói, giá thấp nhất theo CSBH | | |
+| R31 | Yêu cầu khác | `production_request_line.note` | | | Yêu cầu khác | | |
+| R32 | Số ngày sản xuất | chưa có cột; nguồn chưa chốt (plan 15, câu mở 3) | | | Số ngày sản xuất | | |
+| R33 | Đã lên đơn | `production_request_line.qty_ordered` | | | Đã lên đơn | | |
+| R34 | NCC đã làm | `production_request_line.qty_produced` | | | NCC đã làm | | |
+| R35 | Đã nhận về | `production_request_line.qty_received` | | | Đã nhận về | | |
+| R36 | Còn chờ lên đơn | `production_request_line.is_open`; số tính lúc đọc | | | Còn chờ | | |
+
+### 7.2 Đơn hàng sản xuất và dòng đơn (plan 18.2)
+
+| # | Trường | Cột dữ liệu (thiết kế 0.1) | Cột dữ liệu thật | Trường API | Nhãn trên bản mẫu | Ô màn hình thật | Kết quả |
+|---|---|---|---|---|---|---|---|
+| O01 | Mã đơn | `production_order.code` | | | Mã đơn hàng sản xuất, Số đơn | | |
+| O02 | Công ty của đơn | `production_order.company_id` | | | Công ty (màn Tiến độ) | | |
+| O03 | NCC sản xuất thực tế | `production_order.processor_id` | | | Nơi gia công | | |
+| O04 | Ngày đơn | `production_order.order_date` | | | Ngày đơn | | |
+| O05 | Người phụ trách | `production_order.owner_id` | | | Người phụ trách | | |
+| O06 | Từ yêu cầu | qua `production_order_line_request` | | | Từ yêu cầu | | |
+| O07 | Tình trạng duyệt | `production_order.approval_state` | | | chữ phụ của trạng thái, nhãn thẻ duyệt | | |
+| O08 | Ngày NB duyệt đủ điều kiện (7 BP) | `production_order.approved_at` | | | Ngày nội bộ duyệt đủ điều kiện (7 bộ phận) | | |
+| O09 | Trạng thái đơn | `production_order.status` | | | Trạng thái | | |
+| O10 | Tự động hay đặt tay | `production_order.status_mode` | | | tự động, đặt tay | | |
+| O11 | Lý do, người, lúc đặt tay | `status_reason`, `status_set_by`, `status_set_at` | | | dải đặt tay | | |
+| O12 | Ngày gửi đơn NCC | `production_order.sent_date` | | | Ngày gửi đơn NCC, Gửi NCC | | |
+| O13 | Số ngày gửi đơn hàng NCC | `production_order.send_delay_days` hoặc tính lúc đọc | | | Số ngày gửi đơn hàng NCC | | |
+| O14 | Cảnh báo | tính lúc đọc (thiết kế mục 8) | | | Cảnh báo | | |
+| O15 | Ngày NCC xác nhận đủ NVL | `production_order.material_ready_date` | | | Ngày NCC xác nhận đủ NVL | | |
+| O16 | Ngày dự kiến NCC có hàng | `production_order.expected_date` | | | Ngày dự kiến NCC có hàng, Dự kiến có hàng | | |
+| O17 | Ngày đủ NVL (NL, VTBB) của NCC | tính từ `production_order_dept_info.ready_date_internal` | | | Ngày đủ NVL (NL, VTBB) của NCC | | |
+| O18 | Ngày NCC sản xuất (nhập kho ngày cuối) | `production_order.last_receipt_date` | | | Ngày NCC sản xuất (nhập kho ngày cuối) | | |
+| O19 | Kiểm tra NCC | tính lúc đọc; công thức sheet chưa đọc (plan 15, câu mở 3) | | | Kiểm tra NCC | | |
+| O20 | Diễn giải biến động KHSX | `production_order.plan_change_note` | | | Diễn giải biến động kế hoạch sản xuất | | |
+| O21 | Ghi chú NCC | `production_order.processor_note` | | | Ghi chú NCC | | |
+| O22 | Ghi chú đơn | `production_order.note` | | | Ghi chú | | |
+| O23 | Đóng đơn, lý do | `closed_at`, `close_reason` | | | dải *Đóng đơn khi nhận thiếu* | | |
+| O24 | Đơn gốc khi tách | `production_order.split_from_id` | | | nhật ký tách | | |
+| O25 | SL KD đặt hàng | `production_order_line.qty_ordered` | | | SL đặt | | |
+| O26 | SL mẫu Lab | `production_order_line.qty_sample` | | | Mẫu Lab, SL mẫu Lab | | |
+| O27 | SL gửi NCC | tính lúc đọc | | | Gửi NCC, SL gửi NCC | | |
+| O28 | SL NCC thực sản xuất | `production_order_line.qty_produced` | | | Đã SX, SL NCC thực sản xuất | | |
+| O29 | SL xuất HĐ NCC | `production_order_line.qty_invoiced` | | | Có hóa đơn, SL xuất HĐ NCC | | |
+| O30 | SL đã nhận về | `production_order_line.qty_received` | | | Tiến độ nhận, SL đã nhận về | | |
+| O31 | SL trả hàng | `production_order_line.qty_returned` | | | (không có ô riêng; trừ vào đã nhận về) | | |
+| O32 | SL còn lại chưa sản xuất, Cảnh báo số lượng | tính lúc đọc | | | Còn lại chưa SX, nhãn Chưa SX hết, SX đủ, SX vượt | | |
+| O33 | SL đã nhận HĐ chưa nhận về | tính lúc đọc | | | SL đã nhận hóa đơn, chưa nhận về | | |
+| O34 | Đơn giá gia công | `production_order_line.unit_price` | | | Đơn giá gia công | | |
+| O35 | Ba số tổng ở danh sách | `qty_ordered_total`, `qty_produced_total`, `qty_received_total` | | | Đặt, Đã SX, Đã nhận | | |
+| O36 | Phải trả, đã trả | `amount_payable`, `amount_paid` | | | bốn số thẻ Công nợ | | |
+| O37 | Tháng, Năm, Quý | không lưu, lọc theo ngày thay thế | | | (không có) | | |
+
+### 7.3 Bảy khối bộ phận (plan 18.3 và 6.4)
+
+Theo thiết kế 0.1, các ô của bộ phận nằm ở `production_order_dept_info.data` theo khóa `field_key`, trừ hai ngày đủ đã tách cột. Cột *Khóa ô* chép khóa bản mẫu đang dùng để Agent 5 đối chiếu khi nạp danh mục ô.
+
+| # | Khối | Trường | Khóa ô bản mẫu | Cột dữ liệu thật | Trường API | Nhãn trên bản mẫu | Ô màn hình thật | Kết quả |
+|---|---|---|---|---|---|---|---|---|
+| B01 | Mọi khối | Trạng thái của bộ phận cho dòng | `state` | | | Trạng thái của bộ phận cho dòng này | | |
+| B02 | Mọi khối | Ngày duyệt, người ký | từ Luồng phê duyệt | | | ngày, người trong ô bộ phận | | |
+| B03 | Pháp lý | NSX yêu cầu in trên bao bì | `nsx` | | | NSX yêu cầu in trên bao bì (nếu có) | | |
+| B04 | Pháp lý | Đơn vị sản xuất trên nhãn | `dvsx` | | | Đơn vị sản xuất trên nhãn | | |
+| B05 | Pháp lý | Đơn vị nơi gia công bán hàng | `dvban` | | | Đơn vị NCC bán hàng | | |
+| B06 | Pháp lý | Công ty cấu thành | `ctct` | | | Công ty cấu thành | | |
+| B07 | Pháp lý | Công ty nhận hóa đơn từ nơi gia công | `cthd` | | | Công ty nhận hóa đơn từ NCC | | |
+| B08 | Pháp lý | Dòng hóa đơn | `donghd` | | | Dòng hóa đơn | | |
+| B09 | Pháp lý | Rủi ro phải chấp nhận | `ruiro` | | | Rủi ro phải chấp nhận | | |
+| B10 | Pháp lý | Ghi chú | `gc` | | | Ghi chú | | |
+| B11 | Nguyên liệu | Ngày đủ, nội bộ | `ngaydu` → `ready_date_internal` | | | Ngày đủ NL/BTP, nội bộ | | |
+| B12 | Nguyên liệu | Ngày đủ, thuế | `ngaydut` → `ready_date_tax` | | | Ngày đủ NL/BTP, thuế | | |
+| B13 | Nguyên liệu | Mã bảng định mức, nội bộ | `madm` | | | Mã BDM NL/BTP, nội bộ | | |
+| B14 | Nguyên liệu | Mã bảng định mức, thuế | `madmt` | | | Mã BDM NL/BTP, thuế | | |
+| B15 | Nguyên liệu | Ngày sản xuất BTP | `nsxbtp` | | | Ngày sản xuất BTP | | |
+| B16 | Nguyên liệu | Công thức | `ct` | | | Công thức | | |
+| B17 | Nguyên liệu | Màu BTP | `mau` | | | Màu BTP | | |
+| B18 | Nguyên liệu | Cấu thành nội bộ: bên mình, khách hàng, nơi gia công | `ctnb1`, `ctnb2`, `ctnb3` | | | Cấu thành nội bộ: bên mình / khách hàng / NCC | | |
+| B19 | Nguyên liệu | Cấu thành thuế: bên mình, nơi gia công | `ctt1`, `ctt2` | | | Cấu thành thuế: bên mình / NCC | | |
+| B20 | Nguyên liệu | Ghi chú | `gc` | | | Ghi chú | | |
+| B21 | Vật tư bao bì | Ngày đủ, nội bộ; thuế | `ngaydu`, `ngaydut` | | | Ngày đủ VTBB, nội bộ / thuế | | |
+| B22 | Vật tư bao bì | Mã bảng định mức, nội bộ; thuế | `madm`, `madmt` | | | Mã BDM VTBB, nội bộ / thuế | | |
+| B23 | Vật tư bao bì | Năm ô cấu thành | `ctnb1`–`ctnb3`, `ctt1`, `ctt2` | | | như B18, B19 | | |
+| B24 | Vật tư bao bì | Ghi chú | `gc` | | | Ghi chú | | |
+| B25 | Giá vốn | Ghi chú | `gc` | | | Ghi chú | | |
+| B26 | Sự cố | Sự cố có liên quan | `suco` | | | Sự cố có liên quan | | |
+| B27 | Sự cố | Số mẫu Lab | `production_order_line.qty_sample` | | | Số lượng mẫu (chai, gói) | | |
+| B28 | QLDL | Mã số chính sách giá | `macs` | | | Mã số chính sách giá | | |
+| B29 | QLDL | Hóa đơn lấy từ nơi gia công | `hdncc` | | | Hóa đơn lấy từ NCC | | |
+| B30 | QLDL | Ghi chú | `gc` | | | Ghi chú | | |
+| B31 | Quản lý sản xuất | Ghi chú | `gc` | | | Ghi chú | | |
+
+### 7.4 Lần nhập kho của dòng đơn (plan 18.4)
+
+| # | Trường | Cột dữ liệu (thiết kế 0.1) | Cột dữ liệu thật | Trường API | Nhãn trên bản mẫu | Ô màn hình thật | Kết quả |
+|---|---|---|---|---|---|---|---|
+| N01 | Lần thứ mấy | `production_receipt.receipt_no` | | | Lần | | |
+| N02 | Loại nhập xuất | `production_receipt.kind` | | | Loại | | |
+| N03 | Ngày | `production_receipt.doc_date` | | | Ngày | | |
+| N04 | Số phiếu | qua `production_receipt.stock_doc_id` | | | Số phiếu | | |
+| N05 | Mã đơn hàng | `production_receipt.order_id` | | | Đơn hàng (thẻ Nhập kho của yêu cầu) | | |
+| N06 | Trạng thái đơn, Thương hiệu, Mã HH, Tên, Pháp lý, ĐVT, SL SP một thùng | lấy theo đơn và danh mục | | | các ô khóa của phiếu và màn Tiến độ | | |
+| N07 | Kho xuất | `production_receipt.from_warehouse_id` | | | Kho xuất | | |
+| N08 | Kho nhận | `production_receipt.to_warehouse_id` | | | Kho nhận | | |
+| N09 | SL thành phẩm (chai, gói) | `production_receipt.qty` | | | SL (chai, gói) | | |
+| N10 | SL thành phẩm (thùng) | tính lúc đọc | | | SL (thùng) | | |
+| N11 | Mã lô | `production_receipt.lot_no` | | | Mã lô | | |
+| N12 | Ngày sản xuất | `production_receipt.mfg_date` | | | Ngày sản xuất | | |
+| N13 | Hạn sử dụng | `production_receipt.exp_date` | | | Hạn sử dụng | | |
+| N14 | HSD còn lại | tính lúc đọc | | | (chưa có ô trên bản mẫu; báo A1) | | |
+| N15 | Số hóa đơn | `production_receipt.invoice_no` | | | Số hóa đơn | | |
+| N16 | Ngày hóa đơn | `production_receipt.invoice_date` | | | Ngày hóa đơn | | |
+| N17 | Mã yêu cầu test mẫu Lab | `production_receipt.lab_request_code` | | | Mã yêu cầu test Lab | | |
+| N18 | Ngày gửi mẫu Lab | `production_receipt.lab_sent_date` | | | Ngày gửi mẫu Lab | | |
+| N19 | Ngày Lab phản hồi | `production_receipt.lab_reply_date` | | | Ngày Lab phản hồi | | |
+| N20 | Kết quả Lab | `production_receipt.lab_result` | | | Kết quả Lab | | |
+| N21 | Phương án khi không đạt | `production_receipt.lab_resolved` | | | Phương án khi không đạt | | |
+| N22 | Biển số | `production_receipt.vehicle_no` | | | Biển số | | |
+| N23 | Tài xế | `production_receipt.driver_name` | | | Tài xế | | |
+| N24 | Ghi chú | `production_receipt.note` | | | Ghi chú | | |
+| N25 | Tình trạng vào sổ | `production_receipt.state`, `sync_error` | | | Sổ kho | | |
+
+### 7.5 Mẫu gửi đơn (plan 18.5)
+
+Đủ 18 cột ở điểm M11-02. Với mỗi cột ghi nguồn dữ liệu.
+
+| # | Cột mẫu in | Nguồn (Agent 3 điền) | Kết quả |
+|---|---|---|---|
+| P01 | Mã sản phẩm | | |
+| P02 | Tên sản phẩm | | |
+| P03 | Tên pháp lý | | |
+| P04 | Công thức | | |
+| P05 | Màu BTP | | |
+| P06 | ĐVT | | |
+| P07 | Quy cách thùng | | |
+| P08 | Số lượng (thùng) | | |
+| P09 | Số lượng thành phẩm, kể cả mẫu | | |
+| P10 | Ngày yêu cầu sẵn kho | | |
+| P11 | Ghi chú | | |
+| P12 | Cấu thành nội bộ | | |
+| P13 | Cấu thành thuế | | |
+| P14 | VTBB: Chai/Xô/Can | cách điền chưa chốt (plan 18.5) | |
+| P15 | VTBB: Nắp | cách điền chưa chốt | |
+| P16 | VTBB: Nhãn/Túi | cách điền chưa chốt | |
+| P17 | VTBB: NDT | cách điền chưa chốt | |
+| P18 | VTBB: Thùng | cách điền chưa chốt | |
+
+### 7.6 Danh sách hàng cần nhận (plan 18.6)
+
+| # | Cột bản in | Nguồn (Agent 3 điền) | Kết quả |
+|---|---|---|---|
+| D01 | Mã hàng | | |
+| D02 | Tên sản phẩm | | |
+| D03 | Tên pháp lý | | |
+| D04 | ĐVT | | |
+| D05 | Số lượng thùng | | |
+| D06 | Số lượng lẻ | | |
+| D07 | Tổng thành phẩm | | |
+| D08 | Ngày sản xuất | | |
+| D09 | Ghi chú | | |
+
+## 8. Lọc, sắp xếp, xuất Excel (điều kiện 4.5)
+
+Mỗi ô lọc một dòng. Cách kiểm chung cho mọi dòng:
+
+1. Lọc trên màn, đọc số *Tổng n dòng* dưới bảng.
+2. Đếm thẳng trong cơ sở dữ liệu với cùng điều kiện bằng câu chỉ đọc (trên dev theo cách đọc chỉ đọc đã dùng ở Kho; ở máy thử thì đọc thẳng). Hai số phải bằng nhau.
+3. Xem tab mạng: lọc gửi lên máy chủ, không lọc ở trình duyệt.
+
+### 8.1 Danh sách yêu cầu
+
+| Mã | Ô lọc hoặc sắp xếp | Ví dụ giá trị | Tổng trên màn | Đếm trong dữ liệu | Kết quả |
+|---|---|---|---|---|---|
+| F1-01 | Tìm theo số yêu cầu | đầu số `YCSX000` | | | |
+| F1-02 | Tìm theo mã hàng | một mã DEMO | | | |
+| F1-03 | Tìm theo công ty | tên công ty 1 | | | |
+| F1-04 | Trạng thái | Đã duyệt, chờ lên đơn | | | |
+| F1-05 | Công ty | công ty 1 | | | |
+| F1-06 | Thương hiệu | một thương hiệu | | | |
+| F1-07 | Người lập | SX_KD | | | |
+| F1-08 | Khoảng ngày lập | 01/12 tới 31/12 | | | |
+| F1-09 | Nút Đang vướng | bật | | | |
+| F1-10 | Kết hợp | công ty 1 cùng Đang thực hiện cùng tháng 12 | | | |
+| F1-11 | Sắp xếp số yêu cầu, ngày lập, trạng thái | tăng và giảm | | | |
+
+### 8.2 Danh sách đơn
+
+| Mã | Ô lọc hoặc sắp xếp | Ví dụ giá trị | Tổng trên màn | Đếm trong dữ liệu | Kết quả |
+|---|---|---|---|---|---|
+| F2-01 | Tìm theo số đơn | đầu số | | | |
+| F2-02 | Tìm theo mã hàng | một mã DEMO | | | |
+| F2-03 | Tìm theo nơi gia công | tên nơi 1 | | | |
+| F2-04 | Trạng thái | Chưa có lịch SX | | | |
+| F2-05 | Nơi gia công | nơi 1 | | | |
+| F2-06 | Cảnh báo | Lưu ý; Trễ đơn (đơn chưa gửi và đơn đã gửi trễ) | | | |
+| F2-07 | Người phụ trách | SX_CV | | | |
+| F2-08 | Khoảng ngày đơn | tháng 12 | | | |
+| F2-09 | Nút Đang duyệt | bật | | | |
+| F2-10 | Nút Đặt tay | bật | | | |
+| F2-11 | Kết hợp | nơi 1 cùng Trễ đơn cùng tháng 12 (ví dụ của điều kiện 4.5) | | | |
+| F2-12 | Sắp xếp số đơn, ngày đơn, ngày gửi, dự kiến có hàng | tăng và giảm; đơn chưa có ngày nằm cuối | | | |
+
+### 8.3 Thẻ Chờ lên đơn
+
+| Mã | Ô lọc hoặc sắp xếp | Ví dụ giá trị | Tổng trên màn | Đếm trong dữ liệu | Kết quả |
+|---|---|---|---|---|---|
+| F3-01 | Công ty | công ty 1 | | | |
+| F3-02 | Nơi gia công mong muốn | nơi 2 | | | |
+| F3-03 | Mã hàng | một mã DEMO | | | |
+| F3-04 | Sắp xếp ngày yêu cầu sẵn kho | tăng | | | |
+
+### 8.4 Tiến độ sản xuất
+
+| Mã | Ô lọc hoặc sắp xếp | Ví dụ giá trị | Tổng trên màn | Đếm trong dữ liệu | Kết quả |
+|---|---|---|---|---|---|
+| F4-01 | Tìm | số phiếu kho | | | |
+| F4-02 | Công ty | công ty 1 | | | |
+| F4-03 | Nơi gia công | nơi 1 | | | |
+| F4-04 | Tiến độ | Đang nhận hàng | | | |
+| F4-05 | Tình trạng nhận | Nhận một phần | | | |
+| F4-06 | Theo ngày đơn, khoảng ngày | tháng 12 | | | |
+| F4-07 | Theo ngày phiếu, khoảng ngày | tháng 12 | | | |
+| F4-08 | Sắp xếp | ba cột bất kỳ, tăng và giảm | | | |
+
+### 8.5 Xuất Excel và phạm vi
+
+| Mã | Điểm | Mong đợi | Kết quả |
+|---|---|---|---|
+| F5-01 | Xuất ở danh sách yêu cầu khi đang lọc | Tệp đúng tập dòng đang lọc, đủ cột đang hiện, không chỉ trang đang xem | |
+| F5-02 | Xuất ở danh sách đơn khi đang lọc | Như trên | |
+| F5-03 | Xuất ở Tiến độ sản xuất | Như trên | |
+| F5-04 | Kinh doanh xuất danh sách yêu cầu | Chỉ yêu cầu trong phạm vi của mình | |
+| F5-05 | Kinh doanh ở màn Tiến độ (nếu được mở) | Chỉ dòng thuộc yêu cầu trong phạm vi | |
+| F5-06 | Xuất 10.000 dòng | Xong trong 15 giây; nhiều hơn thì chạy nền và có thông báo khi xong | |
+
+## 9. Đo hiệu năng (điều kiện 4.4)
+
+### 9.1 Chỗ đo
+
+- **Máy thử** là máy của Agent 4 ở văn phòng: Docker, một máy MySQL 8.4 **riêng** cho việc này (không dùng cơ sở dữ liệu dùng chung ở máy, không nâng cấp nó), nạp bộ dữ liệu lớn ở mục 10.
+- Bản mã đo là đúng commit sắp lên dev; ghi mã commit vào bảng kết quả.
+- Ứng dụng chạy bằng ảnh `procurement-tool-api` dựng từ commit đó, một tiến trình, trỏ vào máy MySQL riêng.
+- Không đo trên prod. Đo trên dev chỉ để đối chiếu thêm (mục 9.5).
+
+### 9.2 Cách đo một đường gọi
+
+Một kịch bản Python chạy trong ảnh api, gọi đường API **ngay trong tiến trình** bằng bộ gọi thử của FastAPI (không qua mạng), nên số đo là thời gian máy chủ.
+
+1. Đăng nhập một vai có đủ quyền (vai Quản lý sản xuất cho danh sách, vai Kinh doanh cho đường có phạm vi) bằng cơ chế tạo phiên của bài kiểm, không qua màn đăng nhập.
+2. Gọi khởi động 2 lần, không tính.
+3. Gọi 20 lần. Mỗi lần đổi một chút tham số trong cùng một nhóm (trang 1, trang 50, trang 500; lọc khác giá trị) để không đo mãi một câu đã nóng.
+4. Ghi thời gian từng lần, xếp tăng dần, lấy **lần chậm thứ hai** (lần thứ 19 trong 20), gần bằng mức 95 phần trăm.
+5. Tắt bộ nhớ đệm báo cáo của ứng dụng nếu đường gọi có dùng, hoặc đo cả hai và ghi rõ.
+
+### 9.3 Cách đếm số câu truy vấn
+
+- Gắn một bộ đếm vào sự kiện *trước khi chạy câu lệnh* của SQLAlchemy (cách đã có ở `test/backend/test_bao_cao_cong_viec.py` và `test/backend/test_assistant_nghi_phep_chinh_sach_cr717.py`).
+- Đếm riêng cho từng lượt gọi. Trừ đi số câu nền (xác thực, phiên) đo bằng một đường gọi rỗng của cùng vai; ghi cả hai số.
+- Bộ đếm cũng lưu chữ của từng câu để: (a) thấy câu lặp theo từng dòng (dấu hiệu truy vấn trong vòng lặp); (b) chạy lệnh xem kế hoạch chạy cho câu chính, đối chiếu với kết quả Agent 5 nộp ở điều kiện 4.6.
+
+**Kiểm *không tăng theo số dòng*:** gọi danh sách với trang 20 dòng và trang 200 dòng; số câu phải bằng nhau.
+
+**Kiểm *không tăng theo bình phương* khi lưu popup:** lưu popup với 5, 10, 20 lần nhập; ghi số câu và thời gian. Đạt khi số câu của 20 lần không quá 2,2 lần số câu của 10 lần (tăng theo đường thẳng là chấp nhận được, tăng theo bình phương thì không).
+
+### 9.4 Bảng số đo
+
+| Mã | Đường gọi | Tham số đo | Ngưỡng thời gian | Ngưỡng số câu | Lần chậm thứ hai (ms) | Số câu (trừ nền) | Kết quả |
+|---|---|---|---|---|---|---|---|
+| H01 | Danh sách yêu cầu | trang 20, lọc công ty và trạng thái, trang 1, 50, 500 | 300 ms | 6, không tăng theo số dòng | | | |
+| H02 | Danh sách đơn | trang 20, lọc nơi gia công, trạng thái, cảnh báo | 300 ms | 6, không tăng theo số dòng | | | |
+| H03 | Thẻ Chờ lên đơn | trang 20, lọc công ty | 300 ms | 6 | | | |
+| H04 | Gói chính trang chi tiết yêu cầu | yêu cầu 5 dòng và yêu cầu 50 dòng | 200 ms | 8 | | | |
+| H05 | Gói chính trang chi tiết đơn | đơn 3 dòng và đơn 50 dòng | 200 ms | 8 | | | |
+| H06 | Thẻ Lịch sử phê duyệt của đơn | đơn đủ 7 nhánh | 200 ms | 4 | | | |
+| H07 | Thẻ Nhập kho của đơn | đơn có 200 lần nhập | 200 ms | 4 | | | |
+| H08 | Thẻ Vật tư đã xuất | đơn có 30 phiếu xuất | 200 ms | 4 | | | |
+| H09 | Thẻ Công nợ | đơn có 50 khoản phải trả | 200 ms | 4 | | | |
+| H10 | Thẻ Chứng từ | đơn có 30 tệp | 200 ms | 4 | | | |
+| H11 | Thẻ Trao đổi | 100 trao đổi | 200 ms | 4 | | | |
+| H12 | Thẻ Lịch sử thao tác | 500 dòng nhật ký | 200 ms | 4 | | | |
+| H13 | Thẻ Đơn liên kết, thẻ Nhập kho của yêu cầu | yêu cầu có 10 đơn | 200 ms | 4 | | | |
+| H14 | Mở popup dòng đơn | dòng có 50 lần nhập | 200 ms | 4 | | | |
+| H15 | Lưu popup dòng | 5, 10, 20 lần nhập mới | 800 ms với 20 lần | không tăng theo bình phương | | | |
+| H16 | Tiến độ sản xuất | trang 20, lọc công ty, nơi, khoảng ngày, sắp theo ngày phiếu; trang 1, 50, 500 | 400 ms | 6 | | | |
+| H17 | Xuất Excel danh sách đơn | 10.000 dòng | 15 giây | | | | |
+| H18 | Xuất Excel Tiến độ | 10.000 dòng | 15 giây | | | | |
+
+Kèm bảng: mã commit, ngày đo, cấu hình máy thử (lõi, bộ nhớ, giới hạn bộ nhớ của container), số dòng thật của từng bảng lúc đo.
+
+Các ngưỡng là A1 đề nghị; nếu quy định hiệu năng chung của ERP chặt hơn thì theo quy định chung (điều kiện 4.4).
+
+### 9.5 Đối chiếu trên dev
+
+Sau khi lên dev, đọc cột thời gian xử lý của bảng nhật ký yêu cầu (`tab_request_log.duration_ms`) cho các đường gọi H01–H16 trong ngày kiểm, bằng câu chỉ đọc. Dữ liệu dev nhỏ nên con số chỉ để phát hiện chỗ chậm bất thường, không dùng để chấm đạt.
+
+## 10. Bộ dữ liệu thử lớn
+
+### 10.1 Cỡ dữ liệu
+
+| Bảng | Số dòng | Cách phân bố |
+|---|---|---|
+| Công ty | 3 | Có sẵn hoặc tạo mới với tên DEMO |
+| Nơi gia công | 30 | Một nơi chiếm 30 phần trăm số đơn, để thử index khi dữ liệu lệch |
+| Sản phẩm thành phẩm | 2.000 | Mã `DEMO-SX-SP-0001` trở đi |
+| Nhân sự thử | 200 | 20 phòng; dùng cho người lập, người phụ trách |
+| Yêu cầu | 50.000 | Ngày rải đều ba năm; trạng thái nhiều nhất là Đã duyệt và Hoàn thành |
+| Dòng yêu cầu | 150.000 | Trung bình ba dòng một yêu cầu; 1 phần trăm có 50 dòng |
+| Đơn | 100.000 | Đủ 18 trạng thái, mỗi trạng thái ít nhất 500 đơn; 5 phần trăm đặt tay; 2 phần trăm là đơn tách |
+| Dòng đơn | 300.000 | Trung bình ba dòng một đơn; 1 phần trăm có 50 dòng |
+| Mối nối dòng đơn với dòng yêu cầu | khoảng 270.000 | 90 phần trăm dòng đơn có nối; 10 phần trăm là đơn không từ yêu cầu |
+| Lần nhập kho | 1.000.000 | Trung bình 3,3 lần một dòng đơn; 1 phần trăm dòng có 200 lần; đủ năm loại; 2 phần trăm vào sổ lỗi, 3 phần trăm đã hủy |
+| Nhật ký trạng thái | khoảng 400.000 | Bốn lần đổi một đơn |
+| Phần bộ phận ghi | 2.100.000 | Bảy khối cho mỗi dòng đơn; có tham số giảm tỉ lệ nếu máy thử chậm |
+| Phiếu kho gắn lần nhập | bằng số lần nhập đã vào sổ | Chỉ tạo đầu phiếu và dòng phiếu đủ để nối; không chạy sổ kho |
+
+### 10.2 Viết bằng gì
+
+- Một kịch bản Python `backend/scripts/sinh_du_lieu_lon_san_xuat.py`, viết **sau khi** các bảng của G2, G3, G4 đã có trên nhánh (cổng 2), vì phải theo đúng cột thật.
+- Dùng lệnh chèn hàng loạt của SQLAlchemy theo lô 5.000 dòng, mỗi lô một giao dịch; giữ nguyên khóa ngoài để dữ liệu đúng như thật.
+- Số ngẫu nhiên có hạt giống cố định, chạy lại ra đúng bộ cũ.
+- Tham số: số yêu cầu, số đơn, tỉ lệ phần bộ phận ghi, hạt giống.
+- Sau khi chèn, chạy **lệnh tính lại toàn bộ** của G4 để điền các số cộng sẵn. Đây cũng là lần thử lệnh đó trên dữ liệu lớn; ghi thời gian chạy. Rồi chạy lại một lần nữa, so số: phải trùng (điều kiện 4.6).
+- Chốt an toàn trong kịch bản: chỉ chạy khi có biến môi trường cho phép riêng **và** máy cơ sở dữ liệu là máy cục bộ **và** tên cơ sở dữ liệu bắt đầu bằng `sx_lon`. Thiếu một điều kiện thì dừng, không ghi gì.
+- Không chép dữ liệu thật nào; mọi tên là DEMO.
+
+### 10.3 Chạy ở đâu
+
+- Máy thử, một container MySQL 8.4 riêng, ổ dữ liệu riêng ở `D:/tmp/sx-lon-db`, cổng riêng, tên cơ sở dữ liệu `sx_lon`.
+- Dựng cấu trúc bằng migration của đúng commit đo (`alembic upgrade head`) trên cơ sở dữ liệu rỗng đó, nạp dữ liệu khởi tạo chuẩn, rồi chạy kịch bản sinh.
+- Ước lượng: khoảng 5 triệu dòng, 2 đến 3 GB, 10 đến 30 phút. Ghi thời gian thật vào bảng kết quả.
+- Muốn chạy trên dev phải hỏi A1 trước. Không bao giờ chạy trên prod.
+- Xong đợt đo thì giữ container để đo lại khi có bản mới; dọn khi A1 báo xong cả việc.
+
+### 10.4 Dữ liệu thử trên dev (khác bộ dữ liệu lớn)
+
+Trên dev chỉ cần dữ liệu đủ để bấm thật, do lượt kiểm tạo qua màn hình, theo plan mục 17 điểm 4: mỗi trạng thái trong bảng 5.1 có ít nhất một đơn thử, mọi trạng thái yêu cầu có ít nhất một yêu cầu thử. Ghi danh sách chứng từ DEMO tạo ra ở cuối tệp kết quả để dọn.
+
+## 11. Quyền (điều kiện 4.7)
+
+Theo plan mục 11. Mỗi dòng kiểm ở **API** (gọi thẳng đường API bằng phiên của vai đó), không chỉ xem nút có ẩn không. Phần tự động do Agent 5 viết thành bài kiểm; Agent 4 chạy và bấm lại một số dòng trên dev khi chủ dự án đăng nhập vai tương ứng.
+
+| Mã | Vai | Việc | Mong đợi | Lát | Bài kiểm | Trên dev |
+|---|---|---|---|---|---|---|
+| Q01 | SX_KD | Lập, sửa, xem yêu cầu của mình | Được | b | | |
+| Q02 | SX_KD | Xem yêu cầu của người cùng phòng | Được xem | b | | |
+| Q03 | SX_KD2 | Xem, sửa yêu cầu của phòng A | Danh sách không có; gọi thẳng theo id bị từ chối | b | | |
+| Q04 | SX_KDC | Gọi yêu cầu của công ty 1 theo id | Bị từ chối, không lộ dữ liệu | b | | |
+| Q05 | SX_TPKD | Duyệt yêu cầu của phòng khác | Không có việc; gọi duyệt bị từ chối | b | | |
+| Q06 | SX_NONE | Gọi danh sách yêu cầu | Bị từ chối | b | | |
+| Q07 | SX_KD | Gọi danh sách đơn, chi tiết đơn, thẻ của đơn | Bị từ chối | c | | |
+| Q08 | SX_KD | Thẻ Đơn liên kết trên yêu cầu | Chỉ có trường tiến độ: số đơn, ngày, nơi gia công, trạng thái, cảnh báo, ngày mốc, số lượng; **không** có đơn giá, phần bộ phận ghi, cấu thành | c | | |
+| Q09 | SX_CV | Lập, sửa, tách, in đơn | Được | c | | |
+| Q10 | SX_CV | Đổi trạng thái sang Hủy đơn | Bị từ chối | c | | |
+| Q11 | SX_QL | Đổi trạng thái, hủy, mở lại đơn | Được | c | | |
+| Q12 | SX_NL | Ghi phần của khối Pháp lý | Bị từ chối | c | | |
+| Q13 | SX_NL | Ghi phần của mình sau khi đã duyệt | Bị từ chối (đã khóa) | c | | |
+| Q14 | SX_VT | Xem phần các khối khác | Được xem, không sửa | c | | |
+| Q15 | SX_NL2 | Duyệt lại nhánh mà SX_NL đã ký | Không còn việc; gọi duyệt bị từ chối | c | | |
+| Q16 | SX_KDC, vai Sản xuất của công ty 2 | Gọi đơn của công ty 1 theo id, lọc danh sách | Không lọt dữ liệu | c | | |
+| Q17 | SX_KD | Gọi thẳng phiếu kho lập từ đơn | Bị từ chối | d | | |
+| Q18 | SX_CV | Lập và xác nhận phiếu kho từ đơn | Được (giai đoạn này) | d | | |
+| Q19 | SX_CV không có khóa đơn giá | Gọi chi tiết đơn, thẻ Công nợ | Trường đơn giá **không có** trong dữ liệu trả về (không phải chỉ để trống); thẻ Công nợ bị từ chối | e | | |
+| Q20 | SX_QL | Thẻ Công nợ, đơn giá | Được xem | e | | |
+
+Hai khóa quyền mới và khóa đơn giá phải khai đủ các sổ đăng ký theo hướng dẫn thêm khóa quyền của repo; bài kiểm canh đồng bộ khóa quyền giữa máy chủ và giao diện phải xanh.
+
+## 12. Không làm hỏng cái đang chạy (điều kiện 4.9)
+
+### 12.1 Bộ máy duyệt hiện có sáu nơi dùng
+
+Đọc mã ngày 26/12/2026: bộ máy Luồng phê duyệt có cầu nối ở sáu phân hệ. Điều kiện 4.9 nêu bốn; hai nơi còn lại (văn bản, đặt phòng họp) dùng cùng bộ máy nên cũng phải giữ nguyên.
+
+| Nơi dùng | Cầu nối trong mã |
+|---|---|
+| Phiếu kho | `stock/approval_bridge.py` |
+| Nghỉ phép, nghỉ bù, chi trả phép | `leave/approval_bridge.py`, `comp_approval_bridge.py`, `encashment_approval_bridge.py` |
+| Duyệt dấu | `seal_request/approval_bridge.py` |
+| Đặt xe | `vehicle_booking/approval_bridge.py` |
+| Văn bản | `document/approval_bridge.py` |
+| Đặt phòng họp | `meeting_room/approval_bridge.py` |
+
+### 12.2 Bài kiểm cũ phải xanh mà không sửa
+
+Chạy trên commit của G1. Trước khi chạy, so các tệp dưới giữa nhánh gốc và commit G1: **không được có thay đổi**. Có thay đổi thì dòng đó không đạt dù bài xanh.
+
+| Nhóm | Tệp bài kiểm | Không đổi | Xanh |
+|---|---|---|---|
+| Bộ máy duyệt | `test_bo_may_phe_duyet.py`, `test_bo_may_phe_duyet_hanh_dong.py`, `test_bo_may_phe_duyet_tinh_gio_duyet.py`, `test_bo_may_duyet_ca_hiem.py`, `test_bo_may_duyet_chiem_quyen.py`, `test_bo_may_duyet_chiu_tranh_chap.py`, `test_bo_may_duyet_quan_ly_truc_tiep.py`, `test_pham_vi_bo_may_duyet_xuyen_suot.py`, `test_khoa_sua_khi_dang_duyet.py`, `test_khoa_tai_khoan_khong_giao_viec_duyet.py`, `test_bao_cao_phe_duyet.py`, `test_bao_cao_phe_duyet_gom_sql.py` | | |
+| Phiếu kho | `test_duyet_phieu_kho_cr810.py`, `test_gui_lai_kiem_duyet_cr810.py`, `test_nut_xac_nhan_che_do_tach_cr810.py`, `test_cong_cu_ai_kho_duyet_xac_nhan_cr810.py` | | |
+| Nghỉ phép | `test_nghi_phep_qua_bo_may_duyet.py` và các tệp `test_nghi_phep_*` có gửi duyệt | | |
+| Duyệt dấu | `test_duyet_dau.py`, `test_duyet_dau_luong_duyet_runtime.py`, `test_duyet_dau_phan_quyen.py`, `test_duyet_dau_sua_khi_cho_duyet_cr806.py`, `test_duyet_dau_thong_bao.py` | | |
+| Đặt xe | `test_dat_xe_luong_duyet_runtime.py`, `test_dat_xe_luong_6_buoc.py`, `test_dat_xe_stress_luong_duyet.py`, `test_dat_xe_chon_nguoi_duyet_cr681.py`, `test_dat_xe_dieu_phoi_tra_lai.py`, `test_luong_cau_hinh_dat_xe_duyet_dau_cr579.py` | | |
+| Văn bản | `test_van_ban_qua_bo_may_duyet.py`, `test_ban_hanh_khong_can_duyet.py` | | |
+| Đặt phòng họp | `test_dat_phong_hop_duyet.py` | | |
+| Yêu cầu mua hàng (luồng trưởng phòng) | `test_truong_phong_phe_duyet_cr490.py`, `test_truong_phong_phe_duyet_chon_duoc_cr499.py`, `test_ycmh_bat_buoc_truong_phong_phe_duyet_cr590.py` | | |
+
+Danh sách này lấy theo tên tệp ngày 26/12/2026; Agent 3 bổ sung nếu biết thêm tệp chạm bộ máy.
+
+### 12.3 Bấm thật trên dev sau khi lát a lên
+
+Mỗi loại một lần, trên chứng từ **do lượt kiểm tạo**, đi trọn từ gửi duyệt tới duyệt xong. Ghi số chứng từ và so với trước khi mở rộng: số bước, người nhận việc, thông báo, trạng thái cuối.
+
+| Mã | Luồng | Cách bấm | Mong đợi | Chứng từ | Kết quả |
+|---|---|---|---|---|---|
+| C01 | Phiếu kho | Lập phiếu nhập DEMO, Gửi kiểm duyệt, người duyệt Duyệt, Xác nhận vào sổ | Như trước: một bước, vào sổ đúng số | | |
+| C02 | Phiếu kho bị trả lại | Phiếu DEMO khác, người duyệt Trả về, sửa, Gửi kiểm duyệt lại, Duyệt | Như trước | | |
+| C03 | Nghỉ phép | Đơn nghỉ một ngày DEMO, quản lý trực tiếp duyệt | Như trước; số ngày phép trừ đúng | | |
+| C04 | Duyệt dấu | Phiếu duyệt dấu DEMO, đi hết các bước của luồng đang cấu hình | Như trước | | |
+| C05 | Đặt xe | Phiếu đặt xe DEMO, đi hết các bước | Như trước | | |
+| C06 | Văn bản | Văn bản DEMO cần duyệt, duyệt một bước | Như trước | | |
+| C07 | Đặt phòng họp | Đặt phòng DEMO có duyệt | Như trước | | |
+| C08 | Màn thiết kế luồng | Mở một luồng cũ | Ô cách chạy các nhánh ở mặc định *Chọn một nhánh theo điều kiện*; không đổi gì khác | | |
+
+Các chứng từ này cần chủ dự án đăng nhập đúng vai người gửi và người duyệt; Agent 4 chuẩn bị sẵn danh sách và đi cùng.
+
+### 12.4 Hai điểm còn lại của 4.9
+
+| Mã | Điểm | Cách kiểm | Kết quả |
+|---|---|---|---|
+| C09 | Phiếu kho lập từ đơn sản xuất không đổi cách nhận hàng theo đơn mua hàng | Lát d: chạy lại bộ bài kiểm nhận hàng theo đơn mua (`test_*receipt*`, `test_*nhan_hang*` của Kho); bấm một lần nhận hàng theo đơn mua DEMO | |
+| C10 | Phân hệ Sản xuất đang có (sản phẩm, định mức, nơi gia công) không đổi | Chạy bài kiểm của phân hệ Sản phẩm, định mức, nơi gia công; mở ba màn đó trên dev xem không đổi | |
+
+## 13. Kiểm thử tự động (điều kiện 4.8)
+
+| Mã | Nhóm bài | Phải có | Tên tệp | Kết quả |
+|---|---|---|---|---|
+| A01 | Luật trạng thái | Một bài cho mỗi trạng thái trong sáu trạng thái tự đặt; một bài đổi tay; một bài Trả về tự động; một bài *máy không đè khi đặt tay* | | |
+| A02 | Chuỗi phiếu kho, đơn, yêu cầu | Tạo, sửa, hủy lần nhập đều có bài số cộng đúng ở dòng đơn, đầu đơn, dòng yêu cầu, đầu yêu cầu | | |
+| A03 | Lệnh tính lại toàn bộ | Chạy trên dữ liệu thử, so với số đang lưu: trùng | | |
+| A04 | Duyệt nhiều nhánh | Đủ nhánh mới xong chặng; trả lại; từ chối; duyệt theo nhóm; rút phiếu; tranh chấp | | |
+| A05 | Tách đơn | Dòng mang theo phần bộ phận ghi; phiên duyệt đơn gốc còn nguyên; đơn mới duyệt từ đầu; yêu cầu tính cả hai đơn | | |
+| A06 | Quyền | Mọi dòng Q01–Q20 | | |
+| A07 | Màn hình | Mỗi màn M1–M12 có bài dựng được và các thao tác chính | | |
+| A08 | Đầu vào | Số âm, số 0, chuỗi quá dài, ngày sai, bấm đúp Lưu, hai người cùng sửa một dòng | | |
+| A09 | Cả bộ | Cả bộ kiểm máy chủ và cả bộ kiểm giao diện xanh; ghi số bài, số đỏ (phải bằng không), thời gian | | |
+
+## 14. Tài liệu, index và phần người khác kiểm
+
+| Mã | Điều kiện | Người kiểm độc lập | Agent 4 làm gì |
+|---|---|---|---|
+| X01 | 4.6 Index và dữ liệu lớn | Agent 3 | Cung cấp bộ dữ liệu lớn và các câu truy vấn đếm được ở mục 9.3 để chạy lệnh xem kế hoạch chạy |
+| X02 | 4.10 Tài liệu | Agent 4 | Lập bảng đối chiếu ba nơi: mỗi tên nút, tên ô trên màn thật, trong bài hướng dẫn, trong tài liệu chức năng; ô nào khác là lệch. Kiểm bài hướng dẫn có ảnh chụp màn thật, mục *Có gì mới* viết bằng lời người dùng |
+| X03 | 4.1 Màn hình | Agent 4, Agent 6 rà chéo | Agent 6 đi lại các màn đã ghi *Đạt* để rà chéo |
+
+## 15. Ghi kết quả và báo lỗi
+
+**Mỗi lượt kiểm** có một tệp `ket-qua-lat-<a..e>.md` trong thư mục `kiem-thu/` cạnh phiếu này, gồm:
+
+- Đầu tệp: mã commit trên dev, ngày, người kiểm, vai đã dùng.
+- Các bảng của lát đã điền.
+- Bảng lỗi.
+- Danh sách chứng từ DEMO đã tạo trên dev.
+- Dòng tóm tắt: số điểm Đạt, Lệch, Tự động, Chưa kiểm.
+
+**Bảng lỗi**
+
+| Mã lỗi | Mức | Điểm kiểm | Mô tả | Cách thấy lại | Chủ | Sửa ở commit | Kiểm lại |
+|---|---|---|---|---|---|---|---|
+
+Mức: **Chặn** (không đi tiếp được nghiệp vụ, sai số, lộ dữ liệu, hỏng luồng cũ) hoặc **Nhỏ** (chữ, thứ tự, kiểu ô). Lỗi chặn báo A1 và chủ khu ngay khi thấy, không đợi xong lượt.
+
+**Đạt một lát** khi: không còn lỗi chặn; mọi dòng của lát ở *Đạt*, *Lệch, A1 nhận* hoặc *Tự động* có lý do; các dòng *Chưa kiểm* có đợt hẹn rõ.
+
+## 16. Điểm cần A1 chốt
+
+1. **Bộ máy duyệt có sáu nơi dùng, không phải bốn.** Đề nghị điều kiện 4.9 thêm văn bản và đặt phòng họp; phiếu này đã đưa cả hai vào mục 12.
+2. **Tài khoản thử trên dev:** mười ba tài khoản ở mục 4, đặc biệt hai người cùng nhóm Nguyên liệu và một Kinh doanh công ty khác. Ai tạo, khi nào.
+3. **Trường chưa có chỗ trên bản mẫu:** *HSD còn lại* (plan 18.4) chưa có cột trong bảng nhập kho của popup. Thêm vào bản mẫu hay chỉ hiện ở màn Tiến độ.
+4. **Trường chưa chốt nguồn:** *Số ngày sản xuất* (R32), *Kiểm tra NCC* (O19), cách điền năm cột vật tư bao bì vào mẫu in (P14–P18). Ba chỗ này sẽ ở *Chưa kiểm* cho tới khi plan chốt.
+5. **Máy thử cho bộ dữ liệu lớn:** phiếu đề nghị dùng một container MySQL riêng trên máy của Agent 4; cần A1 đồng ý cách này trước khi viết kịch bản sinh ở cổng 2.
