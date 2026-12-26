@@ -551,3 +551,12 @@ def test_t43_may_chu_18_gio_utc_lap_don_ngay_hom_sau(sx, monkeypatch):
     sx.db.commit()
     assert data(a2.get(f"{ORDER_URL}/{oid}"))["warning"] == "notice", "4 ngày tính tới D+1"
     assert [r["id"] for r in data(a2.get(ORDER_URL, params={"warning": "notice"}))["items"]] == [oid]
+
+
+def test_danh_muc_cong_ty_lap_don_theo_pham_vi(sx):
+    """Điều 34: ô Công ty chỉ hiện công ty người xem lập đơn được, khớp với điều kiện máy chủ kiểm khi lưu."""
+    a2 = sx.client_as(coordinator(sx.world, "a2"))
+    assert [c["id"] for c in data(a2.get(f"{ORDER_URL}/meta/companies"))] == [sx.world.co["A"]]
+    a3 = sx.client_as(manager(sx.world, "a3"))
+    assert {c["id"] for c in data(a3.get(f"{ORDER_URL}/meta/companies"))} >= {sx.world.co["A"], sx.world.co["B"]}
+    assert sx.client_as(sx.world.actor("a1")).get(f"{ORDER_URL}/meta/companies").status_code == 403

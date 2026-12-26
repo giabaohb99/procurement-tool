@@ -266,7 +266,7 @@ Bỏ phần còn lại (plan điều 19, tên theo màn của Agent 2):
 - Dòng trả thêm `qty_skipped`, `skip_reason`, `skipped_by_name`, `skipped_at`, `can_skip`, `can_restore`. Tham số `skipped=1` trả các dòng đã bỏ để hoàn lại.
 - Số còn chờ = `qty - qty_ordered - qty_skipped`.
 
-Danh mục gọn cho bộ lọc và form: `GET /api/production-orders/meta/processors?q=` trả `[{id, code, name}]` các nhà cung cấp có cờ nơi gia công còn dùng; `GET /api/production-orders/meta/owners` trả `[{id, name}]` những người đang phụ trách đơn.
+Danh mục gọn cho bộ lọc và form: `GET /api/production-orders/meta/processors?q=` trả `[{id, code, name}]` các nhà cung cấp có cờ nơi gia công còn dùng; `GET /api/production-orders/meta/owners` trả `[{id, name}]` những người đang phụ trách đơn. `GET /api/production-orders/meta/companies` trả `[{id, name}]` các công ty người xem lập đơn được (đúng điều kiện phạm vi `production_order.create` máy chủ kiểm khi lưu, plan điều 34); ô Công ty ở trang tạo, sửa đơn đọc đường này.
 
 ### 6.3 Trang tạo đơn (M6)
 
