@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 20:30.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 21:10.
 
 ## 1. Nhìn nhanh
 
@@ -20,11 +20,11 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 **Chuẩn bị kiểm thử: đủ.** Phiếu kiểm đã có (hơn 130 mục so màn với bản mẫu, hơn 40 thao tác, 28 ca quyền); kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ của tám loại chứng từ đã có mốc: không có bài đỏ có sẵn.
 
-**Mở thêm chiều 26/12, tính riêng: Công nợ nơi gia công `█████░░░░░ 50%`.** Máy chủ đã đẩy (Agent 5): khoản phải trả sinh từ nhập thành phẩm, mẫu, dư; thuế suất theo nơi gia công; khoản thuộc công ty của đơn và phòng của người phụ trách đơn; ba nguồn nợ cũ của Thu mua không đổi, bộ bài kiểm công nợ hiện có chạy lại không bài nào đỏ. Thẻ Công nợ trên đơn đã dựng (Agent 2), chờ bật sang máy chủ thật. Chưa rà, chưa lên dev. Không cộng vào số của đợt.
+**Mở thêm chiều 26/12, tính riêng: Công nợ nơi gia công `███████░░░ 70%`.** Máy chủ và thẻ Công nợ đã nối nhau và **đã lên dev** (bản 72cd2fa4b), kèm bản sửa hai lỗi Agent 4 bắt (dễ chi hai lần; khoản 0 đ và số âm). Còn: quyền lập và duyệt yêu cầu thanh toán cho bên Sản xuất (plan điều 52), Agent 4 kiểm lại, bấm thật. Không cộng vào số của đợt.
 
 **Tốc độ trên dữ liệu lớn** (Agent 3 đo hai lượt: 50.000 yêu cầu, 100.000 đơn, hơn một triệu lần nhập): danh sách yêu cầu, chi tiết đơn, popup dòng, thẻ duyệt, tệp, thẻ Công nợ, Tiến độ đều trong ngưỡng. Còn vượt: danh sách đơn 401 ms; lưu 20 lần nhập 3,6 giây (đổi cách làm theo điều 53); hai đường dùng chung của cả ERP là Trao đổi (15 câu truy vấn) và Lịch sử thao tác (300 câu, 341 ms), Agent 3 sửa.
 
-**Dữ liệu thử nhiều ca trên dev** (chủ dự án dặn): Agent 3 đang viết bộ mẫu (khoảng 17 yêu cầu, 22 đơn, đủ 18 trạng thái, các ca duyệt, nhập kho, đóng, hủy) kèm bảng tra chứng từ nào minh họa ca nào. Chạy trên dev ở lượt dựng kế.
+**Dữ liệu thử nhiều ca: đã có trên dev.** 17 yêu cầu, 34 đơn, 1 yêu cầu thanh toán, tạo qua đúng hàm nghiệp vụ (Agent 3). Bảng tra chứng từ nào minh họa ca nào, mở bằng tài khoản nào: [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md).
 
 **Đợt sau, không tính vào số trên: 0%.** Mẫu in riêng theo nơi gia công, tải bộ hồ sơ, phiếu xuất vật tư từ đơn, chuyển đơn dở từ sheet.
 
@@ -40,10 +40,10 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 ## 3. Mốc kế tiếp
 
-1. **Chủ dự án bấm thử trọn luồng trên dev** (bản b1ecebd00): yêu cầu, đơn, duyệt bảy bộ phận, nhập kho, tiến độ. Tài khoản thử trong menu đổi tài khoản nhanh, nhóm Sản xuất, mật khẩu bằng mã. Dùng công ty DEGO Holding (công ty duy nhất trên dev có kho nhà đã bật sổ).
-2. Agent 3 và Agent 5 sửa lỗi nhiều người ghi nhập kho cùng lúc (ưu tiên số một), rồi ba lỗi máy chủ của nhập kho; Agent 3 đo tốc độ trên dữ liệu lớn.
-3. Agent 4 bấm thật trên dev (cần chủ dự án đăng nhập lại phiên dev của Agent 4): các loại chứng từ cũ, rồi Đơn hàng và Nhập kho theo phiếu kiểm.
-4. Dựng dev lượt cuối của đợt khi ba việc ở mục 2 xong, rồi nghiệm thu theo điều kiện xong.
+1. **Chủ dự án kiểm trên dev bằng bảng tra dữ liệu thử** (bản 72cd2fa4b): mở [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md), đi từng ca.
+2. Agent 5 và Agent 3 sửa hai lỗi nhiều người cùng lúc mới (luật khóa chung), làm lưu trước ghi sổ sau (điều 53), quyền lập và duyệt yêu cầu thanh toán cho bên Sản xuất (điều 52), danh sách đơn còn chậm.
+3. Agent 4 bấm thật trên dev theo phiếu kiểm (cần đăng nhập trong khung trình duyệt của phiên Agent 4).
+4. Dựng dev lượt cuối khi mục 2 xong, rồi nghiệm thu theo điều kiện xong.
 
 ## 4. Đang chờ chủ dự án
 
@@ -84,6 +84,7 @@ Agent 2 đã đối chiếu các màn Đơn hàng với bản mẫu 1.1 và sử
 | 26/12 | Khung giao diện chung; bảng dữ liệu và ba khóa quyền; bốn màn Yêu cầu; màn Tiến độ |
 | 26/12 | API Yêu cầu sản xuất, rà đạt, thử ráp thật khớp |
 | 26/12 | Màn danh sách đơn, thẻ Chờ lên đơn, trang tạo và sửa đơn; API Đơn hàng phần một |
+| 26/12 khoảng 21:00 | **Dựng dev lượt sáu** (bản 72cd2fa4b): nút In, công nợ nơi gia công, bản sửa nhập kho đợt đầu; nạp bộ dữ liệu thử nhiều ca |
 | 26/12 khoảng 17:10 | **Dựng dev lượt năm** (bản b1ecebd00): Nhập kho và Tiến độ chạy máy chủ thật; cả năm phần không còn dữ liệu mẫu |
 | 26/12 khoảng 16:45 | **Dựng dev lượt bốn** (bản 3808ada54): các màn Đơn hàng chạy trên máy chủ thật, sửa công ty của yêu cầu |
 | 26/12 khoảng 14:00 | **Dựng dev lượt ba** (bản 8abfce60c): phần duyệt nhiều nhánh, sửa múi giờ, máy chủ Đơn hàng có luồng duyệt bảy bộ phận |
