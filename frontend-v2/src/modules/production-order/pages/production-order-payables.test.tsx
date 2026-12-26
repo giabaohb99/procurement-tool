@@ -82,6 +82,17 @@ describe('Thẻ Công nợ nơi gia công (plan điều 25, 49; dữ liệu mẫ
     MOCK_PROCESSOR_VAT[1] = null
   })
 
+  it('chỉ có quyền lập yêu cầu thanh toán (plan 52): thấy thẻ và nút, không thấy ô và cột Đơn giá', async () => {
+    state.perms = new Set(['production_order.read', 'payment_request.create', 'payment_request.read'])
+    openPage(31)
+    const body = await card()
+    await within(body).findByText('PN00120')
+    expect(within(body).queryByLabelText(/Đơn giá gia công/)).toBeNull()
+    expect(within(body).queryByRole('columnheader', { name: 'Đơn giá' })).toBeNull()
+    expect(within(body).getByRole('columnheader', { name: 'Thành tiền' })).toBeInTheDocument()
+    expect(within(body).getByRole('button', { name: /Tạo yêu cầu thanh toán/ })).toBeInTheDocument()
+  })
+
   it('không có quyền đơn giá: không có thẻ Công nợ', async () => {
     state.perms = new Set(['production_order.read'])
     openPage(31)
