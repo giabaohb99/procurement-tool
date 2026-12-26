@@ -149,6 +149,35 @@ def test_doi_ngay_huy_roi_lap_lai(w):
     assert doc.doc_date == w.today - timedelta(days=1)
 
 
+def test_nguoi_khac_doi_khoa_giua_luot_thi_lap_theo_ban_moi(w, monkeypatch):
+    """NL06 (Agent 4 rà 26/12): lượt này tính kế hoạch phiếu từ bản lần nhập đọc TRƯỚC khóa; người khác đổi ngày và commit
+    trước khi lượt này khóa được. Phải so lại các ô khóa sau khi khóa và làm lại, không lập phiếu theo ngày cũ."""
+    from sqlalchemy import update
+
+    from app.modules.production import receipt_sync
+    from app.modules.production.model import ProductionReceipt
+
+    receipt = _receipt(w, doc_date=w.today - timedelta(days=3))
+    _sync(w, receipt)
+    _edit(w, receipt, doc_date=w.today - timedelta(days=2))
+    original, calls = receipt_sync._plan_for, []
+
+    def plan_then_other_user_saves(db, rec, order, line, actor_id):
+        plan = original(db, rec, order, line, actor_id)
+        if not calls:
+            db.execute(update(ProductionReceipt).where(ProductionReceipt.id == rec.id)
+                       .values(doc_date=w.today - timedelta(days=1)))
+            db.commit()
+        calls.append(plan.doc_date)
+        return plan
+
+    monkeypatch.setattr(receipt_sync, "_plan_for", plan_then_other_user_saves)
+    _sync(w, receipt)
+    (doc,) = _docs(w, receipt)
+    assert doc.doc_date == w.today - timedelta(days=1), "phiếu theo bản lần nhập sau khóa"
+    assert len(calls) == 2, "lệch khóa thì tính lại kế hoạch"
+
+
 def test_chi_doi_hoa_don_chep_sang_phieu_khong_lap_lai(w):
     receipt = _receipt(w)
     _sync(w, receipt)
