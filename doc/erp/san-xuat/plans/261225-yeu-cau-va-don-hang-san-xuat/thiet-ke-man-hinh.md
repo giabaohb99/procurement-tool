@@ -3,6 +3,7 @@
 | Bản | Ngày | Người viết | Trạng thái | Ghi chú |
 |---|---|---|---|---|
 | 0.1 | 26/12/2026 | Agent 2 | Nháp cổng 1, chờ Agent 6 rà | Viết từ bản mẫu đã duyệt 25/12, plan 0.6, điều kiện xong, thiết kế dữ liệu 0.1 và mã frontend-v2 ở erp-v2 376d042b6 |
+| 0.2 | 26/12/2026 | Agent 2 | Đã lập trình, nối máy chủ | Mục 12: những gì đã làm, chỗ khác bản 0.1 và chỗ cố ý khác bản mẫu 1.1 (A1 đã báo chủ dự án) |
 
 Tài liệu này nói **màn hình dựng thế nào** trên frontend-v2: mỗi màn ở đường nào, dùng lại thành phần nào, chỗ nào phải làm mới, mỗi thẻ tải dữ liệu ra sao, khai ở đâu, kiểm bằng bài nào, và chia năm lát để lập trình. Chưa lập trình theo tài liệu này cho tới khi rà xong.
 
@@ -26,6 +27,7 @@ Căn cứ, theo thứ tự ưu tiên khi vênh nhau:
 9. [Năm lát lập trình](#9-năm-lát-lập-trình)
 10. [Bài kiểm](#10-bài-kiểm)
 11. [Chỗ cần A1 chốt](#11-chỗ-cần-a1-chốt)
+12. [Bản 0.2: đã lập trình](#12-bản-02-đã-lập-trình)
 
 ---
 
@@ -543,3 +545,31 @@ Các điểm dưới đây là chỗ bản mẫu chưa nói rõ, hoặc màn th�
 | 6 | Loại tệp của Sản xuất (Đơn gửi nơi gia công, Hóa đơn, Biên bản giao nhận, Phiếu nhập kho, Mockup, Khác) | `DocumentAttachmentsCard` nhận danh mục loại theo `entity`; Agent 5 khai danh mục cho hai loại chứng từ mới |
 | 7 | Đụng `modules/production/routes.tsx` (hai dòng trải mảng và mảng `entities` của Tổng quan) | Chấp nhận; báo người đang sửa phân hệ Sản xuất trước khi đẩy |
 | 8 | Màn *Việc cần duyệt* và *Trạng thái và luật* của bản mẫu | Không làm màn riêng: việc cần duyệt nằm ở màn duyệt chung; bảng luật trạng thái ghi trong tài liệu chức năng của Agent 6 |
+
+## 12. Bản 0.2: đã lập trình
+
+Viết ngắn; chi tiết từng việc ở nhật ký commit của `frontend-v2/src/modules/production-order/`.
+
+**Đã có trên erp-v2 (26/12/2026):** M5 (hai thẻ), M6, M7 (thẻ Thông tin chung, Sản phẩm, Lịch sử phê duyệt kèm lưới bảy bộ phận, Nhập kho, Công nợ nơi gia công, Tệp, Trao đổi, Lịch sử thao tác), M8 (nửa trên; bảng nhập kho của Agent 6), M9, M11 bản cơ bản (hộp xem trước In, trang in Danh sách hàng cần nhận), M12 (Tách đơn, Đổi trạng thái, Đóng, Mở lại). Màn Yêu cầu và Tiến độ do Agent 6 làm.
+
+**Nguồn dữ liệu.** Công tắc từng khu ở `api/data-source.ts`. Đã nối máy chủ: `request`, `order`, `receipt`, `progress`, `approval`. Còn dữ liệu mẫu: `payable` (thẻ Công nợ, chờ máy chủ). Màn còn dữ liệu mẫu hiện dải nhắc `MockDataBanner`.
+
+**Khác bản 0.1:**
+
+- Mã chứng từ là tiền tố cộng id 5 chữ số (`YCSX00012`, `DHSX00031`); không làm phần chuyển đơn cũ từ sheet (plan điều 24 tạm gác).
+- Không có màn duyệt chung; danh sách đơn có lọc nhanh *Chờ tôi duyệt*.
+- Lưới bảy bộ phận đọc `stages[].branches[]` của luồng duyệt nhiều nhánh (G1); nút Duyệt mở khung bộ phận, còn ô trống thì hỏi trước (plan điều 40).
+- Hộp lý do riêng `reason-dialog.tsx`: lý do trống báo tại ô, lỗi máy chủ ở ô lý do cũng hiện tại ô (plan điều 37).
+- Hộp xóa ngày gửi có ba lựa chọn (plan điều 26); hai ngày sau ghi được trước ngày gửi, chỉ nhắc (plan điều 38).
+- Thẻ Công nợ: đơn giá theo dòng, thuế suất theo nơi gia công chỉ xem (plan điều 49); nút Tạo yêu cầu thanh toán mở trang tạo của Tài chính với các khoản còn chưa đề nghị.
+
+**Cố ý khác bản mẫu 1.1** (A1 đã báo chủ dự án, ghi ở `tien-do.md` mục 5):
+
+1. Nút Xuất Excel ở thanh công cụ của bảng (khung ERP như Đơn mua hàng), giữ cột ô chọn để xuất các đơn đã chọn.
+2. Danh sách đơn thêm *Chờ tôi duyệt* và *Lọc thêm* (người phụ trách, khoảng ngày); thẻ Chờ lên đơn thêm ô tìm, lọc, xem Đã bỏ, Bỏ phần còn lại và Hoàn lại (plan điều 19, 34).
+3. Nút chính đặt cuối hàng nút (Hủy rồi Lưu; Gửi duyệt sau Đổi trạng thái).
+4. Hộp Đổi trạng thái có nhãn hai nhóm; *Hoàn thành* không chọn tay.
+5. Lưới bộ phận ghi *Xem thông tin bộ phận*.
+6. Chưa làm: thẻ Vật tư đã xuất, nút Tải bộ hồ sơ (.zip), mẫu in riêng theo nơi gia công.
+7. Các luật mới của plan mà bản mẫu chưa có: nhắc vàng không chặn, lỗi tại ô, hỏi trước khi duyệt.
+
