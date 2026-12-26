@@ -20,6 +20,7 @@ import { ProductReportIssueCard } from './product-report-issue-card'
 import { ProductReportIssueCharts } from './product-report-issue-charts'
 import { ProductReportIssueList } from './product-report-issue-list'
 import { ProductReportLayout } from './product-report-layout'
+import { ProductReportTrendCard } from './product-report-trend-card'
 
 const SORT_KEYS = ['code', 'name', 'brand_name', 'issue_count'] as const
 const ALL = 'all'
@@ -69,7 +70,12 @@ export function ProductReportIssueTable({ report, viewSelect }: { report: Produc
     <SearchSelect ariaLabel="Thương hiệu" clearable placeholder="Thương hiệu" searchPlaceholder="Gõ tên thương hiệu"
       value={f.brandId === undefined ? '' : String(f.brandId)} options={brands} onChange={(v) => f.setFilter(REPORT_KEYS.brand, v || null)} />
   )
-  const charts = data && <ProductReportIssueCharts report={report} data={data} selected={f.issues} onToggle={f.toggleIssue} onSelectMany={f.setIssues} />
+  const charts = data && (
+    <>
+      <ProductReportTrendCard report={report} role={roleValue === ALL ? undefined : Number(roleValue)} />
+      <ProductReportIssueCharts report={report} data={data} selected={f.issues} onToggle={f.toggleIssue} onSelectMany={f.setIssues} />
+    </>
+  )
   const orphanNote = (data?.orphan_values ?? 0) > 0 && (
     <p role="note" className="text-xs text-muted-foreground">
       Có {data?.orphan_values?.toLocaleString('vi-VN')} giá trị thuộc tính của các mã đã xóa còn sót trong hệ thống, báo quản trị dọn.
