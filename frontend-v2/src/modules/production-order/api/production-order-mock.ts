@@ -464,6 +464,8 @@ export function mockOrderBranches(id: number): OrderApprovalBranch[] {
       by_name: branch?.by_name ?? '',
       at: branch?.at ?? null,
       comment: branch?.note ?? '',
+      //  Người xem mẫu duyệt được mọi bộ phận: đến lượt là thấy ba nút.
+      can_act: order.approval_state === 2 && branch?.state === 2,
     }
   })
 }

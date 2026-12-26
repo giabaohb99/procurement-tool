@@ -273,6 +273,8 @@ export interface OrderApprovalBranch {
   by_name: string
   at: string | null
   comment: string
+  /** Người xem đang có việc duyệt ở nhánh này (đến lượt): ô của nhánh hiện ba nút Duyệt, Trả lại, Từ chối. */
+  can_act?: boolean
 }
 
 /* ---------- Hộp thoại M12 (mục 6.6 tới 6.8) ---------- */
@@ -320,4 +322,56 @@ export interface ApprovalStage {
   branches: ApprovalStageBranch[]
   done_branches: number
   total_branches: number
+}
+
+/* ---------- Khung ghi của bộ phận M9 (mục 6.9) ---------- */
+
+/** Một ô bộ phận ghi, dựng theo định nghĩa máy chủ: 1 chữ, 2 ngày, 3 số, 4 chọn. */
+export interface DeptField {
+  field_key: string
+  label: string
+  data_type: 1 | 2 | 3 | 4
+  options: { value: string; label: string }[] | null
+}
+
+export interface DeptRow {
+  order_line_id: number
+  product_code: string
+  product_name: string
+  qty_ordered: string
+  unit_name: string
+  /** Trạng thái khối của bộ phận cho dòng này; 0 là chưa chọn. */
+  state: number
+  ready_date_internal: string | null
+  ready_date_tax: string | null
+  values: Record<string, string | null>
+  /** Chỉ khối Sự cố. */
+  qty_sample?: string
+}
+
+export interface DeptInfo {
+  dept_code: string
+  dept_name: string
+  stage: number
+  fields: DeptField[]
+  state_options: { value: number; label: string }[]
+  /** Khối Nguyên liệu và Vật tư bao bì có hai cột ngày đủ (nội bộ; thuế). */
+  has_ready_dates: boolean
+  locked: boolean
+  can_edit: boolean
+  approved_by_name: string
+  approved_at: string | null
+  rows: DeptRow[]
+}
+
+export interface DeptRowInput {
+  order_line_id: number
+  state: number
+  ready_date_internal: string | null
+  ready_date_tax: string | null
+  values: Record<string, string | null>
+}
+
+export interface DeptActionResult {
+  warnings?: { code: string; message: string }[]
 }

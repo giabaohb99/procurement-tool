@@ -90,10 +90,10 @@ export interface MockReceipt {
   is_cancelled: boolean
 }
 
-/** Nhánh duyệt của một phòng: 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại. */
+/** Nhánh duyệt của một phòng: 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại, 5 từ chối. */
 export interface MockApprovalBranch {
   dept: string
-  state: 1 | 2 | 3 | 4
+  state: 1 | 2 | 3 | 4 | 5
   by_name: string
   at: string | null
   note: string

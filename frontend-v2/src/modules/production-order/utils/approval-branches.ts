@@ -16,9 +16,13 @@ const SIGNED = new Set([3, 7])
 
 /**
  * Khối `stages[].branches[]` của `GET /api/approvals/of/production_order/{id}` (G1 mục 8) thành ô của lưới bảy bộ
- * phận. Nhánh xong ghi người ký (việc mã 3 hoặc 7) và lúc ký muộn nhất; nhánh đang chờ không ghi người.
+ * phận. Nhánh xong ghi người ký (việc mã 3 hoặc 7) và lúc ký muộn nhất; nhánh đang chờ không ghi người. Người xem có
+ * việc mã 2 ở nhánh đang chờ thì `can_act` (ô hiện ba nút Duyệt, Trả lại, Từ chối).
  */
-export function branchesFromStages(stages: ApprovalStage[] | null | undefined): OrderApprovalBranch[] {
+export function branchesFromStages(
+  stages: ApprovalStage[] | null | undefined,
+  viewerEmployeeId?: number,
+): OrderApprovalBranch[] {
   return (stages ?? []).flatMap((stage) =>
     stage.branches.map((branch) => {
       const signers = branch.assignees.filter((person) => SIGNED.has(person.status))
@@ -31,6 +35,10 @@ export function branchesFromStages(stages: ApprovalStage[] | null | undefined): 
         by_name: signers.map((person) => person.name).join(', '),
         at: signedAt.at(-1) ?? null,
         comment: '',
+        can_act:
+          branch.state === 'current' &&
+          viewerEmployeeId != null &&
+          branch.assignees.some((person) => person.status === 2 && person.employee_id === viewerEmployeeId),
       }
     }),
   )

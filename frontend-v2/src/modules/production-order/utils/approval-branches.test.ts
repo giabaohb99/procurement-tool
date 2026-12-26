@@ -25,11 +25,25 @@ describe('branchesFromStages (G1 mục 8)', () => {
       },
     ]
     expect(branchesFromStages(stages)).toEqual([
-      { dept_code: 'PHAP_LY', dept_name: 'Pháp lý', stage: 1, state: 6, by_name: 'NV Pháp lý', at: '2026-12-20T09:00:00', comment: '' },
-      { dept_code: 'GIA_VON', dept_name: 'Giá vốn', stage: 2, state: 3, by_name: 'NV Giá vốn 1', at: '2026-12-26T09:20:00', comment: '' },
-      { dept_code: 'SU_CO', dept_name: 'Sự cố', stage: 2, state: 2, by_name: '', at: null, comment: '' },
-      { dept_code: 'QLDL', dept_name: 'QLDL', stage: 2, state: 7, by_name: '', at: null, comment: '' },
+      { dept_code: 'PHAP_LY', dept_name: 'Pháp lý', stage: 1, state: 6, by_name: 'NV Pháp lý', at: '2026-12-20T09:00:00', comment: '', can_act: false },
+      { dept_code: 'GIA_VON', dept_name: 'Giá vốn', stage: 2, state: 3, by_name: 'NV Giá vốn 1', at: '2026-12-26T09:20:00', comment: '', can_act: false },
+      { dept_code: 'SU_CO', dept_name: 'Sự cố', stage: 2, state: 2, by_name: '', at: null, comment: '', can_act: false },
+      { dept_code: 'QLDL', dept_name: 'QLDL', stage: 2, state: 7, by_name: '', at: null, comment: '', can_act: false },
     ])
+  })
+
+  it('người xem có việc đang chờ ở nhánh đang chạy thì can_act', () => {
+    const stages: ApprovalStage[] = [
+      {
+        seq: 2, name: '2 nhánh', mode: 1, state: 'current', done_branches: 0, total_branches: 2,
+        branches: [
+          { node_id: 1, branch_code: 'SU_CO', name: 'Sự cố', state: 'current', assignees: [{ employee_id: 51, name: 'A', status: 2, decided_at: null }] },
+          { node_id: 2, branch_code: 'QLDL', name: 'QLDL', state: 'current', assignees: [{ employee_id: 52, name: 'B', status: 2, decided_at: null }] },
+        ],
+      },
+    ]
+    expect(branchesFromStages(stages, 51).map((b) => b.can_act)).toEqual([true, false])
+    expect(branchesFromStages(stages).map((b) => b.can_act)).toEqual([false, false])
   })
 
   it('chưa có phiên duyệt thì rỗng', () => {

@@ -1,4 +1,5 @@
 import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
 import { TONE_CLASS, type StatusTone } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
@@ -13,6 +14,8 @@ export interface ApprovalBranchCell {
   by_name: string
   at: string | null
   comment: string
+  /** Người xem đến lượt duyệt nhánh này: ô hiện ba nút Duyệt, Trả lại, Từ chối. */
+  can_act?: boolean
 }
 
 const STATE: Record<number, { label: string; tone: StatusTone }> = {
@@ -29,15 +32,18 @@ interface ApprovalBranchesGridProps {
   branches: ApprovalBranchCell[]
   /** Dòng giải thích ở đầu lưới. */
   hint?: string
-  /** Mở khung thông tin của bộ phận (M9); không truyền thì không có dòng chữ mở. */
-  onOpenInfo?: (key: string) => void
+  /** Mở khung thông tin của bộ phận (M9); `approving` khi mở từ nút Duyệt. Không truyền thì không có dòng chữ mở. */
+  onOpenInfo?: (key: string, approving: boolean) => void
+  /** Trả lại hoặc Từ chối ở ô của nhánh người xem đến lượt. */
+  onDecide?: (key: string, kind: 'return' | 'reject') => void
 }
 
 /**
  * Lưới các nhánh duyệt (thiết kế màn hình mục 5.5): mỗi bộ phận một ô gồm tên, tình trạng, người và ngày ký
- * hoặc chặng đang chờ, ý kiến. Vẽ phía trên dòng thời gian duyệt.
+ * hoặc chặng đang chờ, ý kiến, dòng chữ mở khung ghi; ô của nhánh người xem đến lượt có Duyệt, Trả lại, Từ chối
+ * (Duyệt mở khung ghi ở chế độ duyệt, không duyệt thẳng). Vẽ phía trên dòng thời gian duyệt.
  */
-export function ApprovalBranchesGrid({ branches, hint, onOpenInfo }: ApprovalBranchesGridProps) {
+export function ApprovalBranchesGrid({ branches, hint, onOpenInfo, onDecide }: ApprovalBranchesGridProps) {
   return (
     <div className="space-y-2">
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
@@ -65,10 +71,35 @@ export function ApprovalBranchesGrid({ branches, hint, onOpenInfo }: ApprovalBra
                 <button
                   type="button"
                   className="mt-1 text-xs text-primary hover:underline"
-                  onClick={() => onOpenInfo(branch.key)}
+                  onClick={() => onOpenInfo(branch.key, false)}
                 >
-                  Thông tin bộ phận đã ghi
+                  {branch.can_act ? 'Ghi thông tin của bộ phận' : 'Thông tin bộ phận đã ghi'}
                 </button>
+              )}
+              {branch.can_act && (onOpenInfo || onDecide) && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {onOpenInfo && (
+                    <Button type="button" size="sm" className="h-7" onClick={() => onOpenInfo(branch.key, true)}>
+                      Duyệt
+                    </Button>
+                  )}
+                  {onDecide && (
+                    <>
+                      <Button type="button" size="sm" variant="outline" className="h-7" onClick={() => onDecide(branch.key, 'return')}>
+                        Trả lại
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-destructive"
+                        onClick={() => onDecide(branch.key, 'reject')}
+                      >
+                        Từ chối
+                      </Button>
+                    </>
+                  )}
+                </div>
               )}
             </li>
           )

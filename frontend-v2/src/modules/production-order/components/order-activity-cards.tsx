@@ -1,11 +1,16 @@
+import { useState } from 'react'
+
 import { Badge } from '@/shared/ui/badge'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
 import { orderMockAuditEntries } from '../api/production-order-api'
 import { APPROVAL_STATE } from '../config/order-status'
-import { useOrderBranches } from '../hooks/use-production-orders'
+import { useDeptMutations, useOrderBranches } from '../hooks/use-production-orders'
 import type { OrderApprovalBranch, ProductionOrderDetail } from '../types/production-order'
 import { ApprovalBranchesGrid } from './approval-branches-grid'
+import { DeptInfoDialog } from './dept-info-dialog'
+import { fieldError } from './order-action-dialogs'
+import { ReasonDialog } from './reason-dialog'
 import { SharedApprovalCard, type MockApprovalEvent } from './shared-approval-card'
 import { SharedAttachmentsCard } from './shared-attachments-card'
 import { SharedAuditCard } from './shared-audit-card'
@@ -37,9 +42,19 @@ function mockEvents(branches: OrderApprovalBranch[] | null | undefined): MockApp
     }))
 }
 
+const DECIDE_TEXT = {
+  return: { title: 'Trả lại đơn', confirm: 'Trả lại', description: 'Đơn về người lập để sửa rồi gửi duyệt lại.' },
+  reject: { title: 'Từ chối đơn', confirm: 'Từ chối', description: 'Từ chối cả đơn; đơn về người lập.' },
+} as const
+
 function BranchesSection({ order }: { order: ProductionOrderDetail }) {
   const { data: branches } = useOrderBranches(order.id)
+  const { decide } = useDeptMutations(order.id)
+  const [info, setInfo] = useState<{ code: string; approving: boolean } | null>(null)
+  const [deciding, setDeciding] = useState<{ code: string; kind: 'return' | 'reject' } | null>(null)
+  const [reasonError, setReasonError] = useState('')
   const badge = approvalStateBadge(order)
+  const decideText = deciding ? DECIDE_TEXT[deciding.kind] : null
   return (
     <div className="space-y-2">
       <Badge variant="outline" className={cn('border-transparent font-medium', badge.tone)}>
@@ -49,8 +64,42 @@ function BranchesSection({ order }: { order: ProductionOrderDetail }) {
         <ApprovalBranchesGrid
           hint="Pháp lý duyệt trước (chặng 1); Pháp lý duyệt xong thì sáu bộ phận còn lại duyệt cùng lúc (chặng 2)."
           branches={branches.map((branch) => ({ ...branch, key: branch.dept_code, name: branch.dept_name }))}
+          onOpenInfo={(code, approving) => setInfo({ code, approving })}
+          onDecide={(code, kind) => setDeciding({ code, kind })}
         />
       )}
+      <DeptInfoDialog
+        orderId={order.id}
+        deptCode={info?.code ?? null}
+        approving={info?.approving ?? false}
+        onClose={() => setInfo(null)}
+      />
+      <ReasonDialog
+        open={deciding !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeciding(null)
+            setReasonError('')
+          }
+        }}
+        title={decideText?.title ?? ''}
+        description={decideText?.description}
+        confirmText={decideText?.confirm ?? ''}
+        cancelText="Bỏ qua"
+        destructive={deciding?.kind === 'reject'}
+        pending={decide.isPending}
+        error={reasonError}
+        onConfirm={(reason) => {
+          if (!deciding) return
+          decide.mutate(
+            { code: deciding.code, kind: deciding.kind, reason },
+            {
+              onSuccess: () => setDeciding(null),
+              onError: (error) => setReasonError(fieldError(error, 'reason')),
+            },
+          )
+        }}
+      />
     </div>
   )
 }
