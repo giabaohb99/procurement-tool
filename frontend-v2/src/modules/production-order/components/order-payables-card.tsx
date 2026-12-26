@@ -22,6 +22,8 @@ import { CardBodySkeleton, CardEmpty, LazyCard } from './lazy-card'
 
 interface OrderPayablesCardProps {
   orderId: number
+  /** Có `production_price.read`. Không có (người chỉ có quyền lập yêu cầu thanh toán, plan 52) thì ẩn mọi ô đơn giá. */
+  canSeePrice: boolean
   /** Máy chủ cho sửa đơn giá, thuế suất (`actions.can_edit_price`, quyền production_price.write). */
   canEditPrice: boolean
 }
@@ -44,10 +46,10 @@ const REQUEST_TONE: Record<string, string> = {
  * khoản phải trả theo phiếu nhập có dòng Tổng, bảng yêu cầu thanh toán cùng nút *Tạo yêu cầu thanh toán* mở phiếu của
  * phần Tài chính điền sẵn các khoản còn chưa đề nghị (duyệt và chi vẫn ở Tài chính).
  */
-export function OrderPayablesCard({ orderId, canEditPrice }: OrderPayablesCardProps) {
+export function OrderPayablesCard({ orderId, canSeePrice, canEditPrice }: OrderPayablesCardProps) {
   return (
     <LazyCard title="Công nợ nơi gia công" icon={Wallet} actions={<RemainingBadge orderId={orderId} />}>
-      {() => <PayablesBody orderId={orderId} canEditPrice={canEditPrice} />}
+      {() => <PayablesBody orderId={orderId} canSeePrice={canSeePrice} canEditPrice={canEditPrice} />}
     </LazyCard>
   )
 }
@@ -63,7 +65,7 @@ function RemainingBadge({ orderId }: { orderId: number }) {
   )
 }
 
-function PayablesBody({ orderId, canEditPrice }: OrderPayablesCardProps) {
+function PayablesBody({ orderId, canSeePrice, canEditPrice }: OrderPayablesCardProps) {
   const { data, isLoading } = useOrderPayables(orderId)
   if (isLoading) return <CardBodySkeleton rows={4} />
   if (!data) return <CardEmpty>Không tải được công nợ của đơn.</CardEmpty>
@@ -90,9 +92,10 @@ function PayablesBody({ orderId, canEditPrice }: OrderPayablesCardProps) {
         cho các lần nhập đã có.
       </p>
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-        {data.lines.map((line) => (
-          <LinePrice key={line.order_line_id} orderId={orderId} line={line} editable={canEditPrice} />
-        ))}
+        {canSeePrice &&
+          data.lines.map((line) => (
+            <LinePrice key={line.order_line_id} orderId={orderId} line={line} editable={canEditPrice} />
+          ))}
         <div className="min-w-0">
           <Label className="mb-1.5">Thuế suất của nơi gia công</Label>
           <ReadOnlyValue>
@@ -105,7 +108,7 @@ function PayablesBody({ orderId, canEditPrice }: OrderPayablesCardProps) {
           </ReadOnlyValue>
         </div>
       </div>
-      <EntriesTable data={data} />
+      <EntriesTable data={data} showPrice={canSeePrice} />
       <RequestsTable data={data} />
     </div>
   )
@@ -175,7 +178,8 @@ function LinePrice({ orderId, line, editable }: { orderId: number; line: Payable
   )
 }
 
-function EntriesTable({ data }: { data: OrderPayables }) {
+function EntriesTable({ data, showPrice }: { data: OrderPayables; showPrice: boolean }) {
+  const columns = showPrice ? 8 : 7
   return (
     <section className="space-y-2">
       <h3 className="text-sm font-semibold">Khoản phải trả theo phiếu nhập</h3>
@@ -187,7 +191,7 @@ function EntriesTable({ data }: { data: OrderPayables }) {
               <th className="px-3 py-2">Phiếu nhập</th>
               <th className="px-3 py-2">Mã hàng</th>
               <th className="px-3 py-2 text-right">Số nhập</th>
-              <th className="px-3 py-2 text-right">Đơn giá</th>
+              {showPrice && <th className="px-3 py-2 text-right">Đơn giá</th>}
               <th className="px-3 py-2 text-right">Trước thuế</th>
               <th className="px-3 py-2 text-right">Thuế</th>
               <th className="px-3 py-2 text-right">Thành tiền</th>
@@ -196,7 +200,7 @@ function EntriesTable({ data }: { data: OrderPayables }) {
           <tbody>
             {data.entries.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-3 py-3 text-center text-muted-foreground">
+                <td colSpan={columns} className="px-3 py-3 text-center text-muted-foreground">
                   Chưa có khoản phải trả: cần lần nhập đã vào sổ và dòng có đơn giá.
                 </td>
               </tr>
@@ -218,7 +222,11 @@ function EntriesTable({ data }: { data: OrderPayables }) {
                   <td className="px-3 py-2">{entry.stock_doc_code}</td>
                   <td className="px-3 py-2">{entry.product_code}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatQty(entry.qty)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{entry.unit_price == null ? <span>—</span> : formatUnitPrice(entry.unit_price)}</td>
+                  {showPrice && (
+                    <td className="px-3 py-2 text-right tabular-nums">
+                      {entry.unit_price == null ? <span>—</span> : formatUnitPrice(entry.unit_price)}
+                    </td>
+                  )}
                   <td className="px-3 py-2 text-right tabular-nums">{formatMoney(entry.amount)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{Number(entry.vat) ? formatMoney(entry.vat) : <span>—</span>}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{formatMoney(entry.total)}</td>
@@ -229,7 +237,7 @@ function EntriesTable({ data }: { data: OrderPayables }) {
           {data.entries.length > 0 && (
             <tfoot>
               <tr className="border-t font-semibold">
-                <td colSpan={7} className="px-3 py-2">
+                <td colSpan={columns - 1} className="px-3 py-2">
                   Tổng
                 </td>
                 <td className="px-3 py-2 text-right tabular-nums">{vnd(data.entries_total)}</td>

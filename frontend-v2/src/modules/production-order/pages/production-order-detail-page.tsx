@@ -245,7 +245,10 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               )
             }
           />
-          {canSeePrice && <OrderPayablesCard orderId={order.id} canEditPrice={Boolean(actions.can_edit_price)} />}
+          {/*  Plan điều 52 (A1 chốt): người chỉ có quyền lập yêu cầu thanh toán cũng thấy thẻ để bấm nút, nhưng không thấy đơn giá. */}
+          {(canSeePrice || can('payment_request', 'create')) && (
+            <OrderPayablesCard orderId={order.id} canSeePrice={canSeePrice} canEditPrice={Boolean(actions.can_edit_price)} />
+          )}
           <OrderTrailingCards order={order} />
         </div>
 
