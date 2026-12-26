@@ -109,7 +109,14 @@ function LineBody({
           </Label>
           {line.can_edit_qty ? (
             <>
-              <NumberInput id="line-qty-ordered" aria-label="SL đặt" value={qtyOrdered} onChange={setQtyOrdered} />
+              <NumberInput
+                id="line-qty-ordered"
+                aria-label="SL đặt"
+                value={qtyOrdered}
+                className={qtyOrdered <= 0 ? 'border-destructive' : undefined}
+                onChange={setQtyOrdered}
+              />
+              {qtyOrdered <= 0 && <p className="mt-1 text-xs text-destructive">Số đặt phải lớn hơn 0</p>}
               <p className="mt-1 text-xs text-muted-foreground">
                 Sửa được kể cả sau khi đã gửi nơi gia công, không phải duyệt lại; máy ghi nhật ký.
               </p>

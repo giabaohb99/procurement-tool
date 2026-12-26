@@ -5,6 +5,7 @@
 | 0.1 | 26/12/2026 | Agent 3 | Agent 2 | Bản phác cổng 1 (gói G6), chưa lập trình. Viết sau khi đọc `app/core/export_xlsx.py`, `app/modules/attachment/controller.py` (chuỗi chứng từ, tệp nén), `app/core/document_types.py`, `app/modules/labor_contract/docx_engine.py` tại commit 247f1ccff |
 | 0.2 | 26/12/2026 | Agent 3 | Agent 2 | Sửa theo 10 điểm rà của Agent 2 (so với bản mẫu và `thiet-ke-man-hinh.md` mục M11): tên và chỗ đặt nút theo bản mẫu, hộp xem trước trước khi in, hai đường dữ liệu JSON cho xem trước và trang in, màn cấu hình liệt kê mọi nơi gia công và mở hộp thoại, tệp vật tư bao bì đính ở thẻ Chứng từ có ô chọn dòng, bảng quyền theo thao tác; thêm ba câu hỏi Q5 tới Q7 về chỗ khác bản mẫu |
 | 0.3 | 26/12/2026 | Agent 3 | Không thêm vòng rà (A1) | A1 chốt Q1 tới Q4 theo ý chủ dự án: **chỉ làm bản cơ bản**. Giai đoạn này chỉ có mẫu mặc định 18 cột và bản in Danh sách hàng cần nhận; mẫu riêng, tải lên, xem trước mẫu, tệp nén cả bộ, nút tải bộ gửi nơi gia công để lát 2 |
+| 0.5 | 26/12/2026 | Agent 3 | Agent 4 | Sửa theo rà của Agent 4: số cần nhận không tính nhập mẫu; nhãn, cột STT, đầu tờ, ô ký theo bản mẫu; ô số bỏ dấu chấm thừa; gộp truy vấn (in đơn 4 câu, danh sách nhận 3 câu) |
 | 0.4 | 26/12/2026 | Agent 3 | Agent 4 (kiểm) | Đã lập trình bản cơ bản. A1 chốt Q5 **B**, Q6 **A** (hộp cấu hình là việc lát 2), Q7 **A**; toàn bộ phần in thuộc Agent 3. Năm cột vật tư bao bì đổi theo plan điều 25: lấy từ ô bộ phận Vật tư bao bì ghi khi duyệt (mục 5, thay cho cách ghi tên tệp). Danh sách hàng cần nhận mỗi dòng đơn một dòng, 10 cột (mục 7) |
 
 Tài liệu cha: [plan.md](plan.md) mục 9, 12 (màn 7, 9), 18.5, 18.6. Dữ liệu: [thiet-ke-du-lieu.md](thiet-ke-du-lieu.md). Duyệt: [thiet-ke-luong-phe-duyet-nhieu-nhanh.md](thiet-ke-luong-phe-duyet-nhieu-nhanh.md).
@@ -73,7 +74,7 @@ Khóa đầu đơn (điền một lần):
 | `ghi_chu_ncc` | Ghi chú NCC | |
 | `tong_thung`, `tong_thanh_pham` | Tổng thùng, tổng thành phẩm kể cả mẫu | 80; 8.020 |
 
-Khóa dòng (lặp mỗi dòng đơn), đúng 18 cột của plan mục 18.5:
+Khóa dòng (lặp mỗi dòng đơn), đúng 18 cột của plan mục 18.5. **Bản 0.5 (Agent 4 rà 26/12):** thêm cột *STT* đầu bảng; nhãn cột in theo bản mẫu đã duyệt (`PCOLS`): *Màu BTP*, *Số lượng (thùng)*, *Số lượng thành phẩm, kể cả mẫu*, năm cột *VTBB: Chai/Xô/Can*, *VTBB: Nắp*, *VTBB: Nhãn/Túi*, *VTBB: NDT*, *VTBB: Thùng*; hai cột cấu thành ghi kiểu *Bên mình: a, b; Khách hàng: c; NCC: d* (mỗi bên ghép giá trị khối Nguyên liệu rồi Vật tư bao bì). Đầu tờ: *ĐƠN ĐẶT HÀNG GIA CÔNG*, *Số · Ngày* (ngày gửi, chưa gửi thì ngày in), *Kính gửi: nơi gia công*; hai ô ký *Bên đặt hàng*, *Nơi gia công xác nhận*; hàng tổng ghi số thùng chẵn và tổng thành phẩm:
 
 | # | Khóa | Nhãn | Lấy từ |
 |---|---|---|---|
@@ -253,7 +254,7 @@ Plan mục 12 màn 9 và 18.6. Lập từ một đơn: hàng **còn ở kho nơi
 
 Ví dụ: mã A nhập tại nơi gia công 3.000 gói lô L1 ngày 02/01 và 2.020 gói lô L2 ngày 05/01, đã nhận về 3.000 gói lô L1. Bản in có một dòng: mã A, lô L2, ngày sản xuất 05/01/2027, 20 thùng 20 gói, tổng 2.020.
 
-**Bản 0.4 (đã lập trình, A1 chốt Q5 B):** đúng bản mẫu, mỗi dòng đơn một dòng, 10 cột: STT, mã hàng, tên sản phẩm, tên pháp lý, ĐVT, số lượng thùng, số lượng lẻ, tổng thành phẩm, ngày sản xuất, ghi chú. Số còn = số đã làm − số đã nhận về (số đã nhận về của dòng đơn đã trừ phần trả hàng), chỉ in dòng còn lớn hơn 0; ngày sản xuất là ngày mới nhất của các lần nhập loại 1 tới 3 chưa bỏ, đã vào sổ. Bảng tách theo lô ở trên để sau.
+**Bản 0.5 (đã lập trình, A1 chốt Q5 B; Agent 4 rà theo phiếu T33 và hàm `oPick` của bản mẫu):** mỗi dòng đơn một dòng, 10 cột: STT, *Mã HH*, tên sản phẩm, tên pháp lý, ĐVT, số lượng thùng, *Số lượng lẻ chai, gói*, tổng thành phẩm, ngày sản xuất, ghi chú. Số cần nhận = nhập thành phẩm + nhập dư − nhận về + trả hàng, theo số đã vào sổ của lần nhập chưa bỏ; **không tính nhập mẫu** (mẫu đi Lab, không về kho công ty). Chỉ in dòng còn lớn hơn 0; ngày sản xuất là ngày mới nhất của lần nhập thành phẩm hoặc nhập dư. Bảng tách theo lô ở trên để sau.
 
 **Khác bản mẫu (phương án A, không làm):** bản mẫu in mỗi dòng đơn một dòng, ngày sản xuất là ngày mới nhất, 10 cột. Tách theo lô thêm cột *Số lô* và có thể nhiều dòng hơn, nhưng thủ kho đối chiếu được từng lô khi nhận và ngày sản xuất không bị gộp sai khi một dòng có hai lô khác ngày (ví dụ trên, nếu chưa nhận lô L1 thì bản mẫu chỉ ghi ngày 05/01 cho cả 5.020 gói). Cần A1 chấp nhận (câu Q5).
 
