@@ -109,10 +109,10 @@ Phần bộ máy dùng chung do Agent 3 thiết kế (gói G1). Ở đây chỉ 
 | Cần | Cách đáp |
 |---|---|
 | Khai hai loại chứng từ | `production_request` (luồng một bước, chế độ cũ), `production_order` (chặng 1 Pháp lý; chặng 2 sáu nhánh chạy cùng lúc) |
-| Tên nhánh trên việc duyệt | Bằng đúng `tab_production_dept.code` (`legal`, `material`, `packaging`, `cost`, `incident`, `qldl`, `prod_manager`) để khung ghi của bộ phận (M9) biết việc duyệt nào là của bộ phận nào |
+| Mã nhánh trên việc duyệt | `branch_code` trên bước và trên việc duyệt bằng đúng `tab_production_dept.code` (`PHAP_LY`, `NVL`, `VTBB`, `GIA_VON`, `SU_CO`, `QLDL`, `QLSX`). Sản xuất đăng ký danh sách mã cho bộ máy để màn khai luồng chọn (plan 0.7, A1 chốt 8). Khung ghi của bộ phận (M9) dùng mã này trong đường dẫn: `/depts/NVL` |
 | Bộ phận nào người xem thuộc về | Bộ máy trả danh sách mã nhánh mà người xem là người duyệt được (đích danh hoặc theo vai trò) cho một phiên duyệt. Khung ghi dùng danh sách này để quyết `can_edit` |
-| Gọi lại khi đổi | Khi một nhánh duyệt, trả lại, từ chối, hoặc cả phiên đủ duyệt, bộ máy gọi cầu nối của chứng từ trong cùng giao dịch. Cầu nối cập nhật `approval_state`, `approval_done`, `approval_total`, `approved_at`, khóa phần ghi của bộ phận (`locked_at`), rồi tính lại trạng thái đơn |
-| Lịch sử phê duyệt | Thẻ *Lịch sử phê duyệt* đọc đường chung của bộ máy theo loại và id chứng từ, trả thêm tên nhánh cho từng việc |
+| Gọi lại khi đổi | Khi một nhánh xong (`on_branch_approved`), phiên trả lại, từ chối, rút, hoặc đủ duyệt, bộ máy gọi cầu nối của chứng từ trong cùng giao dịch. Cầu nối cập nhật `approval_state` (đủ duyệt 3, trả lại 4, từ chối 5, rút về 1), `approval_done`, `approval_total`, `approved_at`, khóa hoặc mở phần ghi của bộ phận theo luật ở thiết kế dữ liệu mục 4.9, rồi tính lại trạng thái đơn |
+| Lịch sử phê duyệt | Thẻ *Lịch sử phê duyệt* đọc đường chung `GET /api/approvals/of/production_order/{id}` của bộ máy; khóa `stages[].branches[]` (thiết kế G1 mục 8) cho bảng *bộ phận, trạng thái, người ký, lúc ký*. Màn ghép `branches[].branch_code` với `dept_code` của khung ghi |
 | Việc cần duyệt | Màn duyệt chung hiện hai loại chứng từ mới với số, tên nơi gia công hoặc công ty, người lập |
 
 Ba đường riêng của đơn đi qua bộ máy (chi tiết ở mục 6.9): *Lưu và duyệt* của bộ phận, *Trả lại*, *Từ chối*. Lát a lên dev một mình được: chưa có chứng từ sản xuất thì bộ máy chạy luồng cũ y như trước.
@@ -362,7 +362,7 @@ Hai ngày đủ không nằm trong `fields` mà là hai cột cố định `read
 Ví dụ một phần kết quả của khối Nguyên liệu:
 
 ```json
-{"dept_code": "material", "has_ready_dates": true, "locked": false, "can_edit": true,
+{"dept_code": "NVL", "has_ready_dates": true, "locked": false, "can_edit": true,
  "state_options": [{"value": 1, "label": "Đủ tồn"}, {"value": 3, "label": "Mua"}],
  "fields": [{"field_key": "formula", "label": "Công thức", "data_type": 1, "options": null}],
  "rows": [{"order_line_id": 52, "product_code": "A01", "state": 3, "ready_date_internal": "2027-01-05",
