@@ -50,6 +50,11 @@ describe('validateDocumentForm / toCreateBody', () => {
 
   it('same day is fine; Vô hạn ignores a leftover expiry date in the box', () => {
     expect(validateDocumentForm({ ...emptyDocumentForm(), valid_from: '2026-05-01', valid_to: '2026-05-01' })).toBeNull()
+    //  duoc-CR-914 (L8): giấy hết hạn trước ngày cấp từng lưu được; giấy cũ đang sai mà không đổi ngày thì vẫn sửa ô khác.
+    const beforeIssued = { ...emptyDocumentForm(), issued_date: '2026-05-01', valid_to: '2026-04-30' }
+    expect(validateDocumentForm(beforeIssued)).toBe('Ngày hết hạn không được trước ngày cấp')
+    expect(validateDocumentForm(beforeIssued, { checkDates: false })).toBeNull()
+    expect(validateDocumentForm({ ...beforeIssued, valid_to: '2026-05-01' })).toBeNull()
     expect(validateDocumentForm({ ...emptyDocumentForm(), valid_from: '2026-05-01', valid_to: '2020-01-01', is_perpetual: true })).toBeNull()
   })
 

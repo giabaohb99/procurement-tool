@@ -68,6 +68,6 @@ export const processorApi = {
 
   listDue: (params: DueParams) => apiGet<DueResult>('/api/processor-documents/due', { params }),
 
-  listLegalExpiring: (params: { within_days?: number; page?: number; size?: number }) =>
+  listLegalExpiring: (params: { within_days?: number; processor_id?: number; brand_id?: number; q?: string; page?: number; size?: number }) =>
     apiGet<LegalExpiringResult>('/api/legal-documents/expiring', { params }),
 }

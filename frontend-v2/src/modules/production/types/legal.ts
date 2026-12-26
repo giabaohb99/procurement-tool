@@ -101,6 +101,53 @@ export type LegalNameListParams = {
   page_size?: number
 }
 
+/** Bộ lọc và thứ tự của `GET /api/legal-records` (B10, duoc-CR-915); đường xuất nhận y hệt, trừ trang. */
+export type LegalRecordListParams = {
+  q?: string
+  category?: number
+  biz_status?: number
+  ownership_type?: number
+  supply_mode?: number
+  party?: string
+  party_role?: number
+  brand_id?: number
+  company_id?: number
+  processor_id?: number
+  invoice_company_id?: number
+  state?: number
+  sort_by?: string
+  sort_dir?: 'asc' | 'desc'
+  page?: number
+  page_size?: number
+}
+
+/** Một dòng danh sách THEO HỒ SƠ (`GET /api/legal-records`). `scopes` rỗng là hồ sơ áp cho mọi mã mang tên. */
+export type LegalRecordListItem = {
+  id: number
+  record_no: number
+  legal_name_id: number
+  legal_name: string
+  legal_name_code: string
+  category: number
+  category_label: string
+  active_ingredient: string
+  biz_status: number
+  biz_status_label: string
+  ownership_type: number
+  ownership_type_label: string
+  supply_mode: number
+  supply_mode_label: string
+  invoice_in_company_id: number | null
+  invoice_company_name: string
+  is_active: boolean
+  state: number
+  state_label: string
+  nearest_valid_to: string | null
+  parties: LegalParty[]
+  scopes: LegalScope[]
+  product_count: number
+}
+
 export type LegalNameInput = {
   name: string
   code?: string
@@ -167,6 +214,9 @@ export type LegalExpiringParams = {
   state?: string[]
   doc_type?: number
   only_in_business?: boolean
+  processor_id?: number
+  brand_id?: number
+  q?: string
   page?: number
   size?: number
 }

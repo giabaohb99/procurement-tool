@@ -563,6 +563,8 @@ export const appRoutes = {
     supplierDetail: (id: number | string) => `/production/suppliers/${id}`,
     /** Danh mục Sản phẩm & Vật tư bao bì. */
     productNew: '/production/products/new',
+    /** Tra mã theo thuộc tính trong một phân loại (duoc-CR-915, B02). */
+    productFinder: '/production/product-finder',
     productCopy: (id: number | string) => `/production/products/new?from=${id}`,
     products: '/production/products',
     /** Trang Thêm điền sẵn mã vạch vừa quét mà chưa sản phẩm nào có. */
@@ -576,6 +578,11 @@ export const appRoutes = {
     /** Phân loại vật tư / bao bì / nguyên liệu. */
     itemGroups: '/production/item-groups',
     itemGroupDetail: (id: number | string) => `/production/item-groups/${id}`,
+    /** Ba báo cáo sản phẩm (duoc-CR-915): `?view=readiness | cleanup | same-core`. */
+    productReports: '/production/product-reports',
+    /** Thương hiệu hàng hóa (duoc-CR-915), KHÁC bộ phận đặt hàng của Thu mua. */
+    productBrands: '/production/product-brands',
+    productBrandDetail: (id: number | string) => `/production/product-brands/${id}`,
     /** Từ điển thuộc tính sản phẩm (duoc-CR-886): cổ chai, dung tích, màu... và các lựa chọn. */
     attributes: '/production/attributes',
     attributeTemplates: '/production/attributes?view=template',
@@ -621,6 +628,8 @@ export const appRoutes = {
     orderDetail: (id: number | string) => `/production/orders/${id}`,
     orderEdit: (id: number | string) => `/production/orders/${id}/edit`,
     progress: '/production/progress',
+    /** Nhật ký sản phẩm (duoc-CR-915, B15): nhật ký nghiệp vụ của sản phẩm, định mức, tên pháp lý và danh mục liên quan. */
+    productLogs: '/production/product-logs',
   },
   hr: {
     root: '/hr',

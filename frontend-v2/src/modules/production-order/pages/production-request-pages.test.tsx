@@ -195,16 +195,31 @@ describe('M2 chi tiết Yêu cầu sản xuất', () => {
 })
 
 describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
-  it('bỏ trống mà bấm Lưu: báo đúng ô thiếu, không gửi gì', async () => {
+  it('bỏ trống mà bấm Gửi duyệt: báo đúng ô thiếu, không gửi gì', async () => {
     const before = getMockDb().requests.length
     const { user } = openPage(routes.requestNew)
-    await user.click(await screen.findByRole('button', { name: 'Lưu' }))
+    await user.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
     for (const message of ['Chọn mã hàng', 'Số thùng phải lớn hơn 0', 'Mỗi dòng cần ngày cần hàng']) {
       expect(await screen.findByText(message, { selector: 'p' })).toBeInTheDocument()
     }
     expect(screen.getByText('Chọn công ty', { selector: 'p' })).toBeInTheDocument()
     expect(screen.getByText('Chọn thương hiệu', { selector: 'p' })).toBeInTheDocument()
     expect(getMockDb().requests).toHaveLength(before)
+  })
+
+  it('lưu nháp được khi thiếu ngày và số thùng; gửi duyệt nháp đó thì báo đúng dòng thiếu, vẫn là nháp', async () => {
+    stored(24).lines[1].box_qty = 0
+    stored(24).lines[1].need_date = ''
+    const { router, user } = openPage(routes.requestEdit(24))
+    await user.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
+    expect(await screen.findByText('Mỗi dòng cần ngày cần hàng', { selector: 'p' })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe(routes.requestEdit(24))
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.requestDetail(24)))
+    await screen.findByRole('heading', { name: 'YCSX00024' })
+    await user.click(screen.getByRole('button', { name: 'Gửi duyệt' }))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Dòng 2: chưa có số thùng (và 1 lỗi khác)'))
+    expect(stored(24).base_status).toBe(10)
   })
 
   it('lập đủ rồi Gửi duyệt: gõ ngày thiếu năm, bấm đúp chỉ ra một yêu cầu, sang trang chi tiết không bị hỏi', async () => {

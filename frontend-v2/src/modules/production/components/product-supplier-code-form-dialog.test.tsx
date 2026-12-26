@@ -77,9 +77,33 @@ describe('ProductSupplierCodeFormDialog', () => {
 
   it('thêm mà chưa chọn nhà cung cấp: báo lỗi ở ô, không gọi API', async () => {
     renderDialog(null)
+    fireEvent.change(screen.getByLabelText('Mã bên họ'), { target: { value: 'A-1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(await screen.findByText('Chọn nhà cung cấp')).toBeInTheDocument()
     expect(state.create).not.toHaveBeenCalled()
+  })
+
+  it('refuses a pair without their code, and refuses clearing an existing one (duoc-CR-914)', async () => {
+    const { unmount } = renderDialog(null)
+    fireEvent.change(screen.getByLabelText('Mã bên họ'), { target: { value: '   ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await screen.findByText('Mã bên họ không được để trống')).toBeInTheDocument()
+    expect(state.create).not.toHaveBeenCalled()
+    unmount()
+    renderDialog(pair())
+    fireEvent.change(screen.getByLabelText('Mã bên họ'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await screen.findByText('Mã bên họ không được để trống')).toBeInTheDocument()
+    expect(state.update).not.toHaveBeenCalled()
+  })
+
+  it('an old pair that never had a code can still save its note', async () => {
+    state.update.mockResolvedValue(pair({ supplier_item_code: '', status: 1 }))
+    const { container } = renderDialog(pair({ supplier_item_code: '', status: 1 }))
+    const note = (container.ownerDocument.querySelector('textarea') as HTMLTextAreaElement)
+    fireEvent.change(note, { target: { value: 'đợi mã' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(state.update).toHaveBeenCalledWith({ id: 1, patch: { note: 'đợi mã' } }))
   })
 
   it('ô hệ số trống: thêm ghi tự tính, sửa ghi giữ nguyên', () => {

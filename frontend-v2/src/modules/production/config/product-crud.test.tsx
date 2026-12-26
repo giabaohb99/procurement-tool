@@ -209,6 +209,16 @@ describe('PRODUCT_CRUD_CONFIG tạo mã và loại mã', () => {
     expect(status?.key).toBe('biz_status')
   })
 
+  it('has a stock tracking switch, on by default and hidden for fees and services', () => {
+    const stock = field('is_stock_item')
+    expect(stock).toMatchObject({ type: 'switch', label: 'Có quản tồn kho', defaultValue: true })
+    expect(stock?.showWhen?.({ item_role: '5' })).toBe(false)
+    expect(stock?.showWhen?.({ item_role: 5 })).toBe(false)
+    expect(stock?.showWhen?.({ item_role: '4' })).toBe(true)
+    expect(stock?.showWhen?.({})).toBe(true)
+    expect(PRODUCT_CRUD_CONFIG.buildPayload?.({ item_role: '1', is_stock_item: false })).toEqual({ item_role: 1, is_stock_item: false })
+  })
+
   it('header has a stock chip slot so the product page links to Kho', () => {
     expect(PRODUCT_CRUD_CONFIG.chipsSuffix).toBeTypeOf('function')
   })

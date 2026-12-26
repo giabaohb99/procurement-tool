@@ -90,3 +90,144 @@ export interface WaitingLineParams {
   page?: number
   page_size?: number
 }
+
+/* ---------- Trang tạo, sửa đơn (mục 6.3) ---------- */
+
+/** Một dòng của đường điền sẵn `GET prefill?request_line_ids=`. */
+export interface OrderPrefillLine {
+  request_line_id: number
+  request_code: string
+  company_id: number
+  product_id: number
+  product_code: string
+  product_name: string
+  legal_name: string
+  unit_name: string
+  pack_size: number
+  brand_name: string
+  wish_processor_name: string
+  /** Số chưa lên đơn của dòng yêu cầu, đã trừ mọi đơn (kể cả đơn đang sửa). */
+  qty_remaining: string
+}
+
+export interface OrderPrefill {
+  suggested_processor_id: number | null
+  suggested_processor_name: string
+  suggested_company_id: number | null
+  suggested_company_name: string
+  lines: OrderPrefillLine[]
+}
+
+export interface OrderSaveLineInput {
+  /** Có khi sửa dòng đã có; dòng không gửi lên là bỏ. */
+  id?: number
+  request_line_id: number | null
+  product_id: number
+  qty_ordered: string
+  qty_sample: string
+}
+
+export interface OrderSaveInput {
+  company_id: number
+  processor_id: number
+  order_date: string
+  note: string
+  lines: OrderSaveLineInput[]
+}
+
+export interface OrderSaveResult {
+  id: number
+  code: string
+  warnings?: { code: string; message: string }[]
+  /** Chỉ khi sửa: đổi nơi gia công hoặc công ty làm bảy bộ phận duyệt lại từ đầu. */
+  approval_reset?: boolean
+}
+
+/* ---------- Gói chính của trang chi tiết (mục 6.4) ---------- */
+
+/** Khối thao tác do máy chủ tính (mục 3.3); màn chỉ ẩn hiện nút theo khối này. */
+export interface OrderActions {
+  can_edit?: boolean
+  can_submit?: boolean
+  can_split?: boolean
+  split_disabled_reason?: string
+  can_close?: boolean
+  can_reopen?: boolean
+  can_change_status?: boolean
+  can_set_cancelled?: boolean
+  can_edit_sent_date?: boolean
+  can_edit_dates?: boolean
+  can_edit_texts?: boolean
+  can_edit_price?: boolean
+  can_upload?: boolean
+}
+
+export interface OrderDetailLine {
+  id: number
+  line_no: number
+  product_id: number
+  product_code: string
+  product_name: string
+  legal_name: string
+  category_name: string
+  unit_name: string
+  pack_size: number
+  brand_name: string
+  qty_ordered: string
+  qty_sample: string
+  qty_sent: string
+  qty_produced: string
+  qty_invoiced: string
+  qty_received: string
+  qty_returned: string
+  qty_remaining: string
+  produce_label: 'under' | 'exact' | 'over'
+  receipt_count: number
+  request_line_id: number | null
+  request_code: string
+  wish_processor_name: string
+}
+
+export interface ProductionOrderDetail {
+  id: number
+  code: string
+  company_id: number
+  company_name: string
+  requests: { id: number; code: string }[]
+  processor_id: number
+  processor_name: string
+  owner_id: number
+  owner_name: string
+  order_date: string
+  sent_date: string | null
+  material_ready_date: string | null
+  expected_date: string | null
+  plan_change_note: string
+  processor_note: string
+  note: string
+  split_from: { id: number; code: string } | null
+  status: number
+  status_label: string
+  /** 1 máy tính, 2 đặt tay. */
+  status_mode: 1 | 2
+  auto_status: number
+  auto_status_label: string
+  manual_by_name: string
+  manual_at: string | null
+  manual_reason: string
+  closed: boolean
+  close_reason: string
+  fully_received: boolean
+  approval_state: number
+  approval_done: number
+  approval_total: number
+  approved_at: string | null
+  warning: OrderWarning
+  delay_days: number
+  material_ready_all_date: string | null
+  processor_check: 'match' | 'mismatch' | null
+  last_receipt_date: string | null
+  qty_invoiced_not_received_total: string
+  lines: OrderDetailLine[]
+  actions: OrderActions
+}

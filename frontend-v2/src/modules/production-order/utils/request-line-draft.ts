@@ -117,12 +117,13 @@ export function leadDays(requestDate: string, needDate: string): number | null {
   return Number.isNaN(from) || Number.isNaN(to) ? null : Math.round((to - from) / 86_400_000)
 }
 
-export function validateRequestLine(line: RequestLineDraft): RequestLineErrors {
+/** Lưu nháp chỉ chặn thứ máy chủ không lưu được (mã hàng, quy cách); số thùng và ngày chỉ đòi khi gửi duyệt (plan điều 31). */
+export function validateRequestLine(line: RequestLineDraft, forSubmit: boolean): RequestLineErrors {
   const errors: RequestLineErrors = {}
   if (!line.product_id) errors.product_id = 'Chọn mã hàng'
-  if (line.qty_carton <= 0) errors.qty_carton = 'Số thùng phải lớn hơn 0'
+  if (forSubmit && line.qty_carton <= 0) errors.qty_carton = 'Số thùng phải lớn hơn 0'
   if (line.product_id && line.pack_size <= 0) errors.pack_size = 'Chưa có quy cách thùng, bấm nút cây viết để ghi'
-  if (!line.need_date) errors.need_date = 'Mỗi dòng cần ngày cần hàng'
+  if (forSubmit && !line.need_date) errors.need_date = 'Mỗi dòng cần ngày cần hàng'
   return errors
 }
 
@@ -132,7 +133,7 @@ export function toRequestLineInput(line: RequestLineDraft): ProductionRequestLin
     product_id: line.product_id ?? 0,
     qty_carton: String(line.qty_carton),
     pack_size: line.pack_size,
-    need_date: line.need_date,
+    need_date: line.need_date || null,
     wish_processor_id: line.wish_processor_id,
     request_kind: line.request_kind.trim(),
     bdm_btp_code: line.bdm_btp_code.trim(),

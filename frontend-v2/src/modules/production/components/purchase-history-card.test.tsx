@@ -25,6 +25,14 @@ describe('PurchaseHistoryCard', () => {
     expect(screen.getByText('DEGO Holding')).toBeInTheDocument()
   })
 
+  it('shows the received quantity the amount is based on, and hides it for old Excel rows', () => {
+    const { unmount } = renderCard({ ...base, extra: { qty_received: 1200 } } as PurchaseHistoryRow)
+    expect(screen.getByText('1.200 Kg')).toBeInTheDocument()
+    unmount()
+    renderCard(base)
+    expect(screen.queryByText('Số lượng nhận')).toBeNull()
+  })
+
   it('thiếu quyền xem nhà cung cấp thì không lộ tên nhà cung cấp', () => {
     renderCard(base, { showPartner: false })
     expect(screen.queryByText('Cầm Hùng')).toBeNull()

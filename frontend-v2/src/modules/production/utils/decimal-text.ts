@@ -49,9 +49,19 @@ export function normalizeDecimal(value: number | string | null | undefined, plac
 
 export type ParsedDecimal = { value: string | null; error?: undefined } | { value?: undefined; error: string }
 
-/** Chuỗi người gõ thành chuỗi chuẩn: nhận `,` và `.` làm dấu thập phân; trống là `null`; `0` là `'0'`; sai thì trả lỗi để hiện dưới ô. */
-export function parseDecimalInput(text: string, places: number): ParsedDecimal {
-  const cleaned = text.trim().replace(',', '.')
+/** Nhóm hàng nghìn kiểu Việt Nam: `1.000`, `1.234.567`, `1.234,5`. Bắt đầu bằng 0 (`0.125`) thì là số lẻ, không phải nhóm nghìn. */
+const VI_GROUPED = /^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/
+
+/**
+ * Chuỗi người gõ thành chuỗi chuẩn: trống là `null`; `0` là `'0'`; sai thì trả lỗi để hiện dưới ô.
+ * `groupThousands` (ô LƯỢNG, duoc-CR-914): `1.000` là một nghìn như ô số của Kho; còn `1,5` và `1.5` đều là một phẩy năm.
+ * Không bật (tỷ trọng, hao hụt): dấu chấm luôn là thập phân, vì tỷ trọng hay gõ kiểu `1.085`.
+ * ⚠️ Chuỗi CHUẨN từ máy chủ (`1.234` là một phẩy hai ba bốn) KHÔNG đưa vào đây với `groupThousands`.
+ */
+export function parseDecimalInput(text: string, places: number, groupThousands = false): ParsedDecimal {
+  const trimmed = text.trim()
+  const plain = groupThousands && VI_GROUPED.test(trimmed) ? trimmed.replaceAll('.', '') : trimmed
+  const cleaned = plain.replace(',', '.')
   if (cleaned === '') return { value: null }
   if (!/^\d*\.?\d*$/.test(cleaned) || !/\d/.test(cleaned)) return { error: 'Chỉ nhập số, dùng dấu phẩy hoặc chấm cho phần lẻ' }
   const frac = cleaned.split('.')[1] ?? ''
@@ -72,9 +82,9 @@ export function formatDecimalInput(value: string | null): string {
 }
 
 /**
- * Chuỗi gõ có ĐÚNG một dấu chấm và đúng ba chữ số sau nó (`1.000`): người Việt dán từ Excel vi-VN hay hiểu đó là một nghìn, trong khi ô
- * này đọc dấu chấm là thập phân (`1.000` là 1). Không cấm (`0.125` là lượng hợp lệ), chỉ để ô nhắc.
+ * Chuỗi gõ có ĐÚNG một nhóm nghìn (`1.000`): ô lượng hiểu là một nghìn, nhưng người gõ có thể muốn số lẻ 1,000 nên ô nhắc cách hiểu.
+ * Hai nhóm trở lên hay đã có dấu phẩy thì rõ nghĩa, không nhắc.
  */
 export function looksLikeThousandsSeparator(text: string): boolean {
-  return /^\d{1,3}\.\d{3}$/.test(text.trim())
+  return /^[1-9]\d{0,2}\.\d{3}$/.test(text.trim())
 }

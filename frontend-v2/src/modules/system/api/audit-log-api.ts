@@ -5,6 +5,8 @@ export interface SystemAuditLogItem {
   id: number
   entity: string
   entity_id: number
+  /** Mã / tên bản ghi, chỉ có khi gọi bằng `entity__in`; rỗng = đã xóa hoặc không được xem. */
+  entity_label?: string
   action: string
   action_label: string
   message: string
@@ -15,6 +17,8 @@ export interface SystemAuditLogItem {
 
 export interface AuditLogListParams extends ListParams {
   entity?: string
+  /** Nhiều đối tượng cách nhau dấu phẩy (tối đa 20), không dùng chung với `entity`; đối tượng không được xem thì máy chủ bỏ qua. */
+  entity__in?: string
   entity_id?: number
   action?: string
   search?: string

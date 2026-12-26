@@ -52,8 +52,12 @@ export function useProcessorDue(params: DueParams, enabled = true) {
   })
 }
 
-export function useLegalExpiring(params: { within_days?: number; size?: number }, enabled: boolean) {
+export function useLegalExpiring(
+  params: { within_days?: number; processor_id?: number; brand_id?: number; q?: string; size?: number },
+  enabled: boolean,
+) {
   return useQuery({
+    placeholderData: keepPreviousData,
     queryKey: queryKeys.production.legalExpiring(params),
     queryFn: () => processorApi.listLegalExpiring(params),
     enabled,

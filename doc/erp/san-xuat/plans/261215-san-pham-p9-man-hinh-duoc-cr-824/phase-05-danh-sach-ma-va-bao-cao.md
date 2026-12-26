@@ -2,7 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.3 | 16/12/2026 | anh Được (NSU231) | **Xong** (đợt 3a máy chủ, 3b giao diện, rà mã độc lập đã sửa; còn: menu Nhật ký Sản phẩm riêng cần backend nhiều đối tượng, tách `product-crud.tsx` 309 dòng; chờ ca tay B1 đến B6) | duoc-CR-824-san-pham-p9-man-hinh |
+| 0.3 | 16/12/2026 | anh Được (NSU231) | **Xong** (đợt 3a máy chủ, 3b giao diện, rà mã độc lập đã sửa; menu Nhật ký sản phẩm riêng đã làm ở duoc-CR-915; còn: tách `product-crud.tsx` 309 dòng; chờ ca tay B1 đến B6) | duoc-CR-824-san-pham-p9-man-hinh |
 
 Thuộc [kế hoạch](plan.md). Ước lượng 4,5 ngày. Đợt 3. Làm sau [phase 04](phase-04-tra-cuu-dinh-muc.md). Chặn bởi BE-1 (D1), BE-5 (xuất B05), BE-6 (xuất
 B13), BE-7 (xuất danh sách mã); mục nào chưa có backend thì bỏ qua mục đó, không làm nửa vời. Căn cứ: B01, B13, B15 ở
@@ -79,7 +79,7 @@ Khổ 390: thẻ như màn duyệt CR-817 (`supplier-code-card.tsx`).
 - [x] D1 hai cột + lọc (BE-1 đã có) (3b, 16/12/2026)
 - [x] Tab tệp của mã (3b)
 - [x] Màn B13 gộp màn duyệt, chuyển hướng (3b)
-- [x] B15 nhãn (bom, legal_name, giấy tờ pháp lý) và đường mở bản ghi; KHÔNG thêm mục menu *Nhật ký Sản phẩm* vì màn nhật ký chỉ lọc MỘT đối tượng, mà nhật ký Sản phẩm trải trên nhiều đối tượng (3b)
+- [x] B15 nhãn (bom, legal_name, giấy tờ pháp lý) và đường mở bản ghi; KHÔNG thêm mục menu *Nhật ký Sản phẩm* vì màn nhật ký chỉ lọc MỘT đối tượng, mà nhật ký Sản phẩm trải trên nhiều đối tượng (3b). Đã thêm ở duoc-CR-915, khi máy chủ nhận nhiều đối tượng
 - [x] `hideActivity` (3b)
 - [x] Ba nút xuất (xuất mã dùng `GET /api/products/export`, không dùng `export/csv`) (3b)
 - [x] Bài kiểm mục 5; ba cổng; chạy thêm `src/shared/crud`, `src/modules/system` (3b)

@@ -30,6 +30,8 @@ const CHIP_FILTERS: QuickFilterConfig[] = [
 ]
 
 interface LegalNameListTableProps {
+  /** Ô chọn *Cách xem* của trang, đứng đầu thanh công cụ màn rộng. */
+  viewSelect?: ReactNode
   /** Nút *Thêm* và nút *Xuất Excel* của thanh công cụ điện thoại; màn rộng hai nút này nằm ở đầu trang. */
   mobileAddButton?: ReactNode
   mobileExtraButton?: ReactNode
@@ -37,10 +39,10 @@ interface LegalNameListTableProps {
 
 /**
  * Tab *Tên pháp lý* (B10, phase 03 mục 3.1): danh sách THEO TÊN, lọc / xếp / phân trang tại máy chủ, mọi bộ lọc nằm trên URL (đổi lọc là về trang 1).
- * Máy chủ chỉ nhận ba bộ lọc `q`, `category`, `is_active`; lọc theo bên, phạm vi, tình trạng hạn, công ty nhận hóa đơn chờ BE-3 (danh sách theo hồ sơ).
+ * Máy chủ chỉ nhận ba bộ lọc `q`, `category`, `is_active`; lọc theo bên, phạm vi, tình trạng hạn, công ty nhận hóa đơn nằm ở cách xem *Theo hồ sơ*.
  * Câu bảng rỗng tách *rỗng vì lọc* và *chưa có tên nào*.
  */
-export function LegalNameListTable({ mobileAddButton, mobileExtraButton }: LegalNameListTableProps) {
+export function LegalNameListTable({ viewSelect, mobileAddButton, mobileExtraButton }: LegalNameListTableProps) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const setUrl = useSetUrlParams()
@@ -122,6 +124,7 @@ export function LegalNameListTable({ mobileAddButton, mobileExtraButton }: Legal
       onResetFilters={clearFilters}
       toolbar={
         <>
+          {viewSelect}
           <SearchField value={search.value} onChange={onSearchChange} placeholder="Tìm mã, tên, hoạt chất…" className="w-full md:max-w-md md:flex-1 md:basis-64" />
           {categorySelect}
           {activeSelect}

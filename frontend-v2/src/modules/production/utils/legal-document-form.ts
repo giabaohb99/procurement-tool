@@ -61,16 +61,18 @@ const dateOutOfRange = (value: string) => value !== '' && (value < DOC_MIN_DATE 
 /**
  * Kiểm trước khi gửi, câu lỗi bằng đúng lời máy chủ để người dùng đọc một thứ. Trả `null` khi hợp lệ.
  * Gia hạn (`renewing`) bắt buộc có ngày hết hạn HOẶC bật Vô hạn: giấy cũ ngưng ngay lúc lưu, giấy mới không ngày sẽ làm hồ sơ mất cảnh báo hạn.
+ * `checkDates: false` khi sửa giấy cũ mà không đổi ngày nào: giấy đang sai ngày vẫn sửa được số giấy, ghi chú (duoc-CR-914).
  * Giấy vô hạn bỏ qua ô *Đến* (sẽ gửi trống); so ngày bằng chuỗi `yyyy-mm-dd` (thứ tự chữ trùng thứ tự thời gian).
  */
-export function validateDocumentForm(f: DocumentForm, options: { renewing?: boolean } = {}): string | null {
+export function validateDocumentForm(f: DocumentForm, options: { renewing?: boolean; checkDates?: boolean } = {}): string | null {
   if (f.doc_no.trim().length > DOC_LIMITS.docNo) return `Số giấy tối đa ${DOC_LIMITS.docNo} ký tự`
   if (f.renewal_note.trim().length > DOC_LIMITS.renewalNote) return `Ghi chú gia hạn tối đa ${DOC_LIMITS.renewalNote} ký tự`
   if (f.note.trim().length > DOC_LIMITS.note) return `Ghi chú tối đa ${DOC_LIMITS.note} ký tự`
   const validTo = f.is_perpetual ? '' : f.valid_to
   if ([f.issued_date, f.valid_from, validTo].some(dateOutOfRange)) return 'Ngày phải nằm trong khoảng năm 1950 đến 2100'
   if (options.renewing && !validTo && !f.is_perpetual) return 'Gia hạn phải có ngày hết hạn hoặc bật Vô hạn, nếu không hồ sơ sẽ mất cảnh báo hạn khi giấy cũ đã ngưng'
-  if (f.valid_from && validTo && validTo < f.valid_from) return 'Ngày hết hạn không được trước ngày bắt đầu hiệu lực'
+  if (options.checkDates !== false && f.issued_date && validTo && validTo < f.issued_date) return 'Ngày hết hạn không được trước ngày cấp'
+  if (options.checkDates !== false && f.valid_from && validTo && validTo < f.valid_from) return 'Ngày hết hạn không được trước ngày bắt đầu hiệu lực'
   return null
 }
 

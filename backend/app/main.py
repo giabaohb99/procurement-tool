@@ -145,6 +145,7 @@ from app.modules.agent_hub.controller import router as agent_hub_router  # ai-CR
 from app.modules.product.controller import router as product_router
 from app.modules.product.brand_controller import product_brand_router  # duoc-CR-809
 from app.modules.product_attribute.controller import router as product_attribute_router  # duoc-CR-811
+from app.modules.product_attribute.finder_controller import router as product_finder_router  # duoc-CR-915
 from app.modules.product_attribute.section_controller import router as attribute_section_router  # duoc-CR-895
 from app.modules.product_attribute.value_controller import router as product_attribute_value_router  # duoc-CR-811
 from app.modules.legal_name.controller import router as legal_name_router  # duoc-CR-812
@@ -162,6 +163,7 @@ from app.modules.bom.explode_controller import router as bom_explode_router  # d
 from app.modules.bom.card_controller import router as bom_card_router  # duoc-CR-814
 from app.modules.product_history.controller import router as product_history_router  # duoc-CR-816
 from app.modules.allowed_processor.controller import router as allowed_processor_router  # duoc-CR-816
+from app.modules.product_report.controller import router as product_report_router  # duoc-CR-915
 from app.modules.bom.print_export_controller import router as bom_print_export_router  # duoc-CR-816
 from app.modules.product.section_summary_controller import router as product_section_summary_router  # duoc-CR-897
 from app.modules.product.bulk_controller import router as product_bulk_router  # duoc-CR-909
@@ -443,6 +445,7 @@ app.include_router(product_bulk_router)  # duoc-CR-909: /bulk/*, phải đứng 
 app.include_router(product_status_router)  # duoc-CR-809: POST /api/products/{id}/status
 app.include_router(product_brand_router)    # duoc-CR-809: /api/product-brands
 app.include_router(product_attribute_router)   # duoc-CR-811: /api/attributes, /api/item-groups/{id}/attributes
+app.include_router(product_finder_router)   # duoc-CR-915: /api/product-attributes/search
 app.include_router(attribute_section_router)   # duoc-CR-895: /api/attribute-sections
 app.include_router(product_attribute_value_router)   # duoc-CR-811: /api/products/{pid}/attributes
 app.include_router(legal_name_router)   # duoc-CR-812: /api/legal-names
@@ -457,6 +460,7 @@ app.include_router(bom_card_router)   # duoc-CR-814: GET /api/products/{pid}/car
 app.include_router(bom_print_export_router)   # duoc-CR-816: GET /api/boms/{id}/print|export
 app.include_router(product_history_router)   # duoc-CR-816: GET /api/product-history
 app.include_router(allowed_processor_router)   # duoc-CR-816: /api/processors/options, /api/allowed-processors
+app.include_router(product_report_router)   # duoc-CR-915: /api/product-reports/readiness|cleanup|same-core
 app.include_router(psc_action_router)   # duoc-CR-815: /api/product-supplier-codes/approve, /{id}/set-default|stop|reopen
 app.include_router(psc_router)   # duoc-CR-815: /api/product-supplier-codes (danh sách, chi tiết, thêm, sửa, xóa)
 app.include_router(supplier_license_router)   # bao-CR-818: /api/suppliers/{sid}/licenses, /api/supplier-licenses/{id}, ba đường riêng phòng Sản xuất
