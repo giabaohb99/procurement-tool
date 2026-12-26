@@ -166,6 +166,17 @@ export const router = createBrowserRouter([
             errorElement: <RouteErrorPage />,
           },
           {
+            //  Danh sách hàng cần nhận của Đơn hàng sản xuất (M11, plan 261225).
+            path: appRoutes.production.orderPickingListPrint(':id'),
+            lazy: guardedPrintLazy(appRoutes.production.orderPickingListPrint(':id'), async () => {
+              const { ProductionOrderPickingListPrintPage } = await import(
+                '@/modules/production-order/pages/production-order-picking-list-print-page'
+              )
+              return ProductionOrderPickingListPrintPage
+            }),
+            errorElement: <RouteErrorPage />,
+          },
+          {
             //  duoc-CR-889: tem QR / mã vạch của sản phẩm.
             path: appRoutes.production.productLabelPrint,
             lazy: guardedPrintLazy(appRoutes.production.productLabelPrint, async () => {
