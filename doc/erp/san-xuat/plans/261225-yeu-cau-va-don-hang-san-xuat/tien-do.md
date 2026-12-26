@@ -6,7 +6,7 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 ## 1. Nhìn nhanh
 
-**Toàn bộ đợt này: `████████░░ 84%`**
+**Toàn bộ đợt này: `████████░░ 83%`**
 
 | Phần việc | Tỷ trọng | Máy chủ | Màn hình | Agent 4 rà | Trên dev | Tổng | Còn lại |
 |---|---|---|---|---|---|---|---|
