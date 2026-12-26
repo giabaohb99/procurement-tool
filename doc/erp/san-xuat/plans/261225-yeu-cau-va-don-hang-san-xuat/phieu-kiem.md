@@ -760,6 +760,18 @@ Một kịch bản Python chạy trong ảnh api, gọi đường API **ngay tro
 
 Kèm bảng: mã commit, ngày đo, cấu hình máy thử (lõi, bộ nhớ, giới hạn bộ nhớ của container), số dòng thật của từng bảng lúc đo.
 
+**Đo lần 3 (Agent 3, 26/12/2026 chiều, commit erp-v2 8545df924, migration sxdh836, cùng máy và bộ dữ liệu; H15 theo plan điều 53, kịch bản `scripts/do_hieu_nang_san_xuat.py` bản 0746616d1 tự kiểm mỗi lần nhập khớp sổ và có phiếu kho riêng):**
+
+| Mã | Lần chậm thứ hai (ms) | Số câu (trừ nền) | Kết quả |
+|---|---|---|---|
+| H04 | 40 | 7 | Đạt (Agent 5 gộp tên vào câu dòng) |
+| H11 | 39 | 15 với một người viết; 12 sau sửa, cố định với 10 người viết | Đạt theo ngưỡng mới 12 câu (Agent 3 sửa c62d07362) |
+| H12 | 18 | 1 | Đạt (Agent 3 sửa de58547e6; trước 300 câu, 408 ms) |
+| H15a | 506 (ba lượt: 639, 465, 506) | 344 / 343 / 343, không tăng | Đạt |
+| H15b | 126 | 73; đủ 20 lần ở chờ ghi sổ | Đạt |
+| H15c | 216 (trung vị 196) | 123 lần đầu, 123 lần cuối | Đạt |
+| H02 | (lần 2: 401) | 5 | Còn trượt: EXPLAIN cho thấy MySQL chọn chỉ mục một cột `is_deleted`; đã gửi Agent 5 bản EXPLAIN và thử tay (bỏ qua chỉ mục đó thì câu trang 84 -> 48 ms) |
+
 **Đo lần 2 (Agent 3, 27/12/2026, commit erp-v2 c6c315d7f, migration sxdh835, cùng máy và bộ dữ liệu; kịch bản đo đã trừ nền đúng; máy Docker đang có tải từ container khác nên số dao động, mỗi dòng vượt đã đo lại riêng):**
 
 | Mã | Lần chậm thứ hai (ms) | Số câu (trừ nền) | Kết quả |
