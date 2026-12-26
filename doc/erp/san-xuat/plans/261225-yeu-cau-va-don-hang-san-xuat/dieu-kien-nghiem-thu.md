@@ -147,7 +147,8 @@ Nguồn đối chiếu là plan mục 18 (danh sách trường lấy từ sheet 
 | Danh sách yêu cầu, danh sách đơn (trang 20 dòng, có lọc) | không quá 300 ms | không quá 6, không tăng theo số dòng |
 | Thẻ Chờ lên đơn | không quá 300 ms | không quá 6 |
 | Gói chính của trang chi tiết (Thông tin chung và Sản phẩm) | không quá 200 ms | không quá 8 |
-| Mỗi thẻ tải riêng (duyệt, nhập kho, vật tư, công nợ, tệp, trao đổi, lịch sử) | không quá 200 ms | không quá 4 |
+| Mỗi thẻ tải riêng (duyệt, nhập kho, vật tư, công nợ, tệp, lịch sử) | không quá 200 ms | không quá 4 |
+| Thẻ Trao đổi (đường dùng chung của cả ERP) | không quá 200 ms | không quá 12, không tăng theo số bình luận và số người viết |
 | Mở popup dòng | không quá 200 ms | không quá 5 (hai câu là gác quyền và phạm vi của khung chung) |
 | Lưu popup dòng, tới 3 lần nhập (ghi sổ ngay) | không quá 800 ms | không tăng theo bình phương số dòng |
 | Lưu popup dòng với 20 lần nhập (plan điều 53) | bước lưu không quá 500 ms; ghi sổ mỗi lần nhập không quá 250 ms, có hiện tiến độ | số câu mỗi lần nhập không tăng theo số lần nhập đã có của dòng |
