@@ -198,6 +198,24 @@ describe('bảng Nhập kho nhiều lần', () => {
     expect(await screen.findByText('Chưa có kho nơi gia công')).toBeInTheDocument()
   })
 
+  it('bỏ lần nhập mà máy chủ không hủy được phiếu: hiện lý do, Thôi bỏ thì gửi restore', async () => {
+    const line = await productionReceiptApi.ofLine(ORDER_ID, LINE_ID)
+    const stuck = { ...line.receipts[0], is_cancelled: true, state: 4 as const, sync_error: 'Hàng của phiếu đã chuyển' }
+    vi.spyOn(productionReceiptApi, 'ofLine').mockResolvedValue({ ...line, receipts: [stuck, line.receipts[1]] })
+    const save = vi
+      .spyOn(productionReceiptApi, 'save')
+      .mockResolvedValue({ status_changed: null, summary: { created: 0, updated: 0, cancelled: 0, failed: 0 } })
+    const user = open()
+    expect(await screen.findByText('Hàng của phiếu đã chuyển')).toBeInTheDocument()
+    expect(total('Đã sản xuất')).toBe('3.000')
+    await user.click(screen.getByRole('button', { name: 'Thôi bỏ lần 1' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await panel()).toHaveTextContent('1 lần nhập thôi bỏ')
+    await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(save.mock.calls[0][2]).toMatchObject({ create: [], update: [], cancel: [], restore: [stuck.id] })
+  })
+
   it('người chỉ xem: không ô gõ, không nút thêm, đóng không hỏi', async () => {
     const user = open(<Popup canEdit={false} />)
     await screen.findByText('Bạn chỉ xem được các lần nhập kho của dòng này.')

@@ -55,8 +55,9 @@ export interface ReceiptRow extends ReceiptFields {
   change: 'none' | 'info' | 'stock'
 }
 
-/** Kho do máy điền theo loại, nhưng máy chủ vẫn báo lỗi ở ô kho khi chưa có kho bật sổ. */
-export type ReceiptErrorField = ReceiptField | 'from_warehouse_id' | 'to_warehouse_id'
+/** Lỗi không thuộc ô gõ nào (kho do máy điền, hạn dùng máy tính, không bỏ được dòng) hiện ở cột *Sổ kho*, cột luôn mở. */
+export const ROW_ERROR_FIELDS = ['row', 'kind', 'from_warehouse_id', 'to_warehouse_id', 'exp_date'] as const
+export type ReceiptErrorField = ReceiptField | (typeof ROW_ERROR_FIELDS)[number]
 
 export type ReceiptErrors = Partial<Record<ReceiptErrorField, string>>
 
@@ -263,14 +264,21 @@ export function toReceiptSaveInput(
   }
 }
 
-/** Lỗi máy chủ `create[0].doc_date`, `update[1].qty` về đúng dòng của bảng; số trong ngoặc đếm từ 0 (hợp đồng 7.2). */
+/** Lỗi máy chủ `create[0].doc_date`, `update[1].qty`, `cancel[0]` về đúng dòng của bảng; số trong ngoặc đếm từ 0 (hợp đồng 7.2). */
 export function parseReceiptErrors(errors: ApiFieldError[], rows: ReceiptRow[]): Record<string, ReceiptErrors> {
-  const groups = { create: createdRows(rows), update: updatedRows(rows) }
+  const groups = {
+    create: createdRows(rows),
+    update: updatedRows(rows),
+    cancel: rows.filter((row) => row.removed),
+    restore: rows.filter((row) => row.restored),
+  }
   const found: Record<string, ReceiptErrors> = {}
   for (const { field, message } of errors) {
-    const match = /^(create|update)\[(\d+)\]\.(\w+)$/.exec(field)
+    const match = /^(create|update|cancel|restore)\[(\d+)\](?:\.(\w+))?$/.exec(field)
     const row = match && groups[match[1] as keyof typeof groups][Number(match[2])]
-    if (row) found[row.key] = { ...found[row.key], [match[3]]: message }
+    //  `update[0].id` là lần nhập không còn: lỗi của cả dòng, không phải của một ô.
+    const target = !match?.[3] || match[3] === 'id' ? 'row' : match[3]
+    if (row) found[row.key] = { ...found[row.key], [target]: message }
   }
   return found
 }
@@ -284,13 +292,16 @@ export interface ReceiptTotals {
   atProcessor: number
 }
 
-/** Số một dòng góp vào tổng. Lần đã bỏ mà phiếu kho chưa hủy được thì hàng vẫn còn trong sổ. */
+/**
+ * Số một dòng góp vào tổng. Dòng không đụng tới thì lấy số trong sổ kho, để khớp số trên đơn: lần ghi sổ lỗi chưa vào sổ,
+ * còn lần đã bỏ mà phiếu kho chưa hủy được thì hàng vẫn ở đó. Dòng đang sửa thì lấy số đang gõ.
+ */
 function countedQty(row: ReceiptRow): number {
-  if (row.saved?.is_cancelled && !row.restored) return Number(row.saved.posted_qty)
-  return row.removed ? 0 : row.qty
+  if (row.removed) return 0
+  return row.saved && row.change !== 'stock' ? Number(row.saved.posted_qty) : row.qty
 }
 
-/** Dòng tổng của bảng, tính theo số đang gõ. */
+/** Dòng tổng của bảng (plan điều 43: theo sổ kho, kể cả hàng mẫu), cộng thêm phần đang gõ. */
 export function sumReceipts(rows: ReceiptRow[]): ReceiptTotals {
   const sum = (test: (row: ReceiptRow) => boolean) =>
     rows.reduce((total, row) => (test(row) ? total + countedQty(row) : total), 0)

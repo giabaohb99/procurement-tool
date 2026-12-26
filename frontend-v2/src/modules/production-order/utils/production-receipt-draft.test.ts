@@ -103,9 +103,25 @@ describe('nháp bảng nhập kho', () => {
     ).toEqual({ n2: { lot_no: 'a' }, '2': { qty: 'b' } })
   })
 
+  it('lỗi của cả dòng (không bỏ được, không còn) gắn vào dòng chứ không mất', () => {
+    const edited = edit(EMPTY_RECEIPT_DRAFT, 1, { qty: 5 })
+    const rows = buildReceiptRows(RECEIPTS, toggleRemoveReceipt(edited, buildReceiptRows(RECEIPTS, edited)[0]))
+    expect(parseReceiptErrors([{ field: 'cancel[0]', message: 'a' }, { field: 'update[0].id', message: 'b' }], rows)).toEqual({
+      '1': { row: 'a' },
+      '2': { row: 'b' },
+    })
+  })
+
+  it('dòng tổng lấy số trong sổ cho lần ghi sổ lỗi, đang sửa thì lấy số đang gõ', () => {
+    const receipts = [saved(1, { qty: '3500.000', posted_qty: '3000.000', state: 4 })]
+    expect(sumReceipts(buildReceiptRows(receipts, EMPTY_RECEIPT_DRAFT)).produced).toBe(3000)
+    const draft = patchReceipt(EMPTY_RECEIPT_DRAFT, buildReceiptRows(receipts, EMPTY_RECEIPT_DRAFT)[0], { qty: 3200 })
+    expect(sumReceipts(buildReceiptRows(receipts, draft)).produced).toBe(3200)
+  })
+
   it('lần nhập đã bỏ: gỡ xong thì ẩn, hủy phiếu lỗi thì còn hiện và tính theo số còn trong sổ', () => {
     const rows = buildReceiptRows(
-      [saved(1), saved(2, { is_cancelled: true, state: 3 }), saved(3, { is_cancelled: true, state: 4, posted_qty: '200.000' }), saved(4, { kind: 4, qty: '3500.000' }), saved(5, { kind: 5, qty: '100.000' })],
+      [saved(1), saved(2, { is_cancelled: true, state: 3 }), saved(3, { is_cancelled: true, state: 4, posted_qty: '200.000' }), saved(4, { kind: 4, qty: '3500.000', posted_qty: '3500.000' }), saved(5, { kind: 5, qty: '100.000', posted_qty: '100.000' })],
       EMPTY_RECEIPT_DRAFT,
     )
     expect(rows.map((row) => row.key)).toEqual(['1', '3', '4', '5'])
