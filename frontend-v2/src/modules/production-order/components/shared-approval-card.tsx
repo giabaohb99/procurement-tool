@@ -1,13 +1,19 @@
-import { CheckCircle2, CircleDot, Clock, ShieldCheck, XCircle, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { AlertTriangle, CheckCircle2, CircleDot, Clock, ShieldCheck, Undo2, XCircle, type LucideIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 
+import { useAuthStore } from '@/core/auth/auth-store'
 import { ApprovalTrailCard } from '@/modules/approval/components/approval-trail-card'
-import { useEntityApproval } from '@/modules/approval/hooks/use-approvals'
+import { useApprovalAction, useApprovalTrail, useEntityApproval } from '@/modules/approval/hooks/use-approvals'
+import { queryKeys } from '@/shared/constants/query-keys'
+import { Button } from '@/shared/ui/button'
 import { formatDate } from '@/shared/utils/format-date'
 import { cn } from '@/shared/utils/cn'
 
 import { isMock } from '../api/data-source'
+import { canWithdrawApproval, isApprovalBlocked } from '../utils/approval-withdraw'
 import { CardBodySkeleton, CardEmpty, LazyCard } from './lazy-card'
+import { ReasonDialog } from './reason-dialog'
 import type { SharedCardTarget } from './shared-comments-card'
 
 export interface MockApprovalEvent {
@@ -79,13 +85,24 @@ function RealApproval({
   showUpcoming: boolean
 }) {
   const { data, isLoading } = useEntityApproval(entity, entityId)
+  //  Cùng khóa query với `ApprovalTrailCard` bên dưới nên không thêm lượt gọi.
+  const { data: trail } = useApprovalTrail(data?.id ?? undefined)
+  const employeeId = useAuthStore((state) => state.user?.employee_id)
+  const blocked = isApprovalBlocked(trail)
+  const canWithdraw = canWithdrawApproval(trail, employeeId)
   if (data?.id) {
-    if (!extra) return <ApprovalTrailCard instanceId={data.id} showUpcoming={showUpcoming} />
-    //  Có phần vẽ thêm (lưới bảy bộ phận, plan 6.4): đặt cả hai trong MỘT thẻ, dòng thời gian bỏ khung và đầu thẻ riêng.
+    const notice =
+      blocked || canWithdraw ? (
+        <WithdrawStrip instanceId={data.id} entity={entity} blocked={blocked} canWithdraw={canWithdraw} />
+      ) : null
+    if (!extra && !notice) return <ApprovalTrailCard instanceId={data.id} showUpcoming={showUpcoming} />
+    //  Có phần vẽ thêm (lưới bảy bộ phận plan 6.4, dải Rút lại plan 54): đặt cả hai trong MỘT thẻ, dòng thời gian bỏ khung
+    //  và đầu thẻ riêng.
     return (
       <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck} actions={badge}>
         {() => (
           <div className="space-y-3">
+            {notice}
             {extra}
             <ApprovalTrailCard
               instanceId={data.id}
@@ -102,6 +119,84 @@ function RealApproval({
     <LazyCard title="Lịch sử phê duyệt" icon={ShieldCheck} actions={badge}>
       {() => (isLoading ? <CardBodySkeleton rows={2} /> : <div className="space-y-3">{extra}<CardEmpty>Chưa gửi duyệt.</CardEmpty></div>)}
     </LazyCard>
+  )
+}
+
+/**
+ * Dải trên thẻ duyệt (plan điều 54). Phiên kẹt vì không tìm được người duyệt thì ghi rõ *Chưa có người duyệt* kèm gợi ý,
+ * không để người dùng tưởng đang chờ. Người gửi duyệt, khi chưa ai duyệt, có nút *Rút lại*: hỏi xác nhận rồi gọi
+ * `POST /api/approvals/{id}/withdraw` (máy chủ bắt buộc lý do); cầu nối máy chủ đưa chứng từ về nháp. Rút xong làm mới chứng từ và thẻ duyệt.
+ */
+function WithdrawStrip({
+  instanceId,
+  entity,
+  blocked,
+  canWithdraw,
+}: {
+  instanceId: number
+  entity: string
+  blocked: boolean
+  canWithdraw: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const queryClient = useQueryClient()
+  const action = useApprovalAction(instanceId, entity)
+  const isOrder = entity === 'production_order'
+
+  const withdraw = (reason: string) => {
+    if (action.isPending) return
+    action.mutate(
+      { kind: 'withdraw', text: reason },
+      {
+        onSuccess: () => {
+          setOpen(false)
+          //  Hai loại chứng từ này chưa có trong bảng họ query của hệ duyệt: tự làm mới cả họ (chi tiết, danh sách, Chờ lên đơn).
+          void queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.all })
+          void queryClient.invalidateQueries({ queryKey: queryKeys.productionRequest.all })
+        },
+      },
+    )
+  }
+
+  return (
+    <>
+      {blocked && (
+        <div
+          role="status"
+          className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <div>
+            <p className="font-semibold">Chưa có người duyệt</p>
+            <p>
+              Máy không tìm được người duyệt cho bước tới (ví dụ phòng chưa có trưởng phòng), nên phiên không tự chạy tiếp.
+              {canWithdraw
+                ? ' Bấm Rút lại để đưa về nháp rồi gửi lại khi đã có người duyệt, hoặc nhờ quản trị gán người duyệt.'
+                : ' Người gửi duyệt rút lại được, hoặc nhờ quản trị gán người duyệt.'}
+            </p>
+          </div>
+        </div>
+      )}
+      {canWithdraw && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Bạn đã gửi duyệt và chưa ai duyệt, có thể rút lại để sửa.</span>
+          <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => setOpen(true)}>
+            <Undo2 className="size-4" />
+            Rút lại
+          </Button>
+        </div>
+      )}
+      <ReasonDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Rút lại phiên duyệt"
+        description={`${isOrder ? 'Đơn' : 'Yêu cầu'} về nháp, người duyệt không còn thấy việc này. Sửa xong bấm Gửi duyệt để gửi lại.`}
+        label="Lý do rút"
+        confirmText="Rút lại"
+        pending={action.isPending}
+        onConfirm={withdraw}
+      />
+    </>
   )
 }
 
