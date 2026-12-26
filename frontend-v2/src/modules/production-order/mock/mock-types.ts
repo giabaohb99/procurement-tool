@@ -26,6 +26,8 @@ export interface MockRequestLine {
   product_id: number
   /** Số thùng; số thành phẩm = thùng x quy cách. */
   box_qty: number
+  /** Quy cách thùng gõ trên dòng (plan điều 27); trống thì lấy quy cách danh mục. */
+  pack_size?: number
   need_date: string
   wish_processor_id: number | null
   note: string

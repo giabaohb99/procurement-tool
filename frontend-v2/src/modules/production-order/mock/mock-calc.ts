@@ -68,9 +68,9 @@ export function orderWarning(order: MockOrder, today: string): { warning: 'late'
   return { warning: days > 5 ? 'late' : days > 3 ? 'notice' : null, delay_days: days }
 }
 
-/** Số thành phẩm cần của một dòng yêu cầu = số thùng x quy cách. */
+/** Số thành phẩm cần của một dòng yêu cầu = số thùng x quy cách (quy cách gõ trên dòng, trống thì của danh mục). */
 export function requestLineQty(line: MockRequestLine): number {
-  return line.box_qty * mockProduct(line.product_id).pack_size
+  return line.box_qty * (line.pack_size ?? mockProduct(line.product_id).pack_size)
 }
 
 function orderLinesOf(state: MockState, requestLineId: number) {
