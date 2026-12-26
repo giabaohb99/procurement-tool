@@ -229,6 +229,13 @@ ENTITIES = [
     # `supplier_license`: giấy phép của nơi gia công (bao-CR-818). Tách khỏi `supplier` vì `supplier.write` sửa được số tài
     # khoản, mã số thuế; cũng gác ba đường riêng của phòng Sản xuất (đánh dấu hợp đồng gia công, ngày hết hạn, bật cờ nơi gia công).
     "supplier_license",
+    # Yêu cầu sản xuất và Đơn hàng sản xuất (doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/hop-dong-api.md mục 3).
+    # `production_request`: Kinh doanh lập yêu cầu; `approve` = Trưởng phòng duyệt, trả lại.
+    "production_request",
+    # `production_order`: đơn hàng gửi nơi gia công; `write` gồm đổi trạng thái tay; `cancel` = chọn Hủy đơn, Mở lại đơn.
+    "production_order",
+    # `production_price`: được thấy và sửa đơn giá gia công, công nợ của đơn. Giống `stock_value`.
+    "production_price",
 ]
 
 #  `import` (duoc-CR-660, Đ-13c): NHẬP file hàng loạt vào danh mục — tách khỏi `create`/`write`
@@ -342,6 +349,9 @@ ENTITY_LABELS = {
     "legal_name": "Pháp lý sản phẩm (tên, hồ sơ, giấy tờ)",
     "bom": "Định mức sản phẩm (mọi tầng, kể cả công thức ruột)",
     "supplier_license": "Giấy phép nơi gia công (và đánh dấu hợp đồng gia công)",
+    "production_request": "Sản xuất › Yêu cầu sản xuất",
+    "production_order": "Sản xuất › Đơn hàng sản xuất",
+    "production_price": "Sản xuất › Đơn giá gia công và công nợ của đơn",
 }
 
 ACTION_LABELS = {

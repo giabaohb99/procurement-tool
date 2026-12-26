@@ -206,6 +206,10 @@ export const ENTITIES = [
   'legal_name',
   'bom',
   'supplier_license',
+  // Yêu cầu sản xuất, Đơn hàng sản xuất, đơn giá gia công.
+  'production_request',
+  'production_order',
+  'production_price',
 ] as const
 
 export type PermissionEntity = (typeof ENTITIES)[number]
