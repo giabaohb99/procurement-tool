@@ -549,3 +549,17 @@ def test_ma_nhanh_nguoi_xem_dang_duoc_giao(db, seed, person, fired):
     _approve(db, instance, person["a"], code="QLDL")
     assert steps_service.my_branch_codes(db, ENTITY, 501, person["a"]) == ["QLSX"]
     assert steps_service.my_branch_codes(db, ENTITY, 501, 0) == []
+
+
+def test_mot_nhanh_tra_lai_chi_nhanh_do_hien_tra_lai(db, seed, person, fired):
+    """Agent 6 góp ý 26/12: Giá vốn trả lại thì chỉ ô Giá vốn là *returned*; nhánh đã duyệt vẫn *done*, nhánh khác *todo*."""
+    _order_flow(db, person)
+    instance = _start(db, submitter=person["nop"])
+    _approve(db, instance, person["pl"])
+    _approve(db, instance, person["a"])
+    _return_to_submitter(db, instance, person["d"], code="GIA_VON")
+
+    stage2 = steps_service.stages_of_instance(db, instance)[1]
+    assert {b["branch_code"]: b["state"] for b in stage2["branches"]} == {
+        "NVL": "done", "VTBB": "todo", "GIA_VON": "returned"}
+    assert stage2["state"] == "returned"

@@ -248,7 +248,10 @@ def _branch_state(rows: list[ApprovalTask], instance: ApprovalInstance) -> str:
     if TASK_WAITING in live:
         return STEP_TODO
     if instance.status == INSTANCE_RETURNED:
-        return STEP_RETURNED
+        #  Chỉ nhánh có người BẤM trả lại mới là *Trả lại* (việc của người bấm bị hủy kèm `decided_at`); nhánh khác chỉ bị
+        #  dọn việc theo, nó chưa duyệt chứ không trả lại (Agent 6 góp ý 26/12: Sự cố trả lại mà cả sáu ô hiện Trả lại).
+        returned = any(t.status == TASK_CANCELLED and t.decided_at is not None for t in rows)
+        return STEP_RETURNED if returned else STEP_TODO
     return STEP_CANCELLED if instance.status not in _OPEN_STATUSES else STEP_TODO
 
 
@@ -286,6 +289,8 @@ def _parallel_step(step: dict, same_stage: list, group: list[ApprovalTask],
     states = {b["state"] for b in branches}
     if STEP_REJECTED in states:
         step["state"] = STEP_REJECTED
+    elif STEP_RETURNED in states:
+        step["state"] = STEP_RETURNED
     elif STEP_CURRENT in states or "blocked" in states:
         step["state"] = STEP_CURRENT
     elif branches and done == len(branches):
