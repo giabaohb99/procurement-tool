@@ -5,6 +5,7 @@
 | 0.1 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Nháp, chờ Agent 6 rà | Cấp số khi bắt đầu lập trình |
 | 0.2 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa theo rà của Agent 6: chia popup dòng đơn giữa lát c và d (chờ A1 chốt); cách thử cảnh báo trễ; cách chấm phiếu kho khi sửa lần nhập; thêm tài khoản Chuyên viên có khóa đơn giá; tách hai popup dòng yêu cầu; bổ sung điểm so ở M5, M7, M8, M9, M12; thêm ca ở T01–T33 và bốn dòng quyền | Cấp số khi bắt đầu lập trình |
 | 0.3 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan 0.7 và bản mẫu 1.0: đóng đơn bỏ đặt tay; đơn hủy chỉ Quản lý đổi; nhắc ba số khi đóng; ô Công ty trên đơn; nút Sửa đơn (thêm T38 đề nghị); cột HSD còn lại; hộp Đổi trạng thái hai nhóm; luật Số ngày sản xuất, Kiểm tra NCC, Ngày đủ NVL; đủ tám loại chứng từ dùng bộ máy duyệt; việc duyệt mở từ Trang cá nhân | Cấp số khi bắt đầu lập trình |
+| 0.20 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | M8-15 theo câu màn đang dùng; ô tổng Còn ở kho nơi gia công (kể cả mẫu) theo plan điều 43 | Cấp số khi bắt đầu lập trình |
 | 0.19 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 44, 45: T25 bỏ lần nhập thì phiếu kho tự hủy, phiếu tự sinh không sửa hủy trên màn Phiếu kho; Q23 Sự cố sửa số mẫu qua PATCH /lines | Cấp số khi bắt đầu lập trình |
 | 0.18 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 26 bản ghi rõ: M7-07 hộp xóa ngày gửi có ba lựa chọn | Cấp số khi bắt đầu lập trình |
 | 0.17 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 42 và 32: thêm Q29 công ty của yêu cầu theo phạm vi người lập; T03 bỏ ca Từ chối | Cấp số khi bắt đầu lập trình |
@@ -263,7 +264,7 @@ M4 có hai popup: popup **sửa** mở từ trang tạo và sửa (M3), popup **
 | M8-13 | Cột Sổ kho | Nhãn của bản mẫu: *Chưa tạo phiếu*, *Có sửa, chờ cập nhật*, *Sẽ hủy phiếu*, *Đã vào sổ* | | |
 | M8-13b | Vào sổ lỗi | Lần nhập lập phiếu kho không được thì cột Sổ kho ghi lỗi kèm lý do và có nút làm lại | | Nguồn là thiết kế dữ liệu mục 7 điểm 3, **không có trên bản mẫu**; không chấm lệch vì bản mẫu thiếu |
 | M8-14 | Bỏ lần nhập | Dòng mới bấm x là mất hẳn. Dòng đã có phiếu bấm x thì đánh dấu bỏ, có nút *Bỏ hủy* trả lại | | |
-| M8-15 | Vai chỉ xem | Vai khác (kể cả Quản lý) thấy bảng chỉ đọc và câu *Giai đoạn này Chuyên viên Sản xuất ghi nhập kho của đơn; vai đang xem chỉ đọc.* | | |
+| M8-15 | Vai chỉ xem | Vai không có quyền ghi lần nhập (Chuyên viên và Quản lý đều ghi được, plan điều 30) thấy bảng chỉ đọc và câu *Bạn chỉ xem được các lần nhập kho của dòng này.* Ô tổng dưới bảng ghi *Còn ở kho nơi gia công (kể cả mẫu)* theo sổ kho; số này có chủ ý khác số trên bản in Danh sách hàng cần nhận, vì bản in không tính mẫu (plan điều 43) | | |
 | M8-16 | Chân popup | Nút *Đóng*; nút *Lưu* với Chuyên viên và Sự cố | | |
 
 ### 5.9 M9 Khung ghi của bộ phận (lát c)
