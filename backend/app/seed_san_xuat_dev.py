@@ -14,11 +14,13 @@ Một lần chạy làm sáu việc, chạy lại không nhân đôi:
   (e) Năm mã thành phẩm DEMO, tên chung.
   (f) In bảng quyền các vai `mfg_*` để đối chiếu (chỉ đọc). Chạy riêng phần này: thêm `--chi-in`.
 
-Mật khẩu tài khoản thử đọc từ biến môi trường `SX_DEMO_PASSWORD` lúc chạy, không nằm trong mã hay git. Thiếu biến thì
-dừng trước khi ghi gì. Hàm tự từ chối khi `APP_ENV` là prod.
+Mật khẩu (chủ dự án chốt 26/12, chỉ để demo): mỗi tài khoản thử có mật khẩu bằng chính mã đăng nhập của nó (SX_KD -> SX_KD),
+đặt thẳng giá trị băm như các seed tài khoản demo khác. Đặt biến môi trường `SX_DEMO_PASSWORD` thì dùng một mật khẩu chung
+thay thế (tùy chọn). Chạy lại thì đặt lại mật khẩu cho đúng 15 tài khoản này, không chạm tài khoản khác. Hàm tự từ chối khi
+`APP_ENV` là prod.
 
 Chạy trên dev (A1):
-    docker exec -e SX_DEMO_PASSWORD=... <container api dev> python -m app.seed_san_xuat_dev
+    docker exec <container api dev> python -m app.seed_san_xuat_dev
     docker exec <container api dev> python -m app.seed_san_xuat_dev --chi-in
 """
 import json
@@ -122,7 +124,7 @@ def ensure_departments(db) -> dict[str, int]:
     return out
 
 
-def seed_accounts(db, password: str, departments: dict[str, int]) -> int:
+def seed_accounts(db, password: str | None, departments: dict[str, int]) -> int:
     """(b) Tạo / đồng bộ 14 tài khoản. Chạy lại đưa vai và phòng về đúng bảng (chỉnh tay trên màn sẽ mất)."""
     from app.modules.department.model import Department
 
@@ -145,12 +147,12 @@ def seed_accounts(db, password: str, departments: dict[str, int]) -> int:
         user = (db.query(User).filter(User.employee_id == emp.id).first()
                 or db.query(User).filter(User.email == email).first())
         if user is None:
-            user = User(email=email, employee_id=emp.id, is_active=True, password_hash=hash_password(password),
+            user = User(email=email, employee_id=emp.id, is_active=True, password_hash=hash_password(password or code),
                         created_by=ACTOR, updated_by=ACTOR)
             db.add(user)
             db.flush()
         else:
-            user.password_hash, user.is_active, user.employee_id = hash_password(password), True, emp.id
+            user.password_hash, user.is_active, user.employee_id = hash_password(password or code), True, emp.id
         db.query(UserRole).filter(UserRole.user_id == user.id).delete(synchronize_session=False)
         for role_code in role_codes:
             role = db.query(Role).filter(Role.code == role_code).first()
@@ -243,7 +245,8 @@ def print_role_matrix(db) -> None:
         print(f"{code:22} {entity:20} {scope:10} {actions}")
 
 
-def run(db, password: str) -> None:
+def run(db, password: str | None = None) -> None:
+    """`password` trống: mật khẩu mỗi tài khoản bằng chính mã đăng nhập."""
     env = str(settings.APP_ENV or "").strip().lower()
     if env in BLOCKED_ENVS:
         raise RuntimeError("TỪ CHỐI: gói dựng dev Sản xuất chỉ dành cho local / dev")
@@ -251,7 +254,8 @@ def run(db, password: str) -> None:
     print(f"(a) Ghi lại quyền {len(roles)} vai: {', '.join(roles)}")
     departments = ensure_departments(db)
     created = seed_accounts(db, password, departments)
-    print(f"(b) {len(ACCOUNTS)} tài khoản thử, tạo mới {created} hồ sơ; trưởng phòng KD A là SX_TPKD")
+    how = "mật khẩu chung từ biến môi trường" if password else "mật khẩu bằng mã đăng nhập"
+    print(f"(b) {len(ACCOUNTS)} tài khoản thử ({how}), tạo mới {created} hồ sơ; trưởng phòng KD A là SX_TPKD")
     print(f"(c) Luồng duyệt yêu cầu sản xuất {ensure_request_flow(db)}; bộ máy đã bật cho {FLOW_ENTITY}")
     processors = mark_processors(db)
     print(f"(d) Đánh dấu nơi gia công {len(processors)} nhà cung cấp: {', '.join(processors) or '(không có)'}")
@@ -269,9 +273,6 @@ if __name__ == "__main__":
         if "--chi-in" in sys.argv:
             print_role_matrix(session)
         else:
-            secret = os.environ.get(PASSWORD_ENV, "")
-            if len(secret) < 8:
-                raise SystemExit(f"DỪNG: đặt biến môi trường {PASSWORD_ENV} (ít nhất 8 ký tự) rồi chạy lại.")
-            run(session, secret)
+            run(session, os.environ.get(PASSWORD_ENV) or None)
     finally:
         session.close()
