@@ -18,7 +18,7 @@ from app.core.production_codes import (ProductionApprovalState, ProductionOrderS
 from app.core.vn_time import vn_today
 
 from . import order_approval_bridge as bridge
-from .common import FieldErrors, employee_of_user, require_reason
+from .common import FieldErrors, employee_of_user, lock_fresh, require_reason
 from .model import (ProductionOrder, ProductionOrderDeptInfo, ProductionOrderLine, ProductionOrderLineRequest,
                     ProductionReceipt, ProductionRequest, ProductionRequestLine)
 from .order_status import auto_status, facts_of, refresh_order, status_label, write_log
@@ -253,6 +253,17 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) 
     trong phạm vi ghi, không thì báo theo ô `company_id` và nơi gọi lùi giao dịch (plan điều 34, phiếu Q16, Q28)."""
     actor = _actor(user)
     employee_id = _employee_id(db, user)
+    #  Nhiều người cùng lên đơn một dòng yêu cầu: khóa đơn (khi sửa) rồi các dòng yêu cầu làm câu đầu giao dịch, để số còn chờ
+    #  và câu nhắc vượt số tính trên bản mới nhất (điều kiện xong mục kiểm nhiều người cùng lúc).
+    order_id = order.id if order is not None else None
+    if order_id:
+        lock_fresh(db, ProductionOrder, [order_id])
+        db.query(ProductionRequestLine.id).filter(
+            ProductionRequestLine.id.in_(sorted({ln.request_line_id for ln in data.lines if ln.request_line_id}) or [0])
+        ).order_by(ProductionRequestLine.id).with_for_update().all()
+        order = db.get(ProductionOrder, order_id)
+    else:
+        lock_fresh(db, ProductionRequestLine, [ln.request_line_id for ln in data.lines if ln.request_line_id])
     if order is not None and not can_edit_whole(order):
         raise HTTPException(409, "Chỉ sửa cả đơn khi đơn chưa gửi duyệt, bị trả lại hoặc bị từ chối")
     check_request_lines_in_scope(db, user, data, order)
@@ -650,6 +661,9 @@ def split_order(db: Session, order: ProductionOrder, line_ids: list[int], target
                 user) -> ProductionOrder:
     actor = _actor(user)
     employee_id = _employee_id(db, user)
+    order_id = order.id
+    lock_fresh(db, ProductionOrder, [order_id, target_id])   # hai người cùng tách một đơn đi lần lượt
+    order = db.get(ProductionOrder, order_id)
     lines = _lines(db, order.id)
     reason = split_disabled_reason(order, len(lines))
     if reason:
@@ -798,6 +812,9 @@ def can_close(order: ProductionOrder, lines: list[ProductionOrderLine]) -> bool:
 
 
 def close_order(db: Session, order: ProductionOrder, reason: str, user) -> tuple[dict | None, list[dict]]:
+    order_id = order.id
+    lock_fresh(db, ProductionOrder, [order_id])   # hai người cùng bấm thì người sau thấy bản người trước
+    order = db.get(ProductionOrder, order_id)
     actor = _actor(user)
     ensure_open(order)
     lines = _lines(db, order.id)
@@ -827,6 +844,9 @@ def close_order(db: Session, order: ProductionOrder, reason: str, user) -> tuple
 
 def reopen_order(db: Session, order: ProductionOrder, user) -> tuple[dict | None, list[dict]]:
     """Mở lại đơn đã đóng: phần thiếu lại tính là đã lên đơn (điều 41); dòng yêu cầu đã lên nơi khác thì nhắc vượt."""
+    order_id = order.id
+    lock_fresh(db, ProductionOrder, [order_id])   # hai người cùng bấm thì người sau thấy bản người trước
+    order = db.get(ProductionOrder, order_id)
     actor = _actor(user)
     if order.closed_at is None:
         raise HTTPException(409, "Đơn chưa đóng")
@@ -847,6 +867,9 @@ def reopen_order(db: Session, order: ProductionOrder, user) -> tuple[dict | None
 
 def skip_request_line(db: Session, line: ProductionRequestLine, reason: str, user) -> None:
     """Bỏ đúng số còn chờ lúc bấm (plan điều 19)."""
+    line_id = line.id
+    lock_fresh(db, ProductionRequestLine, [line_id])   # hai người cùng bấm thì người sau thấy bản người trước
+    line = db.get(ProductionRequestLine, line_id)
     actor = _actor(user)
     reason = require_reason(reason)
     req = db.get(ProductionRequest, line.request_id)
@@ -868,6 +891,9 @@ def skip_request_line(db: Session, line: ProductionRequestLine, reason: str, use
 
 
 def restore_request_line(db: Session, line: ProductionRequestLine, user) -> None:
+    line_id = line.id
+    lock_fresh(db, ProductionRequestLine, [line_id])   # hai người cùng bấm thì người sau thấy bản người trước
+    line = db.get(ProductionRequestLine, line_id)
     actor = _actor(user)
     if (line.qty_skipped or ZERO) <= 0:
         raise HTTPException(409, "Dòng không có phần đã bỏ")

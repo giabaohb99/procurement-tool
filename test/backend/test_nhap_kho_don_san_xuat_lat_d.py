@@ -142,3 +142,24 @@ def test_ra_cheo_agent3_giam_nhan_ve_ghi_truoc_va_so_0_khi_sua(db):
     with pytest.raises(FieldErrors) as err:
         _batch(w, update=[{"id": finished.id, "qty": "0"}])
     assert [e["field"] for e in err.value.errors] == ["update[0].qty"]
+
+
+def test_dieu_44_phieu_tu_sinh_khong_sua_khong_huy_o_man_kho_va_dieu_46_nhac(db):
+    """Điều 44: phiếu kho sinh từ lần nhập (nguồn 8) không sửa, không hủy qua đường của màn Phiếu kho (gọi thẳng hàm của API);
+    chỉ đổi qua lần nhập. Điều 46: đơn chưa duyệt, chưa gửi vẫn ghi lần nhập, máy nhắc."""
+    from fastapi import HTTPException
+
+    from app.modules.stock import doc_service, posting_service
+    from app.modules.stock.model import StockDoc
+
+    w = build_world(db)
+    out = _batch(w, create=[{"kind": 1, "doc_date": w.today.isoformat(), "qty": "100"}])
+    assert {x["code"] for x in out["warnings"]} == {"order_not_approved", "order_not_sent"}
+    doc = db.query(StockDoc).filter(StockDoc.source_type == 8).one()
+    with pytest.raises(HTTPException) as err:
+        doc_service.update_doc(db, doc, {"note": "sửa tay"}, 1)
+    assert err.value.status_code == 400
+    db.rollback()
+    with pytest.raises(HTTPException) as err:
+        posting_service.cancel_stock_doc(db, doc.id, 1, "hủy tay")
+    assert err.value.status_code == 400 and "chứng từ gốc" in str(err.value.detail)

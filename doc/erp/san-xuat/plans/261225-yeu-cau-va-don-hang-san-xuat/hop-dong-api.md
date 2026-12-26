@@ -537,7 +537,9 @@ Câu đọc bắt đầu từ bảng đơn (lọc theo index), nối xuống dò
 
 ### 7.6 Xuất Excel
 
-Ba đường xuất (yêu cầu, đơn, tiến độ) đọc theo lô 2.000 dòng, không tải hết vào bộ nhớ. Tới 10.000 dòng thì trả tệp ngay, xong trong 15 giây. Quá 10.000 dòng thì trả `{"job_id": "..."}` và chạy nền bằng bộ việc nền có sẵn; người dùng nhận chuông khi tệp xong. Quyền `export` của khóa tương ứng.
+Ba đường xuất (yêu cầu, đơn, tiến độ) theo khuôn xuất chung của repo (plan điều 48, A1 chốt 26/12): đếm trước, quá trần dòng của `check_row_limit` thì trả lỗi kèm câu gợi ý lọc hẹp lại; trong trần thì trả tệp ngay. Không đọc theo lô, không chạy nền ở đợt này. Quyền `export` của khóa tương ứng (Tiến độ: `export` của đơn hoặc của yêu cầu, xem tệp của Agent 3).
+
+Ghi chú bản 0.3 cho lát d: phiếu kho sinh từ lần nhập (nguồn 8) chỉ đổi qua lần nhập ở popup dòng đơn; màn Phiếu kho không có nút sửa, hủy cho phiếu này, gọi thẳng đường sửa hay hủy của phần Kho cũng trả 400 *Phiếu do hệ thống sinh từ chứng từ khác* (plan điều 44, có bài kiểm). Ghi lần nhập trên đơn chưa đủ duyệt hoặc chưa có ngày gửi vẫn được; `POST .../receipts` trả `warnings` mã `order_not_approved`, `order_not_sent` để màn nhắc (điều 46). Nhận về kho hoàn tất ngay, hàng vào tồn kho công ty cùng lượt (điều 47, phần hàm đồng bộ của Agent 3 đang sửa). Nhiều người cùng ghi một dòng: máy khóa dòng đơn và đi lần lượt; số lần nhập duy nhất trong dòng (ràng buộc ở `sxdh833`), đụng thì 409.
 
 ## 8. Lát e: Lát 2
 

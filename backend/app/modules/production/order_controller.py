@@ -533,6 +533,9 @@ def save_receipts(oid: int, line_id: int, data: ReceiptBatchIn, db: Session = De
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Dòng vừa có người lưu lần nhập, tải lại rồi làm lại") from None
     failed = out["summary"]["failed"]
     return success(out, f"Đã lưu; {failed} lần nhập ghi sổ lỗi" if failed else "Đã lưu các lần nhập")
 

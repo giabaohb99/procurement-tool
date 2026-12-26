@@ -362,7 +362,14 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     sent = (line.qty_ordered or ZERO) + (line.qty_sample or ZERO)
     from .order_query import produce_label
 
+    #  Plan điều 46: đơn chưa đủ duyệt hoặc chưa có ngày gửi vẫn ghi lần nhập được; máy chỉ nhắc.
+    warnings = []
+    if created and order.approval_state != 3:
+        warnings.append({"code": "order_not_approved", "message": "Đơn chưa đủ duyệt mà đã ghi lần nhập"})
+    if created and order.sent_date is None:
+        warnings.append({"code": "order_not_sent", "message": "Đơn chưa có ngày gửi đơn NCC mà đã ghi lần nhập"})
     return {
+        "warnings": warnings,
         "receipts": results,
         "line": {"qty_ordered": dec(line.qty_ordered), "qty_sample": dec(line.qty_sample),
                  "qty_produced": dec(line.qty_produced), "qty_invoiced": dec(line.qty_invoiced),

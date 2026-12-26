@@ -192,6 +192,8 @@ class ProductionReceipt(Base, AuditMixin):
     __tablename__ = "tab_production_receipt"
     __table_args__ = (
         Index("ix_tab_production_receipt_line", "order_line_id", "receipt_no"),
+        #  Chốt chặn cuối cho số lần nhập khi nhiều người cùng thêm (mã cấp số lúc giữ khóa dòng đơn), migration sxdh833.
+        UniqueConstraint("order_line_id", "receipt_no", name="uq_tab_production_receipt_line_no"),
         Index("ix_tab_production_receipt_order", "order_id", "doc_date"),
     )
 
