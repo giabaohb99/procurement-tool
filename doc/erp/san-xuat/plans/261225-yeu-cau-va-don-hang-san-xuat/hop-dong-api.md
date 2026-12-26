@@ -400,6 +400,8 @@ Ngưỡng ghi: 400 ms cho đơn 20 dòng. Giá trị của ô kiểm theo `data_
 
 `GET /api/production-orders/{id}/print?format=xlsx` trả tệp Excel theo mẫu mặc định (plan mục 18.5). Quyền `production_order.print`. Bộ điền mẫu thuộc gói G6 của Agent 3; đường này chỉ gọi bộ điền với dữ liệu gói chính và phần các bộ phận ghi.
 
+Đã có ở máy chủ (Agent 3, `production/print_service.py`): `GET /api/production-orders/{id}/print-preview` cho hộp xem trước, trả `template_name`, `is_custom`, `draft`, `banner`, `header[] {key, label, value}`, `columns[] {key, label}` (STT và 18 cột), `rows[]` (chuỗi đã định dạng, cùng giá trị với ô Excel), `totals {so_thung, so_thanh_pham}`. `format` khác `xlsx` trả 400. Đơn ngoài phạm vi 404; thiếu quyền `print` 403; người đang được giao duyệt đơn in được. Chi tiết cột và đầu tờ ở [thiet-ke-mau-in.md](thiet-ke-mau-in.md) mục 3, 9.
+
 ## 7. Lát d: Nhập kho và tiến độ
 
 ### 7.1 Popup dòng đơn (M8)
@@ -517,9 +519,20 @@ Câu đọc bắt đầu từ bảng đơn (lọc theo index), nối xuống dò
 
 `GET /api/production-progress/export` cùng bộ lọc, đủ 27 cột. Đã có ở máy chủ (bản 0.3): mỗi dòng thêm `order_line_id` (khóa dòng của bảng), `lab_sent_date` (màn phân biệt *Chờ kết quả* với chưa gửi mẫu), `receipt_kind_label`; `sort` nhận mọi tên cột kể cả `receive_state`, `warning`, `lab_result`, `file_count`, tên lạ thì về mặc định (ngày đơn mới nhất). `file_count` đếm tệp gắn vào đơn.
 
+**Bổ sung khi Agent 3 nhận khu này (26/12; mã `production/progress_query.py`, `progress_controller.py`), giữ nguyên tên trường ở trên:**
+
+| Điều | Luật |
+|---|---|
+| Quyền, phạm vi | `production_order.read` thấy các đơn trong phạm vi đơn. Kinh doanh (chỉ có `production_request.read`) thấy các dòng đơn nối với yêu cầu trong phạm vi yêu cầu của mình (plan mục 11, phiếu F5-05). Có cả hai thì thấy hợp hai phần. Không có khóa nào: 403. Xuất Excel: `export` của một trong hai khóa, cùng luật phạm vi |
+| Nhãn thêm | `status_label`, `receive_state_label` (*Chưa nhận*, *Nhận một phần*, *Nhận đủ*), `lab_result_label` (trống khi chưa gửi Lab), `warning_label` (*Lưu ý*, *Trễ đơn*) |
+| `request_code` | Số yêu cầu nhỏ nhất nối với dòng đơn; ô tìm khớp mọi yêu cầu nối với dòng |
+| Tham số sai | `receive_state` ngoài `none`, `partial`, `full` hoặc `date_field` ngoài `order_date`, `doc_date`: 400; `page_size` quá 200: 422 |
+| Số câu | Một trang = hai câu (đếm thẳng `count(*)` trên các phép nối, lấy trang); tên yêu cầu và số tệp là câu con theo dòng, không gom cả bảng liên kết thành bảng tạm |
+| Xuất Excel | Đếm trước; quá 10.000 dòng trả 400 *lọc bớt* (chạy nền để lát sau); theo đúng bộ lọc và sắp xếp đang chọn; nhãn cột đúng phiếu kiểm M10-04 (*Mã ĐHSX*, *Mã YCSX*, ..., *Hồ sơ CT*) |
+
 ### 7.5 Danh sách hàng cần nhận (M11, bản in)
 
-`GET /api/production-orders/{id}/receiving-list?format=xlsx` (thêm `format=json` để màn xem trước). Mỗi dòng: `product_code`, `product_name`, `legal_name`, `unit_name`, `cartons`, `loose`, `total`, `latest_mfg_date`. Chỉ lấy dòng còn hàng ở kho nơi gia công: số đã làm trừ số đã nhận về cộng số trả lại. Ví dụ đã làm 3.020, đã nhận về 2.000, quy cách 100: còn 1.020, ra 10 thùng và 20 lẻ.
+`GET /api/production-orders/{id}/receiving-list?format=xlsx` (thêm `format=json` để màn xem trước). Mỗi dòng: `product_code`, `product_name`, `legal_name`, `unit_name`, `cartons`, `loose`, `total`, `latest_mfg_date`. Chỉ lấy dòng còn hàng ở kho nơi gia công: nhập thành phẩm cộng nhập dư, trừ nhận về, cộng trả hàng (theo số đã vào sổ; **không tính nhập mẫu**, phiếu T33 và bản mẫu). Ví dụ nhập thành phẩm 3.000, nhập dư 20, nhập mẫu 20, đã nhận về 2.000, quy cách 100: còn 1.020, ra 10 thùng và 20 lẻ. Bản JSON (Agent 3): `header {so_don, noi_gia_cong, ngay_in, bien_so, tai_xe}`, `columns[]` 10 cột, `items[]` thêm `stt`, `note` (trống để ghi tay); số là chuỗi. `format` khác `json`, `xlsx` trả 400.
 
 ### 7.6 Xuất Excel
 
