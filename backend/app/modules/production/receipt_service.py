@@ -255,6 +255,9 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     db.commit()
     db.query(ProductionOrderLine.id).filter(ProductionOrderLine.id == line_id).with_for_update().first()
     order = db.get(ProductionOrder, order_id)
+    #  Kiểm lại sau khóa: đóng đơn, hủy đơn khóa dòng trước đầu đơn (`lock_order_tree`), nên lượt này chờ họ xong rồi thấy
+    #  đơn đã đóng (rà NL05 của Agent 4: trước đây lần nhập lọt vào đơn đã đóng).
+    ensure_open(order)
     line = db.get(ProductionOrderLine, line_id)
     existing = {r.id: r for r in db.query(ProductionReceipt).filter(ProductionReceipt.order_line_id == line.id)}
     defaults = default_warehouses(db, order)

@@ -2,7 +2,8 @@
 from decimal import Decimal
 from typing import Iterable
 
-from fastapi import Query
+from fastapi import HTTPException, Query
+from fastapi.routing import APIRoute
 from sqlalchemy.orm import Session
 
 from app.core.response import error
@@ -121,3 +122,48 @@ def lock_fresh(db: Session, model, ids) -> None:
     db.commit()
     if wanted:
         db.query(model.id).filter(model.id.in_(wanted)).order_by(model.id).with_for_update().all()
+
+
+def lock_order_tree(db: Session, order_ids) -> None:
+    """Như `lock_fresh` cho đơn, nhưng khóa các DÒNG của đơn trước rồi mới khóa đầu đơn: cùng chiều với ghi sổ lần nhập (khóa
+    dòng, lần nhập, phiếu kho, rồi ghi đầu đơn ở `refresh_order`; thiết kế dữ liệu mục 6). Tách, sửa cả đơn, đóng, mở lại,
+    đổi trạng thái mà khóa đầu đơn trước là khóa ngược chiều, ra khóa chéo 1213 (rà nhiều người cùng lúc của Agent 4). Khóa
+    dòng còn làm lượt lưu lần nhập của dòng đó chờ, rồi thấy đơn đã đóng hoặc đã hủy."""
+    from .model import ProductionOrder, ProductionOrderLine
+
+    wanted = sorted({int(i) for i in order_ids if i})
+    db.commit()
+    if wanted:
+        db.query(ProductionOrderLine.id).filter(ProductionOrderLine.order_id.in_(wanted)).order_by(
+            ProductionOrderLine.id).with_for_update().all()
+        db.query(ProductionOrder.id).filter(ProductionOrder.id.in_(wanted)).order_by(
+            ProductionOrder.id).with_for_update().all()
+
+
+LOCK_ERRORS = (1205, 1213)   # chờ khóa quá hạn, khóa chéo
+
+
+def is_lock_error(exc) -> bool:
+    orig = getattr(exc, "orig", None)
+    args = getattr(orig, "args", None) or ()
+    return bool(args) and args[0] in LOCK_ERRORS
+
+
+class LockConflictRoute(APIRoute):
+    """Lưới cuối cho đường ghi của Sản xuất: khóa chéo hoặc chờ khóa quá hạn còn lọt thì trả 409 kèm câu thử lại thay vì 500
+    (như `crud.flush_or_conflict`). Phiên đã được `get_db` lùi khi lỗi bay qua."""
+
+    def get_route_handler(self):
+        original = super().get_route_handler()
+
+        async def handler(request):
+            from sqlalchemy.exc import OperationalError
+
+            try:
+                return await original(request)
+            except OperationalError as exc:
+                if is_lock_error(exc):
+                    raise HTTPException(409, "Có người đang ghi cùng đơn này, tải lại rồi làm lại sau ít giây") from None
+                raise
+
+        return handler

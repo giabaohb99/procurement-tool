@@ -18,7 +18,7 @@ from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
 from . import dept_service, order_query, order_service, receipt_service
-from .common import FieldErrors, employee_of_user, page_params, parse_int_list, sort_params
+from .common import FieldErrors, LockConflictRoute, employee_of_user, page_params, parse_int_list, sort_params
 from .model import ProductionOrder, ProductionOrderLine, ProductionRequest, ProductionRequestLine
 from .order_approval_bridge import ENTITY, order_for_approver
 from .schema import (DeptApproveIn, DeptSaveIn, OrderCloseIn, OrderDatesIn, OrderIn, OrderLineIn, OrderLinePatchIn,
@@ -27,7 +27,7 @@ from .schema import (DeptApproveIn, DeptSaveIn, OrderCloseIn, OrderDatesIn, Orde
 #  Trần xuất một lần, cùng mức với Tiến độ sản xuất (hợp đồng 7.6, đo của Agent 3).
 EXPORT_LIMIT = 10_000
 
-router = APIRouter(prefix="/api/production-orders", tags=["production_order"])
+router = APIRouter(prefix="/api/production-orders", tags=["production_order"], route_class=LockConflictRoute)
 
 
 def _filters(q: str = Query(""), processor_id: int | None = None, warning: str | None = None,

@@ -354,6 +354,7 @@ lần nhập ghi sổ xong  →  dòng đơn  →  đầu đơn và trạng thá
 - Chạy trong cùng giao dịch với phiếu kho gây ra nó (mục 7, bước 3).
 - Ngoài lần nhập, chuỗi còn chạy khi: lên đơn, sửa số đặt, tách đơn, hủy đơn, đổi trạng thái đơn (đổi `blocked_mask` của yêu cầu), duyệt xong yêu cầu.
 - Có lệnh tính lại toàn bộ để đối chiếu; kết quả phải trùng với số đang lưu.
+- Thứ tự khóa chung (đã lập trình 26/12, rà nhiều người cùng lúc của Agent 4): dòng đơn → lần nhập → phiếu kho và tồn → đầu đơn → dòng yêu cầu → khoản phải trả. Ghi sổ lần nhập đi đúng chiều này. Tách đơn, sửa cả đơn, đóng, mở lại, đổi trạng thái khóa mọi dòng của đơn trước rồi mới khóa đầu đơn (`lock_order_tree`). Lưu lần nhập kiểm lại đơn còn mở SAU khi khóa dòng, nên đóng hoặc hủy đơn cùng lúc thì lượt lưu trả 409, không lọt lần nhập vào đơn đã đóng. Khóa chéo còn sót ở đường ghi của đơn trả 409 kèm câu thử lại, không ra 500.
 
 Trạng thái yêu cầu do máy chuyển:
 
@@ -640,6 +641,8 @@ Gọi ở một hàm `sync_payables(db, order_line_ids)` đặt ngay sau `apply_
 **Bốn số trên thẻ.** Phải trả = cộng `total` các khoản của đơn; đã đề nghị = cộng dòng yêu cầu thanh toán chưa hủy trỏ vào các khoản đó; đã trả = cộng `paid_amount`; còn nợ = phải trả trừ đã trả. Hai cột có sẵn `amount_payable`, `amount_paid` trên đơn cộng sẵn để lọc *còn nợ* ở danh sách; hai số giữa tính lúc đọc.
 
 **Migration** `sxdh835`: chỉ index ghép `ix_tab_payable_source_ref` (`source_type`, `ref_type`, `ref_id`) cho câu tìm của `upsert`. Không thêm cột, không thêm bảng.
+
+**Migration** `sxdh836`: bỏ chỉ mục thường `ix_tab_production_receipt_line` (`order_line_id`, `receipt_no`) vì trùng hai cột với khóa duy nhất `uq_tab_production_receipt_line_no` (sxdh833); khóa duy nhất phục vụ luôn câu tìm theo dòng. Ghi chú phát hành: sxdh833 đánh lại số lần nhập cho CẢ dòng đơn có số trùng (không chỉ các bản trùng), nên chữ *lần nhập N* trên ghi chú phiếu kho cũ của các dòng đó có thể lệch số mới.
 
 Hai câu trước đây còn mở đã chốt ở plan điều 49: thuế suất theo nơi gia công; khoản phải trả thuộc công ty của đơn và phòng của người phụ trách đơn.
 

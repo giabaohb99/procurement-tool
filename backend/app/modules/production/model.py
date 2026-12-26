@@ -192,8 +192,8 @@ class ProductionReceipt(Base, AuditMixin):
 
     __tablename__ = "tab_production_receipt"
     __table_args__ = (
-        Index("ix_tab_production_receipt_line", "order_line_id", "receipt_no"),
-        #  Chốt chặn cuối cho số lần nhập khi nhiều người cùng thêm (mã cấp số lúc giữ khóa dòng đơn), migration sxdh833.
+        #  Chốt chặn cuối cho số lần nhập khi nhiều người cùng thêm (mã cấp số lúc giữ khóa dòng đơn), migration sxdh833. Khóa
+        #  này cũng là chỉ mục tìm theo dòng: chỉ mục thường trùng hai cột đã bỏ ở sxdh836.
         UniqueConstraint("order_line_id", "receipt_no", name="uq_tab_production_receipt_line_no"),
         Index("ix_tab_production_receipt_line_cancel_date", "order_line_id", "is_cancelled", "doc_date"),   # sxdh834
         Index("ix_tab_production_receipt_order", "order_id", "doc_date"),
