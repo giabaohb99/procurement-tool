@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatIsoDate, parseTypedDate } from './parse-typed-date'
+import { formatIsoDate, parseTypedDate, todayIso } from './parse-typed-date'
 
 const TODAY = '2026-12-26'
 const ok = (value: string) => ({ ok: true, value })
@@ -44,5 +44,10 @@ describe('formatIsoDate', () => {
     expect(formatIsoDate('')).toBe('')
     expect(formatIsoDate(null)).toBe('')
     expect(formatIsoDate('05/01/2027')).toBe('')
+  })
+
+  it('hôm nay theo giờ Việt Nam (plan điều 39): 18:30 giờ quốc tế ngày 31/12 đã là 01/01 ở Việt Nam', () => {
+    expect(todayIso(new Date('2026-12-31T18:30:00Z'))).toBe('2027-01-01')
+    expect(todayIso(new Date('2026-12-31T16:59:00Z'))).toBe('2026-12-31')
   })
 })

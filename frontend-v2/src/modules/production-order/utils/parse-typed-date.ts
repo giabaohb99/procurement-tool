@@ -67,7 +67,9 @@ export function formatIsoDate(iso: string | null | undefined): string {
 }
 
 /** Hôm nay theo giờ máy, dạng `yyyy-mm-dd`. */
-export function todayIso(): string {
-  const now = new Date()
-  return toIso(now.getFullYear(), now.getMonth() + 1, now.getDate())
+const VN_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' })
+
+/** Hôm nay theo giờ Việt Nam (plan điều 39), không theo múi giờ của máy đang mở trang. */
+export function todayIso(now: Date = new Date()): string {
+  return VN_DATE.format(now)
 }
