@@ -229,6 +229,11 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         current = existing.get(rid)
         if current is None or current.is_cancelled:
             errors.append({"field": f"cancel[{i}]", "message": f"Lần nhập bỏ {i + 1}: không còn, tải lại rồi làm"})
+    for i, rid in enumerate(data.restore):
+        current = existing.get(rid)
+        if current is None or not current.is_cancelled or current.state == int(ProductionReceiptState.REMOVED):
+            errors.append({"field": f"restore[{i}]",
+                           "message": f"Lần nhập thôi bỏ {i + 1}: chỉ thôi bỏ được lần đã bỏ mà phiếu kho chưa gỡ xong"})
     if errors:
         raise FieldErrors(errors)
 
@@ -259,6 +264,12 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         current.state = int(ProductionReceiptState.PENDING)
         current.updated_by = actor
         touched.append(rid)
+    for rid in data.restore:
+        current = existing[rid]
+        current.is_cancelled = False
+        current.state = int(ProductionReceiptState.PENDING)
+        current.updated_by = actor
+        touched.append(rid)
     qty_changes = []
     if data.qty_ordered is not None and data.qty_ordered != line.qty_ordered:
         qty_changes.append(f"số đặt {line.qty_ordered} -> {data.qty_ordered}")
@@ -274,11 +285,11 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         refresh_order(db, order, actor_user=actor)
     record(db, actor, ENTITY, order.id, "update",
            f"Nhập kho dòng {line.line_no} ({line.product_code}): thêm {len(created)}, sửa {len(updated_ids)}, "
-           f"bỏ {len(data.cancel)}"
+           f"bỏ {len(data.cancel)}, thôi bỏ {len(data.restore)}"
            + (f"; {'; '.join(qty_changes)}" if qty_changes else ""), doc_code=order.code or "", commit=False)
     db.commit()   # hết bước 1; từ đây mỗi lần nhập một giao dịch riêng
 
-    results = [_sync_one(db, rid, actor) for rid in dict.fromkeys(touched)]
+    results = [_sync_one(db, rid, actor) for rid in _sync_order(db, list(dict.fromkeys(touched)))]
     failed = {r["id"] for r in results if r["state"] == int(ProductionReceiptState.FAILED)}
     db.expire_all()
     line = db.get(ProductionOrderLine, line.id)
@@ -299,6 +310,26 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
                     "updated": sum(1 for i in updated_ids if i not in failed),
                     "cancelled": sum(1 for i in data.cancel if i not in failed), "failed": len(failed)},
     }
+
+
+_MOVE_KINDS = (int(ProductionReceiptKind.BRING_HOME), int(ProductionReceiptKind.RETURN))
+
+
+def _sync_order(db: Session, receipt_ids: list[int]) -> list[int]:
+    """Thứ tự ghi sổ trong một lượt để tồn không âm giữa chừng (rà ráp của Agent 6): bỏ lần nhận về, trả hàng trước; rồi lần
+    nhập (1, 2, 3); rồi nhận về, trả hàng; bỏ lần nhập sau cùng. Trong cùng nhóm giữ thứ tự gửi lên."""
+    rows = {r.id: r for r in db.query(ProductionReceipt).filter(ProductionReceipt.id.in_(receipt_ids or [0]))}
+
+    def rank(rid: int) -> int:
+        row = rows.get(rid)
+        if row is None:
+            return 4
+        move = row.kind in _MOVE_KINDS
+        if row.is_cancelled:
+            return 0 if move else 3
+        return 2 if move else 1
+
+    return sorted(receipt_ids, key=lambda rid: (rank(rid), receipt_ids.index(rid)))
 
 
 def _sync_one(db: Session, receipt_id: int, actor: int) -> dict:

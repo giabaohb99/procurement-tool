@@ -51,7 +51,10 @@ export interface ReceiptRow extends ReceiptFields {
   change: 'none' | 'info' | 'stock'
 }
 
-export type ReceiptErrors = Partial<Record<ReceiptField, string>>
+/** Kho do máy điền theo loại, nhưng máy chủ vẫn báo lỗi ở ô kho khi chưa có kho bật sổ. */
+export type ReceiptErrorField = ReceiptField | 'from_warehouse_id' | 'to_warehouse_id'
+
+export type ReceiptErrors = Partial<Record<ReceiptErrorField, string>>
 
 export const EMPTY_RECEIPT_DRAFT: ReceiptDraft = { edits: {}, removed: [], added: [] }
 
@@ -272,10 +275,16 @@ export interface ReceiptTotals {
   atProcessor: number
 }
 
+/** Số một dòng góp vào tổng. Lần đã bỏ mà phiếu kho chưa hủy được thì hàng vẫn còn trong sổ. */
+function countedQty(row: ReceiptRow): number {
+  if (row.saved?.is_cancelled) return Number(row.saved.posted_qty)
+  return row.removed ? 0 : row.qty
+}
+
 /** Dòng tổng của bảng, tính theo số đang gõ. */
 export function sumReceipts(rows: ReceiptRow[]): ReceiptTotals {
   const sum = (test: (row: ReceiptRow) => boolean) =>
-    rows.reduce((total, row) => (!isInactiveRow(row) && test(row) ? total + row.qty : total), 0)
+    rows.reduce((total, row) => (test(row) ? total + countedQty(row) : total), 0)
   const produced = sum((row) => isProducedKind(row.kind))
   const received = sum((row) => row.kind === 4) - sum((row) => row.kind === 5)
   return {

@@ -455,7 +455,7 @@ Ra:
 ```
 
 - Câu hỏi *tạo n, cập nhật m, hủy k phiếu* màn tự đếm trước khi gửi. `summary` là kết quả thật sau khi lưu.
-- Đã có ở máy chủ (bản 0.3): chỉ số trong ô lỗi đếm từ 0 (`create[0].doc_date`, `update[1].kind`, `cancel[0]`). Kho xuất, kho nhận trống thì máy điền theo bảng 7.1 (chưa có kho bật sổ thì lỗi theo ô). Có ngày sản xuất mà không gửi `exp_date` thì máy tính theo hạn dùng của mã. Không đổi loại của lần nhập đã lưu (lỗi theo ô `update[i].kind`). Chỉ đổi ô Lab, biển số, tài xế, ghi chú thì không gọi đồng bộ sổ kho (`receipts` không có lần đó). `summary`: lần ghi sổ lỗi chỉ đếm ở `failed`.
+- Đã có ở máy chủ (bản 0.3): chỉ số trong ô lỗi đếm từ 0 (`create[0].doc_date`, `update[1].kind`, `cancel[0]`). Kho xuất, kho nhận trống thì máy điền theo bảng 7.1 (chưa có kho bật sổ thì lỗi theo ô). Có ngày sản xuất mà không gửi `exp_date` thì máy tính theo hạn dùng của mã. Không đổi loại của lần nhập đã lưu (lỗi theo ô `update[i].kind`). Chỉ đổi ô Lab, biển số, tài xế, ghi chú thì không gọi đồng bộ sổ kho (`receipts` không có lần đó). `summary`: lần ghi sổ lỗi chỉ đếm ở `failed`. Thân nhận thêm `restore: [id]` (*Thôi bỏ*): lần đã bỏ mà phiếu chưa gỡ được (`state` 1 hoặc 4) trở lại như chưa bỏ; lần đã gỡ xong (`state` 3) không thôi bỏ được (lỗi ô `restore[i]`). Thứ tự ghi sổ trong một lượt: bỏ lần nhận về, trả hàng trước; rồi lần nhập loại 1, 2, 3; rồi nhận về, trả hàng; bỏ lần nhập sau cùng, để tồn không âm giữa chừng.
 - Ngày của lần nhập không được sau hôm nay (luật phiếu kho số 9): kiểm ở bước 1, báo theo ô.
 - Sửa riêng số hóa đơn, ngày hóa đơn, ô Lab, biển số, tài xế, ghi chú không lập lại phiếu kho.
 - Quyền `production_order.write`.
@@ -515,7 +515,7 @@ Trong lúc chờ, tệp là hàm giữ chỗ trả nguyên tình trạng đang c
 
 Câu đọc bắt đầu từ bảng đơn (lọc theo index), nối xuống dòng đơn rồi nối trái sang lần nhập. Sắp theo cột của lần nhập thì dòng không có lần nhập nằm cuối. Nếu trang sâu chậm thì chuyển sang phân trang theo mốc, không đổi tên trường.
 
-`GET /api/production-progress/export` cùng bộ lọc, đủ 27 cột.
+`GET /api/production-progress/export` cùng bộ lọc, đủ 27 cột. Đã có ở máy chủ (bản 0.3): mỗi dòng thêm `order_line_id` (khóa dòng của bảng), `lab_sent_date` (màn phân biệt *Chờ kết quả* với chưa gửi mẫu), `receipt_kind_label`; `sort` nhận mọi tên cột kể cả `receive_state`, `warning`, `lab_result`, `file_count`, tên lạ thì về mặc định (ngày đơn mới nhất). `file_count` đếm tệp gắn vào đơn.
 
 ### 7.5 Danh sách hàng cần nhận (M11, bản in)
 

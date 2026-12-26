@@ -94,7 +94,7 @@ describe('bảng Nhập kho nhiều lần', () => {
     await user.dblClick(screen.getByRole('button', { name: 'Xác nhận' }))
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
     expect(save).toHaveBeenCalledOnce()
-    expect(toast.success).toHaveBeenCalledWith('Đã lưu: tạo 1 phiếu kho, cập nhật 1 phiếu kho, hủy 1 phiếu kho.')
+    expect(toast.success).toHaveBeenCalledWith('Đã lưu: tạo 1 phiếu kho, sửa 1 lần nhập, hủy 1 phiếu kho.')
     expect(storedReceipts().map((row) => [row.qty, row.is_cancelled])).toEqual([[3500, false], [3000, true], [1204, false]])
   })
 
@@ -181,6 +181,21 @@ describe('bảng Nhập kho nhiều lần', () => {
     await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
     expect(await screen.findByText('Mã lô đã khóa')).toBeInTheDocument()
     expect(screen.getByLabelText('Số lượng lần 3')).toHaveValue('20')
+  })
+
+  it('nơi gia công chưa có kho bật sổ: nhắc trước, máy chủ từ chối thì báo ở ô kho', async () => {
+    const line = await productionReceiptApi.ofLine(ORDER_ID, LINE_ID)
+    vi.spyOn(productionReceiptApi, 'ofLine').mockResolvedValue({ ...line, warehouses: { ...line.warehouses, processor: null } })
+    vi.spyOn(productionReceiptApi, 'save').mockRejectedValue({
+      response: { status: 400, data: { error: { details: { errors: [{ field: 'create[0].to_warehouse_id', message: 'Chưa có kho nơi gia công' }] } } } },
+    })
+    const user = open()
+    expect(await screen.findByText(/Nơi gia công chưa có kho bật sổ/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Nhập dư' }))
+    await user.type(screen.getByLabelText('Số lượng lần 3'), '5')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByText('Chưa có kho nơi gia công')).toBeInTheDocument()
   })
 
   it('người chỉ xem: không ô gõ, không nút thêm, đóng không hỏi', async () => {

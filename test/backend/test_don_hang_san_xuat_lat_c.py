@@ -833,3 +833,44 @@ def test_phap_ly_luu_chua_du_tt_thi_bo_sung_phap_ly(sx):
     body["rows"][0]["state"] = int(DeptCommonState.OK)
     data(legal.put(f"{ORDER_URL}/{oid}/depts/PHAP_LY", json=body))
     assert data(a2.get(f"{ORDER_URL}/{oid}"))["status"] == ProductionOrderStatus.NOT_SENT
+
+
+def test_tien_do_san_xuat_mot_dong_moi_lan_nhap_va_dong_chua_nhap(sx):
+    """Mục 7.4: đơn hai dòng, dòng 1 có hai lần nhập (một đã bỏ), dòng 2 chưa nhập: ra ba dòng; lọc, sắp, xuất Excel."""
+    from app.modules.production.model import ProductionReceipt
+
+    two = [{"product_id": sx.cat.p1.id, "qty_carton": "50", "pack_size": 100},
+           {"product_id": sx.cat.p2.id, "qty_carton": "10", "pack_size": 100}]
+    _, (l1, l2) = _approved_request(sx, lines=two)
+    body = _order_body(sx, [], lines=[
+        {"request_line_id": l1, "product_id": sx.cat.p1.id, "qty_ordered": "5000"},
+        {"request_line_id": l2, "product_id": sx.cat.p2.id, "qty_ordered": "1000"}])
+    c = sx.client_as(coordinator(sx.world, "a2"))
+    oid = data(c.post(ORDER_URL, json=body))["id"]
+    first, second = data(c.get(f"{ORDER_URL}/{oid}"))["lines"]
+    today = date.today()
+    for no, (kind, qty, cancelled) in enumerate([(1, "3000", False), (4, "999", True), (4, "2000", False)], start=1):
+        sx.db.add(ProductionReceipt(order_id=oid, order_line_id=first["id"], receipt_no=no, kind=kind, doc_date=today,
+                                    qty=Decimal(qty), posted_qty=Decimal(qty), lab_sent_date=today if no == 1 else None,
+                                    is_cancelled=cancelled, state=2))
+    line = sx.db.get(ProductionOrderLine, first["id"])
+    line.qty_received = Decimal("2000")
+    sx.db.commit()
+    url = "/api/production-progress"
+    page = data(c.get(url))
+    assert page["total"] == 3
+    keys = {(r["order_line_id"], r["receipt_id"] is not None) for r in page["items"]}
+    assert keys == {(first["id"], True), (second["id"], False)} and len(page["items"]) == 3
+    row = next(r for r in page["items"] if r["receipt_kind"] == 1)
+    assert row["lab_sent_date"] == today.isoformat() and row["receive_state"] == "partial"
+    assert row["request_code"].startswith("YCSX") and row["processor_name"] == "Nơi gia công một"
+    assert data(c.get(url, params={"receive_state": "none"}))["total"] == 1
+    assert data(c.get(url, params={"q": "SXA02"}))["total"] == 1
+    ordered = data(c.get(url, params={"sort": "doc_date", "order": "asc"}))["items"]
+    assert ordered[-1]["receipt_id"] is None, "dòng chưa có lần nhập nằm cuối khi sắp theo cột lần nhập"
+    assert data(c.get(url, params={"sort": "warning"}))["total"] == 3
+    res = c.get(f"{url}/export")
+    assert res.status_code == 200 and res.content[:2] == b"PK"
+    assert sx.client_as(sx.world.actor("a1")).get(url).status_code == 403
+    b1 = sx.client_as(coordinator(sx.world, "b1"))
+    assert data(b1.get(url))["total"] == 0

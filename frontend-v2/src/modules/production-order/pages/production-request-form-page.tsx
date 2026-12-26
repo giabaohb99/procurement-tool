@@ -129,7 +129,9 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
   const [savedId, setSavedId] = useState<number | null>(null)
   const formRef = useRef<HTMLDivElement>(null)
   const busyRef = useRef(false)
-  const { data: approver } = useApproverPreview(header.companyId)
+  //  Phần lớn người lập chỉ thuộc một công ty: chọn sẵn, không bắt bấm.
+  const companyId = header.companyId ?? (companies.length === 1 ? companies[0].id : null)
+  const { data: approver } = useApproverPreview(companyId)
 
   useUnsavedGuard(dirty && savedId === null)
   //  Chuyển trang SAU khi chốt chặn ở trên đã thấy là lưu xong, kẻo lưu rồi còn bị hỏi rời trang.
@@ -179,7 +181,7 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
       if (invalidDateKeys.has(line.key)) found.need_date = 'Ngày không hợp lệ'
       if (Object.keys(found).length > 0) errors[index] = found
     })
-    const { companyId, brandId } = header
+    const { brandId } = header
     const hasLineErrors = Object.keys(errors).length > 0
     setChecked(submit ? 'submit' : 'draft')
     if (hasLineErrors) showLineErrors(errors)
@@ -262,7 +264,7 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
             <RequiredSelect
               label="Công ty"
               options={withCurrent(companies, request?.company_id, request?.company_name)}
-              value={header.companyId}
+              value={companyId}
               showError={checked !== null}
               serverError={headerErrors.company_id}
               onChange={(companyId) => patchHeader({ companyId })}

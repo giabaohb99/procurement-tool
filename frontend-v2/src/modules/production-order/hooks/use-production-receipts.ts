@@ -29,11 +29,11 @@ function announceStatus(changed: StatusChanged | null | undefined) {
   if (changed) toast.info(`Trạng thái đơn: ${changed.to_label}`)
 }
 
-/** Ví dụ: *Đã lưu: tạo 1 phiếu kho, hủy 2 phiếu kho.* */
+/** Ví dụ: *Đã lưu: tạo 1 phiếu kho, sửa 2 lần nhập.* Số sửa gồm cả lần chỉ đổi Lab, ghi chú nên không gọi là phiếu kho. */
 function announceSaved({ summary, status_changed }: ReceiptSaveResult) {
   const parts = [
     summary.created > 0 && `tạo ${summary.created} phiếu kho`,
-    summary.updated > 0 && `cập nhật ${summary.updated} phiếu kho`,
+    summary.updated > 0 && `sửa ${summary.updated} lần nhập`,
     summary.cancelled > 0 && `hủy ${summary.cancelled} phiếu kho`,
   ].filter(Boolean)
   toast.success(parts.length > 0 ? `Đã lưu: ${parts.join(', ')}.` : 'Đã lưu.')
