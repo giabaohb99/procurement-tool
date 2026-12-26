@@ -428,6 +428,8 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     | create, write | Lập, sửa, tách, gửi duyệt, ghi lần nhập | có | có |
     | approve | Đổi trạng thái tay, bỏ phần còn lại | có | có |
     | cancel | Hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ, đổi trạng thái trên đơn đã hủy | không | có |
+31. Lưu nháp yêu cầu được thiếu ô bắt buộc (ví dụ ngày cần hàng); máy chỉ kiểm đủ lúc *Gửi duyệt*. Lý do: người dùng lưu dở được rồi làm tiếp.
+32. Yêu cầu sản xuất chỉ có một bước duyệt nên *Từ chối* xử lý như *Trả lại*: yêu cầu về *Bị trả lại*, người lập sửa rồi gửi lại.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
