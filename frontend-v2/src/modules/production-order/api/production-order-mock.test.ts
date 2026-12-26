@@ -4,6 +4,13 @@ import { getMockDb, resetMockDb } from '../mock/mock-db'
 import { MockApiError } from '../mock/mock-util'
 import { getOrderPrefill, getProductionOrder, saveProductionOrder } from './production-order-api'
 
+import { DATA_SOURCE } from './data-source'
+
+//  Khu Đơn hàng đã nối máy chủ; bài này chạy trên kho mẫu nên đặt lại về dữ liệu mẫu (forceMockOrder).
+DATA_SOURCE.order = 'mock'
+DATA_SOURCE.approval = 'mock'
+
+
 beforeEach(() => resetMockDb())
 
 const order = (id: number) => getMockDb().orders.find((row) => row.id === id)!

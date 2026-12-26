@@ -12,6 +12,13 @@ import { SharedAttachmentsCard } from './shared-attachments-card'
 import { SharedAuditCard } from './shared-audit-card'
 import { SharedCommentsCard } from './shared-comments-card'
 
+import { DATA_SOURCE } from '../api/data-source'
+
+//  Khu Đơn hàng đã nối máy chủ; bài này chạy trên kho mẫu nên đặt lại về dữ liệu mẫu (forceMockOrder).
+DATA_SOURCE.order = 'mock'
+DATA_SOURCE.approval = 'mock'
+
+
 function wrap(node: ReactNode) {
   return render(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>)
 }
