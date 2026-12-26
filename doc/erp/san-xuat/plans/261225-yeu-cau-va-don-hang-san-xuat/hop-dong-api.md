@@ -557,6 +557,8 @@ Ví dụ: lần nhập 3.000 gói, đơn giá 1.250: khoản phải trả 3.750.
 
 Hộp *Tạo yêu cầu thanh toán* mở trang của Tài chính với dữ liệu điền sẵn, không lập thẳng trong hộp: duyệt và chi vẫn ở phần Tài chính (plan mục 10).
 
+Tên trường màn đã dựng (Agent 2, dữ liệu mẫu 526b2f396), máy chủ giữ đúng các tên này khi làm: `entries[]` thêm `payable_id` (id thật của `tab_payable`, để mở trang tạo yêu cầu thanh toán của Tài chính `/finance/payment-requests/new?payables=<id,...>` như màn Công nợ phải trả, không cần đường điền sẵn riêng), `vat`, `total`, `not_requested` (khoản còn lập yêu cầu được). Tiền dạng chuỗi số. Theo plan điều 49, thuế suất lấy theo nơi gia công nên `lines[]` KHÔNG có `vat_rate`; đầu thẻ trả một ô `vat_rate` chỉ đọc của nơi gia công. `PATCH /api/production-orders/{id}/lines/{line_id}/price` nhận `{unit_price}` (null là xóa), quyền `production_price.write`, trả `{warnings}`: máy tính lại khoản của các lần nhập đã có, khoản đã có yêu cầu thanh toán thì nhắc. Phần máy chủ chưa lập trình, chờ chủ dự án mở (thiết kế dữ liệu mục 14).
+
 ### 8.2 Vật tư đã xuất (M7 thẻ 5)
 
 `GET /api/production-orders/{id}/materials`: các dòng phiếu kho đã xác nhận có chứng từ gốc là đơn này, trừ phiếu nhập của chính các lần nhập. Mỗi dòng `group` (`packaging`, `material`, `semi`), `item_code`, `item_name`, `qty`, `unit_name`, `warehouse_name`, `stock_doc_code`. Không có phiếu nào thì `items` rỗng. Ngưỡng 200 ms, 4 câu.
