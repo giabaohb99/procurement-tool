@@ -128,7 +128,7 @@ function orderActions(order: MockOrder): OrderActions {
     can_edit_sent_date: !closed && order.approval_state === 3,
     can_edit_dates: !closed,
     can_edit_texts: true,
-    can_edit_price: false,
+    can_edit_price: MOCK_VIEWER.canPrice,
     can_upload: true,
     can_create_order: true,
   }

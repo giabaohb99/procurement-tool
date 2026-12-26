@@ -63,6 +63,9 @@ export interface MockOrderLine {
   qty_ordered: number
   qty_sample: number
   note: string
+  /** Đơn giá gia công và thuế suất (%) của dòng; trống là chưa có (plan điều 49). */
+  unit_price?: number | null
+  vat_rate?: number | null
   /** Khóa phòng: pl, nl, vt, gv, sc, dl, ql. */
   depts: Record<string, MockDeptBlock>
 }
@@ -130,6 +133,19 @@ export interface MockOrder {
   lines: MockOrderLine[]
   receipts: MockReceipt[]
   log: { at: string; by_name: string; text: string }[]
+  /** Yêu cầu thanh toán của phần Tài chính trỏ vào đơn (source_type production). */
+  payment_requests?: MockPaymentRequest[]
+}
+
+/** 1 nháp, 2 chờ duyệt, 3 đã duyệt, 4 đã chi, 5 đã hủy. */
+export interface MockPaymentRequest {
+  id: number
+  code: string
+  date: string
+  amount: number
+  status: 1 | 2 | 3 | 4 | 5
+  creator_name: string
+  note: string
 }
 
 /** Loại chứng từ cho thẻ chung (khớp tên khóa máy chủ). */

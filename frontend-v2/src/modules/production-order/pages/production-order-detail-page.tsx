@@ -17,6 +17,7 @@ import { ChangeStatusDialog, CloseShortDialog, SplitOrderDialog } from '../compo
 import { OrderApprovalCard, OrderTrailingCards } from '../components/order-activity-cards'
 import { OrderInfoCard } from '../components/order-info-card'
 import { OrderLineDialog } from '../components/order-line-dialog'
+import { OrderPayablesCard } from '../components/order-payables-card'
 import { OrderPrintDialog } from '../components/order-print-dialog'
 import { OrderLinesTable } from '../components/order-lines-table'
 import { OrderStatusBadge, OrderWarningBadge } from '../components/order-status-badge'
@@ -30,8 +31,8 @@ import { isNotFound } from '../utils/api-error'
 /**
  * M7. Chi tiết Đơn hàng sản xuất (thiết kế màn hình M7, hợp đồng API mục 6.4 tới 6.8). Lát c gồm đầu trang cùng
  * hộp thoại M12 (Tách đơn, Đổi trạng thái, Đóng / Mở lại đơn), popup dòng M8 và các thẻ Thông tin chung, Sản phẩm,
- * Lịch sử phê duyệt, Nhập kho (Agent 6), Tệp, Trao đổi, Lịch sử thao tác. Nút In (M11), Vật tư đã xuất và Công nợ
- * (lát e) thêm sau.
+ * Lịch sử phê duyệt, Nhập kho (Agent 6), Công nợ nơi gia công (quyền đơn giá), Tệp, Trao đổi, Lịch sử thao tác, nút In
+ * (M11). Thẻ Vật tư đã xuất để đợt sau.
  */
 export function ProductionOrderDetailPage() {
   const { id: idParam } = useParams()
@@ -80,6 +81,8 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
   const [printing, setPrinting] = useState(false)
   const { can } = usePermission()
   const canPrint = can(PRODUCTION_ENTITY.order, 'print')
+  //  Thẻ Công nợ chỉ vẽ cho người có quyền đơn giá; người khác không thấy đơn giá, tiền (plan điều 25, mục 11).
+  const canSeePrice = can(PRODUCTION_ENTITY.price, 'read')
   //  Một cờ cho mọi thao tác ghi: `disabled` chưa kịp đổi giữa hai cú bấm đúp.
   const busyRef = useRef(false)
   const { actions } = order
@@ -241,6 +244,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               )
             }
           />
+          {canSeePrice && <OrderPayablesCard orderId={order.id} canEditPrice={Boolean(actions.can_edit_price)} />}
           <OrderTrailingCards order={order} />
         </div>
 

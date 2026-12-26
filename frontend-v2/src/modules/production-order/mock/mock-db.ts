@@ -31,13 +31,26 @@ function freshState(): MockState {
   })
 }
 
+/** Đơn 31 có đơn giá gia công và hai yêu cầu thanh toán, đúng thẻ Công nợ của bản mẫu 1.1. */
+function withPayables(base: MockState): MockState {
+  const order31 = base.orders.find((order) => order.id === 31)
+  if (order31) {
+    order31.lines[0].unit_price = 1000
+    order31.payment_requests = [
+      { id: 21, code: 'YCTT00021', date: '2026-12-21', amount: 2_000_000, status: 4, creator_name: 'Chuyên viên Sản xuất 1', note: 'Thanh toán gia công đợt 1' },
+      { id: 24, code: 'YCTT00024', date: '2026-12-24', amount: 500_000, status: 2, creator_name: 'Chuyên viên Sản xuất 1', note: 'Thanh toán gia công đợt 2' },
+    ]
+  }
+  return base
+}
+
 let state: MockState | null = null
 
 export function getMockDb(): MockState {
-  state ??= freshState()
+  state ??= withPayables(freshState())
   return state
 }
 
 export function resetMockDb(): void {
-  state = freshState()
+  state = withPayables(freshState())
 }

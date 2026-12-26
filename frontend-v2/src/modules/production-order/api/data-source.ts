@@ -9,7 +9,7 @@
  * Bài kiểm chạy trên kho mẫu thì tự đặt lại khu cần dùng về `'mock'` ở đầu tệp (xem `pages/*.test.tsx`), vì các
  * khu đã sang `'api'` mà bài kiểm không có máy chủ.
  */
-export type DataSourceArea = 'request' | 'order' | 'receipt' | 'progress' | 'approval'
+export type DataSourceArea = 'request' | 'order' | 'receipt' | 'progress' | 'approval' | 'payable'
 
 export const DATA_SOURCE: Record<DataSourceArea, 'mock' | 'api'> = {
   request: 'api',
@@ -17,6 +17,8 @@ export const DATA_SOURCE: Record<DataSourceArea, 'mock' | 'api'> = {
   receipt: 'api',
   progress: 'api',
   approval: 'api',
+  //  Công nợ nơi gia công (plan điều 25, 49): dựng màn bằng dữ liệu mẫu, chờ hợp đồng API của Agent 5.
+  payable: 'mock',
 }
 
 export function isMock(area: DataSourceArea): boolean {

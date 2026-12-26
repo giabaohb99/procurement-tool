@@ -421,3 +421,51 @@ export interface ReceivingList {
   columns: { key: string; label: string }[]
   items: ReceivingListItem[]
 }
+
+/* ---------- Công nợ nơi gia công (hợp đồng 8.1, thiết kế dữ liệu mục 14, plan điều 25, 49) ---------- */
+
+export interface PayableLine {
+  order_line_id: number
+  product_code: string
+  /** Đơn giá gia công; `null` là chưa có (không sinh khoản phải trả). */
+  unit_price: string | null
+  /** Thuế suất phần trăm; `null` là không tính thuế. */
+  vat_rate: string | null
+}
+
+/** Một khoản phải trả, sinh từ một lần nhập thành phẩm, mẫu hoặc dư đã vào sổ. */
+export interface PayableEntry {
+  payable_id: number
+  date: string
+  stock_doc_code: string
+  product_code: string
+  qty: string
+  unit_price: string
+  amount: string
+  vat: string
+  total: string
+  /** Phần chưa đưa vào yêu cầu thanh toán nào; lớn hơn 0 thì còn lập phiếu được. */
+  not_requested: string
+}
+
+export interface PayableRequest {
+  id: number
+  code: string
+  date: string
+  amount: string
+  status: number
+  status_label: string
+  creator_name: string
+  note: string
+}
+
+export interface OrderPayables {
+  payable: string
+  requested: string
+  paid: string
+  remaining: string
+  lines: PayableLine[]
+  entries: PayableEntry[]
+  entries_total: string
+  payment_requests: PayableRequest[]
+}
