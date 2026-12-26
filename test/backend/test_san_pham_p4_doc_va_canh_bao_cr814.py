@@ -247,6 +247,7 @@ def test_card_candidates_exact_and_explicit_bom(api):
     prod, b1, b2, proc_b = _hh9050(db, s)
     both = data(c.get(f"/api/products/{prod.id}/card"))
     assert both["selected_bom_id"] is None and both["candidates"] == [b1, b2] and both["bom"] is None       # hai mặc định: danh sách, không dòng
+    assert "chọn nơi gia công" in both["reason"]                        # duoc-CR-917: nói rõ vì sao chưa có bản
     assert both["product"]["code"] == "HH9050" and both["product"]["stock_unit_name"] == "Chai"
     exact = data(c.get(f"/api/products/{prod.id}/card", params={"processor_id": proc_b.id}))
     assert exact["selected_bom_id"] == b2 and exact["bom"]["lines"][0]["component_code"] == "CHT9001"

@@ -7,7 +7,7 @@ from app.core.required_name import required_name
 from app.core.product_codes import ItemRole, ProductBizStatus, ProductDesignStatus, ProductLegalStatus
 from app.modules.employee.field_limits import Str25, Str50, Str100, Str255, Str500
 
-from .code_rules import normalize_product_code
+from .code_rules import PRODUCT_CODE_MESSAGE, is_valid_product_code, normalize_product_code
 
 
 class ProductBase(BaseModel):
@@ -61,6 +61,8 @@ class ProductCreateRequest(ProductCreate):
     def _require_code(cls, value: str) -> str:
         if not value:
             raise ValueError("Mã hàng là bắt buộc")
+        if not is_valid_product_code(value):
+            raise ValueError(PRODUCT_CODE_MESSAGE)
         return value
 
 

@@ -7,6 +7,7 @@ from app.core.crud import commit_or_conflict
 from app.core.base_controller import apply_filters, apply_sort_from_request, pagination
 from app.core.database import get_db
 from app.core.export_xlsx import parse_ids
+from app.core.product_codes import ItemRole
 from app.core.response import error, success
 from app.core.scoping import apply_scope, get_scoped
 
@@ -178,7 +179,12 @@ def create_product(
     Quyền `product.create`. Mã trùng (không phân biệt hoa thường) trả 400 mã lỗi `product_code_exists`, `details` có `id`,
     `code`, `name` của mã có sẵn. Thiếu loại mã hoặc gửi 0 (chưa phân loại) là 422. Phân loại bắt đầu bằng chữ NL thì máy
     đặt loại mã Nguyên liệu (bao-CR-810). Mã không sửa được sau khi tạo.
+
+    Mã có ký tự ngoài chữ không dấu, số và `. - _ /` là 422. Có chọn loại mã mà thiếu đơn vị tính, hoặc đơn vị không có trong
+    danh mục, là 400; giao diện cũ không gửi loại mã nên không bị xét đơn vị (duoc-CR-917).
     """
+    if data.item_role != ItemRole.UNCLASSIFIED:
+        service.ensure_stock_unit(db, data)
     try:
         obj = service.create_product(db, data, user.id)
     except service.DuplicateProductCodeError as exc:

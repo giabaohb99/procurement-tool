@@ -112,4 +112,5 @@ export type LegalExpiringItem = {
   affected_products: number
 }
 
-export type LegalExpiringResult = { total: number; items: LegalExpiringItem[]; within_days: number }
+/** `counts` chỉ có khi gửi `with_counts`. */
+export type LegalExpiringResult = { total: number; items: LegalExpiringItem[]; within_days: number; counts?: DueResult['counts'] }

@@ -53,13 +53,15 @@ describe('BomPrintPage (B04)', () => {
 
   it('"all levels" sends the normalized qty and prints the level column', async () => {
     state.print.mockResolvedValue({
-      mode: 'all', qty: 12.5, bom: head, warnings: [],
-      lines: [{ level: 1, parent_product_code: 'SP', component_code: 'VT-1', component_text: '', line_roles: [1], qty: 18.75, unit_name: 'kg', supplied_by: 1, effective_supplied_by: 1, child_bom_id: null, is_stock_item: true, warnings: [] }],
+      mode: 'all', qty: 12.5, bom: head, warnings: [{ code: 'component_no_stock_unit', message: 'Thành phần chưa có đơn vị tồn', product_code: 'VT-1' }],
+      lines: [{ level: 1, parent_product_code: 'SP', component_code: 'VT-1', component_name: 'Vật tư một', component_text: '', line_roles: [1], qty: 18.75, unit_name: 'kg', supplied_by: 1, effective_supplied_by: 1, child_bom_id: null, is_stock_item: true, warnings: [] }],
     })
     renderPage('/print/production/boms/7?levels=all&qty=12,5')
     expect(await screen.findByRole('columnheader', { name: 'Tầng' })).toBeInTheDocument()
     expect(state.print).toHaveBeenCalledWith(7, { levels: 'all', qty: '12.5' })
     expect(screen.getByText('18,75')).toBeInTheDocument()
+    expect(screen.getByText('Vật tư một')).toBeInTheDocument()
+    expect(screen.getByText('VT-1: Thành phần chưa có đơn vị tồn')).toBeInTheDocument()
   })
 
   it('a hostile qty falls back to 1 and a hostile id never calls the API', async () => {
@@ -85,6 +87,13 @@ describe('BomPrintPage (B04)', () => {
     renderPage('/print/production/boms/7')
     await screen.findByText('VT-1')
     expect(state.productGet).not.toHaveBeenCalled()
+  })
+
+  it('drops the note column when no line has a note', async () => {
+    state.print.mockResolvedValue({ mode: 'levels_1', qty: null, bom: head, lines: [{ ...line, note: '' }], warnings: [] })
+    renderPage('/print/production/boms/7')
+    await screen.findByText('VT-1')
+    expect(screen.queryByRole('columnheader', { name: 'Ghi chú' })).toBeNull()
   })
 
   it('leaves out the loss column when loss=0 and shows the custom title', async () => {
@@ -121,7 +130,7 @@ describe('BomPrintPage (B04)', () => {
   it('opens a session for the all-levels print when an exploded line carries a formula role', async () => {
     state.print.mockResolvedValue({
       mode: 'all', qty: 1, bom: head, warnings: [],
-      lines: [{ level: 1, parent_product_code: 'SP', component_code: 'VT-1', component_text: '', line_roles: [10], qty: 1, unit_name: 'kg', supplied_by: 1, effective_supplied_by: 1, child_bom_id: null, is_stock_item: true, warnings: [] }],
+      lines: [{ level: 1, parent_product_code: 'SP', component_code: 'VT-1', component_name: 'Vật tư một', component_text: '', line_roles: [10], qty: 1, unit_name: 'kg', supplied_by: 1, effective_supplied_by: 1, child_bom_id: null, is_stock_item: true, warnings: [] }],
     })
     renderPage('/print/production/boms/7?levels=all')
     await screen.findByText('VT-1')

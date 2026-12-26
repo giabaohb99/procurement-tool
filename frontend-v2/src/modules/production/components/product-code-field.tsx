@@ -11,7 +11,7 @@ import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { RequiredMark } from '@/shared/ui/required-mark'
 import { checkProductCode, suggestProductCode, type ProductCodeCheck } from '../api/product-code-api'
-import { duplicateCodeMessage, normalizeProductCode, PRODUCT_CODE_MAX_LENGTH } from '../utils/product-code'
+import { duplicateCodeMessage, getProductCodeFormatError, normalizeProductCode, PRODUCT_CODE_MAX_LENGTH } from '../utils/product-code'
 
 //  Khóa riêng của đúng một hook trong tệp này, không ai làm mới từ ngoài (luật `naming.md`, ngoại lệ khóa cục bộ).
 const productCodeSuggestionKey = (itemGroup: string, itemRole: string) =>
@@ -66,6 +66,8 @@ export function ProductCodeField({ control, name, disabled }: ProductCodeFieldPr
           validate: async (value) => {
             const code = normalizeProductCode(String(value ?? ''))
             if (!code) return true
+            const formatError = getProductCodeFormatError(code)
+            if (formatError) return formatError
             const result = await lookup(code)
             setDuplicate(result?.exists ? result : null)
             return result?.exists ? duplicateCodeMessage(result) : true
@@ -95,7 +97,9 @@ export function ProductCodeField({ control, name, disabled }: ProductCodeFieldPr
 
   //  Câu trùng còn hiệu lực khi ô vẫn đúng mã đã kiểm; gõ khác đi thì câu cũ tự tắt.
   const shownDuplicate = duplicate && duplicate.code === value ? duplicate : null
-  const errorMessage = fieldState.error?.message ?? (shownDuplicate ? duplicateCodeMessage(shownDuplicate) : '')
+  //  Ký tự lạ báo ngay lúc gõ, không đợi bấm Tạo.
+  const formatError = getProductCodeFormatError(value)
+  const errorMessage = formatError || (fieldState.error?.message ?? (shownDuplicate ? duplicateCodeMessage(shownDuplicate) : ''))
   const suggested = suggestion.data?.code ?? ''
 
   return (
@@ -119,7 +123,7 @@ export function ProductCodeField({ control, name, disabled }: ProductCodeFieldPr
         onChange={(event) => field.onChange(normalizeProductCode(event.target.value))}
         onBlur={() => {
           field.onBlur()
-          if (!value) return
+          if (!value || formatError) return
           void lookup(value).then((result) => setDuplicate(result?.exists ? result : null))
         }}
       />

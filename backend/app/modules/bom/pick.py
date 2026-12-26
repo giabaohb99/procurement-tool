@@ -9,7 +9,7 @@ Một truy vấn nạp mọi bản (mọi trạng thái) của các mã, chọn 
   2. (`exact`) bản mặc định đang hiệu lực đúng bộ (nơi làm, mục đích, công ty); 3. bản mặc định nơi làm DÙNG CHUNG (trống), cùng
      mục đích, công ty; nơi làm trống đi thẳng bước 3; 4. không có, kèm lý do, KHÔNG đoán.
   `card` (thẻ sản phẩm, chưa biết nơi làm): mọi bản mặc định đang hiệu lực cùng mục đích, công ty; một bản thì lấy, nhiều thì
-  `bom_id = None` và `candidates` xếp `version_no` tăng (P8 lấy bản đầu theo mục 11.2).
+  `bom_id = None`, kèm `reason` và `candidates` xếp `version_no` tăng (P8 lấy bản đầu theo mục 11.2).
 Chỉ bản trạng thái 3 có `is_default` được chọn (khóa duy nhất bảo đảm một bản mỗi bộ).
 """
 from dataclasses import dataclass, field
@@ -24,6 +24,7 @@ from .model import Bom
 
 MAX_PIN_HOPS = 20
 MODES = ("exact", "card")
+MANY_DEFAULTS_REASON = "Mã có nhiều bản định mức mặc định; chọn nơi gia công để lấy đúng bản"
 
 
 @dataclass(frozen=True)
@@ -51,7 +52,7 @@ class BomPick:
     bom_id: int | None = None
     candidates: list[int] = field(default_factory=list)   # chỉ chế độ `card`, xếp version_no tăng
     warnings: list[str] = field(default_factory=list)     # bản ghim đứt chuỗi
-    reason: str = ""                                      # lý do không có bản (khi `bom_id` trống và không có `candidates`)
+    reason: str = ""                                      # lý do không chọn được bản (khi `bom_id` trống)
     row: BomRow | None = None
 
 
@@ -118,6 +119,7 @@ def select_bom(rows: list[BomRow], processor_id: int | None = None, purpose: int
         pick.bom_id, pick.row = defaults[0].id, defaults[0]
     elif defaults:
         pick.candidates = [r.id for r in defaults]
+        pick.reason = MANY_DEFAULTS_REASON
     else:
         pick.reason = "Không có bản định mức mặc định đang hiệu lực"
     return pick

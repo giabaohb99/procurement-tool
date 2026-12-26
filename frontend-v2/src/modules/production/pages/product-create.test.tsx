@@ -42,6 +42,7 @@ beforeEach(() => {
     if (url === '/api/item-groups') {
       return { items: [{ name: 'Nắp Hdpe' }, { name: 'NL NK' }, { name: 'Hàng sẵn kho ncc' }] }
     }
+    if (url === '/api/units') return { items: [{ name: 'Cái' }] }
     return []
   })
 })
@@ -71,6 +72,11 @@ async function pickRole(user: ReturnType<typeof userEvent.setup>, label: string)
   await user.click(await screen.findByRole('option', { name: label }))
 }
 
+async function pickUnit(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByText('Chọn ĐVT'))
+  await user.click(await screen.findByText('Cái'))
+}
+
 it('mở trang thêm sản phẩm và chuyển sang chi tiết sau khi tạo', async () => {
   const user = userEvent.setup()
   expect(PRODUCT_CRUD_CONFIG.createRoute).toBe('/production/products/new')
@@ -86,6 +92,7 @@ it('mở trang thêm sản phẩm và chuyển sang chi tiết sau khi tạo', a
   await pickRole(user, 'Vật tư bao bì')
   await user.type(screen.getByLabelText(/Mã hàng/), 'SP001')
   await user.type(screen.getByLabelText(/Tên hàng/), 'Chai 500 ml')
+  await pickUnit(user)
   const a = new File(['a'], 'a.jpg', { type: 'image/jpeg' })
   const b = new File(['b'], 'b.jpg', { type: 'image/jpeg' })
   await user.upload(screen.getByLabelText('Chọn ảnh sản phẩm'), [a, b])
@@ -185,12 +192,29 @@ it('offers the next code when the server can infer one, and shows nothing when i
   expect(screen.queryByRole('button', { name: 'Dùng mã này' })).toBeNull()
 })
 
+it('blocks create without a unit, and flags strange characters in the code while typing', async () => {
+  const user = userEvent.setup()
+  await renderCreatePage()
+  await pickRole(user, 'Vật tư bao bì')
+  const code = screen.getByLabelText(/Mã hàng/)
+  await user.type(code, 'nắp01')
+  expect(screen.getByText(/Mã hàng chỉ gồm chữ không dấu/)).toBeInTheDocument()
+  await user.type(screen.getByLabelText(/Tên hàng/), 'Nắp')
+  await user.click(screen.getByRole('button', { name: 'Tạo sản phẩm' }))
+  expect(await screen.findByText('Đơn vị tính là bắt buộc')).toBeInTheDocument()
+  await user.clear(code)
+  await user.type(code, 'nap01')
+  expect(screen.queryByText(/Mã hàng chỉ gồm chữ không dấu/)).toBeNull()
+  expect(apiPost).not.toHaveBeenCalled()
+})
+
 it('cancelling the confirmation keeps the form and sends nothing', async () => {
   const user = userEvent.setup()
   await renderCreatePage()
   await pickRole(user, 'Nguyên liệu')
   await user.type(screen.getByLabelText(/Mã hàng/), 'NL001')
   await user.type(screen.getByLabelText(/Tên hàng/), 'Hoạt chất')
+  await pickUnit(user)
   await user.click(screen.getByRole('button', { name: 'Tạo sản phẩm' }))
   await user.click(await screen.findByRole('button', { name: 'Xem lại' }))
   expect(apiPost).not.toHaveBeenCalled()

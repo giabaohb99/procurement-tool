@@ -12,9 +12,15 @@ from app.modules.product.code_rules import normalize_product_code, pick_next_cod
 from app.modules.product.model import Product
 from app.modules.product.schema import ProductCreate, ProductCreateRequest
 from hdld_factory import client_as  # noqa: F401
-from san_pham_p1_factory_cr809 import add_group, add_product
+from san_pham_p1_factory_cr809 import add_group, add_product, add_unit
 
 FULL = ("read", "create", "write")
+
+
+@pytest.fixture(autouse=True)
+def _unit(db):
+    """duoc-CR-917: mã tạo tay phải có đơn vị tính trong danh mục."""
+    return add_unit(db, "Cái")
 
 
 def _client(world, client_as, actions=FULL):  # noqa: F811
@@ -23,7 +29,7 @@ def _client(world, client_as, actions=FULL):  # noqa: F811
 
 
 def _create(c, **body):
-    return c.post("/api/products", json={"name": "Mã thử", "item_role": 1, **body})
+    return c.post("/api/products", json={"name": "Mã thử", "item_role": 1, "unit": "Cái", **body})
 
 
 # ── Chuẩn hóa mã ────────────────────────────────────────────────────────────────
@@ -214,3 +220,42 @@ def test_suggestion_by_role_and_empty_cases(db, world, client_as):  # noqa: F811
     assert c.get("/api/products/code-suggestion", params={"item_role": 0}).json()["data"] == empty
     assert c.get("/api/products/code-suggestion", params={"item_group": "Chưa có ai"}).json()["data"] == empty
     assert c.get("/api/products/code-suggestion", params={"item_role": 9}).status_code == 422
+
+
+# ── duoc-CR-917: ký tự của mã, đơn vị tính bắt buộc ─────────────────────────────
+@pytest.mark.parametrize("code", ["NAP0190.1", "10CR0027V3-810126/1290126-1", "BTPR_KM00019", "pgc_antisol"])
+def test_create_accepts_marks_used_by_accounting_codes(db, world, client_as, code):  # noqa: F811
+    assert _create(_client(world, client_as), code=code).status_code == 201
+
+
+@pytest.mark.parametrize("code", ["NAP\U0001f600", "TL10Đ05", "A09';--", "A\x00X", "\uff21\uff11", "A\u200bB", "-A1", "...", "A,B", "A%"])
+def test_create_rejects_strange_characters_in_code(db, world, client_as, code):  # noqa: F811
+    res = _create(_client(world, client_as), code=code)
+    assert res.status_code == 422, res.text
+    assert "chữ không dấu" in res.json()["error"]["message"]
+    assert db.query(Product).count() == 0
+
+
+def test_old_product_with_strange_code_still_saves(db, world, client_as):  # noqa: F811
+    p = add_product(db, "PGC_Đặc biệt")
+    assert _client(world, client_as).patch(f"/api/products/{p.id}", json={"name": "Đổi tên"}).status_code == 200
+
+
+@pytest.mark.parametrize("unit,expected", [("", "Đơn vị tính là bắt buộc"), ("   ", "Đơn vị tính là bắt buộc"), ("Cục", "Danh mục không có")])
+def test_create_needs_a_known_unit(db, world, client_as, unit, expected):  # noqa: F811
+    res = _create(_client(world, client_as), code="NAP1", unit=unit)
+    assert res.status_code == 400 and expected in res.json()["error"]["message"]
+    assert db.query(Product).count() == 0
+
+
+def test_create_takes_unit_by_id_or_by_name_in_any_case(db, world, client_as, _unit):  # noqa: F811
+    c = _client(world, client_as)
+    by_id = _create(c, code="NAP1", unit="", stock_unit_id=_unit.id).json()["data"]
+    by_name = _create(c, code="NAP2", unit="cái").json()["data"]
+    assert by_id["stock_unit_id"] == by_name["stock_unit_id"] == _unit.id and by_id["unit"] == by_name["unit"] == "Cái"
+
+
+def test_old_product_without_unit_still_saves_other_fields(db, world, client_as):  # noqa: F811
+    p = add_product(db, "OLD02", unit="")
+    res = _client(world, client_as).patch(f"/api/products/{p.id}", json={"name": "Đổi tên", "unit": ""})
+    assert res.status_code == 200, res.text

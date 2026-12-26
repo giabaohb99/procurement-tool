@@ -9,12 +9,6 @@ export const LICENSE_PARAM = 'license'
 /** Loại giấy *Hợp đồng với nơi gia công* của hồ sơ pháp lý sản phẩm: hạn hợp đồng đã ở bảng chính (quyết 18). */
 export const LEGAL_DOC_TYPE_PROCESSOR_CONTRACT = LEGAL_DOC_TYPE_CODE.PROCESSOR_CONTRACT
 
-/** Đường mở một dòng: hợp đồng mở chi tiết hợp đồng, giấy phép mở thẳng khung chi tiết giấy ở tab Giấy phép (N10). */
-export function dueRowTarget(row: DueItem): string {
-  if (row.kind === 'contract') return appRoutes.production.contractDetail(row.id)
-  return `${appRoutes.production.supplierDetail(row.supplier_id ?? 0)}?tab=licenses&license=${row.id}`
-}
-
 /** Đường mở một giấy pháp lý sản phẩm: hồ sơ của tên, cuộn tới đúng hồ sơ và tô giấy đó (cùng đích với tab *Giấy sắp hết hạn*). */
 export function legalRowTarget(row: LegalExpiringItem): string {
   return `${appRoutes.production.legalNameDetail(row.legal_name_id)}?doc=${row.id}#record-${row.legal_record_id}`
@@ -32,13 +26,30 @@ export function describeDueDocument(row: DueItem): string {
 /** Ghi số giấy sau từng lựa chọn của ô *Tình trạng*: *Đã hết hạn (2)*; mục *all* (Cần chú ý) là tổng bốn số. Mục máy chủ không đếm thì để nguyên. */
 export function withStateCounts(options: { value: string; label: string }[], counts?: DueResult['counts']) {
   if (!counts) return options
-  const byState: Record<string, number> = { ...counts, all: counts.expired + counts.soon + counts.renewing + counts.missing_date }
+  const byState: Record<string, number> = { ...counts, all: sumAttention(counts) ?? 0 }
   return options.map((o) => (o.value in byState ? { ...o, label: `${o.label} (${byState[o.value]})` } : o))
 }
 
-/** Bỏ giấy loại 7 khỏi nhóm pháp lý sản phẩm (quyết 18). */
-export function withoutProcessorContractDocs(items: LegalExpiringItem[]): LegalExpiringItem[] {
-  return items.filter((i) => i.doc_type !== LEGAL_DOC_TYPE_PROCESSOR_CONTRACT)
+/** Tổng giấy cần chú ý (hết hạn, sắp hết, đang gia hạn, thiếu ngày). */
+export function sumAttention(counts?: DueResult['counts']): number | undefined {
+  return counts && counts.expired + counts.soon + counts.renewing + counts.missing_date
+}
+
+/** Bốn tình trạng cần chú ý mà đường giấy pháp lý lọc được. */
+export const LEGAL_DUE_STATES = ['expired', 'soon', 'renewing', 'missing_date'] as const
+
+/**
+ * Tham số chung khi hỏi giấy pháp lý cho màn hạn: bỏ giấy *Hợp đồng với nơi gia công* (quyết 18), kèm số đếm. Không chọn tình trạng thì
+ * xin đủ bốn, vì máy chủ mặc định bỏ giấy thiếu ngày còn danh sách bên kia thì có tính.
+ */
+export function buildLegalDueParams(withinDays: number | undefined, processorId: number | undefined, state?: string) {
+  return {
+    within_days: withinDays,
+    processor_id: processorId,
+    state: state ? [state] : [...LEGAL_DUE_STATES],
+    exclude_doc_type: LEGAL_DOC_TYPE_PROCESSOR_CONTRACT,
+    with_counts: true,
+  }
 }
 
 /** Tab có hiện ở chi tiết nhà cung cấp không: nơi gia công hoặc đã có giấy, và người xem đọc được giấy phép. */

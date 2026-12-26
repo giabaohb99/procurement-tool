@@ -350,7 +350,7 @@ TREE = {
 <h2>Tìm và lọc</h2>
 <ul>
 <li>Hai ô chọn <strong>Lọc theo trạng thái</strong> (<strong>Mọi trạng thái</strong>) và <strong>Lọc theo tình trạng hàng</strong> (<strong>Mọi tình trạng hàng</strong>): mở sẵn ở Chờ duyệt.</li>
-<li>Ô <strong>Tìm mã hay tên của mình</strong>: gõ đầu mã hoặc tên mã bên mình (từ 2 ký tự).</li>
+<li>Ô <strong>Tìm mã hay tên của mình</strong>: gõ một phần mã hoặc tên bên mình, không cần dấu (từ 2 ký tự).</li>
 <li>Ô <strong>Mã bên họ</strong>: lọc theo mã nhà cung cấp ghi.</li>
 <li>Ô <strong>Mọi nhà cung cấp</strong>: chọn một nhà cung cấp. Ô này chỉ hiện với người xem được danh mục nhà cung cấp.</li>
 <li>Bộ lọc nằm trên thanh địa chỉ nên gửi đường dẫn cho đồng nghiệp là họ thấy đúng bộ lọc. Bảng phân trang tại máy chủ, bấm tiêu đề cột để xếp.</li>

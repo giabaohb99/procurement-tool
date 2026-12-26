@@ -43,6 +43,16 @@ def test_print_all_levels_explodes_by_qty_and_logs_each_bom_with_formula_lines(s
     assert fk_db.query(AuditLog).filter_by(entity_id=sample.hh.id, action="formula_view").count() == 0         # bản bao bì thì không
 
 
+def test_all_levels_carry_component_names_in_print_and_excel(sample, world, client_as):  # noqa: F811
+    """Phiếu và Excel mọi tầng phải có TÊN thành phần, không chỉ mã (duoc-CR-917)."""
+    c = _client(world, client_as, bom=("read", "print", "export"))
+    params = {"levels": "all", "qty": 10}
+    coded = [ln for ln in data(c.get(f"/api/boms/{sample.hh.id}/print", params=params))["lines"] if ln["component_code"]]
+    assert coded and all(ln["component_name"] for ln in coded)
+    rows = _sheet(c.get(f"/api/boms/{sample.hh.id}/export", params=params))[1:]
+    assert {r[2]: r[3] for r in rows if r[2]} == {ln["component_code"]: ln["component_name"] for ln in coded}
+
+
 def test_print_validates_levels_and_qty(sample, world, client_as):  # noqa: F811
     c = _client(world, client_as, bom=("read", "print"))
     url = f"/api/boms/{sample.btpr.id}/print"
