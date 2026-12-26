@@ -229,7 +229,7 @@ Gốc đường: `/api/production-orders`.
 
 | | |
 |---|---|
-| Vào | `q` (số đơn, mã hàng, tên nơi gia công), `status` (một hoặc nhiều trong 18 mã), `processor_id`, `warning` (`notice`, `late`), `owner_id`, `date_from`, `date_to` (theo ngày đơn), `approving=1` (đang duyệt), `manual=1` (đặt tay), `page`, `page_size`, `sort` (`code`, `order_date`, `sent_date`, `expected_date`), `order` |
+| Vào | `q` (số đơn, mã hàng, tên nơi gia công), `status` (một hoặc nhiều trong 18 mã), `processor_id`, `warning` (`notice`, `late`), `owner_id`, `date_from`, `date_to` (theo ngày đơn), `approving=1` (đang duyệt), `manual=1` (đặt tay), `my_approval=1` (*Chờ tôi duyệt*: đơn có việc duyệt đang chờ người xem, như lọc *Duyệt của tôi* của Đơn mua hàng; đọc `tab_approval_task` theo index `assignee_employee_id, status` rồi lọc `entity_id`), `page`, `page_size`, `sort` (`code`, `order_date`, `sent_date`, `expected_date`), `order` |
 | Ra | `total`, `items[]`, `status_counts` (như mục 5.1), `waiting_line_count` (số dòng yêu cầu đang chờ lên đơn, cho số trên thẻ *Chờ lên đơn*) |
 | Một dòng | `id`, `code`, `order_date`, `processor_id`, `processor_name`, `product_codes`, `status`, `status_label`, `approval_state`, `approval_done`, `approval_total`, `is_manual`, `warning`, `sent_date`, `expected_date`, `qty_ordered_total`, `qty_produced_total`, `qty_received_total`, `owner_id`, `owner_name` |
 | Quyền | `production_order.read`, lọc theo phạm vi |
@@ -272,6 +272,10 @@ Trả `suggested_processor_id`, `suggested_processor_name` (nơi mong muốn c�
 - Ra: `id`, `code`, `warnings`. Quyền `production_order.create`. Ngưỡng 400 ms cho đơn 20 dòng.
 
 `PUT /api/production-orders/{id}` nhận đúng thân như trên, kèm `id` ở dòng đã có. Dùng cho nút *Sửa* khi đơn còn nháp, bị trả lại hoặc bị từ chối (plan 0.7, A1 chốt 2): đổi công ty, nơi gia công, ghi chú, số lượng, thêm và bỏ dòng. Dòng không gửi lên là bỏ; dòng đã có lần nhập vào sổ thì không bỏ được. Quyền `write`.
+
+- Đổi `processor_id` hoặc `company_id` thì lần gửi duyệt sau **duyệt lại từ đầu** cả bảy bộ phận: máy bỏ cờ giữ kết quả cho lần gửi đó và mở khóa mọi phần bộ phận ghi. Sửa thứ khác thì giữ kết quả các nhánh đã duyệt (plan mục 15, A1 chốt 11).
+- Ra kèm `approval_reset: true|false` để màn báo *Đổi nơi gia công hoặc công ty: bảy bộ phận sẽ duyệt lại từ đầu*.
+- Đơn không từ yêu cầu thêm được nhiều dòng: mọi dòng `request_line_id` trống, `product_id` chọn tự do (A1 chốt). Hai dòng cùng mã trong một đơn: cảnh báo, không chặn.
 
 ### 6.4 Gói chính của trang chi tiết (M7 thẻ 1 và 2)
 
