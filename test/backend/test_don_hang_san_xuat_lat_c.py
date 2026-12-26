@@ -560,3 +560,30 @@ def test_danh_muc_cong_ty_lap_don_theo_pham_vi(sx):
     a3 = sx.client_as(manager(sx.world, "a3"))
     assert {c["id"] for c in data(a3.get(f"{ORDER_URL}/meta/companies"))} >= {sx.world.co["A"], sx.world.co["B"]}
     assert sx.client_as(sx.world.actor("a1")).get(f"{ORDER_URL}/meta/companies").status_code == 403
+
+
+def test_cong_so_lan_nhap_vao_dong_don_va_yeu_cau(sx):
+    """Chuỗi tính lại sau lần nhập (thiết kế mục 6, 7): đã làm loại 1-3, có hóa đơn, nhận về loại 4 trừ 5, lần đã bỏ không tính."""
+    from app.modules.production.model import ProductionReceipt
+    from app.modules.production.order_status import apply_receipt_totals
+
+    rid, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid], "5000")["id"]
+    line = sx.db.query(ProductionOrderLine).filter_by(order_id=oid).one()
+    today = date.today()
+    rows = [(1, "3000", "HD01", False), (2, "20", "", False), (4, "2500", "", False), (5, "100", "", False),
+            (1, "999", "", True)]
+    for no, (kind, qty, invoice, cancelled) in enumerate(rows, start=1):
+        sx.db.add(ProductionReceipt(order_id=oid, order_line_id=line.id, receipt_no=no, kind=kind, doc_date=today,
+                                    qty=Decimal(qty), posted_qty=Decimal(qty), invoice_no=invoice,
+                                    is_cancelled=cancelled, state=2))
+    sx.db.commit()
+    apply_receipt_totals(sx.db, [line.id])
+    sx.db.commit()
+    sx.db.expire_all()
+    line = sx.db.get(ProductionOrderLine, line.id)
+    assert (line.qty_produced, line.qty_invoiced, line.qty_received, line.qty_returned) == (
+        Decimal("3020"), Decimal("3000"), Decimal("2400"), Decimal("100"))
+    order = _order(sx, oid)
+    assert order.status == ProductionOrderStatus.RECEIVING and order.last_receipt_date == today
+    assert lines_of(sx.db, rid)[0].qty_received == Decimal("2400")

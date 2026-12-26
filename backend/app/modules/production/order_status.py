@@ -135,3 +135,56 @@ def refresh_order(db: Session, order: ProductionOrder, *, actor_user: int = 0, a
             order.status_set_at = datetime.utcnow()
     recompute_requests(db, set(request_ids_of_order(db, order.id)) | set(extra_request_ids or []))
     return changed
+
+
+#  Loại lần nhập cộng vào số nào của dòng đơn (thiết kế dữ liệu mục 7, bảng cuối).
+_PRODUCED_KINDS = (1, 2, 3)      # nhập thành phẩm, nhập mẫu, nhập dư
+_BRING_HOME_KIND = 4             # nhận về kho công ty
+_RETURN_KIND = 5                 # trả hàng về kho nơi gia công
+
+
+def apply_receipt_totals(db: Session, order_line_ids) -> None:
+    """Chuỗi tính lại sau khi lần nhập vào sổ (thiết kế mục 6): cộng `posted_qty` của các lần nhập chưa bỏ vào bốn số của dòng
+    đơn, ghi ngày nhập gần nhất của đơn, rồi `refresh_order` (số của đơn, trạng thái tự động, yêu cầu). Không commit.
+
+    Hàm đồng bộ lần nhập (`receipt_sync.py`) gọi hàm này trong cùng giao dịch, sau khi đã ghi `posted_qty` và `state`.
+    `qty_produced` = loại 1, 2, 3; `qty_invoiced` = loại 1, 2, 3 có số hóa đơn; `qty_received` = loại 4 trừ loại 5;
+    `qty_returned` = loại 5.
+    """
+    from .model import ProductionReceipt
+
+    ids = sorted({int(i) for i in order_line_ids if i})
+    if not ids:
+        return
+    db.flush()
+    lines = db.query(ProductionOrderLine).filter(ProductionOrderLine.id.in_(ids)).all()
+    sums = {ln.id: {"produced": ZERO, "invoiced": ZERO, "received": ZERO, "returned": ZERO} for ln in lines}
+    last_date: dict[int, object] = {}
+    for line_id, order_id, kind, qty, invoice_no, doc_date in (
+            db.query(ProductionReceipt.order_line_id, ProductionReceipt.order_id, ProductionReceipt.kind,
+                     ProductionReceipt.posted_qty, ProductionReceipt.invoice_no, ProductionReceipt.doc_date)
+            .filter(ProductionReceipt.order_line_id.in_(ids), ProductionReceipt.is_cancelled.is_(False))):
+        bucket = sums.get(line_id)
+        if bucket is None:
+            continue
+        qty = qty or ZERO
+        if kind in _PRODUCED_KINDS:
+            bucket["produced"] += qty
+            if (invoice_no or "").strip():
+                bucket["invoiced"] += qty
+        elif kind == _BRING_HOME_KIND:
+            bucket["received"] += qty
+        elif kind == _RETURN_KIND:
+            bucket["received"] -= qty
+            bucket["returned"] += qty
+        if qty > 0 and doc_date and (order_id not in last_date or doc_date > last_date[order_id]):
+            last_date[order_id] = doc_date
+    order_ids = set()
+    for ln in lines:
+        bucket = sums[ln.id]
+        ln.qty_produced, ln.qty_invoiced = bucket["produced"], bucket["invoiced"]
+        ln.qty_received, ln.qty_returned = bucket["received"], bucket["returned"]
+        order_ids.add(ln.order_id)
+    for order in db.query(ProductionOrder).filter(ProductionOrder.id.in_(order_ids)):
+        order.last_receipt_date = last_date.get(order.id)
+        refresh_order(db, order)

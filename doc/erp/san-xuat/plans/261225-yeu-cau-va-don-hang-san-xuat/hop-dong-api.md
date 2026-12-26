@@ -462,6 +462,33 @@ Ra:
 
 `POST /api/production-orders/{id}/receipts/{receipt_id}/retry` làm lại bước 2 cho một lần nhập *vào sổ lỗi* hoặc *chưa vào sổ*. Ra một phần tử như `receipts[]` ở trên. Ngưỡng 300 ms.
 
+### 7.2b Hàm đồng bộ lần nhập sang phiếu kho (giữa Agent 5 và Agent 3)
+
+Tệp `backend/app/modules/production/receipt_sync.py`, Agent 3 viết thân; Agent 5 gọi. Chữ ký:
+
+```python
+@dataclass(frozen=True)
+class SyncResult:
+    receipt_id: int
+    state: int            # 1 chờ ghi sổ, 2 khớp sổ, 3 đã gỡ khỏi sổ, 4 ghi sổ lỗi
+    posted_qty: Decimal
+    stock_doc_id: int | None
+    stock_doc_code: str
+    sync_error: str       # rỗng khi không lỗi, tối đa 500 ký tự
+
+def sync_receipt(db: Session, receipt_id: int, actor_user_id: int) -> SyncResult: ...
+```
+
+| Điều | Luật |
+|---|---|
+| Giao dịch | Mỗi lần gọi một giao dịch riêng, hàm tự commit hoặc rollback. Nơi gọi đã commit giao dịch 1 (ghi lần nhập) trước, gọi lần lượt từng lần nhập `state` 1 hoặc 4 |
+| Việc với phiếu | Theo bảng thiết kế dữ liệu mục 7: lập, lập phiếu chênh, hủy rồi lập lại (`cancel_stock_doc(..., allow_auto=True)`); lần nhập đã bỏ thì hủy phiếu, `state` 3 |
+| Phiếu | `source_type` 8 (Đơn hàng sản xuất, Agent 3 thêm vào `stock_codes.py`, chỉ thêm dòng), `source_id` id đơn, `source_code` số đơn, dòng phiếu `source_line_id` id lần nhập, `is_auto` đúng, công ty theo công ty của đơn |
+| Ghi gì | Chỉ bốn cột của lần nhập (`posted_qty`, `stock_doc_id`, `state`, `sync_error`); rồi gọi `order_status.apply_receipt_totals(db, [order_line_id])` của Agent 5 trong cùng giao dịch để tính lại dòng đơn, đơn, yêu cầu |
+| Lỗi | Lỗi nghiệp vụ không ném: rollback, mở giao dịch mới ghi `state` 4 và `sync_error`, trả kết quả. Chỉ lỗi lập trình mới ném |
+
+Trong lúc chờ, tệp là hàm giữ chỗ trả nguyên tình trạng đang có của lần nhập.
+
 ### 7.3 Thẻ Nhập kho của đơn (M7 thẻ 4)
 
 `GET /api/production-orders/{id}/receipts`
