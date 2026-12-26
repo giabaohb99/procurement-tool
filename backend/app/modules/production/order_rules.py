@@ -18,8 +18,8 @@ def send_delay_days(order_date: date | None, sent_date: date | None, today: date
 
 
 def order_warning(order, today: date) -> str | None:
-    """`None`, `notice` hoặc `late`. Đơn đã đóng hoặc đã hủy mà chưa gửi thì không cảnh báo."""
-    if order.sent_date is None and order.status in CLOSED_ORDER_STATUSES:
+    """`None`, `notice` hoặc `late`. Đơn *Hoàn thành* hoặc *Hủy đơn* không cảnh báo (phiếu T21)."""
+    if order.status in CLOSED_ORDER_STATUSES:
         return None
     days = order.send_delay_days if order.sent_date is not None else send_delay_days(order.order_date, None, today)
     if days is None:
