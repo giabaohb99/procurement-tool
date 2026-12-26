@@ -1,0 +1,33 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { apiGet, downloadFile } = vi.hoisted(() => ({ apiGet: vi.fn(), downloadFile: vi.fn() }))
+vi.mock('@/core/api', () => ({ apiGet, apiPost: vi.fn(), apiPut: vi.fn(), downloadFile }))
+vi.mock('./data-source', () => ({ isMock: () => false }))
+
+import { productionRequestApi } from './production-request-api'
+
+beforeEach(() => vi.clearAllMocks())
+
+/** Dạng trả lấy theo `request_query.py` và `preview_service.py` của máy chủ. */
+describe('productionRequestApi khi nối máy chủ', () => {
+  it('phần trăm máy chủ trả dạng chuỗi thành số tròn, chưa duyệt vẫn là null', async () => {
+    apiGet.mockResolvedValue({ total: 2, status_counts: {}, items: [{ received_pct: '33.33' }, { received_pct: null }] })
+    const page = await productionRequestApi.list({ page: 1, page_size: 20 })
+    expect(page.items.map((row) => row.received_pct)).toEqual([33, null])
+  })
+
+  it('người duyệt ghép từ các chặng của luồng', async () => {
+    const step = { name: 'Trưởng phòng', unresolved_reason: '', approvers: [{ name: 'Người A' }, { name: 'Người B' }] }
+    apiGet.mockResolvedValue({ mode: 'flow', steps: [step, { ...step, approvers: [], unresolved_reason: 'Chưa có người duyệt' }] })
+    expect((await productionRequestApi.approverPreview(1)).name).toBe('Người A hoặc Người B, rồi Chưa có người duyệt')
+    apiGet.mockResolvedValue({ mode: 'legacy', steps: [] })
+    expect((await productionRequestApi.approverPreview(1)).name).toBe('Chưa khai luồng duyệt')
+  })
+
+  it('xuất Excel chỉ gửi ids khi có chọn dòng', async () => {
+    await productionRequestApi.export({ status: '20' })
+    expect(downloadFile.mock.lastCall?.[2]).toEqual({ status: '20' })
+    await productionRequestApi.export({ status: '20' }, [3, 5])
+    expect(downloadFile.mock.lastCall?.[2]).toEqual({ status: '20', ids: '3,5' })
+  })
+})

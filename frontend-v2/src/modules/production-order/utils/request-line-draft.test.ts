@@ -58,6 +58,6 @@ describe('dòng yêu cầu đang gõ', () => {
         { field: 'lines[1].la', message: 'x' },
         { field: 'company_id', message: 'y' },
       ]),
-    ).toEqual({ 1: { need_date: 'Chưa có ngày cần hàng' } })
+    ).toEqual({ 0: { need_date: 'Chưa có ngày cần hàng' } })
   })
 })

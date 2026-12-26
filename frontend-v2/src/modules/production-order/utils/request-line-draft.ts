@@ -148,7 +148,8 @@ export function toRequestLineInput(line: RequestLineDraft): ProductionRequestLin
 }
 
 /**
- * Gắn lỗi máy chủ trả theo ô (`lines[1].need_date`) vào đúng dòng, đúng ô. Lỗi của trường không có ô trên màn thì bỏ qua ở đây,
+ * Gắn lỗi máy chủ trả theo ô vào đúng dòng, đúng ô. Máy chủ đếm dòng từ 1: `lines[1].need_date` là dòng đầu, kết quả ở
+ * đây theo vị trí trong mảng nên dòng đầu là 0. Lỗi của trường không có ô trên màn thì bỏ qua ở đây,
  * câu lỗi chung vẫn hiện bằng thông báo.
  */
 export function parseLineErrors(errors: { field: string; message: string }[]): Record<number, RequestLineErrors> {
@@ -158,7 +159,7 @@ export function parseLineErrors(errors: { field: string; message: string }[]): R
     const match = /^lines\[(\d+)\]\.(\w+)$/.exec(field)
     const name = known.find((item) => item === match?.[2])
     if (!match || !name) continue
-    const index = Number(match[1])
+    const index = Number(match[1]) - 1
     result[index] = { ...result[index], [name]: message }
   }
   return result

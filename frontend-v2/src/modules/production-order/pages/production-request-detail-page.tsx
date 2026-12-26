@@ -20,6 +20,7 @@ import { RequestLinesTable } from '../components/request-lines-table'
 import { RequestLinkedOrdersCard } from '../components/request-linked-orders-card'
 import { RequestReceiptsCard } from '../components/request-receipts-card'
 import { BlockedBadges, RequestStatusBadge } from '../components/request-status-badge'
+import { WAITING_URL_KEYS } from '../components/waiting-lines-table'
 import { useProductionRequest, useProductionRequestMutations } from '../hooks/use-production-requests'
 import type { ProductionRequestDetail } from '../types/production-request'
 import { toRequestLineDraft } from '../utils/request-line-draft'
@@ -173,9 +174,10 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
                 <Button
                   onClick={() =>
                     navigate(
-                      appRoutes.production.orderNewFromLines(
-                        request.lines.filter((line) => Number(line.qty_remaining) > 0).map((line) => line.id),
-                      ),
+                      `${appRoutes.production.ordersWaiting}&${WAITING_URL_KEYS.lines}=${request.lines
+                        .filter((line) => Number(line.qty_remaining) > 0)
+                        .map((line) => line.id)
+                        .join(',')}`,
                     )
                   }
                 >
@@ -194,7 +196,7 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
           </FormCard>
           <RequestLinkedOrdersCard requestId={id} />
           <RequestReceiptsCard requestId={id} />
-          <RequestActivityCards request={request} approvalInstanceId={approval?.id} />
+          <RequestActivityCards request={request} />
         </div>
 
         <RequestLineDialog

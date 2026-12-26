@@ -1,52 +1,35 @@
-import { History, MessageSquareText, ShieldCheck } from 'lucide-react'
-
-import { ApprovalTrailCard } from '@/modules/approval/components/approval-trail-card'
-import { DocumentComments } from '@/modules/procurement/components/document-comments'
-import { AuditTimeline } from '@/shared/audit'
-import { FormCard } from '@/shared/ui/form-card'
-import { isMock } from '../api/data-source'
 import type { ProductionRequestDetail } from '../types/production-request'
+import { REQUEST_STATUS } from '../config/request-status'
+import { SharedApprovalCard, type MockApprovalEvent } from './shared-approval-card'
+import { SharedAuditCard } from './shared-audit-card'
+import { SharedCommentsCard } from './shared-comments-card'
 
 /** Tên loại chứng từ ở các khối dùng chung của ERP (duyệt, trao đổi, nhật ký). */
 export const REQUEST_ENTITY = 'production_request'
 
-interface RequestActivityCardsProps {
-  request: ProductionRequestDetail
-  /** Phiên duyệt mới nhất; chưa gửi duyệt lần nào thì không có. */
-  approvalInstanceId?: number
+/** Mốc duyệt của dữ liệu mẫu, suy từ trạng thái vì kho mẫu không giữ lịch sử duyệt. */
+function mockApprovalEvents(request: ProductionRequestDetail): MockApprovalEvent[] {
+  const { status, approval_text, approved_at, decision_reason } = request
+  if (status === REQUEST_STATUS.DRAFT) return []
+  const sent: MockApprovalEvent = { at: request.request_date, by_name: request.requester_name, text: 'Gửi duyệt', tone: 'info' }
+  if (approved_at) return [sent, { at: approved_at, by_name: '', text: approval_text, tone: 'ok' }]
+  if (status === REQUEST_STATUS.PENDING) {
+    return [sent, { at: null, by_name: '', text: approval_text, tone: 'wait', note: 'Đang chờ phản hồi' }]
+  }
+  return [sent, { at: null, by_name: '', text: approval_text, tone: 'bad', note: decision_reason }]
 }
 
 /** Ba thẻ cuối trang chi tiết: Lịch sử phê duyệt, Trao đổi, Lịch sử thao tác. */
-export function RequestActivityCards({ request, approvalInstanceId }: RequestActivityCardsProps) {
-  if (isMock('request')) {
-    //  Mã của dữ liệu mẫu không có thật ở máy chủ: gọi các khối dùng chung sẽ ra lỗi hoặc ra dữ liệu của chứng từ khác.
-    const pendingText = 'Đang dùng dữ liệu mẫu. Phần này có nội dung khi nối máy chủ.'
-    return (
-      <>
-        <FormCard title="Lịch sử phê duyệt" icon={ShieldCheck}>
-          <p className="text-sm">{request.approval_text}</p>
-          <p className="text-sm text-muted-foreground">{pendingText}</p>
-        </FormCard>
-        <FormCard title="Trao đổi" icon={MessageSquareText}>
-          <p className="text-sm text-muted-foreground">{pendingText}</p>
-        </FormCard>
-        <FormCard title="Lịch sử thao tác" icon={History}>
-          <p className="text-sm text-muted-foreground">{pendingText}</p>
-        </FormCard>
-      </>
-    )
-  }
+export function RequestActivityCards({ request }: { request: ProductionRequestDetail }) {
+  const target = { entity: REQUEST_ENTITY, entityId: request.id, area: 'request' } as const
   return (
     <>
-      {approvalInstanceId ? (
-        <ApprovalTrailCard instanceId={approvalInstanceId} showUpcoming />
-      ) : (
-        <FormCard title="Lịch sử phê duyệt" icon={ShieldCheck}>
-          <p className="text-sm text-muted-foreground">Chưa gửi duyệt.</p>
-        </FormCard>
-      )}
-      <DocumentComments entity={REQUEST_ENTITY} entityId={request.id} />
-      <AuditTimeline entity={REQUEST_ENTITY} entityId={request.id} dense />
+      <SharedApprovalCard {...target} mockEvents={mockApprovalEvents(request)} />
+      <SharedCommentsCard {...target} />
+      <SharedAuditCard
+        {...target}
+        mockEntries={[{ at: request.request_date, by_name: request.requester_name, text: `lập yêu cầu ${request.code}` }]}
+      />
     </>
   )
 }

@@ -5,7 +5,7 @@ import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { productionRequestApi, type RequestDecision, type RequestOptionKind } from '../api/production-request-api'
 import { MockApiError } from '../mock/mock-util'
-import type { ProductionRequestInput, ProductionRequestListParams } from '../types/production-request'
+import type { ProductionRequestDetail, ProductionRequestInput, ProductionRequestListParams } from '../types/production-request'
 
 const keys = queryKeys.productionRequest
 /** Gập thẻ rồi mở lại trong 30 giây không gọi lại máy chủ. */
@@ -71,6 +71,13 @@ export function useApproverPreview(companyId: number | null) {
   })
 }
 
+/** Chưa khai luồng duyệt: máy chủ vẫn báo thành công nhưng yêu cầu ở lại nháp. */
+const hasNoFlow = (request: ProductionRequestDetail) =>
+  request.warnings?.some((warning) => warning.code === 'no_flow') ?? false
+
+const showWarnings = (request: ProductionRequestDetail) =>
+  request.warnings?.forEach((warning) => toast.warning(warning.message))
+
 /** Bốn thao tác ghi của yêu cầu; việc nào xong cũng làm mới danh sách, chi tiết và khối duyệt chung. */
 export function useProductionRequestMutations() {
   const queryClient = useQueryClient()
@@ -93,15 +100,20 @@ export function useProductionRequestMutations() {
       mutationFn: ({ id, input }: { id: number | null; input: ProductionRequestInput }) =>
         productionRequestApi.save(id, input),
       onSuccess: (request, { input }) => {
-        toast.success(input.submit ? `Đã lưu và gửi duyệt ${request.code}` : `Đã lưu ${request.code}`)
-        request.warnings?.forEach((warning) => toast.warning(warning.message))
+        const submitted = input.submit && !hasNoFlow(request)
+        toast.success(submitted ? `Đã lưu và gửi duyệt ${request.code}` : `Đã lưu ${request.code}`)
+        showWarnings(request)
         return refresh()
       },
       onError,
     }),
     submit: useMutation({
       mutationFn: (id: number) => productionRequestApi.submit(id),
-      onSuccess: done('Đã gửi duyệt'),
+      onSuccess: (request) => {
+        if (!hasNoFlow(request)) toast.success('Đã gửi duyệt')
+        showWarnings(request)
+        return refresh()
+      },
       onError,
     }),
     cancel: useMutation({
