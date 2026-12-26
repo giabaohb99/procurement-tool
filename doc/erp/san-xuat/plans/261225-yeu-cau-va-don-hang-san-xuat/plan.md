@@ -415,7 +415,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 23. Ô *Giá bán thấp nhất*: không cho số âm (luật đầu vào chung của ô tiền); ngoài ra không kiểm gì.
 24. Hai ngưỡng cảnh báo trễ (3 và 5 ngày) để ở một hằng số cấu hình trong mã, giai đoạn này chưa có màn sửa.
 25. Năm cột vật tư bao bì của mẫu in lấy từ ô bộ phận Vật tư bao bì ghi khi duyệt; chưa ghi thì để trống.
-26. Xóa *Ngày gửi đơn NCC* khi còn *Ngày dự kiến* thì màn nhắc xóa *Ngày dự kiến* trước, không chặn.
+26. Xóa *Ngày gửi đơn NCC* khi còn *Ngày dự kiến* thì màn hỏi, có ba lựa chọn: *Xóa cả hai*, *Chỉ xóa ngày gửi*, *Thôi*. Không chặn; chọn *Chỉ xóa ngày gửi* thì đơn ở tình trạng của điều 38 (có ngày dự kiến, chưa có ngày gửi, màn nhắc).
 27. Quy cách thùng trên dòng gõ được, điền sẵn từ danh mục nếu mã có quy cách.
 28. Phần trăm tiến độ của một chứng từ nhiều dòng là trung bình phần trăm từng dòng, mỗi dòng chặn trên ở 100; không cộng số lượng các dòng vì khác đơn vị. Ví dụ: dòng 5.000 nhận đủ, dòng 1.000 chưa nhận thì ra 50%. Phần trăm của một dòng tính trên **số còn hiệu lực** (số cần trừ phần đã bỏ); dòng đã bỏ hết thì không tính vào trung bình. Ví dụ: cần 5.000, bỏ 2.000, nhận 3.000 thì dòng đó 100%. Màn hiện số nguyên, máy chủ trả số lẻ.
 29. Hai màn danh sách giữ cột ô chọn dòng như bản mẫu, dùng để **xuất Excel các dòng đã chọn**; không chọn dòng nào thì xuất theo bộ lọc đang đặt. (Sáng 26/12 A1 từng chốt bỏ cột này vì chưa có việc dùng; đổi lại khi màn danh sách đơn có xuất theo dòng chọn.)
