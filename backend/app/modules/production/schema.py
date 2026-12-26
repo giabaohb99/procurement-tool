@@ -118,3 +118,40 @@ class DeptSaveIn(BaseModel):
 class DeptApproveIn(BaseModel):
     rows: list[DeptRowIn] = Field(default_factory=list, max_length=200)
     comment: str = Field("", max_length=1000)
+
+
+class ReceiptFields(BaseModel):
+    """Ô của một lần nhập (hợp đồng 7.2). Ô không gửi khi sửa là giữ nguyên (xét `model_fields_set`)."""
+
+    kind: int | None = Field(None, ge=1, le=5)
+    doc_date: date | None = None
+    qty: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=3)
+    from_warehouse_id: int | None = None
+    to_warehouse_id: int | None = None
+    lot_no: str | None = Field(None, max_length=50)
+    mfg_date: date | None = None
+    exp_date: date | None = None
+    invoice_no: str | None = Field(None, max_length=255)
+    invoice_date: date | None = None
+    lab_request_code: str | None = Field(None, max_length=50)
+    lab_sent_date: date | None = None
+    lab_reply_date: date | None = None
+    lab_result: int | None = Field(None, ge=0, le=2)
+    lab_resolved: bool | None = None
+    vehicle_no: str | None = Field(None, max_length=30)
+    driver_name: str | None = Field(None, max_length=100)
+    note: str | None = Field(None, max_length=500)
+
+
+class ReceiptUpdateIn(ReceiptFields):
+    id: int
+
+
+class ReceiptBatchIn(BaseModel):
+    """Lưu một lượt các lần nhập của một dòng đơn (hợp đồng 7.2)."""
+
+    qty_ordered: Decimal | None = Field(None, gt=0, max_digits=18, decimal_places=3)
+    qty_sample: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=3)
+    create: list[ReceiptFields] = Field(default_factory=list, max_length=100)
+    update: list[ReceiptUpdateIn] = Field(default_factory=list, max_length=100)
+    cancel: list[int] = Field(default_factory=list, max_length=100)
