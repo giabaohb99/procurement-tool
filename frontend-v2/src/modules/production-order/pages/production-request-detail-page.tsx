@@ -196,7 +196,7 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
           </FormCard>
           <RequestLinkedOrdersCard requestId={id} />
           <RequestReceiptsCard requestId={id} />
-          <RequestActivityCards request={request} approvalInstanceId={approval?.id} />
+          <RequestActivityCards request={request} />
         </div>
 
         <RequestLineDialog

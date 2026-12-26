@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -112,6 +112,31 @@ describe('M2 chi tiết Yêu cầu sản xuất', () => {
       'Trao đổi',
       'Lịch sử thao tác',
     ])
+  })
+
+  it('thẻ đang gập thì không gọi dữ liệu, mở ra mới gọi', async () => {
+    const orders = vi.spyOn(productionRequestApi, 'orders')
+    localStorage.clear()
+    const { user } = openPage(routes.requestDetail(12))
+    await screen.findAllByText(/^DHSX/)
+    await user.click(screen.getByRole('button', { name: /Thu gọn.*Đơn hàng sản xuất liên kết/ }))
+    cleanup()
+    orders.mockClear()
+    const again = openPage(routes.requestDetail(12))
+    await screen.findByRole('heading', { name: 'YCSX00012' })
+    expect(orders).not.toHaveBeenCalled()
+    await again.user.click(screen.getByRole('button', { name: /Mở.*Đơn hàng sản xuất liên kết/ }))
+    expect((await screen.findAllByText(/^DHSX/)).length).toBeGreaterThan(0)
+    expect(orders).toHaveBeenCalledTimes(1)
+    orders.mockRestore()
+  })
+
+  it('viết trao đổi trên yêu cầu; đang chờ duyệt thì lịch sử phê duyệt ghi Đang chờ phản hồi', async () => {
+    const { user } = openPage(routes.requestDetail(23))
+    expect(await screen.findByText('Đang chờ phản hồi')).toBeInTheDocument()
+    await user.type(await screen.findByLabelText('Nội dung trao đổi'), 'Giao trước ngày 20')
+    await user.click(screen.getByRole('button', { name: 'Gửi' }))
+    expect(await screen.findByText('Giao trước ngày 20')).toBeInTheDocument()
   })
 
   it('yêu cầu chờ duyệt: bấm Duyệt thì sang chờ lên đơn và hiện nút Lên đơn', async () => {

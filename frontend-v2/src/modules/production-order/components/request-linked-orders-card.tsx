@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
 import { DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
-import { FormCard } from '@/shared/ui/form-card'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { useRequestOrders } from '../hooks/use-production-requests'
 import type { RequestLinkedOrder } from '../types/production-request'
+import { LazyCard } from './lazy-card'
 import { OrderStatusBadge, OrderWarningBadge } from './order-status-badge'
 
 const quantity = (value: string) => <span className="tabular-nums">{formatQuantity(value)}</span>
@@ -58,17 +58,26 @@ const COLUMNS: DataTableColumn<RequestLinkedOrder>[] = [
 
 /** Thẻ *Đơn hàng sản xuất liên kết* của Yêu cầu: tải riêng, mỗi dòng là một dòng đơn làm cho yêu cầu này. */
 export function RequestLinkedOrdersCard({ requestId }: { requestId: number }) {
+  return (
+    <LazyCard title="Đơn hàng sản xuất liên kết" icon={ClipboardList} actions={<RequestLinkedOrdersCount requestId={requestId} />}>
+      {() => <RequestLinkedOrdersTable requestId={requestId} />}
+    </LazyCard>
+  )
+}
+
+/** Số đơn ở đầu thẻ, chung một lần gọi với bảng bên dưới. */
+function RequestLinkedOrdersCount({ requestId }: { requestId: number }) {
+  const { data } = useRequestOrders(requestId)
+  return data && <span className="text-sm text-muted-foreground">{data.order_count} đơn</span>
+}
+
+function RequestLinkedOrdersTable({ requestId }: { requestId: number }) {
   const navigate = useNavigate()
   const { data, isLoading, isError } = useRequestOrders(requestId)
   const canOpen = data?.can_open_order ?? false
 
   return (
-    <FormCard
-      title="Đơn hàng sản xuất liên kết"
-      icon={ClipboardList}
-      actions={data && <span className="text-sm text-muted-foreground">{data.order_count} đơn</span>}
-      contentClassName="space-y-2"
-    >
+    <div className="space-y-2">
       <DataTable
         columns={COLUMNS}
         rows={data?.items}
@@ -93,6 +102,6 @@ export function RequestLinkedOrdersCard({ requestId }: { requestId: number }) {
           Kinh doanh xem được trạng thái và số của đơn, không mở màn Đơn hàng sản xuất.
         </p>
       )}
-    </FormCard>
+    </div>
   )
 }
