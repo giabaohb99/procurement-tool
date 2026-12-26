@@ -66,6 +66,7 @@ from app.modules.stock.report_controller import router as stock_report_router
 from app.modules.stock.warehouse_controller import router as stock_warehouse_router
 from app.modules.stock.unit_suggest_controller import router as stock_unit_suggest_router
 from app.modules.production.order_controller import router as production_order_router
+from app.modules.production.progress_controller import router as production_progress_router
 from app.modules.production.print_controller import router as production_print_router
 from app.modules.production.request_controller import router as production_request_router
 from app.modules.payable.controller import router as payable_router
@@ -537,6 +538,7 @@ app.include_router(stock_report_router)   # bao-CR-810: loại nhập xuất, t�
 app.include_router(stock_warehouse_router)   # bao-CR-810 phần A: cây kho ba cấp, bảng tồn kho vật lý, Kho tổng
 app.include_router(production_request_router)   # Yêu cầu sản xuất (hop-dong-api.md mục 5)
 app.include_router(production_order_router)   # Đơn hàng sản xuất (hop-dong-api.md mục 6)
+app.include_router(production_progress_router)   # Tiến độ sản xuất (hop-dong-api.md mục 7.4)
 app.include_router(production_print_router)   # In Đơn hàng sản xuất (hop-dong-api.md 6.10, 7.5; G6)
 app.include_router(stock_unit_suggest_router)   # bao-CR-810: màn Mã chưa có đơn vị, gợi ý đơn vị tồn theo lần mua
 app.include_router(payable_router)

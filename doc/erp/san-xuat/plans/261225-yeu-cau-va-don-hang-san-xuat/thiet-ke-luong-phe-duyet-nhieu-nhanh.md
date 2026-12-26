@@ -268,7 +268,7 @@ Một chặng:
 }
 ```
 
-`state` của nhánh (rà L9): `todo` chưa tới, `current` đang chờ, `done` đủ duyệt, `kept` giữ kết quả lần gửi trước (mọi việc còn hiệu lực đều mã 7), `rejected`, `returned`, `cancelled`, `blocked` (phiên kẹt vì nhánh này không ra người). Màn chứng từ khóa phần dữ liệu của nhánh khi `state` là `done` hoặc `kept`. Chặng chưa mở liệt kê mọi nhánh trong bản chụp với `todo`; chặng đã mở chỉ liệt kê nhánh đang chạy (mục 3.4) cộng nhánh kẹt. `instance_out(with_details=True)` trả thêm `previous_instance_id`.
+`state` của nhánh (rà L9): `todo` chưa tới, `current` đang chờ, `done` đủ duyệt, `kept` giữ kết quả lần gửi trước (mọi việc còn hiệu lực đều mã 7), `rejected`, `returned` (chỉ nhánh có người bấm trả lại; nhánh chưa duyệt khác của phiên bị trả lại là `todo`, góp ý Agent 6 ngày 26/12), `cancelled`, `blocked` (phiên kẹt vì nhánh này không ra người). Màn chứng từ khóa phần dữ liệu của nhánh khi `state` là `done` hoặc `kept`. Chặng chưa mở liệt kê mọi nhánh trong bản chụp với `todo`; chặng đã mở chỉ liệt kê nhánh đang chạy (mục 3.4) cộng nhánh kẹt. `instance_out(with_details=True)` trả thêm `previous_instance_id`.
 
 Từ đó màn dựng bảng *bộ phận · trạng thái · người ký · lúc ký*: nhánh xong lấy việc có trạng thái 3 hoặc 7; nhánh đang chờ liệt kê người còn việc trạng thái 2. Câu tóm tắt ở danh sách: *Đang ở chặng 2/2 · 1/6 nhánh đã duyệt*. Tên trong ví dụ là tên giả.
 
