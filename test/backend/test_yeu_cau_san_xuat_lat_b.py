@@ -178,7 +178,7 @@ def test_huy_chan_khi_da_len_don_va_khong_xoa_dong_da_len_don(sx):
     out = _create(sx)
     rid = out["id"]
     c = sx.client_as(sx.world.actor("a1"))
-    assert c.post(f"{REQ_URL}/{rid}/cancel", json={"reason": ""}).status_code == 422
+    assert field_errors(c.post(f"{REQ_URL}/{rid}/cancel", json={"reason": "   "})) == ["reason"], "điều 37"
     line = lines_of(sx.db, rid)[0]
     add_order_for(sx.db, line, processor_id=sx.cat.ngc.id, company_id=sx.world.co["A"])
     recompute_requests(sx.db, [rid])
@@ -342,3 +342,36 @@ def test_trao_doi_tren_yeu_cau_theo_pham_vi(sx):
     assert c.get("/api/comments", params={"entity": "production_request", "entity_id": rid}).status_code == 200
     b1 = sx.client_as(sales(sx.world, "b1"))
     assert b1.get("/api/comments", params={"entity": "production_request", "entity_id": rid}).status_code in (403, 404)
+
+
+def test_mot_gio_sang_gio_viet_nam_tinh_dung_ngay(sx, monkeypatch):
+    """Container chạy UTC: 01:00 giờ Việt Nam là 18:00 UTC hôm trước. Ngày lập bằng hôm nay giờ VN phải được nhận, cảnh báo
+    trễ tính theo ngày VN (A1 báo 26/12)."""
+    from datetime import datetime as real_datetime
+    from datetime import time
+
+    from app.core import vn_time
+    from app.modules.production.order_rules import order_warning
+
+    utc_evening = real_datetime.combine(date.today(), time(18, 0))   # 01:00 giờ VN ngày mai theo UTC
+
+    class _Clock(real_datetime):
+        @classmethod
+        def utcnow(cls):
+            return utc_evening
+
+    monkeypatch.setattr(vn_time, "datetime", _Clock)
+    vn_day = date.today() + timedelta(days=1)
+    assert vn_time.vn_today() == vn_day
+    c = sx.client_as(sales(sx.world, "a1"))
+    body = request_body(sx.world, sx.cat)
+    body["request_date"] = vn_day.isoformat()
+    assert data(c.post(REQ_URL, json=body))["request_date"] == vn_day.isoformat()
+
+    class _O:
+        status = int(ProductionOrderStatus.NOT_SENT)
+        sent_date = None
+        send_delay_days = None
+        order_date = vn_day - timedelta(days=4)
+
+    assert order_warning(_O(), vn_time.vn_today()) == "notice", "4 ngày theo lịch VN"

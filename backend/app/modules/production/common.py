@@ -73,3 +73,11 @@ def employee_of_user(db: Session, user):
 
     employee_id = getattr(user, "employee_id", 0) or 0
     return db.get(Employee, employee_id) if employee_id else None
+
+
+def require_reason(reason: str | None) -> str:
+    """Plan điều 37: thao tác bắt lý do thì thiếu (kể cả toàn khoảng trắng) báo 400 theo ô `reason`. Trả lý do đã cắt."""
+    text = (reason or "").strip()
+    if not text:
+        raise FieldErrors([{"field": "reason", "message": "Chưa ghi lý do"}])
+    return text

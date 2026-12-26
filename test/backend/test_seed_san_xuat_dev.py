@@ -34,8 +34,8 @@ def test_chay_hai_lan_khong_nhan_doi_va_ghi_lai_quyen_vai_cu(db, world, capsys):
     db.add(Warehouse(code="KHONGC", name="Kho nơi gia công", supplier_id=holder.id))
     db.commit()
 
-    dev.run(db, PASSWORD)
-    dev.run(db, PASSWORD)
+    dev.run(db)
+    dev.run(db)
 
     head = _perm(db, "mfg_sales_head", "production_request")
     assert head.can_create and head.can_write and head.can_cancel and head.scope == "dept"
@@ -53,7 +53,14 @@ def test_chay_hai_lan_khong_nhan_doi_va_ghi_lai_quyen_vai_cu(db, world, capsys):
     assert db.get(Supplier, holder.id).is_processor and not db.get(Supplier, plain.id).is_processor
     out = capsys.readouterr().out
     assert "mfg_sales_head" in out and "production_request" in out
-    assert PASSWORD not in out, "không in mật khẩu"
+    from app.core.auth import verify_password
+
+    kd = db.query(User).filter(User.email == "sx_kd@dego.test").one()
+    assert verify_password("SX_KD", kd.password_hash), "mật khẩu bằng mã đăng nhập (chủ dự án chốt)"
+    dev.run(db, PASSWORD)
+    db.expire_all()
+    assert verify_password(PASSWORD, db.query(User).filter(User.email == "sx_kd@dego.test").one().password_hash)
+    assert PASSWORD not in capsys.readouterr().out, "không in mật khẩu"
 
 
 def test_tu_choi_o_prod(db, world, monkeypatch):

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.production_codes import (PRODUCTION_ORDER_STATUS_LABELS, PRODUCTION_RECEIPT_KIND_LABELS,
                                        PRODUCTION_REQUEST_STATUS_LABELS, ProductionReceiptState,
                                        ProductionRequestStatus)
+from app.core.vn_time import vn_today
 
 from .common import dec, name_map, order_by
 from .model import (ProductionOrder, ProductionOrderLine, ProductionOrderLineRequest, ProductionReceipt,
@@ -253,7 +254,7 @@ def linked_orders(db: Session, req: ProductionRequest, can_open_order: bool) -> 
             .order_by(ProductionOrder.order_date.desc(), ProductionOrder.id.desc(), ProductionOrderLine.line_no)
             .all())
     processors = name_map(db, Supplier, (o.processor_id for _, _, o, _ in rows))
-    today = date.today()
+    today = vn_today()
     items = []
     for link, line, order, product_code in rows:
         share = _share(link.qty, line.qty_ordered)

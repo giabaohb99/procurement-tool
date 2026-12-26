@@ -6,7 +6,7 @@ không chặn lưu (`warnings`). Mọi thay đổi số hay trạng thái đi qu
 của yêu cầu chỉ có một chỗ ghi.
 """
 from collections import Counter
-from datetime import date, datetime
+from datetime import datetime
 from decimal import Decimal
 
 from fastapi import HTTPException
@@ -15,9 +15,10 @@ from sqlalchemy.orm import Session
 from app.core.audit import record
 from app.core.production_codes import (ProductionApprovalState, ProductionOrderStatus, ProductionReceiptState,
                                        ProductionRequestStatus, StatusChangeMode)
+from app.core.vn_time import vn_today
 
 from . import order_approval_bridge as bridge
-from .common import FieldErrors, dec, employee_of_user
+from .common import FieldErrors, dec, employee_of_user, require_reason
 from .model import (ProductionOrder, ProductionOrderDeptInfo, ProductionOrderLine, ProductionOrderLineRequest,
                     ProductionReceipt, ProductionRequest, ProductionRequestLine)
 from .order_status import auto_status, facts_of, refresh_order, status_label, write_log
@@ -91,7 +92,7 @@ def _validate(db: Session, data: OrderIn, order: ProductionOrder | None) -> tupl
     processor = db.get(Supplier, data.processor_id)
     if processor is None or not processor.is_processor or not processor.is_active:
         errors.append({"field": "processor_id", "message": "Nơi gia công không có trong danh mục nơi gia công đang dùng"})
-    if data.order_date > date.today():
+    if data.order_date > vn_today():
         errors.append({"field": "order_date", "message": "Ngày đơn không được sau hôm nay"})
     if not data.lines:
         errors.append({"field": "lines", "message": "Đơn chưa có sản phẩm nào"})
@@ -192,16 +193,47 @@ def _request_ids_of_lines(db: Session, request_line_ids: set[int]) -> list[int]:
             .filter(ProductionRequestLine.id.in_(request_line_ids))]
 
 
-def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user,
-               in_scope=None) -> tuple[ProductionOrder, list, bool]:
-    """Lập (`order` là None) hoặc sửa cả đơn. Trả (đơn, cảnh báo, `approval_reset`).
+def check_request_lines_in_scope(db: Session, user, data: OrderIn, order: ProductionOrder | None) -> None:
+    """Plan điều 34: mọi dòng yêu cầu gửi lên phải nằm trong phạm vi lên đơn (`production_order.create`) của người gọi, hoặc
+    đã nối với chính đơn đang sửa. Kiểm TRƯỚC mọi luật số để lỗi không lộ số chờ hay mã yêu cầu ngoài phạm vi."""
+    from app.core.auth import get_perm_profile
+    from app.core.scoping import scope_condition
 
-    `in_scope(order) -> bool` do controller đưa vào: sau khi ghi (chưa commit) đơn phải còn nằm trong phạm vi ghi của người
-    gọi, không thì báo lỗi theo ô `company_id` và controller lùi giao dịch (hợp đồng 3.2, phiếu Q16)."""
+    ids = {ln.request_line_id for ln in data.lines if ln.request_line_id}
+    if not ids:
+        return
+    cond = scope_condition(ProductionRequest, ENTITY, user, get_perm_profile(db, user), "create")
+    query = (db.query(ProductionRequestLine.id)
+             .join(ProductionRequest, ProductionRequest.id == ProductionRequestLine.request_id)
+             .filter(ProductionRequestLine.id.in_(ids), ProductionRequest.is_deleted.is_(False)))
+    allowed = {r[0] for r in (query if cond is None else query.filter(cond))}
+    if order is not None:
+        allowed |= {r[0] for r in db.query(ProductionOrderLineRequest.request_line_id)
+                    .join(ProductionOrderLine, ProductionOrderLine.id == ProductionOrderLineRequest.order_line_id)
+                    .filter(ProductionOrderLine.order_id == order.id)}
+    errors = [{"field": f"lines[{i}].request_line_id",
+               "message": f"Dòng {i}: dòng yêu cầu không có hoặc nằm ngoài phạm vi dữ liệu của bạn"}
+              for i, ln in enumerate(data.lines, start=1) if ln.request_line_id and ln.request_line_id not in allowed]
+    if errors:
+        raise FieldErrors(errors)
+
+
+def order_in_scope(db: Session, user, order: ProductionOrder, action: str) -> bool:
+    from app.core.auth import get_perm_profile
+    from app.core.scoping import get_scoped
+
+    return get_scoped(db, ProductionOrder, ENTITY, order.id, user, get_perm_profile(db, user), action) is not None
+
+
+def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) -> tuple[ProductionOrder, list, bool]:
+    """Lập (`order` là None) hoặc sửa cả đơn. Trả (đơn, cảnh báo, `approval_reset`). Mọi đường ghi dòng (lập, sửa, thêm dòng)
+    đi qua đây nên kiểm phạm vi ở đây: dòng yêu cầu trước khi kiểm số; công ty đích sau khi ghi (chưa commit), đơn phải còn
+    trong phạm vi ghi, không thì báo theo ô `company_id` và nơi gọi lùi giao dịch (plan điều 34, phiếu Q16, Q28)."""
     actor = _actor(user)
     employee_id = _employee_id(db, user)
     if order is not None and not can_edit_whole(order):
         raise HTTPException(409, "Chỉ sửa cả đơn khi đơn chưa gửi duyệt, bị trả lại hoặc bị từ chối")
+    check_request_lines_in_scope(db, user, data, order)
     errors, products, req_lines, requests, own_links = _validate(db, data, order)
     if errors:
         raise FieldErrors(errors)
@@ -228,7 +260,7 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user,
     dropped = _save_lines(db, order, data.lines, products, req_lines, requests, actor)
     if approval_reset:
         _unlock_dept_infos(db, order.id)
-    if in_scope is not None and not in_scope(order):
+    if not order_in_scope(db, user, order, "create" if creating else "write"):
         raise FieldErrors([{"field": "company_id", "message": "Công ty của đơn nằm ngoài phạm vi dữ liệu của bạn"}])
     refresh_order(db, order, actor_user=actor, actor_employee=employee_id,
                   extra_request_ids=_request_ids_of_lines(db, dropped))
@@ -333,7 +365,7 @@ def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user) -
     if "order_date" in fields:
         if data.order_date is None:
             errors.append({"field": "order_date", "message": "Chưa có ngày đơn"})
-        elif data.order_date > date.today():
+        elif data.order_date > vn_today():
             errors.append({"field": "order_date", "message": "Ngày đơn không được sau hôm nay"})
         elif order.sent_date is not None and data.order_date > order.sent_date:
             errors.append({"field": "order_date", "message": "Ngày đơn không được sau ngày gửi đơn"})
@@ -353,8 +385,9 @@ def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user) -
     return changed
 
 
-def patch_dates(db: Session, order: ProductionOrder, data: OrderDatesIn, user) -> dict | None:
-    """Ba ngày mốc. Ngày gửi chỉ nhận khi đơn đủ duyệt; ghi ngày gửi thì máy tính số ngày trễ gửi."""
+def patch_dates(db: Session, order: ProductionOrder, data: OrderDatesIn, user) -> tuple[dict | None, list[dict]]:
+    """Ba ngày mốc. Ngày gửi chỉ nhận khi đơn đủ duyệt; ghi ngày gửi thì máy tính số ngày trễ gửi. Hai ngày sau khi chưa có
+    ngày gửi thì nhắc, không chặn (plan điều 26, A1 chốt ở điều 34–37)."""
     actor = _actor(user)
     ensure_open(order)
     fields = data.model_fields_set
@@ -362,14 +395,15 @@ def patch_dates(db: Session, order: ProductionOrder, data: OrderDatesIn, user) -
     if "sent_date" in fields and data.sent_date is not None:
         if order.approval_state != int(ProductionApprovalState.APPROVED):
             errors.append({"field": "sent_date", "message": "Đơn chưa đủ duyệt nên chưa ghi được ngày gửi đơn"})
-        elif data.sent_date > date.today():
+        elif data.sent_date > vn_today():
             errors.append({"field": "sent_date", "message": "Ngày gửi đơn không được sau hôm nay"})
         elif data.sent_date < order.order_date:
             errors.append({"field": "sent_date", "message": "Ngày gửi đơn không được trước ngày đơn"})
     sent_after = data.sent_date if "sent_date" in fields else order.sent_date
-    for name in ("material_ready_date", "expected_date"):
-        if name in fields and getattr(data, name) is not None and sent_after is None:
-            errors.append({"field": name, "message": "Ghi ngày gửi đơn trước rồi mới ghi được ngày này"})
+    warnings = [{"code": "no_sent_date", "field": name,
+                 "message": "Đơn chưa có ngày gửi đơn NCC; ngày này thường ghi sau khi đã gửi đơn"}
+                for name in ("material_ready_date", "expected_date")
+                if name in fields and getattr(data, name) is not None and sent_after is None]
     if errors:
         raise FieldErrors(errors)
     for name in ("sent_date", "material_ready_date", "expected_date"):
@@ -380,7 +414,7 @@ def patch_dates(db: Session, order: ProductionOrder, data: OrderDatesIn, user) -
     record(db, actor, ENTITY, order.id, "update", "Sửa ngày mốc: " + ", ".join(sorted(fields)),
            doc_code=order.code or "", commit=False)
     db.commit()
-    return changed
+    return changed, warnings
 
 
 def patch_line(db: Session, order: ProductionOrder, line: ProductionOrderLine, data: OrderLinePatchIn,
@@ -557,6 +591,10 @@ def split_order(db: Session, order: ProductionOrder, line_ids: list[int], target
         ln.updated_by = actor
     db.query(ProductionReceipt).filter(ProductionReceipt.order_line_id.in_([ln.id for ln in moving])).update(
         {ProductionReceipt.order_id: target.id}, synchronize_session=False)
+    #  Plan điều 35: phần các bộ phận đã ghi đi theo dòng nhưng mở khóa, đơn đích duyệt lại.
+    db.query(ProductionOrderDeptInfo).filter(
+        ProductionOrderDeptInfo.order_line_id.in_([ln.id for ln in moving])).update(
+        {ProductionOrderDeptInfo.locked_at: None}, synchronize_session=False)
     db.flush()
     for offset, ln in enumerate(sorted(moving, key=lambda x: x.line_no), start=1):
         ln.line_no = start_no + offset
@@ -581,6 +619,7 @@ def set_status(db: Session, order: ProductionOrder, status: int, reason: str, us
     """Đổi trạng thái tay kèm lý do. *Hủy đơn* và mọi thay đổi trên đơn đã hủy cần quyền hủy (Quản lý sản xuất)."""
     actor = _actor(user)
     employee_id = _employee_id(db, user)
+    reason = require_reason(reason)
     try:
         target = ProductionOrderStatus(status)
     except ValueError:
@@ -606,7 +645,7 @@ def set_status(db: Session, order: ProductionOrder, status: int, reason: str, us
     order.status_mode = int(StatusChangeMode.MANUAL)
     order.status_reason = reason.strip()[:500]
     order.status_set_by = employee_id
-    order.status_set_at = datetime.now()
+    order.status_set_at = datetime.utcnow()
     order.updated_by = actor
     if cancelling:
         bridge.withdraw_if_running(db, order, actor, reason)
@@ -636,7 +675,7 @@ def back_to_auto(db: Session, order: ProductionOrder, user, can_cancel: bool) ->
     order.status_mode = int(StatusChangeMode.AUTO)
     order.status_reason = ""
     order.status_set_by = None
-    order.status_set_at = datetime.now()
+    order.status_set_at = datetime.utcnow()
     order.updated_by = actor
     refresh_order(db, order, actor_user=actor, actor_employee=employee_id)
     record(db, actor, ENTITY, order.id, "update", f"Trả về tự động: {status_label(order.status)}",
@@ -672,7 +711,7 @@ def close_order(db: Session, order: ProductionOrder, reason: str, user) -> tuple
     if mismatch:
         warnings.append({"code": "numbers_mismatch",
                          "message": "Số đã sản xuất, có hóa đơn, đã nhận về chưa khớp nhau ở: " + ", ".join(mismatch)})
-    order.closed_at = datetime.now()
+    order.closed_at = datetime.utcnow()
     order.close_reason = (reason or "").strip()[:500]
     order.status_mode = int(StatusChangeMode.AUTO)
     order.status_reason = ""
@@ -706,6 +745,7 @@ def reopen_order(db: Session, order: ProductionOrder, user) -> dict | None:
 def skip_request_line(db: Session, line: ProductionRequestLine, reason: str, user) -> None:
     """Bỏ đúng số còn chờ lúc bấm (plan điều 19)."""
     actor = _actor(user)
+    reason = require_reason(reason)
     req = db.get(ProductionRequest, line.request_id)
     if req is None or req.status not in ORDERABLE_REQUEST_STATUSES:
         raise HTTPException(409, "Yêu cầu chưa duyệt hoặc đã xong")
@@ -715,7 +755,7 @@ def skip_request_line(db: Session, line: ProductionRequestLine, reason: str, use
     line.qty_skipped = (line.qty_skipped or ZERO) + waiting
     line.skip_reason = reason.strip()[:500]
     line.skipped_by = _employee_id(db, user)
-    line.skipped_at = datetime.now()
+    line.skipped_at = datetime.utcnow()
     line.updated_by = actor
     recompute_requests(db, [line.request_id])
     record(db, actor, "production_request", line.request_id, "update",
