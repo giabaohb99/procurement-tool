@@ -24,6 +24,9 @@ from .order_approval_bridge import ENTITY, order_for_approver
 from .schema import (DeptApproveIn, DeptSaveIn, OrderCloseIn, OrderDatesIn, OrderIn, OrderLineIn, OrderLinePatchIn,
                      OrderPatchIn, OrderSplitIn, OrderStatusIn, ReasonIn, ReceiptBatchIn)
 
+#  Trần xuất một lần, cùng mức với Tiến độ sản xuất (hợp đồng 7.6, đo của Agent 3).
+EXPORT_LIMIT = 10_000
+
 router = APIRouter(prefix="/api/production-orders", tags=["production_order"])
 
 
@@ -196,7 +199,7 @@ def export_orders(filters: dict = Depends(_filters), status: str | None = None, 
                   db: Session = Depends(get_db), user=Depends(require(ENTITY, "export"))):
     rows = order_query.export_rows(db, _base(db, user, "export"), _resolve_filters(db, user, filters),
                                    parse_int_list(status), parse_ids(ids))
-    check_row_limit(len(rows))
+    check_row_limit(len(rows), EXPORT_LIMIT)
     return xlsx_response("don-hang-san-xuat", EXPORT_COLUMNS, rows, "Đơn hàng sản xuất")
 
 
