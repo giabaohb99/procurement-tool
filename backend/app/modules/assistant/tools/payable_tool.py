@@ -53,6 +53,13 @@ def _scoped_payables(ctx: ToolContext, args: dict, scoped: bool = True):
     q = ctx.db.query(Payable)
     if scoped:
         q = apply_scope(q, Payable, "payable", ctx.user, ctx.profile)
+    else:
+        #  Plan Sản xuất điều 52: vai giới hạn theo nguồn không được thấy tổng nợ của nguồn khác (rà của Agent 4).
+        from app.core.scoping import allowed_sources
+
+        sources = allowed_sources(ctx.profile, "payable", "read")
+        if sources is not None:
+            q = q.filter(Payable.source_type.in_(sources or [""]))
 
     company = _clean_text(args.get("company"), 255)
     company_hit = None
@@ -273,7 +280,11 @@ def _run_lookup(ctx: ToolContext, args: dict) -> dict:
     # để trợ lý chủ động gợi ý cấn trừ. Treo là dữ liệu phân hệ YCTT nên phải có quyền
     # payment_request mới được xem — không vòng qua hàng rào bằng tool công nợ.
     supplier_codes = {p.supplier_code for p in rows if p.supplier_code}
-    if len(supplier_codes) == 1 and ctx.can("payment_request"):
+    from app.core.scoping import allowed_sources
+
+    #  Tiền treo là của yêu cầu thanh toán nguồn `goods`: vai giới hạn nguồn (bên Sản xuất) không xem (plan điều 52).
+    hanging_ok = allowed_sources(ctx.profile, "payment_request", "read") is None
+    if len(supplier_codes) == 1 and ctx.can("payment_request") and hanging_ok:
         from app.modules.payment_request.service import summarize_hanging
 
         hang = summarize_hanging(ctx.db, next(iter(supplier_codes)))

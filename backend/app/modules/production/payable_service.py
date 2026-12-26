@@ -230,7 +230,7 @@ def _requests_of(db: Session, order: ProductionOrder, payable_ids: list[int]) ->
     đơn, số hóa đơn) mà chỉ mang `payable_id` của khoản đầu (`payment_request.create_requests`), nên khoản nào được dòng
     phủ tính theo đúng luật lúc chi (`payables_of_line`: khớp số đơn và số hóa đơn, không khớp thì lùi về `payable_id`).
     Rà của Agent 4: không vậy thì thẻ mời lập yêu cầu lần hai cho cùng hóa đơn."""
-    from sqlalchemy import or_
+    from sqlalchemy import func, or_
 
     from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
     from app.modules.payment_request.service import STATUS_LABELS, payables_of_line
@@ -240,9 +240,13 @@ def _requests_of(db: Session, order: ProductionOrder, payable_ids: list[int]) ->
 
     if not payable_ids:
         return [], set(), 0.0
-    rows = (db.query(PaymentRequest, PaymentRequestLine, User.email)
+    from app.modules.employee.model import Employee
+
+    #  Họ tên người lập (rà của Agent 2), không có hồ sơ nhân sự thì lùi về email.
+    rows = (db.query(PaymentRequest, PaymentRequestLine, func.coalesce(Employee.full_name, User.email))
             .join(PaymentRequestLine, PaymentRequestLine.request_id == PaymentRequest.id)
             .outerjoin(User, User.id == PaymentRequest.created_by)
+            .outerjoin(Employee, Employee.id == User.employee_id)
             .filter(PaymentRequest.is_deleted.is_(False), PaymentRequest.source_type == SOURCE,
                     or_(PaymentRequestLine.po_code == (order.code or ""), PaymentRequestLine.payable_id.in_(payable_ids)))
             .order_by(PaymentRequest.id, PaymentRequestLine.id).all())

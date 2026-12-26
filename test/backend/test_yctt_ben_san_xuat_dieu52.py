@@ -66,6 +66,21 @@ def test_chuyen_vien_lap_duoc_chi_nguon_gia_cong_khong_thay_cong_no_mua_hang(db)
         pr_service.ensure_source_allowed(db, cv, "goods", "create")
     with pytest.raises(HTTPException):
         pr_service.ensure_source_allowed(db, cv, "production", "pay")   # chi vẫn ở Tài chính
+    with pytest.raises(HTTPException):
+        pr_service.ensure_source_allowed(db, cv, "goods", "read")   # /hanging: tiền treo của Thu mua
+
+
+def test_tong_no_khong_gac_pham_vi_van_gioi_han_nguon_cho_ben_san_xuat(db):
+    """Rà của Agent 4: con số *Tổng nợ NCC* (`scoped=False`) ở màn Công nợ và Trợ lý không được kéo nợ mua hàng vào."""
+    from types import SimpleNamespace
+
+    from app.modules.assistant.tools.payable_tool import _scoped_payables
+
+    world, goods, prod, *_ = _setup(db)
+    cv = _give(db, world, "a1", "mfg_coordinator")
+    ctx = SimpleNamespace(db=db, user=cv, profile=get_perm_profile(db, cv))
+    q, _hit, err = _scoped_payables(ctx, {}, scoped=False)
+    assert err is None and {p.id for p in q.all()} == {prod.id}
 
 
 def test_quan_ly_san_xuat_duyet_duoc_yeu_cau_gia_cong_khong_duyet_duoc_cua_thu_mua(db):

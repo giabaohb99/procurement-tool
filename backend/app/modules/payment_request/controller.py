@@ -203,6 +203,7 @@ def get_hanging_(supplier_code: str, po_code: str = "", unlinked: int = 0,
     - `unlinked=1`      -> chỉ treo CẤP NCC không gắn đơn (nút cấn trừ ở màn Công nợ).
     - Không truyền gì   -> toàn bộ treo của NCC."""
     pc = (po_code or "").strip() or ("" if unlinked else None)
+    service.ensure_source_allowed(db, user, source_type, "read")   # plan Sản xuất điều 52: không xem treo nguồn khác
     return success(service.summarize_hanging(db, supplier_code.strip(), source_type, pc))
 
 

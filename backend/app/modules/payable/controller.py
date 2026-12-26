@@ -8,7 +8,7 @@ from app.core.auth import get_perm_profile, require
 from app.core.base_controller import apply_filters, pagination
 from app.core.database import get_db
 from app.core.response import success
-from app.core.scoping import apply_scope
+from app.core.scoping import allowed_sources, apply_scope
 
 from . import service
 from .model import Payable
@@ -55,6 +55,11 @@ def _filtered(db: Session, request: Request, user, scoped: bool = True):
     q = apply_filters(db.query(Payable), Payable, request, service.FILTERABLE)
     if scoped:
         q = apply_scope(q, Payable, "payable", user, get_perm_profile(db, user))
+    else:
+        #  Plan Sản xuất điều 52: vai giới hạn theo nguồn (bên Sản xuất) không được thấy tổng nợ mua hàng của Thu mua.
+        sources = allowed_sources(get_perm_profile(db, user), "payable", "read")
+        if sources is not None:
+            q = q.filter(Payable.source_type.in_(sources or [""]))
     company_id = request.query_params.get("company_id")
     if company_id:
         q = q.filter(Payable.company_id == int(company_id))

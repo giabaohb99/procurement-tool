@@ -38,3 +38,16 @@ def test_dong_thay_doi_don_gia_bi_che_gia_tri_khi_thieu_quyen():
     assert pol.mask_change_row(dict(row), frozenset({("production_price", "read")}))["after_value"] == "1000.0000"
     assert pol.audit_message_for_viewer("update", "Sửa đơn: ghi chú", frozenset()) == "Sửa đơn: ghi chú", \
         "câu khác không bị đụng"
+
+
+def test_the_cong_no_chi_cho_quyen_don_gia(sx):
+    """Hướng A (A1 chốt 26/12): thẻ Công nợ trên đơn chỉ cho người có `production_price.read`; người khác 403."""
+    _rid, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    cv = coordinator(sx.world, "a2")
+    assert sx.client_as(cv).get(f"/api/production-orders/{oid}/payables").status_code == 403
+    assert sx.client_as(cv).get(f"/api/production-orders/{oid}/payment-request-prefill").status_code == 403
+    cv2 = coordinator(sx.world, "a3")
+    sx.world.grant("a3", "production_price", "company", actions=("read", "write"))
+    card = data(sx.client_as(cv2).get(f"/api/production-orders/{oid}/payables"))
+    assert "unit_price" in card["lines"][0] and card["can_create_payment_request"] is False
