@@ -69,6 +69,12 @@ def _file_count_col():
     return select(func.count(FileLink.id)).where(*cond).correlate(ProductionOrder).scalar_subquery()
 
 
+def _receipt_alive():
+    """Lần nhập còn ra dòng: chưa bỏ, HOẶC đã bỏ mà phiếu kho chưa gỡ được (`posted_qty` > 0, vẫn còn trong sổ kho —
+    Agent 5 bắt 26/12)."""
+    return or_(ProductionReceipt.is_cancelled.is_(False), ProductionReceipt.posted_qty > 0)
+
+
 def _receive_state_col():
     received, ordered = ProductionOrderLine.qty_received, ProductionOrderLine.qty_ordered
     return case((received <= 0, literal("none")), (received < ordered, literal("partial")), else_=literal("full"))
@@ -129,8 +135,7 @@ def base_query(db: Session, scope):
     query = (db.query(*[col.label(key) for key, col in columns.items()], ProductionOrderLine.id.label("order_line_id"))
              .select_from(ProductionOrder)
              .join(ProductionOrderLine, ProductionOrderLine.order_id == ProductionOrder.id)
-             .outerjoin(ProductionReceipt, and_(ProductionReceipt.order_line_id == ProductionOrderLine.id,
-                                                ProductionReceipt.is_cancelled.is_(False)))
+             .outerjoin(ProductionReceipt, and_(ProductionReceipt.order_line_id == ProductionOrderLine.id, _receipt_alive()))
              .outerjoin(StockDoc, StockDoc.id == ProductionReceipt.stock_doc_id)
              .outerjoin(Product, Product.id == ProductionOrderLine.product_id)
              .outerjoin(Unit, Unit.id == ProductionOrderLine.unit_id)
@@ -177,18 +182,70 @@ def apply_filters(query, columns: dict, *, q: str = "", company_id: int | None =
 
 
 def list_progress(db: Session, user, profile: dict, filters: dict, page_info: dict, sort: tuple[str, str]) -> dict:
-    query, columns = base_query(db, scope_filter(db, user, profile))
+    """Một trang trong HAI câu (đo H16 trên 1.028.080 lần nhập, 26/12):
+
+    1. Câu khóa: chỉ (dòng đơn, lần nhập) đã lọc, đã sắp, đã cắt trang, kèm `COUNT(*) OVER ()` làm tổng — một lượt nối
+       duy nhất, không tính câu con theo dòng (số yêu cầu, số tệp) cho hàng chục nghìn dòng trước khi sắp.
+    2. Câu chi tiết: đủ cột cho đúng các dòng đơn của trang (cùng bộ lọc), xếp lại theo thứ tự câu khóa.
+
+    Trang vượt cuối (không còn dòng) thì đếm riêng một câu để vẫn trả đúng tổng.
+    """
+    from sqlalchemy import over
+
+    scope = scope_filter(db, user, profile)
+    query, columns = base_query(db, scope)
     query = apply_filters(query, columns, **filters)
-    total = _count(query)
-    rows = _sorted(query, columns, sort).offset(page_info["offset"]).limit(page_info["limit"]).all()
+    key_query = apply_filters(_key_base(db, scope, filters, sort), columns, **filters)
+    keyed = (_sorted(key_query, columns, sort)
+             .with_entities(ProductionOrderLine.id.label("lid"), ProductionReceipt.id.label("rid"),
+                            over(func.count()).label("total"))
+             .offset(page_info["offset"]).limit(page_info["limit"]).all())
+    total = int(keyed[0].total) if keyed else _count(key_query)
+    items = []
+    if keyed:
+        line_ids = sorted({k.lid for k in keyed})
+        detail = (query.filter(ProductionOrderLine.id.in_(line_ids)).all())
+        by_key = {(row.order_line_id, row.receipt_id): row for row in detail}
+        items = [_row_out(by_key[(k.lid, k.rid)]) for k in keyed if (k.lid, k.rid) in by_key]
     #  Kinh doanh không có `production_order.read`: không trả id đơn, để màn hiện số đơn dạng chữ thay vì liên kết dẫn tới 403
     #  (Agent 6 thử 26/12).
-    can_open = bool(profile["perms_union"].get("production_order", {}).get("read"))
-    items = [_row_out(row) for row in rows]
-    if not can_open:
+    if not profile["perms_union"].get("production_order", {}).get("read"):
         for item in items:
             item["order_id"] = None
     return {"total": total, "items": items}
+
+
+#  Cột sắp theo tên -> bảng phải nối thêm ở câu khóa.
+_SORT_NEEDS = {"company_name": "company", "brand_name": "brand", "processor_name": "supplier", "owner_name": "employee",
+               "product_name": "product", "unit_name": "unit", "stock_doc_code": "stock_doc"}
+
+
+def _key_base(db: Session, scope, filters: dict, sort: tuple[str, str]):
+    """Câu khóa gọn: đơn, dòng đơn, lần nhập; bảng tên chỉ nối khi ô tìm (nơi gia công, sản phẩm, số phiếu) hay cột sắp cần.
+    Mỗi phép nối thêm là một lần tra khóa chính cho MỌI dòng đã lọc (hàng chục nghìn ở dữ liệu lớn), không chỉ 20 dòng."""
+    Unit, Company, Employee, Product, ProductBrand, StockDoc, Supplier = _entities()
+    needs = set()
+    if (filters.get("q") or "").strip():
+        needs |= {"supplier", "product", "stock_doc"}
+    if sort[0] in _SORT_NEEDS:
+        needs.add(_SORT_NEEDS[sort[0]])
+    query = (db.query(ProductionOrderLine.id).select_from(ProductionOrder)
+             .join(ProductionOrderLine, ProductionOrderLine.order_id == ProductionOrder.id)
+             .outerjoin(ProductionReceipt, and_(ProductionReceipt.order_line_id == ProductionOrderLine.id, _receipt_alive()))
+             .filter(ProductionOrder.is_deleted.is_(False)))
+    joins = (("stock_doc", StockDoc, StockDoc.id == ProductionReceipt.stock_doc_id),
+             ("product", Product, Product.id == ProductionOrderLine.product_id),
+             ("unit", Unit, Unit.id == ProductionOrderLine.unit_id),
+             ("brand", ProductBrand, ProductBrand.id == ProductionOrderLine.brand_id),
+             ("supplier", Supplier, Supplier.id == ProductionOrder.processor_id),
+             ("company", Company, Company.id == ProductionOrder.company_id),
+             ("employee", Employee, Employee.id == ProductionOrder.owner_id))
+    for key, entity, cond in joins:
+        if key in needs:
+            query = query.outerjoin(entity, cond)
+    if scope is not None:
+        query = query.filter(scope)
+    return query
 
 
 def export_rows(db: Session, user, profile: dict, filters: dict, sort: tuple[str, str], limit: int) -> list[dict]:
@@ -230,7 +287,9 @@ def _row_out(row, for_export: bool = False) -> dict:
         **data,
         "status_label": status_label(data["status"]),
         "receipt_kind_label": kind_label(data["receipt_kind"]) if data["receipt_kind"] else "",
-        "lab_result_label": _lab_label(data["lab_result"]) if data["lab_sent_date"] else "",
+        #  Đã ghi kết quả thì hiện kết quả dù chưa ghi ngày gửi (Agent 6 báo); chưa có kết quả mà đã gửi thì *Chờ kết quả*.
+        "lab_result_label": (_lab_label(data["lab_result"]) if int(data["lab_result"] or 0)
+                             else ("Chờ kết quả" if data["lab_sent_date"] else "")),
         "receive_state_label": RECEIVE_STATE_LABELS.get(data["receive_state"], ""),
         "warning": warning,
         "warning_label": WARNING_LABELS.get(warning, ""),

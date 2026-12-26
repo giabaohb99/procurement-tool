@@ -49,7 +49,9 @@ def test_moi_lan_nhap_mot_dong_dong_chua_nhap_van_co_mot_dong(sx):
     o1, l1 = _order_with(sx)
     _receipt(sx, o1, l1, no=1, qty="1000")
     _receipt(sx, o1, l1, no=2, qty="500")
-    _receipt(sx, o1, l1, no=3, qty="9", cancelled=True)
+    removed = _receipt(sx, o1, l1, no=3, qty="9", cancelled=True)
+    removed.posted_qty = D("0")                                            # đã gỡ khỏi sổ kho
+    sx.db.commit()
     o2, _l2 = _order_with(sx)
     c = sx.client_as(coordinator(sx.world, "a2"))
     out = data(c.get(URL, params={"page_size": 50}))
@@ -158,6 +160,22 @@ def test_xuat_excel_dung_tap_loc_du_27_cot(sx):
     assert header[0] == "Mã ĐHSX" and header[-1] == "Hồ sơ CT" and len([h for h in header if h]) == 27
     codes = [ws.cell(row=r, column=1).value for r in range(2, ws.max_row + 1) if ws.cell(row=r, column=1).value]
     assert codes == [o1.code, o1.code], "đúng tập dòng đang lọc, không chỉ trang đang xem"
+    qty_col = header.index("SL phiếu") + 1
+    assert all(isinstance(ws.cell(row=r, column=qty_col).value, (int, float)) for r in (2, 3)), "ô số là số, cộng được"
+
+
+def test_lan_bo_ma_phieu_chua_go_van_ra_dong_va_nhan_lab(sx):
+    o1, l1 = _order_with(sx)
+    _receipt(sx, o1, l1, no=1, qty="100", cancelled=True)                 # bỏ mà phiếu chưa gỡ: posted_qty vẫn 100
+    gone = _receipt(sx, o1, l1, no=2, qty="50", cancelled=True)
+    gone.posted_qty = D("0")
+    _receipt(sx, o1, l1, no=3, qty="10", lab_result=1)                     # có kết quả, chưa ghi ngày gửi
+    _receipt(sx, o1, l1, no=4, qty="20", lab_sent_date=date.today())       # đã gửi, chờ kết quả
+    sx.db.commit()
+    c = sx.client_as(coordinator(sx.world, "a2"))
+    rows = {r["receipt_qty"]: r for r in data(c.get(URL, params={"page_size": 50}))["items"]}
+    assert set(rows) == {"100.000", "10.000", "20.000"}, "lần bỏ mà còn trong sổ kho vẫn ra; lần đã gỡ xong thì không"
+    assert rows["10.000"]["lab_result_label"] == "Đạt" and rows["20.000"]["lab_result_label"] == "Chờ kết quả"
 
 
 def test_tham_so_sai_bi_chan(sx):

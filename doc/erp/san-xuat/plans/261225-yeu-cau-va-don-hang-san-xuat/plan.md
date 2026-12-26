@@ -386,6 +386,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 21. Trạng thái: chỉ tự động các trạng thái đã đủ thông tin (sáu trạng thái ở mục 5.1); còn lại đổi tay, đủ thông tin thì cho tự động sau.
 22. Ô *Mới* hoặc *Xử lý* giữ lại trên dòng yêu cầu, tạm là ô chữ; sau này đổi kiểu.
 23. Hàng mẫu và hàng dư **có tính tiền gia công** (chốt 26/12): khoản phải trả sinh từ cả ba loại nhập thành phẩm, nhập mẫu, nhập dư.
+25. **Mở phần công nợ nơi gia công ngay** (chốt chiều 26/12): sổ phải trả và yêu cầu thanh toán hiện có của ERP chưa biết tới Đơn hàng sản xuất, nên làm luôn. Thiết kế ở [thiet-ke-du-lieu.md](thiet-ke-du-lieu.md) mục 14.
 24. Đơn đang làm dở trên sheet sẽ chuyển sang ERP, nhưng **làm sau, đợt này tạm gác** (chủ dự án nói lại ngày 26/12). Bản phác để dành ở [thiet-ke-chuyen-don-tu-sheet.md](thiet-ke-chuyen-don-tu-sheet.md); đợt này không thêm cột, không viết công cụ, không đổi màn hình vì việc này.
 
 **A1 chốt ngày 26/12 từ các điểm agent nêu khi rà (bản mẫu 1.0 đã sửa theo); chủ dự án thấy sai thì sửa**
@@ -446,6 +447,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 46. Ghi lần nhập trên đơn chưa đủ duyệt hoặc chưa có ngày gửi đơn: vẫn cho ghi, bảng nhập kho hiện câu nhắc vàng (*Đơn chưa đủ duyệt* hoặc *Đơn chưa có ngày gửi đơn*). Không chặn.
 47. Lần nhập loại *Nhận về kho* là chuyển hàng từ kho nơi gia công về kho công ty và **hoàn tất ngay**: hàng vào tồn kho công ty cùng lúc ghi lần nhập, không dừng ở *Đang vận chuyển*. Lý do: người dùng ghi lần nhận khi hàng đã về tới kho. Ví dụ: nhận về 2.000 thì kho nơi gia công giảm 2.000, kho công ty tăng 2.000.
 48. Xuất Excel của ba màn danh sách đi theo khuôn xuất chung của ERP; đọc theo lô và chạy nền cho tệp trên 10.000 dòng để đợt sau.
+49. Công nợ nơi gia công, hai điểm A1 tạm chốt để làm được ngay, chờ chủ dự án xác nhận: thuế suất ghi theo từng dòng đơn, để trống thì không tính thuế; khoản phải trả thuộc phòng của người phụ trách đơn. Đơn giá gia công không bắt buộc: dòng chưa có đơn giá thì chưa sinh khoản phải trả, ghi đơn giá sau thì máy tính lại cho các lần nhập đã có.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 

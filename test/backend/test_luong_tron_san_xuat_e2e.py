@@ -212,9 +212,8 @@ def test_luong_tron_yeu_cau_den_dong_don_khop_so_tung_buoc(sx):
     _check_consistent(db, oid, rid)
 
 
-@pytest.mark.xfail(strict=True, reason="Lỗi đã báo Agent 3 (receipt_sync): Nhận về giữa hai kho vật lý chỉ lập phiếu gửi vào "
-                                       "Đang vận chuyển, chưa lập phiếu nhận nên hàng chưa tới kho công ty. Sửa xong thì gỡ dấu này.")
 def test_nhan_ve_kho_hang_toi_ngan_kho_cong_ty(sx):
+    """Agent 3 sửa receipt_sync 26/12: phiếu gửi qua Đang vận chuyển được nhận luôn trong cùng lượt (gỡ dấu xfail)."""
     env, ngc, cty = _setup(sx)
     world, today = sx.world, vn_today()
     from app.modules.production.model import ProductionOrder, ProductionOrderLine
