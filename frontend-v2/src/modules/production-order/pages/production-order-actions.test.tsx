@@ -74,11 +74,47 @@ describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
     expect(order(53).lines.map((l) => [l.product_id, l.request_line_id])).toEqual([[4, 2702]])
   })
 
+  it('lỗi 400 ở ô lý do của máy chủ hiện ngay tại ô ở hộp Đổi trạng thái và Đóng đơn', async () => {
+    const long = 'x'.repeat(600)
+    const target = getMockDb().orders.find((o) => o.receipts.some((r) => !r.is_cancelled && r.kind !== 5) && !o.closed && !o.manual)!
+    const { user } = openPage(target.id)
+    await user.click(await screen.findByRole('button', { name: 'Đổi trạng thái' }))
+    let dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Trạng thái mới' }))
+    await user.click(await screen.findByRole('option', { name: 'Kiểm tra nhãn' }))
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: long } })
+    await user.click(within(dialog).getByRole('button', { name: 'Ghi' }))
+    expect(await within(dialog).findByText('Lý do tối đa 500 ký tự')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Bỏ qua' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    await user.click(screen.getByRole('button', { name: 'Đóng đơn' }))
+    dialog = await screen.findByRole('dialog')
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: long } })
+    await user.click(within(dialog).getByRole('button', { name: 'Ghi' }))
+    expect(await within(dialog).findByText('Lý do tối đa 500 ký tự')).toBeInTheDocument()
+    expect(order(target.id).closed).toBe(false)
+  })
+
   it('nút chính Gửi duyệt đứng cuối hàng nút, sau Đổi trạng thái', async () => {
     openPage(50)
     const submit = await screen.findByRole('button', { name: 'Gửi duyệt' })
     const status = screen.getByRole('button', { name: 'Đổi trạng thái' })
     expect(status.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('tách sang đơn nháp có sẵn cùng công ty, cùng nơi gia công', async () => {
+    Object.assign(order(52), { company_id: 1, processor_id: 2 })
+    const { user, router } = openPage(50)
+    await user.click(await screen.findByRole('button', { name: 'Tách đơn' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Tách dòng HH-D' }))
+    await user.click(within(dialog).getByRole('combobox', { name: 'Chuyển sang' }))
+    await user.click(await screen.findByRole('option', { name: /DHSX00052 \(nháp/ }))
+    await user.click(within(dialog).getByRole('button', { name: 'Tách' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderDetail(52)))
+    expect(order(52).lines.map((l) => l.product_id)).toEqual([2, 4])
+    expect(order(50).lines).toHaveLength(1)
   })
 
   it('đơn một dòng: nút Tách đơn tắt, rê chuột thấy lý do', async () => {
