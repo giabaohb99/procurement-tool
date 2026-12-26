@@ -5,6 +5,7 @@
 | 0.1 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Nháp, chờ Agent 6 rà | Cấp số khi bắt đầu lập trình |
 | 0.2 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa theo rà của Agent 6: chia popup dòng đơn giữa lát c và d (chờ A1 chốt); cách thử cảnh báo trễ; cách chấm phiếu kho khi sửa lần nhập; thêm tài khoản Chuyên viên có khóa đơn giá; tách hai popup dòng yêu cầu; bổ sung điểm so ở M5, M7, M8, M9, M12; thêm ca ở T01–T33 và bốn dòng quyền | Cấp số khi bắt đầu lập trình |
 | 0.3 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan 0.7 và bản mẫu 1.0: đóng đơn bỏ đặt tay; đơn hủy chỉ Quản lý đổi; nhắc ba số khi đóng; ô Công ty trên đơn; nút Sửa đơn (thêm T38 đề nghị); cột HSD còn lại; hộp Đổi trạng thái hai nhóm; luật Số ngày sản xuất, Kiểm tra NCC, Ngày đủ NVL; đủ tám loại chứng từ dùng bộ máy duyệt; việc duyệt mở từ Trang cá nhân | Cấp số khi bắt đầu lập trình |
+| 0.6 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Đã viết kịch bản sinh bộ dữ liệu lớn và kịch bản đo; chạy thử cỡ nhỏ trên bảng tạm theo thiết kế dữ liệu 0.2 (mục 10.4) | Cấp số khi bắt đầu lập trình |
 | 0.5 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan mục 15 điều 18–26 và điều kiện T38–T40: luật Hoàn thành của yêu cầu; nút *Bỏ phần còn lại* ở thẻ Chờ lên đơn (T39); hủy đơn đã có hàng về (T40, T05, T20); sửa số đặt khi đơn đang duyệt; trưởng phòng sửa nháp theo phạm vi phòng (Q24, Q25); giá bán không âm; ngưỡng trễ ở hằng số trong mã; năm cột VTBB của mẫu in; nhắc khi xóa Ngày gửi đơn NCC; đóng các điểm mục 16 | Cấp số khi bắt đầu lập trình |
 | 0.4 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan mục 15 điểm 11–17 của A1 (bản mẫu 1.1): đổi nơi gia công hoặc công ty thì duyệt lại từ đầu (T38 tách hai ca, T14, L12); nút lọc *Chờ tôi duyệt*; Thêm SP ở đơn không từ yêu cầu; gõ ngày thiếu năm; câu hỏi khi đóng popup không có lần nhập đổi; chia popup lát c và d đã chốt | Cấp số khi bắt đầu lập trình |
 
@@ -749,7 +750,18 @@ Sau khi lên dev, đọc cột thời gian xử lý của bảng nhật ký yêu
 - Muốn chạy trên dev phải hỏi A1 trước. Không bao giờ chạy trên prod.
 - Xong đợt đo thì dừng container, giữ ổ dữ liệu để đo lại khi có bản mới; dọn khi A1 báo xong cả việc.
 
-### 10.4 Dữ liệu thử trên dev (khác bộ dữ liệu lớn)
+### 10.4 Hai kịch bản đã viết (26/12/2026)
+
+| Kịch bản | Việc | Ghi chú |
+|---|---|---|
+| `backend/scripts/sinh_du_lieu_lon_san_xuat.py` | Sinh dữ liệu nền DEMO và chín bảng mới theo mục 10.1; tự tính các số cộng sẵn; `--chi-kiem` đối chiếu cột thiết kế với bảng thật mà không ghi; `--doi-chieu` so số cộng sẵn với số tính lại từ gốc (điều kiện 4.6) | Đọc cấu trúc bảng thật nên chạy được trên migration của Agent 5: cột thiết kế mà bảng thật không có thì báo, cột bắt buộc lạ thì điền trung tính |
+| `backend/scripts/do_hieu_nang_san_xuat.py` | Đo H01–H09, H13–H18 theo mục 9.2, 9.3; in bảng kết quả Markdown | Đường chưa có ghi *chưa có đường*. H06 cần một đơn duyệt thật qua API (bộ sinh chưa tạo phiên duyệt vì bảng nhánh của G1 chưa có). H10–H12 dùng đường chung của tệp, trao đổi, nhật ký: thêm vào kịch bản khi lát c khai hai loại chứng từ |
+
+Chạy thử ngày 26/12/2026 trên container riêng `sx-lon-db` (MySQL 8.4, trần RAM 1 GB, mạng `sx-lon-net`), migration erp-v2 đến `stock829` và **bảng tạm** dựng theo thiết kế dữ liệu 0.2: 500 yêu cầu, 1.000 đơn, 10.425 lần nhập, 9.914 phiếu kho trong 15 giây; đối chiếu số cộng sẵn sáu mục đều 0 lệch. Kịch bản đo chạy được, các đường Sản xuất đều *chưa có đường*. Container đã dừng sau khi thử.
+
+Khi Agent 5 đẩy migration: dựng lại `sx_lon` từ đầu bằng `alembic upgrade head` và dữ liệu khởi tạo chuẩn, chạy `--chi-kiem`, sửa tên cột lệch nếu có, rồi mới nạp cỡ đủ.
+
+### 10.5 Dữ liệu thử trên dev (khác bộ dữ liệu lớn)
 
 Trên dev chỉ cần dữ liệu đủ để bấm thật, do lượt kiểm tạo qua màn hình, theo plan mục 17 điểm 4: mỗi trạng thái trong bảng 5.1 có ít nhất một đơn thử, mọi trạng thái yêu cầu có ít nhất một yêu cầu thử. Ghi danh sách chứng từ DEMO tạo ra ở cuối tệp kết quả để dọn.
 
