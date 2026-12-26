@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 17:35.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 17:55.
 
 ## 1. Nhìn nhanh
 
@@ -46,12 +46,29 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 - Phiên Agent 3 và Agent 6 hiện nhãn chờ trả lời một hộp hỏi.
 - Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 46; thấy sai thì báo. Điều đáng xem nhất: điều 14 (đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại), 19 (nút Bỏ phần còn lại), 30 (Quản lý làm được mọi việc của Chuyên viên), 33 (thương hiệu bắt buộc khi gửi duyệt).
 
-## 5. Việc đã gác
+## 5. Chỗ màn hình cố ý khác bản mẫu đã duyệt
+
+Agent 2 đã đối chiếu các màn Đơn hàng với bản mẫu 1.1 và sửa các chỗ lệch do lỗi. Các chỗ dưới đây khác bản mẫu **có chủ ý**; chủ dự án thấy không hợp thì báo.
+
+| Chỗ | Bản mẫu | Màn thật | Vì sao |
+|---|---|---|---|
+| Nút Xuất Excel | Ở đầu trang | Ở thanh công cụ của bảng | Theo khung ERP, giống màn Đơn mua hàng |
+| Thứ tự nút | Lưu trước Hủy | Nút chính đứng cuối (Hủy rồi Lưu; Gửi duyệt đứng sau Đổi trạng thái) | Theo luật nút của khung ERP |
+| Danh sách đơn | Chỉ có hàng lọc của bản mẫu | Thêm lọc nhanh *Chờ tôi duyệt* và *Lọc thêm* (người phụ trách, khoảng ngày) | Plan điều 11 |
+| Thẻ Chờ lên đơn | Bảng dòng chờ | Thêm ô tìm, lọc công ty, lọc nơi mong muốn, xem dòng đã bỏ, nút *Bỏ phần còn lại* và *Hoàn lại* | Plan điều 19, 34 |
+| Hộp Đổi trạng thái | Chọn được cả 18 trạng thái | Chia hai nhóm; *Hoàn thành* không chọn tay, phải bấm *Đóng đơn* | Plan điều 5; đóng đơn mới kiểm số nhận |
+| Lưới bảy bộ phận | Chữ *Thông tin bộ phận đã ghi* | Chữ *Xem thông tin bộ phận* | Chữ cũ hiện cả khi bộ phận chưa ghi gì |
+| Hộp xóa ngày gửi | Không có | Hỏi ba lựa chọn | Plan điều 26 |
+| Bộ phận duyệt khi còn ô trống | Không hỏi | Hỏi *Vẫn duyệt?* | Plan điều 40 |
+| Câu nhắc vàng và lỗi tại ô | Không có | Có, không chặn | Plan điều 37, 38, 46 |
+| Thẻ Vật tư đã xuất, thẻ Công nợ, nút Tải bộ hồ sơ, mẫu in riêng theo nơi gia công | Có trên bản mẫu | **Chưa có** | Xếp ở đợt sau |
+
+## 6. Việc đã gác
 
 - Chuyển đơn đang làm dở từ sheet sang ERP: làm sau, theo ý chủ dự án ngày 26/12. Bản phác giữ ở [thiet-ke-chuyen-don-tu-sheet.md](thiet-ke-chuyen-don-tu-sheet.md).
 - Lát 2: mẫu in riêng theo nơi gia công, tải bộ hồ sơ, phiếu xuất vật tư từ đơn.
 
-## 6. Nhật ký mốc
+## 7. Nhật ký mốc
 
 | Ngày giờ | Mốc |
 |---|---|

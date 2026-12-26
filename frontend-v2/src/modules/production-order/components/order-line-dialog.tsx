@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
@@ -91,21 +92,27 @@ function LineBody({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/*  Hai cột, thứ tự ô như bản mẫu 1.1 (M8). */}
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
         <LockedInfoField label="Mã hàng">{line.product_code}</LockedInfoField>
         <LockedInfoField label="Phân loại">{line.category_name}</LockedInfoField>
         <LockedInfoField label="Tên hàng" className="min-w-0 sm:col-span-2">
           {line.product_name}
         </LockedInfoField>
-        <LockedInfoField label="Tên pháp lý" className="min-w-0 sm:col-span-2">
-          {line.legal_name}
-        </LockedInfoField>
+        <LockedInfoField label="Tên pháp lý">{line.legal_name}</LockedInfoField>
         <LockedInfoField label="ĐVT">{line.unit_name}</LockedInfoField>
-        <LockedInfoField label="Quy cách thùng">{line.pack_size ? `${formatQty(line.pack_size)} / thùng` : ''}</LockedInfoField>
-
+        <LockedInfoField label="Quy cách thùng">
+          {line.pack_size ? `${formatQty(line.pack_size)} ${line.unit_name.toLowerCase()} một thùng` : ''}
+        </LockedInfoField>
+        <LockedInfoField label="SL thành phẩm (thùng)">{cartons === null ? '' : formatQty(cartons)}</LockedInfoField>
+        <LockedInfoField label="Từ yêu cầu">{line.request_code || 'không'}</LockedInfoField>
+        <LockedInfoField label="Ngày yêu cầu sẵn kho NCC">{formatDate(line.need_date)}</LockedInfoField>
+        <LockedInfoField label="Yêu cầu khác" multiline>
+          {line.request_note || <span className="text-muted-foreground">(chưa có)</span>}
+        </LockedInfoField>
         <div className="min-w-0">
           <Label className="mb-1.5" htmlFor="line-qty-ordered">
-            SL đặt
+            SL đặt (chai, gói)
           </Label>
           {line.can_edit_qty ? (
             <>
@@ -127,7 +134,7 @@ function LineBody({
         </div>
         <div className="min-w-0">
           <Label className="mb-1.5" htmlFor="line-qty-sample">
-            SL mẫu Lab
+            SL mẫu Lab (chai, gói)
           </Label>
           {line.can_edit_sample ? (
             <NumberInput id="line-qty-sample" aria-label="SL mẫu Lab" value={qtySample} onChange={setQtySample} />
@@ -135,22 +142,17 @@ function LineBody({
             <ReadOnlyValue>{formatQty(line.qty_sample)}</ReadOnlyValue>
           )}
         </div>
-        <LockedInfoField label="SL thành phẩm (thùng)">{cartons === null ? '' : formatQty(cartons)}</LockedInfoField>
-        <LockedInfoField label="Từ yêu cầu">{line.request_code || 'không'}</LockedInfoField>
-
-        <LockedInfoField label="Ngày yêu cầu sẵn kho NCC">{formatDate(line.need_date)}</LockedInfoField>
         <LockedInfoField label="SL gửi NCC">{formatQty(line.qty_sent)}</LockedInfoField>
         <LockedInfoField label="SL NCC thực sản xuất">{formatQty(line.qty_produced)}</LockedInfoField>
         <LockedInfoField label="SL xuất HĐ NCC">{formatQty(line.qty_invoiced)}</LockedInfoField>
         <LockedInfoField label="SL đã nhận về">{formatQty(line.qty_received)}</LockedInfoField>
         <LockedInfoField label="SL còn lại chưa sản xuất">
           {formatQty(line.qty_remaining)}
-          <span className="ml-2 text-xs text-muted-foreground">{PRODUCE_LABEL[line.produce_label]}</span>
+          <Badge variant="outline" className="ml-2 border-transparent bg-muted font-normal">
+            {PRODUCE_LABEL[line.produce_label]}
+          </Badge>
         </LockedInfoField>
-        <LockedInfoField label="SL đã nhận HĐ chưa nhận về">{formatQty(invoicedNotReceived)}</LockedInfoField>
-        <LockedInfoField label="Yêu cầu khác" className="min-w-0 sm:col-span-2 lg:col-span-4" multiline>
-          {line.request_note}
-        </LockedInfoField>
+        <LockedInfoField label="SL đã nhận HĐ, chưa nhận về">{formatQty(invoicedNotReceived)}</LockedInfoField>
       </div>
 
       <ProductionReceiptEditor

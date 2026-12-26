@@ -77,6 +77,7 @@ function BranchesSection({ order }: { order: ProductionOrderDetail }) {
       )}
       <DeptInfoDialog
         orderId={order.id}
+        orderCode={order.code}
         deptCode={info?.code ?? null}
         approving={info?.approving ?? false}
         onClose={() => setInfo(null)}

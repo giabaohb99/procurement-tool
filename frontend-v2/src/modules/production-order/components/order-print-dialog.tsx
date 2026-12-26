@@ -9,6 +9,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { downloadOrderPrint } from '../api/production-order-api'
 import { useOrderPrintPreview } from '../hooks/use-production-orders'
 import { MockApiError } from '../mock/mock-util'
+import type { OrderPrintPreview } from '../types/production-order'
 
 /** Khi in từ hộp xem trước: chỉ tờ đơn hiện ra, trang chi tiết phía sau và khung hộp ẩn. Khổ ngang như tệp Excel. */
 const PRINT_ONLY_SHEET = `
@@ -18,6 +19,17 @@ const PRINT_ONLY_SHEET = `
   .order-print-sheet, .order-print-sheet * { visibility: visible !important; }
   .order-print-sheet { position: absolute; left: 0; top: 0; width: 100%; }
 }`
+
+/** Khóa đã đưa lên dòng Số · Ngày và Kính gửi thì không lặp ở danh sách dưới. */
+const SHOWN_KEYS = new Set(['so_don', 'ngay_gui', 'ngay_don', 'noi_gia_cong'])
+
+function headerValue(data: OrderPrintPreview, key: string): string {
+  return data.header.find((item) => item.key === key)?.value ?? ''
+}
+
+function otherHeader(data: OrderPrintPreview) {
+  return data.header.filter((item) => !SHOWN_KEYS.has(item.key) && item.value)
+}
 
 interface OrderPrintDialogProps {
   orderId: number
@@ -54,7 +66,9 @@ export function OrderPrintDialog({ orderId, orderCode, open, onOpenChange }: Ord
         <DialogHeader className="print:hidden">
           <DialogTitle>In đơn {orderCode}</DialogTitle>
           <DialogDescription>
-            {data ? `Mẫu đang dùng: ${data.template_name}.` : 'Đang tải bản xem trước...'}
+            {data
+              ? `Mẫu đang dùng${headerValue(data, 'noi_gia_cong') ? ` cho ${headerValue(data, 'noi_gia_cong')}` : ''}: ${data.template_name}.`
+              : 'Đang tải bản xem trước...'}
           </DialogDescription>
         </DialogHeader>
 
@@ -70,15 +84,28 @@ export function OrderPrintDialog({ orderId, orderCode, open, onOpenChange }: Ord
                 {data.banner}
               </p>
             )}
+            {/*  Đầu tờ như bản mẫu: tiêu đề, Số · Ngày, Kính gửi; các khóa đầu đơn còn lại máy chủ trả thì liệt kê dưới. */}
             <h2 className="text-center text-base font-bold uppercase">Đơn đặt hàng gia công</h2>
-            <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-              {data.header.map((item) => (
-                <div key={item.key} className="flex gap-2">
-                  <dt className="text-muted-foreground">{item.label}:</dt>
-                  <dd className="font-medium">{item.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <p className="text-center text-muted-foreground">
+              Số: {headerValue(data, 'so_don') || orderCode}
+              {(headerValue(data, 'ngay_gui') || headerValue(data, 'ngay_don')) &&
+                ` · Ngày: ${headerValue(data, 'ngay_gui') || headerValue(data, 'ngay_don')}`}
+            </p>
+            {headerValue(data, 'noi_gia_cong') && (
+              <p>
+                Kính gửi: <span className="font-semibold">{headerValue(data, 'noi_gia_cong')}</span>
+              </p>
+            )}
+            {otherHeader(data).length > 0 && (
+              <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                {otherHeader(data).map((item) => (
+                  <div key={item.key} className="flex gap-2">
+                    <dt className="text-muted-foreground">{item.label}:</dt>
+                    <dd className="font-medium">{item.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-xs">
                 <thead>
@@ -125,9 +152,6 @@ export function OrderPrintDialog({ orderId, orderCode, open, onOpenChange }: Ord
         )}
 
         <DialogFooter className="print:hidden">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Đóng
-          </Button>
           <Button type="button" variant="outline" disabled={!data || downloading} onClick={() => void download()}>
             {downloading ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
             Tải tệp Excel
