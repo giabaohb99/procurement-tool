@@ -36,13 +36,17 @@ const PRODUCE_LABEL: Record<OrderLinePackage['produce_label'], string> = {
  */
 export function OrderLineDialog({ orderId, orderCode, lineId, onClose }: OrderLineDialogProps) {
   const editorRef = useRef<ProductionReceiptEditorHandle>(null)
-  const { data: line, isLoading } = useOrderLine(orderId, lineId)
+  const { data: loaded, isLoading } = useOrderLine(orderId, lineId)
+  //  Lúc hộp đang đóng (lineId vừa về null) vẫn vẽ dòng cũ cho hết hiệu ứng, không nháy chữ Đang tải.
+  const lastRef = useRef<OrderLinePackage | undefined>(undefined)
+  if (loaded) lastRef.current = loaded
+  const line = lineId === null ? lastRef.current : loaded
   const requestClose = () => (editorRef.current ? editorRef.current.requestClose() : onClose())
 
   return (
     <Dialog open={lineId !== null} onOpenChange={(open) => !open && requestClose()}>
       <DialogContent className="sm:max-w-6xl">
-        {isLoading || !line ? (
+        {(lineId !== null && isLoading) || !line ? (
           <>
             <DialogHeader>
               <DialogTitle>Chi tiết dòng</DialogTitle>
