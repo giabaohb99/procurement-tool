@@ -39,6 +39,14 @@ describe('buildPrintUrl', () => {
     expect(back).toEqual({ levels: 'all', qty: '12.5', title: 'Phiếu A', showLoss: false })
   })
 
+  it('keeps a three-decimal qty through the link, and reads a typed 1.000 as one thousand', () => {
+    const typed = parsePrintQty('1,234')
+    expect(typed.value).toBe('1.234')
+    const url = buildPrintUrl(7, { ...DEFAULT_PRINT_OPTIONS, levels: 'all', qty: typed.value ?? '' })
+    expect(parsePrintOptions(new URLSearchParams(url.split('?')[1])).qty).toBe('1.234')
+    expect(parsePrintQty('1.000').value).toBe('1000')
+  })
+
   it('does not send qty for a one-level sheet', () => {
     expect(buildPrintUrl(7, { ...DEFAULT_PRINT_OPTIONS, qty: '9' })).not.toContain('qty')
   })

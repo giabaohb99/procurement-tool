@@ -346,6 +346,14 @@ export const SUPPLIER_CRUD_CONFIG: CrudConfig<Supplier> = {
       defaultValue: false,
       hint: 'Bật để nhắc hạn hợp đồng, giấy phép và kiểm khi chọn nơi gia công trên đơn.',
     },
+    {
+      //  duoc-CR-915: máy chủ, nhãn và ô lọc có sẵn cờ này (duoc-CR-809) nhưng biểu mẫu thiếu ô bật.
+      name: 'is_internal',
+      label: 'Nhà máy nội bộ',
+      type: 'switch',
+      defaultValue: false,
+      hint: 'Nhà máy của công ty mình. Bật sẽ ẩn khỏi ô chọn nhà cung cấp khi lập Đơn mua hàng và Yêu cầu thanh toán.',
+    },
   ],
   tabs: [
     {

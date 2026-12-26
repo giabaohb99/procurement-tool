@@ -5,7 +5,7 @@ import { ATTRIBUTE_DRAFT_FIELD, toAttributeDraft, type AttributeDraftMap } from 
 
 /** Các ô chép sang mã mới. Mã hàng để trống cho người dùng đặt; ảnh, tệp, định mức, trạng thái thuộc về mã cũ nên không chép. */
 const COPIED_FIELDS = [
-  'item_role', 'item_group', 'name', 'brand_id', 'trade_name', 'invoice_name', 'legal_name', 'unit', 'shelf_life_days', 'hh_code', 'hh_name', 'specs',
+  'item_role', 'item_group', 'name', 'brand_id', 'trade_name', 'invoice_name', 'legal_name', 'unit', 'shelf_life_days', 'is_stock_item', 'hh_code', 'hh_name', 'specs',
 ] as const satisfies readonly (keyof Product)[]
 
 /** Giá trị thuộc tính của mã gốc; bỏ thuộc tính và lựa chọn đã ngưng vì máy chủ không nhận cho mã mới. */

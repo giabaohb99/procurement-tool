@@ -50,7 +50,7 @@ function ValueText({ row }: { row: StockRow }) {
  *
  * duoc-CR-879: cạnh tổng tồn có số **Đang về** (`ProductIncomingText`), hiện cả khi mã đã hết hàng.
  */
-export function ProductStockTab({ productId, productCode }: { productId: number; productCode: string }) {
+export function ProductStockTab({ productId, productCode, tracksStock = true }: { productId: number; productCode: string; tracksStock?: boolean }) {
   const { can } = usePermission()
   const canRead = can('stock', 'read')
   const canSeeValue = can('stock_value', 'read')
@@ -88,6 +88,15 @@ export function ProductStockTab({ productId, productCode }: { productId: number;
     return (
       <ProductTabSection>
         <ProductTabMessage>Bạn chưa được cấp quyền xem tồn kho.</ProductTabMessage>
+      </ProductTabSection>
+    )
+  }
+
+  //  duoc-CR-915: mã không quản tồn thì nói thẳng, đừng để bảng rỗng *Chưa có tồn* làm tưởng là hết hàng. Còn dòng tồn thì vẫn bày bảng.
+  if (!tracksStock && rows && rows.length === 0) {
+    return (
+      <ProductTabSection>
+        <ProductTabMessage>Mã này không quản tồn kho nên không nhập, xuất kho được.</ProductTabMessage>
       </ProductTabSection>
     )
   }

@@ -60,6 +60,12 @@ def _text(value, label: str, limit: int, *, clean=False) -> str:
     return out
 
 
+def require_item_code(code: str) -> None:
+    """duoc-CR-914: cặp không có mã bên họ thì không bao giờ đổi được mã của họ ra mã mình, nên chặn lúc thêm và lúc xóa trắng ô."""
+    if not code:
+        raise HTTPException(400, "Mã bên họ không được để trống")
+
+
 def normalize_fields(fields: dict, allowed: frozenset[str]) -> dict:
     """Ép kiểu và kiểm từng cột có mặt (400 nêu tên cột); khóa ngoài danh sách cho phép thì 400."""
     unknown = set(fields) - allowed

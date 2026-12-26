@@ -12,21 +12,27 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
-import { ScrollableTabsList } from '@/shared/ui/scrollable-tabs-list'
-import { TAB_TRIGGER_UNDERLINE } from '@/shared/ui/tab-underline'
-import { Tabs, TabsContent, TabsTrigger } from '@/shared/ui/tabs'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { legalApi } from '../api/legal-api'
 import { LegalExpiringTable } from '../components/legal-expiring-table'
 import { LegalNameFormDialog } from '../components/legal-name-form-dialog'
 import { LegalNameListTable } from '../components/legal-name-list-table'
+import { LegalRecordListTable } from '../components/legal-record-list-table'
 import { useLegalNameListParams } from '../hooks/use-legal-name-list-params'
+import { useLegalRecordListParams } from '../hooks/use-legal-record-list-params'
 
 const VIEW_NAMES = 'names'
+const VIEW_RECORDS = 'records'
 const VIEW_EXPIRING = 'expiring'
+const VIEWS = [
+  { value: VIEW_NAMES, label: 'Theo tên pháp lý' },
+  { value: VIEW_RECORDS, label: 'Theo hồ sơ' },
+  { value: VIEW_EXPIRING, label: 'Giấy sắp hết hạn' },
+]
 
 /**
- * Màn *Tên pháp lý* (duoc-CR-824, đợt 1c, B10 + B11): hai tab, `?view=expiring` là *Giấy sắp hết hạn*. Cổng quyền là mục menu gác `legal_name.read`.
- * *Thêm tên* cần `legal_name.create`; *Xuất Excel* cần `legal_name.export` và xuất đúng bộ lọc, thứ tự đang xem (tối đa 5.000 dòng, quá thì máy chủ trả 400).
+ * Màn *Tên pháp lý* (duoc-CR-824, đợt 1c, B10 + B11): ô chọn *Cách xem* ở đầu thanh công cụ có ba mục, `?view=records` là *Theo hồ sơ* (duoc-CR-915), `?view=expiring` là *Giấy sắp hết hạn*. Cổng quyền là mục menu gác `legal_name.read`.
+ * *Thêm tên* cần `legal_name.create`; *Xuất Excel* cần `legal_name.export` và xuất đúng bộ lọc, thứ tự của cách xem đang chọn (tối đa 5.000 dòng, quá thì máy chủ trả 400).
  */
 export function LegalNameListPage() {
   const { can } = usePermission()
@@ -35,16 +41,35 @@ export function LegalNameListPage() {
   const [view, setView] = useUrlParamState('view', VIEW_NAMES)
   const [creating, setCreating] = useState(false)
   const filters = useLegalNameListParams()
-  const activeView = view === VIEW_EXPIRING ? VIEW_EXPIRING : VIEW_NAMES
+  const recordFilters = useLegalRecordListParams()
+  const activeView = view === VIEW_EXPIRING || view === VIEW_RECORDS ? view : VIEW_NAMES
 
   const exportExcel = () =>
     once(async () => {
       try {
-        await legalApi.exportXlsx({ q: filters.q, category: filters.category, is_active: filters.is_active, sort_by: filters.sort_by, sort_dir: filters.sort_dir })
+        if (activeView === VIEW_RECORDS) await legalApi.exportRecordsXlsx(recordFilters)
+        else await legalApi.exportXlsx({ q: filters.q, category: filters.category, is_active: filters.is_active, sort_by: filters.sort_by, sort_dir: filters.sort_dir })
       } catch (error) {
         toast.error(extractErrorMessage(error))
       }
     })
+
+  const mobileExportButton = can('legal_name', 'export') && (
+    <Button type="button" variant="outline" size="icon" className="size-8 shrink-0" aria-label="Xuất Excel" title="Xuất Excel" onClick={() => void exportExcel()}>
+      <Download className="size-3.5" />
+    </Button>
+  )
+
+  const viewSelect = (
+    <Select value={activeView} onValueChange={setView}>
+      <SelectTrigger className="h-9 w-full font-medium md:w-44" aria-label="Cách xem"><SelectValue /></SelectTrigger>
+      <SelectContent>
+        {VIEWS.map((v) => <SelectItem key={v.value} value={v.value}>{v.label}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  )
+  //  Điện thoại: ô chọn đứng riêng một hàng trên thanh công cụ; màn rộng: nằm đầu thanh công cụ của bảng.
+  const toolbarSelect = isMobile ? undefined : viewSelect
 
   return (
     <PageContainer>
@@ -57,7 +82,7 @@ export function LegalNameListPage() {
           description="Tên pháp lý của sản phẩm, hồ sơ, giấy tờ và hạn giấy. Mỗi mã sản phẩm gắn một tên pháp lý."
           actions={
             <>
-              {can('legal_name', 'export') && activeView === VIEW_NAMES && (
+              {can('legal_name', 'export') && activeView !== VIEW_EXPIRING && (
                 <Button type="button" variant="outline" size="sm" onClick={() => void exportExcel()}>
                   <Download className="size-4" />
                   Xuất Excel
@@ -73,27 +98,18 @@ export function LegalNameListPage() {
           }
         />
       )}
-      <Tabs value={activeView} onValueChange={setView}>
-        <ScrollableTabsList value={activeView} className="mb-2 max-md:mb-0">
-          <TabsTrigger value={VIEW_NAMES} className={TAB_TRIGGER_UNDERLINE}>Tên pháp lý</TabsTrigger>
-          <TabsTrigger value={VIEW_EXPIRING} className={TAB_TRIGGER_UNDERLINE}>Giấy sắp hết hạn</TabsTrigger>
-        </ScrollableTabsList>
-        <Card className="p-4 max-md:mt-3 max-md:p-3">
-          <TabsContent value={VIEW_NAMES}>
-            <LegalNameListTable
-              mobileAddButton={can('legal_name', 'create') && <CrudMobileAddButton label="Thêm" onClick={() => setCreating(true)} />}
-              mobileExtraButton={
-                can('legal_name', 'export') && (
-                  <Button type="button" variant="outline" size="icon" className="size-8 shrink-0" aria-label="Xuất Excel" title="Xuất Excel" onClick={() => void exportExcel()}>
-                    <Download className="size-3.5" />
-                  </Button>
-                )
-              }
-            />
-          </TabsContent>
-          <TabsContent value={VIEW_EXPIRING}><LegalExpiringTable /></TabsContent>
-        </Card>
-      </Tabs>
+      <Card className="gap-3 p-4 max-md:p-3">
+        {isMobile && viewSelect}
+        {activeView === VIEW_NAMES && (
+          <LegalNameListTable
+            viewSelect={toolbarSelect}
+            mobileAddButton={can('legal_name', 'create') && <CrudMobileAddButton label="Thêm" onClick={() => setCreating(true)} />}
+            mobileExtraButton={mobileExportButton}
+          />
+        )}
+        {activeView === VIEW_RECORDS && <LegalRecordListTable viewSelect={toolbarSelect} mobileExtraButton={mobileExportButton} />}
+        {activeView === VIEW_EXPIRING && <LegalExpiringTable viewSelect={toolbarSelect} />}
+      </Card>
       {creating && <LegalNameFormDialog onClose={() => setCreating(false)} />}
     </PageContainer>
   )

@@ -75,6 +75,12 @@ describe('màn Nhà cung cấp', () => {
     expect(f.defaultValue).toBe(false)
   })
 
+  it('has an internal factory switch right after the processor one, off by default', () => {
+    expect(field(SUPPLIER_CRUD_CONFIG, 'is_internal')).toMatchObject({ type: 'switch', label: 'Nhà máy nội bộ', defaultValue: false })
+    const names = (SUPPLIER_CRUD_CONFIG.formFields as { name: string }[]).map((f) => f.name)
+    expect(names.indexOf('is_internal')).toBe(names.indexOf('is_processor') + 1)
+  })
+
   it('ô lọc nhanh Nơi gia công gửi is_processor=true|false', () => {
     const q = SUPPLIER_CRUD_CONFIG.quickFilters?.find((x) => x.key === 'is_processor')
     expect(q?.options?.map((o) => o.value)).toEqual(['true', 'false'])

@@ -39,6 +39,10 @@ const presentation: Record<string, Pick<CrudFormField, 'section' | 'hint'>> = {
     section: 'Thiết lập giao dịch',
     hint: 'Theo dõi hạn hợp đồng và giấy phép gia công.',
   },
+  is_internal: {
+    section: 'Thiết lập giao dịch',
+    hint: 'Nhà máy của công ty mình; ẩn khỏi ô chọn khi lập đơn mua và yêu cầu thanh toán.',
+  },
 }
 
 // Thứ tự khai báo cũng là thứ tự nhập bằng phím Tab. Ô mới chưa xếp nhóm vẫn hiện cuối trang.

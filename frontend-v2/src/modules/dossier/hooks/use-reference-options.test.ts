@@ -41,7 +41,7 @@ describe('useReferenceOptions — danh mục lớn (tra phía server)', () => {
   })
 
   it('từ khóa RỖNG thì không gửi tham số lọc, chỉ lấy trang đầu', async () => {
-    const { result } = renderHook(() => useReferenceOptions('product', ''), { wrapper })
+    const { result } = renderHook(() => useReferenceOptions('supplier', ''), { wrapper })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(callParams()).toEqual({ page_size: 200 })
   })
@@ -55,7 +55,14 @@ describe('useReferenceOptions — danh mục lớn (tra phía server)', () => {
 
     rerender({ q: 'ống' })
     await waitFor(() => expect(apiGet).toHaveBeenCalledTimes(2))
-    expect(callParams(1)).toEqual({ page_size: 200, name: 'ống' })
+    expect(callParams(1)).toEqual({ page_size: 200, name: 'ống', item_role: '0,1,2,3,4,5' })
+  })
+
+  it('asks for every item role when listing products, with or without a keyword', async () => {
+    //  duoc-CR-915: thiếu `item_role` thì máy chủ chỉ trả loại 0, 1, 2 và thành phẩm không chọn được.
+    const { result } = renderHook(() => useReferenceOptions('product', ''), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(callParams()).toEqual({ page_size: 200, item_role: '0,1,2,3,4,5' })
   })
 })
 

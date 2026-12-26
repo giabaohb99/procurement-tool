@@ -52,6 +52,7 @@ def _finish(db: Session, pair: Pair, user_id: int, summary: str, message: str = 
 def create_pair(db: Session, fields: dict, user_id: int) -> PairResult:
     """Thêm cặp (trạng thái chờ duyệt). Dòng đầu chưa ngưng của bộ tự thành mặc định; trùng mã bên họ trong bộ thì 400."""
     data = wr.normalize_fields(fields, wr.CREATE_FIELDS)
+    wr.require_item_code(data.get("supplier_item_code", ""))
     for key in ("product_id", "supplier_id"):
         if key not in data:
             raise HTTPException(400, "Thiếu mã sản phẩm hoặc nhà cung cấp")
@@ -99,6 +100,7 @@ def update_pair(db: Session, pair_id: int, fields: dict, user_id: int) -> PairRe
         if "supplier_unit_id" in changed:
             wr.check_unit_exists(db, data["supplier_unit_id"])
         if "supplier_item_code" in changed:
+            wr.require_item_code(data["supplier_item_code"])      # cặp cũ đang trống mà không đụng ô này thì vẫn sửa ô khác được
             dup = wr.find_duplicate(rows, data["supplier_item_code"], exclude_id=pair.id)
             if dup is not None:
                 raise HTTPException(400, f"Cặp mã này đã có (id {dup.id}): cùng mã bên họ, mã và tình trạng hàng")

@@ -14,7 +14,7 @@ export function buildProductStockParams(productId: number) {
   return { product_id: productId, has_stock: 1, page_size: PRODUCT_STOCK_PAGE_SIZE }
 }
 
-/** Mã có vào sổ kho không: cùng luật 4 của máy chủ (`stock/rules.py`), phí dịch vụ và mã tắt *Hàng tồn kho* thì không. */
+/** Mã có vào sổ kho không: cùng luật 4 của máy chủ (`stock/rules.py`), phí dịch vụ và mã tắt *Có quản tồn kho* thì không. */
 export function isStockTracked(product: Pick<Product, 'item_role' | 'is_stock_item'>): boolean {
   return product.item_role !== ITEM_ROLE_CODE.FEE_SERVICE && product.is_stock_item !== false
 }

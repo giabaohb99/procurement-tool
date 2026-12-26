@@ -118,6 +118,20 @@ describe('ProductLegalTab', () => {
     expect(screen.queryByRole('button', { name: 'Bỏ tên' })).not.toBeInTheDocument()
   })
 
+  it('asks to add the name on finished goods, and says how a label uses its name', async () => {
+    renderTab(product({ legal_name_id: null, item_role: 4, legal_status: 0, legal_status_label: 'Không áp dụng' }))
+    expect(await screen.findByText('Chưa gắn tên pháp lý, cần bổ sung')).toBeInTheDocument()
+    //  *Không áp dụng* chỉ là giá trị mặc định, đứng cạnh câu nhắc bổ sung thì đọc trái nhau.
+    expect(screen.queryByText('Không áp dụng')).not.toBeInTheDocument()
+    renderTab(product({ item_role: 1, item_group: 'Nhãn' }))
+    expect(await screen.findByText('Nhãn này in tên')).toBeInTheDocument()
+  })
+
+  it('tells how to clean up a cap that was given a name by mistake', async () => {
+    renderTab(product({ item_role: 1, item_group: 'Nắp' }))
+    expect(await screen.findByText(/thường không cần tên pháp lý. Gắn nhầm thì bấm Bỏ tên/)).toBeInTheDocument()
+  })
+
   it('Bỏ tên asks first with the sentence that the old text stays, and sends legal_name_id null only after yes', async () => {
     state.perms = new Set(['legal_name.read', 'legal_name.write'])
     state.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true)

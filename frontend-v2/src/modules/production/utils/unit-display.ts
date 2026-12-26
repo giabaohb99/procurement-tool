@@ -6,7 +6,7 @@ const formatFactor = (value: number) => value.toLocaleString('vi-VN', { maximumF
 /**
  * Câu quy đổi của một đơn vị: `1 Tấn = 1.000.000 Gram`, hoặc *Đơn vị gốc*. Trống khi nhóm không quy đổi (đếm, đóng gói) hay chưa khai hệ số.
  */
-export function getUnitConversionText(unit: Unit): string {
+export function getUnitConversionText(unit: Pick<Unit, 'name' | 'is_base' | 'factor_to_base' | 'base_unit_name'>): string {
   if (unit.is_base) return 'Đơn vị gốc'
   const factor = Number(unit.factor_to_base ?? 0)
   if (!(factor > 0) || !unit.base_unit_name) return ''

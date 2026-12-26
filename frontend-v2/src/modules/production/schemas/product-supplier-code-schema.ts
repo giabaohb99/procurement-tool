@@ -7,6 +7,7 @@ export const SUPPLIER_CODE_FACTOR_LIMIT = 1e12
  * Hộp thêm / sửa cặp mã nhà cung cấp. Trần chuỗi khớp `schema.py` của backend (mã 100, tên 255, ghi chú 500).
  * Hệ số: `null` hay 0 là CHƯA NHẬP (hợp lệ, backend tự tính); có nhập thì phải lớn hơn 0 và tối đa 6 số lẻ.
  * Nhà cung cấp, tình trạng hàng chỉ bắt buộc lúc thêm (hộp sửa không có hai ô này, `supplier_id` để chuỗi rỗng).
+ * Mã bên họ bắt buộc (duoc-CR-914) nhưng cặp cũ đang trống vẫn sửa được ô khác, nên kiểm ở hộp thoại chứ không ở đây.
  * Không dùng `.default()` / `.coerce` (xem quy ước ở `supplier-schema.ts`).
  */
 export const productSupplierCodeSchema = z.object({

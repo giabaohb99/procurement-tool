@@ -15,7 +15,7 @@ Tệp này giữ phần Swagger không nói được: **quyền, phạm vi, lu�
 
 > Bảng mục 1 dựng TỰ ĐỘNG từ `app.routes` bằng `backend/scripts/dung_bang_api.py` (lần cuối 14/12/2026): *Mục đích* = dòng đầu docstring (không có thì tên hàm — sửa docstring trong mã, đừng sửa tay); *Quyền* = `require(entity, action)` / `require_report` gắn trên đường; *Phạm vi* và *Ai gọi* ghi tay được giữ, chữ *tự dò:* là máy dò từ frontend-v2 và cổng MCP. *Phạm vi* trống nghĩa là **chưa soát** (có thể lọc ở service).
 
-Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `allowed_processor`, `formula_view_session`, `processor_check`
+Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `allowed_processor`, `formula_view_session`, `processor_check`, `product_report`
 
 ## 1. Bảng đường API
 
@@ -43,6 +43,8 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 | GET | `/api/formula-view-stats` | Thời lượng xem công thức của một bản theo từng người: số phiên, khoảng phiên, hiện trên màn, chủ động, phiên rỗng, lượt xem không đo được. | `bom.read` + `bom.approve` | `get_scoped` (approve) |  |
 | PATCH | `/api/contracts/{cid}/processing-flags` | Đổi cờ hợp đồng gia công, cờ đang gia hạn, ghi chú gia hạn và ngày hết hạn của một hợp đồng. | `supplier_license.write` | `apply_scope` (đọc hợp đồng) |  |
 | POST | `/api/legal-checks` | Kiểm pháp lý của tối đa 200 mã: nhãn, câu cảnh báo nói rõ giấy nào, kèm từng hồ sơ khi `detail`. | `legal_name.read` | `apply_scope` |  |
+| GET | `/api/legal-records` | Danh sách theo hồ sơ (B10): mỗi hồ sơ một dòng, kèm các bên, phạm vi, tình trạng hạn, số mã. | `legal_name.read` | `apply_scope` | v2 `production` |
+| GET | `/api/legal-records/export` | Xuất Excel danh sách theo hồ sơ, đúng bộ lọc và thứ tự của danh sách. | `legal_name.export` | `apply_scope` | v2 `production` |
 | GET | `/api/legal-documents/expiring` | Danh sách giấy pháp lý sắp hết hạn, đã hết hạn hoặc đang gia hạn, kèm số mã bị ảnh hưởng. | `legal_name.read` | `apply_scope` |  |
 | PATCH | `/api/legal-documents/{did}` | Sửa giấy tờ (loại, số, ngày, vô hạn, đang gia hạn, ghi chú, ngưng dùng). | `legal_name.write` |  |  |
 | DELETE | `/api/legal-documents/{did}` | Xóa một giấy tờ pháp lý (dây tệp bản quét đi theo). | `legal_name.delete` |  |  |
@@ -72,6 +74,12 @@ Mã backend: `legal_name`, `bom`, `product_supplier_code`, `product_history`, `a
 | POST | `/api/product-supplier-codes/{pair_id}/reopen` | Mở lại cặp đã ngưng: về CHỜ DUYỆT (phải duyệt lại). | `product.write` | `get_scoped` |  |
 | POST | `/api/product-supplier-codes/{pair_id}/set-default` | Đặt cặp chưa ngưng làm MẶC ĐỊNH của bộ (mã, nhà cung cấp, tình trạng); cặp mặc định cũ thôi mặc định. | `product.write` | `get_scoped` |  |
 | POST | `/api/product-supplier-codes/{pair_id}/stop` | Ngưng cặp (chờ duyệt hay đã duyệt sang ngưng dùng); ghi chú ngưng tùy chọn tối đa 200 ký tự, chép vào ĐẦU ghi chú của cặp. | `product.write` | `get_scoped` |  |
+| GET | `/api/product-reports/readiness` | Mã chưa đủ điều kiện lên đơn (B09): mỗi mã còn thiếu những điều nào, bộ phận nào xử lý. | `product.read` | `apply_scope` | v2 `production` |
+| GET | `/api/product-reports/readiness/export` | Xuất Excel báo cáo mã chưa đủ điều kiện lên đơn theo đúng bộ lọc đang xem. | `product.export` và `product.read` | `apply_scope` | v2 `production` |
+| GET | `/api/product-reports/cleanup` | Dữ liệu chưa sạch (B16): mã đang dùng khai thiếu hoặc khai lệch chỗ nào. | `product.read` | `apply_scope` | v2 `production` |
+| GET | `/api/product-reports/cleanup/export` | Xuất Excel báo cáo dữ liệu chưa sạch theo đúng bộ lọc đang xem. | `product.export` và `product.read` | `apply_scope` | v2 `production` |
+| GET | `/api/product-reports/same-core` | Các mã cùng ruột (B07): mỗi dòng một định mức đang hiệu lực có ruột, kèm lượng ruột cho một đơn vị thành phẩm. | `bom.read` | `scope_condition` | v2 `production` |
+| GET | `/api/product-reports/same-core/export` | Xuất Excel các mã cùng ruột theo đúng bộ lọc đang xem. | `bom.export` và `bom.read` | `scope_condition` | v2 `production` |
 | PUT | `/api/products/legal-name` | Gắn một tên pháp lý cho một hay nhiều mã (tối đa 500), hoặc bỏ tên khi `legal_name_id` là null. | `legal_name.write` | `apply_scope` |  |
 | GET | `/api/products/{product_id}/card` | Thẻ một mã: thương hiệu, đơn vị, bản định mức đang dùng kèm dòng, tình trạng pháp lý. | `product.read` | `get_scoped` |  |
 | PATCH | `/api/supplier-licenses/{lid}` | Sửa giấy đang dùng; đánh dấu *đang gia hạn* (`is_renewing`, `renewal_note`) cũng đi đường này. | `supplier_license.write` | PUBLIC |  |
@@ -93,7 +101,8 @@ Phần ảnh trong thẻ Thông tin sản phẩm dùng `GET` và `POST /api/atta
 - `PUT .../parties`, `PUT .../scopes`: lưu CẢ BỘ theo phần chênh (có `id` thì sửa, không `id` thì thêm, vắng mặt thì xóa); gửi lại y nguyên thì không ghi gì. Tối đa 50 bên, 200 dòng phạm vi. Mỗi dòng phạm vi đúng một trong thương hiệu, công ty, nơi gia công, mã.
 - **Tên đi kèm id (duoc-CR-824, BE-9):** chi tiết tên pháp lý (`GET /api/legal-names/{id}`) và các đường ghi hồ sơ trả thêm `brand_name`, `company_name`, `supplier_name`, `product_code`, `product_name` ở mỗi dòng phạm vi; `company_name`, `supplier_name` ở mỗi bên; `supplier_name` ở mỗi giấy (kể cả thân trả của thêm, sửa giấy). Thiếu tên là chuỗi rỗng. Bốn truy vấn gom cố định bất kể số dòng. Chỉ thêm trường: `/api/legal-documents/expiring` giữ nguyên 18 khóa. Gửi lại thân phạm vi có kèm các trường tên vẫn nhận (trường lạ bị bỏ qua).
 - `POST /api/legal-checks`: `{product_ids (1 đến 200), company_id?, processor_id?, detail}` trả `{id mã: {display, label, warning, records?, decided_record_id?}}` (hai khóa cuối chỉ có khi `detail`; `decided_record_id` là hồ sơ máy lấy để kết luận, trống khi chưa có giấy nào). CHỈ cảnh báo, không bao giờ chặn. Ngưỡng *sắp hết hạn* đọc từ ô *Báo giấy pháp lý sắp hết hạn trước (ngày)* ở màn Cấu hình hệ thống (1 đến 3650, mặc định 180).
-- `GET /api/legal-documents/expiring`: `within_days`, `state` (soon, expired, renewing, missing_date; lặp được), `doc_type`, `only_in_business`, `page`, `size` (tối đa 200). Mặc định chỉ hồ sơ đang kinh doanh.
+- `GET /api/legal-documents/expiring`: `within_days`, `state` (soon, expired, renewing, missing_date; lặp được), `doc_type`, `only_in_business`, `page`, `size` (tối đa 200). Mặc định chỉ hồ sơ đang kinh doanh. Từ duoc-CR-915 nhận thêm `processor_id` (khớp phạm vi của hồ sơ hoặc nơi ghi ngay trên giấy), `brand_id`, `q`; các khóa trả về giữ nguyên.
+- `GET /api/legal-records` (duoc-CR-915): lọc `q`, `category`, `biz_status`, `ownership_type`, `supply_mode`, `party`, `party_role`, `brand_id`, `company_id`, `processor_id`, `invoice_company_id`, `state`; `sort_by` là `legal_name` (mặc định), `category`, `biz_status`, `state`, `nearest_valid_to`, khóa lạ 422. `brand_id`, `company_id`, `processor_id` chỉ khớp hồ sơ ghi đích danh, không trả hồ sơ áp cho mọi mã. `/export` tối đa 5.000 dòng (quá thì 400), ghi nhật ký xuất tệp.
   **Hợp đồng đã ghim (duoc-CR-819):** màn Hạn giấy tờ của phần Kho / Hợp đồng đọc đường này, nên tên đường, sáu tham số, phong bì `{success, message, data}`, `data` (`total, page, size, within_days, items`) và mười tám khóa của mỗi dòng không được đổi mà không báo trước; bài canh `test_san_pham_p3_khoa_hop_dong_expiring_cr819.py`. Hạn hợp đồng gia công lấy từ phân hệ Hợp đồng; giấy loại *Hợp đồng với nơi gia công* (7) vẫn do phần pháp lý quản và vẫn có trong danh sách này.
 - Tệp đính kèm đi qua `/api/attachments` chung với ba loại đối tượng mới: `legal_document` (bản quét giấy, riêng tư, gác `legal_name`), `product_artwork`, `product_certificate` (gác `product`), trần 50 MB.
 
@@ -124,6 +133,16 @@ Phần ảnh trong thẻ Thông tin sản phẩm dùng `GET` và `POST /api/atta
 - `GET /api/product-supplier-codes/export?supplier_id=&product_id=&supplier_item_code=&q=&stock_condition=&status=&sort_by=&sort_dir=` (duoc-CR-824, đợt 3a, B13): Excel danh sách cặp mã theo đúng bộ lọc và thứ tự của danh sách (không phân trang). Cần `bom.export` hoặc `supplier.export` (một trong hai) VÀ `bom.read` hoặc `supplier.read`; phạm vi theo khóa xuất người đó giữ (`supplier` trước, không có thì `bom`). Tối đa 5.000 dòng (quá là 400), khóa xếp lạ 422; ghi `tab_export_log` (`entity = "product_supplier_code"`). Khai TRÊN `/{pair_id}`.
 - Nhật ký: bộ theo dõi tự ghi từng dòng của `tab_product_supplier_code` (không che cột nào); thêm một dòng hành động `product_supplier_code` (*Đổi mã theo nhà cung cấp của sản phẩm*) ở CẤP MÃ (entity `product`) sau mỗi lần thêm, sửa có đổi, duyệt (mỗi mã một dòng), đặt mặc định, ngưng, mở lại, xóa.
 
+### Báo cáo sản phẩm (duoc-CR-915, module `product_report`)
+
+Chỉ đọc, không có bảng riêng, không có migration.
+
+- `GET /api/product-reports/readiness` (B09) và `/cleanup` (B16), quyền `product.read`. Tham số: `issue` (lặp, tối đa 10, dính một trong các điều là khớp), `item_role` (readiness chỉ 3 hoặc 4, mặc định 4; cleanup 0 đến 5, trống là mọi loại), `brand_id` (`-1` là chưa gắn), `q`, `sort_by` = `code` (mặc định) | `name` | `brand_name` | `issue_count`, `sort_dir`, `page`, `page_size`. Trả thêm `charts` = `scanned, affected, departments[], issue_counts[]`, không chịu lọc `issue`.
+  - Trả `total`, `items` (mỗi mã kèm `issues`: `key`, `label`, `department`, `detail`, `bom_id`; `issue_count`; `departments`) và `summary` (số mã theo từng điều, **không** chịu lọc `issue`). `/cleanup` trả thêm `orphan_values`: số giá trị thuộc tính trỏ tới mã đã xóa.
+  - Khóa điều khai ở `issue_catalog.py`. Điều lấy từ định mức cần thêm `bom.read`, từ hồ sơ pháp lý cần `legal_name.read`: thiếu thì điều đó vắng ở `summary` và `items`, lọc theo nó 403. Khóa lạ 422.
+- `GET /api/product-reports/same-core` (B07), quyền `bom.read`. Tham số: `product_id` (mã hàng hoặc mã ruột, trống là mọi nhóm), `q`, `sort_by` = `core_code` (mặc định) | `code` | `name` | `brand_name` | `legal_name` | `qty_per_unit` | `carton_qty` | `processor_name`, `sort_dir`, `page`, `page_size`. Trả thêm `charts` = `cores, shared, top[]` (mười ruột nhiều mã nhất), không chịu lọc `product_id`. Không trả nguyên liệu, phụ gia nên không ghi lượt *Xem công thức*.
+- `/export` của từng đường nhận cùng tham số lọc, xếp; cần thêm `product.export` hoặc `bom.export`, vẫn đòi quyền xem. Trần 30.000 dòng, `same-core` 5.000 dòng. Có ghi nhật ký xuất tệp.
+
 ### Lịch sử, xem công thức, nơi được phép, in và xuất (duoc-CR-816, modules `product_history`, `allowed_processor`, `bom`, `legal_name`)
 
 - **Vai trò mẫu** (chưa gán ai, tạo bằng seed, không đụng vai có sẵn): `mfg_manager`, `mfg_bom_editor`, `mfg_legal`, `mfg_bom_viewer`. Không thêm khóa quyền mới (`ENTITIES` giữ 97).
@@ -149,6 +168,12 @@ Phần ảnh trong thẻ Thông tin sản phẩm dùng `GET` và `POST /api/atta
 ### Thuộc tính sản phẩm (duoc-CR-811, màn quản lý duoc-CR-886, module `product_attribute`)
 
 Xem cần `product.read`; thêm lựa chọn cần `product.write`; các việc còn lại cần `product.approve`.
+
+- `GET /api/product-attributes/search-groups` (duoc-CR-915; `product.read`, `apply_scope`): các phân loại để bắt đầu tra, mỗi mục `id, name, product_count, filled_count` (số mã đã khai thuộc tính), `attribute_names`. Năm truy vấn cố định.
+- `GET /api/product-attributes/search` (duoc-CR-915, B02; `product.read`, `apply_scope`): tra mã bằng câu gõ `q` (*nắp cổ 28 đỏ*, *0,5 lít*, *480x400*) trên mọi phân loại, hoặc trong một phân loại; thiếu cả `q` lẫn `item_group_id` là 422, có `conditions` mà thiếu phân loại là 400; kèm giá trị thuộc tính của các mã trong trang (`values`, thiếu khóa là chưa ghi).
+  - `item_group_id` bắt buộc. `conditions` là chuỗi JSON tối đa 4.000 ký tự, 15 điều kiện, phải cùng đúng: `option_in` (`option_ids`), `num_between` (`min`, `max`, `unit_id`, máy chủ đổi về đơn vị gốc), `bool` (`state` là `yes`, `no`, `unset`).
+  - `brand_id` (`-1` là không gắn thương hiệu), `biz_status`, `q`, `page`, `page_size` (tối đa 200); `sort_by` là `code` hoặc `attr_<id>` của thuộc tính số đang có điều kiện, kèm `sort_dir`.
+  - Chuỗi điều kiện hỏng, quá trần, khóa xếp lạ: 422. Phân loại không có, thuộc tính ngoài bộ của phân loại, sai kiểu, sai đơn vị: 400. Trả mọi loại mã, không áp lọc loại mã mặc định của Thu mua.
 
 - `GET /api/attributes/usage`: mỗi thuộc tính gồm `product_count`, `groups` (phân loại đang gắn), `top_options` (tối đa sáu lựa chọn dùng nhiều nhất).
 - `GET /api/attributes/{id}`: chi tiết kèm số mã của từng lựa chọn; không có thì 404.
@@ -221,3 +246,4 @@ Tra tham số ở `/api/docs`, nhóm `formula-view-session`. Công tắc `formul
 | 24/12/2026 | duoc-CR-895 | Thêm năm đường `/api/attribute-sections`; thuộc tính có `section`, nhận `section_id` |
 | 24/12/2026 | duoc-CR-897 | Thêm `GET /api/products/{pid}/section-summary`; `GET /api/boms` có `product_id` thì `q` tìm giữa chuỗi và theo tên nơi làm; hai đường `purchase-history` có bộ lọc, xếp cột và thêm `/filters` |
 | 25/12/2026 | duoc-CR-906 | `GET /api/products/scan` trả thêm trạng thái, ảnh đại diện, mã vạch, quy cách, số ngày hạn dùng |
+| 26/12/2026 | duoc-CR-915 (A1 đến A9) | Thêm sáu đường `/api/product-reports/{readiness,cleanup,same-core}` và `/export` của từng đường (B09, B16, B07). Thêm `GET /api/product-attributes/search-groups` và `GET /api/product-attributes/search` (tra mã theo thuộc tính), `GET /api/legal-records` và `/export` (BE-3), ba lọc `processor_id`, `brand_id`, `q` của `/api/legal-documents/expiring` (BE-4). Màn nay gọi thêm các đường sẵn có: `POST /api/products/{pid}/status` với `design_status`, `/api/product-brands`, bốn trường quy đổi của `/api/units`, `is_internal` của `/api/suppliers`, `is_stock_item` của `/api/products` (xem api.md của Mặt hàng); màn *Nhật ký sản phẩm* gọi `/api/audit-logs?entity__in=` (xem api.md của Nền tảng) |

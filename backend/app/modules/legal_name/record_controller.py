@@ -1,15 +1,19 @@
 """Đường API hồ sơ pháp lý, bên và phạm vi của hồ sơ (duoc-CR-812). Khóa quyền `legal_name`; mọi ghi qua `record_service` /
 `record_party_scope_service` (đọc khóa, phần chênh)."""
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile, require
+from app.core.base_controller import pagination
 from app.core.database import get_db
 from app.core.response import success
-from app.core.scoping import get_scoped
+from app.core.scoping import apply_scope, get_scoped
 
-from . import name_service, record_party_scope_service as party_scope, record_service
+from . import name_service, record_list_service, record_party_scope_service as party_scope, record_service
 from .model import LegalName, LegalRecord
+from .record_filters import MAX_ID, RecordFilters
 from .schema_record import LegalRecordCreate, LegalRecordUpdate, PartiesSet, ScopesSet
 from .serializer import serialize_record_detail
 
@@ -21,6 +25,58 @@ def _record_in_scope(db: Session, rid: int, user, action: str) -> LegalRecord:
     if row is None:
         raise HTTPException(404, record_service.NOT_FOUND)
     return row
+
+
+def _read_filters(
+    q: str = Query("", max_length=100, description="Tìm tên, mã tên, hoạt chất, tên các bên; dưới 2 ký tự bỏ qua"),
+    category: int | None = Query(None, ge=0, le=100, description="Loại tên pháp lý"),
+    biz_status: int | None = Query(None, ge=0, le=100, description="Hiện trạng kinh doanh"),
+    ownership_type: int | None = Query(None, ge=0, le=100, description="Hình thức sở hữu"),
+    supply_mode: int | None = Query(None, ge=0, le=100, description="Nguồn hàng"),
+    party: str = Query("", max_length=100, description="Tên một bên của hồ sơ; dưới 2 ký tự bỏ qua"),
+    party_role: int | None = Query(None, ge=0, le=100, description="Vai của bên; đi cùng `party` thì xét trên cùng một bên"),
+    brand_id: int | None = Query(None, ge=1, le=MAX_ID, description="Phạm vi ghi đích danh thương hiệu này"),
+    company_id: int | None = Query(None, ge=1, le=MAX_ID, description="Phạm vi ghi đích danh công ty này"),
+    processor_id: int | None = Query(None, ge=1, le=MAX_ID, description="Phạm vi ghi đích danh nơi gia công này"),
+    invoice_company_id: int | None = Query(None, ge=1, le=MAX_ID, description="Công ty nhận hóa đơn"),
+    state: int | None = Query(None, ge=0, le=100, description="Tình trạng hạn (0 không có giấy tờ … 5 hết hạn)"),
+) -> RecordFilters:
+    """Bộ lọc B10, dùng chung cho danh sách và đường xuất để hai bên không lệch nhau."""
+    return RecordFilters(q, category, biz_status, ownership_type, supply_mode, party, party_role, brand_id, company_id, processor_id,
+                         invoice_company_id, state)
+
+
+@router.get("/legal-records")
+def list_legal_records(
+    filters: RecordFilters = Depends(_read_filters), pg: dict = Depends(pagination),
+    sort_by: str = Query("", max_length=50, description="legal_name (mặc định), category, biz_status, state, nearest_valid_to"),
+    sort_dir: Literal["asc", "desc"] = Query("asc"),
+    db: Session = Depends(get_db), user=Depends(require("legal_name", "read")),
+):
+    """Danh sách theo HỒ SƠ pháp lý (B10): mỗi dòng một hồ sơ, kèm các bên, phạm vi, tình trạng hạn, ngày hết hạn gần nhất, số mã đang dùng.
+
+    Quyền `legal_name.read`. Lọc theo phạm vi chỉ lấy hồ sơ ghi đích danh (hồ sơ không giới hạn không hiện). Xếp tại máy chủ, ô trống
+    xuống cuối; khóa xếp lạ là 422. Số truy vấn cố định.
+    """
+    profile = get_perm_profile(db, user)
+    return success(record_list_service.list_records(
+        db, lambda query: apply_scope(query, LegalRecord, "legal_name", user, profile, "read"), filters, sort_by, sort_dir,
+        pg["offset"], pg["limit"]))
+
+
+@router.get("/legal-records/export")
+def export_legal_records_xlsx(
+    filters: RecordFilters = Depends(_read_filters), sort_by: str = Query("", max_length=50, description="Như danh sách"),
+    sort_dir: Literal["asc", "desc"] = Query("asc"),
+    db: Session = Depends(get_db), user=Depends(require("legal_name", "export")),
+):
+    """Xuất Excel danh sách theo hồ sơ, đúng bộ lọc và thứ tự của danh sách.
+
+    Quyền `legal_name.export`. Tối đa 5.000 dòng (quá thì 400). Ghi `tab_export_log` kèm bộ lọc.
+    """
+    profile = get_perm_profile(db, user)
+    return record_list_service.export_records(
+        db, user, lambda query: apply_scope(query, LegalRecord, "legal_name", user, profile, "export"), filters, sort_by, sort_dir)
 
 
 @router.post("/legal-names/{name_id}/records")

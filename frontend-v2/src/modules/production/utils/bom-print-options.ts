@@ -24,7 +24,7 @@ export const DEFAULT_PRINT_OPTIONS: BomPrintOptions = { levels: '1', qty: '1', t
 
 /** Kiểm lượng người gõ: trả chuỗi chuẩn hoặc câu lỗi để hiện dưới ô. */
 export function parsePrintQty(text: string): { value?: string; error?: string } {
-  const parsed = parseDecimalInput(text, DECIMAL_PLACES.qty)
+  const parsed = parseDecimalInput(text, DECIMAL_PLACES.qty, true)
   if (parsed.error) return { error: parsed.error }
   if (parsed.value === null) return { error: 'Nhập số lượng cần làm' }
   const n = Number(parsed.value)
@@ -34,7 +34,8 @@ export function parsePrintQty(text: string): { value?: string; error?: string } 
 
 export function parsePrintOptions(params: URLSearchParams): BomPrintOptions {
   const levels: BomPrintLevels = params.get('levels') === 'all' ? 'all' : '1'
-  const qty = parsePrintQty(params.get('qty') ?? '').value ?? DEFAULT_PRINT_OPTIONS.qty
+  //  Lượng trên đường dẫn là chuỗi CHUẨN (dấu chấm thập phân, xem `buildPrintUrl`): đổi sang dấu phẩy để 1.234 không bị đọc thành 1234.
+  const qty = parsePrintQty((params.get('qty') ?? '').replace('.', ',')).value ?? DEFAULT_PRINT_OPTIONS.qty
   const title = (params.get('title') ?? '').trim().slice(0, MAX_PRINT_TITLE) || DEFAULT_PRINT_TITLE
   return { levels, qty, title, showLoss: params.get('loss') !== '0' }
 }

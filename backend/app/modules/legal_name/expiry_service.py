@@ -20,6 +20,8 @@ from app.modules.product.model import Product
 
 from .legal_state import doc_state_expr, today_and_warn_until
 from .model import LegalDocument, LegalName, LegalRecord, LegalRecordScope
+from .record_applicability import applies_to_product, load_product_scopes
+from .record_filters import MIN_SEARCH_CHARS, has_scope, match_name_text
 
 STATE_FILTERS = {"soon": lc.LegalExpiryState.EXPIRING_SOON, "missing_date": lc.LegalExpiryState.MISSING_DATE,
                  "renewing": lc.LegalExpiryState.EXPIRED_RENEWING, "expired": lc.LegalExpiryState.EXPIRED}
@@ -44,29 +46,11 @@ def _affected_products(db: Session, record_ids: list[int], today: date, warn_unt
     by_name: dict[int, list[tuple[int, int]]] = {}
     for rid, nid, state in records:
         by_name.setdefault(nid, []).append((rid, int(state)))
-    scope_of: dict[int, dict[str, set[int]]] = {}
-    for rid, product_id, brand_id in db.execute(
-            select(LegalRecordScope.legal_record_id, LegalRecordScope.product_id, LegalRecordScope.brand_id)
-            .where(LegalRecordScope.legal_record_id.in_([rid for rows in by_name.values() for rid, _ in rows]),
-                   or_(LegalRecordScope.product_id.is_not(None), LegalRecordScope.brand_id.is_not(None)))):
-        dims = scope_of.setdefault(rid, {"product": set(), "brand": set()})
-        if product_id is not None:
-            dims["product"].add(product_id)
-        if brand_id is not None:
-            dims["brand"].add(brand_id)
-
-    def applies(rid: int, product_id: int, brand_id: int | None) -> bool:
-        dims = scope_of.get(rid)
-        if not dims:
-            return True
-        if dims["product"] and product_id not in dims["product"]:
-            return False
-        return not (dims["brand"] and brand_id is not None and brand_id not in dims["brand"])    # mã chưa có thương hiệu: bỏ qua chiều
-
+    scope_of = load_product_scopes(db, [rid for rows in by_name.values() for rid, _ in rows])
     page_ids, out = set(record_ids), dict.fromkeys(record_ids, 0)
     bad = int(lc.LegalExpiryState.VALID)
     for product_id, brand_id, nid in db.execute(select(Product.id, Product.brand_id, Product.legal_name_id).where(Product.legal_name_id.in_(names))):
-        hits = [(rid, st) for rid, st in by_name.get(nid, []) if applies(rid, product_id, brand_id)]
+        hits = [(rid, st) for rid, st in by_name.get(nid, []) if applies_to_product(scope_of.get(rid), product_id, brand_id)]
         best = min((st for _, st in hits if st > 0), default=None)
         if best is not None and best > bad:
             for rid, _ in hits:
@@ -76,8 +60,13 @@ def _affected_products(db: Session, record_ids: list[int], today: date, warn_unt
 
 
 def list_expiring(db: Session, scope_filter: Callable, within_days: int, states: list[str] | None, doc_type: int | None,
-                  only_in_business: bool, page: int, size: int, today: date | None = None) -> dict:
-    """Trang giấy pháp lý cần chú ý. `states` rỗng thì lấy sắp hết hạn, đang gia hạn, hết hạn (không lấy *thiếu ngày*)."""
+                  only_in_business: bool, page: int, size: int, today: date | None = None, *, processor_id: int | None = None,
+                  brand_id: int | None = None, q: str = "") -> dict:
+    """Trang giấy pháp lý cần chú ý. `states` rỗng thì lấy sắp hết hạn, đang gia hạn, hết hạn (không lấy *thiếu ngày*).
+
+    `processor_id`: giấy ghi chính nơi gia công đó, hoặc giấy của hồ sơ có nơi đó trong phạm vi; `brand_id`: hồ sơ có thương hiệu đó
+    trong phạm vi. Hồ sơ không giới hạn KHÔNG tính là khớp. `q`: tên, mã tên, hoạt chất, số giấy (dưới 2 ký tự bỏ qua).
+    """
     day, warn_until = today_and_warn_until(within_days, today)
     D, R, N = LegalDocument, LegalRecord, LegalName
     state_expr = doc_state_expr(day, warn_until, D)
@@ -89,6 +78,12 @@ def list_expiring(db: Session, scope_filter: Callable, within_days: int, states:
         base = base.filter(R.biz_status == int(lc.LegalBizStatus.IN_BUSINESS))
     if doc_type is not None:
         base = base.filter(D.doc_type == doc_type)
+    if processor_id is not None:
+        base = base.filter(or_(D.supplier_id == processor_id, has_scope(LegalRecordScope.supplier_id, processor_id)))
+    if brand_id is not None:
+        base = base.filter(has_scope(LegalRecordScope.brand_id, brand_id))
+    if len(q.strip()) >= MIN_SEARCH_CHARS:
+        base = base.filter(or_(match_name_text(q), D.doc_no.contains(q.strip(), autoescape=True)))
     base = scope_filter(base)
     total = base.order_by(None).count()
     order = with_stable_tiebreak(build_blank_last_order(D.valid_to, "asc"), D.id)

@@ -51,7 +51,9 @@ def _supplier(db, code, name, **kw) -> Supplier:
 
 
 def add_pair(db, product, supplier, code="A-001", *, approve=False, condition=1, **fields) -> ProductSupplierCode:
-    """Thêm cặp qua SERVICE (chờ duyệt), tùy chọn duyệt luôn."""
+    """Thêm cặp qua SERVICE (chờ duyệt), tùy chọn duyệt luôn. Mã trống (dữ liệu cũ, duoc-CR-914 đã chặn thêm mới) thì chèn thẳng."""
+    if not code:
+        return raw_pair(db, product, supplier, code, status=1, condition=condition, **fields)
     body = {"product_id": product.id, "supplier_id": supplier.id, "supplier_item_code": code, "stock_condition": condition, **fields}
     pair = ws.create_pair(db, body, USER).pair
     if approve:
