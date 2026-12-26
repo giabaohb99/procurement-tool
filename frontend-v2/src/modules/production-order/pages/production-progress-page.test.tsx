@@ -10,7 +10,10 @@ vi.mock('../api/data-source', () => ({ isMock: () => true }))
 
 const denied = new Set<string>()
 vi.mock('@/core/authorization/use-permission', () => ({
-  usePermission: () => ({ can: (_entity: string, action: string) => !denied.has(action), canAccess: () => true }),
+  usePermission: () => ({
+    can: (entity: string, action: string) => !denied.has(action) && !denied.has(`${entity}.${action}`),
+    canAccess: () => true,
+  }),
 }))
 
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -156,6 +159,12 @@ describe('M10 màn Tiến độ sản xuất', () => {
     const { user } = openPage('?receive_state=none&sort_by=order_code&sort_dir=asc')
     await user.click(await screen.findByRole('button', { name: 'Xuất Excel' }))
     expect(exported).toHaveBeenCalledWith({ receive_state: 'none', sort: 'order_code', order: 'asc' })
+  })
+
+  it('Kinh doanh chỉ có khóa yêu cầu vẫn xuất Excel được', async () => {
+    denied.add('production_order.export')
+    openPage()
+    expect(await screen.findByRole('button', { name: 'Xuất Excel' })).toBeInTheDocument()
   })
 
   it('nút Xuất Excel theo quyền', async () => {

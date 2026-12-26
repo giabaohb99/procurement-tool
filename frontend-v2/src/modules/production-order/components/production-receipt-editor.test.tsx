@@ -192,6 +192,20 @@ describe('bảng Nhập kho nhiều lần', () => {
     expect(screen.getByLabelText('Số lượng lần 3')).toHaveValue('20')
   })
 
+  it('máy chủ lỗi giữa chừng: tải lại bảng và nhắc có thể đã lưu, kẻo bấm lại thành phiếu đôi', async () => {
+    const ofLine = vi.spyOn(productionReceiptApi, 'ofLine')
+    vi.spyOn(productionReceiptApi, 'save').mockRejectedValue({ response: { status: 500 } })
+    const user = open()
+    await user.click(await screen.findByRole('button', { name: 'Nhập dư' }))
+    await user.type(screen.getByLabelText('Số lượng lần 3'), '5')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByText(/có thể đã được lưu/)).toBeInTheDocument()
+    await waitFor(() => expect(ofLine).toHaveBeenCalledTimes(2))
+    expect(screen.getByLabelText('Số lượng lần 3')).toHaveValue('5')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('nơi gia công chưa có kho bật sổ: nhắc trước, máy chủ từ chối thì báo ở ô kho', async () => {
     const line = await productionReceiptApi.ofLine(ORDER_ID, LINE_ID)
     vi.spyOn(productionReceiptApi, 'ofLine').mockResolvedValue({ ...line, warehouses: { ...line.warehouses, processor: null } })

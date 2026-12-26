@@ -69,6 +69,7 @@ export function useReceiptMutations(orderId: number, lineId: number) {
     if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
   }
   return {
+    refresh,
     save: useMutation({
       mutationFn: (input: ReceiptSaveInput) => productionReceiptApi.save(orderId, lineId, input),
       onSuccess: (result) => {
