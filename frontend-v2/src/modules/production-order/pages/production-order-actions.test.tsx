@@ -122,6 +122,10 @@ describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
     await user.click(await screen.findByRole('button', { name: 'Đóng đơn' }))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent('Đơn chưa nhận đủ số đặt')
+    //  Plan điều 41: phần chưa nhận của dòng từ yêu cầu quay lại Chờ lên đơn.
+    if (target.lines.some((l) => l.request_line_id != null)) {
+      expect(dialog).toHaveTextContent(/chưa nhận sẽ quay lại Chờ lên đơn; không cần nữa thì bấm Bỏ phần còn lại/)
+    }
     await user.click(within(dialog).getByRole('button', { name: 'Ghi' }))
     expect(within(dialog).getByText('Cần ghi lý do')).toBeInTheDocument()
     await user.type(within(dialog).getByRole('textbox'), 'Nơi gia công hết nguyên liệu')

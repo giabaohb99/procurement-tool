@@ -9,11 +9,13 @@ import { FormCard } from '@/shared/ui/form-card'
 import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { Textarea } from '@/shared/ui/textarea'
+import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import type { OrderDatesPatch, OrderHeaderPatch, ProductionOrderDetail } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
 import { DateCellInput } from './date-cell-input'
+import { fieldError } from './order-action-dialogs'
 import { OrderStatusBadge, OrderWarningBadge } from './order-status-badge'
 import { LockedInfoField } from './request-info-card'
 
@@ -115,6 +117,13 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
                 </span>
               ))}
         </LockedInfoField>
+        {order.split_from && (
+          <LockedInfoField label="Tách từ đơn">
+            <Link className="text-primary hover:underline" to={appRoutes.production.orderDetail(order.split_from.id)}>
+              {order.split_from.code}
+            </Link>
+          </LockedInfoField>
+        )}
         <LockedInfoField label="Công ty">{order.company_name}</LockedInfoField>
         <LockedInfoField label="Nơi gia công">{order.processor_name}</LockedInfoField>
         <LockedInfoField label="Người phụ trách">{order.owner_name}</LockedInfoField>
@@ -192,6 +201,13 @@ function OrderBanners({ order }: { order: ProductionOrderDetail }) {
 }
 
 /** Ô chữ lưu khi rời ô, chỉ khi chữ đã đổi. Máy chủ không cho sửa thì là ô khóa. */
+/** Trần ký tự từng ô, khớp schema máy chủ (OrderPatchIn). */
+const TEXT_MAX: Record<TextKey, number> = { plan_change_note: 1000, processor_note: 500 }
+
+/**
+ * Ô chữ lưu khi rời ô, chỉ khi chữ đã đổi. Lưu hỏng thì GIỮ chữ đang gõ và báo tại ô (Agent 6 ráp thử: trả về giá trị
+ * cũ là mất cả đoạn). Máy chủ không cho sửa thì là ô khóa.
+ */
 function TextField({
   field,
   label,
@@ -206,6 +222,7 @@ function TextField({
   const saved = order[field] ?? ''
   const [draft, setDraft] = useState(saved)
   const [base, setBase] = useState(saved)
+  const [error, setError] = useState('')
   //  Gói chính đổi từ máy chủ (người khác sửa, hoặc vừa lưu) thì ô theo giá trị mới.
   if (saved !== base) {
     setBase(saved)
@@ -227,14 +244,23 @@ function TextField({
       <Textarea
         id={id}
         rows={2}
-        maxLength={2000}
+        maxLength={TEXT_MAX[field]}
         value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        aria-invalid={Boolean(error)}
+        className={cn(error && 'border-destructive')}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          setError('')
+        }}
         onBlur={() => {
           const next = draft.trim()
-          if (next !== saved.trim()) void onPatch({ [field]: next }).catch(() => setDraft(saved))
+          if (next === saved.trim()) return
+          void onPatch({ [field]: next }).catch((failure: unknown) =>
+            setError(fieldError(failure, field) || 'Chưa lưu được. Chữ vẫn giữ trong ô, sửa rồi rời ô để lưu lại.'),
+          )
         }}
       />
+      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
     </div>
   )
 }

@@ -186,4 +186,19 @@ describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', (
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
     expect(await screen.findByText('Tạo Đơn hàng sản xuất mới')).toBeInTheDocument()
   })
+
+  it('sửa đơn: bỏ một dòng từ yêu cầu rồi Lưu vẫn chuyển sang chi tiết (Agent 6 ráp thử, lỗi 1)', async () => {
+    const { router } = openPage(routes.orderEdit(50))
+    fireEvent.click(await screen.findByRole('button', { name: 'Bỏ dòng 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderDetail(50)))
+    expect(order(50).lines).toHaveLength(1)
+  })
+
+  it('đường dẫn có dòng đã hết số chờ: bỏ dòng đó, báo ở đầu biểu mẫu', async () => {
+    openPage(routes.orderNewFromLines([2701, 2201]))
+    expect(await screen.findByText('Đã bỏ 1 dòng không còn số chờ lên đơn.')).toBeInTheDocument()
+    expect(screen.getAllByText('YCSX00022')).toHaveLength(1)
+    expect(screen.queryByText('YCSX00027')).toBeNull()
+  })
 })

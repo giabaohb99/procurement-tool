@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
@@ -102,6 +103,24 @@ function DeptForm({
     } finally {
       busyRef.current = false
     }
+  }
+
+  /**
+   * Plan điều 40: duyệt xong thì khối bị khóa, nên còn ô chưa ghi thì hỏi TRƯỚC khi gửi. Máy chủ vẫn trả warnings sau
+   * khi duyệt (dòng chưa ở trạng thái đạt) và hook hiện thông báo vàng.
+   */
+  const approveWithCheck = async () => {
+    const empty = countEmptyCells(info, rows)
+    if (empty > 0) {
+      const ok = await confirm({
+        title: `Duyệt phần ${info.dept_name}`,
+        message: `Còn ${empty} ô chưa ghi. Duyệt xong phần này bị khóa, không sửa được nữa. Vẫn duyệt?`,
+        confirmLabel: 'Vẫn duyệt',
+        cancelLabel: 'Ghi tiếp',
+      })
+      if (!ok) return
+    }
+    await run(() => approve.mutateAsync({ code: info.dept_code, rows, comment: comment.trim() }))
   }
 
   return (
@@ -210,7 +229,7 @@ function DeptForm({
           <Button
             type="button"
             disabled={pending}
-            onClick={() => void run(() => approve.mutateAsync({ code: info.dept_code, rows, comment: comment.trim() }))}
+            onClick={() => void approveWithCheck()}
           >
             {approve.isPending && <Loader2 className="size-4 animate-spin" />}
             Lưu và duyệt
@@ -219,6 +238,16 @@ function DeptForm({
       </DialogFooter>
     </>
   )
+}
+
+/** Ô chưa ghi: trạng thái khối chưa chọn, hai ngày đủ (khi có) và mọi ô theo định nghĩa máy chủ trả. */
+export function countEmptyCells(info: DeptInfo, rows: DeptRowInput[]): number {
+  return rows.reduce((total, row) => {
+    const blank = (value: string | null | undefined) => (value == null || value.trim() === '' ? 1 : 0)
+    const dates = info.has_ready_dates ? blank(row.ready_date_internal) + blank(row.ready_date_tax) : 0
+    const fields = info.fields.reduce((sum, field) => sum + blank(row.values[field.field_key]), 0)
+    return total + (row.state === 0 ? 1 : 0) + dates + fields
+  }, 0)
 }
 
 function DateField({

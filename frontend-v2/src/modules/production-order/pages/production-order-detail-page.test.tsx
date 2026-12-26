@@ -119,6 +119,17 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     expect(screen.getAllByText(/^(Chưa SX hết|SX đủ|SX vượt)$/).length).toBeGreaterThan(0)
   })
 
+  it('lưu ô chữ hỏng thì giữ chữ đang gõ và báo tại ô (Agent 6 ráp thử, lỗi 2)', async () => {
+    openPage(43)
+    const box = await screen.findByRole('textbox', { name: 'Ghi chú NCC' })
+    expect(box).toHaveAttribute('maxLength', '500')
+    const long = 'x'.repeat(700)
+    fireEvent.change(box, { target: { value: long } })
+    fireEvent.blur(box)
+    expect(await screen.findByText('Tối đa 500 ký tự')).toBeInTheDocument()
+    expect(box).toHaveValue(long)
+  })
+
   it('ô chữ lưu khi rời ô và chỉ khi đã đổi', async () => {
     openPage(43)
     const box = await screen.findByRole('textbox', { name: 'Ghi chú NCC' })

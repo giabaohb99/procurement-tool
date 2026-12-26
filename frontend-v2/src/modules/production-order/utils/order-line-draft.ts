@@ -73,8 +73,9 @@ export function fromPrefillLine(line: OrderPrefillLine): OrderLineDraft {
 }
 
 /**
- * Dòng đã có của đơn đang sửa. Số còn chờ của máy chủ đã trừ cả số dòng này đang giữ, nên cộng lại để biết
- * đơn này đặt được bao nhiêu. Không có điền sẵn cho dòng (yêu cầu đã bị xóa) thì không nhắc vượt số.
+ * Dòng đã có của đơn đang sửa. Số còn chờ của máy chủ là số THÔ (có thể âm khi đã đặt vượt) và đã trừ cả số dòng
+ * này đang giữ, nên cộng lại để biết đơn này đặt được bao nhiêu. Không có điền sẵn cho dòng (yêu cầu đã bị xóa) thì
+ * không nhắc vượt số.
  */
 export function fromDetailLine(line: OrderDetailLine, prefill?: OrderPrefillLine): OrderLineDraft {
   const ordered = toNumber(line.qty_ordered)
@@ -166,10 +167,10 @@ export function toOrderLineInput(line: OrderLineDraft): OrderSaveLineInput {
  */
 export function parseOrderErrors(errors: ApiFieldError[]): {
   lines: Record<number, OrderLineErrors>
-  header: Partial<Record<'company_id' | 'processor_id', string>>
+  header: Partial<Record<'company_id' | 'processor_id' | 'note', string>>
 } {
   const lines: Record<number, OrderLineErrors> = {}
-  const header: Partial<Record<'company_id' | 'processor_id', string>> = {}
+  const header: Partial<Record<'company_id' | 'processor_id' | 'note', string>> = {}
   for (const { field, message } of errors) {
     const match = /^lines\[(\d+)\]\.(\w+)$/.exec(field)
     if (match) {
@@ -177,7 +178,7 @@ export function parseOrderErrors(errors: ApiFieldError[]): {
       const key: OrderLineField | null =
         match[2] === 'request_line_id' ? 'product_id' : (['product_id', 'qty_ordered', 'qty_sample'] as const).find((k) => k === match[2]) ?? null
       if (index >= 0 && key) lines[index] = { ...lines[index], [key]: message }
-    } else if (field === 'company_id' || field === 'processor_id') {
+    } else if (field === 'company_id' || field === 'processor_id' || field === 'note') {
       header[field] = message
     }
   }

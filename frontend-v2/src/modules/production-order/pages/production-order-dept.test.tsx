@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() }))
 vi.mock('sonner', () => ({ toast: toasts }))
-vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: vi.fn(async () => true) }))
+const confirmMock = vi.hoisted(() => vi.fn(async (_options: { message: string }) => true))
+vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: confirmMock }))
 vi.mock('@/core/authorization/use-permission', () => ({
   usePermission: () => ({ can: () => true, canAccess: () => true }),
 }))
@@ -41,6 +42,7 @@ beforeEach(() => {
   resetMockDb()
   localStorage.clear()
   Object.values(toasts).forEach((fn) => fn.mockClear())
+  confirmMock.mockClear()
 })
 
 describe('M9 khung ghi của bộ phận và nút duyệt ở lưới (dữ liệu mẫu)', () => {
@@ -57,6 +59,12 @@ describe('M9 khung ghi của bộ phận và nút duyệt ở lưới (dữ li�
     expect(within(dialog).getByRole('textbox', { name: 'Ngày sản xuất yêu cầu in trên bao bì dòng 1' })).toBeInTheDocument()
     await user.type(within(dialog).getByRole('textbox', { name: 'Đơn vị sản xuất trên nhãn dòng 1' }), 'Nơi gia công 2')
     await user.type(within(dialog).getByRole('textbox', { name: /Ý kiến khi duyệt/ }), 'Đủ hồ sơ')
+    //  Plan điều 40: còn ô chưa ghi thì hỏi trước; bấm Ghi tiếp thì không gửi.
+    confirmMock.mockResolvedValueOnce(false)
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu và duyệt' }))
+    await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1))
+    expect(confirmMock.mock.calls[0][0]).toMatchObject({ message: expect.stringMatching(/^Còn \d+ ô chưa ghi/) })
+    expect(order(50).branches.find((b) => b.dept === 'pl')?.state).toBe(2)
     await user.click(within(dialog).getByRole('button', { name: 'Lưu và duyệt' }))
 
     await waitFor(() => expect(order(50).branches.find((b) => b.dept === 'pl')?.state).toBe(3))
