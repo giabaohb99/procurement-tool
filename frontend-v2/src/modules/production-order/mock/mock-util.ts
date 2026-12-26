@@ -53,7 +53,7 @@ export function matchesQuery(q: string | undefined, ...fields: (string | null | 
   return fields.some((field) => field && fold(field).includes(needle))
 }
 
-/** Cấp mã mới: `nextCode('dh', 'ĐHSX-', 4)` trả `ĐHSX-0053`. */
+/** Cấp mã mới: `nextCode('dh', 'DHSX', 5)` trả `DHSX00053`. */
 export function nextCode(seqKey: string, prefix: string, width: number): string {
   const db = getMockDb()
   db.seq[seqKey] = (db.seq[seqKey] ?? 0) + 1

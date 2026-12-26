@@ -10,14 +10,14 @@ describe('listProductionOrders (dữ liệu mẫu)', () => {
     const result = await listProductionOrders()
     expect(result.total).toBe(22)
     expect(result.items).toHaveLength(20)
-    expect(result.items[0]).toMatchObject({ code: 'ĐHSX-0050', processor_name: 'Nơi gia công 2', status: 10, status_label: 'Chưa gửi đơn' })
+    expect(result.items[0]).toMatchObject({ code: 'DHSX00050', processor_name: 'Nơi gia công 2', status: 10, status_label: 'Chưa gửi đơn' })
     expect(result.items[0].qty_ordered_total).toBe('1220.000')
     expect(result.waiting_line_count).toBeGreaterThan(0)
   })
 
   it('lọc trạng thái nhưng số trên thẻ vẫn đếm mọi trạng thái', async () => {
     const result = await listProductionOrders({ status: [180] })
-    expect(result.items.map((row) => row.code)).toEqual(['ĐHSX-0046'])
+    expect(result.items.map((row) => row.code)).toEqual(['DHSX00046'])
     expect(result.status_counts['10']).toBe(5)
   })
 

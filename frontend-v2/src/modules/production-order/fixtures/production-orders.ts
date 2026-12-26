@@ -2,9 +2,9 @@ import { MOCK_DEPTS } from '../mock/mock-catalog'
 import type { MockApprovalBranch, MockDeptBlock, MockManualStatus, MockOrder, MockReceipt, MockReceiptKind } from '../mock/mock-types'
 
 /**
- * 22 Đơn hàng sản xuất mẫu ĐHSX-0031..52, chép từ bản mẫu màn hình 1.1 (hàm `seed`), phủ đủ 18 trạng thái.
- * Chủ tệp: Agent 2. Mã dòng đơn = số đơn x 100 + thứ tự dòng (ĐHSX-0031 dòng 1 là 3101); mã dòng yêu cầu
- * theo cùng luật ở `production-requests.ts` (YCSX-00012 dòng 1 là 1201).
+ * 22 Đơn hàng sản xuất mẫu DHSX00031..52 (mã thật: DHSX + id 5 chữ số), chép từ bản mẫu màn hình 1.1 (hàm `seed`), phủ đủ 18 trạng thái.
+ * Chủ tệp: Agent 2. Mã dòng đơn = số đơn x 100 + thứ tự dòng (DHSX00031 dòng 1 là 3101); mã dòng yêu cầu
+ * theo cùng luật ở `production-requests.ts` (YCSX00012 dòng 1 là 1201).
  */
 type DeptOverride = Record<string, { state: string; fields?: Record<string, string> }>
 type RawLine = [requestLineId: number | null, productId: number, qty: number, sample?: number, depts?: DeptOverride]
@@ -77,7 +77,7 @@ function order(no: number, date: string, processorId: number, companyId: number,
     : null
   return {
     id,
-    code: `ĐHSX-00${no}`,
+    code: `DHSX000${no}`,
     order_date: date,
     company_id: companyId,
     processor_id: processorId,
@@ -165,7 +165,7 @@ export const ORDER_FIXTURES: MockOrder[] = [
       receipt('PC00045', 'CK', '2026-12-20', 3101, 3000, 'L2612-01', { plate_no: '65C-000.01' }),
     ],
     log: [
-      { at: '2026-12-02', by_name: STAFF, text: 'Tách dòng HH-B sang ĐHSX-0032' },
+      { at: '2026-12-02', by_name: STAFF, text: 'Tách dòng HH-B sang DHSX00032' },
       { at: '2026-12-03', by_name: STAFF, text: 'Ghi Ngày gửi đơn NCC 03/12/2026' },
       { at: '2026-12-18', by_name: STAFF, text: 'Nhập thành phẩm PN00120: 3.000' },
       { at: '2026-12-20', by_name: STAFF, text: 'Nhận về kho PC00045: 3.000' },

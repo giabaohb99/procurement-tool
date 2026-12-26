@@ -1,7 +1,7 @@
 import type { MockRequest } from '../mock/mock-types'
 
 /**
- * 17 Yêu cầu sản xuất mẫu YCSX-00012..28, chép từ bản mẫu màn hình 1.1 (hàm `seed`).
+ * 17 Yêu cầu sản xuất mẫu YCSX00012..28 (mã thật: YCSX + id 5 chữ số), chép từ bản mẫu màn hình 1.1 (hàm `seed`).
  * Chủ tệp: Agent 6 (màn Yêu cầu). Mỗi dòng: [mã hàng, số thùng, ngày cần, nơi gia công mong muốn, ghi chú].
  */
 type RawLine = [productCode: string, boxQty: number, needDate: string, wishProcessorId: number, note?: string]
@@ -21,7 +21,7 @@ function request(
   const id = no
   return {
     id,
-    code: `YCSX-000${no}`,
+    code: `YCSX000${no}`,
     request_date: date,
     company_id: companyId,
     brand_name: brand,
