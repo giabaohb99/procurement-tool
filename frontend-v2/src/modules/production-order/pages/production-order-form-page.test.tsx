@@ -152,7 +152,7 @@ describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', (
     target.approval_state = 4
     target.lines.push({ ...target.lines[0], id: 3102, line_no: 2, request_line_id: null, product_id: 2 })
     openPage(routes.orderEdit(31))
-    const table = await screen.findByText('Sản phẩm (2 dòng)')
+    const table = await screen.findByText('Danh sách sản phẩm (2 dòng)')
     expect(table).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Bỏ dòng 1' })).toBeDisabled()
     expect(within(document.body).getByRole('button', { name: 'Bỏ dòng 2' })).toBeEnabled()

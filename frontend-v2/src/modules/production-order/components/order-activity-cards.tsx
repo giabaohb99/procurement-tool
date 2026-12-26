@@ -29,6 +29,16 @@ export function approvalStateBadge(order: Pick<ProductionOrderDetail, 'approval_
   return { label: 'Chưa gửi duyệt', tone: TONE_CLASS.neutral }
 }
 
+/** Huy hiệu tình trạng duyệt ở đầu thẻ Lịch sử phê duyệt, cạnh tiêu đề như bản mẫu. */
+function ApprovalStateBadge({ order }: { order: ProductionOrderDetail }) {
+  const badge = approvalStateBadge(order)
+  return (
+    <Badge variant="outline" className={cn('border-transparent font-medium', badge.tone)}>
+      {badge.label}
+    </Badge>
+  )
+}
+
 /** Mốc duyệt của dữ liệu mẫu, dựng từ các nhánh vì kho mẫu không giữ dòng thời gian duyệt. */
 function mockEvents(branches: OrderApprovalBranch[] | null | undefined): MockApprovalEvent[] {
   return (branches ?? [])
@@ -53,16 +63,13 @@ function BranchesSection({ order }: { order: ProductionOrderDetail }) {
   const [info, setInfo] = useState<{ code: string; approving: boolean } | null>(null)
   const [deciding, setDeciding] = useState<{ code: string; kind: 'return' | 'reject' } | null>(null)
   const [reasonError, setReasonError] = useState('')
-  const badge = approvalStateBadge(order)
   const decideText = deciding ? DECIDE_TEXT[deciding.kind] : null
   return (
     <div className="space-y-2">
-      <Badge variant="outline" className={cn('border-transparent font-medium', badge.tone)}>
-        {badge.label}
-      </Badge>
-      {branches && (
+      {branches && branches.length > 0 && (
         <ApprovalBranchesGrid
-          hint="Pháp lý duyệt trước (chặng 1); Pháp lý duyệt xong thì sáu bộ phận còn lại duyệt cùng lúc (chặng 2)."
+          title="Bảy bộ phận"
+          hint="Chặng 1 Pháp lý; chặng 2 sáu bộ phận nhận việc cùng lúc. Mỗi bộ phận là một người đích danh hoặc một nhóm, ai trong nhóm ký cũng xong. Phần mỗi bộ phận ghi cho đơn mở ở dòng chữ xanh dưới từng ô."
           branches={branches.map((branch) => ({ ...branch, key: branch.dept_code, name: branch.dept_name }))}
           onOpenInfo={(code, approving) => setInfo({ code, approving })}
           onDecide={(code, kind) => setDeciding({ code, kind })}
@@ -112,6 +119,7 @@ export function OrderApprovalCard({ order }: { order: ProductionOrderDetail }) {
       entity={ORDER_ENTITY}
       entityId={order.id}
       area="order"
+      badge={<ApprovalStateBadge order={order} />}
       mockEvents={mockEvents(branches)}
       extra={<BranchesSection order={order} />}
     />
