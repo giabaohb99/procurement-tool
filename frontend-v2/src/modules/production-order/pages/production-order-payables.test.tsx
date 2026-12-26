@@ -100,4 +100,24 @@ describe('Thẻ Công nợ nơi gia công (plan điều 25, 49; dữ liệu mẫ
     expect(within(body).queryByRole('button', { name: /Tạo yêu cầu thanh toán/ })).toBeNull()
     MOCK_VIEWER.canPrice = true
   })
+
+  it('máy chủ trả can_create_payment_request false: không có nút Tạo yêu cầu thanh toán dù có quyền', async () => {
+    const { MOCK_PAYABLE_EXTRA } = await import('../api/production-payable-mock')
+    MOCK_PAYABLE_EXTRA.canCreate = false
+    openPage(31)
+    const body = await card()
+    await within(body).findByText('PN00120')
+    expect(within(body).queryByRole('button', { name: /Tạo yêu cầu thanh toán/ })).toBeNull()
+    MOCK_PAYABLE_EXTRA.canCreate = undefined
+  })
+
+  it('khoản giữ số (plan điều 50): dòng ghi giữ số, đầu thẻ có câu nhắc', async () => {
+    const { MOCK_PAYABLE_EXTRA } = await import('../api/production-payable-mock')
+    MOCK_PAYABLE_EXTRA.keptFirst = true
+    openPage(31)
+    const body = await card()
+    expect(await within(body).findByText('(giữ số)')).toBeInTheDocument()
+    expect(within(body).getByRole('status')).toHaveTextContent('xử lý với Tài chính')
+    MOCK_PAYABLE_EXTRA.keptFirst = false
+  })
 })
