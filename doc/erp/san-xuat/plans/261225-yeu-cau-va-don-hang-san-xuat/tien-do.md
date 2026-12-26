@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, khoảng 12:00.
+**Cập nhật gần nhất:** 26/12/2026, khoảng 12:20.
 
 ## 1. Nhìn nhanh
 
@@ -10,7 +10,7 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 
 | Phần việc | Máy chủ | Màn hình | Agent 4 rà | Trên dev |
 |---|---|---|---|---|
-| **Duyệt nhiều nhánh** (Pháp lý trước, sáu bộ phận cùng lúc) | Agent 3 **đã viết xong**, hai điểm rà đã sửa, 43 bài kiểm mới đạt; đang chạy lại bộ bài kiểm duyệt cũ rồi đẩy (dự kiến trong buổi trưa 26/12) | Có ô khai cách chạy và mã nhánh ở màn khai luồng | Chờ Agent 3 đẩy để chạy lại bộ 1.860 bài | Chưa |
+| **Duyệt nhiều nhánh** (Pháp lý trước, sáu bộ phận cùng lúc) | **Xong, đã đẩy** (ff3319188). Agent 3 báo 1.345 bài duyệt cũ đạt, 43 bài mới đạt | Có ô khai cách chạy và mã nhánh ở màn khai luồng | Agent 4 chạy lại bộ 1.860 bài của mốc sáng và rà | Chưa. Chỉ lên dev sau khi Agent 4 rà đạt, vì chạm tám loại chứng từ đang dùng |
 | **Yêu cầu sản xuất** (danh sách, chi tiết, tạo và sửa, popup dòng) | Xong, hai sửa nhỏ đã đẩy (chờ Agent 4 kiểm lại) | Xong bốn màn, **đã nối máy chủ thật**; Agent 6 đã bấm thử ba vai trên máy chủ tạm ở máy | Rà đạt; thử ráp thật 27 lượt gọi khớp | **Đã lên dev** (bản 390bdee57), 15 tài khoản thử đã có; Agent 4 đang bấm thật theo phiếu kiểm |
 | **Đơn hàng sản xuất** tới bước gửi nơi gia công | Xong phần một (lập, sửa, lên đơn, tách, trạng thái). Ba lỗi chặn, lỗ phạm vi công ty, múi giờ đã sửa. Còn khung bộ phận ghi và in mẫu | Xong danh sách, thẻ Chờ lên đơn, trang tạo và sửa, trang chi tiết (dữ liệu mẫu). Đang làm các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại; còn popup dòng và khung bộ phận ghi | Màn danh sách và Chờ lên đơn rà đạt. API phần một: sau sửa **rà đạt** (55 bài, tám đường ghi đều chặn vượt phạm vi công ty). Trang tạo, sửa và chi tiết đơn: một lỗi chặn (tô đỏ lệch dòng), Agent 2 sửa | Chưa |
 | **Nhập kho** (lần nhập sinh phiếu kho, số dồn về đơn và yêu cầu) | Chưa bắt đầu | Chưa bắt đầu | Chưa | Chưa |
@@ -21,8 +21,8 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 
 | Agent | Đang làm | Việc kế |
 |---|---|---|
-| Agent 5 (máy chủ) | Khung bộ phận ghi khi duyệt; in mẫu | Cầu nối duyệt của Đơn hàng khi phần duyệt nhiều nhánh lên; chốt chữ ký hàm nhập kho với Agent 3 |
-| Agent 3 (máy chủ) | Chạy bộ bài kiểm duyệt cũ rồi đẩy phần duyệt nhiều nhánh | Hàm đồng bộ lần nhập sang phiếu kho; in đơn cơ bản |
+| Agent 5 (máy chủ) | Nối Đơn hàng vào bộ máy duyệt nhiều nhánh; khung bộ phận ghi; chữ ký hàm nhập kho cho Agent 3 | Luồng bảy bộ phận trong dữ liệu thử của dev; in mẫu |
+| Agent 3 (máy chủ) | Chờ chữ ký hàm từ Agent 5 để viết hàm đồng bộ lần nhập sang phiếu kho | In đơn cơ bản |
 | Agent 2 (màn hình) | Các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại đơn | Popup dòng đơn (phần sửa số đặt), khung bộ phận ghi; rồi chuyển các màn Đơn hàng sang máy chủ thật |
 | Agent 6 (màn hình) | Thử nốt các thẻ Đơn hàng liên kết, Nhập kho và phiếu nhiều dòng | Nối màn Tiến độ khi có API |
 | Agent 4 (kiểm thử) | Bấm thật phần Yêu cầu trên dev | Kiểm lại bản sửa API Đơn hàng; thử ráp thật các màn Đơn hàng |
@@ -30,7 +30,7 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 ## 3. Mốc kế tiếp
 
 1. **Chủ dự án bấm thử phần Yêu cầu sản xuất trên dev.** Đăng nhập bằng tài khoản thử (mật khẩu bằng chính mã), ví dụ SX_KD lập yêu cầu, SX_TPKD duyệt. Nút Lên đơn còn tắt, các màn Đơn hàng và Tiến độ còn dữ liệu mẫu, có dải nhắc.
-2. Agent 3 đẩy phần duyệt nhiều nhánh. Đây là chỗ dễ nghẽn nhất: nút Gửi duyệt đơn và lưới bảy bộ phận phụ thuộc vào nó.
+2. Agent 4 rà phần duyệt nhiều nhánh (đã đẩy); Agent 5 nối Đơn hàng vào đó.
 3. Các màn Đơn hàng chuyển sang máy chủ thật, rồi dựng dev phần Đơn hàng sản xuất.
 
 ## 4. Đang chờ chủ dự án
@@ -53,4 +53,5 @@ Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là A
 | 26/12 | Khung giao diện chung; bảng dữ liệu và ba khóa quyền; bốn màn Yêu cầu; màn Tiến độ |
 | 26/12 | API Yêu cầu sản xuất, rà đạt, thử ráp thật khớp |
 | 26/12 | Màn danh sách đơn, thẻ Chờ lên đơn, trang tạo và sửa đơn; API Đơn hàng phần một |
+| 26/12 khoảng 12:15 | Phần duyệt nhiều nhánh của Agent 3 lên erp-v2 (chưa lên dev) |
 | 26/12 khoảng 11:35 | **Phần Yêu cầu sản xuất lên dev** (bản 390bdee57); 15 tài khoản thử, luồng duyệt một bước, 9 nơi gia công, 5 mã thành phẩm mẫu |
