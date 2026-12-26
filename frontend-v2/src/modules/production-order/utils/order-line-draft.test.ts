@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+
+import type { OrderDetailLine, OrderPrefillLine } from '../types/production-order'
+import {
+  emptyFreeLine,
+  fromDetailLine,
+  fromPrefillLine,
+  orderLineHints,
+  parseOrderErrors,
+  readFieldErrors,
+  toOrderLineInput,
+  validateOrderLine,
+} from './order-line-draft'
+import { parseLineIds } from './parse-line-ids'
+
+const prefillLine: OrderPrefillLine = {
+  request_line_id: 1201,
+  request_code: 'YCSX00012',
+  company_id: 1,
+  product_id: 1,
+  product_code: 'HH-A',
+  product_name: 'Hàng A',
+  legal_name: '',
+  unit_name: 'Chai',
+  pack_size: 24,
+  brand_name: 'TH',
+  wish_processor_name: 'Nơi gia công 1',
+  qty_remaining: '1000.000',
+}
+
+const ctx = { companyId: 1, companyName: 'Công ty A', processorName: 'Nơi gia công 1' }
+
+describe('order-line-draft', () => {
+  it('dòng từ yêu cầu điền sẵn số đặt bằng số còn chờ, không nhắc gì khi khớp', () => {
+    const line = fromPrefillLine(prefillLine)
+    expect(line).toMatchObject({ qty_available: 1000, qty_ordered: 1000, qty_sample: 0, request_company_id: 1 })
+    expect(orderLineHints(line, { ...ctx, lines: [line] })).toEqual([])
+  })
+
+  it('còn chờ âm (đã đặt vượt ở đơn khác) thì số đặt điền sẵn là 0', () => {
+    expect(fromPrefillLine({ ...prefillLine, qty_remaining: '-50.000' }).qty_ordered).toBe(0)
+  })
+
+  it('nhắc vượt số theo tổng các dòng cùng một dòng yêu cầu, khác công ty, khác nơi đề xuất, mã trùng', () => {
+    const a = { ...fromPrefillLine(prefillLine), qty_ordered: 700 }
+    const b = { ...fromPrefillLine(prefillLine), qty_ordered: 400 }
+    const hints = orderLineHints(a, { companyId: 2, companyName: 'Công ty B', processorName: 'Nơi gia công 3', lines: [a, b] })
+    expect(hints).toEqual([
+      'Đặt 1.100, yêu cầu còn chờ 1.000',
+      'Yêu cầu thuộc công ty khác Công ty B',
+      'Khác nơi Kinh doanh đề xuất (Nơi gia công 1)',
+      'Mã này có ở hơn một dòng',
+    ])
+  })
+
+  it('dòng tự do không nhắc vượt số hay khác công ty', () => {
+    const line = { ...emptyFreeLine(), product_id: 3, qty_ordered: 999_999 }
+    expect(orderLineHints(line, { ...ctx, companyId: 2, lines: [line] })).toEqual([])
+  })
+
+  it('dòng đang sửa: đặt được = còn chờ + số dòng đang giữ; thiếu điền sẵn thì không tính', () => {
+    const detail = { id: 5001, request_line_id: 1201, qty_ordered: '600.000', qty_sample: '5.000', receipt_count: 2 } as OrderDetailLine
+    expect(fromDetailLine(detail, { ...prefillLine, qty_remaining: '400.000' })).toMatchObject({
+      id: 5001,
+      qty_available: 1000,
+      qty_ordered: 600,
+      qty_sample: 5,
+      receipt_count: 2,
+    })
+    expect(fromDetailLine(detail).qty_available).toBeNull()
+  })
+
+  it('kiểm ô bắt buộc: mã hàng, số đặt lớn hơn 0, số mẫu không âm', () => {
+    expect(validateOrderLine({ ...emptyFreeLine(), qty_sample: -1 })).toEqual({
+      product_id: 'Chọn mã hàng',
+      qty_ordered: 'Số đặt phải lớn hơn 0',
+      qty_sample: 'Số mẫu không được âm',
+    })
+    expect(validateOrderLine(fromPrefillLine(prefillLine))).toEqual({})
+  })
+
+  it('gửi lên: dòng mới không có id, số dạng chuỗi', () => {
+    expect(toOrderLineInput(fromPrefillLine(prefillLine))).toEqual({
+      request_line_id: 1201,
+      product_id: 1,
+      qty_ordered: '1000',
+      qty_sample: '0',
+    })
+    expect(toOrderLineInput({ ...fromPrefillLine(prefillLine), id: 9 }).id).toBe(9)
+  })
+
+  it('đọc lỗi theo ô ở cả chỗ của máy chủ ERP lẫn của dữ liệu mẫu', () => {
+    const errors = [
+      { field: 'lines[1].qty_ordered', message: 'Số đặt phải lớn hơn 0' },
+      { field: 'processor_id', message: 'Chọn nơi gia công' },
+      { field: 'lines[0].need_date', message: 'bỏ qua' },
+    ]
+    expect(readFieldErrors({ response: { data: { error: { details: { errors } } } } })).toEqual(errors)
+    expect(readFieldErrors({ response: { data: { errors } } })).toEqual(errors)
+    expect(readFieldErrors(new Error('x'))).toEqual([])
+    expect(parseOrderErrors(errors)).toEqual({
+      lines: { 1: { qty_ordered: 'Số đặt phải lớn hơn 0' } },
+      header: { processor_id: 'Chọn nơi gia công' },
+    })
+  })
+
+  it('mã dòng trên đường dẫn: bỏ chữ lạ, số âm, mã trùng', () => {
+    expect(parseLineIds('12, 13,abc,-1,0,12,')).toEqual([12, 13])
+    expect(parseLineIds(null)).toEqual([])
+  })
+})

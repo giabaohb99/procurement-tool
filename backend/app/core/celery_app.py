@@ -71,6 +71,7 @@ celery_app.conf.update(
         "app.modules.feature_usage.tasks",           # ... gom theo chức năng 04:45 (duoc-CR-655)
         "app.modules.formula_view_session.tasks",    # Đo thời lượng xem công thức (duoc-CR-818): đóng phiên treo + dọn 500 ngày 04:25
         "app.modules.capability.tasks",              # Năng lực theo loại việc (duoc-CR-656): dựng vòng đời phiếu 05:00
+        "app.modules.product_report.tasks",          # Ghi số báo cáo sản phẩm mỗi ngày 05:10 (duoc-CR-916)
         "app.modules.sync_log.tasks",       # Chuông 08:00 cho dòng sổ đồng bộ lỗi quá 24h (bao-CR-449)
         "app.modules.customs.tasks",        # Dọn nhật ký từng dòng lô hải quan 02:45 (bao-CR-698)
         "app.modules.job_run.tasks",        # Dọn sổ việc chạy ngầm 04:55 (bao-CR-703)
@@ -215,6 +216,10 @@ celery_app.conf.update(
         "capability-build-cycles": {
             "task": "capability.build_cycles",
             "schedule": crontab(hour=5, minute=0),   # 05:00 VN, gia tăng (duoc-CR-656)
+        },
+        "product-report-record-day": {
+            "task": "product_report.record_day",
+            "schedule": crontab(hour=5, minute=10),  # 05:10 VN, giữa capability 05:00 và snapshot thứ Hai 05:15 (duoc-CR-916)
         },
         "usage-build-weekly-snapshots": {
             "task": "usage.build_weekly_snapshots",

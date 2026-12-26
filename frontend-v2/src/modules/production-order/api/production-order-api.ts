@@ -1,0 +1,274 @@
+import { apiGet, apiPatch, apiPost, apiPut, downloadFile } from '@/core/api'
+
+import { orderStatusDef } from '../config/order-status'
+import { REQUEST_STATUS } from '../config/request-status'
+import { MOCK_ME, MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
+import { effectiveOrderStatus, lineQuantities, orderWarning, requestLineProgress } from '../mock/mock-calc'
+import { getMockDb } from '../mock/mock-db'
+import { MockApiError, matchesQuery, mockDelay, mockNotFound, paginate, qty, sortRows } from '../mock/mock-util'
+import type { MockOrder, MockRequest, MockRequestLine } from '../mock/mock-types'
+import type { PageResult } from '../types/common'
+import type {
+  OrderApprovalBranch,
+  OrderDatesPatch,
+  OrderHeaderPatch,
+  OrderMutationResult,
+  OrderPrefill,
+  OrderSaveInput,
+  OrderSaveResult,
+  ProductionOrderDetail,
+  ProductionOrderListItem,
+  ProductionOrderListParams,
+  ProductionOrderListResult,
+  WaitingLine,
+  WaitingLineParams,
+} from '../types/production-order'
+import { isMock } from './data-source'
+import {
+  mockGetOrder,
+  mockOrderBranches,
+  mockOrderLog,
+  mockPatchDates,
+  mockPatchOrder,
+  mockPrefill,
+  mockSaveOrder,
+  mockSubmitOrder,
+} from './production-order-mock'
+
+const BASE = '/api/production-orders'
+
+/**
+ * Danh sách Đơn hàng sản xuất (hop-dong-api.md mục 6.1).
+ *
+ * Mẫu cho mọi hàm của thư mục: một hàm xuất ra, bên trong hỏi `isMock(khu)`; nhánh mock dựng đúng
+ * dạng máy chủ trả từ kho `mock/`, nhánh thật gọi `@/core/api`. Màn và hook không biết nguồn nào.
+ */
+export async function listProductionOrders(params: ProductionOrderListParams = {}): Promise<ProductionOrderListResult> {
+  if (isMock('order')) return mockListOrders(params)
+  //  Máy chủ nhận nhiều trạng thái dạng `status=10,20` (parse_int_list), không phải mảng.
+  const { status, ...rest } = params
+  return apiGet<ProductionOrderListResult>(BASE, { params: { ...rest, status: status?.length ? status.join(',') : undefined } })
+}
+
+/** Thẻ Chờ lên đơn (mục 6.2). */
+export async function listWaitingLines(params: WaitingLineParams = {}): Promise<PageResult<WaitingLine>> {
+  if (isMock('order')) return mockListWaitingLines(params)
+  return apiGet<PageResult<WaitingLine>>(`${BASE}/waiting-lines`, { params })
+}
+
+/**
+ * *Bỏ phần còn lại* của một dòng yêu cầu (plan mục 15 điều 19). Đường máy chủ là ĐỀ XUẤT, chờ Agent 5 ghi
+ * vào hợp đồng; đổi ở đây nếu tên khác.
+ */
+export async function skipRemaining(requestLineId: number, reason: string): Promise<void> {
+  if (isMock('order')) return mockSkip(requestLineId, reason)
+  await apiPost(`${BASE}/waiting-lines/${requestLineId}/skip`, { reason })
+}
+
+/** Quản lý sản xuất *Hoàn lại* phần đã bỏ. */
+export async function restoreRemaining(requestLineId: number): Promise<void> {
+  if (isMock('order')) return mockRestore(requestLineId)
+  await apiPost(`${BASE}/waiting-lines/${requestLineId}/restore`, {})
+}
+
+/**
+ * Xuất Excel danh sách đơn theo bộ lọc đang xem; có `ids` thì chỉ các đơn đã chọn (A1 chốt câu 3; `ids`
+ * là đề xuất thêm cho mục 6.1). Dữ liệu mẫu không có tệp nên báo lỗi rõ.
+ */
+export async function exportProductionOrders(params: ProductionOrderListParams & { ids?: number[] }): Promise<void> {
+  if (isMock('order')) throw new MockApiError('Xuất Excel chạy được khi màn đã nối máy chủ. Đang xem dữ liệu mẫu.')
+  const { ids, status, ...rest } = params
+  await downloadFile(`${BASE}/export`, 'don-hang-san-xuat.xlsx', {
+    ...rest,
+    status: status?.join(','),
+    ids: ids?.length ? ids.join(',') : undefined,
+  })
+}
+
+/** Điền sẵn trang tạo đơn theo các dòng yêu cầu đã tick (mục 6.3). Trang sửa cũng gọi để biết số còn chờ. */
+export async function getOrderPrefill(requestLineIds: number[]): Promise<OrderPrefill> {
+  if (isMock('order')) return mockPrefill(requestLineIds)
+  return apiGet<OrderPrefill>(`${BASE}/prefill`, { params: { request_line_ids: requestLineIds.join(',') } })
+}
+
+/** Gói chính của trang chi tiết (mục 6.4). */
+export async function getProductionOrder(id: number): Promise<ProductionOrderDetail> {
+  if (isMock('order')) return mockGetOrder(id)
+  return apiGet<ProductionOrderDetail>(`${BASE}/${id}`)
+}
+
+/** Tạo (`id` null) hoặc sửa cả đơn (mục 6.3). Cảnh báo không chặn đi kèm kết quả. */
+export async function saveProductionOrder(id: number | null, input: OrderSaveInput): Promise<OrderSaveResult> {
+  if (isMock('order')) return mockSaveOrder(id, input)
+  return id === null ? apiPost<OrderSaveResult>(BASE, input) : apiPut<OrderSaveResult>(`${BASE}/${id}`, input)
+}
+
+/** Sửa nhanh ô chữ, người phụ trách, ngày đơn (mục 6.5). */
+export async function patchProductionOrder(id: number, patch: OrderHeaderPatch): Promise<OrderMutationResult> {
+  if (isMock('order')) return mockPatchOrder(id, patch)
+  return apiPatch<OrderMutationResult>(`${BASE}/${id}`, patch)
+}
+
+/** Ba ngày mốc; lưu xong máy tính lại trạng thái (mục 6.5). */
+export async function patchOrderDates(id: number, patch: OrderDatesPatch): Promise<OrderMutationResult> {
+  if (isMock('order')) return mockPatchDates(id, patch)
+  return apiPatch<OrderMutationResult>(`${BASE}/${id}/dates`, patch)
+}
+
+export async function submitProductionOrder(id: number): Promise<OrderMutationResult> {
+  if (isMock('order')) return mockSubmitOrder(id)
+  return apiPost<OrderMutationResult>(`${BASE}/${id}/submit`, {})
+}
+
+/**
+ * Nhánh duyệt của lưới bảy bộ phận. Máy chủ chưa trả (chờ G1 thêm tên nhánh vào đường duyệt chung):
+ * nhánh thật trả `null` để màn chỉ vẽ dòng thời gian duyệt.
+ */
+export async function listOrderBranches(id: number): Promise<OrderApprovalBranch[] | null> {
+  if (isMock('order')) return mockOrderBranches(id)
+  return null
+}
+
+/** Dòng nhật ký cho thẻ Lịch sử thao tác khi khu đơn còn dữ liệu mẫu; nối máy chủ thì thẻ tự đọc AuditTimeline. */
+export function orderMockAuditEntries(id: number): { at: string; by_name: string; text: string }[] {
+  return isMock('order') ? mockOrderLog(id) : []
+}
+
+/* ---------- dữ liệu mẫu ---------- */
+
+export function toOrderListItem(order: MockOrder): ProductionOrderListItem {
+  const db = getMockDb()
+  const status = effectiveOrderStatus(order)
+  const sums = order.lines.map((line) => lineQuantities(order, line))
+  const total = (key: 'qty_produced' | 'qty_received') => sums.reduce((acc, row) => acc + row[key], 0)
+  return {
+    id: order.id,
+    code: order.code,
+    order_date: order.order_date,
+    processor_id: order.processor_id,
+    processor_name: mockName(db.processors, order.processor_id),
+    product_codes: [...new Set(order.lines.map((line) => mockProduct(line.product_id).code))],
+    status,
+    status_label: orderStatusDef(status).label,
+    approval_state: order.approval_state,
+    approval_done: order.branches.filter((b) => b.state === 3).length,
+    approval_total: order.branches.length,
+    is_manual: order.manual != null && !order.closed,
+    warning: orderWarning(order, MOCK_TODAY).warning,
+    sent_date: order.sent_date,
+    expected_date: order.expected_date,
+    qty_ordered_total: qty(order.lines.reduce((acc, line) => acc + line.qty_ordered, 0)),
+    qty_produced_total: qty(total('qty_produced')),
+    qty_received_total: qty(total('qty_received')),
+    owner_id: order.owner_id,
+    owner_name: mockName(db.users, order.owner_id),
+  }
+}
+
+/** Đơn có nhánh duyệt đang chờ: dữ liệu mẫu coi người đang xem là người duyệt mọi phòng. */
+function waitingForMe(order: MockOrder): boolean {
+  return order.approval_state === 2 && order.branches.some((b) => b.state === 2)
+}
+
+async function mockListOrders(params: ProductionOrderListParams): Promise<ProductionOrderListResult> {
+  await mockDelay()
+  const db = getMockDb()
+  const all = db.orders.map((order) => ({ order, row: toOrderListItem(order) }))
+  //  Số trên thẻ lọc trạng thái đếm theo mọi lọc KHÁC trạng thái, như máy chủ.
+  const base = all.filter(
+    ({ order, row }) =>
+      matchesQuery(params.q, row.code, row.processor_name, ...row.product_codes) &&
+      (!params.processor_id || row.processor_id === params.processor_id) &&
+      (!params.owner_id || row.owner_id === params.owner_id) &&
+      (!params.warning || row.warning === params.warning) &&
+      (!params.date_from || row.order_date >= params.date_from) &&
+      (!params.date_to || row.order_date <= params.date_to) &&
+      (!params.approving || row.approval_state === 2) &&
+      (!params.manual || row.is_manual) &&
+      (!params.my_approval || waitingForMe(order)),
+  )
+  const statusCounts: Record<string, number> = {}
+  for (const { row } of base) statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1
+  const rows = base.map(({ row }) => row)
+  const filtered = params.status?.length ? rows.filter((row) => params.status?.includes(row.status)) : rows
+  const sorted = sortRows(sortRows(filtered, 'code', 'desc'), params.sort ?? 'order_date', params.order ?? 'desc')
+  return { ...paginate(sorted, params.page, params.page_size), status_counts: statusCounts, waiting_line_count: openWaitingLines().length }
+}
+
+function openWaitingLines(): { request: MockRequest; line: MockRequestLine }[] {
+  const db = getMockDb()
+  return db.requests
+    .filter((request) => request.base_status === REQUEST_STATUS.WAITING_ORDER)
+    .flatMap((request) => request.lines.map((line) => ({ request, line })))
+    .filter(({ line }) => requestLineProgress(db, line).qty_remaining > 0)
+}
+
+function toWaitingLine(request: MockRequest, line: MockRequestLine): WaitingLine {
+  const db = getMockDb()
+  const progress = requestLineProgress(db, line)
+  const product = mockProduct(line.product_id)
+  return {
+    request_line_id: line.id,
+    request_id: request.id,
+    request_code: request.code,
+    product_id: product.id,
+    product_code: product.code,
+    product_name: product.name,
+    qty: qty(progress.qty),
+    qty_ordered: qty(progress.qty_ordered),
+    qty_remaining: qty(progress.qty_remaining),
+    need_date: line.need_date,
+    wish_processor_id: line.wish_processor_id,
+    wish_processor_name: mockName(db.processors, line.wish_processor_id),
+    company_id: request.company_id,
+    company_name: mockName(db.companies, request.company_id),
+    qty_skipped: qty(progress.qty_skipped),
+    skip_reason: line.skip?.reason ?? '',
+    skipped_by_name: line.skip?.by_name ?? '',
+    skipped_at: line.skip?.at ?? null,
+    can_skip: true,
+    can_restore: true,
+  }
+}
+
+async function mockListWaitingLines(params: WaitingLineParams): Promise<PageResult<WaitingLine>> {
+  await mockDelay()
+  const db = getMockDb()
+  const source = params.skipped
+    ? db.requests
+        .filter((request) => request.base_status === REQUEST_STATUS.WAITING_ORDER)
+        .flatMap((request) => request.lines.filter((line) => line.skip).map((line) => ({ request, line })))
+    : openWaitingLines()
+  const rows = source
+    .map(({ request, line }) => toWaitingLine(request, line))
+    .filter(
+      (row) =>
+        matchesQuery(params.q, row.product_code, row.product_name, row.request_code) &&
+        (!params.company_id || row.company_id === params.company_id) &&
+        (!params.wish_processor_id || row.wish_processor_id === params.wish_processor_id),
+    )
+    .sort((a, b) => a.need_date.localeCompare(b.need_date) || a.request_line_id - b.request_line_id)
+  return paginate(rows, params.page, params.page_size)
+}
+
+function findRequestLine(requestLineId: number): MockRequestLine {
+  const line = getMockDb().requests.flatMap((r) => r.lines).find((l) => l.id === requestLineId)
+  if (!line) throw mockNotFound('dòng yêu cầu')
+  return line
+}
+
+async function mockSkip(requestLineId: number, reason: string): Promise<void> {
+  await mockDelay()
+  if (!reason.trim()) throw new MockApiError('Cần ghi lý do bỏ phần còn lại', 400, [{ field: 'reason', message: 'Cần ghi lý do' }])
+  const line = findRequestLine(requestLineId)
+  const remaining = requestLineProgress(getMockDb(), line).qty_remaining
+  if (remaining <= 0) throw new MockApiError('Dòng này không còn số chờ lên đơn')
+  line.skip = { qty: remaining, reason: reason.trim(), by_name: MOCK_ME, at: MOCK_TODAY }
+}
+
+async function mockRestore(requestLineId: number): Promise<void> {
+  await mockDelay()
+  const line = findRequestLine(requestLineId)
+  if (!line.skip) throw new MockApiError('Dòng này chưa bỏ phần còn lại')
+  line.skip = null
+}

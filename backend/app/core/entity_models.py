@@ -69,6 +69,10 @@ ENTITY_MODEL_PATHS: dict[str, tuple[str, str]] = {
     "stock": ("app.modules.stock.model", "StockBalance"),
     "stock_value": ("app.modules.stock.model", "StockBalance"),
     "stock_scrap": ("app.modules.stock.model", "StockDoc"),   # phase-02 mục 11.5: hủy phiếu chuyển hủy, đo trên phiếu kho
+    #  Yêu cầu và Đơn hàng sản xuất. Đơn giá gia công đo trên đơn.
+    "production_request": ("app.modules.production.model", "ProductionRequest"),
+    "production_order": ("app.modules.production.model", "ProductionOrder"),
+    "production_price": ("app.modules.production.model", "ProductionOrder"),
 }
 
 

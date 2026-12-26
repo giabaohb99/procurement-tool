@@ -160,6 +160,13 @@ describe('ProcessorDocumentsPage', () => {
     expect(state.legalParams.at(-1)).toMatchObject({ within_days: 30 })
   })
 
+  it('legal group follows the processor picked above and has its own search and brand', () => {
+    state.perms = new Set(['legal_name.read', 'supplier.read', 'product.read'])
+    renderPage('/production/processor-documents?supplier=5&q=HD&lq=so-7&lbrand=3')
+    expect(state.legalParams.at(-1)).toMatchObject({ processor_id: 5, brand_id: 3, q: 'so-7' })
+    expect(screen.getByLabelText('Thương hiệu')).toBeInTheDocument()
+  })
+
   it('no ID column in the merged table (N7)', () => {
     renderPage()
     expect(screen.queryByRole('columnheader', { name: 'ID' })).toBeNull()

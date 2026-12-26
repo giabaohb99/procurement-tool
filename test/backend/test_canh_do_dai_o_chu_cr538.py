@@ -44,6 +44,7 @@ MODULES = ["survey", "survey_request", "purchase_request", "purchase_order", "pa
            "stock",          # bao-CR-810: phiếu kho của Kho sản xuất — đầu phiếu và dòng phiếu, trần 30..500
            "goods_receipt",  # bao-CR-810: màn thủ kho nhận hàng theo ĐMH — ghi lần giao của ĐMH và dòng chờ của sổ kho
            "processor_check",   # bao-CR-818: giấy phép nơi gia công — tên / nơi cấp / ghi chú gia hạn 255, số giấy 100, ghi chú 500 (một model, tự ghép)
+           "production",     # Yêu cầu / Đơn hàng sản xuất — ghi chú 500, mã tham chiếu 50..100, lý do 500
            "ai_plan"]        # kh-AI1-3: đề xuất kế hoạch AI — `reject_reason` 500, kế hoạch JSON chặn ở service.normalize
 #  ↑ usage_profile: duoc-CR-641 (khai ở bao-CR-647): hồ sơ cách làm việc — UiEvent.route_pattern, UsageDaily.first_route 120
 #  ↑ work_schedule: duoc-CR-589 (05/10) — Lịch làm việc, `name` 150 / `note` 500
@@ -137,6 +138,14 @@ def _same(module: str, model: str, *names: str) -> dict[str, list[str]]:
 
 
 TARGETS.update({
+    #  Yêu cầu sản xuất (hop-dong-api.md mục 5.5): đầu ghi `tab_production_request`, dòng ghi `tab_production_request_line`;
+    #  lý do hủy ghi `decision_reason` (500).
+    **_same("production", "ProductionRequest", "RequestIn", "ReasonIn"),
+    **_same("production", "ProductionRequestLine", "RequestLineIn"),
+    #  Đơn hàng sản xuất (mục 6): đầu ghi `tab_production_order` (ghi chú 500, ghi chú đổi kế hoạch 1000, lý do trạng thái và
+    #  lý do đóng 500), dòng ghi `tab_production_order_line` (ghi chú 500).
+    **_same("production", "ProductionOrder", "OrderIn", "OrderPatchIn", "OrderStatusIn", "OrderCloseIn"),
+    **_same("production", "ProductionOrderLine", "OrderLineIn", "OrderLinePatchIn"),
     #  duoc-CR-784 (25/11/2026): phân hệ giá bao bì nay có HAI model chữ (đầu phiếu + thành phần) nên không còn tự ghép theo "một model".
     #  Mã thành phần (`bottle_code`...) là trường phẳng ghi sang `tab_packaging_bom_part.part_code` (String 50) — độ dài 50 của từng
     #  trường được canh ở `test_dinh_muc_bao_bi_cr784.py::test_schema_dinh_muc_chan_chuoi_dai_hon_cot`.
@@ -232,6 +241,8 @@ TARGETS.update({
 
 #  Schema ghi không ghi thẳng cột nào (chỉ gói danh sách con / tham số thao tác).
 NO_TARGET = {
+    #  Đơn hàng sản xuất: ba ngày mốc và danh sách id dòng khi tách đơn, không có cột chữ.
+    "production.OrderDatesIn", "production.OrderSplitIn",
     #  bao-CR-810 màn Mã chưa có đơn vị (`stock/unit_suggest_controller.py`): chỉ mang id mã và id đơn vị (tối đa 500 dòng ở schema).
     "stock.ApplyIn", "stock.ApplyItem",
     #  bao-CR-810 phần A: lớp TRẢ RA của các màn kho (`stock/warehouse_schema.py`), tên không theo đuôi READ_SUFFIXES; không ghi bảng.

@@ -96,13 +96,13 @@ Có thêm khuôn xóa mềm.
 |---|---|---|---|
 | `code` | chữ 30, duy nhất | có | Số yêu cầu `YCSX` + id 5 chữ số, ví dụ `YCSX00012`. Cấp sau khi ghi lần đầu, như Đơn mua hàng (mục 11, điểm 5) |
 | `company_id` | id tới `tab_company` | có | Công ty của yêu cầu |
-| `brand_id` | id tới `tab_product_brand` | không | Thương hiệu |
+| `brand_id` | id tới `tab_product_brand` | không | Thương hiệu. Nháp được trống; gửi duyệt bắt buộc, máy chủ kiểm (plan điều 33) |
 | `request_date` | ngày | có | Ngày lập |
 | `requester_id` | id nhân sự | có | Người lập |
 | `department_id` | id tới `tab_department` | có | Phòng của người lập, cột phạm vi `dept_id` |
 | `status` | số nhỏ | có | Bảy giá trị: 10 nháp, 20 chờ duyệt, 30 đã duyệt chờ lên đơn, 40 đang thực hiện, 50 hoàn thành, 60 bị trả lại, 70 đã hủy. 30, 40, 50 do máy chuyển (mục 6) |
 | `blocked_mask` | số nhỏ | có | Máy tính: các trạng thái đang vướng của đơn liên kết, cộng bit: 1 Tạm ngưng, 2 Bổ sung Pháp lý, 4 Chờ phương án. 0 là không vướng. Ví dụ 3 là có đơn Tạm ngưng và có đơn Bổ sung Pháp lý |
-| `received_pct` | số 5,2 | có | Máy tính: phần trăm đã nhận về trên tổng số yêu cầu. Ví dụ yêu cầu 8.000 gói, đã nhận 2.000: 25,00 |
+| `received_pct` | số 5,2 | có | Máy tính: trung bình phần trăm đã nhận về của từng dòng trên số còn hiệu lực (`qty - qty_skipped`; dòng bỏ hết không tính), mỗi dòng chặn 100; không cộng số lượng các dòng vì khác đơn vị (plan điều 28). Ví dụ dòng 5.000 nhận đủ, dòng 1.000 chưa nhận: 50,00 |
 | `approved_at` | ngày giờ | không | Lúc được duyệt |
 | `note` | chữ 500 | có | Ghi chú |
 | `decision_reason` | chữ 500 | có | Lý do trả lại hoặc hủy |
@@ -275,7 +275,7 @@ Có bảng riêng thay vì chỉ dựa vào nhật ký thao tác chung, vì sau 
 
 | Cột | Kiểu | Bắt buộc | Ý nghĩa |
 |---|---|---|---|
-| `code` | chữ 20, duy nhất | có | Mã bộ phận, **cũng là tên nhánh trên Luồng phê duyệt** (`branch_code` trên bước duyệt). Ví dụ `legal`, `material`, `packaging`, `cost`, `incident`, `qldl`, `prod_manager` |
+| `code` | chữ 20, duy nhất | có | Mã bộ phận, **cũng là mã nhánh trên Luồng phê duyệt** (`branch_code` trên bước duyệt, thiết kế G1 mục 3.9). Chữ hoa như mã loại nhập xuất, khớp ví dụ của thiết kế G1: `PHAP_LY`, `NVL`, `VTBB`, `GIA_VON`, `SU_CO`, `QLDL`, `QLSX`. Sản xuất đăng ký danh sách mã này cho bộ máy duyệt để màn khai luồng chọn, bộ máy không đọc thẳng bảng này (plan 0.7, A1 chốt 8) |
 | `name` | chữ 100 | có | Tên hiện trên màn hình |
 | `stage` | số nhỏ | có | 1 duyệt trước (Pháp lý), 2 duyệt cùng lúc |
 | `state_set` | số nhỏ | có | Bộ giá trị trạng thái khối: 1 bộ chung (Chờ duyệt, Duyệt, Hủy, Chưa đủ TT duyệt), 2 bộ của Nguyên liệu (Đủ tồn, Chuyển kho, Mua, Tồn NCC, Chờ phối BTP) |
@@ -305,9 +305,20 @@ Duy nhất theo cặp (`dept_id`, `field_key`). Bảy bộ phận và khoảng 3
 | `state` | số nhỏ | có | Trạng thái của bộ phận cho dòng |
 | `ready_date_internal`, `ready_date_tax` | ngày | không | Ngày đủ nội bộ, ngày đủ thuế. Tách thành cột vì dùng để tính *Ngày đủ NVL* và sẽ dùng cho luật trạng thái |
 | `data` | JSON | không | Các ô còn lại, khóa theo `field_key` |
-| `locked_at` | ngày giờ | không | Lúc nhánh của bộ phận duyệt xong; có giá trị là phần này khóa. Cầu nối duyệt đặt cột này khi nhánh duyệt, xóa khi nhánh bị trả lại |
+| `locked_at` | ngày giờ | không | Lúc nhánh của bộ phận duyệt xong; có giá trị là phần này khóa |
 
 Duy nhất theo cặp (`order_line_id`, `dept_id`). Ai duyệt, lúc nào, ý kiến gì không nằm ở đây mà nằm ở Luồng phê duyệt.
+
+Luật khóa, theo thiết kế G1 và plan 0.7 (A1 chốt 8: gửi lại thì giữ kết quả các nhánh đã duyệt, kể cả Pháp lý):
+
+| Sự kiện trên Luồng phê duyệt | Việc với `locked_at` |
+|---|---|
+| Một nhánh xong (`on_branch_approved`), kể cả do người khác trong nhóm ký | Đặt cho mọi dòng đơn của bộ phận đó |
+| Phiên bị trả lại, luồng bật *giữ kết quả* | Giữ nguyên: nhánh đã duyệt vẫn khóa, nhánh trả lại và nhánh chưa duyệt vốn chưa khóa |
+| Phiên bị từ chối, hoặc rút | Xóa hết: gửi lại là duyệt từ đầu |
+| Dòng đơn thêm sau khi một nhánh đã duyệt (sửa đơn bị trả lại) | Dòng mới của bộ phận đó chưa khóa, bộ phận ghi được; khung ghi nhắc *có dòng mới sau lần duyệt trước* |
+
+`locked_at` chỉ là bản lưu để đọc nhanh. Hook của bộ máy nuốt lỗi có chủ ý, nên khung ghi tính `locked` từ trạng thái nhánh trên phiên duyệt (nhánh xong hoặc giữ kết quả) và lệnh đối chiếu sửa `locked_at` nếu lệch.
 
 ## 5. Bảng có sẵn dùng lại
 

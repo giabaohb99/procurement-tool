@@ -104,6 +104,9 @@ FILE_POLICY: dict[str, tuple[str, set[str], int]] = {
     # nhận vẫn gắn / gỡ tệp được (tệp không đổi tồn kho); gác bằng `stock_doc.write` + phạm vi.
     "stock_doc":              ("stock_doc", _DOC, 50),
     "stock_doc_line":         ("stock_doc", _DOC, 50),
+    #  Yêu cầu và Đơn hàng sản xuất (hop-dong-api.md mục 8.4): tệp treo thẳng vào chứng từ (`entity_id` = id chứng từ).
+    "production_request":     ("production_request", _DOC, 50),
+    "production_order":       ("production_order", _DOC, 50),
 }
 
 #  CỬA NHẬN TỆP KHÔNG ĐI QUA `FileLink` — ảnh đại diện, ảnh chữ ký, ảnh chèn bài HDSD.

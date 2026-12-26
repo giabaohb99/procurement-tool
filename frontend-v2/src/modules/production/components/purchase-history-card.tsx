@@ -3,6 +3,7 @@ import { Building2, CalendarDays } from 'lucide-react'
 import type { PurchaseHistoryRow } from '@/modules/procurement/api/purchase-request-support-api'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
+import { formatReceivedQty } from '../utils/purchase-history-received'
 import { CardField, CardFields } from './product-card-fields'
 import { PurchaseHistoryPoCell } from './purchase-history-po-cell'
 
@@ -21,6 +22,7 @@ interface PurchaseHistoryCardProps {
 export function PurchaseHistoryCard({ row, byProduct, showPartner }: PurchaseHistoryCardProps) {
   const partner = showPartner ? (byProduct ? row.supplier_name || row.supplier_code : row.product_name || row.product_code) : ''
   const date = formatDate(row.order_date)
+  const received = formatReceivedQty(row)
   return (
     <div className="space-y-2.5 text-sm">
       <div className="flex items-center justify-between gap-3">
@@ -35,6 +37,7 @@ export function PurchaseHistoryCard({ row, byProduct, showPartner }: PurchaseHis
       {partner && <p className="break-words font-medium [overflow-wrap:anywhere]">{partner}</p>}
       <CardFields className="rounded-md bg-muted/40 p-2.5">
         <CardField label="Số lượng đặt" numeric>{Number(row.qty_order || 0).toLocaleString('vi-VN')}{row.unit ? ` ${row.unit}` : ''}</CardField>
+        {received !== null && <CardField label="Số lượng nhận" numeric>{received}{row.unit ? ` ${row.unit}` : ''}</CardField>}
         <CardField label="Đơn giá" numeric>{formatMoney(row.price)}</CardField>
         <CardField label="VAT" numeric>{row.vat ?? 0}%</CardField>
         <CardField label="Thành tiền" numeric className="text-navy [&_dd]:font-semibold">{formatMoney(row.amount)}</CardField>

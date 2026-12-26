@@ -167,6 +167,13 @@ def parent_records(db: Session, entity: str, entity_id: int):
         #  Tệp của một dòng phiếu kho (bao-CR-810): phạm vi xét trên PHIẾU CHA của dòng.
         from app.modules.stock.model import StockDoc, StockDocLine
         return _fk(StockDocLine.doc_id, StockDoc, StockDocLine.id)
+    if entity == "production_request":
+        #  Phạm vi ăn theo chính `production_request` (công ty, phòng, người lập); đã xóa mềm thì 404.
+        from app.modules.production.model import ProductionRequest
+        return _live(ProductionRequest, [entity_id])
+    if entity == "production_order":
+        from app.modules.production.model import ProductionOrder
+        return _live(ProductionOrder, [entity_id])
 
     #  Các loại dưới đây chưa có mặt trong `SCOPE_FIELDS` nên `apply_scope` không
     #  sinh mệnh đề nào — vẫn khai ở đây để ngày B-07 khai thêm là đính kèm siết

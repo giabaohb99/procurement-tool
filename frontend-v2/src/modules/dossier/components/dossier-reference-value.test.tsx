@@ -131,7 +131,7 @@ describe('DossierReferenceValue — gõ để tìm', () => {
     await userEvent.type(combobox, 'ống thép')
 
     await waitFor(() => expect(listCalls()).toHaveLength(2), { timeout: 3000 })
-    expect(listCalls()[1][1].params).toEqual({ page_size: 200, name: 'ống thép' })
+    expect(listCalls()[1][1].params).toEqual({ page_size: 200, name: 'ống thép', item_role: '0,1,2,3,4,5' })
   })
 
   it('bấm chọn một mục thì trả về ID, không trả về tên', async () => {

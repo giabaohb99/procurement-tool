@@ -145,3 +145,9 @@ from app.modules.product_supplier_code import model as _product_supplier_code  #
 
 # Hợp đồng và giấy phép nơi gia công (bao-CR-818): bảng `tab_supplier_license`.
 from app.modules.processor_check import model as _processor_check  # noqa: F401
+
+# Yêu cầu sản xuất và Đơn hàng sản xuất: chín bảng `tab_production_*`.
+from app.modules.production import model as _production  # noqa: F401
+
+# Số theo ngày của báo cáo sản phẩm (duoc-CR-916).
+from app.modules.product_report import model as _product_report  # noqa: F401

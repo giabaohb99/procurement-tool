@@ -204,6 +204,9 @@ export const queryKeys = {
     /** Nguồn ô chọn của biểu mẫu định mức (duoc-CR-824): đơn vị, nơi làm, công ty (nạp đủ một lần) và ô tìm mã thành phần theo từ khóa. */
     bomRefOptions: (kind: 'units' | 'processors' | 'companies') => ['production', 'bom-ref-options', kind] as const,
     bomComponentSearch: (keyword: string) => ['production', 'bom-component-search', keyword] as const,
+    /** Ba báo cáo sản phẩm (duoc-CR-915): điều thiếu của mã, dữ liệu chưa sạch, các mã cùng ruột. */
+    productReportTrend: (report: string, role: number | null) => ['production', 'product-reports', 'trend', report, role] as const,
+    productReport: (kind: string, params: Record<string, unknown>) => ['production', 'product-reports', kind, params] as const,
     /** Ma trận nơi gia công được phép (duoc-CR-824, B12) và ô chọn tên pháp lý của màn đó. */
     allowedProcessors: (params?: Record<string, unknown>) => ['production', 'allowed-processors', params ?? {}] as const,
     allowedLegalNameOptions: (keyword: string) => ['production', 'allowed-processors', 'legal-name-options', keyword] as const,
@@ -249,6 +252,9 @@ export const queryKeys = {
     attribute: (id: number) => ['production', 'attributes', 'detail', id] as const,
     attributeProducts: (id: number, params?: Record<string, unknown>) => ['production', 'attributes', 'products', id, params ?? {}] as const,
     attributeSections: ['production', 'attributes', 'sections'] as const,
+    /** Tra mã theo thuộc tính (duoc-CR-915); dưới gốc `allAttributes` nên ghi giá trị, sửa từ điển thì tự tải lại. */
+    productFinder: (params?: object) => ['production', 'attributes', 'finder', params ?? {}] as const,
+    productFinderGroups: ['production', 'attributes', 'finder-groups'] as const,
     attributeTemplates: ['production', 'attributes', 'templates'] as const,
     groupAttributes: (groupId: number) => ['production', 'attributes', 'group', groupId] as const,
     similarProducts: (key: string) => ['production', 'similar-products', key] as const,
@@ -256,12 +262,35 @@ export const queryKeys = {
     /** Nguồn ô chọn của các màn thuộc tính: phân loại (id và tên) và đơn vị kèm nhóm, hệ số. */
     attributeRefs: (kind: 'groups' | 'units') => ['production', 'attribute-refs', kind] as const,
     legalNames: (params?: Record<string, unknown>) => ['production', 'legal', 'names', params ?? {}] as const,
+    legalRecords: (params?: Record<string, unknown>) => ['production', 'legal', 'records', params ?? {}] as const,
     legalName: (id: number) => ['production', 'legal', 'name', id] as const,
     legalNameProducts: (id: number, params?: Record<string, unknown>) =>
       ['production', 'legal', 'name-products', id, params ?? {}] as const,
     legalDocsExpiring: (params?: Record<string, unknown>) => ['production', 'legal', 'expiring', params ?? {}] as const,
     legalCheck: (productId: number) => ['production', 'legal', 'check', productId] as const,
     legalRefOptions: (kind: 'brands' | 'companies' | 'processors') => ['production', 'legal', 'ref-options', kind] as const,
+  },
+  /** Yêu cầu sản xuất (`/api/production-requests`, plan 261225). */
+  productionRequest: {
+    all: ['production-request'] as const,
+    list: (params?: Record<string, unknown>) => ['production-request', 'list', params ?? {}] as const,
+    detail: (id: number) => ['production-request', 'detail', id] as const,
+  },
+  /** Đơn hàng sản xuất (`/api/production-orders`); mỗi thẻ của trang chi tiết một khóa con dưới `detail(id)`. */
+  productionOrder: {
+    all: ['production-order'] as const,
+    list: (params?: Record<string, unknown>) => ['production-order', 'list', params ?? {}] as const,
+    waitingLines: (params?: Record<string, unknown>) => ['production-order', 'waiting-lines', params ?? {}] as const,
+    prefill: (lineIds: number[]) => ['production-order', 'prefill', lineIds] as const,
+    detail: (id: number) => ['production-order', 'detail', id] as const,
+    card: (id: number, card: string) => ['production-order', 'detail', id, card] as const,
+    line: (id: number, lineId: number) => ['production-order', 'detail', id, 'line', lineId] as const,
+    statuses: () => ['production-order', 'meta', 'statuses'] as const,
+  },
+  /** Tiến độ sản xuất (`/api/production-orders/progress`). */
+  productionProgress: {
+    all: ['production-progress'] as const,
+    list: (params?: Record<string, unknown>) => ['production-progress', 'list', params ?? {}] as const,
   },
   hr: {
     all: ['hr'] as const,

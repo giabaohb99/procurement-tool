@@ -21,7 +21,7 @@ const STOCK_TAB_LINK = '?tab=stock'
  * Số tồn là số TRONG PHẠM VI người xem được giao (máy chủ lọc `apply_scope`). Máy chủ báo `scope_message` (chưa được giao kho nào)
  * thì không vẽ: nói *Hết hàng* lúc đó là sai, tab Tồn kho đã có câu giải thích (rà độc lập 22/12/2026, mục 1).
  *
- * `tracksStock = false` (phí, dịch vụ, mã tắt *Hàng tồn kho*, duoc-CR-857): sổ kho không nhận mã này nên không ghi *Hết hàng*; còn
+ * `tracksStock = false` (phí, dịch vụ, mã tắt *Có quản tồn kho*, duoc-CR-857): sổ kho không nhận mã này nên không ghi *Hết hàng*; còn
  * tồn cũ từ trước khi đổi loại thì vẫn vẽ số để có người xử lý.
  */
 export function ProductStockChips({ productId, tracksStock = true }: { productId: number; tracksStock?: boolean }) {

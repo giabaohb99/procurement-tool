@@ -175,7 +175,7 @@ Ghi chú:
 | Chờ duyệt | Đã gửi duyệt |
 | Đã duyệt, chờ lên đơn | Duyệt xong, chưa dòng nào lên đơn |
 | Đang thực hiện | Có ít nhất một dòng đã lên đơn |
-| Hoàn thành | Mọi dòng đã nhận về đủ, hoặc các đơn liên quan đã đóng |
+| Hoàn thành | Mọi dòng đều xong. Một dòng xong khi: không còn số chờ lên đơn (đã lên đơn hết, hoặc phần còn lại đã bỏ), và mọi đơn chứa dòng đó đã đóng hoặc đã hủy. Dòng còn số chờ lên đơn thì yêu cầu chưa Hoàn thành |
 | Bị trả lại, Đã hủy | Người duyệt trả lại; Kinh doanh hủy khi chưa lên đơn |
 
 Tiến độ từng dòng yêu cầu là **tổng trên mọi đơn** có dòng trỏ tới nó: số đã lên đơn, số nơi gia công đã làm, số đã nhận về. Dòng nào còn đơn đang *Tạm ngưng*, *Bổ sung Pháp lý*, *Chờ phương án* thì hiện nhãn đó cạnh dòng để Kinh doanh biết lý do chậm.
@@ -280,7 +280,7 @@ Lát 2, ghi nhận được nhưng không bắt buộc:
 
 ## 10. Công nợ mức cơ bản
 
-Lát 2. Dòng đơn có ô đơn giá gia công (không bắt buộc). Khi phiếu nhập thành phẩm của dòng có đơn giá được xác nhận, máy ghi một khoản phải trả cho nơi gia công bằng số nhập nhân đơn giá, dùng lại sổ phải trả và yêu cầu thanh toán của Thu mua với một loại nguồn mới. Không có đơn giá thì không sinh gì.
+Lát 2. Dòng đơn có ô đơn giá gia công (không bắt buộc). Khi phiếu nhập của dòng có đơn giá được xác nhận (nhập thành phẩm, nhập mẫu, nhập dư đều tính), máy ghi một khoản phải trả cho nơi gia công bằng số nhập nhân đơn giá, dùng lại sổ phải trả và yêu cầu thanh toán của Thu mua với một loại nguồn mới. Không có đơn giá thì không sinh gì.
 
 Thẻ *Công nợ nơi gia công* trên đơn hiện bốn số: phải trả, đã đề nghị thanh toán, đã trả, còn nợ; bên dưới là khoản phải trả theo từng phiếu nhập và danh sách **yêu cầu thanh toán** của đơn (số phiếu, ngày, số tiền, trạng thái chờ duyệt, đã duyệt chờ chi, đã chi). Nút *Tạo yêu cầu thanh toán* mở phiếu của phần Tài chính điền sẵn nơi gia công và đơn. Duyệt và chi vẫn làm ở phần Tài chính; thẻ này chỉ đọc để biết đơn đã được trả chưa.
 
@@ -288,9 +288,9 @@ Thẻ *Công nợ nơi gia công* trên đơn hiện bốn số: phải trả, �
 
 | | Kinh doanh | Chuyên viên Sản xuất | Quản lý sản xuất |
 |---|---|---|---|
-| Yêu cầu của mình và của phòng mình | Lập, sửa, xem | Xem | Xem |
+| Yêu cầu của mình và của phòng mình | Lập; sửa nháp của mình; xem của phòng. Trưởng phòng sửa được nháp của người trong phòng | Xem | Xem |
 | Tiến độ, số lượng, ngày mốc, danh sách nhập kho | Xem | Xem | Xem |
-| Đơn hàng sản xuất | Chỉ phần tiến độ hiện trên yêu cầu | Lập, sửa, tách, in | Xem, duyệt, đổi trạng thái, hủy |
+| Đơn hàng sản xuất | Chỉ phần tiến độ hiện trên yêu cầu | Lập, sửa, tách, in, ghi lần nhập | Làm được mọi việc của Chuyên viên, thêm: duyệt, hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ |
 | Khối thông tin bảy bộ phận, cấu thành | Không | Bộ phận nào sửa khối đó, xem các khối khác | Xem hết |
 | Đơn giá gia công, công nợ | Không | Theo quyền riêng | Xem |
 | Phiếu kho của đơn | Không mở được | Lập và xác nhận (giai đoạn này) | Xem, duyệt |
@@ -357,7 +357,7 @@ Khi viết thiết kế dữ liệu phải đếm dữ liệu thật: số đơn
 
 **Cổng 3.** Agent 4 rà mã và kiểm trên dev theo phiếu kiểm của ba vai. Chỉ A1 dựng dev, và chỉ dựng khi xong trọn một nghiệp vụ.
 
-Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm kiểm lại các luồng cũ; (b) Yêu cầu sản xuất; (c) Đơn hàng sản xuất tới bước gửi nơi gia công; (d) nhập kho và tiến độ; (e) lát 2.
+Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm kiểm lại các luồng cũ; (b) Yêu cầu sản xuất; (c) Đơn hàng sản xuất tới bước gửi nơi gia công; (d) nhập kho và tiến độ; (e) lát 2. Việc chuyển đơn đang làm dở từ sheet để sau, không thuộc đợt này.
 
 ## 15. Điều đã chốt, điều giả định, câu còn mở
 
@@ -385,6 +385,8 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 20. *Giá bán thấp nhất theo CSBH* có một ô trên dòng yêu cầu, chỉ để ghi nhận: không kiểm, không ràng buộc.
 21. Trạng thái: chỉ tự động các trạng thái đã đủ thông tin (sáu trạng thái ở mục 5.1); còn lại đổi tay, đủ thông tin thì cho tự động sau.
 22. Ô *Mới* hoặc *Xử lý* giữ lại trên dòng yêu cầu, tạm là ô chữ; sau này đổi kiểu.
+23. Hàng mẫu và hàng dư **có tính tiền gia công** (chốt 26/12): khoản phải trả sinh từ cả ba loại nhập thành phẩm, nhập mẫu, nhập dư.
+24. Đơn đang làm dở trên sheet sẽ chuyển sang ERP, nhưng **làm sau, đợt này tạm gác** (chủ dự án nói lại ngày 26/12). Bản phác để dành ở [thiet-ke-chuyen-don-tu-sheet.md](thiet-ke-chuyen-don-tu-sheet.md); đợt này không thêm cột, không viết công cụ, không đổi màn hình vì việc này.
 
 **A1 chốt ngày 26/12 từ các điểm agent nêu khi rà (bản mẫu 1.0 đã sửa theo); chủ dự án thấy sai thì sửa**
 
@@ -405,6 +407,34 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 15. Đơn không từ yêu cầu thêm được nhiều dòng bằng nút *Thêm SP*.
 16. Gõ ngày thiếu năm thì máy lấy năm gần hôm nay nhất.
 17. Hộp hỏi khi đóng popup dòng: không có lần nhập nào đổi thì hỏi *Lưu thay đổi của dòng?*, không nhắc phiếu kho.
+18. Yêu cầu còn dòng chờ lên đơn thì chưa *Hoàn thành* (xem mục 5.2). Ví dụ: yêu cầu có mã A đã đóng đơn, mã B chưa lên đơn thì yêu cầu vẫn *Đang thực hiện*.
+19. Thẻ *Chờ lên đơn* có nút **Bỏ phần còn lại** trên từng dòng: Chuyên viên Sản xuất hoặc Quản lý sản xuất bấm, bắt buộc ghi lý do, có nhật ký, Quản lý sản xuất hoàn lại được. Ví dụ: yêu cầu duyệt 5.000, Kinh doanh chỉ còn cần 4.000, đơn đặt 4.000 thì 1.000 còn lại được bỏ để yêu cầu đóng được. Đây là nút mới, bản mẫu đã duyệt chưa có.
+20. Hủy đơn đã có hàng nhận về: nhắc, không chặn; số đã nhận về của đơn hủy **vẫn tính** vào tiến độ yêu cầu, chỉ phần chưa nhận quay lại *Chờ lên đơn*. Ví dụ: đơn 5.000 đã về 3.000 rồi hủy thì yêu cầu ghi đã nhận 3.000, chờ lên đơn 2.000.
+21. Sửa số đặt khi đơn đang duyệt: không duyệt lại, ghi lịch sử, báo cho các bộ phận đã duyệt (cùng tinh thần điều đã chốt cho đơn đã gửi).
+22. Yêu cầu nháp: người lập sửa; người cùng phòng chỉ xem; trưởng phòng sửa được theo phạm vi dữ liệu phòng. Dùng cơ chế phạm vi dữ liệu sẵn có của ERP, không viết luật riêng.
+23. Ô *Giá bán thấp nhất*: không cho số âm (luật đầu vào chung của ô tiền); ngoài ra không kiểm gì.
+24. Hai ngưỡng cảnh báo trễ (3 và 5 ngày) để ở một hằng số cấu hình trong mã, giai đoạn này chưa có màn sửa.
+25. Năm cột vật tư bao bì của mẫu in lấy từ ô bộ phận Vật tư bao bì ghi khi duyệt; chưa ghi thì để trống.
+26. Xóa *Ngày gửi đơn NCC* khi còn *Ngày dự kiến* thì màn nhắc xóa *Ngày dự kiến* trước, không chặn.
+27. Quy cách thùng trên dòng gõ được, điền sẵn từ danh mục nếu mã có quy cách.
+28. Phần trăm tiến độ của một chứng từ nhiều dòng là trung bình phần trăm từng dòng, mỗi dòng chặn trên ở 100; không cộng số lượng các dòng vì khác đơn vị. Ví dụ: dòng 5.000 nhận đủ, dòng 1.000 chưa nhận thì ra 50%. Phần trăm của một dòng tính trên **số còn hiệu lực** (số cần trừ phần đã bỏ); dòng đã bỏ hết thì không tính vào trung bình. Ví dụ: cần 5.000, bỏ 2.000, nhận 3.000 thì dòng đó 100%. Màn hiện số nguyên, máy chủ trả số lẻ.
+29. Hai màn danh sách giữ cột ô chọn dòng như bản mẫu, dùng để **xuất Excel các dòng đã chọn**; không chọn dòng nào thì xuất theo bộ lọc đang đặt. (Sáng 26/12 A1 từng chốt bỏ cột này vì chưa có việc dùng; đổi lại khi màn danh sách đơn có xuất theo dòng chọn.)
+30. Quản lý sản xuất làm được mọi việc của Chuyên viên Sản xuất trên đơn (lập, sửa, tách, gửi duyệt, ghi lần nhập), cộng các việc riêng của Quản lý: duyệt, hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ. Lý do: Chuyên viên vắng thì việc không bị kẹt, và không phải thêm một loại quyền riêng chỉ cho đổi trạng thái.
+    Bảng quyền trên khóa `production_order` (một nguồn duy nhất cho seed, hợp đồng API và phiếu kiểm):
+
+    | Việc quyền | Dùng cho | Chuyên viên | Quản lý |
+    |---|---|---|---|
+    | read, print, export | Xem, in, xuất Excel | có | có |
+    | create, write | Lập, sửa, tách, gửi duyệt, ghi lần nhập | có | có |
+    | approve | Đổi trạng thái tay, bỏ phần còn lại | có | có |
+    | cancel | Hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ, đổi trạng thái trên đơn đã hủy | không | có |
+31. Lưu nháp yêu cầu được thiếu ô bắt buộc (ví dụ ngày cần hàng); máy chỉ kiểm đủ lúc *Gửi duyệt*. Lý do: người dùng lưu dở được rồi làm tiếp.
+32. Yêu cầu sản xuất chỉ có một bước duyệt nên *Từ chối* xử lý như *Trả lại*: yêu cầu về *Bị trả lại*, người lập sửa rồi gửi lại.
+33. Thương hiệu của yêu cầu bắt buộc khi *Gửi duyệt* (nháp được thiếu, theo điều 31); máy chủ kiểm, không chỉ màn hình. Lý do: phiếu kho của đơn cần thương hiệu ở từng dòng.
+34. Lên đơn: người lập chỉ dùng được dòng yêu cầu và chọn được công ty nằm trong phạm vi dữ liệu của mình. Câu nhắc *khác công ty* (điều 1) chỉ áp dụng khi người đó có quyền ở cả hai công ty. Ví dụ: Chuyên viên của công ty B không lập được đơn cho công ty A bằng dòng yêu cầu của A.
+35. Đơn tách ra: phần các bộ phận đã ghi được chép sang đơn mới nhưng **mở khóa**, vì đơn mới duyệt lại từ đầu.
+36. Hai việc làm cùng lúc ráp phần duyệt nhiều nhánh, chưa làm trước: bộ phận Sự cố sửa số mẫu trên dòng đơn; báo cho các bộ phận đã duyệt khi số đặt bị sửa lúc đơn đang duyệt (điều 21).
+37. Thiếu lý do ở mọi thao tác bắt lý do (bỏ phần còn lại, đổi trạng thái, đóng đơn nhận thiếu, hủy) thì báo lỗi ngay tại ô lý do; lý do toàn khoảng trắng coi như thiếu.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
@@ -422,7 +452,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 
 1. Ai thuộc bộ phận nào trong bảy bộ phận duyệt (cần lúc cấu hình luồng).
 2. Nhân sự kho thật nhận phần nào khi chủ dự án chốt với bộ phận kho.
-3. Đơn đang làm dở trên sheet có chuyển sang ERP không, hay chỉ đơn mới; nếu chuyển thì mã cũ ghi vào đâu. Chờ chủ dự án.
+3. Chuyển đơn từ sheet (việc để sau): bốn câu ở mục 12 của thiết kế chuyển đơn hỏi lại khi mở việc.
 
 ## 16. Rủi ro
 

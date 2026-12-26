@@ -1,0 +1,54 @@
+# Tiến độ: Yêu cầu sản xuất và Đơn hàng sản xuất
+
+Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
+
+**Cập nhật gần nhất:** 26/12/2026, khoảng 11:20.
+
+## 1. Nhìn nhanh
+
+Chữ dùng trong bảng: *Xong* là đã đẩy lên erp-v2; *Rà đạt* là Agent 4 đã rà và không còn lỗi chặn; *Dữ liệu mẫu* là màn chạy được nhưng chưa nối máy chủ.
+
+| Phần việc | Máy chủ | Màn hình | Agent 4 rà | Trên dev |
+|---|---|---|---|---|
+| **Duyệt nhiều nhánh** (Pháp lý trước, sáu bộ phận cùng lúc) | Agent 3 đang làm ở máy, chưa đẩy | Không có màn riêng | Thiết kế đã rà, còn hai điểm phải sửa | Chưa |
+| **Yêu cầu sản xuất** (danh sách, chi tiết, tạo và sửa, popup dòng) | Xong, hai sửa nhỏ đã đẩy (chờ Agent 4 kiểm lại) | Xong bốn màn, **đã nối máy chủ thật**; Agent 6 đã bấm thử ba vai trên máy chủ tạm ở máy | Rà đạt; thử ráp thật 27 lượt gọi khớp | Chờ Agent 5 hai việc: mật khẩu tài khoản thử bằng mã đăng nhập; khai hai loại chứng từ cho thẻ Trao đổi (đang lỗi) |
+| **Đơn hàng sản xuất** tới bước gửi nơi gia công | Xong phần một (lập, sửa, lên đơn, tách, trạng thái). Còn khung bộ phận ghi và in mẫu | Xong danh sách, thẻ Chờ lên đơn, trang tạo và sửa, trang chi tiết (dữ liệu mẫu). Đang làm các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại; còn popup dòng và khung bộ phận ghi | Màn danh sách và Chờ lên đơn rà đạt. API phần một: **ba lỗi chặn** (lập đơn vượt phạm vi công ty; hủy đơn đang duyệt làm đơn kẹt; nút Đóng đơn hiện khi chưa nhận gì), Agent 5 sửa | Chưa |
+| **Nhập kho** (lần nhập sinh phiếu kho, số dồn về đơn và yêu cầu) | Chưa bắt đầu | Chưa bắt đầu | Chưa | Chưa |
+| **Tiến độ sản xuất**, bản in danh sách hàng cần nhận, công nợ nơi gia công | Chưa bắt đầu | Xong màn Tiến độ (dữ liệu mẫu) | Chưa | Chưa |
+| **Kiểm thử** | Phiếu kiểm bản 0.13; kịch bản sinh dữ liệu lớn và đo tốc độ đã sẵn; bộ bài kiểm duyệt cũ của tám loại chứng từ đã chạy xong làm mốc: **không có bài đỏ có sẵn** (các bài đỏ lúc chạy đều do môi trường thử thiếu Redis, chạy lại đủ môi trường thì đạt hết) | | | |
+
+## 2. Ai đang làm gì
+
+| Agent | Đang làm | Việc kế |
+|---|---|---|
+| Agent 5 (máy chủ) | Hai việc chặn dựng dev (mật khẩu tài khoản thử, thẻ Trao đổi). Ba lỗi chặn của API Đơn hàng đã đẩy bản sửa, chờ Agent 4 kiểm lại | Khung bộ phận ghi; in mẫu; chốt chữ ký hàm nhập kho với Agent 3 |
+| Agent 3 (máy chủ) | Duyệt nhiều nhánh | Hàm đồng bộ lần nhập sang phiếu kho; in đơn cơ bản |
+| Agent 2 (màn hình) | Các hộp Tách đơn, Đổi trạng thái, Đóng và Mở lại đơn | Popup dòng đơn (phần sửa số đặt), khung bộ phận ghi; rồi chuyển các màn Đơn hàng sang máy chủ thật |
+| Agent 6 (màn hình) | Thử nốt các thẻ Đơn hàng liên kết, Nhập kho và phiếu nhiều dòng | Nối màn Tiến độ khi có API |
+| Agent 4 (kiểm thử) | Rà trang tạo và sửa đơn, trang chi tiết đơn | Kiểm lại bản sửa API Đơn hàng; thử ráp thật các màn Đơn hàng |
+
+## 3. Mốc kế tiếp
+
+1. **Dựng dev phần Yêu cầu sản xuất** để chủ dự án bấm thử. Còn thiếu ở Agent 5: sửa gói dựng dev để mật khẩu tài khoản thử bằng mã đăng nhập; sửa lỗi thẻ Trao đổi trên yêu cầu.
+2. Agent 3 đẩy phần duyệt nhiều nhánh. Đây là chỗ dễ nghẽn nhất: nút Gửi duyệt đơn và trang chi tiết đơn phụ thuộc vào nó.
+3. Dựng dev phần Đơn hàng sản xuất.
+
+## 4. Đang chờ chủ dự án
+
+- Phiên Agent 3 và Agent 6 hiện nhãn chờ trả lời một hộp hỏi.
+- Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 37; thấy sai thì báo. Điều đáng xem nhất: điều 14 (đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại), 19 (nút Bỏ phần còn lại), 30 (Quản lý làm được mọi việc của Chuyên viên), 33 (thương hiệu bắt buộc khi gửi duyệt).
+
+## 5. Việc đã gác
+
+- Chuyển đơn đang làm dở từ sheet sang ERP: làm sau, theo ý chủ dự án ngày 26/12. Bản phác giữ ở [thiet-ke-chuyen-don-tu-sheet.md](thiet-ke-chuyen-don-tu-sheet.md).
+- Lát 2: mẫu in riêng theo nơi gia công, tải bộ hồ sơ, phiếu xuất vật tư từ đơn.
+
+## 6. Nhật ký mốc
+
+| Ngày giờ | Mốc |
+|---|---|
+| 25/12 | Chủ dự án duyệt bản mẫu màn hình |
+| 26/12 sáng | Có đủ thiết kế dữ liệu, tài liệu API; chia việc theo tính năng cho năm agent |
+| 26/12 | Khung giao diện chung; bảng dữ liệu và ba khóa quyền; bốn màn Yêu cầu; màn Tiến độ |
+| 26/12 | API Yêu cầu sản xuất, rà đạt, thử ráp thật khớp |
+| 26/12 | Màn danh sách đơn, thẻ Chờ lên đơn, trang tạo và sửa đơn; API Đơn hàng phần một |

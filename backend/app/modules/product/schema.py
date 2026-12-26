@@ -154,12 +154,14 @@ class ProductBrandCreate(BaseModel):
     code: NewCode     # bao-CR-810: mã MỚI chỉ chữ và số viết liền (`core/code_format.py`)
     name: BrandName
     order_dept_code: Str25 = ""
+    default_company_id: int | None = None   # duoc-CR-915: trống là NULL; công ty có thật kiểm ở `brand_controller`
     is_active: bool = True
 
 
 class ProductBrandUpdate(BaseModel):
     name: BrandName | None = None
     order_dept_code: Str25 | None = None
+    default_company_id: int | None = None   # gửi null là bỏ trống lại
     is_active: bool | None = None
 
 
@@ -167,6 +169,7 @@ class ProductBrandOut(ProductBrandCreate):
     id: int
     code: str = ""   # bản đọc ra không áp luật mã mới: mã CŨ có gạch vẫn hiện được
     name: str = ""   # duoc-CR-829: đọc ra không áp luật tên, dòng cũ tên trống vẫn hiện được
+    default_company_name: str = ""   # gắn ở `brand_controller._attach_company_names`
     model_config = {"from_attributes": True}
 
 

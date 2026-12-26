@@ -1,0 +1,742 @@
+"""Ghi Đơn hàng sản xuất: lập, sửa, sửa nhanh, ngày mốc, dòng, gửi duyệt, tách, đổi trạng thái, đóng, mở lại; bỏ phần còn lại của
+dòng yêu cầu (hop-dong-api.md mục 6.2, 6.3, 6.5–6.8).
+
+Controller đã gác quyền và phạm vi; ở đây là luật nghiệp vụ. Lỗi kiểm dữ liệu gom hết rồi trả một lần (`FieldErrors`); cảnh báo
+không chặn lưu (`warnings`). Mọi thay đổi số hay trạng thái đi qua `order_status.refresh_order` để các cột máy cộng của đơn và
+của yêu cầu chỉ có một chỗ ghi.
+"""
+from collections import Counter
+from datetime import date, datetime
+from decimal import Decimal
+
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+from app.core.audit import record
+from app.core.production_codes import (ProductionApprovalState, ProductionOrderStatus, ProductionReceiptState,
+                                       ProductionRequestStatus, StatusChangeMode)
+
+from . import order_approval_bridge as bridge
+from .common import FieldErrors, dec, employee_of_user
+from .model import (ProductionOrder, ProductionOrderDeptInfo, ProductionOrderLine, ProductionOrderLineRequest,
+                    ProductionReceipt, ProductionRequest, ProductionRequestLine)
+from .order_status import auto_status, facts_of, refresh_order, status_label, write_log
+from .recompute import recompute_requests, waiting_qty
+from .schema import OrderDatesIn, OrderIn, OrderLineIn, OrderLinePatchIn, OrderPatchIn
+
+ENTITY = "production_order"
+ZERO = Decimal("0")
+#  Sửa cả đơn (nút *Sửa*, `PUT`) khi đơn còn nháp, bị trả lại hoặc bị từ chối (plan 0.7, A1 chốt 2).
+EDITABLE_APPROVAL = (ProductionApprovalState.NOT_SUBMITTED, ProductionApprovalState.RETURNED,
+                     ProductionApprovalState.REJECTED)
+#  Thêm, bỏ dòng lẻ khi chưa gửi duyệt hoặc bị trả lại (mục 6.5).
+LINE_EDIT_APPROVAL = (ProductionApprovalState.NOT_SUBMITTED, ProductionApprovalState.RETURNED)
+#  Dòng yêu cầu lên đơn được khi yêu cầu đã duyệt và chưa xong.
+ORDERABLE_REQUEST_STATUSES = (ProductionRequestStatus.APPROVED, ProductionRequestStatus.IN_PROGRESS)
+#  Hai trạng thái không chọn tay: *Hoàn thành* đi qua *Đóng đơn*.
+NOT_MANUAL_STATUSES = frozenset({ProductionOrderStatus.COMPLETED})
+
+
+def _actor(user) -> int:
+    return getattr(user, "id", 0) or 0
+
+
+def _employee_id(db: Session, user) -> int | None:
+    employee = employee_of_user(db, user)
+    return employee.id if employee else None
+
+
+def is_closed(order: ProductionOrder) -> bool:
+    return order.closed_at is not None or order.status == int(ProductionOrderStatus.CANCELLED)
+
+
+def ensure_open(order: ProductionOrder) -> None:
+    if order.status == int(ProductionOrderStatus.CANCELLED):
+        raise HTTPException(409, "Đơn đã hủy")
+    if order.closed_at is not None:
+        raise HTTPException(409, "Đơn đã đóng. Quản lý sản xuất mở lại đơn rồi mới sửa được")
+
+
+def can_edit_whole(order: ProductionOrder) -> bool:
+    return not is_closed(order) and order.approval_state in EDITABLE_APPROVAL
+
+
+def line_ids_with_receipts(db: Session, line_ids: list[int]) -> set[int]:
+    """Dòng đã có lần nhập vào sổ (khớp sổ, hoặc từng vào sổ và còn số) thì không bỏ được."""
+    if not line_ids:
+        return set()
+    rows = (db.query(ProductionReceipt.order_line_id).distinct()
+            .filter(ProductionReceipt.order_line_id.in_(line_ids), ProductionReceipt.is_cancelled.is_(False),
+                    (ProductionReceipt.state == int(ProductionReceiptState.POSTED)) | (ProductionReceipt.posted_qty > 0)))
+    return {r[0] for r in rows}
+
+
+def order_has_receipts(db: Session, order_id: int) -> bool:
+    line_ids = [r[0] for r in db.query(ProductionOrderLine.id).filter(ProductionOrderLine.order_id == order_id)]
+    return bool(line_ids_with_receipts(db, line_ids))
+
+
+# ── lập và sửa cả đơn ────────────────────────────────────────────────────────
+
+
+def _validate(db: Session, data: OrderIn, order: ProductionOrder | None) -> tuple[list[dict], dict, dict, dict, dict]:
+    """Kiểm đầu và dòng. Trả (lỗi, sản phẩm, dòng yêu cầu, yêu cầu, số đã nối của chính đơn này theo dòng yêu cầu)."""
+    from app.modules.company.model import Company
+    from app.modules.product.model import Product
+    from app.modules.supplier.model import Supplier
+
+    errors: list[dict] = []
+    if db.get(Company, data.company_id) is None:
+        errors.append({"field": "company_id", "message": "Chưa chọn công ty"})
+    processor = db.get(Supplier, data.processor_id)
+    if processor is None or not processor.is_processor or not processor.is_active:
+        errors.append({"field": "processor_id", "message": "Nơi gia công không có trong danh mục nơi gia công đang dùng"})
+    if data.order_date > date.today():
+        errors.append({"field": "order_date", "message": "Ngày đơn không được sau hôm nay"})
+    if not data.lines:
+        errors.append({"field": "lines", "message": "Đơn chưa có sản phẩm nào"})
+    product_ids = {ln.product_id for ln in data.lines}
+    products = {p.id: p for p in db.query(Product).filter(Product.id.in_(product_ids))} if product_ids else {}
+    rl_ids = [ln.request_line_id for ln in data.lines if ln.request_line_id]
+    req_lines = ({rl.id: rl for rl in db.query(ProductionRequestLine).filter(ProductionRequestLine.id.in_(rl_ids))}
+                 if rl_ids else {})
+    requests = ({r.id: r for r in db.query(ProductionRequest)
+                 .filter(ProductionRequest.id.in_({rl.request_id for rl in req_lines.values()}))}
+                if req_lines else {})
+    own_links: dict[int, Decimal] = {}
+    if order is not None and rl_ids:
+        for rl_id, qty in (db.query(ProductionOrderLineRequest.request_line_id, ProductionOrderLineRequest.qty)
+                           .join(ProductionOrderLine, ProductionOrderLine.id == ProductionOrderLineRequest.order_line_id)
+                           .filter(ProductionOrderLine.order_id == order.id,
+                                   ProductionOrderLineRequest.request_line_id.in_(rl_ids))):
+            own_links[rl_id] = own_links.get(rl_id, ZERO) + (qty or ZERO)
+    seen = Counter(rl_ids)
+    for i, ln in enumerate(data.lines, start=1):
+        prefix = f"lines[{i}]"
+        if ln.product_id not in products:
+            errors.append({"field": f"{prefix}.product_id", "message": f"Dòng {i}: mã hàng không có trong danh mục"})
+        if ln.qty_ordered <= 0:
+            errors.append({"field": f"{prefix}.qty_ordered", "message": f"Dòng {i}: chưa có số đặt"})
+        if not ln.request_line_id:
+            continue
+        rl = req_lines.get(ln.request_line_id)
+        req = requests.get(rl.request_id) if rl else None
+        if rl is None or req is None or req.is_deleted:
+            errors.append({"field": f"{prefix}.request_line_id", "message": f"Dòng {i}: dòng yêu cầu không còn"})
+        elif req.status not in ORDERABLE_REQUEST_STATUSES and ln.request_line_id not in own_links:
+            errors.append({"field": f"{prefix}.request_line_id",
+                           "message": f"Dòng {i}: yêu cầu {req.code} chưa duyệt hoặc đã xong, không lên đơn được"})
+        elif rl.product_id != ln.product_id:
+            errors.append({"field": f"{prefix}.product_id",
+                           "message": f"Dòng {i}: mã hàng phải đúng mã của dòng yêu cầu ({rl.product_code})"})
+        if seen[ln.request_line_id] > 1:
+            errors.append({"field": f"{prefix}.request_line_id",
+                           "message": f"Dòng {i}: một dòng yêu cầu chỉ lên một dòng trong một đơn"})
+    return errors, products, req_lines, requests, own_links
+
+
+def _warnings(data: OrderIn, products: dict, req_lines: dict, requests: dict, own_links: dict) -> list[dict]:
+    """Cảnh báo không chặn: đặt vượt số còn chờ, khác nơi gia công đề xuất, khác công ty, trùng mã."""
+    out: list[dict] = []
+    for i, ln in enumerate(data.lines, start=1):
+        rl = req_lines.get(ln.request_line_id) if ln.request_line_id else None
+        if rl is None:
+            continue
+        waiting = waiting_qty(rl) + own_links.get(rl.id, ZERO)
+        if ln.qty_ordered > waiting:
+            out.append({"code": "over_request", "field": f"lines[{i}].qty_ordered",
+                        "message": f"Dòng {i}: đặt {_num(ln.qty_ordered)}, còn chờ {_num(waiting)}"})
+        if rl.wish_processor_id and rl.wish_processor_id != data.processor_id:
+            out.append({"code": "processor_mismatch", "field": f"lines[{i}].request_line_id",
+                        "message": f"Dòng {i}: nơi gia công khác nơi Kinh doanh đề xuất"})
+        req = requests.get(rl.request_id)
+        if req is not None and req.company_id != data.company_id:
+            out.append({"code": "company_mismatch", "field": f"lines[{i}].request_line_id",
+                        "message": f"Dòng {i}: yêu cầu {req.code} thuộc công ty khác công ty của đơn"})
+    counts = Counter(ln.product_id for ln in data.lines)
+    for product_id, n in counts.items():
+        if n > 1 and product_id in products:
+            out.append({"code": "duplicate_product", "field": "lines",
+                        "message": f"Mã {products[product_id].code} có {n} dòng trong đơn"})
+    return out
+
+
+def _num(value: Decimal) -> str:
+    """5000.000 -> 5.000 (chữ cảnh báo đọc như trên màn)."""
+    text = f"{value.normalize():f}" if value == value.to_integral() else f"{value:f}"
+    whole, _, frac = text.partition(".")
+    whole = f"{int(whole):,}".replace(",", ".")
+    return f"{whole},{frac.rstrip('0')}" if frac.rstrip("0") else whole
+
+
+def _set_link(db: Session, line: ProductionOrderLine, request_line_id: int | None, qty: Decimal,
+              existing_links: dict[int, list[ProductionOrderLineRequest]], dropped_rl_ids: set[int]) -> None:
+    """Một dòng đơn một dòng nối (giai đoạn này). Đổi dòng yêu cầu thì bỏ nối cũ."""
+    links = existing_links.get(line.id, []) if line.id else []
+    for link in links:
+        if link.request_line_id != request_line_id:
+            dropped_rl_ids.add(link.request_line_id)
+            db.delete(link)
+    keep = next((link for link in links if link.request_line_id == request_line_id), None)
+    if request_line_id:
+        if keep is None:
+            db.add(ProductionOrderLineRequest(order_line_id=line.id, request_line_id=request_line_id, qty=qty))
+        else:
+            keep.qty = qty
+
+
+def _request_ids_of_lines(db: Session, request_line_ids: set[int]) -> list[int]:
+    if not request_line_ids:
+        return []
+    return [r[0] for r in db.query(ProductionRequestLine.request_id).distinct()
+            .filter(ProductionRequestLine.id.in_(request_line_ids))]
+
+
+def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user,
+               in_scope=None) -> tuple[ProductionOrder, list, bool]:
+    """Lập (`order` là None) hoặc sửa cả đơn. Trả (đơn, cảnh báo, `approval_reset`).
+
+    `in_scope(order) -> bool` do controller đưa vào: sau khi ghi (chưa commit) đơn phải còn nằm trong phạm vi ghi của người
+    gọi, không thì báo lỗi theo ô `company_id` và controller lùi giao dịch (hợp đồng 3.2, phiếu Q16)."""
+    actor = _actor(user)
+    employee_id = _employee_id(db, user)
+    if order is not None and not can_edit_whole(order):
+        raise HTTPException(409, "Chỉ sửa cả đơn khi đơn chưa gửi duyệt, bị trả lại hoặc bị từ chối")
+    errors, products, req_lines, requests, own_links = _validate(db, data, order)
+    if errors:
+        raise FieldErrors(errors)
+    warnings = _warnings(data, products, req_lines, requests, own_links)
+    creating = order is None
+    approval_reset = False
+    if creating:
+        order = ProductionOrder(created_by=actor, owner_id=employee_id, status=int(ProductionOrderStatus.NOT_SENT),
+                                status_mode=int(StatusChangeMode.AUTO),
+                                approval_state=int(ProductionApprovalState.NOT_SUBMITTED))
+        db.add(order)
+    else:
+        #  Chỉ có nghĩa với đơn đã từng gửi duyệt (bị trả lại hoặc bị từ chối); đơn chưa gửi thì chưa có gì để duyệt lại.
+        approval_reset = (order.approval_state != int(ProductionApprovalState.NOT_SUBMITTED)
+                          and (order.processor_id != data.processor_id or order.company_id != data.company_id))
+    order.company_id = data.company_id
+    order.processor_id = data.processor_id
+    order.order_date = data.order_date
+    order.note = data.note
+    order.updated_by = actor
+    db.flush()
+    if creating:
+        order.code = f"DHSX{order.id:05d}"
+    dropped = _save_lines(db, order, data.lines, products, req_lines, requests, actor)
+    if approval_reset:
+        _unlock_dept_infos(db, order.id)
+    if in_scope is not None and not in_scope(order):
+        raise FieldErrors([{"field": "company_id", "message": "Công ty của đơn nằm ngoài phạm vi dữ liệu của bạn"}])
+    refresh_order(db, order, actor_user=actor, actor_employee=employee_id,
+                  extra_request_ids=_request_ids_of_lines(db, dropped))
+    if creating:
+        record(db, actor, ENTITY, order.id, "create", "Lập đơn", doc_code=order.code or "", commit=False)
+    else:
+        record(db, actor, ENTITY, order.id, "update", "Sửa đơn", doc_code=order.code or "", commit=False)
+    db.commit()
+    db.refresh(order)
+    return order, warnings, approval_reset
+
+
+def _save_lines(db: Session, order: ProductionOrder, items: list[OrderLineIn], products: dict, req_lines: dict,
+                requests: dict, actor: int) -> set[int]:
+    """Thêm, sửa, bỏ dòng theo danh sách gửi lên. Trả id các dòng yêu cầu bị bỏ nối (để tính lại)."""
+    existing = {ln.id: ln for ln in db.query(ProductionOrderLine).filter(ProductionOrderLine.order_id == order.id)}
+    sent_ids = {item.id for item in items if item.id}
+    if sent_ids - set(existing):
+        raise FieldErrors([{"field": "lines", "message": "Có dòng không thuộc đơn này, tải lại trang rồi sửa lại"}])
+    removed = [lid for lid in existing if lid not in sent_ids]
+    blocked = line_ids_with_receipts(db, removed)
+    if blocked:
+        codes = ", ".join(existing[lid].product_code for lid in sorted(blocked))
+        raise FieldErrors([{"field": "lines", "message": f"Không bỏ được dòng đã có lần nhập vào sổ: {codes}"}])
+    links_by_line: dict[int, list[ProductionOrderLineRequest]] = {}
+    if existing:
+        for link in db.query(ProductionOrderLineRequest).filter(
+                ProductionOrderLineRequest.order_line_id.in_(list(existing))):
+            links_by_line.setdefault(link.order_line_id, []).append(link)
+    dropped: set[int] = set()
+    for lid in removed:
+        _delete_line(db, existing[lid], links_by_line.get(lid, []), dropped)
+    db.flush()
+    for ln in existing.values():
+        if ln.id in sent_ids:
+            ln.line_no = (ln.line_no or 0) + 1000
+    db.flush()
+    for no, item in enumerate(items, start=1):
+        line = existing.get(item.id) if item.id else None
+        if line is None:
+            line = ProductionOrderLine(order_id=order.id, created_by=actor)
+            db.add(line)
+        line.line_no = no
+        line.updated_by = actor
+        _fill_line(line, item, products.get(item.product_id), req_lines.get(item.request_line_id or 0), requests)
+        db.flush()
+        _set_link(db, line, item.request_line_id, item.qty_ordered, links_by_line, dropped)
+    return dropped
+
+
+def _fill_line(line: ProductionOrderLine, item: OrderLineIn, product, req_line, requests: dict) -> None:
+    if line.product_id != item.product_id and product is not None:
+        line.unit_id = product.stock_unit_id
+    line.product_id = item.product_id
+    line.product_code = product.code if product is not None else line.product_code
+    if line.unit_id is None and product is not None:
+        line.unit_id = product.stock_unit_id
+    if item.pack_size:
+        line.pack_size = item.pack_size
+    elif req_line is not None:
+        line.pack_size = req_line.pack_size
+    elif not line.pack_size:
+        line.pack_size = 1
+    if req_line is not None:
+        req = requests.get(req_line.request_id)
+        line.brand_id = req.brand_id if req is not None else line.brand_id
+    line.qty_ordered = item.qty_ordered
+    line.qty_sample = item.qty_sample
+    line.note = item.note
+
+
+def _delete_line(db: Session, line: ProductionOrderLine, links: list[ProductionOrderLineRequest],
+                 dropped: set[int]) -> None:
+    """Bỏ dòng cùng dòng nối và phần các bộ phận đã ghi (không trông vào xóa dây chuyền của database)."""
+    for link in links:
+        dropped.add(link.request_line_id)
+        db.delete(link)
+    db.query(ProductionOrderDeptInfo).filter(ProductionOrderDeptInfo.order_line_id == line.id).delete(
+        synchronize_session=False)
+    db.query(ProductionReceipt).filter(ProductionReceipt.order_line_id == line.id).delete(synchronize_session=False)
+    db.delete(line)
+
+
+def _unlock_dept_infos(db: Session, order_id: int) -> None:
+    """Đổi nơi gia công hoặc công ty: bảy bộ phận duyệt lại từ đầu, mở khóa mọi phần bộ phận ghi (plan mục 15, A1 chốt 11)."""
+    line_ids = db.query(ProductionOrderLine.id).filter(ProductionOrderLine.order_id == order_id)
+    db.query(ProductionOrderDeptInfo).filter(ProductionOrderDeptInfo.order_line_id.in_(line_ids)).update(
+        {ProductionOrderDeptInfo.locked_at: None}, synchronize_session=False)
+
+
+# ── sửa nhanh ở mọi bước ─────────────────────────────────────────────────────
+
+
+def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user) -> dict | None:
+    from app.modules.employee.model import Employee
+
+    actor = _actor(user)
+    fields = data.model_fields_set
+    errors = []
+    if "owner_id" in fields and data.owner_id and db.get(Employee, data.owner_id) is None:
+        errors.append({"field": "owner_id", "message": "Người phụ trách không có trong danh sách nhân sự"})
+    if "order_date" in fields:
+        if data.order_date is None:
+            errors.append({"field": "order_date", "message": "Chưa có ngày đơn"})
+        elif data.order_date > date.today():
+            errors.append({"field": "order_date", "message": "Ngày đơn không được sau hôm nay"})
+        elif order.sent_date is not None and data.order_date > order.sent_date:
+            errors.append({"field": "order_date", "message": "Ngày đơn không được sau ngày gửi đơn"})
+    if errors:
+        raise FieldErrors(errors)
+    for name in ("owner_id", "order_date", "plan_change_note", "processor_note", "note"):
+        if name in fields:
+            value = getattr(data, name)
+            if name in ("plan_change_note", "processor_note", "note"):
+                value = value or ""
+            setattr(order, name, value)
+    order.updated_by = actor
+    changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
+    record(db, actor, ENTITY, order.id, "update", "Sửa thông tin đơn: " + ", ".join(sorted(fields)),
+           doc_code=order.code or "", commit=False)
+    db.commit()
+    return changed
+
+
+def patch_dates(db: Session, order: ProductionOrder, data: OrderDatesIn, user) -> dict | None:
+    """Ba ngày mốc. Ngày gửi chỉ nhận khi đơn đủ duyệt; ghi ngày gửi thì máy tính số ngày trễ gửi."""
+    actor = _actor(user)
+    ensure_open(order)
+    fields = data.model_fields_set
+    errors = []
+    if "sent_date" in fields and data.sent_date is not None:
+        if order.approval_state != int(ProductionApprovalState.APPROVED):
+            errors.append({"field": "sent_date", "message": "Đơn chưa đủ duyệt nên chưa ghi được ngày gửi đơn"})
+        elif data.sent_date > date.today():
+            errors.append({"field": "sent_date", "message": "Ngày gửi đơn không được sau hôm nay"})
+        elif data.sent_date < order.order_date:
+            errors.append({"field": "sent_date", "message": "Ngày gửi đơn không được trước ngày đơn"})
+    sent_after = data.sent_date if "sent_date" in fields else order.sent_date
+    for name in ("material_ready_date", "expected_date"):
+        if name in fields and getattr(data, name) is not None and sent_after is None:
+            errors.append({"field": name, "message": "Ghi ngày gửi đơn trước rồi mới ghi được ngày này"})
+    if errors:
+        raise FieldErrors(errors)
+    for name in ("sent_date", "material_ready_date", "expected_date"):
+        if name in fields:
+            setattr(order, name, getattr(data, name))
+    order.updated_by = actor
+    changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
+    record(db, actor, ENTITY, order.id, "update", "Sửa ngày mốc: " + ", ".join(sorted(fields)),
+           doc_code=order.code or "", commit=False)
+    db.commit()
+    return changed
+
+
+def patch_line(db: Session, order: ProductionOrder, line: ProductionOrderLine, data: OrderLinePatchIn,
+               user) -> dict | None:
+    """Sửa số đặt, số mẫu, ghi chú của dòng ở mọi bước, không phải duyệt lại, có nhật ký (plan mục 15, câu 10)."""
+    actor = _actor(user)
+    ensure_open(order)
+    fields = data.model_fields_set
+    if "qty_ordered" in fields and (data.qty_ordered is None or data.qty_ordered <= 0):
+        raise FieldErrors([{"field": "qty_ordered", "message": "Số đặt phải lớn hơn 0"}])
+    changes = []
+    if "qty_ordered" in fields and data.qty_ordered != line.qty_ordered:
+        changes.append(f"số đặt {dec(line.qty_ordered)} -> {dec(data.qty_ordered)}")
+        line.qty_ordered = data.qty_ordered
+        for link in db.query(ProductionOrderLineRequest).filter(ProductionOrderLineRequest.order_line_id == line.id):
+            link.qty = data.qty_ordered
+    if "qty_sample" in fields and data.qty_sample is not None and data.qty_sample != line.qty_sample:
+        changes.append(f"số mẫu {dec(line.qty_sample)} -> {dec(data.qty_sample)}")
+        line.qty_sample = data.qty_sample
+    if "note" in fields:
+        line.note = data.note or ""
+    line.updated_by = actor
+    changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
+    record(db, actor, ENTITY, order.id, "update",
+           f"Sửa dòng {line.line_no} ({line.product_code}): " + ("; ".join(changes) or "ghi chú"),
+           doc_code=order.code or "", commit=False)
+    db.commit()
+    return changed
+
+
+def add_line(db: Session, order: ProductionOrder, item: OrderLineIn, user) -> tuple[list, dict | None]:
+    """Thêm một dòng khi chưa gửi duyệt hoặc bị trả lại. Dùng chung luật của trang sửa đơn."""
+    if is_closed(order) or order.approval_state not in LINE_EDIT_APPROVAL:
+        raise HTTPException(409, "Chỉ thêm dòng khi đơn chưa gửi duyệt hoặc bị trả lại")
+    current = [OrderLineIn(id=ln.id, request_line_id=_link_of(db, ln.id), product_id=ln.product_id,
+                           qty_ordered=ln.qty_ordered, qty_sample=ln.qty_sample, pack_size=ln.pack_size, note=ln.note)
+               for ln in _lines(db, order.id)]
+    item = item.model_copy(update={"id": None})
+    body = OrderIn(company_id=order.company_id, processor_id=order.processor_id, order_date=order.order_date,
+                   note=order.note, lines=[*current, item])
+    _, warnings, _ = save_order(db, order, body, user)
+    return [w for w in warnings if w["field"].startswith(f"lines[{len(body.lines)}]") or w["field"] == "lines"], None
+
+
+def delete_line(db: Session, order: ProductionOrder, line: ProductionOrderLine, user) -> None:
+    if is_closed(order) or order.approval_state not in LINE_EDIT_APPROVAL:
+        raise HTTPException(409, "Chỉ bỏ dòng khi đơn chưa gửi duyệt hoặc bị trả lại")
+    actor = _actor(user)
+    if order.line_count <= 1 or db.query(ProductionOrderLine).filter(ProductionOrderLine.order_id == order.id).count() <= 1:
+        raise HTTPException(400, "Đơn phải còn ít nhất một dòng")
+    if line_ids_with_receipts(db, [line.id]):
+        raise HTTPException(409, "Dòng đã có lần nhập vào sổ nên không bỏ được")
+    dropped: set[int] = set()
+    links = db.query(ProductionOrderLineRequest).filter(ProductionOrderLineRequest.order_line_id == line.id).all()
+    code, no = line.product_code, line.line_no
+    _delete_line(db, line, links, dropped)
+    db.flush()
+    _renumber(db, order.id)
+    refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user),
+                  extra_request_ids=_request_ids_of_lines(db, dropped))
+    record(db, actor, ENTITY, order.id, "update", f"Bỏ dòng {no} ({code})", doc_code=order.code or "", commit=False)
+    db.commit()
+
+
+def _lines(db: Session, order_id: int) -> list[ProductionOrderLine]:
+    return (db.query(ProductionOrderLine).filter(ProductionOrderLine.order_id == order_id)
+            .order_by(ProductionOrderLine.line_no).all())
+
+
+def _link_of(db: Session, line_id: int) -> int | None:
+    row = (db.query(ProductionOrderLineRequest.request_line_id)
+           .filter(ProductionOrderLineRequest.order_line_id == line_id).first())
+    return row[0] if row else None
+
+
+def _renumber(db: Session, order_id: int) -> None:
+    lines = _lines(db, order_id)
+    for ln in lines:
+        ln.line_no = (ln.line_no or 0) + 1000
+    db.flush()
+    for no, ln in enumerate(lines, start=1):
+        ln.line_no = no
+    db.flush()
+
+
+# ── gửi duyệt ────────────────────────────────────────────────────────────────
+
+
+def submit_order(db: Session, order: ProductionOrder, user) -> list[dict]:
+    """Gửi duyệt cả đơn. Chưa khai luồng thì không chặn: đơn ở lại *chưa gửi duyệt*, trả cảnh báo `no_flow`."""
+    actor = _actor(user)
+    ensure_open(order)
+    if order.approval_state not in EDITABLE_APPROVAL:
+        raise HTTPException(409, "Đơn đang duyệt hoặc đã đủ duyệt")
+    lines = _lines(db, order.id)
+    errors = []
+    if not lines:
+        errors.append({"field": "lines", "message": "Đơn chưa có sản phẩm nào"})
+    for ln in lines:
+        if (ln.qty_ordered or ZERO) <= 0:
+            errors.append({"field": f"lines[{ln.line_no}].qty_ordered", "message": f"Dòng {ln.line_no}: chưa có số đặt"})
+    if errors:
+        raise FieldErrors(errors)
+    previous = order.approval_state
+    order.approval_state = int(ProductionApprovalState.APPROVING)
+    order.updated_by = actor
+    db.flush()
+    if not bridge.submit_for_approval(db, order, actor):
+        order.approval_state = previous
+        db.commit()
+        return [{"code": "no_flow",
+                 "message": "Chưa khai luồng duyệt cho Đơn hàng sản xuất nên đơn chưa được gửi. Nhờ quản trị khai luồng "
+                            "ở màn Luồng phê duyệt rồi bấm Gửi duyệt lại."}]
+    record(db, actor, ENTITY, order.id, "submit", "Gửi duyệt", doc_code=order.code or "", commit=False)
+    db.commit()
+    return []
+
+
+# ── tách đơn ─────────────────────────────────────────────────────────────────
+
+
+def split_target_query(db: Session, order: ProductionOrder):
+    """Đơn đích hợp lệ: cùng công ty, cùng nơi gia công, chưa gửi, chưa gửi duyệt, chưa hủy, chưa đóng."""
+    return (db.query(ProductionOrder)
+            .filter(ProductionOrder.id != order.id, ProductionOrder.is_deleted.is_(False),
+                    ProductionOrder.company_id == order.company_id,
+                    ProductionOrder.processor_id == order.processor_id, ProductionOrder.sent_date.is_(None),
+                    ProductionOrder.approval_state == int(ProductionApprovalState.NOT_SUBMITTED),
+                    ProductionOrder.status != int(ProductionOrderStatus.CANCELLED),
+                    ProductionOrder.closed_at.is_(None)))
+
+
+def split_disabled_reason(order: ProductionOrder, line_count: int) -> str:
+    if is_closed(order):
+        return "Đơn đã đóng hoặc đã hủy"
+    if order.sent_date is not None:
+        return "Đơn đã gửi nơi gia công nên không tách được"
+    if line_count < 2:
+        return "Đơn chỉ có một dòng"
+    return ""
+
+
+def split_order(db: Session, order: ProductionOrder, line_ids: list[int], target_id: int | None,
+                user) -> ProductionOrder:
+    actor = _actor(user)
+    employee_id = _employee_id(db, user)
+    lines = _lines(db, order.id)
+    reason = split_disabled_reason(order, len(lines))
+    if reason:
+        raise HTTPException(409, reason)
+    moving = [ln for ln in lines if ln.id in set(line_ids)]
+    if len(moving) != len(set(line_ids)):
+        raise HTTPException(400, "Có dòng không thuộc đơn này, tải lại trang rồi chọn lại")
+    if len(moving) == len(lines):
+        raise HTTPException(400, "Phải giữ lại ít nhất một dòng ở đơn gốc")
+    if target_id:
+        target = split_target_query(db, order).filter(ProductionOrder.id == target_id).first()
+        if target is None:
+            raise HTTPException(400, "Đơn đích phải cùng công ty, cùng nơi gia công, chưa gửi và chưa gửi duyệt")
+    else:
+        target = ProductionOrder(company_id=order.company_id, processor_id=order.processor_id,
+                                 order_date=order.order_date, owner_id=order.owner_id, note=order.note,
+                                 split_from_id=order.id, created_by=actor, status=int(ProductionOrderStatus.NOT_SENT),
+                                 status_mode=int(StatusChangeMode.AUTO),
+                                 approval_state=int(ProductionApprovalState.NOT_SUBMITTED))
+        db.add(target)
+        db.flush()
+        target.code = f"DHSX{target.id:05d}"
+    start_no = (db.query(ProductionOrderLine.line_no).filter(ProductionOrderLine.order_id == target.id)
+                .order_by(ProductionOrderLine.line_no.desc()).limit(1).scalar() or 0)
+    for offset, ln in enumerate(moving, start=1):
+        ln.order_id = target.id
+        ln.line_no = start_no + 1000 + offset
+        ln.updated_by = actor
+    db.query(ProductionReceipt).filter(ProductionReceipt.order_line_id.in_([ln.id for ln in moving])).update(
+        {ProductionReceipt.order_id: target.id}, synchronize_session=False)
+    db.flush()
+    for offset, ln in enumerate(sorted(moving, key=lambda x: x.line_no), start=1):
+        ln.line_no = start_no + offset
+    _renumber(db, order.id)
+    refresh_order(db, order, actor_user=actor, actor_employee=employee_id)
+    refresh_order(db, target, actor_user=actor, actor_employee=employee_id)
+    moved = ", ".join(ln.product_code for ln in moving)
+    record(db, actor, ENTITY, order.id, "update", f"Tách dòng {moved} sang đơn {target.code}",
+           doc_code=order.code or "", commit=False)
+    record(db, actor, ENTITY, target.id, "update", f"Nhận dòng {moved} tách từ đơn {order.code}",
+           doc_code=target.code or "", commit=False)
+    db.commit()
+    db.refresh(target)
+    return target
+
+
+# ── trạng thái tay, trả về tự động, đóng, mở lại ────────────────────────────
+
+
+def set_status(db: Session, order: ProductionOrder, status: int, reason: str, user,
+               can_cancel: bool) -> tuple[dict | None, list[dict]]:
+    """Đổi trạng thái tay kèm lý do. *Hủy đơn* và mọi thay đổi trên đơn đã hủy cần quyền hủy (Quản lý sản xuất)."""
+    actor = _actor(user)
+    employee_id = _employee_id(db, user)
+    try:
+        target = ProductionOrderStatus(status)
+    except ValueError:
+        raise FieldErrors([{"field": "status", "message": "Trạng thái không có trong danh sách"}]) from None
+    if target in NOT_MANUAL_STATUSES:
+        raise FieldErrors([{"field": "status", "message": "Hoàn thành đi qua nút Đóng đơn"}])
+    cancelling = target == ProductionOrderStatus.CANCELLED
+    if (cancelling or order.status == int(ProductionOrderStatus.CANCELLED)) and not can_cancel:
+        raise HTTPException(403, "Chỉ Quản lý sản xuất hủy đơn hoặc đổi trạng thái đơn đã hủy")
+    if order.closed_at is not None:
+        raise HTTPException(409, "Đơn đã đóng. Quản lý sản xuất mở lại đơn rồi mới đổi trạng thái")
+    warnings = []
+    if cancelling and order_has_receipts(db, order.id):
+        warnings.append({"code": "has_receipts",
+                         "message": "Đơn đã có hàng nhập vào sổ. Số đã nhận về vẫn tính vào tiến độ yêu cầu, "
+                                    "phần chưa nhận quay lại Chờ lên đơn"})
+    before = order.status
+    changed = None
+    if before != int(target):
+        changed = {"from_label": status_label(before), "to_label": status_label(int(target))}
+    write_log(db, order, before, int(target), StatusChangeMode.MANUAL, reason, actor, employee_id)
+    order.status = int(target)
+    order.status_mode = int(StatusChangeMode.MANUAL)
+    order.status_reason = reason.strip()[:500]
+    order.status_set_by = employee_id
+    order.status_set_at = datetime.now()
+    order.updated_by = actor
+    if cancelling:
+        bridge.withdraw_if_running(db, order, actor, reason)
+    refresh_order(db, order, actor_user=actor, actor_employee=employee_id)
+    if cancelling:
+        record(db, actor, ENTITY, order.id, "cancel", reason.strip(), doc_code=order.code or "", commit=False)
+    else:
+        record(db, actor, ENTITY, order.id, "update", f"Đổi trạng thái sang {status_label(int(target))}: {reason.strip()}",
+               doc_code=order.code or "", commit=False)
+    db.commit()
+    return changed, warnings
+
+
+def back_to_auto(db: Session, order: ProductionOrder, user, can_cancel: bool) -> dict | None:
+    """Bỏ đặt tay, máy tính lại ngay."""
+    actor = _actor(user)
+    employee_id = _employee_id(db, user)
+    if order.status == int(ProductionOrderStatus.CANCELLED) and not can_cancel:
+        raise HTTPException(403, "Chỉ Quản lý sản xuất trả về tự động cho đơn đã hủy")
+    if order.status_mode == int(StatusChangeMode.AUTO):
+        raise HTTPException(409, "Đơn đang ở trạng thái tự động")
+    before = order.status
+    db.flush()
+    new_status = int(auto_status(facts_of(db, order)))
+    write_log(db, order, before, new_status, StatusChangeMode.BACK_TO_AUTO, "", actor, employee_id)
+    order.status = new_status
+    order.status_mode = int(StatusChangeMode.AUTO)
+    order.status_reason = ""
+    order.status_set_by = None
+    order.status_set_at = datetime.now()
+    order.updated_by = actor
+    refresh_order(db, order, actor_user=actor, actor_employee=employee_id)
+    record(db, actor, ENTITY, order.id, "update", f"Trả về tự động: {status_label(order.status)}",
+           doc_code=order.code or "", commit=False)
+    db.commit()
+    if before == order.status:
+        return None
+    return {"from_label": status_label(before), "to_label": status_label(order.status)}
+
+
+def fully_received(lines: list[ProductionOrderLine]) -> bool:
+    """Nhận về đủ tính theo số đặt; số mẫu Lab không tính (plan mục 5.1)."""
+    return bool(lines) and all((ln.qty_received or ZERO) >= (ln.qty_ordered or ZERO) for ln in lines)
+
+
+def can_close(order: ProductionOrder, lines: list[ProductionOrderLine]) -> bool:
+    """Đóng đơn khi đã nhận về ít nhất một phần; đơn chưa nhận gì hoặc đã hủy thì không (phiếu M7-01b, T27)."""
+    return not is_closed(order) and any((ln.qty_received or ZERO) > 0 for ln in lines)
+
+
+def close_order(db: Session, order: ProductionOrder, reason: str, user) -> tuple[dict | None, list[dict]]:
+    actor = _actor(user)
+    ensure_open(order)
+    lines = _lines(db, order.id)
+    if not can_close(order, lines):
+        raise HTTPException(409, "Đơn chưa nhận về hàng nào. Không làm nữa thì Quản lý sản xuất chọn Hủy đơn")
+    full = fully_received(lines)
+    if not full and not (reason or "").strip():
+        raise FieldErrors([{"field": "reason", "message": "Đơn chưa nhận về đủ nên phải ghi lý do đóng"}])
+    warnings = []
+    mismatch = [ln.product_code for ln in lines
+                if len({ln.qty_produced or ZERO, ln.qty_invoiced or ZERO, ln.qty_received or ZERO}) > 1]
+    if mismatch:
+        warnings.append({"code": "numbers_mismatch",
+                         "message": "Số đã sản xuất, có hóa đơn, đã nhận về chưa khớp nhau ở: " + ", ".join(mismatch)})
+    order.closed_at = datetime.now()
+    order.close_reason = (reason or "").strip()[:500]
+    order.status_mode = int(StatusChangeMode.AUTO)
+    order.status_reason = ""
+    order.status_set_by = None
+    order.updated_by = actor
+    changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
+    record(db, actor, ENTITY, order.id, "update", "Đóng đơn" + (f": {order.close_reason}" if order.close_reason else ""),
+           doc_code=order.code or "", commit=False)
+    db.commit()
+    return changed, warnings
+
+
+def reopen_order(db: Session, order: ProductionOrder, user) -> dict | None:
+    actor = _actor(user)
+    if order.closed_at is None:
+        raise HTTPException(409, "Đơn chưa đóng")
+    order.closed_at = None
+    order.close_reason = ""
+    order.status_mode = int(StatusChangeMode.AUTO)
+    order.status_set_by = None
+    order.updated_by = actor
+    changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
+    record(db, actor, ENTITY, order.id, "update", "Mở lại đơn", doc_code=order.code or "", commit=False)
+    db.commit()
+    return changed
+
+
+# ── bỏ phần còn lại của dòng yêu cầu ─────────────────────────────────────────
+
+
+def skip_request_line(db: Session, line: ProductionRequestLine, reason: str, user) -> None:
+    """Bỏ đúng số còn chờ lúc bấm (plan điều 19)."""
+    actor = _actor(user)
+    req = db.get(ProductionRequest, line.request_id)
+    if req is None or req.status not in ORDERABLE_REQUEST_STATUSES:
+        raise HTTPException(409, "Yêu cầu chưa duyệt hoặc đã xong")
+    waiting = waiting_qty(line)
+    if waiting <= 0:
+        raise HTTPException(409, "Dòng không còn số chờ lên đơn")
+    line.qty_skipped = (line.qty_skipped or ZERO) + waiting
+    line.skip_reason = reason.strip()[:500]
+    line.skipped_by = _employee_id(db, user)
+    line.skipped_at = datetime.now()
+    line.updated_by = actor
+    recompute_requests(db, [line.request_id])
+    record(db, actor, "production_request", line.request_id, "update",
+           f"Bỏ phần còn lại {dec(waiting)} của dòng {line.line_no} ({line.product_code}): {line.skip_reason}",
+           doc_code=req.code or "", commit=False)
+    db.commit()
+
+
+def restore_request_line(db: Session, line: ProductionRequestLine, user) -> None:
+    actor = _actor(user)
+    if (line.qty_skipped or ZERO) <= 0:
+        raise HTTPException(409, "Dòng không có phần đã bỏ")
+    req = db.get(ProductionRequest, line.request_id)
+    restored = line.qty_skipped
+    line.qty_skipped = ZERO
+    line.skip_reason = ""
+    line.skipped_by = None
+    line.skipped_at = None
+    line.updated_by = actor
+    recompute_requests(db, [line.request_id])
+    record(db, actor, "production_request", line.request_id, "update",
+           f"Hoàn lại phần đã bỏ {dec(restored)} của dòng {line.line_no} ({line.product_code})",
+           doc_code=(req.code if req else "") or "", commit=False)
+    db.commit()

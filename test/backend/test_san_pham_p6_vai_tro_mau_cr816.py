@@ -25,7 +25,7 @@ MATRIX = {
 
 
 def test_entities_count_unchanged_and_sys_entities_keep_bom_and_legal_name():
-    assert len(ENTITIES) == 99 == len(SCOPE_FIELDS)  # 99 từ bao-CR-810 phase-02 (`stock_scrap`)
+    assert len(ENTITIES) == 102 == len(SCOPE_FIELDS)  # 102 từ Yêu cầu / Đơn hàng sản xuất (ba khóa production_*)
     assert {"bom", "legal_name"} <= seed._SYS_ENTITIES
     assert "bom" not in seed.STD_ROLES["pur_manager"]["perms"] and "legal_name" not in seed.STD_ROLES["pur_manager"]["perms"]
 
@@ -49,6 +49,12 @@ def test_catalog_reads_and_three_tail_loops_reach_the_new_roles(code):
         assert perms[entity] == (["read"], "all")
     for entity in ("dossier_type", "work_schedule", "doc_folder"):       # ba vòng setdefault cuối tệp
         assert perms[entity][0] == ["read"]
+
+
+def test_legal_role_can_open_processor_license_due_page():
+    """duoc-CR-914: chỉ xem; ba vai còn lại không có khóa giấy phép nơi gia công."""
+    assert seed.STD_ROLES["mfg_legal"]["perms"]["supplier_license"] == (["read"], "all")
+    assert not any("supplier_license" in seed.STD_ROLES[c]["perms"] for c in MFG if c != "mfg_legal")
 
 
 def test_viewer_has_no_bom_export_and_every_role_has_description():

@@ -84,6 +84,11 @@ def test_search_adds_folded_search_text_and_escapes_wildcards(db, world, client_
     assert _codes(c.get("/api/products?search=hoa don abc")) == {"SQ1"}       # theo tên hóa đơn
     assert _codes(c.get("/api/products?search=Quả")) == {"SQ1"}               # bốn LIKE cũ vẫn chạy
     assert _codes(c.get("/api/products?search=SQ2")) == {"SQ2"}
+    # duoc-CR-914: từ không liền nhau, khác thứ tự, ở hai ô khác nhau vẫn ra; phải đủ MỌI từ
+    assert _codes(c.get("/api/products?search=nhãn biệt")) == {"SQ1"}
+    assert _codes(c.get("/api/products?search=abc SQ1 quả")) == {"SQ1"}
+    assert _codes(c.get("/api/products?search=nhãn thường")) == set()
+    assert c.get("/api/products", params={"search": "a " * 400}).status_code == 200
     # `%` gõ vào nhánh search_text chỉ là chữ thường: "hoa%abc" không phải ký tự đại diện ở nhánh mới
     # (nhánh LIKE cũ không đổi nên chữ này cũng không khớp cột nào của SQ1)
     assert _codes(c.get("/api/products?search=hoa%25abc")) == set()

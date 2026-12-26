@@ -1,0 +1,273 @@
+/** Kiểu dữ liệu Đơn hàng sản xuất, đúng tên trường của hop-dong-api.md mục 6. */
+
+export type OrderWarning = 'late' | 'notice' | null
+
+/** Một dòng của danh sách đơn (mục 6.1). */
+export interface ProductionOrderListItem {
+  id: number
+  code: string
+  order_date: string
+  processor_id: number
+  processor_name: string
+  product_codes: string[]
+  status: number
+  status_label: string
+  approval_state: number
+  approval_done: number
+  approval_total: number
+  is_manual: boolean
+  warning: OrderWarning
+  sent_date: string | null
+  expected_date: string | null
+  qty_ordered_total: string
+  qty_produced_total: string
+  qty_received_total: string
+  owner_id: number
+  owner_name: string
+}
+
+export interface ProductionOrderListParams {
+  q?: string
+  status?: number[]
+  processor_id?: number
+  warning?: 'late' | 'notice'
+  owner_id?: number
+  date_from?: string
+  date_to?: string
+  approving?: 1
+  manual?: 1
+  /** *Chờ tôi duyệt*: đơn có việc duyệt đang chờ người xem. */
+  my_approval?: 1
+  sort?: 'code' | 'order_date' | 'sent_date' | 'expected_date'
+  order?: 'asc' | 'desc'
+  page?: number
+  page_size?: number
+}
+
+export interface ProductionOrderListResult {
+  items: ProductionOrderListItem[]
+  total: number
+  page: number
+  page_size: number
+  /** Số đơn theo từng mã trạng thái, cho số trên các thẻ lọc nhanh. */
+  status_counts: Record<string, number>
+  /** Số dòng yêu cầu đang chờ lên đơn (số trên tab Chờ lên đơn). */
+  waiting_line_count: number
+}
+
+/** Một dòng thẻ Chờ lên đơn (mục 6.2), thêm bốn trường *Bỏ phần còn lại* chờ Agent 5 ghi vào hợp đồng. */
+export interface WaitingLine {
+  request_line_id: number
+  request_id: number
+  request_code: string
+  product_id: number
+  product_code: string
+  product_name: string
+  qty: string
+  qty_ordered: string
+  qty_remaining: string
+  need_date: string
+  wish_processor_id: number | null
+  wish_processor_name: string
+  company_id: number
+  company_name: string
+  /** Đề xuất thêm: số đã bỏ, lý do, người bỏ, ngày bỏ (dòng đã bỏ mới có). */
+  qty_skipped?: string
+  skip_reason?: string
+  skipped_by_name?: string
+  skipped_at?: string | null
+  /** Đề xuất thêm: máy chủ báo người xem được bấm Bỏ phần còn lại / Hoàn lại không. */
+  can_skip?: boolean
+  can_restore?: boolean
+}
+
+export interface WaitingLineParams {
+  company_id?: number
+  wish_processor_id?: number
+  q?: string
+  /** Đề xuất thêm: 1 = xem các dòng đã bỏ phần còn lại (để Hoàn lại). */
+  skipped?: 1
+  page?: number
+  page_size?: number
+}
+
+/* ---------- Trang tạo, sửa đơn (mục 6.3) ---------- */
+
+/** Một dòng của đường điền sẵn `GET prefill?request_line_ids=`. */
+export interface OrderPrefillLine {
+  request_line_id: number
+  request_code: string
+  company_id: number
+  product_id: number
+  product_code: string
+  product_name: string
+  legal_name: string
+  unit_name: string
+  pack_size: number
+  brand_name: string
+  wish_processor_name: string
+  /** Số chưa lên đơn của dòng yêu cầu, đã trừ mọi đơn (kể cả đơn đang sửa). */
+  qty_remaining: string
+}
+
+export interface OrderPrefill {
+  suggested_processor_id: number | null
+  suggested_processor_name: string
+  suggested_company_id: number | null
+  suggested_company_name: string
+  lines: OrderPrefillLine[]
+}
+
+export interface OrderSaveLineInput {
+  /** Có khi sửa dòng đã có; dòng không gửi lên là bỏ. */
+  id?: number
+  request_line_id: number | null
+  product_id: number
+  qty_ordered: string
+  qty_sample: string
+}
+
+export interface OrderSaveInput {
+  company_id: number
+  processor_id: number
+  order_date: string
+  note: string
+  lines: OrderSaveLineInput[]
+}
+
+export interface OrderSaveResult {
+  id: number
+  code: string
+  warnings?: { code: string; message: string }[]
+  /** Chỉ khi sửa: đổi nơi gia công hoặc công ty làm bảy bộ phận duyệt lại từ đầu. */
+  approval_reset?: boolean
+}
+
+/* ---------- Gói chính của trang chi tiết (mục 6.4) ---------- */
+
+/** Khối thao tác do máy chủ tính (mục 3.3); màn chỉ ẩn hiện nút theo khối này. */
+export interface OrderActions {
+  can_edit?: boolean
+  can_submit?: boolean
+  can_cancel?: boolean
+  /** Người xem đang là người duyệt của một nhánh chờ. */
+  can_approve?: boolean
+  can_return?: boolean
+  can_split?: boolean
+  split_disabled_reason?: string
+  can_close?: boolean
+  can_reopen?: boolean
+  can_change_status?: boolean
+  can_set_cancelled?: boolean
+  can_edit_sent_date?: boolean
+  can_edit_dates?: boolean
+  can_edit_texts?: boolean
+  can_edit_price?: boolean
+  can_upload?: boolean
+  can_create_order?: boolean
+}
+
+export interface OrderDetailLine {
+  id: number
+  line_no: number
+  product_id: number
+  product_code: string
+  product_name: string
+  legal_name: string
+  category_name: string
+  unit_name: string
+  pack_size: number
+  brand_name: string
+  qty_ordered: string
+  qty_sample: string
+  qty_sent: string
+  qty_produced: string
+  qty_invoiced: string
+  qty_received: string
+  qty_returned: string
+  qty_remaining: string
+  produce_label: 'under' | 'exact' | 'over'
+  receipt_count: number
+  note?: string
+  request_line_id: number | null
+  request_code: string
+  wish_processor_name: string
+}
+
+export interface ProductionOrderDetail {
+  id: number
+  code: string
+  company_id: number
+  company_name: string
+  requests: { id: number; code: string }[]
+  processor_id: number
+  processor_name: string
+  owner_id: number
+  owner_name: string
+  order_date: string
+  sent_date: string | null
+  material_ready_date: string | null
+  expected_date: string | null
+  plan_change_note: string
+  processor_note: string
+  note: string
+  split_from: { id: number; code: string } | null
+  status: number
+  status_label: string
+  /** 1 máy tính, 2 đặt tay. */
+  status_mode: 1 | 2
+  auto_status: number
+  auto_status_label: string
+  manual_by_name: string
+  manual_at: string | null
+  manual_reason: string
+  closed: boolean
+  close_reason: string
+  fully_received: boolean
+  approval_state: number
+  approval_done: number
+  approval_total: number
+  approved_at: string | null
+  warning: OrderWarning
+  delay_days: number
+  material_ready_all_date: string | null
+  processor_check: 'match' | 'mismatch' | null
+  last_receipt_date: string | null
+  qty_invoiced_not_received_total: string
+  lines: OrderDetailLine[]
+  actions: OrderActions
+}
+
+/** Ra của PATCH, gửi duyệt, đổi trạng thái, đóng, mở lại: gói chính đầy đủ kèm trạng thái vừa đổi và cảnh báo. */
+export interface OrderMutationResult extends ProductionOrderDetail {
+  status_changed?: { from_label: string; to_label: string } | null
+  warnings?: { code: string; message: string }[]
+}
+
+/** Sửa nhanh từng ô (mục 6.5). */
+export interface OrderHeaderPatch {
+  owner_id?: number
+  order_date?: string
+  plan_change_note?: string
+  processor_note?: string
+  note?: string
+}
+
+/** Ba ngày mốc; gửi `null` để xóa. */
+export interface OrderDatesPatch {
+  sent_date?: string | null
+  material_ready_date?: string | null
+  expected_date?: string | null
+}
+
+/** Một nhánh duyệt của lưới bảy bộ phận: 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại, 5 từ chối. */
+export interface OrderApprovalBranch {
+  dept_code: string
+  dept_name: string
+  /** Chặng 1 (Pháp lý) hoặc 2 (sáu bộ phận cùng lúc). */
+  stage: number
+  state: 1 | 2 | 3 | 4 | 5
+  by_name: string
+  at: string | null
+  comment: string
+}

@@ -47,6 +47,7 @@ from app.seed_data.document_phase1 import (ALL_DOC_TYPES, DOC_TYPE_LINK_RULES,
 from app.modules.notification.model import Notification, EmailLog  # noqa: F401
 from app.modules.report_access.seed_defaults import ensure_report_access_defaults
 from app.modules.labor_contract.variable_seed import ensure_system_variables
+from app.modules.production.dept_seed import ensure_production_depts
 from app.modules.stock.reason_seed import ensure_stock_reasons
 
 
@@ -298,7 +299,10 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  #  bao-CR-810 phase-02 mục 11.5 (chủ dự án chốt 15/12/2026): hủy phiếu đã đưa hàng vào kho con Hủy là đưa hàng
                  #  chờ tiêu hủy trở lại dùng — chỉ quản lý kho. Lọt vào _PUR_MANAGER_PERMS là Quản lý thu mua tự hủy được
                  #  phiếu chuyển hủy toàn hệ (bản rà lượt 2 N-d). Vai `stock_manager` có sẵn, người khác tick tay.
-                 "stock_scrap"}
+                 "stock_scrap",
+                 #  Yêu cầu và Đơn hàng sản xuất: việc của Kinh doanh và phòng Sản xuất, Quản lý thu mua không tự nhận. Vai trò
+                 #  mẫu `mfg_*` bên dưới; `admin` đủ nhờ `ensure_admin_role`.
+                 "production_request", "production_order", "production_price"}
 _PUR_MANAGER_PERMS = {e: (_ALL_ACTIONS, "all") for e in ENTITIES if e not in _SYS_ENTITIES}
 
 STD_ROLES = {
@@ -863,6 +867,12 @@ STD_ROLES["mfg_manager"] = {"name": "Sản xuất — Quản lý sản xuất", 
     "product": (["read", "create", "write", "approve"], "all"),
     "bom": (["read", "create", "write", "delete", "approve", "print", "export"], "all"),
     "legal_name": (["read", "print", "export"], "all"),
+    #  Yêu cầu và Đơn hàng sản xuất (plan mục 11): xem hết, duyệt nhánh, đổi trạng thái, hủy và mở lại đơn, thấy đơn giá.
+    "production_request": (["read", "print", "export"], "all"),
+    #  Plan điều 30: Quản lý làm được mọi việc của Chuyên viên (lập, sửa, tách, gửi duyệt, ghi lần nhập, bỏ phần còn lại),
+    #  cộng `cancel` riêng: Hủy đơn, mở lại đơn đã đóng, hoàn lại phần đã bỏ, đổi trạng thái trên đơn đã hủy.
+    "production_order": (["read", "create", "write", "approve", "cancel", "print", "export"], "all"),
+    "production_price": (["read", "write"], "all"),
 }}
 STD_ROLES["mfg_bom_editor"] = {"name": "Sản xuất — Lập định mức và khai mã", "perms": {
     **_CATALOG_READ,
@@ -875,7 +885,45 @@ STD_ROLES["mfg_legal"] = {"name": "Sản xuất — Pháp lý", "perms": {
     "product": (["read"], "all"),
     "bom": (["read", "print"], "all"),
     "legal_name": (["read", "create", "write", "delete", "print", "export"], "all"),
+    #  Bộ phận Pháp lý duyệt chặng 1 của đơn: xem đơn và yêu cầu; ghi khối của mình theo nhánh duyệt, không theo khóa.
+    "production_request": (["read"], "all"),
+    "production_order": (["read"], "all"),
+    #  duoc-CR-914: xem màn *Hạn giấy tờ nơi gia công*. DB đã có vai này thì migration `legallic914` chèn dòng quyền.
+    "supplier_license": (["read"], "all"),
 }}
+#  Yêu cầu và Đơn hàng sản xuất (plan mục 11, hop-dong-api.md mục 3.1). KHÔNG gán ai. Kinh doanh không có `production_order`:
+#  phần tiến độ của đơn hiện trên yêu cầu đọc ở máy chủ, không qua quyền đơn. Bộ phận ghi khối của mình theo nhánh duyệt
+#  (người được khai ở bước duyệt), không theo khóa, nên năm vai bộ phận chỉ cần xem.
+#  Plan điều 22: người lập sửa nháp của mình, người cùng phòng chỉ xem, trưởng phòng sửa theo phạm vi phòng. Một dòng quyền chỉ
+#  mang một phạm vi cho mọi hành động, nên Kinh doanh gán HAI vai: `mfg_sales` (của mình) + `mfg_sales_team` (xem cả phòng).
+STD_ROLES["mfg_sales"] = {"name": "Sản xuất — Kinh doanh lập yêu cầu", "perms": {
+    **_CATALOG_READ,
+    "production_request": (["read", "create", "write", "cancel", "print", "export"], "own"),
+}}
+STD_ROLES["mfg_sales_team"] = {"name": "Sản xuất — Kinh doanh xem yêu cầu cả phòng", "perms": {
+    "production_request": (["read", "print", "export"], "dept"),
+}}
+STD_ROLES["mfg_sales_head"] = {"name": "Sản xuất — Trưởng phòng Kinh doanh duyệt yêu cầu", "perms": {
+    **_CATALOG_READ,
+    "production_request": (["read", "create", "write", "approve", "cancel", "print", "export"], "dept"),
+}}
+STD_ROLES["mfg_coordinator"] = {"name": "Sản xuất — Chuyên viên lên đơn", "perms": {
+    **_CATALOG_READ,
+    "production_request": (["read", "print", "export"], "company"),
+    #  `approve` của đơn = đổi trạng thái tay, trả về tự động, bỏ phần còn lại; Hủy đơn, mở lại, hoàn lại là `cancel`.
+    "production_order": (["read", "create", "write", "approve", "print", "export"], "company"),
+}}
+#  Gán KÈM vai Chuyên viên cho người được xem và sửa đơn giá gia công.
+STD_ROLES["mfg_price"] = {"name": "Sản xuất — Đơn giá gia công", "perms": {
+    "production_price": (["read", "write"], "company"),
+}}
+for _code, _name in (("mfg_dept_material", "Điều phối nguyên liệu"), ("mfg_dept_packaging", "Điều phối vật tư bao bì"),
+                     ("mfg_dept_costing", "Giá vốn"), ("mfg_dept_incident", "Sự cố"), ("mfg_dept_qldl", "QLDL")):
+    STD_ROLES[_code] = {"name": f"Sản xuất — Bộ phận {_name}", "perms": {
+        **_CATALOG_READ,
+        "production_request": (["read"], "company"),
+        "production_order": (["read"], "company"),
+    }}
 STD_ROLES["mfg_bom_viewer"] = {"name": "Sản xuất — Xem định mức", "perms": {
     **_CATALOG_READ,
     "product": (["read"], "all"),
@@ -961,7 +1009,7 @@ ROLE_DESCRIPTIONS = {
     "ai_skill_editor": "Biên tập skill AI cho phòng mình: soạn, xuất bản, gán quyền đọc bộ của phòng; phát khóa AI hộ phòng mình.",
     "mfg_manager": "Quản lý sản xuất: toàn quyền định mức (kể cả duyệt, in, xuất), khai mã sản phẩm, xem tên pháp lý.",
     "mfg_bom_editor": "Lập định mức và khai mã sản phẩm: tạo, sửa, in, xuất định mức; chỉ xem tên pháp lý.",
-    "mfg_legal": "Pháp lý sản xuất: lập và sửa tên pháp lý, hồ sơ, giấy tờ; xem và in định mức; đổi trạng thái pháp lý của mã.",
+    "mfg_legal": "Pháp lý sản xuất: lập và sửa tên pháp lý, hồ sơ, giấy tờ; xem hạn giấy phép nơi gia công, xem và in định mức; đổi trạng thái pháp lý của mã.",
     "mfg_bom_viewer": "Xem định mức: chỉ đọc và in định mức, không xuất tệp; dành cho giá vốn, kế toán, phòng lab.",
     "processing_contract_owner": "Sửa hợp đồng gia công do chính mình lập; gán kèm vai trò Kho sản xuất.",
     "stock_keeper": "Thủ kho một hay vài kho được gán: lập, xác nhận xuất, nhận hàng, in phiếu ở kho mình; không xem tiền, "
@@ -1895,6 +1943,10 @@ def run():
         db.commit()
         if n_stock_reasons:
             print(f"Nạp {n_stock_reasons} loại nhập xuất của Kho sản xuất.")
+        n_production_depts = ensure_production_depts(db)   # Đơn hàng sản xuất: bảy bộ phận duyệt và các ô, chỉ chèn thêm
+        db.commit()
+        if n_production_depts:
+            print(f"Nạp {n_production_depts} bộ phận và ô ghi của Đơn hàng sản xuất.")
         if ensure_default_product_brand(db):   # bao-CR-810 N13: thương hiệu DEGO cho mã chưa có thương hiệu
             db.commit()
             print("Thêm thương hiệu hàng hóa DEGO.")

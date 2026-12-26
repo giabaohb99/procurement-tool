@@ -42,7 +42,7 @@ export function useReferenceOptions(source: string, query: string) {
     queryKey: referenceKeys.list(source, config?.searchParam ? query : ''),
     queryFn: async (): Promise<ReferenceOption[]> => {
       if (!config) return []
-      const params: Record<string, unknown> = { page_size: REFERENCE_PAGE_SIZE }
+      const params: Record<string, unknown> = { ...config.params, page_size: REFERENCE_PAGE_SIZE }
       if (config.searchParam && query) params[config.searchParam] = query
 
       const res = await apiGet<PaginatedResult<Row>>(config.url, { params })

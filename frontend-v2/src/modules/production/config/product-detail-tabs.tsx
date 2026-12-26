@@ -10,6 +10,8 @@ import { ProductStockTab } from '../components/product-stock-tab'
 import { ProductSupplierCodeTab } from '../components/product-supplier-code-tab'
 import { PurchaseHistoryTable } from '../components/purchase-history-table'
 import type { Product } from '../types/product'
+import { hasLegalSection } from '../utils/product-legal-usage'
+import { isStockTracked } from '../utils/product-stock'
 
 /**
  * Tab và thẻ gập của trang mã (duoc-CR-897, anh Được: nhiều tab quá thì gom lại, chừa các phần lớn làm tab riêng). Sáu tab: *Thông tin*,
@@ -37,7 +39,7 @@ export const PRODUCT_TABS: CrudTab<Product>[] = [
     key: 'stock',
     label: 'Tồn kho',
     permission: { entity: 'stock', action: 'read' },
-    render: (product) => <ProductStockTab productId={product.id} productCode={product.code} />,
+    render: (product) => <ProductStockTab productId={product.id} productCode={product.code} tracksStock={isStockTracked(product)} />,
   },
   {
     key: 'purchase-history',
@@ -65,6 +67,8 @@ export const PRODUCT_TABS: CrudTab<Product>[] = [
     label: 'Pháp lý',
     sectionOf: TAB_INFO,
     permission: { entity: 'legal_name', action: 'read' },
+    //  Nắp, chai trơn, nguyên liệu không cần tên pháp lý nên ẩn thẻ (duoc-CR-913).
+    showWhen: hasLegalSection,
     summary: getLegalSummary,
     render: (product, { formDirty }) => <ProductLegalTab product={product} formDirty={formDirty} />,
   },
