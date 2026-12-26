@@ -375,3 +375,9 @@ def test_mot_gio_sang_gio_viet_nam_tinh_dung_ngay(sx, monkeypatch):
         order_date = vn_day - timedelta(days=4)
 
     assert order_warning(_O(), vn_time.vn_today()) == "notice", "4 ngày theo lịch VN"
+
+
+def test_quy_cach_thung_goi_y_ma_chua_co_tra_0(sx):
+    c = sx.client_as(sales(sx.world, "a1"))
+    out = data(c.get(f"{REQ_URL}/meta/pack-sizes", params={"product_ids": f"{sx.cat.p1.id},{sx.cat.p2.id}"}))
+    assert out == [{"product_id": sx.cat.p1.id, "pack_size": 0}, {"product_id": sx.cat.p2.id, "pack_size": 0}]

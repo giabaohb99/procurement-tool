@@ -124,6 +124,13 @@ def approver_preview(company_id: int, department_id: int | None = None, db: Sess
     return success(preview_flow(db, ENTITY, subject, employee.id if employee else None))
 
 
+@router.get("/meta/pack-sizes")
+def meta_pack_sizes(product_ids: str = Query(""), db: Session = Depends(get_db),
+                    user=Depends(require(ENTITY, "create"))):
+    """Quy cách thùng điền sẵn khi chọn mã ở popup dòng; mã chưa có quy cách trả 0."""
+    return success(request_query.suggested_pack_sizes(db, parse_int_list(product_ids)))
+
+
 @router.get("/meta/requesters")
 def meta_requesters(db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
     """Ô lọc *Người lập*: những người đã lập yêu cầu trong phạm vi người xem (Kinh doanh không có quyền đọc nhân sự)."""

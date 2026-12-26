@@ -225,7 +225,7 @@ Phần trăm đã nhận về của yêu cầu (`received_pct`) là trung bình 
 | `GET /api/products?...` (đường có sẵn) | `product_code`, tên, tên pháp lý, phân loại, đơn vị | Dùng lại đường tìm sản phẩm của danh mục; nếu thiếu tên pháp lý thì thêm trường, không lập đường mới |
 | `GET /api/suppliers?is_processor=1` (đường có sẵn) | Nơi gia công | Lọc nhà cung cấp có cờ gia công |
 
-`pack_size` gợi ý: lấy quy cách thùng gần nhất của mã (bảng quy cách của phần Kho). Người dùng sửa được; số trên dòng là số chép lại lúc lập.
+`pack_size` gợi ý: lấy quy cách thùng gần nhất của mã (bảng quy cách của phần Kho). Người dùng sửa được; số trên dòng là số chép lại lúc lập. Đường: `GET /api/production-requests/meta/pack-sizes?product_ids=1,2` trả `[{product_id, pack_size}]` (quy cách của dòng phiếu kho đã xác nhận gần nhất; chưa có thì 0), quyền `production_request.create`.
 
 ## 6. Lát c: Đơn hàng sản xuất tới bước gửi nơi gia công
 

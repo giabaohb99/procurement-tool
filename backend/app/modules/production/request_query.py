@@ -324,3 +324,19 @@ def meta_requesters(db: Session, base) -> list[dict]:
     ids = base.with_entities(ProductionRequest.requester_id).filter(ProductionRequest.requester_id.isnot(None)).distinct()
     rows = db.query(Employee.id, Employee.full_name).filter(Employee.id.in_(ids)).order_by(Employee.full_name)
     return [{"id": i, "name": n or ""} for i, n in rows]
+
+
+def suggested_pack_sizes(db: Session, product_ids: list[int]) -> list[dict]:
+    """Quy cách thùng gợi ý cho từng mã (hợp đồng 5.7, plan điều 27): quy cách của dòng phiếu kho đã xác nhận gần nhất có ghi
+    quy cách (cùng bộ lọc với phần Kho, `pack_spec.posted_factor_query`). Mã chưa có thì 0, người dùng tự gõ."""
+    from app.modules.stock.model import StockDocLine
+    from app.modules.stock.pack_spec import posted_factor_query
+
+    ids = sorted({int(i) for i in product_ids if i})[:200]
+    if not ids:
+        return []
+    newest = (posted_factor_query(db)
+              .filter(StockDocLine.product_id.in_(ids), StockDocLine.pack_size > 0)
+              .with_entities(func.max(StockDocLine.id)).group_by(StockDocLine.product_id))
+    sizes = dict(db.query(StockDocLine.product_id, StockDocLine.pack_size).filter(StockDocLine.id.in_(newest)).all())
+    return [{"product_id": pid, "pack_size": int(sizes.get(pid) or 0)} for pid in ids]
