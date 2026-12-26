@@ -5,6 +5,7 @@
 | 0.1 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Nháp, chờ Agent 6 rà | Cấp số khi bắt đầu lập trình |
 | 0.2 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa theo rà của Agent 6: chia popup dòng đơn giữa lát c và d (chờ A1 chốt); cách thử cảnh báo trễ; cách chấm phiếu kho khi sửa lần nhập; thêm tài khoản Chuyên viên có khóa đơn giá; tách hai popup dòng yêu cầu; bổ sung điểm so ở M5, M7, M8, M9, M12; thêm ca ở T01–T33 và bốn dòng quyền | Cấp số khi bắt đầu lập trình |
 | 0.3 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan 0.7 và bản mẫu 1.0: đóng đơn bỏ đặt tay; đơn hủy chỉ Quản lý đổi; nhắc ba số khi đóng; ô Công ty trên đơn; nút Sửa đơn (thêm T38 đề nghị); cột HSD còn lại; hộp Đổi trạng thái hai nhóm; luật Số ngày sản xuất, Kiểm tra NCC, Ngày đủ NVL; đủ tám loại chứng từ dùng bộ máy duyệt; việc duyệt mở từ Trang cá nhân | Cấp số khi bắt đầu lập trình |
+| 0.25 | 27/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 53 và điều kiện 4.4: tách H15 thành H15a, H15b, H15c; thêm M8-17 đến M8-20 ghi sổ lần lượt | Cấp số khi bắt đầu lập trình |
 | 0.24 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 52: thêm Q30–Q34 yêu cầu thanh toán nguồn Gia công (ai lập, ai duyệt, không chạm nguồn mua hàng, Thu mua không đổi) | Cấp số khi bắt đầu lập trình |
 | 0.23 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 49 (sửa), 50, 51: T36 hai ví dụ thuế 0 và 8%, gỡ khoản khi bỏ lần nhập, đề nghị theo từng khoản, nút theo quyền; M7-15 cột thuế; O36 | Cấp số khi bắt đầu lập trình |
 | 0.22 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 49 (công nợ nơi gia công): T36 thêm thuế theo nơi gia công, công ty và phòng của khoản, đơn giá ghi sau, ba nguồn nợ cũ không đổi; M7-15 không có thuế suất trên dòng | Cấp số khi bắt đầu lập trình |
@@ -267,6 +268,10 @@ M4 có hai popup: popup **sửa** mở từ trang tạo và sửa (M3), popup **
 | M8-12 | Không thông tin bộ phận | Popup không có ô nào của bảy bộ phận | | |
 | M8-13 | Cột Sổ kho | Nhãn của bản mẫu: *Chưa tạo phiếu*, *Có sửa, chờ cập nhật*, *Sẽ hủy phiếu*, *Đã vào sổ* | | |
 | M8-13b | Vào sổ lỗi | Lần nhập lập phiếu kho không được thì cột Sổ kho ghi lỗi kèm lý do và có nút làm lại | | Nguồn là thiết kế dữ liệu mục 7 điểm 3, **không có trên bản mẫu**; không chấm lệch vì bản mẫu thiếu |
+| M8-17 | Ghi sổ lần lượt (plan điều 53) | Lưu tới 3 lần nhập thay đổi thì ghi sổ ngay. Nhiều hơn 3: máy chủ lưu hết ở *Chờ ghi sổ*, popup gọi ghi sổ từng lần và hiện *Đang ghi sổ 5/20* | | |
+| M8-18 | Lỗi một lần không chặn lần khác | Trong lượt 20 lần, một lần ghi sổ lỗi (ví dụ tháng đã chốt): lần đó hiện lỗi ở cột Sổ kho có nút làm lại, các lần sau vẫn tiếp tục ghi | | |
+| M8-19 | Đóng giữa chừng | Đóng popup lúc đang 7/20: các lần còn lại ở *Chờ ghi sổ*; mở lại có nút *Ghi sổ tiếp*, bấm thì ghi nốt | | |
+| M8-20 | Số trong lúc còn lần chờ | Khi còn lần *Chờ ghi sổ*, số Đã SX, Đã nhận về trên dòng đơn, đơn, yêu cầu và Tiến độ chỉ tính các lần đã khớp sổ; ghi xong mới cộng | | |
 | M8-14 | Bỏ lần nhập | Dòng mới bấm x là mất hẳn. Dòng đã có phiếu bấm x thì đánh dấu bỏ, có nút *Bỏ hủy* trả lại | | |
 | M8-15 | Vai chỉ xem | Vai không có quyền ghi lần nhập (Chuyên viên và Quản lý đều ghi được, plan điều 30) thấy bảng chỉ đọc và câu *Bạn chỉ xem được các lần nhập kho của dòng này.* Ô tổng dưới bảng ghi *Còn ở kho nơi gia công (kể cả mẫu)* theo sổ kho; số này có chủ ý khác số trên bản in Danh sách hàng cần nhận, vì bản in không tính mẫu (plan điều 43) | | |
 | M8-16 | Chân popup | Nút *Đóng*; nút *Lưu* với Chuyên viên và Sự cố | | |
@@ -736,7 +741,9 @@ Một kịch bản Python chạy trong ảnh api, gọi đường API **ngay tro
 | H12 | Thẻ Lịch sử thao tác | 500 dòng nhật ký | 200 ms | 4 |  |  | Chưa đo (đường chung, kịch bản chưa có) |
 | H13 | Thẻ Đơn liên kết, thẻ Nhập kho của yêu cầu | yêu cầu có 10 đơn | 200 ms | 4 | 61 (đơn liên kết); 511 (nhập kho, trung vị 90) | 4; 4 | Đơn liên kết đạt; Nhập kho vượt ở lần chậm (câu chính 9 ms theo EXPLAIN, đỉnh lẻ lúc bộ đệm lạnh), đo lại khi lên dev |
 | H14 | Mở popup dòng đơn | dòng có 50 lần nhập | 200 ms | 5 (hai câu đầu là gác quyền và phạm vi; điều kiện 4.4 sửa 26/12) | 58 | 6 (3 sau nền) | Đạt |
-| H15 | Lưu popup dòng | 5, 10, 20 lần nhập mới | 800 ms với 20 lần | không tăng theo bình phương | 679 (20 lần) | 5 lần 147, 10 lần 222, 20 lần 422 câu (×1,9) | Đạt |
+| H15a | Lưu popup dòng, tới 3 lần nhập thay đổi (ghi sổ ngay) | 3 lần nhập mới | 800 ms | không tăng theo số lần nhập đã có của dòng |  |  | Tách theo plan điều 53 (27/12); số đo cũ của H15 ở dưới không còn dùng để chấm |
+| H15b | Lưu popup dòng, nhiều hơn 3 lần: bước lưu ở tình trạng chờ ghi sổ | 20 lần nhập mới | 500 ms | không tăng theo bình phương |  |  | |
+| H15c | Ghi sổ từng lần nhập bằng đường làm lại (màn gọi lần lượt) | mỗi lần, dòng đã có 50 lần nhập | 250 ms mỗi lần | không tăng theo số lần nhập đã có của dòng |  |  | |
 | H16 | Tiến độ sản xuất | trang 20, lọc công ty, nơi, khoảng ngày, sắp theo ngày phiếu; trang 1, 50, 500 | 400 ms | 6 | 384 (thêm hai chỉ mục đề nghị: 214) | 3 | Đạt; đề nghị Agent 5 thêm chỉ mục (processor_id, company_id, is_deleted) ở đơn và (order_line_id, is_cancelled, doc_date) ở lần nhập |
 | H17 | Xuất Excel danh sách đơn | 10.000 dòng | 15 giây | | 458 (đơn 20 ngày, dưới trần) |  | Chưa đo được 10.000 dòng: xuất đơn đang theo trần chung 5.000 dòng (trái hợp đồng 7.6); đã gửi Agent 5 |
 | H18 | Xuất Excel Tiến độ | 10.000 dòng | 15 giây | | 4.136 (khoảng 9.000 dòng) |  | Đạt |
