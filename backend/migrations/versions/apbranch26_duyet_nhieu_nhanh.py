@@ -12,7 +12,7 @@ Thiết kế: doc/erp/san-xuat/plans/261225-yeu-cau-va-don-hang-san-xuat/thiet-k
 Chạy lại được: cột đã có thì bỏ qua.
 
 Revision ID: apbranch26
-Revises: sxdh831
+Revises: prdaily916
 """
 from typing import Sequence, Union
 
@@ -20,7 +20,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "apbranch26"
-down_revision: Union[str, None] = "sxdh831"
+down_revision: Union[str, None] = "prdaily916"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

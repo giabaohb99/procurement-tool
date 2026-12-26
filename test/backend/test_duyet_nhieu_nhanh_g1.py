@@ -511,3 +511,41 @@ def test_b12b_chung_tu_yeu_cau_duyet_lai_tu_dau_khi_gui_lai(db, seed, person, fi
     second = instance_service.start(db, ENTITY, 501, {}, person["nop"], ACTOR, restart_approvals=True)
     assert second.previous_instance_id is None and not _tasks(db, second, TASK_KEPT)
     assert [t.assignee_employee_id for t in _tasks(db, second, TASK_PENDING)] == [person["pl"]]
+
+
+# ── Việc chờ duyệt mở đúng chứng từ, lọc Chờ tôi duyệt (plan sản xuất mục 15 điều 11, 14) ─────────────────
+
+def test_link_viec_cho_duyet_theo_loai_chung_tu():
+    from app.modules.dashboard.controller import sign_task_link
+
+    assert sign_task_link({"entity": "production_order", "entity_id": 7}) == "/production/orders/7"
+    assert sign_task_link({"entity": "production_request", "entity_id": 3}) == "/production/requests/3"
+    assert sign_task_link({"entity": "document", "entity_id": 3}) == "/document/pending-approval", \
+        "loại đang chạy giữ đường cũ"
+
+
+def test_loc_cho_toi_duyet_theo_bo_may(db, seed, person, fired):
+    from sqlalchemy import literal_column
+
+    _order_flow(db, person)
+    instance = _start(db, submitter=person["nop"])
+    _approve(db, instance, person["pl"])
+
+    #  "Bảng chứng từ" giả một dòng id = 501 (entity_id của phiếu thử).
+    probe = db.query(literal_column("501").label("id"))
+    fake = SimpleNamespace(id=literal_column("501"))
+    assert steps_service.filter_pending_for_me(probe, fake, ENTITY, person["a"]).count() == 1
+    assert steps_service.filter_pending_for_me(probe, fake, ENTITY, person["pl"]).count() == 0
+    assert steps_service.filter_pending_for_me(probe, fake, ENTITY, 0).count() == 0
+
+
+def test_ma_nhanh_nguoi_xem_dang_duoc_giao(db, seed, person, fired):
+    flow = _flow(db)
+    _step(db, flow, 1, person["a"], branch_key="n1", mode=BRANCH_ALL, code="QLDL")
+    _step(db, flow, 1, person["a"], branch_key="n2", mode=BRANCH_ALL, code="QLSX")
+    _step(db, flow, 1, person["b"], branch_key="n3", mode=BRANCH_ALL, code="NVL")
+    instance = _start(db, submitter=person["nop"])
+    assert steps_service.my_branch_codes(db, ENTITY, 501, person["a"]) == ["QLDL", "QLSX"]
+    _approve(db, instance, person["a"], code="QLDL")
+    assert steps_service.my_branch_codes(db, ENTITY, 501, person["a"]) == ["QLSX"]
+    assert steps_service.my_branch_codes(db, ENTITY, 501, 0) == []

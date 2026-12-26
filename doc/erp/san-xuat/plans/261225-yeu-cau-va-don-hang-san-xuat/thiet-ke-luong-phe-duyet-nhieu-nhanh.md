@@ -207,7 +207,7 @@ Một migration, chỉ thêm cột khi thiếu, mọi cột có giá trị mặc
 | `tab_approval_action` | `node_id` | BIGINT NULL | NULL | Bước của dòng dấu vết. Dấu *nhánh đã đủ duyệt* dựa vào đây (mục 5.1) |
 | `tab_approval_instance` | `previous_instance_id` | BIGINT NULL | NULL | Phiên bị trả lại mà phiên này giữ kết quả (mục 5.1, rà L8) |
 
-Bảy cột, migration `apbranch26` (nối sau `sxdh831` của Agent 5). Trạng thái việc mới: `TASK_KEPT = 7` *Giữ kết quả lần trước*, thêm vào `TASK_STATUS_LABELS`, không vào `TASK_OPEN_STATUSES`. Hành động mới: `ACTION_KEEP = 11` *Giữ kết quả duyệt của lần gửi trước*, `ACTION_BRANCH_DONE = 12` *Nhánh đã đủ duyệt*, thêm vào `ACTION_LABELS`.
+Bảy cột, migration `apbranch26` (nối sau `prdaily916`, đầu duy nhất của erp-v2 lúc đẩy). Trạng thái việc mới: `TASK_KEPT = 7` *Giữ kết quả lần trước*, thêm vào `TASK_STATUS_LABELS`, không vào `TASK_OPEN_STATUSES`. Hành động mới: `ACTION_KEEP = 11` *Giữ kết quả duyệt của lần gửi trước*, `ACTION_BRANCH_DONE = 12` *Nhánh đã đủ duyệt*, thêm vào `ACTION_LABELS`.
 
 Chỉ mục: không thêm. Việc của một phiên chỉ vài chục dòng, lọc nhánh làm trong bộ nhớ sau khi đã đọc theo `ix_approval_task_instance (instance_id, node_seq)`.
 
@@ -301,6 +301,8 @@ Mỗi loại `production_request`, `production_order` cần đủ các chỗ sau
 | Cùng tệp | `entity_hooks.register_reader(ENTITY, fn)` | Ai đọc được chứng từ. Người đang có việc chờ đọc được (`steps_service.has_pending_task`) |
 | `app/main.py` | `from app.modules.production_order import approval_bridge as _production_order_bridge  # noqa: F401` và tương tự cho yêu cầu | Không import thì hook không đăng ký |
 | `approval/task_notification.py` | `ENTITY_LABELS`: *Yêu cầu sản xuất*, *Đơn hàng sản xuất*. `ENTITY_LINKS`: đường v2 của trang chi tiết | Đường dẫn chốt với Agent 2 (thiết kế màn), dự kiến `/san-xuat/don-hang/{id}` và `/san-xuat/yeu-cau/{id}` (rà L10) |
+| `dashboard/controller.py` (thẻ Việc cần tôi xử lý) | Việc *Chờ tôi duyệt* lấy đường theo loại chứng từ (`sign_task_link`, đọc `ENTITY_LINKS` của hai loại sản xuất); loại khác giữ `/document/pending-approval` | Đã làm ở G1 (plan mục 15 điều 11) |
+| Ô lọc *Chờ tôi duyệt* ở danh sách | `steps_service.filter_pending_for_me(query, model, entity, employee_id)`: chồng lên câu danh sách, giữ chứng từ mà người đó đang giữ việc còn treo (nhánh nào cũng tính); không gắn nhân sự thì rỗng | Đã làm ở G1 (plan mục 15 điều 14); API danh sách của Agent 5 gọi hàm này |
 | `frontend-v2/src/modules/approval/helpers/entity-link.ts` | Nhãn và đường dẫn, cùng bài kiểm `entity-link.test.ts` | Hai bên phải khớp |
 | `approval/report_service.APPROVAL_REPORT_SOURCES` | Hai nguồn, dùng `_scoped_ids(Model, entity)` | Để báo cáo Phê duyệt đếm được |
 | `approval/permission_approvers._MODELS` | Chỉ thêm khi dùng cách chọn *Người có quyền duyệt* | Phải xác nhận nghĩa phạm vi Phòng ban, Công ty của bảng mới trước |
@@ -322,6 +324,7 @@ Cầu nối của hai chứng từ (tệp thuộc Agent 5) gọi đúng các hà
 | Gửi duyệt | `instance_service.start(db, entity, entity_id, subject, submitter_employee_id, actor, entity_code="", entity_title="", *, company_flow_only=False, restart_approvals=False)` | Trả `None` khi chưa có luồng nào áp (hoặc công tắc tắt) |
 | Duyệt lại từ đầu khi gửi lại | tham số `restart_approvals=True` của `start` | Mặc định `False`: luồng bật cờ thì giữ nhánh đã duyệt. Chứng từ tự quyết lúc gửi lại, ví dụ đơn sản xuất truyền `True` khi người sửa đổi nơi gia công hoặc công ty so với lần gửi trước. Luồng tắt cờ thì tham số không có tác dụng |
 | Duyệt, từ chối, trả lại từ màn chứng từ | `POST /api/approvals/{id}/approve` · `/reject` · `/return`, thân có thêm `branch_code` (không bắt buộc) | Màn đơn gửi `branch_code` của ô bộ phận đang bấm |
+| Mã nhánh người xem đang được giao | `steps_service.my_branch_codes(db, entity, entity_id, employee_id) -> list[str]` | Nhánh mà người đó đang giữ việc còn treo; khung ghi bộ phận dùng để quyết `can_edit` (hợp đồng API mục 4) |
 | Đọc trạng thái nhánh | `GET /api/approvals/of/{entity}/{entity_id}` → `stages[].branches[] {node_id, branch_code, name, state, assignees}`; `GET /api/approvals/steps` cùng khối | `state` mục 8; khóa phần bộ phận khi `done` hoặc `kept` |
 
 ## 11. Bài kiểm

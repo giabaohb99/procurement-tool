@@ -17,6 +17,7 @@ bảng việc cho biết phiếu THỰC SỰ đã đi qua đâu và ai đã cầ
 nhau ngay khi có ủy quyền, chuyển người xử lý, hoặc luồng bị sửa giữa chừng —
 và người xem cần thứ THỰC SỰ đã xảy ra.
 """
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.employee.model import Employee
@@ -461,3 +462,41 @@ def has_pending_task(db: Session, entity: str, entity_id: int, employee_id: int)
                 ApprovalTask.status == TASK_PENDING)
         .exists()
     ).scalar()
+
+
+def filter_pending_for_me(query, model, entity: str, employee_id: int):
+    """Ô lọc *Chờ tôi duyệt* cho danh sách chứng từ chạy bằng bộ máy duyệt (G1, plan sản xuất mục 15 điều 14).
+
+    Chồng lên câu truy vấn danh sách đã lọc phạm vi XEM: chỉ giữ chứng từ mà `employee_id` đang giữ một việc
+    CÒN TREO trên phiên còn mở — cùng điều kiện với `has_pending_task`, viết thành một câu con để không truy vấn
+    từng dòng. Chặng chạy cùng lúc thì người ở bất kỳ nhánh nào còn chờ đều thấy phiếu. Không gắn nhân sự thì rỗng.
+    """
+    from sqlalchemy import false
+
+    if not employee_id:
+        return query.filter(false())
+    pending_ids = (
+        select(ApprovalInstance.entity_id)
+        .join(ApprovalTask, ApprovalTask.instance_id == ApprovalInstance.id)
+        .where(ApprovalInstance.entity == entity,
+               ApprovalInstance.status.in_(INSTANCE_OPEN_STATUSES),
+               ApprovalTask.assignee_employee_id == employee_id,
+               ApprovalTask.status == TASK_PENDING)
+    )
+    return query.filter(model.id.in_(pending_ids))
+
+
+def my_branch_codes(db: Session, entity: str, entity_id: int, employee_id: int) -> list[str]:
+    """Mã nhánh mà `employee_id` đang giữ việc CÒN TREO trên phiên còn mở của chứng từ (G1, hợp đồng API Sản xuất
+    mục 4: khung ghi của bộ phận quyết `can_edit` theo danh sách này). Không gắn nhân sự thì rỗng."""
+    if not employee_id or not entity_id:
+        return []
+    rows = (db.query(ApprovalTask.branch_code)
+            .join(ApprovalInstance, ApprovalInstance.id == ApprovalTask.instance_id)
+            .filter(ApprovalInstance.entity == entity,
+                    ApprovalInstance.entity_id == entity_id,
+                    ApprovalInstance.status.in_(INSTANCE_OPEN_STATUSES),
+                    ApprovalTask.assignee_employee_id == employee_id,
+                    ApprovalTask.status == TASK_PENDING)
+            .distinct().all())
+    return sorted(code for (code,) in rows if code)

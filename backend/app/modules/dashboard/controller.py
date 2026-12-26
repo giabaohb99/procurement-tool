@@ -518,6 +518,22 @@ def production_overview(db: Session = Depends(get_db), user=Depends(get_current_
     })
 
 
+#  G1 (plan sản xuất mục 15 điều 11): loại chứng từ có trang chi tiết riêng thì việc chờ duyệt mở thẳng chứng từ.
+#  Loại không có ở đây giữ đường cũ — hộp Chờ tôi duyệt của Văn bản — để không đổi màn của loại đang chạy.
+def _sign_task_links() -> dict[str, str]:
+    from app.modules.approval.task_notification import ENTITY_LINKS
+
+    return {entity: ENTITY_LINKS[entity] for entity in ("production_request", "production_order")
+            if entity in ENTITY_LINKS}
+
+
+def sign_task_link(task: dict) -> str:
+    template = _sign_task_links().get(task.get("entity") or "")
+    if template and task.get("entity_id"):
+        return template.format(id=task["entity_id"])
+    return "/document/pending-approval"
+
+
 def build_my_tasks(db: Session, user, prof) -> list[dict]:
     """Dựng danh sách Việc CẦN TÔI XỬ LÝ, lọc theo quyền + phạm vi (CR-215 tách
     ra khỏi endpoint để test gọi thẳng được).
@@ -554,7 +570,7 @@ def build_my_tasks(db: Session, user, prof) -> list[dict]:
                           "code": t.get("entity_code") or "", "title": t.get("entity_title") or "Chứng từ chờ duyệt",
                           "subtitle": (f"Trình bởi {t['started_by_name']}" if t.get("started_by_name") else ""),
                           "date": (t["due_at"].strftime("%Y-%m-%d") if t.get("due_at") else ""),
-                          "link": "/document/pending-approval"})
+                          "link": sign_task_link(t)})
 
     if can("purchase_request"):
         rows = (apply_scope(db.query(PurchaseRequest).filter(PurchaseRequest.status == "submitted"),
