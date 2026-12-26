@@ -262,14 +262,14 @@ export interface OrderDatesPatch {
 
 /**
  * Một nhánh duyệt của lưới bảy bộ phận: 1 chưa tới lượt, 2 chờ duyệt, 3 đã duyệt, 4 trả lại, 5 từ chối,
- * 6 giữ kết quả lần gửi trước, 7 kẹt (không ra người duyệt hoặc đã hủy).
+ * 6 giữ kết quả lần gửi trước, 7 kẹt (không ra người duyệt), 8 đã dừng (phiên duyệt bị hủy).
  */
 export interface OrderApprovalBranch {
   dept_code: string
   dept_name: string
   /** Chặng 1 (Pháp lý) hoặc 2 (sáu bộ phận cùng lúc). */
   stage: number
-  state: 1 | 2 | 3 | 4 | 5 | 6 | 7
+  state: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
   by_name: string
   at: string | null
   comment: string

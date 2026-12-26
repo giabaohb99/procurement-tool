@@ -44,6 +44,7 @@ import {
   type OrderLineErrors,
 } from '../utils/order-line-draft'
 import { todayIso } from '../utils/parse-typed-date'
+import { isNotFound } from '../utils/api-error'
 
 /**
  * M6. Trang tạo và sửa Đơn hàng sản xuất (hop-dong-api.md mục 6.3).
@@ -124,7 +125,7 @@ function NewFromLines({ lineIds }: { lineIds: number[] }) {
 
 function EditOrder({ id }: { id: number | null }) {
   const navigate = useNavigate()
-  const { data: order, isLoading } = useProductionOrder(id)
+  const { data: order, isLoading, error, refetch } = useProductionOrder(id)
   const requestLineIds = useMemo(
     () => (order?.lines ?? []).map((line) => line.request_line_id).filter((lineId): lineId is number => lineId != null),
     [order],
@@ -140,6 +141,15 @@ function EditOrder({ id }: { id: number | null }) {
   if (order?.actions.can_edit) {
     setOpened({ order, prefill: prefill ?? null })
     return <FormSkeleton />
+  }
+  if (!order && error && !isNotFound(error)) {
+    return (
+      <ErrorState title="Không tải được đơn hàng sản xuất" description="Máy chủ đang bận hoặc mất kết nối. Thử lại sau ít phút.">
+        <Button variant="outline" onClick={() => void refetch()}>
+          Thử lại
+        </Button>
+      </ErrorState>
+    )
   }
   return (
       <ErrorState

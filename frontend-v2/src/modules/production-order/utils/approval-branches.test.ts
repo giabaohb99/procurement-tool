@@ -21,6 +21,7 @@ describe('branchesFromStages (G1 mục 8)', () => {
           },
           { node_id: 3, branch_code: 'SU_CO', name: 'Sự cố', state: 'current', assignees: [person('NV Sự cố 1', 2)] },
           { node_id: 4, branch_code: 'QLDL', name: 'QLDL', state: 'blocked', assignees: [] },
+          { node_id: 5, branch_code: 'QLSX', name: 'QLSX', state: 'cancelled', assignees: [] },
         ],
       },
     ]
@@ -29,6 +30,7 @@ describe('branchesFromStages (G1 mục 8)', () => {
       { dept_code: 'GIA_VON', dept_name: 'Giá vốn', stage: 2, state: 3, by_name: 'NV Giá vốn 1', at: '2026-12-26T09:20:00', comment: '', can_act: false },
       { dept_code: 'SU_CO', dept_name: 'Sự cố', stage: 2, state: 2, by_name: '', at: null, comment: '', can_act: false },
       { dept_code: 'QLDL', dept_name: 'QLDL', stage: 2, state: 7, by_name: '', at: null, comment: '', can_act: false },
+      { dept_code: 'QLSX', dept_name: 'QLSX', stage: 2, state: 8, by_name: '', at: null, comment: '', can_act: false },
     ])
   })
 
