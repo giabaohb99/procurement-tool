@@ -1,7 +1,7 @@
 import re
 
 from fastapi import HTTPException
-from sqlalchemy import func, or_
+from sqlalchemy import and_, case, func, literal, or_
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile, user_has_permission
@@ -152,6 +152,17 @@ def count_all(db: Session, entity: str, entity_id: int) -> int:
     return _base(db, entity, entity_id).count()
 
 
+def count_summary(db: Session, entity: str, entity_id: int, oldest_id: int) -> tuple[int, int, int]:
+    """(tổng cả gốc lẫn phản hồi, số gốc, số gốc cũ hơn `oldest_id`) trong MỘT câu — trước là ba câu đếm riêng (đo H11).
+    `oldest_id` 0 thì số cũ hơn là 0, như cũ."""
+    roots = case((Comment.parent_id == 0, 1), else_=0)
+    older = case((and_(Comment.parent_id == 0, Comment.id < oldest_id), 1), else_=0) if oldest_id else literal(0)
+    total, n_roots, n_older = (db.query(func.count(Comment.id), func.coalesce(func.sum(roots), 0),
+                                        func.coalesce(func.sum(older), 0))
+                               .filter(Comment.entity == entity, Comment.entity_id == entity_id).one())
+    return int(total or 0), int(n_roots or 0), int(n_older or 0)
+
+
 def list_roots(db: Session, entity: str, entity_id: int, limit: int = PAGE_SIZE,
                before_id: int = 0) -> list[Comment]:
     """Trang bình luận GỐC, trả về theo thứ tự CŨ → MỚI.
@@ -189,12 +200,12 @@ def like_map(db: Session, comment_ids: list[int], user_id: int) -> dict[int, dic
     ids = [i for i in comment_ids if i]
     if not ids:
         return {}
-    counts = dict(db.query(CommentReaction.comment_id, func.count(CommentReaction.id))
-                  .filter(CommentReaction.comment_id.in_(ids))
-                  .group_by(CommentReaction.comment_id).all())
-    mine = {cid for (cid,) in db.query(CommentReaction.comment_id)
-            .filter(CommentReaction.comment_id.in_(ids), CommentReaction.user_id == user_id).all()}
-    return {cid: {"count": counts.get(cid, 0), "liked": cid in mine} for cid in ids}
+    #  Một câu cho cả số thích lẫn "mình đã thích chưa" (đo H11: trước là hai câu).
+    rows = (db.query(CommentReaction.comment_id, func.count(CommentReaction.id),
+                     func.sum(case((CommentReaction.user_id == user_id, 1), else_=0)))
+            .filter(CommentReaction.comment_id.in_(ids)).group_by(CommentReaction.comment_id).all())
+    counts = {cid: (int(n or 0), bool(mine)) for cid, n, mine in rows}
+    return {cid: {"count": counts.get(cid, (0, False))[0], "liked": counts.get(cid, (0, False))[1]} for cid in ids}
 
 
 def mention_map(db: Session, comment_ids: list[int]) -> dict[int, list[int]]:

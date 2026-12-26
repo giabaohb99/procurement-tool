@@ -114,7 +114,7 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 ---
 ## ERP-NHAT-KY-TRAO-DOI-NHANH-2612 | Dùng chung: Lịch sử thao tác và Trao đổi đọc ít câu hơn (đo H11, H12)
-- status: dang-lam
+- status: xong
 - date: 2026-12-26
 - pic: NSU209
 - tag: Hiệu năng
@@ -123,8 +123,12 @@ Thẻ Lịch sử thao tác ở mọi màn chi tiết (đường `/api/audit-log
 
 Kiểm: bài mới so tên từng ca với hàm cũ và canh số câu không tăng theo số dòng; 21 tệp bài kiểm cũ có đụng nhật ký thao tác chạy lại đạt.
 
-Mã nguồn: `backend/app/core/audit.py` (thêm `resolve_actors`), `backend/app/modules/audit/controller.py`, `test/backend/test_nhat_ky_ten_nguoi_mot_cau_h12.py`.
-Commit: commit kế.
+Thẻ Trao đổi (đường `/api/comments`) không tra từng dòng bình luận, nhưng tên người viết thì tra nhân sự từng người: 10 bình luận của 10 người ra 25 câu. Nay tên lấy trong cùng câu nhân sự đã đọc, ba câu đếm (tổng, số gốc, số cũ hơn) gộp một, số thích và *mình đã thích* gộp một: 12 câu cố định, không tăng theo số người viết hay số dòng; dữ liệu trả về không đổi. 12 câu còn lại là kiểm quyền đọc phiếu, trang bình luận, nhắc tên, người viết, ảnh đại diện, tệp, phản hồi, thích, nhật ký yêu cầu.
+
+Kiểm: bài mới so tên, mã nhân sự, ba số đếm và thích với cách cũ, canh số câu không tăng theo số người viết; 13 tệp bài kiểm cũ có đụng bình luận và diễn đàn chạy lại đạt.
+
+Mã nguồn: `backend/app/core/audit.py` (thêm `resolve_actors`), `backend/app/modules/audit/controller.py`, `test/backend/test_nhat_ky_ten_nguoi_mot_cau_h12.py`; `backend/app/modules/comment/controller.py`, `backend/app/modules/comment/service.py` (thêm `count_summary`), `test/backend/test_binh_luan_doc_it_cau_h11.py`.
+Commit: de58547e6 (Lịch sử thao tác), commit kế (Trao đổi).
 Deploy: chưa.
 
 ## SX-DU-LIEU-MAU-DEV-2612 | Yêu cầu và Đơn hàng sản xuất: dữ liệu thử nhiều ca cho dev
