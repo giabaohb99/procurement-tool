@@ -1,0 +1,219 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useRef } from 'react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { toast } = vi.hoisted(() => ({ toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() } }))
+vi.mock('sonner', () => ({ toast }))
+//  Bài kiểm chạy trên kho mẫu, không theo công tắc chung.
+const source = vi.hoisted(() => ({ orderMock: true }))
+vi.mock('../api/data-source', () => ({ isMock: (area: string) => area !== 'order' || source.orderMock }))
+
+import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
+import { productionReceiptApi } from '../api/production-receipt-api'
+import { getMockDb, resetMockDb } from '../mock/mock-db'
+import { ProductionReceiptCard } from './production-receipt-card'
+import { ProductionReceiptEditor, type ProductionReceiptEditorHandle, type QtyChange } from './production-receipt-editor'
+
+const ORDER_ID = 31
+const LINE_ID = 3101
+const SAME: QtyChange = { from: 5000, to: 5000 }
+const onClose = vi.fn()
+const storedReceipts = () => getMockDb().orders.find((order) => order.id === ORDER_ID)!.receipts
+
+/** Popup như Agent 2 sẽ ghép: mọi đường đóng đều qua `requestClose`. */
+function Popup({ canEdit = true, qtyOrdered = SAME }: { canEdit?: boolean; qtyOrdered?: QtyChange }) {
+  const editorRef = useRef<ProductionReceiptEditorHandle>(null)
+  return (
+    <Dialog open onOpenChange={() => editorRef.current?.requestClose()}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogTitle>Dòng 1</DialogTitle>
+        <ProductionReceiptEditor
+          ref={editorRef}
+          orderId={ORDER_ID}
+          lineId={LINE_ID}
+          lineLabel="dòng 1 của DHSX00031"
+          packSize={100}
+          canEdit={canEdit}
+          qtyOrdered={qtyOrdered}
+          qtySample={{ from: 0, to: 0 }}
+          onClose={onClose}
+        />
+        <button type="button" onClick={() => editorRef.current?.requestClose()}>
+          Lưu
+        </button>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function open(ui = <Popup />) {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>,
+  )
+  return userEvent.setup()
+}
+
+const panel = () => screen.findByRole('alertdialog')
+const total = (label: string) => within(screen.getByLabelText('Tổng các lần nhập')).getByText(label).nextSibling!.textContent
+
+beforeEach(() => {
+  resetMockDb()
+  localStorage.clear()
+  vi.restoreAllMocks()
+  vi.clearAllMocks()
+  source.orderMock = true
+})
+
+describe('bảng Nhập kho nhiều lần', () => {
+  it('không đổi gì thì Esc đóng luôn, không hỏi', async () => {
+    const user = open()
+    await screen.findByText('Nhập kho nhiều lần (2 lần)')
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('thêm, sửa, bỏ rồi lưu: hỏi đúng số phiếu, bấm đúp chỉ lưu một lượt, đang gõ chưa ghi gì', async () => {
+    const save = vi.spyOn(productionReceiptApi, 'save')
+    const user = open()
+    await user.click(await screen.findByRole('button', { name: 'Nhập thành phẩm' }))
+    await waitFor(() => expect(screen.getByLabelText('Số lượng lần 3')).toHaveFocus())
+    await user.keyboard('1204')
+    expect(screen.getByText('12 lẻ 4')).toBeInTheDocument()
+    expect(total('Đã sản xuất')).toBe('4.204')
+    await user.clear(screen.getByLabelText('Số lượng lần 1'))
+    await user.type(screen.getByLabelText('Số lượng lần 1'), '3500')
+    await user.click(screen.getByRole('button', { name: 'Hủy lần 2' }))
+    expect(storedReceipts()).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    const text = (await panel()).textContent
+    expect(text).toContain('tạo 1 phiếu kho')
+    expect(text).toContain('cập nhật 1 phiếu kho')
+    expect(text).toContain('hủy 1 phiếu kho')
+    await user.dblClick(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(save).toHaveBeenCalledOnce()
+    expect(toast.success).toHaveBeenCalledWith('Đã lưu: tạo 1 phiếu kho, cập nhật 1 phiếu kho, hủy 1 phiếu kho.')
+    expect(storedReceipts().map((row) => [row.qty, row.is_cancelled])).toEqual([[3500, false], [3000, true], [1204, false]])
+  })
+
+  it('đang gõ dở ô ngày mà bấm Esc: ngày vẫn được ghi nhận nên phải hỏi; Esc lần nữa là nhập tiếp', async () => {
+    const user = open()
+    const date = await screen.findByLabelText('Ngày lần 1')
+    await user.clear(date)
+    await user.type(date, '19/12/2026')
+    await user.keyboard('{Escape}')
+    expect((await panel()).textContent).toContain('cập nhật 1 phiếu kho')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Ngày lần 1')).toHaveValue('19/12/2026')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('ngày gõ sai hoặc sau hôm nay thì không lưu, báo ở ô', async () => {
+    const save = vi.spyOn(productionReceiptApi, 'save')
+    const user = open()
+    const date = await screen.findByLabelText('Ngày lần 1')
+    await user.clear(date)
+    await user.type(date, '31/02/2026')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect((await panel()).textContent).toContain('Còn ô ngày ghi sai')
+    expect(screen.queryByRole('button', { name: 'Xác nhận' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Nhập tiếp' }))
+    await user.clear(date)
+    await user.type(date, '01/01/2099')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByText('Không được sau hôm nay')).toBeInTheDocument()
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('chỉ đổi số đặt: hỏi Lưu thay đổi của dòng, không nhắc phiếu kho, gọi đường sửa số', async () => {
+    const saveQty = vi.spyOn(productionReceiptApi, 'saveQty')
+    const user = open(<Popup qtyOrdered={{ from: 5000, to: 5200 }} />)
+    await screen.findByText('Nhập kho nhiều lần (2 lần)')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    const box = await panel()
+    expect(box).toHaveTextContent('Lưu thay đổi của dòng?')
+    expect(box).toHaveTextContent('Số đặt: 5.000 thành 5.200')
+    expect(box).not.toHaveTextContent('phiếu kho')
+    await user.click(screen.getByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(saveQty).toHaveBeenCalledWith(ORDER_ID, LINE_ID, { qty_ordered: '5200' })
+  })
+
+  it('chỉ có dòng trống thì hỏi đóng mà không lưu; chọn không lưu là đóng, kho mẫu còn nguyên', async () => {
+    const user = open()
+    await user.click(await screen.findByRole('button', { name: 'Trả hàng' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(await panel()).toHaveTextContent('1 dòng mới chưa có số lượng sẽ bị bỏ qua')
+    expect(screen.queryByRole('button', { name: 'Xác nhận' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Đóng, không lưu' }))
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(storedReceipts()).toHaveLength(2)
+  })
+
+  it('lần nhập ghi sổ lỗi: hộp ở lại, thấy lý do, sửa ngày rồi lưu lại thì đóng', async () => {
+    const user = open()
+    const date = await screen.findByLabelText('Ngày lần 1')
+    await user.clear(date)
+    await user.type(date, '20/11/2026')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByText('Tháng 11 của kho đã chốt')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+    await user.type(screen.getByLabelText('Ghi chú lần 2'), 'đang gõ')
+    await user.click(screen.getByRole('button', { name: 'Làm lại' }))
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith('Vẫn chưa vào được sổ kho: Tháng 11 của kho đã chốt'))
+    expect(screen.getByLabelText('Ghi chú lần 2')).toHaveValue('đang gõ')
+  })
+
+  it('lỗi máy chủ tô đúng ô, chữ đã gõ còn nguyên', async () => {
+    vi.spyOn(productionReceiptApi, 'save').mockRejectedValue({
+      response: { status: 400, data: { error: { details: { errors: [{ field: 'create[0].lot_no', message: 'Mã lô đã khóa' }] } } } },
+    })
+    const user = open()
+    await user.click(await screen.findByRole('button', { name: 'Nhập mẫu' }))
+    await user.type(screen.getByLabelText('Số lượng lần 3'), '20')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+    expect(await screen.findByText('Mã lô đã khóa')).toBeInTheDocument()
+    expect(screen.getByLabelText('Số lượng lần 3')).toHaveValue('20')
+  })
+
+  it('người chỉ xem: không ô gõ, không nút thêm, đóng không hỏi', async () => {
+    const user = open(<Popup canEdit={false} />)
+    await screen.findByText('Bạn chỉ xem được các lần nhập kho của dòng này.')
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nhập thành phẩm' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('đơn đã nối máy chủ mà nhập kho chưa: báo chưa nối, không đọc kho mẫu, vẫn lưu được số đặt', async () => {
+    source.orderMock = false
+    const ofLine = vi.spyOn(productionReceiptApi, 'ofLine')
+    const saveQty = vi.spyOn(productionReceiptApi, 'saveQty').mockResolvedValue({ status_changed: null })
+    const user = open(<Popup qtyOrdered={{ from: 5000, to: 5100 }} />)
+    expect(screen.getByText('Phần nhập kho chưa nối máy chủ.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+    expect(saveQty).toHaveBeenCalledOnce()
+    expect(ofLine).not.toHaveBeenCalled()
+  })
+})
+
+describe('thẻ Nhập kho của đơn', () => {
+  it('đếm lần nhập chưa bỏ, bấm dòng mở đúng dòng sản phẩm', async () => {
+    storedReceipts()[1].is_cancelled = true
+    const openLine = vi.fn()
+    const user = open(<ProductionReceiptCard orderId={ORDER_ID} onOpenLine={openLine} />)
+    expect(await screen.findByText('1 phiếu')).toBeInTheDocument()
+    expect(screen.getByText('PC00045').closest('tr')).toHaveClass('line-through')
+    await user.click(await screen.findByText('PN00120'))
+    expect(openLine).toHaveBeenCalledWith(LINE_ID)
+  })
+})

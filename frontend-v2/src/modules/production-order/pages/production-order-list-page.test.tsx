@@ -46,6 +46,13 @@ describe('M5 Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     expect(await screen.findByTestId('where')).toHaveTextContent('/production/orders/50')
   })
 
+  it('nút Xuất Excel và cột ô chọn chỉ có khi được quyền xuất', async () => {
+    renderPage()
+    await screen.findByText('DHSX00050')
+    expect(screen.queryByRole('button', { name: /Xuất Excel/ })).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
   it('ở thẻ Chờ lên đơn không còn nút Lên đơn đầu trang (chỉ nút của bảng)', async () => {
     renderPage('/production/orders?view=waiting')
     await screen.findByText('HH-E')

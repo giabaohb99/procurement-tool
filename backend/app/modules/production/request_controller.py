@@ -124,6 +124,18 @@ def approver_preview(company_id: int, department_id: int | None = None, db: Sess
     return success(preview_flow(db, ENTITY, subject, employee.id if employee else None))
 
 
+@router.get("/meta/companies")
+def meta_companies(request_id: int | None = None, db: Session = Depends(get_db),
+                   user=Depends(require(ENTITY, "read"))):
+    """Ô Công ty: đúng danh sách máy chủ nhận khi lưu (plan điều 42). Trang lập: cần quyền lập. Trang sửa: gửi `request_id`,
+    cần quyền sửa yêu cầu đó (người sửa được mà không lập được vẫn có danh sách)."""
+    if request_id:
+        return success(request_service.allowed_companies(db, user, _scoped(db, request_id, user, "write")))
+    if not user_has_permission(db, user, ENTITY, "create"):
+        raise HTTPException(403, "Bạn không có quyền lập yêu cầu sản xuất")
+    return success(request_service.allowed_companies(db, user))
+
+
 @router.get("/meta/pack-sizes")
 def meta_pack_sizes(product_ids: str = Query(""), db: Session = Depends(get_db),
                     user=Depends(require(ENTITY, "create"))):

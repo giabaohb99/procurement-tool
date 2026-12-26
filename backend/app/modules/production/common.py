@@ -81,3 +81,33 @@ def require_reason(reason: str | None) -> str:
     if not text:
         raise FieldErrors([{"field": "reason", "message": "Chưa ghi lý do"}])
     return text
+
+
+def companies_in_scope(db: Session, user, profile: dict, model, entity: str, action: str,
+                       fixed: dict | None = None) -> list[dict]:
+    """Công ty người xem được ghi chứng từ `entity` vào (plan điều 34, 42): đúng điều kiện phạm vi `action` mà máy chủ kiểm khi
+    lưu, viết lại trên bảng công ty. Cột công ty của chứng từ thay bằng id công ty, cột người lập bằng chính người xem, các cột
+    khác theo `fixed` (ví dụ phòng của người lập). Dùng chung cho ô Công ty của Yêu cầu và Đơn hàng sản xuất."""
+    from sqlalchemy import literal, null
+    from sqlalchemy.sql import visitors
+
+    from app.core.scoping import scope_condition
+    from app.modules.company.model import Company
+
+    query = db.query(Company.id, Company.name).filter(Company.is_active.is_(True))
+    cond = scope_condition(model, entity, user, profile, action)
+    if cond is not None:
+        table = model.__table__
+        swap = {"company_id": Company.__table__.c.id, "created_by": literal(getattr(user, "id", 0) or 0)}
+        swap.update({key: literal(value) for key, value in (fixed or {}).items()})   # `fixed` thắng (vd người lập cũ)
+
+        def _replace(el):
+            #  Điều kiện mang bản cột đã gắn chú thích của ORM, nên so theo bảng và tên cột, không theo đối tượng. Cột khác của
+            #  bảng chứng từ (chưa khai trong `fixed`) thay bằng NULL: chỉ có thể loại bớt công ty, không bao giờ thêm nhầm, và
+            #  câu không còn nối chéo sang bảng chứng từ.
+            if getattr(el, "table", None) is table and getattr(el, "key", None) is not None:
+                return swap.get(el.key, null())
+            return None
+
+        query = query.filter(visitors.replacement_traverse(cond, {}, _replace))
+    return [{"id": i, "name": n or ""} for i, n in query.order_by(Company.name)]

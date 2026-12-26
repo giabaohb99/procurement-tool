@@ -288,7 +288,8 @@ export function LinesTable<T>({
           {actions}
         </div>
 
-        <div className="flex items-center gap-2">
+        {/*  flex-wrap: khổ hẹp (375) ba nút xuống dòng thay vì lấn qua viền phải của thẻ. */}
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"

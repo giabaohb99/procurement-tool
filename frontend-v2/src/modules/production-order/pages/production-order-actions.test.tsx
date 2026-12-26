@@ -67,6 +67,13 @@ describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
     expect(order(53).lines.map((l) => [l.product_id, l.request_line_id])).toEqual([[4, 2702]])
   })
 
+  it('nút chính Gửi duyệt đứng cuối hàng nút, sau Đổi trạng thái', async () => {
+    openPage(50)
+    const submit = await screen.findByRole('button', { name: 'Gửi duyệt' })
+    const status = screen.getByRole('button', { name: 'Đổi trạng thái' })
+    expect(status.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('đơn một dòng: nút Tách đơn tắt, rê chuột thấy lý do', async () => {
     openPage(43)
     const button = await screen.findByRole('button', { name: 'Tách đơn' })
@@ -95,9 +102,10 @@ describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(await screen.findByText(/Trạng thái đang đặt tay/)).toHaveTextContent('NCC báo chờ kiểm nhãn')
 
-    await user.click(screen.getByRole('button', { name: 'Đổi trạng thái' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Trả về tự động' }))
+    //  Nút Trả về tự động ngay trong dải đặt tay (M7-05).
+    await user.click(screen.getByRole('button', { name: 'Trả về tự động' }))
     await waitFor(() => expect(order(43).manual).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/Trạng thái đang đặt tay/)).toBeNull())
   })
 
   it('Quản lý sản xuất hủy đơn đã nhận hàng: thấy nhắc số đã nhận vẫn tính, máy chủ cảnh báo has_receipts', async () => {

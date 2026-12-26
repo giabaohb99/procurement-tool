@@ -430,25 +430,7 @@ def split_targets(db: Session, query) -> list[dict]:
 
 
 def creatable_companies(db: Session, user, profile: dict) -> list[dict]:
-    """Công ty người xem lập đơn được: đúng điều kiện phạm vi `production_order.create` mà hàm lưu đơn kiểm (plan điều 34),
-    viết lại trên bảng công ty: cột công ty của đơn thay bằng id công ty, cột người lập thay bằng chính người xem."""
-    from sqlalchemy import literal
-    from sqlalchemy.sql import visitors
+    """Công ty người xem lập đơn được (plan điều 34), cùng hàm với ô Công ty của yêu cầu."""
+    from .common import companies_in_scope
 
-    from app.core.scoping import scope_condition
-    from app.modules.company.model import Company
-
-    query = db.query(Company.id, Company.name).filter(Company.is_active.is_(True))
-    cond = scope_condition(ProductionOrder, "production_order", user, profile, "create")
-    if cond is not None:
-        table = ProductionOrder.__table__
-        swap = {"company_id": Company.__table__.c.id, "created_by": literal(getattr(user, "id", 0) or 0)}
-
-        def _replace(el):
-            #  Điều kiện mang bản cột đã gắn chú thích của ORM, nên so theo bảng và tên cột, không theo đối tượng.
-            if getattr(el, "table", None) is table and getattr(el, "key", None) in swap:
-                return swap[el.key]
-            return None
-
-        query = query.filter(visitors.replacement_traverse(cond, {}, _replace))
-    return [{"id": i, "name": n or ""} for i, n in query.order_by(Company.name)]
+    return companies_in_scope(db, user, profile, ProductionOrder, "production_order", "create")

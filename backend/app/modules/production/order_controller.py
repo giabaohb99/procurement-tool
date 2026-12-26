@@ -7,6 +7,7 @@ Quyền theo mục 3.1: `create`/`write` lập, sửa, tách, gửi duyệt; `ap
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile, require, user_has_permission
@@ -113,7 +114,8 @@ def _actions(db: Session, order: ProductionOrder, user, lines: list[ProductionOr
         "can_submit": can_write and order_service.can_edit_whole(order) and bool(lines),
         "can_cancel": can_cancel_perm and not closed,
         "can_approve": approver, "can_return": approver,
-        "can_split": can_write and not split_reason, "split_disabled_reason": split_reason,
+        #  Lý do khóa nút chỉ trả cho người có quyền ghi (người chỉ xem không thấy nút, hợp đồng mục 2).
+        "can_split": can_write and not split_reason, "split_disabled_reason": split_reason if can_write else "",
         "can_close": can_write and order_service.can_close(order, lines),
         "can_reopen": can_cancel_perm and order.closed_at is not None,
         "can_change_status": (can_approve_perm and order.closed_at is None
@@ -449,6 +451,9 @@ def save_dept_frame(oid: int, code: str, data: DeptSaveIn, db: Session = Depends
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Phần này vừa được lưu ở nơi khác, tải lại rồi làm lại") from None
     db.commit()
     return success({**dept_service.frame(db, order, dept, user), "warnings": warnings}, "Đã lưu")
 
@@ -463,6 +468,9 @@ def approve_dept(oid: int, code: str, data: DeptApproveIn, db: Session = Depends
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Phần này vừa được lưu ở nơi khác, tải lại rồi làm lại") from None
     db.refresh(order)
     return success({**dept_service.frame(db, order, dept, user), "warnings": warnings}, "Đã lưu và duyệt")
 

@@ -201,4 +201,15 @@ describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', (
     expect(screen.getAllByText('YCSX00022')).toHaveLength(1)
     expect(screen.queryByText('YCSX00027')).toBeNull()
   })
+
+  it('T38 ca d: đơn chưa gửi duyệt lần nào đổi nơi gia công thì không có câu duyệt lại; nút Hủy đứng trước Lưu', async () => {
+    const { user } = openPage(routes.orderEdit(50))
+    expect(await screen.findByText('Sửa DHSX00050')).toBeInTheDocument()
+    await user.click(screen.getByRole('combobox', { name: 'Nơi gia công' }))
+    await user.click(await screen.findByRole('button', { name: /Nơi gia công 3/ }))
+    expect(screen.queryByText(/bảy bộ phận sẽ duyệt lại từ đầu/)).toBeNull()
+    const cancel = screen.getByRole('button', { name: 'Hủy' })
+    const save = screen.getByRole('button', { name: 'Lưu' })
+    expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })

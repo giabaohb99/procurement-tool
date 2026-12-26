@@ -381,3 +381,28 @@ def test_quy_cach_thung_goi_y_ma_chua_co_tra_0(sx):
     c = sx.client_as(sales(sx.world, "a1"))
     out = data(c.get(f"{REQ_URL}/meta/pack-sizes", params={"product_ids": f"{sx.cat.p1.id},{sx.cat.p2.id}"}))
     assert out == [{"product_id": sx.cat.p1.id, "pack_size": 0}, {"product_id": sx.cat.p2.id, "pack_size": 0}]
+
+
+def test_dieu_42_cong_ty_ngoai_pham_vi_khong_lap_duoc(sx):
+    """Kinh doanh công ty A lập yêu cầu cho công ty B: 400 theo ô company_id, không lưu; danh sách công ty chỉ có A."""
+    from app.modules.production.model import ProductionRequest
+
+    c = sx.client_as(sales(sx.world, "a1"))   # vai mẫu: lập phạm vi *của mình*, không ràng công ty
+    assert [co["id"] for co in data(c.get(f"{REQ_URL}/meta/companies"))] == [sx.world.co["A"]]
+    assert field_errors(c.post(REQ_URL, json=request_body(sx.world, sx.cat, company="B"))) == ["company_id"]
+    assert sx.db.query(ProductionRequest).count() == 0
+    rid = data(c.post(REQ_URL, json=request_body(sx.world, sx.cat)))["id"]
+    assert field_errors(c.put(f"{REQ_URL}/{rid}", json=request_body(sx.world, sx.cat, company="B"))) == ["company_id"]
+    assert request_row(sx.db, rid).company_id == sx.world.co["A"]
+    sx.world.grant("a2", "production_request", "dept", actions=("read", "write"))   # sửa được, không lập được
+    a2 = sx.client_as(sx.world.actor("a2"))
+    assert [co["id"] for co in data(a2.get(f"{REQ_URL}/meta/companies", params={"request_id": rid}))] == [
+        sx.world.co["A"]]
+
+
+def test_dieu_42_dung_pham_vi_truong_phong_van_thay_sau_khi_tra_lai(sx):
+    """Phiếu Q29 ca hai: yêu cầu đúng công ty thì trưởng phòng cùng phòng vẫn thấy sau khi bị trả lại."""
+    rid = _create(sx, "a1")["id"]
+    bridge._on_returned(sx.db, rid, _Instance())
+    sx.world.grant("a2", "production_request", "dept", actions=("read", "write"))
+    assert data(sx.client_as(sx.world.actor("a2")).get(f"{REQ_URL}/{rid}"))["status"] == ProductionRequestStatus.RETURNED

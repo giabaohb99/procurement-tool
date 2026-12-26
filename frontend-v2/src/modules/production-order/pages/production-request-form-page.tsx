@@ -105,7 +105,7 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { save } = useProductionRequestMutations()
-  const { data: companies = [] } = useRequestOptions('company')
+  const { data: companies = [] } = useRequestOptions('own_company', request?.id)
   const { data: brands = [] } = useRequestOptions('brand')
   const { data: processors = [] } = useRequestOptions('processor')
 
@@ -122,6 +122,8 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
   /** Lần bấm gần nhất: Lưu nháp chỉ đòi công ty, Gửi duyệt đòi thêm thương hiệu. */
   const [checked, setChecked] = useState<'draft' | 'submit' | null>(null)
   const [lineErrors, setLineErrors] = useState<Record<number, RequestLineErrors>>({})
+  /** Lỗi máy chủ trả ở ô đầu yêu cầu, ví dụ công ty ngoài phạm vi của người lập. */
+  const [headerErrors, setHeaderErrors] = useState<Record<string, string>>({})
   const [invalidDateKeys, setInvalidDateKeys] = useState<ReadonlySet<string>>(new Set())
   const [openLineIndex, setOpenLineIndex] = useState<number | null>(null)
   const [savedId, setSavedId] = useState<number | null>(null)
@@ -137,6 +139,7 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
 
   const patchHeader = (patch: Partial<HeaderDraft>) => {
     setHeader((current) => ({ ...current, ...patch }))
+    setHeaderErrors({})
     setDirty(true)
   }
   /** Lỗi gắn theo thứ tự dòng, nên thêm bớt dòng hay sửa ô đều phải bỏ lỗi cũ của các dòng bị đụng. */
@@ -201,7 +204,9 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
       setSavedId(saved.id)
     } catch (error) {
       //  Câu lỗi chung đã được báo; ở đây chỉ tô đỏ đúng ô máy chủ chỉ ra.
-      showLineErrors(parseLineErrors(readFieldErrors(error)))
+      const fieldErrors = readFieldErrors(error)
+      setHeaderErrors(Object.fromEntries(fieldErrors.map((item) => [item.field, item.message])))
+      showLineErrors(parseLineErrors(fieldErrors))
     } finally {
       busyRef.current = false
     }
@@ -259,6 +264,7 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
               options={withCurrent(companies, request?.company_id, request?.company_name)}
               value={header.companyId}
               showError={checked !== null}
+              serverError={headerErrors.company_id}
               onChange={(companyId) => patchHeader({ companyId })}
             />
             <RequiredSelect
@@ -266,6 +272,7 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
               options={withCurrent(brands, request?.brand_id, request?.brand_name)}
               value={header.brandId}
               showError={checked === 'submit'}
+              serverError={headerErrors.brand_id}
               onChange={(brandId) => patchHeader({ brandId })}
             />
             <LockedInfoField label="Người lập">{request?.requester_name ?? user?.full_name}</LockedInfoField>
@@ -328,16 +335,18 @@ function RequiredSelect({
   options,
   value,
   showError,
+  serverError,
   onChange,
 }: {
   label: string
   options: RequestOption[]
   value: number | null
   showError: boolean
+  serverError?: string
   onChange: (id: number) => void
 }) {
-  const invalid = showError && !value
   const noun = label.toLowerCase()
+  const error = serverError || (showError && !value ? `Chọn ${noun}` : '')
   return (
     <div className="min-w-0">
       <Label className="mb-1.5">
@@ -349,10 +358,10 @@ function RequiredSelect({
         placeholder={`Chọn ${noun}`}
         searchPlaceholder={`Tìm ${noun}…`}
         ariaLabel={label}
-        className={cn('w-full', invalid && 'border-destructive')}
+        className={cn('w-full', error && 'border-destructive')}
         onChange={(next) => next && onChange(Number(next))}
       />
-      {invalid && <p className="mt-1 text-xs text-destructive">Chọn {noun}</p>}
+      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
     </div>
   )
 }

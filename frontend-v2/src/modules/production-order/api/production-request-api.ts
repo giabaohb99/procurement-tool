@@ -19,10 +19,12 @@ const URL = '/api/production-requests'
 /** Loại mã *Thành phẩm* (`ItemRole.FINISHED` ở máy chủ). */
 const FINISHED_ITEM_ROLE = 4
 
-export type RequestOptionKind = 'company' | 'brand' | 'processor' | 'requester'
+/** `company` cho ô lọc; `own_company` cho trang lập và sửa, chỉ gồm công ty trong phạm vi người lập (plan điều 42). */
+export type RequestOptionKind = 'company' | 'own_company' | 'brand' | 'processor' | 'requester'
 
 const OPTION_SOURCE: Record<RequestOptionKind, { url: string; params?: Record<string, unknown> }> = {
   company: { url: '/api/companies', params: { is_active: true } },
+  own_company: { url: `${URL}/meta/companies` },
   brand: { url: '/api/product-brands' },
   processor: { url: '/api/suppliers', params: { is_processor: true, is_active: true } },
   //  Danh mục nhân sự trả 403 với vai Kinh doanh, nên lấy đúng những người đã lập yêu cầu.
@@ -96,12 +98,13 @@ export const productionRequestApi = {
     return { name: names.join(', rồi ') }
   },
 
-  options: async (kind: RequestOptionKind): Promise<RequestOption[]> => {
+  /** `requestId` chỉ có nghĩa với `own_company` ở trang sửa: máy chủ xét quyền sửa đúng yêu cầu đó thay cho quyền lập. */
+  options: async (kind: RequestOptionKind, requestId?: number): Promise<RequestOption[]> => {
     if (isMock('request')) return mock.listOptions(kind)
     const { url, params } = OPTION_SOURCE[kind]
     //  Danh mục thì phân trang, còn `meta/requesters` trả thẳng một mảng.
     const data = await apiGet<PaginatedResult<RequestOption> | RequestOption[]>(url, {
-      params: { page: 1, page_size: 500, ...params },
+      params: { page: 1, page_size: 500, ...params, ...(requestId && { request_id: requestId }) },
     })
     const rows = Array.isArray(data) ? data : data.items
     return rows.map(({ id, code, name }) => ({ id, code, name }))
@@ -113,6 +116,7 @@ export const productionRequestApi = {
     const rows = await apiGet<{ items: ProductRow[] }>('/api/products', {
       params: { page: 1, page_size: 30, search: keyword, is_active: true, with_total: false, item_role: FINISHED_ITEM_ROLE },
     })
+    const packSizes = await suggestPackSizes(rows.items.map((row) => row.id))
     return rows.items.map((row) => ({
       id: row.id,
       code: row.code,
@@ -120,12 +124,24 @@ export const productionRequestApi = {
       legal_name: row.legal_name ?? '',
       category_name: row.item_group ?? '',
       unit_name: row.unit ?? '',
-      pack_size: row.pack_size ?? 0,
+      pack_size: packSizes.get(row.id) ?? 0,
     }))
   },
 }
 
-/** Dòng của đường tìm sản phẩm chung. `legal_name`, `pack_size` chờ máy chủ thêm (hợp đồng API mục 5.7). */
+/**
+ * Quy cách thùng gần nhất của từng mã theo phiếu kho, để điền sẵn khi chọn mã; mã chưa có thì 0. Chỉ là gợi ý nên
+ * đường này lỗi vẫn phải chọn được mã.
+ */
+async function suggestPackSizes(productIds: number[]): Promise<Map<number, number>> {
+  if (productIds.length === 0) return new Map()
+  const rows = await apiGet<{ product_id: number; pack_size: number }[]>(`${URL}/meta/pack-sizes`, {
+    params: { product_ids: productIds.join(',') },
+  }).catch(() => [])
+  return new Map(rows.map((row) => [row.product_id, row.pack_size]))
+}
+
+/** Dòng của đường tìm sản phẩm chung. */
 interface ProductRow {
   id: number
   code: string
@@ -133,5 +149,4 @@ interface ProductRow {
   item_group?: string
   unit?: string
   legal_name?: string
-  pack_size?: number
 }

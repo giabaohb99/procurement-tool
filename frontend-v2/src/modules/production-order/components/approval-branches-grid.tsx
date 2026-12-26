@@ -73,7 +73,7 @@ export function ApprovalBranchesGrid({ branches, hint, onOpenInfo, onDecide }: A
                   className="mt-1 text-xs text-primary hover:underline"
                   onClick={() => onOpenInfo(branch.key, false)}
                 >
-                  {branch.can_act ? 'Ghi thông tin của bộ phận' : 'Thông tin bộ phận đã ghi'}
+                  {branch.can_act ? 'Ghi thông tin của bộ phận' : 'Xem thông tin bộ phận'}
                 </button>
               )}
               {branch.can_act && (onOpenInfo || onDecide) && (
