@@ -717,3 +717,42 @@ def test_su_co_sua_so_mau_va_bao_nguoi_da_duyet_khi_doi_so_dat(sx):
     approved_users = {sx.world.user_id("b1")}   # Pháp lý (khongtk) không có tài khoản
     assert {n.user_id for n in notes} == approved_users
     assert "4500" in notes[0].body and notes[0].link == f"/production/orders/{oid}"
+
+
+def test_khung_ghi_bo_phan_luu_kiem_kieu_duyet_thi_khoa(sx):
+    """Mục 6.9: người đang duyệt nhánh NVL mở khung, lưu (kiểm kiểu ô, ô lạ chỉ nhắc), Lưu và duyệt thì phần đó khóa."""
+    from app.modules.approval import action_service, instance_service
+
+    ensure_production_depts(sx.db)
+    sx.db.commit()
+    people = _parallel_order_flow(sx)
+    _, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    a2 = sx.client_as(sx.world.actor("a2"))
+    data(a2.post(f"{ORDER_URL}/{oid}/submit"))
+    line_id = data(a2.get(f"{ORDER_URL}/{oid}"))["lines"][0]["id"]
+    frame = data(a2.get(f"{ORDER_URL}/{oid}/depts/NVL"))
+    assert frame["can_edit"] is False and frame["has_ready_dates"] is True
+    assert "formula" in [f["field_key"] for f in frame["fields"]]
+    assert {o["label"] for o in frame["state_options"]} >= {"Đủ tồn", "Mua"}
+
+    instance = instance_service.running_instance(sx.db, "production_order", oid)
+    action_service.approve(sx.db, instance, people["PHAP_LY"], 1, {}, branch_code="PHAP_LY")
+    sx.db.commit()
+    sx.world.grant("b1", "production_order", "own", actions=("read",))
+    nvl = sx.client_as(sx.world.actor("b1"))
+    assert data(nvl.get(f"{ORDER_URL}/{oid}/depts/NVL"))["can_edit"] is True, "ngoài phạm vi vẫn mở qua việc duyệt"
+    bad = {"rows": [{"order_line_id": line_id, "state": 3, "ready_date_internal": "2027-01-05",
+                     "values": {"semi_mfg_date": "không phải ngày", "formula": "CT-01"}}]}
+    assert field_errors(nvl.put(f"{ORDER_URL}/{oid}/depts/NVL", json=bad)) == ["rows[1].values.semi_mfg_date"]
+    good = {"rows": [{"order_line_id": line_id, "state": 3, "ready_date_internal": "2027-01-05",
+                      "values": {"formula": "CT-01", "o_la": "x"}}]}
+    out = data(nvl.put(f"{ORDER_URL}/{oid}/depts/NVL", json=good))
+    assert [w["code"] for w in out["warnings"]] == ["unknown_field"]
+    assert out["rows"][0]["values"] == {"formula": "CT-01"} and out["rows"][0]["ready_date_internal"] == "2027-01-05"
+    assert nvl.put(f"{ORDER_URL}/{oid}/depts/VTBB", json=good).status_code == 403, "không giữ việc nhánh VTBB"
+    out = data(nvl.post(f"{ORDER_URL}/{oid}/depts/NVL/approve", json={**good, "comment": "Đã kiểm nguyên liệu"}))
+    assert [w["code"] for w in out["warnings"]] == ["unknown_field", "not_passing"], "trạng thái Mua chưa đạt: nhắc"
+    view = data(a2.get(f"{ORDER_URL}/{oid}/depts/NVL"))
+    assert view["locked"] is True and view["approved_by_name"] == "Nhân sự b1" and view["can_edit"] is False
+    assert _order(sx, oid).approval_done == 2

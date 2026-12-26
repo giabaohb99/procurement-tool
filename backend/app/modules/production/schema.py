@@ -99,3 +99,22 @@ class OrderCloseIn(BaseModel):
 class OrderSplitIn(BaseModel):
     line_ids: list[int] = Field(min_length=1, max_length=200)
     target_order_id: int | None = None
+
+
+class DeptRowIn(BaseModel):
+    """Một dòng của khung ghi bộ phận (mục 6.9). `values` khóa theo `field_key`, kiểm theo kiểu ô ở service."""
+
+    order_line_id: int
+    state: int = Field(0, ge=0, le=99)
+    ready_date_internal: date | None = None
+    ready_date_tax: date | None = None
+    values: dict = Field(default_factory=dict)
+
+
+class DeptSaveIn(BaseModel):
+    rows: list[DeptRowIn] = Field(default_factory=list, max_length=200)
+
+
+class DeptApproveIn(BaseModel):
+    rows: list[DeptRowIn] = Field(default_factory=list, max_length=200)
+    comment: str = Field("", max_length=1000)

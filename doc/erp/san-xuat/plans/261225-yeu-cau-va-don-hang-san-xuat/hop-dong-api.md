@@ -394,7 +394,7 @@ Ví dụ một phần kết quả của khối Nguyên liệu:
            "ready_date_tax": null, "values": {"formula": "CT-01"}}]}
 ```
 
-Ngưỡng ghi: 400 ms cho đơn 20 dòng. Giá trị của ô kiểm theo `data_type` (ngày phải là ngày, chọn phải nằm trong `options`); ô lạ không có trong khai báo thì bỏ qua và trả cảnh báo.
+Ngưỡng ghi: 400 ms cho đơn 20 dòng. Giá trị của ô kiểm theo `data_type` (ngày phải là ngày, chọn phải nằm trong `options`); ô lạ không có trong khai báo thì bỏ qua và trả cảnh báo. Đã có ở máy chủ (bản 0.3): quyền mở là `production_order.read` (bảy bộ phận ngoài phạm vi đọc qua việc duyệt đang giữ); sửa, duyệt, trả lại, từ chối theo `steps_service.my_branch_codes` của bộ máy, nhánh không giữ việc trả 403, nhánh đã khóa trả 409. `locked` tính từ nhánh trên phiên mới nhất (`done` hoặc `kept`), phiên bị trả lại, từ chối, rút thì mở. Lỗi theo ô dạng `rows[i].values.<field_key>`, `rows[i].state`; cảnh báo `unknown_field` (ô lạ) và `not_passing` (duyệt khi còn dòng chưa đạt: bộ chung là *Duyệt*, khối Nguyên liệu là *Đủ tồn* hoặc *Tồn NCC*). Trả lại và từ chối thiếu lý do: 400 theo ô `reason`.
 
 ### 6.10 In đơn (M11, mẫu mặc định)
 
