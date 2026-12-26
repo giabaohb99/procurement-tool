@@ -5,6 +5,7 @@
 | 0.1 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Nháp, chờ Agent 6 rà | Cấp số khi bắt đầu lập trình |
 | 0.2 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa theo rà của Agent 6: chia popup dòng đơn giữa lát c và d (chờ A1 chốt); cách thử cảnh báo trễ; cách chấm phiếu kho khi sửa lần nhập; thêm tài khoản Chuyên viên có khóa đơn giá; tách hai popup dòng yêu cầu; bổ sung điểm so ở M5, M7, M8, M9, M12; thêm ca ở T01–T33 và bốn dòng quyền | Cấp số khi bắt đầu lập trình |
 | 0.3 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan 0.7 và bản mẫu 1.0: đóng đơn bỏ đặt tay; đơn hủy chỉ Quản lý đổi; nhắc ba số khi đóng; ô Công ty trên đơn; nút Sửa đơn (thêm T38 đề nghị); cột HSD còn lại; hộp Đổi trạng thái hai nhóm; luật Số ngày sản xuất, Kiểm tra NCC, Ngày đủ NVL; đủ tám loại chứng từ dùng bộ máy duyệt; việc duyệt mở từ Trang cá nhân | Cấp số khi bắt đầu lập trình |
+| 0.9 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | A1 đổi lại điều 29: hai danh sách giữ cột ô chọn dòng để xuất Excel các dòng đã chọn; không chọn thì xuất theo bộ lọc (M1-03, M5-05, mục 8.5) | Cấp số khi bắt đầu lập trình |
 | 0.8 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo ba điều A1 chốt: quy cách thùng ở popup dòng gõ được; phần trăm Đã nhận về là trung bình phần trăm từng dòng, mỗi dòng chặn trên 100; danh sách yêu cầu và danh sách đơn không có cột ô chọn dòng. Số âm ở ô giá bán: ô số chung bỏ dấu trừ là đạt | Cấp số khi bắt đầu lập trình |
 | 0.7 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan điều 23 mới (chốt 26/12): hàng mẫu, hàng dư có tính tiền gia công, sửa T36; bài kiểm quyền A06 đủ Q01–Q26 | Cấp số khi bắt đầu lập trình |
 | 0.6 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Đã viết kịch bản sinh bộ dữ liệu lớn và kịch bản đo; chạy thử cỡ nhỏ trên bảng tạm theo thiết kế dữ liệu 0.2 (mục 10.4) | Cấp số khi bắt đầu lập trình |
@@ -120,7 +121,7 @@ Màn dùng đúng thành phần sẵn có của ERP v2 (bảng dữ liệu, th�
 |---|---|---|---|---|
 | M1-01 | Đầu trang | Không có tiêu đề lớn; có dòng mô tả *Yêu cầu sản xuất do Kinh doanh lập...*; bên phải nút *Xuất Excel*, nút *Thêm* chỉ vai Kinh doanh thấy | | |
 | M1-02 | Hàng lọc, đúng thứ tự | Ô tìm *Tìm số yêu cầu, mã hàng, công ty...*; nút bật *Đang vướng*; ô chọn *Tất cả trạng thái* (mỗi mục kèm số đếm); ô chọn *Tất cả công ty*; các nút công cụ của bảng | | |
-| M1-03 | Cột bảng, đúng thứ tự | **Không có cột ô chọn dòng** (A1 chốt 26/12). Số yêu cầu, Ngày lập, Công ty, Thương hiệu, Sản phẩm, Đã nhận về, Trạng thái, Đang vướng, Người lập | | |
+| M1-03 | Cột bảng, đúng thứ tự | Ô chọn dòng (giữ như bản mẫu, plan điều 29 bản đổi lại), Số yêu cầu, Ngày lập, Công ty, Thương hiệu, Sản phẩm, Đã nhận về, Trạng thái, Đang vướng, Người lập | | |
 | M1-04 | Cột Đã nhận về | Phần trăm kèm thanh tiến độ, chỉ hiện khi yêu cầu đã duyệt. Cách tính (A1 chốt 26/12): trung bình phần trăm từng dòng, mỗi dòng chặn trên 100. Ví dụ dòng A nhận 6.000 trên 5.000 (tính 100), dòng B 1.000 trên 4.000 (25): ra 62,5, không phải 7.000 trên 9.000 | | |
 | M1-05 | Cột Đang vướng | Nhãn *Tạm ngưng*, *Bổ sung Pháp lý*, *Chờ phương án* lấy từ các đơn liên kết | | |
 | M1-06 | Bấm dòng | Mở trang chi tiết; không có cột thao tác | | |
@@ -189,8 +190,8 @@ M4 có hai popup: popup **sửa** mở từ trang tạo và sửa (M3), popup **
 | M5-02 | Hai thẻ | *Danh sách đơn (n)*, *Chờ lên đơn (n)* | | |
 | M5-03 | Hàng lọc thẻ Danh sách đơn | Ô tìm *Tìm số đơn, mã hàng, nơi gia công...*; nút bật *Đang duyệt*, *Đặt tay*, *Chờ tôi duyệt*; ô chọn *Tất cả trạng thái* (18 mục kèm số đếm); *Tất cả nơi gia công*; *Tất cả cảnh báo* (Lưu ý, Trễ đơn) | | |
 | M5-04 | Không dãy thẻ trạng thái | Lọc trạng thái bằng ô chọn, không bày 18 nút | | |
-| M5-05 | Cột thẻ Danh sách đơn | **Không có cột ô chọn dòng** (A1 chốt 26/12). Số đơn, Ngày đơn, Nơi gia công, Sản phẩm, Trạng thái (kèm chữ phụ *nháp*, *đang duyệt n/7*, *đủ duyệt*, *bị trả lại*, *bị từ chối*; chữ phụ hết khi đơn đã có ngày gửi; thêm *tay* khi đặt tay), Cảnh báo, Gửi NCC, Dự kiến có hàng, Đặt, Đã SX, Đã nhận, Người phụ trách | | |
-| M5-06 | Thẻ Chờ lên đơn | Câu hướng dẫn; nút *Lên đơn (n dòng)* chỉ sáng khi đã tick; vai khác thấy *Chỉ Chuyên viên Sản xuất lên đơn* | | |
+| M5-05 | Cột thẻ Danh sách đơn | Ô chọn dòng (giữ như bản mẫu, plan điều 29 bản đổi lại), Số đơn, Ngày đơn, Nơi gia công, Sản phẩm, Trạng thái (kèm chữ phụ *nháp*, *đang duyệt n/7*, *đủ duyệt*, *bị trả lại*, *bị từ chối*; chữ phụ hết khi đơn đã có ngày gửi; thêm *tay* khi đặt tay), Cảnh báo, Gửi NCC, Dự kiến có hàng, Đặt, Đã SX, Đã nhận, Người phụ trách | | |
+| M5-06 | Thẻ Chờ lên đơn | Câu hướng dẫn; nút *Lên đơn (n dòng)* chỉ sáng khi đã tick. Theo hợp đồng API 6.2 thẻ chỉ hiện cho người có quyền lập đơn, nên vai khác không thấy thẻ (bản mẫu ghi *Chỉ Chuyên viên Sản xuất lên đơn*: khác có chủ ý). Riêng Quản lý sản xuất vẫn phải tới được chỗ *Hoàn lại* (T39, Q26) | | |
 | M5-07 | Cột thẻ Chờ lên đơn | Ô tick, Yêu cầu (liên kết), Mã hàng, Tên hàng, Số yêu cầu, Đã lên đơn, Còn chờ (đậm), Ngày cần hàng, Nơi gia công mong muốn | | |
 | M5-07b | Nút *Bỏ phần còn lại* trên từng dòng (plan điều 19, **bản mẫu chưa có**) | Chuyên viên và Quản lý thấy nút; vai khác không thấy. Bấm mở hộp có ô lý do bắt buộc, để trống thì báo *Cần ghi lý do*. Dòng đã bỏ không còn ở thẻ; Quản lý có cách hoàn lại. Chỗ đặt nút và chỗ hoàn lại theo thiết kế màn của Agent 2, không chấm lệch với bản mẫu | | |
 | M5-08 | Bấm dòng đơn | Mở chi tiết đơn; không cột thao tác | | |
@@ -653,6 +654,7 @@ Mỗi ô lọc một dòng. Cách kiểm chung cho mọi dòng:
 | F5-04 | Kinh doanh xuất danh sách yêu cầu | Chỉ yêu cầu trong phạm vi của mình | |
 | F5-05 | Kinh doanh ở màn Tiến độ (nếu được mở) | Chỉ dòng thuộc yêu cầu trong phạm vi | |
 | F5-06 | Xuất 10.000 dòng | Xong trong 15 giây; nhiều hơn thì chạy nền và có thông báo khi xong | |
+| F5-07 | Xuất các dòng đã chọn (plan điều 29) | Danh sách yêu cầu và danh sách đơn: tick ba dòng rồi Xuất Excel thì tệp chỉ có ba dòng đó, kể cả khi chúng nằm ở hai trang khác nhau; bỏ tick hết thì xuất theo bộ lọc như F5-01, F5-02 | |
 
 ## 9. Đo hiệu năng (điều kiện 4.4)
 
