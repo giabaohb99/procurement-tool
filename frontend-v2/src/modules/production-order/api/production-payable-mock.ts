@@ -20,6 +20,12 @@ const PAYABLE_KINDS = new Set([1, 2, 3])
 /** Thuế suất theo nơi gia công (plan điều 49 bản 4626ed3e9); bài kiểm đổi được. Trống là không tính thuế. */
 export const MOCK_PROCESSOR_VAT: Record<number, number | null> = { 1: null, 2: 8, 3: null }
 
+/**
+ * Trường máy chủ mới (plan điều 50, 51): bài kiểm đặt để thử. `canCreate` trống là máy chủ cũ (không trả cờ);
+ * `keptFirst` đánh dấu khoản đầu là khoản giữ số và thêm câu nhắc `payable_kept`.
+ */
+export const MOCK_PAYABLE_EXTRA: { canCreate?: boolean; keptFirst: boolean } = { keptFirst: false }
+
 function findOrder(id: number): MockOrder {
   const order = getMockDb().orders.find((item) => item.id === id)
   if (!order) throw mockNotFound('đơn hàng sản xuất')
@@ -57,6 +63,7 @@ export async function mockGetPayables(orderId: number): Promise<OrderPayables> {
       not_requested: total - covered > 0,
     })
   }
+  if (MOCK_PAYABLE_EXTRA.keptFirst && entries[0]) entries[0] = { ...entries[0], kept: true, expected_amount: '0.00' }
   const payable = entries.reduce((acc, entry) => acc + Number(entry.total), 0)
   const requested = requests.reduce((acc, request) => acc + request.amount, 0)
   const paid = requests.filter((request) => request.status === 4).reduce((acc, request) => acc + request.amount, 0)
@@ -73,6 +80,10 @@ export async function mockGetPayables(orderId: number): Promise<OrderPayables> {
     })),
     entries,
     entries_total: money(payable),
+    ...(MOCK_PAYABLE_EXTRA.canCreate === undefined ? {} : { can_create_payment_request: MOCK_PAYABLE_EXTRA.canCreate }),
+    ...(MOCK_PAYABLE_EXTRA.keptFirst
+      ? { warnings: [{ code: 'payable_kept', message: 'Có khoản đã đề nghị hoặc đã trả vượt số phải trả theo lần nhập; xử lý với Tài chính' }] }
+      : {}),
     payment_requests: (order.payment_requests ?? []).map((request) => ({
       id: request.id,
       code: request.code,

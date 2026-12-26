@@ -444,6 +444,10 @@ export interface PayableEntry {
   total: string
   /** Khoản còn nợ và chưa có yêu cầu thanh toán nào đang sống trỏ vào: còn lập phiếu được. */
   not_requested: boolean
+  /** Plan điều 50: khoản giữ số vì đã có đề nghị hoặc đã trả, số ghi khác số tính theo lần nhập. Máy chủ cũ chưa trả. */
+  kept?: boolean
+  /** Số trước thuế tính theo lần nhập và đơn giá hiện tại (so với `amount` khi `kept`). */
+  expected_amount?: string
 }
 
 export interface PayableRequest {
@@ -469,4 +473,8 @@ export interface OrderPayables {
   entries: PayableEntry[]
   entries_total: string
   payment_requests: PayableRequest[]
+  /** Câu nhắc đầu thẻ, ví dụ `payable_kept` (plan điều 50). */
+  warnings?: { code: string; message: string }[]
+  /** Nút *Tạo yêu cầu thanh toán* chỉ hiện khi true (quyền payment_request.create và phạm vi công nợ phủ đơn, plan 51, 52). */
+  can_create_payment_request?: boolean
 }
