@@ -515,7 +515,7 @@ Trong lúc chờ, tệp là hàm giữ chỗ trả nguyên tình trạng đang c
 
 Câu đọc bắt đầu từ bảng đơn (lọc theo index), nối xuống dòng đơn rồi nối trái sang lần nhập. Sắp theo cột của lần nhập thì dòng không có lần nhập nằm cuối. Nếu trang sâu chậm thì chuyển sang phân trang theo mốc, không đổi tên trường.
 
-`GET /api/production-progress/export` cùng bộ lọc, đủ 27 cột.
+`GET /api/production-progress/export` cùng bộ lọc, đủ 27 cột. Đã có ở máy chủ (bản 0.3): mỗi dòng thêm `order_line_id` (khóa dòng của bảng), `lab_sent_date` (màn phân biệt *Chờ kết quả* với chưa gửi mẫu), `receipt_kind_label`; `sort` nhận mọi tên cột kể cả `receive_state`, `warning`, `lab_result`, `file_count`, tên lạ thì về mặc định (ngày đơn mới nhất). `file_count` đếm tệp gắn vào đơn.
 
 ### 7.5 Danh sách hàng cần nhận (M11, bản in)
 
