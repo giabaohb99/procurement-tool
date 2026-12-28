@@ -4,8 +4,8 @@
 |---|---|---|---|---|
 | 0.1 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Nháp, chờ Agent 6 rà | Cấp số khi bắt đầu lập trình |
 | 0.2 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa theo rà của Agent 6: chia popup dòng đơn giữa lát c và d (chờ A1 chốt); cách thử cảnh báo trễ; cách chấm phiếu kho khi sửa lần nhập; thêm tài khoản Chuyên viên có khóa đơn giá; tách hai popup dòng yêu cầu; bổ sung điểm so ở M5, M7, M8, M9, M12; thêm ca ở T01–T33 và bốn dòng quyền | Cấp số khi bắt đầu lập trình |
-| 0.4 | 28/12/2026 | Agent 6 (A1 giao) | T46 đã sửa ở 2e5cdcb4d, chạy lại đạt; ghi đúng nút và câu trên màn | bao-CR-810 |
 | 0.3 | 26/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan 0.7 và bản mẫu 1.0: đóng đơn bỏ đặt tay; đơn hủy chỉ Quản lý đổi; nhắc ba số khi đóng; ô Công ty trên đơn; nút Sửa đơn (thêm T38 đề nghị); cột HSD còn lại; hộp Đổi trạng thái hai nhóm; luật Số ngày sản xuất, Kiểm tra NCC, Ngày đủ NVL; đủ tám loại chứng từ dùng bộ máy duyệt; việc duyệt mở từ Trang cá nhân | Cấp số khi bắt đầu lập trình |
+| 0.36 | 28/12/2026 | Agent 6 (A1 giao) | T46 đã sửa ở 2e5cdcb4d, chạy lại đạt; ghi đúng nút và câu trên màn | bao-CR-810 |
 | 0.35 | 28/12/2026 | Agent 6 (A1 giao) | Thêm T46 (không hủy tay được phiếu kho do đơn sản xuất sinh), T47 (đổi ngày lần nhận về đã qua); cả hai đang có lỗi, Agent 3 sửa | bao-CR-810 |
 | 0.34 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Q35 theo A1 chốt: vai mới chọn *Chỉ phần Gia công* ngay ở hộp tạo (ERP không có nút chép vai); mục 15 ghi bài đỏ có sẵn report-access-dialog | bao-CR-810 |
 | 0.33 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Kết quả bấm thật sáu kịch bản trên dev 90f31cef4 ghi ở [ket-qua-bam-dev-2812.md](ket-qua-bam-dev-2812.md): năm kịch bản đạt; kịch bản 2 có một ca không đạt (giảm nhận về dưới tổng trả hàng không bị chặn) | bao-CR-810 |
