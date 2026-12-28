@@ -13,6 +13,13 @@ vi.mock('@/core/api', () => ({
   apiPatch: (...args: unknown[]) => apiPatch(...(args as [])),
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+const confirmMock = vi.hoisted(() => ({ answer: true, calls: [] as unknown[] }))
+vi.mock('@/shared/ui/confirm-dialog', () => ({
+  confirm: async (options: unknown) => {
+    confirmMock.calls.push(options)
+    return confirmMock.answer
+  },
+}))
 
 import { useUpdateRole } from '@/modules/hr/hooks/use-roles'
 import { RoleSourceLimitField, sourceLimitOptions } from './role-source-limit-field'
@@ -38,10 +45,27 @@ describe('ô Phạm vi công nợ và thanh toán của vai (plan Sản xuất �
     await user.click(screen.getByRole('combobox', { name: 'Phạm vi công nợ và thanh toán' }))
     await user.click(await screen.findByRole('option', { name: 'Chỉ phần Gia công' }))
     expect(onChange).toHaveBeenLastCalledWith('production')
+    //  Chọn một nguồn (siết) thì không hỏi.
+    expect(confirmMock.calls).toHaveLength(0)
     rerender(<RoleSourceLimitField value="production" readOnly={false} onChange={onChange} />)
+    confirmMock.answer = true
     await user.click(screen.getByRole('combobox', { name: 'Phạm vi công nợ và thanh toán' }))
     await user.click(await screen.findByRole('option', { name: 'Tất cả' }))
-    expect(onChange).toHaveBeenLastCalledWith('')
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(''))
+    expect(JSON.stringify(confirmMock.calls[0])).toContain('Người giữ vai này sẽ thấy mọi khoản công nợ')
+  })
+
+  it('đổi từ một nguồn sang Tất cả mà bấm Bỏ qua: không lưu, cờ giữ nguyên', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    confirmMock.answer = false
+    confirmMock.calls = []
+    render(<RoleSourceLimitField value="production" readOnly={false} onChange={onChange} />)
+    await user.click(screen.getByRole('combobox', { name: 'Phạm vi công nợ và thanh toán' }))
+    await user.click(await screen.findByRole('option', { name: 'Tất cả' }))
+    await waitFor(() => expect(confirmMock.calls).toHaveLength(1))
+    expect(onChange).not.toHaveBeenCalled()
+    confirmMock.answer = true
   })
 
   it('đổi tên vai mà không đụng ô này: gói gửi máy chủ không có source_limit, cờ đang có giữ nguyên', async () => {

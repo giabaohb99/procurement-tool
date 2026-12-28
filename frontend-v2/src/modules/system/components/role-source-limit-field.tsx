@@ -1,3 +1,4 @@
+import { confirm } from '@/shared/ui/confirm-dialog'
 import { Label } from '@/shared/ui/label'
 import { ReadOnlyValue } from '@/shared/ui/read-only-value'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
@@ -29,13 +30,28 @@ export function sourceLimitOptions(value: string, choices?: PermissionOption[]):
 
 /**
  * Ô *Phạm vi công nợ và thanh toán* của vai (cờ `source_limit`, plan Sản xuất điều 52, 55): vai giới hạn nguồn chỉ thấy công
- * nợ và yêu cầu thanh toán của nguồn đó (ví dụ bên Sản xuất chỉ thấy phần Gia công). Đổi lựa chọn là lưu ngay; không chạm ô
- * thì lượt sửa tên, mô tả không gửi cờ nên cờ đang có giữ nguyên.
+ * nợ và yêu cầu thanh toán của nguồn đó (ví dụ bên Sản xuất chỉ thấy phần Gia công). Đổi lựa chọn là lưu ngay (sang Tất cả thì
+ * hỏi xác nhận trước); không chạm ô thì lượt sửa tên, mô tả không gửi cờ nên cờ đang có giữ nguyên.
  */
 export function RoleSourceLimitField({ value, choices, readOnly, pending, onChange }: RoleSourceLimitFieldProps) {
   const options = sourceLimitOptions(value, choices)
   const current = value || ALL
   const label = options.find((option) => option.key === current)?.label ?? 'Tất cả'
+
+  //  Bỏ giới hạn là NỚI quyền xem tiền và lưu ngay, nên hỏi một câu nêu rõ hệ quả trước (A1 dặn 28/12).
+  const choose = async (saved: string) => {
+    if (saved === value) return
+    if (value && !saved) {
+      const ok = await confirm({
+        title: 'Đổi phạm vi sang Tất cả?',
+        message: 'Người giữ vai này sẽ thấy mọi khoản công nợ và yêu cầu thanh toán trong phạm vi của họ, không chỉ phần đang giới hạn.',
+        confirmLabel: 'Đổi sang Tất cả',
+        cancelLabel: 'Bỏ qua',
+      })
+      if (!ok) return
+    }
+    onChange(saved)
+  }
   return (
     <div className="max-w-md space-y-1.5">
       <Label htmlFor="role-source-limit">Phạm vi công nợ và thanh toán</Label>
@@ -45,10 +61,7 @@ export function RoleSourceLimitField({ value, choices, readOnly, pending, onChan
         <Select
           value={current}
           disabled={pending}
-          onValueChange={(next) => {
-            const saved = next === ALL ? '' : next
-            if (saved !== value) onChange(saved)
-          }}
+          onValueChange={(next) => void choose(next === ALL ? '' : next)}
         >
           <SelectTrigger id="role-source-limit" aria-label="Phạm vi công nợ và thanh toán">
             <SelectValue />
