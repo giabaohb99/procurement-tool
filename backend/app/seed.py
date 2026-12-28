@@ -862,7 +862,7 @@ STD_ROLES["ai_skill_editor"] = {"name": "Biên tập skill AI phòng ban", "perm
 #  duoc-CR-816: bốn vai trò mẫu của phần Sản xuất (định mức, tên pháp lý, mã sản phẩm). KHÔNG gán ai: anh Được gán ở màn Phân quyền.
 #  `bom`, `legal_name` vẫn nằm trong `_SYS_ENTITIES` nên `pur_manager` không có. Ma trận ở doc/erp/san-xuat/plans/261212-san-pham-p6-*.
 #  Khai SAU `_CATALOG_READ` và dòng `product` đặt sau `**_CATALOG_READ` để ghi đè quyền đọc thường của `product`.
-STD_ROLES["mfg_manager"] = {"name": "Sản xuất — Quản lý sản xuất", "perms": {
+STD_ROLES["mfg_manager"] = {"name": "Sản xuất — Quản lý sản xuất", "source_limit": "production", "perms": {
     **_CATALOG_READ,
     "product": (["read", "create", "write", "approve"], "all"),
     "bom": (["read", "create", "write", "delete", "approve", "print", "export"], "all"),
@@ -874,7 +874,7 @@ STD_ROLES["mfg_manager"] = {"name": "Sản xuất — Quản lý sản xuất", 
     "production_order": (["read", "create", "write", "approve", "cancel", "print", "export"], "all"),
     "production_price": (["read", "write"], "all"),
     #  Plan điều 52: duyệt yêu cầu thanh toán cho nơi gia công như Quản lý thu mua; CHỈ nguồn `production`
-    #  (`permissions.ROLE_SOURCE_LIMITS`), không thấy công nợ mua hàng. Ghi nhận đã chi vẫn ở Tài chính (chặn ở dịch vụ).
+    #  (cờ `source_limit` trên vai, điều 55), không thấy công nợ mua hàng. Ghi nhận đã chi vẫn ở Tài chính (chặn ở dịch vụ).
     "payable": (["read", "export"], "all"),
     "payment_request": (["read", "create", "write", "approve", "print", "export"], "all"),
 }}
@@ -911,7 +911,7 @@ STD_ROLES["mfg_sales_head"] = {"name": "Sản xuất — Trưởng phòng Kinh d
     **_CATALOG_READ,
     "production_request": (["read", "create", "write", "approve", "cancel", "print", "export"], "dept"),
 }}
-STD_ROLES["mfg_coordinator"] = {"name": "Sản xuất — Chuyên viên lên đơn", "perms": {
+STD_ROLES["mfg_coordinator"] = {"name": "Sản xuất — Chuyên viên lên đơn", "source_limit": "production", "perms": {
     **_CATALOG_READ,
     "production_request": (["read", "print", "export"], "company"),
     #  `approve` của đơn = đổi trạng thái tay, trả về tự động, bỏ phần còn lại; Hủy đơn, mở lại, hoàn lại là `cancel`.
@@ -1054,7 +1054,7 @@ def seed_standard_roles(db):
         if is_new:
             #  duoc-CR-816: vai MỚI + quyền + mô tả đi cùng MỘT giao dịch. Trước đây `Role` commit trước, quyền commit sau:
             #  sập giữa hai lần để lại vai rỗng mà lần sau coi là "đã có" (D-018) và không bao giờ nạp quyền.
-            role = Role(code=code, name=info["name"])
+            role = Role(code=code, name=info["name"], source_limit=info.get("source_limit", ""))
             db.add(role)
             db.flush()
         # bao-CR-428: mô tả chỉ điền khi trống — chạy cho cả vai trò cũ, KHÔNG qua cổng FORCE_SYNC.

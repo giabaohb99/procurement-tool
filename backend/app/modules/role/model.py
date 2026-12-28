@@ -18,6 +18,10 @@ class Role(Base, AuditMixin):
     #  xong. Sắp xếp luôn kèm `id` làm khóa phụ để hai vai trò cùng số không
     #  đảo chỗ nhau mỗi lần nạp.
     sort_order: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    #  Plan Sản xuất điều 55 (28/12): vai chỉ được thấy / lập / duyệt công nợ và yêu cầu thanh toán của MỘT số nguồn
+    #  (`source_type`), cách nhau dấu phẩy, vd `production`. Rỗng là không giới hạn. Nằm trên chính vai nên chép vai (lập vai
+    #  mới cùng cấu hình) thì cờ đi theo; `core/scoping` AND điều kiện nguồn vào grant của vai (migration sxdh837).
+    source_limit: Mapped[str] = mapped_column(String(100), default="", server_default="")
 
 
 class Permission(Base, AuditMixin):

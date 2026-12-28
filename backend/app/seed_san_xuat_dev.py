@@ -111,9 +111,12 @@ def resync_production_roles(db) -> list[str]:
     done = []
     for code in production_role_codes():
         info = STD_ROLES[code]
-        if db.query(Role).filter(Role.code == code).first() is None:
-            db.add(Role(code=code, name=info["name"], created_by=ACTOR, updated_by=ACTOR))
-            db.flush()
+        role = db.query(Role).filter(Role.code == code).first()
+        if role is None:
+            role = Role(code=code, name=info["name"], created_by=ACTOR, updated_by=ACTOR)
+            db.add(role)
+        role.source_limit = info.get("source_limit", "")   # điều 55: cờ giới hạn nguồn theo bản seed (chỉ dev)
+        db.flush()
         resync_role_perms(db, code, info["perms"])   # tự commit
         done.append(code)
     return done

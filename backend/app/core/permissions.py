@@ -246,13 +246,16 @@ ENTITIES = [
 #  này (test_dong_bo_giao_dien_v2.py). Không liên quan tới ENTITY `import` của phân hệ Quản lý import.
 ACTIONS = ["read", "create", "write", "delete", "approve", "cancel", "print", "export", "import"]
 
-#  Vai chỉ được thấy, lập, duyệt chứng từ của MỘT số nguồn (`source_type`) trên các entity dùng chung nhiều nguồn (plan Sản
-#  xuất điều 52, 26/12): bên Sản xuất lập và duyệt yêu cầu thanh toán, xem công nợ của nguồn `production`, KHÔNG thấy công nợ
-#  mua hàng của Thu mua. `core/scoping` AND điều kiện nguồn vào grant của các vai này; vai khác không đổi.
-ROLE_SOURCE_LIMITS: dict[str, dict[str, tuple[str, ...]]] = {
-    code: {"payable": ("production",), "payment_request": ("production",)}
-    for code in ("mfg_coordinator", "mfg_manager")
-}
+#  Entity dùng chung nhiều nguồn (`source_type`) mà cờ `tab_role.source_limit` giới hạn (plan Sản xuất điều 52, 55): bên Sản xuất
+#  lập và duyệt yêu cầu thanh toán, xem công nợ của nguồn `production`, KHÔNG thấy công nợ mua hàng của Thu mua.
+SOURCE_LIMITED_ENTITIES: frozenset[str] = frozenset({"payable", "payment_request"})
+#  Nguồn hợp lệ của cờ (khớp `payment_request.service.SOURCE_TYPES`).
+SOURCE_LIMIT_CHOICES: tuple[str, ...] = ("goods", "shipping", "import_cost", "production")
+
+
+def parse_source_limit(text: str | None) -> tuple[str, ...]:
+    """`"production, goods"` -> `("production", "goods")`; rỗng là không giới hạn."""
+    return tuple(dict.fromkeys(p.strip() for p in (text or "").split(",") if p.strip()))
 
 # Nhãn tiếng Việt để hiển thị ở màn cấu hình phân quyền
 ENTITY_LABELS = {
