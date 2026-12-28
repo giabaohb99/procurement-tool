@@ -248,3 +248,23 @@ def test_luu_tren_ba_lan_vi_pham_bi_chan_truoc_hang_cho(db):
     with pytest.raises(FieldErrors):
         _batch(w, create=[{"kind": 5, "doc_date": today, "qty": "100"} for _ in range(4)])
     assert w.db.query(ProductionReceipt).filter_by(order_line_id=w.line.id).count() == 3
+
+
+def test_nhan_ve_rong_vuot_da_san_xuat_chi_nhac(db):
+    """A1 chốt 28/12: nhận về ròng lớn hơn đã sản xuất thì vẫn lưu, chỉ nhắc; chỉ nhắc khi lượt làm lệch thêm."""
+    w = build_world(db)
+    today = w.today.isoformat()
+    out = _batch(w, create=[{"kind": 1, "doc_date": today, "qty": "300"}])
+    assert not any(x["code"] == "received_over_produced" for x in out["warnings"])
+    w.db.expire_all()
+    from kho_factory import receipt
+    receipt(w.env, "1000", warehouse_id=w.ngc)   # nơi gia công có sẵn hàng để nhận về trước
+    out = _batch(w, create=[{"kind": 4, "doc_date": today, "qty": "400"}])
+    assert out["summary"]["failed"] == 0, out
+    warn = [x for x in out["warnings"] if x["code"] == "received_over_produced"]
+    assert warn and warn[0]["message"] == "Đã nhận về 400 nhiều hơn đã sản xuất 300, kiểm lại số", out["warnings"]
+    out = _batch(w, create=[{"kind": 1, "doc_date": today, "qty": "50"}])
+    assert not any(x["code"] == "received_over_produced" for x in out["warnings"]), "lượt làm bớt lệch thì không nhắc"
+    prod = next(r for r in w.db.query(ProductionReceipt).filter_by(order_line_id=w.line.id, kind=1) if r.qty == D("300"))
+    out = _batch(w, update=[{"id": prod.id, "qty": "100"}])
+    assert any(x["code"] == "received_over_produced" for x in out["warnings"]), "giảm lần nhập làm lệch thêm thì nhắc"
