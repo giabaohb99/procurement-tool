@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 0.1 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Sáu kịch bản A1 giao, bấm trên dev bản máy chủ 90f31cef4 | bao-CR-810 |
 | 0.2 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Lượt hai trên dev 0d3de19d9: bấm lại các lỗi đã sửa, Tiến độ, In, Danh sách nhận hàng (mục 5) | bao-CR-810 |
+| 0.3 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Lượt ba trên dev 2eab549bc (mục 6) | bao-CR-810 |
 
 ## Mục lục
 
@@ -12,6 +13,7 @@
 - [3. Lỗi tìm được](#3-lỗi-tìm-được)
 - [4. Chứng từ thử còn trên dev](#4-chứng-từ-thử-còn-trên-dev)
 - [5. Lượt hai trên dev 0d3de19d9](#5-lượt-hai-trên-dev-0d3de19d9)
+- [6. Lượt ba trên dev 2eab549bc](#6-lượt-ba-trên-dev-2eab549bc)
 
 ## 1. Phạm vi
 
@@ -94,3 +96,16 @@ Lỗi nhỏ thêm:
 
 - Dải tổng trong popup tính theo số đang gõ, nên hiện *Đã nhận về -50* trước khi lưu.
 - Trang phiếu nhận do đơn sinh vẫn ghi *Vẫn sửa được ghi chú, số và ngày hóa đơn*, dù máy chủ đã khóa sửa.
+
+## 6. Lượt ba trên dev 2eab549bc
+
+Trên DHSX00088 (có trả hàng 100):
+
+| Mục | Kết quả | Ghi chú |
+|---|---|---|
+| Đổi ngày nhận về sớm hơn rồi muộn hơn | Đạt | Nhập thành phẩm lùi về 26/12 (PN00241); nhận về 28/12 → 27/12 (PC00243) → 28/12 (PC00247); không bị chặn oan, số giữ nguyên |
+| Số nhận về âm khi đang gõ | Đạt | Dải tổng tô đỏ, kèm câu nhắc bỏ hoặc giảm Trả hàng; ô số lượng không nhận dấu trừ |
+| Nhận về nhiều hơn đã sản xuất | Đạt | Hiện nhắc *Đã nhận về 650 nhiều hơn đã sản xuất 600*, vẫn lưu; lần thử đã bỏ để dọn dữ liệu |
+| KHO_QL mở phiếu nhận do đơn sinh | Đạt | Các ô chữ chỉ xem, không có nút Lưu, hiện câu máy chủ |
+| Lập và duyệt yêu cầu thanh toán Gia công | Đạt | YCTT00203, 1.296.000 đ, SX_QL duyệt; không có nút Ghi nhận chi, Hoàn tiền |
+
