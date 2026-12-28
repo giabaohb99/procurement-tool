@@ -24,6 +24,7 @@ import {
 } from '@/modules/hr/utils/system-admin-role'
 import { rowsToMatrix, toPermissionPayload } from '../utils/permission-matrix-cells'
 import { RoleNameInlineEdit } from './role-name-inline-edit'
+import { RoleSourceLimitField } from './role-source-limit-field'
 import { RolePermissionMatrix } from './role-permission-matrix'
 import { SensitivePermissionWarning } from './sensitive-permission-warning'
 import { RoleSidePanel } from './role-side-panel'
@@ -171,6 +172,15 @@ export function RolePermissionRolesTab({
                 </PermissionGate>
               </div>
             </div>
+
+            <RoleSourceLimitField
+              key={selectedRole.id}
+              value={selectedRole.source_limit ?? ''}
+              choices={meta?.source_limit_choices}
+              readOnly={!canWriteRole}
+              pending={updateRole.isPending}
+              onChange={(next) => updateRole.mutate({ roleId: selectedRole.id, source_limit: next })}
+            />
 
             {viewingAdminRole && (
               <p className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">

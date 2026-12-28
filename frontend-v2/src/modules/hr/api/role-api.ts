@@ -18,7 +18,7 @@ export const roleApi = {
   create: (payload: { code: string; name: string; description?: string }) =>
     apiPost<Role>(BASE_URL, payload),
 
-  update: (id: number, payload: { name?: string; description?: string }) =>
+  update: (id: number, payload: { name?: string; description?: string; source_limit?: string }) =>
     apiPatch<Role>(`${BASE_URL}/${id}`, payload),
 
   remove: (id: number) => apiDelete<null>(`${BASE_URL}/${id}`),
