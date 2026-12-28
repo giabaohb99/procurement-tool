@@ -564,9 +564,12 @@ TREE["children"].extend([
 <li>Có thêm phiếu chuyển 500 từ kho công ty về kho nơi gia công. Ghi chú: <em>Tự sinh từ đơn DHSX00082 dòng 1 lần nhập 2: chuyển ngược phần giảm 500 (sửa số nhận về kho 2.000 -&gt; 1.500)</em>.</li>
 <li>Kho công ty còn 1.500, đúng số mới. Đây không phải hàng bị trả lại.</li>
 </ul>
-<p>Giảm số Trả hàng cũng làm như vậy, theo chiều ngược lại. Còn giảm số Nhập thành phẩm, Nhập mẫu, Nhập dư thì máy hủy phiếu cũ và lập phiếu mới theo số mới. Đổi ngày, kho, số lô hoặc bỏ hẳn lần nhập thì phiếu cũ cũng bị hủy.</p>
-<p><strong>Thấy số sai thì báo bên Sản xuất sửa ở đơn, không sửa ở phiếu kho.</strong> Phiếu nhập và phiếu gửi không có nút <strong>Hủy phiếu</strong>, đầu phiếu ghi <em>Phiếu do hệ thống sinh từ chứng từ khác; muốn đổi thì đổi ở chứng từ gốc.</em></p>
-<p><strong>Lưu ý:</strong> phiếu <em>Nhận chuyển tới</em> đi kèm hiện vẫn còn nút <strong>Hủy phiếu</strong>. Đừng bấm: hàng sẽ treo ở <em>Đang vận chuyển</em> trong khi đơn sản xuất vẫn ghi đã nhận đủ. Trước khi hủy một phiếu <em>Nhận chuyển tới</em>, xem ô <strong>Ghi chú</strong>: mở đầu là <em>Tự sinh từ đơn DHSX…</em> thì để nguyên.</p>
+<p>Giảm số Trả hàng cũng làm như vậy, theo chiều ngược lại. Còn giảm số Nhập thành phẩm, Nhập mẫu, Nhập dư thì máy hủy phiếu cũ và lập phiếu mới theo số mới. Đổi ngày, hoặc đổi số lô của mã quản theo lô, cũng vậy. Bỏ hẳn lần nhập thì máy hủy phiếu và không lập phiếu mới. Mỗi phiếu bị hủy có thêm một phiếu ghi chú <em>Hủy phiếu …</em>, cũng do máy lập.</p>
+<p><strong>Thấy số sai thì báo bên Sản xuất sửa ở đơn, không sửa ở phiếu kho.</strong> Không ai hủy tay được các phiếu này:</p>
+<ul>
+<li>Phiếu nhập và phiếu gửi: không có nút <strong>Hủy phiếu</strong>, đầu phiếu ghi <em>Phiếu do hệ thống sinh từ chứng từ khác; muốn đổi thì đổi ở chứng từ gốc.</em></li>
+<li>Phiếu <em>Nhận chuyển tới</em>: nút <strong>Hủy phiếu</strong> mờ, đầu phiếu ghi <em>Phiếu do Đơn hàng sản xuất DHSX… sinh ra, muốn sửa thì sửa ở đơn.</em></li>
+</ul>
 
 <h2>Kiểm kê: tồn thực tế lệch số trên máy</h2>
 <ol>
