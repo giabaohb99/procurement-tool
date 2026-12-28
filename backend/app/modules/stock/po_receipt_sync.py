@@ -843,8 +843,12 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
             db.commit()
             return True
         try:
+            #  retry=False: giao dịch này đang giữ khóa các dòng chờ của nhóm; kẹt khóa thì lùi cả vòng, tính lại ở vòng sau
+            #  (không để hàm xác nhận lùi rồi tự làm lại khi đã mất khóa dòng chờ).
             result = posting_service.post_stock_doc(db, doc_id, actor_id, acknowledged=True, enforce_maker_checker=False,
-                                                    may_backdate=True)
+                                                    may_backdate=True, retry=False)
+        except posting_service.ConcurrentWrite:
+            return True
         except HTTPException as exc:
             if exc.status_code in (400, 404, 409):
                 db.rollback()
@@ -892,7 +896,10 @@ def _run_round(db: Session, po_id: int, delivery_id: int, warehouse_code: str, a
         old_date = old_doc.doc_date
         try:
             result = posting_service.cancel_stock_doc(
-                db, old_doc.id, actor_id, f"Thu mua giảm số nhận ĐMH {po.code} lần giao {delivery.delivery_no}", allow_auto=True)
+                db, old_doc.id, actor_id, f"Thu mua giảm số nhận ĐMH {po.code} lần giao {delivery.delivery_no}", allow_auto=True,
+                retry=False)
+        except posting_service.ConcurrentWrite:
+            return True          # đã lùi cả vòng: tính lại ở vòng sau
         except HTTPException as exc:
             if exc.status_code in (400, 404, 409):
                 db.rollback()
