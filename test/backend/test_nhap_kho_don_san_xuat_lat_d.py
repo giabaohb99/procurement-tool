@@ -189,3 +189,62 @@ def test_dieu53_luot_tren_ba_lan_chi_luu_cho_ghi_so_roi_ghi_lan_luot_qua_retry(d
         assert res["state"] == int(ProductionReceiptState.POSTED), res
         db.expire_all()
         assert db.get(ProductionOrderLine, w.line.id).qty_produced == D("30") + 100 * done
+
+
+# ── Nhận về không nhỏ hơn Trả hàng, chặn ngay lúc lưu (A1 chốt 28/12, ca Agent 4 trên dev) ─────────────────────────────
+
+
+def _other_goods_and_moves(w):
+    """Kho công ty có sẵn 1.000 cùng mã của đơn khác; đơn này nhập 600, nhận về 400, trả 100."""
+    from kho_factory import receipt
+
+    receipt(w.env, "1000", warehouse_id=w.cty)
+    today = w.today.isoformat()
+    _batch(w, create=[{"kind": 1, "doc_date": today, "qty": "600"}, {"kind": 4, "doc_date": today, "qty": "400"},
+                      {"kind": 5, "doc_date": today, "qty": "100"}])
+    rows = {r.kind: r for r in w.db.query(ProductionReceipt).filter_by(order_line_id=w.line.id)}
+    return rows[4], rows[5]
+
+
+def test_luu_giam_nhan_ve_duoi_tra_hang_bi_chan_khong_ghi_gi(db):
+    w = build_world(db)
+    home, back = _other_goods_and_moves(w)
+    with pytest.raises(FieldErrors) as exc:
+        _batch(w, update=[{"id": home.id, "qty": "50"}])
+    err = exc.value.errors[0]
+    assert err["field"] == "update[0].qty"
+    assert err["message"] == "Không giảm được: 100 đã trả lại nơi gia công từ lần nhận về này; bỏ hoặc giảm Trả hàng trước"
+    db.expire_all()
+    assert db.get(ProductionReceipt, home.id).qty == D("400"), "không ghi gì"
+    with pytest.raises(FieldErrors) as exc:
+        _batch(w, cancel=[home.id])
+    assert exc.value.errors[0]["field"] == "cancel[0]"
+
+
+def test_luu_tra_hang_vuot_nhan_ve_bi_chan(db):
+    w = build_world(db)
+    home, back = _other_goods_and_moves(w)
+    with pytest.raises(FieldErrors) as exc:
+        _batch(w, update=[{"id": back.id, "qty": "500"}])
+    assert exc.value.errors[0]["message"] == "Không trả được: dòng này mới nhận về 400; trả hàng không vượt số đã nhận về"
+    with pytest.raises(FieldErrors) as exc:
+        _batch(w, create=[{"kind": 5, "doc_date": w.today.isoformat(), "qty": "301"}])
+    assert exc.value.errors[0]["field"] == "create[0].qty"
+
+
+def test_luu_cung_luot_giam_nhan_ve_va_bo_tra_hang_thi_qua(db):
+    w = build_world(db)
+    home, back = _other_goods_and_moves(w)
+    out = _batch(w, update=[{"id": home.id, "qty": "50"}], cancel=[back.id])
+    assert out["summary"]["failed"] == 0, out
+    assert out["line"]["qty_received"] == "50.000"
+
+
+def test_luu_tren_ba_lan_vi_pham_bi_chan_truoc_hang_cho(db):
+    """Lượt lớn (điều 53) cũng bị chặn ngay lúc lưu, không vào hàng chờ ghi sổ."""
+    w = build_world(db)
+    home, back = _other_goods_and_moves(w)
+    today = w.today.isoformat()
+    with pytest.raises(FieldErrors):
+        _batch(w, create=[{"kind": 5, "doc_date": today, "qty": "100"} for _ in range(4)])
+    assert w.db.query(ProductionReceipt).filter_by(order_line_id=w.line.id).count() == 3

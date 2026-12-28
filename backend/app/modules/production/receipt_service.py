@@ -301,6 +301,7 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         if current is None or not current.is_cancelled or current.state == int(ProductionReceiptState.REMOVED):
             errors.append({"field": f"restore[{i}]",
                            "message": f"Lần nhập thôi bỏ {i + 1}: chỉ thôi bỏ được lần đã bỏ mà phiếu kho chưa gỡ xong"})
+    errors += _line_move_errors(existing, staged_new, staged_update, data)
     if errors:
         raise FieldErrors(errors)
 
@@ -414,6 +415,56 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
 
 
 _MOVE_KINDS = (int(ProductionReceiptKind.BRING_HOME), int(ProductionReceiptKind.RETURN))
+
+
+def _line_move_errors(existing: dict, staged_new: list[dict], staged_update: list, data: ReceiptBatchIn) -> list[dict]:
+    """Lớp chặn thứ nhất (A1 chốt 28/12, Agent 4 bắt trên dev): sau cả lượt, tổng NHẬN VỀ của dòng không nhỏ hơn tổng TRẢ
+    HÀNG. Tính trên kết quả CUỐI của cả lượt (thêm, sửa, bỏ, thôi bỏ), nên lượt vừa giảm nhận về vừa bỏ trả hàng vẫn qua; chỉ
+    chặn khi lượt làm lệch thêm. Không dựa vào tồn kho (kho công ty có hàng cùng mã của đơn khác). Lớp thứ hai là
+    `receipt_sync._guard_line_moves` lúc ghi sổ (kín Làm lại, Ghi sổ tiếp). Cùng câu báo với lớp đó."""
+    from .receipt_sync import reduce_home_message, return_over_message
+
+    home, back = int(ProductionReceiptKind.BRING_HOME), int(ProductionReceiptKind.RETURN)
+
+    def totals(rows) -> tuple[Decimal, Decimal]:
+        homes = sum((q for k, q in rows if k == home), ZERO)
+        return homes, sum((q for k, q in rows if k == back), ZERO)
+
+    before = {rid: (int(r.kind), ZERO if r.is_cancelled else (r.qty or ZERO)) for rid, r in existing.items()
+              if int(r.kind) in _MOVE_KINDS}
+    after = dict(before)
+    first_field: dict[int, str] = {}   # kind -> ô đầu tiên làm lệch (để báo đúng ô)
+    for i, (current, values) in enumerate(staged_update):
+        if current.id in after and values.get("qty") is not None:
+            kind, old = after[current.id]
+            after[current.id] = (kind, values["qty"])
+            if (kind == home and values["qty"] < old) or (kind == back and values["qty"] > old):
+                first_field.setdefault(kind, f"update[{i}].qty")
+    for i, rid in enumerate(data.cancel):
+        if rid in after:
+            kind, _old = after[rid]
+            after[rid] = (kind, ZERO)
+            if kind == home:
+                first_field.setdefault(home, f"cancel[{i}]")
+    for rid in data.restore:
+        if rid in after:
+            after[rid] = (after[rid][0], existing[rid].qty or ZERO)
+    new_rows = []
+    for i, values in enumerate(staged_new):
+        kind = int(values.get("kind") or 0)
+        if kind in _MOVE_KINDS:
+            new_rows.append((kind, values.get("qty") or ZERO))
+            if kind == back:
+                first_field.setdefault(back, f"create[{i}].qty")
+    homes_b, returns_b = totals(before.values())
+    homes_a, returns_a = totals([*after.values(), *new_rows])
+    if returns_a <= homes_a or returns_a - homes_a <= returns_b - homes_b:
+        return []
+    if homes_a < homes_b:
+        return [{"field": first_field.get(home, "receipts"),
+                 "message": reduce_home_message(returns_a, single_home=sum(1 for k, _q in before.values()
+                                                                           if k == home) == 1)}]
+    return [{"field": first_field.get(back, "receipts"), "message": return_over_message(homes_a)}]
 SYNC_NOW_LIMIT = 3   # plan điều 53: lượt lưu tới 3 lần nhập cần ghi sổ thì ghi ngay, nhiều hơn thì để màn ghi lần lượt
 
 
