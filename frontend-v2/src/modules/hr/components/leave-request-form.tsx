@@ -24,6 +24,7 @@ import { LeaveHandoverEditor } from './leave-handover-editor'
 import { LeaveRequestLinesEditor } from './leave-request-lines-editor'
 import { LeaveRequestPeriodsEditor } from './leave-request-periods-editor'
 import type { LeaveRequest } from '../types/leave'
+import { takerOptions } from '../utils/leave-taker-options'
 
 interface LeaveRequestFormProps {
   value: LeaveFormValues
@@ -74,10 +75,6 @@ export function LeaveRequestForm({ value, onChange, request }: LeaveRequestFormP
     { enabled: canPickTaker },
   )
   const employees = employeeData?.items ?? []
-  const employeeOptions = employees.map((e) => ({
-    value: String(e.id),
-    label: `${e.full_name} (${e.code})`,
-  }))
 
   const isHourly = isHourlyForm(value)
   //  NGƯỜI NGHỈ mặc định là CHÍNH MÌNH — đó là đường đi của gần như mọi tờ đơn.
@@ -86,6 +83,11 @@ export function LeaveRequestForm({ value, onChange, request }: LeaveRequestFormP
   //  xem đơn sẽ đứng tên ai, và câu đó lại nằm ngay chỗ đáng ra là câu trả lời.
   const { user } = useAuth()
   const takerId = value.employee_id || request?.employee_id || user?.employee_id || 0
+  const employeeOptions = takerOptions(employees, takerId, {
+    picked: value.employee_id === takerId ? value.employee_name : '',
+    request: request?.employee_id === takerId ? request?.employee_name : '',
+    self: user?.employee_id === takerId ? user?.full_name : '',
+  })
 
   //  Loại nghỉ dùng để tra số ngày gợi ý: lấy dòng ĐẦU. Nó chỉ quyết định một
   //  thứ — có trừ ngày lễ hay không (`exclude_holiday`) — và đơn nhiều loại thì
