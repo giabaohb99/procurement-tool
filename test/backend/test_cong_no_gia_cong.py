@@ -161,3 +161,16 @@ def test_dh63_bo_lan_thu_hai_cua_hoa_don_gom_thi_giu_khoan_va_nhac(db):
     out = _batch(w, cancel=[second.id])
     assert any(x["code"] == "payable_has_payment" for x in out["warnings"]), out["warnings"]
     assert [float(p.total) for p in _payables(db)] == [2000.0, 1000.0], "khoản trong hóa đơn gom không bị xóa"
+
+
+def test_nhat_ky_don_gia_va_so_dat_bo_duoi_000(db):
+    """Số trong lịch sử thao tác đọc như trên màn: 1000.0000 -> 1.000, 5000.000 -> 6.000 (A1 giao 28/12)."""
+    from app.modules.audit.model import AuditLog
+
+    w = build_world(db)
+    order = db.get(ProductionOrder, w.order.id)
+    payable_service.set_price(db, order, db.get(ProductionOrderLine, w.line.id), D("1000"), USER)
+    _batch(w, qty_ordered="6000")
+    msgs = [m for (m,) in db.query(AuditLog.message).filter(AuditLog.entity_id == w.order.id)]
+    assert any(m.endswith("(trống) -> 1.000") for m in msgs), msgs
+    assert any("số đặt 5.000 -> 6.000" in m for m in msgs), msgs

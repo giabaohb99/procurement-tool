@@ -185,7 +185,10 @@ def _sync(db: Session, receipt, actor_id: int) -> SyncResult:
         #  Giảm số lần nhận về / trả hàng: chuyển NGƯỢC đúng phần chênh thay vì hủy cả phiếu rồi lập lại (Agent 6 bắt 26/12,
         #  kb13): nhập 3.000, nhận về 2.000, trả 300 — kho công ty còn 1.700, hủy phiếu 2.000 trước là thiếu tồn giữa chừng
         #  dù kết quả cuối (nhận về 1.500, công ty còn 1.200) hợp lệ. Thiếu thật (giảm dưới phần đã đi tiếp) thì Kho vẫn chặn.
-        back_doc = _create(db, back_plan, receipt, order, line, posted - qty, actor_id)
+        label = KIND_LABELS.get(int(receipt.kind or 0), "lần nhập")
+        back_doc = _create(db, back_plan, receipt, order, line, posted - qty, actor_id,
+                           f": chuyển ngược phần giảm {_qty_text(posted - qty)} (sửa số {label} "
+                           f"{_qty_text(posted)} -> {_qty_text(qty)})")
         _post(posting_service, db, back_doc, actor_id, back_plan.to_warehouse_id)
         return _finish(db, receipt, ProductionReceiptState.POSTED, qty, forward[-1][0], actor_id)
 
@@ -199,11 +202,58 @@ def _sync(db: Session, receipt, actor_id: int) -> SyncResult:
         _post(posting_service, db, new_doc, actor_id, plan.to_warehouse_id)
         for doc, _q in live:
             _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập")
+    elif _post_transfer_first(db, plan, line, live, qty):
+        #  Agent 4 rà 28/12: đổi ngày / kho / lô của lần nhận về sau khi đã có trả hàng và phiếu ngược (F2.000, B500): hủy
+        #  cũ trước thì kho công ty thiếu giữa chừng dù kết quả cuối hợp lệ. Thử trước trên số tồn hiện có, đi được thì
+        #  chuyển mới trước rồi gỡ cũ (cũ trước mới sau).
+        _post(posting_service, db, new_doc, actor_id, plan.to_warehouse_id)
+        for doc, _q in live:
+            _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập")
     else:
         for doc, _q in reversed(live):
             _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập")
         _post(posting_service, db, new_doc, actor_id, plan.to_warehouse_id)
     return _finish(db, receipt, ProductionReceiptState.POSTED, qty, new_doc, actor_id)
+
+
+def _post_transfer_first(db: Session, plan: _Plan, line, live: list[tuple], qty: Decimal) -> bool:
+    """Phiếu chuyển lập lại cả phiếu: chọn thứ tự để tồn không âm giữa chừng. Mô phỏng trên tồn hiện có của các ngăn liên
+    quan: thứ tự mặc định (gỡ cũ mới trước, rồi chuyển mới) đi được thì giữ; không thì thử chuyển mới trước rồi gỡ cũ (cũ
+    trước). Cả hai không đi được thì giữ mặc định để Kho báo đúng chỗ thiếu. Mã theo lô hoặc dòng khác đơn vị tồn: giữ mặc
+    định (không mô phỏng được chính xác)."""
+    from sqlalchemy import func
+
+    from app.modules.product.model import Product
+    from app.modules.stock.model import StockBalance
+
+    product = db.get(Product, plan.product_id)
+    if product is None or getattr(product, "track_lot", False) \
+            or (line.unit_id and product.stock_unit_id and int(line.unit_id) != int(product.stock_unit_id)):
+        return False
+    moves_old = [(int(doc.warehouse_id), int(doc.dest_warehouse_id or doc.to_warehouse_id or 0), q) for doc, q in live]
+    if any(not dst for _src, dst, _q in moves_old):
+        return False
+    new_move = (plan.warehouse_id, plan.to_warehouse_id, qty)
+    ids = {w for src, dst, _q in moves_old + [new_move] for w in (src, dst)}
+    balance = dict.fromkeys(ids, ZERO)
+    for wid, total in (db.query(StockBalance.warehouse_id, func.sum(StockBalance.qty))
+                       .filter(StockBalance.product_id == product.id, StockBalance.warehouse_id.in_(ids))
+                       .group_by(StockBalance.warehouse_id)):
+        balance[int(wid)] = _dec(total)
+
+    def feasible(steps) -> bool:
+        stock = dict(balance)
+        for src, dst, q in steps:
+            if stock.get(src, ZERO) < q:
+                return False
+            stock[src] = stock.get(src, ZERO) - q
+            stock[dst] = stock.get(dst, ZERO) + q
+        return True
+
+    undo = [(dst, src, q) for src, dst, q in moves_old]          # gỡ một phiếu = chuyển ngược số của nó
+    if feasible(list(reversed(undo)) + [new_move]):
+        return False
+    return feasible([new_move] + undo)
 
 
 # ── Dựng phiếu ───────────────────────────────────────────────────────────────────────────────────────────
@@ -274,7 +324,7 @@ def _unit_fields(db: Session, product, line, qty: Decimal) -> dict:
     return {"entry_unit_id": int(line.unit_id), "entry_qty": qty, "entry_factor": factor}
 
 
-def _create(db: Session, plan: _Plan, receipt, order, line, qty: Decimal, actor_id: int):
+def _create(db: Session, plan: _Plan, receipt, order, line, qty: Decimal, actor_id: int, note_extra: str = ""):
     from app.modules.product.model import Product
     from app.modules.stock import doc_service
     from app.modules.stock.receipt_brand import resolve_receipt_brand
@@ -288,7 +338,8 @@ def _create(db: Session, plan: _Plan, receipt, order, line, qty: Decimal, actor_
             "source_type": int(StockSourceType.PRODUCTION_ORDER), "source_id": order.id,
             "source_code": (order.code or "")[:50], "is_auto": True, "po_sync_mode": 0,
             "invoice_no": (receipt.invoice_no or "")[:255], "invoice_date": receipt.invoice_date,
-            "note": f"Tự sinh từ đơn {order.code or order.id} dòng {line.line_no} lần nhập {receipt.receipt_no}"[:500],
+            "note": (f"Tự sinh từ đơn {order.code or order.id} dòng {line.line_no} lần nhập {receipt.receipt_no}"
+                     + note_extra)[:500],
             "lines": [stock_line]}
     if plan.doc_type == int(StockDocType.RECEIPT):
         data["partner_id"] = order.processor_id or None

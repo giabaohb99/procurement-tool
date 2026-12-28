@@ -201,6 +201,8 @@ Sửa 28/12 (bên kiểm thử bắt 26/12): giảm số một lần nhận về
 
 Câu báo (28/12, A1 chốt): giảm hoặc bỏ lần nhận về mà kho công ty thiếu vì hàng đã trả lại nơi gia công thì máy báo "Không giảm được: 300 đã trả lại nơi gia công từ lần nhận về này; bỏ hoặc giảm Trả hàng trước". Chỉ đổi câu khi phần thiếu nằm gọn trong số đã trả của dòng; thiếu vì kho đã xuất đi chỗ khác thì giữ câu của Kho. Trả hàng gắn với dòng chứ không với từng lần nhận về, nên chỉ ghi *từ lần nhận về này* khi dòng có đúng một lần nhận về. Mã theo lô hoặc dòng khác đơn vị tồn giữ câu của Kho.
 
+Sửa sau rà của bên kiểm thử (28/12): đổi ngày, kho hoặc lô của lần nhận về sau khi đã có trả hàng và phiếu ngược từng bị chặn oan (gỡ phiếu cũ trước thì kho công ty thiếu giữa chừng). Nay máy thử trước trên số tồn hiện có: thứ tự cũ đi được thì giữ, không thì chuyển phiếu mới trước rồi gỡ phiếu cũ; cả hai không đi được thì để Kho báo đúng chỗ thiếu. Phiếu chuyển ngược ghi rõ "chuyển ngược phần giảm 500 (sửa số nhận về kho 2.000 -> 1.500)" để người kho đọc hiểu.
+
 Phần Kho thêm mã nguồn phiếu Đơn hàng sản xuất; phiếu tự sinh từ đơn được dùng loại Nhập mẫu dù loại đó ngưng dùng ở ô chọn (phiếu lập tay vẫn bị chặn); ba loại nhập thành phẩm, nhập mẫu, nhập dư vào danh sách khóa đổi ngăn.
 
 Mã nguồn: `backend/app/modules/production/receipt_sync.py`, `backend/app/core/stock_codes.py`, `backend/app/modules/stock/rules.py`, `backend/app/modules/stock/reason_seed.py`, `test/backend/test_dong_bo_lan_nhap_san_xuat_lat_d.py`, `test/backend/test_dong_bo_lan_nhap_dong_thoi_lat_d_mysql.py`.
