@@ -2,37 +2,36 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 28/12/2026, 09:57. (Các giờ ghi ở bản trước của tệp này là A1 ước lượng sai, không xem đồng hồ; nay đã sửa theo giờ thật của các lượt dựng.)
+**Cập nhật gần nhất:** 28/12/2026, 10:15. (Các giờ ghi ở bản trước của tệp này là A1 ước lượng sai, không xem đồng hồ; nay đã sửa theo giờ thật của các lượt dựng.)
 
 ## 1. Nhìn nhanh
 
-**Toàn bộ đợt này: `█████████░ 93%`** (26/12: 88%)
+**Toàn bộ đợt này: `██████████ 97%`** (26/12: 88%; sáng 28/12: 93%)
 
 | Phần việc | Tỷ trọng | Máy chủ | Màn hình | Agent 4 rà | Trên dev | Tổng | Còn lại |
 |---|---|---|---|---|---|---|---|
 | **Duyệt nhiều nhánh** | 15% | 100% | 100% | 100% | 60% | `█████████░ 90%` | Bấm thật trên dev với đơn sản xuất: đạt, đủ 7/7. Còn bấm lại ba loại chứng từ cũ: nghỉ phép, đặt xe, phiếu kho |
-| **Yêu cầu sản xuất** | 20% | 100% | 100% | 100% | 95% | `██████████ 99%` | Bấm thật trên dev: đạt, từ lập, duyệt tới Hoàn thành (YCSX00059). Còn chủ dự án bấm thử |
-| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 100% | 100% | 98% | 90% | `██████████ 97%` | Bấm thật trên dev: đạt, từ lên đơn, duyệt, gửi, tới đóng đơn (DHSX00087). Năm lỗi nhỏ đã sửa; danh sách đơn đo lại 216 ms, đạt |
-| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 85% | 100% | 80% | 75% | `████████░░ 85%` | **Hai lỗi nặng đã sửa và lên dev**, đang bấm lại (mục 1.1). Các bước nhập, nhận về, sửa số, đóng thiếu đều đạt trên dev |
-| **Tiến độ sản xuất và bản in danh sách hàng cần nhận** | 10% | 100% | 100% | 90% | 50% | `████████░░ 85%` | Chưa bấm thật trên dev; bấm ở lượt dựng kế |
+| **Yêu cầu sản xuất** | 20% | 100% | 100% | 100% | 95% | `██████████ 99%` | Bấm thật trên dev: đạt. Còn chủ dự án bấm thử |
+| **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 100% | 100% | 100% | 95% | `██████████ 99%` | Bấm thật trên dev: đạt; năm lỗi nhỏ đã sửa và bấm lại đạt. Còn chủ dự án bấm thử |
+| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 100% | 100% | 95% | 95% | `██████████ 97%` | Hai lỗi nặng đã sửa, bấm lại trên dev đạt. Còn lỗi đổi ngày lần nhận về (mục 1.1) |
+| **Tiến độ sản xuất và bản in danh sách hàng cần nhận** | 10% | 100% | 100% | 100% | 95% | `██████████ 99%` | Bấm thật trên dev: đạt, xuất và in được Excel. Còn chủ dự án bấm thử |
 
 ### 1.1 Lỗi còn mở
 
 | Lỗi | Mức | Tình trạng |
 |---|---|---|
-| Số nhận về thành âm khi kho còn hàng của đơn khác | Nặng | Đã sửa, rà đạt, lên dev 09:56; Agent 4 đang bấm lại |
-| Hủy tay được phiếu nhận do đơn sản xuất sinh ra | Nặng | Đã sửa, rà đạt, lên dev 09:56; Agent 4 đang bấm lại |
-| BM-039: khớp khoản nợ của công ty khác | Nặng, đường thanh toán | Dev có bản tạm; Agent 5 làm bản cuối (khớp theo công ty của khoản gắn trên dòng) |
-| Đổi ngày lần nhận về đã qua thì báo *Ghi lùi làm tồn âm* dù hợp lệ | Vừa, số không sai | Agent 3 đang sửa |
-| Nhận về nhiều hơn đã sản xuất: thêm câu nhắc, không chặn | Nhẹ | Agent 5 |
-| Phiếu nhận do đơn sinh ra vẫn cho gõ ghi chú rồi báo lỗi khi lưu | Nhẹ | Đã sửa, chờ lượt dựng kế |
+| Đổi ngày lần nhận về sang ngày muộn hơn thì báo *Ghi lùi làm tồn âm* dù hợp lệ | Vừa, số không sai | Agent 3 có bản sửa, Agent 6 đang chạy 18 ca |
+| BM-039: khớp khoản nợ của công ty khác | Nặng, đường thanh toán | Dev có bản tạm; bản cuối đã đẩy, Agent 4 đang rà |
+| Popup hiện *Đã nhận về -50* lúc đang gõ, trước khi bấm Lưu | Nhẹ | Agent 2 |
+
+Đã sửa và bấm lại đạt trên dev ngày 28/12: số nhận về âm; hủy tay phiếu nhận do đơn sinh ra; đổi tài khoản về trang chủ; năm lỗi nhỏ ở màn.
 
 ### 1.2 Kết quả bấm thật sáu kịch bản trên dev (Agent 4, 28/12, bản 90f31cef4)
 
 | Kịch bản | Kết quả |
 |---|---|
 | Đi trọn một đơn | Đạt |
-| Hàng về thiếu, sửa số, đóng đơn | Đạt, trừ một ca: số nhận về âm |
+| Hàng về thiếu, sửa số, đóng đơn | Đạt (ca số nhận về âm đã sửa, bấm lại đạt trên bản 0d3de19d9) |
 | Quên thông tin bắt buộc | Đạt |
 | Xem đơn nhiều lần nhập | Đạt |
 | Quyền xem | Đạt |
