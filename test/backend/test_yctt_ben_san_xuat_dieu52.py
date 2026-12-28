@@ -127,3 +127,14 @@ def test_sua_phieu_khong_gan_duoc_khoan_mua_hang_va_tien_treo_nguon_khac_rong(db
     assert exc.value.status_code == 403
     out = json.loads(prc.get_hanging_("NCC1", "", 0, "goods", db, cv).body)
     assert out["data"] == {"total": 0, "items": []}
+
+
+def test_dieu56_co_ghi_nhan_chi_va_hoan_tien_theo_may_chu(db):
+    """Nút *Ghi nhận chi*, *Hoàn tiền* theo cờ máy chủ: bên Sản xuất không có; Quản lý thu mua có khi phiếu đã duyệt."""
+    world, _goods, _prod, _pr_goods, pr_prod = _setup(db)
+    pr_prod.status = "approved"
+    db.commit()
+    ql = _give(db, world, "a2", "mfg_manager")
+    assert pr_service.money_flags(db, ql, pr_prod) == {"can_pay": False, "can_refund": False}
+    pm = _give(db, world, "a3", "pur_manager")
+    assert pr_service.money_flags(db, pm, pr_prod) == {"can_pay": True, "can_refund": False}
