@@ -38,7 +38,7 @@ import {
 } from '@/shared/ui/select'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { cn } from '@/shared/utils/cn'
-import { formatDate } from '@/shared/utils/format-date'
+import { taskDateText } from './task-date-text'
 
 /**
  * Tab VIỆC CẦN LÀM của Trang cá nhân.
@@ -477,7 +477,7 @@ export function ProfileTasksTab({ onCountChange }: { onCountChange?: (count: num
                            biệt việc này với việc kia. */}
                       {item.date && (
                         <span className="text-[10px] text-muted-foreground sm:hidden">
-                          {formatDate(item.date)}
+                          {taskDateText(item.type, item.date)}
                         </span>
                       )}
                     </div>
@@ -500,7 +500,7 @@ export function ProfileTasksTab({ onCountChange }: { onCountChange?: (count: num
                 <div className="flex shrink-0 items-center gap-2">
                   {item.date && (
                     <span className="hidden text-xs text-muted-foreground sm:inline">
-                      {formatDate(item.date)}
+                      {taskDateText(item.type, item.date)}
                     </span>
                   )}
 

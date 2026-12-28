@@ -63,7 +63,7 @@ import {
   withOtherType,
 } from '../utils/document-attachment-groups'
 import { AttachmentPreviewDialog } from '@/shared/attachments/attachment-preview-dialog'
-import { DocumentStatusBadge } from './document-status-badge'
+import { DocumentStatusBadge, StatusBadge } from './document-status-badge'
 import { DocumentUploadDialog } from './document-upload-dialog'
 
 interface DocumentAttachmentsCardProps {
@@ -89,6 +89,12 @@ interface DocumentAttachmentsCardProps {
    * giữ huy hiệu chỉ đọc *Hồ sơ:* cạnh tiêu đề như cũ.
    */
   documentStatus?: string
+  /**
+   * Bảng nhãn khi `documentStatus` KHÔNG phải tình trạng hồ sơ của ĐMH (none / partial / full) mà là trạng thái của chính
+   * chứng từ, ví dụ Yêu cầu thanh toán truyền `draft` / `approved`... Không truyền thì tra bảng hồ sơ ĐMH như cũ; trước đây
+   * Yêu cầu thanh toán hiện mã thô "Hồ sơ: approved".
+   */
+  documentStatusLabels?: Record<string, string>
   /**
    * Bấm huy hiệu hồ sơ ra menu chọn tình trạng (cần thêm `onDocumentStatusChange`). Chỉ có
    * tác dụng khi bật `v1Wording`.
@@ -163,6 +169,7 @@ export function DocumentAttachmentsCard({
   title = 'Chứng từ & Tài liệu đính kèm',
   maxSizeMb = 50,
   documentStatus = '',
+  documentStatusLabels,
   documentStatusEditable = false,
   onDocumentStatusChange,
   defaultDocType = OTHER_DOC_TYPE,
@@ -347,7 +354,11 @@ export function DocumentAttachmentsCard({
             {!v1Wording && documentStatus && (
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 {wording.documentStatusLabel}
-                <DocumentStatusBadge status={documentStatus} />
+                {documentStatusLabels ? (
+                  <StatusBadge status={documentStatus} labels={documentStatusLabels} />
+                ) : (
+                  <DocumentStatusBadge status={documentStatus} />
+                )}
               </span>
             )}
           </div>

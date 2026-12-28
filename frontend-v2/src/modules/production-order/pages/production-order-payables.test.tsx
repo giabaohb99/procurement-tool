@@ -71,6 +71,16 @@ describe('Thẻ Công nợ nơi gia công (plan điều 25, 49; dữ liệu mẫ
     expect(await within(body).findByText('Còn nợ 1.600.000 đ')).toBeInTheDocument()
   })
 
+  it('gõ đơn giá rồi bấm Enter cũng lưu, như rời ô', async () => {
+    openPage(31)
+    const body = await card()
+    const input = await within(body).findByLabelText('Đơn giá gia công HH-A (đ, không bắt buộc)')
+    input.focus()
+    fireEvent.change(input, { target: { value: '1.300' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => expect(getMockDb().orders.find((o) => o.id === 31)!.lines[0].unit_price).toBe(1300))
+  })
+
   it('thuế suất theo nơi gia công (chỉ xem) cộng vào khoản phải trả', async () => {
     const { MOCK_PROCESSOR_VAT } = await import('../api/production-payable-mock')
     MOCK_PROCESSOR_VAT[1] = 8
@@ -82,15 +92,17 @@ describe('Thẻ Công nợ nơi gia công (plan điều 25, 49; dữ liệu mẫ
     MOCK_PROCESSOR_VAT[1] = null
   })
 
-  it('chỉ có quyền lập yêu cầu thanh toán (plan 52): thấy thẻ và nút, không thấy ô và cột Đơn giá', async () => {
+  it('chỉ có quyền lập yêu cầu thanh toán, không có quyền xem tiền (plan 57): thẻ chỉ chỉ sang Tài chính, không gọi công nợ', async () => {
+    const payableApi = await import('../api/production-payable-api')
+    const spy = vi.spyOn(payableApi, 'getOrderPayables')
     state.perms = new Set(['production_order.read', 'payment_request.create', 'payment_request.read'])
     openPage(31)
     const body = await card()
-    await within(body).findByText('PN00120')
-    expect(within(body).queryByLabelText(/Đơn giá gia công/)).toBeNull()
-    expect(within(body).queryByRole('columnheader', { name: 'Đơn giá' })).toBeNull()
-    expect(within(body).getByRole('columnheader', { name: 'Thành tiền' })).toBeInTheDocument()
-    expect(within(body).getByRole('button', { name: /Tạo yêu cầu thanh toán/ })).toBeInTheDocument()
+    expect(within(body).getByText(/ở màn Yêu cầu thanh toán của phân hệ Tài chính/)).toBeInTheDocument()
+    expect(within(body).queryByText('PN00120')).toBeNull()
+    expect(within(body).queryByRole('button', { name: /Tạo yêu cầu thanh toán/ })).toBeNull()
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
   })
 
   it('không có quyền đơn giá: không có thẻ Công nợ', async () => {

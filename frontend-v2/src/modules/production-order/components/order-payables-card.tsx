@@ -17,7 +17,6 @@ import { formatMoney, formatUnitPrice } from '@/shared/utils/format-money'
 import { isMock } from '../api/data-source'
 import { useOrderPayables, usePatchLinePrice } from '../hooks/use-production-orders'
 import type { OrderPayables, PayableLine } from '../types/production-order'
-import { isNotFound } from '../utils/api-error'
 import { formatQty } from '../utils/format-qty'
 import { CardBodySkeleton, CardEmpty, LazyCard } from './lazy-card'
 
@@ -48,6 +47,15 @@ const REQUEST_TONE: Record<string, string> = {
  * phần Tài chính điền sẵn các khoản còn chưa đề nghị (duyệt và chi vẫn ở Tài chính).
  */
 export function OrderPayablesCard({ orderId, canSeePrice, canEditPrice }: OrderPayablesCardProps) {
+  //  Người không có quyền xem tiền (chỉ có quyền lập yêu cầu thanh toán, plan 57 hướng A): không gọi /payables (máy chủ trả
+  //  403), chỉ chỉ đường sang Tài chính.
+  if (!canSeePrice) {
+    return (
+      <LazyCard title="Công nợ nơi gia công" icon={Wallet}>
+        {() => <CardEmpty>Lập yêu cầu thanh toán cho đơn này ở màn Yêu cầu thanh toán của phân hệ Tài chính.</CardEmpty>}
+      </LazyCard>
+    )
+  }
   return (
     <LazyCard title="Công nợ nơi gia công" icon={Wallet} actions={<RemainingBadge orderId={orderId} />}>
       {() => <PayablesBody orderId={orderId} canSeePrice={canSeePrice} canEditPrice={canEditPrice} />}
@@ -67,12 +75,8 @@ function RemainingBadge({ orderId }: { orderId: number }) {
 }
 
 function PayablesBody({ orderId, canSeePrice, canEditPrice }: OrderPayablesCardProps) {
-  const { data, isLoading, error } = useOrderPayables(orderId)
+  const { data, isLoading } = useOrderPayables(orderId)
   if (isLoading) return <CardBodySkeleton rows={4} />
-  //  Người chỉ có quyền lập yêu cầu thanh toán (plan 52) khi máy chủ chưa mở đường cho họ: chỉ dẫn sang Tài chính, không báo lỗi.
-  if (!data && !canSeePrice && isNotFound(error)) {
-    return <CardEmpty>Lập yêu cầu thanh toán cho đơn này ở màn Yêu cầu thanh toán của phân hệ Tài chính.</CardEmpty>
-  }
   if (!data) return <CardEmpty>Không tải được công nợ của đơn.</CardEmpty>
   return (
     <div className="space-y-4">
@@ -177,6 +181,14 @@ function LinePrice({ orderId, line, editable }: { orderId: number; line: Payable
         className={cn('tabular-nums', error && 'border-destructive')}
         onChange={(event) => setPrice(event.target.value)}
         onBlur={save}
+        onKeyDown={(event) => {
+          //  Enter cũng lưu (Agent 4 soát dev 28/12): rời ô là đường lưu duy nhất, nên Enter chỉ cần bỏ trỏ khỏi ô; không để
+          //  Enter gửi biểu mẫu cha.
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            event.currentTarget.blur()
+          }
+        }}
       />
       {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
     </div>

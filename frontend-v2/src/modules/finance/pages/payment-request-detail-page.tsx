@@ -96,6 +96,7 @@ import { PAYABLE_SOURCE_LABELS, type Payable } from '../types/payable'
 import {
   isLeaveEncashmentPayout,
   PAYMENT_METHOD_LABELS,
+  PAYMENT_REQUEST_STATUS_LABELS,
   PAYMENT_SOURCE_LABELS,
   type PaymentApprovalCandidate,
   type PaymentMethod,
@@ -1288,6 +1289,7 @@ function PaymentRequestView({ paymentRequestId }: { paymentRequestId: number }) 
           entityId={paymentRequestId}
           canManage={can('payment_request', 'write')}
           documentStatus={req.status}
+          documentStatusLabels={PAYMENT_REQUEST_STATUS_LABELS}
           autoOpenUpload={attachRequested}
         />
 
