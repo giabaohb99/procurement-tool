@@ -148,3 +148,16 @@ def test_ban_goc_qua_tran_dong_bao_de_hieu(sx, monkeypatch):
     monkeypatch.setattr(order_service, "COPY_MAX_LINES", 0)
     res = sx.client_as(_cv2(sx)).post(f"{ORDER_URL}/{oid}/copy")
     assert res.status_code == 400 and "không nhân bản được" in res.json()["error"]["message"]
+
+
+def test_goi_y_quy_cach_thung_mo_cho_nguoi_lap_don(sx):
+    """Rà Agent 4 trên dev: trang tạo / sửa đơn gọi /meta/pack-sizes; Kinh doanh (lập yêu cầu) và Chuyên viên (lập đơn) đọc
+    được, người không có quyền Sản xuất thì 403."""
+    from san_xuat_factory import REQ_URL as URL
+
+    params = {"product_ids": str(sx.cat.p1.id)}
+    assert sx.client_as(sales(sx.world, "a1")).get(f"{URL}/meta/pack-sizes", params=params).status_code == 200
+    got = sx.client_as(coordinator(sx.world, "a2")).get(f"{URL}/meta/pack-sizes", params=params)
+    assert got.status_code == 200 and isinstance(data(got), list)
+    none = sx.world.actor("a3")
+    assert sx.client_as(none).get(f"{URL}/meta/pack-sizes", params=params).status_code == 403
