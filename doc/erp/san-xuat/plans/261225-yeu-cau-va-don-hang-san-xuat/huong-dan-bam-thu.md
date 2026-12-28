@@ -98,12 +98,10 @@ Số hóa đơn phải ghi ở lần nhập của đơn. Gõ số hóa đơn tro
 
 ## 6. Chưa thử được, đừng tính là lỗi
 
-- **SX_CV không thấy thẻ Công nợ có số tiền trên đơn**, chỉ có câu chỉ sang phân hệ Tài chính: đang chờ chủ dự án quyết Chuyên viên có được thấy tiền không.
-- **Nút *Ghi nhận chi* và *Hoàn tiền*** trên phiếu thanh toán vẫn hiện với SX_CV, SX_QL, bấm thì bị từ chối. Đang sửa.
+- **SX_CV không thấy thẻ Công nợ có số tiền trên đơn**, chỉ có câu chỉ sang phân hệ Tài chính: chủ dự án chốt ngày 28/12 là chưa cần.
 - **Ô *Tổng nợ NCC*** ở màn Công nợ phải trả của SX_CV gộp nợ gia công của mọi công ty. Không gồm nợ mua hàng.
 - **DHSX00059** là bản hỏng cũ, bỏ qua; ca giữ số xem bài A23.
 - **DHSX00030** (đóng đơn nhận thiếu) không thấy phần thiếu quay lại, vì dòng yêu cầu bị đơn mẫu khác đặt chồng. Xem bài A20 thay cho ca này.
-- **Giảm số một lần *Nhận về kho* sau khi đã có *Trả hàng*:** máy báo không đủ tồn và giữ số cũ. Số không sai, để sửa sau. Tạm thời bỏ lần trả hàng, sửa số nhận về, rồi ghi lại lần trả hàng.
 - **Lần nhập ghi sổ lỗi:** dev chưa có ca này.
 
 ## 7. Báo lỗi thế nào
