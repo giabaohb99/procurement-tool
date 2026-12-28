@@ -7,6 +7,11 @@ export interface Role {
   /** Thứ tự hiện do người quản trị kéo thả. Vai trò chưa xếp thì là 0. */
   sort_order: number
   /**
+   * Plan Sản xuất điều 55: nguồn công nợ / yêu cầu thanh toán vai được thấy (`production`...), cách nhau dấu phẩy; rỗng là
+   * không giới hạn. Máy chủ cũ chưa trả.
+   */
+  source_limit?: string
+  /**
    * Số tài khoản đang giữ vai trò — chỉ có ở `GET /api/roles` (bao-CR-428),
    * các đường trả một vai trò (tạo, sửa) không kèm.
    */
@@ -49,6 +54,8 @@ export interface PermissionMeta {
   sensitive_entities?: string[]
   sensitive_actions?: string[]
   requester_role_codes?: string[]
+  /** Nguồn hợp lệ của cờ `source_limit` kèm nhãn (plan Sản xuất điều 55). Máy chủ cũ chưa trả thì màn dùng dự phòng. */
+  source_limit_choices?: PermissionOption[]
 }
 
 /**

@@ -273,6 +273,8 @@ def create_(data: PRequestCreate, db: Session = Depends(get_db),
     """Tạo YCTT từ các dòng công nợ trong phạm vi được xem."""
     service.ensure_payables_in_scope(db, user, [ln.payable_id for ln in data.lines])
     service.ensure_source_allowed(db, user, data.source_type, "create")   # plan Sản xuất điều 52
+    if any(not ln.payable_id for ln in data.lines) or not data.lines:
+        service.ensure_company_in_scope(db, user, data.company_id)   # BM-039: dòng gõ tay mang công ty người gọi gửi
     reqs = service.create_requests(db, data, user.id)
     return success([_out(db, r) for r in reqs],
                    f"Đã tạo {len(reqs)} phiếu yêu cầu thanh toán", 201)

@@ -27,7 +27,8 @@ SORTABLE = {"code": ProductionOrder.code, "order_date": ProductionOrder.order_da
 
 
 def _warning_filter(kind: str, today: date):
-    """`notice`, `late` như cảnh báo tính lúc đọc (`order_rules.order_warning`), viết thành điều kiện SQL."""
+    """`notice`, `late` như cảnh báo tính lúc đọc (`order_rules.order_warning`), viết thành điều kiện SQL trên từng dòng (Tiến độ
+    dùng trong `CASE`)."""
     low, high = (NOTICE_AFTER_DAYS, LATE_AFTER_DAYS) if kind == "notice" else (LATE_AFTER_DAYS, None)
     open_status = ProductionOrder.status.notin_([int(s) for s in CLOSED_ORDER_STATUSES])
     unsent = [ProductionOrder.sent_date.is_(None), open_status,
@@ -37,6 +38,29 @@ def _warning_filter(kind: str, today: date):
         unsent.append(ProductionOrder.order_date >= today - timedelta(days=high))
         sent.append(ProductionOrder.send_delay_days <= high)
     return or_(and_(*unsent), and_(*sent))
+
+
+def _warning_ids_filter(kind: str, today: date, company_id: int | None = None):
+    """Cùng luật `_warning_filter` cho ô lọc danh sách đơn.
+
+    Hai nhánh (chưa gửi theo ngày đơn, đã gửi theo số ngày trễ) viết thành `id IN (nhánh 1 UNION ALL nhánh 2)`: mỗi nhánh dùng
+    được chỉ mục riêng (`ix_..._sent` sent_date + order_date, `ix_..._send_delay`). Viết `OR` thì MySQL quét cả chỉ mục công ty
+    (EXPLAIN H02 của Agent 3: 98.922 dòng, 359 ms). Hai nhánh loại trừ nhau theo `sent_date` nên không trùng id."""
+    from sqlalchemy import select, union_all
+
+    low, high = (NOTICE_AFTER_DAYS, LATE_AFTER_DAYS) if kind == "notice" else (LATE_AFTER_DAYS, None)
+    closed = [int(s) for s in CLOSED_ORDER_STATUSES]
+    a, b = aliased(ProductionOrder), aliased(ProductionOrder)
+    unsent = [a.sent_date.is_(None), a.order_date < today - timedelta(days=low), a.status.notin_(closed)]
+    sent = [b.sent_date.isnot(None), b.send_delay_days > low, b.status.notin_(closed)]
+    if high is not None:
+        unsent.append(a.order_date >= today - timedelta(days=high))
+        sent.append(b.send_delay_days <= high)
+    if company_id:   # thu hẹp ngay trong từng nhánh, khỏi lấy id của mọi công ty rồi mới lọc
+        unsent.append(a.company_id == company_id)
+        sent.append(b.company_id == company_id)
+    ids = union_all(select(a.id).where(*unsent), select(b.id).where(*sent)).subquery()
+    return ProductionOrder.id.in_(select(ids.c.id))
 
 
 def apply_filters(query, *, q: str = "", processor_id: int | None = None, warning: str | None = None,
@@ -66,7 +90,7 @@ def apply_filters(query, *, q: str = "", processor_id: int | None = None, warnin
     if date_to:
         query = query.filter(ProductionOrder.order_date <= date_to)
     if warning in ("notice", "late"):
-        query = query.filter(_warning_filter(warning, vn_today()))
+        query = query.filter(_warning_ids_filter(warning, vn_today(), company_id))
     if approving:
         query = query.filter(ProductionOrder.approval_state == int(ProductionApprovalState.APPROVING))
     if manual:

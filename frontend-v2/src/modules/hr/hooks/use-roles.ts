@@ -58,20 +58,24 @@ export function useCreateRole() {
   })
 }
 
-/** Đổi tên / mô tả một vai trò. Không đụng tới ma trận quyền. */
+/** Đổi tên / mô tả / phạm vi công nợ của một vai trò. Không đụng tới ma trận quyền. */
 export function useUpdateRole() {
   const queryClient = useQueryClient()
 
   return useMutation({
+    //  Chỉ gửi ô có đổi: máy chủ sửa theo ô được gửi (`exclude_unset`), ô vắng giữ nguyên — đổi tên không làm mất cờ
+    //  `source_limit` (plan Sản xuất điều 55).
     mutationFn: ({
       roleId,
       name,
       description,
+      source_limit,
     }: {
       roleId: number
       name?: string
       description?: string
-    }) => roleApi.update(roleId, { name, description }),
+      source_limit?: string
+    }) => roleApi.update(roleId, { name, description, source_limit }),
     onSuccess: () => {
       toast.success('Đã cập nhật vai trò')
       void queryClient.invalidateQueries({ queryKey: queryKeys.hr.roles() })
