@@ -302,6 +302,32 @@ describe('bảng Nhập kho nhiều lần', () => {
     expect(screen.queryByRole('button', { name: 'Nhập thành phẩm' })).not.toBeInTheDocument()
   })
 
+  it('máy chủ trả can_retry_receipts false (ngoài phạm vi đơn): có quyền sửa đơn vẫn không có nút Ghi sổ tiếp, Làm lại', async () => {
+    const line = await productionReceiptApi.ofLine(ORDER_ID, LINE_ID)
+    vi.spyOn(productionReceiptApi, 'ofLine').mockResolvedValue({
+      ...line,
+      can_edit_receipts: false,
+      can_retry_receipts: false,
+      receipts: [{ ...line.receipts[0], state: 1 as const }],
+    })
+    open(<Popup canEdit={false} />)
+    await screen.findByText('Bạn chỉ xem được các lần nhập kho của dòng này.')
+    expect(screen.queryByRole('button', { name: /Ghi sổ tiếp|Làm lại/ })).not.toBeInTheDocument()
+  })
+
+  it('máy chủ trả can_retry_receipts true: người không có quyền sửa đơn ở giao diện vẫn thấy Ghi sổ tiếp', async () => {
+    permission.write = false
+    const line = await productionReceiptApi.ofLine(ORDER_ID, LINE_ID)
+    vi.spyOn(productionReceiptApi, 'ofLine').mockResolvedValue({
+      ...line,
+      can_edit_receipts: false,
+      can_retry_receipts: true,
+      receipts: [{ ...line.receipts[0], state: 1 as const }],
+    })
+    open(<Popup canEdit={false} />)
+    expect(await screen.findByRole('button', { name: 'Ghi sổ tiếp' })).toBeInTheDocument()
+  })
+
   it('người chỉ xem đơn thì không có nút Ghi sổ tiếp, Làm lại', async () => {
     permission.write = false
     const line = await productionReceiptApi.ofLine(ORDER_ID, LINE_ID)

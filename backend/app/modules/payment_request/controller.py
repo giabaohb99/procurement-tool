@@ -228,7 +228,7 @@ def get_(rid: int, db: Session = Depends(get_db), user=Depends(require("payment_
                       PaymentRequest, "payment_request", user, get_perm_profile(db, user)).first()
     if not req:
         raise HTTPException(403, "Ngoài phạm vi được phép xem")
-    return success(_out(db, req))
+    return success({**_out(db, req), **service.money_flags(db, user, req)})   # điều 56: can_pay, can_refund
 
 
 @router.get("/{rid}/print")

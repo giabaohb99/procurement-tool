@@ -103,7 +103,8 @@ export function ProductionReceiptEditor({
   const editable = canEdit && (data?.can_edit_receipts ?? false)
   //  Đơn đóng hay hủy khi còn lần chờ ghi sổ thì bảng khóa, nhưng hàng đã nhập vẫn phải vào sổ: máy chủ nhận `retry` với
   //  người có quyền sửa đơn, bất kể trạng thái đơn.
-  const canPost = editable || can(PRODUCTION_ENTITY.order, 'write')
+  //  Cờ máy chủ `can_retry_receipts` xét cả phạm vi đơn (người ngoài phạm vi không thấy nút); máy chủ cũ thì luật cũ.
+  const canPost = data?.can_retry_receipts ?? (editable || can(PRODUCTION_ENTITY.order, 'write'))
   const warehouses = data?.warehouses ?? NO_WAREHOUSES
   const rows = buildReceiptRows(data?.receipts ?? [], draft)
   const changes = countReceiptChanges(rows)

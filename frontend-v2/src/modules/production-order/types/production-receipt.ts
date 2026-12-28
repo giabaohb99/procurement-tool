@@ -57,6 +57,8 @@ export interface OrderLineReceipts {
   /** Hạn dùng của mã theo ngày, để tính sẵn hạn sử dụng khớp máy chủ; chưa khai thì `null`. */
   shelf_life_days: number | null
   can_edit_receipts: boolean
+  /** Ghi sổ tiếp / Làm lại (quyền production_order.write theo phạm vi đơn, kể cả đơn đã đóng). Máy chủ cũ chưa trả. */
+  can_retry_receipts?: boolean
   receipts: ProductionReceipt[]
   /** Các lần nhập chờ ghi sổ (`state` 1) theo đúng thứ tự cần ghi; chưa có thì màn tự xếp (`postingOrder`). */
   pending_ids?: number[]
