@@ -462,7 +462,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - Chuyên viên Sản xuất chưa cần thấy tiền công nợ gia công trên đơn. Giữ như đang chạy.
     - Bản vá BM-038 chưa cần đưa lên prod riêng; đi cùng đợt phát hành kế.
 58. **Nhân bản** (chủ dự án yêu cầu ngày 28/12: nút nhân bản ở Yêu cầu, ở Đơn hàng và ở dòng hàng; đơn ra bản nháp). A1 chốt chi tiết theo nút *Nhân bản* của Đơn mua hàng:
-    - Chỗ đặt: nút *Nhân bản* ở trang chi tiết, dùng được với chứng từ ở mọi trạng thái, kể cả đã hủy. Danh sách không thêm cột thao tác. Bấm thì máy chủ lập ngay một bản **nháp** mới, mở luôn bản đó; ghi vào lịch sử thao tác của cả hai bên.
+    - Chỗ đặt: nút *Nhân bản* ở trang chi tiết, dùng được với chứng từ ở mọi trạng thái, kể cả đã hủy. Ở danh sách dùng lại đúng công tắc *Nhân bản* của các màn Thu mua: mặc định tắt, bật ở đầu trang thì mỗi dòng mới hiện nút, có hỏi xác nhận. Bấm thì máy chủ lập ngay một bản **nháp** mới, mở luôn bản đó; ghi vào lịch sử thao tác của cả hai bên.
     - Quyền: xem được bản gốc và có quyền tạo ở công ty đó. Người bấm là người lập (Yêu cầu: người yêu cầu và phòng ban theo người bấm; Đơn hàng: người phụ trách là người bấm).
     - Yêu cầu, chép: công ty, thương hiệu, ghi chú, và mọi ô của dòng, trừ các ô dưới đây. Để trống hoặc về mặc định: ngày yêu cầu sẵn kho (ngày cũ thường đã qua), hai ô mã dự trù, duyệt nhãn, khảo sát bao bì, mọi số máy cộng. Ngày yêu cầu là hôm nay.
     - Đơn hàng, chép: công ty, nơi gia công, ghi chú, và ở dòng: mã, thương hiệu, đơn vị, quy cách thùng, số đặt, số mẫu, ghi chú. Đơn giá chỉ chép khi người bấm có quyền xem đơn giá, không thì để trống. Không chép: ngày gửi và ngày mốc, trạng thái, kết quả duyệt, thông tin bảy bộ phận, lần nhập, công nợ, tệp đính kèm, trao đổi. Ngày đơn là hôm nay.
