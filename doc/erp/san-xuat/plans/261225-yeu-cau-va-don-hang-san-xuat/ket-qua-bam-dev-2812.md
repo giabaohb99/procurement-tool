@@ -3,6 +3,7 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Sáu kịch bản A1 giao, bấm trên dev bản máy chủ 90f31cef4 | bao-CR-810 |
+| 0.2 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Lượt hai trên dev 0d3de19d9: bấm lại các lỗi đã sửa, Tiến độ, In, Danh sách nhận hàng (mục 5) | bao-CR-810 |
 
 ## Mục lục
 
@@ -10,6 +11,7 @@
 - [2. Kết quả từng kịch bản](#2-kết-quả-từng-kịch-bản)
 - [3. Lỗi tìm được](#3-lỗi-tìm-được)
 - [4. Chứng từ thử còn trên dev](#4-chứng-từ-thử-còn-trên-dev)
+- [5. Lượt hai trên dev 0d3de19d9](#5-lượt-hai-trên-dev-0d3de19d9)
 
 ## 1. Phạm vi
 
@@ -72,3 +74,23 @@ Phần xem tồn kho ở B10 cần tài khoản KHO_QL; lượt này chưa xem, 
 - DHSX00087: *Hoàn thành*.
 - Phiếu kho: PN00222, PN00235, PC00223, PC00231; PC00225 đã hủy.
 - YCTT00202: *Đã duyệt*, chưa chi.
+
+## 5. Lượt hai trên dev 0d3de19d9
+
+Chứng từ ghi chú *THU A4 28/12 L2*: DHSX00088 (đơn không từ yêu cầu, đủ duyệt 7/7), PN00236, PC00237 đến PC00240.
+
+| Mục | Kết quả | Ghi chú |
+|---|---|---|
+| Nhận về 400, trả 100, sửa còn 50 | Đạt | Bị chặn ngay lúc Lưu, câu *Không giảm được: 100 đã trả lại nơi gia công...*; không ghi gì |
+| Lượt lưu trên 3 lần nhập, có sửa còn 50 | Đạt | Bị chặn trước hàng chờ ghi sổ |
+| KHO_QL mở phiếu nhận do đơn sinh (PC00238) | Đạt | Nút *Hủy phiếu* mờ, kèm câu *Phiếu do Đơn hàng sản xuất DHSX00088 sinh ra...* |
+| Đổi tài khoản nhanh | Đạt | Đứng nguyên trang |
+| Enter lưu đơn giá; ngày hóa đơn điền sẵn; nhãn thẻ đính kèm; nhãn ở Việc cần làm | Đạt | |
+| A15 Tiến độ sản xuất | Đạt | 7 dòng, số khớp A10, xuất Excel |
+| A6 In đơn | Đạt | 3.020 và 960, tải Excel |
+| A11, A21 Danh sách nhận hàng | Đạt | 2.654 và 450; DHSX00062 chỉ còn SXDEMO03 300 |
+
+Lỗi nhỏ thêm:
+
+- Dải tổng trong popup tính theo số đang gõ, nên hiện *Đã nhận về -50* trước khi lưu.
+- Trang phiếu nhận do đơn sinh vẫn ghi *Vẫn sửa được ghi chú, số và ngày hóa đơn*, dù máy chủ đã khóa sửa.
