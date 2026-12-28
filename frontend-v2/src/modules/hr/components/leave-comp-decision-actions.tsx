@@ -4,6 +4,7 @@ import { LeaveEngineDecisionActions, type EngineDecisionFace } from './leave-eng
 
 interface LeaveCompDecisionActionsProps {
   requestId: number
+  onDecided?: (decision: ApprovalDecision) => void
 }
 
 const FACES: Record<ApprovalDecision, EngineDecisionFace> = {
@@ -36,8 +37,8 @@ const FACES: Record<ApprovalDecision, EngineDecisionFace> = {
  * ⚠️ Điều kiện hiện nút là "có việc treo của TÔI trên phiếu này" (đọc từ `/to-approve`), không phải
  * "có quyền approve" — cùng luật với `LeaveDetailDecisionActions`.
  */
-export function LeaveCompDecisionActions({ requestId }: LeaveCompDecisionActionsProps) {
+export function LeaveCompDecisionActions({ requestId, onDecided }: LeaveCompDecisionActionsProps) {
   const { data } = useLeaveCompToApprove(requestId > 0)
   const row = data?.items.find((item) => item.id === requestId)
-  return <LeaveEngineDecisionActions instanceId={row?.task.instance_id} faces={FACES} />
+  return <LeaveEngineDecisionActions instanceId={row?.task.instance_id} faces={FACES} onDecided={onDecided} />
 }

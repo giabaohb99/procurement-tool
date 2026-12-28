@@ -11,6 +11,9 @@ import { ReasonConfirmDialog } from '@/shared/ui/reason-confirm-dialog'
 import { formatDate } from '@/shared/utils/format-date'
 import { LeaveCompApprovalTimeline } from '../components/leave-comp-approval-timeline'
 import { LeaveCompDecisionActions } from '../components/leave-comp-decision-actions'
+import { LeaveDecidedNotice } from '../components/leave-decided-notice'
+import type { ApprovalDecision } from '../hooks/use-leave'
+import { leaveDecidedOutcome } from '../utils/leave-decided-outcome'
 import { LeaveCompRequestForm } from '../components/leave-comp-request-form'
 import { LeaveCompRequestSummary } from '../components/leave-comp-request-summary'
 import { LeaveStatusBadge } from '../components/leave-status-badge'
@@ -46,7 +49,10 @@ export function LeaveCompRequestDetailPage() {
     else navigate(-1)
   }
 
-  const { data: request, isLoading } = useLeaveCompRequest(requestId)
+  const { data: request, isLoading, error: requestError } = useLeaveCompRequest(requestId)
+  //  Quyết định vừa bấm thành công: đọc lại bị chặn (CR-260) thì hiện trạng thái đã xử lý thay cho dữ liệu cũ.
+  const [decided, setDecided] = useState<ApprovalDecision | null>(null)
+  const decidedText = leaveDecidedOutcome(decided, requestError, 'phiếu')
   const remove = useDeleteLeaveCompRequest()
   const act = useLeaveCompAction()
   const [reasonFor, setReasonFor] = useState<'reject' | 'cancel' | null>(null)
@@ -66,6 +72,9 @@ export function LeaveCompRequestDetailPage() {
         <p className="text-sm text-muted-foreground">Đang tải phiếu…</p>
       </PageContainer>
     )
+  }
+  if (decidedText) {
+    return <LeaveDecidedNotice text={decidedText} listPath={appRoutes.hr.leaveCompRequests} listLabel="Về danh sách phiếu nghỉ bù" />
   }
   if (!isNew && !request) {
     return (
@@ -133,7 +142,7 @@ export function LeaveCompRequestDetailPage() {
               </Button>
             )}
 
-            {request && actions.engineDecision && <LeaveCompDecisionActions requestId={requestId} />}
+            {request && actions.engineDecision && <LeaveCompDecisionActions requestId={requestId} onDecided={setDecided} />}
 
             {actions.directDecision && (
               <>
@@ -153,7 +162,10 @@ export function LeaveCompRequestDetailPage() {
                   disabled={act.isPending}
                   onClick={() =>
                     runOnce((release) =>
-                      act.mutate({ id: requestId, action: 'approve' }, { onSettled: release }),
+                      act.mutate(
+                        { id: requestId, action: 'approve' },
+                        { onSuccess: () => setDecided('approve'), onSettled: release },
+                      ),
                     )
                   }
                 >
@@ -215,7 +227,13 @@ export function LeaveCompRequestDetailPage() {
           runOnce((release) =>
             act.mutate(
               { id: requestId, action: reasonFor, reason },
-              { onSuccess: () => setReasonFor(null), onSettled: release },
+              {
+                onSuccess: () => {
+                  if (reasonFor === 'reject') setDecided('reject')
+                  setReasonFor(null)
+                },
+                onSettled: release,
+              },
             ),
           )
         }}

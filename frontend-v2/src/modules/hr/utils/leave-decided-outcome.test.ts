@@ -20,4 +20,9 @@ describe('đơn nghỉ: người duyệt ký xong, đọc lại bị chặn', ()
     expect(leaveDecidedOutcome('approve', null)).toBeNull()
     expect(leaveDecidedOutcome('approve', http(502))).toBeNull()
   })
+
+  it('phiếu nghỉ bù, phiếu thanh toán nghỉ phép ghi chữ phiếu', () => {
+    expect(leaveDecidedOutcome('approve', http(404), 'phiếu')).toBe('Bạn đã duyệt phiếu này')
+    expect(leaveDecidedOutcome('return', http(403), 'phiếu')).toBe('Bạn đã trả về phiếu này')
+  })
 })
