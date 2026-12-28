@@ -94,3 +94,21 @@ def test_chuyen_hai_buoc_lap_tay_van_huy_phieu_nhan_nhu_cu(w):  # noqa: F811
     assert rules.production_chain_block(w.db, receive) is None
     assert rules.production_chain_block(w.db, send) is None
     w.db.rollback()
+
+
+def test_chi_tiet_phieu_tra_edit_block(w, monkeypatch):  # noqa: F811
+    """Chi tiết phiếu kho trả `edit_block`: câu chặn với phiếu thuộc chuỗi Sản xuất, rỗng với phiếu thường (A1 28/12)."""
+    import app.modules.stock.controller as ctl
+    from kho_factory import receipt
+
+    monkeypatch.setattr(ctl, "user_has_permission", lambda *a, **k: True)
+    monkeypatch.setattr(ctl.scope_guard, "stock_scope_allows", lambda *a, **k: True)
+    monkeypatch.setattr(ctl.scope_guard, "is_doc_in_scope", lambda *a, **k: True)
+    monkeypatch.setattr(ctl, "_can_see_value", lambda *a, **k: True)
+    _home, send, receive = _send_and_receive(w)
+    user = SimpleNamespace(id=999, employee_id=None)
+    message = f"Phiếu do Đơn hàng sản xuất {w.order.code} sinh ra, muốn sửa thì sửa ở đơn"
+    assert ctl._serialize(w.db, receive, user)["edit_block"] == message
+    assert ctl._serialize(w.db, send, user)["edit_block"] == message
+    plain = receipt(w.env, 10, warehouse_id=w.cty)
+    assert ctl._serialize(w.db, plain, user)["edit_block"] == ""

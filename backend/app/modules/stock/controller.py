@@ -163,6 +163,8 @@ def _serialize(db: Session, doc: StockDoc, user, show_value: bool | None = None)
     row = doc_service.serialize_doc(db, doc, show_value, hide_stock=hide)
     row["transit"] = transit_service.transit_block(db, doc, user)
     row["can_cancel"], row["cancel_block"] = _cancel_state(db, doc, user, row["cancel_needs_scrap"])
+    #  Phiếu thuộc chuỗi do Đơn hàng sản xuất sinh: màn khóa mọi nút sửa và hiện câu này (rỗng khi không thuộc chuỗi; A1 28/12).
+    row["edit_block"] = rules.production_chain_block(db, doc) or ""
     #  Demo kho 21/12 (N18): luật người lập không tự xác nhận / tự hủy thì màn hiện nút mờ kèm câu này, không giấu nút.
     row["confirm_block"] = (rules.maker_checker_confirm_error(db, doc, user.id)
                             if user_has_permission(db, user, ENTITY, "approve") else None)
