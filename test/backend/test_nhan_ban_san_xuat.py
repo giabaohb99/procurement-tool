@@ -2,9 +2,9 @@
 
 Ba vai: Kinh doanh (SX_KD), Chuyên viên không có quyền đơn giá (SX_CV), Chuyên viên có đơn giá (SX_CV2); và người khác công ty.
 """
-from datetime import date
 from decimal import Decimal
 
+from app.core.vn_time import vn_today
 from app.modules.audit.model import AuditLog
 from app.modules.production.model import (
     ProductionOrder,
@@ -41,7 +41,7 @@ def test_kinh_doanh_nhan_ban_yeu_cau_ra_nhap_dung_o_chep_va_o_bo(sx):
     sx.db.expire_all()
     new = sx.db.get(ProductionRequest, new_id)
     src = sx.db.get(ProductionRequest, rid)
-    assert new.status == 10 and new.request_date == date.today() and new.code == data(res)["code"]
+    assert new.status == 10 and new.request_date == vn_today() and new.code == data(res)["code"]
     assert (new.company_id, new.brand_id) == (src.company_id, src.brand_id)
     (line,) = sx.db.query(ProductionRequestLine).filter_by(request_id=new_id).all()
     assert (line.product_id, line.qty, line.pack_size, line.note) == (src_line.product_id, src_line.qty,
@@ -67,7 +67,7 @@ def test_nhan_ban_don_khong_gan_yeu_cau_cu_va_chep_don_gia_khi_co_quyen(sx):
     new_id = data(res)["id"]
     sx.db.expire_all()
     new = sx.db.get(ProductionOrder, new_id)
-    assert new.approval_state == 1 and new.order_date == date.today() and new.sent_date is None
+    assert new.approval_state == 1 and new.order_date == vn_today() and new.sent_date is None
     (nl,) = sx.db.query(ProductionOrderLine).filter_by(order_id=new_id).all()
     assert (nl.product_id, nl.qty_ordered, nl.qty_sample, nl.brand_id) == (line.product_id, line.qty_ordered,
                                                                            line.qty_sample, line.brand_id)
@@ -115,3 +115,36 @@ def test_ma_ngung_dung_van_ra_nhap_noi_gia_cong_khoa_bao_dung_ten(sx):
     assert res.status_code == 400, res.text
     err = res.json()["error"]
     assert "NGC01" in err["message"] and err["details"]["errors"][0]["field"] == "processor_id"
+
+
+def test_nhan_ban_don_mot_giao_dich_hong_giua_chung_khong_de_lai_nhap(sx, monkeypatch):
+    """Rà Agent 4: lập đơn, ghi thương hiệu / đơn giá / lịch sử trong MỘT giao dịch; hỏng giữa chừng không còn đơn nháp."""
+    import pytest
+
+    from app.modules.production import order_service
+
+    _rid, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    count = sx.db.query(ProductionOrder).count()
+    real = order_service.record
+
+    def broken(db, actor, entity, eid, action, message, **kw):
+        if message.startswith("Nhân bản từ"):
+            raise RuntimeError("hỏng giữa chừng")
+        return real(db, actor, entity, eid, action, message, **kw)
+
+    monkeypatch.setattr(order_service, "record", broken)
+    with pytest.raises(RuntimeError):
+        order_service.copy_order(sx.db, sx.db.get(ProductionOrder, oid), sx.world.actor("a2").user)
+    sx.db.rollback()
+    assert sx.db.query(ProductionOrder).count() == count
+
+
+def test_ban_goc_qua_tran_dong_bao_de_hieu(sx, monkeypatch):
+    from app.modules.production import order_service
+
+    _rid, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    monkeypatch.setattr(order_service, "COPY_MAX_LINES", 0)
+    res = sx.client_as(_cv2(sx)).post(f"{ORDER_URL}/{oid}/copy")
+    assert res.status_code == 400 and "không nhân bản được" in res.json()["error"]["message"]
