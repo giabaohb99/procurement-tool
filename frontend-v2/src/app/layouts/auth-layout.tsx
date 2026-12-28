@@ -1,5 +1,5 @@
 import { BarChart3, CheckCheck, ShieldCheck } from 'lucide-react'
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
 import { useAuth } from '@/core/auth/use-auth'
 import { appRoutes } from '@/shared/constants/app-routes'
@@ -16,12 +16,23 @@ const HIGHLIGHTS = [
  * trái + form bên phải. Bảng thương hiệu ẩn trên màn hẹp, khi đó form chiếm hết
  * chiều ngang và hiện logo + dòng bản quyền phiên bản rút gọn.
  */
+/** Trang cũ `ProtectedRoute` gửi kèm khi chuyển sang /login; không có thì `null`. */
+function returnPath(state: unknown): string | null {
+  const from = (state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from
+  if (!from?.pathname || from.pathname === appRoutes.login) return null
+  return `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`
+}
+
 export function AuthLayout() {
   const { isAuthenticated } = useAuth()
+  const location = useLocation()
   const year = new Date().getFullYear()
 
-  // Đã đăng nhập mà mở /login thì đưa thẳng vào trong, không bắt đăng nhập lại.
-  if (isAuthenticated) return <Navigate to={appRoutes.launcher} replace />
+  // Đã đăng nhập mà mở /login thì đưa thẳng vào trong, không bắt đăng nhập lại. Có trang cũ do `ProtectedRoute` nhớ
+  // (`state.from`) thì quay lại đúng trang đó: menu Đổi tài khoản nhanh đăng xuất rồi đăng nhập lại, trước đây luôn rơi
+  // về trang chủ dù menu ghi "Đứng nguyên trang". Tài khoản mới không có quyền xem trang đó thì cổng quyền của route
+  // tự đưa về trang chủ.
+  if (isAuthenticated) return <Navigate to={returnPath(location.state) ?? appRoutes.launcher} replace />
 
   return (
     <div className="grid min-h-dvh bg-background lg:grid-cols-[1.05fr_0.95fr]">
