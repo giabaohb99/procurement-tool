@@ -719,3 +719,62 @@ def test_tranh_khoa_luc_go_phieu_lam_lai_ca_luot_khong_lech_so(w, monkeypatch):
     assert "busy" in fired
     assert result.state == int(ProductionReceiptState.REMOVED), result.sync_error
     assert _docs(w, made) == [] and _on_hand(w, w.ngc) == 0, "sổ kho khớp đơn: không còn hàng"
+
+
+def _flaky_cancel(monkeypatch, fail_at):
+    """Giả tranh khóa đúng một lần ở lần hủy thứ `fail_at` (đếm từ 0) của lượt đồng bộ."""
+    from app.modules.stock import posting_service
+
+    real, seen = posting_service._cancel_once, {"n": 0, "fired": False}
+
+    def flaky(*args, **kwargs):
+        if not seen["fired"] and seen["n"] == fail_at:
+            seen["fired"] = True
+            raise posting_service._Retry()
+        seen["n"] += 1
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(posting_service, "_cancel_once", flaky)
+    monkeypatch.setattr("app.modules.production.receipt_sync.time.sleep", lambda *_: None)
+    return seen
+
+
+@pytest.mark.parametrize("fail_at", [0, 1])
+def test_tranh_khoa_tung_vi_tri_bo_nhap(w, monkeypatch, fail_at):
+    """Agent 6: giả tranh khóa ở TỪNG vị trí hủy. Bỏ lần nhập có hai phiếu (1.000 + chênh 200)."""
+    made = _receipt(w, qty="1000")
+    _sync(w, made)
+    _edit(w, made, qty=D("1200"))
+    _sync(w, made)
+    seen = _flaky_cancel(monkeypatch, fail_at)
+    _edit(w, made, is_cancelled=True)
+    result = _sync(w, made)
+    assert seen["fired"] and result.state == int(ProductionReceiptState.REMOVED), result.sync_error
+    assert _docs(w, made) == [] and _on_hand(w, w.ngc) == 0
+
+
+@pytest.mark.parametrize("fail_at", [0, 1, 2, 3])
+def test_tranh_khoa_tung_vi_tri_bo_nhan_ve(w, monkeypatch, fail_at):
+    """Bỏ lần nhận về có hai chuyến (400 + chênh 100): mỗi chuyến hủy phiếu nhận rồi phiếu gửi, bốn vị trí hủy."""
+    _sync(w, _receipt(w))
+    home = _receipt(w, kind=4, qty="400", no=2)
+    _sync(w, home)
+    _edit(w, home, qty=D("500"))
+    _sync(w, home)
+    seen = _flaky_cancel(monkeypatch, fail_at)
+    _edit(w, home, is_cancelled=True)
+    result = _sync(w, home)
+    assert seen["fired"] and result.state == int(ProductionReceiptState.REMOVED), result.sync_error
+    assert _on_hand(w, w.cty) == 0 and _on_hand(w, w.ngc) == D("3000")
+    assert _line(w).qty_received == 0
+
+
+def test_tranh_khoa_khi_giam_nhap(w, monkeypatch):
+    """Giảm nhập 1.000 còn 800 (ghi mới rồi gỡ cũ): tranh khóa ở lần gỡ, trước đây ném IntegrityError (lỗi 500)."""
+    made = _receipt(w, qty="1000")
+    _sync(w, made)
+    seen = _flaky_cancel(monkeypatch, 0)
+    _edit(w, made, qty=D("800"))
+    result = _sync(w, made)
+    assert seen["fired"] and result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    assert len(_docs(w, made)) == 1 and _on_hand(w, w.ngc) == D("800")
