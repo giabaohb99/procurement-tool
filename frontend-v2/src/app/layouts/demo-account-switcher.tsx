@@ -44,6 +44,7 @@ const SHOW_DEV_MENU = import.meta.env.DEV || import.meta.env.VITE_DEVELOPER_MODE
 export function DemoAccountSwitcher() {
   const { user, login, logout } = useAuth()
   const [dangDoi, setDangDoi] = useState<string | null>(null)
+  const [showHidden, setShowHidden] = useState(false)
 
   if (!SHOW_DEV_MENU) return null
 
@@ -68,7 +69,9 @@ export function DemoAccountSwitcher() {
     }
   }
 
-  const nhom = [...new Set(DEMO_ACCOUNTS.map((row) => row.group))]
+  const accounts = showHidden ? DEMO_ACCOUNTS : DEMO_ACCOUNTS.filter((row) => !row.hidden)
+  const hiddenCount = DEMO_ACCOUNTS.filter((row) => row.hidden).length
+  const nhom = [...new Set(accounts.map((row) => row.group))]
 
   return (
     <DropdownMenu>
@@ -112,7 +115,7 @@ export function DemoAccountSwitcher() {
             <DropdownMenuLabel className="py-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               {ten}
             </DropdownMenuLabel>
-            {DEMO_ACCOUNTS.filter((row) => row.group === ten).map((row) => {
+            {accounts.filter((row) => row.group === ten).map((row) => {
               const isCurrent =
                 row.username === user?.emp_code ||
                 row.username === user?.email ||
@@ -145,6 +148,18 @@ export function DemoAccountSwitcher() {
             })}
           </div>
         ))}
+
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={(event) => {
+            //  Giữ menu mở để thấy ngay các dòng vừa hiện.
+            event.preventDefault()
+            setShowHidden((value) => !value)
+          }}
+          className="text-xs text-muted-foreground"
+        >
+          {showHidden ? 'Ẩn bớt tài khoản ít dùng' : `Hiện thêm ${hiddenCount} tài khoản đã ẩn`}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

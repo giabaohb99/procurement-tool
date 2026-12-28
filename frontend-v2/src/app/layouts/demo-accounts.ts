@@ -30,6 +30,11 @@ export interface DemoAccount {
   group: string
   /** Chú thích ngắn bên phải: pháp nhân hoặc phạm vi dữ liệu. */
   hint?: string
+  /**
+   * Ẩn khỏi menu cho gọn, KHÔNG xóa: tài khoản vẫn còn trên dev và hiện lại bằng dòng *Hiện thêm tài khoản đã ẩn* ở cuối
+   * menu. Chủ dự án chốt 28/12/2026: ẩn văn thư, nhà máy, pháp nhân con và phần Thu mua trùng vai.
+   */
+  hidden?: boolean
 }
 
 export const DEMO_ACCOUNTS: DemoAccount[] = [
@@ -65,8 +70,8 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 
   { username: 'DEMO_MANAGER', password: 'demo123', label: 'Trưởng bộ phận (DEMO_MANAGER)', group: 'Duyệt · Văn thư', hint: 'người duyệt bước 1' },
   { username: 'DEMO_STAFF', password: 'demo123', label: 'Nhân viên (DEMO_STAFF)', group: 'Duyệt · Văn thư', hint: 'người trình' },
-  { username: 'TESTMEDEGO', password: 'TESTMEDEGO', label: 'Văn thư DEGO HOLDING', group: 'Duyệt · Văn thư', hint: 'pháp nhân mẹ' },
-  { username: 'TESTCONAGRI', password: 'TESTCONAGRI', label: 'Văn thư AGRIPLANT', group: 'Duyệt · Văn thư', hint: 'pháp nhân con' },
+  { username: 'TESTMEDEGO', password: 'TESTMEDEGO', label: 'Văn thư DEGO HOLDING', group: 'Duyệt · Văn thư', hint: 'pháp nhân mẹ', hidden: true },
+  { username: 'TESTCONAGRI', password: 'TESTCONAGRI', label: 'Văn thư AGRIPLANT', group: 'Duyệt · Văn thư', hint: 'pháp nhân con', hidden: true },
 
   { username: 'DEMO_MANAGER_PURCHASE', password: 'demo123', label: 'Trưởng phòng Thu mua', group: 'Thu mua' },
   { username: 'DEMO_PURCHASER', password: 'demo123', label: 'Nhân viên Thu mua', group: 'Thu mua' },
@@ -78,14 +83,14 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   //  quản lý nhưng có "Loại trừ phòng ban" = Dego Organic (không thấy nhà máy, trừ phiếu nhà
   //  máy nhờ mình); TM_AD là admin thu mua bậc `proc` + cùng ô loại trừ.
   //  MKT_YC / MKT_TP ở phòng "Hành chính" để đối chiếu phiếu phòng thường vẫn y như cũ.
-  { username: 'NM_YC', password: 'NM_YC', label: 'Nhân sự nhà máy (NM_YC)', group: 'CR-414 · Nhà máy', hint: 'lập YCMH, chỉ xem của mình' },
-  { username: 'NM_TP', password: 'NM_TP', label: 'Trưởng phòng nhà máy (NM_TP)', group: 'CR-414 · Nhà máy', hint: 'duyệt bước 1, xem phòng ban' },
-  { username: 'NM_MUA', password: 'NM_MUA', label: 'Quản lý thu mua nhà máy (NM_MUA)', group: 'CR-414 · Nhà máy', hint: 'điều phối trong phòng mình' },
-  { username: 'NM_NV', password: 'NM_NV', label: 'Nhân viên thu mua nhà máy (NM_NV)', group: 'CR-414 · Nhà máy', hint: 'chỉ phiếu được giao' },
-  { username: 'TM_FULL', password: 'TM_FULL', label: 'Quản lý thu mua chung (TM_FULL)', group: 'CR-414 · Thu mua', hint: 'toàn quyền, không đổi' },
-  { username: 'TM_QL', password: 'TM_QL', label: 'Quản lý thu mua trừ nhà máy (TM_QL)', group: 'CR-414 · Thu mua', hint: 'đủ quyền quản lý, loại trừ Dego Organic' },
-  { username: 'TM_AD', password: 'TM_AD', label: 'Admin thu mua trừ nhà máy (TM_AD)', group: 'CR-414 · Thu mua', hint: 'chỉ đọc + điều phối, loại trừ Dego Organic' },
-  { username: 'TM_NV', password: 'TM_NV', label: 'Nhân viên thu mua chung (TM_NV)', group: 'CR-414 · Thu mua', hint: 'chỉ phiếu được giao' },
+  { username: 'NM_YC', password: 'NM_YC', label: 'Nhân sự nhà máy (NM_YC)', group: 'CR-414 · Nhà máy', hint: 'lập YCMH, chỉ xem của mình', hidden: true },
+  { username: 'NM_TP', password: 'NM_TP', label: 'Trưởng phòng nhà máy (NM_TP)', group: 'CR-414 · Nhà máy', hint: 'duyệt bước 1, xem phòng ban', hidden: true },
+  { username: 'NM_MUA', password: 'NM_MUA', label: 'Quản lý thu mua nhà máy (NM_MUA)', group: 'CR-414 · Nhà máy', hint: 'điều phối trong phòng mình', hidden: true },
+  { username: 'NM_NV', password: 'NM_NV', label: 'Nhân viên thu mua nhà máy (NM_NV)', group: 'CR-414 · Nhà máy', hint: 'chỉ phiếu được giao', hidden: true },
+  { username: 'TM_FULL', password: 'TM_FULL', label: 'Quản lý thu mua chung (TM_FULL)', group: 'CR-414 · Thu mua', hint: 'toàn quyền, không đổi', hidden: true },
+  { username: 'TM_QL', password: 'TM_QL', label: 'Quản lý thu mua trừ nhà máy (TM_QL)', group: 'CR-414 · Thu mua', hint: 'đủ quyền quản lý, loại trừ Dego Organic', hidden: true },
+  { username: 'TM_AD', password: 'TM_AD', label: 'Admin thu mua trừ nhà máy (TM_AD)', group: 'CR-414 · Thu mua', hint: 'chỉ đọc + điều phối, loại trừ Dego Organic', hidden: true },
+  { username: 'TM_NV', password: 'TM_NV', label: 'Nhân viên thu mua chung (TM_NV)', group: 'CR-414 · Thu mua', hint: 'chỉ phiếu được giao', hidden: true },
   { username: 'MKT_YC', password: 'MKT_YC', label: 'Nhân sự phòng thường (MKT_YC)', group: 'CR-414 · Thu mua', hint: 'phòng Hành chính' },
   { username: 'MKT_TP', password: 'MKT_TP', label: 'Trưởng phòng thường (MKT_TP)', group: 'CR-414 · Thu mua', hint: 'phòng Hành chính' },
 
@@ -120,18 +125,18 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
   { username: 'SX_NONE', password: 'SX_NONE', label: 'Không có quyền Sản xuất (SX_NONE)', group: 'Sản xuất', hint: 'thử chặn: không thấy menu Sản xuất' },
 
   // Văn thư ở TỪNG pháp nhân con — do `seed_van_thu_phap_nhan_con.py` tạo
-  { username: 'VTAGRIPLANT', password: 'VTAGRIPLANT', label: 'Văn thư AGRIPLANT', group: 'Pháp nhân con' },
-  { username: 'VTSAM', password: 'VTSAM', label: 'Văn thư SAM', group: 'Pháp nhân con' },
-  { username: 'VTICARE', password: 'VTICARE', label: 'Văn thư Dược phẩm ICARE', group: 'Pháp nhân con' },
-  { username: 'VTIDA', password: 'VTIDA', label: 'Văn thư XNK IDA Global', group: 'Pháp nhân con' },
-  { username: 'VTABA', password: 'VTABA', label: 'Văn thư SX Hóa chất ABA', group: 'Pháp nhân con' },
-  { username: 'VTNNABA', password: 'VTNNABA', label: 'Văn thư Hóa chất NN ABA', group: 'Pháp nhân con' },
-  { username: 'VTNNDEGO', password: 'VTNNDEGO', label: 'Văn thư Hóa chất NN DEGO', group: 'Pháp nhân con' },
-  { username: 'VTN2SBIO', password: 'VTN2SBIO', label: 'Văn thư N2SBIO Việt Nam', group: 'Pháp nhân con' },
-  { username: 'VTBAMBOO', password: 'VTBAMBOO', label: 'Văn thư XNK SX TM Bamboo', group: 'Pháp nhân con' },
-  { username: 'VTDRXANH', password: 'VTDRXANH', label: 'Văn thư NPP Dr Xanh', group: 'Pháp nhân con' },
-  { username: 'VTHKDDRXANH', password: 'VTHKDDRXANH', label: 'Văn thư Hộ KD Dr Xanh', group: 'Pháp nhân con' },
-  { username: 'VTDEGOHOLDING', password: 'VTDEGOHOLDING', label: 'Văn thư Dego Holding', group: 'Pháp nhân con' },
+  { username: 'VTAGRIPLANT', password: 'VTAGRIPLANT', label: 'Văn thư AGRIPLANT', group: 'Pháp nhân con', hidden: true },
+  { username: 'VTSAM', password: 'VTSAM', label: 'Văn thư SAM', group: 'Pháp nhân con', hidden: true },
+  { username: 'VTICARE', password: 'VTICARE', label: 'Văn thư Dược phẩm ICARE', group: 'Pháp nhân con', hidden: true },
+  { username: 'VTIDA', password: 'VTIDA', label: 'Văn thư XNK IDA Global', group: 'Pháp nhân con', hidden: true },
+  { username: 'VTABA', password: 'VTABA', label: 'Văn thư SX Hóa chất ABA', group: 'Pháp nhân con', hidden: true },
+  { username: 'VTNNABA', password: 'VTNNABA', label: 'Văn thư Hóa chất NN ABA', group: 'Pháp nhân con', hidden: true },
+  { username: 'VTNNDEGO', password: 'VTNNDEGO', label: 'Văn thư Hóa chất NN DEGO', group: 'Pháp nhân con', hidden: true },
+  { username: 'VTN2SBIO', password: 'VTN2SBIO', label: 'Văn thư N2SBIO Việt Nam', group: 'Pháp nhân con', hidden: true },
+  { username: 'VTBAMBOO', password: 'VTBAMBOO', label: 'Văn thư XNK SX TM Bamboo', group: 'Pháp nhân con', hidden: true },
+  { username: 'VTDRXANH', password: 'VTDRXANH', label: 'Văn thư NPP Dr Xanh', group: 'Pháp nhân con', hidden: true },
+  { username: 'VTHKDDRXANH', password: 'VTHKDDRXANH', label: 'Văn thư Hộ KD Dr Xanh', group: 'Pháp nhân con', hidden: true },
+  { username: 'VTDEGOHOLDING', password: 'VTDEGOHOLDING', label: 'Văn thư Dego Holding', group: 'Pháp nhân con', hidden: true },
 
   { username: 'HDSD0001', password: 'helpadmin', label: 'Quản trị Hướng dẫn sử dụng', group: 'Khác' },
 ]
