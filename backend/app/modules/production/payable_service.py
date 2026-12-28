@@ -304,14 +304,17 @@ def set_price(db: Session, order: ProductionOrder, line: ProductionOrderLine, un
     """Sửa đơn giá gia công của dòng (quyền `production_price.write`), tính lại khoản của các lần nhập đã có (điều 49)."""
     from app.core.audit import record
 
+    from .order_service import _num
+
     actor = getattr(user, "id", 0) or 0
     old = line.unit_price
     line.unit_price = unit_price
     line.updated_by = actor
     warnings = sync_payables(db, [line.id])
     record(db, actor, "production_order", order.id, "update",
-           f"Đơn giá gia công dòng {line.line_no} ({line.product_code}): {old if old is not None else '(trống)'} -> "
-           f"{unit_price if unit_price is not None else '(trống)'}", doc_code=order.code or "", commit=False)
+           f"Đơn giá gia công dòng {line.line_no} ({line.product_code}): {_num(old) if old is not None else '(trống)'} -> "
+           f"{_num(Decimal(str(unit_price))) if unit_price is not None else '(trống)'}", doc_code=order.code or "",
+           commit=False)
     db.commit()
     return warnings
 

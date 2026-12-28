@@ -252,7 +252,7 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     """Bước 1 rồi bước 2 (xem đầu tệp). Trả gói kết quả của hợp đồng 7.2."""
     from app.core.audit import record
 
-    from .order_service import ensure_open
+    from .order_service import _num, ensure_open
     from .order_status import refresh_order
 
     actor = getattr(user, "id", 0) or 0
@@ -344,12 +344,12 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         touched.append(rid)
     qty_changes = []
     if data.qty_ordered is not None and data.qty_ordered != line.qty_ordered:
-        qty_changes.append(f"số đặt {line.qty_ordered} -> {data.qty_ordered}")
+        qty_changes.append(f"số đặt {_num(line.qty_ordered or ZERO)} -> {_num(data.qty_ordered)}")
         line.qty_ordered = data.qty_ordered
         for link in db.query(ProductionOrderLineRequest).filter(ProductionOrderLineRequest.order_line_id == line.id):
             link.qty = data.qty_ordered
     if data.qty_sample is not None and data.qty_sample != line.qty_sample:
-        qty_changes.append(f"số mẫu {line.qty_sample} -> {data.qty_sample}")
+        qty_changes.append(f"số mẫu {_num(line.qty_sample or ZERO)} -> {_num(data.qty_sample)}")
         line.qty_sample = data.qty_sample
     db.flush()
     touched = [r.id for r in created] + touched
