@@ -492,9 +492,11 @@ def _line_move_errors(existing: dict, staged_new: list[dict], staged_update: lis
             after[rid] = (kind, ZERO)
             if kind == home:
                 first_field.setdefault(home, f"cancel[{i}]")
-    for rid in data.restore:
+    for i, rid in enumerate(data.restore):
         if rid in after:
             after[rid] = (after[rid][0], existing[rid].qty or ZERO)
+            if after[rid][0] == back:   # thôi bỏ lần trả hàng làm tăng trả hàng (rà Agent 3)
+                first_field.setdefault(back, f"restore[{i}]")
     new_rows = []
     for i, values in enumerate(staged_new):
         kind = int(values.get("kind") or 0)
@@ -508,8 +510,8 @@ def _line_move_errors(existing: dict, staged_new: list[dict], staged_update: lis
         return []
     if homes_a < homes_b:
         return [{"field": first_field.get(home, "receipts"),
-                 "message": reduce_home_message(returns_a, single_home=sum(1 for k, _q in before.values()
-                                                                           if k == home) == 1)}]
+                 "message": reduce_home_message(returns_a, single_home=sum(1 for k, q in before.values()
+                                                                           if k == home and q > 0) == 1)}]
     return [{"field": first_field.get(back, "receipts"), "message": return_over_message(homes_a)}]
 SYNC_NOW_LIMIT = 3   # plan điều 53: lượt lưu tới 3 lần nhập cần ghi sổ thì ghi ngay, nhiều hơn thì để màn ghi lần lượt
 

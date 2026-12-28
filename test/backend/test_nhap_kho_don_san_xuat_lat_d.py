@@ -268,3 +268,4 @@ def test_nhan_ve_rong_vuot_da_san_xuat_chi_nhac(db):
     prod = next(r for r in w.db.query(ProductionReceipt).filter_by(order_line_id=w.line.id, kind=1) if r.qty == D("300"))
     out = _batch(w, update=[{"id": prod.id, "qty": "100"}])
     assert any(x["code"] == "received_over_produced" for x in out["warnings"]), "giảm lần nhập làm lệch thêm thì nhắc"
+

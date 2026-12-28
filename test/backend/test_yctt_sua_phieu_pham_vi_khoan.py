@@ -152,3 +152,20 @@ def test_bm039_phieu_cu_gom_hai_cong_ty_moi_hoa_don_hai_lan_giao_chi_du_bon_khoa
     for p in (pay_a, pay_a2, pay_b, pay_b2):
         got = db.get(Payable, p.id)
         assert float(got.paid_amount) == float(got.total), (p.id, got.paid_amount, got.total)
+
+
+def test_chi_phieu_co_dong_khong_khop_khoan_nao_bi_chan(db):
+    """Rà Agent 4: phiếu công ty 0 đã duyệt theo luật cũ, dòng gõ tay không còn khớp khoản nào: không cho sang Đã chi âm thầm
+    (công nợ không giảm, tiền cũng không thành tiền treo)."""
+    from app.modules.payment_request import service
+
+    world, pay_a, _pay_b, req = _setup(db)
+    line = db.query(PaymentRequestLine).filter_by(request_id=req.id).one()
+    line.payable_id, line.po_code, line.invoice_no = 0, pay_a.po_code, pay_a.invoice_no
+    req.company_id, req.status = 0, "approved"
+    db.commit()
+    with pytest.raises(HTTPException) as exc:
+        service.set_status(db, req.id, "paid", 1)
+    assert exc.value.status_code == 400 and "PO1" in exc.value.detail
+    db.rollback()
+    assert db.get(PaymentRequest, req.id).status == "approved"
