@@ -74,7 +74,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
 import { payableApi } from '../api/payable-api'
-import { canPayRequest, canRefundRequest, prefillInvoiceDate } from '../utils/payment-request-actions'
+import { canPayRequest, canRefundRequest, prefillInvoiceDate, saveThenSubmit } from '../utils/payment-request-actions'
 import {
   PaymentRequestLinesTable,
   type EditablePaymentLine,
@@ -878,11 +878,15 @@ function PaymentRequestView({ paymentRequestId }: { paymentRequestId: number }) 
     if (submittingRef.current) return
     submittingRef.current = true
     try {
-      if (editable) await handleSave()
-      await runAction.mutateAsync({ action: 'submit' })
+      await saveThenSubmit(editable, handleSave, () => runAction.mutateAsync({ action: 'submit' }))
     } finally {
       submittingRef.current = false
     }
+  }
+
+  /** Nút *Lưu*: lỗi máy chủ đã được báo, chỉ chặn lời hứa bị bỏ rơi như `handleSubmit`. */
+  function saveFromButton() {
+    handleSave().catch(() => {})
   }
 
   const noop = () => ''
@@ -962,7 +966,7 @@ function PaymentRequestView({ paymentRequestId }: { paymentRequestId: number }) 
             )}
 
             {editable && (
-              <Button onClick={() => void handleSave()} disabled={update.isPending}>
+              <Button onClick={saveFromButton} disabled={update.isPending}>
                 {update.isPending ? <Loader2 className="animate-spin" /> : <Save />}
                 Lưu
               </Button>

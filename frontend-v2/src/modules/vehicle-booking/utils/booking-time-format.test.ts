@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { dayMonthOf, formatBookingRange, formatStamp, timeOf } from './booking-time-format'
+import { formatDateTime } from '@/shared/utils/format-date'
+import { dayMonthOf, formatBookingRange, formatServerStamp, formatStamp, timeOf } from './booking-time-format'
 
 describe('formatStamp', () => {
   it('turns an ISO-to-minute stamp into dd/mm/yyyy hh:mm', () => {
@@ -107,5 +108,21 @@ describe('formatBookingRange', () => {
     expect(formatBookingRange('2026-09-06T09:30', '2026-09-04T07:00')).toBe(
       '06/09 09:30 → 04/09 07:00',
     )
+  })
+})
+
+describe('formatServerStamp: mốc máy tự ghi (UTC chuỗi trần) hiện theo giờ Việt Nam', () => {
+  it('created_at 04:17 UTC (phiếu DX942) hiện 11:17, khớp lịch sử', () => {
+    expect(formatServerStamp('2026-12-28T04:17:00')).toBe(formatDateTime('2026-12-28T04:17:00'))
+    expect(formatServerStamp('2026-12-28T04:17:00')).toContain('11:17')
+  })
+
+  it('giờ đi do người dùng chọn vẫn cắt chuỗi, không đổi múi giờ', () => {
+    expect(formatStamp('2026-12-28T05:00')).toBe('28/12/2026 05:00')
+  })
+
+  it('rỗng thì rỗng', () => {
+    expect(formatServerStamp('')).toBe('')
+    expect(formatServerStamp(null)).toBe('')
   })
 })

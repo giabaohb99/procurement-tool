@@ -186,12 +186,14 @@ describe('buildBookingStages', () => {
     ])
   })
 
-  it('mốc thời gian đổi sang dd/mm/yyyy, nhận cả created_at có dấu cách', () => {
+  it('mốc máy tự ghi (UTC chuỗi trần) hiện theo giờ Việt Nam, nhận cả created_at có dấu cách', () => {
+    //  Máy chủ chạy giờ UTC: created_at 07:30 và approved_at 09:15 là giờ UTC, trên màn phải là 14:30 và 16:15
+    //  (phiếu DX942 trên dev hiện lệch 7 tiếng so với lịch sử, Agent 4 soát 28/12).
     const stages = buildBookingStages(
       makeBooking({ status: BOOKING_STATUS.approved, approved_at: '2026-09-02T09:15' }),
     )
-    expect(stages[0]).toMatchObject({ time: '01/09/2026 07:30', actor: 'Lê Thị Ngọc Mi' })
-    expect(stages[1]?.time).toBe('02/09/2026 09:15')
+    expect(stages[0]).toMatchObject({ time: '01/09/2026 14:30', actor: 'Lê Thị Ngọc Mi' })
+    expect(stages[1]?.time).toBe('02/09/2026 16:15')
   })
 
   it('thiếu created_at thì chặng tạo phiếu không vỡ, chỉ trống mốc', () => {
