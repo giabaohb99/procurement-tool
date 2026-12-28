@@ -496,7 +496,7 @@ def _home_before_made_warning(existing: dict, staged_new: list[dict], staged_upd
     old_made, old_home = earliest(before.values())
     if old_made and old_home and old_made > old_home:
         return None     # đã lệch từ trước, lượt này không làm lệch thêm
-    return {"code": "made_after_home",
+    return {"code": "made_after_home", "field": "",
             "message": f"Ngày nhập thành phẩm {first_made:%d/%m/%Y} sau ngày nhận về {first_home:%d/%m/%Y}, kiểm lại ngày"}
 
 
