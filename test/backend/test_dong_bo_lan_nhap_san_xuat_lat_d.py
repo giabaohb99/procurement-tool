@@ -54,6 +54,9 @@ def build_world(db):
     return SimpleNamespace(env=env, db=db, ngc=usable["NGC"], cty=usable["CTY"], order=order, line=line, today=today())
 
 
+RETURN_HINT = "Không giảm được: {qty} đã trả lại nơi gia công{source}; bỏ hoặc giảm Trả hàng trước"
+
+
 def _receipt(w, kind=1, qty="3000", no=1, **kw):
     from app.modules.production.model import ProductionReceipt
 
@@ -233,8 +236,9 @@ def test_nhan_ve_hang_toi_ngan_kho_cong_ty_tra_hang_ve_lai(w):
     assert _line(w).qty_received == D("700")
     _edit(w, home, is_cancelled=True)
     blocked = _sync(w, home)
-    assert blocked.state == int(ProductionReceiptState.FAILED) and "Không đủ tồn" in blocked.sync_error, \
+    assert blocked.state == int(ProductionReceiptState.FAILED), \
         "đã trả 300 thì kho công ty chỉ còn 700: gỡ lần nhận về 1.000 phải bị chặn, giữ số cũ"
+    assert blocked.sync_error == RETURN_HINT.format(qty="300", source=" từ lần nhận về này")
     _edit(w, back, is_cancelled=True)
     assert _sync(w, back).state == int(ProductionReceiptState.REMOVED)
     _edit(w, home, is_cancelled=True)
@@ -292,8 +296,42 @@ def test_giam_nhan_ve_duoi_so_da_tra_van_bi_chan(w):
     _sync(w, _receipt(w, kind=5, qty="300", no=3))
     _edit(w, home, qty=D("200"))
     blocked = _sync(w, home)
-    assert blocked.state == int(ProductionReceiptState.FAILED) and "Không đủ tồn" in blocked.sync_error
+    assert blocked.state == int(ProductionReceiptState.FAILED)
+    assert blocked.sync_error == RETURN_HINT.format(qty="300", source=" từ lần nhận về này"), blocked.sync_error
     assert _on_hand(w, w.cty) == D("1700") and _on_hand(w, w.ngc) == D("1300"), "tồn giữ nguyên"
+
+
+def test_hai_lan_nhan_ve_cau_bao_khong_noi_tu_lan_nhan_ve_nay(w):
+    """Trả hàng gắn với dòng, không với lần nhận về cụ thể: dòng có hai lần nhận về thì câu báo không ghi *từ lần nhận về
+    này* (A1 chốt 28/12)."""
+    _sync(w, _receipt(w))
+    first = _receipt(w, kind=4, qty="1000", no=2)
+    _sync(w, first)
+    _sync(w, _receipt(w, kind=4, qty="1000", no=3))
+    _sync(w, _receipt(w, kind=5, qty="1500", no=4))
+    assert _on_hand(w, w.cty) == D("500")
+    _edit(w, first, is_cancelled=True)
+    blocked = _sync(w, first)
+    assert blocked.state == int(ProductionReceiptState.FAILED)
+    assert blocked.sync_error == RETURN_HINT.format(qty="1.500", source=""), blocked.sync_error
+
+
+def test_thieu_vi_hang_xuat_di_cho_khac_giu_cau_cua_kho(w):
+    """Kho công ty đã xuất hàng đi nơi khác (phiếu xuất ngoài đơn) nên phần thiếu lớn hơn số đã trả: không đổ cho Trả hàng,
+    giữ nguyên câu của Kho."""
+    from kho_factory import issue
+
+    _sync(w, _receipt(w))
+    home = _receipt(w, kind=4, qty="2000", no=2)
+    _sync(w, home)
+    _sync(w, _receipt(w, kind=5, qty="300", no=3))
+    doc, posted = issue(w.env, 1600, warehouse_id=w.cty)
+    assert posted.posted, [e.message for e in posted.errors]
+    assert _on_hand(w, w.cty) == D("100")
+    _edit(w, home, qty=D("1500"))
+    blocked = _sync(w, home)
+    assert blocked.state == int(ProductionReceiptState.FAILED)
+    assert blocked.sync_error.startswith("Không đủ tồn"), blocked.sync_error
 
 
 def test_huy_bi_chan_vi_hang_da_di_thi_ghi_loi_giu_so_cu(w):

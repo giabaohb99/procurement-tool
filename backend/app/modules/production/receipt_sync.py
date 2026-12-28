@@ -108,7 +108,8 @@ def sync_receipt(db: Session, receipt_id: int, actor_user_id: int) -> SyncResult
         try:
             return _sync(db, receipt, actor_user_id)
         except _SyncFail as fail:
-            return _record_failure(db, receipt_id, str(fail), actor_user_id)
+            db.rollback()
+            return _record_failure(db, receipt_id, _return_hint(db, receipt_id, str(fail)), actor_user_id)
         except (_Busy, OperationalError, HTTPException) as exc:
             if isinstance(exc, OperationalError) and not _is_lock_error(exc):
                 raise
@@ -473,6 +474,50 @@ def _record_failure(db: Session, receipt_id: int, message: str, actor_id: int) -
         doc = db.get(StockDoc, receipt.stock_doc_id)
         code = (doc.doc_no or doc.code or "") if doc is not None else ""
     return SyncResult(receipt.id, receipt.state, _dec(receipt.posted_qty), receipt.stock_doc_id, code, message)
+
+
+def _return_hint(db: Session, receipt_id: int, message: str) -> str:
+    """Câu báo dễ hiểu khi giảm / bỏ lần NHẬN VỀ bị Kho chặn vì thiếu tồn ở kho công ty mà nguyên nhân là hàng đã TRẢ lại
+    nơi gia công (A1 chốt 28/12). Chỉ đổi câu khi phần thiếu nằm gọn trong số đã trả của dòng; thiếu vì hàng đã xuất đi
+    chỗ khác thì giữ nguyên câu của Kho. Trả hàng gắn với dòng chứ không với lần nhận về cụ thể: chỉ ghi *từ lần nhận về
+    này* khi dòng có đúng một lần nhận về còn hiệu lực. Mã theo lô hoặc dòng đơn khác đơn vị tồn: giữ câu của Kho."""
+    from sqlalchemy import func
+
+    from app.modules.product.model import Product
+    from app.modules.stock.model import StockBalance
+
+    from .model import ProductionOrderLine, ProductionReceipt
+
+    if "Không đủ tồn" not in (message or ""):
+        return message
+    receipt = db.get(ProductionReceipt, receipt_id)
+    if receipt is None or int(receipt.kind or 0) != int(ProductionReceiptKind.BRING_HOME) or not receipt.to_warehouse_id:
+        return message
+    line = db.get(ProductionOrderLine, receipt.order_line_id)
+    product = db.get(Product, line.product_id) if line is not None else None
+    if product is None or getattr(product, "track_lot", False) \
+            or (line.unit_id and product.stock_unit_id and int(line.unit_id) != int(product.stock_unit_id)):
+        return message
+    want = ZERO if receipt.is_cancelled else _dec(receipt.qty)
+    reduce_by = _dec(receipt.posted_qty) - want
+    siblings = db.query(ProductionReceipt).filter(ProductionReceipt.order_line_id == line.id,
+                                                   ProductionReceipt.posted_qty > 0).all()
+    returned = sum((_dec(r.posted_qty) for r in siblings if int(r.kind or 0) == int(ProductionReceiptKind.RETURN)), ZERO)
+    on_hand = _dec(db.query(func.coalesce(func.sum(StockBalance.qty), 0))
+                   .filter(StockBalance.warehouse_id == receipt.to_warehouse_id,
+                           StockBalance.product_id == product.id).scalar())
+    gap = reduce_by - on_hand
+    if reduce_by <= 0 or returned <= 0 or gap <= 0 or gap > returned:
+        return message
+    homes = [r for r in siblings if int(r.kind or 0) == int(ProductionReceiptKind.BRING_HOME)]
+    source = " từ lần nhận về này" if len(homes) == 1 and homes[0].id == receipt.id else ""
+    return (f"Không giảm được: {_qty_text(returned)} đã trả lại nơi gia công{source}; bỏ hoặc giảm Trả hàng trước")
+
+
+def _qty_text(value: Decimal) -> str:
+    """1.500 / 12,5 theo cách viết số của màn (chấm ngăn nghìn, phẩy thập phân)."""
+    text = f"{value.normalize():,f}" if value == value.to_integral() else f"{value:,.3f}".rstrip("0")
+    return text.replace(",", "_").replace(".", ",").replace("_", ".")
 
 
 def _issue_message(errors, fallback: str) -> str:
