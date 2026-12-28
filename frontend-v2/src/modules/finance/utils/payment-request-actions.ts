@@ -1,3 +1,4 @@
+import type { Payable } from '../types/payable'
 import type { PaymentRequest } from '../types/payment-request'
 
 /**
@@ -17,4 +18,12 @@ export function canRefundRequest(
 ): boolean {
   if (!showPrepayCard) return false
   return req.can_refund ?? (hangingTotal > 0.01 && canWrite)
+}
+
+/**
+ * Ngày hóa đơn điền sẵn cho dòng phiếu lập từ một khoản công nợ. Chỉ khoản Gia công: máy chủ lấy đúng ngày hóa đơn ghi ở lần
+ * nhập sinh ra khoản (chưa ghi thì rỗng). Hàng mua giữ trống như cũ, vì máy chủ còn lùi về ngày nhận hàng khi thiếu ngày.
+ */
+export function prefillInvoiceDate(row: Pick<Payable, 'source_type' | 'invoice_date'>): string {
+  return row.source_type === 'production' ? row.invoice_date || '' : ''
 }
