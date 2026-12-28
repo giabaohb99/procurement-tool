@@ -2,18 +2,18 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 28/12/2026, 11:11. (Các giờ ghi ở bản trước của tệp này là A1 ước lượng sai, không xem đồng hồ; nay đã sửa theo giờ thật của các lượt dựng.)
+**Cập nhật gần nhất:** 28/12/2026, 11:42. (Các giờ ghi ở bản trước của tệp này là A1 ước lượng sai, không xem đồng hồ; nay đã sửa theo giờ thật của các lượt dựng.)
 
 ## 1. Nhìn nhanh
 
-**Toàn bộ đợt này: `██████████ 97%`** (26/12: 88%; sáng 28/12: 93%)
+**Toàn bộ đợt này: `██████████ 99%`** (26/12: 88%; sáng 28/12: 93%). Phần còn lại là chủ dự án bấm thử
 
 | Phần việc | Tỷ trọng | Máy chủ | Màn hình | Agent 4 rà | Trên dev | Tổng | Còn lại |
 |---|---|---|---|---|---|---|---|
-| **Duyệt nhiều nhánh** | 15% | 100% | 100% | 100% | 60% | `█████████░ 90%` | Bấm thật trên dev với đơn sản xuất: đạt, đủ 7/7. Còn bấm lại ba loại chứng từ cũ: nghỉ phép, đặt xe, phiếu kho |
+| **Duyệt nhiều nhánh** | 15% | 100% | 100% | 100% | 92% | `██████████ 98%` | Bấm lại trên dev đạt: nghỉ phép, phiếu kho (chặng 1), đặt xe (tới bước điều phối). Hai bước sau cần tài khoản mang tên người thật nên không bấm |
 | **Yêu cầu sản xuất** | 20% | 100% | 100% | 100% | 95% | `██████████ 99%` | Bấm thật trên dev: đạt. Còn chủ dự án bấm thử |
 | **Đơn hàng sản xuất (tới bước gửi nơi gia công)** | 35% | 100% | 100% | 100% | 95% | `██████████ 99%` | Bấm thật trên dev: đạt; năm lỗi nhỏ đã sửa và bấm lại đạt. Còn chủ dự án bấm thử |
-| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 100% | 100% | 95% | 95% | `██████████ 97%` | Hai lỗi nặng đã sửa, bấm lại trên dev đạt. Số tồn các ngày đã qua đã sửa, đang bấm lại (mục 1.1) |
+| **Nhập kho (lần nhập sinh phiếu kho)** | 20% | 98% | 100% | 100% | 95% | `██████████ 98%` | Bấm thật trên dev: đạt, gồm tồn các ngày đã qua. Còn một ca đổi ngày khi đã trả hàng, để đợt sau (mục 1.1) |
 | **Tiến độ sản xuất và bản in danh sách hàng cần nhận** | 10% | 100% | 100% | 100% | 95% | `██████████ 99%` | Bấm thật trên dev: đạt, xuất và in được Excel. Còn chủ dự án bấm thử |
 
 ### 1.1 Lỗi còn mở
@@ -22,9 +22,7 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 |---|---|---|
 | Đã trả hàng một phần thì đổi ngày lần nhận về có thể bị báo *Không đủ tồn* dù hợp lệ. Đường vòng: bỏ trả hàng, đổi ngày, ghi lại trả hàng | Vừa, số không sai | Có bản thiết kế, làm đợt sau |
 
-Đã sửa và bấm lại đạt trên dev ngày 28/12: số nhận về âm; hủy tay phiếu nhận do đơn sinh ra; đổi ngày lần nhận về; các câu nhắc; thanh toán gia công; năm lỗi nhỏ ở màn.
-
-Đã sửa, đo đạt trên máy tạm, lên dev lúc 11:11, Agent 4 đang bấm lại: tồn các ngày đã qua và số cuối tháng khi sửa lần nhập; bỏ lần nhập đúng lúc người khác ghi kho; menu đổi tài khoản; ô Người nghỉ ở đơn nghỉ phép.
+Đã sửa và bấm lại đạt trên dev ngày 28/12: số nhận về âm; hủy tay phiếu nhận do đơn sinh ra; đổi ngày lần nhận về; tồn các ngày đã qua khi sửa lần nhập; các câu nhắc; thanh toán gia công từ lập tới chi; năm lỗi nhỏ ở màn; menu đổi tài khoản; ô Người nghỉ. Kết quả từng ca ở [ket-qua-bam-dev-2812.md](ket-qua-bam-dev-2812.md).
 
 **Soát sổ kho trên dev lúc 11:11:** 90 lần nhập, không lần nào lệch với sổ kho.
 
