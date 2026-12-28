@@ -111,6 +111,8 @@ class ProductionOrder(Base, AuditMixin, SoftDeleteMixin):
         Index("ix_tab_production_order_send_delay", "send_delay_days"),
         Index("ix_tab_production_order_expected", "expected_date"),
         Index("ix_tab_production_order_processor_company", "processor_id", "company_id", "is_deleted"),   # sxdh834
+        #  Nhánh *đã gửi, trễ* của ô lọc cảnh báo danh sách đơn theo công ty (EXPLAIN H02 lần 3 của Agent 3), sxdh838.
+        Index("ix_tab_production_order_company_delay", "company_id", "send_delay_days"),
     )
 
     code: Mapped[str | None] = mapped_column(String(30), unique=True, nullable=True)   # DHSX + id 5 chữ số

@@ -174,3 +174,22 @@ def test_nhat_ky_don_gia_va_so_dat_bo_duoi_000(db):
     msgs = [m for (m,) in db.query(AuditLog.message).filter(AuditLog.entity_id == w.order.id)]
     assert any(m.endswith("(trống) -> 1.000") for m in msgs), msgs
     assert any("số đặt 5.000 -> 6.000" in m for m in msgs), msgs
+
+
+def test_ngay_hoa_don_cua_khoan_gia_cong_lay_o_lan_nhap(db):
+    """Rà Agent 4, Agent 2: ngày hóa đơn của khoản gia công là ô ghi ở lần nhập; chưa ghi thì rỗng, không lùi về ngày nhập.
+    Bản Python (`invoice_date_map`) và bản SQL (`invoice_date_expr`) cùng luật."""
+    from app.modules.payable import service as pay_service
+
+    w = build_world(db)
+    w.env.supplier.vat = 0
+    w.line.unit_price = D("100")
+    db.commit()
+    today = w.today.isoformat()
+    _batch(w, create=[{"kind": 1, "doc_date": today, "qty": "10", "invoice_no": "HD1", "invoice_date": today},
+                      {"kind": 1, "doc_date": today, "qty": "20", "invoice_no": "HD2"}])
+    rows = _payables(db)
+    assert pay_service.invoice_date_map(db, rows) == {rows[0].id: today, rows[1].id: ""}
+    sql = dict(pay_service.join_invoice_date(db.query(Payable.id, pay_service.invoice_date_expr()))
+               .filter(Payable.id.in_([p.id for p in rows])).all())
+    assert (sql[rows[0].id] or "")[:10] == today and not sql[rows[1].id]
