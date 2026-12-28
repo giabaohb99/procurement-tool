@@ -4,7 +4,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.core.auth import get_perm_profile, require, user_has_permission
+from app.core.auth import get_perm_profile, require, require_any, user_has_permission
 from app.core.database import get_db
 from app.core.export_xlsx import Col, check_row_limit, parse_ids, xlsx_response
 from app.core.production_codes import ProductionRequestStatus
@@ -144,8 +144,10 @@ def meta_companies(request_id: int | None = None, db: Session = Depends(get_db),
 
 @router.get("/meta/pack-sizes")
 def meta_pack_sizes(product_ids: str = Query(""), db: Session = Depends(get_db),
-                    user=Depends(require(ENTITY, "create"))):
-    """Quy cách thùng điền sẵn khi chọn mã ở popup dòng; mã chưa có quy cách trả 0."""
+                    user=Depends(require_any((ENTITY, "create"), ("production_order", "create"),
+                                             ("production_order", "write")))):
+    """Quy cách thùng điền sẵn khi chọn mã ở popup dòng; mã chưa có quy cách trả 0. Dùng chung cho trang tạo / sửa Đơn hàng
+    sản xuất (rà Agent 4 trên dev: Chuyên viên nhận 403). Chỉ trả quy cách theo mã, không dữ liệu nào của yêu cầu."""
     return success(request_query.suggested_pack_sizes(db, parse_int_list(product_ids)))
 
 
