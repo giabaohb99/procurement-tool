@@ -49,4 +49,20 @@ describe('DEMO_ACCOUNTS', () => {
     const kho = DEMO_ACCOUNTS.filter((row) => row.group === 'Kho')
     expect(kho.map((row) => row.username)).toEqual(['KHO_TK', 'KHO_QL', 'KHO_KT'])
   })
+
+  it('hides the clerk, factory and subsidiary accounts without deleting them', () => {
+    //  Chủ dự án 28/12/2026: ẩn cho gọn menu, sau này còn thử lại nên dòng vẫn phải còn trong danh sách.
+    const hidden = DEMO_ACCOUNTS.filter((row) => row.hidden)
+    expect(hidden).toHaveLength(22)
+    for (const group of ['CR-414 · Nhà máy', 'Pháp nhân con']) {
+      const rows = DEMO_ACCOUNTS.filter((row) => row.group === group)
+      expect(rows.length, group).toBeGreaterThan(0)
+      expect(rows.every((row) => row.hidden), group).toBe(true)
+    }
+    const visible = DEMO_ACCOUNTS.filter((row) => !row.hidden)
+    for (const group of ['Sản xuất', 'Kho', 'Thu mua', 'TK Đặt xe']) {
+      const rows = DEMO_ACCOUNTS.filter((row) => row.group === group)
+      expect(visible.filter((row) => row.group === group), group).toEqual(rows)
+    }
+  })
 })
