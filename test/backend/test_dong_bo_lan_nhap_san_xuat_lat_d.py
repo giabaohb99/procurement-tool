@@ -691,3 +691,31 @@ def test_ba_luot_ban_roi_lam_lai_ngay_go_khong_500(w, monkeypatch):
     result = receipt_sync.sync_receipt(w.db, home.id, ACTOR)
     assert calls == [False, False, False, False, True]
     assert result.state == int(ProductionReceiptState.FAILED) and result.sync_error == "lỗi giả sau lượt dự phòng"
+
+
+def test_tranh_khoa_luc_go_phieu_lam_lai_ca_luot_khong_lech_so(w, monkeypatch):
+    """Agent 6 bắt 28/12: cancel_stock_doc gặp tranh khóa thì lùi giao dịch rồi tự thử lại CHỈ bước hủy, cuốn mất các bước
+    trước của lượt đồng bộ (phiếu đã gỡ). Kết quả: lần nhập ghi đã bỏ mà sổ kho còn hàng. Nay lùi cả lượt và làm lại từ đầu."""
+    from app.modules.stock import posting_service
+
+    made = _receipt(w, qty="1000")
+    _sync(w, made)
+    _edit(w, made, qty=D("1200"))
+    _sync(w, made)
+    assert len(_docs(w, made)) == 2, "1.000 rồi phiếu chênh 200"
+    real, fired = posting_service._cancel_once, []
+
+    def flaky(*args, **kwargs):
+        if len(fired) == 1:          # lần hủy thứ hai (phiếu 1.000, sau khi đã gỡ phiếu 200) đụng khóa một lần
+            fired.append("busy")
+            raise posting_service._Retry()
+        fired.append("ok")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(posting_service, "_cancel_once", flaky)
+    monkeypatch.setattr("app.modules.production.receipt_sync.time.sleep", lambda *_: None)
+    _edit(w, made, is_cancelled=True)
+    result = _sync(w, made)
+    assert "busy" in fired
+    assert result.state == int(ProductionReceiptState.REMOVED), result.sync_error
+    assert _docs(w, made) == [] and _on_hand(w, w.ngc) == 0, "sổ kho khớp đơn: không còn hàng"

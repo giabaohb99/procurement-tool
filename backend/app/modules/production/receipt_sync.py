@@ -471,7 +471,13 @@ def _cancel(posting_service, db: Session, doc, actor_id: int, reason: str, *, mo
 
 
 def _cancel_one(posting_service, db: Session, doc, actor_id: int, reason: str, on_date=None) -> None:
-    result = posting_service.cancel_stock_doc(db, doc.id, actor_id, reason[:500], on_date, allow_auto=True)
+    from app.modules.stock.posting_service import ConcurrentWrite
+
+    try:
+        result = posting_service.cancel_stock_doc(db, doc.id, actor_id, reason[:500], on_date, allow_auto=True,
+                                                  retry=False)
+    except ConcurrentWrite:
+        raise _Busy() from None     # giao dịch đã lùi cả lượt: `sync_receipt` làm lại từ đầu, không ghi nửa chừng
     if not result.posted:
         raise _SyncFail(_issue_message(result.errors, f"Không hủy được phiếu kho {doc.doc_no or doc.code}"))
 
