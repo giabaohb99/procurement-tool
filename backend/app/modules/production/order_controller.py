@@ -132,6 +132,7 @@ def _actions(db: Session, order: ProductionOrder, user, lines: list[ProductionOr
         "can_edit_price": user_has_permission(db, user, "production_price", "write"),
         "can_upload": can_write,
         "can_create_order": user_has_permission(db, user, ENTITY, "create"),
+        "can_copy": user_has_permission(db, user, ENTITY, "create"),   # plan điều 58
     }
 
 
@@ -178,8 +179,10 @@ def _request_line(db: Session, user, line_id: int) -> ProductionRequestLine:
 def list_orders(filters: dict = Depends(_filters), status: str | None = None, page: dict = Depends(page_params),
                 sort: tuple = Depends(sort_params), db: Session = Depends(get_db),
                 user=Depends(require(ENTITY, "read"))):
-    return success(order_query.list_orders(db, _base(db, user), _resolve_filters(db, user, filters),
-                                           parse_int_list(status), page, sort, _waiting_base(db, user)))
+    out = order_query.list_orders(db, _base(db, user), _resolve_filters(db, user, filters),
+                                  parse_int_list(status), page, sort, _waiting_base(db, user))
+    out["can_copy"] = user_has_permission(db, user, ENTITY, "create")   # plan điều 58: nút Nhân bản ở danh sách
+    return success(out)
 
 
 EXPORT_COLUMNS = [
@@ -278,6 +281,18 @@ def create_order(data: OrderIn, db: Session = Depends(get_db), user=Depends(requ
         db.rollback()
         return exc.response()
     return success({"id": order.id, "code": order.code, "warnings": warnings}, f"Đã lưu đơn {order.code}")
+
+
+@router.post("/{oid}/copy", status_code=201)
+def copy_order(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
+    """Nhân bản (plan điều 58, hợp đồng 8.5): bản gốc phải xem được theo phạm vi người bấm, không thì 404."""
+    src = _readable(db, oid, user)
+    try:
+        new = order_service.copy_order(db, src, user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
+    return success({"id": new.id, "code": new.code}, f"Đã nhân bản thành đơn nháp {new.code}", 201)
 
 
 @router.get("/{oid}")

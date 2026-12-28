@@ -70,6 +70,7 @@ def _actions(db: Session, req: ProductionRequest, user, lines: list[ProductionRe
                        and _in_scope(db, req, user, "cancel")),
         "can_approve": approver,
         "can_return": approver,
+        "can_copy": user_has_permission(db, user, ENTITY, "create"),   # plan điều 58
         "can_create_order": (any(waiting_qty(ln) > 0 and ln.is_open for ln in lines)
                              and user_has_permission(db, user, "production_order", "create")),
     }
@@ -90,7 +91,9 @@ def _can_open_order(db: Session, user) -> bool:
 def list_requests(filters: dict = Depends(_filters), status: str | None = None, page: dict = Depends(page_params),
                   sort: tuple = Depends(sort_params), db: Session = Depends(get_db),
                   user=Depends(require(ENTITY, "read"))):
-    return success(request_query.list_requests(db, _base(db, user), filters, parse_int_list(status), page, sort))
+    out = request_query.list_requests(db, _base(db, user), filters, parse_int_list(status), page, sort)
+    out["can_copy"] = user_has_permission(db, user, ENTITY, "create")   # plan điều 58: nút Nhân bản ở danh sách
+    return success(out)
 
 
 EXPORT_COLUMNS = [
@@ -175,6 +178,18 @@ def create_request(data: RequestIn, db: Session = Depends(get_db), user=Depends(
         db.rollback()
         return exc.response()
     return success(_detail(db, req, user, warnings), f"Đã lưu yêu cầu {req.code}")
+
+
+@router.post("/{rid}/copy", status_code=201)
+def copy_request(rid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
+    """Nhân bản (plan điều 58, hợp đồng 8.5): bản gốc phải xem được theo phạm vi người bấm, không thì 404."""
+    src = _readable(db, rid, user)
+    try:
+        new = request_service.copy_request(db, src, user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
+    return success({"id": new.id, "code": new.code}, f"Đã nhân bản thành yêu cầu nháp {new.code}", 201)
 
 
 @router.put("/{rid}")
