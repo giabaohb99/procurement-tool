@@ -274,7 +274,10 @@ def create_(data: PRequestCreate, db: Session = Depends(get_db),
     service.ensure_payables_in_scope(db, user, [ln.payable_id for ln in data.lines])
     service.ensure_source_allowed(db, user, data.source_type, "create")   # plan Sản xuất điều 52
     if any(not ln.payable_id for ln in data.lines) or not data.lines:
-        service.ensure_company_in_scope(db, user, data.company_id)   # BM-039: dòng gõ tay mang công ty người gọi gửi
+        #  BM-039: dòng gõ tay mang công ty người gọi gửi; rỗng thì lấy công ty của người lập rồi kiểm phạm vi.
+        if not data.company_id:
+            data.company_id = int(get_perm_profile(db, user).get("company_id") or 0)
+        service.ensure_company_in_scope(db, user, data.company_id, data.source_type)
     reqs = service.create_requests(db, data, user.id)
     return success([_out(db, r) for r in reqs],
                    f"Đã tạo {len(reqs)} phiếu yêu cầu thanh toán", 201)
@@ -288,7 +291,14 @@ def update_(rid: int, data: PRequestUpdate, db: Session = Depends(get_db),
     if data.lines:
         #  Như đường lập: khoản MỚI gắn vào dòng phải nằm trong phạm vi `payable` người sửa được xem (rà Agent 4, Agent 6).
         #  Khoản đã nằm sẵn trên phiếu không hỏi lại, để người sửa phiếu cũ không bị chặn oan.
-        old = {ln.payable_id for ln in service.lines_of(db, rid) if ln.payable_id}
+        current = service.lines_of(db, rid)
+        old = {ln.payable_id for ln in current if ln.payable_id}
+        req = service.get_request(db, rid)
+        typed_old = {(ln.po_code, ln.invoice_no) for ln in current if not ln.payable_id}
+        if not req.company_id and any(not ln.payable_id and (ln.po_code, ln.invoice_no) not in typed_old
+                                      for ln in data.lines):
+            #  BM-039: phiếu cũ không có công ty thì khớp theo chữ không gác được công ty; không cho thêm dòng gõ tay mới.
+            raise HTTPException(400, "Phiếu chưa có công ty, không thêm được dòng gõ tay")
         service.ensure_payables_in_scope(db, user, [ln.payable_id for ln in data.lines
                                                     if ln.payable_id and ln.payable_id not in old])
     return success(_out(db, service.update_request(db, rid, data, user.id)), "Đã cập nhật")

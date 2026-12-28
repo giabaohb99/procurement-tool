@@ -126,7 +126,7 @@ def _has_request(db: Session, p) -> bool:
     from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
 
     by_invoice = (and_(PaymentRequest.supplier_code == p.supplier_code, PaymentRequestLine.po_code == (p.po_code or ""),
-                       PaymentRequestLine.invoice_no == p.invoice_no)
+                       PaymentRequestLine.invoice_no == p.invoice_no, PaymentRequest.company_id == p.company_id)
                   if (p.invoice_no or "").strip() and p.supplier_code else None)
     match = PaymentRequestLine.payable_id == p.id if by_invoice is None else or_(PaymentRequestLine.payable_id == p.id,
                                                                                  by_invoice)
