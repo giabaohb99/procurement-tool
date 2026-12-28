@@ -311,8 +311,15 @@ export function ProductionReceiptGrid({
       <dl aria-label="Tổng các lần nhập" className="flex flex-wrap gap-x-6 gap-y-1 rounded-md bg-muted/50 px-3 py-2 text-sm">
         <Total label="Đã sản xuất" value={totals.produced} />
         <Total label="Có hóa đơn" value={totals.invoiced} />
-        <Total label="Đã nhận về" value={totals.received} />
+        <Total label="Đã nhận về" value={totals.received} danger={totals.received < 0} />
         <Total label="Còn ở kho nơi gia công (kể cả mẫu)" value={totals.atProcessor} />
+        {/*  Số ròng nhận về âm (nhận về ít hơn số đã trả lại): máy chủ sẽ từ chối lúc lưu, nên báo đỏ ngay khi gõ, vẫn hiện số
+             (Agent 4 soát dev 28/12). Cùng ý câu máy chủ ở `receipt_sync.py`. */}
+        {totals.received < 0 && (
+          <p className="w-full text-destructive" role="alert">
+            Số nhận về nhỏ hơn số đã trả lại nơi gia công; bỏ hoặc giảm Trả hàng trước, không thì máy chủ không lưu.
+          </p>
+        )}
         {totals.atProcessor < 0 && <p className="w-full text-warning">Đang ghi nhận về nhiều hơn số đã sản xuất.</p>}
       </dl>
       <p className="text-xs text-muted-foreground">
@@ -331,11 +338,13 @@ function cartonText(qty: number, packSize: number): string {
   return `${formatQty(Math.floor(qty / packSize))}${loose > 0 ? ` lẻ ${formatQty(loose)}` : ''}`
 }
 
-function Total({ label, value }: { label: string; value: number }) {
+function Total({ label, value, danger = false }: { label: string; value: number; danger?: boolean }) {
   return (
     <div className="flex gap-1.5">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className={cn('font-semibold tabular-nums', value < 0 && 'text-warning')}>{formatQty(value)}</dd>
+      <dd className={cn('font-semibold tabular-nums', danger ? 'text-destructive' : value < 0 && 'text-warning')}>
+        {formatQty(value)}
+      </dd>
     </div>
   )
 }
