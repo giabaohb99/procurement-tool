@@ -3,6 +3,7 @@
 | Bản | Ngày | Người viết | Trạng thái |
 |---|---|---|---|
 | 0.1 | 28/12/2026 | Agent 3 | Bản nháp, chờ Agent 5 (chủ khu Kho) rà. Chưa lập trình |
+| 0.1a | 28/12/2026 | Agent 5 | Rà mục 3, mục 6 so với `posting_service` (mục 7 bên dưới). Đồng ý hướng; sáu điểm phải chốt trước khi lập trình |
 
 ## 1. Mục đích
 
@@ -73,3 +74,43 @@ Những điều không đổi:
   khác nhau chút ít. Chốt: gỡ trước, ghi sau, như hiện tại.
 - **Phạm vi sửa.** Đụng `posting_service`, khu lõi của Kho. Cần Agent 5 rà, và chạy lại toàn bộ bài Kho.
 - **Ước lượng.** Khoảng nửa ngày lập trình và kiểm, cộng một lượt rà.
+
+## 7. Rà của Agent 5 (chủ khu Kho), so với `posting_service` hiện tại
+
+Đồng ý hướng ghi cặp. Sáu điểm phải chốt vào mục 3 và mục 6 trước khi lập trình, vì mã hiện tại không cho "chỉ đổi chỗ kiểm"
+như mục 4 viết:
+
+1. **Bước 4 không tách khỏi bước tính tiền.** `_simulate` đi từng lần đổi tồn, kiểm `need > have_qty` ngay tại lần đó và
+   tính giá ra bằng `_out_amount(need, have_qty, have_value)`. Dời phần kiểm về cuối mà vẫn đi theo thứ tự *gỡ trước, ghi
+   sau* thì giữa chừng tồn có thể âm (đúng ca ví dụ mục 2), lúc đó giá bình quân không xác định. Đề nghị: gộp các lần đổi
+   tồn của mọi phiếu trong cặp theo từng dòng tồn, cho **lần tăng chạy trước lần giảm** trên cùng dòng tồn. Tồn đầu và tồn
+   cuối không âm thì giữa chừng không bao giờ âm, nên vẫn kiểm từng lần như cũ được, không cần chế độ "kiểm cuối". Lần gỡ
+   mang giá của dòng sổ gốc (`fixed_amount`) nên không bị ảnh hưởng; chỉ lần ra của phiếu mới lấy giá bình quân sau lần
+   vào. Thay câu chốt ở mục 6 *Giá trị* bằng luật này (lệch giá so với ghi từng phiếu là có, nhưng cố định và giải thích
+   được).
+2. **Bước 5 phải gộp theo ngày của từng phiếu.** `_check_dates` hiện lấy một `doc.doc_date`. Cặp có hai ngày (phiếu gỡ mang
+   ngày gốc 22, phiếu mới ngày 24). Bản cho cặp: `net[(dòng tồn, ngày)]` cộng thay đổi của mọi phiếu theo đúng ngày của
+   phiếu đó; đọc sổ từ ngày sớm nhất của dòng tồn đó trong cặp; `số dư trước = tồn trước cặp − tổng sổ từ ngày đó`, rồi
+   cộng dồn theo ngày. Cảnh báo luật 19 (ghi lùi) giữ như cũ cho từng phiếu.
+3. **Ghi tồn một lần.** `_write` gán `row.qty, row.value` từ `state` của chính phiếu đó. Cặp phải dùng MỘT `state` chung
+   (khóa một lần, mục 6), ghi dòng sổ của từng phiếu với `doc_id` của phiếu đó, rồi mới gán tồn cuối và `flush` một lần.
+   Flush giữa hai phiếu là đụng ràng buộc `ck_tab_stock_balance` nếu tồn giữa chừng âm (khi không theo điểm 1).
+4. **Giành phiếu và khóa theo một thứ tự.** Mỗi đường hiện tự giành phiếu (`DRAFT -> POSTED`, `POSTED -> CANCELLED`) rồi
+   khóa phiếu, dòng, dòng sổ gốc, rồi dòng tồn. Cặp: giành và khóa các phiếu theo id tăng dần (phiếu cũ trước, phiếu mới
+   sau), rồi khóa hợp mọi dòng tồn của cả cặp một lần bằng `_lock_balances` (đã sắp theo khóa), rồi sổ seri. Chỗ gọi
+   (`receipt_sync`) đang giữ khóa dòng đơn và lần nhập trước đó, đúng thứ tự chung dòng đơn → lần nhập → phiếu kho → tồn.
+5. **Cặp có thể quá hai phiếu.** Phiếu gửi qua Đang vận chuyển kéo theo phiếu nhận (mục 3 đã nêu), nên hàm nên là
+   `post_group(db, new_doc_ids, cancel_doc_ids, ...)`: gỡ nhận rồi gỡ gửi, ghi gửi rồi ghi nhận, với `_transit_money` tính
+   trên trạng thái trong nhóm. Seri: `revert` của phiếu gỡ chạy trước `prepare/apply` của phiếu mới.
+6. **Làm lại và luật từng phiếu.** Luật phiếu (`rules.check_doc_rules`: bốn mắt, tháng chốt, `allow_auto`, chuỗi Sản xuất)
+   vẫn chạy cho TỪNG phiếu; một phiếu bị chặn thì lùi cả nhóm. Vòng làm lại khi khóa chéo hoặc trùng seri (`_Retry`,
+   `is_lock_conflict`) phải bọc cả nhóm, và `receipt_sync` đã có vòng làm lại riêng: chỉ giữ một tầng, kẻo một lần khóa chéo
+   thành chín lần thử.
+
+Bài kiểm thêm (mục 5):
+
+- Nhóm có phiếu mới bị luật chặn (tháng đã chốt ở ngày mới): cả nhóm lùi, phiếu cũ còn nguyên, lần nhập *ghi sổ lỗi*.
+- Ca ví dụ mục 2 kiểm thêm giá trị tồn hai kho bằng tổng tiền của sổ, giá bình quân không âm.
+- Kho có mã theo lô và hàng ký gửi (chủ sở hữu khác) trong cùng nhóm: dòng tồn tách đúng, không gộp nhầm.
+- Hai bài Kho cũ chạy lại nguyên bộ (xác nhận, hủy từng phiếu không đổi), như mục 6 đã nêu.
+
