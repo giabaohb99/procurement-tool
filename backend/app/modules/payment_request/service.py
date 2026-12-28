@@ -283,7 +283,7 @@ def money_flags(db: Session, user, req: PaymentRequest) -> dict:
     return {"can_pay": in_scope and req.status == "approved", "can_refund": refundable}
 
 
-def ensure_company_in_scope(db: Session, user, company_id: int) -> None:
+def ensure_company_in_scope(db: Session, user, company_id: int, source_type: str = "") -> None:
     """BM-039: phiếu gõ tay (không đi từ khoản nợ) nhận `company_id` do người gọi gửi; công ty đó phải nằm trong phạm vi `create`
     của người lập. Thử phạm vi trên một "phiếu giả" mang công ty đó, phòng và người lập của chính họ (một câu)."""
     from sqlalchemy import literal, select
@@ -291,11 +291,11 @@ def ensure_company_in_scope(db: Session, user, company_id: int) -> None:
     from app.core.scoping import scope_condition
 
     if not company_id:
-        return
+        raise HTTPException(400, "Phiếu chưa có công ty")   # rà Agent 4: company_id 0 lách được việc khớp theo công ty
     profile = get_perm_profile(db, user)
     seat = type("_RequestSeat", (), {
         "company_id": literal(int(company_id)), "department_id": literal(int(profile.get("dept_id") or 0)),
-        "created_by": literal(int(getattr(user, "id", 0) or 0)), "source_type": literal(""),
+        "created_by": literal(int(getattr(user, "id", 0) or 0)), "source_type": literal(source_type or ""),
         "source_ref_id": literal(0)})
     cond = scope_condition(seat, ENTITY, user, profile, "create")
     if cond is not None and db.execute(select(literal(1)).where(cond)).first() is None:

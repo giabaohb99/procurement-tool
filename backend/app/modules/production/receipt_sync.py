@@ -153,6 +153,7 @@ def _sync(db: Session, receipt, actor_id: int) -> SyncResult:
         #  NL06 (Agent 4 rà 26/12): người khác sửa loại / kho / ngày / lô / bỏ lần nhập giữa lúc tính kế hoạch và lúc khóa.
         #  Kế hoạch đã cũ: lùi rồi làm lại từ đầu với bản mới, không lập phiếu theo khóa cũ.
         raise _Busy("lần nhập vừa được sửa")
+    _guard_line_moves(db, receipt, ZERO if removing else _dec(receipt.qty))
     live = _live_docs(db, receipt.id)
     reason = f"Đơn {order.code or order.id} lần nhập {receipt.receipt_no}"
 
@@ -525,6 +526,42 @@ def _record_failure(db: Session, receipt_id: int, message: str, actor_id: int) -
         doc = db.get(StockDoc, receipt.stock_doc_id)
         code = (doc.doc_no or doc.code or "") if doc is not None else ""
     return SyncResult(receipt.id, receipt.state, _dec(receipt.posted_qty), receipt.stock_doc_id, code, message)
+
+
+def _guard_line_moves(db: Session, receipt, new_qty: Decimal) -> None:
+    """Luật mức dòng đơn (Agent 4 bắt trên dev 28/12): tổng TRẢ HÀNG của dòng không vượt tổng NHẬN VỀ. Không dựa vào tồn
+    kho: kho công ty còn hàng cùng mã của đơn khác thì phiếu ngược vẫn đi được và *đã nhận về* thành số âm.
+
+    Chỉ xét khi lần này làm lệch thêm (giảm / bỏ nhận về, thêm / tăng trả hàng). Lần khác của dòng đang chờ ghi sổ (cùng
+    lượt lưu) tính theo số SẼ có theo hướng có lợi: trả hàng lấy số nhỏ hơn, nhận về lấy số lớn hơn giữa số đã ghi và số
+    mới, để một lượt vừa giảm nhận về vừa bỏ trả hàng không bị chặn oan dù lần nào ghi sổ trước. Gọi sau khi đã khóa dòng."""
+    from .model import ProductionReceipt
+
+    kind = int(receipt.kind or 0)
+    home, back = int(ProductionReceiptKind.BRING_HOME), int(ProductionReceiptKind.RETURN)
+    posted = _dec(receipt.posted_qty)
+    if not ((kind == home and new_qty < posted) or (kind == back and new_qty > posted)):
+        return
+    homes = returns = ZERO
+    home_rows = []
+    for other in db.query(ProductionReceipt).filter(ProductionReceipt.order_line_id == receipt.order_line_id,
+                                                    ProductionReceipt.id != receipt.id,
+                                                    ProductionReceipt.kind.in_((home, back))):
+        target = ZERO if other.is_cancelled else _dec(other.qty)
+        done = _dec(other.posted_qty)
+        if int(other.kind) == home:
+            homes += max(done, target)
+            if max(done, target) > 0:
+                home_rows.append(other.id)
+        else:
+            returns += min(done, target)
+    if kind == home:
+        if returns > homes + new_qty:
+            source = " từ lần nhận về này" if not home_rows else ""
+            raise _SyncFail(f"Không giảm được: {_qty_text(returns)} đã trả lại nơi gia công{source}; "
+                            "bỏ hoặc giảm Trả hàng trước")
+    elif returns + new_qty > homes:
+        raise _SyncFail(f"Không trả được: dòng này mới nhận về {_qty_text(homes)}; trả hàng không vượt số đã nhận về")
 
 
 def _return_hint(db: Session, receipt_id: int, message: str) -> str:

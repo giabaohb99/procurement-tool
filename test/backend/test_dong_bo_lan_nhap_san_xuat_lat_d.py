@@ -323,6 +323,64 @@ def test_giam_nhan_ve_duoi_so_da_tra_van_bi_chan(w):
     assert _on_hand(w, w.cty) == D("1700") and _on_hand(w, w.ngc) == D("1300"), "tồn giữ nguyên"
 
 
+def _company_has_other_goods(w, qty="1000"):
+    """Kho công ty còn hàng cùng mã của nơi khác (Agent 4 gặp trên dev 28/12): phiếu ngược đi được dù dòng đơn sai."""
+    from kho_factory import receipt
+
+    receipt(w.env, qty, warehouse_id=w.cty)
+
+
+def test_giam_nhan_ve_duoi_tong_tra_hang_bi_chan_du_kho_con_hang(w):
+    """Agent 4 bấm trên dev (DHSX00087): nhập 600, nhận về 400, trả 100, giảm nhận về còn 50 thì đã nhận về thành -50 vì
+    kho công ty còn hàng của đơn khác. Chặn ở mức dòng đơn: nhận về sau khi sửa không nhỏ hơn tổng trả hàng."""
+    _company_has_other_goods(w)
+    _sync(w, _receipt(w, qty="600"))
+    home = _receipt(w, kind=4, qty="400", no=2)
+    _sync(w, home)
+    _sync(w, _receipt(w, kind=5, qty="100", no=3))
+    before = (_on_hand(w, w.cty), _on_hand(w, w.ngc))
+    _edit(w, home, qty=D("50"))
+    blocked = _sync(w, home)
+    assert blocked.state == int(ProductionReceiptState.FAILED)
+    assert blocked.sync_error == RETURN_HINT.format(qty="100", source=" từ lần nhận về này"), blocked.sync_error
+    assert (_on_hand(w, w.cty), _on_hand(w, w.ngc)) == before and _line(w).qty_received == D("300")
+    _edit(w, home, is_cancelled=True)
+    assert _sync(w, home).state == int(ProductionReceiptState.FAILED), "bỏ hẳn lần nhận về cũng bị chặn"
+    _edit(w, home, is_cancelled=False, qty=D("100"))
+    assert _sync(w, home).state == int(ProductionReceiptState.POSTED), "nhận về bằng đúng số đã trả thì được"
+    assert _line(w).qty_received == 0
+
+
+def test_tra_hang_vuot_tong_nhan_ve_bi_chan_du_kho_con_hang(w):
+    _company_has_other_goods(w)
+    _sync(w, _receipt(w, qty="600"))
+    _sync(w, _receipt(w, kind=4, qty="400", no=2))
+    back = _receipt(w, kind=5, qty="100", no=3)
+    _sync(w, back)
+    _edit(w, back, qty=D("500"))
+    blocked = _sync(w, back)
+    assert blocked.state == int(ProductionReceiptState.FAILED)
+    assert blocked.sync_error == "Không trả được: dòng này mới nhận về 400; trả hàng không vượt số đã nhận về", \
+        blocked.sync_error
+    assert _line(w).qty_received == D("300")
+    assert _sync(w, _receipt(w, kind=5, qty="301", no=4)).state == int(ProductionReceiptState.FAILED), "lần trả mới cũng vậy"
+
+
+def test_cung_luot_giam_nhan_ve_va_bo_tra_hang_khong_chan_oan(w):
+    """Một lượt lưu vừa giảm nhận về 400 còn 50 vừa bỏ lần trả 100: xét theo số SẼ có của lần trả đang chờ, không chặn oan
+    dù lần nhận về được ghi sổ trước."""
+    _sync(w, _receipt(w, qty="600"))
+    home = _receipt(w, kind=4, qty="400", no=2)
+    _sync(w, home)
+    back = _receipt(w, kind=5, qty="100", no=3)
+    _sync(w, back)
+    _edit(w, back, is_cancelled=True)
+    _edit(w, home, qty=D("50"))
+    assert _sync(w, back).state == int(ProductionReceiptState.REMOVED)
+    assert _sync(w, home).state == int(ProductionReceiptState.POSTED)
+    assert _line(w).qty_received == D("50")
+
+
 def test_hai_lan_nhan_ve_cau_bao_khong_noi_tu_lan_nhan_ve_nay(w):
     """Trả hàng gắn với dòng, không với lần nhận về cụ thể: dòng có hai lần nhận về thì câu báo không ghi *từ lần nhận về
     này* (A1 chốt 28/12)."""

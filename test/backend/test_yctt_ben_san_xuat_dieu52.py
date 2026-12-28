@@ -170,3 +170,25 @@ def test_dieu55_o_source_limit_kiem_nguon_hop_le():
     assert RoleUpdate(source_limit="").source_limit == ""
     with pytest.raises(ValidationError):
         RoleCreate(code="x", name="X", source_limit="khong_co")
+
+
+def test_bm039_vai_san_xuat_lap_phieu_go_tay_nguon_gia_cong_cong_ty_minh(db):
+    """Rà Agent 4: phiếu giả mang đúng nguồn, nên Chuyên viên lập phiếu gõ tay nguồn production cho công ty mình được."""
+    world, *_ = _setup(db)
+    cv = _give(db, world, "a1", "mfg_coordinator")
+    pr_service.ensure_company_in_scope(db, cv, world.co["A"], "production")
+    with pytest.raises(HTTPException):
+        pr_service.ensure_company_in_scope(db, cv, world.co["A"], "goods")
+
+
+def test_dieu55_sua_co_vai_null_la_bo_gioi_han_va_co_hieu_luc_ngay(db):
+    from app.modules.role import service as role_service
+    from app.modules.role.schema import RoleUpdate
+
+    world, goods, prod, *_ = _setup(db)
+    cv = _give(db, world, "a1", "mfg_coordinator")
+    assert _sees(db, cv, Payable, "payable") == {prod.id}
+    role = db.query(Role).filter(Role.code == "mfg_coordinator").one()
+    role_service.update_role(db, role.id, RoleUpdate(source_limit=None), 1)
+    assert db.get(Role, role.id).source_limit == ""
+    assert _sees(db, cv, Payable, "payable") == {goods.id, prod.id}, "bỏ cờ có hiệu lực ngay, không chờ hồ sơ quyền hết hạn"

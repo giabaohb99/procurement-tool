@@ -82,3 +82,21 @@ def test_bm039_lap_phieu_go_tay_voi_cong_ty_ngoai_pham_vi_bi_tu_choi(db):
     with pytest.raises(HTTPException) as exc:
         service.ensure_company_in_scope(db, user, world.co["A"])
     assert exc.value.status_code == 403
+
+
+def test_bm039_cong_ty_rong_khong_lach_duoc(db):
+    """Rà Agent 4: company_id 0 không được coi là "không kiểm"; phiếu cũ không công ty không thêm được dòng gõ tay mới."""
+    from app.modules.payment_request import service
+
+    world, pay_a, _pay_b, req = _setup(db)
+    user = world.actor("b1").user
+    with pytest.raises(HTTPException) as exc:
+        service.ensure_company_in_scope(db, user, 0)
+    assert exc.value.status_code == 400
+    req.company_id = 0
+    db.commit()
+    world.grant("b1", "payment_request", "all", actions=("read", "write"))   # thấy được phiếu không công ty
+    typed = LineIn(payable_id=0, po_code=pay_a.po_code, invoice_no=pay_a.invoice_no, amount=100)
+    with pytest.raises(HTTPException) as exc:
+        prc.update_(req.id, PRequestUpdate(lines=[typed]), db, user)
+    assert exc.value.status_code == 400

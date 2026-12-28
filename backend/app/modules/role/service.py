@@ -78,6 +78,8 @@ def create_role(db: Session, data: RoleCreate, user_id: int) -> Role:
 def update_role(db: Session, rid: int, data: RoleUpdate, user_id: int) -> Role:
     obj = get_role(db, rid)
     changes = data.model_dump(exclude_unset=True)
+    if changes.get("source_limit", "") is None:
+        changes["source_limit"] = ""   # null là bỏ giới hạn (cột NOT NULL; rà Agent 4)
     #  Kể tên ô vừa đổi. Không kèm giá trị cũ — đó là việc của `tab_change_log`
     #  (P4); chép sang đây là hai chỗ cùng giữ một sự thật rồi lệch nhau.
     for key, value in changes.items():
@@ -85,6 +87,10 @@ def update_role(db: Session, rid: int, data: RoleUpdate, user_id: int) -> Role:
     obj.updated_by = user_id
     db.commit()
     db.refresh(obj)
+    if "source_limit" in changes:
+        from app.core.auth import perm_cache_clear
+
+        perm_cache_clear()   # đổi cờ nguồn có hiệu lực ngay, không chờ 60 giây (rà Agent 4)
     record(db, user_id, "role", rid, "update",
            f"Sửa vai trò {obj.name or obj.code}: " + ", ".join(sorted(changes)),
            doc_code=obj.code or "")

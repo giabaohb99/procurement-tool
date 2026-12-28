@@ -1,0 +1,74 @@
+# Kết quả bấm thật trên dev ngày 28/12/2026
+
+| Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
+|---|---|---|---|---|
+| 0.1 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Sáu kịch bản A1 giao, bấm trên dev bản máy chủ 90f31cef4 | bao-CR-810 |
+
+## Mục lục
+
+- [1. Phạm vi](#1-phạm-vi)
+- [2. Kết quả từng kịch bản](#2-kết-quả-từng-kịch-bản)
+- [3. Lỗi tìm được](#3-lỗi-tìm-được)
+- [4. Chứng từ thử còn trên dev](#4-chứng-từ-thử-còn-trên-dev)
+
+## 1. Phạm vi
+
+- Bấm theo [huong-dan-bam-thu.md](huong-dan-bam-thu.md) và phiếu kiểm [phieu-kiem.md](phieu-kiem.md).
+- Chỉ dùng tài khoản thử nhóm Sản xuất (SX_*) qua menu đổi tài khoản nhanh. Không gõ mật khẩu.
+- Chứng từ thử ghi chú *THU A4 28/12*.
+- Không sửa đơn mẫu, không sửa đơn DXTEST. DHSX00033 chỉ mở xem.
+
+## 2. Kết quả từng kịch bản
+
+| Kịch bản | Bài | Kết quả | Ghi chú |
+|---|---|---|---|
+| 1 | B2–B8 | Đạt | YCSX00059 cần 1.000 chai. SX_TPKD duyệt từ *Việc cần làm*. DHSX00087 điền sẵn số đặt 1.000. Gửi duyệt thì chỉ Pháp lý có việc. Pháp lý duyệt xong thì đơn ở 1/7, sáu bộ phận duyệt xong thì *Đủ duyệt 7/7*. Ghi ngày gửi thì đơn sang *Chưa có lịch SX*, ghi ngày dự kiến thì sang *Đã có lịch SX* |
+| 2 | B9–B13 | Đạt, trừ một ca | Xem bảng ca dưới đây |
+| 3 | B1 | Đạt | Ô thương hiệu báo đỏ *Chọn thương hiệu*, yêu cầu chưa được gửi |
+| 4 | A10 (DHSX00028) | Đạt | Sáu lần nhập; các số khớp hướng dẫn |
+| 5 | C1, C2, C4 | Đạt | SX_KD2 thấy 7 yêu cầu, không có yêu cầu của phòng A. SX_KD không có mục *Đơn hàng sản xuất*. Với DHSX00033: SX_CV không thấy đơn giá, nhật ký bị che; SX_CV2 thấy *(trống) -> 1000* |
+| 6 | D1–D5 (trên DHSX00087) | Đạt | Xem bảng ca dưới đây |
+
+Các ca của kịch bản 2:
+
+| Ca | Kết quả |
+|---|---|
+| Nhập thành phẩm 600 (PN00222) | Trạng thái đơn giữ nguyên |
+| Nhận về 400 (PC00223) | Đơn sang *Đang nhận hàng* |
+| Trả hàng 100, rồi giảm nhận về 400 xuống 300 | Đạt: đã nhận về 200 |
+| Giảm nhận về xuống 50 | **Không đạt**: không bị chặn, xem mục 3 |
+| Đưa nhận về về lại 400, bỏ trả hàng | Đạt |
+| Sửa nhập 600 thành 700 | Vẫn chỉ một lần nhập thành phẩm |
+| Đóng đơn khi nhận thiếu | Đơn *Hoàn thành*, 600 quay lại *Chờ lên đơn*, có câu nhắc ba số chưa khớp |
+| Bỏ phần còn lại | YCSX00059 *Hoàn thành* |
+
+Các ca của kịch bản 6:
+
+| Ca | Kết quả |
+|---|---|
+| SX_CV2 ghi đơn giá 5.000 | Sinh khoản phải trả 3.780.000 đ (700 x 5.000, cộng thuế 8%) |
+| D1 | Màn công nợ của SX_CV chỉ có 17 khoản loại *Gia công*, bốn ô tổng, không có ô nợ toàn hệ |
+| D2, D3 | YCTT00202 điền sẵn số hóa đơn HD-THUA4-2812 và số tiền 3.780.000 đ; gửi duyệt được |
+| D4 | SX_QL duyệt được; phiếu đã duyệt không có nút *Ghi nhận chi*, *Hoàn tiền* (điều 56) |
+| D5 | Thẻ công nợ ghi *Đã đề nghị* 3.780.000 đ. Nút *Tạo yêu cầu thanh toán* tắt, kèm câu *Mọi khoản phải trả đã có yêu cầu thanh toán* |
+
+Phần xem tồn kho ở B10 cần tài khoản KHO_QL; lượt này chưa xem, A1 cho phép xem ở lượt sau.
+
+## 3. Lỗi tìm được
+
+| Mức | Lỗi | Chủ |
+|---|---|---|
+| Chặn | Giảm nhận về xuống dưới tổng trả hàng của dòng không bị chặn (đã nhận về -50). Chốt chặn hiện chỉ dựa vào tồn của kho công ty theo mã hàng, mà kho này còn hàng của đơn khác. Cần chốt ở mức dòng đơn: tổng nhận về không nhỏ hơn tổng trả hàng | Agent 5 |
+| Nhỏ | Menu đổi tài khoản ghi *Đứng nguyên trang* nhưng luôn về trang chủ | Agent 2, đã sửa ở f1694a300 |
+| Nhỏ | Ô đơn giá chỉ lưu khi rời ô, bấm Enter không lưu | Agent 2 |
+| Nhỏ | Phiếu yêu cầu thanh toán không điền sẵn ngày hóa đơn dù lần nhập đã ghi | Agent 2 |
+| Nhỏ | Thẻ đính kèm của yêu cầu thanh toán hiện chữ *approved* | Agent 2 |
+| Nhỏ | *Việc cần làm* hiện hạn xử lý (29/12) mà không có nhãn, dễ tưởng là ngày lập | Agent 2 |
+| Nhỏ | Chi tiết đơn gọi đường công nợ cho SX_CV và nhận 403 (đúng điều 57, nhưng là lượt gọi thừa) | Agent 2 |
+
+## 4. Chứng từ thử còn trên dev
+
+- YCSX00059: *Hoàn thành*.
+- DHSX00087: *Hoàn thành*.
+- Phiếu kho: PN00222, PN00235, PC00223, PC00231; PC00225 đã hủy.
+- YCTT00202: *Đã duyệt*, chưa chi.

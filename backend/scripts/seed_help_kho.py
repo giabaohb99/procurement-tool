@@ -523,7 +523,7 @@ TREE["children"].extend([
     {
         "title": SUA_SAI,
         "icon": "undo-2",
-        "summary": "Sửa và Xóa phiếu nháp, Hủy phiếu đã xác nhận, nhóm phiếu nhập, Lập lại từ phiếu này, kiểm kê bằng phiếu điều chỉnh",
+        "summary": "Sửa và Xóa phiếu nháp, Hủy phiếu đã xác nhận, nhóm phiếu nhập, Lập lại từ phiếu này, phiếu tự sinh từ Đơn hàng sản xuất, kiểm kê bằng phiếu điều chỉnh",
         "content": f"""<h2>Phiếu còn nháp</h2>
 <p>Mở phiếu, sửa thẳng, <strong>Lưu nháp</strong>. Không dùng nữa thì bấm <strong>Xóa</strong>, hộp hỏi <em>Xóa hẳn phiếu nháp …? Phiếu nháp chưa đổi tồn nên xóa không ảnh hưởng số tồn</em>, bấm <strong>Xóa phiếu</strong>.</p>
 
@@ -542,10 +542,31 @@ TREE["children"].extend([
 <tr><td>Phiếu thuộc <strong>nhóm phiếu nhập</strong> (đầu phiếu ghi <em>Lần nhập này gồm 2 phiếu (máy tách theo ngăn)</em>)</td><td>Hủy một phiếu là cả nhóm cùng hủy. Duyệt và in đi theo cả lần nhập, ở phiếu gốc</td></tr>
 <tr><td>Phiếu gửi giữa hai kho đã có phiếu nhận</td><td>Hủy các phiếu nhận trước, rồi mới hủy phiếu gửi</td></tr>
 <tr><td>Phiếu nhập do Nhận hàng theo ĐMH lập</td><td>Sửa ở màn Nhận hàng bằng <strong>Sửa số nhận</strong>, xem {ref(SUA_NHAN, "bài sửa số nhận")}</td></tr>
-<tr><td>Phiếu do hệ thống sinh từ chứng từ khác</td><td>Không sửa ở phiếu kho; đổi ở chứng từ gốc</td></tr>
+<tr><td>Phiếu do hệ thống sinh từ chứng từ khác</td><td>Không sửa ở phiếu kho; đổi ở chứng từ gốc. Phiếu của Đơn hàng sản xuất xem mục ngay dưới</td></tr>
 <tr><td>Phiếu đưa hàng vào Chờ hủy</td><td>Cần quyền riêng hủy phiếu đưa vào Chờ hủy; hàng về lại ngăn cũ</td></tr>
 </tbody>
 </table>
+
+<h2>Phiếu tự sinh từ Đơn hàng sản xuất</h2>
+<p>Bên Sản xuất ghi lần nhập trong Đơn hàng sản xuất thì máy tự lập phiếu kho và xác nhận ngay, người kho không lập lại. Nhận ra bằng ô <strong>Ghi chú</strong> của phiếu, mở đầu là <em>Tự sinh từ đơn DHSX…</em></p>
+<table>
+<thead><tr><th>Sản xuất ghi</th><th>Kho thấy</th></tr></thead>
+<tbody>
+<tr><td>Nhập thành phẩm, Nhập mẫu, Nhập dư</td><td>Một phiếu nhập vào kho nơi gia công</td></tr>
+<tr><td>Nhận về kho</td><td>Hai phiếu chuyển liền nhau từ kho nơi gia công về kho công ty: <em>Gửi đi (hai bước)</em> và <em>Nhận chuyển tới</em></td></tr>
+<tr><td>Trả hàng</td><td>Cũng hai phiếu như trên, chiều từ kho công ty về kho nơi gia công</td></tr>
+</tbody>
+</table>
+<p><strong>Tìm phiếu của một đơn:</strong> vào <strong>Phiếu kho</strong>, gõ số đơn (ví dụ <em>DHSX00082</em>) vào ô tìm.</p>
+<p><strong>Sản xuất giảm số Nhận về thì phiếu cũ giữ nguyên.</strong> Máy lập thêm phiếu chuyển ngược đúng phần giảm, cùng ngày với lần nhận về. Ví dụ đã nhận về 2.000, Sản xuất sửa còn 1.500:</p>
+<ul>
+<li>Phiếu cũ 2.000 vẫn <em>Đã xác nhận</em>.</li>
+<li>Có thêm phiếu chuyển 500 từ kho công ty về kho nơi gia công. Ghi chú: <em>Tự sinh từ đơn DHSX00082 dòng 1 lần nhập 2: chuyển ngược phần giảm 500 (sửa số nhận về kho 2.000 -&gt; 1.500)</em>.</li>
+<li>Kho công ty còn 1.500, đúng số mới. Đây không phải hàng bị trả lại.</li>
+</ul>
+<p>Giảm số Trả hàng cũng làm như vậy, theo chiều ngược lại. Còn giảm số Nhập thành phẩm, Nhập mẫu, Nhập dư thì máy hủy phiếu cũ và lập phiếu mới theo số mới. Đổi ngày, kho, số lô hoặc bỏ hẳn lần nhập thì phiếu cũ cũng bị hủy.</p>
+<p><strong>Thấy số sai thì báo bên Sản xuất sửa ở đơn, không sửa ở phiếu kho.</strong> Phiếu nhập và phiếu gửi không có nút <strong>Hủy phiếu</strong>, đầu phiếu ghi <em>Phiếu do hệ thống sinh từ chứng từ khác; muốn đổi thì đổi ở chứng từ gốc.</em></p>
+<p><strong>Lưu ý:</strong> phiếu <em>Nhận chuyển tới</em> đi kèm hiện vẫn còn nút <strong>Hủy phiếu</strong>. Đừng bấm: hàng sẽ treo ở <em>Đang vận chuyển</em> trong khi đơn sản xuất vẫn ghi đã nhận đủ. Trước khi hủy một phiếu <em>Nhận chuyển tới</em>, xem ô <strong>Ghi chú</strong>: mở đầu là <em>Tự sinh từ đơn DHSX…</em> thì để nguyên.</p>
 
 <h2>Kiểm kê: tồn thực tế lệch số trên máy</h2>
 <ol>
@@ -725,6 +746,17 @@ TREE["children"].extend([
 <tr><td>KB16</td><td>Giá trị tồn theo kho</td><td>Tiền</td><td>Mỗi kho đang giữ bao nhiêu tiền hàng</td></tr>
 </tbody>
 </table>
+
+<h2>KB03 khi Sản xuất giảm số Nhận về</h2>
+<p>Sản xuất sửa một lần nhận về từ 2.000 còn 1.500 thì máy giữ phiếu 2.000 và lập thêm phiếu chuyển ngược 500. Vì vậy báo cáo KB03 ghi cả hai chiều. Ví dụ nơi gia công làm 3.000, đầu kỳ hai kho đều chưa có hàng:</p>
+<table>
+<thead><tr><th>Kho</th><th>Nhập khác</th><th>Chuyển đến</th><th>Chuyển đi</th><th>Cuối kỳ</th></tr></thead>
+<tbody>
+<tr><td>Kho công ty</td><td>0</td><td>2.000</td><td>500</td><td><strong>1.500</strong></td></tr>
+<tr><td>Kho nơi gia công</td><td>3.000</td><td>500</td><td>2.000</td><td><strong>1.500</strong></td></tr>
+</tbody>
+</table>
+<p>Số này đúng, không phải nhập trùng. Muốn biết số nhận về thật thì lấy <strong>Chuyển đến</strong> trừ <strong>Chuyển đi</strong>: 2.000 - 500 = 1.500 (khi kho công ty không chuyển hàng đó đi đâu khác). Muốn xem từng phiếu thì mở <strong>KB02 Sổ giao dịch</strong>, chọn mã hàng và kho công ty; gõ số đơn vào ô tìm của KB02 chỉ ra phiếu nhập và phiếu gửi, không ra phiếu nhận. Cách máy lập các phiếu này xem {ref(SUA_SAI, "bài sửa sai")}.</p>
 {BACK}""",
     },
     {
@@ -879,6 +911,7 @@ TREE["children"].extend([
 
 <h2>Câu hay hỏi</h2>
 <p><strong>Nhập sai số thì sửa sao?</strong> Phiếu nháp thì sửa thẳng. Phiếu đã xác nhận thì hủy phiếu rồi lập lại; lần nhận theo ĐMH thì bấm <strong>Sửa số nhận</strong>. Không có cách sửa tay số tồn. Xem {ref(SUA_SAI, "bài sửa sai")}.</p>
+<p><strong>Sao có phiếu chuyển hàng ngược về nơi gia công mà không ai lập?</strong> Bên Sản xuất vừa giảm số Nhận về ở Đơn hàng sản xuất, máy tự chuyển ngược phần giảm. Không phải hàng bị trả lại và không phải lỗi. Xem {ref(SUA_SAI, "bài sửa sai")}.</p>
 <p><strong>Muốn xem riêng tồn bao bì ở một kho?</strong> Mở kho đó, lọc <strong>Loại mã: Vật tư bao bì</strong>.</p>
 <p><strong>Một mã đang ghi sai Loại mã?</strong> Sửa ở màn Sản phẩm (phân hệ Sản xuất). Không cần lập phiếu kho.</p>
 <p><strong>Kho tổng có tính hàng chờ hủy không?</strong> Không. Kho tổng tính hàng dùng được, chờ kiểm, lỗi, Kho cảng và đang vận chuyển; không tính Chờ hủy và Giữ hộ.</p>
