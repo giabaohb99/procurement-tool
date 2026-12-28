@@ -275,6 +275,8 @@ def test_giam_nhan_ve_khi_da_co_tra_hang_chuyen_nguoc_phan_chenh(w):
     assert result.posted_qty == D("1500")
     assert _on_hand(w, w.cty) == D("1200") and _on_hand(w, w.ngc) == D("1800")
     assert _line(w).qty_received == D("1200"), "đã nhận về = 1.500 - 300 trả"
+    back_doc = _docs(w, home)[-1]
+    assert back_doc.note.endswith(": chuyển ngược phần giảm 500 (sửa số nhận về kho 2.000 -> 1.500)"), back_doc.note
     assert _sync(w, home).posted_qty == D("1500"), "chạy lại không lập thêm phiếu"
     assert _on_hand(w, w.cty) == D("1200")
     #  Tăng lại 1.800: chuyển thêm 300 theo chiều xuôi; rồi bỏ hẳn lần nhận về khi đã trả lại hết phần trả hàng.
@@ -286,6 +288,26 @@ def test_giam_nhan_ve_khi_da_co_tra_hang_chuyen_nguoc_phan_chenh(w):
     _edit(w, home, is_cancelled=True)
     assert _sync(w, home).state == int(ProductionReceiptState.REMOVED), "gỡ cả phiếu xuôi lẫn phiếu ngược"
     assert _on_hand(w, w.cty) == 0 and _on_hand(w, w.ngc) == D("3000")
+
+
+def test_doi_ngay_nhan_ve_sau_phieu_nguoc_khong_chan_oan(w):
+    """Agent 4 rà 28/12: nhập 3.000, nhận về 2.000, trả 300, giảm nhận về còn 1.500 (phiếu xuôi 2.000 + ngược 500), rồi đổi
+    ngày nhận về. Gỡ cũ trước thì kho công ty (1.200) thiếu giữa chừng; kết quả cuối hợp lệ nên phải đi được: chuyển mới
+    trước rồi gỡ cũ."""
+    _sync(w, _receipt(w, doc_date=w.today - timedelta(days=3)))
+    home = _receipt(w, kind=4, qty="2000", no=2, doc_date=w.today - timedelta(days=2))
+    _sync(w, home)
+    _sync(w, _receipt(w, kind=5, qty="300", no=3))
+    _edit(w, home, qty=D("1500"))
+    _sync(w, home)
+    assert _on_hand(w, w.cty) == D("1200") and _on_hand(w, w.ngc) == D("1800")
+    _edit(w, home, doc_date=w.today - timedelta(days=1))
+    result = _sync(w, home)
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    assert _on_hand(w, w.cty) == D("1200") and _on_hand(w, w.ngc) == D("1800")
+    (doc,) = _docs(w, home)
+    assert doc.doc_date == w.today - timedelta(days=1), "còn đúng một phiếu, ngày mới"
+    assert _sync(w, home).posted_qty == D("1500")
 
 
 def test_giam_nhan_ve_duoi_so_da_tra_van_bi_chan(w):
