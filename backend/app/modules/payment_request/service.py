@@ -260,6 +260,24 @@ def ensure_source_allowed(db: Session, user, source_type: str, action: str) -> N
                                  + (" (ghi nhận đã chi do Tài chính làm)" if action == "pay" else ""))
 
 
+def money_flags(db: Session, user, req: PaymentRequest) -> dict:
+    """Plan Sản xuất điều 56: nút *Ghi nhận chi* và *Hoàn tiền* ở chi tiết phiếu hiện theo cờ này, không theo quyền sửa phiếu.
+    Cùng điều kiện với hai đường `/pay`, `/refund`: quyền `write` phủ phiếu, không chỉ có vai giới hạn nguồn (`ensure_source_allowed`
+    loại `pay`), đúng trạng thái. Một câu phạm vi."""
+    from app.core.auth import user_has_permission
+    from app.core.scoping import allowed_sources
+
+    if payout.is_payout(req) or not user_has_permission(db, user, ENTITY, "write"):
+        return {"can_pay": False, "can_refund": False}
+    if allowed_sources(get_perm_profile(db, user), ENTITY, "write") is not None:
+        return {"can_pay": False, "can_refund": False}
+    in_scope = apply_scope(db.query(PaymentRequest.id).filter(PaymentRequest.id == req.id), PaymentRequest, ENTITY, user,
+                           get_perm_profile(db, user), "write").first() is not None
+    refundable = (req.status == "paid" and bool(req.prepay)
+                  and any(line_hanging(ln) > 0.01 for ln in lines_of(db, req.id))) if in_scope else False
+    return {"can_pay": in_scope and req.status == "approved", "can_refund": refundable}
+
+
 def create_requests(db: Session, data: PRequestCreate, user_id: int) -> list[PaymentRequest]:
     """Tạo phiếu; các khoản nợ thuộc nhiều NCC hoặc nhiều CÔNG TY nhận hóa đơn -> tách
     mỗi cặp (NCC, công ty) 1 phiếu (bao-CR-274 — trước đây chỉ tách theo NCC, company_id

@@ -520,8 +520,9 @@ def get_line_popup(oid: int, line_id: int, db: Session = Depends(get_db), user=D
     if not can_write:
         employee = employee_of_user(db, user)
         incident = order_service.INCIDENT_BRANCH in my_branch_codes(db, ENTITY, order.id, employee.id if employee else 0)
+    #  `can_retry_receipts`: nút *Ghi sổ tiếp* / *Làm lại* (đường retry gác `production_order.write` theo phạm vi đơn).
     actions = {"can_edit_receipts": can_write and is_open, "can_edit_qty": can_write and is_open,
-               "can_edit_sample": is_open and (can_write or incident)}
+               "can_edit_sample": is_open and (can_write or incident), "can_retry_receipts": can_write}
     return success(receipt_service.line_popup(db, order, found[1], actions))
 
 
