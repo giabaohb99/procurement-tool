@@ -157,6 +157,18 @@ describe('bảng Nhập kho nhiều lần', () => {
     expect(saveQty).toHaveBeenCalledWith(ORDER_ID, LINE_ID, { qty_ordered: '5200' })
   })
 
+  it('đang gõ Trả hàng làm số nhận về ròng âm: số vẫn hiện, tô đỏ, kèm câu nhắc như máy chủ', async () => {
+    const user = open()
+    await user.click(await screen.findByRole('button', { name: 'Trả hàng' }))
+    await waitFor(() => expect(screen.getByLabelText('Số lượng lần 3')).toHaveFocus())
+    const before = Number(total('Đã nhận về')!.replace(/\./g, ''))
+    await user.keyboard(String(before + 50))
+    expect(total('Đã nhận về')).toBe('-50')
+    const value = within(screen.getByLabelText('Tổng các lần nhập')).getByText('Đã nhận về').nextSibling as HTMLElement
+    expect(value).toHaveClass('text-destructive')
+    expect(screen.getByRole('alert')).toHaveTextContent('nhỏ hơn số đã trả lại nơi gia công')
+  })
+
   it('chỉ có dòng trống thì hỏi đóng mà không lưu; chọn không lưu là đóng, kho mẫu còn nguyên', async () => {
     const user = open()
     await user.click(await screen.findByRole('button', { name: 'Trả hàng' }))
