@@ -232,3 +232,35 @@ def test_t44_day_3000_20_60_2000_100_tren_mysql(mysql):  # noqa: F811
     with mysql() as db:
         line = _line_matches_receipts(db, rw)
         assert (line.qty_produced, line.qty_received, line.qty_returned) == (D("3080"), D("1900"), D("100"))
+
+
+def test_hai_nguoi_cung_luu_giam_nhan_ve_va_them_tra_hang(mysql):  # noqa: F811
+    """Ca Agent 4 (28/12) với hai người: kho công ty có sẵn 1.000 cùng mã của đơn khác; đơn nhập 600, nhận về 400, trả 100.
+    Người A giảm nhận về còn 150, người B thêm trả 200: riêng từng người thì được, cùng lúc thì đúng một người bị chặn,
+    và Đã nhận về không âm."""
+    from app.modules.production.model import ProductionReceipt
+    from kho_factory import receipt as stock_receipt
+    from test_dong_bo_lan_nhap_san_xuat_lat_d import build_world
+
+    with mysql() as db:
+        w = build_world(db)
+        stock_receipt(w.env, "1000", warehouse_id=w.cty)
+        rw = SimpleNamespace(order_id=w.order.id, line_id=w.line.id, today=w.today.isoformat(), ngc=w.ngc, cty=w.cty,
+                             product_id=w.env.chai.id)
+    with mysql() as db:
+        _batch(db, rw, create=[{"kind": 1, "doc_date": rw.today, "qty": "600"},
+                               {"kind": 4, "doc_date": rw.today, "qty": "400"},
+                               {"kind": 5, "doc_date": rw.today, "qty": "100"}])
+        home_id = db.query(ProductionReceipt.id).filter_by(order_line_id=rw.line_id, kind=4).scalar()
+
+    def reduce_home(db):
+        return _batch(db, rw, update=[{"id": home_id, "qty": "150"}])["summary"]
+
+    def add_return(db):
+        return _batch(db, rw, create=[{"kind": 5, "doc_date": rw.today, "qty": "200"}])["summary"]
+
+    results = _run(mysql, [reduce_home, add_return])
+    assert sorted(kind for kind, _ in results) == ["4xx", "ok"], results
+    with mysql() as db:
+        line = _line_matches_receipts(db, rw)
+        assert line.qty_received >= 0 and line.qty_returned <= line.qty_received + line.qty_returned

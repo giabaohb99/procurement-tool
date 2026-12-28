@@ -557,11 +557,21 @@ def _guard_line_moves(db: Session, receipt, new_qty: Decimal) -> None:
             returns += min(done, target)
     if kind == home:
         if returns > homes + new_qty:
-            source = " từ lần nhận về này" if not home_rows else ""
-            raise _SyncFail(f"Không giảm được: {_qty_text(returns)} đã trả lại nơi gia công{source}; "
-                            "bỏ hoặc giảm Trả hàng trước")
+            raise _SyncFail(reduce_home_message(returns, single_home=not home_rows))
     elif returns + new_qty > homes:
-        raise _SyncFail(f"Không trả được: dòng này mới nhận về {_qty_text(homes)}; trả hàng không vượt số đã nhận về")
+        raise _SyncFail(return_over_message(homes))
+
+
+def reduce_home_message(returned: Decimal, single_home: bool = False) -> str:
+    """Câu khi giảm / bỏ NHẬN VỀ xuống dưới số đã trả lại nơi gia công. Dùng chung lúc ghi sổ (đây) và lúc lưu
+    (`receipt_service.save_batch`, Agent 5) để hai lớp chặn nói cùng một câu."""
+    source = " từ lần nhận về này" if single_home else ""
+    return f"Không giảm được: {_qty_text(returned)} đã trả lại nơi gia công{source}; bỏ hoặc giảm Trả hàng trước"
+
+
+def return_over_message(received: Decimal) -> str:
+    """Câu khi thêm / tăng TRẢ HÀNG vượt số đã nhận về của dòng (dùng chung lúc ghi sổ và lúc lưu)."""
+    return f"Không trả được: dòng này mới nhận về {_qty_text(received)}; trả hàng không vượt số đã nhận về"
 
 
 def _return_hint(db: Session, receipt_id: int, message: str) -> str:
@@ -598,8 +608,7 @@ def _return_hint(db: Session, receipt_id: int, message: str) -> str:
     if reduce_by <= 0 or returned <= 0 or gap <= 0 or gap > returned:
         return message
     homes = [r for r in siblings if int(r.kind or 0) == int(ProductionReceiptKind.BRING_HOME)]
-    source = " từ lần nhận về này" if len(homes) == 1 and homes[0].id == receipt.id else ""
-    return (f"Không giảm được: {_qty_text(returned)} đã trả lại nơi gia công{source}; bỏ hoặc giảm Trả hàng trước")
+    return reduce_home_message(returned, single_home=len(homes) == 1 and homes[0].id == receipt.id)
 
 
 def _qty_text(value: Decimal) -> str:
