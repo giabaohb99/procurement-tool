@@ -8,7 +8,8 @@ from app.core import privilege_escalation
 from app.core.permissions import (ACTION_LABELS, ACTIONS, ENTITIES,
                                   ENTITY_LABELS, SCOPE_LABELS, SCOPES,
                                   SENSITIVE_PROCUREMENT_ENTITIES,
-                                  SENSITIVE_WARN_ACTIONS)
+                                  SENSITIVE_WARN_ACTIONS, SOURCE_LIMIT_CHOICES,
+                                  SOURCE_LIMIT_LABELS)
 from app.core.response import success
 from app.core.scoping import PUBLIC, SCOPE_FIELDS
 
@@ -42,6 +43,8 @@ def permission_meta(db: Session = Depends(get_db), user=Depends(require("role", 
         "sensitive_entities": list(SENSITIVE_PROCUREMENT_ENTITIES),
         "sensitive_actions": list(SENSITIVE_WARN_ACTIONS),
         "requester_role_codes": [DEFAULT_ROLE_CODE],
+        #  Plan Sản xuất điều 55: lựa chọn của ô *Phạm vi công nợ và thanh toán* (cờ `source_limit`); rỗng là tất cả.
+        "source_limit_choices": [{"key": k, "label": SOURCE_LIMIT_LABELS.get(k, k)} for k in SOURCE_LIMIT_CHOICES],
     })
 
 

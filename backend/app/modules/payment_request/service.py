@@ -77,25 +77,30 @@ def lines_of(db: Session, rid: int):
 
 
 def matching_payables(db: Session, supplier_code: str, source_type: str,
-                      po_code: str, invoice_no: str) -> list[Payable]:
+                      po_code: str, invoice_no: str, company_id: int | None = None) -> list[Payable]:
     """Các khoản công nợ ứng với 1 dòng phiếu — khớp theo (NCC + loại + mã PO + số hóa đơn).
 
     Một hóa đơn có thể ứng với NHIỀU khoản nợ (mỗi lần giao 1 khoản), nên trả về danh sách.
     Chưa có số hóa đơn thì coi như chưa khớp được khoản nào."""
     if not (invoice_no or "").strip() or not supplier_code:
         return []
-    return db.query(Payable).filter(
+    q = db.query(Payable).filter(
         Payable.supplier_code == supplier_code,
         Payable.source_type == source_type,
         Payable.po_code == (po_code or ""),
-        Payable.invoice_no == invoice_no).all()
+        Payable.invoice_no == invoice_no)
+    if company_id:
+        #  BM-039: phiếu thuộc MỘT công ty (lập tách theo NCC + công ty), nên chỉ khớp khoản của công ty phiếu. Không vậy thì dòng
+        #  gõ tay đúng NCC, số đơn, số hóa đơn của công ty khác là đọc được (và trả được) khoản ngoài phạm vi.
+        q = q.filter(Payable.company_id == company_id)
+    return q.all()
 
 
 def payables_of_line(db: Session, req: PaymentRequest, ln: PaymentRequestLine) -> list[Payable]:
     """Các khoản công nợ mà MỘT dòng phiếu đang trỏ tới — khớp (NCC + loại + mã PO + số HĐ),
     không khớp được thì lùi về `payable_id` của dòng. Cùng luật với lúc chi tiền (`set_status`)
     nên số hiển thị và số sẽ bị trừ khi chi không lệch nhau."""
-    pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no)
+    pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, req.company_id)
     if not pays and ln.payable_id:
         p = db.get(Payable, ln.payable_id)
         pays = [p] if p else []
@@ -248,7 +253,7 @@ def ensure_payables_in_scope(db: Session, user, ids) -> None:
 
 
 def ensure_source_allowed(db: Session, user, source_type: str, action: str) -> None:
-    """Plan Sản xuất điều 52: vai giới hạn theo nguồn (`ROLE_SOURCE_LIMITS`, bên Sản xuất) chỉ lập phiếu của nguồn mình, và
+    """Plan Sản xuất điều 52: vai giới hạn theo nguồn (cờ `tab_role.source_limit`, bên Sản xuất) chỉ lập phiếu của nguồn mình, và
     không ghi nhận đã chi (chi vẫn ở Tài chính). Người có ít nhất một vai không giới hạn nguồn thì không đổi gì."""
     from app.core.scoping import allowed_sources
 
@@ -276,6 +281,25 @@ def money_flags(db: Session, user, req: PaymentRequest) -> dict:
     refundable = (req.status == "paid" and bool(req.prepay)
                   and any(line_hanging(ln) > 0.01 for ln in lines_of(db, req.id))) if in_scope else False
     return {"can_pay": in_scope and req.status == "approved", "can_refund": refundable}
+
+
+def ensure_company_in_scope(db: Session, user, company_id: int) -> None:
+    """BM-039: phiếu gõ tay (không đi từ khoản nợ) nhận `company_id` do người gọi gửi; công ty đó phải nằm trong phạm vi `create`
+    của người lập. Thử phạm vi trên một "phiếu giả" mang công ty đó, phòng và người lập của chính họ (một câu)."""
+    from sqlalchemy import literal, select
+
+    from app.core.scoping import scope_condition
+
+    if not company_id:
+        return
+    profile = get_perm_profile(db, user)
+    seat = type("_RequestSeat", (), {
+        "company_id": literal(int(company_id)), "department_id": literal(int(profile.get("dept_id") or 0)),
+        "created_by": literal(int(getattr(user, "id", 0) or 0)), "source_type": literal(""),
+        "source_ref_id": literal(0)})
+    cond = scope_condition(seat, ENTITY, user, profile, "create")
+    if cond is not None and db.execute(select(literal(1)).where(cond)).first() is None:
+        raise HTTPException(403, "Công ty của phiếu nằm ngoài phạm vi bạn được lập")
 
 
 def create_requests(db: Session, data: PRequestCreate, user_id: int) -> list[PaymentRequest]:
@@ -658,7 +682,7 @@ def check_submit(db: Session, req: PaymentRequest) -> None:
         if not (ln.invoice_no or "").strip():
             problems.append(f"{label}: chưa có Số hóa đơn")
             continue
-        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no)
+        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, req.company_id)
         if not pays and req.source_type in ("import_cost", "production") and ln.payable_id:
             # bao-CR-319 P5: khoản chi phí thường sinh nợ TRƯỚC khi có số hóa đơn (tờ khai,
             # hóa đơn cước về sau), người lập gõ số HĐ ngay trên phiếu → khớp theo đúng khoản
@@ -741,7 +765,7 @@ def set_status(db: Session, rid: int, status: str, user_id: int, reason: str = "
             if rem_to_pay <= 0:
                 continue
             matched_payables = matching_payables(db, req.supplier_code, req.source_type,
-                                                 ln.po_code, ln.invoice_no)
+                                                 ln.po_code, ln.invoice_no, req.company_id)
             if not matched_payables and ln.payable_id:
                 p_single = db.get(Payable, ln.payable_id)
                 if p_single:
@@ -979,7 +1003,7 @@ def apply_line_offsets(db: Session, req: PaymentRequest, user_id: int,
     line_targets: list[tuple[PaymentRequestLine, list[Payable], float]] = []
     for i, ln in enumerate(lines, start=1):
         want = round(float(ln.offset_amount or 0), 2)
-        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no)
+        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, req.company_id)
         if not pays and ln.payable_id:
             p_single = db.get(Payable, ln.payable_id)
             pays = [p_single] if p_single else []
@@ -1056,7 +1080,7 @@ def check_line_offsets(db: Session, req: PaymentRequest) -> list[str]:
     sim_remaining: dict[int, float] = {}
     for i, ln in enumerate(lines, start=1):
         want = round(float(ln.offset_amount or 0), 2)
-        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no)
+        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, req.company_id)
         if not pays and ln.payable_id:
             p_single = db.get(Payable, ln.payable_id)
             pays = [p_single] if p_single else []

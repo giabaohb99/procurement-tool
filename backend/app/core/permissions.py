@@ -251,6 +251,8 @@ ACTIONS = ["read", "create", "write", "delete", "approve", "cancel", "print", "e
 SOURCE_LIMITED_ENTITIES: frozenset[str] = frozenset({"payable", "payment_request"})
 #  Nguồn hợp lệ của cờ (khớp `payment_request.service.SOURCE_TYPES`).
 SOURCE_LIMIT_CHOICES: tuple[str, ...] = ("goods", "shipping", "import_cost", "production")
+SOURCE_LIMIT_LABELS: dict[str, str] = {"goods": "Chỉ hàng mua", "shipping": "Chỉ vận chuyển",
+                                       "import_cost": "Chỉ chi phí nhập khẩu", "production": "Chỉ phần Gia công"}
 
 
 def parse_source_limit(text: str | None) -> tuple[str, ...]:
