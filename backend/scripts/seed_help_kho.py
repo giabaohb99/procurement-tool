@@ -760,7 +760,6 @@ TREE["children"].extend([
 </tbody>
 </table>
 <p>Số này đúng, không phải nhập trùng. Muốn biết số nhận về thật thì lấy <strong>Chuyển đến</strong> trừ <strong>Chuyển đi</strong>: 2.000 - 500 = 1.500 (khi kho công ty không chuyển hàng đó đi đâu khác). Muốn xem từng phiếu thì mở <strong>KB02 Sổ giao dịch</strong>, chọn mã hàng và kho công ty; gõ số đơn vào ô tìm của KB02 chỉ ra phiếu nhập và phiếu gửi, không ra phiếu nhận. Cách máy lập các phiếu này xem {ref(SUA_SAI, "bài sửa sai")}.</p>
-<p><strong>Xem tồn của ngày đã qua:</strong> Khi Sản xuất giảm số hay đổi ngày của lần Nhập thành phẩm, Nhập mẫu, Nhập dư, hoặc bỏ hẳn một lần nhập, phiếu hủy ghi ngày làm thao tác. Vì vậy tồn hôm nay đúng, nhưng báo cáo xem lùi về các ngày ở giữa còn lệch. Ví dụ nhập 1.000 ngày 20/12, tới 28/12 sửa còn 800: từ 20/12 tới 27/12 báo cáo hiện 1.800, từ 28/12 hiện đúng 800.</p>
 {BACK}""",
     },
     {
