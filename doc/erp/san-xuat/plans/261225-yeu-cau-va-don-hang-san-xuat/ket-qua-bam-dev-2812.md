@@ -5,6 +5,7 @@
 | 0.1 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Sáu kịch bản A1 giao, bấm trên dev bản máy chủ 90f31cef4 | bao-CR-810 |
 | 0.2 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Lượt hai trên dev 0d3de19d9: bấm lại các lỗi đã sửa, Tiến độ, In, Danh sách nhận hàng (mục 5) | bao-CR-810 |
 | 0.3 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Lượt ba trên dev 2eab549bc (mục 6) | bao-CR-810 |
+| 0.4 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Chứng từ cũ trên dev d218767af: nghỉ phép, phiếu kho, đặt xe, chi yêu cầu thanh toán (mục 7) | bao-CR-810 |
 
 ## Mục lục
 
@@ -14,6 +15,7 @@
 - [4. Chứng từ thử còn trên dev](#4-chứng-từ-thử-còn-trên-dev)
 - [5. Lượt hai trên dev 0d3de19d9](#5-lượt-hai-trên-dev-0d3de19d9)
 - [6. Lượt ba trên dev 2eab549bc](#6-lượt-ba-trên-dev-2eab549bc)
+- [7. Chứng từ cũ trên dev d218767af](#7-chứng-từ-cũ-trên-dev-d218767af)
 
 ## 1. Phạm vi
 
@@ -109,3 +111,22 @@ Trên DHSX00088 (có trả hàng 100):
 | KHO_QL mở phiếu nhận do đơn sinh | Đạt | Các ô chữ chỉ xem, không có nút Lưu, hiện câu máy chủ |
 | Lập và duyệt yêu cầu thanh toán Gia công | Đạt | YCTT00203, 1.296.000 đ, SX_QL duyệt; không có nút Ghi nhận chi, Hoàn tiền |
 
+## 7. Chứng từ cũ trên dev d218767af
+
+Ghi chú thử: *THU A4 28/12 L3*. Chỉ dùng tài khoản thử được phép.
+
+| Chứng từ | Ai làm | Kết quả | Ghi chú |
+|---|---|---|---|
+| Nghỉ phép NP013 | DEMONV lập | Để chờ | Chờ DEMOTP duyệt; DEMOTP lệch mật khẩu nên chưa đi tiếp |
+| Nghỉ phép NP014 | MKT_YC lập, MKT_TP duyệt | Kẹt | Phiếu báo *Kẹt — không có người duyệt*: phòng Hành chính chưa gắn trưởng phòng, MKT_TP không có nút duyệt |
+| Phiếu kho PD00258 (điều chỉnh +1 SXDEMO02, Kho Lab Dego) | KHO_TK lập, KHO_QL xác nhận | Một phần | Luật bốn mắt chặn KHO_TK tự xác nhận (đúng). Sau xác nhận, luồng *Thủ kho rồi Trưởng bộ phận* chạy: KHO_QL là người gửi mà vẫn duyệt được chặng 1 (tự duyệt), chỉ có Từ chối / Duyệt, không có Trả lại. Chặng 2 chờ một người thật, dừng ở đây |
+| Đặt xe DX942 | DEMONV lập, DEMOQL duyệt | Đạt tới bước điều phối | MKT_YC không vào được phân hệ Đặt xe nên đổi sang DEMONV. Duyệt đủ 1/1 chặng, dừng ở nút Điều phối theo lệnh |
+| Chi YCTT00203 (Gia công, DHSX00088) | DEMO_MANAGER_PURCHASE ghi nhận chi | Đạt | Công nợ 749 về Đã thanh toán, còn 0; phiếu khóa |
+| YCTT00204 (dòng nhập tay, số hóa đơn không khớp) | DEMO_MANAGER_PURCHASE lập | Đạt | Gửi duyệt bị chặn: *không có khoản công nợ nào khớp Số HĐ*. Ca chặn lúc ghi nhận chi cần sửa dữ liệu người khác, để bài kiểm tự động lo. Phiếu để nháp |
+
+Lỗi nhỏ:
+
+- Đặt xe DX942: thẻ tiến trình và dòng *Tạo lúc* ghi 04:17, lịch sử thao tác ghi 11:17, lệch 7 giờ (thẻ hiện giờ UTC).
+- Nghỉ phép: ô Người nghỉ hiện *260* thay cho tên (đã giao Agent 2).
+- YCTT00204: lỗi 400 khi gửi duyệt còn để lại *Uncaught (in promise) AxiosError* ở console, dù toast đã báo đúng.
+- Công nợ 749: Hạn trả 26/12 sớm hơn Ngày hóa đơn 28/12.
