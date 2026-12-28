@@ -304,6 +304,7 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     errors += _line_move_errors(existing, staged_new, staged_update, data)
     if errors:
         raise FieldErrors(errors)
+    over_warning = _received_over_produced(existing, staged_new, staged_update, data)
 
     touched: list[int] = []
     next_no = (max((r.receipt_no for r in existing.values()), default=0))
@@ -395,6 +396,8 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         warnings.append({"code": "order_not_approved", "message": "Đơn chưa đủ duyệt mà đã ghi lần nhập"})
     if created and order.sent_date is None:
         warnings.append({"code": "order_not_sent", "message": "Đơn chưa có ngày gửi đơn NCC mà đã ghi lần nhập"})
+    if over_warning:
+        warnings.append(over_warning)
     warnings.extend(payable_warnings)   # công nợ: khoản đã có tiền trả hoặc yêu cầu thanh toán thì giữ số và nhắc
     return {
         "warnings": warnings,
@@ -415,6 +418,49 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
 
 
 _MOVE_KINDS = (int(ProductionReceiptKind.BRING_HOME), int(ProductionReceiptKind.RETURN))
+
+
+def _final_targets(existing: dict, staged_new: list[dict], staged_update: list, data: ReceiptBatchIn):
+    """(trước, sau) dạng {loại: tổng số mục tiêu} của dòng: lần bỏ tính 0, theo kết quả CUỐI của cả lượt."""
+    before: dict[int, Decimal] = {}
+    after_rows = {rid: (int(r.kind), ZERO if r.is_cancelled else (r.qty or ZERO)) for rid, r in existing.items()}
+    for kind, qty in after_rows.values():
+        before[kind] = before.get(kind, ZERO) + qty
+    for current, values in staged_update:
+        if current.id in after_rows and values.get("qty") is not None and not current.is_cancelled:
+            after_rows[current.id] = (after_rows[current.id][0], values["qty"])
+    for rid in data.cancel:
+        if rid in after_rows:
+            after_rows[rid] = (after_rows[rid][0], ZERO)
+    for rid in data.restore:
+        if rid in after_rows:
+            after_rows[rid] = (after_rows[rid][0], existing[rid].qty or ZERO)
+    after: dict[int, Decimal] = {}
+    for kind, qty in [*after_rows.values(), *((int(v.get("kind") or 0), v.get("qty") or ZERO) for v in staged_new)]:
+        after[kind] = after.get(kind, ZERO) + qty
+    return before, after
+
+
+def _received_over_produced(existing: dict, staged_new: list[dict], staged_update: list,
+                            data: ReceiptBatchIn) -> dict | None:
+    """A1 chốt 28/12 (nghiệp vụ linh hoạt): số ròng NHẬN VỀ (nhận về trừ trả hàng) lớn hơn ĐÃ SẢN XUẤT (nhập loại 1, 2, 3) thì
+    chỉ NHẮC, không chặn (thực tế hàng về trước rồi mới ghi số sản xuất). Chỉ nhắc khi lượt này làm lệch thêm."""
+    from .receipt_sync import _qty_text
+
+    before, after = _final_targets(existing, staged_new, staged_update, data)
+    home, back = int(ProductionReceiptKind.BRING_HOME), int(ProductionReceiptKind.RETURN)
+
+    def gap(totals) -> tuple[Decimal, Decimal, Decimal]:
+        produced = sum((totals.get(k, ZERO) for k in (1, 2, 3)), ZERO)
+        received = totals.get(home, ZERO) - totals.get(back, ZERO)
+        return received - produced, received, produced
+
+    gap_b, _rb, _pb = gap(before)
+    gap_a, received, produced = gap(after)
+    if gap_a <= 0 or gap_a <= gap_b:
+        return None
+    return {"code": "received_over_produced", "field": "",
+            "message": f"Đã nhận về {_qty_text(received)} nhiều hơn đã sản xuất {_qty_text(produced)}, kiểm lại số"}
 
 
 def _line_move_errors(existing: dict, staged_new: list[dict], staged_update: list, data: ReceiptBatchIn) -> list[dict]:

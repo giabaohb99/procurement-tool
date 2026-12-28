@@ -466,6 +466,8 @@ Ra:
 
 `POST /api/production-orders/{id}/receipts/{receipt_id}/retry` làm lại bước 2 cho một lần nhập *vào sổ lỗi* hoặc *chưa vào sổ*. Ra một phần tử như `receipts[]` ở trên. Ngưỡng 300 ms.
 
+Nhận về và trả hàng (A1 chốt 28/12): sau cả lượt, tổng Nhận về của dòng không nhỏ hơn tổng Trả hàng; lượt làm lệch thêm thì lỗi theo ô (`update[i].qty`, `cancel[i]`, `create[i].qty`), không ghi gì, cùng câu với lúc ghi sổ ("Không giảm được: ... đã trả lại nơi gia công ...", "Không trả được: dòng này mới nhận về ..."). Số ròng nhận về (nhận về trừ trả hàng) lớn hơn đã sản xuất (nhập loại 1, 2, 3) thì chỉ nhắc: `warnings` có `received_over_produced` ("Đã nhận về 400 nhiều hơn đã sản xuất 300, kiểm lại số"), chỉ khi lượt làm lệch thêm.
+
 Lượt lớn (plan điều 53, đã có ở máy chủ): lượt lưu có tới 3 lần nhập cần ghi sổ (thêm, sửa ô kho, bỏ, thôi bỏ) thì ghi sổ ngay như trên. Nhiều hơn 3 thì máy chỉ làm bước 1 (lưu tất cả ở *chờ ghi sổ*, `state` 1), KHÔNG ghi sổ trong lượt, và trả thêm `pending_ids` (id các lần chờ, ĐÚNG thứ tự phải ghi sổ để tồn không âm giữa chừng) cùng `summary.pending`. Màn gọi `retry` lần lượt từng id trong `pending_ids`, hiện *Đang ghi sổ k/n* và nút *Ghi sổ tiếp* khi người dùng dừng giữa chừng; `retry` nhận cả lần *chờ ghi sổ*, mỗi lần trả `warnings` công nợ nếu có. Số trên dòng đơn, đơn, yêu cầu chỉ tính lần đã khớp sổ (`posted_qty`). Lượt nhỏ trả `pending_ids` rỗng. `GET .../lines/{line_id}` (7.1) cũng trả `pending_ids` (các lần đang chờ ghi sổ, đúng thứ tự ghi) để mở lại popup giữa chừng thì *Ghi sổ tiếp* chạy tiếp. Ngưỡng: bước lưu 500 ms, mỗi lần ghi sổ 250 ms, số câu mỗi lần ghi sổ không tăng theo số lần nhập đã có của dòng (công nợ chỉ ghi lại khoản đổi số).
 
 ### 7.2b Hàm đồng bộ lần nhập sang phiếu kho (giữa Agent 5 và Agent 3)

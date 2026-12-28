@@ -100,9 +100,6 @@ Số hóa đơn phải ghi ở lần nhập của đơn. Gõ số hóa đơn tro
 
 - **SX_CV không thấy thẻ Công nợ có số tiền trên đơn**, chỉ có câu chỉ sang phân hệ Tài chính: chủ dự án chốt ngày 28/12 là chưa cần.
 - **Ô *Tổng nợ NCC*** ở màn Công nợ phải trả của SX_CV gộp nợ gia công của mọi công ty. Không gồm nợ mua hàng.
-- **Đừng sửa giảm *Nhận về* xuống dưới số đã *Trả hàng*:** máy chưa chặn, số đã nhận về thành âm. Đang sửa.
-- **Đừng hủy phiếu kho do đơn sản xuất sinh ra:** hàng sẽ kẹt ở *Đang vận chuyển*. Đang sửa.
-- **Ô đơn giá gia công** chỉ lưu khi bấm ra ngoài ô, bấm Enter chưa lưu. Đang sửa.
 - **DHSX00059** là bản hỏng cũ, bỏ qua; ca giữ số xem bài A23.
 - **DHSX00030** (đóng đơn nhận thiếu) không thấy phần thiếu quay lại, vì dòng yêu cầu bị đơn mẫu khác đặt chồng. Xem bài A20 thay cho ca này.
 - **Lần nhập ghi sổ lỗi:** dev chưa có ca này.
