@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useFormTelemetry } from '@/core/telemetry/use-form-telemetry'
 import { UI_FORM_CODE } from '@/core/telemetry/ui-event-codes'
 import { ArrowLeft, Ban, Check, Printer, Save, Send, Trash2, X } from 'lucide-react'
@@ -43,7 +43,9 @@ import {
   useLeaveRequestAction,
   useLeaveTypes,
   useSaveLeaveRequest,
+  type ApprovalDecision,
 } from '../hooks/use-leave'
+import { leaveDecidedOutcome } from '../utils/leave-decided-outcome'
 import { EDITABLE_LEAVE_STATUSES, LEAVE_STATUS } from '../types/leave'
 import { UI_ACTION_CODE } from '@/core/telemetry/ui-event-codes'
 import { trackUiAction } from '@/core/telemetry/track-ui-action'
@@ -83,7 +85,10 @@ export function LeaveRequestDetailPage() {
     else navigate(-1)
   }
 
-  const { data: request, isLoading } = useLeaveRequest(requestId)
+  const { data: request, isLoading, error: requestError } = useLeaveRequest(requestId)
+  //  Quyết định vừa bấm thành công (duyệt, trả về, từ chối): đọc lại bị chặn thì hiện trạng thái đã xử lý (CR-260).
+  const [decided, setDecided] = useState<ApprovalDecision | null>(null)
+  const decidedText = leaveDecidedOutcome(decided, requestError)
   const save = useSaveLeaveRequest()
   const remove = useDeleteLeaveRequest()
   const act = useLeaveRequestAction()
@@ -177,6 +182,30 @@ export function LeaveRequestDetailPage() {
     return (
       <PageContainer>
         <p className="text-sm text-muted-foreground">Đang tải đơn…</p>
+      </PageContainer>
+    )
+  }
+
+  //  Người duyệt ký xong là hết việc nên hết quyền xem đơn (đọc lại 404 / 403, đúng thiết kế). Không để màn giữ "Chờ duyệt"
+  //  và các nút duyệt cũ: báo đã xử lý theo quyết định vừa bấm, kèm đường về Việc cần làm.
+  if (decidedText) {
+    return (
+      <PageContainer>
+        <div role="status" className="mx-auto max-w-lg space-y-3 rounded-lg border bg-card p-6 text-center">
+          <Check className="mx-auto size-8 text-emerald-600" />
+          <p className="text-base font-semibold">{decidedText}</p>
+          <p className="text-sm text-muted-foreground">
+            Đơn đã chuyển sang bước sau. Bạn không còn việc với đơn này nên không xem tiếp được.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button asChild>
+              <Link to={`${appRoutes.me}?tab=tasks`}>Về Việc cần làm</Link>
+            </Button>
+            <Button variant="outline" onClick={() => navigate(appRoutes.hr.leaveRequests)}>
+              Về danh sách đơn nghỉ
+            </Button>
+          </div>
+        </div>
       </PageContainer>
     )
   }
@@ -284,7 +313,7 @@ export function LeaveRequestDetailPage() {
                  hiện cho người đang thật sự phải ký (CR-260). Xem docstring của
                  `LeaveDetailDecisionActions`. */}
             {request && request.approval_instance_id > 0 && (
-              <LeaveDetailDecisionActions requestId={requestId} />
+              <LeaveDetailDecisionActions requestId={requestId} onDecided={setDecided} />
             )}
 
             {/*  Duyệt / từ chối THẲNG — chỉ dùng khi môi trường CHƯA khai luồng
@@ -310,7 +339,9 @@ export function LeaveRequestDetailPage() {
                 </Button>
                 <Button
                   className={PRIMARY_ACTION_SLOT}
-                  onClick={() => act.mutate({ id: requestId, action: 'approve' })}
+                  onClick={() =>
+                    act.mutate({ id: requestId, action: 'approve' }, { onSuccess: () => setDecided('approve') })
+                  }
                   disabled={act.isPending}
                 >
                   <Check className="size-4" />
@@ -412,7 +443,12 @@ export function LeaveRequestDetailPage() {
           if (!reasonFor) return
           act.mutate(
             { id: requestId, action: reasonFor, reason },
-            { onSuccess: () => setReasonFor(null) },
+            {
+              onSuccess: () => {
+                if (reasonFor === 'reject') setDecided('reject')
+                setReasonFor(null)
+              },
+            },
           )
         }}
       />

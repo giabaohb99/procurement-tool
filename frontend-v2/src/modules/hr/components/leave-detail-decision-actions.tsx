@@ -15,6 +15,8 @@ import {
 import { LeaveDecisionDialog } from './leave-decision-dialog'
 
 interface LeaveDetailDecisionActionsProps {
+  /** Ký xong (thành công): trang ghi nhớ quyết định để hiện trạng thái đã xử lý khi đọc lại bị chặn. */
+  onDecided?: (decision: ApprovalDecision) => void
   requestId: number
 }
 
@@ -33,7 +35,7 @@ interface LeaveDetailDecisionActionsProps {
  * dùng thường vào đây TỪ tab đó, nên dữ liệu đã nằm sẵn trong cache và không
  * tốn thêm lượt gọi nào.
  */
-export function LeaveDetailDecisionActions({ requestId }: LeaveDetailDecisionActionsProps) {
+export function LeaveDetailDecisionActions({ requestId, onDecided }: LeaveDetailDecisionActionsProps) {
   const { data } = useLeaveToApprove(requestId > 0)
   const decide = useLeaveApprovalDecision()
   const [decision, setDecision] = useState<ApprovalDecision | null>(null)
@@ -83,7 +85,12 @@ export function LeaveDetailDecisionActions({ requestId }: LeaveDetailDecisionAct
             { instanceId: row.task.instance_id, decision, reason },
             //  Đóng hộp trong `onSuccess`, không đóng ngay lúc bấm: gọi hỏng mà
             //  hộp đã đóng thì người dùng tưởng mình đã ký xong.
-            { onSuccess: () => setDecision(null) },
+            {
+              onSuccess: () => {
+                setDecision(null)
+                onDecided?.(decision)
+              },
+            },
           )
         }}
       />
