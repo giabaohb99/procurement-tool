@@ -26,6 +26,8 @@ export interface ProductionRequestListItem {
 export interface ProductionRequestList extends PaginatedResult<ProductionRequestListItem> {
   /** Số yêu cầu theo từng trạng thái với cùng bộ lọc, trừ chính ô trạng thái. */
   status_counts: Record<string, number>
+  /** Được nhân bản yêu cầu: một quyền chung cho mọi dòng nên máy chủ trả ở cấp gói (plan điều 58). */
+  can_copy?: boolean
 }
 
 export interface ProductionRequestListParams extends ListParams {
@@ -92,6 +94,8 @@ export interface ProductionRequestActions {
   can_approve: boolean
   can_return: boolean
   can_create_order: boolean
+  /** Nhân bản thành yêu cầu nháp mới (plan điều 58); máy chủ cũ chưa trả thì không hiện nút. */
+  can_copy?: boolean
 }
 
 export interface ProductionRequestDetail {

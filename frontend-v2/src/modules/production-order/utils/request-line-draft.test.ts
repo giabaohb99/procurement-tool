@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   applyProduct,
+  duplicateRequestLine,
   emptyRequestLine,
   leadDays,
   parseLineErrors,
@@ -21,6 +22,13 @@ const product = {
 }
 
 describe('dòng yêu cầu đang gõ', () => {
+  it('nhân bản dòng: khóa mới, bỏ id, chép mọi ô kể cả ngày', () => {
+    const source = { ...applyProduct(emptyRequestLine(), product), id: 9, qty_carton: 4, need_date: '2027-01-15', note: 'ghi chú' }
+    const copy = duplicateRequestLine(source)
+    expect(copy.key).not.toBe(source.key)
+    expect(copy).toEqual({ ...source, key: copy.key, id: null })
+  })
+
   it('số chai, gói bằng số thùng nhân quy cách; chưa có quy cách thì bằng 0', () => {
     expect(requestLineQty({ qty_carton: 50, pack_size: 100 })).toBe(5000)
     expect(requestLineQty({ qty_carton: 50, pack_size: 0 })).toBe(0)

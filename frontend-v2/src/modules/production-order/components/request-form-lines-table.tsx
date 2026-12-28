@@ -1,4 +1,4 @@
-import { Pencil, X } from 'lucide-react'
+import { Copy, Pencil, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { LinesTable } from '@/shared/data-table/lines-table'
@@ -30,7 +30,7 @@ const COLUMNS: LinesTableColumn[] = [
   { key: 'qty', header: 'SL (chai, gói)', width: 110, align: 'right' },
   { key: 'need_date', header: 'Ngày yêu cầu sẵn kho *', width: 185, control: 'date', hideable: false },
   { key: 'wish_processor', header: 'NCC đề xuất', width: 170 },
-  { key: 'actions', header: 'Thao tác', width: 88, align: 'center', hideable: false },
+  { key: 'actions', header: 'Thao tác', width: 120, align: 'center', hideable: false },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
 interface RequestFormLinesTableProps {
@@ -40,6 +40,8 @@ interface RequestFormLinesTableProps {
   errors: Record<number, RequestLineErrors>
   onChangeLine: (index: number, line: RequestLineDraft) => void
   onRemoveLine: (index: number) => void
+  /** Nhân bản dòng: dòng mới nằm ngay dưới dòng gốc. */
+  onDuplicateLine: (index: number) => void
   onOpenLine: (index: number) => void
   /** Ô ngày đang chứa chữ không đọc được thành ngày. */
   onDateInvalid: (lineKey: string, invalid: boolean) => void
@@ -52,6 +54,7 @@ export function RequestFormLinesTable({
   errors,
   onChangeLine,
   onRemoveLine,
+  onDuplicateLine,
   onOpenLine,
   onDateInvalid,
 }: RequestFormLinesTableProps) {
@@ -64,7 +67,7 @@ export function RequestFormLinesTable({
   const renderCell = (key: string, line: RequestLineDraft, index: number): ReactNode => {
     const position = index + 1
     const lineErrors = errors[index] ?? {}
-    const withError = (field: RequestLineField, control: ReactNode) => (
+    const withError = (field: RequestLineField, control: ReactNode, below?: ReactNode) => (
       <div className="space-y-1">
         {control}
         {lineErrors[field] && (
@@ -72,6 +75,7 @@ export function RequestFormLinesTable({
             {lineErrors[field]}
           </p>
         )}
+        {below}
       </div>
     )
 
@@ -120,6 +124,10 @@ export function RequestFormLinesTable({
             onChange={(value) => onChangeLine(index, { ...line, need_date: value })}
             onInvalidChange={(invalid) => onDateInvalid(line.key, invalid)}
           />,
+          //  Dòng đã lưu mà trống ngày (yêu cầu nhân bản, plan điều 58): nhắc ngay, không đợi bấm Gửi duyệt.
+          line.id != null && !line.need_date && !lineErrors.need_date && (
+            <p className="text-xs whitespace-normal text-amber-700 dark:text-amber-400">Chưa nhập ngày</p>
+          ),
         )
       case 'wish_processor':
         return (
@@ -153,6 +161,17 @@ export function RequestFormLinesTable({
               onClick={() => onOpenLine(index)}
             >
               <Pencil className="size-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              title="Nhân bản dòng"
+              aria-label={`Nhân bản dòng ${position}`}
+              onClick={() => onDuplicateLine(index)}
+            >
+              <Copy className="size-4" />
             </Button>
             {lines.length > 1 && (
               <Button

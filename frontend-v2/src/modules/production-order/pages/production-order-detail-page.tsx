@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
+import { queryKeys } from '@/shared/constants/query-keys'
 import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { CardCollapseScope } from '@/shared/ui/card-collapse'
@@ -12,6 +13,8 @@ import { ErrorState } from '@/shared/ui/error-state'
 import { FormCard } from '@/shared/ui/form-card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { copyProductionOrder } from '../api/production-order-api'
+import { CopyDocumentButton } from '../components/copy-document-button'
 import { MockDataBanner } from '../components/mock-data-banner'
 import { ChangeStatusDialog, CloseShortDialog, SplitOrderDialog } from '../components/order-action-dialogs'
 import { OrderApprovalCard, OrderTrailingCards } from '../components/order-activity-cards'
@@ -143,6 +146,20 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
                   <Pencil className="size-4" />
                   Sửa
                 </Button>
+              ),
+            },
+            actions.can_copy && {
+              key: 'copy',
+              group: 'utility',
+              node: (
+                <CopyDocumentButton
+                  kind="order"
+                  id={order.id}
+                  code={order.code}
+                  copy={copyProductionOrder}
+                  toDetail={appRoutes.production.orderDetail}
+                  invalidateKey={queryKeys.productionOrder.all}
+                />
               ),
             },
             Boolean(actions.can_split || actions.split_disabled_reason) && {

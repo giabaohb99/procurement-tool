@@ -97,6 +97,24 @@ describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', (
     expect(screen.queryByRole('button', { name: /Bỏ dòng/ })).toBeNull()
   })
 
+  it('Nhân bản dòng (plan điều 58): dòng mới ngay dưới dòng gốc, không gắn yêu cầu, chọn lại mã được; lưu gửi request_line_id null', async () => {
+    const { router } = openPage(routes.orderNewFromLines([2201, 2202]))
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhân bản dòng 1' }))
+    //  Dòng 2 là bản sao của dòng 1: cột Từ yêu cầu ghi không, ô mã hàng chọn được và đang được trỏ vào.
+    expect(screen.getAllByText('YCSX00022')).toHaveLength(2)
+    expect(screen.getAllByText('không')).toHaveLength(1)
+    const pick = screen.getByRole('combobox', { name: 'Mã hàng dòng 2' })
+    await waitFor(() => expect(pick).toHaveFocus())
+    expect(screen.getByRole('textbox', { name: 'Số đặt dòng 2' })).toHaveValue(
+      (screen.getByRole('textbox', { name: 'Số đặt dòng 1' }) as HTMLInputElement).value,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderDetail(53)))
+    const sent = apiSpy.save.mock.calls.at(-1)![1] as { lines: { request_line_id: number | null }[] }
+    expect(sent.lines.map((line) => line.request_line_id)).toEqual([2201, null, 2202])
+  })
+
   it('đường dẫn không còn dòng nào: hướng dẫn quay về thẻ Chờ lên đơn', async () => {
     const { router } = openPage(`${routes.orderNew}?lines=999999`)
     expect(await screen.findByText('Chưa chọn dòng nào để lên đơn')).toBeInTheDocument()
