@@ -251,3 +251,26 @@ def cancel_request(db: Session, req: ProductionRequest, reason: str, user) -> No
     recompute_requests(db, [req.id])   # cột máy tính (`is_open`) chỉ hàm tính lại ghi
     record(db, actor, ENTITY, req.id, "cancel", reason.strip(), doc_code=req.code or "", commit=False)
     db.commit()
+
+
+def copy_request(db: Session, src: ProductionRequest, user) -> ProductionRequest:
+    """Nhân bản (plan điều 58): lập yêu cầu NHÁP mới qua đúng `save_request` (kiểm công ty trong phạm vi tạo, mã hàng, nơi gia
+    công như bấm Lưu). Chép công ty, thương hiệu, ghi chú và các ô của dòng; để trống ngày sẵn kho, hai ô mã dự trù, duyệt
+    nhãn, khảo sát bao bì; số máy cộng về 0. Ngày yêu cầu hôm nay, người yêu cầu và phòng theo người bấm. Ghi lịch sử hai bên."""
+    from .schema import RequestIn, RequestLineIn
+
+    lines = (db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == src.id)
+             .order_by(ProductionRequestLine.line_no).all())
+    data = RequestIn(company_id=src.company_id, brand_id=src.brand_id, request_date=vn_today(), note=src.note or "",
+                     lines=[RequestLineIn(product_id=ln.product_id, qty_carton=ln.qty_carton or 0,
+                                          pack_size=ln.pack_size or 0, wish_processor_id=ln.wish_processor_id,
+                                          request_kind=ln.request_kind or "", bdm_btp_code=ln.bdm_btp_code or "",
+                                          other_material_note=ln.other_material_note or "",
+                                          customer_material_note=ln.customer_material_note or "",
+                                          min_sale_price=ln.min_sale_price, note=ln.note or "") for ln in lines])
+    new, _warnings = save_request(db, None, data, user)
+    actor = getattr(user, "id", 0) or 0
+    record(db, actor, ENTITY, src.id, "update", f"Nhân bản thành yêu cầu {new.code}", doc_code=src.code or "", commit=False)
+    record(db, actor, ENTITY, new.id, "update", f"Nhân bản từ yêu cầu {src.code}", doc_code=new.code or "", commit=False)
+    db.commit()
+    return new

@@ -923,3 +923,41 @@ def restore_request_line(db: Session, line: ProductionRequestLine, user) -> None
            f"Hoàn lại phần đã bỏ {_num(restored)} của dòng {line.line_no} ({line.product_code})",
            doc_code=(req.code if req else "") or "", commit=False)
     db.commit()
+
+
+def copy_order(db: Session, src: ProductionOrder, user) -> ProductionOrder:
+    """Nhân bản (plan điều 58): lập đơn NHÁP mới qua đúng `save_order` (kiểm công ty trong phạm vi tạo, mã hàng, nơi gia công
+    như bấm Lưu). Dòng KHÔNG gắn yêu cầu cũ, nên số đã lên đơn của yêu cầu không đổi. Chép công ty, nơi gia công, ghi chú; ở
+    dòng: mã, thương hiệu, đơn vị, quy cách, số đặt, số mẫu, ghi chú; đơn giá chỉ khi người bấm có `production_price.read`.
+    Ngày đơn hôm nay, người phụ trách là người bấm. Ghi lịch sử hai bên."""
+    from app.core.auth import user_has_permission
+
+    from .schema import OrderIn, OrderLineIn
+
+    lines = _lines(db, src.id)
+    data = OrderIn(company_id=src.company_id, processor_id=src.processor_id, order_date=vn_today(), note=src.note or "",
+                   lines=[OrderLineIn(product_id=ln.product_id, qty_ordered=ln.qty_ordered or 0,
+                                      qty_sample=ln.qty_sample or 0, pack_size=max(int(ln.pack_size or 1), 1),
+                                      note=ln.note or "") for ln in lines])
+    from app.modules.supplier.model import Supplier
+
+    processor = db.get(Supplier, src.processor_id)
+    if processor is None or not processor.is_processor or not processor.is_active:
+        #  Câu báo nêu đúng nơi gia công (A1 28/12), thay câu chung của trang lập. Mã hàng ngừng dùng vẫn ra nháp như trang lập.
+        name = f"{processor.code} {processor.name}".strip() if processor is not None else str(src.processor_id)
+        raise FieldErrors([{"field": "processor_id",
+                            "message": f"Nơi gia công {name} đã khóa hoặc không còn là nơi gia công; chọn nơi khác ở trang lập đơn"}])
+    new, _warnings, _reset = save_order(db, None, data, user)
+    with_price = user_has_permission(db, user, "production_price", "read")
+    actor = _actor(user)
+    for target, origin in zip(_lines(db, new.id), lines):
+        #  Hàm lập lấy thương hiệu theo yêu cầu, đơn vị theo mã; dòng nhân bản không gắn yêu cầu nên giữ đúng của dòng gốc.
+        target.brand_id = origin.brand_id
+        target.unit_id = origin.unit_id or target.unit_id
+        if with_price and origin.unit_price is not None:
+            target.unit_price = origin.unit_price
+        target.updated_by = actor
+    record(db, actor, ENTITY, src.id, "update", f"Nhân bản thành đơn {new.code}", doc_code=src.code or "", commit=False)
+    record(db, actor, ENTITY, new.id, "update", f"Nhân bản từ đơn {src.code}", doc_code=new.code or "", commit=False)
+    db.commit()
+    return new

@@ -7,6 +7,7 @@
 | 0.3 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Lượt ba trên dev 2eab549bc (mục 6) | bao-CR-810 |
 | 0.4 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Chứng từ cũ trên dev d218767af: nghỉ phép, phiếu kho, đặt xe, chi yêu cầu thanh toán (mục 7) | bao-CR-810 |
 | 0.5 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Lượt bốn sau khi dev thay bản lúc 11:11 (mục 8) | bao-CR-810 |
+| 0.6 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Bấm lại trên dev 83235b773 (mục 9) | bao-CR-810 |
 
 ## Mục lục
 
@@ -18,6 +19,7 @@
 - [6. Lượt ba trên dev 2eab549bc](#6-lượt-ba-trên-dev-2eab549bc)
 - [7. Chứng từ cũ trên dev d218767af](#7-chứng-từ-cũ-trên-dev-d218767af)
 - [8. Lượt bốn sau khi thay bản](#8-lượt-bốn-sau-khi-thay-bản)
+- [9. Bấm lại trên dev 83235b773](#9-bấm-lại-trên-dev-83235b773)
 
 ## 1. Phạm vi
 
@@ -152,3 +154,16 @@ Dev d218767af lên lại lúc 11:11. Năm tài khoản lệch mật khẩu đã 
 Quan sát (theo thiết kế CR-260): người duyệt ngoài phạm vi phòng chỉ đọc được đơn nghỉ khi đơn đó còn chờ mình. Duyệt hoặc trả về xong thì đọc lại bị 404, màn vẫn hiện trạng thái cũ cho tới khi rời trang.
 
 Dữ liệu thử để lại: NP015 (đang Trả về chỉnh sửa); Nhập dư 10 của DHSX00088, sinh nợ gia công 21.600 đ.
+
+## 9. Bấm lại trên dev 83235b773
+
+| Mục | Kết quả | Ghi chú |
+|---|---|---|
+| Giờ trên phiếu Đặt xe DX942 | Đạt | Dòng *Tạo lúc*, thẻ tiến trình và lịch sử đều ghi 11:17 |
+| Màn sau khi trả về đơn nghỉ phép NP015 | Đạt | Hiện *Bạn đã trả về đơn này*, kèm link *Về Việc cần làm* và *Về danh sách đơn nghỉ* |
+| Màn sau khi duyệt đơn nghỉ phép NP015 | Đạt | Hiện *Bạn đã duyệt đơn này*, kèm hai link như trên |
+| Phiếu nghỉ bù | Không bấm được | DEMONV và DEMOTP đều bị 403 ở màn Nghỉ bù. Seed cấp quyền `leave_comp_request` cho mọi vai bằng `setdefault`, nhưng migration lvcmp715 và lvcmp716 không chèn quyền này cho vai đã có trong DB. Đã báo A1 |
+
+Lỗi chữ nhỏ: ở cả hai màn, dòng phụ đều ghi *Đã chuyển sang bước sau*. Câu này sai khi đơn bị trả về người nộp, và sai khi luồng đã duyệt xong.
+
+Dữ liệu thử: NP015 nay đã duyệt (Nghỉ bù 15/01/2027).

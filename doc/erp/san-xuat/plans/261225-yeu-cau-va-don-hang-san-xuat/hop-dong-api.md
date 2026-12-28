@@ -607,6 +607,19 @@ Danh mục loại tệp (cột `doc_type` của `tab_file_link`), khai cùng ch�
 
 Thẻ tệp lấy danh mục này qua đường danh mục loại tệp chung theo `entity`; lát b đã cần cho yêu cầu, lát c cho đơn.
 
+### 8.5 Nhân bản (plan điều 58, 28/12)
+
+| Đường | Quyền | Ra |
+|---|---|---|
+| `POST /api/production-requests/{id}/copy` | `production_request.create`, bản gốc xem được theo phạm vi người bấm (không thì 404) | 201 `{"id": 120, "code": "YCSX00120"}`, câu "Đã nhân bản thành yêu cầu nháp YCSX00120" |
+| `POST /api/production-orders/{id}/copy` | `production_order.create`, bản gốc xem được (không thì 404) | 201 `{"id": 340, "code": "DHSX00340"}`, câu "Đã nhân bản thành đơn nháp DHSX00340" |
+
+- Thân rỗng. Bản gốc ở mọi trạng thái, kể cả đã hủy. Máy lập bản nháp mới qua đúng hàm lập (`save_request` / `save_order`), nên kiểm công ty trong phạm vi tạo, mã hàng, nơi gia công y như bấm Lưu ở trang lập; lỗi trả 400 theo ô như trang lập (vd `lines[2].product_id` "Dòng 2: mã hàng không có trong danh mục"), không 500.
+- Yêu cầu: chép công ty, thương hiệu, ghi chú; mọi ô của dòng trừ ngày yêu cầu sẵn kho, hai ô mã dự trù (`label_plan_ref`, `semi_plan_ref`), duyệt nhãn, khảo sát bao bì và các số máy cộng. Ngày yêu cầu là hôm nay; người yêu cầu, phòng ban theo người bấm.
+- Đơn hàng: chép công ty, nơi gia công, ghi chú; ở dòng: mã, thương hiệu, đơn vị, quy cách thùng, số đặt, số mẫu, ghi chú. Đơn giá chỉ chép khi người bấm có `production_price.read`. Dòng KHÔNG gắn yêu cầu cũ (số đã lên đơn của yêu cầu không đổi). Ngày đơn là hôm nay, người phụ trách là người bấm. Không chép ngày gửi, ngày mốc, trạng thái, duyệt, phần bộ phận, lần nhập, công nợ, tệp, trao đổi.
+- Lịch sử thao tác ghi cả hai bên: bản gốc "Nhân bản thành …", bản mới "Nhân bản từ …".
+- Cờ `can_copy`: ở `actions` của gói chi tiết (5.2, 6.4) và ở cấp gói của danh sách (5.1, 6.1), theo quyền tạo của người xem.
+
 ## 9. Bảng tổng hợp đường gọi và ngưỡng
 
 | Lát | Đường | Màn | Ngưỡng | Câu tối đa |
