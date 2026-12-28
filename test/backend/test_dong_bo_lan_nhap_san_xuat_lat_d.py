@@ -310,6 +310,47 @@ def test_doi_ngay_nhan_ve_sau_phieu_nguoc_khong_chan_oan(w):
     assert _sync(w, home).posted_qty == D("1500")
 
 
+def test_sua_lui_ngay_nhan_ve_khi_da_nhan_het_phieu_go_mang_ngay_phieu_goc(w):
+    """Agent 6 bắt 28/12: nhập 5.000 ngày N-8, nhận về hết 5.000 ngày N-6, sửa ngày nhận về sang N-5. Phiếu gỡ ghi ngày hôm
+    nay thì từ N-5 tới hôm nay sổ có hai lần xuất 5.000: "Ghi lùi làm tồn âm". Kết quả cuối hợp lệ: phiếu gỡ mang ngày của
+    phiếu gốc khi kỳ kho còn mở."""
+    _sync(w, _receipt(w, qty="5000", doc_date=w.today - timedelta(days=8)))
+    home = _receipt(w, kind=4, qty="5000", no=2, doc_date=w.today - timedelta(days=6))
+    _sync(w, home)
+    _edit(w, home, doc_date=w.today - timedelta(days=5))
+    result = _sync(w, home)
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    assert _on_hand(w, w.cty) == D("5000") and _on_hand(w, w.ngc) == 0
+    (doc,) = _docs(w, home)
+    assert doc.doc_date == w.today - timedelta(days=5)
+    _edit(w, home, doc_date=w.today - timedelta(days=7))
+    result = _sync(w, home)
+    assert result.state == int(ProductionReceiptState.POSTED), "sửa sang ngày sớm hơn: " + result.sync_error
+    (doc,) = _docs(w, home)
+    assert doc.doc_date == w.today - timedelta(days=7) and _on_hand(w, w.cty) == D("5000")
+
+
+def test_ky_da_chot_phieu_go_giu_ngay_hom_nay(w):
+    """Tháng của phiếu gốc đã chốt sổ: không ghi lùi vào tháng đó, phiếu gỡ giữ ngày hôm nay như cũ (Kho tự chặn nếu cần)."""
+    from app.modules.production.receipt_sync import _undo_date
+    from app.modules.stock.model import StockDoc, StockPeriod
+
+    made = _receipt(w, kind=1, qty="100", doc_date=w.today - timedelta(days=3))
+    _sync(w, made)
+    home = _receipt(w, kind=4, qty="100", no=2, doc_date=w.today - timedelta(days=2))
+    _sync(w, home)
+    made_doc = w.db.query(StockDoc).filter(StockDoc.id == _docs(w, made)[0].id).one()
+    assert _undo_date(w.db, made_doc, w.today) is None, "phiếu nhập gỡ ngày hôm nay như cũ"
+    doc = w.db.query(StockDoc).filter(StockDoc.id == _docs(w, home)[0].id).one()
+    assert _undo_date(w.db, doc, doc.doc_date - timedelta(days=1)) == doc.doc_date - timedelta(days=1), \
+        "sửa sang ngày sớm hơn: gỡ trước ngày gốc một hôm"
+    assert _undo_date(w.db, doc, w.today) == w.today, "sửa sang ngày muộn hơn: gỡ cùng ngày phiếu mới"
+    w.db.add(StockPeriod(warehouse_id=doc.warehouse_id, period=f"{doc.doc_date:%Y%m}", status=2))
+    w.db.flush()
+    assert _undo_date(w.db, doc, doc.doc_date) is None, "kỳ đã chốt: ngày hôm nay"
+    w.db.rollback()
+
+
 def test_giam_nhan_ve_duoi_so_da_tra_van_bi_chan(w):
     """Giảm nhận về xuống dưới phần đã trả hàng thì kho công ty âm thật: phải chặn, giữ số cũ (không nới luật sổ kho)."""
     _sync(w, _receipt(w))
