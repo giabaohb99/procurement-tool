@@ -2,7 +2,7 @@
 
 Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nhật mỗi khi có một mốc (một phần được đẩy, rà xong, dựng dev). Chi tiết nằm ở [plan.md](plan.md), [dieu-kien-nghiem-thu.md](dieu-kien-nghiem-thu.md), [phieu-kiem.md](phieu-kiem.md).
 
-**Cập nhật gần nhất:** 26/12/2026, 17:42, chốt ngày. (Các giờ ghi ở bản trước của tệp này là A1 ước lượng sai, không xem đồng hồ; nay đã sửa theo giờ thật của các lượt dựng.)
+**Cập nhật gần nhất:** 28/12/2026, 08:13. (Các giờ ghi ở bản trước của tệp này là A1 ước lượng sai, không xem đồng hồ; nay đã sửa theo giờ thật của các lượt dựng.)
 
 ## 1. Nhìn nhanh
 
@@ -22,17 +22,17 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 
 **Mở thêm trưa 26/12, tính riêng: Công nợ nơi gia công `█████████░ 90%`.** Đã lên dev trọn vòng: khoản phải trả, lập yêu cầu thanh toán, Quản lý sản xuất duyệt, giữ số khi bỏ lần nhập. Bên Sản xuất không thấy công nợ mua hàng (Agent 4 rà mã, Agent 6 đo 82 phép gọi). Còn: nút *Ghi nhận chi* hiện thừa; giới hạn nguồn gắn vào vai trước khi lên prod (plan điều 55). Không cộng vào số của đợt.
 
-**Tốc độ trên dữ liệu lớn** (Agent 3 đo hai lượt: 50.000 yêu cầu, 100.000 đơn, hơn một triệu lần nhập): danh sách yêu cầu, chi tiết đơn, popup dòng, thẻ duyệt, tệp, thẻ Công nợ, Tiến độ đều trong ngưỡng. Còn vượt một chỗ: danh sách đơn 311 ms (ngưỡng 300), Agent 5 sửa ngày 27/12. Lưu 20 lần nhập đã đổi cách làm theo điều 53: lưu xong ngay, rồi ghi sổ từng lần, mỗi lần khoảng 216 ms. Trao đổi và Lịch sử thao tác đã sửa xong.
+**Tốc độ trên dữ liệu lớn** (Agent 3 đo hai lượt: 50.000 yêu cầu, 100.000 đơn, hơn một triệu lần nhập): danh sách yêu cầu, chi tiết đơn, popup dòng, thẻ duyệt, tệp, thẻ Công nợ, Tiến độ đều trong ngưỡng. Còn vượt một chỗ: danh sách đơn 311 ms (ngưỡng 300), Agent 5 sửa ngày 28/12. Lưu 20 lần nhập đã đổi cách làm theo điều 53: lưu xong ngay, rồi ghi sổ từng lần, mỗi lần khoảng 216 ms. Trao đổi và Lịch sử thao tác đã sửa xong.
 
 **Dữ liệu thử nhiều ca: đã có trên dev.** 31 yêu cầu, 67 đơn, 2 yêu cầu thanh toán (hai đợt), tạo qua đúng hàm nghiệp vụ (Agent 3). Bảng tra chứng từ nào minh họa ca nào, mở bằng tài khoản nào: [bang-tra-du-lieu-thu-dev.md](bang-tra-du-lieu-thu-dev.md). Hướng dẫn bấm thử cho chủ dự án: [huong-dan-bam-thu.md](huong-dan-bam-thu.md). Agent 6 đã bấm trọn trên máy chủ tạm: 40 trên 41 bài đạt, còn bài C4 (lộ đơn giá).
 
 **Đợt sau, không tính vào số trên: 0%.** Mẫu in riêng theo nơi gia công, tải bộ hồ sơ, phiếu xuất vật tư từ đơn, chuyển đơn dở từ sheet.
 
-## 2. Ai làm gì ngày 27/12
+## 2. Ai làm gì ngày 28/12
 
-Cuối ngày 26/12 mọi agent đã dừng, không còn việc dở dang chưa đẩy.
+Máy tắt từ 17:49 ngày 26/12 tới sáng 28/12 nên trong thời gian đó không có việc nào chạy.
 
-| Agent | Việc ngày 27/12 |
+| Agent | Việc ngày 28/12 |
 |---|---|
 | Agent 5 (máy chủ) | Danh sách đơn về dưới 300 ms; cờ cho nút *Ghi nhận chi* và *Ghi sổ tiếp*; giới hạn nguồn gắn vào vai (điều 55); lỗi BM-039; bài kiểm nhiều người cùng lúc còn thiếu |
 | Agent 3 (máy chủ) | Lỗi nhẹ: giảm số *Nhận về* khi đã có *Trả hàng* thì báo thiếu tồn |
@@ -49,13 +49,11 @@ Cuối ngày 26/12 mọi agent đã dừng, không còn việc dở dang chưa �
 
 ## 4. Đang chờ chủ dự án
 
-1. Lỗi BM-038 (sửa yêu cầu thanh toán không kiểm phạm vi khoản nợ) đang có trên prod. Có đưa bản vá lên sớm thành một đợt nhỏ riêng không? A1 nghiêng về có.
-2. Chuyên viên Sản xuất có được thấy số tiền công nợ gia công ở đơn không? Hiện chưa thấy, phải lập yêu cầu thanh toán từ phân hệ Tài chính.
-3. Ô *Giá bán thấp nhất theo CSBH* trên yêu cầu: ai xem được yêu cầu cũng thấy. Giữ vậy hay chỉ Kinh doanh thấy?
-4. Thuế suất nơi gia công đang dùng chung ô thuế của nhà cung cấp. Có tách ô riêng không?
-5. Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 56. Đáng xem nhất: 14, 19, 30, 33.
-6. Đăng nhập khung trình duyệt dev trong phiên Agent 4.
-7. Có ai trong văn phòng đang thử phần Sản xuất trên dev không? Từ khoảng 15:20 tới 17:41 ngày 26/12 một máy khác cùng mạng văn phòng đăng nhập các tài khoản thử SX_* và tạo 13 đơn, 14 yêu cầu ghi chú *DXTEST*. Phiên bản phần mềm của máy đó khác máy đang chạy các agent của dự án, nên không phải các agent này. Dữ liệu còn nguyên, chưa xóa.
+1. Bấm thử trên dev và báo chỗ chưa đúng ý.
+2. Đăng nhập khung trình duyệt dev trong phiên Agent 4.
+3. Xem các điều A1 chốt thay ở plan mục 15, điều 11 tới 56. Đáng xem nhất: 14, 19, 30, 33.
+
+Bốn câu hỏi ngày 26/12 đã có trả lời, ghi ở plan điều 57. Các chứng từ ghi chú *DXTEST* (14 đơn, 17 yêu cầu) do một máy khác trong mạng văn phòng tạo chiều 26/12, lần cuối 17:46; chưa xóa.
 
 ## 5. Chỗ màn hình cố ý khác bản mẫu đã duyệt
 
