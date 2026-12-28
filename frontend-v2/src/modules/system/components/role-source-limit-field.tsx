@@ -1,0 +1,68 @@
+import { Label } from '@/shared/ui/label'
+import { ReadOnlyValue } from '@/shared/ui/read-only-value'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
+
+import type { PermissionOption } from '@/modules/hr/types/role'
+
+/** Ô chọn không nhận giá trị rỗng: "Tất cả" (cờ rỗng, không giới hạn) đi bằng một khóa riêng. */
+const ALL = '__all__'
+
+/** Máy chủ cũ chưa trả `source_limit_choices`: chỉ một lựa chọn bên Sản xuất cần (plan Sản xuất điều 55). */
+const FALLBACK_CHOICES: PermissionOption[] = [{ key: 'production', label: 'Chỉ phần Gia công' }]
+
+interface RoleSourceLimitFieldProps {
+  /** Cờ đang lưu của vai: rỗng là không giới hạn; nhiều nguồn cách nhau dấu phẩy. */
+  value: string
+  choices?: PermissionOption[]
+  readOnly: boolean
+  pending?: boolean
+  onChange: (next: string) => void
+}
+
+/** Lựa chọn hiện trên ô: "Tất cả", các nguồn máy chủ trả, và giá trị đang lưu nếu lạ (giữ nguyên, không làm mất cờ). */
+export function sourceLimitOptions(value: string, choices?: PermissionOption[]): PermissionOption[] {
+  const list = choices?.length ? choices : FALLBACK_CHOICES
+  const options = [{ key: ALL, label: 'Tất cả' }, ...list]
+  if (value && !list.some((choice) => choice.key === value)) options.push({ key: value, label: `Khác (${value})` })
+  return options
+}
+
+/**
+ * Ô *Phạm vi công nợ và thanh toán* của vai (cờ `source_limit`, plan Sản xuất điều 52, 55): vai giới hạn nguồn chỉ thấy công
+ * nợ và yêu cầu thanh toán của nguồn đó (ví dụ bên Sản xuất chỉ thấy phần Gia công). Đổi lựa chọn là lưu ngay; không chạm ô
+ * thì lượt sửa tên, mô tả không gửi cờ nên cờ đang có giữ nguyên.
+ */
+export function RoleSourceLimitField({ value, choices, readOnly, pending, onChange }: RoleSourceLimitFieldProps) {
+  const options = sourceLimitOptions(value, choices)
+  const current = value || ALL
+  const label = options.find((option) => option.key === current)?.label ?? 'Tất cả'
+  return (
+    <div className="max-w-md space-y-1.5">
+      <Label htmlFor="role-source-limit">Phạm vi công nợ và thanh toán</Label>
+      {readOnly ? (
+        <ReadOnlyValue>{label}</ReadOnlyValue>
+      ) : (
+        <Select
+          value={current}
+          disabled={pending}
+          onValueChange={(next) => {
+            const saved = next === ALL ? '' : next
+            if (saved !== value) onChange(saved)
+          }}
+        >
+          <SelectTrigger id="role-source-limit" aria-label="Phạm vi công nợ và thanh toán">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((option) => (
+              <SelectItem key={option.key} value={option.key}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      <p className="text-xs text-muted-foreground">Người có thêm vai khác không giới hạn thì vẫn thấy tất cả.</p>
+    </div>
+  )
+}
