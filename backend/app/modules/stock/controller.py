@@ -180,7 +180,12 @@ def _cancel_state(db: Session, doc: StockDoc, user, needs_scrap: bool) -> tuple[
     Luật 4 mắt dùng chung hàm của đường hủy (`posting_service.four_eyes_cancel_error`). Chỉ để hiện nút: đường hủy vẫn kiểm lại.
 
     Trả (`can_cancel`, `cancel_block`): chỉ vướng luật 4 mắt (đủ quyền mà là người lập) thì kèm câu để màn hiện nút mờ (N18)."""
-    if int(doc.status) != int(StockDocStatus.POSTED) or doc.reverses_doc_id or doc.is_auto:
+    if int(doc.status) != int(StockDocStatus.POSTED) or doc.reverses_doc_id:
+        return False, None
+    chain = rules.production_chain_block(db, doc)     # phiếu gửi / nhận do Đơn hàng sản xuất sinh: nút mờ kèm câu (A1 28/12)
+    if chain:
+        return False, chain
+    if doc.is_auto:
         return False, None
     if not user_has_permission(db, user, ENTITY, "cancel") or not scope_guard.is_doc_in_scope(db, doc.id, user, "cancel"):
         return False, None
@@ -807,6 +812,9 @@ def receive_transit_doc(doc_id: int, data: TransitReceiveIn, background_tasks: B
     from . import transit_receive_service
 
     send = _load(db, doc_id, user, "read")
+    chain = rules.production_chain_block(db, send)    # phiếu gửi do Sản xuất sinh: Sản xuất tự nhận (receipt_sync)
+    if chain:
+        raise HTTPException(400, chain)
     why = scope_guard.get_receive_error(db, send, user)
     if why:
         raise HTTPException(403, why)

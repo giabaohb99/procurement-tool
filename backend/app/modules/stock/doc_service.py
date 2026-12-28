@@ -460,6 +460,11 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
         db.flush()
         return doc
     if int(doc.status) == int(StockDocStatus.POSTED) and not doc.is_auto:
+        from .rules import production_chain_block
+
+        chain = production_chain_block(db, doc)       # phiếu nhận của phiếu gửi do Sản xuất sinh (A1 28/12)
+        if chain:
+            raise HTTPException(400, chain)
         locked = sorted(set(values) - POSTED_EDITABLE_FIELDS)
         if locked or lines is not None:
             raise HTTPException(400, "Phiếu đã xác nhận: chỉ sửa được ghi chú, số và ngày hóa đơn, mã đơn, tài xế, số xe, người nhận, "

@@ -391,7 +391,10 @@ def transit_block(db: Session, doc: StockDoc, user=None) -> dict | None:
 
         from .scope_guard import get_receive_error
 
-        can_receive = user_has_permission(db, user, "stock_doc", "approve") and get_receive_error(db, send, user) is None
+        from .rules import production_chain_block
+
+        can_receive = (user_has_permission(db, user, "stock_doc", "approve") and get_receive_error(db, send, user) is None
+                       and production_chain_block(db, send) is None)    # phiếu gửi do Sản xuất sinh: Sản xuất tự nhận
     return {
         "state": state,
         "days": (vn_today() - send.doc_date).days,
