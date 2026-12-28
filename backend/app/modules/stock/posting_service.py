@@ -1199,11 +1199,15 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
 
 
 def cancel_stock_doc(db: Session, doc_id: int, actor_id: int, reason_text: str, on_date: date | None = None, *,
-                     allow_auto: bool = False) -> PostResult:
+                     allow_auto: bool = False, retry: bool = True) -> PostResult:
     """Hủy một phiếu đã xác nhận: lập phiếu hủy ngược lại và xác nhận ngay; phiếu gốc chuyển *đã hủy*. KHÔNG tự commit.
 
     `on_date` trống là lấy ngày hủy. Tồn sẽ âm (hàng đã xuất đi), tháng đã chốt... thì bị chặn như mọi phiếu khác; khi đó giao
     dịch bị lùi và phiếu gốc giữ nguyên.
+
+    `retry=False` (cùng nghĩa với `post_stock_doc`) cho nơi gọi hủy trong một giao dịch đã ghi những bước khác (đồng bộ lần
+    nhập của Sản xuất): gặp hai người cùng ghi thì lùi giao dịch rồi ném `ConcurrentWrite` để nơi gọi làm lại TỪ ĐẦU. Tự
+    thử lại ở đây thì lần lùi đã cuốn mất các bước trước mà nơi gọi không biết (Agent 6 bắt 28/12: sổ kho lệch với đơn).
     """
     reason_text = (reason_text or "").strip()
     if not reason_text:
@@ -1215,6 +1219,8 @@ def cancel_stock_doc(db: Session, doc_id: int, actor_id: int, reason_text: str, 
             if isinstance(exc, OperationalError):
                 check_lock_error(db, exc)
             db.rollback()
+            if not retry:
+                raise ConcurrentWrite() from None
             if attempt == _RETRIES - 1:
                 raise HTTPException(409, BUSY) from None
     raise AssertionError("không tới được đây")
