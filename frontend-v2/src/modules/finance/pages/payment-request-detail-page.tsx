@@ -74,7 +74,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
 import { payableApi } from '../api/payable-api'
-import { canPayRequest, canRefundRequest } from '../utils/payment-request-actions'
+import { canPayRequest, canRefundRequest, prefillInvoiceDate } from '../utils/payment-request-actions'
 import {
   PaymentRequestLinesTable,
   type EditablePaymentLine,
@@ -96,6 +96,7 @@ import { PAYABLE_SOURCE_LABELS, type Payable } from '../types/payable'
 import {
   isLeaveEncashmentPayout,
   PAYMENT_METHOD_LABELS,
+  PAYMENT_REQUEST_STATUS_LABELS,
   PAYMENT_SOURCE_LABELS,
   type PaymentApprovalCandidate,
   type PaymentMethod,
@@ -173,8 +174,8 @@ function blankLine(): EditablePaymentLine {
 /**
  * Một khoản Công nợ đã tick -> một dòng phiếu.
  *
- * Công nợ KHÔNG trả `invoice_date` (bảng sinh ngầm lúc nhận hàng, chưa gắn ngày
- * hóa đơn), nên để trống cho người lập điền — khớp `_out()` của controller.
+ * Ngày hóa đơn: khoản Gia công điền sẵn ngày ghi ở lần nhập (`prefillInvoiceDate`); hàng mua để trống cho người lập
+ * điền như cũ.
  *
  * CR-264 — `offsets` là phần cấn trừ tiền treo do trợ lý AI đề xuất (`?offsets=`):
  * điền sẵn cột "Cấn trừ trả trước", phần chi thật giảm tương ứng; kẹp không vượt nợ
@@ -191,7 +192,7 @@ function fromPayable(row: Payable, offsets?: Map<number, number>): EditablePayme
     po_code: row.po_code,
     misa_code: row.misa_code || '',
     invoice_no: row.invoice_no,
-    invoice_date: '',
+    invoice_date: prefillInvoiceDate(row),
     due_date: row.due_date,
     payable_total: Number(row.total) || 0,
     payable_paid: Number(row.paid_amount) || 0,
@@ -1288,6 +1289,7 @@ function PaymentRequestView({ paymentRequestId }: { paymentRequestId: number }) 
           entityId={paymentRequestId}
           canManage={can('payment_request', 'write')}
           documentStatus={req.status}
+          documentStatusLabels={PAYMENT_REQUEST_STATUS_LABELS}
           autoOpenUpload={attachRequested}
         />
 

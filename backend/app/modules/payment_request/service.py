@@ -1,5 +1,6 @@
 """Yêu cầu thanh toán: gom khoản nợ theo NCC (mỗi NCC 1 phiếu); khi 'Đã chi' cập nhật payable."""
 import json
+from datetime import datetime
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -76,6 +77,16 @@ def lines_of(db: Session, rid: int):
     return db.query(PaymentRequestLine).filter(PaymentRequestLine.request_id == rid).all()
 
 
+#  BM-039: mốc vá. Phiếu lập TRƯỚC mốc có thể gom nợ hai pháp nhân (trước bao-CR-274), nên vẫn khớp như cũ để không đổi chỗ
+#  tiền của phiếu cũ chưa chi (rà của Agent 4); phiếu lập từ mốc trở đi chỉ khớp khoản của công ty phiếu.
+BM039_SINCE = datetime(2026, 12, 28)
+
+
+def match_company(req: PaymentRequest) -> int | None:
+    created = getattr(req, "created_at", None)
+    return req.company_id if (req.company_id and (created is None or created >= BM039_SINCE)) else None
+
+
 def matching_payables(db: Session, supplier_code: str, source_type: str,
                       po_code: str, invoice_no: str, company_id: int | None = None) -> list[Payable]:
     """Các khoản công nợ ứng với 1 dòng phiếu — khớp theo (NCC + loại + mã PO + số hóa đơn).
@@ -100,7 +111,7 @@ def payables_of_line(db: Session, req: PaymentRequest, ln: PaymentRequestLine) -
     """Các khoản công nợ mà MỘT dòng phiếu đang trỏ tới — khớp (NCC + loại + mã PO + số HĐ),
     không khớp được thì lùi về `payable_id` của dòng. Cùng luật với lúc chi tiền (`set_status`)
     nên số hiển thị và số sẽ bị trừ khi chi không lệch nhau."""
-    pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, req.company_id)
+    pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, match_company(req))
     if not pays and ln.payable_id:
         p = db.get(Payable, ln.payable_id)
         pays = [p] if p else []
@@ -283,7 +294,7 @@ def money_flags(db: Session, user, req: PaymentRequest) -> dict:
     return {"can_pay": in_scope and req.status == "approved", "can_refund": refundable}
 
 
-def ensure_company_in_scope(db: Session, user, company_id: int) -> None:
+def ensure_company_in_scope(db: Session, user, company_id: int, source_type: str = "") -> None:
     """BM-039: phiếu gõ tay (không đi từ khoản nợ) nhận `company_id` do người gọi gửi; công ty đó phải nằm trong phạm vi `create`
     của người lập. Thử phạm vi trên một "phiếu giả" mang công ty đó, phòng và người lập của chính họ (một câu)."""
     from sqlalchemy import literal, select
@@ -291,11 +302,11 @@ def ensure_company_in_scope(db: Session, user, company_id: int) -> None:
     from app.core.scoping import scope_condition
 
     if not company_id:
-        return
+        raise HTTPException(400, "Phiếu chưa có công ty")   # rà Agent 4: company_id 0 lách được việc khớp theo công ty
     profile = get_perm_profile(db, user)
     seat = type("_RequestSeat", (), {
         "company_id": literal(int(company_id)), "department_id": literal(int(profile.get("dept_id") or 0)),
-        "created_by": literal(int(getattr(user, "id", 0) or 0)), "source_type": literal(""),
+        "created_by": literal(int(getattr(user, "id", 0) or 0)), "source_type": literal(source_type or ""),
         "source_ref_id": literal(0)})
     cond = scope_condition(seat, ENTITY, user, profile, "create")
     if cond is not None and db.execute(select(literal(1)).where(cond)).first() is None:
@@ -682,7 +693,7 @@ def check_submit(db: Session, req: PaymentRequest) -> None:
         if not (ln.invoice_no or "").strip():
             problems.append(f"{label}: chưa có Số hóa đơn")
             continue
-        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, req.company_id)
+        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, match_company(req))
         if not pays and req.source_type in ("import_cost", "production") and ln.payable_id:
             # bao-CR-319 P5: khoản chi phí thường sinh nợ TRƯỚC khi có số hóa đơn (tờ khai,
             # hóa đơn cước về sau), người lập gõ số HĐ ngay trên phiếu → khớp theo đúng khoản
@@ -765,7 +776,7 @@ def set_status(db: Session, rid: int, status: str, user_id: int, reason: str = "
             if rem_to_pay <= 0:
                 continue
             matched_payables = matching_payables(db, req.supplier_code, req.source_type,
-                                                 ln.po_code, ln.invoice_no, req.company_id)
+                                                 ln.po_code, ln.invoice_no, match_company(req))
             if not matched_payables and ln.payable_id:
                 p_single = db.get(Payable, ln.payable_id)
                 if p_single:
@@ -1003,7 +1014,7 @@ def apply_line_offsets(db: Session, req: PaymentRequest, user_id: int,
     line_targets: list[tuple[PaymentRequestLine, list[Payable], float]] = []
     for i, ln in enumerate(lines, start=1):
         want = round(float(ln.offset_amount or 0), 2)
-        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, req.company_id)
+        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, match_company(req))
         if not pays and ln.payable_id:
             p_single = db.get(Payable, ln.payable_id)
             pays = [p_single] if p_single else []
@@ -1080,7 +1091,7 @@ def check_line_offsets(db: Session, req: PaymentRequest) -> list[str]:
     sim_remaining: dict[int, float] = {}
     for i, ln in enumerate(lines, start=1):
         want = round(float(ln.offset_amount or 0), 2)
-        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, req.company_id)
+        pays = matching_payables(db, req.supplier_code, req.source_type, ln.po_code, ln.invoice_no, match_company(req))
         if not pays and ln.payable_id:
             p_single = db.get(Payable, ln.payable_id)
             pays = [p_single] if p_single else []

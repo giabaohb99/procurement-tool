@@ -17,6 +17,10 @@ interface RoleSourceLimitFieldProps {
   choices?: PermissionOption[]
   readOnly: boolean
   pending?: boolean
+  /** Hỏi trước khi đổi sang Tất cả (vai đã có, lưu ngay). Hộp tạo vai mới tắt: chưa có ai giữ vai, chưa lưu gì. */
+  confirmWiden?: boolean
+  /** Mã ô, khi một trang có hai ô (hộp tạo vai và tab vai đang chọn). */
+  id?: string
   onChange: (next: string) => void
 }
 
@@ -33,7 +37,15 @@ export function sourceLimitOptions(value: string, choices?: PermissionOption[]):
  * nợ và yêu cầu thanh toán của nguồn đó (ví dụ bên Sản xuất chỉ thấy phần Gia công). Đổi lựa chọn là lưu ngay (sang Tất cả thì
  * hỏi xác nhận trước); không chạm ô thì lượt sửa tên, mô tả không gửi cờ nên cờ đang có giữ nguyên.
  */
-export function RoleSourceLimitField({ value, choices, readOnly, pending, onChange }: RoleSourceLimitFieldProps) {
+export function RoleSourceLimitField({
+  value,
+  choices,
+  readOnly,
+  pending,
+  confirmWiden = true,
+  id = 'role-source-limit',
+  onChange,
+}: RoleSourceLimitFieldProps) {
   const options = sourceLimitOptions(value, choices)
   const current = value || ALL
   const label = options.find((option) => option.key === current)?.label ?? 'Tất cả'
@@ -41,7 +53,7 @@ export function RoleSourceLimitField({ value, choices, readOnly, pending, onChan
   //  Bỏ giới hạn là NỚI quyền xem tiền và lưu ngay, nên hỏi một câu nêu rõ hệ quả trước (A1 dặn 28/12).
   const choose = async (saved: string) => {
     if (saved === value) return
-    if (value && !saved) {
+    if (confirmWiden && value && !saved) {
       const ok = await confirm({
         title: 'Đổi phạm vi sang Tất cả?',
         message: 'Người giữ vai này sẽ thấy mọi khoản công nợ và yêu cầu thanh toán trong phạm vi của họ, không chỉ phần đang giới hạn.',
@@ -54,7 +66,7 @@ export function RoleSourceLimitField({ value, choices, readOnly, pending, onChan
   }
   return (
     <div className="max-w-md space-y-1.5">
-      <Label htmlFor="role-source-limit">Phạm vi công nợ và thanh toán</Label>
+      <Label htmlFor={id}>Phạm vi công nợ và thanh toán</Label>
       {readOnly ? (
         <ReadOnlyValue>{label}</ReadOnlyValue>
       ) : (
@@ -63,7 +75,7 @@ export function RoleSourceLimitField({ value, choices, readOnly, pending, onChan
           disabled={pending}
           onValueChange={(next) => void choose(next === ALL ? '' : next)}
         >
-          <SelectTrigger id="role-source-limit" aria-label="Phạm vi công nợ và thanh toán">
+          <SelectTrigger id={id} aria-label="Phạm vi công nợ và thanh toán">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

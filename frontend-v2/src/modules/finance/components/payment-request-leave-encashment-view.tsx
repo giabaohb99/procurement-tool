@@ -26,7 +26,7 @@ import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { ReasonConfirmDialog } from '@/shared/ui/reason-confirm-dialog'
 import { useUpdatePaymentRequest, usePaymentRequestAction } from '../hooks/use-payment-requests'
-import { PAYMENT_SOURCE_LABELS, type PaymentMethod, type PaymentRequest } from '../types/payment-request'
+import { PAYMENT_REQUEST_STATUS_LABELS, PAYMENT_SOURCE_LABELS, type PaymentMethod, type PaymentRequest } from '../types/payment-request'
 import { PaymentRequestLeaveEncashmentInfoCard } from './payment-request-leave-encashment-info-card'
 import { PaymentRequestStatusBadge } from './payment-request-status-badge'
 
@@ -229,6 +229,7 @@ export function PaymentRequestLeaveEncashmentView({ req }: PaymentRequestLeaveEn
           entityId={req.id}
           canManage={can('payment_request', 'write')}
           documentStatus={req.status}
+          documentStatusLabels={PAYMENT_REQUEST_STATUS_LABELS}
         />
 
         <AuditTimeline entity="payment_request" entityId={req.id} showMessage dense />

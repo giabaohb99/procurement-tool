@@ -15,7 +15,7 @@ export const roleApi = {
 
   meta: () => apiGet<PermissionMeta>(`${BASE_URL}/meta`),
 
-  create: (payload: { code: string; name: string; description?: string }) =>
+  create: (payload: { code: string; name: string; description?: string; source_limit?: string }) =>
     apiPost<Role>(BASE_URL, payload),
 
   update: (id: number, payload: { name?: string; description?: string; source_limit?: string }) =>

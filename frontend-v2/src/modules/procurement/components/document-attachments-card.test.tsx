@@ -139,6 +139,21 @@ describe('DocumentAttachmentsCard — màn ngoài Thu mua giữ chữ v2', () =>
     expect(screen.queryByTitle('Bấm để thay đổi trạng thái hồ sơ chứng từ')).toBeNull()
   })
 
+  it('payment request status codes show Vietnamese labels, never the raw code (Agent 4 dev check 28/12)', () => {
+    const labels = { draft: 'Nháp', submitted: 'Chờ duyệt', approved: 'Đã duyệt', paid: 'Đã chi', cancelled: 'Đã từ chối' }
+    for (const [code, label] of Object.entries(labels)) {
+      const { unmount } = renderBaseCard({ entity: 'payment_request', documentStatus: code, documentStatusLabels: labels })
+      expect(screen.getByText(label)).toBeInTheDocument()
+      expect(screen.queryByText(code)).toBeNull()
+      unmount()
+    }
+  })
+
+  it('without a label table the badge still reads the purchase-order document labels', () => {
+    renderBaseCard({ entity: 'payment_request', documentStatus: 'partial' })
+    expect(screen.queryByText('partial')).toBeNull()
+  })
+
   it('a writer outside procurement still gets no status menu even if the props leak in', () => {
     renderBaseCard({
       entity: 'payment_request',

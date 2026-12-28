@@ -99,6 +99,9 @@ def get_role(rid: int, db: Session = Depends(get_db), user=Depends(require("role
 
 @router.patch("/{rid}")
 def update_role(rid: int, data: RoleUpdate, db: Session = Depends(get_db), user=Depends(require("role", "write"))):
+    if "source_limit" in data.model_fields_set:
+        #  Cờ giới hạn nguồn là một phần quyền: không tự gỡ trên vai mình đang giữ (rà Agent 4, như sửa ma trận quyền).
+        privilege_escalation.block_edit_own_role(db, rid, user)
     obj = service.update_role(db, rid, data, user.id)
     return success(RoleOut.model_validate(obj).model_dump(), "Đã cập nhật vai trò")
 
