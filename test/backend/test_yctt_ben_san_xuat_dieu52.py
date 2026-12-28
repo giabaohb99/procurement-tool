@@ -20,7 +20,7 @@ def _give(db, world, key: str, *codes: str):
     for code in codes:
         role = db.query(Role).filter(Role.code == code).first()
         if role is None:
-            role = Role(code=code, name=STD_ROLES[code]["name"])
+            role = Role(code=code, name=STD_ROLES[code]["name"], source_limit=STD_ROLES[code].get("source_limit", ""))
             db.add(role)
             db.flush()
             resync_role_perms(db, code, STD_ROLES[code]["perms"])
@@ -138,3 +138,35 @@ def test_dieu56_co_ghi_nhan_chi_va_hoan_tien_theo_may_chu(db):
     assert pr_service.money_flags(db, ql, pr_prod) == {"can_pay": False, "can_refund": False}
     pm = _give(db, world, "a3", "pur_manager")
     assert pr_service.money_flags(db, pm, pr_prod) == {"can_pay": True, "can_refund": False}
+
+
+def test_dieu55_gioi_han_nguon_theo_co_tren_vai_khong_theo_ma_vai(db):
+    """Vai chép từ Chuyên viên với mã khác vẫn bị giới hạn nhờ cờ; vai mang mã mẫu mà bỏ cờ thì không giới hạn."""
+    world, goods, prod, *_ = _setup(db)
+    copy = Role(code="sx_cv_ban_sao", name="Chuyên viên chép", source_limit="production")
+    db.add(copy)
+    db.flush()
+    resync_role_perms(db, "sx_cv_ban_sao", STD_ROLES["mfg_coordinator"]["perms"])
+    STD_ROLES["sx_cv_ban_sao"] = {"name": "x", "perms": {}}
+    try:
+        cp = _give(db, world, "a1", "sx_cv_ban_sao")
+    finally:
+        STD_ROLES.pop("sx_cv_ban_sao")
+    assert _sees(db, cp, Payable, "payable") == {prod.id}, "chép vai thì cờ đi theo"
+    plain = Role(code="mfg_coordinator", name="Mã mẫu, bỏ cờ", source_limit="")
+    db.add(plain)
+    db.flush()
+    resync_role_perms(db, "mfg_coordinator", STD_ROLES["mfg_coordinator"]["perms"])
+    free = _give(db, world, "a2", "mfg_coordinator")
+    assert _sees(db, free, Payable, "payable") == {goods.id, prod.id}, "không khóa theo mã vai nữa"
+
+
+def test_dieu55_o_source_limit_kiem_nguon_hop_le():
+    from pydantic import ValidationError
+
+    from app.modules.role.schema import RoleCreate, RoleUpdate
+
+    assert RoleCreate(code="x", name="X", source_limit=" production , goods ").source_limit == "production,goods"
+    assert RoleUpdate(source_limit="").source_limit == ""
+    with pytest.raises(ValidationError):
+        RoleCreate(code="x", name="X", source_limit="khong_co")

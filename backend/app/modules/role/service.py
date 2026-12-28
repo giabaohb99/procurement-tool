@@ -65,7 +65,7 @@ def create_role(db: Session, data: RoleCreate, user_id: int) -> Role:
     #  người ta trông nó ở cuối. Danh sách chưa ai xếp (toàn 0) thì vai trò mới
     #  nhận 1, vẫn nằm cuối — đúng như xếp theo `id` trước đây.
     next_no = (db.query(func.max(Role.sort_order)).scalar() or 0) + 1
-    obj = Role(code=data.code, name=data.name, description=data.description,
+    obj = Role(code=data.code, name=data.name, description=data.description, source_limit=data.source_limit,
                sort_order=next_no, created_by=user_id, updated_by=user_id)
     db.add(obj)
     db.commit()

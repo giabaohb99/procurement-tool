@@ -1175,10 +1175,10 @@ def _grant_scope_condition(model, entity: str, user, profile: dict, action: str 
 
 
 def _source_limit_cond(model, entity: str, grant: dict):
-    """Điều kiện nguồn của grant thuộc vai trong `ROLE_SOURCE_LIMITS`, `None` nếu không giới hạn."""
-    from app.core.permissions import ROLE_SOURCE_LIMITS
+    """Điều kiện nguồn của grant có cờ `source_limit` trên vai (plan Sản xuất điều 55), `None` nếu không giới hạn."""
+    from app.core.permissions import SOURCE_LIMITED_ENTITIES
 
-    sources = ROLE_SOURCE_LIMITS.get(grant.get("role_code") or "", {}).get(entity)
+    sources = grant.get("source_limit") if entity in SOURCE_LIMITED_ENTITIES else None
     col = getattr(model, "source_type", None)
     if not sources or col is None:
         return None
@@ -1188,14 +1188,14 @@ def _source_limit_cond(model, entity: str, grant: dict):
 def allowed_sources(profile: dict, entity: str, action: str) -> set[str] | None:
     """Các nguồn người dùng được làm `action` trên `entity`: `None` là không giới hạn (có ít nhất một grant không giới hạn
     nguồn), tập rỗng là không grant nào cấp. Dùng cho đường không đi qua phạm vi dòng (lập mới, ghi nhận đã chi)."""
-    from app.core.permissions import ROLE_SOURCE_LIMITS
+    from app.core.permissions import SOURCE_LIMITED_ENTITIES
 
     out: set[str] = set()
     for g in profile.get("grants", []):
         p = g["perms"].get(entity)
         if not p or not p.get(action):
             continue
-        sources = ROLE_SOURCE_LIMITS.get(g.get("role_code") or "", {}).get(entity)
+        sources = g.get("source_limit") if entity in SOURCE_LIMITED_ENTITIES else None
         if not sources:
             return None
         out.update(sources)

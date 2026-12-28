@@ -11,6 +11,20 @@ from app.modules.employee.field_limits import Str10, Str50
 RoleCode = Annotated[str, Field(min_length=1, max_length=50)]
 RoleName = Annotated[str, Field(min_length=1, max_length=100)]
 RoleDescription = Annotated[str, Field(max_length=255)]
+#  Plan Sản xuất điều 55: nguồn công nợ / yêu cầu thanh toán vai được thấy, cách nhau dấu phẩy; rỗng là không giới hạn.
+RoleSourceLimit = Annotated[str, Field(max_length=100)]
+
+
+def _check_source_limit(value):
+    from app.core.permissions import SOURCE_LIMIT_CHOICES, parse_source_limit
+
+    if value is None:
+        return value
+    parts = parse_source_limit(value)
+    bad = [p for p in parts if p not in SOURCE_LIMIT_CHOICES]
+    if bad:
+        raise ValueError("Nguồn không hợp lệ: " + ", ".join(bad))
+    return ",".join(parts)
 
 
 def _strip_spaces(value: str | None) -> str | None:
@@ -27,6 +41,9 @@ class RoleCreate(BaseModel):
     code: RoleCode
     name: RoleName
     description: RoleDescription = ""
+    source_limit: RoleSourceLimit = ""
+
+    _src = field_validator("source_limit")(_check_source_limit)
 
     _cat = field_validator("code", "name", "description", mode="before")(_strip_spaces)
 
@@ -34,6 +51,9 @@ class RoleCreate(BaseModel):
 class RoleUpdate(BaseModel):
     name: RoleName | None = None
     description: RoleDescription | None = None
+    source_limit: RoleSourceLimit | None = None
+
+    _src = field_validator("source_limit")(_check_source_limit)
 
     _cat = field_validator("name", "description", mode="before")(_strip_spaces)
 
@@ -50,6 +70,7 @@ class RoleOut(BaseModel):
     name: str
     description: str = ""
     sort_order: int = 0
+    source_limit: str = ""   # plan Sản xuất điều 55
     updated_at: datetime | None = None   # bao-CR-294 — cột "Ngày cập nhật" (roles sort phía client)
     model_config = {"from_attributes": True}
 
