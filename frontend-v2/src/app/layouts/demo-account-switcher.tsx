@@ -38,11 +38,12 @@ const SHOW_DEV_MENU = import.meta.env.DEV || import.meta.env.VITE_DEVELOPER_MODE
  * Sửa component này thì phải build lại và `grep` mật khẩu trong `dist/` để chắc.
  *
  * **Đứng nguyên trang** sau khi đổi, không nhảy về màn chọn phân hệ: cái đáng
- * xem là màn hình đang mở khác đi thế nào. Bộ nhớ đệm truy vấn bị `logout()`
- * xóa sạch nên mọi thứ tự hỏi lại theo quyền mới.
+ * xem là màn hình đang mở khác đi thế nào. `switchAccount` xóa sạch bộ nhớ đệm
+ * truy vấn khi đổi được, nên mọi thứ tự hỏi lại theo quyền mới.
  */
 export function DemoAccountSwitcher() {
-  const { user, login, logout } = useAuth()
+  const { user } = useAuth()
+  const switchAccount = useAuthStore((state) => state.switchAccount)
   const [dangDoi, setDangDoi] = useState<string | null>(null)
   const [showHidden, setShowHidden] = useState(false)
 
@@ -52,18 +53,15 @@ export function DemoAccountSwitcher() {
     if (account.username === user?.emp_code) return
     setDangDoi(account.username)
     try {
-      //  Đăng xuất trước để xóa token cũ và bộ nhớ đệm truy vấn — không thì màn
-      //  hình đang mở còn hiện dữ liệu của người trước trong khoảnh khắc đầu,
-      //  đúng lúc người xem đang nhìn chằm chằm vào nó. Đăng xuất làm `ProtectedRoute` chuyển sang /login KÈM trang
-      //  đang mở (`state.from`); đăng nhập xong `AuthLayout` quay lại đúng trang đó (tài khoản mới không có quyền thì
-      //  cổng quyền của route đưa về trang chủ).
-      logout()
-      await login({ username: account.username, password: account.password })
+      //  Không đăng xuất trước: trước đây tài khoản mới sai mật khẩu là người dùng văng ra trang đăng nhập (A1 28/12).
+      //  `switchAccount` đăng nhập tài khoản mới trước; được thì mới bỏ phiên cũ và xóa bộ nhớ đệm truy vấn, hỏng thì giữ
+      //  nguyên người đang dùng và trang đang mở, chỉ báo lỗi.
+      await switchAccount({ username: account.username, password: account.password })
       //  Họ và tên lấy từ store SAU khi login (user trong closure là bản cũ).
       const fullName = useAuthStore.getState().user?.full_name || account.label
       toast.success(`Welcome ${fullName}!`)
     } catch {
-      toast.error(`Không đăng nhập được ${account.username} — kiểm lại dữ liệu seed`)
+      toast.error(`Không đổi được sang ${account.username}, vẫn giữ tài khoản đang dùng. Kiểm lại dữ liệu seed.`)
     } finally {
       setDangDoi(null)
     }
