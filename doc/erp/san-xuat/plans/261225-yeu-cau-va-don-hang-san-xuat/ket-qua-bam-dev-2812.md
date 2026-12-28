@@ -8,6 +8,7 @@
 | 0.4 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Chứng từ cũ trên dev d218767af: nghỉ phép, phiếu kho, đặt xe, chi yêu cầu thanh toán (mục 7) | bao-CR-810 |
 | 0.5 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Lượt bốn sau khi dev thay bản lúc 11:11 (mục 8) | bao-CR-810 |
 | 0.6 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Bấm lại trên dev 83235b773 (mục 9) | bao-CR-810 |
+| 0.7 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Nhân bản trên dev 39c0325b9: T49–T51, Q39–Q42, khung sau trả về đơn nghỉ (mục 10) | bao-CR-810 |
 
 ## Mục lục
 
@@ -20,6 +21,7 @@
 - [7. Chứng từ cũ trên dev d218767af](#7-chứng-từ-cũ-trên-dev-d218767af)
 - [8. Lượt bốn sau khi thay bản](#8-lượt-bốn-sau-khi-thay-bản)
 - [9. Bấm lại trên dev 83235b773](#9-bấm-lại-trên-dev-83235b773)
+- [10. Nhân bản trên dev 39c0325b9](#10-nhân-bản-trên-dev-39c0325b9)
 
 ## 1. Phạm vi
 
@@ -167,3 +169,23 @@ Dữ liệu thử để lại: NP015 (đang Trả về chỉnh sửa); Nhập d�
 Lỗi chữ nhỏ: ở cả hai màn, dòng phụ đều ghi *Đã chuyển sang bước sau*. Câu này sai khi đơn bị trả về người nộp, và sai khi luồng đã duyệt xong.
 
 Dữ liệu thử: NP015 nay đã duyệt (Nghỉ bù 15/01/2027).
+
+## 10. Nhân bản trên dev 39c0325b9
+
+| Mã | Ca | Kết quả | Ghi chú |
+|---|---|---|---|
+| T49 | Nhân bản yêu cầu | Đạt | SX_KD nhân bản YCSX00059 (Hoàn thành, đã lên đơn 400) ra YCSX00066 ở trạng thái Nháp. Ngày lập là hôm nay. Bản mới chép công ty, thương hiệu, ghi chú và dòng. Ngày sẵn kho hiện *Chưa nhập*. Các số máy cộng về 0. Gửi duyệt khi chưa có ngày bị chặn ở dòng 1. Lịch sử của cả hai yêu cầu đều ghi việc nhân bản |
+| T50 | Nhân bản đơn | Đạt | SX_CV nhân bản DHSX00087 (đơn gắn YCSX00059) ra DHSX00093: Nháp, *Không từ yêu cầu*, người phụ trách là người bấm. Số đã lên đơn của YCSX00059 giữ nguyên 400. Bấm đúp nút xác nhận chỉ ra một đơn (DHSX00094, không có đơn giá). SX_CV2 nhân bản DHSX00088 ra DHSX00095: chép đơn giá 2.000; nhập kho, công nợ, yêu cầu thanh toán và tệp đều trống |
+| T51 | Nhân bản dòng rồi đổi mã | Đạt | Ở trang sửa YCSX00066 và DHSX00093: dòng mới nằm ngay dưới dòng gốc, con trỏ vào ô mã. Đổi mã ở dòng mới, dòng gốc không đổi. Lưu ra hai dòng |
+| Q39 | Khác công ty | Đạt | SX_CVC mở DHSX00088 thì báo *Không tìm thấy*, không có nút Nhân bản |
+| Q40 | Khác phòng, cùng phòng | Đạt | SX_KD2 mở YCSX00059 thì báo *Không tìm thấy*. SX_KD3 nhân bản ra YCSX00067, bản mới đứng tên SX_KD3 |
+| Q41 | Không có quyền tạo | Đạt | SX_PL mở đơn và SX_CV mở yêu cầu: không có nút Nhân bản |
+| Q42 | Đơn giá theo quyền | Đạt | Như T50 |
+| Khung sau trả về đơn nghỉ | NP016 | Đạt | Màn hiện *Đơn đã quay về người lập để chỉnh sửa* |
+
+Điểm nhỏ:
+
+- Ở trang sửa đơn, ô chọn mã hàng gọi `/api/production-requests/meta/pack-sizes`. Với vai Chuyên viên, đường này bị 403, nên ô mất gợi ý quy cách; lưu vẫn được. Lỗi này có từ trước, đơn tự do cũng bị.
+- Đổi tài khoản nhanh khi đang đứng ở trang chi tiết thì màn vẫn hiện dữ liệu của người cũ cho tới khi nạp lại. Chỉ gặp ở bản dev.
+
+Chứng từ thử để lại: YCSX00066, YCSX00067, DHSX00093, DHSX00094, DHSX00095 (đều Nháp); NP016 (Trả về chỉnh sửa).
