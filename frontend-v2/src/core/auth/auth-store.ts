@@ -14,6 +14,12 @@ interface AuthState {
   /** Đăng nhập bằng JWT của Google Identity Services (bao-CR-406). */
   loginGoogle: (credential: string) => Promise<void>
   logout: () => void
+  /**
+   * Đổi sang tài khoản khác mà KHÔNG đăng xuất trước (menu Đổi tài khoản nhanh của bản DEV): đăng nhập tài khoản mới trước,
+   * hỏng thì ném lỗi và mọi thứ giữ nguyên (người đang dùng, trang đang mở); được thì bỏ phiên cũ, xóa bộ nhớ đệm truy vấn
+   * rồi mới đổi người.
+   */
+  switchAccount: (credentials: LoginCredentials) => Promise<void>
   /** Ghi đè hồ sơ (dùng khi refresh token trả về profile mới, hoặc user tự sửa). */
   setUser: (user: AuthUser | null) => void
 }
@@ -36,6 +42,22 @@ function readStoredUser(): AuthUser | null {
 function persistSession({ access_token, refresh_token, user }: LoginResponse) {
   tokenStorage.setTokens(access_token, refresh_token)
   localStorage.setItem(appConfig.storageKeys.user, JSON.stringify(user))
+}
+
+/** Dọn dữ liệu của người vừa rời phiên: bộ nhớ đệm truy vấn và bộ lọc nhớ theo tab. Dùng chung cho đăng xuất và đổi tài khoản. */
+function clearUserData() {
+  // Xóa cache React Query: tránh người kế tiếp đăng nhập trên cùng máy
+  // nhìn thấy dữ liệu của tài khoản trước trong khoảnh khắc đầu.
+  queryClient.clear()
+  //  Bộ lọc nhớ theo tab của các màn danh sách (`useRememberedListSearch`, kh-NT2-2).
+  //  Khóa đã có mã tài khoản nên người sau không đọc được; dọn luôn cho sạch.
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith('list-search:')) sessionStorage.removeItem(key)
+    }
+  } catch {
+    //  Trình duyệt chặn bộ nhớ: không có gì để dọn.
+  }
 }
 
 /**
@@ -71,19 +93,27 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: () => {
     void authService.logout().catch(() => {}) // best-effort, không chặn việc thoát
     tokenStorage.clear()
-    // Xóa cache React Query: tránh người kế tiếp đăng nhập trên cùng máy
-    // nhìn thấy dữ liệu của tài khoản trước trong khoảnh khắc đầu.
-    queryClient.clear()
-    //  Bộ lọc nhớ theo tab của các màn danh sách (`useRememberedListSearch`, kh-NT2-2).
-    //  Khóa đã có mã tài khoản nên người sau không đọc được; dọn luôn cho sạch.
-    try {
-      for (const key of Object.keys(sessionStorage)) {
-        if (key.startsWith('list-search:')) sessionStorage.removeItem(key)
-      }
-    } catch {
-      //  Trình duyệt chặn bộ nhớ: không có gì để dọn.
-    }
+    clearUserData()
     set({ user: null })
+  },
+
+  switchAccount: async (credentials) => {
+    set({ isLoggingIn: true })
+    try {
+      //  Đăng nhập TRƯỚC: sai mật khẩu thì ném lỗi ở đây, token và người đang dùng còn nguyên, không văng ra trang đăng nhập.
+      const session = await authService.login(credentials)
+      //  Bỏ phiên cũ khi token cũ còn trong máy (best-effort), rồi mới ghi phiên mới.
+      await authService.logout().catch(() => {})
+      //  Chặn các truy vấn đang bay bằng token cũ ghi đè dữ liệu người trước vào bộ nhớ đệm sau khi xóa.
+      await queryClient.cancelQueries()
+      persistSession(session)
+      clearUserData()
+      //  Người dùng không lúc nào rỗng nên `ProtectedRoute` không chuyển trang: đứng nguyên trang đang mở; tài khoản mới không
+      //  có quyền xem trang đó thì cổng quyền của route đưa về trang chủ.
+      set({ user: session.user })
+    } finally {
+      set({ isLoggingIn: false })
+    }
   },
 
   setUser: (user) => {

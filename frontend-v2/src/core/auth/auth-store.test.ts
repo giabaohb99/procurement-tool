@@ -6,8 +6,12 @@ import type { AuthUser, LoginResponse } from './auth-types'
 const setTokens = vi.fn()
 const clear = vi.fn()
 
+const queryClear = vi.fn()
+const cancelQueries = vi.fn(async () => undefined)
+const serviceLogout = vi.fn(() => Promise.resolve(null))
+
 vi.mock('@/core/api', () => ({
-  queryClient: { clear: vi.fn() },
+  queryClient: { clear: () => queryClear(), cancelQueries: () => cancelQueries() },
   tokenStorage: {
     setTokens: (...args: unknown[]) => setTokens(...args),
     clear: () => clear(),
@@ -21,7 +25,7 @@ vi.mock('./auth-service', () => ({
   authService: {
     login: (...args: unknown[]) => login(...args),
     loginGoogle: (...args: unknown[]) => loginGoogle(...args),
-    logout: () => Promise.resolve(null),
+    logout: () => serviceLogout(),
   },
 }))
 
@@ -104,5 +108,37 @@ describe('auth store — logout', () => {
     expect(sessionStorage.getItem('list-search:7:procurement.purchase-orders')).toBeNull()
     expect(sessionStorage.getItem('list-search:7:procurement.surveys')).toBeNull()
     expect(sessionStorage.getItem('other-feature')).toBe('keep')
+  })
+})
+
+describe('auth store — switchAccount (menu Đổi tài khoản nhanh)', () => {
+  const current = { id: 3, username: 'SX_QL' } as unknown as AuthUser
+
+  it('sai mật khẩu: giữ nguyên người đang dùng, không xóa token, không xóa bộ nhớ đệm, không đăng xuất phiên cũ', async () => {
+    useAuthStore.setState({ user: current })
+    login.mockRejectedValueOnce(new Error('401'))
+    await expect(useAuthStore.getState().switchAccount({ username: 'SX_CV', password: 'sai' })).rejects.toThrow('401')
+    expect(useAuthStore.getState().user).toBe(current)
+    expect(useAuthStore.getState().isLoggingIn).toBe(false)
+    expect(clear).not.toHaveBeenCalled()
+    expect(setTokens).not.toHaveBeenCalled()
+    expect(queryClear).not.toHaveBeenCalled()
+    expect(serviceLogout).not.toHaveBeenCalled()
+  })
+
+  it('đổi được: bỏ phiên cũ, ghi phiên mới, xóa bộ nhớ đệm, người dùng không lúc nào rỗng', async () => {
+    useAuthStore.setState({ user: current })
+    const seen: unknown[] = []
+    const unsubscribe = useAuthStore.subscribe((state) => seen.push(state.user))
+    login.mockResolvedValueOnce(session({ access_token: 'access-2', refresh_token: 'refresh-2' }))
+    await useAuthStore.getState().switchAccount({ username: 'NV007', password: 'NV007' })
+    unsubscribe()
+    expect(serviceLogout).toHaveBeenCalledOnce()
+    expect(cancelQueries).toHaveBeenCalledOnce()
+    expect(setTokens).toHaveBeenCalledWith('access-2', 'refresh-2')
+    expect(queryClear).toHaveBeenCalledOnce()
+    expect(useAuthStore.getState().user).toBe(user)
+    //  Không có lúc nào user = null, nên ProtectedRoute không chuyển sang trang đăng nhập.
+    expect(seen).not.toContain(null)
   })
 })
