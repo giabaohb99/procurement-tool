@@ -6,6 +6,7 @@
 | 0.2 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Lượt hai trên dev 0d3de19d9: bấm lại các lỗi đã sửa, Tiến độ, In, Danh sách nhận hàng (mục 5) | bao-CR-810 |
 | 0.3 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Lượt ba trên dev 2eab549bc (mục 6) | bao-CR-810 |
 | 0.4 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Chứng từ cũ trên dev d218767af: nghỉ phép, phiếu kho, đặt xe, chi yêu cầu thanh toán (mục 7) | bao-CR-810 |
+| 0.5 | 28/12/2026 | Agent 4 (Quản lý kiểm thử) | Lượt bốn sau khi dev thay bản lúc 11:11 (mục 8) | bao-CR-810 |
 
 ## Mục lục
 
@@ -16,6 +17,7 @@
 - [5. Lượt hai trên dev 0d3de19d9](#5-lượt-hai-trên-dev-0d3de19d9)
 - [6. Lượt ba trên dev 2eab549bc](#6-lượt-ba-trên-dev-2eab549bc)
 - [7. Chứng từ cũ trên dev d218767af](#7-chứng-từ-cũ-trên-dev-d218767af)
+- [8. Lượt bốn sau khi thay bản](#8-lượt-bốn-sau-khi-thay-bản)
 
 ## 1. Phạm vi
 
@@ -130,3 +132,23 @@ Lỗi nhỏ:
 - Nghỉ phép: ô Người nghỉ hiện *260* thay cho tên (đã giao Agent 2).
 - YCTT00204: lỗi 400 khi gửi duyệt còn để lại *Uncaught (in promise) AxiosError* ở console, dù toast đã báo đúng.
 - Công nợ 749: Hạn trả 26/12 sớm hơn Ngày hóa đơn 28/12.
+
+## 8. Lượt bốn sau khi thay bản
+
+Dev d218767af lên lại lúc 11:11. Năm tài khoản lệch mật khẩu đã được đặt lại. Ghi chú thử vẫn là *THU A4 28/12 L3*.
+
+| Mục | Kết quả | Ghi chú |
+|---|---|---|
+| Menu Đổi tài khoản nhanh | Đạt | Hiện 45 dòng kèm dòng *Hiện thêm 22 tài khoản đã ẩn*. Bấm vào thì menu vẫn mở, hiện đủ 67 dòng. Đổi người vẫn đứng nguyên trang. Khung mở từ trước vẫn chạy bản giao diện cũ cho tới khi nạp lại trang |
+| NP013 (DEMONV lập, DEMOTP duyệt) | Đạt | DEMONV thấy *Đã duyệt*. Ô Người nghỉ hiện họ tên |
+| NP015 (Nghỉ bù 15/01/2027) | Đạt | Lần gửi đầu bị chặn vì trùng ngày với NP013, đúng. DEMOTP *Trả về* kèm lý do; DEMONV thấy *Trả về chỉnh sửa* và đọc được lý do |
+| Rút lại đơn nghỉ | Không có chức năng | Màn nghỉ phép không có nút Rút lại. Chỉ có *Hủy đơn* cho vai có quyền `leave_request.cancel`, mà DEMONV không có quyền này |
+| NP014 | Để kẹt | Máy báo rõ lý do không tìm được người duyệt, đúng |
+| PD00258: ghi sổ một lần | Đạt | SXDEMO02 tại Kho Lab Dego là 1, sổ chỉ có một dòng +1 |
+| PD00258: người trình tự duyệt | Theo cấu hình | Luật I08 không đổi từ trước G1. Luật này cố ý không gạt người trình ra khỏi bước khai đích danh và khỏi người dự phòng. Luồng DEMO phiếu kho được khai tay trên dev |
+| Sửa giảm lần nhập ghi ngày đã qua (DHSX00088) | Đạt | Nhập dư 20 ngày 27/12 rồi sửa còn 10: máy sinh PN00263 (+10) và phiếu hủy PN00264 (-20), cả hai ghi ngày 27/12. KB03 ngày 27/12 ở Kho DEMO thuế 8%: đầu kỳ 960, cuối kỳ 970. Tồn hiện tại 970 |
+| Câu nhắc nhập thành phẩm sau ngày nhận về | Đạt | Nhận về đổi sang 25/12 thì máy nhắc *Ngày nhập thành phẩm 26/12/2026 sau ngày nhận về 25/12/2026*, vẫn lưu được. Trả về 28/12 thì không nhắc. Sổ triệt tiêu đúng, tồn cuối vẫn 970 |
+
+Quan sát (theo thiết kế CR-260): người duyệt ngoài phạm vi phòng chỉ đọc được đơn nghỉ khi đơn đó còn chờ mình. Duyệt hoặc trả về xong thì đọc lại bị 404, màn vẫn hiện trạng thái cũ cho tới khi rời trang.
+
+Dữ liệu thử để lại: NP015 (đang Trả về chỉnh sửa); Nhập dư 10 của DHSX00088, sinh nợ gia công 21.600 đ.
