@@ -395,6 +395,25 @@ def _is_from_production(doc: StockDoc) -> bool:
     return bool(doc.is_auto) and int(doc.source_type or 0) == int(StockSourceType.PRODUCTION_ORDER)
 
 
+PRODUCTION_CHAIN_MESSAGE = "Phiếu do Đơn hàng sản xuất {code} sinh ra, muốn sửa thì sửa ở đơn"
+
+
+def production_chain_block(db: Session, doc: StockDoc) -> str | None:
+    """Câu chặn khi người dùng hủy / sửa / nhận tay một phiếu thuộc chuỗi do Đơn hàng sản xuất sinh (A1 giao 28/12, Agent 6
+    dựng lại: phiếu NHẬN do `receive_once` lập cho phiếu gửi máy sinh mang `is_auto` = false nên quản lý kho hủy được, hàng
+    treo ở Đang vận chuyển mà đơn vẫn ghi đã nhận). Thuộc chuỗi khi: chính phiếu là phiếu máy sinh nguồn 8, hoặc phiếu theo
+    sau (nguồn 7) của một phiếu gửi như vậy. Xét theo nguồn nên kín cả phiếu đã có sẵn, không phải đánh dấu bù dữ liệu.
+    Đường tự gỡ của Sản xuất (`allow_auto`) không gọi hàm này. Phiếu chuyển hai bước lập tay: không thuộc chuỗi, như cũ."""
+    origin = doc
+    if not _is_from_production(doc):
+        if int(doc.source_type or 0) != int(StockSourceType.STOCK_DOC) or not doc.source_id:
+            return None
+        origin = db.get(StockDoc, doc.source_id)
+        if origin is None or not _is_from_production(origin):
+            return None
+    return PRODUCTION_CHAIN_MESSAGE.format(code=(origin.source_code or "").strip() or f"#{origin.source_id}")
+
+
 def _is_from_po(doc: StockDoc) -> bool:
     """Phiếu tự sinh từ phần chênh của ĐMH (`po_sync_mode` = 3, `is_auto`)."""
     return bool(doc.is_auto) and int(doc.po_sync_mode or 0) == int(PoSyncMode.FROM_PO)

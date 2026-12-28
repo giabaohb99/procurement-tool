@@ -1130,6 +1130,13 @@ def _cancel_once(db: Session, doc_id: int, actor_id: int, reason_text: str, on_d
             raise HTTPException(400, "Phiếu hủy không hủy được; muốn làm lại thì lập phiếu mới")
         raise HTTPException(400, "Chỉ hủy được phiếu đã xác nhận và chưa bị hủy")
     origin = db.query(StockDoc).filter(StockDoc.id == doc_id).with_for_update().populate_existing().one()
+    if not allow_auto:
+        from .rules import production_chain_block
+
+        chain = production_chain_block(db, origin)      # phiếu nhận của phiếu gửi do Sản xuất sinh (A1 28/12)
+        if chain:
+            db.rollback()
+            raise HTTPException(400, chain)
     if origin.is_auto and not allow_auto:
         db.rollback()
         raise HTTPException(400, "Phiếu do hệ thống sinh từ chứng từ khác, không hủy ở đây; đổi ở chứng từ gốc")

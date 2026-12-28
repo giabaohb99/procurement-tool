@@ -769,6 +769,8 @@ Một kịch bản Python chạy trong ảnh api, gọi đường API **ngay tro
 
 Kèm bảng: mã commit, ngày đo, cấu hình máy thử (lõi, bộ nhớ, giới hạn bộ nhớ của container), số dòng thật của từng bảng lúc đo.
 
+**Đo lần 4 (Agent 3, 28/12/2026, commit erp-v2 8d711142a, migration sxdh838):** H02 lần chậm thứ hai 216 ms, trung vị 181 ms, 6 câu, trang 20 / 200 bằng nhau: **Đạt** (Agent 5: bỏ qua chỉ mục `is_deleted`, lọc Trễ tách UNION ALL, chỉ mục `company_id, send_delay_days`). Lọc nơi gia công + trạng thái 230 ms cả đường; lọc Trễ + công ty 188 ms, EXPLAIN hai nhánh đều range theo chỉ mục.
+
 **Đo lần 3 (Agent 3, 26/12/2026 chiều, commit erp-v2 8545df924, migration sxdh836, cùng máy và bộ dữ liệu; H15 theo plan điều 53, kịch bản `scripts/do_hieu_nang_san_xuat.py` bản 0746616d1 tự kiểm mỗi lần nhập khớp sổ và có phiếu kho riêng):**
 
 | Mã | Lần chậm thứ hai (ms) | Số câu (trừ nền) | Kết quả |

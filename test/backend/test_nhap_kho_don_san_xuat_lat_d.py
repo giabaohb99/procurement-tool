@@ -162,7 +162,8 @@ def test_dieu_44_phieu_tu_sinh_khong_sua_khong_huy_o_man_kho_va_dieu_46_nhac(db)
     db.rollback()
     with pytest.raises(HTTPException) as err:
         posting_service.cancel_stock_doc(db, doc.id, 1, "hủy tay")
-    assert err.value.status_code == 400 and "chứng từ gốc" in str(err.value.detail)
+    #  Từ 28/12 (khóa chuỗi phiếu do Sản xuất sinh, Agent 3): câu nêu thẳng đơn gốc thay cho câu chung "chứng từ gốc".
+    assert err.value.status_code == 400 and "Đơn hàng sản xuất" in str(err.value.detail)
 
 
 def test_dieu53_luot_tren_ba_lan_chi_luu_cho_ghi_so_roi_ghi_lan_luot_qua_retry(db):
