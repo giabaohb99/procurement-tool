@@ -308,6 +308,10 @@ def test_doi_ngay_nhan_ve_sau_phieu_nguoc_khong_chan_oan(w):
     (doc,) = _docs(w, home)
     assert doc.doc_date == w.today - timedelta(days=1), "còn đúng một phiếu, ngày mới"
     assert _sync(w, home).posted_qty == D("1500")
+    from app.modules.stock.model import StockDoc
+
+    notes = [d.note for d in w.db.query(StockDoc).filter(StockDoc.reverses_doc_id.isnot(None)).all()]
+    assert any("vì Kho không cho ghi lùi về ngày gốc; báo cáo tồn từ ngày" in n for n in notes), notes
 
 
 def test_sua_lui_ngay_nhan_ve_khi_da_nhan_het_phieu_go_mang_ngay_phieu_goc(w):
@@ -595,3 +599,26 @@ def test_phieu_lap_tay_nhap_mau_van_bi_chan(w):
     result = posting_service.post_stock_doc(w.db, doc.id, ACTOR, acknowledged=True, enforce_maker_checker=False)
     assert not result.posted
     assert any("ngưng dùng" in issue.message for issue in result.errors)
+
+
+def test_ba_luot_ban_roi_lam_lai_ngay_go_khong_500(w, monkeypatch):
+    """Agent 6 đọc mã 28/12: ba lượt đầu đụng giao dịch khác, lượt thứ tư mới cần làm lại vì ngày gỡ thì vòng cũ thoát rồi
+    ném AssertionError (lỗi 500 sau khi lần nhập đã lưu). Lượt làm lại vì ngày gỡ không được tính vào số lượt."""
+    from app.modules.production import receipt_sync
+
+    home = _receipt(w, kind=4, qty="100", no=2)
+    calls = []
+
+    def fake(db, receipt, actor, aligned_undo=False):
+        calls.append(aligned_undo)
+        if len(calls) <= 3:
+            raise receipt_sync._Busy()
+        if not aligned_undo:
+            raise receipt_sync._UndoRetry()
+        raise receipt_sync._SyncFail("lỗi giả sau lượt dự phòng")
+
+    monkeypatch.setattr(receipt_sync, "_sync", fake)
+    monkeypatch.setattr(receipt_sync.time, "sleep", lambda *_: None)
+    result = receipt_sync.sync_receipt(w.db, home.id, ACTOR)
+    assert calls == [False, False, False, False, True]
+    assert result.state == int(ProductionReceiptState.FAILED) and result.sync_error == "lỗi giả sau lượt dự phòng"
