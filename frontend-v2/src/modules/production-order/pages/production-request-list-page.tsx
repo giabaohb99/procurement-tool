@@ -34,7 +34,7 @@ import { ProcurementListCloneModeButton } from '@/modules/procurement/components
 import { queryKeys } from '@/shared/constants/query-keys'
 import { useQueryClient } from '@tanstack/react-query'
 import { productionRequestApi } from '../api/production-request-api'
-import { copyConfirmMessage } from '../utils/copy-document'
+import { copyConfirmMessage, copyConfirmTitle } from '../utils/copy-document'
 import { MoreFiltersPopover } from '../components/more-filters-popover'
 import { RequestListCard } from '../components/request-list-card'
 import { BlockedBadges, RequestStatusBadge } from '../components/request-status-badge'
@@ -161,6 +161,7 @@ export function ProductionRequestListPage() {
               getCode: (row) => row.code,
               toDetail: appRoutes.production.requestDetail,
               successMessage: 'Đã nhân bản yêu cầu',
+              confirmTitle: copyConfirmTitle('request'),
               confirmMessage: (code) => copyConfirmMessage('request', code),
               runClone: async (id) => {
                 const created = await productionRequestApi.copy(id)

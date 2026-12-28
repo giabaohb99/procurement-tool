@@ -122,7 +122,7 @@ export function OrderFormLinesTable({
             aria-label={`Số đặt dòng ${position}`}
             value={line.qty_ordered}
             className={cn('h-8', lineErrors.qty_ordered && 'border-destructive')}
-            onChange={(value) => onChangeLine(index, { ...line, qty_ordered: value })}
+            onChange={(value) => onChangeLine(index, { ...line, qty_ordered: value, copied_qty: false })}
           />,
           hints.map((hint) => (
             <p key={hint} data-line-hint className="text-xs whitespace-normal text-amber-700 dark:text-amber-400">

@@ -53,6 +53,8 @@ interface ProcurementListCloneRowButtonProps {
   successMessage: string
   /** Bỏ trống thì chỉ còn câu lỗi của máy chủ mà bộ chặn lỗi chung đã hiện. */
   errorMessage?: string
+  /** Tiêu đề hộp hỏi lại riêng của chứng từ; bỏ trống là *Nhân bản phiếu* của Thu mua. */
+  confirmTitle?: string
   /** Câu hỏi lại riêng của chứng từ theo mã phiếu; bỏ trống là câu của phiếu Thu mua. */
   confirmMessage?: (code?: string) => string
   /** Cách gọi máy chủ riêng (vd Sản xuất `POST .../copy`, plan điều 58); bỏ trống là `POST <apiPath>/<id>/clone`. */
@@ -70,6 +72,7 @@ export function ProcurementListCloneRowButton({
   toDetail,
   successMessage,
   errorMessage,
+  confirmTitle,
   confirmMessage,
   runClone,
 }: ProcurementListCloneRowButtonProps) {
@@ -80,7 +83,7 @@ export function ProcurementListCloneRowButton({
   async function cloneRow() {
     if (busyRef.current) return
     const ok = await confirm({
-      title: 'Nhân bản phiếu',
+      title: confirmTitle ?? 'Nhân bản phiếu',
       message:
         confirmMessage?.(code) ??
         `Bạn chắc chắn muốn nhân bản ${code ? `phiếu "${code}"` : 'phiếu này'}?\n\n` +

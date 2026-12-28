@@ -1,6 +1,11 @@
 /** Hai chứng từ có nút Nhân bản (plan điều 58). */
 export type CopyDocumentKind = 'request' | 'order'
 
+/** Tiêu đề hộp hỏi lại, dùng chung cho trang chi tiết và danh sách. */
+export function copyConfirmTitle(kind: CopyDocumentKind): string {
+  return kind === 'request' ? 'Nhân bản yêu cầu' : 'Nhân bản đơn hàng'
+}
+
 /** Câu hỏi lại trước khi nhân bản, dùng chung cho nút ở trang chi tiết và nút ở danh sách. */
 export function copyConfirmMessage(kind: CopyDocumentKind, code?: string): string {
   if (kind === 'request') {

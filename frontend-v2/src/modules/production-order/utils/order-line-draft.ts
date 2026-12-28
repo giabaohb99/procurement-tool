@@ -25,6 +25,8 @@ export interface OrderLineDraft {
   qty_sample: number
   /** Số lần nhập còn hiệu lực; có lần nhập thì không bỏ dòng được. */
   receipt_count: number
+  /** Dòng vừa nhân bản, số đặt còn là số chép: nhắc kiểm lại tới khi người dùng sửa số. */
+  copied_qty?: boolean
 }
 
 export type OrderLineField = 'product_id' | 'qty_ordered' | 'qty_sample'
@@ -67,6 +69,7 @@ export function duplicateOrderLine(line: OrderLineDraft): OrderLineDraft {
     request_company_id: null,
     qty_available: null,
     receipt_count: 0,
+    copied_qty: true,
   }
 }
 
@@ -161,6 +164,7 @@ export function orderLineHints(line: OrderLineDraft, ctx: OrderHintContext): str
   if (ctx.processorName && line.wish_processor_name && line.wish_processor_name !== ctx.processorName) {
     hints.push(`Khác nơi Kinh doanh đề xuất (${line.wish_processor_name})`)
   }
+  if (line.copied_qty) hints.push('Số đặt chép từ dòng trên, kiểm lại')
   if (line.product_id && ctx.lines.filter((other) => other.product_id === line.product_id).length > 1) {
     hints.push('Mã này có ở hơn một dòng')
   }

@@ -62,7 +62,7 @@ describe('Nhân bản đơn ở trang chi tiết (plan điều 58)', () => {
     fireEvent.click(button)
     fireEvent.click(button)
     await waitFor(() => expect(router.state.location.pathname).not.toBe(routes.orderDetail(50)))
-    expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Nhân bản đơn' }))
+    expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Nhân bản đơn hàng' }))
     expect(getMockDb().orders).toHaveLength(before + 1)
     const created = getMockDb().orders.at(-1)!
     expect(router.state.location.pathname).toBe(routes.orderDetail(created.id))

@@ -101,6 +101,7 @@ describe('Nhân bản Yêu cầu sản xuất (plan điều 58)', () => {
     await user.click(screen.getByRole('button', { name: 'Nhân bản YCSX00023' }))
     const created = getMockDb().requests.at(-1)!
     await waitFor(() => expect(router.state.location.pathname).toBe(routes.requestDetail(created.id)))
+    expect(confirmMock.mock.calls[0][0]).toMatchObject({ title: 'Nhân bản yêu cầu' })
     expect(confirmMock.mock.calls[0][0].message).toContain('yêu cầu "YCSX00023"')
     expect(toasts.success).toHaveBeenCalledWith(`Đã nhân bản thành yêu cầu nháp ${created.code}`)
   })

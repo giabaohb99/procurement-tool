@@ -30,7 +30,7 @@ import { byMenuOrder, ORDER_STATUS_DEFS } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOwnerOptions, useProcessorOptions, useProductionOrderList } from '../hooks/use-production-orders'
 import type { ProductionOrderListItem, ProductionOrderListParams } from '../types/production-order'
-import { copyConfirmMessage } from '../utils/copy-document'
+import { copyConfirmMessage, copyConfirmTitle } from '../utils/copy-document'
 import { formatQty } from '../utils/format-qty'
 import { formatIsoDate } from '../utils/parse-typed-date'
 import { OrderStatusBadge, OrderWarningBadge } from './order-status-badge'
@@ -181,6 +181,7 @@ export function OrderListTable() {
               getCode: (r) => r.code,
               toDetail: appRoutes.production.orderDetail,
               successMessage: 'Đã nhân bản đơn',
+              confirmTitle: copyConfirmTitle('order'),
               confirmMessage: (code) => copyConfirmMessage('order', code),
               runClone: async (id) => {
                 const created = await copyProductionOrder(id)

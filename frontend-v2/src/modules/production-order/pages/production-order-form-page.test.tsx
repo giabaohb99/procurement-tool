@@ -115,6 +115,25 @@ describe('M6 trang tạo, sửa Đơn hàng sản xuất (dữ liệu mẫu)', (
     expect(sent.lines.map((line) => line.request_line_id)).toEqual([2201, null, 2202])
   })
 
+  it('Nhân bản dòng: nhắc vàng số đặt chép ở dòng mới, sửa số thì hết nhắc; không chặn lưu', async () => {
+    const { router } = openPage(routes.orderNewFromLines([2201, 2202]))
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhân bản dòng 1' }))
+    const hint = 'Số đặt chép từ dòng trên, kiểm lại'
+    expect(screen.getAllByText(hint)).toHaveLength(1)
+    const second = screen.getByRole('textbox', { name: 'Số đặt dòng 2' })
+    expect(second.closest('td')).toContainElement(screen.getByText(hint))
+
+    fireEvent.focus(second)
+    fireEvent.change(second, { target: { value: '5' } })
+    fireEvent.blur(second)
+    await waitFor(() => expect(screen.queryByText(hint)).toBeNull())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân bản dòng 2' }))
+    expect(await screen.findByText(hint)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderDetail(53)))
+  })
+
   it('đường dẫn không còn dòng nào: hướng dẫn quay về thẻ Chờ lên đơn', async () => {
     const { router } = openPage(`${routes.orderNew}?lines=999999`)
     expect(await screen.findByText('Chưa chọn dòng nào để lên đơn')).toBeInTheDocument()

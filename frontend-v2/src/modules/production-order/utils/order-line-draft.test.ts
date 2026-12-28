@@ -48,6 +48,9 @@ describe('order-line-draft', () => {
       qty_sample: 3,
     })
     expect(toOrderLineInput({ ...copy, product_id: 1 })).not.toHaveProperty('id')
+    expect(copy.copied_qty).toBe(true)
+    expect(orderLineHints(copy, { ...ctx, lines: [copy] })).toContain('Số đặt chép từ dòng trên, kiểm lại')
+    expect(toOrderLineInput({ ...copy, product_id: 1 })).not.toHaveProperty('copied_qty')
   })
 
   it('dòng từ yêu cầu điền sẵn số đặt bằng số còn chờ, không nhắc gì khi khớp', () => {

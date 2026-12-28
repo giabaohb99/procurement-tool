@@ -9,7 +9,7 @@ import { trackUiAction } from '@/core/telemetry/track-ui-action'
 import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import type { CopyResult } from '../types/common'
-import { copyConfirmMessage, type CopyDocumentKind } from '../utils/copy-document'
+import { copyConfirmMessage, copyConfirmTitle, type CopyDocumentKind } from '../utils/copy-document'
 
 interface CopyDocumentButtonProps {
   kind: CopyDocumentKind
@@ -35,7 +35,7 @@ export function CopyDocumentButton({ kind, id, code, copy, toDetail, invalidateK
   async function run() {
     if (busyRef.current) return
     const ok = await confirm({
-      title: kind === 'request' ? 'Nhân bản yêu cầu' : 'Nhân bản đơn',
+      title: copyConfirmTitle(kind),
       message: copyConfirmMessage(kind, code),
       confirmLabel: 'Nhân bản',
       cancelLabel: 'Hủy',
