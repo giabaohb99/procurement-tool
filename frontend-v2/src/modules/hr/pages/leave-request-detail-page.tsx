@@ -89,7 +89,7 @@ export function LeaveRequestDetailPage() {
   const { data: request, isLoading, error: requestError } = useLeaveRequest(requestId)
   //  Quyết định vừa bấm thành công (duyệt, trả về, từ chối): đọc lại bị chặn thì hiện trạng thái đã xử lý (CR-260).
   const [decided, setDecided] = useState<ApprovalDecision | null>(null)
-  const decidedText = leaveDecidedOutcome(decided, requestError)
+  const decidedOutcome = leaveDecidedOutcome(decided, requestError)
   const save = useSaveLeaveRequest()
   const remove = useDeleteLeaveRequest()
   const act = useLeaveRequestAction()
@@ -189,8 +189,8 @@ export function LeaveRequestDetailPage() {
 
   //  Người duyệt ký xong là hết việc nên hết quyền xem đơn (đọc lại 404 / 403, đúng thiết kế). Không để màn giữ "Chờ duyệt"
   //  và các nút duyệt cũ: báo đã xử lý theo quyết định vừa bấm, kèm đường về Việc cần làm.
-  if (decidedText) {
-    return <LeaveDecidedNotice text={decidedText} listPath={appRoutes.hr.leaveRequests} listLabel="Về danh sách đơn nghỉ" />
+  if (decidedOutcome) {
+    return <LeaveDecidedNotice outcome={decidedOutcome} listPath={appRoutes.hr.leaveRequests} listLabel="Về danh sách đơn nghỉ" />
   }
 
   if (!isNew && !request) {

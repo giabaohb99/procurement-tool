@@ -9,10 +9,14 @@ describe('LeaveDecidedNotice: màn sau khi người duyệt ký xong mà hết q
   it('hiện câu đã xử lý, không có nút duyệt, có đường về Việc cần làm và danh sách', () => {
     render(
       <MemoryRouter>
-        <LeaveDecidedNotice text="Bạn đã duyệt phiếu này" listPath={appRoutes.hr.leaveCompRequests} listLabel="Về danh sách phiếu nghỉ bù" />
+        <LeaveDecidedNotice
+          outcome={{ title: 'Bạn đã duyệt phiếu này', detail: 'Hệ thống đã ghi nhận, bạn không cần làm gì thêm' }}
+          listPath={appRoutes.hr.leaveCompRequests} listLabel="Về danh sách phiếu nghỉ bù" />
       </MemoryRouter>,
     )
     expect(screen.getByRole('status')).toHaveTextContent('Bạn đã duyệt phiếu này')
+    expect(screen.getByRole('status')).toHaveTextContent('Hệ thống đã ghi nhận, bạn không cần làm gì thêm.')
+    expect(screen.getByRole('status')).not.toHaveTextContent('bước sau')
     expect(screen.getByRole('link', { name: 'Về Việc cần làm' })).toHaveAttribute('href', `${appRoutes.me}?tab=tasks`)
     expect(screen.getByRole('link', { name: 'Về danh sách phiếu nghỉ bù' })).toHaveAttribute('href', appRoutes.hr.leaveCompRequests)
     expect(screen.queryByRole('button', { name: /Duyệt|Trả về|Từ chối/ })).toBeNull()

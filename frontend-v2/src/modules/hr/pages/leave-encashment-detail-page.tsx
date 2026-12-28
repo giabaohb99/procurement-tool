@@ -47,7 +47,7 @@ export function LeaveEncashmentDetailPage() {
   const { data: request, isLoading, error: requestError } = useLeaveEncashment(requestId)
   //  Quyết định vừa bấm thành công: đọc lại bị chặn (CR-260) thì hiện trạng thái đã xử lý thay cho dữ liệu cũ.
   const [decided, setDecided] = useState<ApprovalDecision | null>(null)
-  const decidedText = leaveDecidedOutcome(decided, requestError, 'phiếu')
+  const decidedOutcome = leaveDecidedOutcome(decided, requestError, 'phiếu')
 
   const actions = getLeaveEncashmentActions(request, {
     write: can(ENTITY, 'write'),
@@ -58,9 +58,9 @@ export function LeaveEncashmentDetailPage() {
   })
 
   if (!isNew && isLoading) return <PageMessage>Đang tải phiếu…</PageMessage>
-  if (decidedText) {
+  if (decidedOutcome) {
     return (
-      <LeaveDecidedNotice text={decidedText} listPath={appRoutes.hr.leaveEncashments} listLabel="Về danh sách phiếu thanh toán nghỉ phép" />
+      <LeaveDecidedNotice outcome={decidedOutcome} listPath={appRoutes.hr.leaveEncashments} listLabel="Về danh sách phiếu thanh toán nghỉ phép" />
     )
   }
   if (!isNew && !request) return <PageMessage>Không tìm thấy phiếu thanh toán nghỉ phép này.</PageMessage>

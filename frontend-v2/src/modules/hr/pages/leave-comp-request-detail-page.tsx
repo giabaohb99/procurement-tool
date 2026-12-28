@@ -52,7 +52,7 @@ export function LeaveCompRequestDetailPage() {
   const { data: request, isLoading, error: requestError } = useLeaveCompRequest(requestId)
   //  Quyết định vừa bấm thành công: đọc lại bị chặn (CR-260) thì hiện trạng thái đã xử lý thay cho dữ liệu cũ.
   const [decided, setDecided] = useState<ApprovalDecision | null>(null)
-  const decidedText = leaveDecidedOutcome(decided, requestError, 'phiếu')
+  const decidedOutcome = leaveDecidedOutcome(decided, requestError, 'phiếu')
   const remove = useDeleteLeaveCompRequest()
   const act = useLeaveCompAction()
   const [reasonFor, setReasonFor] = useState<'reject' | 'cancel' | null>(null)
@@ -73,8 +73,8 @@ export function LeaveCompRequestDetailPage() {
       </PageContainer>
     )
   }
-  if (decidedText) {
-    return <LeaveDecidedNotice text={decidedText} listPath={appRoutes.hr.leaveCompRequests} listLabel="Về danh sách phiếu nghỉ bù" />
+  if (decidedOutcome) {
+    return <LeaveDecidedNotice outcome={decidedOutcome} listPath={appRoutes.hr.leaveCompRequests} listLabel="Về danh sách phiếu nghỉ bù" />
   }
   if (!isNew && !request) {
     return (
