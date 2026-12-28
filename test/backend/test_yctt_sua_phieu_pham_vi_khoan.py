@@ -102,8 +102,8 @@ def test_bm039_cong_ty_rong_khong_lach_duoc(db):
     assert exc.value.status_code == 400
 
 
-def test_bm039_phieu_lap_truoc_moc_van_khop_nhu_cu(db):
-    """Rà Agent 4: phiếu cũ (lập trước mốc vá, có thể gom nợ hai pháp nhân) vẫn khớp như cũ, không đổi chỗ tiền khi chi."""
+def test_bm039_phieu_nhap_cu_them_dong_go_tay_cong_ty_khac_van_bi_loc(db):
+    """Rà A1, Agent 4: không còn mốc ngày; phiếu lập trước 28/12 thêm dòng gõ tay số hóa đơn của công ty khác vẫn không khớp."""
     from datetime import datetime
 
     from app.modules.payment_request import service
@@ -114,4 +114,41 @@ def test_bm039_phieu_lap_truoc_moc_van_khop_nhu_cu(db):
                             amount=100)
     db.add(ln)
     db.commit()
-    assert [p.id for p in service.payables_of_line(db, req, ln)] == [pay_a.id]
+    assert service.payables_of_line(db, req, ln) == []
+
+
+def test_bm039_giu_payable_id_cu_doi_so_hoa_don_sang_cong_ty_khac_khong_khop(db):
+    """Dòng giữ id khoản cũ (công ty B) mà sửa số đơn, số hóa đơn sang của công ty A: lọc theo công ty của khoản nên không
+    khớp khoản công ty A, chỉ lùi về đúng khoản của dòng."""
+    from app.modules.payment_request import service
+
+    world, pay_a, pay_b, req = _setup(db)
+    ln = db.query(PaymentRequestLine).filter_by(request_id=req.id).one()
+    ln.po_code, ln.invoice_no = pay_a.po_code, pay_a.invoice_no
+    db.commit()
+    assert [p.id for p in service.payables_of_line(db, req, ln)] == [pay_b.id]
+
+
+def test_bm039_phieu_cu_gom_hai_cong_ty_moi_hoa_don_hai_lan_giao_chi_du_bon_khoan(db):
+    """Phiếu cũ (trước bao-CR-274) công ty B, hai dòng trỏ khoản của công ty A và công ty B; mỗi hóa đơn có hai lần giao.
+    Lọc theo công ty của khoản trên dòng nên chi xong cả bốn khoản về 0, y như trước."""
+    from app.modules.payment_request import service
+
+    world, pay_a, pay_b, req = _setup(db)
+    a, b = world.co["A"], world.co["B"]
+    pay_a2 = Payable(source_type="goods", ref_type="delivery", ref_id=3, company_id=a, supplier_code="NCC1",
+                     po_code="PO1", invoice_no="HD1", amount=50, total=50, remaining=50)
+    pay_b2 = Payable(source_type="goods", ref_type="delivery", ref_id=4, company_id=b, supplier_code="NCC1",
+                     po_code="PO2", invoice_no="HD2", amount=70, total=70, remaining=70)
+    db.add_all([pay_a2, pay_b2])
+    line_b = db.query(PaymentRequestLine).filter_by(request_id=req.id).one()
+    line_b.amount = 270
+    db.add(PaymentRequestLine(request_id=req.id, payable_id=pay_a.id, po_code="PO1", invoice_no="HD1", amount=150))
+    req.status = "approved"
+    req.total = 420
+    db.commit()
+    service.set_status(db, req.id, "paid", 1)
+    db.expire_all()
+    for p in (pay_a, pay_a2, pay_b, pay_b2):
+        got = db.get(Payable, p.id)
+        assert float(got.paid_amount) == float(got.total), (p.id, got.paid_amount, got.total)
