@@ -305,6 +305,7 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     if errors:
         raise FieldErrors(errors)
     over_warning = _received_over_produced(existing, staged_new, staged_update, data)
+    date_warning = _home_before_made_warning(existing, staged_new, staged_update, data)   # A1 28/12, Agent 3
 
     touched: list[int] = []
     next_no = (max((r.receipt_no for r in existing.values()), default=0))
@@ -398,6 +399,8 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         warnings.append({"code": "order_not_sent", "message": "Đơn chưa có ngày gửi đơn NCC mà đã ghi lần nhập"})
     if over_warning:
         warnings.append(over_warning)
+    if date_warning:
+        warnings.append(date_warning)
     warnings.extend(payable_warnings)   # công nợ: khoản đã có tiền trả hoặc yêu cầu thanh toán thì giữ số và nhắc
     return {
         "warnings": warnings,
@@ -461,6 +464,40 @@ def _received_over_produced(existing: dict, staged_new: list[dict], staged_updat
         return None
     return {"code": "received_over_produced", "field": "",
             "message": f"Đã nhận về {_qty_text(received)} nhiều hơn đã sản xuất {_qty_text(produced)}, kiểm lại số"}
+
+
+def _home_before_made_warning(existing: dict, staged_new: list[dict], staged_update: list,
+                              data: ReceiptBatchIn) -> dict | None:
+    """Nhắc (không chặn, A1 chốt 28/12) khi sau lượt này ngày nhập thành phẩm sớm nhất của dòng muộn hơn ngày nhận về sớm
+    nhất, tức hàng được nhận về trước khi làm xong. Chỉ nhắc khi lượt này làm lệch: trước lượt chưa lệch như vậy."""
+    made, home = int(ProductionReceiptKind.FINISHED), int(ProductionReceiptKind.BRING_HOME)
+
+    def earliest(rows) -> tuple:
+        first_made = min((d for k, d in rows if k == made and d), default=None)
+        first_home = min((d for k, d in rows if k == home and d), default=None)
+        return first_made, first_home
+
+    before = {rid: (int(r.kind), None if r.is_cancelled else r.doc_date) for rid, r in existing.items()
+              if int(r.kind) in (made, home)}
+    after = dict(before)
+    for current, values in staged_update:
+        if current.id in after and values.get("doc_date") is not None:
+            after[current.id] = (after[current.id][0], values["doc_date"])
+    for rid in data.cancel:
+        if rid in after:
+            after[rid] = (after[rid][0], None)
+    for rid in data.restore:
+        if rid in after:
+            after[rid] = (after[rid][0], existing[rid].doc_date)
+    rows = list(after.values()) + [(int(v.get("kind") or 0), v.get("doc_date")) for v in staged_new]
+    first_made, first_home = earliest(rows)
+    if not (first_made and first_home and first_made > first_home):
+        return None
+    old_made, old_home = earliest(before.values())
+    if old_made and old_home and old_made > old_home:
+        return None     # đã lệch từ trước, lượt này không làm lệch thêm
+    return {"code": "made_after_home",
+            "message": f"Ngày nhập thành phẩm {first_made:%d/%m/%Y} sau ngày nhận về {first_home:%d/%m/%Y}, kiểm lại ngày"}
 
 
 def _line_move_errors(existing: dict, staged_new: list[dict], staged_update: list, data: ReceiptBatchIn) -> list[dict]:

@@ -386,6 +386,75 @@ def test_doi_ngay_nhan_ve_sang_som_hon_cac_ca_agent_6(w, old_ago, new_ago, qty):
     assert doc.doc_date == w.today - timedelta(days=new_ago)
 
 
+def _month_end(day):
+    nxt = (day.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return nxt - timedelta(days=1)
+
+
+def _balance_at(w, warehouse_id, day):
+    from sqlalchemy import func
+
+    from app.modules.stock.model import StockLedger
+
+    w.db.expire_all()
+    return D(w.db.query(func.coalesce(func.sum(StockLedger.qty), 0))
+             .filter(StockLedger.warehouse_id == warehouse_id, StockLedger.product_id == w.env.chai.id,
+                     StockLedger.doc_date <= day).scalar())
+
+
+def test_giam_so_nhap_thang_truoc_so_cuoi_thang_dung(w):
+    """A1 28/12 (Agent 6 kb33): nhập 1.000 tháng trước, hôm nay sửa còn 800. Phiếu gỡ ghi hôm nay thì số cuối tháng trước
+    (gửi Kế toán) hiện 1.800. Gỡ đúng ngày phiếu gốc: cuối tháng trước 800, từng ngày từ ngày nhập tới nay 800."""
+    start = w.today - timedelta(days=40)
+    made = _receipt(w, qty="1000", doc_date=start)
+    _sync(w, made)
+    _edit(w, made, qty=D("800"))
+    assert _sync(w, made).state == int(ProductionReceiptState.POSTED)
+    assert _balance_at(w, w.ngc, _month_end(start)) == D("800")
+    assert set(_daily(w, w.ngc, start)) == {D("800")}
+
+
+@pytest.mark.parametrize("old_ago,new_ago", [(6, 4), (4, 6)])
+def test_doi_ngay_nhap_thanh_pham_ton_tung_ngay_dung(w, old_ago, new_ago):
+    start = w.today - timedelta(days=8)
+    made = _receipt(w, qty="1000", doc_date=w.today - timedelta(days=old_ago))
+    _sync(w, made)
+    _edit(w, made, doc_date=w.today - timedelta(days=new_ago))
+    assert _sync(w, made).state == int(ProductionReceiptState.POSTED)
+    arrive = 8 - new_ago
+    assert _daily(w, w.ngc, start) == [D("0")] * arrive + [D("1000")] * (9 - arrive)
+
+
+def test_bo_nhap_va_bo_nhan_ve_ton_tung_ngay_dung(w):
+    start = w.today - timedelta(days=8)
+    made = _receipt(w, qty="1000", doc_date=start)
+    _sync(w, made)
+    home = _receipt(w, kind=4, qty="600", no=2, doc_date=w.today - timedelta(days=5))
+    _sync(w, home)
+    _edit(w, home, is_cancelled=True)
+    assert _sync(w, home).state == int(ProductionReceiptState.REMOVED)
+    assert set(_daily(w, w.cty, start)) == {D("0")}, "bỏ nhận về: kho công ty 0 ở mọi ngày"
+    assert set(_daily(w, w.ngc, start)) == {D("1000")}
+    _edit(w, made, is_cancelled=True)
+    assert _sync(w, made).state == int(ProductionReceiptState.REMOVED)
+    assert set(_daily(w, w.ngc, start)) == {D("0")}, "bỏ nhập: nơi gia công 0 ở mọi ngày"
+
+
+def test_thang_goc_da_chot_go_hom_nay_kem_ghi_chu(w):
+    """Agent 6 bắt 28/12: tháng gốc đã chốt thì gỡ hôm nay như cũ, nhưng ghi chú phải nêu lý do và khoảng ngày lệch."""
+    from app.modules.stock.model import StockDoc, StockPeriod
+
+    start = w.today - timedelta(days=40)
+    made = _receipt(w, qty="1000", doc_date=start)
+    _sync(w, made)
+    w.db.add(StockPeriod(warehouse_id=w.ngc, period=f"{start:%Y%m}", status=2))
+    w.db.commit()
+    _edit(w, made, doc_date=w.today - timedelta(days=2))
+    assert _sync(w, made).state == int(ProductionReceiptState.POSTED)
+    notes = [d.note for d in w.db.query(StockDoc).filter(StockDoc.reverses_doc_id.isnot(None)).all()]
+    assert any(f"vì tháng {start:%m/%Y} đã chốt sổ; báo cáo tồn từ ngày" in n for n in notes), notes
+
+
 def test_ky_da_chot_phieu_go_giu_ngay_hom_nay(w):
     """Tháng của phiếu gốc đã chốt sổ: không ghi lùi vào tháng đó, phiếu gỡ giữ ngày hôm nay như cũ (Kho tự chặn nếu cần)."""
     from app.modules.production.receipt_sync import _undo_date
@@ -396,7 +465,7 @@ def test_ky_da_chot_phieu_go_giu_ngay_hom_nay(w):
     home = _receipt(w, kind=4, qty="100", no=2, doc_date=w.today - timedelta(days=2))
     _sync(w, home)
     made_doc = w.db.query(StockDoc).filter(StockDoc.id == _docs(w, made)[0].id).one()
-    assert _undo_date(w.db, made_doc, w.today) is None, "phiếu nhập gỡ ngày hôm nay như cũ"
+    assert _undo_date(w.db, made_doc, made_doc.doc_date) == made_doc.doc_date, "phiếu nhập cũng gỡ ngày gốc (28/12)"
     doc = w.db.query(StockDoc).filter(StockDoc.id == _docs(w, home)[0].id).one()
     assert _undo_date(w.db, doc, doc.doc_date) == doc.doc_date, "gỡ ở ngày gốc"
     assert _undo_date(w.db, doc, doc.doc_date - timedelta(days=1)) is None, "dự phòng khi sửa sang ngày sớm hơn: hôm nay"
