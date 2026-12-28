@@ -1956,7 +1956,7 @@ describe('StockDocDetailPage, posted doc in a Production order chain: text field
   const chainMessage = 'Phiếu do Đơn hàng sản xuất DHSX00031 sinh ra, muốn sửa thì sửa ở đơn'
 
   it('locks note, deliverer, driver, hides Lưu thay đổi and shows the server sentence instead of the edit hint', async () => {
-    mockDoc(draftDoc({ status: 2, doc_type: 3, doc_no: 'PC00017', can_cancel: false, cancel_block: chainMessage }))
+    mockDoc(draftDoc({ status: 2, doc_type: 3, doc_no: 'PC00017', can_cancel: false, cancel_block: chainMessage, edit_block: chainMessage }))
     renderPage()
     expect(await screen.findByText(chainMessage)).toBeInTheDocument()
     expect(screen.queryByText(/Vẫn sửa được ghi chú/)).not.toBeInTheDocument()
@@ -1966,7 +1966,7 @@ describe('StockDocDetailPage, posted doc in a Production order chain: text field
 
   it('a hand-made posted doc (four-eyes cancel reason only) keeps the text fields editable as before', async () => {
     const reason = 'Người lập không tự hủy phiếu này; nhờ người khác có quyền hủy'
-    mockDoc(draftDoc({ status: 2, doc_type: 3, doc_no: 'PC00018', can_cancel: false, cancel_block: reason }))
+    mockDoc(draftDoc({ status: 2, doc_type: 3, doc_no: 'PC00018', can_cancel: false, cancel_block: reason, edit_block: '' }))
     renderPage()
     expect(await screen.findByText(/Vẫn sửa được ghi chú/)).toBeInTheDocument()
     expect(screen.getByLabelText('Ghi chú')).toBeInstanceOf(HTMLTextAreaElement)
