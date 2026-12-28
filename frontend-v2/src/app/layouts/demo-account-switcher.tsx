@@ -53,7 +53,9 @@ export function DemoAccountSwitcher() {
     try {
       //  Đăng xuất trước để xóa token cũ và bộ nhớ đệm truy vấn — không thì màn
       //  hình đang mở còn hiện dữ liệu của người trước trong khoảnh khắc đầu,
-      //  đúng lúc người xem đang nhìn chằm chằm vào nó.
+      //  đúng lúc người xem đang nhìn chằm chằm vào nó. Đăng xuất làm `ProtectedRoute` chuyển sang /login KÈM trang
+      //  đang mở (`state.from`); đăng nhập xong `AuthLayout` quay lại đúng trang đó (tài khoản mới không có quyền thì
+      //  cổng quyền của route đưa về trang chủ).
       logout()
       await login({ username: account.username, password: account.password })
       //  Họ và tên lấy từ store SAU khi login (user trong closure là bản cũ).
