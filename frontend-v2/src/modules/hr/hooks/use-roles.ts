@@ -49,7 +49,7 @@ export function useCreateRole() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (payload: { code: string; name: string; description?: string }) =>
+    mutationFn: (payload: { code: string; name: string; description?: string; source_limit?: string }) =>
       roleApi.create(payload),
     onSuccess: () => {
       toast.success('Đã tạo vai trò')

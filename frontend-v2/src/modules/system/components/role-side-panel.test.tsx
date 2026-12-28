@@ -12,6 +12,7 @@ const ROLES: Role[] = [
 ]
 
 const saveOrder = vi.fn()
+const createRole = vi.fn(async () => ({ id: 9 }))
 let canWrite = true
 
 vi.mock('@/core/authorization/use-permission', () => ({
@@ -24,7 +25,7 @@ vi.mock('@/core/authorization/permission-gate', () => ({
 }))
 
 vi.mock('@/modules/hr/hooks/use-roles', () => ({
-  useCreateRole: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useCreateRole: () => ({ mutateAsync: createRole, isPending: false }),
   useSaveRoleOrder: () => ({ mutate: saveOrder, isPending: false }),
 }))
 
@@ -35,6 +36,7 @@ function dung() {
 beforeEach(() => {
   canWrite = true
   saveOrder.mockClear()
+  createRole.mockClear()
 })
 
 describe('RoleSidePanel', () => {
@@ -64,4 +66,36 @@ describe('RoleSidePanel', () => {
     expect(screen.queryByRole('button', { name: /^Kéo để đổi chỗ/ })).not.toBeInTheDocument()
   })
 
+  it('tạo vai mới để mặc định Tất cả: gói gửi lên không có source_limit', async () => {
+    const nguoi = userEvent.setup()
+    dung()
+    await nguoi.click(screen.getByRole('button', { name: 'Thêm' }))
+    expect(screen.getByRole('combobox', { name: 'Phạm vi công nợ và thanh toán' })).toHaveTextContent('Tất cả')
+    expect(screen.getByText('Người có thêm vai khác không giới hạn thì vẫn thấy tất cả.')).toBeInTheDocument()
+    await nguoi.type(screen.getByPlaceholderText('Mã (vd pur_staff)'), 'mfg_new')
+    await nguoi.click(screen.getByRole('button', { name: 'Tạo' }))
+    expect(createRole).toHaveBeenCalledWith({ code: 'mfg_new', name: 'mfg_new', description: '' })
+  })
+
+  it('tạo vai mới chọn Chỉ phần Gia công: gói gửi lên có source_limit production, không hỏi xác nhận', async () => {
+    const nguoi = userEvent.setup()
+    render(
+      <RoleSidePanel
+        roles={ROLES}
+        selectedId={null}
+        onSelect={vi.fn()}
+        sourceLimitChoices={[
+          { key: 'goods', label: 'Chỉ hàng mua' },
+          { key: 'production', label: 'Chỉ phần Gia công' },
+        ]}
+      />,
+    )
+    await nguoi.click(screen.getByRole('button', { name: 'Thêm' }))
+    await nguoi.type(screen.getByPlaceholderText('Mã (vd pur_staff)'), 'mfg_new')
+    await nguoi.click(screen.getByRole('combobox', { name: 'Phạm vi công nợ và thanh toán' }))
+    await nguoi.click(await screen.findByRole('option', { name: 'Chỉ phần Gia công' }))
+    await nguoi.click(screen.getByRole('button', { name: 'Tạo' }))
+    expect(createRole).toHaveBeenCalledWith({ code: 'mfg_new', name: 'mfg_new', description: '', source_limit: 'production' })
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
 })

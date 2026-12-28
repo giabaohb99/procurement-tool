@@ -22,18 +22,21 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
 import { useCreateRole, useSaveRoleOrder } from '@/modules/hr/hooks/use-roles'
-import type { Role } from '@/modules/hr/types/role'
+import type { PermissionOption, Role } from '@/modules/hr/types/role'
 import { summarizeRoleModules } from '../utils/role-module-summary'
 import { RoleListItem } from './role-list-item'
+import { RoleSourceLimitField } from './role-source-limit-field'
 
 /** Trần mô tả khớp cột `tab_role.description` (`String(255)`). */
 const MAX_DESCRIPTION_LENGTH = 255
-const EMPTY_DRAFT = { code: '', name: '', description: '' }
+const EMPTY_DRAFT = { code: '', name: '', description: '', sourceLimit: '' }
 
 interface RoleSidePanelProps {
   roles: Role[]
   selectedId: number | null
   onSelect: (roleId: number) => void
+  /** Nguồn hợp lệ của ô Phạm vi công nợ và thanh toán (roles/meta); máy chủ cũ chưa trả thì ô dùng dự phòng. */
+  sourceLimitChoices?: PermissionOption[]
 }
 
 /**
@@ -41,7 +44,7 @@ interface RoleSidePanelProps {
  * tên + mô tả + số người + chip phân hệ (bao-CR-428) để không phải bấm vào từng
  * vai trò mới biết nó là gì.
  */
-export function RoleSidePanel({ roles, selectedId, onSelect }: RoleSidePanelProps) {
+export function RoleSidePanel({ roles, selectedId, onSelect, sourceLimitChoices }: RoleSidePanelProps) {
   const [keyword, setKeyword] = useState('')
   const [isAdding, setAdding] = useState(false)
   const [draft, setDraft] = useState(EMPTY_DRAFT)
@@ -104,6 +107,8 @@ export function RoleSidePanel({ roles, selectedId, onSelect }: RoleSidePanelProp
       code,
       name: draft.name.trim() || code,
       description: draft.description.trim(),
+      //  Chỉ gửi khi đã chọn giới hạn; "Tất cả" (rỗng) thì không gửi, máy chủ mặc định không giới hạn.
+      ...(draft.sourceLimit ? { source_limit: draft.sourceLimit } : {}),
     })
     setAdding(false)
     setDraft(EMPTY_DRAFT)
@@ -144,6 +149,15 @@ export function RoleSidePanel({ roles, selectedId, onSelect }: RoleSidePanelProp
             maxLength={MAX_DESCRIPTION_LENGTH}
             value={draft.description}
             onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+          />
+          {/*  ERP không có nút chép vai: lập vai Sản xuất mới dễ quên giới hạn, nên hỏi ngay lúc tạo (A1, 28/12). */}
+          <RoleSourceLimitField
+            id="new-role-source-limit"
+            value={draft.sourceLimit}
+            choices={sourceLimitChoices}
+            readOnly={false}
+            confirmWiden={false}
+            onChange={(next) => setDraft({ ...draft, sourceLimit: next })}
           />
           <div className="flex gap-2">
             <Button

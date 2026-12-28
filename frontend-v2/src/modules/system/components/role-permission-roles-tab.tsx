@@ -116,6 +116,7 @@ export function RolePermissionRolesTab({
           roles={roles ?? []}
           selectedId={selectedRoleId}
           onSelect={(roleId) => onSelectRole(roleId)}
+          sourceLimitChoices={meta?.source_limit_choices}
         />
       )}
 
