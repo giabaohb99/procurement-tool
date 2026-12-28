@@ -330,6 +330,58 @@ def test_sua_lui_ngay_nhan_ve_khi_da_nhan_het_phieu_go_mang_ngay_phieu_goc(w):
     assert doc.doc_date == w.today - timedelta(days=7) and _on_hand(w, w.cty) == D("5000")
 
 
+def _daily(w, warehouse_id, first_day):
+    """Tồn cuối từng ngày (theo sổ) của một kho từ `first_day` tới hôm nay: báo cáo tồn theo ngày đọc đúng sổ này."""
+    from sqlalchemy import func
+
+    from app.modules.stock.model import StockLedger
+
+    w.db.expire_all()
+    out = []
+    day = first_day
+    while day <= w.today:
+        total = (w.db.query(func.coalesce(func.sum(StockLedger.qty), 0))
+                 .filter(StockLedger.warehouse_id == warehouse_id, StockLedger.product_id == w.env.chai.id,
+                         StockLedger.doc_date <= day).scalar())
+        out.append(D(total))
+        day += timedelta(days=1)
+    return out
+
+
+@pytest.mark.parametrize("old_ago,new_ago", [(6, 2), (4, 6)])
+def test_doi_ngay_nhan_ve_ton_tung_ngay_dung_hai_chieu(w, old_ago, new_ago):
+    """A1 28/12: đổi ngày nhận về (muộn hơn và sớm hơn) thì tồn TỪNG NGÀY của hai kho phải như thể lần nhận về vốn mang
+    ngày mới: phiếu gỡ mang ngày gốc làm mặc định."""
+    start = w.today - timedelta(days=8)
+    _sync(w, _receipt(w, qty="5000", doc_date=start))
+    home = _receipt(w, kind=4, qty="5000", no=2, doc_date=w.today - timedelta(days=old_ago))
+    _sync(w, home)
+    _edit(w, home, doc_date=w.today - timedelta(days=new_ago))
+    result = _sync(w, home)
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    arrive = 8 - new_ago                                  # chỉ số ngày (tính từ `start`) hàng tới kho công ty
+    expect_cty = [D("0")] * arrive + [D("5000")] * (9 - arrive)
+    expect_ngc = [D("5000")] * arrive + [D("0")] * (9 - arrive)
+    assert _daily(w, w.cty, start) == expect_cty
+    assert _daily(w, w.ngc, start) == expect_ngc
+
+
+@pytest.mark.parametrize("old_ago,new_ago,qty", [(0, 6, "5000"), (0, 1, "5000"), (0, 6, "2000"), (0, 6, "3000"),
+                                                 (0, 1, "2000"), (6, 7, "2000")])
+def test_doi_ngay_nhan_ve_sang_som_hon_cac_ca_agent_6(w, old_ago, new_ago, qty):
+    """Agent 6 đo 28/12 trên 8c1fbdda4: ô ngày điền sẵn hôm nay, người dùng sửa lùi về ngày thật (28 sang 22, 28 sang 27,
+    22 sang 21), nhận hết hoặc một phần. Bản gỡ trước ngày gốc một hôm chặn oan; phải lưu được, tồn cuối đúng."""
+    _sync(w, _receipt(w, qty="5000", doc_date=w.today - timedelta(days=8)))
+    home = _receipt(w, kind=4, qty=qty, no=2, doc_date=w.today - timedelta(days=old_ago))
+    _sync(w, home)
+    _edit(w, home, doc_date=w.today - timedelta(days=new_ago))
+    result = _sync(w, home)
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    assert _on_hand(w, w.cty) == D(qty) and _on_hand(w, w.ngc) == D("5000") - D(qty)
+    (doc,) = _docs(w, home)
+    assert doc.doc_date == w.today - timedelta(days=new_ago)
+
+
 def test_ky_da_chot_phieu_go_giu_ngay_hom_nay(w):
     """Tháng của phiếu gốc đã chốt sổ: không ghi lùi vào tháng đó, phiếu gỡ giữ ngày hôm nay như cũ (Kho tự chặn nếu cần)."""
     from app.modules.production.receipt_sync import _undo_date
@@ -342,8 +394,8 @@ def test_ky_da_chot_phieu_go_giu_ngay_hom_nay(w):
     made_doc = w.db.query(StockDoc).filter(StockDoc.id == _docs(w, made)[0].id).one()
     assert _undo_date(w.db, made_doc, w.today) is None, "phiếu nhập gỡ ngày hôm nay như cũ"
     doc = w.db.query(StockDoc).filter(StockDoc.id == _docs(w, home)[0].id).one()
-    assert _undo_date(w.db, doc, doc.doc_date - timedelta(days=1)) == doc.doc_date - timedelta(days=1), \
-        "sửa sang ngày sớm hơn: gỡ trước ngày gốc một hôm"
+    assert _undo_date(w.db, doc, doc.doc_date) == doc.doc_date, "gỡ ở ngày gốc"
+    assert _undo_date(w.db, doc, doc.doc_date - timedelta(days=1)) is None, "dự phòng khi sửa sang ngày sớm hơn: hôm nay"
     assert _undo_date(w.db, doc, w.today) == w.today, "sửa sang ngày muộn hơn: gỡ cùng ngày phiếu mới"
     w.db.add(StockPeriod(warehouse_id=doc.warehouse_id, period=f"{doc.doc_date:%Y%m}", status=2))
     w.db.flush()
