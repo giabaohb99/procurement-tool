@@ -317,7 +317,7 @@ export function ProductionReceiptGrid({
              (Agent 4 soát dev 28/12). Cùng ý câu máy chủ ở `receipt_sync.py`. */}
         {totals.received < 0 && (
           <p className="w-full text-destructive" role="alert">
-            Số nhận về nhỏ hơn số đã trả lại nơi gia công; bỏ hoặc giảm Trả hàng trước, không thì máy chủ không lưu.
+            Số nhận về nhỏ hơn số đã trả lại nơi gia công. Bỏ hoặc giảm Trả hàng rồi mới lưu được.
           </p>
         )}
         {totals.atProcessor < 0 && <p className="w-full text-warning">Đang ghi nhận về nhiều hơn số đã sản xuất.</p>}
