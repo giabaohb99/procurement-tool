@@ -196,6 +196,11 @@ export interface StockDoc {
   can_cancel?: boolean
   /** Demo 21/12 (N18): người xem đủ quyền hủy nhưng là người lập (luật 4 mắt): câu giải thích cho nút *Hủy phiếu* mờ. */
   cancel_block?: string | null
+  /**
+   * Câu chặn sửa phiếu đã xác nhận (chuỗi do Đơn hàng sản xuất sinh). Máy chủ hiện chưa trả; khi có thì màn dùng thẳng, không
+   * phải dò câu trong `cancel_block` (xem `productionChainBlock`).
+   */
+  edit_block?: string | null
   /** N18: người xem là người lập phiếu nháp mà luật 21 bắt người khác xác nhận: câu cho nút *Xác nhận* mờ. */
   confirm_block?: string | null
   /** N1: hủy phiếu này kéo hàng ra khỏi kho con Hủy, cần thêm quyền `stock_scrap.cancel`. */

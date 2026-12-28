@@ -98,6 +98,7 @@ import type {
 import type { Warehouse } from '../types/warehouse'
 import { buildActualQtyRows, usesActualQty } from '../utils/actual-qty'
 import { buildConfirmLineNotes } from '../utils/confirm-line-note'
+import { productionChainBlock } from '../utils/production-chain-block'
 import { filterKeeperWarehouses, goesInTwoSteps, pickDestinationWarehouses, siteIdOf } from '../utils/destination-warehouse'
 import {
   INTERNAL_SALE_REASON_CODES,
@@ -342,7 +343,9 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
   //  Phiếu nhập máy sinh theo ĐMH: chỉ còn số và ngày hóa đơn sửa được (máy chủ ad2602470); phiếu máy sinh khác khóa hết.
   const invoiceOnly = isAutoPoReceipt(doc) && can('stock_doc', 'write')
   const postedFields = invoiceOnly ? AUTO_PO_RECEIPT_EDITABLE_FIELDS : POSTED_EDITABLE_FIELDS
-  const canEditPostedText = (!isAuto || invoiceOnly) && isPosted && can('stock_doc', 'write')
+  //  Phiếu thuộc chuỗi Đơn hàng sản xuất: máy chủ trả 400 khi sửa, nên khóa luôn ô chữ sau xác nhận (Agent 6 soát 28/12).
+  const chainBlock = productionChainBlock(doc)
+  const canEditPostedText = (!isAuto || invoiceOnly) && isPosted && can('stock_doc', 'write') && !chainBlock
   const canConfirm = !!doc && isDraft && !isAuto && can('stock_doc', 'approve')
   const sendDoc = isSendDoc(doc)
   //  Phiếu máy lập không hủy ở đây (máy chủ chặn, `can_cancel` false): đổi ở chứng từ gốc.
@@ -1101,6 +1104,11 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
         <Card className="gap-4 p-4">
           {/*  Soát dev 21/12 lỗi 4-1: phiếu đã xác nhận vẫn còn vài ô chữ sửa được (`POSTED_EDITABLE_FIELDS`, máy chủ cho): nói rõ để
                người xem không tưởng phiếu còn là nháp. */}
+          {isPosted && chainBlock && (
+            <p className="text-xs text-muted-foreground" role="note">
+              {chainBlock}
+            </p>
+          )}
           {canEditPostedText && !invoiceOnly && (
             <p className="text-xs text-muted-foreground">
               Phiếu đã xác nhận: số lượng, giá không đổi được nữa. Vẫn sửa được ghi chú, số và ngày hóa đơn, mã đơn, người giao, người nhận, địa
