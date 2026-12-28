@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
 import { useAuth } from '@/core/auth/use-auth'
@@ -13,12 +14,12 @@ import { appRoutes } from '@/shared/constants/app-routes'
  * ⚠️ Chỉ là trải nghiệm người dùng. Dữ liệu được bảo vệ ở backend.
  */
 export function ProtectedRoute() {
-  const { isAuthenticated } = useAuth()
+  const { user } = useAuth()
   const location = useLocation()
 
   useAuthSync()
 
-  if (!isAuthenticated) {
+  if (!user) {
     // Nhớ trang đang định vào để đăng nhập xong quay lại đúng chỗ.
     return <Navigate to={appRoutes.login} replace state={{ from: location }} />
   }
@@ -26,7 +27,12 @@ export function ProtectedRoute() {
   return (
     <>
       <RouteTelemetry />
-      <Outlet />
+      {/*  Đổi người dùng (Đổi tài khoản nhanh, tab khác đăng nhập người khác) thì dựng lại cả cây màn hình: mọi truy vấn và
+       *  trạng thái cục bộ bắt đầu lại theo người mới, vẫn đứng nguyên trang. Không có key thì trang chi tiết giữ dữ liệu
+       *  và nút của người cũ dù lượt đọc lại đã 404 (A1 28/12). */}
+      <Fragment key={user.id}>
+        <Outlet />
+      </Fragment>
     </>
   )
 }
