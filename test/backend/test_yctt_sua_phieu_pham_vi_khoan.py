@@ -56,3 +56,29 @@ def test_khoan_da_nam_san_tren_phieu_van_sua_ghi_chu_duoc(db):
     prc.update_(req.id, PRequestUpdate(note="Sửa ghi chú", lines=[_line(pay_a)]), db, user)
     db.expire_all()
     assert db.get(PaymentRequest, req.id).note == "Sửa ghi chú"
+
+
+def test_bm039_dong_go_tay_chi_khop_khoan_cua_cong_ty_phieu(db):
+    """Dòng gõ tay (không id khoản) đúng NCC, số đơn, số hóa đơn của công ty A trên phiếu công ty B: không khớp khoản công ty A."""
+    from app.modules.payment_request import service
+
+    world, pay_a, pay_b, req = _setup(db)
+    ln = PaymentRequestLine(request_id=req.id, payable_id=0, po_code=pay_a.po_code, invoice_no=pay_a.invoice_no,
+                            amount=100)
+    db.add(ln)
+    db.commit()
+    assert service.payables_of_line(db, req, ln) == [], "không đọc được khoản công ty khác qua chữ gõ tay"
+    own = PaymentRequestLine(request_id=req.id, payable_id=0, po_code=pay_b.po_code, invoice_no=pay_b.invoice_no,
+                             amount=200)
+    assert [p.id for p in service.payables_of_line(db, req, own)] == [pay_b.id], "khoản công ty mình vẫn khớp"
+
+
+def test_bm039_lap_phieu_go_tay_voi_cong_ty_ngoai_pham_vi_bi_tu_choi(db):
+    from app.modules.payment_request import service
+
+    world, *_ = _setup(db)
+    user = world.actor("b1").user
+    service.ensure_company_in_scope(db, user, world.co["B"])
+    with pytest.raises(HTTPException) as exc:
+        service.ensure_company_in_scope(db, user, world.co["A"])
+    assert exc.value.status_code == 403
