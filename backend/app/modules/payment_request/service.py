@@ -774,6 +774,14 @@ def set_status(db: Session, rid: int, status: str, user_id: int, reason: str = "
     req.updated_by = user_id
     if status == "cancelled":
         req.reject_reason = reason
+    if status == "paid" and not is_pay and not req.prepay:
+        #  Rà Agent 4 (BM-039): dòng không khớp khoản nợ nào (kể cả đường lùi `payable_id`) mà vẫn chuyển Đã chi thì công nợ
+        #  không giảm, tiền cũng không thành tiền treo, không lỗi nào. Chặn và nói rõ dòng nào, trước khi trừ đồng nào.
+        unmatched = [ln.po_code or ln.invoice_no or f"dòng {i}" for i, ln in enumerate(lines_of(db, rid), start=1)
+                     if float(ln.amount or 0) > 0 and not payables_of_line(db, req, ln)]
+        if unmatched:
+            raise HTTPException(400, "Không ghi nhận chi được: dòng " + ", ".join(unmatched)
+                                     + " không khớp khoản công nợ nào; sửa số đơn, số hóa đơn hoặc công ty của phiếu trước")
     if status == "paid" and is_pay:
         payout.mark_payout_paid(db, req)
     elif status == "paid":

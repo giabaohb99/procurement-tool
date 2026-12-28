@@ -118,21 +118,22 @@ def sync_payables(db: Session, order_line_ids) -> list[dict]:
 
 
 def _has_request(db: Session, p) -> bool:
-    """Khoản đã nằm trong yêu cầu thanh toán còn hiệu lực chưa, theo ĐÚNG luật lúc chi (`payables_of_line`): dòng yêu cầu khớp
-    (nơi gia công, nguồn, số đơn, số hóa đơn) hoặc trỏ thẳng `payable_id`. `payable.payment_block_reason` chỉ đếm `payable_id`
-    nên bỏ sót khoản thứ hai của một hóa đơn gom (ca DH63 của Agent 3); hàm chung đó giữ nguyên cho luồng goods."""
+    """Khoản đã nằm trong yêu cầu thanh toán còn hiệu lực chưa, theo ĐÚNG luật lúc chi (`payables_of_line`, gác công ty theo
+    dòng như BM-039). `payable.payment_block_reason` chỉ đếm `payable_id` nên bỏ sót khoản thứ hai của một hóa đơn gom (ca DH63
+    của Agent 3); hàm chung đó giữ nguyên cho luồng goods. Lọc trước các dòng có thể chạm khoản, rồi hỏi đúng hàm chung."""
     from sqlalchemy import and_, or_
 
     from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
+    from app.modules.payment_request.service import payables_of_line
 
-    by_invoice = (and_(PaymentRequest.supplier_code == p.supplier_code, PaymentRequestLine.po_code == (p.po_code or ""),
-                       PaymentRequestLine.invoice_no == p.invoice_no, PaymentRequest.company_id == p.company_id)
-                  if (p.invoice_no or "").strip() and p.supplier_code else None)
-    match = PaymentRequestLine.payable_id == p.id if by_invoice is None else or_(PaymentRequestLine.payable_id == p.id,
-                                                                                 by_invoice)
-    return db.query(PaymentRequestLine.id).join(PaymentRequest, PaymentRequest.id == PaymentRequestLine.request_id).filter(
-        PaymentRequest.is_deleted.is_(False), PaymentRequest.source_type == SOURCE,
-        PaymentRequest.status.in_(ACTIVE_REQUEST_STATUSES), match).first() is not None
+    near = PaymentRequestLine.payable_id == p.id
+    if (p.invoice_no or "").strip():
+        near = or_(near, and_(PaymentRequestLine.po_code == (p.po_code or ""), PaymentRequestLine.invoice_no == p.invoice_no))
+    rows = (db.query(PaymentRequest, PaymentRequestLine)
+            .join(PaymentRequestLine, PaymentRequestLine.request_id == PaymentRequest.id)
+            .filter(PaymentRequest.is_deleted.is_(False), PaymentRequest.source_type == SOURCE,
+                    PaymentRequest.status.in_(ACTIVE_REQUEST_STATUSES), near).all())
+    return any(p.id in {x.id for x in payables_of_line(db, req, ln)} for req, ln in rows)
 
 
 def _same(current, values: dict) -> bool:
