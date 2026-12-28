@@ -133,3 +133,64 @@ def test_hai_don_khac_nhau_luu_cung_luc_khong_khoa_cheo(mysql, round_no):
 
         for rid in ids:
             assert len(_docs(SimpleNamespace(db=db), db.get(ProductionReceipt, rid))) == 1
+
+
+def _stock_matches_ledger(db, product_id):
+    """Tồn từng kho bằng tổng sổ; không còn hàng nằm ở Đang vận chuyển."""
+    from sqlalchemy import func
+
+    from app.modules.stock.model import StockBalance, StockLedger
+
+    balance = dict(db.query(StockBalance.warehouse_id, func.sum(StockBalance.qty))
+                   .filter(StockBalance.product_id == product_id).group_by(StockBalance.warehouse_id).all())
+    ledger = dict(db.query(StockLedger.warehouse_id, func.sum(StockLedger.qty))
+                  .filter(StockLedger.product_id == product_id).group_by(StockLedger.warehouse_id).all())
+    keys = set(balance) | set(ledger)
+    assert all(Decimal(balance.get(k) or 0) == Decimal(ledger.get(k) or 0) for k in keys), (balance, ledger)
+    return {k: Decimal(v or 0) for k, v in balance.items()}
+
+
+@pytest.mark.parametrize("round_no", range(3))
+def test_giam_nhan_ve_khi_da_tra_hang_hai_luot_cung_luc_chi_mot_phieu_nguoc(mysql, round_no):
+    """kb13 trên MySQL (Agent 6, 26/12): nhập 3.000, nhận về 2.000, trả 300, giảm nhận về còn 1.500. Hai lượt Làm lại cùng
+    lúc chỉ chuyển ngược phần chênh MỘT lần; tồn hai kho khớp sổ: nơi gia công 1.800, công ty 1.200."""
+    from test_dong_bo_lan_nhap_san_xuat_lat_d import _receipt, build_world
+
+    from app.core.production_codes import ProductionReceiptState
+    from app.modules.production.model import ProductionReceipt
+    from app.modules.production.receipt_sync import sync_receipt
+
+    with mysql() as db:
+        world = build_world(db)
+        sync_receipt(db, _receipt(world).id, 1)
+        home_id = _receipt(world, kind=4, qty="2000", no=2).id
+        sync_receipt(db, home_id, 1)
+        sync_receipt(db, _receipt(world, kind=5, qty="300", no=3).id, 1)
+        home = db.get(ProductionReceipt, home_id)
+        home.qty, home.state = Decimal("1500"), int(ProductionReceiptState.PENDING)
+        db.commit()
+        ngc, cty, product_id = world.ngc, world.cty, world.env.chai.id
+
+    barrier = threading.Barrier(2)
+    results, errors = [], []
+
+    def run():
+        with mysql() as db:
+            try:
+                barrier.wait(timeout=10)
+                results.append(sync_receipt(db, home_id, 1))
+            except Exception as error:  # noqa: BLE001
+                errors.append(repr(error))
+
+    threads = [threading.Thread(target=run) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=90)
+
+    assert not errors, errors
+    assert all(r.state == int(ProductionReceiptState.POSTED) for r in results), results
+    with mysql() as db:
+        stock = _stock_matches_ledger(db, product_id)
+        assert stock.get(ngc) == Decimal("1800") and stock.get(cty) == Decimal("1200"), stock
+        assert db.get(ProductionReceipt, home_id).posted_qty == Decimal("1500")

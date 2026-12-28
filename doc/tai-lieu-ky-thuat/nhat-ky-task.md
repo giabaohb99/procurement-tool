@@ -197,6 +197,8 @@ Sửa sau ráp luồng trọn (26/12): nhận về kho và trả hàng giữa ha
 
 Sửa sau rà của bên kiểm thử (26/12, ca hai người cùng sửa một lần nhập): máy tính phiếu cần có từ bản lần nhập đọc trước khi khóa; nếu người khác đổi loại, kho, ngày, lô hay bỏ lần nhập đúng lúc đó thì phiếu có thể lập theo bản cũ. Nay sau khi khóa máy so lại các ô đó, lệch thì làm lại từ đầu với bản mới.
 
+Sửa 28/12 (bên kiểm thử bắt 26/12): giảm số một lần nhận về khi đơn đã có trả hàng từng báo thiếu tồn dù kết quả cuối hợp lệ. Ví dụ nhập 3.000, nhận về 2.000, trả 300 (kho công ty còn 1.700); sửa nhận về còn 1.500 thì cuối cùng công ty còn 1.200, nhưng máy hủy cả phiếu 2.000 trước nên thiếu giữa chừng. Nay giảm số của lần nhận về hoặc trả hàng thì máy chuyển ngược đúng phần chênh (500 từ kho công ty về nơi gia công), gỡ lần nhập thì gỡ phiếu ngược trước phiếu xuôi. Giảm xuống dưới phần hàng đã đi tiếp (ví dụ nhận về còn 200 khi đã trả 300) thì kho công ty âm thật, máy vẫn chặn và giữ số cũ. Bài mới: SQLite (giảm, tăng lại, gỡ hết; giảm dưới phần đã trả vẫn bị chặn) và MySQL (hai lượt làm lại cùng lúc chỉ chuyển ngược một lần, tồn hai kho khớp sổ: nơi gia công 1.800, công ty 1.200).
+
 Phần Kho thêm mã nguồn phiếu Đơn hàng sản xuất; phiếu tự sinh từ đơn được dùng loại Nhập mẫu dù loại đó ngưng dùng ở ô chọn (phiếu lập tay vẫn bị chặn); ba loại nhập thành phẩm, nhập mẫu, nhập dư vào danh sách khóa đổi ngăn.
 
 Mã nguồn: `backend/app/modules/production/receipt_sync.py`, `backend/app/core/stock_codes.py`, `backend/app/modules/stock/rules.py`, `backend/app/modules/stock/reason_seed.py`, `test/backend/test_dong_bo_lan_nhap_san_xuat_lat_d.py`, `test/backend/test_dong_bo_lan_nhap_dong_thoi_lat_d_mysql.py`.
