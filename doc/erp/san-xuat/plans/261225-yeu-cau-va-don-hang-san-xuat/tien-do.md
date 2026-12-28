@@ -25,7 +25,7 @@ Bảng này để chủ dự án nắm nhanh việc đang ở đâu. A1 cập nh
 | BM-039: khớp khoản nợ của công ty khác | Nặng, đường thanh toán | Dev có bản tạm; Agent 5 làm bản cuối (khớp theo công ty của khoản gắn trên dòng) |
 | Đổi ngày lần nhận về đã qua thì báo *Ghi lùi làm tồn âm* dù hợp lệ | Vừa, số không sai | Agent 3 đang sửa |
 | Nhận về nhiều hơn đã sản xuất: thêm câu nhắc, không chặn | Nhẹ | Agent 5 |
-| Phiếu nhận do đơn sinh ra vẫn cho gõ ghi chú rồi báo lỗi khi lưu | Nhẹ | Agent 2 |
+| Phiếu nhận do đơn sinh ra vẫn cho gõ ghi chú rồi báo lỗi khi lưu | Nhẹ | Đã sửa, chờ lượt dựng kế |
 
 ### 1.2 Kết quả bấm thật sáu kịch bản trên dev (Agent 4, 28/12, bản 90f31cef4)
 
