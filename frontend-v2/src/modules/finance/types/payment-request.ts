@@ -241,6 +241,13 @@ export interface PaymentRequest extends PaymentRequestSummary {
    * nguồn đã mất; vắng ở YCTT thường.
    */
   leave_encashment?: PaymentLeaveEncashmentSource | null
+  /**
+   * Plan Sản xuất điều 56: máy chủ tính sẵn trạng thái (chỉ phiếu đã duyệt) và quyền (write có phạm vi phủ phiếu, không
+   * phải vai giới hạn nguồn như bên Sản xuất). Chỉ có ở GET chi tiết; máy chủ cũ chưa trả thì màn giữ luật cũ.
+   */
+  can_pay?: boolean
+  /** Như `can_pay`: chỉ phiếu trả trước đã chi còn tiền treo. */
+  can_refund?: boolean
 }
 
 /** Khối `leave_encashment` của `_out()` — khớp `leave_encashment_payout.leave_encashment_block`. */

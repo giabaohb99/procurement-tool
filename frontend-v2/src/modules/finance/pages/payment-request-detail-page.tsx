@@ -74,6 +74,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
 import { payableApi } from '../api/payable-api'
+import { canPayRequest, canRefundRequest } from '../utils/payment-request-actions'
 import {
   PaymentRequestLinesTable,
   type EditablePaymentLine,
@@ -817,7 +818,9 @@ function PaymentRequestView({ paymentRequestId }: { paymentRequestId: number }) 
   const refundedTotal = prepayLines.reduce((sum, line) => sum + (line.refunded_amount ?? 0), 0)
   const hangingTotal = prepayLines.reduce((sum, line) => sum + (line.hanging ?? 0), 0)
   const showPrepayCard = isPrepay && req.status === 'paid'
-  const canRefund = showPrepayCard && hangingTotal > 0.01 && can('payment_request', 'write')
+  //  Plan Sản xuất điều 56: theo cờ máy chủ khi có (vai giới hạn nguồn như bên Sản xuất luôn false); máy chủ cũ thì luật cũ.
+  const canRefund = canRefundRequest(req, showPrepayCard, hangingTotal, can('payment_request', 'write'))
+  const canPay = canPayRequest(req, can('payment_request', 'write'))
 
   // CR-260 — phần CẤN TRỪ tiền treo ghi trên dòng phiếu: nháp/chờ duyệt là Ý ĐỊNH,
   // bấm Duyệt backend mới thực thi. Cột chỉ hiện khi có gì để nhìn: phiếu đã mang
@@ -1011,7 +1014,7 @@ function PaymentRequestView({ paymentRequestId }: { paymentRequestId: number }) 
               </>
             )}
 
-            {req.status === 'approved' && can('payment_request', 'write') && (
+            {canPay && (
               <Button onClick={() => setPayOpen(true)} disabled={runAction.isPending}>
                 <Banknote />
                 Ghi nhận đã chi
