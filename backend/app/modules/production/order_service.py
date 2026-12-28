@@ -247,7 +247,8 @@ def order_in_scope(db: Session, user, order: ProductionOrder, action: str) -> bo
     return get_scoped(db, ProductionOrder, ENTITY, order.id, user, get_perm_profile(db, user), action) is not None
 
 
-def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) -> tuple[ProductionOrder, list, bool]:
+def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, *,
+               commit: bool = True) -> tuple[ProductionOrder, list, bool]:
     """Lập (`order` là None) hoặc sửa cả đơn. Trả (đơn, cảnh báo, `approval_reset`). Mọi đường ghi dòng (lập, sửa, thêm dòng)
     đi qua đây nên kiểm phạm vi ở đây: dòng yêu cầu trước khi kiểm số; công ty đích sau khi ghi (chưa commit), đơn phải còn
     trong phạm vi ghi, không thì báo theo ô `company_id` và nơi gọi lùi giao dịch (plan điều 34, phiếu Q16, Q28)."""
@@ -312,6 +313,9 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user) 
     else:
         record(db, actor, ENTITY, order.id, "update", "Sửa đơn" + head_changes, doc_code=order.code or "",
                commit=False)
+    if not commit:     # nơi gọi ghi thêm rồi commit một lần (nhân bản, plan điều 58)
+        db.flush()
+        return order, warnings, approval_reset
     db.commit()
     db.refresh(order)
     return order, warnings, approval_reset
@@ -925,6 +929,9 @@ def restore_request_line(db: Session, line: ProductionRequestLine, user) -> None
     db.commit()
 
 
+COPY_MAX_LINES = 200   # bằng trần dòng của OrderIn / RequestIn
+
+
 def copy_order(db: Session, src: ProductionOrder, user) -> ProductionOrder:
     """Nhân bản (plan điều 58): lập đơn NHÁP mới qua đúng `save_order` (kiểm công ty trong phạm vi tạo, mã hàng, nơi gia công
     như bấm Lưu). Dòng KHÔNG gắn yêu cầu cũ, nên số đã lên đơn của yêu cầu không đổi. Chép công ty, nơi gia công, ghi chú; ở
@@ -935,6 +942,9 @@ def copy_order(db: Session, src: ProductionOrder, user) -> ProductionOrder:
     from .schema import OrderIn, OrderLineIn
 
     lines = _lines(db, src.id)
+    if len(lines) > COPY_MAX_LINES:
+        raise FieldErrors([{"field": "lines", "message": f"Đơn có {len(lines)} dòng, quá {COPY_MAX_LINES} dòng của một "
+                                                         "đơn nên không nhân bản được; lập đơn mới rồi chép từng phần"}])
     data = OrderIn(company_id=src.company_id, processor_id=src.processor_id, order_date=vn_today(), note=src.note or "",
                    lines=[OrderLineIn(product_id=ln.product_id, qty_ordered=ln.qty_ordered or 0,
                                       qty_sample=ln.qty_sample or 0, pack_size=max(int(ln.pack_size or 1), 1),
@@ -947,7 +957,9 @@ def copy_order(db: Session, src: ProductionOrder, user) -> ProductionOrder:
         name = f"{processor.code} {processor.name}".strip() if processor is not None else str(src.processor_id)
         raise FieldErrors([{"field": "processor_id",
                             "message": f"Nơi gia công {name} đã khóa hoặc không còn là nơi gia công; chọn nơi khác ở trang lập đơn"}])
-    new, _warnings, _reset = save_order(db, None, data, user)
+    #  Một giao dịch (rà Agent 4): lập đơn chưa commit, ghi thương hiệu, đơn vị, đơn giá và lịch sử, rồi mới commit; hỏng giữa
+    #  chừng thì không để lại đơn nháp thiếu thông tin.
+    new, _warnings, _reset = save_order(db, None, data, user, commit=False)
     with_price = user_has_permission(db, user, "production_price", "read")
     actor = _actor(user)
     for target, origin in zip(_lines(db, new.id), lines):
@@ -960,4 +972,5 @@ def copy_order(db: Session, src: ProductionOrder, user) -> ProductionOrder:
     record(db, actor, ENTITY, src.id, "update", f"Nhân bản thành đơn {new.code}", doc_code=src.code or "", commit=False)
     record(db, actor, ENTITY, new.id, "update", f"Nhân bản từ đơn {src.code}", doc_code=new.code or "", commit=False)
     db.commit()
+    db.refresh(new)
     return new

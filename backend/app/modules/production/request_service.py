@@ -145,7 +145,8 @@ def allowed_companies(db: Session, user, req: ProductionRequest | None = None) -
     return [r for r in rows if r["id"] in own]
 
 
-def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, user) -> tuple[ProductionRequest, list]:
+def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, user, *,
+                 commit: bool = True) -> tuple[ProductionRequest, list]:
     """Lập (`req` là None) hoặc sửa. `submit` thì gửi duyệt ngay sau khi lưu. Trả (yêu cầu, cảnh báo)."""
     actor = getattr(user, "id", 0) or 0
     if req is not None and req.status not in EDITABLE_STATUSES:
@@ -182,6 +183,9 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
         record(db, actor, ENTITY, req.id, "create", "Lập yêu cầu", doc_code=req.code or "", commit=False)
     else:
         record(db, actor, ENTITY, req.id, "update", "Sửa yêu cầu", doc_code=req.code or "", commit=False)
+    if not commit:     # nơi gọi ghi thêm rồi commit một lần (nhân bản, plan điều 58); không gửi duyệt
+        db.flush()
+        return req, []
     db.commit()
     warnings: list[dict] = []
     if data.submit:
@@ -261,6 +265,9 @@ def copy_request(db: Session, src: ProductionRequest, user) -> ProductionRequest
 
     lines = (db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == src.id)
              .order_by(ProductionRequestLine.line_no).all())
+    if len(lines) > 200:
+        raise FieldErrors([{"field": "lines", "message": f"Yêu cầu có {len(lines)} dòng, quá 200 dòng của một yêu cầu "
+                                                         "nên không nhân bản được; lập yêu cầu mới rồi chép từng phần"}])
     data = RequestIn(company_id=src.company_id, brand_id=src.brand_id, request_date=vn_today(), note=src.note or "",
                      lines=[RequestLineIn(product_id=ln.product_id, qty_carton=ln.qty_carton or 0,
                                           pack_size=ln.pack_size or 0, wish_processor_id=ln.wish_processor_id,
@@ -268,9 +275,10 @@ def copy_request(db: Session, src: ProductionRequest, user) -> ProductionRequest
                                           other_material_note=ln.other_material_note or "",
                                           customer_material_note=ln.customer_material_note or "",
                                           min_sale_price=ln.min_sale_price, note=ln.note or "") for ln in lines])
-    new, _warnings = save_request(db, None, data, user)
+    new, _warnings = save_request(db, None, data, user, commit=False)   # một giao dịch với hai dòng lịch sử
     actor = getattr(user, "id", 0) or 0
     record(db, actor, ENTITY, src.id, "update", f"Nhân bản thành yêu cầu {new.code}", doc_code=src.code or "", commit=False)
     record(db, actor, ENTITY, new.id, "update", f"Nhân bản từ yêu cầu {src.code}", doc_code=new.code or "", commit=False)
     db.commit()
+    db.refresh(new)
     return new
