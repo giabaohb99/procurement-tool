@@ -26,6 +26,9 @@ def debt_days(payment_terms: str) -> int:
     return int(m.group(1)) if m else 0
 
 
+PRODUCTION_REF_TYPE = "production_receipt"   # khoản công nợ gia công trỏ lần nhập (production/payable_service.REF_TYPE)
+
+
 def invoice_date_map(db: Session, items: list[Payable]) -> dict[int, str]:
     """Ngày hóa đơn của NHIỀU khoản nợ, HAI lượt truy vấn. Khóa = id khoản nợ.
 
@@ -65,8 +68,20 @@ def invoice_date_map(db: Session, items: list[Payable]) -> dict[int, str]:
             for iid, inv in db.query(POItem.id, POItem.invoice_date)
             .filter(POItem.id.in_(item_ids)).all()
         }
+    #  Công nợ gia công (plan Sản xuất điều 25): ngày hóa đơn là ô ghi ở lần nhập sinh ra khoản; chưa ghi thì rỗng, KHÔNG lùi về
+    #  ngày nhập (rà của Agent 4, Agent 2). Một câu cho cả trang.
+    prod_ids = {p.ref_id for p in rows if p.ref_type == PRODUCTION_REF_TYPE and p.ref_id}
+    prod_dates: dict[int, str] = {}
+    if prod_ids:
+        from app.modules.production.model import ProductionReceipt
+
+        prod_dates = {rid: (d.isoformat() if d else "") for rid, d in db.query(
+            ProductionReceipt.id, ProductionReceipt.invoice_date).filter(ProductionReceipt.id.in_(prod_ids))}
     for p in rows:
         found = ""
+        if p.ref_type == PRODUCTION_REF_TYPE:
+            result[p.id] = prod_dates.get(p.ref_id, "")
+            continue
         if p.ref_type == "delivery" and p.ref_id and p.ref_id in deliveries:
             inv, item_id = deliveries[p.ref_id]
             found = inv or (item_dates.get(item_id, "") if item_id else "")
@@ -91,11 +106,14 @@ def join_invoice_date(q):
     Cả hai đều 1-1 (`ref_id` trỏ đúng một đợt giao, `po_item_id` trỏ đúng một dòng) nên
     KHÔNG nhân dòng — gọi trước `count`/`sum`/`group_by` vẫn ra đúng số.
     """
+    from app.modules.production.model import ProductionReceipt
     from app.modules.purchase_order.model import PODelivery, POItem
 
     return (q.outerjoin(PODelivery,
                         (Payable.ref_type == "delivery") & (Payable.ref_id == PODelivery.id))
-             .outerjoin(POItem, POItem.id == PODelivery.po_item_id))
+             .outerjoin(POItem, POItem.id == PODelivery.po_item_id)
+             .outerjoin(ProductionReceipt,
+                        (Payable.ref_type == PRODUCTION_REF_TYPE) & (Payable.ref_id == ProductionReceipt.id)))
 
 
 def invoice_date_expr():
@@ -106,13 +124,18 @@ def invoice_date_expr():
     phải sửa CẢ HAI** — lệch nhau là màn hình hiện một ngày còn bộ lọc hiểu một ngày khác,
     đúng kiểu lỗi bao-CR-305 vừa phải vá. Phải `join_invoice_date(q)` trước khi dùng.
     """
+    from sqlalchemy import String, cast
+
+    from app.modules.production.model import ProductionReceipt
     from app.modules.purchase_order.model import PODelivery, POItem
 
-    return func.coalesce(
+    goods = func.coalesce(
         func.nullif(PODelivery.invoice_date, ""),
         func.nullif(POItem.invoice_date, ""),
         case((Payable.invoice_no != "", func.nullif(Payable.incur_date, "")), else_=None),
     )
+    #  Công nợ gia công: ngày hóa đơn ghi ở lần nhập, không lùi về ngày nhập (cùng luật `invoice_date_map`).
+    return case((Payable.ref_type == PRODUCTION_REF_TYPE, cast(ProductionReceipt.invoice_date, String(10))), else_=goods)
 
 
 def misa_code_by_po(db: Session, items: list[Payable]) -> dict[int, str]:
