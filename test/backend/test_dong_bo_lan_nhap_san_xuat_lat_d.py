@@ -256,6 +256,46 @@ def test_giam_thanh_pham_khi_da_nhan_ve_mot_phan_khong_am_giua_chung(w):
     assert _on_hand(w, w.ngc) == D("500") and _on_hand(w, w.cty) == D("1500")
 
 
+def test_giam_nhan_ve_khi_da_co_tra_hang_chuyen_nguoc_phan_chenh(w):
+    """Agent 6 bắt 26/12 (kb13): nhập 3.000, nhận về 2.000, trả 300 (công ty còn 1.700); sửa nhận về còn 1.500 thì cuối
+    cùng công ty còn 1.200, hợp lệ. Bản cũ hủy cả phiếu 2.000 trước nên báo thiếu tồn. Nay chuyển ngược phần chênh 500."""
+    _sync(w, _receipt(w))
+    home = _receipt(w, kind=4, qty="2000", no=2)
+    _sync(w, home)
+    back = _receipt(w, kind=5, qty="300", no=3)
+    _sync(w, back)
+    assert _on_hand(w, w.cty) == D("1700") and _on_hand(w, w.ngc) == D("1300")
+    _edit(w, home, qty=D("1500"))
+    result = _sync(w, home)
+    assert result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    assert result.posted_qty == D("1500")
+    assert _on_hand(w, w.cty) == D("1200") and _on_hand(w, w.ngc) == D("1800")
+    assert _line(w).qty_received == D("1200"), "đã nhận về = 1.500 - 300 trả"
+    assert _sync(w, home).posted_qty == D("1500"), "chạy lại không lập thêm phiếu"
+    assert _on_hand(w, w.cty) == D("1200")
+    #  Tăng lại 1.800: chuyển thêm 300 theo chiều xuôi; rồi bỏ hẳn lần nhận về khi đã trả lại hết phần trả hàng.
+    _edit(w, home, qty=D("1800"))
+    assert _sync(w, home).posted_qty == D("1800")
+    assert _on_hand(w, w.cty) == D("1500") and _on_hand(w, w.ngc) == D("1500")
+    _edit(w, back, is_cancelled=True)
+    assert _sync(w, back).state == int(ProductionReceiptState.REMOVED)
+    _edit(w, home, is_cancelled=True)
+    assert _sync(w, home).state == int(ProductionReceiptState.REMOVED), "gỡ cả phiếu xuôi lẫn phiếu ngược"
+    assert _on_hand(w, w.cty) == 0 and _on_hand(w, w.ngc) == D("3000")
+
+
+def test_giam_nhan_ve_duoi_so_da_tra_van_bi_chan(w):
+    """Giảm nhận về xuống dưới phần đã trả hàng thì kho công ty âm thật: phải chặn, giữ số cũ (không nới luật sổ kho)."""
+    _sync(w, _receipt(w))
+    home = _receipt(w, kind=4, qty="2000", no=2)
+    _sync(w, home)
+    _sync(w, _receipt(w, kind=5, qty="300", no=3))
+    _edit(w, home, qty=D("200"))
+    blocked = _sync(w, home)
+    assert blocked.state == int(ProductionReceiptState.FAILED) and "Không đủ tồn" in blocked.sync_error
+    assert _on_hand(w, w.cty) == D("1700") and _on_hand(w, w.ngc) == D("1300"), "tồn giữ nguyên"
+
+
 def test_huy_bi_chan_vi_hang_da_di_thi_ghi_loi_giu_so_cu(w):
     first = _receipt(w)
     _sync(w, first)

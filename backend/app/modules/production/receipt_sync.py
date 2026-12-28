@@ -24,7 +24,7 @@ khác thì ghi theo đơn vị giao dịch với hệ số chung ở danh mục 
 import logging
 import random
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
@@ -153,26 +153,40 @@ def _sync(db: Session, receipt, actor_id: int) -> SyncResult:
         #  Kế hoạch đã cũ: lùi rồi làm lại từ đầu với bản mới, không lập phiếu theo khóa cũ.
         raise _Busy("lần nhập vừa được sửa")
     live = _live_docs(db, receipt.id)
-    posted = sum((qty for _doc, qty in live), ZERO)
     reason = f"Đơn {order.code or order.id} lần nhập {receipt.receipt_no}"
 
     if removing:
-        for doc, _qty in live:
+        #  Mới trước cũ sau: phiếu chuyển ngược phần chênh (lập sau) gỡ trước phiếu xuôi của nó.
+        for doc, _qty in reversed(live):
             _cancel(posting_service, db, doc, actor_id, f"{reason}: {'bỏ lần nhập' if receipt.is_cancelled else 'số về 0'}")
         state = ProductionReceiptState.REMOVED if receipt.is_cancelled else ProductionReceiptState.POSTED
         return _finish(db, receipt, state, ZERO, None, actor_id)
 
     qty = _dec(receipt.qty)
-    same_key = bool(live) and all(_same_key(db, doc, plan) for doc, _q in live)
+    #  Phiếu chuyển của lần nhập có thể có phiếu NGƯỢC chiều (lập khi giảm số, xem dưới): trừ vào số đã ghi.
+    back_plan = replace(plan, warehouse_id=plan.to_warehouse_id, to_warehouse_id=plan.warehouse_id) \
+        if plan.to_warehouse_id else None
+    forward = [(doc, q) for doc, q in live if _same_key(db, doc, plan)]
+    backward = [(doc, q) for doc, q in live if back_plan is not None and _same_key(db, doc, back_plan)]
+    same_key = bool(forward) and len(forward) + len(backward) == len(live)
+    posted = sum((q for _d, q in forward), ZERO) - sum((q for _d, q in backward), ZERO)
     if same_key and qty == posted:
-        for doc, _q in live:
+        for doc, _q in forward:
             _copy_invoice(doc, receipt, actor_id)
-        return _finish(db, receipt, ProductionReceiptState.POSTED, posted, live[-1][0], actor_id)
+        return _finish(db, receipt, ProductionReceiptState.POSTED, posted, forward[-1][0], actor_id)
 
     if same_key and qty > posted:
         new_doc = _create(db, plan, receipt, order, line, qty - posted, actor_id)
         _post(posting_service, db, new_doc, actor_id, plan.to_warehouse_id)
         return _finish(db, receipt, ProductionReceiptState.POSTED, qty, new_doc, actor_id)
+
+    if same_key and back_plan is not None and ZERO < qty < posted:
+        #  Giảm số lần nhận về / trả hàng: chuyển NGƯỢC đúng phần chênh thay vì hủy cả phiếu rồi lập lại (Agent 6 bắt 26/12,
+        #  kb13): nhập 3.000, nhận về 2.000, trả 300 — kho công ty còn 1.700, hủy phiếu 2.000 trước là thiếu tồn giữa chừng
+        #  dù kết quả cuối (nhận về 1.500, công ty còn 1.200) hợp lệ. Thiếu thật (giảm dưới phần đã đi tiếp) thì Kho vẫn chặn.
+        back_doc = _create(db, back_plan, receipt, order, line, posted - qty, actor_id)
+        _post(posting_service, db, back_doc, actor_id, back_plan.to_warehouse_id)
+        return _finish(db, receipt, ProductionReceiptState.POSTED, qty, forward[-1][0], actor_id)
 
     #  Số giảm, hoặc đổi loại / kho / ngày / lô: lập phiếu mới (nháp) trước — Kho đòi `create_doc` là lần ghi đầu.
     #  Thứ tự để tồn không âm giữa chừng (Agent 5 bắt 26/12: nhập 3.000, đã nhận về 2.500 rồi giảm nhận về còn 1.500 và
@@ -185,7 +199,7 @@ def _sync(db: Session, receipt, actor_id: int) -> SyncResult:
         for doc, _q in live:
             _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập")
     else:
-        for doc, _q in live:
+        for doc, _q in reversed(live):
             _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập")
         _post(posting_service, db, new_doc, actor_id, plan.to_warehouse_id)
     return _finish(db, receipt, ProductionReceiptState.POSTED, qty, new_doc, actor_id)
