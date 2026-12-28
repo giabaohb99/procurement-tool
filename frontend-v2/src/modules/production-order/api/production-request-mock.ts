@@ -3,6 +3,8 @@ import { REQUEST_STATUS, requestStatusDef } from '../config/request-status'
 import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestStatus } from '../mock/mock-calc'
 import { MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
 import { getMockDb } from '../mock/mock-db'
+import { toRequestLineDraft, toRequestLineInput } from '../utils/request-line-draft'
+import type { IdCode } from '../types/common'
 import type { MockRequest, MockRequestLine } from '../mock/mock-types'
 import { matchesQuery, mockDelay, MockApiError, mockNotFound, nextCode, paginate, qty, sortRows } from '../mock/mock-util'
 import type {
@@ -143,7 +145,7 @@ export async function listRequests(params: ProductionRequestListParams): Promise
     (params.sort ?? 'request_date') as keyof ProductionRequestListItem,
     params.order ?? 'desc',
   )
-  return { ...paginate(sorted, params.page, params.page_size), status_counts: statusCounts }
+  return { ...paginate(sorted, params.page, params.page_size), status_counts: statusCounts, can_copy: true }
 }
 
 export async function exportRequests(): Promise<void> {
@@ -231,6 +233,7 @@ function toDetail(request: MockRequest): ProductionRequestDetail {
       can_approve: pending,
       can_return: pending,
       can_create_order: approved && lines.some((line) => Number(line.qty_remaining) > 0),
+      can_copy: true,
     },
     lines,
   }
@@ -295,6 +298,31 @@ export async function getRequestReceipts(id: number): Promise<RequestReceipts> {
     )
     .sort((a, b) => b.doc_date.localeCompare(a.doc_date))
   return { doc_count: new Set(items.map((item) => item.stock_doc_code)).size, can_open_order: true, items }
+}
+
+/**
+ * Nhân bản (plan điều 58): yêu cầu nháp mới, ngày lập hôm nay. Dòng để trống ngày yêu cầu sẵn kho, hai ô mã dự trù,
+ * duyệt nhãn và khảo sát bao bì về mặc định.
+ */
+export async function copyRequest(id: number): Promise<IdCode> {
+  const source = await getRequest(id)
+  const saved = await saveRequest(null, {
+    company_id: source.company_id,
+    brand_id: source.brand_id,
+    request_date: MOCK_TODAY,
+    note: source.note,
+    submit: false,
+    lines: source.lines.map((line) => ({
+      ...toRequestLineInput(toRequestLineDraft(line)),
+      id: null,
+      need_date: null,
+      label_plan_ref: '',
+      semi_plan_ref: '',
+      label_approval: 0,
+      packaging_survey: 0,
+    })),
+  })
+  return { id: saved.id, code: saved.code }
 }
 
 export async function saveRequest(id: number | null, input: ProductionRequestInput): Promise<ProductionRequestDetail> {

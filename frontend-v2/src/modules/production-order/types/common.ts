@@ -24,6 +24,11 @@ export interface IdCode {
   code: string
 }
 
+/** Kết quả nút Nhân bản (hợp đồng 8.5): chứng từ nháp mới và câu báo kèm mã của nó. */
+export interface CopyResult extends IdCode {
+  message: string
+}
+
 /** Số lượng là chuỗi thập phân (`"3000.000"`); đổi sang số bằng hàm này trước khi tính. */
 export function toNumber(value: string | number | null | undefined): number {
   if (value == null || value === '') return 0

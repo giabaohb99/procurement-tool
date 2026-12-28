@@ -51,7 +51,12 @@ interface ProcurementListCloneRowButtonProps {
   toDetail: (id: number) => string
   /** Câu báo khi backend không gửi kèm lời nhắn. */
   successMessage: string
-  errorMessage: string
+  /** Bỏ trống thì chỉ còn câu lỗi của máy chủ mà bộ chặn lỗi chung đã hiện. */
+  errorMessage?: string
+  /** Câu hỏi lại riêng của chứng từ theo mã phiếu; bỏ trống là câu của phiếu Thu mua. */
+  confirmMessage?: (code?: string) => string
+  /** Cách gọi máy chủ riêng (vd Sản xuất `POST .../copy`, plan điều 58); bỏ trống là `POST <apiPath>/<id>/clone`. */
+  runClone?: (id: number) => Promise<{ id: number; message?: string }>
 }
 
 /**
@@ -65,6 +70,8 @@ export function ProcurementListCloneRowButton({
   toDetail,
   successMessage,
   errorMessage,
+  confirmMessage,
+  runClone,
 }: ProcurementListCloneRowButtonProps) {
   const navigate = useNavigate()
   //  Chặn bấm đúp ngay trong tick — `disabled` theo state chỉ có hiệu lực ở lượt render sau.
@@ -75,6 +82,7 @@ export function ProcurementListCloneRowButton({
     const ok = await confirm({
       title: 'Nhân bản phiếu',
       message:
+        confirmMessage?.(code) ??
         `Bạn chắc chắn muốn nhân bản ${code ? `phiếu "${code}"` : 'phiếu này'}?\n\n` +
         'Hệ thống sẽ tạo một phiếu MỚI ở trạng thái Nháp. Phiếu mới độc lập, ' +
         'KHÔNG giữ liên kết khảo sát / đơn mua hàng / phê duyệt của phiếu gốc.',
@@ -86,14 +94,15 @@ export function ProcurementListCloneRowButton({
     busyRef.current = true
     trackUiAction(UI_ACTION_CODE.COPY_DOCUMENT)
     try {
-      const res = await httpClient.post<{ message?: string; data: { id: number } }>(
-        `${apiPath}/${id}/clone`,
-      )
-      toast.success(res.data?.message || successMessage)
-      const newId = res.data?.data?.id
-      if (newId) navigate(toDetail(newId))
+      const created = runClone
+        ? await runClone(id)
+        : await httpClient
+            .post<{ message?: string; data: { id: number } }>(`${apiPath}/${id}/clone`)
+            .then((res) => ({ id: res.data?.data?.id, message: res.data?.message }))
+      toast.success(created.message || successMessage)
+      if (created.id) navigate(toDetail(created.id))
     } catch {
-      toast.error(errorMessage)
+      if (errorMessage) toast.error(errorMessage)
     } finally {
       busyRef.current = false
     }

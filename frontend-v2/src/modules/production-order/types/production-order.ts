@@ -53,6 +53,8 @@ export interface ProductionOrderListResult {
   status_counts: Record<string, number>
   /** Số dòng yêu cầu đang chờ lên đơn (số trên tab Chờ lên đơn). */
   waiting_line_count: number
+  /** Được nhân bản đơn: một quyền chung cho mọi dòng nên máy chủ trả ở cấp gói (plan điều 58). */
+  can_copy?: boolean
 }
 
 /** Một dòng thẻ Chờ lên đơn (mục 6.2), thêm bốn trường *Bỏ phần còn lại* chờ Agent 5 ghi vào hợp đồng. */
@@ -147,6 +149,8 @@ export interface OrderSaveResult {
 
 /** Khối thao tác do máy chủ tính (mục 3.3); màn chỉ ẩn hiện nút theo khối này. */
 export interface OrderActions {
+  /** Nhân bản thành đơn nháp mới (plan điều 58). */
+  can_copy?: boolean
   can_edit?: boolean
   can_submit?: boolean
   can_cancel?: boolean

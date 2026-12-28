@@ -3,10 +3,15 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
+import { useQueryClient } from '@tanstack/react-query'
+
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
 import { appConfig } from '@/core/config/app-config'
+import { createCloneColumn } from '@/modules/procurement/components/procurement-list-clone-column'
+import { ProcurementListCloneModeButton } from '@/modules/procurement/components/procurement-list-clone-controls'
 import { appRoutes } from '@/shared/constants/app-routes'
+import { queryKeys } from '@/shared/constants/query-keys'
 import { createSelectionColumn, DataTable, type DataTableColumn } from '@/shared/data-table'
 import { useRowSelection } from '@/shared/hooks/use-row-selection'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
@@ -20,11 +25,12 @@ import { SearchField } from '@/shared/ui/search-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { cn } from '@/shared/utils/cn'
 
-import { exportProductionOrders } from '../api/production-order-api'
+import { copyProductionOrder, exportProductionOrders } from '../api/production-order-api'
 import { byMenuOrder, ORDER_STATUS_DEFS } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOwnerOptions, useProcessorOptions, useProductionOrderList } from '../hooks/use-production-orders'
 import type { ProductionOrderListItem, ProductionOrderListParams } from '../types/production-order'
+import { copyConfirmMessage } from '../utils/copy-document'
 import { formatQty } from '../utils/format-qty'
 import { formatIsoDate } from '../utils/parse-typed-date'
 import { OrderStatusBadge, OrderWarningBadge } from './order-status-badge'
@@ -107,6 +113,10 @@ export function OrderListTable() {
   const params = readOrderListParams(searchParams, q, sortBy, sortDir)
   const { data, isLoading, isError, refetch } = useProductionOrderList({ ...params, page, page_size: pageSize })
   const { data: processors } = useProcessorOptions()
+  //  Chế độ nhân bản như danh sách Thu mua (plan điều 58): mặc định tắt, bật thì mỗi dòng có nút Nhân bản.
+  const [cloneMode, setCloneMode] = useState(false)
+  const canCopy = Boolean(data?.can_copy)
+  const queryClient = useQueryClient()
   const { data: owners } = useOwnerOptions()
 
   const status = params.status?.[0] ? String(params.status[0]) : ALL
@@ -163,8 +173,25 @@ export function OrderListTable() {
       { key: 'qty_produced_total', header: 'Đã SX', width: 80, align: 'right', headerAlign: 'right', cell: (r) => qtyCell(r.qty_produced_total) },
       { key: 'qty_received_total', header: 'Đã nhận', width: 88, align: 'right', headerAlign: 'right', cell: (r) => qtyCell(r.qty_received_total) },
       { key: 'owner_name', header: 'Người phụ trách', width: 120, wrap: true, cell: (r) => <span>{r.owner_name}</span> },
+      ...(cloneMode && canCopy
+        ? [
+            createCloneColumn<ProductionOrderListItem>({
+              apiPath: '/api/production-orders',
+              getId: (r) => r.id,
+              getCode: (r) => r.code,
+              toDetail: appRoutes.production.orderDetail,
+              successMessage: 'Đã nhân bản đơn',
+              confirmMessage: (code) => copyConfirmMessage('order', code),
+              runClone: async (id) => {
+                const created = await copyProductionOrder(id)
+                void queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.all })
+                return created
+              },
+            }),
+          ]
+        : []),
     ],
-    [canExport, selection, idsOnPage, allOnPageSelected, someOnPageSelected],
+    [canExport, selection, idsOnPage, allOnPageSelected, someOnPageSelected, cloneMode, canCopy, queryClient],
   )
 
   const clearFilters = () => {
@@ -284,12 +311,22 @@ export function OrderListTable() {
         </>
       }
       toolbarEnd={
-        canExport && (
-        <Button type="button" size="sm" variant="outline" className="h-9" onClick={() => void exportExcel()}>
-          <Download className="size-4" />
-          {selection.selectedIds.size ? `Xuất Excel (${selection.selectedIds.size} đơn)` : 'Xuất Excel'}
-        </Button>
-        )
+        <>
+          {/*  Ẩn ở khổ hẹp: bảng thành thẻ ở đó, không có cột Thao tác để bật. */}
+          {canCopy && (
+            <ProcurementListCloneModeButton
+              className="h-9 max-md:hidden"
+              active={cloneMode}
+              onToggle={() => setCloneMode((current) => !current)}
+            />
+          )}
+          {canExport && (
+            <Button type="button" size="sm" variant="outline" className="h-9" onClick={() => void exportExcel()}>
+              <Download className="size-4" />
+              {selection.selectedIds.size ? `Xuất Excel (${selection.selectedIds.size} đơn)` : 'Xuất Excel'}
+            </Button>
+          )}
+        </>
       }
       columns={columns}
       rows={rows}

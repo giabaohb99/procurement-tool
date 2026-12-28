@@ -62,6 +62,11 @@ export function emptyRequestLine(): RequestLineDraft {
   }
 }
 
+/** Nhân bản một dòng ở trang tạo, sửa (plan điều 58): chép mọi ô, thành dòng mới chưa lưu. */
+export function duplicateRequestLine(line: RequestLineDraft): RequestLineDraft {
+  return { ...line, key: nextKey(), id: null }
+}
+
 export function toRequestLineDraft(line: ProductionRequestLine): RequestLineDraft {
   return {
     key: `line-${line.id}`,

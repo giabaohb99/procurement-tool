@@ -7,7 +7,7 @@ import { effectiveOrderStatus, lineQuantities, orderWarning, requestLineProgress
 import { getMockDb } from '../mock/mock-db'
 import { MockApiError, matchesQuery, mockDelay, mockNotFound, paginate, qty, sortRows } from '../mock/mock-util'
 import type { MockOrder, MockRequest, MockRequestLine } from '../mock/mock-types'
-import type { PageResult } from '../types/common'
+import type { CopyResult, IdCode, PageResult } from '../types/common'
 import type {
   DeptActionResult,
   DeptInfo,
@@ -40,6 +40,7 @@ import {
   mockPrintPreview,
   mockReceivingList,
   mockCloseOrder,
+  mockCopyOrder,
   mockOrderBranches,
   mockOrderStatuses,
   mockReopenOrder,
@@ -133,6 +134,12 @@ export async function patchProductionOrder(id: number, patch: OrderHeaderPatch):
 export async function patchOrderDates(id: number, patch: OrderDatesPatch): Promise<OrderMutationResult> {
   if (isMock('order')) return mockPatchDates(id, patch)
   return apiPatch<OrderMutationResult>(`${BASE}/${id}/dates`, patch)
+}
+
+/** Nhân bản thành đơn nháp mới (plan điều 58, hợp đồng 8.5). */
+export async function copyProductionOrder(id: number): Promise<CopyResult> {
+  const created = isMock('order') ? await mockCopyOrder(id) : await apiPost<IdCode>(`${BASE}/${id}/copy`, {})
+  return { ...created, message: `Đã nhân bản thành đơn nháp ${created.code}` }
 }
 
 export async function submitProductionOrder(id: number): Promise<OrderMutationResult> {
@@ -308,7 +315,12 @@ async function mockListOrders(params: ProductionOrderListParams): Promise<Produc
   const rows = base.map(({ row }) => row)
   const filtered = params.status?.length ? rows.filter((row) => params.status?.includes(row.status)) : rows
   const sorted = sortRows(sortRows(filtered, 'code', 'desc'), params.sort ?? 'order_date', params.order ?? 'desc')
-  return { ...paginate(sorted, params.page, params.page_size), status_counts: statusCounts, waiting_line_count: openWaitingLines().length }
+  return {
+    ...paginate(sorted, params.page, params.page_size),
+    status_counts: statusCounts,
+    waiting_line_count: openWaitingLines().length,
+    can_copy: true,
+  }
 }
 
 function openWaitingLines(): { request: MockRequest; line: MockRequestLine }[] {

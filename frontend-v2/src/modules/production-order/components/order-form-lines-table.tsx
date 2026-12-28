@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Copy, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { LinesTable } from '@/shared/data-table/lines-table'
@@ -28,7 +28,7 @@ const COLUMNS: LinesTableColumn[] = [
   { key: 'qty_available', header: 'Còn chờ lên đơn', width: 110, align: 'right' },
   { key: 'qty_ordered', header: 'SL đặt *', width: 130, minWidth: 120, hideable: false },
   { key: 'qty_sample', header: 'SL mẫu Lab', width: 100 },
-  { key: 'actions', header: 'Thao tác', width: 64, align: 'center', hideable: false },
+  { key: 'actions', header: 'Thao tác', width: 84, align: 'center', hideable: false },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
 interface OrderFormLinesTableProps {
@@ -40,6 +40,8 @@ interface OrderFormLinesTableProps {
   errors: Record<number, OrderLineErrors>
   onChangeLine: (index: number, line: OrderLineDraft) => void
   onRemoveLine: (index: number) => void
+  /** Nhân bản dòng: dòng mới nằm ngay dưới dòng gốc. */
+  onDuplicateLine: (index: number) => void
   actions?: ReactNode
 }
 
@@ -51,6 +53,7 @@ export function OrderFormLinesTable({
   errors,
   onChangeLine,
   onRemoveLine,
+  onDuplicateLine,
   actions,
 }: OrderFormLinesTableProps) {
   const ctx: OrderHintContext = { ...hintContext, lines }
@@ -76,7 +79,8 @@ export function OrderFormLinesTable({
       case 'request_code':
         return line.request_code || <span className="text-muted-foreground">không</span>
       case 'product_code':
-        if (!free || line.request_line_id != null) {
+        //  Dòng không từ yêu cầu (kể cả dòng vừa nhân bản ở đơn từ yêu cầu) chọn mã được.
+        if (line.request_line_id != null) {
           return withError('product_id', <span className="font-semibold">{line.product_code}</span>)
         }
         return withError(
@@ -138,21 +142,35 @@ export function OrderFormLinesTable({
           />,
         )
       case 'actions': {
-        if (lines.length <= 1) return null
         const locked = line.receipt_count > 0
         return (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-8 text-destructive"
-            disabled={locked}
-            title={locked ? 'Dòng đã có lần nhập, không bỏ được' : 'Bỏ dòng'}
-            aria-label={`Bỏ dòng ${position}`}
-            onClick={() => onRemoveLine(index)}
-          >
-            <X className="size-4" />
-          </Button>
+          <div className="flex items-center justify-center">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              title="Nhân bản dòng"
+              aria-label={`Nhân bản dòng ${position}`}
+              onClick={() => onDuplicateLine(index)}
+            >
+              <Copy className="size-4" />
+            </Button>
+            {lines.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8 text-destructive"
+                disabled={locked}
+                title={locked ? 'Dòng đã có lần nhập, không bỏ được' : 'Bỏ dòng'}
+                aria-label={`Bỏ dòng ${position}`}
+                onClick={() => onRemoveLine(index)}
+              >
+                <X className="size-4" />
+              </Button>
+            )}
+          </div>
         )
       }
       default:

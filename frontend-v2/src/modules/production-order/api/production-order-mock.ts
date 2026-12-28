@@ -4,7 +4,7 @@ import { autoOrderStatus, effectiveOrderStatus, lineQuantities, orderWarning, re
 import { getMockDb } from '../mock/mock-db'
 import type { MockDeptBlock, MockOrder, MockOrderLine, MockRequest, MockRequestLine } from '../mock/mock-types'
 import { MockApiError, mockDelay, mockNotFound, nextCode, qty } from '../mock/mock-util'
-import type { ApiFieldError, ApiWarning } from '../types/common'
+import type { ApiFieldError, ApiWarning, IdCode } from '../types/common'
 import type {
   OrderActions,
   OrderApprovalBranch,
@@ -114,6 +114,7 @@ function orderActions(order: MockOrder): OrderActions {
   const approver = order.approval_state === 2 && order.branches.some((b) => b.state === 2)
   const hasReceived = order.lines.some((line) => lineQuantities(order, line).qty_received > 0)
   return {
+    can_copy: true,
     can_edit: editWhole,
     can_submit: editWhole && order.lines.length > 0,
     can_cancel: MOCK_VIEWER.canCancel && !closed,
@@ -301,6 +302,24 @@ function saveWarnings(order: MockOrder): ApiWarning[] {
 function fail(errors: ApiFieldError[]): never {
   const more = errors.length > 1 ? ` và ${errors.length - 1} lỗi khác` : ''
   throw new MockApiError(`${errors[0].message}${more}`, 400, errors)
+}
+
+/** Nhân bản (plan điều 58): đơn nháp mới, ngày đơn hôm nay, dòng không giữ liên kết yêu cầu. */
+export async function mockCopyOrder(id: number): Promise<IdCode> {
+  const source = await mockGetOrder(id)
+  const { id: newId, code } = await mockSaveOrder(null, {
+    company_id: source.company_id,
+    processor_id: source.processor_id,
+    order_date: MOCK_TODAY,
+    note: source.note,
+    lines: source.lines.map((line) => ({
+      request_line_id: null,
+      product_id: line.product_id,
+      qty_ordered: line.qty_ordered,
+      qty_sample: line.qty_sample,
+    })),
+  })
+  return { id: newId, code }
 }
 
 export async function mockSaveOrder(id: number | null, input: OrderSaveInput): Promise<OrderSaveResult> {

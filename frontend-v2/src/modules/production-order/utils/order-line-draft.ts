@@ -53,6 +53,23 @@ export function emptyFreeLine(): OrderLineDraft {
   }
 }
 
+/**
+ * Nhân bản một dòng ở trang tạo, sửa (plan điều 58): dòng mới chưa lưu, bỏ liên kết dòng yêu cầu (máy chủ chặn hai
+ * dòng cùng trỏ một dòng yêu cầu) nên hiện là dòng không từ yêu cầu, chọn lại mã được.
+ */
+export function duplicateOrderLine(line: OrderLineDraft): OrderLineDraft {
+  return {
+    ...line,
+    key: nextKey(),
+    id: null,
+    request_line_id: null,
+    request_code: '',
+    request_company_id: null,
+    qty_available: null,
+    receipt_count: 0,
+  }
+}
+
 /** Dòng mới từ yêu cầu: điền sẵn số đặt bằng số còn chờ, người dùng sửa bớt hay thêm. */
 export function fromPrefillLine(line: OrderPrefillLine): OrderLineDraft {
   const remaining = toNumber(line.qty_remaining)

@@ -43,7 +43,8 @@ export function RequestLinesTable({ lines, onOpenLine }: RequestLinesTableProps)
       case 'product_name':
         return <RequestProductName name={line.product_name} legalName={line.legal_name} />
       case 'need_date':
-        return formatDate(line.need_date)
+        //  Yêu cầu nhân bản để trống ngày này (plan điều 58): phải hiện rõ là còn thiếu, không để ô trắng.
+        return line.need_date ? formatDate(line.need_date) : <span className="font-medium text-destructive">Chưa nhập</span>
       case 'qty_ordered':
         return (
           <div className="tabular-nums">

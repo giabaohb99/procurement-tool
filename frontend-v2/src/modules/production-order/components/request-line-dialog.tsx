@@ -124,7 +124,9 @@ export function RequestLineDialog({
             <LockedField label="Số ngày sản xuất">{days === null ? '' : `${days} ngày`}</LockedField>
             <LockedField label="SL thành phẩm (thùng)">{formatQuantity(draft.qty_carton)}</LockedField>
             <LockedField label="SL thành phẩm (chai, gói)">{formatQuantity(qty)}</LockedField>
-            <LockedField label="Ngày yêu cầu sẵn kho NCC">{formatDate(draft.need_date)}</LockedField>
+            <LockedField label="Ngày yêu cầu sẵn kho NCC">
+              {draft.need_date ? formatDate(draft.need_date) : <span className="font-medium text-destructive">Chưa nhập</span>}
+            </LockedField>
             <LockedField label="NCC đề xuất, mong muốn">{draft.wish_processor_name}</LockedField>
 
             {REQUEST_TEXT_FIELDS.slice(0, 2).map(renderTextField)}

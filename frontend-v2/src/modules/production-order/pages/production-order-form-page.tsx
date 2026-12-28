@@ -33,6 +33,7 @@ import {
 } from '../hooks/use-production-orders'
 import type { OrderPrefill, ProductionOrderDetail } from '../types/production-order'
 import {
+  duplicateOrderLine,
   emptyFreeLine,
   fromDetailLine,
   fromPrefillLine,
@@ -259,6 +260,13 @@ function OrderForm({
     setLineErrors({})
     setDirty(true)
   }
+  /** Dòng nhân bản nằm ngay dưới dòng gốc, con trỏ vào ô mã hàng của nó để đổi mã. */
+  const duplicateLine = (index: number) => {
+    setLines((current) => [...current.slice(0, index + 1), duplicateOrderLine(current[index]), ...current.slice(index + 1)])
+    setLineErrors({})
+    setDirty(true)
+    setTimeout(() => formRef.current?.querySelector<HTMLElement>(`[aria-label="Mã hàng dòng ${index + 2}"]`)?.focus())
+  }
 
   const showLineErrors = (errors: Record<number, OrderLineErrors>) => {
     setLineErrors(errors)
@@ -405,6 +413,7 @@ function OrderForm({
             errors={lineErrors}
             onChangeLine={changeLine}
             onRemoveLine={removeLine}
+            onDuplicateLine={duplicateLine}
             actions={
               free ? (
                 <Button type="button" variant="outline" size="sm" onClick={addLine}>
