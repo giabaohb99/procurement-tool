@@ -1,7 +1,13 @@
 import { BLOCKING_ORDER_STATUSES, ORDER_STATUS } from '../config/order-status'
 import { REQUEST_STATUS } from '../config/request-status'
 import { mockProduct } from './mock-catalog'
-import type { MockOrder, MockOrderLine, MockRequest, MockRequestLine, MockState } from './mock-types'
+import type {
+  MockOrder,
+  MockOrderLine,
+  MockRequest,
+  MockRequestLine,
+  MockState,
+} from './mock-types'
 
 /**
  * Phép tính của dữ liệu mẫu, theo đúng luật bản mẫu 1.1 và plan 0.7 mục 5. Máy chủ thật tính lại ở
@@ -23,7 +29,9 @@ export interface LineQuantities {
 export function lineQuantities(order: MockOrder, line: MockOrderLine): LineQuantities {
   const rows = order.receipts.filter((r) => r.order_line_id === line.id && !r.is_cancelled)
   const sum = (kinds: number[], onlyInvoiced = false) =>
-    rows.filter((r) => kinds.includes(r.kind) && (!onlyInvoiced || r.invoice_no)).reduce((total, r) => total + r.qty, 0)
+    rows
+      .filter((r) => kinds.includes(r.kind) && (!onlyInvoiced || r.invoice_no))
+      .reduce((total, r) => total + r.qty, 0)
   const qtySent = line.qty_ordered + line.qty_sample
   const produced = sum([1, 2, 3])
   const returned = sum([5])
@@ -43,10 +51,12 @@ export function lineQuantities(order: MockOrder, line: MockOrderLine): LineQuant
 /** Trạng thái máy tự đặt (plan 0.7 mục 5.1), xét từ trên xuống. */
 export function autoOrderStatus(order: MockOrder): number {
   if (order.closed) return ORDER_STATUS.COMPLETED
-  if (order.lines.some((line) => lineQuantities(order, line).qty_received > 0)) return ORDER_STATUS.RECEIVING
+  if (order.lines.some((line) => lineQuantities(order, line).qty_received > 0))
+    return ORDER_STATUS.RECEIVING
   if (order.expected_date) return ORDER_STATUS.SCHEDULED
   if (order.sent_date) return ORDER_STATUS.NO_SCHEDULE
-  if (order.lines.some((line) => line.depts.pl?.state === 'Chưa đủ TT duyệt')) return ORDER_STATUS.LEGAL_PENDING
+  if (order.lines.some((line) => line.depts.pl?.state === 'Chưa đủ TT duyệt'))
+    return ORDER_STATUS.LEGAL_PENDING
   return ORDER_STATUS.NOT_SENT
 }
 
@@ -61,10 +71,14 @@ function daysBetween(from: string, to: string): number {
 }
 
 /** Cảnh báo trễ gửi đơn: từ ngày đặt tới ngày gửi (chưa gửi thì tới hôm nay) quá 5 ngày là trễ, quá 3 là lưu ý. */
-export function orderWarning(order: MockOrder, today: string): { warning: 'late' | 'notice' | null; delay_days: number } {
+export function orderWarning(
+  order: MockOrder,
+  today: string,
+): { warning: 'late' | 'notice' | null; delay_days: number } {
   const status = effectiveOrderStatus(order)
   const days = daysBetween(order.order_date, order.sent_date ?? today)
-  if (status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED) return { warning: null, delay_days: days }
+  if (status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED)
+    return { warning: null, delay_days: days }
   return { warning: days > 5 ? 'late' : days > 3 ? 'notice' : null, delay_days: days }
 }
 
@@ -78,8 +92,46 @@ export function requestLineQty(line: MockRequestLine): number {
 
 function orderLinesOf(state: MockState, requestLineId: number) {
   return state.orders.flatMap((order) =>
-    order.lines.filter((line) => line.request_line_id === requestLineId).map((line) => ({ order, line, cancelled: effectiveOrderStatus(order) === ORDER_STATUS.CANCELLED })),
+    order.lines
+      .filter((line) => line.request_line_id === requestLineId)
+      .map((line) => ({
+        order,
+        line,
+        cancelled: effectiveOrderStatus(order) === ORDER_STATUS.CANCELLED,
+      })),
   )
+}
+
+/**
+ * Ngày đồng bộ từ đơn về dòng yêu cầu (plan điều 62), bỏ đơn đã hủy: mỗi ngày lấy ngày muộn nhất trong các đơn (dự kiến
+ * có hàng muộn nhất mới đủ hàng). Nhận gần nhất là lần *Nhận về kho* (loại 4) chưa hủy mới nhất.
+ */
+export function requestLineSync(state: MockState, line: MockRequestLine) {
+  const parts = orderLinesOf(state, line.id).filter((part) => !part.cancelled)
+  const latest = (values: (string | null | undefined)[]) =>
+    values
+      .filter((value): value is string => Boolean(value))
+      .sort()
+      .at(-1) ?? null
+  return {
+    sent_date: latest(parts.map((part) => part.order.sent_date)),
+    material_ready_date: latest(parts.map((part) => part.order.material_date)),
+    expected_date: latest(parts.map((part) => part.order.expected_date)),
+    last_received_date: latest(
+      parts.flatMap((part) =>
+        part.order.receipts
+          .filter(
+            (receipt) =>
+              receipt.order_line_id === part.line.id && receipt.kind === 4 && !receipt.is_cancelled,
+          )
+          .map((receipt) => receipt.receipt_date),
+      ),
+    ),
+    order_count: new Set(parts.map((part) => part.order.id)).size,
+    expected_date_count: new Set(
+      parts.filter((part) => part.order.expected_date).map((part) => part.order.id),
+    ).size,
+  }
 }
 
 /**
@@ -123,7 +175,8 @@ export function requestStatus(state: MockState, request: MockRequest): number {
       return status === ORDER_STATUS.COMPLETED || status === ORDER_STATUS.CANCELLED
     })
   if (progress.every(lineDone)) return REQUEST_STATUS.COMPLETED
-  if (progress.some((p) => p.qty_ordered > 0 || p.qty_skipped > 0)) return REQUEST_STATUS.IN_PROGRESS
+  if (progress.some((p) => p.qty_ordered > 0 || p.qty_skipped > 0))
+    return REQUEST_STATUS.IN_PROGRESS
   return REQUEST_STATUS.WAITING_ORDER
 }
 

@@ -380,6 +380,12 @@ Số tính lúc đọc, ví dụ dòng đặt 5.000, mẫu 20, đã làm 3.000: 
 
 Ra của ba đường đầu: gói chính rút gọn gồm đầu, trạng thái, `actions`, `status_changed` (`{from_label, to_label}` hoặc `null`) để màn báo *Trạng thái đơn: Đã có lịch SX*. Ngưỡng 300 ms.
 
+**Người phụ trách (plan điều 70, L14, bản 0.7).**
+- `GET /api/production-orders/{id}/owner-options` (quyền `production_order.write` trong phạm vi): `[{"id", "name", "code", "is_current"}]`, nhân sự có `production_order.write` phạm vi Phòng ban, Công ty hoặc Tất cả mà phạm vi phủ được đơn này (tài khoản đang mở, hồ sơ đang làm, không tính vai Quản trị), xếp theo tên; luôn kèm người đang phụ trách.
+- `PATCH /{id}` với `owner_id` khác người hiện tại: chỉ người có `production_order.cancel` trong phạm vi (Quản lý sản xuất) đổi được, khác thì 403; người được chọn phải nằm trong `owner-options`, khác thì 400 theo ô `owner_id`; mỗi lần đổi ghi lịch sử *người phụ trách A -> B*. Gửi lại đúng người cũ không tính là đổi.
+- Đơn đã đóng hoặc đã hủy: đổi `owner_id` hoặc `order_date` trả 409; ba ô ghi chú vẫn sửa được.
+- Gói chính `actions` có thêm `can_edit_owner` (có `cancel` trong phạm vi và đơn chưa đóng, chưa hủy): đúng thì màn vẽ ô chọn người phụ trách ở Thông tin chung, lưu ngay; sai thì chỉ xem.
+
 Ví dụ: đơn *Chưa gửi đơn, đủ duyệt*; ghi `sent_date` 26/12 thì trạng thái sang *Chưa có lịch SX*; ghi thêm `expected_date` 10/01 thì sang *Đã có lịch SX*.
 
 ### 6.6 Tách đơn (M12)

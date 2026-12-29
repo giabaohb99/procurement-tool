@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
+import { appRoutes } from '@/shared/constants/app-routes'
 import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { Button } from '@/shared/ui/button'
 import {
@@ -19,10 +21,17 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatQuantity, formatUnitPrice } from '@/shared/utils/format-money'
-import { REQUEST_KIND_OPTIONS, REQUEST_TEXT_FIELDS, requestKindLabel } from '../config/request-line-fields'
+import {
+  REQUEST_KIND_OPTIONS,
+  REQUEST_TEXT_FIELDS,
+  requestKindLabel,
+} from '../config/request-line-fields'
+import { useRequestOrders } from '../hooks/use-production-requests'
 import type { ProductionRequestLine, RequestOption } from '../types/production-request'
 import {
+  boxText,
   cartonRemainderText,
+  expectedCountText,
   leadDays,
   setBottleQty,
   setCartonQty,
@@ -31,6 +40,29 @@ import {
 } from '../utils/request-line-draft'
 import { DateCellInput } from './date-cell-input'
 import { FieldGroup, PlainField } from './detail-fields'
+import { MilestoneTimeline } from './milestone-timeline'
+import { ProgressBar } from './progress-bars'
+
+/** Số của dòng đã lưu mà popup chỉ xem cần: tiến độ, ngày đồng bộ từ đơn, chữ đồng bộ từ đơn. */
+export type RequestLineFacts = Pick<
+  ProductionRequestLine,
+  | 'id'
+  | 'qty_ordered'
+  | 'qty_produced'
+  | 'qty_received'
+  | 'qty_remaining'
+  | 'qty_skipped'
+  | 'label_approval_text'
+  | 'packaging_survey_text'
+  | 'label_plan_text'
+  | 'semi_plan_text'
+  | 'sent_date'
+  | 'material_ready_date'
+  | 'expected_date'
+  | 'last_received_date'
+  | 'order_count'
+  | 'expected_date_count'
+>
 
 interface RequestLineDialogProps {
   /** `null` là hộp đang đóng. */
@@ -42,25 +74,14 @@ interface RequestLineDialogProps {
   onApply?: (line: RequestLineDraft) => void
   /** Danh sách nơi gia công cho ô *NCC đề xuất*; chỉ cần ở chế độ sửa. */
   processors?: RequestOption[]
-  /** Số tiến độ của dòng đã lưu; chỉ truyền ở trang chi tiết khi chỉ xem. */
-  progress?: { requestCode: string; approved: boolean } & Pick<
-    ProductionRequestLine,
-    | 'qty_ordered'
-    | 'qty_produced'
-    | 'qty_received'
-    | 'qty_remaining'
-    | 'qty_skipped'
-    | 'label_approval_text'
-    | 'packaging_survey_text'
-    | 'label_plan_text'
-    | 'semi_plan_text'
-  >
+  /** Chỉ xem ở trang chi tiết: số của dòng đã lưu. `approved` bật nhóm Thời gian, Tiến độ, Theo từng đơn. */
+  saved?: { requestId: number; approved: boolean; facts: RequestLineFacts }
 }
 
 /**
- * Popup dòng của Yêu cầu sản xuất (M4, plan điều 60): nhóm có tiêu đề. Sửa được mọi ô gõ được ở bảng, kể cả ngày yêu cầu
- * sẵn kho và NCC đề xuất; ô lấy từ danh mục là chữ thường. Chỉ xem thì ô trống ghi *Chưa ghi*; nhóm *Tiến độ* chỉ có khi
- * yêu cầu đã duyệt.
+ * Popup dòng của Yêu cầu sản xuất (M4; plan điều 60, 62, 68; mẫu `rLine`, `rfPop` bản 2.6). Chỉ xem: Thời gian (timeline,
+ * chỉ xem), Tiến độ, Theo từng đơn (từ hai đơn), Số lượng, Thông tin thêm, Từ danh mục sản phẩm; ba nhóm đầu chỉ có khi đã
+ * duyệt. Sửa (nháp, bị trả lại): Số lượng và ngày, Thông tin thêm, Từ danh mục sản phẩm. Ô lấy từ danh mục là chữ thường.
  */
 export function RequestLineDialog({
   line,
@@ -69,7 +90,7 @@ export function RequestLineDialog({
   onClose,
   onApply,
   processors = [],
-  progress,
+  saved,
 }: RequestLineDialogProps) {
   const [draft, setDraft] = useState(line)
   const [dateInvalid, setDateInvalid] = useState(false)
@@ -82,36 +103,13 @@ export function RequestLineDialog({
   if (!draft) return null
 
   const editable = Boolean(onApply)
-  const unit = draft.unit_name.toLowerCase()
-  const remainder = cartonRemainderText(draft)
-  const days = leadDays(requestDate, draft.need_date)
-  const patch = (values: Partial<RequestLineDraft>) => setDraft({ ...draft, ...values })
-
-  const summary = progress
-    ? `SL yêu cầu ${formatQuantity(draft.qty)} · Đã lên đơn ${formatQuantity(progress.qty_ordered)} · Đã nhận về ${formatQuantity(progress.qty_received)} · ${progress.requestCode}`
-    : `${formatQuantity(draft.qty_carton)} thùng · ${formatQuantity(draft.qty)} ${unit || 'chai, gói'}`
-
-  const textField = ({ key, label, maxLength }: (typeof REQUEST_TEXT_FIELDS)[number]) =>
-    editable ? (
-      <EditField key={key} id={`request-line-${key}`} label={label}>
-        <Input
-          id={`request-line-${key}`}
-          value={draft[key]}
-          maxLength={maxLength}
-          onChange={(event) => patch({ [key]: event.target.value })}
-        />
-      </EditField>
-    ) : (
-      <PlainField key={key} label={label}>
-        {draft[key]}
-      </PlainField>
-    )
+  const unit = draft.unit_name.toLowerCase() || 'chai, gói'
 
   return (
     <Dialog open={line !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         className="flex max-h-[92dvh] flex-col overflow-hidden sm:max-w-4xl"
-        //  Ô gõ được đầu tiên là Quy cách thùng: để hộp tự đặt con trỏ vào đó thì lỡ phím là đè mất quy cách.
+        //  Ô gõ được đầu tiên là ô số thùng: để hộp tự đặt con trỏ vào đó thì lỡ phím là đè mất số.
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           ;(event.currentTarget as HTMLElement).focus()
@@ -119,168 +117,34 @@ export function RequestLineDialog({
       >
         <DialogHeader className="shrink-0 pr-8 text-left">
           <DialogTitle>
-            Dòng {lineNumber}: {draft.product_name || 'chưa chọn mã hàng'}
+            Dòng {lineNumber}: {draft.product_code || 'chưa chọn mã hàng'}
+            {draft.product_code && `, ${formatQuantity(draft.qty)} ${unit}`}
           </DialogTitle>
-          <DialogDescription>{summary}</DialogDescription>
+          <DialogDescription className="sr-only">
+            Chi tiết dòng {lineNumber} của yêu cầu sản xuất
+          </DialogDescription>
         </DialogHeader>
 
         <div className="-mx-6 min-h-0 flex-1 space-y-5 overflow-y-auto px-6 pb-1">
-          {progress?.approved && (
-            <FieldGroup title="Tiến độ">
-              <PlainField label="Đã lên đơn">{formatQuantity(progress.qty_ordered)}</PlainField>
-              <PlainField label="NCC đã làm">{formatQuantity(progress.qty_produced)}</PlainField>
-              <PlainField label="Đã nhận về">{formatQuantity(progress.qty_received)}</PlainField>
-              <PlainField label="Còn chờ lên đơn">{formatQuantity(progress.qty_remaining)}</PlainField>
-              {Number(progress.qty_skipped) > 0 && (
-                <PlainField label="Đã bỏ, không lên đơn">{formatQuantity(progress.qty_skipped)}</PlainField>
-              )}
-              {/*  Bốn ô ghi trên dòng đơn hàng, đồng bộ về (plan 0.14 điều 59, L05): chỉ chữ. */}
-              <PlainField label="Trạng thái NCC duyệt nhãn" emptyText="Chưa có">
-                {progress.label_approval_text}
-              </PlainField>
-              <PlainField label="Khảo sát VTBB" emptyText="Chưa có">
-                {progress.packaging_survey_text}
-              </PlainField>
-              <PlainField label="Đã dự trù nhãn, mã yêu cầu">{progress.label_plan_text}</PlainField>
-              <PlainField label="Đã dự trù BTP, mã yêu cầu">{progress.semi_plan_text}</PlainField>
-            </FieldGroup>
+          {editable ? (
+            <EditBody
+              draft={draft}
+              unit={unit}
+              processors={processors}
+              dateInvalid={dateInvalid}
+              onDraft={setDraft}
+              onDateInvalid={setDateInvalid}
+            />
+          ) : (
+            <ReadBody draft={draft} unit={unit} requestDate={requestDate} saved={saved} />
           )}
-
-          <FieldGroup title="Số lượng và ngày">
-            {editable ? (
-              <>
-                <EditField id="request-line-pack-size" label={`Quy cách thùng (${unit || 'chai, gói'} một thùng)`}>
-                  <NumberInput
-                    id="request-line-pack-size"
-                    value={draft.pack_size}
-                    decimals={false}
-                    onChange={(value) => setDraft(setPackSize(draft, value))}
-                  />
-                  {draft.pack_size <= 0 && <p className="text-xs text-amber-700 dark:text-amber-400">Chưa có quy cách</p>}
-                </EditField>
-                <EditField id="request-line-qty-carton" label="SL thành phẩm (thùng)">
-                  <NumberInput
-                    id="request-line-qty-carton"
-                    value={draft.qty_carton}
-                    maxDecimals={3}
-                    onChange={(value) => setDraft(setCartonQty(draft, value))}
-                  />
-                  {remainder && <p className="text-xs text-muted-foreground">{remainder}</p>}
-                </EditField>
-                <EditField id="request-line-qty" label="SL thành phẩm (chai, gói)">
-                  <NumberInput
-                    id="request-line-qty"
-                    value={draft.qty}
-                    maxDecimals={3}
-                    onChange={(value) => setDraft(setBottleQty(draft, value))}
-                  />
-                </EditField>
-                <EditField id="request-line-need-date" label="Ngày yêu cầu sẵn kho NCC">
-                  <DateCellInput
-                    id="request-line-need-date"
-                    value={draft.need_date}
-                    onChange={(value) => patch({ need_date: value })}
-                    onInvalidChange={setDateInvalid}
-                  />
-                  {dateInvalid && <p className="text-xs text-destructive">Ngày không hợp lệ</p>}
-                </EditField>
-                <EditField id="request-line-processor" label="NCC đề xuất, mong muốn">
-                  <SearchSelect
-                    clearable
-                    value={draft.wish_processor_id ? String(draft.wish_processor_id) : ''}
-                    options={processors.map((processor) => ({
-                      value: String(processor.id),
-                      label: processor.name,
-                      hint: processor.code,
-                    }))}
-                    placeholder="Chọn nơi gia công"
-                    ariaLabel="NCC đề xuất, mong muốn"
-                    className="w-full"
-                    onChange={(value) =>
-                      patch({
-                        wish_processor_id: value ? Number(value) : null,
-                        wish_processor_name: processors.find((processor) => String(processor.id) === value)?.name ?? '',
-                      })
-                    }
-                  />
-                </EditField>
-              </>
-            ) : (
-              <>
-                <PlainField label="Quy cách thùng" emptyText="Chưa có quy cách">
-                  {draft.pack_size > 0 && `${formatQuantity(draft.pack_size)} ${unit} một thùng`}
-                </PlainField>
-                <PlainField label="SL thành phẩm (thùng)">
-                  {formatQuantity(draft.qty_carton)}
-                  {remainder && <span className="ml-2 text-xs font-normal text-muted-foreground">{remainder}</span>}
-                </PlainField>
-                <PlainField label="SL thành phẩm (chai, gói)">{formatQuantity(draft.qty)}</PlainField>
-                <PlainField label="Ngày yêu cầu sẵn kho NCC">{draft.need_date && formatDate(draft.need_date)}</PlainField>
-                <PlainField label="NCC đề xuất, mong muốn">{draft.wish_processor_name}</PlainField>
-              </>
-            )}
-            <PlainField label="Số ngày sản xuất" emptyText="Chưa có">
-              {days !== null && `${days} ngày`}
-            </PlainField>
-          </FieldGroup>
-
-          <FieldGroup title="Thông tin thêm">
-            {editable ? (
-              <EditField id="request-line-kind" label="Loại yêu cầu">
-                <Select value={String(draft.request_kind)} onValueChange={(next) => patch({ request_kind: Number(next) })}>
-                  <SelectTrigger id="request-line-kind" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {REQUEST_KIND_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={String(option.value)}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </EditField>
-            ) : (
-              <PlainField label="Loại yêu cầu">{requestKindLabel(draft.request_kind)}</PlainField>
-            )}
-            {REQUEST_TEXT_FIELDS.map(textField)}
-            {editable ? (
-              <EditField id="request-line-price" label={PRICE_LABEL}>
-                <NumberInput
-                  id="request-line-price"
-                  value={draft.min_sale_price}
-                  maxDecimals={4}
-                  onChange={(value) => patch({ min_sale_price: value })}
-                />
-              </EditField>
-            ) : (
-              <PlainField label={PRICE_LABEL}>{draft.min_sale_price > 0 && formatUnitPrice(draft.min_sale_price)}</PlainField>
-            )}
-            {editable ? (
-              <EditField id="request-line-note" label="Yêu cầu khác" full>
-                <Textarea
-                  id="request-line-note"
-                  rows={2}
-                  value={draft.note}
-                  maxLength={500}
-                  onChange={(event) => patch({ note: event.target.value })}
-                />
-              </EditField>
-            ) : (
-              <PlainField label="Yêu cầu khác" full multiline>
-                {draft.note}
-              </PlainField>
-            )}
-          </FieldGroup>
-
           <FieldGroup title="Từ danh mục sản phẩm">
             <PlainField label="Mã hàng">{draft.product_code}</PlainField>
-            <PlainField label="Phân loại">{draft.category_name}</PlainField>
-            <PlainField label="Tên hàng" full>
-              {draft.product_name}
-            </PlainField>
+            <PlainField label="Tên hàng">{draft.product_name}</PlainField>
             <PlainField label="Tên pháp lý">{draft.legal_name}</PlainField>
-            <PlainField label="ĐVT">{draft.unit_name}</PlainField>
+            <PlainField label="Phân loại">{draft.category_name}</PlainField>
+            <PlainField label="Đơn vị tính">{draft.unit_name}</PlainField>
+            <GroupNote>Chỉ xem, sửa ở danh mục Sản phẩm.</GroupNote>
           </FieldGroup>
         </div>
 
@@ -306,13 +170,339 @@ export function RequestLineDialog({
   )
 }
 
-const PRICE_LABEL = 'Giá bán chai/gói, giá thấp nhất theo CSBH (chỉ ghi nhận)'
+const PRICE_LABEL = 'Giá bán thấp nhất theo CSBH (chỉ ghi nhận)'
 
-function EditField({ id, label, full, children }: { id: string; label: string; full?: boolean; children: ReactNode }) {
+/** Popup chỉ xem (mẫu `rLine`). */
+function ReadBody({
+  draft,
+  unit,
+  requestDate,
+  saved,
+}: {
+  draft: RequestLineDraft
+  unit: string
+  requestDate: string
+  saved?: RequestLineDialogProps['saved']
+}) {
+  const days = leadDays(requestDate, draft.need_date)
+  const facts = saved?.facts
+  const approved = Boolean(saved?.approved && facts)
+  return (
+    <>
+      {approved && facts && (
+        <>
+          {facts.order_count !== undefined && (
+            <MilestoneTimeline
+              items={[
+                { key: 'sent', label: 'Gửi NCC', date: facts.sent_date, kind: 'done' },
+                {
+                  key: 'material',
+                  label: 'NCC đủ NVL',
+                  date: facts.material_ready_date,
+                  kind: 'done',
+                },
+                {
+                  key: 'received',
+                  label: 'Nhận gần nhất',
+                  date: facts.last_received_date,
+                  kind: 'done',
+                  note: facts.last_received_date
+                    ? `${formatQuantity(facts.qty_received)}/${formatQuantity(draft.qty)} ${unit}`
+                    : undefined,
+                },
+                {
+                  key: 'expected',
+                  label: 'Dự kiến có hàng',
+                  date: facts.expected_date,
+                  kind: 'plan',
+                  note: facts.expected_date
+                    ? expectedCountText(facts) || undefined
+                    : facts.order_count
+                      ? undefined
+                      : 'Chưa lên đơn',
+                },
+                { key: 'need', label: 'Yêu cầu sẵn kho', date: draft.need_date, kind: 'target' },
+              ]}
+            />
+          )}
+          <FieldGroup title="Tiến độ" className="sm:grid-cols-1">
+            <ProgressBar label="Đã lên đơn" value={facts.qty_ordered} max={draft.qty} />
+            <ProgressBar label="NCC đã làm" value={facts.qty_produced} max={draft.qty} />
+            <ProgressBar label="Đã nhận về" value={facts.qty_received} max={draft.qty} />
+            <div className="mt-2 grid gap-x-4 gap-y-3 sm:grid-cols-2">
+              {/*  Bốn ô ghi trên dòng đơn hàng, đồng bộ về (plan 0.14 điều 59, L05): chỉ chữ. */}
+              <PlainField label="NCC duyệt nhãn" emptyText="Chưa có">
+                {facts.label_approval_text}
+              </PlainField>
+              <PlainField label="Khảo sát VTBB" emptyText="Chưa có">
+                {facts.packaging_survey_text}
+              </PlainField>
+              <PlainField label="Còn chờ lên đơn">{`${formatQuantity(facts.qty_remaining)} ${unit}`}</PlainField>
+              {Number(facts.qty_skipped) > 0 && (
+                <PlainField label="Đã bỏ, không lên đơn">{`${formatQuantity(facts.qty_skipped)} ${unit}`}</PlainField>
+              )}
+              <PlainField label="Đã dự trù nhãn">{facts.label_plan_text}</PlainField>
+              <PlainField label="Đã dự trù BTP">{facts.semi_plan_text}</PlainField>
+            </div>
+          </FieldGroup>
+          {saved && (facts.order_count ?? 0) > 1 && (
+            <PerOrderGroup requestId={saved.requestId} lineId={facts.id} />
+          )}
+        </>
+      )}
+
+      <FieldGroup title="Số lượng">
+        <PlainField label="Số yêu cầu">{`${formatQuantity(draft.qty)} ${unit}`}</PlainField>
+        <PlainField label="Theo thùng">{boxText(draft.qty, draft.pack_size)}</PlainField>
+        <PlainField label="Số ngày sản xuất" emptyText="Chưa có">
+          {days !== null && `${days} ngày`}
+        </PlainField>
+        {!approved && (
+          <PlainField label="Yêu cầu sẵn kho">
+            {draft.need_date && formatDate(draft.need_date)}
+          </PlainField>
+        )}
+      </FieldGroup>
+
+      <FieldGroup title="Thông tin thêm">
+        <PlainField label="Loại yêu cầu">{requestKindLabel(draft.request_kind)}</PlainField>
+        <PlainField label="NCC đề xuất">{draft.wish_processor_name}</PlainField>
+        <PlainField label="Mã BDM BTP">{draft.bdm_btp_code}</PlainField>
+        <PlainField label={PRICE_LABEL}>
+          {draft.min_sale_price > 0 && formatUnitPrice(draft.min_sale_price)}
+        </PlainField>
+        <PlainField label="Vật tư khác (ngoài chai, túi, nhãn, thùng)">
+          {draft.other_material_note}
+        </PlainField>
+        <PlainField label="NVL khách mang qua">{draft.customer_material_note}</PlainField>
+        <PlainField label="Yêu cầu khác" full multiline>
+          {draft.note}
+        </PlainField>
+        {saved && (
+          <GroupNote>
+            Yêu cầu đã gửi duyệt nên khóa, muốn sửa thì nhờ Trưởng phòng trả lại.
+          </GroupNote>
+        )}
+      </FieldGroup>
+    </>
+  )
+}
+
+/** Nhóm *Theo từng đơn* (plan điều 62): chỉ khi dòng lên từ hai đơn trở lên. Đọc lại thẻ đơn liên kết, lọc theo dòng. */
+function PerOrderGroup({ requestId, lineId }: { requestId: number; lineId: number }) {
+  const { data } = useRequestOrders(requestId)
+  const rows = (data?.items ?? []).filter((item) => item.request_line_id === lineId)
+  if (rows.length === 0) return null
+  return (
+    <section aria-label="Theo từng đơn" className="space-y-2">
+      <h3 className="border-b pb-1 text-sm font-semibold">Theo từng đơn</h3>
+      <div className="overflow-x-auto rounded-md border">
+        <table className="w-full text-sm">
+          <thead className="bg-row-head text-left">
+            <tr>
+              <th className="px-3 py-1.5 font-medium">Đơn hàng</th>
+              <th className="px-3 py-1.5 font-medium">Nơi gia công</th>
+              <th className="px-3 py-1.5 text-right font-medium">Số đặt</th>
+              <th className="px-3 py-1.5 font-medium">Dự kiến có hàng</th>
+              <th className="px-3 py-1.5 text-right font-medium">NCC đã làm</th>
+              <th className="px-3 py-1.5 text-right font-medium">Đã nhận về</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={`${row.order_code}-${row.product_code}`} className="border-t">
+                <td className="px-3 py-1.5">
+                  {row.order_id ? (
+                    <Link
+                      className="font-medium text-primary hover:underline"
+                      to={appRoutes.production.orderDetail(row.order_id)}
+                    >
+                      {row.order_code}
+                    </Link>
+                  ) : (
+                    <span className="font-medium">{row.order_code}</span>
+                  )}
+                </td>
+                <td className="px-3 py-1.5">{row.processor_name}</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">
+                  {formatQuantity(row.qty_ordered)}
+                </td>
+                <td className="px-3 py-1.5">
+                  {row.expected_date ? (
+                    formatDate(row.expected_date)
+                  ) : (
+                    <span className="text-muted-foreground">Chưa có ngày</span>
+                  )}
+                </td>
+                <td className="px-3 py-1.5 text-right tabular-nums">
+                  {formatQuantity(row.qty_produced)}
+                </td>
+                <td className="px-3 py-1.5 text-right tabular-nums">
+                  {formatQuantity(row.qty_received)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+/** Popup sửa ở trang tạo và phiếu nháp (mẫu `rfPop`). */
+function EditBody({
+  draft,
+  unit,
+  processors,
+  dateInvalid,
+  onDraft,
+  onDateInvalid,
+}: {
+  draft: RequestLineDraft
+  unit: string
+  processors: RequestOption[]
+  dateInvalid: boolean
+  onDraft: (line: RequestLineDraft) => void
+  onDateInvalid: (invalid: boolean) => void
+}) {
+  const remainder = cartonRemainderText(draft)
+  const patch = (values: Partial<RequestLineDraft>) => onDraft({ ...draft, ...values })
+  const textField = ({ key, label, maxLength }: (typeof REQUEST_TEXT_FIELDS)[number]) => (
+    <EditField key={key} id={`request-line-${key}`} label={label}>
+      <Input
+        id={`request-line-${key}`}
+        value={draft[key]}
+        maxLength={maxLength}
+        onChange={(event) => patch({ [key]: event.target.value })}
+      />
+    </EditField>
+  )
+  return (
+    <>
+      <FieldGroup title="Số lượng và ngày" className="lg:grid-cols-3">
+        <EditField id="request-line-qty-carton" label="Thùng">
+          <NumberInput
+            id="request-line-qty-carton"
+            value={draft.qty_carton}
+            maxDecimals={3}
+            onChange={(value) => onDraft(setCartonQty(draft, value))}
+          />
+        </EditField>
+        <EditField id="request-line-pack-size" label={`Quy cách (${unit} một thùng)`}>
+          <NumberInput
+            id="request-line-pack-size"
+            value={draft.pack_size}
+            decimals={false}
+            onChange={(value) => onDraft(setPackSize(draft, value))}
+          />
+        </EditField>
+        <EditField id="request-line-qty" label={draft.unit_name || 'Chai, gói'}>
+          <NumberInput
+            id="request-line-qty"
+            value={draft.qty}
+            maxDecimals={3}
+            onChange={(value) => onDraft(setBottleQty(draft, value))}
+          />
+          {draft.pack_size <= 0 ? (
+            <p className="text-xs text-destructive">Chưa có quy cách</p>
+          ) : (
+            remainder && <p className="text-xs text-muted-foreground">{remainder}</p>
+          )}
+        </EditField>
+        <EditField id="request-line-need-date" label="Ngày yêu cầu sẵn kho">
+          <DateCellInput
+            id="request-line-need-date"
+            value={draft.need_date}
+            onChange={(value) => patch({ need_date: value })}
+            onInvalidChange={onDateInvalid}
+          />
+          {dateInvalid && <p className="text-xs text-destructive">Ngày không hợp lệ</p>}
+        </EditField>
+        <EditField id="request-line-processor" label="NCC đề xuất">
+          <SearchSelect
+            clearable
+            value={draft.wish_processor_id ? String(draft.wish_processor_id) : ''}
+            options={processors.map((processor) => ({
+              value: String(processor.id),
+              label: processor.name,
+              hint: processor.code,
+            }))}
+            placeholder="Chọn nơi gia công"
+            ariaLabel="NCC đề xuất"
+            className="w-full"
+            onChange={(value) =>
+              patch({
+                wish_processor_id: value ? Number(value) : null,
+                wish_processor_name:
+                  processors.find((processor) => String(processor.id) === value)?.name ?? '',
+              })
+            }
+          />
+        </EditField>
+      </FieldGroup>
+
+      <FieldGroup title="Thông tin thêm" className="lg:grid-cols-3">
+        <EditField id="request-line-kind" label="Loại yêu cầu">
+          <Select
+            value={String(draft.request_kind)}
+            onValueChange={(next) => patch({ request_kind: Number(next) })}
+          >
+            <SelectTrigger id="request-line-kind" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {REQUEST_KIND_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={String(option.value)}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </EditField>
+        {REQUEST_TEXT_FIELDS.slice(0, 1).map(textField)}
+        <EditField id="request-line-price" label={PRICE_LABEL}>
+          <NumberInput
+            id="request-line-price"
+            value={draft.min_sale_price}
+            maxDecimals={4}
+            onChange={(value) => patch({ min_sale_price: value })}
+          />
+        </EditField>
+        {REQUEST_TEXT_FIELDS.slice(1).map(textField)}
+        <EditField id="request-line-note" label="Yêu cầu khác" full>
+          <Textarea
+            id="request-line-note"
+            rows={2}
+            value={draft.note}
+            maxLength={500}
+            onChange={(event) => patch({ note: event.target.value })}
+          />
+        </EditField>
+      </FieldGroup>
+    </>
+  )
+}
+
+function EditField({
+  id,
+  label,
+  full,
+  children,
+}: {
+  id: string
+  label: string
+  full?: boolean
+  children: ReactNode
+}) {
   return (
     <div className={cn('min-w-0 space-y-1.5', full && 'col-span-full')}>
       <Label htmlFor={id}>{label}</Label>
       {children}
     </div>
   )
+}
+
+/** Câu nhỏ cuối nhóm, nói vì sao các ô của nhóm không sửa được ở đây. */
+function GroupNote({ children }: { children: ReactNode }) {
+  return <p className="col-span-full text-xs text-muted-foreground">{children}</p>
 }

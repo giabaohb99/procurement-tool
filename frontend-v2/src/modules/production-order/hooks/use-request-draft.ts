@@ -35,14 +35,23 @@ function initialValues(request: ProductionRequestDetail | null): RequestDraftVal
 }
 
 /** Giữ mục đang lưu trên yêu cầu dù danh mục không còn trả về (đã ngừng dùng), kẻo ô hiện số thay cho tên. */
-function withCurrent(options: RequestOption[], id: number | null | undefined, name = ''): RequestOption[] {
+function withCurrent(
+  options: RequestOption[],
+  id: number | null | undefined,
+  name = '',
+): RequestOption[] {
   return !id || options.some((option) => option.id === id) ? options : [{ id, name }, ...options]
 }
 
 /** Gõ rồi trả về đúng số cũ thì coi như chưa đổi gì: nút Lưu mờ lại, rời trang không hỏi (như `useOrderDraft`). */
 function sameValues(a: RequestDraftValues, b: RequestDraftValues): boolean {
   const content = ({ lines, ...head }: RequestDraftValues) =>
-    JSON.stringify([head.companyId, head.brandId, head.note, lines.map((line) => [line.key, toRequestLineInput(line)])])
+    JSON.stringify([
+      head.companyId,
+      head.brandId,
+      head.note,
+      lines.map((line) => [line.key, toRequestLineInput(line)]),
+    ])
   return content(a) === content(b)
 }
 
@@ -66,10 +75,10 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
   const base = useMemo(() => initialValues(request), [request])
   const [draft, setDraft] = useState<RequestDraftValues | null>(null)
   /**
-   * Mốc `updated_at` lúc bắt đầu gõ (L25). Gửi mốc này chứ không gửi mốc mới nhất: trang tự tải lại trong lúc đang gõ thì
+   * Số `content_version` lúc bắt đầu gõ (L25). Gửi mốc này chứ không gửi mốc mới nhất: trang tự tải lại trong lúc đang gõ thì
    * mốc mới nhất đã gồm phần người khác vừa lưu, gửi nó là đè im lặng.
    */
-  const [startedAt, setStartedAt] = useState<string | undefined>(undefined)
+  const [startedAt, setStartedAt] = useState<number | undefined>(undefined)
   const [requestDate] = useState(() => request?.request_date ?? todayIso())
   /** Lần bấm gần nhất: Lưu chỉ đòi công ty, Gửi duyệt đòi thêm thương hiệu. */
   const [checked, setChecked] = useState<'draft' | 'submit' | null>(null)
@@ -89,7 +98,7 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
   const companyId = values.companyId ?? (companies.length === 1 ? companies[0].id : null)
 
   const update = (change: (values: RequestDraftValues) => RequestDraftValues) => {
-    if (draft === null) setStartedAt(request?.updated_at)
+    if (draft === null) setStartedAt(request?.content_version)
     setDraft((now) => {
       const next = change(now ?? base)
       return sameValues(next, base) ? null : next
@@ -114,9 +123,15 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
   }
   /** Dòng nhân bản nằm ngay dưới dòng gốc, con trỏ vào ô mã hàng của nó để đổi mã. */
   const duplicateLine = (index: number) => {
-    updateLines((now) => [...now.slice(0, index + 1), duplicateRequestLine(now[index]), ...now.slice(index + 1)])
+    updateLines((now) => [
+      ...now.slice(0, index + 1),
+      duplicateRequestLine(now[index]),
+      ...now.slice(index + 1),
+    ])
     setLineErrors({})
-    setTimeout(() => form?.querySelector<HTMLElement>(`[aria-label="Mã hàng dòng ${index + 2}"]`)?.focus())
+    setTimeout(() =>
+      form?.querySelector<HTMLElement>(`[aria-label="Mã hàng dòng ${index + 2}"]`)?.focus(),
+    )
   }
   const markDateInvalid = (lineKey: string, invalid: boolean) =>
     setInvalidDateKeys((now) => {
@@ -129,7 +144,9 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
   const showLineErrors = (errors: Record<number, RequestLineErrors>) => {
     setLineErrors(errors)
     //  Đợi các câu lỗi vẽ ra rồi mới cuộn tới câu đầu tiên.
-    setTimeout(() => form?.querySelector('[data-line-error]')?.scrollIntoView?.({ block: 'center' }))
+    setTimeout(() =>
+      form?.querySelector('[data-line-error]')?.scrollIntoView?.({ block: 'center' }),
+    )
   }
 
   /**
@@ -152,7 +169,7 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
       return null
     }
 
-    const version = draft ? startedAt : request?.updated_at
+    const version = draft ? startedAt : request?.content_version
     busyRef.current = true
     try {
       return await save.mutateAsync({
@@ -165,7 +182,7 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
           submit,
           lines: values.lines.map(toRequestLineInput),
           //  L25: máy chủ so với bản đang lưu, lệch thì 409 thay vì đè mất phần người khác vừa lưu.
-          ...(version && { updated_at: version }),
+          ...(version !== undefined && { content_version: version }),
         },
       })
     } catch (error) {
@@ -205,7 +222,9 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
     processors,
     headerErrors: {
       company_id: serverErrors.company_id || (checked !== null && !companyId ? 'Chọn công ty' : ''),
-      brand_id: serverErrors.brand_id || (checked === 'submit' && !values.brandId ? 'Chọn thương hiệu' : ''),
+      brand_id:
+        serverErrors.brand_id ||
+        (checked === 'submit' && !values.brandId ? 'Chọn thương hiệu' : ''),
     },
     lineErrors,
     attachForm: setForm,
