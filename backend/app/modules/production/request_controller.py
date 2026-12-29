@@ -81,7 +81,8 @@ def _actions(db: Session, req: ProductionRequest, user, lines: list[ProductionRe
 
 
 def _detail(db: Session, req: ProductionRequest, user, warnings: list | None = None) -> dict:
-    out = request_query.detail(db, req, lambda lines: _actions(db, req, user, lines))
+    out = request_query.detail(db, req, lambda lines: _actions(db, req, user, lines),
+                               can_open_order=_can_open_order(db, user))
     if warnings is not None:
         out["warnings"] = warnings
     return out
@@ -107,7 +108,8 @@ EXPORT_COLUMNS = [
     Col("product_code", "Mã hàng", width=14), Col("request_kind_label", "Loại yêu cầu", width=12),
     Col("pack_size", "Quy cách thùng", "int", 10),
     Col("qty_carton", "SL (thùng)", "qty", 12), Col("qty", "SL (chai, gói)", "qty", 14),
-    Col("need_date", "Ngày yêu cầu sẵn kho", "date", 14), Col("wish_processor_name", "NCC đề xuất", width=24),
+    Col("need_date", "Ngày yêu cầu sẵn kho", "date", 14), Col("line_expected_date", "Dự kiến có hàng", "date", 14),
+    Col("wish_processor_name", "NCC đề xuất", width=24),
     Col("qty_ordered", "Đã lên đơn", "qty", 12), Col("qty_received", "Đã nhận về", "qty", 12),
     Col("received_pct", "Đã nhận về (%) của yêu cầu", "percent", 12),
 ]

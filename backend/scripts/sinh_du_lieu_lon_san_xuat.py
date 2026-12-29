@@ -322,10 +322,9 @@ def gen_requests(ld: Loader, rng: random.Random, base: dict, args) -> dict:
                           "product_code": base["product_code"][pid], "unit_id": base["unit_id"], "pack_size": pack,
                           "qty_carton": Decimal(cartons), "qty": qty, "need_date": rdate + timedelta(days=rng.randint(10, 60)),
                           "wish_processor_id": pick_processor(rng, base) if rng.random() < 0.8 else None,
-                          "request_kind": rng.choice(["Mới", "Xử lý"]), "bdm_btp_code": "", "label_plan_ref": "",
-                          "semi_plan_ref": "", "other_material_note": "", "customer_material_note": "",
-                          "label_approval": rng.randint(0, 1), "packaging_survey": rng.randint(0, 1),
-                          "min_sale_price": None, "note": "", "qty_ordered": Decimal("0"), "qty_produced": Decimal("0"),
+                          #  1 Mới, 2 Xử lý (sxdh839); bốn ô nhãn nay ở dòng đơn (sxdh843).
+                          "request_kind": rng.choice([1, 2]), "bdm_btp_code": "", "other_material_note": "",
+                          "customer_material_note": "", "min_sale_price": None, "note": "", "qty_ordered": Decimal("0"), "qty_produced": Decimal("0"),
                           "qty_received": Decimal("0"), "is_open": False})
         if len(reqs) >= args.lo:
             ld.insert(T_REQ, reqs)
