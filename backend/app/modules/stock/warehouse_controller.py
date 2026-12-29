@@ -219,6 +219,28 @@ def item_lots_view(product_code: str, request: Request, db: Session = Depends(ge
     return success(item_lots.build_item_lots(_viewer(db, user), product_code, _params(request)))
 
 
+@router.get("/items/{product_code}/moves")
+def item_moves_view(product_code: str, request: Request, db: Session = Depends(get_db),
+                    user=Depends(require(STOCK, "read"))):
+    """Bảng phiếu của chi tiết mã có trang (màn Lô hàng đợt 1): `site_id`, `company_id`, `brand_id`, `date_from`, `date_to`,
+    `serial`, `sort` (date, doc_code, in_qty, out_qty; mặc định -date), `page`, `page_size` (mặc định 10, tối đa 100).
+    *Tồn sau* luôn theo thứ tự thời gian; `opening_qty` chỉ có khi xếp theo ngày và không lọc seri."""
+    from . import item_moves
+
+    return success(item_moves.build_item_moves(_viewer(db, user), product_code, _params(request)))
+
+
+@router.get("/items/{product_code}/purchase-orders")
+def item_purchase_orders_view(product_code: str, request: Request, db: Session = Depends(get_db),
+                              user=Depends(require(STOCK, "read"))):
+    """Bảng ĐMH của chi tiết mã có trang (màn Lô hàng đợt 1): `site_id`, `company_id`, `date_from`, `date_to` (Ngày đặt),
+    `sort` (order_date, po_code, remaining_qty; mặc định -order_date), `page`, `page_size`. Thiếu quyền xem tiền, ĐMH hoặc
+    yêu cầu thanh toán thì `visible` false, không có dòng."""
+    from . import item_moves
+
+    return success(item_moves.build_item_purchase_orders(_viewer(db, user), product_code, _params(request)))
+
+
 @router.get("/items/{product_code}/flow")
 def item_flow_view(product_code: str, request: Request, db: Session = Depends(get_db),
                    user=Depends(require(STOCK, "read"))):
