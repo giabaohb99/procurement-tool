@@ -51,7 +51,9 @@ export function PlainField({
 }) {
   return (
     <div className={cn('min-w-0 space-y-0.5', full && 'col-span-full')}>
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p data-slot="label" className="text-xs text-muted-foreground">
+        {label}
+      </p>
       <div className={cn('text-sm font-medium break-words', multiline && 'whitespace-pre-wrap')}>
         <ValueOrEmpty emptyText={emptyText}>{children}</ValueOrEmpty>
       </div>

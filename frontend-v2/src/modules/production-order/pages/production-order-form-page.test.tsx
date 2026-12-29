@@ -98,7 +98,20 @@ describe('M6 trang tạo Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     cleanup()
     state.perms.add('production_price.read')
     openPage(routes.orderNew)
-    expect((await screen.findByText('Thuế suất nơi gia công')).parentElement).toHaveTextContent('Máy lấy khi lưu')
+    expect((await screen.findByText('Thuế suất nơi gia công')).parentElement).toHaveTextContent('Chưa chọn nơi gia công')
+  })
+
+  it('thuế suất ở trang tạo theo nơi gia công đang chọn; máy chủ chưa trả thì ghi Máy lấy khi lưu', async () => {
+    state.perms.add('production_price.read')
+    const processors = getMockDb().processors as { id: number; name: string; vat_rate?: string }[]
+    processors.forEach((option) => (option.vat_rate = '0.08'))
+    openPage(routes.orderNewFromLines([2201, 2202]))
+    const cell = async () => (await screen.findByText('Thuế suất nơi gia công')).parentElement
+    await waitFor(async () => expect(await cell()).toHaveTextContent('8%'))
+    cleanup()
+    processors.forEach((option) => delete option.vat_rate)
+    openPage(routes.orderNewFromLines([2201, 2202]))
+    await waitFor(async () => expect(await cell()).toHaveTextContent('Máy lấy khi lưu'))
   })
 
   it('bỏ một dòng trước khi lưu; còn một dòng thì không còn nút bỏ', async () => {

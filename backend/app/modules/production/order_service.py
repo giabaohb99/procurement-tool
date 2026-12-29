@@ -512,6 +512,12 @@ def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user, *
     owner_change = "owner_id" in fields and data.owner_id != order.owner_id
     if owner_change and not can_edit_owner:
         raise HTTPException(403, "Chỉ Quản lý sản xuất đổi người phụ trách")
+    if owner_change:
+        #  Khóa dòng rồi đầu đơn như đóng, hủy đơn (rà Agent 5): lượt đóng, hủy song song đi trước thì lượt này thấy đơn đã đóng.
+        order_id = order.id
+        lock_order_tree(db, [order_id])
+        order = db.get(ProductionOrder, order_id)
+        owner_change = data.owner_id != order.owner_id
     if owner_change and is_closed(order):
         raise HTTPException(409, "Đơn đã đóng hoặc đã hủy: không đổi người phụ trách; ghi chú vẫn sửa được")
     errors = []
