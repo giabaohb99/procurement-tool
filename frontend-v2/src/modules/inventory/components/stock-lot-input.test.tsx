@@ -159,6 +159,7 @@ describe('ô Lô gõ thẳng ở dòng nhập (plan 261229 mục 4)', () => {
     renderLine({ supplierId: null })
     await user.type(box(), 'N1{Enter}')
     expect(await screen.findByRole('button', { name: 'Dùng lô của Nhà A' })).toBeInTheDocument()
+    expect(screen.getByText('Số lô này có ở nhiều nơi làm ra. Chọn một:')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Tạo lô mới cho nơi này' })).toBeNull()
   })
 
@@ -230,11 +231,17 @@ describe('máy chủ trả 409 lot_ambiguous lúc lưu', () => {
 
   it('dòng đang ghi Lô mới đổi sang cho chọn; chọn tạo mới thì gửi lot_create_new', async () => {
     const user = userEvent.setup()
-    const { payload } = renderLine({ line: { lot_no: 'N1', lot_conflict: readLotConflict(error)!.conflict } })
+    const { payload } = renderLine({ line: { lot_no: 'N1', lot_conflict: { ...readLotConflict(error)!.conflict, supplierId: 7 } } })
     expect(screen.getByRole('button', { name: 'Dùng lô của Nhà B' })).toBeInTheDocument()
     expect(screen.queryByText('Lô mới')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Tạo lô mới cho nơi này' }))
     expect(payload()).toMatchObject({ lot_no: 'N1', lot_create_new: true })
     expect(await screen.findByText('Lô mới')).toBeInTheDocument()
+  })
+
+  it('đổi nhà cung cấp của phiếu thì bỏ danh sách lô của lần lưu trước, hỏi lại theo nhà mới', async () => {
+    renderLine({ supplierId: 8, line: { lot_no: 'N1', lot_conflict: { ...readLotConflict(error)!.conflict, supplierId: 7 } } })
+    expect(await screen.findByText('Lô mới')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Dùng lô của Nhà B' })).toBeNull()
   })
 })

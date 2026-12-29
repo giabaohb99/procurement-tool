@@ -511,6 +511,8 @@ export interface StockBalance {
 export interface LotConflict {
   lots: LotMatchItem[]
   canCreate: boolean
+  /** Nhà cung cấp của phiếu lúc lưu: đổi nhà cung cấp rồi thì danh sách này hết đúng, màn bỏ qua. */
+  supplierId?: number | null
 }
 
 /** Dòng phiếu đang sửa trên màn: id có khi dòng đã lưu; khóa `key` để React giữ đúng dòng khi thêm, bớt. */

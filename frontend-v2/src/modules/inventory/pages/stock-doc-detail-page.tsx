@@ -607,7 +607,7 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
     } catch (error) {
       //  Câu lỗi đã hiện ở thông báo chung; trùng số lô thì bày thêm các lô để chọn ngay ở dòng.
       const found = readLotConflict(error)
-      if (found) setLines((current) => withLotConflict(current, found.lineNo, found.conflict))
+      if (found) setLines((current) => withLotConflict(current, found.lineNo, { ...found.conflict, supplierId: header.partner_id }))
       return null
     }
   }

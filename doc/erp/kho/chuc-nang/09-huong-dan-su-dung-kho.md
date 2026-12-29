@@ -930,7 +930,7 @@ Người không có quyền xem tồn chỉ thấy số lô và hạn dùng, kh�
 |---|---|---|
 | *Lô đã có* kèm hạn dùng | Mã này đã có đúng lô đó | Không phải làm gì, máy gắn lô khi lưu |
 | *Lô mới* | Mã chưa có lô này | Điền **Ngày sản xuất**, **Hạn dùng** nếu biết. Để trống hạn dùng thì máy tính từ ngày sản xuất cộng **Số ngày hạn dùng** của mã (xem mục cuối bài) |
-| *Số lô này đã có ở nơi khác. Chọn một:* | Trùng số với lô của nơi làm ra khác | Đúng là lô đó thì bấm **Dùng lô của** nơi ấy; hàng của nhà cung cấp trên phiếu thì bấm **Tạo lô mới cho nơi này** |
+| *Số lô này đã có ở nơi khác. Chọn một:* | Trùng số với lô của nơi làm ra khác. Phiếu không có nhà cung cấp thì câu là *Số lô này có ở nhiều nơi làm ra. Chọn một:* | Đúng là lô đó thì bấm **Dùng lô của** nơi ấy; hàng của nhà cung cấp trên phiếu thì bấm **Tạo lô mới cho nơi này** |
 | *Có phải lô L-0512 không?* | Gõ *L0512*, gần giống một lô đã có, chỉ khác dấu gạch, dấu chấm hay khoảng trắng | Gõ thiếu dấu thì bấm **Dùng L-0512**; đúng là lô khác thì để nguyên |
 
 - Chữ hoa, chữ thường không tính là khác: gõ *l03* vẫn ra lô *L03*. Để trống ô Lô là hàng không lô.

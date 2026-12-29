@@ -41,8 +41,9 @@ export function StockLotInput({ line, productId, warehouseId, supplierId, update
   const [checked, setChecked] = useState(typed)
   const settled = Boolean(typed) && checked === typed
   const { data } = useLotMatch(productId, settled ? typed : '', supplierId)
-  const verdict: LotVerdict | null = line.lot_conflict
-    ? { kind: 'ask', ...line.lot_conflict }
+  const conflict = line.lot_conflict && (line.lot_conflict.supplierId ?? null) === supplierId ? line.lot_conflict : null
+  const verdict: LotVerdict | null = conflict
+    ? { kind: 'ask', lots: conflict.lots, canCreate: conflict.canCreate }
     : settled && data
       ? judgeLot(data, supplierId, Boolean(line.lot_create_new))
       : null
@@ -91,7 +92,7 @@ export function StockLotInput({ line, productId, warehouseId, supplierId, update
 
       {verdict?.kind === 'ask' && (
         <div role="status" className="space-y-1 text-[11px] text-amber-700 dark:text-amber-400">
-          <p>Số lô này đã có ở nơi khác. Chọn một:</p>
+          <p>{verdict.canCreate ? 'Số lô này đã có ở nơi khác. Chọn một:' : 'Số lô này có ở nhiều nơi làm ra. Chọn một:'}</p>
           {verdict.lots.map((lot) => (
             <LotSuggestion key={lot.id} onClick={() => attachLot(lot)}>
               {`Dùng lô ${lot.supplier ? `của ${lot.supplier.name}` : 'chưa ghi nơi làm ra'}`}

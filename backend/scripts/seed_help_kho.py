@@ -969,7 +969,7 @@ TREE["children"].extend([
 <tbody>
 <tr><td><em>Lô đã có</em> kèm hạn dùng</td><td>Mã này đã có đúng lô đó</td><td>Không phải làm gì, máy gắn lô khi lưu</td></tr>
 <tr><td><em>Lô mới</em></td><td>Mã chưa có lô này</td><td>Điền <strong>Ngày sản xuất</strong>, <strong>Hạn dùng</strong> nếu biết. Để trống hạn dùng thì máy tính từ ngày sản xuất cộng <strong>Số ngày hạn dùng</strong> của mã (xem mục cuối bài)</td></tr>
-<tr><td><em>Số lô này đã có ở nơi khác. Chọn một:</em></td><td>Trùng số với lô của nơi làm ra khác</td><td>Đúng là lô đó thì bấm <strong>Dùng lô của</strong> nơi ấy; hàng của nhà cung cấp trên phiếu thì bấm <strong>Tạo lô mới cho nơi này</strong></td></tr>
+<tr><td><em>Số lô này đã có ở nơi khác. Chọn một:</em></td><td>Trùng số với lô của nơi làm ra khác. Phiếu không có nhà cung cấp thì câu là <em>Số lô này có ở nhiều nơi làm ra. Chọn một:</em></td><td>Đúng là lô đó thì bấm <strong>Dùng lô của</strong> nơi ấy; hàng của nhà cung cấp trên phiếu thì bấm <strong>Tạo lô mới cho nơi này</strong></td></tr>
 <tr><td><em>Có phải lô L-0512 không?</em></td><td>Gõ <em>L0512</em>, gần giống một lô đã có, chỉ khác dấu gạch, dấu chấm hay khoảng trắng</td><td>Gõ thiếu dấu thì bấm <strong>Dùng L-0512</strong>; đúng là lô khác thì để nguyên</td></tr>
 </tbody>
 </table>
