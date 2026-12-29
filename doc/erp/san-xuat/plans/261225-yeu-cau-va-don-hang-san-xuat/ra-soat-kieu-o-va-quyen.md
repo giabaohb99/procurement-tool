@@ -327,6 +327,7 @@ Chỗ giống nhau, đã đúng chuẩn:
 | L26, L28 | | Agent 2, Agent 6 | Phần đơn đã rà đạt c6609f749 |
 | L27 | | Agent 2 | |
 | L30 | | Agent 6 | Đã có chữ *Tự lưu* (c6609f749) |
+| Điều 69 (không phải mã L) | Agent 3, cùng lượt điều 66: tự ghi *Duyệt* khi *Lưu và duyệt*, trừ khối Nguyên liệu; bỏ *Chờ duyệt* khỏi `state_options` | Agent 6 | Ca T70 i |
 
 Hai lỗi phát hiện khi rà, đã có người làm:
 - **Lưu đơn nháp là một PUT, một giao dịch.** Agent 5 cho PUT nhận thêm ba ô chữ (`note`, `processor_note`, `plan_change_note`). Đơn nháp và đơn bị trả lại chưa gửi không có ô ngày. Agent 6 bỏ hai PATCH gọi trước PUT. Trước đó, có đổi ngày hoặc ô chữ thì PUT không gửi `updated_at`, nên L25 bị tắt.
