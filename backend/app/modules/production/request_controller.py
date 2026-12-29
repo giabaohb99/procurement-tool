@@ -70,6 +70,10 @@ def _actions(db: Session, req: ProductionRequest, user, lines: list[ProductionRe
                        and _in_scope(db, req, user, "cancel")),
         "can_approve": approver,
         "can_return": approver,
+        #  Plan điều 71: Trưởng phòng KD (`approve` trong phạm vi) trả lại yêu cầu đã duyệt, chưa có đơn chưa hủy.
+        "can_return_approved": (req.status == ProductionRequestStatus.APPROVED
+                                and _in_scope(db, req, user, "approve")
+                                and not request_service.live_order_codes(db, req.id)),
         "can_copy": user_has_permission(db, user, ENTITY, "create"),   # plan điều 58
         "can_create_order": (any(waiting_qty(ln) > 0 and ln.is_open for ln in lines)
                              and user_has_permission(db, user, "production_order", "create")),
@@ -220,6 +224,20 @@ def submit_request(rid: int, data: FreshIn | None = None, db: Session = Depends(
     db.refresh(req)
     message = "Chưa gửi được yêu cầu" if warnings else f"Đã gửi duyệt yêu cầu {req.code}"
     return success(_detail(db, req, user, warnings), message)
+
+
+@router.post("/{rid}/return-approved")
+def return_approved_request(rid: int, data: ReasonIn, db: Session = Depends(get_db),
+                            user=Depends(require(ENTITY, "approve"))):
+    """Trả lại yêu cầu đã duyệt, chưa lên đơn để người lập sửa (plan điều 71, hợp đồng 5.6)."""
+    req = _scoped(db, rid, user, "approve")
+    try:
+        request_service.return_approved(db, req, data.reason, user)
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
+    db.refresh(req)
+    return success(_detail(db, req, user), f"Đã trả lại yêu cầu {req.code}")
 
 
 @router.post("/{rid}/cancel")

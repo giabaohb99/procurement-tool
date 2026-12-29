@@ -1,23 +1,28 @@
-import { Boxes, Plus } from 'lucide-react'
+import { Boxes, ListPlus, Plus } from 'lucide-react'
+import { useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { FormCard } from '@/shared/ui/form-card'
 import type { OrderDraftController } from '../hooks/use-order-draft'
+import { OrderDraftLineDialog } from './order-draft-line-dialog'
 import { OrderFormLinesTable } from './order-form-lines-table'
+import { WaitingLinePicker } from './waiting-line-picker'
 
-/** Thẻ *Sản phẩm* gõ được, dùng chung cho trang tạo và trang chi tiết của đơn nháp (plan điều 60). */
-export function OrderDraftLinesCard({
-  draft,
-  onOpenLine,
-}: {
-  draft: OrderDraftController
-  /** Mở popup dòng; trang tạo chưa có dòng nào được lưu nên không truyền. */
-  onOpenLine?: (lineId: number) => void
-}) {
+/**
+ * Thẻ *Sản phẩm* gõ được, dùng chung cho trang tạo và trang chi tiết của đơn nháp (plan điều 60, 67). Một đơn có cả dòng
+ * từ yêu cầu lẫn sản phẩm ngoài yêu cầu được.
+ */
+export function OrderDraftLinesCard({ draft }: { draft: OrderDraftController }) {
+  const { lines } = draft.values
+  const [openKey, setOpenKey] = useState<string | null>(null)
+  const [picking, setPicking] = useState(false)
+  //  Theo khóa dòng chứ không theo thứ tự: bỏ hay thêm dòng khác thì hộp vẫn trỏ đúng dòng.
+  const openIndex = lines.findIndex((line) => line.key === openKey)
+
   /** Dòng đã lưu thì hỏi trước khi bỏ; dòng mới thêm chưa lưu thì bỏ luôn (A1 chốt L28). */
   const removeLine = async (index: number) => {
-    const line = draft.values.lines[index]
+    const line = lines[index]
     if (line.id !== null) {
       const ok = await confirm({
         title: `Bỏ dòng ${index + 1}${line.product_code && `: ${line.product_code}`}?`,
@@ -33,22 +38,38 @@ export function OrderDraftLinesCard({
   return (
     <FormCard title="Sản phẩm" icon={Boxes}>
       <OrderFormLinesTable
-        lines={draft.values.lines}
-        free={draft.free}
+        lines={lines}
         hintContext={draft.hintContext}
         errors={draft.lineErrors}
         onChangeLine={draft.changeLine}
         onRemoveLine={(index) => void removeLine(index)}
         onDuplicateLine={draft.duplicateLine}
-        onOpenLine={onOpenLine}
+        onOpenLine={(index) => setOpenKey(lines[index].key)}
         actions={
-          draft.free ? (
+          <>
+            <Button type="button" variant="outline" size="sm" onClick={() => setPicking(true)}>
+              <ListPlus className="size-4" />
+              Thêm từ yêu cầu đang chờ
+            </Button>
             <Button type="button" variant="outline" size="sm" onClick={draft.addLine}>
               <Plus className="size-4" />
-              Thêm SP
+              Thêm sản phẩm ngoài yêu cầu
             </Button>
-          ) : undefined
+          </>
         }
+      />
+      <OrderDraftLineDialog
+        line={openIndex >= 0 ? lines[openIndex] : null}
+        lineNumber={openIndex + 1}
+        onApply={(line) => draft.changeLine(openIndex, line)}
+        onClose={() => setOpenKey(null)}
+      />
+      <WaitingLinePicker
+        open={picking}
+        usedLineIds={new Set(lines.map((line) => line.request_line_id).filter((id): id is number => id != null))}
+        processorId={draft.values.processorId}
+        onAdd={draft.addRequestLines}
+        onClose={() => setPicking(false)}
       />
     </FormCard>
   )

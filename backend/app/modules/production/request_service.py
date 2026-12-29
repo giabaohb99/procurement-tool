@@ -43,8 +43,6 @@ def _validate(db: Session, data: RequestIn, for_submit: bool) -> tuple[list[dict
         errors.append({"field": "company_id", "message": "Chưa chọn công ty"})
     if data.brand_id and db.get(ProductBrand, data.brand_id) is None:
         errors.append({"field": "brand_id", "message": "Thương hiệu không có trong danh mục"})
-    if data.request_date > vn_today():
-        errors.append({"field": "request_date", "message": "Ngày lập không được sau hôm nay"})
     if not data.lines:
         errors.append({"field": "lines", "message": "Yêu cầu chưa có sản phẩm nào"})
     if for_submit and not data.brand_id:
@@ -187,7 +185,10 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
         db.add(req)
     req.company_id = data.company_id
     req.brand_id = data.brand_id or None
-    req.request_date = data.request_date
+    if creating:
+        #  L08 (plan điều 61): máy đặt ngày lập là hôm nay khi tạo, giữ ngày cũ khi sửa; bỏ qua ngày gửi lên (ngày lùi làm sai
+        #  số ngày sản xuất).
+        req.request_date = vn_today()
     req.note = data.note
     req.updated_by = actor
     if not creating:
@@ -205,11 +206,22 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
         db.flush()
         return req, []
     db.commit()
-    warnings: list[dict] = []
+    warnings: list[dict] = _need_before_request(req, data)
     if data.submit:
         warnings += submit_request(db, req, user, locked=True)
     db.refresh(req)
     return req, warnings
+
+
+def _need_before_request(req: ProductionRequest, data: RequestIn) -> list[dict]:
+    """L09 (plan điều 61): ngày yêu cầu sẵn kho trước ngày lập thì nhắc theo ô, không chặn (số ngày sản xuất ra âm)."""
+    out = []
+    for i, ln in enumerate(data.lines, start=1):
+        if ln.need_date and req.request_date and ln.need_date < req.request_date:
+            out.append({"code": "need_before_request", "field": f"lines[{i}].need_date",
+                        "message": f"Dòng {i}: ngày yêu cầu sẵn kho {ln.need_date:%d/%m/%Y} trước ngày lập "
+                                   f"{req.request_date:%d/%m/%Y}"})
+    return out
 
 
 def submit_request(db: Session, req: ProductionRequest, user, content_version: int | None = None, *,
@@ -306,3 +318,50 @@ def copy_request(db: Session, src: ProductionRequest, user) -> ProductionRequest
     db.refresh(new)
     return new
 
+
+
+# ── trả lại yêu cầu đã duyệt (plan điều 71) ─────────────────────────────────
+
+
+def live_order_codes(db: Session, request_id: int) -> list[str]:
+    """Mã các đơn CHƯA HỦY (kể cả đã đóng) đang chứa dòng của yêu cầu. Một câu."""
+    from app.core.production_codes import ProductionOrderStatus
+
+    from .model import ProductionOrder, ProductionOrderLine
+
+    rows = (db.query(ProductionOrder.code)
+            .join(ProductionOrderLine, ProductionOrderLine.order_id == ProductionOrder.id)
+            .join(ProductionOrderLineRequest, ProductionOrderLineRequest.order_line_id == ProductionOrderLine.id)
+            .join(ProductionRequestLine, ProductionRequestLine.id == ProductionOrderLineRequest.request_line_id)
+            .filter(ProductionRequestLine.request_id == request_id, ProductionOrder.is_deleted.is_(False),
+                    ProductionOrder.status != int(ProductionOrderStatus.CANCELLED))
+            .distinct().order_by(ProductionOrder.code).all())
+    return [code or "" for (code,) in rows]
+
+
+def return_approved(db: Session, req: ProductionRequest, reason: str, user) -> None:
+    """Trưởng phòng Kinh doanh trả lại yêu cầu ĐÃ DUYỆT, chưa lên đơn (plan điều 71): yêu cầu về *Bị trả lại*, dòng rời thẻ
+    *Chờ lên đơn*, người lập sửa rồi gửi duyệt lại. Kiểm dưới khóa: khóa các dòng yêu cầu làm câu đầu (cùng chiều với lập đơn,
+    `order_service.save_order` khóa dòng yêu cầu trước), nên người đang lên đơn cùng lúc thì một trong hai đi sau và thấy bản
+    mới. Đã có đơn chưa hủy (kể cả đã đóng) thì 409."""
+    actor = getattr(user, "id", 0) or 0
+    reason = require_reason(reason)
+    req_id = req.id
+    line_ids = [r[0] for r in db.query(ProductionRequestLine.id).filter(ProductionRequestLine.request_id == req_id)]
+    lock_fresh(db, ProductionRequestLine, line_ids)
+    db.query(ProductionRequest.id).filter(ProductionRequest.id == req_id).with_for_update().all()
+    db.expire_all()
+    req = db.get(ProductionRequest, req_id)
+    if req.status != int(ProductionRequestStatus.APPROVED):
+        raise HTTPException(409, "Chỉ trả lại được yêu cầu đã duyệt mà chưa lên đơn")
+    codes = live_order_codes(db, req_id)
+    if codes:
+        raise HTTPException(409, f"Yêu cầu đã lên đơn {', '.join(codes)} nên không trả lại được; cần đổi thì hủy đơn "
+                                 "trước hoặc ghi ở phần Trao đổi")
+    req.status = int(ProductionRequestStatus.RETURNED)
+    req.decision_reason = reason[:500]
+    req.updated_by = actor
+    recompute_requests(db, [req.id])   # dòng rời thẻ Chờ lên đơn (`is_open`)
+    record(db, actor, ENTITY, req.id, "return", f"Trả lại yêu cầu đã duyệt: {reason}", doc_code=req.code or "",
+           commit=False)
+    db.commit()

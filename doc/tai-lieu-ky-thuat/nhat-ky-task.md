@@ -137,6 +137,10 @@ Ngày đủ NVL của đơn (plan 18.2): gói chính của đơn trả ngày mu�
 
 Điều 70 và L14: hộp đổi trạng thái có nhóm, câu giải thích và gợi ý trạng thái hợp với đơn (không chặn), hủy đơn tách riêng; lý do chỉ bắt buộc với Tạm ngưng, Chờ phương án, Hủy đơn; máy nhớ trạng thái tự động lúc đặt tay để nhắc khi tiến độ đã sang bước khác (migration sxdh842). Chỉ Quản lý sản xuất đổi người phụ trách, chọn trong người có quyền ghi đơn của công ty, có lịch sử; đơn đã đóng, đã hủy không đổi người phụ trách và ngày đơn. Bài kiểm test_doi_trang_thai_san_xuat_dieu70.py.
 
+Điều 71: Trưởng phòng Kinh doanh trả lại được yêu cầu đã duyệt mà chưa có đơn chưa hủy, kèm lý do; kiểm dưới khóa các dòng yêu cầu cùng chiều với lập đơn; dòng rời thẻ Chờ lên đơn. Bài kiểm test_tra_lai_yeu_cau_da_duyet_dieu71.py.
+
+L08, L09, L13: máy đặt ngày lập yêu cầu là hôm nay khi tạo, giữ khi sửa, bỏ qua ngày gửi lên; ngày sẵn kho trước ngày lập chỉ nhắc; hạ số đặt dưới số đã nhận về chỉ nhắc, số còn phải làm không hiện âm. Bài kiểm test_ngay_va_so_dat_san_xuat_l08_l13.py.
+
 Điều 64 (thẻ Công nợ nơi gia công, không đổi cách tính tiền): thẻ trả thêm ba phần không chồng nhau cộng đúng tổng phải trả (đã trả, đang đề nghị, chưa đề nghị); mỗi khoản có số hóa đơn, người lập, ba phần của khoản và các yêu cầu thanh toán chạm khoản kèm phần tiền; danh sách dòng đã nhập mà chưa có đơn giá; cờ ẩn thẻ. Yêu cầu bị từ chối và phiếu trả trước không tính vào đang đề nghị. Bài kiểm test_the_cong_no_san_xuat_dieu64.py.
 
 Điều 66 (nhóm ô của khung bộ phận): định nghĩa ô có nhóm hiển thị, nhãn ngắn, hàng và cột của bảng cấu thành (migration sxdh840 điền cho ô đang có, không đổi khóa ô, không mất giá trị); khung trả danh sách nhóm theo thứ tự hiện, nhóm hai ngày đủ đứng đầu. Điều 69: khung bộ phận không còn lựa chọn Chờ duyệt ở bộ trạng thái chung (dữ liệu cũ hiện như chưa ghi); Lưu và duyệt thì dòng chưa ghi kết quả được máy ghi Duyệt, trừ khối Nguyên liệu. Sửa thêm hai ý rà của Agent 4 ở điều 61: kho ngừng dùng không nhận; so chữ danh mục không gộp khoảng trắng. Bài kiểm test_nhom_o_bo_phan_san_xuat_dieu66.py.
