@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { COMPACT_PAGINATION } from './compact-pagination'
 import { DataTablePagination } from './data-table-pagination'
 
 function build(over: { page?: number; pageSize?: number; total: number }) {
@@ -76,5 +77,43 @@ describe('DataTablePagination', () => {
     //  10 người: chọn 10 dòng ra đúng một trang, không phải hai.
     build({ total: 10 })
     expect(oSoDong()).not.toBeInTheDocument()
+  })
+})
+
+describe('COMPACT_PAGINATION (bảng trong thẻ của trang chi tiết, plan 261229 mục 5)', () => {
+  function buildCompact(total: number, page = 1, pageSize = 10) {
+    return render(
+      <DataTablePagination
+        {...COMPACT_PAGINATION}
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPageChange={vi.fn()}
+        onPageSizeChange={vi.fn()}
+        unitLabel="phiếu"
+      />,
+    )
+  }
+
+  it('ghi khoảng dòng đang xem, trang cuối dừng ở tổng', () => {
+    const { unmount } = buildCompact(247)
+    expect(screen.getByText('dòng · 1–10 trong 247 phiếu')).toBeInTheDocument()
+    unmount()
+    buildCompact(247, 25)
+    expect(screen.getByText('dòng · 241–247 trong 247 phiếu')).toBeInTheDocument()
+  })
+
+  it('từ 10 dòng trở xuống thì không hiện gì, 11 dòng thì có', () => {
+    const { container, unmount } = buildCompact(10)
+    expect(container).toBeEmptyDOMElement()
+    unmount()
+    buildCompact(11)
+    expect(screen.getByRole('button', { name: 'Trang 2' })).toBeInTheDocument()
+  })
+
+  it('chọn 50 dòng cho 23 phiếu thì ô chọn vẫn còn để quay về 10', () => {
+    buildCompact(23, 1, 50)
+    expect(screen.getByRole('combobox', { name: 'Số dòng mỗi trang' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Trang sau' })).not.toBeInTheDocument()
   })
 })

@@ -17,6 +17,7 @@
  */
 export { DataTable, type DataTableProps } from './data-table'
 export { DataTableMobileSort } from './data-table-mobile-sort'
+export { COMPACT_PAGE_SIZE, COMPACT_PAGINATION } from './compact-pagination'
 export { PAGE_SIZE_OPTIONS } from './data-table-pagination'
 export { FilterResetButton, type FilterResetButtonProps } from './filter-reset-button'
 export { createSelectionColumn, type SelectionColumnOptions } from './selection-column'

@@ -69,8 +69,22 @@ export const DATE_RANGE_PRESETS: DateRangePreset[] = [
     ],
   },
   {
+    label: '90 ngày qua',
+    resolve: (today = new Date()) => [
+      toDateInputValue(shiftDays(today, -89)),
+      toDateInputValue(today),
+    ],
+  },
+  {
     label: 'Tháng này',
     resolve: resolveThisMonth,
+  },
+  {
+    label: 'Tháng trước',
+    resolve: (today = new Date()) => [
+      at(today.getFullYear(), today.getMonth() - 1, 1),
+      at(today.getFullYear(), today.getMonth(), 0),
+    ],
   },
   {
     label: 'Quý này',
