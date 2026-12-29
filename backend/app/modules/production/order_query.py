@@ -18,6 +18,7 @@ from .model import (ProductionOrder, ProductionOrderLine, ProductionOrderLineReq
                     ProductionRequestLine)
 from .order_rules import LATE_AFTER_DAYS, NOTICE_AFTER_DAYS, order_warning
 from .order_status import auto_status, facts_of, status_label
+from .payable_service import vat_rate_from
 from .recompute import waiting_qty
 
 ZERO = Decimal("0")
@@ -230,7 +231,9 @@ def info_dict(ln: ProductionRequestLine, code, wish_name, brand_name, requester)
 def line_extra(ln: ProductionOrderLine) -> dict:
     """Ô của dòng đơn thêm ở hợp đồng 0.9: ba ô số lượng (L11), đơn giá (controller bỏ khi người xem không có quyền), bốn ô nhãn."""
     pack = int(ln.pack_size or 0)
+    invoiced_waiting = max((ln.qty_invoiced or ZERO) - (ln.qty_received or ZERO), ZERO).quantize(Decimal("0.001"))
     return {
+        "qty_invoiced_not_received": dec(invoiced_waiting),   # điều 72: hóa đơn chưa nhận về của dòng
         "qty_carton": dec(((ln.qty_ordered or ZERO) / Decimal(pack)).quantize(Decimal("0.001"))) if pack >= 1 else None,
         "unit_price": dec(ln.unit_price) if ln.unit_price is not None else None,
         "label_approval": int(ln.label_approval or 0), "packaging_survey": int(ln.packaging_survey or 0),
@@ -429,14 +432,14 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
     #  Tên công ty, nơi gia công, người phụ trách, người đặt tay, số đơn gốc: một câu nối trái.
     setter = aliased(Employee)
     parent = aliased(ProductionOrder)
-    head = (db.query(Company.name, Supplier.name, Employee.full_name, setter.full_name, parent.code)
+    head = (db.query(Company.name, Supplier.name, Employee.full_name, setter.full_name, parent.code, Supplier.vat)
             .select_from(ProductionOrder)
             .outerjoin(Company, Company.id == ProductionOrder.company_id)
             .outerjoin(Supplier, Supplier.id == ProductionOrder.processor_id)
             .outerjoin(Employee, Employee.id == ProductionOrder.owner_id)
             .outerjoin(setter, setter.id == ProductionOrder.status_set_by)
             .outerjoin(parent, parent.id == ProductionOrder.split_from_id)
-            .filter(ProductionOrder.id == order.id).first()) or ("", "", "", "", "")
+            .filter(ProductionOrder.id == order.id).first()) or ("", "", "", "", "", None)
     out_lines = []
     for ln in lines:
         product_name, legal_name, category_name, unit_name, brand_name = names.get(ln.id, ("",) * 5)
@@ -457,9 +460,12 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
             "need_date": infos[link[0]]["need_date"] if link and link[0] in infos else None,
             "request_info": infos.get(link[0]) if link else None,
         })
-    requests: dict[int, str] = {}
+    requests: dict[int, dict] = {}
     for link in links.values():
-        requests.setdefault(link[1], link[2])
+        info = infos.get(link[0]) or {}
+        requests.setdefault(link[1], {"id": link[1], "code": link[2], "brand_name": info.get("brand_name", ""),
+                                      "requester_name": info.get("requester_name", "")})
+    needs = [i["need_date"] for i in infos.values() if i.get("need_date")]
     wish_set = {v[3] for v in links.values() if v[3]}
     auto = int(auto_status(facts_of(db, order)))
     manual_auto = (order.status_auto_at_manual if order.status_mode == int(StatusChangeMode.MANUAL) else None)
@@ -469,7 +475,10 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
         "content_version": order.content_version,   # L25: màn gửi lại khi Lưu, Gửi duyệt
         "created_at": order.created_at,
         "company_id": order.company_id, "company_name": head[0] or "",
-        "requests": [{"id": rid, "code": code} for rid, code in sorted(requests.items())],
+        #  Điều 72: thương hiệu, người lập của yêu cầu nguồn; ngày yêu cầu sẵn kho sớm nhất trong các dòng.
+        "requests": [requests[rid] for rid in sorted(requests)],
+        "earliest_need_date": min(needs) if needs else None,
+        "processor_vat_rate": dec(vat_rate_from(head[5])),   # controller bỏ khi người xem không xem được đơn giá
         "processor_id": order.processor_id, "processor_name": head[1] or "",
         "owner_id": order.owner_id, "owner_name": head[2] or "",
         "order_date": order.order_date, "sent_date": order.sent_date,

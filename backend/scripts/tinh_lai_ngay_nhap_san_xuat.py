@@ -1,0 +1,56 @@
+"""Tính lại *NCC nhập kho gần nhất* (`tab_production_order.last_receipt_date`) của mọi đơn hàng sản xuất theo luật mới (A1 29/12):
+ngày lớn nhất của lần nhập thành phẩm, mẫu, dư đang có số trong sổ (`posted_qty > 0`); lần nhận về kho, trả hàng không tính.
+
+Dùng một lần sau khi dựng mã có bản sửa ở `order_status.apply_receipt_totals`, cho các đơn đã ghi theo luật cũ (lấy cả ngày nhận
+về). Mặc định chỉ đếm, không ghi; thêm `--ghi` để ghi. Không đổi trạng thái đơn, số trên dòng hay công nợ (ngày này không dùng để
+tính trạng thái). Chạy lại được: lần sau không còn đơn nào lệch.
+
+    docker exec <api> python scripts/tinh_lai_ngay_nhap_san_xuat.py          # đếm
+    docker exec <api> python scripts/tinh_lai_ngay_nhap_san_xuat.py --ghi    # ghi
+"""
+import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+PRODUCED_KINDS = (1, 2, 3)   # nhập thành phẩm, nhập mẫu, nhập dư (order_status._PRODUCED_KINDS)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--ghi", action="store_true", help="ghi vào cơ sở dữ liệu (mặc định chỉ đếm)")
+    args = ap.parse_args()
+
+    import app.core.all_models  # noqa: F401
+    from sqlalchemy import func, or_, select
+
+    from app.core.database import SessionLocal
+    from app.modules.production.model import ProductionOrder, ProductionReceipt
+
+    newest = (select(func.max(ProductionReceipt.doc_date))
+              .where(ProductionReceipt.order_id == ProductionOrder.id, ProductionReceipt.posted_qty > 0,
+                     ProductionReceipt.kind.in_(PRODUCED_KINDS))
+              .correlate(ProductionOrder).scalar_subquery())
+    differs = or_(ProductionOrder.last_receipt_date != newest,
+                  ProductionOrder.last_receipt_date.is_(None) & newest.isnot(None),
+                  ProductionOrder.last_receipt_date.isnot(None) & newest.is_(None))
+    db = SessionLocal()
+    try:
+        rows = db.query(ProductionOrder.code, ProductionOrder.last_receipt_date, newest).filter(differs).all()
+        print(f"Đơn lệch ngày NCC nhập kho gần nhất: {len(rows)}")
+        for code, old, new in rows[:20]:
+            print(f"  {code}: {old} -> {new}")
+        if args.ghi and rows:
+            changed = (db.query(ProductionOrder).filter(differs)
+                       .update({ProductionOrder.last_receipt_date: newest}, synchronize_session=False))
+            db.commit()
+            print(f"Đã ghi {changed} đơn")
+        elif rows:
+            print("Chưa ghi gì; chạy lại với --ghi để ghi")
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    main()

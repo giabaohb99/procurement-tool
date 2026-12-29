@@ -28,7 +28,11 @@ def vat_rate_of(db: Session, order: ProductionOrder) -> Decimal:
     trăm (8 -> 0.08). Trống hoặc 0 là không tính thuế. CHỖ DUY NHẤT lấy thuế suất: đổi nguồn chỉ sửa ở đây."""
     from app.modules.supplier.model import Supplier
 
-    raw = db.query(Supplier.vat).filter(Supplier.id == order.processor_id).scalar()
+    return vat_rate_from(db.query(Supplier.vat).filter(Supplier.id == order.processor_id).scalar())
+
+
+def vat_rate_from(raw) -> Decimal:
+    """Đổi cột `vat` của nơi gia công ra tỉ lệ (dùng chung với gói đơn, hợp đồng 0.9 điều 72, để không thêm câu đọc)."""
     rate = Decimal(str(raw or 0))
     if rate > 1:
         rate = rate / 100
