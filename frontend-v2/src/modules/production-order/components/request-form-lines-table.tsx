@@ -7,11 +7,13 @@ import { Button } from '@/shared/ui/button'
 import { NumberInput } from '@/shared/ui/number-input'
 import { SearchSelect } from '@/shared/ui/search-select'
 import { cn } from '@/shared/utils/cn'
-import { formatQuantity } from '@/shared/utils/format-money'
 import type { RequestOption } from '../types/production-request'
 import {
   applyProduct,
-  requestLineQty,
+  cartonRemainderText,
+  setBottleQty,
+  setCartonQty,
+  setPackSize,
   type RequestLineDraft,
   type RequestLineErrors,
   type RequestLineField,
@@ -26,8 +28,9 @@ const COLUMNS: LinesTableColumn[] = [
   { key: 'product_name', header: 'Tên sản phẩm', width: 190, wrap: true },
   { key: 'category_name', header: 'Phân loại', width: 110, compactHidden: true },
   { key: 'unit_name', header: 'ĐVT', width: 60, compactHidden: true },
-  { key: 'qty_carton', header: 'SL (thùng) *', width: 105, minWidth: 100, hideable: false },
-  { key: 'qty', header: 'SL (chai, gói)', width: 110, align: 'right' },
+  { key: 'qty_carton', header: 'SL (thùng) *', width: 115, minWidth: 100, hideable: false },
+  { key: 'pack_size', header: 'Quy cách (chai một thùng) *', width: 125, minWidth: 110, hideable: false, wrap: true },
+  { key: 'qty', header: 'SL (chai, gói) *', width: 120, minWidth: 105, hideable: false },
   { key: 'need_date', header: 'Ngày yêu cầu sẵn kho *', width: 185, control: 'date', hideable: false },
   { key: 'wish_processor', header: 'NCC đề xuất', width: 170 },
   { key: 'actions', header: 'Thao tác', width: 120, align: 'center', hideable: false },
@@ -99,20 +102,45 @@ export function RequestFormLinesTable({
         return line.category_name
       case 'unit_name':
         return line.unit_name
-      case 'qty_carton':
+      case 'qty_carton': {
+        const remainder = cartonRemainderText(line)
         return withError(
           'qty_carton',
           <NumberInput
             aria-label={`Số thùng dòng ${position}`}
             value={line.qty_carton}
+            maxDecimals={3}
             className={cn('h-8', lineErrors.qty_carton && 'border-destructive')}
-            onChange={(value) => onChangeLine(index, { ...line, qty_carton: value })}
+            onChange={(value) => onChangeLine(index, setCartonQty(line, value))}
           />,
+          remainder && <p className="text-xs whitespace-normal text-muted-foreground">{remainder}</p>,
+        )
+      }
+      case 'pack_size':
+        return withError(
+          'pack_size',
+          <NumberInput
+            aria-label={`Quy cách thùng dòng ${position}`}
+            value={line.pack_size}
+            decimals={false}
+            className={cn('h-8', lineErrors.pack_size && 'border-destructive')}
+            onChange={(value) => onChangeLine(index, setPackSize(line, value))}
+          />,
+          //  Chưa có quy cách vẫn gõ được hai ô số lượng; chỉ nhắc, gửi duyệt mới đòi (plan điều 59).
+          line.product_id != null && line.pack_size <= 0 && !lineErrors.pack_size && (
+            <p className="text-xs whitespace-normal text-amber-700 dark:text-amber-400">Chưa có quy cách</p>
+          ),
         )
       case 'qty':
         return withError(
-          'pack_size',
-          <span className="tabular-nums">{formatQuantity(requestLineQty(line))}</span>,
+          'qty',
+          <NumberInput
+            aria-label={`Số chai, gói dòng ${position}`}
+            value={line.qty}
+            maxDecimals={3}
+            className={cn('h-8', lineErrors.qty && 'border-destructive')}
+            onChange={(value) => onChangeLine(index, setBottleQty(line, value))}
+          />,
         )
       case 'need_date':
         return withError(
@@ -205,9 +233,10 @@ export function RequestFormLinesTable({
         emptyMessage="Chưa có sản phẩm nào."
       />
       <p className="text-xs text-muted-foreground">
-        Bảng chỉ hiện các ô chính. Nút cây viết ở cột Thao tác mở đủ mọi ô của dòng: loại yêu cầu, mã BDM BTP, dự trù
-        nhãn, dự trù BTP, vật tư khác, NVL khách mang qua, NCC duyệt nhãn, khảo sát VTBB, giá bán (chỉ ghi nhận, máy
-        không kiểm), yêu cầu khác.
+        Gõ số thùng thì ra số chai, gói; gõ số chai, gói thì ra số thùng; đổi quy cách thì ô gõ sau cùng giữ nguyên. Nút
+        cây viết ở cột Thao tác mở đủ mọi ô của dòng: loại yêu cầu, mã BDM BTP, dự trù nhãn, dự trù BTP, vật tư khác, NVL
+        khách mang qua, giá bán (chỉ ghi nhận, máy không kiểm), yêu cầu khác. NCC duyệt nhãn và khảo sát VTBB do bên Sản
+        xuất ghi ở trang chi tiết sau khi gửi duyệt.
       </p>
     </div>
   )

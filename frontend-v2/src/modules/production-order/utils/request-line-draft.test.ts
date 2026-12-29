@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import {
   applyProduct,
+  cartonRemainderText,
   duplicateRequestLine,
   emptyRequestLine,
   leadDays,
   parseLineErrors,
-  requestLineQty,
+  setBottleQty,
+  setCartonQty,
+  setPackSize,
+  toRequestLineDraft,
   toRequestLineInput,
   validateRequestLine,
 } from './request-line-draft'
@@ -29,9 +33,74 @@ describe('dòng yêu cầu đang gõ', () => {
     expect(copy).toEqual({ ...source, key: copy.key, id: null })
   })
 
-  it('số chai, gói bằng số thùng nhân quy cách; chưa có quy cách thì bằng 0', () => {
-    expect(requestLineQty({ qty_carton: 50, pack_size: 100 })).toBe(5000)
-    expect(requestLineQty({ qty_carton: 50, pack_size: 0 })).toBe(0)
+  describe('ba ô số lượng tính qua lại (plan điều 59)', () => {
+    const pack20 = { ...emptyRequestLine(), pack_size: 20 }
+
+    it('quy cách 20: gõ 12 thùng ra 240 chai, chia hết thì không có ghi chú lẻ', () => {
+      const line = setCartonQty(pack20, 12)
+      expect(line).toMatchObject({ qty_carton: 12, qty: 240, qty_source: 'carton' })
+      expect(cartonRemainderText(line)).toBe('')
+    })
+
+    it('quy cách 20: gõ 250 chai ra 12,5 thùng, ghi chú 12 thùng lẻ 10', () => {
+      const line = setBottleQty(pack20, 250)
+      expect(line).toMatchObject({ qty: 250, qty_carton: 12.5, qty_source: 'qty' })
+      expect(cartonRemainderText(line)).toBe('12 thùng lẻ 10')
+    })
+
+    it('1.000 chai quy cách 12: gửi đúng 1.000 chai, số thùng làm tròn ba số lẻ', () => {
+      const input = toRequestLineInput(setBottleQty({ ...emptyRequestLine(), pack_size: 12 }, 1000))
+      expect(input.qty).toBe('1000')
+      expect(input.qty_carton).toBe('83.333')
+    })
+
+    it('đổi quy cách: ô gõ sau cùng giữ nguyên, ô kia tính lại', () => {
+      const typedBottles = setPackSize(setBottleQty(pack20, 250), 25)
+      expect(typedBottles).toMatchObject({ qty: 250, qty_carton: 10 })
+      const typedCartons = setPackSize(setCartonQty(pack20, 12), 24)
+      expect(typedCartons).toMatchObject({ qty_carton: 12, qty: 288 })
+    })
+
+    it('chưa có quy cách: gõ riêng được cả hai ô; có quy cách thì tính theo ô gõ sau cùng', () => {
+      const noPack = setBottleQty(setCartonQty(emptyRequestLine(), 5), 90)
+      expect(noPack).toMatchObject({ qty_carton: 5, qty: 90, qty_source: 'qty' })
+      expect(cartonRemainderText(noPack)).toBe('')
+      expect(setPackSize(noPack, 30)).toMatchObject({ qty: 90, qty_carton: 3 })
+    })
+
+    it('đổi mã hàng là đổi quy cách: gõ thùng thì số chai theo quy cách mới', () => {
+      const line = applyProduct(setCartonQty(emptyRequestLine(), 3), product)
+      expect(line).toMatchObject({ pack_size: 100, qty_carton: 3, qty: 300 })
+    })
+
+    it('dòng đã lưu: số chai là số gốc, đổi quy cách giữ số chai; loại yêu cầu chữ cũ đọc thành mã', () => {
+      const saved = toRequestLineDraft({
+        ...toRequestLineInput(setBottleQty(pack20, 250)),
+        id: 5,
+        line_no: 1,
+        product_id: 1,
+        product_code: 'HH-A',
+        product_name: 'Hàng mẫu A',
+        legal_name: '',
+        category_name: '',
+        unit_id: null,
+        unit_name: 'Chai',
+        lead_days: null,
+        qty_carton: '12.500',
+        qty: '250.000',
+        need_date: null,
+        wish_processor_name: '',
+        qty_ordered: '0',
+        qty_produced: '0',
+        qty_received: '0',
+        qty_skipped: '0',
+        qty_remaining: '250',
+        blocked_statuses: [],
+        request_kind: 'Xử lý' as unknown as number,
+      })
+      expect(saved).toMatchObject({ qty: 250, qty_carton: 12.5, qty_source: 'qty', request_kind: 2 })
+      expect(setPackSize(saved, 10)).toMatchObject({ qty: 250, qty_carton: 25 })
+    })
   })
 
   it('số ngày sản xuất qua năm mới, bằng 0, âm và thiếu ngày', () => {
@@ -48,10 +117,10 @@ describe('dòng yêu cầu đang gõ', () => {
 
   it('báo đủ mọi ô thiếu trong một lượt; đủ rồi thì không còn lỗi', () => {
     const empty = emptyRequestLine()
-    expect(Object.keys(validateRequestLine(empty, true)).sort()).toEqual(['need_date', 'product_id', 'qty_carton'])
-    const filled = { ...applyProduct(empty, product), qty_carton: 1, need_date: '2027-01-20' }
+    expect(Object.keys(validateRequestLine(empty, true)).sort()).toEqual(['need_date', 'product_id', 'qty'])
+    const filled = { ...setCartonQty(applyProduct(empty, product), 1), need_date: '2027-01-20' }
     expect(validateRequestLine(filled, true)).toEqual({})
-    expect(validateRequestLine({ ...filled, pack_size: 0 }, true)).toHaveProperty('pack_size')
+    expect(validateRequestLine({ ...filled, pack_size: 0 }, true)).toEqual({ pack_size: 'Chưa có quy cách thùng' })
     expect(validateRequestLine({ ...filled, pack_size: 0 }, false)).toEqual({})
   })
 
@@ -71,9 +140,10 @@ describe('dòng yêu cầu đang gõ', () => {
     expect(
       parseLineErrors([
         { field: 'lines[1].need_date', message: 'Chưa có ngày cần hàng' },
+        { field: 'lines[2].qty', message: 'Dòng 2: chưa có số lượng' },
         { field: 'lines[1].la', message: 'x' },
         { field: 'company_id', message: 'y' },
       ]),
-    ).toEqual({ 0: { need_date: 'Chưa có ngày cần hàng' } })
+    ).toEqual({ 0: { need_date: 'Chưa có ngày cần hàng' }, 1: { qty: 'Dòng 2: chưa có số lượng' } })
   })
 })

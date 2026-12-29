@@ -1,6 +1,7 @@
 import { ORDER_STATUS, orderStatusDef } from '../config/order-status'
+import { parseRequestKind, requestKindLabel } from '../config/request-line-fields'
 import { REQUEST_STATUS, requestStatusDef } from '../config/request-status'
-import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestStatus } from '../mock/mock-calc'
+import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestLineQty, requestStatus } from '../mock/mock-calc'
 import { MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
 import { getMockDb } from '../mock/mock-db'
 import { toRequestLineDraft, toRequestLineInput } from '../utils/request-line-draft'
@@ -14,6 +15,7 @@ import type {
   ProductionRequestList,
   ProductionRequestListItem,
   ProductionRequestListParams,
+  RequestLineChecks,
   RequestLineExtras,
   RequestLinkedOrders,
   RequestOption,
@@ -180,7 +182,8 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     qty_skipped: qty(progress.qty_skipped),
     qty_remaining: qty(progress.qty_remaining),
     blocked_statuses: blocked,
-    request_kind: line.request_kind ?? 'Mới',
+    request_kind: parseRequestKind(line.request_kind),
+    request_kind_label: requestKindLabel(line.request_kind),
     bdm_btp_code: line.bdm_btp_code ?? '',
     label_approval: line.label_approval ?? 0,
     packaging_survey: line.packaging_survey ?? 0,
@@ -234,6 +237,7 @@ function toDetail(request: MockRequest): ProductionRequestDetail {
       can_return: pending,
       can_create_order: approved && lines.some((line) => Number(line.qty_remaining) > 0),
       can_copy: true,
+      can_set_checks: CHECK_STATUSES.includes(status),
     },
     lines,
   }
@@ -351,19 +355,35 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
   request.company_id = input.company_id
   request.brand_name = mockName(brandOptions(), input.brand_id)
   request.note = input.note
-  request.lines = input.lines.map(({ id: lineId, qty_carton, ...line }, index): StoredLine => {
+  request.lines = input.lines.map(({ id: lineId, qty_carton, qty: qtyText, ...line }, index): StoredLine => {
     //  Mã dòng mới theo cùng luật dữ liệu gốc (số yêu cầu x 100 + thứ tự), trùng thì lấy số kế tiếp.
     const wanted = requestId * 100 + index + 1
     const newId = usedIds.includes(wanted) ? (nextLineId += 1) : wanted
-    return { ...line, need_date: line.need_date ?? '', id: lineId ?? newId, line_no: index + 1, box_qty: Number(qty_carton) }
+    const stored: StoredLine = { ...line, need_date: line.need_date ?? '', id: lineId ?? newId, line_no: index + 1, box_qty: Number(qty_carton) }
+    //  Máy chủ lưu đúng số chai người dùng gửi (plan điều 59): 1.000 chai quy cách 12 vẫn là 1.000.
+    if (qtyText !== undefined && qtyText !== '') stored.qty = Number(qtyText)
+    return stored
   })
   if (input.submit) submitTo(request)
   return toDetail(request)
 }
 
+/** Trạng thái đổi được duyệt nhãn, khảo sát VTBB (hợp đồng 5.8): đã gửi duyệt mà chưa hoàn thành, chưa hủy. */
+const CHECK_STATUSES: number[] = [REQUEST_STATUS.PENDING, REQUEST_STATUS.WAITING_ORDER, REQUEST_STATUS.IN_PROGRESS, REQUEST_STATUS.RETURNED]
+
+export async function setLineChecks(id: number, lineId: number, checks: RequestLineChecks): Promise<ProductionRequestDetail> {
+  await mockDelay()
+  const request = findRequest(id)
+  if (!CHECK_STATUSES.includes(toListItem(request).status)) throw new MockApiError('Yêu cầu ở trạng thái này không đổi được', 409)
+  const line = request.lines.find((row) => row.id === lineId) as StoredLine | undefined
+  if (!line) throw mockNotFound('dòng yêu cầu')
+  Object.assign(line, checks)
+  return toDetail(request)
+}
+
 function submitTo(request: MockRequest) {
   const errors = request.lines.flatMap((line) => [
-    ...(line.box_qty > 0 ? [] : [{ field: `lines[${line.line_no}].qty_carton`, message: `Dòng ${line.line_no}: chưa có số thùng` }]),
+    ...(requestLineQty(line) > 0 ? [] : [{ field: `lines[${line.line_no}].qty`, message: `Dòng ${line.line_no}: chưa có số lượng` }]),
     ...(line.need_date ? [] : [{ field: `lines[${line.line_no}].need_date`, message: `Dòng ${line.line_no}: chưa có ngày yêu cầu sẵn kho` }]),
   ])
   if (errors.length > 0) {
