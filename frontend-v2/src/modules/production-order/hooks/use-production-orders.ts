@@ -22,6 +22,9 @@ import {
   listOrderStatuses,
   listSplitTargets,
   patchLineChecks,
+  patchReadyDates,
+  searchDeptLookup,
+  type DeptReadyDates,
   patchOrderDates,
   reopenProductionOrder,
   resetOrderStatusAuto,
@@ -321,6 +324,34 @@ export function useDeptMutations(id: number) {
       onError,
     }),
   }
+}
+
+/** Sửa hai ngày đủ của khối đã duyệt: lưu ngay, ngày đủ của đơn tính lại theo. */
+export function useReadyDates(id: number, deptCode: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (row: DeptReadyDates) => patchReadyDates(id, deptCode, [row]),
+    onSuccess: () => {
+      toast.success('Đã lưu ngày đủ')
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.all }),
+        queryClient.invalidateQueries({ queryKey: ['audit-logs', 'production_order'] }),
+      ])
+    },
+    onError: (error) => {
+      if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
+    },
+  })
+}
+
+/** Gợi ý của ô có danh mục trong khung bộ phận. */
+export function useDeptLookup(source: string, q: string, productId?: number) {
+  return useQuery({
+    queryKey: ['production-order', 'lookup', 'dept', source, q, productId ?? 0],
+    queryFn: () => searchDeptLookup(source, q, productId),
+    staleTime: LOOKUP_STALE,
+    placeholderData: keepPreviousData,
+  })
 }
 
 /** Phần của dòng trong popup dòng đơn; chỉ gọi khi popup mở. */

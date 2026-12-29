@@ -110,6 +110,14 @@ function RealApproval({
         <WithdrawStrip instanceId={data.id} entity={entity} blocked={blocked} canWithdraw={canWithdraw} />
       ) : null
     if (!extra && !notice) return <ApprovalTrailCard instanceId={data.id} showUpcoming={showUpcoming} />
+    const timeline = (
+      <ApprovalTrailCard
+        instanceId={data.id}
+        showUpcoming={showUpcoming}
+        hidePrint
+        className="border-0 shadow-none [&>[data-slot=card-header]]:hidden"
+      />
+    )
     //  Có phần vẽ thêm (lưới bảy bộ phận plan 6.4, dải Rút lại plan 54): đặt cả hai trong MỘT thẻ, dòng thời gian bỏ khung
     //  và đầu thẻ riêng.
     return (
@@ -118,12 +126,15 @@ function RealApproval({
           <div className="space-y-3">
             {notice}
             {extra}
-            <ApprovalTrailCard
-              instanceId={data.id}
-              showUpcoming={showUpcoming}
-              hidePrint
-              className="border-0 shadow-none [&>[data-slot=card-header]]:hidden"
-            />
+            {extra ? (
+              //  Người và ngày duyệt đã có ở bảy ô nên diễn biến gập lại, bấm mới mở (plan điều 66).
+              <details className="group">
+                <summary className="cursor-pointer text-sm font-medium text-primary">Diễn biến duyệt</summary>
+                {timeline}
+              </details>
+            ) : (
+              timeline
+            )}
           </div>
         )}
       </LazyCard>
