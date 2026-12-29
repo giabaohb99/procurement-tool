@@ -1,8 +1,7 @@
 """Danh sách định mức (lõi báo cáo B05, duoc-CR-814): lọc, xếp TẠI MÁY CHỦ theo luật mục 8 của quy ước đặt tên.
 
 Nhận `query` đã qua `apply_scope` (controller làm). Số truy vấn cố định bất kể số dòng của trang: đếm, trang, bốn truy vấn tên
-(mã, nơi làm, công ty, đơn vị), một truy vấn gom số dòng và số dòng chưa có mã, và phần *đang có đơn sản xuất dùng* gom cho cả trang
-(`production_usage.py`: mỗi tầng một câu, tệp Excel không cần nên bỏ).
+(mã, nơi làm, công ty, đơn vị), một truy vấn gom số dòng và số dòng chưa có mã.
 
 Xếp: ô trống xuống cuối cả hai chiều, khóa phụ `id` (`core/sort_order.py`); `status` xếp theo số (1 đến 4 chính là dòng đời: Nháp, Chờ
 duyệt, Hiệu lực, Hết hiệu lực). Khóa xếp lạ là 422 (không âm thầm bỏ qua như `apply_sort`).
@@ -22,7 +21,6 @@ from app.modules.supplier.model import Supplier
 
 from .formula_access import hidden_line_condition
 from .model import Bom, BomLine
-from .production_usage import find_boms_in_production
 from .serializer import bom_out
 from .waste_model import BomWasteItem
 
@@ -96,7 +94,7 @@ def _names(db: Session, model, ids: set[int]) -> dict[int, str]:
 
 
 def list_boms(db: Session, query, sort_by: str | None, sort_dir: str | None, offset: int, limit: int,
-              *, with_usage: bool = True, with_formula: bool) -> dict:
+              *, with_formula: bool) -> dict:
     """`{total, items}` của trang. `query` là truy vấn Bom đã lọc phạm vi và bộ lọc. Thiếu quyền công thức thì số dòng chỉ đếm dòng được thấy."""
     order = sort_clauses(sort_by, sort_dir)
     total = query.count()
@@ -112,9 +110,7 @@ def list_boms(db: Session, query, sort_by: str | None, sort_dir: str | None, off
     suppliers = _names(db, Supplier, {b.processor_id for b in rows if b.processor_id})
     companies = _names(db, Company, {b.company_id for b in rows if b.company_id})
     units = _names(db, Unit, {b.base_unit_id for b in rows})
-    in_production = find_boms_in_production(db, rows) if with_usage else set()
     items = [bom_out(b, product_name=products.get(b.product_id, ""), processor_name=suppliers.get(b.processor_id, ""),
                      unit_name=units.get(b.base_unit_id, ""), company_name=companies.get(b.company_id, ""),
-                     line_count=counts.get(b.id, (0, 0))[0], unnamed_line_count=counts.get(b.id, (0, 0))[1],
-                     in_production=b.id in in_production) for b in rows]
+                     line_count=counts.get(b.id, (0, 0))[0], unnamed_line_count=counts.get(b.id, (0, 0))[1]) for b in rows]
     return {"total": total, "items": items}

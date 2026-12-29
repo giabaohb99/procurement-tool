@@ -10,7 +10,7 @@ from openpyxl import load_workbook
 from app.modules.bom.model import Bom, BomLine
 from app.seed import PRODUCT_TAB_SOURCES, ROLES_WITHOUT_FORMULA, STD_ROLES, derive_product_tab_perms
 from san_pham_p4_api_cr814 import client_as, data, fk_db, line, no_sync  # noqa: F401
-from san_pham_p4_factory_cr814 import CONTAINER, OTHER, RAW, build_sample
+from san_pham_p4_factory_cr814 import CONTAINER, OTHER, RAW, build_sample, reopen
 
 SECRETS = ("BTPR9001", "NLT9001", "NLT9002", "PPT9001")
 ALL = ("read", "create", "write", "delete", "approve", "print", "export")
@@ -142,6 +142,7 @@ def _payload(detail):
 
 
 def test_saving_visible_lines_keeps_the_hidden_one(sample, fk_db, packer):  # noqa: F811
+    reopen(fk_db, sample.hh)
     detail = data(packer.get(f"/api/boms/{sample.hh.id}"))
     items = _payload(detail)
     next(i for i in items if i["line_role"] == CONTAINER)["qty"] = "2"
@@ -153,6 +154,7 @@ def test_saving_visible_lines_keeps_the_hidden_one(sample, fk_db, packer):  # no
 
 
 def test_formula_lines_cannot_be_submitted_or_probed(sample, fk_db, packer):  # noqa: F811
+    reopen(fk_db, sample.hh)
     url = f"/api/boms/{sample.hh.id}/lines"
     items = _payload(data(packer.get(f"/api/boms/{sample.hh.id}")))
     hidden = fk_db.query(BomLine).filter_by(bom_id=sample.hh.id, component_id=sample.p.btpr.id).one()
@@ -167,6 +169,7 @@ def test_formula_lines_cannot_be_submitted_or_probed(sample, fk_db, packer):  # 
 
 
 def test_header_save_does_not_wipe_the_hidden_density(sample, fk_db, packer):  # noqa: F811
+    reopen(fk_db, sample.hh)
     sample.hh.density = 1.2
     fk_db.commit()
     assert data(packer.patch(f"/api/boms/{sample.hh.id}", json={"note": "ghi chú", "density": None}))["density"] is None

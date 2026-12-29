@@ -68,22 +68,6 @@ describe('BomDetailPanel: thanh phân đoạn (duoc-CR-839)', () => {
   })
 })
 
-describe('BomDetailPanel: why an active version needs a draft revision (CR-926)', () => {
-  it('shows the reason only to someone who could otherwise edit it, and only while an open order uses it', () => {
-    state.bom = { ...bom([9]), in_production: true }
-    const { unmount } = render(<BomDetailPanel bomId={7} />)
-    expect(screen.queryByText(/Đang có đơn sản xuất/)).toBeNull()
-    unmount()
-    state.perms = new Set(['bom.read', 'bom.write', 'bom.approve'])
-    const used = render(<BomDetailPanel bomId={7} />)
-    expect(screen.getByText(/Đang có đơn sản xuất/)).toBeInTheDocument()
-    used.unmount()
-    state.bom = { ...bom([9]), in_production: false }
-    render(<BomDetailPanel bomId={7} />)
-    expect(screen.queryByText(/Đang có đơn sản xuất/)).toBeNull()
-  })
-})
-
 describe('BomDetailPanel: đo thời lượng xem công thức', () => {
   it('gắn bộ đo theo id bản và việc có dòng công thức', () => {
     render(<BomDetailPanel bomId={7} />)

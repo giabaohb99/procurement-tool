@@ -56,7 +56,6 @@ def list_bom_headers(
     Quyền `bom.read`. Xếp tại máy chủ (ô trống xuống cuối, khóa phụ id); khóa xếp lạ là 422. Số truy vấn cố định bất kể số dòng.
     Bốn lọc nâng cao (duoc-CR-824): `item_role` (loại mã của sản phẩm), `has_unnamed_lines`, `is_revision`, khoảng ngày sửa
     `updated_from` / `updated_to` (khoảng ngược là 422). Không gửi thì không lọc.
-    `in_production` của mỗi dòng cùng nghĩa với chi tiết: bản hiệu lực còn đơn hàng sản xuất chưa đóng dùng tới (duoc-CR-926).
     """
     query = filter_visible_boms(db, user, apply_scope(db.query(Bom), Bom, "bom", user, get_perm_profile(db, user), "read"))
     query = apply_filters(query, product_id=product_id, statuses=status, processor_id=processor_id, purpose=purpose,
@@ -152,22 +151,20 @@ def create_bom(data: BomCreate, db: Session = Depends(get_db), user=Depends(requ
 def update_bom(bom_id: int, data: BomUpdate, db: Session = Depends(get_db), user=Depends(require("bom", "write"))):
     """Sửa đầu phiếu theo trạng thái: nháp sửa mọi cột (trừ mã, số bản); hết hiệu lực chỉ `note`.
 
-    Quyền `bom.write`. Bản đang hiệu lực: `note`, `valid_to` sửa được luôn; cột khác cần thêm `bom.approve` (thiếu là 403) và không còn
-    đơn hàng sản xuất chưa đóng nào dùng mã này hay thành phẩm chứa nó (còn thì 400, hãy lập bản thay), cùng điều kiện với sửa dòng.
-    Bản hiệu lực và bản thay không đổi được nơi làm, mục đích, công ty (400, lập bản mới hẳn nếu cần).
+    Quyền `bom.write`. Bản chờ duyệt và bản đang hiệu lực khóa hẳn, kể cả `note`, `valid_to`: 400 kèm việc cần làm (nhờ trả lại, lập bản
+    sửa), ai cũng vậy kể cả người có quyền duyệt. Bản thay không đổi được nơi làm, mục đích, công ty (400, lập bản mới hẳn nếu cần).
     """
     get_visible_bom(db, user, bom_id, "write")
     with_formula = can_read_formula(db, user)
     #  Người không xem được công thức nhận tỷ trọng trống; bỏ khóa đó để lưu đầu phiếu không xóa mất số thật.
     changes = data.model_dump(exclude_unset=True, exclude=None if with_formula else {"density"})
-    bom = header_service.update_header(db, bom_id, changes, user.id,
-                                       can_edit_active=user_has_permission(db, user, "bom", "approve"))
+    bom = header_service.update_header(db, bom_id, changes, user.id)
     return success(serialize_bom_detail(db, bom, with_formula=with_formula), "Đã cập nhật")
 
 
 @router.delete("/{bom_id}")
 def delete_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "delete"))):
-    """Xóa bản NHÁP (dòng đi theo). Bản đã hiệu lực hoặc đang bị bản khác ghim là 400, hãy cho hết hiệu lực.
+    """Xóa bản NHÁP (dòng đi theo). Bản chờ duyệt, bản đã hiệu lực hoặc đang bị bản khác ghim là 400, hãy cho hết hiệu lực.
 
     Quyền `bom.delete`.
     """
@@ -181,8 +178,7 @@ def save_bom_lines(bom_id: int, data: BomLinesSave, db: Session = Depends(get_db
     """Lưu CẢ BỘ dòng của một bản theo phần chênh: có `id` thì sửa, không `id` thì thêm, dòng cũ vắng mặt thì bỏ.
 
     Quyền `bom.write`. Tối đa 200 dòng. Chặn vòng lặp (mã chứa chính nó, trực tiếp hay qua nhiều tầng) và chuỗi quá 10 tầng: 400
-    nêu chuỗi mã. Bản đang hiệu lực sửa được khi có thêm quyền `bom.approve` (thiếu là 403) và không còn đơn hàng sản xuất chưa đóng nào
-    dùng mã này hay thành phẩm chứa nó (còn thì 400, hãy lập bản thay). Bản hết hiệu lực là 400. Gửi lại y nguyên thì không ghi gì.
+    nêu chuỗi mã. Chỉ bản nháp sửa được: chờ duyệt, đang hiệu lực, hết hiệu lực là 400. Gửi lại y nguyên thì không ghi gì.
     Thiếu `bom_formula.read`: các dòng công thức đang giấu được giữ nguyên, gửi dòng công thức là 403.
     `expected_signature` (tùy chọn) = `lines_signature` của chi tiết lúc mở bản: dòng đã bị người khác sửa từ đó thì 409 câu mở đầu
     *Nháp này vừa được <người> sửa lúc <HH:MM dd/MM>…* (khác 409 *Đang có người khác lưu*); không gửi thì không kiểm.
@@ -190,8 +186,7 @@ def save_bom_lines(bom_id: int, data: BomLinesSave, db: Session = Depends(get_db
     bom_row = get_visible_bom(db, user, bom_id, "write")
     with_formula = can_read_formula(db, user)
     changes = line_service.save_lines(db, bom_id, [i.model_dump(exclude_unset=True) for i in data.items], user.id,
-                                     data.expected_signature, can_edit_active=user_has_permission(db, user, "bom", "approve"),
-                                     with_formula=with_formula)
+                                     data.expected_signature, with_formula=with_formula)
     db.refresh(bom_row)
     detail = serialize_bom_detail(db, bom_row, with_formula=with_formula)
     detail["changes"] = {"added": changes.added, "updated": changes.updated, "removed": changes.removed}

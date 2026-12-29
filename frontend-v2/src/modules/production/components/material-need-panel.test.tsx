@@ -9,7 +9,7 @@ import type { BomDetail } from '../types/bom'
 import { MaterialNeedPanel } from './material-need-panel'
 
 const state = vi.hoisted(() => ({
-  perms: new Set<string>(), status: 3, sets: [] as unknown[], carton: 12, box: 0,
+  perms: new Set<string>(), status: 1, sets: [] as unknown[], carton: 12, box: 0,
   list: vi.fn(), scope: vi.fn(), calculate: vi.fn(), items: vi.fn(), addItem: vi.fn(), updateItem: vi.fn(), removeItem: vi.fn(), copyItems: vi.fn(), addFromSet: vi.fn(), removeItems: vi.fn(),
 }))
 vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: (e: string, a: string) => state.perms.has(`${e}.${a}`) }) }))
@@ -42,7 +42,7 @@ beforeEach(() => {
   //  Thông báo sống ngoài component, còn sót từ bài trước thì hiện lại ở bài sau.
   toast.dismiss()
   state.perms = new Set(['bom.read', 'bom.write'])
-  state.status = 3
+  state.status = 1
   state.sets = savedSets
   state.carton = 12
   state.box = 0
@@ -235,7 +235,7 @@ describe('MaterialNeedPanel', () => {
     expect(link).toHaveAttribute('target', '_blank')
   })
 
-  it.each([['a reader', ['bom.read'], 3], ['a retired version', ['bom.read', 'bom.write'], 4]])('has no edit field for %s', async (_name, perms, status) => {
+  it.each([['a reader', ['bom.read'], 1], ['a pending version', ['bom.read', 'bom.write'], 2], ['an active version', ['bom.read', 'bom.write', 'bom.approve'], 3], ['a retired version', ['bom.read', 'bom.write'], 4]])('has no edit field for %s', async (_name, perms, status) => {
     state.perms = new Set(perms)
     state.status = status
     await opened()

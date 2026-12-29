@@ -28,6 +28,7 @@ vi.mock('../hooks/use-bom-list', () => ({
 vi.mock('../api/bom-api', () => ({ bomApi: { remove: (id: number) => state.remove(id) } }))
 vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: (o: unknown) => state.confirm(o) }))
 vi.mock('../hooks/use-boms', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useProductBoms: () => ({ data: undefined }) }))
+vi.mock('../hooks/use-bom-label-check', () => ({ useBomLabelCheck: () => ({ data: undefined }) }))
 vi.mock('../hooks/use-legal-ref-options', () => ({ useLegalProcessorOptions: () => ({ options: [] }) }))
 vi.mock('./bom-create-dialog', () => ({ BomCreateDialog: ({ open }: { open: boolean }) => (open ? <div role="dialog">hộp lập bản</div> : null) }))
 
@@ -96,25 +97,20 @@ describe('ProductBomTab', () => {
     state.perms = new Set(['read', 'write', 'create', 'delete', 'approve', 'print', 'export'].map((a) => `bom.${a}`))
     renderTab()
     await openMenu('BDM_X_02')
-    expect(menuNames()).toEqual(['Xem chi tiết', 'Sửa', 'Lên hiệu lực', 'In phiếu', 'Xuất Excel', 'Xóa nháp'])
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Sửa', 'Đổi sang Hiệu lực', 'In phiếu', 'Xuất Excel', 'Xóa nháp'])
     await userEvent.keyboard('{Escape}')
     await openMenu('BDM_X_01')
-    expect(menuNames()).toEqual(['Xem chi tiết', 'Lập bản sửa', 'Sửa ghi chú', 'In phiếu', 'Xuất Excel', 'Hết hiệu lực'])
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Lập bản sửa', 'In phiếu', 'Xuất Excel', 'Đổi sang Hết hiệu lực'])
   })
 
-  it('edits an active version in place when no open order uses it, and says why when one does', async () => {
-    state.perms = new Set(['read', 'write', 'create', 'approve'].map((a) => `bom.${a}`))
-    state.items = [bom({ in_production: false }), bom({ id: 2, code: 'BDM_X_02', version_no: 2, in_production: true })]
+  it('an author without the right has no status item on a draft or an active version', async () => {
+    state.perms = new Set(['read', 'write', 'create', 'delete'].map((a) => `bom.${a}`))
     renderTab()
     await openMenu('BDM_X_02')
-    expect(menuNames()).toEqual(['Xem chi tiết', 'Lập bản sửa', 'Sửa ghi chú', 'Hết hiệu lực'])
-    expect(screen.getByText(/Đang có đơn sản xuất/)).toBeInTheDocument()
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Sửa', 'Xóa nháp'])
     await userEvent.keyboard('{Escape}')
     await openMenu('BDM_X_01')
-    expect(menuNames()).toEqual(['Xem chi tiết', 'Sửa', 'Hết hiệu lực'])
-    expect(screen.queryByText(/Đang có đơn sản xuất/)).toBeNull()
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Sửa' }))
-    expect(screen.getByTestId('where')).toHaveTextContent('/production/boms/1?edit=1')
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Lập bản sửa'])
   })
 
   it('leaves a reader with nothing but opening the version', async () => {
@@ -128,7 +124,7 @@ describe('ProductBomTab', () => {
     state.perms.add('bom.approve')
     renderTab()
     await openMenu('BDM_X_01')
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Hết hiệu lực' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Đổi sang Hết hiệu lực' }))
     await userEvent.click(within(await screen.findByRole('dialog')).getByRole('textbox'))
     expect(screen.getByTestId('where')).toHaveTextContent('/p?tab=bom')
   })

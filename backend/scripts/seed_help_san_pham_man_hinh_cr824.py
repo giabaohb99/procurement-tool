@@ -129,7 +129,7 @@ TREE = {
 <h2>Bốn điều phải nhớ</h2>
 <ol>
 <li><strong>Mở công thức là bị ghi lại.</strong> Trang bản định mức, trang so hai bản và phiếu in đều ghi lượt xem công thức. Đọc {ref(AI_XEM, "bài này")} và {ref(CR820_THOI_GIAN, "bài ghi thời gian xem")}.</li>
-<li><strong>Bản Nháp hoặc Chờ duyệt sửa được hết.</strong> Bản đang <strong>Hiệu lực</strong> sửa thẳng được khi <strong>không còn đơn hàng sản xuất nào chưa đóng</strong> dùng nó, và bạn có cả quyền sửa lẫn quyền duyệt định mức. Còn lại thì lập bản sửa, xem {ref(BAN_SUA, "bài lập bản sửa")}.</li>
+<li><strong>Chỉ bản Nháp sửa được.</strong> Bản đang <strong>Hiệu lực</strong> khóa hẳn, muốn đổi thì lập bản sửa, xem {ref(BAN_SUA, "bài lập bản sửa")}.</li>
 <li><strong>Ô lượng hiểu <code>1.000</code> là một nghìn</strong>, số lẻ gõ dấu phẩy (<code>1,5</code>), xem {ref(GO_SO, "bài gõ số")}.</li>
 <li><strong>Nhãn pháp lý của mã do máy tính từ giấy tờ</strong>, tự đổi khi giấy hết hạn hay được gia hạn. Xem {ref(PL_TAB, "bài tab Pháp lý")}.</li>
 </ol>
@@ -148,7 +148,7 @@ TREE = {
             "icon": "file-pen-line",
             "summary": "Lập bản nháp ở tab Định mức, sửa đầu phiếu và dòng thành phần, lưu, hai người cùng sửa",
             "content": f"""<h2>Lập bản định mức mới và sửa bản nháp</h2>
-<p>Một bản định mức gồm <strong>đầu phiếu</strong> (làm ở đâu, cho mục đích gì, quy cách đóng gói, lượng gốc) và các <strong>dòng thành phần</strong>. Bản mới luôn bắt đầu ở trạng thái <strong>Nháp</strong>; chỉ khi người có quyền duyệt bấm <strong>Lên hiệu lực</strong> ({ref(CR820_VONG_DOI, "bài vòng đời")}) thì bản mới được dùng.</p>
+<p>Một bản định mức gồm <strong>đầu phiếu</strong> (làm ở đâu, cho mục đích gì, quy cách đóng gói, lượng gốc) và các <strong>dòng thành phần</strong>. Bản mới luôn bắt đầu ở trạng thái <strong>Nháp</strong>; chỉ khi người có quyền đổi trạng thái sang <strong>Hiệu lực</strong> ({ref(CR820_VONG_DOI, "bài vòng đời")}) thì bản mới được dùng.</p>
 
 <h2>1. Lập bản mới</h2>
 <ol>
@@ -159,7 +159,7 @@ TREE = {
 </ol>
 
 <h2>2. Sửa đầu phiếu</h2>
-<p>Ở trang bản (bản <strong>Nháp</strong> hoặc <strong>Chờ duyệt</strong>), bấm <strong>Sửa</strong> nếu chưa ở chế độ sửa. Các ô đầu phiếu: <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Công ty</strong>, <strong>Quy cách thùng</strong>, <strong>Quy cách hộp</strong>, <strong>Lượng gốc</strong>, <strong>Đơn vị gốc</strong>, <strong>Tỷ trọng</strong>, <strong>Hiệu lực từ</strong>, <strong>Hiệu lực đến</strong>, <strong>Ghi chú</strong>. <strong>Lượng gốc</strong> là lượng thành phẩm mà cả bảng dòng bên dưới làm ra (ví dụ làm ra 1 Cái hay 100 Kg), phải lớn hơn 0.</p>
+<p>Ở trang bản <strong>Nháp</strong>, bấm <strong>Sửa</strong> nếu chưa ở chế độ sửa. Các ô đầu phiếu: <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Công ty</strong>, <strong>Quy cách thùng</strong>, <strong>Quy cách hộp</strong>, <strong>Lượng gốc</strong>, <strong>Đơn vị gốc</strong>, <strong>Tỷ trọng</strong>, <strong>Hiệu lực từ</strong>, <strong>Hiệu lực đến</strong>, <strong>Ghi chú</strong>. <strong>Lượng gốc</strong> là lượng thành phẩm mà cả bảng dòng bên dưới làm ra (ví dụ làm ra 1 Cái hay 100 Kg), phải lớn hơn 0.</p>
 <p>Với bản là <strong>bản thay</strong> của một bản khác, ba ô <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Công ty</strong> bị khóa (bản thay phải cùng bộ với bản cũ).</p>
 
 <h2>3. Thêm và sửa dòng thành phần</h2>
@@ -188,6 +188,8 @@ TREE = {
 <li>Chưa lưu mà rời trang, đóng tab, bấm quay lại thì hộp <strong>Rời trang khi chưa lưu</strong> hỏi lại: <strong>Ở lại</strong> hay <strong>Rời trang</strong>. Bấm <strong>Thoát chế độ sửa</strong> khi còn thay đổi chưa lưu cũng hỏi tương tự.</li>
 </ul>
 
+<h2>Nhãn phải cùng tên giữa các định mức</h2>
+<p>Một mã có nhiều định mức thì dòng <strong>Nhãn</strong> của mọi bản phải cùng một tên. Bản nào thiếu nhãn hoặc ghi khác tên thì tab <strong>Định mức</strong> và trang bản hiện khung cảnh báo: mã bản, số dòng, tên đang ghi và tên đúng. Bấm <strong>Sửa</strong> ngay tại đó để vào sửa. Bản đã hết hiệu lực không tính.</p>
 <h2>5. Hai người cùng sửa một nháp</h2>
 <p>Người lưu sau sẽ <strong>không</strong> ghi đè lặng lẽ lên dòng của người trước. Hộp <strong>Nháp đã bị sửa</strong> hiện, nêu tên người sửa và giờ, kèm lời nhắn: dòng bạn đang gõ chưa được lưu và vẫn còn trên màn hình. Chọn:</p>
 <ul>
@@ -196,8 +198,8 @@ TREE = {
 </ul>
 <p>Bản chưa có chữ ký dòng (màn báo <em>Bản chưa có chữ ký dòng, hãy tải lại trang rồi sửa tiếp</em>) thì tải lại trang rồi sửa tiếp.</p>
 
-<h2>6. Sửa bản đã hiệu lực</h2>
-<p>Bản <strong>Hiệu lực</strong> có nút <strong>Sửa</strong> khi chưa có đơn sản xuất dùng và bạn có quyền duyệt: sửa như bản nháp, trừ ba ô <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Công ty</strong>. Khi không có nút đó, và với bản <strong>Hết hiệu lực</strong>, chỉ sửa được ghi chú (thêm <strong>Hiệu lực đến</strong> của bản Hiệu lực) qua nút <strong>Thao tác khác</strong> (ba chấm) ▸ <strong>Sửa ghi chú</strong>.</p>
+<h2>6. Bản đã hiệu lực</h2>
+<p>Bản <strong>Hiệu lực</strong> khóa hẳn. Bản <strong>Hết hiệu lực</strong> chỉ sửa được ghi chú qua nút <strong>Thao tác khác</strong> (ba chấm) ▸ <strong>Sửa ghi chú</strong>.</p>
 <p>Lập bản sửa và xóa nháp: {ref(BAN_SUA, "bài tiếp theo")}. Lỗi khi lưu: {ref(LOI, "lỗi thường gặp")}.</p>""",
         },
         {
@@ -228,27 +230,27 @@ TREE = {
         {
             "title": BAN_SUA,
             "icon": "files",
-            "summary": "Sửa một bản đang hiệu lực: sửa thẳng hoặc lập bản sửa; xóa bản nháp; xử lý khi đã có bản sửa",
+            "summary": "Đổi một bản đang hiệu lực bằng bản sửa; xóa bản nháp; xử lý khi đã có bản sửa",
             "content": f"""<h2>Lập bản sửa từ bản đang hiệu lực và xóa bản nháp</h2>
-<p>Bản đang <strong>Hiệu lực</strong> sửa thẳng được khi <strong>không còn đơn hàng sản xuất nào chưa đóng</strong> dùng nó, và bạn có cả quyền sửa lẫn quyền duyệt định mức: bấm <strong>Sửa</strong>, đổi đầu phiếu hay dòng, lưu xong là áp dụng ngay, không tạo bản nháp. Khi đang có đơn sản xuất dùng, nút này là <strong>Lập bản sửa</strong> và trang ghi <em>Đang có đơn sản xuất dùng định mức này, muốn đổi thì lập bản sửa.</em> Lúc này <strong>lập bản sửa</strong> (bản sao để sửa), sửa xong cho lên hiệu lực rồi bấm <strong>Đặt mặc định</strong> để dùng bản mới; bản cũ vẫn còn hiệu lực cho tới khi bạn bấm <strong>Hết hiệu lực</strong>. Đơn của thành phẩm dùng mã này làm ruột cũng được tính.</p>
+<p>Bản đang <strong>Hiệu lực</strong> không sửa được, kể cả ghi chú và ngày, ai cũng vậy. Muốn đổi thì <strong>lập bản sửa</strong> (bản sao để sửa), sửa xong thì người có quyền đổi trạng thái bản đó sang <strong>Hiệu lực</strong>.</p>
 
 <h2>Lập bản sửa</h2>
-<p>Dùng khi đang có đơn sản xuất, hoặc bạn không có quyền duyệt định mức.</p>
 <ol>
 <li>Mở bản đang <strong>Hiệu lực</strong> cần đổi (tab <strong>Định mức</strong> của mã, hoặc từ màn <strong>Định mức</strong>).</li>
 <li>Bấm <strong>Lập bản sửa</strong> (cần quyền lập định mức). Hệ thống chép bản này thành một bản mới trạng thái <strong>Nháp</strong> và mở ở chế độ sửa.</li>
 <li>Sửa đầu phiếu và dòng như {ref(LAP_BAN, "bài lập bản")}. Ba ô <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Công ty</strong> bị khóa vì bản sửa phải cùng bộ với bản cũ.</li>
-<li>Người có quyền duyệt bấm <strong>Lên hiệu lực</strong>: bản cũ vẫn còn hiệu lực. Muốn dùng bản mới làm mặc định thì bấm tiếp <strong>Đặt mặc định</strong>. Xem {ref(CR820_VONG_DOI, "bài vòng đời")}.</li>
+<li>Lưu xong, nhờ người có quyền bấm <strong>Đổi trạng thái</strong> ▸ <strong>Hiệu lực</strong>. Bạn không có quyền này thì không thấy nút.</li>
+<li>Bản mới có hiệu lực thì bạn nhận chuông; bản cũ vẫn còn hiệu lực. Muốn dùng bản mới làm mặc định thì bấm tiếp <strong>Đặt mặc định</strong>. Xem {ref(CR820_VONG_DOI, "bài vòng đời")}.</li>
 </ol>
-<p>Đã có sẵn một bản sửa chưa lên hiệu lực thì bấm <strong>Lập bản sửa</strong> lần nữa <strong>mở lại bản sửa đó</strong>, không lập thêm; thông báo nêu người sửa lần cuối và giờ. Bản sửa đã lên hiệu lực rồi thì bấm lại ở bản cũ sẽ ra một bản nháp mới, không ghi <strong>Thay cho</strong> bản nào. Trước khi duyệt có thể bấm <strong>So với bản trước</strong> để soát từng dòng đổi gì, xem {ref(SO_BAN, "bài so hai bản")}.</p>
+<p>Đã có sẵn một bản sửa chưa lên hiệu lực thì bấm <strong>Lập bản sửa</strong> lần nữa <strong>mở lại bản sửa đó</strong>, không lập thêm; thông báo nêu người sửa lần cuối và giờ. Bản sửa đã lên hiệu lực rồi thì bấm lại ở bản cũ sẽ ra một bản nháp mới, không ghi <strong>Thay cho</strong> bản nào. Trước khi đổi trạng thái có thể bấm <strong>So với bản trước</strong> để soát từng dòng đổi gì, xem {ref(SO_BAN, "bài so hai bản")}.</p>
 
 <h2>Xóa bản nháp</h2>
 <ol>
-<li>Ở tab <strong>Định mức</strong> của trang mã, bấm nút ba chấm ở cột <strong>Thao tác</strong> của bản đang <strong>Nháp</strong> ▸ <strong>Xóa nháp</strong> (cần quyền xóa định mức). Menu này còn có <strong>Sửa</strong>, <strong>Lập bản sửa</strong>, <strong>Lên hiệu lực</strong>, <strong>Đặt mặc định</strong>, <strong>In phiếu</strong>, <strong>Xuất Excel</strong>, <strong>Hết hiệu lực</strong>, tùy trạng thái bản và quyền của bạn. Hoặc mở bản đó, bấm <strong>Thao tác khác</strong> (ba chấm) ▸ <strong>Xóa nháp</strong>.</li>
+<li>Ở tab <strong>Định mức</strong> của trang mã, bấm nút ba chấm ở cột <strong>Thao tác</strong> của bản đang <strong>Nháp</strong> ▸ <strong>Xóa nháp</strong> (cần quyền xóa định mức). Menu này còn có <strong>Sửa</strong>, <strong>Lập bản sửa</strong>, <strong>Đổi sang Hiệu lực</strong>, <strong>Đặt mặc định</strong>, <strong>In phiếu</strong>, <strong>Xuất Excel</strong>, <strong>Đổi sang Hết hiệu lực</strong>, tùy trạng thái bản và quyền của bạn. Hoặc mở bản đó, bấm <strong>Thao tác khác</strong> (ba chấm) ▸ <strong>Xóa nháp</strong>.</li>
 <li>Hộp <strong>Xóa bản nháp</strong> nhắc <em>Mọi dòng của bản này bị xóa theo</em>. Bấm <strong>Xóa</strong>.</li>
 <li>Báo <em>Đã xóa bản nháp</em> và về tab <strong>Định mức</strong> của mã.</li>
 </ol>
-<p>Chỉ bản Nháp xóa được; bản Chờ duyệt, Hiệu lực, Hết hiệu lực thì không. Bản không còn dùng nữa thì cho <strong>Hết hiệu lực</strong> thay vì xóa.</p>""",
+<p>Chỉ bản Nháp xóa được; bản Hiệu lực, Hết hiệu lực thì không. Bản không còn dùng nữa thì cho <strong>Hết hiệu lực</strong> thay vì xóa.</p>""",
         },
         {
             "title": DS_DM,
@@ -263,7 +265,7 @@ TREE = {
 <h2>Tìm và lọc</h2>
 <ul>
 <li>Ô tìm <strong>Tìm mã định mức, mã sản phẩm…</strong>: gõ một phần mã.</li>
-<li>Dải <strong>Trạng thái</strong>: bốn nút <strong>Nháp</strong>, <strong>Chờ duyệt</strong>, <strong>Hiệu lực</strong>, <strong>Hết hiệu lực</strong>, chọn được nhiều.</li>
+<li>Dải <strong>Trạng thái</strong>: ba nút <strong>Nháp</strong>, <strong>Hiệu lực</strong>, <strong>Hết hiệu lực</strong>, chọn được nhiều.</li>
 <li>Ba ô chọn: <strong>Làm tại</strong> (có <em>Làm trong nhà</em>; gõ để tìm nơi gia công), <strong>Mục đích</strong>, <strong>Bản mặc định</strong>.</li>
 <li>Nút <strong>Lọc thêm</strong> (kèm số bộ lọc đang bật) mở bốn bộ lọc nâng cao: <strong>Loại mã của sản phẩm</strong>, <strong>Dòng chưa có mã</strong> (còn dòng chưa có mã / đã có mã đủ), <strong>Loại bản</strong> (bản thay của bản khác / bản gốc), <strong>Cập nhật trong khoảng ngày</strong>.</li>
 <li>Bộ lọc nào đang bật thì đổi màu. Nút <strong>Xóa lọc</strong> bỏ hết. Bộ lọc nằm trên thanh địa chỉ nên gửi đường dẫn cho đồng nghiệp là họ thấy đúng bộ lọc.</li>
@@ -414,7 +416,7 @@ TREE["children"].extend([
 <li>Khoản chỉ thuộc về định mức đang mở. Mỗi định mức không có hai khoản trùng tên.</li>
 <li><strong>Chép từ định mức khác</strong> thêm những khoản ở đây chưa có. Lập bản sửa thì các khoản đi theo sang bản mới.</li>
 <li>Dòng báo <em>Chưa khai quy cách nên chưa tính</em> thì khai quy cách thùng, hộp ở định mức hoặc đổi cách tính.</li>
-<li>Khoản khai ở định mức của ruột không cộng sang. Bản đã hết hiệu lực chỉ xem, không sửa được.</li>
+<li>Khoản khai ở định mức của ruột không cộng sang. Chỉ sửa được khoản hao hụt ở bản <strong>Nháp</strong>.</li>
 </ul>
 
 <h2>Trang Bộ hao hụt</h2>
@@ -1007,6 +1009,7 @@ Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: h�
 <li><strong>Đơn vị chưa có nhóm</strong>: sửa ở trang đơn vị, xem {ref(DON_VI_PL, "bài đơn vị tính")}.</li>
 <li><strong>Chưa điền thuộc tính nào</strong>: phân loại hàng của mã có ô thuộc tính mà mã còn trống hết, xem {ref(THUOC_TINH, "bài thuộc tính sản phẩm")}.</li>
 <li><strong>Chai và nắp lệch cổ</strong>, <strong>Số chai một thùng lệch định mức</strong>: so thuộc tính của chai, nắp, thùng với bản định mức đang hiệu lực. Bên nào chưa khai thuộc tính thì không so.</li>
+<li><strong>Nhãn định mức thiếu hoặc khác tên</strong>: các định mức của cùng một mã phải có dòng <strong>Nhãn</strong> cùng tên. Cột chi tiết ghi bản nào, dòng nào.</li>
 </ul>
 
 <h2>Các mã cùng ruột</h2>
@@ -1033,7 +1036,7 @@ Bên dưới là bảng <strong>Giấy tờ</strong>. Nhãn <em>Giấy tờ: h�
 <table>
 <thead><tr><th>Hiện tượng</th><th>Nghĩa là</th><th>Làm gì</th></tr></thead>
 <tbody>
-<tr><td>Không có nút <strong>Sửa</strong> ở bản</td><td>Bản đang hiệu lực mà còn đơn sản xuất dùng, bản đã hết hiệu lực, hoặc bạn chưa có quyền sửa (bản hiệu lực cần thêm quyền duyệt).</td><td>Bản <strong>Hiệu lực</strong> thì bấm <strong>Lập bản sửa</strong> ({ref(BAN_SUA, "bài lập bản sửa")}).</td></tr>
+<tr><td>Không có nút <strong>Sửa</strong> ở bản</td><td>Bản không còn là Nháp, hoặc bạn chưa có quyền sửa.</td><td>Bản <strong>Hiệu lực</strong> thì bấm <strong>Lập bản sửa</strong> ({ref(BAN_SUA, "bài lập bản sửa")}).</td></tr>
 <tr><td>Không có nút <strong>Lập bản mới</strong> hay <strong>Lập bản sửa</strong></td><td>Chưa có quyền lập định mức.</td><td>Nhờ quản trị gán vai, xem {ref(CR820_QUYEN, "bài quyền")}.</td></tr>
 <tr><td>Thanh lưu báo <em>Còn N ô nhập sai</em>, nút <strong>Lưu</strong> tắt</td><td>Có ô số quá trần số lẻ, lượng bằng 0, hao hụt quá 100%...</td><td>Bấm <strong>Đến ô sai</strong>, sửa theo dòng báo đỏ ({ref(GO_SO, "bài gõ số")}).</td></tr>
 <tr><td>Ô số báo vàng <em>Dấu chấm là dấu thập phân</em></td><td>Bạn gõ kiểu <code>1.000</code> nhưng ô hiểu là một.</td><td>Gõ <code>1000</code>.</td></tr>

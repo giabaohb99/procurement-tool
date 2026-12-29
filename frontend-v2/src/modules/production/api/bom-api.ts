@@ -10,6 +10,7 @@ import type {
   BomLinePayload,
   BomListResult,
 } from '../types/bom'
+import type { BomLabelCheck } from '../types/bom-label-check'
 import type { BomPrintData, BomPrintLevels } from '../types/bom-print'
 import type { BomWhereUsedParams, BomWhereUsedResult } from '../types/bom-where-used'
 
@@ -27,6 +28,9 @@ export const bomApi = {
     apiGet<BomListResult>(BASE_URL, { params }),
 
   getById: (id: number) => apiGet<BomDetail>(`${BASE_URL}/${id}`),
+
+  /** Các bản của mã thiếu nhãn hoặc nhãn khác tên. */
+  checkLabels: (productId: number) => apiGet<BomLabelCheck>(`/api/products/${productId}/bom-label-check`),
 
   /** Tra ngược một tầng (B06): mã này nằm trong những bản nào. Ghi dấu *xem công thức* nên chỉ gọi khi người dùng mở tab. */
   whereUsed: (params: BomWhereUsedParams) => apiGet<BomWhereUsedResult>(`${BASE_URL}/where-used`, { params }),
@@ -51,7 +55,7 @@ export const bomApi = {
   setDefault: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/set-default`, undefined, SILENT),
 
   /**
-   * Lưu CẢ BỘ dòng của bản nháp / chờ duyệt (dòng vắng mặt bị xóa). `expectedSignature` = `lines_signature` lúc mở bản: dòng đã bị
+   * Lưu CẢ BỘ dòng của bản nháp (dòng vắng mặt bị xóa). `expectedSignature` = `lines_signature` lúc mở bản: dòng đã bị
    * người khác sửa từ đó thì máy chủ trả 409 câu mở đầu *Nháp này vừa được…* (xem `utils/bom-stale-draft.ts`).
    */
   saveLines: (id: number, items: BomLinePayload[], expectedSignature?: string) =>

@@ -42,6 +42,7 @@ CLEANUP_ISSUES = (
     Issue("no_attributes", "Chưa điền thuộc tính nào", DATA_TEAM),
     Issue("neck_mismatch", "Chai và nắp lệch cổ", DATA_TEAM, "bom"),
     Issue("carton_count_mismatch", "Số chai một thùng lệch định mức", DATA_TEAM, "bom"),
+    Issue("label_mismatch", "Nhãn định mức thiếu hoặc khác tên", DATA_TEAM, "bom"),
 )
 
 

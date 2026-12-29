@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -105,26 +105,18 @@ describe('BomDetailPanel: vòng đời', () => {
     state.activate.mockResolvedValue({ is_default: false })
     state.detail = detail({ id: 2, version_no: 2, status: 1, status_label: 'Nháp', is_default: false, replaces_bom_id: 1 })
     renderPanel()
-    const button = screen.getByRole('button', { name: 'Lên hiệu lực' })
-    fireEvent.click(button)
-    fireEvent.click(button)
+    await userEvent.click(screen.getByRole('button', { name: /Đổi trạng thái/ }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Hiệu lực' }))
     await waitFor(() => expect(state.activate).toHaveBeenCalledTimes(1))
-    expect(state.confirm.mock.calls[0][0]).toMatchObject({ message: 'Bản 2 (BDM_X_01) sẽ có hiệu lực. Bản cũ vẫn còn hiệu lực.' })
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Đã lên hiệu lực. Muốn dùng làm mặc định thì bấm Đặt mặc định'))
+    expect(state.confirm.mock.calls[0][0]).toMatchObject({ message: 'Bản 2 (BDM_X_01) sẽ có hiệu lực và không sửa được nữa. Bản cũ vẫn còn hiệu lực.' })
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Đã đổi sang Hiệu lực. Muốn dùng làm mặc định thì bấm Đặt mặc định'))
   })
 
-  it('Chờ duyệt cũng có Lên hiệu lực', () => {
-    state.perms = new Set(['bom.read', 'bom.approve'])
-    state.detail = detail({ status: 2, status_label: 'Chờ duyệt', is_default: false })
-    renderPanel()
-    expect(screen.getByRole('button', { name: 'Lên hiệu lực' })).toBeInTheDocument()
-  })
-
-  it('Hết hiệu lực (trong menu ba chấm): lý do trống không gửi được, lý do bị chặn ở 200 ký tự', async () => {
+  it('Hết hiệu lực (trong nút Đổi trạng thái): lý do trống không gửi được, lý do bị chặn ở 200 ký tự', async () => {
     state.perms = new Set(['bom.read', 'bom.approve'])
     renderPanel()
     expect(screen.queryByRole('button', { name: 'Hết hiệu lực' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Thao tác khác' }))
+    await userEvent.click(screen.getByRole('button', { name: /Đổi trạng thái/ }))
     await userEvent.click(await screen.findByRole('menuitem', { name: /Hết hiệu lực/ }))
     const dialog = await screen.findByRole('dialog')
     const confirmButton = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Hết hiệu lực') as HTMLButtonElement

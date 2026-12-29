@@ -198,6 +198,8 @@ export const queryKeys = {
     allBomLists: ['production', 'boms', 'list'] as const,
     boms: (params?: Record<string, unknown>) => ['production', 'boms', 'list', params ?? {}] as const,
     bom: (id: number) => ['production', 'boms', 'detail', id] as const,
+    /** Kiểm nhãn giữa các định mức của một mã (duoc-CR-928); dưới gốc `allBoms`. */
+    bomLabelCheck: (productId: number) => ['production', 'boms', 'label-check', productId] as const,
     /** Các khoản hao hụt thành phẩm của một bản (duoc-CR-924). Ngoài gốc `allBoms`: đổi vòng đời bản không đổi khoản. */
     bomWasteItems: (id: number) => ['production', 'bom-waste-items', id] as const,
     /** Kết quả tính vật tư theo bản và số lượng (duoc-CR-920). Hao hụt khai ở một bản đổi lượng của bản khác dùng nó làm ruột, nên làm mới cả gốc. */

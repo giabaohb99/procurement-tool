@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { BOM_STATUS_CODE } from '@/shared/constants/statuses'
-import { getActiveBomEditState, getBomActions, getBomEditActions, isBomScopeLocked } from './bom-actions'
+import { getBomActions, getBomEditActions, isBomScopeLocked } from './bom-actions'
 
 const all = () => true
 const none = () => false
@@ -9,9 +9,9 @@ const only = (...keys: string[]) => (entity: string, action: string) => keys.inc
 const bom = (status: number, is_default = false) => ({ status, is_default })
 
 describe('getBomActions', () => {
-  it('Nháp và Chờ duyệt đều có Lên hiệu lực', () => {
-    expect(getBomActions(bom(BOM_STATUS_CODE.DRAFT), only('bom.approve'))).toEqual(['activate'])
-    expect(getBomActions(bom(BOM_STATUS_CODE.PENDING), only('bom.approve'))).toEqual(['activate'])
+  it('changing the status is only for bom.approve', () => {
+    expect(getBomActions(bom(BOM_STATUS_CODE.DRAFT), only('bom.approve', 'bom.write'))).toEqual(['activate'])
+    for (const status of Object.values(BOM_STATUS_CODE)) expect(getBomActions(bom(status), only('bom.read', 'bom.write', 'bom.create', 'bom.delete'))).toEqual([])
   })
   it('Hiệu lực chưa mặc định có Đặt mặc định và Hết hiệu lực', () => {
     expect(getBomActions(bom(BOM_STATUS_CODE.ACTIVE), only('bom.approve'))).toEqual(['setDefault', 'retire'])
@@ -44,21 +44,12 @@ describe('getBomEditActions', () => {
     expect(getBomEditActions(s(BOM_STATUS_CODE.DRAFT), only('bom.write'))).toEqual(['edit'])
     expect(getBomEditActions(s(BOM_STATUS_CODE.DRAFT), only('bom.read', 'bom.approve'))).toEqual([])
   })
-  it('pending: editable but not deletable', () => {
-    expect(getBomEditActions(s(BOM_STATUS_CODE.PENDING), all)).toEqual(['edit'])
+  it('pending: locked for everyone', () => {
+    expect(getBomEditActions(s(BOM_STATUS_CODE.PENDING), all)).toEqual([])
   })
-  it('active and free: one direct edit replaces both the note edit and the draft revision', () => {
-    const free = { status: BOM_STATUS_CODE.ACTIVE, in_production: false }
-    expect(getBomEditActions(free, all)).toEqual(['edit'])
-    expect(getBomEditActions(free, only('bom.write', 'bom.approve'))).toEqual(['edit'])
-    expect(getBomEditActions(free, only('bom.write', 'bom.create'))).toEqual(['editMeta', 'revise'])
-    expect(getBomEditActions(free, only('bom.create', 'bom.approve'))).toEqual(['revise'])
-    expect(getBomEditActions({ ...free, in_production: true }, all)).toEqual(['editMeta', 'revise'])
-  })
-  it('active but not known to be free: revise (bom.create) and the separate note/valid-to edit (bom.write), never line edit or delete', () => {
-    expect(getBomEditActions(s(BOM_STATUS_CODE.ACTIVE), all)).toEqual(['editMeta', 'revise'])
-    expect(getBomEditActions(s(BOM_STATUS_CODE.ACTIVE), only('bom.write', 'bom.delete'))).toEqual(['editMeta'])
-    expect(getBomEditActions(s(BOM_STATUS_CODE.ACTIVE), only('bom.create'))).toEqual(['revise'])
+  it('active: only a revision, even with every permission', () => {
+    expect(getBomEditActions(s(BOM_STATUS_CODE.ACTIVE), all)).toEqual(['revise'])
+    expect(getBomEditActions(s(BOM_STATUS_CODE.ACTIVE), only('bom.write', 'bom.delete', 'bom.approve'))).toEqual([])
   })
   it('retired: only the note edit with bom.write; unknown statuses have no edit action', () => {
     expect(getBomEditActions(s(BOM_STATUS_CODE.RETIRED), all)).toEqual(['editMeta'])
@@ -66,26 +57,8 @@ describe('getBomEditActions', () => {
     expect(getBomEditActions(s(0), all)).toEqual([])
     expect(getBomEditActions(s(99), none)).toEqual([])
   })
-  it('replacement and active boms lock the scope fields', () => {
-    const { DRAFT, ACTIVE } = BOM_STATUS_CODE
-    expect(isBomScopeLocked({ status: DRAFT, replaces_bom_id: 4 })).toBe(true)
-    expect(isBomScopeLocked({ status: DRAFT, replaces_bom_id: null })).toBe(false)
-    expect(isBomScopeLocked({ status: ACTIVE, replaces_bom_id: null })).toBe(true)
-  })
-})
-
-describe('getActiveBomEditState', () => {
-  const { ACTIVE, DRAFT, RETIRED } = BOM_STATUS_CODE
-  it('needs both write and approve on an active version', () => {
-    expect(getActiveBomEditState({ status: ACTIVE, in_production: false }, all)).toBe('editable')
-    expect(getActiveBomEditState({ status: ACTIVE, in_production: false }, only('bom.write'))).toBe('none')
-    expect(getActiveBomEditState({ status: ACTIVE, in_production: false }, only('bom.approve'))).toBe('none')
-  })
-  it('stays locked when in production or when the server did not say', () => {
-    expect(getActiveBomEditState({ status: ACTIVE, in_production: true }, all)).toBe('in-production')
-    expect(getActiveBomEditState({ status: ACTIVE }, all)).toBe('in-production')
-  })
-  it('never applies to other statuses', () => {
-    for (const status of [DRAFT, RETIRED, 99]) expect(getActiveBomEditState({ status, in_production: false }, all)).toBe('none')
+  it('a replacement locks the scope fields', () => {
+    expect(isBomScopeLocked({ replaces_bom_id: 4 })).toBe(true)
+    expect(isBomScopeLocked({ replaces_bom_id: null })).toBe(false)
   })
 })

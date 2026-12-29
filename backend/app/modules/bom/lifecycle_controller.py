@@ -1,6 +1,6 @@
-"""Vòng đời bản định mức (duoc-CR-814): bản thay, lên hiệu lực, đặt mặc định, cho hết hiệu lực. Khóa quyền `bom`.
+"""Vòng đời bản định mức (duoc-CR-814, 929): bản thay, lên hiệu lực, đặt mặc định, cho hết hiệu lực. Khóa quyền `bom`.
 
-Lập bản thay cần `bom.create`; ba đường còn lại cần `bom.approve` (chỉ `admin` có sẵn). Mọi đường chạy trong khóa tên
+Lập bản thay cần `bom.create`; mọi đường đổi trạng thái còn lại cần `bom.approve`. Mọi đường chạy trong khóa tên
 `<database>:bom_write`; hết chờ là 409.
 """
 from fastapi import APIRouter, Depends, HTTPException
@@ -41,12 +41,12 @@ def revise_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require(
     """
     _guard(db, user, bom_id, "create")
     result = lifecycle_service.revise_bom(db, bom_id, user.id)
-    return _result(db, user, result, "Đã lập bản thay" if result.created else "Đã có bản thay đang mở", 201 if result.created else 200)
+    return _result(db, user, result, "Đã lập bản sửa" if result.created else "Đã có bản sửa đang mở", 201 if result.created else 200)
 
 
 @router.post("/{bom_id}/activate")
 def activate_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "approve"))):
-    """Cho bản nháp lên hiệu lực; chỉ thành mặc định khi bộ (nơi làm, mục đích, công ty) chưa có bản mặc định.
+    """Đổi bản nháp sang hiệu lực; chỉ thành mặc định khi bộ (nơi làm, mục đích, công ty) chưa có bản mặc định.
 
     Bản cũ mà nó thay vẫn còn hiệu lực, không bị đổi gì. Bản đã quá *Hiệu lực đến* là 400.
     Quyền `bom.approve`. Kiểm lại vòng lặp và trần 10 tầng; thành phần đã ngưng chỉ cảnh báo, không chặn.

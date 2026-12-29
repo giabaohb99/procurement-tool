@@ -6,7 +6,6 @@ import { useBom } from '../hooks/use-boms'
 import type { BomExportScope } from '../hooks/use-bom-lifecycle-handlers'
 import { hasFormulaLines, useFormulaViewTiming } from '../hooks/use-formula-view-timing'
 import type { BomDetail } from '../types/bom'
-import { BOM_IN_PRODUCTION_REASON, getActiveBomEditState } from '../utils/bom-actions'
 import { BomActionBar } from './bom-action-bar'
 import { BomFactGrid } from './bom-fact-grid'
 import { BomFormulaHiddenNotice } from './bom-formula-hidden-notice'
@@ -77,7 +76,6 @@ function Body({ bom, onEdit, externalTiming }: { bom: BomDetail; onEdit?: () => 
             </div>
             <BomActionBar bom={bom} onEdit={onEdit} exportScope={exportScope} />
           </div>
-          {getActiveBomEditState(bom, can) === 'in-production' && <p className="text-xs text-muted-foreground">{BOM_IN_PRODUCTION_REASON}</p>}
           <BomFactGrid bom={bom} />
           <BomNote text={bom.note} />
           <BomWarningList title="Cảnh báo" items={warningItems} />

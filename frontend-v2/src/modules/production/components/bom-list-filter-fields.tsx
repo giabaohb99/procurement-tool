@@ -1,4 +1,4 @@
-import { BOM_PURPOSE, BOM_STATUS, ITEM_ROLE } from '@/shared/constants/statuses'
+import { BOM_PURPOSE, BOM_STATUS, BOM_STATUS_CODE, ITEM_ROLE } from '@/shared/constants/statuses'
 import { Button } from '@/shared/ui/button'
 import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { QuickFilterField } from '@/shared/ui/quick-filter-sheet'
@@ -39,6 +39,8 @@ export function FilterPick({ label, value, onChange, options, stacked, width = '
   return stacked ? <QuickFilterField label={label}>{select}</QuickFilterField> : select
 }
 
+/** Bỏ *Chờ duyệt*: không còn đường nào đưa bản vào trạng thái đó (duoc-CR-929). */
+const STATUS_CHOICES = BOM_STATUS.filter((o) => Number(o.value) !== BOM_STATUS_CODE.PENDING)
 const YES_NO = (yes: string, no: string) => [{ value: 'true', label: yes }, { value: 'false', label: no }]
 
 /**
@@ -52,7 +54,7 @@ export function BomBasicFilters({ values, setFilter, stacked }: FieldsProps) {
   }
   const chips = stacked ? (
     <div className="flex flex-wrap gap-1.5" role="group" aria-label="Trạng thái">
-      {BOM_STATUS.map((o) => {
+      {STATUS_CHOICES.map((o) => {
         const on = values.statuses.includes(o.value)
         return (
           <Button key={o.value} type="button" size="sm" variant={on ? 'default' : 'outline'} aria-pressed={on} className="h-8 px-2.5 text-xs" onClick={() => toggle(o.value)}>
@@ -63,7 +65,7 @@ export function BomBasicFilters({ values, setFilter, stacked }: FieldsProps) {
     </div>
   ) : (
     <div role="group" aria-label="Trạng thái" className="flex h-9 max-w-full shrink-0 items-center overflow-x-auto rounded-md border border-input bg-background shadow-xs dark:bg-input/30">
-      {BOM_STATUS.map((o, i) => {
+      {STATUS_CHOICES.map((o, i) => {
         const on = values.statuses.includes(o.value)
         return (
           <button key={o.value} type="button" aria-pressed={on} onClick={() => toggle(o.value)}

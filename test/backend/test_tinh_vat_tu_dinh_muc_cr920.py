@@ -9,7 +9,7 @@ from openpyxl import load_workbook
 from app.core.bom_codes import BomLineRole
 from app.core.bom_codes import BomWasteBasis as Basis
 from app.modules.bom import lifecycle_service as ls
-from san_pham_p4_api_cr814 import USER, bom_client, build_sample, client_as, data, detail_msg, fk_db, line, make_bom, no_sync  # noqa: F401
+from san_pham_p4_api_cr814 import USER, bom_client, build_sample, client_as, data, detail_msg, fk_db, line, make_bom, no_sync, reopen  # noqa: F401
 from san_pham_p4_factory_cr814 import CAP, CONTAINER, INTERMEDIATE
 
 SETS = "/api/waste-sets"
@@ -19,6 +19,13 @@ FEE = BomLineRole.PACKING_FEE
 def _client(world, client_as, key="a1", actions=("read", "write", "approve", "create")):  # noqa: F811
     grant_with_tabs(world, key, bom=actions)
     return client_as(world.actor(key))
+
+
+def _sample(db):
+    """Bản mẫu với định mức thành phẩm còn là nháp để thêm được khoản hao hụt."""
+    s = build_sample(db)
+    reopen(db, s.hh)
+    return s
 
 
 def _add(client, bom_id, name="Bể vỡ", qty=0, basis=Basis.PER_RUN, **more):
@@ -47,7 +54,7 @@ def _bottle_bom(world, s, *extra_lines):
     """Vỏ chai hao 2%, thùng 20 chai; cái phải nguyên."""
     s.u.cai.must_be_whole = True
     carton = {"line_role": int(BomLineRole.CARTON), "component_text": "Thùng giấy", "qty": D(1), "unit_id": s.u.cai.id, "qty_basis": 2}
-    bom = make_bom(world.db, s.p.hh, [line(s.p.cht, "1", s.u.cai, CONTAINER, loss_pct=D(2)), carton, *extra_lines], base_unit=s.u.chai)
+    bom = make_bom(world.db, s.p.hh, [line(s.p.cht, "1", s.u.cai, CONTAINER, loss_pct=D(2)), carton, *extra_lines], base_unit=s.u.chai, activate=False)
     _set_pack(world, bom, carton=20)
     return bom
 
@@ -61,7 +68,7 @@ def _read_sheet(client, bom, **params):
 
 def test_materials_are_for_the_quantity_plus_the_extra(world, client_as, no_sync):  # noqa: F811
     """500 chai, thùng 20 chai, 20 mỗi lần và 1 mỗi thùng: làm thêm 45, tính cho 545. Vỏ hao 2% là 555,9 lên 556; thùng 27,25 lên 28."""
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     bom = _bottle_bom(world, s)
     assert _made(_calculate(client, bom.id, 500)) == (0, 500)
@@ -75,7 +82,7 @@ def test_materials_are_for_the_quantity_plus_the_extra(world, client_as, no_sync
 
 def test_percent_of_the_ordered_quantity(world, client_as, no_sync):  # noqa: F811
     """500 chai hao 2%: làm 510; nhãn hao thêm 3% của dòng là 525,3 lên 526. Phần trăm tính trên 500, không tính trên khoản làm bù khác."""
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     label = {"line_role": int(BomLineRole.LABEL), "component_text": "Nhãn", "qty": D(1), "unit_id": s.u.cai.id, "loss_pct": D(3)}
     bom = _bottle_bom(world, s, label)
@@ -87,14 +94,14 @@ def test_percent_of_the_ordered_quantity(world, client_as, no_sync):  # noqa: F8
 
 
 def test_fixed_item_does_not_grow_with_the_quantity(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     _add(client, s.hh.id, "Thử máy", 20)
     assert _made(_calculate(client, s.hh.id, 5000)) == (20, 5020)
 
 
 def test_total_is_rounded_once_after_adding(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     bom = _bottle_bom(world, s)
     s.u.chai.must_be_whole = True
@@ -105,7 +112,7 @@ def test_total_is_rounded_once_after_adding(world, client_as, no_sync):  # noqa:
 
 
 def test_explode_never_includes_extra(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     bom = _bottle_bom(world, s)
     _add(client, bom.id, qty=20)
@@ -114,7 +121,7 @@ def test_explode_never_includes_extra(world, client_as, no_sync):  # noqa: F811
 
 
 def test_fee_lines_are_not_materials(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     bom = _bottle_bom(world, s, {"line_role": int(FEE), "component_text": "Công đóng gói", "qty": D(1), "unit_id": s.u.cai.id})
     assert [ln["line_roles"] for ln in _calculate(client, bom.id, 500)["lines"]] == [[CONTAINER], [BomLineRole.CARTON]]
@@ -126,7 +133,7 @@ def test_fee_lines_are_not_materials(world, client_as, no_sync):  # noqa: F811
     (Basis.PERCENT, 500, 10), (Basis.PERCENT, 510, 11), (Basis.PER_BOX, 6, 2), (Basis.PER_BOX, 7, 4), (Basis.PER_BOX, 500, 168),
 ])
 def test_each_basis(world, client_as, no_sync, basis, qty, expected):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     bom = _bottle_bom(world, s)
     _set_pack(world, bom, carton=24, box=6)
@@ -136,7 +143,7 @@ def test_each_basis(world, client_as, no_sync, basis, qty, expected):  # noqa: F
 
 def test_missing_pack_size_skips_only_that_item(world, client_as, no_sync):  # noqa: F811
     """Số thùng, số hộp tính theo số lượng gốc: 500 chai hộp 6 là 84 hộp, không tính cho phần làm thêm."""
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     bom = _bottle_bom(world, s)
     _set_pack(world, bom, box=6)
@@ -147,7 +154,7 @@ def test_missing_pack_size_skips_only_that_item(world, client_as, no_sync):  # n
 
 @pytest.mark.parametrize(("is_whole", "expected"), [(True, 1), (False, D("0.3"))])
 def test_extra_is_rounded_once_by_the_finished_unit(world, client_as, no_sync, is_whole, expected):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     bom = _bottle_bom(world, s)
     s.u.chai.must_be_whole = is_whole
@@ -160,22 +167,24 @@ def test_extra_is_rounded_once_by_the_finished_unit(world, client_as, no_sync, i
 def test_extra_reaches_the_ingredients_of_the_core(world, client_as, no_sync):  # noqa: F811
     """Làm thêm và hao hụt % của cha nhân dồn xuống tầng dưới; khoản khai ở định mức của ruột thì không cộng sang."""
     db = world.db
-    s = build_sample(db)
+    s = _sample(db)
     client = _client(world, client_as)
     core = make_bom(db, s.p.btpr, [line(s.p.cht, "1", s.u.cai, CONTAINER, loss_pct=D(10))], base_unit=s.u.kg)
-    bom = make_bom(db, s.p.hh, [line(s.p.btpr, "1", s.u.kg, INTERMEDIATE, component_bom_id=core.id, loss_pct=D(20))], base_unit=s.u.chai)
+    bom = make_bom(db, s.p.hh, [line(s.p.btpr, "1", s.u.kg, INTERMEDIATE, component_bom_id=core.id, loss_pct=D(20))], base_unit=s.u.chai, activate=False)
+    reopen(db, core)
     _add(client, core.id, "Khoản của ruột", 99)
+    ls.activate_bom(db, core.id, USER)
     _add(client, bom.id, "Bể vỡ", 50)
     assert _numbers(_calculate(client, bom.id, 100)) == [(150, 30, 180), (180, 18, 198)]
 
 
 def test_excel_has_the_same_quantities_as_the_screen(world, client_as, no_sync):  # noqa: F811
     db = world.db
-    s = build_sample(db)
+    s = _sample(db)
     client = _client(world, client_as, actions=("read", "write", "export"))
     core = make_bom(db, s.p.btpr, [line(s.p.cht, "1", s.u.cai, CONTAINER)], base_unit=s.u.kg)
     bom = make_bom(db, s.p.hh, [line(s.p.btpr, "0.5", s.u.kg, INTERMEDIATE, component_bom_id=core.id, loss_pct=D(20)), line(s.p.nap, "1", s.u.cai, CAP)],
-                   base_unit=s.u.chai)
+                   base_unit=s.u.chai, activate=False)
     _add(client, bom.id, qty=50)
     screen = [(ln["level"], D(str(ln["qty"]))) for ln in _calculate(client, bom.id, 100)["lines"]]
     assert _read_sheet(client, bom, levels="all", qty=100, with_waste=True) == screen and len(screen) == 3
@@ -186,7 +195,7 @@ def test_excel_has_the_same_quantities_as_the_screen(world, client_as, no_sync):
 
 
 def test_huge_extra_is_a_clear_error(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as, actions=("read", "write", "export"))
     bom = _bottle_bom(world, s)
     _add(client, bom.id, qty=10**9, basis=Basis.PER_UNIT)
@@ -197,7 +206,7 @@ def test_huge_extra_is_a_clear_error(world, client_as, no_sync):  # noqa: F811
 
 
 def test_result_has_no_money(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     _add(client, s.hh.id, qty=1)
     out = _calculate(client, s.hh.id)
@@ -207,9 +216,10 @@ def test_result_has_no_money(world, client_as, no_sync):  # noqa: F811
 
 def test_retired_bom_is_locked(world, client_as, no_sync):  # noqa: F811
     db = world.db
-    s = build_sample(db)
+    s = _sample(db)
     client = _client(world, client_as)
     item = _add(client, s.hh.id, qty=50)
+    ls.activate_bom(db, s.hh.id, USER)
     ls.activate_bom(db, ls.revise_bom(db, s.hh.id, USER).bom.id, USER)
     ls.retire_bom(db, s.hh.id, "đã có bản thay", USER)
     url = f"/api/boms/{s.hh.id}/waste-items"
@@ -221,7 +231,7 @@ def test_retired_bom_is_locked(world, client_as, no_sync):  # noqa: F811
 
 
 def test_read_and_write_follow_bom_permission(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     need_url, items_url = f"/api/boms/{s.hh.id}/materials", f"/api/boms/{s.hh.id}/waste-items"
     grant_with_tabs(world, "a2", product=("read", "write"))
     outsider = client_as(world.actor("a2"))

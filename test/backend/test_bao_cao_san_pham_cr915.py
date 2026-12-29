@@ -135,11 +135,12 @@ def test_cleanup_finds_catalog_mistakes_and_bom_mismatches(sample, db, world, cl
              base_unit=u.chai, carton=20)
     body = data(bom_client(world, client_as, extra=ALL_READ).get(CLEAN))
     keys = _keys(body)
-    assert keys["HH99"] == {"neck_mismatch", "carton_count_mismatch"}
+    assert keys["HH99"] == {"neck_mismatch", "carton_count_mismatch", "label_mismatch"}
     assert keys["MOI"] == {"no_role", "no_attributes"} and keys["TH1"] == {"no_attributes"} and "CH1" not in keys
-    assert keys["BTP90"] == {"no_group"} and "HH90" not in keys                            # thành phẩm không cần phân loại hàng
+    assert keys["BTP90"] == {"no_group"} and keys["HH90"] == {"label_mismatch"}                            # thành phẩm không cần phân loại hàng
     details = {i["key"]: i["detail"] for i in next(r for r in body["items"] if r["code"] == "HH99")["issues"]}
-    assert details == {"neck_mismatch": "Chai 38, nắp 46", "carton_count_mismatch": "Thùng ghi 24, định mức ghi 20"}
+    assert details == {"neck_mismatch": "Chai 38, nắp 46", "carton_count_mismatch": "Thùng ghi 24, định mức ghi 20",
+                       "label_mismatch": "BDM_HH99_01 chưa có nhãn"}
     assert body["orphan_values"] == 1
 
 

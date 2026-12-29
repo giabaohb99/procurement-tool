@@ -10,7 +10,7 @@ from app.modules.bom import lifecycle_service as ls
 from app.modules.bom import schema_waste
 from app.modules.bom.waste_model import BomWasteItem, WasteSetItem
 from app.modules.bom.model import Bom
-from san_pham_p4_api_cr814 import USER, bom_client, build_sample, client_as, data, detail_msg, fk_db, no_sync  # noqa: F401
+from san_pham_p4_api_cr814 import USER, bom_client, build_sample, client_as, data, detail_msg, fk_db, no_sync, reopen  # noqa: F401
 from test_tinh_vat_tu_dinh_muc_cr920 import SETS, _add, _calculate, _client
 
 
@@ -18,6 +18,13 @@ def fk_on(db):
     """Khóa ngoại tự về trống là việc của cơ sở dữ liệu; SQLite mặc định tắt nên phải bật."""
     db.commit()
     db.get_bind().raw_connection().execute("PRAGMA foreign_keys=ON")
+
+
+def _sample(db):
+    """Bản mẫu với cả hai định mức còn là nháp để thêm được khoản hao hụt."""
+    s = build_sample(db)
+    reopen(db, s.hh, s.btpr)
+    return s
 
 
 def _url(bom, item=None):
@@ -53,7 +60,7 @@ XEP = BOTTLING[1]
 
 def test_item_stays_in_its_own_bom(world, client_as, no_sync):  # noqa: F811
     """Khoản khai cho một định mức không chảy sang định mức khác, cũng không tự vào bộ nào."""
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     _make_set(client, items=[("Rách nhãn", 9, Basis.PER_RUN)])
     assert _add(client, s.hh.id, "Bể vỡ", 12)["waste_set_id"] is None
@@ -62,7 +69,7 @@ def test_item_stays_in_its_own_bom(world, client_as, no_sync):  # noqa: F811
 
 
 def test_same_name_in_one_bom_is_rejected(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     _add(client, s.hh.id, "Bể khi chiết")
     other = _add(client, s.hh.id, "Điện")
@@ -75,7 +82,7 @@ def test_same_name_in_one_bom_is_rejected(world, client_as, no_sync):  # noqa: F
 
 
 def test_update_changes_only_sent_fields_and_delete_is_free(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     first, second = _add(client, s.hh.id, "Bể vỡ", 100), _add(client, s.hh.id, "Rách", "7.5", Basis.PER_BOX)
     changed = data(client.put(_url(s.hh, first), json={"basis": Basis.PER_CARTON}))
@@ -95,7 +102,7 @@ def test_update_changes_only_sent_fields_and_delete_is_free(world, client_as, no
 
 
 def test_set_items_are_edited_inside_the_set(world, client_as, no_sync):  # noqa: F811
-    build_sample(world.db)
+    _sample(world.db)
     client = _client(world, client_as)
     set_id = _make_set(client, items=BOTTLING)
     url = f"{SETS}/{set_id}/items"
@@ -111,7 +118,7 @@ def test_set_items_are_edited_inside_the_set(world, client_as, no_sync):  # noqa
 
 
 def test_set_names_star_and_duplicate(world, client_as, no_sync):  # noqa: F811
-    build_sample(world.db)
+    _sample(world.db)
     client = _client(world, client_as)
     bottling, assembly = _make_set(client, items=BOTTLING), _make_set(client, "Gia công")
     assert detail_msg(client.post(SETS, json={"name": " đóng  CHAI "})) == "Đã có bộ hao hụt tên này: Đóng chai"
@@ -136,7 +143,7 @@ def test_limits(world, client_as, no_sync, monkeypatch):  # noqa: F811
     assert (schema_waste.MAX_SETS, schema_waste.MAX_ITEMS) == (200, 50)
     monkeypatch.setattr(waste_set_service, "MAX_SETS", 1)
     monkeypatch.setattr(waste_line_rules, "MAX_ITEMS", 2)
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     set_id = _make_set(client, items=BOTTLING)
     assert detail_msg(client.post(SETS, json={"name": "Khác"})) == "Đã đủ 1 bộ hao hụt"
@@ -148,7 +155,7 @@ def test_limits(world, client_as, no_sync, monkeypatch):  # noqa: F811
 
 
 def test_picking_a_set_copies_missing_items_and_undo_removes_only_those(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     set_id = _make_set(client, items=BOTTLING)
     own = _add(client, s.hh.id, "bể khi chiết", 55)
@@ -167,7 +174,7 @@ def test_picking_a_set_copies_missing_items_and_undo_removes_only_those(world, c
 
 
 def test_changing_or_deleting_a_set_never_touches_boms(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     fk_on(world.db)
     client = _client(world, client_as)
     set_id = _make_set(client, items=BOTTLING)
@@ -188,7 +195,7 @@ def test_changing_or_deleting_a_set_never_touches_boms(world, client_as, no_sync
 
 
 def test_percent_stays_between_0_and_100(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     set_url = f"{SETS}/{_make_set(client)}/items"
     for url in (_url(s.hh), set_url):
@@ -201,7 +208,7 @@ def test_percent_stays_between_0_and_100(world, client_as, no_sync):  # noqa: F8
 
 
 def test_bom_count_counts_boms_not_items(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     set_id, unused = _make_set(client, items=BOTTLING), _make_set(client, "Chưa ai dùng")
     first, second = _use_set(client, s.hh, set_id)["added"]
@@ -217,11 +224,12 @@ def test_bom_count_counts_boms_not_items(world, client_as, no_sync):  # noqa: F8
 
 
 def test_revision_and_copy_from_bom_keep_the_link(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     set_id = _make_set(client, items=BOTTLING)
     _use_set(client, s.hh, set_id)
     items = data(client.get(_url(s.hh)))
+    ls.activate_bom(world.db, s.hh.id, USER)
     new = ls.revise_bom(world.db, s.hh.id, USER).bom
     assert [{**i, "id": 0} for i in data(client.get(_url(new)))] == [{**i, "id": 0} for i in items]
     assert len(world.db.scalars(select(BomWasteItem).where(BomWasteItem.bom_id == s.hh.id)).all()) == 2
@@ -235,7 +243,7 @@ def test_revision_and_copy_from_bom_keep_the_link(world, client_as, no_sync):  #
 
 
 def test_bom_count_follows_scope(world, client_as, no_sync, monkeypatch):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
     set_id = _make_set(client, items=BOTTLING)
     _use_set(client, s.hh, set_id)
@@ -251,7 +259,7 @@ def test_bom_count_follows_scope(world, client_as, no_sync, monkeypatch):  # noq
 
 
 def test_set_list_query_count_does_not_grow(world, client_as, no_sync):  # noqa: F811
-    s = build_sample(world.db)
+    s = _sample(world.db)
     client = _client(world, client_as)
 
     def count_queries():

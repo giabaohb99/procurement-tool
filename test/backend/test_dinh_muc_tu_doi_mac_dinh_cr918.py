@@ -14,7 +14,7 @@ from app.modules.bom.model import Bom
 from app.modules.bom.pick import pick_bom
 from app.modules.bom.validity import roll_over_expired
 from san_pham_p4_factory_cr814 import (CONTAINER, USER, add_processor, add_units, fk_db, line, make_bom,  # noqa: F401
-                                       make_products)
+                                       make_products, set_columns)
 
 DRAFT, ACTIVE, RETIRED = 1, 3, 4
 TODAY = vn_today()
@@ -95,18 +95,15 @@ def test_replacement_is_preferred_when_the_old_one_expires(w):
     ls.activate_bom(db, new.id, USER)
     assert state(db, a, new) == [(ACTIVE, True), (ACTIVE, False)]
     assert db.get(Bom, a.id).valid_to is None                               # duoc-CR-923: không đụng ngày của bản cũ
-    hs.update_header(db, a.id, {"valid_to": day(9)}, USER)
+    set_columns(db, a, valid_to=day(9))
     roll_over_expired(db, day(10))
     assert state(db, a, spare, new) == [(RETIRED, False), (ACTIVE, False), (ACTIVE, True)]
 
 
-def test_shortening_valid_to_or_activating_switches_at_once(w):
+def test_activating_switches_at_once_when_the_default_has_expired(w):
     db, _, bom = w
-    a, b = bom(), bom()
-    hs.update_header(db, a.id, {"valid_to": day(-1)}, USER)
-    assert state(db, a, b) == [(RETIRED, False), (ACTIVE, True)]
-    hs.update_header(db, b.id, {"valid_to": day(-1)}, USER)                 # hết người kế: giữ
-    assert state(db, b) == [(ACTIVE, True)]
+    b = bom()
+    set_columns(db, b, valid_to=day(-1))
     c = bom()
     assert state(db, b, c) == [(RETIRED, False), (ACTIVE, True)]
 

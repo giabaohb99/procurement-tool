@@ -1,6 +1,6 @@
 """Dụng cụ cho bài kiểm ĐƯỜNG API định mức (duoc-CR-814, đợt B): client có khóa `bom` đủ hành động, dựng bản mẫu qua service."""
 from san_pham_p4_factory_cr814 import (CONTAINER, INTERMEDIATE, OTHER, RAW, USER, add_processor, add_units, build_sample, line,  # noqa: F401
-                                       make_bom, make_products)
+                                       make_bom, make_products, reopen, set_columns)
 from quyen_tab_san_pham_cr927 import grant_with_tabs
 from hdld_factory import client_as  # noqa: F401
 from san_pham_p1_factory_cr809 import fk_db, no_sync  # noqa: F401

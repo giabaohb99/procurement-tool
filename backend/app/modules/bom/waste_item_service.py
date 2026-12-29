@@ -1,6 +1,6 @@
 """Các khoản hao hụt của một bản định mức: thêm, sửa, xóa, chép (duoc-CR-920, 924).
 
-Sửa được ở bản nháp lẫn bản đang hiệu lực (dòng định mức không đổi); bản đã hết hiệu lực thì không.
+Chỉ sửa được ở bản nháp, như dòng định mức (`edit_rules.py`, duoc-CR-929).
 """
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
@@ -9,10 +9,10 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core import bom_codes as bc
 from app.core.row_locking import lock_row
 
 from .common import NOT_FOUND
+from .edit_rules import check_draft
 from .model import Bom
 from .schema_waste import BomWasteItemAdd, BomWasteItemUpdate
 from .waste_line_rules import (
@@ -44,8 +44,7 @@ def list_items(db: Session, bom_id: int) -> list[dict]:
 def _edit_items(db: Session, bom_id: int) -> Iterator[list[BomWasteItem]]:
     """Khóa bản, trả các khoản hiện có, xong thì commit."""
     with bom_write_guard(db):
-        if lock_row(db, Bom, bom_id, NOT_FOUND).status == bc.BomStatus.RETIRED:
-            raise HTTPException(400, "Bản đã hết hiệu lực, không sửa khoản hao hụt")
+        check_draft(lock_row(db, Bom, bom_id, NOT_FOUND))
         yield _load_items(db, bom_id)
         db.commit()
 

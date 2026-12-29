@@ -4,7 +4,7 @@ Lập bản thay · lên hiệu lực · đặt mặc định · cho hết hiệ
 nhiều cột có khóa duy nhất theo TỪNG BƯỚC có `flush_or_conflict` giữa chừng: SQLAlchemy xếp `UPDATE` theo khóa chính chứ không theo
 thứ tự viết, đẩy gộp một lần là vấp `uq_tab_bom_default` ngay khi bản mới có id nhỏ hơn bản cũ. Rời trạng thái 3 thì xóa cờ mặc
 định ở MỌI nhánh. Bản thay lên hiệu lực KHÔNG đụng tới bản cũ (duoc-CR-923). Không có đường từ 4 về 3.
-Trạng thái 2 (chờ duyệt) chưa có đường chuyển ở P4 nhưng được hiểu như nháp.
+Không có đường nào đưa bản vào trạng thái 2 (chờ duyệt): người có `bom.approve` đổi thẳng nháp sang hiệu lực (duoc-CR-929).
 """
 from dataclasses import dataclass, field
 
@@ -20,6 +20,7 @@ from .common import NOT_FOUND, default_in_set
 from .cycle_check import check_bom_graph
 from .header_service import _next_code, next_version_no
 from .model import Bom, BomLine
+from .status_notice import notify_authors_activated
 from .validity import is_expired, record_notes, roll_over_product
 from .waste_item_service import copy_waste_items
 from .write_guard import bom_write_guard, safe_record
@@ -85,7 +86,7 @@ def activate_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
             raise HTTPException(400, "Chỉ bản nháp hoặc chờ duyệt mới lên hiệu lực")
         if is_expired(bom, today):
             raise HTTPException(400, f"Bản đã quá hạn từ ngày {bom.valid_to:%d/%m/%Y}, hãy sửa ô Hiệu lực đến trước")
-        taken = default_in_set(db, bom)
+        taken, authors = default_in_set(db, bom), {bom.created_by, bom.updated_by}
         bom.status, bom.is_default, bom.updated_by = bc.BomStatus.ACTIVE, not taken, user_id
         flush_or_conflict(db, "Đã có bản mặc định khác cùng bộ, tải lại rồi thử lại")
         notes = roll_over_product(db, bom.product_id, user_id, today)
@@ -93,6 +94,7 @@ def activate_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
         commit_or_conflict(db, "Bản định mức vừa bị đổi bởi người khác, tải lại rồi thử lại")
     safe_record(db, user_id, bom.id, "bom_status", f"Lên hiệu lực {bom.code}" + (" (mặc định)" if bom.is_default else ""))
     record_notes(db, user_id, notes)
+    notify_authors_activated(db, bom, authors, user_id)
     return LifecycleResult(bom)
 
 

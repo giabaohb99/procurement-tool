@@ -20,17 +20,17 @@ beforeEach(() => {
   state.error.mockReset()
 })
 
-describe('BomMetaDialog (active / retired bom: note and valid-to only)', () => {
+describe('BomMetaDialog (retired bom: note only)', () => {
   it('sends only the changed field (trimmed note) and closes', async () => {
     state.update.mockResolvedValue({ id: 4 })
-    const close = renderDialog(bom(3))
+    const close = renderDialog(bom(4))
     fireEvent.change(screen.getByLabelText('Ghi chú'), { target: { value: ' mới  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(state.update).toHaveBeenCalledWith(4, { note: 'mới' }))
     expect(close).toHaveBeenCalledWith(false)
   })
 
-  it('a retired bom has no valid-to field; nothing changed means no request', async () => {
+  it('there is no valid-to field; nothing changed means no request', async () => {
     const close = renderDialog(bom(4))
     expect(screen.queryByText('Hiệu lực đến')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
@@ -40,7 +40,7 @@ describe('BomMetaDialog (active / retired bom: note and valid-to only)', () => {
 
   it('shows the server sentence verbatim and stays open when refused', async () => {
     state.update.mockRejectedValue({ response: { status: 400, data: { message: 'Bản đã hết hiệu lực chỉ sửa ghi chú', error: { message: 'Bản đã hết hiệu lực chỉ sửa ghi chú' } } } })
-    const close = renderDialog(bom(3))
+    const close = renderDialog(bom(4))
     fireEvent.change(screen.getByLabelText('Ghi chú'), { target: { value: 'x' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(state.error).toHaveBeenCalledWith('Bản đã hết hiệu lực chỉ sửa ghi chú'))

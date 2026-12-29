@@ -132,7 +132,7 @@ TREE = {
 <h2>2. Bảng các bản của mã</h2>
 <p>Tab là một bảng, <strong>mỗi bản một dòng</strong>, bản mới nhất ở đầu; con số cạnh tên tab là số bản. <strong>Bấm một dòng để mở trang của bản đó.</strong> Mở tab chỉ là xem danh sách nên không bị ghi; <strong>mở trang của bản thì hệ thống ghi lại bạn xem công thức</strong> (nếu bản có nguyên liệu hoặc phụ gia): xem {ref(THOI_GIAN, "bài ghi thời gian xem")}.</p>
 <ul>
-<li>Bảng có đủ cột như màn Định mức: <strong>Mã định mức</strong>, <strong>Phiên bản</strong>, <strong>Trạng thái</strong> (<strong>Nháp</strong>, <strong>Chờ duyệt</strong>, <strong>Hiệu lực</strong>, <strong>Hết hiệu lực</strong>), <strong>Bản mặc định</strong>, <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Quy cách thùng</strong>, <strong>Số dòng</strong>, <strong>Dòng chưa có mã</strong>, <strong>Hiệu lực từ</strong>, <strong>Hiệu lực đến</strong>, <strong>Cập nhật lần cuối</strong>. Kéo ngang để xem hết; cột <strong>Thao tác</strong> luôn nằm ở mép phải. Mã và tên sản phẩm ẩn sẵn vì cả bảng là một mã, bật ở nút <strong>Cột</strong>.</li>
+<li>Bảng có đủ cột như màn Định mức: <strong>Mã định mức</strong>, <strong>Phiên bản</strong>, <strong>Trạng thái</strong> (<strong>Nháp</strong>, <strong>Hiệu lực</strong>, <strong>Hết hiệu lực</strong>), <strong>Bản mặc định</strong>, <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Quy cách thùng</strong>, <strong>Số dòng</strong>, <strong>Dòng chưa có mã</strong>, <strong>Hiệu lực từ</strong>, <strong>Hiệu lực đến</strong>, <strong>Cập nhật lần cuối</strong>. Kéo ngang để xem hết; cột <strong>Thao tác</strong> luôn nằm ở mép phải. Mã và tên sản phẩm ẩn sẵn vì cả bảng là một mã, bật ở nút <strong>Cột</strong>.</li>
 <li>Nhãn <strong>Mặc định</strong> ở cột <strong>Bản mặc định</strong> là bản hệ thống chọn khi cần công thức của mã. Mỗi bộ (mã, nơi làm, mục đích, công ty) chỉ có một bản mặc định.</li>
 <li>Cột <strong>Dòng chưa có mã</strong> đếm số dòng chưa gắn mã thành phần.</li>
 <li>Ô tìm nhận một phần mã định mức (ví dụ gõ <em>05</em>) hoặc tên nơi làm. Hàng dưới lọc theo trạng thái, <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Bản mặc định</strong>, và nút <strong>Lọc thêm</strong>; bấm <strong>Xóa lọc</strong> để bỏ hết. Trên điện thoại các ô lọc nằm trong nút phễu.</li>
@@ -175,39 +175,39 @@ TREE = {
         {
             "title": VONG_DOI,
             "icon": "badge-check",
-            "summary": "Ba nút của người duyệt định mức, bản thay thế và cách đổi bản mặc định",
+            "summary": "Đổi trạng thái, đặt mặc định, hết hiệu lực; bản thay thế và cách đổi bản mặc định",
             "content": f"""<h2>Cho bản định mức lên hiệu lực, đặt mặc định và hết hiệu lực</h2>
-<p>Các nút này nằm ở hàng thao tác trên trang của bản và <strong>chỉ hiện với người có quyền duyệt định mức</strong>. Không thấy nút nào thì bạn chỉ có quyền xem: bình thường, không phải lỗi.</p>
+<p>Các nút này nằm ở hàng thao tác trên trang của bản. <strong>Chỉ người có quyền duyệt định mức đổi được trạng thái</strong>, qua nút <strong>Đổi trạng thái</strong>. Người lập định mức không thấy nút này: bình thường, không phải lỗi.</p>
 
 <h2>Nút nào hiện khi nào</h2>
 <table>
 <thead><tr><th>Trạng thái bản</th><th>Nút hiện</th></tr></thead>
 <tbody>
-<tr><td><strong>Nháp</strong> hoặc <strong>Chờ duyệt</strong></td><td><strong>Lên hiệu lực</strong></td></tr>
-<tr><td><strong>Hiệu lực</strong>, chưa là mặc định</td><td><strong>Đặt mặc định</strong> và <strong>Hết hiệu lực</strong></td></tr>
-<tr><td><strong>Hiệu lực</strong>, đang là mặc định</td><td><strong>Hết hiệu lực</strong></td></tr>
+<tr><td><strong>Nháp</strong></td><td><strong>Đổi trạng thái</strong> ▸ <strong>Hiệu lực</strong></td></tr>
+<tr><td><strong>Hiệu lực</strong>, chưa là mặc định</td><td><strong>Đặt mặc định</strong> và <strong>Đổi trạng thái</strong> ▸ <strong>Hết hiệu lực</strong></td></tr>
+<tr><td><strong>Hiệu lực</strong>, đang là mặc định</td><td><strong>Đổi trạng thái</strong> ▸ <strong>Hết hiệu lực</strong></td></tr>
 <tr><td><strong>Hết hiệu lực</strong></td><td>Không có nút nào (chỉ xem)</td></tr>
 </tbody>
 </table>
 
-<h2>Lên hiệu lực</h2>
+<h2>Cho bản nháp lên hiệu lực</h2>
 <ol>
-<li>Chọn bản <strong>Nháp</strong> hoặc <strong>Chờ duyệt</strong>, bấm <strong>Lên hiệu lực</strong>.</li>
-<li>Hộp xác nhận ghi <em>Bản N (mã) sẽ có hiệu lực.</em> Bấm <strong>Lên hiệu lực</strong> để đồng ý.</li>
+<li>Mở bản <strong>Nháp</strong>, bấm <strong>Đổi trạng thái</strong>, chọn <strong>Hiệu lực</strong>. Hộp xác nhận nhắc bản này sẽ có hiệu lực và không sửa được nữa. Bấm <strong>Đổi trạng thái</strong> để đồng ý.</li>
+<li>Người lập và người sửa cuối nhận chuông báo định mức đã có hiệu lực.</li>
 <li>Câu báo cho biết bản này có là bản mặc định hay không. Nếu bộ này (mã, nơi làm, mục đích, công ty) chưa có bản mặc định thì bản này tự thành mặc định; đã có rồi thì bản này hiệu lực nhưng <strong>chưa</strong> mặc định, muốn đổi thì bấm <strong>Đặt mặc định</strong>.</li>
 </ol>
 
 <h2>Bản thay thế</h2>
-<p>Bản thay thế là bản soạn để thay một bản đang hiệu lực (bản cũ chép sang, sửa rồi trình lên). Bản thay lập bằng nút <strong>Lập bản sửa</strong> ở bản đang hiệu lực (bài <em>Lập bản sửa từ bản đang hiệu lực và xóa bản nháp</em>). Khi bản thay lên hiệu lực, <strong>bản cũ vẫn còn hiệu lực</strong> và vẫn là bản mặc định nếu đang là mặc định. Muốn dùng bản mới làm mặc định thì bấm <strong>Đặt mặc định</strong> ở bản mới. Không dùng bản cũ nữa thì bấm <strong>Hết hiệu lực</strong> ở bản cũ.</p>
+<p>Bản thay thế là bản soạn để thay một bản đang hiệu lực (bản cũ chép sang rồi sửa). Bản thay lập bằng nút <strong>Lập bản sửa</strong> ở bản đang hiệu lực (bài <em>Lập bản sửa từ bản đang hiệu lực và xóa bản nháp</em>). Khi bản thay lên hiệu lực, <strong>bản cũ vẫn còn hiệu lực</strong> và vẫn là bản mặc định nếu đang là mặc định. Muốn dùng bản mới làm mặc định thì bấm <strong>Đặt mặc định</strong> ở bản mới. Không dùng bản cũ nữa thì đổi trạng thái bản cũ sang <strong>Hết hiệu lực</strong>.</p>
 
 <h2>Đặt mặc định</h2>
 <p>Dùng khi bộ có nhiều bản hiệu lực và bạn muốn đổi bản mà hệ thống chọn khi cần công thức. Hộp xác nhận nhắc: <em>Bản mặc định cũ của cùng bộ sẽ thôi mặc định</em>. Báo <em>Đã đặt mặc định</em>.</p>
 
 <h2>Hết hiệu lực</h2>
 <ol>
-<li>Bấm <strong>Hết hiệu lực</strong>. Hộp <strong>Cho bản hết hiệu lực</strong> hiện ra.</li>
+<li>Bấm <strong>Đổi trạng thái</strong>, chọn <strong>Hết hiệu lực</strong>. Hộp <strong>Cho bản hết hiệu lực</strong> hiện ra.</li>
 <li>Nhập <strong>Lý do (bắt buộc)</strong>, tối đa 200 ký tự. Lý do được ghép vào đầu ghi chú của bản (ghi chú cũ quá dài sẽ bị cắt ở 500 ký tự).</li>
-<li>Bấm <strong>Hết hiệu lực</strong> để xác nhận. Báo <em>Đã cho hết hiệu lực</em>.</li>
+<li>Bấm <strong>Hết hiệu lực</strong> để xác nhận. Báo <em>Đã đổi sang Hết hiệu lực</em>.</li>
 </ol>
 <p>Lưu ý: <strong>Cho hết hiệu lực bản đang mặc định thì bộ đó không còn bản mặc định</strong> và hệ thống <strong>không tự đôn</strong> bản khác lên. Màn báo vàng <em>Mã không còn bản mặc định cho bộ này</em>: bấm <strong>Đặt mặc định</strong> cho bản hiệu lực khác nếu có. Bản đã hết hiệu lực không đưa lại thành hiệu lực được.</p>
 <h3>Nhiều bản theo thời hạn</h3>
@@ -466,7 +466,7 @@ TREE = {
 <tr><td>Xem định mức bán thành phẩm (<code>bom_formula.read</code>)</td><td>Thêm phần ruột, nguyên liệu, phụ gia, và định mức của chính mã nguyên liệu, bán thành phẩm. Phải đi kèm quyền xem định mức. Thiếu quyền này thì các dòng đó không hiện ở đâu cả: màn hình, tính vật tư, bản in, tệp Excel, lịch sử, Trợ lý; trang của bản ghi <em>Bản này còn phần bán thành phẩm, bạn chưa được cấp quyền xem</em>.</td></tr>
 <tr><td>Dùng trong sản phẩm (<code>bom_where_used.read</code>)</td><td>Tab <strong>Dùng trong sản phẩm</strong>.</td></tr>
 <tr><td>Xuất định mức (<code>bom.export</code>)</td><td>Nút <strong>Xuất Excel</strong> (cần cả xem).</td></tr>
-<tr><td>Duyệt định mức (<code>bom.approve</code>)</td><td>Ba nút <strong>Lên hiệu lực</strong>, <strong>Đặt mặc định</strong>, <strong>Hết hiệu lực</strong>; khối <strong>Ai đã xem bản này</strong> và thời lượng trong lịch sử; chỉ với bản trong phạm vi duyệt của bạn.</td></tr>
+<tr><td>Duyệt định mức (<code>bom.approve</code>)</td><td>Các nút <strong>Đổi trạng thái</strong>, <strong>Đặt mặc định</strong>; khối <strong>Ai đã xem bản này</strong> và thời lượng trong lịch sử; chỉ với bản trong phạm vi duyệt của bạn.</td></tr>
 <tr><td>Mã nhà cung cấp (<code>product_supplier_code</code>)</td><td><strong>Xem</strong>: thẻ và màn <strong>Mã nhà cung cấp</strong>. <strong>Sửa</strong>: thêm, sửa, đặt mặc định, ngưng, mở lại, xóa cặp mã; nút <strong>Thêm cặp mã</strong> cần thêm quyền xem nhà cung cấp và xem đơn vị tính (để nạp ô chọn). <strong>Duyệt</strong>: ô tick và nút <strong>Duyệt</strong>. <strong>Xuất</strong>: nút Xuất Excel.</td></tr>
 <tr><td>Lịch sử mua hàng (<code>product_purchase_history.read</code>)</td><td>Tab <strong>Lịch sử mua hàng</strong> và nút xem giá đã mua ở phiếu mua hàng.</td></tr>
 <tr><td>Lịch sử thay đổi (<code>product_history.read</code>)</td><td>Tab <strong>Lịch sử thay đổi</strong>.</td></tr>
@@ -521,7 +521,7 @@ TREE = {
 <tr><td>Không thấy tab <strong>Định mức</strong></td><td>Tài khoản chưa có quyền xem định mức (thu mua thường không có).</td><td>Nhờ quản trị gán vai, xem {ref(QUYEN, "bài quyền")}.</td></tr>
 <tr><td>Không thấy thẻ <strong>Mã nhà cung cấp</strong></td><td>Thiếu quyền xem mã nhà cung cấp.</td><td>Như trên.</td></tr>
 <tr><td>Tab báo <em>Bạn chưa được cấp quyền xem …</em></td><td>Quyền vừa bị rút hoặc chưa tải xong.</td><td>Đăng nhập lại; vẫn báo thì nhờ quản trị.</td></tr>
-<tr><td>Không có nút <strong>Lên hiệu lực</strong> / <strong>Đặt mặc định</strong> / <strong>Hết hiệu lực</strong></td><td>Chưa có quyền duyệt định mức, hoặc bản ở trạng thái không hợp (ví dụ Hết hiệu lực không có nút nào).</td><td>Xem bảng ở {ref(VONG_DOI, "bài vòng đời bản")}.</td></tr>
+<tr><td>Không có nút <strong>Đổi trạng thái</strong> / <strong>Đặt mặc định</strong></td><td>Chưa có quyền duyệt định mức, hoặc bản ở trạng thái không hợp (ví dụ Hết hiệu lực không có nút nào).</td><td>Xem bảng ở {ref(VONG_DOI, "bài vòng đời bản")}.</td></tr>
 <tr><td>Không có nút <strong>Xuất Excel</strong></td><td>Thiếu quyền xuất định mức.</td><td>Xin quyền xuất.</td></tr>
 <tr><td>Không có nút <strong>Thêm cặp mã</strong></td><td>Thiếu quyền sửa mã sản phẩm, hoặc không xem được danh mục nhà cung cấp / đơn vị tính.</td><td>Xin quyền sửa mã sản phẩm; hỏi quản trị về hai danh mục kia.</td></tr>
 <tr><td>Không có ô tick, không có nút <strong>Duyệt</strong>; không có nút <strong>Duyệt N cặp đã chọn</strong> ở màn <strong>Mã nhà cung cấp</strong></td><td>Thiếu quyền duyệt mã sản phẩm; hoặc không có cặp nào Chờ duyệt (cặp mới có hiệu lực ngay nên không cần duyệt).</td><td>Xin quyền duyệt; kiểm cột Trạng thái.</td></tr>

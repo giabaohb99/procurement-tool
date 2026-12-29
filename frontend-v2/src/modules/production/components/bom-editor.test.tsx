@@ -82,11 +82,11 @@ describe('BomEditor saving', () => {
     expect(screen.getByText('kg / thùng')).toBeInTheDocument()
   })
 
-  it('an active version edits header and lines on itself, with the three scope fields locked', async () => {
-    const active = { status: 3, status_label: 'Hiệu lực', in_production: false }
-    state.updateHeader.mockResolvedValue(makeBom([line(1), line(2)], { ...active, base_qty: 100 }))
-    state.saveLines.mockResolvedValue(makeBom([line(1), line(2)], { ...active, base_qty: 100, lines_signature: 'sig2' }))
-    setup(makeBom([line(1), line(2)], active))
+  it('a revision edits header and lines, with the three scope fields locked', async () => {
+    const revision = { replaces_bom_id: 9 }
+    state.updateHeader.mockResolvedValue(makeBom([line(1), line(2)], { ...revision, base_qty: 100 }))
+    state.saveLines.mockResolvedValue(makeBom([line(1), line(2)], { ...revision, base_qty: 100, lines_signature: 'sig2' }))
+    setup(makeBom([line(1), line(2)], revision))
     expect(screen.queryByLabelText('Làm tại')).toBeNull()
     expect(screen.queryByLabelText('Mục đích')).toBeNull()
     type(screen.getByLabelText('Lượng gốc'), '100')

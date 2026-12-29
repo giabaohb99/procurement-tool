@@ -93,10 +93,9 @@ def test_processor_must_be_processor_and_active(w):
 def test_header_edit_locks_by_status(w):
     db, u, p = w
     bom = make_bom(db, p.hh, [line(p.cht, "1", u.cai, CONTAINER)], base_unit=u.chai, carton=20)
-    msg = fails(hs.update_header, db, bom.id, {"carton_qty": 24}, USER, status=403)           # thiếu quyền duyệt (duoc-CR-926)
-    assert "quy cách thùng" in msg                                             # nêu tên cột
-    assert hs.update_header(db, bom.id, {"carton_qty": 20, "note": "ghi chú"}, USER).note == "ghi chú"   # gửi lại giá trị cũ thì qua
-    assert hs.update_header(db, bom.id, {"valid_to": date(2030, 1, 1)}, USER).valid_to == date(2030, 1, 1)
+    for patch in ({"carton_qty": 24}, {"note": "x"}, {"valid_to": date(2030, 1, 1)}):                    # duoc-CR-929: khóa hẳn
+        assert "lập bản sửa" in fails(hs.update_header, db, bom.id, patch, USER)
+    assert hs.update_header(db, bom.id, {"carton_qty": 20}, USER).id == bom.id                              # gửi lại giá trị cũ thì qua
     ls.retire_bom(db, bom.id, "ngưng", USER)
     fails(hs.update_header, db, bom.id, {"valid_to": date(2031, 1, 1)}, USER)
     assert hs.update_header(db, bom.id, {"note": "sau"}, USER).note == "sau"
@@ -213,12 +212,12 @@ def test_save_lines_query_count_is_flat(w):
     assert counts[0] == counts[1], counts
 
 
-def test_active_bom_lines_are_locked_without_approve_right(w):
+def test_active_bom_lines_are_locked(w):
     db, u, p = w
     bom = make_bom(db, p.hh, [line(p.cht, "1", u.cai, CONTAINER)], base_unit=u.chai)
     with pytest.raises(HTTPException) as err:
         lns.save_lines(db, bom.id, [line(p.cht, "2", u.cai, CONTAINER)], USER)
-    assert err.value.status_code == 403 and "bản thay" in err.value.detail
+    assert err.value.status_code == 400 and "lập bản sửa" in err.value.detail
 
 
 # ── Vòng đời ────────────────────────────────────────────────────────────────────

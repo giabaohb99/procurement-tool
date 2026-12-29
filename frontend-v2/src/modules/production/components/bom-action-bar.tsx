@@ -1,4 +1,4 @@
-import { Download, FilePlus2, GitCompare, MoreHorizontal, Pencil, PowerOff, Printer, Trash2 } from 'lucide-react'
+import { ChevronDown, Download, FilePlus2, GitCompare, MoreHorizontal, Pencil, Printer, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -29,8 +29,8 @@ interface BomActionBarProps {
 }
 
 /**
- * Hàng nút của một bản, có thứ bậc: việc chính (Lên hiệu lực, Đặt mặc định, Sửa, Lập bản sửa) nằm sẵn trên thẻ,
- * việc phụ hoặc ít dùng (Sửa ghi chú, Xuất Excel, Hết hiệu lực, Xóa nháp) gom vào menu ba chấm. Bản hiệu lực có *Sửa* hoặc *Lập bản sửa*, không có cả hai (duoc-CR-926). Nút nào hiện vẫn do
+ * Hàng nút của một bản, có thứ bậc: việc chính (Đổi trạng thái, Đặt mặc định, Sửa, Lập bản sửa) nằm sẵn trên thẻ,
+ * việc phụ hoặc ít dùng (Sửa ghi chú, Xuất Excel, Xóa nháp) gom vào menu ba chấm. Bản hiệu lực chỉ có *Lập bản sửa* (duoc-CR-929). Nút nào hiện vẫn do
  * `getBomActions` / `getBomEditActions` quyết theo trạng thái và quyền; backend vẫn chặn thật.
  */
 export function BomActionBar({ bom, onEdit, exportScope }: BomActionBarProps) {
@@ -46,8 +46,8 @@ export function BomActionBar({ bom, onEdit, exportScope }: BomActionBarProps) {
   const canExport = life.actions.includes('export')
   const canRetire = life.actions.includes('retire')
   const canDelete = edit.actions.includes('delete')
-  const hasMenu = canMeta || canExport || canRetire || canDelete
-  // Chỉ MỘT nút đặc (việc chính nhất): Lên hiệu lực nếu có, không thì Sửa.
+  const hasMenu = canMeta || canExport || canDelete
+  // Chỉ MỘT nút đặc (việc chính nhất): Đổi trạng thái ở bản nháp nếu có quyền, không thì Sửa.
   const btn = PAGE_BTN
   const iconBtn = `${MOBILE_BTN} max-md:size-8 max-md:px-0`
   const editVariant = hasActivate ? 'outline' : 'default'
@@ -55,10 +55,19 @@ export function BomActionBar({ bom, onEdit, exportScope }: BomActionBarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2 max-md:contents">
       <div className={PAGE_MAIN_GROUP}>
-        {hasActivate && (
-          <Button type="button" size="sm" className={btn} disabled={life.busy} onClick={() => void life.activate()}>
-            Lên hiệu lực
-          </Button>
+        {(hasActivate || canRetire) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" size="sm" className={btn} variant={hasActivate ? 'default' : 'outline'} disabled={life.busy}>
+                Đổi trạng thái
+                <ChevronDown className="size-4 max-md:size-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {hasActivate && <DropdownMenuItem onSelect={() => void life.activate()}>Hiệu lực</DropdownMenuItem>}
+              {canRetire && <DropdownMenuItem onSelect={() => setRetireOpen(true)}>Hết hiệu lực</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
         {life.actions.includes('setDefault') && (
           <Button type="button" size="sm" className={btn} variant="outline" disabled={life.busy} onClick={() => void life.setDefault()}>
@@ -112,12 +121,7 @@ export function BomActionBar({ bom, onEdit, exportScope }: BomActionBarProps) {
                   <Download /> Xuất Excel
                 </DropdownMenuItem>
               )}
-              {(canRetire || canDelete) && (canMeta || canExport) && <DropdownMenuSeparator />}
-              {canRetire && (
-                <DropdownMenuItem variant="destructive" disabled={life.busy} onSelect={() => setRetireOpen(true)}>
-                  <PowerOff /> Hết hiệu lực
-                </DropdownMenuItem>
-              )}
+              {canDelete && (canMeta || canExport) && <DropdownMenuSeparator />}
               {canDelete && (
                 <DropdownMenuItem variant="destructive" disabled={edit.pending} onSelect={() => void edit.doDelete()}>
                   <Trash2 /> Xóa nháp

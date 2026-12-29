@@ -13,7 +13,7 @@ class BomStatus(IntEnum):
     """Trạng thái bản định mức, cột `tab_bom.status`. Cột này quyết định bản có đang dùng được không."""
 
     DRAFT = 1
-    PENDING = 2        # chờ duyệt: chưa có đường chuyển ở P4 nhưng mọi luật vẫn hiểu đúng (kế hoạch quyết 3)
+    PENDING = 2        # chờ duyệt: số đã cấp, hiện không đường nào đưa bản vào đây (duoc-CR-929)
     ACTIVE = 3
     RETIRED = 4
 

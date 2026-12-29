@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 
 import { extractErrorMessage } from '@/core/api'
 import { usePermission } from '@/core/authorization/use-permission'
-import { BOM_STATUS_CODE } from '@/shared/constants/statuses'
 import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/utils/cn'
 import { useBomWasteItems, useMaterialNeed } from '../hooks/use-bom-waste'
 import type { BomExportScope } from '../hooks/use-bom-lifecycle-handlers'
 import type { BomDetail } from '../types/bom'
+import { isBomEditable } from '../utils/bom-actions'
 import { isValidCalcQty } from '../utils/bom-calc-scope'
 import { describePackSizes } from '../utils/bom-packing'
 import { BomWarningList } from './bom-warning-list'
@@ -26,7 +26,7 @@ interface MaterialNeedPanelProps {
 
 /** Phần *Tính vật tư* trong trang định mức (duoc-CR-920, 924): mở ra là có kết quả cho số lượng tính sẵn, gõ số khác thì tự tính lại. */
 export function MaterialNeedPanel({ bom, onScopeChange }: MaterialNeedPanelProps) {
-  const canEdit = usePermission().can('bom', 'write') && bom.status !== BOM_STATUS_CODE.RETIRED
+  const canEdit = usePermission().can('bom', 'write') && isBomEditable(bom)
   const [qty, setQty] = useState(DEFAULT_NEED_QTY)
   const [showInner, setShowInner] = useState(false)
   const items = useBomWasteItems(bom.id)

@@ -23,7 +23,6 @@ from app.modules.supplier.model import Supplier
 from .common import NOT_FOUND, fresh_rows, lock_rows_exist, to_decimal, to_int
 from .edit_rules import LABELS, check_header_edit
 from .model import Bom, BomLine
-from .validity import record_notes, roll_over_product
 from .write_guard import bom_write_guard, safe_record
 
 CREATE_FIELDS = frozenset({"product_id", "code", "processor_id", "carton_qty", "box_qty", "base_qty", "base_unit_id", "density",
@@ -140,11 +139,8 @@ def create_bom(db: Session, fields: dict, user_id: int) -> Bom:
     return bom
 
 
-def update_header(db: Session, bom_id: int, fields: dict, user_id: int, *, can_edit_active: bool = False) -> Bom:
-    """Sửa đầu phiếu theo trạng thái (`check_header_edit`). Chỉ cột THAY ĐỔI THẬT mới tính vào luật khóa.
-
-    `can_edit_active`: người lưu có quyền duyệt định mức, tức được sửa thẳng bản đang hiệu lực (duoc-CR-926).
-    """
+def update_header(db: Session, bom_id: int, fields: dict, user_id: int) -> Bom:
+    """Sửa đầu phiếu theo trạng thái (`check_header_edit`). Chỉ cột THAY ĐỔI THẬT mới tính vào luật khóa."""
     unknown = set(fields) - EDIT_FIELDS
     if unknown:
         raise HTTPException(400, "Cột không nhận hoặc không đổi được: " + ", ".join(sorted(unknown)))
@@ -152,7 +148,7 @@ def update_header(db: Session, bom_id: int, fields: dict, user_id: int, *, can_e
     with bom_write_guard(db):
         bom = lock_row(db, Bom, bom_id, NOT_FOUND)
         changed = {k for k, v in data.items() if getattr(bom, k) != v}
-        check_header_edit(db, bom, changed, can_edit_active)
+        check_header_edit(bom, changed)
         if not changed:
             db.rollback()
             return bom
@@ -166,19 +162,16 @@ def update_header(db: Session, bom_id: int, fields: dict, user_id: int, *, can_e
         product = lock_row(db, Product, bom.product_id, "Không tìm thấy mã được làm ra")
         _check_references(db, bom, changed, product)
         flush_or_conflict(db, "Mã định mức đã có hoặc dữ liệu vừa bị người khác đổi")
-        #  Sửa *Hiệu lực đến* về ngày đã qua: đổi bản mặc định ngay, không chờ việc đêm (duoc-CR-918).
-        notes = roll_over_product(db, bom.product_id, user_id) if "valid_to" in changed and bom.status == bc.BomStatus.ACTIVE else []
         commit_or_conflict(db, "Mã định mức đã có hoặc dữ liệu vừa bị người khác đổi")
     safe_record(db, user_id, bom.id, "bom_change", "Sửa đầu phiếu: " + ", ".join(LABELS[k] for k in sorted(changed)))
-    record_notes(db, user_id, notes)
     return bom
 
 
 def delete_draft(db: Session, bom_id: int, user_id: int) -> None:
-    """Xóa bản NHÁP (1, 2); còn dòng nơi khác ghim bản này thì 400 nêu số dòng. Dòng của bản đi theo (ORM)."""
+    """Xóa bản NHÁP; còn dòng nơi khác ghim bản này thì 400 nêu số dòng. Dòng của bản đi theo (ORM)."""
     with bom_write_guard(db):
         bom = lock_row(db, Bom, bom_id, NOT_FOUND)
-        if bom.status not in (bc.BomStatus.DRAFT, bc.BomStatus.PENDING):
+        if bom.status != bc.BomStatus.DRAFT:
             raise HTTPException(400, "Chỉ xóa được bản nháp; bản đã hiệu lực thì cho hết hiệu lực")
         pinned = lock_rows_exist(db, BomLine, BomLine.component_bom_id == bom.id, BomLine.bom_id != bom.id)
         if pinned:

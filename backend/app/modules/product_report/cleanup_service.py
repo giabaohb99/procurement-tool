@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.bom_codes import BomLineRole, BomStatus
 from app.core.product_codes import AttributeSourceType, ItemRole, UnitCategory
+from app.modules.bom.label_check import scan_label_problems
 from app.modules.bom.model import Bom, BomLine
 from app.modules.bom.warnings import BOTTLES_PER_CARTON, NECK
 from app.modules.catalog.model import Unit
@@ -73,4 +74,5 @@ def scan_cleanup(db: Session, can_read: dict[str, bool], bom_cond: list) -> Issu
     })
     if can_read.get("bom"):
         scan.found["neck_mismatch"], scan.found["carton_count_mismatch"] = _scan_bom_fit(db, bom_cond)
+        scan.found["label_mismatch"] = scan_label_problems(db, *bom_cond)
     return scan

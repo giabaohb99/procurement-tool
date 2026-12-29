@@ -1971,6 +1971,32 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-929-khoa-va-duyet-dinh-muc | Định mức hiệu lực khóa sửa, chỉ người có quyền đổi được trạng thái
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Định mức đang hiệu lực không ai sửa được nữa, kể cả ghi chú, ngày và khoản hao hụt. Muốn đổi thì lập bản sửa, hệ thống chép ra một bản nháp để sửa.
+
+Người có quyền duyệt định mức bấm Đổi trạng thái để đưa bản nháp sang Hiệu lực, hoặc cho bản hiệu lực thành Hết hiệu lực. Người lập không có quyền này thì không thấy nút, và nhận chuông khi bản của mình có hiệu lực. Không có bước gửi duyệt. Luật sửa thẳng khi chưa có đơn sản xuất dùng đã bỏ.
+
+Mã nguồn: `bom/edit_rules.py`, `bom/status_notice.py`, `bom/lifecycle_controller.py`, `bom-actions.ts`, `bom-action-bar.tsx`
+
+## duoc-CR-928-nhan-cung-ten | Cảnh báo khi các định mức của một sản phẩm có nhãn khác tên
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Một sản phẩm có nhiều định mức nhưng dùng chung một tên nhãn. Nay hệ thống tự so nhãn giữa các định mức còn dùng của cùng sản phẩm. Bản nào thiếu nhãn hoặc ghi khác tên thì hiện cảnh báo ở tab Định mức và ở trang định mức, ghi rõ bản nào, dòng nào, đang ghi tên gì và tên đúng là gì, kèm nút vào sửa ngay.
+
+Tên đúng lấy theo tên nhiều bản đang dùng nhất, bằng nhau thì theo bản mặc định. Cảnh báo không chặn việc lưu. Báo cáo Dữ liệu chưa sạch có thêm mục này để rà cả danh mục.
+
+Mã nguồn: `bom/label_check.py`, `bom/card_controller.py`, `product_report/cleanup_service.py`, `bom-label-mismatch-notice.tsx`
+
 ## duoc-CR-927-quyen-theo-tab-san-pham | Mỗi tab của trang sản phẩm một quyền riêng, giấu được công thức bán thành phẩm
 
 - status: xong

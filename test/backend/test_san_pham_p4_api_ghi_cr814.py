@@ -71,8 +71,7 @@ def test_business_rules_map_to_400(api):
     assert bad.status_code == 400 and "Dòng 1" in detail_msg(bad)
     loop = c.put(f"/api/boms/{bid}/lines", json={"items": [_line(p.hh, "1", s.u.chai)]})   # HH9036 chứa CHT9001 chứa HH9036
     assert loop.status_code == 400 and "vòng" in detail_msg(loop).lower()
-    assert c.patch(f"/api/boms/{s.hh.id}", json={"purpose": 2}).status_code == 400          # bản hiệu lực khóa mục đích
-    assert c.patch(f"/api/boms/{s.hh.id}", json={"note": "Ghi chú mới"}).status_code == 200
+    assert c.patch(f"/api/boms/{s.hh.id}", json={"note": "Ghi chú mới"}).status_code == 400   # bản hiệu lực khóa sửa
     assert c.delete(f"/api/boms/{s.hh.id}").status_code == 400                               # chỉ xóa nháp
     assert c.delete(f"/api/boms/{bid}").status_code == 200
 

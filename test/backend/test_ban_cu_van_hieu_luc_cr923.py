@@ -9,7 +9,7 @@ from app.modules.bom import lifecycle_service as ls
 from app.modules.bom.model import Bom, BomLine
 from app.modules.bom.pick import pick_bom
 from app.modules.bom.validity import roll_over_expired
-from san_pham_p4_factory_cr814 import CONTAINER, USER, add_units, fk_db, line, make_bom, make_products  # noqa: F401
+from san_pham_p4_factory_cr814 import CONTAINER, USER, add_units, fk_db, line, make_bom, make_products, set_columns  # noqa: F401
 
 DRAFT, ACTIVE, RETIRED = 1, 3, 4
 TODAY = vn_today()
@@ -42,7 +42,7 @@ def activate_replacement(db, src, **header) -> Bom:
 @pytest.mark.parametrize("start", [None, 10])
 def test_old_bom_is_untouched_when_its_replacement_is_activated(w, start):
     db, p, old = w
-    hs.update_header(db, old.id, {"valid_to": day(30)}, USER)
+    set_columns(db, old, valid_to=day(30))
     new = activate_replacement(db, old, **({"valid_from": day(start)} if start else {}))
     assert state(db, old, new) == [(ACTIVE, True), (ACTIVE, False)]
     assert db.get(Bom, old.id).valid_to == day(30)
@@ -70,7 +70,7 @@ def test_replacement_becomes_default_when_the_set_has_none(w):
 
 def test_expired_default_still_hands_over_to_the_replacement(w):
     db, _, old = w
-    hs.update_header(db, old.id, {"valid_to": day(5)}, USER)
+    set_columns(db, old, valid_to=day(5))
     new = activate_replacement(db, old, valid_to=None)
     roll_over_expired(db, day(5))
     assert state(db, old, new) == [(ACTIVE, True), (ACTIVE, False)]
