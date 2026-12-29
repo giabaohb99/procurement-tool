@@ -40,7 +40,12 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
             <TextField key={field} field={field} order={order} onPatch={onPatch} />
           ))}
         </FieldGroup>
-        <OrderFacts lines={order.lines} processorName={order.processor_name} order={order} />
+        <OrderFacts
+          lines={order.lines}
+          processorName={order.processor_name}
+          processorVat={order.processor_vat_rate}
+          order={order}
+        />
       </div>
     </FormCard>
   )

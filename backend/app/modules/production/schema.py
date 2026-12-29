@@ -33,7 +33,7 @@ class RequestLineIn(BaseModel):
 class RequestIn(BaseModel):
     company_id: int
     brand_id: int | None = None
-    request_date: date
+    request_date: date | None = None   # L08: máy đặt ngày lập, giá trị gửi lên bị bỏ qua (giữ ô cho màn cũ)
     note: str = Field("", max_length=500)
     submit: bool = False
     #  Plan điều 61 L25: `content_version` màn đọc lúc tải; khác số đang lưu thì 409 `stale_document`. Không gửi thì không kiểm.

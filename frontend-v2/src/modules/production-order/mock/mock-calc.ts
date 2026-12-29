@@ -53,7 +53,8 @@ export function autoOrderStatus(order: MockOrder): number {
   if (order.closed) return ORDER_STATUS.COMPLETED
   if (order.lines.some((line) => lineQuantities(order, line).qty_received > 0))
     return ORDER_STATUS.RECEIVING
-  if (order.expected_date) return ORDER_STATUS.SCHEDULED
+  //  Plan điều 73: phải có cả ngày gửi; đơn nháp ghi ngày dự kiến vẫn chưa đổi trạng thái.
+  if (order.sent_date && order.expected_date) return ORDER_STATUS.SCHEDULED
   if (order.sent_date) return ORDER_STATUS.NO_SCHEDULE
   if (order.lines.some((line) => line.depts.pl?.state === 'Chưa đủ TT duyệt'))
     return ORDER_STATUS.LEGAL_PENDING

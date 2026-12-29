@@ -523,15 +523,23 @@ def meta_statuses() -> list[dict]:
     return build()
 
 
-def meta_processors(db: Session, q: str = "", limit: int = 50) -> list[dict]:
+def meta_processors(db: Session, q: str = "", limit: int = 50, *, with_vat: bool = False) -> list[dict]:
+    """Ô Nơi gia công. `with_vat` (người gọi có `production_price.read`): kèm `vat_rate` dạng tỉ lệ như `processor_vat_rate` của
+    gói đơn, để trang tạo đơn hiện Thuế suất theo nơi đang chọn (Agent 6, A1 giao 29/12)."""
     from app.modules.supplier.model import Supplier
 
-    query = db.query(Supplier.id, Supplier.code, Supplier.name).filter(Supplier.is_processor.is_(True),
-                                                                       Supplier.is_active.is_(True))
+    query = db.query(Supplier.id, Supplier.code, Supplier.name, Supplier.vat).filter(Supplier.is_processor.is_(True),
+                                                                                     Supplier.is_active.is_(True))
     text = (q or "").strip()
     if text:
         query = query.filter(or_(Supplier.code.like(f"{text}%"), Supplier.name.like(f"%{text}%")))
-    return [{"id": i, "code": c, "name": n} for i, c, n in query.order_by(Supplier.code).limit(limit)]
+    out = []
+    for i, c, n, vat in query.order_by(Supplier.code).limit(limit):
+        item = {"id": i, "code": c, "name": n}
+        if with_vat:
+            item["vat_rate"] = dec(vat_rate_from(vat))
+        out.append(item)
+    return out
 
 
 def meta_owners(db: Session, base) -> list[dict]:
