@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_MAX_DECIMALS,
   formatNumberVn,
+  groupTypedNumber,
   NumberInput,
   parseNumberVn,
   PRICE_MAX_DECIMALS,
@@ -79,6 +80,48 @@ describe('parseNumberVn', () => {
 
   it('survives a huge number without turning into scientific notation', () => {
     expect(parseNumberVn('999.999.999.999')).toBe(999999999999)
+  })
+})
+
+describe('groupTypedNumber', () => {
+  it('groups thousands and leaves an unfinished decimal part alone', () => {
+    expect(groupTypedNumber('12000')).toBe('12.000')
+    expect(groupTypedNumber('1234567,')).toBe('1.234.567,')
+    expect(groupTypedNumber('1234,50')).toBe('1.234,50')
+    expect(groupTypedNumber('0012')).toBe('12')
+    expect(groupTypedNumber('')).toBe('')
+    expect(groupTypedNumber('12,5', false)).toBe('12')
+  })
+})
+
+describe('NumberInput grouping while typing', () => {
+  function Harness({ onValue }: { onValue?: (value: number) => void }) {
+    const [value, setValue] = useState(0)
+    return <NumberInput groupWhileTyping value={value} onChange={(next) => { setValue(next); onValue?.(next) }} />
+  }
+
+  it('shows the dots before the box loses focus and reports the real number', async () => {
+    const onValue = vi.fn()
+    render(<Harness onValue={onValue} />)
+    const box = screen.getByRole('textbox')
+    await userEvent.type(box, '12000')
+    expect(box).toHaveValue('12.000')
+    expect(onValue).toHaveBeenLastCalledWith(12000)
+    await userEvent.type(box, '00,5')
+    expect(box).toHaveValue('1.200.000,5')
+    expect(onValue).toHaveBeenLastCalledWith(1200000.5)
+  })
+
+  it('keeps the caret in place when editing the middle, even when deleting a dot', async () => {
+    render(<Harness />)
+    const box = screen.getByRole<HTMLInputElement>('textbox')
+    await userEvent.type(box, '12000')
+    await userEvent.type(box, '3', { initialSelectionStart: 1, initialSelectionEnd: 1 })
+    expect(box).toHaveValue('132.000')
+    expect(box.selectionStart).toBe(2)
+    await userEvent.type(box, '{Backspace}', { initialSelectionStart: 4, initialSelectionEnd: 4 })
+    expect(box).toHaveValue('132.000')
+    expect(box.selectionStart).toBe(3)
   })
 })
 

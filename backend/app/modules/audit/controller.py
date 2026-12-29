@@ -37,7 +37,9 @@ router = APIRouter(prefix="/api/audit-logs", tags=["audit"])
 #  duoc-CR-809: Thương hiệu hàng hóa ghi nhật ký dưới tên `product_brand` nhưng gác bằng khóa `product`.
 #  duoc-CR-811: Thuộc tính của mã ghi dưới tên `attribute` (dòng hành động `attribute_change`), cũng gác bằng khóa `product`.
 PERMISSION_KEY_ALIAS = {"faq": "help_article", "leave_policy": "leave_type", "leave_block_period": "leave_type",
-                        "packaging_cost_quote": "packaging_price_list", "product_brand": "product",
+                        "packaging_cost_quote": "packaging_price_list",
+                        "product": "product_history",   # duoc-CR-927: nhật ký của mã có khóa riêng
+                        "product_brand": "product",
                         "attribute": "product",   # duoc-CR-811: thuộc tính của mã
                         "attribute_template": "product",   # duoc-CR-890: mẫu thuộc tính
                         "attribute_section": "product"}   # duoc-CR-895: nhóm hiển thị của thuộc tính
@@ -128,6 +130,8 @@ def _guard(db: Session, user, entity: str | None, entity_id: int | None):
     #  `model_of` trả None cho entity khai `PUBLIC` (danh mục dùng chung): không
     #  có cột nào để lọc theo dòng, và lớp quyền vai trò ở trên đúng là cổng của
     #  chúng.
+    if entity == "bom":
+        return _guard_formula_boms(db, user, entity_id)
     model = model_of(entity)
     if model is None:
         return None
@@ -150,6 +154,22 @@ def _guard(db: Session, user, entity: str | None, entity_id: int | None):
     #  thẳng một phiếu thì 403, mà vẫn đọc được nhật ký của **25** phiếu.
     #  Lọc bằng chính tập id nằm trong phạm vi — cùng điều kiện danh sách dùng.
     return AuditLog.entity_id.in_(select(model.id).where(cond))
+
+
+def _guard_formula_boms(db: Session, user, entity_id: int | None):
+    """Nhật ký định mức: thiếu `bom_formula.read` thì không đọc được dòng của bản nguyên liệu, bán thành phẩm (duoc-CR-931).
+
+    Lọc theo các bản ĐƯỢC thấy, nên nhật ký của bản đã xóa cũng không trả: không còn biết nó thuộc loại nào.
+    """
+    from app.modules.bom.formula_access import visible_bom_condition
+    from app.modules.bom.model import Bom
+
+    cond = visible_bom_condition(db, user)
+    if cond is None:
+        return None
+    if entity_id is not None and db.scalar(select(Bom.id).where(Bom.id == entity_id, cond)) is None:
+        raise HTTPException(404, "Không tìm thấy bản ghi")
+    return AuditLog.entity_id.in_(select(Bom.id).where(cond))
 
 
 MAX_ENTITIES = 20

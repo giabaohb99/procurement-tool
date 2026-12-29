@@ -5,7 +5,7 @@
 | Bản | 1.0 |
 | Ngày | 14/12/2026 |
 | CR | bao-CR-818 (KH-5.1), cụm 2 màn hình và cụm 3 nhập Excel |
-| Giao diện | ERP v2, phân hệ Sản xuất, nhóm Danh mục: *Nhà cung cấp*, *Hợp đồng*, *Hạn giấy tờ nơi gia công* |
+| Giao diện | ERP v2, phân hệ Sản xuất, nhóm Nhà cung cấp: *Nhà cung cấp*, *Hợp đồng*; nhóm Pháp lý: *Hạn giấy tờ nơi gia công* |
 | Bài Help Center | Thẻ *Hướng dẫn sử dụng Hợp đồng và giấy phép nơi gia công*, 6 bài; script `backend/scripts/seed_help_hop_dong_giay_phep_gia_cong_cr818.py` (chưa chạy trên dev, chờ hai lượt rà mã đạt và chủ dự án cho phép) |
 | Hợp đồng kỹ thuật | [`../tai-lieu-ky-thuat/api.md`](../tai-lieu-ky-thuat/api.md) mục *Hợp đồng và giấy phép nơi gia công* |
 | Nguồn | Kế hoạch [`../plans/261214-hop-dong-giay-phep-noi-gia-cong-bao-cr-818/plan.md`](../plans/261214-hop-dong-giay-phep-noi-gia-cong-bao-cr-818/plan.md) bản 0.6, phase-02 mục 10 |

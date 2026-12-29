@@ -9,10 +9,10 @@ from app.core.status_catalog import Code, CodeSet, register
 
 
 class SupplierCodeStatus(IntEnum):
-    """Trạng thái cặp mã, cột `tab_product_supplier_code.status`. Chỉ cặp ĐÃ DUYỆT mới dùng để đổi mã."""
+    """Trạng thái cặp mã, cột `tab_product_supplier_code.status`. Chỉ cặp HIỆU LỰC mới dùng để đổi mã."""
 
-    PENDING = 1     # chờ duyệt (tạo tay và nạp đều vào đây)
-    APPROVED = 2    # đã duyệt
+    PENDING = 1     # chờ duyệt (chỉ còn ở dữ liệu trước duoc-CR-922)
+    APPROVED = 2    # hiệu lực (tạo xong là vào đây)
     STOPPED = 3     # ngưng dùng
 
 
@@ -23,7 +23,7 @@ NOT_STOPPED: tuple[int, ...] = (int(SupplierCodeStatus.PENDING), int(SupplierCod
 
 SUPPLIER_CODE_STATUS_LABELS: dict[SupplierCodeStatus, str] = {
     SupplierCodeStatus.PENDING: "Chờ duyệt",
-    SupplierCodeStatus.APPROVED: "Đã duyệt",
+    SupplierCodeStatus.APPROVED: "Hiệu lực",
     SupplierCodeStatus.STOPPED: "Ngưng dùng",
 }
 

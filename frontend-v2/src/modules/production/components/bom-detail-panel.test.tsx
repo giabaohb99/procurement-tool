@@ -22,7 +22,7 @@ vi.mock('../hooks/use-formula-view-timing', () => ({
 }))
 vi.mock('./bom-action-bar', () => ({ BomActionBar: () => null }))
 vi.mock('./bom-lines-table', () => ({ BomLinesTable: () => <div>bảng dòng</div> }))
-vi.mock('./bom-explode-panel', () => ({ BomExplodePanel: () => null }))
+vi.mock('./material-need-panel', () => ({ MaterialNeedPanel: () => <div>khối tính vật tư</div> }))
 vi.mock('./product-history-timeline', () => ({ ProductHistoryTimeline: () => <div>khối lịch sử</div> }))
 vi.mock('./bom-view-stats-panel', () => ({ BomViewStatsPanel: ({ bomId }: { bomId: number }) => <div>khối ai xem {bomId}</div> }))
 
@@ -54,6 +54,11 @@ describe('BomDetailPanel: thanh phân đoạn (duoc-CR-839)', () => {
     render(<BomDetailPanel bomId={7} />)
     expect(labels()).toEqual(['Thông tin', 'Dòng thành phần', 'Tính vật tư', 'Ai đã xem', 'Lịch sử'])
     for (const id of ['bom-sec-info', 'bom-sec-lines', 'bom-sec-explode', 'bom-sec-views', 'bom-sec-history']) expect(document.getElementById(id)).not.toBeNull()
+  })
+
+  it('shows the material block to everyone who can read the BOM', () => {
+    render(<BomDetailPanel bomId={7} />)
+    expect(screen.getByText('khối tính vật tư')).toBeInTheDocument()
   })
 
   it('bản 0 dòng: bỏ Dòng thành phần và Tính vật tư, còn hai phần nên không vẽ thanh', () => {

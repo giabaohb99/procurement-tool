@@ -19,7 +19,7 @@ from app.core.sort_order import build_blank_last_order, with_stable_tiebreak
 from app.modules.product.model import Product
 
 from .legal_state import doc_state_expr, today_and_warn_until
-from .model import LegalDocument, LegalName, LegalRecord, LegalRecordScope
+from .model import LegalDocument, LegalName, LegalNameProduct, LegalRecord, LegalRecordScope
 from .record_applicability import applies_to_product, load_product_scopes
 from .record_filters import MIN_SEARCH_CHARS, has_scope, match_name_text
 
@@ -29,16 +29,22 @@ _DEFAULT_STATES = (int(lc.LegalExpiryState.EXPIRING_SOON), int(lc.LegalExpirySta
 
 
 def _affected_products(db: Session, record_ids: list[int], today: date, warn_until: date) -> dict[int, int]:
-    """{id hồ sơ: số mã bị ảnh hưởng} cho các hồ sơ của trang. Ba truy vấn nhỏ rồi tính trong Python.
+    """{id hồ sơ: số mã bị ảnh hưởng} cho các hồ sơ của trang. Bốn truy vấn nhỏ rồi tính trong Python.
 
     Bản đầu viết một truy vấn SQL với `best` là truy vấn con tương quan trên bảng dẫn xuất: trung vị 223 ms trên dữ liệu tổng hợp D8
-    (bảng dẫn xuất không có chỉ mục nên mỗi mã quét lại cả bảng). Tách ra ba truy vấn (tình trạng các hồ sơ của những tên trong trang,
-    dòng phạm vi chiều mã / thương hiệu của chúng, các mã mang tên đó) rồi ghép trong bộ nhớ: số truy vấn vẫn cố định, chỉ vài ms.
+    (bảng dẫn xuất không có chỉ mục nên mỗi mã quét lại cả bảng). Tách ra bốn truy vấn (các mã gắn pháp lý trong trang kèm MỌI
+    pháp lý khác của chúng, tình trạng hồ sơ của các pháp lý đó, dòng phạm vi chiều mã / thương hiệu) rồi ghép trong bộ nhớ: số truy vấn vẫn cố định, chỉ vài ms.
     """
     if not record_ids:
         return {}
-    D, R = LegalDocument, LegalRecord
-    names = select(R.legal_name_id).where(R.id.in_(record_ids))
+    D, R, L = LegalDocument, LegalRecord, LegalNameProduct
+    page_names = [n for (n,) in db.execute(select(R.legal_name_id).where(R.id.in_(record_ids)))]
+    on_page = select(L.product_id).where(L.legal_name_id.in_(page_names))
+    products: dict[int, tuple[int | None, list[int]]] = {}         # mã -> (thương hiệu, mọi pháp lý của mã)
+    for product_id, brand_id, nid in db.execute(select(Product.id, Product.brand_id, L.legal_name_id)
+                                                .join(L, L.product_id == Product.id).where(Product.id.in_(on_page))):
+        products.setdefault(product_id, (brand_id, []))[1].append(nid)
+    names = {n for _, nids in products.values() for n in nids}
     records = db.execute(
         select(R.id, R.legal_name_id, func.coalesce(func.max(doc_state_expr(today, warn_until, D)), 0))
         .select_from(R).outerjoin(D, and_(D.legal_record_id == R.id, D.is_active.is_(True)))
@@ -49,8 +55,8 @@ def _affected_products(db: Session, record_ids: list[int], today: date, warn_unt
     scope_of = load_product_scopes(db, [rid for rows in by_name.values() for rid, _ in rows])
     page_ids, out = set(record_ids), dict.fromkeys(record_ids, 0)
     bad = int(lc.LegalExpiryState.VALID)
-    for product_id, brand_id, nid in db.execute(select(Product.id, Product.brand_id, Product.legal_name_id).where(Product.legal_name_id.in_(names))):
-        hits = [(rid, st) for rid, st in by_name.get(nid, []) if applies_to_product(scope_of.get(rid), product_id, brand_id)]
+    for product_id, (brand_id, nids) in products.items():
+        hits = [(rid, st) for nid in nids for rid, st in by_name.get(nid, []) if applies_to_product(scope_of.get(rid), product_id, brand_id)]
         best = min((st for _, st in hits if st > 0), default=None)
         if best is not None and best > bad:
             for rid, _ in hits:

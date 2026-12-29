@@ -27,7 +27,7 @@ export interface ProductSupplierCode {
   stock_condition: number
   stock_condition_label: string
   is_default: boolean
-  /** 1 chờ duyệt, 2 đã duyệt, 3 ngưng (`SUPPLIER_CODE_STATUS`). */
+  /** 1 chờ duyệt (dữ liệu cũ), 2 hiệu lực, 3 ngưng (`SUPPLIER_CODE_STATUS`). */
   status: number
   status_label: string
   approved_at: string | null

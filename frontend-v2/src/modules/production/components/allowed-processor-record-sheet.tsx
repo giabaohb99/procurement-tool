@@ -20,7 +20,7 @@ export function AllowedProcessorRecordSheet({ row, onClose }: { row: AllowedProc
         <SheetHeader className="gap-1 border-b pr-12">
           <SheetTitle className="leading-snug">{row.legal_name}</SheetTitle>
           <SheetDescription>
-            {row.processor_name} được làm tên này theo hồ sơ số {row.record_no}.{' '}
+            {row.processor_name} được làm tên này{row.lessee_names && `, bên được dùng tên: ${row.lessee_names}`}.{' '}
             <Link to={appRoutes.production.legalNameDetail(row.legal_name_id)} className="whitespace-nowrap text-primary hover:underline">Mở trang tên pháp lý</Link>
           </SheetDescription>
         </SheetHeader>

@@ -64,8 +64,8 @@ def test_document_size_floor_50mb():
 
 
 def test_doc_type_validation():
-    assert _valid_doc_type("") == ""
-    assert _valid_doc_type("quotation") == "quotation"
-    assert _valid_doc_type("other") == "other"
+    assert _valid_doc_type("", "purchase_order") == ""
+    assert _valid_doc_type("quotation", "purchase_order") == "quotation"
+    assert _valid_doc_type("other", "purchase_order") == "other"
     with pytest.raises(Exception):
-        _valid_doc_type("invalid_type_xyz")
+        _valid_doc_type("invalid_type_xyz", "purchase_order")

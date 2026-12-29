@@ -8,6 +8,8 @@ const state = vi.hoisted(() => ({ perms: new Set<string>(), bom: null as unknown
 vi.mock('@/core/authorization/use-permission', () => ({ usePermission: () => ({ can: (e: string, a: string) => state.perms.has(`${e}.${a}`) }) }))
 vi.mock('sonner', () => ({ toast: { error: (m: string) => state.error(m), success: vi.fn() } }))
 vi.mock('../hooks/use-boms', () => ({ useBom: () => ({ data: state.bom, refetch: state.refetch }) }))
+vi.mock('../hooks/use-revise-bom', () => ({ useReviseBom: () => ({ reviseBom: vi.fn(), pending: false }) }))
+vi.mock('../hooks/use-bom-label-check', () => ({ useBomLabelCheck: () => ({ data: undefined }) }))
 vi.mock('../components/bom-detail-panel', () => ({
   BomDetailPanel: ({ onEdit }: { onEdit: () => void }) => <button type="button" onClick={onEdit}>Sửa</button>,
 }))
@@ -61,6 +63,19 @@ describe('BomDetailPage edit mode', () => {
       const { unmount } = renderPage('/production/boms/5?edit=1')
       await waitFor(() => expect(state.error).toHaveBeenCalled())
       expect(state.error.mock.calls[0][0]).toContain('lập bản sửa')
+      expect(screen.queryByText(/biểu mẫu sửa/)).toBeNull()
+      unmount()
+    }
+  })
+
+  it('not even someone who may change the status can open an active bom for editing', async () => {
+    state.perms.add('bom.approve')
+    for (const [status, reason] of [[3, 'lập bản sửa']] as const) {
+      state.bom = bom(status)
+      state.error.mockReset()
+      const { unmount } = renderPage('/production/boms/5?edit=1')
+      await waitFor(() => expect(state.error).toHaveBeenCalled())
+      expect(state.error.mock.calls[0][0]).toContain(reason)
       expect(screen.queryByText(/biểu mẫu sửa/)).toBeNull()
       unmount()
     }

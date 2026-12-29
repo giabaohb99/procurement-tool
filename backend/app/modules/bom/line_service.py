@@ -1,8 +1,8 @@
 """Lưu dòng định mức theo PHẦN CHÊNH (duoc-CR-814, phase-01 mục 3.3; luật 6, 10, 14, 16).
 
 `save_lines(db, bom_id, lines, user_id)` nhận CẢ BỘ dòng (khuôn `PUT parties` của P3): phần tử có `id` thì sửa theo id (không xóa
-rồi chèn lại: giữ nhật ký từng dòng), không `id` thì thêm, dòng hiện có mà vắng thì xóa (ORM, bộ theo dõi ghi từng dòng). Chỉ bản
-trạng thái 1, 2 (bản đang hiệu lực khóa mọi dòng). Không có gì đổi thì không ghi, không nhật ký.
+rồi chèn lại: giữ nhật ký từng dòng), không `id` thì thêm, dòng hiện có mà vắng thì xóa (ORM, bộ theo dõi ghi từng dòng). Chỉ
+bản nháp sửa được dòng (`edit_rules.py`). Không có gì đổi thì không ghi, không nhật ký.
 
 Thứ tự: khóa tên -> đọc khóa dòng bản rồi các dòng hiện có -> kiểm -> ghi -> `flush_or_conflict` -> kiểm vòng lặp -> commit -> nhật ký
 `bom_change` (số dòng thêm / sửa / bỏ, KHÔNG lượng, KHÔNG mã). Truy vấn tra cứu gom theo từng chiều rồi một câu `IN`, số truy vấn không
@@ -23,6 +23,8 @@ from app.modules.product.model import Product
 
 from .common import NOT_FOUND, fresh_map
 from .cycle_check import check_bom_graph
+from .edit_rules import check_draft
+from .formula_access import check_submitted_lines, hidden_line_ids
 from .line_rules import MAX_LINES, VALUE_FIELDS, check_line, normalize_line
 from .lines_signature import lines_signature, stale_message
 from .model import Bom, BomLine
@@ -57,7 +59,8 @@ def _check_same_as_chains(db: Session, owner_product_id: int, same_as_ids: set[i
         raise HTTPException(400, "Mã được làm ra đang là mã gốc của một mã khác (cùng ruột), không được trỏ sang mã khác")
 
 
-def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine], user_id: int) -> LineChanges:
+def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine], user_id: int,
+           protected: set[int]) -> LineChanges:
     ids = [i.get("id") for i in items if i.get("id")]
     if len(ids) != len(set(ids)):
         raise HTTPException(400, "Có dòng trùng id")
@@ -90,7 +93,7 @@ def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine
             old.updated_by = user_id
             changes.updated += 1
     _check_same_as_chains(db, bom.product_id, new_same_as)
-    kept = set(ids)
+    kept = set(ids) | protected
     for line_id, line in existing.items():
         if line_id not in kept:
             db.delete(line)
@@ -98,21 +101,28 @@ def _apply(db: Session, bom: Bom, items: list[dict], existing: dict[int, BomLine
     return changes
 
 
-def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int, expected_signature: str | None = None) -> LineChanges:
-    """Lưu cả bộ dòng của một bản NHÁP / CHỜ DUYỆT. Trả số dòng thêm, sửa, bỏ.
+def save_lines(db: Session, bom_id: int, items: list[dict], user_id: int, expected_signature: str | None = None,
+               *, with_formula: bool = True) -> LineChanges:
+    """Lưu cả bộ dòng của một bản. Trả số dòng thêm, sửa, bỏ.
 
+    `with_formula = False`: người lưu không thấy dòng công thức, nên các dòng đó vắng trong `items` mà vẫn được giữ (duoc-CR-927).
     `expected_signature` có thì so với chữ ký các dòng hiện có SAU khi đã khóa (duoc-CR-824 BE-2); lệch là 409 nêu người sửa cuối.
     """
     if len(items) > MAX_LINES:
         raise HTTPException(400, f"Một bản định mức tối đa {MAX_LINES} dòng")
     with bom_write_guard(db):
         bom = lock_row(db, Bom, bom_id, NOT_FOUND)
-        if bom.status not in (bc.BomStatus.DRAFT, bc.BomStatus.PENDING):
-            raise HTTPException(400, "Bản đang hiệu lực hoặc đã hết hiệu lực không sửa dòng; hãy lập bản thay")
+        check_draft(bom)
         existing = {line.id: line for line in lock_rows(db, BomLine, BomLine.bom_id == bom.id)}
         if expected_signature and expected_signature != lines_signature(existing.values()):
             raise HTTPException(409, stale_message(resolve_actor(db, bom.updated_by) if bom.updated_by else "", bom.updated_at))
-        changes = _apply(db, bom, items, existing, user_id)
+        protected: set[int] = set()
+        if not with_formula:
+            protected = hidden_line_ids(db, bom.id)
+            check_submitted_lines(db, items, protected)
+            if len(items) + len(protected) > MAX_LINES:
+                raise HTTPException(400, f"Một bản định mức tối đa {MAX_LINES} dòng, kể cả dòng bán thành phẩm")
+        changes = _apply(db, bom, items, existing, user_id, protected)
         if not changes.any:
             db.rollback()
             return changes

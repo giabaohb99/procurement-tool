@@ -292,7 +292,7 @@ _SYS_ENTITIES = {"user", "role", "setting", "backup", "help_article", "mailbox",
                  "legal_name",
                  #  duoc-CR-814: Định mức sản phẩm (công thức phối mọi tầng) — Quản lý thu mua không tự nhận; `admin` đủ nhờ
                  #  `ensure_admin_role`, người phòng Sản xuất do anh Được tick tay ở màn Phân quyền tới khi P6 làm vai trò mẫu.
-                 "bom",
+                 "bom", "bom_formula", "bom_where_used",
                  #  bao-CR-818: giấy phép nơi gia công + đánh dấu hợp đồng gia công — việc phòng Sản xuất; Quản lý thu mua
                  #  không tự nhận. Vai trò mẫu `stock_coordinator` / `stock_manager` có sẵn, người khác tick tay.
                  "supplier_license",
@@ -970,6 +970,40 @@ for _role_info in STD_ROLES.values():
 #  `setdefault` không đè. Tạo/sửa/xóa thư mục vẫn chỉ `vanban_sua`.
 for _role_info in STD_ROLES.values():
     _role_info["perms"].setdefault("doc_folder", (["read"], "all"))
+
+
+#  ── Tab của trang sản phẩm (duoc-CR-927) ───────────────────────────────────
+#  Sáu khóa mới tách ra từ khóa cũ, nên vai trò nào đang làm được gì thì vẫn làm được nấy: suy từ khóa cũ thay vì chép tay vào từng vai.
+#  Migration `quyentab927` áp cùng bảng này cho vai trò đã có trên DB. Phải đứng SAU mọi dòng khai vai trò.
+PRODUCT_TAB_SOURCES = {
+    #  khóa mới: ((khóa cũ, hành động được chép), ...)
+    "bom_formula": (("bom", ("read",)),),
+    "bom_where_used": (("bom", ("read",)),),
+    "product_purchase_history": (("product", ("read",)),),
+    "product_history": (("product", ("read",)),),
+    "product_supplier_code": (("bom", ("read", "export")), ("supplier", ("read", "export")), ("product", ("write", "approve"))),
+    "product_file": (("product", ("read", "create", "write")),),
+}
+
+
+def derive_product_tab_perms(perms: dict) -> dict:
+    """Quyền của sáu khóa tab suy từ quyền cũ của cùng vai trò; khóa nào không suy ra được hành động nào thì vắng mặt."""
+    out = {}
+    for entity, sources in PRODUCT_TAB_SOURCES.items():
+        actions = [a for a in _ALL_ACTIONS if any(a in kept and a in perms.get(src, ((), ""))[0] for src, kept in sources)]
+        if "read" in actions:
+            out[entity] = (actions, "all")
+    return out
+
+
+#  Công thức bán thành phẩm là bí mật: hai vai này chỉ xem phần vật tư bao bì (anh Được chốt 29/12/2026). Ai cần thì tick tay.
+ROLES_WITHOUT_FORMULA = ("mfg_legal", "mfg_bom_viewer")
+
+for _code, _role_info in STD_ROLES.items():
+    for _entity, _grant in derive_product_tab_perms(_role_info["perms"]).items():
+        if _entity == "bom_formula" and _code in ROLES_WITHOUT_FORMULA:
+            continue
+        _role_info["perms"][_entity] = _grant
 
 
 #  ── Mô tả một câu cho từng vai trò chuẩn (bao-CR-428) ─────────────────────

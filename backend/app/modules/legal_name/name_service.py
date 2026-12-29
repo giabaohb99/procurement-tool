@@ -1,7 +1,7 @@
 """Ghi tên pháp lý (duoc-CR-812, plan P3 phase-01 mục 3.1).
 
-Tạo: tên không rỗng, không trùng sau `normalize_name_key` (kiểm trước vì MySQL `utf8mb4_unicode_ci` coi khác dấu là trùng còn SQLite
-thì không); `code` trống thì sinh từ tên (`TEN-THU-L9001`), gõ tay thì không trùng (so `fold`). Sửa: đổi tên lan xuống chữ `legal_name`
+Tạo: tên không rỗng; ĐƯỢC trùng tên với pháp lý đã có hồ sơ (cùng tên, khác bên thuê: mỗi pháp lý một hồ sơ, duoc-CR-919), chỉ chặn khi
+còn một pháp lý cùng tên chưa có hồ sơ (so bằng `normalize_name_key`); `code` trống thì sinh từ tên (`TEN-THU-L9001`), gõ tay thì không trùng (so `fold`). Sửa: đổi tên lan xuống chữ `legal_name`
 của mọi mã trỏ id này (bộ `before_flush` của sản phẩm). Xóa: còn mã trỏ thì 400, không thì xóa qua ORM, hồ sơ và bảng con đi theo.
 `search_text` do sự kiện mapper của `LegalName` dựng. Nơi gọi truyền `user_id`; hàm tự commit rồi ghi nhật ký.
 """
@@ -39,10 +39,13 @@ def _check_category(category: int) -> None:
 
 
 def _check_name_free(db: Session, name: str, except_id: int | None = None) -> None:
+    """Trùng tên chỉ hợp lệ khi mọi pháp lý cùng tên đều đã có hồ sơ; còn cái trống thì phải dùng cái đó."""
     key = normalize_name_key(name)
-    for row_id, other in db.query(LegalName.id, LegalName.name).all():
+    empty = (db.query(LegalName.id, LegalName.name, LegalName.code)
+             .outerjoin(LegalRecord, LegalRecord.legal_name_id == LegalName.id).filter(LegalRecord.id.is_(None)))
+    for row_id, other, code in empty:
         if row_id != except_id and normalize_name_key(other) == key:
-            raise HTTPException(400, f"Đã có tên pháp lý \"{other}\" (trùng sau khi bỏ dấu, không phân biệt hoa thường)")
+            raise HTTPException(400, f"Đã có tên pháp lý \"{other}\" (mã {code}, trùng tên) chưa có hồ sơ, hãy thêm hồ sơ vào pháp lý đó")
 
 
 def create_name(db: Session, data: LegalNameCreate, user_id: int) -> LegalName:
@@ -58,7 +61,7 @@ def create_name(db: Session, data: LegalNameCreate, user_id: int) -> LegalName:
     obj = LegalName(code=code, name=data.name, category=data.category, active_ingredient=data.active_ingredient,
                     note=data.note, is_active=True, created_by=user_id, updated_by=user_id)
     db.add(obj)
-    commit_or_conflict(db, "Tên hoặc mã tên pháp lý đã có (vừa được người khác tạo), hãy tải lại rồi thử lại")
+    commit_or_conflict(db, "Mã tên pháp lý đã có (vừa được người khác tạo), hãy tải lại rồi thử lại")
     record(db, user_id, ENTITY, obj.id, "create")
     return obj
 
@@ -78,7 +81,7 @@ def update_name(db: Session, name_id: int, data: LegalNameUpdate, user_id: int) 
         changed.append(key)
     if changed:
         obj.updated_by = user_id
-        commit_or_conflict(db, "Tên pháp lý trùng với một tên khác, hãy tải lại rồi thử lại")
+        commit_or_conflict(db, "Dữ liệu tên pháp lý vi phạm ràng buộc, hãy tải lại rồi thử lại")
         record(db, user_id, ENTITY, obj.id, "update", "Đổi: " + ", ".join(changed))
     else:
         db.rollback()                                  # nhả khóa dòng

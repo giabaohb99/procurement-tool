@@ -2,6 +2,7 @@
 BE-6 (xuất Excel cặp mã nhà cung cấp), BE-7 (xuất Excel danh mục Sản phẩm theo bộ lọc) — (S) SQLite. Dữ liệu GIẢ."""
 from io import BytesIO
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 from openpyxl import load_workbook
 
@@ -13,8 +14,7 @@ from san_pham_p5_factory_cr815 import add_pair, make_world
 
 
 def _grant(world, client_as, **ents):  # noqa: F811
-    for ent, acts in ents.items():
-        world.grant("a1", ent, "all", actions=acts)
+    grant_with_tabs(world, "a1", **ents)
     return client_as(world.actor("a1"))
 
 

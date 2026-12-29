@@ -1,3 +1,4 @@
+import type { LegalNameListItem } from '../types/legal'
 import { LEGAL_EXPIRY_STATE_CODE, PRODUCT_LEGAL_DISPLAY_CODE } from '@/shared/constants/statuses'
 import type { StatusTone } from '@/shared/ui/status-tone'
 import { PROCESSOR_STATE_TONE } from './expiry-display'
@@ -30,4 +31,9 @@ export function productLegalTone(display: number | null | undefined): StatusTone
 export function nameOrId(name: string | undefined, id: number | null): string {
   if (name) return name
   return id ? `#${id}` : ''
+}
+
+/** Dòng phụ của một lựa chọn trong ô chọn tên pháp lý: bên được dùng tên đứng trước vì nhiều pháp lý trùng tên chỉ khác nhau ở đó. */
+export function describeNameOption(name: Pick<LegalNameListItem, 'code' | 'lessee_names' | 'category_label' | 'record_count'>): string {
+  return [name.lessee_names, name.category_label, name.record_count > 0 ? '' : 'Chưa có hồ sơ', name.code].filter(Boolean).join(' · ')
 }

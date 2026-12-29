@@ -38,6 +38,15 @@ export function buildPurchaseHistoryColumns({ byProduct, showPartnerColumn }: { 
       defaultPinned: true,
       cell: (r) => <PurchaseHistoryPoCell row={r} />,
     },
+    {
+      key: 'misa_code',
+      sortable: true,
+      header: 'Mã MISA',
+      width: 130,
+      wrap: true,
+      //  Bọc thẻ vì bảng dùng chung bỏ trống ô chỉ có chuỗi '—'.
+      cell: (r) => <span>{r.misa_code || '—'}</span>,
+    },
   ]
 
   if (showPartnerColumn) {

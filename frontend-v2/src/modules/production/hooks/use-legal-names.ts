@@ -40,6 +40,17 @@ export function useLegalName(id: number | null, enabled = true) {
   })
 }
 
+/** Mọi pháp lý của một mã, kèm hồ sơ, bên, phạm vi; pháp lý chính đứng đầu. */
+export function useProductLegalNames(productId: number, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.production.productLegalNames(productId),
+    queryFn: () => legalApi.listOfProduct(productId),
+    staleTime: ONE_MINUTE,
+    refetchOnWindowFocus: false,
+    enabled: enabled && productId > 0,
+  })
+}
+
 /** Tab *Mã đang gắn*: mã mang tên này, phân trang tại máy chủ. */
 export function useLegalNameProducts(id: number, page: number, pageSize: number, enabled: boolean) {
   const params = { page, page_size: pageSize }

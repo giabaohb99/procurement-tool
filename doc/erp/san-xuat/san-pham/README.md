@@ -38,8 +38,8 @@ Dựng nền dữ liệu sản phẩm để phân hệ Sản xuất gia công d�
   hộp, tỷ trọng nằm trên định mức. Bảng định mức bao bì cũ của Giá nguyên vật liệu không bị đụng, không chép dữ liệu qua lại;
   sau này cụm đó chuyển sang đọc bảng mới ở sáu hàm đọc.
 - **Ba quy tắc tính dùng chung**, mỗi quy tắc một hàm: chọn bản định mức, bung lượng, tình trạng hạn pháp lý.
-- **Pháp lý nhiều với nhiều, chỉ cảnh báo**: tên pháp lý có nhiều hồ sơ (mỗi dòng sheet một hồ sơ; sheet thật có 262 tên, 366
-  dòng); hồ sơ có nhiều bên, nhiều giấy tờ, và áp cho nhiều thương hiệu, công ty, nơi gia công, mã. Thiếu thông tin thì bỏ
+- **Pháp lý nhiều với nhiều, chỉ cảnh báo**: mỗi pháp lý một hồ sơ, cùng tên nhiều bên thuê là nhiều pháp lý trùng tên; một mã gắn
+  nhiều pháp lý (duoc-CR-919); hồ sơ có nhiều bên, nhiều giấy tờ, và áp cho nhiều thương hiệu, công ty, nơi gia công, mã. Thiếu thông tin thì bỏ
   qua. Giấy hết hạn **không chặn** lên đơn; có cờ *đang gia hạn*.
 - **Ít phải hỏi nhất**: chỗ nào thực tế có thể là nhiều với nhiều thì thiết kế nhiều với nhiều ngay, không chờ phòng trả lời.
 - **Thương hiệu là bảng riêng** có khóa ngoài; khách hàng không nằm trên mã.

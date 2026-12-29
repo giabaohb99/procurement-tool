@@ -6,7 +6,7 @@ from app.modules.product.model import Product
 from app.modules.product_attribute.model import AttributeOption, AttributeValue
 from app.modules.production_data_loader.apply_links_attributes import apply_links, apply_options, apply_values, attribute_items
 from app.modules.production_data_loader.apply_products import apply_products, apply_statuses
-from app.modules.legal_name.model import LegalName
+from app.modules.legal_name.model import LegalName, LegalNameProduct
 
 
 def _product(db, code):
@@ -100,7 +100,7 @@ def test_attributes_options_and_second_run_adds_nothing_and_keeps_existing_value
 
 def test_legal_link_only_fills_products_without_a_name(db):
     d = base_data(db)
-    names = [LegalName(code=f"LN-{i}", name=f"Tên {i}", category=9, is_active=True, created_by=1, updated_by=1) for i in (1, 2)]
+    names = [LegalName(code=f"LN-{i}", name=f"Tên {i}", category=9, is_active=True, created_by=1, updated_by=1) for i in (1, 2, 3)]
     db.add_all(names)
     db.commit()
     c1, c2 = candidate("NH050", "A", d["unit"], d["group"], legal_key="k1"), candidate("NH051", "B", d["unit"], d["group"], legal_key="k1")
@@ -109,6 +109,8 @@ def test_legal_link_only_fills_products_without_a_name(db):
     held = _product(db, "NH051")
     held.legal_name_id = names[1].id                               # đã gắn tên khác
     db.commit()
-    apply_links(run, {c.key: c for c in (c1, c2)}, ids, {"k1": names[0].id}, d["user"])
+    apply_links(run, {c.key: c for c in (c1, c2)}, ids, {"k1": [names[0].id, names[2].id]}, d["user"])       # hai pháp lý cùng tên: gắn đủ cả hai
+    linked = db.query(LegalNameProduct.legal_name_id).filter_by(product_id=_product(db, "NH050").id).all()
+    assert {i for i, in linked} == {names[0].id, names[2].id}
     assert _product(db, "NH050").legal_name_id == names[0].id and _product(db, "NH051").legal_name_id == names[1].id
     assert run.entities[("product_legal_link", "ADD")] == 1

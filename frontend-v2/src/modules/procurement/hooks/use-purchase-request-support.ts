@@ -93,10 +93,10 @@ export function usePurchaseRequestAttachments(entity: string, entityId: number) 
   })
 }
 
-export function useDocumentTypes() {
+export function useDocumentTypes(entity = '') {
   return useQuery({
-    queryKey: supportKeys.documentTypes,
-    queryFn: purchaseRequestSupportApi.listDocumentTypes,
+    queryKey: [...supportKeys.documentTypes, entity],
+    queryFn: () => purchaseRequestSupportApi.listDocumentTypes(entity),
     staleTime: Number.POSITIVE_INFINITY,
   })
 }

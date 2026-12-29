@@ -2,6 +2,7 @@
 `tags`, cổng quyền) — (S) SQLite. Dữ liệu GIẢ."""
 import re
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 
 from app.main import app
@@ -18,8 +19,7 @@ def sample(fk_db):  # noqa: F811
 
 
 def _client(world, client_as, key, **ents):  # noqa: F811
-    for ent, acts in ents.items():
-        world.grant(key, ent, "all", actions=acts)
+    grant_with_tabs(world, key, **ents)
     return client_as(world.actor(key))
 
 

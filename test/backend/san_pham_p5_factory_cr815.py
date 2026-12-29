@@ -5,6 +5,7 @@ nhà cung cấp *Nơi gia công A (giả)* `NGC9001`, *Nhà cung cấp B (giả)
 `A-002`. Không chép mã, tên, mã bên họ nào của dữ liệu thật.
 """
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from app.core import supplier_code_codes as sc
 from app.modules.product_supplier_code import approve_service as ap
@@ -51,11 +52,12 @@ def _supplier(db, code, name, **kw) -> Supplier:
 
 
 def add_pair(db, product, supplier, code="A-001", *, approve=False, condition=1, **fields) -> ProductSupplierCode:
-    """Thêm cặp qua SERVICE (chờ duyệt), tùy chọn duyệt luôn. Mã trống (dữ liệu cũ, duoc-CR-914 đã chặn thêm mới) thì chèn thẳng."""
+    """Thêm cặp qua SERVICE rồi duyệt; `approve=False` dựng cặp CHỜ DUYỆT như dữ liệu trước duoc-CR-922 (nay thêm là hiệu lực ngay). Mã trống (dữ liệu cũ, duoc-CR-914 đã chặn thêm mới) thì chèn thẳng."""
     if not code:
         return raw_pair(db, product, supplier, code, status=1, condition=condition, **fields)
     body = {"product_id": product.id, "supplier_id": supplier.id, "supplier_item_code": code, "stock_condition": condition, **fields}
-    pair = ws.create_pair(db, body, USER).pair
+    with patch.object(ws, "make_effective"):
+        pair = ws.create_pair(db, body, USER).pair
     if approve:
         ap.approve_pairs(db, [pair.id], USER)
         db.refresh(pair)

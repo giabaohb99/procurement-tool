@@ -13,8 +13,8 @@ interface LegalNameRecordsTabProps {
 }
 
 /**
- * Tab *Hồ sơ* của trang một tên: các thẻ hồ sơ. Không bọc thêm một thẻ ngoài: mỗi hồ sơ đã là một thẻ có bảng giấy tờ bên trong, bọc nữa
- * là ba lớp khung lồng nhau. Chưa có hồ sơ thì một khối giữa có câu báo và nút thêm (lúc đó trang không vẽ nút ở hàng tab).
+ * Tab *Hồ sơ* của trang một tên: đúng một hồ sơ (duoc-CR-919). Không bọc thêm một thẻ ngoài: hồ sơ đã là một thẻ có bảng giấy tờ bên trong, bọc nữa
+ * là ba lớp khung lồng nhau. Chưa có hồ sơ thì một khối giữa có câu báo và nút thêm.
  */
 export function LegalNameRecordsTab({ records, highlightDocId, onAdd }: LegalNameRecordsTabProps) {
   const addButton = onAdd && (
@@ -27,11 +27,10 @@ export function LegalNameRecordsTab({ records, highlightDocId, onAdd }: LegalNam
     return (
       <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-card px-4 py-10 text-center">
         <FileText className="size-8 text-muted-foreground/50" aria-hidden />
-        <p className="text-sm text-muted-foreground">Tên này chưa có hồ sơ nào.</p>
+        <p className="text-sm text-muted-foreground">Tên này chưa có hồ sơ.</p>
         {addButton}
       </div>
     )
   }
-  // Có hồ sơ thì nút *Thêm hồ sơ* nằm cùng hàng với dải tab (trang vẽ), ở đây chỉ còn các thẻ: bỏ hàng đầu mục "Hồ sơ pháp lý N" lặp lại nhãn tab.
   return <div className="space-y-3">{records.map((r) => <LegalRecordCard key={r.id} record={r} highlightDocId={highlightDocId} />)}</div>
 }

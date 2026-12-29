@@ -73,7 +73,7 @@ describe('AllowedProcessorAddDialog', () => {
     show()
     await openAndPickName()
     await pick('Nơi gia công cần thêm', /Nơi 11/)
-    expect(await screen.findByText(/Nơi này đã có trong hồ sơ số 1/)).toBeInTheDocument()
+    expect(await screen.findByText(/Nơi này đã có trong hồ sơ/)).toBeInTheDocument()
     expect(save()).toBeDisabled()
   })
 
@@ -83,17 +83,13 @@ describe('AllowedProcessorAddDialog', () => {
     expect(await screen.findByRole('note')).toHaveTextContent('đang không giới hạn nơi làm')
   })
 
-  it('makes the user choose when the name has several records, and never offers a stopped one', async () => {
-    state.get.mockResolvedValue({ id: 9, records: [record(), record({ id: 6, record_no: 2 }), record({ id: 7, record_no: 3, is_active: false })] })
+  it('uses the one record of the name without asking, and refuses a stopped one', async () => {
+    state.get.mockResolvedValue({ id: 9, records: [record({ is_active: false })] })
     show()
     await openAndPickName()
     await pick('Nơi gia công cần thêm', /Nơi 11/)
+    expect(screen.queryByRole('combobox', { name: 'Hồ sơ' })).toBeNull()
     expect(save()).toBeDisabled()
-    await userEvent.click(screen.getByRole('combobox', { name: 'Hồ sơ' }))
-    expect(await screen.findAllByRole('button', { name: /^Hồ sơ số/ })).toHaveLength(2)
-    await userEvent.click(screen.getByRole('button', { name: /^Hồ sơ số 2/ }))
-    await userEvent.click(save())
-    await waitFor(() => expect(state.setScopes.mock.calls[0]?.[0]).toBe(6))
   })
 
   it('offers to add a record when the name has none', async () => {

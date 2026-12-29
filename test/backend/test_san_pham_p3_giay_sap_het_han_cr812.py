@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import event
 
 from app.modules.legal_name.legal_check import check_product_legal
-from app.modules.legal_name.model import LegalDocument, LegalRecord, LegalRecordScope
+from app.modules.legal_name.model import LegalDocument, LegalNameProduct, LegalRecord, LegalRecordScope
 from app.modules.product.model import Product
 from san_pham_p3_factory_cr812 import (add_brand, add_doc, add_name, add_product, add_record, client_as, fk_db, legal_client)  # noqa: F401
 
@@ -89,7 +89,8 @@ def test_affected_products_skip_products_with_another_valid_record(fk_db, world,
     r1, r2 = add_record(fk_db, covered.id, 1), add_record(fk_db, covered.id, 2)
     doc(fk_db, r1, -30, doc_no="COVERED")
     doc(fk_db, r2, 400)
-    [add_product(fk_db, f"B{i}", legal_name_id=covered.id) for i in range(2)]
+    fk_db.add_all([LegalNameProduct(product_id=add_product(fk_db, f"B{i}", legal_name_id=covered.id).id, legal_name_id=r2.legal_name_id) for i in range(2)])
+    fk_db.commit()
     brand_a, brand_b = add_brand(fk_db, "A", "Hiệu A"), add_brand(fk_db, "B", "Hiệu B")
     scoped = add_name(fk_db, "Tên thử L9003")
     rs = add_record(fk_db, scoped.id, 1)
@@ -131,7 +132,7 @@ def test_query_count_is_fixed_regardless_of_documents(fk_db, world, client_as): 
         finally:
             event.remove(engine, "before_cursor_execute", watch)
         counts.append(sum(1 for s in seen if "tab_legal" in s))
-    assert counts[0] == counts[1] == 5, counts                                      # trang, tổng số, ba truy vấn mã bị ảnh hưởng
+    assert counts[0] == counts[1] == 6, counts                                      # trang, tổng số, bốn truy vấn mã bị ảnh hưởng
 
 
 def test_detail_returns_state_for_every_document(fk_db, world, client_as):  # noqa: F811
@@ -147,7 +148,7 @@ def test_detail_returns_state_for_every_document(fk_db, world, client_as):  # no
     assert states == {"V": 1, "E": 5, "OFF": 5}                                     # giấy ngưng vẫn có state, nhưng hồ sơ chỉ tính giấy đang dùng
     assert record["state"] == 5 and record["documents"][0]["state_label"] == "Còn hạn"
     empty = add_record(fk_db, n.id, 2)
-    assert next(r for r in c.get(f"/api/legal-names/{n.id}").json()["data"]["records"] if r["id"] == empty.id)["state"] == 0
+    assert next(r for r in c.get(f"/api/legal-names/{empty.legal_name_id}").json()["data"]["records"] if r["id"] == empty.id)["state"] == 0
 
 
 def test_documents_and_records_models_unaffected_by_listing(fk_db):  # noqa: F811

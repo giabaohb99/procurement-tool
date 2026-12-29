@@ -1,42 +1,54 @@
 import { LEGAL_EXPIRY_STATE_CODE as STATE } from '@/shared/constants/statuses'
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import type { LegalCheckDocument } from '../types/legal'
 import { stateDaysClass } from '../utils/expiry-display'
-import { daysUntil, todayInVietnam, validityDaysText } from '../utils/legal-validity'
-import { getDocTypeLabel } from '../utils/product-legal-summary'
-import { ExpiryStateBadge, LegalBlank } from './legal-state-badge'
+import { daysUntil, validityDaysText } from '../utils/legal-validity'
+import { getDocTypeLabel, sortDocumentsByUrgency } from '../utils/product-legal-summary'
 
-const GRID = 'md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.2fr)_9.5rem] md:gap-x-4'
-
-/** Giấy tờ của MỘT hồ sơ: mỗi giấy một hàng, thẳng cột tên giấy, số, ngày hết hạn, tình trạng (duoc-CR-896). Điện thoại xếp hai dòng. */
-export function ProductLegalDocumentList({ documents }: { documents: LegalCheckDocument[] }) {
-  const today = todayInVietnam()
-  if (documents.length === 0) return <p className="py-2 text-sm text-muted-foreground">Hồ sơ này chưa nhập giấy tờ nào.</p>
+/** Một giấy trên hai dòng: trên là loại và số giấy, dưới là ngày hết hạn. */
+function DocumentLines({ document: d, today }: { document: LegalCheckDocument; today: string }) {
+  const days = daysUntil(d.valid_to, today)
   return (
-    <div className="text-sm">
-      <div className={cn('hidden border-b pb-2 text-xs text-muted-foreground', GRID)} aria-hidden="true">
-        <span>Loại giấy</span>
-        <span>Số giấy</span>
-        <span>Hết hạn</span>
-        <span>Tình trạng</span>
+    <div>
+      <div>
+        <span>{getDocTypeLabel(d.doc_type)}</span>
+        {d.doc_no && <span className="text-muted-foreground"> · <span>{d.doc_no}</span></span>}
       </div>
-      <ul className="divide-y">
-        {documents.map((d) => {
-          const days = daysUntil(d.valid_to, today)
-          return (
-            <li key={d.id} className={cn('py-2.5 md:items-center max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1', GRID)}>
-              <span className="font-medium max-md:min-w-0 max-md:flex-1">{getDocTypeLabel(d.doc_type)}</span>
-              <span className="text-muted-foreground [overflow-wrap:anywhere] max-md:order-3 max-md:basis-full max-md:text-xs">{d.doc_no || <LegalBlank />}</span>
-              <span className="tabular-nums max-md:order-4 max-md:basis-full max-md:text-xs">
-                {d.valid_to ? formatDate(d.valid_to) : <span className="text-muted-foreground">{d.state === STATE.MISSING_DATE ? 'Chưa ghi ngày' : 'Không thời hạn'}</span>}
-                {days !== null && <span className={cn('text-xs text-muted-foreground', stateDaysClass(days, d.state))}> · {validityDaysText(days)}</span>}
-              </span>
-              <span><ExpiryStateBadge state={d.state} label={d.state_label} /></span>
-            </li>
-          )
-        })}
-      </ul>
+      <div className="text-xs tabular-nums text-muted-foreground">
+        {d.valid_to ? `Hết hạn ${formatDate(d.valid_to)}` : d.state === STATE.MISSING_DATE ? 'Chưa ghi ngày hết hạn' : 'Không thời hạn'}
+        {days !== null && <span className={cn(stateDaysClass(days, d.state))}> · {validityDaysText(days)}</span>}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Giấy tờ của MỘT pháp lý trong ô của bảng: chỉ hiện giấy cần để ý nhất (chính giấy quyết định cột Tình trạng), các giấy còn lại
+ * nằm sau nút *Xem cả N giấy* để dòng không cao lên theo số giấy.
+ */
+export function ProductLegalDocumentList({ documents, today }: { documents: LegalCheckDocument[]; today: string }) {
+  if (documents.length === 0) return <span className="text-muted-foreground">Chưa nhập giấy tờ nào</span>
+  const sorted = sortDocumentsByUrgency(documents)
+  return (
+    <div className="space-y-1">
+      <DocumentLines document={sorted[0]} today={today} />
+      {sorted.length > 1 && (
+        //  Khung nổi vẽ ra ngoài bảng nhưng sự kiện React vẫn nổi lên dòng: chặn ở đây để bấm trong khung không mở trang pháp lý.
+        <div onClick={(e) => e.stopPropagation()}>
+          <Popover>
+            <PopoverTrigger asChild>
+              <button type="button" className="text-xs font-medium text-primary hover:underline">Xem cả {sorted.length} giấy</button>
+            </PopoverTrigger>
+            <PopoverContent align="start" aria-label="Giấy tờ của pháp lý" className="max-h-80 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto p-3 text-sm">
+              <ul className="space-y-2.5">
+                {sorted.map((d) => <li key={d.id}><DocumentLines document={d} today={today} /></li>)}
+              </ul>
+            </PopoverContent>
+          </Popover>
+        </div>
+      )}
     </div>
   )
 }

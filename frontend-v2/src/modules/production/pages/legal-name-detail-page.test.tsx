@@ -56,7 +56,7 @@ describe('LegalNameDetailPage', () => {
       expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument()
     }
     expect(screen.getByText('Tên pháp lý thử')).toBeInTheDocument()
-    expect(screen.getByText('Hồ sơ số 1')).toBeInTheDocument()
+    expect(screen.getByText('UQ-1')).toBeInTheDocument()
   })
 
   it('without legal_name.read it shows the permission sentence and never asks the server for the name', () => {
@@ -66,14 +66,18 @@ describe('LegalNameDetailPage', () => {
     expect(state.enabledSeen.every((e) => e === false)).toBe(true)
   })
 
-  it('writer sees the edit buttons; creator sees Thêm hồ sơ and Thêm giấy; deleter sees Xóa', () => {
+  it('writer sees the edit buttons, creator Thêm giấy, deleter Xóa; Thêm hồ sơ only while there is no record', () => {
     state.perms = new Set(['legal_name.read', 'legal_name.write', 'legal_name.create', 'legal_name.delete'])
-    renderPage()
+    const { unmount } = renderPage()
     expect(screen.getByRole('button', { name: /Sửa hồ sơ/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Thêm hồ sơ/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Thêm hồ sơ/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Thêm giấy/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Xóa$/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Sửa phạm vi/ })).toBeInTheDocument()
+    unmount()
+    state.name = makeName({ records: [] })
+    renderPage()
+    expect(screen.getByRole('button', { name: /Thêm hồ sơ/ })).toBeInTheDocument()
   })
 
   it('stopped papers are hidden until the switch is turned on', () => {
@@ -104,11 +108,13 @@ describe('LegalNameDetailPage', () => {
     expect(screen.getByText('#3')).toBeInTheDocument()
   })
 
-  it('renders 200 papers in one record without choking', () => {
+  it('splits 200 papers of one record into pages', () => {
     const docs = Array.from({ length: 200 }, (_, i) => makeDoc({ id: i + 1, doc_no: `S-${i + 1}` }))
     state.name = makeName({ records: [makeRecord({ documents: docs })] })
     renderPage()
     expect(screen.getByText('S-1')).toBeInTheDocument()
+    expect(screen.queryByText('S-11')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Trang 20' }))
     expect(screen.getByText('S-200')).toBeInTheDocument()
   })
 
@@ -148,7 +154,7 @@ describe('LegalNameDetailPage', () => {
 
   it('an unknown ?tab= falls back to the Hồ sơ tab instead of a blank page', () => {
     renderPage('/production/legal-names/5?tab=bogus')
-    expect(screen.getByText('Hồ sơ số 1')).toBeInTheDocument()
+    expect(screen.getByText('UQ-1')).toBeInTheDocument()
   })
 
   it('an invoice company the viewer may not read shows a labelled placeholder, not a bare id', () => {

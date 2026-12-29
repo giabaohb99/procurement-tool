@@ -540,7 +540,7 @@ def score_suppliers(agg: dict[str, dict], deliveries: dict[str, dict] | None,
 
 
 def supplier_scorecard(ctx: ToolContext, args: dict) -> dict:
-    if not ctx.can("supplier") or not ctx.can("product"):
+    if not ctx.can("supplier") or not ctx.can("product_purchase_history"):
         return denied("nhà cung cấp và lịch sử mua")
     product = catalog._need(args, "product")
     product_code = catalog._need(args, "product_code")

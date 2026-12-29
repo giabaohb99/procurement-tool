@@ -59,15 +59,17 @@ export const legalApi = {
     apiGet<{ total: number; items: Product[] }>('/api/products', {
       params: { legal_name_id: legalNameId, item_role: '0,1,2,3,4,5', ...params },
     }),
-  /** Gắn (hoặc bỏ khi `legalNameId` là null) tên cho 1 đến 500 mã. */
-  linkProducts: (productIds: number[], legalNameId: number | null) =>
+  /** Mọi pháp lý của một mã, mỗi pháp lý kèm hồ sơ của nó (duoc-CR-919). */
+  listOfProduct: (productId: number) => apiGet<LegalNameDetail[]>(`/api/products/${productId}/legal-names`),
+  /** Gắn THÊM một pháp lý cho 1 đến 500 mã. */
+  linkProducts: (productIds: number[], legalNameId: number) =>
     apiPut<LegalLinkResult>('/api/products/legal-name', { product_ids: productIds, legal_name_id: legalNameId }, SILENT),
+  /** Bỏ đúng một pháp lý khỏi mã, các pháp lý khác giữ nguyên. */
+  unlinkProduct: (productId: number, legalNameId: number) =>
+    apiPut<LegalLinkResult>('/api/products/legal-name', { product_ids: [productId], legal_name_id: legalNameId, remove: true }, SILENT),
   /** Kiểm pháp lý của một mã, kèm từng hồ sơ. Đường chỉ đọc (POST vì thân dài), KHÔNG chặn việc nào. */
   checkProduct: (productId: number) =>
     apiPost<Record<string, LegalCheckResult>>('/api/legal-checks', { product_ids: [productId], detail: true }, SILENT),
-  /** Đổi trạng thái pháp lý của mã: chỉ gửi `legal_status` và `note` (quyền `legal_name.write`). */
-  changeProductLegalStatus: (productId: number, legalStatus: number, note: string) =>
-    apiPost<Product>(`/api/products/${productId}/status`, { legal_status: legalStatus, note }, SILENT),
 }
 
 /**

@@ -17,5 +17,16 @@ DOCUMENT_TYPES = [
     {"value": "other", "label": "Khác"},
 ]
 
-DOC_TYPE_VALUES = {t["value"] for t in DOCUMENT_TYPES}
-DOC_TYPE_LABEL = {t["value"]: t["label"] for t in DOCUMENT_TYPES}
+# Loại riêng của tệp trên trang sản phẩm: chỉ hiện và chỉ nhận ở hai mục tệp của mã, không lẫn sang chứng từ mua hàng.
+PRODUCT_FILE_TYPES = [
+    {"value": "product_design", "label": "Tệp thiết kế"},
+    {"value": "product_certification", "label": "Tệp chứng nhận"},
+]
+PRODUCT_FILE_ENTITIES = ("product_artwork", "product_certificate")
+
+DOC_TYPE_LABEL = {t["value"]: t["label"] for t in DOCUMENT_TYPES + PRODUCT_FILE_TYPES}
+
+
+def get_document_types(entity: str = "") -> list[dict]:
+    """Danh sách loại được chọn cho một loại bản ghi; mục tệp của sản phẩm có thêm hai loại riêng, xếp đầu."""
+    return PRODUCT_FILE_TYPES + DOCUMENT_TYPES if entity in PRODUCT_FILE_ENTITIES else DOCUMENT_TYPES

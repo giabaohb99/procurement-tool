@@ -1,14 +1,5 @@
 import { BOM_LINE_ROLE, BOM_STATUS_CODE, BOM_SUPPLIER, labelOf } from '@/shared/constants/statuses'
 import type { TONE_CLASS } from '@/shared/ui/status-tone'
-import type { BomExplodeLine } from '../types/bom'
-
-/**
- * Dòng kết quả bung KHÔNG có `id` nên bảng cần khóa tổng hợp. Ghép tầng, mã cha, mã thành phần (hoặc chữ tự do) và chỉ số dòng:
- * hai dòng cùng mã ở hai mã cha vẫn khác khóa, dòng không mã không đụng nhau.
- */
-export function getExplodeRowId(line: BomExplodeLine, index: number): string {
-  return `${line.level}-${line.parent_product_code}-${line.component_code || line.component_text}-${index}`
-}
 
 /** Vai của dòng bung: nhiều vai (đã cộng dồn) nối bằng dấu phẩy, nhãn lấy từ bộ mã sinh tự động. */
 export function explodeRoleLabels(roles: readonly number[]): string {

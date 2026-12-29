@@ -39,29 +39,30 @@ const renderPage = (url: string = appRoutes.production.supplierCodes) =>
 const pair = (id: number, status: number) => ({
   id, product_id: id, product_code: `SP${id}`, product_name: 'Nhãn', supplier_id: 1, supplier_code: 'NCC1', supplier_name: 'Công ty A',
   supplier_item_code: `X${id}`, supplier_item_name: '', supplier_unit_name: 'cái', stock_unit_name: 'cái', conversion_factor: '1',
-  stock_condition: 1, stock_condition_label: 'Dùng được', status, status_label: status === 1 ? 'Chờ duyệt' : 'Đã duyệt',
+  stock_condition: 1, stock_condition_label: 'Dùng được', status, status_label: status === 1 ? 'Chờ duyệt' : 'Hiệu lực',
   is_default: false, approved_by_name: '', updated_at: '2026-12-01T00:00:00', supplier_unit_id: null, stock_unit_id: null,
   approved_at: null, approved_by: null, note: '', created_at: '2026-12-01T00:00:00',
 })
 
 describe('SupplierCodeListPage (B13, gộp màn duyệt)', () => {
   beforeEach(() => {
-    state.perms = new Set(['product.approve', 'supplier.read'])
+    state.perms = new Set(['product_supplier_code.approve', 'supplier.read', 'product_supplier_code.read'])
     state.enabled = []
     state.params = []
     state.list = { items: [], total: 0 }
   })
 
   it('thiếu cả hai khóa đọc: báo thiếu quyền, không gọi API danh sách', () => {
-    state.perms = new Set(['product.approve'])
+    state.perms = new Set(['product_supplier_code.approve'])
     renderPage()
     expect(screen.getByText('Bạn chưa được cấp quyền xem danh sách cặp mã nhà cung cấp.')).toBeInTheDocument()
     expect(state.enabled.every((e) => e === false)).toBe(true)
   })
 
-  it('mặc định mở ở Chờ duyệt (status=1) mà không cần tham số trên đường dẫn', () => {
+  it('opens on every status, no status filter sent', () => {
     renderPage()
-    expect(state.params.at(-1)).toMatchObject({ status: [1], page: 1 })
+    expect(state.params.at(-1)).toMatchObject({ page: 1 })
+    expect(state.params.at(-1)?.status).toBeUndefined()
   })
 
   it('status=all bỏ lọc trạng thái; condition=2 gửi stock_condition [2]', () => {
@@ -74,13 +75,13 @@ describe('SupplierCodeListPage (B13, gộp màn duyệt)', () => {
   it('giá trị lạ trên đường dẫn (status=abc, condition=x) về mặc định, không gửi NaN', () => {
     renderPage(`${appRoutes.production.supplierCodes}?status=abc&condition=x`)
     const last = state.params.at(-1)
-    expect(last).toMatchObject({ status: [1] })
+    expect(last?.status).toBeUndefined()
     expect(last?.stock_condition).toBeUndefined()
   })
 
-  it('rỗng ở mặc định Chờ duyệt khác rỗng vì bộ lọc', () => {
+  it('an empty list with no filter says there is nothing yet', () => {
     renderPage()
-    expect(screen.getByText('Không có cặp mã nào chờ duyệt.')).toBeInTheDocument()
+    expect(screen.getByText('Chưa có cặp mã nhà cung cấp nào.')).toBeInTheDocument()
   })
 
   it('rỗng vì bộ lọc đọc từ đường dẫn: câu riêng và q đi lên máy chủ', () => {
@@ -89,25 +90,25 @@ describe('SupplierCodeListPage (B13, gộp màn duyệt)', () => {
     expect(state.params.at(-1)).toMatchObject({ q: 'abc' })
   })
 
-  it('có product.approve và dòng chờ duyệt: có ô chọn và nút Duyệt; thiếu product.approve: không có cả hai', () => {
+  it('có product_supplier_code.approve và dòng chờ duyệt: có ô chọn và nút Duyệt; thiếu product_supplier_code.approve: không có cả hai', () => {
     state.list = { items: [pair(1, 1)], total: 1 }
     const { unmount } = renderPage()
     expect(screen.getByRole('button', { name: /Duyệt 0 cặp đã chọn/ })).toBeInTheDocument()
     expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0)
     unmount()
-    state.perms = new Set(['supplier.read'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read'])
     renderPage()
     expect(screen.queryByRole('button', { name: /Duyệt/ })).toBeNull()
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
   })
 
-  it('nút Xuất Excel chỉ có khi giữ bom.export hoặc supplier.export', () => {
+  it('nút Xuất Excel chỉ có khi giữ product_supplier_code.export', () => {
     renderPage()
     expect(screen.queryByRole('button', { name: /Xuất Excel/ })).toBeNull()
   })
 
   it('có supplier.export thì hiện nút Xuất Excel', () => {
-    state.perms = new Set(['supplier.read', 'supplier.export'])
+    state.perms = new Set(['supplier.read', 'product_supplier_code.read', 'product_supplier_code.export'])
     renderPage()
     expect(screen.getByRole('button', { name: /Xuất Excel/ })).toBeInTheDocument()
   })

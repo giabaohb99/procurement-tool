@@ -23,25 +23,25 @@ from .planner_products import Candidate
 LINK_BATCH = 200
 
 
-def apply_links(runner: Runner, cands: dict[str, Candidate], product_ids: dict[str, int], name_ids: dict[str, int], user_id: int) -> None:
-    """`name_ids`: {khóa tên pháp lý: id} của MỌI tên có mặt (mới nạp lẫn đã có sẵn)."""
-    by_name: dict[int, list[int]] = defaultdict(list)
+def apply_links(runner: Runner, cands: dict[str, Candidate], product_ids: dict[str, int], name_ids: dict[str, list[int]], user_id: int) -> None:
+    """`name_ids`: {khóa tên: các pháp lý cùng tên} của MỌI tên có mặt (mới nạp lẫn đã có sẵn); mã gắn đủ mọi pháp lý cùng tên."""
+    by_name: dict[tuple[int, ...], list[int]] = defaultdict(list)
     for cand in cands.values():
-        name_id = name_ids.get(cand.legal_key) if cand.legal_key else None
-        if name_id and cand.key in product_ids:
-            by_name[name_id].append(product_ids[cand.key])
-    for name_id, pids in sorted(by_name.items()):
+        ids = tuple(name_ids.get(cand.legal_key, ())) if cand.legal_key else ()
+        if ids and cand.key in product_ids:
+            by_name[ids].append(product_ids[cand.key])
+    for ids, pids in sorted(by_name.items()):
         for start in range(0, len(pids), LINK_BATCH):
             chunk = pids[start:start + LINK_BATCH]
 
-            def work(db, chunk=chunk, name_id=name_id):
+            def work(db, chunk=chunk, ids=ids):
                 products = list(db.execute(select(Product).where(Product.id.in_(chunk), Product.legal_name_id.is_(None)).order_by(Product.id)
                                            .with_for_update().execution_options(populate_existing=True)).scalars())
                 if not products:
                     db.rollback()
                     return "skipped"
-                result = link_products(db, products, len(products), name_id, user_id)
-                runner.entities[("product_legal_link", "ADD")] += result["changed"]
+                results = [link_products(db, products, len(products), name_id, user_id) for name_id in ids]
+                runner.entities[("product_legal_link", "ADD")] += results[0]["changed"]      # đếm theo MÃ, khớp kế hoạch
                 return "updated"
 
             runner.run("legal_link", "master_list", 0, "", work)

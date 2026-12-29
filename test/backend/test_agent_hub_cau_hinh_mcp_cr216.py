@@ -192,7 +192,7 @@ def test_tim_san_pham_ncc_bao_con_nua_va_nhan_loai_ncc(db, seed, cap_quyen):
     db.add_all([Product(code=f"CT{i}", name=f"Thùng carton {i}") for i in range(3)]
                + [Supplier(code="VC1", name="Vận tải A", supplier_type="transport")])
     db.commit()
-    for entity in ("product", "supplier"):
+    for entity in ("product", "product_purchase_history", "supplier"):
         cap_quyen(seed.u_req_id, entity, scope="all", read=True)
     user = _user(db, seed)
     out = T.run_tool(db, user, "product_search", {"keyword": "carton", "limit": 2})
@@ -243,6 +243,7 @@ def test_lan_mua_gan_nhat_noi_ro_can_cu_vat_tung_dong(db, seed, cap_quyen):
                 PurchaseHistory(product_code="P2", order_date="2026-10-01", qty_order=3, price=50, amount=0)])
     db.commit()
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     rows = {r["product_code"]: r for r in T.run_tool(db, _user(db, seed), "recent_purchases", {})["items"]}
     assert (rows["P1"]["amount"], rows["P1"]["amount_basis"]) == (220.0, "sau VAT")
     assert rows["P2"]["amount"] == 150.0 and rows["P2"]["amount_basis"].startswith("trước VAT")

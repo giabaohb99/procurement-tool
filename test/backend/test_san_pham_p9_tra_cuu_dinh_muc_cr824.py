@@ -115,7 +115,7 @@ def test_where_used_has_processor_and_unit_names_fixed_queries(api):
     assert shared["processor_name"] == "" and shared["unit_name"] == "Kg"          # nơi làm dùng chung: chuỗi rỗng
     assert {"bom_id", "bom_code", "line_role_label", "qty", "unit_id"} <= set(row)    # khóa cũ còn đủ
     #  Đếm riêng lớp dịch vụ: đường API còn ghi dấu *xem công thức* theo từng bản (không thuộc BE-8).
-    call = lambda: where_used(db, s.comp.id, statuses=[1, 3])   # noqa: E731
+    call = lambda: where_used(db, s.comp.id, statuses=[1, 3], with_formula=True)   # noqa: E731
     few = min(selects(db, call) for _ in range(2))
     for i in range(6):
         extra = add_product(db, f"TPX{i}", stock_unit_id=s.u.chai.id, unit="Chai", item_role=4)

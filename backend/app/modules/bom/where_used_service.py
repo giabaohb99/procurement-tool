@@ -12,23 +12,26 @@ from app.modules.catalog.model import Unit
 from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
+from .formula_access import hidden_line_condition
 from .model import Bom, BomLine
 
 PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
 
 
-def count_where_used(db: Session, component_id: int, scope_cond=None) -> int:
+def count_where_used(db: Session, component_id: int, scope_cond=None, *, with_formula: bool) -> int:
     """Số dòng của bản ĐANG HIỆU LỰC có dùng mã, bằng `total` mặc định của `where_used` (thẻ đóng ở trang mã, duoc-CR-897)."""
     stmt = (select(func.count(BomLine.id)).join(Bom, Bom.id == BomLine.bom_id)
             .where(BomLine.component_id == component_id, Bom.status == int(bc.BomStatus.ACTIVE)))
     if scope_cond is not None:
         stmt = stmt.where(scope_cond)
+    if not with_formula:
+        stmt = stmt.where(~hidden_line_condition())
     return int(db.execute(stmt).scalar() or 0)
 
 
 def where_used(db: Session, component_id: int, *, scope_cond=None, statuses=None, default_only: bool = False,
-               processor_id: int | None = None, offset: int = 0, limit: int = PAGE_SIZE) -> dict:
+               processor_id: int | None = None, offset: int = 0, limit: int = PAGE_SIZE, with_formula: bool) -> dict:
     """`{total, items}`. `scope_cond` (nếu có) là điều kiện phạm vi trên `Bom` do controller lấy từ `scope_condition`."""
     conds = [BomLine.component_id == component_id, Bom.status.in_(tuple(statuses) if statuses else (int(bc.BomStatus.ACTIVE),))]
     if default_only:
@@ -37,6 +40,8 @@ def where_used(db: Session, component_id: int, *, scope_cond=None, statuses=None
         conds.append(Bom.processor_id.is_(None) if processor_id == 0 else Bom.processor_id == processor_id)
     if scope_cond is not None:
         conds.append(scope_cond)
+    if not with_formula:
+        conds.append(~hidden_line_condition())
     base = select(BomLine.id).join(Bom, Bom.id == BomLine.bom_id).where(*conds)
     total_query = select(func.count()).select_from(base.subquery())
     stmt = (select(Bom.id.label("bom_id"), Bom.code, Bom.product_id, Bom.product_code, Product.name.label("product_name"),

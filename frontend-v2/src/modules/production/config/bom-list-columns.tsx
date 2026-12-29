@@ -3,6 +3,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { formatDate } from '@/shared/utils/format-date'
 import { BomStatusBadge } from '../components/bom-status-badge'
+import { BomValidityBadge } from '../components/bom-validity-badge'
 import type { BomSummary } from '../types/bom'
 import { whereUsedPlace } from '../utils/bom-where-used-display'
 
@@ -32,7 +33,7 @@ export function buildBomListColumns(pick?: { isPicked: (id: number) => boolean; 
     { key: 'product_code', header: 'Mã sản phẩm', width: 140, sortable: true, cell: (r) => <span className="font-mono">{r.product_code}</span> },
     { key: 'product_name', header: 'Tên sản phẩm', width: 260, wrap: true, cell: (r) => r.product_name },
     { key: 'version_no', header: 'Phiên bản', width: 120, align: 'right', sortable: true, cell: (r) => r.version_no },
-    { key: 'status', header: 'Trạng thái', width: 125, sortable: true, cell: (r) => <BomStatusBadge status={r.status} label={r.status_label} /> },
+    { key: 'status', header: 'Trạng thái', width: 125, sortable: true, cell: (r) => <span className="inline-flex flex-wrap gap-1"><BomStatusBadge status={r.status} label={r.status_label} /><BomValidityBadge bom={r} /></span> },
     { key: 'is_default', header: 'Bản mặc định', width: 140, cell: (r) => (r.is_default ? <Badge variant="secondary">Mặc định</Badge> : '') },
     { key: 'processor_name', header: 'Làm tại', width: 180, wrap: true, cell: (r) => whereUsedPlace(r) },
     { key: 'purpose_label', header: 'Mục đích', width: 100, cell: (r) => r.purpose_label },

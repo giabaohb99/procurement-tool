@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.core import legal_codes as lc
 from app.modules.legal_name.legal_check import DIMS, dimension_flags, record_state
 from app.modules.legal_name.legal_state import DEFAULT_WARN_DAYS, doc_state_expr, today_and_warn_until
-from app.modules.legal_name.model import LegalDocument, LegalRecord, LegalRecordScope
+from app.modules.legal_name.model import LegalDocument, LegalName, LegalNameProduct, LegalRecord, LegalRecordScope
 from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
@@ -43,15 +43,16 @@ def list_allowed_processors(db: Session, product_ids: list[int], company_id: int
     if not ids:
         return {}
     day, warn_until = today_and_warn_until(warn_days, None)
-    P, R, D = Product, LegalRecord, LegalDocument
+    P, L, N, R, D = Product, LegalNameProduct, LegalName, LegalRecord, LegalDocument
     oks = dimension_flags(company_id, None)
-    stmt = (select(P.id, R.id.label("rid"), R.record_no,
+    stmt = (select(P.id, R.id.label("rid"), R.record_no, N.name.label("legal_name"),
                    *[case((oks[d], 1), else_=0).label(f"ok_{d}") for d in _APPLY_DIMS],
                    D.id.label("did"), D.is_renewing, doc_state_expr(day, warn_until, D).label("dstate"))
             .select_from(P)
-            .outerjoin(R, and_(R.legal_name_id == P.legal_name_id, R.is_active.is_(True)))
+            .outerjoin(L, L.product_id == P.id).outerjoin(N, N.id == L.legal_name_id)
+            .outerjoin(R, and_(R.legal_name_id == L.legal_name_id, R.is_active.is_(True)))
             .outerjoin(D, and_(D.legal_record_id == R.id, D.is_active.is_(True)))
-            .where(P.id.in_(ids)).order_by(P.id, R.record_no, R.id, D.id))
+            .where(P.id.in_(ids)).order_by(P.id, L.id, R.id, D.id))
     result: dict[int, AllowedProcessors] = {}
     records: dict[int, dict[int, dict]] = {}          # product_id -> record_id -> {record_no, documents}
     for row in db.execute(stmt):
@@ -59,7 +60,7 @@ def list_allowed_processors(db: Session, product_ids: list[int], company_id: int
         recs = records.setdefault(row.id, {})
         if row.rid is None or not all(getattr(row, f"ok_{d}") for d in _APPLY_DIMS):
             continue
-        rec = recs.setdefault(row.rid, {"record_no": row.record_no, "documents": []})
+        rec = recs.setdefault(row.rid, {"record_no": row.record_no, "legal_name": row.legal_name, "documents": []})
         if row.did is not None:
             rec["documents"].append({"state": row.dstate, "is_renewing": bool(row.is_renewing)})
     record_ids = sorted({rid for recs in records.values() for rid in recs})
@@ -87,7 +88,7 @@ def list_allowed_processors(db: Session, product_ids: list[int], company_id: int
                 seen.add((rid, s.supplier_id))
                 out.processors.append({
                     "supplier_id": s.supplier_id, "code": s.code, "name": s.name, "legal_record_id": rid,
-                    "record_no": rec["record_no"], "relation_type": s.relation_type,
+                    "record_no": rec["record_no"], "legal_name": rec["legal_name"], "relation_type": s.relation_type,
                     "relation_label": lc.LEGAL_RELATION_SET.label_of(str(s.relation_type)),
                     "expiry_state": state, "is_renewing": renewing})
     return result

@@ -41,7 +41,7 @@ const renderPage = (url = '/production/product-reports') =>
   )
 
 beforeEach(() => {
-  state.perms = new Set(['product.read', 'bom.read', 'legal_name.read'])
+  state.perms = new Set(['product.read', 'bom.read', 'bom_formula.read', 'legal_name.read'])
   state.issues.mockReset().mockResolvedValue({
     total: 1, items: [issueRow],
     charts: { scanned: 1500, affected: 1300, departments: [{ name: 'Quản lý dữ liệu', count: 1200 }, { name: 'Pháp lý', count: 90 }], issue_counts: [{ issues: 1, count: 1300 }] },

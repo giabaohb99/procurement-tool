@@ -7,12 +7,12 @@ import { describeScopes, partyNameOf } from '../utils/legal-record-summary'
 /** Cột của tab *Theo hồ sơ* (B10). Cột phụ ẩn sẵn, bật lại ở nút *Cột*. */
 export const LEGAL_RECORD_COLUMNS: DataTableColumn<LegalRecordListItem>[] = [
   {
-    key: 'legal_name', header: 'Tên pháp lý / hồ sơ', width: 200, wrap: true, sortable: true, hideable: false,
+    key: 'legal_name', header: 'Tên pháp lý', width: 200, wrap: true, sortable: true, hideable: false,
     cell: (r) => (
       <div>
         <div className="font-medium">{r.legal_name}</div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          Hồ sơ số {r.record_no}
+          <span className="font-mono text-[11px]">{r.legal_name_code}</span>
           {!r.is_active && <LegalActiveBadge active={false} />}
         </div>
       </div>
