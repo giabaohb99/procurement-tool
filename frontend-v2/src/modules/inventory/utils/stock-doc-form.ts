@@ -368,6 +368,20 @@ export const CLEARED_LOT = {
   lot_conflict: null,
 } as const satisfies Partial<StockDocLineDraft>
 
+/**
+ * Đổi nhà cung cấp của phiếu: lô đang gắn ở dòng NHẬP là lô của nhà cũ, nên đưa về số lô gõ thẳng để máy so lại theo nhà mới (lô của
+ * nhà mới thì gắn, không thì hỏi). Giữ số lô và hai ngày đã gõ. Dòng lấy hàng ra, dòng theo ĐMH, dòng đếm giữ nguyên: lô ở đó không
+ * theo nhà cung cấp trên phiếu.
+ */
+export function relotForSupplier(lines: readonly StockDocLineDraft[], docType: number): StockDocLineDraft[] {
+  return lines.map((line) => {
+    const inbound = docType === STOCK_DOC_TYPE_CODE.RECEIPT || (allowsNegativeQty(docType) && line.qty > 0)
+    if (!inbound || !line.lot_no || line.is_count_line || isPoLinkedLine(line) || line.preserved.ref_line_id) return line
+    const dates = { lot_mfg_date: line.lot_mfg_date, lot_exp_date: line.lot_exp_date }
+    return { ...line, ...CLEARED_LOT, ...dates, lot_source: LOT_SOURCE.USER }
+  })
+}
+
 /** Gắn các lô trùng số vào đúng dòng máy chủ nêu; đếm như `buildDocPayload` gửi, bỏ dòng chưa chọn mã. */
 export function withLotConflict(lines: readonly StockDocLineDraft[], lineNo: number, conflict: LotConflict): StockDocLineDraft[] {
   const target = lines.filter((line) => line.product_id)[lineNo - 1]
