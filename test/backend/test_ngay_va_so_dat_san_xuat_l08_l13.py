@@ -51,3 +51,23 @@ def test_l13_ha_so_dat_duoi_so_da_nhan_ve_chi_nhac_va_so_con_lai_khong_am(sx):
     assert popup["qty_remaining"] == "0.000" or float(popup["qty_remaining"]) == 0, "không hiện số âm"
     out = data(a2.patch(f"{ORDER_URL}/{oid}/lines/{line.id}", json={"qty_ordered": "4000"}))
     assert out["warnings"] == []
+
+
+def test_l24_ngay_don_la_hom_nay_bo_qua_ngay_gui_len_giu_khi_sua(sx):
+    from test_don_hang_san_xuat_lat_c import _order, _order_body
+
+    from san_xuat_factory import coordinator
+
+    _, (lid,) = _approved_request(sx)
+    body = _order_body(sx, [lid])
+    body["order_date"] = (vn_today() - timedelta(days=20)).isoformat()
+    a2 = sx.client_as(coordinator(sx.world, "a2"))
+    oid = data(a2.post(ORDER_URL, json=body))["id"]
+    assert _order(sx, oid).order_date == vn_today(), "ngày lùi gửi lên bị bỏ qua"
+    order = _order(sx, oid)
+    order.order_date = vn_today() - timedelta(days=3)
+    sx.db.commit()
+    body.pop("order_date")
+    body["content_version"] = order.content_version
+    data(a2.put(f"{ORDER_URL}/{oid}", json=body))
+    assert _order(sx, oid).order_date == vn_today() - timedelta(days=3), "sửa cả đơn giữ ngày cũ"

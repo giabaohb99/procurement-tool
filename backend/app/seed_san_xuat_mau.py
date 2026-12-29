@@ -311,6 +311,12 @@ class Seeder:
                                           qty_sample=D(str(sample)), pack_size=pack)
                               for rl, code, qty, sample, pack in lines])
         order, warnings, _reset = order_service.save_order(self.db, None, data, self.user(who))
+        #  L24: máy đặt ngày đơn là hôm nay. CHỈ CHO DỮ LIỆU THỬ (A1 đồng ý 29/12): đặt thẳng ngày đơn lùi để có ca ngày gửi,
+        #  trễ gửi, lọc theo ngày.
+        want = self.today - timedelta(days=days_ago)
+        if order.order_date != want:
+            order.order_date = want
+            self.db.commit()
         self.db.refresh(order)
         return order, warnings
 

@@ -449,7 +449,7 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
             "qty_ordered": dec(ln.qty_ordered), "qty_sample": dec(ln.qty_sample), "qty_sent": dec(sent),
             "qty_produced": dec(ln.qty_produced), "qty_invoiced": dec(ln.qty_invoiced),
             "qty_received": dec(ln.qty_received), "qty_returned": dec(ln.qty_returned),
-            "qty_remaining": dec(sent - (ln.qty_produced or ZERO)), "produce_label": produce_label(ln),
+            "qty_remaining": dec(max(sent - (ln.qty_produced or ZERO), ZERO)), "produce_label": produce_label(ln),
             "receipt_count": receipt_counts.get(ln.id, 0), "note": ln.note,
             "request_line_id": link[0] if link else None, "request_code": link[2] if link else "",
             "wish_processor_name": link[4] if link else "",

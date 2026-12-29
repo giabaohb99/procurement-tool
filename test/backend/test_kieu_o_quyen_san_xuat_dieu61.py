@@ -291,3 +291,15 @@ def test_l19_ghi_lan_nhap_khi_don_chua_du_duyet_chi_nhac(db):
     db.commit()
     out = _batch(w, create=[{"kind": 1, "doc_date": w.today.isoformat(), "qty": "5"}])
     assert "order_not_approved" not in {x["code"] for x in out["warnings"]}
+
+
+def test_l18_kho_vat_ly_cha_ngung_dung_thi_khong_nhan(db):
+    from app.modules.catalog.model import Warehouse
+
+    w = build_world(db)
+    site = db.get(Warehouse, db.get(Warehouse, w.ngc).parent_id)
+    site.is_active = False
+    db.commit()
+    with pytest.raises(FieldErrors) as err:
+        _batch(w, create=[{"kind": 1, "doc_date": w.today.isoformat(), "qty": "1", "to_warehouse_id": w.ngc}])
+    assert [e["field"] for e in err.value.errors] == ["create[0].to_warehouse_id"]
