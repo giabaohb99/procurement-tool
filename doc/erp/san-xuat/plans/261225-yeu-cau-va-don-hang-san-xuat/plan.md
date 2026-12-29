@@ -20,6 +20,8 @@
 | 0.16 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 64: bày lại thẻ Công nợ nơi gia công | bao-CR-810 |
 | 0.17 | 29/12/2026 | NSU209 (A1 Điều phối) | Bản mẫu màn hình lên 2.0 theo điều 59 đến 64; dự kiến muộn chỉ hiện ở timeline, không lặp ở dải Cần chú ý | bao-CR-810 |
 | 0.18 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 66: bày lại phần duyệt và khung của bộ phận; popup dòng đơn tách rõ phần Kinh doanh ghi; bản mẫu 2.1 | bao-CR-810 |
+| 0.19 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 67: trang tạo đơn và đơn nháp đủ thông tin để lên đơn; bản mẫu 2.2 | bao-CR-810 |
+| 0.20 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 68: tiến độ trong bảng về cột số như cũ; Thông tin chung của đơn dùng ô ngày, timeline chỉ ở popup và sửa được; bản mẫu 2.3 | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -545,6 +547,17 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - Đơn nhiều sản phẩm: nút *Chép sang các dòng còn lại* ở dòng đầu, không chép số mẫu.
     - Tới lượt duyệt thì *Trả lại*, *Từ chối*, *Lưu*, *Lưu và duyệt* nằm ngay chân khung.
     - **Popup dòng đơn:** nhóm *Thông tin thêm* đổi tên thành *Kinh doanh ghi ở yêu cầu*, ghi rõ chỉ xem và lấy từ yêu cầu nào; đơn lập trực tiếp thì không có nhóm này. Thêm ô *Ghi chú của Sản xuất* sửa được (L23).
+67. **Trang tạo Đơn hàng và đơn nháp** (chủ dự án góp ý ngày 29/12: trang tạo đơn thiếu thông tin; mẫu ở bản 2.2, dùng chung một khung cho cả hai):
+    - **Dưới mỗi dòng từ yêu cầu** có một dải chữ: số yêu cầu, còn chờ lên đơn, NCC đề xuất (khác nơi gia công đang chọn thì chữ đỏ, đổi nơi gia công thì tính lại ngay), và những ô Kinh doanh đã ghi (loại nếu là *Xử lý*, mã BDM BTP, vật tư khác, NVL khách mang qua, yêu cầu khác). Ô trống không hiện.
+    - *Yêu cầu sẵn kho* kèm *còn mấy ngày* hoặc *đã quá mấy ngày*. Đầu trang ghi yêu cầu kèm thương hiệu và người lập; link mở thẻ mới để không mất phần đang nhập.
+    - **Chi tiết dòng mở được khi chưa lưu đơn:** số lượng, mẫu Lab, đơn giá, bốn ô nhãn và vật tư bao bì, ghi chú của Sản xuất; phần Kinh doanh ghi và danh mục chỉ xem. *Ghi vào dòng* chỉ sửa nháp trên trang, bấm *Lưu* mới gửi máy chủ. Thay câu *dòng chưa lưu thì khóa popup* của lượt trước; phần nhập kho vẫn chỉ có sau khi đơn đã lưu và đủ duyệt.
+    - **Hai nút thêm dòng:** *Thêm từ yêu cầu đang chờ* (chọn nhiều dòng, dòng cùng nơi gia công xếp trước) và *Thêm sản phẩm ngoài yêu cầu*. Một đơn có cả hai loại dòng được.
+    - Có *Gửi duyệt* ngay ở trang tạo: lưu rồi gửi. Có dòng *Tạm tính trước thuế* cho người xem được đơn giá.
+    - Ngày gửi, ngày đủ nguyên vật liệu, ngày dự kiến có hàng không đưa vào trang tạo vì lúc này chưa gửi nơi gia công.
+68. **Tiến độ trong bảng và cách sửa ngày** (chủ dự án góp ý ngày 29/12 khi xem bản 2.2; mẫu ở bản 2.3). Điều này **thay** phần tương ứng của điều 62, 63:
+    - **Bảng sản phẩm bỏ cột ba thanh gộp**, về các cột số riêng như trước. Yêu cầu: *Đã lên đơn*, *NCC đã làm*, *Đã nhận về* (số trên số kèm một thanh). Đơn hàng: *Đã SX*, *Có hóa đơn*, *Đã nhận về* (kèm một thanh), *Còn lại chưa SX* (kèm nhãn). Ba thanh có phần trăm chỉ còn trong popup dòng. Ba ô số lớn ở Yêu cầu giữ nguyên.
+    - **Thông tin chung của Đơn hàng không có timeline.** Nhóm *Thời gian* là ba ô ngày sửa được một hàng; dưới ô *Ngày dự kiến có hàng* ghi *Muộn 4 ngày so với yêu cầu*. Hàng dưới là ba ngày máy tính, chữ thường: *Đủ duyệt*, *Nhận hàng gần nhất* kèm số đã nhận, *Yêu cầu sẵn kho*.
+    - **Timeline chỉ ở popup dòng.** Popup của Yêu cầu: chỉ xem. Popup của Đơn hàng: ba mốc *Gửi NCC*, *NCC đủ NVL*, *Dự kiến có hàng* là ô ngày bấm sửa ngay trên timeline, theo đúng quyền và luật mở ô đang có; ghi rõ ngày dùng chung cho cả đơn. Đổi xong thì timeline, Thông tin chung và yêu cầu cùng đổi.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
