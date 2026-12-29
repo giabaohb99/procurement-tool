@@ -285,7 +285,6 @@ export const queryKeys = {
     detail: (id: number) => ['production-order', 'detail', id] as const,
     card: (id: number, card: string) => ['production-order', 'detail', id, card] as const,
     line: (id: number, lineId: number) => ['production-order', 'detail', id, 'line', lineId] as const,
-    statuses: () => ['production-order', 'meta', 'statuses'] as const,
   },
   /** Tiến độ sản xuất (`/api/production-orders/progress`). */
   productionProgress: {

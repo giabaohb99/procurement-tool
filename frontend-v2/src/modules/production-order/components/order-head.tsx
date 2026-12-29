@@ -1,4 +1,4 @@
-import { Clock, FileWarning, Hand, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
+import { ChevronDown, Clock, FileWarning, Hand, Info, TriangleAlert, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -14,26 +14,61 @@ import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import type { ProductionOrderDetail } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
 
-/** Một nhãn trạng thái DUY NHẤT của đơn, ở đầu trang (plan điều 63). Đặt tay thì rê chuột thấy ai đặt, lý do. */
-export function OrderHeadBadge({ order }: { order: ProductionOrderDetail }) {
+/** Nhãn trạng thái gộp của đơn (plan điều 63): dùng ở đầu trang và trong hộp Đổi trạng thái. */
+export function OrderHeadLabel({ order, children }: { order: ProductionOrderDetail; children?: ReactNode }) {
   const { label, tone } = orderHeadStatus(order)
-  const manual = order.status_mode === 2
   return (
-    <Badge
-      variant="outline"
-      className={cn('border-transparent font-medium', TONE_CLASS[tone])}
-      title={manual ? manualText(order) : undefined}
-    >
-      {manual && <Hand className="size-3 shrink-0" aria-label="Đặt tay" />}
+    <Badge variant="outline" className={cn('border-transparent font-medium', TONE_CLASS[tone])}>
+      {order.status_mode === 2 && <Hand className="size-3 shrink-0" aria-label="Đặt tay" />}
       {label}
+      {children}
     </Badge>
   )
 }
 
+/**
+ * Nhãn trạng thái DUY NHẤT của đơn ở đầu trang. Người đổi được trạng thái thì bấm vào nhãn là mở hộp (plan điều 70, không
+ * còn nút riêng). Đặt tay thì rê chuột thấy ai đặt, lý do.
+ */
+export function OrderHeadBadge({
+  order,
+  onChangeStatus,
+  blockedReason = '',
+}: {
+  order: ProductionOrderDetail
+  /** Không truyền là người xem không đổi được trạng thái. */
+  onChangeStatus?: () => void
+  /** Có câu này thì tạm khóa, ví dụ trang còn thay đổi chưa lưu. */
+  blockedReason?: string
+}) {
+  const manual = order.status_mode === 2 ? manualText(order) : ''
+  if (!onChangeStatus) {
+    return (
+      <span title={manual || undefined}>
+        <OrderHeadLabel order={order} />
+      </span>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
+      aria-label={`Đổi trạng thái, đang là ${orderHeadStatus(order).label}`}
+      title={blockedReason || [manual, 'Bấm để đổi trạng thái'].filter(Boolean).join('. ')}
+      disabled={Boolean(blockedReason)}
+      onClick={onChangeStatus}
+    >
+      <OrderHeadLabel order={order}>
+        <ChevronDown className="size-3 shrink-0 opacity-70" aria-hidden />
+      </OrderHeadLabel>
+    </button>
+  )
+}
+
 function manualText(order: ProductionOrderDetail): string {
-  const by = order.manual_by_name ? ` bởi ${order.manual_by_name}` : ''
+  const by = order.manual_by_name ? ` do ${order.manual_by_name} đặt` : ' đặt tay'
   const at = order.manual_at ? ` ngày ${formatDate(order.manual_at)}` : ''
-  return `Trạng thái đặt tay${by}${at}${order.manual_reason ? `: ${order.manual_reason}` : ''}`
+  return `Trạng thái${by}${at}${order.manual_reason ? `: ${order.manual_reason}` : ''}`
 }
 
 /** Ngày giờ lập tới giây; máy chủ chưa trả thì chỉ có ngày đơn. */
@@ -100,11 +135,11 @@ export function OrderAttention({
   return (
     <div className="space-y-2 empty:hidden">
       {order.status_mode === 2 && !order.closed && (
-        <Notice icon={Hand} tone="info">
-          {manualText(order)}.
+        <Notice icon={Hand} tone={order.auto_moved ? 'warning' : 'info'}>
+          {manualText(order)}.{order.auto_moved && ` Đơn đã sang bước ${order.auto_status_label}.`}
           {onStatusAuto && (
             <Button type="button" size="sm" variant="outline" className="ml-2 h-7" onClick={onStatusAuto}>
-              Trả về tự động ({order.auto_status_label})
+              Để máy tự đặt lại
             </Button>
           )}
         </Notice>

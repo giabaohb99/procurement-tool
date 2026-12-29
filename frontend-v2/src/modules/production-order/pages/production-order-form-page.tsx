@@ -16,6 +16,7 @@ import { PageContainer } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { submitProductionOrder } from '../api/production-order-api'
 import { MockDataBanner } from '../components/mock-data-banner'
+import { PlainField } from '../components/detail-fields'
 import { OrderDraftInfoCard } from '../components/order-draft-fields'
 import { OrderDraftLinesCard } from '../components/order-draft-lines-card'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
@@ -209,7 +210,7 @@ function OrderForm({
       <div ref={attachForm} className="space-y-4">
         <OrderDraftInfoCard
           draft={draft}
-          ownerName={user?.full_name ?? ''}
+          owner={<PlainField label="Người phụ trách">{user?.full_name}</PlainField>}
           companyHint={prefill ? 'Điền sẵn theo yêu cầu, sửa được.' : undefined}
         />
         <OrderDraftLinesCard draft={draft} />

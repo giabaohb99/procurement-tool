@@ -75,7 +75,7 @@ describe('Đầu trang đơn', () => {
 
   it('đặt tay: rê chuột vào nhãn thấy ai đặt và lý do', async () => {
     show(<OrderHeadBadge order={await sample({ status_mode: 2, manual_by_name: 'Người A', manual_reason: 'chờ nhãn' })} />)
-    expect(screen.getByTitle(/Trạng thái đặt tay bởi Người A.*chờ nhãn/)).toBeInTheDocument()
+    expect(screen.getByTitle(/Trạng thái do Người A đặt.*chờ nhãn/)).toBeInTheDocument()
   })
 
   it('đơn lập trực tiếp ghi Lập trực tiếp; có giờ lập thì tới giây', async () => {

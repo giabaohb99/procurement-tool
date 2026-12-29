@@ -1,4 +1,4 @@
-import { Boxes, ClipboardList, Loader2, Lock, PenLine, Printer, Save, Send, Split, Undo2 } from 'lucide-react'
+import { Boxes, ClipboardList, Loader2, Lock, Printer, Save, Send, Split, Undo2 } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -19,13 +19,14 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { copyProductionOrder } from '../api/production-order-api'
 import { CopyDocumentButton } from '../components/copy-document-button'
 import { MockDataBanner } from '../components/mock-data-banner'
-import { ChangeStatusDialog, CloseShortDialog, SplitOrderDialog } from '../components/order-action-dialogs'
+import { CloseShortDialog, SplitOrderDialog } from '../components/order-action-dialogs'
 import { OrderApprovalCard, OrderTrailingCards } from '../components/order-activity-cards'
-import { OrderDraftInfoCard } from '../components/order-draft-fields'
+import { OrderDraftInfoCard, OrderOwnerField } from '../components/order-draft-fields'
 import { OrderDraftLinesCard } from '../components/order-draft-lines-card'
 import { OrderAttention, OrderHeadBadge, OrderOriginText } from '../components/order-head'
 import { OrderInfoCard } from '../components/order-info-card'
 import { OrderLineDialog } from '../components/order-line-dialog'
+import { OrderStatusDialog } from '../components/order-status-dialog'
 import { OrderPayablesCard } from '../components/order-payables-card'
 import { OrderPrintDialog } from '../components/order-print-dialog'
 import { OrderLinesTable } from '../components/order-lines-table'
@@ -126,6 +127,14 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
     if (saved) draft.reset()
     return saved !== null
   }
+  const changeOwner = async (owner_id: number) => {
+    try {
+      const saved = await patch.mutateAsync({ owner_id })
+      draft.followOwnChange(saved.content_version)
+    } catch {
+      //  Lỗi đã được hook báo; ô chọn theo số máy chủ nên tự trở về người cũ.
+    }
+  }
   const submitVersion = async (version: number | undefined) => {
     try {
       await submit.mutateAsync(version)
@@ -187,7 +196,11 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
           title={order.code}
           badges={
             <>
-              <OrderHeadBadge order={order} />
+              <OrderHeadBadge
+                order={order}
+                onChangeStatus={actions.can_change_status ? () => setDialog('status') : undefined}
+                blockedReason={unsavedReason}
+              />
               <OrderOriginText order={order} />
             </>
           }
@@ -254,17 +267,6 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
                 </Button>
               ),
             },
-            actions.can_change_status && {
-              key: 'status',
-              node: (
-                <span title={unsavedReason || undefined}>
-                  <Button variant="outline" disabled={dirty} onClick={() => setDialog('status')}>
-                    <PenLine className="size-4" />
-                    Đổi trạng thái
-                  </Button>
-                </span>
-              ),
-            },
             actions.can_submit && {
               key: 'submit',
               primary: true,
@@ -321,7 +323,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             onStatusAuto={actions.can_change_status ? () => void run(() => statusAuto.mutateAsync()) : undefined}
           />
           {editable ? (
-            <OrderDraftInfoCard draft={draft} ownerName={order.owner_name} canEditOwner={Boolean(actions.can_edit_owner)} />
+            <OrderDraftInfoCard draft={draft} owner={<OrderOwnerField order={order} onChange={(id) => void changeOwner(id)} />} />
           ) : (
             <OrderInfoCard
               order={order}
@@ -372,8 +374,8 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             />
           )}
           {/*  Plan điều 52 (A1 chốt): người chỉ có quyền lập yêu cầu thanh toán cũng thấy thẻ để bấm nút, nhưng không thấy đơn giá. */}
-          {(canSeePrice || can('payment_request', 'create')) && (
-            <OrderPayablesCard orderId={order.id} canSeePrice={canSeePrice} canEditPrice={Boolean(actions.can_edit_price)} />
+          {(canSeePrice || (!editable && can('payment_request', 'create'))) && (
+            <OrderPayablesCard orderId={order.id} canSeePrice={canSeePrice} />
           )}
           <OrderTrailingCards order={order} />
         </div>
@@ -396,7 +398,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             navigate(appRoutes.production.orderDetail(result.target_order_id))
           }}
         />
-        <ChangeStatusDialog
+        <OrderStatusDialog
           order={order}
           open={dialog === 'status'}
           pending={setStatus.isPending || statusAuto.isPending}

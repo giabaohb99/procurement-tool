@@ -1,5 +1,5 @@
-import { Plus, Wallet } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronRight, Plus, TriangleAlert, Wallet } from 'lucide-react'
+import { Fragment, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
@@ -7,26 +7,21 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
-import { Input } from '@/shared/ui/input'
-import { Label } from '@/shared/ui/label'
-import { ReadOnlyValue } from '@/shared/ui/read-only-value'
+import { HelpHint } from '@/shared/ui/help-hint'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney, formatUnitPrice } from '@/shared/utils/format-money'
 import { isMock } from '../api/data-source'
-import { useOrderPayables, usePatchLinePrice } from '../hooks/use-production-orders'
-import type { OrderPayables, PayableLine } from '../types/production-order'
+import { useOrderPayables } from '../hooks/use-production-orders'
+import type { OrderPayables, PayableEntry } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
-import { CardBodySkeleton, CardEmpty, LazyCard } from './lazy-card'
+import { PlainField } from './detail-fields'
+import { CardEmpty, LazyCard } from './lazy-card'
 
-interface OrderPayablesCardProps {
-  orderId: number
-  /** Có `production_price.read`. Không có (người chỉ có quyền lập yêu cầu thanh toán, plan 52) thì ẩn mọi ô đơn giá. */
-  canSeePrice: boolean
-  /** Máy chủ cho sửa đơn giá, thuế suất (`actions.can_edit_price`, quyền production_price.write). */
-  canEditPrice: boolean
-}
+const TITLE = 'Công nợ nơi gia công'
+const EXPLAIN =
+  'Mỗi phiếu nhập thành phẩm, mẫu, dư của dòng có đơn giá sinh một khoản phải trả bằng số nhập nhân đơn giá, cộng thuế theo nơi gia công. Ghi đơn giá sau thì máy tính lại cho các lần nhập đã có.'
 
 const vnd = (value: string | number) => `${formatMoney(value)} đ`
 
@@ -36,318 +31,253 @@ const REQUEST_TONE: Record<string, string> = {
   approved: TONE_CLASS.progress,
   paid: TONE_CLASS.done,
   rejected: TONE_CLASS.danger,
-  cancelled: TONE_CLASS.danger,
+  cancelled: TONE_CLASS.neutral,
 }
 
 /**
- * Thẻ 6 *Công nợ nơi gia công* của chi tiết đơn (bản mẫu 1.1, hợp đồng 8.1, plan điều 25, 49). Chỉ vẽ cho người có
- * `production_price.read` (trang gác). Bốn ô số, dải giải thích, ô đơn giá từng dòng (lưu khi rời ô), thuế suất của nơi
- * gia công chỉ xem (plan điều 49 bản 4626ed3e9), bảng
- * khoản phải trả theo phiếu nhập có dòng Tổng, bảng yêu cầu thanh toán cùng nút *Tạo yêu cầu thanh toán* mở phiếu của
- * phần Tài chính điền sẵn các khoản còn chưa đề nghị (duyệt và chi vẫn ở Tài chính).
+ * Thẻ *Công nợ nơi gia công* (plan điều 64, hợp đồng 8.1): một số lớn, một thanh ba phần, một bảng. Chưa có khoản phải
+ * trả, chưa có yêu cầu thanh toán và không có dòng nào đã nhập mà thiếu đơn giá thì không vẽ thẻ. Đơn giá ghi ở bảng sản
+ * phẩm.
  */
-export function OrderPayablesCard({ orderId, canSeePrice, canEditPrice }: OrderPayablesCardProps) {
+export function OrderPayablesCard({ orderId, canSeePrice }: { orderId: number; canSeePrice: boolean }) {
   //  Người không có quyền xem tiền (chỉ có quyền lập yêu cầu thanh toán, plan 57 hướng A): không gọi /payables (máy chủ trả
   //  403), chỉ chỉ đường sang Tài chính.
   if (!canSeePrice) {
     return (
-      <LazyCard title="Công nợ nơi gia công" icon={Wallet}>
+      <LazyCard title={TITLE} icon={Wallet}>
         {() => <CardEmpty>Lập yêu cầu thanh toán cho đơn này ở màn Yêu cầu thanh toán của phân hệ Tài chính.</CardEmpty>}
       </LazyCard>
     )
   }
+  return <PricedCard orderId={orderId} />
+}
+
+function PricedCard({ orderId }: { orderId: number }) {
+  const { data, isError, refetch } = useOrderPayables(orderId)
+  if (isError && !data) {
+    return (
+      <LazyCard title={TITLE} icon={Wallet}>
+        {() => (
+          <p role="alert" className="text-sm text-destructive">
+            Không tải được công nợ của đơn.{' '}
+            <button type="button" className="underline" onClick={() => void refetch()}>
+              Thử lại
+            </button>
+          </p>
+        )}
+      </LazyCard>
+    )
+  }
+  if (!data?.has_content) return null
   return (
-    <LazyCard title="Công nợ nơi gia công" icon={Wallet} actions={<RemainingBadge orderId={orderId} />}>
-      {() => <PayablesBody orderId={orderId} canSeePrice={canSeePrice} canEditPrice={canEditPrice} />}
+    <LazyCard
+      title={TITLE}
+      icon={Wallet}
+      actions={
+        <>
+          <HelpHint label="Cách tính công nợ">{EXPLAIN}</HelpHint>
+          <CreateRequestButton data={data} />
+        </>
+      }
+    >
+      {() => (
+        <div className="space-y-4">
+          {data.entries.length > 0 && <Summary data={data} />}
+          {(data.warnings ?? []).map((warning) => (
+            <Reminder key={warning.code}>{warning.message}</Reminder>
+          ))}
+          {data.unpriced_lines.map((line) => (
+            <Reminder key={line.order_line_id}>
+              {line.product_code} đã nhập {formatQty(line.qty)} {line.unit_name.toLowerCase()} nhưng chưa có đơn giá nên chưa tính nợ. Ghi đơn
+              giá ở bảng sản phẩm.
+            </Reminder>
+          ))}
+          {data.entries.length > 0 && <EntriesTable entries={data.entries} />}
+        </div>
+      )}
     </LazyCard>
   )
 }
 
-function RemainingBadge({ orderId }: { orderId: number }) {
-  const { data } = useOrderPayables(orderId)
-  if (!data) return null
-  const remaining = Number(data.remaining)
+function Reminder({ children }: { children: React.ReactNode }) {
   return (
-    <Badge variant="outline" className={cn('border-transparent font-medium', remaining > 0 ? TONE_CLASS.pending : TONE_CLASS.neutral)}>
-      {Number(data.payable) > 0 ? `Còn nợ ${vnd(remaining)}` : 'Chưa có'}
-    </Badge>
+    <p
+      role="status"
+      className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+    >
+      <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span>{children}</span>
+    </p>
   )
 }
 
-function PayablesBody({ orderId, canSeePrice, canEditPrice }: OrderPayablesCardProps) {
-  const { data, isLoading } = useOrderPayables(orderId)
-  if (isLoading) return <CardBodySkeleton rows={4} />
-  if (!data) return <CardEmpty>Không tải được công nợ của đơn.</CardEmpty>
+/** Số *Còn nợ* lớn, tổng phải trả và thuế; thanh ba phần không chồng nhau, cộng lại đúng tổng phải trả. */
+function Summary({ data }: { data: OrderPayables }) {
+  const total = Number(data.payable)
+  const parts = [
+    { label: 'Đã trả', value: data.split.paid, color: 'bg-emerald-600' },
+    { label: 'Đang đề nghị', value: data.split.pending, color: 'bg-sky-600' },
+    { label: 'Chưa đề nghị', value: data.split.unrequested, color: 'bg-muted-foreground/30' },
+  ]
   return (
-    <div className="space-y-4">
-      {(data.warnings ?? []).map((warning) => (
-        <p
-          key={warning.code}
-          role="status"
-          className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-        >
-          {warning.message}
+    <div className="space-y-3">
+      <div>
+        <p className="text-xs text-muted-foreground">Còn nợ nơi gia công</p>
+        <p className="text-2xl leading-tight font-bold tabular-nums">{vnd(data.remaining)}</p>
+        <p className="text-xs text-muted-foreground">
+          trên tổng phải trả {vnd(data.payable)}
+          {/*  Máy chủ trả tỉ lệ ('0.08'); màn ghi phần trăm. */}
+          {Number(data.vat_rate) > 0 ? `, đã gồm thuế ${formatQty(Number(data.vat_rate) * 100)}%` : ', không tính thuế'}
         </p>
-      ))}
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label="Phải trả nơi gia công" value={vnd(data.payable)} />
-        <Tile label="Đã đề nghị thanh toán" value={vnd(data.requested)} />
-        <Tile label="Đã trả" value={vnd(data.paid)} />
-        <Tile label="Còn nợ" value={vnd(data.remaining)} strong={Number(data.remaining) > 0} />
       </div>
-      <p className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
-        Dòng nào có đơn giá gia công thì mỗi phiếu nhập thành phẩm, mẫu, dư sinh một khoản phải trả bằng số nhập nhân đơn
-        giá, cộng thuế theo thuế suất của nơi gia công. Không có đơn giá thì chưa sinh gì; ghi đơn giá sau thì máy tính lại
-        cho các lần nhập đã có.
-      </p>
-      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
-        {canSeePrice &&
-          data.lines.map((line) => (
-            <LinePrice key={line.order_line_id} orderId={orderId} line={line} editable={canEditPrice} />
-          ))}
-        <div className="min-w-0">
-          <Label className="mb-1.5">Thuế suất của nơi gia công</Label>
-          <ReadOnlyValue>
-            {/*  Máy chủ trả tỉ lệ ('0.08'); màn ghi phần trăm. */}
-            {!Number(data.vat_rate) ? (
-              <span className="text-muted-foreground">Không tính thuế</span>
-            ) : (
-              `${formatQty(Number(data.vat_rate) * 100)}%`
-            )}
-          </ReadOnlyValue>
-        </div>
+      <div aria-hidden className="flex h-2.5 overflow-hidden rounded-full bg-muted">
+        {total > 0 &&
+          parts.map((part) => <div key={part.label} className={part.color} style={{ width: `${(Number(part.value) / total) * 100}%` }} />)}
       </div>
-      <EntriesTable data={data} showPrice={canSeePrice} />
-      <RequestsTable data={data} />
+      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        {parts.map((part) => (
+          <li key={part.label} className="flex items-center gap-1.5">
+            <span aria-hidden className={cn('size-2.5 rounded-sm', part.color)} />
+            <span className="text-muted-foreground">{part.label}</span> <b className="tabular-nums">{vnd(part.value)}</b>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
 
-function Tile({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+function EntriesTable({ entries }: { entries: PayableEntry[] }) {
+  const [openId, setOpenId] = useState<number | null>(null)
   return (
-    <div className="rounded-md border bg-card px-3 py-2">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn('text-lg font-bold tabular-nums', strong && 'text-red-700 dark:text-red-400')}>{value}</p>
-    </div>
-  )
-}
-
-/** Chuỗi số người gõ (dấu chấm ngăn nghìn, dấu phẩy thập phân kiểu Việt) đổi về chuỗi máy chủ nhận; trống là null. */
-function toDecimal(text: string): string | null {
-  const cleaned = text.trim().replace(/\./g, '').replace(',', '.')
-  if (cleaned === '') return null
-  return Number.isFinite(Number(cleaned)) ? cleaned : 'NaN'
-}
-
-function LinePrice({ orderId, line, editable }: { orderId: number; line: PayableLine; editable: boolean }) {
-  const patch = usePatchLinePrice(orderId)
-  const shown = line.unit_price == null ? '' : formatUnitPrice(line.unit_price)
-  const [price, setPrice] = useState(shown)
-  const [error, setError] = useState('')
-
-  const save = () => {
-    const unit_price = toDecimal(price)
-    if (unit_price === 'NaN') return setError('Gõ số, ví dụ 1.250')
-    if (unit_price === toDecimal(shown)) return
-    setError('')
-    patch.mutate(
-      { lineId: line.order_line_id, unit_price },
-      {
-        onSuccess: () => setPrice(unit_price ? formatUnitPrice(unit_price) : ''),
-        onError: () => setError('Chưa lưu được, số vẫn giữ trong ô'),
-      },
-    )
-  }
-
-  const label = `Đơn giá gia công ${line.product_code} (đ, không bắt buộc)`
-  if (!editable) {
-    return (
-      <div className="min-w-0">
-        <Label className="mb-1.5">{label}</Label>
-        <ReadOnlyValue>{shown || <span className="text-muted-foreground">(chưa có)</span>}</ReadOnlyValue>
-      </div>
-    )
-  }
-  return (
-    <div className="min-w-0">
-      <Label className="mb-1.5" htmlFor={`price-${line.order_line_id}`}>
-        {label}
-      </Label>
-      <Input
-        id={`price-${line.order_line_id}`}
-        inputMode="decimal"
-        value={price}
-        aria-invalid={Boolean(error)}
-        className={cn('tabular-nums', error && 'border-destructive')}
-        onChange={(event) => setPrice(event.target.value)}
-        onBlur={save}
-        onKeyDown={(event) => {
-          //  Enter cũng lưu (Agent 4 soát dev 28/12): rời ô là đường lưu duy nhất, nên Enter chỉ cần bỏ trỏ khỏi ô; không để
-          //  Enter gửi biểu mẫu cha.
-          if (event.key === 'Enter') {
-            event.preventDefault()
-            event.currentTarget.blur()
-          }
-        }}
-      />
-      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
-    </div>
-  )
-}
-
-function EntriesTable({ data, showPrice }: { data: OrderPayables; showPrice: boolean }) {
-  const columns = showPrice ? 8 : 7
-  return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-semibold">Khoản phải trả theo phiếu nhập</h3>
-      <div className="overflow-x-auto rounded-md border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2">Ngày</th>
-              <th className="px-3 py-2">Phiếu nhập</th>
-              <th className="px-3 py-2">Mã hàng</th>
-              <th className="px-3 py-2 text-right">Số nhập</th>
-              {showPrice && <th className="px-3 py-2 text-right">Đơn giá</th>}
-              <th className="px-3 py-2 text-right">Trước thuế</th>
-              <th className="px-3 py-2 text-right">Thuế</th>
-              <th className="px-3 py-2 text-right">Thành tiền</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.entries.length === 0 ? (
-              <tr>
-                <td colSpan={columns} className="px-3 py-3 text-center text-muted-foreground">
-                  Chưa có khoản phải trả: cần lần nhập đã vào sổ và dòng có đơn giá.
-                </td>
-              </tr>
-            ) : (
-              data.entries.map((entry) => (
+    <div className="overflow-x-auto rounded-md border">
+      <table className="w-full min-w-160 text-sm">
+        <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+          <tr>
+            <th className="px-3 py-2">Ngày nhập</th>
+            <th className="px-3 py-2">Sản phẩm</th>
+            <th className="px-3 py-2 text-right">Số nhập x đơn giá</th>
+            <th className="px-3 py-2 text-right">Thành tiền</th>
+            <th className="px-3 py-2">Thanh toán</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entries.map((entry) => {
+            const open = openId === entry.payable_id
+            return (
+              <Fragment key={entry.payable_id}>
                 <tr
-                  key={entry.payable_id}
-                  className={cn('border-t', entry.kept && 'bg-amber-50 dark:bg-amber-950/40')}
-                  title={
-                    entry.kept
-                      ? `Giữ số vì đã có đề nghị hoặc đã trả; theo lần nhập hiện tại trước thuế là ${formatMoney(entry.expected_amount ?? '0')}`
-                      : undefined
-                  }
+                  className={cn('cursor-pointer border-t align-top hover:bg-muted/40', entry.kept && 'bg-amber-50 dark:bg-amber-950/40')}
+                  onClick={() => setOpenId(open ? null : entry.payable_id)}
                 >
                   <td className="px-3 py-2">
-                    {formatDate(entry.date)}
-                    {entry.kept && <span className="ml-1 text-xs font-medium text-amber-800 dark:text-amber-300">(giữ số)</span>}
+                    <button type="button" className="flex items-center gap-1" aria-expanded={open} aria-label={`Chi tiết khoản ${entry.stock_doc_code}`}>
+                      <ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} aria-hidden />
+                      {formatDate(entry.date)}
+                    </button>
+                    <p className="text-xs text-muted-foreground">
+                      {entry.invoice_no ? `Hóa đơn ${entry.invoice_no}` : <span className="text-destructive">Chưa có số hóa đơn</span>}
+                    </p>
                   </td>
-                  <td className="px-3 py-2">{entry.stock_doc_code}</td>
-                  <td className="px-3 py-2">{entry.product_code}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatQty(entry.qty)}</td>
-                  {showPrice && (
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {entry.unit_price == null ? <span>—</span> : formatUnitPrice(entry.unit_price)}
-                    </td>
-                  )}
-                  <td className="px-3 py-2 text-right tabular-nums">{formatMoney(entry.amount)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{Number(entry.vat) ? formatMoney(entry.vat) : <span>—</span>}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatMoney(entry.total)}</td>
+                  <td className="px-3 py-2 font-semibold">{entry.product_code}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    {formatQty(entry.qty)} x {entry.unit_price == null ? 'chưa có giá' : formatUnitPrice(entry.unit_price)}
+                  </td>
+                  <td className="px-3 py-2 text-right tabular-nums">
+                    <b>{vnd(entry.total)}</b>
+                    {entry.kept && <p className="text-xs font-medium text-amber-800 dark:text-amber-300">(giữ số)</p>}
+                  </td>
+                  <td className="px-3 py-2">
+                    <PaymentState entry={entry} />
+                  </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-          {data.entries.length > 0 && (
-            <tfoot>
-              <tr className="border-t font-semibold">
-                <td colSpan={columns - 1} className="px-3 py-2">
-                  Tổng
-                </td>
-                <td className="px-3 py-2 text-right tabular-nums">{vnd(data.entries_total)}</td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
-    </section>
+                {open && (
+                  <tr className="border-t bg-muted/30">
+                    <td colSpan={5} className="px-3 py-3">
+                      <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 lg:grid-cols-4">
+                        <PlainField label="Phiếu nhập">{entry.stock_doc_code}</PlainField>
+                        <PlainField label="Trước thuế">{vnd(entry.amount)}</PlainField>
+                        <PlainField label="Thuế" emptyText="Không tính thuế">
+                          {Number(entry.vat) > 0 && vnd(entry.vat)}
+                        </PlainField>
+                        <PlainField label="Người ghi lần nhập">{entry.receipt_creator_name}</PlainField>
+                      </div>
+                      {entry.kept && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          Giữ số vì đã có đề nghị hoặc đã trả; theo lần nhập hiện tại trước thuế là {vnd(entry.expected_amount ?? '0')}.
+                        </p>
+                      )}
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
-function RequestsTable({ data }: { data: OrderPayables }) {
-  const navigate = useNavigate()
+/** Tình trạng thanh toán của một khoản: mọi yêu cầu chạm tới nó, và phần chưa ai đề nghị. */
+function PaymentState({ entry }: { entry: PayableEntry }) {
   const { can } = usePermission()
-  //  Máy chủ mới trả cờ riêng (quyền + phạm vi công nợ phủ đơn, plan 51, 52); máy chủ cũ thì đoán theo quyền.
-  const canCreate = data.can_create_payment_request ?? can('payment_request', 'create')
   const canOpen = can('payment_request', 'read')
-  const open = data.entries.filter((entry) => entry.not_requested === true)
+  const partial = entry.payment_requests.length > 0 && Number(entry.unrequested) > 0
+  return (
+    <ul className="space-y-1.5">
+      {entry.payment_requests.map((request) => (
+        <li key={request.id}>
+          <Badge variant="outline" className={cn('border-transparent', REQUEST_TONE[request.status] ?? TONE_CLASS.pending)}>
+            {request.status_label}
+          </Badge>
+          <p className="text-xs text-muted-foreground">
+            {canOpen ? (
+              <Link
+                className="text-primary hover:underline"
+                to={appRoutes.finance.paymentRequestDetail(request.id)}
+                onClick={(event) => event.stopPropagation()}
+              >
+                {request.code}
+              </Link>
+            ) : (
+              request.code
+            )}
+            {request.creator_name && `, ${request.creator_name} lập`}
+          </p>
+        </li>
+      ))}
+      {(entry.payment_requests.length === 0 || partial) && (
+        <li>
+          <Badge variant="outline" className={cn('border-transparent', TONE_CLASS.neutral)}>
+            Chưa đề nghị{partial && ` ${vnd(entry.unrequested)}`}
+          </Badge>
+        </li>
+      )}
+    </ul>
+  )
+}
 
-  //  Trang tạo của Tài chính nhận `?payables=` (như màn Công nợ phải trả); duyệt và chi làm ở đó (plan mục 10).
-  const createRequest = () => {
+/**
+ * Nút *Tạo yêu cầu thanh toán*: mở trang tạo của Tài chính điền sẵn các khoản chưa đề nghị (như màn Công nợ phải trả);
+ * duyệt và chi làm ở đó (plan mục 10). Điều kiện và quyền do máy chủ tính (plan 51, 52).
+ */
+function CreateRequestButton({ data }: { data: OrderPayables }) {
+  const navigate = useNavigate()
+  const open = data.entries.filter((entry) => entry.not_requested)
+  if (!data.can_create_payment_request || data.entries.length === 0) return null
+  const create = () => {
     if (isMock('payable')) {
       toast.info('Tạo yêu cầu thanh toán chạy được khi thẻ Công nợ đã nối máy chủ.')
       return
     }
     navigate(`${appRoutes.finance.paymentRequestNew}?payables=${open.map((entry) => entry.payable_id).join(',')}`)
   }
-
   return (
-    <section className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Yêu cầu thanh toán ({data.payment_requests.length} phiếu)</h3>
-        {canCreate && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={open.length === 0}
-            title={open.length === 0 ? 'Mọi khoản phải trả đã có yêu cầu thanh toán' : undefined}
-            onClick={createRequest}
-          >
-            <Plus className="size-4" />
-            Tạo yêu cầu thanh toán
-          </Button>
-        )}
-      </div>
-      <div className="overflow-x-auto rounded-md border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2">Số phiếu</th>
-              <th className="px-3 py-2">Ngày</th>
-              <th className="px-3 py-2 text-right">Số tiền</th>
-              <th className="px-3 py-2">Trạng thái</th>
-              <th className="px-3 py-2">Người lập</th>
-              <th className="px-3 py-2">Nội dung</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.payment_requests.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-3 py-3 text-center text-muted-foreground">
-                  Chưa có yêu cầu thanh toán nào.
-                </td>
-              </tr>
-            ) : (
-              data.payment_requests.map((request) => (
-                <tr key={request.id} className="border-t">
-                  <td className="px-3 py-2">
-                    {canOpen ? (
-                      <Link className="text-primary hover:underline" to={appRoutes.finance.paymentRequestDetail(request.id)}>
-                        {request.code}
-                      </Link>
-                    ) : (
-                      request.code
-                    )}
-                  </td>
-                  <td className="px-3 py-2">{formatDate(request.date)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{vnd(request.amount)}</td>
-                  <td className="px-3 py-2">
-                    <Badge variant="outline" className={cn('border-transparent', REQUEST_TONE[request.status] ?? TONE_CLASS.pending)}>
-                      {request.status_label}
-                    </Badge>
-                  </td>
-                  <td className="px-3 py-2">{request.creator_name}</td>
-                  <td className="px-3 py-2">{request.note}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <span title={open.length === 0 ? 'Mọi khoản đã có yêu cầu thanh toán' : undefined}>
+      <Button type="button" size="sm" disabled={open.length === 0} onClick={create}>
+        <Plus className="size-4" />
+        Tạo yêu cầu thanh toán
+      </Button>
+    </span>
   )
 }

@@ -19,7 +19,8 @@ import {
   getReceivingList,
   listOrderBranches,
   saveDeptInfo,
-  listOrderStatuses,
+  getOrderStatusOptions,
+  listOwnerOptions,
   listSplitTargets,
   patchLineChecks,
   patchReadyDates,
@@ -266,13 +267,20 @@ export function useOrderMutations(id: number) {
   }
 }
 
-/** Bảng 18 trạng thái của máy chủ: đọc một lần, giữ suốt phiên. */
-export function useOrderStatuses(enabled = true) {
+/** Lựa chọn của hộp Đổi trạng thái: đọc lại mỗi lần mở vì trạng thái hợp hay không đổi theo tiến độ. */
+export function useOrderStatusOptions(id: number) {
   return useQuery({
-    queryKey: queryKeys.productionOrder.statuses(),
-    queryFn: listOrderStatuses,
-    staleTime: Infinity,
-    enabled,
+    queryKey: queryKeys.productionOrder.card(id, 'status-options'),
+    queryFn: () => getOrderStatusOptions(id),
+  })
+}
+
+/** Người chọn được làm phụ trách đơn này. */
+export function useOwnerCandidates(id: number) {
+  return useQuery({
+    queryKey: queryKeys.productionOrder.card(id, 'owner-options'),
+    queryFn: () => listOwnerOptions(id),
+    staleTime: LOOKUP_STALE,
   })
 }
 

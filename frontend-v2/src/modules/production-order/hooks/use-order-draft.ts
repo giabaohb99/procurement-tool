@@ -31,7 +31,6 @@ import { todayIso } from '../utils/parse-typed-date'
 export interface OrderDraftValues {
   companyId: number | null
   processorId: number | null
-  ownerId: number | null
   note: string
   lines: OrderLineDraft[]
 }
@@ -40,7 +39,6 @@ function initialValues(order: ProductionOrderDetail | null, prefill: OrderPrefil
   return {
     companyId: order?.company_id ?? prefill?.suggested_company_id ?? null,
     processorId: order?.processor_id ?? prefill?.suggested_processor_id ?? null,
-    ownerId: order?.owner_id ?? null,
     note: order?.note ?? '',
     lines: order
       ? order.lines.map((line) => fromDetailLine(line))
@@ -58,7 +56,7 @@ function withCurrent(options: LookupOption[], id: number | null, name = ''): Loo
 /** Gõ rồi trả về đúng số cũ thì coi như chưa đổi gì: nút Lưu mờ lại, rời trang không hỏi (Agent 4 rà T56 b). */
 function sameValues(a: OrderDraftValues, b: OrderDraftValues): boolean {
   const content = ({ lines, ...head }: OrderDraftValues) =>
-    JSON.stringify([head.companyId, head.processorId, head.ownerId, head.note, lines.map((line) => [line.key, toOrderLineInput(line)])])
+    JSON.stringify([head.companyId, head.processorId, head.note, lines.map((line) => [line.key, toOrderLineInput(line)])])
   return content(a) === content(b)
 }
 
@@ -172,7 +170,6 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
           order_date: orderDate,
           note: values.note.trim(),
           lines: values.lines.map(toOrderLineInput),
-          ...(order && values.ownerId && values.ownerId !== order.owner_id && { owner_id: values.ownerId }),
           ...(version !== undefined && { content_version: version }),
         },
       })
@@ -239,6 +236,12 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     version,
     stale,
     markStale: () => setStale(true),
+    /**
+     * Chính người này vừa đổi một ô tự lưu (Người phụ trách) giữa lúc đang gõ: số phiên bản tăng đúng một thì đi theo, kẻo
+     * lát nữa bấm Lưu lại bị báo có người khác sửa. Tăng hơn một là có người khác chen vào, giữ số cũ để máy chủ chặn.
+     */
+    followOwnChange: (next: number | undefined) =>
+      setStartedAt((now) => (now !== undefined && next === now + 1 ? next : now)),
     reset,
   }
 }
