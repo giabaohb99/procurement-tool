@@ -152,15 +152,21 @@ def receipts_with_names(db: Session, *filters, order_by_cols=None) -> tuple[list
 def line_base(db: Session, order: ProductionOrder, line_id: int) -> tuple[ProductionOrderLine, dict] | None:
     """Dòng đơn kèm mọi tên và phần yêu cầu nối tới, MỘT câu (thay cho dựng cả gói chính của đơn)."""
     from app.modules.catalog.model import Unit
+    from app.modules.employee.model import Employee
     from app.modules.product.model import Product, ProductBrand
     from app.modules.supplier.model import Supplier
 
     from .model import ProductionRequest, ProductionRequestLine
 
+    #  Khối *Kinh doanh ghi* (hợp đồng 0.9, `request_info`) lấy luôn trong câu này để popup giữ năm câu: các cột dòng yêu cầu phụ
+    #  thuộc khóa chính đã nhóm nên MySQL nhận.
     row = (db.query(ProductionOrderLine, Product.name, Product.legal_name, Product.item_group, Product.shelf_life_days,
                     Unit.name, ProductBrand.name, ProductionRequestLine.id, ProductionRequest.code,
                     ProductionRequestLine.need_date, ProductionRequestLine.note, Supplier.name,
-                    func.count(ProductionReceipt.id))
+                    func.count(ProductionReceipt.id), ProductionRequestLine.request_id,
+                    ProductionRequestLine.request_kind, ProductionRequestLine.bdm_btp_code,
+                    ProductionRequestLine.other_material_note, ProductionRequestLine.customer_material_note,
+                    ProductionRequestLine.wish_processor_id, Employee.full_name)
            .outerjoin(Product, Product.id == ProductionOrderLine.product_id)
            .outerjoin(Unit, Unit.id == ProductionOrderLine.unit_id)
            .outerjoin(ProductBrand, ProductBrand.id == ProductionOrderLine.brand_id)
@@ -168,18 +174,32 @@ def line_base(db: Session, order: ProductionOrder, line_id: int) -> tuple[Produc
            .outerjoin(ProductionRequestLine, ProductionRequestLine.id == ProductionOrderLineRequest.request_line_id)
            .outerjoin(ProductionRequest, ProductionRequest.id == ProductionRequestLine.request_id)
            .outerjoin(Supplier, Supplier.id == ProductionRequestLine.wish_processor_id)
+           .outerjoin(Employee, Employee.id == ProductionRequest.requester_id)
            .outerjoin(ProductionReceipt, and_(ProductionReceipt.order_line_id == ProductionOrderLine.id,
                                               ProductionReceipt.is_cancelled.is_(False)))
            .filter(ProductionOrderLine.id == line_id, ProductionOrderLine.order_id == order.id)
            .group_by(ProductionOrderLine.id, Product.name, Product.legal_name, Product.item_group,
                      Product.shelf_life_days, Unit.name, ProductBrand.name, ProductionRequestLine.id,
-                     ProductionRequest.code, ProductionRequestLine.need_date, ProductionRequestLine.note, Supplier.name)
+                     ProductionRequest.code, ProductionRequestLine.need_date, ProductionRequestLine.note, Supplier.name,
+                     ProductionRequestLine.request_id, ProductionRequestLine.request_kind,
+                     ProductionRequestLine.bdm_btp_code, ProductionRequestLine.other_material_note,
+                     ProductionRequestLine.customer_material_note, ProductionRequestLine.wish_processor_id,
+                     Employee.full_name)
            .first())
     if row is None:
         return None
     (ln, product_name, legal_name, item_group, shelf_days, unit_name, brand_name, rl_id, request_code, need_date,
-     request_note, wish_name, receipt_count) = row
-    from .order_query import produce_label
+     request_note, wish_name, receipt_count, request_id, kind, bdm_btp_code, other_note, customer_note, wish_id,
+     requester) = row
+    from .order_query import line_extra, produce_label
+    from .request_query import kind_label
+
+    request_info = None if rl_id is None else {
+        "request_id": request_id, "request_code": request_code or "", "request_kind": kind,
+        "request_kind_label": kind_label(kind), "bdm_btp_code": bdm_btp_code or "",
+        "other_material_note": other_note or "", "customer_material_note": customer_note or "",
+        "note": request_note or "", "need_date": need_date, "wish_processor_id": wish_id,
+        "wish_processor_name": wish_name or "", "brand_name": brand_name or "", "requester_name": requester or ""}
 
     sent = (ln.qty_ordered or ZERO) + (ln.qty_sample or ZERO)
     return ln, {
@@ -189,12 +209,13 @@ def line_base(db: Session, order: ProductionOrder, line_id: int) -> tuple[Produc
         "qty_ordered": dec(ln.qty_ordered), "qty_sample": dec(ln.qty_sample), "qty_sent": dec(sent),
         "qty_produced": dec(ln.qty_produced), "qty_invoiced": dec(ln.qty_invoiced),
         "qty_received": dec(ln.qty_received), "qty_returned": dec(ln.qty_returned),
-        "qty_remaining": dec(sent - (ln.qty_produced or ZERO)), "produce_label": produce_label(ln),
+        "qty_remaining": dec(max(sent - (ln.qty_produced or ZERO), ZERO)), "produce_label": produce_label(ln),
         "receipt_count": int(receipt_count or 0), "note": ln.note, "request_line_id": rl_id,
         "request_code": request_code or "", "wish_processor_name": wish_name or "",
         "need_date": need_date, "request_note": request_note or "",
         #  Màn tính hạn dùng theo ngày cho khớp máy chủ (rà Agent 4: tính theo tháng lệch vài ngày).
         "shelf_life_days": shelf_days, "shelf_life_months": round(shelf_days / 30) if shelf_days else None,
+        **line_extra(ln), "request_info": request_info,
     }
 
 
@@ -408,6 +429,9 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         current.state = int(ProductionReceiptState.PENDING)
         current.updated_by = actor
         touched.append(rid)
+    from .order_rules import below_received_warning
+
+    below_warning = below_received_warning(line, data.qty_ordered)   # L13: nhắc, không chặn
     qty_changes = []
     if data.qty_ordered is not None and data.qty_ordered != line.qty_ordered:
         qty_changes.append(f"số đặt {_num(line.qty_ordered or ZERO)} -> {_num(data.qty_ordered)}")
@@ -465,6 +489,8 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     if date_warning:
         warnings.append(date_warning)
     warnings.extend(date_warnings)   # plan điều 61, L20
+    if below_warning:
+        warnings.append(below_warning)
     warnings.extend(payable_warnings)   # công nợ: khoản đã có tiền trả hoặc yêu cầu thanh toán thì giữ số và nhắc
     return {
         "warnings": warnings,
@@ -473,7 +499,8 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         "line": {"qty_ordered": dec(line.qty_ordered), "qty_sample": dec(line.qty_sample),
                  "qty_produced": dec(line.qty_produced), "qty_invoiced": dec(line.qty_invoiced),
                  "qty_received": dec(line.qty_received), "qty_returned": dec(line.qty_returned),
-                 "qty_remaining": dec(sent - (line.qty_produced or ZERO)), "produce_label": produce_label(line)},
+                 "qty_remaining": dec(max(sent - (line.qty_produced or ZERO), ZERO)),
+                 "produce_label": produce_label(line)},
         "status_changed": (None if order.status == before else
                            {"from_label": status_label(before), "to_label": status_label(order.status)}),
         #  Lần ghi sổ lỗi chỉ đếm ở `failed`, không đếm ở tạo, sửa, bỏ.

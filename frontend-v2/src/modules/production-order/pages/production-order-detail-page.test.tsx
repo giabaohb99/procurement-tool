@@ -86,7 +86,7 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /Gửi duyệt/ })).toBeNull())
     expect((await screen.findAllByText('Đang duyệt 0/7')).length).toBeGreaterThan(0)
     const legal = screen.getByRole('listitem', { name: 'Pháp lý' })
-    expect(within(legal).getByText('Chờ duyệt')).toBeInTheDocument()
+    expect(within(legal).getByText('Cần bạn duyệt')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Giá vốn' })).getByText('Chưa tới lượt')).toBeInTheDocument()
   })
 
@@ -133,7 +133,7 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ngày gửi NCC' })).toHaveValue('12/12/2026'))
   })
 
-  it('đơn đã gửi duyệt: ba ô ghi chú tự lưu; nhãn cột Còn lại theo bản mẫu', async () => {
+  it('đơn đã gửi duyệt: ba ô ghi chú tự lưu; chưa sản xuất thì cột Còn lại không có nhãn', async () => {
     openPage(43)
     await screen.findByRole('heading', { name: 'DHSX00043' })
     for (const name of ['Ghi chú đơn', 'Ghi chú NCC', 'Biến động kế hoạch']) {
@@ -141,7 +141,8 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     }
     //  Ba ngày và ba ô chữ đều ghi rõ là tự lưu (A1 chốt L30).
     expect(screen.getAllByText('Tự lưu')).toHaveLength(6)
-    expect(screen.getAllByText(/^(Chưa SX hết|SX đủ|SX vượt)$/).length).toBeGreaterThan(0)
+    //  Chưa làm chai nào thì không gắn nhãn thiếu / đủ / vượt.
+    expect(screen.queryByText(/^(Chưa SX hết|SX đủ|SX vượt)$/)).toBeNull()
   })
 
   it('lưu ô chữ hỏng thì giữ chữ đang gõ và báo tại ô (Agent 6 ráp thử, lỗi 2)', async () => {

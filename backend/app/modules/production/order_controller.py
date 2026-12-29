@@ -17,11 +17,11 @@ from app.core.production_codes import ProductionApprovalState, ProductionOrderSt
 from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
-from . import dept_service, order_query, order_service, receipt_service
+from . import dept_service, line_checks, order_query, order_service, receipt_service
 from .common import FieldErrors, LockConflictRoute, employee_of_user, page_params, parse_int_list, sort_params
 from .model import ProductionOrder, ProductionOrderLine, ProductionRequest, ProductionRequestLine
 from .order_approval_bridge import ENTITY, order_for_approver
-from .schema import (DeptApproveIn, DeptReadyDatesIn, DeptSaveIn, FreshIn, OrderCloseIn, OrderDatesIn, OrderIn,
+from .schema import (DeptApproveIn, DeptReadyDatesIn, DeptSaveIn, FreshIn, OrderCloseIn, OrderDatesIn, OrderIn, OrderLineChecksIn,
                      OrderLineIn, OrderLinePatchIn, OrderPatchIn, OrderSplitIn, OrderStatusIn, PriceIn, ReasonIn,
                      ReceiptBatchIn)
 
@@ -125,6 +125,7 @@ def _actions(db: Session, order: ProductionOrder, user, lines: list[ProductionOr
         "can_change_status": (can_approve_perm and order.closed_at is None
                               and (not cancelled or can_cancel_perm)),
         "can_set_cancelled": can_cancel_perm and not closed,
+        "can_edit_owner": can_cancel_perm and not closed,   # L14: Quản lý SX, đơn chưa đóng, chưa hủy
         "can_edit_sent_date": (can_write and not closed
                                and order.approval_state == int(ProductionApprovalState.APPROVED)),
         #  Ngày đủ NVL và ngày dự kiến: chưa có ngày gửi thì máy nhắc, không chặn (điều 26).
@@ -147,8 +148,21 @@ def _price_writable(db: Session, order: ProductionOrder, user) -> bool:
     return db.query(ProductionOrder.id).filter(ProductionOrder.id == order.id, cond).first() is not None
 
 
+def _decorate_lines(db: Session, order: ProductionOrder, user, lines: list[dict], writer: bool) -> None:
+    """Hợp đồng 0.9: `can_set_checks` (mảng tên ô, mục 6.11) cho từng dòng; bỏ `unit_price` khi người xem không có quyền đơn giá.
+    `writer`: có `production_order.write` theo phạm vi đơn (nơi gọi đã tính, không hỏi lại)."""
+    allowed = line_checks.allowed_fields(db, order.company_id, user, writer=writer,
+                                         closed=order_service.is_closed(order))
+    see_price = user_has_permission(db, user, "production_price", "read")
+    for line in lines:
+        line["can_set_checks"] = list(allowed)
+        if not see_price:
+            line.pop("unit_price", None)
+
+
 def _detail(db: Session, order: ProductionOrder, user, **extra) -> dict:
     out = order_query.detail(db, order, lambda lines: _actions(db, order, user, lines))
+    _decorate_lines(db, order, user, out["lines"], writer=out["actions"]["can_edit_texts"])   # can_edit_texts = có write
     out.update(extra)
     return out
 
@@ -294,7 +308,8 @@ def prefill(request_line_ids: str = Query(...), db: Session = Depends(get_db),
 @router.post("")
 def create_order(data: OrderIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
     try:
-        order, warnings, _ = order_service.save_order(db, None, data, user)
+        order, warnings, _ = order_service.save_order(
+            db, None, data, user, can_write_price=user_has_permission(db, user, "production_price", "write"))
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
@@ -323,7 +338,8 @@ def get_order(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTI
 def update_order(oid: int, data: OrderIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
     order = _scoped(db, oid, user, "write")
     try:
-        order, warnings, reset = order_service.save_order(db, order, data, user)
+        order, warnings, reset = order_service.save_order(db, order, data, user,
+                                                          can_write_price=_price_writable(db, order, user))
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
@@ -334,7 +350,8 @@ def update_order(oid: int, data: OrderIn, db: Session = Depends(get_db), user=De
 def patch_order(oid: int, data: OrderPatchIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
     order = _scoped(db, oid, user, "write")
     try:
-        changed = order_service.patch_order(db, order, data, user)
+        changed = order_service.patch_order(db, order, data, user,
+                                            can_edit_owner=_can(db, order, user, "cancel"))   # L14: Quản lý SX
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
@@ -364,13 +381,17 @@ def patch_line(oid: int, line_id: int, data: OrderLinePatchIn, db: Session = Dep
     codes = [] if can_write else my_branch_codes(db, ENTITY, order.id, employee.id if employee else 0)
     if not can_write and order_service.INCIDENT_BRANCH not in codes:
         raise HTTPException(403, "Bạn không có quyền sửa dòng của đơn này")
+    from .order_rules import below_received_warning
+
+    line = _line_of(db, order, line_id)
+    #  L13: hạ số đặt dưới số đã nhận về chỉ nhắc (tính trước khi lưu, trên số đang có).
+    warning = below_received_warning(line, data.qty_ordered) if "qty_ordered" in data.model_fields_set else None
     try:
-        changed = order_service.patch_line(db, order, _line_of(db, order, line_id), data, user,
-                                           can_write=can_write, branch_codes=codes)
+        changed = order_service.patch_line(db, order, line, data, user, can_write=can_write, branch_codes=codes)
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
-    return success(_short(db, order, user, changed), "Đã lưu dòng")
+    return success(_short(db, order, user, changed, [warning] if warning else []), "Đã lưu dòng")
 
 
 @router.post("/{oid}/lines")
@@ -437,6 +458,24 @@ def set_status(oid: int, data: OrderStatusIn, db: Session = Depends(get_db),
         db.rollback()
         return exc.response()
     return success(_short(db, order, user, changed, warnings), "Đã đổi trạng thái")
+
+
+@router.get("/{oid}/status-options")
+def get_status_options(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "approve"))):
+    """Hộp đổi trạng thái (plan điều 70, hợp đồng 6.7): nhóm, câu giải thích, trạng thái hợp với đơn lúc này."""
+    from . import status_box
+
+    order = _scoped(db, oid, user, "approve")
+    return success(status_box.status_options(db, order, _can(db, order, user, "cancel")))
+
+
+@router.get("/{oid}/owner-options")
+def get_owner_options(oid: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
+    """Người có quyền ghi đơn của công ty để chọn người phụ trách (plan điều 70, L14; hợp đồng 6.5)."""
+    from . import status_box
+
+    order = _scoped(db, oid, user, "write")
+    return success(status_box.owner_candidates(db, order))
 
 
 @router.post("/{oid}/status/auto")
@@ -586,7 +625,24 @@ def get_line_popup(oid: int, line_id: int, db: Session = Depends(get_db), user=D
     #  `can_retry_receipts`: nút *Ghi sổ tiếp* / *Làm lại* (đường retry gác `production_order.write` theo phạm vi đơn).
     actions = {"can_edit_receipts": can_write and is_open, "can_edit_qty": can_write and is_open,
                "can_edit_sample": is_open and (can_write or incident), "can_retry_receipts": can_write}
-    return success(receipt_service.line_popup(db, order, found[1], actions))
+    base = dict(found[1])   # đã có bốn ô nhãn, `request_info` (hợp đồng 0.9)
+    _decorate_lines(db, order, user, [base], writer=can_write)
+    return success(receipt_service.line_popup(db, order, base, actions))
+
+
+@router.patch("/{oid}/lines/{line_id}/checks")
+def set_line_checks(oid: int, line_id: int, data: OrderLineChecksIn, db: Session = Depends(get_db),
+                    user=Depends(require(ENTITY, "read"))):
+    """Bốn ô duyệt nhãn, khảo sát, dự trù của một dòng (hợp đồng 0.9 mục 6.11). Xem được đơn rồi mới xét ô nào đổi được."""
+    order = _readable(db, oid, user)
+    line = _line_of(db, order, line_id)
+    try:
+        line_checks.set_checks(db, order, line, data.model_dump(exclude_none=True), user,
+                               writer=_can(db, order, user, "write"))
+    except FieldErrors as exc:
+        db.rollback()
+        return exc.response()
+    return success(_short(db, order, user, None, []), "Đã lưu")
 
 
 @router.post("/{oid}/lines/{line_id}/receipts")

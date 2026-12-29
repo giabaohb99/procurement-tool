@@ -60,28 +60,28 @@ const DECIDE_TEXT = {
 function BranchesSection({ order }: { order: ProductionOrderDetail }) {
   const { data: branches } = useOrderBranches(order.id)
   const { decide } = useDeptMutations(order.id)
-  const [info, setInfo] = useState<{ code: string; approving: boolean } | null>(null)
+  const [openCode, setOpenCode] = useState<string | null>(null)
   const [deciding, setDeciding] = useState<{ code: string; kind: 'return' | 'reject' } | null>(null)
   const [reasonError, setReasonError] = useState('')
   const decideText = deciding ? DECIDE_TEXT[deciding.kind] : null
   return (
     <div className="space-y-2">
       {branches && branches.length > 0 && (
-        <ApprovalBranchesGrid
-          title="Bảy bộ phận"
-          hint="Chặng 1 Pháp lý; chặng 2 sáu bộ phận nhận việc cùng lúc. Mỗi bộ phận là một người đích danh hoặc một nhóm, ai trong nhóm ký cũng xong. Phần mỗi bộ phận ghi cho đơn mở ở dòng chữ xanh dưới từng ô."
-          branches={branches.map((branch) => ({ ...branch, key: branch.dept_code, name: branch.dept_name }))}
-          onOpenInfo={(code, approving) => setInfo({ code, approving })}
-          onDecide={(code, kind) => setDeciding({ code, kind })}
-        />
+        <>
+          <ApprovalBranchesGrid
+            branches={branches.map((branch) => ({ ...branch, key: branch.dept_code, name: branch.dept_name }))}
+            onOpen={setOpenCode}
+          />
+          <DeptInfoDialog
+            order={order}
+            branches={branches}
+            deptCode={openCode}
+            onSelect={setOpenCode}
+            onDecide={(code, kind) => setDeciding({ code, kind })}
+            onClose={() => setOpenCode(null)}
+          />
+        </>
       )}
-      <DeptInfoDialog
-        orderId={order.id}
-        orderCode={order.code}
-        deptCode={info?.code ?? null}
-        approving={info?.approving ?? false}
-        onClose={() => setInfo(null)}
-      />
       <ReasonDialog
         open={deciding !== null}
         onOpenChange={(open) => {
@@ -102,7 +102,10 @@ function BranchesSection({ order }: { order: ProductionOrderDetail }) {
           decide.mutate(
             { code: deciding.code, kind: deciding.kind, reason },
             {
-              onSuccess: () => setDeciding(null),
+              onSuccess: () => {
+                setDeciding(null)
+                setOpenCode(null)
+              },
               onError: (error) => setReasonError(fieldError(error, 'reason')),
             },
           )

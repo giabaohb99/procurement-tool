@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -55,6 +55,8 @@ function openPage(url: string) {
   return { router }
 }
 
+/** Dải chữ của yêu cầu dưới từng dòng (đầu trang cũng ghi số yêu cầu nên phải lọc). */
+const requestNotes = () => screen.queryAllByText('YCSX00022').filter((el) => el.tagName === 'B')
 const order = (id: number) => getMockDb().orders.find((row) => row.id === id)!
 
 beforeEach(() => {
@@ -67,11 +69,10 @@ describe('M6 trang tạo Đơn hàng sản xuất (dữ liệu mẫu)', () => {
   it('lên đơn từ hai dòng yêu cầu: điền sẵn nơi gia công, số đặt; đặt vượt thì nhắc vàng, lưu rồi sang chi tiết', async () => {
     const { router } = openPage(routes.orderNewFromLines([2201, 2202]))
     expect(await screen.findByText('Tạo Đơn hàng sản xuất mới')).toBeInTheDocument()
-    expect(screen.getAllByText('YCSX00022')).toHaveLength(2)
+    expect(requestNotes()).toHaveLength(2)
     //  Đơn chưa lưu chưa có mã: ẩn hẳn ô Mã đơn hàng sản xuất (góp ý chủ dự án 29/12).
     expect(screen.queryByText('Mã đơn hàng sản xuất')).toBeNull()
     expect(screen.queryByText(/đơn nháp/)).toBeNull()
-    expect(screen.queryByRole('button', { name: /Thêm SP/ })).toBeNull()
     expect(screen.getByRole('combobox', { name: 'Nơi gia công' })).not.toHaveTextContent('Chọn nơi gia công')
 
     const qty = screen.getByRole('textbox', { name: 'Số đặt dòng 1' })
@@ -93,16 +94,15 @@ describe('M6 trang tạo Đơn hàng sản xuất (dữ liệu mẫu)', () => {
   it('bỏ một dòng trước khi lưu; còn một dòng thì không còn nút bỏ', async () => {
     openPage(routes.orderNewFromLines([2201, 2202]))
     fireEvent.click(await screen.findByRole('button', { name: 'Bỏ dòng 2' }))
-    expect(screen.getAllByText('YCSX00022')).toHaveLength(1)
+    expect(requestNotes()).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /Bỏ dòng/ })).toBeNull()
   })
 
   it('Nhân bản dòng (plan điều 58): dòng mới ngay dưới dòng gốc, không gắn yêu cầu, chọn lại mã được; lưu gửi request_line_id null', async () => {
     const { router } = openPage(routes.orderNewFromLines([2201, 2202]))
     fireEvent.click(await screen.findByRole('button', { name: 'Nhân bản dòng 1' }))
-    //  Dòng 2 là bản sao của dòng 1: cột Từ yêu cầu ghi không, ô mã hàng chọn được và đang được trỏ vào.
-    expect(screen.getAllByText('YCSX00022')).toHaveLength(2)
-    expect(screen.getAllByText('không')).toHaveLength(1)
+    //  Dòng 2 là bản sao của dòng 1: không có dải của yêu cầu, ô mã hàng chọn được và đang được trỏ vào.
+    expect(requestNotes()).toHaveLength(2)
     const pick = screen.getByRole('combobox', { name: 'Mã hàng dòng 2' })
     await waitFor(() => expect(pick).toHaveFocus())
     expect(screen.getByRole('textbox', { name: 'Số đặt dòng 2' })).toHaveValue(
@@ -141,10 +141,10 @@ describe('M6 trang tạo Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?view=waiting'))
   })
 
-  it('đơn không từ yêu cầu: có Thêm SP, cột Từ yêu cầu ghi không; lưu khi thiếu ô thì báo đỏ, không tạo đơn', async () => {
+  it('đơn lập trực tiếp: thêm sản phẩm ngoài yêu cầu; lưu khi thiếu ô thì báo đỏ, không tạo đơn', async () => {
     openPage(routes.orderNew)
-    fireEvent.click(await screen.findByRole('button', { name: /Thêm SP/ }))
-    expect(screen.getAllByText('không')).toHaveLength(2)
+    fireEvent.click(await screen.findByRole('button', { name: 'Thêm sản phẩm ngoài yêu cầu' }))
+    expect(screen.getByText('Lập trực tiếp')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     expect(toasts.error).toHaveBeenCalledWith('Còn ô bắt buộc chưa điền đúng, xem các ô báo đỏ')
     const errorText = (text: string) => screen.getAllByText(text).filter((el) => el.tagName === 'P')
@@ -199,7 +199,56 @@ describe('M6 trang tạo Đơn hàng sản xuất (dữ liệu mẫu)', () => {
   it('đường dẫn có dòng đã hết số chờ: bỏ dòng đó, báo ở đầu biểu mẫu', async () => {
     openPage(routes.orderNewFromLines([2701, 2201]))
     expect(await screen.findByText('Đã bỏ 1 dòng không còn số chờ lên đơn.')).toBeInTheDocument()
-    expect(screen.getAllByText('YCSX00022')).toHaveLength(1)
+    expect(requestNotes()).toHaveLength(1)
     expect(screen.queryByText('YCSX00027')).toBeNull()
+  })
+
+  it('gõ thùng ra chai, gõ chai ra thùng; nơi gia công khác nơi đề xuất thì dải dưới dòng ghi rõ', async () => {
+    openPage(routes.orderNewFromLines([2201]))
+    const box = async (name: string) => (await screen.findByRole('textbox', { name })) as HTMLInputElement
+    const typeIn = (input: HTMLElement, value: string) => {
+      fireEvent.focus(input)
+      fireEvent.change(input, { target: { value } })
+      fireEvent.blur(input)
+    }
+    typeIn(await box('Quy cách thùng dòng 1'), '20')
+    typeIn(await box('Số thùng dòng 1'), '3')
+    expect(await box('Số đặt dòng 1')).toHaveValue('60')
+    typeIn(await box('Số đặt dòng 1'), '50')
+    expect(await box('Số thùng dòng 1')).toHaveValue('2,5')
+    expect(screen.getByText('2 thùng lẻ 10')).toBeInTheDocument()
+  })
+
+  it('Gửi duyệt ngay ở trang tạo: lưu rồi gửi, sang chi tiết', async () => {
+    const { router } = openPage(routes.orderNewFromLines([2201]))
+    fireEvent.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(routes.orderDetail(53)))
+    expect(order(53).approval_state).toBe(2)
+    expect(toasts.success).toHaveBeenCalledWith('Đã gửi duyệt DHSX00053')
+  })
+
+  it('Gửi duyệt mà còn ô sai: không tạo đơn, không gửi', async () => {
+    openPage(routes.orderNew)
+    fireEvent.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
+    expect(toasts.error).toHaveBeenCalled()
+    expect(getMockDb().orders).toHaveLength(22)
+  })
+
+  it('Thêm từ yêu cầu đang chờ: không hiện lại dòng đã có, thêm xong điền sẵn số còn chờ, dòng trống bị bỏ', async () => {
+    openPage(routes.orderNew)
+    fireEvent.click(await screen.findByRole('button', { name: 'Thêm từ yêu cầu đang chờ' }))
+    const dialog = await screen.findByRole('dialog')
+    const boxes = await within(dialog).findAllByRole('checkbox')
+    const label = boxes[0].getAttribute('aria-label')!
+    fireEvent.click(boxes[0])
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Thêm 1 dòng' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByText('Danh sách sản phẩm (1 dòng)')).toBeInTheDocument()
+    expect((screen.getByRole('textbox', { name: 'Số đặt dòng 1' }) as HTMLInputElement).value).not.toBe('')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm từ yêu cầu đang chờ' }))
+    const again = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(again).queryAllByRole('checkbox')).toHaveLength(boxes.length - 1))
+    expect(within(again).queryByRole('checkbox', { name: label })).toBeNull()
   })
 })

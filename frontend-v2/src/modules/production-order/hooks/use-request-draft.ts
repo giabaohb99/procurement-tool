@@ -1,7 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
-import { useProductionRequestMutations, useRequestOptions } from './use-production-requests'
+import {
+  useApproverPreview,
+  useProductionRequestMutations,
+  useRequestOptions,
+} from './use-production-requests'
 import type { ProductionRequestDetail, RequestOption } from '../types/production-request'
 import { isStaleDocument } from '../utils/api-error'
 import { readFieldErrors } from '../utils/order-line-draft'
@@ -96,6 +100,8 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
   const values = draft ?? base
   //  Phần lớn người lập chỉ thuộc một công ty: chọn sẵn, không bắt bấm.
   const companyId = values.companyId ?? (companies.length === 1 ? companies[0].id : null)
+  //  Người sẽ duyệt: không còn ô trên thẻ (plan điều 63), chỉ ghi vào câu báo khi gửi duyệt.
+  const { data: approver } = useApproverPreview(editable ? companyId : null)
 
   const update = (change: (values: RequestDraftValues) => RequestDraftValues) => {
     if (draft === null) setStartedAt(request?.content_version)
@@ -173,6 +179,7 @@ export function useRequestDraft(request: ProductionRequestDetail | null, editabl
     busyRef.current = true
     try {
       return await save.mutateAsync({
+        approverName: approver?.name,
         id: request?.id ?? null,
         input: {
           company_id: companyId,

@@ -21,6 +21,10 @@ import {
   saveDeptInfo,
   listOrderStatuses,
   listSplitTargets,
+  patchLineChecks,
+  patchReadyDates,
+  searchDeptLookup,
+  type DeptReadyDates,
   patchOrderDates,
   reopenProductionOrder,
   resetOrderStatusAuto,
@@ -46,6 +50,7 @@ import type {
   OrderApprovalBranch,
   OrderDatesPatch,
   OrderHeaderPatch,
+  OrderLineChecks,
   OrderMutationResult,
   OrderSaveInput,
   ProductionOrderListParams,
@@ -225,7 +230,7 @@ export function useOrderMutations(id: number) {
       onError,
     }),
     submit: useMutation({
-      mutationFn: (updatedAt: string | undefined) => submitProductionOrder(id, updatedAt),
+      mutationFn: (version: number | undefined) => submitProductionOrder(id, version),
       onSuccess: (result) => settle(result, `Đã gửi duyệt ${result.code}`),
       onError,
     }),
@@ -321,12 +326,57 @@ export function useDeptMutations(id: number) {
   }
 }
 
+/** Sửa hai ngày đủ của khối đã duyệt: lưu ngay, ngày đủ của đơn tính lại theo. */
+export function useReadyDates(id: number, deptCode: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (row: DeptReadyDates) => patchReadyDates(id, deptCode, [row]),
+    onSuccess: () => {
+      toast.success('Đã lưu ngày đủ')
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.productionOrder.all }),
+        queryClient.invalidateQueries({ queryKey: ['audit-logs', 'production_order'] }),
+      ])
+    },
+    onError: (error) => {
+      if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
+    },
+  })
+}
+
+/** Gợi ý của ô có danh mục trong khung bộ phận. */
+export function useDeptLookup(source: string, q: string, productId?: number) {
+  return useQuery({
+    queryKey: ['production-order', 'lookup', 'dept', source, q, productId ?? 0],
+    queryFn: () => searchDeptLookup(source, q, productId),
+    staleTime: LOOKUP_STALE,
+    placeholderData: keepPreviousData,
+  })
+}
+
 /** Phần của dòng trong popup dòng đơn; chỉ gọi khi popup mở. */
 export function useOrderLine(id: number, lineId: number | null) {
   return useQuery({
     queryKey: queryKeys.productionOrder.line(id, lineId ?? 0),
     queryFn: () => getOrderLine(id, lineId as number),
     enabled: lineId !== null,
+  })
+}
+
+/** Đổi một trong bốn ô nhãn, vật tư bao bì: lưu ngay, yêu cầu đổi theo nên làm mới cả hai nhánh. */
+export function useLineChecks(orderId: number, lineId: number) {
+  const queryClient = useQueryClient()
+  const invalidate = useInvalidateWaiting()
+  return useMutation({
+    mutationFn: (patch: Partial<OrderLineChecks>) => patchLineChecks(orderId, lineId, patch),
+    onSuccess: (result) => {
+      toast.success('Đã lưu')
+      showWarnings(result?.warnings)
+      return Promise.all([invalidate(), queryClient.invalidateQueries({ queryKey: ['audit-logs', 'production_order'] })])
+    },
+    onError: (error) => {
+      if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
+    },
   })
 }
 
@@ -348,8 +398,9 @@ export function useReceivingList(id: number) {
 }
 
 /** Thẻ Công nợ nơi gia công; chỉ gọi khi thẻ mở và người xem có quyền đơn giá. */
-export function useOrderPayables(id: number) {
+export function useOrderPayables(id: number, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: queryKeys.productionOrder.card(id, 'payables'),
     queryFn: () => getOrderPayables(id),
   })

@@ -14,6 +14,7 @@ import type {
   DeptRowInput,
   OrderApprovalBranch,
   OrderDatesPatch,
+  OrderLineChecks,
   OrderHeaderPatch,
   OrderLinePackage,
   OrderPrintPreview,
@@ -33,7 +34,7 @@ import type {
   WaitingLineParams,
 } from '../types/production-order'
 import { isMock } from './data-source'
-import { mockApproveDept, mockDecideDept, mockGetDept, mockSaveDept } from './production-dept-mock'
+import { mockApproveDept, mockDecideDept, mockGetDept, mockPatchReadyDates, mockSaveDept } from './production-dept-mock'
 import {
   mockGetOrder,
   mockGetOrderLine,
@@ -50,6 +51,7 @@ import {
   mockStatusAuto,
   mockOrderLog,
   mockPatchDates,
+  mockPatchLineChecks,
   mockPatchOrder,
   mockPrefill,
   mockSaveOrder,
@@ -142,10 +144,10 @@ export async function copyProductionOrder(id: number): Promise<CopyResult> {
   return { ...created, message: `Đã nhân bản thành đơn nháp ${created.code}` }
 }
 
-/** `updatedAt`: mốc của bản đơn đang xem, để không gửi duyệt nhầm bản người khác vừa sửa (A1 chốt L25). */
-export async function submitProductionOrder(id: number, updatedAt?: string): Promise<OrderMutationResult> {
+/** `version`: số phiên bản của bản đơn đang xem, để không gửi duyệt nhầm bản người khác vừa sửa (A1 chốt L25). */
+export async function submitProductionOrder(id: number, version?: number): Promise<OrderMutationResult> {
   if (isMock('order')) return mockSubmitOrder(id)
-  return apiPost<OrderMutationResult>(`${BASE}/${id}/submit`, updatedAt ? { updated_at: updatedAt } : {})
+  return apiPost<OrderMutationResult>(`${BASE}/${id}/submit`, version === undefined ? {} : { content_version: version })
 }
 
 /**
@@ -400,4 +402,32 @@ async function mockRestore(requestLineId: number): Promise<void> {
   const line = findRequestLine(requestLineId)
   if (!line.skip) throw new MockApiError('Dòng này chưa bỏ phần còn lại')
   line.skip = null
+}
+
+/** Bốn ô nhãn và vật tư bao bì của dòng (plan điều 59, 61): gửi ô nào đổi ô đó. */
+export async function patchLineChecks(
+  orderId: number,
+  lineId: number,
+  patch: Partial<OrderLineChecks>,
+): Promise<{ warnings?: { code: string; message: string }[] }> {
+  if (isMock('order')) return mockPatchLineChecks(orderId, lineId, patch)
+  return apiPatch(`${BASE}/${orderId}/lines/${lineId}/checks`, patch)
+}
+
+export interface DeptReadyDates {
+  order_line_id: number
+  ready_date_internal?: string | null
+  ready_date_tax?: string | null
+}
+
+/** Sửa hai ngày đủ sau khi khối đã duyệt (điều 61, L16). Ô không gửi thì giữ nguyên. */
+export async function patchReadyDates(id: number, deptCode: string, rows: DeptReadyDates[]): Promise<void> {
+  if (isMock('order')) return mockPatchReadyDates(id, deptCode, rows)
+  await apiPatch(`${BASE}/${id}/depts/${deptCode}/ready-dates`, { rows })
+}
+
+/** Gợi ý cho ô có danh mục của khung bộ phận (điều 61, L15); người dùng vẫn gõ được chữ ngoài danh mục. */
+export async function searchDeptLookup(source: string, q: string, productId?: number): Promise<{ value: string; label: string }[]> {
+  if (isMock('order')) return []
+  return apiGet(`${BASE}/meta/dept-lookup`, { params: { source, q: q || undefined, product_id: productId } })
 }

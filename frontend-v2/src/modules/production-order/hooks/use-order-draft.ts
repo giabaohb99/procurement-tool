@@ -6,6 +6,7 @@ import type { LookupOption } from '../api/lookup-api'
 import type {
   OrderDetailLine,
   OrderPrefill,
+  OrderPrefillLine,
   OrderSaveResult,
   ProductionOrderDetail,
 } from '../types/production-order'
@@ -49,33 +50,6 @@ function initialValues(order: ProductionOrderDetail | null, prefill: OrderPrefil
   }
 }
 
-/** Phần người dùng sửa được của đơn, để biết bản trên máy chủ có bị người khác đổi trong lúc đang gõ hay không. */
-function editableContent(order: ProductionOrderDetail): string {
-  return JSON.stringify([
-    order.company_id,
-    order.processor_id,
-    order.owner_id,
-    order.note,
-    //  Đủ mọi ô người dùng ghi được, kể cả thứ tự dòng (rà của Agent 4): thiếu ô nào thì người khác đổi ô đó là bị đè im lặng.
-    order.lines.map((line) => [
-      line.id,
-      line.line_no,
-      line.request_line_id,
-      line.product_id,
-      line.pack_size,
-      line.qty_ordered,
-      line.qty_sample,
-      line.note,
-    ]),
-  ])
-}
-
-/** Bản đơn người dùng đang nhìn lúc bắt đầu gõ. */
-interface DraftBase {
-  updatedAt: string | undefined
-  content: string
-}
-
 /** Giữ mục đang lưu trên đơn dù danh mục không còn trả về (đã ngừng dùng), kẻo ô hiện số thay cho tên. */
 function withCurrent(options: LookupOption[], id: number | null, name = ''): LookupOption[] {
   return !id || options.some((option) => option.id === id) ? options : [{ id, name }, ...options]
@@ -101,7 +75,8 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
 
   const base = useMemo(() => initialValues(order, prefill), [order, prefill])
   const [draft, setDraft] = useState<OrderDraftValues | null>(null)
-  const [draftBase, setDraftBase] = useState<DraftBase | null>(null)
+  /** Số `content_version` lúc bắt đầu gõ (A1 chốt L25), không phải số mới nhất: trang tự tải lại giữa chừng thì vẫn bị chặn. */
+  const [startedAt, setStartedAt] = useState<number | undefined>(undefined)
   /** Máy chủ báo đơn vừa có người khác sửa (A1 chốt L25): chữ đang gõ giữ nguyên, chờ người dùng bấm Tải lại. */
   const [stale, setStale] = useState(false)
   const [orderDate] = useState(() => order?.order_date ?? todayIso())
@@ -127,15 +102,10 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
   }, [current.lines, order, prefill])
   const values: OrderDraftValues = { ...current, lines }
 
-  /**
-   * Mốc gửi kèm khi lưu. Ghi lần nhập kho, duyệt hay tính lại trạng thái cũng làm mốc của đơn nhảy, nên phần sửa được
-   * còn y như lúc bắt đầu gõ thì lấy mốc mới nhất; đã khác thì giữ mốc cũ để máy chủ chặn, không đè im lặng.
-   */
-  const version =
-    order && draftBase && draftBase.content !== editableContent(order) ? draftBase.updatedAt : order?.updated_at
+  const version = draft ? startedAt : order?.content_version
 
   const update = (change: (values: OrderDraftValues) => OrderDraftValues) => {
-    if (draft === null && order) setDraftBase({ updatedAt: order.updated_at, content: editableContent(order) })
+    if (draft === null) setStartedAt(order?.content_version)
     setDraft((now) => {
       const next = change(now ?? base)
       return sameValues(next, base) ? null : next
@@ -153,6 +123,11 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     setLineErrors(({ [index]: _fixed, ...rest }) => rest)
   }
   const addLine = () => updateLines((now) => [...now, emptyFreeLine()])
+  /** Thêm các dòng yêu cầu đang chờ (plan điều 67); dòng trống chưa chọn mã thì bỏ, kẻo Lưu báo thiếu mã. */
+  const addRequestLines = (added: OrderPrefillLine[]) => {
+    updateLines((now) => [...now.filter((line) => line.product_id !== null), ...added.map(fromPrefillLine)])
+    setLineErrors({})
+  }
   //  Bỏ theo khóa dòng: hộp hỏi mở giữa chừng, lúc trả lời thì thứ tự dòng có thể đã khác.
   const removeLine = (key: string) => {
     updateLines((now) => now.filter((line) => line.key !== key))
@@ -198,7 +173,7 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
           note: values.note.trim(),
           lines: values.lines.map(toOrderLineInput),
           ...(order && values.ownerId && values.ownerId !== order.owner_id && { owner_id: values.ownerId }),
-          ...(version && { updated_at: version }),
+          ...(version !== undefined && { content_version: version }),
         },
       })
     } catch (error) {
@@ -216,7 +191,6 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
   /** Bỏ bản đang gõ, màn theo lại số máy chủ (gọi sau khi lưu xong). */
   const reset = () => {
     setDraft(null)
-    setDraftBase(null)
     setStale(false)
     setShowMissing(false)
     setServerErrors({})
@@ -235,8 +209,6 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     orderDate,
     dirty: draft !== null,
     saving: save.isPending,
-    //  Đơn tự do: mọi dòng ĐÃ LƯU không trỏ dòng yêu cầu. Chỉ đơn tự do mới thêm dòng (A1 chốt).
-    free: order ? order.lines.every((line) => line.request_line_id == null) : prefill === null,
     //  Đơn đã từng gửi duyệt mà đổi nơi gia công hoặc công ty thì bảy bộ phận duyệt lại từ đầu (A1 chốt 11).
     approvalWillReset:
       order !== null &&
@@ -260,6 +232,7 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     patch,
     changeLine,
     addLine,
+    addRequestLines,
     removeLine,
     duplicateLine,
     submitSave,

@@ -429,6 +429,7 @@ class Seeder:
         self.payable_cases()
         self.round2_cases()
         self.round3_cases()
+        self.round4_cases()
 
 
 def _skip(seeder: Seeder, key: str, kind: str = "order"):
@@ -1157,6 +1158,143 @@ def round3_cases(self: Seeder) -> None:
 
 
 
+def round4_cases(self: Seeder) -> None:
+    """Đợt 4 (bản mẫu 2.6, danh-sach-bam-dev-ban-mau-2-6.md mục 4; A1 giao Agent 3 29/12): một dòng yêu cầu lên hai đơn ở hai
+    nơi gia công; ngày dự kiến muộn, sớm, đúng hẹn so với ngày sẵn kho; công nợ ba phần; ngày đủ của hai khối khác ngày nơi
+    gia công báo; đơn gom dòng của hai yêu cầu và một dòng ngoài yêu cầu. Ca duyệt nhãn, khảo sát, dự trù trên dòng đơn làm
+    khi máy chủ có bốn ô (Agent 5)."""
+    from app.modules.production import dept_service, order_service, payable_service
+    from app.modules.production.schema import OrderDatesIn
+
+    once = partial(self.once, self.find_order)
+
+    def req(key, lines, text, **kw):
+        found = self.find_request(key)
+        if found is None:
+            found = self.request(key, kw.pop("who", "SX_KD"), lines, text, **kw)
+            if not self.approve_request(found):
+                raise RuntimeError(f"yêu cầu {key} chưa duyệt được")
+        self.codes[key] = found.code
+        return found
+
+    def rl(key, i=0):
+        return self.req_lines(self.find_request(key))[i]
+
+    # 1. Một dòng yêu cầu 5.000 lên hai đơn ở hai nơi gia công: đơn có ngày dự kiến, đơn chưa có.
+    def two_processors_first():
+        req("YC50", [("SXDEMO02", 100, 50, 0)], "một dòng lên hai đơn ở hai nơi gia công")
+        order = self.order("DH90", 0, [(rl("YC50"), "SXDEMO02", 2000, 0, None)], "phần 2.000 ở nơi gia công 1", days_ago=10)[0]
+        self.full_approve(order)
+        self.dates(order, sent=5, expected=12)
+        return order
+    once("DH90", "Dòng YC50 lên hai đơn ở hai nơi gia công: đơn này có ngày dự kiến (1/2 đơn có ngày)", "SX_KD / SX_CV",
+         two_processors_first)
+
+    def two_processors_second():
+        order = self.order("DH91", 1, [(rl("YC50"), "SXDEMO02", 3000, 0, None)], "phần 3.000 ở nơi gia công 2", days_ago=10)[0]
+        self.full_approve(order)
+        self.dates(order, sent=3)
+        return order
+    once("DH91", "Dòng YC50, đơn thứ hai ở nơi gia công khác, chưa có ngày dự kiến", "SX_KD / SX_CV",
+         two_processors_second)
+
+    # 2. Ba đơn so với ngày yêu cầu sẵn kho (dòng i của yêu cầu cần hàng hôm nay + 30 + 5i).
+    def timing(key, i, shift, text):
+        def build():
+            req("YC51", [("SXDEMO01", 20, 100, 0), ("SXDEMO03", 20, 20, 0), ("SXDEMO04", 20, 48, 0)],
+                "ba dòng, ba đơn muộn, sớm, đúng hẹn")
+            line = rl("YC51", i)
+            code = ("SXDEMO01", "SXDEMO03", "SXDEMO04")[i]
+            order = self.order(key, 0, [(line, code, float(line.qty), 0, None)], text, days_ago=10)[0]
+            self.full_approve(order)
+            need = (line.need_date - self.today).days
+            self.dates(order, sent=2, expected=need + shift)
+            return order
+        return build
+    once("DH92", "Ngày dự kiến MUỘN 4 ngày so với ngày yêu cầu sẵn kho", "SX_KD / SX_CV",
+         timing("DH92", 0, 4, "dự kiến muộn 4 ngày"))
+    once("DH93", "Ngày dự kiến SỚM 5 ngày so với ngày yêu cầu sẵn kho", "SX_KD / SX_CV",
+         timing("DH93", 1, -5, "dự kiến sớm 5 ngày"))
+    once("DH94", "Ngày dự kiến ĐÚNG ngày yêu cầu sẵn kho", "SX_KD / SX_CV", timing("DH94", 2, 0, "dự kiến đúng hẹn"))
+
+    # 3. Công nợ ba phần: một yêu cầu thanh toán đã chi, một chờ duyệt, phần còn lại chưa đề nghị.
+    def three_parts():
+        req("YC52", [("SXDEMO01", 30, 100, 0)], "nguồn đơn công nợ ba phần")
+        order = self.order("DH95", 0, [(rl("YC52"), "SXDEMO01", 3000, 0, None)], "công nợ ba phần", who="SX_CV2",
+                           days_ago=10)[0]
+        line = self.lines(order)[0]
+        payable_service.set_price(self.db, order, line, D("1000"), self.user("SX_CV2"))
+        self.full_approve(order)
+        self.dates(order, sent=6)
+        self.receipts(order, self.lines(order)[0],
+                      create=[self.rcpt(1, 1000, 4, invoice_no="HD-DEMO-95A"), self.rcpt(1, 1000, 3, invoice_no="HD-DEMO-95B"),
+                              self.rcpt(1, 1000, 2, invoice_no="HD-DEMO-95C")])
+        self.db.refresh(order)
+        self._pay_one(order, "HD-DEMO-95A", "TT95A", ("submitted", "approved", "paid"))
+        self._pay_one(order, "HD-DEMO-95B", "TT95B", ("submitted",))
+        return order
+    once("DH95", "Công nợ ba phần: HD-DEMO-95A đã chi, HD-DEMO-95B đang chờ duyệt, HD-DEMO-95C chưa đề nghị",
+         "SX_CV2 (thẻ Công nợ)", three_parts)
+
+    # 4. Ngày đủ hai khối khác ngày nơi gia công báo; sửa ngày đủ Vật tư bao bì sau khi khối đã duyệt (L16).
+    def ready_dates():
+        req("YC53", [("SXDEMO03", 10, 20, 0)], "nguồn đơn ngày đủ hai khối")
+        order = self.order("DH96", 0, [(rl("YC53"), "SXDEMO03", 200, 0, None)], "ngày đủ hai khối khác ngày NCC báo",
+                           days_ago=10)[0]
+        self.full_approve(order)
+        line = self.lines(order)[0]
+        dept_service.save_ready_dates(self.db, order, self._dept("VTBB"),
+                                      [{"order_line_id": line.id,
+                                        "ready_date_internal": (self.today + timedelta(days=10)).isoformat(),
+                                        "ready_date_tax": (self.today + timedelta(days=11)).isoformat()}],
+                                      self.user("SX_VT"))
+        self.db.refresh(order)
+        order_service.patch_dates(self.db, order, OrderDatesIn(sent_date=self.today - timedelta(days=4),
+                                                               material_ready_date=self.today + timedelta(days=14)),
+                                  self.user("SX_CV"))
+        self.db.refresh(order)
+        return order
+    once("DH96", "Ngày đủ NVL theo hai khối (muộn nhất: hôm nay + 10, Vật tư bao bì sửa sau khi duyệt) khác ngày nơi "
+         "gia công báo đủ NVL (hôm nay + 14)", "SX_CV / SX_VT", ready_dates)
+
+    # 6. Một đơn gom dòng của hai yêu cầu và một dòng ngoài yêu cầu.
+    def merged():
+        req("YC54", [("SXDEMO04", 10, 48, 0)], "nguồn gom thứ nhất")
+        req("YC55", [("SXDEMO02", 10, 24, 0)], "nguồn gom thứ hai")
+        return self.order("DH97", 0, [(rl("YC54"), "SXDEMO04", 480, 0, None), (rl("YC55"), "SXDEMO02", 240, 0, None),
+                                      (None, "SXDEMO05", 120, 0, 24)], "gom hai yêu cầu và một dòng ngoài yêu cầu")[0]
+    once("DH97", "Đơn gom dòng của YC54, YC55 và một dòng ngoài yêu cầu", "SX_CV", merged)
+    from app.modules.payment_request.model import PaymentRequest
+
+    for tag, text in (("TT95A", "đã chi"), ("TT95B", "chờ duyệt")):
+        for r in self.db.query(PaymentRequest).filter(PaymentRequest.note.like(f"%{TAG.format(tag)}%")).all():
+            self.add_row(r.code, f"Yêu cầu thanh toán gia công của đơn DH95, {text}", "SX_CV2 / Tài chính")
+
+
+def _pay_one(self: Seeder, order, invoice_no: str, tag: str, steps: tuple[str, ...]) -> None:
+    """Một yêu cầu thanh toán cho đúng khoản của một số hóa đơn, rồi đi qua các bước `steps` (gửi, duyệt, chi)."""
+    from app.modules.payable.model import Payable
+    from app.modules.payment_request import service as pr_service
+    from app.modules.payment_request.schema import LineIn, PRequestCreate
+    from app.modules.production import payable_service
+
+    data = payable_service.prefill(self.db, order)
+    payable = (self.db.query(Payable).filter(Payable.id.in_(data["payable_ids"] or [0]),
+                                             Payable.invoice_no == invoice_no).first())
+    if payable is None:
+        raise RuntimeError(f"đơn {order.code}: không có khoản chưa đề nghị của hóa đơn {invoice_no}")
+    body = PRequestCreate(request_date=self.today.isoformat(), note=self.note(tag, "yêu cầu thanh toán gia công"),
+                          supplier_code=data["supplier_code"], company_id=data["company_id"], source_type="production",
+                          lines=[LineIn(payable_id=payable.id, po_code=payable.po_code or "", invoice_no=invoice_no,
+                                        amount=float(payable.total or 0))])
+    created = pr_service.create_requests(self.db, body, self.user("SX_CV2").id)
+    self.db.commit()
+    for step in steps:
+        for item in created:
+            pr_service.set_status(self.db, item.id, step, self.user("SX_CV2").id)
+        self.db.commit()
+
+
 def _drop_stale_dh63(self: Seeder) -> None:
     """Ca DH63 nạp bằng bản trước 8545df924 (dev lượt bảy): bỏ lần nhập đã đề nghị thanh toán thì khoản bị xóa. Nhận ra
     bằng lần nhập thành phẩm đã bỏ mà không còn khoản phải trả; gặp thì đổi thẻ sang SXMAU-LOI để lần này dựng lại ca."""
@@ -1213,6 +1351,8 @@ Seeder.payable_cases = payable_cases
 Seeder._payment_request = _payment_request
 Seeder.round2_cases = round2_cases
 Seeder.round3_cases = round3_cases
+Seeder.round4_cases = round4_cases
+Seeder._pay_one = _pay_one
 Seeder._receipt_ids = _receipt_ids
 
 

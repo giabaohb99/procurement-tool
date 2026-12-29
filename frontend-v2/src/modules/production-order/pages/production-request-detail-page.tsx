@@ -1,10 +1,26 @@
 import type { AxiosError } from 'axios'
-import { Ban, Boxes, ClipboardPlus, Loader2, RefreshCw, Save, Send, ThumbsUp, Undo2 } from 'lucide-react'
+import {
+  Ban,
+  Boxes,
+  ClipboardPlus,
+  Loader2,
+  RefreshCw,
+  Save,
+  Send,
+  ThumbsUp,
+  Undo2,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 
-import { useEntityApproval } from '@/modules/approval/hooks/use-approvals'
+import { useAuthStore } from '@/core/auth/auth-store'
+import { usePermission } from '@/core/authorization/use-permission'
+import {
+  useApprovalAction,
+  useApprovalTrail,
+  useEntityApproval,
+} from '@/modules/approval/hooks/use-approvals'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { useUnsavedGuard } from '@/shared/hooks/use-unsaved-guard'
 import { Button } from '@/shared/ui/button'
@@ -14,6 +30,7 @@ import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { FormCard } from '@/shared/ui/form-card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { formatDateTimeSeconds } from '@/shared/utils/format-date'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { isMock } from '../api/data-source'
 import { productionRequestApi } from '../api/production-request-api'
@@ -26,20 +43,32 @@ import { RequestLineDialog } from '../components/request-line-dialog'
 import { RequestLinesTable } from '../components/request-lines-table'
 import { RequestLinkedOrdersCard } from '../components/request-linked-orders-card'
 import { RequestLoadError } from '../components/request-load-error'
+import { RequestLockNote, requestLockText } from '../components/request-lock-note'
 import { RequestReceiptsCard } from '../components/request-receipts-card'
 import { BlockedBadges, RequestStatusBadge } from '../components/request-status-badge'
 import { WAITING_URL_KEYS } from '../components/waiting-lines-table'
-import { useProductionRequest, useProductionRequestMutations } from '../hooks/use-production-requests'
+import { PRODUCTION_ENTITY } from '../config/permission-keys'
+import {
+  useProductionRequest,
+  useProductionRequestMutations,
+} from '../hooks/use-production-requests'
 import { REQUEST_CONFLICT_MESSAGE, useRequestDraft } from '../hooks/use-request-draft'
 import type { ProductionRequestDetail } from '../types/production-request'
+import { canWithdrawApproval } from '../utils/approval-withdraw'
 import { toRequestLineDraft } from '../utils/request-line-draft'
 
 /** Hộp đang hỏi lý do. */
-type ReasonAction = 'cancel' | 'return'
+type ReasonAction = 'cancel' | 'return' | 'returnApproved' | 'withdraw'
 
 const REASON_DIALOG = {
   cancel: { title: 'Hủy yêu cầu', label: 'Lý do hủy', confirmText: 'Hủy yêu cầu' },
   return: { title: 'Trả lại yêu cầu', label: 'Lý do trả lại', confirmText: 'Trả lại' },
+  returnApproved: {
+    title: 'Trả lại để sửa',
+    label: 'Lý do trả lại',
+    confirmText: 'Trả lại để sửa',
+  },
+  withdraw: { title: 'Rút lại để sửa', label: 'Lý do rút', confirmText: 'Rút lại' },
 } as const
 
 /** M2. Chi tiết Yêu cầu sản xuất: bảy thẻ xếp dọc, hai thẻ đơn liên kết và nhập kho tải riêng. */
@@ -64,16 +93,35 @@ export function ProductionRequestDetailPage() {
   return <RequestDetail key={request.id} request={request} onReload={() => refetch()} />
 }
 
-function RequestDetail({ request, onReload }: { request: ProductionRequestDetail; onReload: () => Promise<unknown> }) {
+function RequestDetail({
+  request,
+  onReload,
+}: {
+  request: ProductionRequestDetail
+  onReload: () => Promise<unknown>
+}) {
   const navigate = useNavigate()
-  const { submit, cancel, decide } = useProductionRequestMutations()
+  const { submit, cancel, decide, returnApproved } = useProductionRequestMutations()
+  const { can } = usePermission()
   const [reasonAction, setReasonAction] = useState<ReasonAction | null>(null)
   const [openLineIndex, setOpenLineIndex] = useState<number | null>(null)
   //  Một cờ cho mọi thao tác ghi: `disabled` chưa kịp đổi giữa hai cú bấm đúp.
   const busyRef = useRef(false)
-  const { data: approval } = useEntityApproval(REQUEST_ENTITY, isMock('request') ? undefined : request.id)
+  const { data: approval } = useEntityApproval(
+    REQUEST_ENTITY,
+    isMock('request') ? undefined : request.id,
+  )
   const { id, actions } = request
   const canDecide = isMock('request') || Boolean(approval)
+  //  Rút lại để sửa ở đầu trang (plan điều 71): cùng ba điều kiện như dải Rút lại của thẻ duyệt.
+  const { data: trail } = useApprovalTrail(approval?.id ?? undefined)
+  const employeeId = useAuthStore((state) => state.user?.employee_id)
+  const canWithdraw = canWithdrawApproval(trail, employeeId)
+  const withdraw = useApprovalAction(approval?.id ?? 0, REQUEST_ENTITY)
+  const lockText = requestLockText(request, {
+    canWrite: can(PRODUCTION_ENTITY.request, 'write'),
+    canWithdraw,
+  })
   //  Khu đơn còn dữ liệu mẫu thì không có yêu cầu thật này; đổi công tắc `order` là nút tự bật.
   const orderOffline = isMock('order')
 
@@ -82,14 +130,22 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
   const draft = useRequestDraft(request, editable)
   const dirty = editable && draft.dirty
   useUnsavedGuard(dirty)
-  const busy = submit.isPending || cancel.isPending || decide.isPending || draft.saving
+  const busy =
+    submit.isPending ||
+    cancel.isPending ||
+    decide.isPending ||
+    returnApproved.isPending ||
+    withdraw.isPending ||
+    draft.saving
   //  Người khác vừa gửi duyệt hay hủy trong lúc đang gõ: bản đang gõ không còn ghi được, nói ra chứ không lặng lẽ bỏ.
   const orphaned = !editable && draft.dirty
   const { reset } = draft
   useEffect(() => {
     if (!orphaned) return
     reset()
-    toast.warning('Yêu cầu vừa được gửi duyệt hoặc hủy ở nơi khác, thay đổi chưa lưu trên trang không ghi được nữa')
+    toast.warning(
+      'Yêu cầu vừa được gửi duyệt hoặc hủy ở nơi khác, thay đổi chưa lưu trên trang không ghi được nữa',
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy lúc yêu cầu vừa khóa; `reset` là hàm mới mỗi lượt vẽ
   }, [orphaned])
   /** Còn thay đổi chưa lưu thì khóa các nút làm việc trên bản đã lưu, kẻo nhân bản, hủy ra số cũ. */
@@ -127,7 +183,8 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
   }
 
   const openLine = openLineIndex === null ? undefined : request.lines[openLineIndex]
-  const openDraftLine = editable && openLineIndex !== null ? (draft.values.lines[openLineIndex] ?? null) : null
+  const openDraftLine =
+    editable && openLineIndex !== null ? (draft.values.lines[openLineIndex] ?? null) : null
   //  Đơn liên kết, nhập kho chỉ có sau khi duyệt (plan điều 60): yêu cầu chưa duyệt thì ẩn hai thẻ.
   const approved = request.approved_at != null
 
@@ -146,11 +203,13 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
   }
 
   const confirmReason = (reason: string) =>
-    run(() =>
-      reasonAction === 'cancel'
-        ? cancel.mutateAsync({ id, reason })
-        : decide.mutateAsync({ id, kind: 'return', text: reason, instanceId: approval?.id }),
-    )
+    run(() => {
+      if (reasonAction === 'cancel') return cancel.mutateAsync({ id, reason })
+      if (reasonAction === 'returnApproved') return returnApproved.mutateAsync({ id, reason })
+      if (reasonAction === 'withdraw')
+        return withdraw.mutateAsync({ kind: 'withdraw', text: reason })
+      return decide.mutateAsync({ id, kind: 'return', text: reason, instanceId: approval?.id })
+    })
 
   return (
     <CardCollapseScope scope="production-request">
@@ -163,6 +222,11 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
             <>
               <RequestStatusBadge status={request.status} label={request.status_label} />
               <BlockedBadges statuses={request.blocked_statuses} />
+              {/*  Plan điều 63: ngày giờ lập tới giây và người lập ở đầu trang, không lặp trong thẻ. */}
+              <span className="text-sm text-muted-foreground">
+                Lập {formatDateTimeSeconds(request.created_at ?? request.request_date)} ·{' '}
+                {request.requester_name}
+              </span>
             </>
           }
           actions={[
@@ -194,11 +258,41 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
                 </Button>
               ),
             },
+            canWithdraw && {
+              key: 'withdraw',
+              node: (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => setReasonAction('withdraw')}
+                >
+                  <Undo2 className="size-4" />
+                  Rút lại để sửa
+                </Button>
+              ),
+            },
+            actions.can_return_approved && {
+              key: 'return-approved',
+              node: (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => setReasonAction('returnApproved')}
+                >
+                  <Undo2 className="size-4" />
+                  Trả lại để sửa
+                </Button>
+              ),
+            },
             actions.can_return &&
               canDecide && {
                 key: 'return',
                 node: (
-                  <Button variant="outline" disabled={busy} onClick={() => setReasonAction('return')}>
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setReasonAction('return')}
+                  >
                     <Undo2 className="size-4" />
                     Trả lại
                   </Button>
@@ -209,7 +303,11 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
               primary: true,
               node: (
                 <Button disabled={busy} onClick={() => void run(submitRequest)}>
-                  {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+                  {submit.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Send className="size-4" />
+                  )}
                   Gửi duyệt
                 </Button>
               ),
@@ -223,7 +321,12 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
                     disabled={busy}
                     onClick={() =>
                       void run(() =>
-                        decide.mutateAsync({ id, kind: 'approve', text: '', instanceId: approval?.id }),
+                        decide.mutateAsync({
+                          id,
+                          kind: 'approve',
+                          text: '',
+                          instanceId: approval?.id,
+                        }),
                       )
                     }
                   >
@@ -266,7 +369,11 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
                   title={dirty ? undefined : 'Chưa có thay đổi nào'}
                   onClick={() => dirty && void run(() => saveRequest(false))}
                 >
-                  {draft.saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                  {draft.saving ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Save className="size-4" />
+                  )}
                   Lưu
                 </Button>
               ),
@@ -279,6 +386,8 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
             Chưa lên đơn được: phần Đơn hàng sản xuất chưa nối máy chủ.
           </p>
         )}
+
+        <RequestLockNote text={lockText} />
 
         {draft.conflict && (
           <div
@@ -297,13 +406,21 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
           {editable ? (
             <>
               <RequestDraftInfoCard draft={draft} request={request} />
-              <RequestDraftLinesCard draft={draft} onOpenLine={setOpenLineIndex} onRemoveLine={(index) => void removeLine(index)} />
+              <RequestDraftLinesCard
+                draft={draft}
+                onOpenLine={setOpenLineIndex}
+                onRemoveLine={(index) => void removeLine(index)}
+              />
             </>
           ) : (
             <>
               <RequestInfoCard request={request} />
               <FormCard title="Sản phẩm yêu cầu và tiến độ" icon={Boxes}>
-                <RequestLinesTable lines={request.lines} approved={approved} onOpenLine={setOpenLineIndex} />
+                <RequestLinesTable
+                  lines={request.lines}
+                  approved={approved}
+                  onOpenLine={setOpenLineIndex}
+                />
               </FormCard>
             </>
           )}

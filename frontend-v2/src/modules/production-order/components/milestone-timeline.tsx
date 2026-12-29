@@ -18,6 +18,8 @@ export interface Milestone {
   kind: MilestoneKind
   /** Chữ phụ dưới ngày, ví dụ *3.000 / 5.000*, *1/2 đơn có ngày*. */
   note?: ReactNode
+  /** Ô sửa ngày đặt ngay trên mốc, thay cho chữ ngày (popup dòng đơn, plan điều 68). */
+  control?: ReactNode
 }
 
 const ICON: Record<MilestoneKind, LucideIcon> = { done: Check, plan: CalendarClock, target: Flag }
@@ -85,6 +87,9 @@ export function MilestoneTimeline({ items, title = 'Thời gian' }: { items: Mil
               </span>
               <div className="min-w-0 md:px-1">
                 <p className={cn('text-xs', item.date ? 'text-foreground' : 'text-muted-foreground')}>{item.label}</p>
+                {item.control ? (
+                  <div className="mt-1 w-36 text-left md:mx-auto">{item.control}</div>
+                ) : (
                 <p
                   className={cn(
                     'text-sm tabular-nums',
@@ -95,6 +100,7 @@ export function MilestoneTimeline({ items, title = 'Thời gian' }: { items: Mil
                 >
                   {item.date ? formatDate(item.date) : 'Chưa có ngày'}
                 </p>
+                )}
                 {item.note && <p className="text-xs text-muted-foreground">{item.note}</p>}
               </div>
             </li>

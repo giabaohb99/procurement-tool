@@ -148,7 +148,7 @@ TARGETS.update({
     #  Đơn hàng sản xuất (mục 6): đầu ghi `tab_production_order` (ghi chú 500, ghi chú đổi kế hoạch 1000, lý do trạng thái và
     #  lý do đóng 500), dòng ghi `tab_production_order_line` (ghi chú 500).
     **_same("production", "ProductionOrder", "OrderIn", "OrderPatchIn", "OrderStatusIn", "OrderCloseIn"),
-    **_same("production", "ProductionOrderLine", "OrderLineIn", "OrderLinePatchIn"),
+    **_same("production", "ProductionOrderLine", "OrderLineIn", "OrderLinePatchIn", "OrderLineChecksIn"),
     #  Lần nhập kho của dòng đơn (mục 7.2): ghi `tab_production_receipt`; bộ bọc chỉ mang danh sách và số.
     **_same("production", "ProductionReceipt", "ReceiptFields", "ReceiptUpdateIn"),
     #  duoc-CR-784 (25/11/2026): phân hệ giá bao bì nay có HAI model chữ (đầu phiếu + thành phần) nên không còn tự ghép theo "một model".
@@ -253,7 +253,7 @@ NO_TARGET = {
     "production.DeptRowIn", "production.DeptSaveIn", "production.DeptApproveIn",
     "production.ReceiptBatchIn",
     "production.PriceIn",   # chỉ một ô số
-    "production.FreshIn",   # plan điều 61 L25: chỉ mang `updated_at` của Gửi duyệt
+    "production.FreshIn",   # plan điều 61 L25: chỉ mang `content_version` của Gửi duyệt
     "production.DeptReadyDateRowIn", "production.DeptReadyDatesIn",   # plan điều 61: chỉ id dòng và hai ngày
     #  bao-CR-810 màn Mã chưa có đơn vị (`stock/unit_suggest_controller.py`): chỉ mang id mã và id đơn vị (tối đa 500 dòng ở schema).
     "stock.ApplyIn", "stock.ApplyItem",

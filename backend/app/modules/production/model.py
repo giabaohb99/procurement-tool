@@ -77,12 +77,8 @@ class ProductionRequestLine(Base, AuditMixin):
     #  `ProductionRequestKind`: 1 Mới, 2 Xử lý (plan điều 59; migration sxdh839 đổi từ ô chữ).
     request_kind: Mapped[int] = mapped_column(SmallInteger, default=1, server_default="1")
     bdm_btp_code: Mapped[str] = mapped_column(String(50), default="")
-    label_plan_ref: Mapped[str] = mapped_column(String(100), default="")
-    semi_plan_ref: Mapped[str] = mapped_column(String(100), default="")
     other_material_note: Mapped[str] = mapped_column(String(500), default="")
     customer_material_note: Mapped[str] = mapped_column(String(500), default="")
-    label_approval: Mapped[int] = mapped_column(SmallInteger, default=0)    # 0 chưa, 1 đã duyệt
-    packaging_survey: Mapped[int] = mapped_column(SmallInteger, default=0)  # 0 chưa, 1 đã khảo sát
     min_sale_price: Mapped[Decimal | None] = mapped_column(UNIT_PRICE, nullable=True)  # chỉ ghi nhận
     note: Mapped[str] = mapped_column(String(500), default="")
     #  Máy cộng (thiết kế mục 6).
@@ -136,6 +132,8 @@ class ProductionOrder(Base, AuditMixin, SoftDeleteMixin):
     status_reason: Mapped[str] = mapped_column(String(500), default="")
     status_set_by: Mapped[int | None] = _fk("tab_employee.id", nullable=True)
     status_set_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    #  Plan điều 70 (sxdh842): trạng thái máy tính ra lúc người dùng đặt tay; trả về tự động thì xóa.
+    status_auto_at_manual: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     sent_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     send_delay_days: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
     material_ready_date: Mapped[date | None] = mapped_column(Date, nullable=True)
@@ -180,6 +178,11 @@ class ProductionOrderLine(Base, AuditMixin):
     qty_received: Mapped[Decimal] = mapped_column(QTY, default=ZERO)
     qty_returned: Mapped[Decimal] = mapped_column(QTY, default=ZERO)
     note: Mapped[str] = mapped_column(String(500), default="")
+    #  Plan điều 59 bản 0.10, 61 L05 (sxdh843): ghi trên dòng đơn, đồng bộ sang yêu cầu lúc đọc. Đổi ở `line_checks`.
+    label_approval: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")     # 0 chưa, 1 đã duyệt nhãn
+    packaging_survey: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")   # 0 chưa, 1 đã khảo sát
+    label_plan_ref: Mapped[str] = mapped_column(String(100), default="", server_default="")      # mã dự trù nhãn
+    semi_plan_ref: Mapped[str] = mapped_column(String(100), default="", server_default="")       # mã dự trù BTP
     extra: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
 
