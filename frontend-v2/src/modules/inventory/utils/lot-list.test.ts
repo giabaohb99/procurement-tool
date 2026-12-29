@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildLotReportUrl, lotSitesText, lotStatus, parseLotState, toServerSort } from './lot-list'
+import {
+  buildLotReportUrl,
+  LOT_LIST_SORT_KEYS,
+  LOT_MOVES_SORT_KEYS,
+  lotSitesText,
+  lotStatus,
+  parseLotState,
+  toServerSort,
+} from './lot-list'
 
 const product = { id: 5, code: 'DEMO-NAP01', name: 'Nắp DEMO', unit: 'Cái' }
 
@@ -67,6 +75,12 @@ describe('toServerSort', () => {
     expect(toServerSort('qty', 'desc')).toBe('-qty')
     expect(toServerSort('lot_no', 'asc')).toBe('lot_no')
     expect(toServerSort('', 'desc')).toBeUndefined()
+  })
+
+  it('bỏ tên cột ngoài danh sách cho phép', () => {
+    expect(toServerSort('abc', 'asc', LOT_LIST_SORT_KEYS)).toBeUndefined()
+    expect(toServerSort('qty', 'desc', LOT_LIST_SORT_KEYS)).toBe('-qty')
+    expect(toServerSort('qty', 'desc', LOT_MOVES_SORT_KEYS)).toBeUndefined()
   })
 })
 
