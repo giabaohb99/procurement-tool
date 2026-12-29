@@ -93,7 +93,7 @@ export function StockLotDetailPage() {
         <LotInfoCard lot={lot} />
         <LotBalancesCard lot={lot} />
         <LotSerialsCard lot={lot} />
-        <LotMovesCard lotId={lot.id} />
+        <LotMovesCard lotId={lot.id} hasUncounted={lot.balances.some((row) => row.counted === false)} />
         <AuditTimeline entity="stock_lot" entityId={lot.id} showMessage dense />
       </div>
       <StockLotDialog lotId={editing ? lot.id : null} onClose={() => setEditing(false)} showPageLink={false} />
@@ -274,7 +274,7 @@ function LotSerialsCard({ lot }: { lot: LotDetail }) {
   )
 }
 
-function LotMovesCard({ lotId }: { lotId: number }) {
+function LotMovesCard({ lotId, hasUncounted }: { lotId: number; hasUncounted: boolean }) {
   const { can } = usePermission()
   const canOpenDoc = can('stock_doc', 'read')
   const [pageSize, setPageSize] = useState<number>(COMPACT_PAGE_SIZE)
@@ -358,6 +358,10 @@ function LotMovesCard({ lotId }: { lotId: number }) {
       />
       {!byDate && (data?.items.length ?? 0) > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">Tồn sau tính theo thứ tự ngày.</p>
+      )}
+      {/*  Tồn sau tính trên mọi ngăn (mục 9 điểm 7), nên có thể lớn hơn Tồn của lô khi lô có hàng ở hai ngăn không tính. */}
+      {hasUncounted && (data?.items.length ?? 0) > 0 && (
+        <p className="mt-1 text-xs text-muted-foreground">Tồn sau gồm cả hàng Chờ hủy, Giữ hộ.</p>
       )}
     </FormCard>
   )
