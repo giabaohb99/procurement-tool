@@ -15,6 +15,7 @@ import type { ReceiptRouteLine, StockDocLineDraft } from '../types/stock-doc'
 import { receiptConditionOptions } from '../utils/receipt-route'
 import { ItemRoleBadge } from './item-role-badge'
 import {
+  CLEARED_LOT,
   countDiff,
   effectiveQty,
   formatStockQty,
@@ -39,6 +40,7 @@ import { LOT_SOURCE } from '../types/stock-lot'
 import { CountedQtyInput } from './counted-qty-input'
 import { SignedNumberInput } from './signed-number-input'
 import { SERIAL_OFF_LEDGER_NOTE, StockDocSerialCell, StockDocSerialValue } from './stock-doc-serial-cell'
+import { StockLotInput } from './stock-lot-input'
 import { LotNote, LotValue, StockLotPicker } from './stock-lot-picker'
 import { StockProductPicker } from './stock-product-picker'
 import { SubKindBadge } from './sub-kind-badge'
@@ -443,10 +445,9 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
               //  mã như vậy đã nằm ở dòng DEGO, để trống thì máy chủ báo thiếu tồn. Mục *Chưa có thương hiệu* vẫn chọn tay được.
               brand_id: product.brand_id ?? (layout.receipt ? null : findDefaultBrandId(brands)),
               //  Lô thuộc mã: đổi mã thì bỏ lô cũ, để máy chọn lại theo mã mới (thiết kế lô 08 mục 4.1).
-              lot_id: null,
+              ...CLEARED_LOT,
               lot_no: '',
               lot_source: LOT_SOURCE.NONE,
-              exp_date: null,
             })
           }
         />
@@ -536,10 +537,28 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
     case 'lot': {
       const choice = { lot_id: line.lot_id, lot_no: line.lot_no, lot_source: line.lot_source, exp_date: line.exp_date }
       if (!editable || !line.product_id || lotLockedByServer(line)) {
-        if (!line.lot_id) return ''
+        if (!line.lot_id && !line.lot_no) return ''
         return (
           <div className="min-w-0">
             <LotValue value={choice} />
+            <LotNote value={choice} className={subText} />
+          </div>
+        )
+      }
+      if (!isOutboundLine(layout, line)) {
+        return (
+          <div className="min-w-0 space-y-0.5">
+            <StockLotInput
+              //  Đổi mã hàng, hoặc hộp chi tiết chuyển sang dòng khác, thì bỏ kết quả so lô cũ.
+              key={`${line.key}-${line.product_id}`}
+              line={line}
+              productId={line.product_id}
+              warehouseId={ctx.lotWarehouseId ?? null}
+              supplierId={ctx.lotSupplierId ?? null}
+              update={update}
+              ariaLabel={`Lô ${rowLabel}`}
+              className={noteText}
+            />
             <LotNote value={choice} className={subText} />
           </div>
         )
@@ -549,7 +568,7 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
           <StockLotPicker
             productId={line.product_id}
             warehouseId={ctx.lotWarehouseId ?? null}
-            outbound={isOutboundLine(layout, line)}
+            outbound
             canSeeStock={Boolean(ctx.canSeeStock)}
             supplierId={ctx.lotSupplierId ?? null}
             takenElsewhere={lotQtyTakenElsewhere(ctx.docLines, line, layout)}

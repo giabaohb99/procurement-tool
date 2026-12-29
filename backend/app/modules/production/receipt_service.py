@@ -74,6 +74,29 @@ def default_warehouses(db: Session, order: ProductionOrder) -> dict:
     return out
 
 
+def allowed_warehouses(db: Session, order: ProductionOrder) -> dict[str, set[int]]:
+    """Plan điều 61, L18: kho mà mỗi chỗ của lần nhập được nhận. `processor` là kho thuộc nơi gia công của đơn, `company` là
+    kho thuộc công ty của đơn; thuộc tính theo kho vật lý cha, kho cũ chưa xếp (không cha) theo chính nó. Một câu."""
+    from sqlalchemy import or_
+
+    from app.core.stock_codes import WarehouseType
+    from app.modules.catalog.model import Warehouse
+
+    parent = aliased(Warehouse)
+    wtype = func.coalesce(parent.warehouse_type, Warehouse.warehouse_type)
+    company = func.coalesce(parent.company_id, Warehouse.company_id)
+    supplier = func.coalesce(parent.supplier_id, Warehouse.supplier_id)
+    is_processor = and_(wtype == int(WarehouseType.PROCESSOR), supplier == order.processor_id)
+    is_company = and_(wtype == int(WarehouseType.COMPANY), company == order.company_id)
+    rows = (db.query(Warehouse.id, is_processor)
+            .outerjoin(parent, parent.id == Warehouse.parent_id)
+            .filter(or_(is_processor, is_company)).all())
+    out: dict[str, set[int]] = {"processor": set(), "company": set()}
+    for wid, processor in rows:
+        out["processor" if processor else "company"].add(wid)
+    return out
+
+
 def receipt_out(r: ProductionReceipt, labels: dict, doc_codes: dict) -> dict:
     return {
         "id": r.id, "receipt_no": r.receipt_no, "kind": r.kind, "kind_label": kind_label(r.kind), "doc_date": r.doc_date,
@@ -194,7 +217,7 @@ def _shrinking(row: ProductionReceipt) -> bool:
 
 
 def _validate_one(item: ReceiptFields, prefix: str, label: str, current: ProductionReceipt | None,
-                  defaults: dict, shelf_days: int | None) -> tuple[dict, list[dict]]:
+                  defaults: dict, shelf_days: int | None, allowed: dict[str, set[int]]) -> tuple[dict, list[dict]]:
     """Kiểm một lần nhập (thêm hoặc sửa). Trả (giá trị sẽ ghi, lỗi theo ô). Chỉ số trong ô lỗi đếm từ 0 như hợp đồng 7.2."""
     from datetime import timedelta
 
@@ -245,7 +268,40 @@ def _validate_one(item: ReceiptFields, prefix: str, label: str, current: Product
                 values[name] = defaults[slot]["id"]
             #  Chưa có kho bật sổ để điền sẵn thì vẫn LƯU lần nhập; bước ghi sổ báo lỗi kèm câu giải thích, dựng kho xong bấm
             #  Làm lại (thiết kế dữ liệu mục 8 dòng *Kho tại nơi gia công*, rà chéo Agent 3).
+            #  Plan điều 61, L18: kho gửi lên phải đúng chỗ (kho nơi gia công / kho công ty của đơn). Lần đã lưu mà không đổi ô
+            #  kho thì không kiểm lại, để đơn đổi nơi gia công sau đó không làm hỏng lần cũ.
+            value = values.get(name)
+            changed = name in values and (current is None or getattr(current, name) != value)
+            if changed and value is not None and value not in allowed[slot]:
+                where = "nơi gia công" if slot == "processor" else "công ty"
+                errors.append({"field": f"{prefix}.{name}",
+                               "message": f"{label}: {WAREHOUSE_WORDS[name]} phải là kho của {where} của đơn"})
     return values, errors
+
+
+WAREHOUSE_WORDS = {"from_warehouse_id": "kho xuất", "to_warehouse_id": "kho nhận"}
+
+
+def _date_warnings(values: dict, current: ProductionReceipt | None, prefix: str, label: str) -> list[dict]:
+    """Plan điều 61, L20: nhắc (không chặn) khi lượt này ghi ngày sản xuất, ngày hóa đơn sau hôm nay, hoặc ngày Lab phản hồi
+    trước ngày gửi mẫu. Chỉ nhắc ô lượt này đổi."""
+    def changed(name):
+        return name in values and values[name] is not None and (current is None or getattr(current, name) != values[name])
+
+    def merged(name):
+        return values[name] if name in values else (getattr(current, name) if current is not None else None)
+
+    out = []
+    today = vn_today()
+    for name, word in (("mfg_date", "ngày sản xuất"), ("invoice_date", "ngày hóa đơn")):
+        if changed(name) and values[name] > today:
+            out.append({"code": "date_after_today", "field": f"{prefix}.{name}",
+                        "message": f"{label}: {word} {values[name]:%d/%m/%Y} sau hôm nay, kiểm lại"})
+    sent, reply = merged("lab_sent_date"), merged("lab_reply_date")
+    if (changed("lab_sent_date") or changed("lab_reply_date")) and sent and reply and reply < sent:
+        out.append({"code": "lab_reply_before_sent", "field": f"{prefix}.lab_reply_date",
+                    "message": f"{label}: ngày Lab phản hồi {reply:%d/%m/%Y} trước ngày gửi mẫu {sent:%d/%m/%Y}"})
+    return out
 
 
 def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, data: ReceiptBatchIn, user) -> dict:
@@ -274,14 +330,18 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     line = db.get(ProductionOrderLine, line_id)
     existing = {r.id: r for r in db.query(ProductionReceipt).filter(ProductionReceipt.order_line_id == line.id)}
     defaults = default_warehouses(db, order)
+    allowed = allowed_warehouses(db, order)
     from app.modules.product.model import Product
 
     shelf_days = db.query(Product.shelf_life_days).filter(Product.id == line.product_id).scalar()
     errors: list[dict] = []
+    date_warnings: list[dict] = []
     staged_new, staged_update = [], []
     for i, item in enumerate(data.create):
-        values, problems = _validate_one(item, f"create[{i}]", f"Lần nhập mới {i + 1}", None, defaults, shelf_days)
+        values, problems = _validate_one(item, f"create[{i}]", f"Lần nhập mới {i + 1}", None, defaults, shelf_days,
+                                         allowed)
         errors += problems
+        date_warnings += _date_warnings(values, None, f"create[{i}]", f"Lần nhập mới {i + 1}")
         staged_new.append(values)
     for i, item in enumerate(data.update):
         current = existing.get(item.id)
@@ -289,8 +349,9 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
             errors.append({"field": f"update[{i}].id", "message": f"Lần nhập sửa {i + 1}: không còn, tải lại rồi sửa"})
             continue
         values, problems = _validate_one(item, f"update[{i}]", f"Lần nhập {current.receipt_no}", current, defaults,
-                                         shelf_days)
+                                         shelf_days, allowed)
         errors += problems
+        date_warnings += _date_warnings(values, current, f"update[{i}]", f"Lần nhập {current.receipt_no}")
         staged_update.append((current, values))
     for i, rid in enumerate(data.cancel):
         current = existing.get(rid)
@@ -305,6 +366,7 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     if errors:
         raise FieldErrors(errors)
     over_warning = _received_over_produced(existing, staged_new, staged_update, data)
+    date_warning = _home_before_made_warning(existing, staged_new, staged_update, data)   # A1 28/12, Agent 3
 
     touched: list[int] = []
     next_no = (max((r.receipt_no for r in existing.values()), default=0))
@@ -398,6 +460,9 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         warnings.append({"code": "order_not_sent", "message": "Đơn chưa có ngày gửi đơn NCC mà đã ghi lần nhập"})
     if over_warning:
         warnings.append(over_warning)
+    if date_warning:
+        warnings.append(date_warning)
+    warnings.extend(date_warnings)   # plan điều 61, L20
     warnings.extend(payable_warnings)   # công nợ: khoản đã có tiền trả hoặc yêu cầu thanh toán thì giữ số và nhắc
     return {
         "warnings": warnings,
@@ -461,6 +526,40 @@ def _received_over_produced(existing: dict, staged_new: list[dict], staged_updat
         return None
     return {"code": "received_over_produced", "field": "",
             "message": f"Đã nhận về {_qty_text(received)} nhiều hơn đã sản xuất {_qty_text(produced)}, kiểm lại số"}
+
+
+def _home_before_made_warning(existing: dict, staged_new: list[dict], staged_update: list,
+                              data: ReceiptBatchIn) -> dict | None:
+    """Nhắc (không chặn, A1 chốt 28/12) khi sau lượt này ngày nhập thành phẩm sớm nhất của dòng muộn hơn ngày nhận về sớm
+    nhất, tức hàng được nhận về trước khi làm xong. Chỉ nhắc khi lượt này làm lệch: trước lượt chưa lệch như vậy."""
+    made, home = int(ProductionReceiptKind.FINISHED), int(ProductionReceiptKind.BRING_HOME)
+
+    def earliest(rows) -> tuple:
+        first_made = min((d for k, d in rows if k == made and d), default=None)
+        first_home = min((d for k, d in rows if k == home and d), default=None)
+        return first_made, first_home
+
+    before = {rid: (int(r.kind), None if r.is_cancelled else r.doc_date) for rid, r in existing.items()
+              if int(r.kind) in (made, home)}
+    after = dict(before)
+    for current, values in staged_update:
+        if current.id in after and values.get("doc_date") is not None:
+            after[current.id] = (after[current.id][0], values["doc_date"])
+    for rid in data.cancel:
+        if rid in after:
+            after[rid] = (after[rid][0], None)
+    for rid in data.restore:
+        if rid in after:
+            after[rid] = (after[rid][0], existing[rid].doc_date)
+    rows = list(after.values()) + [(int(v.get("kind") or 0), v.get("doc_date")) for v in staged_new]
+    first_made, first_home = earliest(rows)
+    if not (first_made and first_home and first_made > first_home):
+        return None
+    old_made, old_home = earliest(before.values())
+    if old_made and old_home and old_made > old_home:
+        return None     # đã lệch từ trước, lượt này không làm lệch thêm
+    return {"code": "made_after_home", "field": "",
+            "message": f"Ngày nhập thành phẩm {first_made:%d/%m/%Y} sau ngày nhận về {first_home:%d/%m/%Y}, kiểm lại ngày"}
 
 
 def _line_move_errors(existing: dict, staged_new: list[dict], staged_update: list, data: ReceiptBatchIn) -> list[dict]:

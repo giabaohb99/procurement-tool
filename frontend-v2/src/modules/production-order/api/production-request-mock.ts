@@ -1,8 +1,11 @@
 import { ORDER_STATUS, orderStatusDef } from '../config/order-status'
+import { parseRequestKind, requestKindLabel } from '../config/request-line-fields'
 import { REQUEST_STATUS, requestStatusDef } from '../config/request-status'
-import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestStatus } from '../mock/mock-calc'
+import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestLineQty, requestStatus } from '../mock/mock-calc'
 import { MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
 import { getMockDb } from '../mock/mock-db'
+import { toRequestLineDraft, toRequestLineInput } from '../utils/request-line-draft'
+import type { IdCode } from '../types/common'
 import type { MockRequest, MockRequestLine } from '../mock/mock-types'
 import { matchesQuery, mockDelay, MockApiError, mockNotFound, nextCode, paginate, qty, sortRows } from '../mock/mock-util'
 import type {
@@ -13,6 +16,7 @@ import type {
   ProductionRequestListItem,
   ProductionRequestListParams,
   RequestLineExtras,
+  RequestLineSyncTexts,
   RequestLinkedOrders,
   RequestOption,
   RequestProductOption,
@@ -50,6 +54,17 @@ function findRequest(id: number): MockRequest {
   const request = getMockDb().requests.find((row) => row.id === id)
   if (!request) throw mockNotFound('yêu cầu sản xuất')
   return request
+}
+
+/**
+ * Bốn chữ đồng bộ từ dòng đơn hàng (plan điều 59, L05). Dữ liệu mẫu chưa ghi bốn ô ấy trên đơn nên chỉ có hai mức: chưa lên
+ * đơn, hoặc đã lên đơn mà bên Sản xuất chưa ghi.
+ */
+function syncTexts(hasOrder: boolean): RequestLineSyncTexts {
+  if (!hasOrder) {
+    return { label_approval_text: 'Chưa lên đơn', packaging_survey_text: 'Chưa lên đơn', label_plan_text: '', semi_plan_text: '' }
+  }
+  return { label_approval_text: 'Chưa duyệt', packaging_survey_text: 'Chưa khảo sát', label_plan_text: '', semi_plan_text: '' }
 }
 
 function packSizeOf(line: StoredLine): number {
@@ -143,7 +158,7 @@ export async function listRequests(params: ProductionRequestListParams): Promise
     (params.sort ?? 'request_date') as keyof ProductionRequestListItem,
     params.order ?? 'desc',
   )
-  return { ...paginate(sorted, params.page, params.page_size), status_counts: statusCounts }
+  return { ...paginate(sorted, params.page, params.page_size), status_counts: statusCounts, can_copy: true }
 }
 
 export async function exportRequests(): Promise<void> {
@@ -178,12 +193,10 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     qty_skipped: qty(progress.qty_skipped),
     qty_remaining: qty(progress.qty_remaining),
     blocked_statuses: blocked,
-    request_kind: line.request_kind ?? 'Mới',
+    request_kind: parseRequestKind(line.request_kind),
+    request_kind_label: requestKindLabel(line.request_kind),
     bdm_btp_code: line.bdm_btp_code ?? '',
-    label_approval: line.label_approval ?? 0,
-    packaging_survey: line.packaging_survey ?? 0,
-    label_plan_ref: line.label_plan_ref ?? '',
-    semi_plan_ref: line.semi_plan_ref ?? '',
+    ...syncTexts(Number(progress.qty_ordered) > 0),
     other_material_note: line.other_material_note ?? '',
     customer_material_note: line.customer_material_note ?? '',
     min_sale_price: line.min_sale_price ?? null,
@@ -231,6 +244,7 @@ function toDetail(request: MockRequest): ProductionRequestDetail {
       can_approve: pending,
       can_return: pending,
       can_create_order: approved && lines.some((line) => Number(line.qty_remaining) > 0),
+      can_copy: true,
     },
     lines,
   }
@@ -297,6 +311,27 @@ export async function getRequestReceipts(id: number): Promise<RequestReceipts> {
   return { doc_count: new Set(items.map((item) => item.stock_doc_code)).size, can_open_order: true, items }
 }
 
+/**
+ * Nhân bản (plan điều 58): yêu cầu nháp mới, ngày lập hôm nay. Dòng để trống ngày yêu cầu sẵn kho, hai ô mã dự trù,
+ * duyệt nhãn và khảo sát bao bì về mặc định.
+ */
+export async function copyRequest(id: number): Promise<IdCode> {
+  const source = await getRequest(id)
+  const saved = await saveRequest(null, {
+    company_id: source.company_id,
+    brand_id: source.brand_id,
+    request_date: MOCK_TODAY,
+    note: source.note,
+    submit: false,
+    lines: source.lines.map((line) => ({
+      ...toRequestLineInput(toRequestLineDraft(line)),
+      id: null,
+      need_date: null,
+    })),
+  })
+  return { id: saved.id, code: saved.code }
+}
+
 export async function saveRequest(id: number | null, input: ProductionRequestInput): Promise<ProductionRequestDetail> {
   await mockDelay()
   const db = getMockDb()
@@ -323,11 +358,14 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
   request.company_id = input.company_id
   request.brand_name = mockName(brandOptions(), input.brand_id)
   request.note = input.note
-  request.lines = input.lines.map(({ id: lineId, qty_carton, ...line }, index): StoredLine => {
+  request.lines = input.lines.map(({ id: lineId, qty_carton, qty: qtyText, ...line }, index): StoredLine => {
     //  Mã dòng mới theo cùng luật dữ liệu gốc (số yêu cầu x 100 + thứ tự), trùng thì lấy số kế tiếp.
     const wanted = requestId * 100 + index + 1
     const newId = usedIds.includes(wanted) ? (nextLineId += 1) : wanted
-    return { ...line, need_date: line.need_date ?? '', id: lineId ?? newId, line_no: index + 1, box_qty: Number(qty_carton) }
+    const stored: StoredLine = { ...line, need_date: line.need_date ?? '', id: lineId ?? newId, line_no: index + 1, box_qty: Number(qty_carton) }
+    //  Máy chủ lưu đúng số chai người dùng gửi (plan điều 59): 1.000 chai quy cách 12 vẫn là 1.000.
+    if (qtyText !== undefined && qtyText !== '') stored.qty = Number(qtyText)
+    return stored
   })
   if (input.submit) submitTo(request)
   return toDetail(request)
@@ -335,7 +373,7 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
 
 function submitTo(request: MockRequest) {
   const errors = request.lines.flatMap((line) => [
-    ...(line.box_qty > 0 ? [] : [{ field: `lines[${line.line_no}].qty_carton`, message: `Dòng ${line.line_no}: chưa có số thùng` }]),
+    ...(requestLineQty(line) > 0 ? [] : [{ field: `lines[${line.line_no}].qty`, message: `Dòng ${line.line_no}: chưa có số lượng` }]),
     ...(line.need_date ? [] : [{ field: `lines[${line.line_no}].need_date`, message: `Dòng ${line.line_no}: chưa có ngày yêu cầu sẵn kho` }]),
   ])
   if (errors.length > 0) {

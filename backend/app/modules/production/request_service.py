@@ -24,9 +24,12 @@ CANCELLABLE_STATUSES = (ProductionRequestStatus.DRAFT, ProductionRequestStatus.P
                         ProductionRequestStatus.APPROVED)
 #  Plan điều 33: thương hiệu bắt buộc khi gửi duyệt (nháp được thiếu) vì phiếu kho của đơn cần thương hiệu ở từng dòng.
 BRAND_REQUIRED = "Chưa chọn thương hiệu"
+#  Plan điều 59 bản 0.10: duyệt nhãn, khảo sát ghi trên dòng đơn hàng; `label_approval`, `packaging_survey` của dòng yêu cầu
+#  không còn ai ghi, lập và sửa bỏ qua giá trị gửi lên (dòng mới 0, dòng cũ giữ nguyên).
 LINE_FIELDS = ("product_id", "pack_size", "need_date", "wish_processor_id", "request_kind", "bdm_btp_code",
-               "label_plan_ref", "semi_plan_ref", "other_material_note", "customer_material_note", "label_approval",
-               "packaging_survey", "min_sale_price", "note")
+               "label_plan_ref", "semi_plan_ref", "other_material_note", "customer_material_note", "min_sale_price", "note")
+NO_QTY = "chưa có số lượng"
+THOUSANDTH = Decimal("0.001")
 
 
 def _validate(db: Session, data: RequestIn, for_submit: bool) -> tuple[list[dict], dict]:
@@ -59,8 +62,8 @@ def _validate(db: Session, data: RequestIn, for_submit: bool) -> tuple[list[dict
             errors.append({"field": f"{prefix}.wish_processor_id",
                            "message": f"Dòng {i}: nơi gia công đề xuất không có trong danh mục"})
         if for_submit:
-            if ln.qty_carton <= 0:
-                errors.append({"field": f"{prefix}.qty_carton", "message": f"Dòng {i}: chưa có số thùng"})
+            if _qty_of(ln) <= 0:
+                errors.append({"field": f"{prefix}.qty", "message": f"Dòng {i}: {NO_QTY}"})
             if ln.pack_size < 1:
                 errors.append({"field": f"{prefix}.pack_size", "message": f"Dòng {i}: chưa có quy cách thùng"})
             if ln.need_date is None:
@@ -68,14 +71,27 @@ def _validate(db: Session, data: RequestIn, for_submit: bool) -> tuple[list[dict
     return errors, products
 
 
+def _qty_of(data: RequestLineIn) -> Decimal:
+    """Số chai, gói sẽ lưu: số gửi lên nếu có (số gốc, plan điều 59), không thì số thùng nhân quy cách."""
+    if data.qty is not None:
+        return data.qty.quantize(THOUSANDTH)
+    return (data.qty_carton * Decimal(data.pack_size)).quantize(THOUSANDTH)
+
+
 def _apply_line(line: ProductionRequestLine, data: RequestLineIn, product) -> None:
     for name in LINE_FIELDS:
         setattr(line, name, getattr(data, name))
+    line.request_kind = int(data.request_kind)
+    if line.id is None:     # dòng mới luôn Chưa duyệt, Chưa khảo sát; dòng cũ giữ số đang lưu
+        line.label_approval = 0
+        line.packaging_survey = 0
     line.product_code = product.code if product is not None else line.product_code
     if line.unit_id is None and product is not None:
         line.unit_id = product.stock_unit_id
-    line.qty_carton = data.qty_carton
-    line.qty = (data.qty_carton * Decimal(data.pack_size)).quantize(Decimal("0.001"))
+    line.qty = _qty_of(data)
+    #  Có số chai thì số thùng là số tính ra (làm tròn ba số lẻ), không nhân ngược; chưa có quy cách thì giữ số thùng gửi lên.
+    line.qty_carton = ((line.qty / Decimal(data.pack_size)).quantize(THOUSANDTH)
+                       if data.qty is not None and data.pack_size >= 1 else data.qty_carton)
 
 
 def _ordered_line_ids(db: Session, line_ids: list[int]) -> set[int]:
@@ -145,7 +161,8 @@ def allowed_companies(db: Session, user, req: ProductionRequest | None = None) -
     return [r for r in rows if r["id"] in own]
 
 
-def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, user) -> tuple[ProductionRequest, list]:
+def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, user, *,
+                 commit: bool = True) -> tuple[ProductionRequest, list]:
     """Lập (`req` là None) hoặc sửa. `submit` thì gửi duyệt ngay sau khi lưu. Trả (yêu cầu, cảnh báo)."""
     actor = getattr(user, "id", 0) or 0
     if req is not None and req.status not in EDITABLE_STATUSES:
@@ -182,6 +199,9 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
         record(db, actor, ENTITY, req.id, "create", "Lập yêu cầu", doc_code=req.code or "", commit=False)
     else:
         record(db, actor, ENTITY, req.id, "update", "Sửa yêu cầu", doc_code=req.code or "", commit=False)
+    if not commit:     # nơi gọi ghi thêm rồi commit một lần (nhân bản, plan điều 58); không gửi duyệt
+        db.flush()
+        return req, []
     db.commit()
     warnings: list[dict] = []
     if data.submit:
@@ -203,8 +223,8 @@ def submit_request(db: Session, req: ProductionRequest, user) -> list[dict]:
         errors.append({"field": "lines", "message": "Yêu cầu chưa có sản phẩm nào"})
     for ln in lines:
         prefix = f"lines[{ln.line_no}]"
-        if (ln.qty_carton or 0) <= 0:
-            errors.append({"field": f"{prefix}.qty_carton", "message": f"Dòng {ln.line_no}: chưa có số thùng"})
+        if (ln.qty or 0) <= 0:
+            errors.append({"field": f"{prefix}.qty", "message": f"Dòng {ln.line_no}: {NO_QTY}"})
         if (ln.pack_size or 0) < 1:
             errors.append({"field": f"{prefix}.pack_size", "message": f"Dòng {ln.line_no}: chưa có quy cách thùng"})
         if ln.need_date is None:
@@ -251,3 +271,31 @@ def cancel_request(db: Session, req: ProductionRequest, reason: str, user) -> No
     recompute_requests(db, [req.id])   # cột máy tính (`is_open`) chỉ hàm tính lại ghi
     record(db, actor, ENTITY, req.id, "cancel", reason.strip(), doc_code=req.code or "", commit=False)
     db.commit()
+
+
+def copy_request(db: Session, src: ProductionRequest, user) -> ProductionRequest:
+    """Nhân bản (plan điều 58): lập yêu cầu NHÁP mới qua đúng `save_request` (kiểm công ty trong phạm vi tạo, mã hàng, nơi gia
+    công như bấm Lưu). Chép công ty, thương hiệu, ghi chú và các ô của dòng; để trống ngày sẵn kho, hai ô mã dự trù, duyệt
+    nhãn, khảo sát bao bì; số máy cộng về 0. Ngày yêu cầu hôm nay, người yêu cầu và phòng theo người bấm. Ghi lịch sử hai bên."""
+    from .schema import RequestIn, RequestLineIn
+
+    lines = (db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id == src.id)
+             .order_by(ProductionRequestLine.line_no).all())
+    if len(lines) > 200:
+        raise FieldErrors([{"field": "lines", "message": f"Yêu cầu có {len(lines)} dòng, quá 200 dòng của một yêu cầu "
+                                                         "nên không nhân bản được; lập yêu cầu mới rồi chép từng phần"}])
+    data = RequestIn(company_id=src.company_id, brand_id=src.brand_id, request_date=vn_today(), note=src.note or "",
+                     lines=[RequestLineIn(product_id=ln.product_id, qty_carton=ln.qty_carton or 0, qty=ln.qty or 0,
+                                          pack_size=ln.pack_size or 0, wish_processor_id=ln.wish_processor_id,
+                                          request_kind=ln.request_kind or 1, bdm_btp_code=ln.bdm_btp_code or "",
+                                          other_material_note=ln.other_material_note or "",
+                                          customer_material_note=ln.customer_material_note or "",
+                                          min_sale_price=ln.min_sale_price, note=ln.note or "") for ln in lines])
+    new, _warnings = save_request(db, None, data, user, commit=False)   # một giao dịch với hai dòng lịch sử
+    actor = getattr(user, "id", 0) or 0
+    record(db, actor, ENTITY, src.id, "update", f"Nhân bản thành yêu cầu {new.code}", doc_code=src.code or "", commit=False)
+    record(db, actor, ENTITY, new.id, "update", f"Nhân bản từ yêu cầu {src.code}", doc_code=new.code or "", commit=False)
+    db.commit()
+    db.refresh(new)
+    return new
+

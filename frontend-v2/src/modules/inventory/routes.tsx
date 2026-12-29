@@ -2,6 +2,7 @@ import {
   BookOpenText,
   Boxes,
   ClipboardList,
+  Container,
   FileSpreadsheet,
   Layers,
   ListTree,
@@ -78,6 +79,14 @@ export const inventoryModule: ErpModule = {
       entity: 'stock',
       //  Đường cũ `/inventory/serials` (màn Số seri gỡ 24/12/2026) chỉ chuyển đi, nằm dưới mục này.
       matchPaths: [appRoutes.inventory.stockItems, appRoutes.inventory.stockSerials],
+      group: 'Tồn kho',
+    },
+    {
+      //  Màn Lô hàng (plan 261229 mục 3.1): mỗi lô một dòng; trang một lô `/inventory/lots/:id` cùng chốt `stock.read` theo tiền tố.
+      label: 'Lô hàng',
+      path: appRoutes.inventory.stockLots,
+      icon: Container,
+      entity: 'stock',
       group: 'Tồn kho',
     },
     {
@@ -238,6 +247,19 @@ export const inventoryModule: ErpModule = {
       path: `${appRoutes.inventory.stockItems}/:productCode`,
       lazy: async () => ({
         Component: (await import('./pages/stock-item-page')).StockItemPage,
+      }),
+    },
+    {
+      //  Màn Lô hàng (plan 261229 mục 3.1, 3.2).
+      path: appRoutes.inventory.stockLots,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-lot-list-page')).StockLotListPage,
+      }),
+    },
+    {
+      path: `${appRoutes.inventory.stockLots}/:id`,
+      lazy: async () => ({
+        Component: (await import('./pages/stock-lot-detail-page')).StockLotDetailPage,
       }),
     },
     {

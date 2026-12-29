@@ -11,7 +11,10 @@ import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { FormCard } from '@/shared/ui/form-card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { queryKeys } from '@/shared/constants/query-keys'
 import { isMock } from '../api/data-source'
+import { productionRequestApi } from '../api/production-request-api'
+import { CopyDocumentButton } from '../components/copy-document-button'
 import { ReasonDialog } from '../components/reason-dialog'
 import { RequestActivityCards, REQUEST_ENTITY } from '../components/request-activity-cards'
 import { RequestInfoCard } from '../components/request-info-card'
@@ -115,6 +118,19 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
                 </Button>
               ),
             },
+            actions.can_copy && {
+              key: 'copy',
+              node: (
+                <CopyDocumentButton
+                  kind="request"
+                  id={id}
+                  code={request.code}
+                  copy={productionRequestApi.copy}
+                  toDetail={appRoutes.production.requestDetail}
+                  invalidateKey={queryKeys.productionRequest.all}
+                />
+              ),
+            },
             actions.can_cancel && {
               key: 'cancel',
               node: (
@@ -205,8 +221,9 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
           line={openLine ? toRequestLineDraft(openLine) : null}
           lineNumber={(openLineIndex ?? 0) + 1}
           requestDate={request.request_date}
-          progress={openLine && { requestCode: request.code, ...openLine }}
+          progress={openLine && { requestCode: request.code, approved: request.approved_at != null, ...openLine }}
           onClose={() => setOpenLineIndex(null)}
+
         />
         {reasonAction && (
           <ReasonDialog

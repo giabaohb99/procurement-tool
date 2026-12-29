@@ -9,6 +9,7 @@ import { formatNumberVn, parseNumberVn } from '@/shared/ui/number-input'
 import { formatQuantity } from '@/shared/utils/format-money'
 import { allowsNegativeQty, isTransferDoc, typesUnitCost } from '../config/stock-doc-fields'
 import { LOT_SOURCE } from '../types/stock-lot'
+import { cleanLotNo } from './lot-match'
 import { uniqueSerials } from './serial-input'
 import type {
   DecimalValue,
@@ -18,6 +19,7 @@ import type {
   StockDocLineDraft,
   StockPreviewLine,
   StockPreviewResult,
+  LotConflict,
 } from '../types/stock-doc'
 
 /**
@@ -354,6 +356,51 @@ export function isDraft(doc: Pick<StockDoc, 'status'> | null | undefined): boole
 }
 
 /**
+ * Bỏ mọi thứ gắn với lô cũ của dòng, kể cả danh sách lô trùng của lần lưu trước. Dùng khi đổi số lô VÀ khi đổi mã hàng: sót một ô
+ * là dòng mang lô của mã khác (Agent 4 bấm dev 29/12, L-2).
+ */
+export const CLEARED_LOT = {
+  lot_id: null,
+  exp_date: null,
+  lot_mfg_date: '',
+  lot_exp_date: '',
+  lot_create_new: false,
+  lot_conflict: null,
+} as const satisfies Partial<StockDocLineDraft>
+
+/**
+ * Đổi nhà cung cấp của phiếu: lô đang gắn ở dòng NHẬP là lô của nhà cũ, nên đưa về số lô gõ thẳng để máy so lại theo nhà mới (lô của
+ * nhà mới thì gắn, không thì hỏi). Giữ số lô và hai ngày đã gõ. Dòng lấy hàng ra, dòng theo ĐMH, dòng đếm giữ nguyên: lô ở đó không
+ * theo nhà cung cấp trên phiếu.
+ */
+export function relotForSupplier(lines: readonly StockDocLineDraft[], docType: number): StockDocLineDraft[] {
+  return lines.map((line) => {
+    const inbound = docType === STOCK_DOC_TYPE_CODE.RECEIPT || (allowsNegativeQty(docType) && line.qty > 0)
+    if (!inbound || !line.lot_no || line.is_count_line || isPoLinkedLine(line) || line.preserved.ref_line_id) return line
+    const dates = { lot_mfg_date: line.lot_mfg_date, lot_exp_date: line.lot_exp_date }
+    return { ...line, ...CLEARED_LOT, ...dates, lot_source: LOT_SOURCE.USER }
+  })
+}
+
+/** Gắn các lô trùng số vào đúng dòng máy chủ nêu; đếm như `buildDocPayload` gửi, bỏ dòng chưa chọn mã. */
+export function withLotConflict(lines: readonly StockDocLineDraft[], lineNo: number, conflict: LotConflict): StockDocLineDraft[] {
+  const target = lines.filter((line) => line.product_id)[lineNo - 1]
+  return lines.map((line) => (line === target ? { ...line, lot_conflict: conflict } : line))
+}
+
+/** Số lô gõ thẳng chưa gắn lô nào: gửi chữ để máy chủ tìm hoặc tạo lô lúc lưu (plan 261229 mục 6). Đã có `lot_id` thì không gửi. */
+function typedLotPayload(line: StockDocLineDraft): Record<string, unknown> {
+  const lotNo = cleanLotNo(line.lot_no)
+  if (line.lot_id || !lotNo) return {}
+  return {
+    lot_no: lotNo,
+    lot_mfg_date: line.lot_mfg_date || null,
+    lot_exp_date: line.lot_exp_date || null,
+    ...(line.lot_create_new ? { lot_create_new: true } : {}),
+  }
+}
+
+/**
  * Gói gửi lên cho một lần Lưu.
  *
  * Phiếu đã xác nhận: CHỈ các ô chữ được phép, không kèm dòng — gửi thêm ô khác là máy chủ trả 400 cả lần lưu.
@@ -421,6 +468,7 @@ export function buildDocPayload(
           lot_id: line.lot_id,
           //  Ai chọn lô (thiết kế 08 mục 4.1): người chọn *Không lô* phải gửi 1, không thì máy chủ hiểu là chưa chọn và chọn lại.
           lot_source: line.lot_source,
+          ...typedLotPayload(line),
           owner_type: line.owner_type,
           owner_id: line.owner_id,
           to_brand_id: transfer ? (line.to_brand_id ?? line.brand_id) : null,

@@ -5,7 +5,11 @@ import { extractErrorMessage } from '@/core/api'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { productionRequestApi, type RequestDecision, type RequestOptionKind } from '../api/production-request-api'
 import { MockApiError } from '../mock/mock-util'
-import type { ProductionRequestDetail, ProductionRequestInput, ProductionRequestListParams } from '../types/production-request'
+import type {
+  ProductionRequestDetail,
+  ProductionRequestInput,
+  ProductionRequestListParams,
+} from '../types/production-request'
 
 const keys = queryKeys.productionRequest
 /** Gập thẻ rồi mở lại trong 30 giây không gọi lại máy chủ. */

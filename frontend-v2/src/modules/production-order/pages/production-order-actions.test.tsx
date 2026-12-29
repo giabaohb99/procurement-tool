@@ -54,6 +54,32 @@ afterEach(() => {
   MOCK_VIEWER.canCancel = false
 })
 
+describe('Nhân bản đơn ở trang chi tiết (plan điều 58)', () => {
+  it('hỏi lại, lập đơn nháp mới không gắn yêu cầu rồi mở đơn đó; bấm đúp chỉ lập một đơn', async () => {
+    const before = getMockDb().orders.length
+    const { router } = openPage(50)
+    const button = await screen.findByRole('button', { name: 'Nhân bản' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    await waitFor(() => expect(router.state.location.pathname).not.toBe(routes.orderDetail(50)))
+    expect(confirmMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Nhân bản đơn hàng' }))
+    expect(getMockDb().orders).toHaveLength(before + 1)
+    const created = getMockDb().orders.at(-1)!
+    expect(router.state.location.pathname).toBe(routes.orderDetail(created.id))
+    expect(toasts.success).toHaveBeenCalledWith(`Đã nhân bản thành đơn nháp ${created.code}`)
+    expect(created.lines.every((line) => line.request_line_id == null)).toBe(true)
+  })
+
+  it('không đồng ý ở hộp hỏi lại thì không lập đơn', async () => {
+    confirmMock.mockResolvedValueOnce(false)
+    const before = getMockDb().orders.length
+    openPage(50)
+    fireEvent.click(await screen.findByRole('button', { name: 'Nhân bản' }))
+    await waitFor(() => expect(confirmMock).toHaveBeenCalled())
+    expect(getMockDb().orders).toHaveLength(before)
+  })
+})
+
 describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
   it('Tách đơn: báo khi chưa tick hoặc tick hết; tách một dòng sang đơn mới rồi mở đơn mới', async () => {
     const { router } = openPage(50)
@@ -143,12 +169,12 @@ describe('M12 hộp thoại của chi tiết đơn (dữ liệu mẫu)', () => {
     await waitFor(() => expect(order(43).manual?.status).toBe(130))
     expect(toasts.info).toHaveBeenCalledWith('Trạng thái đơn: Kiểm tra nhãn')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(await screen.findByText(/Trạng thái đang đặt tay/)).toHaveTextContent('NCC báo chờ kiểm nhãn')
+    expect(await screen.findByText(/^Trạng thái đặt tay/)).toHaveTextContent('NCC báo chờ kiểm nhãn')
 
     //  Nút Trả về tự động ngay trong dải đặt tay (M7-05).
-    await user.click(screen.getByRole('button', { name: 'Trả về tự động' }))
+    await user.click(screen.getByRole('button', { name: /^Trả về tự động/ }))
     await waitFor(() => expect(order(43).manual).toBeNull())
-    await waitFor(() => expect(screen.queryByText(/Trạng thái đang đặt tay/)).toBeNull())
+    await waitFor(() => expect(screen.queryByText(/^Trạng thái đặt tay/)).toBeNull())
   })
 
   it('Quản lý sản xuất hủy đơn đã nhận hàng: thấy nhắc số đã nhận vẫn tính, máy chủ cảnh báo has_receipts', async () => {

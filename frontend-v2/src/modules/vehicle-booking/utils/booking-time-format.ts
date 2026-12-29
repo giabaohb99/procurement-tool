@@ -1,3 +1,5 @@
+import { formatDateTime } from '@/shared/utils/format-date'
+
 /**
  * Đọc/định dạng mốc thời gian của phiếu đặt xe.
  *
@@ -20,9 +22,8 @@ export function dayMonthOf(iso: string): string {
 /**
  * Mốc đầy đủ cho màn CHI TIẾT: '2026-09-10T05:00' -> '10/09/2026 05:00'.
  *
- * Nhận cả dạng có dấu CÁCH thay chữ `T` ('2026-09-10 05:00') vì `created_at` của
- * backend trả kiểu đó, còn `start_time` trả kiểu ISO — hai đường đổ về một hàm
- * nên không chỗ nào phải nhớ đường nào là đường nào.
+ * CHỈ dùng cho mốc người dùng chọn (`start_time`, `end_time`). Mốc máy tự ghi (`created_at`, `approved_at`...) đi
+ * `formatServerStamp`. Nhận cả dạng có dấu CÁCH thay chữ `T` ('2026-09-10 05:00').
  *
  * Cắt chuỗi chứ không `new Date()`: mốc trong phiếu là giờ ĐỊA PHƯƠNG đã chốt,
  * cho qua `Date` là trình duyệt dịch múi giờ và phiếu 05:00 hiện ra 12:00.
@@ -54,4 +55,14 @@ export function formatBookingRange(startIso: string, endIso: string): string {
     return endTime && endTime !== startTime ? `${startTime} – ${endTime}` : startTime || '—'
   }
   return `${startDay} ${startTime} → ${endDay} ${endTime}`.replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * Mốc MÁY TỰ GHI của phiếu: `created_at` (MySQL `now()`), `approved_at`, `dispatched_at`, `actual_start_time`,
+ * `actual_end_time` (máy chủ `datetime.now()`). Máy chủ chạy giờ UTC và trả chuỗi trần không múi giờ, nên cắt chuỗi như
+ * `formatStamp` là hiện giờ UTC, lệch 7 tiếng so với lịch sử (phiếu DX942: Tạo lúc 04:17, lịch sử 11:17, Agent 4 soát dev
+ * 28/12). Đi hàm giờ chung của hệ (`formatDateTime`), hàm đó coi chuỗi trần có giờ là UTC và đổi sang giờ Việt Nam.
+ */
+export function formatServerStamp(value: string | null | undefined): string {
+  return formatDateTime(value)
 }

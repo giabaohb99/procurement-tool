@@ -1,13 +1,13 @@
 import type { DataTableColumn } from '@/shared/data-table'
+import type { ComponentProps } from 'react'
+
 import { ProcurementListCloneRowButton } from './procurement-list-clone-controls'
 
-interface CloneColumnOptions<T> {
-  apiPath: string
+type CloneButtonProps = ComponentProps<typeof ProcurementListCloneRowButton>
+
+interface CloneColumnOptions<T> extends Omit<CloneButtonProps, 'id' | 'code'> {
   getId: (row: T) => number
   getCode: (row: T) => string | undefined
-  toDetail: (id: number) => string
-  successMessage: string
-  errorMessage: string
 }
 
 /**
@@ -15,14 +15,7 @@ interface CloneColumnOptions<T> {
  * dựng khi người dùng bật nút *Nhân bản* ở đầu trang. Hàm thuần trả khai báo cột nên
  * gọi được ngay trong `useMemo` của màn danh sách — cùng kiểu `createSelectionColumn`.
  */
-export function createCloneColumn<T>({
-  apiPath,
-  getId,
-  getCode,
-  toDetail,
-  successMessage,
-  errorMessage,
-}: CloneColumnOptions<T>): DataTableColumn<T> {
+export function createCloneColumn<T>({ getId, getCode, ...buttonProps }: CloneColumnOptions<T>): DataTableColumn<T> {
   return {
     key: 'clone',
     header: 'Thao tác',
@@ -34,14 +27,7 @@ export function createCloneColumn<T>({
     //  bật chế độ xong không thấy gì thay đổi nếu chưa cuộn ngang.
     stickyRight: true,
     cell: (row) => (
-      <ProcurementListCloneRowButton
-        apiPath={apiPath}
-        id={getId(row)}
-        code={getCode(row)}
-        toDetail={toDetail}
-        successMessage={successMessage}
-        errorMessage={errorMessage}
-      />
+      <ProcurementListCloneRowButton {...buttonProps} id={getId(row)} code={getCode(row)} />
     ),
   }
 }

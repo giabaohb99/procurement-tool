@@ -169,7 +169,7 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
     lot_ids = {v for line in lines for v in (line.get("lot_id"), line.get("to_lot_id")) if v is not None}
     unit_ids = {line["entry_unit_id"] for line in lines if line.get("entry_unit_id") is not None}
     brands = {r[0] for r in db.query(ProductBrand.id).filter(ProductBrand.id.in_(brand_ids)).all()} if brand_ids else set()
-    lots = {r[0] for r in db.query(StockLot.id).filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else set()
+    lots = dict(db.query(StockLot.id, StockLot.product_id).filter(StockLot.id.in_(lot_ids)).all()) if lot_ids else {}
     entry_unit_names = dict(db.query(Unit.id, Unit.name).filter(Unit.id.in_(unit_ids)).all()) if unit_ids else {}
     entry_units = set(entry_unit_names)
     units = _unit_map(db)
@@ -205,6 +205,10 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         for key in ("lot_id", "to_lot_id"):
             if values.get(key) is not None and values[key] not in lots:
                 raise HTTPException(400, f"{where}: lô không tồn tại")
+            #  An toàn dữ liệu (bấm dev 4f67e69df, A1 29/12): lô phải là lô của chính mã trên dòng, ở mọi loại phiếu và nhận hàng
+            #  (mọi đường lập phiếu đều qua hàm này).
+            if values.get(key) is not None and lots[values[key]] != product.id:
+                raise HTTPException(400, f"{where}: lô không thuộc mã {product.code}")
         if values.get("entry_unit_id") is not None and values["entry_unit_id"] not in entry_units:
             raise HTTPException(400, f"{where}: đơn vị giao dịch không tồn tại")
 
@@ -403,6 +407,13 @@ def ensure_draft(doc: StockDoc, verb: str) -> None:
 
 
 def create_doc(db: Session, data: dict, actor_id: int, *, from_receive: bool = False) -> StockDoc:
+    """Tạo phiếu nháp (xem `_create_doc`); lưu hỏng thì gỡ lô vừa tạo từ số lô gõ thẳng."""
+    created: list[int] = []
+    with lot_service.drop_created_on_error(db, created):
+        return _create_doc(db, data, actor_id, created, from_receive=from_receive)
+
+
+def _create_doc(db: Session, data: dict, actor_id: int, created: list[int], *, from_receive: bool = False) -> StockDoc:
     """Tạo phiếu nháp kèm các dòng. Nơi gọi tự commit, và phải gọi hàm này TRƯỚC mọi lần ghi khác của giao dịch.
 
     `from_receive=True` chỉ cho đường *Nhận hàng* (`transit_receive_service`): được lập phiếu đi ra khỏi Đang vận chuyển.
@@ -411,6 +422,10 @@ def create_doc(db: Session, data: dict, actor_id: int, *, from_receive: bool = F
     lines = values.pop("lines", None) or []
     source_sub_kind = values.pop("source_sub_kind", None)
     _check_header(db, values)
+    #  Số lô gõ thẳng (Lô hàng đợt 1): tìm hoặc tạo lô TRƯỚC mọi lần ghi của phiếu (`ensure_lots` tự commit).
+    created += lot_service.resolve_typed_lots(db, lines, doc_type=int(values.get("doc_type") or 0),
+                                              warehouse_id=values.get("warehouse_id"), partner_id=values.get("partner_id"),
+                                              actor_id=actor_id)
     values["doc_date"] = values.get("doc_date") or vn_today()
     if "po_sync_mode" not in values:
         values["po_sync_mode"] = default_po_sync_mode(db, values.get("source_type"), values.get("reason_id"))
@@ -447,6 +462,13 @@ def _is_auto_po_receipt(doc: StockDoc) -> bool:
 
 
 def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> StockDoc:
+    """Sửa phiếu (xem `_update_doc`); lưu hỏng thì gỡ lô vừa tạo từ số lô gõ thẳng."""
+    created: list[int] = []
+    with lot_service.drop_created_on_error(db, created):
+        return _update_doc(db, doc, values, actor_id, created)
+
+
+def _update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int, created: list[int]) -> StockDoc:
     """Sửa phiếu: nháp thì ghi các ô gửi lên; đã xác nhận thì chỉ nhận các ô chữ được phép. Nơi gọi tự commit."""
     values = dict(values)
     lines = values.pop("lines", None)
@@ -482,6 +504,12 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
         if key in values and values[key] is None:
             raise HTTPException(400, "Công ty, kho và ngày của phiếu không được để trống")
     _check_header(db, values)
+    if lines is not None:     # số lô gõ thẳng: tìm hoặc tạo lô trước khi ghi gì vào phiếu (Lô hàng đợt 1)
+        created += lot_service.resolve_typed_lots(
+            db, lines, doc_type=int(values.get("doc_type") or doc.doc_type or 0),
+            warehouse_id=values.get("warehouse_id", doc.warehouse_id),
+            partner_id=values.get("partner_id", doc.partner_id), actor_id=actor_id)
+        doc = db.get(StockDoc, doc.id)     # `ensure_lots` có thể đã commit: nạp lại phiếu
     old_key = (int(doc.source_type or 0), int(doc.reason_id or 0))
     previous_warehouse_id, previous_company_id = doc.warehouse_id, doc.company_id
     reason_changed = "reason_id" in values and int(values["reason_id"] or 0) != int(doc.reason_id or 0)
@@ -494,7 +522,10 @@ def update_doc(db: Session, doc: StockDoc, values: dict, actor_id: int) -> Stock
         doc.po_sync_mode = default_po_sync_mode(db, doc.source_type, doc.reason_id)
     doc.updated_by = actor_id
     if lines is not None:
+        old_lots = _line_lot_ids(db, doc.id)
         _sync_lines(db, doc, lines, actor_id)
+        db.flush()
+        lot_service.drop_orphan_lots(db, old_lots - _line_lot_ids(db, doc.id))   # dòng đổi sang lô khác: gỡ lô rác (mục 9.8)
     db.flush()
     apply_reason_bins(db, doc, values, source_sub_kind=source_sub_kind, previous_warehouse_id=previous_warehouse_id,
                       reason_changed=reason_changed)
@@ -779,6 +810,7 @@ def delete_doc(db: Session, doc: StockDoc, *, allow_auto: bool = False) -> None:
     else:
         ensure_draft(doc, "xóa")
     lines = db.query(StockDocLine).filter(StockDocLine.doc_id == doc.id).all()
+    lot_ids = {ln.lot_id for ln in lines} | {ln.to_lot_id for ln in lines}
     serial_service.delete_for_lines(db, [ln.id for ln in lines])
     # Gỡ tệp đính kèm của phiếu và của từng dòng, đi chung giao dịch (nơi gọi commit):
     # để lại thì liên kết tệp mồ côi trỏ vào id không còn tồn tại.
@@ -789,6 +821,12 @@ def delete_doc(db: Session, doc: StockDoc, *, allow_auto: bool = False) -> None:
         db.delete(line)
     db.delete(doc)
     db.flush()
+    lot_service.drop_orphan_lots(db, lot_ids)      # xóa nháp: lô gõ sai chưa ai dùng thì gỡ (Lô hàng 0.2 mục 9.8)
+
+
+def _line_lot_ids(db: Session, doc_id: int) -> set[int]:
+    rows = db.query(StockDocLine.lot_id, StockDocLine.to_lot_id).filter(StockDocLine.doc_id == doc_id).all()
+    return {i for row in rows for i in row if i}
 
 
 # ── Dữ liệu trả ra ───────────────────────────────────────────────────────────────────────────────────

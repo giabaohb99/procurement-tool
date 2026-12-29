@@ -5,9 +5,11 @@ Hợp đồng `doc/erp/kho/plans/261221-lo-han-dung-so-seri/hop-dong-api-seri.md
 Phạm vi: dòng sổ seri theo `stock.read` (pháp nhân của seri; người chỉ giữ *của mình* thì theo kho được giao), giống bảng tồn. Phiếu
 nằm ngoài `stock_doc.read` của người xem thì chỉ còn số phiếu, ngày, loại: bỏ tên kho, đối tác, người lập (N6).
 """
+from datetime import date
+
 from fastapi import HTTPException
 from sqlalchemy import and_, or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.core.auth import get_perm_profile, user_has_permission
 from app.core.scoping import apply_scope
@@ -47,12 +49,25 @@ def _map(db: Session, key, value, ids) -> dict:
 _escape_like = escape_like      # tên cũ, các tệp seri còn gọi
 
 
+SERIAL_SORTS = ("serial_no", "lot_no", "last_date")
+
+
 def list_serials(db: Session, user, *, page: int, page_size: int, q: str = "", warehouse_id: int | None = None,
-                 brand_id: int | None = None, lot_id: int | None = None, **equal) -> dict:
+                 brand_id: int | None = None, lot_id: int | None = None, sort: str = "", date_from: date | None = None,
+                 date_to: date | None = None, **equal) -> dict:
     """`q`: đúng số hoặc đầu chuỗi (dùng được chỉ mục). `brand_id`, `lot_id` bằng 0 là dòng chưa có thương hiệu, không lô.
     `warehouse_id` là kho vật lý hay Kho tổng thì gồm mọi kho bên dưới. Seri *Chưa nhập* chỉ hiện khi lọc đúng trạng thái đó.
     Thương hiệu: seri Trong kho so thương hiệu ở sổ seri; seri đã ra hoặc *Chưa nhập* bị xóa trống chỗ đứng nên so thương hiệu
-    của dòng phiếu gần nhất (lỗi G1, rà giao diện quét seri), seri không có dòng phiếu thì không khớp thương hiệu nào."""
+    của dòng phiếu gần nhất (lỗi G1, rà giao diện quét seri), seri không có dòng phiếu thì không khớp thương hiệu nào.
+    Màn Lô hàng đợt 1 (plan 261229 bản 0.3 mục 5.4): `sort` là `serial_no` (mặc định), `lot_no`, `last_date` (ngày phiếu của lần
+    đi gần nhất), dấu trừ là giảm, ô trống luôn cuối, bằng nhau xếp tiếp theo số seri; `date_from`, `date_to` lọc ngày đó, tính
+    cả hai đầu (seri chưa có phiếu nào bị loại khi có một trong hai đầu)."""
+    raw = (sort or "serial_no").strip()
+    sort_name, desc = (raw[1:], True) if raw.startswith("-") else (raw, False)
+    if sort_name not in SERIAL_SORTS:
+        raise HTTPException(400, f"Không sắp xếp được theo {sort_name}; dùng một trong: {', '.join(SERIAL_SORTS)}")
+    if date_from and date_to and date_to < date_from:
+        raise HTTPException(400, "Đến ngày phải sau từ ngày")
     query = _scoped(db, user)
     q = normalize_serial(q)
     if q:
@@ -68,8 +83,24 @@ def list_serials(db: Session, user, *, page: int, page_size: int, q: str = "", w
             query = query.filter(getattr(StockSerial, name) == value)
     if equal.get("status") is None:
         query = query.filter(StockSerial.status != int(StockSerialStatus.NOT_IN))
+    last_doc = aliased(StockDoc)
+    if date_from or date_to or sort_name == "last_date":
+        query = query.outerjoin(last_doc, last_doc.id == StockSerial.last_doc_id)
+        if date_from:
+            query = query.filter(last_doc.doc_date >= date_from)
+        if date_to:
+            query = query.filter(last_doc.doc_date <= date_to)
     total = query.count()
-    rows = (query.order_by(StockSerial.serial_no, StockSerial.id).offset((page - 1) * page_size).limit(page_size).all())
+    if sort_name == "serial_no":
+        order = [StockSerial.serial_no.desc() if desc else StockSerial.serial_no.asc()]
+    else:
+        if sort_name == "lot_no":
+            query = query.outerjoin(StockLot, StockLot.id == StockSerial.lot_id)
+            key = StockLot.lot_no
+        else:
+            key = last_doc.doc_date
+        order = [key.is_(None).asc(), key.desc() if desc else key.asc(), StockSerial.serial_no.asc()]
+    rows = query.order_by(*order, StockSerial.id).offset((page - 1) * page_size).limit(page_size).all()
     return {"items": _serialize(db, user, rows), "total": total, "page": page, "page_size": page_size}
 
 

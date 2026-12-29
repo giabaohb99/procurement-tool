@@ -113,6 +113,70 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## SX-DIEU61-A3-2912 | Sản xuất: điều 61 phần máy chủ (kho lần nhập, ô chọn danh mục, ngày đủ sau duyệt, nhắc ngày, đơn giá)
+- status: dang-lam
+- date: 2026-12-29
+- pic: NSU209
+- tag: Sản xuất
+
+Làm theo plan Yêu cầu và Đơn hàng sản xuất điều 61, bảng rà soát kiểu ô và quyền. Hợp đồng API bản 0.5 đẩy trước (cc68c7286) để làm màn.
+
+L18: kho của lần nhập chỉ nhận kho đúng chỗ theo loại (kho của nơi gia công của đơn, kho của công ty của đơn), khác thì lỗi theo ô; lần đã lưu mà không đổi ô kho thì không kiểm lại. Đếm chỉ đọc trên dev ngày 29/12: 99 lần nhập, không lần nào sai kho, không phải sửa dữ liệu.
+
+L20: ngày sản xuất, ngày hóa đơn sau hôm nay và ngày Lab phản hồi trước ngày gửi mẫu chỉ nhắc, kèm tên ô.
+
+L22: sửa đơn giá gia công xét phạm vi công ty của khóa đơn giá, đơn ngoài phạm vi trả như đơn không có; đơn đã đóng, đã hủy không sửa; cờ nút đi theo.
+
+L15: ô công ty, đơn vị, mã bảng định mức trong bảy khối có thêm loại danh mục để màn làm ô chọn có gõ tìm, giá trị vẫn là chữ, dữ liệu cũ giữ nguyên; đường gợi ý dùng chung; chữ ngoài danh mục vẫn lưu và nhắc.
+
+L16: hai ngày đủ của khối Nguyên liệu, Vật tư bao bì sửa được sau khi khối đã duyệt, chỉ người được giao nhánh đó, mỗi lần đổi ghi lịch sử của đơn.
+
+Mã nguồn: backend/app/modules/production (receipt_service, dept_service, dept_seed, order_controller, schema); bài kiểm test_kieu_o_quyen_san_xuat_dieu61.py.
+
+## KHO-LO-HANG-DOT1-A6-2912 | Kho: màn Lô hàng đợt 1, Chi tiết một mã và ô Lô trên phiếu
+- status: dang-lam
+- date: 2026-12-29
+- pic: NSU209
+- tag: Kho
+
+Chi tiết một mã: thẻ mới *Các lô của mã này* (số lô, nơi làm ra, hạn dùng, kho, tồn), dòng *Chưa ghi lô* và *Tổng* luôn ở chân bảng để tổng bằng tồn của mã; bấm dòng mở trang của lô. Mọi bảng của trang hiện 10 dòng một trang, chọn được 20 hoặc 50; đổi trang chỉ tải lại bảng đó và màn không nhảy. Bấm tiêu đề cột để sắp xếp trên toàn bộ dữ liệu; Phiếu kho, Đơn mua hàng, Số seri lọc theo khoảng ngày. *Phiếu kho của mã này* xếp mới nhất trước, bỏ hai nút Xem cũ hơn, Xem mới hơn.
+
+Ô Lô ở phiếu nhập và dòng tăng của điều chỉnh: gõ hoặc quét thẳng số lô rồi Enter là sang ô kế. Rời ô thì máy báo lô đã có, lô mới (kèm ô ngày sản xuất, hạn dùng), trùng số ở nơi làm ra khác (chọn dùng lô đó hoặc tạo lô mới), hay gần giống một lô đã có. Lô tạo lúc lưu phiếu, không tạo lúc gõ. Phiếu xuất, chuyển gõ đúng số lô rồi Enter thì chọn luôn, số không có trong kho thì báo.
+
+Đã bấm thử trên máy tạm với máy chủ thật. Hướng dẫn sử dụng Kho đã viết (bản 3.4, thêm bài Màn Lô hàng và trang một lô), có bốn ảnh. Lọc ngày, sắp xếp Số seri và bảng Đơn mua hàng đã thử với máy chủ thật (571fca5e4). Còn: xem trên dev.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `components/stock-item-lots-card.tsx`, `components/stock-item-moves-card.tsx`, `components/stock-item-orders-card.tsx`, `components/stock-lot-input.tsx`, `components/stock-lot-picker.tsx`, `utils/lot-match.ts`, `frontend-v2/src/shared/data-table/compact-pagination.ts`.
+Commit: aa3355f25 và commit kế.
+Deploy: chưa.
+
+## KHO-LO-HANG-DOT1-A3-2912 | Kho: màn Lô hàng đợt 1, phần máy chủ của Agent 3
+- status: xong
+- date: 2026-12-29
+- pic: NSU209
+- tag: Kho
+
+Phần (2), đã xong: đường `GET /api/stock/items/{mã}/lots` cho thẻ *Các lô của mã này* ở Chi tiết một mã. Mỗi lô mỗi kho vật lý một dòng (số lô, nơi làm ra, hạn dùng, số ngày còn, kho, tồn), hạn gần nhất trước, chưa ghi hạn nằm cuối, phân trang ở máy chủ (mặc định 10). Kèm số lô còn hàng, phần tồn chưa ghi lô và tổng tồn của mã cùng bộ lọc, để tổng của thẻ bằng tồn của mã ở mọi kho, công ty, thương hiệu. Cùng phạm vi xem tồn như bảng *Số lượng ở …*; người chỉ có một kho không thấy lô kho khác, kể cả gõ thẳng kho; không trả tiền.
+
+Thẻ lô sửa sau rà (29/12): không tính ngăn Chờ hủy, Giữ hộ (kể cả giữ hộ ở Đang vận chuyển), tổng bằng ô tồn của chi tiết mã; thêm sắp xếp theo cột (số lô, nơi làm ra, hạn dùng, kho, tồn), trống luôn cuối.
+
+Phần (1), gõ thẳng số lô trên dòng phiếu: lưu phiếu nhập (và dòng tăng của điều chỉnh) với số lô mà chưa chọn lô thì máy tìm lô cùng số (bỏ khoảng trắng thừa, không phân biệt hoa thường); đúng nơi làm ra của phiếu thì gắn, chỉ có lô của nơi khác hoặc trùng nhiều nơi thì trả danh sách để người dùng chọn hoặc tạo lô mới cho nơi này, chưa có thì tạo lô lúc lưu. Phiếu xuất, chuyển chỉ nhận lô đang có hàng ở kho của phiếu, không tạo lô. Hai người cùng lưu một số lô mới chỉ ra một lô (bài trên MySQL). Xóa nháp hoặc đổi dòng sang lô khác thì gỡ lô không còn ai dùng. Thêm đường tra số lô vừa gõ (cùng số và gần giống) để màn nhắc.
+
+Phần (3), bảng phiếu và bảng ĐMH có trang: đường `GET /api/stock/items/{mã}/moves` trả từng trang của bảng phiếu (mặc định 10 dòng), mới nhất trước, xếp được theo ngày, số phiếu, số nhập, số xuất; cột *Tồn sau* luôn tính theo thứ tự thời gian, không phụ thuộc cách xếp, bằng một câu cộng nhóm nên không nạp cả sổ (đo trên MySQL với 50.000 dòng sổ của một mã: khoảng 130 đến 210 ms mỗi trang, đường chi tiết cũ khoảng 3,5 giây). Đường `GET /api/stock/items/{mã}/purchase-orders` trả mọi dòng ĐMH của mã có trang, lọc theo Ngày đặt, xếp theo Ngày đặt, Số đơn, Còn về; người thiếu quyền nhận cờ ẩn thẻ. Đường chi tiết mã nhận `with_moves=0`, `with_orders=0` để bỏ hai khối đó; không gửi thì như cũ.
+
+Phần (4): Kho tổng xếp được theo cột của từng kho vật lý, kho không có hàng nằm cuối cả hai chiều. Tồn kho lọc theo ngày nhập gần nhất (tính cả hai đầu) ở cả cách xem mỗi mã và cách xem kho con; cách xem mỗi mã có thêm cột ngày nhập gần nhất của mã.
+
+Phần (5): Số seri xếp được theo số seri, số lô, ngày đi gần nhất (ô trống cuối) và lọc theo ngày đi gần nhất, tính cả hai đầu.
+
+Sửa sau rà (29/12): phiếu không có nhà cung cấp mà số lô trùng từ hai lô (kể cả lô chưa ghi nơi làm ra) thì hỏi, không gắn thẳng; lưu phiếu hỏng thì gỡ lô vừa tạo ở lượt đó; lô đã ghi CAS, ghi chú Lab hoặc ghi chú không bị gỡ khi xóa nháp; lô có tệp đính kèm, đã sửa tay hoặc đánh dấu không dùng được cũng giữ; tra số lô vừa gõ chỉ cho người lập, sửa phiếu kho hoặc nhận hàng; Kho tổng và Tồn kho gặp tên cột lạ, kho lạ thì về cách xếp mặc định và trả lại cách xếp đang dùng để màn vẽ đúng mũi tên; cột và lọc Nhập gần nhất ở cách xem mỗi mã luôn có, xếp được, chỉ tính các ngăn cộng vào tồn, lấy cùng lượt đọc dòng tồn.
+
+Sau lượt bấm dev (29/12): lưu phiếu kiểm lô phải thuộc đúng mã hàng của dòng ở mọi loại phiếu và nhận hàng, sai thì báo lỗi nêu dòng (dev đếm chỉ đọc: không có dòng phiếu, dòng sổ, dòng tồn, seri nào gắn lô của mã khác); câu hỏi chọn lô của phiếu không có nhà cung cấp ghi có nhiều lô cùng số, không nói nơi làm ra khác.
+
+L-4: trang chi tiết mã dùng một cách tính cho ô tồn, biểu đồ hàng vào ra, cột Tồn sau và khối Tiền trong kỳ (giá trị cuối kỳ bằng giá trị tồn ở đầu trang, có bài kiểm cả khi hủy phiếu chuyển sang Chờ hủy): không gồm ngăn Chờ hủy, Giữ hộ (dùng chung hàm `counted_rows` với phiếu của lô). Chuyển hàng từ Dùng được sang Chờ hủy là một lần xuất; dòng chỉ chạm hai ngăn đó vẫn hiện, Tồn sau không đổi, có cờ không tính. Bài kiểm khẳng định Tồn sau của dòng mới nhất bằng ô tồn ở mọi bộ lọc. Báo cáo Sổ giao dịch giữ như cũ; hướng dẫn sử dụng ghi vì sao hai nơi khác nhau.
+
+Mã nguồn: `backend/app/modules/stock/item_lots.py`, `backend/app/modules/stock/item_moves.py`, `backend/app/modules/stock/item_detail.py`, `backend/app/modules/stock/stock_matrix.py`, `backend/app/modules/stock/serial_lookup.py`, `backend/app/modules/stock/serial_controller.py`, `backend/app/modules/stock/warehouse_controller.py` (ba đường), `backend/app/modules/stock/lot_service.py`, `backend/app/modules/stock/doc_service.py`, `backend/app/modules/stock/schema.py`, `backend/app/modules/stock/controller.py`, `backend/app/modules/stock/lot_controller.py` (một đường), `test/backend/test_cac_lo_cua_ma_lo_hang_dot1.py`, `test/backend/test_go_so_lo_tren_phieu_lo_hang_dot1.py`, `test/backend/test_go_so_lo_dong_thoi_mysql.py`, `test/backend/test_bang_phieu_dmh_co_trang_lo_hang_dot1.py`, `test/backend/test_xep_cot_kho_loc_nhap_gan_nhat_lo_hang_dot1.py`, `test/backend/test_seri_xep_loc_ngay_lo_hang_dot1.py`.
+Commit: commit kế.
+Deploy: chưa.
+
 ## ERP-NHAT-KY-TRAO-DOI-NHANH-2612 | Dùng chung: Lịch sử thao tác và Trao đổi đọc ít câu hơn (đo H11, H12)
 - status: xong
 - date: 2026-12-26
@@ -208,6 +272,10 @@ Luật mức dòng đơn (28/12, bên kiểm thử bắt trên dev): giảm nh�
 Khóa hủy tay phiếu nhận do Sản xuất sinh (28/12, bên kiểm thử dựng lại): mỗi lần nhận về, trả hàng, chuyển ngược giữa hai kho vật lý sinh một phiếu gửi (máy sinh) và một phiếu nhận do đường Nhận hàng của Kho lập; phiếu nhận không mang dấu máy sinh nên quản lý kho hủy tay được, hàng treo ở Đang vận chuyển mà đơn vẫn ghi đã nhận. Nay phần Kho nhận ra chuỗi theo nguồn (phiếu nhận trỏ về phiếu gửi do đơn sinh), nên kín cả phiếu đã có sẵn mà không phải sửa dữ liệu: không hủy tay, không sửa ô chữ, không nhận tay phiếu gửi; nút Hủy hiện mờ kèm câu "Phiếu do Đơn hàng sản xuất DHSX… sinh ra, muốn sửa thì sửa ở đơn". Đường tự gỡ của Sản xuất không vướng; phiếu chuyển hai bước lập tay và Đơn mua hàng không đổi. Đếm trên dev (chỉ đọc): 38 cặp phiếu gửi và nhận còn hiệu lực, không có hàng treo.
 
 Sửa ngày phiếu gỡ (28/12, bên kiểm thử bắt; bản đầu 909e8596c làm hỏng chiều sửa sang ngày sớm hơn, đã thay): khi đổi ngày, kho hoặc lô của lần nhận về / trả hàng, phiếu gỡ mang đúng ngày của phiếu gốc để báo cáo tồn theo từng ngày đúng. Kho chặn (Kho kiểm từng phiếu một nên đôi khi âm một nhịp giữa phiếu gỡ và phiếu mới) thì máy làm lại cả lượt với ngày dự phòng: sửa sang ngày muộn hơn thì gỡ cùng ngày phiếu mới, sửa sang ngày sớm hơn thì gỡ ngày hôm nay; khi đó ghi chú phiếu gỡ ghi rõ "gỡ ... vì Kho không cho ghi lùi về ngày gốc; báo cáo tồn từ ngày ... tới ... lệch ..." để đếm được số ca. Tháng đã chốt thì gỡ ngày hôm nay. Phiếu nhập giữ cách cũ. Muốn đúng tuyệt đối mọi ca phải đổi luật Kho (kiểm tồn một lần sau khi ghi cả cặp), để đợt sau.
+
+Nhóm nhập và bỏ hẳn (28/12 tối, A1 giao theo số đo của bên kiểm thử): trước đây phiếu gỡ của phiếu nhập thành phẩm / mẫu / dư và của lần bỏ hẳn nhận về, trả hàng, nhập luôn ghi ngày hôm nay, nên tồn các ngày giữa và số cuối tháng gửi Kế toán sai (nhập 1.000 tháng trước, hôm nay sửa còn 800 thì cuối tháng trước hiện 1.800). Nay mọi phiếu gỡ do Đơn hàng sản xuất sinh mang đúng ngày của phiếu gốc trước; Kho chặn vì tồn âm theo ngày thì làm lại một lượt với ngày dự phòng (hôm nay, hoặc ngày phiếu mới khi sửa phiếu chuyển sang ngày muộn hơn) kèm ghi chú khoảng ngày lệch; tháng gốc đã chốt thì gỡ hôm nay và ghi chú nêu tháng đã chốt. Chỉ lỗi tồn âm theo ngày mới làm lại; thiếu tồn hiện tại báo luôn. Không đổi cách hủy phiếu tay của Kho; khoản phải trả tính theo số đã ghi sổ nên không đổi. Thêm câu nhắc khi lượt lưu làm ngày nhập thành phẩm sớm nhất muộn hơn ngày nhận về sớm nhất ("Ngày nhập thành phẩm … sau ngày nhận về …, kiểm lại ngày"), không chặn.
+
+Tranh khóa lúc gỡ phiếu (28/12, bên kiểm thử bắt, lỗi có từ trước): hàm hủy phiếu của Kho gặp hai người cùng ghi thì lùi giao dịch rồi tự thử lại riêng bước hủy, cuốn mất các bước trước của lượt đồng bộ, nên lần nhập ghi đã bỏ mà sổ kho còn hàng (hoặc lỗi 500 khi giảm nhập). Nay hàm hủy có chế độ không tự thử lại; lượt đồng bộ dùng chế độ đó và làm lại cả lượt từ đầu. Bài giả tranh khóa ở từng vị trí hủy (bỏ nhập, bỏ nhận về hai chuyến, giảm nhập).
 
 Phần Kho thêm mã nguồn phiếu Đơn hàng sản xuất; phiếu tự sinh từ đơn được dùng loại Nhập mẫu dù loại đó ngưng dùng ở ô chọn (phiếu lập tay vẫn bị chặn); ba loại nhập thành phẩm, nhập mẫu, nhập dư vào danh sách khóa đổi ngăn.
 

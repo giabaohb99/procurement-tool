@@ -29,7 +29,12 @@ import { SearchSelect } from '@/shared/ui/search-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { STICKY_TOOLBAR_TOP } from '@/shared/ui/sticky-toolbar'
 import { formatDate } from '@/shared/utils/format-date'
+import { createCloneColumn } from '@/modules/procurement/components/procurement-list-clone-column'
+import { ProcurementListCloneModeButton } from '@/modules/procurement/components/procurement-list-clone-controls'
+import { queryKeys } from '@/shared/constants/query-keys'
+import { useQueryClient } from '@tanstack/react-query'
 import { productionRequestApi } from '../api/production-request-api'
+import { copyConfirmMessage, copyConfirmTitle } from '../utils/copy-document'
 import { MoreFiltersPopover } from '../components/more-filters-popover'
 import { RequestListCard } from '../components/request-list-card'
 import { BlockedBadges, RequestStatusBadge } from '../components/request-status-badge'
@@ -128,6 +133,10 @@ export function ProductionRequestListPage() {
   const filtersChanged = useHasChanged(JSON.stringify(filters))
   if (filtersChanged && selectedIds.size > 0) clearSelection()
   const { data, isLoading, isError } = useProductionRequests({ page, page_size: pageSize, ...filters })
+  //  Chế độ nhân bản như danh sách Thu mua (plan điều 58): mặc định tắt, bật thì mỗi dòng có nút Nhân bản.
+  const [cloneMode, setCloneMode] = useState(false)
+  const canCopy = Boolean(data?.can_copy)
+  const queryClient = useQueryClient()
 
   const pageIds = useMemo(() => (data?.items ?? []).map((row) => row.id), [data])
   const columns = useMemo<DataTableColumn<ProductionRequestListItem>[]>(() => {
@@ -144,8 +153,26 @@ export function ProductionRequestListPage() {
         getRowLabel: (row) => row.code,
       }),
       ...DATA_COLUMNS,
+      ...(cloneMode && canCopy
+        ? [
+            createCloneColumn<ProductionRequestListItem>({
+              apiPath: '/api/production-requests',
+              getId: (row) => row.id,
+              getCode: (row) => row.code,
+              toDetail: appRoutes.production.requestDetail,
+              successMessage: 'Đã nhân bản yêu cầu',
+              confirmTitle: copyConfirmTitle('request'),
+              confirmMessage: (code) => copyConfirmMessage('request', code),
+              runClone: async (id) => {
+                const created = await productionRequestApi.copy(id)
+                void queryClient.invalidateQueries({ queryKey: queryKeys.productionRequest.all })
+                return created
+              },
+            }),
+          ]
+        : []),
     ]
-  }, [pageIds, selectedIds, toggleRow, toggleAllOnPage])
+  }, [pageIds, selectedIds, toggleRow, toggleAllOnPage, cloneMode, canCopy, queryClient])
 
   const handleExport = async () => {
     trackUiAction(UI_ACTION_CODE.EXPORT_EXCEL)
@@ -252,6 +279,14 @@ export function ProductionRequestListPage() {
                 <Download className="size-4" />
                 Xuất Excel{selectedIds.size > 0 && ` (${selectedIds.size})`}
               </Button>
+            )}
+            {/*  Ẩn ở khổ hẹp: bảng thành thẻ ở đó, không có cột Thao tác để bật. */}
+            {canCopy && (
+              <ProcurementListCloneModeButton
+                className="max-md:hidden"
+                active={cloneMode}
+                onToggle={() => setCloneMode((current) => !current)}
+              />
             )}
             {can(PRODUCTION_ENTITY.request, 'create') && (
               <Button className="max-md:flex-1" onClick={() => navigate(appRoutes.production.requestNew)}>

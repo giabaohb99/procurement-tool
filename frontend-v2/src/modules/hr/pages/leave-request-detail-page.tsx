@@ -16,6 +16,7 @@ import { ReasonConfirmDialog } from '@/shared/ui/reason-confirm-dialog'
 import { formatDateTime } from '@/shared/utils/format-date'
 import { LeaveApprovalTimeline } from '../components/leave-approval-timeline'
 import { LeaveAttachmentsCard } from '../components/leave-attachments-card'
+import { LeaveDecidedNotice } from '../components/leave-decided-notice'
 import { LeaveDetailDecisionActions } from '../components/leave-detail-decision-actions'
 import { LeaveStatusBadge } from '../components/leave-status-badge'
 import { LeaveRequestForm } from '../components/leave-request-form'
@@ -43,7 +44,9 @@ import {
   useLeaveRequestAction,
   useLeaveTypes,
   useSaveLeaveRequest,
+  type ApprovalDecision,
 } from '../hooks/use-leave'
+import { leaveDecidedOutcome } from '../utils/leave-decided-outcome'
 import { EDITABLE_LEAVE_STATUSES, LEAVE_STATUS } from '../types/leave'
 import { UI_ACTION_CODE } from '@/core/telemetry/ui-event-codes'
 import { trackUiAction } from '@/core/telemetry/track-ui-action'
@@ -83,7 +86,10 @@ export function LeaveRequestDetailPage() {
     else navigate(-1)
   }
 
-  const { data: request, isLoading } = useLeaveRequest(requestId)
+  const { data: request, isLoading, error: requestError } = useLeaveRequest(requestId)
+  //  Quyết định vừa bấm thành công (duyệt, trả về, từ chối): đọc lại bị chặn thì hiện trạng thái đã xử lý (CR-260).
+  const [decided, setDecided] = useState<ApprovalDecision | null>(null)
+  const decidedOutcome = leaveDecidedOutcome(decided, requestError)
   const save = useSaveLeaveRequest()
   const remove = useDeleteLeaveRequest()
   const act = useLeaveRequestAction()
@@ -179,6 +185,12 @@ export function LeaveRequestDetailPage() {
         <p className="text-sm text-muted-foreground">Đang tải đơn…</p>
       </PageContainer>
     )
+  }
+
+  //  Người duyệt ký xong là hết việc nên hết quyền xem đơn (đọc lại 404 / 403, đúng thiết kế). Không để màn giữ "Chờ duyệt"
+  //  và các nút duyệt cũ: báo đã xử lý theo quyết định vừa bấm, kèm đường về Việc cần làm.
+  if (decidedOutcome) {
+    return <LeaveDecidedNotice outcome={decidedOutcome} listPath={appRoutes.hr.leaveRequests} listLabel="Về danh sách đơn nghỉ" />
   }
 
   if (!isNew && !request) {
@@ -284,7 +296,7 @@ export function LeaveRequestDetailPage() {
                  hiện cho người đang thật sự phải ký (CR-260). Xem docstring của
                  `LeaveDetailDecisionActions`. */}
             {request && request.approval_instance_id > 0 && (
-              <LeaveDetailDecisionActions requestId={requestId} />
+              <LeaveDetailDecisionActions requestId={requestId} onDecided={setDecided} />
             )}
 
             {/*  Duyệt / từ chối THẲNG — chỉ dùng khi môi trường CHƯA khai luồng
@@ -310,7 +322,9 @@ export function LeaveRequestDetailPage() {
                 </Button>
                 <Button
                   className={PRIMARY_ACTION_SLOT}
-                  onClick={() => act.mutate({ id: requestId, action: 'approve' })}
+                  onClick={() =>
+                    act.mutate({ id: requestId, action: 'approve' }, { onSuccess: () => setDecided('approve') })
+                  }
                   disabled={act.isPending}
                 >
                   <Check className="size-4" />
@@ -412,7 +426,12 @@ export function LeaveRequestDetailPage() {
           if (!reasonFor) return
           act.mutate(
             { id: requestId, action: reasonFor, reason },
-            { onSuccess: () => setReasonFor(null) },
+            {
+              onSuccess: () => {
+                if (reasonFor === 'reject') setDecided('reject')
+                setReasonFor(null)
+              },
+            },
           )
         }}
       />

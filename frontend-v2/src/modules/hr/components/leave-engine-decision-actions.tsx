@@ -22,6 +22,8 @@ interface LeaveEngineDecisionActionsProps {
   /** Phiên duyệt chứa việc treo của TÔI; vắng = tôi không có việc gì trên phiếu này → không dựng nút. */
   instanceId?: number
   faces: Record<ApprovalDecision, EngineDecisionFace>
+  /** Ký xong (thành công): trang ghi nhớ quyết định để hiện trạng thái đã xử lý khi đọc lại bị chặn (CR-260). */
+  onDecided?: (decision: ApprovalDecision) => void
   /** Nhãn nút Duyệt (vd "Duyệt phiếu"). */
   approveLabel?: string
   /** Khóa truy vấn của phân hệ khác cần làm mới sau khi ký (vd `queryKeys.finance.all`). */
@@ -40,6 +42,7 @@ export function LeaveEngineDecisionActions({
   faces,
   approveLabel = 'Duyệt phiếu',
   alsoInvalidate,
+  onDecided,
 }: LeaveEngineDecisionActionsProps) {
   const decide = useLeaveApprovalDecision({ alsoInvalidate })
   const [decision, setDecision] = useState<ApprovalDecision | null>(null)
@@ -95,7 +98,13 @@ export function LeaveEngineDecisionActions({
           runOnce((release) =>
             decide.mutate(
               { instanceId, decision, reason },
-              { onSuccess: () => setDecision(null), onSettled: release },
+              {
+                onSuccess: () => {
+                  setDecision(null)
+                  onDecided?.(decision)
+                },
+                onSettled: release,
+              },
             ),
           )
         }}

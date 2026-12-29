@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { Button } from '@/shared/ui/button'
 import { ReasonConfirmDialog } from '@/shared/ui/reason-confirm-dialog'
+import type { ApprovalDecision } from '../hooks/use-leave'
 import { useDeleteLeaveEncashment, useLeaveEncashmentAction } from '../hooks/use-leave-encashment'
 import { useSingleFlight } from '../hooks/use-single-flight'
 import {
@@ -20,6 +21,8 @@ interface LeaveEncashmentDetailActionsProps {
   request: LeaveEncashment
   /** Kết quả `getLeaveEncashmentActions` (hàm thuần, có test) — trang tính một lần, nút chỉ đọc. */
   actions: ReturnType<typeof getLeaveEncashmentActions>
+  /** Ký xong (thành công): trang hiện trạng thái đã xử lý khi đọc lại bị chặn (CR-260). */
+  onDecided?: (decision: ApprovalDecision) => void
 }
 
 /**
@@ -27,7 +30,7 @@ interface LeaveEncashmentDetailActionsProps {
  * bộ máy · Duyệt / Từ chối thẳng · Hủy phiếu, kèm hộp nhập lý do. Tách khỏi trang cho tệp gọn; hành vi giữ nguyên.
  * Cờ `useRef` chung cho xóa / duyệt / từ chối / hủy: `isPending` chỉ đổi ở lần render sau nên không chặn bấm đúp.
  */
-export function LeaveEncashmentDetailActions({ request, actions }: LeaveEncashmentDetailActionsProps) {
+export function LeaveEncashmentDetailActions({ request, actions, onDecided }: LeaveEncashmentDetailActionsProps) {
   const navigate = useNavigate()
   const remove = useDeleteLeaveEncashment()
   const act = useLeaveEncashmentAction()
@@ -57,7 +60,7 @@ export function LeaveEncashmentDetailActions({ request, actions }: LeaveEncashme
         </Button>
       )}
 
-      {actions.engineDecision && <LeaveEncashmentDecisionActions requestId={requestId} />}
+      {actions.engineDecision && <LeaveEncashmentDecisionActions requestId={requestId} onDecided={onDecided} />}
 
       {actions.directDecision && (
         <>
@@ -76,7 +79,12 @@ export function LeaveEncashmentDetailActions({ request, actions }: LeaveEncashme
             className={PRIMARY_ACTION_SLOT}
             disabled={act.isPending}
             onClick={() =>
-              runOnce((release) => act.mutate({ id: requestId, action: 'approve' }, { onSettled: release }))
+              runOnce((release) =>
+                act.mutate(
+                  { id: requestId, action: 'approve' },
+                  { onSuccess: () => onDecided?.('approve'), onSettled: release },
+                ),
+              )
             }
           >
             <Check className="size-4" />
@@ -119,7 +127,13 @@ export function LeaveEncashmentDetailActions({ request, actions }: LeaveEncashme
           runOnce((release) =>
             act.mutate(
               { id: requestId, action: reasonFor, reason },
-              { onSuccess: () => setReasonFor(null), onSettled: release },
+              {
+                onSuccess: () => {
+                  if (reasonFor === 'reject') onDecided?.('reject')
+                  setReasonFor(null)
+                },
+                onSettled: release,
+              },
             ),
           )
         }}

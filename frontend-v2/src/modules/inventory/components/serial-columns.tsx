@@ -25,10 +25,11 @@ export function serialColumns({ linkDoc = false }: SerialColumnOptions = {}): Da
       key: 'serial_no',
       header: 'Seri',
       width: 180,
+      sortable: true,
       hideable: false,
       cell: (r) => <span className="font-mono font-medium">{r.serial_no}</span>,
     },
-    { key: 'lot_no', header: 'Lô', width: 120, cell: (r) => r.lot_no ?? '' },
+    { key: 'lot_no', header: 'Lô', width: 120, sortable: true, cell: (r) => r.lot_no ?? '' },
     {
       key: 'status',
       header: 'Đang ở',
@@ -45,6 +46,9 @@ export function serialColumns({ linkDoc = false }: SerialColumnOptions = {}): Da
       key: 'last_move',
       header: 'Lần đi gần nhất',
       width: 300,
+      sortable: true,
+      sortKey: 'last_date',
+      sortDescFirst: true,
       wrap: true,
       cell: (r) => {
         const text = serialLastMove(r)

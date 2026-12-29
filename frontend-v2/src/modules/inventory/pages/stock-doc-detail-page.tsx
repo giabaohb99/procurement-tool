@@ -56,6 +56,7 @@ import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { formatMoney } from '@/shared/utils/format-money'
 import { readBlockedResult } from '../api/stock-api'
+import { readLotConflict } from '../api/stock-lot-api'
 import { StockCancelDialog } from '../components/stock-cancel-dialog'
 import { StockConfirmDialog } from '../components/stock-confirm-dialog'
 import { StockIssueList } from '../components/stock-issue-list'
@@ -116,9 +117,11 @@ import {
   lineFromDoc,
   mapPreviewByLine,
   parseDocType,
+  relotForSupplier,
   reversalLabel,
   todayIso,
   withoutSerials,
+  withLotConflict,
 } from '../utils/stock-doc-form'
 import { allowsPoPick } from '../utils/po-line-pick'
 import { isReceiptSite, pickReceiptWarehouses, relabelReceiptRoutes } from '../utils/receipt-route'
@@ -366,6 +369,9 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
 
   const patchHeader = (patch: Partial<StockDocHeaderDraft>) => {
     setHeader((current) => ({ ...current, ...patch }))
+    if (patch.partner_id !== undefined && patch.partner_id !== header.partner_id) {
+      setLines((current) => relotForSupplier(current, docType))
+    }
     setDirty(true)
   }
   const changeLines = (next: StockDocLineDraft[]) => {
@@ -602,7 +608,10 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
       showServerNotes(saved.save_warnings ?? [])
       if (!doc) navigate(appRoutes.inventory.stockDocDetail(saved.id), { replace: true })
       return saved
-    } catch {
+    } catch (error) {
+      //  Câu lỗi đã hiện ở thông báo chung; trùng số lô thì bày thêm các lô để chọn ngay ở dòng.
+      const found = readLotConflict(error)
+      if (found) setLines((current) => withLotConflict(current, found.lineNo, { ...found.conflict, supplierId: header.partner_id }))
       return null
     }
   }
@@ -1457,7 +1466,8 @@ function StockDocEditor({ doc, docType, preview, onPreview, confirmHandoff, onCo
           onAdd={(headerPatch, line) => {
             patchHeader(headerPatch)
             //  Bỏ dòng trống còn chờ chọn mã (dòng mặc định của phiếu mới) để dòng theo ĐMH không nằm sau một dòng trống.
-            changeLines([...lines.filter((item) => item.id || item.product_id), line])
+            //  Đọc dòng hiện tại (không phải `lines` của lượt vẽ này): đổi nhà cung cấp ở trên có thể vừa sửa ô Lô của các dòng.
+            setLines((current) => [...current.filter((item) => item.id || item.product_id), line])
           }}
         />
       )}

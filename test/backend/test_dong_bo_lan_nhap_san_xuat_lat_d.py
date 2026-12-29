@@ -386,6 +386,75 @@ def test_doi_ngay_nhan_ve_sang_som_hon_cac_ca_agent_6(w, old_ago, new_ago, qty):
     assert doc.doc_date == w.today - timedelta(days=new_ago)
 
 
+def _month_end(day):
+    nxt = (day.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return nxt - timedelta(days=1)
+
+
+def _balance_at(w, warehouse_id, day):
+    from sqlalchemy import func
+
+    from app.modules.stock.model import StockLedger
+
+    w.db.expire_all()
+    return D(w.db.query(func.coalesce(func.sum(StockLedger.qty), 0))
+             .filter(StockLedger.warehouse_id == warehouse_id, StockLedger.product_id == w.env.chai.id,
+                     StockLedger.doc_date <= day).scalar())
+
+
+def test_giam_so_nhap_thang_truoc_so_cuoi_thang_dung(w):
+    """A1 28/12 (Agent 6 kb33): nhập 1.000 tháng trước, hôm nay sửa còn 800. Phiếu gỡ ghi hôm nay thì số cuối tháng trước
+    (gửi Kế toán) hiện 1.800. Gỡ đúng ngày phiếu gốc: cuối tháng trước 800, từng ngày từ ngày nhập tới nay 800."""
+    start = w.today - timedelta(days=40)
+    made = _receipt(w, qty="1000", doc_date=start)
+    _sync(w, made)
+    _edit(w, made, qty=D("800"))
+    assert _sync(w, made).state == int(ProductionReceiptState.POSTED)
+    assert _balance_at(w, w.ngc, _month_end(start)) == D("800")
+    assert set(_daily(w, w.ngc, start)) == {D("800")}
+
+
+@pytest.mark.parametrize("old_ago,new_ago", [(6, 4), (4, 6)])
+def test_doi_ngay_nhap_thanh_pham_ton_tung_ngay_dung(w, old_ago, new_ago):
+    start = w.today - timedelta(days=8)
+    made = _receipt(w, qty="1000", doc_date=w.today - timedelta(days=old_ago))
+    _sync(w, made)
+    _edit(w, made, doc_date=w.today - timedelta(days=new_ago))
+    assert _sync(w, made).state == int(ProductionReceiptState.POSTED)
+    arrive = 8 - new_ago
+    assert _daily(w, w.ngc, start) == [D("0")] * arrive + [D("1000")] * (9 - arrive)
+
+
+def test_bo_nhap_va_bo_nhan_ve_ton_tung_ngay_dung(w):
+    start = w.today - timedelta(days=8)
+    made = _receipt(w, qty="1000", doc_date=start)
+    _sync(w, made)
+    home = _receipt(w, kind=4, qty="600", no=2, doc_date=w.today - timedelta(days=5))
+    _sync(w, home)
+    _edit(w, home, is_cancelled=True)
+    assert _sync(w, home).state == int(ProductionReceiptState.REMOVED)
+    assert set(_daily(w, w.cty, start)) == {D("0")}, "bỏ nhận về: kho công ty 0 ở mọi ngày"
+    assert set(_daily(w, w.ngc, start)) == {D("1000")}
+    _edit(w, made, is_cancelled=True)
+    assert _sync(w, made).state == int(ProductionReceiptState.REMOVED)
+    assert set(_daily(w, w.ngc, start)) == {D("0")}, "bỏ nhập: nơi gia công 0 ở mọi ngày"
+
+
+def test_thang_goc_da_chot_go_hom_nay_kem_ghi_chu(w):
+    """Agent 6 bắt 28/12: tháng gốc đã chốt thì gỡ hôm nay như cũ, nhưng ghi chú phải nêu lý do và khoảng ngày lệch."""
+    from app.modules.stock.model import StockDoc, StockPeriod
+
+    start = w.today - timedelta(days=40)
+    made = _receipt(w, qty="1000", doc_date=start)
+    _sync(w, made)
+    w.db.add(StockPeriod(warehouse_id=w.ngc, period=f"{start:%Y%m}", status=2))
+    w.db.commit()
+    _edit(w, made, doc_date=w.today - timedelta(days=2))
+    assert _sync(w, made).state == int(ProductionReceiptState.POSTED)
+    notes = [d.note for d in w.db.query(StockDoc).filter(StockDoc.reverses_doc_id.isnot(None)).all()]
+    assert any(f"vì tháng {start:%m/%Y} đã chốt sổ; báo cáo tồn từ ngày" in n for n in notes), notes
+
+
 def test_ky_da_chot_phieu_go_giu_ngay_hom_nay(w):
     """Tháng của phiếu gốc đã chốt sổ: không ghi lùi vào tháng đó, phiếu gỡ giữ ngày hôm nay như cũ (Kho tự chặn nếu cần)."""
     from app.modules.production.receipt_sync import _undo_date
@@ -396,7 +465,7 @@ def test_ky_da_chot_phieu_go_giu_ngay_hom_nay(w):
     home = _receipt(w, kind=4, qty="100", no=2, doc_date=w.today - timedelta(days=2))
     _sync(w, home)
     made_doc = w.db.query(StockDoc).filter(StockDoc.id == _docs(w, made)[0].id).one()
-    assert _undo_date(w.db, made_doc, w.today) is None, "phiếu nhập gỡ ngày hôm nay như cũ"
+    assert _undo_date(w.db, made_doc, made_doc.doc_date) == made_doc.doc_date, "phiếu nhập cũng gỡ ngày gốc (28/12)"
     doc = w.db.query(StockDoc).filter(StockDoc.id == _docs(w, home)[0].id).one()
     assert _undo_date(w.db, doc, doc.doc_date) == doc.doc_date, "gỡ ở ngày gốc"
     assert _undo_date(w.db, doc, doc.doc_date - timedelta(days=1)) is None, "dự phòng khi sửa sang ngày sớm hơn: hôm nay"
@@ -622,3 +691,90 @@ def test_ba_luot_ban_roi_lam_lai_ngay_go_khong_500(w, monkeypatch):
     result = receipt_sync.sync_receipt(w.db, home.id, ACTOR)
     assert calls == [False, False, False, False, True]
     assert result.state == int(ProductionReceiptState.FAILED) and result.sync_error == "lỗi giả sau lượt dự phòng"
+
+
+def test_tranh_khoa_luc_go_phieu_lam_lai_ca_luot_khong_lech_so(w, monkeypatch):
+    """Agent 6 bắt 28/12: cancel_stock_doc gặp tranh khóa thì lùi giao dịch rồi tự thử lại CHỈ bước hủy, cuốn mất các bước
+    trước của lượt đồng bộ (phiếu đã gỡ). Kết quả: lần nhập ghi đã bỏ mà sổ kho còn hàng. Nay lùi cả lượt và làm lại từ đầu."""
+    from app.modules.stock import posting_service
+
+    made = _receipt(w, qty="1000")
+    _sync(w, made)
+    _edit(w, made, qty=D("1200"))
+    _sync(w, made)
+    assert len(_docs(w, made)) == 2, "1.000 rồi phiếu chênh 200"
+    real, fired = posting_service._cancel_once, []
+
+    def flaky(*args, **kwargs):
+        if len(fired) == 1:          # lần hủy thứ hai (phiếu 1.000, sau khi đã gỡ phiếu 200) đụng khóa một lần
+            fired.append("busy")
+            raise posting_service._Retry()
+        fired.append("ok")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(posting_service, "_cancel_once", flaky)
+    monkeypatch.setattr("app.modules.production.receipt_sync.time.sleep", lambda *_: None)
+    _edit(w, made, is_cancelled=True)
+    result = _sync(w, made)
+    assert "busy" in fired
+    assert result.state == int(ProductionReceiptState.REMOVED), result.sync_error
+    assert _docs(w, made) == [] and _on_hand(w, w.ngc) == 0, "sổ kho khớp đơn: không còn hàng"
+
+
+def _flaky_cancel(monkeypatch, fail_at):
+    """Giả tranh khóa đúng một lần ở lần hủy thứ `fail_at` (đếm từ 0) của lượt đồng bộ."""
+    from app.modules.stock import posting_service
+
+    real, seen = posting_service._cancel_once, {"n": 0, "fired": False}
+
+    def flaky(*args, **kwargs):
+        if not seen["fired"] and seen["n"] == fail_at:
+            seen["fired"] = True
+            raise posting_service._Retry()
+        seen["n"] += 1
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(posting_service, "_cancel_once", flaky)
+    monkeypatch.setattr("app.modules.production.receipt_sync.time.sleep", lambda *_: None)
+    return seen
+
+
+@pytest.mark.parametrize("fail_at", [0, 1])
+def test_tranh_khoa_tung_vi_tri_bo_nhap(w, monkeypatch, fail_at):
+    """Agent 6: giả tranh khóa ở TỪNG vị trí hủy. Bỏ lần nhập có hai phiếu (1.000 + chênh 200)."""
+    made = _receipt(w, qty="1000")
+    _sync(w, made)
+    _edit(w, made, qty=D("1200"))
+    _sync(w, made)
+    seen = _flaky_cancel(monkeypatch, fail_at)
+    _edit(w, made, is_cancelled=True)
+    result = _sync(w, made)
+    assert seen["fired"] and result.state == int(ProductionReceiptState.REMOVED), result.sync_error
+    assert _docs(w, made) == [] and _on_hand(w, w.ngc) == 0
+
+
+@pytest.mark.parametrize("fail_at", [0, 1, 2, 3])
+def test_tranh_khoa_tung_vi_tri_bo_nhan_ve(w, monkeypatch, fail_at):
+    """Bỏ lần nhận về có hai chuyến (400 + chênh 100): mỗi chuyến hủy phiếu nhận rồi phiếu gửi, bốn vị trí hủy."""
+    _sync(w, _receipt(w))
+    home = _receipt(w, kind=4, qty="400", no=2)
+    _sync(w, home)
+    _edit(w, home, qty=D("500"))
+    _sync(w, home)
+    seen = _flaky_cancel(monkeypatch, fail_at)
+    _edit(w, home, is_cancelled=True)
+    result = _sync(w, home)
+    assert seen["fired"] and result.state == int(ProductionReceiptState.REMOVED), result.sync_error
+    assert _on_hand(w, w.cty) == 0 and _on_hand(w, w.ngc) == D("3000")
+    assert _line(w).qty_received == 0
+
+
+def test_tranh_khoa_khi_giam_nhap(w, monkeypatch):
+    """Giảm nhập 1.000 còn 800 (ghi mới rồi gỡ cũ): tranh khóa ở lần gỡ, trước đây ném IntegrityError (lỗi 500)."""
+    made = _receipt(w, qty="1000")
+    _sync(w, made)
+    seen = _flaky_cancel(monkeypatch, 0)
+    _edit(w, made, qty=D("800"))
+    result = _sync(w, made)
+    assert seen["fired"] and result.state == int(ProductionReceiptState.POSTED), result.sync_error
+    assert len(_docs(w, made)) == 1 and _on_hand(w, w.ngc) == D("800")

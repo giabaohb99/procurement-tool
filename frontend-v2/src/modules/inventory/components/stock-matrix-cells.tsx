@@ -13,6 +13,19 @@ import { moneyText, qtyText, UNCONVERTED_HINT, unconvertedText } from '../utils/
  */
 
 export const TOTAL_CELL_CLASS = 'font-bold text-sky-900 dark:text-sky-200'
+/**
+ * Nền dòng Tổng trong `DataTable` (`rowClassName`), cùng màu dòng Tổng của thẻ *Các lô của mã này*. Sọc mặc định của
+ * bảng là `odd:` / `even:` / `hover:`, khai trơn `bg-sky-50` sẽ bị sọc đè nên phải khai lại đủ ba biến thể, sáng và tối.
+ * Nền phải ĐỤC (luật ở `data-table.tsx`: ô cột ghim lấy nền của hàng), nên nền tối pha sẵn sky-950 với `--card` thay
+ * cho `bg-sky-950/40` có alpha.
+ */
+//  Viết nguyên chữ từng lớp (không ghép chuỗi): Tailwind dò lớp trong mã nguồn, lớp ghép bằng biến sẽ không được sinh CSS.
+export const TOTAL_ROW_CLASS = [
+  'odd:bg-sky-50 even:bg-sky-50 hover:bg-sky-50',
+  'dark:odd:bg-[color-mix(in_oklab,var(--color-sky-950)_40%,var(--card))]',
+  'dark:even:bg-[color-mix(in_oklab,var(--color-sky-950)_40%,var(--card))]',
+  'dark:hover:bg-[color-mix(in_oklab,var(--color-sky-950)_40%,var(--card))]',
+].join(' ')
 /** Cột không tính (Hủy, Giữ hộ): cùng màu với `NOT_COUNTED_CELL_CLASS` của tệp màu dùng chung, giữ màu ở một chỗ. */
 export const OFF_CELL_CLASS = NOT_COUNTED_CELL_CLASS
 export const BAD_CELL_CLASS = 'text-red-700 dark:text-red-400'
@@ -90,4 +103,16 @@ export function ProductCodeLink({ code, siteId, children }: { code: string; site
 /** Ghi chú dưới bảng (lớp `legend` của bản phác). */
 export function TableLegend({ children }: { children: ReactNode }) {
   return <div className="border-t px-1 pt-2 text-xs text-muted-foreground">{children}</div>
+}
+
+/** Bảng nhỏ trong thẻ của trang chi tiết (*Số lượng ở …*, *Các lô của mã này*). */
+export function MiniTable({ head, children }: { head: ReactNode; children: ReactNode }) {
+  return (
+    <div className="mt-2 overflow-x-auto">
+      <table className="w-full text-xs [&_td]:border-b [&_td]:px-2 [&_td]:py-1.5 [&_th]:border-b [&_th]:bg-muted/60 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium">
+        <thead>{head}</thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  )
 }

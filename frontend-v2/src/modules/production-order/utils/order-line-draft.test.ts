@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { OrderDetailLine, OrderPrefillLine } from '../types/production-order'
 import {
+  duplicateOrderLine,
   emptyFreeLine,
   fromDetailLine,
   fromPrefillLine,
@@ -31,6 +32,27 @@ const prefillLine: OrderPrefillLine = {
 const ctx = { companyId: 1, companyName: 'Công ty A', processorName: 'Nơi gia công 1' }
 
 describe('order-line-draft', () => {
+  it('nhân bản dòng: khóa mới, bỏ id và liên kết yêu cầu, giữ mã và số', () => {
+    const source = { ...fromPrefillLine(prefillLine), id: 7, receipt_count: 2, qty_sample: 3 }
+    const copy = duplicateOrderLine(source)
+    expect(copy.key).not.toBe(source.key)
+    expect(copy).toMatchObject({
+      id: null,
+      request_line_id: null,
+      request_code: '',
+      request_company_id: null,
+      qty_available: null,
+      receipt_count: 0,
+      product_id: 1,
+      qty_ordered: 1000,
+      qty_sample: 3,
+    })
+    expect(toOrderLineInput({ ...copy, product_id: 1 })).not.toHaveProperty('id')
+    expect(copy.copied_qty).toBe(true)
+    expect(orderLineHints(copy, { ...ctx, lines: [copy] })).toContain('Số đặt chép từ dòng trên, kiểm lại')
+    expect(toOrderLineInput({ ...copy, product_id: 1 })).not.toHaveProperty('copied_qty')
+  })
+
   it('dòng từ yêu cầu điền sẵn số đặt bằng số còn chờ, không nhắc gì khi khớp', () => {
     const line = fromPrefillLine(prefillLine)
     expect(line).toMatchObject({ qty_available: 1000, qty_ordered: 1000, qty_sample: 0, request_company_id: 1 })

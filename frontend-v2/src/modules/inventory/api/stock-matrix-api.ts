@@ -6,6 +6,9 @@ import type {
   LookupResult,
   LookupSubRow,
   StockItemDetail,
+  StockItemLotsPage,
+  StockItemMovesPage,
+  StockItemOrdersPage,
   StockItemParams,
   TotalMatrixExpand,
   TotalMatrixResult,
@@ -48,6 +51,15 @@ export const stockMatrixApi = {
   /** Màn 7: một mã tại một kho vật lý (`siteId`) hoặc Kho tổng (bỏ trống). */
   item: (productCode: string, params: StockItemParams) =>
     apiGet<StockItemDetail>(`${BASE}/items/${encodeURIComponent(productCode)}`, { params }),
+  /** Màn 7, một trang bảng *Phiếu kho của mã này*, mới nhất trước. */
+  itemMoves: (productCode: string, params: StockItemParams) =>
+    apiGet<StockItemMovesPage>(`${BASE}/items/${encodeURIComponent(productCode)}/moves`, { params }),
+  /** Màn 7, một trang bảng *Đơn mua hàng có mã này*; `date_from`, `date_to` là Ngày đặt. */
+  itemOrders: (productCode: string, params: StockItemParams) =>
+    apiGet<StockItemOrdersPage>(`${BASE}/items/${encodeURIComponent(productCode)}/purchase-orders`, { params }),
+  /** Màn 7, một trang thẻ *Các lô của mã này*. */
+  itemLots: (productCode: string, params: StockItemParams) =>
+    apiGet<StockItemLotsPage>(`${BASE}/items/${encodeURIComponent(productCode)}/lots`, { params }),
   /** Màn 7, khối Hàng vào ra: nhập, xuất, tồn cuối theo tuần hoặc tháng (plan 261219 mục 3). */
   itemFlow: (productCode: string, params: StockItemFlowParams) =>
     apiGet<StockItemFlow>(`${BASE}/items/${encodeURIComponent(productCode)}/flow`, { params }),

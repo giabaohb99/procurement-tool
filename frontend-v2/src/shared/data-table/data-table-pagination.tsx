@@ -16,9 +16,6 @@ import type { DataTablePagination as PaginationProps } from './types'
 /** Số dòng/trang cho người dùng chọn. */
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const
 
-/** Cỡ trang NHỎ NHẤT chọn được — mốc để biết ô chọn số dòng còn nghĩa lý gì không. */
-const SMALLEST_PAGE_SIZE = Math.min(...PAGE_SIZE_OPTIONS)
-
 /**
  * Chân bảng: bên TRÁI chọn số dòng mỗi trang + tổng số bản ghi,
  * bên PHẢI là dãy nút số trang kèm lùi/tiến.
@@ -36,7 +33,12 @@ export function DataTablePagination({
   onPageSizeChange,
   unitLabel,
   alwaysVisible = false,
+  pageSizeOptions = PAGE_SIZE_OPTIONS,
+  showRange = false,
+  hideWhenShort = false,
 }: PaginationProps) {
+  //  Cỡ trang NHỎ NHẤT chọn được — mốc để biết ô chọn số dòng còn nghĩa lý gì không.
+  const smallestPageSize = Math.min(...pageSizeOptions)
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
   const pageItems = getPageItems(page, pageCount)
 
@@ -44,7 +46,7 @@ export function DataTablePagination({
   //  đủ — và nói rõ hơn, vì nó phân biệt được *rỗng vì bộ lọc* với *rỗng vì
   //  chưa có gì*. Thêm dòng "Tổng 0 …" bên dưới chỉ là nói lại cùng điều bằng
   //  giọng máy móc hơn, kèm ba nút bấm không đi đâu được.
-  if (total === 0) return null
+  if (total === 0 || (hideWhenShort && total <= smallestPageSize)) return null
 
   //  ⚠️ **VỪA ĐÚNG MỘT TRANG = dãy nút số trang đã chết.** Hai nút lùi/tiến đều
   //  xám, nút "1" bấm vào vẫn đứng nguyên chỗ cũ. Đo ở tab "Người đang giữ" của
@@ -63,14 +65,19 @@ export function DataTablePagination({
   //  không"* — tức so với cỡ trang NHỎ NHẤT, không so với cỡ trang đang dùng.
   //  Dưới mốc đó thì mọi lựa chọn cho ra cùng một màn hình, lúc ấy nó mới thật
   //  sự không điều khiển gì.
-  const showPageSize = alwaysVisible || total > SMALLEST_PAGE_SIZE
+  const showPageSize = alwaysVisible || total > smallestPageSize
+
+  const totalText = total.toLocaleString('vi-VN')
+  const countText = showRange
+    ? `${((page - 1) * pageSize + 1).toLocaleString('vi-VN')}–${Math.min(page * pageSize, total).toLocaleString('vi-VN')} trong ${totalText} ${unitLabel}`
+    : `Tổng ${totalText} ${unitLabel}`
 
   //  Không còn gì để bấm thì chỉ giữ con số tổng — thứ duy nhất ở đây là THÔNG
   //  TIN chứ không phải nút.
   if (!showPageButtons && !showPageSize) {
     return (
       <div className="mt-3 shrink-0 text-sm text-muted-foreground">
-        Tổng {total.toLocaleString('vi-VN')} {unitLabel}
+        {countText}
       </div>
     )
   }
@@ -82,9 +89,7 @@ export function DataTablePagination({
     <div className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         {!showPageSize ? (
-          <span>
-            Tổng {total.toLocaleString('vi-VN')} {unitLabel}
-          </span>
+          <span>{countText}</span>
         ) : (
           <>
             <span>Hiển thị</span>
@@ -98,11 +103,11 @@ export function DataTablePagination({
                 onPageChange(1)
               }}
             >
-              <SelectTrigger size="sm" className="w-20">
+              <SelectTrigger size="sm" className="w-20" aria-label={showRange ? 'Số dòng mỗi trang' : undefined}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {PAGE_SIZE_OPTIONS.map((option) => (
+                {pageSizeOptions.map((option) => (
                   <SelectItem key={option} value={String(option)}>
                     {option}
                   </SelectItem>
@@ -110,7 +115,7 @@ export function DataTablePagination({
               </SelectContent>
             </Select>
             <span>
-              dòng · Tổng {total.toLocaleString('vi-VN')} {unitLabel}
+              dòng · {countText}
             </span>
           </>
         )}

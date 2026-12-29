@@ -1,7 +1,7 @@
 import type { TimelineState } from '@/shared/ui/timeline-item'
 import { formatMoney } from '@/shared/utils/format-money'
 import { BOOKING_STATUS, type VehicleBooking } from '../types/vehicle-booking'
-import { formatStamp } from './booking-time-format'
+import { formatServerStamp } from './booking-time-format'
 
 /**
  * Trạng thái một chặng xử lý — cùng bộ với điểm đánh dấu dùng chung
@@ -50,7 +50,7 @@ export function buildBookingStages(booking: VehicleBooking): BookingStage[] {
       key: 'created',
       title: 'Tạo phiếu',
       state: 'done',
-      time: formatStamp(booking.created_at),
+      time: formatServerStamp(booking.created_at),
       actor: booking.requester,
       facts: [],
     },
@@ -71,7 +71,7 @@ export function buildBookingStages(booking: VehicleBooking): BookingStage[] {
       key: 'approve',
       title: rejected ? 'Bị từ chối' : 'Trả về yêu cầu chỉnh sửa',
       state: 'stopped',
-      time: formatStamp(booking.approved_at),
+      time: formatServerStamp(booking.approved_at),
       actor: booking.approver_name,
       //  Phiếu TRẢ VỀ không lấy lý do: backend ghi nhật ký trả về bằng mã
       //  `update`, trùng mã với mọi lần sửa phiếu, nên không tách ra được câu
@@ -85,7 +85,7 @@ export function buildBookingStages(booking: VehicleBooking): BookingStage[] {
     key: 'approve',
     title: approved ? 'Đã phê duyệt' : 'Chờ phê duyệt',
     state: approved ? 'done' : 'pending',
-    time: formatStamp(booking.approved_at),
+    time: formatServerStamp(booking.approved_at),
     actor: booking.approver_name,
     facts: [],
   })
@@ -106,7 +106,7 @@ export function buildBookingStages(booking: VehicleBooking): BookingStage[] {
         : 'Đã điều phối'
       : 'Chờ điều phối',
     state: dispatched ? 'done' : 'pending',
-    time: formatStamp(booking.dispatched_at),
+    time: formatServerStamp(booking.dispatched_at),
     actor: booking.dispatched_by_name,
     facts: keepFilled([
       { label: 'Xe', value: booking.assigned_vehicle_label },
@@ -120,10 +120,10 @@ export function buildBookingStages(booking: VehicleBooking): BookingStage[] {
     key: 'complete',
     title: completed ? 'Hoàn thành chuyến' : 'Chưa hoàn thành',
     state: completed ? 'done' : 'pending',
-    time: formatStamp(booking.actual_end_time),
+    time: formatServerStamp(booking.actual_end_time),
     actor: '',
     facts: keepFilled([
-      { label: 'Khởi hành thực tế', value: formatStamp(booking.actual_start_time) },
+      { label: 'Khởi hành thực tế', value: formatServerStamp(booking.actual_start_time) },
       //  `distance_km` và `cost` là SỐ: `0` nghĩa "chưa nhập" ở nghiệp vụ này
       //  (không ai chạy 0 km), nên để rỗng thay vì bày "0 km · 0 đ".
       { label: 'Số km', value: booking.distance_km ? `${booking.distance_km} km` : '' },

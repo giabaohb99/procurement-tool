@@ -82,6 +82,15 @@ Tạo chứng từ mới, không đụng dữ liệu mẫu. Công ty chọn DEGO
 | C8 | SX_KD3 (cùng phòng với SX_KD) | Mở YCSX00047 | Thấy yêu cầu nháp của SX_KD nhưng không có nút *Sửa* | |
 | C9 | SX_CV, rồi SX_CVC (công ty 2) | Tìm DHSX00082 | SX_CV không thấy; SX_CVC thấy | |
 
+### Nhân bản (thêm ngày 28/12)
+
+| Bài | Tài khoản | Làm | Phải thấy | Đạt |
+|---|---|---|---|---|
+| N1 | SX_KD | Mở một yêu cầu bất kỳ, *Nhân bản*, đồng ý | Mở yêu cầu nháp mới, đủ dòng hàng và số lượng; ngày yêu cầu sẵn kho để trống, ghi *Chưa nhập*; các số đã lên đơn, đã nhận về là 0 | |
+| N2 | SX_CV | Mở một đơn bất kỳ, *Nhân bản* | Mở đơn nháp mới, giữ nơi gia công, số đặt, số mẫu; ghi *Không từ yêu cầu*; không có kết quả duyệt, ngày gửi, lần nhập, công nợ; ô đơn giá trống (SX_CV2 thì chép đơn giá) | |
+| N3 | SX_CV | Sửa đơn nháp vừa tạo, *Nhân bản dòng* | Dòng mới nằm ngay dưới, có nhắc *Số đặt chép từ dòng trên, kiểm lại*; đổi mã, sửa số, Lưu | |
+| N4 | SX_KD | Danh sách yêu cầu, bật *Nhân bản* ở đầu trang | Mỗi dòng hiện nút, bấm thì hỏi *Nhân bản yêu cầu* | |
+
 ## 5. Phần D: thanh toán cho nơi gia công
 
 Làm sau Phần A, vì các bước này đổi số ở thẻ Công nợ của DHSX00033. Trước khi làm: đăng xuất rồi đăng nhập lại SX_CV và SX_QL, trình duyệt còn nhớ quyền cũ.

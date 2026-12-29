@@ -62,6 +62,9 @@ export const appRoutes = {
     /** Mô hình kho ba cấp (bao-CR-810 phần C): màn 3 Kho tổng, màn 8 Tồn kho (tra cứu), màn 7 Chi tiết một mã. */
     totalStock: '/inventory/total',
     stockLookup: '/inventory/lookup',
+    /** Màn Lô hàng (plan 261229 mục 3.1, 3.2): danh sách lô và trang một lô. */
+    stockLots: '/inventory/lots',
+    stockLot: (id: number | string) => `/inventory/lots/${id}`,
     stockItems: '/inventory/items',
     /** Quét QR hay mã vạch xem nhanh tồn kho (duoc-CR-906); `?q=` là chuỗi vừa quét. */
     stockScan: '/inventory/scan',

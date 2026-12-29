@@ -7,7 +7,7 @@ import { Card } from '@/shared/ui/card'
 import { CopyButton } from '@/shared/ui/copy-button'
 import { nameInitials } from '@/shared/utils/name-initials'
 import type { VehicleBooking } from '../types/vehicle-booking'
-import { formatStamp } from '../utils/booking-time-format'
+import { formatServerStamp } from '../utils/booking-time-format'
 
 /**
  * Thẻ NGƯỜI YÊU CẦU — danh thiếp gọn thay cho sáu ô "Người tạo / Email / SĐT /
@@ -82,7 +82,7 @@ export function BookingRequesterCard({ booking }: { booking: VehicleBooking }) {
           <CopyButton value={booking.code} label="mã phiếu" className="size-6" />
         </span>
         {booking.created_at && (
-          <span className="tabular-nums">Tạo lúc {formatStamp(booking.created_at)}</span>
+          <span className="tabular-nums">Tạo lúc {formatServerStamp(booking.created_at)}</span>
         )}
       </div>
     </Card>

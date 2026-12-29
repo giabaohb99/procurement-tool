@@ -27,3 +27,18 @@ export function canRefundRequest(
 export function prefillInvoiceDate(row: Pick<Payable, 'source_type' | 'invoice_date'>): string {
   return row.source_type === 'production' ? row.invoice_date || '' : ''
 }
+
+/**
+ * *Gửi duyệt* (bao-CR-590): phiếu còn sửa được thì lưu trước, lưu hỏng thì không gửi. Lỗi máy chủ (400...) đã được
+ * `http-client` báo cho người dùng nên ở đây nuốt lỗi và trả `false`, khỏi để lại "Uncaught (in promise)" ở console
+ * (Agent 4 soát dev 28/12). Trả `true` khi gửi được.
+ */
+export async function saveThenSubmit(editable: boolean, save: () => Promise<unknown>, submit: () => Promise<unknown>) {
+  try {
+    if (editable) await save()
+    await submit()
+    return true
+  } catch {
+    return false
+  }
+}

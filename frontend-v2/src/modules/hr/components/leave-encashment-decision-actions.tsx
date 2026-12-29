@@ -5,6 +5,7 @@ import { LeaveEngineDecisionActions, type EngineDecisionFace } from './leave-eng
 
 interface LeaveEncashmentDecisionActionsProps {
   requestId: number
+  onDecided?: (decision: ApprovalDecision) => void
 }
 
 const FACES: Record<ApprovalDecision, EngineDecisionFace> = {
@@ -33,7 +34,7 @@ const FACES: Record<ApprovalDecision, EngineDecisionFace> = {
 }
 
 /** Ba nút duyệt qua BỘ MÁY trên trang chi tiết phiếu thanh toán nghỉ phép (chỉ khi tôi có việc treo trên phiếu). */
-export function LeaveEncashmentDecisionActions({ requestId }: LeaveEncashmentDecisionActionsProps) {
+export function LeaveEncashmentDecisionActions({ requestId, onDecided }: LeaveEncashmentDecisionActionsProps) {
   const { data } = useLeaveEncashmentToApprove(requestId > 0)
   const row = data?.items.find((item) => item.id === requestId)
   //  Duyệt chặng cuối sinh YCTT bên Tài chính: làm mới cả nhánh `finance` để danh sách YCTT thấy phiếu mới.
@@ -42,6 +43,7 @@ export function LeaveEncashmentDecisionActions({ requestId }: LeaveEncashmentDec
       instanceId={row?.task.instance_id}
       faces={FACES}
       alsoInvalidate={[queryKeys.finance.all]}
+      onDecided={onDecided}
     />
   )
 }

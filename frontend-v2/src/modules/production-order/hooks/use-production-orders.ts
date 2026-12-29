@@ -139,19 +139,31 @@ export function useProductionOrder(id: number | null) {
   })
 }
 
+interface SaveOrderVariables {
+  id: number | null
+  input: OrderSaveInput
+}
+
 /**
- * Lưu cả đơn. Báo thành công, cảnh báo vàng của máy chủ, và câu duyệt lại từ đầu ở đây để trang chỉ lo
- * chuyển sang chi tiết. Lỗi máy chủ đã có thông báo tự động ở `httpClient`; lỗi dữ liệu mẫu phải tự báo.
+ * Lưu cả đơn. Báo thành công, cảnh báo vàng của máy chủ, và câu duyệt lại từ đầu ở đây để trang chỉ lo phần màn.
+ * Lỗi máy chủ đã có thông báo tự động ở `httpClient`; lỗi dữ liệu mẫu phải tự báo.
  */
 export function useSaveProductionOrder() {
+  const queryClient = useQueryClient()
   const invalidate = useInvalidateWaiting()
   return useMutation({
-    mutationFn: ({ id, input }: { id: number | null; input: OrderSaveInput }) => saveProductionOrder(id, input),
+    mutationFn: ({ id, input }: SaveOrderVariables) => saveProductionOrder(id, input),
     onSuccess: (result, { id }) => {
       toast.success(id === null ? `Đã tạo đơn ${result.code}` : `Đã lưu đơn ${result.code}`)
       showWarnings(result.warnings)
       if (result.approval_reset) toast.info('Đã đổi nơi gia công hoặc công ty: lần gửi duyệt sau bảy bộ phận duyệt lại từ đầu')
-      return invalidate()
+      //  Máy chủ trả gói chính đầy đủ: đặt thẳng vào bộ đệm, tải lại có hỏng thì trang cũng không quay về số cũ.
+      if (id !== null && 'lines' in result) queryClient.setQueryData(queryKeys.productionOrder.detail(id), result)
+      return Promise.all([
+        invalidate(),
+        queryClient.invalidateQueries({ queryKey: queryKeys.approval.all }),
+        queryClient.invalidateQueries({ queryKey: ['audit-logs', 'production_order'] }),
+      ])
     },
     onError: (error) => {
       if (error instanceof MockApiError) toast.error(extractErrorMessage(error))
@@ -213,7 +225,7 @@ export function useOrderMutations(id: number) {
       onError,
     }),
     submit: useMutation({
-      mutationFn: () => submitProductionOrder(id),
+      mutationFn: (updatedAt: string | undefined) => submitProductionOrder(id, updatedAt),
       onSuccess: (result) => settle(result, `Đã gửi duyệt ${result.code}`),
       onError,
     }),

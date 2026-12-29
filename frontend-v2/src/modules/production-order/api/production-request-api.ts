@@ -12,6 +12,7 @@ import type {
   RequestProductOption,
   RequestReceipts,
 } from '../types/production-request'
+import type { CopyResult, IdCode } from '../types/common'
 import { isMock } from './data-source'
 import * as mock from './production-request-mock'
 
@@ -71,6 +72,12 @@ export const productionRequestApi = {
     return id === null
       ? apiPost<ProductionRequestDetail>(URL, input)
       : apiPut<ProductionRequestDetail>(`${URL}/${id}`, input)
+  },
+
+  /** Nhân bản thành yêu cầu nháp mới (plan điều 58, hợp đồng 8.5). */
+  copy: async (id: number): Promise<CopyResult> => {
+    const created = isMock('request') ? await mock.copyRequest(id) : await apiPost<IdCode>(`${URL}/${id}/copy`, {})
+    return { ...created, message: `Đã nhân bản thành yêu cầu nháp ${created.code}` }
   },
 
   submit: (id: number) =>

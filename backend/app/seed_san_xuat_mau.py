@@ -249,7 +249,7 @@ class Seeder:
         req_lines = [RequestLineIn(product_id=self.products[code].id, qty_carton=D(str(cartons)), pack_size=pack,
                                    need_date=self.today + timedelta(days=30 + i * 5),
                                    wish_processor_id=self.processors[proc].id if proc is not None else None,
-                                   request_kind="Mới")
+                                   request_kind=2 if i == 1 else 1)   # dòng thứ hai là Xử lý (plan điều 59)
                      for i, (code, cartons, pack, proc) in enumerate(lines)]
         data = RequestIn(company_id=company_id, brand_id=(brand_id or self.brand_id) if brand else None,
                          request_date=self.today - timedelta(days=days_ago), note=self.note(key, text), submit=False,

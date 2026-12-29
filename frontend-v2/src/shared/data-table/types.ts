@@ -187,6 +187,12 @@ export interface DataTablePagination {
   unitLabel: string
   /** Luôn hiện ô chọn số dòng và nút trang, kể cả khi danh sách chỉ vừa một trang. Mặc định chúng tự ẩn. */
   alwaysVisible?: boolean
+  /** Các cỡ trang cho chọn; vắng là 10, 20, 50, 100. */
+  pageSizeOptions?: readonly number[]
+  /** Ghi *1–10 trong 247 phiếu* thay cho *Tổng 247 phiếu*. */
+  showRange?: boolean
+  /** Số dòng không quá cỡ trang nhỏ nhất thì ẩn hẳn thanh phân trang, kể cả dòng tổng số. */
+  hideWhenShort?: boolean
 }
 
 /** Trạng thái bảng được nhớ lại giữa các phiên (localStorage). */

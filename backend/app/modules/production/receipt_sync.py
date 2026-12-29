@@ -24,6 +24,7 @@ khác thì ghi theo đơn vị giao dịch với hệ số chung ở danh mục 
 import logging
 import random
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
@@ -175,10 +176,14 @@ def _sync(db: Session, receipt, actor_id: int, aligned_undo: bool = False) -> Sy
     live = _live_docs(db, receipt.id)
     reason = f"Đơn {order.code or order.id} lần nhập {receipt.receipt_no}"
 
+    undo_mode = "fallback" if aligned_undo else "original"
     if removing:
-        #  Mới trước cũ sau: phiếu chuyển ngược phần chênh (lập sau) gỡ trước phiếu xuôi của nó.
-        for doc, _qty in reversed(live):
-            _cancel(posting_service, db, doc, actor_id, f"{reason}: {'bỏ lần nhập' if receipt.is_cancelled else 'số về 0'}")
+        #  Mới trước cũ sau: phiếu chuyển ngược phần chênh (lập sau) gỡ trước phiếu xuôi của nó. Gỡ đúng ngày phiếu gốc
+        #  trước (A1 28/12: tồn từng ngày và số cuối tháng gửi Kế toán đúng); Kho chặn thì làm lại với ngày hôm nay.
+        with _undo_or_retry(aligned_undo):
+            for doc, _qty in reversed(live):
+                _cancel(posting_service, db, doc, actor_id,
+                        f"{reason}: {'bỏ lần nhập' if receipt.is_cancelled else 'số về 0'}", mode=undo_mode, qty=_qty)
         state = ProductionReceiptState.REMOVED if receipt.is_cancelled else ProductionReceiptState.POSTED
         return _finish(db, receipt, state, ZERO, None, actor_id)
 
@@ -218,32 +223,41 @@ def _sync(db: Session, receipt, actor_id: int, aligned_undo: bool = False) -> Sy
     #  * phiếu CHUYỂN: hủy phiếu cũ trước (hàng về lại kho đi), rồi mới xác nhận phiếu mới.
     new_doc = _create(db, plan, receipt, order, line, qty, actor_id)
     if plan.doc_type == int(StockDocType.RECEIPT):
-        _post(posting_service, db, new_doc, actor_id, plan.to_warehouse_id)
-        for doc, _q in live:
-            _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập")
+        #  Phiếu NHẬP: ghi mới trước rồi gỡ cũ (không thiếu khi hàng đã nhận về một phần). Gỡ ngày gốc trước, dự phòng hôm nay.
+        with _undo_or_retry(aligned_undo):
+            _post(posting_service, db, new_doc, actor_id, plan.to_warehouse_id)
+            for doc, _q in live:
+                _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập", mode=undo_mode, qty=_q)
     else:
         #  Phiếu gỡ mang NGÀY GỐC trước (A1 28/12: báo cáo tồn theo từng ngày đúng ở mọi ngày); Kho chặn thì cả lượt làm lại
         #  với ngày gỡ khớp phiếu mới (`_undo_date`, Agent 6 T47). Tháng đã chốt: ngày hôm nay như cũ.
-        undo_to = plan.doc_date if aligned_undo else None
-        try:
+        with _undo_or_retry(aligned_undo):
             if _post_transfer_first(db, plan, line, live, qty):
                 #  Agent 4 rà 28/12: đổi ngày / kho / lô của lần nhận về sau khi đã có trả hàng và phiếu ngược (F2.000,
                 #  B500): hủy cũ trước thì kho công ty thiếu giữa chừng. Thử trên số tồn hiện có, đi được thì chuyển mới
                 #  trước rồi gỡ cũ (cũ trước mới sau).
                 _post(posting_service, db, new_doc, actor_id, plan.to_warehouse_id)
                 for doc, _q in live:
-                    _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập", undo_to, original=not aligned_undo,
-                            qty=_q)
+                    _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập", mode=undo_mode,
+                            new_date=plan.doc_date, qty=_q)
             else:
                 for doc, _q in reversed(live):
-                    _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập", undo_to, original=not aligned_undo,
-                            qty=_q)
+                    _cancel(posting_service, db, doc, actor_id, f"{reason}: sửa lần nhập", mode=undo_mode,
+                            new_date=plan.doc_date, qty=_q)
                 _post(posting_service, db, new_doc, actor_id, plan.to_warehouse_id)
-        except _SyncFail:
-            if not aligned_undo:
-                raise _UndoRetry() from None
-            raise
     return _finish(db, receipt, ProductionReceiptState.POSTED, qty, new_doc, actor_id)
+
+
+@contextmanager
+def _undo_or_retry(aligned_undo: bool):
+    """Lượt gỡ ngày gốc bị Kho chặn thì báo `_UndoRetry` để cả lượt làm lại với ngày dự phòng (một lần)."""
+    try:
+        yield
+    except _SyncFail as fail:
+        #  Chỉ lỗi tồn âm theo NGÀY mới đổi được bằng ngày gỡ; thiếu tồn hiện tại thì ngày nào cũng thiếu (Agent 4 rà 28/12).
+        if not aligned_undo and "Ghi lùi" in str(fail):
+            raise _UndoRetry() from None
+        raise
 
 
 def _post_transfer_first(db: Session, plan: _Plan, line, live: list[tuple], qty: Decimal) -> bool:
@@ -419,21 +433,32 @@ def _receive_all(db: Session, send, to_sub: int, actor_id: int) -> None:
         raise _SyncFail(_issue_message(result.errors, "Phiếu nhận ở kho đến chưa xác nhận được"))
 
 
-def _cancel(posting_service, db: Session, doc, actor_id: int, reason: str, new_date=None, *,
-            original: bool = False, qty: Decimal | None = None) -> None:
+def _cancel(posting_service, db: Session, doc, actor_id: int, reason: str, *, mode: str | None = None, new_date=None,
+            qty: Decimal | None = None) -> None:
     """Hủy phiếu (sinh phiếu đảo). Phiếu GỬI đã nhận thì hủy các phiếu nhận của nó trước, rồi mới hủy phiếu gửi.
-    Khi lập lại cả phiếu chuyển: `original` là gỡ ở ngày của chính phiếu gốc; `new_date` là gỡ ở ngày khớp phiếu thay thế
-    (`_undo_date`). Cả hai trống là ngày hôm nay như cũ. Tháng đã chốt luôn về ngày hôm nay."""
+    `mode` "original": gỡ ở ngày của chính phiếu gốc. "fallback" (lượt làm lại khi Kho chặn ngày gốc): gỡ ở ngày khớp
+    phiếu thay thế `new_date` nếu có (`_undo_date`), không thì ngày hôm nay, kèm ghi chú khoảng ngày tồn lệch. Trống là
+    ngày hôm nay như cũ. Tháng đã chốt luôn về ngày hôm nay, không ghi chú."""
     from app.modules.stock.model import StockDoc
 
-    on_date = _undo_date(db, doc, doc.doc_date if original else new_date) if (original or new_date) else None
-    if new_date and not original and doc.doc_date and on_date != doc.doc_date:
-        #  Dự phòng (A1 28/12): ghi rõ để đếm được bao nhiêu ca báo cáo tồn theo ngày lệch, lệch từ ngày nào tới ngày nào.
+    original_date = _undo_date(db, doc, doc.doc_date) if doc.doc_date else None    # None: tháng gốc đã chốt
+    if mode == "original":
+        on_date = original_date
+    elif mode == "fallback":
+        on_date = _undo_date(db, doc, new_date) if new_date else None
+    else:
+        on_date = None
+    if mode in ("original", "fallback") and doc.doc_date and on_date != doc.doc_date \
+            and (mode == "fallback" or original_date is None):
+        #  Gỡ không đúng ngày gốc (A1 28/12): ghi rõ để đếm được bao nhiêu ca báo cáo tồn theo ngày lệch, lệch từ ngày nào
+        #  tới ngày nào. Hai lý do: Kho chặn ngày gốc (lượt dự phòng), hoặc tháng gốc đã chốt sổ (Agent 6 bắt 28/12).
         until = (on_date or vn_today()) - timedelta(days=1)
         when = f"ngày {on_date:%d/%m/%Y}" if on_date else "ngày hôm nay"
         span = (f"; báo cáo tồn từ ngày {doc.doc_date:%d/%m/%Y} tới {until:%d/%m/%Y} lệch {_qty_text(qty)}"
                 if qty is not None and until >= doc.doc_date else "")
-        reason = f"{reason}; gỡ {when} vì Kho không cho ghi lùi về ngày gốc{span}"
+        why = (f"tháng {doc.doc_date:%m/%Y} đã chốt sổ" if original_date is None
+               else "Kho không cho ghi lùi về ngày gốc")
+        reason = f"{reason}; gỡ {when} vì {why}{span}"
 
     if doc.dest_warehouse_id:
         received = (db.query(StockDoc)
@@ -446,7 +471,13 @@ def _cancel(posting_service, db: Session, doc, actor_id: int, reason: str, new_d
 
 
 def _cancel_one(posting_service, db: Session, doc, actor_id: int, reason: str, on_date=None) -> None:
-    result = posting_service.cancel_stock_doc(db, doc.id, actor_id, reason[:500], on_date, allow_auto=True)
+    from app.modules.stock.posting_service import ConcurrentWrite
+
+    try:
+        result = posting_service.cancel_stock_doc(db, doc.id, actor_id, reason[:500], on_date, allow_auto=True,
+                                                  retry=False)
+    except ConcurrentWrite:
+        raise _Busy() from None     # giao dịch đã lùi cả lượt: `sync_receipt` làm lại từ đầu, không ghi nửa chừng
     if not result.posted:
         raise _SyncFail(_issue_message(result.errors, f"Không hủy được phiếu kho {doc.doc_no or doc.code}"))
 
@@ -460,9 +491,7 @@ def _undo_date(db: Session, doc, new_date):
     from app.modules.stock.model import StockPeriod
     from app.modules.stock.rules import PERIOD_CLOSED
 
-    if doc.doc_date is None or int(doc.doc_type) != int(StockDocType.TRANSFER):
-        #  Phiếu NHẬP gỡ ngày hôm nay như cũ: hàng thừa ra từ ngày gốc tới hôm nay không làm âm; ghi lùi lại có thể âm nếu
-        #  hàng đã chuyển đi sau ngày gốc. Chỉ phiếu CHUYỂN (nhận về, trả hàng, chuyển ngược) mới thiếu giữa chừng ở kho đi.
+    if doc.doc_date is None or new_date is None:
         return None
     if new_date < doc.doc_date:
         #  Agent 6 đo 28/12: gỡ trước ngày gốc một hôm trừ kho đến vào ngày chưa có hàng (28 sang 22, 22 sang 21...). Sửa

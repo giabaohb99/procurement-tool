@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Copy, Pencil, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { LinesTable } from '@/shared/data-table/lines-table'
@@ -21,15 +21,18 @@ import { RequestProductSelect } from './request-product-select'
 const COLUMNS: LinesTableColumn[] = [
   { key: 'line_no', header: 'No.', width: 44, align: 'center' },
   { key: 'request_code', header: 'Từ yêu cầu', width: 100 },
-  { key: 'product_code', header: 'Mã hàng *', width: 140, minWidth: 120, hideable: false },
-  { key: 'product_name', header: 'Tên sản phẩm', width: 180, wrap: true },
+  { key: 'product_code', header: 'Mã hàng *', width: 130, minWidth: 120, hideable: false },
+  { key: 'product_name', header: 'Tên sản phẩm', width: 160, wrap: true },
   { key: 'unit_name', header: 'ĐVT', width: 56, compactHidden: true },
-  { key: 'wish_processor_name', header: 'NCC Kinh doanh đề xuất', width: 150, wrap: true, compactHidden: true },
+  { key: 'wish_processor_name', header: 'NCC Kinh doanh đề xuất', width: 140, wrap: true, compactHidden: true },
   { key: 'qty_available', header: 'Còn chờ lên đơn', width: 110, align: 'right' },
-  { key: 'qty_ordered', header: 'SL đặt *', width: 130, minWidth: 120, hideable: false },
-  { key: 'qty_sample', header: 'SL mẫu Lab', width: 100 },
-  { key: 'actions', header: 'Thao tác', width: 64, align: 'center', hideable: false },
+  { key: 'qty_ordered', header: 'SL đặt *', width: 120, minWidth: 120, hideable: false },
+  { key: 'qty_sample', header: 'SL mẫu Lab', width: 90 },
+  { key: 'actions', header: 'Thao tác', width: 84, align: 'center', hideable: false },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
+
+/** Trang chi tiết có thêm nút mở popup dòng ở cột Thao tác. */
+const COLUMNS_WITH_OPEN = COLUMNS.map((column) => (column.key === 'actions' ? { ...column, width: 116 } : column))
 
 interface OrderFormLinesTableProps {
   lines: OrderLineDraft[]
@@ -40,10 +43,14 @@ interface OrderFormLinesTableProps {
   errors: Record<number, OrderLineErrors>
   onChangeLine: (index: number, line: OrderLineDraft) => void
   onRemoveLine: (index: number) => void
+  /** Nhân bản dòng: dòng mới nằm ngay dưới dòng gốc. */
+  onDuplicateLine: (index: number) => void
+  /** Mở popup dòng (chi tiết và nhập kho) của dòng đã lưu; trang tạo không truyền. */
+  onOpenLine?: (lineId: number) => void
   actions?: ReactNode
 }
 
-/** Bảng dòng của trang tạo, sửa Đơn hàng sản xuất (M6). */
+/** Bảng dòng gõ được của Đơn hàng sản xuất: trang tạo (M6) và trang chi tiết khi đơn còn nháp hoặc bị trả lại. */
 export function OrderFormLinesTable({
   lines,
   free,
@@ -51,6 +58,8 @@ export function OrderFormLinesTable({
   errors,
   onChangeLine,
   onRemoveLine,
+  onDuplicateLine,
+  onOpenLine,
   actions,
 }: OrderFormLinesTableProps) {
   const ctx: OrderHintContext = { ...hintContext, lines }
@@ -76,7 +85,8 @@ export function OrderFormLinesTable({
       case 'request_code':
         return line.request_code || <span className="text-muted-foreground">không</span>
       case 'product_code':
-        if (!free || line.request_line_id != null) {
+        //  Dòng không từ yêu cầu (kể cả dòng vừa nhân bản ở đơn từ yêu cầu) chọn mã được.
+        if (line.request_line_id != null) {
           return withError('product_id', <span className="font-semibold">{line.product_code}</span>)
         }
         return withError(
@@ -118,7 +128,7 @@ export function OrderFormLinesTable({
             aria-label={`Số đặt dòng ${position}`}
             value={line.qty_ordered}
             className={cn('h-8', lineErrors.qty_ordered && 'border-destructive')}
-            onChange={(value) => onChangeLine(index, { ...line, qty_ordered: value })}
+            onChange={(value) => onChangeLine(index, { ...line, qty_ordered: value, copied_qty: false })}
           />,
           hints.map((hint) => (
             <p key={hint} data-line-hint className="text-xs whitespace-normal text-amber-700 dark:text-amber-400">
@@ -138,21 +148,57 @@ export function OrderFormLinesTable({
           />,
         )
       case 'actions': {
-        if (lines.length <= 1) return null
         const locked = line.receipt_count > 0
+        //  Dòng chưa lưu, hay vừa đổi mã hàng mà chưa lưu, thì máy chủ chưa có đúng dòng đó để ghi lần nhập.
+        const openTitle =
+          line.id === null
+            ? 'Lưu đơn rồi mới mở được chi tiết dòng'
+            : line.product_changed
+              ? 'Dòng vừa đổi mã hàng, lưu đơn rồi mới mở được chi tiết'
+              : `Chi tiết & nhập kho (${line.receipt_count} lần)`
         return (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-8 text-destructive"
-            disabled={locked}
-            title={locked ? 'Dòng đã có lần nhập, không bỏ được' : 'Bỏ dòng'}
-            aria-label={`Bỏ dòng ${position}`}
-            onClick={() => onRemoveLine(index)}
-          >
-            <X className="size-4" />
-          </Button>
+          <div className="flex items-center justify-center">
+            {onOpenLine && (
+              <span title={openTitle}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-8"
+                  disabled={line.id === null || line.product_changed}
+                  aria-label={`${openTitle} dòng ${position}`}
+                  onClick={() => line.id !== null && onOpenLine(line.id)}
+                >
+                  <Pencil className="size-4" />
+                </Button>
+              </span>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              title="Nhân bản dòng"
+              aria-label={`Nhân bản dòng ${position}`}
+              onClick={() => onDuplicateLine(index)}
+            >
+              <Copy className="size-4" />
+            </Button>
+            {lines.length > 1 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8 text-destructive"
+                disabled={locked}
+                title={locked ? 'Dòng đã có lần nhập, không bỏ được' : 'Bỏ dòng'}
+                aria-label={`Bỏ dòng ${position}`}
+                onClick={() => onRemoveLine(index)}
+              >
+                <X className="size-4" />
+              </Button>
+            )}
+          </div>
         )
       }
       default:
@@ -163,7 +209,7 @@ export function OrderFormLinesTable({
   return (
     <div className="space-y-2">
       <LinesTable
-        columns={COLUMNS}
+        columns={onOpenLine ? COLUMNS_WITH_OPEN : COLUMNS}
         rows={lines}
         storageKey="production-order-form-lines"
         rowKey={(line) => line.key}

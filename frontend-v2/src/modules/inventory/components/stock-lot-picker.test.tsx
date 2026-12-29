@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -146,45 +146,27 @@ describe('ô Lô của dòng phiếu (thiết kế lô 08 mục 3.2, 3.3)', () =
     expect(payload.lines[0]).toMatchObject({ lot_id: null, lot_source: LOT_SOURCE.USER })
   })
 
-  it('phiếu nhập: gõ số lô mới, ghi hạn dùng, bấm Tạo lô', async () => {
+  it('phiếu xuất: quét đúng số lô rồi Enter thì chọn luôn, không phân biệt hoa thường', async () => {
     const user = userEvent.setup()
-    apiPost.mockResolvedValue({ id: 30, lot_no: 'N2612-01', exp_date: null })
-    const update = renderLot(emptyLine({ ...product, qty: 10 }), { docType: STOCK_DOC_TYPE_CODE.RECEIPT })
+    const update = renderLot(emptyLine({ ...product, qty: 5 }))
     await user.click(screen.getByRole('button', { name: 'Lô dòng 1' }))
-    await screen.findByRole('option', { name: /A2612-07/ })
-    await user.type(screen.getByLabelText('Số lô'), ' N2612-01 ')
-    await user.click(screen.getByRole('button', { name: /Tạo lô N2612-01/ }))
-    await waitFor(() => expect(update).toHaveBeenCalled())
-    expect(apiPost).toHaveBeenCalledWith(
-      '/api/stock/lots',
-      { product_id: 3, supplier_id: null, lot_no: 'N2612-01', mfg_date: null, exp_date: null },
-      expect.anything(),
-    )
-    expect(update).toHaveBeenCalledWith({ lot_id: 30, lot_no: 'N2612-01', lot_source: LOT_SOURCE.USER, exp_date: null })
+    await screen.findAllByRole('option')
+    await user.type(screen.getByLabelText('Số lô'), 'b1015{Enter}')
+    expect(update).toHaveBeenCalledWith({ lot_id: 12, lot_no: 'B1015', lot_source: LOT_SOURCE.USER, exp_date: '2099-06-15' })
   })
 
-  it('phiếu nhập có đối tác: gợi ý chỉ lô của nhà cung cấp đó; cùng số lô của nhà cung cấp khác vẫn tạo được lô mới', async () => {
+  it('phiếu xuất: số lô không có trong kho thì báo, không chọn, không có chỗ tạo lô', async () => {
     const user = userEvent.setup()
-    apiGet.mockImplementation((url: string) =>
-      Promise.resolve(
-        url === '/api/stock/lots'
-          ? [
-              { id: 21, lot_no: 'A2612-07', exp_date: null, supplier_id: 7 },
-              { id: 22, lot_no: 'N2612-01', exp_date: null, supplier_id: 9 },
-              { id: 23, lot_no: 'K0101', exp_date: null, supplier_id: null },
-            ]
-          : { items: [], total: 0 },
-      ),
-    )
-    apiPost.mockResolvedValue({ id: 30, lot_no: 'N2612-01', exp_date: null })
-    renderLot(emptyLine({ ...product, qty: 10 }), { docType: STOCK_DOC_TYPE_CODE.RECEIPT, supplierId: 7 })
+    const update = renderLot(emptyLine({ ...product, qty: 5 }))
     await user.click(screen.getByRole('button', { name: 'Lô dòng 1' }))
-    await screen.findByRole('option', { name: /A2612-07/ })
-    expect(screen.getAllByRole('option')).toHaveLength(1)
-    await user.type(screen.getByLabelText('Số lô'), 'N2612-01')
-    await user.click(screen.getByRole('button', { name: /Tạo lô N2612-01/ }))
-    await waitFor(() => expect(apiPost).toHaveBeenCalled())
-    expect(apiPost.mock.calls[0][1]).toMatchObject({ product_id: 3, supplier_id: 7, lot_no: 'N2612-01' })
+    await screen.findAllByRole('option')
+    await user.type(screen.getByLabelText('Số lô'), 'LA-99{Enter}')
+    expect(screen.getByRole('status')).toHaveTextContent('Kho này không có lô LA-99.')
+    //  Mới đúng một phần số cũng không tự chọn: quét thiếu chữ mà lấy nhầm lô là sai hàng.
+    await user.clear(screen.getByLabelText('Số lô'))
+    await user.type(screen.getByLabelText('Số lô'), 'B10{Enter}')
+    expect(update).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: /Tạo lô/ })).toBeNull()
   })
 
   it('dòng theo ĐMH giữ lô của màn nhận hàng: chỉ xem, kèm hạn dùng', () => {

@@ -33,6 +33,7 @@ import type { ProductionRequestDetail, RequestOption } from '../types/production
 import { readFieldErrors } from '../utils/order-line-draft'
 import { todayIso } from '../utils/parse-typed-date'
 import {
+  duplicateRequestLine,
   emptyRequestLine,
   parseLineErrors,
   toRequestLineDraft,
@@ -155,6 +156,13 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
     setLineErrors({})
     setDirty(true)
   }
+  /** Dòng nhân bản nằm ngay dưới dòng gốc, con trỏ vào ô mã hàng của nó để đổi mã. */
+  const duplicateLine = (index: number) => {
+    setLines((current) => [...current.slice(0, index + 1), duplicateRequestLine(current[index]), ...current.slice(index + 1)])
+    setLineErrors({})
+    setDirty(true)
+    setTimeout(() => formRef.current?.querySelector<HTMLElement>(`[aria-label="Mã hàng dòng ${index + 2}"]`)?.focus())
+  }
   const markDateInvalid = (lineKey: string, invalid: boolean) =>
     setInvalidDateKeys((current) => {
       const next = new Set(current)
@@ -255,7 +263,7 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
         <FormCard title="Thông tin chung" icon={FileText}>
           {request && <RequestReasonBanner status={request.status} reason={request.decision_reason} />}
           <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-            <LockedInfoField label="Số yêu cầu">{request?.code ?? '— (phiếu nháp)'}</LockedInfoField>
+            {request?.code && <LockedInfoField label="Số yêu cầu">{request.code}</LockedInfoField>}
             <LockedInfoField label="Ngày lập">{formatDate(requestDate)}</LockedInfoField>
             <RequiredSelect
               label="Công ty"
@@ -306,6 +314,7 @@ function RequestForm({ request }: { request: ProductionRequestDetail | null }) {
             errors={lineErrors}
             onChangeLine={changeLine}
             onRemoveLine={removeLine}
+            onDuplicateLine={duplicateLine}
             onOpenLine={setOpenLineIndex}
             onDateInvalid={markDateInvalid}
           />

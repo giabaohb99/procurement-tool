@@ -15,10 +15,10 @@ from decimal import Decimal
 from fastapi import HTTPException
 from sqlalchemy import func
 
-from app.core.stock_codes import StockOwner
 from app.core.vn_time import vn_today
 from app.modules.product.model import Product
 
+from .counted_rows import counted_cond, counted_warehouse_ids
 from .item_detail import _ledger_query, _parse_date, internal_doc_ids
 from .model import StockLedger
 from .stock_matrix import ZERO, Viewer, param_int
@@ -69,9 +69,12 @@ def build_item_flow(viewer: Viewer, product_code: str, params: dict) -> dict:
     start, end, bucket = read_range(params)
     site_id = param_int(params, "site_id")
     site = load_site(db, site_id) if site_id is not None else None
-    warehouse_ids = load_tree(db).sub_ids(site.id) if site is not None else None
+    tree = load_tree(db)
+    warehouse_ids = tree.sub_ids(site.id) if site is not None else None
+    #  L-4 (A1 chốt 29/12): một cách tính cho cả trang chi tiết mã: chỉ các ngăn cộng vào tồn (không Chờ hủy, Giữ hộ), như ô
+    #  tồn và Tồn sau; chuyển Dùng được sang Chờ hủy là một lần xuất.
     base = (_ledger_query(viewer, product, warehouse_ids, param_int(params, "company_id"), param_int(params, "brand_id"))
-            .filter(StockLedger.owner_type == int(StockOwner.OWN)))
+            .filter(counted_cond(StockLedger, counted_warehouse_ids(tree))))
     opening = Decimal(str(base.filter(StockLedger.doc_date < start)
                           .with_entities(func.coalesce(func.sum(StockLedger.qty), 0)).scalar() or 0))
     rows = (base.filter(StockLedger.doc_date >= start, StockLedger.doc_date <= end)
