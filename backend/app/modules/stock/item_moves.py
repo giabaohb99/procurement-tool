@@ -6,7 +6,8 @@
 - `sort`: `date`, `doc_code`, `in_qty`, `out_qty`, dấu trừ là giảm; mặc định `-date` (mới nhất trước, cùng ngày thì ghi sổ sau
   trước, rồi id giảm); `sort=date` ngược lại hoàn toàn. Các cột khác bằng nhau thì xếp tiếp mới nhất trước;
 - `balance_qty`, `balance_value` (*Tồn sau*) luôn theo thứ tự thời gian trên mọi dòng sổ của mã trong phạm vi và bộ lọc
-  (kể cả trước kỳ), không theo `sort`: một câu cộng nhóm theo dòng của trang (`_balances`), không nạp cả sổ lên bộ nhớ;
+  (kể cả trước kỳ), không theo `sort`, chỉ cộng các ngăn tính vào tồn (không Chờ hủy, Giữ hộ; dòng chỉ chạm hai ngăn đó vẫn liệt
+  kê, `counted` false, Tồn sau không đổi), nên Tồn sau của dòng mới nhất bằng ô tồn cùng bộ lọc: một câu cộng nhóm theo dòng của trang (`_balances`), không nạp cả sổ lên bộ nhớ;
 - `opening_qty`, `opening_value`: tồn ngay trước dòng cũ nhất của trang khi xếp theo ngày; trang rỗng là tồn đầu kỳ;
   `null` khi lọc `serial` hoặc xếp theo cột khác. Lọc `serial` là lịch sử vào ra của một cái, bỏ giới hạn kỳ (R7);
 - trống kỳ là từ đầu tháng tới hôm nay, như đường chi tiết.
@@ -27,6 +28,7 @@ from app.modules.product.model import Product
 from . import item_serials
 from .item_detail import (_ledger_query, _parse_date, can_see_orders, doc_describer, internal_doc_ids, move_dict, po_lines,
                           po_rows)
+from .counted_rows import counted_cond, counted_warehouse_ids, is_counted
 from .model import StockDoc, StockLedger
 from .stock_matrix import ZERO, Viewer, param_int
 from .warehouse_admin import load_site
@@ -87,17 +89,19 @@ def _up_to(row):
                         and_(StockLedger.posted_at == row.posted_at, StockLedger.id <= row.id))))
 
 
-def _balances(base, rows) -> dict[int, tuple[Decimal, Decimal]]:
+def _balances(base, rows, counted) -> dict[int, tuple[Decimal, Decimal]]:
     """*Tồn sau* (số, tiền) của từng dòng trong trang theo thứ tự thời gian trên mọi dòng sổ của `base`, không nạp cả sổ:
     một câu cộng các dòng sổ tới dòng mới nhất của trang, chia nhóm theo dòng trang đứng ngay sau (nhóm j là các dòng sau dòng
-    j-1 tới hết dòng j), rồi cộng dồn các nhóm. Trang đổi thứ tự xếp vẫn ra cùng số."""
+    j-1 tới hết dòng j), rồi cộng dồn các nhóm. Trang đổi thứ tự xếp vẫn ra cùng số. Chỉ cộng dòng sổ `counted` (ngăn cộng
+    vào tồn, `counted_rows`): L-4, A1 chốt 29/12, Tồn sau không gồm Chờ hủy, Giữ hộ, khớp ô tồn của trang."""
     if not rows:
         return {}
     ordered = sorted(rows, key=_key)
     bucket = case(*[(_up_to(r), i) for i, r in enumerate(ordered)], else_=len(ordered))
     last = ordered[-1]
     sums = {int(b): (q, v) for b, q, v in base.filter(StockLedger.doc_date <= last.doc_date, _up_to(last))
-            .with_entities(bucket.label("bucket"), func.sum(StockLedger.qty), func.sum(StockLedger.amount))
+            .with_entities(bucket.label("bucket"), func.sum(case((counted, StockLedger.qty), else_=0)),
+                           func.sum(case((counted, StockLedger.amount), else_=0)))
             .group_by("bucket")}
     out, qty, value = {}, ZERO, ZERO
     for i, r in enumerate(ordered):
@@ -123,6 +127,8 @@ def build_item_moves(viewer: Viewer, product_code: str, params: dict) -> dict:
 
     chrono = (StockLedger.doc_date, StockLedger.posted_at, StockLedger.id)
     query = base
+    counted_ids = counted_warehouse_ids(tree)
+    counted = counted_cond(StockLedger, counted_ids)
 
     serial = str(params.get("serial") or "").strip()
     if serial:
@@ -145,15 +151,18 @@ def build_item_moves(viewer: Viewer, product_code: str, params: dict) -> dict:
             key = case((StockLedger.qty < 0, -StockLedger.qty), else_=0)
         order = [key.desc() if desc else key.asc(), *newest]
     ledger = query.filter(*cond).order_by(*order).offset((page - 1) * size).limit(size).all()
-    balances = _balances(base, ledger)
+    balances = _balances(base, ledger, counted)
     doc_ids = {r.doc_id for r in ledger}
-    internal = internal_doc_ids(base.filter(StockLedger.doc_id.in_(doc_ids or {0}), StockLedger.is_transfer_leg.is_(True)).all())
+    #  Chuyển nội bộ chỉ xét các chân cộng vào tồn: chuyển Dùng được sang Chờ hủy là một lần xuất khỏi tồn (L-4).
+    internal = internal_doc_ids(base.filter(StockLedger.doc_id.in_(doc_ids or {0}), StockLedger.is_transfer_leg.is_(True),
+                                            counted).all())
     describe = doc_describer(db, ledger)
     serials = (item_serials.line_serials(db, {r.doc_line_id for r in ledger})
                if ledger and item_serials.has_serials(db, product.id) else {})
     items = []
     for r in ledger:
         move = move_dict(viewer, tree, r, describe, *balances[r.id], money, internal)
+        move["counted"] = is_counted(r.warehouse_id, r.owner_type, counted_ids)   # false: dòng chỉ chạm Chờ hủy, Giữ hộ
         move["serial_ranges"] = serials.get(r.doc_line_id)
         items.append(move)
 
@@ -161,10 +170,11 @@ def build_item_moves(viewer: Viewer, product_code: str, params: dict) -> dict:
     if not serial and sort == "date":
         if ledger:
             oldest = min(ledger, key=_key)
-            opening_qty = balances[oldest.id][0] - _dec(oldest.qty, _QTY)
-            opening_value = balances[oldest.id][1] - _dec(oldest.amount, _MONEY)
+            own = is_counted(oldest.warehouse_id, oldest.owner_type, counted_ids)
+            opening_qty = balances[oldest.id][0] - (_dec(oldest.qty, _QTY) if own else ZERO)
+            opening_value = balances[oldest.id][1] - (_dec(oldest.amount, _MONEY) if own else ZERO)
         else:   # kỳ không có phiếu, hoặc trang quá cuối: tồn đầu kỳ
-            q, v = base.filter(StockLedger.doc_date < date_from).with_entities(
+            q, v = base.filter(StockLedger.doc_date < date_from, counted).with_entities(
                 func.coalesce(func.sum(StockLedger.qty), 0), func.coalesce(func.sum(StockLedger.amount), 0)).one()
             opening_qty, opening_value = _dec(q, _QTY), _dec(v, _MONEY)
         if not money:

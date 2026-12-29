@@ -14,7 +14,7 @@ from test_bao_cao_kho_cum_d_cr810 import env  # noqa: F401 — fixture hai kho v
 D = Decimal
 MOVE_KEYS = ("id", "date", "doc_id", "doc_code", "reason", "is_reversal", "reverses_doc_id", "sub_label", "in_qty", "out_qty",
              "balance_qty", "unit_cost", "in_value", "out_value", "balance_value", "internal", "source_label", "source_url",
-             "doc_line_id", "serial_ranges")
+             "doc_line_id", "counted", "serial_ranges")
 
 
 def _world(env):
@@ -168,3 +168,54 @@ def test_bang_dmh_co_trang_loc_ngay_dat_va_xep(env, client_as):
     empty = _orders(client, env.chai.code, date_from="2025-01-01", date_to="2025-01-31")
     assert empty["items"] == [] and empty["visible"] is True, "lọc ra rỗng vẫn giữ thẻ"
     assert client.get(f"/api/stock/items/{env.chai.code}/purchase-orders", params={"sort": "amount"}).status_code == 400
+
+
+def _counted_world(env):
+    """Có hàng chuyển sang Chờ hủy và hàng giữ hộ: hai ngăn không tính vào tồn (L-4, A1 chốt 29/12)."""
+    from kho_factory import make_doc, post
+
+    tm1 = env.tm_subs["TM1"].id
+    scrap = next(w.id for w in env.tm_subs.values() if int(w.sub_kind or 0) == 5)
+    receipt(env, 50, cost=10, warehouse_id=tm1, doc_date=days_ago(3))
+    receipt(env, 20, cost=10, warehouse_id=env.nm_subs["NM1"].id, doc_date=days_ago(3))
+    doc = make_doc(env, 3, "CHUYEN_KHO", [{"qty": "8"}], warehouse_id=tm1, to_warehouse_id=scrap, doc_date=days_ago(2),
+                   note="hàng hỏng")
+    result = post(env, doc)
+    assert result.posted, [i.message for i in result.errors]
+    from app.core.stock_codes import SubWarehouseKind
+
+    from app.modules.catalog.model import Warehouse
+
+    base = env.tm_subs["TM1"]
+    cols = {c.key: getattr(base, c.key) for c in Warehouse.__table__.columns
+            if c.key not in ("id", "code", "name", "sub_kind", "created_at", "updated_at")}
+    sub = Warehouse(**cols, code="TMG", name="Giữ hộ thử", sub_kind=int(SubWarehouseKind.HELD))
+    env.db.add(sub)
+    env.db.commit()
+    held_sub = sub.id
+    receipt(env, 6, cost=10, warehouse_id=held_sub, line={"owner_type": 2, "owner_id": env.supplier.id})
+
+
+def test_ton_sau_dong_moi_nhat_bang_o_ton_khong_gom_cho_huy_giu_ho(env, client_as):
+    _counted_world(env)
+    client = client_as(env.viewer)
+    for params in ({}, {"site_id": env.tm.id}, {"site_id": env.nm.id}, {"company_id": env.company.id},
+                   {"brand_id": env.ida.id}):
+        kpi = D(str(_old(client, env.chai.code, with_moves=0, with_orders=0, **params)["kpi"]["qty"]))
+        newest = _moves(client, env.chai.code, page_size=1, **params)["items"][0]
+        assert D(str(newest["balance_qty"])) == kpi, params
+        old = _old(client, env.chai.code, **params)["moves"]
+        assert D(str(old[-1]["balance_qty"])) == kpi, ("đường chi tiết cũ cùng luật", params)
+        flow = client.get(f"/api/stock/items/{env.chai.code}/flow", params=params).json()["data"]
+        assert D(str(flow["closing_qty"])) == kpi, ("biểu đồ cùng luật", params)
+    rows = _moves(client, env.chai.code, site_id=env.tm.id, sort="date", page_size=50)["items"]
+    by_doc = {}
+    for r in rows:
+        by_doc.setdefault(r["doc_id"], []).append(r)
+    moved = next(v for v in by_doc.values() if len(v) == 2)      # phiếu chuyển sang Chờ hủy: hai chân
+    out_leg = next(r for r in moved if D(str(r["out_qty"])) > 0)
+    in_leg = next(r for r in moved if D(str(r["in_qty"])) > 0)
+    assert out_leg["counted"] is True and in_leg["counted"] is False and out_leg["internal"] is False, \
+        "Dùng được sang Chờ hủy là một lần xuất khỏi tồn"
+    assert D(str(in_leg["balance_qty"])) == D(str(out_leg["balance_qty"])), "dòng chỉ chạm Chờ hủy: Tồn sau không đổi"
+    assert rows[-1]["counted"] is False and D(str(rows[-1]["balance_qty"])) == D(42), "nhập giữ hộ: liệt kê, Tồn sau không đổi"
