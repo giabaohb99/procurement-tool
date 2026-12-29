@@ -88,7 +88,7 @@ class OrderLineChecksIn(BaseModel):
 class OrderIn(BaseModel):
     company_id: int
     processor_id: int
-    order_date: date
+    order_date: date | None = None   # L24: máy đặt ngày đơn, giá trị gửi lên bị bỏ qua (giữ ô cho màn cũ)
     note: str = Field("", max_length=500)
     #  Hợp đồng 0.9 (điều 67): ghi cùng giao dịch với cả đơn; không gửi là giữ nguyên.
     processor_note: str | None = Field(None, max_length=500)
