@@ -222,7 +222,7 @@ ENTITIES = [
     # `legal_name`: pháp lý sản phẩm (duoc-CR-812) — tên pháp lý, hồ sơ, bên, giấy tờ, phạm vi; `write` = gắn tên cho mã.
     # `product.read` là quyền của mọi tài khoản nên KHÔNG gác pháp lý bằng `product` (sẽ mở cả bản quét giấy tờ).
     "legal_name",
-    # `bom`: định mức sản phẩm (duoc-CR-814), MỌI tầng kể cả công thức ruột. `read` xem / bung / thẻ có dòng; `create` lập bản và bản thay;
+    # `bom`: định mức sản phẩm (duoc-CR-814); phần bán thành phẩm cần thêm `bom_formula`. `read` xem / bung / thẻ có dòng; `create` lập bản và bản thay;
     # `write` sửa nháp; `delete` xóa nháp; `approve` lên hiệu lực, đặt mặc định, cho hết hiệu lực. `product.read` là quyền của mọi tài
     # khoản nên KHÔNG gác công thức phối bằng `product`.
     "bom",
@@ -238,6 +238,19 @@ ENTITIES = [
     "production_order",
     # `production_price`: được thấy và sửa đơn giá gia công, công nợ của đơn. Giống `stock_value`.
     "production_price",
+    # Trang sản phẩm, mỗi tab một khóa (duoc-CR-927). Tab Thông tin là `product`, Định mức là `bom`, Pháp lý là `legal_name`, Tồn kho là
+    # `stock`; sáu khóa dưới đây trước kia dùng ké `product`, `bom`, `supplier`.
+    # `bom_formula`: chỉ dùng `read`, và chỉ có nghĩa khi có `bom.read`. Thiếu nó thì định mức chỉ còn dòng vật tư bao bì, chi phí; dòng ruột,
+    # nguyên liệu, phụ gia và cả bản định mức của bán thành phẩm không rời máy chủ (`bom/formula_access.py`).
+    "bom_formula",
+    # `bom_where_used`: chỉ `read`, tra ngược mã này nằm trong định mức nào.
+    "bom_where_used",
+    # `product_purchase_history`: chỉ `read`. `product_history`: chỉ `read`, nhật ký của mã.
+    "product_purchase_history", "product_history",
+    # `product_supplier_code`: `write` lập, sửa, xóa, ngưng, mở lại, đặt mặc định; `approve` duyệt cặp; `export` xuất tệp.
+    "product_supplier_code",
+    # `product_file`: tệp thiết kế, tệp chứng nhận của mã; `create` hoặc `write` là tải lên, gỡ.
+    "product_file",
 ]
 
 #  `import` (duoc-CR-660, Đ-13c): NHẬP file hàng loạt vào danh mục — tách khỏi `create`/`write`
@@ -275,7 +288,7 @@ ENTITY_LABELS = {
     "item_group": "Phân loại VTBB/NL",
     "brand": "Thương hiệu / Bộ phận",
     "supplier": "Nhà cung cấp",
-    "product": "Sản phẩm / Hàng hóa",
+    "product": "Sản phẩm › Thông tin (danh mục mã hàng)",
     "contract": "Hợp đồng",
     "purchase_request": "Yêu cầu mua hàng",
     "survey": "Khảo sát",
@@ -361,12 +374,18 @@ ENTITY_LABELS = {
     "stock": "Kho sản xuất › Tồn và sổ kho",
     "stock_value": "Kho sản xuất › Giá trị kho",
     "stock_scrap": "Kho sản xuất › Hủy phiếu chuyển hủy đã xác nhận",
-    "legal_name": "Pháp lý sản phẩm (tên, hồ sơ, giấy tờ)",
-    "bom": "Định mức sản phẩm (mọi tầng, kể cả công thức ruột)",
+    "legal_name": "Sản phẩm › Pháp lý (tên, hồ sơ, giấy tờ)",
+    "bom": "Sản phẩm › Định mức: vật tư bao bì",
     "supplier_license": "Giấy phép nơi gia công (và đánh dấu hợp đồng gia công)",
     "production_request": "Sản xuất › Yêu cầu sản xuất",
     "production_order": "Sản xuất › Đơn hàng sản xuất",
     "production_price": "Sản xuất › Đơn giá gia công và công nợ của đơn",
+    "bom_formula": "Sản phẩm › Định mức: bán thành phẩm (công thức ruột)",
+    "bom_where_used": "Sản phẩm › Dùng trong sản phẩm",
+    "product_purchase_history": "Sản phẩm › Lịch sử mua hàng",
+    "product_history": "Sản phẩm › Lịch sử thay đổi",
+    "product_supplier_code": "Sản phẩm › Mã nhà cung cấp",
+    "product_file": "Sản phẩm › Tệp đính kèm",
 }
 
 ACTION_LABELS = {

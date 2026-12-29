@@ -8,6 +8,12 @@ import { BomCreateDialog } from './bom-create-dialog'
 const state = vi.hoisted(() => ({ create: vi.fn(), navigate: vi.fn(), error: vi.fn() }))
 vi.mock('react-router-dom', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useNavigate: () => state.navigate }))
 vi.mock('../api/bom-api', () => ({ bomApi: { create: (...a: unknown[]) => state.create(...a) } }))
+vi.mock('../hooks/use-boms', () => ({
+  useProductBoms: (id: number, o: { enabled: boolean }) => ({ data: o.enabled && id === 9 ? { items: [{ code: 'TP9_01', carton_qty: 24, base_unit_name: 'Chai' }] } : undefined }),
+}))
+vi.mock('./bom-component-picker', () => ({
+  BomComponentPicker: ({ onPick }: { onPick: (p: unknown) => void }) => <button type="button" onClick={() => onPick({ id: 9, code: 'TP9', name: 'Thành phẩm 9', unit: 'Chai' })}>chọn TP9</button>,
+}))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: (m: string) => state.error(m) } }))
 vi.mock('../hooks/use-bom-ref-options', () => ({
   useBomRefOptions: () => ({ unitOptions: [], processorOptions: [], companyOptions: [], canUnits: true, canProcessors: true, canCompanies: true }),
@@ -59,6 +65,17 @@ describe('BomCreateDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Dùng 40 như bản X_01' }))
     fireEvent.click(screen.getByRole('button', { name: 'Lập bản' }))
     await waitFor(() => expect(state.create).toHaveBeenCalledWith(expect.objectContaining({ carton_qty: 40 })))
+  })
+
+  it('without a fixed product it asks for one first, then uses its unit and its last carton number', async () => {
+    state.create.mockResolvedValue({ id: 42 })
+    renderDialog({ productId: undefined, productLabel: undefined })
+    expect(screen.getByRole('button', { name: 'Lập bản' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'chọn TP9' }))
+    expect(screen.getByText('1 thùng xếp mấy Chai? Chưa biết thì để trống.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Dùng 24 như bản TP9_01' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lập bản' }))
+    await waitFor(() => expect(state.create).toHaveBeenCalledWith(expect.objectContaining({ product_id: 9, carton_qty: 24 })))
   })
 
   it('double-clicking Lập bản creates exactly one bom', async () => {

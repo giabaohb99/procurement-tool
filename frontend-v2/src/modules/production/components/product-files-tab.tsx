@@ -9,12 +9,12 @@ import { queryKeys } from '@/shared/constants/query-keys'
 /**
  * Phần *Tệp đính kèm* của trang mã (duoc-CR-824, đợt 3b): hai nhóm tệp độc lập, cùng khối tệp dùng chung của Thu mua.
  * - `product_artwork`: file in, bản duyệt mẫu. - `product_certificate`: giấy chứng nhận, công bố, kiểm nghiệm.
- * Cả hai nhận tài liệu lẫn ảnh, tối đa 50 MB một tệp (`FILE_POLICY` ở `file_registry.py`), gác theo khóa `product`: xem cần
- * `product.read` (người mở được trang mã), tải lên và xóa cần `product.write`. Phần chỉ dựng khi mở thẻ nên danh sách tệp không nạp trước.
+ * Cả hai nhận tài liệu lẫn ảnh, tối đa 50 MB một tệp (`FILE_POLICY` ở `file_registry.py`), gác theo khóa `product_file`: xem cần
+ * `product_file.read`, tải lên và xóa cần `product_file.write` hoặc `create`. Phần chỉ dựng khi mở thẻ nên danh sách tệp không nạp trước.
  */
 export function ProductFilesTab({ productId }: { productId: number }) {
   const { can } = usePermission()
-  const canManage = can('product', 'write')
+  const canManage = can('product_file', 'write') || can('product_file', 'create')
   const queryClient = useQueryClient()
   const { data: artwork } = usePurchaseRequestAttachments('product_artwork', productId)
   const { data: certificates } = usePurchaseRequestAttachments('product_certificate', productId)
@@ -32,8 +32,8 @@ export function ProductFilesTab({ productId }: { productId: number }) {
 
   return (
     <div className="space-y-5 divide-y [&>*+*]:pt-5">
-      <DocumentAttachmentsCard bare entity="product_artwork" entityId={productId} canManage={canManage} title="Tệp thiết kế (file in, bản duyệt mẫu)" />
-      <DocumentAttachmentsCard bare entity="product_certificate" entityId={productId} canManage={canManage} title="Tệp chứng nhận" />
+      <DocumentAttachmentsCard bare entity="product_artwork" defaultDocType="product_design" entityId={productId} canManage={canManage} title="Tệp thiết kế (file in, bản duyệt mẫu)" />
+      <DocumentAttachmentsCard bare entity="product_certificate" defaultDocType="product_certification" entityId={productId} canManage={canManage} title="Tệp chứng nhận" />
     </div>
   )
 }

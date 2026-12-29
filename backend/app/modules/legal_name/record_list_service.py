@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core import legal_codes as lc
 from app.core.export_xlsx import Col, check_row_limit
-from app.core.sort_order import build_blank_last_order, with_stable_tiebreak
+from app.core.sort_order import build_blank_last_order
 from app.core.text_fold import fold
 from app.modules.company.model import Company
 from app.modules.export_log.xlsx_log import finish_xlsx_export
@@ -26,7 +26,7 @@ from .serializer import load_name_maps, party_out, scope_out
 
 UNLIMITED = "Mọi mã mang tên này"          # hồ sơ không có dòng phạm vi; cùng chữ với trang tên pháp lý
 COLUMNS = [
-    Col("legal_name", "Tên pháp lý", width=36), Col("record_no", "Hồ sơ số", kind="int", width=10),
+    Col("legal_name", "Tên pháp lý", width=36), Col("legal_name_code", "Mã pháp lý", width=16),
     Col("parties_text", "Các bên", width=44), Col("category_label", "Loại", width=20), Col("active_ingredient", "Hoạt chất", width=30),
     Col("biz_status_label", "Hiện trạng", width=20), Col("ownership_type_label", "Hình thức sở hữu", width=24),
     Col("supply_mode_label", "Nguồn hàng", width=18), Col("state_label", "Tình trạng hạn", width=20),
@@ -51,7 +51,7 @@ def _category_rank():
 
 
 def _sort_clauses(sort_by: str, sort_dir: str, state, nearest) -> list:
-    """Trống là theo tên rồi số hồ sơ. Khóa lạ là 422. Ô trống luôn cuối; trùng giá trị thì theo tên, số hồ sơ, id."""
+    """Trống là theo tên. Khóa lạ là 422. Ô trống luôn cuối; trùng giá trị thì theo tên rồi id (nhiều pháp lý trùng tên, duoc-CR-919)."""
     keys = {"legal_name": LegalName.name, "category": _category_rank(), "biz_status": LegalRecord.biz_status, "state": state,
             "nearest_valid_to": nearest}
     key = sort_by.strip() or "legal_name"
@@ -60,7 +60,7 @@ def _sort_clauses(sort_by: str, sort_dir: str, state, nearest) -> list:
     order = build_blank_last_order(keys[key], sort_dir)
     if key != "legal_name":
         order.append(LegalName.name.asc())
-    return with_stable_tiebreak([*order, LegalRecord.record_no.asc()], LegalRecord.id)
+    return [*order, LegalRecord.id.asc()]
 
 
 def _build_query(db: Session, scope_filter: Callable, filters: RecordFilters, sort_by: str, sort_dir: str):

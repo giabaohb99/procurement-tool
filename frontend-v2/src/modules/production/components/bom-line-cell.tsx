@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react'
 
-import { BOM_LINE_ROLE, BOM_LINE_ROLE_CODE, BOM_QTY_BASIS, BOM_SUPPLIER, BOM_SUPPLIER_CODE } from '@/shared/constants/statuses'
+import { BOM_LINE_ROLE, BOM_LINE_ROLE_CODE, BOM_QTY_BASIS, BOM_SUPPLIER, BOM_SUPPLIER_CODE, type StatusOption } from '@/shared/constants/statuses'
 import { Input } from '@/shared/ui/input'
 import { SearchSelect, type SearchSelectOption } from '@/shared/ui/search-select'
 import type { Product } from '../types/product'
@@ -22,6 +22,8 @@ export interface BomLineCellContext {
   disabled: boolean
   unitOptions: SearchSelectOption[]
   canUnits: boolean
+  /** Vai chọn được: người thiếu quyền xem bán thành phẩm không thêm được dòng ruột, nguyên liệu, phụ gia. */
+  roleOptions: readonly StatusOption[]
   /** Lượng gốc + đơn vị gốc đang chọn ở đầu phiếu, để dưới ô lượng ghi *Cái / Chai*. */
   output: BomOutputBase
   onChange: (uid: string, patch: Partial<BomDraftLine>) => void
@@ -75,7 +77,7 @@ function BomLineCellBase({ line, field, ctx, eager }: BomLineCellProps) {
     case 'role':
       return (
         <BomLazyCell eager={eager} ariaLabel="Vai" text={optionLabel(BOM_LINE_ROLE, line.line_role)} placeholder="Chọn vai">
-          <BomOptionSelect ariaLabel="Vai" value={line.line_role} options={BOM_LINE_ROLE} disabled={disabled} onChange={(v) => onChange(uid, { line_role: v })} />
+          <BomOptionSelect ariaLabel="Vai" value={line.line_role} options={ctx.roleOptions} disabled={disabled} onChange={(v) => onChange(uid, { line_role: v })} />
         </BomLazyCell>
       )
     case 'component':

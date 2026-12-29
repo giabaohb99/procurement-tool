@@ -302,6 +302,7 @@ function toDetail(request: MockRequest): ProductionRequestDetail {
       can_return: pending,
       can_create_order: approved && lines.some((line) => Number(line.qty_remaining) > 0),
       can_copy: true,
+      can_return_approved: approved && lines.every((line) => Number(line.qty_ordered) === 0),
     },
     lines,
     created_at: `${request.request_date}T08:${String(request.id % 60).padStart(2, '0')}:15`,
@@ -460,6 +461,37 @@ export async function saveRequest(
     },
   )
   if (input.submit) submitTo(request)
+  return toDetail(request)
+}
+
+/** Gợi ý mã định mức của dữ liệu mẫu (L07): mỗi mã hàng một bảng BDM-<mã>-01. */
+export async function lookupBoms(
+  q: string,
+  productId?: number,
+): Promise<{ value: string; label: string }[]> {
+  await mockDelay()
+  const products = getMockDb().products.filter((product) => !productId || product.id === productId)
+  const keyword = q.trim().toLowerCase()
+  return products
+    .map((product) => ({
+      value: `BDM-${product.code}-01`,
+      label: `BDM-${product.code}-01 · ${product.code}`,
+    }))
+    .filter((option) => !keyword || option.label.toLowerCase().includes(keyword))
+    .slice(0, 20)
+}
+
+/** Trả lại để sửa khi đã duyệt mà chưa lên đơn (plan điều 71): về Bị trả lại kèm lý do; đã có đơn thì 409. */
+export async function returnApprovedRequest(
+  id: number,
+  reason: string,
+): Promise<ProductionRequestDetail> {
+  await mockDelay()
+  const request = findRequest(id)
+  if (!toDetail(request).actions.can_return_approved) {
+    throw new MockApiError('Yêu cầu đã lên đơn nên không trả lại được', 409)
+  }
+  Object.assign(request, { base_status: REQUEST_STATUS.RETURNED, reason })
   return toDetail(request)
 }
 

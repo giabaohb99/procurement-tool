@@ -13,8 +13,11 @@ export type LegalNameListItem = {
   active_ingredient: string
   note: string
   is_active: boolean
+  /** Không hoặc một: mỗi pháp lý đúng một hồ sơ (duoc-CR-919). */
   record_count: number
   product_count: number
+  /** Bên được dùng tên, để phân biệt các pháp lý trùng tên. */
+  lessee_names: string
   updated_at?: string | null
 }
 
@@ -249,6 +252,9 @@ export type LegalCheckDocument = { id: number; doc_type: number; doc_no: string;
 /** Kết quả kiểm pháp lý một mã (`POST /api/legal-checks`, `detail: true`). */
 export type LegalCheckRecord = {
   id: number
+  legal_name_id: number
+  legal_name: string
+  legal_name_code: string
   record_no: number
   biz_status: number
   state: number

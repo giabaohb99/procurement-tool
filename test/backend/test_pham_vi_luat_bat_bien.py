@@ -106,6 +106,12 @@ BB3_PUBLIC_CO_LY_DO = {
     "brand": "danh mục thương hiệu dùng chung",
     "supplier": "danh mục NCC dùng chung — giấu NCC thì tắt bằng QUYỀN supplier.read",
     "product": "danh mục SP/vật tư dùng chung, hạt dữ liệu của cả hệ (D-025)",
+    "bom_formula": "khóa tab của trang sản phẩm (duoc-CR-927): phần bán thành phẩm của định mức, giấu bằng quyền như `bom`",
+    "bom_where_used": "khóa tab của trang sản phẩm (duoc-CR-927): tra ngược định mức, cùng bảng PUBLIC với `bom`",
+    "product_purchase_history": "khóa tab của trang sản phẩm (duoc-CR-927): lịch sử mua theo mã, chỉ mở / đóng cả tab",
+    "product_history": "khóa tab của trang sản phẩm (duoc-CR-927): nhật ký của mã, mã là PUBLIC",
+    "product_supplier_code": "khóa tab của trang sản phẩm (duoc-CR-927): cặp mã nhà cung cấp, danh mục dùng chung mọi pháp nhân",
+    "product_file": "khóa tab của trang sản phẩm (duoc-CR-927): tệp thiết kế, chứng nhận của mã, mã là PUBLIC",
     "bom": "định mức sản phẩm (mã là PUBLIC): công thức gốc dùng chung mọi pháp nhân, giấu bằng quyền bom.read (duoc-CR-814)",
     "supplier_license": "giấy phép nơi gia công: hồ sơ của nhà cung cấp (nhà cung cấp cũng PUBLIC), không có pháp nhân để lọc dòng; "
                         "giấu bằng quyền supplier_license.read (bao-CR-818)",

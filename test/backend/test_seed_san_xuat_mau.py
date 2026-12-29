@@ -71,6 +71,11 @@ def _dot4(db, seeder):
     late, early, on_time = (seeder.find_order(k) for k in ("DH92", "DH93", "DH94"))
     assert late.expected_date and early.expected_date and on_time.expected_date
     assert db.query(ProductionOrderLine).filter_by(order_id=seeder.find_order("DH97").id).count() == 3
+    first = {k: db.query(ProductionOrderLine).filter_by(order_id=seeder.find_order(k).id).first() for k in ("DH90", "DH91")}
+    assert (first["DH90"].label_approval, first["DH91"].label_approval) == (1, 0), "1/2 đơn đã duyệt nhãn"
+    d97 = (db.query(ProductionOrderLine).filter_by(order_id=seeder.find_order("DH97").id)
+           .order_by(ProductionOrderLine.line_no).first())
+    assert (d97.packaging_survey, d97.label_plan_ref, d97.semi_plan_ref) == (1, "DTN-DEMO-97", "DTB-DEMO-97")
 
 
 def test_tu_choi_prod(monkeypatch, capsys):

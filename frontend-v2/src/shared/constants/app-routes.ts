@@ -586,6 +586,10 @@ export const appRoutes = {
     /** Thương hiệu hàng hóa (duoc-CR-915), KHÁC bộ phận đặt hàng của Thu mua. */
     productBrands: '/production/product-brands',
     productBrandDetail: (id: number | string) => `/production/product-brands/${id}`,
+    /** Bộ hao hụt (duoc-CR-924): danh sách bộ, mỗi bộ một trang chứa các khoản. */
+    wasteSets: '/production/waste-sets',
+    wasteSetDetail: (id: number | string) => `/production/waste-sets/${id}`,
+    wasteSetBoms: (id: number | string) => `/production/waste-sets/${id}?tab=boms`,
     /** Từ điển thuộc tính sản phẩm (duoc-CR-886): cổ chai, dung tích, màu... và các lựa chọn. */
     attributes: '/production/attributes',
     attributeTemplates: '/production/attributes?view=template',

@@ -4,12 +4,12 @@ import { SUPPLIER_CODE_CONDITION_OPTIONS } from '../utils/filter-supplier-codes'
 
 /** Giá trị của dòng *tất cả* ở hai ô: đặt tên khác mã số thật nên không trùng với trạng thái nào. */
 export const SUPPLIER_CODE_FILTER_ALL = 'all'
-/** Trạng thái mở màn: *Chờ duyệt*, để người duyệt vào là thấy việc của mình (quyết 15 của kế hoạch P9). */
-export const SUPPLIER_CODE_DEFAULT_STATUS = '1'
+/** Trạng thái mở màn: mọi trạng thái, vì cặp thêm mới có hiệu lực ngay (duoc-CR-922). */
+export const SUPPLIER_CODE_DEFAULT_STATUS = SUPPLIER_CODE_FILTER_ALL
 
-/** Giá trị lạ gõ tay trên URL (`?status=abc`) coi như mặc định: trạng thái về *Chờ duyệt*, tình trạng về *tất cả* (máy chủ không phải trả 422). */
+/** Giá trị lạ gõ tay trên URL (`?status=abc`) coi như mặc định: cả hai ô về *tất cả* (máy chủ không phải trả 422). */
 export const normalizeSupplierCodeStatus = (raw: string): string =>
-  raw === SUPPLIER_CODE_FILTER_ALL || SUPPLIER_CODE_STATUS.some((o) => o.value === raw) ? raw : SUPPLIER_CODE_DEFAULT_STATUS
+  SUPPLIER_CODE_STATUS.some((o) => o.value === raw) ? raw : SUPPLIER_CODE_DEFAULT_STATUS
 export const normalizeSupplierCodeCondition = (raw: string): string =>
   SUPPLIER_CODE_CONDITION_OPTIONS.some((o) => o.value === raw) ? raw : SUPPLIER_CODE_FILTER_ALL
 
@@ -37,7 +37,7 @@ function FilterSelect({ label, allLabel, value, options, onChange }: {
   )
 }
 
-/** Hai ô lọc của màn Mã nhà cung cấp: *Trạng thái* (mặc định Chờ duyệt) và *Tình trạng hàng*. */
+/** Hai ô lọc của màn Mã nhà cung cấp: *Trạng thái* và *Tình trạng hàng*. */
 export function SupplierCodeStatusFilters(props: {
   status: string
   onStatusChange: (v: string) => void

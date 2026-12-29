@@ -35,7 +35,7 @@ class BomCreate(BaseModel):
 
 
 class BomUpdate(BaseModel):
-    """Sửa đầu phiếu: chỉ cột được gửi mới đổi. Bản đang hiệu lực chỉ nhận `note`, `valid_to`; bản hết hiệu lực chỉ nhận `note`."""
+    """Sửa đầu phiếu: chỉ cột được gửi mới đổi. Cột nào được đổi ở trạng thái nào: `edit_rules.py`."""
 
     code: Code64 | None = None
     processor_id: int | None = None

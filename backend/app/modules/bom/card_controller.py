@@ -1,15 +1,19 @@
-"""Thẻ sản phẩm (duoc-CR-814, T4, báo cáo B03): `GET /api/products/{pid}/card`. Gác `product.read` (quyết 17)."""
+"""Thẻ sản phẩm (duoc-CR-814, T4, báo cáo B03): `GET /api/products/{pid}/card`, gác `product.read` (quyết 17); kiểm nhãn giữa các định mức
+của mã (duoc-CR-928): `GET /api/products/{pid}/bom-label-check`, gác `bom.read`."""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile, require, user_has_permission
 from app.core.database import get_db
 from app.core.response import success
-from app.core.scoping import get_scoped
+from app.core.scoping import get_scoped, scope_condition
 from app.modules.product.model import Product
 
 from .card_service import get_product_card
+from .formula_access import can_read_formula, ensure_product_bom_allowed
 from .formula_view_log import log_detail_views
+from .label_check import check_product_labels
+from .model import Bom
 
 router = APIRouter(prefix="/api/products", tags=["bom"])
 
@@ -30,7 +34,20 @@ def get_card(product_id: int,
         raise HTTPException(404, "Không tìm thấy mã")
     card = get_product_card(db, product, processor_id=processor_id if processor_id and processor_id > 0 else None, bom_id=bom_id,
                             can_read_bom=user_has_permission(db, user, "bom", "read"),
+                            can_read_formula=can_read_formula(db, user),
                             can_read_legal=user_has_permission(db, user, "legal_name", "read"))
     if card.get("bom") and card["bom"].get("lines"):
         log_detail_views(db, user.id, card["bom"], "thẻ sản phẩm")      # duoc-CR-816: chỉ khi thẻ trả dòng (đã có `bom.read`)
     return success(card)
+
+
+@router.get("/{product_id}/bom-label-check")
+def check_bom_labels(product_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "read"))):
+    """Các định mức của mã đang thiếu nhãn hoặc có nhãn khác tên với những bản còn lại.
+
+    Quyền `bom.read`; mã nguyên liệu, bán thành phẩm cần thêm `bom_formula.read` (403). Chỉ xét bản nháp, chờ duyệt, hiệu lực. `items` rỗng
+    là mọi bản đã khớp; mỗi phần tử có mã bản, dòng nhãn và tên đang ghi để người dùng vào sửa. Chỉ cảnh báo, không chặn lưu.
+    """
+    ensure_product_bom_allowed(db, user, product_id)
+    cond = scope_condition(Bom, "bom", user, get_perm_profile(db, user), "read")
+    return success(check_product_labels(db, product_id, *([] if cond is None else [cond])))

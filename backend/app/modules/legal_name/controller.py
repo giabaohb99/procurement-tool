@@ -77,7 +77,7 @@ def export_legal_names_xlsx(
 def get_legal_name(name_id: int, db: Session = Depends(get_db), user=Depends(require("legal_name", "read"))):
     """Chi tiết một tên pháp lý kèm hồ sơ, bên, giấy tờ (cả giấy ngưng), phạm vi.
 
-    Quyền `legal_name.read`. Năm truy vấn cố định bất kể số hồ sơ và số giấy.
+    Quyền `legal_name.read`. Số truy vấn cố định bất kể số giấy. Mỗi pháp lý đúng một hồ sơ nên `records` có không hoặc một phần tử.
     """
     row = get_scoped(db, LegalName, "legal_name", name_id, user, get_perm_profile(db, user), "read")
     if row is None:
@@ -89,7 +89,7 @@ def get_legal_name(name_id: int, db: Session = Depends(get_db), user=Depends(req
 def create_legal_name(data: LegalNameCreate, db: Session = Depends(get_db), user=Depends(require("legal_name", "create"))):
     """Tạo tên pháp lý.
 
-    Quyền `legal_name.create`. Tên trùng sau bỏ dấu, không phân biệt hoa thường là 400; mã trống thì tự sinh từ tên.
+    Quyền `legal_name.create`. Được trùng tên với pháp lý đã có hồ sơ (cùng tên, khác bên thuê); còn pháp lý cùng tên chưa có hồ sơ thì 400. Mã trống thì tự sinh từ tên.
     """
     row = name_service.create_name(db, data, user.id)
     return success(serialize_name_detail(db, row), "Đã tạo tên pháp lý", 201)

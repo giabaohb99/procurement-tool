@@ -58,8 +58,7 @@ def run_steps(runner, plan, results, session_factory, user_id: int, batch_id: in
     apply_statuses(runner, cands, product_ids, batch_id, user_id)
     with session_factory() as db:
         after = load_snapshot(db)
-    name_by_key = {key: after.legal_by_code[code]["id"] for key, code in after.legal_by_key.items()}
-    apply_links(runner, cands, product_ids, name_by_key, user_id)
+    apply_links(runner, cands, product_ids, after.legal_ids_by_key, user_id)
     items = {key: attribute_items(c) for key, c in cands.items()}
     apply_options(runner, items, session_factory, user_id)
     apply_values(runner, cands, items, product_ids, session_factory, user_id)

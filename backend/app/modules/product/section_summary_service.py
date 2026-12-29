@@ -35,14 +35,17 @@ def count_supplier_codes(query) -> dict:
     return {"total": int(total or 0), "pending": int(waiting or 0)}
 
 
-def build_section_summary(db: Session, product: Product, *, can_read_bom: bool, bom_scope, pair_query) -> dict:
+def build_section_summary(db: Session, product: Product, *, can_read: dict[str, bool], bom_scope, used_scope, pair_query) -> dict:
     """Khóa nào người xem không có quyền thì là `null` (giao diện để trống, không hiện số 0 gây hiểu nhầm)."""
-    purchases = db.execute(select(func.count()).where(PurchaseHistory.product_code == product.code)).scalar()
-    files = db.execute(select(func.count()).where(FileLink.entity.in_(FILE_ENTITIES), FileLink.entity_id == product.id)).scalar()
+    purchases = files = None
+    if can_read["product_purchase_history"]:
+        purchases = int(db.scalar(select(func.count()).where(PurchaseHistory.product_code == product.code)) or 0)
+    if can_read["product_file"]:
+        files = int(db.scalar(select(func.count()).where(FileLink.entity.in_(FILE_ENTITIES), FileLink.entity_id == product.id)) or 0)
     return {
-        "boms": count_boms(db, product.id, bom_scope) if can_read_bom else None,
-        "where_used": count_where_used(db, product.id, bom_scope) if can_read_bom else None,
-        "purchases": int(purchases or 0),
+        "boms": count_boms(db, product.id, bom_scope) if can_read["bom"] else None,
+        "where_used": count_where_used(db, product.id, used_scope, with_formula=can_read["bom_formula"]) if can_read["bom_where_used"] else None,
+        "purchases": purchases,
         "supplier_codes": count_supplier_codes(pair_query) if pair_query is not None else None,
-        "files": int(files or 0),
+        "files": files,
     }

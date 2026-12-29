@@ -13,7 +13,7 @@ ENTITY = "legal_name"
 SUMMARY_MAX = 2000
 COLUMNS = [
     Col("code", "Mã", width=18), Col("name", "Tên pháp lý", width=40), Col("category_label", "Loại", width=18),
-    Col("active_ingredient", "Hoạt chất", width=30), Col("record_count", "Số hồ sơ", kind="int", width=12),
+    Col("active_ingredient", "Hoạt chất", width=30), Col("lessee_names", "Bên được dùng tên", width=36), Col("record_count", "Số hồ sơ", kind="int", width=12),
     Col("product_count", "Số mã đang gắn", kind="int", width=16), Col("is_active", "Đang dùng", kind="bool", width=12),
     Col("note", "Ghi chú", width=36),
 ]

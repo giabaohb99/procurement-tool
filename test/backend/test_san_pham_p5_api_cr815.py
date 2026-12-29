@@ -13,10 +13,10 @@ def api(fk_db, world, client_as):  # noqa: F811
     return make_world(fk_db), pair_client(world, client_as)
 
 
-def test_create_returns_201_pending_default_and_labels(api):
+def test_create_returns_201_effective_default_and_labels(api):
     w, c = api
     first = data(c.post(BASE, json=body(w, w.p.cht, w.s.a, "A-001", supplier_item_name="Nắp A (giả)")))
-    assert first["status"] == PENDING and first["status_label"] == "Chờ duyệt" and first["is_default"] is True
+    assert first["status"] == APPROVED and first["status_label"] == "Hiệu lực" and first["approved_by"] and first["is_default"] is True
     assert first["stock_condition"] == 1 and first["stock_condition_label"] == "Dùng được"
     assert first["product_code"] == "CHT9001" and first["supplier_code"] == "NGC9001" and first["conversion_factor"] == 1
     second = data(c.post(BASE, json=body(w, w.p.cht, w.s.a, "A-002")))
@@ -65,7 +65,7 @@ def test_factor_auto_computed_and_warning_when_differs(api):
     assert [x["code"] for x in no_unit["warnings"]] == ["product_no_stock_unit"]
 
 
-def test_patch_key_field_on_approved_pair_goes_back_to_pending(api):
+def test_patch_key_field_keeps_pair_effective(api):
     w, c = api
     pair = add_pair(w.db, w.p.cht, w.s.a, "A-001", approve=True)
     keep = data(c.patch(f"{BASE}/{pair.id}", json={"supplier_item_name": "Tên mới (giả)", "note": "ghi chú"}))
@@ -73,9 +73,9 @@ def test_patch_key_field_on_approved_pair_goes_back_to_pending(api):
     same = c.patch(f"{BASE}/{pair.id}", json={"supplier_item_name": "Tên mới (giả)"})
     assert same.status_code == 200 and same.json()["message"] == "Không có gì thay đổi"
     back = c.patch(f"{BASE}/{pair.id}", json={"supplier_item_code": "A-009"})
-    assert back.status_code == 200 and "chờ duyệt" in back.json()["message"]
+    assert back.status_code == 200 and back.json()["message"] == "Đã cập nhật"
     d = back.json()["data"]
-    assert d["status"] == PENDING and d["approved_at"] is None and d["approved_by"] is None and d["supplier_item_code"] == "A-009"
+    assert d["status"] == APPROVED and d["approved_at"] and d["supplier_item_code"] == "A-009"
     for field in ({"product_id": 1}, {"supplier_id": 1}, {"stock_condition": 2}, {"status": 2}, {"is_default": True}):
         assert c.patch(f"{BASE}/{pair.id}", json=field).status_code == 422, field
 
@@ -119,7 +119,7 @@ def test_stop_reopen_default_delete_flow(api):
     assert c.post(f"{BASE}/{one.id}/stop").status_code == 400
     assert c.post(f"{BASE}/{one.id}/set-default").status_code == 400                       # cặp ngưng không làm mặc định
     reopened = c.post(f"{BASE}/{one.id}/reopen")
-    assert reopened.status_code == 200 and reopened.json()["data"]["status"] == PENDING and reopened.json()["data"]["is_default"] is False
+    assert reopened.status_code == 200 and reopened.json()["data"]["status"] == APPROVED and reopened.json()["data"]["is_default"] is False
     assert c.post(f"{BASE}/{one.id}/reopen").status_code == 400                            # chỉ cặp ngưng mới mở lại
     moved = data(c.post(f"{BASE}/{one.id}/set-default"))
     assert moved["is_default"] is True and data(c.get(f"{BASE}/{two.id}"))["is_default"] is False
@@ -192,7 +192,7 @@ def test_list_row_shape_has_approver_name_and_no_warnings(api):
     w, c = api
     add_pair(w.db, w.p.cht, w.s.a, "A-001", approve=True)
     row = data(c.get(BASE))["items"][0]
-    assert row["approved_by"] == 1 and "warnings" not in row and row["status_label"] == "Đã duyệt"
+    assert row["approved_by"] == 1 and "warnings" not in row and row["status_label"] == "Hiệu lực"
     assert "approved_by_name" in row
 
 
@@ -221,20 +221,19 @@ def test_journal_one_line_at_product_level_per_action(api):
     def lines():
         return list(w.db.execute(select(AuditLog).where(AuditLog.action == "product_supplier_code").order_by(AuditLog.id)).scalars())
     pair = data(c.post(BASE, json=body(w, w.p.cht, w.s.a, "A-001")))
-    c.post(f"{BASE}/approve", json={"ids": [pair["id"]]})
     c.patch(f"{BASE}/{pair['id']}", json={"note": "x"})
     c.patch(f"{BASE}/{pair['id']}", json={"note": "x"})                       # y nguyên: không ghi nhật ký
     c.post(f"{BASE}/{pair['id']}/stop")
     c.post(f"{BASE}/{pair['id']}/reopen")
     c.delete(f"{BASE}/{pair['id']}")
     got = lines()
-    assert [(r.entity, r.entity_id) for r in got] == [("product", w.p.cht.id)] * 6
-    assert got[0].message.startswith("Thêm cặp mã NGC9001: A-001") and got[1].message.startswith("Duyệt cặp mã")
+    assert [(r.entity, r.entity_id) for r in got] == [("product", w.p.cht.id)] * 5
+    assert got[0].message.startswith("Thêm cặp mã NGC9001: A-001")
     n = len(got)
     two = [add_pair(w.db, w.p.cht, w.s.a, "B-1"), add_pair(w.db, w.p.nap, w.s.a, "B-2")]
     base = len(lines())
     c.post(f"{BASE}/approve", json={"ids": [p.id for p in two]})
-    assert len(lines()) - base == 2 and n == 6                              # một lô hai mã: hai dòng, mỗi mã một dòng
+    assert len(lines()) - base == 2 and n == 5                              # một lô hai mã: hai dòng, mỗi mã một dòng
 
 
 def test_change_log_tracks_pair_table_and_nothing_is_masked():

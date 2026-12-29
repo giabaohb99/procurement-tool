@@ -15,6 +15,7 @@ from app.modules.legal_name.name_service import create_name, update_name
 from app.modules.legal_name.record_party_scope_service import set_parties, set_scopes
 from app.modules.legal_name.record_service import create_record
 from app.modules.legal_name.schema import LegalNameCreate, LegalNameUpdate
+from app.modules.product_attribute.code_gen import make_unique_code
 from app.modules.legal_name.schema_record import LegalDocumentCreate, LegalRecordCreate, PartyItem, ScopeItem
 
 from .applier_core import Runner
@@ -28,7 +29,9 @@ def apply_names(runner: Runner, names: dict[str, NameItem], user_id: int) -> dic
     """Tạo tên chưa có, chỉ điền ô trống của tên đã có. Trả {khóa tên: id}."""
     ids: dict[str, int] = {}
     with runner.session_factory() as db:     # một lần: khóa tên -> id, không đọc cả bảng trong từng giao dịch (rà mã N7)
-        by_key = {normalize_name_key(n): i for i, n in db.execute(select(LegalName.id, LegalName.name))}
+        by_key: dict[str, int] = {}                 # trùng tên thì lấy pháp lý đầu
+        for i, n in db.execute(select(LegalName.id, LegalName.name).order_by(LegalName.id)):
+            by_key.setdefault(normalize_name_key(n), i)
     for item in names.values():
         def work(db, item=item):
             found = db.execute(select(LegalName).where(LegalName.code == item.code)).scalars().first()
@@ -59,6 +62,20 @@ def apply_names(runner: Runner, names: dict[str, NameItem], user_id: int) -> dic
     return ids
 
 
+def _pick_empty_name(runner: Runner, db, name_id: int, user_id: int) -> int:
+    """Mỗi pháp lý một hồ sơ (duoc-CR-919): trả pháp lý cùng tên còn chưa có hồ sơ, không có thì tạo thêm một pháp lý cùng tên."""
+    first = db.get(LegalName, name_id)
+    empty = db.execute(select(LegalName.id).outerjoin(LegalRecord, LegalRecord.legal_name_id == LegalName.id)
+                       .where(LegalName.name == first.name, LegalRecord.id.is_(None)).order_by(LegalName.id)).scalars().first()
+    if empty is not None:
+        return empty
+    code = make_unique_code(first.code, {c for (c,) in db.execute(select(LegalName.code))}, "LN", 50, sep="-", upper=True)
+    clone = create_name(db, LegalNameCreate(name=first.name, code=code, category=first.category, active_ingredient=first.active_ingredient,
+                                            note=first.note), user_id)
+    runner.entities[("tab_legal_name", "ADD")] += 1
+    return clone.id
+
+
 def _child_counts(db, record_id: int) -> tuple[int, int, int]:
     return tuple(db.execute(select(func.count()).select_from(m).where(m.legal_record_id == record_id)).scalar() or 0  # type: ignore[return-value]
                  for m in (LegalRecordParty, LegalDocument, LegalRecordScope))
@@ -82,13 +99,14 @@ def apply_records(runner: Runner, records: list[RecordItem], per_name: Counter, 
                 state.update(id=existing.id, fill=(untouched and not have[0], untouched and not have[1], untouched and not have[2]))
                 db.rollback()
                 return "skipped"
-            total = db.execute(select(func.count()).select_from(LegalRecord).where(LegalRecord.legal_name_id == name_id)).scalar() or 0
+            same_name = select(LegalName.id).where(LegalName.name == db.get(LegalName, name_id).name)
+            total = db.execute(select(func.count()).select_from(LegalRecord).where(LegalRecord.legal_name_id.in_(same_name))).scalar() or 0
             if total and total == per_name[item.key]:
                 db.rollback()
                 return "skipped"                              # có thể là số giấy đã sửa tay: không tạo (L11)
             company = snapshot.companies.get(normalize_name_key(item.invoice_company_text)) if item.invoice_company_text else None
             note = item.note if company or not item.invoice_company_text else f"{item.note}; Hóa đơn: {item.invoice_company_text}"[:500]
-            obj = create_record(db, name_id, LegalRecordCreate(
+            obj = create_record(db, _pick_empty_name(runner, db, name_id, user_id), LegalRecordCreate(
                 biz_status=item.biz_status, ownership_type=item.ownership_type, supply_mode=item.supply_mode,
                 invoice_in_company_id=company, document_url=item.document_url, source_ref=item.ref, note=note.strip("; ")), user_id)
             state.update(id=obj.id, fill=(True, True, True))

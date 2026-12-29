@@ -126,6 +126,7 @@ def delete_product_links(db: Session, obj: Product) -> int:
     là để lại dây mồ côi, và id mã được cấp lại sau này sẽ nhặt nhầm ảnh cũ.
     """
     from app.modules.attachment.model import FileLink
+    from app.modules.legal_name.model import LegalNameProduct
     from app.modules.product_attribute.model import AttributeValue
 
     # duoc-CR-811: giá trị tính chất của mã (`source_id` không có khóa ngoài). Xóa bằng vòng ORM (tối đa 60 dòng mỗi mã) để
@@ -134,6 +135,8 @@ def delete_product_links(db: Session, obj: Product) -> int:
     for value_row in (db.query(AttributeValue).filter(AttributeValue.source_type == 1, AttributeValue.source_id == obj.id)
                       .with_for_update().all()):
         db.delete(value_row)
+    for link_row in db.query(LegalNameProduct).filter(LegalNameProduct.product_id == obj.id).with_for_update().all():
+        db.delete(link_row)                       # duoc-CR-919: gỡ mã khỏi các pháp lý
     return (db.query(FileLink)
             .filter(FileLink.entity.in_(LINK_ENTITIES), FileLink.entity_id == obj.id)
             .delete(synchronize_session=False))

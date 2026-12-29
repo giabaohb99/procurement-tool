@@ -6,7 +6,7 @@ Mỗi tool ánh xạ ĐÚNG một truy vấn đọc, gác quyền của chính n
 Gác quyền (thực tế trong mã, khác chữ ở tài liệu vì `purchase_history` KHÔNG phải entity):
 - Hợp đồng: entity `contract` (có scope theo pháp nhân) -> `apply_scope`.
 - Sản phẩm / NCC: entity `product` / `supplier` (PUBLIC) -> chỉ cần bit `read`.
-- Lịch sử mua / giá: gác `product.read` (đúng như tab "Lịch sử mua hàng"); tên NCC chỉ hiện
+- Lịch sử mua / giá: gác `product_purchase_history.read` (đúng như tab "Lịch sử mua hàng"); tên NCC chỉ hiện
   khi có thêm `supplier.read`.
 """
 import json
@@ -260,7 +260,7 @@ def _extra_of(row: PurchaseHistory) -> dict:
 
 
 def product_purchase_history(ctx: ToolContext, args: dict) -> dict:
-    if not ctx.can("product"):
+    if not ctx.can("product_purchase_history"):
         return denied("lịch sử mua hàng")
     product_code = _need(args, "product_code")
     if not product_code:
@@ -340,7 +340,7 @@ def _history_rows_for(ctx: ToolContext, product_code: str,
 
 def product_best_price(ctx: ToolContext, args: dict) -> dict:
     # Tool này bản chất trả lời "NCC nào" nên đòi cả quyền xem NCC.
-    if not ctx.can("product") or not ctx.can("supplier"):
+    if not ctx.can("product_purchase_history") or not ctx.can("supplier"):
         return denied("giá và nhà cung cấp")
     product_code = _need(args, "product_code")
     if not product_code:
@@ -377,7 +377,7 @@ def product_best_price(ctx: ToolContext, args: dict) -> dict:
 
 
 def suppliers_for_product(ctx: ToolContext, args: dict) -> dict:
-    if not ctx.can("product") or not ctx.can("supplier"):
+    if not ctx.can("product_purchase_history") or not ctx.can("supplier"):
         return denied("nhà cung cấp theo mã hàng")
     product_code = _need(args, "product_code")
     if not product_code:
@@ -424,7 +424,7 @@ def _ph_in_range(q, date_from: str, date_to: str):
 
 def recent_purchases(ctx: ToolContext, args: dict) -> dict:
     """Các lần mua GẦN NHẤT toàn hệ (mọi mã hàng), sắp theo ngày mới nhất."""
-    if not ctx.can("product"):
+    if not ctx.can("product_purchase_history"):
         return denied("lịch sử mua hàng")
     limit = _clamp(args.get("limit"), 20)
     date_from = _need(args, "date_from")
@@ -596,7 +596,7 @@ def recent_purchase_orders(ctx: ToolContext, args: dict) -> dict:
 def purchase_report(ctx: ToolContext, args: dict) -> dict:
     """Báo cáo tổng quan mua hàng trong kỳ: tổng chi tiêu, số dòng, số mã/NCC, top mã hàng;
     `group_by=month` thì kèm chi tiêu theo tháng. Tổng hợp trong SQL."""
-    if not ctx.can("product"):
+    if not ctx.can("product_purchase_history"):
         return denied("báo cáo mua hàng")
     group_by = (_need(args, "group_by") or "none").lower()
     date_from = _need(args, "date_from")
@@ -673,7 +673,7 @@ def analytics_query(ctx: ToolContext, args: dict) -> dict:
     Một công cụ phủ nhiều biến thể câu hỏi mà KHÔNG sinh SQL và vẫn gác quyền người hỏi."""
     from app.modules.assistant import datasets
 
-    if not ctx.can("product"):
+    if not ctx.can("product_purchase_history"):
         return denied("dữ liệu mua hàng")
     metric = (_need(args, "metric") or "total_amount").lower()
     dimension = (_need(args, "dimension") or "none").lower()

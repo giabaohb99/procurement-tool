@@ -96,8 +96,6 @@ def _validate(db: Session, data: OrderIn, order: ProductionOrder | None) -> tupl
     processor = db.get(Supplier, data.processor_id)
     if processor is None or not processor.is_processor or not processor.is_active:
         errors.append({"field": "processor_id", "message": "Nơi gia công không có trong danh mục nơi gia công đang dùng"})
-    if data.order_date > vn_today():
-        errors.append({"field": "order_date", "message": "Ngày đơn không được sau hôm nay"})
     if not data.lines:
         errors.append({"field": "lines", "message": "Đơn chưa có sản phẩm nào"})
     product_ids = {ln.product_id for ln in data.lines}
@@ -323,7 +321,9 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, 
                           and (order.processor_id != data.processor_id or order.company_id != data.company_id))
     order.company_id = data.company_id
     order.processor_id = data.processor_id
-    order.order_date = data.order_date
+    if order.order_date is None:
+        #  L24 (plan điều 61): máy đặt ngày đơn là hôm nay khi lập, giữ ngày cũ khi sửa; ngày gửi lên bị bỏ qua.
+        order.order_date = vn_today()
     order.note = data.note
     if data.processor_note is not None:     # hợp đồng 0.9 (điều 67): không gửi là giữ nguyên
         order.processor_note = data.processor_note
@@ -501,28 +501,22 @@ def _unlock_dept_infos(db: Session, order_id: int) -> None:
 def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user, *,
                 can_edit_owner: bool = True) -> dict | None:
     """Sửa nhanh đầu đơn. L14 (plan điều 70): chỉ Quản lý sản xuất (`can_edit_owner`: có `cancel` trong phạm vi) đổi người
-    phụ trách, chọn trong người có quyền ghi đơn của công ty; đơn đã đóng, đã hủy thì không đổi người phụ trách và ngày đơn,
-    ghi chú vẫn sửa được."""
+    phụ trách, chọn trong người có quyền ghi đơn của công ty; đơn đã đóng, đã hủy thì không đổi người phụ trách, ghi chú vẫn
+    sửa được. Ngày đơn không sửa ở đây (L24)."""
     from .status_box import owner_candidates
 
     actor = _actor(user)
-    fields = data.model_fields_set
+    #  L24 (plan điều 61): ngày đơn do máy đặt lúc lập, không sửa qua đường này; giá trị gửi lên bị bỏ qua.
+    fields = data.model_fields_set - {"order_date"}
     owner_change = "owner_id" in fields and data.owner_id != order.owner_id
     if owner_change and not can_edit_owner:
         raise HTTPException(403, "Chỉ Quản lý sản xuất đổi người phụ trách")
-    if (owner_change or ("order_date" in fields and data.order_date != order.order_date)) and is_closed(order):
-        raise HTTPException(409, "Đơn đã đóng hoặc đã hủy: không đổi người phụ trách, ngày đơn; ghi chú vẫn sửa được")
+    if owner_change and is_closed(order):
+        raise HTTPException(409, "Đơn đã đóng hoặc đã hủy: không đổi người phụ trách; ghi chú vẫn sửa được")
     errors = []
     if owner_change and (not data.owner_id
                          or data.owner_id not in {p["id"] for p in owner_candidates(db, order)}):
         errors.append({"field": "owner_id", "message": "Chọn người có quyền ghi đơn của công ty này"})
-    if "order_date" in fields:
-        if data.order_date is None:
-            errors.append({"field": "order_date", "message": "Chưa có ngày đơn"})
-        elif data.order_date > vn_today():
-            errors.append({"field": "order_date", "message": "Ngày đơn không được sau hôm nay"})
-        elif order.sent_date is not None and data.order_date > order.sent_date:
-            errors.append({"field": "order_date", "message": "Ngày đơn không được sau ngày gửi đơn"})
     if errors:
         raise FieldErrors(errors)
     owner_note = ""
@@ -533,7 +527,7 @@ def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user, *
             Employee.id.in_([i for i in (order.owner_id, data.owner_id) if i] or [0])))
         owner_note = (f" (người phụ trách {names.get(order.owner_id, '(trống)') if order.owner_id else '(trống)'} -> "
                       f"{names.get(data.owner_id, '')})")
-    for name in ("owner_id", "order_date", "plan_change_note", "processor_note", "note"):
+    for name in ("owner_id", "plan_change_note", "processor_note", "note"):
         if name in fields and (name != "owner_id" or owner_change):
             value = getattr(data, name)
             if name in ("plan_change_note", "processor_note", "note"):
@@ -576,10 +570,15 @@ def patch_dates(db: Session, order: ProductionOrder, data: OrderDatesIn, user) -
             errors.append({"field": "sent_date", "message": "Đơn chưa đủ duyệt nên chưa ghi được ngày gửi đơn"})
         elif data.sent_date > vn_today():
             errors.append({"field": "sent_date", "message": "Ngày gửi đơn không được sau hôm nay"})
-        elif data.sent_date < order.order_date:
-            errors.append({"field": "sent_date", "message": "Ngày gửi đơn không được trước ngày đơn"})
     sent_after = data.sent_date if "sent_date" in fields else order.sent_date
-    warnings = [{"code": "no_sent_date", "field": name,
+    #  A1 chốt cùng L24: ngày đơn do máy đặt nên người lập đơn trễ (đã gửi nơi gia công trước khi lập trên ERP) vẫn ghi được
+    #  ngày gửi thật; trước ngày đơn chỉ nhắc, số ngày gửi trễ âm coi là 0 (`order_status`).
+    early = ("sent_date" in fields and data.sent_date is not None and order.order_date is not None
+             and data.sent_date < order.order_date)
+    warnings = [{"code": "sent_before_order", "field": "sent_date",
+                 "message": f"Ngày gửi đơn {data.sent_date:%d/%m/%Y} trước ngày đơn {order.order_date:%d/%m/%Y}: đơn "
+                            "lập trên ERP sau khi đã gửi nơi gia công, số ngày gửi trễ tính là 0"}] if early else []
+    warnings += [{"code": "no_sent_date", "field": name,
                  "message": "Đơn chưa có ngày gửi đơn NCC; ngày này thường ghi sau khi đã gửi đơn"}
                 for name in ("material_ready_date", "expected_date")
                 if name in fields and getattr(data, name) is not None and sent_after is None]

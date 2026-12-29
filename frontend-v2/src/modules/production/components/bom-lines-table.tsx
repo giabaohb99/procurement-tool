@@ -1,16 +1,22 @@
 import { useMemo } from 'react'
 
 import { DataTable, type DataTableColumn } from '@/shared/data-table'
-import type { BomLine } from '../types/bom'
+import { usePersistedToggle } from '@/shared/hooks/use-persisted-toggle'
+import { ToggleGroup, ToggleGroupItem } from '@/shared/ui/toggle-group'
+import type { BomDetail, BomLine } from '../types/bom'
 import { isBlankDecimal } from '../utils/bom-display'
 import { BomDecimalCell } from './bom-decimal-cell'
+import { BomFormulaView } from './bom-formula-view'
 import { BomLineCard } from './bom-line-card'
 import { ComponentCode, RoleBadge, Supplier } from './bom-line-parts'
 import { describeQtyUnit, type BomOutputBase } from '../utils/bom-qty-meaning'
 import { pinText, sameText } from '../utils/bom-line-text'
 
+/** Nút đang chọn tô kín màu chính, nhìn lướt là biết đang ở kiểu nào. */
+const VIEW_BUTTON = 'border-primary font-semibold text-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground'
+
 interface BomLinesTableProps {
-  lines: BomLine[]
+  bom: BomDetail
   /** Lượng gốc + đơn vị gốc của bản, để lượng cần ghi đủ *1 Cái / Chai*. */
   output: BomOutputBase
   /** Số dòng (`line_no`) đang có cảnh báo riêng; gắn dấu cạnh vai của dòng đó. */
@@ -32,9 +38,13 @@ function Component({ line }: { line: BomLine }) {
 /**
  * Dòng thành phần của một bản, chỉ đọc. Nạp đủ một lượt (tối đa 200 dòng) nên không phân trang. Cột nào MỌI dòng đều trống
  * (hao hụt, ghi chú) thì không dựng. Không có cột *Cách tính*: lượng đã ghi đủ *1 Cái / Chai* hay *1 Cái / thùng*.
+ * Hai kiểu xem *Công thức* (mặc định) và *Bảng* (duoc-CR-920), nhớ lựa chọn ở máy của người dùng.
  * Mọi cột `hideable: false` để bảng không đẻ thêm thanh công cụ riêng (Tải lại, Cột) lạc lõng trong thẻ chi tiết.
  */
-export function BomLinesTable({ lines, output, warnedLineNos }: BomLinesTableProps) {
+export function BomLinesTable({ bom, output, warnedLineNos }: BomLinesTableProps) {
+  const { lines } = bom
+  const [formulaChosen, toggleFormula] = usePersistedToggle('production.bom-lines-view-formula', true)
+  const showFormula = formulaChosen && lines.length > 0
   const shape = useMemo(() => {
     return {
       hasLoss: lines.some((l) => !isBlankDecimal(l.loss_pct)),
@@ -56,18 +66,32 @@ export function BomLinesTable({ lines, output, warnedLineNos }: BomLinesTablePro
 
   return (
     <section className="space-y-2">
-      <h4 className="text-sm font-semibold">
-        Dòng thành phần <span className="font-normal text-muted-foreground tabular-nums">({lines.length})</span>
-      </h4>
-      <DataTable
-        columns={columns}
-        rows={lines}
-        getRowId={(l) => l.id}
-        idColumn={false}
-        emptyMessage="Bản này chưa có dòng nào."
-        storageKey="production.bom-lines-v4"
-        mobileCard={(l) => <BomLineCard line={l} output={output} warned={warnedLineNos.has(l.line_no)} />}
-      />
+      <div className="flex min-h-8 items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold">
+          Dòng thành phần <span className="font-normal text-muted-foreground tabular-nums">({lines.length})</span>
+        </h4>
+        {lines.length > 0 && (
+          <ToggleGroup
+            type="single" variant="outline" size="sm" className="shrink-0" aria-label="Kiểu xem dòng thành phần"
+            value={showFormula ? 'formula' : 'table'}
+            onValueChange={(next) => next && toggleFormula()}
+          >
+            <ToggleGroupItem value="formula" className={VIEW_BUTTON}>Công thức</ToggleGroupItem>
+            <ToggleGroupItem value="table" className={VIEW_BUTTON}>Bảng</ToggleGroupItem>
+          </ToggleGroup>
+        )}
+      </div>
+      {showFormula ? <BomFormulaView bom={bom} /> : (
+        <DataTable
+          columns={columns}
+          rows={lines}
+          getRowId={(l) => l.id}
+          idColumn={false}
+          emptyMessage="Bản này chưa có dòng nào."
+          storageKey="production.bom-lines-v4"
+          mobileCard={(l) => <BomLineCard line={l} output={output} warned={warnedLineNos.has(l.line_no)} />}
+        />
+      )}
     </section>
   )
 }

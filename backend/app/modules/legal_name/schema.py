@@ -34,7 +34,8 @@ class LegalNameUpdate(BaseModel):
 
 
 class ProductLegalNameLink(BaseModel):
-    """Gắn (hoặc bỏ, khi `legal_name_id` là null) tên pháp lý cho một hay nhiều mã."""
+    """Gắn thêm một pháp lý cho một hay nhiều mã; `remove` thì bỏ pháp lý đó; `legal_name_id` null thì bỏ mọi pháp lý."""
 
     product_ids: list[int] = Field(min_length=1, max_length=MAX_LINK_PRODUCTS)
     legal_name_id: int | None = None
+    remove: bool = False

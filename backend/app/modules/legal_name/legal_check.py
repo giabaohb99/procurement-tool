@@ -23,7 +23,7 @@ from app.core import legal_codes as lc
 from app.modules.product.model import Product
 
 from .legal_state import DEFAULT_WARN_DAYS, doc_state_expr, today_and_warn_until
-from .model import LegalDocument, LegalRecord, LegalRecordScope
+from .model import LegalDocument, LegalName, LegalNameProduct, LegalRecord, LegalRecordScope
 
 DIMS = ("product", "brand", "company", "processor")
 DIM_LABELS = {"product": "mã", "brand": "thương hiệu", "company": "công ty", "processor": "nơi gia công"}
@@ -79,12 +79,12 @@ def _fmt(day: date | None) -> str:
 
 
 def _worst_document_sentence(rec: dict) -> str:
-    """Câu nói rõ giấy xấu nhất của hồ sơ: loại giấy, số, ngày hết hạn, hồ sơ số mấy."""
+    """Câu nói rõ giấy xấu nhất của hồ sơ: loại giấy, số, ngày hết hạn, của pháp lý nào."""
     docs = [d for d in rec["documents"] if d["state"] is not None]
     doc = max(docs, key=lambda d: (d["state"], -(d["valid_to"] or date.max).toordinal()))
     name = lc.LEGAL_DOC_TYPE_SET.label_of(str(doc["doc_type"])) + (f" {doc['doc_no']}" if doc["doc_no"] else "")
     lead = "" if name.startswith("Giấy") else "Giấy "      # nhãn loại 2 đã mở đầu bằng "Giấy" (rà mã N4): không lặp chữ
-    where = f"(hồ sơ số {rec['record_no']})"
+    where = f"(pháp lý {rec['legal_name']})"
     state = doc["state"]
     if state == lc.LegalExpiryState.EXPIRING_SOON:
         return f"{lead}{name} sắp hết hạn ngày {_fmt(doc['valid_to'])} {where}"
@@ -103,7 +103,7 @@ def _assemble(product_id: int, name_id, legal_status: int, records: list[dict], 
         rec["excluded_by"] = [d for d in DIMS if not rec["ok"][d]]
     applying = [r for r in records if r["applies"]]
     best_pool = [r for r in applying if r["state"] > 0]
-    best_rec = min(best_pool, key=lambda r: (r["state"], r["record_no"])) if best_pool else None
+    best_rec = min(best_pool, key=lambda r: (r["state"], r["id"])) if best_pool else None
     if name_id is None or not records:
         display, warning = legal_status, ""
     elif not applying:
@@ -120,7 +120,8 @@ def _assemble(product_id: int, name_id, legal_status: int, records: list[dict], 
     out = LegalCheck(product_id, display, lc.PRODUCT_LEGAL_DISPLAY_SET.label_of(str(display)), warning)
     if detail:
         out.decided_record_id = best_rec["id"] if best_rec else None
-        out.records = [{"id": r["id"], "record_no": r["record_no"], "biz_status": r["biz_status"],
+        out.records = [{"id": r["id"], "legal_name_id": r["legal_name_id"], "legal_name": r["legal_name"],
+                        "legal_name_code": r["legal_name_code"], "record_no": r["record_no"], "biz_status": r["biz_status"],
                         "state": r["state"], "state_label": lc.LEGAL_EXPIRY_STATE_SET.label_of(str(r["state"])),
                         "applies": r["applies"], "excluded_by": r["excluded_by"],
                         "documents": [{**d, "state_label": lc.LEGAL_EXPIRY_STATE_SET.label_of(str(d["state"] or 0)),
@@ -136,23 +137,24 @@ def check_product_legal(db: Session, product_ids: list[int], company_id: int | N
     if not ids:
         return {}
     day, warn_until = today_and_warn_until(warn_days, today)
-    P, R, D = Product, LegalRecord, LegalDocument
+    P, L, N, R, D = Product, LegalNameProduct, LegalName, LegalRecord, LegalDocument
     oks = dimension_flags(company_id, processor_id)
-    stmt = (select(P.id, P.legal_name_id, P.legal_status, R.id.label("rid"), R.record_no, R.biz_status,
+    stmt = (select(P.id, L.legal_name_id, N.name.label("legal_name"), N.code.label("legal_name_code"), P.legal_status, R.id.label("rid"), R.record_no, R.biz_status,
                    *[case((ok, 1), else_=0).label(f"ok_{dim}") for dim, ok in oks.items()],
                    D.id.label("did"), D.doc_type, D.doc_no, D.valid_to, D.is_renewing, D.is_perpetual,
                    doc_state_expr(day, warn_until, D).label("dstate"))
             .select_from(P)
-            .outerjoin(R, and_(R.legal_name_id == P.legal_name_id, R.is_active.is_(True)))
+            .outerjoin(L, L.product_id == P.id).outerjoin(N, N.id == L.legal_name_id)
+            .outerjoin(R, and_(R.legal_name_id == L.legal_name_id, R.is_active.is_(True)))
             .outerjoin(D, and_(D.legal_record_id == R.id, D.is_active.is_(True)))
-            .where(P.id.in_(ids)).order_by(P.id, R.record_no, R.id, D.id))
+            .where(P.id.in_(ids)).order_by(P.id, L.id, R.id, D.id))
     products: dict[int, dict] = {}
     for row in db.execute(stmt):
         prod = products.setdefault(row.id, {"name_id": row.legal_name_id, "status": int(row.legal_status or 0), "records": {}})
         if row.rid is None:
             continue
         rec = prod["records"].setdefault(row.rid, {
-            "id": row.rid, "record_no": row.record_no, "biz_status": row.biz_status, "documents": [],
+            "id": row.rid, "legal_name_id": row.legal_name_id, "legal_name": row.legal_name, "legal_name_code": row.legal_name_code, "record_no": row.record_no, "biz_status": row.biz_status, "documents": [],
             "ok": {dim: bool(getattr(row, f"ok_{dim}")) for dim in DIMS}})
         if row.did is not None:
             rec["documents"].append({"id": row.did, "doc_type": row.doc_type, "doc_no": row.doc_no, "valid_to": row.valid_to,

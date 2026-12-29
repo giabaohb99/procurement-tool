@@ -10,6 +10,8 @@ import { BomActionBar } from './bom-action-bar'
 const state = vi.hoisted(() => ({
   perms: new Set<string>(),
   revise: vi.fn(),
+  duplicate: vi.fn(),
+  activate: vi.fn(),
   remove: vi.fn(),
   confirm: vi.fn(),
   navigate: vi.fn(),
@@ -23,7 +25,9 @@ vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: (o: unknown) => state.co
 vi.mock('sonner', () => ({ toast: { success: (m: string) => state.toast(m), error: (m: string) => state.error(m), warning: vi.fn() } }))
 vi.mock('../api/bom-api', () => ({
   bomApi: {
+    duplicate: (...a: unknown[]) => state.duplicate(...a),
     revise: (...a: unknown[]) => state.revise(...a),
+    activate: (...a: unknown[]) => state.activate(...a),
     remove: (...a: unknown[]) => state.remove(...a),
     exportFile: (...a: unknown[]) => state.exportFile(...a),
   },
@@ -58,14 +62,68 @@ describe('BomActionBar', () => {
 
   it('active bom: only "Lập bản sửa" as a button; an existing replacement (200) is reported and opened in edit mode', async () => {
     state.perms = new Set(['bom.create', 'bom.write', 'bom.delete'])
-    state.revise.mockResolvedValue({ bom: { id: 9, updated_by_name: 'Người B', updated_at: '2026-12-15 03:00:00' }, created: false, message: 'Đã có bản thay đang mở' })
+    state.revise.mockResolvedValue({ bom: { id: 9, status: 1, updated_by_name: 'Người B', updated_at: '2026-12-15 03:00:00' }, created: false, message: 'Đã có bản sửa đang mở' })
     renderBar(bom(3))
     expect(screen.queryByRole('button', { name: /^Sửa$/ })).toBeNull()
     for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: /Lập bản sửa/ }))
     await waitFor(() => expect(state.navigate).toHaveBeenCalledWith('/production/boms/9?edit=1'))
     expect(state.revise).toHaveBeenCalledTimes(1)
-    expect(state.toast.mock.calls[0][0]).toContain('Đã có bản thay đang mở')
+    expect(state.toast.mock.calls[0][0]).toContain('Đã có bản sửa đang mở')
     expect(state.toast.mock.calls[0][0]).toContain('Người B')
+  })
+
+  it('active bom: even an approver has no "Sửa" and no note edit', async () => {
+    state.perms = new Set(['read', 'write', 'create', 'approve', 'export'].map((a) => `bom.${a}`))
+    renderBar(bom(3))
+    expect(screen.queryByRole('button', { name: /^Sửa$/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /Lập bản sửa/ })).toBeInTheDocument()
+    await openMenu()
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Xuất Excel'])
+  })
+
+  it('"Nhân bản" makes one copy per press even on double clicks, then opens it for editing', async () => {
+    state.perms = new Set(['bom.create'])
+    state.duplicate.mockResolvedValue({ id: 12, code: 'BDM_X_05', status: 1 })
+    renderBar(bom(4))
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Nhân bản' }))
+    await waitFor(() => expect(state.navigate).toHaveBeenCalledWith('/production/boms/12?edit=1'))
+    expect(state.duplicate).toHaveBeenCalledTimes(1)
+    expect(state.toast).toHaveBeenCalledWith('Đã nhân bản BDM_X_02 thành bản nháp BDM_X_05')
+  })
+
+  it('a refused copy shows the server sentence and stays', async () => {
+    state.perms = new Set(['bom.create'])
+    state.duplicate.mockRejectedValue({ response: { status: 400, data: { error: { message: 'Mã được làm ra đã ngưng dùng' } } } })
+    renderBar(bom(3))
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân bản' }))
+    await waitFor(() => expect(state.error).toHaveBeenCalledWith('Mã được làm ra đã ngưng dùng'))
+    expect(state.navigate).not.toHaveBeenCalled()
+  })
+
+  it('an author without the right sees no status control on any status', async () => {
+    state.perms = new Set(['read', 'write', 'create', 'delete', 'export'].map((a) => `bom.${a}`))
+    for (const status of [1, 2, 3, 4]) {
+      const { unmount } = renderBar(bom(status))
+      expect(screen.queryByRole('button', { name: /Đổi trạng thái/ })).toBeNull()
+      unmount()
+    }
+  })
+
+  it('draft: the only target is "Hiệu lực", asked once, and cancelling changes nothing', async () => {
+    state.perms = new Set(['bom.read', 'bom.approve'])
+    renderBar(bom(1))
+    state.confirm.mockResolvedValueOnce(false)
+    await userEvent.click(screen.getByRole('button', { name: /Đổi trạng thái/ }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Hiệu lực'])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Hiệu lực' }))
+    await waitFor(() => expect(state.confirm).toHaveBeenCalledTimes(1))
+    expect(state.activate).not.toHaveBeenCalled()
+    state.confirm.mockResolvedValueOnce(true)
+    state.activate.mockResolvedValue({ is_default: true })
+    await userEvent.click(screen.getByRole('button', { name: /Đổi trạng thái/ }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Hiệu lực' }))
+    await waitFor(() => expect(state.toast).toHaveBeenCalledWith('Đã đổi sang Hiệu lực, là bản mặc định'))
+    expect(state.activate).toHaveBeenCalledTimes(1)
   })
 
   it('draft: "Xóa nháp" sits in the menu, asks first; cancelling deletes nothing; confirming returns to the product tab', async () => {
@@ -111,19 +169,15 @@ describe('BomActionBar', () => {
     expect(onEdit).toHaveBeenCalledTimes(1)
   })
 
-  it('lifecycle: "Lên hiệu lực" is a visible button; "Hết hiệu lực" and "Xuất Excel" live in the menu', async () => {
+  it('active: "Hết hiệu lực" is a status target and needs a reason; "Xuất Excel" lives in the menu', async () => {
     state.perms = new Set(['bom.read', 'bom.approve', 'bom.export'])
-    state.confirm.mockResolvedValue(true)
-    const { unmount } = renderBar(bom(2))
-    expect(screen.getByRole('button', { name: 'Lên hiệu lực' })).toBeInTheDocument()
+    renderBar(bom(3))
     await openMenu()
     await userEvent.click(await screen.findByRole('menuitem', { name: /Xuất Excel/ }))
     await waitFor(() => expect(state.exportFile).toHaveBeenCalledTimes(1))
-    unmount()
-    renderBar(bom(3))
-    expect(screen.queryByRole('button', { name: 'Hết hiệu lực' })).toBeNull()
-    await openMenu()
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Hết hiệu lực/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Đổi trạng thái/ }))
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Hết hiệu lực'])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Hết hiệu lực' }))
     const dialog = await screen.findByRole('dialog')
     const confirmButton = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Hết hiệu lực') as HTMLButtonElement
     expect(confirmButton).toBeDisabled()

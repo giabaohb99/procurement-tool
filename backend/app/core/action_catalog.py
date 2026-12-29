@@ -115,7 +115,7 @@ _EDIT = (
     ActionCode("legal_change", "Đổi hồ sơ pháp lý", ACTION_GROUP_EDIT),
     ActionCode("product_legal_name", "Gắn tên pháp lý cho mã", ACTION_GROUP_EDIT),
     #  duoc-CR-814: định mức sản phẩm. `bom_change` ghi mỗi lần lưu dòng có đổi (chỉ số dòng, không lượng, không mã);
-    #  `bom_status` ghi khi lập bản thay, lên hiệu lực, đặt mặc định, cho hết hiệu lực, xóa nháp.
+    #  `bom_status` ghi khi lập bản thay, nhân bản, lên hiệu lực, đặt mặc định, cho hết hiệu lực, xóa nháp.
     ActionCode("bom_change", "Sửa định mức", ACTION_GROUP_EDIT),
     ActionCode("bom_status", "Đổi trạng thái định mức", ACTION_GROUP_EDIT),
     #  duoc-CR-815: cặp mã nhà cung cấp của mã. Ghi ở cấp mã (entity `product`) sau commit mỗi lần thêm, sửa, duyệt, ngưng, mở lại, xóa, đổi mặc định.

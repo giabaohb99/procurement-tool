@@ -1,10 +1,11 @@
 """Lịch sử mua hàng — 2 route (theo SP / theo NCC) dùng chung 1 service, mỗi route kèm một route `/filters` đổ ô lọc.
 
-Tách 2 route để quyền đúng ngữ nghĩa: xem lịch sử ở màn Sản phẩm cần `product.read`,
+Tách 2 route để quyền đúng ngữ nghĩa: xem lịch sử ở màn Sản phẩm cần `product_purchase_history.read`,
 ở màn NCC cần `supplier.read`. Không áp `apply_scope` — mọi user có quyền đọc đều thấy
 toàn bộ lịch sử (đã chốt trong thiết kế: dữ liệu tham chiếu giá nội bộ).
 """
 from datetime import date
+from decimal import Decimal
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -28,11 +29,15 @@ def read_history_filter(
     partner_code: str = Query("", max_length=50, description="Mã NCC (lịch sử của mã) hoặc mã hàng (lịch sử của NCC)"),
     company_name: str = Query("", max_length=255, description="Đúng tên công ty đặt mua"),
     source: Literal["", "system", "legacy"] = Query("", description="system: có đơn trên hệ; legacy: nhập từ Excel"),
-    sort_by: str = Query("", max_length=30, description="order_date (mặc định), po_code, partner, unit, qty_order, price, vat, amount, company_name"),
+    sort_by: str = Query("", max_length=30, description="order_date (mặc định), po_code, partner, unit, qty_order, price, vat, amount, company_name, misa_code"),
     sort_dir: Literal["asc", "desc"] = Query("desc", description="asc hoặc desc"),
+    qty_from: Decimal | None = Query(None, ge=0, max_digits=18, decimal_places=3, description="Số lượng từ số này (gồm số đó)"),
+    qty_to: Decimal | None = Query(None, ge=0, max_digits=18, decimal_places=3, description="Số lượng đến số này (gồm số đó)"),
+    qty_field: Literal["order", "received"] = Query("order", description="Khoảng số lượng tính theo SL đặt (order) hay SL nhận (received)"),
 ) -> HistoryFilter:
-    """Gom ô lọc và thứ tự của bảng lịch sử từ địa chỉ; khoảng ngày ngược là 422."""
-    filters = HistoryFilter(date_from, date_to, partner_code.strip(), company_name.strip(), source, sort_by, sort_dir)
+    """Gom ô lọc và thứ tự của bảng lịch sử từ địa chỉ; khoảng ngày hay khoảng số lượng ngược là 422."""
+    filters = HistoryFilter(date_from, date_to, partner_code.strip(), company_name.strip(), source, sort_by, sort_dir,
+                            qty_from, qty_to, qty_field)
     list_filter_service.validate_range(filters)
     return filters
 
@@ -41,6 +46,7 @@ def _payload(db: Session, total: int, items, show_supplier: bool = True) -> dict
     """`hien_ncc=False` -> xóa tên/mã NCC khỏi payload (người xem không có quyền supplier.read)."""
     rows = [PurchaseHistoryOut.model_validate(i).model_dump() for i in items]
     service.attach_invoice_names(db, rows)
+    list_filter_service.attach_misa_codes(db, rows)
     if not show_supplier:
         for r in rows:
             r["supplier_code"] = ""
@@ -55,9 +61,9 @@ def product_purchase_history(
     filters: HistoryFilter = Depends(read_history_filter),
     pg: dict = Depends(pagination),
     db: Session = Depends(get_db),
-    user=Depends(require("product", "read")),
+    user=Depends(require("product_purchase_history", "read")),
 ):
-    # Màn này chỉ đòi `product.read` (người YÊU CẦU cũng vào được để tham chiếu giá cũ),
+    # Màn này chỉ đòi `product_purchase_history.read` (người YÊU CẦU cũng vào được để tham chiếu giá cũ),
     # nhưng NCC là thông tin riêng của khối thu mua -> ai không có `supplier.read` thì
     # không được thấy. Chặn ở BACKEND chứ không chỉ ẩn cột: ẩn ở giao diện thì gọi thẳng
     # API vẫn đọc được nguyên tên NCC.
@@ -83,7 +89,7 @@ def supplier_purchase_history(
 
 
 @router.get("/api/products/{code}/purchase-history/filters")
-def product_purchase_history_filters(code: str, db: Session = Depends(get_db), user=Depends(require("product", "read"))):
+def product_purchase_history_filters(code: str, db: Session = Depends(get_db), user=Depends(require("product_purchase_history", "read"))):
     """Ô chọn của bộ lọc lịch sử mua một mặt hàng: nhà cung cấp (rỗng khi thiếu `supplier.read`) và công ty, kèm số lần mua."""
     show_supplier = user_has_permission(db, user, "supplier", "read")
     return success(list_filter_service.list_filter_options(db, product_code=code, show_supplier=show_supplier))

@@ -7,7 +7,6 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { STOCK_CONDITION, SUPPLIER_CODE_STATUS_CODE } from '@/shared/constants/statuses'
 import { useSingleFlight } from '@/shared/hooks/use-single-flight'
 import { Button } from '@/shared/ui/button'
-import { confirm } from '@/shared/ui/confirm-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
@@ -22,7 +21,7 @@ import { SupplierCodeConversionField } from './supplier-code-conversion-field'
 import { productSupplierCodeSchema, type ProductSupplierCodeFormValues } from '../schemas/product-supplier-code-schema'
 import type { ProductSupplierCode } from '../types/product-supplier-code'
 import { factorSentence } from '../utils/decimal-format'
-import { buildSupplierCodePatch, needsReapproval, willRecomputeFactor } from '../utils/supplier-code-patch'
+import { buildSupplierCodePatch, willRecomputeFactor } from '../utils/supplier-code-patch'
 import { supplierCodeErrorText, toastSupplierCodeWarnings } from '../utils/supplier-code-feedback'
 
 interface Props {
@@ -50,7 +49,7 @@ export function ProductSupplierCodeFormDialog({ open, onOpenChange, productId, s
         <DialogHeader>
           <DialogTitle>{pair ? 'Sửa cặp mã nhà cung cấp' : 'Thêm cặp mã nhà cung cấp'}</DialogTitle>
           <DialogDescription>
-            {pair ? 'Chỉ gửi những ô đã đổi.' : 'Cặp mới vào trạng thái Chờ duyệt, duyệt xong mới dùng để đổi mã bên họ ra mã của mình.'}
+            {pair ? 'Chỉ gửi những ô đã đổi.' : 'Lưu xong là dùng được ngay để đổi mã bên họ ra mã của mình.'}
           </DialogDescription>
         </DialogHeader>
         {/* Dựng mới mỗi lần mở: giá trị khởi tạo luôn đúng bản đang sửa. */}
@@ -111,13 +110,12 @@ function FormBody({ productId, stockUnitName, pair, onClose }: Omit<Props, 'open
             ...(v.conversion_factor ? { conversion_factor: v.conversion_factor } : {}),
             note: v.note,
           })
-          toast.success('Đã thêm cặp mã, chờ duyệt')
+          toast.success('Đã thêm cặp mã')
           toastSupplierCodeWarnings(saved)
           return onClose()
         }
         const patch = buildSupplierCodePatch(pair, v)
         if (Object.keys(patch).length === 0) return void toast.info('Không có gì thay đổi')
-        if (needsReapproval(pair, patch) && !(await confirm({ title: 'Sửa cặp đã duyệt', tone: 'default', confirmLabel: 'Lưu', message: 'Cặp sẽ về Chờ duyệt, phải duyệt lại. Lưu thay đổi?' }))) return
         const saved = await update.mutateAsync({ id: pair.id, patch })
         // Câu quy đổi theo hệ số BACKEND trả về, không theo số đã gõ.
         const after = willRecomputeFactor(patch) ? factorSentence(saved.supplier_unit_name, saved.conversion_factor, saved.stock_unit_name) : null

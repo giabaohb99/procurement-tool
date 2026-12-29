@@ -146,6 +146,7 @@ def test_mua_hang_quyen_san_pham_ncc_va_bao_cao(db, seed, cap_quyen, monkeypatch
 
     _history(db)
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     user = _user(db, seed)
     monkeypatch.setattr(ra, "can_view_report", lambda db_, u, key, profile=None: False)
     out = _q(db, user, "purchase")
@@ -165,6 +166,7 @@ def test_mua_hang_quyen_san_pham_ncc_va_bao_cao(db, seed, cap_quyen, monkeypatch
 def test_analytics_query_cu_qua_khuon_moi_van_dung_so(db, seed, cap_quyen, report_ok):
     _history(db)
     cap_quyen(seed.u_req_id, "product", scope="all", read=True)
+    cap_quyen(seed.u_req_id, "product_purchase_history", scope="all", read=True)
     user = _user(db, seed)
     month = T.run_tool(db, user, "analytics_query", {"metric": "total_amount", "dimension": "month", "sort": "dimension"})
     assert month["metric_label"] == "Tổng chi tiêu (đã gồm VAT)" and month["count"] == 3

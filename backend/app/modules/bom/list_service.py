@@ -19,8 +19,10 @@ from app.modules.company.model import Company
 from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
+from .formula_access import hidden_line_condition
 from .model import Bom, BomLine
 from .serializer import bom_out
+from .waste_model import BomWasteItem
 
 SORT_KEYS = {"updated_at": Bom.updated_at, "code": Bom.code, "product_code": Bom.product_code, "status": Bom.status,
              "valid_from": Bom.valid_from, "version_no": Bom.version_no}
@@ -43,7 +45,9 @@ def sort_clauses(sort_by: str | None, sort_dir: str | None) -> list:
 
 def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, purpose=None, company_id=None, is_default=None,
                   q: str = "", item_role: int | None = None, has_unnamed_lines: bool | None = None,
-                  is_revision: bool | None = None, updated_from: date | None = None, updated_to: date | None = None):
+                  is_revision: bool | None = None, updated_from: date | None = None, updated_to: date | None = None,
+                  waste_set_id: int | None = None, with_formula: bool = True):
+    """`with_formula = False`: lọc *dòng chưa có mã* chỉ xét dòng người xem được thấy, không để lộ dòng công thức qua kết quả lọc."""
     # Khoảng ngày ngược kiểm đầu tiên: lỗi 422 không phụ thuộc bộ lọc nào khác có hợp lệ hay không (rà mã 2a G1).
     if updated_from is not None and updated_to is not None and updated_from > updated_to:
         raise HTTPException(422, "updated_from không được sau updated_to")
@@ -64,7 +68,8 @@ def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, p
         query = query.filter(Bom.product_id.in_(select(Product.id).where(Product.item_role == item_role)))
     if has_unnamed_lines is not None:
         unnamed = exists().where(BomLine.bom_id == Bom.id, BomLine.component_id.is_(None),
-                                 BomLine.supplied_by != bc.BomSupplier.PROCESSOR)
+                                 BomLine.supplied_by != bc.BomSupplier.PROCESSOR,
+                                 *([] if with_formula else [~hidden_line_condition()]))
         query = query.filter(unnamed if has_unnamed_lines else ~unnamed)
     if is_revision is not None:
         query = query.filter(Bom.replaces_bom_id.isnot(None) if is_revision else Bom.replaces_bom_id.is_(None))
@@ -72,6 +77,8 @@ def apply_filters(query, *, product_id=None, statuses=None, processor_id=None, p
         query = query.filter(Bom.updated_at >= datetime.combine(updated_from, time.min))
     if updated_to is not None:      # hết NGÀY updated_to: nhỏ hơn 0 giờ ngày kế tiếp
         query = query.filter(Bom.updated_at < datetime.combine(updated_to + timedelta(days=1), time.min))
+    if waste_set_id is not None:     # còn ít nhất một khoản hao hụt chép từ bộ này (duoc-CR-924)
+        query = query.filter(exists().where(BomWasteItem.bom_id == Bom.id, BomWasteItem.waste_set_id == waste_set_id))
     text = (q or "").strip()
     like = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     if text and product_id is not None:
@@ -88,8 +95,9 @@ def _names(db: Session, model, ids: set[int]) -> dict[int, str]:
     return {r.id: r.name for r in db.execute(select(model.id, model.name).where(model.id.in_(ids)))} if ids else {}
 
 
-def list_boms(db: Session, query, sort_by: str | None, sort_dir: str | None, offset: int, limit: int) -> dict:
-    """`{total, items}` của trang. `query` là truy vấn Bom đã lọc phạm vi và bộ lọc."""
+def list_boms(db: Session, query, sort_by: str | None, sort_dir: str | None, offset: int, limit: int,
+              *, with_formula: bool) -> dict:
+    """`{total, items}` của trang. `query` là truy vấn Bom đã lọc phạm vi và bộ lọc. Thiếu quyền công thức thì số dòng chỉ đếm dòng được thấy."""
     order = sort_clauses(sort_by, sort_dir)
     total = query.count()
     rows = query.order_by(*order).offset(offset).limit(limit).all()
@@ -99,7 +107,7 @@ def list_boms(db: Session, query, sort_by: str | None, sort_dir: str | None, off
         unnamed = case((BomLine.component_id.is_(None) & (BomLine.supplied_by != bc.BomSupplier.PROCESSOR), 1), else_=0)
         counts = {r.bom_id: (int(r.n), int(r.u or 0)) for r in db.execute(
             select(BomLine.bom_id, func.count(BomLine.id).label("n"), func.sum(unnamed).label("u"))
-            .where(BomLine.bom_id.in_(ids)).group_by(BomLine.bom_id))}
+            .where(BomLine.bom_id.in_(ids), *([] if with_formula else [~hidden_line_condition()])).group_by(BomLine.bom_id))}
     products = _names(db, Product, {b.product_id for b in rows})
     suppliers = _names(db, Supplier, {b.processor_id for b in rows if b.processor_id})
     companies = _names(db, Company, {b.company_id for b in rows if b.company_id})

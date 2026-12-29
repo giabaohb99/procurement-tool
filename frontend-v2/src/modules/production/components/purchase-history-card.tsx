@@ -17,7 +17,7 @@ interface PurchaseHistoryCardProps {
 
 /**
  * Một lần mua ở màn hẹp (duoc-CR-834, thay bảng 9 cột trong `DataTable.mobileCard`). Đầu thẻ: mã PO (liên kết) + ngày đặt; dưới đó
- * đối tác; thân là lưới số lượng / đơn giá / VAT / thành tiền (số tabular); chân là công ty. Mục trống bị bỏ, không ghi dấu gạch.
+ * đối tác; thân là lưới mã MISA / số lượng / đơn giá / VAT / thành tiền (số tabular); chân là công ty. Mục trống bị bỏ, không ghi dấu gạch.
  */
 export function PurchaseHistoryCard({ row, byProduct, showPartner }: PurchaseHistoryCardProps) {
   const partner = showPartner ? (byProduct ? row.supplier_name || row.supplier_code : row.product_name || row.product_code) : ''
@@ -36,6 +36,7 @@ export function PurchaseHistoryCard({ row, byProduct, showPartner }: PurchaseHis
       </div>
       {partner && <p className="break-words font-medium [overflow-wrap:anywhere]">{partner}</p>}
       <CardFields className="rounded-md bg-muted/40 p-2.5">
+        {row.misa_code && <CardField label="Mã MISA" wide>{row.misa_code}</CardField>}
         <CardField label="Số lượng đặt" numeric>{Number(row.qty_order || 0).toLocaleString('vi-VN')}{row.unit ? ` ${row.unit}` : ''}</CardField>
         {received !== null && <CardField label="Số lượng nhận" numeric>{received}{row.unit ? ` ${row.unit}` : ''}</CardField>}
         <CardField label="Đơn giá" numeric>{formatMoney(row.price)}</CardField>

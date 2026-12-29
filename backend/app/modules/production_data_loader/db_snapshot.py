@@ -24,6 +24,7 @@ class DbSnapshot:
     companies: dict[str, int] = field(default_factory=dict)         # khóa mã / tên -> id
     products: dict[str, dict] = field(default_factory=dict)         # normalize_item_code -> cột cần so
     legal_by_code: dict[str, dict] = field(default_factory=dict)    # mã tên pháp lý (chữ thường) -> {id, name_key, category, ingredient}
+    legal_ids_by_key: dict[str, list[int]] = field(default_factory=dict)   # khóa tên -> mọi pháp lý cùng tên (mỗi hồ sơ một pháp lý)
     legal_by_key: dict[str, str] = field(default_factory=dict)      # khóa tên -> mã tên pháp lý (chữ thường)
     record_refs: set[str] = field(default_factory=set)              # source_ref đã có
     records_per_name: dict[int, int] = field(default_factory=dict)  # id tên pháp lý -> số hồ sơ
@@ -60,11 +61,14 @@ def load_snapshot(db: Session) -> DbSnapshot:
             "brand_id": row.brand_id, "legal_name_id": row.legal_name_id, "trade_name": row.trade_name or "",
             "item_role": row.item_role, "biz_status": row.biz_status, "design_status": row.design_status}
     for lid, code, name, category, ingredient in db.execute(
-            select(LegalName.id, LegalName.code, LegalName.name, LegalName.category, LegalName.active_ingredient)):
+            select(LegalName.id, LegalName.code, LegalName.name, LegalName.category, LegalName.active_ingredient).order_by(LegalName.id)):
         s.legal_by_code[code.lower()] = {"id": lid, "category": category, "ingredient": ingredient or "", "name_key": _key(name)}
         s.legal_by_key.setdefault(_key(name), code.lower())
+        s.legal_ids_by_key.setdefault(_key(name), []).append(lid)
     s.record_refs = {r for (r,) in db.execute(select(LegalRecord.source_ref).where(LegalRecord.source_ref.is_not(None)))}
-    s.records_per_name = dict(db.execute(select(LegalRecord.legal_name_id, func.count()).group_by(LegalRecord.legal_name_id)).tuples().all())
+    per_id = dict(db.execute(select(LegalRecord.legal_name_id, func.count()).group_by(LegalRecord.legal_name_id)).tuples().all())
+    for ids in s.legal_ids_by_key.values():                   # số hồ sơ của MỌI pháp lý cùng tên, ghi vào id đầu
+        s.records_per_name[ids[0]] = sum(per_id.get(i, 0) for i in ids)
     for aid, code, dtype in db.execute(select(Attribute.id, Attribute.code, Attribute.data_type)):
         s.attributes[code] = {"id": aid, "data_type": dtype, "options": set()}
     by_id = {a["id"]: a for a in s.attributes.values()}

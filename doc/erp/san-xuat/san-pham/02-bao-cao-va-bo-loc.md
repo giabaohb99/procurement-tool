@@ -192,10 +192,10 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 
 | | |
 |---|---|
-| Một dòng là | Một **hồ sơ pháp lý** của một tên (như một dòng của sheet). Tên có nhiều hồ sơ hiện nhiều dòng, gom theo tên |
+| Một dòng là | Một **pháp lý** kèm hồ sơ duy nhất của nó (duoc-CR-919). Nhiều pháp lý trùng tên hiện nhiều dòng, gom theo tên |
 | Bộ lọc | Loại · hiện trạng kinh doanh · hình thức sở hữu · hình thức cung ứng · bên của hồ sơ (bên cho thuê, bên nhận thuê tên) · phạm vi: thương hiệu, công ty, nơi gia công · tình trạng hạn (không có giấy tờ, còn hạn, sắp hết hạn, thiếu ngày, hết hạn đang gia hạn, hết hạn) · công ty nhận hóa đơn · ô tìm theo tên, hoạt chất, tên các bên |
-| Xếp | Mặc định theo tên rồi số thứ tự hồ sơ. Xếp được: tên, loại, hiện trạng, tình trạng hạn (theo mức xấu), ngày hết hạn gần nhất |
-| Cột | Tên pháp lý · hồ sơ số · các bên · loại · hoạt chất · hiện trạng · hình thức sở hữu · tình trạng hạn · ngày hết hạn gần nhất · phạm vi (hoặc *không giới hạn*) · số mã đang dùng hồ sơ này |
+| Xếp | Mặc định theo tên rồi thứ tự tạo. Xếp được: tên, loại, hiện trạng, tình trạng hạn (theo mức xấu), ngày hết hạn gần nhất |
+| Cột | Tên pháp lý · mã pháp lý (trong tệp Excel) · các bên · loại · hoạt chất · hiện trạng · hình thức sở hữu · tình trạng hạn · ngày hết hạn gần nhất · phạm vi (hoặc *không giới hạn*) · số mã đang dùng hồ sơ này |
 | Mở một dòng | Các bên · giấy tờ (loại, số, ngày cấp, từ, đến, đang gia hạn; cả giấy đã ngưng) · phạm vi áp dụng · **các mã mà hồ sơ này áp cho** |
 | Bảng đọc | `tab_legal_name`, `tab_legal_record`; gom theo trang trên `tab_legal_record_party`, `tab_legal_document`, `tab_legal_record_scope`, `tab_product` |
 | Truy vấn | Nối tên với hồ sơ; tình trạng hạn lấy từ bảng dẫn xuất gom giấy tờ theo `legal_record_id` (mục 6.8 của tệp cơ sở dữ liệu); tìm chữ bằng `LIKE` (vài trăm dòng); các số đếm gom bằng `IN` |
@@ -207,7 +207,7 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 |---|---|
 | Bộ lọc | Hết hạn trong N ngày tới (mặc định 180) · đã hết hạn · đang gia hạn · thiếu ngày · loại giấy · nơi gia công · thương hiệu · chỉ hồ sơ đang kinh doanh (mặc định có) |
 | Xếp | Mặc định theo ngày hết hạn gần nhất trước |
-| Cột | Tên pháp lý · hồ sơ số · các bên · loại giấy · số · ngày hết hạn · còn bao nhiêu ngày · đang gia hạn và ghi chú gia hạn · số mã bị ảnh hưởng · số mã đang có đơn chạy (thêm khi có yêu cầu sản xuất) |
+| Cột | Tên pháp lý · các bên · loại giấy · số · ngày hết hạn · còn bao nhiêu ngày · đang gia hạn và ghi chú gia hạn · số mã bị ảnh hưởng · số mã đang có đơn chạy (thêm khi có yêu cầu sản xuất) |
 | Bảng đọc | `tab_legal_document`, `tab_legal_record`, `tab_legal_record_scope`, `tab_legal_name`, `tab_product` |
 | Truy vấn | T7. *Mã bị ảnh hưởng* là mã mang tên pháp lý đó, thuộc phạm vi của hồ sơ, và **không còn hồ sơ nào khác còn hạn** áp cho nó (mã còn một hồ sơ khác còn hạn thì không tính là bị ảnh hưởng) |
 | Quyền | `legal_name.read` |
@@ -219,7 +219,7 @@ Không phải màn báo cáo: là **một lần đọc** trả đủ thông tin 
 |---|---|
 | Bộ lọc | Ô tìm (`q`: nơi gia công, tên pháp lý, ghi chú) · nơi gia công · quan hệ (sở hữu, phân phối, thuê tên, nhận ủy quyền) · loại tên pháp lý · hiện trạng kinh doanh |
 | Hai chiều xem | Theo nơi gia công: nơi này được làm những tên nào, theo hồ sơ nào. Theo tên pháp lý: tên này làm được ở đâu |
-| Cột | Nơi gia công · tên pháp lý · hồ sơ số · quan hệ · tình trạng hạn của hồ sơ · ghi chú |
+| Cột | Nơi gia công · tên pháp lý · bên được dùng tên · quan hệ · tình trạng hạn của hồ sơ · ghi chú |
 | Bảng đọc | `tab_legal_record_scope` (các dòng có nơi gia công), `tab_legal_record`, `tab_legal_name`, `tab_supplier` |
 | Truy vấn | Theo chỉ mục `(supplier_id)` hoặc `(legal_record_id)` của bảng phạm vi |
 | Quyền | Một trong hai `legal_name.read`, `bom.read` (**không** nhận `supplier.read`). Lõi đã làm ở duoc-CR-816: `GET /api/allowed-processors` (xếp tại máy chủ theo nơi gia công, tên pháp lý, số hồ sơ), ô chọn `GET /api/processors/options`, thẻ trả `allowed_processors` |
@@ -339,8 +339,8 @@ Báo cáo nào đã có màn ở P9 của duoc-CR-824 (nhánh `feature-product`,
 
 | Báo cáo | Trạng thái | Màn / ghi chú |
 |---|---|---|
-| B01 Danh sách mã | **Xong** (đợt 1a, 3a, 3b) | Sản xuất ▸ Danh mục ▸ Sản phẩm & Vật tư: đủ sáu loại mã, cột **Có định mức**, **Pháp lý**, lọc **Định mức**, Xuất Excel đúng bộ lọc (`include=bom,legal`, `has_active_bom`, `GET /api/products/export`) |
-| B02 Tra vật tư theo tính chất | **Xong ở local** (duoc-CR-915) | Màn **Tra theo thuộc tính** (Sản xuất ▸ Danh mục) |
+| B01 Danh sách mã | **Xong** (đợt 1a, 3a, 3b) | Sản xuất ▸ Sản phẩm ▸ Sản phẩm & Vật tư: đủ sáu loại mã, cột **Có định mức**, **Pháp lý**, lọc **Định mức**, Xuất Excel đúng bộ lọc (`include=bom,legal`, `has_active_bom`, `GET /api/products/export`) |
+| B02 Tra vật tư theo tính chất | **Xong ở local** (duoc-CR-915) | Màn **Tra theo thuộc tính** (Sản xuất ▸ Sản phẩm) |
 | B03, B14 | **Chưa làm** | Ngoài P9 (cần yêu cầu sản xuất hoặc P7b) |
 | B07 Các mã cùng ruột | **Xong ở local** (duoc-CR-915) | Màn **Báo cáo sản phẩm** (Sản xuất, dưới Tổng quan; có biểu đồ, bấm cột để lọc), ô **Đang xem** chọn **Các mã cùng ruột**; tìm, chọn mã, xếp, **Xuất Excel** tối đa 5.000 dòng |
 | B09 Mã chưa đủ điều kiện lên đơn | **Xong phần báo cáo ở local** (duoc-CR-915) | Tab **Chưa đủ điều kiện lên đơn**. Khác thiết kế: tên pháp lý, giấy tờ, thiết kế chỉ xét thành phẩm; mã đã ngừng không vào báo cáo; trên màn các điều gom ở cột **Cần sửa**, mỗi điều một cột đánh dấu chỉ có trong Excel; điều cần quyền định mức hoặc pháp lý mà người xem thiếu thì không hiện. Hàm gọi lại cho **một mã** lúc chọn ở yêu cầu sản xuất chưa làm, để giai đoạn sau |
@@ -352,4 +352,4 @@ Báo cáo nào đã có màn ở P9 của duoc-CR-824 (nhánh `feature-product`,
 | B10, B11 Tên pháp lý, giấy sắp hết hạn | **Xong** (đợt 1c; phần còn lại xong ở local, duoc-CR-915) | Màn **Tên pháp lý**, ô chọn cách xem: theo tên, **Theo hồ sơ**, **Giấy sắp hết hạn** |
 | B12 Nơi được phép | **Xong** (đợt 2b) | Màn **Nơi gia công được phép** (trước là *Nơi được phép*), chỉ tra cứu |
 | B13 Tra ngược mã nhà cung cấp | **Xong** (đợt 3a, 3b) | Màn **Mã nhà cung cấp** gộp màn Duyệt, **Xuất Excel** |
-| B15 Nhật ký xem và sửa | **Xong ở local** (đợt 3b, duoc-CR-915) | Màn **Nhật ký sản phẩm** (Sản xuất ▸ Danh mục), lọc theo đối tượng, hành động, ngày, chữ trong nội dung; chưa có ô lọc theo người làm và chưa bày nhật ký xuất tệp |
+| B15 Nhật ký xem và sửa | **Xong ở local** (đợt 3b, duoc-CR-915) | Màn **Nhật ký sản phẩm** (Sản xuất ▸ Sản phẩm), lọc theo đối tượng, hành động, ngày, chữ trong nội dung; chưa có ô lọc theo người làm và chưa bày nhật ký xuất tệp |

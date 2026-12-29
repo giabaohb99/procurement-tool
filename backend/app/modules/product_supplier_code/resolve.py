@@ -33,7 +33,7 @@ R_EMPTY, R_PENDING, R_NOT_FOUND, R_AMBIGUOUS, R_BAD_CONDITION = "empty_code", "p
 _MESSAGES = {
     R_EMPTY: "Mã bên họ để trống",
     R_PENDING: "Cặp mã mới có bản chờ duyệt, chưa dùng để đổi mã được",
-    R_NOT_FOUND: "Chưa có cặp mã đã duyệt cho mã bên họ này",
+    R_NOT_FOUND: "Chưa có cặp mã hiệu lực cho mã bên họ này",
     R_AMBIGUOUS: "Mã bên họ này trỏ về nhiều mã của mình, cần ngưng bớt cặp",
     R_BAD_CONDITION: "Tình trạng hàng không hợp lệ",
 }

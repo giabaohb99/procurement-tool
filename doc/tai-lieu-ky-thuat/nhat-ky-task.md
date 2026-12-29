@@ -141,7 +141,9 @@ Ngày đủ NVL của đơn (plan 18.2): gói chính của đơn trả ngày mu�
 
 L08, L09, L13: máy đặt ngày lập yêu cầu là hôm nay khi tạo, giữ khi sửa, bỏ qua ngày gửi lên; ngày sẵn kho trước ngày lập chỉ nhắc; hạ số đặt dưới số đã nhận về chỉ nhắc, số còn phải làm không hiện âm. Bài kiểm test_ngay_va_so_dat_san_xuat_l08_l13.py.
 
-Dữ liệu thử đợt 4 (bản mẫu 2.6) trong seed_san_xuat_mau: một dòng yêu cầu lên hai đơn ở hai nơi gia công (một có ngày dự kiến); ba đơn muộn, sớm, đúng hẹn so với ngày sẵn kho; công nợ ba phần (một yêu cầu thanh toán đã chi, một chờ duyệt, phần còn lại chưa đề nghị); ngày đủ hai khối khác ngày nơi gia công báo; đơn gom hai yêu cầu và một dòng ngoài yêu cầu. Ca duyệt nhãn, khảo sát trên dòng đơn chờ bốn ô của máy chủ.
+L24: máy đặt ngày đơn là hôm nay khi lập, giữ khi sửa, bỏ qua ngày gửi lên; ngày gửi trước ngày đơn chỉ nhắc, số ngày gửi trễ không âm (A1 chốt). Kho vật lý cha ngừng dùng không nhận ở lần nhập.
+
+Dữ liệu thử đợt 4 (bản mẫu 2.6) trong seed_san_xuat_mau: một dòng yêu cầu lên hai đơn ở hai nơi gia công (một có ngày dự kiến); ba đơn muộn, sớm, đúng hẹn so với ngày sẵn kho; công nợ ba phần (một yêu cầu thanh toán đã chi, một chờ duyệt, phần còn lại chưa đề nghị); ngày đủ hai khối khác ngày nơi gia công báo; đơn gom hai yêu cầu và một dòng ngoài yêu cầu. Ca duyệt nhãn, khảo sát, hai mã dự trù trên dòng đơn ghi qua đường riêng bốn ô (DH90 đã duyệt nhãn, DH91 chưa; dòng 1 của DH97 đủ bốn ô).
 
 Điều 64 (thẻ Công nợ nơi gia công, không đổi cách tính tiền): thẻ trả thêm ba phần không chồng nhau cộng đúng tổng phải trả (đã trả, đang đề nghị, chưa đề nghị); mỗi khoản có số hóa đơn, người lập, ba phần của khoản và các yêu cầu thanh toán chạm khoản kèm phần tiền; danh sách dòng đã nhập mà chưa có đơn giá; cờ ẩn thẻ. Yêu cầu bị từ chối và phiếu trả trước không tính vào đang đề nghị. Bài kiểm test_the_cong_no_san_xuat_dieu64.py.
 
@@ -2030,6 +2032,232 @@ Mã nguồn: `core/export_xlsx.py`, `core/export_stream.py`, `export_log/xlsx_lo
 - tag: Được
 
 Dòng dữ liệu cũ ngày 20/05/2026 của Bao Bì Lộc Phát được sửa số lượng từ 200 thành 312 và đơn giá từ 2.000 thành 1.282 đồng. VAT giữ 8%, thành tiền còn 431.982,72 đồng. Dòng chép sang sổ giá được sửa theo. Đã sao lưu hai dòng trước khi sửa và ghi nhật ký ở mã hàng.
+
+## duoc-CR-897-loai-tep-san-pham | Tệp của sản phẩm có loại Tệp thiết kế và Tệp chứng nhận
+
+- status: xong
+- date: 2026-12-28
+- pic: NSU231
+- tag: Được
+
+Trước đây tải tệp lên trang sản phẩm phải chọn loại Khác vì danh sách chỉ có chứng từ mua hàng. Nay có thêm hai loại Tệp thiết kế và Tệp chứng nhận, mỗi mục tự chọn sẵn đúng loại của nó. Hai loại này chỉ dùng ở trang sản phẩm, danh sách ở đơn mua hàng giữ như cũ.
+
+Mã nguồn: `core/document_types.py`, `attachment/controller.py`, `product-files-tab.tsx`, `document-attachments-card.tsx`, `document-upload-dialog.tsx`
+
+## duoc-CR-897-loc-so-luong-ma-misa | Lịch sử mua hàng lọc theo số lượng và có cột Mã MISA
+
+- status: xong
+- date: 2026-12-28
+- pic: NSU231
+- tag: Được
+
+Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc được theo khoảng số lượng, chọn tính theo số lượng đặt hay số lượng nhận, để so giá giữa những lần mua cùng cỡ. Bảng có thêm cột Mã MISA lấy từ đơn mua hàng, bấm tiêu đề để xếp. Lần mua nhập từ Excel không có đơn trên hệ thống nên cột này để trống.
+
+Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
+
+## duoc-CR-932-o-pham-vi-cong-no-chong | Ô Phạm vi công nợ ở màn Phân quyền không còn bị chồng nhiều ô
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Ở màn Phân quyền, mỗi lần chuyển sang vai trò khác thì ô Phạm vi công nợ và thanh toán lại hiện thêm một ô giống hệt, và đổi ở ô cũ có thể lưu nhầm vào vai trò trước đó. Nay chỉ còn đúng một ô của vai trò đang chọn, bày gọn trên một dòng.
+
+Mã nguồn: `role-permission-roles-tab.tsx`, `role-source-limit-field.tsx`
+
+## duoc-CR-931-va-quyen-dinh-muc-ban-thanh-pham | Vá ba chỗ người thiếu quyền còn suy ra được định mức bán thành phẩm
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Soát lại màn Định mức sau khi tách quyền xem bán thành phẩm. Danh sách, trang chi tiết, bản in và tệp Excel đã giấu đúng, nhưng còn ba chỗ hở nhỏ: bộ lọc Dòng chưa có mã xét cả dòng bị giấu, nhật ký thao tác và ô gợi ý định mức ở Đơn hàng sản xuất vẫn hiện mã bản của bán thành phẩm. Cả ba đã được vá và có bài kiểm giữ lại.
+
+Mã nguồn: `bom/list_service.py`, `bom/controller.py`, `audit/controller.py`, `production/dept_service.py`, `bom-list-filter-fields.tsx`
+
+## duoc-CR-930-nhan-ban-dinh-muc | Nhân bản một định mức thành bản nháp mới
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Định mức có thêm nút Nhân bản, dùng được ở mọi trạng thái. Bấm vào thì hệ thống chép đầu phiếu, các dòng và khoản hao hụt thành một bản nháp mới của cùng sản phẩm rồi mở ra để sửa. Khác với Lập bản sửa, bản này không thay cho bản nào nên đổi được nơi làm, mục đích và công ty.
+
+Mã nguồn: `bom/duplicate_service.py`, `bom/lifecycle_controller.py`, `use-duplicate-bom.ts`, `bom-action-bar.tsx`, `bom-row-menu.tsx`
+
+## duoc-CR-929-khoa-va-duyet-dinh-muc | Định mức hiệu lực khóa sửa, chỉ người có quyền đổi được trạng thái
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Định mức đang hiệu lực không ai sửa được nữa, kể cả ghi chú, ngày và khoản hao hụt. Muốn đổi thì lập bản sửa, hệ thống chép ra một bản nháp để sửa.
+
+Người có quyền duyệt định mức bấm Đổi trạng thái để đưa bản nháp sang Hiệu lực, hoặc cho bản hiệu lực thành Hết hiệu lực. Người lập không có quyền này thì không thấy nút, và nhận chuông khi bản của mình có hiệu lực. Không có bước gửi duyệt. Luật sửa thẳng khi chưa có đơn sản xuất dùng đã bỏ.
+
+Mã nguồn: `bom/edit_rules.py`, `bom/status_notice.py`, `bom/lifecycle_controller.py`, `bom-actions.ts`, `bom-action-bar.tsx`
+
+## duoc-CR-928-nhan-cung-ten | Cảnh báo khi các định mức của một sản phẩm có nhãn khác tên
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Một sản phẩm có nhiều định mức nhưng dùng chung một tên nhãn. Nay hệ thống tự so nhãn giữa các định mức còn dùng của cùng sản phẩm. Bản nào thiếu nhãn hoặc ghi khác tên thì hiện cảnh báo ở tab Định mức và ở trang định mức, ghi rõ bản nào, dòng nào, đang ghi tên gì và tên đúng là gì, kèm nút vào sửa ngay.
+
+Tên đúng lấy theo tên nhiều bản đang dùng nhất, bằng nhau thì theo bản mặc định. Cảnh báo không chặn việc lưu. Báo cáo Dữ liệu chưa sạch có thêm mục này để rà cả danh mục.
+
+Mã nguồn: `bom/label_check.py`, `bom/card_controller.py`, `product_report/cleanup_service.py`, `bom-label-mismatch-notice.tsx`
+
+## duoc-CR-927-quyen-theo-tab-san-pham | Mỗi tab của trang sản phẩm một quyền riêng, giấu được công thức bán thành phẩm
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Trước đây nhiều tab của trang sản phẩm dùng chung một quyền, nên cho xem định mức là lộ luôn công thức. Nay mỗi tab có một quyền riêng, nằm chung nhóm Sản phẩm ở màn Phân quyền: thông tin, định mức, dùng trong sản phẩm, lịch sử mua hàng, lịch sử thay đổi, mã nhà cung cấp, pháp lý, tệp đính kèm. Tab tồn kho dùng quyền ở nhóm Kho sản xuất.
+
+Định mức có hai quyền: vật tư bao bì và bán thành phẩm. Người chỉ có quyền bao bì không thấy dòng ruột, nguyên liệu, phụ gia, cũng không mở được định mức của mã bán thành phẩm. Máy chủ không gửi các dòng đó ra màn hình, bản in, tệp Excel hay Trợ lý. Người đó sửa phần bao bì rồi lưu thì phần đang giấu vẫn giữ nguyên.
+
+Vai trò đang có quyền gì thì vẫn giữ quyền đó sau khi nâng cấp, trừ công thức bán thành phẩm: vai Quản lý sản xuất và vai Lập định mức được xem, vai Pháp lý và vai Xem định mức chỉ thấy vật tư bao bì. Vai tự tạo nào không được biết công thức thì quản trị bỏ tick quyền bán thành phẩm.
+
+Mã nguồn: `bom/formula_access.py`, `core/permissions.py`, `seed.py`, `permission-groups.ts`, `product-detail-tabs.tsx`
+
+## duoc-CR-926-sua-thang-ban-hieu-luc | Sửa thẳng định mức đang hiệu lực, không qua bản nháp
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Trước đây bấm Lập bản sửa ở định mức đang hiệu lực thì hệ thống luôn tạo thêm một bản nháp. Nay nếu chưa có đơn sản xuất nào dùng định mức đó, nút này đổi thành Sửa: bấm vào là sửa ngay trên bản đang hiệu lực, cả đầu phiếu lẫn dòng thành phần, lưu xong là áp dụng. Nơi làm, mục đích và công ty vẫn khóa.
+
+Khi đang có đơn sản xuất dùng, hoặc người bấm không có quyền duyệt định mức, nút Lập bản sửa vẫn như cũ. Có đơn thì màn hình ghi rõ lý do. Bản nháp đã lập trước đó không bị đổi.
+
+Máy chủ kiểm lại điều kiện lúc lưu, nên đơn sản xuất vừa được lập cùng lúc cũng bị phát hiện.
+
+Mã nguồn: `bom/edit_rules.py`, `bom/production_usage.py`, `bom/header_service.py`, `bom/list_service.py`, `bom-actions.ts`, `bom-row-menu.tsx`, `bom-editor.tsx`
+
+## duoc-CR-925-lap-dinh-muc-tu-man-danh-sach | Lập định mức ngay ở màn Định mức
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Trước đây muốn lập một bản định mức thì phải mở từng sản phẩm. Nay màn Định mức có nút Lập bản mới, chọn sản phẩm ngay trong hộp, lập xong mở thẳng trang của bản để nhập dòng thành phần. Người không có quyền lập định mức thì không thấy nút.
+
+Mã nguồn: `bom-list-table.tsx`, `bom-create-dialog.tsx`
+
+## duoc-CR-924-bo-hao-hut-dinh-muc | Hao hụt thành phẩm của từng định mức và bộ hao hụt
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Phần trăm hao hụt ở từng dòng định mức chỉ tả được vật tư bị hư, không tả được sản phẩm làm xong bị hư phải làm bù. Nay mỗi định mức có khối Hao hụt thành phẩm gồm nhiều khoản, mỗi khoản có tên, số lượng và cách tính. Sửa hay xóa ngay trong bảng, xóa nhầm thì bấm Hoàn tác. Phần này chỉ có số lượng, không có tiền.
+
+Có năm cách tính là cố định mỗi đợt, phần trăm số lượng sản xuất, mỗi đơn vị thành phẩm, mỗi hộp và mỗi thùng. Màn hình cộng số phải làm bù vào số lượng sản xuất rồi mới tính vật tư. Ví dụ làm 500 chai, đóng thùng 20 chai, hư 20 mỗi đợt và 1 mỗi thùng thì tính vật tư cho 545 chai.
+
+Trang Bộ hao hụt ở nhóm Danh mục gom các khoản hay đi cùng nhau thành một bộ. Trong định mức chọn một bộ là thêm đủ các khoản của bộ, khoản nào đã có thì bỏ qua. Sửa hay xóa bộ không đổi các định mức đã có. Hệ thống có sẵn một bộ trống tên Hao hụt thành phẩm để điền.
+
+Danh sách bộ có cột Định mức đang dùng, bấm vào số thì mở danh sách các định mức còn khoản lấy từ bộ đó. Ai xem được định mức thì xem được bộ, ai sửa được định mức thì sửa được bộ.
+
+Ô số tự chấm hàng nghìn ngay lúc gõ, không phải đợi rời ô mới thấy.
+
+Mã nguồn: `bom/waste_set_service.py`, `bom/waste_item_service.py`, `bom/material_need_service.py`, `waste-set-list-page.tsx`, `waste-set-detail-page.tsx`, `waste-line-table.tsx`, `bom-waste-section.tsx`, `number-input.tsx`
+
+## duoc-CR-923-ban-cu-dinh-muc-van-hieu-luc | Bản định mức cũ vẫn còn hiệu lực khi bản sửa lên hiệu lực
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Trước đây cho bản sửa của định mức lên hiệu lực thì bản cũ tự hết hiệu lực và mất cờ mặc định. Nay bản cũ giữ nguyên, hai bản cùng có hiệu lực. Người duyệt tự bấm Đặt mặc định khi muốn dùng bản mới, và bấm Hết hiệu lực khi không dùng bản cũ nữa. Bản mặc định quá ngày Hiệu lực đến vẫn tự chuyển sang bản kế tiếp như trước.
+
+Mã nguồn: `bom/lifecycle_service.py`, `bom/lifecycle_controller.py`, `use-bom-lifecycle-handlers.ts`
+
+## duoc-CR-922-ma-nha-cung-cap-hieu-luc-ngay | Mã nhà cung cấp tạo xong là có hiệu lực
+
+- status: xong
+- date: 2026-12-28
+- pic: NSU231
+- tag: Được
+
+Trước đây mỗi cặp mã nhà cung cấp phải chờ người khác duyệt mới dùng được. Nay thêm mới, sửa hoặc mở lại là có hiệu lực ngay. Hệ thống vẫn chặn khi một mã bên họ đang dùng cho một mã khác của mình. Những cặp cũ còn chờ duyệt giữ nguyên và vẫn duyệt được.
+
+Mã nguồn: `product_supplier_code/effective.py`, `product_supplier_code/write_service.py`, `core/supplier_code_codes.py`, `supplier-code-patch.ts`
+
+## duoc-CR-921-sua-thang-dinh-muc-hieu-luc | Sửa thẳng định mức đang hiệu lực khi không có đơn sản xuất
+
+- status: xong
+- date: 2026-12-28
+- pic: NSU231
+- tag: Được
+
+Trước đây muốn đổi một dòng của định mức đang hiệu lực thì luôn phải lập bản sửa. Nay nếu không còn đơn hàng sản xuất nào chưa đóng dùng định mức đó, người có quyền sửa và quyền duyệt bấm Sửa ngay tại chỗ, lưu xong là áp dụng. Đơn của thành phẩm dùng mã này làm ruột cũng được tính. Khi đang có đơn thì màn hình ghi rõ lý do và vẫn phải lập bản sửa.
+
+Mã nguồn: `bom/production_usage.py`, `bom/line_service.py`, `bom/controller.py`, `bom-actions.ts`, `bom-lines-table.tsx`, `bom-editor.tsx`
+
+## duoc-CR-920-tinh-vat-tu-dinh-muc | Tính vật tư phải cấp và xem định mức kiểu công thức
+
+- status: xong
+- date: 2026-12-28
+- pic: NSU231
+- tag: Được
+
+Trước đây muốn biết cần bao nhiêu vật tư thì phải chọn phạm vi rồi bấm Tính, và kết quả gộp chung phần hao hụt. Nay mở trang định mức là có sẵn kết quả cho 500 thành phẩm, gõ số lượng khác là tự tính lại.
+
+Bảng vật tư hiện mỗi loại hàng một dòng với lượng phải cấp, bấm vào mới thấy từng vật tư kèm phần hao. Lượng này đã gồm số thành phẩm phải làm bù và phần trăm hao hụt của từng dòng; ví dụ làm 500 chai, bù 45 chai, vỏ hao 2% thì phải cấp 556 vỏ. Tệp Excel xuất từ đây cùng số với màn hình. Kết quả chỉ để xem, đơn hàng sản xuất và kho vẫn tính như cũ.
+
+Danh sách thành phần nay mở ra ở kiểu công thức, bày dạng cây như ERPNext: thành phẩm ở trên cùng, mỗi thành phần một nhánh với lượng cần, bấm ruột để mở công thức bên trong. Vẫn chuyển về dạng bảng được và máy nhớ lựa chọn.
+
+Mã nguồn: `bom/material_need_service.py`, `bom/waste_controller.py`, `material-need-panel.tsx`, `material-need-groups.tsx`, `material-quantity-box.tsx`, `bom-formula-view.tsx`, `use-bom-formula-child.ts`, `bom-lines-table.tsx`, migration `giathanh920`
+
+## duoc-CR-919-mot-ho-so-nhieu-phap-ly | Mỗi pháp lý một hồ sơ, một sản phẩm gắn nhiều pháp lý
+
+- status: xong
+- date: 2026-12-28
+- pic: NSU231
+- tag: Được
+
+Trước đây một tên pháp lý chứa nhiều hồ sơ, còn mỗi mã sản phẩm chỉ gắn được một tên. Nay mỗi pháp lý chỉ có một hồ sơ, và một mã gắn được nhiều pháp lý. Dữ liệu cũ được tách tự động: tên có ba hồ sơ thành ba pháp lý cùng tên, khác mã, phân biệt bằng bên được dùng tên. Các mã đang gắn tên đó được gắn đủ cả ba, không mất giấy tờ nào.
+
+Ở trang sản phẩm, thẻ Pháp lý liệt kê mọi pháp lý đang gắn, thêm được nhiều cái một lượt và bỏ được từng cái. Mỗi dòng có tình trạng riêng và chỉ hiện giấy cần để ý nhất, bấm mới xem đủ giấy. Câu kết luận chung và ô đánh dấu bằng tay ở đầu thẻ đã bỏ. Ở danh sách sản phẩm, máy lấy pháp lý có giấy tờ tốt nhất để báo còn hạn hay hết hạn. Phân hệ Thu mua vẫn hiện tên của pháp lý gắn đầu tiên.
+
+Mã nguồn: `legal_name/model.py`, `legal_name/product_link_service.py`, `legal_name/legal_check.py`, `product/legal_name_sync.py`, `product-legal-tab.tsx`, `product-legal-record-list.tsx`, `legal-name-picker-dialog.tsx`, migration `phaply919`
+
+## duoc-CR-918-dinh-muc-tu-doi-mac-dinh | Định mức có thời hạn, tự đổi bản mặc định khi hết hạn
+
+- status: xong
+- date: 2026-12-28
+- pic: NSU231
+- tag: Được
+
+Một mã hàng có nhiều bản định mức, mỗi bản có thời hạn riêng. Khi bản mặc định hết hạn, máy tự chuyển mặc định sang bản kế tiếp còn hạn. Nếu chưa có bản kế tiếp thì bản cũ vẫn được dùng và có nhãn Quá hạn, để giá vốn không bị mất định mức.
+
+Lúc lập bản mới khai được ngay ngày bắt đầu và ngày kết thúc. Bản thay có ngày bắt đầu ở tương lai thì bản cũ dùng tiếp tới hôm trước ngày đó.
+
+Mã nguồn: `bom/validity.py`, `bom/tasks.py`, `bom/lifecycle_service.py`, `bom/header_service.py`, `bom-validity-badge.tsx`, `bom-create-dialog.tsx`
+
+## duoc-CR-915-chia-cum-menu-san-xuat | Chia menu Sản xuất thành từng cụm
+
+- status: xong
+- date: 2026-12-28
+- pic: NSU231
+- tag: Được
+
+Nhóm Danh mục của phân hệ Sản xuất có 14 mục nối nhau nên khó tìm. Nay chia thành bốn cụm: Sản phẩm, Nhà cung cấp, Pháp lý và Danh mục. Màn Mã nhà cung cấp được ẩn khỏi menu, duyệt cặp mã làm ở thẻ Mã nhà cung cấp trên trang mã hàng. Đường dẫn và quyền xem từng màn không đổi. Các bài hướng dẫn sử dụng và cẩm nang Trợ lý đã sửa lời chỉ đường theo cụm mới, cần nạp lại khi dựng dev.
+
+Mã nguồn: `production/routes.tsx`, `product-log-page.test.tsx`, `seed_help_*`, `10-quy-trinh-thu-mua.md`
 
 ## duoc-CR-917-luat-tao-ma-san-pham | Siết luật khi tạo mã sản phẩm mới
 

@@ -5,6 +5,7 @@ import { cn } from '@/shared/utils/cn'
 import type { PurchaseHistoryFilterOption } from '../hooks/use-purchase-history'
 import { ALL, type PurchaseHistoryFilterValues } from '../hooks/use-purchase-history-filters'
 import { FIELD, FilterPick, ON_FIELD } from './bom-list-filter-fields'
+import { PurchaseHistoryQtyRange } from './purchase-history-qty-range'
 
 interface PurchaseHistoryFilterFieldsProps {
   values: PurchaseHistoryFilterValues
@@ -23,7 +24,7 @@ const SOURCES = [
   { value: 'legacy', label: 'Nhập từ Excel' },
 ]
 
-/** Bốn ô lọc của bảng Lịch sử mua hàng: khoảng ngày đặt, nhà cung cấp (hoặc sản phẩm), công ty, nguồn. Ô chọn ghi kèm số lần mua. */
+/** Năm ô lọc của bảng Lịch sử mua hàng: khoảng ngày đặt, khoảng số lượng, nhà cung cấp (hoặc sản phẩm), công ty, nguồn. Ô chọn ghi kèm số lần mua. */
 export function PurchaseHistoryFilterFields({ values, setFilter, partners, companies, byProduct, showPartner, stacked }: PurchaseHistoryFilterFieldsProps) {
   const partnerLabel = byProduct ? 'Nhà cung cấp' : 'Sản phẩm'
   const hasRange = Boolean(values.from || values.to)
@@ -52,6 +53,7 @@ export function PurchaseHistoryFilterFields({ values, setFilter, partners, compa
   return (
     <>
       {stacked ? <QuickFilterField label="Ngày đặt">{range}</QuickFilterField> : range}
+      <PurchaseHistoryQtyRange field={values.qtyField} from={values.qtyFrom} to={values.qtyTo} onChange={setFilter} stacked={stacked} />
       {showPartner && (stacked ? <QuickFilterField label={partnerLabel}>{partner}</QuickFilterField> : partner)}
       <FilterPick
         stacked={stacked}

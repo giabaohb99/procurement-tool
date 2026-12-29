@@ -40,7 +40,7 @@ def _month(col):
 
 
 # ── Mua hàng — tab_purchase_history ───────────────────────────────────────────────────────────────────────────────
-#  Bảng LỊCH SỬ GIÁ, không nằm trong ENTITIES nên không có khóa phạm vi: cổng là `product.read` (+ `supplier.read` khi
+#  Bảng LỊCH SỬ GIÁ, không nằm trong ENTITIES nên không có khóa phạm vi: cổng là `product_purchase_history.read` (+ `supplier.read` khi
 #  chia theo NCC) — đúng như màn "Lịch sử mua hàng" và `analytics_query` cũ (test E2 ghi rõ). Trùng số liệu Báo cáo mua
 #  hàng nên đòi thêm quyền xem báo cáo đó (ai-CR-207).
 def _purchase() -> Dataset:
@@ -51,7 +51,7 @@ def _purchase() -> Dataset:
         return func.coalesce(func.nullif(PH.amount, 0), PH.qty_order * PH.price)
 
     return Dataset(
-        key="purchase", label="Mua hàng (lịch sử mua)", model=PH, entity="product", scope_entity=None,
+        key="purchase", label="Mua hàng (lịch sử mua)", model=PH, entity="product_purchase_history", scope_entity=None,
         report_key=ReportKey.PURCHASE_REPORT, link="/report/purchase",
         description="Từng dòng hàng đã mua (theo ngày đặt): chi tiêu, số dòng, số lượng, đơn giá theo NCC / mã hàng / "
                     "tháng / pháp nhân.",

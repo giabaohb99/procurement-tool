@@ -4,6 +4,7 @@ import { appRoutes } from '@/shared/constants/app-routes'
 import { formatDateTime } from '@/shared/utils/format-date'
 import type { BomDetail } from '../types/bom'
 import { formatBomValidRange, isBlankDecimal } from '../utils/bom-display'
+import { describePackSizes } from '../utils/bom-packing'
 import { BomDecimalCell } from './bom-decimal-cell'
 import { BomFactHelp, type BomFactHint } from './bom-fact-help'
 import { BomFactItem } from './bom-fact-item'
@@ -13,11 +14,8 @@ const PURPOSE_INTERNAL = 1
 
 /** Quy cách đóng gói gộp một ô: "12 Chai / thùng · 6 Chai / hộp"; chỉ ghi mục nào có số. */
 function packingText(bom: BomDetail): string {
-  const unit = bom.base_unit_name ? ` ${bom.base_unit_name}` : ''
-  const parts: string[] = []
-  if (!isBlankDecimal(bom.carton_qty)) parts.push(`${Number(bom.carton_qty)}${unit} / thùng`)
-  if (!isBlankDecimal(bom.box_qty)) parts.push(`${Number(bom.box_qty)}${unit} / hộp`)
-  return parts.join(' · ')
+  const { carton, box } = describePackSizes(bom)
+  return [carton && `${carton} / thùng`, box && `${box} / hộp`].filter(Boolean).join(' · ')
 }
 
 /**

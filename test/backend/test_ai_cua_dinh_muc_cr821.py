@@ -144,7 +144,8 @@ MASTER_DOOR = APP / "modules/assistant/tools/product_master_tool.py"
 #  duoc-CR-903 (anh Được: "mcp cho các phần khác nữa"): cửa GHI tên pháp lý, chỉ tạo một tên và gắn tên có sẵn cho một mã, luôn qua đề xuất có
 #  xác nhận. Không công thức, không hồ sơ / giấy tờ. Đúng các tên dưới đây, không hơn.
 LEGAL_WRITE_DOOR = APP / "modules/assistant/tools/legal_name_draft.py"
-LEGAL_WRITE_IMPORTS = {"app.modules.legal_name.model": {"LegalName"}, "app.modules.legal_name.name_service": {"create_name"},
+LEGAL_WRITE_IMPORTS = {"app.modules.legal_name.model": {"LegalName", "LegalNameProduct"},
+                       "app.modules.legal_name.lessee_names": {"load_lessee_names"}, "app.modules.legal_name.name_service": {"create_name"},
                        "app.modules.legal_name.product_link_service": {"link_products"}, "app.modules.legal_name.schema": {"LegalNameCreate"}}
 #  Tệp được dùng `importlib` (dựng route theo tên lúc chạy): chính vì thế phải quét chuỗi tên và bảng khai của chúng.
 IMPORTLIB_FILES = {"modules/assistant/change_service.py", "modules/assistant/tools/erp_read_tool.py", "modules/assistant/tools/report_summary_tool.py",

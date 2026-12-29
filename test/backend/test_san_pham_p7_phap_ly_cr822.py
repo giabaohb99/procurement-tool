@@ -21,14 +21,14 @@ def _run(rows, db=None):
     return plan
 
 
-def test_each_row_is_one_record_and_names_deduplicated():
+def test_each_row_is_one_record_in_its_own_legal_name():
     plan = _run([_row(3, "Tên A"), _row(4, "Tên A", "R-2"), _row(5, "Tên B")])
-    assert plan.entity_ops[("tab_legal_record", "ADD")] == 3 and plan.entity_ops[("tab_legal_name", "ADD")] == 2
+    assert plan.entity_ops[("tab_legal_record", "ADD")] == 3 and plan.entity_ops[("tab_legal_name", "ADD")] == 3      # hồ sơ thứ hai của Tên A là một pháp lý cùng tên
 
 
-def test_names_differing_only_by_d_are_one_name_with_l02():
+def test_names_differing_only_by_d_share_one_name_text_with_l02():
     plan = _run([_row(3, "Đồng giả"), _row(4, "Dong giả", "R-2")])
-    assert plan.entity_ops[("tab_legal_name", "ADD")] == 1
+    assert plan.entity_ops[("tab_legal_name", "ADD")] == 2
     assert any(d.loai == "L02" for d in plan.discs) and not any(d.loai == "L18" for d in plan.discs)
 
 

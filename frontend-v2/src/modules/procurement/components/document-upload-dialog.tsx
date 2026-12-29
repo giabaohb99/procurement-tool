@@ -69,7 +69,7 @@ export function DocumentUploadDialog({
   v1Wording = false,
 }: DocumentUploadDialogProps) {
   const [rows, setRows] = useState<UploadRow[]>([{ docType: initialDocType, files: [] }])
-  const { data: documentTypes } = useDocumentTypes()
+  const { data: documentTypes } = useDocumentTypes(entity)
   const upload = useUploadDocumentBatches(entity, entityId)
   const options = withOtherType(documentTypes ?? [])
 

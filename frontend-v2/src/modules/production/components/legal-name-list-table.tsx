@@ -77,8 +77,9 @@ export function LegalNameListTable({ viewSelect, mobileAddButton, mobileExtraBut
       },
       { key: 'active_ingredient', header: 'Hoạt chất', width: 260, wrap: true, sortable: true, cell: (r) => r.active_ingredient || <LegalBlank /> },
       {
-        key: 'record_count', header: 'Hồ sơ', width: 90, align: 'right', headerAlign: 'right',
-        cell: (r) => (r.record_count > 0 ? <span className="tabular-nums">{r.record_count}</span> : <span className="text-xs text-warning">Chưa có</span>),
+        //  Mỗi pháp lý một hồ sơ (duoc-CR-919) nên đếm hồ sơ hết nghĩa; bên được dùng tên mới phân biệt được các pháp lý trùng tên.
+        key: 'lessee_names', header: 'Bên được dùng tên', width: 260, wrap: true,
+        cell: (r) => (r.record_count > 0 ? r.lessee_names || <LegalBlank /> : <span className="text-xs text-warning">Chưa có hồ sơ</span>),
       },
       {
         key: 'product_count', header: 'Mã đang gắn', width: 120, align: 'right', headerAlign: 'right',

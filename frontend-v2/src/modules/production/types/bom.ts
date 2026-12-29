@@ -89,6 +89,8 @@ export interface BomDetail extends BomSummary {
   updated_by_name?: string
   /** Chữ ký các dòng (16 ký tự); gửi lại là `expected_signature` khi lưu dòng để chặn ghi đè dòng người khác vừa sửa. */
   lines_signature?: string
+  /** Bản còn dòng bán thành phẩm mà người xem chưa được cấp quyền xem (duoc-CR-927); `lines` đã bỏ các dòng đó. */
+  formula_hidden?: boolean
 }
 
 /**
@@ -167,6 +169,8 @@ export interface BomListParams {
   /** Khoảng ngày sửa, `yyyy-mm-dd`, gồm cả hai đầu. */
   updated_from?: string
   updated_to?: string
+  /** Chỉ bản đang dùng bộ hao hụt này (duoc-CR-924). */
+  waste_set_id?: number
   sort_by?: string
   sort_dir?: 'asc' | 'desc'
   page?: number
@@ -185,6 +189,8 @@ export interface BomCreatePayload {
   base_qty?: string
   base_unit_id?: number | null
   density?: string | null
+  valid_from?: string | null
+  valid_to?: string | null
   note?: string
 }
 

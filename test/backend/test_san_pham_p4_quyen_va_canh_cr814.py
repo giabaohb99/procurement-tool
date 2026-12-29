@@ -17,7 +17,7 @@ if not (BACKEND / "app").exists():
 # ── Khai đủ sổ (them-entity-moi) ────────────────────────────────────────────────
 def test_bom_entity_is_declared_in_every_register():
     from app.seed import STD_ROLES, _SYS_ENTITIES
-    assert "bom" in ENTITIES and ENTITY_LABELS["bom"] and len(ENTITIES) == 102 == len(SCOPE_FIELDS)  # 102 từ Yêu cầu / Đơn hàng sản xuất (ba khóa production_*)
+    assert "bom" in ENTITIES and ENTITY_LABELS["bom"] and len(ENTITIES) == 108 == len(SCOPE_FIELDS)  # 108 từ duoc-CR-927 (sáu khóa tab của trang sản phẩm)
     assert SCOPE_FIELDS["bom"] is PUBLIC
     assert model_of("bom") is None                                    # PUBLIC: KHÔNG khai entity_models.py
     assert "bom" in _SYS_ENTITIES and "bom" not in STD_ROLES["pur_manager"]["perms"]
@@ -47,7 +47,11 @@ ROUTES = [("get", "/api/boms", None), ("get", "/api/boms/where-used?component_id
           ("post", "/api/boms", {"product_id": 1}), ("patch", "/api/boms/1", {"note": "x"}), ("delete", "/api/boms/1", None),
           ("put", "/api/boms/1/lines", {"items": []}), ("post", "/api/boms/1/revise", None), ("post", "/api/boms/1/activate", None),
           ("post", "/api/boms/1/set-default", None), ("post", "/api/boms/1/retire", {"note": "x"}),
-          ("post", "/api/boms/1/explode", {"qty": 1})]
+          ("post", "/api/boms/1/explode", {"qty": 1}),
+          ("post", "/api/boms/1/materials", {"qty": 1}), ("get", "/api/boms/1/waste-items", None), ("post", "/api/boms/1/waste-items", {"name": "Điện"}),
+          ("put", "/api/boms/1/waste-items/1", {"qty": 1}), ("delete", "/api/boms/1/waste-items/1", None), ("post", "/api/boms/1/waste-items/copy", {"source_bom_id": 2}),
+          ("post", "/api/boms/1/waste-items/from-set", {"set_id": 1}), ("post", "/api/boms/1/waste-items/remove", {"item_ids": [1]}),
+          ]
 
 
 @pytest.mark.parametrize("method,url,body", ROUTES)
@@ -81,10 +85,10 @@ def test_every_bom_route_has_vietnamese_docstring_tag_and_stays_in_its_module(fk
     from app.core.route_iter import api_routes
     from app.main import app
     routes = [r for r in api_routes(app) if r.path.startswith("/api/boms") or r.path.endswith("/card")]
-    assert len(routes) == 16, [r.path for r in routes]      # 13 của P4 + in, xuất một bản (duoc-CR-816) + xuất danh sách (duoc-CR-824 BE-5)
+    assert len(routes) == 25, [r.path for r in routes]      # nhân bản (duoc-CR-930) + tám đường hao hụt và tính vật tư (duoc-CR-920, 924) + 13 của P4 + in, xuất một bản (duoc-CR-816) + xuất danh sách (duoc-CR-824 BE-5)
     for r in routes:
         doc = (r.endpoint.__doc__ or "").strip()
-        assert "bom" in r.tags and len(doc.splitlines()[0]) > 15 and re.search(r"Quyền `(bom|product)\.\w+`", doc), r.path
+        assert "bom" in r.tags and len(doc.splitlines()[0]) > 15 and re.search(r"Quyền `(bom|bom_formula|bom_where_used|product)\.\w+`", doc), r.path
     paths = [r.path for r in routes if r.methods and "GET" in r.methods and r.path.startswith("/api/boms")]
     assert paths.index("/api/boms/where-used") < paths.index("/api/boms/{bom_id}")                          # khai trước /{id}
     assert paths.index("/api/boms/export") < paths.index("/api/boms/{bom_id}")

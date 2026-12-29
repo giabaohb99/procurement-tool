@@ -54,7 +54,7 @@ export function LegalRecordCard({ record, highlightDocId }: { record: LegalRecor
     const stopping = record.is_active
     const ok = await confirm({
       title: stopping ? 'Ngưng hồ sơ?' : 'Dùng lại hồ sơ?',
-      message: stopping ? `Hồ sơ số ${record.record_no} ngưng thì không còn tính khi kiểm pháp lý của mã và không được nhắc hạn.` : `Hồ sơ số ${record.record_no} sẽ tính lại khi kiểm pháp lý.`,
+      message: stopping ? `Hồ sơ ngưng thì không còn tính khi kiểm pháp lý của mã và không được nhắc hạn.` : `Hồ sơ sẽ tính lại khi kiểm pháp lý.`,
       confirmLabel: stopping ? 'Ngưng hồ sơ' : 'Dùng lại',
       tone: stopping ? 'danger' : 'default',
     })
@@ -69,7 +69,7 @@ export function LegalRecordCard({ record, highlightDocId }: { record: LegalRecor
   const remove = async () => {
     const ok = await confirm({
       title: 'Xóa hồ sơ?',
-      message: `Xóa hồ sơ số ${record.record_no} kéo theo ${record.parties.length} bên, ${record.documents.length} giấy tờ (kèm bản quét), ${record.scopes.length} dòng phạm vi. Không hoàn tác được. Muốn giữ lịch sử thì dùng Ngưng.`,
+      message: `Xóa hồ sơ kéo theo ${record.parties.length} bên, ${record.documents.length} giấy tờ (kèm bản quét), ${record.scopes.length} dòng phạm vi. Không hoàn tác được. Muốn giữ lịch sử thì dùng Ngưng.`,
       confirmLabel: 'Xóa hồ sơ',
     })
     if (!ok) return
@@ -85,7 +85,7 @@ export function LegalRecordCard({ record, highlightDocId }: { record: LegalRecor
     <Card id={`record-${record.id}`} className={cn('scroll-mt-24 gap-0 overflow-hidden p-0', !record.is_active && 'opacity-70')}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b bg-muted/40 px-4 py-2.5 max-md:flex-nowrap max-md:items-start max-md:px-3">
         <div className="flex min-w-0 flex-[1_1_14rem] flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="text-sm font-semibold max-md:-order-2">Hồ sơ số {record.record_no}</h3>
+          <h3 className="text-sm font-semibold max-md:-order-2">Hồ sơ</h3>
           {record.is_active ? <ExpiryStateBadge state={record.state} label={paperLabel} /> : <Badge variant="secondary" className="border-0 bg-muted text-muted-foreground">Hồ sơ ngưng</Badge>}
           <LegalBizStatusBadge status={record.biz_status} label={record.biz_status_label} />
         </div>
@@ -99,7 +99,7 @@ export function LegalRecordCard({ record, highlightDocId }: { record: LegalRecor
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Thao tác hồ sơ số ${record.record_no}`}>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label="Thao tác hồ sơ">
                   <MoreHorizontal className="size-4" />
                 </Button>
               </DropdownMenuTrigger>

@@ -78,11 +78,19 @@ describe('M1 danh sách Yêu cầu sản xuất', () => {
       'Công ty',
       'Thương hiệu',
       'Sản phẩm',
+      'Dự kiến có hàng',
       'Đã nhận về',
       'Trạng thái',
       'Đang vướng',
       'Người lập',
     ])
+    //  Điều 71: yêu cầu đã duyệt thì cột Dự kiến có hàng ghi ngày (hoặc Chưa có ngày); chưa duyệt thì trống.
+    const expectedColumn = screen
+      .getAllByRole('columnheader')
+      .findIndex((cell) => cell.textContent?.trim() === 'Dự kiến có hàng')
+    const cellOf = (code: string) =>
+      screen.getByText(code).closest('tr')!.querySelectorAll('td')[expectedColumn].textContent
+    expect(cellOf('YCSX00012')).toMatch(/\d{2}\/\d{2}\/\d{4}|Chưa có ngày/)
     await user.click(screen.getByText('YCSX00023').closest('tr')!.querySelectorAll('td')[2])
     expect(router.state.location.pathname).toBe(routes.requestDetail(23))
   })
@@ -263,7 +271,6 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     stored(24).lines[1].need_date = ''
     const { router, user } = openPage(routes.requestDetail(24))
     await user.click(await screen.findByRole('button', { name: 'Gửi duyệt' }))
-    expect(screen.getByText('Số yêu cầu')).toBeInTheDocument()
     expect(
       await screen.findByText('Mỗi dòng cần ngày cần hàng', { selector: 'p' }),
     ).toBeInTheDocument()
@@ -537,6 +544,66 @@ describe('sửa thẳng trên trang chi tiết (plan điều 60, L25, L26)', () 
   })
 })
 
+describe('đầu trang gọn, dải khóa, Rút lại và Trả lại để sửa (plan điều 63, 71)', () => {
+  it('đầu trang ghi ngày giờ lập tới giây và người lập; thẻ Thông tin chung chỉ còn Công ty, Thương hiệu, Ghi chú', async () => {
+    openPage(routes.requestDetail(12))
+    expect(
+      await screen.findByText(/^Lập \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} · /),
+    ).toBeInTheDocument()
+    const card = screen.getByText('Thông tin chung').closest<HTMLElement>('[data-slot="card"]')!
+    for (const gone of ['Số yêu cầu', 'Ngày lập', 'Người lập', 'Duyệt', 'Người duyệt']) {
+      expect(within(card).queryByText(gone, { exact: true })).not.toBeInTheDocument()
+    }
+    for (const label of ['Công ty', 'Thương hiệu', 'Ghi chú']) {
+      expect(within(card).getByText(label)).toBeInTheDocument()
+    }
+  })
+
+  it('đã lên đơn: dải nói khóa vì sao và đổi ở đâu', async () => {
+    openPage(routes.requestDetail(12))
+    expect(await screen.findByRole('note')).toHaveTextContent(
+      'Đã lên đơn nên khóa. Cần đổi thì ghi ở phần Trao đổi, Sản xuất sửa trên đơn hàng.',
+    )
+  })
+
+  it('vai không có quyền ghi yêu cầu: dải ghi chỉ xem', async () => {
+    denied.add('write')
+    openPage(routes.requestDetail(12))
+    expect(await screen.findByRole('note')).toHaveTextContent(
+      'Yêu cầu do Kinh doanh ghi, vai của bạn chỉ xem.',
+    )
+  })
+
+  it('đã duyệt mà chưa lên đơn: Trả lại để sửa ghi lý do, yêu cầu về Bị trả lại và sửa được ngay', async () => {
+    let target: number | null = null
+    for (const request of getMockDb().requests) {
+      const detail = await productionRequestApi.detail(request.id)
+      if (detail.actions.can_return_approved) {
+        target = request.id
+        break
+      }
+    }
+    expect(target).not.toBeNull()
+    const { user } = openPage(routes.requestDetail(target!))
+    expect(await screen.findByRole('note')).toHaveTextContent(
+      'Đã duyệt, chưa lên đơn. Cần sửa thì bấm Trả lại để sửa.',
+    )
+    await user.click(screen.getByRole('button', { name: 'Trả lại để sửa' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByRole('textbox'), 'Đổi ngày giao')
+    await user.click(within(dialog).getByRole('button', { name: 'Trả lại để sửa' }))
+    await waitFor(() => expect(stored(target!).base_status).toBe(60))
+    expect(stored(target!).reason).toBe('Đổi ngày giao')
+    expect(await screen.findByRole('button', { name: 'Lưu' })).toBeInTheDocument()
+  })
+
+  it('nháp sửa được thì không có dải khóa', async () => {
+    openPage(routes.requestDetail(24))
+    await screen.findByRole('heading', { name: 'YCSX00024' })
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+  })
+})
+
 describe('bảng nhập lúc nháp (plan điều 62, 71, L09)', () => {
   it('cột Sản phẩm gộp mã, tên, đơn vị; dải dưới dòng mời ghi khi chưa có, bấm là mở popup dòng', async () => {
     const { user } = openPage(routes.requestNew)
@@ -562,6 +629,35 @@ describe('bảng nhập lúc nháp (plan điều 62, 71, L09)', () => {
     expect(strip).toHaveTextContent('Loại: Xử lý')
     expect(strip).toHaveTextContent('Mã BDM BTP: BDM-A-01')
     expect(within(strip).getByRole('button', { name: 'Sửa' })).toBeInTheDocument()
+  })
+
+  it('L07: Mã BDM BTP gợi ý theo mã hàng; mã ngoài danh mục vẫn ghi được, máy nhắc', async () => {
+    const { user } = openPage(routes.requestDetail(24))
+    await user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+    const field = within(dialog).getByLabelText('Mã BDM BTP')
+    await user.type(field, 'BDM')
+    await waitFor(() =>
+      expect(dialog.querySelectorAll('datalist option').length).toBeGreaterThan(0),
+    )
+    const suggestion = (dialog.querySelector('datalist option') as HTMLOptionElement).value
+    await user.clear(field)
+    await user.type(field, suggestion)
+    await waitFor(() =>
+      expect(
+        within(dialog).queryByText('Mã chưa có trong danh mục định mức'),
+      ).not.toBeInTheDocument(),
+    )
+    await user.clear(field)
+    await user.type(field, 'MA-LA-99')
+    expect(
+      await within(dialog).findByText('Mã chưa có trong danh mục định mức'),
+    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Ghi vào dòng' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() =>
+      expect((stored(24).lines[0] as { bdm_btp_code?: string }).bdm_btp_code).toBe('MA-LA-99'),
+    )
   })
 
   it('L09: ngày yêu cầu sẵn kho trước ngày lập thì nhắc, vẫn lưu được', async () => {
@@ -622,11 +718,44 @@ describe('bảng sản phẩm và popup dòng khi chỉ xem (plan điều 62, 68
     ).toBeInTheDocument()
   })
 
-  it('dòng lên từ hai đơn trở lên thì có nhóm Theo từng đơn; một đơn thì không', async () => {
+  it('hợp đồng 0.9: nhóm Theo từng đơn đọc orders[] trên dòng, không gọi thêm', async () => {
+    const real = await productionRequestApi.detail(12)
+    const [first, ...rest] = real.lines
+    const row = (code: string, expected: string | null) => ({
+      order_id: 60,
+      order_code: code,
+      processor_name: 'Nơi gia công 2',
+      qty_ordered: '500',
+      expected_date: expected,
+      qty_produced: '100',
+      qty_received: '0',
+    })
+    const lines = [
+      {
+        ...first,
+        order_count: 2,
+        orders: [row('DHSX09101', '2027-02-01'), row('DHSX09102', null)],
+      },
+      ...rest,
+    ]
+    vi.spyOn(productionRequestApi, 'detail').mockResolvedValue({ ...real, lines })
+    const orders = vi.spyOn(productionRequestApi, 'orders')
+    const { user } = openPage(routes.requestDetail(12))
+    await user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
+    const perOrder = await within(await screen.findByRole('dialog')).findByRole('region', {
+      name: 'Theo từng đơn',
+    })
+    expect(within(perOrder).getByRole('link', { name: 'DHSX09101' })).toBeInTheDocument()
+    expect(within(perOrder).getByRole('link', { name: 'DHSX09102' })).toBeInTheDocument()
+    expect(orders.mock.calls.every(([id]) => id === 12)).toBe(true)
+    vi.restoreAllMocks()
+  })
+
+  it('máy chủ cũ chưa có orders[]: dòng lên từ hai đơn thì đọc thẻ đơn liên kết; một đơn thì không có nhóm', async () => {
     const real = await productionRequestApi.detail(12)
     const [first, second] = real.lines
     const lines = [
-      { ...first, order_count: 2, expected_date_count: 1 },
+      { ...first, order_count: 2, expected_date_count: 1, orders: undefined },
       { ...second, order_count: 1, expected_date_count: 1 },
     ]
     vi.spyOn(productionRequestApi, 'detail').mockResolvedValue({ ...real, lines })

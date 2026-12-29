@@ -21,10 +21,10 @@
 
 | Chỗ | Đường vào | Gác bởi |
 |---|---|---|
-| Tab **Định mức** | Sản xuất ▸ Danh mục ▸ Sản phẩm & Vật tư ▸ mở một mã ▸ tab | `bom.read` |
+| Tab **Định mức** | Sản xuất ▸ Sản phẩm ▸ Sản phẩm & Vật tư ▸ mở một mã ▸ tab | `bom.read` |
 | Tab **Mã nhà cung cấp** | như trên | `bom.read` hoặc `supplier.read` |
 | Tab **Lịch sử thay đổi** | như trên | mở được trang mã (`product.read`) |
-| Màn **Mã nhà cung cấp** (trước là *Duyệt mã nhà cung cấp*, đổi tên ở CR-824 đợt 3b) | Sản xuất ▸ Danh mục ▸ Mã nhà cung cấp (`/production/supplier-codes`; đường cũ `/pending` chuyển hướng về đây với lọc Chờ duyệt) | mục menu gác `bom.read` hoặc `supplier.read`; nút duyệt gác `product.approve` |
+| Màn **Mã nhà cung cấp** (trước là *Duyệt mã nhà cung cấp*, đổi tên ở CR-824 đợt 3b) | ẩn khỏi menu từ 28/12/2026, mở bằng đường dẫn (`/production/supplier-codes`; đường cũ `/pending` chuyển hướng về đây với lọc Chờ duyệt) | màn gác `bom.read` hoặc `supplier.read`; nút duyệt gác `product.approve` |
 
 Mọi nút ở ba tab tự lưu ngay; nút **Lưu** đầu trang chỉ thuộc tab **Thông tin**. Nhóm bài trong seed: một thẻ gốc cộng chín bài theo tác vụ.
 
@@ -34,7 +34,7 @@ Tab làm lại ở CR-826, 827, 836, 838 (không đổi API, quyền, nghiệp v
 
 - **Dải chọn bản**: mỗi bản một nút, bản mới nhất ở đầu; nút ghi **Bản N**, nhãn **Mặc định**, trạng thái, số dòng, dấu tam giác vàng khi còn dòng chưa có mã, dòng nhỏ nơi làm và mục đích khi khác thường. Mở sẵn bản hiệu lực đang mặc định, không có thì bản số lớn nhất; `?bom=<id>` nhớ bản đang chọn. Cạnh dải: nút tải lại và **Lập bản mới** ([`19`](19-huong-dan-san-pham-man-hinh-p9.md)).
 - Chi tiết bản: hàng thông tin **Làm tại**, **Dùng cho**, **Hiệu lực**, **Công thức cho**, **Quy cách đóng gói**, **Tỷ trọng**, **Thay cho**, nút **Giải thích các mục**; khung **Cảnh báo** (tính lúc đọc, không chặn); bảng **Dòng thành phần** (**Vai**, **Mã thành phần**, **Tên**, **Lượng**, **Cách tính**, **Hao hụt %**, **Bên lo**, **Ghi chú**; điện thoại là thẻ). Nút hàng thao tác: **Lên hiệu lực**, **Đặt mặc định**, **Sửa**, **Lập bản sửa**, **Mở trang bản**, **So với bản trước**, **In**, và **Thao tác khác** (**Sửa ghi chú**, **Xuất Excel**, **Hết hiệu lực**, **Xóa nháp**).
-- **Tính vật tư cần dùng** (tên cũ *Bung lượng thử*): **Cần làm** (lớn hơn 0, tối đa 1.000.000.000), **Phạm vi tính** **Thành phần trực tiếp** hoặc **Tính tới nguyên liệu gốc**, nút **Tính**; kết quả **Cần chuẩn bị cho N** theo cột **Tầng**, **Mã cha**, **Mã thành phần**, **Lượng**, **Bên lo**, **Cảnh báo**. Chỉ đọc, không ghi định mức; có ghi dấu xem công thức.
+- **Tính vật tư** (tên cũ *Bung lượng thử*, *Tính vật tư cần dùng*): gõ **Số lượng sản xuất** (lớn hơn 0, tối đa 1.000.000.000) là tự tính, ra lượng **Phải cấp** của từng loại hàng, bấm dòng để xem từng vật tư. Việc tính không ghi vào định mức; có ghi dấu xem công thức. Khối hao hụt thành phẩm và bộ hao hụt xem [`19`](19-huong-dan-san-pham-man-hinh-p9.md) (duoc-CR-924).
 - **Xuất Excel** (trong **Thao tác khác**): `bom.read` và `bom.export`; xuất theo kết quả tính gần nhất nếu tính tới nguyên liệu gốc, không thì một tầng.
 - Hai khối cuối: **Ai đã xem bản này** (chỉ `bom.approve`, mục 7) và **Lịch sử thay đổi** (gập sẵn).
 
@@ -47,25 +47,26 @@ Tab làm lại ở CR-826, 827, 836, 838 (không đổi API, quyền, nghiệp v
 | Hiệu lực, mặc định | **Hết hiệu lực** |
 | Hết hiệu lực | không nút |
 
-- **Lên hiệu lực** bản thay: bản cũ sang Hết hiệu lực, bản thay nhận cờ mặc định; bản không phải bản thay chỉ nhận cờ mặc định khi bộ (mã, nơi làm, mục đích, công ty) chưa có bản mặc định.
+- **Lên hiệu lực** (duoc-CR-923): bản thay lên hiệu lực thì bản cũ vẫn còn hiệu lực và giữ cờ mặc định. Mọi bản chỉ nhận cờ mặc định khi bộ (mã, nơi làm, mục đích, công ty) chưa có bản mặc định.
 - **Hết hiệu lực** bắt buộc **Lý do** (tối đa 200 ký tự trên giao diện, ghép vào đầu ghi chú, cắt ở 500); bản đang mặc định thì bộ không còn mặc định và không tự đôn bản khác (toast *Mã không còn bản mặc định cho bộ này*).
+- **Hết hạn theo ngày** (duoc-CR-918): Bản mặc định quá ngày **Hiệu lực đến** thì máy tự chuyển mặc định sang bản kế tiếp còn hạn (cùng nơi làm, mục đích, công ty). Chưa có bản kế tiếp thì bản cũ vẫn được dùng, kèm nhãn **Quá hạn**.
 - Lỗi 409 hiện *Đang có người sửa định mức, thử lại sau ít giây*.
 
 ## 4. Tab Mã nhà cung cấp (bài *Khai cặp mã nhà cung cấp và quy đổi đơn vị*)
 
 Khối **Quy đổi đơn vị** (CR-840) là khung phương trình: khối **Bên họ bán** (số 1 và ô chọn đơn vị họ), dấu bằng, khối **Kho của mình** (ô **Hệ số quy đổi** cùng tên đơn vị tồn), dòng kết quả to dạng *1 Bao = 25 Cái* kèm ví dụ *Mua 10 Bao, nhập kho 250 Cái* (ẩn khi thiếu dữ liệu), nút dấu hỏi mở ví dụ dài, ô hệ số trống ghi *Để trống = tự tính* (thêm) hay *Để trống = giữ nguyên* (sửa), cảnh báo tính lại là dải vàng; cặp ngưng chỉ xem. Cột **Quy đổi** hiện đậm; cặp chưa khai hệ số hiện *Chưa khai quy đổi*. Không đổi API hay luật lưu.
 
-- Cột **Nhà cung cấp**, **Mã bên họ**, **Tên bên họ**, **Quy đổi** (câu *1 [đơn vị họ] = [số] [đơn vị tồn]*), **Tình trạng**, **Trạng thái** (Chờ duyệt, Đã duyệt, Ngưng dùng), **Mặc định**, **Người duyệt**, **Ngày sửa** (ẩn sẵn), **Thao tác**.
-- **Thêm cặp mã** (cần `product.write` và đọc được `supplier`, `unit`): ô **Nhà cung cấp** (bắt buộc), **Tình trạng hàng** (Dùng được, Lỗi, Thu hồi; mã *Chờ kiểm* của Kho không nhận), **Mã bên họ** (tối đa 100), **Tên bên họ** (255), **Quy đổi đơn vị**, **Ghi chú** (500). Cặp mới vào Chờ duyệt.
+- Cột **Nhà cung cấp**, **Mã bên họ**, **Tên bên họ**, **Quy đổi** (câu *1 [đơn vị họ] = [số] [đơn vị tồn]*), **Tình trạng**, **Trạng thái** (Chờ duyệt, Hiệu lực, Ngưng dùng), **Mặc định**, **Người duyệt**, **Ngày sửa** (ẩn sẵn), **Thao tác**.
+- **Thêm cặp mã** (cần `product.write` và đọc được `supplier`, `unit`): ô **Nhà cung cấp** (bắt buộc), **Tình trạng hàng** (Dùng được, Lỗi, Thu hồi; mã *Chờ kiểm* của Kho không nhận), **Mã bên họ** (tối đa 100), **Tên bên họ** (255), **Quy đổi đơn vị**, **Ghi chú** (500). Cặp mới hiệu lực ngay.
 - Ô quy đổi: lấy đơn vị bên họ từ báo giá hay phiếu giao hàng của họ; để trống số thì tự tính khi hai đơn vị cùng nhóm vật lý, không thì lấy 1; tối đa 6 số lẻ.
-- Sửa: chỉ gửi ô đã đổi; nhà cung cấp và tình trạng không sửa; cặp Đã duyệt đổi mã bên họ, đơn vị, hệ số thì về Chờ duyệt (hộp hỏi lại); cặp Ngưng dùng chỉ sửa tên bên họ và ghi chú.
-- Menu thao tác: **Sửa**, **Đặt mặc định**, **Ngưng** (hộp **Ngưng cặp mã**, ghi chú tùy chọn tối đa 200), **Mở lại** (về Chờ duyệt), **Duyệt**, **Xóa**.
+- Sửa: chỉ gửi ô đã đổi; nhà cung cấp và tình trạng không sửa; cặp thêm mới, sửa hay mở lại đều hiệu lực ngay, không phải duyệt (duoc-CR-922); cặp Ngưng dùng chỉ sửa tên bên họ và ghi chú.
+- Menu thao tác: **Sửa**, **Đặt mặc định**, **Ngưng** (hộp **Ngưng cặp mã**, ghi chú tùy chọn tối đa 200), **Mở lại** (hiệu lực lại ngay), **Duyệt** (chỉ cặp cũ còn Chờ duyệt), **Xóa**.
 
 ## 5. Duyệt cặp mã (hai bài *Duyệt, ngưng và mở lại…* và *Màn Mã nhà cung cấp: xem cặp mã của mọi mã và duyệt cả lô*)
 
 - Duyệt gác `product.approve`; hôm nay có ở Quản lý thu mua, Quản lý sản xuất (vai mẫu) và quản trị. Duyệt một cặp từ menu thao tác, hay tick nhiều cặp rồi **Duyệt N cặp đã chọn** (tối đa 500; hộp hỏi lại khi hơn một cặp).
 - **Cả lô hoặc không gì**: một cặp lỗi thì hộp **Chưa duyệt được** liệt kê lỗi (nối bằng `; `, tối đa 20 dòng), tick giữ nguyên. Các lỗi: mã bên họ đã trỏ mã khác, hai cặp trong lô cùng mã bên họ khác mã, cặp ngưng, id không có hoặc ngoài phạm vi (câu chung, không lộ id).
-- Màn **Mã nhà cung cấp**: bảng cặp mã của mọi mã, mở sẵn ở Chờ duyệt (cột thêm **Mã của mình**, **Tên mã của mình**), lọc **Lọc theo trạng thái**, **Lọc theo tình trạng hàng**, **Tìm mã hay tên của mình**, **Mã bên họ**, **Mọi nhà cung cấp**; phân trang, xếp tại máy chủ; bộ lọc nằm trên đường dẫn; nút **Xuất Excel** (`bom.export` hoặc `supplier.export`). Chỉ để xem và duyệt.
+- Màn **Mã nhà cung cấp**: bảng cặp mã của mọi mã, mở sẵn ở mọi trạng thái (cột thêm **Mã của mình**, **Tên mã của mình**), lọc **Lọc theo trạng thái**, **Lọc theo tình trạng hàng**, **Tìm mã hay tên của mình**, **Mã bên họ**, **Mọi nhà cung cấp**; phân trang, xếp tại máy chủ; bộ lọc nằm trên đường dẫn; nút **Xuất Excel** (`bom.export` hoặc `supplier.export`). Chỉ để xem và duyệt.
 
 ## 6. Lịch sử thay đổi (bài *Đọc lịch sử thay đổi…*)
 
@@ -94,7 +95,7 @@ Nói đúng như lời thông báo trên màn (`formula-view-notice.tsx`), chưa
 | `product.write` | thêm, sửa, ngưng, mở lại, xóa cặp mã |
 | `product.approve` | duyệt cặp mã; màn Duyệt |
 
-Vai mẫu `mfg_manager` (xem, lập, sửa, duyệt, in, xuất; duyệt mã), `mfg_bom_editor` (không duyệt), `mfg_legal` và `mfg_bom_viewer` (xem, in; viewer không xuất): tạo sẵn, chưa gán ai (`backend/app/seed.py`). Admin thu mua có `product.write` nên khai được cặp mã, không có `bom.*`; Quản lý thu mua có `product.approve` nên duyệt được, không có `bom.*`.
+Vai mẫu `mfg_manager` (xem, lập, sửa, duyệt, in, xuất; duyệt mã), `mfg_bom_editor` (không duyệt), `mfg_legal` và `mfg_bom_viewer` (xem, in; không xuất; chỉ phần vật tư bao bì, không có `bom_formula`): tạo sẵn, chưa gán ai (`backend/app/seed.py`). Admin thu mua có `product.write` nên khai được cặp mã, không có `bom.*`; Quản lý thu mua có `product.approve` nên duyệt được, không có `bom.*`.
 
 ## 9. Chưa có (không hứa trong bài)
 
