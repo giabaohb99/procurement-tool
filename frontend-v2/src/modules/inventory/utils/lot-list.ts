@@ -7,9 +7,16 @@ import { EXPIRY_SOON_DAYS } from './lot-expiry'
 /** Mã báo cáo *Lô và hạn dùng*: nút Xuất Excel của màn Lô hàng sang báo cáo này với cùng bộ lọc (mục 3.1). */
 export const LOT_REPORT_CODE = 'KB05'
 
-/** Đổi cặp sắp xếp của tiêu đề cột sang tham số `sort` của máy chủ: dấu trừ là giảm, khóa rỗng là để máy chủ xếp mặc định. */
-export function toServerSort(sortBy: string, sortDir: 'asc' | 'desc'): string | undefined {
-  if (!sortBy) return undefined
+/** Cột xếp được của danh sách lô và bảng phiếu của lô (plan 0.3 mục 5.2, mục 9 điểm 10). */
+export const LOT_LIST_SORT_KEYS: ReadonlySet<string> = new Set(['lot_no', 'product_code', 'mfg_date', 'exp_date', 'qty'])
+export const LOT_MOVES_SORT_KEYS: ReadonlySet<string> = new Set(['doc_date', 'doc_code', 'qty_in', 'qty_out'])
+
+/**
+ * Đổi cặp sắp xếp của tiêu đề cột sang tham số `sort` của máy chủ: dấu trừ là giảm, khóa rỗng là để máy chủ xếp mặc định.
+ * `allowed`: tên cột ngoài danh sách (gõ tay trên đường dẫn) thì bỏ, kẻo máy chủ trả 400 làm cả bảng báo lỗi.
+ */
+export function toServerSort(sortBy: string, sortDir: 'asc' | 'desc', allowed?: ReadonlySet<string>): string | undefined {
+  if (!sortBy || (allowed && !allowed.has(sortBy))) return undefined
   return sortDir === 'desc' ? `-${sortBy}` : sortBy
 }
 

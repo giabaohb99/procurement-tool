@@ -29,7 +29,7 @@ import { useStockSerials } from '../hooks/use-stock-serials'
 import type { LotBalance, LotDetail, LotMove } from '../types/stock-lot-list'
 import type { StockSerialRow } from '../types/stock-serial'
 import { daysUntil } from '../utils/lot-expiry'
-import { toServerSort } from '../utils/lot-list'
+import { LOT_MOVES_SORT_KEYS, toServerSort } from '../utils/lot-list'
 
 const httpStatus = (error: unknown) => (error as { response?: { status?: number } } | null)?.response?.status
 
@@ -263,7 +263,7 @@ function LotMovesCard({ lotId }: { lotId: number }) {
   const { sortBy, sortDir, handleSortChange } = useUrlSort('phieu.')
   const [dateFrom, dateTo, setDateRange] = useUrlRangeParam('phieu.from', 'phieu.to')
   const query = {
-    ...(toServerSort(sortBy, sortDir) && { sort: toServerSort(sortBy, sortDir) }),
+    ...(toServerSort(sortBy, sortDir, LOT_MOVES_SORT_KEYS) && { sort: toServerSort(sortBy, sortDir, LOT_MOVES_SORT_KEYS) }),
     ...(dateFrom && { date_from: dateFrom }),
     ...(dateTo && { date_to: dateTo }),
   }
@@ -275,7 +275,7 @@ function LotMovesCard({ lotId }: { lotId: number }) {
     [data],
   )
   //  *Tồn sau* là tồn ngay sau phiếu theo thứ tự thời gian: xếp theo cột khác thì số vẫn giữ, ghi chú dưới bảng.
-  const byDate = !sortBy || sortBy === 'doc_date'
+  const byDate = !LOT_MOVES_SORT_KEYS.has(sortBy) || sortBy === 'doc_date'
   const qty = (value: number) => (value ? <span className="tabular-nums">{formatQuantity(value)}</span> : '')
   const columns: DataTableColumn<LotMove & { rowKey: string | number }>[] = [
     { key: 'doc_date', header: 'Ngày', width: 104, sortable: true, sortDescFirst: true, cell: (r) => formatDate(r.doc_date) },
@@ -320,6 +320,7 @@ function LotMovesCard({ lotId }: { lotId: number }) {
         sortBy={sortBy}
         sortDir={sortDir}
         onSortChange={handleSortChange}
+        mobileSort
         filtersActive={Boolean(dateFrom || dateTo)}
         onResetFilters={() => setDateRange('', '')}
         toolbar={<DateRangePicker from={dateFrom} to={dateTo} onChange={setDateRange} placeholder="Ngày phiếu từ… đến…" />}

@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
+| 0.5 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Thêm Q09, Q10 theo A1 chọn A: hộp hỏi lô và `lots/match` liệt kê lô cùng số ở mọi kho, chỉ số lô, ngày, nơi làm ra; chỉ người lập phiếu kho hoặc nhận hàng; phải gửi đủ số lô. Chốt 4 giữ cho ba đường đọc và GET /lots/{id} | bao-CR-810 |
 | 0.4 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | L09 theo mười giá trị `sort` của danh sách lô (A1 chốt, plan mục 9 điểm 10 đã sửa cho khớp mục 5.2); giá trị lạ trả 400 | bao-CR-810 |
 | 0.3 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan 0.3 mục 5.2, 5.3, 8 điểm 7: thêm ca sắp xếp theo cột (S01–S09), lọc thời gian (F01–F08), tốc độ khi xếp (H07, H08) | bao-CR-810 |
 | 0.2 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa ca theo plan 0.2 mục 9 (A1 chốt mười điểm): cùng lô và gần giống, ngăn Chờ hủy Giữ hộ, hỏi khi khác nơi làm ra, phạm vi gồm cả GET /lots/{id}, bốn ô số, sắp hết hạn, tồn sau của lô, dọn lô rỗng, nút sang KB05, dòng chân bảng, giá trị sort | bao-CR-810 |
@@ -176,6 +177,8 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 | Q06 | Mọi vai | Mọi đường mới | Không có trường tiền (`value`, `amount`, đơn giá) trong phản hồi | | |
 | Q07 | Không có `stock.read` | Mọi đường mới | 403 | | |
 | Q08 | KHO_KT | Sửa lô | Không có nút; PATCH bị từ chối như cũ | | |
+| Q09 | KHO_TK (một kho) | Gõ số lô đang có ở kho khác vào dòng phiếu nhập; gọi `lots/match`; gửi thẳng phiếu để nhận 409 | Thấy lô cùng số ở MỌI kho, mọi công ty (A1 chọn A, 29/12), nhưng mỗi mục CHỈ có `id`, số lô, ngày sản xuất, hạn dùng, nơi làm ra. Không có kho, công ty, số lượng, seri, ghi chú Lab, CAS, ghi chú, tiền. Chốt 4 vẫn giữ: mở lô đó bằng `lots/{id}/detail`, `/moves`, `GET /lots/{id}` thì 404 | | |
+| Q10 | Người chỉ có `stock.read` hoặc `stock_doc.read` (không có `stock_doc.create`, không có `goods_receipt.write`); người có quyền lập phiếu | `lots/match` | Người chỉ xem: 403. Người lập phiếu: phải gửi đủ số lô. Gõ một phần (`L-0`, `0512` cho lô `L-0512`) thì không ra lô nào; chỉ ra lô cùng số hoặc gần giống theo chốt 1 (`L 0512`, `l.0512`). Thiếu `product_id` thì 400 | | |
 
 ### 8.2 Hai người cùng tạo một lô (chạy trên MySQL)
 

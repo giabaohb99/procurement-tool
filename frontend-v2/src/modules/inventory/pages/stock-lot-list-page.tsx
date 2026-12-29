@@ -33,6 +33,7 @@ import { useStockReports } from '../hooks/use-stock-reports'
 import type { LotListItem, LotListParams, LotListState } from '../types/stock-lot-list'
 import {
   buildLotReportUrl,
+  LOT_LIST_SORT_KEYS,
   LOT_REPORT_CODE,
   LOT_STATE_OPTIONS,
   lotSitesText,
@@ -139,7 +140,7 @@ export function StockLotListPage() {
     ...(expTo && { exp_to: expTo }),
     ...(mfgFrom && { mfg_from: mfgFrom }),
     ...(mfgTo && { mfg_to: mfgTo }),
-    ...(toServerSort(sortBy, sortDir) && { sort: toServerSort(sortBy, sortDir) }),
+    ...(toServerSort(sortBy, sortDir, LOT_LIST_SORT_KEYS) && { sort: toServerSort(sortBy, sortDir, LOT_LIST_SORT_KEYS) }),
   }
   //  Đổi bộ lọc hay cách sắp xếp thì về trang 1 (mục 5.2).
   const [page, setPage] = usePageResetOnFilterChange([JSON.stringify(filters)])
@@ -299,6 +300,7 @@ export function StockLotListPage() {
           sortBy={sortBy}
           sortDir={sortDir}
           onSortChange={handleSortChange}
+          mobileSort
           mobileCard={(row) => <LotMobileCard lot={row} />}
           pagination={{
             page,
