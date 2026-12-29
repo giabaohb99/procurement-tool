@@ -28,6 +28,7 @@
 | 0.24 | 29/12/2026 | NSU209 (A1 Điều phối) | **Chủ dự án đồng ý bản mẫu 2.6, cho làm màn thật.** Đóng băng điều 59 đến 71 | bao-CR-810 |
 | 0.25 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 72: Thông tin chung hiện lại đủ trường ở mọi trạng thái (chủ dự án xem trên dev, báo thiếu trường) | bao-CR-810 |
 | 0.26 | 29/12/2026 | NSU209 (A1 Điều phối) | Bản mẫu 2.7 đủ trường theo điều 72; thêm [danh-sach-truong.md](danh-sach-truong.md) làm nguồn cho thiết kế giao diện; hai ngày của NCC ghi được cả khi đơn chưa gửi | bao-CR-810 |
+| 0.27 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 73: *Đã có lịch SX* cần có cả ngày gửi đơn (rà chéo thấy đơn nháp tự đổi trạng thái) | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -160,7 +161,7 @@ Chủ dự án chốt 25/12: phòng chưa đủ thông tin để viết luật c
 |---|---|---|---|
 | 1 | Hoàn thành | Người dùng bấm *Đóng đơn*: nhận đủ thì đóng ngay, nhận thiếu thì kèm lý do | Sheet họp 07/10 |
 | 2 | Đang nhận hàng | Đã có hàng nhận về mà chưa đóng đơn | Sheet |
-| 3 | Đã có lịch SX | Có *Ngày dự kiến NCC có hàng* | Sheet họp 07/10 |
+| 3 | Đã có lịch SX | Có *Ngày gửi đơn NCC* và có *Ngày dự kiến NCC có hàng*. Chưa gửi đơn mà ghi ngày dự kiến thì vẫn là *Chưa gửi đơn* (điều 73) | Sheet họp 07/10 |
 | 4 | Chưa có lịch SX | Có *Ngày gửi đơn NCC*, chưa có ngày dự kiến có hàng | Sheet họp 07/10 |
 | 5 | Bổ sung Pháp lý | Chưa gửi đơn và Pháp lý để một dòng ở *Chưa đủ TT duyệt* | Sheet |
 | 6 | Chưa gửi đơn | Chưa có *Ngày gửi đơn NCC*. Kèm chữ phụ: *nháp*, *đang duyệt 3/7*, *đủ duyệt*, *bị trả lại* | Chủ dự án chốt 25/12 |
@@ -593,6 +594,8 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Khung Vật tư bao bì** có thêm năm ô vật tư (Chai xô can, Nắp, Nhãn túi, NDT, Thùng), đổ vào năm cột cuối của mẫu in; **khung Sự cố** có thêm Ghi chú.
     - **Popup dòng đơn** có thêm Còn lại chưa SX, Hóa đơn chưa nhận về, Đã trả hàng; **popup dòng yêu cầu** có thêm Đã bỏ, không lên đơn; **khoản công nợ** ghi rõ trước thuế và thuế.
     - **Giờ hiện theo giờ Việt Nam.** Trên dev, đơn lập 12:44 đang hiện 05:44 vì chưa đổi từ giờ quốc tế.
+
+73. **Ghi ngày dự kiến khi chưa gửi đơn thì không đổi trạng thái.** Từ điều 72, đơn nháp ghi được *Ngày dự kiến có hàng*; luật tự đặt cũ chỉ nhìn ngày này nên đơn nháp thành *Đã có lịch SX* và mất nhãn *Đang duyệt*. Nay phải có cả ngày gửi. Ví dụ: đơn nháp ghi dự kiến 20/01 vẫn là *Nháp*; đủ duyệt, ghi ngày gửi 05/01 thì máy sang thẳng *Đã có lịch SX*. Xóa ngày gửi thì trở về *Chưa gửi đơn*.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 

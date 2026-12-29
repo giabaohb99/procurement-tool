@@ -51,3 +51,24 @@ def test_the_cong_no_chi_cho_quyen_don_gia(sx):
     sx.world.grant("a3", "production_price", "company", actions=("read", "write"))
     card = data(sx.client_as(cv2).get(f"/api/production-orders/{oid}/payables"))
     assert "unit_price" in card["lines"][0] and card["can_create_payment_request"] is False
+
+
+def test_put_don_ghi_don_gia_cung_bi_che_o_nhat_ky(sx):
+    """Rà Agent 3 (hợp đồng 0.9): PUT đơn nháp ghi đơn giá thì câu lịch sử đúng khuôn *Đơn giá gia công dòng ...* để bị che."""
+    from test_don_hang_san_xuat_lat_c import _order_body
+
+    from app.modules.production.model import ProductionOrderLine
+
+    _rid, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid])["id"]
+    line_id = sx.db.query(ProductionOrderLine.id).filter_by(order_id=oid).scalar()
+    cv2 = coordinator(sx.world, "a3")
+    sx.world.grant("a3", "production_price", "company", actions=("read", "write"))
+    body = _order_body(sx, [lid], "5000")
+    body["lines"][0].update({"id": line_id, "unit_price": "1234"})
+    data(sx.client_as(cv2).put(f"/api/production-orders/{oid}", json=body))
+    params = {"entity": "production_order", "entity_id": oid}
+    shown = data(sx.client_as(cv2).get("/api/audit-logs", params=params))
+    assert any(r["message"] == "Đơn giá gia công dòng 1 (SXA01): (trống) -> 1.234" for r in shown)
+    hidden = data(sx.client_as(coordinator(sx.world, "a2")).get("/api/audit-logs", params=params))
+    assert not any("1.234" in (r["message"] or "") or "1234" in (r["message"] or "") for r in hidden)

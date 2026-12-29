@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -89,6 +89,16 @@ describe('M6 trang tạo Đơn hàng sản xuất (dữ liệu mẫu)', () => {
       [2201, 999999],
       [2202, 720],
     ])
+  })
+
+  it('Thông tin chung của trang tạo: thuế suất chỉ hiện với người xem được đơn giá, ghi Máy lấy khi lưu', async () => {
+    openPage(routes.orderNew)
+    await screen.findByText('Kiểm tra NCC')
+    expect(screen.queryByText('Thuế suất nơi gia công')).toBeNull()
+    cleanup()
+    state.perms.add('production_price.read')
+    openPage(routes.orderNew)
+    expect((await screen.findByText('Thuế suất nơi gia công')).parentElement).toHaveTextContent('Máy lấy khi lưu')
   })
 
   it('bỏ một dòng trước khi lưu; còn một dòng thì không còn nút bỏ', async () => {

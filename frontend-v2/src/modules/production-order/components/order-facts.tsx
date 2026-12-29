@@ -41,6 +41,7 @@ export function OrderFacts({
   processorName: string
   order?: ProductionOrderDetail
 }) {
+  const { can } = usePermission()
   const infos = lines.map((line) => line.request_info)
   const brands = unique([...infos.map((info) => info?.brand_name), ...lines.map((line) => line.brand_name)])
   const need = earliestNeed(lines)
@@ -80,10 +81,10 @@ export function OrderFacts({
         <PlainField label="Kiểm tra NCC" emptyText="Không có nơi đề xuất">
           {processorCheck(lines, processorName)}
         </PlainField>
-        {/*  Máy chủ chỉ trả ô này cho người xem được đơn giá của đơn; null là nơi gia công không tính thuế. */}
-        {order?.processor_vat_rate !== undefined && (
-          <PlainField label="Thuế suất nơi gia công">
-            {Number(order.processor_vat_rate) > 0 ? `${formatQty(Number(order.processor_vat_rate) * 100)}%` : 'Không tính thuế'}
+        {/*  Máy chủ chỉ trả ô này cho người xem được đơn giá của đơn. Trang tạo chưa có đơn thì chỉ xét khóa của người lập. */}
+        {(order ? order.processor_vat_rate !== undefined : can(PRODUCTION_ENTITY.price, 'read')) && (
+          <PlainField label="Thuế suất nơi gia công" emptyText="Máy lấy khi lưu">
+            {order && (Number(order.processor_vat_rate) > 0 ? `${formatQty(Number(order.processor_vat_rate) * 100)}%` : 'Không tính thuế')}
           </PlainField>
         )}
       </FieldGroup>

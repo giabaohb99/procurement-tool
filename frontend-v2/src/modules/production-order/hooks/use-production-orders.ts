@@ -44,6 +44,7 @@ import { listCompanies, listOrderOwners, listProcessors } from '../api/lookup-ap
 import { getOrderPayables, patchLinePrice } from '../api/production-payable-api'
 import { MockApiError } from '../mock/mock-util'
 import { branchesFromStages } from '../utils/approval-branches'
+import { APPROVAL_STATE, orderHeadStatus } from '../config/order-status'
 import type {
   ApprovalStage,
   DeptActionResult,
@@ -204,7 +205,12 @@ export function useOrderBranches(id: number): { data: OrderApprovalBranch[] | nu
 /** Báo kết quả chung của mọi thao tác ghi trên trang chi tiết: trạng thái vừa đổi và cảnh báo không chặn. */
 function announce(result: OrderMutationResult, success?: string) {
   if (success) toast.success(success)
-  if (result.status_changed) toast.info(`Trạng thái đơn: ${result.status_changed.to_label}`)
+  //  Đơn chưa đủ duyệt thì nhãn đầu trang ghi tình trạng duyệt (Nháp, Đang duyệt 2/7), không ghi trạng thái tiến độ; báo
+  //  *Đã có lịch SX* lúc đó là nói ngược với nhãn (Agent 2 rà 29/12). Đặt tay thì nhãn theo trạng thái nên vẫn báo.
+  const changed = result.status_changed
+  if (changed && (result.approval_state === APPROVAL_STATE.APPROVED || orderHeadStatus(result).label === changed.to_label)) {
+    toast.info(`Trạng thái đơn: ${changed.to_label}`)
+  }
   showWarnings(result.warnings)
 }
 
