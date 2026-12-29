@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { appRoutes } from '@/shared/constants/app-routes'
+import { useDebouncedValue } from '@/shared/hooks/use-debounced-value'
 import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { Button } from '@/shared/ui/button'
 import {
@@ -26,8 +27,12 @@ import {
   REQUEST_TEXT_FIELDS,
   requestKindLabel,
 } from '../config/request-line-fields'
-import { useRequestOrders } from '../hooks/use-production-requests'
-import type { ProductionRequestLine, RequestOption } from '../types/production-request'
+import { useRequestBomLookup, useRequestOrders } from '../hooks/use-production-requests'
+import type {
+  ProductionRequestLine,
+  RequestLineOrder,
+  RequestOption,
+} from '../types/production-request'
 import {
   boxText,
   cartonRemainderText,
@@ -62,6 +67,7 @@ export type RequestLineFacts = Pick<
   | 'last_received_date'
   | 'order_count'
   | 'expected_date_count'
+  | 'orders'
 >
 
 interface RequestLineDialogProps {
@@ -245,9 +251,13 @@ function ReadBody({
               <PlainField label="Đã dự trù BTP">{facts.semi_plan_text}</PlainField>
             </div>
           </FieldGroup>
-          {saved && (facts.order_count ?? 0) > 1 && (
-            <PerOrderGroup requestId={saved.requestId} lineId={facts.id} />
-          )}
+          {saved &&
+            (facts.order_count ?? 0) > 1 &&
+            (facts.orders ? (
+              <PerOrderGroup rows={facts.orders} />
+            ) : (
+              <PerOrderFetched requestId={saved.requestId} lineId={facts.id} />
+            ))}
         </>
       )}
 
@@ -288,10 +298,16 @@ function ReadBody({
   )
 }
 
-/** Nhóm *Theo từng đơn* (plan điều 62): chỉ khi dòng lên từ hai đơn trở lên. Đọc lại thẻ đơn liên kết, lọc theo dòng. */
-function PerOrderGroup({ requestId, lineId }: { requestId: number; lineId: number }) {
+/** Máy chủ cũ chưa trả `orders[]` trên dòng: đọc lại thẻ đơn liên kết, lọc theo dòng. */
+function PerOrderFetched({ requestId, lineId }: { requestId: number; lineId: number }) {
   const { data } = useRequestOrders(requestId)
-  const rows = (data?.items ?? []).filter((item) => item.request_line_id === lineId)
+  return (
+    <PerOrderGroup rows={(data?.items ?? []).filter((item) => item.request_line_id === lineId)} />
+  )
+}
+
+/** Nhóm *Theo từng đơn* (plan điều 62): chỉ khi dòng lên từ hai đơn trở lên. */
+function PerOrderGroup({ rows }: { rows: RequestLineOrder[] }) {
   if (rows.length === 0) return null
   return (
     <section aria-label="Theo từng đơn" className="space-y-2">
@@ -309,8 +325,8 @@ function PerOrderGroup({ requestId, lineId }: { requestId: number; lineId: numbe
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <tr key={`${row.order_code}-${row.product_code}`} className="border-t">
+            {rows.map((row, index) => (
+              <tr key={`${row.order_code}-${index}`} className="border-t">
                 <td className="px-3 py-1.5">
                   {row.order_id ? (
                     <Link
@@ -459,7 +475,11 @@ function EditBody({
             </SelectContent>
           </Select>
         </EditField>
-        {REQUEST_TEXT_FIELDS.slice(0, 1).map(textField)}
+        <BomCodeField
+          value={draft.bdm_btp_code}
+          productId={draft.product_id}
+          onChange={(bdm_btp_code) => patch({ bdm_btp_code })}
+        />
         <EditField id="request-line-price" label={PRICE_LABEL}>
           <NumberInput
             id="request-line-price"
@@ -505,4 +525,51 @@ function EditField({
 /** Câu nhỏ cuối nhóm, nói vì sao các ô của nhóm không sửa được ở đây. */
 function GroupNote({ children }: { children: ReactNode }) {
   return <p className="col-span-full text-xs text-muted-foreground">{children}</p>
+}
+
+/**
+ * Ô Mã BDM BTP (plan điều 61, L07): gõ để tìm trong danh mục định mức của mã hàng (gợi ý sẵn có của trình duyệt, cùng cách
+ * ô tra cứu của bảy khối bên Đơn). Mã chưa có trong danh mục vẫn ghi được, máy chỉ nhắc.
+ */
+function BomCodeField({
+  value,
+  productId,
+  onChange,
+}: {
+  value: string
+  productId: number | null
+  onChange: (value: string) => void
+}) {
+  const listId = useId()
+  const keyword = useDebouncedValue(value.trim(), 250)
+  const { data: options, isFetching } = useRequestBomLookup(keyword, productId)
+  const unknown =
+    Boolean(value.trim()) &&
+    !isFetching &&
+    options != null &&
+    !options.some((option) => option.value === value.trim())
+  return (
+    <EditField id="request-line-bdm_btp_code" label="Mã BDM BTP">
+      <Input
+        id="request-line-bdm_btp_code"
+        list={listId}
+        placeholder="Gõ để tìm định mức"
+        maxLength={50}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      <datalist id={listId}>
+        {(options ?? []).map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </datalist>
+      {unknown && (
+        <p className="text-xs text-amber-700 dark:text-amber-400">
+          Mã chưa có trong danh mục định mức
+        </p>
+      )}
+    </EditField>
+  )
 }

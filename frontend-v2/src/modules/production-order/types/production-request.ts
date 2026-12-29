@@ -24,6 +24,8 @@ export interface ProductionRequestListItem {
   /** Dự kiến có hàng muộn nhất của các dòng (plan điều 71) và ngày yêu cầu sẵn kho của chính dòng đó, để ghi sớm / muộn. */
   expected_date?: string | null
   expected_need_date?: string | null
+  /** Dương là muộn (hợp đồng 0.9). */
+  expected_diff_days?: number | null
 }
 
 export interface ProductionRequestList extends PaginatedResult<ProductionRequestListItem> {
@@ -83,6 +85,21 @@ export interface RequestLineSyncDates {
   order_count?: number
   /** Số đơn đã có ngày dự kiến: ít hơn `order_count` thì ghi *1/2 đơn có ngày*. */
   expected_date_count?: number
+  /** Dự kiến có hàng trừ ngày yêu cầu sẵn kho, dương là muộn (hợp đồng 0.9); `null` khi thiếu một trong hai ngày. */
+  expected_diff_days?: number | null
+  /** Các đơn còn hiệu lực của dòng (hợp đồng 0.9), cho nhóm *Theo từng đơn* của popup. */
+  orders?: RequestLineOrder[]
+}
+
+/** Một đơn của dòng yêu cầu. `order_id` không có khi người xem không mở được đơn. */
+export interface RequestLineOrder {
+  order_id?: number
+  order_code: string
+  processor_name: string
+  qty_ordered: string
+  expected_date: string | null
+  qty_produced: string
+  qty_received: string
 }
 
 export interface ProductionRequestLine

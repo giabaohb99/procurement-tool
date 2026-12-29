@@ -1,6 +1,6 @@
 import { BLOCKING_ORDER_STATUSES, ORDER_STATUS } from '../config/order-status'
 import { REQUEST_STATUS } from '../config/request-status'
-import { mockProduct } from './mock-catalog'
+import { mockName, mockProduct } from './mock-catalog'
 import type {
   MockOrder,
   MockOrderLine,
@@ -131,6 +131,18 @@ export function requestLineSync(state: MockState, line: MockRequestLine) {
     expected_date_count: new Set(
       parts.filter((part) => part.order.expected_date).map((part) => part.order.id),
     ).size,
+    orders: parts.map((part) => {
+      const quantities = lineQuantities(part.order, part.line)
+      return {
+        order_id: part.order.id,
+        order_code: part.order.code,
+        processor_name: mockName(state.processors, part.order.processor_id),
+        qty_ordered: String(part.line.qty_ordered),
+        expected_date: part.order.expected_date,
+        qty_produced: String(quantities.qty_produced),
+        qty_received: String(quantities.qty_received),
+      }
+    }),
   }
 }
 

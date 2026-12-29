@@ -464,6 +464,23 @@ export async function saveRequest(
   return toDetail(request)
 }
 
+/** Gợi ý mã định mức của dữ liệu mẫu (L07): mỗi mã hàng một bảng BDM-<mã>-01. */
+export async function lookupBoms(
+  q: string,
+  productId?: number,
+): Promise<{ value: string; label: string }[]> {
+  await mockDelay()
+  const products = getMockDb().products.filter((product) => !productId || product.id === productId)
+  const keyword = q.trim().toLowerCase()
+  return products
+    .map((product) => ({
+      value: `BDM-${product.code}-01`,
+      label: `BDM-${product.code}-01 · ${product.code}`,
+    }))
+    .filter((option) => !keyword || option.label.toLowerCase().includes(keyword))
+    .slice(0, 20)
+}
+
 /** Trả lại để sửa khi đã duyệt mà chưa lên đơn (plan điều 71): về Bị trả lại kèm lý do; đã có đơn thì 409. */
 export async function returnApprovedRequest(
   id: number,
