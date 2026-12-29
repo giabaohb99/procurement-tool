@@ -15,7 +15,8 @@ from app.core.production_codes import (DEPT_STATE_LABELS_BY_SET, DeptCommonState
                                        ProductionDeptStateSet)
 
 from .common import FieldErrors, dec, employee_of_user, lock_order_tree, name_map, require_reason
-from .dept_seed import DEPT_WITH_SAMPLE_QTY, DEPTS_WITH_READY_DATES, FIELD_LOOKUPS, LOOKUP_SOURCES
+from .dept_seed import (DEPT_WITH_SAMPLE_QTY, DEPTS_WITH_READY_DATES, FIELD_LOOKUPS, GRID_COLS, GRID_ROWS, LOOKUP_SOURCES,
+                        OTHER_GROUP, READY_GROUP)
 from .model import ProductionDept, ProductionDeptField, ProductionOrder, ProductionOrderDeptInfo, ProductionOrderLine
 
 ENTITY = "production_order"
@@ -105,7 +106,11 @@ def frame(db: Session, order: ProductionOrder, dept: ProductionDept, user) -> di
     return {
         "dept_code": dept.code, "dept_name": dept.name, "stage": dept.stage, "has_ready_dates": has_dates,
         "fields": [{"field_key": f.field_key, "label": f.label, "data_type": f.data_type, "options": f.options,
-                    "lookup": _lookup_of(f)} for f in fields],
+                    "lookup": _lookup_of(f), "group_code": f.group_code or OTHER_GROUP[0],
+                    "group_name": f.group_name if f.group_code else OTHER_GROUP[1],
+                    "short_label": f.short_label if f.group_code else f.label,
+                    "grid_row": f.grid_row or "", "grid_col": f.grid_col or ""} for f in fields],
+        "groups": _groups(fields, has_dates),
         "state_options": [{"value": int(k), "label": v} for k, v in labels.items() if int(k) != 0],
         "locked": info["locked"],
         "can_edit": (not info["locked"] and not closed and dept.code in my_codes(db, order, user)),
@@ -113,6 +118,32 @@ def frame(db: Session, order: ProductionOrder, dept: ProductionDept, user) -> di
         "approved_by_name": info["approved_by_name"], "approved_at": info["approved_at"],
         "rows": rows,
     }
+
+
+def _groups(fields: list[ProductionDeptField], has_dates: bool) -> list[dict]:
+    """Nhóm hiển thị theo thứ tự hiện (plan điều 66, hợp đồng 6.9): nhóm hai ngày đủ đầu tiên (nếu khối có), rồi các nhóm theo
+    ô đầu tiên của nhóm, nhóm *Khác* (ô chưa có nhóm) ở cuối. Nhóm có ô ở bảng cấu thành thì vẽ thành bảng."""
+    out: list[dict] = []
+    if has_dates:
+        out.append({"code": READY_GROUP[0], "name": READY_GROUP[1], "layout": "ready_dates",
+                    "items": [{"key": "ready_date_internal", "label": "Nội bộ"},
+                              {"key": "ready_date_tax", "label": "Thuế"}]})
+    by_code: dict[str, dict] = {}
+    other = None
+    for f in fields:
+        code = f.group_code or OTHER_GROUP[0]
+        group = by_code.get(code)
+        if group is None:
+            group = {"code": code, "name": f.group_name if f.group_code else OTHER_GROUP[1], "layout": "fields"}
+            by_code[code] = group
+            if f.group_code:
+                out.append(group)
+            else:
+                other = group
+        if f.grid_row and group["layout"] != "grid":
+            group.update(layout="grid", rows=[{"code": c, "label": n} for c, n in GRID_ROWS],
+                         cols=[{"code": c, "label": n} for c, n in GRID_COLS])
+    return out + ([other] if other else [])
 
 
 def _check_value(field: ProductionDeptField, value, where: str) -> tuple[object, str | None]:
@@ -333,7 +364,9 @@ def dept_lookup(db: Session, source: str, q: str = "", product_id: int | None = 
 
 
 def _norm(text: str) -> str:
-    return " ".join(str(text).split()).casefold()
+    #  Cùng cách so với câu SQL `LOWER(TRIM())` (rà Agent 4): không gộp khoảng trắng giữa chữ, kẻo tên có hai dấu cách liền
+    #  nhau không bao giờ khớp.
+    return str(text).strip().casefold()
 
 
 def _not_in_list_warning(db: Session, fields: dict, staged: list) -> list[dict]:
