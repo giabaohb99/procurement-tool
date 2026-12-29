@@ -117,6 +117,9 @@ describe('bảng Nhập kho nhiều lần', () => {
     const date = await screen.findByLabelText('Ngày lần 1')
     await user.clear(date)
     await user.type(date, '19/12/2026')
+    //  Bấm chuột vào ô là sổ lịch: Esc thứ nhất đóng lịch, Esc thứ hai mới là đóng popup.
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     await user.keyboard('{Escape}')
     expect((await panel()).textContent).toContain('cập nhật 1 phiếu kho')
     await user.keyboard('{Escape}')
