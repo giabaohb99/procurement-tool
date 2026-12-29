@@ -433,7 +433,10 @@ def _save_lines(db: Session, order: ProductionOrder, items: list[OrderLineIn], p
             db.add(line)
         line.line_no = no
         line.updated_by = actor
-        _fill_line(line, item, products.get(item.product_id), req_lines.get(item.request_line_id or 0), requests)
+        req_line = req_lines.get(item.request_line_id or 0)
+        _fill_line(line, item, products.get(item.product_id), req_line, requests)
+        if not item.id and req_line is not None:
+            line_checks.prefill_from_request(line, req_line)
         changes = line_checks.apply(line, item.model_dump(include=set(line_checks.FIELDS)), list(allowed))
         if can_write_price and item.unit_price is not None and line.unit_price != item.unit_price:
             changes.insert(0, f"Đơn giá gia công: {_num(line.unit_price) if line.unit_price is not None else '(trống)'} "
@@ -1048,8 +1051,6 @@ def copy_order(db: Session, src: ProductionOrder, user) -> ProductionOrder:
     như bấm Lưu). Dòng KHÔNG gắn yêu cầu cũ, nên số đã lên đơn của yêu cầu không đổi. Chép công ty, nơi gia công, ghi chú; ở
     dòng: mã, thương hiệu, đơn vị, quy cách, số đặt, số mẫu, ghi chú; đơn giá chỉ khi người bấm có `production_price.read`.
     Ngày đơn hôm nay, người phụ trách là người bấm. Ghi lịch sử hai bên."""
-    from app.core.auth import user_has_permission
-
     from .schema import OrderIn, OrderLineIn
 
     lines = _lines(db, src.id)
@@ -1071,7 +1072,9 @@ def copy_order(db: Session, src: ProductionOrder, user) -> ProductionOrder:
     #  Một giao dịch (rà Agent 4): lập đơn chưa commit, ghi thương hiệu, đơn vị, đơn giá và lịch sử, rồi mới commit; hỏng giữa
     #  chừng thì không để lại đơn nháp thiếu thông tin.
     new, _warnings, _reset = save_order(db, None, data, user, commit=False)
-    with_price = user_has_permission(db, user, "production_price", "read")
+    from .common import price_in_scope
+
+    with_price = price_in_scope(db, user, src.id, "read")   # phạm vi công ty của khóa đơn giá (A1 chốt 29/12)
     actor = _actor(user)
     for target, origin in zip(_lines(db, new.id), lines):
         #  Hàm lập lấy thương hiệu theo yêu cầu, đơn vị theo mã; dòng nhân bản không gắn yêu cầu nên giữ đúng của dòng gốc.
