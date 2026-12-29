@@ -27,6 +27,7 @@
 | 0.23 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 71: màn Yêu cầu nói rõ vì sao khóa và cách mở lại để sửa; bản mẫu 2.6 | bao-CR-810 |
 | 0.24 | 29/12/2026 | NSU209 (A1 Điều phối) | **Chủ dự án đồng ý bản mẫu 2.6, cho làm màn thật.** Đóng băng điều 59 đến 71 | bao-CR-810 |
 | 0.25 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 72: Thông tin chung hiện lại đủ trường ở mọi trạng thái (chủ dự án xem trên dev, báo thiếu trường) | bao-CR-810 |
+| 0.26 | 29/12/2026 | NSU209 (A1 Điều phối) | Bản mẫu 2.7 đủ trường theo điều 72; thêm [danh-sach-truong.md](danh-sach-truong.md) làm nguồn cho thiết kế giao diện; hai ngày của NCC ghi được cả khi đơn chưa gửi | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -584,11 +585,13 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - Dưới mỗi dòng ở phiếu nháp có dải ngắn hiện các ô đã ghi trong chi tiết (loại nếu là *Xử lý*, mã BDM BTP, giá bán, vật tư khác, NVL khách mang qua, yêu cầu khác); chưa ghi gì thì là đường dẫn mời ghi. Bấm mở popup dòng.
     - Danh sách yêu cầu thêm cột *Dự kiến có hàng* kèm sớm hay muộn.
 72. **Thông tin chung phải đủ trường, ở mọi trạng thái kể cả nháp** (chủ dự án xem trên dev chiều 29/12: thiếu quá nhiều trường). Điều này **thay** phần bỏ và ẩn trường ở điều 63, 68. Luật giữ lại: mã và trạng thái chỉ ở đầu trang; ô nhập mới có khung, số máy tính là chữ thường có nhãn. Luật bỏ đi: ẩn trường vì chưa có giá trị; trường trống vẫn hiện nhãn và ghi *Chưa có*.
-    - **Đơn hàng, ô nhập:** Công ty, Nơi gia công, Người phụ trách; Ngày gửi NCC, Ngày NCC đủ NVL, Ngày dự kiến có hàng (nháp thì hiện nhãn, ghi *Nhập khi đơn đủ duyệt*); Ghi chú đơn, Ghi chú NCC, Biến động kế hoạch (nháp cũng nhập được).
-    - **Đơn hàng, chữ chỉ xem, ba cột:** Từ yêu cầu (link; không có thì *Lập trực tiếp*); Thương hiệu; Người lập yêu cầu; Tách từ đơn (chỉ dòng này được ẩn khi không có); Ngày giờ lập đơn; Yêu cầu sẵn kho; Ngày đủ duyệt 7 bộ phận; Ngày đủ NVL theo bộ phận; Ngày nơi gia công nhập kho gần nhất (lần nhập thành phẩm, mẫu, dư mới nhất); Ngày nhận hàng về gần nhất kèm số đã nhận trên số đặt; Số ngày gửi NCC kèm nhãn *Lưu ý*, *Trễ đơn*; Kiểm tra NCC (*Đúng*, *Khác nơi đề xuất: mã hàng*, *Không có yêu cầu*); Có hóa đơn chưa nhận về; Thuế suất nơi gia công (người xem được giá).
+    - **Đơn hàng, ô nhập:** Công ty, Nơi gia công, Người phụ trách; Ngày gửi NCC, Ngày NCC đủ NVL, Ngày dự kiến có hàng (*Ngày gửi NCC* chỉ mở khi đơn đủ duyệt; hai ngày kia ghi được bất cứ lúc nào đơn chưa đóng, đúng như máy chủ đang cho); Ghi chú đơn, Ghi chú NCC, Biến động kế hoạch (nháp cũng nhập được).
+    - **Đơn hàng, chữ chỉ xem, ba cột:** Từ yêu cầu (link; không có thì *Lập trực tiếp*); Thương hiệu; Người lập yêu cầu; Tách từ đơn (không có thì ghi *Không*); Ngày giờ lập đơn; Yêu cầu sẵn kho; Ngày đủ duyệt 7 bộ phận; Ngày đủ NVL theo bộ phận; Ngày nơi gia công nhập kho gần nhất (lần nhập thành phẩm, mẫu, dư mới nhất); Ngày nhận hàng về gần nhất kèm số đã nhận trên số đặt; Số ngày gửi NCC kèm nhãn *Lưu ý*, *Trễ đơn*; Kiểm tra NCC (*Đúng*, *Khác nơi đề xuất: mã hàng*, *Không có yêu cầu*); Có hóa đơn chưa nhận về; Thuế suất nơi gia công (người xem được giá).
     - **Yêu cầu, ô nhập:** Công ty, Thương hiệu, Ghi chú.
     - **Yêu cầu, chữ chỉ xem:** Người lập; Phòng ban; Ngày giờ lập; Yêu cầu sẵn kho sớm nhất; Dự kiến có hàng muộn nhất kèm sớm hay muộn; Số đơn hàng đã lên; Còn chờ lên đơn (số dòng). Ô *Duyệt* vẫn bỏ như chủ dự án yêu cầu.
     - Dải *Cần chú ý* vẫn giữ, chỉ hiện khi có việc.
+    - **Khung Vật tư bao bì** có thêm năm ô vật tư (Chai xô can, Nắp, Nhãn túi, NDT, Thùng), đổ vào năm cột cuối của mẫu in; **khung Sự cố** có thêm Ghi chú.
+    - **Popup dòng đơn** có thêm Còn lại chưa SX, Hóa đơn chưa nhận về, Đã trả hàng; **popup dòng yêu cầu** có thêm Đã bỏ, không lên đơn; **khoản công nợ** ghi rõ trước thuế và thuế.
     - **Giờ hiện theo giờ Việt Nam.** Trên dev, đơn lập 12:44 đang hiện 05:44 vì chưa đổi từ giờ quốc tế.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
