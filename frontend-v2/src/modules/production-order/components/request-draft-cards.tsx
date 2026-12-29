@@ -1,22 +1,19 @@
 import { Boxes, FileText, Plus } from 'lucide-react'
 
-import { useAuth } from '@/core/auth/use-auth'
 import { Button } from '@/shared/ui/button'
 import { FormCard } from '@/shared/ui/form-card'
 import { Label } from '@/shared/ui/label'
 import { SearchSelect } from '@/shared/ui/search-select'
-import { Textarea } from '@/shared/ui/textarea'
+import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/utils/cn'
-import { formatDate } from '@/shared/utils/format-date'
-import { useApproverPreview } from '../hooks/use-production-requests'
 import type { RequestDraftController } from '../hooks/use-request-draft'
 import type { ProductionRequestDetail, RequestOption } from '../types/production-request'
 import { RequestFormLinesTable } from './request-form-lines-table'
-import { LockedInfoField, RequestReasonBanner } from './request-info-card'
+import { RequestReasonBanner } from './request-info-card'
 
 /**
  * Thẻ Thông tin chung dạng ô nhập, dùng chung cho trang tạo và trang chi tiết khi yêu cầu còn nháp hoặc bị trả lại (plan
- * điều 60): một bộ ô, không viết hai bản.
+ * điều 60, 63): Công ty, Thương hiệu, Ghi chú một hàng. Số yêu cầu, ngày giờ lập, người lập nằm ở đầu trang.
  */
 export function RequestDraftInfoCard({
   draft,
@@ -25,16 +22,11 @@ export function RequestDraftInfoCard({
   draft: RequestDraftController
   request: ProductionRequestDetail | null
 }) {
-  const { user } = useAuth()
   const { values, headerErrors, patch } = draft
-  const { data: approver } = useApproverPreview(values.companyId)
-
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
       {request && <RequestReasonBanner status={request.status} reason={request.decision_reason} />}
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-        {request?.code && <LockedInfoField label="Số yêu cầu">{request.code}</LockedInfoField>}
-        <LockedInfoField label="Ngày lập">{formatDate(draft.requestDate)}</LockedInfoField>
         <RequiredSelect
           label="Công ty"
           options={draft.companyOptions}
@@ -49,15 +41,12 @@ export function RequestDraftInfoCard({
           error={headerErrors.brand_id}
           onChange={(brandId) => patch({ brandId })}
         />
-        <LockedInfoField label="Người lập">{request?.requester_name ?? user?.full_name}</LockedInfoField>
-        <LockedInfoField label="Người duyệt">{approver?.name}</LockedInfoField>
-        <div className="min-w-0 sm:col-span-2 lg:col-span-3">
+        <div className="min-w-0 sm:col-span-2 lg:col-span-1">
           <Label htmlFor="request-note" className="mb-1.5">
             Ghi chú
           </Label>
-          <Textarea
+          <Input
             id="request-note"
-            rows={2}
             maxLength={500}
             value={values.note}
             onChange={(event) => patch({ note: event.target.value })}
@@ -126,7 +115,11 @@ function RequiredSelect({
       </Label>
       <SearchSelect
         value={value ? String(value) : ''}
-        options={options.map((option) => ({ value: String(option.id), label: option.name, hint: option.code }))}
+        options={options.map((option) => ({
+          value: String(option.id),
+          label: option.name,
+          hint: option.code,
+        }))}
         placeholder={`Chọn ${noun}`}
         searchPlaceholder={`Tìm ${noun}…`}
         ariaLabel={label}

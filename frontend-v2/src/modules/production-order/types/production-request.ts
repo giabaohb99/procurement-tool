@@ -126,6 +126,11 @@ export interface ProductionRequestActions {
   can_create_order: boolean
   /** Nhân bản thành yêu cầu nháp mới (plan điều 58); máy chủ cũ chưa trả thì không hiện nút. */
   can_copy?: boolean
+  /**
+   * *Trả lại để sửa* khi đã duyệt mà chưa lên đơn (plan điều 71, hợp đồng 5.6): Trưởng phòng Kinh doanh, chưa có đơn chưa
+   * hủy. Máy chủ cũ chưa trả thì không hiện nút.
+   */
+  can_return_approved?: boolean
 }
 
 export interface ProductionRequestDetail {

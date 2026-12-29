@@ -2,6 +2,7 @@ import { MOCK_DEPTS, MOCK_ME, MOCK_TODAY, mockProduct } from '../mock/mock-catal
 import { getMockDb } from '../mock/mock-db'
 import type { MockOrder } from '../mock/mock-types'
 import { MockApiError, mockDelay, mockNotFound, qty } from '../mock/mock-util'
+import type { DeptReadyDates } from './production-order-api'
 import type { DeptActionResult, DeptField, DeptInfo, DeptRowInput } from '../types/production-order'
 
 /**
@@ -15,14 +16,11 @@ const TEXT = 1 as const
 const DATE = 2 as const
 
 const COMMON_STATES = [
-  { value: 0, label: 'Chưa chọn' },
-  { value: 1, label: 'Chờ duyệt' },
   { value: 2, label: 'Duyệt' },
   { value: 3, label: 'Hủy' },
   { value: 4, label: 'Chưa đủ TT duyệt' },
 ]
 const MATERIAL_STATES = [
-  { value: 0, label: 'Chưa chọn' },
   { value: 1, label: 'Đủ tồn' },
   { value: 2, label: 'Chuyển kho' },
   { value: 3, label: 'Mua' },
@@ -115,6 +113,7 @@ export async function mockGetDept(orderId: number, code: string): Promise<DeptIn
     fields,
     state_options: states,
     has_ready_dates: READY_DATE_DEPTS.has(code),
+    can_edit_dates: locked && READY_DATE_DEPTS.has(code) && !order.closed,
     locked,
     can_edit: !locked && !order.closed && order.approval_state !== 5,
     approved_by_name: locked ? (branch?.by_name ?? '') : '',
@@ -182,6 +181,8 @@ export async function mockApproveDept(
   const dept = deptOf(code)
   const branch = branchOf(order, code)
   if (order.approval_state !== 2 || branch?.state !== 2) throw new MockApiError('Chưa tới lượt bộ phận này duyệt', 409)
+  //  Bộ kết quả chung: dòng chưa chọn thì máy ghi Duyệt (plan điều 69).
+  if (code !== 'nl') for (const row of rows) if (row.state === 0) row.state = 2
   writeRows(order, code, rows)
   const ok = code === 'nl' ? OK_MATERIAL : OK_COMMON
   const pending = rows.filter((row) => !ok.has(row.state))
@@ -213,4 +214,14 @@ export async function mockDecideDept(orderId: number, code: string, kind: 'retur
     text: `${dept.name} ${kind === 'return' ? 'trả lại' : 'từ chối'}: ${reason.trim()}`,
   })
   return { warnings: [] }
+}
+
+export async function mockPatchReadyDates(orderId: number, code: string, rows: DeptReadyDates[]): Promise<void> {
+  await mockDelay()
+  const order = findOrder(orderId)
+  for (const { order_line_id, ...dates } of rows) {
+    const block = order.lines.find((line) => line.id === order_line_id)?.depts[code]
+    if (!block) continue
+    for (const [key, value] of Object.entries(dates)) block.fields[key] = value ?? ''
+  }
 }

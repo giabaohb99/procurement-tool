@@ -7,7 +7,7 @@ from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
 
-from sqlalchemy import exists, func, or_
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.production_codes import (PRODUCTION_ORDER_STATUS_LABELS, PRODUCTION_RECEIPT_KIND_LABELS,
@@ -20,6 +20,8 @@ from .model import (ProductionOrder, ProductionOrderLine, ProductionOrderLineReq
                     ProductionRequest, ProductionRequestLine)
 from .recompute import BLOCKING_ORDER_STATUSES, waiting_qty
 
+ZERO = Decimal("0")
+THOUSANDTH = Decimal("0.001")
 SORTABLE = {"code": ProductionRequest.code, "request_date": ProductionRequest.request_date,
             "status": ProductionRequest.status}
 #  Yêu cầu chưa duyệt thì phần trăm đã nhận về không có nghĩa.
@@ -91,14 +93,43 @@ def list_requests(db: Session, base, filters: dict, statuses: list[int], page: d
     return {"total": total, "items": _list_items(db, rows), "status_counts": status_counts}
 
 
+def _line_expected(request_ids: list[int]):
+    """Câu con: ngày dự kiến có hàng muộn nhất của từng dòng yêu cầu, từ các đơn chưa hủy (hợp đồng 0.9 mục 5.1, 7.6)."""
+    from app.core.production_codes import ProductionOrderStatus
+
+    rl_ids = select(ProductionRequestLine.id).where(ProductionRequestLine.request_id.in_(request_ids or [0]))
+    return (select(ProductionOrderLineRequest.request_line_id.label("rl_id"),
+                   func.max(ProductionOrder.expected_date).label("expected"))
+            .join(ProductionOrderLine, ProductionOrderLine.id == ProductionOrderLineRequest.order_line_id)
+            .join(ProductionOrder, ProductionOrder.id == ProductionOrderLine.order_id)
+            .where(ProductionOrderLineRequest.request_line_id.in_(rl_ids), ProductionOrder.is_deleted.is_(False),
+                   ProductionOrder.status != int(ProductionOrderStatus.CANCELLED))
+            .group_by(ProductionOrderLineRequest.request_line_id).subquery())
+
+
+def _expected_of(lines: list[tuple]) -> dict:
+    """Từ (ngày cần, ngày dự kiến) của các dòng một yêu cầu: dự kiến muộn nhất, và số ngày lệch của dòng lệch nhiều nhất."""
+    expected = [e for _need, e in lines if e]
+    diffs = [((e - n).days, n) for n, e in lines if e and n]
+    worst = max(diffs, key=lambda d: d[0]) if diffs else None
+    return {"expected_date": max(expected) if expected else None,
+            "expected_diff_days": worst[0] if worst else None, "expected_need_date": worst[1] if worst else None}
+
+
 def _list_items(db: Session, rows: list[ProductionRequest]) -> list[dict]:
     ids = [r.id for r in rows]
     codes: dict[int, list[str]] = {}
+    dates: dict[int, list[tuple]] = {}
     if ids:
-        for rid, code in (db.query(ProductionRequestLine.request_id, ProductionRequestLine.product_code)
-                          .filter(ProductionRequestLine.request_id.in_(ids))
-                          .order_by(ProductionRequestLine.request_id, ProductionRequestLine.line_no)):
+        sub = _line_expected(ids)
+        for rid, code, need, expected in (
+                db.query(ProductionRequestLine.request_id, ProductionRequestLine.product_code,
+                         ProductionRequestLine.need_date, sub.c.expected)
+                .outerjoin(sub, sub.c.rl_id == ProductionRequestLine.id)
+                .filter(ProductionRequestLine.request_id.in_(ids))
+                .order_by(ProductionRequestLine.request_id, ProductionRequestLine.line_no)):
             codes.setdefault(rid, []).append(code)
+            dates.setdefault(rid, []).append((need, expected))
     names = _head_names(db, ids)
     return [{
         "id": r.id, "code": r.code, "request_date": r.request_date,
@@ -109,6 +140,7 @@ def _list_items(db: Session, rows: list[ProductionRequest]) -> list[dict]:
         "status": r.status, "status_label": status_label(r.status),
         "blocked_statuses": blocked_statuses(r.blocked_mask),
         "requester_id": r.requester_id, "requester_name": names.get(r.id, {}).get("requester_name", ""),
+        **_expected_of(dates.get(r.id, [])),
     } for r in rows]
 
 
@@ -144,8 +176,12 @@ def export_rows(db: Session, base, filters: dict, statuses: list[int], ids: list
         return []
     from app.modules.supplier.model import Supplier
 
-    lines = (db.query(ProductionRequestLine).filter(ProductionRequestLine.request_id.in_(list(heads)))
-             .order_by(ProductionRequestLine.request_id.desc(), ProductionRequestLine.line_no).all())
+    sub = _line_expected(list(heads))
+    rows = (db.query(ProductionRequestLine, sub.c.expected).outerjoin(sub, sub.c.rl_id == ProductionRequestLine.id)
+            .filter(ProductionRequestLine.request_id.in_(list(heads)))
+            .order_by(ProductionRequestLine.request_id.desc(), ProductionRequestLine.line_no).all())
+    lines = [r[0] for r in rows]
+    expected_of = {r[0].id: r[1] for r in rows}
     processors = name_map(db, Supplier, (ln.wish_processor_id for ln in lines))
     out = []
     for ln in lines:
@@ -154,6 +190,7 @@ def export_rows(db: Session, base, filters: dict, statuses: list[int], ids: list
                     "qty": ln.qty, "need_date": ln.need_date, "request_kind_label": kind_label(ln.request_kind),
                     "wish_processor_name": processors.get(ln.wish_processor_id, "") if ln.wish_processor_id else "",
                     "qty_ordered": ln.qty_ordered, "qty_received": ln.qty_received,
+                    "line_expected_date": expected_of.get(ln.id),
                     "received_pct": head["received_pct"] and Decimal(head["received_pct"])})
     return out
 
@@ -172,7 +209,85 @@ def _line_order_statuses(db: Session, line_ids: list[int]) -> dict[int, list[int
     return out
 
 
-def detail(db: Session, req: ProductionRequest, build_actions) -> dict:
+def _count_text(done: int, total: int, yes: str, no: str) -> str:
+    if total == 0:
+        return "Chưa lên đơn"
+    if done >= total:
+        return yes
+    return f"{yes} {done}/{total} đơn" if done else no
+
+
+def order_sync(db: Session, lines: list[ProductionRequestLine], can_open_order: bool) -> dict[int, dict]:
+    """Đồng bộ từ đơn về từng dòng yêu cầu (plan điều 59 bản 0.10, L05, 62, 68; hợp đồng 0.9 mục 5.2): bốn ô nhãn của các đơn,
+    bốn ngày, mảng đơn. Đơn chưa hủy. MỘT câu cho mọi dòng (ngày nhận về gần nhất là câu con tương quan), không lưu bản chép."""
+    from app.core.production_codes import ProductionOrderStatus, ProductionReceiptKind
+    from app.modules.supplier.model import Supplier
+
+    from .recompute import _share
+
+    out = {ln.id: {"order_count": 0, "label_approved_count": 0, "packaging_surveyed_count": 0, "sent_date": None,
+                   "material_ready_date": None, "expected_date": None, "expected_date_count": 0,
+                   "expected_diff_days": None, "last_received_date": None, "orders": []} for ln in lines}
+    if lines:
+        home = (select(func.max(ProductionReceipt.doc_date))
+                .where(ProductionReceipt.order_line_id == ProductionOrderLine.id,
+                       ProductionReceipt.is_cancelled.is_(False),
+                       ProductionReceipt.kind == int(ProductionReceiptKind.BRING_HOME))
+                .correlate(ProductionOrderLine).scalar_subquery())
+        rows = (db.query(ProductionOrderLineRequest.request_line_id, ProductionOrderLineRequest.qty, ProductionOrder.id,
+                         ProductionOrder.code, ProductionOrder.sent_date, ProductionOrder.material_ready_date,
+                         ProductionOrder.expected_date, Supplier.name, ProductionOrderLine.qty_ordered,
+                         ProductionOrderLine.qty_produced, ProductionOrderLine.qty_received,
+                         ProductionOrderLine.label_approval, ProductionOrderLine.packaging_survey,
+                         ProductionOrderLine.label_plan_ref, ProductionOrderLine.semi_plan_ref, home)
+                .join(ProductionOrderLine, ProductionOrderLine.id == ProductionOrderLineRequest.order_line_id)
+                .join(ProductionOrder, ProductionOrder.id == ProductionOrderLine.order_id)
+                .outerjoin(Supplier, Supplier.id == ProductionOrder.processor_id)
+                .filter(ProductionOrderLineRequest.request_line_id.in_(list(out)),
+                        ProductionOrder.is_deleted.is_(False),
+                        ProductionOrder.status != int(ProductionOrderStatus.CANCELLED))
+                .order_by(ProductionOrder.order_date, ProductionOrder.id).all())
+        for (rl_id, link_qty, order_id, code, sent, ready, expected, processor, line_qty, produced, received,
+             label, survey, label_ref, semi_ref, last_home) in rows:
+            share = _share(link_qty or ZERO, line_qty or ZERO)
+            item = {"order_code": code, "processor_name": processor or "", "qty_ordered": dec(link_qty),
+                    "expected_date": expected, "qty_produced": dec(((produced or ZERO) * share).quantize(THOUSANDTH)),
+                    "qty_received": dec(((received or ZERO) * share).quantize(THOUSANDTH)),
+                    "label_approval": int(label or 0), "packaging_survey": int(survey or 0),
+                    "label_plan_ref": label_ref or "", "semi_plan_ref": semi_ref or ""}
+            if can_open_order:
+                item = {"order_id": order_id, **item}
+            out[rl_id]["orders"].append((item, sent, ready, last_home))
+    need = {ln.id: ln.need_date for ln in lines}
+    for rl_id, data in out.items():
+        entries = data.pop("orders")
+        orders = [e[0] for e in entries]
+        n = len(orders)
+
+        def latest(values):
+            values = [v for v in values if v]
+            return max(values) if values else None
+
+        expected = latest(o["expected_date"] for o in orders)
+        approved = sum(o["label_approval"] for o in orders)
+        surveyed = sum(o["packaging_survey"] for o in orders)
+        data.update({
+            "order_count": n, "label_approved_count": approved, "packaging_surveyed_count": surveyed,
+            "label_approval_text": _count_text(approved, n, "Đã duyệt", "Chưa duyệt"),
+            "packaging_survey_text": _count_text(surveyed, n, "Đã khảo sát", "Chưa khảo sát"),
+            "label_plan_text": "; ".join(f"{o['order_code']}: {o['label_plan_ref'] or 'chưa ghi'}" for o in orders)
+            or "Chưa lên đơn",
+            "semi_plan_text": "; ".join(f"{o['order_code']}: {o['semi_plan_ref'] or 'chưa ghi'}" for o in orders)
+            or "Chưa lên đơn",
+            "sent_date": latest(e[1] for e in entries), "material_ready_date": latest(e[2] for e in entries),
+            "expected_date": expected, "expected_date_count": sum(1 for o in orders if o["expected_date"]),
+            "expected_diff_days": (expected - need[rl_id]).days if expected and need.get(rl_id) else None,
+            "last_received_date": latest(e[3] for e in entries), "orders": orders,
+        })
+    return out
+
+
+def detail(db: Session, req: ProductionRequest, build_actions, can_open_order: bool = False) -> dict:
     """Gói chính của trang chi tiết (M2) gồm mọi ô của popup dòng (M4). `build_actions(lines)` dựng khối nút từ các dòng
     đã đọc, để không đọc lại dòng."""
     from app.modules.catalog.model import Unit
@@ -192,6 +307,7 @@ def detail(db: Session, req: ProductionRequest, build_actions) -> dict:
     units = {r[0].unit_id: r[4] or "" for r in rows if r[0].unit_id}
     processors = {r[0].wish_processor_id: r[5] or "" for r in rows if r[0].wish_processor_id}
     order_statuses = _line_order_statuses(db, [ln.id for ln in lines])
+    synced = order_sync(db, lines, can_open_order)
     blocking = {int(s) for s in BLOCKING_ORDER_STATUSES}
     out_lines = []
     for ln in lines:
@@ -210,16 +326,16 @@ def detail(db: Session, req: ProductionRequest, build_actions) -> dict:
             "qty_remaining": dec(waiting_qty(ln)),
             "blocked_statuses": sorted({s for s in order_statuses.get(ln.id, []) if s in blocking}),
             "request_kind": ln.request_kind, "request_kind_label": kind_label(ln.request_kind),
-            "bdm_btp_code": ln.bdm_btp_code, "label_approval": ln.label_approval,
-            "packaging_survey": ln.packaging_survey, "label_plan_ref": ln.label_plan_ref,
-            "semi_plan_ref": ln.semi_plan_ref, "other_material_note": ln.other_material_note,
+            "bdm_btp_code": ln.bdm_btp_code, "other_material_note": ln.other_material_note,
             "customer_material_note": ln.customer_material_note, "min_sale_price": dec(ln.min_sale_price),
             "note": ln.note,
+            **synced[ln.id],
         })
     names = _head_names(db, [req.id]).get(req.id, {})
     return {
         "id": req.id, "code": req.code, "request_date": req.request_date,
         "content_version": req.content_version,   # L25: màn gửi lại khi Lưu, Gửi duyệt
+        "created_at": req.created_at,
         "company_id": req.company_id, "company_name": names.get("company_name", ""),
         "brand_id": req.brand_id, "brand_name": names.get("brand_name", ""),
         "requester_id": req.requester_id, "requester_name": names.get("requester_name", ""),

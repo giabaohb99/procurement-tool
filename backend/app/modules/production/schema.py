@@ -23,13 +23,9 @@ class RequestLineIn(BaseModel):
     #  1 Mới, 2 Xử lý (`ProductionRequestKind`); chữ hay số khác trả 422.
     request_kind: ProductionRequestKind = ProductionRequestKind.NEW
     bdm_btp_code: str = Field("", max_length=50)
-    label_plan_ref: str = Field("", max_length=100)
-    semi_plan_ref: str = Field("", max_length=100)
     other_material_note: str = Field("", max_length=500)
     customer_material_note: str = Field("", max_length=500)
-    #  Plan điều 59 bản 0.10: lập và sửa BỎ QUA hai ô này (ghi trên dòng đơn hàng); nhận để màn cũ gửi lên không lỗi.
-    label_approval: int = Field(0, ge=0, le=1)
-    packaging_survey: int = Field(0, ge=0, le=1)
+    #  Plan điều 59 bản 0.10, 61 L05: bốn ô duyệt nhãn, khảo sát, dự trù ghi trên dòng đơn; màn cũ gửi kèm thì bỏ qua.
     min_sale_price: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=4)
     note: str = Field("", max_length=500)
 
@@ -63,10 +59,30 @@ class OrderLineIn(BaseModel):
     id: int | None = None
     request_line_id: int | None = None
     product_id: int
-    qty_ordered: Decimal = Field(ge=0, max_digits=18, decimal_places=3)
+    #  Số đặt (chai, gói) là số gốc. L11 (hợp đồng 0.9): gửi `qty` (tên khác) hoặc chỉ `qty_carton` cũng được, máy chủ quy về
+    #  `qty_ordered` trước khi kiểm (`order_service.normalize_lines`).
+    qty_ordered: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=3)
+    qty: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=3)
+    qty_carton: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=3)
     qty_sample: Decimal = Field(Decimal("0"), ge=0, max_digits=18, decimal_places=3)
-    pack_size: int | None = Field(None, ge=1, le=1_000_000)
-    note: str = Field("", max_length=500)
+    pack_size: int | None = Field(None, ge=1, le=1_000_000)   # L12: không gửi thì điền sẵn theo mã
+    #  Các ô dưới: không gửi (hoặc null) là giữ số đang lưu; dòng mới lấy mặc định. Đơn giá và bốn ô nhãn ghi theo quyền từng
+    #  ô, không có quyền thì bỏ qua (hợp đồng 0.9 mục 6.3, 6.11).
+    note: str | None = Field(None, max_length=500)
+    unit_price: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=4)
+    label_approval: int | None = Field(None, ge=0, le=1)
+    packaging_survey: int | None = Field(None, ge=0, le=1)
+    label_plan_ref: str | None = Field(None, max_length=100)
+    semi_plan_ref: str | None = Field(None, max_length=100)
+
+
+class OrderLineChecksIn(BaseModel):
+    """Đổi bốn ô nhãn, khảo sát, dự trù của một dòng đơn (hợp đồng 0.9 mục 6.11). Ô không gửi thì giữ nguyên."""
+
+    label_approval: int | None = Field(None, ge=0, le=1)
+    packaging_survey: int | None = Field(None, ge=0, le=1)
+    label_plan_ref: str | None = Field(None, max_length=100)
+    semi_plan_ref: str | None = Field(None, max_length=100)
 
 
 class OrderIn(BaseModel):
@@ -74,6 +90,9 @@ class OrderIn(BaseModel):
     processor_id: int
     order_date: date
     note: str = Field("", max_length=500)
+    #  Hợp đồng 0.9 (điều 67): ghi cùng giao dịch với cả đơn; không gửi là giữ nguyên.
+    processor_note: str | None = Field(None, max_length=500)
+    plan_change_note: str | None = Field(None, max_length=1000)
     content_version: int | None = Field(None, ge=1)   # plan điều 61 L25, như `RequestIn`
     lines: list[OrderLineIn] = Field(default_factory=list, max_length=200)
 
