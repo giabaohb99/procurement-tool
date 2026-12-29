@@ -11,7 +11,8 @@ from sqlalchemy import exists, func, or_
 from sqlalchemy.orm import Session
 
 from app.core.production_codes import (PRODUCTION_ORDER_STATUS_LABELS, PRODUCTION_RECEIPT_KIND_LABELS,
-                                       PRODUCTION_REQUEST_STATUS_LABELS, ProductionRequestStatus)
+                                       PRODUCTION_REQUEST_KIND_LABELS, PRODUCTION_REQUEST_STATUS_LABELS,
+                                       ProductionRequestKind, ProductionRequestStatus)
 from app.core.vn_time import vn_today
 
 from .common import dec, name_map, order_by
@@ -29,6 +30,14 @@ _PCT_STATUSES = (ProductionRequestStatus.APPROVED, ProductionRequestStatus.IN_PR
 def status_label(value: int) -> str:
     try:
         return PRODUCTION_REQUEST_STATUS_LABELS[ProductionRequestStatus(value)]
+    except ValueError:
+        return ""
+
+
+def kind_label(value: int) -> str:
+    """Chữ của loại yêu cầu (plan điều 59): 1 Mới, 2 Xử lý."""
+    try:
+        return PRODUCTION_REQUEST_KIND_LABELS[ProductionRequestKind(value)]
     except ValueError:
         return ""
 
@@ -142,7 +151,7 @@ def export_rows(db: Session, base, filters: dict, statuses: list[int], ids: list
     for ln in lines:
         head = heads[ln.request_id]
         out.append({**head, "product_code": ln.product_code, "pack_size": ln.pack_size, "qty_carton": ln.qty_carton,
-                    "qty": ln.qty, "need_date": ln.need_date,
+                    "qty": ln.qty, "need_date": ln.need_date, "request_kind_label": kind_label(ln.request_kind),
                     "wish_processor_name": processors.get(ln.wish_processor_id, "") if ln.wish_processor_id else "",
                     "qty_ordered": ln.qty_ordered, "qty_received": ln.qty_received,
                     "received_pct": head["received_pct"] and Decimal(head["received_pct"])})
@@ -200,7 +209,8 @@ def detail(db: Session, req: ProductionRequest, build_actions) -> dict:
             "qty_received": dec(ln.qty_received), "qty_skipped": dec(ln.qty_skipped),
             "qty_remaining": dec(waiting_qty(ln)),
             "blocked_statuses": sorted({s for s in order_statuses.get(ln.id, []) if s in blocking}),
-            "request_kind": ln.request_kind, "bdm_btp_code": ln.bdm_btp_code, "label_approval": ln.label_approval,
+            "request_kind": ln.request_kind, "request_kind_label": kind_label(ln.request_kind),
+            "bdm_btp_code": ln.bdm_btp_code, "label_approval": ln.label_approval,
             "packaging_survey": ln.packaging_survey, "label_plan_ref": ln.label_plan_ref,
             "semi_plan_ref": ln.semi_plan_ref, "other_material_note": ln.other_material_note,
             "customer_material_note": ln.customer_material_note, "min_sale_price": dec(ln.min_sale_price),

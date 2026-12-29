@@ -45,7 +45,7 @@ def test_gui_duyet_kiem_du_va_tra_het_loi_theo_o(sx):
         {"product_id": 999999, "qty_carton": "5", "pack_size": 10, "need_date": None},
     ])
     fields = field_errors(c.post(REQ_URL, json=body))
-    assert set(fields) == {"lines[1].qty_carton", "lines[1].need_date", "lines[2].product_id", "lines[2].need_date"}
+    assert set(fields) == {"lines[1].qty", "lines[1].need_date", "lines[2].product_id", "lines[2].need_date"}
     assert sx.db.query(bridge.ProductionRequest).count() == 0, "lỗi thì không lưu gì"
 
 
@@ -330,7 +330,8 @@ def test_nhap_nhan_quy_cach_0_gui_duyet_thi_doi(sx):
     body = request_body(sx.world, sx.cat, lines=[{"product_id": sx.cat.p1.id, "qty_carton": "5", "pack_size": 0,
                                                   "need_date": date.today().isoformat()}])
     rid = data(c.post(REQ_URL, json=body))["id"]
-    assert field_errors(c.post(f"{REQ_URL}/{rid}/submit")) == ["lines[1].pack_size"]
+    #  Plan điều 59: không gửi `qty` thì số chai = số thùng x quy cách = 0, nên cũng báo thiếu số lượng.
+    assert field_errors(c.post(f"{REQ_URL}/{rid}/submit")) == ["lines[1].qty", "lines[1].pack_size"]
 
 
 def test_trao_doi_tren_yeu_cau_theo_pham_vi(sx):
