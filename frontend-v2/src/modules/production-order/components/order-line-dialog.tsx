@@ -54,7 +54,7 @@ export function OrderLineDialog({ order, lineId, onPatchDates, onClose }: OrderL
         //  Ô gõ được đầu tiên là ô ngày: để hộp tự đặt con trỏ vào đó thì vừa mở popup đã sổ lịch.
         onOpenAutoFocus={(event) => {
           event.preventDefault()
-          ;(event.currentTarget as HTMLElement).focus()
+          ;(event.currentTarget as HTMLElement).focus({ preventScroll: true })
         }}
       >
         {(lineId !== null && isLoading) || !line ? (

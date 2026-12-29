@@ -70,7 +70,7 @@ export function OrderDraftLineDialog({
         //  Không tự đặt con trỏ vào ô số đầu tiên: lỡ phím là đè mất số thùng.
         onOpenAutoFocus={(event) => {
           event.preventDefault()
-          ;(event.currentTarget as HTMLElement).focus()
+          ;(event.currentTarget as HTMLElement).focus({ preventScroll: true })
         }}
       >
         <DialogHeader>
