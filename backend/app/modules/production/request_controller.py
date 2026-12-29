@@ -158,6 +158,17 @@ def meta_pack_sizes(product_ids: str = Query(""), db: Session = Depends(get_db),
     return success(request_query.suggested_pack_sizes(db, parse_int_list(product_ids)))
 
 
+@router.get("/meta/bom-lookup")
+def meta_bom_lookup(q: str = Query("", max_length=100), product_id: int | None = None, db: Session = Depends(get_db),
+                    user=Depends(require_any((ENTITY, "create"), (ENTITY, "write")))):
+    """Ô *Mã BDM BTP* ở dòng yêu cầu (plan điều 61 L07, hợp đồng 0.9 mục 5.7): gợi ý mã bảng định mức, tối đa 20 mục. Kinh doanh
+    không có `production_order.read` nên không gọi được `production-orders/meta/dept-lookup`; dùng chung hàm của khung bộ phận.
+    Chỉ trả mã bảng và mã hàng, không lộ nội dung định mức. Mã chưa có vẫn gõ tay được (máy chỉ nhắc ở màn)."""
+    from .dept_service import dept_lookup
+
+    return success(dept_lookup(db, user, "bom", q, product_id))
+
+
 @router.get("/meta/requesters")
 def meta_requesters(db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
     """Ô lọc *Người lập*: những người đã lập yêu cầu trong phạm vi người xem (Kinh doanh không có quyền đọc nhân sự)."""
