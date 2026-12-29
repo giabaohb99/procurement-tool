@@ -320,7 +320,7 @@ def prefill(db: Session, request_lines: list[ProductionRequestLine]) -> dict:
     product_unit = aliased(Unit)
     rows = (db.query(ProductionRequestLine.id, ProductionRequest.code, ProductionRequest.company_id, Company.name,
                      Product.name, Product.legal_name, func.coalesce(line_unit.name, product_unit.name),
-                     ProductBrand.name, Supplier.name)
+                     ProductBrand.name, Supplier.name, Product.item_group)
             .join(ProductionRequest, ProductionRequest.id == ProductionRequestLine.request_id)
             .outerjoin(Company, Company.id == ProductionRequest.company_id)
             .outerjoin(Product, Product.id == ProductionRequestLine.product_id)
@@ -333,19 +333,19 @@ def prefill(db: Session, request_lines: list[ProductionRequestLine]) -> dict:
     infos = request_infos(db, [ln.id for ln in request_lines])
     out_lines = []
     for ln in request_lines:
-        code, company_id, _company, product_name, legal_name, unit_name, brand_name, wish_name = names.get(
-            ln.id, ("", None, "", "", "", "", "", ""))
+        code, company_id, _company, product_name, legal_name, unit_name, brand_name, wish_name, category = names.get(
+            ln.id, ("", None, "", "", "", "", "", "", ""))
         out_lines.append({
             "request_line_id": ln.id, "request_code": code or "", "company_id": company_id,
             "product_id": ln.product_id, "product_code": ln.product_code, "product_name": product_name or "",
             "legal_name": legal_name or "", "unit_name": unit_name or "", "pack_size": ln.pack_size,
-            "brand_name": brand_name or "", "wish_processor_name": wish_name or "",
+            "brand_name": brand_name or "", "wish_processor_name": wish_name or "", "category_name": category or "",
             #  Số thô, KHÔNG chặn dưới ở 0: trang sửa đơn cộng lại phần đơn đang sửa giữ thì ra đúng số còn được lên, kể cả
             #  khi đơn đã đặt vượt (âm cộng với phần của đơn).
             "qty_remaining": dec(((ln.qty or 0) - (ln.qty_ordered or 0) - (ln.qty_skipped or 0))),
             "request_info": infos.get(ln.id),
         })
-    first = names.get(request_lines[0].id, ("", None, "", "", "", "", "", ""))
+    first = names.get(request_lines[0].id, ("", None, "", "", "", "", "", "", ""))
     return {
         "suggested_processor_id": request_lines[0].wish_processor_id,
         "suggested_processor_name": first[7] or "",

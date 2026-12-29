@@ -247,3 +247,12 @@ def test_stale_document_kem_nguoi_va_gio(sx):
     err = res.json()["error"]
     assert err["code"] == "stale_document" and err["details"]["updated_by_name"] == "Nhân sự a2"
     assert err["details"]["content_version"] == v0 + 1 and err["details"]["updated_at"]
+
+
+def test_prefill_co_phan_loai_va_khoi_kinh_doanh_ghi(sx):
+    _rid, (lid,) = _approved_request(sx)
+    c = sx.client_as(coordinator(sx.world, "a2"))
+    line = data(c.get(f"{ORDER_URL}/prefill", params={"request_line_ids": str(lid)}))["lines"][0]
+    assert line["category_name"] == "Thành phẩm" and line["request_info"]["request_kind_label"] == "Mới"
+    waiting = data(c.get(f"{ORDER_URL}/waiting-lines"))["items"][0]
+    assert waiting["request_info"]["requester_name"] == "Nhân sự a1"
