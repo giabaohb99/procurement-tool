@@ -76,7 +76,12 @@ export function OrderDraftInfoCard({
             <DraftNote key={field} draft={draft} field={field} />
           ))}
         </FieldGroup>
-        <OrderFacts lines={draft.values.lines} processorName={draft.hintContext.processorName} order={order} />
+        <OrderFacts
+          lines={draft.values.lines}
+          processorName={draft.hintContext.processorName}
+          processorVat={draft.processorVat}
+          order={order}
+        />
       </div>
     </FormCard>
   )

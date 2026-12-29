@@ -230,6 +230,11 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
       (values.companyId !== order.company_id || values.processorId !== order.processor_id),
     companyOptions,
     processorOptions,
+    /** Thuế suất của nơi đang chọn; chưa đổi nơi thì theo số của đơn. `undefined` là máy chủ chưa trả. */
+    processorVat:
+      order && values.processorId === order.processor_id
+        ? order.processor_vat_rate
+        : processors.find((option) => option.id === values.processorId)?.vat_rate,
     hintContext: {
       companyId: values.companyId,
       companyName: companyOptions.find((option) => option.id === values.companyId)?.name ?? '',

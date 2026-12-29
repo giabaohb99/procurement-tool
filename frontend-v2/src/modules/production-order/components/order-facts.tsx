@@ -34,11 +34,14 @@ const unique = (values: (string | null | undefined)[]) => [...new Set(values.fil
 export function OrderFacts({
   lines,
   processorName,
+  processorVat,
   order,
 }: {
   lines: FactLine[]
   /** Nơi gia công đang chọn trên màn (đơn nháp có thể đang đổi mà chưa lưu). */
   processorName: string
+  /** Thuế suất của nơi gia công đang chọn, dạng tỉ lệ. */
+  processorVat: string | null | undefined
   order?: ProductionOrderDetail
 }) {
   const { can } = usePermission()
@@ -83,14 +86,16 @@ export function OrderFacts({
         </PlainField>
         {/*  Máy chủ chỉ trả ô này cho người xem được đơn giá của đơn. Trang tạo chưa có đơn thì chỉ xét khóa của người lập. */}
         {(order ? order.processor_vat_rate !== undefined : can(PRODUCTION_ENTITY.price, 'read')) && (
-          <PlainField label="Thuế suất nơi gia công" emptyText="Máy lấy khi lưu">
-            {order && (Number(order.processor_vat_rate) > 0 ? `${formatQty(Number(order.processor_vat_rate) * 100)}%` : 'Không tính thuế')}
+          <PlainField label="Thuế suất nơi gia công" emptyText={processorName ? 'Máy lấy khi lưu' : 'Chưa chọn nơi gia công'}>
+            {processorName && processorVat !== undefined && vatText(processorVat)}
           </PlainField>
         )}
       </FieldGroup>
     </>
   )
 }
+
+const vatText = (rate: string | null) => (Number(rate) > 0 ? `${formatQty(Number(rate) * 100)}%` : 'Không tính thuế')
 
 /** Trang tạo chưa có đơn thì mọi ô đều ghi rõ là chưa có gì. */
 function ProgressFacts({ order }: { order?: ProductionOrderDetail }) {
