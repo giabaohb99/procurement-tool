@@ -31,7 +31,6 @@ def _messages(sx, entity, oid):
 def test_kinh_doanh_nhan_ban_yeu_cau_ra_nhap_dung_o_chep_va_o_bo(sx):
     rid, (lid,) = _approved_request(sx)
     src_line = sx.db.get(ProductionRequestLine, lid)
-    src_line.label_plan_ref, src_line.semi_plan_ref, src_line.label_approval, src_line.packaging_survey = "N1", "B1", 1, 1
     src_line.note = "ghi chú dòng"
     sx.db.commit()
     c = sx.client_as(sales(sx.world, "a1"))
@@ -46,8 +45,7 @@ def test_kinh_doanh_nhan_ban_yeu_cau_ra_nhap_dung_o_chep_va_o_bo(sx):
     (line,) = sx.db.query(ProductionRequestLine).filter_by(request_id=new_id).all()
     assert (line.product_id, line.qty, line.pack_size, line.note) == (src_line.product_id, src_line.qty,
                                                                      src_line.pack_size, "ghi chú dòng")
-    assert line.need_date is None and line.label_plan_ref == "" and line.semi_plan_ref == ""
-    assert line.label_approval == 0 and line.packaging_survey == 0 and (line.qty_ordered or 0) == 0
+    assert line.need_date is None and (line.qty_ordered or 0) == 0
     assert any(m.startswith("Nhân bản thành yêu cầu") for m in _messages(sx, "production_request", rid))
     assert any(m.startswith("Nhân bản từ yêu cầu") for m in _messages(sx, "production_request", new_id))
     detail = data(c.get(f"{REQ_URL}/{rid}"))

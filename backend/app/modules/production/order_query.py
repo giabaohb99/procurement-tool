@@ -192,6 +192,58 @@ def export_rows(db: Session, base, filters: dict, statuses: list[int], ids: list
 # ── thẻ Chờ lên đơn ──────────────────────────────────────────────────────────
 
 
+def request_infos(db: Session, request_line_ids) -> dict[int, dict]:
+    """Khối *Kinh doanh ghi ở yêu cầu* (hợp đồng 0.9 mục 6.4, plan điều 66, 67) của nhiều dòng yêu cầu trong MỘT câu nối trái."""
+    from app.modules.employee.model import Employee
+    from app.modules.product.model import ProductBrand
+    from app.modules.supplier.model import Supplier
+
+    from .request_query import kind_label
+
+    ids = sorted({int(i) for i in request_line_ids if i})
+    if not ids:
+        return {}
+    rows = (db.query(ProductionRequestLine, ProductionRequest.code, Supplier.name, ProductBrand.name,
+                     Employee.full_name)
+            .join(ProductionRequest, ProductionRequest.id == ProductionRequestLine.request_id)
+            .outerjoin(Supplier, Supplier.id == ProductionRequestLine.wish_processor_id)
+            .outerjoin(ProductBrand, ProductBrand.id == ProductionRequest.brand_id)
+            .outerjoin(Employee, Employee.id == ProductionRequest.requester_id)
+            .filter(ProductionRequestLine.id.in_(ids)))
+    out = {}
+    for ln, code, wish_name, brand_name, requester in rows:
+        out[ln.id] = {
+            "request_id": ln.request_id, "request_code": code or "", "request_kind": ln.request_kind,
+            "request_kind_label": kind_label(ln.request_kind), "bdm_btp_code": ln.bdm_btp_code or "",
+            "other_material_note": ln.other_material_note or "", "customer_material_note": ln.customer_material_note or "",
+            "note": ln.note or "", "need_date": ln.need_date, "wish_processor_id": ln.wish_processor_id,
+            "wish_processor_name": wish_name or "", "brand_name": brand_name or "", "requester_name": requester or "",
+        }
+    return out
+
+
+def line_extra(ln: ProductionOrderLine) -> dict:
+    """Ô của dòng đơn thêm ở hợp đồng 0.9: ba ô số lượng (L11), đơn giá (controller bỏ khi người xem không có quyền), bốn ô nhãn."""
+    pack = int(ln.pack_size or 0)
+    return {
+        "qty_carton": dec(((ln.qty_ordered or ZERO) / Decimal(pack)).quantize(Decimal("0.001"))) if pack >= 1 else None,
+        "unit_price": dec(ln.unit_price) if ln.unit_price is not None else None,
+        "label_approval": int(ln.label_approval or 0), "packaging_survey": int(ln.packaging_survey or 0),
+        "label_plan_ref": ln.label_plan_ref or "", "semi_plan_ref": ln.semi_plan_ref or "",
+    }
+
+
+def last_return_date(db: Session, order_id: int):
+    """Ngày nhận về kho công ty gần nhất của đơn: lần nhập loại *Nhận về kho*, chưa bỏ (hợp đồng 0.9 mục 6.4)."""
+    from app.core.production_codes import ProductionReceiptKind
+
+    from .model import ProductionReceipt
+
+    return (db.query(func.max(ProductionReceipt.doc_date))
+            .filter(ProductionReceipt.order_id == order_id, ProductionReceipt.is_cancelled.is_(False),
+                    ProductionReceipt.kind == int(ProductionReceiptKind.BRING_HOME)).scalar())
+
+
 def waiting_query(db: Session, *, company_ids_subquery=None, company_id: int | None = None,
                   wish_processor_id: int | None = None, q: str = "", skipped: bool = False):
     """Dòng yêu cầu đang chờ lên đơn (`is_open`), hoặc với `skipped` là các dòng đã bỏ phần còn lại để hoàn lại."""
@@ -240,6 +292,7 @@ def waiting_lines(db: Session, query, page: dict, can_skip: bool, can_restore: b
     processors = name_map(db, Supplier, (ln.wish_processor_id for ln in lines))
     companies = name_map(db, Company, (r[2] for r in rows))
     people = name_map(db, Employee, (ln.skipped_by for ln in lines), "full_name")
+    infos = request_infos(db, [ln.id for ln in lines])
     items = []
     for ln, request_code, company_id in rows:
         waiting = waiting_qty(ln)
@@ -254,6 +307,7 @@ def waiting_lines(db: Session, query, page: dict, can_skip: bool, can_restore: b
             "skipped_by_name": people.get(ln.skipped_by, "") if ln.skipped_by else "", "skipped_at": ln.skipped_at,
             "can_skip": can_skip and ln.is_open and waiting > 0,
             "can_restore": can_restore and (ln.qty_skipped or ZERO) > 0,
+            "request_info": infos.get(ln.id),
         })
     return {"total": total, "items": items}
 
@@ -282,6 +336,7 @@ def prefill(db: Session, request_lines: list[ProductionRequestLine]) -> dict:
             .outerjoin(Supplier, Supplier.id == ProductionRequestLine.wish_processor_id)
             .filter(ProductionRequestLine.id.in_([ln.id for ln in request_lines])))
     names = {r[0]: r[1:] for r in rows}
+    infos = request_infos(db, [ln.id for ln in request_lines])
     out_lines = []
     for ln in request_lines:
         code, company_id, _company, product_name, legal_name, unit_name, brand_name, wish_name = names.get(
@@ -294,6 +349,7 @@ def prefill(db: Session, request_lines: list[ProductionRequestLine]) -> dict:
             #  Số thô, KHÔNG chặn dưới ở 0: trang sửa đơn cộng lại phần đơn đang sửa giữ thì ra đúng số còn được lên, kể cả
             #  khi đơn đã đặt vượt (âm cộng với phần của đơn).
             "qty_remaining": dec(((ln.qty or 0) - (ln.qty_ordered or 0) - (ln.qty_skipped or 0))),
+            "request_info": infos.get(ln.id),
         })
     first = names.get(request_lines[0].id, ("", None, "", "", "", "", "", ""))
     return {
@@ -363,6 +419,7 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
                 .outerjoin(Supplier, Supplier.id == ProductionRequestLine.wish_processor_id)
                 .filter(ProductionOrderLineRequest.order_line_id.in_(line_ids))):
             links[order_line_id] = (rl_id, req_id, req_code, wish_id, wish_name or "")
+    infos = request_infos(db, [v[0] for v in links.values()])
     receipt_counts: dict[int, int] = {}
     if line_ids:
         receipt_counts = dict(db.query(ProductionReceipt.order_line_id, func.count(ProductionReceipt.id))
@@ -396,6 +453,9 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
             "receipt_count": receipt_counts.get(ln.id, 0), "note": ln.note,
             "request_line_id": link[0] if link else None, "request_code": link[2] if link else "",
             "wish_processor_name": link[4] if link else "",
+            **line_extra(ln),
+            "need_date": infos[link[0]]["need_date"] if link and link[0] in infos else None,
+            "request_info": infos.get(link[0]) if link else None,
         })
     requests: dict[int, str] = {}
     for link in links.values():
@@ -406,6 +466,7 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
     return {
         "id": order.id, "code": order.code, "legacy_code": order.legacy_code,
         "content_version": order.content_version,   # L25: màn gửi lại khi Lưu, Gửi duyệt
+        "created_at": order.created_at,
         "company_id": order.company_id, "company_name": head[0] or "",
         "requests": [{"id": rid, "code": code} for rid, code in sorted(requests.items())],
         "processor_id": order.processor_id, "processor_name": head[1] or "",
@@ -429,6 +490,10 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
         "material_ready_all_date": _material_ready_all_date(db, [ln.id for ln in lines]),
         "processor_check": (None if not wish_set else ("match" if wish_set == {order.processor_id} else "mismatch")),
         "last_receipt_date": order.last_receipt_date,
+        "last_return_date": last_return_date(db, order.id),
+        #  Mã hàng của dòng có nơi Kinh doanh đề xuất khác nơi gia công của đơn (dải *Cần chú ý*, điều 63).
+        "processor_mismatch_codes": sorted({ln.product_code for ln in lines if ln.id in links and links[ln.id][3]
+                                            and links[ln.id][3] != order.processor_id}),
         "qty_invoiced_not_received_total": dec(sum((max((ln.qty_invoiced or ZERO) - (ln.qty_received or ZERO), ZERO)
                                                     for ln in lines), ZERO).quantize(Decimal("0.001"))),
         "lines": out_lines, "actions": build_actions(lines),

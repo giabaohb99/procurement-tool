@@ -17,6 +17,9 @@ from app.core.production_codes import (ProductionApprovalState, ProductionOrderS
                                        ProductionRequestStatus, StatusChangeMode)
 from app.core.vn_time import vn_today
 
+from app.core.auth import user_has_permission
+
+from . import line_checks
 from . import order_approval_bridge as bridge
 from .common import (FieldErrors, bump_content, check_fresh, employee_of_user, lock_fresh, lock_order_tree,
                      require_reason)
@@ -248,8 +251,36 @@ def order_in_scope(db: Session, user, order: ProductionOrder, action: str) -> bo
     return get_scoped(db, ProductionOrder, ENTITY, order.id, user, get_perm_profile(db, user), action) is not None
 
 
+def normalize_lines(db: Session, items: list[OrderLineIn]) -> None:
+    """Hợp đồng 0.9, L11, L12: quy mọi dòng về `qty_ordered` và điền sẵn quy cách trước khi kiểm.
+
+    - Dòng không gửi `pack_size`: dòng từ yêu cầu lấy quy cách của dòng yêu cầu (ở `_fill_line`, giữ như cũ); dòng ngoài yêu
+      cầu lấy quy cách gần nhất của mã như `meta/pack-sizes` (chưa có thì để trống, `_fill_line` giữ số đang lưu).
+    - `qty_ordered` trống: lấy `qty`; không có thì `qty_carton` nhân quy cách (quy cách đã biết); vẫn không có thì 0."""
+    from .request_query import suggested_pack_sizes
+
+    need = [it.product_id for it in items if it.pack_size is None and not it.request_line_id]
+    suggested = {r["product_id"]: r["pack_size"] for r in suggested_pack_sizes(db, need)} if need else {}
+    req_packs = {}
+    wanted = [it.request_line_id for it in items if it.request_line_id and it.pack_size is None]
+    if wanted:
+        req_packs = dict(db.query(ProductionRequestLine.id, ProductionRequestLine.pack_size)
+                         .filter(ProductionRequestLine.id.in_(wanted)))
+    for it in items:
+        if it.pack_size is None and not it.request_line_id and suggested.get(it.product_id):
+            it.pack_size = int(suggested[it.product_id])
+        if it.qty_ordered is None:
+            pack = it.pack_size or req_packs.get(it.request_line_id or 0) or 0
+            if it.qty is not None:
+                it.qty_ordered = it.qty
+            elif it.qty_carton is not None and pack >= 1:
+                it.qty_ordered = (it.qty_carton * Decimal(pack)).quantize(Decimal("0.001"))
+            else:
+                it.qty_ordered = ZERO
+
+
 def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, *,
-               commit: bool = True) -> tuple[ProductionOrder, list, bool]:
+               commit: bool = True, can_write_price: bool = False) -> tuple[ProductionOrder, list, bool]:
     """Lập (`order` là None) hoặc sửa cả đơn. Trả (đơn, cảnh báo, `approval_reset`). Mọi đường ghi dòng (lập, sửa, thêm dòng)
     đi qua đây nên kiểm phạm vi ở đây: dòng yêu cầu trước khi kiểm số; công ty đích sau khi ghi (chưa commit), đơn phải còn
     trong phạm vi ghi, không thì báo theo ô `company_id` và nơi gọi lùi giao dịch (plan điều 34, phiếu Q16, Q28)."""
@@ -270,6 +301,7 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, 
     if order is not None and not can_edit_whole(order):
         raise HTTPException(409, "Chỉ sửa cả đơn khi đơn chưa gửi duyệt, bị trả lại hoặc bị từ chối")
     check_request_lines_in_scope(db, user, data, order)
+    normalize_lines(db, data.lines)
     errors, products, req_lines, requests, own_links = _validate(db, data, order)
     if errors:
         raise FieldErrors(errors)
@@ -283,6 +315,7 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, 
                                 approval_state=int(ProductionApprovalState.NOT_SUBMITTED))
         db.add(order)
     else:
+        order_processor_before = order.processor_id
         head_changes = _head_change_text(db, order, data)
         payee_changed = order.processor_id != data.processor_id or order.company_id != data.company_id
         #  Chỉ có nghĩa với đơn đã từng gửi duyệt (bị trả lại hoặc bị từ chối); đơn chưa gửi thì chưa có gì để duyệt lại.
@@ -292,13 +325,32 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, 
     order.processor_id = data.processor_id
     order.order_date = data.order_date
     order.note = data.note
+    if data.processor_note is not None:     # hợp đồng 0.9 (điều 67): không gửi là giữ nguyên
+        order.processor_note = data.processor_note
+    if data.plan_change_note is not None:
+        order.plan_change_note = data.plan_change_note
     order.updated_by = actor
+    processor_changed = not creating and order_processor_before != data.processor_id
     if not creating:
         bump_content(order)   # L25: mỗi lượt lưu ra số mới, kể cả khi chỉ đổi dòng
     db.flush()
     if creating:
         order.code = f"DHSX{order.id:05d}"
-    dropped = _save_lines(db, order, data.lines, products, req_lines, requests, actor)
+    if processor_changed:
+        #  Nhãn do nơi gia công duyệt: đổi nơi thì mọi dòng về Chưa duyệt (hợp đồng 0.9 mục 6.11). Làm trước khi ghi dòng để ô
+        #  `label_approval` gửi kèm trong lần lưu này (nếu có quyền) vẫn được ghi đè lên.
+        if line_checks.reset_label_approval(db, order.id):
+            warnings.append({"code": "label_reset", "field": "processor_id",
+                             "message": "Đổi nơi gia công nên duyệt nhãn của mọi dòng về Chưa duyệt"})
+            head_changes += ", duyệt nhãn về Chưa duyệt"
+    allowed = line_checks.allowed_fields(db, data.company_id, user,
+                                         writer=user_has_permission(db, user, ENTITY, "write"))
+    dropped, line_notes, priced = _save_lines(db, order, data.lines, products, req_lines, requests, actor,
+                                              allowed=allowed, can_write_price=can_write_price)
+    if priced:
+        from .payable_service import sync_payables
+
+        warnings.extend(sync_payables(db, priced))
     if approval_reset:
         _unlock_dept_infos(db, order.id)
         order.approval_restart = True
@@ -317,6 +369,8 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, 
     else:
         record(db, actor, ENTITY, order.id, "update", "Sửa đơn" + head_changes, doc_code=order.code or "",
                commit=False)
+    for note in line_notes:   # đơn giá, bốn ô nhãn: mỗi dòng đổi một câu lịch sử
+        record(db, actor, ENTITY, order.id, "update", note, doc_code=order.code or "", commit=False)
     if not commit:     # nơi gọi ghi thêm rồi commit một lần (nhân bản, plan điều 58)
         db.flush()
         return order, warnings, approval_reset
@@ -343,8 +397,10 @@ def _head_change_text(db: Session, order: ProductionOrder, data: OrderIn) -> str
 
 
 def _save_lines(db: Session, order: ProductionOrder, items: list[OrderLineIn], products: dict, req_lines: dict,
-                requests: dict, actor: int) -> set[int]:
-    """Thêm, sửa, bỏ dòng theo danh sách gửi lên. Trả id các dòng yêu cầu bị bỏ nối (để tính lại)."""
+                requests: dict, actor: int, *, allowed: list[str] = (), can_write_price: bool = False
+                ) -> tuple[set[int], list[str], list[int]]:
+    """Thêm, sửa, bỏ dòng theo danh sách gửi lên. Trả (id các dòng yêu cầu bị bỏ nối để tính lại, câu lịch sử của đơn giá và
+    bốn ô nhãn, id dòng đổi đơn giá để tính lại công nợ)."""
     existing = {ln.id: ln for ln in db.query(ProductionOrderLine).filter(ProductionOrderLine.order_id == order.id)}
     sent_ids = {item.id for item in items if item.id}
     if sent_ids - set(existing):
@@ -367,17 +423,32 @@ def _save_lines(db: Session, order: ProductionOrder, items: list[OrderLineIn], p
         if ln.id in sent_ids:
             ln.line_no = (ln.line_no or 0) + 1000
     db.flush()
+    notes: list[str] = []
+    priced: list[int] = []
     for no, item in enumerate(items, start=1):
         line = existing.get(item.id) if item.id else None
         if line is None:
-            line = ProductionOrderLine(order_id=order.id, created_by=actor)
+            line = ProductionOrderLine(order_id=order.id, created_by=actor, note="", label_approval=0,
+                                       packaging_survey=0, label_plan_ref="", semi_plan_ref="")
             db.add(line)
         line.line_no = no
         line.updated_by = actor
         _fill_line(line, item, products.get(item.product_id), req_lines.get(item.request_line_id or 0), requests)
+        changes = line_checks.apply(line, item.model_dump(include=set(line_checks.FIELDS)), list(allowed))
+        if can_write_price and item.unit_price is not None and line.unit_price != item.unit_price:
+            changes.insert(0, f"Đơn giá gia công: {_num(line.unit_price) if line.unit_price is not None else '(trống)'} "
+                              f"→ {_num(item.unit_price)}")
+            line.unit_price = item.unit_price
+            price_changed = True
+        else:
+            price_changed = False
         db.flush()
+        if price_changed:
+            priced.append(line.id)
+        if changes:
+            notes.append(f"Dòng {no} ({line.product_code}): " + "; ".join(changes))
         _set_link(db, line, item.request_line_id, item.qty_ordered, links_by_line, dropped)
-    return dropped
+    return dropped, notes, priced
 
 
 def _fill_line(line: ProductionOrderLine, item: OrderLineIn, product, req_line, requests: dict) -> None:
@@ -398,7 +469,8 @@ def _fill_line(line: ProductionOrderLine, item: OrderLineIn, product, req_line, 
         line.brand_id = req.brand_id if req is not None else line.brand_id
     line.qty_ordered = item.qty_ordered
     line.qty_sample = item.qty_sample
-    line.note = item.note
+    if item.note is not None:   # hợp đồng 0.9: không gửi là giữ nguyên ghi chú của Sản xuất
+        line.note = item.note
 
 
 def _delete_line(db: Session, line: ProductionOrderLine, links: list[ProductionOrderLineRequest],
@@ -738,6 +810,9 @@ def split_order(db: Session, order: ProductionOrder, line_ids: list[int], target
     for offset, ln in enumerate(sorted(moving, key=lambda x: x.line_no), start=1):
         ln.line_no = start_no + offset
     _renumber(db, order.id)
+    bump_content(order)   # L25: dòng của cả hai đơn đổi (bốn ô nhãn đi theo dòng, cùng nơi gia công nên giữ nguyên)
+    if target_id:
+        bump_content(target)
     refresh_order(db, order, actor_user=actor, actor_employee=employee_id)
     refresh_order(db, target, actor_user=actor, actor_employee=employee_id)
     moved = ", ".join(ln.product_code for ln in moving)

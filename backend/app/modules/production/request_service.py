@@ -24,9 +24,8 @@ CANCELLABLE_STATUSES = (ProductionRequestStatus.DRAFT, ProductionRequestStatus.P
                         ProductionRequestStatus.APPROVED)
 #  Plan điều 33: thương hiệu bắt buộc khi gửi duyệt (nháp được thiếu) vì phiếu kho của đơn cần thương hiệu ở từng dòng.
 BRAND_REQUIRED = "Chưa chọn thương hiệu"
-#  Plan điều 59 bản 0.10 và điều 61 L05 (plan 0.13): duyệt nhãn, khảo sát, hai mã dự trù (`label_plan_ref`, `semi_plan_ref`)
-#  ghi trên dòng đơn hàng. Lập và sửa yêu cầu bỏ qua bốn ô đó: dòng mới để mặc định, dòng cũ giữ nguyên (màn mới không gửi
-#  hai mã dự trù; ghi theo giá trị gửi lên thì mất mã cũ, rà của Agent 4).
+#  Plan điều 59 bản 0.10 và điều 61 L05: duyệt nhãn, khảo sát, hai mã dự trù ghi trên DÒNG ĐƠN (sxdh843 bỏ bốn cột ở dòng yêu
+#  cầu); yêu cầu chỉ đọc kết quả đồng bộ (`request_query.order_sync`).
 LINE_FIELDS = ("product_id", "pack_size", "need_date", "wish_processor_id", "request_kind", "bdm_btp_code",
                "other_material_note", "customer_material_note", "min_sale_price", "note")
 NO_QTY = "chưa có số lượng"
@@ -83,11 +82,6 @@ def _apply_line(line: ProductionRequestLine, data: RequestLineIn, product) -> No
     for name in LINE_FIELDS:
         setattr(line, name, getattr(data, name))
     line.request_kind = int(data.request_kind)
-    if line.id is None:     # dòng mới luôn Chưa duyệt, Chưa khảo sát, chưa có mã dự trù; dòng cũ giữ số đang lưu
-        line.label_approval = 0
-        line.packaging_survey = 0
-        line.label_plan_ref = ""
-        line.semi_plan_ref = ""
     line.product_code = product.code if product is not None else line.product_code
     if line.unit_id is None and product is not None:
         line.unit_id = product.stock_unit_id
