@@ -56,7 +56,17 @@ function editableContent(order: ProductionOrderDetail): string {
     order.processor_id,
     order.owner_id,
     order.note,
-    order.lines.map((line) => [line.id, line.product_id, line.qty_ordered, line.qty_sample]),
+    //  Đủ mọi ô người dùng ghi được, kể cả thứ tự dòng (rà của Agent 4): thiếu ô nào thì người khác đổi ô đó là bị đè im lặng.
+    order.lines.map((line) => [
+      line.id,
+      line.line_no,
+      line.request_line_id,
+      line.product_id,
+      line.pack_size,
+      line.qty_ordered,
+      line.qty_sample,
+      line.note,
+    ]),
   ])
 }
 
