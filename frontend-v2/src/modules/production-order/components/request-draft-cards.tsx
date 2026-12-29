@@ -1,5 +1,7 @@
 import { Boxes, FileText, Plus } from 'lucide-react'
 
+import { useAuth } from '@/core/auth/use-auth'
+
 import { Button } from '@/shared/ui/button'
 import { FormCard } from '@/shared/ui/form-card'
 import { Label } from '@/shared/ui/label'
@@ -9,7 +11,7 @@ import { cn } from '@/shared/utils/cn'
 import type { RequestDraftController } from '../hooks/use-request-draft'
 import type { ProductionRequestDetail, RequestOption } from '../types/production-request'
 import { RequestFormLinesTable } from './request-form-lines-table'
-import { RequestReasonBanner } from './request-info-card'
+import { RequestFacts, RequestReasonBanner } from './request-info-card'
 
 /**
  * Thẻ Thông tin chung dạng ô nhập, dùng chung cho trang tạo và trang chi tiết khi yêu cầu còn nháp hoặc bị trả lại (plan
@@ -23,6 +25,7 @@ export function RequestDraftInfoCard({
   request: ProductionRequestDetail | null
 }) {
   const { values, headerErrors, patch } = draft
+  const { user } = useAuth()
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
       {request && <RequestReasonBanner status={request.status} reason={request.decision_reason} />}
@@ -52,6 +55,7 @@ export function RequestDraftInfoCard({
             onChange={(event) => patch({ note: event.target.value })}
           />
         </div>
+        <RequestFacts request={request} fallbackRequester={user?.full_name} />
       </div>
     </FormCard>
   )

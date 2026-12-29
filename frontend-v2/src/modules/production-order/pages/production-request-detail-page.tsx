@@ -31,7 +31,6 @@ import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { FormCard } from '@/shared/ui/form-card'
 import { PageContainer } from '@/shared/ui/page-container'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { formatDateTimeSeconds } from '@/shared/utils/format-date'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { isMock } from '../api/data-source'
 import { productionRequestApi } from '../api/production-request-api'
@@ -227,11 +226,6 @@ function RequestDetail({
             <>
               <RequestStatusBadge status={request.status} label={request.status_label} />
               <BlockedBadges statuses={request.blocked_statuses} />
-              {/*  Plan điều 63: ngày giờ lập tới giây và người lập ở đầu trang, không lặp trong thẻ. */}
-              <span className="text-sm text-muted-foreground">
-                Lập {formatDateTimeSeconds(request.created_at ?? request.request_date)} ·{' '}
-                {request.requester_name}
-              </span>
             </>
           }
           actions={[
