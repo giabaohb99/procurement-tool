@@ -10,8 +10,7 @@ from decimal import Decimal
 from sqlalchemy import and_, exists, func, or_
 from sqlalchemy.orm import Session, aliased
 
-from app.core.production_codes import (AUTO_ORDER_STATUSES, CLOSED_ORDER_STATUSES, PRODUCTION_ORDER_STATUS_LABELS,
-                                       ProductionApprovalState, ProductionOrderStatus, StatusChangeMode)
+from app.core.production_codes import (CLOSED_ORDER_STATUSES, ProductionApprovalState, StatusChangeMode)
 from app.core.vn_time import vn_today
 
 from .common import dec, name_map, order_by
@@ -402,6 +401,7 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
         requests.setdefault(link[1], link[2])
     wish_set = {v[3] for v in links.values() if v[3]}
     auto = int(auto_status(facts_of(db, order)))
+    manual_auto = (order.status_auto_at_manual if order.status_mode == int(StatusChangeMode.MANUAL) else None)
     today = vn_today()
     return {
         "id": order.id, "code": order.code, "legacy_code": order.legacy_code,
@@ -415,6 +415,9 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
         "split_from": {"id": order.split_from_id, "code": head[4] or ""} if order.split_from_id else None,
         "status": order.status, "status_label": status_label(order.status), "status_mode": order.status_mode,
         "auto_status": auto, "auto_status_label": status_label(auto),
+        #  Điều 70: trạng thái tự động lúc đặt tay; `auto_moved` khi tiến độ đã sang bước khác (màn nhắc, máy không đè).
+        "manual_auto_status": manual_auto, "manual_auto_status_label": status_label(manual_auto) if manual_auto else "",
+        "auto_moved": manual_auto is not None and manual_auto != int(auto),
         "manual_by_name": (head[3] or "") if order.status_mode == int(StatusChangeMode.MANUAL) else "",
         "manual_at": order.status_set_at if order.status_mode == int(StatusChangeMode.MANUAL) else None,
         "manual_reason": order.status_reason, "closed": order.closed_at is not None, "close_reason": order.close_reason,
@@ -438,13 +441,10 @@ def detail(db: Session, order: ProductionOrder, build_actions) -> dict:
 
 
 def meta_statuses() -> list[dict]:
-    """18 trạng thái: nhóm đổi tay đứng trước, nhóm máy thường tự đặt đứng sau."""
-    manual = [s for s in ProductionOrderStatus if s not in AUTO_ORDER_STATUSES]
-    auto = [s for s in ProductionOrderStatus if s in AUTO_ORDER_STATUSES]
-    return [{"code": int(s), "label": PRODUCTION_ORDER_STATUS_LABELS[s], "group": group,
-             "manager_only": s == ProductionOrderStatus.CANCELLED,
-             "selectable": s != ProductionOrderStatus.COMPLETED}
-            for group, items in (("manual", manual), ("auto", auto)) for s in items]
+    """18 trạng thái (hợp đồng 6.7); dựng ở `status_box` (điều 70 thêm nhóm, câu giải thích, lý do bắt buộc)."""
+    from .status_box import meta_statuses as build
+
+    return build()
 
 
 def meta_processors(db: Session, q: str = "", limit: int = 50) -> list[dict]:

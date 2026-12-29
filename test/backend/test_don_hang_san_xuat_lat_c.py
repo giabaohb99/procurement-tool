@@ -188,7 +188,8 @@ def test_doi_trang_thai_tay_huy_chi_quan_ly_tra_ve_tu_dong(sx):
     a2 = sx.client_as(sx.world.actor("a2"))
     out = data(a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 130, "reason": "Nơi gia công báo chờ kiểm nhãn"}))
     assert out["status"] == 130 and out["status_mode"] == 2 and out["auto_status"] == ProductionOrderStatus.NOT_SENT
-    assert field_errors(a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 130, "reason": ""})) == ["reason"]
+    assert field_errors(a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 160, "reason": ""})) == ["reason"], \
+        "điều 70: Tạm ngưng bắt lý do"
     assert field_errors(a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 170, "reason": "x"})) == ["status"]
     assert a2.post(f"{ORDER_URL}/{oid}/status", json={"status": 180, "reason": "Hủy"}).status_code == 403
     a3 = sx.client_as(manager(sx.world, "a3"))
@@ -522,7 +523,7 @@ def test_so_cau_chi_tiet_don_dat_tay_va_dien_san(sx):
 def a3_reason_blank(sx, oid: int) -> list[str]:
     """Lý do toàn khoảng trắng coi như thiếu (điều 37), xét bằng tài khoản có quyền đổi trạng thái đơn đã hủy."""
     return field_errors(sx.client_as(sx.world.actor("a3")).post(f"{ORDER_URL}/{oid}/status",
-                                                                json={"status": 130, "reason": "   "}))
+                                                                json={"status": 160, "reason": "   "}))
 
 
 def test_t43_may_chu_18_gio_utc_lap_don_ngay_hom_sau(sx, monkeypatch):
