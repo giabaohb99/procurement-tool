@@ -143,7 +143,7 @@ L08, L09, L13: máy đặt ngày lập yêu cầu là hôm nay khi tạo, giữ 
 
 L24: máy đặt ngày đơn là hôm nay khi lập, giữ khi sửa, bỏ qua ngày gửi lên; ngày gửi trước ngày đơn chỉ nhắc, số ngày gửi trễ không âm (A1 chốt). Kho vật lý cha ngừng dùng không nhận ở lần nhập.
 
-Dữ liệu thử đợt 4 (bản mẫu 2.6) trong seed_san_xuat_mau: một dòng yêu cầu lên hai đơn ở hai nơi gia công (một có ngày dự kiến); ba đơn muộn, sớm, đúng hẹn so với ngày sẵn kho; công nợ ba phần (một yêu cầu thanh toán đã chi, một chờ duyệt, phần còn lại chưa đề nghị); ngày đủ hai khối khác ngày nơi gia công báo; đơn gom hai yêu cầu và một dòng ngoài yêu cầu. Ca duyệt nhãn, khảo sát trên dòng đơn chờ bốn ô của máy chủ.
+Dữ liệu thử đợt 4 (bản mẫu 2.6) trong seed_san_xuat_mau: một dòng yêu cầu lên hai đơn ở hai nơi gia công (một có ngày dự kiến); ba đơn muộn, sớm, đúng hẹn so với ngày sẵn kho; công nợ ba phần (một yêu cầu thanh toán đã chi, một chờ duyệt, phần còn lại chưa đề nghị); ngày đủ hai khối khác ngày nơi gia công báo; đơn gom hai yêu cầu và một dòng ngoài yêu cầu. Ca duyệt nhãn, khảo sát, hai mã dự trù trên dòng đơn ghi qua đường riêng bốn ô (DH90 đã duyệt nhãn, DH91 chưa; dòng 1 của DH97 đủ bốn ô).
 
 Điều 64 (thẻ Công nợ nơi gia công, không đổi cách tính tiền): thẻ trả thêm ba phần không chồng nhau cộng đúng tổng phải trả (đã trả, đang đề nghị, chưa đề nghị); mỗi khoản có số hóa đơn, người lập, ba phần của khoản và các yêu cầu thanh toán chạm khoản kèm phần tiền; danh sách dòng đã nhập mà chưa có đơn giá; cờ ẩn thẻ. Yêu cầu bị từ chối và phiếu trả trước không tính vào đang đề nghị. Bài kiểm test_the_cong_no_san_xuat_dieu64.py.
 

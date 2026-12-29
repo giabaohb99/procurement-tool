@@ -1270,11 +1270,35 @@ def round4_cases(self: Seeder) -> None:
         return self.order("DH97", 0, [(rl("YC54"), "SXDEMO04", 480, 0, None), (rl("YC55"), "SXDEMO02", 240, 0, None),
                                       (None, "SXDEMO05", 120, 0, 24)], "gom hai yêu cầu và một dòng ngoài yêu cầu")[0]
     once("DH97", "Đơn gom dòng của YC54, YC55 và một dòng ngoài yêu cầu", "SX_CV", merged)
+    #  Ca 1 phần hai và ca 5 (bốn ô trên dòng đơn, hợp đồng 0.9 của Agent 5): ghi qua đúng đường riêng `line_checks.set_checks`.
+    #  Chạy lại thì không đổi gì (ô đã đúng giá trị). Đơn chưa dựng được ở trên thì bỏ qua.
+    self._checks("DH90", {"label_approval": 1})                       # 1/2 đơn đã duyệt nhãn (DH91 chưa)
+    self._checks("DH97", {"label_approval": 1, "packaging_survey": 1, "label_plan_ref": "DTN-DEMO-97",
+                          "semi_plan_ref": "DTB-DEMO-97"})
+    self.add_row(self.codes.get("DH97", "DH97"), "Bốn ô trên dòng 1 của DH97: đã duyệt nhãn, đã khảo sát, mã dự trù nhãn "
+                 "DTN-DEMO-97, mã dự trù BTP DTB-DEMO-97; dòng 2, 3 chưa ghi", "SX_CV / SX_VT / SX_KD")
     from app.modules.payment_request.model import PaymentRequest
 
     for tag, text in (("TT95A", "đã chi"), ("TT95B", "chờ duyệt")):
         for r in self.db.query(PaymentRequest).filter(PaymentRequest.note.like(f"%{TAG.format(tag)}%")).all():
             self.add_row(r.code, f"Yêu cầu thanh toán gia công của đơn DH95, {text}", "SX_CV2 / Tài chính")
+
+
+def _checks(self: Seeder, key: str, values: dict) -> None:
+    """Ghi bốn ô nhãn của dòng đầu đơn mang thẻ `key` bằng Chuyên viên (quyền ghi đơn)."""
+    from app.modules.production import line_checks
+
+    order = self.find_order(key)
+    if order is None:
+        return
+    line = self.lines(order)[0]
+    if all(getattr(line, name) == value for name, value in values.items()):
+        return
+    try:
+        line_checks.set_checks(self.db, order, line, values, self.user("SX_CV"), writer=True)
+    except Exception as exc:   # noqa: BLE001 — ghi lại để xem, không chặn các ca khác
+        self.db.rollback()
+        self.problems.append(f"Bốn ô nhãn của {order.code}: {exc}")
 
 
 def _pay_one(self: Seeder, order, invoice_no: str, tag: str, steps: tuple[str, ...]) -> None:
@@ -1359,6 +1383,7 @@ Seeder.round2_cases = round2_cases
 Seeder.round3_cases = round3_cases
 Seeder.round4_cases = round4_cases
 Seeder._pay_one = _pay_one
+Seeder._checks = _checks
 Seeder._receipt_ids = _receipt_ids
 
 
