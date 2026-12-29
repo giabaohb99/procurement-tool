@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người viết | Nội dung |
 |---|---|---|---|
+| 0.3 | 29/12/2026 | Agent 5 | Tồn sau của phiếu lô không gồm Chờ hủy, Giữ hộ (L-4): thêm bước ở bài 3 |
 | 0.2 | 29/12/2026 | Agent 5 | Thêm ca LHD-TRUNG-TRONG (chốt 3) ở bài 10, bài 11 cho KHO_KT và người không có quyền kho (Agent 4 đề nghị) |
 | 0.1 | 29/12/2026 | Agent 5 | Mười bài bấm thử trên dữ liệu `seed_lo_hang_mau` |
 
@@ -27,6 +28,9 @@ Chọn kho *Kho DEMO lô hàng B*: Tồn còn **40**. Bấm dòng: thẻ *Đang 
 Gõ `LHDEMO01`. Mặc định **không** thấy LHD-HET-HANG và LHD-CHI-HUY-GIU. Tick *Gồm lô đã hết hàng*: thấy cả hai, Tồn **0**.
 Lô LHD-CO-HUY: Tồn **45**. Bấm vào: thẻ *Đang ở đâu* có dòng *Dùng được 45* và dòng *Chờ hủy 5* ghi không tính vào tồn, dòng Tổng
 **45**. Lô LHD-CHI-HUY-GIU: hai dòng *Chờ hủy 6*, *Giữ hộ 4*, cả hai không tính, dòng Tổng **0**.
+Ở thẻ *Phiếu kho của lô* của LHD-CO-HUY: phiếu chuyển chờ hủy hiện hai dòng (ra khỏi Dùng được 5, vào Chờ hủy 5). Dòng vào Chờ hủy
+ghi không tính vào tồn, Tồn sau giữ nguyên. Dòng mới nhất có Tồn sau **45**, bằng dòng Tổng thẻ *Đang ở đâu*. Lô LHD-CHI-HUY-GIU:
+dòng mới nhất Tồn sau **0**.
 
 ## Bài 4. Hạn dùng và không dùng được (KHO_QL)
 

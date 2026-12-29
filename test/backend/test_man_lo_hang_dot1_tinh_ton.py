@@ -161,3 +161,35 @@ def test_phieu_kho_cua_lo_sap_theo_cot_ton_sau_van_theo_thoi_gian(db):
     with pytest.raises(HTTPException) as exc:
         lot_list_service.lot_moves(db, e.user, lot, sort="gia")
     assert exc.value.status_code == 400
+
+
+def test_ton_sau_cua_lo_khong_gom_cho_huy_giu_ho(env):
+    """A1 giao L-4: Tồn sau của phiếu lô chỉ cộng dòng được tính; dòng chạm Chờ hủy, Giữ hộ vẫn hiện, `counted=false`, Tồn sau
+    không đổi; dòng mới nhất bằng `qty_total` của chi tiết."""
+    from kho_factory import make_doc, post
+
+    from app.modules.stock import lot_list_service
+    from app.modules.stock.warehouse_admin import _new_sub
+
+    lot = _lot(env, "L4-HUY", 90)
+    nm = env.nm_subs["NM1"]
+    held = _new_sub(env.db, env.nm, code="NMG", name="Giữ hộ", kind=4, sort_order=9, actor_id=0)
+    env.db.commit()
+    steps = (
+        make_doc(env, 1, "NHAP_KHAC", [{"qty": "10", "unit_cost": "1000", "lot_id": lot.id}], warehouse_id=nm.id,
+                 company_id=env.company.id),
+        make_doc(env, 3, "CHUYEN_HUY", [{"qty": "3", "lot_id": lot.id}], warehouse_id=nm.id,
+                 to_warehouse_id=_scrap(env).id, company_id=env.company.id, note="hàng hỏng chờ hủy"),
+        make_doc(env, 1, "NHAP_KHAC", [{"qty": "2", "unit_cost": "1000", "lot_id": lot.id, "owner_type": 2,
+                                        "owner_id": env.supplier.id}], warehouse_id=held.id, company_id=env.company.id),
+    )
+    for doc in steps:
+        result = post(env, doc)
+        assert result.posted, [e.message for e in result.errors]
+    env.db.expire_all()
+    detail = lot_list_service.lot_detail(env.db, env.viewer, lot)
+    moves = lot_list_service.lot_moves(env.db, env.viewer, lot, sort="doc_date")["items"]
+    seen = [(i["qty_in"] - i["qty_out"], i["counted"], i["balance_after"]) for i in moves]
+    assert seen == [(10, True, 10), (-3, True, 7), (3, False, 7), (2, False, 7)], seen
+    newest = lot_list_service.lot_moves(env.db, env.viewer, lot)["items"][0]
+    assert newest["balance_after"] == detail["qty_total"] == 7
