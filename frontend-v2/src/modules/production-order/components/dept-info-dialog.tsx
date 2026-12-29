@@ -21,7 +21,8 @@ import { formatQty } from '../utils/format-qty'
 import { hasLineChecks } from '../utils/order-line-checks'
 import { DateCellInput } from './date-cell-input'
 import { DeptGroupInputs, ResultButtons } from './dept-field-inputs'
-import { AutoSaveMark, PlainField } from './detail-fields'
+import { useAutoSave } from '../hooks/use-auto-save'
+import { AutoSaveError, AutoSaveMark, PlainField } from './detail-fields'
 import { OrderLineCheckFields } from './order-line-checks'
 
 /** Ô nhãn, vật tư bao bì nào hiện ở khung của bộ phận nào (plan điều 59, 61 L05). Mã thứ hai là của dữ liệu mẫu. */
@@ -342,17 +343,46 @@ function LockedReadyDates({ orderId, info, row, position }: { orderId: number; i
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {(group?.items ?? []).map((item) => (
-        <div key={item.key} className="min-w-0 space-y-1">
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            Ngày đủ ({item.label.toLowerCase()}) <AutoSaveMark />
-          </p>
-          <DateCellInput
-            aria-label={`Ngày đủ (${item.label.toLowerCase()}) dòng ${position}`}
-            value={row[item.key] ?? ''}
-            onChange={(value) => save.mutate({ order_line_id: row.order_line_id, [item.key]: value || null })}
-          />
-        </div>
+        <LockedReadyDate
+          key={item.key}
+          label={item.label.toLowerCase()}
+          position={position}
+          field={item.key}
+          value={row[item.key] ?? ''}
+          onSave={(value) => save.mutateAsync({ order_line_id: row.order_line_id, [item.key]: value })}
+        />
       ))}
+    </div>
+  )
+}
+
+function LockedReadyDate({
+  label,
+  position,
+  field,
+  value,
+  onSave,
+}: {
+  label: string
+  position: number
+  field: string
+  value: string
+  onSave: (value: string | null) => Promise<unknown>
+}) {
+  const state = useAutoSave(onSave, field)
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="flex items-center gap-2 text-xs text-muted-foreground">
+        Ngày đủ ({label}) <AutoSaveMark state={state} />
+      </p>
+      <DateCellInput
+        aria-label={`Ngày đủ (${label}) dòng ${position}`}
+        className={state.failed ? '[&_input]:border-destructive' : undefined}
+        value={value}
+        onChange={(next) => state.save(next || null)}
+        onUnchanged={state.failed ? state.clear : undefined}
+      />
+      <AutoSaveError state={state} />
     </div>
   )
 }

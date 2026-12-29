@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { cn } from '@/shared/utils/cn'
+import type { AutoSave } from '../hooks/use-auto-save'
 
 /** Giá trị chỉ xem; trống thì ghi chữ mờ (plan điều 60): để trắng thì người xem không biết là chưa ghi hay chưa tải. */
 export function ValueOrEmpty({ children, emptyText = 'Chưa ghi' }: { children?: ReactNode; emptyText?: string }) {
@@ -61,25 +62,29 @@ export function PlainField({
   )
 }
 
-/** Đơn đã gửi thì trang không còn nút Lưu; ô nào sửa được phải nói rõ là tự lưu khi rời ô (A1 chốt L30). */
-export function AutoSaveMark() {
-  return <span className="text-xs font-normal text-muted-foreground">Tự lưu</span>
-}
+type SaveState = Pick<AutoSave<unknown>, 'failed' | 'retry'>
 
 /**
- * Câu báo dưới ô *Tự lưu* khi chưa lưu được, đứng yên tới khi lưu xong (thông báo nổi tắt sau vài giây nên dễ bỏ sót).
- * Hỏng vì mạng hay máy chủ thì có nút *Thử lại*; máy chủ chê giá trị thì phải sửa, không đưa nút.
+ * Đơn đã gửi thì trang không còn nút Lưu; ô nào sửa được phải nói rõ là tự lưu khi rời ô (A1 chốt L30). Lưu hỏng thì đổi
+ * thành *Chưa lưu được* kèm *Thử lại*, đứng yên tới khi lưu xong.
  */
-export function SaveError({ text, onRetry }: { text: string; onRetry?: () => void }) {
-  if (!text) return null
+export function AutoSaveMark({ state }: { state?: SaveState }) {
+  if (!state?.failed) return <span className="text-xs font-normal text-muted-foreground">Tự lưu</span>
   return (
-    <p role="alert" className="mt-1 text-xs font-medium whitespace-normal text-destructive">
-      {text}
-      {onRetry && (
-        <button type="button" className="ml-1.5 underline underline-offset-2" onClick={onRetry}>
-          Thử lại
-        </button>
-      )}
+    <span className="text-xs font-semibold text-destructive">
+      Chưa lưu được
+      <button type="button" className="ml-1.5 underline underline-offset-2" onClick={state.retry}>
+        Thử lại
+      </button>
+    </span>
+  )
+}
+
+/** Câu nói vì sao chưa lưu được, nằm dưới ô. */
+export function AutoSaveError({ state }: { state: SaveState }) {
+  return state.failed && (
+    <p role="alert" className="mt-1 text-xs whitespace-normal text-destructive">
+      {state.failed.text}
     </p>
   )
 }

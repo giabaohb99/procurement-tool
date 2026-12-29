@@ -3,10 +3,10 @@ import { useState, type ReactNode } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { ORDER_DATE_LABEL, type OrderDateKey } from '../config/order-dates'
+import type { AutoSave } from '../hooks/use-auto-save'
 import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
 import { DateCellInput } from './date-cell-input'
-import { SaveError } from './detail-fields'
-import { fieldError } from './order-action-dialogs'
+import { AutoSaveError } from './detail-fields'
 
 /**
  * Một ô ngày mốc của đơn, tự lưu khi rời ô hoặc chọn trên lịch (plan điều 63, 68). Cùng một luật ở Thông tin chung và ở
@@ -16,33 +16,20 @@ import { fieldError } from './order-action-dialogs'
 export function OrderDateInput({
   order,
   field,
-  onPatchDates,
+  state,
   id,
   size,
 }: {
   order: ProductionOrderDetail
   field: OrderDateKey
-  onPatchDates: (patch: OrderDatesPatch) => Promise<unknown>
+  /** `useAutoSave` do nơi gọi giữ, để nhãn cạnh ô cùng đổi theo. */
+  state: AutoSave<OrderDatesPatch>
   id?: string
   size?: 'sm'
 }): ReactNode {
   //  Người dùng bấm Thôi ở hộp hỏi: dựng lại ô để chữ vừa gõ trở về ngày đang lưu.
   const [resetKey, setResetKey] = useState(0)
   const [asking, setAsking] = useState(false)
-  const [error, setError] = useState('')
-  /** Lượt lưu vừa hỏng vì mạng, máy chủ; bấm *Thử lại* là gửi đúng lượt đó. */
-  const [failed, setFailed] = useState<OrderDatesPatch | null>(null)
-
-  const save = (patch: OrderDatesPatch) => {
-    setError('')
-    setFailed(null)
-    void onPatchDates(patch).catch((failure: unknown) => {
-      const reason = fieldError(failure, field)
-      setError(reason || 'Chưa lưu được. Ngày vẫn giữ trong ô.')
-      if (!reason) setFailed(patch)
-    })
-  }
-
   return (
     <>
       <DateCellInput
@@ -50,22 +37,23 @@ export function OrderDateInput({
         id={id}
         size={size}
         aria-label={ORDER_DATE_LABEL[field]}
-        className={error ? '[&_input]:border-destructive' : undefined}
+        className={state.failed ? '[&_input]:border-destructive' : undefined}
         value={order[field] ?? ''}
+        onUnchanged={state.failed ? state.clear : undefined}
         onChange={(value) => {
           //  Plan điều 26: xóa ngày gửi khi còn ngày dự kiến thì hỏi BA lựa chọn, không chặn.
           if (field === 'sent_date' && !value && order.expected_date) return setAsking(true)
-          save({ [field]: value || null })
+          state.save({ [field]: value || null })
         }}
       />
-      <SaveError text={error} onRetry={failed ? () => save(failed) : undefined} />
+      <AutoSaveError state={state} />
       {field === 'sent_date' && (
         <ClearSentDialog
           open={asking}
           onAnswer={(choice) => {
             setAsking(false)
             if (!choice) return setResetKey((value) => value + 1)
-            save(choice === 'both' ? { sent_date: null, expected_date: null } : { sent_date: null })
+            state.save(choice === 'both' ? { sent_date: null, expected_date: null } : { sent_date: null })
           }}
         />
       )}

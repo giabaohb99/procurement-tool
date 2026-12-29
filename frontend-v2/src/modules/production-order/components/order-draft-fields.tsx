@@ -8,10 +8,11 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import type { LookupOption } from '../api/lookup-api'
 import { ORDER_NOTE_KEYS, ORDER_NOTE_LABEL, ORDER_NOTE_MAX, type OrderNoteKey } from '../config/order-notes'
+import { useAutoSave } from '../hooks/use-auto-save'
 import type { OrderDraftController } from '../hooks/use-order-draft'
 import { useOwnerCandidates } from '../hooks/use-production-orders'
 import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
-import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
+import { AutoSaveError, AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
 import { OrderDatesGroup } from './order-dates-group'
 import { OrderFacts } from './order-facts'
 
@@ -115,16 +116,17 @@ function DraftNote({ draft, field }: DraftFieldProps & { field: OrderNoteKey }) 
  * Ô *Người phụ trách* (plan điều 70): Quản lý sản xuất đổi được ngay, lưu liền kể cả khi đơn còn nháp vì ô này đi đường
  * riêng của máy chủ, không nằm trong lượt lưu cả đơn. Người khác chỉ xem.
  */
-export function OrderOwnerField({ order, onChange }: { order: ProductionOrderDetail; onChange: (ownerId: number) => void }) {
+export function OrderOwnerField({ order, onSave }: { order: ProductionOrderDetail; onSave: (ownerId: number) => Promise<unknown> }) {
   return order.actions.can_edit_owner ? (
-    <OwnerSelect order={order} onChange={onChange} />
+    <OwnerSelect order={order} onSave={onSave} />
   ) : (
     <PlainField label="Người phụ trách">{order.owner_name}</PlainField>
   )
 }
 
-function OwnerSelect({ order, onChange }: { order: ProductionOrderDetail; onChange: (ownerId: number) => void }) {
+function OwnerSelect({ order, onSave }: { order: ProductionOrderDetail; onSave: (ownerId: number) => Promise<unknown> }) {
   const { data: people = [] } = useOwnerCandidates(order.id)
+  const state = useAutoSave(onSave, 'owner_id')
   const options = people.some((person) => person.id === order.owner_id)
     ? people
     : [{ id: order.owner_id, name: order.owner_name }, ...people]
@@ -132,17 +134,22 @@ function OwnerSelect({ order, onChange }: { order: ProductionOrderDetail; onChan
     <div className="min-w-0">
       <div className="mb-1.5 flex items-center gap-2">
         <Label>Người phụ trách</Label>
-        <AutoSaveMark />
+        <AutoSaveMark state={state} />
       </div>
       <SearchSelect
-        value={String(order.owner_id)}
+        value={String(state.failed?.value ?? order.owner_id)}
         options={options.map((person) => ({ value: String(person.id), label: person.name }))}
         placeholder="Chọn người phụ trách"
         searchPlaceholder="Tìm người…"
         ariaLabel="Người phụ trách"
-        className="w-full"
-        onChange={(next) => next && Number(next) !== order.owner_id && onChange(Number(next))}
+        className={cn('w-full', state.failed && 'border-destructive')}
+        onChange={(next) => {
+          if (!next) return
+          if (Number(next) !== order.owner_id) state.save(Number(next))
+          else state.clear()
+        }}
       />
+      <AutoSaveError state={state} />
     </div>
   )
 }

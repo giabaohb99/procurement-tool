@@ -14,6 +14,8 @@ interface DateCellInputProps {
   value: string
   /** Chỉ gọi khi ngày HỢP LỆ và khác giá trị cũ (rời ô, Enter, hoặc chọn trên lịch). */
   onChange: (value: string) => void
+  /** Rời ô mà ngày đúng bằng `value` (ví dụ gõ lại ngày cũ sau một lượt lưu hỏng). */
+  onUnchanged?: () => void
   /** Báo ô đang sai (gõ ngày không có thật) để form chặn Lưu. */
   onInvalidChange?: (invalid: boolean) => void
   disabled?: boolean
@@ -40,6 +42,7 @@ interface DateCellInputProps {
 export function DateCellInput({
   value,
   onChange,
+  onUnchanged,
   onInvalidChange,
   disabled,
   size = 'default',
@@ -77,6 +80,7 @@ export function DateCellInput({
     if (invalid) markInvalid(false)
     setText(formatIsoDate(result.value))
     if (result.value !== value) onChange(result.value)
+    else onUnchanged?.()
   }
 
   function pick(date: Date | undefined) {
@@ -88,6 +92,7 @@ export function DateCellInput({
     setText(formatIsoDate(iso))
     if (invalid) markInvalid(false)
     if (iso !== value) onChange(iso)
+    else onUnchanged?.()
   }
 
   /** Đóng lịch khi con trỏ đã rời ô (bấm vào lịch rồi thôi): lúc rời ô chưa ghi nên ghi bù ở đây. */

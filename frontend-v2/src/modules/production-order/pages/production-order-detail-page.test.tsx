@@ -202,7 +202,9 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     //  Đơn bị đóng ở nơi khác sau khi trang đã mở: máy chủ từ chối lưu ngày.
     getMockDb().orders.find((o) => o.id === 40)!.closed = true
     typeDate('Ngày dự kiến có hàng', '30/12/2026')
-    expect(await screen.findByText(/Chưa lưu được\. Ngày vẫn giữ trong ô/)).toBeInTheDocument()
+    //  Máy chủ từ chối thì hiện đúng câu của máy chủ, nhãn Tự lưu đổi thành Chưa lưu được.
+    expect(await screen.findByText('Đơn đã đóng hoặc đã hủy, không sửa ngày được')).toBeInTheDocument()
+    expect(screen.getByText('Chưa lưu được')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Ngày dự kiến có hàng' })).toHaveValue('30/12/2026')
   })
 

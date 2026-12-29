@@ -33,6 +33,7 @@ import { OrderLinesTable } from '../components/order-lines-table'
 import { ProductionReceiptCard } from '../components/production-receipt-card'
 import { APPROVAL_STATE } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
+import { useHasFailedAutoSave } from '../hooks/use-auto-save'
 import { useOrderDraft } from '../hooks/use-order-draft'
 import { useOrderMutations, useOrderPrefill, useProductionOrder } from '../hooks/use-production-orders'
 import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
@@ -110,7 +111,9 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
   const { data: prefill } = useOrderPrefill(requestLineIds, editable)
   const draft = useOrderDraft(order, prefill ?? null)
   const dirty = editable && draft.dirty
-  useUnsavedGuard(dirty)
+  //  Ô tự lưu đang chưa lưu được cũng là thay đổi chưa lưu.
+  const hasFailedAutoSave = useHasFailedAutoSave()
+  useUnsavedGuard(dirty || hasFailedAutoSave)
   //  Người khác vừa gửi duyệt hay đóng đơn trong lúc đang gõ: bản đang gõ không còn ghi được, nói ra chứ không lặng lẽ bỏ.
   const orphaned = !editable && draft.dirty
   const { reset, attachForm } = draft
@@ -129,12 +132,8 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
     return saved !== null
   }
   const changeOwner = async (owner_id: number) => {
-    try {
-      const saved = await patch.mutateAsync({ owner_id })
-      draft.followOwnChange(saved.content_version)
-    } catch {
-      //  Lỗi đã được hook báo; ô chọn theo số máy chủ nên tự trở về người cũ.
-    }
+    const saved = await patch.mutateAsync({ owner_id })
+    draft.followOwnChange(saved.content_version)
   }
   /** Ba ngày của đơn nháp cũng tự lưu; đang gõ dở ô khác thì đi theo số phiên bản vừa tăng. Lỗi để ô ngày tự báo. */
   const changeDraftDates = async (value: OrderDatesPatch) => {
@@ -330,7 +329,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               draft={draft}
               order={order}
               onPatchDates={changeDraftDates}
-              owner={<OrderOwnerField order={order} onChange={(id) => void changeOwner(id)} />}
+              owner={<OrderOwnerField order={order} onSave={changeOwner} />}
             />
           ) : (
             <OrderInfoCard

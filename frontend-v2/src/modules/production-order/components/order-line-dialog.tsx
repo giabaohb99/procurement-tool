@@ -9,13 +9,14 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatUnitPrice } from '@/shared/utils/format-money'
 import { canEditOrderDate, type OrderDateKey } from '../config/order-dates'
+import { useAutoSave } from '../hooks/use-auto-save'
 import { useOrderLine } from '../hooks/use-production-orders'
 import { useLineReceipts, useReceiptMutations } from '../hooks/use-production-receipts'
 import type { OrderDatesPatch, OrderLinePackage, ProductionOrderDetail } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
 import { hasLineChecks } from '../utils/order-line-checks'
 import { packText } from '../utils/order-line-draft'
-import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
+import { AutoSaveError, AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
 import { OrderDateInput } from './order-date-input'
 import { OrderLineCheckFields } from './order-line-checks'
 import { LineMilestones, LineProgress, LineQtyFacts } from './order-line-progress'
@@ -231,7 +232,7 @@ function LineTimeline({
     .sort()
     .at(-1)
   const control = (field: OrderDateKey) =>
-    canEditOrderDate(order, field) ? <OrderDateInput size="sm" order={order} field={field} onPatchDates={onPatchDates} /> : undefined
+    canEditOrderDate(order, field) ? <MilestoneDate order={order} field={field} onPatchDates={onPatchDates} /> : undefined
   const editable = (['sent_date', 'material_ready_date', 'expected_date'] as const).some((field) => canEditOrderDate(order, field))
   return (
     <div className="space-y-2">
@@ -246,6 +247,25 @@ function LineTimeline({
   )
 }
 
+/** Ô ngày ngay trên mốc: không có nhãn *Tự lưu* cạnh ô nên lúc hỏng mới hiện *Chưa lưu được*. */
+function MilestoneDate({
+  order,
+  field,
+  onPatchDates,
+}: {
+  order: ProductionOrderDetail
+  field: OrderDateKey
+  onPatchDates: (patch: OrderDatesPatch) => Promise<unknown>
+}) {
+  const state = useAutoSave(onPatchDates, field)
+  return (
+    <>
+      <OrderDateInput size="sm" order={order} field={field} state={state} />
+      {state.failed && <AutoSaveMark state={state} />}
+    </>
+  )
+}
+
 function receivedNote(line: OrderLinePackage): string | undefined {
   return Number(line.qty_received) > 0
     ? `${formatQty(line.qty_received)}/${formatQty(line.qty_ordered)} ${line.unit_name.toLowerCase()}`
@@ -257,9 +277,9 @@ function LineNote({ orderId, line, editable }: { orderId: number; line: OrderLin
   const saved = line.note ?? ''
   const { saveQty } = useReceiptMutations(orderId, line.id)
   const [text, setText] = useState(saved)
-  const [error, setError] = useState('')
+  const state = useAutoSave((note: string) => saveQty.mutateAsync({ note }), 'note')
   return (
-    <FieldGroup title="Ghi chú của Sản xuất" aside={editable && <AutoSaveMark />} className="sm:grid-cols-1">
+    <FieldGroup title="Ghi chú của Sản xuất" aside={editable && <AutoSaveMark state={state} />} className="sm:grid-cols-1">
       {editable ? (
         <div>
           <Textarea
@@ -268,19 +288,16 @@ function LineNote({ orderId, line, editable }: { orderId: number; line: OrderLin
             maxLength={500}
             placeholder="Ghi riêng cho sản phẩm này trong đơn"
             value={text}
-            aria-invalid={Boolean(error)}
-            className={cn(error && 'border-destructive')}
-            onChange={(event) => {
-              setText(event.target.value)
-              setError('')
-            }}
+            aria-invalid={Boolean(state.failed)}
+            className={cn(state.failed && 'border-destructive')}
+            onChange={(event) => setText(event.target.value)}
             onBlur={() => {
               const next = text.trim()
-              if (next === saved.trim()) return
-              void saveQty.mutateAsync({ note: next }).catch(() => setError('Chưa lưu được. Chữ vẫn giữ trong ô, rời ô lần nữa để lưu lại.'))
+              if (next !== saved.trim()) state.save(next)
+              else if (state.failed) state.clear()
             }}
           />
-          {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+          <AutoSaveError state={state} />
         </div>
       ) : (
         <PlainField label="Ghi riêng cho sản phẩm này" multiline>

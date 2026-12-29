@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Label } from '@/shared/ui/label'
 import { formatDate } from '@/shared/utils/format-date'
 import { canEditOrderDate, ORDER_DATE_KEYS, ORDER_DATE_LABEL, type OrderDateKey } from '../config/order-dates'
+import { useAutoSave } from '../hooks/use-auto-save'
 import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
 import { dueNote, earliestNeed } from '../utils/due-note'
 import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
@@ -27,13 +28,7 @@ export function OrderDatesGroup({
         return (
           <div key={field} className="min-w-0">
             {order && onPatchDates && canEditOrderDate(order, field) ? (
-              <>
-                <div className="mb-1.5 flex items-center gap-2">
-                  <Label htmlFor={`order-${field}`}>{ORDER_DATE_LABEL[field]}</Label>
-                  <AutoSaveMark />
-                </div>
-                <OrderDateInput id={`order-${field}`} order={order} field={field} onPatchDates={onPatchDates} />
-              </>
+              <EditableDate order={order} field={field} onPatchDates={onPatchDates} />
             ) : (
               <PlainField label={ORDER_DATE_LABEL[field]} emptyText={lockedText(order, field)}>
                 {formatDate(order?.[field])}
@@ -44,6 +39,27 @@ export function OrderDatesGroup({
         )
       })}
     </FieldGroup>
+  )
+}
+
+function EditableDate({
+  order,
+  field,
+  onPatchDates,
+}: {
+  order: ProductionOrderDetail
+  field: OrderDateKey
+  onPatchDates: (patch: OrderDatesPatch) => Promise<unknown>
+}) {
+  const state = useAutoSave(onPatchDates, field)
+  return (
+    <>
+      <div className="mb-1.5 flex items-center gap-2">
+        <Label htmlFor={`order-${field}`}>{ORDER_DATE_LABEL[field]}</Label>
+        <AutoSaveMark state={state} />
+      </div>
+      <OrderDateInput id={`order-${field}`} order={order} field={field} state={state} />
+    </>
   )
 }
 

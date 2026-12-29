@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/utils/cn'
 import { formatUnitPrice } from '@/shared/utils/format-money'
+import { useAutoSave } from '../hooks/use-auto-save'
 import { usePatchLinePrice } from '../hooks/use-production-orders'
-import { SaveError } from './detail-fields'
+import { AutoSaveError, AutoSaveMark } from './detail-fields'
 
 /** Chuỗi số người gõ (dấu chấm ngăn nghìn, dấu phẩy thập phân kiểu Việt) đổi về chuỗi máy chủ nhận; trống là null. */
 function toDecimal(text: string): string | null {
@@ -12,8 +13,6 @@ function toDecimal(text: string): string | null {
   if (cleaned === '') return null
   return Number.isFinite(Number(cleaned)) && Number(cleaned) >= 0 ? cleaned : 'NaN'
 }
-
-const NOT_SAVED = 'Chưa lưu được, số vẫn giữ trong ô'
 
 /** Ô đơn giá gia công trong bảng sản phẩm (plan điều 64): tự lưu khi rời ô hoặc Enter; hỏng thì giữ số và báo tại ô. */
 export function LinePriceInput({
@@ -32,7 +31,8 @@ export function LinePriceInput({
   const shown = price == null ? '' : formatUnitPrice(price)
   const [text, setText] = useState(shown)
   const [base, setBase] = useState(shown)
-  const [error, setError] = useState('')
+  const [invalid, setInvalid] = useState(false)
+  const state = useAutoSave((unit_price: string | null) => patch.mutateAsync({ lineId, unit_price }), 'unit_price')
   if (shown !== base) {
     setBase(shown)
     setText(shown)
@@ -40,10 +40,10 @@ export function LinePriceInput({
 
   const save = () => {
     const unit_price = toDecimal(text)
-    if (unit_price === 'NaN') return setError('Gõ số, ví dụ 1.250')
-    if (unit_price === toDecimal(shown)) return
-    setError('')
-    patch.mutate({ lineId, unit_price }, { onError: () => setError(NOT_SAVED) })
+    setInvalid(unit_price === 'NaN')
+    if (unit_price === 'NaN') return
+    if (unit_price !== toDecimal(shown)) state.save(unit_price)
+    else if (state.failed) state.clear()
   }
 
   return (
@@ -54,11 +54,11 @@ export function LinePriceInput({
         inputMode="decimal"
         placeholder="Chưa có"
         value={text}
-        aria-invalid={Boolean(error)}
-        className={cn('h-8 text-right tabular-nums', error && 'border-destructive')}
+        aria-invalid={invalid || Boolean(state.failed)}
+        className={cn('h-8 text-right tabular-nums', (invalid || state.failed) && 'border-destructive')}
         onChange={(event) => {
           setText(event.target.value)
-          setError('')
+          setInvalid(false)
         }}
         onBlur={save}
         onKeyDown={(event) => {
@@ -67,7 +67,13 @@ export function LinePriceInput({
           event.currentTarget.blur()
         }}
       />
-      <SaveError text={error} onRetry={error === NOT_SAVED ? save : undefined} />
+      {invalid && <p className="mt-1 text-xs whitespace-normal text-destructive">Gõ số, ví dụ 1.250</p>}
+      {state.failed && !invalid && (
+        <>
+          <AutoSaveMark state={state} />
+          <AutoSaveError state={state} />
+        </>
+      )}
     </div>
   )
 }

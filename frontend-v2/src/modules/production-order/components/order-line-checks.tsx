@@ -4,9 +4,10 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { cn } from '@/shared/utils/cn'
+import { useAutoSave } from '../hooks/use-auto-save'
 import { useLineChecks } from '../hooks/use-production-orders'
 import type { OrderLineCheckKey, OrderLineChecks } from '../types/production-order'
-import { AutoSaveMark, PlainField, SaveError } from './detail-fields'
+import { AutoSaveError, AutoSaveMark, PlainField } from './detail-fields'
 
 interface CheckDef {
   key: OrderLineCheckKey
@@ -57,25 +58,7 @@ export function OrderLineCheckFields({
             </PlainField>
           )
         }
-        return (
-          <div key={check.key} className="min-w-0">
-            <div className="mb-1.5 flex items-center gap-2">
-              <Label htmlFor={id}>{check.label}</Label>
-              <AutoSaveMark />
-            </div>
-            {check.options ? (
-              <CheckSelect
-                id={id}
-                check={check}
-                value={Number(value)}
-                disabled={save.isPending}
-                onChange={(next) => save.mutate({ [check.key]: next })}
-              />
-            ) : (
-              <RefInput id={id} label={check.label} saved={String(value)} onSave={(next) => save.mutateAsync({ [check.key]: next })} />
-            )}
-          </div>
-        )
+        return <AutoSaveCheck key={check.key} id={id} check={check} saved={value} onSave={(next) => save.mutateAsync({ [check.key]: next })} />
       })}
     </>
   )
@@ -129,18 +112,18 @@ function CheckSelect({
   id,
   check,
   value,
-  disabled,
+  invalid,
   onChange,
 }: {
   id: string
   check: CheckDef
   value: number
-  disabled?: boolean
+  invalid?: boolean
   onChange: (value: number) => void
 }) {
   return (
-    <Select value={String(value)} onValueChange={(next) => onChange(Number(next))} disabled={disabled}>
-      <SelectTrigger id={id} className="w-full" aria-label={check.label}>
+    <Select value={String(value)} onValueChange={(next) => onChange(Number(next))}>
+      <SelectTrigger id={id} className={cn('w-full', invalid && 'border-destructive')} aria-label={check.label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -154,52 +137,55 @@ function CheckSelect({
   )
 }
 
-/** Ô ghi mã yêu cầu: lưu khi rời ô, hỏng thì giữ chữ và báo tại ô. */
-function RefInput({
+/** Một ô tự lưu: ô chọn thì đổi là lưu, ô mã yêu cầu thì lưu khi rời ô. */
+function AutoSaveCheck({
   id,
-  label,
+  check,
   saved,
   onSave,
 }: {
   id: string
-  label: string
-  saved: string
-  onSave: (value: string) => Promise<unknown>
+  check: CheckDef
+  saved: string | number
+  onSave: (value: string | number) => Promise<unknown>
 }) {
-  const [text, setText] = useState(saved)
+  const state = useAutoSave(onSave, check.key)
+  const [text, setText] = useState(String(saved))
   const [base, setBase] = useState(saved)
-  const [error, setError] = useState('')
   if (saved !== base) {
     setBase(saved)
-    setText(saved)
+    setText(String(saved))
   }
-  const save = () => {
-    const next = text.trim()
-    if (next === saved.trim()) return
-    setError('')
-    void onSave(next).catch(() => setError('Chưa lưu được, chữ vẫn giữ trong ô'))
+  const change = (next: string | number) => {
+    if (next !== saved) state.save(next)
+    else if (state.failed) state.clear()
   }
   return (
-    <>
-      <Input
-        id={id}
-        aria-label={label}
-        maxLength={100}
-        value={text}
-        aria-invalid={Boolean(error)}
-        className={cn(error && 'border-destructive')}
-        onChange={(event) => {
-          setText(event.target.value)
-          setError('')
-        }}
-        onBlur={save}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter') return
-          event.preventDefault()
-          event.currentTarget.blur()
-        }}
-      />
-      <SaveError text={error} onRetry={save} />
-    </>
+    <div className="min-w-0">
+      <div className="mb-1.5 flex items-center gap-2">
+        <Label htmlFor={id}>{check.label}</Label>
+        <AutoSaveMark state={state} />
+      </div>
+      {check.options ? (
+        <CheckSelect id={id} check={check} value={Number(state.failed?.value ?? saved)} invalid={Boolean(state.failed)} onChange={change} />
+      ) : (
+        <Input
+          id={id}
+          aria-label={check.label}
+          maxLength={100}
+          value={text}
+          aria-invalid={Boolean(state.failed)}
+          className={cn(state.failed && 'border-destructive')}
+          onChange={(event) => setText(event.target.value)}
+          onBlur={() => change(text.trim())}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return
+            event.preventDefault()
+            event.currentTarget.blur()
+          }}
+        />
+      )}
+      <AutoSaveError state={state} />
+    </div>
   )
 }
