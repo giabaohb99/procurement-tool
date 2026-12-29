@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ORDER_DATE_LABEL, type OrderDateKey } from '../config/order-dates'
 import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
 import { DateCellInput } from './date-cell-input'
+import { SaveError } from './detail-fields'
 import { fieldError } from './order-action-dialogs'
 
 /**
@@ -29,12 +30,17 @@ export function OrderDateInput({
   const [resetKey, setResetKey] = useState(0)
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState('')
+  /** Lượt lưu vừa hỏng vì mạng, máy chủ; bấm *Thử lại* là gửi đúng lượt đó. */
+  const [failed, setFailed] = useState<OrderDatesPatch | null>(null)
 
   const save = (patch: OrderDatesPatch) => {
     setError('')
-    void onPatchDates(patch).catch((failure: unknown) =>
-      setError(fieldError(failure, field) || 'Chưa lưu được. Ngày vẫn giữ trong ô, sửa rồi rời ô để lưu lại.'),
-    )
+    setFailed(null)
+    void onPatchDates(patch).catch((failure: unknown) => {
+      const reason = fieldError(failure, field)
+      setError(reason || 'Chưa lưu được. Ngày vẫn giữ trong ô.')
+      if (!reason) setFailed(patch)
+    })
   }
 
   return (
@@ -44,6 +50,7 @@ export function OrderDateInput({
         id={id}
         size={size}
         aria-label={ORDER_DATE_LABEL[field]}
+        className={error ? '[&_input]:border-destructive' : undefined}
         value={order[field] ?? ''}
         onChange={(value) => {
           //  Plan điều 26: xóa ngày gửi khi còn ngày dự kiến thì hỏi BA lựa chọn, không chặn.
@@ -51,7 +58,7 @@ export function OrderDateInput({
           save({ [field]: value || null })
         }}
       />
-      {error && <p className="mt-1 text-xs whitespace-normal text-destructive">{error}</p>}
+      <SaveError text={error} onRetry={failed ? () => save(failed) : undefined} />
       {field === 'sent_date' && (
         <ClearSentDialog
           open={asking}

@@ -7,7 +7,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { ORDER_NOTE_KEYS, ORDER_NOTE_LABEL, ORDER_NOTE_MAX, type OrderNoteKey } from '../config/order-notes'
 import type { OrderDatesPatch, OrderHeaderPatch, ProductionOrderDetail } from '../types/production-order'
-import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
+import { AutoSaveMark, FieldGroup, PlainField, SaveError } from './detail-fields'
 import { fieldError } from './order-action-dialogs'
 import { OrderDatesGroup } from './order-dates-group'
 import { OrderOwnerField } from './order-draft-fields'
@@ -69,12 +69,24 @@ function TextField({
   const [draft, setDraft] = useState(saved)
   const [base, setBase] = useState(saved)
   const [error, setError] = useState('')
+  const [failed, setFailed] = useState(false)
   //  Gói chính đổi từ máy chủ (người khác sửa, hoặc vừa lưu) thì ô theo giá trị mới.
   if (saved !== base) {
     setBase(saved)
     setDraft(saved)
   }
   const id = `order-${field}`
+  const save = () => {
+    const next = draft.trim()
+    if (next === saved.trim()) return
+    setError('')
+    setFailed(false)
+    void onPatch({ [field]: next }).catch((failure: unknown) => {
+      const reason = fieldError(failure, field)
+      setError(reason || 'Chưa lưu được. Chữ vẫn giữ trong ô.')
+      setFailed(!reason)
+    })
+  }
   if (!order.actions.can_edit_texts) {
     return (
       <PlainField label={label} multiline>
@@ -99,15 +111,9 @@ function TextField({
           setDraft(event.target.value)
           setError('')
         }}
-        onBlur={() => {
-          const next = draft.trim()
-          if (next === saved.trim()) return
-          void onPatch({ [field]: next }).catch((failure: unknown) =>
-            setError(fieldError(failure, field) || 'Chưa lưu được. Chữ vẫn giữ trong ô, sửa rồi rời ô để lưu lại.'),
-          )
-        }}
+        onBlur={save}
       />
-      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+      <SaveError text={error} onRetry={failed ? save : undefined} />
     </div>
   )
 }

@@ -65,3 +65,21 @@ export function PlainField({
 export function AutoSaveMark() {
   return <span className="text-xs font-normal text-muted-foreground">Tự lưu</span>
 }
+
+/**
+ * Câu báo dưới ô *Tự lưu* khi chưa lưu được, đứng yên tới khi lưu xong (thông báo nổi tắt sau vài giây nên dễ bỏ sót).
+ * Hỏng vì mạng hay máy chủ thì có nút *Thử lại*; máy chủ chê giá trị thì phải sửa, không đưa nút.
+ */
+export function SaveError({ text, onRetry }: { text: string; onRetry?: () => void }) {
+  if (!text) return null
+  return (
+    <p role="alert" className="mt-1 text-xs font-medium whitespace-normal text-destructive">
+      {text}
+      {onRetry && (
+        <button type="button" className="ml-1.5 underline underline-offset-2" onClick={onRetry}>
+          Thử lại
+        </button>
+      )}
+    </p>
+  )
+}

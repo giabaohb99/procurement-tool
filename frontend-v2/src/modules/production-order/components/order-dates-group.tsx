@@ -69,7 +69,8 @@ function dateHint(order: ProductionOrderDetail, field: OrderDateKey): ReactNode 
       {showDepts && <p className="text-muted-foreground">Bộ phận báo đủ ngày {formatDate(byDepts)}</p>}
       {due && (
         <p className={due.late ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}>
-          <b>{due.text}</b> so với yêu cầu
+          <b>{due.text}</b>
+          {due.days !== 0 && ' so với yêu cầu'}
         </p>
       )}
     </>

@@ -40,6 +40,11 @@ describe('Thông tin chung của đơn đã gửi (plan điều 63, 72)', () => 
     expect(screen.getByText('20/01/2027')).toBeInTheDocument()
   })
 
+  it('đúng hẹn thì chỉ ghi Đúng hẹn, không kèm so với yêu cầu', async () => {
+    card(await sample({ expected_date: '2027-01-20' }, { need_date: '2027-01-20' }))
+    expect(screen.getByText('Đúng hẹn').closest('p')).toHaveTextContent(/^Đúng hẹn$/)
+  })
+
   it('đơn không từ yêu cầu: không có mốc yêu cầu, không so sớm muộn', async () => {
     card(await sample({ expected_date: '2027-01-24' }, { need_date: null }))
     expect(fact('Yêu cầu sẵn kho')).toHaveTextContent('Chưa có')

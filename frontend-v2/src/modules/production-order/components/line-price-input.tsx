@@ -4,6 +4,7 @@ import { Input } from '@/shared/ui/input'
 import { cn } from '@/shared/utils/cn'
 import { formatUnitPrice } from '@/shared/utils/format-money'
 import { usePatchLinePrice } from '../hooks/use-production-orders'
+import { SaveError } from './detail-fields'
 
 /** Chuỗi số người gõ (dấu chấm ngăn nghìn, dấu phẩy thập phân kiểu Việt) đổi về chuỗi máy chủ nhận; trống là null. */
 function toDecimal(text: string): string | null {
@@ -11,6 +12,8 @@ function toDecimal(text: string): string | null {
   if (cleaned === '') return null
   return Number.isFinite(Number(cleaned)) && Number(cleaned) >= 0 ? cleaned : 'NaN'
 }
+
+const NOT_SAVED = 'Chưa lưu được, số vẫn giữ trong ô'
 
 /** Ô đơn giá gia công trong bảng sản phẩm (plan điều 64): tự lưu khi rời ô hoặc Enter; hỏng thì giữ số và báo tại ô. */
 export function LinePriceInput({
@@ -40,7 +43,7 @@ export function LinePriceInput({
     if (unit_price === 'NaN') return setError('Gõ số, ví dụ 1.250')
     if (unit_price === toDecimal(shown)) return
     setError('')
-    patch.mutate({ lineId, unit_price }, { onError: () => setError('Chưa lưu được, số vẫn giữ trong ô') })
+    patch.mutate({ lineId, unit_price }, { onError: () => setError(NOT_SAVED) })
   }
 
   return (
@@ -64,7 +67,7 @@ export function LinePriceInput({
           event.currentTarget.blur()
         }}
       />
-      {error && <p className="mt-1 text-xs whitespace-normal text-destructive">{error}</p>}
+      <SaveError text={error} onRetry={error === NOT_SAVED ? save : undefined} />
     </div>
   )
 }

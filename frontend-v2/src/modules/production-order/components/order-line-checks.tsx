@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/shared/utils/cn'
 import { useLineChecks } from '../hooks/use-production-orders'
 import type { OrderLineCheckKey, OrderLineChecks } from '../types/production-order'
-import { AutoSaveMark, PlainField } from './detail-fields'
+import { AutoSaveMark, PlainField, SaveError } from './detail-fields'
 
 interface CheckDef {
   key: OrderLineCheckKey
@@ -173,6 +173,12 @@ function RefInput({
     setBase(saved)
     setText(saved)
   }
+  const save = () => {
+    const next = text.trim()
+    if (next === saved.trim()) return
+    setError('')
+    void onSave(next).catch(() => setError('Chưa lưu được, chữ vẫn giữ trong ô'))
+  }
   return (
     <>
       <Input
@@ -186,17 +192,14 @@ function RefInput({
           setText(event.target.value)
           setError('')
         }}
-        onBlur={() => {
-          const next = text.trim()
-          if (next !== saved.trim()) void onSave(next).catch(() => setError('Chưa lưu được, chữ vẫn giữ trong ô'))
-        }}
+        onBlur={save}
         onKeyDown={(event) => {
           if (event.key !== 'Enter') return
           event.preventDefault()
           event.currentTarget.blur()
         }}
       />
-      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+      <SaveError text={error} onRetry={save} />
     </>
   )
 }
