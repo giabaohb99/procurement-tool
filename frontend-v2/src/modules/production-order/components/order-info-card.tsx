@@ -13,15 +13,26 @@ import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import { formatDate } from '@/shared/utils/format-date'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
+import type { OrderDraftController } from '../hooks/use-order-draft'
 import type { OrderDatesPatch, OrderHeaderPatch, ProductionOrderDetail } from '../types/production-order'
 import { formatQty } from '../utils/format-qty'
 import { DateCellInput } from './date-cell-input'
+import { ValueOrEmpty } from './detail-fields'
 import { fieldError } from './order-action-dialogs'
+import {
+  ApprovalResetNotice,
+  DraftTextField,
+  OrderCompanyField,
+  OrderNoteField,
+  OrderProcessorField,
+} from './order-draft-fields'
 import { OrderStatusBadge, OrderWarningBadge } from './order-status-badge'
 import { LockedInfoField } from './request-info-card'
 
 interface OrderInfoCardProps {
   order: ProductionOrderDetail
+  /** Bản đang gõ của đơn nháp hoặc bị trả lại. Có thì mọi ô chờ nút Lưu của trang; không có thì ô mở tự lưu khi rời ô. */
+  draft?: OrderDraftController
   onPatch: (patch: OrderHeaderPatch) => Promise<unknown>
   onPatchDates: (patch: OrderDatesPatch) => Promise<unknown>
   /** Nút *Trả về tự động* ngay trong dải đặt tay (M7-05). */
@@ -38,10 +49,11 @@ function warningDays(order: ProductionOrderDetail): string {
 }
 
 /**
- * Thẻ 1 *Thông tin chung* của chi tiết đơn (M7). Ba ngày mốc và hai ô chữ lưu ngay khi rời ô, không có nút Lưu
- * chung. Ô nào máy chủ không cho sửa (`actions`) thì khóa, kèm câu giải thích khi nào mở.
+ * Thẻ 1 *Thông tin chung* của chi tiết đơn (M7). Đơn còn nháp, bị trả lại: sửa thẳng tại đây, chung một nút Lưu với
+ * bảng sản phẩm (plan điều 60). Đơn đã gửi duyệt: chỉ ba ngày mốc và hai ô chữ còn mở, lưu ngay khi rời ô. Ô nào máy
+ * chủ không cho sửa (`actions`) thì khóa, kèm câu giải thích khi nào mở.
  */
-export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: OrderInfoCardProps) {
+export function OrderInfoCard({ order, draft, onPatch, onPatchDates, onStatusAuto }: OrderInfoCardProps) {
   const { can } = usePermission()
   const { actions } = order
   const canOpenRequest = can(PRODUCTION_ENTITY.request, 'read')
@@ -69,6 +81,27 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
     void onPatchDates(patch).catch(revert)
   }
 
+  /** Ô ngày của đơn nháp: ghi vào bản đang gõ, chờ nút Lưu. */
+  const draftDateField = (key: 'material_ready_date' | 'expected_date', label: string, form: OrderDraftController) => {
+    const field = key === 'material_ready_date' ? 'materialReadyDate' : 'expectedDate'
+    const error = form.headerErrors[key]
+    return (
+      <div className="min-w-0">
+        <Label className="mb-1.5" htmlFor={`order-${key}`}>
+          {label}
+        </Label>
+        <DateCellInput
+          id={`order-${key}`}
+          aria-label={label}
+          value={form.values[field]}
+          onChange={(value) => form.patch({ [field]: value })}
+          onInvalidChange={(invalid) => form.markDateInvalid(key, invalid)}
+        />
+        {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+      </div>
+    )
+  }
+
   const dateField = (key: DateKey, label: string, editable: boolean, lockedHint: string, reminder = '') => (
     <div className="min-w-0">
       <Label className="mb-1.5" htmlFor={`order-${key}`}>
@@ -87,7 +120,9 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
         </>
       ) : (
         <>
-          <ReadOnlyValue>{formatDate(order[key])}</ReadOnlyValue>
+          <ReadOnlyValue>
+            <ValueOrEmpty>{formatDate(order[key])}</ValueOrEmpty>
+          </ReadOnlyValue>
           {lockedHint && <p className="mt-1 text-xs text-muted-foreground">{lockedHint}</p>}
         </>
       )}
@@ -103,6 +138,7 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
       <OrderBanners order={order} onStatusAuto={order.actions.can_change_status ? onStatusAuto : undefined} />
+      {draft && <ApprovalResetNotice draft={draft} />}
       <ClearSentDialog open={askClearSent} onAnswer={answerClearSent} />
       {/*  Hai cột như bản mẫu 1.1 (M7 thẻ 1). */}
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
@@ -130,13 +166,25 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
             </Link>
           </LockedInfoField>
         )}
-        <LockedInfoField label="Công ty">{order.company_name}</LockedInfoField>
-        <LockedInfoField label="Nơi gia công">{order.processor_name}</LockedInfoField>
+        {draft ? (
+          <OrderCompanyField draft={draft} />
+        ) : (
+          <LockedInfoField label="Công ty">{order.company_name}</LockedInfoField>
+        )}
+        {draft ? (
+          <OrderProcessorField draft={draft} />
+        ) : (
+          <LockedInfoField label="Nơi gia công">{order.processor_name}</LockedInfoField>
+        )}
         <LockedInfoField label="Người phụ trách">{order.owner_name}</LockedInfoField>
         <LockedInfoField label="Ngày đơn">{formatDate(order.order_date)}</LockedInfoField>
         {dateField('sent_date', 'Ngày gửi đơn NCC', Boolean(actions.can_edit_sent_date), sentHint)}
-        {dateField('material_ready_date', 'Ngày NCC xác nhận đủ NVL', canDates, '', afterSentReminder)}
-        {dateField('expected_date', 'Ngày dự kiến NCC có hàng', canDates, '', afterSentReminder)}
+        {draft
+          ? draftDateField('material_ready_date', 'Ngày NCC xác nhận đủ NVL', draft)
+          : dateField('material_ready_date', 'Ngày NCC xác nhận đủ NVL', canDates, '', afterSentReminder)}
+        {draft
+          ? draftDateField('expected_date', 'Ngày dự kiến NCC có hàng', draft)
+          : dateField('expected_date', 'Ngày dự kiến NCC có hàng', canDates, '', afterSentReminder)}
         <LockedInfoField label="Trạng thái">
           <OrderStatusBadge
             status={order.status}
@@ -156,29 +204,56 @@ export function OrderInfoCard({ order, onPatch, onPatchDates, onStatusAuto }: Or
             'Không'
           )}
         </LockedInfoField>
-        <LockedInfoField label="Số ngày gửi đơn hàng NCC">{order.sent_date ? `${order.delay_days} ngày` : ''}</LockedInfoField>
-        <LockedInfoField label="Kiểm tra NCC">
-          {order.processor_check === 'match' ? 'Đúng NCC' : order.processor_check === 'mismatch' ? 'Sai NCC' : ''}
+        <LockedInfoField label="Số ngày gửi đơn hàng NCC">
+          <ValueOrEmpty emptyText="Chưa gửi">{order.sent_date && `${order.delay_days} ngày`}</ValueOrEmpty>
         </LockedInfoField>
-        <LockedInfoField label="Ngày nội bộ duyệt đủ điều kiện (7 bộ phận)">{formatDate(order.approved_at)}</LockedInfoField>
+        <LockedInfoField label="Kiểm tra NCC">
+          <ValueOrEmpty emptyText="Chưa có">
+            {order.processor_check === 'match' ? 'Đúng NCC' : order.processor_check === 'mismatch' ? 'Sai NCC' : ''}
+          </ValueOrEmpty>
+        </LockedInfoField>
+        <LockedInfoField label="Ngày nội bộ duyệt đủ điều kiện (7 bộ phận)">
+          <ValueOrEmpty emptyText="Chưa đủ duyệt">{formatDate(order.approved_at)}</ValueOrEmpty>
+        </LockedInfoField>
         <LockedInfoField label="Ngày đủ NVL (NL, VTBB) của NCC">
           {order.material_ready_all_date ? formatDate(order.material_ready_all_date) : 'Chưa đủ'}
         </LockedInfoField>
-        <LockedInfoField label="Ngày NCC sản xuất (nhập kho ngày cuối)">{formatDate(order.last_receipt_date)}</LockedInfoField>
+        <LockedInfoField label="Ngày NCC sản xuất (nhập kho ngày cuối)">
+          <ValueOrEmpty emptyText="Chưa nhập kho">{formatDate(order.last_receipt_date)}</ValueOrEmpty>
+        </LockedInfoField>
         <LockedInfoField label="SL đã nhận hóa đơn, chưa nhận về">
           {formatQty(order.qty_invoiced_not_received_total)}
         </LockedInfoField>
-        <TextField
-          field="plan_change_note"
-          label="Diễn giải biến động kế hoạch sản xuất"
-          order={order}
-          onPatch={onPatch}
-        />
-        <TextField field="processor_note" label="Ghi chú NCC" order={order} onPatch={onPatch} />
-        {/*  Ghi chú của đơn chỉ sửa ở trang sửa cả đơn (M7-06 chỉ mở hai ô trên). */}
-        <LockedInfoField label="Ghi chú" className="min-w-0 sm:col-span-2" multiline>
-          {order.note}
-        </LockedInfoField>
+        {draft ? (
+          <>
+            <DraftTextField
+              id="order-plan_change_note"
+              label={TEXT_LABEL.plan_change_note}
+              maxLength={TEXT_MAX.plan_change_note}
+              value={draft.values.planChangeNote}
+              error={draft.headerErrors.plan_change_note}
+              onChange={(planChangeNote) => draft.patch({ planChangeNote })}
+            />
+            <DraftTextField
+              id="order-processor_note"
+              label={TEXT_LABEL.processor_note}
+              maxLength={TEXT_MAX.processor_note}
+              value={draft.values.processorNote}
+              error={draft.headerErrors.processor_note}
+              onChange={(processorNote) => draft.patch({ processorNote })}
+            />
+            <OrderNoteField draft={draft} />
+          </>
+        ) : (
+          <>
+            <TextField field="plan_change_note" order={order} onPatch={onPatch} />
+            <TextField field="processor_note" order={order} onPatch={onPatch} />
+            {/*  Ghi chú của đơn khóa từ lúc gửi duyệt (M7-06 chỉ mở hai ô trên). */}
+            <LockedInfoField label="Ghi chú" className="min-w-0 sm:col-span-2" multiline>
+              <ValueOrEmpty>{order.note}</ValueOrEmpty>
+            </LockedInfoField>
+          </>
+        )}
       </div>
     </FormCard>
   )
@@ -246,9 +321,12 @@ function OrderBanners({ order, onStatusAuto }: { order: ProductionOrderDetail; o
   )
 }
 
-/** Ô chữ lưu khi rời ô, chỉ khi chữ đã đổi. Máy chủ không cho sửa thì là ô khóa. */
 /** Trần ký tự từng ô, khớp schema máy chủ (OrderPatchIn). */
 const TEXT_MAX: Record<TextKey, number> = { plan_change_note: 1000, processor_note: 500 }
+const TEXT_LABEL: Record<TextKey, string> = {
+  plan_change_note: 'Diễn giải biến động kế hoạch sản xuất',
+  processor_note: 'Ghi chú NCC',
+}
 
 /**
  * Ô chữ lưu khi rời ô, chỉ khi chữ đã đổi. Lưu hỏng thì GIỮ chữ đang gõ và báo tại ô (Agent 6 ráp thử: trả về giá trị
@@ -256,15 +334,14 @@ const TEXT_MAX: Record<TextKey, number> = { plan_change_note: 1000, processor_no
  */
 function TextField({
   field,
-  label,
   order,
   onPatch,
 }: {
   field: TextKey
-  label: string
   order: ProductionOrderDetail
   onPatch: (patch: OrderHeaderPatch) => Promise<unknown>
 }) {
+  const label = TEXT_LABEL[field]
   const saved = order[field] ?? ''
   const [draft, setDraft] = useState(saved)
   const [base, setBase] = useState(saved)
@@ -278,7 +355,7 @@ function TextField({
   if (!order.actions.can_edit_texts) {
     return (
       <LockedInfoField label={label} className="min-w-0" multiline>
-        {saved}
+        <ValueOrEmpty>{saved}</ValueOrEmpty>
       </LockedInfoField>
     )
   }
