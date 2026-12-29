@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { queryKeys } from '@/shared/constants/query-keys'
 import { stockLotApi } from '../api/stock-lot-api'
-import type { StockLotCreate, StockLotPatch } from '../types/stock-lot'
+import type { StockLotPatch } from '../types/stock-lot'
 import { toNumber } from '../utils/stock-doc-form'
 
 /** Một lô cho hộp chi tiết lô (KB05). */
@@ -30,11 +30,14 @@ export function useUpdateStockLot() {
   })
 }
 
-export function useCreateStockLot() {
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (body: StockLotCreate) => stockLotApi.createLot(body),
-    onSuccess: () => void client.invalidateQueries({ queryKey: queryKeys.inventory.stockLotsAll() }),
+/** Lô đã có khớp số lô vừa gõ ở dòng nhập; `lotNo` rỗng là chưa hỏi. */
+export function useLotMatch(productId: number, lotNo: string, supplierId: number | null) {
+  return useQuery({
+    queryKey: queryKeys.inventory.stockLotMatch(productId, lotNo, supplierId),
+    queryFn: () => stockLotApi.matchLots(productId, lotNo, supplierId),
+    enabled: Boolean(productId && lotNo),
+    staleTime: 30 * 1000,
+    retry: false,
   })
 }
 

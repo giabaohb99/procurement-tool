@@ -115,7 +115,7 @@ Dùng ô chọn khoảng ngày chung, có sẵn *Tháng này, Tháng trước, 9
 
 ## 6. Hợp đồng dữ liệu
 
-**Chung cho mọi đường có phân trang (0.3):** thêm `sort` (tên cột, có dấu trừ là giảm; tên ngoài danh sách thì 400) và khoảng ngày `date_from, date_to` (tính cả hai đầu). `lot-list` dùng `exp_from, exp_to, mfg_from, mfg_to`. Màn *Tồn kho* thêm `last_in_from, last_in_to`.
+**Chung cho mọi đường có phân trang (0.3):** thêm `sort` (tên cột, có dấu trừ là giảm; tên ngoài danh sách thì 400; riêng hai màn cũ *Tồn kho*, *Kho tổng* về cách xếp mặc định như trước và trả lại cách xếp đang dùng, để đường dẫn đã lưu không hỏng) và khoảng ngày `date_from, date_to` (tính cả hai đầu). `lot-list` dùng `exp_from, exp_to, mfg_from, mfg_to`. Màn *Tồn kho* thêm `last_in_from, last_in_to`.
 
 Quyền `stock.read`, cùng phạm vi công ty và kho với KB05. Lô ngoài phạm vi trả 404. Không trả tiền ở mọi đường dưới đây.
 
@@ -129,9 +129,9 @@ Quyền `stock.read`, cùng phạm vi công ty và kho với KB05. Lô ngoài ph
  "summary":{"in_stock":8,"expiring":2,"expired":1,"unusable":0}}
 ```
 
-**`GET /api/stock/lots/{id}/detail`**: các ô của `GET /lots/{id}` cộng `qty_total`, `balances[] {site, warehouse, condition, condition_label, brand, company, qty, serial_count}`, `can_edit`.
+**`GET /api/stock/lots/{id}/detail`**: các ô của `GET /lots/{id}` cộng `qty_total`, `balances[] {site, warehouse, condition, condition_label, brand, company, qty, counted, serial_count}` (dòng Chờ hủy, Giữ hộ vẫn liệt kê, `counted: false`; `qty_total` chỉ cộng dòng `counted`), `can_edit`.
 
-**`GET /api/stock/lots/{id}/moves?page&page_size=10`**: `items[] {doc_id, doc_code, doc_date, reason, warehouse, qty_in, qty_out, balance_after}`, mới nhất trước, `total`.
+**`GET /api/stock/lots/{id}/moves?page&page_size=10`**: `items[] {id, doc_id, doc_code, doc_date, reason, warehouse, qty_in, qty_out, balance_after}` (`id` là id dòng sổ, khóa dòng duy nhất vì phiếu chuyển ra hai dòng cùng `doc_id`), mới nhất trước, `total`. `sort`: `doc_date` (mặc định `-doc_date`), `doc_code`, `qty_in`, `qty_out`, có dấu trừ là giảm; `balance_after` theo thứ tự thời gian, không đổi khi lọc ngày hay sắp theo cột khác.
 
 **`GET /api/stock/items/{product_code}/lots?warehouse_id&company_id&brand_id&page&page_size=10`**: `items[] {lot_id, lot_no, supplier, exp_date, days_left, warehouse, qty}`, `total`, `lot_count`, `no_lot_qty`, `total_qty`.
 
@@ -162,6 +162,21 @@ Màn hình dựng trước bằng dữ liệu mẫu theo mục 6. Muốn đổi 
 4. *Tồn sau* ở mọi trang của bảng phiếu khớp sổ giao dịch KB02.
 5. Hai người cùng lưu phiếu với một số lô mới chỉ ra một lô (kiểm trên MySQL).
 6. Tốc độ với 50.000 lô và 1 triệu dòng sổ: danh sách dưới 300 ms, tối đa 8 câu truy vấn; đổi trang một bảng dưới 200 ms.
+   **Số đo 29/12 (Agent 5, mã c8a071262, MySQL 8.4, 50.000 lô, 75.000 dòng tồn, 1 triệu dòng sổ; lần chậm thứ hai trong năm lần):**
+
+   | Đường | Thời gian | Số câu |
+   |---|---|---|
+   | Danh sách trang 1, mặc định | 229 ms | 7 |
+   | Danh sách trang 500 (đổi trang) | 237 ms | 7 |
+   | Danh sách sắp theo Tồn giảm / ngày sản xuất giảm | 298 / 214 ms | 7 |
+   | Danh sách lọc một kho / sắp hết hạn / khoảng hạn | 84 / 173 / 199 ms | 7-9 |
+   | Chi tiết một lô | 5 ms | 7 |
+   | Phiếu kho của lô (3.000 dòng sổ), trang 1 / trang 300 / sắp theo Xuất / lọc ngày | 20-32 ms | 3 |
+
+   Đổi trang danh sách khoảng 230 ms, chưa đạt mốc 200 ms. Lý do: mỗi lần gọi vẫn cộng tồn theo lô hai lần trên toàn bộ dòng tồn,
+   một cho bốn ô số, một cho trang (khoảng 95 ms mỗi lần, đã có chỉ mục phủ `stock830`). Thử gộp bốn ô vào câu lấy trang bằng hàm
+   cửa sổ thì chậm hơn nhiều (1,4 giây) nên bỏ. Cách còn lại là thêm tham số bỏ bốn ô số khi chỉ đổi trang, khi đó màn phải giữ số
+   cũ. A1 chốt 29/12 **giữ 230 ms, chưa thêm tham số**: 50.000 lô còn xa dữ liệu thật (dev đang dưới mười lô), khi nào chậm thật mới làm.
 7. Sắp xếp và lọc ngày đúng trên toàn bộ dữ liệu, không chỉ trang đang xem; đi hết các trang thì không trùng, không sót dòng.
 8. Phiếu kho, nhận hàng, seri, máy chọn lô chạy y như cũ; bài kiểm cũ không đỏ.
 9. Dữ liệu thử trên dev đủ ca: một lô ở hai kho; một mã nhiều hơn 10 lô; hết hạn, sắp hết hạn, chưa ghi hạn; không dùng được; hết hàng; hai nơi làm ra trùng số lô; lô có seri; mã có phần chưa ghi lô; mã có hơn 30 phiếu. Kèm bảng tra và bài bấm thử.
@@ -178,3 +193,4 @@ Màn hình dựng trước bằng dữ liệu mẫu theo mục 6. Muốn đổi 
 8. **Lúc tạo lô.** Tạo lúc lưu nháp. Xóa nháp, hoặc đổi dòng sang lô khác, thì máy xóa lô cũ khi nó chưa có dòng sổ và không còn dòng phiếu, lần nhận nào trỏ tới. Có chỗ khác vừa dùng thì để yên, không báo lỗi.
 9. **Xuất Excel** sang KB05 chỉ mang theo Kho, Công ty, Mã hàng, Số lô; tên nút là *Xem và xuất ở KB05*. Không thêm ô lọc cho KB05 đợt này.
 10. **Các lô của mã này:** mỗi dòng là một lô ở một kho vật lý. Dòng *Chưa ghi lô* và dòng Tổng nằm ở chân bảng, trang nào cũng thấy. `sort` của `lot-list`: mười giá trị, năm cột của mục 5.2, mỗi cột tăng và giảm (thêm dấu trừ): `exp_date` (mặc định), `lot_no`, `product_code`, `mfg_date`, `qty`.
+11. **Nhắc trùng số lô** (`lots/match` và hộp hỏi lúc lưu) liệt kê lô cùng số ở mọi kho, mọi công ty, vì khóa lô dùng chung cả hệ. Chỉ trả số lô, ngày, nơi làm ra; chỉ khi gửi đủ số lô; chỉ cho người được lập, sửa phiếu kho hoặc nhận hàng.

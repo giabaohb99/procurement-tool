@@ -329,8 +329,15 @@ export type StockItemParams = {
   serial?: string
   date_from?: string
   date_to?: string
-  /** Trang của sổ: 1 là các dòng mới nhất của kỳ, 2 là các dòng ngay trước đó. */
+  /** `0`: không xin bảng phiếu cùng chi tiết mã (bảng đó có đường riêng). */
+  with_moves?: 0
+  /** `0`: không xin bảng ĐMH cùng chi tiết mã, cũng có đường riêng. */
+  with_orders?: 0
+  /** Trang và cỡ trang của bảng phiếu, bảng lô, bảng ĐMH. */
   page?: number
+  page_size?: number
+  /** Cột xếp của bảng phiếu, bảng lô; dấu trừ là giảm. */
+  sort?: string
 }
 
 export interface StockItemDetail {
@@ -351,19 +358,54 @@ export interface StockItemDetail {
   subs?: SubQtyRow[]
   transit?: TransitLine[]
   period?: StockItemPeriod | null
+  /** Các dòng sổ gần nhất; chỉ có khi không gửi `with_moves=0` (màn Quét mã đọc). Trang Chi tiết một mã dùng `StockItemMovesPage`. */
   moves?: StockItemMove[]
-  /** Tổng số dòng sổ trong kỳ (máy chủ có thể cắt bớt `moves`). */
-  moves_total?: number
-  /** Tồn (và giá trị) ngay trước dòng đầu của trang sổ đang xem; tiền null khi thiếu quyền. */
-  moves_opening_qty?: Num
-  moves_opening_value?: Num
   can_see_value?: boolean
   /** *Chưa được giao kho nào* (bao-CR-810 cụm b): phạm vi `stock` chỉ của mình mà chưa được giao kho; còn lại `null`. */
   scope_message?: string | null
   /** `false`: người xem thiếu quyền ĐMH, `incoming_qty` / `reorder_qty` là null (ghi —, không ghi 0). Tên tạm, chờ phần A chốt. */
   can_see_incoming?: boolean
-  /** `null` khi thiếu quyền xem giá — khối ĐMH ẩn. */
-  purchase_orders?: StockItemPurchaseOrder[] | null
   /** Mã đã từng có seri trong sổ seri (plan 261223 mục 5): vắng hay `false` thì trang không có chỗ seri nào. */
   has_serials?: boolean
+}
+
+/** `GET /api/stock/items/{code}/moves`: một trang bảng phiếu của mã, mới nhất trước (plan 261229 mục 5, 6). */
+export interface StockItemMovesPage {
+  items: StockItemMove[]
+  total: number
+  page?: number
+  page_size?: number
+  /** Tồn (và giá trị) ngay trước dòng CŨ NHẤT của trang. Lọc một seri, hoặc xếp theo cột khác ngày, thì `null`. */
+  opening_qty?: Num
+  opening_value?: Num
+}
+
+/** `GET /api/stock/items/{code}/purchase-orders`. */
+export interface StockItemOrdersPage {
+  items: StockItemPurchaseOrder[]
+  total: number
+  /** `false`: người xem thiếu quyền xem ĐMH, yêu cầu thanh toán hoặc tiền; màn ẩn cả thẻ. */
+  visible?: boolean
+}
+
+/** Một lô ở một kho của mã đang xem. */
+export interface StockItemLotRow {
+  lot_id: number
+  lot_no: string
+  /** Nơi làm ra; chưa ghi thì `null`. */
+  supplier?: { id: number; name: string } | null
+  exp_date?: string | null
+  days_left?: number | null
+  warehouse?: { id: number; name: string } | null
+  qty: Num
+}
+
+/** `GET /api/stock/items/{code}/lots`. `total` đếm dòng (lô × kho), `lot_count` đếm lô khác nhau. */
+export interface StockItemLotsPage {
+  items: StockItemLotRow[]
+  total: number
+  lot_count: number
+  /** Phần tồn không gắn lô, và tồn của mã; hai số này là của mọi trang. */
+  no_lot_qty: Num
+  total_qty: Num
 }

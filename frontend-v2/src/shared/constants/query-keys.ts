@@ -697,6 +697,8 @@ export const queryKeys = {
     /** Lô (bao-CR-810, thiết kế 08): một lô cho hộp chi tiết của KB05; gợi ý lô và tồn theo hạn cho hộp chọn lô ở dòng phiếu. */
     stockLotsAll: () => ['inventory', 'stock-lots'] as const,
     stockLot: (id: number) => ['inventory', 'stock-lots', 'one', id] as const,
+    stockLotMatch: (productId: number, lotNo: string, supplierId: number | null) =>
+      ['inventory', 'stock-lots', 'match', productId, lotNo, supplierId ?? 0] as const,
     /** Màn Lô hàng (plan 261229): nằm dưới `stockLotsAll` để sửa lô xong cả danh sách và trang lô nạp lại. */
     stockLotList: (params: Record<string, unknown>) => ['inventory', 'stock-lots', 'list', params] as const,
     stockLotDetail: (id: number) => ['inventory', 'stock-lots', 'detail', id] as const,
@@ -761,6 +763,13 @@ export const queryKeys = {
       ['inventory', 'stock-lookup', mode, params ?? {}] as const,
     stockItem: (productCode: string, params?: Record<string, unknown>) =>
       ['inventory', 'stock-item', productCode, params ?? {}] as const,
+    //  Các bảng có trang riêng của màn đó: cùng gốc `stock-item` để lệnh làm mới cả màn chạm luôn các bảng này.
+    stockItemMoves: (productCode: string, params?: Record<string, unknown>) =>
+      ['inventory', 'stock-item', productCode, 'moves', params ?? {}] as const,
+    stockItemLots: (productCode: string, params?: Record<string, unknown>) =>
+      ['inventory', 'stock-item', productCode, 'lots', params ?? {}] as const,
+    stockItemOrders: (productCode: string, params?: Record<string, unknown>) =>
+      ['inventory', 'stock-item', productCode, 'orders', params ?? {}] as const,
     /** Màn Quét mã (duoc-CR-906): từ chuỗi vừa quét ra mã hàng kèm tồn. */
     stockScan: (value: string) => ['inventory', 'stock-scan', value] as const,
     stockScanLots: (productId: number) => ['inventory', 'stock-scan-lots', productId] as const,

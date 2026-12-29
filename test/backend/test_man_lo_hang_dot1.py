@@ -7,7 +7,6 @@ from datetime import timedelta
 
 import pytest
 from fastapi import HTTPException
-
 from kho_factory import make_doc, post, today
 from nhan_hang_factory import build_stock_env, grant, make_user
 
@@ -107,7 +106,6 @@ def test_nguoi_khac_cong_ty_khong_thay_lo_va_chi_tiet_404(env):
     from app.modules.stock import lot_list_service
 
     lot = _lot(env, "B-1")
-    _in(env, 3, lot)                                         # công ty IDA
     emp = Employee(code="NV_ABA", full_name="Người ABA", company_id=env.company_b.id)
     env.db.add(emp)
     env.db.flush()
@@ -115,6 +113,11 @@ def test_nguoi_khac_cong_ty_khong_thay_lo_va_chi_tiet_404(env):
     other.employee_id = emp.id
     env.db.commit()
     grant(env, other, "stock", "company", ("read",))
+    lot.created_by = other.id
+    env.db.commit()
+    assert lot_list_service.visible_lot(env.db, other, lot.id).id == lot.id, "lô tạo dở chưa có sổ: người tạo mở được"
+    _in(env, 3, lot)                                         # công ty IDA, ngoài phạm vi người tạo
+    env.db.expire_all()
     assert lot_list_service.lot_list(env.db, other)["total"] == 0
     with pytest.raises(HTTPException) as exc:
         lot_list_service.visible_lot(env.db, other, lot.id)

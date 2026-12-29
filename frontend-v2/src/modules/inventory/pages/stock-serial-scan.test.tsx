@@ -59,8 +59,6 @@ const ITEM = {
   transit: [],
   period: null,
   moves: [],
-  moves_total: 0,
-  purchase_orders: null,
   can_see_value: true,
 } as unknown as StockItemDetail
 
@@ -120,8 +118,6 @@ const SERIAL_ITEM = {
       serial_ranges: { ranges: ['IT001 → IT010'], more: 5 },
     },
   ],
-  moves_total: 1,
-  moves_opening_qty: 227,
 } as unknown as StockItemDetail
 
 /** Dữ liệu từng đường; bài nào cần khác thì gán lại trước khi dựng màn. */
@@ -137,6 +133,11 @@ function routeApi(rows: LookupItemRow[], total = rows.length) {
     if (url === '/api/stock/serials') return Promise.resolve({ items: serials, total: serials.length })
     if (url === '/api/stock/docs/69') {
       return Promise.resolve({ id: 69, code: 'PN00069', lines: [{ id: 690, serial_nos: ['IT001', 'IT002', 'IT015'] }] })
+    }
+    if (url.endsWith('/purchase-orders')) return Promise.resolve({ items: [], total: 0, visible: false })
+    if (url.endsWith('/lots')) return Promise.resolve({ items: [], total: 0, lot_count: 0, no_lot_qty: 0, total_qty: 0 })
+    if (url.endsWith('/moves')) {
+      return Promise.resolve({ items: item.moves ?? [], total: item.moves?.length ?? 0, opening_qty: options?.params?.serial ? null : 227 })
     }
     if (url.startsWith('/api/stock/items/')) return Promise.resolve(item)
     return Promise.resolve({ items: [], total: 0 })
@@ -265,7 +266,7 @@ describe('Item page brand filter (plan 261223 v0.2 section 2)', () => {
 
   it('sends brand_id 0 (no brand) to the item and the flow block, and names it on the filter', async () => {
     renderAt('/inventory/items/HH00005?brand_id=0', <StockItemPage />, ROUTE)
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/items/HH00005', { params: { brand_id: 0 } }))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/items/HH00005', { params: { brand_id: 0, with_moves: 0, with_orders: 0 } }))
     await waitFor(() =>
       expect(apiGet).toHaveBeenCalledWith(
         '/api/stock/items/HH00005/flow',
@@ -277,13 +278,13 @@ describe('Item page brand filter (plan 261223 v0.2 section 2)', () => {
 
   it('keeps a brand id that is not in the catalog visible on the filter', async () => {
     renderAt('/inventory/items/HH00005?brand_id=42', <StockItemPage />, ROUTE)
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/items/HH00005', { params: { brand_id: 42 } }))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/items/HH00005', { params: { brand_id: 42, with_moves: 0, with_orders: 0 } }))
     expect(screen.getByRole('combobox', { name: 'Thương hiệu' })).toHaveTextContent('Thương hiệu 42')
   })
 
   it('treats a malformed brand_id as every brand', async () => {
     renderAt('/inventory/items/HH00005?brand_id=abc', <StockItemPage />, ROUTE)
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/items/HH00005', { params: {} }))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/items/HH00005', { params: { with_moves: 0, with_orders: 0 } }))
     expect(screen.getByRole('combobox', { name: 'Thương hiệu' })).toHaveTextContent('Mọi thương hiệu')
   })
 })
@@ -347,7 +348,9 @@ describe('Serial places on the item page (plan 261223 section 4, 5)', () => {
 
   it('shows no serial place for an item that never had serials', async () => {
     renderAt('/inventory/items/HH00005?serial=DEMO-IT004', <StockItemPage />, ROUTE)
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/items/HH00005', { params: { serial: 'DEMO-IT004' } }))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/items/HH00005/moves', {
+        params: { serial: 'DEMO-IT004', page: 1, page_size: 10 },
+      }))
     expect(screen.queryByTestId('item-serials')).toBeNull()
     expect(screen.queryByText('Có seri')).toBeNull()
     expect(screen.queryByText('Có seri trong kho')).toBeNull()
@@ -405,6 +408,22 @@ describe('Serial places on the item page (plan 261223 section 4, 5)', () => {
     })
   })
 
+  it('S4: filters by the date of the last move and sends the sort', async () => {
+    item = SERIAL_ITEM
+    serials = [serialRow()]
+    renderAt(
+      '/inventory/items/HH00005?serial_from=2026-12-01&serial_to=2026-12-31&serials.sort_by=last_date&serials.sort_dir=desc',
+      <StockItemPage />,
+      ROUTE,
+    )
+    await screen.findByTestId('item-serials')
+    await waitFor(() =>
+      expect(serialCalls().at(-1)?.[1]).toMatchObject({
+        params: { date_from: '2026-12-01', date_to: '2026-12-31', sort: '-last_date', page: 1, page_size: 10 },
+      }),
+    )
+  })
+
   it('S4: puts the serial from the URL first with a frame and opens its history on click', async () => {
     item = SERIAL_ITEM
     serials = [serialRow({ id: 5, serial_no: 'DEMO-IT005' }), serialRow()]
@@ -436,12 +455,13 @@ describe('Serial places on the item page (plan 261223 section 4, 5)', () => {
     const box = await screen.findByRole('textbox', { name: 'Lọc phiếu theo số seri' })
     expect(box).toHaveValue('DEMO-IT004')
     await waitFor(() => expect(screen.getByText('PN00069')).toBeInTheDocument())
-    expect(screen.queryByText('Tồn trước các dòng này')).toBeNull()
     expect(screen.queryByText('Tồn đầu kỳ')).toBeNull()
     await user.clear(box)
     await user.type(box, 'DEMO-IT005')
     await waitFor(() =>
-      expect(apiGet).toHaveBeenCalledWith('/api/stock/items/HH00005', { params: { serial: 'DEMO-IT005' } }),
+      expect(apiGet).toHaveBeenCalledWith('/api/stock/items/HH00005/moves', {
+        params: { serial: 'DEMO-IT005', page: 1, page_size: 10 },
+      }),
     )
     expect(screen.getByTestId('serial-chip')).toHaveTextContent('DEMO-IT005')
   })

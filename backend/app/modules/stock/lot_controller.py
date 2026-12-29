@@ -7,6 +7,8 @@
 - `PATCH /lots/{id}`: sửa thông tin lô. Quyền `stock.write`, phạm vi phải phủ MỌI pháp nhân đang giữ tồn của lô (lô không có
   cột công ty, biên bản rà N9). Ghi nhật ký thao tác.
 """
+from datetime import date
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import exists, func, not_, or_
@@ -111,13 +113,14 @@ def match_lots(request: Request, db: Session = Depends(get_db),
 @router.get("/lots/{lot_id}")
 def get_lot(lot_id: int, db: Session = Depends(get_db), user=Depends(require("stock", "read"))):
     """Một lô cho hộp chi tiết lô mở từ KB05 (08 mục 3.5): đủ ô sửa được kèm tên mã, tên nơi làm ra. Quyền `stock.read` như KB05;
-    lô không có công ty nên không lọc phạm vi dòng (phạm vi chặn ở lúc sửa). 404: không có lô.
+    lô không có công ty nên phạm vi theo dòng tồn / dòng sổ của lô (`visible_lot`, màn Lô hàng plan mục 9 chốt 4). 404: không có
+    lô hoặc lô ngoài phạm vi.
 
     `first_doc_date` (quản theo lô đợt 1 M2): ngày phiếu sớm nhất của lô trong sổ kho, chỉ tính dòng sổ trong phạm vi `stock.read`
     của người gọi, để nút *Xem mọi phiếu của lô* mở KB02 từ đúng ngày đó; chưa có dòng nào người này thấy thì null."""
-    lot = db.query(StockLot).filter(StockLot.id == lot_id).first()
-    if lot is None:
-        raise HTTPException(404, "Không tìm thấy lô")
+    from . import lot_list_service
+
+    lot = lot_list_service.visible_lot(db, user, lot_id)
     name = db.query(Product.name).filter(Product.id == lot.product_id).scalar() or ""
     first = db.query(func.min(StockLedger.doc_date)).filter(StockLedger.lot_id == lot.id)
     cond = scope_condition(StockLedger, "stock", user, get_perm_profile(db, user), "read")
@@ -134,6 +137,16 @@ def _int(raw) -> int | None:
     return int(raw) if raw.isdigit() else None
 
 
+def _date(params, key: str):
+    raw = (params.get(key) or "").strip()
+    if not raw:
+        return None
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        raise HTTPException(400, f"Ngày {key} không hợp lệ, dạng YYYY-MM-DD") from None
+
+
 @router.get("/lot-list")
 def lot_list(request: Request, db: Session = Depends(get_db), user=Depends(require("stock", "read"))):
     """Danh sách lô: mỗi lô một dòng, bốn ô tổng theo đúng bộ lọc, phân trang ở máy chủ. Cùng phạm vi và cách tính tồn với KB05."""
@@ -147,7 +160,8 @@ def lot_list(request: Request, db: Session = Depends(get_db), user=Depends(requi
         db, user, q=p.get("q") or "", warehouse_id=_int(p.get("warehouse_id")), company_id=_int(p.get("company_id")),
         supplier_id=_int(p.get("supplier_id")), product_id=_int(p.get("product_id")), state=state,
         include_empty=(p.get("include_empty") or "").lower() in ("1", "true", "yes"), sort=p.get("sort") or "exp_date",
-        page=_int(p.get("page")) or 1, page_size=_int(p.get("page_size")) or 20))
+        page=_int(p.get("page")) or 1, page_size=_int(p.get("page_size")) or 20,
+        exp_from=_date(p, "exp_from"), exp_to=_date(p, "exp_to"), mfg_from=_date(p, "mfg_from"), mfg_to=_date(p, "mfg_to")))
 
 
 @router.get("/lots/{lot_id}/detail")
@@ -160,13 +174,15 @@ def lot_detail(lot_id: int, db: Session = Depends(get_db), user=Depends(require(
 
 @router.get("/lots/{lot_id}/moves")
 def lot_moves(lot_id: int, request: Request, db: Session = Depends(get_db), user=Depends(require("stock", "read"))):
-    """Phiếu kho của lô, mới nhất trước, phân trang ở máy chủ, *Tồn sau* của lô đúng ở mọi trang. Lô ngoài phạm vi: 404."""
+    """Phiếu kho của lô, mặc định mới nhất trước, phân trang ở máy chủ, *Tồn sau* theo thứ tự thời gian đúng ở mọi trang. `sort`
+    doc_date / doc_code / qty_in / qty_out (dấu trừ là giảm), `date_from`, `date_to`. Lô ngoài phạm vi: 404."""
     from . import lot_list_service
 
     lot = lot_list_service.visible_lot(db, user, lot_id)
     p = request.query_params
     return success(lot_list_service.lot_moves(db, user, lot, page=_int(p.get("page")) or 1,
-                                              page_size=_int(p.get("page_size")) or 10))
+                                              page_size=_int(p.get("page_size")) or 10, sort=p.get("sort") or "-doc_date",
+                                              date_from=_date(p, "date_from"), date_to=_date(p, "date_to")))
 
 
 @router.post("/lots")

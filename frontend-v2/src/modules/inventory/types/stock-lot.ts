@@ -30,14 +30,23 @@ export type StockLotPatch = Partial<
   Pick<StockLot, 'lot_no' | 'supplier_id' | 'mfg_date' | 'exp_date' | 'cas_no' | 'lab_note' | 'is_usable' | 'note'>
 >
 
-/** Thân `POST /api/stock/lots`: tìm hoặc tạo lô của một mã. */
-export interface StockLotCreate {
-  product_id: number
-  supplier_id?: number | null
-  lot_no: string
-  mfg_date?: string | null
-  exp_date?: string | null
-}
-
 /** Ai chọn lô của dòng phiếu (`LotSource` ở `backend/app/core/stock_codes.py`). */
 export const LOT_SOURCE = { NONE: 0, USER: 1, AUTO: 2 } as const
+
+/** Một lô trong kết quả `GET /api/stock/lots/match`. */
+export interface LotMatchItem {
+  id: number
+  lot_no: string
+  /** Nơi làm ra; chưa ghi thì `null`. */
+  supplier: { id: number; name: string } | null
+  exp_date: string | null
+}
+
+/**
+ * Các lô của mã khớp số lô vừa gõ (plan 261229 mục 4, 6). `exact`: cùng số lô, không phân biệt hoa thường và khoảng trắng thừa, của
+ * MỌI nơi làm ra. `similar`: chỉ khác dấu gạch, dấu chấm, khoảng trắng.
+ */
+export interface LotMatch {
+  exact: LotMatchItem[]
+  similar: LotMatchItem[]
+}
