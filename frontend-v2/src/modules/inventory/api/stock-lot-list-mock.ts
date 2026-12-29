@@ -220,7 +220,17 @@ export async function mockLotDetail(id: number): Promise<LotDetail> {
 function lotMoves(lot: MockLot): LotMove[] {
   const finalQty = lot.sites.reduce((sum, site) => sum + site.qty, 0)
   const out: LotMove[] = []
-  let balance = finalQty
+  //  Lô 2: phiếu chuyển 10 sang ngăn Chờ hủy ra hai dòng; dòng vào Chờ hủy không tính, Tồn sau giữ nguyên (L-4).
+  const scrapped = lot.id === 2 ? 10 : 0
+  if (scrapped) {
+    const site = lot.sites[0] ?? { ...SITE_CT, qty: 0 }
+    const move = { doc_id: lot.id * 100 + 50, doc_code: `PK-DEMO-${String(lot.id * 100 + 50).padStart(5, '0')}`, doc_date: addDays(0) ?? '', reason: 'Chuyển chờ hủy' }
+    out.push(
+      { ...move, id: lot.id * 1000 + 2, warehouse: { id: site.id * 10 + 9, name: `${site.name} › Chờ hủy` }, qty_in: scrapped, qty_out: 0, balance_after: finalQty, counted: false },
+      { ...move, id: lot.id * 1000 + 1, warehouse: { id: site.id * 10 + 1, name: `${site.name} › Dùng được` }, qty_in: 0, qty_out: scrapped, balance_after: finalQty, counted: true },
+    )
+  }
+  let balance = finalQty + scrapped
   for (let i = 0; i < lot.move_count; i += 1) {
     const isFirst = i === lot.move_count - 1
     const qtyOut = isFirst ? 0 : 5
@@ -234,6 +244,7 @@ function lotMoves(lot: MockLot): LotMove[] {
       qty_in: qtyIn,
       qty_out: qtyOut,
       balance_after: balance,
+      counted: true,
     })
     balance = balance + qtyOut - qtyIn
   }

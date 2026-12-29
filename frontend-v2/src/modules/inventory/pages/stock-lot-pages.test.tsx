@@ -169,8 +169,13 @@ describe('Trang một lô (plan 261229 mục 3.2, dữ liệu mẫu)', () => {
     const total = screen.getByText('Tổng').closest('tr')!
     //  Dòng ngăn Chờ hủy liệt kê nhưng không cộng vào Tổng (mục 9 điểm 2).
     expect(within(total).getByText('200')).toBeInTheDocument()
-    expect(within(screen.getByText('không tính vào tồn').closest('tr')!).getByText('10')).toBeInTheDocument()
-    expect(await screen.findByText('Tồn sau gồm cả hàng Chờ hủy, Giữ hộ.')).toBeInTheDocument()
+    const scrapBalance = screen.getByText('Chờ hủy', { exact: true }).closest('tr')!
+    expect(within(scrapBalance).getByText('không tính vào tồn')).toBeInTheDocument()
+    expect(within(scrapBalance).getByText('10')).toBeInTheDocument()
+    //  Phiếu chuyển sang Chờ hủy ra hai dòng; dòng vào Chờ hủy ghi không tính, Tồn sau bằng Tồn của lô (L-4).
+    const scrapRow = (await screen.findByText('Kho DEMO Cần Thơ › Chờ hủy')).closest('tr')!
+    expect(within(scrapRow).getByText('không tính vào tồn')).toBeInTheDocument()
+    expect(within(scrapRow).getByText('200')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'DEMO-NAP01' })).toHaveAttribute('href', '/inventory/items/DEMO-NAP01')
   })
 

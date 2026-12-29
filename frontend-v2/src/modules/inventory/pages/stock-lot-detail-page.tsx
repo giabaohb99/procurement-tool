@@ -93,7 +93,7 @@ export function StockLotDetailPage() {
         <LotInfoCard lot={lot} />
         <LotBalancesCard lot={lot} />
         <LotSerialsCard lot={lot} />
-        <LotMovesCard lotId={lot.id} hasUncounted={lot.balances.some((row) => row.counted === false)} />
+        <LotMovesCard lotId={lot.id} />
         <AuditTimeline entity="stock_lot" entityId={lot.id} showMessage dense />
       </div>
       <StockLotDialog lotId={editing ? lot.id : null} onClose={() => setEditing(false)} showPageLink={false} />
@@ -274,7 +274,7 @@ function LotSerialsCard({ lot }: { lot: LotDetail }) {
   )
 }
 
-function LotMovesCard({ lotId, hasUncounted }: { lotId: number; hasUncounted: boolean }) {
+function LotMovesCard({ lotId }: { lotId: number }) {
   const { can } = usePermission()
   const canOpenDoc = can('stock_doc', 'read')
   const [pageSize, setPageSize] = useState<number>(COMPACT_PAGE_SIZE)
@@ -323,7 +323,19 @@ function LotMovesCard({ lotId, hasUncounted }: { lotId: number; hasUncounted: bo
       headerAlign: 'right',
       cell: (r) => <span className="tabular-nums">{formatQuantity(r.balance_after)}</span>,
     },
-    { key: 'warehouse', header: 'Kho', width: 200, wrap: true, cell: (r) => r.warehouse.name },
+    {
+      key: 'warehouse',
+      header: 'Kho',
+      width: 200,
+      wrap: true,
+      //  Tồn sau không gồm Chờ hủy, Giữ hộ (L-4): dòng ở hai ngăn đó ghi rõ như thẻ Đang ở đâu.
+      cell: (r) => (
+        <span>
+          {r.warehouse.name}
+          {r.counted === false && <span className="block text-xs text-muted-foreground">không tính vào tồn</span>}
+        </span>
+      ),
+    },
   ]
   return (
     <FormCard title="Phiếu kho của lô" icon={ClipboardList}>
@@ -358,10 +370,6 @@ function LotMovesCard({ lotId, hasUncounted }: { lotId: number; hasUncounted: bo
       />
       {!byDate && (data?.items.length ?? 0) > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">Tồn sau tính theo thứ tự ngày.</p>
-      )}
-      {/*  Tồn sau tính trên mọi ngăn (mục 9 điểm 7), nên có thể lớn hơn Tồn của lô khi lô có hàng ở hai ngăn không tính. */}
-      {hasUncounted && (data?.items.length ?? 0) > 0 && (
-        <p className="mt-1 text-xs text-muted-foreground">Tồn sau gồm cả hàng Chờ hủy, Giữ hộ.</p>
       )}
     </FormCard>
   )
