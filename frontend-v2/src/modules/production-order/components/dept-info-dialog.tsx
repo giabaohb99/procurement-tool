@@ -11,7 +11,7 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
-import { formatDate, formatDateTime } from '@/shared/utils/format-date'
+import { formatDate, formatDateTimeSeconds } from '@/shared/utils/format-date'
 import { productionReceiptApi } from '../api/production-receipt-api'
 import { branchState } from '../config/branch-state'
 import { useDeptInfo, useDeptMutations, useReadyDates } from '../hooks/use-production-orders'
@@ -132,8 +132,8 @@ export function DeptInfoDialog({ order, branches, deptCode, onSelect, onDecide, 
 
 function subtitle(info: DeptInfo, branch?: OrderApprovalBranch): string {
   if (info.locked) {
-    const by = [info.approved_at && `ngày ${formatDateTime(info.approved_at)}`, info.approved_by_name].filter(Boolean).join(', ')
-    return `Đã duyệt${by && ` ${by}`}. Phần này đã khóa.`
+    const by = [info.approved_at && `ngày ${formatDateTimeSeconds(info.approved_at)}`, info.approved_by_name].filter(Boolean).join(', ')
+    return `Đã duyệt${by && ` ${by}`}. Phần này đã khóa${info.can_edit_dates ? ', trừ các ô ghi Tự lưu' : ''}.`
   }
   if (branch?.can_act && info.can_edit) return 'Đang chờ bạn duyệt'
   if (info.can_edit) return 'Ghi trước được, tới lượt mới duyệt'

@@ -127,7 +127,7 @@ describe('Thẻ Công nợ nơi gia công (plan điều 64; dữ liệu mẫu)',
     openPage(31)
     await screen.findByRole('heading', { name: 'DHSX00031' })
     expect(screen.queryByText('Công nợ nơi gia công')).toBeNull()
-    expect(screen.queryByText('Đơn giá gia công')).toBeNull()
+    expect(screen.queryByText('Đơn giá')).toBeNull()
   })
 
   it('chỉ có quyền xem đơn giá: cột đơn giá là chữ', async () => {

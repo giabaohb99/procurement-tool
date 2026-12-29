@@ -18,13 +18,13 @@ const BASE_COLUMNS: LinesTableColumn[] = [
   { key: 'qty_ordered', header: 'Số đặt', width: 120, align: 'right' },
   { key: 'need_date', header: 'Yêu cầu sẵn kho', width: 118 },
   { key: 'qty_produced', header: 'Đã SX', width: 68, align: 'right' },
-  { key: 'qty_invoiced', header: 'Có hóa đơn', width: 88, align: 'right' },
+  { key: 'qty_invoiced', header: 'Có hóa đơn', width: 102, align: 'right' },
   { key: 'qty_received', header: 'Đã nhận về', width: 112 },
   { key: 'qty_remaining', header: 'Còn lại chưa SX', width: 118, align: 'right' },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
 const PRICE_COLUMNS: LinesTableColumn[] = [
-  { key: 'unit_price', header: 'Đơn giá gia công', width: 122, align: 'right' },
+  { key: 'unit_price', header: 'Đơn giá', width: 108, align: 'right' },
   { key: 'subtotal', header: 'Tạm tính', width: 92, align: 'right' },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 

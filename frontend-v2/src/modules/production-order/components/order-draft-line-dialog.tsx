@@ -33,7 +33,11 @@ export function OrderDraftLineDialog({
   const [draft, setDraft] = useState(line)
   //  Chỉ chép lúc MỞ (hoặc sang dòng khác): trang vẽ lại giữa chừng không được đè chữ đang gõ trong hộp. Lúc đóng thì giữ
   //  dòng cuối cho hết hiệu ứng.
-  if (useHasChanged(line?.key ?? null) && line) setDraft(line)
+  const [shownNumber, setShownNumber] = useState(lineNumber)
+  if (useHasChanged(line?.key ?? null) && line) {
+    setDraft(line)
+    setShownNumber(lineNumber)
+  }
   if (!draft) return null
 
   const unit = draft.unit_name.toLowerCase() || 'chai, gói'
@@ -50,6 +54,10 @@ export function OrderDraftLineDialog({
     <Dialog open={line !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         className="sm:max-w-4xl"
+        //  Đang gõ dở mà lỡ bấm ra ngoài thì hộp ở yên; bỏ thật thì bấm Đóng.
+        onInteractOutside={(event) => {
+          if (line && draft !== line) event.preventDefault()
+        }}
         //  Không tự đặt con trỏ vào ô số đầu tiên: lỡ phím là đè mất số thùng.
         onOpenAutoFocus={(event) => {
           event.preventDefault()
@@ -58,14 +66,14 @@ export function OrderDraftLineDialog({
       >
         <DialogHeader>
           <DialogTitle>
-            Dòng {lineNumber}: {[draft.product_code, draft.product_name].filter(Boolean).join(', ') || 'chưa chọn mã hàng'}
+            Dòng {shownNumber}: {[draft.product_code, draft.product_name].filter(Boolean).join(', ') || 'chưa chọn mã hàng'}
           </DialogTitle>
           <DialogDescription>Ghi vào dòng xong vẫn phải bấm Lưu ở đầu trang.</DialogDescription>
         </DialogHeader>
 
         <FieldGroup title={canEditPrice ? 'Số lượng và giá' : 'Số lượng'} className={canEditPrice ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}>
           {number('draft-line-carton', 'Thùng', draft.qty_carton, (value) => setDraft(typeCartons(draft, value)))}
-          {number('draft-line-pack', `Quy cách (${unit} một thùng)`, draft.pack_size, (value) => setDraft(typePackSize(draft, value)), false)}
+          {number('draft-line-pack', `Quy cách (${unit}/thùng)`, draft.pack_size, (value) => setDraft(typePackSize(draft, value)), false)}
           <div className="min-w-0">
             {number('draft-line-qty', `Số đặt (${unit})`, draft.qty_ordered, (value) => setDraft(typeBottles(draft, value)))}
             <p className="mt-1 text-xs text-muted-foreground">{packText(draft.qty_ordered, draft.pack_size)}</p>

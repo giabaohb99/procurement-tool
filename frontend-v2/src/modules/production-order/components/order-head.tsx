@@ -8,7 +8,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { TONE_CLASS } from '@/shared/ui/status-tone'
 import { cn } from '@/shared/utils/cn'
-import { formatDate } from '@/shared/utils/format-date'
+import { formatDate, formatDateTimeSeconds } from '@/shared/utils/format-date'
 import { ORDER_STATUS, orderHeadStatus } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import type { ProductionOrderDetail } from '../types/production-order'
@@ -71,12 +71,6 @@ function manualText(order: ProductionOrderDetail): string {
   return `Trạng thái${by}${at}${order.manual_reason ? `: ${order.manual_reason}` : ''}`
 }
 
-/** Ngày giờ lập tới giây; máy chủ chưa trả thì chỉ có ngày đơn. */
-function createdText(order: ProductionOrderDetail): string {
-  if (!order.created_at) return formatDate(order.order_date)
-  return `${formatDate(order.created_at)} ${new Date(order.created_at).toLocaleTimeString('vi-VN', { hour12: false })}`
-}
-
 /** Chữ nhỏ cạnh nhãn: đơn lên từ đâu, tách từ đơn nào, lập lúc nào. */
 export function OrderOriginText({ order }: { order: ProductionOrderDetail }) {
   const { can } = usePermission()
@@ -105,7 +99,8 @@ export function OrderOriginText({ order }: { order: ProductionOrderDetail }) {
           </Link>
         </>
       )}
-      {` · Lập ${createdText(order)}`}
+      {/*  Máy chủ chưa trả giờ lập thì chỉ có ngày đơn. */}
+      {` · Lập ${formatDateTimeSeconds(order.created_at ?? order.order_date)}`}
     </span>
   )
 }

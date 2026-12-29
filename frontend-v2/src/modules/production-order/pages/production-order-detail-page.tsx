@@ -337,8 +337,8 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             <FormCard title="Sản phẩm" icon={Boxes}>
               {order.approval_state === APPROVAL_STATE.APPROVED && (
                 <p className="mb-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-                  Đơn đã đủ duyệt, nội dung đã ký. Số đặt vẫn sửa được trong chi tiết dòng, không phải duyệt lại; máy ghi
-                  nhật ký.
+                  Đơn đã đủ duyệt, nội dung đã ký.
+                  {actions.can_edit_dates && ' Số đặt vẫn sửa được trong chi tiết dòng, không phải duyệt lại; máy ghi nhật ký.'}
                 </p>
               )}
               <OrderLinesTable

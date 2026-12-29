@@ -78,8 +78,8 @@ describe('Đầu trang đơn', () => {
     expect(screen.getByTitle(/Trạng thái do Người A đặt.*chờ nhãn/)).toBeInTheDocument()
   })
 
-  it('đơn lập trực tiếp ghi Lập trực tiếp; có giờ lập thì tới giây', async () => {
-    show(<OrderOriginText order={await sample({ requests: [], created_at: '2026-12-26T15:56:03' })} />)
+  it('đơn lập trực tiếp ghi Lập trực tiếp; giờ lập tới giây, máy chủ trả giờ UTC thì đổi sang giờ Việt Nam', async () => {
+    show(<OrderOriginText order={await sample({ requests: [], created_at: '2026-12-26T08:56:03' })} />)
     expect(screen.getByText(/Lập trực tiếp/)).toHaveTextContent('Lập trực tiếp · Lập 26/12/2026 15:56:03')
   })
 })
