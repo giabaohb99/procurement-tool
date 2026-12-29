@@ -10,6 +10,7 @@ import { LOT_SOURCE, type LotMatchItem } from '../types/stock-lot'
 import { focusNextField } from '../utils/focus-next-field'
 import { cleanLotNo, judgeLot, type LotVerdict } from '../utils/lot-match'
 import { LOT_NO_MAX } from '../utils/receipt-lots'
+import { CLEARED_LOT } from '../utils/stock-doc-form'
 import { ExpiryCell } from './expiry-cell'
 import { StockLotPicker } from './stock-lot-picker'
 
@@ -24,9 +25,6 @@ interface StockLotInputProps {
   ariaLabel: string
   className?: string
 }
-
-/** Bỏ mọi thứ gắn với số lô cũ khi số đổi. */
-const CLEARED = { lot_id: null, exp_date: null, lot_mfg_date: '', lot_exp_date: '', lot_create_new: false, lot_conflict: null } as const
 
 /**
  * Ô Lô của dòng NHẬP (plan 261229 mục 4): gõ hoặc quét thẳng số lô, Enter là sang ô kế. Chữ gõ nằm ngay trong dòng nháp nên bấm Lưu
@@ -49,7 +47,7 @@ export function StockLotInput({ line, productId, warehouseId, supplierId, update
       : null
 
   const attachLot = (lot: LotMatchItem) =>
-    update({ ...CLEARED, lot_id: lot.id, lot_no: lot.lot_no, lot_source: LOT_SOURCE.USER, exp_date: lot.exp_date })
+    update({ ...CLEARED_LOT, lot_id: lot.id, lot_no: lot.lot_no, lot_source: LOT_SOURCE.USER, exp_date: lot.exp_date })
 
   return (
     <div ref={cellRef} className="min-w-0 space-y-1">
@@ -61,7 +59,7 @@ export function StockLotInput({ line, productId, warehouseId, supplierId, update
           aria-label={ariaLabel}
           autoComplete="off"
           className={cn('h-8 min-w-0 flex-1 px-2 text-xs', className)}
-          onChange={(event) => update({ ...CLEARED, lot_no: event.target.value, lot_source: LOT_SOURCE.USER })}
+          onChange={(event) => update({ ...CLEARED_LOT, lot_no: event.target.value, lot_source: LOT_SOURCE.USER })}
           onBlur={() => setChecked(typed)}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
@@ -78,7 +76,7 @@ export function StockLotInput({ line, productId, warehouseId, supplierId, update
           canSeeStock={false}
           supplierId={supplierId}
           value={line}
-          onPick={(choice) => update({ ...CLEARED, ...choice })}
+          onPick={(choice) => update({ ...CLEARED_LOT, ...choice })}
           ariaLabel={`Chọn lô đã có, ${ariaLabel}`}
         />
       </div>
