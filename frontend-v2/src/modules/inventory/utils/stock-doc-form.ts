@@ -355,6 +355,19 @@ export function isDraft(doc: Pick<StockDoc, 'status'> | null | undefined): boole
   return !doc || doc.status === STOCK_DOC_STATUS_CODE.DRAFT
 }
 
+/**
+ * Bỏ mọi thứ gắn với lô cũ của dòng, kể cả danh sách lô trùng của lần lưu trước. Dùng khi đổi số lô VÀ khi đổi mã hàng: sót một ô
+ * là dòng mang lô của mã khác (Agent 4 bấm dev 29/12, L-2).
+ */
+export const CLEARED_LOT = {
+  lot_id: null,
+  exp_date: null,
+  lot_mfg_date: '',
+  lot_exp_date: '',
+  lot_create_new: false,
+  lot_conflict: null,
+} as const satisfies Partial<StockDocLineDraft>
+
 /** Gắn các lô trùng số vào đúng dòng máy chủ nêu; đếm như `buildDocPayload` gửi, bỏ dòng chưa chọn mã. */
 export function withLotConflict(lines: readonly StockDocLineDraft[], lineNo: number, conflict: LotConflict): StockDocLineDraft[] {
   const target = lines.filter((line) => line.product_id)[lineNo - 1]

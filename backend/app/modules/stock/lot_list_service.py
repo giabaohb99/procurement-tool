@@ -3,7 +3,7 @@ tiết một lô, phiếu kho của lô. Chỉ đọc, KHÔNG trả tiền.
 
 Tồn của lô tính đúng như tồn của mã ở *Chi tiết một mã* (plan mục 9 chốt 2, `item_lots`): chỉ các ngăn cộng vào tồn
 (`COUNTED_BUCKETS`: Dùng được, Chờ kiểm, Lỗi), KHÔNG gồm Chờ hủy, Giữ hộ. Lô chỉ còn hàng ở hai ngăn đó coi là hết hàng. Luật ngăn
-viết thành điều kiện SQL (`_counted_cond`) để đếm, cộng, phân trang ngay trong SQL trên 50.000 lô, không tải hết rồi cắt.
+viết thành điều kiện SQL (`counted_rows`) để đếm, cộng, phân trang ngay trong SQL trên 50.000 lô, không tải hết rồi cắt.
 Phạm vi `stock.read` như KB05; chọn kho vật lý thì gồm mọi ngăn.
 """
 from datetime import date, timedelta
@@ -15,11 +15,12 @@ from sqlalchemy.orm import Session
 from app.core.auth import get_perm_profile, user_has_permission
 from app.core.product_codes import STOCK_CONDITION_LABELS
 from app.core.scoping import scope_condition
-from app.core.stock_codes import StockOwner, StockSerialStatus, SubWarehouseKind
+from app.core.stock_codes import StockSerialStatus
 from app.core.vn_time import vn_today
 from app.modules.product.model import Product, ProductBrand
 from app.modules.supplier.model import Supplier
 
+from .counted_rows import counted_cond, counted_warehouse_ids, is_counted
 from .model import StockBalance, StockDoc, StockLedger, StockLot, StockReason, StockSerial
 from .search_text import contains
 
@@ -29,7 +30,6 @@ STATES = ("in_stock", "expiring", "expired", "unusable", "no_expiry")
 _CONDITION_LABELS = {int(k): v for k, v in STOCK_CONDITION_LABELS.items()}
 LIST_SORTS = ("exp_date", "mfg_date", "lot_no", "product_code", "qty")          # plan 0.3 mục 5.2, mục 9 chốt 10
 MOVE_SORTS = ("doc_date", "doc_code", "qty_in", "qty_out")
-_NOT_COUNTED_KINDS = (int(SubWarehouseKind.HELD), int(SubWarehouseKind.SCRAP))
 
 
 def _stock_cond(db: Session, user, model=StockBalance, action: str = "read"):
@@ -42,28 +42,6 @@ def _sort_key(raw, allowed: tuple[str, ...], default: str) -> tuple[str, bool]:
     if name not in allowed:
         raise HTTPException(400, f"Không sắp xếp được theo {name}; dùng một trong: {', '.join(allowed)}")
     return name, raw.startswith("-")
-
-
-def counted_warehouse_ids(tree) -> set[int]:
-    """Kho có tồn mà dòng tồn của chủ hàng mình (`owner_type` OWN) thì cộng vào tồn: cùng luật `balance_bucket` + `COUNTED_BUCKETS`
-    (Đang vận chuyển và kho con chưa xếp loại theo tình trạng: luôn cộng khi là hàng mình; kho con loại Giữ hộ, Chờ hủy: không).
-    Kho tổng và kho không xếp được vào cột nào: không cộng."""
-    from .stock_matrix import column_of
-
-    out = set()
-    for wid, warehouse in tree.by_id.items():
-        located = column_of(tree, wid)
-        if located is None:
-            continue
-        kind = int(warehouse.sub_kind or 0)
-        if located[1] == "transit" or kind == int(SubWarehouseKind.NONE) or kind not in _NOT_COUNTED_KINDS:
-            out.add(wid)
-    return out
-
-
-def _counted_cond(model, counted_ids: set[int]):
-    return and_(model.warehouse_id.in_(counted_ids or {0}), func.coalesce(model.owner_type, int(StockOwner.OWN)) ==
-                int(StockOwner.OWN))
 
 
 def _descendant_ids(tree, warehouse_id: int) -> list[int]:
@@ -113,7 +91,7 @@ def lot_list(db: Session, user, *, q: str = "", warehouse_id: int | None = None,
     page_size = min(max(int(page_size or 20), 1), PAGE_SIZE_MAX)
     today = vn_today()
     tree = load_tree(db)
-    counted = _counted_cond(StockBalance, counted_warehouse_ids(tree))
+    counted = counted_cond(StockBalance, counted_warehouse_ids(tree))
     wids = _descendant_ids(tree, warehouse_id) if warehouse_id else None
     conds = _balance_filters(db, user, wids, company_id, product_id)
     #  Một dòng mỗi lô: tồn = cộng các dòng tồn được tính; lô có dòng tồn trong phạm vi mà không còn số được tính thì qty = 0
@@ -258,14 +236,13 @@ def lot_detail(db: Session, user, lot: StockLot) -> dict:
     for r in rows:
         site = tree.site_of(r.warehouse_id) if tree else None
         warehouse = tree.by_id.get(r.warehouse_id) if tree else None
-        is_counted = r.warehouse_id in counted_ids and int(r.owner_type or int(StockOwner.OWN)) == int(StockOwner.OWN)
         balances.append({
             "site": {"id": site.id, "name": site.name} if site is not None else None,
             "warehouse": {"id": r.warehouse_id, "name": warehouse.name if warehouse is not None else ""},
             "condition": int(r.condition), "condition_label": _CONDITION_LABELS.get(int(r.condition), ""),
             "brand": {"id": r.brand_id, "name": brands.get(r.brand_id, "")} if r.brand_id else None,
             "company": {"id": r.company_id, "name": companies.get(r.company_id, "")},
-            "qty": float(r.qty or 0), "counted": is_counted,
+            "qty": float(r.qty or 0), "counted": is_counted(r.warehouse_id, r.owner_type, counted_ids),
             "serial_count": serials.get((r.company_id, r.warehouse_id, r.brand_id, int(r.condition)), 0),
         })
     product_name = db.query(Product.name).filter(Product.id == lot.product_id).scalar() or ""
@@ -293,12 +270,14 @@ def _can_edit(db: Session, user, lot_id: int) -> bool:
 
 def lot_moves(db: Session, user, lot: StockLot, *, page: int = 1, page_size: int = 10, sort: str = "-doc_date",
               date_from: date | None = None, date_to: date | None = None) -> dict:
-    """`GET /api/stock/lots/{id}/moves`: dòng sổ kho của lô trong phạm vi (mục 9 chốt 7: cùng luật *Phiếu kho của mã này*, mọi
-    ngăn; phiếu chuyển giữa hai kho hiện hai dòng), mặc định mới nhất trước, phân trang ở máy chủ.
+    """`GET /api/stock/lots/{id}/moves`: dòng sổ kho của lô trong phạm vi (mục 9 chốt 7: cùng luật *Phiếu kho của mã này*; phiếu
+    chuyển giữa hai kho hiện hai dòng), mặc định mới nhất trước, phân trang ở máy chủ.
 
-    `balance_after` là tồn của lô (mọi chỗ người xem thấy) ngay sau dòng đó theo THỨ TỰ THỜI GIAN (ngày, lúc ghi sổ, id), tính bằng tổng
-    chạy trong SQL trên mọi dòng của lô; nên đúng ở mọi trang, và giữ nguyên số khi lọc khoảng ngày hay sắp theo cột khác
-    (mục 5.2). `sort`: doc_date, doc_code, qty_in, qty_out, dấu trừ là giảm. Khoảng ngày tính cả hai đầu."""
+    Liệt kê mọi ngăn. `balance_after` là TỒN CỦA LÔ như ô tồn (`qty_total` của chi tiết, chốt 2: không gồm Chờ hủy, Giữ hộ) trên các
+    kho người xem thấy, ngay sau dòng đó theo THỨ TỰ THỜI GIAN (ngày, lúc ghi sổ, id): tổng chạy trong SQL chỉ cộng dòng
+    `counted_rows.counted_cond`. Dòng chỉ chạm Chờ hủy, Giữ hộ vẫn hiện, mang `counted: false`, Tồn sau không đổi; dòng mới nhất
+    bằng `qty_total` (A1 giao L-4, 29/12). Đúng ở mọi trang, giữ nguyên khi lọc ngày hay sắp theo cột khác (mục 5.2). `sort`:
+    doc_date, doc_code, qty_in, qty_out, dấu trừ là giảm. Khoảng ngày tính cả hai đầu."""
     from .warehouse_tree import load_tree
 
     sort_name, sort_desc = _sort_key(sort, MOVE_SORTS, "-doc_date")
@@ -308,11 +287,14 @@ def lot_moves(db: Session, user, lot: StockLot, *, page: int = 1, page_size: int
     scope = _stock_cond(db, user, StockLedger)
     if scope is not None:
         conds.append(scope)
+    tree = load_tree(db)
+    counted = case((counted_cond(StockLedger, counted_warehouse_ids(tree)), 1), else_=0)
     #  Cùng khóa thứ tự với *Phiếu kho của mã này* (ngày, lúc ghi sổ, id) để Tồn sau hai trang khớp nhau.
-    running = func.sum(StockLedger.qty).over(order_by=(StockLedger.doc_date, StockLedger.posted_at, StockLedger.id))
+    running = func.sum(case((counted == 1, StockLedger.qty), else_=0)).over(
+        order_by=(StockLedger.doc_date, StockLedger.posted_at, StockLedger.id))
     ranked = (db.query(StockLedger.id.label("id"), StockLedger.doc_id.label("doc_id"), StockLedger.doc_date.label("doc_date"),
                        StockLedger.warehouse_id.label("warehouse_id"), StockLedger.qty.label("qty"),
-                       StockLedger.reason_id.label("reason_id"), running.label("balance_after"))
+                       StockLedger.reason_id.label("reason_id"), counted.label("counted"), running.label("balance_after"))
               .filter(*conds).subquery())
     code = func.coalesce(StockDoc.doc_no, StockDoc.code, literal(""))
     query = (db.query(ranked, code.label("doc_code"), StockReason.name.label("reason_name"))
@@ -333,7 +315,6 @@ def lot_moves(db: Session, user, lot: StockLot, *, page: int = 1, page_size: int
     rows = query.order_by(*order).offset((page - 1) * page_size).limit(page_size).all()
     items = []
     if rows:
-        tree = load_tree(db)
         for r in rows:
             qty = float(r.qty or 0)
             warehouse = tree.by_id.get(r.warehouse_id)
@@ -344,5 +325,5 @@ def lot_moves(db: Session, user, lot: StockLot, *, page: int = 1, page_size: int
             items.append({"id": r.id, "doc_id": r.doc_id, "doc_code": r.doc_code or "", "doc_date": r.doc_date,
                           "reason": r.reason_name or "", "warehouse": {"id": r.warehouse_id, "name": name},
                           "qty_in": qty if qty > 0 else 0.0, "qty_out": -qty if qty < 0 else 0.0,
-                          "balance_after": float(r.balance_after or 0)})
+                          "counted": bool(r.counted), "balance_after": float(r.balance_after or 0)})
     return {"items": items, "total": int(total or 0), "page": page, "page_size": page_size}

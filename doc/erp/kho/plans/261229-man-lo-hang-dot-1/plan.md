@@ -131,7 +131,7 @@ Quyền `stock.read`, cùng phạm vi công ty và kho với KB05. Lô ngoài ph
 
 **`GET /api/stock/lots/{id}/detail`**: các ô của `GET /lots/{id}` cộng `qty_total`, `balances[] {site, warehouse, condition, condition_label, brand, company, qty, counted, serial_count}` (dòng Chờ hủy, Giữ hộ vẫn liệt kê, `counted: false`; `qty_total` chỉ cộng dòng `counted`), `can_edit`.
 
-**`GET /api/stock/lots/{id}/moves?page&page_size=10`**: `items[] {id, doc_id, doc_code, doc_date, reason, warehouse, qty_in, qty_out, balance_after}` (`id` là id dòng sổ, khóa dòng duy nhất vì phiếu chuyển ra hai dòng cùng `doc_id`), mới nhất trước, `total`. `sort`: `doc_date` (mặc định `-doc_date`), `doc_code`, `qty_in`, `qty_out`, có dấu trừ là giảm; `balance_after` theo thứ tự thời gian, không đổi khi lọc ngày hay sắp theo cột khác.
+**`GET /api/stock/lots/{id}/moves?page&page_size=10`**: `items[] {id, doc_id, doc_code, doc_date, reason, warehouse, qty_in, qty_out, counted, balance_after}` (`id` là id dòng sổ, khóa dòng duy nhất vì phiếu chuyển ra hai dòng cùng `doc_id`), mới nhất trước, `total`. `sort`: `doc_date` (mặc định `-doc_date`), `doc_code`, `qty_in`, `qty_out`, có dấu trừ là giảm; `balance_after` theo thứ tự thời gian, không đổi khi lọc ngày hay sắp theo cột khác.
 
 **`GET /api/stock/items/{product_code}/lots?warehouse_id&company_id&brand_id&page&page_size=10`**: `items[] {lot_id, lot_no, supplier, exp_date, days_left, warehouse, qty}`, `total`, `lot_count`, `no_lot_qty`, `total_qty`.
 
@@ -189,7 +189,7 @@ Màn hình dựng trước bằng dữ liệu mẫu theo mục 6. Muốn đổi 
 4. **Ngoài phạm vi** là không có dòng tồn và không có dòng sổ nào trong phạm vi xem tồn của người đó. Trả 404 ở ba đường mới và ở cả `GET /lots/{id}` đang có; riêng lô chưa có dòng sổ thì người tạo ra nó vẫn mở được, như `GET /lots`. Người có phạm vi xem tồn toàn hệ mở được mọi lô, kể cả lô chưa có dòng sổ (A1 đồng ý 29/12).
 5. **Bốn ô số** tính theo mọi bộ lọc, trừ *Tình trạng* và *Gồm lô đã hết hàng*.
 6. **Sắp hết hạn** là còn từ 0 tới 30 ngày, không gồm lô đã hết hạn. So với KB05 thì trừ phần đã hết hạn.
-7. **Phiếu kho của lô** theo cùng luật với *Phiếu kho của mã này*, chỉ thêm điều kiện lô. *Tồn sau* là tồn của lô trên các kho người xem thấy. Phiếu chuyển giữa hai kho hiện hai dòng.
+7. **Phiếu kho của lô** theo cùng luật với *Phiếu kho của mã này*, chỉ thêm điều kiện lô. *Tồn sau* là tồn của lô trên các kho người xem thấy, tính như ô tồn của lô (chốt 2): không gồm Chờ hủy, Giữ hộ. Dòng chỉ chạm hai ngăn đó vẫn liệt kê, mang `counted: false`, Tồn sau không đổi; dòng mới nhất bằng `qty_total` của chi tiết lô. Bảng phiếu của mã dùng cùng luật, cùng hàm `counted_rows` (A1 giao L-4, 29/12). Phiếu chuyển giữa hai kho hiện hai dòng.
 8. **Lúc tạo lô.** Tạo lúc lưu nháp. Xóa nháp, hoặc đổi dòng sang lô khác, thì máy xóa lô cũ khi nó chưa có dòng sổ và không còn dòng phiếu, lần nhận nào trỏ tới. Có chỗ khác vừa dùng thì để yên, không báo lỗi.
 9. **Xuất Excel** sang KB05 chỉ mang theo Kho, Công ty, Mã hàng, Số lô; tên nút là *Xem và xuất ở KB05*. Không thêm ô lọc cho KB05 đợt này.
 10. **Các lô của mã này:** mỗi dòng là một lô ở một kho vật lý. Dòng *Chưa ghi lô* và dòng Tổng nằm ở chân bảng, trang nào cũng thấy. `sort` của `lot-list`: mười giá trị, năm cột của mục 5.2, mỗi cột tăng và giảm (thêm dấu trừ): `exp_date` (mặc định), `lot_no`, `product_code`, `mfg_date`, `qty`.

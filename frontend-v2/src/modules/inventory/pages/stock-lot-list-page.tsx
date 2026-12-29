@@ -36,6 +36,7 @@ import {
   LOT_LIST_SORT_KEYS,
   LOT_REPORT_CODE,
   LOT_STATE_OPTIONS,
+  lotReportSearch,
   lotSitesText,
   parseLotState,
   toServerSort,
@@ -64,7 +65,7 @@ const COLUMNS: DataTableColumn<LotListItem>[] = [
     header: 'Hạn dùng',
     width: 190,
     sortable: true,
-    cell: (row) => <ExpiryCell exp={row.exp_date} alwaysDays />,
+    cell: (row) => <LotExpiry exp={row.exp_date} />,
   },
   {
     key: 'qty',
@@ -151,11 +152,12 @@ export function StockLotListPage() {
   const { data: suppliers } = useSupplierSearch(useDebouncedValue(supplierKeyword), { enabled: canSupplier })
   const { data: pickedSupplier } = useSupplierById(idOf(supplierId) ?? null, { enabled: canSupplier })
   const { data: reports } = useStockReports()
+  const reportSearch = lotReportSearch(filters.q, data?.items ?? [])
   const reportUrl = buildLotReportUrl(reports?.items.find((item) => item.code === LOT_REPORT_CODE)?.filters, {
-    q: filters.q,
+    q: reportSearch.q,
     warehouseId: filters.warehouse_id,
     companyId: filters.company_id,
-    productId: filters.product_id,
+    productId: filters.product_id ?? reportSearch.productId,
   })
 
   const supplierOptions = useMemo<SearchSelectOption[]>(() => {
@@ -319,6 +321,11 @@ export function StockLotListPage() {
   )
 }
 
+/** Ô Hạn dùng của lô: ngày kèm số ngày còn; lô chưa ghi hạn ghi chữ xám như trang lô (L-1, bài bấm 4). */
+function LotExpiry({ exp }: { exp: string | null }) {
+  return exp ? <ExpiryCell exp={exp} alwaysDays /> : <span className="text-muted-foreground">Chưa ghi hạn</span>
+}
+
 /** Thẻ một lô trên điện thoại: số lô, mã, hạn, tồn, nơi đang ở, tình trạng. */
 function LotMobileCard({ lot }: { lot: LotListItem }) {
   const { text } = lotSitesText(lot)
@@ -332,7 +339,7 @@ function LotMobileCard({ lot }: { lot: LotListItem }) {
         {lot.product.code} · {lot.product.name}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <ExpiryCell exp={lot.exp_date} alwaysDays />
+        <LotExpiry exp={lot.exp_date} />
         <span className="tabular-nums">
           {formatQuantity(lot.qty)} {lot.product.unit}
         </span>
