@@ -169,7 +169,7 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
     lot_ids = {v for line in lines for v in (line.get("lot_id"), line.get("to_lot_id")) if v is not None}
     unit_ids = {line["entry_unit_id"] for line in lines if line.get("entry_unit_id") is not None}
     brands = {r[0] for r in db.query(ProductBrand.id).filter(ProductBrand.id.in_(brand_ids)).all()} if brand_ids else set()
-    lots = {r[0] for r in db.query(StockLot.id).filter(StockLot.id.in_(lot_ids)).all()} if lot_ids else set()
+    lots = dict(db.query(StockLot.id, StockLot.product_id).filter(StockLot.id.in_(lot_ids)).all()) if lot_ids else {}
     entry_unit_names = dict(db.query(Unit.id, Unit.name).filter(Unit.id.in_(unit_ids)).all()) if unit_ids else {}
     entry_units = set(entry_unit_names)
     units = _unit_map(db)
@@ -205,6 +205,10 @@ def _sync_lines(db: Session, doc: StockDoc, lines: list[dict], actor_id: int) ->
         for key in ("lot_id", "to_lot_id"):
             if values.get(key) is not None and values[key] not in lots:
                 raise HTTPException(400, f"{where}: lô không tồn tại")
+            #  An toàn dữ liệu (bấm dev 4f67e69df, A1 29/12): lô phải là lô của chính mã trên dòng, ở mọi loại phiếu và nhận hàng
+            #  (mọi đường lập phiếu đều qua hàm này).
+            if values.get(key) is not None and lots[values[key]] != product.id:
+                raise HTTPException(400, f"{where}: lô không thuộc mã {product.code}")
         if values.get("entry_unit_id") is not None and values["entry_unit_id"] not in entry_units:
             raise HTTPException(400, f"{where}: đơn vị giao dịch không tồn tại")
 

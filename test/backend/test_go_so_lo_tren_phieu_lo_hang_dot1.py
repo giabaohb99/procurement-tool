@@ -239,3 +239,25 @@ def test_lots_match_chi_nguoi_lap_phieu_hoac_nhan_hang(env, client_as):  # noqa:
     for user in (maker, editor, receiver):
         res = client_as(user).get("/api/stock/lots/match", params=params)
         assert res.status_code == 200 and res.json()["data"] == {"exact": [], "similar": []}
+
+
+def test_lo_cua_ma_khac_thi_400_neu_dong(env):
+    """An toàn dữ liệu (bấm dev 4f67e69df): lot_id phải là lô của chính mã trên dòng, ở mọi loại phiếu."""
+    from app.modules.stock import lot_service
+
+    other = lot_service.ensure_lots(env.db, env.nhan, None, [{"lot_no": "L-MA-KHAC"}])[0]
+    for doc_type, reason in ((1, "NHAP_KHAC"), (2, "XUAT_KHAC")):
+        with pytest.raises(HTTPException) as err:
+            make_doc(env, doc_type, reason, [{"qty": "1"}, {"qty": "1", "lot_id": other.id}])
+        assert err.value.status_code == 400 and err.value.detail.startswith("Dòng 2: lô không thuộc mã")
+
+
+def test_cau_hoi_phieu_khong_ncc_khong_noi_noi_lam_ra_khac(env):
+    """L-5 (bấm dev): phiếu không có nhà cung cấp hỏi *có nhiều lô cùng số*, không nói *nơi làm ra khác*."""
+    from app.modules.stock import lot_service
+
+    lot_service.ensure_lots(env.db, env.chai, None, [{"lot_no": "L-CAU"}])
+    lot_service.ensure_lots(env.db, env.chai, env.supplier.id, [{"lot_no": "L-CAU"}])
+    with pytest.raises(lot_service.LotAmbiguous) as err:
+        make_doc(env, 1, "NHAP_KHAC", [{"qty": "1", "lot_no": "L-CAU"}])
+    assert err.value.detail == "Dòng 1: có nhiều lô cùng số L-CAU, chọn một lô"
