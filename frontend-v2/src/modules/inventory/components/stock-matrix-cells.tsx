@@ -91,3 +91,15 @@ export function ProductCodeLink({ code, siteId, children }: { code: string; site
 export function TableLegend({ children }: { children: ReactNode }) {
   return <div className="border-t px-1 pt-2 text-xs text-muted-foreground">{children}</div>
 }
+
+/** Bảng nhỏ trong thẻ của trang chi tiết (*Số lượng ở …*, *Các lô của mã này*). */
+export function MiniTable({ head, children }: { head: ReactNode; children: ReactNode }) {
+  return (
+    <div className="mt-2 overflow-x-auto">
+      <table className="w-full text-xs [&_td]:border-b [&_td]:px-2 [&_td]:py-1.5 [&_th]:border-b [&_th]:bg-muted/60 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-medium">
+        <thead>{head}</thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  )
+}

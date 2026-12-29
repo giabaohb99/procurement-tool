@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildLotReportUrl, lotSitesText, lotStatus, parseLotState } from './lot-list'
+import {
+  buildLotReportUrl,
+  LOT_LIST_SORT_KEYS,
+  LOT_MOVES_SORT_KEYS,
+  lotSitesText,
+  lotStatus,
+  parseLotState,
+  toServerSort,
+} from './lot-list'
 
 const product = { id: 5, code: 'DEMO-NAP01', name: 'Nắp DEMO', unit: 'Cái' }
 
@@ -11,6 +19,8 @@ describe('lotStatus: cột Tình trạng của lô', () => {
 
   it('không dùng được, đã hết hạn, sắp hết hạn, dùng được', () => {
     expect(lotStatus({ qty: 5, is_usable: false, days_left: 200 }).text).toBe('Không dùng được')
+    expect(lotStatus({ qty: 5, is_usable: false, days_left: -2 }).text).toBe('Không dùng được, đã hết hạn')
+    expect(lotStatus({ qty: 5, is_usable: false, days_left: 10 }).text).toBe('Không dùng được, sắp hết hạn')
     expect(lotStatus({ qty: 5, is_usable: true, days_left: -1 }).text).toBe('Đã hết hạn')
     expect(lotStatus({ qty: 5, is_usable: true, days_left: 0 }).text).toBe('Sắp hết hạn')
     expect(lotStatus({ qty: 5, is_usable: true, days_left: 30 }).text).toBe('Sắp hết hạn')
@@ -48,14 +58,29 @@ describe('buildLotReportUrl: Xuất Excel sang KB05 cùng bộ lọc', () => {
   ]
 
   it('đặt tham số theo loại ô lọc của báo cáo', () => {
-    const url = new URL(buildLotReportUrl(specs, { q: 'L01', warehouseId: 5, companyId: 2, supplierId: 9, productId: 3 }), 'http://x')
+    const url = new URL(buildLotReportUrl(specs, { q: 'L01', warehouseId: 5, companyId: 2, productId: 3 }), 'http://x')
     expect(url.pathname).toBe('/inventory/reports/KB05')
-    expect(Object.fromEntries(url.searchParams)).toEqual({ warehouse_id: '5', company_id: '2', supplier_id: '9', q: 'L01' })
+    //  Không mang Nơi làm ra dù KB05 có ô đó (mục 9 điểm 9).
+    expect(Object.fromEntries(url.searchParams)).toEqual({ warehouse_id: '5', company_id: '2', q: 'L01' })
   })
 
   it('chưa có danh sách ô lọc hoặc không lọc gì thì chỉ mở báo cáo', () => {
     expect(buildLotReportUrl(undefined, { warehouseId: 5 })).toBe('/inventory/reports/KB05')
     expect(buildLotReportUrl(specs, {})).toBe('/inventory/reports/KB05')
+  })
+})
+
+describe('toServerSort', () => {
+  it('dấu trừ là giảm, không chọn cột thì để máy chủ xếp mặc định', () => {
+    expect(toServerSort('qty', 'desc')).toBe('-qty')
+    expect(toServerSort('lot_no', 'asc')).toBe('lot_no')
+    expect(toServerSort('', 'desc')).toBeUndefined()
+  })
+
+  it('bỏ tên cột ngoài danh sách cho phép', () => {
+    expect(toServerSort('abc', 'asc', LOT_LIST_SORT_KEYS)).toBeUndefined()
+    expect(toServerSort('qty', 'desc', LOT_LIST_SORT_KEYS)).toBe('-qty')
+    expect(toServerSort('qty', 'desc', LOT_MOVES_SORT_KEYS)).toBeUndefined()
   })
 })
 

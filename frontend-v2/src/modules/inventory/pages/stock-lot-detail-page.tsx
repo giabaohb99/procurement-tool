@@ -6,7 +6,10 @@ import { usePermission } from '@/core/authorization/use-permission'
 import { AuditTimeline } from '@/shared/audit'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { COMPACT_PAGE_SIZE, COMPACT_PAGINATION, DataTable, type DataTableColumn } from '@/shared/data-table'
+import { useUrlRangeParam } from '@/shared/hooks/use-url-range-param'
+import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import { Button } from '@/shared/ui/button'
+import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { DetailPageHeader } from '@/shared/ui/detail-page-header'
 import { ErrorState } from '@/shared/ui/error-state'
 import { FormCard } from '@/shared/ui/form-card'
@@ -20,11 +23,13 @@ import { LotStatusBadge } from '../components/lot-status-badge'
 import { serialColumns } from '../components/serial-columns'
 import { SerialHistoryDialog } from '../components/serial-history-dialog'
 import { StockLotDialog } from '../components/stock-lot-dialog'
+import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useStockLotDetail, useStockLotMoves } from '../hooks/use-stock-lot-list'
 import { useStockSerials } from '../hooks/use-stock-serials'
 import type { LotBalance, LotDetail, LotMove } from '../types/stock-lot-list'
 import type { StockSerialRow } from '../types/stock-serial'
 import { daysUntil } from '../utils/lot-expiry'
+import { LOT_MOVES_SORT_KEYS, toServerSort } from '../utils/lot-list'
 
 const httpStatus = (error: unknown) => (error as { response?: { status?: number } } | null)?.response?.status
 
@@ -86,7 +91,7 @@ export function StockLotDetailPage() {
       <div className="space-y-4">
         <LotInfoCard lot={lot} />
         <LotBalancesCard lot={lot} />
-        {lot.balances.some((row) => row.serial_count > 0) && <LotSerialsCard lot={lot} />}
+        <LotSerialsCard lot={lot} />
         <LotMovesCard lotId={lot.id} />
         <AuditTimeline entity="stock_lot" entityId={lot.id} showMessage dense />
       </div>
@@ -218,6 +223,8 @@ function LotSerialsCard({ lot }: { lot: LotDetail }) {
     () => serialColumns({ linkDoc: can('stock_doc', 'read') }).filter((column) => column.key !== 'lot_no'),
     [can],
   )
+  //  Dựa vào số seri của lô (gồm cả seri đã ra), không dựa vào dòng tồn: lô xuất hết vẫn còn lịch sử seri (rà Agent 4).
+  if (!isLoading && !isError && (data?.total ?? 0) === 0) return null
   return (
     <FormCard title="Số seri của lô" icon={Barcode}>
       <DataTable
@@ -251,16 +258,32 @@ function LotSerialsCard({ lot }: { lot: LotDetail }) {
 function LotMovesCard({ lotId }: { lotId: number }) {
   const { can } = usePermission()
   const canOpenDoc = can('stock_doc', 'read')
-  const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState<number>(COMPACT_PAGE_SIZE)
-  const { data, isLoading, isError } = useStockLotMoves(lotId, page, pageSize)
+  //  Sắp xếp và khoảng ngày nằm trên đường dẫn, mỗi bảng một tiền tố (plan 0.3 mục 5.2, 5.3).
+  const { sortBy, sortDir, handleSortChange } = useUrlSort('phieu.')
+  const [dateFrom, dateTo, setDateRange] = useUrlRangeParam('phieu.from', 'phieu.to')
+  const query = {
+    ...(toServerSort(sortBy, sortDir, LOT_MOVES_SORT_KEYS) && { sort: toServerSort(sortBy, sortDir, LOT_MOVES_SORT_KEYS) }),
+    ...(dateFrom && { date_from: dateFrom }),
+    ...(dateTo && { date_to: dateTo }),
+  }
+  const [page, setPage] = usePageResetOnFilterChange([JSON.stringify(query)])
+  const { data, isLoading, isError } = useStockLotMoves(lotId, page, pageSize, query)
+  //  Khóa dòng: id dòng sổ khi máy chủ có; chưa có thì theo trang và vị trí, vì phiếu chuyển ra hai dòng cùng `doc_id`.
+  const rows = useMemo(
+    () => data?.items.map((move, index) => ({ ...move, rowKey: move.id ?? `${data.page}-${index}` })),
+    [data],
+  )
+  //  *Tồn sau* là tồn ngay sau phiếu theo thứ tự thời gian: xếp theo cột khác thì số vẫn giữ, ghi chú dưới bảng.
+  const byDate = !LOT_MOVES_SORT_KEYS.has(sortBy) || sortBy === 'doc_date'
   const qty = (value: number) => (value ? <span className="tabular-nums">{formatQuantity(value)}</span> : '')
-  const columns: DataTableColumn<LotMove>[] = [
-    { key: 'doc_date', header: 'Ngày', width: 104, cell: (r) => formatDate(r.doc_date) },
+  const columns: DataTableColumn<LotMove & { rowKey: string | number }>[] = [
+    { key: 'doc_date', header: 'Ngày', width: 104, sortable: true, sortDescFirst: true, cell: (r) => formatDate(r.doc_date) },
     {
       key: 'doc_code',
       header: 'Số phiếu',
       width: 150,
+      sortable: true,
       cell: (r) =>
         canOpenDoc ? (
           <Link to={appRoutes.inventory.stockDocDetail(r.doc_id)} className="font-semibold text-primary hover:underline">
@@ -271,8 +294,8 @@ function LotMovesCard({ lotId }: { lotId: number }) {
         ),
     },
     { key: 'reason', header: 'Lý do', width: 160, wrap: true, cell: (r) => r.reason },
-    { key: 'qty_in', header: 'Nhập', width: 96, align: 'right', headerAlign: 'right', cell: (r) => qty(r.qty_in) },
-    { key: 'qty_out', header: 'Xuất', width: 96, align: 'right', headerAlign: 'right', cell: (r) => qty(r.qty_out) },
+    { key: 'qty_in', header: 'Nhập', width: 96, align: 'right', headerAlign: 'right', sortable: true, sortDescFirst: true, cell: (r) => qty(r.qty_in) },
+    { key: 'qty_out', header: 'Xuất', width: 96, align: 'right', headerAlign: 'right', sortable: true, sortDescFirst: true, cell: (r) => qty(r.qty_out) },
     {
       key: 'balance_after',
       header: 'Tồn sau của lô',
@@ -288,12 +311,19 @@ function LotMovesCard({ lotId }: { lotId: number }) {
       <DataTable
         idColumn={false}
         columns={columns}
-        rows={data?.items}
-        getRowId={(r) => `${r.doc_id}-${r.doc_code}`}
+        rows={rows}
+        getRowId={(r) => r.rowKey}
         isLoading={isLoading}
         isError={isError}
         emptyMessage="Lô này chưa có phiếu kho nào bạn được xem."
         storageKey="inventory.stock-lot.moves"
+        sortBy={sortBy}
+        sortDir={sortDir}
+        onSortChange={handleSortChange}
+        mobileSort
+        filtersActive={Boolean(dateFrom || dateTo)}
+        onResetFilters={() => setDateRange('', '')}
+        toolbar={<DateRangePicker from={dateFrom} to={dateTo} onChange={setDateRange} placeholder="Ngày phiếu từ… đến…" />}
         pagination={{
           ...COMPACT_PAGINATION,
           page,
@@ -307,6 +337,9 @@ function LotMovesCard({ lotId }: { lotId: number }) {
           unitLabel: 'phiếu',
         }}
       />
+      {!byDate && (data?.items.length ?? 0) > 0 && (
+        <p className="mt-2 text-xs text-muted-foreground">Tồn sau tính theo thứ tự ngày.</p>
+      )}
     </FormCard>
   )
 }

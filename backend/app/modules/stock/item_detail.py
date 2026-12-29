@@ -127,7 +127,7 @@ def _period_expense(db: Session, product: Product, base, date_from, date_to, bra
 
 
 def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: list[int] | None, params: dict,
-                      with_serials: bool = False):
+                      with_serials: bool = False, with_moves: bool = True):
     db = viewer.db
     today = vn_today()
     date_from = _parse_date(params.get("date_from"), today.replace(day=1))
@@ -173,6 +173,9 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
                   "closing_value": opening_value + in_value - out_value + adjust_value,
                   "scrap_value": Decimal(str(scrap_value or 0))}
 
+    if not with_moves:     # màn Lô hàng đợt 1 đọc bảng phiếu ở `GET items/{code}/moves`
+        return period, None, None, {"qty": None, "value": None}
+
     #  R7 (plan 261223 bản 0.4): lọc `serial` ở bảng phiếu là lịch sử vào ra của một cái, bỏ giới hạn kỳ. Cột *Tồn sau* tính trên
     #  mọi dòng sổ của mã (đúng phạm vi, bộ lọc) rồi mới giữ các dòng có seri đó, nên số tồn vẫn đúng; không có dòng tồn đầu kỳ.
     keep_lines = None
@@ -182,40 +185,15 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
         opening_qty = opening_value = ZERO
         internal = internal_doc_ids(rows)
 
-    docs = {d.id: d for d in db.query(StockDoc).filter(StockDoc.id.in_({r.doc_id for r in rows} or {0})).all()}
-    reasons = dict(db.query(StockReason.id, StockReason.name).filter(
-        StockReason.id.in_({d.reason_id for d in docs.values() if d.reason_id} or {0})).all())
-    #  L8 chạy thử 14/12: dòng của phiếu hủy ghi *Hủy phiếu <số gốc>*, không mang nhãn loại của phiếu gốc (tồn đi ngược chiều).
-    origin_ids = {d.reverses_doc_id for d in docs.values() if d.reverses_doc_id}
-    origins = {i: (n or c) for i, n, c in db.query(StockDoc.id, StockDoc.doc_no, StockDoc.code)
-               .filter(StockDoc.id.in_(origin_ids or {0}))}
-
-    def _reason(doc) -> str:
-        if doc is None:
-            return ""
-        if doc.reverses_doc_id:
-            return f"Hủy phiếu {origins.get(doc.reverses_doc_id, '')}".strip()
-        return reasons.get(doc.reason_id, "")
-
+    describe = doc_describer(db, rows)
     moves, balance_qty, balance_value = [], opening_qty, opening_value
     for r in rows:
-        qty, amount = Decimal(str(r.qty or 0)), Decimal(str(r.amount or 0))
         prev_qty, prev_value = balance_qty, balance_value
-        balance_qty += qty
-        balance_value += amount
-        doc = docs.get(r.doc_id)
-        row_money = viewer.sees_money({r.company_id})
-        sub = tree.by_id.get(r.warehouse_id)
-        moves.append({"id": r.id, "date": r.doc_date, "doc_id": r.doc_id, "doc_code": (doc.doc_no or doc.code) if doc else "",
-                      "reason": _reason(doc), "is_reversal": bool(doc and doc.reverses_doc_id),
-                      "reverses_doc_id": doc.reverses_doc_id if doc else None, "sub_label": sub.name if sub else "",
-                      "in_qty": qty if qty > 0 else ZERO, "out_qty": -qty if qty < 0 else ZERO, "balance_qty": balance_qty,
-                      "unit_cost": Decimal(str(r.unit_cost or 0)) if row_money else None,
-                      "in_value": amount if row_money and amount > 0 else (ZERO if row_money else None),
-                      "out_value": -amount if row_money and amount < 0 else (ZERO if row_money else None),
-                      "balance_value": balance_value if money else None, "internal": r.doc_id in internal,
-                      "source_label": doc.source_code if doc else "", "source_url": _source_url(doc),
-                      "doc_line_id": r.doc_line_id, "_before": (prev_qty, prev_value)})
+        balance_qty += Decimal(str(r.qty or 0))
+        balance_value += Decimal(str(r.amount or 0))
+        move = move_dict(viewer, tree, r, describe, balance_qty, balance_value, money, internal)
+        move["_before"] = (prev_qty, prev_value)
+        moves.append(move)
     if keep_lines is not None:
         moves = [m for m in moves if m["doc_line_id"] in keep_lines]
     #  Trang 1 = các dòng MỚI nhất của kỳ, trang sau lùi dần; trong trang xếp cũ trước (ngày, giờ ghi sổ, id tăng dần) để cột
@@ -233,6 +211,47 @@ def _period_and_moves(viewer: Viewer, product: Product, tree, warehouse_ids: lis
     if keep_lines is not None:
         opening = {"qty": None, "value": None}
     return period, chunk, len(moves), opening
+
+
+def doc_describer(db: Session, rows):
+    """Phiếu và lý do của các dòng sổ: trả hàm `doc_id -> (phiếu, chữ lý do)`. Dùng chung cho chi tiết mã và đường `moves`."""
+    docs = {d.id: d for d in db.query(StockDoc).filter(StockDoc.id.in_({r.doc_id for r in rows} or {0})).all()}
+    reasons = dict(db.query(StockReason.id, StockReason.name).filter(
+        StockReason.id.in_({d.reason_id for d in docs.values() if d.reason_id} or {0})).all())
+    #  L8 chạy thử 14/12: dòng của phiếu hủy ghi *Hủy phiếu <số gốc>*, không mang nhãn loại của phiếu gốc (tồn đi ngược chiều).
+    origin_ids = {d.reverses_doc_id for d in docs.values() if d.reverses_doc_id}
+    origins = {i: (n or c) for i, n, c in db.query(StockDoc.id, StockDoc.doc_no, StockDoc.code)
+               .filter(StockDoc.id.in_(origin_ids or {0}))}
+
+    def describe(doc_id):
+        doc = docs.get(doc_id)
+        if doc is None:
+            return None, ""
+        if doc.reverses_doc_id:
+            return doc, f"Hủy phiếu {origins.get(doc.reverses_doc_id, '')}".strip()
+        return doc, reasons.get(doc.reason_id, "")
+
+    return describe
+
+
+def move_dict(viewer: Viewer, tree, r, describe, balance_qty: Decimal, balance_value: Decimal, money: bool,
+              internal: set[int]) -> dict:
+    """Một dòng bảng phiếu của mã (chưa có `serial_ranges`). Tiền của dòng theo quyền công ty của dòng; `balance_value` theo
+    quyền xem tiền của cả bảng (`money`)."""
+    qty, amount = Decimal(str(r.qty or 0)), Decimal(str(r.amount or 0))
+    doc, reason = describe(r.doc_id)
+    row_money = viewer.sees_money({r.company_id})
+    sub = tree.by_id.get(r.warehouse_id)
+    return {"id": r.id, "date": r.doc_date, "doc_id": r.doc_id, "doc_code": (doc.doc_no or doc.code) if doc else "",
+            "reason": reason, "is_reversal": bool(doc and doc.reverses_doc_id),
+            "reverses_doc_id": doc.reverses_doc_id if doc else None, "sub_label": sub.name if sub else "",
+            "in_qty": qty if qty > 0 else ZERO, "out_qty": -qty if qty < 0 else ZERO, "balance_qty": balance_qty,
+            "unit_cost": Decimal(str(r.unit_cost or 0)) if row_money else None,
+            "in_value": amount if row_money and amount > 0 else (ZERO if row_money else None),
+            "out_value": -amount if row_money and amount < 0 else (ZERO if row_money else None),
+            "balance_value": balance_value if money else None, "internal": r.doc_id in internal,
+            "source_label": doc.source_code if doc else "", "source_url": _source_url(doc),
+            "doc_line_id": r.doc_line_id}
 
 
 def _source_url(doc: StockDoc | None) -> str:
@@ -257,21 +276,22 @@ def _closed_label(po, item) -> str:
     return PO_PROGRESS_STATUS.label_of("completed") if po.status == "completed" else ""
 
 
-def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, company_id: int | None,
-                     warehouse_codes: list[str] | None = None) -> list[dict] | None:
-    """ĐMH của mã trong phạm vi `purchase_order.read` của người xem và đúng `company_id` gửi lên; YCTT chỉ những phiếu trong
-    phạm vi `payment_request.read` (bản rà cụm a, C4). `warehouse_codes`: xem tại một kho vật lý, chỉ dòng có phần giao về các kho này;
-    *Còn về* là phần của kho đó, phần về kho khác ở `remaining_elsewhere_qty` (Y5).
-    Đơn đã đóng vẫn liệt kê để xem lịch sử nhưng *Còn về* là 0, nên cộng cột ra đúng thẻ *ĐMH đang về* (S-VE 22/12).
-    Số theo đơn vị của dòng ĐMH; `remaining_stock_qty` đổi *Còn về* sang đơn vị tồn, trống khi mã chưa có quy cách với đơn vị đó."""
+def can_see_orders(viewer: Viewer, money_visible: bool) -> bool:
+    """Bảng ĐMH của mã cần xem tiền, quyền xem ĐMH và yêu cầu thanh toán (G5)."""
     db, user = viewer.db, viewer.user
-    if not (money_visible and user_has_permission(db, user, "purchase_order", "read")
-            and user_has_permission(db, user, "payment_request", "read")):
-        return None
+    return bool(money_visible and user_has_permission(db, user, "purchase_order", "read")
+                and user_has_permission(db, user, "payment_request", "read"))
+
+
+def po_lines(viewer: Viewer, product: Product, company_id: int | None, warehouse_codes: list[str] | None,
+             date_from: date | None = None, date_to: date | None = None, recent_only: bool = True) -> list[tuple]:
+    """Các dòng ĐMH của mã trong phạm vi `purchase_order.read`, mới nhất trước: `(dòng, đơn, còn về ở đây, còn về kho khác)`.
+    `recent_only`: chỉ `PO_ROWS` dòng gần nhất cộng mọi dòng còn về (thẻ ĐMH của chi tiết mã); không thì mọi dòng trong kỳ
+    `date_from`..`date_to` theo Ngày đặt (đường `items/{code}/purchase-orders`)."""
     from app.core.scoping import apply_scope
-    from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
     from app.modules.purchase_order.model import POItem, PurchaseOrder
 
+    db, user = viewer.db, viewer.user
     is_open = case((open_po_line(), 1), else_=0)
     query = (db.query(POItem, PurchaseOrder, is_open).join(PurchaseOrder, PurchaseOrder.id == POItem.po_id)
              .filter(normalized(POItem.product_code) == normalize_code(product.code),
@@ -279,12 +299,18 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
     query = apply_scope(query, PurchaseOrder, "purchase_order", user, viewer.profile, "read")
     if company_id is not None:
         query = query.filter(PurchaseOrder.company_id == company_id)
+    if date_from is not None:
+        query = query.filter(PurchaseOrder.order_date >= date_from.isoformat())
+    if date_to is not None:
+        query = query.filter(PurchaseOrder.order_date <= date_to.isoformat(), PurchaseOrder.order_date != "")
     here = None if warehouse_codes is None else {normalize_code(c) for c in warehouse_codes}
     if here is not None:
         query = query.filter(delivers_to(here))
     newest = (PurchaseOrder.order_date.desc(), PurchaseOrder.id.desc(), POItem.id.desc())
-    recent = {item.id for item, _, _ in query.order_by(*newest).limit(PO_ROWS)}
-    items = query.filter(or_(open_po_line(), POItem.id.in_(recent or {0}))).order_by(*newest).all()
+    if recent_only:
+        recent = {item.id for item, _, _ in query.order_by(*newest).limit(PO_ROWS)}
+        query = query.filter(or_(open_po_line(), POItem.id.in_(recent or {0})))
+    items = query.order_by(*newest).all()
     remaining_here = {item.id: Decimal(str(item.qty_remaining or 0)) if line_open else ZERO for item, _, line_open in items}
     elsewhere: dict[int, Decimal] = {}
     if here is not None and items:
@@ -301,10 +327,32 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
             if remaining_here[item.id] or (codes or {normalize_code(item.warehouse_code)}) & here:
                 shown.append((item, po, line_open))
         items = shown
-    if not items:
+    return [(item, po, remaining_here[item.id], elsewhere.get(item.id, ZERO)) for item, po, _ in items]
+
+
+def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, company_id: int | None,
+                     warehouse_codes: list[str] | None = None) -> list[dict] | None:
+    """ĐMH của mã trong phạm vi `purchase_order.read` của người xem và đúng `company_id` gửi lên; YCTT chỉ những phiếu trong
+    phạm vi `payment_request.read` (bản rà cụm a, C4). `warehouse_codes`: xem tại một kho vật lý, chỉ dòng có phần giao về các kho này;
+    *Còn về* là phần của kho đó, phần về kho khác ở `remaining_elsewhere_qty` (Y5).
+    Đơn đã đóng vẫn liệt kê để xem lịch sử nhưng *Còn về* là 0, nên cộng cột ra đúng thẻ *ĐMH đang về* (S-VE 22/12).
+    Số theo đơn vị của dòng ĐMH; `remaining_stock_qty` đổi *Còn về* sang đơn vị tồn, trống khi mã chưa có quy cách với đơn vị đó."""
+    if not can_see_orders(viewer, money_visible):
+        return None
+    return po_rows(viewer, product, po_lines(viewer, product, company_id, warehouse_codes))
+
+
+def po_rows(viewer: Viewer, product: Product, lines: list[tuple]) -> list[dict]:
+    """Dựng dòng bảng ĐMH (phiếu nhập, YCTT, phần đã trả, quy đổi đơn vị tồn) cho các dòng của `po_lines`, giữ thứ tự."""
+    from app.core.scoping import apply_scope
+    from app.modules.payment_request.model import PaymentRequest, PaymentRequestLine
+    from app.modules.purchase_order.model import POItem
+
+    db, user = viewer.db, viewer.user
+    if not lines:
         return []
-    po_ids = {po.id for _, po, _ in items}
-    po_codes = {po.code for _, po, _ in items}
+    po_ids = {po.id for _, po, _, _ in lines}
+    po_codes = {po.code for _, po, _, _ in lines}
     receipts = defaultdict(list)
     #  Chỉ phiếu có dòng của mã này: một ĐMH nhiều mã thì phiếu nhập của mã khác không thuộc bảng của mã (N12, demo 21/12).
     has_item = db.query(StockDocLine.id).filter(StockDocLine.doc_id == StockDoc.id,
@@ -324,9 +372,9 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
             paid[line.po_code] += Decimal(str(line.amount or 0))
     po_totals = {pid: Decimal(str(t or 0)) for pid, t in db.query(POItem.po_id, func.sum(POItem.base_amount))
                  .filter(POItem.po_id.in_(po_ids)).group_by(POItem.po_id)}
-    factors = stock_factors(db, {(product.code, item.unit, po.supplier_code) for item, po, _ in items})
+    factors = stock_factors(db, {(product.code, item.unit, po.supplier_code) for item, po, _, _ in lines})
     out = []
-    for item, po, _ in items:
+    for item, po, remaining, elsewhere in lines:
         factor = factors[(normalize_code(product.code), normalize_code(item.unit), (po.supplier_code or "").strip())]
         total = po_totals.get(po.id, ZERO)
         #  Màn kho ghi tiền bằng đồng: dòng ngoại tệ quy theo tỷ giá của dòng (rỗng thì của đơn), như `opening_import`.
@@ -336,8 +384,8 @@ def _purchase_orders(viewer: Viewer, product: Product, money_visible: bool, comp
                     "order_date": date.fromisoformat(po.order_date) if po.order_date else None,
                     "ordered_qty": Decimal(str(item.qty_order or 0)), "received_qty": Decimal(str(item.qty_received or 0)),
                     "unit_name": (item.unit or "").strip(),
-                    "remaining_stock_qty": remaining_here[item.id] * factor if factor is not None else None,
-                    "remaining_qty": remaining_here[item.id], "remaining_elsewhere_qty": elsewhere.get(item.id, ZERO),
+                    "remaining_stock_qty": remaining * factor if factor is not None else None,
+                    "remaining_qty": remaining, "remaining_elsewhere_qty": elsewhere,
                     "closed_label": _closed_label(po, item), "unit_price": (Decimal(str(item.price or 0)) * rate).quantize(Decimal("0.0001")),
                     "amount": Decimal(str(item.base_amount or 0)) or (Decimal(str(item.amount or 0)) * rate).quantize(Decimal("0.01")), "receipts": receipts.get(po.id, []),
                     "payment_requests": requests.get(po.code, []),
@@ -398,7 +446,12 @@ def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
     transit = transit_lines(viewer, tree, product.id, param_int(params, "brand_id"), param_int(params, "company_id"),
                             site.id if site is not None else None)
     serials = item_serials.has_serials(db, product.id)
-    period, moves, moves_total, moves_opening = _period_and_moves(viewer, product, tree, warehouse_ids, params, serials)
+    #  Màn Lô hàng đợt 1 (plan 261229 bản 0.3) đọc bảng phiếu và bảng ĐMH ở hai đường riêng có trang, lọc, xếp: gửi
+    #  `with_moves=0`, `with_orders=0` thì không tính hai khối đó (khóa trả None). Không gửi thì như cũ (màn Quét mã, Trợ lý).
+    with_moves = str(params.get("with_moves") or "1").strip() != "0"
+    with_orders = str(params.get("with_orders") or "1").strip() != "0"
+    period, moves, moves_total, moves_opening = _period_and_moves(viewer, product, tree, warehouse_ids, params, serials,
+                                                                  with_moves)
     kpi = _kpi(viewer, product, site, params, tree)
     _add_serial_counts(viewer, product, site, tree, warehouse_ids, params, kpi, sub_out, serials)
     return {"product": {"id": product.id, "code": product.code, "name": product.name, "brand_name": "",   # tồn tách theo thương hiệu ở `subs`
@@ -408,6 +461,7 @@ def build_item_detail(viewer: Viewer, product_code: str, params: dict) -> dict:
             "has_serials": serials, "kpi": kpi, "subs": sub_out, "transit": transit, "period": period, "moves": moves, "moves_total": moves_total,
             "moves_opening_qty": moves_opening["qty"], "moves_opening_value": moves_opening["value"],
             "purchase_orders": _purchase_orders(viewer, product, period is not None, param_int(params, "company_id"),
-                                                [w.code for w in [site, *tree.subs_of.get(site.id, [])]] if site is not None else None),
+                                                [w.code for w in [site, *tree.subs_of.get(site.id, [])]] if site is not None else None)
+            if with_orders else None,
             "can_see_value": viewer.can_value, "can_see_incoming": viewer.can_incoming,
             "scope_message": viewer.scope_message}

@@ -1,5 +1,5 @@
 import { apiGet } from '@/core/api'
-import type { LotDetail, LotListParams, LotListResult, LotMovesPage } from '../types/stock-lot-list'
+import type { LotDetail, LotListParams, LotListResult, LotMovesPage, LotMovesQuery } from '../types/stock-lot-list'
 import { mockListLots, mockLotDetail, mockLotMoves } from './stock-lot-list-mock'
 
 /**
@@ -19,8 +19,8 @@ export const stockLotListApi = {
           params: { ...params, include_empty: params.include_empty ? 1 : undefined },
         }),
   detail: (id: number) => (isMock() ? mockLotDetail(id) : apiGet<LotDetail>(`/api/stock/lots/${id}/detail`)),
-  moves: (id: number, page: number, pageSize: number) =>
+  moves: (id: number, page: number, pageSize: number, query: LotMovesQuery = {}) =>
     isMock()
-      ? mockLotMoves(id, page, pageSize)
-      : apiGet<LotMovesPage>(`/api/stock/lots/${id}/moves`, { params: { page, page_size: pageSize } }),
+      ? mockLotMoves(id, page, pageSize, query)
+      : apiGet<LotMovesPage>(`/api/stock/lots/${id}/moves`, { params: { page, page_size: pageSize, ...query } }),
 }

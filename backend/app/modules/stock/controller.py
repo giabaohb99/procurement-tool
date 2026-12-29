@@ -393,6 +393,9 @@ def create_stock_doc(data: StockDocCreate, background_tasks: BackgroundTasks, db
     values = data.model_dump()
     try:
         doc = doc_service.create_doc(db, _strip_money(values, values.get("doc_type"), True), user.id)
+    except lot_service.LotAmbiguous as exc:      # số lô gõ trùng nhiều nơi làm ra: trả danh sách để chọn (Lô hàng đợt 1)
+        db.rollback()
+        return exc.response()
     except HTTPException:
         db.rollback()   # dòng sai làm dừng giữa chừng: không để lại đầu phiếu mồ côi
         raise
@@ -511,6 +514,9 @@ def update_stock_doc(doc_id: int, data: StockDocUpdate, db: Session = Depends(ge
     values = _strip_money(values, values.get("doc_type") or doc.doc_type, _can_see_value(db, user, doc.id))
     try:
         doc_service.update_doc(db, doc, values, user.id)
+    except lot_service.LotAmbiguous as exc:      # số lô gõ trùng nhiều nơi làm ra: trả danh sách để chọn (Lô hàng đợt 1)
+        db.rollback()
+        return exc.response()
     except HTTPException:
         db.rollback()   # không ghi dở dang nửa phiếu
         raise

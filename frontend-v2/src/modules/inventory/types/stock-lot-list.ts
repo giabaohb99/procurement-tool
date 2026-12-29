@@ -15,6 +15,12 @@ export interface LotListParams {
   state?: LotListState
   /** Gồm cả lô đã hết hàng. */
   include_empty?: boolean
+  /** Khoảng Hạn dùng, Ngày sản xuất, tính cả hai đầu (plan 0.3 mục 5.3). */
+  exp_from?: string
+  exp_to?: string
+  mfg_from?: string
+  mfg_to?: string
+  /** Tên cột, dấu trừ là giảm (mục 5.2); vắng là hạn dùng gần trước. */
   sort?: string
   page?: number
   page_size?: number
@@ -98,6 +104,8 @@ export interface LotDetail {
 }
 
 export interface LotMove {
+  /** Id dòng sổ; máy chủ chưa trả thì màn lấy vị trí dòng làm khóa (phiếu chuyển ra hai dòng cùng `doc_id`). */
+  id?: number
   doc_id: number
   doc_code: string
   doc_date: string
@@ -107,6 +115,13 @@ export interface LotMove {
   qty_in: number
   qty_out: number
   balance_after: number
+}
+
+/** Sắp xếp và lọc ngày của bảng *Phiếu kho của lô* (plan 0.3 mục 5.2, 5.3). */
+export interface LotMovesQuery {
+  sort?: string
+  date_from?: string
+  date_to?: string
 }
 
 export interface LotMovesPage {

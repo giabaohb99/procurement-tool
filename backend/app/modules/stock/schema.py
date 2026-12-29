@@ -34,6 +34,12 @@ class StockDocLineIn(BaseModel):
     brand_id: RefId | None = None
     condition: int = Field(1, ge=1, le=4)
     lot_id: RefId | None = None
+    #  Màn Lô hàng đợt 1 (plan 261229 mục 4, 6): gõ thẳng số lô khi `lot_id` trống; máy tìm hoặc tạo lô lúc LƯU
+    #  (`lot_service.resolve_typed_lots`). Không lưu ba ô này vào dòng.
+    lot_no: Annotated[str, StringConstraints(max_length=50)] | None = None
+    lot_mfg_date: DocDate | None = None
+    lot_exp_date: DocDate | None = None
+    lot_create_new: bool = False          # người dùng chọn *Tạo lô mới cho nơi này* ở hộp hỏi `lot_ambiguous`
     lot_source: int | None = Field(None, ge=0, le=2)   # `LotSource`; bỏ trống thì máy suy từ việc đổi lô (08 mục 4.1)
     owner_type: int = Field(1, ge=1, le=3)
     owner_id: ZeroId = 0

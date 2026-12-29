@@ -12,6 +12,7 @@ trạng hàng, để màn có số trước khi script chuyển dữ liệu ch�
 """
 from collections import defaultdict
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 
 from fastapi import HTTPException
@@ -397,6 +398,13 @@ def _sort_page(rows: list[dict], params: dict, can_value: bool, default: tuple[s
     direction = str(params.get("sort_dir") or "").strip().lower() or default[1]
     if sort_by in MONEY_KEYS and not can_value:
         sort_by = default[0]
+    #  Cột một kho vật lý ở Kho tổng (plan 261229 bản 0.3 mục 5.2): `site_<id>` đọc ô `by_site[id]`; kho không có hàng là ô trống.
+    #  Không dòng nào có ô của kho đó (kho lạ, hoặc kho đang trống) thì về cách xếp mặc định.
+    site_key = (sort_by if sort_by.startswith("site_") and rows and "by_site" in rows[0]
+                and any(sort_by[5:] in r["by_site"] for r in rows) else None)
+    if site_key:
+        for r in rows:
+            r[site_key] = r["by_site"].get(sort_by[5:])
     if rows and sort_by not in rows[0]:
         sort_by = default[0]
     sample = next((r.get(sort_by) for r in rows if r.get(sort_by) is not None), None)
@@ -408,6 +416,9 @@ def _sort_page(rows: list[dict], params: dict, can_value: bool, default: tuple[s
     filled.sort(key=value, reverse=direction == "desc")   # sort ổn định: dòng bằng nhau giữ thứ tự khóa phụ
     rows[:] = filled + blank
     total = len(rows)
+    if site_key:
+        for r in rows:
+            r.pop(site_key, None)
     page = max(1, param_int(params, "page") or 1)
     size = min(5000, max(1, param_int(params, "page_size") or 50))
     return rows[(page - 1) * size: page * size], total
@@ -964,6 +975,36 @@ def build_total_matrix(viewer: Viewer, params: dict, *, late_days: int = 7) -> d
             "can_see_incoming": viewer.can_incoming}
 
 
+def _in_last_in_range(rows: list[dict], params: dict) -> list[dict]:
+    """Ô *Nhập gần nhất* của Tồn kho (plan 261229 bản 0.3 mục 5.3): `last_in_from`, `last_in_to` (yyyy-mm-dd, tính cả hai đầu)
+    lọc theo ngày vào gần nhất của dòng; dòng chưa có ngày vào bị loại khi có một trong hai đầu."""
+    bounds = []
+    for key in ("last_in_from", "last_in_to"):
+        raw = str(params.get(key) or "").strip()
+        try:
+            bounds.append(date.fromisoformat(raw) if raw else None)
+        except ValueError:
+            raise HTTPException(400, f"Ngày không hợp lệ: {raw}") from None
+    start, end = bounds
+    if start is None and end is None:
+        return rows
+    if start and end and end < start:
+        raise HTTPException(400, "Đến ngày phải sau từ ngày")
+    return [r for r in rows if r.get("last_in_date") and (start is None or r["last_in_date"] >= start)
+            and (end is None or r["last_in_date"] <= end)]
+
+
+def _last_in_by_item(viewer: Viewer, params: dict) -> dict[tuple, date]:
+    """Ngày vào gần nhất của mỗi (mã, thương hiệu) trên các dòng tồn người xem thấy, cùng lọc công ty: cột và ô lọc *Nhập gần
+    nhất* ở cách xem mỗi mã."""
+    out: dict[tuple, date] = {}
+    for b in _balance_rows(viewer, None, company_id=param_int(params, "company_id")):
+        key = (b.product_id, b.brand_id)
+        if b.last_in_date and (key not in out or b.last_in_date > out[key]):
+            out[key] = b.last_in_date
+    return out
+
+
 def build_lookup(viewer: Viewer, params: dict) -> dict:
     mode = str(params.get("mode") or "item").strip()
     if mode not in ("item", "sub"):
@@ -977,6 +1018,10 @@ def build_lookup(viewer: Viewer, params: dict) -> dict:
                 "arriving_qty", "avg_cost", "value", "min_qty", "level_common", "short_qty", "reorder_qty", "_companies", "scrap_value",
                 "defect_value", "matched_serial")
         rows = [{k: r[k] for k in keep} for r in rows]
+        last_in = _last_in_by_item(viewer, params)
+        for r in rows:
+            r["last_in_date"] = last_in.get((r["product_id"], r["brand_id"]))
+        rows = _in_last_in_range(rows, params)
         kpi = {"items_in_stock": sum(1 for r in rows if r["total_qty"] > 0), "total_value": _sum_money(viewer, rows, "value"),
                "defect_value": _sum_money(viewer, rows, "defect_value"), "scrap_value": _sum_money(viewer, rows, "scrap_value"),
                "short_items": sum(1 for r in rows if (r["short_qty"] or 0) > 0)}
@@ -993,6 +1038,7 @@ def build_lookup(viewer: Viewer, params: dict) -> dict:
         rows = [r for r in rows if r["_defect"] > 0]
     if _flag(params, "pending_qc"):
         rows = [r for r in rows if r["_pending"] > 0]
+    rows = _in_last_in_range(rows, params)
     #  Mã thiếu so với mức của kho vật lý chứa dòng (cùng luật màn 2).
     tree = load_tree(viewer.db)
     company_id = param_int(params, "company_id")

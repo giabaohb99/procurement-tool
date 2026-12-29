@@ -113,6 +113,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## KHO-LO-HANG-DOT1-A6-2912 | Kho: màn Lô hàng đợt 1, Chi tiết một mã và ô Lô trên phiếu
+- status: dang-lam
+- date: 2026-12-29
+- pic: NSU209
+- tag: Kho
+
+Chi tiết một mã: thẻ mới *Các lô của mã này* (số lô, nơi làm ra, hạn dùng, kho, tồn), dòng *Chưa ghi lô* và *Tổng* luôn ở chân bảng để tổng bằng tồn của mã; bấm dòng mở trang của lô. Mọi bảng của trang hiện 10 dòng một trang, chọn được 20 hoặc 50; đổi trang chỉ tải lại bảng đó và màn không nhảy. Bấm tiêu đề cột để sắp xếp trên toàn bộ dữ liệu; Phiếu kho, Đơn mua hàng, Số seri lọc theo khoảng ngày. *Phiếu kho của mã này* xếp mới nhất trước, bỏ hai nút Xem cũ hơn, Xem mới hơn.
+
+Ô Lô ở phiếu nhập và dòng tăng của điều chỉnh: gõ hoặc quét thẳng số lô rồi Enter là sang ô kế. Rời ô thì máy báo lô đã có, lô mới (kèm ô ngày sản xuất, hạn dùng), trùng số ở nơi làm ra khác (chọn dùng lô đó hoặc tạo lô mới), hay gần giống một lô đã có. Lô tạo lúc lưu phiếu, không tạo lúc gõ. Phiếu xuất, chuyển gõ đúng số lô rồi Enter thì chọn luôn, số không có trong kho thì báo.
+
+Đã bấm thử trên máy tạm với máy chủ thật. Còn: hướng dẫn sử dụng Kho; lọc ngày và sắp xếp Số seri chờ phần máy chủ.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `components/stock-item-lots-card.tsx`, `components/stock-item-moves-card.tsx`, `components/stock-item-orders-card.tsx`, `components/stock-lot-input.tsx`, `components/stock-lot-picker.tsx`, `utils/lot-match.ts`, `frontend-v2/src/shared/data-table/compact-pagination.ts`.
+Commit: aa3355f25 và commit kế.
+Deploy: chưa.
+
 ## KHO-LO-HANG-DOT1-A3-2912 | Kho: màn Lô hàng đợt 1, phần máy chủ của Agent 3
 - status: dang-lam
 - date: 2026-12-29
@@ -121,9 +137,17 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
 
 Phần (2), đã xong: đường `GET /api/stock/items/{mã}/lots` cho thẻ *Các lô của mã này* ở Chi tiết một mã. Mỗi lô mỗi kho vật lý một dòng (số lô, nơi làm ra, hạn dùng, số ngày còn, kho, tồn), hạn gần nhất trước, chưa ghi hạn nằm cuối, phân trang ở máy chủ (mặc định 10). Kèm số lô còn hàng, phần tồn chưa ghi lô và tổng tồn của mã cùng bộ lọc, để tổng của thẻ bằng tồn của mã ở mọi kho, công ty, thương hiệu. Cùng phạm vi xem tồn như bảng *Số lượng ở …*; người chỉ có một kho không thấy lô kho khác, kể cả gõ thẳng kho; không trả tiền.
 
-Còn: lưu phiếu kho nhận số lô gõ thẳng (tìm hoặc tạo lô lúc lưu), phân trang bảng phiếu, seri, ĐMH ở chi tiết mã, dữ liệu thử đủ ca.
+Thẻ lô sửa sau rà (29/12): không tính ngăn Chờ hủy, Giữ hộ (kể cả giữ hộ ở Đang vận chuyển), tổng bằng ô tồn của chi tiết mã; thêm sắp xếp theo cột (số lô, nơi làm ra, hạn dùng, kho, tồn), trống luôn cuối.
 
-Mã nguồn: `backend/app/modules/stock/item_lots.py`, `backend/app/modules/stock/warehouse_controller.py` (một đường), `test/backend/test_cac_lo_cua_ma_lo_hang_dot1.py`.
+Phần (1), gõ thẳng số lô trên dòng phiếu: lưu phiếu nhập (và dòng tăng của điều chỉnh) với số lô mà chưa chọn lô thì máy tìm lô cùng số (bỏ khoảng trắng thừa, không phân biệt hoa thường); đúng nơi làm ra của phiếu thì gắn, chỉ có lô của nơi khác hoặc trùng nhiều nơi thì trả danh sách để người dùng chọn hoặc tạo lô mới cho nơi này, chưa có thì tạo lô lúc lưu. Phiếu xuất, chuyển chỉ nhận lô đang có hàng ở kho của phiếu, không tạo lô. Hai người cùng lưu một số lô mới chỉ ra một lô (bài trên MySQL). Xóa nháp hoặc đổi dòng sang lô khác thì gỡ lô không còn ai dùng. Thêm đường tra số lô vừa gõ (cùng số và gần giống) để màn nhắc.
+
+Phần (3), bảng phiếu và bảng ĐMH có trang: đường `GET /api/stock/items/{mã}/moves` trả từng trang của bảng phiếu (mặc định 10 dòng), mới nhất trước, xếp được theo ngày, số phiếu, số nhập, số xuất; cột *Tồn sau* luôn tính theo thứ tự thời gian, không phụ thuộc cách xếp, bằng một câu cộng nhóm nên không nạp cả sổ (đo trên MySQL với 50.000 dòng sổ của một mã: khoảng 130 đến 210 ms mỗi trang, đường chi tiết cũ khoảng 3,5 giây). Đường `GET /api/stock/items/{mã}/purchase-orders` trả mọi dòng ĐMH của mã có trang, lọc theo Ngày đặt, xếp theo Ngày đặt, Số đơn, Còn về; người thiếu quyền nhận cờ ẩn thẻ. Đường chi tiết mã nhận `with_moves=0`, `with_orders=0` để bỏ hai khối đó; không gửi thì như cũ.
+
+Phần (4): Kho tổng xếp được theo cột của từng kho vật lý, kho không có hàng nằm cuối cả hai chiều. Tồn kho lọc theo ngày nhập gần nhất (tính cả hai đầu) ở cả cách xem mỗi mã và cách xem kho con; cách xem mỗi mã có thêm cột ngày nhập gần nhất của mã.
+
+Còn: sắp xếp, lọc ngày ở Số seri; dữ liệu thử đủ ca.
+
+Mã nguồn: `backend/app/modules/stock/item_lots.py`, `backend/app/modules/stock/item_moves.py`, `backend/app/modules/stock/item_detail.py`, `backend/app/modules/stock/stock_matrix.py`, `backend/app/modules/stock/warehouse_controller.py` (ba đường), `backend/app/modules/stock/lot_service.py`, `backend/app/modules/stock/doc_service.py`, `backend/app/modules/stock/schema.py`, `backend/app/modules/stock/controller.py`, `backend/app/modules/stock/lot_controller.py` (một đường), `test/backend/test_cac_lo_cua_ma_lo_hang_dot1.py`, `test/backend/test_go_so_lo_tren_phieu_lo_hang_dot1.py`, `test/backend/test_go_so_lo_dong_thoi_mysql.py`, `test/backend/test_bang_phieu_dmh_co_trang_lo_hang_dot1.py`, `test/backend/test_xep_cot_kho_loc_nhap_gan_nhat_lo_hang_dot1.py`.
 Commit: commit kế.
 Deploy: chưa.
 
