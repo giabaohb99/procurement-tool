@@ -10,10 +10,12 @@ import { DataTable, type DataTableColumn } from '@/shared/data-table'
 import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useSetUrlParams, useUrlParamState } from '@/shared/hooks/use-url-param-state'
+import { useUrlRangeParam } from '@/shared/hooks/use-url-range-param'
 import { useUrlSort } from '@/shared/hooks/use-url-sort'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Checkbox } from '@/shared/ui/checkbox'
+import { DateRangePicker } from '@/shared/ui/date-range-picker'
 import { PageContainer } from '@/shared/ui/page-container'
 import { PageHeader } from '@/shared/ui/page-header'
 import { cn } from '@/shared/utils/cn'
@@ -119,8 +121,10 @@ export function StockLookupPage() {
     setUrlParams({ mode: next === 'item' ? null : 'sub', sub_kind: kind ? String(kind) : null })
   }
   const { sortBy, sortDir, handleSortChange } = useUrlSort()
+  //  Ô *Nhập gần nhất* (plan 261229 bản 0.3 mục 5.3): tìm hàng mới về hoặc nằm lâu. Tồn là số hiện tại nên không lọc theo kỳ.
+  const [lastInFrom, lastInTo, setLastInRange] = useUrlRangeParam('last_in_from', 'last_in_to')
   const [pageSize, setPageSize] = useState<number>(appConfig.defaultPageSize)
-  const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir, mode])
+  const [page, setPage] = usePageResetOnFilterChange([filters, sortBy, sortDir, mode, lastInFrom, lastInTo])
   const [full, setFull] = useState(false)
   //  Chọn để chuyển hủy (bao-CR-810): chỉ ở cách xem kho con; bật thì máy chủ tách dòng theo khóa dòng tồn.
   const canCreateDoc = can('stock_doc', 'create')
@@ -129,7 +133,7 @@ export function StockLookupPage() {
   const [scrapPicks, setScrapPicks] = useState<ScrapPick[]>([])
   const [scrapOpen, setScrapOpen] = useState(false)
   //  Đổi trang, cỡ trang, bộ lọc, cách xếp, cách xem là bỏ hết ô đã chọn (cùng luật màn 2), đặt lại ngay lúc vẽ.
-  const selectionChanged = useHasChanged(JSON.stringify([page, pageSize, filters, sortBy, sortDir, mode, scrapMode]))
+  const selectionChanged = useHasChanged(JSON.stringify([page, pageSize, filters, sortBy, sortDir, mode, scrapMode, lastInFrom, lastInTo]))
   if (selectionChanged && scrapPicks.length > 0) setScrapPicks([])
   if (selectionChanged && scrapOpen) setScrapOpen(false)
   const picks = selectionChanged ? [] : scrapPicks
@@ -149,6 +153,8 @@ export function StockLookupPage() {
     page_size: pageSize,
     ...(sortKey ? { sort_by: sortKey, sort_dir: sortDir } : {}),
     ...(scrapMode ? { by_stock_line: 1 } : {}),
+    ...(lastInFrom ? { last_in_from: lastInFrom } : {}),
+    ...(lastInTo ? { last_in_to: lastInTo } : {}),
   }
   const { data, isLoading, isError, isPlaceholderData } = useStockLookup(mode, params)
   //  Chuỗi tìm là một số seri, còn đúng một dòng: mở chi tiết mã. Đang chọn dòng lập phiếu hủy thì không nhảy trang.
@@ -237,7 +243,7 @@ export function StockLookupPage() {
   ]
 
   //  Cách xem một ngăn là chọn của ô cách xem, không phải bộ lọc: rỗng thì nói ngăn đó chưa có hàng.
-  const filtering = isFiltering({ ...filters, subKind: ALL })
+  const filtering = isFiltering({ ...filters, subKind: ALL }) || Boolean(lastInFrom || lastInTo)
   const emptyMessage =
     buildScopeNotice(data?.scope_message) ??
     (filtering
@@ -254,11 +260,14 @@ export function StockLookupPage() {
     unitLabel: 'dòng',
   }
   const toolbar = (
-    <StockMatrixFilterBar
-      state={filterState}
-      sites={data?.sites}
-      siteLabel="Kho"
-    />
+    <>
+      <StockMatrixFilterBar
+        state={filterState}
+        sites={data?.sites}
+        siteLabel="Kho"
+      />
+      <DateRangePicker from={lastInFrom} to={lastInTo} onChange={setLastInRange} placeholder="Nhập gần nhất từ… đến…" />
+    </>
   )
   const sortProps = { sortBy, sortDir, onSortChange: handleSortChange }
 

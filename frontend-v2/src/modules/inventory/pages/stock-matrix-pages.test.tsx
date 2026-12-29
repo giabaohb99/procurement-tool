@@ -347,6 +347,16 @@ describe('Total stock page (screen 3)', () => {
     await waitFor(() => expect(lastParams('/api/stock/total-matrix')).toMatchObject({ sort_by: 'total_qty', sort_dir: 'desc' }))
   })
 
+  it('sorts by name ascending first and by a site column descending first (plan 261229 0.3, 5.2)', async () => {
+    const user = userEvent.setup()
+    renderAt('/inventory/total', <TotalStockPage />, '/inventory/total')
+    await screen.findByText('Chai PET 500ml trong')
+    await user.click(within(screen.getByRole('columnheader', { name: /^Tên hàng/ })).getByText('Tên hàng'))
+    await waitFor(() => expect(lastParams('/api/stock/total-matrix')).toMatchObject({ sort_by: 'product_name', sort_dir: 'asc' }))
+    await user.click(within(screen.getByRole('columnheader', { name: /^Lỗi/ })).getByText('Lỗi (số lượng)'))
+    await waitFor(() => expect(lastParams('/api/stock/total-matrix')).toMatchObject({ sort_by: 'defect_qty', sort_dir: 'desc' }))
+  })
+
   it('does not send a money sort key from the URL without stock_value.read', async () => {
     granted.delete('stock_value.read')
     renderAt('/inventory/total?sort_by=total_value&sort_dir=desc', <TotalStockPage />, '/inventory/total')
@@ -440,6 +450,13 @@ describe('Not-assigned notice from the server (scope_message)', () => {
 })
 
 describe('Stock lookup page (screen 8)', () => {
+  it('sends the last receipt date range of the Tồn kho screen (plan 261229 0.3, 5.3)', async () => {
+    renderAt('/inventory/lookup?last_in_from=2026-12-01&last_in_to=2026-12-29', <StockLookupPage />, '/inventory/lookup')
+    await waitFor(() =>
+      expect(lastParams('/api/stock/lookup')).toMatchObject({ last_in_from: '2026-12-01', last_in_to: '2026-12-29' }),
+    )
+  })
+
   it('defaults to one row per item and switches to mode=sub, keeping it in the URL', async () => {
     const user = userEvent.setup()
     renderAt('/inventory/lookup', <StockLookupPage />, '/inventory/lookup')
