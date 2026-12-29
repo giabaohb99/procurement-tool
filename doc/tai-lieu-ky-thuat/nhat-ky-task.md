@@ -123,7 +123,7 @@ Chi tiết một mã: thẻ mới *Các lô của mã này* (số lô, nơi làm
 
 Ô Lô ở phiếu nhập và dòng tăng của điều chỉnh: gõ hoặc quét thẳng số lô rồi Enter là sang ô kế. Rời ô thì máy báo lô đã có, lô mới (kèm ô ngày sản xuất, hạn dùng), trùng số ở nơi làm ra khác (chọn dùng lô đó hoặc tạo lô mới), hay gần giống một lô đã có. Lô tạo lúc lưu phiếu, không tạo lúc gõ. Phiếu xuất, chuyển gõ đúng số lô rồi Enter thì chọn luôn, số không có trong kho thì báo.
 
-Đã bấm thử trên máy tạm với máy chủ thật. Còn: hướng dẫn sử dụng Kho; lọc ngày và sắp xếp Số seri chờ phần máy chủ.
+Đã bấm thử trên máy tạm với máy chủ thật. Hướng dẫn sử dụng Kho đã viết (bản 3.4, thêm bài Màn Lô hàng và trang một lô), chưa có ảnh. Còn: lọc ngày và sắp xếp Số seri chờ phần máy chủ; xem trên dev.
 
 Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `components/stock-item-lots-card.tsx`, `components/stock-item-moves-card.tsx`, `components/stock-item-orders-card.tsx`, `components/stock-lot-input.tsx`, `components/stock-lot-picker.tsx`, `utils/lot-match.ts`, `frontend-v2/src/shared/data-table/compact-pagination.ts`.
 Commit: aa3355f25 và commit kế.
