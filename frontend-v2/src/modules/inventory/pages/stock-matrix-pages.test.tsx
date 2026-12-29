@@ -9,6 +9,8 @@ import type {
   LookupResult,
   LookupSubRow,
   StockItemDetail,
+  StockItemMovesPage,
+  StockItemOrdersPage,
   TotalMatrixExpand,
   TotalMatrixResult,
 } from '../types/stock-matrix'
@@ -159,9 +161,12 @@ const ITEM: StockItemDetail = {
     closing_value: 25222500,
     scrap_value: 88500,
   },
-  //  Thứ tự dòng sổ: cũ trước (A1 chốt sau lượt rà N1, máy chủ trả theo ngày tăng dần, khóa phụ id); giao diện không tự đảo.
-  moves: [
-    { date: '2026-12-03', doc_id: 208, doc_code: 'PNK00208', reason: 'Mua hàng', sub_label: 'Bao bì', in_qty: 2000, balance_qty: 6580, in_value: 5900000 },
+  can_see_value: true,
+}
+
+/** Bảng phiếu: mới nhất trước (plan 261229 mục 5), máy chủ xếp, giao diện không tự đảo. */
+const MOVES: StockItemMovesPage = {
+  items: [
     {
       date: '2026-12-08',
       doc_id: 239,
@@ -175,16 +180,29 @@ const ITEM: StockItemDetail = {
       out_value: 531000,
       internal: true,
     },
+    { date: '2026-12-03', doc_id: 208, doc_code: 'PNK00208', reason: 'Mua hàng', sub_label: 'Bao bì', in_qty: 2000, balance_qty: 6580, in_value: 5900000 },
   ],
-  moves_total: 2,
-  purchase_orders: [
+  total: 2,
+  opening_qty: 4580,
+  opening_value: 13511000,
+}
+
+const ORDERS: StockItemOrdersPage = {
+  items: [
     { po_id: 530, po_code: 'DMH00530', supplier_name: 'NCC bao bì A', ordered_qty: 10000, received_qty: 0, remaining_qty: 10000, receipts: [] },
   ],
-  can_see_value: true,
+  total: 1,
+  visible: true,
 }
+
+const NO_LOTS = { items: [], total: 0, lot_count: 0, no_lot_qty: 0, total_qty: 0 }
 
 function routeApi(overrides: Record<string, unknown> = {}) {
   apiGet.mockImplementation((url: string) => {
+    for (const [suffix, body] of Object.entries(overrides)) if (suffix.startsWith('/') && url.endsWith(suffix)) return Promise.resolve(body)
+    if (url.endsWith('/purchase-orders')) return Promise.resolve(ORDERS)
+    if (url.endsWith('/moves')) return Promise.resolve(MOVES)
+    if (url.endsWith('/lots') && url.startsWith('/api/stock/items/')) return Promise.resolve(NO_LOTS)
     for (const [prefix, body] of Object.entries(overrides)) if (url.startsWith(prefix)) return Promise.resolve(body)
     if (url === '/api/stock/total-matrix/expand') return Promise.resolve(EXPAND)
     if (url === '/api/stock/total-matrix') return Promise.resolve(MATRIX)
@@ -497,7 +515,7 @@ describe('Stock item page (screen 7)', () => {
   it('sends the site_id from the URL and shows subs, period money, internal moves and purchase orders', async () => {
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
     expect(await screen.findByText('Số lượng ở Dego Cần Thơ và các ngăn riêng')).toBeInTheDocument()
-    expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: { site_id: 1 } })
+    expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: { site_id: 1, with_moves: 0, with_orders: 0 } })
     expect(screen.getByText('Thiếu so với mức tối thiểu 10.000')).toBeInTheDocument()
     expect(screen.getByTestId('period-card')).toHaveTextContent('25.222.500')
     expect(screen.getByText('Tồn đầu kỳ')).toBeInTheDocument()
@@ -509,12 +527,12 @@ describe('Stock item page (screen 7)', () => {
 
   //  S-VE (soát dev 22/12): đơn đã đóng phải nói vì sao *Còn về* là 0; hàng nhận trước khi có sổ kho không được ghi *chưa nhận*.
   it('labels closed purchase orders and goods received without a stock document', async () => {
-    const order = { ...ITEM.purchase_orders![0], po_code: 'DMH00531', po_id: 531, po_item_id: 9002 }
+    const order = { ...ORDERS.items[0], po_code: 'DMH00531', po_id: 531, po_item_id: 9002 }
     routeApi({
-      '/api/stock/items/': {
-        ...ITEM,
-        purchase_orders: [
-          { ...ITEM.purchase_orders![0], po_item_id: 9001 },
+      '/purchase-orders': {
+        total: 5,
+        items: [
+          { ...ORDERS.items[0], po_item_id: 9001 },
           { ...order, received_qty: 9000, remaining_qty: 0, closed_label: 'Hoàn thành' },
           { ...order, po_code: 'DMH00532', po_item_id: 9003, received_qty: 0, remaining_qty: 60, remaining_elsewhere_qty: 40 },
           { ...order, po_code: 'DMH00533', po_item_id: 9004, unit_name: 'Thùng', ordered_qty: 12, received_qty: 0, remaining_qty: 11, remaining_stock_qty: null },
@@ -539,7 +557,7 @@ describe('Stock item page (screen 7)', () => {
     renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
     expect(await screen.findByRole('link', { name: 'Dego Cần Thơ' })).toHaveAttribute('href', '/inventory/items/CHA0012?site_id=1')
     expect(screen.getByText('Số lượng ở các kho')).toBeInTheDocument()
-    expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: {} })
+    expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: { with_moves: 0, with_orders: 0 } })
   })
 
   it('switches the viewed site with the shared typed filter, also back to the total scope (LOC-KHO)', async () => {
@@ -595,7 +613,7 @@ describe('Stock item page (screen 7)', () => {
 
   it('hides the period and purchase order blocks and money columns when the server returns null', async () => {
     granted.delete('stock_value.read')
-    routeApi({ '/api/stock/items/': { ...ITEM, period: null, purchase_orders: null, can_see_value: false } })
+    routeApi({ '/api/stock/items/': { ...ITEM, period: null, can_see_value: false }, '/purchase-orders': { items: [], total: 0, visible: false } })
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
     await screen.findByText('Số lượng ở Dego Cần Thơ và các ngăn riêng')
     expect(screen.queryByTestId('period-card')).not.toBeInTheDocument()
@@ -629,7 +647,7 @@ describe('Stock item page (screen 7)', () => {
   it('treats a malformed site_id as the total scope', async () => {
     renderAt('/inventory/items/CHA0012?site_id=abc', <StockItemPage />, ROUTE)
     await screen.findByRole('heading', { name: /CHA0012/ })
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: {} }))
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: { with_moves: 0, with_orders: 0 } }))
   })
 
   it('reports an unknown code on 404 without breaking the page', async () => {
@@ -661,7 +679,7 @@ describe('Stock item page (screen 7)', () => {
   it('sends company_id 0 from the URL', async () => {
     renderAt('/inventory/items/CHA0012?company_id=0', <StockItemPage />, ROUTE)
     await waitFor(() =>
-      expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: { company_id: 0 } }),
+      expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: { company_id: 0, with_moves: 0, with_orders: 0 } }),
     )
   })
 
@@ -799,11 +817,10 @@ describe('Screens 3, 7, 8 against doc 05 v0.3', () => {
 
   it('screen 7 leaves zero money cells blank and writes 0, not -0, for an empty out total', async () => {
     routeApi({
-      '/api/stock/items/': {
-        ...ITEM,
-        period: { ...ITEM.period, out_value: 0 },
-        moves: [{ date: '2026-12-11', doc_id: 37, doc_code: 'PN00037', reason: 'Nhập khác', in_qty: 10, balance_qty: 10, in_value: 10000, out_value: 0, balance_value: 10000 }],
-        moves_total: 1,
+      '/api/stock/items/': { ...ITEM, period: { ...ITEM.period, out_value: 0 } },
+      '/moves': {
+        items: [{ date: '2026-12-11', doc_id: 37, doc_code: 'PN00037', reason: 'Nhập khác', in_qty: 10, balance_qty: 10, in_value: 10000, out_value: 0, balance_value: 10000 }],
+        total: 1,
       },
     })
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
@@ -813,9 +830,7 @@ describe('Screens 3, 7, 8 against doc 05 v0.3', () => {
   })
 
   it('screen 7 writes 0 in the balance column when the opening stock is 0', async () => {
-    routeApi({
-      '/api/stock/items/': { ...ITEM, period: { ...ITEM.period, opening_qty: 0 }, moves: [], moves_total: 0 },
-    })
+    routeApi({ '/moves': { items: [], total: 0, opening_qty: 0 } })
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
     const opening = (await screen.findByText('Tồn đầu kỳ')).closest('tr') as HTMLElement
     expect(within(opening).getByText('0')).toBeInTheDocument()
@@ -833,7 +848,7 @@ describe('Screens 3, 7, 8 against doc 05 v0.3', () => {
   })
 
   it('screen 7 says Không có phiếu nào trong kỳ này when the period has no moves', async () => {
-    routeApi({ '/api/stock/items/': { ...ITEM, moves: [], moves_total: 0 } })
+    routeApi({ '/moves': { items: [], total: 0, opening_qty: 4580 } })
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
     expect(await screen.findByText('Không có phiếu nào trong kỳ này.')).toBeInTheDocument()
   })
@@ -845,49 +860,222 @@ describe('Screens 3, 7, 8 against doc 05 v0.3', () => {
   })
 })
 
-describe('Stock item page (screen 7), moves paging', () => {
+describe('Stock item page (screen 7), paging (plan 261229 mục 5)', () => {
   const ROUTE = '/inventory/items/:productCode'
-  //  Kỳ có 120 dòng: trang 1 là 50 dòng mới nhất, trang 3 chạm đầu kỳ (tài liệu 05 mục 4.5, D10).
-  const PAGED = { ...ITEM, moves_total: 120, moves_opening_qty: 9000, moves_opening_value: 26550000 }
+  const MOVES_URL = '/api/stock/items/CHA0012/moves'
+  const calls = (url: string) => apiGet.mock.calls.filter(([u]) => u === url).length
+  const movesTable = async () => (await screen.findByRole('link', { name: 'PCK00039' })).closest('table') as HTMLElement
 
-  it('opens on the newest page with the balance before its first row and a Xem cũ hơn button', async () => {
-    const user = userEvent.setup()
-    routeApi({ '/api/stock/items/': PAGED })
+  it('asks for 10 rows, newest first, and shows the range instead of older / newer buttons', async () => {
+    routeApi({ '/moves': { ...MOVES, total: 25 } })
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
-    expect(await screen.findByText('Tồn trước các dòng này')).toBeInTheDocument()
+    expect(await screen.findByText('dòng · 1–10 trong 25 dòng phiếu')).toBeInTheDocument()
+    expect(lastParams(MOVES_URL)).toEqual({ site_id: 1, page: 1, page_size: 10 })
+    const links = within(await movesTable()).getAllByRole('link').map((el) => el.textContent)
+    expect(links).toEqual(['PCK00039', 'PNK00208'])
+    expect(screen.queryByRole('button', { name: /Xem cũ hơn|Xem mới hơn/ })).not.toBeInTheDocument()
+  })
+
+  it('reloads only the document table when the page changes, and shows Tồn đầu kỳ on the last page only', async () => {
+    const user = userEvent.setup()
+    routeApi({ '/moves': { ...MOVES, total: 25 } })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    await screen.findByText('dòng · 1–10 trong 25 dòng phiếu')
     expect(screen.queryByText('Tồn đầu kỳ')).not.toBeInTheDocument()
-    expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: { site_id: 1 } })
-    await user.click(screen.getByRole('button', { name: 'Xem cũ hơn' }))
-    await waitFor(() =>
-      expect(apiGet).toHaveBeenCalledWith('/api/stock/items/CHA0012', { params: { site_id: 1, page: 2 } }),
-    )
-    expect(await screen.findByRole('button', { name: 'Xem mới hơn' })).toBeInTheDocument()
+    const before = [calls('/api/stock/items/CHA0012'), calls('/api/stock/items/CHA0012/lots')]
+    await user.click(screen.getByRole('button', { name: 'Trang 3' }))
+    await waitFor(() => expect(lastParams(MOVES_URL)).toMatchObject({ page: 3 }))
+    expect(await screen.findByText('dòng · 21–25 trong 25 dòng phiếu')).toBeInTheDocument()
+    const rows = within(await movesTable()).getAllByRole('row')
+    expect(rows.at(-1)).toHaveTextContent('Tồn đầu kỳ')
+    expect(rows.at(-1)).toHaveTextContent('4.580')
+    expect([calls('/api/stock/items/CHA0012'), calls('/api/stock/items/CHA0012/lots')]).toEqual(before)
   })
 
-  it('labels the first row Tồn đầu kỳ once the page reaches the start of the period', async () => {
+  it('returns to page 1 when a filter changes', async () => {
     const user = userEvent.setup()
-    routeApi({ '/api/stock/items/': PAGED })
+    routeApi({ '/moves': { ...MOVES, total: 25 }, '/api/system/companies': { items: [] } })
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
-    await screen.findByText('Tồn trước các dòng này')
-    await user.click(screen.getByRole('button', { name: 'Xem cũ hơn' }))
-    await user.click(await screen.findByRole('button', { name: 'Xem cũ hơn' }))
-    expect(await screen.findByText('Tồn đầu kỳ')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Xem cũ hơn' })).not.toBeInTheDocument()
+    await screen.findByText('dòng · 1–10 trong 25 dòng phiếu')
+    await user.click(screen.getByRole('button', { name: 'Trang 2' }))
+    await waitFor(() => expect(lastParams(MOVES_URL)).toMatchObject({ page: 2 }))
+    await user.click(screen.getByRole('combobox', { name: 'Thương hiệu' }))
+    await user.click(await screen.findByRole('option', { name: 'Chưa có thương hiệu' }))
+    await waitFor(() => expect(lastParams(MOVES_URL)).toEqual({ site_id: 1, brand_id: 0, page: 1, page_size: 10 }))
+    //  Không có lượt nào hỏi trang 2 của bộ lọc mới.
+    expect(apiGet.mock.calls.some(([u, o]) => u === MOVES_URL && o.params.brand_id === 0 && o.params.page === 2)).toBe(false)
   })
 
-  it('shows the opening row without money permission when the server sends moves_opening_qty', async () => {
+  it('shows the opening row without money permission', async () => {
     granted.delete('stock_value.read')
     routeApi({
-      '/api/stock/items/': { ...ITEM, period: null, can_see_value: false, moves_opening_qty: 4580, moves_opening_value: null },
+      '/api/stock/items/': { ...ITEM, period: null, can_see_value: false },
+      '/moves': { ...MOVES, opening_value: null },
     })
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
     expect(await screen.findByText('Tồn đầu kỳ')).toBeInTheDocument()
   })
 
-  it('has no paging buttons when the period fits on one page', async () => {
+  it('puts Tồn đầu kỳ first when oldest first, and drops it with a note when sorted by another column', async () => {
+    routeApi({ '/moves': { ...MOVES, total: 25 } })
+    const { unmount } = renderAt('/inventory/items/CHA0012?moves.sort_by=date&moves.sort_dir=asc', <StockItemPage />, ROUTE)
+    expect(within(await movesTable()).getAllByRole('row')[1]).toHaveTextContent('Tồn đầu kỳ')
+    expect(lastParams(MOVES_URL)).toEqual({ sort: 'date', page: 1, page_size: 10 })
+    unmount()
+    routeApi()
+    renderAt('/inventory/items/CHA0012?moves.sort_by=out_qty&moves.sort_dir=desc', <StockItemPage />, ROUTE)
+    expect(await screen.findByText('Tồn sau tính theo thứ tự ngày.')).toBeInTheDocument()
+    expect(lastParams(MOVES_URL)).toMatchObject({ sort: '-out_qty' })
+    expect(screen.queryByText('Tồn đầu kỳ')).not.toBeInTheDocument()
+  })
+
+  it('ignores an unknown sort column from the URL instead of sending it', async () => {
+    renderAt('/inventory/items/CHA0012?moves.sort_by=balance_qty', <StockItemPage />, ROUTE)
+    await screen.findByText('Tồn đầu kỳ')
+    expect(lastParams(MOVES_URL)).toEqual({ page: 1, page_size: 10 })
+  })
+
+  it('sorts the bin table over every page and cycles back to the server order', async () => {
+    const user = userEvent.setup()
+    const subs = Array.from({ length: 12 }, (_, i) => ({ site_id: 1, site_name: 'Dego Cần Thơ', sub_id: 100 + i, sub_name: `Ngăn ${i + 1}`, sub_kind: 1, qty: i === 11 ? 999 : i + 1 }))
+    routeApi({ '/api/stock/items/': { ...ITEM, subs } })
+    renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
+    const head = await screen.findByRole('button', { name: 'Số lượng' })
+    const first = () => within(head.closest('table') as HTMLElement).getAllByRole('row')[1]
+    await user.click(head)
+    expect(first()).toHaveTextContent('Ngăn 12')
+    await user.click(head)
+    expect(first()).toHaveTextContent('Ngăn 1Dùng được')
+    await user.click(screen.getByRole('button', { name: 'Trang 2' }))
+    expect(first()).toHaveTextContent('Ngăn 11')
+    await user.click(head)
+    expect(first()).toHaveTextContent('Ngăn 1')
+  })
+
+  it('has no paging bar at all when a table has 10 rows or fewer', async () => {
+    routeApi({ '/moves': { ...MOVES, total: 10 } })
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)
     await screen.findByText('Tồn đầu kỳ')
-    expect(screen.queryByRole('button', { name: 'Xem cũ hơn' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Trang sau' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/trong 10 dòng phiếu/)).not.toBeInTheDocument()
+  })
+
+  it('pages the bin table on screen and keeps the whole total on every page', async () => {
+    const user = userEvent.setup()
+    const subs = Array.from({ length: 23 }, (_, i) => ({
+      site_id: 1 + Math.floor(i / 12),
+      site_name: i < 12 ? 'Dego Cần Thơ' : 'Agrifuture',
+      sub_id: 100 + i,
+      sub_name: `Ngăn ${i + 1}`,
+      sub_kind: 1,
+      qty: 10,
+    }))
+    routeApi({ '/api/stock/items/': { ...ITEM, site: null, subs, kpi: { ...ITEM.kpi, qty: 230 } } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    const card = (await screen.findByText('Số lượng ở các kho')).parentElement as HTMLElement
+    expect(await within(card).findByText('Ngăn 10')).toBeInTheDocument()
+    expect(within(card).queryByText('Ngăn 11')).not.toBeInTheDocument()
+    await user.click(within(card).getByRole('button', { name: 'Trang 2' }))
+    //  Kho bắt đầu từ trang trước vẫn ghi lại tên ở đầu trang sau.
+    expect(within(card).getByText('Ngăn 11').closest('tr')).toHaveTextContent('Dego Cần Thơ')
+    expect(within(card).getByText('230')).toBeInTheDocument()
+    expect(within(card).getByText('dòng · 11–20 trong 23 dòng')).toBeInTheDocument()
+  })
+
+  it('asks the server for one page of purchase orders, sorted over the whole list', async () => {
+    const user = userEvent.setup()
+    const url = '/api/stock/items/CHA0012/purchase-orders'
+    routeApi({ '/purchase-orders': { ...ORDERS, total: 12 } })
+    renderAt('/inventory/items/CHA0012?site_id=1&company_id=2&brand_id=3&date_from=2026-12-01', <StockItemPage />, ROUTE)
+    const card = await screen.findByTestId('po-card')
+    //  ĐMH không có thương hiệu kho, và không theo kỳ của bảng phiếu.
+    expect(lastParams(url)).toEqual({ site_id: 1, company_id: 2, page: 1, page_size: 10 })
+    await user.click(within(card).getByRole('button', { name: 'Trang 2' }))
+    await waitFor(() => expect(lastParams(url)).toMatchObject({ page: 2 }))
+    await user.click(within(screen.getByTestId('po-card')).getByText('Ngày đặt', { selector: 'th span' }))
+    await waitFor(() => expect(lastParams(url)).toMatchObject({ page: 1, sort: '-order_date' }))
+    expect(screen.getByTestId('po-card')).toBeInTheDocument()
+  })
+
+  it('filters purchase orders by order date from the URL and keeps the card when nothing matches', async () => {
+    routeApi({ '/purchase-orders': { items: [], total: 0, visible: true } })
+    renderAt('/inventory/items/CHA0012?po_from=2026-01-01&po_to=2026-01-31', <StockItemPage />, ROUTE)
+    expect(await screen.findByText('Không có đơn mua hàng nào đặt trong khoảng ngày này.')).toBeInTheDocument()
+    expect(lastParams('/api/stock/items/CHA0012/purchase-orders')).toMatchObject({ date_from: '2026-01-01', date_to: '2026-01-31' })
+    //  Khoảng ngày của ĐMH không lọc bảng phiếu.
+    expect(lastParams(MOVES_URL)).not.toHaveProperty('date_from')
+  })
+
+  it('hides the purchase order card for an item without any order', async () => {
+    routeApi({ '/purchase-orders': { items: [], total: 0, visible: true } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    await screen.findByText('Tồn đầu kỳ')
+    expect(screen.queryByTestId('po-card')).not.toBeInTheDocument()
+  })
+})
+
+describe('Stock item page (screen 7), lots of the item (plan 261229 mục 3.3)', () => {
+  const ROUTE = '/inventory/items/:productCode'
+  const LOTS_URL = '/api/stock/items/CHA0012/lots'
+  const LOTS = {
+    items: [
+      { lot_id: 12, lot_no: 'DEMO-L01', supplier: { id: 9, name: 'Nhà A' }, exp_date: '2099-01-10', warehouse: { id: 11, name: 'Dego Cần Thơ' }, qty: '297' },
+      { lot_id: 12, lot_no: 'DEMO-L01', supplier: { id: 9, name: 'Nhà A' }, exp_date: '2099-01-10', warehouse: { id: 21, name: 'Agrifuture' }, qty: '3' },
+      { lot_id: 13, lot_no: 'DEMO-L02', supplier: null, exp_date: null, warehouse: { id: 11, name: 'Dego Cần Thơ' }, qty: '50' },
+    ],
+    total: 3,
+    lot_count: 2,
+    no_lot_qty: '8200',
+    total_qty: '8550',
+  }
+
+  it('lists the lots with the page filters, the lot-less part and a total equal to the stock of the item', async () => {
+    routeApi({ '/lots': LOTS })
+    renderAt('/inventory/items/CHA0012?site_id=1&company_id=2&brand_id=3&date_from=2026-12-01', <StockItemPage />, ROUTE)
+    const card = await screen.findByTestId('item-lots')
+    expect(await within(card).findByText('2 lô còn hàng')).toBeInTheDocument()
+    //  Tồn hiện tại: theo kho, công ty, thương hiệu, không theo kỳ.
+    expect(lastParams(LOTS_URL)).toEqual({ site_id: 1, company_id: 2, brand_id: 3, page: 1, page_size: 10 })
+    const rows = within(card).getAllByRole('row')
+    expect(rows.at(-2)).toHaveTextContent('Chưa ghi lô8.200')
+    expect(rows.at(-1)).toHaveTextContent('Tổng8.550')
+    expect(within(card).getByText('DEMO-L02').closest('tr')).toHaveTextContent('DEMO-L02Chưa ghiChưa ghiDego Cần Thơ50')
+  })
+
+  it('opens the lot when its row is clicked', async () => {
+    const user = userEvent.setup()
+    routeApi({ '/lots': LOTS })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    const card = await screen.findByTestId('item-lots')
+    const link = (await within(card).findAllByRole('link', { name: 'DEMO-L01' }))[0]
+    expect(link).toHaveAttribute('href', '/inventory/lots/12')
+    await user.click(within(card).getByText('50'))
+    expect(screen.queryByTestId('item-lots')).not.toBeInTheDocument()
+  })
+
+  it('sends the chosen sort and goes back to page 1', async () => {
+    const user = userEvent.setup()
+    routeApi({ '/lots': { ...LOTS, total: 14 } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    const card = await screen.findByTestId('item-lots')
+    await user.click(await within(card).findByRole('button', { name: 'Trang 2' }))
+    await waitFor(() => expect(lastParams(LOTS_URL)).toMatchObject({ page: 2 }))
+    await user.click(await within(card).findByRole('button', { name: 'Tồn' }))
+    await waitFor(() => expect(lastParams(LOTS_URL)).toEqual({ sort: '-qty', page: 1, page_size: 10 }))
+  })
+
+  it('says the item has no lot, with the stock that has none', async () => {
+    routeApi({ '/lots': { items: [], total: 0, lot_count: 0, no_lot_qty: '8550', total_qty: '8550' } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    expect(await screen.findByText(/Mã này chưa ghi lô nào\. Tồn 8\.550 Cái đều chưa ghi lô\./)).toBeInTheDocument()
+  })
+
+  it('keeps the total over every page and reports a failed load inside the card only', async () => {
+    routeApi({ '/lots': { ...LOTS, total: 14 } })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    const card = await screen.findByTestId('item-lots')
+    expect(await within(card).findByText('dòng · 1–10 trong 14 dòng')).toBeInTheDocument()
+    expect(within(card).getAllByRole('row').at(-1)).toHaveTextContent('Tổng (mọi trang)8.550')
   })
 })
 
@@ -1012,7 +1200,7 @@ describe('Transit docs table without action column (D16)', () => {
 describe('Stock item page (screen 7), cancellation rows (L8)', () => {
   const ROUTE = '/inventory/items/:productCode'
   const withMoves = (moves: Array<Record<string, unknown>>) =>
-    routeApi({ '/api/stock/items/': { ...ITEM, moves, moves_total: moves.length } })
+    routeApi({ '/moves': { items: moves, total: moves.length } })
   const cancelRow = (over: Record<string, unknown> = {}) => ({
     date: '2026-12-12',
     doc_id: 52,

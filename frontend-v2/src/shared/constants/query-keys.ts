@@ -756,6 +756,13 @@ export const queryKeys = {
       ['inventory', 'stock-lookup', mode, params ?? {}] as const,
     stockItem: (productCode: string, params?: Record<string, unknown>) =>
       ['inventory', 'stock-item', productCode, params ?? {}] as const,
+    //  Các bảng có trang riêng của màn đó: cùng gốc `stock-item` để lệnh làm mới cả màn chạm luôn các bảng này.
+    stockItemMoves: (productCode: string, params?: Record<string, unknown>) =>
+      ['inventory', 'stock-item', productCode, 'moves', params ?? {}] as const,
+    stockItemLots: (productCode: string, params?: Record<string, unknown>) =>
+      ['inventory', 'stock-item', productCode, 'lots', params ?? {}] as const,
+    stockItemOrders: (productCode: string, params?: Record<string, unknown>) =>
+      ['inventory', 'stock-item', productCode, 'orders', params ?? {}] as const,
     /** Màn Quét mã (duoc-CR-906): từ chuỗi vừa quét ra mã hàng kèm tồn. */
     stockScan: (value: string) => ['inventory', 'stock-scan', value] as const,
     stockScanLots: (productId: number) => ['inventory', 'stock-scan-lots', productId] as const,

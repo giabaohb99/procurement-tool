@@ -68,6 +68,11 @@ export interface StockSerialListParams {
   status?: number
   page?: number
   page_size?: number
+  /** Ngày của lần đi gần nhất, tính cả hai đầu (plan 261229 mục 5.3). */
+  date_from?: string
+  date_to?: string
+  /** `serial_no`, `lot_no`, `last_date`; dấu trừ là giảm. */
+  sort?: string
 }
 
 /** Một phiếu đã xác nhận có seri (`GET /api/stock/serials/{id}/history`), mới nhất trước. */
