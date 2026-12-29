@@ -412,7 +412,7 @@ export function UnitSuggestionPage() {
             setKeyword('')
             clearUrlParams(FILTER_KEYS)
           }}
-          rowClassName={(row) => (pick.selected.has(row.product_id) ? 'bg-row-selected' : undefined)}
+          rowClassName={(row) => (pick.selected.has(row.product_id) ? 'odd:bg-row-selected even:bg-row-selected' : undefined)}
           pagination={{
             page,
             pageSize,

@@ -146,7 +146,7 @@ export function StockItemSerialsCard({ productId, siteId, companyId, brandId, se
         columns={columns}
         rows={rows}
         getRowId={(r) => r.id}
-        rowClassName={(r) => (pinned && r.id === pinned.id ? 'bg-primary/5 ring-1 ring-inset ring-primary' : undefined)}
+        rowClassName={(r) => (pinned && r.id === pinned.id ? 'odd:bg-primary/5 even:bg-primary/5 ring-1 ring-inset ring-primary' : undefined)}
         isLoading={isLoading}
         isError={isError}
         errorMessage={isError ? extractErrorMessage(error) : undefined}

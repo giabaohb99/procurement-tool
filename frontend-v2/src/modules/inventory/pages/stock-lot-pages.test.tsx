@@ -166,9 +166,17 @@ describe('Trang một lô (plan 261229 mục 3.2, dữ liệu mẫu)', () => {
     }
     expect(screen.queryByText('Số seri của lô')).not.toBeInTheDocument()
     expect(screen.getByText('nhật ký stock_lot 2')).toBeInTheDocument()
-    const total = screen.getByText('Tổng').closest('tr')!
+    const total = screen.getByText('Tổng tồn của lô').closest('tr')!
     //  Dòng ngăn Chờ hủy liệt kê nhưng không cộng vào Tổng (mục 9 điểm 2).
     expect(within(total).getByText('200')).toBeInTheDocument()
+    expect(within(total).getByText('không gồm Chờ hủy, Giữ hộ')).toBeInTheDocument()
+    //  Nền dòng Tổng khai cả odd / even / hover nên sọc của bảng không đè, dù dòng Tổng rơi vào hàng chẵn hay lẻ.
+    for (const token of ['odd:bg-sky-50', 'even:bg-sky-50', 'hover:bg-sky-50', 'dark:odd:bg-sky-950/40', 'dark:even:bg-sky-950/40']) {
+      expect(total.className.split(' ')).toContain(token)
+    }
+    for (const token of ['odd:bg-card', 'even:bg-row-stripe', 'hover:bg-row-hover']) {
+      expect(total.className.split(' ')).not.toContain(token)
+    }
     const scrapBalance = screen.getByText('Chờ hủy', { exact: true }).closest('tr')!
     expect(within(scrapBalance).getByText('không tính vào tồn')).toBeInTheDocument()
     expect(within(scrapBalance).getByText('10')).toBeInTheDocument()
@@ -185,6 +193,9 @@ describe('Trang một lô (plan 261229 mục 3.2, dữ liệu mẫu)', () => {
     await screen.findByText('Lô DEMO-L01')
     const firstDoc = await screen.findByRole('link', { name: 'PK-DEMO-00125' })
     expect(firstDoc).toHaveAttribute('href', '/inventory/docs/125')
+    //  Lô không có ngăn Chờ hủy, Giữ hộ: dòng Tổng không kèm chữ nhỏ.
+    expect(screen.getByText('Tổng tồn của lô')).toBeInTheDocument()
+    expect(screen.queryByText('không gồm Chờ hủy, Giữ hộ')).not.toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: /^PK-DEMO-/ })).toHaveLength(10)
     await user.click(screen.getByRole('button', { name: 'Trang sau' }))
     expect(await screen.findByRole('link', { name: 'PK-DEMO-00115' })).toBeInTheDocument()

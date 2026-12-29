@@ -24,6 +24,7 @@ import { LotStatusBadge } from '../components/lot-status-badge'
 import { serialColumns } from '../components/serial-columns'
 import { SerialHistoryDialog } from '../components/serial-history-dialog'
 import { StockLotDialog } from '../components/stock-lot-dialog'
+import { TOTAL_CELL_CLASS, TOTAL_ROW_CLASS } from '../components/stock-matrix-cells'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useStockLotDetail, useStockLotMoves } from '../hooks/use-stock-lot-list'
 import { useStockSerials } from '../hooks/use-stock-serials'
@@ -157,13 +158,20 @@ function LotInfoCard({ lot }: { lot: LotDetail }) {
   )
 }
 
-type BalanceRow = { kind: 'row'; index: number; row: LotBalance } | { kind: 'total'; qty: number; serials: number }
+type BalanceRow =
+  | { kind: 'row'; index: number; row: LotBalance }
+  | { kind: 'total'; qty: number; serials: number; hasUncounted: boolean }
 
 function LotBalancesCard({ lot }: { lot: LotDetail }) {
   const rows = useMemo<BalanceRow[]>(() => {
     const out: BalanceRow[] = lot.balances.map((row, index) => ({ kind: 'row', index, row }))
     if (lot.balances.length > 0) {
-      out.push({ kind: 'total', qty: lot.qty_total, serials: lot.balances.reduce((sum, row) => sum + row.serial_count, 0) })
+      out.push({
+        kind: 'total',
+        qty: lot.qty_total,
+        serials: lot.balances.reduce((sum, row) => sum + row.serial_count, 0),
+        hasUncounted: lot.balances.some((row) => row.counted === false),
+      })
     }
     return out
   }, [lot])
@@ -173,7 +181,15 @@ function LotBalancesCard({ lot }: { lot: LotDetail }) {
       header: 'Kho',
       width: 170,
       wrap: true,
-      cell: (r) => (r.kind === 'total' ? 'Tổng' : (r.row.site?.name ?? r.row.warehouse.name)),
+      cell: (r) =>
+        r.kind === 'total' ? (
+          <span>
+            <span className={TOTAL_CELL_CLASS}>Tổng tồn của lô</span>
+            {r.hasUncounted && <span className="block text-xs text-muted-foreground">không gồm Chờ hủy, Giữ hộ</span>}
+          </span>
+        ) : (
+          (r.row.site?.name ?? r.row.warehouse.name)
+        ),
     },
     {
       key: 'warehouse',
@@ -200,7 +216,13 @@ function LotBalancesCard({ lot }: { lot: LotDetail }) {
       align: 'right',
       headerAlign: 'right',
       cell: (r) => (
-        <span className={cn('tabular-nums', r.kind === 'row' && r.row.counted === false && 'text-muted-foreground')}>
+        <span
+          className={cn(
+            'tabular-nums',
+            r.kind === 'total' && TOTAL_CELL_CLASS,
+            r.kind === 'row' && r.row.counted === false && 'text-muted-foreground',
+          )}
+        >
           {formatQuantity(r.kind === 'row' ? r.row.qty : r.qty)}
         </span>
       ),
@@ -213,7 +235,7 @@ function LotBalancesCard({ lot }: { lot: LotDetail }) {
       headerAlign: 'right',
       cell: (r) => {
         const count = r.kind === 'row' ? r.row.serial_count : r.serials
-        return count > 0 ? <span className="tabular-nums">{count}</span> : ''
+        return count > 0 ? <span className={cn('tabular-nums', r.kind === 'total' && TOTAL_CELL_CLASS)}>{count}</span> : ''
       },
     },
   ]
@@ -224,7 +246,8 @@ function LotBalancesCard({ lot }: { lot: LotDetail }) {
         columns={columns}
         rows={rows}
         getRowId={(r) => (r.kind === 'total' ? 'total' : r.index)}
-        rowClassName={(r) => (r.kind === 'total' ? 'bg-muted/50 font-semibold' : undefined)}
+        //  Dòng Tổng: nền xanh nhạt khai đủ odd / even / hover để sọc của bảng không đè (góp ý chủ dự án 29/12).
+        rowClassName={(r) => (r.kind === 'total' ? TOTAL_ROW_CLASS : undefined)}
         emptyMessage="Lô này đã hết hàng ở mọi kho bạn được xem."
         storageKey="inventory.stock-lot.balances"
       />

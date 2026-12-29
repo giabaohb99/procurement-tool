@@ -13,6 +13,12 @@ import { moneyText, qtyText, UNCONVERTED_HINT, unconvertedText } from '../utils/
  */
 
 export const TOTAL_CELL_CLASS = 'font-bold text-sky-900 dark:text-sky-200'
+/**
+ * Nền dòng Tổng trong `DataTable` (`rowClassName`), cùng màu dòng Tổng của thẻ *Các lô của mã này*. Sọc mặc định của
+ * bảng là `odd:` / `even:` / `hover:`, khai trơn `bg-sky-50` sẽ bị sọc đè nên phải khai lại đủ ba biến thể, sáng và tối.
+ */
+export const TOTAL_ROW_CLASS =
+  'odd:bg-sky-50 even:bg-sky-50 hover:bg-sky-50 dark:odd:bg-sky-950/40 dark:even:bg-sky-950/40 dark:hover:bg-sky-950/40'
 /** Cột không tính (Hủy, Giữ hộ): cùng màu với `NOT_COUNTED_CELL_CLASS` của tệp màu dùng chung, giữ màu ở một chỗ. */
 export const OFF_CELL_CLASS = NOT_COUNTED_CELL_CLASS
 export const BAD_CELL_CLASS = 'text-red-700 dark:text-red-400'
