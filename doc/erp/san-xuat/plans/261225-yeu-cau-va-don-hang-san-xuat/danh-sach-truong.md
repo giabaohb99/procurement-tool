@@ -3,6 +3,7 @@
 | Phiên bản | Ngày | Người sửa | Nội dung | CR |
 |---|---|---|---|---|
 | 0.1 | 29/12/2026 | NSU209 (A1 Điều phối) | Bản đầu: mọi trường của hai chứng từ, khung duyệt, công nợ, danh sách, bản in; đi kèm bản mẫu 2.7 | bao-CR-810 |
+| 0.2 | 29/12/2026 | NSU209 (A1 Điều phối) | Ghi rõ bảng Vật tư đã xuất thuộc đợt 2 | bao-CR-810 |
 
 Có 201 dòng trường. Tài liệu này là nguồn để thiết kế giao diện: đổi bố cục thì thoải mái, đổi hay bỏ trường thì phải sửa ở đây trước. Đối chiếu từ mục 18 của [plan.md](plan.md), bảng [ra-soat-kieu-o-va-quyen.md](ra-soat-kieu-o-va-quyen.md) và cột dữ liệu trên máy chủ. Bản mẫu bấm thử: [ban-mau-man-hinh.html](ban-mau-man-hinh.html).
 
@@ -236,7 +237,7 @@ Có 201 dòng trường. Tài liệu này là nguồn để thiết kế giao di
 
 | Tên trường | Ai điền | Kiểu ô | Người sửa hoặc nguồn | Lúc sửa được | Bắt buộc | Ghi chú |
 |---|---|---|---|---|---|---|
-| Vật tư đã xuất | Người nhập | Bảng | Chuyên viên, Quản lý sản xuất | Tới khi đơn đóng hoặc hủy |  | Nhóm, mã, tên, số lượng, kho xuất, số phiếu |
+| Vật tư đã xuất | Người nhập | Bảng | Chuyên viên, Quản lý sản xuất | Tới khi đơn đóng hoặc hủy |  | ĐỢT 2, chưa có trên màn thật; vẽ sẵn chỗ. Nhóm, mã, tên, số lượng, kho xuất, số phiếu |
 | Chứng từ và tài liệu đính kèm | Người nhập | Tệp | Chuyên viên, Quản lý sản xuất | Tới khi đơn đóng hoặc hủy |  | Loại tệp, tên tệp, ngày, người đính |
 
 ## 3. Khung duyệt của bảy bộ phận
