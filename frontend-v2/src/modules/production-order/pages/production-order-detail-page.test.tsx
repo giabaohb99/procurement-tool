@@ -107,6 +107,16 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     await waitFor(() => expect(screen.queryByText('Chưa có ngày gửi đơn')).toBeNull())
   })
 
+  it('đơn nháp ghi ngày dự kiến: lưu được, không báo Đã có lịch SX trong khi nhãn vẫn là Nháp', async () => {
+    openPage(50)
+    await screen.findByRole('heading', { name: 'DHSX00050' })
+    typeDate('Ngày dự kiến có hàng', '30/12/2026')
+    await waitFor(() => expect(order(50).expected_date).toBe('2026-12-30'))
+    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith('Đã lưu ngày'))
+    expect(toasts.info).not.toHaveBeenCalled()
+    expect(screen.getByText('Nháp')).toBeInTheDocument()
+  })
+
   it('điều 26: xóa ngày gửi khi còn ngày dự kiến hỏi ba lựa chọn; Xóa cả hai thì cả hai về trống', async () => {
     openPage(40)
     await screen.findByRole('heading', { name: 'DHSX00040' })
