@@ -537,7 +537,7 @@ Ví dụ nhãn bị ghi *Nguyên liệu*. Sửa Loại mã ở màn Sản phẩm
 | Hàng nào sắp thiếu | Màn kho, tick **Chỉ mã thiếu**; hoặc báo cáo KB06 | Cần có mức tối thiểu trước |
 | Hàng nào đang tới | Màn kho, cột **Đang tới** và **ĐMH đang về** | Tick **Chỉ mã đang có hàng về** |
 | Kho X có những lô nào, lô nào sắp hết hạn | **Lô hàng** | Chọn kho; xem bài Màn Lô hàng (mục 22) |
-| Hàng mới về, hoặc nằm lâu chưa nhập thêm | **Tồn kho** | Chọn khoảng ngày ở ô **Nhập gần nhất từ… đến…** |
+| Hàng mới về, hoặc nằm lâu chưa nhập thêm | **Tồn kho** | Chọn khoảng ngày ở ô **Nhập gần nhất từ… đến…**; ngày ghi ở cột **Nhập gần nhất** (xem theo kho thì tên cột là **Lần nhập gần nhất**) |
 | Mọi lần vào ra của một mã | Bấm mã ở bất kỳ màn tồn nào | Mở Chi tiết một mã (mục 12) |
 
 ### Màn Kho tổng
@@ -1341,9 +1341,9 @@ Bấm một dòng ở màn Lô hàng, hoặc ở thẻ Các lô của mã này t
 | Thẻ | Có gì |
 |---|---|
 | **Thông tin lô** | Số lô, mã hàng, nơi làm ra, ngày sản xuất, hạn dùng, số CAS, dùng được, ghi chú Lab, ghi chú |
-| **Đang ở đâu** | Từng kho, ngăn, tình trạng hàng, thương hiệu, công ty và số tồn; dòng Tổng ở cuối |
+| **Đang ở đâu** | Từng kho, ngăn, tình trạng hàng, thương hiệu, công ty và số tồn; dòng Tổng ở cuối. Dòng ngăn Chờ hủy, Giữ hộ ghi *không tính vào tồn*, không cộng vào Tổng |
 | **Số seri của lô** | Chỉ hiện khi lô có số seri; bấm một dòng để xem lịch sử của số đó |
-| **Phiếu kho của lô** | Các phiếu đã nhập, xuất lô này, mới nhất ở trên, kèm **Tồn sau của lô**. Chuyển giữa hai kho thì phiếu hiện hai dòng. Lọc được theo ngày phiếu |
+| **Phiếu kho của lô** | Các phiếu đã nhập, xuất lô này, mới nhất ở trên, kèm **Tồn sau của lô**. Chuyển giữa hai kho thì phiếu hiện hai dòng. Lọc được theo ngày phiếu. Lô có hàng ở hai ngăn trên thì dưới bảng ghi *Tồn sau gồm cả hàng Chờ hủy, Giữ hộ.*, nên số có thể lớn hơn Tổng ở thẻ trên |
 | **Lịch sử thao tác** | Ai sửa gì ở lô, lúc nào |
 
 Người có quyền sửa tồn kho thấy nút **Sửa** ở đầu trang, mở hộp Chi tiết lô; các ô trong hộp xem bài ô Lô (mục 18).
