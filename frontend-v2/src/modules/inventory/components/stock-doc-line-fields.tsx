@@ -15,6 +15,7 @@ import type { ReceiptRouteLine, StockDocLineDraft } from '../types/stock-doc'
 import { receiptConditionOptions } from '../utils/receipt-route'
 import { ItemRoleBadge } from './item-role-badge'
 import {
+  CLEARED_LOT,
   countDiff,
   effectiveQty,
   formatStockQty,
@@ -444,13 +445,9 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
               //  mã như vậy đã nằm ở dòng DEGO, để trống thì máy chủ báo thiếu tồn. Mục *Chưa có thương hiệu* vẫn chọn tay được.
               brand_id: product.brand_id ?? (layout.receipt ? null : findDefaultBrandId(brands)),
               //  Lô thuộc mã: đổi mã thì bỏ lô cũ, để máy chọn lại theo mã mới (thiết kế lô 08 mục 4.1).
-              lot_id: null,
+              ...CLEARED_LOT,
               lot_no: '',
               lot_source: LOT_SOURCE.NONE,
-              exp_date: null,
-              lot_mfg_date: '',
-              lot_exp_date: '',
-              lot_create_new: false,
             })
           }
         />

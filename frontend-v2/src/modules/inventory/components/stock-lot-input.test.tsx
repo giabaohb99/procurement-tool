@@ -8,7 +8,7 @@ import { STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
 import type { StockDocLineDraft } from '../types/stock-doc'
 import { readLotConflict } from '../api/stock-lot-api'
 import { buildDocPayload, emptyHeader, emptyLine, withLotConflict } from '../utils/stock-doc-form'
-import { getStockDocLineLayout, renderStockDocLineField } from './stock-doc-line-fields'
+import { getStockDocLineLayout, renderStockDocLineField, type StockDocLineFieldContext } from './stock-doc-line-fields'
 
 const apiGet = vi.fn()
 const apiPost = vi.fn()
@@ -20,6 +20,15 @@ vi.mock('@/core/api', () => ({
   apiDelete: vi.fn(),
   extractErrorMessage: () => 'Lỗi máy chủ',
   httpClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+}))
+
+//  Ô chọn mã hàng thay bằng một nút chọn sẵn mã khác.
+vi.mock('./stock-product-picker', () => ({
+  StockProductPicker: ({ onPick }: { onPick: (p: Record<string, unknown>) => void }) => (
+    <button type="button" onClick={() => onPick({ id: 9, code: 'TP0009', name: 'Mã khác', unit: 'Chai', brand_id: null })}>
+      Đổi mã hàng
+    </button>
+  ),
 }))
 
 const MATCH = '/api/stock/lots/match'
@@ -49,7 +58,7 @@ function renderLine({
     product_id: 3, product_code: 'TP0001', product_name: 'Chai', qty })
   function Harness() {
     const [line, setLine] = useState<StockDocLineDraft>(current)
-    const cell = renderStockDocLineField('lot', line, {
+    const ctx: StockDocLineFieldContext = {
       layout: getStockDocLineLayout(docType, [line], true, false),
       editable: true,
       brands: [],
@@ -65,12 +74,13 @@ function renderLine({
       lotWarehouseId: 5,
       canSeeStock: true,
       lotSupplierId: supplierId,
-    })
+    }
     return (
       <table>
         <tbody>
           <tr>
-            <td>{cell}</td>
+            <td>{renderStockDocLineField('product', line, ctx)}</td>
+            <td>{renderStockDocLineField('lot', line, ctx)}</td>
             <td>
               <input aria-label="Ô kế" />
             </td>
@@ -243,5 +253,24 @@ describe('máy chủ trả 409 lot_ambiguous lúc lưu', () => {
     renderLine({ supplierId: 8, line: { lot_no: 'N1', lot_conflict: { ...readLotConflict(error)!.conflict, supplierId: 7 } } })
     expect(await screen.findByText('Lô mới')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Dùng lô của Nhà B' })).toBeNull()
+  })
+
+  //  L-2 (Agent 4 bấm dev 29/12): danh sách lô của mã cũ còn treo, bấm vào là dòng mang lô của mã khác.
+  it('đổi mã hàng của dòng thì bỏ mọi thứ của lô cũ, kể cả danh sách lô trùng', async () => {
+    const user = userEvent.setup()
+    const { draft, payload } = renderLine({
+      line: {
+        lot_no: 'N1',
+        lot_mfg_date: '2026-12-01',
+        lot_create_new: true,
+        lot_conflict: { ...readLotConflict(error)!.conflict, supplierId: 7 },
+      },
+    })
+    expect(screen.getByRole('button', { name: 'Dùng lô của Nhà B' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Đổi mã hàng' }))
+    expect(screen.queryByRole('button', { name: 'Dùng lô của Nhà B' })).toBeNull()
+    expect(box()).toHaveValue('')
+    expect(draft()).toMatchObject({ product_id: 9, lot_id: null, lot_no: '', lot_conflict: null, lot_create_new: false, lot_mfg_date: '' })
+    expect(payload()).not.toHaveProperty('lot_no')
   })
 })

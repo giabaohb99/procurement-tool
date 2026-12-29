@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
+| 0.7 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo A1 chốt L-4: Tồn sau, ô tồn, biểu đồ ở trang mã và trang lô không gồm Chờ hủy, Giữ hộ; thêm C06; S05, F05, C04 chỉ so KB02 khi mã không có hàng ở hai ngăn đó; sửa C05 | bao-CR-810 |
 | 0.6 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | S07 theo A1 chốt: luật 400 cho tên sort lạ chỉ áp cho đường mới; Tồn kho, Kho tổng về mặc định và trả lại cách xếp thật đang dùng | bao-CR-810 |
 | 0.5 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Thêm Q09, Q10 theo A1 chọn A: hộp hỏi lô và `lots/match` liệt kê lô cùng số ở mọi kho, chỉ số lô, ngày, nơi làm ra; chỉ người lập phiếu kho hoặc nhận hàng; phải gửi đủ số lô. Chốt 4 giữ cho ba đường đọc và GET /lots/{id} | bao-CR-810 |
 | 0.4 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | L09 theo mười giá trị `sort` của danh sách lô (A1 chốt, plan mục 9 điểm 10 đã sửa cho khớp mục 5.2); giá trị lạ trả 400 | bao-CR-810 |
@@ -135,7 +136,7 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 | S02 | Đi hết trang không trùng, không sót | Với mỗi cách xếp của mỗi bảng phân trang: gọi đủ các trang, gộp lại thì số dòng bằng `total`, không id nào lặp, đúng tập dòng như khi không xếp. Kiểm cả khi nhiều dòng **bằng nhau** ở cột xếp (cùng ngày, cùng tồn): thứ tự phải ổn định theo id, gọi lại trang 2 hai lần ra y hệt | | |
 | S03 | Giá trị trống nằm cuối ở cả hai chiều | Hạn dùng, Ngày sản xuất, Nơi làm ra, Vào gần nhất, Lần đi gần nhất: xếp tăng thì dòng trống ở cuối; xếp giảm thì dòng trống **vẫn** ở cuối, không nhảy lên đầu | | |
 | S04 | Ba lần bấm | Bấm tiêu đề: tăng, giảm, rồi về mặc định; mỗi lần đổi cách xếp thì về trang 1; dùng tiêu đề sắp xếp của bảng dữ liệu chung | | |
-| S05 | Tồn sau giữ nguyên | Phiếu kho của mã và của lô: ghi số *Tồn sau* của từng phiếu khi xếp theo ngày; xếp theo Số phiếu, Nhập, Xuất thì mỗi phiếu vẫn mang đúng số đó (so theo `doc_id`), khớp KB02. Dưới bảng ghi *Tồn sau tính theo thứ tự ngày*. Cột Tồn sau không bấm xếp được | | |
+| S05 | Tồn sau giữ nguyên | Phiếu kho của mã và của lô: ghi số *Tồn sau* của từng phiếu khi xếp theo ngày; xếp theo Số phiếu, Nhập, Xuất thì mỗi phiếu vẫn mang đúng số đó (so theo `doc_id`), khớp KB02 khi mã không có hàng ở Chờ hủy, Giữ hộ (C06). Dưới bảng ghi *Tồn sau tính theo thứ tự ngày*. Cột Tồn sau không bấm xếp được | | |
 | S06 | Tồn đầu kỳ | Dòng *Tồn đầu kỳ* chỉ hiện khi xếp theo ngày; xếp cột khác thì không có | | |
 | S07 | Tên cột lạ | Đường MỚI của đợt này (`lot-list`, `lots/{id}/moves`, `items/{code}/lots`, `items/{code}/moves`, `items/{code}/purchase-orders`): `sort=abc`, `sort=--qty`, `sort=balance_after` thì 400, `sort=` rỗng thì về mặc định, không 500. Hai màn cũ Tồn kho, Kho tổng (`/api/stock/lookup`, `/api/stock/total-matrix`; A1 chốt 29/12): tên cột lạ, `site_<id>` kho lạ hoặc kho vừa mất quyền thì về cách xếp mặc định, KHÔNG 400, nhưng phản hồi phải trả cách xếp thật đang dùng để tiêu đề cột không báo sai | | |
 | S08 | Mặc định | Mỗi bảng không truyền `sort` thì đúng mặc định ở plan 5.2 (Hạn dùng gần trước, Ngày mới trước, hoặc như hiện nay) | | |
@@ -149,7 +150,7 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 | F02 | Theo giờ Việt Nam | Bài tự động cố định giờ máy chủ 18:00 UTC ngày D (01:00 giờ Việt Nam ngày D+1): *Tháng này*, *90 ngày*, hạn *còn 0 ngày* tính theo ngày D+1. Phiếu ghi ngày D+1 nằm trong *hôm nay* | | |
 | F03 | Nút có sẵn | *Tháng này, Tháng trước, 90 ngày, Năm nay, Tự chọn* ra đúng khoảng; nút xóa bỏ lọc. Từ sau Đến thì báo ngay, máy chủ trả 400 | | |
 | F04 | Lọc, phân trang, xếp cùng lúc | Mã D9: lọc một tháng, xếp Nhập giảm, sang trang 2: đúng tập phiếu trong tháng, đúng thứ tự, `total` là số phiếu trong tháng; đổi khoảng ngày thì về trang 1 | | |
-| F05 | Tồn sau khi lọc ngày | Lọc từ giữa kỳ: dòng Tồn đầu kỳ bằng tồn ngay trước ngày bắt đầu; Tồn sau mọi dòng khớp KB02 cùng khoảng | | |
+| F05 | Tồn sau khi lọc ngày | Lọc từ giữa kỳ: dòng Tồn đầu kỳ bằng tồn ngay trước ngày bắt đầu; Tồn sau mọi dòng khớp KB02 cùng khoảng khi mã không có hàng ở Chờ hủy, Giữ hộ (C06) | | |
 | F06 | Một ô ngày ở chi tiết mã | Trang chi tiết mã chỉ còn một ô khoảng ngày cho bảng phiếu (dùng chung giá trị cũ), nằm ngay trên bảng; không có hai ô chọi nhau | | |
 | F07 | Đường dẫn gửi người khác | Đặt khoảng ngày, sắp xếp, trang, bộ lọc kho rồi chép đường dẫn; mở ở tab khác, đăng nhập người khác cùng quyền: ra y hệt (khoảng ngày, cột xếp, trang). Người khác ít quyền hơn: phần ngoài phạm vi không hiện | | |
 | F08 | Bảng không lọc kỳ | Tồn kho, Kho tổng, Số lượng ở …: không có ô khoảng ngày theo kỳ; màn Tồn kho có ô *Nhập gần nhất* (từ, đến) | | |
@@ -161,8 +162,9 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 | C01 | Tổng lô cộng Chưa ghi lô bằng tồn của mã | Ở mọi kho, mọi công ty, mọi thương hiệu: tổng thẻ *Các lô của mã này* (kể cả *Chưa ghi lô*) bằng tồn của mã ở *Chi tiết một mã*. Ngăn Chờ hủy, Giữ hộ không tính ở cả hai bên (chốt 2), kiểm bằng lô D10 | | |
 | C02 | Tổng của lô ở màn danh sách | Tồn một lô ở danh sách bằng dòng Tổng thẻ *Đang ở đâu* của chi tiết lô, cùng bộ lọc kho | | |
 | C03 | Số lô bằng KB05 | Với mỗi bộ lọc kho, công ty, mã, và mỗi ô tình trạng: số ô *Lô còn hàng* (và ba ô kia) bằng số `lot_id` khác nhau của KB05 với bộ lọc tương ứng, sau khi bỏ các dòng ngăn Chờ hủy, Giữ hộ (chốt 2). Ô *Sắp hết hạn* (còn 0 tới 30 ngày) so với KB05 *hết hạn trong 30 ngày* trừ phần đã hết hạn (chốt 6) | | |
-| C04 | Tồn sau bằng KB02 | Mã D9 ở một kho: cột *Tồn sau* của mọi dòng, mọi trang bằng cột tồn sau của KB02 cùng mã, cùng kho. Thêm ca phiếu hủy, phiếu chuyển nội bộ giữa hai ngăn | | |
-| C05 | Tồn sau của lô | Bảng *Phiếu kho của lô*: *Tồn sau* là tồn của lô trên các kho người xem thấy (chốt 7); dòng mới nhất bằng dòng Tổng thẻ *Đang ở đâu*; lùi về trước khớp từng phiếu. Phiếu chuyển giữa hai kho hiện hai dòng. KHO_TK chỉ thấy một kho thì tồn sau tính trên kho đó | | |
+| C04 | Tồn sau bằng KB02 | Mã D9 (không có hàng ở Chờ hủy, Giữ hộ) ở một kho: cột *Tồn sau* của mọi dòng, mọi trang bằng cột tồn sau của KB02 cùng mã, cùng kho. Thêm ca phiếu hủy, phiếu chuyển nội bộ giữa hai ngăn | | |
+| C05 | Tồn sau của lô | Bảng *Phiếu kho của lô*: *Tồn sau* là tồn của lô trên các kho người xem thấy, KHÔNG gồm Chờ hủy, Giữ hộ (A1 chốt L-4, 29/12); dòng mới nhất bằng dòng Tổng thẻ *Đang ở đâu*; lùi về trước khớp từng phiếu. Phiếu chuyển giữa hai kho hiện hai dòng. KHO_TK chỉ thấy một kho thì tồn sau tính trên kho đó | | |
+| C06 | Một cách tính tồn ở trang mã và trang lô (A1 chốt L-4, 29/12) | Mã D10 (LHDEMO01, có hàng Chờ hủy và Giữ hộ): ô *Kho tổng*, biểu đồ *tồn cuối*, dòng mới nhất *Tồn sau* của bảng phiếu bằng nhau và KHÔNG gồm Chờ hủy, Giữ hộ. Dòng phiếu chỉ chạm hai ngăn đó (chuyển vào Chờ hủy, nhận vào Giữ hộ) vẫn hiện, ghi *không tính vào tồn*, Tồn sau không đổi. Trang lô LHD-CO-HUY, LHD-CHI-HUY-GIU: dòng mới nhất Tồn sau 45 và 0, bằng dòng Tổng. KB02 giữ như cũ nên chỉ khớp Tồn sau khi mã không có hàng ở hai ngăn đó | | |
 
 ## 8. Quyền, đồng thời, tốc độ (điều kiện 3, 5, 6)
 
@@ -233,7 +235,7 @@ Mười chỗ hở của bản 0.1 đã gửi A1 ngày 29/12. A1 chốt ở [pla
 | 4 | Ngoài phạm vi là không có dòng tồn, dòng sổ nào trong phạm vi; 404 ở ba đường mới và `GET /lots/{id}`; lô chưa có dòng sổ thì người tạo vẫn mở được | Q02 |
 | 5 | Bốn ô số tính theo mọi bộ lọc trừ Tình trạng và Gồm lô đã hết hàng | L02 |
 | 6 | Sắp hết hạn là còn 0 tới 30 ngày, không gồm đã hết hạn | C03 |
-| 7 | Tồn sau của lô tính trên các kho người xem thấy; phiếu chuyển hai kho hiện hai dòng | C05 |
+| 7 | Tồn sau của lô tính trên các kho người xem thấy; phiếu chuyển hai kho hiện hai dòng. L-4 (A1 29/12): Tồn sau, ô tồn, biểu đồ ở trang mã và trang lô không gồm Chờ hủy, Giữ hộ | C05, C06 |
 | 8 | Tạo lô lúc lưu nháp; xóa nháp hoặc đổi dòng thì dọn lô chưa có dòng sổ và không còn ai trỏ tới | N13 |
 | 9 | Nút *Xem và xuất ở KB05*, chỉ mang Kho, Công ty, Mã hàng, Số lô | L10 |
 | 10 | Thẻ Các lô của mã: một dòng là một lô ở một kho vật lý; dòng Chưa ghi lô và Tổng ở chân bảng mọi trang; mười giá trị `sort` của danh sách lô (A1 chốt lại 29/12, plan mục 9 điểm 10 đã sửa) | L09, L14, L15 |
