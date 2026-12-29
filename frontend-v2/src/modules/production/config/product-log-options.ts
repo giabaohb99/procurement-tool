@@ -5,7 +5,7 @@ import type { PermissionEntity } from '@/core/authorization/permission-types'
  * `product`; hồ sơ và giấy tờ pháp lý ghi dưới `legal_name`. Ánh xạ khóa phải khớp `PERMISSION_KEY_ALIAS` ở `audit/controller.py`.
  */
 export const PRODUCT_LOG_ENTITIES: readonly { value: string; label: string; permission: PermissionEntity }[] = [
-  { value: 'product', label: 'Sản phẩm & Vật tư', permission: 'product' },
+  { value: 'product', label: 'Sản phẩm & Vật tư', permission: 'product_history' },
   { value: 'bom', label: 'Định mức', permission: 'bom' },
   { value: 'legal_name', label: 'Tên pháp lý', permission: 'legal_name' },
   { value: 'product_brand', label: 'Thương hiệu hàng hóa', permission: 'product' },

@@ -5,7 +5,7 @@ import { bomApi } from '../api/bom-api'
 import type { BomCreatePayload, BomDetail, BomHeaderPatch } from '../types/bom'
 
 /**
- * Lập bản mới, lập bản sửa, xóa nháp, sửa đầu phiếu (duoc-CR-824, đợt 1b). Mọi thao tác làm mới gốc `allBoms` (danh sách bản của mã)
+ * Lập bản mới, lập bản sửa, nhân bản, xóa nháp, sửa đầu phiếu (duoc-CR-824, đợt 1b). Mọi thao tác làm mới gốc `allBoms` (danh sách bản của mã)
  * và lịch sử. Đường ghi trả chi tiết thì GHI VÀO bộ nhớ đệm `bom(id)` để trang không phải tải lại (và khỏi ghi thêm một lượt *xem công thức*).
  */
 export function useBomMutations() {
@@ -31,6 +31,13 @@ export function useBomMutations() {
       mutationFn: (id: number) => bomApi.revise(id),
       onSuccess: (result) => {
         cacheDetail(result.bom)
+        void refresh()
+      },
+    }),
+    duplicate: useMutation({
+      mutationFn: (id: number) => bomApi.duplicate(id),
+      onSuccess: (detail) => {
+        cacheDetail(detail)
         void refresh()
       },
     }),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ProductSupplierCode } from '../types/product-supplier-code'
-import { buildSupplierCodePatch, needsReapproval, normalizeDecimal, willRecomputeFactor, type SupplierCodeEditValues } from './supplier-code-patch'
+import { buildSupplierCodePatch, normalizeDecimal, willRecomputeFactor, type SupplierCodeEditValues } from './supplier-code-patch'
 
 const pair = (patch: Partial<ProductSupplierCode> = {}): ProductSupplierCode =>
   ({
@@ -40,14 +40,6 @@ describe('buildSupplierCodePatch', () => {
     const stopped = pair({ status: 3 })
     const patch = buildSupplierCodePatch(stopped, { supplier_item_code: 'Z', supplier_item_name: 'Tên mới', supplier_unit_id: 9, conversion_factor: 5, note: 'n' })
     expect(patch).toEqual({ supplier_item_name: 'Tên mới', note: 'n' })
-  })
-})
-
-describe('needsReapproval', () => {
-  it('only an approved pair touching a key field goes back to pending', () => {
-    expect(needsReapproval({ status: 2 }, { supplier_item_code: 'x' })).toBe(true)
-    expect(needsReapproval({ status: 2 }, { note: 'x' })).toBe(false)
-    expect(needsReapproval({ status: 1 }, { supplier_item_code: 'x' })).toBe(false)
   })
 })
 

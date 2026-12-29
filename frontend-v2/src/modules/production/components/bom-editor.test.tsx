@@ -82,6 +82,21 @@ describe('BomEditor saving', () => {
     expect(screen.getByText('kg / thùng')).toBeInTheDocument()
   })
 
+  it('a revision edits header and lines, with the three scope fields locked', async () => {
+    const revision = { replaces_bom_id: 9 }
+    state.updateHeader.mockResolvedValue(makeBom([line(1), line(2)], { ...revision, base_qty: 100 }))
+    state.saveLines.mockResolvedValue(makeBom([line(1), line(2)], { ...revision, base_qty: 100, lines_signature: 'sig2' }))
+    setup(makeBom([line(1), line(2)], revision))
+    expect(screen.queryByLabelText('Làm tại')).toBeNull()
+    expect(screen.queryByLabelText('Mục đích')).toBeNull()
+    type(screen.getByLabelText('Lượng gốc'), '100')
+    type(qtyInputs()[0], '0,75')
+    save()
+    await waitFor(() => expect(state.saveLines).toHaveBeenCalledTimes(1))
+    expect(state.updateHeader).toHaveBeenCalledWith(1, { base_qty: '100' })
+    expect(state.saveLines.mock.calls[0][0]).toBe(1)
+  })
+
   it('lines only: no PATCH, one PUT with the opening signature and exactly 14 keys per line', async () => {
     state.saveLines.mockResolvedValue(makeBom([line(1, { qty: 0.75 }), line(2)], { lines_signature: 'sig2' }))
     setup()

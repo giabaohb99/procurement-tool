@@ -19,6 +19,8 @@ def _world(db):
     v2 = make_bom(db, p.hh, lines, processor=b, carton=24, base_unit=u.chai)
     v3 = ls.revise_bom(db, v1.id, USER).bom
     ls.activate_bom(db, v3.id, USER)
+    ls.set_default_bom(db, v3.id, USER)
+    ls.retire_bom(db, v1.id, "đã có bản thay", USER)
     return u, p, a, b, c, v1, v2, v3
 
 

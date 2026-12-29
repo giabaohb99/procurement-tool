@@ -59,9 +59,9 @@ export function useSupplierCodeRowHandlers({ once, onEdit, onApprove }: Options)
         )
       case 'reopen':
         return void askThenRun(
-          { title: 'Mở lại', message: `Mở lại cặp ${label(pair)}? Cặp sẽ về Chờ duyệt, phải duyệt lại.`, confirmLabel: 'Mở lại', tone: 'default' },
+          { title: 'Mở lại', message: `Mở lại cặp ${label(pair)}? Cặp có hiệu lực lại ngay.`, confirmLabel: 'Mở lại', tone: 'default' },
           () => reopen.mutateAsync(pair.id),
-          'Đã mở lại, chờ duyệt',
+          'Đã mở lại',
         )
       case 'delete':
         return void askThenRun(

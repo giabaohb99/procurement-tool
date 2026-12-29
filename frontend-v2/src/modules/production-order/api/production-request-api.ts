@@ -106,6 +106,24 @@ export const productionRequestApi = {
           readPercent,
         ),
 
+  /**
+   * Gợi ý mã bảng định mức cho ô Mã BDM BTP (plan điều 61, L07). Đường lỗi hay máy chủ cũ chưa có thì trả `null`: ô vẫn gõ
+   * tay được, chỉ không gợi ý và không nhắc mã lạ.
+   */
+  bomLookup: async (
+    q: string,
+    productId?: number | null,
+  ): Promise<{ value: string; label: string }[] | null> => {
+    if (isMock('request')) return mock.lookupBoms(q, productId ?? undefined)
+    try {
+      return await apiGet<{ value: string; label: string }[]>(`${URL}/meta/bom-lookup`, {
+        params: { q: q || undefined, product_id: productId || undefined },
+      })
+    } catch {
+      return null
+    }
+  },
+
   submit: (id: number) =>
     isMock('request')
       ? mock.submitRequest(id)

@@ -10,6 +10,7 @@ import type {
   BomLinePayload,
   BomListResult,
 } from '../types/bom'
+import type { BomLabelCheck } from '../types/bom-label-check'
 import type { BomPrintData, BomPrintLevels } from '../types/bom-print'
 import type { BomWhereUsedParams, BomWhereUsedResult } from '../types/bom-where-used'
 
@@ -27,6 +28,9 @@ export const bomApi = {
     apiGet<BomListResult>(BASE_URL, { params }),
 
   getById: (id: number) => apiGet<BomDetail>(`${BASE_URL}/${id}`),
+
+  /** Các bản của mã thiếu nhãn hoặc nhãn khác tên. */
+  checkLabels: (productId: number) => apiGet<BomLabelCheck>(`/api/products/${productId}/bom-label-check`),
 
   /** Tra ngược một tầng (B06): mã này nằm trong những bản nào. Ghi dấu *xem công thức* nên chỉ gọi khi người dùng mở tab. */
   whereUsed: (params: BomWhereUsedParams) => apiGet<BomWhereUsedResult>(`${BASE_URL}/where-used`, { params }),
@@ -46,12 +50,15 @@ export const bomApi = {
     return { bom: res.data.data as BomDetail, created: res.status === 201, message: String(res.data.message ?? '') }
   },
 
+  /** Nhân bản một bản ở mọi trạng thái thành bản NHÁP mới của cùng mã, không thay cho bản nào. */
+  duplicate: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/duplicate`, undefined, SILENT),
+
   activate: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/activate`, undefined, SILENT),
 
   setDefault: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/set-default`, undefined, SILENT),
 
   /**
-   * Lưu CẢ BỘ dòng của bản nháp / chờ duyệt (dòng vắng mặt bị xóa). `expectedSignature` = `lines_signature` lúc mở bản: dòng đã bị
+   * Lưu CẢ BỘ dòng của bản nháp (dòng vắng mặt bị xóa). `expectedSignature` = `lines_signature` lúc mở bản: dòng đã bị
    * người khác sửa từ đó thì máy chủ trả 409 câu mở đầu *Nháp này vừa được…* (xem `utils/bom-stale-draft.ts`).
    */
   saveLines: (id: number, items: BomLinePayload[], expectedSignature?: string) =>
@@ -72,10 +79,10 @@ export const bomApi = {
   print: (id: number, opts: { levels: BomPrintLevels; qty?: string }) =>
     apiGet<BomPrintData>(`${BASE_URL}/${id}/print`, { params: { levels: opts.levels, ...(opts.levels === 'all' && opts.qty ? { qty: opts.qty } : {}) } }),
 
-  /** Xuất Excel một bản. `qty` chỉ gửi khi `levels = 'all'`. Tên tệp thật do backend đặt; tên này chỉ là dự phòng. */
+  /** Xuất Excel một bản. Có `qty` là xuất từ phần *Tính vật tư*: nhân theo số đó, cộng cả số làm thêm. Tên tệp thật do backend đặt; tên này chỉ là dự phòng. */
   exportFile: (bom: { id: number; code: string }, opts: { levels: '1' | 'all'; qty?: number | string }) =>
     downloadFile(`${BASE_URL}/${bom.id}/export`, `dinh-muc-${bom.code}.xlsx`, {
       levels: opts.levels,
-      ...(opts.levels === 'all' && opts.qty !== undefined ? { qty: opts.qty } : {}),
+      ...(opts.qty !== undefined ? { qty: opts.qty, with_waste: true } : {}),
     }),
 }

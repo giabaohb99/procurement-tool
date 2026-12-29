@@ -86,8 +86,8 @@ export function LegalExpiringTable({ viewSelect }: { viewSelect?: ReactNode }) {
   const columns = useMemo<DataTableColumn<LegalExpiringRow>[]>(
     () => [
       {
-        key: 'legal_name', header: 'Tên pháp lý / hồ sơ', width: 225, wrap: true, hideable: false,
-        cell: (r) => (<div><div className="font-medium">{r.legal_name}</div><div className="text-xs text-muted-foreground">{r.legal_name_code} · hồ sơ số {r.record_no}</div></div>),
+        key: 'legal_name', header: 'Tên pháp lý', width: 225, wrap: true, hideable: false,
+        cell: (r) => (<div><div className="font-medium">{r.legal_name}</div><div className="text-xs text-muted-foreground">{r.legal_name_code}</div></div>),
       },
       { key: 'doc_type', header: 'Loại giấy', width: 140, wrap: true, cell: (r) => r.doc_type_label },
       { key: 'doc_no', header: 'Số giấy', width: 115, wrap: true, cell: (r) => r.doc_no },

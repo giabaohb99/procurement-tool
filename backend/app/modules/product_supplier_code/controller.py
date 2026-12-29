@@ -1,14 +1,14 @@
 """Đường API cặp mã nhà cung cấp (duoc-CR-815): danh sách (lõi B13), chi tiết, thêm, sửa, xóa.
 
-Không có khóa quyền riêng (plan quyết 1): ĐỌC gác `require_any(bom.read, supplier.read)`, phạm vi theo khóa người đó thật sự giữ
-(`scope.pick_read_entity`, quyết 20); GHI gác `product.write`. Duyệt, ngưng, mở lại, đặt mặc định ở `action_controller.py`. Mọi đường
+Khóa quyền riêng `product_supplier_code` (duoc-CR-927, trước đó đọc nhờ `bom` hoặc `supplier`): `read`, `write`, `export`;
+`approve` duyệt cặp. Duyệt, ngưng, mở lại, đặt mặc định ở `action_controller.py`. Mọi đường
 ghi chạy qua `write_service` (đọc khóa dòng, `flush_or_conflict`, nhật ký ở cấp mã); khóa chết / hết chờ khóa là 409, khóa duy nhất
 lọt thành 400. Không có đường HTTP cho hàm đổi mã (Kho gọi hàm Python `resolve.resolve_supplier_item`).
 """
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.core.auth import get_perm_profile, require, require_any
+from app.core.auth import get_perm_profile, require
 from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped
@@ -17,17 +17,17 @@ from . import list_export_service, write_service
 from .list_service import apply_filters, list_pairs
 from .model import ProductSupplierCode
 from .schema import PairCreate, PairUpdate
-from .scope import pick_export_entity, pick_read_entity
 from .serializer import serialize_pair_detail
 from .write_rules import NOT_FOUND
 
 router = APIRouter(prefix="/api/product-supplier-codes", tags=["product_supplier_code"])
-read_gate = require_any(("bom", "read"), ("supplier", "read"))
-export_gate = require_any(("bom", "export"), ("supplier", "export"))
+ENTITY = "product_supplier_code"
+read_gate = require(ENTITY, "read")
+export_gate = require(ENTITY, "export")
 
 
 def _writable_or_404(db: Session, user, pair_id: int) -> ProductSupplierCode:
-    row = get_scoped(db, ProductSupplierCode, "product", pair_id, user, get_perm_profile(db, user), "write")
+    row = get_scoped(db, ProductSupplierCode, "product_supplier_code", pair_id, user, get_perm_profile(db, user), "write")
     if row is None:
         raise HTTPException(404, NOT_FOUND)
     return row
@@ -40,7 +40,7 @@ def list_product_supplier_codes(
     supplier_item_code: str = Query("", max_length=100, description="Mã bên họ: đúng hay đầu mã; dưới 2 ký tự bỏ qua"),
     q: str = Query("", max_length=100, description="Tìm trong mã và tên của mình như màn Sản phẩm, không cần dấu; dưới 2 ký tự bỏ qua"),
     stock_condition: list[int] | None = Query(None, max_length=3, description="Tình trạng hàng (1 thường, 2 lỗi, 3 thu hồi), nhiều giá trị"),
-    status: list[int] | None = Query(None, max_length=3, description="Trạng thái (1 chờ duyệt, 2 đã duyệt, 3 ngưng), nhiều giá trị"),
+    status: list[int] | None = Query(None, max_length=3, description="Trạng thái (1 chờ duyệt, 2 hiệu lực, 3 ngưng), nhiều giá trị"),
     sort_by: str | None = Query(None, description="supplier_code (mặc định), supplier_item_code, supplier_item_name, product_code, "
                                                     "stock_condition, status, conversion_factor, updated_at"),
     sort_dir: str | None = Query(None, description="asc (mặc định) hoặc desc"),
@@ -49,10 +49,10 @@ def list_product_supplier_codes(
 ):
     """Danh sách cặp mã nhà cung cấp kèm mã, tên của mình, đơn vị bên họ, người duyệt (lõi báo cáo B13).
 
-    Quyền `bom.read` hoặc `supplier.read` (một trong hai). Mọi người có `supplier.read` (Thu mua, Kho, Trưởng phòng, Quản lý công ty)
+    Quyền `product_supplier_code.read`. Mọi người có `supplier.read` (Thu mua, Kho, Trưởng phòng, Quản lý công ty)
     xem được mọi cặp. Xếp tại máy chủ (ô trống xuống cuối, khóa phụ id); khóa xếp lạ là 422. Số truy vấn cố định bất kể số dòng.
     """
-    entity = pick_read_entity(db, user)
+    entity = ENTITY
     query = apply_scope(db.query(ProductSupplierCode), ProductSupplierCode, entity, user, get_perm_profile(db, user), "read")
     query = apply_filters(query, supplier_id=supplier_id, product_id=product_id, supplier_item_code=supplier_item_code, q=q,
                           conditions=stock_condition, statuses=status)
@@ -74,10 +74,10 @@ def export_product_supplier_codes(
 ):
     """Xuất Excel danh sách cặp mã nhà cung cấp (B13) theo đúng bộ lọc và thứ tự của danh sách.
 
-    Quyền `bom.export` hoặc `supplier.export` (một trong hai), VÀ quyền đọc của danh sách (`bom.read` hoặc `supplier.read`).
+    Quyền `product_supplier_code.export`.
     Phạm vi theo khóa xuất người đó giữ. Tối đa 5.000 dòng (quá thì 400, hãy thu hẹp bộ lọc). Ghi `tab_export_log` kèm bộ lọc.
     """
-    entity = pick_export_entity(db, user)
+    entity = ENTITY
     query = apply_scope(db.query(ProductSupplierCode), ProductSupplierCode, entity, user, get_perm_profile(db, user), "export")
     query = apply_filters(query, supplier_id=supplier_id, product_id=product_id, supplier_item_code=supplier_item_code, q=q,
                           conditions=stock_condition, statuses=status)
@@ -91,33 +91,33 @@ def export_product_supplier_codes(
 def get_product_supplier_code(pair_id: int, db: Session = Depends(get_db), user=Depends(read_gate)):
     """Chi tiết một cặp kèm cảnh báo tính lúc đọc.
 
-    Quyền `bom.read` hoặc `supplier.read`. Cảnh báo không lưu, không chặn: hệ số lệch số tính từ hai đơn vị (`factor_differs_from_units`),
+    Quyền `product_supplier_code.read`. Cảnh báo không lưu, không chặn: hệ số lệch số tính từ hai đơn vị (`factor_differs_from_units`),
     mã chưa có đơn vị tồn (`product_no_stock_unit`), mã hay nhà cung cấp đã ngưng. Không có hoặc ngoài phạm vi: 404.
     """
-    row = get_scoped(db, ProductSupplierCode, pick_read_entity(db, user), pair_id, user, get_perm_profile(db, user), "read")
+    row = get_scoped(db, ProductSupplierCode, ENTITY, pair_id, user, get_perm_profile(db, user), "read")
     if row is None:
         raise HTTPException(404, NOT_FOUND)
     return success(serialize_pair_detail(db, row))
 
 
 @router.post("")
-def create_product_supplier_code(data: PairCreate, db: Session = Depends(get_db), user=Depends(require("product", "write"))):
-    """Thêm một cặp mã vào CHỜ DUYỆT. Dòng đầu chưa ngưng của bộ (mã, nhà cung cấp, tình trạng) tự thành mặc định.
+def create_product_supplier_code(data: PairCreate, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
+    """Thêm một cặp mã, có HIỆU LỰC ngay không qua duyệt. Dòng đầu chưa ngưng của bộ (mã, nhà cung cấp, tình trạng) tự thành mặc định.
 
-    Quyền `product.write`. Mã phải đang dùng, nhà cung cấp phải đang dùng; trùng mã bên họ trong bộ (không phân biệt hoa thường, dấu)
+    Quyền `product_supplier_code.write`. Mã phải đang dùng, nhà cung cấp phải đang dùng; trùng mã bên họ trong bộ (không phân biệt hoa thường, dấu)
     là 400. Không gửi hệ số thì tự tính khi hai đơn vị cùng nhóm vật lý (khối lượng, thể tích, dài, diện tích), còn lại là 1;
-    `lượng của mình = lượng bên họ x hệ số`. Chờ khóa ghi quá 10 giây là 409.
+    `lượng của mình = lượng bên họ x hệ số`. Mã bên họ đang hiệu lực cho một mã khác là 400 nêu mã đó. Chờ khóa ghi quá 10 giây là 409.
     """
     result = write_service.create_pair(db, data.model_dump(exclude_unset=True), user.id)
-    return success(serialize_pair_detail(db, result.pair), "Đã thêm cặp mã, chờ duyệt", 201)
+    return success(serialize_pair_detail(db, result.pair), "Đã thêm cặp mã", 201)
 
 
 @router.patch("/{pair_id}")
-def update_product_supplier_code(pair_id: int, data: PairUpdate, db: Session = Depends(get_db), user=Depends(require("product", "write"))):
+def update_product_supplier_code(pair_id: int, data: PairUpdate, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
     """Sửa cặp mã. Mã sản phẩm, nhà cung cấp, tình trạng hàng không sửa được (xóa rồi thêm lại).
 
-    Quyền `product.write`. Cặp ĐÃ DUYỆT đổi mã bên họ, đơn vị bên họ hay hệ số thì về CHỜ DUYỆT (câu trả nói rõ); đổi tên bên họ,
-    ghi chú thì giữ trạng thái. Gửi lại y nguyên thì không ghi gì. Trùng mã bên họ trong bộ là 400.
+    Quyền `product_supplier_code.write`. Sửa xong giữ nguyên trạng thái, không phải duyệt lại; mã bên họ đang hiệu lực cho một mã khác là 400.
+    Gửi lại y nguyên thì không ghi gì. Trùng mã bên họ trong bộ là 400.
     """
     _writable_or_404(db, user, pair_id)
     result = write_service.update_pair(db, pair_id, data.model_dump(exclude_unset=True), user.id)
@@ -125,10 +125,10 @@ def update_product_supplier_code(pair_id: int, data: PairUpdate, db: Session = D
 
 
 @router.delete("/{pair_id}")
-def delete_product_supplier_code(pair_id: int, db: Session = Depends(get_db), user=Depends(require("product", "write"))):
+def delete_product_supplier_code(pair_id: int, db: Session = Depends(get_db), user=Depends(require(ENTITY, "write"))):
     """Xóa cặp ở mọi trạng thái (không bảng nào trỏ vào cặp). Dòng mặc định bị xóa thì dòng chưa ngưng kế tiếp của bộ nhận cờ.
 
-    Quyền `product.write`.
+    Quyền `product_supplier_code.write`.
     """
     _writable_or_404(db, user, pair_id)
     write_service.delete_pair(db, pair_id, user.id)

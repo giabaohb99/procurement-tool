@@ -56,7 +56,7 @@ TREE = {
     "summary": "Hợp đồng gia công và giấy phép của nơi gia công: đánh dấu, gia hạn, nhắc hạn trước 90 ngày, màn hạn gộp, nhập Excel",
     "content": f"""<h2>Hợp đồng và giấy phép nơi gia công</h2>
 <p>Phòng Sản xuất cần biết <strong>hợp đồng gia công</strong> và <strong>giấy phép</strong> (đăng ký kinh doanh, giấy chứng nhận đủ điều kiện, giấy phép môi trường...) của từng nơi gia công còn hạn tới bao giờ, để gia hạn kịp trước khi đặt đơn. Hệ thống nhắc trước <strong>90 ngày</strong> (quản trị đổi được số ngày này), đếm ngược số ngày còn lại và gom mọi giấy tờ cần chú ý vào một màn.</p>
-<p>Mở ở đâu: phân hệ <strong>Sản xuất</strong>, nhóm <strong>Danh mục</strong>:</p>
+<p>Mở ở đâu: phân hệ <strong>Sản xuất</strong>, hai màn đầu ở nhóm <strong>Nhà cung cấp</strong>, màn thứ ba ở nhóm <strong>Pháp lý</strong>:</p>
 <ul>
 <li><strong>Nhà cung cấp</strong>: bật ô <strong>Nơi gia công</strong>; mỗi nơi gia công có thêm tab <strong>Giấy phép</strong>, tab <strong>Hợp đồng</strong> nhắc các hợp đồng chưa đánh dấu.</li>
 <li><strong>Hợp đồng</strong>: danh mục hợp đồng dùng chung với Thu mua; hợp đồng gia công có chip <em>Hợp đồng gia công</em> và nhắc theo ngưỡng riêng.</li>

@@ -84,7 +84,7 @@ describe('Nhật ký sản phẩm menu item', () => {
 
   it.each(['product.read', 'bom.read', 'legal_name.read'])('opens with %s and sits last in its group', (key) => {
     expect(canAccessRoute(productionModule, appRoutes.production.productLogs, only(key))).toBe(true)
-    expect(visibleNavItems(productionModule, only(key)).filter((i) => i.group === 'Danh mục').at(-1)?.label).toBe('Nhật ký sản phẩm')
+    expect(visibleNavItems(productionModule, only(key)).filter((i) => i.group === 'Sản phẩm').at(-1)?.label).toBe('Nhật ký sản phẩm')
   })
 
   it('stays closed without any of the three keys', () => {

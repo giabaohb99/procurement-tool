@@ -104,7 +104,7 @@ def test_entity_cong_khai_thi_quyen_vai_tro_la_chot_duy_nhat(world):
     record(world.db, 1, "product", 7, "update", "Sửa sản phẩm")
     world.db.commit()
 
-    a1 = world.grant("a1", "product", scope="own")
+    a1 = world.grant("a1", "product_history", scope="own")      # duoc-CR-927: nhật ký của mã có khóa riêng
     assert len(read_logs(world.db, a1.user, entity="product", entity_id=7)) == 1
 
 

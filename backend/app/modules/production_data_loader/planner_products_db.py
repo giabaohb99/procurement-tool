@@ -54,7 +54,7 @@ def decide_against_db(plan: Plan, db: DbSnapshot, cand) -> None:
         if cand.legal_key:
             if not info["legal_name_id"]:
                 link_fill = True
-            elif legal_id not in (None, info["legal_name_id"]):
+            elif legal_id is not None and info["legal_name_id"] not in db.legal_ids_by_key.get(cand.legal_key, ()):
                 plan.disc("L02", LEVEL_INFO, role, cand.row_no, cand.code, "legal_name_id", "mã đã gắn tên pháp lý khác: giữ", "", SKIP)
         op = UPDATE if fills else SKIP
     status_default = info is None or (info["biz_status"], info["design_status"]) == (1, 0)

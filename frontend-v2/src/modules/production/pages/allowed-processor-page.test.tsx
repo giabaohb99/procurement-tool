@@ -69,7 +69,7 @@ describe('AllowedProcessorPage (B12)', () => {
   it('shows the "no limit" block only when the server returns unrestricted records, with links to each record', async () => {
     state.list.mockResolvedValue({ total: 1, items: [row(1)], unrestricted_records: [{ record_id: 77, record_no: 'HS-77' }] })
     renderPage('/production/allowed-processors?legal_name=11')
-    const link = await screen.findByRole('link', { name: 'Hồ sơ số HS-77' })
+    const link = await screen.findByRole('link', { name: 'Mở hồ sơ' })
     expect(link).toHaveAttribute('href', '/production/legal-names/11#record-77')
     expect(lastParams()).toMatchObject({ legal_name_id: 11 })
   })

@@ -29,7 +29,7 @@ const pair = (patch: Partial<ProductSupplierCode> = {}): ProductSupplierCode =>
     id: 1, product_id: 7, product_code: 'X', product_name: 'Mã X', stock_unit_id: 2, stock_unit_name: 'chai', supplier_id: 3,
     supplier_code: 'NCC01', supplier_name: 'Cty A', supplier_item_code: 'A-778', supplier_item_name: 'Chai 500',
     supplier_unit_id: 5, supplier_unit_name: 'thùng', conversion_factor: '24.000000', stock_condition: 1,
-    stock_condition_label: 'Dùng được', is_default: true, status: 2, status_label: 'Đã duyệt', approved_at: null,
+    stock_condition_label: 'Dùng được', is_default: true, status: 2, status_label: 'Hiệu lực', approved_at: null,
     approved_by: null, approved_by_name: 'Nguyễn', note: '', created_at: '', updated_at: '', ...patch,
   }) as ProductSupplierCode
 
@@ -49,23 +49,14 @@ describe('ProductSupplierCodeFormDialog', () => {
     expect(state.update).not.toHaveBeenCalled()
   })
 
-  it('cặp đã duyệt đổi mã bên họ: hỏi lại rồi chỉ gửi trường đã đổi', async () => {
-    state.update.mockResolvedValue(pair({ supplier_item_code: 'Z-9', status: 1 }))
+  it('changing the supplier code of an effective pair saves straight away, only the changed field', async () => {
+    state.update.mockResolvedValue(pair({ supplier_item_code: 'Z-9' }))
     renderDialog(pair())
     fireEvent.change(screen.getByDisplayValue('A-778'), { target: { value: 'Z-9' } })
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(state.update).toHaveBeenCalledTimes(1))
-    expect(state.confirm.mock.calls[0][0]).toMatchObject({ message: expect.stringContaining('phải duyệt lại') })
+    expect(state.confirm).not.toHaveBeenCalled()
     expect(state.update).toHaveBeenCalledWith({ id: 1, patch: { supplier_item_code: 'Z-9' } })
-  })
-
-  it('hỏi lại mà bấm Hủy thì không lưu', async () => {
-    state.confirm.mockResolvedValue(false)
-    renderDialog(pair())
-    fireEvent.change(screen.getByDisplayValue('A-778'), { target: { value: 'Z-9' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }))
-    await waitFor(() => expect(state.confirm).toHaveBeenCalled())
-    expect(state.update).not.toHaveBeenCalled()
   })
 
   it('cặp đã ngưng: mã bên họ, đơn vị, hệ số chỉ xem', () => {

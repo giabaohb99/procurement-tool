@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.product.model import Product
 
-from .model import LegalRecord, LegalRecordScope
+from .model import LegalNameProduct, LegalRecord, LegalRecordScope
 
 
 def load_product_scopes(db: Session, record_ids: list[int]) -> dict[int, dict[str, set[int]]]:
@@ -39,7 +39,7 @@ def count_applied_products(db: Session, records: list[LegalRecord]) -> dict[int,
     scopes = load_product_scopes(db, [r.id for r in records])
     by_name: dict[int, list[tuple[int, int | None]]] = {}
     for product_id, brand_id, name_id in db.execute(
-            select(Product.id, Product.brand_id, Product.legal_name_id)
-            .where(Product.legal_name_id.in_({r.legal_name_id for r in records}))):
+            select(Product.id, Product.brand_id, LegalNameProduct.legal_name_id).join(LegalNameProduct, LegalNameProduct.product_id == Product.id)
+            .where(LegalNameProduct.legal_name_id.in_({r.legal_name_id for r in records}))):
         by_name.setdefault(name_id, []).append((product_id, brand_id))
     return {r.id: sum(applies_to_product(scopes.get(r.id), pid, bid) for pid, bid in by_name.get(r.legal_name_id, [])) for r in records}

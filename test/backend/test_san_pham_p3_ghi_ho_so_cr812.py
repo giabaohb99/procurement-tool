@@ -139,15 +139,15 @@ def test_delete_name_cascades_children_and_logs_each(fk_db, world, client_as):  
 
 
 # ── Hồ sơ ───────────────────────────────────────────────────────────────────────
-def test_record_no_increments_and_logs(fk_db, world, client_as):  # noqa: F811
+def test_one_record_per_name_and_logs(fk_db, world, client_as):  # noqa: F811
     c = legal_client(world, client_as)
     n = add_name(fk_db)
     first = _ok(c.post(f"/api/legal-names/{n.id}/records", json={"note": "Hồ sơ giả"}), 201)
-    second = _ok(c.post(f"/api/legal-names/{n.id}/records", json={}), 201)
-    assert (first["record_no"], second["record_no"]) == (1, 2)
+    assert "đã có hồ sơ" in _err(c.post(f"/api/legal-names/{n.id}/records", json={}))       # duoc-CR-919: mỗi pháp lý một hồ sơ
+    assert first["record_no"] == 1
     assert first["biz_status_label"] == "Đang kinh doanh"
     logs = fk_db.query(AuditLog).filter_by(entity="legal_name", entity_id=n.id, action="legal_change").all()
-    assert len(logs) == 2
+    assert len(logs) == 1
     assert _err(c.post("/api/legal-names/99999/records", json={}), 404)
 
 
@@ -413,8 +413,8 @@ def test_no_bulk_delete_on_legal_tables():
 def test_link_products_locks_name_row_before_copying_text():
     """N1: đường gắn tên khóa dòng tên (cùng chỗ `update_name` khóa) trước khi chép chữ; ca chạy đua thật ở MySQL (script kiem_san_pham_p3_mysql_ca)."""
     from app.modules.legal_name import product_link_service
-    src = inspect.getsource(product_link_service.link_products)
-    assert "lock_row(db, LegalName" in src and "db.get(LegalName" not in src
+    src = inspect.getsource(product_link_service)
+    assert src.index("_lock_name(db, legal_name_id) if") < src.index("_lock_products(db, products)\n") and "lock_row(db, LegalName" in src and "db.get(LegalName" not in src
 
 
 def test_link_products_unknown_name_is_still_400(fk_db, world, client_as):  # noqa: F811
@@ -439,12 +439,12 @@ def test_change_log_masks_free_text_columns_of_legal_tables(model, columns):
 def test_blank_source_ref_is_stored_as_null_so_two_records_coexist(fk_db, world, client_as):  # noqa: F811
     """N3: `source_ref` rỗng hay toàn khoảng trắng thành NULL; hai hồ sơ cùng gửi rỗng không đập ràng buộc duy nhất."""
     c = legal_client(world, client_as)
-    n = add_name(fk_db)
+    n, m, k = (add_name(fk_db, f"Tên thử L90{i}") for i in (1, 2, 3))
     a = _ok(c.post(f"/api/legal-names/{n.id}/records", json={"source_ref": ""}), 201)
-    b = _ok(c.post(f"/api/legal-names/{n.id}/records", json={"source_ref": "   "}), 201)
+    b = _ok(c.post(f"/api/legal-names/{m.id}/records", json={"source_ref": "   "}), 201)
     assert LegalRecordCreate(source_ref="  ").source_ref is None
     assert [fk_db.get(LegalRecord, r["id"]).source_ref for r in (a, b)] == [None, None]
-    third = _ok(c.post(f"/api/legal-names/{n.id}/records", json={"source_ref": " GIẢ-1 "}), 201)
+    third = _ok(c.post(f"/api/legal-names/{k.id}/records", json={"source_ref": " GIẢ-1 "}), 201)
     assert fk_db.get(LegalRecord, third["id"]).source_ref == "GIẢ-1"
 
 
@@ -452,10 +452,9 @@ def test_delete_name_log_records_cascade_counts(fk_db, world, client_as):  # noq
     """G3: nhật ký xóa tên ghi số hồ sơ, giấy, dây tệp bị xóa kèm."""
     c = legal_client(world, client_as)
     n = add_name(fk_db)
-    r1, r2 = add_record(fk_db, n.id, 1), add_record(fk_db, n.id, 2)
-    add_doc(fk_db, r1.id)
-    add_doc(fk_db, r1.id, 3)
-    add_doc(fk_db, r2.id)
+    r1 = add_record(fk_db, n.id)
+    for doc_type in (2, 3, 4):
+        add_doc(fk_db, r1.id, doc_type)
     _ok(c.delete(f"/api/legal-names/{n.id}"))
     log = fk_db.query(AuditLog).filter_by(entity="legal_name", entity_id=n.id, action="delete").one()
-    assert "2 hồ sơ" in log.message and "3 giấy tờ" in log.message and "0 dây tệp" in log.message
+    assert "1 hồ sơ" in log.message and "3 giấy tờ" in log.message and "0 dây tệp" in log.message

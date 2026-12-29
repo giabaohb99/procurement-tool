@@ -123,8 +123,8 @@ def test_models_declare_designed_indexes_and_check(fk_db):  # noqa: F811
     insp = inspect(fk_db.get_bind())
     idx = {t: {tuple(i["column_names"]): bool(i["unique"]) for i in insp.get_indexes(t)}
            | {tuple(u["column_names"]): True for u in insp.get_unique_constraints(t)} for t in LEGAL_TABLES}
-    assert idx["tab_legal_name"][("code",)] and idx["tab_legal_name"][("name",)] and ("category",) in idx["tab_legal_name"]
-    assert idx["tab_legal_record"][("legal_name_id", "record_no")] is False        # KHÔNG duy nhất (quyết 10)
+    assert idx["tab_legal_name"][("code",)] and idx["tab_legal_name"][("name",)] is False and ("category",) in idx["tab_legal_name"]
+    assert idx["tab_legal_record"][("legal_name_id",)] is True                     # mỗi pháp lý một hồ sơ (duoc-CR-919)
     assert idx["tab_legal_record"][("source_ref",)] is True
     assert ("legal_record_id", "party_role") in idx["tab_legal_record_party"]
     assert ("valid_to",) in idx["tab_legal_document"] and ("legal_record_id", "doc_type") in idx["tab_legal_document"]
@@ -145,7 +145,8 @@ def test_migration_index_names_match_models(fk_db):  # noqa: F811
     insp = inspect(fk_db.get_bind())
     for table, wanted in mig._INDEXES.items():
         have = {i["name"] for i in insp.get_indexes(table)} | {u["name"] for u in insp.get_unique_constraints(table)}
-        assert {name for name, _cols, _uniq in wanted} <= have, table
+        replaced = {"uq_tab_legal_name_name", "ix_tab_legal_record_name_no"}                 # phaply919 đã đổi hai chỉ mục này
+        assert {name for name, _cols, _uniq in wanted} - replaced <= have, table
     model_check = next(c["sqltext"] for c in insp.get_check_constraints("tab_legal_record_scope")
                        if c["name"] == "ck_legal_scope_one")
     assert " ".join(model_check.split()) == " ".join(mig._SCOPE_CHECK.split())      # migration và model cùng một biểu thức

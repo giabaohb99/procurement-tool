@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core import legal_codes as lc
 from app.core.sort_order import build_blank_last_order, with_stable_tiebreak
 from app.modules.legal_name.legal_state import DEFAULT_WARN_DAYS, doc_state_expr, today_and_warn_until
+from app.modules.legal_name.lessee_names import load_lessee_names
 from app.modules.legal_name.model import LegalDocument, LegalName, LegalRecord, LegalRecordScope
 from app.modules.supplier.model import Supplier
 
@@ -63,7 +64,10 @@ def list_allowed_matrix(db: Session, *, processor_id: int | None, legal_name_id:
             .join(Supplier, Supplier.id == LegalRecordScope.supplier_id).where(*conds))
     total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
     sort_expr = {"processor_name": Supplier.name, "legal_name": LegalName.name, "record_no": LegalRecord.record_no}[sort_by or "processor_name"]
-    order = with_stable_tiebreak(build_blank_last_order(sort_expr, sort_dir), LegalRecordScope.id)
+    order = build_blank_last_order(sort_expr, sort_dir)
+    if sort_by == "legal_name":
+        order.append(LegalName.id.asc())             # pháp lý trùng tên: dòng của cùng một pháp lý đứng liền nhau
+    order = with_stable_tiebreak(order, LegalRecordScope.id)
     stmt = (select(LegalRecordScope.id.label("scope_id"), Supplier.id.label("processor_id"), Supplier.code.label("processor_code"),
                    Supplier.name.label("processor_name"), LegalName.id.label("legal_name_id"), LegalName.code.label("legal_name_code"),
                    LegalName.name.label("legal_name"), LegalRecord.id.label("record_id"), LegalRecord.record_no,
@@ -80,6 +84,9 @@ def list_allowed_matrix(db: Session, *, processor_id: int | None, legal_name_id:
               "expiry_state": int(r.expiry_state), "expiry_label": lc.LEGAL_EXPIRY_STATE_SET.label_of(str(int(r.expiry_state))),
               "biz_status": r.biz_status, "biz_status_label": lc.LEGAL_BIZ_STATUS_SET.label_of(str(r.biz_status)),
               "note": r.note} for r in db.execute(stmt)]
+    lessees = load_lessee_names(db, sorted({i["legal_name_id"] for i in items}))
+    for item in items:
+        item["lessee_names"] = lessees.get(item["legal_name_id"], "")
     out = {"total": int(total), "items": items}
     if legal_name_id is not None:
         out["unrestricted_records"] = _unrestricted_records(db, legal_name_id)

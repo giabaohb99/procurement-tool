@@ -23,9 +23,9 @@ class Issue:
 
 READINESS_ISSUES = (
     Issue("no_bom", "Chưa có định mức", DATA_TEAM),
-    Issue("unnamed_lines", "Định mức có dòng chưa có mã", DATA_TEAM, "bom"),
-    Issue("missing_density", "Dòng thể tích thiếu tỷ trọng", DATA_TEAM, "bom"),
-    Issue("pinned_retired", "Ghim bản định mức đã hết hiệu lực", DATA_TEAM, "bom"),
+    Issue("unnamed_lines", "Định mức có dòng chưa có mã", DATA_TEAM, "bom_formula"),
+    Issue("missing_density", "Dòng thể tích thiếu tỷ trọng", DATA_TEAM, "bom_formula"),
+    Issue("pinned_retired", "Ghim bản định mức đã hết hiệu lực", DATA_TEAM, "bom_formula"),
     Issue("no_legal_name", "Chưa gắn tên pháp lý", LEGAL_TEAM),
     Issue("no_legal_record", "Chưa có hồ sơ pháp lý áp dụng", LEGAL_TEAM, "legal_name"),
     Issue("bad_document", "Giấy tờ hết hạn hoặc thiếu", LEGAL_TEAM, "legal_name"),
@@ -42,6 +42,7 @@ CLEANUP_ISSUES = (
     Issue("no_attributes", "Chưa điền thuộc tính nào", DATA_TEAM),
     Issue("neck_mismatch", "Chai và nắp lệch cổ", DATA_TEAM, "bom"),
     Issue("carton_count_mismatch", "Số chai một thùng lệch định mức", DATA_TEAM, "bom"),
+    Issue("label_mismatch", "Nhãn định mức thiếu hoặc khác tên", DATA_TEAM, "bom"),
 )
 
 

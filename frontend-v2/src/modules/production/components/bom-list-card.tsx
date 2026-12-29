@@ -8,6 +8,7 @@ import { whereUsedPlace } from '../utils/bom-where-used-display'
 import { BomCardChip } from './bom-card-chip'
 import { BomDefaultBadge } from './bom-default-badge'
 import { BomStatusBadge } from './bom-status-badge'
+import { BomValidityBadge } from './bom-validity-badge'
 
 /**
  * Một bản định mức ở khổ điện thoại (duoc-CR-838, làm lại gọn). Dòng 1: mã bản (mono đậm) cùng huy hiệu Mặc định (nếu có) và trạng thái;
@@ -23,6 +24,7 @@ export function BomListCard({ bom, hideProduct = false, action }: { bom: BomSumm
         <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {bom.is_default && <BomDefaultBadge />}
           <BomStatusBadge status={bom.status} label={bom.status_label} />
+          <BomValidityBadge bom={bom} />
         </span>
       </div>
       <div className="flex items-center gap-1">

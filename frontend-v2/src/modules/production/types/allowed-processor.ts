@@ -9,6 +9,8 @@ export interface AllowedProcessorRow {
   legal_name_id: number
   legal_name_code: string
   legal_name: string
+  /** Bên được dùng tên, để phân biệt các pháp lý trùng tên. */
+  lessee_names: string
   record_id: number
   record_no: string
   /** Mã `LEGAL_RELATION`; nhãn do máy chủ trả. */

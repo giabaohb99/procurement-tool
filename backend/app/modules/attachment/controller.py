@@ -12,8 +12,7 @@ from app.core.attachment_scope import ensure_in_scope, reachable_from_scoped_po
 from app.core.auth import (get_current_user, get_perm_profile,
                            user_has_permission)
 from app.core.database import get_db
-from app.core.document_types import (DOC_TYPE_LABEL, DOC_TYPE_VALUES,
-                                      DOCUMENT_TYPES)
+from app.core.document_types import DOC_TYPE_LABEL, get_document_types
 from app.core.file_registry import is_private, policy, read_parent
 from app.core.response import success
 from app.core.scoping import apply_scope
@@ -56,9 +55,9 @@ def _file_out(f: StoredFile) -> dict:
             "content_type": f.content_type, "size": f.size, "sha256": f.sha256}
 
 
-def _valid_doc_type(doc_type: str) -> str:
+def _valid_doc_type(doc_type: str, entity: str) -> str:
     """Loại rỗng cho phép (tương thích upload cũ); loại lạ → 400."""
-    if doc_type and doc_type not in DOC_TYPE_VALUES:
+    if doc_type and doc_type not in {t["value"] for t in get_document_types(entity)}:
         raise HTTPException(400, f"Loại chứng từ không hợp lệ: {doc_type}")
     return doc_type
 
@@ -355,7 +354,7 @@ def upload(
     _block_version_in_approval(db, entity, entity_id)
     _block_leave_request_locked(db, entity, entity_id)
     _block_po_locked_by_pr_return(db, entity, entity_id)
-    _valid_doc_type(doc_type)
+    _valid_doc_type(doc_type, entity)
     out = []
     for f in files:
         sf = _store_one(db, f, exts, max_mb, user.id)
@@ -398,7 +397,7 @@ def register_files(data: RegisterIn, db: Session = Depends(get_db), user=Depends
     _block_version_in_approval(db, data.entity, data.entity_id)
     _block_leave_request_locked(db, data.entity, data.entity_id)
     _block_po_locked_by_pr_return(db, data.entity, data.entity_id)
-    _valid_doc_type(data.doc_type)
+    _valid_doc_type(data.doc_type, data.entity)
 
     #  BM-025 — cửa này từng chỉ hỏi "có dòng tab_file nào mang id ấy không", không hỏi
     #  tệp của ai. Đoán id tệp người khác, gắn vào phiếu của mình, mở ra đọc: đọc được
@@ -425,9 +424,11 @@ def register_files(data: RegisterIn, db: Session = Depends(get_db), user=Depends
 
 
 @router.get("/doc-types")
-def list_doc_types(user=Depends(get_current_user)):
-    """Danh sách loại chứng từ cố định cho FE render selector."""
-    return success(DOCUMENT_TYPES)
+def list_doc_types(entity: str = Query("", max_length=50), user=Depends(get_current_user)):
+    """Danh sách loại chứng từ cố định cho ô chọn loại tệp.
+
+    `entity` là loại bản ghi đang đính kèm; hai mục tệp của sản phẩm có thêm loại riêng. Quyền: chỉ cần đăng nhập."""
+    return success(get_document_types(entity))
 
 
 def _resolve_chain(db: Session, user, entity: str, entity_id: int):

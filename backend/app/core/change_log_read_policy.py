@@ -26,16 +26,17 @@ REASON_NO_PERMISSION = "no_permission"
 REASON_NOT_STORED = "not_stored"
 
 _BOM_READ: Gate = (("bom", "read"),)
-_SUPPLIER_CODE_READ: Gate = (("bom", "read"), ("supplier", "read"))
+_FORMULA_READ: Gate = (("bom_formula", "read"),)      # duoc-CR-927: dòng sửa không mang vai nên không tách được bao bì khỏi công thức, đóng hết
+_SUPPLIER_CODE_READ: Gate = (("product_supplier_code", "read"),)
 _LEGAL_READ: Gate = (("legal_name", "read"),)
 _STOCK_VALUE_READ: Gate = (("stock_value", "read"),)   # bao-CR-810 D18: tiền phiếu kho
 _PRODUCTION_PRICE_READ: Gate = (("production_price", "read"),)   # đơn giá gia công, tiền phải trả của đơn sản xuất
 
 #  Bảng -> (cổng, tập cột bị che). Đúng tám cột P4 đã che lúc ghi và `tab_bom.density`.
 READ_GATED_COLUMNS: dict[str, tuple[Gate, frozenset[str]]] = {
-    "tab_bom_line": (_BOM_READ, frozenset({"qty", "loss_pct", "density", "component_id", "component_code",
+    "tab_bom_line": (_FORMULA_READ, frozenset({"qty", "loss_pct", "density", "component_id", "component_code",
                                            "component_text", "same_as_product_id", "note"})),
-    "tab_bom": (_BOM_READ, frozenset({"density"})),
+    "tab_bom": (_FORMULA_READ, frozenset({"density"})),
     "tab_stock_doc_line": (_STOCK_VALUE_READ, frozenset({"unit_cost", "amount", "expense_amount", "sale_price", "sale_amount"})),
     "tab_stock_doc": (_STOCK_VALUE_READ, frozenset({"extra_cost"})),
     #  Plan Sản xuất mục 11: người thiếu `production_price.read` không thấy số tiền ở bất kỳ đâu (rà của Agent 2, A1).
@@ -46,6 +47,9 @@ READ_GATED_COLUMNS: dict[str, tuple[Gate, frozenset[str]]] = {
 #  Bảng mà thiếu cổng thì BỎ cả dòng thay đổi (mã bên nhà cung cấp, tên nhà cung cấp nằm trong giá trị).
 READ_GATED_TABLES: dict[str, Gate] = {
     "tab_product_supplier_code": _SUPPLIER_CODE_READ,
+    "tab_waste_set": _BOM_READ,
+    "tab_waste_set_item": _BOM_READ,
+    "tab_bom_waste_item": _BOM_READ,
 }
 
 #  Hành động -> (cổng, câu chung thay cho câu gốc). `changed_fields` của dòng hành động vẫn giữ (chỉ là tên trường).
@@ -85,7 +89,9 @@ def viewer_gates(db, user) -> frozenset[Pair]:
         return frozenset()
     from app.core.auth import user_has_permission
 
-    return frozenset(p for p in REQUIRED_PAIRS if user_has_permission(db, user, p[0], p[1]))
+    held = frozenset(p for p in REQUIRED_PAIRS if user_has_permission(db, user, p[0], p[1]))
+    #  `bom_formula` chỉ có nghĩa khi đi kèm `bom` (như `bom/formula_access.can_read_formula`).
+    return held if _BOM_READ[0] in held else held - set(_FORMULA_READ)
 
 
 def viewer_gates_of(db, viewer) -> frozenset[Pair]:

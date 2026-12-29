@@ -9,7 +9,12 @@ import { appConfig } from '@/core/config/app-config'
 import { UI_ACTION_CODE } from '@/core/telemetry/ui-event-codes'
 import { trackUiAction } from '@/core/telemetry/track-ui-action'
 import { appRoutes } from '@/shared/constants/app-routes'
-import { createSelectionColumn, DataTable, RowLink, type DataTableColumn } from '@/shared/data-table'
+import {
+  createSelectionColumn,
+  DataTable,
+  RowLink,
+  type DataTableColumn,
+} from '@/shared/data-table'
 import { useHasChanged } from '@/shared/hooks/use-has-changed'
 import { usePageResetOnFilterChange } from '@/shared/hooks/use-page-reset-on-filter-change'
 import { useRowSelection } from '@/shared/hooks/use-row-selection'
@@ -41,10 +46,24 @@ import { BlockedBadges, RequestStatusBadge } from '../components/request-status-
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { REQUEST_STATUS_DEFS } from '../config/request-status'
 import { useProductionRequests, useRequestOptions } from '../hooks/use-production-requests'
-import type { ProductionRequestListItem, ProductionRequestListParams, RequestOption } from '../types/production-request'
+import type {
+  ProductionRequestListItem,
+  ProductionRequestListParams,
+  RequestOption,
+} from '../types/production-request'
+import { dueNote } from '../utils/due-note'
+import { cn } from '@/shared/utils/cn'
 
 const ALL = 'all'
-const FILTER_PARAMS = ['status', 'company_id', 'brand_id', 'requester_id', 'date_from', 'date_to', 'blocked']
+const FILTER_PARAMS = [
+  'status',
+  'company_id',
+  'brand_id',
+  'requester_id',
+  'date_from',
+  'date_to',
+  'blocked',
+]
 
 const DATA_COLUMNS: DataTableColumn<ProductionRequestListItem>[] = [
   {
@@ -63,9 +82,34 @@ const DATA_COLUMNS: DataTableColumn<ProductionRequestListItem>[] = [
     sortDescFirst: true,
     cell: (row) => formatDate(row.request_date),
   },
-  { key: 'company_name', header: 'Công ty', width: 140, wrap: true, cell: (row) => row.company_name },
-  { key: 'brand_name', header: 'Thương hiệu', width: 140, wrap: true, cell: (row) => row.brand_name },
-  { key: 'product_codes', header: 'Sản phẩm', width: 170, wrap: true, cell: (row) => row.product_codes.join(', ') },
+  {
+    key: 'company_name',
+    header: 'Công ty',
+    width: 140,
+    wrap: true,
+    cell: (row) => row.company_name,
+  },
+  {
+    key: 'brand_name',
+    header: 'Thương hiệu',
+    width: 140,
+    wrap: true,
+    cell: (row) => row.brand_name,
+  },
+  {
+    key: 'product_codes',
+    header: 'Sản phẩm',
+    width: 170,
+    wrap: true,
+    cell: (row) => row.product_codes.join(', '),
+  },
+  //  Plan điều 71: dự kiến có hàng muộn nhất của các dòng, kèm sớm / muộn so với ngày yêu cầu của dòng đó.
+  {
+    key: 'expected_date',
+    header: 'Dự kiến có hàng',
+    width: 130,
+    cell: (row) => <ListExpectedCell row={row} />,
+  },
   {
     key: 'received_pct',
     header: 'Đã nhận về',
@@ -89,9 +133,16 @@ const DATA_COLUMNS: DataTableColumn<ProductionRequestListItem>[] = [
     key: 'blocked_statuses',
     header: 'Đang vướng',
     width: 150,
-    cell: (row) => (row.blocked_statuses.length > 0 ? <BlockedBadges statuses={row.blocked_statuses} /> : null),
+    cell: (row) =>
+      row.blocked_statuses.length > 0 ? <BlockedBadges statuses={row.blocked_statuses} /> : null,
   },
-  { key: 'requester_name', header: 'Người lập', width: 170, wrap: true, cell: (row) => row.requester_name },
+  {
+    key: 'requester_name',
+    header: 'Người lập',
+    width: 170,
+    wrap: true,
+    cell: (row) => row.requester_name,
+  },
 ]
 
 /** M1. Danh sách Yêu cầu sản xuất. Mọi ô lọc và cách sắp xếp nằm trên đường dẫn. */
@@ -125,14 +176,21 @@ export function ProductionRequestListPage() {
     ...(dateFrom && { date_from: dateFrom }),
     ...(dateTo && { date_to: dateTo }),
     ...(blocked && { blocked: 1 as const }),
-    ...(sortBy && { sort: sortBy, order: sortDir === 'desc' ? ('desc' as const) : ('asc' as const) }),
+    ...(sortBy && {
+      sort: sortBy,
+      order: sortDir === 'desc' ? ('desc' as const) : ('asc' as const),
+    }),
   }
   const [page, setPage] = usePageResetOnFilterChange([filters])
   //  Ô chọn dòng dùng để xuất Excel các dòng đã chọn (plan điều 29). Sang trang khác vẫn giữ; đổi bộ lọc thì bỏ,
   //  kẻo tệp có cả dòng không còn trong danh sách đang xem.
   const filtersChanged = useHasChanged(JSON.stringify(filters))
   if (filtersChanged && selectedIds.size > 0) clearSelection()
-  const { data, isLoading, isError } = useProductionRequests({ page, page_size: pageSize, ...filters })
+  const { data, isLoading, isError } = useProductionRequests({
+    page,
+    page_size: pageSize,
+    ...filters,
+  })
   //  Chế độ nhân bản như danh sách Thu mua (plan điều 58): mặc định tắt, bật thì mỗi dòng có nút Nhân bản.
   const [cloneMode, setCloneMode] = useState(false)
   const canCopy = Boolean(data?.can_copy)
@@ -221,14 +279,24 @@ export function ProductionRequestListPage() {
       onChange={onChange}
       options={[
         { value: ALL, label: `Tất cả ${noun}` },
-        ...(options ?? []).map((option) => ({ value: String(option.id), label: option.name, hint: option.code })),
+        ...(options ?? []).map((option) => ({
+          value: String(option.id),
+          label: option.name,
+          hint: option.code,
+        })),
       ]}
       searchPlaceholder={`Tìm ${noun}…`}
       ariaLabel={`Lọc theo ${noun}`}
       className={className}
     />
   )
-  const companySelect = optionSelect('công ty', companies, companyId, setCompanyId, 'w-48 max-md:w-full')
+  const companySelect = optionSelect(
+    'công ty',
+    companies,
+    companyId,
+    setCompanyId,
+    'w-48 max-md:w-full',
+  )
   const moreFilters = (
     <>
       <QuickFilterField label="Thương hiệu">
@@ -248,8 +316,11 @@ export function ProductionRequestListPage() {
       </QuickFilterField>
     </>
   )
-  const moreCount = [brandId !== ALL, requesterId !== ALL, Boolean(dateFrom || dateTo)].filter(Boolean).length
-  const activeCount = moreCount + [status !== ALL, companyId !== ALL, Boolean(blocked)].filter(Boolean).length
+  const moreCount = [brandId !== ALL, requesterId !== ALL, Boolean(dateFrom || dateTo)].filter(
+    Boolean,
+  ).length
+  const activeCount =
+    moreCount + [status !== ALL, companyId !== ALL, Boolean(blocked)].filter(Boolean).length
 
   return (
     <PageContainer fill className="max-md:h-auto">
@@ -258,8 +329,8 @@ export function ProductionRequestListPage() {
         hideTitle
         description={
           <span className="max-md:hidden">
-            Yêu cầu sản xuất do Kinh doanh lập. Mở một yêu cầu để xem đã lên đơn nào, đơn tới đâu, hàng nhập kho bao
-            nhiêu.
+            Yêu cầu sản xuất do Kinh doanh lập. Mở một yêu cầu để xem đã lên đơn nào, đơn tới đâu,
+            hàng nhập kho bao nhiêu.
           </span>
         }
         actionsClassName="max-md:[&>div]:w-full"
@@ -289,7 +360,10 @@ export function ProductionRequestListPage() {
               />
             )}
             {can(PRODUCTION_ENTITY.request, 'create') && (
-              <Button className="max-md:flex-1" onClick={() => navigate(appRoutes.production.requestNew)}>
+              <Button
+                className="max-md:flex-1"
+                onClick={() => navigate(appRoutes.production.requestNew)}
+              >
                 <Plus className="size-4" />
                 Thêm
               </Button>
@@ -336,9 +410,12 @@ export function ProductionRequestListPage() {
                 placeholder="Tìm số yêu cầu, mã hàng, công ty..."
                 placeholderShort="Tìm yêu cầu…"
                 aria-label="Tìm yêu cầu sản xuất"
-                className="md:min-w-56 md:max-w-xs"
+                className="md:max-w-xs md:min-w-56"
               />
-              <QuickFilterSheet activeCount={activeCount} onClearAll={() => clearUrlParams(FILTER_PARAMS)}>
+              <QuickFilterSheet
+                activeCount={activeCount}
+                onClearAll={() => clearUrlParams(FILTER_PARAMS)}
+              >
                 {blockedButton}
                 <QuickFilterField label="Trạng thái">{statusSelect}</QuickFilterField>
                 <QuickFilterField label="Công ty">{companySelect}</QuickFilterField>
@@ -355,5 +432,29 @@ export function ProductionRequestListPage() {
         />
       </Card>
     </PageContainer>
+  )
+}
+
+/** Ô *Dự kiến có hàng* của danh sách (plan điều 71; mẫu `rExp`). Chưa duyệt thì trống; đã duyệt mà chưa có ngày thì ghi rõ. */
+function ListExpectedCell({ row }: { row: ProductionRequestListItem }) {
+  if (row.expected_date === undefined || row.received_pct === null) return null
+  if (!row.expected_date) return <span className="text-muted-foreground">Chưa có ngày</span>
+  const due = dueNote(row.expected_date, row.expected_need_date)
+  return (
+    <div>
+      <span className={cn(due?.late && 'font-semibold text-destructive')}>
+        {formatDate(row.expected_date)}
+      </span>
+      {due && (
+        <p
+          className={cn(
+            'text-xs',
+            due.late ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400',
+          )}
+        >
+          {due.text.toLowerCase()}
+        </p>
+      )}
+    </div>
   )
 }

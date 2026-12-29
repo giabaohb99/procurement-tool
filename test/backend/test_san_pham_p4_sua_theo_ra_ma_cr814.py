@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from decimal import Decimal
 from unittest import mock
 
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 
 from app.modules.bom import header_service as hs
@@ -38,14 +39,14 @@ def test_n1_repointing_a_line_to_another_component_rechecks_the_pin(api):
 def test_n2_card_without_bom_read_leaks_no_processor_purpose_company_or_candidates(fk_db, world, client_as):  # noqa: F811
     db = fk_db
     s = build_sample(db)
-    world.grant("a1", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a1", product=("read",))
     plain = client_as(world.actor("a1"))
     card = data(plain.get(f"/api/products/{s.p.hh.id}/card"))
     assert card["boms"] == [] and card["candidates"] == []
     assert set(card["bom"]) == {"id", "code", "carton_qty", "box_qty"}
     res = plain.get(f"/api/products/{s.p.hh.id}/card", params={"bom_id": s.hh.id})
     assert res.status_code == 403                                                  # không chọn được bản cụ thể khi thiếu quyền
-    world.grant("a1", "bom", "all", actions=("read",))
+    grant_with_tabs(world, "a1", bom=("read",))
     full = data(plain.get(f"/api/products/{s.p.hh.id}/card"))
     assert full["boms"][0]["processor_name"].startswith("Nơi gia công A") and data(
         plain.get(f"/api/products/{s.p.hh.id}/card", params={"bom_id": s.hh.id}))["bom"]["id"] == s.hh.id
@@ -124,8 +125,8 @@ def test_zero_or_missing_factor_is_a_unit_warning_not_an_overflow(fk_db):
             with decimal.localcontext(decimal.Context(prec=60)):
                 res = convert(Decimal(5), a, b)
             assert not res.ok and res.warning == "unit_no_factor" and res.value == 5
-    from app.modules.bom.explode import _WARN_TEXT
-    assert "unit_missing" in _WARN_TEXT
+    from app.modules.bom.explode import WARN_TEXT
+    assert "unit_missing" in WARN_TEXT
 
 
 def test_status_filter_list_has_a_length_cap(api):

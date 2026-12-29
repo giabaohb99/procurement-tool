@@ -159,6 +159,8 @@ export interface PurchaseHistoryRow {
   invoice_name?: string
   /** `true` = tên lấy từ danh mục sản phẩm, không phải tên đã xuất trên hóa đơn lần đó. */
   invoice_name_from_catalog?: boolean
+  /** Mã đơn trên MISA của ĐMH; lần mua nhập từ Excel không có đơn nên trống. */
+  misa_code?: string
 }
 
 const ATTACHMENT_URL = '/api/attachments'
@@ -202,7 +204,9 @@ export const purchaseRequestSupportApi = {
       params: { entity, entity_id: entityId },
     }),
 
-  listDocumentTypes: () => apiGet<DocumentTypeOption[]>(`${ATTACHMENT_URL}/doc-types`),
+  /** `entity` để máy chủ trả thêm loại riêng của loại bản ghi đó (tệp của sản phẩm). */
+  listDocumentTypes: (entity = '') =>
+    apiGet<DocumentTypeOption[]>(`${ATTACHMENT_URL}/doc-types`, entity ? { params: { entity } } : undefined),
 
   /**
    * `purchaseOrderId` chỉ dùng cho tệp gắn vào LẦN GIAO (`entity = 'delivery'`):

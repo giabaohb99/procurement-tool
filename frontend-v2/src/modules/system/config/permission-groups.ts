@@ -47,15 +47,27 @@ export const PERMISSION_GROUPS: PermissionGroupDef[] = [
   {
     id: 'production',
     title: 'Sản xuất & Danh mục',
-    entities: ['supplier', 'product', 'unit', 'item_group', 'brand', 'contract'],
+    entities: ['supplier', 'unit', 'item_group', 'brand', 'contract'],
+  },
+  //  Trang sản phẩm (duoc-CR-927): mỗi tab một dòng, theo thứ tự tab. Tab Tồn kho dùng khóa `stock` ở nhóm Kho sản xuất.
+  {
+    id: 'product',
+    title: 'Sản phẩm',
+    entities: [
+      'product',
+      'bom',
+      'bom_formula',
+      'bom_where_used',
+      'product_purchase_history',
+      'product_history',
+      'product_supplier_code',
+      'legal_name',
+      'product_file',
+    ],
   },
   { id: 'inventory', title: 'Kho', entities: ['warehouse', 'inventory'] },
   //  bao-CR-810: sổ kho mới của Sản xuất gia công, tách khỏi màn tồn của Thu mua.
   { id: 'production-stock', title: 'Kho sản xuất', entities: ['stock_doc', 'stock', 'stock_value', 'stock_scrap'] },
-  //  duoc-CR-812: pháp lý sản phẩm của Sản xuất gia công.
-  { id: 'production-legal', title: 'Pháp lý sản phẩm', entities: ['legal_name'] },
-  //  duoc-CR-814: định mức sản phẩm (công thức phối mọi tầng).
-  { id: 'production-bom', title: 'Định mức sản phẩm', entities: ['bom'] },
   //  bao-CR-818: giấy phép nơi gia công, đánh dấu hợp đồng gia công.
   { id: 'production-processor', title: 'Nơi gia công', entities: ['supplier_license'] },
   //  Yêu cầu sản xuất và Đơn hàng sản xuất.

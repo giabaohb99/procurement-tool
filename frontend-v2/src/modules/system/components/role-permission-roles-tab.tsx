@@ -175,7 +175,9 @@ export function RolePermissionRolesTab({
             </div>
 
             <RoleSourceLimitField
-              key={selectedRole.id}
+              //  Khóa phải KHÁC khóa của ma trận bên dưới: hai anh em trùng khóa thì React giữ lại ô cũ mỗi lần đổi vai trò,
+              //  màn chồng nhiều ô giống nhau và ô cũ lưu nhầm vào vai trước (duoc-CR-932).
+              key={`source-limit-${selectedRole.id}`}
               value={selectedRole.source_limit ?? ''}
               choices={meta?.source_limit_choices}
               readOnly={!canWriteRole}
@@ -204,7 +206,7 @@ export function RolePermissionRolesTab({
               <RolePermissionMatrix
                 //  Dựng lại theo vai trò để tập mở/gập ban đầu tính từ ma
                 //  trận của ĐÚNG vai trò đó (xem `collapseGroupsWithoutTicks`).
-                key={selectedRoleId}
+                key={`matrix-${selectedRoleId}`}
                 meta={meta}
                 rows={matrix}
                 onChange={setMatrix}

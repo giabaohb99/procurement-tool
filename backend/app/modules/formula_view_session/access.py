@@ -8,9 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import get_perm_profile, user_has_permission
 from app.core.scoping import get_scoped
+from app.modules.bom.formula_access import can_read_formula
 from app.modules.bom.model import Bom
 
 
 def can_view_stats(db: Session, user, bom_id: int) -> bool:
-    return (user_has_permission(db, user, "bom", "read") and user_has_permission(db, user, "bom", "approve")
+    return (can_read_formula(db, user) and user_has_permission(db, user, "bom", "approve")
             and get_scoped(db, Bom, "bom", bom_id, user, get_perm_profile(db, user), "approve") is not None)

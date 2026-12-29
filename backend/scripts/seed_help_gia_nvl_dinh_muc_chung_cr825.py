@@ -55,7 +55,7 @@ NOTICE_UNCOVERED = "N mã ở định mức bao bì cũ chưa có bản ở ph�
 NOTICE_LEGACY = "Giá nguyên vật liệu đang đọc định mức ở phần Sản phẩm. Sửa ở màn này không làm đổi giá."
 
 NEW_CONTENT = f"""<h2>Công tắc nguồn định mức là gì?</h2>
-<p>Mọi con số chi phí bao bì của cụm Giá nguyên vật liệu sản xuất cần biết mỗi sản phẩm dùng những vật tư nào. Từ trước tới nay cụm đọc <strong>Định mức bao bì</strong> khai ở màn riêng của cụm. Định mức chuẩn của công ty sẽ nằm ở <strong>bảng định mức chung của phần Sản phẩm</strong> (Sản xuất ▸ Danh mục ▸ Sản phẩm &amp; Vật tư, tab <strong>Định mức</strong>). Một <strong>công tắc</strong> chọn cụm đọc nguồn nào:</p>
+<p>Mọi con số chi phí bao bì của cụm Giá nguyên vật liệu sản xuất cần biết mỗi sản phẩm dùng những vật tư nào. Từ trước tới nay cụm đọc <strong>Định mức bao bì</strong> khai ở màn riêng của cụm. Định mức chuẩn của công ty sẽ nằm ở <strong>bảng định mức chung của phần Sản phẩm</strong> (Sản xuất ▸ Sản phẩm ▸ Sản phẩm &amp; Vật tư, tab <strong>Định mức</strong>). Một <strong>công tắc</strong> chọn cụm đọc nguồn nào:</p>
 <table>
 <thead><tr><th>Công tắc</th><th>Cụm Giá NVL đọc định mức ở</th><th>Màn hình báo gì</th></tr></thead>
 <tbody>

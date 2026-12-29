@@ -77,15 +77,16 @@ def test_errors_listed_at_most_twenty(w):
     assert err.value.detail.count("Không có cặp mã id") == 20 and "10 lỗi nữa" in err.value.detail
 
 
-def test_stop_then_approve_other_and_reopen_needs_reapproval(w):
+def test_stop_then_approve_other_then_reopen_is_refused(w):
     first = add_pair(w.db, w.p.cht, w.s.a, "A-001", approve=True)
     other = add_pair(w.db, w.p.nap, w.s.a, "A-001")
     fails([other.id], db=w.db)
     ws.stop_pair(w.db, first.id, USER)
     assert ap.approve_pairs(w.db, [other.id], USER).approved == [other.id]
-    ws.reopen_pair(w.db, first.id, USER)
-    assert w.db.get(Pair, first.id).status == PENDING
-    fails([first.id], db=w.db)                                           # nay mã bên họ đã trỏ mã khác
+    with pytest.raises(HTTPException) as err:                            # nay mã bên họ đã trỏ mã khác
+        ws.reopen_pair(w.db, first.id, USER)
+    assert err.value.status_code == 400 and w.p.nap.code in err.value.detail
+    assert w.db.get(Pair, first.id).status == STOPPED
 
 
 def test_database_refuses_two_approved_ambiguous_pairs_even_when_service_bypassed(w):

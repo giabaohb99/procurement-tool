@@ -19,6 +19,8 @@ from fastapi import HTTPException, Request
 
 from app.core.base_controller import read_multi_param
 
+from app.modules.legal_name.model import LegalNameProduct
+
 from .model import Product
 
 MAX_VALUES = 50                 # trần số giá trị một tham số (chống `IN (...)` khổng lồ, theo backend-input-limits)
@@ -30,7 +32,6 @@ NOT_ASSIGNED = -1               # `-1` = chưa gắn (`IS NULL`) ở cột khóa
 NULLABLE_ID_FILTERS = {
     "brand_id": Product.brand_id,
     "item_group_id": Product.item_group_id,
-    "legal_name_id": Product.legal_name_id,
 }
 CODE_FILTERS = {
     "biz_status": Product.biz_status,
@@ -40,7 +41,7 @@ CODE_FILTERS = {
 ITEM_ROLE_KEYS = ("item_role", "item_roles")      # `item_roles` là dạng cũ, vẫn nhận
 
 # Mọi tham số số do module này lo; trước giờ chỉ `item_role` nằm trong whitelist toán tử.
-NUMERIC_FILTER_KEYS = (*NULLABLE_ID_FILTERS, *CODE_FILTERS, "item_role")
+NUMERIC_FILTER_KEYS = (*NULLABLE_ID_FILTERS, "legal_name_id", *CODE_FILTERS, "item_role")
 
 
 def _parse_ints(key: str, values: list[str]) -> list[int]:
@@ -73,12 +74,26 @@ def _in_condition(col, numbers: list[int], nullable: bool):
     return or_(*parts) if parts else None
 
 
+def _legal_name_condition(numbers: list[int]):
+    """Mã gắn một trong các pháp lý (tra bảng nối, một mã nhiều pháp lý: duoc-CR-919); `-1` = chưa gắn pháp lý nào."""
+    from sqlalchemy import or_, select
+
+    real = [n for n in numbers if n != NOT_ASSIGNED]
+    parts = [Product.id.in_(select(LegalNameProduct.product_id).where(LegalNameProduct.legal_name_id.in_(real)))] if real else []
+    if NOT_ASSIGNED in numbers:
+        parts.append(Product.legal_name_id.is_(None))
+    return or_(*parts)
+
+
 def apply_product_list_filters(query, request: Request):
     """Áp các lọc số + lọc nhóm theo chữ lên truy vấn danh sách / xuất CSV sản phẩm. Gọi MỘT lần cho mỗi truy vấn."""
     for key, col in NULLABLE_ID_FILTERS.items():
         values = read_multi_param(request, key)
         if values:
             query = query.filter(_in_condition(col, _parse_ints(key, values), nullable=True))
+    values = read_multi_param(request, "legal_name_id")
+    if values:
+        query = query.filter(_legal_name_condition(_parse_ints("legal_name_id", values)))
     for key, col in CODE_FILTERS.items():
         values = read_multi_param(request, key)
         if values:

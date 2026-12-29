@@ -18,12 +18,6 @@ function LegalNameLink({ row, canOpen }: { row: AllowedProcessorRow; canOpen: bo
   return canOpen ? <Link to={appRoutes.production.legalNameDetail(row.legal_name_id)} className="text-primary hover:underline">{text}</Link> : text
 }
 
-function RecordLink({ row, canOpen }: { row: AllowedProcessorRow; canOpen: boolean }) {
-  return canOpen
-    ? <Link to={`${appRoutes.production.legalNameDetail(row.legal_name_id)}#record-${row.record_id}`} className="text-primary hover:underline">{row.record_no}</Link>
-    : <span>{row.record_no}</span>
-}
-
 interface Props {
   rows: AllowedProcessorRow[] | undefined
   by: AllowedProcessorSortKey
@@ -41,7 +35,7 @@ interface Props {
   pagination: React.ComponentProps<typeof DataTable<AllowedRow>>['pagination']
 }
 
-/** Bảng ma trận B12 và thẻ ở khổ điện thoại. Nơi gia công và tên pháp lý xếp tại máy chủ; bấm tiêu đề ba cột này để đổi cách gom, bấm một dòng để xem chi tiết hồ sơ. */
+/** Bảng ma trận B12 và thẻ ở khổ điện thoại. Nơi gia công và tên pháp lý xếp tại máy chủ; bấm tiêu đề hai cột này để đổi cách gom, bấm một dòng để xem chi tiết hồ sơ. */
 export function AllowedProcessorTable({ rows, by, sortDir, onSortChange, isLoading, isError, onRefresh, filtersActive, onResetFilters, toolbar, mobileToolbar, pagination }: Props) {
   const { can } = usePermission()
   const canOpen = can('legal_name', 'read')
@@ -64,7 +58,7 @@ export function AllowedProcessorTable({ rows, by, sortDir, onSortChange, isLoadi
     const lead = by === 'legal_name' ? [legal, processorFull] : [processor, legalFull]
     return [
       ...lead,
-      { key: 'record_no', header: 'Hồ sơ số', width: 105, sortable: true, cell: (r) => <RecordLink row={r} canOpen={canOpen} /> },
+      { key: 'lessee_names', header: 'Bên được dùng tên', width: 200, wrap: true, cell: (r) => r.lessee_names || dash },
       { key: 'relation_label', header: 'Quan hệ', width: 95, cell: (r) => r.relation_label || dash },
       { key: 'expiry_label', header: 'Giấy tờ', width: 170, cell: (r) => <span className="flex flex-wrap gap-1"><ExpiryStateBadge state={r.expiry_state} label={r.expiry_label} /><LegalStoppedBadge status={r.biz_status} label={r.biz_status_label} /></span> },
       { key: 'note', header: 'Ghi chú', width: 142, wrap: true, cell: (r) => r.note || dash },

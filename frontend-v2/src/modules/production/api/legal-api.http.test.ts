@@ -53,20 +53,14 @@ describe('legal-api over the real http client', () => {
     expect(uri).toContain('item_role=0,1,2,3,4,5')
   })
 
-  it('link sends the exact PUT body for attach and for detach (legal_name_id null), silent so the box toasts once', async () => {
+  it('attach sends the exact PUT body, detach names the one legal name to remove; both silent so the box toasts once', async () => {
     await legalApi.linkProducts([3, 4], 9)
-    await legalApi.linkProducts([3], null)
+    await legalApi.unlinkProduct(3, 9)
     expect(seen[0].method).toBe('put')
     expect(seen[0].url).toBe('/api/products/legal-name')
     expect(JSON.parse(seen[0].data)).toEqual({ product_ids: [3, 4], legal_name_id: 9 })
-    expect(JSON.parse(seen[1].data)).toEqual({ product_ids: [3], legal_name_id: null })
+    expect(JSON.parse(seen[1].data)).toEqual({ product_ids: [3], legal_name_id: 9, remove: true })
     expect((seen[0] as { _silent?: boolean })._silent).toBe(true)
-  })
-
-  it('status change posts only legal_status and note', async () => {
-    await legalApi.changeProductLegalStatus(7, 1, 'ghi chú')
-    expect(seen[0].url).toBe('/api/products/7/status')
-    expect(JSON.parse(seen[0].data)).toEqual({ legal_status: 1, note: 'ghi chú' })
   })
 
   it('renew posts replaces_id inside the body of POST /legal-records/{id}/documents', async () => {

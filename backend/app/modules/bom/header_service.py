@@ -3,8 +3,8 @@
 Dữ liệu vào là `dict` các cột đã gửi (đường API đợt B gọi `model_dump(exclude_unset=True)`): khóa lạ thì 400. Mọi hàm ghi chạy
 trong `bom_write_guard` (khóa tên), đọc khóa dòng cha, `flush_or_conflict`, `commit_or_conflict`, nhật ký SAU commit.
 Kiểm *đang dùng* (nơi làm, công ty, đơn vị) CHỈ khi đặt mới / đổi giá trị (gửi lại nguyên giá trị cũ thì không kiểm, bẫy N2 của P2).
-Bản đang hiệu lực không sửa tại chỗ: chỉ `note`, `valid_to`; bản hết hiệu lực: chỉ `note`. Bản thay (có `replaces_bom_id`) giữ nguyên
-BỘ của bản bị thay (nơi làm, mục đích, công ty), đổi là 400 (quyết 12).
+Cột nào sửa được ở trạng thái nào: `edit_rules.py`. Bản thay (có `replaces_bom_id`) giữ nguyên BỘ của bản bị thay (nơi làm, mục đích,
+công ty), đổi là 400 (quyết 12).
 """
 from decimal import Decimal
 
@@ -21,19 +21,14 @@ from app.modules.product.model import Product
 from app.modules.supplier.model import Supplier
 
 from .common import NOT_FOUND, fresh_rows, lock_rows_exist, to_decimal, to_int
+from .edit_rules import LABELS, check_header_edit
 from .model import Bom, BomLine
 from .write_guard import bom_write_guard, safe_record
 
 CREATE_FIELDS = frozenset({"product_id", "code", "processor_id", "carton_qty", "box_qty", "base_qty", "base_unit_id", "density",
                            "purpose", "company_id", "valid_from", "valid_to", "note"})
 EDIT_FIELDS = CREATE_FIELDS - {"product_id"}
-ACTIVE_EDITABLE = frozenset({"note", "valid_to"})
-RETIRED_EDITABLE = frozenset({"note"})
-SET_COLUMNS = frozenset({"processor_id", "purpose", "company_id"})      # bộ của bản thay không đổi
 MAX_CODE_TRIES = 20
-LABELS = {"code": "mã định mức", "processor_id": "nơi làm", "carton_qty": "quy cách thùng", "box_qty": "quy cách hộp",
-          "base_qty": "định mức cho bao nhiêu đơn vị", "base_unit_id": "đơn vị của định mức", "density": "tỷ trọng",
-          "purpose": "mục đích", "company_id": "công ty", "valid_from": "ngày bắt đầu", "valid_to": "ngày kết thúc", "note": "ghi chú"}
 
 
 def _normalize(fields: dict) -> dict:
@@ -94,9 +89,7 @@ def _code_taken(db: Session, code: str, exclude_id: int | None = None) -> bool:
     #  MySQL: collation `utf8mb4_unicode_ci` đã không phân biệt hoa thường nên so thẳng để dùng được chỉ mục `uq_tab_bom_code`;
     #  SQLite (bộ kiểm) so phân biệt hoa thường nên phải `lower()`.
     same = Bom.code == code if db.get_bind().dialect.name == "mysql" else func.lower(Bom.code) == code.lower()
-    stmt = select(Bom.id).where(same)
-    if exclude_id:
-        stmt = stmt.where(Bom.id != exclude_id)
+    stmt = select(Bom.id).where(same, *([Bom.id != exclude_id] if exclude_id else []))
     return db.execute(stmt.with_for_update(read=True)).first() is not None
 
 
@@ -137,8 +130,7 @@ def create_bom(db: Session, fields: dict, user_id: int) -> Bom:
                   is_default=False, created_by=user_id, updated_by=user_id, base_unit_id=base_unit_id,
                   code=code or _next_code(db, product.code, version_no),
                   **{k: v for k, v in data.items() if k in EDIT_FIELDS and k not in ("code", "base_unit_id")})
-        bom.purpose = data.get("purpose", bc.BomPurpose.INTERNAL)
-        bom.base_qty = data.get("base_qty", 1)
+        bom.purpose, bom.base_qty = data.get("purpose", bc.BomPurpose.INTERNAL), data.get("base_qty", 1)
         db.add(bom)
         _check_references(db, bom, set(data) | {"base_unit_id", "processor_id", "company_id"}, product)
         flush_or_conflict(db, "Mã định mức đã có hoặc mã sản phẩm vừa bị xóa")
@@ -148,7 +140,7 @@ def create_bom(db: Session, fields: dict, user_id: int) -> Bom:
 
 
 def update_header(db: Session, bom_id: int, fields: dict, user_id: int) -> Bom:
-    """Sửa đầu phiếu theo trạng thái (xem docstring tệp). Chỉ cột THAY ĐỔI THẬT mới tính vào luật khóa."""
+    """Sửa đầu phiếu theo trạng thái (`check_header_edit`). Chỉ cột THAY ĐỔI THẬT mới tính vào luật khóa."""
     unknown = set(fields) - EDIT_FIELDS
     if unknown:
         raise HTTPException(400, "Cột không nhận hoặc không đổi được: " + ", ".join(sorted(unknown)))
@@ -156,15 +148,7 @@ def update_header(db: Session, bom_id: int, fields: dict, user_id: int) -> Bom:
     with bom_write_guard(db):
         bom = lock_row(db, Bom, bom_id, NOT_FOUND)
         changed = {k for k, v in data.items() if getattr(bom, k) != v}
-        allowed = (ACTIVE_EDITABLE if bom.status == bc.BomStatus.ACTIVE else RETIRED_EDITABLE
-                   if bom.status == bc.BomStatus.RETIRED else EDIT_FIELDS)
-        blocked = sorted(changed - allowed)
-        if blocked:
-            names = ", ".join(LABELS[k] for k in blocked)
-            raise HTTPException(400, f"Bản đang {'hiệu lực' if bom.status == bc.BomStatus.ACTIVE else 'hết hiệu lực'} "
-                                     f"không sửa được: {names} (hãy lập bản thay)")
-        if bom.replaces_bom_id and changed & SET_COLUMNS:
-            raise HTTPException(400, "Bản thay giữ nguyên nơi làm, mục đích, công ty của bản bị thay; muốn đổi hãy lập bản mới hẳn")
+        check_header_edit(bom, changed)
         if not changed:
             db.rollback()
             return bom
@@ -184,10 +168,10 @@ def update_header(db: Session, bom_id: int, fields: dict, user_id: int) -> Bom:
 
 
 def delete_draft(db: Session, bom_id: int, user_id: int) -> None:
-    """Xóa bản NHÁP (1, 2); còn dòng nơi khác ghim bản này thì 400 nêu số dòng. Dòng của bản đi theo (ORM)."""
+    """Xóa bản NHÁP; còn dòng nơi khác ghim bản này thì 400 nêu số dòng. Dòng của bản đi theo (ORM)."""
     with bom_write_guard(db):
         bom = lock_row(db, Bom, bom_id, NOT_FOUND)
-        if bom.status not in (bc.BomStatus.DRAFT, bc.BomStatus.PENDING):
+        if bom.status != bc.BomStatus.DRAFT:
             raise HTTPException(400, "Chỉ xóa được bản nháp; bản đã hiệu lực thì cho hết hiệu lực")
         pinned = lock_rows_exist(db, BomLine, BomLine.component_bom_id == bom.id, BomLine.bom_id != bom.id)
         if pinned:

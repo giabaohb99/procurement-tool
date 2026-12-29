@@ -3,6 +3,7 @@
 Hỏi nhiều đối tượng một lượt không được rộng hơn hỏi từng cái: đối tượng không đọc được thì vắng mặt, không đọc được cái nào thì
 403, phạm vi từng dòng và phần che câu bị gác (CR-816) giữ nguyên.
 """
+from quyen_tab_san_pham_cr927 import grant_with_tabs
 import pytest
 from sqlalchemy import event
 
@@ -33,7 +34,7 @@ def _get(client, expect=200, **params):
 
 def test_only_readable_entities_come_back(db, world, client_as):  # noqa: F811
     _seed(db)
-    world.grant("a1", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a1", product=("read",))
     c = client_as(world.actor("a1"))
     page = _get(c, entity__in=ALL_ENTITIES, page=1)
     assert {r["entity"] for r in page["items"]} == {"product", "product_brand", "attribute"}
@@ -44,7 +45,7 @@ def test_only_readable_entities_come_back(db, world, client_as):  # noqa: F811
 
 def test_no_readable_entity_is_403(db, world, client_as):  # noqa: F811
     _seed(db)
-    world.grant("a1", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a1", product=("read",))
     c = client_as(world.actor("a1"))
     _get(c, 403, entity__in="bom,legal_name")
     _get(c, 403, entity__in="auth")
@@ -53,7 +54,7 @@ def test_no_readable_entity_is_403(db, world, client_as):  # noqa: F811
 
 def test_gated_messages_stay_masked_and_unsearchable(db, world, client_as):  # noqa: F811
     _seed(db)
-    world.grant("a1", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a1", product=("read",))
     world.grant("a2", "setting", "all", actions=("read",))            # xem toàn hệ nhưng thiếu cổng riêng
     for key in ("a1", "a2"):
         c = client_as(world.actor(key))
@@ -71,7 +72,7 @@ def test_admin_sees_requested_entities_only(db, world, client_as):  # noqa: F811
 
 def test_formula_views_hidden_until_asked(db, world, client_as):  # noqa: F811
     _seed(db)
-    world.grant("a1", "bom", "all", actions=("read",))
+    grant_with_tabs(world, "a1", bom=("read",))
     c = client_as(world.actor("a1"))
     assert [r["action"] for r in _get(c, entity__in="bom")] == ["bom_change"]
     assert [r["action"] for r in _get(c, entity__in="bom", action="formula_view")] == ["formula_view"]
@@ -82,7 +83,7 @@ def test_row_scope_applies_to_its_own_entity_only(db, world, client_as):  # noqa
     make_two_contracts(world)
     _seed(db)
     actor = world.grant("a1", "contract", scope="own", actions=("read",))
-    world.grant("a1", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a1", product=("read",))
     alone = {r["id"] for r in read_logs(db, actor.user, entity="contract")}
     everything = {r.id for r in db.query(AuditLog).filter(AuditLog.entity == "contract")}
     mixed = _get(client_as(actor), entity__in="contract,product")
@@ -121,7 +122,7 @@ def test_rows_carry_record_label_and_blank_when_gone(db, world, client_as):  # n
     _log(db, "product", 999_999, "delete")
     _log(db, "product_brand", same.id)
     db.commit()
-    world.grant("a1", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a1", product=("read",))
     c = client_as(world.actor("a1"))
     labels = {(r["entity"], r["entity_id"]): r["entity_label"] for r in _get(c, entity__in=ALL_ENTITIES, page=1)["items"]}
     assert labels == {("product", p.id): "SP9151 · Mã thử 1", ("product", 999_999): "", ("product_brand", same.id): "AZIN"}
@@ -138,7 +139,7 @@ def test_system_reader_without_product_read_gets_no_label(db, world, client_as):
 
 
 def test_label_query_count_does_not_grow_with_rows(db, world, client_as):  # noqa: F811
-    world.grant("a1", "product", "all", actions=("read",))
+    grant_with_tabs(world, "a1", product=("read",))
     c = client_as(world.actor("a1"))
     hits = []
 

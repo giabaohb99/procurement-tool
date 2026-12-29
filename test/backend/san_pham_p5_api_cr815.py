@@ -7,9 +7,9 @@ from san_pham_p5_factory_cr815 import (APPROVED, PENDING, STOPPED, USER, add_pai
 BASE = "/api/product-supplier-codes"
 
 
-def pair_client(world, client_as, *, product=("read", "write", "approve"), supplier=("read",), bom=(), key="a1"):  # noqa: F811
-    """Client của một người; mặc định `supplier.read` + `product.read, write, approve` (như người duyệt cặp mã)."""
-    for entity, actions in (("product", product), ("supplier", supplier), ("bom", bom)):
+def pair_client(world, client_as, *, code=("read", "write", "approve"), product=("read",), supplier=("read",), bom=(), key="a1"):  # noqa: F811
+    """Client của một người; mặc định đủ quyền trên khóa `product_supplier_code` (duoc-CR-927), kèm `product.read`, `supplier.read`."""
+    for entity, actions in (("product_supplier_code", code), ("product", product), ("supplier", supplier), ("bom", bom)):
         if actions:
             world.grant(key, entity, "all", actions=actions)
     return client_as(world.actor(key))

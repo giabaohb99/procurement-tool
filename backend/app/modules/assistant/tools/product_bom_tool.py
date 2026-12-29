@@ -42,6 +42,7 @@ PRIVATE_ONLY = ("Công thức sản phẩm là dữ liệu nhạy cảm nên tr�
                 "kết với bot, hoặc Trợ lý trên web ERP), hoặc qua cổng MCP khi quản trị đã bật nhóm định mức. Hãy hỏi lại ở "
                 "đó, hoặc xem ở màn Định mức.")
 QTY_RULE = "qty phải là số lớn hơn 0, không quá 1.000.000.000, tối đa 6 chữ số thập phân."
+HIDDEN_NOTE = " Bản này có phần bán thành phẩm mà người hỏi chưa được cấp quyền xem: nói rõ là danh sách chưa đủ, đừng đoán phần đó."
 SAFE_NOTE = " Đừng chép công thức vào ghi chú, tệp hay sổ nhớ."
 
 
@@ -132,10 +133,11 @@ def product_bom_card(ctx: ToolContext, args: dict) -> dict:
     lines = [_line(ln) for ln in bom.get("lines") or []]
     page = page_of([row for row, _ in lines], clamp_int(args.get("offset"), 0, 0, 10_000), MAX_ROWS)
     imprecise = any(flag for _, flag in lines)
+    hidden_note = HIDDEN_NOTE if bom.get("formula_hidden") else ""
     out = {**base, "bom": _head(bom), "lines": page.pop("items"), **page,
            "warnings": [{"code": w["code"], "message_text": cut(w["message"])} for w in bom.get("warnings") or []],
            "note": ("Số theo định mức đang dùng, dạng chuỗi 6 chữ số thập phân; đừng tự cộng gộp hay làm tròn lại."
-                    + (" Có số quá 15 chữ số có nghĩa nên chữ số cuối có thể sai, xem chính xác ở màn Định mức." if imprecise else ""))}
+                    + (" Có số quá 15 chữ số có nghĩa nên chữ số cuối có thể sai, xem chính xác ở màn Định mức." if imprecise else "") + hidden_note)}
     return out
 
 

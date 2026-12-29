@@ -32,7 +32,7 @@ export function useBom(bomId: number | null, options: { enabled?: boolean } = {}
 }
 
 /**
- * Ba thao tác vòng đời của bản định mức. Làm mới gốc `allBoms` và `allProductHistory`;
+ * Các thao tác vòng đời của bản định mức. Làm mới gốc `allBoms` và `allProductHistory`;
  * `productId` không cần cho khóa (gốc đã trùm) nhưng giữ để nơi gọi đọc cho rõ bản thuộc mã nào.
  */
 export function useBomLifecycle(productId: number) {

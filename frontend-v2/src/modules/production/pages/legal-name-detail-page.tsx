@@ -1,4 +1,4 @@
-import { ArrowLeft, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, MoreHorizontal, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -17,9 +17,7 @@ import { ScrollableTabsList } from '@/shared/ui/scrollable-tabs-list'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { TAB_TRIGGER_UNDERLINE } from '@/shared/ui/tab-underline'
 import { Tabs, TabsContent, TabsTrigger } from '@/shared/ui/tabs'
-import { cn } from '@/shared/utils/cn'
 import { LegalNameHeaderBadges } from '../components/legal-name-detail-summary'
-import { PRODUCT_TAB_PRIMARY_BUTTON_CLASS } from '../components/product-tab-header-style'
 import { LegalNameFormDialog } from '../components/legal-name-form-dialog'
 import { LegalNameProductsTable } from '../components/legal-name-products-table'
 import { LegalNameRecordsTab } from '../components/legal-name-records-tab'
@@ -90,7 +88,7 @@ function LegalNameDetailContent() {
     const docs = name.records.reduce((sum, r) => sum + r.documents.length, 0)
     const ok = await confirm({
       title: 'Xóa tên pháp lý?',
-      message: `Xóa tên "${name.name}" kéo theo ${name.records.length} hồ sơ và ${docs} giấy tờ (kèm bản quét). Không hoàn tác được. Tên còn mã đang gắn thì máy chủ không cho xóa, khi đó chỉ ngưng dùng được.`,
+      message: `Xóa tên "${name.name}" kéo theo hồ sơ và ${docs} giấy tờ (kèm bản quét). Không hoàn tác được. Tên còn mã đang gắn thì máy chủ không cho xóa, khi đó chỉ ngưng dùng được.`,
       confirmLabel: 'Xóa tên',
     })
     if (!ok) return
@@ -144,17 +142,13 @@ function LegalNameDetailContent() {
         <>
           {/*  Cùng kiểu dải tab với trang chi tiết mã (`CrudDetailPage`): dải tự cuộn ngang, khổ hẹp thành tab gạch chân. */}
           <Tabs value={tab} onValueChange={setTab} className="space-y-4 max-md:space-y-2">
-            {/*  Nút *Thêm hồ sơ* đứng cùng hàng với dải tab (chỉ ở tab Hồ sơ, khi đã có hồ sơ; chưa có thì nút nằm trong khối rỗng). */}
-            {/*  Điện thoại: đường kẻ chân do HÀNG này vẽ (dải tab bỏ kẻ, bỏ lề âm) nên chạy suốt dưới cả tab lẫn nút, không đứt giữa chừng. */}
+            {/*  Điện thoại: đường kẻ chân do HÀNG này vẽ (dải tab bỏ kẻ, bỏ lề âm) nên chạy suốt bề ngang. */}
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 max-md:flex-nowrap max-md:border-b">
             <ScrollableTabsList value={tab} className="min-w-0 max-md:mx-0 max-md:mb-0 max-md:[&>div]:border-b-0 max-md:[&>div]:px-0">
-              <TabsTrigger value={TAB_RECORDS} className={TAB_TRIGGER_UNDERLINE}>Hồ sơ <span className={TAB_COUNT}>{name.records.length}</span></TabsTrigger>
+              <TabsTrigger value={TAB_RECORDS} className={TAB_TRIGGER_UNDERLINE}>Hồ sơ</TabsTrigger>
               <TabsTrigger value="products" className={TAB_TRIGGER_UNDERLINE}>Mã đang gắn <span className={TAB_COUNT}>{name.product_count}</span></TabsTrigger>
               <TabsTrigger value="history" className={TAB_TRIGGER_UNDERLINE}>Lịch sử</TabsTrigger>
             </ScrollableTabsList>
-            {tab === TAB_RECORDS && name.records.length > 0 && can('legal_name', 'create') && (
-              <Button type="button" size="sm" variant={isMobile ? 'ghost' : 'default'} className={cn(PRODUCT_TAB_PRIMARY_BUTTON_CLASS, isMobile && '-mr-2 shrink-0 px-2 text-primary')} onClick={() => setDialog('record')}><Plus className="size-4" />Thêm hồ sơ</Button>
-            )}
             </div>
             <TabsContent value={TAB_RECORDS}>
               <LegalNameRecordsTab records={name.records} highlightDocId={highlightDoc} onAdd={can('legal_name', 'create') ? () => setDialog('record') : undefined} />
