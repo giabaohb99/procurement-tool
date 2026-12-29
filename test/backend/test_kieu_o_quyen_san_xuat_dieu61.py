@@ -250,3 +250,44 @@ def test_l16_sua_ngay_du_sau_khi_duyet_chi_nguoi_duoc_giao(sx):
     sx.db.commit()
     assert data(nvl.get(f"{ORDER_URL}/{oid}/depts/NVL"))["can_edit_dates"] is False
     assert nvl.patch(url, json=dates).status_code == 409
+
+
+# ── Ngày đủ NVL của đơn (plan 18.2) và L19 ──────────────────────────────────
+
+
+def test_ngay_du_nvl_cua_don_la_ngay_muon_nhat_thieu_o_nao_thi_trong(sx):
+    from datetime import date
+
+    from app.modules.production.model import ProductionDept, ProductionOrderDeptInfo
+
+    ensure_production_depts(sx.db)
+    sx.db.commit()
+    _, (l1,) = _approved_request(sx)
+    _, (l2,) = _approved_request(sx)
+    oid = _create_order(sx, [l1, l2])["id"]
+    a2 = sx.client_as(sx.world.actor("a2"))
+    line_ids = [ln["id"] for ln in data(a2.get(f"{ORDER_URL}/{oid}"))["lines"]]
+    depts = {d.code: d.id for d in sx.db.query(ProductionDept)}
+
+    def put(line_id, code, day):
+        sx.db.add(ProductionOrderDeptInfo(order_line_id=line_id, dept_id=depts[code], state=0, ready_date_internal=day))
+        sx.db.commit()
+
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["material_ready_all_date"] is None
+    put(line_ids[0], "NVL", date(2027, 1, 5))
+    put(line_ids[0], "VTBB", date(2027, 1, 9))
+    put(line_ids[1], "NVL", date(2027, 1, 7))
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["material_ready_all_date"] is None, "dòng 2 chưa có ngày đủ bao bì"
+    put(line_ids[1], "VTBB", date(2027, 1, 3))
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["material_ready_all_date"] == "2027-01-09"
+
+
+def test_l19_ghi_lan_nhap_khi_don_chua_du_duyet_chi_nhac(db):
+    w = build_world(db)
+    out = _batch(w, create=[{"kind": 1, "doc_date": w.today.isoformat(), "qty": "10"}])
+    assert out["summary"]["created"] == 1 and "order_not_approved" in {x["code"] for x in out["warnings"]}
+    order = db.get(ProductionOrder, w.order.id)
+    order.approval_state = 3
+    db.commit()
+    out = _batch(w, create=[{"kind": 1, "doc_date": w.today.isoformat(), "qty": "5"}])
+    assert "order_not_approved" not in {x["code"] for x in out["warnings"]}

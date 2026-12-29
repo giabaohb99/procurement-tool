@@ -13,7 +13,8 @@ from fastapi import HTTPException
 from sqlalchemy import and_, func
 from sqlalchemy.orm import Session, aliased
 
-from app.core.production_codes import (PRODUCTION_RECEIPT_KIND_LABELS, ProductionReceiptKind, ProductionReceiptState)
+from app.core.production_codes import (PRODUCTION_RECEIPT_KIND_LABELS, ProductionApprovalState, ProductionReceiptKind,
+                                       ProductionReceiptState)
 from app.core.vn_time import vn_today
 
 from .common import FieldErrors, dec
@@ -455,7 +456,7 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
 
     #  Plan điều 46: đơn chưa đủ duyệt hoặc chưa có ngày gửi vẫn ghi lần nhập được; máy chỉ nhắc.
     warnings = []
-    if created and order.approval_state != 3:
+    if created and order.approval_state != int(ProductionApprovalState.APPROVED):   # L19: nhắc, không chặn
         warnings.append({"code": "order_not_approved", "message": "Đơn chưa đủ duyệt mà đã ghi lần nhập"})
     if created and order.sent_date is None:
         warnings.append({"code": "order_not_sent", "message": "Đơn chưa có ngày gửi đơn NCC mà đã ghi lần nhập"})
