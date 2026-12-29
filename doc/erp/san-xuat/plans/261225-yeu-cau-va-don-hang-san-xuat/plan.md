@@ -17,6 +17,7 @@
 | 0.13 | 29/12/2026 | NSU209 (A1 Điều phối) | Chủ dự án chốt: giữ tiến độ ba thanh ở bảng ngoài; hai ô dự trù ghi ở đơn hàng rồi đồng bộ; Lab do Sản xuất ghi | bao-CR-810 |
 | 0.14 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 62: nhóm Thời gian trong popup vẽ thành timeline ngang (chủ dự án đề nghị) | bao-CR-810 |
 | 0.15 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 63: bày lại Thông tin chung của Đơn hàng, bỏ ô trùng, tách ô nhập tay với số máy tính | bao-CR-810 |
+| 0.16 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 64: bày lại thẻ Công nợ nơi gia công | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -527,6 +528,12 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Thời gian:** timeline ngang (điều 62) gồm *Đủ duyệt*, *Gửi NCC*, *NCC đủ NVL*, *Nhận gần nhất*, *Dự kiến có hàng*, *Yêu cầu sẵn kho*. Ngay dưới là ba ô nhập: ngày gửi NCC, ngày NCC đủ NVL, ngày dự kiến có hàng; giữ nguyên luật khi nào mở và hộp hỏi khi xóa ngày gửi. *Ngày đủ NVL theo các bộ phận* là chữ nhỏ dưới mốc *NCC đủ NVL* khi khác ngày nơi gia công báo. Đơn nháp ẩn cả nhóm này.
     - **Ghi chú:** ba ô một hàng, *Ghi chú đơn*, *Ghi chú NCC*, *Biến động kế hoạch*. Đơn nháp chỉ có *Ghi chú đơn*.
     - **Yêu cầu sản xuất:** bỏ ô *Số yêu cầu* trong thẻ vì đã có ở đầu trang; ngày giờ lập và người lập cũng đưa lên đầu trang; thẻ còn Công ty, Thương hiệu, Ghi chú.
+64. **Thẻ Công nợ nơi gia công của đơn** (chủ dự án góp ý ngày 29/12: nhìn không ổn). Không đổi cách tính tiền, chỉ đổi cách bày:
+    - **Đơn giá gia công là một cột trong bảng sản phẩm**, cạnh số đặt, kèm cột *Tạm tính* (số đặt nhân đơn giá, trước thuế), như Đơn mua hàng. Chỉ hiện với người có quyền đơn giá, giữ đúng quyền sửa đang có. Bỏ các ô đơn giá rời trong thẻ công nợ.
+    - **Chưa có khoản phải trả và chưa có yêu cầu thanh toán thì ẩn cả thẻ.** Ngoại lệ: đã nhập hàng mà dòng chưa có đơn giá thì hiện thẻ với một câu nhắc *SXDEMO03 đã nhập 200 chai nhưng chưa có đơn giá nên chưa tính nợ*.
+    - **Đầu thẻ:** số *Còn nợ* lớn, dòng phụ tổng phải trả và thuế suất; một thanh chia ba phần không chồng nhau, cộng lại bằng tổng phải trả: *Đã trả*, *Đang đề nghị* (có yêu cầu thanh toán chưa chi), *Chưa đề nghị*. Thay bốn ô số và ô thuế suất. Dải giải thích dài chuyển thành dấu hỏi cạnh tiêu đề.
+    - **Một bảng thay hai bảng:** mỗi khoản phải trả một dòng: ngày nhập và số hóa đơn (thiếu thì ghi *Chưa có số hóa đơn*), sản phẩm, số nhập nhân đơn giá, thành tiền đã gồm thuế, tình trạng thanh toán kèm số yêu cầu thanh toán (link). Một khoản có nhiều yêu cầu thanh toán thì liệt kê. Bấm dòng xem phiếu nhập, trước thuế, thuế, người lập phiếu. Dòng *giữ số* vẫn đánh dấu như điều 50.
+    - Nút *Tạo yêu cầu thanh toán* ở góc phải đầu thẻ, giữ nguyên điều kiện và quyền.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
