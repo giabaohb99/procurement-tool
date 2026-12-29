@@ -610,7 +610,7 @@ describe('đầu trang gọn, dải khóa, Rút lại và Trả lại để sử
     )!
     const valueOf = (label: string) =>
       within(card).getByText(label).nextElementSibling?.textContent ?? ''
-    expect(valueOf('Còn chờ lên đơn')).toMatch(/^\d+ dòng$/)
+    expect(valueOf('Còn chờ lên đơn')).toMatch(/^\d+\/\d+ dòng$/)
     expect(valueOf('Dự kiến có hàng muộn nhất')).toMatch(
       /^(Chưa có|\d{2}\/\d{2}\/\d{4}( ?(sớm|muộn) \d+ ngày| ?đúng hẹn)?)$/,
     )
@@ -629,6 +629,80 @@ describe('đầu trang gọn, dải khóa, Rút lại và Trả lại để sử
         within(draftCard).getByText('Yêu cầu sẵn kho sớm nhất').nextElementSibling,
       ).toHaveTextContent('02/01/2027'),
     )
+  })
+
+  it('điều 72: nhãn Thông tin chung bằng nhau, đúng thứ tự ở trang tạo và bảy trạng thái', async () => {
+    /** Nhãn của thẻ theo thứ tự trên trang: nhãn ô nhập (label) và nhãn chữ chỉ xem (PlainField). */
+    const labelsOfCard = async () => {
+      const card = (await screen.findByText('Thông tin chung')).closest<HTMLElement>(
+        '[data-slot="card"]',
+      )!
+      await within(card).findByText('Còn chờ lên đơn')
+      return [...card.querySelectorAll('label, p.text-xs.text-muted-foreground')]
+        .map((node) => (node.textContent ?? '').replace('*', '').trim())
+        .filter(Boolean)
+    }
+    openPage(routes.requestNew)
+    const expected = await labelsOfCard()
+    expect(expected).toEqual([
+      'Công ty',
+      'Thương hiệu',
+      'Ghi chú',
+      'Người lập',
+      'Phòng ban',
+      'Ngày giờ lập',
+      'Yêu cầu sẵn kho sớm nhất',
+      'Dự kiến có hàng muộn nhất',
+      'Số đơn hàng đã lên',
+      'Còn chờ lên đơn',
+    ])
+    cleanup()
+
+    const draft = await productionRequestApi.detail(24)
+    const running = await productionRequestApi.detail(12)
+    const locked = {
+      ...running.actions,
+      can_edit: false,
+      can_submit: false,
+      can_approve: false,
+      can_return: false,
+    }
+    const cases: [string, typeof draft][] = [
+      ['nháp', draft],
+      [
+        'chờ duyệt',
+        {
+          ...draft,
+          status: 20,
+          status_label: 'Chờ duyệt',
+          actions: { ...draft.actions, can_edit: false, can_submit: false },
+        },
+      ],
+      [
+        'bị trả lại',
+        { ...draft, status: 60, status_label: 'Bị trả lại', decision_reason: 'Sửa ngày' },
+      ],
+      ['đang thực hiện', running],
+      ['hoàn thành', { ...running, status: 50, status_label: 'Hoàn thành', actions: locked }],
+      [
+        'đã hủy',
+        {
+          ...running,
+          status: 70,
+          status_label: 'Đã hủy',
+          decision_reason: 'Không làm nữa',
+          actions: locked,
+        },
+      ],
+    ]
+    const detail = vi.spyOn(productionRequestApi, 'detail')
+    for (const [name, data] of cases) {
+      detail.mockResolvedValue(data)
+      openPage(routes.requestDetail(data.id))
+      expect({ name, labels: await labelsOfCard() }).toEqual({ name, labels: expected })
+      cleanup()
+    }
+    detail.mockRestore()
   })
 
   it('điều 72: trang tạo cũng đủ trường, chưa có thì ghi Chưa có', async () => {

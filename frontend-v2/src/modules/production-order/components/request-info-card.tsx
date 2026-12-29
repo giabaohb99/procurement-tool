@@ -153,7 +153,8 @@ export function RequestFacts({
         {approved && orderCount !== undefined ? `${orderCount} đơn` : undefined}
       </PlainField>
       <PlainField label="Còn chờ lên đơn" emptyText="Chưa có">
-        {approved ? `${waitingLines} dòng` : undefined}
+        {/*  A1 chốt: số dòng còn chờ trên tổng số dòng, ví dụ 1/2 dòng. */}
+        {approved ? `${waitingLines}/${lines.length} dòng` : undefined}
       </PlainField>
     </>
   )
