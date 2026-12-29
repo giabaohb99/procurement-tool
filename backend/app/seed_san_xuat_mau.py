@@ -1193,7 +1193,8 @@ def round4_cases(self: Seeder) -> None:
         self.full_approve(order)
         self.dates(order, sent=5, expected=12)
         return order
-    once("DH90", "Dòng YC50 lên hai đơn ở hai nơi gia công: đơn này có ngày dự kiến (1/2 đơn có ngày)", "SX_KD / SX_CV",
+    once("DH90", "Dòng YC50 lên hai đơn ở hai nơi gia công: đơn này có ngày dự kiến, đã duyệt nhãn (yêu cầu ghi 1/2 đơn có "
+         "ngày, đã duyệt 1/2 đơn)", "SX_KD / SX_CV",
          two_processors_first)
 
     def two_processors_second():
@@ -1201,7 +1202,7 @@ def round4_cases(self: Seeder) -> None:
         self.full_approve(order)
         self.dates(order, sent=3)
         return order
-    once("DH91", "Dòng YC50, đơn thứ hai ở nơi gia công khác, chưa có ngày dự kiến", "SX_KD / SX_CV",
+    once("DH91", "Dòng YC50, đơn thứ hai ở nơi gia công khác, chưa có ngày dự kiến, chưa duyệt nhãn", "SX_KD / SX_CV",
          two_processors_second)
 
     # 2. Ba đơn so với ngày yêu cầu sẵn kho (dòng i của yêu cầu cần hàng hôm nay + 30 + 5i).

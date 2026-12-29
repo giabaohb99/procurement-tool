@@ -5,6 +5,7 @@
 | 0.1 | 26/12/2026 | Bản đầu: 17 yêu cầu, 35 đơn, 1 yêu cầu thanh toán; chạy thử trọn trên MySQL tạm hai lần, lần hai không thêm dòng nào |
 | 0.2 | 26/12/2026 | Đợt 2 theo đối chiếu phiếu kiểm 0.25 của bên kiểm thử: thêm 14 yêu cầu, 33 đơn, 1 yêu cầu thanh toán đã gửi duyệt; mỗi ca một nguồn yêu cầu riêng; bảng tra ghi số chứng từ thay mã ca; phòng Kinh doanh B có trưởng phòng SX_TPKD2. Dev đã nạp đợt 1 thì chạy lại chỉ thêm ca mới |
 | 0.3 | 26/12/2026 | Thuế suất nơi gia công DEMO ghi tỉ lệ 0.08 (bản trước ghi 8 làm danh sách nhà cung cấp lỗi 500), chạy lại tự chữa; đợt 3: SX_KD3 cùng phòng A và chứng từ công ty 2 (YC40, YC41, YC42, DH80, DH81), cần tài khoản SX_KD3, SX_KDC, SX_CVC, SX_QLC của gói dựng dev, thiếu thì chỉ in ghi chú |
+| 0.4 | 29/12/2026 | Đợt 4 theo bản mẫu 2.6 (danh sách bấm dev mục 4): một dòng yêu cầu lên hai đơn ở hai nơi gia công (một có ngày dự kiến và đã duyệt nhãn); ba đơn muộn 4 ngày, sớm, đúng hẹn so với ngày sẵn kho; công nợ ba phần (yêu cầu thanh toán đã chi, chờ duyệt, phần chưa đề nghị); ngày đủ hai khối khác ngày nơi gia công báo; đơn gom hai yêu cầu và một dòng ngoài yêu cầu, dòng đầu đủ bốn ô nhãn. Chỉ thêm chứng từ mới; seed đặt thẳng ngày đơn lùi sau khi lập vì máy đặt ngày đơn (L24), chỉ cho dữ liệu thử. Bảng tra dựng lại từ lượt chạy trên cơ sở dữ liệu trống |
 
 ## Cách chạy
 
@@ -49,7 +50,7 @@ lệch, xem bảng máy in ra cuối lượt chạy.
 | YCSX00013 | Yêu cầu đã duyệt, nguồn đơn đã đóng, yêu cầu hoàn thành | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
 | YCSX00014 | Yêu cầu đã duyệt, nguồn đơn có dòng vướng (Tạm ngưng, Bổ sung Pháp lý) | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
 | YCSX00015 | Yêu cầu đã duyệt, nguồn các đơn trạng thái tay | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
-| YCSX00016 | Yêu cầu đã duyệt, nguồn các đơn trạng thái tay (tiếp) | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
+| YCSX00016 | Yêu cầu đã duyệt, nguồn các đơn trạng thái tay (tiếp); đang vướng Chờ phương án qua DHSX00021 | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
 | YCSX00017 | Yêu cầu đã duyệt, nguồn đơn cảnh báo, đổi nơi gia công | SX_KD (thẻ Đơn liên kết, Nhập kho của yêu cầu) |
 | YCSX00018 | Yêu cầu của phòng B đã được Trưởng phòng B duyệt (Kinh doanh A không thấy) | SX_KD2 / SX_TPKD2 |
 | YCSX00019 | Yêu cầu của phòng B chờ Trưởng phòng B duyệt (không hiện ở hộp của Trưởng phòng A) | SX_TPKD2 (hộp Chờ tôi duyệt) |
@@ -123,6 +124,22 @@ lệch, xem bảng máy in ra cuối lượt chạy.
 | YCSX00031 | Yêu cầu đã duyệt, ngày lập năm trước (lọc ngày ngoài khoảng) | SX_KD |
 | DHSX00068 | Đơn nháp ngày lùi 45 ngày (lọc theo ngày đơn) | SX_CV |
 | YCTT00002 | Yêu cầu thanh toán nguồn Gia công đã gửi duyệt, hai lần nhập chung hóa đơn của đơn DHSX00060 | SX_CV2 / Tài chính |
+| YCSX00032 | Yêu cầu nháp của SX_KD: SX_KD3 cùng phòng A thấy mà không sửa được | SX_KD3 |
+| YCSX00033 | Yêu cầu SX_KD3 đã gửi: SX_KD cùng phòng thấy, Trưởng phòng A duyệt | SX_KD / SX_TPKD |
+| YCSX00034 | Yêu cầu của công ty 2 (SX_KDC đã gửi): người công ty 1 không thấy; phòng KD công ty 2 chưa có trưởng phòng nên phiên duyệt kẹt | SX_KDC / SX_CVC |
+| DHSX00069 | Đơn nháp của công ty 2 (SX_CVC lập): SX_CV công ty 1 không thấy | SX_CVC / SX_QLC |
+| DHSX00070 | Đơn của công ty 2 đã gửi duyệt (không nhập kho: công ty 2 chưa có kho bật sổ) | SX_CVC / SX_QLC |
+| DHSX00071 | Dòng YCSX00035 lên hai đơn ở hai nơi gia công: đơn này có ngày dự kiến, đã duyệt nhãn (yêu cầu ghi 1/2 đơn có ngày, đã duyệt 1/2 đơn) | SX_KD / SX_CV |
+| DHSX00072 | Dòng YCSX00035, đơn thứ hai ở nơi gia công khác, chưa có ngày dự kiến, chưa duyệt nhãn | SX_KD / SX_CV |
+| DHSX00073 | Ngày dự kiến MUỘN 4 ngày so với ngày yêu cầu sẵn kho | SX_KD / SX_CV |
+| DHSX00074 | Ngày dự kiến SỚM 5 ngày so với ngày yêu cầu sẵn kho | SX_KD / SX_CV |
+| DHSX00075 | Ngày dự kiến ĐÚNG ngày yêu cầu sẵn kho | SX_KD / SX_CV |
+| DHSX00076 | Công nợ ba phần: HD-DEMO-95A đã chi, HD-DEMO-95B đang chờ duyệt, HD-DEMO-95C chưa đề nghị | SX_CV2 (thẻ Công nợ) |
+| DHSX00077 | Ngày đủ NVL theo hai khối (muộn nhất: hôm nay + 10, Vật tư bao bì sửa sau khi duyệt) khác ngày nơi gia công báo đủ NVL (hôm nay + 14) | SX_CV / SX_VT |
+| DHSX00078 | Đơn gom dòng của YCSX00039, YCSX00040 và một dòng ngoài yêu cầu | SX_CV |
+| DHSX00078 | Bốn ô trên dòng 1 của DHSX00078: đã duyệt nhãn, đã khảo sát, mã dự trù nhãn DTN-DEMO-97, mã dự trù BTP DTB-DEMO-97; dòng 2, 3 chưa ghi | SX_CV / SX_VT / SX_KD |
+| YCTT00003 | Yêu cầu thanh toán gia công của đơn DHSX00076, đã chi | SX_CV2 / Tài chính |
+| YCTT00004 | Yêu cầu thanh toán gia công của đơn DHSX00076, chờ duyệt | SX_CV2 / Tài chính |
 
 ## Điểm cần biết khi kiểm
 
