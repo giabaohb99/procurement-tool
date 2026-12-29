@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người bấm | Nội dung |
 |---|---|---|---|
+| 0.2 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Bấm lại trên dev bản 0f0b42186 (build 12:26) các chỗ đã sửa: L-1 tới L-5, C06, đổi nhà cung cấp trên phiếu nhập. Tất cả đạt (mục 6) |
 | 0.1 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Bấm đủ 11 bài của [huong-dan-bam-thu.md](huong-dan-bam-thu.md) và ba điểm chủ dự án nhắc, trên dev bản máy chủ 6db8f3f17 (build 11:28), dữ liệu LHDEMO |
 
 ## 1. Mục đích
@@ -53,3 +54,20 @@ Thêm: màn Tồn kho, cách xem mỗi mã, cột *Nhập gần nhất* có ngà
 ## 5. Kết luận
 
 Cả 11 bài và ba điểm chủ dự án nhắc đều chạy đúng số của bảng tra. Một lỗi cần sửa trước khi lên prod (L-2), một chỗ có từ trước chờ A1 quyết (L-4), ba lệch nhỏ.
+
+## 6. Lượt bấm lại (dev 0f0b42186)
+
+| Việc | Tài khoản | Thấy trên màn | Kết quả |
+|---|---|---|---|
+| C06 trang mã LHDEMO01, Kho tổng, để trống kỳ | KHO_KT | Ô *Kho tổng (không gồm Chờ hủy, Giữ hộ)* 255 / 255.000; biểu đồ *tồn cuối 255*; Tồn sau dòng mới nhất 255, Giá trị tồn sau 255.000; *Giá trị cuối kỳ* 255.000; *Hàng Chờ hủy* 11.000 ghi riêng; thẻ Các lô *Tổng (mọi trang)* 255. Ba dòng phiếu chạm Chờ hủy, Giữ hộ ghi *không tính vào tồn*, Tồn sau giữ 255; câu dưới bảng ghi *không gồm ngăn Chờ hủy, Giữ hộ* | Đạt |
+| C06 theo từng kho | KHO_KT | Kho LHDEMOA: tồn 177, biểu đồ 177, Tồn sau 177, Giá trị cuối kỳ và Giá trị tồn sau 177.000. Kho LHDEMOB: 78 ở cả bốn chỗ, 78.000 | Đạt |
+| C06 trang lô | KHO_KT | LHD-CO-HUY: Tồn sau dòng mới nhất 45 = Tổng 45, dòng Chờ hủy ghi *không tính vào tồn*. LHD-CHI-HUY-GIU: 0 = Tổng 0. Dưới bảng ghi *Tồn sau không gồm hàng Chờ hủy, Giữ hộ.* | Đạt |
+| L-1 | KHO_KT | Danh sách lô, LHD-KHONG-HAN: ô Hạn dùng ghi *Chưa ghi hạn* | Đạt |
+| L-3 | KHO_KT | Nút KB05: gõ `LHDEMO` thì không mang gì; gõ `LHD-HAI-KHO` mang `lot_no`; gõ `LHDEMO01` hoặc `lhdemo01` mang mã hàng, KB05 mở ra lọc đúng LHDEMO01 | Đạt |
+| L-5 | KHO_TK | Phiếu nhập không nhà cung cấp, LHDEMO05, gõ LHD-TRUNG-TRONG, Lưu nháp: *Dòng 1: có nhiều lô cùng số LHD-TRUNG-TRONG, chọn một lô*, không lưu | Đạt |
+| L-2 | KHO_TK | Ngay sau 409 trên, đổi mã dòng sang LHDEMO01: ô Lô trống, không còn danh sách lô của LHDEMO05 | Đạt |
+| Đổi nhà cung cấp | KHO_TK | LHDEMO01, không nhà cung cấp, gõ LHD-TRUNG, chọn *Dùng lô của Nơi làm ra DEMO 1*; rồi chọn nhà cung cấp *Nơi làm ra DEMO 2*: dòng so lại, ghi *Lô đã có 27/07/2027* (lô của DEMO 2) | Đạt |
+
+Thêm: KHO_KT mở trang lập phiếu nhập thì ghi *Không có quyền lập phiếu kho*. Lượt này cũng không lưu phiếu nào, không tạo lô; bốn ô số của KHO_TK vẫn 27 / 1 / 1 / 1.
+
+Kết luận lượt bấm lại: năm chỗ lệch đã sửa đúng trên dev, ba số tồn ở trang mã và trang lô khớp nhau. Màn Lô hàng đợt 1 sẵn sàng cho chủ dự án bấm theo hướng dẫn.
