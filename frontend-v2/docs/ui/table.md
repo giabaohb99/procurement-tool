@@ -97,7 +97,7 @@ tên nhóm, hàng dưới là tên cột. Khai `group: 'Lần 1'` trên từng c
 | `toolbar` | Nội dung chèn bên TRÁI cụm nút phải (xem mục 3) |
 | `toolbarEnd` | Nội dung chèn SAU CÙNG của cụm nút phải, sau menu **Cột** — dùng cho nút hành động chính (vd **Thêm dòng**) khi màn muốn gộp tiêu đề + nút chuyển chế độ xem + Tải lại + Cột + nút đó vào một hàng |
 | `storageKey` | Có thì nhớ bố cục vào localStorage |
-| `pagination` | Phân trang server-side |
+| `pagination` | Phân trang server-side. Bảng nằm trong thẻ của trang chi tiết thì rải `...COMPACT_PAGINATION` vào trước (cỡ trang đầu `COMPACT_PAGE_SIZE` = 10; chọn 10, 20, 50; ghi *1–10 trong 247*; từ 10 dòng trở xuống không hiện thanh nào) |
 | `fillHeight` | Bảng cao bằng khung chứa, chỉ vùng dòng cuộn |
 
 ### Quy ước khác

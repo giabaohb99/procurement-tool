@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
+| 0.3 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Theo plan 0.3 mục 5.2, 5.3, 8 điểm 7: thêm ca sắp xếp theo cột (S01–S09), lọc thời gian (F01–F08), tốc độ khi xếp (H07, H08) | bao-CR-810 |
 | 0.2 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Sửa ca theo plan 0.2 mục 9 (A1 chốt mười điểm): cùng lô và gần giống, ngăn Chờ hủy Giữ hộ, hỏi khi khác nơi làm ra, phạm vi gồm cả GET /lots/{id}, bốn ô số, sắp hết hạn, tồn sau của lô, dọn lô rỗng, nút sang KB05, dòng chân bảng, giá trị sort | bao-CR-810 |
 | 0.1 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Viết trước khi có mã, theo [plan.md](plan.md) 0.1. Mục 10 ghi các chỗ hợp đồng còn hở, đã gửi A1 | bao-CR-810 |
 
@@ -12,7 +13,7 @@
 3. [Tài khoản và dữ liệu thử](#3-tài-khoản-và-dữ-liệu-thử)
 4. [Màn hình (plan mục 3)](#4-màn-hình-plan-mục-3)
 5. [Gõ số lô trên phiếu kho (plan mục 4)](#5-gõ-số-lô-trên-phiếu-kho-plan-mục-4)
-6. [Phân trang (plan mục 5)](#6-phân-trang-plan-mục-5)
+6. [Phân trang, sắp xếp, lọc thời gian (plan mục 5)](#6-phân-trang-sắp-xếp-lọc-thời-gian-plan-mục-5)
 7. [Số phải khớp (điều kiện 1, 2, 4)](#7-số-phải-khớp-điều-kiện-1-2-4)
 8. [Quyền, đồng thời, tốc độ (điều kiện 3, 5, 6)](#8-quyền-đồng-thời-tốc-độ-điều-kiện-3-5-6)
 9. [Không làm hỏng cái đang chạy (điều kiện 7)](#9-không-làm-hỏng-cái-đang-chạy-điều-kiện-7)
@@ -108,7 +109,9 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 | N12 | Phiếu nhà cung cấp X, số lô chỉ có ở nơi làm khác hoặc lô chưa ghi nơi làm ra (D11) | Hỏi người dùng: dùng lô đó, hay tạo lô mới cho X; không tự gắn, không tự tạo (chốt 3). Có đúng lô (mã, số lô, X) thì gắn luôn. Gửi thẳng API không chọn: 409 kèm `candidates[]`, phiếu không lưu một phần | | |
 | N13 | Dọn lô rỗng (chốt 8) | Lưu nháp với lô mới rồi: xóa nháp, hoặc đổi dòng sang lô khác, hoặc xóa dòng: lô mới bị xóa khi chưa có dòng sổ và không còn dòng phiếu, lần nhận nào trỏ tới. Lô đó đang được một nháp khác hoặc lần nhận khác dùng thì để yên, không báo lỗi. Lô cũ (đã có dòng sổ) không bao giờ bị xóa | | |
 
-## 6. Phân trang (plan mục 5)
+## 6. Phân trang, sắp xếp, lọc thời gian (plan mục 5)
+
+### 6.1 Phân trang
 
 | Mã | Ca | Mong đợi | Bài kiểm | Dev |
 |---|---|---|---|---|
@@ -118,6 +121,35 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 | P04 | Phiếu kho của mã | Không còn *Xem cũ hơn / Xem mới hơn*. Trang 1 là phiếu mới nhất. Mã D9: cột *Tồn sau* đúng ở trang 1, trang giữa, trang cuối (C04). Đổi bộ lọc thì về trang 1 | | |
 | P05 | Dòng Tổng | Dòng Tổng là tổng tất cả, không đổi khi chuyển trang | | |
 | P06 | Biên | `page=0`, `page_size=0`, `page_size=101`, trang quá số trang: máy chủ trả 400 hoặc kẹp về giới hạn, không 500; trang quá số thì danh sách rỗng, `total` vẫn đúng | | |
+
+### 6.2 Sắp xếp theo cột (plan 5.2)
+
+Áp cho mọi bảng ở bảng của plan 5.2. Bảng phân trang ở máy chủ kiểm bằng API (gọi từng trang), bảng không phân trang kiểm trên màn.
+
+| Mã | Ca | Mong đợi | Bài kiểm | Dev |
+|---|---|---|---|---|
+| S01 | Xếp trên toàn bộ | Mã D9 (hơn 30 phiếu), xếp *Số phiếu* tăng: dòng đầu trang 1 là số phiếu nhỏ nhất của **mọi** phiếu, không phải nhỏ nhất trong 10 phiếu mới nhất; dòng cuối trang cuối là lớn nhất. Làm lại với giảm, và với cột Nhập, Xuất. Danh sách Lô hàng xếp *Tồn* giảm: dòng đầu là lô tồn lớn nhất toàn bộ | | |
+| S02 | Đi hết trang không trùng, không sót | Với mỗi cách xếp của mỗi bảng phân trang: gọi đủ các trang, gộp lại thì số dòng bằng `total`, không id nào lặp, đúng tập dòng như khi không xếp. Kiểm cả khi nhiều dòng **bằng nhau** ở cột xếp (cùng ngày, cùng tồn): thứ tự phải ổn định theo id, gọi lại trang 2 hai lần ra y hệt | | |
+| S03 | Giá trị trống nằm cuối ở cả hai chiều | Hạn dùng, Ngày sản xuất, Nơi làm ra, Vào gần nhất, Lần đi gần nhất: xếp tăng thì dòng trống ở cuối; xếp giảm thì dòng trống **vẫn** ở cuối, không nhảy lên đầu | | |
+| S04 | Ba lần bấm | Bấm tiêu đề: tăng, giảm, rồi về mặc định; mỗi lần đổi cách xếp thì về trang 1; dùng tiêu đề sắp xếp của bảng dữ liệu chung | | |
+| S05 | Tồn sau giữ nguyên | Phiếu kho của mã và của lô: ghi số *Tồn sau* của từng phiếu khi xếp theo ngày; xếp theo Số phiếu, Nhập, Xuất thì mỗi phiếu vẫn mang đúng số đó (so theo `doc_id`), khớp KB02. Dưới bảng ghi *Tồn sau tính theo thứ tự ngày*. Cột Tồn sau không bấm xếp được | | |
+| S06 | Tồn đầu kỳ | Dòng *Tồn đầu kỳ* chỉ hiện khi xếp theo ngày; xếp cột khác thì không có | | |
+| S07 | Tên cột lạ | `sort=abc`, `sort=--qty`, `sort=balance_after`, `sort=` rỗng: tên ngoài danh sách thì 400 (rỗng thì về mặc định), không 500 | | |
+| S08 | Mặc định | Mỗi bảng không truyền `sort` thì đúng mặc định ở plan 5.2 (Hạn dùng gần trước, Ngày mới trước, hoặc như hiện nay) | | |
+| S09 | Dòng chân bảng | Dòng Tổng, *Chưa ghi lô* không bị xếp lẫn vào dòng dữ liệu, vẫn ở chân bảng khi xếp bất kỳ cột nào | | |
+
+### 6.3 Lọc thời gian (plan 5.3)
+
+| Mã | Ca | Mong đợi | Bài kiểm | Dev |
+|---|---|---|---|---|
+| F01 | Tính cả hai đầu | Phiếu ngày 01/12 và 31/12: lọc `date_from=2026-12-01&date_to=2026-12-31` có cả hai; lọc từ 02/12 thì mất phiếu 01/12. Tương tự `exp_from, exp_to, mfg_from, mfg_to` ở Danh sách Lô hàng, Ngày đặt ở Đơn mua hàng, lần đi gần nhất ở Số seri, `last_in_from, last_in_to` ở màn Tồn kho | | |
+| F02 | Theo giờ Việt Nam | Bài tự động cố định giờ máy chủ 18:00 UTC ngày D (01:00 giờ Việt Nam ngày D+1): *Tháng này*, *90 ngày*, hạn *còn 0 ngày* tính theo ngày D+1. Phiếu ghi ngày D+1 nằm trong *hôm nay* | | |
+| F03 | Nút có sẵn | *Tháng này, Tháng trước, 90 ngày, Năm nay, Tự chọn* ra đúng khoảng; nút xóa bỏ lọc. Từ sau Đến thì báo ngay, máy chủ trả 400 | | |
+| F04 | Lọc, phân trang, xếp cùng lúc | Mã D9: lọc một tháng, xếp Nhập giảm, sang trang 2: đúng tập phiếu trong tháng, đúng thứ tự, `total` là số phiếu trong tháng; đổi khoảng ngày thì về trang 1 | | |
+| F05 | Tồn sau khi lọc ngày | Lọc từ giữa kỳ: dòng Tồn đầu kỳ bằng tồn ngay trước ngày bắt đầu; Tồn sau mọi dòng khớp KB02 cùng khoảng | | |
+| F06 | Một ô ngày ở chi tiết mã | Trang chi tiết mã chỉ còn một ô khoảng ngày cho bảng phiếu (dùng chung giá trị cũ), nằm ngay trên bảng; không có hai ô chọi nhau | | |
+| F07 | Đường dẫn gửi người khác | Đặt khoảng ngày, sắp xếp, trang, bộ lọc kho rồi chép đường dẫn; mở ở tab khác, đăng nhập người khác cùng quyền: ra y hệt (khoảng ngày, cột xếp, trang). Người khác ít quyền hơn: phần ngoài phạm vi không hiện | | |
+| F08 | Bảng không lọc kỳ | Tồn kho, Kho tổng, Số lượng ở …: không có ô khoảng ngày theo kỳ; màn Tồn kho có ô *Nhập gần nhất* (từ, đến) | | |
 
 ## 7. Số phải khớp (điều kiện 1, 2, 4)
 
@@ -162,6 +194,8 @@ Phiếu nhập do KHO_TK lập ở kho mình. Mỗi ca kiểm cả lúc lưu nh�
 | H04 | `lots/{id}/moves` đổi trang, lô có nhiều phiếu | dưới 200 ms | | |
 | H05 | `items/{code}/lots` đổi trang | dưới 200 ms | | |
 | H06 | Bảng phiếu của mã đổi trang, mã có nhiều phiếu | dưới 200 ms, *Tồn sau* không tính lại từ đầu sổ cho mỗi trang | | |
+| H07 | Bảng phiếu của mã xếp theo Số phiếu, Nhập, Xuất, mã nhiều phiếu, trang giữa | dưới 200 ms; *Tồn sau* vẫn đúng mà không quét lại cả sổ cho mỗi lần xếp | | |
+| H08 | `lot-list` xếp `-qty` và lọc `exp_from, exp_to` trên 50.000 lô | dưới 300 ms, tối đa 8 câu | | |
 
 Đo bằng `do_hieu_nang` như phiếu Sản xuất: mỗi đường chạy năm lần, lấy số giữa; đếm câu truy vấn bằng sự kiện SQLAlchemy. Kiểm thêm mỗi câu chạy trên chỉ mục (EXPLAIN), không quét cả bảng sổ.
 
