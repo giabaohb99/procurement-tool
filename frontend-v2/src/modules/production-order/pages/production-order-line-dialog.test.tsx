@@ -47,10 +47,10 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
     expect(await within(dialog).findByText(/^Dòng 1: /)).toBeInTheDocument()
     expect(dialog).toHaveTextContent('DHSX00031')
     expect(within(dialog).getByText('YCSX00012')).toBeInTheDocument()
-    for (const name of ['Thời gian', 'Tiến độ', 'Số lượng', 'Nhãn và vật tư bao bì', 'Kinh doanh ghi ở yêu cầu', 'Từ danh mục sản phẩm']) {
+    for (const name of ['Thời gian', 'Tiến độ', 'Số lượng và giá', 'Nhãn và vật tư bao bì', 'Kinh doanh ghi ở yêu cầu', 'Từ danh mục sản phẩm']) {
       expect(within(dialog).getByRole('region', { name })).toBeInTheDocument()
     }
-    expect(within(dialog).getByRole('textbox', { name: 'SL đặt' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('textbox', { name: 'Số đặt' })).toBeInTheDocument()
   })
 
   it('không đổi gì thì Đóng đóng luôn, không gọi lưu', async () => {
@@ -63,10 +63,10 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
     expect(order(31).lines[0].qty_ordered).toBe(5000)
   })
 
-  it('SL đặt về 0 thì báo đỏ ngay tại ô', async () => {
+  it('Số đặt về 0 thì báo đỏ ngay tại ô', async () => {
     openPage(31)
     fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
-    const input = await within(await screen.findByRole('dialog')).findByRole('textbox', { name: 'SL đặt' })
+    const input = await within(await screen.findByRole('dialog')).findByRole('textbox', { name: 'Số đặt' })
     fireEvent.focus(input)
     fireEvent.change(input, { target: { value: '0' } })
     fireEvent.blur(input)
@@ -77,7 +77,7 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
     openPage(31)
     fireEvent.click(await screen.findByRole('button', { name: /Chi tiết & nhập kho .* dòng 1/ }))
     const dialog = await screen.findByRole('dialog')
-    const input = await within(dialog).findByRole('textbox', { name: 'SL đặt' })
+    const input = await within(dialog).findByRole('textbox', { name: 'Số đặt' })
     fireEvent.focus(input)
     fireEvent.change(input, { target: { value: '5200' } })
     fireEvent.blur(input)
@@ -130,7 +130,7 @@ describe('M8 popup dòng đơn, nửa trên (dữ liệu mẫu)', () => {
       (row) => !row.closed && row.approval_state === 3 && row.receipts.some((r) => r.kind === 4 && !r.is_cancelled && r.order_line_id === row.lines[0].id),
     )!
     const dialog = await openLine(target.id)
-    const input = within(dialog).getByRole('textbox', { name: 'SL đặt' })
+    const input = within(dialog).getByRole('textbox', { name: 'Số đặt' })
     fireEvent.focus(input)
     fireEvent.change(input, { target: { value: '1' } })
     fireEvent.blur(input)

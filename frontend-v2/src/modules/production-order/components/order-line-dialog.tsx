@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 
-import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
@@ -8,6 +7,7 @@ import { NumberInput } from '@/shared/ui/number-input'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
+import { formatUnitPrice } from '@/shared/utils/format-money'
 import { canEditOrderDate, type OrderDateKey } from '../config/order-dates'
 import { useOrderLine } from '../hooks/use-production-orders'
 import { useLineReceipts, useReceiptMutations } from '../hooks/use-production-receipts'
@@ -16,11 +16,10 @@ import { formatQty } from '../utils/format-qty'
 import { hasLineChecks } from '../utils/order-line-checks'
 import { packText } from '../utils/order-line-draft'
 import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
-import { MilestoneTimeline, type Milestone } from './milestone-timeline'
 import { OrderDateInput } from './order-date-input'
 import { OrderLineCheckFields } from './order-line-checks'
+import { LineMilestones, LineProgress, LineQtyFacts } from './order-line-progress'
 import { CatalogSection, RequestInfoSection } from './order-line-sections'
-import { ProgressBar } from './progress-bars'
 import { ProductionReceiptEditor, type ProductionReceiptEditorHandle } from './production-receipt-editor'
 
 interface OrderLineDialogProps {
@@ -29,12 +28,6 @@ interface OrderLineDialogProps {
   lineId: number | null
   onPatchDates: (patch: OrderDatesPatch) => Promise<unknown>
   onClose: () => void
-}
-
-const PRODUCE_LABEL: Record<OrderLinePackage['produce_label'], string> = {
-  under: 'Chưa SX hết',
-  exact: 'SX đủ',
-  over: 'SX vượt',
 }
 
 /**
@@ -109,6 +102,8 @@ function LineBody({
   const canQty = line.can_edit_qty && !onPageDraft
   const canSample = line.can_edit_sample && !onPageDraft
   const unit = line.unit_name.toLowerCase()
+  //  Đơn giá nằm ở bảng sản phẩm, ở đây chỉ xem; máy chủ không trả ô này cho người không xem được giá.
+  const price = order.lines.find((item) => item.id === line.id)?.unit_price
   const requestClose = () => (editorRef.current ? editorRef.current.requestClose() : onClose())
 
   return (
@@ -124,25 +119,19 @@ function LineBody({
 
       <LineTimeline line={line} order={order} onPatchDates={onPatchDates} />
 
-      <FieldGroup
-        title="Tiến độ"
-        aside={Number(line.qty_produced) > 0 && <Badge variant="outline">{PRODUCE_LABEL[line.produce_label]}</Badge>}
-        className="sm:grid-cols-1"
-      >
-        <ProgressBar label="Đã sản xuất" value={line.qty_produced} max={line.qty_sent} />
-        <ProgressBar label="Có hóa đơn" value={line.qty_invoiced} max={line.qty_sent} />
-        <ProgressBar label="Đã nhận về" value={line.qty_received} max={line.qty_ordered} />
-      </FieldGroup>
+      <LineProgress line={line} sent={ordered + sample} ordered={ordered} />
 
-      <FieldGroup title="Số lượng" className="lg:grid-cols-3">
+      <FieldGroup title={price === undefined ? 'Số lượng' : 'Số lượng và giá'} className="lg:grid-cols-5">
+        <PlainField label="Thùng">{line.pack_size > 0 && formatQty(Math.round((qtyOrdered / line.pack_size) * 1000) / 1000)}</PlainField>
+        <PlainField label={`Quy cách (${unit}/thùng)`}>{line.pack_size > 0 && line.pack_size}</PlainField>
         {canQty ? (
           <div className="min-w-0">
             <Label className="mb-1.5" htmlFor="line-qty-ordered">
-              SL đặt ({unit})
+              Số đặt ({unit})
             </Label>
             <NumberInput
               id="line-qty-ordered"
-              aria-label="SL đặt"
+              aria-label="Số đặt"
               value={qtyOrdered}
               className={qtyOrdered <= 0 ? 'border-destructive' : undefined}
               onChange={setQtyOrdered}
@@ -160,7 +149,7 @@ function LineBody({
             </p>
           </div>
         ) : (
-          <PlainField label={`SL đặt (${unit})`}>
+          <PlainField label={`Số đặt (${unit})`}>
             {formatQty(line.qty_ordered)}
             <span className="ml-2 text-xs font-normal text-muted-foreground">{packText(ordered, line.pack_size)}</span>
           </PlainField>
@@ -168,22 +157,19 @@ function LineBody({
         {canSample ? (
           <div className="min-w-0">
             <Label className="mb-1.5" htmlFor="line-qty-sample">
-              SL mẫu Lab ({unit})
+              Mẫu Lab ({unit})
             </Label>
-            <NumberInput id="line-qty-sample" aria-label="SL mẫu Lab" value={qtySample} onChange={setQtySample} />
+            <NumberInput id="line-qty-sample" aria-label="Mẫu Lab" value={qtySample} onChange={setQtySample} />
           </div>
         ) : (
-          <PlainField label={`SL mẫu Lab (${unit})`}>{formatQty(line.qty_sample)}</PlainField>
+          <PlainField label={`Mẫu Lab (${unit})`}>{formatQty(line.qty_sample)}</PlainField>
         )}
-        <PlainField label="Gửi NCC">
-          {formatQty(qtyOrdered + qtySample)} {unit}
-          <span className="ml-2 text-xs font-normal text-muted-foreground">đặt cộng mẫu</span>
-        </PlainField>
-        <PlainField label="Còn lại chưa SX">
-          {formatQty(Math.max(0, Number(line.qty_remaining)))}
-        </PlainField>
-        <PlainField label="Đã trả hàng">{formatQty(line.qty_returned)}</PlainField>
-        <PlainField label="Hóa đơn chưa nhận về">{formatQty(Math.max(0, Number(line.qty_invoiced) - Number(line.qty_received)))}</PlainField>
+        {price !== undefined && (
+          <PlainField label="Đơn giá gia công" emptyText="Chưa có">
+            {price !== null && formatUnitPrice(price)}
+          </PlainField>
+        )}
+        <LineQtyFacts line={line} sent={qtyOrdered + qtySample} unit={unit} />
       </FieldGroup>
 
       {hasLineChecks(line) && (
@@ -246,18 +232,11 @@ function LineTimeline({
     .at(-1)
   const control = (field: OrderDateKey) =>
     canEditOrderDate(order, field) ? <OrderDateInput size="sm" order={order} field={field} onPatchDates={onPatchDates} /> : undefined
-  const items: Milestone[] = [
-    { key: 'sent', label: 'Gửi NCC', date: order.sent_date, kind: 'done', control: control('sent_date') },
-    { key: 'material', label: 'NCC đủ NVL', date: order.material_ready_date, kind: 'done', control: control('material_ready_date') },
-    //  Ngày nhận về lấy từ các lần nhập *Nhận về kho* của chính dòng này.
-    { key: 'received', label: 'Nhận gần nhất', date: lastReturn, kind: 'done', note: receivedNote(line) },
-    { key: 'expected', label: 'Dự kiến có hàng', date: order.expected_date, kind: 'plan', control: control('expected_date') },
-    ...(line.need_date ? [{ key: 'need', label: 'Yêu cầu sẵn kho', date: line.need_date, kind: 'target' as const }] : []),
-  ]
   const editable = (['sent_date', 'material_ready_date', 'expected_date'] as const).some((field) => canEditOrderDate(order, field))
   return (
     <div className="space-y-2">
-      <MilestoneTimeline items={items} />
+      {/*  Ngày nhận về lấy từ các lần nhập *Nhận về kho* của chính dòng này. */}
+      <LineMilestones order={order} needDate={line.need_date} lastReturn={lastReturn} receivedNote={receivedNote(line)} control={control} />
       {editable && (
         <p className="text-xs text-muted-foreground">
           Bấm vào ngày để sửa, máy tự lưu. Ba ngày này dùng chung cho cả đơn và tự đồng bộ sang yêu cầu.

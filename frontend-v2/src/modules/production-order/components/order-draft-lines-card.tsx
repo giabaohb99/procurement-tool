@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { FormCard } from '@/shared/ui/form-card'
 import type { OrderDraftController } from '../hooks/use-order-draft'
+import type { ProductionOrderDetail } from '../types/production-order'
 import { OrderDraftLineDialog } from './order-draft-line-dialog'
 import { OrderFormLinesTable, type LinePriceAccess } from './order-form-lines-table'
 import { WaitingLinePicker } from './waiting-line-picker'
@@ -13,7 +14,16 @@ import { WaitingLinePicker } from './waiting-line-picker'
  * Thẻ *Sản phẩm* gõ được, dùng chung cho trang tạo và trang chi tiết của đơn nháp (plan điều 60, 67). Một đơn có cả dòng
  * từ yêu cầu lẫn sản phẩm ngoài yêu cầu được.
  */
-export function OrderDraftLinesCard({ draft, price }: { draft: OrderDraftController; price: LinePriceAccess }) {
+export function OrderDraftLinesCard({
+  draft,
+  price,
+  order,
+}: {
+  draft: OrderDraftController
+  price: LinePriceAccess
+  /** Đơn đã lưu; trang tạo thì chưa có. */
+  order?: ProductionOrderDetail
+}) {
   const { lines } = draft.values
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
@@ -62,7 +72,8 @@ export function OrderDraftLinesCard({ draft, price }: { draft: OrderDraftControl
       <OrderDraftLineDialog
         line={openIndex >= 0 ? lines[openIndex] : null}
         lineNumber={openIndex + 1}
-        canEditPrice={price.edit}
+        order={order}
+        price={price}
         onApply={(line) => draft.changeLine(openIndex, line)}
         onClose={() => setOpenKey(null)}
       />
