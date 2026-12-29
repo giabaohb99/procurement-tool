@@ -92,7 +92,7 @@ describe('Sửa thẳng đơn nháp trên trang chi tiết (plan điều 60)', (
     expect(await qtyBox(1)).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Công ty' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Nơi gia công' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: 'Ghi chú' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Ghi chú đơn' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sửa' })).toBeNull()
     expect(saveButton()).toHaveAttribute('aria-disabled', 'true')
     fireEvent.click(saveButton())
@@ -105,32 +105,33 @@ describe('Sửa thẳng đơn nháp trên trang chi tiết (plan điều 60)', (
     expect(router.state.location.pathname).toBe(routes.orderDetail(50))
   })
 
-  it('đổi số đặt, ngày dự kiến, ghi chú NCC: chưa ghi gì tới khi bấm Lưu, bấm một lần là lưu cả ba, ở lại trang', async () => {
+  it('đổi số đặt, ghi chú: chưa ghi gì tới khi bấm Lưu, bấm một lần là lưu cả hai trong một lượt gọi, ở lại trang', async () => {
     const { router } = openPage(routes.orderDetail(50))
     type(await qtyBox(1), '1234')
-    type(screen.getByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' }), '30/12/2026')
-    type(screen.getByRole('textbox', { name: 'Ghi chú NCC' }), 'giao buổi sáng')
-    expect(order(50).processor_note).not.toBe('giao buổi sáng')
-    expect(order(50).expected_date).toBeNull()
+    type(screen.getByRole('textbox', { name: 'Ghi chú đơn' }), 'giao buổi sáng')
+    expect(order(50).note).not.toBe('giao buổi sáng')
     expect(saveButton()).toHaveAttribute('aria-disabled', 'false')
 
     fireEvent.click(saveButton())
     await waitFor(() => expect(order(50).lines[0].qty_ordered).toBe(1234))
-    expect(order(50).expected_date).toBe('2026-12-30')
-    expect(order(50).processor_note).toBe('giao buổi sáng')
+    expect(order(50).note).toBe('giao buổi sáng')
+    expect(api.save).toHaveBeenCalledTimes(1)
     expect(router.state.location.pathname).toBe(routes.orderDetail(50))
     await waitFor(() => expect(saveButton()).toHaveAttribute('aria-disabled', 'true'))
     expect(await qtyBox(1)).toHaveValue('1.234')
   })
 
-  it('không đụng ngày và ô chữ thì chỉ gửi đường lưu cả đơn', async () => {
-    order(50).processor_note = 'chữ người khác ghi'
-    openPage(routes.orderDetail(50))
-    type(await qtyBox(1), '77')
-    order(50).processor_note = 'chữ mới hơn'
-    fireEvent.click(saveButton())
-    await waitFor(() => expect(order(50).lines[0].qty_ordered).toBe(77))
-    expect(order(50).processor_note).toBe('chữ mới hơn')
+  it('gõ rồi sửa lại đúng số cũ: Lưu mờ lại, rời trang không hỏi', async () => {
+    const { router } = openPage(routes.orderDetail(50))
+    const input = (await qtyBox(1)) as HTMLInputElement
+    const old = input.value
+    type(input, '1234')
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'false')
+    type(input, old)
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'true')
+    void router.navigate('/khac')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/khac'))
+    expect(confirmMock).not.toHaveBeenCalled()
   })
 
   it('Gửi duyệt khi còn thay đổi: lưu trước rồi gửi', async () => {
@@ -164,15 +165,6 @@ describe('Sửa thẳng đơn nháp trên trang chi tiết (plan điều 60)', (
     expect(await screen.findByText('Số này quá lớn')).toBeInTheDocument()
     expect(api.calls).not.toContain('submit')
     expect(await qtyBox(1)).toHaveValue('99.999')
-  })
-
-  it('gõ ngày không có thật thì không lưu được', async () => {
-    openPage(routes.orderDetail(50))
-    await qtyBox(1)
-    type(screen.getByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' }), '45/12')
-    fireEvent.click(saveButton())
-    expect(toasts.error).toHaveBeenCalledWith('Còn ô bắt buộc chưa điền đúng, xem các ô báo đỏ')
-    expect(api.save).not.toHaveBeenCalled()
   })
 
   it('còn thay đổi chưa lưu: rời trang thì hỏi, chọn Ở lại thì chữ còn nguyên; lưu xong thì đi thẳng', async () => {
