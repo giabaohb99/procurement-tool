@@ -110,6 +110,49 @@ def get_lot(lot_id: int, db: Session = Depends(get_db), user=Depends(require("st
     return success({**_out(lot, _supplier_names(db, [lot])), "product_name": name, "first_doc_date": first.scalar()})
 
 
+# ── Màn Lô hàng đợt 1 (plan 261229-man-lo-hang-dot-1, hợp đồng mục 6): chỉ đọc, không tiền ─────────────────────────────
+
+
+def _int(raw) -> int | None:
+    raw = (raw or "").strip()
+    return int(raw) if raw.isdigit() else None
+
+
+@router.get("/lot-list")
+def lot_list(request: Request, db: Session = Depends(get_db), user=Depends(require("stock", "read"))):
+    """Danh sách lô: mỗi lô một dòng, bốn ô tổng theo đúng bộ lọc, phân trang ở máy chủ. Cùng phạm vi và cách tính tồn với KB05."""
+    from . import lot_list_service
+
+    p = request.query_params
+    state = (p.get("state") or "").strip() or None
+    if state is not None and state not in lot_list_service.STATES:
+        raise HTTPException(400, "Tình trạng lọc không hợp lệ")
+    return success(lot_list_service.lot_list(
+        db, user, q=p.get("q") or "", warehouse_id=_int(p.get("warehouse_id")), company_id=_int(p.get("company_id")),
+        supplier_id=_int(p.get("supplier_id")), product_id=_int(p.get("product_id")), state=state,
+        include_empty=(p.get("include_empty") or "").lower() in ("1", "true", "yes"), sort=p.get("sort") or "exp_date",
+        page=_int(p.get("page")) or 1, page_size=_int(p.get("page_size")) or 20))
+
+
+@router.get("/lots/{lot_id}/detail")
+def lot_detail(lot_id: int, db: Session = Depends(get_db), user=Depends(require("stock", "read"))):
+    """Chi tiết một lô (thẻ Thông tin lô, Đang ở đâu). Lô ngoài phạm vi: 404."""
+    from . import lot_list_service
+
+    return success(lot_list_service.lot_detail(db, user, lot_list_service.visible_lot(db, user, lot_id)))
+
+
+@router.get("/lots/{lot_id}/moves")
+def lot_moves(lot_id: int, request: Request, db: Session = Depends(get_db), user=Depends(require("stock", "read"))):
+    """Phiếu kho của lô, mới nhất trước, phân trang ở máy chủ, *Tồn sau* của lô đúng ở mọi trang. Lô ngoài phạm vi: 404."""
+    from . import lot_list_service
+
+    lot = lot_list_service.visible_lot(db, user, lot_id)
+    p = request.query_params
+    return success(lot_list_service.lot_moves(db, user, lot, page=_int(p.get("page")) or 1,
+                                              page_size=_int(p.get("page_size")) or 10))
+
+
 @router.post("/lots")
 def create_lot(data: LotCreateIn, db: Session = Depends(get_db),
                user=Depends(require_any(("stock_doc", "create"), ("goods_receipt", "write")))):
