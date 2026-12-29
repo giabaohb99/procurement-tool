@@ -344,7 +344,7 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     )
     expect(confirmMock).toHaveBeenCalledTimes(1)
     expect(confirmMock.mock.calls[0][0].title).toBe('Xóa dòng 1')
-    expect(screen.getByText('Hàng hóa E')).toBeInTheDocument()
+    expect(screen.getByText(/^Hàng hóa E/)).toBeInTheDocument()
   })
 
   it('dòng mới thêm chưa lưu thì xóa ngay, không hỏi; bấm Giữ lại thì dòng đã lưu còn nguyên (L28)', async () => {
@@ -534,6 +534,45 @@ describe('sửa thẳng trên trang chi tiết (plan điều 60, L25, L26)', () 
     await user.click(screen.getByRole('button', { name: 'Lưu' }))
     await waitFor(() => expect(stored(24).note).toBe('một hai'))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('bảng nhập lúc nháp (plan điều 62, 71, L09)', () => {
+  it('cột Sản phẩm gộp mã, tên, đơn vị; dải dưới dòng mời ghi khi chưa có, bấm là mở popup dòng', async () => {
+    const { user } = openPage(routes.requestNew)
+    await user.click(
+      await screen
+        .findByRole('button', { name: 'Mã hàng dòng 1' })
+        .catch(() => screen.getByRole('combobox', { name: 'Mã hàng dòng 1' })),
+    )
+    await user.click(await screen.findByText(/^HH-A$/))
+    expect(screen.getByText('Hàng hóa A · Gói')).toBeInTheDocument()
+    const strip = screen.getByTestId('line-extras-1')
+    await user.click(
+      within(strip).getByRole('button', {
+        name: 'Thêm loại yêu cầu, mã BDM BTP, vật tư khác, ghi chú',
+      }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Mã BDM BTP'), 'BDM-A-01')
+    await user.click(within(dialog).getByRole('combobox', { name: 'Loại yêu cầu' }))
+    await user.click(await screen.findByRole('option', { name: 'Xử lý' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Ghi vào dòng' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(strip).toHaveTextContent('Loại: Xử lý')
+    expect(strip).toHaveTextContent('Mã BDM BTP: BDM-A-01')
+    expect(within(strip).getByRole('button', { name: 'Sửa' })).toBeInTheDocument()
+  })
+
+  it('L09: ngày yêu cầu sẵn kho trước ngày lập thì nhắc, vẫn lưu được', async () => {
+    const { user } = openPage(routes.requestDetail(24))
+    const date = await screen.findByRole('textbox', { name: 'Ngày yêu cầu sẵn kho dòng 1' })
+    await user.clear(date)
+    await user.type(date, '01/01/2020')
+    await user.tab()
+    expect(await screen.findByText('Trước ngày lập yêu cầu')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(stored(24).lines[0].need_date).toBe('2020-01-01'))
   })
 })
 
