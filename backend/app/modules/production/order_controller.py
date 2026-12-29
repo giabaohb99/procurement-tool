@@ -148,9 +148,10 @@ def _price_writable(db: Session, order: ProductionOrder, user) -> bool:
     return db.query(ProductionOrder.id).filter(ProductionOrder.id == order.id, cond).first() is not None
 
 
-def _decorate_lines(db: Session, order: ProductionOrder, user, lines: list[dict]) -> None:
-    """Hợp đồng 0.9: `can_set_checks` (mảng tên ô, mục 6.11) cho từng dòng; bỏ `unit_price` khi người xem không có quyền đơn giá."""
-    allowed = line_checks.allowed_fields(db, order.company_id, user, writer=_can(db, order, user, "write"),
+def _decorate_lines(db: Session, order: ProductionOrder, user, lines: list[dict], writer: bool) -> None:
+    """Hợp đồng 0.9: `can_set_checks` (mảng tên ô, mục 6.11) cho từng dòng; bỏ `unit_price` khi người xem không có quyền đơn giá.
+    `writer`: có `production_order.write` theo phạm vi đơn (nơi gọi đã tính, không hỏi lại)."""
+    allowed = line_checks.allowed_fields(db, order.company_id, user, writer=writer,
                                          closed=order_service.is_closed(order))
     see_price = user_has_permission(db, user, "production_price", "read")
     for line in lines:
@@ -161,7 +162,7 @@ def _decorate_lines(db: Session, order: ProductionOrder, user, lines: list[dict]
 
 def _detail(db: Session, order: ProductionOrder, user, **extra) -> dict:
     out = order_query.detail(db, order, lambda lines: _actions(db, order, user, lines))
-    _decorate_lines(db, order, user, out["lines"])
+    _decorate_lines(db, order, user, out["lines"], writer=out["actions"]["can_edit_texts"])   # can_edit_texts = có write
     out.update(extra)
     return out
 
@@ -620,10 +621,8 @@ def get_line_popup(oid: int, line_id: int, db: Session = Depends(get_db), user=D
     #  `can_retry_receipts`: nút *Ghi sổ tiếp* / *Làm lại* (đường retry gác `production_order.write` theo phạm vi đơn).
     actions = {"can_edit_receipts": can_write and is_open, "can_edit_qty": can_write and is_open,
                "can_edit_sample": is_open and (can_write or incident), "can_retry_receipts": can_write}
-    base = {**found[1], **order_query.line_extra(found[0])}
-    rl_id = base.get("request_line_id")
-    base["request_info"] = order_query.request_infos(db, [rl_id]).get(rl_id) if rl_id else None
-    _decorate_lines(db, order, user, [base])
+    base = dict(found[1])   # đã có bốn ô nhãn, `request_info` (hợp đồng 0.9)
+    _decorate_lines(db, order, user, [base], writer=can_write)
     return success(receipt_service.line_popup(db, order, base, actions))
 
 
