@@ -25,6 +25,7 @@ import {
   type OrderLineDraft,
   type OrderLineErrors,
 } from '../utils/order-line-draft'
+import { isStaleDocument } from '../utils/api-error'
 import { todayIso } from '../utils/parse-typed-date'
 
 /** Mọi ô người lập gõ được khi đơn còn nháp hoặc bị trả lại; cả bộ lưu bằng một nút Lưu (plan điều 60). */
@@ -54,6 +55,26 @@ function initialValues(order: ProductionOrderDetail | null, prefill: OrderPrefil
         ? prefill.lines.map(fromPrefillLine)
         : [emptyFreeLine()],
   }
+}
+
+/** Phần người dùng sửa được của đơn, để biết bản trên máy chủ có bị người khác đổi trong lúc đang gõ hay không. */
+function editableContent(order: ProductionOrderDetail): string {
+  return JSON.stringify([
+    order.company_id,
+    order.processor_id,
+    order.note,
+    order.material_ready_date,
+    order.expected_date,
+    order.plan_change_note,
+    order.processor_note,
+    order.lines.map((line) => [line.id, line.product_id, line.qty_ordered, line.qty_sample]),
+  ])
+}
+
+/** Bản đơn người dùng đang nhìn lúc bắt đầu gõ. */
+interface DraftBase {
+  updatedAt: string | undefined
+  content: string
 }
 
 /** Giữ mục đang lưu trên đơn dù danh mục không còn trả về (đã ngừng dùng), kẻo ô hiện số thay cho tên. */
@@ -89,6 +110,9 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
 
   const base = useMemo(() => initialValues(order, prefill), [order, prefill])
   const [draft, setDraft] = useState<OrderDraftValues | null>(null)
+  const [draftBase, setDraftBase] = useState<DraftBase | null>(null)
+  /** Máy chủ báo đơn vừa có người khác sửa (A1 chốt L25): chữ đang gõ giữ nguyên, chờ người dùng bấm Tải lại. */
+  const [stale, setStale] = useState(false)
   const [orderDate] = useState(() => order?.order_date ?? todayIso())
   const [showMissing, setShowMissing] = useState(false)
   const [serverErrors, setServerErrors] = useState<OrderHeaderErrors>({})
@@ -113,7 +137,17 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
   }, [current.lines, order, prefill])
   const values: OrderDraftValues = { ...current, lines }
 
-  const update = (change: (values: OrderDraftValues) => OrderDraftValues) => setDraft((now) => change(now ?? base))
+  /**
+   * Mốc gửi kèm khi lưu. Ghi lần nhập kho, duyệt hay tính lại trạng thái cũng làm mốc của đơn nhảy, nên phần sửa được
+   * còn y như lúc bắt đầu gõ thì lấy mốc mới nhất; đã khác thì giữ mốc cũ để máy chủ chặn, không đè im lặng.
+   */
+  const version =
+    order && draftBase && draftBase.content !== editableContent(order) ? draftBase.updatedAt : order?.updated_at
+
+  const update = (change: (values: OrderDraftValues) => OrderDraftValues) => {
+    if (draft === null && order) setDraftBase({ updatedAt: order.updated_at, content: editableContent(order) })
+    setDraft((now) => change(now ?? base))
+  }
   const updateLines = (change: (lines: OrderLineDraft[]) => OrderLineDraft[]) =>
     update((now) => ({ ...now, lines: change(now.lines) }))
 
@@ -126,8 +160,9 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     setLineErrors(({ [index]: _fixed, ...rest }) => rest)
   }
   const addLine = () => updateLines((now) => [...now, emptyFreeLine()])
-  const removeLine = (index: number) => {
-    updateLines((now) => now.filter((_line, position) => position !== index))
+  //  Bỏ theo khóa dòng: hộp hỏi mở giữa chừng, lúc trả lời thì thứ tự dòng có thể đã khác.
+  const removeLine = (key: string) => {
+    updateLines((now) => now.filter((line) => line.key !== key))
     setLineErrors({})
   }
   /** Dòng nhân bản nằm ngay dưới dòng gốc, con trỏ vào ô mã hàng của nó để đổi mã. */
@@ -177,10 +212,12 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
           order_date: orderDate,
           note: values.note.trim(),
           lines: values.lines.map(toOrderLineInput),
+          ...(version && { updated_at: version }),
         },
         ...changedExtras(order, values),
       })
     } catch (error) {
+      if (isStaleDocument(error)) setStale(true)
       //  Câu lỗi chung đã được báo; ở đây chỉ tô đỏ đúng ô máy chủ chỉ ra.
       const parsed = parseOrderErrors(readFieldErrors(error))
       setServerErrors(parsed.header)
@@ -194,6 +231,8 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
   /** Bỏ bản đang gõ, màn theo lại số máy chủ (gọi sau khi lưu xong). */
   const reset = () => {
     setDraft(null)
+    setDraftBase(null)
+    setStale(false)
     setShowMissing(false)
     setServerErrors({})
     setLineErrors({})
@@ -241,6 +280,9 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
     duplicateLine,
     markDateInvalid,
     submitSave,
+    version,
+    stale,
+    markStale: () => setStale(true),
     reset,
   }
 }

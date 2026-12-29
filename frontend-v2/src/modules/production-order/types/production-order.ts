@@ -135,6 +135,8 @@ export interface OrderSaveInput {
   order_date: string
   note: string
   lines: OrderSaveLineInput[]
+  /** Mốc của bản đơn đã đọc (A1 chốt L25); khác mốc máy chủ đang giữ thì bị trả 409. */
+  updated_at?: string
 }
 
 export interface OrderSaveResult {
@@ -143,6 +145,7 @@ export interface OrderSaveResult {
   warnings?: { code: string; message: string }[]
   /** Chỉ khi sửa: đổi nơi gia công hoặc công ty làm bảy bộ phận duyệt lại từ đầu. */
   approval_reset?: boolean
+  updated_at?: string
 }
 
 /* ---------- Gói chính của trang chi tiết (mục 6.4) ---------- */
@@ -238,6 +241,8 @@ export interface ProductionOrderDetail {
   processor_check: 'match' | 'mismatch' | null
   last_receipt_date: string | null
   qty_invoiced_not_received_total: string
+  /** Mốc của bản đơn; gửi lại nguyên văn khi lưu. Máy chủ cũ chưa trả. */
+  updated_at?: string
   lines: OrderDetailLine[]
   actions: OrderActions
 }

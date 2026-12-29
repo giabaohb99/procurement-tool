@@ -102,10 +102,23 @@ export function OrderInfoCard({ order, draft, onPatch, onPatchDates, onStatusAut
     )
   }
 
+  const [dateErrors, setDateErrors] = useState<Partial<Record<DateKey, string>>>({})
+  /** Lưu hỏng thì GIỮ ngày vừa gõ và báo tại ô (A1 chốt L30); rời ô lần nữa là lưu lại. */
+  const autoSaveDate = (key: DateKey, value: string) => {
+    setDateErrors(({ [key]: _old, ...rest }) => rest)
+    void saveDate(key, value).catch((failure: unknown) =>
+      setDateErrors((now) => ({
+        ...now,
+        [key]: fieldError(failure, key) || 'Chưa lưu được. Ngày vẫn giữ trong ô, sửa rồi rời ô để lưu lại.',
+      })),
+    )
+  }
+
   const dateField = (key: DateKey, label: string, editable: boolean, lockedHint: string, reminder = '') => (
     <div className="min-w-0">
       <Label className="mb-1.5" htmlFor={`order-${key}`}>
         {label}
+        {editable && <AutoSaveMark />}
       </Label>
       {editable ? (
         <>
@@ -114,8 +127,9 @@ export function OrderInfoCard({ order, draft, onPatch, onPatchDates, onStatusAut
             id={`order-${key}`}
             aria-label={label}
             value={order[key] ?? ''}
-            onChange={(value) => void saveDate(key, value).catch(revert)}
+            onChange={(value) => autoSaveDate(key, value)}
           />
+          {dateErrors[key] && <p className="mt-1 text-xs text-destructive">{dateErrors[key]}</p>}
           {reminder && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">{reminder}</p>}
         </>
       ) : (
@@ -321,6 +335,11 @@ function OrderBanners({ order, onStatusAuto }: { order: ProductionOrderDetail; o
   )
 }
 
+/** Đơn đã gửi thì trang không còn nút Lưu; ô nào sửa được phải nói rõ là tự lưu khi rời ô (A1 chốt L30). */
+function AutoSaveMark() {
+  return <span className="text-xs font-normal text-muted-foreground">Tự lưu</span>
+}
+
 /** Trần ký tự từng ô, khớp schema máy chủ (OrderPatchIn). */
 const TEXT_MAX: Record<TextKey, number> = { plan_change_note: 1000, processor_note: 500 }
 const TEXT_LABEL: Record<TextKey, string> = {
@@ -363,6 +382,7 @@ function TextField({
     <div className="min-w-0">
       <Label htmlFor={id} className="mb-1.5">
         {label}
+        <AutoSaveMark />
       </Label>
       <Textarea
         id={id}
