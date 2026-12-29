@@ -732,6 +732,10 @@ describe('bảng sản phẩm và popup dòng khi chỉ xem (plan điều 62, 68
     }
     const progress = within(dialog).getByRole('region', { name: 'Tiến độ' })
     expect(within(progress).getAllByRole('progressbar')).toHaveLength(3)
+    //  Điều 72: Đã bỏ, không lên đơn luôn có, bằng 0 thì ghi 0.
+    expect(within(progress).getByText('Đã bỏ, không lên đơn').nextElementSibling).toHaveTextContent(
+      /^0 /,
+    )
     expect(within(progress).getAllByText(/· \d+%$/, { selector: 'span' })).toHaveLength(3)
     expect(
       within(dialog).getByText(

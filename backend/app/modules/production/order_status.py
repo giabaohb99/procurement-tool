@@ -191,10 +191,13 @@ def apply_receipt_totals(db: Session, order_line_ids) -> list[dict]:
         ln.qty_received, ln.qty_returned = bucket["received"], bucket["returned"]
         order_ids.add(ln.order_id)
     #  Ngày nhập gần nhất tính trên MỌI dòng của đơn, không chỉ các dòng lượt này (lượt một dòng không kéo lùi ngày của đơn).
+    #  *NCC nhập kho gần nhất* là ngày nơi gia công làm ra hàng: chỉ thành phẩm, mẫu, dư (A1 29/12: nhập thành phẩm 20/12, nhận về
+    #  25/12 thì ra 20/12). Ngày nhận về kho công ty là trường riêng `last_return_date` (gói đơn tính lúc đọc).
     from sqlalchemy import func
 
     last_date = dict(db.query(ProductionReceipt.order_id, func.max(ProductionReceipt.doc_date))
-                     .filter(ProductionReceipt.order_id.in_(order_ids or [0]), ProductionReceipt.posted_qty > 0)
+                     .filter(ProductionReceipt.order_id.in_(order_ids or [0]), ProductionReceipt.posted_qty > 0,
+                             ProductionReceipt.kind.in_(tuple(_PRODUCED_KINDS)))
                      .group_by(ProductionReceipt.order_id).all())
     for order in db.query(ProductionOrder).filter(ProductionOrder.id.in_(order_ids)):
         order.last_receipt_date = last_date.get(order.id)

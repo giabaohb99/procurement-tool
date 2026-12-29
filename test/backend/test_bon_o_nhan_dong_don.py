@@ -313,3 +313,60 @@ def test_ma_du_tru_giu_tu_truoc_dien_san_khi_len_don(sx):
     line = sx.db.query(ProductionOrderLine).filter_by(order_id=oid).one()
     assert (line.label_plan_ref, line.semi_plan_ref) == ("NH-CU", "BTP-CU")
     assert (line.label_approval, line.packaging_survey) == (0, 0), "duyệt nhãn, khảo sát theo từng nơi gia công, không điền"
+
+
+# ── A1 29/12: NCC nhập kho gần nhất chỉ tính thành phẩm, mẫu, dư; nhận về là trường riêng ────────────────────────────
+
+
+def test_ngay_ncc_nhap_kho_gan_nhat_khong_lay_ngay_nhan_ve(sx):
+    from app.modules.production.model import ProductionReceipt
+    from app.modules.production.order_status import apply_receipt_totals
+
+    _rid, _lid, oid, line_id = _order(sx)
+    d20, d22, d25 = date(2026, 12, 20), date(2026, 12, 22), date(2026, 12, 25)
+
+    def receipt(no, kind, day):
+        row = ProductionReceipt(order_id=oid, order_line_id=line_id, receipt_no=no, kind=kind, doc_date=day,
+                                qty=Decimal("10"), posted_qty=Decimal("10"), state=2)
+        sx.db.add(row)
+        return row
+
+    receipt(1, 1, d20)            # nhập thành phẩm 20/12
+    receipt(2, 4, d25)            # nhận về kho 25/12
+    sx.db.flush()
+    apply_receipt_totals(sx.db, [line_id])
+    sx.db.commit()
+    out = data(sx.client_as(sx.world.actor("a2")).get(f"{ORDER_URL}/{oid}"))
+    assert (out["last_receipt_date"], out["last_return_date"]) == (d20.isoformat(), d25.isoformat())
+    last = receipt(3, 1, d22)     # nhập thành phẩm 22/12 rồi hủy: về lại 20/12
+    sx.db.flush()
+    apply_receipt_totals(sx.db, [line_id])
+    sx.db.commit()
+    assert sx.db.get(ProductionOrder, oid).last_receipt_date == d22
+    last.is_cancelled, last.posted_qty = True, Decimal("0")
+    sx.db.flush()
+    apply_receipt_totals(sx.db, [line_id])
+    sx.db.commit()
+    sx.db.expire_all()
+    assert sx.db.get(ProductionOrder, oid).last_receipt_date == d20
+
+
+def test_dieu_72_truong_chi_xem_cua_thong_tin_chung(sx):
+    rid, (lid,) = _approved_request(sx)
+    oid = _create_order(sx, [lid], "3000")["id"]
+    need = date.today() + timedelta(days=25)
+    order = sx.db.get(ProductionOrder, oid)
+    order.expected_date = need + timedelta(days=2)
+    sx.db.query(Supplier).filter_by(id=order.processor_id).update({"vat": 8})
+    sx.db.commit()
+    req = data(sx.client_as(sales(sx.world, "a1")).get(f"{REQ_URL}/{rid}"))
+    assert (req["earliest_need_date"], req["expected_date"], req["expected_diff_days"]) == (
+        need.isoformat(), (need + timedelta(days=2)).isoformat(), 2)
+    assert (req["order_count"], req["waiting_line_count"]) == (1, 1), "5.000 chai, lên 3.000: còn chờ một dòng"
+    c = sx.client_as(sx.world.actor("a2"))
+    out = data(c.get(f"{ORDER_URL}/{oid}"))
+    assert out["requests"][0]["brand_name"] == "Thương hiệu một" and out["requests"][0]["requester_name"] == "Nhân sự a1"
+    assert out["earliest_need_date"] == need.isoformat() and out["lines"][0]["qty_invoiced_not_received"] == "0.000"
+    assert "processor_vat_rate" not in out, "thuế suất chỉ cho người xem được đơn giá"
+    sx.world.grant("a2", "production_price", "company", actions=("read",))
+    assert data(c.get(f"{ORDER_URL}/{oid}"))["processor_vat_rate"] == "0.08"
