@@ -116,7 +116,10 @@ export interface LotMove {
   warehouse: IdName
   qty_in: number
   qty_out: number
+  /** Tồn của lô ngay sau phiếu, theo thứ tự thời gian, không gồm ngăn Chờ hủy, Giữ hộ (L-4, máy chủ 61fc382fb). */
   balance_after: number
+  /** `false`: dòng ở ngăn Chờ hủy hoặc Giữ hộ, Tồn sau không đổi. Máy chủ cũ không trả. */
+  counted?: boolean
 }
 
 /** Sắp xếp và lọc ngày của bảng *Phiếu kho của lô* (plan 0.3 mục 5.2, 5.3). */
