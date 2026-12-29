@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | 0.1 | 29/12/2026 | Agent 4 (Quản lý kiểm thử), A1 giao | Rà lần đầu trên erp-v2 6afcf2001, chỉ đọc mã và màn, chưa bấm dev | bao-CR-810 |
 | 0.2 | 29/12/2026 | Agent 4 (Quản lý kiểm thử), A1 giao | Theo plan 0.11 (điều 59 bản 0.10, điều 60, 61): ghi chỗ đã chốt; thêm mục 6 ô sửa ở bảng, popup hay trang; mục 7 so với Đơn mua hàng của Thu mua, thêm L25–L30 | bao-CR-810 |
+| 0.3 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Chủ dự án chốt L05, L21 (plan 0.13) | bao-CR-810 |
 
 ## 1. Vì sao có tệp này
 
@@ -236,7 +237,7 @@ Luật chung của máy chủ:
 
 Từ bản 0.2: A1 đã chốt cách sửa ở plan điều 61.
 - L04 đổi hướng: duyệt nhãn và khảo sát chuyển sang **dòng đơn hàng**; yêu cầu chỉ hiện kết quả tính từ các đơn (điều 59 bản 0.10). Vì vậy L06 hết vướng.
-- L05 và L21 chờ chủ dự án.
+- L05 (plan 0.13): hai ô dự trù chuyển sang dòng đơn hàng; Vật tư bao bì ghi ô nhãn, Nguyên liệu ghi ô BTP, Chuyên viên và Quản lý sản xuất ghi cả hai; yêu cầu chỉ xem. L21: bên Sản xuất ghi Lab như đang chạy.
 - L25–L30 ở mục 7 là chỗ mới, chưa chốt.
 
 ## 5. Bài học cho phiếu kiểm
