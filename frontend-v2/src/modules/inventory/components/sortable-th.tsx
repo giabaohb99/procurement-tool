@@ -27,7 +27,7 @@ export function SortableTh({ label, sortKey, sort, align = 'left', descFirst = f
       className={cn(align === 'right' && '!text-right')}
       aria-sort={active === 'asc' ? 'ascending' : active === 'desc' ? 'descending' : 'none'}
     >
-      <button type="button" className="inline-flex items-center gap-1 hover:text-primary" onClick={next}>
+      <button type="button" className="inline-flex items-center gap-1 whitespace-nowrap hover:text-primary" onClick={next}>
         {label}
         <Icon className={cn('size-3.5', active ? 'text-primary' : 'opacity-40')} aria-hidden />
       </button>

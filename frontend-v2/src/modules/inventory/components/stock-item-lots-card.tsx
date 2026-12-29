@@ -42,7 +42,7 @@ export function StockItemLotsCard({ productCode, unitName = '', filters }: Stock
   const manyPages = (data?.total ?? 0) > pageSize
 
   return (
-    <Card className="mt-3 p-4" data-testid="item-lots">
+    <Card className="mt-3 gap-0 p-4" data-testid="item-lots">
       <div className="flex flex-wrap items-baseline gap-x-2">
         <b className="text-sm">Các lô của mã này</b>
         {data && data.lot_count > 0 && (
@@ -80,7 +80,7 @@ export function StockItemLotsCard({ productCode, unitName = '', filters }: Stock
                 <td>
                   <Link
                     to={appRoutes.inventory.stockLot(row.lot_id)}
-                    className="font-semibold text-primary hover:underline"
+                    className="font-semibold whitespace-nowrap text-primary hover:underline"
                     onClick={(event) => event.stopPropagation()}
                   >
                     {row.lot_no}
