@@ -1,4 +1,4 @@
-import { FileSpreadsheet } from 'lucide-react'
+import { FileSpreadsheet, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
@@ -117,7 +117,7 @@ export function StockLotListPage() {
   const [siteId, setSiteId] = useUrlParamState('site_id', ALL)
   const [companyId, setCompanyId] = useUrlParamState('company_id', ALL)
   const [supplierId, setSupplierId] = useUrlParamState('supplier_id', '')
-  const [productId] = useUrlParamState('product_id', '')
+  const [productId, setProductId] = useUrlParamState('product_id', '')
   const [stateParam, setStateParam] = useUrlParamState('state', ALL)
   const [empty, setEmpty] = useUrlParamState('empty', '')
   const [expFrom, expTo, setExpRange] = useUrlRangeParam('exp_from', 'exp_to')
@@ -184,6 +184,20 @@ export function StockLotListPage() {
         placeholderShort="Tìm số lô..."
         className="md:max-w-xs md:min-w-56"
       />
+      {idOf(productId) && (
+        //  Lọc theo mã khi đi từ trang mã hàng sang: phải thấy được và bỏ được (rà Agent 4).
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="h-9 gap-1 text-xs"
+          aria-label="Bỏ lọc theo mã hàng"
+          onClick={() => setProductId('')}
+        >
+          Mã: {data?.items[0]?.product.code ?? `#${productId}`}
+          <X className="size-3.5" />
+        </Button>
+      )}
       {(warehouses?.items?.length ?? 0) > 0 && (
         <SiteFilterSelect
           sites={pickFilterSites(warehouses?.items ?? [])}

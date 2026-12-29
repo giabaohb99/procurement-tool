@@ -91,7 +91,7 @@ export function StockLotDetailPage() {
       <div className="space-y-4">
         <LotInfoCard lot={lot} />
         <LotBalancesCard lot={lot} />
-        {lot.balances.some((row) => row.serial_count > 0) && <LotSerialsCard lot={lot} />}
+        <LotSerialsCard lot={lot} />
         <LotMovesCard lotId={lot.id} />
         <AuditTimeline entity="stock_lot" entityId={lot.id} showMessage dense />
       </div>
@@ -223,6 +223,8 @@ function LotSerialsCard({ lot }: { lot: LotDetail }) {
     () => serialColumns({ linkDoc: can('stock_doc', 'read') }).filter((column) => column.key !== 'lot_no'),
     [can],
   )
+  //  Dựa vào số seri của lô (gồm cả seri đã ra), không dựa vào dòng tồn: lô xuất hết vẫn còn lịch sử seri (rà Agent 4).
+  if (!isLoading && !isError && (data?.total ?? 0) === 0) return null
   return (
     <FormCard title="Số seri của lô" icon={Barcode}>
       <DataTable
@@ -267,10 +269,15 @@ function LotMovesCard({ lotId }: { lotId: number }) {
   }
   const [page, setPage] = usePageResetOnFilterChange([JSON.stringify(query)])
   const { data, isLoading, isError } = useStockLotMoves(lotId, page, pageSize, query)
+  //  Khóa dòng: id dòng sổ khi máy chủ có; chưa có thì theo trang và vị trí, vì phiếu chuyển ra hai dòng cùng `doc_id`.
+  const rows = useMemo(
+    () => data?.items.map((move, index) => ({ ...move, rowKey: move.id ?? `${data.page}-${index}` })),
+    [data],
+  )
   //  *Tồn sau* là tồn ngay sau phiếu theo thứ tự thời gian: xếp theo cột khác thì số vẫn giữ, ghi chú dưới bảng.
   const byDate = !sortBy || sortBy === 'doc_date'
   const qty = (value: number) => (value ? <span className="tabular-nums">{formatQuantity(value)}</span> : '')
-  const columns: DataTableColumn<LotMove>[] = [
+  const columns: DataTableColumn<LotMove & { rowKey: string | number }>[] = [
     { key: 'doc_date', header: 'Ngày', width: 104, sortable: true, sortDescFirst: true, cell: (r) => formatDate(r.doc_date) },
     {
       key: 'doc_code',
@@ -304,8 +311,8 @@ function LotMovesCard({ lotId }: { lotId: number }) {
       <DataTable
         idColumn={false}
         columns={columns}
-        rows={data?.items}
-        getRowId={(r) => `${r.doc_id}-${r.doc_code}`}
+        rows={rows}
+        getRowId={(r) => r.rowKey}
         isLoading={isLoading}
         isError={isError}
         emptyMessage="Lô này chưa có phiếu kho nào bạn được xem."

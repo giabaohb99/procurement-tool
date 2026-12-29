@@ -11,6 +11,8 @@ describe('lotStatus: cột Tình trạng của lô', () => {
 
   it('không dùng được, đã hết hạn, sắp hết hạn, dùng được', () => {
     expect(lotStatus({ qty: 5, is_usable: false, days_left: 200 }).text).toBe('Không dùng được')
+    expect(lotStatus({ qty: 5, is_usable: false, days_left: -2 }).text).toBe('Không dùng được, đã hết hạn')
+    expect(lotStatus({ qty: 5, is_usable: false, days_left: 10 }).text).toBe('Không dùng được, sắp hết hạn')
     expect(lotStatus({ qty: 5, is_usable: true, days_left: -1 }).text).toBe('Đã hết hạn')
     expect(lotStatus({ qty: 5, is_usable: true, days_left: 0 }).text).toBe('Sắp hết hạn')
     expect(lotStatus({ qty: 5, is_usable: true, days_left: 30 }).text).toBe('Sắp hết hạn')
