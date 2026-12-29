@@ -8,13 +8,14 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from fastapi import HTTPException
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.production_codes import (DEPT_STATE_LABELS_BY_SET, DeptCommonState, DeptFieldType, DeptMaterialState,
                                        ProductionDeptStateSet)
 
 from .common import FieldErrors, dec, employee_of_user, lock_order_tree, name_map, require_reason
-from .dept_seed import DEPT_WITH_SAMPLE_QTY, DEPTS_WITH_READY_DATES
+from .dept_seed import DEPT_WITH_SAMPLE_QTY, DEPTS_WITH_READY_DATES, FIELD_LOOKUPS, LOOKUP_SOURCES
 from .model import ProductionDept, ProductionDeptField, ProductionOrder, ProductionOrderDeptInfo, ProductionOrderLine
 
 ENTITY = "production_order"
@@ -99,13 +100,16 @@ def frame(db: Session, order: ProductionOrder, dept: ProductionDept, user) -> di
             row["qty_sample"] = dec(ln.qty_sample)
         rows.append(row)
     labels = DEPT_STATE_LABELS_BY_SET.get(ProductionDeptStateSet(dept.state_set), {})
+    can_edit_dates = (has_dates and info["locked"] and not closed
+                      and _employee_id(db, user) in branch_members(db, order, dept.code))
     return {
         "dept_code": dept.code, "dept_name": dept.name, "stage": dept.stage, "has_ready_dates": has_dates,
-        "fields": [{"field_key": f.field_key, "label": f.label, "data_type": f.data_type, "options": f.options}
-                   for f in fields],
+        "fields": [{"field_key": f.field_key, "label": f.label, "data_type": f.data_type, "options": f.options,
+                    "lookup": _lookup_of(f)} for f in fields],
         "state_options": [{"value": int(k), "label": v} for k, v in labels.items() if int(k) != 0],
         "locked": info["locked"],
         "can_edit": (not info["locked"] and not closed and dept.code in my_codes(db, order, user)),
+        "can_edit_dates": can_edit_dates,
         "approved_by_name": info["approved_by_name"], "approved_at": info["approved_at"],
         "rows": rows,
     }
@@ -191,6 +195,7 @@ def save_rows(db: Session, order: ProductionOrder, dept: ProductionDept, rows: l
         raise FieldErrors(errors)
     if unknown:
         warnings.append({"code": "unknown_field", "message": "Bỏ qua ô không có trong khai báo: " + ", ".join(sorted(unknown))})
+    warnings += _not_in_list_warning(db, fields, staged)
     actor = getattr(user, "id", 0) or 0
     for line_id, state, values, dates in staged:
         info = infos.get(line_id)
@@ -273,3 +278,180 @@ def reject(db: Session, order: ProductionOrder, dept: ProductionDept, reason: st
         raise HTTPException(403, "Bạn không đang giữ việc duyệt phần này của đơn")
     action_service.reject(db, _instance(db, order), _employee_id(db, user), getattr(user, "id", 0) or 0, reason,
                           branch_code=dept.code)
+
+
+# ── ô chọn có gõ tìm (plan điều 61, L15) ────────────────────────────────────
+
+LOOKUP_LIMIT = 20
+
+
+def _lookup_of(field: ProductionDeptField) -> str | None:
+    return FIELD_LOOKUPS.get(field.field_key) if field.data_type == int(DeptFieldType.TEXT) else None
+
+
+def _catalog_columns(source: str) -> list[tuple]:
+    """(model, cột mã, cột giá trị, điều kiện thêm) của từng danh mục. Giá trị lưu: tên công ty, tên nơi gia công, mã bảng."""
+    from app.modules.bom.model import Bom
+    from app.modules.company.model import Company
+    from app.modules.supplier.model import Supplier
+
+    company = (Company, Company.code, Company.name, Company.is_active.is_(True))
+    processor = (Supplier, Supplier.code, Supplier.name, Supplier.is_processor.is_(True) & Supplier.is_active.is_(True))
+    bom = (Bom, Bom.code, Bom.code, None)
+    return {"company": [company], "processor": [processor], "company_or_processor": [company, processor],
+            "bom": [bom]}[source]
+
+
+def dept_lookup(db: Session, source: str, q: str = "", product_id: int | None = None) -> list[dict]:
+    """Danh sách gợi ý cho ô có `lookup` (hợp đồng 6.9): tối đa 20 mục `{value, label}`, tìm theo mã hoặc tên chứa chữ gõ.
+    Bảng định mức lọc theo mã hàng của dòng khi có `product_id`."""
+    from sqlalchemy import or_
+
+    from app.modules.bom.model import Bom
+
+    if source not in LOOKUP_SOURCES:
+        raise HTTPException(400, "Danh mục không hợp lệ")
+    text = (q or "").strip()[:100]
+    out: list[dict] = []
+    for model, code_col, value_col, extra in _catalog_columns(source):
+        if model is Bom:
+            query = db.query(Bom.code, Bom.product_code)
+            if product_id:
+                query = query.filter(Bom.product_id == product_id)
+            if text:
+                query = query.filter(or_(Bom.code.like(f"%{text}%"), Bom.product_code.like(f"%{text}%")))
+            rows = query.order_by(Bom.code).limit(LOOKUP_LIMIT).all()
+            out += [{"value": code, "label": f"{code} · {product_code}" if product_code else code}
+                    for code, product_code in rows]
+            continue
+        query = db.query(code_col, value_col).filter(extra)
+        if text:
+            query = query.filter(or_(code_col.like(f"%{text}%"), value_col.like(f"%{text}%")))
+        out += [{"value": name, "label": f"{code} · {name}"}
+                for code, name in query.order_by(value_col).limit(LOOKUP_LIMIT).all()]
+    return out[:LOOKUP_LIMIT]
+
+
+def _norm(text: str) -> str:
+    return " ".join(str(text).split()).casefold()
+
+
+def _not_in_list_warning(db: Session, fields: dict, staged: list) -> list[dict]:
+    """Chữ gõ tay ở ô có `lookup` mà không khớp mục nào của danh mục: vẫn lưu, nhắc một câu (không chặn)."""
+    wanted: dict[str, set[str]] = {}
+    for _line_id, _state, values, _dates in staged:
+        for key, value in values.items():
+            source = _lookup_of(fields[key])
+            if source:
+                wanted.setdefault(source, set()).add(_norm(value))
+    if not wanted:
+        return []
+    known: dict[str, set[str]] = {}
+    for source, texts in wanted.items():
+        found = set()
+        for _model, _code, value_col, extra in _catalog_columns(source):
+            query = db.query(value_col).filter(func.lower(func.trim(value_col)).in_(list(texts)))
+            if extra is not None:
+                query = query.filter(extra)
+            found |= {_norm(v) for (v,) in query}
+        known[source] = found
+    missing = []
+    for i, (_line_id, _state, values, _dates) in enumerate(staged, start=1):
+        for key, value in values.items():
+            source = _lookup_of(fields[key])
+            if source and _norm(value) not in known[source]:
+                missing.append(f"Dòng {i}, {fields[key].label}: {value}")
+    if not missing:
+        return []
+    return [{"code": "not_in_list", "message": "Chưa có trong danh mục: " + "; ".join(missing)}]
+
+
+# ── ngày đủ sau khi khối đã duyệt (plan điều 61, L16) ───────────────────────
+
+
+def branch_members(db: Session, order: ProductionOrder, code: str) -> set[int]:
+    """Nhân sự được giao việc duyệt nhánh `code` trên phiên mới nhất của đơn (mọi trạng thái việc). Một câu."""
+    from app.modules.approval.instance_model import ApprovalInstance, ApprovalTask
+
+    latest = (db.query(ApprovalInstance.id)
+              .filter(ApprovalInstance.entity == ENTITY, ApprovalInstance.entity_id == order.id)
+              .order_by(ApprovalInstance.id.desc()).limit(1).scalar_subquery())
+    rows = db.query(ApprovalTask.assignee_employee_id).filter(ApprovalTask.instance_id == latest,
+                                                              ApprovalTask.branch_code == code).distinct()
+    return {eid for (eid,) in rows if eid}
+
+
+def order_for_member(db: Session, order_id: int, user, code: str) -> ProductionOrder | None:
+    """Đơn mà người này được giao nhánh `code` trên phiên mới nhất (đường lùi đọc của khung khi khối đã duyệt)."""
+    order = db.query(ProductionOrder).filter(ProductionOrder.id == order_id,
+                                             ProductionOrder.is_deleted.is_(False)).first()
+    if order is None or not _employee_id(db, user):
+        return None
+    return order if _employee_id(db, user) in branch_members(db, order, code) else None
+
+
+def save_ready_dates(db: Session, order: ProductionOrder, dept: ProductionDept, rows: list[dict], user) -> int:
+    """Sửa riêng hai ngày đủ khi khối đã duyệt (hợp đồng 6.9). Ghi lịch sử từng dòng đổi rồi commit. Trả số dòng đã đổi."""
+    from app.core.audit import record
+
+    if dept.code not in DEPTS_WITH_READY_DATES:
+        raise HTTPException(400, "Khối này không có ngày đủ")
+    order_id = order.id
+    lock_order_tree(db, [order_id])
+    order = db.get(ProductionOrder, order_id)
+    if order.closed_at is not None or order.status == 180:
+        raise HTTPException(409, "Đơn đã đóng hoặc đã hủy")
+    if not branch_info(db, order, dept.code)["locked"]:
+        raise HTTPException(409, "Phần này chưa duyệt, sửa trong khung ghi")
+    if _employee_id(db, user) not in branch_members(db, order, dept.code):
+        raise HTTPException(403, "Bạn không được giao duyệt phần này của đơn")
+    lines = {ln.id: ln for ln in db.query(ProductionOrderLine).filter(ProductionOrderLine.order_id == order.id)}
+    infos = {i.order_line_id: i for i in db.query(ProductionOrderDeptInfo).filter(
+        ProductionOrderDeptInfo.dept_id == dept.id, ProductionOrderDeptInfo.order_line_id.in_(list(lines) or [0]))}
+    errors, staged = [], []
+    for i, row in enumerate(rows):
+        prefix = f"rows[{i}]"
+        line_id = row.get("order_line_id")
+        if line_id not in lines:
+            errors.append({"field": f"{prefix}.order_line_id", "message": f"Dòng {i + 1}: không thuộc đơn này"})
+            continue
+        new = {}
+        for key in ("ready_date_internal", "ready_date_tax"):
+            if key not in row:
+                continue
+            raw = row[key]
+            try:
+                new[key] = None if raw in (None, "") else date.fromisoformat(str(raw))
+            except ValueError:
+                errors.append({"field": f"{prefix}.{key}", "message": f"Dòng {i + 1}: ngày đủ phải là ngày"})
+        staged.append((lines[line_id], new))
+    if errors:
+        raise FieldErrors(errors)
+    actor = getattr(user, "id", 0) or 0
+    changed = 0
+    for line, new in staged:
+        info = infos.get(line.id)
+        parts = []
+        for key, word in (("ready_date_internal", "nội bộ"), ("ready_date_tax", "thuế")):
+            old = getattr(info, key) if info else None
+            if key in new and new[key] != old:
+                parts.append(f"{word} {_day(old)} -> {_day(new[key])}")
+        if not parts:
+            continue
+        if info is None:
+            info = ProductionOrderDeptInfo(order_line_id=line.id, dept_id=dept.id, state=0, data={}, created_by=actor)
+            db.add(info)
+            infos[line.id] = info
+        for key, value in new.items():
+            setattr(info, key, value)
+        info.updated_by = actor
+        changed += 1
+        record(db, actor, ENTITY, order.id, "update",
+               f"Ngày đủ khối {dept.name}, dòng {line.line_no} ({line.product_code}): {'; '.join(parts)}",
+               doc_code=order.code or "", commit=False)
+    db.commit()
+    return changed
+
+
+def _day(value: date | None) -> str:
+    return f"{value:%d/%m/%Y}" if value else "(trống)"
