@@ -115,7 +115,12 @@ export function OrderDraftLineDialog({
         </FieldGroup>
 
         <FieldGroup title={`Nhập kho nhiều lần (${draft.receipt_count} lần)`} className="sm:grid-cols-1">
-          <p className="text-sm text-muted-foreground">Ghi lần nhập được sau khi đơn đã gửi duyệt.</p>
+          {/*  Đơn bị trả lại mà đã có lần nhập thì trang vẫn có thẻ Nhập kho để xem và ghi tiếp. */}
+          <p className="text-sm text-muted-foreground">
+            {draft.receipt_count > 0
+              ? 'Xem và ghi thêm ở thẻ Nhập kho của đơn.'
+              : 'Chưa có lần nhập kho nào. Ghi được sau khi đơn đã gửi duyệt.'}
+          </p>
         </FieldGroup>
 
         <FieldGroup title="Ghi chú của Sản xuất" className="sm:grid-cols-1">
