@@ -33,15 +33,16 @@ def test_flow_kho_vat_ly_bo_chuyen_noi_bo_va_ton_cuoi_khop(env, client_as):
     _scrap_world(env)
     client = client_as(env.viewer)
     data = _flow(client, env.chai.code, site_id=env.nm.id, date_from=str(days_ago(10)))
-    #  NM: đầu 100; chuyển sang Chờ hủy cùng kho không tính; xuất hủy 10 và chuyển 20 sang TM là xuất.
+    #  L-4 (A1 chốt 29/12): biểu đồ chỉ tính các ngăn cộng vào tồn, như ô tồn và Tồn sau. NM: đầu 100; chuyển 30 sang Chờ hủy
+    #  là một lần xuất khỏi tồn; xuất hủy 10 từ ngăn Chờ hủy không đổi tồn; chuyển 20 sang TM là xuất.
     assert (data["bucket"], _n(data["opening_qty"]), _n(data["total_in"]), _n(data["total_out"]), _n(data["closing_qty"])) == (
-        "week", D("100"), D("0"), D("30"), D("70"))
-    assert _n(data["points"][-1]["end_qty"]) == D("70")
+        "week", D("100"), D("0"), D("50"), D("50"))
+    assert _n(data["points"][-1]["end_qty"]) == D("50")
     assert sum(p["doc_count"] for p in data["points"]) == 2
-    #  Kho tổng: mọi phiếu chuyển là nội bộ, chỉ còn xuất hủy 10.
+    #  Kho tổng: chuyển giữa hai kho, giữa hai ngăn tính tồn là nội bộ; chỉ còn chuyển 30 sang Chờ hủy.
     total = _flow(client, env.chai.code, date_from=str(days_ago(10)))
     assert (_n(total["opening_qty"]), _n(total["total_in"]), _n(total["total_out"]), _n(total["closing_qty"])) == (
-        D("120"), D("0"), D("10"), D("110"))
+        D("120"), D("0"), D("30"), D("90"))
 
 
 def test_flow_mac_dinh_90_ngay_theo_tuan_va_khoang_dai_theo_thang(env, client_as):
