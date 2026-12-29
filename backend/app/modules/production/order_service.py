@@ -96,8 +96,6 @@ def _validate(db: Session, data: OrderIn, order: ProductionOrder | None) -> tupl
     processor = db.get(Supplier, data.processor_id)
     if processor is None or not processor.is_processor or not processor.is_active:
         errors.append({"field": "processor_id", "message": "Nơi gia công không có trong danh mục nơi gia công đang dùng"})
-    if data.order_date > vn_today():
-        errors.append({"field": "order_date", "message": "Ngày đơn không được sau hôm nay"})
     if not data.lines:
         errors.append({"field": "lines", "message": "Đơn chưa có sản phẩm nào"})
     product_ids = {ln.product_id for ln in data.lines}
@@ -323,7 +321,9 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, 
                           and (order.processor_id != data.processor_id or order.company_id != data.company_id))
     order.company_id = data.company_id
     order.processor_id = data.processor_id
-    order.order_date = data.order_date
+    if order.order_date is None:
+        #  L24 (plan điều 61): máy đặt ngày đơn là hôm nay khi lập, giữ ngày cũ khi sửa; ngày gửi lên bị bỏ qua.
+        order.order_date = vn_today()
     order.note = data.note
     if data.processor_note is not None:     # hợp đồng 0.9 (điều 67): không gửi là giữ nguyên
         order.processor_note = data.processor_note
