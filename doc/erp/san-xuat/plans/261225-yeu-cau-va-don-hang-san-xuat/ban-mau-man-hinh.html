@@ -438,8 +438,7 @@ function autoSt(o){
   /* Chủ dự án chốt 25/12: chỉ tự đặt các trạng thái đã chắc luật; các trạng thái còn lại đổi tay, đủ thông tin sẽ cho tự động sau */
   if(o.closed)return'hoanthanh';
   if(totals(o).recv>0)return'dangnhan';
-  if(o.dates.exp)return'colich';
-  if(o.dates.sent)return'chualich';
+  if(o.dates.sent)return o.dates.exp?'colich':'chualich';
   if(o.lines.some(l=>l.bl.pl.st==='Chưa đủ TT duyệt'))return'bosungpl';
   return'chuagui';
 }
