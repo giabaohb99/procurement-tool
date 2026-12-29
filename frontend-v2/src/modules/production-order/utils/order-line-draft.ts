@@ -1,6 +1,13 @@
 import type { ApiFieldError } from '../types/common'
 import { toNumber } from '../types/common'
-import type { OrderDetailLine, OrderPrefillLine, OrderRequestInfo, OrderSaveLineInput } from '../types/production-order'
+import type {
+  OrderDetailLine,
+  OrderLineCheckKey,
+  OrderLineChecks,
+  OrderPrefillLine,
+  OrderRequestInfo,
+  OrderSaveLineInput,
+} from '../types/production-order'
 import type { RequestProductOption } from '../types/production-request'
 import { formatQty } from './format-qty'
 import { setBottleQty, setCartonQty, setPackSize, type QtySource } from './request-line-draft'
@@ -37,6 +44,11 @@ export interface OrderLineDraft {
   qty_sample: number
   /** *Ghi chú của Sản xuất* cho riêng dòng này. */
   note: string
+  /** Đơn giá gia công trước thuế; 0 là chưa có. Chỉ hiện và gửi khi người xem có quyền. */
+  unit_price: number
+  checks: OrderLineChecks
+  /** Ô nhãn, vật tư bao bì người xem ghi được; dòng mới thì người lập đơn ghi được cả bốn. */
+  can_set_checks: OrderLineCheckKey[]
   /** Số lần nhập còn hiệu lực; có lần nhập thì không bỏ dòng được. */
   receipt_count: number
   /** Dòng vừa nhân bản, số đặt còn là số chép: nhắc kiểm lại tới khi người dùng sửa số. */
@@ -48,8 +60,10 @@ export interface OrderLineDraft {
 export type OrderLineField = 'product_id' | 'pack_size' | 'qty_ordered' | 'qty_sample'
 export type OrderLineErrors = Partial<Record<OrderLineField, string>>
 
-const HEADER_FIELDS = ['company_id', 'processor_id', 'owner_id', 'note'] as const
+const HEADER_FIELDS = ['company_id', 'processor_id', 'note'] as const
 export type OrderHeaderErrors = Partial<Record<(typeof HEADER_FIELDS)[number], string>>
+
+const EMPTY_CHECKS: OrderLineChecks = { label_approval: 0, packaging_survey: 0, label_plan_ref: '', semi_plan_ref: '' }
 
 let keySeed = 0
 const nextKey = () => `order-line-${++keySeed}`
@@ -77,6 +91,9 @@ export function emptyFreeLine(): OrderLineDraft {
     qty_source: 'carton',
     qty_sample: 0,
     note: '',
+    unit_price: 0,
+    checks: { ...EMPTY_CHECKS },
+    can_set_checks: ['label_approval', 'packaging_survey', 'label_plan_ref', 'semi_plan_ref'],
     receipt_count: 0,
   }
 }
@@ -134,6 +151,8 @@ export function duplicateOrderLine(line: OrderLineDraft): OrderLineDraft {
     request_info: null,
     qty_available: null,
     receipt_count: 0,
+    //  Nhãn và vật tư bao bì là việc của đợt hàng kia, dòng mới bắt đầu lại từ đầu (như Nhân bản đơn).
+    checks: { ...EMPTY_CHECKS },
     copied_qty: true,
   }
 }
@@ -150,6 +169,7 @@ export function fromPrefillLine(line: OrderPrefillLine): OrderLineDraft {
     product_code: line.product_code,
     product_name: line.product_name,
     legal_name: line.legal_name,
+    category_name: line.category_name ?? '',
     unit_name: line.unit_name,
     wish_processor_name: line.wish_processor_name,
     need_date: line.request_info?.need_date ?? line.need_date ?? null,
@@ -181,6 +201,14 @@ export function fromDetailLine(line: OrderDetailLine, prefill?: OrderPrefillLine
       pack_size: line.pack_size,
       qty_sample: toNumber(line.qty_sample),
       note: line.note ?? '',
+      unit_price: toNumber(line.unit_price),
+      checks: {
+        label_approval: line.label_approval ?? 0,
+        packaging_survey: line.packaging_survey ?? 0,
+        label_plan_ref: line.label_plan_ref ?? '',
+        semi_plan_ref: line.semi_plan_ref ?? '',
+      },
+      can_set_checks: line.can_set_checks ?? [],
     },
     toNumber(line.qty_ordered),
   )
@@ -254,6 +282,7 @@ export function orderLineHints(line: OrderLineDraft, ctx: OrderHintContext): str
   return hints
 }
 
+/** Đơn giá và bốn ô nhãn chỉ gửi ô người xem ghi được; ô không gửi thì máy chủ giữ số đang lưu. */
 export function toOrderLineInput(line: OrderLineDraft): OrderSaveLineInput {
   return {
     ...(line.id != null ? { id: line.id } : {}),
@@ -264,6 +293,8 @@ export function toOrderLineInput(line: OrderLineDraft): OrderSaveLineInput {
     //  Máy chủ ghi đè theo gói gửi lên: thiếu ghi chú là xóa mất ghi chú dòng.
     ...(line.pack_size > 0 ? { pack_size: line.pack_size } : {}),
     note: line.note.trim(),
+    ...(line.unit_price > 0 && { unit_price: String(line.unit_price) }),
+    ...Object.fromEntries(line.can_set_checks.map((key) => [key, line.checks[key]])),
   }
 }
 

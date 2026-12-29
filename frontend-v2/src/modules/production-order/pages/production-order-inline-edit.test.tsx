@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, configure, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -35,13 +35,16 @@ vi.mock('../api/production-order-api', async (importOriginal) => {
 import { appRoutes } from '@/shared/constants/app-routes'
 import { queryKeys } from '@/shared/constants/query-keys'
 import { DATA_SOURCE } from '../api/data-source'
+import { useOrderDraft } from '../hooks/use-order-draft'
 import { getMockDb, resetMockDb } from '../mock/mock-db'
+import type { ProductionOrderDetail } from '../types/production-order'
 import { productionOrderRoutes } from '../nav'
 import { ProductionOrderDetailPage } from './production-order-detail-page'
 
 DATA_SOURCE.order = 'mock'
 DATA_SOURCE.approval = 'mock'
 DATA_SOURCE.receipt = 'mock'
+DATA_SOURCE.payable = 'mock'
 
 const routes = appRoutes.production
 const order = (id: number) => getMockDb().orders.find((row) => row.id === id)!
@@ -70,6 +73,8 @@ function type(input: HTMLElement, value: string) {
   fireEvent.change(input, { target: { value } })
   fireEvent.blur(input)
 }
+/** Gói đơn gọn, đủ cho bản nháp. */
+const detail = (content_version: number) => ({ id: 1, content_version, note: '', lines: [] }) as unknown as ProductionOrderDetail
 const saveButton = () => screen.getByRole('button', { name: 'Lưu' })
 const qtyBox = (line: number) => screen.findByRole('textbox', { name: `Số đặt dòng ${line}` })
 
@@ -186,9 +191,9 @@ describe('Sửa thẳng đơn nháp trên trang chi tiết (plan điều 60)', (
   it('còn thay đổi chưa lưu thì khóa Nhân bản, In, Đổi trạng thái', async () => {
     openPage(routes.orderDetail(50))
     const input = await qtyBox(1)
-    for (const name of ['Nhân bản', 'In', 'Đổi trạng thái']) expect(screen.getByRole('button', { name })).toBeEnabled()
+    for (const name of ['Nhân bản', 'In', /^Đổi trạng thái/]) expect(screen.getByRole('button', { name })).toBeEnabled()
     type(input, '88')
-    for (const name of ['Nhân bản', 'In', 'Đổi trạng thái', 'Tách đơn']) {
+    for (const name of ['Nhân bản', 'In', /^Đổi trạng thái/, 'Tách đơn']) {
       expect(screen.getByRole('button', { name })).toBeDisabled()
     }
   })
@@ -283,6 +288,17 @@ describe('Hai người cùng sửa một đơn nháp (L25)', () => {
     expect(saveButton()).toHaveAttribute('aria-disabled', 'true')
   })
 
+  it('đang gõ dở mà tự đổi ô tự lưu: số phiên bản đi theo đúng một bước; người khác chen vào thì giữ số cũ', () => {
+    const { result } = renderHook(() => useOrderDraft(detail(3), null), {
+      wrapper: ({ children }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>,
+    })
+    act(() => result.current.patch({ note: 'gõ dở' }))
+    act(() => result.current.followOwnChange(4))
+    expect(result.current.version).toBe(4)
+    act(() => result.current.followOwnChange(7))
+    expect(result.current.version).toBe(4)
+  })
+
   it('409 khác (đơn đã gửi duyệt) thì không hiện dải bản cũ', async () => {
     openPage(routes.orderDetail(50))
     type(await qtyBox(1), '321')
@@ -339,6 +355,25 @@ describe('Popup dòng của đơn nháp', () => {
     fireEvent.click(saveButton())
     await waitFor(() => expect(order(50).lines[0].qty_ordered).toBe(222))
     expect(order(50).lines[0]).toMatchObject({ qty_sample: 3, note: 'in nhãn mới' })
+  })
+
+  it('đơn giá và bốn ô nhãn ghi được khi còn nháp, lưu cùng cả đơn; xóa trắng đơn giá là bỏ giá (điều 67)', async () => {
+    openPage(routes.orderDetail(50))
+    type(await screen.findByRole('textbox', { name: 'Đơn giá gia công dòng 1' }), '1250')
+    expect(screen.getByText(/^Tạm tính trước thuế/)).toBeInTheDocument()
+    const dialog = await openLine(1)
+    expect(within(dialog).getByRole('textbox', { name: 'Đơn giá gia công' })).toHaveValue('1.250')
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Đã dự trù nhãn (mã yêu cầu)' }), { target: { value: 'NH-12' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ghi vào dòng' }))
+    await closed()
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(order(50).lines[0]).toMatchObject({ unit_price: 1250, checks: { label_plan_ref: 'NH-12' } }))
+    await waitFor(() => expect(saveButton()).toHaveAttribute('aria-disabled', 'true'))
+
+    type(await screen.findByRole('textbox', { name: 'Đơn giá gia công dòng 1' }), '')
+    expect(saveButton()).toHaveAttribute('aria-disabled', 'false')
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(order(50).lines[0].unit_price).toBeNull())
   })
 
   it('Đóng thì bỏ những gì vừa gõ trong hộp, mở lại thấy số của bảng', async () => {

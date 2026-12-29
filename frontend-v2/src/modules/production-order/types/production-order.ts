@@ -110,6 +110,7 @@ export interface OrderPrefillLine {
   wish_processor_name: string
   /** Số chưa lên đơn của dòng yêu cầu, đã trừ mọi đơn (kể cả đơn đang sửa). */
   qty_remaining: string
+  category_name?: string
   need_date?: string | null
   request_info?: OrderRequestInfo | null
 }
@@ -122,7 +123,9 @@ export interface OrderPrefill {
   lines: OrderPrefillLine[]
 }
 
-export interface OrderSaveLineInput {
+export interface OrderSaveLineInput extends Partial<OrderLineChecks> {
+  /** Không gửi là giữ giá đang lưu. */
+  unit_price?: string
   /** Có khi sửa dòng đã có; dòng không gửi lên là bỏ. */
   id?: number
   request_line_id: number | null
@@ -140,8 +143,6 @@ export interface OrderSaveInput {
   order_date: string
   note: string
   lines: OrderSaveLineInput[]
-  /** Chỉ gửi khi đổi người phụ trách. */
-  owner_id?: number
   /** Số phiên bản nội dung lúc bắt đầu sửa (A1 chốt L25); lệch số máy chủ đang giữ thì bị trả 409. */
   content_version?: number
 }
@@ -209,6 +210,8 @@ export type OrderLineCheckKey = keyof OrderLineChecks
 
 export interface OrderDetailLine extends Partial<OrderLineChecks> {
   request_info?: OrderRequestInfo | null
+  /** Chỉ có khi người xem có quyền đơn giá; null là chưa có giá. */
+  unit_price?: string | null
   /** Ô người xem sửa được trong bốn ô trên; rỗng là chỉ xem. */
   can_set_checks?: OrderLineCheckKey[]
   id: number
@@ -266,6 +269,8 @@ export interface ProductionOrderDetail {
   manual_by_name: string
   manual_at: string | null
   manual_reason: string
+  /** Đang đặt tay mà tiến độ đã sang bước khác lúc đặt (plan điều 70): chỉ nhắc, máy không tự đè. */
+  auto_moved?: boolean
   closed: boolean
   close_reason: string
   fully_received: boolean
@@ -341,15 +346,19 @@ export interface SplitResult {
   target_order_code: string
 }
 
-/** Một mục của `meta/statuses`. */
-export interface OrderStatusOption {
-  code: number
-  label: string
-  /** `manual` nhóm đổi tay (đứng trước), `auto` nhóm máy thường tự đặt. */
-  group: 'manual' | 'auto'
-  manager_only: boolean
-  /** Hoàn thành không chọn tay (đi qua Đóng đơn). */
-  selectable: boolean
+/** Hộp Đổi trạng thái (hợp đồng 6.7, plan điều 70): trạng thái chọn tay chia nhóm theo việc. */
+export interface OrderStatusOptions {
+  auto_status: number
+  auto_status_label: string
+  groups: {
+    code: string
+    name: string
+    items: { code: number; label: string; hint: string; reason_required: boolean; suitable: boolean }[]
+  }[]
+  /** Số trạng thái chưa hợp với đơn lúc này, ẩn sau nút *Xem thêm*. */
+  hidden_count: number
+  can_cancel: boolean
+  cancel: { code: number; label: string; reason_required: boolean } | null
 }
 
 /* ---------- Khối chặng / nhánh của luồng duyệt nhiều nhánh (G1, thiết kế luồng nhiều nhánh mục 8) ---------- */
@@ -520,18 +529,15 @@ export interface PayableEntry {
   kept?: boolean
   /** Số trước thuế tính theo lần nhập và đơn giá hiện tại (so với `amount` khi `kept`). */
   expected_amount?: string
-}
-
-export interface PayableRequest {
-  id: number
-  code: string
-  date: string
-  amount: string
-  /** Mã trạng thái của phiếu Tài chính: draft, submitted, approved, paid... */
-  status: string
-  status_label: string
-  creator_name: string
-  note: string
+  /** Rỗng là lần nhập chưa có số hóa đơn. */
+  invoice_no: string
+  receipt_creator_name: string
+  /** Ba phần của khoản, cộng lại bằng `total` (plan điều 64). */
+  paid: string
+  pending: string
+  unrequested: string
+  /** Mọi yêu cầu thanh toán chạm khoản này, kể cả bị từ chối; `amount` là phần của riêng khoản. */
+  payment_requests: { id: number; code: string; status: string; status_label: string; creator_name: string; amount: string }[]
 }
 
 export interface OrderPayables {
@@ -544,7 +550,12 @@ export interface OrderPayables {
   lines: PayableLine[]
   entries: PayableEntry[]
   entries_total: string
-  payment_requests: PayableRequest[]
+  /** Ba phần không chồng nhau của tổng phải trả (plan điều 64). */
+  split: { paid: string; pending: string; unrequested: string }
+  /** Dòng đã nhập hàng mà chưa có đơn giá nên chưa tính nợ. */
+  unpriced_lines: { order_line_id: number; product_code: string; qty: string; unit_name: string }[]
+  /** false thì cả thẻ không có gì để xem: ẩn. */
+  has_content: boolean
   /** Câu nhắc đầu thẻ, ví dụ `payable_kept` (plan điều 50). */
   warnings?: { code: string; message: string }[]
   /** Nút *Tạo yêu cầu thanh toán* chỉ hiện khi true (quyền payment_request.create và phạm vi công nợ phủ đơn, plan 51, 52). */

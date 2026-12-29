@@ -120,6 +120,10 @@ describe('order-line-draft', () => {
       qty_sample: '0',
       pack_size: 24,
       note: '',
+      label_approval: 0,
+      packaging_survey: 0,
+      label_plan_ref: '',
+      semi_plan_ref: '',
     })
     expect(toOrderLineInput({ ...fromPrefillLine(prefillLine), id: 9 }).id).toBe(9)
   })
@@ -166,6 +170,17 @@ describe('order-line-draft', () => {
       id: 9, code: 'HH-Z', name: 'Hàng Z', legal_name: '', category_name: 'Thành phẩm', unit_name: 'Chai', pack_size: 24,
     })
     expect(picked).toMatchObject({ product_code: 'HH-Z', pack_size: 24, qty_carton: 5, qty_ordered: 120 })
+  })
+
+  it('ô nhãn không có quyền thì không gửi; đơn giá trống thì không gửi để máy chủ giữ giá cũ', () => {
+    const detail = {
+      id: 1, request_line_id: null, product_id: 1, qty_ordered: '40', qty_sample: '0', pack_size: 20, receipt_count: 0,
+      label_approval: 1, semi_plan_ref: 'BTP-1', can_set_checks: ['semi_plan_ref'],
+    } as unknown as OrderDetailLine
+    const input = toOrderLineInput(fromDetailLine(detail))
+    expect(input).toHaveProperty('semi_plan_ref', 'BTP-1')
+    expect(input).not.toHaveProperty('label_approval')
+    expect(input).not.toHaveProperty('unit_price')
   })
 
   it('thiếu quy cách thì báo tại ô quy cách', () => {

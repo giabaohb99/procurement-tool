@@ -18,7 +18,8 @@ from app.core.response import success
 from app.core.scoping import apply_scope, get_scoped, scope_condition
 
 from . import dept_service, line_checks, order_query, order_service, receipt_service
-from .common import FieldErrors, LockConflictRoute, employee_of_user, page_params, parse_int_list, sort_params
+from .common import (FieldErrors, LockConflictRoute, employee_of_user, page_params, parse_int_list, price_in_company,
+                     price_in_scope, sort_params)
 from .model import ProductionOrder, ProductionOrderLine, ProductionRequest, ProductionRequestLine
 from .order_approval_bridge import ENTITY, order_for_approver
 from .schema import (DeptApproveIn, DeptReadyDatesIn, DeptSaveIn, FreshIn, OrderCloseIn, OrderDatesIn, OrderIn, OrderLineChecksIn,
@@ -85,21 +86,30 @@ def _can(db: Session, order: ProductionOrder, user, action: str) -> bool:
 def _scope_flags(db: Session, order: ProductionOrder, user, actions: tuple[str, ...]) -> dict[str, bool]:
     """Người xem có khóa và đơn nằm trong phạm vi của từng hành động: một câu cho mọi hành động (mỗi điều kiện phạm vi
     là một cột đúng / sai của cùng một dòng)."""
+    flags = _flags(db, order, user, [(ENTITY, a) for a in actions])
+    return {a: flags[(ENTITY, a)] for a in actions}
+
+
+def _flags(db: Session, order: ProductionOrder, user, pairs: list[tuple[str, str]]) -> dict[tuple[str, str], bool]:
+    """Như `_scope_flags` cho nhiều khóa (đơn, đơn giá): mỗi cặp (khóa, hành động) một cột của cùng MỘT câu."""
     from sqlalchemy import case, literal
 
     profile = get_perm_profile(db, user)
-    out = dict.fromkeys(actions, False)
-    wanted = [a for a in actions if user_has_permission(db, user, ENTITY, a)]
+    out = dict.fromkeys(pairs, False)
+    wanted = [p for p in pairs if user_has_permission(db, user, p[0], p[1])]
     if not wanted:
         return out
     columns = []
-    for action in wanted:
-        cond = scope_condition(ProductionOrder, ENTITY, user, profile, action)
+    for entity, action in wanted:
+        cond = scope_condition(ProductionOrder, entity, user, profile, action)
         columns.append(literal(1) if cond is None else case((cond, 1), else_=0))
     row = db.query(*columns).filter(ProductionOrder.id == order.id, ProductionOrder.is_deleted.is_(False)).first()
     if row is not None:
-        out.update({a: bool(v) for a, v in zip(wanted, row)})
+        out.update({p: bool(v) for p, v in zip(wanted, row)})
     return out
+
+
+PRICE_READ, PRICE_WRITE = ("production_price", "read"), ("production_price", "write")
 
 
 def _actions(db: Session, order: ProductionOrder, user, lines: list[ProductionOrderLine]) -> dict:
@@ -108,8 +118,10 @@ def _actions(db: Session, order: ProductionOrder, user, lines: list[ProductionOr
 
     closed = order_service.is_closed(order)
     cancelled = order.status == int(ProductionOrderStatus.CANCELLED)
-    flags = _scope_flags(db, order, user, ("write", "approve", "cancel"))
-    can_write, can_approve_perm, can_cancel_perm = flags["write"], flags["approve"], flags["cancel"]
+    #  Một câu cho ba việc của đơn và hai việc của đơn giá (phạm vi công ty của khóa đơn giá, A1 chốt 29/12).
+    flags = _flags(db, order, user, [(ENTITY, "write"), (ENTITY, "approve"), (ENTITY, "cancel"), PRICE_READ, PRICE_WRITE])
+    can_write, can_approve_perm, can_cancel_perm = (flags[(ENTITY, "write")], flags[(ENTITY, "approve")],
+                                                    flags[(ENTITY, "cancel")])
     approver = (order.approval_state == int(ProductionApprovalState.APPROVING)
                 and is_pending_approver(db, ENTITY, order.id, user))
     split_reason = order_service.split_disabled_reason(order, len(lines))
@@ -131,7 +143,8 @@ def _actions(db: Session, order: ProductionOrder, user, lines: list[ProductionOr
         #  Ngày đủ NVL và ngày dự kiến: chưa có ngày gửi thì máy nhắc, không chặn (điều 26).
         "can_edit_dates": can_write and not closed,
         "can_edit_texts": can_write,
-        "can_edit_price": not closed and _price_writable(db, order, user),
+        "can_edit_price": not closed and flags[PRICE_WRITE],
+        "can_view_price": flags[PRICE_READ],
         "can_upload": can_write,
         "can_create_order": user_has_permission(db, user, ENTITY, "create"),
         "can_copy": user_has_permission(db, user, ENTITY, "create"),   # plan điều 58
@@ -140,20 +153,14 @@ def _actions(db: Session, order: ProductionOrder, user, lines: list[ProductionOr
 
 def _price_writable(db: Session, order: ProductionOrder, user) -> bool:
     """Có `production_price.write` phủ công ty của đơn (plan điều 61, L22)."""
-    if not user_has_permission(db, user, "production_price", "write"):
-        return False
-    cond = scope_condition(ProductionOrder, "production_price", user, get_perm_profile(db, user), "write")
-    if cond is None:
-        return True
-    return db.query(ProductionOrder.id).filter(ProductionOrder.id == order.id, cond).first() is not None
+    return price_in_scope(db, user, order.id, "write")
 
 
-def _decorate_lines(db: Session, order: ProductionOrder, user, lines: list[dict], writer: bool) -> None:
-    """Hợp đồng 0.9: `can_set_checks` (mảng tên ô, mục 6.11) cho từng dòng; bỏ `unit_price` khi người xem không có quyền đơn giá.
-    `writer`: có `production_order.write` theo phạm vi đơn (nơi gọi đã tính, không hỏi lại)."""
+def _decorate_lines(db: Session, order: ProductionOrder, user, lines: list[dict], writer: bool, see_price: bool) -> None:
+    """Hợp đồng 0.9: `can_set_checks` (mảng tên ô, mục 6.11) cho từng dòng; bỏ `unit_price` khi người xem không có quyền đơn giá
+    phủ công ty của đơn. `writer`, `see_price`: nơi gọi đã tính theo phạm vi (không hỏi lại)."""
     allowed = line_checks.allowed_fields(db, order.company_id, user, writer=writer,
                                          closed=order_service.is_closed(order))
-    see_price = user_has_permission(db, user, "production_price", "read")
     for line in lines:
         line["can_set_checks"] = list(allowed)
         if not see_price:
@@ -162,7 +169,8 @@ def _decorate_lines(db: Session, order: ProductionOrder, user, lines: list[dict]
 
 def _detail(db: Session, order: ProductionOrder, user, **extra) -> dict:
     out = order_query.detail(db, order, lambda lines: _actions(db, order, user, lines))
-    _decorate_lines(db, order, user, out["lines"], writer=out["actions"]["can_edit_texts"])   # can_edit_texts = có write
+    _decorate_lines(db, order, user, out["lines"], writer=out["actions"]["can_edit_texts"],   # can_edit_texts = có write
+                    see_price=out["actions"]["can_view_price"])
     out.update(extra)
     return out
 
@@ -309,7 +317,7 @@ def prefill(request_line_ids: str = Query(...), db: Session = Depends(get_db),
 def create_order(data: OrderIn, db: Session = Depends(get_db), user=Depends(require(ENTITY, "create"))):
     try:
         order, warnings, _ = order_service.save_order(
-            db, None, data, user, can_write_price=user_has_permission(db, user, "production_price", "write"))
+            db, None, data, user, can_write_price=price_in_company(db, user, data.company_id, "write"))
     except FieldErrors as exc:
         db.rollback()
         return exc.response()
@@ -616,7 +624,8 @@ def get_line_popup(oid: int, line_id: int, db: Session = Depends(get_db), user=D
     found = receipt_service.line_base(db, order, line_id)
     if found is None:
         raise HTTPException(404, "Không tìm thấy dòng đơn")
-    can_write = _can(db, order, user, "write")
+    flags = _flags(db, order, user, [(ENTITY, "write"), PRICE_READ])   # một câu, giữ ngưỡng năm câu của popup
+    can_write = flags[(ENTITY, "write")]
     is_open = not order_service.is_closed(order)
     incident = False
     if not can_write:
@@ -626,7 +635,7 @@ def get_line_popup(oid: int, line_id: int, db: Session = Depends(get_db), user=D
     actions = {"can_edit_receipts": can_write and is_open, "can_edit_qty": can_write and is_open,
                "can_edit_sample": is_open and (can_write or incident), "can_retry_receipts": can_write}
     base = dict(found[1])   # đã có bốn ô nhãn, `request_info` (hợp đồng 0.9)
-    _decorate_lines(db, order, user, [base], writer=can_write)
+    _decorate_lines(db, order, user, [base], writer=can_write, see_price=flags[PRICE_READ])
     return success(receipt_service.line_popup(db, order, base, actions))
 
 
@@ -684,11 +693,19 @@ def get_order_receipts(oid: int, db: Session = Depends(get_db), user=Depends(req
 #  Đơn giá và tiền chỉ người có `production_price` thấy (plan mục 11); đơn vẫn qua phạm vi xem của khóa đơn.
 
 
+def _price_readable(db: Session, oid: int, user) -> ProductionOrder:
+    """Xem được đơn, và khóa đơn giá phủ công ty của đơn (A1 chốt 29/12); ngoài phạm vi đơn giá thì 404 như không có đơn."""
+    order = _readable(db, oid, user)
+    if not price_in_scope(db, user, order.id, "read"):
+        raise HTTPException(404, "Không tìm thấy đơn hàng sản xuất")
+    return order
+
+
 @router.get("/{oid}/payables")
 def get_payables(oid: int, db: Session = Depends(get_db), user=Depends(require("production_price", "read"))):
     from . import payable_service
 
-    order = _readable(db, oid, user)
+    order = _price_readable(db, oid, user)
     data = payable_service.card(db, order)
     data["can_create_payment_request"] = payable_service.can_create_request(db, order, user)
     return success(data)
@@ -699,7 +716,7 @@ def payment_request_prefill(oid: int, db: Session = Depends(get_db),
                             user=Depends(require("production_price", "read"))):
     from . import payable_service
 
-    return success(payable_service.prefill(db, _readable(db, oid, user)))
+    return success(payable_service.prefill(db, _price_readable(db, oid, user)))
 
 
 @router.patch("/{oid}/lines/{line_id}/price")

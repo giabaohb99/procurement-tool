@@ -114,6 +114,36 @@ def companies_in_scope(db: Session, user, profile: dict, model, entity: str, act
     return [{"id": i, "name": n or ""} for i, n in query.order_by(Company.name)]
 
 
+PRICE = "production_price"
+
+
+def price_in_scope(db: Session, user, order_id: int, action: str) -> bool:
+    """Plan điều 61 L22, A1 chốt 29/12: đơn giá gia công xét phạm vi công ty của khóa `production_price` ở mọi đường xem, ghi."""
+    from app.core.auth import get_perm_profile, user_has_permission
+    from app.core.scoping import scope_condition
+
+    from .model import ProductionOrder
+
+    if not user_has_permission(db, user, PRICE, action):
+        return False
+    cond = scope_condition(ProductionOrder, PRICE, user, get_perm_profile(db, user), action)
+    if cond is None:
+        return True
+    return db.query(ProductionOrder.id).filter(ProductionOrder.id == order_id, cond).first() is not None
+
+
+def price_in_company(db: Session, user, company_id: int, action: str) -> bool:
+    """Như `price_in_scope` cho đơn chưa có (lập đơn): công ty gửi lên nằm trong phạm vi `action` của khóa đơn giá."""
+    from app.core.auth import get_perm_profile, user_has_permission
+
+    from .model import ProductionOrder
+
+    if not user_has_permission(db, user, PRICE, action):
+        return False
+    rows = companies_in_scope(db, user, get_perm_profile(db, user), ProductionOrder, PRICE, action)
+    return any(r["id"] == company_id for r in rows)
+
+
 def lock_fresh(db: Session, model, ids) -> None:
     """Khóa các dòng `ids` của `model` làm câu ĐẦU của một giao dịch mới (commit giao dịch đang có trước, nơi gọi chưa ghi
     gì). Hai người làm cùng một chứng từ thì đi lần lượt, và câu đọc sau khóa thấy bản người trước vừa lưu (MySQL REPEATABLE

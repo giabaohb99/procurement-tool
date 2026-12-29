@@ -19,7 +19,8 @@ import {
   getDeptInfo,
   saveDeptInfo,
   exportProductionOrders,
-  listOrderStatuses,
+  getOrderStatusOptions,
+  listOwnerOptions,
   listSplitTargets,
   reopenProductionOrder,
   resetOrderStatusAuto,
@@ -96,8 +97,10 @@ describe('production-order-api gọi máy chủ', () => {
     expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/31/split-targets')
     await splitProductionOrder(31, [3101], null)
     expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/split', { line_ids: [3101], target_order_id: null })
-    await listOrderStatuses()
-    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/meta/statuses')
+    await getOrderStatusOptions(31)
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/31/status-options')
+    await listOwnerOptions(31)
+    expect(api.apiGet).toHaveBeenLastCalledWith('/api/production-orders/31/owner-options')
     await setOrderStatus(31, 130, 'Chờ kiểm nhãn')
     expect(api.apiPost).toHaveBeenLastCalledWith('/api/production-orders/31/status', { status: 130, reason: 'Chờ kiểm nhãn' })
     await resetOrderStatusAuto(31)
