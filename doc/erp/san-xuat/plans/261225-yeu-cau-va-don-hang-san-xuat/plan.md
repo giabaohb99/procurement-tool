@@ -25,6 +25,7 @@
 | 0.21 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 69: tách rõ kết quả cho từng sản phẩm với việc bộ phận duyệt đơn; bản mẫu 2.4 | bao-CR-810 |
 | 0.22 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 70: làm lại hộp đổi trạng thái, đổi người phụ trách khi đơn đang chạy; bản mẫu 2.5 | bao-CR-810 |
 | 0.23 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 71: màn Yêu cầu nói rõ vì sao khóa và cách mở lại để sửa; bản mẫu 2.6 | bao-CR-810 |
+| 0.24 | 29/12/2026 | NSU209 (A1 Điều phối) | **Chủ dự án đồng ý bản mẫu 2.6, cho làm màn thật.** Đóng băng điều 59 đến 71 | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -541,7 +542,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Đầu thẻ:** số *Còn nợ* lớn, dòng phụ tổng phải trả và thuế suất; một thanh chia ba phần không chồng nhau, cộng lại bằng tổng phải trả: *Đã trả*, *Đang đề nghị* (có yêu cầu thanh toán chưa chi), *Chưa đề nghị*. Thay bốn ô số và ô thuế suất. Dải giải thích dài chuyển thành dấu hỏi cạnh tiêu đề.
     - **Một bảng thay hai bảng:** mỗi khoản phải trả một dòng: ngày nhập và số hóa đơn (thiếu thì ghi *Chưa có số hóa đơn*), sản phẩm, số nhập nhân đơn giá, thành tiền đã gồm thuế, tình trạng thanh toán kèm số yêu cầu thanh toán (link). Một khoản có nhiều yêu cầu thanh toán thì liệt kê. Bấm dòng xem phiếu nhập, trước thuế, thuế, người lập phiếu. Dòng *giữ số* vẫn đánh dấu như điều 50.
     - Nút *Tạo yêu cầu thanh toán* ở góc phải đầu thẻ, giữ nguyên điều kiện và quyền.
-65. **Bản mẫu 2.0 là chuẩn để dựng màn** cho điều 59 đến 64: [ban-mau-man-hinh.html](ban-mau-man-hinh.html), trang *Hướng dẫn thử* có sáu nút mở thẳng từng phần đã đổi. Màn thật giữ thành phần của ERP (nút, bảng, ô chọn, lịch), bản mẫu chỉ định cách bày, thứ tự nhóm và ô nào sửa được. Chỗ bản mẫu khác plan thì theo plan và báo A1. Dự kiến có hàng muộn đã hiện ở timeline nên không lặp lại ở dải *Cần chú ý*.
+65. **Bản mẫu 2.6 là chuẩn để dựng màn** cho điều 59 đến 71, chủ dự án đồng ý ngày 29/12/2026: [ban-mau-man-hinh.html](ban-mau-man-hinh.html), trang *Hướng dẫn thử* có các nút mở thẳng từng phần đã đổi. Màn thật giữ thành phần của ERP (nút, bảng, ô chọn, lịch), bản mẫu chỉ định cách bày, thứ tự nhóm và ô nào sửa được. Chỗ bản mẫu khác plan thì theo plan và báo A1. Dự kiến có hàng muộn đã hiện ở timeline nên không lặp lại ở dải *Cần chú ý*.
 66. **Phần duyệt và khung thông tin của bộ phận** (chủ dự án góp ý ngày 29/12 khi xem bản mẫu 2.0; mẫu ở bản 2.1):
     - **Thẻ Lịch sử phê duyệt:** một dòng tóm tắt *Đã duyệt 2/7, đang chờ: ...*; bảy ô bộ phận trên một hàng, bấm cả ô là mở khung; ô tới lượt người đang xem thì viền đậm và ghi *Cần bạn duyệt*. *Diễn biến duyệt* gập lại, bấm mới mở, vì ngày và người duyệt đã có ở bảy ô.
     - **Khung bộ phận** có dãy bảy bộ phận ở trên (chấm màu theo tình trạng), chuyển qua lại không phải đóng mở; chữ đang gõ dở được giữ khi chuyển.
