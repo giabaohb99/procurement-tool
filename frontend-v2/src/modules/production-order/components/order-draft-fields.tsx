@@ -6,14 +6,13 @@ import { Label } from '@/shared/ui/label'
 import { SearchSelect } from '@/shared/ui/search-select'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
-import { formatDate } from '@/shared/utils/format-date'
 import type { LookupOption } from '../api/lookup-api'
-import { ORDER_DATE_KEYS, ORDER_DATE_LABEL } from '../config/order-dates'
 import { ORDER_NOTE_KEYS, ORDER_NOTE_LABEL, ORDER_NOTE_MAX, type OrderNoteKey } from '../config/order-notes'
 import type { OrderDraftController } from '../hooks/use-order-draft'
 import { useOwnerCandidates } from '../hooks/use-production-orders'
-import type { ProductionOrderDetail } from '../types/production-order'
+import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
 import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
+import { OrderDatesGroup } from './order-dates-group'
 import { OrderFacts } from './order-facts'
 
 /**
@@ -24,15 +23,18 @@ interface DraftFieldProps {
   draft: OrderDraftController
 }
 
-/** Thẻ *Thông tin chung* của đơn nháp và trang tạo: đủ trường như đơn đã gửi, ba ngày chờ đủ duyệt (plan điều 72). */
+/** Thẻ *Thông tin chung* của đơn nháp và trang tạo: đủ trường như đơn đã gửi (plan điều 72). */
 export function OrderDraftInfoCard({
   draft,
   order,
+  onPatchDates,
   owner,
   companyHint,
 }: DraftFieldProps & {
   /** Đơn đã lưu; trang tạo thì chưa có. */
   order?: ProductionOrderDetail
+  /** Ba ngày tự lưu riêng, không nằm trong lượt lưu cả đơn. */
+  onPatchDates?: (patch: OrderDatesPatch) => Promise<unknown>
   /** Ô Người phụ trách: trang tạo chỉ hiện tên người đang lập, trang chi tiết là `OrderOwnerField`. */
   owner: ReactNode
   companyHint?: string
@@ -68,13 +70,7 @@ export function OrderDraftInfoCard({
           />
           {owner}
         </div>
-        <FieldGroup title="Thời gian" className="lg:grid-cols-3">
-          {ORDER_DATE_KEYS.map((field) => (
-            <PlainField key={field} label={ORDER_DATE_LABEL[field]} emptyText="Nhập khi đơn đủ duyệt">
-              {formatDate(order?.[field])}
-            </PlainField>
-          ))}
-        </FieldGroup>
+        <OrderDatesGroup order={order} onPatchDates={onPatchDates} />
         <FieldGroup title="Ghi chú" className="lg:grid-cols-3">
           {ORDER_NOTE_KEYS.map((field) => (
             <DraftNote key={field} draft={draft} field={field} />

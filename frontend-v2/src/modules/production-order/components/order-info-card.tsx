@@ -1,18 +1,15 @@
 import { FileText } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 
 import { FormCard } from '@/shared/ui/form-card'
 import { Label } from '@/shared/ui/label'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
-import { formatDate } from '@/shared/utils/format-date'
 import { ORDER_NOTE_KEYS, ORDER_NOTE_LABEL, ORDER_NOTE_MAX, type OrderNoteKey } from '../config/order-notes'
-import { canEditOrderDate, ORDER_DATE_LABEL, type OrderDateKey } from '../config/order-dates'
 import type { OrderDatesPatch, OrderHeaderPatch, ProductionOrderDetail } from '../types/production-order'
-import { dueNote, earliestNeed } from '../utils/due-note'
 import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
 import { fieldError } from './order-action-dialogs'
-import { OrderDateInput } from './order-date-input'
+import { OrderDatesGroup } from './order-dates-group'
 import { OrderOwnerField } from './order-draft-fields'
 import { OrderFacts } from './order-facts'
 
@@ -28,36 +25,6 @@ interface OrderInfoCardProps {
  * *Tự lưu*. Đơn nháp dùng `OrderDraftInfoCard`. Mã, trạng thái, cảnh báo nằm ở đầu trang (`order-head.tsx`).
  */
 export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardProps) {
-  const { actions } = order
-
-  const dateField = (field: OrderDateKey, lockedText: string, below?: ReactNode) => (
-    <div className="min-w-0">
-      {canEditOrderDate(order, field) ? (
-        <>
-          <div className="mb-1.5 flex items-center gap-2">
-            <Label htmlFor={`order-${field}`}>{ORDER_DATE_LABEL[field]}</Label>
-            <AutoSaveMark />
-          </div>
-          <OrderDateInput id={`order-${field}`} order={order} field={field} onPatchDates={onPatchDates} />
-        </>
-      ) : (
-        <PlainField label={ORDER_DATE_LABEL[field]} emptyText={lockedText}>
-          {formatDate(order[field])}
-        </PlainField>
-      )}
-      {below && <div className="mt-1 text-xs">{below}</div>}
-    </div>
-  )
-
-  //  Gợi ý khi nào ô mở chỉ có nghĩa với người sửa được ngày (máy chủ đã xét quyền, đơn đóng, đơn hủy).
-  const canDates = Boolean(actions.can_edit_dates)
-  const sentLocked = canDates && !actions.can_edit_sent_date ? 'Mở khi đơn đủ duyệt' : 'Chưa có ngày'
-  //  Plan điều 38: hai ngày sau ghi được cả khi chưa có ngày gửi, màn chỉ nhắc.
-  const afterSentReminder = canDates && !order.sent_date && (
-    <p className="text-amber-700 dark:text-amber-400">Chưa có ngày gửi đơn</p>
-  )
-  const due = dueNote(order.expected_date, earliestNeed(order.lines))
-
   return (
     <FormCard title="Thông tin chung" icon={FileText}>
       <div className="space-y-5">
@@ -67,22 +34,7 @@ export function OrderInfoCard({ order, onPatch, onPatchDates }: OrderInfoCardPro
           {/*  Lỗi đã được hook báo; ô chọn theo số máy chủ nên tự trở về người cũ. */}
           <OrderOwnerField order={order} onChange={(owner_id) => void onPatch({ owner_id }).catch(() => undefined)} />
         </div>
-        <FieldGroup title="Thời gian" className="lg:grid-cols-3">
-          {dateField('sent_date', sentLocked)}
-          {dateField('material_ready_date', 'Chưa có ngày', afterSentReminder)}
-          {dateField(
-            'expected_date',
-            'Chưa có ngày',
-            <>
-              {afterSentReminder}
-              {due && (
-                <p className={due.late ? 'text-destructive' : 'text-emerald-700 dark:text-emerald-400'}>
-                  <b>{due.text}</b> so với yêu cầu
-                </p>
-              )}
-            </>,
-          )}
-        </FieldGroup>
+        <OrderDatesGroup order={order} onPatchDates={onPatchDates} />
         <FieldGroup title="Ghi chú" className="lg:grid-cols-3">
           {ORDER_NOTE_KEYS.map((field) => (
             <TextField key={field} field={field} order={order} onPatch={onPatch} />

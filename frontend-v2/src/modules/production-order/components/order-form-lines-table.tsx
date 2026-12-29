@@ -29,7 +29,7 @@ import { RequestProductSelect } from './request-product-select'
 //  Bày theo plan điều 67 (bản mẫu 2.6, orderForm): ba ô số lượng, dòng phụ dưới mã là tên hàng.
 const COLUMNS: LinesTableColumn[] = [
   { key: 'line_no', header: 'No.', width: 44, align: 'center' },
-  { key: 'product', header: 'Sản phẩm *', width: 190, minWidth: 160, hideable: false },
+  { key: 'product', header: 'Sản phẩm *', width: 186, minWidth: 160, hideable: false },
   { key: 'qty_carton', header: 'Thùng *', width: 90, minWidth: 90, hideable: false },
   { key: 'pack_size', header: 'Quy cách *', width: 95, minWidth: 85, hideable: false },
   { key: 'qty_ordered', header: 'Chai, gói *', width: 110, minWidth: 110, hideable: false },
@@ -40,7 +40,7 @@ const COLUMNS: LinesTableColumn[] = [
 
 /** Hai cột tiền, chỉ cho người có quyền đơn giá gia công (plan điều 64, 67). */
 const PRICE_COLUMNS: LinesTableColumn[] = [
-  { key: 'unit_price', header: 'Đơn giá', width: 115 },
+  { key: 'unit_price', header: 'Đơn giá gia công', width: 136 },
   { key: 'subtotal', header: 'Tạm tính', width: 105, align: 'right' },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 const COLUMNS_WITH_PRICE = [...COLUMNS.slice(0, -1), ...PRICE_COLUMNS, ...COLUMNS.slice(-1)]
@@ -287,7 +287,7 @@ function RequestNote({ line, processorName }: { line: OrderLineDraft; processorN
   const info = line.request_info
   const mismatch = wishMismatch(line, processorName)
   const items: [string, string | undefined][] = [
-    ['Loại', info && info.request_kind !== 1 ? info.request_kind_label : ''],
+    ['Loại', info?.request_kind_label],
     ['Mã BDM BTP', info?.bdm_btp_code],
     ['Vật tư khác', info?.other_material_note],
     ['NVL khách mang qua', info?.customer_material_note],

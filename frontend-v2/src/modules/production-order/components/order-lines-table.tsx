@@ -14,7 +14,7 @@ import { ReceivedProgress } from './received-progress'
 
 //  Cột theo plan điều 68 (bản mẫu 2.6, vOrd): số riêng từng cột, chỉ Đã nhận về kèm thanh.
 const BASE_COLUMNS: LinesTableColumn[] = [
-  { key: 'product', header: 'Sản phẩm', width: 170, minWidth: 140, wrap: true, hideable: false },
+  { key: 'product', header: 'Sản phẩm', width: 156, minWidth: 140, wrap: true, hideable: false },
   { key: 'qty_ordered', header: 'Số đặt', width: 120, align: 'right' },
   { key: 'need_date', header: 'Yêu cầu sẵn kho', width: 118 },
   { key: 'qty_produced', header: 'Đã SX', width: 68, align: 'right' },
@@ -24,7 +24,7 @@ const BASE_COLUMNS: LinesTableColumn[] = [
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 
 const PRICE_COLUMNS: LinesTableColumn[] = [
-  { key: 'unit_price', header: 'Đơn giá', width: 108, align: 'right' },
+  { key: 'unit_price', header: 'Đơn giá gia công', width: 136, align: 'right' },
   { key: 'subtotal', header: 'Tạm tính', width: 92, align: 'right' },
 ].map((column) => ({ ...column, sortable: false }) as LinesTableColumn)
 

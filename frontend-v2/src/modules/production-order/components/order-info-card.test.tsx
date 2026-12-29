@@ -46,29 +46,29 @@ describe('Thông tin chung của đơn đã gửi (plan điều 63, 72)', () => 
     expect(screen.queryByText(/so với yêu cầu/)).toBeNull()
   })
 
-  it('trường chưa có giá trị vẫn hiện nhãn và ghi Chưa có, chỉ dòng Tách từ đơn được ẩn', async () => {
+  it('trường chưa có giá trị vẫn hiện nhãn và nói rõ chưa có gì', async () => {
     const empty = { approved_at: null, material_ready_all_date: null, last_receipt_date: null, last_return_date: null }
-    const { unmount } = card(await sample({ ...empty, split_from: null }, { qty_ordered: '500', qty_received: '0' }))
-    for (const label of ['Ngày đủ duyệt 7 bộ phận', 'Ngày đủ NVL theo bộ phận', 'Ngày nơi gia công nhập kho gần nhất']) {
-      expect(fact(label)).toHaveTextContent(`${label}Chưa có`)
-    }
-    expect(fact('Ngày nhận hàng về gần nhất')).toHaveTextContent('Chưa có, đã nhận 0/')
-    expect(screen.queryByText('Tách từ đơn')).toBeNull()
+    const { unmount } = card(await sample({ ...empty, split_from: null }))
+    expect(fact('Ngày đủ duyệt 7 bộ phận')).toHaveTextContent('Chưa đủ duyệt')
+    expect(fact('Ngày đủ NVL theo bộ phận')).toHaveTextContent('Bộ phận chưa ghi đủ')
+    expect(fact('NCC nhập kho gần nhất')).toHaveTextContent('Chưa nhập')
+    expect(fact('Nhận hàng về gần nhất')).toHaveTextContent('Chưa nhận')
+    expect(fact('Tách từ đơn')).toHaveTextContent(/Không$/)
     unmount()
     card(await sample({ split_from: { id: 9, code: 'DHSX00009' } }))
     expect(screen.getByRole('link', { name: 'DHSX00009' })).toBeInTheDocument()
   })
 
-  it('kiểm tra NCC: đúng, khác nơi đề xuất kèm mã hàng, không có yêu cầu', async () => {
+  it('kiểm tra NCC: đúng, khác nơi đề xuất kèm mã hàng, không có nơi đề xuất', async () => {
     const line = { request_line_id: 1, request_code: 'YCSX00001', product_code: 'HH-A' }
     const first = card(await sample({ processor_name: 'Nơi A' }, { ...line, wish_processor_name: 'Nơi A' }))
-    expect(fact('Kiểm tra NCC')).toHaveTextContent(/Đúng$/)
+    expect(fact('Kiểm tra NCC')).toHaveTextContent('Đúng nơi đề xuất')
     first.unmount()
     const second = card(await sample({ processor_name: 'Nơi A' }, { ...line, wish_processor_name: 'Nơi B' }))
     expect(fact('Kiểm tra NCC')).toHaveTextContent('Khác nơi đề xuất: HH-A')
     second.unmount()
     card(await sample({}, { request_line_id: null, request_code: '', wish_processor_name: '' }))
-    expect(fact('Kiểm tra NCC')).toHaveTextContent('Không có yêu cầu')
+    expect(fact('Kiểm tra NCC')).toHaveTextContent('Không có nơi đề xuất')
     expect(fact('Từ yêu cầu')).toHaveTextContent('Lập trực tiếp')
   })
 
@@ -77,9 +77,9 @@ describe('Thông tin chung của đơn đã gửi (plan điều 63, 72)', () => 
     expect(fact('Ngày giờ lập đơn')).toHaveTextContent('26/12/2026 15:56:03')
   })
 
-  it('số ngày gửi NCC kèm nhãn Trễ đơn', async () => {
+  it('số ngày gửi đơn NCC kèm nhãn Trễ đơn', async () => {
     card(await sample({ sent_date: '2026-12-27', delay_days: 8, warning: 'late' }))
-    expect(fact('Số ngày gửi NCC')).toHaveTextContent('8 ngày sau ngày lập đơnTrễ đơn')
+    expect(fact('Số ngày gửi đơn NCC')).toHaveTextContent('8 ngàyTrễ đơn')
   })
 
   it('chỉ xem: không ô nào có khung nhập, không chữ Tự lưu', async () => {

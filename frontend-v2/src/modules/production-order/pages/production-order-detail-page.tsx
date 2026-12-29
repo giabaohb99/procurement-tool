@@ -35,7 +35,7 @@ import { APPROVAL_STATE } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
 import { useOrderDraft } from '../hooks/use-order-draft'
 import { useOrderMutations, useOrderPrefill, useProductionOrder } from '../hooks/use-production-orders'
-import type { ProductionOrderDetail } from '../types/production-order'
+import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
 import { isNotFound, isStaleDocument } from '../utils/api-error'
 
 /**
@@ -134,6 +134,11 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
     } catch {
       //  Lỗi đã được hook báo; ô chọn theo số máy chủ nên tự trở về người cũ.
     }
+  }
+  /** Ba ngày của đơn nháp cũng tự lưu; đang gõ dở ô khác thì đi theo số phiên bản vừa tăng. Lỗi để ô ngày tự báo. */
+  const changeDraftDates = async (value: OrderDatesPatch) => {
+    const saved = await patchDates.mutateAsync(value)
+    draft.followOwnChange(saved.content_version)
   }
   const submitVersion = async (version: number | undefined) => {
     try {
@@ -320,7 +325,12 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             onStatusAuto={actions.can_change_status ? () => void run(() => statusAuto.mutateAsync()) : undefined}
           />
           {editable ? (
-            <OrderDraftInfoCard draft={draft} order={order} owner={<OrderOwnerField order={order} onChange={(id) => void changeOwner(id)} />} />
+            <OrderDraftInfoCard
+              draft={draft}
+              order={order}
+              onPatchDates={changeDraftDates}
+              owner={<OrderOwnerField order={order} onChange={(id) => void changeOwner(id)} />}
+            />
           ) : (
             <OrderInfoCard
               order={order}
