@@ -273,6 +273,12 @@ class ProductionDeptField(Base, AuditMixin):
     options: Mapped[list | None] = mapped_column(JSON, nullable=True)
     sort_order: Mapped[int] = mapped_column(SmallInteger, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    #  Plan điều 66 (sxdh840): nhóm hiển thị trên khung ghi, nhãn ngắn trong nhóm, ô ở bảng cấu thành (hàng, cột).
+    group_code: Mapped[str] = mapped_column(String(30), default="", server_default="")
+    group_name: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    short_label: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    grid_row: Mapped[str] = mapped_column(String(20), default="", server_default="")
+    grid_col: Mapped[str] = mapped_column(String(20), default="", server_default="")
 
 
 class ProductionOrderDeptInfo(Base, AuditMixin):

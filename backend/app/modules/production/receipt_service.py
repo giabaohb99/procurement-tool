@@ -76,7 +76,8 @@ def default_warehouses(db: Session, order: ProductionOrder) -> dict:
 
 def allowed_warehouses(db: Session, order: ProductionOrder) -> dict[str, set[int]]:
     """Plan điều 61, L18: kho mà mỗi chỗ của lần nhập được nhận. `processor` là kho thuộc nơi gia công của đơn, `company` là
-    kho thuộc công ty của đơn; thuộc tính theo kho vật lý cha, kho cũ chưa xếp (không cha) theo chính nó. Một câu."""
+    kho thuộc công ty của đơn; thuộc tính theo kho vật lý cha, kho cũ chưa xếp (không cha) theo chính nó. Kho ngừng dùng không
+    nhận (rà Agent 4). Một câu."""
     from sqlalchemy import or_
 
     from app.core.stock_codes import WarehouseType
@@ -90,7 +91,7 @@ def allowed_warehouses(db: Session, order: ProductionOrder) -> dict[str, set[int
     is_company = and_(wtype == int(WarehouseType.COMPANY), company == order.company_id)
     rows = (db.query(Warehouse.id, is_processor)
             .outerjoin(parent, parent.id == Warehouse.parent_id)
-            .filter(or_(is_processor, is_company)).all())
+            .filter(or_(is_processor, is_company), Warehouse.is_active.is_(True)).all())
     out: dict[str, set[int]] = {"processor": set(), "company": set()}
     for wid, processor in rows:
         out["processor" if processor else "company"].add(wid)

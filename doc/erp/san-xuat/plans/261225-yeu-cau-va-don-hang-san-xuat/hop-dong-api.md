@@ -435,6 +435,8 @@ Cách chia (mẫu BG, CTM ở bản mẫu 2.1):
 | QLDL | `POLICY` *Chính sách* (Mã số chính sách giá, Hóa đơn lấy từ NCC); `NOTE` |
 | Giá vốn, Quản lý sản xuất | `NOTE` |
 
+Nhóm, nhãn ngắn, hàng, cột là cột của `tab_production_dept_field` (`group_code`, `group_name`, `short_label`, `grid_row`, `grid_col`, migration sxdh840 điền cho các ô đang có và đặt lại thứ tự của chúng; quản trị đổi trong bảng thì màn đổi theo). Seed chỉ điền ô còn trống nhóm, không đè nhóm quản trị đã đặt.
+
 Bảng cấu thành: hàng `internal` *Nội bộ*, `tax` *Thuế*; cột `own` *Bên mình*, `customer` *Khách hàng*, `processor` *NCC*. Hàng Thuế không có ô Khách hàng. Ô do quản trị thêm sau mà chưa có nhóm thì vào nhóm `OTHER` *Khác* ở cuối. Khóa ô, kiểu ô và giá trị đã ghi không đổi.
 
 **Sửa ngày đủ sau khi khối đã duyệt (plan điều 61, L16, bản 0.5).** Khung trả thêm `can_edit_dates`: đúng khi khối có hai ngày đủ (`has_ready_dates`), phần đã khóa (`locked`), đơn chưa đóng, chưa hủy, và người xem là người được giao việc duyệt nhánh này trên phiên mới nhất (đã duyệt hay chưa đều được). Khi `can_edit` đúng thì sửa ngày bằng `PUT` như cũ.
@@ -619,7 +621,7 @@ Thẻ bày lại (plan điều 64, bản 0.6). Không đổi cách tính tiền;
 | Trường | Ý nghĩa |
 |---|---|
 | `split` | `{"paid", "pending", "unrequested"}`: ba phần không chồng nhau, cộng lại đúng bằng `payable` (tổng phải trả gồm thuế). `paid` đã trả; `pending` đang đề nghị (nằm trong yêu cầu thanh toán còn sống chưa chi: nháp, chờ duyệt, đã duyệt); `unrequested` phần còn lại |
-| `entries[]` thêm | `invoice_no` (rỗng thì màn ghi *Chưa có số hóa đơn*); `creator_name` người lập lần nhập; `paid`, `pending`, `unrequested` ba phần của khoản (cộng lại bằng `total` của khoản); `payment_requests[]` các yêu cầu thanh toán chạm khoản: `id`, `code`, `status`, `status_label`, `amount` (phần của khoản này) |
+| `entries[]` thêm | `invoice_no` (rỗng thì màn ghi *Chưa có số hóa đơn*); `creator_name` người lập lần nhập trên đơn (cũng là người lập phiếu kho máy sinh từ lần nhập đó; họ tên, không có hồ sơ nhân sự thì email); `paid`, `pending`, `unrequested` ba phần của khoản (cộng lại bằng `total` của khoản); `payment_requests[]` các yêu cầu thanh toán chạm khoản: `id`, `code`, `status`, `status_label`, `amount` (phần của khoản này) |
 | `unpriced_lines[]` | Dòng đã nhập hàng (số đã sản xuất lớn hơn 0) mà chưa có đơn giá: `order_line_id`, `product_code`, `qty`, `unit_name`. Màn nhắc *SXDEMO03 đã nhập 200 chai nhưng chưa có đơn giá nên chưa tính nợ* |
 | `has_content` | `true` khi có khoản phải trả, hoặc có yêu cầu thanh toán, hoặc `unpriced_lines` không rỗng; `false` thì màn ẩn cả thẻ |
 
@@ -627,6 +629,7 @@ Luật chia ba phần của một khoản:
 - `paid` = tiền đã trả của khoản, kẹp trong khoảng 0 tới `total`.
 - `pending` = phần của khoản trong các dòng yêu cầu thanh toán còn sống chưa chi, kẹp không quá `total` trừ `paid`. Một dòng yêu cầu gom nhiều khoản (cùng số đơn, số hóa đơn) thì số tiền của dòng chia lần lượt cho các khoản theo thứ tự id khoản, mỗi khoản tối đa bằng `total` của nó.
 - `unrequested` = `total` trừ hai phần trên.
+- *Đang đề nghị* tính cả yêu cầu **nháp** (chủ ý: đã có người lập yêu cầu cho khoản, chưa chi). Yêu cầu thanh toán không chi một phần: Tài chính chi thì cả yêu cầu thành *Đã chi* và tiền vào `paid` của khoản; tiền trả một phần của khoản (từ yêu cầu khác đã chi, hoặc cấn trừ) nằm ở `paid`, phần còn lại của khoản chia tiếp theo luật trên.
 - Yêu cầu bị từ chối hoặc đã hủy không tính vào `pending` (vẫn hiện trong `payment_requests[]` của khoản với nhãn trạng thái). Yêu cầu đã chi tính qua `paid` của khoản. Phiếu trả trước (`prepay`) không tính vào `pending`; khi Tài chính cấn trừ vào khoản thì hiện ở `paid`.
 - Khoản giữ số (`kept`, điều 50) chia theo số đang ghi của khoản.
 
