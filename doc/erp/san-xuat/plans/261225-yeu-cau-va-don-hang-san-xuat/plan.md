@@ -29,6 +29,7 @@
 | 0.25 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 72: Thông tin chung hiện lại đủ trường ở mọi trạng thái (chủ dự án xem trên dev, báo thiếu trường) | bao-CR-810 |
 | 0.26 | 29/12/2026 | NSU209 (A1 Điều phối) | Bản mẫu 2.7 đủ trường theo điều 72; thêm [danh-sach-truong.md](danh-sach-truong.md) làm nguồn cho thiết kế giao diện; hai ngày của NCC ghi được cả khi đơn chưa gửi | bao-CR-810 |
 | 0.27 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 73: *Đã có lịch SX* cần có cả ngày gửi đơn (rà chéo thấy đơn nháp tự đổi trạng thái) | bao-CR-810 |
+| 0.28 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 74: chi tiết dòng đủ trường ở mọi trạng thái, bảng giữ gọn khi nháp; bản mẫu sửa theo | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -596,6 +597,8 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Giờ hiện theo giờ Việt Nam.** Trên dev, đơn lập 12:44 đang hiện 05:44 vì chưa đổi từ giờ quốc tế.
 
 73. **Ghi ngày dự kiến khi chưa gửi đơn thì không đổi trạng thái.** Từ điều 72, đơn nháp ghi được *Ngày dự kiến có hàng*; luật tự đặt cũ chỉ nhìn ngày này nên đơn nháp thành *Đã có lịch SX* và mất nhãn *Đang duyệt*. Nay phải có cả ngày gửi. Ví dụ: đơn nháp ghi dự kiến 20/01 vẫn là *Nháp*; đủ duyệt, ghi ngày gửi 05/01 thì máy sang thẳng *Đã có lịch SX*. Xóa ngày gửi thì trở về *Chưa gửi đơn*.
+
+74. **Chi tiết dòng cũng đủ trường ở mọi trạng thái** (chủ dự án so đơn nháp với đơn hoàn thành: số trường phải bằng nhau). Chi tiết dòng của yêu cầu và của đơn, kể cả nháp, chờ duyệt, đã hủy, có đủ nhóm Thời gian, Tiến độ, các ô đồng bộ, Nhập kho; chưa có thì số là 0, ngày ghi *Chưa lên đơn* hoặc *Chưa có*. **Bảng** sản phẩm ngoài trang thì giữ như điều 62, 68: phiếu nháp dành chỗ cho ô nhập, chưa hiện cột tiến độ.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
