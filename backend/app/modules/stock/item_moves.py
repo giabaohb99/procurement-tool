@@ -47,7 +47,7 @@ def _page(params: dict) -> tuple[int, int]:
 
 def _sort_param(raw, default: str, allowed: tuple) -> tuple[str, bool]:
     raw = str(raw or default).strip()
-    name = raw.lstrip("-")
+    name = raw[1:] if raw.startswith("-") else raw     # chỉ nhận `tên` hoặc `-tên`; `--tên` là 400
     if name not in allowed:
         raise HTTPException(400, f"Không sắp xếp được theo {name}; dùng một trong: {', '.join(allowed)}")
     return name, raw.startswith("-")

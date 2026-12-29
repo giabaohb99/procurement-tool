@@ -51,7 +51,7 @@ def _sort(keys: list, raw, lots: dict, suppliers: dict, sites: dict, qty: dict) 
     xếp tiếp theo lô rồi kho để trang không nhảy dòng. Tên ngoài danh sách: 400."""
     raw = str(raw or "exp_date").strip()
     desc = raw.startswith("-")
-    name = raw.lstrip("-")
+    name = raw[1:] if raw.startswith("-") else raw     # chỉ nhận `tên` hoặc `-tên`; `--tên` là 400
     if name not in SORTS:
         raise HTTPException(400, f"Không sắp xếp được theo {name}; dùng một trong: {', '.join(SORTS)}")
 

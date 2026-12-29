@@ -391,7 +391,8 @@ def _is_blank(value, is_text: bool) -> bool:
     return value is None or (is_text and not str(value).strip())
 
 
-def _sort_page(rows: list[dict], params: dict, can_value: bool, default: tuple[str, str]) -> tuple[list[dict], int]:
+def _sort_page(rows: list[dict], params: dict, can_value: bool, default: tuple[str, str], *,
+               applied: dict | None = None) -> tuple[list[dict], int]:
     """Xếp, cắt trang các dòng đã gộp trong bộ nhớ, cùng luật với `core/sort_order.py` (bản rà phần C mục 3):
     ô trống luôn xuống cuối cả hai chiều; khóa phụ cố định (giảm dần như `with_stable_tiebreak`) để trang sau không lặp dòng."""
     sort_by = str(params.get("sort_by") or "").strip() or default[0]
@@ -399,14 +400,20 @@ def _sort_page(rows: list[dict], params: dict, can_value: bool, default: tuple[s
     if sort_by in MONEY_KEYS and not can_value:
         sort_by = default[0]
     #  Cột một kho vật lý ở Kho tổng (plan 261229 bản 0.3 mục 5.2): `site_<id>` đọc ô `by_site[id]`; kho không có hàng là ô trống.
-    #  Không dòng nào có ô của kho đó (kho lạ, hoặc kho đang trống) thì về cách xếp mặc định.
+    #  A1 chốt 29/12: tên cột lạ, kho lạ, kho đang trống hay vừa mất quyền thì về cách xếp mặc định, không 400; `applied` nhận
+    #  cách xếp thật đang dùng để màn vẽ đúng mũi tên ở tiêu đề cột.
     site_key = (sort_by if sort_by.startswith("site_") and rows and "by_site" in rows[0]
                 and any(sort_by[5:] in r["by_site"] for r in rows) else None)
     if site_key:
         for r in rows:
             r[site_key] = r["by_site"].get(sort_by[5:])
-    if rows and sort_by not in rows[0]:
+    if not rows or sort_by not in rows[0]:     # bảng rỗng thì không biết cột có thật không: báo cách xếp mặc định
         sort_by = default[0]
+    direction = direction if direction in ("asc", "desc") else default[1]
+    if sort_by == default[0] and str(params.get("sort_by") or "").strip() not in ("", default[0]):
+        direction = default[1]      # đã về mặc định thì chiều cũng của mặc định
+    if applied is not None:
+        applied.update(sort_by=sort_by, sort_dir=direction)
     sample = next((r.get(sort_by) for r in rows if r.get(sort_by) is not None), None)
     is_text = sample is not None and not isinstance(sample, (int, float, Decimal))
     rows.sort(key=_tiebreak, reverse=True)
@@ -968,10 +975,11 @@ def build_total_matrix(viewer: Viewer, params: dict, *, late_days: int = 7) -> d
            "defect_items": sum(1 for r in rows if r["defect_qty"] > 0),
            "short_items": sum(1 for r in rows if (r["short_qty"] or 0) > 0),
            "transit_docs": len(transits), "transit_late_docs": sum(1 for t in transits if t.days > late)}
-    page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"))
+    applied: dict = {}
+    page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"), applied=applied)
     for r in page:
         r.pop("_companies", None)
-    return {"sites": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
+    return {"sites": columns, "items": page, "total": total, **applied, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
             "can_see_incoming": viewer.can_incoming}
 
 
@@ -995,10 +1003,16 @@ def _in_last_in_range(rows: list[dict], params: dict) -> list[dict]:
 
 
 def _last_in_by_item(viewer: Viewer, params: dict) -> dict[tuple, date]:
-    """Ngày vào gần nhất của mỗi (mã, thương hiệu) trên các dòng tồn người xem thấy, cùng lọc công ty: cột và ô lọc *Nhập gần
-    nhất* ở cách xem mỗi mã."""
+    """Ngày vào gần nhất của mỗi (mã, thương hiệu) trên các dòng tồn người xem thấy, cùng lọc công ty, chỉ các ngăn cộng vào
+    tồn (`COUNTED_BUCKETS`, như cột Tổng; chuyển vào Chờ hủy hay giữ hộ không làm mã trông như mới về): ô lọc *Nhập gần nhất*
+    ở cách xem mỗi mã."""
+    tree = load_tree(viewer.db)
     out: dict[tuple, date] = {}
     for b in _balance_rows(viewer, None, company_id=param_int(params, "company_id")):
+        located = column_of(tree, b.warehouse_id)
+        if located is None or balance_bucket(tree.by_id[b.warehouse_id], located[1], b.condition,
+                                             b.owner_type) not in COUNTED_BUCKETS:
+            continue
         key = (b.product_id, b.brand_id)
         if b.last_in_date and (key not in out or b.last_in_date > out[key]):
             out[key] = b.last_in_date
@@ -1018,18 +1032,21 @@ def build_lookup(viewer: Viewer, params: dict) -> dict:
                 "arriving_qty", "avg_cost", "value", "min_qty", "level_common", "short_qty", "reorder_qty", "_companies", "scrap_value",
                 "defect_value", "matched_serial")
         rows = [{k: r[k] for k in keep} for r in rows]
-        last_in = _last_in_by_item(viewer, params)
-        for r in rows:
-            r["last_in_date"] = last_in.get((r["product_id"], r["brand_id"]))
-        rows = _in_last_in_range(rows, params)
+        if params.get("last_in_from") or params.get("last_in_to"):     # chỉ đọc lại dòng tồn khi có lọc
+            last_in = _last_in_by_item(viewer, params)
+            rows = _in_last_in_range([{**r, "last_in_date": last_in.get((r["product_id"], r["brand_id"]))} for r in rows],
+                                     params)
+            for r in rows:
+                r.pop("last_in_date", None)
         kpi = {"items_in_stock": sum(1 for r in rows if r["total_qty"] > 0), "total_value": _sum_money(viewer, rows, "value"),
                "defect_value": _sum_money(viewer, rows, "defect_value"), "scrap_value": _sum_money(viewer, rows, "scrap_value"),
                "short_items": sum(1 for r in rows if (r["short_qty"] or 0) > 0)}
-        page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"))
+        applied: dict = {}
+        page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"), applied=applied)
         for r in page:
             for k in ("_companies", "scrap_value", "defect_value"):
                 r.pop(k, None)
-        return {"mode": mode, "sites": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
+        return {"mode": mode, "sites": columns, "items": page, "total": total, **applied, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
             "can_see_incoming": viewer.can_incoming}
     rows = sub_rows(viewer, params)
     site_id, kind = param_int(params, "site_id"), param_int(params, "sub_kind")
@@ -1052,13 +1069,14 @@ def build_lookup(viewer: Viewer, params: dict) -> dict:
            "defect_value": _sum_money(viewer, [r for r in rows if r["sub_kind"] == 3], "value"),
            "scrap_value": _sum_money(viewer, [r for r in rows if r["sub_kind"] == 5], "value"),
            "short_items": len({(r["site_id"], r["product_id"]) for r in rows} & short_pairs)}
-    page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"))
+    applied: dict = {}
+    page, total = _sort_page(rows, params, viewer.can_value, ("product_code", "asc"), applied=applied)
     for r in page:
         for k in ("_companies", "_defect", "_pending"):
             r.pop(k, None)
     columns = [{"id": s.id, "code": s.code, "name": s.name, "kind": site_kind(s), "sub_kind": None, "counted": True}
                for s in tree.all_sites()]
-    return {"mode": mode, "sites": columns, "items": page, "total": total, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
+    return {"mode": mode, "sites": columns, "items": page, "total": total, **applied, "kpi": kpi, "can_see_value": viewer.can_value, "scope_message": viewer.scope_message,
             "can_see_incoming": viewer.can_incoming}
 
 

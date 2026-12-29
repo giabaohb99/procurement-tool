@@ -7,6 +7,7 @@ Hai việc:
   nằm ở tệp này: `lot_pick_order` giữ thứ tự, `fill_lots_by_expiry` giữ phạm vi và cách chia, `refresh_auto_lots` chia lại
   lúc xác nhận. Phòng trả lời khác thì chỉ sửa ở đây; không nơi nào khác tự xếp lô.
 """
+from contextlib import contextmanager
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -144,17 +145,19 @@ def _may_create(doc_type: int, line: dict) -> bool:
 
 
 def resolve_typed_lots(db: Session, lines: list[dict], *, doc_type: int, warehouse_id: int | None,
-                       partner_id: int | None, actor_id: int) -> None:
+                       partner_id: int | None, actor_id: int) -> list[int]:
     """Dòng gửi `lot_no` mà `lot_id` trống: sửa tại chỗ thành `lot_id` (plan 261229 mục 4, 6; mục 9 điểm 1, 3).
 
     Phiếu nhập, dòng tăng của điều chỉnh:
     - phiếu có nhà cung cấp X: có lô đúng (mã, số lô, X) thì gắn; chỉ có lô của nơi khác hoặc chưa ghi nơi làm ra thì
       `LotAmbiguous` (chọn lô đó, hoặc tạo lô mới cho X); chưa có lô nào thì tạo cho X;
-    - phiếu không có nhà cung cấp: đúng một lô thì gắn, từ hai lô thì `LotAmbiguous`, chưa có thì tạo;
+    - phiếu không có nhà cung cấp: đúng một lô (của bất kỳ nơi nào, kể cả chưa ghi nơi) thì gắn, từ hai lô thì
+      `LotAmbiguous`, chưa có thì tạo;
     - `lot_create_new: true` (người dùng đã chọn ở hộp hỏi): tạo / dùng lô của chính X.
     Phiếu xuất, chuyển chỉ nhận lô đang có hàng ở kho của phiếu: một lô thì gắn, không có thì 400 nêu dòng, nhiều thì hỏi.
     Lô mới tạo qua `ensure_lots` (TỰ COMMIT, hai người cùng tạo chỉ ra một lô): gọi TRƯỚC mọi lần ghi của phiếu (đầu
-    `create_doc` / `update_doc`). Dòng không gõ số lô giữ nguyên, máy chọn lô khi xuất (`fill_lots_by_expiry`) không đổi."""
+    `create_doc` / `update_doc`). Dòng không gõ số lô giữ nguyên, máy chọn lô khi xuất (`fill_lots_by_expiry`) không đổi.
+    Trả id các lô VỪA TẠO ở lượt này, để `drop_created_on_error` gỡ khi lưu phiếu hỏng."""
     from app.modules.product.model import Product
 
     from .warehouse_tree import load_tree
@@ -169,7 +172,7 @@ def resolve_typed_lots(db: Session, lines: list[dict], *, doc_type: int, warehou
             raise HTTPException(400, f"Dòng {index}: số lô dài quá {LOT_NO_MAX} ký tự")
         typed.append((index, line, lot_no, raw["lot_mfg_date"], raw["lot_exp_date"], bool(raw["lot_create_new"])))
     if not typed:
-        return
+        return []
     stocked_ids: set[int] | None = None
     to_create: list[tuple] = []
     for index, line, lot_no, mfg, exp, create_new in typed:
@@ -190,23 +193,47 @@ def resolve_typed_lots(db: Session, lines: list[dict], *, doc_type: int, warehou
                 raise LotAmbiguous(index, lot_no, [_candidate(lot, _supplier_names(db, found)) for lot in found], False)
             line["lot_id"] = found[0].id
             continue
-        own = [lot for lot in found if int(lot.supplier_id or 0) == int(partner_id or 0)]
-        if own:
-            line["lot_id"] = own[0].id
-        elif create_new or not found:
+        if partner_id:
+            own = [lot for lot in found if int(lot.supplier_id or 0) == int(partner_id)]
+            if own:
+                line["lot_id"] = own[0].id
+            elif create_new or not found:
+                to_create.append((line, lot_no, mfg, exp))
+            else:
+                raise LotAmbiguous(index, lot_no, [_candidate(lot, _supplier_names(db, found)) for lot in found], True)
+        #  Phiếu không có nhà cung cấp (chốt 3, Agent 4 rà 29/12): lô chưa ghi nơi làm ra KHÔNG được coi là lô của phiếu.
+        elif not found:
             to_create.append((line, lot_no, mfg, exp))
-        elif not partner_id and len(found) == 1:
+        elif len(found) == 1:
             line["lot_id"] = found[0].id
         else:
-            raise LotAmbiguous(index, lot_no, [_candidate(lot, _supplier_names(db, found)) for lot in found],
-                               bool(partner_id))
+            raise LotAmbiguous(index, lot_no, [_candidate(lot, _supplier_names(db, found)) for lot in found], False)
+    created: list[int] = []
     for line, lot_no, mfg, exp in to_create:
         product = db.get(Product, line["product_id"])
         if product is None:
             raise HTTPException(400, "Không thấy mã hàng của dòng")
+        existed = _find_lot(db, product.id, partner_id or None, lot_no) is not None
         lot = ensure_lots(db, product, partner_id or None, [{"lot_no": lot_no, "mfg_date": mfg, "exp_date": exp}],
                           actor_id)[0]
         line["lot_id"] = lot.id
+        if not existed:
+            created.append(lot.id)
+    return created
+
+
+@contextmanager
+def drop_created_on_error(db: Session, created: list[int]):
+    """Lưu phiếu hỏng sau khi `resolve_typed_lots` đã tạo lô (đã commit): bỏ phần dở của phiếu rồi gỡ các lô vừa tạo ở lượt
+    này mà chưa ai dùng, để lỗi ở dòng khác không để lại lô rác (Agent 4 rà 29/12, mục 3)."""
+    try:
+        yield
+    except Exception:
+        if created:     # không tạo lô thì để nguyên như cũ, nơi gọi tự lo giao dịch
+            db.rollback()
+            if drop_orphan_lots(db, created):
+                db.commit()
+        raise
 
 
 def _alnum_key(value: str) -> str:
@@ -238,7 +265,7 @@ def match_lots(db: Session, product_id: int, lot_no: str, visible) -> dict:
 
 def drop_orphan_lots(db: Session, lot_ids) -> int:
     """Xóa các lô không còn ai dùng (plan 0.2 mục 9 điểm 8): không dòng sổ, không dòng tồn, không dòng phiếu (`lot_id`,
-    `to_lot_id`), không số seri. Gọi sau khi xóa phiếu nháp hoặc đổi dòng sang lô khác, để số lô gõ sai không thành lô rác.
+    `to_lot_id`), không số seri, chưa ai chăm (tệp đính kèm, sửa tay, CAS, ghi chú Lab, ghi chú, cờ không dùng được). Gọi sau khi xóa phiếu nháp hoặc đổi dòng sang lô khác, để số lô gõ sai không thành lô rác.
     Lô còn chỗ dùng thì để yên, không báo lỗi. Không commit."""
     from .model import StockLedger, StockSerial
 
@@ -250,11 +277,23 @@ def drop_orphan_lots(db: Session, lot_ids) -> int:
     for column in (StockLedger.lot_id, StockBalance.lot_id, StockDocLine.lot_id, StockDocLine.to_lot_id,
                    StockSerial.lot_id):
         used |= {lot_id for (lot_id,) in db.query(column).filter(column.in_(ids)).distinct()}
-    gone = ids - used
-    for lot in db.query(StockLot).filter(StockLot.id.in_(gone or {0})).all():
+    from app.modules.attachment.model import FileLink
+    from app.modules.audit.model import AuditLog
+
+    left = ids - used
+    #  Lô người dùng đã chăm thì giữ (A1 chốt 29/12): có tệp đính kèm, hoặc đã sửa tay ở hộp Chi tiết lô (nhật ký `stock_lot`
+    #  update), hoặc đã ghi CAS, ghi chú Lab, ghi chú, hoặc đã đánh dấu không dùng được.
+    touched = {i for (i,) in db.query(FileLink.entity_id).filter(FileLink.entity == "stock_lot", FileLink.entity_id.in_(left or {0}))}
+    touched |= {i for (i,) in db.query(AuditLog.entity_id).filter(AuditLog.entity == "stock_lot", AuditLog.action == "update",
+                                                                   AuditLog.entity_id.in_(left or {0}))}
+    count = 0
+    for lot in db.query(StockLot).filter(StockLot.id.in_((left - touched) or {0})).all():
+        if (lot.cas_no or "").strip() or (lot.lab_note or "").strip() or (lot.note or "").strip() or lot.is_usable is False:
+            continue
         db.delete(lot)
+        count += 1
     db.flush()
-    return len(gone)
+    return count
 
 
 # ── Giá dòng đếm lô lạ ──────────────────────────────────────────────────────────────────────────────
