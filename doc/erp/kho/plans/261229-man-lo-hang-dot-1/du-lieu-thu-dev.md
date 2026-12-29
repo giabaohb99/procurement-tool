@@ -5,8 +5,8 @@ Tệp do `python -m app.seed_lo_hang_mau --ghi-bang <tệp>` ghi ra, đừng s�
 Dữ liệu thử màn Lô hàng, dựng ngày 29/12/2026; cột *còn ngày* tính theo ngày này (dựng lại hôm khác thì
 số lượng giữ nguyên, số ngày còn trừ đi số ngày đã qua). Mọi mã hàng LHDEMO01..05, kho LHDEMOA và LHDEMOB.
 
-- Bốn ô số khi gõ `LHDEMO` vào ô tìm, KHO_QL (mọi kho của công ty): Lô còn hàng **27**, Sắp hết hạn **1**, Đã hết hạn **1**, Không dùng được **1**
-- Bốn ô số khi gõ `LHDEMO` vào ô tìm, KHO_TK (chỉ kho LHDEMOA): Lô còn hàng **25**, Sắp hết hạn **1**, Đã hết hạn **1**, Không dùng được **1**
+- Bốn ô số khi gõ `LHDEMO` vào ô tìm, KHO_QL (mọi kho của công ty): Lô còn hàng **29**, Sắp hết hạn **1**, Đã hết hạn **1**, Không dùng được **1**
+- Bốn ô số khi gõ `LHDEMO` vào ô tìm, KHO_TK (chỉ kho LHDEMOA): Lô còn hàng **27**, Sắp hết hạn **1**, Đã hết hạn **1**, Không dùng được **1**
 
 | Ca | Lô | Mã hàng | Nơi làm ra | Hạn dùng (còn ngày) | Tồn KHO_QL | Đang ở (KHO_QL) | Tồn KHO_TK | Seri |
 |---|---|---|---|---|---|---|---|---|
@@ -38,6 +38,8 @@ số lượng giữ nguyên, số ngày còn trừ đi số ngày đã qua). M�
 | D8, D9 | LHD-NHIEU-PHIEU | LHDEMO04 | chưa ghi | 02/02/2028 (400) | 82 | Kho DEMO lô hàng A (thủ kho được giao): 82 | 82 |  |
 | D11 | LHD-KHONG-NOI | LHDEMO05 | chưa ghi | 14/11/2027 (320) | 11 | Kho DEMO lô hàng A (thủ kho được giao): 11 | 11 |  |
 | D11 | LHD-NOI-KHAC | LHDEMO05 | Nơi làm ra DEMO 2 | 25/10/2027 (300) | 9 | Kho DEMO lô hàng A (thủ kho được giao): 9 | 9 |  |
+| D11 | LHD-TRUNG-TRONG | LHDEMO05 | chưa ghi | 04/11/2027 (310) | 4 | Kho DEMO lô hàng A (thủ kho được giao): 4 | 4 |  |
+| D11 | LHD-TRUNG-TRONG | LHDEMO05 | Nơi làm ra DEMO 2 | 09/11/2027 (315) | 5 | Kho DEMO lô hàng A (thủ kho được giao): 5 | 5 |  |
 | D12 | L-0512 | LHDEMO05 | chưa ghi | 24/11/2027 (330) | 6 | Kho DEMO lô hàng A (thủ kho được giao): 6 | 6 |  |
 
 Chi tiết thêm:
@@ -47,3 +49,4 @@ Chi tiết thêm:
 - D9: mã LHDEMO04 có 34 phiếu kho (một phiếu chưa ghi lô, 33 phiếu của lô LHD-NHIEU-PHIEU: 17 nhập, 16 xuất).
 - D7: lô LHD-SERI có năm số seri LHDSR0001 tới LHDSR0005.
 - D11, D12 dùng cho ca gõ số lô trên phiếu nhập: mã LHDEMO05 chỉ có L-0512; mã LHDEMO01 có cả L-0512 và L0512.
+- D11, chốt 3: mã LHDEMO05 có hai lô LHD-TRUNG-TRONG, một lô chưa ghi nơi làm ra và một lô của Nơi làm ra DEMO 2.

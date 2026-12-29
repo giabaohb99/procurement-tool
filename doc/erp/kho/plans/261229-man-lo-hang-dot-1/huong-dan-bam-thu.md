@@ -2,6 +2,7 @@
 
 | Bản | Ngày | Người viết | Nội dung |
 |---|---|---|---|
+| 0.2 | 29/12/2026 | Agent 5 | Thêm ca LHD-TRUNG-TRONG (chốt 3) ở bài 10, bài 11 cho KHO_KT và người không có quyền kho (Agent 4 đề nghị) |
 | 0.1 | 29/12/2026 | Agent 5 | Mười bài bấm thử trên dữ liệu `seed_lo_hang_mau` |
 
 Dữ liệu: chạy `python -m app.seed_lo_hang_mau --ghi-bang <tệp>` trên dev. Số liệu đầy đủ ở `du-lieu-thu-dev.md` cùng thư mục.
@@ -13,7 +14,7 @@ Mở màn: Kho, nhóm Tồn kho, **Lô hàng**.
 ## Bài 1. Bốn ô số (KHO_QL)
 
 Gõ `LHDEMO` vào ô *Tìm số lô, mã, tên hàng...*.
-Phải thấy bốn ô: **Lô còn hàng 27**, **Sắp hết hạn (30 ngày) 1**, **Đã hết hạn 1**, **Không dùng được 1**.
+Phải thấy bốn ô: **Lô còn hàng 29**, **Sắp hết hạn (30 ngày) 1**, **Đã hết hạn 1**, **Không dùng được 1**.
 Bấm ô *Đã hết hạn*: bảng chỉ còn lô LHD-HET-HAN, bốn số không đổi. Tick *Gồm lô đã hết hàng*: bốn số vẫn không đổi.
 
 ## Bài 2. Một lô ở hai kho (KHO_QL)
@@ -53,7 +54,7 @@ Mở mã LHDEMO04: chân thẻ có dòng *Chưa ghi lô* **7** và dòng Tổng 
 
 ## Bài 9. Phạm vi thủ kho (KHO_TK)
 
-Đổi sang KHO_TK, gõ `LHDEMO`: **Lô còn hàng 25** (không thấy LHD-KHONG-HAN và lô LHD-TRUNG của nơi làm ra 2, vì chỉ nằm ở
+Đổi sang KHO_TK, gõ `LHDEMO`: **Lô còn hàng 27** (không thấy LHD-KHONG-HAN và lô LHD-TRUNG của nơi làm ra 2, vì chỉ nằm ở
 LHDEMOB). LHD-HAI-KHO chỉ còn Tồn **60**, *Đang ở* không lộ tên kho B.
 Dán đường dẫn chi tiết lô LHD-KHONG-HAN (chép từ phiên KHO_QL): màn ghi *Không tìm thấy lô*.
 
@@ -66,3 +67,14 @@ Lập phiếu nhập, mã LHDEMO05, nhà cung cấp *Nơi làm ra DEMO 1*:
 
 Đổi mã thành LHDEMO01, không chọn nhà cung cấp, gõ `L0512`: máy gắn luôn lô L0512, không hỏi (mã này có cả L-0512 và L0512).
 Gõ `LHD-TRUNG` khi phiếu không có nhà cung cấp: máy hiện hai lô trùng để chọn.
+
+Đổi lại mã LHDEMO05, không chọn nhà cung cấp, gõ `LHD-TRUNG-TRONG` (một lô chưa ghi nơi làm ra, một lô của Nơi làm ra DEMO 2):
+máy phải **hỏi** chọn lô nào, không tự gắn lô chưa ghi nơi làm ra. Bỏ qua hộp hỏi mà lưu thẳng (gọi API không chọn lô): **409**,
+phiếu không lưu một phần.
+
+## Bài 11. Vai không được sửa, vai không có quyền kho
+
+- **KHO_KT**: mở chi tiết lô LHD-HAI-KHO. Xem được mọi thẻ, **không có nút Sửa**. Gọi thẳng `PATCH /api/stock/lots/<id>`: bị từ
+  chối như cũ (403).
+- **Tài khoản không có quyền xem tồn** (ví dụ SX_NONE, hoặc vai không có `stock.read`): không thấy mục *Lô hàng* trong menu; gọi
+  thẳng `GET /api/stock/lot-list`, `GET /api/stock/lots/<id>/detail`, `GET /api/stock/lots/<id>/moves`: **403**.

@@ -43,7 +43,7 @@ SUPPLIERS = [("LHDEMO-NCC1", "Nơi làm ra DEMO 1"), ("LHDEMO-NCC2", "Nơi làm 
 #  Ca của phiếu kiểm mỗi lô minh họa (cột Ca của bảng tra).
 CASE_OF = {"LHD-HAI-KHO": "D1", "LHD-HET-HAN": "D3", "LHD-SAP-HET": "D3", "LHD-KHONG-HAN": "D3", "LHD-KHONG-DUNG": "D4",
            "LHD-HET-HANG": "D5", "LHD-TRUNG": "D6", "LHD-SERI": "D7", "LHD-NHIEU-PHIEU": "D8, D9", "LHD-CO-HUY": "D10",
-           "LHD-CHI-HUY-GIU": "D10", "LHD-NOI-KHAC": "D11", "LHD-KHONG-NOI": "D11", "L-0512": "D12", "L0512": "D12"}
+           "LHD-CHI-HUY-GIU": "D10", "LHD-NOI-KHAC": "D11", "LHD-KHONG-NOI": "D11", "LHD-TRUNG-TRONG": "D11", "L-0512": "D12", "L0512": "D12"}
 
 
 class Seeder:
@@ -324,6 +324,11 @@ class Seeder:
             self.receive("D11", "LHDEMO05", "LHD-NOI-KHAC", 9, supplier="LHDEMO-NCC2", exp_days=300, days_ago=10,
                          text="lô của nơi làm ra 2")
             self.receive("D11", "LHDEMO05", "LHD-KHONG-NOI", 11, exp_days=320, days_ago=9, text="lô chưa ghi nơi làm ra")
+            #  Chốt 3, phiếu không nhà cung cấp: cùng số có một lô chưa ghi nơi làm ra và một lô của nơi làm ra 2, máy phải hỏi.
+            self.receive("D11", "LHDEMO05", "LHD-TRUNG-TRONG", 4, exp_days=310, days_ago=9,
+                         text="cùng số: lô chưa ghi nơi làm ra")
+            self.receive("D11", "LHDEMO05", "LHD-TRUNG-TRONG", 5, supplier="LHDEMO-NCC2", exp_days=315, days_ago=8,
+                         text="cùng số: lô của nơi làm ra 2", create_new=True)
         self.case("D11", "lô nơi làm khác, lô chưa ghi nơi làm ra", d11)
 
         def d12():
@@ -380,6 +385,7 @@ def table_markdown(seeder: Seeder) -> str:
     lines.append("- D9: mã LHDEMO04 có 34 phiếu kho (một phiếu chưa ghi lô, 33 phiếu của lô LHD-NHIEU-PHIEU: 17 nhập, 16 xuất).")
     lines.append("- D7: lô LHD-SERI có năm số seri LHDSR0001 tới LHDSR0005.")
     lines.append("- D11, D12 dùng cho ca gõ số lô trên phiếu nhập: mã LHDEMO05 chỉ có L-0512; mã LHDEMO01 có cả L-0512 và L0512.")
+    lines.append("- D11, chốt 3: mã LHDEMO05 có hai lô LHD-TRUNG-TRONG, một lô chưa ghi nơi làm ra và một lô của Nơi làm ra DEMO 2.")
     return "\n".join(lines)
 
 
