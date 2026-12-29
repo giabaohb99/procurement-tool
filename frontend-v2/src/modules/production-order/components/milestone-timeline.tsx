@@ -16,6 +16,8 @@ export interface Milestone {
   /** `yyyy-mm-dd`; trống là chưa có ngày. */
   date: string | null | undefined
   kind: MilestoneKind
+  /** Chữ thay ngày khi chưa có; mặc định *Chưa có ngày*. */
+  emptyText?: string
   /** Chữ phụ dưới ngày, ví dụ *3.000 / 5.000*, *1/2 đơn có ngày*. */
   note?: ReactNode
   /** Ô sửa ngày đặt ngay trên mốc, thay cho chữ ngày (popup dòng đơn, plan điều 68). */
@@ -98,7 +100,7 @@ export function MilestoneTimeline({ items, title = 'Thời gian' }: { items: Mil
                     late && 'text-destructive',
                   )}
                 >
-                  {item.date ? formatDate(item.date) : 'Chưa có ngày'}
+                  {item.date ? formatDate(item.date) : (item.emptyText ?? 'Chưa có ngày')}
                 </p>
                 )}
                 {item.note && <p className="text-xs text-muted-foreground">{item.note}</p>}

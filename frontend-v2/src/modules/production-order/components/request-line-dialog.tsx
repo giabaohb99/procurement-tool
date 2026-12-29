@@ -80,14 +80,17 @@ interface RequestLineDialogProps {
   onApply?: (line: RequestLineDraft) => void
   /** Danh sách nơi gia công cho ô *NCC đề xuất*; chỉ cần ở chế độ sửa. */
   processors?: RequestOption[]
-  /** Chỉ xem ở trang chi tiết: số của dòng đã lưu. `approved` bật nhóm Thời gian, Tiến độ, Theo từng đơn. */
+  /**
+   * Số của dòng đã lưu, đồng bộ từ đơn hàng; dòng mới gõ và trang tạo thì không có. `approved` là yêu cầu đã duyệt.
+   */
   saved?: { requestId: number; approved: boolean; facts: RequestLineFacts }
 }
 
 /**
- * Popup dòng của Yêu cầu sản xuất (M4; plan điều 60, 62, 68; mẫu `rLine`, `rfPop` bản 2.6). Chỉ xem: Thời gian (timeline,
- * chỉ xem), Tiến độ, Theo từng đơn (từ hai đơn), Số lượng, Thông tin thêm, Từ danh mục sản phẩm; ba nhóm đầu chỉ có khi đã
- * duyệt. Sửa (nháp, bị trả lại): Số lượng và ngày, Thông tin thêm, Từ danh mục sản phẩm. Ô lấy từ danh mục là chữ thường.
+ * Popup dòng của Yêu cầu sản xuất (M4; plan điều 60, 62, 68, 74; mẫu `rLine`, `rfPop` bản 2.7). Mọi trạng thái, kể cả trang
+ * tạo, có cùng bộ trường: Thời gian, Tiến độ, Số lượng và ngày, Thông tin thêm, Từ danh mục sản phẩm; chưa lên đơn thì số là
+ * 0, ngày ghi *Chưa lên đơn*. Riêng *Theo từng đơn* chỉ hiện khi dòng lên từ hai đơn. Lúc sửa thì ô nhập đứng trước, số
+ * đồng bộ từ đơn đứng sau. Ô lấy từ danh mục là chữ thường.
  */
 export function RequestLineDialog({
   line,
@@ -101,7 +104,8 @@ export function RequestLineDialog({
   const [draft, setDraft] = useState(line)
   const [dateInvalid, setDateInvalid] = useState(false)
   //  Giữ dòng cuối cùng trong lúc hộp chạy hiệu ứng đóng, kẻo thân hộp trống một nhịp.
-  if (useHasChanged(line) && line) {
+  //  Đang sửa thì chỉ chép lại khi sang dòng khác: trang tự tải lại giữa chừng không được đè chữ đang gõ.
+  if (useHasChanged(onApply ? (line && (line.id ?? line.key)) : line) && line) {
     setDraft(line)
     setDateInvalid(false)
   }
@@ -118,7 +122,7 @@ export function RequestLineDialog({
         //  Ô gõ được đầu tiên là ô số thùng: để hộp tự đặt con trỏ vào đó thì lỡ phím là đè mất số.
         onOpenAutoFocus={(event) => {
           event.preventDefault()
-          ;(event.currentTarget as HTMLElement).focus()
+          ;(event.currentTarget as HTMLElement).focus({ preventScroll: true })
         }}
       >
         <DialogHeader className="shrink-0 pr-8 text-left">
@@ -140,6 +144,8 @@ export function RequestLineDialog({
               dateInvalid={dateInvalid}
               onDraft={setDraft}
               onDateInvalid={setDateInvalid}
+              requestDate={requestDate}
+              saved={saved}
             />
           ) : (
             <ReadBody draft={draft} unit={unit} requestDate={requestDate} saved={saved} />
@@ -190,92 +196,27 @@ function ReadBody({
   requestDate: string
   saved?: RequestLineDialogProps['saved']
 }) {
-  const days = leadDays(requestDate, draft.need_date)
-  const facts = saved?.facts
-  const approved = Boolean(saved?.approved && facts)
   return (
     <>
-      {approved && facts && (
-        <>
-          {facts.order_count !== undefined && (
-            <MilestoneTimeline
-              items={[
-                { key: 'sent', label: 'Gửi NCC', date: facts.sent_date, kind: 'done' },
-                {
-                  key: 'material',
-                  label: 'NCC đủ NVL',
-                  date: facts.material_ready_date,
-                  kind: 'done',
-                },
-                {
-                  key: 'received',
-                  label: 'Nhận gần nhất',
-                  date: facts.last_received_date,
-                  kind: 'done',
-                  note: facts.last_received_date
-                    ? `${formatQuantity(facts.qty_received)}/${formatQuantity(draft.qty)} ${unit}`
-                    : undefined,
-                },
-                {
-                  key: 'expected',
-                  label: 'Dự kiến có hàng',
-                  date: facts.expected_date,
-                  kind: 'plan',
-                  note: facts.expected_date
-                    ? expectedCountText(facts) || undefined
-                    : facts.order_count
-                      ? undefined
-                      : 'Chưa lên đơn',
-                },
-                { key: 'need', label: 'Yêu cầu sẵn kho', date: draft.need_date, kind: 'target' },
-              ]}
-            />
-          )}
-          <FieldGroup title="Tiến độ" className="sm:grid-cols-1">
-            <ProgressBar label="Đã lên đơn" value={facts.qty_ordered} max={draft.qty} />
-            <ProgressBar label="NCC đã làm" value={facts.qty_produced} max={draft.qty} />
-            <ProgressBar label="Đã nhận về" value={facts.qty_received} max={draft.qty} />
-            <div className="mt-2 grid gap-x-4 gap-y-3 sm:grid-cols-2">
-              {/*  Bốn ô ghi trên dòng đơn hàng, đồng bộ về (plan 0.14 điều 59, L05): chỉ chữ. */}
-              <PlainField label="NCC duyệt nhãn" emptyText="Chưa có">
-                {facts.label_approval_text}
-              </PlainField>
-              <PlainField label="Khảo sát VTBB" emptyText="Chưa có">
-                {facts.packaging_survey_text}
-              </PlainField>
-              <PlainField label="Còn chờ lên đơn">{`${formatQuantity(facts.qty_remaining)} ${unit}`}</PlainField>
-              {/*  Điều 72: không ẩn trường, bằng 0 thì ghi 0. */}
-              <PlainField label="Đã bỏ, không lên đơn">{`${formatQuantity(Number(facts.qty_skipped) || 0)} ${unit}`}</PlainField>
-              <PlainField label="Đã dự trù nhãn">{facts.label_plan_text}</PlainField>
-              <PlainField label="Đã dự trù BTP">{facts.semi_plan_text}</PlainField>
-            </div>
-          </FieldGroup>
-          {saved &&
-            (facts.order_count ?? 0) > 1 &&
-            (facts.orders ? (
-              <PerOrderGroup rows={facts.orders} />
-            ) : (
-              <PerOrderFetched requestId={saved.requestId} lineId={facts.id} />
-            ))}
-        </>
-      )}
-
-      <FieldGroup title="Số lượng">
-        <PlainField label="Số yêu cầu">{`${formatQuantity(draft.qty)} ${unit}`}</PlainField>
-        <PlainField label="Theo thùng">{boxText(draft.qty, draft.pack_size)}</PlainField>
-        <PlainField label="Số ngày sản xuất" emptyText="Chưa có">
-          {days !== null && `${days} ngày`}
+      <SyncGroups draft={draft} unit={unit} saved={saved} />
+      <FieldGroup title="Số lượng và ngày" className="lg:grid-cols-3">
+        <PlainField label="Thùng">{draft.pack_size > 0 && formatQuantity(draft.qty_carton)}</PlainField>
+        <PlainField label={`Quy cách (${unit} một thùng)`} emptyText="Chưa có quy cách">
+          {draft.pack_size > 0 && draft.pack_size}
         </PlainField>
-        {!approved && (
-          <PlainField label="Yêu cầu sẵn kho">
-            {draft.need_date && formatDate(draft.need_date)}
-          </PlainField>
-        )}
+        <PlainField label={draft.unit_name || 'Chai, gói'}>
+          {formatQuantity(draft.qty)}
+          {draft.pack_size > 0 && (
+            <span className="ml-2 text-xs font-normal text-muted-foreground">{boxText(draft.qty, draft.pack_size)}</span>
+          )}
+        </PlainField>
+        <PlainField label="Ngày yêu cầu sẵn kho">{draft.need_date && formatDate(draft.need_date)}</PlainField>
+        <PlainField label="NCC đề xuất">{draft.wish_processor_name}</PlainField>
+        <LeadDays requestDate={requestDate} needDate={draft.need_date} />
       </FieldGroup>
 
       <FieldGroup title="Thông tin thêm">
         <PlainField label="Loại yêu cầu">{requestKindLabel(draft.request_kind)}</PlainField>
-        <PlainField label="NCC đề xuất">{draft.wish_processor_name}</PlainField>
         <PlainField label="Mã BDM BTP">{draft.bdm_btp_code}</PlainField>
         <PlainField label={PRICE_LABEL}>
           {draft.min_sale_price > 0 && formatUnitPrice(draft.min_sale_price)}
@@ -289,6 +230,98 @@ function ReadBody({
         </PlainField>
         {/*  Vì sao khóa và cách mở lại đã nói ở dải khóa đầu trang (plan điều 71), không lặp một câu cố định ở đây. */}
       </FieldGroup>
+    </>
+  )
+}
+
+function LeadDays({ requestDate, needDate }: { requestDate: string; needDate: string }) {
+  const days = leadDays(requestDate, needDate)
+  return (
+    <PlainField label="Số ngày sản xuất" emptyText="Chưa có">
+      {days !== null && `${days} ngày`}
+    </PlainField>
+  )
+}
+
+const NOT_ORDERED = 'Chưa lên đơn'
+
+/**
+ * Hai nhóm *Thời gian*, *Tiến độ* đồng bộ từ đơn hàng, chỉ xem, có ở mọi trạng thái (plan điều 74). Ngày và ba thanh tính
+ * trên số đang có trong hộp nên lúc sửa thì đổi theo chữ đang gõ.
+ */
+function SyncGroups({
+  draft,
+  unit,
+  saved,
+}: {
+  draft: RequestLineDraft
+  unit: string
+  saved?: RequestLineDialogProps['saved']
+}) {
+  const facts = saved?.facts
+  const ordered = Number(facts?.qty_ordered) > 0 || (facts?.order_count ?? 0) > 0
+  const emptyText = ordered ? undefined : NOT_ORDERED
+  const amount = (value: string | number | undefined) => `${formatQuantity(Number(value) || 0)} ${unit}`
+  return (
+    <>
+      <MilestoneTimeline
+        items={[
+          { key: 'sent', label: 'Gửi NCC', date: facts?.sent_date, kind: 'done', emptyText },
+          { key: 'material', label: 'NCC đủ NVL', date: facts?.material_ready_date, kind: 'done', emptyText },
+          {
+            key: 'received',
+            label: 'Nhận gần nhất',
+            date: facts?.last_received_date,
+            kind: 'done',
+            emptyText,
+            note: facts?.last_received_date
+              ? `${formatQuantity(facts.qty_received)}/${formatQuantity(draft.qty)} ${unit}`
+              : undefined,
+          },
+          {
+            key: 'expected',
+            label: 'Dự kiến có hàng',
+            date: facts?.expected_date,
+            kind: 'plan',
+            emptyText,
+            note: facts?.expected_date ? expectedCountText(facts) || undefined : undefined,
+          },
+          { key: 'need', label: 'Yêu cầu sẵn kho', date: draft.need_date, kind: 'target' },
+        ]}
+      />
+      <FieldGroup title="Tiến độ" className="sm:grid-cols-1">
+        <ProgressBar label="Đã lên đơn" value={facts?.qty_ordered ?? 0} max={draft.qty} />
+        <ProgressBar label="NCC đã làm" value={facts?.qty_produced ?? 0} max={draft.qty} />
+        <ProgressBar label="Đã nhận về" value={facts?.qty_received ?? 0} max={draft.qty} />
+        <div className="mt-2 grid gap-x-4 gap-y-3 sm:grid-cols-2">
+          {/*  Bốn ô ghi trên dòng đơn hàng, đồng bộ về (plan điều 59, L05): chỉ chữ. */}
+          <PlainField label="NCC duyệt nhãn" emptyText={NOT_ORDERED}>
+            {facts?.label_approval_text}
+          </PlainField>
+          <PlainField label="Khảo sát VTBB" emptyText={NOT_ORDERED}>
+            {facts?.packaging_survey_text}
+          </PlainField>
+          {/*  Chưa duyệt thì chưa dòng nào chờ lên đơn, số máy chủ trả lúc này chỉ là số yêu cầu. */}
+          <PlainField label="Còn chờ lên đơn" emptyText="Chưa duyệt">
+            {saved?.approved && amount(facts?.qty_remaining)}
+          </PlainField>
+          <PlainField label="Đã bỏ, không lên đơn">{amount(facts?.qty_skipped)}</PlainField>
+          <PlainField label="Đã dự trù nhãn" emptyText={emptyText}>
+            {facts?.label_plan_text}
+          </PlainField>
+          <PlainField label="Đã dự trù BTP" emptyText={emptyText}>
+            {facts?.semi_plan_text}
+          </PlainField>
+        </div>
+      </FieldGroup>
+      {saved &&
+        facts &&
+        (facts.order_count ?? 0) > 1 &&
+        (facts.orders ? (
+          <PerOrderGroup rows={facts.orders} />
+        ) : (
+          <PerOrderFetched requestId={saved.requestId} lineId={facts.id} />
+        ))}
     </>
   )
 }
@@ -368,6 +401,8 @@ function EditBody({
   dateInvalid,
   onDraft,
   onDateInvalid,
+  requestDate,
+  saved,
 }: {
   draft: RequestLineDraft
   unit: string
@@ -375,6 +410,8 @@ function EditBody({
   dateInvalid: boolean
   onDraft: (line: RequestLineDraft) => void
   onDateInvalid: (invalid: boolean) => void
+  requestDate: string
+  saved?: RequestLineDialogProps['saved']
 }) {
   const remainder = cartonRemainderText(draft)
   const patch = (values: Partial<RequestLineDraft>) => onDraft({ ...draft, ...values })
@@ -450,6 +487,7 @@ function EditBody({
             }
           />
         </EditField>
+        <LeadDays requestDate={requestDate} needDate={draft.need_date} />
       </FieldGroup>
 
       <FieldGroup title="Thông tin thêm" className="lg:grid-cols-3">
@@ -494,6 +532,7 @@ function EditBody({
           />
         </EditField>
       </FieldGroup>
+      <SyncGroups draft={draft} unit={unit} saved={saved} />
     </>
   )
 }

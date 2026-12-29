@@ -468,10 +468,10 @@ describe('sửa thẳng trên trang chi tiết (plan điều 60, L25, L26)', () 
     const { user } = openPage(routes.requestDetail(24))
     await user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
     const dialog = await screen.findByRole('dialog')
-    for (const title of ['Số lượng và ngày', 'Thông tin thêm', 'Từ danh mục sản phẩm']) {
+    //  Nháp cũng đủ nhóm như phiếu đang chạy (plan điều 74).
+    for (const title of ['Số lượng và ngày', 'Thông tin thêm', 'Thời gian', 'Tiến độ', 'Từ danh mục sản phẩm']) {
       expect(within(dialog).getByRole('region', { name: title })).toBeInTheDocument()
     }
-    expect(within(dialog).queryByRole('region', { name: 'Tiến độ' })).toBeNull()
     const date = within(dialog).getByLabelText('Ngày yêu cầu sẵn kho')
     await user.clear(date)
     await user.type(date, '15/03/2027')
@@ -948,7 +948,7 @@ describe('dòng yêu cầu: kiểu ô và ai được sửa (plan điều 59)', 
     expect(screen.queryByText(/bấm nút cây viết/)).not.toBeInTheDocument()
   })
 
-  it('popup dòng ở trang tạo: Loại yêu cầu là ô chọn Mới, Xử lý (không có lựa chọn trống); không có bốn ô ghi trên đơn', async () => {
+  it('popup dòng ở trang tạo: Loại yêu cầu là ô chọn Mới, Xử lý (không có lựa chọn trống); bốn ô ghi trên đơn chỉ xem', async () => {
     const { user } = await newLine()
     await user.click(screen.getByRole('button', { name: 'Chi tiết dòng 1' }))
     const dialog = await screen.findByRole('dialog')
@@ -961,9 +961,10 @@ describe('dòng yêu cầu: kiểu ô và ai được sửa (plan điều 59)', 
     ])
     await user.click(screen.getByRole('option', { name: 'Xử lý' }))
     expect(kind).toHaveTextContent('Xử lý')
-    //  Bốn ô ghi trên đơn hàng không có ở trang tạo (plan 0.14).
+    //  Bốn ô ghi trên đơn hàng: ở yêu cầu chỉ là chữ, không gõ được (plan điều 59, 74).
     for (const label of ['NCC duyệt nhãn', 'Khảo sát VTBB', 'Đã dự trù nhãn', 'Đã dự trù BTP']) {
-      expect(within(dialog).queryByText(label)).toBeNull()
+      expect(within(dialog).getByText(label).parentElement).toHaveTextContent(`${label}Chưa lên đơn`)
+      expect(within(dialog).queryByLabelText(label)).toBeNull()
     }
     //  Popup sửa được cả ba ô số lượng, cùng cách tính với bảng.
     const field = (label: string) => within(dialog).getByLabelText(label)
@@ -980,7 +981,7 @@ describe('dòng yêu cầu: kiểu ô và ai được sửa (plan điều 59)', 
     expect(screen.getByRole('textbox', { name: 'Số thùng dòng 1' })).toHaveValue('12,5')
   })
 
-  it('duyệt nhãn, khảo sát, hai mã dự trù ghi trên đơn hàng: yêu cầu không có ô chọn; đã duyệt thì hiện chữ đồng bộ, nháp thì ẩn', async () => {
+  it('duyệt nhãn, khảo sát, hai mã dự trù ghi trên đơn hàng: yêu cầu không có ô chọn; đã duyệt hay nháp đều chỉ là chữ', async () => {
     const { user } = openPage(routes.requestDetail(12))
     await user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
     const dialog = await screen.findByRole('dialog')
@@ -994,7 +995,8 @@ describe('dòng yêu cầu: kiểu ô và ai được sửa (plan điều 59)', 
     await draft.user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
     const draftDialog = await screen.findByRole('dialog')
     for (const label of ['NCC duyệt nhãn', 'Khảo sát VTBB', 'Đã dự trù nhãn']) {
-      expect(within(draftDialog).queryByText(label)).toBeNull()
+      expect(within(draftDialog).getByText(label)).toBeInTheDocument()
+      expect(within(draftDialog).queryByLabelText(label)).toBeNull()
     }
   })
 })

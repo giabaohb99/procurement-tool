@@ -186,6 +186,8 @@ function RequestDetail({
   const openLine = openLineIndex === null ? undefined : request.lines[openLineIndex]
   const openDraftLine =
     editable && openLineIndex !== null ? (draft.values.lines[openLineIndex] ?? null) : null
+  //  Dòng mới gõ, chưa lưu thì chưa có số đồng bộ từ đơn.
+  const savedDraftLine = openDraftLine?.id ? request.lines.find((line) => line.id === openDraftLine.id) : undefined
   //  Đơn liên kết, nhập kho chỉ có sau khi duyệt (plan điều 60): yêu cầu chưa duyệt thì ẩn hai thẻ.
   const approved = request.approved_at != null
 
@@ -434,6 +436,7 @@ function RequestDetail({
             lineNumber={(openLineIndex ?? 0) + 1}
             requestDate={draft.requestDate}
             processors={draft.processors}
+            saved={savedDraftLine && { requestId: request.id, approved: false, facts: savedDraftLine }}
             onClose={() => setOpenLineIndex(null)}
             onApply={(line) => openLineIndex !== null && draft.changeLine(openLineIndex, line)}
           />

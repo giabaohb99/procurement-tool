@@ -134,5 +134,6 @@ describe.each([
     for (const label of ['Còn lại chưa SX', 'Đã trả hàng', 'Hóa đơn chưa nhận về', 'Nhập kho nhiều lần', 'Đã sản xuất', 'Nhận gần nhất', 'Đơn giá gia công']) {
       expect(seen['nháp']).toContain(label)
     }
-  })
+    //  Mở lần lượt nhiều trang nên cần lâu hơn giờ mặc định khi máy đang nặng.
+  }, 30_000)
 })
