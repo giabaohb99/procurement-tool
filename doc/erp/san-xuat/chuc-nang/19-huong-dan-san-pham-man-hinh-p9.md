@@ -61,6 +61,7 @@ Tên cũ **Duyệt mã nhà cung cấp** đã đổi thành **Mã nhà cung cấ
 ## 3. Bản sửa, xóa nháp, vòng đời (bài *Lập bản sửa từ bản đang hiệu lực và xóa bản nháp*)
 
 - **Lập bản sửa** ở bản Hiệu lực (cần `bom.create`): chép thành bản Nháp mới. Bản sửa lên hiệu lực thì bản cũ vẫn còn hiệu lực; muốn dùng bản mới thì bấm **Đặt mặc định** (duoc-CR-923). Bấm lại khi bản sửa đã có thì mở lại bản đó, thông báo nêu người sửa lần cuối.
+- **Nhân bản** ở bản mọi trạng thái (cần `bom.create`, duoc-CR-930): nút trên trang bản hoặc trong menu ba chấm của dòng; chép thành bản Nháp mới và mở để sửa. Khác **Lập bản sửa**: không thay cho bản nào, đổi được **Làm tại**, **Mục đích**, **Công ty**, và bấm bao nhiêu lần ra bấy nhiêu bản.
 - **Đổi trạng thái** (cần `bom.approve`, duoc-CR-929): nút xổ xuống trên trang bản, bản Nháp đổi sang **Hiệu lực**, bản Hiệu lực đổi sang **Hết hiệu lực** (bắt buộc lý do). Người lập không có quyền này thì không thấy nút. Bản lên hiệu lực thì người lập và người sửa cuối nhận chuông. Không có bước gửi duyệt hay trả lại.
 - **Xóa nháp** (cần `bom.delete`): menu ba chấm cột **Thao tác** ở tab Định mức của trang mã (menu làm mọi việc của bản theo trạng thái và quyền), hoặc trong trang bản **Thao tác khác ▸ Xóa nháp**, hộp **Xóa bản nháp**, báo *Đã xóa bản nháp*. Chỉ bản Nháp.
 - **Đặt mặc định** và luật của Hết hiệu lực giữ như [`17`](17-huong-dan-san-pham-dinh-muc-ma-nha-cung-cap.md) mục 3.

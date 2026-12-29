@@ -44,18 +44,24 @@ describe('getBomEditActions', () => {
     expect(getBomEditActions(s(BOM_STATUS_CODE.DRAFT), only('bom.write'))).toEqual(['edit'])
     expect(getBomEditActions(s(BOM_STATUS_CODE.DRAFT), only('bom.read', 'bom.approve'))).toEqual([])
   })
-  it('pending: locked for everyone', () => {
-    expect(getBomEditActions(s(BOM_STATUS_CODE.PENDING), all)).toEqual([])
+  it('pending: content is locked for everyone, copying is still fine', () => {
+    expect(getBomEditActions(s(BOM_STATUS_CODE.PENDING), all)).toEqual(['duplicate'])
   })
   it('active: only a revision, even with every permission', () => {
-    expect(getBomEditActions(s(BOM_STATUS_CODE.ACTIVE), all)).toEqual(['revise'])
+    expect(getBomEditActions(s(BOM_STATUS_CODE.ACTIVE), all)).toEqual(['revise', 'duplicate'])
     expect(getBomEditActions(s(BOM_STATUS_CODE.ACTIVE), only('bom.write', 'bom.delete', 'bom.approve'))).toEqual([])
   })
   it('retired: only the note edit with bom.write; unknown statuses have no edit action', () => {
-    expect(getBomEditActions(s(BOM_STATUS_CODE.RETIRED), all)).toEqual(['editMeta'])
+    expect(getBomEditActions(s(BOM_STATUS_CODE.RETIRED), all)).toEqual(['editMeta', 'duplicate'])
     expect(getBomEditActions(s(BOM_STATUS_CODE.RETIRED), only('bom.read'))).toEqual([])
     expect(getBomEditActions(s(0), all)).toEqual([])
     expect(getBomEditActions(s(99), none)).toEqual([])
+  })
+  it('duplicate: every known status, only with bom.create', () => {
+    for (const status of Object.values(BOM_STATUS_CODE)) {
+      expect(getBomEditActions(s(status), only('bom.create'))).toContain('duplicate')
+      expect(getBomEditActions(s(status), only('bom.read', 'bom.write', 'bom.delete', 'bom.approve'))).not.toContain('duplicate')
+    }
   })
   it('a replacement locks the scope fields', () => {
     expect(isBomScopeLocked({ replaces_bom_id: 4 })).toBe(true)

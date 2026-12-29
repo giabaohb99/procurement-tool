@@ -1971,6 +1971,17 @@ Lịch sử mua hàng ở trang sản phẩm và trang nhà cung cấp nay lọc
 
 Mã nguồn: `purchase_history/controller.py`, `purchase_history/list_filter_service.py`, `purchase-history-qty-range.tsx`, `purchase-history-columns.tsx`, `use-purchase-history-filters.ts`
 
+## duoc-CR-930-nhan-ban-dinh-muc | Nhân bản một định mức thành bản nháp mới
+
+- status: xong
+- date: 2026-12-29
+- pic: NSU231
+- tag: Được
+
+Định mức có thêm nút Nhân bản, dùng được ở mọi trạng thái. Bấm vào thì hệ thống chép đầu phiếu, các dòng và khoản hao hụt thành một bản nháp mới của cùng sản phẩm rồi mở ra để sửa. Khác với Lập bản sửa, bản này không thay cho bản nào nên đổi được nơi làm, mục đích và công ty.
+
+Mã nguồn: `bom/duplicate_service.py`, `bom/lifecycle_controller.py`, `use-duplicate-bom.ts`, `bom-action-bar.tsx`, `bom-row-menu.tsx`
+
 ## duoc-CR-929-khoa-va-duyet-dinh-muc | Định mức hiệu lực khóa sửa, chỉ người có quyền đổi được trạng thái
 
 - status: xong

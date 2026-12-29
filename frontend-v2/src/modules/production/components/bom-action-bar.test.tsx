@@ -10,6 +10,7 @@ import { BomActionBar } from './bom-action-bar'
 const state = vi.hoisted(() => ({
   perms: new Set<string>(),
   revise: vi.fn(),
+  duplicate: vi.fn(),
   activate: vi.fn(),
   remove: vi.fn(),
   confirm: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock('@/shared/ui/confirm-dialog', () => ({ confirm: (o: unknown) => state.co
 vi.mock('sonner', () => ({ toast: { success: (m: string) => state.toast(m), error: (m: string) => state.error(m), warning: vi.fn() } }))
 vi.mock('../api/bom-api', () => ({
   bomApi: {
+    duplicate: (...a: unknown[]) => state.duplicate(...a),
     revise: (...a: unknown[]) => state.revise(...a),
     activate: (...a: unknown[]) => state.activate(...a),
     remove: (...a: unknown[]) => state.remove(...a),
@@ -77,6 +79,25 @@ describe('BomActionBar', () => {
     expect(screen.getByRole('button', { name: /Lập bản sửa/ })).toBeInTheDocument()
     await openMenu()
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent?.trim())).toEqual(['Xuất Excel'])
+  })
+
+  it('"Nhân bản" makes one copy per press even on double clicks, then opens it for editing', async () => {
+    state.perms = new Set(['bom.create'])
+    state.duplicate.mockResolvedValue({ id: 12, code: 'BDM_X_05', status: 1 })
+    renderBar(bom(4))
+    for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Nhân bản' }))
+    await waitFor(() => expect(state.navigate).toHaveBeenCalledWith('/production/boms/12?edit=1'))
+    expect(state.duplicate).toHaveBeenCalledTimes(1)
+    expect(state.toast).toHaveBeenCalledWith('Đã nhân bản BDM_X_02 thành bản nháp BDM_X_05')
+  })
+
+  it('a refused copy shows the server sentence and stays', async () => {
+    state.perms = new Set(['bom.create'])
+    state.duplicate.mockRejectedValue({ response: { status: 400, data: { error: { message: 'Mã được làm ra đã ngưng dùng' } } } })
+    renderBar(bom(3))
+    fireEvent.click(screen.getByRole('button', { name: 'Nhân bản' }))
+    await waitFor(() => expect(state.error).toHaveBeenCalledWith('Mã được làm ra đã ngưng dùng'))
+    expect(state.navigate).not.toHaveBeenCalled()
   })
 
   it('an author without the right sees no status control on any status', async () => {

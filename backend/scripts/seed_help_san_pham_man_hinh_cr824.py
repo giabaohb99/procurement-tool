@@ -244,9 +244,13 @@ TREE = {
 </ol>
 <p>Đã có sẵn một bản sửa chưa lên hiệu lực thì bấm <strong>Lập bản sửa</strong> lần nữa <strong>mở lại bản sửa đó</strong>, không lập thêm; thông báo nêu người sửa lần cuối và giờ. Bản sửa đã lên hiệu lực rồi thì bấm lại ở bản cũ sẽ ra một bản nháp mới, không ghi <strong>Thay cho</strong> bản nào. Trước khi đổi trạng thái có thể bấm <strong>So với bản trước</strong> để soát từng dòng đổi gì, xem {ref(SO_BAN, "bài so hai bản")}.</p>
 
+<h2>Nhân bản một định mức</h2>
+<p>Muốn lập một định mức mới gần giống bản đã có thì bấm <strong>Nhân bản</strong> (cần quyền lập định mức) trên trang của bản, hoặc trong menu ba chấm ở cột <strong>Thao tác</strong>. Hệ thống chép đầu phiếu, các dòng và khoản hao hụt thành một bản <strong>Nháp</strong> mới rồi mở để bạn sửa. Nhân bản được từ bản ở mọi trạng thái.</p>
+<p>Khác với <strong>Lập bản sửa</strong>: bản nhân bản không thay cho bản nào, nên đổi được <strong>Làm tại</strong>, <strong>Mục đích</strong>, <strong>Công ty</strong>. Bản gốc đã quá hạn thì bản mới để trống ngày hiệu lực.</p>
+
 <h2>Xóa bản nháp</h2>
 <ol>
-<li>Ở tab <strong>Định mức</strong> của trang mã, bấm nút ba chấm ở cột <strong>Thao tác</strong> của bản đang <strong>Nháp</strong> ▸ <strong>Xóa nháp</strong> (cần quyền xóa định mức). Menu này còn có <strong>Sửa</strong>, <strong>Lập bản sửa</strong>, <strong>Đổi sang Hiệu lực</strong>, <strong>Đặt mặc định</strong>, <strong>In phiếu</strong>, <strong>Xuất Excel</strong>, <strong>Đổi sang Hết hiệu lực</strong>, tùy trạng thái bản và quyền của bạn. Hoặc mở bản đó, bấm <strong>Thao tác khác</strong> (ba chấm) ▸ <strong>Xóa nháp</strong>.</li>
+<li>Ở tab <strong>Định mức</strong> của trang mã, bấm nút ba chấm ở cột <strong>Thao tác</strong> của bản đang <strong>Nháp</strong> ▸ <strong>Xóa nháp</strong> (cần quyền xóa định mức). Menu này còn có <strong>Sửa</strong>, <strong>Lập bản sửa</strong>, <strong>Nhân bản</strong>, <strong>Đổi sang Hiệu lực</strong>, <strong>Đặt mặc định</strong>, <strong>In phiếu</strong>, <strong>Xuất Excel</strong>, <strong>Đổi sang Hết hiệu lực</strong>, tùy trạng thái bản và quyền của bạn. Hoặc mở bản đó, bấm <strong>Thao tác khác</strong> (ba chấm) ▸ <strong>Xóa nháp</strong>.</li>
 <li>Hộp <strong>Xóa bản nháp</strong> nhắc <em>Mọi dòng của bản này bị xóa theo</em>. Bấm <strong>Xóa</strong>.</li>
 <li>Báo <em>Đã xóa bản nháp</em> và về tab <strong>Định mức</strong> của mã.</li>
 </ol>

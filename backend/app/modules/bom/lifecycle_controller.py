@@ -1,6 +1,6 @@
-"""Vòng đời bản định mức (duoc-CR-814, 929): bản thay, lên hiệu lực, đặt mặc định, cho hết hiệu lực. Khóa quyền `bom`.
+"""Vòng đời bản định mức (duoc-CR-814, 929, 930): bản thay, nhân bản, lên hiệu lực, đặt mặc định, cho hết hiệu lực. Khóa quyền `bom`.
 
-Lập bản thay cần `bom.create`; mọi đường đổi trạng thái còn lại cần `bom.approve`. Mọi đường chạy trong khóa tên
+Lập bản thay và nhân bản cần `bom.create`; mọi đường đổi trạng thái còn lại cần `bom.approve`. Mọi đường chạy trong khóa tên
 `<database>:bom_write`; hết chờ là 409.
 """
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,7 +11,7 @@ from app.core.database import get_db
 from app.core.response import success
 from app.core.scoping import get_scoped
 
-from . import lifecycle_service
+from . import duplicate_service, lifecycle_service
 from .common import NOT_FOUND
 from .formula_access import can_read_formula, ensure_bom_visible
 from .model import Bom
@@ -42,6 +42,17 @@ def revise_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require(
     _guard(db, user, bom_id, "create")
     result = lifecycle_service.revise_bom(db, bom_id, user.id)
     return _result(db, user, result, "Đã lập bản sửa" if result.created else "Đã có bản sửa đang mở", 201 if result.created else 200)
+
+
+@router.post("/{bom_id}/duplicate")
+def duplicate_bom(bom_id: int, db: Session = Depends(get_db), user=Depends(require("bom", "create"))):
+    """Nhân bản một bản định mức ở mọi trạng thái thành bản NHÁP mới của cùng mã, không thay cho bản nào (201).
+
+    Quyền `bom.create`. Chép đầu phiếu, dòng, khoản hao hụt; nguồn đã quá hạn thì bản mới để trống thời hạn. Mã được làm ra đã ngưng dùng là 400.
+    """
+    _guard(db, user, bom_id, "create")
+    result = lifecycle_service.LifecycleResult(duplicate_service.duplicate_bom(db, bom_id, user.id))
+    return _result(db, user, result, "Đã nhân bản thành bản nháp mới", 201)
 
 
 @router.post("/{bom_id}/activate")

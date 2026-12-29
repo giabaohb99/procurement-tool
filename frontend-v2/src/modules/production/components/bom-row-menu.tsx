@@ -1,4 +1,4 @@
-import { CircleCheck, Download, Eye, FilePlus2, GitCompare, MoreHorizontal, NotebookPen, Pencil, PowerOff, Printer, Star, Trash2 } from 'lucide-react'
+import { CircleCheck, Copy, Download, Eye, FilePlus2, GitCompare, MoreHorizontal, NotebookPen, Pencil, PowerOff, Printer, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -57,6 +57,11 @@ export function BomRowMenu({ bom, onDeleted }: BomRowMenuProps) {
           {has('revise') && (
             <DropdownMenuItem onSelect={() => void edit.doRevise()}>
               <FilePlus2 /> Lập bản sửa
+            </DropdownMenuItem>
+          )}
+          {has('duplicate') && (
+            <DropdownMenuItem onSelect={() => void edit.doDuplicate()}>
+              <Copy /> Nhân bản
             </DropdownMenuItem>
           )}
           {has('editMeta') && (

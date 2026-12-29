@@ -50,6 +50,9 @@ export const bomApi = {
     return { bom: res.data.data as BomDetail, created: res.status === 201, message: String(res.data.message ?? '') }
   },
 
+  /** Nhân bản một bản ở mọi trạng thái thành bản NHÁP mới của cùng mã, không thay cho bản nào. */
+  duplicate: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/duplicate`, undefined, SILENT),
+
   activate: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/activate`, undefined, SILENT),
 
   setDefault: (id: number) => apiPost<BomDetail>(`${BASE_URL}/${id}/set-default`, undefined, SILENT),

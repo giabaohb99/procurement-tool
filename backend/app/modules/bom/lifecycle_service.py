@@ -40,6 +40,13 @@ class LifecycleResult:
     warnings: list[dict] = field(default_factory=list)
 
 
+def copy_content(db: Session, source_id: int, target_id: int, user_id: int) -> None:
+    """Chép mọi dòng và khoản hao hụt sang bản đích. Gọi trong giao dịch của nơi gọi, không commit."""
+    for line in lock_rows(db, BomLine, BomLine.bom_id == source_id):
+        db.add(BomLine(bom_id=target_id, created_by=user_id, updated_by=user_id, **{k: getattr(line, k) for k in COPIED_LINE}))
+    copy_waste_items(db, source_id, target_id, user_id)
+
+
 def revise_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
     """Lập bản thay NHÁP từ bản đang hiệu lực (chép đầu phiếu và mọi dòng). Đã có bản thay đang mở thì TRẢ bản đó.
 
@@ -64,9 +71,7 @@ def revise_bom(db: Session, bom_id: int, user_id: int) -> LifecycleResult:
                   **{k: getattr(src, k) for k in COPIED_HEADER})
         db.add(new)
         flush_or_conflict(db, "Bản định mức vừa có bản thay khác hoặc mã bị xóa, tải lại rồi thử lại")
-        for line in lock_rows(db, BomLine, BomLine.bom_id == src.id):
-            db.add(BomLine(bom_id=new.id, created_by=user_id, updated_by=user_id, **{k: getattr(line, k) for k in COPIED_LINE}))
-        copy_waste_items(db, src.id, new.id, user_id)
+        copy_content(db, src.id, new.id, user_id)
         flush_or_conflict(db, "Không chép được dòng định mức, tải lại rồi thử lại")
         commit_or_conflict(db, "Bản định mức vừa có bản thay khác, tải lại rồi thử lại")
     safe_record(db, user_id, new.id, "bom_status", f"Lập bản thay {new.code} từ {src.code}")

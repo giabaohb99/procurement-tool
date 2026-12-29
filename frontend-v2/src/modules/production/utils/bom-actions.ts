@@ -33,7 +33,7 @@ export function getBomActions(bom: Pick<BomSummary, 'status' | 'is_default'>, ca
   return actions
 }
 
-export type BomEditActionKey = 'edit' | 'editMeta' | 'revise' | 'delete'
+export type BomEditActionKey = 'edit' | 'editMeta' | 'revise' | 'duplicate' | 'delete'
 
 /** Chỉ bản nháp sửa được nội dung (duoc-CR-929). Bản hiệu lực muốn đổi thì lập bản sửa. */
 export function isBomEditable(bom: Pick<BomSummary, 'status'>): boolean {
@@ -46,6 +46,7 @@ export function isBomEditable(bom: Pick<BomSummary, 'status'>): boolean {
  * - `edit`: nháp, cần `bom.write`.
  * - `editMeta`: hết hiệu lực, chỉ sửa ghi chú, cần `bom.write`.
  * - `revise`: bản hiệu lực, cần `bom.create`.
+ * - `duplicate`: mọi trạng thái, cần `bom.create`; ra bản nháp độc lập (duoc-CR-930).
  * - `delete`: nháp, cần `bom.delete`.
  */
 export function getBomEditActions(bom: Pick<BomSummary, 'status'>, can: CanFn): BomEditActionKey[] {
@@ -53,6 +54,7 @@ export function getBomEditActions(bom: Pick<BomSummary, 'status'>, can: CanFn): 
   if (isBomEditable(bom) && can('bom', 'write')) out.push('edit')
   if (bom.status === BOM_STATUS_CODE.RETIRED && can('bom', 'write')) out.push('editMeta')
   if (bom.status === BOM_STATUS_CODE.ACTIVE && can('bom', 'create')) out.push('revise')
+  if (Object.values(BOM_STATUS_CODE).includes(bom.status as never) && can('bom', 'create')) out.push('duplicate')
   if (isBomEditable(bom) && can('bom', 'delete')) out.push('delete')
   return out
 }

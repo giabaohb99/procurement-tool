@@ -1,4 +1,4 @@
-import { ChevronDown, Download, FilePlus2, GitCompare, MoreHorizontal, Pencil, Printer, Trash2 } from 'lucide-react'
+import { ChevronDown, Copy, Download, FilePlus2, GitCompare, MoreHorizontal, Pencil, Printer, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -95,6 +95,12 @@ export function BomActionBar({ bom, onEdit, exportScope }: BomActionBarProps) {
               <GitCompare className="size-4 max-md:size-4" />
               <span className="max-md:sr-only">So với bản trước</span>
             </Link>
+          </Button>
+        )}
+        {edit.actions.includes('duplicate') && (
+          <Button type="button" size="sm" variant="outline" className={iconBtn} title="Nhân bản thành bản nháp mới" disabled={edit.pending} onClick={() => void edit.doDuplicate()}>
+            <Copy className="size-4 max-md:size-4" />
+            <span className="max-md:sr-only">Nhân bản</span>
           </Button>
         )}
         {can('bom', 'print') && (

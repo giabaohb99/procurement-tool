@@ -130,5 +130,5 @@ def copy_items_from_set(db: Session, set_id: int, target_id: int, user_id: int) 
 
 
 def copy_waste_items(db: Session, source_id: int, target_id: int, user_id: int) -> None:
-    """Chép mọi khoản sang bản thay. Gọi trong giao dịch của `revise_bom`, không commit."""
+    """Chép mọi khoản sang bản khác. Gọi trong giao dịch của `copy_content`, không commit."""
     db.add_all(_copy_lines(db, source_id, target_id, user_id))

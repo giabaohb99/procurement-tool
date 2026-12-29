@@ -85,7 +85,7 @@ def test_every_bom_route_has_vietnamese_docstring_tag_and_stays_in_its_module(fk
     from app.core.route_iter import api_routes
     from app.main import app
     routes = [r for r in api_routes(app) if r.path.startswith("/api/boms") or r.path.endswith("/card")]
-    assert len(routes) == 24, [r.path for r in routes]      # tám đường hao hụt và tính vật tư (duoc-CR-920, 924) + 13 của P4 + in, xuất một bản (duoc-CR-816) + xuất danh sách (duoc-CR-824 BE-5)
+    assert len(routes) == 25, [r.path for r in routes]      # nhân bản (duoc-CR-930) + tám đường hao hụt và tính vật tư (duoc-CR-920, 924) + 13 của P4 + in, xuất một bản (duoc-CR-816) + xuất danh sách (duoc-CR-824 BE-5)
     for r in routes:
         doc = (r.endpoint.__doc__ or "").strip()
         assert "bom" in r.tags and len(doc.splitlines()[0]) > 15 and re.search(r"Quyền `(bom|bom_formula|bom_where_used|product)\.\w+`", doc), r.path

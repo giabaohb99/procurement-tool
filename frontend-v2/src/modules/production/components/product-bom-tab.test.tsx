@@ -97,20 +97,20 @@ describe('ProductBomTab', () => {
     state.perms = new Set(['read', 'write', 'create', 'delete', 'approve', 'print', 'export'].map((a) => `bom.${a}`))
     renderTab()
     await openMenu('BDM_X_02')
-    expect(menuNames()).toEqual(['Xem chi tiết', 'Sửa', 'Đổi sang Hiệu lực', 'In phiếu', 'Xuất Excel', 'Xóa nháp'])
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Sửa', 'Nhân bản', 'Đổi sang Hiệu lực', 'In phiếu', 'Xuất Excel', 'Xóa nháp'])
     await userEvent.keyboard('{Escape}')
     await openMenu('BDM_X_01')
-    expect(menuNames()).toEqual(['Xem chi tiết', 'Lập bản sửa', 'In phiếu', 'Xuất Excel', 'Đổi sang Hết hiệu lực'])
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Lập bản sửa', 'Nhân bản', 'In phiếu', 'Xuất Excel', 'Đổi sang Hết hiệu lực'])
   })
 
   it('an author without the right has no status item on a draft or an active version', async () => {
     state.perms = new Set(['read', 'write', 'create', 'delete'].map((a) => `bom.${a}`))
     renderTab()
     await openMenu('BDM_X_02')
-    expect(menuNames()).toEqual(['Xem chi tiết', 'Sửa', 'Xóa nháp'])
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Sửa', 'Nhân bản', 'Xóa nháp'])
     await userEvent.keyboard('{Escape}')
     await openMenu('BDM_X_01')
-    expect(menuNames()).toEqual(['Xem chi tiết', 'Lập bản sửa'])
+    expect(menuNames()).toEqual(['Xem chi tiết', 'Lập bản sửa', 'Nhân bản'])
   })
 
   it('leaves a reader with nothing but opening the version', async () => {
