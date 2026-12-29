@@ -256,6 +256,7 @@ Phần trăm đã nhận về của yêu cầu (`received_pct`) là trung bình 
 | `GET /api/production-requests/meta/approver-preview?company_id=&department_id=` | Tên người hoặc nhóm sẽ nhận việc duyệt bước đầu | Ô *Người duyệt* trước khi gửi. Như đường xem trước người duyệt của Đơn mua hàng |
 | `GET /api/products?...` (đường có sẵn) | `product_code`, tên, tên pháp lý, phân loại, đơn vị | Dùng lại đường tìm sản phẩm của danh mục; nếu thiếu tên pháp lý thì thêm trường, không lập đường mới |
 | `GET /api/suppliers?is_processor=1` (đường có sẵn) | Nơi gia công | Lọc nhà cung cấp có cờ gia công |
+| `GET /api/production-requests/meta/bom-lookup?q=&product_id=` (bản 0.9, L07) | Tối đa 20 mục `[{value, label}]`: `value` là mã bảng định mức, `label` là *mã · mã hàng*; có `product_id` thì chỉ bảng của mã đó | Ô *Mã BDM BTP* gõ tìm; mã chưa có vẫn gõ tay được, màn nhắc. Quyền `production_request.create` hoặc `write`. Cùng hàm với `production-orders/meta/dept-lookup?source=bom` |
 
 `pack_size` gợi ý: lấy quy cách thùng gần nhất của mã (bảng quy cách của phần Kho). Người dùng sửa được; số trên dòng là số chép lại lúc lập. Đường: `GET /api/production-requests/meta/pack-sizes?product_ids=1,2` trả `[{product_id, pack_size}]` (quy cách của dòng phiếu kho đã xác nhận gần nhất; chưa có thì 0), quyền `production_request.create`.
 

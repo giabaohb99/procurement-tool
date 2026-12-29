@@ -256,3 +256,60 @@ def test_prefill_co_phan_loai_va_khoi_kinh_doanh_ghi(sx):
     assert line["category_name"] == "Thành phẩm" and line["request_info"]["request_kind_label"] == "Mới"
     waiting = data(c.get(f"{ORDER_URL}/waiting-lines"))["items"][0]
     assert waiting["request_info"]["requester_name"] == "Nhân sự a1"
+
+
+def test_l07_goi_y_ma_dinh_muc_cho_kinh_doanh(sx):
+    from app.modules.bom.model import Bom
+    from app.modules.catalog.model import Unit
+
+    unit = Unit(code="CHAI", name="Chai")
+    sx.db.add(unit)
+    sx.db.flush()
+    sx.db.add(Bom(code="BDM-A01", product_id=sx.cat.p1.id, product_code="SXA01", base_unit_id=unit.id))
+    sx.db.commit()
+    kd = sx.client_as(sales(sx.world, "a1"))
+    out = data(kd.get(f"{REQ_URL}/meta/bom-lookup", params={"q": "A01", "product_id": sx.cat.p1.id}))
+    assert out == [{"value": "BDM-A01", "label": "BDM-A01 · SXA01"}]
+    assert data(kd.get(f"{REQ_URL}/meta/bom-lookup", params={"product_id": sx.cat.p2.id})) == []
+    assert sx.client_as(_viewer(sx, "a3")).get(f"{REQ_URL}/meta/bom-lookup").status_code == 403
+
+
+# ── rà Agent 3 (A1 chốt 29/12): đơn giá theo phạm vi công ty của khóa đơn giá; mã dự trù giữ từ trước sxdh843 ──────
+
+
+def test_don_gia_ngoai_pham_vi_cong_ty_khong_xem_khong_ghi(sx):
+    _rid, lid, oid, line_id = _order(sx)   # đơn công ty A
+    sx.world.grant("a2", "production_price", "all", actions=("read", "write"), inc_company=("B",))
+    c = sx.client_as(sx.world.actor("a2"))
+    out = data(c.get(f"{ORDER_URL}/{oid}"))
+    assert out["actions"]["can_view_price"] is False and out["actions"]["can_edit_price"] is False
+    assert "unit_price" not in out["lines"][0]
+    assert "unit_price" not in data(c.get(f"{ORDER_URL}/{oid}/lines/{line_id}"))
+    assert c.get(f"{ORDER_URL}/{oid}/payables").status_code == 404
+    body = _order_body(sx, [lid], "5000")
+    body["lines"][0].update({"id": line_id, "unit_price": "999"})
+    data(c.put(f"{ORDER_URL}/{oid}", json=body))
+    assert _line(sx, line_id).unit_price is None, "PUT ngoài phạm vi giá thì giữ số cũ"
+    _rid2, (lid2,) = _approved_request(sx)
+    created = data(c.post(ORDER_URL, json={**_order_body(sx, [lid2], "100"),
+                                          "lines": [{"request_line_id": lid2, "product_id": sx.cat.p1.id,
+                                                     "qty_ordered": "100", "unit_price": "999"}]}))
+    new_line = sx.db.query(ProductionOrderLine).filter_by(order_id=created["id"]).one()
+    assert new_line.unit_price is None, "lập đơn công ty A với khóa giá chỉ công ty B: không ghi đơn giá"
+    sx.world.grant("a2", "production_price", "all", actions=("read", "write"), inc_company=("A",))
+    out = data(c.get(f"{ORDER_URL}/{oid}"))
+    assert out["actions"]["can_view_price"] is True and "unit_price" in out["lines"][0]
+
+
+def test_ma_du_tru_giu_tu_truoc_dien_san_khi_len_don(sx):
+    from app.modules.production.line_checks import CARRY_KEY
+    from app.modules.production.model import ProductionRequestLine
+
+    _rid, (lid,) = _approved_request(sx)
+    rl = sx.db.get(ProductionRequestLine, lid)
+    rl.extra = {CARRY_KEY: {"label_approval": 1, "packaging_survey": 1, "label_plan_ref": "NH-CU", "semi_plan_ref": "BTP-CU"}}
+    sx.db.commit()
+    oid = _create_order(sx, [lid])["id"]
+    line = sx.db.query(ProductionOrderLine).filter_by(order_id=oid).one()
+    assert (line.label_plan_ref, line.semi_plan_ref) == ("NH-CU", "BTP-CU")
+    assert (line.label_approval, line.packaging_survey) == (0, 0), "duyệt nhãn, khảo sát theo từng nơi gia công, không điền"
