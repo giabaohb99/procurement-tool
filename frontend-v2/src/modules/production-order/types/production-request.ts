@@ -43,24 +43,35 @@ export interface ProductionRequestListParams extends ListParams {
   order?: 'asc' | 'desc'
 }
 
-/** Các ô chỉ có trong popup dòng, Kinh doanh gõ. */
+/**
+ * Các ô chỉ có trong popup dòng, Kinh doanh gõ. Duyệt nhãn, khảo sát VTBB, hai mã dự trù ghi trên dòng ĐƠN HÀNG rồi đồng
+ * bộ về (plan 0.14 điều 59, L05): yêu cầu không gửi bốn ô đó, chỉ đọc chữ máy chủ ghép sẵn ở `RequestLineSyncTexts`.
+ */
 export interface RequestLineExtras {
-  request_kind: string
+  /** 1 Mới, 2 Xử lý (plan điều 59). Máy chủ cũ còn trả chữ thì đọc qua `parseRequestKind`. */
+  request_kind: number
   bdm_btp_code: string
-  /** 0 Chưa duyệt, 1 Đã duyệt. */
-  label_approval: number
-  /** 0 Chưa khảo sát, 1 Đã khảo sát. */
-  packaging_survey: number
-  label_plan_ref: string
-  semi_plan_ref: string
   other_material_note: string
   customer_material_note: string
   note: string
 }
 
-export interface ProductionRequestLine extends RequestLineExtras {
+/**
+ * Chữ đồng bộ từ các dòng đơn hàng của dòng yêu cầu, máy chủ ghép sẵn (plan điều 59, L05): *Chưa lên đơn*, *Chưa duyệt*,
+ * *Đã duyệt 1/2 đơn*, *Đã duyệt*; mã dự trù theo từng đơn. Máy chủ cũ chưa trả thì không hiện.
+ */
+export interface RequestLineSyncTexts {
+  label_approval_text?: string
+  packaging_survey_text?: string
+  label_plan_text?: string
+  semi_plan_text?: string
+}
+
+export interface ProductionRequestLine extends RequestLineExtras, RequestLineSyncTexts {
   id: number
   line_no: number
+  /** Chữ của `request_kind`; máy chủ cũ chưa trả. */
+  request_kind_label?: string
   product_id: number
   product_code: string
   product_name: string
@@ -176,6 +187,8 @@ export interface ProductionRequestLineInput extends RequestLineExtras {
   id: number | null
   product_id: number
   qty_carton: string
+  /** Số chai, gói người dùng gõ hoặc màn tính ra; máy chủ lưu đúng số này, không nhân ngược từ số thùng (plan điều 59). */
+  qty: string
   pack_size: number
   /** Lưu nháp được để trống (plan điều 31); gửi duyệt thì máy chủ đòi. */
   need_date: string | null

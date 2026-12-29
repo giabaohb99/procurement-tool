@@ -653,6 +653,12 @@ export const PRODUCTION_REQUEST_BLOCKED: readonly StatusOption[] = [
   {"value": "4", "label": "Chờ phương án", "sort_order": 4, "is_terminal": false, "is_exception": false},
 ]
 
+/** Loại yêu cầu sản xuất */
+export const PRODUCTION_REQUEST_KIND: readonly StatusOption[] = [
+  {"value": "1", "label": "Mới", "sort_order": 1, "is_terminal": false, "is_exception": false},
+  {"value": "2", "label": "Xử lý", "sort_order": 2, "is_terminal": false, "is_exception": false},
+]
+
 /** Trạng thái yêu cầu sản xuất */
 export const PRODUCTION_REQUEST_STATUS: readonly StatusOption[] = [
   {"value": "10", "label": "Nháp", "sort_order": 10, "is_terminal": false, "is_exception": false},
@@ -821,6 +827,7 @@ export const STOCK_SOURCE_TYPE: readonly StatusOption[] = [
   {"value": "5", "label": "Sự cố", "sort_order": 5, "is_terminal": false, "is_exception": false},
   {"value": "6", "label": "Đối chiếu, kiểm kê", "sort_order": 6, "is_terminal": false, "is_exception": false},
   {"value": "7", "label": "Phiếu kho khác", "sort_order": 7, "is_terminal": false, "is_exception": false},
+  {"value": "8", "label": "Đơn hàng sản xuất", "sort_order": 8, "is_terminal": false, "is_exception": false},
 ]
 
 /** Loại ngăn */
@@ -1491,6 +1498,12 @@ export const PRODUCTION_REQUEST_BLOCKED_CODE = {
   WAIT_PLAN: 4,
 } as const
 
+/** Loại yêu cầu sản xuất — khóa → mã gửi lên backend. */
+export const PRODUCTION_REQUEST_KIND_CODE = {
+  NEW: 1,
+  REWORK: 2,
+} as const
+
 /** Trạng thái yêu cầu sản xuất — khóa → mã gửi lên backend. */
 export const PRODUCTION_REQUEST_STATUS_CODE = {
   DRAFT: 10,
@@ -1626,6 +1639,7 @@ export const STOCK_SOURCE_TYPE_CODE = {
   INCIDENT: 5,
   RECON: 6,
   STOCK_DOC: 7,
+  PRODUCTION_ORDER: 8,
 } as const
 
 /** Loại ngăn — khóa → mã gửi lên backend. */
@@ -1917,6 +1931,7 @@ export const STATUS_SETS = {
   production_receipt_kind: PRODUCTION_RECEIPT_KIND,
   production_receipt_state: PRODUCTION_RECEIPT_STATE,
   production_request_blocked: PRODUCTION_REQUEST_BLOCKED,
+  production_request_kind: PRODUCTION_REQUEST_KIND,
   production_request_status: PRODUCTION_REQUEST_STATUS,
   production_status_mode: PRODUCTION_STATUS_MODE,
   quote_source_type: QUOTE_SOURCE_TYPE,

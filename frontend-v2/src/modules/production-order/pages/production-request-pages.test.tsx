@@ -207,7 +207,7 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     //  Chưa lưu thì chưa có số (máy cấp ở lần lưu đầu): ẩn hẳn ô Số yêu cầu (góp ý chủ dự án 29/12).
     expect(screen.queryByText('Số yêu cầu')).toBeNull()
     expect(screen.queryByText(/phiếu nháp/)).toBeNull()
-    for (const message of ['Chọn mã hàng', 'Số thùng phải lớn hơn 0', 'Mỗi dòng cần ngày cần hàng']) {
+    for (const message of ['Chọn mã hàng', 'Nhập số thùng hoặc số chai, gói', 'Mỗi dòng cần ngày cần hàng']) {
       expect(await screen.findByText(message, { selector: 'p' })).toBeInTheDocument()
     }
     expect(screen.getByText('Chọn công ty', { selector: 'p' })).toBeInTheDocument()
@@ -228,7 +228,7 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(routes.requestDetail(24)))
     await screen.findByRole('heading', { name: 'YCSX00024' })
     await user.click(screen.getByRole('button', { name: 'Gửi duyệt' }))
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Dòng 2: chưa có số thùng (và 1 lỗi khác)'))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Dòng 2: chưa có số lượng (và 1 lỗi khác)'))
     expect(stored(24).base_status).toBe(10)
   })
 
@@ -245,14 +245,14 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     const cartons = screen.getByRole('textbox', { name: 'Số thùng dòng 1' })
     await user.clear(cartons)
     await user.type(cartons, '50')
-    expect(await screen.findByText('5.000')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Số chai, gói dòng 1' })).toHaveValue('5.000'))
     await user.type(screen.getByRole('textbox', { name: 'Ngày yêu cầu sẵn kho dòng 1' }), '20/1')
     await user.tab()
     await user.dblClick(screen.getByRole('button', { name: 'Gửi duyệt' }))
     await waitFor(() => expect(router.state.location.pathname).toBe(routes.requestDetail(29)))
     expect(getMockDb().requests).toHaveLength(before + 1)
     expect(stored(29)).toMatchObject({ code: 'YCSX00029', base_status: 20, company_id: 1, brand_name: 'Thương hiệu X' })
-    expect(stored(29).lines[0]).toMatchObject({ product_id: 1, box_qty: 50 })
+    expect(stored(29).lines[0]).toMatchObject({ product_id: 1, box_qty: 50, qty: 5000 })
     expect(stored(29).lines[0].need_date).toMatch(/-01-20$/)
     expect(screen.queryByText('Rời trang khi chưa lưu')).not.toBeInTheDocument()
   })
@@ -303,6 +303,108 @@ describe('M3 tạo và sửa Yêu cầu sản xuất', () => {
     await user.click(screen.getByRole('button', { name: 'Hủy' }))
     //  Hộp hỏi dựng ở khung ứng dụng nên không có ở đây: chỉ cần trang chưa bị rời.
     expect(screen.getByLabelText('Ghi chú')).toHaveValue('a')
+  })
+})
+
+describe('dòng yêu cầu: kiểu ô và ai được sửa (plan điều 59)', () => {
+  async function newLine() {
+    const { router, user } = openPage(routes.requestNew)
+    await user.click(await screen.findByRole('button', { name: 'Mã hàng dòng 1' }).catch(() => screen.getByRole('combobox', { name: 'Mã hàng dòng 1' })))
+    await user.click(await screen.findByText(/^HH-A$/))
+    const box = (name: string) => screen.getByRole('textbox', { name: `${name} dòng 1` })
+    const typeInto = async (name: string, value: string) => {
+      await user.clear(box(name))
+      await user.type(box(name), value)
+      await user.tab()
+    }
+    return { router, user, box, typeInto }
+  }
+
+  it('quy cách 20: 12 thùng ra 240 chai; 250 chai ra 12,5 thùng (12 thùng lẻ 10); đổi quy cách thì chai giữ nguyên', async () => {
+    const { box, typeInto } = await newLine()
+    await typeInto('Quy cách thùng', '20')
+    await typeInto('Số thùng', '12')
+    expect(box('Số chai, gói')).toHaveValue('240')
+    await typeInto('Số chai, gói', '250')
+    expect(box('Số thùng')).toHaveValue('12,5')
+    expect(screen.getByText('12 thùng lẻ 10')).toBeInTheDocument()
+    await typeInto('Quy cách thùng', '25')
+    expect(box('Số chai, gói')).toHaveValue('250')
+    expect(box('Số thùng')).toHaveValue('10')
+    expect(screen.queryByText(/thùng lẻ/)).not.toBeInTheDocument()
+  })
+
+  it('1.000 chai quy cách 12: lưu gửi đúng 1.000, không nhân ngược từ số thùng', async () => {
+    const saveSpy = vi.spyOn(productionRequestApi, 'save')
+    const { user, typeInto, router } = await newLine()
+    await user.click(await screen.findByRole('button', { name: 'Công ty' }).catch(() => screen.getByRole('combobox', { name: 'Công ty' })))
+    await user.click(await screen.findByText(/^Công ty A$/))
+    await typeInto('Quy cách thùng', '12')
+    await typeInto('Số chai, gói', '1000')
+    await user.click(screen.getByRole('button', { name: 'Lưu' }))
+    await waitFor(() => expect(router.state.location.pathname).not.toBe(routes.requestNew))
+    expect(saveSpy.mock.calls[0][1].lines[0]).toMatchObject({ qty: '1000', qty_carton: '83.333', pack_size: 12 })
+    const id = getMockDb().requests.at(-1)!.id
+    expect(stored(id).lines[0]).toMatchObject({ qty: 1000 })
+    saveSpy.mockRestore()
+  })
+
+  it('thiếu quy cách: nhắc ngay ở ô quy cách, gửi duyệt thì tô đỏ ô đó, không còn câu bấm nút cây viết', async () => {
+    const { user, box, typeInto } = await newLine()
+    await typeInto('Quy cách thùng', '0')
+    expect(screen.getByText('Chưa có quy cách')).toBeInTheDocument()
+    await typeInto('Số thùng', '5')
+    await user.click(screen.getByRole('button', { name: 'Gửi duyệt' }))
+    expect(await screen.findByText('Chưa có quy cách thùng', { selector: 'p' })).toBeInTheDocument()
+    expect(box('Quy cách thùng')).toHaveClass('border-destructive')
+    expect(screen.queryByText(/bấm nút cây viết/)).not.toBeInTheDocument()
+  })
+
+  it('popup dòng ở trang tạo: Loại yêu cầu là ô chọn Mới, Xử lý (không có lựa chọn trống); không có bốn ô ghi trên đơn', async () => {
+    const { user } = await newLine()
+    await user.click(screen.getByRole('button', { name: 'Chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+    const kind = within(dialog).getByRole('combobox', { name: 'Loại yêu cầu' })
+    expect(kind).toHaveTextContent('Mới')
+    await user.click(kind)
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['Mới', 'Xử lý'])
+    await user.click(screen.getByRole('option', { name: 'Xử lý' }))
+    expect(kind).toHaveTextContent('Xử lý')
+    //  Bốn ô ghi trên đơn hàng không có ở trang tạo (plan 0.14).
+    for (const label of ['Trạng thái NCC duyệt nhãn', 'Khảo sát VTBB', 'Đã dự trù nhãn, mã yêu cầu', 'Đã dự trù BTP, mã yêu cầu']) {
+      expect(within(dialog).queryByText(label)).toBeNull()
+    }
+    //  Popup sửa được cả ba ô số lượng, cùng cách tính với bảng.
+    const field = (label: string) => within(dialog).getByLabelText(label)
+    await user.clear(field('Quy cách thùng (gói một thùng)'))
+    await user.type(field('Quy cách thùng (gói một thùng)'), '20')
+    await user.clear(field('SL thành phẩm (chai, gói)'))
+    await user.type(field('SL thành phẩm (chai, gói)'), '250')
+    await user.tab()
+    expect(field('SL thành phẩm (thùng)')).toHaveValue('12,5')
+    expect(within(dialog).getByText('12 thùng lẻ 10')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Ghi vào dòng' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('textbox', { name: 'Số chai, gói dòng 1' })).toHaveValue('250')
+    expect(screen.getByRole('textbox', { name: 'Số thùng dòng 1' })).toHaveValue('12,5')
+  })
+
+  it('duyệt nhãn, khảo sát, hai mã dự trù ghi trên đơn hàng: yêu cầu không có ô chọn; đã duyệt thì hiện chữ đồng bộ, nháp thì ẩn', async () => {
+    const { user } = openPage(routes.requestDetail(12))
+    await user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).queryByRole('combobox')).toBeNull()
+    for (const label of ['Trạng thái NCC duyệt nhãn', 'Khảo sát VTBB', 'Đã dự trù nhãn, mã yêu cầu', 'Đã dự trù BTP, mã yêu cầu']) {
+      expect(within(dialog).getByText(label)).toBeInTheDocument()
+    }
+    cleanup()
+
+    const draft = openPage(routes.requestDetail(24))
+    await draft.user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
+    const draftDialog = await screen.findByRole('dialog')
+    for (const label of ['Trạng thái NCC duyệt nhãn', 'Khảo sát VTBB', 'Đã dự trù nhãn, mã yêu cầu']) {
+      expect(within(draftDialog).queryByText(label)).toBeNull()
+    }
   })
 })
 

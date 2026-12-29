@@ -1,10 +1,12 @@
-import { Boxes, ClipboardList, Loader2, Lock, Pencil, PenLine, Printer, Send, Split, Undo2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Boxes, ClipboardList, Loader2, Lock, PenLine, Printer, Save, Send, Split, Undo2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { usePermission } from '@/core/authorization/use-permission'
 import { appRoutes } from '@/shared/constants/app-routes'
 import { queryKeys } from '@/shared/constants/query-keys'
+import { useUnsavedGuard } from '@/shared/hooks/use-unsaved-guard'
 import { Button } from '@/shared/ui/button'
 import { confirm } from '@/shared/ui/confirm-dialog'
 import { CardCollapseScope } from '@/shared/ui/card-collapse'
@@ -18,6 +20,7 @@ import { CopyDocumentButton } from '../components/copy-document-button'
 import { MockDataBanner } from '../components/mock-data-banner'
 import { ChangeStatusDialog, CloseShortDialog, SplitOrderDialog } from '../components/order-action-dialogs'
 import { OrderApprovalCard, OrderTrailingCards } from '../components/order-activity-cards'
+import { OrderDraftLinesCard } from '../components/order-draft-lines-card'
 import { OrderInfoCard } from '../components/order-info-card'
 import { OrderLineDialog } from '../components/order-line-dialog'
 import { OrderPayablesCard } from '../components/order-payables-card'
@@ -27,7 +30,8 @@ import { OrderStatusBadge, OrderWarningBadge } from '../components/order-status-
 import { ProductionReceiptCard } from '../components/production-receipt-card'
 import { APPROVAL_STATE } from '../config/order-status'
 import { PRODUCTION_ENTITY } from '../config/permission-keys'
-import { useOrderMutations, useProductionOrder } from '../hooks/use-production-orders'
+import { useOrderDraft } from '../hooks/use-order-draft'
+import { useOrderMutations, useOrderPrefill, useProductionOrder } from '../hooks/use-production-orders'
 import type { ProductionOrderDetail } from '../types/production-order'
 import { isNotFound } from '../utils/api-error'
 
@@ -36,6 +40,9 @@ import { isNotFound } from '../utils/api-error'
  * hộp thoại M12 (Tách đơn, Đổi trạng thái, Đóng / Mở lại đơn), popup dòng M8 và các thẻ Thông tin chung, Sản phẩm,
  * Lịch sử phê duyệt, Nhập kho (Agent 6), Công nợ nơi gia công (quyền đơn giá), Tệp, Trao đổi, Lịch sử thao tác, nút In
  * (M11). Thẻ Vật tư đã xuất để đợt sau.
+ *
+ * Đơn còn nháp, bị trả lại hay từ chối và người xem sửa được (`actions.can_edit`): sửa thẳng trên trang, một nút Lưu,
+ * không có trang sửa riêng (plan điều 60, khuôn `headerEditable` của Đơn mua hàng).
  */
 export function ProductionOrderDetailPage() {
   const { id: idParam } = useParams()
@@ -90,6 +97,42 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
   const busyRef = useRef(false)
   const { actions } = order
 
+  const editable = Boolean(actions.can_edit)
+  const requestLineIds = useMemo(
+    () => order.lines.map((line) => line.request_line_id).filter((id): id is number => id != null),
+    [order.lines],
+  )
+  //  Số còn chờ của từng dòng yêu cầu (câu nhắc đặt vượt) lấy từ đường điền sẵn, như lúc tạo đơn.
+  const { data: prefill } = useOrderPrefill(requestLineIds, editable)
+  const draft = useOrderDraft(order, prefill ?? null)
+  const dirty = editable && draft.dirty
+  useUnsavedGuard(dirty)
+  //  Người khác vừa gửi duyệt hay đóng đơn trong lúc đang gõ: bản đang gõ không còn ghi được, nói ra chứ không lặng lẽ bỏ.
+  const orphaned = !editable && draft.dirty
+  const { reset, attachForm } = draft
+  useEffect(() => {
+    if (!orphaned) return
+    reset()
+    toast.warning('Đơn vừa được gửi duyệt hoặc đóng ở nơi khác, thay đổi chưa lưu trên trang không ghi được nữa')
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy lúc đơn vừa khóa; `reset` là hàm mới mỗi lượt vẽ
+  }, [orphaned])
+  /** Còn thay đổi chưa lưu thì khóa các nút làm việc trên bản đã lưu, kẻo tách, in, nhân bản ra số cũ. */
+  const unsavedReason = dirty ? 'Lưu thay đổi trước đã' : ''
+
+  const saveOrder = async (): Promise<boolean> => {
+    const saved = await draft.submitSave()
+    if (saved) draft.reset()
+    return saved !== null
+  }
+  /** Gửi duyệt lưu trước rồi mới gửi; lưu hỏng thì dừng, không gửi bản cũ. */
+  const submitOrder = async () => {
+    if (dirty && !(await saveOrder())) return
+    await submit.mutateAsync()
+  }
+
+  const openDraftIndex = editable ? draft.values.lines.findIndex((line) => line.id !== null && line.id === openLineId) : -1
+  const openDraftLine = openDraftIndex >= 0 ? draft.values.lines[openDraftIndex] : null
+
   const run = async (action: () => Promise<unknown>) => {
     if (busyRef.current) return
     busyRef.current = true
@@ -138,16 +181,6 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             </>
           }
           actions={[
-            actions.can_edit && {
-              key: 'edit',
-              group: 'utility',
-              node: (
-                <Button variant="outline" onClick={() => navigate(appRoutes.production.orderEdit(order.id))}>
-                  <Pencil className="size-4" />
-                  Sửa
-                </Button>
-              ),
-            },
             actions.can_copy && {
               key: 'copy',
               group: 'utility',
@@ -159,6 +192,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
                   copy={copyProductionOrder}
                   toDetail={appRoutes.production.orderDetail}
                   invalidateKey={queryKeys.productionOrder.all}
+                  disabledReason={unsavedReason}
                 />
               ),
             },
@@ -167,8 +201,8 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               group: 'utility',
               node: (
                 //  Nút tắt vẫn hiện để người dùng thấy lý do khi rê chuột (thiết kế màn hình M7).
-                <span title={actions.split_disabled_reason || undefined}>
-                  <Button variant="outline" disabled={!actions.can_split} onClick={() => setDialog('split')}>
+                <span title={actions.split_disabled_reason || unsavedReason || undefined}>
+                  <Button variant="outline" disabled={!actions.can_split || dirty} onClick={() => setDialog('split')}>
                     <Split className="size-4" />
                     Tách đơn
                   </Button>
@@ -179,20 +213,24 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               key: 'print',
               group: 'utility',
               node: (
-                <Button variant="outline" onClick={() => setPrinting(true)}>
-                  <Printer className="size-4" />
-                  In
-                </Button>
+                <span title={unsavedReason || undefined}>
+                  <Button variant="outline" disabled={dirty} onClick={() => setPrinting(true)}>
+                    <Printer className="size-4" />
+                    In
+                  </Button>
+                </span>
               ),
             },
             actions.can_close && {
               key: 'close',
               group: 'utility',
               node: (
-                <Button variant="outline" disabled={close.isPending} onClick={() => void closeOrder()}>
-                  <Lock className="size-4" />
-                  Đóng đơn
-                </Button>
+                <span title={unsavedReason || undefined}>
+                  <Button variant="outline" disabled={close.isPending || dirty} onClick={() => void closeOrder()}>
+                    <Lock className="size-4" />
+                    Đóng đơn
+                  </Button>
+                </span>
               ),
             },
             actions.can_reopen && {
@@ -208,9 +246,30 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
             actions.can_change_status && {
               key: 'status',
               node: (
-                <Button variant="outline" onClick={() => setDialog('status')}>
-                  <PenLine className="size-4" />
-                  Đổi trạng thái
+                <span title={unsavedReason || undefined}>
+                  <Button variant="outline" disabled={dirty} onClick={() => setDialog('status')}>
+                    <PenLine className="size-4" />
+                    Đổi trạng thái
+                  </Button>
+                </span>
+              ),
+            },
+            editable && {
+              key: 'save',
+              primary: true,
+              node: (
+                //  Mờ khi chưa đổi gì nhưng vẫn bấm được: ô ngày chỉ ghi khi rời ô, bấm Lưu ngay lúc đang gõ ngày thì
+                //  tới đây mới biết là có thay đổi.
+                <Button
+                  variant={dirty ? 'default' : 'outline'}
+                  className={dirty ? undefined : 'opacity-50'}
+                  aria-disabled={!dirty}
+                  disabled={draft.saving}
+                  title={dirty ? undefined : 'Chưa có thay đổi nào'}
+                  onClick={() => dirty && void run(saveOrder)}
+                >
+                  {draft.saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                  Lưu
                 </Button>
               ),
             },
@@ -218,7 +277,7 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
               key: 'submit',
               primary: true,
               node: (
-                <Button disabled={submit.isPending} onClick={() => void run(() => submit.mutateAsync())}>
+                <Button disabled={submit.isPending || draft.saving} onClick={() => void run(submitOrder)}>
                   {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
                   {order.approval_state === APPROVAL_STATE.NOT_SUBMITTED ? 'Gửi duyệt' : 'Gửi duyệt lại'}
                 </Button>
@@ -228,22 +287,32 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
         />
 
         <MockDataBanner areas={['order']} />
-        <div className="space-y-4">
+        <div ref={attachForm} className="space-y-4">
           <OrderInfoCard
             order={order}
+            draft={editable ? draft : undefined}
             onStatusAuto={() => run(() => statusAuto.mutateAsync())}
             onPatch={(value) => patch.mutateAsync(value)}
             onPatchDates={(value) => patchDates.mutateAsync(value)}
           />
-          <FormCard title="Sản phẩm" icon={Boxes}>
-            {order.approval_state === APPROVAL_STATE.APPROVED && (
-              <p className="mb-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-                Đơn đã đủ duyệt, nội dung đã ký. Số đặt vẫn sửa được trong chi tiết dòng, không phải duyệt lại; máy ghi
-                nhật ký.
-              </p>
-            )}
-            <OrderLinesTable lines={order.lines} onOpenLine={(line) => setOpenLineId(line.id)} />
-          </FormCard>
+          {editable ? (
+            <OrderDraftLinesCard draft={draft} onOpenLine={setOpenLineId} />
+          ) : (
+            <FormCard title="Sản phẩm" icon={Boxes}>
+              {order.approval_state === APPROVAL_STATE.APPROVED && (
+                <p className="mb-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                  Đơn đã đủ duyệt, nội dung đã ký. Số đặt vẫn sửa được trong chi tiết dòng, không phải duyệt lại; máy ghi
+                  nhật ký.
+                </p>
+              )}
+              <OrderLinesTable
+                lines={order.lines}
+                onOpenLine={(line) => setOpenLineId(line.id)}
+                //  `can_edit_dates` = sửa được đơn và đơn chưa đóng, đúng điều kiện mở ô của popup dòng ở máy chủ.
+                canEditLine={Boolean(actions.can_edit_dates)}
+              />
+            </FormCard>
+          )}
           <OrderApprovalCard order={order} />
           <ProductionReceiptCard
             orderId={order.id}
@@ -270,7 +339,21 @@ function OrderDetail({ order }: { order: ProductionOrderDetail }) {
         </div>
 
         <OrderPrintDialog orderId={order.id} orderCode={order.code} open={printing} onOpenChange={setPrinting} />
-        <OrderLineDialog orderId={order.id} orderCode={order.code} lineId={openLineId} onClose={() => setOpenLineId(null)} />
+        <OrderLineDialog
+          orderId={order.id}
+          orderCode={order.code}
+          lineId={openLineId}
+          qtyDraft={
+            openDraftLine
+              ? {
+                  qty_ordered: openDraftLine.qty_ordered,
+                  qty_sample: openDraftLine.qty_sample,
+                  onChange: (patch) => draft.changeLine(openDraftIndex, { ...openDraftLine, ...patch, copied_qty: false }),
+                }
+              : undefined
+          }
+          onClose={() => setOpenLineId(null)}
+        />
         <SplitOrderDialog
           order={order}
           open={dialog === 'split'}

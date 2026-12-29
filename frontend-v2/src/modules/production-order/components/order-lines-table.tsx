@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react'
+import { Eye, Pencil } from 'lucide-react'
 
 import { LinesTable } from '@/shared/data-table/lines-table'
 import type { LinesTableColumn } from '@/shared/data-table/types'
@@ -46,10 +46,12 @@ interface OrderLinesTableProps {
   lines: OrderDetailLine[]
   /** Mở popup dòng (M8); chưa truyền thì bảng không có cột Hành động. */
   onOpenLine?: (line: OrderDetailLine) => void
+  /** Popup dòng còn ô sửa được (số đặt, lần nhập): nút là cây viết. Chỉ xem thì là hình con mắt (plan điều 60). */
+  canEditLine?: boolean
 }
 
 /** Thẻ 2 *Sản phẩm* của chi tiết đơn (M7): chỉ xem. Không có cột bảy bộ phận (thiết kế màn hình M7). */
-export function OrderLinesTable({ lines, onOpenLine }: OrderLinesTableProps) {
+export function OrderLinesTable({ lines, onOpenLine, canEditLine = false }: OrderLinesTableProps) {
   const columns = onOpenLine ? [...BASE_COLUMNS, ACTION_COLUMN] : BASE_COLUMNS
 
   const renderCell = (key: string, line: OrderDetailLine) => {
@@ -93,7 +95,7 @@ export function OrderLinesTable({ lines, onOpenLine }: OrderLinesTableProps) {
               onOpenLine?.(line)
             }}
           >
-            <Pencil className="size-4" />
+            {canEditLine ? <Pencil className="size-4" /> : <Eye className="size-4" />}
           </Button>
         )
       }

@@ -1,6 +1,7 @@
 import { ORDER_STATUS, orderStatusDef } from '../config/order-status'
+import { parseRequestKind, requestKindLabel } from '../config/request-line-fields'
 import { REQUEST_STATUS, requestStatusDef } from '../config/request-status'
-import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestStatus } from '../mock/mock-calc'
+import { effectiveOrderStatus, lineQuantities, orderWarning, requestBlockedStatuses, requestLineProgress, requestLineQty, requestStatus } from '../mock/mock-calc'
 import { MOCK_TODAY, mockName, mockProduct } from '../mock/mock-catalog'
 import { getMockDb } from '../mock/mock-db'
 import { toRequestLineDraft, toRequestLineInput } from '../utils/request-line-draft'
@@ -15,6 +16,7 @@ import type {
   ProductionRequestListItem,
   ProductionRequestListParams,
   RequestLineExtras,
+  RequestLineSyncTexts,
   RequestLinkedOrders,
   RequestOption,
   RequestProductOption,
@@ -52,6 +54,17 @@ function findRequest(id: number): MockRequest {
   const request = getMockDb().requests.find((row) => row.id === id)
   if (!request) throw mockNotFound('yêu cầu sản xuất')
   return request
+}
+
+/**
+ * Bốn chữ đồng bộ từ dòng đơn hàng (plan điều 59, L05). Dữ liệu mẫu chưa ghi bốn ô ấy trên đơn nên chỉ có hai mức: chưa lên
+ * đơn, hoặc đã lên đơn mà bên Sản xuất chưa ghi.
+ */
+function syncTexts(hasOrder: boolean): RequestLineSyncTexts {
+  if (!hasOrder) {
+    return { label_approval_text: 'Chưa lên đơn', packaging_survey_text: 'Chưa lên đơn', label_plan_text: '', semi_plan_text: '' }
+  }
+  return { label_approval_text: 'Chưa duyệt', packaging_survey_text: 'Chưa khảo sát', label_plan_text: '', semi_plan_text: '' }
 }
 
 function packSizeOf(line: StoredLine): number {
@@ -180,12 +193,10 @@ function toLine(line: StoredLine, request: MockRequest): ProductionRequestLine {
     qty_skipped: qty(progress.qty_skipped),
     qty_remaining: qty(progress.qty_remaining),
     blocked_statuses: blocked,
-    request_kind: line.request_kind ?? 'Mới',
+    request_kind: parseRequestKind(line.request_kind),
+    request_kind_label: requestKindLabel(line.request_kind),
     bdm_btp_code: line.bdm_btp_code ?? '',
-    label_approval: line.label_approval ?? 0,
-    packaging_survey: line.packaging_survey ?? 0,
-    label_plan_ref: line.label_plan_ref ?? '',
-    semi_plan_ref: line.semi_plan_ref ?? '',
+    ...syncTexts(Number(progress.qty_ordered) > 0),
     other_material_note: line.other_material_note ?? '',
     customer_material_note: line.customer_material_note ?? '',
     min_sale_price: line.min_sale_price ?? null,
@@ -316,10 +327,6 @@ export async function copyRequest(id: number): Promise<IdCode> {
       ...toRequestLineInput(toRequestLineDraft(line)),
       id: null,
       need_date: null,
-      label_plan_ref: '',
-      semi_plan_ref: '',
-      label_approval: 0,
-      packaging_survey: 0,
     })),
   })
   return { id: saved.id, code: saved.code }
@@ -351,11 +358,14 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
   request.company_id = input.company_id
   request.brand_name = mockName(brandOptions(), input.brand_id)
   request.note = input.note
-  request.lines = input.lines.map(({ id: lineId, qty_carton, ...line }, index): StoredLine => {
+  request.lines = input.lines.map(({ id: lineId, qty_carton, qty: qtyText, ...line }, index): StoredLine => {
     //  Mã dòng mới theo cùng luật dữ liệu gốc (số yêu cầu x 100 + thứ tự), trùng thì lấy số kế tiếp.
     const wanted = requestId * 100 + index + 1
     const newId = usedIds.includes(wanted) ? (nextLineId += 1) : wanted
-    return { ...line, need_date: line.need_date ?? '', id: lineId ?? newId, line_no: index + 1, box_qty: Number(qty_carton) }
+    const stored: StoredLine = { ...line, need_date: line.need_date ?? '', id: lineId ?? newId, line_no: index + 1, box_qty: Number(qty_carton) }
+    //  Máy chủ lưu đúng số chai người dùng gửi (plan điều 59): 1.000 chai quy cách 12 vẫn là 1.000.
+    if (qtyText !== undefined && qtyText !== '') stored.qty = Number(qtyText)
+    return stored
   })
   if (input.submit) submitTo(request)
   return toDetail(request)
@@ -363,7 +373,7 @@ export async function saveRequest(id: number | null, input: ProductionRequestInp
 
 function submitTo(request: MockRequest) {
   const errors = request.lines.flatMap((line) => [
-    ...(line.box_qty > 0 ? [] : [{ field: `lines[${line.line_no}].qty_carton`, message: `Dòng ${line.line_no}: chưa có số thùng` }]),
+    ...(requestLineQty(line) > 0 ? [] : [{ field: `lines[${line.line_no}].qty`, message: `Dòng ${line.line_no}: chưa có số lượng` }]),
     ...(line.need_date ? [] : [{ field: `lines[${line.line_no}].need_date`, message: `Dòng ${line.line_no}: chưa có ngày yêu cầu sẵn kho` }]),
   ])
   if (errors.length > 0) {

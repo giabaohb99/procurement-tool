@@ -3,6 +3,9 @@
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
 | 0.1 | 29/12/2026 | Agent 4 (Quản lý kiểm thử), A1 giao | Rà lần đầu trên erp-v2 6afcf2001, chỉ đọc mã và màn, chưa bấm dev | bao-CR-810 |
+| 0.2 | 29/12/2026 | Agent 4 (Quản lý kiểm thử), A1 giao | Theo plan 0.11 (điều 59 bản 0.10, điều 60, 61): ghi chỗ đã chốt; thêm mục 6 ô sửa ở bảng, popup hay trang; mục 7 so với Đơn mua hàng của Thu mua, thêm L25–L30 | bao-CR-810 |
+| 0.3 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Chủ dự án chốt L05, L21 (plan 0.13) | bao-CR-810 |
+| 0.4 | 29/12/2026 | Agent 4 (Quản lý kiểm thử) | Ghi A1 chốt L25–L30 (mục 7.1) | bao-CR-810 |
 
 ## 1. Vì sao có tệp này
 
@@ -233,6 +236,75 @@ Luật chung của máy chủ:
 | L23 | Nhỏ | Ghi chú dòng đơn | Máy chủ nhận nhưng màn không có ô | Bỏ hoặc thêm ô | Chưa |
 | L24 | Nhỏ | Ngày đơn | Màn khóa, nhưng máy chủ nhận ngày khi tạo và khi sửa nhanh | Như L08 | Chưa |
 
+Từ bản 0.2: A1 đã chốt cách sửa ở plan điều 61.
+- L04 đổi hướng: duyệt nhãn và khảo sát chuyển sang **dòng đơn hàng**; yêu cầu chỉ hiện kết quả tính từ các đơn (điều 59 bản 0.10). Vì vậy L06 hết vướng.
+- L05 (plan 0.13): hai ô dự trù chuyển sang dòng đơn hàng; Vật tư bao bì ghi ô nhãn, Nguyên liệu ghi ô BTP, Chuyên viên và Quản lý sản xuất ghi cả hai; yêu cầu chỉ xem. L21: bên Sản xuất ghi Lab như đang chạy.
+- L25–L30 ở mục 7 là chỗ mới, chưa chốt.
+
 ## 5. Bài học cho phiếu kiểm
 
 Từ bản phiếu kiểm sau, mỗi ô ở mục 7 có thêm ba cột: *ai được sửa*, *sửa lúc nào*, *máy chủ có bỏ qua giá trị của người không được sửa không*. Mỗi ô do bộ phận khác ghi có một ca: người lập gửi thẳng giá trị đó lên máy chủ, mong đợi máy chủ giữ số cũ.
+
+## 6. Ô sửa ở đâu: bảng, popup hay trang
+
+Đây là hiện trạng trên erp-v2 trước khi làm điều 60. Ô nào đánh *đi vòng* là ô người dùng phải rời chỗ đang đứng để sửa.
+
+### 6.1 Yêu cầu sản xuất (nháp, bị trả lại)
+
+| Ô | Bảng | Popup dòng | Trang chi tiết | Trang sửa riêng | Đi vòng |
+|---|---|---|---|---|---|
+| Công ty, Thương hiệu, Ghi chú | | | Không | Có | Có: phải bấm *Sửa* |
+| SL (thùng) | Có | **Không** (chỉ xem) | Không | Có | Có: mở popup thấy số mà không sửa được |
+| Quy cách | **Không** | Có | Không | Có | Có: lỗi báo ở cột số chai của bảng, phải mở popup mới sửa |
+| SL (chai, gói) | Không ai sửa được | Không | Không | | Có (L01) |
+| Ngày yêu cầu sẵn kho | Có | **Không** | Không | Có | Có |
+| NCC đề xuất | Có | **Không** | Không | Có | Có |
+| Mười ô chữ, giá bán, Loại yêu cầu | Không | Có | Không | Có | Có: phải bấm *Sửa* rồi mở popup |
+
+Sau điều 60, mọi dòng ở bảng này phải sửa được ngay trên trang chi tiết. Ô nào sửa được ở bảng thì sửa được cả ở popup.
+
+### 6.2 Đơn hàng sản xuất
+
+| Ô | Bảng | Popup dòng | Trang chi tiết | Trang sửa riêng | Đi vòng |
+|---|---|---|---|---|---|
+| Công ty, Nơi gia công | | | Không | Có (khi sửa được cả đơn) | Có: phải bấm *Sửa* |
+| Ghi chú đơn | | | **Không** | Có | Có: hai ô chữ kia sửa ngay ở thẻ thông tin, riêng ô này phải bấm *Sửa* |
+| Diễn giải biến động kế hoạch, Ghi chú NCC | | | Có, tự lưu khi rời ô | Không | |
+| Ba ngày mốc | | | Có, tự lưu khi chọn ngày | Không | |
+| Người phụ trách | | | Không | Không | Không sửa được ở đâu (L14) |
+| SL đặt, SL mẫu | Có (trang sửa) | Có (trang chi tiết) | | Có | Ở trang chi tiết phải mở popup từng dòng |
+| Quy cách dòng | Không | Không | Không | Không | Không sửa được ở đâu (L11) |
+| Ghi chú dòng | Không | Không | Không | Không | Không sửa được ở đâu (L23) |
+| Ô của bảy khối | | | Khung mở từ Lịch sử phê duyệt | | Đúng plan 6.4 |
+| Lần nhập | | Bảng trong popup dòng | | | |
+
+## 7. So với Đơn mua hàng của Thu mua
+
+Đã so trên mã: `procurement/pages/purchase-order-detail-page.tsx` và bộ phận của nó, đặt cạnh trang tạo, sửa, chi tiết của hai chứng từ sản xuất. **Chưa mở hai màn cạnh nhau trên dev**; sẽ làm khi A1 dựng bản điều 60.
+
+| Mã | Mức | Chỗ | Thu mua | Sản xuất | Lý do nghiệp vụ | Đề nghị |
+|---|---|---|---|---|---|---|
+| L25 | Vừa | Hai người cùng sửa một nháp | **Cũng không có** chốt chặn: lần lưu sau đè lần trước, không báo | Như Thu mua | Không | Ca kiểm A1 yêu cầu cần một chốt mới. Đề nghị: máy khách gửi kèm `updated_at` đã đọc; khác với số đang lưu thì máy chủ trả 409 kèm câu *Phiếu vừa có người sửa, tải lại rồi sửa tiếp*; màn giữ chữ đang gõ |
+| L26 | Nhỏ | Thứ tự nút | *Lưu* luôn đứng cuối, sát mép phải | Trang Yêu cầu: *Lưu* đứng đầu. Trang Đơn: *Lưu* đứng cuối | Không | Theo Thu mua cho cả hai |
+| L27 | Nhỏ | Gập, mở thẻ | Mọi thẻ gập được, nhớ theo loại chứng từ | Đơn có; trang chi tiết Yêu cầu **không có** | Không | Thêm cho Yêu cầu |
+| L28 | Nhỏ | Xóa dòng | Tích chọn nhiều dòng rồi xóa, có hỏi xác nhận | Nút X từng dòng, không hỏi | Không rõ | Chốt một cách cho cả ERP; ít nhất phải hỏi khi dòng đã lưu |
+| L29 | Ghi để biết | Nút mở dòng ở chế độ chỉ xem | Hình cây viết cả khi chỉ xem | Điều 60 đổi sang hình con mắt | Điều 60 chủ ý | Thu mua nên đổi theo, hoặc ghi lý do |
+| L30 | Vừa | Cách lưu trên một trang | Một nút *Lưu* cho cả ô mở sau khi duyệt (ô nằm trong popup, đi đường lưu chung) | Thẻ thông tin đơn **tự lưu** khi rời ô chữ hoặc chọn ngày; ô khác chờ nút *Lưu* | Có một phần: ngày mốc cần ghi nhanh | Điều 60 ghi *không tự lưu ngầm*. Khi đơn còn nháp, ba ngày mốc và hai ô chữ phải đi chung nút *Lưu*. Sau khi gửi, nếu giữ tự lưu thì ô phải ghi rõ *Tự lưu khi rời ô* và báo đã lưu |
+
+### 7.1 A1 chốt L25–L30 (29/12)
+
+| Mã | Chốt | Người làm |
+|---|---|---|
+| L25 | Làm. Máy khách gửi kèm `updated_at` đã đọc khi lưu; khác số đang lưu thì máy chủ trả 409, màn giữ chữ đang gõ và cho tải lại | Agent 5 máy chủ; Agent 2 màn Yêu cầu; Agent 6 màn Đơn |
+| L26 | Thứ tự nút theo Thu mua: *Lưu* đứng cuối, sát mép phải | Agent 2, Agent 6 |
+| L27 | Thêm gập, mở thẻ cho trang chi tiết Yêu cầu | Agent 2 |
+| L28 | Giữ nút X từng dòng; dòng đã lưu thì hỏi trước khi xóa, dòng mới thêm chưa lưu thì không hỏi | Agent 2, Agent 6 |
+| L29 | Đợt này không sửa Thu mua | |
+| L30 | Đơn nháp: mọi ô đi chung nút *Lưu*, không tự lưu. Sau khi gửi: giữ tự lưu, ô ghi rõ *Tự lưu* và báo đã lưu | Agent 6 |
+
+Chỗ giống nhau, đã đúng chuẩn:
+- Chỉ sửa được khi *Nháp* hoặc *Bị trả lại* và có quyền.
+- *Gửi duyệt* lưu trước rồi mới gửi (Thu mua bao-CR-590).
+- Chặn bấm đúp nút gửi.
+- Popup dòng đủ mọi ô.
+- Ô chỉ xem dùng chung bộ phận `ReadOnlyValue`.

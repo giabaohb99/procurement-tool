@@ -221,8 +221,9 @@ function RequestDetail({ request }: { request: ProductionRequestDetail }) {
           line={openLine ? toRequestLineDraft(openLine) : null}
           lineNumber={(openLineIndex ?? 0) + 1}
           requestDate={request.request_date}
-          progress={openLine && { requestCode: request.code, ...openLine }}
+          progress={openLine && { requestCode: request.code, approved: request.approved_at != null, ...openLine }}
           onClose={() => setOpenLineIndex(null)}
+
         />
         {reasonAction && (
           <ReasonDialog

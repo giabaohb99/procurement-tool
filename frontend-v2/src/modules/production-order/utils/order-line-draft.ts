@@ -27,10 +27,23 @@ export interface OrderLineDraft {
   receipt_count: number
   /** Dòng vừa nhân bản, số đặt còn là số chép: nhắc kiểm lại tới khi người dùng sửa số. */
   copied_qty?: boolean
+  /** Dòng đã lưu nhưng vừa chọn mã hàng khác, chưa lưu. */
+  product_changed?: boolean
 }
 
 export type OrderLineField = 'product_id' | 'qty_ordered' | 'qty_sample'
 export type OrderLineErrors = Partial<Record<OrderLineField, string>>
+
+const HEADER_FIELDS = [
+  'company_id',
+  'processor_id',
+  'note',
+  'material_ready_date',
+  'expected_date',
+  'plan_change_note',
+  'processor_note',
+] as const
+export type OrderHeaderErrors = Partial<Record<(typeof HEADER_FIELDS)[number], string>>
 
 let keySeed = 0
 const nextKey = () => `order-line-${++keySeed}`
@@ -92,29 +105,42 @@ export function fromPrefillLine(line: OrderPrefillLine): OrderLineDraft {
   }
 }
 
-/**
- * Dòng đã có của đơn đang sửa. Số còn chờ của máy chủ là số THÔ (có thể âm khi đã đặt vượt) và đã trừ cả số dòng
- * này đang giữ, nên cộng lại để biết đơn này đặt được bao nhiêu. Không có điền sẵn cho dòng (yêu cầu đã bị xóa) thì
- * không nhắc vượt số.
- */
+/** Dòng đã có của đơn đang sửa. Khóa vẽ theo mã dòng để tải lại đơn không làm ô đang gõ mất con trỏ. */
 export function fromDetailLine(line: OrderDetailLine, prefill?: OrderPrefillLine): OrderLineDraft {
-  const ordered = toNumber(line.qty_ordered)
+  return withServerFacts(
+    {
+      ...emptyFreeLine(),
+      key: `saved-${line.id}`,
+      id: line.id,
+      request_line_id: line.request_line_id,
+      request_code: line.request_code,
+      product_id: line.product_id,
+      product_code: line.product_code,
+      product_name: line.product_name,
+      legal_name: line.legal_name,
+      unit_name: line.unit_name,
+      wish_processor_name: line.wish_processor_name,
+      qty_ordered: toNumber(line.qty_ordered),
+      qty_sample: toNumber(line.qty_sample),
+    },
+    line,
+    prefill,
+  )
+}
+
+/**
+ * Gắn số chỉ máy chủ biết vào dòng đã lưu: số lần nhập, công ty của yêu cầu, số đặt được. Dòng chưa lưu giữ nguyên.
+ * Số còn chờ của máy chủ là số THÔ (có thể âm khi đã đặt vượt) và đã trừ cả số dòng này đang giữ, nên cộng lại để biết
+ * đơn này đặt được bao nhiêu. Không có điền sẵn cho dòng (yêu cầu đã bị xóa) thì không nhắc vượt số.
+ */
+export function withServerFacts(line: OrderLineDraft, saved?: OrderDetailLine, prefill?: OrderPrefillLine): OrderLineDraft {
+  if (!saved) return line
   return {
-    ...emptyFreeLine(),
-    id: line.id,
-    request_line_id: line.request_line_id,
-    request_code: line.request_code,
+    ...line,
+    product_changed: line.product_id !== saved.product_id,
+    receipt_count: saved.receipt_count,
     request_company_id: prefill?.company_id ?? null,
-    product_id: line.product_id,
-    product_code: line.product_code,
-    product_name: line.product_name,
-    legal_name: line.legal_name,
-    unit_name: line.unit_name,
-    wish_processor_name: line.wish_processor_name,
-    qty_available: line.request_line_id && prefill ? toNumber(prefill.qty_remaining) + ordered : null,
-    qty_ordered: ordered,
-    qty_sample: toNumber(line.qty_sample),
-    receipt_count: line.receipt_count,
+    qty_available: line.request_line_id && prefill ? toNumber(prefill.qty_remaining) + toNumber(saved.qty_ordered) : null,
   }
 }
 
@@ -188,10 +214,10 @@ export function toOrderLineInput(line: OrderLineDraft): OrderSaveLineInput {
  */
 export function parseOrderErrors(errors: ApiFieldError[]): {
   lines: Record<number, OrderLineErrors>
-  header: Partial<Record<'company_id' | 'processor_id' | 'note', string>>
+  header: OrderHeaderErrors
 } {
   const lines: Record<number, OrderLineErrors> = {}
-  const header: Partial<Record<'company_id' | 'processor_id' | 'note', string>> = {}
+  const header: OrderHeaderErrors = {}
   for (const { field, message } of errors) {
     const match = /^lines\[(\d+)\]\.(\w+)$/.exec(field)
     if (match) {
@@ -199,8 +225,9 @@ export function parseOrderErrors(errors: ApiFieldError[]): {
       const key: OrderLineField | null =
         match[2] === 'request_line_id' ? 'product_id' : (['product_id', 'qty_ordered', 'qty_sample'] as const).find((k) => k === match[2]) ?? null
       if (index >= 0 && key) lines[index] = { ...lines[index], [key]: message }
-    } else if (field === 'company_id' || field === 'processor_id' || field === 'note') {
-      header[field] = message
+    } else {
+      const key = HEADER_FIELDS.find((name) => name === field)
+      if (key) header[key] = message
     }
   }
   return { lines, header }

@@ -47,7 +47,7 @@ def request_body(world, cat, *, company="A", submit=False, lines=None) -> dict:
         "note": "", "submit": submit,
         "lines": lines if lines is not None else [
             {"product_id": cat.p1.id, "qty_carton": "50", "pack_size": 100, "need_date": need,
-             "wish_processor_id": cat.ngc.id, "request_kind": "Mới"},
+             "wish_processor_id": cat.ngc.id, "request_kind": 1},
         ],
     }
 
