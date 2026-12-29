@@ -189,7 +189,7 @@ def line_base(db: Session, order: ProductionOrder, line_id: int) -> tuple[Produc
         "qty_ordered": dec(ln.qty_ordered), "qty_sample": dec(ln.qty_sample), "qty_sent": dec(sent),
         "qty_produced": dec(ln.qty_produced), "qty_invoiced": dec(ln.qty_invoiced),
         "qty_received": dec(ln.qty_received), "qty_returned": dec(ln.qty_returned),
-        "qty_remaining": dec(sent - (ln.qty_produced or ZERO)), "produce_label": produce_label(ln),
+        "qty_remaining": dec(max(sent - (ln.qty_produced or ZERO), ZERO)), "produce_label": produce_label(ln),
         "receipt_count": int(receipt_count or 0), "note": ln.note, "request_line_id": rl_id,
         "request_code": request_code or "", "wish_processor_name": wish_name or "",
         "need_date": need_date, "request_note": request_note or "",
@@ -408,6 +408,9 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         current.state = int(ProductionReceiptState.PENDING)
         current.updated_by = actor
         touched.append(rid)
+    from .order_rules import below_received_warning
+
+    below_warning = below_received_warning(line, data.qty_ordered)   # L13: nhắc, không chặn
     qty_changes = []
     if data.qty_ordered is not None and data.qty_ordered != line.qty_ordered:
         qty_changes.append(f"số đặt {_num(line.qty_ordered or ZERO)} -> {_num(data.qty_ordered)}")
@@ -465,6 +468,8 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     if date_warning:
         warnings.append(date_warning)
     warnings.extend(date_warnings)   # plan điều 61, L20
+    if below_warning:
+        warnings.append(below_warning)
     warnings.extend(payable_warnings)   # công nợ: khoản đã có tiền trả hoặc yêu cầu thanh toán thì giữ số và nhắc
     return {
         "warnings": warnings,
@@ -473,7 +478,8 @@ def save_batch(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
         "line": {"qty_ordered": dec(line.qty_ordered), "qty_sample": dec(line.qty_sample),
                  "qty_produced": dec(line.qty_produced), "qty_invoiced": dec(line.qty_invoiced),
                  "qty_received": dec(line.qty_received), "qty_returned": dec(line.qty_returned),
-                 "qty_remaining": dec(sent - (line.qty_produced or ZERO)), "produce_label": produce_label(line)},
+                 "qty_remaining": dec(max(sent - (line.qty_produced or ZERO), ZERO)),
+                 "produce_label": produce_label(line)},
         "status_changed": (None if order.status == before else
                            {"from_label": status_label(before), "to_label": status_label(order.status)}),
         #  Lần ghi sổ lỗi chỉ đếm ở `failed`, không đếm ở tạo, sửa, bỏ.

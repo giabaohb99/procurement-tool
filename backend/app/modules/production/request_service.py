@@ -44,8 +44,6 @@ def _validate(db: Session, data: RequestIn, for_submit: bool) -> tuple[list[dict
         errors.append({"field": "company_id", "message": "Chưa chọn công ty"})
     if data.brand_id and db.get(ProductBrand, data.brand_id) is None:
         errors.append({"field": "brand_id", "message": "Thương hiệu không có trong danh mục"})
-    if data.request_date > vn_today():
-        errors.append({"field": "request_date", "message": "Ngày lập không được sau hôm nay"})
     if not data.lines:
         errors.append({"field": "lines", "message": "Yêu cầu chưa có sản phẩm nào"})
     if for_submit and not data.brand_id:
@@ -193,7 +191,10 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
         db.add(req)
     req.company_id = data.company_id
     req.brand_id = data.brand_id or None
-    req.request_date = data.request_date
+    if creating:
+        #  L08 (plan điều 61): máy đặt ngày lập là hôm nay khi tạo, giữ ngày cũ khi sửa; bỏ qua ngày gửi lên (ngày lùi làm sai
+        #  số ngày sản xuất).
+        req.request_date = vn_today()
     req.note = data.note
     req.updated_by = actor
     if not creating:
@@ -211,11 +212,22 @@ def save_request(db: Session, req: ProductionRequest | None, data: RequestIn, us
         db.flush()
         return req, []
     db.commit()
-    warnings: list[dict] = []
+    warnings: list[dict] = _need_before_request(req, data)
     if data.submit:
         warnings += submit_request(db, req, user, locked=True)
     db.refresh(req)
     return req, warnings
+
+
+def _need_before_request(req: ProductionRequest, data: RequestIn) -> list[dict]:
+    """L09 (plan điều 61): ngày yêu cầu sẵn kho trước ngày lập thì nhắc theo ô, không chặn (số ngày sản xuất ra âm)."""
+    out = []
+    for i, ln in enumerate(data.lines, start=1):
+        if ln.need_date and req.request_date and ln.need_date < req.request_date:
+            out.append({"code": "need_before_request", "field": f"lines[{i}].need_date",
+                        "message": f"Dòng {i}: ngày yêu cầu sẵn kho {ln.need_date:%d/%m/%Y} trước ngày lập "
+                                   f"{req.request_date:%d/%m/%Y}"})
+    return out
 
 
 def submit_request(db: Session, req: ProductionRequest, user, content_version: int | None = None, *,
