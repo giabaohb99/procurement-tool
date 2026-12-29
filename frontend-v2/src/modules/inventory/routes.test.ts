@@ -34,6 +34,7 @@ describe('inventory module menu (bao-CR-810)', () => {
     expect(visibleNavItems(inventoryModule, can).map((item) => item.path)).toEqual([
       '/inventory/total',
       '/inventory/lookup',
+      '/inventory/lots',
       '/inventory/scan',
       '/inventory/items',
       '/inventory/unit-suggestions',
@@ -98,6 +99,7 @@ describe('inventory module menu (bao-CR-810)', () => {
       ['Việc hằng ngày', 'Phiếu kho', false],
       ['Tồn kho', 'Kho tổng', false],
       ['Tồn kho', 'Tồn kho', false],
+      ['Tồn kho', 'Lô hàng', false],
       ['Tồn kho', 'Quét mã', false],
       ['Tồn kho', 'Chi tiết một mã', true],
       ['Tồn kho', 'Mã chưa có đơn vị', false],

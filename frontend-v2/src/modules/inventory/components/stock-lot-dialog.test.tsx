@@ -89,3 +89,21 @@ describe('Xem mọi phiếu của lô', () => {
     expect(screen.queryByRole('link', { name: /Xem mọi phiếu của lô/ })).not.toBeInTheDocument()
   })
 })
+
+describe('Mở trang lô (màn Lô hàng, plan 261229)', () => {
+  it('links the dialog opened from KB05 to the lot page', () => {
+    build(lot)
+    expect(screen.getByRole('link', { name: /Mở trang lô/ })).toHaveAttribute('href', '/inventory/lots/7')
+  })
+
+  it('has no link when the dialog is opened on the lot page itself', () => {
+    vi.mocked(useStockLot).mockReturnValue({ data: lot, isLoading: false, isError: false, error: null } as unknown as ReturnType<typeof useStockLot>)
+    vi.mocked(useStockReports).mockReturnValue({ data: undefined } as unknown as ReturnType<typeof useStockReports>)
+    render(
+      <MemoryRouter>
+        <StockLotDialog lotId={lot.id} onClose={vi.fn()} showPageLink={false} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByRole('link', { name: /Mở trang lô/ })).not.toBeInTheDocument()
+  })
+})

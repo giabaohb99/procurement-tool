@@ -1,0 +1,117 @@
+/**
+ * Màn Lô hàng đợt 1 (plan `doc/erp/kho/plans/261229-man-lo-hang-dot-1/plan.md` mục 6). Không có tiền ở mọi đường.
+ */
+
+/** Ô Tình trạng của danh sách lô và bốn ô số; `no_expiry` chỉ có ở ô lọc. */
+export type LotListState = 'in_stock' | 'expiring' | 'expired' | 'unusable' | 'no_expiry'
+
+export interface LotListParams {
+  q?: string
+  /** Kho vật lý thì gồm mọi ngăn bên dưới; cột Tồn chỉ tính kho đang chọn. */
+  warehouse_id?: number
+  company_id?: number
+  supplier_id?: number
+  product_id?: number
+  state?: LotListState
+  /** Gồm cả lô đã hết hàng. */
+  include_empty?: boolean
+  sort?: string
+  page?: number
+  page_size?: number
+}
+
+export interface LotListSite {
+  id: number
+  name: string
+  qty: number
+}
+
+export interface LotListItem {
+  id: number
+  lot_no: string
+  product: { id: number; code: string; name: string; unit: string }
+  supplier: { id: number; name: string } | null
+  mfg_date: string | null
+  exp_date: string | null
+  /** Âm là đã quá hạn; `null` khi chưa ghi hạn. */
+  days_left: number | null
+  qty: number
+  sites: LotListSite[]
+  site_count: number
+  serial_count: number
+  is_usable: boolean
+}
+
+export interface LotListSummary {
+  in_stock: number
+  expiring: number
+  expired: number
+  unusable: number
+}
+
+export interface LotListResult {
+  items: LotListItem[]
+  total: number
+  page: number
+  page_size: number
+  summary: LotListSummary
+}
+
+export interface IdName {
+  id: number
+  name: string
+}
+
+/** Một dòng thẻ *Đang ở đâu*. */
+export interface LotBalance {
+  /** Kho vật lý chứa ngăn; `null` với kho cũ chưa xếp ba cấp. */
+  site: IdName | null
+  /** Ngăn (kho con) đang giữ hàng. */
+  warehouse: IdName
+  condition: number
+  condition_label: string
+  brand: IdName | null
+  company: IdName
+  qty: number
+  serial_count: number
+}
+
+/** `GET /api/stock/lots/{id}/detail`: các ô của `GET /lots/{id}` cộng tồn theo nơi. */
+export interface LotDetail {
+  id: number
+  product_id: number
+  product_code: string
+  product_name: string
+  lot_no: string
+  supplier_id: number | null
+  supplier_name: string
+  mfg_date: string | null
+  exp_date: string | null
+  cas_no: string | null
+  lab_note: string | null
+  is_usable: boolean
+  note: string | null
+  first_doc_date?: string | null
+  qty_total: number
+  balances: LotBalance[]
+  can_edit: boolean
+}
+
+export interface LotMove {
+  doc_id: number
+  doc_code: string
+  doc_date: string
+  reason: string
+  /** Kho con thì tên là *Kho vật lý › Ngăn*. */
+  warehouse: IdName
+  qty_in: number
+  qty_out: number
+  balance_after: number
+}
+
+export interface LotMovesPage {
+  items: LotMove[]
+  total: number
+  page: number
+  page_size: number
+}

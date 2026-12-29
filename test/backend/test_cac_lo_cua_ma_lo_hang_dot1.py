@@ -25,12 +25,12 @@ def _lot(env, no, exp_days=None, supplier=None):
     return lot
 
 
-def _bal(env, warehouse, qty, lot=None, brand=None):
+def _bal(env, warehouse, qty, lot=None, brand=None, owner_type=1):
     from app.modules.stock.model import StockBalance
 
     env.db.add(StockBalance(company_id=env.company.id, warehouse_id=warehouse.id, product_id=env.chai.id,
-                            product_code=env.chai.code, brand_id=(brand or env.ida).id, condition=1, owner_type=1,
-                            owner_id=0, lot_id=lot.id if lot is not None else None, qty=D(qty), value=D(qty) * 10,
+                            product_code=env.chai.code, brand_id=(brand or env.ida).id, condition=1, owner_type=owner_type,
+                            owner_id=0 if owner_type == 1 else env.supplier.id, lot_id=lot.id if lot is not None else None, qty=D(qty), value=D(qty) * 10,
                             avg_cost=D(10)))
     env.db.commit()
 
@@ -57,10 +57,22 @@ def _lots(client, code, **params):
     return res.json()["data"]
 
 
-def _detail_total(client, code, **params):
+def _kpi_qty(client, code, **params):
+    """Ô tồn của chi tiết mã (*Tồn tại kho* / *Kho tổng*): thẻ lô phải khớp số này (Agent 4 rà 29/12)."""
     res = client.get(f"/api/stock/items/{code}", params=params)
     assert res.status_code == 200, res.text
-    return sum(D(str(r["qty"])) for r in res.json()["data"]["subs"])
+    return D(str(res.json()["data"]["kpi"]["qty"]))
+
+
+def _scrap_sub(env):
+    return next(w for w in env.nm_subs.values() if int(w.sub_kind or 0) == 5)
+
+
+def _not_counted(env):
+    """Hàng không tính vào tồn: lô ở ngăn Chờ hủy, lô giữ hộ ở ngăn Dùng được, giữ hộ ở Đang vận chuyển (plan 0.2 mục 9)."""
+    _bal(env, _scrap_sub(env), 9, _lot(env, "L-CHO-HUY", 10))
+    _bal(env, _usable(env.nm_subs, "NM"), 7, _lot(env, "L-GIU-HO", 20), owner_type=2)
+    _bal(env, env.transit_sub, 4, owner_type=2)
 
 
 def test_tong_lo_cong_chua_ghi_lo_bang_ton_cua_ma_moi_bo_loc(env, client_as):
@@ -71,9 +83,9 @@ def test_tong_lo_cong_chua_ghi_lo_bang_ton_cua_ma_moi_bo_loc(env, client_as):
         data = _lots(client, env.chai.code, page_size=100, **params)
         lots_sum = sum(D(str(i["qty"])) for i in data["items"])
         assert lots_sum + D(str(data["no_lot_qty"])) == D(str(data["total_qty"])), params
-    for site in (None, env.nm, env.tm):     # bằng tổng bảng *Số lượng ở …* của trang chi tiết mã
+    for site in (None, env.nm, env.tm):     # bằng ô tồn của trang chi tiết mã
         params = {"site_id": site.id} if site is not None else {}
-        assert D(str(_lots(client, env.chai.code, **params)["total_qty"])) == _detail_total(client, env.chai.code, **params)
+        assert D(str(_lots(client, env.chai.code, **params)["total_qty"])) == _kpi_qty(client, env.chai.code, **params)
     everything = _lots(client, env.chai.code)
     assert D(str(everything["total_qty"])) == D("280") and D(str(everything["no_lot_qty"])) == D("40")
 
@@ -113,3 +125,33 @@ def test_nguoi_chi_mot_kho_khong_thay_lo_kho_khac(env, client_as):
     assert D(str(data["total_qty"])) == D("55") and D(str(data["no_lot_qty"])) == D("15")
     blocked = _lots(client_as(only_tm), env.chai.code, warehouse_id=env.nm.id)
     assert blocked["items"] == [] and D(str(blocked["total_qty"])) == 0, "gõ thẳng kho khác: không thấy gì"
+
+
+def test_cho_huy_va_giu_ho_khong_tinh_vao_lo_va_tong(env, client_as):
+    """Agent 4 rà 29/12: Chờ hủy, Giữ hộ (kể cả ở Đang vận chuyển) không phải tồn; lô chỉ còn ở đó coi là hết hàng."""
+    _world(env)
+    _not_counted(env)
+    client = client_as(env.viewer)
+    data = _lots(client, env.chai.code, page_size=100)
+    assert {i["lot_no"] for i in data["items"]} == {"L-GAN", "L-XA", "L-KHONG-HAN"}
+    assert D(str(data["total_qty"])) == D("280") == _kpi_qty(client, env.chai.code)
+    nm = _lots(client, env.chai.code, site_id=env.nm.id, page_size=100)
+    assert D(str(nm["total_qty"])) == _kpi_qty(client, env.chai.code, site_id=env.nm.id)
+
+
+def test_sap_xep_theo_cot_trong_cuoi_va_loi_ten_cot(env, client_as):
+    _world(env)
+    client = client_as(env.viewer)
+
+    def order(sort):
+        return [(i["lot_no"], i["warehouse"]["name"]) for i in _lots(client, env.chai.code, sort=sort)["items"]]
+
+    assert order("-exp_date")[:1] == [("L-XA", "Nhà máy thử")] and order("-exp_date")[-1][0] == "L-KHONG-HAN", \
+        "giảm dần mà chưa ghi hạn vẫn nằm cuối"
+    assert [x[0] for x in order("lot_no")] == ["L-GAN", "L-GAN", "L-KHONG-HAN", "L-XA"]
+    assert [x for x in order("-qty")][0] == ("L-GAN", "Nhà máy thử")
+    assert order("warehouse")[0][1] == "Kho thương mại"
+    page1 = _lots(client, env.chai.code, sort="qty", page_size=2)["items"]
+    page2 = _lots(client, env.chai.code, sort="qty", page_size=2, page=2)["items"]
+    assert [D(str(i["qty"])) for i in page1 + page2] == [D("30"), D("40"), D("70"), D("100")], "sắp trên toàn bộ"
+    assert client.get(f"/api/stock/items/{env.chai.code}/lots", params={"sort": "value"}).status_code == 400
