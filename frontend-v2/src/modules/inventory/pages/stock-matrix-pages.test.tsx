@@ -991,6 +991,27 @@ describe('Stock item page (screen 7), paging (plan 261229 mục 5)', () => {
     expect(first()).toHaveTextContent('Ngăn 1')
   })
 
+  //  L-4 (A1 chốt 29/12): Tồn sau không gồm Chờ hủy, Giữ hộ; dòng ở hai ngăn đó vẫn hiện, chữ xám.
+  it('marks a move in the scrap or held bin as not counted, others stay as usual', async () => {
+    routeApi({
+      '/moves': {
+        items: [
+          { id: 2, date: '2026-12-20', doc_id: 9, doc_code: 'PC00009', reason: 'Chuyển chờ hủy', sub_label: 'Chờ hủy', in_qty: 5, balance_qty: 45, counted: false },
+          { id: 1, date: '2026-12-20', doc_id: 9, doc_code: 'PC00009', reason: 'Chuyển chờ hủy', sub_label: 'Dùng được', out_qty: 5, balance_qty: 45, counted: true },
+        ],
+        total: 2,
+        opening_qty: 50,
+      },
+    })
+    renderAt('/inventory/items/CHA0012', <StockItemPage />, ROUTE)
+    const mark = await screen.findByText('không tính vào tồn', { selector: 'span' })
+    expect(mark.closest('tr')).toHaveTextContent('Chờ hủy')
+    expect(screen.getAllByText('không tính vào tồn', { selector: 'span' })).toHaveLength(1)
+    expect(within(mark.closest('tr') as HTMLElement).getByText('+5')).toHaveClass('text-muted-foreground')
+    expect(screen.getByText('-5')).toHaveClass('text-red-700')
+    expect(screen.getByText(/không gồm ngăn Chờ hủy, Giữ hộ/)).toBeInTheDocument()
+  })
+
   it('has no paging bar at all when a table has 10 rows or fewer', async () => {
     routeApi({ '/moves': { ...MOVES, total: 10 } })
     renderAt('/inventory/items/CHA0012?site_id=1', <StockItemPage />, ROUTE)

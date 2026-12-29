@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { STOCK_DOC_TYPE_CODE } from '@/shared/constants/statuses'
 import type { StockDocLineDraft } from '../types/stock-doc'
 import { readLotConflict } from '../api/stock-lot-api'
-import { buildDocPayload, emptyHeader, emptyLine, withLotConflict } from '../utils/stock-doc-form'
+import { buildDocPayload, emptyHeader, emptyLine, relotForSupplier, withLotConflict } from '../utils/stock-doc-form'
 import { getStockDocLineLayout, renderStockDocLineField, type StockDocLineFieldContext } from './stock-doc-line-fields'
 
 const apiGet = vi.fn()
@@ -272,5 +272,30 @@ describe('máy chủ trả 409 lot_ambiguous lúc lưu', () => {
     expect(box()).toHaveValue('')
     expect(draft()).toMatchObject({ product_id: 9, lot_id: null, lot_no: '', lot_conflict: null, lot_create_new: false, lot_mfg_date: '' })
     expect(payload()).not.toHaveProperty('lot_no')
+  })
+})
+
+describe('đổi nhà cung cấp của phiếu (A1 giao soát 29/12)', () => {
+  const { RECEIPT, ISSUE, ADJUSTMENT } = STOCK_DOC_TYPE_CODE
+  const attached = { product_id: 3, lot_id: 11, lot_no: 'N1', lot_source: 1, exp_date: '2027-01-01', qty: 5 }
+
+  it('dòng nhập: lô của nhà cũ về lại số gõ thẳng để hỏi theo nhà mới, giữ ngày đã gõ, bỏ lựa chọn tạo mới', () => {
+    const typed = { product_id: 3, lot_no: 'N2', lot_mfg_date: '2026-12-01', lot_create_new: true, qty: 5 }
+    const [a, b, c] = relotForSupplier([emptyLine(attached), emptyLine(typed), emptyLine({ product_id: 3, qty: 5 })], RECEIPT)
+    expect(a).toMatchObject({ lot_id: null, lot_no: 'N1', exp_date: null, lot_source: 1 })
+    expect(b).toMatchObject({ lot_no: 'N2', lot_mfg_date: '2026-12-01', lot_create_new: false })
+    expect(c).toMatchObject({ lot_id: null, lot_no: '', lot_source: 0 })
+  })
+
+  it('phiếu xuất, dòng giảm, dòng theo ĐMH, dòng đếm giữ nguyên lô', () => {
+    const keep = (line: Partial<StockDocLineDraft>, docType: number) => {
+      const draft = emptyLine({ ...attached, ...line })
+      expect(relotForSupplier([draft], docType)[0]).toBe(draft)
+    }
+    keep({}, ISSUE)
+    keep({ qty: -5 }, ADJUSTMENT)
+    keep({ is_count_line: true }, ADJUSTMENT)
+    keep({ preserved: { source_line_id: 9 } }, RECEIPT)
+    expect(relotForSupplier([emptyLine(attached)], ADJUSTMENT)[0].lot_id).toBeNull()
   })
 })

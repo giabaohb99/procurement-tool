@@ -549,8 +549,8 @@ export function renderStockDocLineField(key: string, line: StockDocLineDraft, ct
         return (
           <div className="min-w-0 space-y-0.5">
             <StockLotInput
-              //  Đổi mã hàng thì bỏ kết quả so lô của mã cũ.
-              key={line.product_id}
+              //  Đổi mã hàng, hoặc hộp chi tiết chuyển sang dòng khác, thì bỏ kết quả so lô cũ.
+              key={`${line.key}-${line.product_id}`}
               line={line}
               productId={line.product_id}
               warehouseId={ctx.lotWarehouseId ?? null}

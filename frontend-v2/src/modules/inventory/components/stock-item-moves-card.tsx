@@ -200,8 +200,8 @@ export function StockItemMovesCard({
       {!byDate && <p className="text-xs text-muted-foreground">Tồn sau tính theo thứ tự ngày.</p>}
       <TableLegend>
         Mỗi dòng là một phiếu đã xác nhận có mã này. Cột Tồn sau và Giá trị tồn sau là của{' '}
-        {atSite ? `cả kho ${scopeName}` : 'Kho tổng'}, không gồm ngăn Chờ hủy; chuyển giữa hai
-        ngăn {atSite ? '' : 'hoặc sang Đang vận chuyển '}ghi <i>nội bộ</i>, không làm đổi tồn. Ô tiền
+        {atSite ? `cả kho ${scopeName}` : 'Kho tổng'}, không gồm ngăn Chờ hủy, Giữ hộ; phiếu ở
+        hai ngăn đó ghi <i>không tính vào tồn</i>. Chuyển giữa hai ngăn {atSite ? '' : 'hoặc sang Đang vận chuyển '}ghi <i>nội bộ</i>, không làm đổi tồn. Ô tiền
         để trống khi người xem không được xem tiền của mọi công ty có trong phạm vi đang xem.
       </TableLegend>
     </Card>
@@ -258,7 +258,12 @@ function buildMoveColumns(
       header: 'Ngăn',
       width: 180,
       wrap: true,
-      cell: move((m) => m.sub_label ?? ''),
+      cell: move((m) => (
+        <>
+          {m.sub_label ?? ''}
+          {m.counted === false && <span className="block text-xs text-muted-foreground">không tính vào tồn</span>}
+        </>
+      )),
     },
     //  S5: seri của mã này trên dòng phiếu, dải gọn do máy chủ gộp; bấm mở hộp xem đủ.
     ...(showSerial
@@ -296,7 +301,7 @@ function buildMoveColumns(
       sortDescFirst: true,
       align: 'right',
       cell: move((m) => (
-        <span className="text-emerald-700 tabular-nums dark:text-emerald-400">
+        <span className={cn('tabular-nums', m.counted === false ? 'text-muted-foreground' : 'text-emerald-700 dark:text-emerald-400')}>
           {signed(m.in_qty, '+')}
         </span>
       )),
@@ -309,7 +314,7 @@ function buildMoveColumns(
       sortDescFirst: true,
       align: 'right',
       cell: move((m) => (
-        <span className="text-red-700 tabular-nums dark:text-red-400">
+        <span className={cn('tabular-nums', m.counted === false ? 'text-muted-foreground' : 'text-red-700 dark:text-red-400')}>
           {signed(m.out_qty, '-')}
         </span>
       )),
