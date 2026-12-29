@@ -171,6 +171,8 @@ def _detail(db: Session, order: ProductionOrder, user, **extra) -> dict:
     out = order_query.detail(db, order, lambda lines: _actions(db, order, user, lines))
     _decorate_lines(db, order, user, out["lines"], writer=out["actions"]["can_edit_texts"],   # can_edit_texts = có write
                     see_price=out["actions"]["can_view_price"])
+    if not out["actions"]["can_view_price"]:
+        out.pop("processor_vat_rate", None)   # điều 72: thuế suất chỉ cho người xem được đơn giá
     out.update(extra)
     return out
 
