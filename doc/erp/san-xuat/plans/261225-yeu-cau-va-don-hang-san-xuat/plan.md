@@ -10,6 +10,8 @@
 | 0.6 | 25/12/2026 | NSU209 (A1 Điều phối) | Thêm hai tài liệu đi kèm: thiết kế dữ liệu, chia việc song song và điều kiện xong. Ô Mới hoặc Xử lý giữ lại, tạm là ô chữ | Cấp số khi bắt đầu lập trình |
 | 0.7 | 26/12/2026 | NSU209 (A1 Điều phối) | Đã giao cổng 1. A1 chốt các điểm agent nêu khi rà (mục 15), sửa bản mẫu lên 1.0; đổi phân công theo ý chủ dự án: màn hình dựng trước bằng dữ liệu mẫu, tài liệu chức năng để sau, mẫu in làm bản cơ bản | Cấp số khi bắt đầu lập trình |
 | 0.8 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 59: sửa kiểu ô và quyền của dòng yêu cầu theo góp ý khi chủ dự án bấm thử | bao-CR-810 |
+| 0.9 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 60: sửa thẳng trên trang chi tiết, bỏ nút Sửa; xếp lại popup dòng | bao-CR-810 |
+| 0.10 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 59: duyệt nhãn và khảo sát VTBB chuyển sang dòng đơn hàng, yêu cầu chỉ hiện kết quả đồng bộ (chủ dự án chốt) | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -473,8 +475,18 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Ba ô số lượng nằm trên bảng, đều gõ được:** *SL (thùng)*, *Quy cách (chai một thùng)*, *SL (chai, gói)*. Gõ thùng thì ra chai; gõ chai thì ra thùng; đổi quy cách thì ô gõ sau cùng giữ nguyên, ô kia tính lại. Ví dụ quy cách 20: gõ 12 thùng ra 240 chai; gõ 250 chai ra 12,5 thùng, ghi chú nhỏ *12 thùng lẻ 10*. Chưa có quy cách thì vẫn gõ được cả hai ô và ô quy cách báo *Chưa có quy cách*; gửi duyệt mới đòi quy cách. Popup dòng dùng cùng cách tính.
     - **Số chai là số gốc.** Máy chủ nhận `qty` và lưu đúng số người dùng gõ, không nhân ngược từ số thùng đã làm tròn (1.000 chai, quy cách 12, phải lưu 1.000, không được thành 999,996). Không gửi `qty` thì tính như cũ.
     - ***Loại yêu cầu* là ô chọn** *Mới* hoặc *Xử lý*, bắt buộc, mặc định *Mới*, không có lựa chọn trống. Cột đổi sang mã số theo luật trạng thái chung (1 Mới, 2 Xử lý); dữ liệu cũ: chữ *Xử lý* thành 2, còn lại thành 1.
-    - ***Trạng thái NCC duyệt nhãn* và *Khảo sát VTBB*:** yêu cầu mới luôn là *Chưa duyệt*, *Chưa khảo sát*. Người lập và trưởng phòng Kinh doanh **chỉ xem**, máy chủ bỏ qua giá trị họ gửi và giữ số đang lưu. Người đổi được: bộ phận Vật tư bao bì, Chuyên viên và Quản lý sản xuất; đổi ở chi tiết dòng của yêu cầu, từ lúc yêu cầu đã gửi duyệt cho tới khi hoàn thành, không phụ thuộc yêu cầu còn sửa được hay không. Mỗi lần đổi ghi lịch sử thao tác: ai, lúc nào, từ gì sang gì. Người được đổi là A1 đề xuất theo tài liệu 11 (Vật tư bao bì phụ trách khảo sát), chờ chủ dự án xác nhận.
+    - ***Trạng thái NCC duyệt nhãn* và *Khảo sát VTBB* ghi trên dòng đơn hàng, không ghi trên yêu cầu** (chủ dự án chốt ngày 29/12). Yêu cầu là phiếu của Kinh doanh; duyệt nhãn và khảo sát là việc giữa bên Sản xuất và nơi gia công. Một dòng yêu cầu có thể lên hai đơn ở hai nơi gia công, mỗi nơi duyệt nhãn riêng, nên một ô trên yêu cầu không đủ chỗ ghi.
+        - Trên đơn: dòng mới là *Chưa duyệt*, *Chưa khảo sát*. Người đổi được: bộ phận Vật tư bao bì, Chuyên viên và Quản lý sản xuất. Đổi được cả khi khối Vật tư bao bì đã duyệt và sau khi đơn đã gửi, tới khi đơn hoàn thành hoặc hủy. Mỗi lần đổi ghi lịch sử: ai, lúc nào, từ gì sang gì.
+        - Đơn đổi nơi gia công thì duyệt nhãn về *Chưa duyệt* và máy báo. Tách đơn thì chép theo, sang nơi khác thì duyệt nhãn về *Chưa duyệt*. Nhân bản thì cả hai về ban đầu.
+        - Trên yêu cầu: chỉ xem, máy tính từ các đơn chưa hủy của dòng: *Chưa lên đơn*, *Chưa duyệt*, *Đã duyệt 1/2 đơn*, *Đã duyệt*. Khảo sát tương tự. Phiếu nháp không hiện hai ô này.
     - Hai ô này vẫn chỉ để theo dõi, không chặn lên đơn hay gửi duyệt.
+60. **Sửa thẳng trên trang chi tiết** (chủ dự án góp ý ngày 29/12: phải bấm *Sửa* mới sửa được, mở popup dòng thì ngày sẵn kho và nơi gia công đề xuất cũng không sửa được). Đơn mua hàng của ERP vốn sửa thẳng trên trang chi tiết khi còn nháp hoặc bị trả lại (`headerEditable`); hai chứng từ sản xuất làm theo cách đó:
+    - **Nháp, Bị trả lại** và người xem có quyền sửa: trang chi tiết mở ra là sửa được ngay, không còn nút *Sửa*. Thẻ Thông tin chung và bảng sản phẩm là ô nhập; có nút *Thêm SP*, xóa dòng, nhân bản dòng. Có thay đổi chưa lưu thì nút *Lưu* sáng; rời trang thì hỏi. *Gửi duyệt* tự lưu trước rồi gửi. Không tự lưu ngầm.
+    - Trạng thái khác, hoặc người không có quyền sửa: chỉ xem như hiện nay. Đơn hàng sản xuất giữ nguyên các ô sửa được sau khi gửi (ngày mốc, số đặt, lần nhập).
+    - Đường dẫn sửa cũ mở thẳng trang chi tiết để link đã gửi không hỏng. Trang tạo mới dùng chung đúng bộ ô với trang chi tiết.
+    - **Popup dòng:** mọi ô sửa được ở bảng thì sửa được cả trong popup, gồm số thùng, quy cách, số chai, ngày yêu cầu sẵn kho, nơi gia công đề xuất. Xếp thành nhóm có tiêu đề: *Số lượng và ngày*; *Thông tin thêm*; *Lấy từ danh mục sản phẩm* (chỉ đọc, chữ thường, không vẽ thành ô xám). Nhóm *Tiến độ* (gồm kết quả duyệt nhãn, khảo sát đồng bộ từ đơn) chỉ hiện khi yêu cầu đã duyệt.
+    - Ở chế độ chỉ xem, nút mở dòng là hình con mắt, không dùng hình cây viết. Ô trống ở chế độ chỉ xem ghi *Chưa ghi*, không để khung xám rỗng.
+    - Yêu cầu còn nháp thì ẩn thẻ *Đơn hàng sản xuất liên kết* và *Nhập kho*, vì chưa thể có gì; duyệt xong mới hiện.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
@@ -537,8 +549,8 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
 | Vật tư khác; NVL khách mang qua | Hai ô chữ của dòng | Thêm ở 0.3 |
 | Số ngày sản xuất | Chỉ xem | Thêm ở 0.3. Trên sheet là công thức; nguồn số liệu (theo mã hàng hay theo nơi gia công) phải xem lại khi thiết kế |
 | Đã dự trù nhãn mã yc; Đã dự trù BTP mã yc | Hai ô chữ của dòng | Thêm ở 0.3 |
-| Trạng thái NCC duyệt nhãn | Ô chọn *Đã duyệt*, *Chưa duyệt*; Kinh doanh chỉ xem, bên Sản xuất đổi | Điều 59 |
-| Khảo sát VTBB | Ô chọn *Đã khảo sát*, *Chưa khảo sát*; Kinh doanh chỉ xem, bên Sản xuất đổi | Điều 59 |
+| Trạng thái NCC duyệt nhãn | Ghi trên dòng đơn hàng; yêu cầu chỉ hiện kết quả đồng bộ | Điều 59 |
+| Khảo sát VTBB | Ghi trên dòng đơn hàng; yêu cầu chỉ hiện kết quả đồng bộ | Điều 59 |
 | Giá bán chai, gói (giá thấp nhất CSBH) | Ô của dòng, chỉ ghi nhận | Chủ dự án chốt 25/12: có ô, không kiểm, không ràng buộc |
 | Không có trên sheet | Công ty | ERP nhiều công ty nên phải có |
 
