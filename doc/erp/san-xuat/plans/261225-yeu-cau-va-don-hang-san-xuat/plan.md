@@ -18,6 +18,7 @@
 | 0.14 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 62: nhóm Thời gian trong popup vẽ thành timeline ngang (chủ dự án đề nghị) | bao-CR-810 |
 | 0.15 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 63: bày lại Thông tin chung của Đơn hàng, bỏ ô trùng, tách ô nhập tay với số máy tính | bao-CR-810 |
 | 0.16 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 64: bày lại thẻ Công nợ nơi gia công | bao-CR-810 |
+| 0.17 | 29/12/2026 | NSU209 (A1 Điều phối) | Bản mẫu màn hình lên 2.0 theo điều 59 đến 64; dự kiến muộn chỉ hiện ở timeline, không lặp ở dải Cần chú ý | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -523,7 +524,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Nhóm *Thời gian* là timeline ngang** (chủ dự án đề nghị ngày 29/12), thay cho năm ô xếp hàng. Năm mốc cách đều nhau, **xếp theo ngày**; mốc chưa có ngày đứng cuối, chữ mờ, ghi *Chưa có ngày*. Mốc đã xảy ra (gửi NCC, NCC đủ NVL, nhận gần nhất) có dấu tích xanh lá; *Dự kiến có hàng* màu xanh dương; *Yêu cầu sẵn kho* là lá cờ. Dự kiến sau ngày yêu cầu thì mốc và đoạn nối tới mốc đó màu đỏ. Góc phải tiêu đề ghi *Sớm 2 ngày*, *Đúng hẹn* hoặc *Muộn 5 ngày so với yêu cầu*. *Nhận gần nhất* kèm số đã nhận trên số yêu cầu. Màn hẹp thì timeline chuyển thành dọc. Không chỉ dựa vào màu: luôn có hình và chữ. Đơn hàng sản xuất dùng cùng mảnh này ở Thông tin chung.
 63. **Thông tin chung của Đơn hàng sản xuất** (chủ dự án góp ý ngày 29/12: trạng thái hiện hai ba chỗ, mã đơn lặp lại, *Không từ yêu cầu* đọc gượng, *Cảnh báo* và *Kiểm tra NCC* trông như ô nhập mà không sửa được). Luật chung: **mỗi thông tin hiện một chỗ; số máy tính không vẽ thành ô; ô nào vẽ khung thì sửa được.** Áp dụng cho cả Yêu cầu sản xuất.
     - **Đầu trang**, một dòng: mã đơn, một nhãn trạng thái, rồi chữ nhỏ *Từ yêu cầu YCSX…* (link, nhiều yêu cầu thì liệt kê) hoặc *Lập trực tiếp*; *Tách từ đơn …* nếu có; ngày giờ lập tới giây. Đơn nháp: nhãn là *Nháp*, không kèm *Chưa gửi đơn*. Trạng thái đặt tay thì rê chuột vào nhãn thấy ai đặt, lý do. Bỏ hẳn khỏi thẻ: Mã đơn, Từ yêu cầu, Ngày đơn, Trạng thái.
-    - **Dải *Cần chú ý*** ở đầu thẻ, chỉ hiện khi có việc, mỗi việc một câu: trễ gửi nơi gia công (số ngày); dự kiến có hàng muộn mấy ngày so với yêu cầu; nơi gia công khác nơi Kinh doanh đề xuất (kèm mã hàng); đã nhận hóa đơn mà hàng chưa về (số lượng). Thay các ô *Cảnh báo*, *Kiểm tra NCC*, *Số ngày gửi đơn hàng NCC*, *SL đã nhận hóa đơn, chưa nhận về*. Các số này vẫn có đủ trong Excel và màn Tiến độ.
+    - **Dải *Cần chú ý*** ở đầu thẻ, chỉ hiện khi có việc, mỗi việc một câu: trễ gửi nơi gia công (số ngày); nơi gia công khác nơi Kinh doanh đề xuất (kèm mã hàng); đã nhận hóa đơn mà hàng chưa về (số lượng). Thay các ô *Cảnh báo*, *Kiểm tra NCC*, *Số ngày gửi đơn hàng NCC*, *SL đã nhận hóa đơn, chưa nhận về*. Các số này vẫn có đủ trong Excel và màn Tiến độ.
     - **Ba ô chính:** Công ty, Nơi gia công, Người phụ trách. Nháp thì sửa được, sau đó là chữ thường (người phụ trách theo L14).
     - **Thời gian:** timeline ngang (điều 62) gồm *Đủ duyệt*, *Gửi NCC*, *NCC đủ NVL*, *Nhận gần nhất*, *Dự kiến có hàng*, *Yêu cầu sẵn kho*. Ngay dưới là ba ô nhập: ngày gửi NCC, ngày NCC đủ NVL, ngày dự kiến có hàng; giữ nguyên luật khi nào mở và hộp hỏi khi xóa ngày gửi. *Ngày đủ NVL theo các bộ phận* là chữ nhỏ dưới mốc *NCC đủ NVL* khi khác ngày nơi gia công báo. Đơn nháp ẩn cả nhóm này.
     - **Ghi chú:** ba ô một hàng, *Ghi chú đơn*, *Ghi chú NCC*, *Biến động kế hoạch*. Đơn nháp chỉ có *Ghi chú đơn*.
@@ -534,6 +535,7 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Đầu thẻ:** số *Còn nợ* lớn, dòng phụ tổng phải trả và thuế suất; một thanh chia ba phần không chồng nhau, cộng lại bằng tổng phải trả: *Đã trả*, *Đang đề nghị* (có yêu cầu thanh toán chưa chi), *Chưa đề nghị*. Thay bốn ô số và ô thuế suất. Dải giải thích dài chuyển thành dấu hỏi cạnh tiêu đề.
     - **Một bảng thay hai bảng:** mỗi khoản phải trả một dòng: ngày nhập và số hóa đơn (thiếu thì ghi *Chưa có số hóa đơn*), sản phẩm, số nhập nhân đơn giá, thành tiền đã gồm thuế, tình trạng thanh toán kèm số yêu cầu thanh toán (link). Một khoản có nhiều yêu cầu thanh toán thì liệt kê. Bấm dòng xem phiếu nhập, trước thuế, thuế, người lập phiếu. Dòng *giữ số* vẫn đánh dấu như điều 50.
     - Nút *Tạo yêu cầu thanh toán* ở góc phải đầu thẻ, giữ nguyên điều kiện và quyền.
+65. **Bản mẫu 2.0 là chuẩn để dựng màn** cho điều 59 đến 64: [ban-mau-man-hinh.html](ban-mau-man-hinh.html), trang *Hướng dẫn thử* có sáu nút mở thẳng từng phần đã đổi. Màn thật giữ thành phần của ERP (nút, bảng, ô chọn, lịch), bản mẫu chỉ định cách bày, thứ tự nhóm và ô nào sửa được. Chỗ bản mẫu khác plan thì theo plan và báo A1. Dự kiến có hàng muộn đã hiện ở timeline nên không lặp lại ở dải *Cần chú ý*.
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
