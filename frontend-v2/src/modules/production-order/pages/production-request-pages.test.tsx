@@ -360,7 +360,7 @@ describe('dòng yêu cầu: kiểu ô và ai được sửa (plan điều 59)', 
     expect(screen.queryByText(/bấm nút cây viết/)).not.toBeInTheDocument()
   })
 
-  it('popup dòng ở trang tạo: Loại yêu cầu là ô chọn Mới, Xử lý (không có lựa chọn trống); duyệt nhãn, khảo sát chỉ là chữ', async () => {
+  it('popup dòng ở trang tạo: Loại yêu cầu là ô chọn Mới, Xử lý (không có lựa chọn trống); không có bốn ô ghi trên đơn', async () => {
     const { user } = await newLine()
     await user.click(screen.getByRole('button', { name: 'Chi tiết dòng 1' }))
     const dialog = await screen.findByRole('dialog')
@@ -370,10 +370,10 @@ describe('dòng yêu cầu: kiểu ô và ai được sửa (plan điều 59)', 
     expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['Mới', 'Xử lý'])
     await user.click(screen.getByRole('option', { name: 'Xử lý' }))
     expect(kind).toHaveTextContent('Xử lý')
-    expect(within(dialog).queryByRole('combobox', { name: 'Trạng thái NCC duyệt nhãn' })).toBeNull()
-    expect(within(dialog).queryByRole('combobox', { name: 'Khảo sát VTBB' })).toBeNull()
-    expect(within(dialog).getByText('Chưa duyệt')).toBeInTheDocument()
-    expect(within(dialog).getByText('Chưa khảo sát')).toBeInTheDocument()
+    //  Bốn ô ghi trên đơn hàng không có ở trang tạo (plan 0.14).
+    for (const label of ['Trạng thái NCC duyệt nhãn', 'Khảo sát VTBB', 'Đã dự trù nhãn, mã yêu cầu', 'Đã dự trù BTP, mã yêu cầu']) {
+      expect(within(dialog).queryByText(label)).toBeNull()
+    }
     //  Popup sửa được cả ba ô số lượng, cùng cách tính với bảng.
     const field = (label: string) => within(dialog).getByLabelText(label)
     await user.clear(field('Quy cách thùng (gói một thùng)'))
@@ -389,23 +389,22 @@ describe('dòng yêu cầu: kiểu ô và ai được sửa (plan điều 59)', 
     expect(screen.getByRole('textbox', { name: 'Số thùng dòng 1' })).toHaveValue('12,5')
   })
 
-  it('trang chi tiết: có can_set_checks thì đổi duyệt nhãn là lưu ngay; yêu cầu nháp thì chỉ là chữ', async () => {
+  it('duyệt nhãn, khảo sát, hai mã dự trù ghi trên đơn hàng: yêu cầu không có ô chọn; đã duyệt thì hiện chữ đồng bộ, nháp thì ẩn', async () => {
     const { user } = openPage(routes.requestDetail(12))
     await user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
     const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('combobox', { name: 'Trạng thái NCC duyệt nhãn' }))
-    await user.click(await screen.findByRole('option', { name: 'Đã duyệt' }))
-    await waitFor(() => expect((stored(12).lines[0] as { label_approval?: number }).label_approval).toBe(1))
-    await waitFor(() =>
-      expect(within(dialog).getByRole('combobox', { name: 'Trạng thái NCC duyệt nhãn' })).toHaveTextContent('Đã duyệt'),
-    )
+    expect(within(dialog).queryByRole('combobox')).toBeNull()
+    for (const label of ['Trạng thái NCC duyệt nhãn', 'Khảo sát VTBB', 'Đã dự trù nhãn, mã yêu cầu', 'Đã dự trù BTP, mã yêu cầu']) {
+      expect(within(dialog).getByText(label)).toBeInTheDocument()
+    }
     cleanup()
 
     const draft = openPage(routes.requestDetail(24))
     await draft.user.click(await screen.findByRole('button', { name: 'Chi tiết dòng 1' }))
-    const readOnly = await screen.findByRole('dialog')
-    expect(within(readOnly).queryByRole('combobox')).toBeNull()
-    expect(within(readOnly).getByText('Chưa khảo sát')).toBeInTheDocument()
+    const draftDialog = await screen.findByRole('dialog')
+    for (const label of ['Trạng thái NCC duyệt nhãn', 'Khảo sát VTBB', 'Đã dự trù nhãn, mã yêu cầu']) {
+      expect(within(draftDialog).queryByText(label)).toBeNull()
+    }
   })
 })
 

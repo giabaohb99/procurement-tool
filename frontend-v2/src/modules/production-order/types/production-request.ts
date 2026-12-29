@@ -43,35 +43,31 @@ export interface ProductionRequestListParams extends ListParams {
   order?: 'asc' | 'desc'
 }
 
-/** Các ô chỉ có trong popup dòng, Kinh doanh gõ. */
+/**
+ * Các ô chỉ có trong popup dòng, Kinh doanh gõ. Duyệt nhãn, khảo sát VTBB, hai mã dự trù ghi trên dòng ĐƠN HÀNG rồi đồng
+ * bộ về (plan 0.14 điều 59, L05): yêu cầu không gửi bốn ô đó, chỉ đọc chữ máy chủ ghép sẵn ở `RequestLineSyncTexts`.
+ */
 export interface RequestLineExtras {
   /** 1 Mới, 2 Xử lý (plan điều 59). Máy chủ cũ còn trả chữ thì đọc qua `parseRequestKind`. */
   request_kind: number
   bdm_btp_code: string
-  /** 0 Chưa duyệt, 1 Đã duyệt. */
-  label_approval: number
-  /** 0 Chưa khảo sát, 1 Đã khảo sát. */
-  packaging_survey: number
-  label_plan_ref: string
-  semi_plan_ref: string
   other_material_note: string
   customer_material_note: string
   note: string
 }
 
-/** Thân `PATCH .../lines/{line_id}/checks` (hợp đồng 5.8): gửi một hoặc cả hai ô, mỗi ô 0 hoặc 1. */
-export interface RequestLineChecks {
-  label_approval?: number
-  packaging_survey?: number
+/**
+ * Chữ đồng bộ từ các dòng đơn hàng của dòng yêu cầu, máy chủ ghép sẵn (plan điều 59, L05): *Chưa lên đơn*, *Chưa duyệt*,
+ * *Đã duyệt 1/2 đơn*, *Đã duyệt*; mã dự trù theo từng đơn. Máy chủ cũ chưa trả thì không hiện.
+ */
+export interface RequestLineSyncTexts {
+  label_approval_text?: string
+  packaging_survey_text?: string
+  label_plan_text?: string
+  semi_plan_text?: string
 }
 
-export interface RequestLineChecksInput {
-  id: number
-  lineId: number
-  checks: RequestLineChecks
-}
-
-export interface ProductionRequestLine extends RequestLineExtras {
+export interface ProductionRequestLine extends RequestLineExtras, RequestLineSyncTexts {
   id: number
   line_no: number
   /** Chữ của `request_kind`; máy chủ cũ chưa trả. */
@@ -111,11 +107,6 @@ export interface ProductionRequestActions {
   can_create_order: boolean
   /** Nhân bản thành yêu cầu nháp mới (plan điều 58); máy chủ cũ chưa trả thì không hiện nút. */
   can_copy?: boolean
-  /**
-   * Đổi duyệt nhãn, khảo sát VTBB ở chi tiết dòng (plan điều 59): bên Sản xuất, Vật tư bao bì, khi yêu cầu ở 20, 30, 40,
-   * 60. Một cờ cho cả yêu cầu; máy chủ cũ chưa trả thì chỉ hiện chữ.
-   */
-  can_set_checks?: boolean
 }
 
 export interface ProductionRequestDetail {
