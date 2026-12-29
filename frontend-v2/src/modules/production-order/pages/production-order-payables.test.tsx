@@ -130,6 +130,21 @@ describe('Thẻ Công nợ nơi gia công (plan điều 64; dữ liệu mẫu)',
     expect(screen.queryByText('Đơn giá gia công')).toBeNull()
   })
 
+  it('có khóa xem đơn giá nhưng đơn ngoài phạm vi công ty của khóa: máy chủ trả false thì không cột, không thẻ', async () => {
+    const api = await import('../api/production-order-mock')
+    const real = api.mockGetOrder
+    const spy = vi.spyOn(api, 'mockGetOrder').mockImplementation(async (id) => {
+      const order = await real(id)
+      return { ...order, actions: { ...order.actions, can_view_price: false, can_edit_price: false } }
+    })
+    openPage(31)
+    await screen.findByRole('heading', { name: 'DHSX00031' })
+    expect(screen.queryByText('Đơn giá gia công')).toBeNull()
+    expect(screen.queryByText('Còn nợ nơi gia công')).toBeNull()
+    expect(screen.queryByText('Thuế suất nơi gia công')).toBeNull()
+    spy.mockRestore()
+  })
+
   it('chỉ có quyền xem đơn giá: cột đơn giá là chữ', async () => {
     state.perms = new Set(['production_order.read', 'production_price.read'])
     const { MOCK_VIEWER } = await import('../mock/mock-catalog')

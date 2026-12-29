@@ -1,5 +1,7 @@
 """Dữ liệu thử nhiều ca Sản xuất (`app/seed_san_xuat_mau.py`): dựng đủ mọi ca qua hàm nghiệp vụ, chạy lại không nhân đôi.
 Nền là gói dựng dev (`app/seed_san_xuat_dev.py`) trên dữ liệu giả `scope_factory`."""
+from datetime import timedelta
+
 from app import seed_san_xuat_dev as dev
 from app import seed_san_xuat_mau as mau
 from app.modules.catalog.model import Unit
@@ -38,7 +40,14 @@ def test_dung_du_ca_va_chay_lai_khong_nhan_doi(db, world):
     before = _counts(db)
     assert before[0] >= 30 and before[1] >= 60 and before[2] > 0 and before[3] == 4
     _dot4(db, first)
+    _gio_lap(db)
 
+    #  Như dữ liệu mẫu nạp ở bản trước: giờ lập là giờ chạy seed. Lượt chạy lại phải sửa về ngày lập.
+    from datetime import datetime
+
+    stale = db.query(ProductionOrder).filter(ProductionOrder.note.like("%[SXMAU:DH95]%")).one()
+    stale.created_at = datetime.utcnow() + timedelta(hours=3)
+    db.commit()
     again = mau.Seeder(db)
     again.run()
     assert again.problems == []
@@ -49,8 +58,37 @@ def test_dung_du_ca_va_chay_lai_khong_nhan_doi(db, world):
 
     for supplier in db.query(Supplier).all():
         SupplierOut.model_validate(supplier)
+    _gio_lap(db)   # chạy lại vẫn đúng (sửa cả chứng từ nạp lượt trước)
     tagged = db.query(ProductionOrder).filter(ProductionOrder.note.like("%[SXMAU:%")).count()
     assert tagged == before[1], "mọi đơn mang thẻ ca"
+
+
+def _gio_lap(db):
+    """A1 29/12: giờ lập khớp ngày lập theo giờ Việt Nam; việc duyệt, lịch sử không trước giờ lập; ngày gửi không trước ngày
+    đơn (seed không có ca cố ý thử cảnh báo này)."""
+    from datetime import timedelta
+
+    from app.modules.approval.instance_model import ApprovalInstance, ApprovalTask
+    from app.modules.audit.model import AuditLog
+
+    def vn_day(ts):
+        return (ts + timedelta(hours=7)).date()
+
+    for entity, model, day_col in (("production_order", ProductionOrder, "order_date"),
+                                   ("production_request", ProductionRequest, "request_date")):
+        for doc in db.query(model).filter(model.note.like("%[SXMAU:%")):
+            assert vn_day(doc.created_at) == getattr(doc, day_col), (doc.code, doc.created_at, getattr(doc, day_col))
+            inst_ids = [i.id for i in db.query(ApprovalInstance.id).filter(ApprovalInstance.entity == entity,
+                                                                          ApprovalInstance.entity_id == doc.id)]
+            for task in db.query(ApprovalTask).filter(ApprovalTask.instance_id.in_(inst_ids or [0])):
+                assert task.created_at >= doc.created_at and (task.decided_at is None
+                                                             or task.decided_at >= doc.created_at), doc.code
+            for log in db.query(AuditLog).filter(AuditLog.entity == entity, AuditLog.entity_id == doc.id):
+                assert log.created_at >= doc.created_at, (doc.code, log.action, log.created_at)
+            if doc.approved_at is not None:
+                assert doc.approved_at >= doc.created_at, doc.code
+            if entity == "production_order" and doc.sent_date is not None:
+                assert doc.sent_date >= doc.order_date, (doc.code, doc.sent_date, doc.order_date)
 
 
 def _dot4(db, seeder):
