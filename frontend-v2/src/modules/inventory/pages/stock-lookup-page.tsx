@@ -50,6 +50,7 @@ import type { LookupItemRow, LookupMode, LookupSubRow } from '../types/stock-mat
 import {
   ALL,
   allowedSort,
+  shownSort,
   buildMatrixParams,
   formatCompactMoney,
   isFiltering,
@@ -269,7 +270,7 @@ export function StockLookupPage() {
       <DateRangePicker from={lastInFrom} to={lastInTo} onChange={setLastInRange} placeholder="Nhập gần nhất từ… đến…" />
     </>
   )
-  const sortProps = { sortBy, sortDir, onSortChange: handleSortChange }
+  const sortProps = { ...shownSort(sortBy, sortDir, data), onSortChange: handleSortChange }
 
   return (
     <PageContainer>

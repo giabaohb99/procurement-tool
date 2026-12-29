@@ -147,6 +147,20 @@ export function allowedSort(sortBy: string, canSeeValue: boolean): string {
   return sortBy && !(MONEY_SORT_KEYS.has(sortBy) && !canSeeValue) ? sortBy : ''
 }
 
+/**
+ * Mũi tên trên tiêu đề cột: người dùng đã chọn cột mà máy chủ báo đang xếp theo cột khác (tên lạ, cột kho vừa mất quyền) thì
+ * theo máy chủ, kẻo mũi tên chỉ một thứ bảng không làm (rà Agent 4). Chưa chọn cột thì để trống như cũ; máy chủ cũ không trả thì
+ * theo đường dẫn.
+ */
+export function shownSort(
+  sortBy: string,
+  sortDir: 'asc' | 'desc',
+  server?: { sort_by?: string; sort_dir?: 'asc' | 'desc' },
+): { sortBy: string; sortDir: 'asc' | 'desc' } {
+  if (!sortBy || !server?.sort_by) return { sortBy, sortDir }
+  return { sortBy: server.sort_by, sortDir: server.sort_dir ?? sortDir }
+}
+
 /** Công ty đang lọc dạng số (`0` hợp lệ); *tất cả* hoặc giá trị hỏng thì không lọc. */
 export function companyFilterId(filters: StockMatrixFilters): number | undefined {
   return /^\d+$/.test(filters.companyId) ? Number(filters.companyId) : undefined
