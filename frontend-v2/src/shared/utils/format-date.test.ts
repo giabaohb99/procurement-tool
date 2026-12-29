@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   formatDate,
   formatDateTime,
+  formatDateTimeSeconds,
   formatRelativeTime,
   formatTime,
   formatWeekdayDate,
@@ -135,5 +136,17 @@ describe('formatWeekdayDate', () => {
 
   it('trả rỗng khi không có giá trị', () => {
     expect(formatWeekdayDate(undefined)).toBe('')
+  })
+})
+
+describe('formatDateTimeSeconds', () => {
+  it('ngày giờ tới giây, 24 giờ; chuỗi trần là giờ UTC như các hàm khác của tệp', () => {
+    expect(formatDateTimeSeconds('2026-12-29T14:05:09+07:00')).toBe('29/12/2026 14:05:09')
+    expect(formatDateTimeSeconds('2026-12-29T07:05:09')).toBe('29/12/2026 14:05:09')
+  })
+
+  it('chuỗi chỉ có ngày thì chỉ ghi ngày; trống thì chuỗi rỗng', () => {
+    expect(formatDateTimeSeconds('2026-12-29')).toBe('29/12/2026')
+    expect(formatDateTimeSeconds(null)).toBe('')
   })
 })

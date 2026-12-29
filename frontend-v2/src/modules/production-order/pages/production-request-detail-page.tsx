@@ -303,7 +303,7 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
             <>
               <RequestInfoCard request={request} />
               <FormCard title="Sản phẩm yêu cầu và tiến độ" icon={Boxes}>
-                <RequestLinesTable lines={request.lines} onOpenLine={setOpenLineIndex} />
+                <RequestLinesTable lines={request.lines} approved={approved} onOpenLine={setOpenLineIndex} />
               </FormCard>
             </>
           )}
@@ -326,7 +326,7 @@ function RequestDetail({ request, onReload }: { request: ProductionRequestDetail
             line={openLine ? toRequestLineDraft(openLine) : null}
             lineNumber={(openLineIndex ?? 0) + 1}
             requestDate={request.request_date}
-            progress={openLine && { requestCode: request.code, approved, ...openLine }}
+            saved={openLine && { requestId: request.id, approved, facts: openLine }}
             onClose={() => setOpenLineIndex(null)}
           />
         )}
