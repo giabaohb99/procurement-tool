@@ -371,6 +371,10 @@ function LotMovesCard({ lotId }: { lotId: number }) {
       {!byDate && (data?.items.length ?? 0) > 0 && (
         <p className="mt-2 text-xs text-muted-foreground">Tồn sau tính theo thứ tự ngày.</p>
       )}
+      {/*  L-4: trang có dòng ở ngăn Chờ hủy, Giữ hộ thì nói rõ Tồn sau không gồm hai ngăn đó, như bảng phiếu của mã. */}
+      {data?.items.some((move) => move.counted === false) && (
+        <p className="mt-1 text-xs text-muted-foreground">Tồn sau không gồm hàng Chờ hủy, Giữ hộ.</p>
+      )}
     </FormCard>
   )
 }
