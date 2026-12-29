@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.core.action_catalog import ACTION_LABELS, label_of_action
 from app.core.audit import resolve_actors
-from app.core.change_log_read_policy import (audit_message_for_viewer, blocked_actions, blocked_message_prefixes,
-                                             viewer_gates)
+from app.core.change_log_read_policy import (audit_message_for_viewer, blocked_actions, blocked_message_parts,
+                                             blocked_message_prefixes, viewer_gates)
 from app.core.auth import get_current_user, get_perm_profile, user_has_permission
 from app.core.database import get_db
 from app.core.entity_models import model_of
@@ -261,6 +261,8 @@ def list_logs(
             msg_cond = and_(msg_cond, AuditLog.action.notin_(blocked))
         for prefix in blocked_message_prefixes(gates):   # câu mang số tiền của đơn sản xuất (che lúc đọc)
             msg_cond = and_(msg_cond, AuditLog.message.notlike(f"{prefix}%"))
+        for part in blocked_message_parts(gates):        # đoạn mang số tiền nằm giữa câu gộp (bản lưu đơn cũ)
+            msg_cond = and_(msg_cond, AuditLog.message.notlike(f"%{part}%"))
         q = q.filter(or_(msg_cond, AuditLog.entity.like(k)))
 
     if from_date:
