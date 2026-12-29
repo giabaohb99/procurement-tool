@@ -29,3 +29,16 @@ def order_warning(order, today: date) -> str | None:
     if days > NOTICE_AFTER_DAYS:
         return "notice"
     return None
+
+
+def below_received_warning(line, new_qty, field: str = "qty_ordered") -> dict | None:
+    """L13 (plan điều 61): hạ số đặt dưới số đã nhận về thì nhắc, không chặn."""
+    from decimal import Decimal
+
+    from .order_service import _num
+
+    received = line.qty_received or Decimal("0")
+    if new_qty is None or received <= 0 or new_qty >= received or new_qty == line.qty_ordered:
+        return None
+    return {"code": "ordered_below_received", "field": field,
+            "message": f"Số đặt {_num(new_qty)} thấp hơn số đã nhận về {_num(received)} của dòng {line.line_no}, kiểm lại"}

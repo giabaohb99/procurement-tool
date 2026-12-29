@@ -1,0 +1,104 @@
+import { useState } from 'react'
+
+import { Button } from '@/shared/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { Label } from '@/shared/ui/label'
+import { NumberInput } from '@/shared/ui/number-input'
+import { Textarea } from '@/shared/ui/textarea'
+import { useHasChanged } from '@/shared/hooks/use-has-changed'
+import { packText, typeBottles, typeCartons, typePackSize, type OrderLineDraft } from '../utils/order-line-draft'
+import { FieldGroup } from './detail-fields'
+import { CatalogSection, RequestInfoSection } from './order-line-sections'
+
+/**
+ * Popup dòng của đơn nháp và trang tạo (plan điều 67, bản mẫu 2.6 ofPop): mở được cả khi dòng chưa lưu. *Ghi vào dòng* chỉ
+ * sửa bản đang gõ trên trang, bấm *Lưu* của trang mới gửi máy chủ; *Đóng* thì bỏ những gì vừa gõ trong hộp. Phần nhập kho
+ * không có ở đây: chỉ có sau khi đơn đã lưu và gửi duyệt.
+ */
+export function OrderDraftLineDialog({
+  line,
+  lineNumber,
+  onApply,
+  onClose,
+}: {
+  /** Dòng đang mở; null là đóng. */
+  line: OrderLineDraft | null
+  lineNumber: number
+  onApply: (line: OrderLineDraft) => void
+  onClose: () => void
+}) {
+  const [draft, setDraft] = useState(line)
+  //  Chỉ chép lúc MỞ (hoặc sang dòng khác): trang vẽ lại giữa chừng không được đè chữ đang gõ trong hộp. Lúc đóng thì giữ
+  //  dòng cuối cho hết hiệu ứng.
+  if (useHasChanged(line?.key ?? null) && line) setDraft(line)
+  if (!draft) return null
+
+  const unit = draft.unit_name.toLowerCase() || 'chai, gói'
+  const number = (id: string, label: string, value: number, onChange: (value: number) => void, decimals = true) => (
+    <div className="min-w-0">
+      <Label className="mb-1.5" htmlFor={id}>
+        {label}
+      </Label>
+      <NumberInput id={id} value={value} decimals={decimals} onChange={onChange} />
+    </div>
+  )
+
+  return (
+    <Dialog open={line !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="sm:max-w-4xl"
+        //  Không tự đặt con trỏ vào ô số đầu tiên: lỡ phím là đè mất số thùng.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          ;(event.currentTarget as HTMLElement).focus()
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>
+            Dòng {lineNumber}: {[draft.product_code, draft.product_name].filter(Boolean).join(', ') || 'chưa chọn mã hàng'}
+          </DialogTitle>
+          <DialogDescription>Ghi vào dòng xong vẫn phải bấm Lưu ở đầu trang.</DialogDescription>
+        </DialogHeader>
+
+        <FieldGroup title="Số lượng" className="lg:grid-cols-4">
+          {number('draft-line-carton', 'Thùng', draft.qty_carton, (value) => setDraft(typeCartons(draft, value)))}
+          {number('draft-line-pack', `Quy cách (${unit} một thùng)`, draft.pack_size, (value) => setDraft(typePackSize(draft, value)), false)}
+          <div className="min-w-0">
+            {number('draft-line-qty', `Số đặt (${unit})`, draft.qty_ordered, (value) => setDraft(typeBottles(draft, value)))}
+            <p className="mt-1 text-xs text-muted-foreground">{packText(draft.qty_ordered, draft.pack_size)}</p>
+          </div>
+          {number('draft-line-sample', `Mẫu Lab (${unit})`, draft.qty_sample, (value) => setDraft({ ...draft, qty_sample: value }))}
+        </FieldGroup>
+
+        <FieldGroup title="Ghi chú của Sản xuất" className="sm:grid-cols-1">
+          <Textarea
+            aria-label="Ghi chú của Sản xuất"
+            rows={2}
+            maxLength={500}
+            placeholder="Ghi riêng cho sản phẩm này trong đơn"
+            value={draft.note}
+            onChange={(event) => setDraft({ ...draft, note: event.target.value })}
+          />
+        </FieldGroup>
+
+        <RequestInfoSection line={draft} />
+        <CatalogSection line={draft} />
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Đóng
+          </Button>
+          <Button
+            type="button"
+            onClick={() => {
+              onApply(draft)
+              onClose()
+            }}
+          >
+            Ghi vào dòng
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

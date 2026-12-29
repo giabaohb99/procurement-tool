@@ -9,6 +9,7 @@ import type {
   OrderActions,
   OrderApprovalBranch,
   OrderDatesPatch,
+  OrderLineChecks,
   OrderHeaderPatch,
   OrderLinePackage,
   OrderMutationResult,
@@ -150,7 +151,7 @@ function toDetailLine(order: MockOrder, line: MockOrderLine): OrderDetailLine {
     legal_name: product.legal_name,
     category_name: product.category_name,
     unit_name: product.unit_name,
-    pack_size: source?.line.pack_size ?? product.pack_size,
+    pack_size: line.pack_size ?? source?.line.pack_size ?? product.pack_size,
     brand_name: source?.request.brand_name ?? product.brand_name,
     qty_ordered: qty(line.qty_ordered),
     qty_sample: qty(line.qty_sample),
@@ -166,6 +167,28 @@ function toDetailLine(order: MockOrder, line: MockOrderLine): OrderDetailLine {
     request_line_id: line.request_line_id,
     request_code: source?.request.code ?? '',
     wish_processor_name: source ? mockName(db.processors, source.line.wish_processor_id) : '',
+    need_date: source?.line.need_date ?? null,
+    label_approval: line.checks?.label_approval ?? 0,
+    packaging_survey: line.checks?.packaging_survey ?? 0,
+    label_plan_ref: line.checks?.label_plan_ref ?? '',
+    semi_plan_ref: line.checks?.semi_plan_ref ?? '',
+    can_set_checks:
+      order.closed || effectiveOrderStatus(order) === ORDER_STATUS.CANCELLED
+        ? []
+        : ['label_approval', 'packaging_survey', 'label_plan_ref', 'semi_plan_ref'],
+    request_info: source && {
+      request_id: source.request.id,
+      request_code: source.request.code,
+      request_kind: 1,
+      request_kind_label: 'Mới',
+      bdm_btp_code: '',
+      other_material_note: '',
+      customer_material_note: '',
+      note: source.line.note,
+      need_date: source.line.need_date,
+      brand_name: source.request.brand_name,
+      requester_name: '',
+    },
   }
 }
 
@@ -389,7 +412,9 @@ export async function mockSaveOrder(id: number | null, input: OrderSaveInput): P
       product_id: line.product_id,
       qty_ordered: Number(line.qty_ordered),
       qty_sample: Number(line.qty_sample) || 0,
-      note: old?.note ?? '',
+      note: line.note ?? '',
+      pack_size: line.pack_size,
+      checks: old?.checks,
       depts: old?.depts ?? emptyDepts(),
     }
   })
@@ -737,4 +762,14 @@ export async function mockReceivingList(orderId: number): Promise<ReceivingList>
     ],
     items,
   }
+}
+
+export async function mockPatchLineChecks(orderId: number, lineId: number, patch: Partial<OrderLineChecks>) {
+  await mockDelay()
+  const order = findOrder(orderId)
+  const line = order.lines.find((item) => item.id === lineId)
+  if (!line) throw mockNotFound('dòng đơn')
+  line.checks = { ...line.checks, ...patch }
+  log(order, 'Sửa nhãn và vật tư bao bì')
+  return {}
 }
