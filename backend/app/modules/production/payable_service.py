@@ -228,7 +228,7 @@ def card(db: Session, order: ProductionOrder) -> dict:
             "total": dec(Decimal(str(p.total or 0))),
             "not_requested": remaining > 0.005 and p.id not in requested_ids,
             "kept": kept, "expected_amount": dec(Decimal(str(expected))),
-            "invoice_no": receipt.invoice_no or "", "creator_name": creator or "",
+            "invoice_no": receipt.invoice_no or "", "receipt_creator_name": creator or "",
             **{key: dec(value) for key, value in parts.items()},
             "payment_requests": per_payable.get(p.id, []),
         })
@@ -307,7 +307,8 @@ def _requests_of(db: Session, order: ProductionOrder, totals: dict[int, Decimal]
             left -= part
             item = per_payable.setdefault(pid, {}).setdefault(req.id, {
                 "id": req.id, "code": req.code, "status": req.status,
-                "status_label": STATUS_LABELS.get(req.status, req.status), "amount": ZERO})
+                "status_label": STATUS_LABELS.get(req.status, req.status), "creator_name": creator or "",
+                "amount": ZERO})
             item["amount"] += part
             if req.status in PENDING_REQUEST_STATUSES and not req.prepay:
                 pending[pid] = pending.get(pid, ZERO) + part

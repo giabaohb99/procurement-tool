@@ -2,7 +2,8 @@
 
 | Bản | Ngày | Người phụ trách | Trạng thái | CR liên quan |
 |---|---|---|---|---|
-| 0.7 | 29/12/2026 | Agent 5 | Plan điều 61 L25 (bao-CR-810): hai người cùng sửa một phiếu. Yêu cầu và đơn có `content_version` (số nguyên, tăng mỗi lần nội dung sửa được đổi; migration sxdh841); Lưu (`PUT`) và Gửi duyệt (`POST .../submit`) nhận số màn đã đọc, lệch thì 409 mã `stale_document` (mục 2, dòng *Hai người cùng sửa*). Lập và sửa yêu cầu bỏ qua thêm `label_plan_ref`, `semi_plan_ref` (L05; trước đó sửa mà không gửi thì mất mã cũ) | bao-CR-810 |
+| 0.8 | 29/12/2026 | Agent 5 | Plan điều 61 L25 (bao-CR-810): hai người cùng sửa một phiếu. Yêu cầu và đơn có `content_version` (số nguyên, tăng mỗi lần nội dung sửa được đổi; migration sxdh841); Lưu (`PUT`) và Gửi duyệt (`POST .../submit`) nhận số màn đã đọc, lệch thì 409 mã `stale_document` (mục 2, dòng *Hai người cùng sửa*). Lập và sửa yêu cầu bỏ qua thêm `label_plan_ref`, `semi_plan_ref` (L05; trước đó sửa mà không gửi thì mất mã cũ) | bao-CR-810 |
+| 0.7 | 29/12/2026 | Agent 3 | Plan điều 70: hộp đổi trạng thái `GET .../status-options` (nhóm, câu giải thích, hợp với đơn lúc này, hủy đơn tách riêng); lý do chỉ bắt buộc với Tạm ngưng, Chờ phương án, Hủy đơn; nhớ trạng thái tự động lúc đặt tay (`manual_auto_status`, `auto_moved`); `meta/statuses` thêm `group_code`, `hint`, `reason_required` (mục 6.7). Plan điều 69 (mục 6.9), ngày đủ NVL của đơn (mục 6.4) | bao-CR-810 |
 | 0.6 | 29/12/2026 | Agent 3 | Plan điều 64: thẻ Công nợ nơi gia công trả thêm ba phần không chồng nhau `split`, mỗi khoản có số hóa đơn, yêu cầu thanh toán của khoản, người lập phiếu, ba phần của khoản; `unpriced_lines`, `has_content` (mục 8.1). Plan điều 66: định nghĩa ô bảy khối có nhóm hiển thị, nhãn ngắn, hàng và cột của bảng cấu thành; khung trả `groups[]` (mục 6.9) | bao-CR-810 |
 | 0.5 | 29/12/2026 | Agent 3 | Plan điều 61 (bao-CR-810): L15 ô bảy khối có `lookup` và đường `meta/dept-lookup` (mục 6.9); L16 sửa ngày đủ sau khi khối đã duyệt `PATCH .../depts/{code}/ready-dates`, cờ `can_edit_dates` của khung (mục 6.9); L18 kho của lần nhập chỉ nhận kho của đơn, L20 nhắc ngày (mục 7.2); L22 đơn giá xét phạm vi công ty, chặn đơn đã đóng, đã hủy (mục 8.1) | bao-CR-810 |
 | 0.4 | 29/12/2026 | Agent 5 | Plan điều 59 (bao-CR-810): dòng yêu cầu nhận `qty` (số chai, gói là số gốc, máy chủ lưu đúng số gửi lên); `request_kind` thành số (1 *Mới*, 2 *Xử lý*) kèm `request_kind_label`; lập và sửa bỏ qua `label_approval`, `packaging_survey`; gửi duyệt báo thiếu số lượng ở ô `lines[n].qty`; Excel xuất thêm cột *Loại yêu cầu*. Bản nháp đầu của 0.4 có đường `PATCH .../lines/{line_id}/checks` và cờ `can_set_checks` trên yêu cầu; plan 0.10 chuyển hai ô sang dòng đơn hàng nên đã bỏ, chưa từng lên máy chủ. Phần đồng bộ từ đơn (chữ duyệt nhãn, khảo sát, mã dự trù, ngày) chờ bản sau | bao-CR-810 |
@@ -352,8 +353,30 @@ Luật: chỉ khi đơn gốc chưa gửi nơi gia công; không chuyển hết 
 | Đường | Vào, ra |
 |---|---|
 | `GET /api/production-orders/meta/statuses` | 18 trạng thái: `code`, `label`, `group` (`manual` nhóm đổi tay, đứng trước; `auto` nhóm máy thường tự đặt, đứng sau, chỉ chọn khi máy đặt sai), `manager_only` (chỉ Quản lý sản xuất: *Hủy đơn*). Đọc một lần, màn giữ lại |
-| `POST /api/production-orders/{id}/status` | `{"status": 130, "reason": "Nơi gia công báo chờ kiểm nhãn"}` (130 là *Kiểm tra nhãn*, bảng mã ở thiết kế dữ liệu mục 4.3). Lý do bắt buộc. Ra như mục 6.5 |
+| `POST /api/production-orders/{id}/status` | `{"status": 130, "reason": "Nơi gia công báo chờ kiểm nhãn"}` (130 là *Kiểm tra nhãn*, bảng mã ở thiết kế dữ liệu mục 4.3). Lý do chỉ bắt buộc với Tạm ngưng, Chờ phương án, Hủy đơn (điều 70). Ra như mục 6.5 |
 | `POST /api/production-orders/{id}/status/auto` | Bỏ đặt tay, máy tính lại ngay. Ra như mục 6.5 |
+
+**Hộp đổi trạng thái (plan điều 70, bản 0.7).** Luật tự đặt và 18 trạng thái giữ nguyên.
+
+`GET /api/production-orders/{id}/status-options` (quyền `production_order.approve` trong phạm vi):
+
+```json
+{"status": 60, "status_mode": 2, "auto_status": 40, "auto_status_label": "Đã có lịch SX",
+ "groups": [{"code": "blocked", "name": "Đang vướng", "items": [
+   {"code": 160, "label": "Tạm ngưng", "hint": "Dừng lại, chưa làm tiếp", "reason_required": true, "suitable": true}]}],
+ "hidden_count": 4, "can_cancel": true,
+ "cancel": {"code": 180, "label": "Hủy đơn", "reason_required": true}}
+```
+
+- Lựa chọn đầu tiên trên màn là *Để máy tự đặt*, ghi `auto_status_label`; chọn nó thì gọi `POST .../status/auto`. Trạng thái máy tự đặt (sáu trạng thái) và *Hoàn thành* không nằm trong `groups`.
+- Ba nhóm theo thứ tự: `blocked` *Đang vướng* (Tạm ngưng, Kiểm tra nhãn, Chờ ký BB nhãn, Chờ nhập kho NL/BTP, Chờ phương án, Chờ lấy hóa đơn); `at_processor` *Đang làm ở nơi gia công* (Thành phẩm dở dang, Hàng sẵn kho, TP lẻ tồn kho NCC); `arrived` *Hàng đã về* (Đã lấy hàng chờ kq, Đủ điều kiện giao hàng). Mỗi mục có `hint` một câu.
+- `suitable`: hợp với đơn lúc này. Màn mặc định chỉ hiện mục `suitable`, nút *Xem thêm `hidden_count` trạng thái* hiện hết; chọn mục không hợp vẫn được, máy không chặn. Luật hợp (số cộng các dòng): Tạm ngưng luôn hợp; Kiểm tra nhãn, Chờ ký BB nhãn khi đơn chưa đóng; Chờ nhập kho NL/BTP khi đã gửi đơn và chưa sản xuất được gì; Chờ phương án khi đã sản xuất được; Chờ lấy hóa đơn khi đã nhận về và số có hóa đơn ít hơn số đã sản xuất; Thành phẩm dở dang khi đã gửi đơn và sản xuất ít hơn số gửi (đặt cộng mẫu); Hàng sẵn kho, TP lẻ tồn kho NCC khi sản xuất nhiều hơn nhận về; Đã lấy hàng chờ kq, Đủ điều kiện giao hàng khi đã nhận về. Trạng thái đang đặt tay luôn `suitable`.
+- `cancel` tách riêng (nút đỏ ở chân hộp), chỉ khi `can_cancel` (có `production_order.cancel`).
+- `GET .../meta/statuses` trả thêm `group_code` (`blocked`, `at_processor`, `arrived`, `auto`, `final`), `hint`, `reason_required` cho màn khác dùng.
+
+Lý do (`POST .../status`): **chỉ bắt buộc với Tạm ngưng (160), Chờ phương án (100), Hủy đơn (180)**; thiếu thì 400 theo ô `reason`. Trạng thái khác gửi lý do rỗng được.
+
+Nhắc khi trạng thái đặt tay đã cũ: lúc đặt tay máy nhớ trạng thái tự động khi đó. Gói chính đơn (6.4) trả thêm `manual_auto_status`, `manual_auto_status_label` (trạng thái tự động lúc đặt tay; `null` khi đang tự động hoặc đơn đặt tay từ trước bản này) và `auto_moved` (`true` khi đang đặt tay mà trạng thái tự động hiện tại `auto_status` khác lúc đặt tay). Màn hiện ở dải *Cần chú ý*: *Đơn đã sang bước {auto_status_label}* kèm nút *Để máy tự đặt lại*. Chỉ nhắc, máy không tự đè.
 
 Mỗi lần đổi ghi một dòng `tab_production_status_log`. *Hoàn thành* không chọn tay (đi qua *Đóng đơn*), gửi lên thì 400 theo ô `status`; `meta/statuses` trả thêm `selectable`. Hủy đơn đã có lần nhập vào sổ trả `warnings` mã `has_receipts`. Chọn *Hủy đơn* cần `production_order.cancel`; đơn đã có lần nhập vào sổ thì cảnh báo, không chặn. Đơn đang *Hủy đơn* thì chỉ người có `production_order.cancel` đổi trạng thái hoặc trả về tự động (plan 0.7, A1 chốt 4).
 
@@ -440,6 +463,8 @@ Cách chia (mẫu BG, CTM ở bản mẫu 2.1):
 Nhóm, nhãn ngắn, hàng, cột là cột của `tab_production_dept_field` (`group_code`, `group_name`, `short_label`, `grid_row`, `grid_col`, migration sxdh840 điền cho các ô đang có và đặt lại thứ tự của chúng; quản trị đổi trong bảng thì màn đổi theo). Seed chỉ điền ô còn trống nhóm, không đè nhóm quản trị đã đặt.
 
 Bảng cấu thành: hàng `internal` *Nội bộ*, `tax` *Thuế*; cột `own` *Bên mình*, `customer` *Khách hàng*, `processor` *NCC*. Hàng Thuế không có ô Khách hàng. Ô do quản trị thêm sau mà chưa có nhóm thì vào nhóm `OTHER` *Khác* ở cuối. Khóa ô, kiểu ô và giá trị đã ghi không đổi.
+
+**Kết quả cho sản phẩm (plan điều 69, bản 0.6).** `state_options` của bộ trạng thái chung không còn *Chờ duyệt* (chỉ *Duyệt*, *Hủy*, *Chưa đủ TT duyệt*); khối Nguyên liệu giữ nguyên năm tình trạng tồn. Dòng cũ đang mang *Chờ duyệt* trả `state` 0 (chưa ghi); gửi lên *Chờ duyệt* cũng lưu là 0. `POST .../approve` của bộ trạng thái chung: sau khi lưu, mọi dòng của đơn còn chưa ghi kết quả (0) được máy ghi *Duyệt* (2) rồi mới duyệt nhánh. Khối Nguyên liệu không tự ghi, thiếu thì vẫn cảnh báo `not_passing`. *Chưa đủ TT duyệt* của Pháp lý giữ nguyên nên luật tự đặt *Bổ sung Pháp lý* không đổi.
 
 **Sửa ngày đủ sau khi khối đã duyệt (plan điều 61, L16, bản 0.5).** Khung trả thêm `can_edit_dates`: đúng khi khối có hai ngày đủ (`has_ready_dates`), phần đã khóa (`locked`), đơn chưa đóng, chưa hủy, và người xem là người được giao việc duyệt nhánh này trên phiên mới nhất (đã duyệt hay chưa đều được). Khi `can_edit` đúng thì sửa ngày bằng `PUT` như cũ.
 
@@ -624,7 +649,7 @@ Thẻ bày lại (plan điều 64, bản 0.6). Không đổi cách tính tiền;
 | Trường | Ý nghĩa |
 |---|---|
 | `split` | `{"paid", "pending", "unrequested"}`: ba phần không chồng nhau, cộng lại đúng bằng `payable` (tổng phải trả gồm thuế). `paid` đã trả; `pending` đang đề nghị (nằm trong yêu cầu thanh toán còn sống chưa chi: nháp, chờ duyệt, đã duyệt); `unrequested` phần còn lại |
-| `entries[]` thêm | `invoice_no` (rỗng thì màn ghi *Chưa có số hóa đơn*); `creator_name` người lập lần nhập trên đơn (cũng là người lập phiếu kho máy sinh từ lần nhập đó; họ tên, không có hồ sơ nhân sự thì email); `paid`, `pending`, `unrequested` ba phần của khoản (cộng lại bằng `total` của khoản); `payment_requests[]` các yêu cầu thanh toán chạm khoản: `id`, `code`, `status`, `status_label`, `amount` (phần của khoản này) |
+| `entries[]` thêm | `invoice_no` (rỗng thì màn ghi *Chưa có số hóa đơn*); `receipt_creator_name` người lập lần nhập trên đơn (họ tên, không có hồ sơ nhân sự thì email); `paid`, `pending`, `unrequested` ba phần của khoản (cộng lại bằng `total` của khoản); `payment_requests[]` các yêu cầu thanh toán chạm khoản: `id`, `code`, `status`, `status_label`, `creator_name` (**người lập phiếu** ở plan điều 64 là người lập yêu cầu thanh toán, A1 chốt), `amount` (phần của khoản này) |
 | `unpriced_lines[]` | Dòng đã nhập hàng (số đã sản xuất lớn hơn 0) mà chưa có đơn giá: `order_line_id`, `product_code`, `qty`, `unit_name`. Màn nhắc *SXDEMO03 đã nhập 200 chai nhưng chưa có đơn giá nên chưa tính nợ* |
 | `has_content` | `true` khi có khoản phải trả, hoặc có yêu cầu thanh toán, hoặc `unpriced_lines` không rỗng; `false` thì màn ẩn cả thẻ |
 
@@ -632,7 +657,7 @@ Luật chia ba phần của một khoản:
 - `paid` = tiền đã trả của khoản, kẹp trong khoảng 0 tới `total`.
 - `pending` = phần của khoản trong các dòng yêu cầu thanh toán còn sống chưa chi, kẹp không quá `total` trừ `paid`. Một dòng yêu cầu gom nhiều khoản (cùng số đơn, số hóa đơn) thì số tiền của dòng chia lần lượt cho các khoản theo thứ tự id khoản, mỗi khoản tối đa bằng `total` của nó.
 - `unrequested` = `total` trừ hai phần trên.
-- *Đang đề nghị* tính cả yêu cầu **nháp** (chủ ý: đã có người lập yêu cầu cho khoản, chưa chi). Yêu cầu thanh toán không chi một phần: Tài chính chi thì cả yêu cầu thành *Đã chi* và tiền vào `paid` của khoản; tiền trả một phần của khoản (từ yêu cầu khác đã chi, hoặc cấn trừ) nằm ở `paid`, phần còn lại của khoản chia tiếp theo luật trên.
+- *Đang đề nghị* tính cả yêu cầu **nháp** (chủ ý: đã có người lập yêu cầu cho khoản, chưa chi). Chi một phần (A1 chốt): phần đã chi vào *Đã trả*, phần còn lại của yêu cầu đó vẫn là *Đang đề nghị*, phần chưa nằm trong yêu cầu nào là *Chưa đề nghị*. Cách máy làm: tiền đã chi luôn đọc từ `paid` của khoản (Tài chính chi thì cả yêu cầu thành *Đã chi*, phân hệ Yêu cầu thanh toán chưa có trạng thái chi dở), phần đang đề nghị kẹp không quá `total` trừ `paid`, nên ba số luôn cộng đúng tổng.
 - Yêu cầu bị từ chối hoặc đã hủy không tính vào `pending` (vẫn hiện trong `payment_requests[]` của khoản với nhãn trạng thái). Yêu cầu đã chi tính qua `paid` của khoản. Phiếu trả trước (`prepay`) không tính vào `pending`; khi Tài chính cấn trừ vào khoản thì hiện ở `paid`.
 - Khoản giữ số (`kept`, điều 50) chia theo số đang ghi của khoản.
 

@@ -11,7 +11,7 @@ Tệp này là đường đi khi bấm dev sau lượt dựng gộp ba phần: m
 Luật bấm, theo phiếu kiểm mục 2:
 - **Bấm chuột vào từng ô nhập như người dùng.** Ô ngày phải sổ lịch, ô chọn phải mở danh sách, ô số phải gõ được số lẻ. `form_input` hay chạy mã trong trang chỉ dùng để chuẩn bị dữ liệu, không tính là đã kiểm ô.
 - Chỉ bấm nút ghi trên chứng từ do lượt kiểm tạo, hoặc trên chứng từ của seed dữ liệu mẫu có thẻ `[SXMAU:...]`. Chứng từ do lượt kiểm tạo có ghi chú `THU A4 <ngày>`.
-- Đăng nhập do chủ dự án làm; đổi vai bằng menu đổi tài khoản nhanh, chỉ dùng tài khoản `SX_*`.
+- Đăng nhập do chủ dự án làm; đổi vai bằng menu đổi tài khoản nhanh, chỉ dùng tài khoản `SX_*` và `KHO_*`.
 - Kết quả ghi vào tệp riêng `ket-qua-bam-dev-<ngày>.md`, không ghi đè phiếu kiểm.
 
 ## 2. Trước khi bấm
@@ -21,7 +21,7 @@ Luật bấm, theo phiếu kiểm mục 2:
 | Dựng dev đúng commit Agent 4 báo *dựng được* | A1 | Trang Giới thiệu hoặc `/api/health` trả đúng mã |
 | Migration sxdh839, sxdh840 và các bản của điều 59, 61, 71 đã chạy | A1 | `alembic current` bằng head |
 | Chạy `seed_san_xuat_dev` rồi `seed_san_xuat_mau` | A1 | Bảng tra in ra không có dòng *ca hỏng* |
-| Seed có đủ các ca ở mục 4 | Agent 5, Agent 3 | Mục 4 không còn dòng *thiếu* |
+| Seed có đủ các ca ở mục 4 | Agent 3 (A1 giao) | Mục 4 không còn dòng *thiếu* |
 | Khung trình duyệt đã đăng nhập | Chủ dự án | Menu đổi tài khoản có đủ `SX_*` |
 
 ## 3. Bốn làn bấm

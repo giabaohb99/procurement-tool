@@ -114,3 +114,88 @@ def test_migration_sxdh840_them_cot_dien_nhom_giu_gia_tri_va_chay_lai_duoc():
     with engine.begin() as conn, Operations.context(MigrationContext.configure(conn)):
         module.downgrade()
         assert "group_code" not in {c["name"] for c in sa.inspect(conn).get_columns("tab_production_dept_field")}
+
+
+# ── Điều 69: tự ghi Duyệt khi Lưu và duyệt, bỏ Chờ duyệt khỏi lựa chọn ──────
+
+
+def _submitted_two_lines(sx):
+    from test_don_hang_san_xuat_lat_c import _parallel_order_flow
+
+    ensure_production_depts(sx.db)
+    sx.db.commit()
+    people = _parallel_order_flow(sx)
+    _, (l1,) = _approved_request(sx)
+    _, (l2,) = _approved_request(sx)
+    oid = _create_order(sx, [l1, l2])["id"]
+    a2 = sx.client_as(sx.world.actor("a2"))
+    data(a2.post(f"{ORDER_URL}/{oid}/submit"))
+    line_ids = [ln["id"] for ln in data(a2.get(f"{ORDER_URL}/{oid}"))["lines"]]
+    return people, oid, line_ids, a2
+
+
+def test_dieu69_luu_va_duyet_ghi_duyet_cho_dong_chua_ghi_bo_chung(sx):
+    from types import SimpleNamespace
+
+    from app.core.production_codes import DeptCommonState
+    from app.modules.production import dept_service
+    from app.modules.production.model import ProductionOrder, ProductionOrderDeptInfo
+
+    people, oid, (l1, l2), a2 = _submitted_two_lines(sx)
+    legal = SimpleNamespace(id=0, employee_id=people["PHAP_LY"])
+    frame = data(a2.get(f"{ORDER_URL}/{oid}/depts/PHAP_LY"))
+    assert "Chờ duyệt" not in {o["label"] for o in frame["state_options"]}
+    assert {o["label"] for o in frame["state_options"]} == {"Duyệt", "Hủy", "Chưa đủ TT duyệt"}
+    dept = dept_service.dept_or_404(sx.db, "PHAP_LY")
+    order = sx.db.get(ProductionOrder, oid)
+    #  Dòng 1 gửi *Chờ duyệt* (dữ liệu cũ), dòng 2 không gửi: cả hai thành *Duyệt*.
+    dept_service.approve(sx.db, order, dept, [{"order_line_id": l1, "state": int(DeptCommonState.WAITING),
+                                               "values": {"invoice_line": "Dòng 1"}}], "", legal)
+    sx.db.commit()
+    states = {i.order_line_id: i.state for i in sx.db.query(ProductionOrderDeptInfo).filter_by(dept_id=dept.id)}
+    assert states == {l1: int(DeptCommonState.OK), l2: int(DeptCommonState.OK)}
+
+
+def test_dieu69_chua_du_tt_giu_nguyen_va_khoi_nguyen_lieu_khong_tu_ghi(sx):
+    from types import SimpleNamespace
+
+    from app.core.production_codes import DeptCommonState, ProductionOrderStatus
+    from app.modules.production import dept_service
+    from app.modules.production.model import ProductionOrder, ProductionOrderDeptInfo
+
+    people, oid, (l1, l2), a2 = _submitted_two_lines(sx)
+    legal = SimpleNamespace(id=0, employee_id=people["PHAP_LY"])
+    dept = dept_service.dept_or_404(sx.db, "PHAP_LY")
+    dept_service.save_rows(sx.db, sx.db.get(ProductionOrder, oid), dept,
+                           [{"order_line_id": l1, "state": int(DeptCommonState.NOT_ENOUGH)}], legal)
+    sx.db.commit()
+    sx.db.expire_all()
+    assert sx.db.get(ProductionOrder, oid).status == int(ProductionOrderStatus.LEGAL_SUPPLEMENT), \
+        "luật tự đặt Bổ sung Pháp lý vẫn đúng"
+    #  Đổi lại rồi duyệt: dòng 2 chưa ghi tự thành Duyệt.
+    dept_service.approve(sx.db, sx.db.get(ProductionOrder, oid), dept,
+                         [{"order_line_id": l1, "state": int(DeptCommonState.OK)}], "", legal)
+    sx.db.commit()
+    assert sx.db.query(ProductionOrderDeptInfo).filter_by(dept_id=dept.id, order_line_id=l2).one().state == 2
+    #  Khối Nguyên liệu: chưa chọn tình trạng tồn thì vẫn 0 và nhắc.
+    sx.world.grant("b1", "production_order", "own", actions=("read",))
+    nvl = sx.client_as(sx.world.actor("b1"))
+    out = data(nvl.post(f"{ORDER_URL}/{oid}/depts/NVL/approve", json={"rows": [], "comment": ""}))
+    assert "not_passing" in {w["code"] for w in out["warnings"]}
+    nvl_dept = dept_service.dept_or_404(sx.db, "NVL")
+    assert not sx.db.query(ProductionOrderDeptInfo).filter_by(dept_id=nvl_dept.id).filter(
+        ProductionOrderDeptInfo.state != 0).count()
+
+
+
+def test_dieu69_du_lieu_cu_cho_duyet_hien_nhu_chua_ghi(sx):
+    from app.core.production_codes import DeptCommonState
+    from app.modules.production import dept_service
+    from app.modules.production.model import ProductionOrderDeptInfo
+
+    _people, oid, (l1, _l2), a2 = _submitted_two_lines(sx)
+    dept = dept_service.dept_or_404(sx.db, "PHAP_LY")
+    sx.db.add(ProductionOrderDeptInfo(order_line_id=l1, dept_id=dept.id, state=int(DeptCommonState.WAITING), data={}))
+    sx.db.commit()
+    rows = data(a2.get(f"{ORDER_URL}/{oid}/depts/PHAP_LY"))["rows"]
+    assert rows[0]["state"] == 0
