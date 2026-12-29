@@ -202,6 +202,9 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
       return null
     }
 
+    const extras = changedExtras(order, values)
+    //  Ngày và ô chữ đi đường riêng, lưu xong là mốc của đơn đã nhảy: có hai phần đó thì không gửi mốc, kẻo tự chặn mình.
+    const sendVersion = Object.keys(extras).length === 0 && version
     busyRef.current = true
     try {
       return await save.mutateAsync({
@@ -212,9 +215,9 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
           order_date: orderDate,
           note: values.note.trim(),
           lines: values.lines.map(toOrderLineInput),
-          ...(version && { updated_at: version }),
+          ...(sendVersion && { updated_at: sendVersion }),
         },
-        ...changedExtras(order, values),
+        ...extras,
       })
     } catch (error) {
       if (isStaleDocument(error)) setStale(true)

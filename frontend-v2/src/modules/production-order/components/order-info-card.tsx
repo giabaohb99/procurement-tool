@@ -116,10 +116,10 @@ export function OrderInfoCard({ order, draft, onPatch, onPatchDates, onStatusAut
 
   const dateField = (key: DateKey, label: string, editable: boolean, lockedHint: string, reminder = '') => (
     <div className="min-w-0">
-      <Label className="mb-1.5" htmlFor={`order-${key}`}>
-        {label}
+      <div className="mb-1.5 flex items-center gap-2">
+        <Label htmlFor={`order-${key}`}>{label}</Label>
         {editable && <AutoSaveMark />}
-      </Label>
+      </div>
       {editable ? (
         <>
           <DateCellInput
@@ -380,10 +380,10 @@ function TextField({
   }
   return (
     <div className="min-w-0">
-      <Label htmlFor={id} className="mb-1.5">
-        {label}
+      <div className="mb-1.5 flex items-center gap-2">
+        <Label htmlFor={id}>{label}</Label>
         <AutoSaveMark />
-      </Label>
+      </div>
       <Textarea
         id={id}
         rows={2}
