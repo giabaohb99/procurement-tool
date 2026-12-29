@@ -380,7 +380,7 @@ ENTITY_LABELS = {
     "production_request": "Sản xuất › Yêu cầu sản xuất",
     "production_order": "Sản xuất › Đơn hàng sản xuất",
     "production_price": "Sản xuất › Đơn giá gia công và công nợ của đơn",
-    "bom_formula": "Sản phẩm › Định mức: bán thành phẩm (công thức ruột)",
+    "bom_formula": "Sản phẩm › Định mức: bán thành phẩm",
     "bom_where_used": "Sản phẩm › Dùng trong sản phẩm",
     "product_purchase_history": "Sản phẩm › Lịch sử mua hàng",
     "product_history": "Sản phẩm › Lịch sử thay đổi",
