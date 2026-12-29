@@ -277,7 +277,8 @@ def meta_statuses(user=Depends(require(ENTITY, "read"))):
 
 @router.get("/meta/processors")
 def meta_processors(q: str = Query(""), db: Session = Depends(get_db), user=Depends(require(ENTITY, "read"))):
-    return success(order_query.meta_processors(db, q))
+    #  Thuế suất là thông tin của nơi gia công, không theo công ty của đơn: chỉ cần có khóa đọc đơn giá (đơn chưa lập).
+    return success(order_query.meta_processors(db, q, with_vat=user_has_permission(db, user, "production_price", "read")))
 
 
 @router.get("/meta/companies")
