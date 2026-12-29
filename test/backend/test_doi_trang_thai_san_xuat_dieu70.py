@@ -105,8 +105,8 @@ def test_l14_chi_quan_ly_doi_nguoi_phu_trach_co_lich_su_va_chan_don_da_dong(sx):
     sx.db.commit()   # lượt 400 bên dưới rollback phiên; vai vừa cấp phải nằm hẳn trong DB
     target = sx.world.emp["a3"]
     assert a2.patch(f"{ORDER_URL}/{oid}", json={"owner_id": target}).status_code == 403, "Chuyên viên chỉ xem"
-    assert data(a2.get(f"{ORDER_URL}/{oid}"))["actions"]["can_change_owner"] is False
-    assert data(a3.get(f"{ORDER_URL}/{oid}"))["actions"]["can_change_owner"] is True
+    assert data(a2.get(f"{ORDER_URL}/{oid}"))["actions"]["can_edit_owner"] is False
+    assert data(a3.get(f"{ORDER_URL}/{oid}"))["actions"]["can_edit_owner"] is True
     assert field_errors(a3.patch(f"{ORDER_URL}/{oid}", json={"owner_id": sx.world.emp["b1"]})) == ["owner_id"], \
         "người không có quyền ghi đơn của công ty A"
     data(a3.patch(f"{ORDER_URL}/{oid}", json={"owner_id": target}))

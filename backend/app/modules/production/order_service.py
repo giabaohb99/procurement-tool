@@ -18,7 +18,8 @@ from app.core.production_codes import (ProductionApprovalState, ProductionOrderS
 from app.core.vn_time import vn_today
 
 from . import order_approval_bridge as bridge
-from .common import FieldErrors, employee_of_user, lock_fresh, lock_order_tree, require_reason
+from .common import (FieldErrors, bump_content, check_fresh, employee_of_user, lock_fresh, lock_order_tree,
+                     require_reason)
 from .model import (ProductionOrder, ProductionOrderDeptInfo, ProductionOrderLine, ProductionOrderLineRequest,
                     ProductionReceipt, ProductionRequest, ProductionRequestLine)
 from .order_status import auto_status, facts_of, refresh_order, status_label, write_log
@@ -263,6 +264,7 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, 
             ProductionRequestLine.id.in_(sorted({ln.request_line_id for ln in data.lines if ln.request_line_id}) or [0])
         ).order_by(ProductionRequestLine.id).with_for_update().all()
         order = db.get(ProductionOrder, order_id)
+        check_fresh(order, data.content_version)   # plan điều 61 L25: màn cầm bản cũ thì 409, không đổi gì
     else:
         lock_fresh(db, ProductionRequestLine, [ln.request_line_id for ln in data.lines if ln.request_line_id])
     if order is not None and not can_edit_whole(order):
@@ -291,6 +293,8 @@ def save_order(db: Session, order: ProductionOrder | None, data: OrderIn, user, 
     order.order_date = data.order_date
     order.note = data.note
     order.updated_by = actor
+    if not creating:
+        bump_content(order)   # L25: mỗi lượt lưu ra số mới, kể cả khi chỉ đổi dòng
     db.flush()
     if creating:
         order.code = f"DHSX{order.id:05d}"
@@ -420,8 +424,8 @@ def _unlock_dept_infos(db: Session, order_id: int) -> None:
 
 
 def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user, *,
-                can_change_owner: bool = True) -> dict | None:
-    """Sửa nhanh đầu đơn. L14 (plan điều 70): chỉ Quản lý sản xuất (`can_change_owner`: có `cancel` trong phạm vi) đổi người
+                can_edit_owner: bool = True) -> dict | None:
+    """Sửa nhanh đầu đơn. L14 (plan điều 70): chỉ Quản lý sản xuất (`can_edit_owner`: có `cancel` trong phạm vi) đổi người
     phụ trách, chọn trong người có quyền ghi đơn của công ty; đơn đã đóng, đã hủy thì không đổi người phụ trách và ngày đơn,
     ghi chú vẫn sửa được."""
     from .status_box import owner_candidates
@@ -429,7 +433,7 @@ def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user, *
     actor = _actor(user)
     fields = data.model_fields_set
     owner_change = "owner_id" in fields and data.owner_id != order.owner_id
-    if owner_change and not can_change_owner:
+    if owner_change and not can_edit_owner:
         raise HTTPException(403, "Chỉ Quản lý sản xuất đổi người phụ trách")
     if (owner_change or ("order_date" in fields and data.order_date != order.order_date)) and is_closed(order):
         raise HTTPException(409, "Đơn đã đóng hoặc đã hủy: không đổi người phụ trách, ngày đơn; ghi chú vẫn sửa được")
@@ -461,6 +465,7 @@ def patch_order(db: Session, order: ProductionOrder, data: OrderPatchIn, user, *
                 value = value or ""
             setattr(order, name, value)
     order.updated_by = actor
+    bump_content(order)   # L25: đầu đơn là nội dung sửa được
     if owner_change:
         #  Khoản phải trả thuộc phòng của người phụ trách đơn (điều 49): đổi người là khoản đi theo.
         from .payable_service import resync_order
@@ -512,6 +517,7 @@ def patch_dates(db: Session, order: ProductionOrder, data: OrderDatesIn, user) -
         if name in fields:
             setattr(order, name, getattr(data, name))
     order.updated_by = actor
+    bump_content(order)   # L25: ngày mốc là nội dung sửa được
     changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
     record(db, actor, ENTITY, order.id, "update", "Sửa ngày mốc: " + ("; ".join(date_changes) or "không đổi"),
            doc_code=order.code or "", commit=False)
@@ -549,6 +555,7 @@ def patch_line(db: Session, order: ProductionOrder, line: ProductionOrderLine, d
     if "note" in fields:
         line.note = data.note or ""
     line.updated_by = actor
+    bump_content(order)   # L25: dòng là nội dung sửa được
     changed = refresh_order(db, order, actor_user=actor, actor_employee=_employee_id(db, user))
     summary = f"Sửa dòng {line.line_no} ({line.product_code}): " + ("; ".join(changes) or "ghi chú")
     record(db, actor, ENTITY, order.id, "update", summary, doc_code=order.code or "", commit=False)
@@ -636,9 +643,12 @@ def _renumber(db: Session, order_id: int) -> None:
 # ── gửi duyệt ────────────────────────────────────────────────────────────────
 
 
-def submit_order(db: Session, order: ProductionOrder, user) -> list[dict]:
-    """Gửi duyệt cả đơn. Chưa khai luồng thì không chặn: đơn ở lại *chưa gửi duyệt*, trả cảnh báo `no_flow`."""
+def submit_order(db: Session, order: ProductionOrder, user, content_version: int | None = None) -> list[dict]:
+    """Gửi duyệt cả đơn. Chưa khai luồng thì không chặn: đơn ở lại *chưa gửi duyệt*, trả cảnh báo `no_flow`. `content_version` là
+    số màn đọc lúc tải (plan điều 61 L25): khác số đang lưu thì 409."""
     actor = _actor(user)
+    lock_order_tree(db, [order.id])   # hai người cùng gửi, hoặc một người lưu một người gửi, đi lần lượt
+    check_fresh(order, content_version)
     ensure_open(order)
     if order.approval_state not in EDITABLE_APPROVAL:
         raise HTTPException(409, "Đơn đang duyệt hoặc đã đủ duyệt")

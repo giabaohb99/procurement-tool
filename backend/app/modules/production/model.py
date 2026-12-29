@@ -50,6 +50,8 @@ class ProductionRequest(Base, AuditMixin, SoftDeleteMixin):
     received_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=ZERO)  # máy tính
     approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     note: Mapped[str] = mapped_column(String(500), default="")
+    #  Plan điều 61 L25: tăng mỗi lần nội dung sửa được đổi; Lưu, Gửi duyệt gửi kèm số đã đọc, lệch thì 409 `stale_document`.
+    content_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     decision_reason: Mapped[str] = mapped_column(String(500), default="")
 
 
@@ -146,6 +148,8 @@ class ProductionOrder(Base, AuditMixin, SoftDeleteMixin):
     plan_change_note: Mapped[str] = mapped_column(String(1000), default="")
     processor_note: Mapped[str] = mapped_column(String(500), default="")
     note: Mapped[str] = mapped_column(String(500), default="")
+    #  Plan điều 61 L25: tăng mỗi lần nội dung sửa được đổi; Lưu, Gửi duyệt gửi kèm số đã đọc, lệch thì 409 `stale_document`.
+    content_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     split_from_id: Mapped[int | None] = _fk("tab_production_order.id", nullable=True, index=True)
     #  Máy cộng.
     line_count: Mapped[int] = mapped_column(SmallInteger, default=0)
