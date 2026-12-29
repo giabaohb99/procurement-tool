@@ -171,14 +171,14 @@ describe('M7 chi tiết Đơn hàng sản xuất (dữ liệu mẫu)', () => {
     expect(screen.queryByText('Chưa có ngày gửi đơn')).toBeNull()
   })
 
-  it('lưu ngày bị máy chủ báo lỗi thì ô trở về ngày đang lưu', async () => {
+  it('lưu ngày bị máy chủ báo lỗi: báo tại ô, ngày vừa gõ còn nguyên (L30)', async () => {
     openPage(40)
     await screen.findByRole('heading', { name: 'DHSX00040' })
     //  Đơn bị đóng ở nơi khác sau khi trang đã mở: máy chủ từ chối lưu ngày.
     getMockDb().orders.find((o) => o.id === 40)!.closed = true
     typeDate('Ngày dự kiến NCC có hàng', '30/12/2026')
-    await waitFor(() => expect(toasts.error).toHaveBeenCalled())
-    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' })).toHaveValue('28/12/2026'))
+    expect(await screen.findByText(/Chưa lưu được\. Ngày vẫn giữ trong ô/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Ngày dự kiến NCC có hàng' })).toHaveValue('30/12/2026')
   })
 
   it('mã đơn không có: báo không tìm thấy', async () => {

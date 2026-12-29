@@ -234,7 +234,7 @@ export function useOrderMutations(id: number) {
       onError,
     }),
     submit: useMutation({
-      mutationFn: () => submitProductionOrder(id),
+      mutationFn: (updatedAt: string | undefined) => submitProductionOrder(id, updatedAt),
       onSuccess: (result) => settle(result, `Đã gửi duyệt ${result.code}`),
       onError,
     }),
