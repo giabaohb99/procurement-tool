@@ -22,6 +22,7 @@
 | 0.18 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 66: bày lại phần duyệt và khung của bộ phận; popup dòng đơn tách rõ phần Kinh doanh ghi; bản mẫu 2.1 | bao-CR-810 |
 | 0.19 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 67: trang tạo đơn và đơn nháp đủ thông tin để lên đơn; bản mẫu 2.2 | bao-CR-810 |
 | 0.20 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 68: tiến độ trong bảng về cột số như cũ; Thông tin chung của đơn dùng ô ngày, timeline chỉ ở popup và sửa được; bản mẫu 2.3 | bao-CR-810 |
+| 0.21 | 29/12/2026 | NSU209 (A1 Điều phối) | Điều 69: tách rõ kết quả cho từng sản phẩm với việc bộ phận duyệt đơn; bản mẫu 2.4 | bao-CR-810 |
 
 Trạng thái kế hoạch: **bản mẫu màn hình đã được chủ dự án duyệt ngày 25/12/2026**; chờ chủ dự án cho bắt đầu cổng 1 (thiết kế chi tiết). Chưa agent nào được lập trình theo bản này.
 
@@ -558,6 +559,10 @@ Thứ tự lên dev đề nghị: (a) mở rộng Luồng phê duyệt kèm ki�
     - **Bảng sản phẩm bỏ cột ba thanh gộp**, về các cột số riêng như trước. Yêu cầu: *Đã lên đơn*, *NCC đã làm*, *Đã nhận về* (số trên số kèm một thanh). Đơn hàng: *Đã SX*, *Có hóa đơn*, *Đã nhận về* (kèm một thanh), *Còn lại chưa SX* (kèm nhãn). Ba thanh có phần trăm chỉ còn trong popup dòng. Ba ô số lớn ở Yêu cầu giữ nguyên.
     - **Thông tin chung của Đơn hàng không có timeline.** Nhóm *Thời gian* là ba ô ngày sửa được một hàng; dưới ô *Ngày dự kiến có hàng* ghi *Muộn 4 ngày so với yêu cầu*. Hàng dưới là ba ngày máy tính, chữ thường: *Đủ duyệt*, *Nhận hàng gần nhất* kèm số đã nhận, *Yêu cầu sẵn kho*.
     - **Timeline chỉ ở popup dòng.** Popup của Yêu cầu: chỉ xem. Popup của Đơn hàng: ba mốc *Gửi NCC*, *NCC đủ NVL*, *Dự kiến có hàng* là ô ngày bấm sửa ngay trên timeline, theo đúng quyền và luật mở ô đang có; ghi rõ ngày dùng chung cho cả đơn. Đổi xong thì timeline, Thông tin chung và yêu cầu cùng đổi.
+69. **Hai chữ duyệt trong khung bộ phận** (chủ dự án thấy ngày 29/12: bộ phận chưa tới lượt mà sản phẩm đã ghi *Duyệt*). Có hai việc khác nhau: *bộ phận duyệt đơn* (ký một lần cho cả đơn) và *kết quả cho từng sản phẩm* (ghi ở từng dòng). Để không lẫn:
+    - Nhãn ô đổi từ *Trạng thái* thành *Kết quả cho sản phẩm*; khối Nguyên liệu là *Tình trạng tồn*. Chưa ghi thì hiện *Chưa ghi*, không có giá trị sẵn; bỏ lựa chọn *Chờ duyệt* trên màn vì trùng nghĩa với chưa ghi (dữ liệu cũ mang giá trị này hiện *Chưa ghi*).
+    - Bộ phận chưa duyệt đơn mà đã ghi kết quả thì hiện *Ghi trước: Duyệt*, màu xám; duyệt đơn xong mới hiện *Duyệt* màu xanh.
+    - Bấm *Lưu và duyệt* mà sản phẩm chưa chọn kết quả thì máy ghi *Duyệt* cho sản phẩm đó, trừ khối Nguyên liệu (phải tự chọn tình trạng tồn, thiếu thì nhắc như điều 6.4).
 
 **A1 giả định, chủ dự án thấy sai thì sửa**
 
