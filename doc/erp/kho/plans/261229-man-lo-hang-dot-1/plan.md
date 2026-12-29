@@ -129,9 +129,9 @@ Quyền `stock.read`, cùng phạm vi công ty và kho với KB05. Lô ngoài ph
  "summary":{"in_stock":8,"expiring":2,"expired":1,"unusable":0}}
 ```
 
-**`GET /api/stock/lots/{id}/detail`**: các ô của `GET /lots/{id}` cộng `qty_total`, `balances[] {site, warehouse, condition, condition_label, brand, company, qty, serial_count}`, `can_edit`.
+**`GET /api/stock/lots/{id}/detail`**: các ô của `GET /lots/{id}` cộng `qty_total`, `balances[] {site, warehouse, condition, condition_label, brand, company, qty, counted, serial_count}` (dòng Chờ hủy, Giữ hộ vẫn liệt kê, `counted: false`; `qty_total` chỉ cộng dòng `counted`), `can_edit`.
 
-**`GET /api/stock/lots/{id}/moves?page&page_size=10`**: `items[] {doc_id, doc_code, doc_date, reason, warehouse, qty_in, qty_out, balance_after}`, mới nhất trước, `total`.
+**`GET /api/stock/lots/{id}/moves?page&page_size=10`**: `items[] {id, doc_id, doc_code, doc_date, reason, warehouse, qty_in, qty_out, balance_after}` (`id` là id dòng sổ, khóa dòng duy nhất vì phiếu chuyển ra hai dòng cùng `doc_id`), mới nhất trước, `total`. `sort`: `doc_date` (mặc định `-doc_date`), `doc_code`, `qty_in`, `qty_out`, có dấu trừ là giảm; `balance_after` theo thứ tự thời gian, không đổi khi lọc ngày hay sắp theo cột khác.
 
 **`GET /api/stock/items/{product_code}/lots?warehouse_id&company_id&brand_id&page&page_size=10`**: `items[] {lot_id, lot_no, supplier, exp_date, days_left, warehouse, qty}`, `total`, `lot_count`, `no_lot_qty`, `total_qty`.
 
