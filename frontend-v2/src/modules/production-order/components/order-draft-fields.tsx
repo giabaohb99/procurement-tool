@@ -7,10 +7,13 @@ import { SearchSelect } from '@/shared/ui/search-select'
 import { Textarea } from '@/shared/ui/textarea'
 import { cn } from '@/shared/utils/cn'
 import type { LookupOption } from '../api/lookup-api'
+import { ORDER_NOTE_KEYS, ORDER_NOTE_LABEL, ORDER_NOTE_MAX, type OrderNoteKey } from '../config/order-notes'
 import type { OrderDraftController } from '../hooks/use-order-draft'
 import { useOwnerCandidates } from '../hooks/use-production-orders'
-import type { ProductionOrderDetail } from '../types/production-order'
-import { AutoSaveMark, PlainField } from './detail-fields'
+import type { OrderDatesPatch, ProductionOrderDetail } from '../types/production-order'
+import { AutoSaveMark, FieldGroup, PlainField } from './detail-fields'
+import { OrderDatesGroup } from './order-dates-group'
+import { OrderFacts } from './order-facts'
 
 /**
  * Các ô gõ được của thẻ *Thông tin chung*, dùng chung đúng một bộ cho trang tạo và trang chi tiết của đơn nháp
@@ -20,12 +23,18 @@ interface DraftFieldProps {
   draft: OrderDraftController
 }
 
-/** Thẻ *Thông tin chung* của đơn nháp: ba ô chính và ghi chú đơn (plan điều 63). */
+/** Thẻ *Thông tin chung* của đơn nháp và trang tạo: đủ trường như đơn đã gửi (plan điều 72). */
 export function OrderDraftInfoCard({
   draft,
+  order,
+  onPatchDates,
   owner,
   companyHint,
 }: DraftFieldProps & {
+  /** Đơn đã lưu; trang tạo thì chưa có. */
+  order?: ProductionOrderDetail
+  /** Ba ngày tự lưu riêng, không nằm trong lượt lưu cả đơn. */
+  onPatchDates?: (patch: OrderDatesPatch) => Promise<unknown>
   /** Ô Người phụ trách: trang tạo chỉ hiện tên người đang lập, trang chi tiết là `OrderOwnerField`. */
   owner: ReactNode
   companyHint?: string
@@ -41,41 +50,59 @@ export function OrderDraftInfoCard({
           Đổi nơi gia công hoặc công ty: lần gửi duyệt sau bảy bộ phận sẽ duyệt lại từ đầu.
         </div>
       )}
-      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-        <RequiredSelect
-          label="Công ty"
-          hint={companyHint}
-          options={draft.companyOptions}
-          value={draft.values.companyId}
-          error={draft.headerErrors.company_id}
-          onChange={(companyId) => draft.patch({ companyId })}
-        />
-        <RequiredSelect
-          label="Nơi gia công"
-          hint="Cả đơn một nơi gia công thực tế."
-          options={draft.processorOptions}
-          value={draft.values.processorId}
-          error={draft.headerErrors.processor_id}
-          onChange={(processorId) => draft.patch({ processorId })}
-        />
-        {owner}
-        <div className="min-w-0 sm:col-span-2 lg:col-span-3">
-          <Label htmlFor="order-note" className="mb-1.5">
-            Ghi chú đơn
-          </Label>
-          <Textarea
-            id="order-note"
-            rows={2}
-            maxLength={500}
-            value={draft.values.note}
-            aria-invalid={Boolean(draft.headerErrors.note)}
-            className={cn(draft.headerErrors.note && 'border-destructive')}
-            onChange={(event) => draft.patch({ note: event.target.value })}
+      <div className="space-y-5">
+        <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+          <RequiredSelect
+            label="Công ty"
+            hint={companyHint}
+            options={draft.companyOptions}
+            value={draft.values.companyId}
+            error={draft.headerErrors.company_id}
+            onChange={(companyId) => draft.patch({ companyId })}
           />
-          {draft.headerErrors.note && <p className="mt-1 text-xs text-destructive">{draft.headerErrors.note}</p>}
+          <RequiredSelect
+            label="Nơi gia công"
+            hint="Cả đơn một nơi gia công thực tế."
+            options={draft.processorOptions}
+            value={draft.values.processorId}
+            error={draft.headerErrors.processor_id}
+            onChange={(processorId) => draft.patch({ processorId })}
+          />
+          {owner}
         </div>
+        <OrderDatesGroup order={order} onPatchDates={onPatchDates} />
+        <FieldGroup title="Ghi chú" className="lg:grid-cols-3">
+          {ORDER_NOTE_KEYS.map((field) => (
+            <DraftNote key={field} draft={draft} field={field} />
+          ))}
+        </FieldGroup>
+        <OrderFacts lines={draft.values.lines} processorName={draft.hintContext.processorName} order={order} />
       </div>
     </FormCard>
+  )
+}
+
+const NOTE_VALUE = { note: 'note', processor_note: 'processorNote', plan_change_note: 'planChangeNote' } as const
+
+function DraftNote({ draft, field }: DraftFieldProps & { field: OrderNoteKey }) {
+  const id = `order-${field}`
+  const error = draft.headerErrors[field]
+  return (
+    <div className="min-w-0">
+      <Label htmlFor={id} className="mb-1.5">
+        {ORDER_NOTE_LABEL[field]}
+      </Label>
+      <Textarea
+        id={id}
+        rows={2}
+        maxLength={ORDER_NOTE_MAX[field]}
+        value={draft.values[NOTE_VALUE[field]]}
+        aria-invalid={Boolean(error)}
+        className={cn(error && 'border-destructive')}
+        onChange={(event) => draft.patch({ [NOTE_VALUE[field]]: event.target.value })}
+      />
+      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+    </div>
   )
 }
 

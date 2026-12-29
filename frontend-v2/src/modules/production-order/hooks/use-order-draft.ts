@@ -32,6 +32,8 @@ export interface OrderDraftValues {
   companyId: number | null
   processorId: number | null
   note: string
+  processorNote: string
+  planChangeNote: string
   lines: OrderLineDraft[]
 }
 
@@ -40,6 +42,8 @@ function initialValues(order: ProductionOrderDetail | null, prefill: OrderPrefil
     companyId: order?.company_id ?? prefill?.suggested_company_id ?? null,
     processorId: order?.processor_id ?? prefill?.suggested_processor_id ?? null,
     note: order?.note ?? '',
+    processorNote: order?.processor_note ?? '',
+    planChangeNote: order?.plan_change_note ?? '',
     lines: order
       ? order.lines.map((line) => fromDetailLine(line))
       : prefill
@@ -60,6 +64,8 @@ function sameValues(a: OrderDraftValues, b: OrderDraftValues): boolean {
       head.companyId,
       head.processorId,
       head.note,
+      head.processorNote,
+      head.planChangeNote,
       //  Đơn giá ghi riêng vì giá bị xóa trắng thì không có trong gói gửi lên.
       lines.map((line) => [line.key, line.unit_price, toOrderLineInput(line)]),
     ])
@@ -175,6 +181,8 @@ export function useOrderDraft(order: ProductionOrderDetail | null, prefill: Orde
           processor_id: processorId,
           order_date: orderDate,
           note: values.note.trim(),
+          processor_note: values.processorNote.trim(),
+          plan_change_note: values.planChangeNote.trim(),
           lines: values.lines.map(toOrderLineInput),
           ...(version !== undefined && { content_version: version }),
         },

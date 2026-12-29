@@ -15,3 +15,8 @@ export function dueNote(plan: string | null | undefined, target: string | null |
   if (days === 0) return { days, late: false, text: 'Đúng hẹn' }
   return { days, late: days > 0, text: days > 0 ? `Muộn ${days} ngày` : `Sớm ${-days} ngày` }
 }
+
+/** Ngày yêu cầu sẵn kho của đơn: sớm nhất trong các dòng, vì dòng đó cần hàng trước. */
+export function earliestNeed(lines: { need_date?: string | null }[]): string | null {
+  return lines.map((line) => line.need_date ?? '').filter(Boolean).sort()[0] ?? null
+}

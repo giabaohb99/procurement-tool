@@ -60,7 +60,7 @@ export interface OrderLineDraft {
 export type OrderLineField = 'product_id' | 'pack_size' | 'qty_ordered' | 'qty_sample'
 export type OrderLineErrors = Partial<Record<OrderLineField, string>>
 
-const HEADER_FIELDS = ['company_id', 'processor_id', 'note'] as const
+const HEADER_FIELDS = ['company_id', 'processor_id', 'note', 'processor_note', 'plan_change_note'] as const
 export type OrderHeaderErrors = Partial<Record<(typeof HEADER_FIELDS)[number], string>>
 
 const EMPTY_CHECKS: OrderLineChecks = { label_approval: 0, packaging_survey: 0, label_plan_ref: '', semi_plan_ref: '' }
