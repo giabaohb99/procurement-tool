@@ -179,6 +179,9 @@ function LineBody({
           {formatQty(qtyOrdered + qtySample)} {unit}
           <span className="ml-2 text-xs font-normal text-muted-foreground">đặt cộng mẫu</span>
         </PlainField>
+        <PlainField label="Còn lại chưa SX">
+          {formatQty(Math.max(0, Number(line.qty_remaining)))}
+        </PlainField>
         <PlainField label="Đã trả hàng">{formatQty(line.qty_returned)}</PlainField>
         <PlainField label="Hóa đơn chưa nhận về">{formatQty(Math.max(0, Number(line.qty_invoiced) - Number(line.qty_received)))}</PlainField>
       </FieldGroup>
