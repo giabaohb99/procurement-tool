@@ -94,6 +94,169 @@ def ensure_lots(db: Session, product, supplier_id: int | None, items: list[dict]
     raise AssertionError("không tới được đây")
 
 
+# ── Gõ thẳng số lô trên dòng phiếu (màn Lô hàng đợt 1, plan 261229 mục 4, 6) ───────────────────────────
+
+TYPED_LOT_KEYS = ("lot_no", "lot_mfg_date", "lot_exp_date", "lot_create_new")
+
+
+def typed_lot_key(value) -> str:
+    """Số lô để so CÙNG LÔ (plan 0.2 mục 9 điểm 1): bỏ khoảng trắng hai đầu, gộp khoảng trắng giữa; so không phân biệt hoa
+    thường ở câu truy vấn."""
+    return " ".join((value or "").split())
+
+
+class LotAmbiguous(HTTPException):
+    """409 `lot_ambiguous`: số lô gõ không quyết được (trùng nhiều nơi làm ra, hoặc chỉ có lô của nơi làm ra khác với nhà cung
+    cấp trên phiếu). `response()` trả phong bì lỗi kèm `details {line_no, lot_no, candidates[], can_create_new}`; người dùng
+    chọn xong thì màn gửi lại `lot_id`, hoặc `lot_create_new: true` để tạo lô mới cho nơi làm ra của phiếu."""
+
+    def __init__(self, line_no: int, lot_no: str, candidates: list[dict], can_create_new: bool):
+        super().__init__(409, f"Dòng {line_no}: số lô {lot_no} đã có ở nơi làm ra khác, chọn đúng lô")
+        self.line_no, self.lot_no, self.candidates, self.can_create_new = line_no, lot_no, candidates, can_create_new
+
+    def response(self):
+        from app.core.response import error
+
+        return error(str(self.detail), code="lot_ambiguous", status_code=409,
+                     details={"line_no": self.line_no, "lot_no": self.lot_no, "candidates": self.candidates,
+                              "can_create_new": self.can_create_new})
+
+
+def _candidate(lot: StockLot, suppliers: dict) -> dict:
+    return {"id": lot.id, "lot_no": lot.lot_no, "exp_date": lot.exp_date, "mfg_date": lot.mfg_date,
+            "supplier": {"id": lot.supplier_id, "name": suppliers.get(lot.supplier_id, "")} if lot.supplier_id else None}
+
+
+def _supplier_names(db: Session, lots: list[StockLot]) -> dict:
+    from app.modules.supplier.model import Supplier
+
+    ids = {lot.supplier_id for lot in lots if lot.supplier_id}
+    return dict(db.query(Supplier.id, Supplier.name).filter(Supplier.id.in_(ids or {0})).all())
+
+
+def _may_create(doc_type: int, line: dict) -> bool:
+    """Chỉ phiếu NHẬP và dòng TĂNG của điều chỉnh (kể cả dòng đếm: lô lạ) được tạo lô; xuất, chuyển chỉ chọn lô có hàng."""
+    if doc_type == int(StockDocType.RECEIPT):
+        return True
+    if doc_type == int(StockDocType.ADJUSTMENT):
+        return line.get("counted_qty") is not None or Decimal(str(line.get("qty") or 0)) > 0
+    return False
+
+
+def resolve_typed_lots(db: Session, lines: list[dict], *, doc_type: int, warehouse_id: int | None,
+                       partner_id: int | None, actor_id: int) -> None:
+    """Dòng gửi `lot_no` mà `lot_id` trống: sửa tại chỗ thành `lot_id` (plan 261229 mục 4, 6; mục 9 điểm 1, 3).
+
+    Phiếu nhập, dòng tăng của điều chỉnh:
+    - phiếu có nhà cung cấp X: có lô đúng (mã, số lô, X) thì gắn; chỉ có lô của nơi khác hoặc chưa ghi nơi làm ra thì
+      `LotAmbiguous` (chọn lô đó, hoặc tạo lô mới cho X); chưa có lô nào thì tạo cho X;
+    - phiếu không có nhà cung cấp: đúng một lô thì gắn, từ hai lô thì `LotAmbiguous`, chưa có thì tạo;
+    - `lot_create_new: true` (người dùng đã chọn ở hộp hỏi): tạo / dùng lô của chính X.
+    Phiếu xuất, chuyển chỉ nhận lô đang có hàng ở kho của phiếu: một lô thì gắn, không có thì 400 nêu dòng, nhiều thì hỏi.
+    Lô mới tạo qua `ensure_lots` (TỰ COMMIT, hai người cùng tạo chỉ ra một lô): gọi TRƯỚC mọi lần ghi của phiếu (đầu
+    `create_doc` / `update_doc`). Dòng không gõ số lô giữ nguyên, máy chọn lô khi xuất (`fill_lots_by_expiry`) không đổi."""
+    from app.modules.product.model import Product
+
+    from .warehouse_tree import load_tree
+
+    typed = []
+    for index, line in enumerate(lines, start=1):
+        raw = {key: line.pop(key, None) for key in TYPED_LOT_KEYS}
+        lot_no = typed_lot_key(raw["lot_no"])
+        if line.get("lot_id") or not lot_no:
+            continue
+        if len(lot_no) > LOT_NO_MAX:
+            raise HTTPException(400, f"Dòng {index}: số lô dài quá {LOT_NO_MAX} ký tự")
+        typed.append((index, line, lot_no, raw["lot_mfg_date"], raw["lot_exp_date"], bool(raw["lot_create_new"])))
+    if not typed:
+        return
+    stocked_ids: set[int] | None = None
+    to_create: list[tuple] = []
+    for index, line, lot_no, mfg, exp, create_new in typed:
+        found = (db.query(StockLot).filter(StockLot.product_id == line["product_id"],
+                                           func.lower(StockLot.lot_no) == lot_no.lower())
+                 .order_by(StockLot.id).all())
+        if not _may_create(doc_type, line):
+            if stocked_ids is None:
+                tree = load_tree(db)
+                wids = (tree.sub_ids(warehouse_id) or [warehouse_id]) if warehouse_id else []
+                stocked_ids = {lot_id for (lot_id,) in db.query(StockBalance.lot_id).filter(
+                    StockBalance.warehouse_id.in_(wids or [0]), StockBalance.qty > 0,
+                    StockBalance.lot_id.isnot(None)).distinct()}
+            found = [lot for lot in found if lot.id in stocked_ids]
+            if not found:
+                raise HTTPException(400, f"Dòng {index}: kho này không có lô {lot_no}")
+            if len(found) > 1:
+                raise LotAmbiguous(index, lot_no, [_candidate(lot, _supplier_names(db, found)) for lot in found], False)
+            line["lot_id"] = found[0].id
+            continue
+        own = [lot for lot in found if int(lot.supplier_id or 0) == int(partner_id or 0)]
+        if own:
+            line["lot_id"] = own[0].id
+        elif create_new or not found:
+            to_create.append((line, lot_no, mfg, exp))
+        elif not partner_id and len(found) == 1:
+            line["lot_id"] = found[0].id
+        else:
+            raise LotAmbiguous(index, lot_no, [_candidate(lot, _supplier_names(db, found)) for lot in found],
+                               bool(partner_id))
+    for line, lot_no, mfg, exp in to_create:
+        product = db.get(Product, line["product_id"])
+        if product is None:
+            raise HTTPException(400, "Không thấy mã hàng của dòng")
+        lot = ensure_lots(db, product, partner_id or None, [{"lot_no": lot_no, "mfg_date": mfg, "exp_date": exp}],
+                          actor_id)[0]
+        line["lot_id"] = lot.id
+
+
+def _alnum_key(value: str) -> str:
+    return "".join(ch for ch in (value or "").lower() if ch.isalnum())
+
+
+def match_lots(db: Session, product_id: int, lot_no: str, visible) -> dict:
+    """`GET /api/stock/lots/match` (plan 0.2 mục 6, 9 điểm 1): `exact` là các lô CÙNG SỐ (bỏ khoảng trắng hai đầu, gộp khoảng
+    trắng giữa, không phân biệt hoa thường) của mã, mọi nơi làm ra; `similar` là lô GẦN GIỐNG (bỏ hết ký tự không phải chữ, số
+    thì giống nhau) mà không cùng số, để màn nhắc *Có phải lô … không?*. `visible`: điều kiện lô người xem được thấy (cùng luật
+    gợi ý lô). Mỗi danh sách tối đa 20."""
+    key = typed_lot_key(lot_no)
+    if not key:
+        return {"exact": [], "similar": []}
+    base = db.query(StockLot).filter(StockLot.product_id == product_id, visible)
+    exact = base.filter(func.lower(StockLot.lot_no) == key.lower()).order_by(StockLot.id).limit(20).all()
+    target = _alnum_key(key)
+    similar = []
+    if target:
+        exact_ids = {lot.id for lot in exact}
+        for lot in base.order_by(StockLot.id):
+            if lot.id not in exact_ids and _alnum_key(lot.lot_no) == target:
+                similar.append(lot)
+                if len(similar) >= 20:
+                    break
+    names = _supplier_names(db, exact + similar)
+    return {"exact": [_candidate(lot, names) for lot in exact], "similar": [_candidate(lot, names) for lot in similar]}
+
+
+def drop_orphan_lots(db: Session, lot_ids) -> int:
+    """Xóa các lô không còn ai dùng (plan 0.2 mục 9 điểm 8): không dòng sổ, không dòng tồn, không dòng phiếu (`lot_id`,
+    `to_lot_id`), không số seri. Gọi sau khi xóa phiếu nháp hoặc đổi dòng sang lô khác, để số lô gõ sai không thành lô rác.
+    Lô còn chỗ dùng thì để yên, không báo lỗi. Không commit."""
+    from .model import StockLedger, StockSerial
+
+    ids = {int(i) for i in lot_ids if i}
+    if not ids:
+        return 0
+    db.flush()
+    used = set()
+    for column in (StockLedger.lot_id, StockBalance.lot_id, StockDocLine.lot_id, StockDocLine.to_lot_id,
+                   StockSerial.lot_id):
+        used |= {lot_id for (lot_id,) in db.query(column).filter(column.in_(ids)).distinct()}
+    gone = ids - used
+    for lot in db.query(StockLot).filter(StockLot.id.in_(gone or {0})).all():
+        db.delete(lot)
+    db.flush()
+    return len(gone)
+
+
 # ── Giá dòng đếm lô lạ ──────────────────────────────────────────────────────────────────────────────
 
 COST_STEP = Decimal("0.0001")
