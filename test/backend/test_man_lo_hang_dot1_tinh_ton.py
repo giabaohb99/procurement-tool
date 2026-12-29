@@ -121,7 +121,9 @@ def test_sap_xep_loc_ngay_va_trong_nam_cuoi(env, client_as):
     picked = _list(env, mfg_from=t - timedelta(days=100), mfg_to=t - timedelta(days=50))
     assert sorted(i["lot_no"] for i in picked["items"]) == ["S-1", "S-3"]
     client = client_as(env.viewer)
-    assert client.get("/api/stock/lot-list", params={"sort": "gia"}).status_code == 400
+    for bad in ("gia", "--qty", "balance_after"):
+        assert client.get("/api/stock/lot-list", params={"sort": bad}).status_code == 400, bad
+    assert client.get("/api/stock/lot-list", params={"sort": ""}).status_code == 200, "rỗng là mặc định"
     assert client.get("/api/stock/lot-list", params={"exp_from": "31/12/2026"}).status_code == 400
     res = client.get("/api/stock/lot-list", params={"sort": "-mfg_date", "mfg_to": str(t)})
     assert res.status_code == 200 and res.json()["data"]["total"] == 3
