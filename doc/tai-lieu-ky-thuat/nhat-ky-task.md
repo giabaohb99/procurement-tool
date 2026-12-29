@@ -113,6 +113,22 @@ duyệt việc, đọc trên điện thoại, không phải người viết mã.
    task, chữ trơn) và chữ nằm trong `mã` thì dùng nháy thẳng `"…"`.
 
 ---
+## KHO-LO-HANG-DOT1-A6-2912 | Kho: màn Lô hàng đợt 1, Chi tiết một mã và ô Lô trên phiếu
+- status: dang-lam
+- date: 2026-12-29
+- pic: NSU209
+- tag: Kho
+
+Chi tiết một mã: thẻ mới *Các lô của mã này* (số lô, nơi làm ra, hạn dùng, kho, tồn), dòng *Chưa ghi lô* và *Tổng* luôn ở chân bảng để tổng bằng tồn của mã; bấm dòng mở trang của lô. Mọi bảng của trang hiện 10 dòng một trang, chọn được 20 hoặc 50; đổi trang chỉ tải lại bảng đó và màn không nhảy. Bấm tiêu đề cột để sắp xếp trên toàn bộ dữ liệu; Phiếu kho, Đơn mua hàng, Số seri lọc theo khoảng ngày. *Phiếu kho của mã này* xếp mới nhất trước, bỏ hai nút Xem cũ hơn, Xem mới hơn.
+
+Ô Lô ở phiếu nhập và dòng tăng của điều chỉnh: gõ hoặc quét thẳng số lô rồi Enter là sang ô kế. Rời ô thì máy báo lô đã có, lô mới (kèm ô ngày sản xuất, hạn dùng), trùng số ở nơi làm ra khác (chọn dùng lô đó hoặc tạo lô mới), hay gần giống một lô đã có. Lô tạo lúc lưu phiếu, không tạo lúc gõ. Phiếu xuất, chuyển gõ đúng số lô rồi Enter thì chọn luôn, số không có trong kho thì báo.
+
+Đã bấm thử trên máy tạm với máy chủ thật. Còn: hướng dẫn sử dụng Kho; lọc ngày và sắp xếp Số seri chờ phần máy chủ.
+
+Mã nguồn: `frontend-v2/src/modules/inventory/pages/stock-item-page.tsx`, `components/stock-item-lots-card.tsx`, `components/stock-item-moves-card.tsx`, `components/stock-item-orders-card.tsx`, `components/stock-lot-input.tsx`, `components/stock-lot-picker.tsx`, `utils/lot-match.ts`, `frontend-v2/src/shared/data-table/compact-pagination.ts`.
+Commit: aa3355f25 và commit kế.
+Deploy: chưa.
+
 ## KHO-LO-HANG-DOT1-A3-2912 | Kho: màn Lô hàng đợt 1, phần máy chủ của Agent 3
 - status: dang-lam
 - date: 2026-12-29
