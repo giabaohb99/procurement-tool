@@ -208,6 +208,17 @@ def item_detail_view(product_code: str, request: Request, db: Session = Depends(
     return success(item_detail.build_item_detail(_viewer(db, user), product_code, _params(request)))
 
 
+@router.get("/items/{product_code}/lots")
+def item_lots_view(product_code: str, request: Request, db: Session = Depends(get_db),
+                   user=Depends(require(STOCK, "read"))):
+    """Thẻ *Các lô của mã này* (màn Lô hàng đợt 1, mục 3.3 và 6): mỗi lô mỗi kho một dòng, hạn gần nhất trước; `no_lot_qty`
+    (phần chưa ghi lô) và `total_qty` để tổng của thẻ bằng tồn của mã. Lọc `warehouse_id` (hoặc `site_id`), `company_id`,
+    `brand_id`; `page`, `page_size` (mặc định 10, tối đa 100). Không trả tiền."""
+    from . import item_lots
+
+    return success(item_lots.build_item_lots(_viewer(db, user), product_code, _params(request)))
+
+
 @router.get("/items/{product_code}/flow")
 def item_flow_view(product_code: str, request: Request, db: Session = Depends(get_db),
                    user=Depends(require(STOCK, "read"))):
