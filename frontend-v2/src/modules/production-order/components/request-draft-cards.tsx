@@ -99,6 +99,7 @@ export function RequestDraftLinesCard({
         onDuplicateLine={draft.duplicateLine}
         onOpenLine={onOpenLine}
         onDateInvalid={draft.markDateInvalid}
+        requestDate={draft.requestDate}
       />
     </FormCard>
   )
